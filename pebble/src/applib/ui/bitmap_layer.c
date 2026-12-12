@@ -1,11 +1,10 @@
 /* SPDX-FileCopyrightText: 2024 Google LLC */
 /* SPDX-License-Identifier: Apache-2.0 */
 
-#include "bitmap_layer.h"
-
 #include <applib/applib_malloc.auto.h>
-#include <applib/graphics/graphics.h>
-#include <process_management/process_manager.h>
+#include <pebble/applib/graphics/graphics.h>
+#include <pebble/applib/ui/bitmap_layer.h>
+#include <pebble/process_management/process_manager.h>
 
 void bitmap_layer_update_proc(Layer *layer, GContext *ctx) {
   BitmapLayer *image = (BitmapLayer *)layer;

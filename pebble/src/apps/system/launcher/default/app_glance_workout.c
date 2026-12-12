@@ -13,12 +13,12 @@
 #include <pbl/util/string.h>
 #include <pbl/util/struct.h>
 
-#include <applib/app_malloc.h>
-#include <applib/template_string.h>
-#include <apps/system/workout/utils.h>
+#include <pebble/applib/app_malloc.h>
+#include <pebble/applib/template_string.h>
+#include <pebble/apps/system/workout/utils.h>
+#include <pebble/process_management/app_install_manager.h>
 #include <pebble/services/activity/health_util.h>
 #include <pebble/services/activity/workout_service.h>
-#include <process_management/app_install_manager.h>
 #include <resource/resource_ids.auto.h>
 
 #define MAX_SUBTITLE_BUFFER_SIZE (16)

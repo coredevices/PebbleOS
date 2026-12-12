@@ -1,12 +1,11 @@
 /* SPDX-FileCopyrightText: 2024 Google LLC */
 /* SPDX-License-Identifier: Apache-2.0 */
 
-#include "kino_reel_pdci.h"
-
 #include <pbl/util/struct.h>
 
 #include <applib/applib_malloc.auto.h>
-#include <syscall/syscall.h>
+#include <pebble/applib/ui/kino/kino_reel_pdci.h>
+#include <pebble/syscall/syscall.h>
 
 typedef struct {
   KinoReel base;

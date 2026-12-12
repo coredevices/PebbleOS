@@ -6,23 +6,23 @@
 #include <pbl/kernel/syscall.h>
 #include <pbl/pp/endpoint.h>
 
-#include <applib/app.h>
-#include <applib/app_logging.h>
-#include <applib/moddable/moddable.h>
-#include <applib/ui/dialogs/expandable_dialog.h>
 #include <logging/logging_private.h>
+#include <pebble/applib/app.h>
+#include <pebble/applib/app_logging.h>
+#include <pebble/applib/moddable/moddable.h>
+#include <pebble/applib/ui/dialogs/expandable_dialog.h>
 #include <pebble/services/evented_timer.h>
-#include <syscall/syscall.h>
+#include <pebble/syscall/syscall.h>
 
 #ifdef CONFIG_MODDABLE_XS
 #include <pbl/kernel/malloc.h>
 
-#include <applib/app_malloc.h>
-#include <core/event_loop.h>
 #include <moddableAppState.h>
-#include <process_management/app_manager.h>
-#include <shell/normal/watchface.h>
-#include <ui/modals/modal_manager.h>
+#include <pebble/applib/app_malloc.h>
+#include <pebble/core/event_loop.h>
+#include <pebble/process_management/app_manager.h>
+#include <pebble/shell/normal/watchface.h>
+#include <pebble/ui/modals/modal_manager.h>
 #include <xsHost.h>
 #include <xsHosts.h>
 #include <xsffi.h>

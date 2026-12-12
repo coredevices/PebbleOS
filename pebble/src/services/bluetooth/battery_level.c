@@ -3,11 +3,11 @@
 
 #include <pbl/bluetooth/bas.h>
 
-#include <applib/event_service_client.h>
-#include <core/event_loop.h>
-#include <core/pebble_tasks.h>
+#include <pebble/applib/event_service_client.h>
+#include <pebble/core/event_loop.h>
+#include <pebble/core/pebble_tasks.h>
 #include <pebble/services/bluetooth/battery_level.h>
-#include <syscall/syscall.h>
+#include <pebble/syscall/syscall.h>
 
 static EventServiceInfo s_battery_evt;
 

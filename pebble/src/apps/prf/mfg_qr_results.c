@@ -1,25 +1,26 @@
 /* SPDX-FileCopyrightText: 2025 Core Devices LLC */
 /* SPDX-License-Identifier: Apache-2.0 */
 
+#include "mfg_test_menu.h"
+#include "mfg_test_result.h"
+
 #include <stdio.h>
 #include <string.h>
 
 #include <pbl/bluetooth/addr.h>
 
-#include <applib/app.h>
-#include <applib/app_malloc.h>
-#include <applib/app_watch_info.h>
-#include <applib/battery_state_service.h>
-#include <applib/ui/app_window_stack.h>
-#include <applib/ui/qr_code.h>
-#include <applib/ui/window.h>
-#include <apps/prf/mfg_test_menu.h>
-#include <apps/prf/mfg_test_result.h>
-#include <mfg/mfg_serials.h>
+#include <pebble/applib/app.h>
+#include <pebble/applib/app_malloc.h>
+#include <pebble/applib/app_watch_info.h>
+#include <pebble/applib/battery_state_service.h>
+#include <pebble/applib/ui/app_window_stack.h>
+#include <pebble/applib/ui/qr_code.h>
+#include <pebble/applib/ui/window.h>
+#include <pebble/mfg/mfg_serials.h>
+#include <pebble/process_management/pebble_process_md.h>
+#include <pebble/process_state/app_state/app_state.h>
 #include <pebble/services/bluetooth/local_id.h>
-#include <process_management/pebble_process_md.h>
-#include <process_state/app_state/app_state.h>
-#include <system/version.h>
+#include <pebble/system/version.h>
 
 static const char *prv_color_short_name(WatchInfoColor color) {
   switch (color) {

@@ -3,7 +3,7 @@
 
 #include <pbl/kernel/compiler.h>
 
-#include <applib/ui/menu_layer.h>
+#include <pebble/applib/ui/menu_layer.h>
 
 void PBL_WEAK menu_cell_basic_draw(GContext *ctx, const Layer *cell_layer, const char *title,
                                    const char *subtitle, GBitmap *icon) {

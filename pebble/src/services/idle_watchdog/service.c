@@ -6,7 +6,7 @@
 #include <pbl/kernel/reboot.h>
 #include <pbl/kernel/work.h>
 
-#include <applib/event_service_client.h>
+#include <pebble/applib/event_service_client.h>
 #include <pebble/services/bluetooth/link.h>
 #include <pebble/services/idle_watchdog.h>
 

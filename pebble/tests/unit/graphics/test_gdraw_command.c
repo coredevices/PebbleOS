@@ -3,15 +3,15 @@
 
 #include <string.h>
 
-#include <applib/graphics/gdraw_command.h>
-#include <applib/graphics/gdraw_command_image.h>
-#include <applib/graphics/gdraw_command_list.h>
-#include <applib/graphics/gdraw_command_private.h>
-#include <applib/graphics/gpath.h>
-#include <applib/graphics/graphics.h>
-#include <applib/graphics/graphics_line.h>
-#include <applib/graphics/gtypes.h>
 #include <pbl_test.h>
+#include <pebble/applib/graphics/gdraw_command.h>
+#include <pebble/applib/graphics/gdraw_command_image.h>
+#include <pebble/applib/graphics/gdraw_command_list.h>
+#include <pebble/applib/graphics/gdraw_command_private.h>
+#include <pebble/applib/graphics/gpath.h>
+#include <pebble/applib/graphics/graphics.h>
+#include <pebble/applib/graphics/graphics_line.h>
+#include <pebble/applib/graphics/gtypes.h>
 
 extern size_t prv_get_list_max_command_size(GDrawCommandList *command_list);
 

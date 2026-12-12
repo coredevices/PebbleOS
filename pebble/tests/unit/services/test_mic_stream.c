@@ -3,17 +3,17 @@
 
 #include <pbl/pp/session.h>
 
-#include <core/events.h>
 #include <pbl_test.h>
+#include <pebble/core/events.h>
+#include <pebble/process_management/app_manager.h>
+#include <pebble/process_management/pebble_process_md.h>
 #include <pebble/services/audio_endpoint.h>
 #include <pebble/services/mic_manager.h>
 #include <pebble/services/mic_stream.h>
 #include <pebble/services/voice/voice_speex.h>
 #include <pebble/services/voice_endpoint.h>
-#include <process_management/app_manager.h>
-#include <process_management/pebble_process_md.h>
+#include <pebble/ui/modals/modal_manager.h>
 #include <services/mic_manager/mic_source.h>
-#include <ui/modals/modal_manager.h>
 
 // Fakes
 ////////////////////////////////////////////////////////////////

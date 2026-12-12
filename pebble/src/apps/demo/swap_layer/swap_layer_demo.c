@@ -11,23 +11,23 @@
 #include <pbl/util/size.h>
 #include <pbl/util/units.h>
 
-#include <applib/app.h>
-#include <applib/app_malloc.h>
-#include <applib/graphics/graphics.h>
-#include <applib/graphics/text.h>
-#include <applib/ui/app_window_stack.h>
-#include <applib/ui/status_bar_layer.h>
-#include <applib/ui/text_layer.h>
-#include <applib/ui/window.h>
-#include <applib/ui/window_stack.h>
-#include <core/event_loop.h>
+#include <pebble/applib/app.h>
+#include <pebble/applib/app_malloc.h>
+#include <pebble/applib/graphics/graphics.h>
+#include <pebble/applib/graphics/text.h>
+#include <pebble/applib/ui/app_window_stack.h>
+#include <pebble/applib/ui/status_bar_layer.h>
+#include <pebble/applib/ui/text_layer.h>
+#include <pebble/applib/ui/window.h>
+#include <pebble/applib/ui/window_stack.h>
+#include <pebble/core/event_loop.h>
+#include <pebble/popups/phone_ui.h>
+#include <pebble/process_state/app_state/app_state.h>
 #include <pebble/services/timeline/notification_layout.h>
 #include <pebble/services/timeline/swap_layer.h>
 #include <pebble/services/timeline/timeline_resources.h>
-#include <popups/phone_ui.h>
-#include <process_state/app_state/app_state.h>
+#include <pebble/shell/normal/watchface.h>
 #include <resource/resource_ids.auto.h>
-#include <shell/normal/watchface.h>
 
 #define MINUTES(m) ((m) * PBL_SEC_PER_MIN)
 #define HOURS(m)   ((m) * PBL_SEC_PER_MIN * PBL_MIN_PER_HOUR)

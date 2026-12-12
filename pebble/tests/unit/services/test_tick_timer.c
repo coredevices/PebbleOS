@@ -3,13 +3,13 @@
 
 #include <stdlib.h>
 
-#include <applib/tick_timer_service.h>
-#include <core/events.h>
 #include <fake_pebble_tasks.h>
 #include <fake_work.h>
 #include <pbl_test.h>
+#include <pebble/applib/tick_timer_service.h>
+#include <pebble/core/events.h>
 #include <pebble/services/tick_timer.h>
-#include <syscall/syscall.h>
+#include <pebble/syscall/syscall.h>
 
 // The App task's queue to Main.
 static PebbleEvent s_queue[8];

@@ -1,9 +1,9 @@
 /* SPDX-FileCopyrightText: 2024 Google LLC */
 /* SPDX-License-Identifier: Apache-2.0 */
 
-#include "process_regions.h"
-
 #include <pbl/kernel/thread.h>
+
+#include <pebble/process_management/process_regions.h>
 
 #if defined(UNITTEST) || defined(CONFIG_ARCH_POSIX)
 static const uint32_t __APP_RAM__ = 0;

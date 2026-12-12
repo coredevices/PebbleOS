@@ -8,7 +8,8 @@
 #include <pbl/pp/session.h>
 #include <pbl/util/testing.h>
 
-#include <applib/event_service_client.h>
+#include <pebble/applib/event_service_client.h>
+#include <pebble/popups/phone_ui.h>
 #include <pebble/services/bluetooth/handsfree.h>
 #include <pebble/services/evented_timer.h>
 #include <pebble/services/notifications/alerts.h>
@@ -16,7 +17,6 @@
 #include <pebble/services/notifications/ancs/ancs_phone_call.h>
 #include <pebble/services/phone_call.h>
 #include <pebble/services/phone_pp.h>
-#include <popups/phone_ui.h>
 
 PBL_LOG_MODULE_DEFINE(service_phone_call, CONFIG_SERVICE_PHONE_CALL_LOG_LEVEL);
 

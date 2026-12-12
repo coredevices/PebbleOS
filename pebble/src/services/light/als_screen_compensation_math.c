@@ -1,9 +1,9 @@
 /* SPDX-FileCopyrightText: 2026 Core Devices LLC */
 /* SPDX-License-Identifier: Apache-2.0 */
 
-#include <pbl/drivers/als.h> // PBL_ALS_LEVEL_MAX
+#include "als_screen_compensation.h"
 
-#include <services/light/als_screen_compensation.h>
+#include <pbl/drivers/als.h> // PBL_ALS_LEVEL_MAX
 
 #define ALS_COMP_UNITY_Q8 (256u)
 

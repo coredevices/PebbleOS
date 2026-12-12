@@ -1,8 +1,8 @@
 /* SPDX-FileCopyrightText: 2024 Google LLC */
 /* SPDX-License-Identifier: Apache-2.0 */
 
-#include <applib/unobstructed_area_service_private.h>
 #include <pbl_test.h>
+#include <pebble/applib/unobstructed_area_service_private.h>
 #include <pebble_asserts.h>
 
 // Stubs
@@ -11,8 +11,8 @@
 
 // Fakes
 /////////////////////
-#include <applib/graphics/framebuffer.h>
 #include <fake_event_service.h>
+#include <pebble/applib/graphics/framebuffer.h>
 
 // Statics
 /////////////////////

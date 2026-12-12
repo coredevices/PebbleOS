@@ -8,8 +8,8 @@
 
 #include <fff.h>
 #include <pbl_test.h>
+#include <pebble/process_management/pebble_process_md.h>
 #include <pebble/services/app_session.h>
-#include <process_management/pebble_process_md.h>
 
 static const enum pbl_pp_capability s_live_capabilities = (PBL_PP_CAP_INFINITE_LOG_DUMPING);
 

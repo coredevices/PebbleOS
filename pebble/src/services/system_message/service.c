@@ -13,13 +13,13 @@
 #include <pbl/pp/send.h>
 #include <pbl/pp/session.h>
 
-#include <core/events.h>
-#include <core/pebble_tasks.h>
+#include <pebble/core/events.h>
+#include <pebble/core/pebble_tasks.h>
 #include <pebble/services/firmware_update.h>
 #include <pebble/services/language_pack_protocol.h>
 #include <pebble/services/put_bytes/put_bytes.h>
 #include <pebble/services/system_message.h>
-#include <system/reboot_reason.h>
+#include <pebble/system/reboot_reason.h>
 
 void system_message_send(SystemMessageType type) {
   uint8_t buffer[2] = {0x00, type};

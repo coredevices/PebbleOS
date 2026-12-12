@@ -4,10 +4,10 @@
 #include <pbl/logging/logging.h>
 #include <pbl/pp/protocol.h>
 
-#include <applib/app_message/app_message.h>
-#include <applib/app_message/app_message_internal.h>
-#include <process_state/app_state/app_state.h>
-#include <syscall/syscall.h>
+#include <pebble/applib/app_message/app_message.h>
+#include <pebble/applib/app_message/app_message_internal.h>
+#include <pebble/process_state/app_state/app_state.h>
+#include <pebble/syscall/syscall.h>
 
 // -------- Initialization ---------------------------------------------------------------------- //
 

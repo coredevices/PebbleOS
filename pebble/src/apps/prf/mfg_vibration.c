@@ -1,22 +1,23 @@
 /* SPDX-FileCopyrightText: 2024 Google LLC */
 /* SPDX-License-Identifier: Apache-2.0 */
 
+#include "mfg_test_result.h"
+
 #include <errno.h>
 
 #include <pbl/drivers/vibe.h>
 
-#include <applib/app.h>
-#include <applib/app_malloc.h>
-#include <applib/tick_timer_service.h>
-#include <applib/ui/app_window_stack.h>
-#include <applib/ui/dialogs/confirmation_dialog.h>
-#include <applib/ui/text_layer.h>
-#include <applib/ui/vibes.h>
-#include <applib/ui/window.h>
-#include <apps/prf/mfg_test_result.h>
-#include <mfg/mfg_info.h>
-#include <process_management/pebble_process_md.h>
-#include <process_state/app_state/app_state.h>
+#include <pebble/applib/app.h>
+#include <pebble/applib/app_malloc.h>
+#include <pebble/applib/tick_timer_service.h>
+#include <pebble/applib/ui/app_window_stack.h>
+#include <pebble/applib/ui/dialogs/confirmation_dialog.h>
+#include <pebble/applib/ui/text_layer.h>
+#include <pebble/applib/ui/vibes.h>
+#include <pebble/applib/ui/window.h>
+#include <pebble/mfg/mfg_info.h>
+#include <pebble/process_management/pebble_process_md.h>
+#include <pebble/process_state/app_state/app_state.h>
 
 #define VIBE_COUNT               5
 #define FAIL_DISPLAY_S           3

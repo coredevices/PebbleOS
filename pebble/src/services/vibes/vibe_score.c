@@ -7,9 +7,9 @@
 #include <pbl/util/byteorder.h>
 
 #include <applib/applib_malloc.auto.h>
+#include <pebble/process_management/app_manager.h>
 #include <pebble/services/vibes/vibe_score.h>
-#include <process_management/app_manager.h>
-#include <syscall/syscall.h>
+#include <pebble/syscall/syscall.h>
 
 PBL_LOG_MODULE_DECLARE(service_vibes, CONFIG_SERVICE_VIBES_LOG_LEVEL);
 

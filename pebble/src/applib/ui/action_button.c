@@ -1,12 +1,11 @@
 /* SPDX-FileCopyrightText: 2024 Google LLC */
 /* SPDX-License-Identifier: Apache-2.0 */
 
-#include "action_button.h"
-
-#include <applib/graphics/graphics.h>
-#include <applib/ui/action_bar_layer.h>
-#include <applib/ui/action_bar_layer_private.h>
-#include <shell/system_theme.h>
+#include <pebble/applib/graphics/graphics.h>
+#include <pebble/applib/ui/action_bar_layer.h>
+#include <pebble/applib/ui/action_bar_layer_private.h>
+#include <pebble/applib/ui/action_button.h>
+#include <pebble/shell/system_theme.h>
 
 void action_button_draw(GContext *ctx, Layer *layer, GColor fill_color) {
   // This should match the window bounds

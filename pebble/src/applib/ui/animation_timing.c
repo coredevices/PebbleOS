@@ -1,11 +1,11 @@
 /* SPDX-FileCopyrightText: 2024 Google LLC */
 /* SPDX-License-Identifier: Apache-2.0 */
 
-#include "animation_timing.h"
-
 #include <pbl/kernel/assert.h>
 #include <pbl/util/math_fixed.h>
 #include <pbl/util/size.h>
+
+#include <pebble/applib/ui/animation_timing.h>
 
 //! @file animation_timing.c
 

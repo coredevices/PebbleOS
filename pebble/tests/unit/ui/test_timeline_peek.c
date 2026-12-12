@@ -9,17 +9,17 @@
 #include <pbl/util/size.h>
 #include <pbl/util/trig.h>
 
-#include <applib/graphics/bitblt.h>
-#include <applib/graphics/framebuffer.h>
-#include <applib/graphics/graphics.h>
-#include <applib/graphics/raw_image.h>
-#include <applib/ui/app_window_stack.h>
-#include <applib/ui/text_layer.h>
-#include <applib/ui/window_private.h>
 #include <pbl_test.h>
+#include <pebble/applib/graphics/bitblt.h>
+#include <pebble/applib/graphics/framebuffer.h>
+#include <pebble/applib/graphics/graphics.h>
+#include <pebble/applib/graphics/raw_image.h>
+#include <pebble/applib/ui/app_window_stack.h>
+#include <pebble/applib/ui/text_layer.h>
+#include <pebble/applib/ui/window_private.h>
+#include <pebble/resource/resource.h>
 #include <pebble/services/timeline/timeline_resources.h>
 #include <popups/timeline/peek_private.h>
-#include <resource/resource.h>
 #include <resource/resource_ids.auto.h>
 
 // Fakes

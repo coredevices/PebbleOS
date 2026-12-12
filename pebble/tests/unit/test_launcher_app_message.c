@@ -4,10 +4,10 @@
 #include <pbl/kernel/assert.h>
 #include <pbl/util/uuid.h>
 
-#include <applib/app_message/app_message_internal.h>
-#include <applib/dict.h>
 #include <pbl_test.h>
-#include <process_management/app_run_state.h>
+#include <pebble/applib/app_message/app_message_internal.h>
+#include <pebble/applib/dict.h>
+#include <pebble/process_management/app_run_state.h>
 #include <process_management/launcher_app_message.h>
 
 extern void launcher_app_message_reset(void);

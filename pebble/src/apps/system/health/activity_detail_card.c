@@ -9,7 +9,7 @@
 
 #include <pbl/i18n/i18n.h>
 
-#include <applib/app_malloc.h>
+#include <pebble/applib/app_malloc.h>
 #include <pebble/services/activity/health_util.h>
 
 typedef struct HealthActivityDetailCard {

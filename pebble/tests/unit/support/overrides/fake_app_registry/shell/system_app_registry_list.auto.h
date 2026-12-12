@@ -3,6 +3,7 @@
 
 #include "system_app_ids.auto.h"
 
+#include <pebble/process_management/app_install_manager.h>
 #include <resource/resource_ids.auto.h>
 
 extern const PebbleProcessMd *tictoc_get_app_info(void);

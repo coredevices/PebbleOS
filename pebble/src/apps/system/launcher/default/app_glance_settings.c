@@ -4,7 +4,6 @@
 #include "app_glance_settings.h"
 
 #include "app_glance_structured.h"
-#include "menu_layer.h"
 
 #include <stdio.h>
 
@@ -15,16 +14,17 @@
 #include <pbl/util/size.h>
 #include <pbl/util/struct.h>
 
-#include <applib/app_malloc.h>
-#include <applib/battery_state_service.h>
-#include <applib/graphics/gpath.h>
-#include <applib/graphics/text_resources.h>
-#include <apps/system/timeline/text_node.h>
-#include <core/events.h>
+#include <pebble/applib/app_malloc.h>
+#include <pebble/applib/battery_state_service.h>
+#include <pebble/applib/graphics/gpath.h>
+#include <pebble/applib/graphics/text_resources.h>
+#include <pebble/apps/system/launcher/default/menu_layer.h>
+#include <pebble/apps/system/timeline/text_node.h>
+#include <pebble/core/events.h>
+#include <pebble/process_management/app_install_manager.h>
 #include <pebble/services/battery/battery_state.h>
 #include <pebble/services/notifications/alerts_private.h>
 #include <pebble/services/notifications/do_not_disturb.h>
-#include <process_management/app_install_manager.h>
 #include <resource/resource_ids.auto.h>
 
 //! Horizontal span of one row of the charging bolt, top to bottom

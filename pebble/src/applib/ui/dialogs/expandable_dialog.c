@@ -1,25 +1,24 @@
 /* SPDX-FileCopyrightText: 2024 Google LLC */
 /* SPDX-License-Identifier: Apache-2.0 */
 
-#include "expandable_dialog.h"
-
 #include <stdint.h>
 #include <string.h>
 
 #include <pbl/kernel/assert.h>
 
 #include <applib/applib_malloc.auto.h>
-#include <applib/fonts/fonts.h>
-#include <applib/graphics/gtypes.h>
-#include <applib/graphics/text.h>
-#include <applib/ui/action_bar_layer_private.h>
-#include <applib/ui/dialogs/dialog_private.h>
-#include <applib/ui/layer.h>
-#include <applib/ui/text_layer.h>
-#include <applib/ui/window.h>
-#include <resource/resource.h>
+#include <pebble/applib/fonts/fonts.h>
+#include <pebble/applib/graphics/gtypes.h>
+#include <pebble/applib/graphics/text.h>
+#include <pebble/applib/ui/action_bar_layer_private.h>
+#include <pebble/applib/ui/dialogs/dialog_private.h>
+#include <pebble/applib/ui/dialogs/expandable_dialog.h>
+#include <pebble/applib/ui/layer.h>
+#include <pebble/applib/ui/text_layer.h>
+#include <pebble/applib/ui/window.h>
+#include <pebble/resource/resource.h>
+#include <pebble/ui/system_ui.h>
 #include <resource/resource_ids.auto.h>
-#include <ui/system_ui.h>
 
 static void prv_show_action_bar_icon(ExpandableDialog *expandable_dialog, ButtonId button_id) {
   ActionBarLayer *action_bar = &expandable_dialog->action_bar;

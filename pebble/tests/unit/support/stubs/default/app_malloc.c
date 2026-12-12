@@ -6,7 +6,7 @@
 
 #include <pbl/kernel/compiler.h>
 
-#include <applib/app_malloc.h>
+#include <pebble/applib/app_malloc.h>
 
 PBL_WEAK void *app_malloc(size_t bytes) {
   return malloc(bytes);

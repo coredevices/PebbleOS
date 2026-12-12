@@ -1,18 +1,16 @@
 /* SPDX-FileCopyrightText: 2024 Google LLC */
 /* SPDX-License-Identifier: Apache-2.0 */
 
-#include "text_render.h"
-
-#include "gcontext.h"
-#include "text_resources.h"
-
 #include <pbl/kernel/assert.h>
 #include <pbl/util/bitops.h>
 #include <pbl/util/math.h>
 #include <pbl/util/testing.h>
 
-#include <process_state/app_state/app_state.h>
-#include <syscall/syscall.h>
+#include <pebble/applib/graphics/gcontext.h>
+#include <pebble/applib/graphics/text_render.h>
+#include <pebble/applib/graphics/text_resources.h>
+#include <pebble/process_state/app_state/app_state.h>
+#include <pebble/syscall/syscall.h>
 
 typedef uint32_t GlyphBlock PBL_ALIGNED(1);
 

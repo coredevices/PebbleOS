@@ -5,13 +5,13 @@
 
 #include <pbl/util/size.h>
 
-#include <applib/fonts/fonts.h>
-#include <applib/graphics/gdraw_command_image.h>
-#include <applib/graphics/gdraw_command_list.h>
-#include <applib/graphics/gdraw_command_transforms.h>
-#include <applib/graphics/gpath.h>
-#include <applib/graphics/text.h>
-#include <applib/ui/kino/kino_reel_pdci.h>
+#include <pebble/applib/fonts/fonts.h>
+#include <pebble/applib/graphics/gdraw_command_image.h>
+#include <pebble/applib/graphics/gdraw_command_list.h>
+#include <pebble/applib/graphics/gdraw_command_transforms.h>
+#include <pebble/applib/graphics/gpath.h>
+#include <pebble/applib/graphics/text.h>
+#include <pebble/applib/ui/kino/kino_reel_pdci.h>
 #include <resource/resource_ids.auto.h>
 
 static bool prv_tint_icon_command(GDrawCommand *command, uint32_t index, void *context) {

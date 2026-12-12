@@ -1,13 +1,6 @@
 /* SPDX-FileCopyrightText: 2024 Google LLC */
 /* SPDX-License-Identifier: Apache-2.0 */
 
-#include "graphics.h"
-
-#include "bitblt.h"
-#include "framebuffer.h"
-#include "graphics_private.h"
-#include "graphics_private_raw.h"
-
 #include <string.h>
 
 #include <pbl/kernel/assert.h>
@@ -15,10 +8,15 @@
 #include <pbl/util/math.h>
 #include <pbl/util/testing.h>
 
-#include <applib/app_logging.h>
-#include <applib/graphics/raw_image.h>
-#include <process_management/process_manager.h>
-#include <process_state/app_state/app_state.h>
+#include <pebble/applib/app_logging.h>
+#include <pebble/applib/graphics/bitblt.h>
+#include <pebble/applib/graphics/framebuffer.h>
+#include <pebble/applib/graphics/graphics.h>
+#include <pebble/applib/graphics/graphics_private.h>
+#include <pebble/applib/graphics/graphics_private_raw.h>
+#include <pebble/applib/graphics/raw_image.h>
+#include <pebble/process_management/process_manager.h>
+#include <pebble/process_state/app_state/app_state.h>
 
 #if !defined(__clang__)
 #pragma GCC optimize("O3")

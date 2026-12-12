@@ -1,26 +1,25 @@
 /* SPDX-FileCopyrightText: 2024 Google LLC */
 /* SPDX-License-Identifier: Apache-2.0 */
 
-#include "app.h"
-
 #include <pbl/kernel/time.h>
 #include <pbl/logging/logging.h>
 
-#include <applib/app.h>
-#include <applib/app_malloc.h>
-#include <applib/graphics/perimeter.h>
-#include <applib/ui/app_window_stack.h>
-#include <applib/ui/text_layer.h>
-#include <applib/ui/window_private.h>
-#include <apps/system/launcher/launcher.h>
-#include <apps/system/timeline/timeline.h>
-#include <apps/system_app_ids.h>
+#include <pebble/applib/app.h>
+#include <pebble/applib/app_malloc.h>
+#include <pebble/applib/graphics/perimeter.h>
+#include <pebble/applib/ui/app_window_stack.h>
+#include <pebble/applib/ui/text_layer.h>
+#include <pebble/applib/ui/window_private.h>
+#include <pebble/apps/sdk/app.h>
+#include <pebble/apps/system/launcher/launcher.h>
+#include <pebble/apps/system/timeline/timeline.h>
+#include <pebble/apps/system_app_ids.h>
+#include <pebble/process_management/app_install_manager.h>
+#include <pebble/process_management/app_manager.h>
+#include <pebble/process_state/app_state/app_state.h>
 #include <pebble/services/clock.h>
-#include <process_management/app_install_manager.h>
-#include <process_management/app_manager.h>
-#include <process_state/app_state/app_state.h>
-#include <shell/sdk/shell_sdk.h>
-#include <shell/sdk/watchface.h>
+#include <pebble/shell/sdk/shell_sdk.h>
+#include <pebble/shell/sdk/watchface.h>
 
 typedef struct SdkAppData {
   Window window;

@@ -1,14 +1,12 @@
 /* SPDX-FileCopyrightText: 2024 Google LLC */
 /* SPDX-License-Identifier: Apache-2.0 */
 
-#include "resource_storage_builtin.h"
-
-#include "resource_storage_impl.h"
-
 #include <string.h>
 
 #include <pbl/kernel/mpu.h>
 
+#include <pebble/resource/resource_storage_builtin.h>
+#include <pebble/resource/resource_storage_impl.h>
 #include <pebble/services/process_management/app_storage.h>
 
 extern const BuiltInResourceData g_builtin_resources[];

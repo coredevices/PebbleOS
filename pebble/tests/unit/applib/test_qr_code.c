@@ -3,11 +3,11 @@
 
 #include <string.h>
 
-#include <applib/graphics/framebuffer.h>
-#include <applib/graphics/graphics.h>
-#include <applib/ui/layer.h>
-#include <applib/ui/qr_code.h>
 #include <pbl_test.h>
+#include <pebble/applib/graphics/framebuffer.h>
+#include <pebble/applib/graphics/graphics.h>
+#include <pebble/applib/ui/layer.h>
+#include <pebble/applib/ui/qr_code.h>
 #include <util.h>
 
 // Helper Functions

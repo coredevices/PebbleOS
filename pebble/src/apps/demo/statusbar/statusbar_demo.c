@@ -6,9 +6,9 @@
 #include <pbl/i18n/i18n.h>
 #include <pbl/util/size.h>
 
-#include <applib/app.h>
-#include <applib/app_malloc.h>
-#include <applib/ui/ui.h>
+#include <pebble/applib/app.h>
+#include <pebble/applib/app_malloc.h>
+#include <pebble/applib/ui/ui.h>
 
 typedef struct StatusBarDemoWindow {
   Window window;

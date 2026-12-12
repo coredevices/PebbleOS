@@ -1,8 +1,6 @@
 /* SPDX-FileCopyrightText: 2024 Google LLC */
 /* SPDX-License-Identifier: Apache-2.0 */
 
-#include "app_run_state.h"
-
 #include "launcher_app_message.h"
 
 #include <pbl/kernel/compiler.h>
@@ -12,10 +10,11 @@
 #include <pbl/pp/endpoint.h>
 #include <pbl/pp/send.h>
 
-#include <core/event_loop.h>
-#include <process_management/app_install_manager.h>
-#include <process_management/app_manager.h>
-#include <process_management/process_manager.h>
+#include <pebble/core/event_loop.h>
+#include <pebble/process_management/app_install_manager.h>
+#include <pebble/process_management/app_manager.h>
+#include <pebble/process_management/app_run_state.h>
+#include <pebble/process_management/process_manager.h>
 
 typedef struct PBL_PACKED {
   AppState state : 8;

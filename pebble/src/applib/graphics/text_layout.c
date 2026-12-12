@@ -11,14 +11,6 @@
 //!      - The character iterator uses a UTF-8 iterator to advance through the
 //!        UTF-8 encoded unicode codepoints.
 
-#include "graphics.h"
-#include "graphics_private.h"
-#include "gtypes.h"
-#include "text.h"
-#include "text_layout_private.h"
-#include "text_render.h"
-#include "text_resources.h"
-
 #include <limits.h>
 #include <stdint.h>
 
@@ -33,11 +25,18 @@
 #include <pbl/util/utf8_string.h>
 
 #include <applib/applib_malloc.auto.h>
-#include <applib/fonts/codepoint.h>
-#include <applib/fonts/fonts.h>
-#include <process_management/process_manager.h>
-#include <process_state/app_state/app_state.h>
-#include <ui/system_ui.h>
+#include <pebble/applib/fonts/codepoint.h>
+#include <pebble/applib/fonts/fonts.h>
+#include <pebble/applib/graphics/graphics.h>
+#include <pebble/applib/graphics/graphics_private.h>
+#include <pebble/applib/graphics/gtypes.h>
+#include <pebble/applib/graphics/text.h>
+#include <pebble/applib/graphics/text_layout_private.h>
+#include <pebble/applib/graphics/text_render.h>
+#include <pebble/applib/graphics/text_resources.h>
+#include <pebble/process_management/process_manager.h>
+#include <pebble/process_state/app_state/app_state.h>
+#include <pebble/ui/system_ui.h>
 
 static bool prv_char_iter_next_start_of_word(Iterator *char_iter);
 

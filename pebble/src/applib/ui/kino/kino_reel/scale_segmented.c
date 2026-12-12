@@ -1,18 +1,16 @@
 /* SPDX-FileCopyrightText: 2024 Google LLC */
 /* SPDX-License-Identifier: Apache-2.0 */
 
-#include "scale_segmented.h"
-
-#include "transform.h"
-
 #include <pbl/logging/logging.h>
 
 #include <applib/applib_malloc.auto.h>
-#include <applib/graphics/gdraw_command_transforms.h>
-#include <applib/ui/animation.h>
-#include <applib/ui/animation_interpolate.h>
-#include <applib/ui/animation_timing.h>
-#include <applib/ui/kino/kino_reel.h>
+#include <pebble/applib/graphics/gdraw_command_transforms.h>
+#include <pebble/applib/ui/animation.h>
+#include <pebble/applib/ui/animation_interpolate.h>
+#include <pebble/applib/ui/animation_timing.h>
+#include <pebble/applib/ui/kino/kino_reel.h>
+#include <pebble/applib/ui/kino/kino_reel/scale_segmented.h>
+#include <pebble/applib/ui/kino/kino_reel/transform.h>
 
 typedef struct {
   GPoint bounce;

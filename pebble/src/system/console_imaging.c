@@ -7,7 +7,7 @@
 #include <pbl/console/imaging.h>
 #include <pbl/drivers/flash.h>
 
-#include <resource/resource_storage_flash.h>
+#include <pebble/resource/resource_storage_flash.h>
 
 // IDs used by pbl image_recovery and pbl image_resources.
 

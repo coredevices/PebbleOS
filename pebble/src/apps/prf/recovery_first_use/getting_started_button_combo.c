@@ -7,12 +7,12 @@
 #include <pbl/logging/logging.h>
 #include <pbl/util/size.h>
 
-#include <applib/graphics/gtypes.h>
-#include <applib/ui/app_window_stack.h>
-#include <apps/core/spinner_ui_window.h>
-#include <mfg/mfg_mode/mfg_factory_mode.h>
-#include <process_management/process_manager.h>
-#include <system/factory_reset.h>
+#include <pebble/applib/graphics/gtypes.h>
+#include <pebble/applib/ui/app_window_stack.h>
+#include <pebble/apps/core/spinner_ui_window.h>
+#include <pebble/mfg/mfg_mode/mfg_factory_mode.h>
+#include <pebble/process_management/process_manager.h>
+#include <pebble/system/factory_reset.h>
 
 static void prv_timeout_expired(struct pbl_work *work);
 

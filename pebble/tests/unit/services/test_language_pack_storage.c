@@ -6,15 +6,15 @@
 
 #include <pbl/fs/fs.h>
 
-#include <core/events.h>
 #include <fake_pfs.h>
 #include <fake_spi_flash.h>
 #include <pbl_test.h>
+#include <pebble/core/events.h>
+#include <pebble/resource/language_pack.h>
 #include <pebble/services/language_pack.h>
 #include <pebble/services/put_bytes/put_bytes_storage_file.h>
-#include <resource/language_pack.h>
+#include <pebble/shell/prefs.h>
 #include <resource/resource_ids.auto.h>
-#include <shell/prefs.h>
 #include <stubs_logging.h>
 #include <stubs_pbl_malloc.h>
 #include <stubs_process_regions.h>

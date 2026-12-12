@@ -3,17 +3,17 @@
 
 #include <pbl/kernel/time.h>
 
-#include <applib/ui/animation_private.h>
-#include <applib/ui/property_animation_private.h>
-#include <applib/ui/recognizer/recognizer.h>
-#include <applib/ui/recognizer/recognizer_list.h>
-#include <applib/ui/recognizer/recognizer_manager.h>
-#include <applib/ui/recognizer/swipe.h>
-#include <applib/ui/recognizer/touch_nav.h>
-#include <applib/ui/scroll_layer.h>
 #include <applib/ui/scroll_layer_private.h>
 #include <fake_rtc.h>
 #include <pbl_test.h>
+#include <pebble/applib/ui/animation_private.h>
+#include <pebble/applib/ui/property_animation_private.h>
+#include <pebble/applib/ui/recognizer/recognizer.h>
+#include <pebble/applib/ui/recognizer/recognizer_list.h>
+#include <pebble/applib/ui/recognizer/recognizer_manager.h>
+#include <pebble/applib/ui/recognizer/swipe.h>
+#include <pebble/applib/ui/recognizer/touch_nav.h>
+#include <pebble/applib/ui/scroll_layer.h>
 #include <pebble_asserts.h>
 #include <stubs_app_state.h>
 

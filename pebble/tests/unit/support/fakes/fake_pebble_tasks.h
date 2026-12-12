@@ -3,7 +3,7 @@
 
 #pragma once
 
-#include <core/pebble_tasks.h>
+#include <pebble/core/pebble_tasks.h>
 
 static PebbleTask s_current_task = PebbleTask_Main;
 

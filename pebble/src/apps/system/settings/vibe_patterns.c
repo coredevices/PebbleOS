@@ -3,7 +3,6 @@
 
 #include "vibe_patterns.h"
 
-#include "option_menu.h"
 #include "speaker_volume_window.h"
 #include "window.h"
 
@@ -15,8 +14,9 @@
 #include <pbl/logging/logging.h>
 #include <pbl/util/string.h>
 
-#include <applib/app_malloc.h>
-#include <applib/ui/ui.h>
+#include <pebble/applib/app_malloc.h>
+#include <pebble/applib/ui/ui.h>
+#include <pebble/apps/system/settings/option_menu.h>
 #include <pebble/services/notifications/alerts_preferences.h>
 #include <pebble/services/notifications/alerts_preferences_private.h>
 #include <pebble/services/speaker/speaker_service.h>

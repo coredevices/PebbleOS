@@ -7,12 +7,12 @@
 #include <pbl/drivers/input/touch.h>
 #include <pbl/kernel/malloc.h>
 
-#include <applib/platform.h>
-#include <core/event_loop.h>
-#include <core/events.h>
-#include <core/pebble_tasks.h>
 #include <fake_events.h>
 #include <pbl_test.h>
+#include <pebble/applib/platform.h>
+#include <pebble/core/event_loop.h>
+#include <pebble/core/events.h>
+#include <pebble/core/pebble_tasks.h>
 #include <pebble/services/event_service.h>
 #include <pebble/services/touch/touch.h>
 #include <pebble/services/touch/touch_event.h>

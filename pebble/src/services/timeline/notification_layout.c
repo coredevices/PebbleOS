@@ -7,9 +7,9 @@
 #include <pbl/util/string.h>
 #include <pbl/util/testing.h>
 
-#include <applib/app_timer.h>
 #include <applib/applib_malloc.auto.h>
-#include <applib/graphics/gtypes.h>
+#include <pebble/applib/app_timer.h>
+#include <pebble/applib/graphics/gtypes.h>
 #include <pebble/services/blob_db/pin_db.h>
 #include <pebble/services/clock.h>
 #include <pebble/services/notifications/alerts_preferences_private.h>
@@ -17,10 +17,10 @@
 #include <pebble/services/timeline/notification_jumboji_table.h>
 #include <pebble/services/timeline/notification_layout.h>
 #include <pebble/services/timeline/timeline_resources.h>
+#include <pebble/shell/system_theme.h>
+#include <pebble/ui/system_ui.h>
 #include <resource/resource_ids.auto.h>
 #include <resource/timeline_resource_ids.auto.h>
-#include <shell/system_theme.h>
-#include <ui/system_ui.h>
 
 // NOTIFICATION
 // Title -> Sender/App

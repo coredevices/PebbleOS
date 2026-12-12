@@ -25,7 +25,7 @@
 #include <pbl/util/math.h>
 #include <pbl/util/size.h>
 
-#include <core/events.h>
+#include <pebble/core/events.h>
 #include <pebble/services/notifications/alerts_preferences.h>
 #include <pebble/services/notifications/do_not_disturb.h>
 #include <pebble/services/speaker/note_sequence.h>

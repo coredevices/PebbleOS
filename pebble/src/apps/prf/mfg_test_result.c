@@ -1,11 +1,11 @@
 /* SPDX-FileCopyrightText: 2024 Google LLC */
 /* SPDX-License-Identifier: Apache-2.0 */
 
+#include "mfg_test_result.h"
+
 #include <string.h>
 
 #include <pbl/board/partitions.h>
-
-#include <apps/prf/mfg_test_result.h>
 
 #ifdef CONFIG_MFG_RESULTS
 #include <pbl/drivers/flash.h>

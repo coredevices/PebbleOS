@@ -8,9 +8,9 @@
 #include <pbl/kernel/time.h>
 #include <pbl/util/uuid.h>
 
-#include <applib/app_glance.h>
 #include <fff.h>
 #include <pbl_test.h>
+#include <pebble/applib/app_glance.h>
 #include <pebble/services/app_glances/app_glance_service.h>
 #include <pebble/services/blob_db/app_glance_db.h>
 #include <pebble/services/blob_db/app_glance_db_private.h>

@@ -1,29 +1,28 @@
 /* SPDX-FileCopyrightText: 2024 Google LLC */
 /* SPDX-License-Identifier: Apache-2.0 */
 
-#include "scroll_layer.h"
-
 #include "scroll_layer_private.h"
+#include "shadows.h"
 
 #include <pbl/kernel/assert.h>
 #include <pbl/util/math.h>
 
 #include <applib/applib_malloc.auto.h>
-#include <applib/graphics/graphics.h>
-#include <applib/graphics/gtypes.h>
-#include <applib/ui/content_indicator_private.h>
-#include <applib/ui/shadows.h>
-#include <applib/ui/window.h>
-#include <process_management/app_manager.h>
+#include <pebble/applib/graphics/graphics.h>
+#include <pebble/applib/graphics/gtypes.h>
+#include <pebble/applib/ui/content_indicator_private.h>
+#include <pebble/applib/ui/scroll_layer.h>
+#include <pebble/applib/ui/window.h>
+#include <pebble/process_management/app_manager.h>
 
 #ifdef CONFIG_TOUCH
 #include <pbl/util/testing.h>
 
-#include <applib/ui/recognizer/pan.h>
-#include <applib/ui/recognizer/recognizer_manager.h>
-#include <applib/ui/recognizer/swipe.h>
-#include <applib/ui/recognizer/touch_nav.h>
-#include <core/pebble_tasks.h>
+#include <pebble/applib/ui/recognizer/pan.h>
+#include <pebble/applib/ui/recognizer/recognizer_manager.h>
+#include <pebble/applib/ui/recognizer/swipe.h>
+#include <pebble/applib/ui/recognizer/touch_nav.h>
+#include <pebble/core/pebble_tasks.h>
 
 // Provided by the owning task; forward-declared (as in menu_layer.c) to avoid pulling kernel
 // app-state / modal-manager headers into this applib translation unit.

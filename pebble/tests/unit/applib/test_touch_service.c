@@ -3,11 +3,11 @@
 
 #include <stdint.h>
 
-#include <applib/touch_service.h>
-#include <applib/touch_service_private.h>
-#include <core/events.h>
-#include <core/pebble_tasks.h>
 #include <pbl_test.h>
+#include <pebble/applib/touch_service.h>
+#include <pebble/applib/touch_service_private.h>
+#include <pebble/core/events.h>
+#include <pebble/core/pebble_tasks.h>
 
 // Stubs
 

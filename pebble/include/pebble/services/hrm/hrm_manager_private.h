@@ -13,11 +13,11 @@
 #include <pbl/util/circular_buffer.h>
 #include <pbl/util/list.h>
 
-#include <applib/event_service_client.h>
-#include <core/events.h>
+#include <pebble/applib/event_service_client.h>
+#include <pebble/core/events.h>
+#include <pebble/process_management/app_install_types.h>
 #include <pebble/services/hrm/hrm_activity_scene.h>
 #include <pebble/services/time.h>
-#include <process_management/app_install_types.h>
 
 /**
  * @defgroup services_hrm_hrm_manager_private HRM manager internals

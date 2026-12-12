@@ -10,9 +10,9 @@
 #include <pbl/pp/protocol.h>
 #include <pbl/util/pstring.h>
 
-#include <applib/event_service_client.h>
-#include <core/events.h>
 #include <pbl_test.h>
+#include <pebble/applib/event_service_client.h>
+#include <pebble/core/events.h>
 #include <pebble/services/blob_db/weather_db.h>
 #include <pebble/services/weather/weather_service.h>
 #include <pebble/services/weather/weather_service_private.h>

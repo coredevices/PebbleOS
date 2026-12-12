@@ -1,8 +1,6 @@
 /* SPDX-FileCopyrightText: 2024 Google LLC */
 /* SPDX-License-Identifier: Apache-2.0 */
 
-#include "syscall.h"
-
 #include <time.h>
 
 #include <pbl/kernel/syscall.h>
@@ -13,11 +11,12 @@
 #include <pbl/logging/logging.h>
 #include <pbl/util/string.h>
 
-#include <applib/app_logging.h>
 #include <logging/logging_private.h>
+#include <pebble/applib/app_logging.h>
+#include <pebble/process_management/process_manager.h>
+#include <pebble/process_management/worker_manager.h>
 #include <pebble/services/time.h>
-#include <process_management/process_manager.h>
-#include <process_management/worker_manager.h>
+#include <pebble/syscall/syscall.h>
 
 PBL_SYSCALL(int, sys_test, (VAL, int, arg)) {
   uint32_t ipsr = 0;

@@ -13,12 +13,12 @@
 #include <pbl/util/math.h>
 #include <pbl/util/uuid.h>
 
-#include <core/pebble_tasks.h>
+#include <pebble/core/pebble_tasks.h>
+#include <pebble/process_management/pebble_process_info.h>
 #include <pebble/services/app_cache.h>
 #include <pebble/services/app_fetch_endpoint.h>
 #include <pebble/services/blob_db/app_db.h>
 #include <pebble/services/put_bytes/put_bytes.h>
-#include <process_management/pebble_process_info.h>
 
 PBL_LOG_MODULE_DEFINE(service_app_fetch_endpoint, CONFIG_SERVICE_APP_FETCH_ENDPOINT_LOG_LEVEL);
 

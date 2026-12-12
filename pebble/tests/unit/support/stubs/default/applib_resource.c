@@ -7,7 +7,7 @@
 
 #include <pbl/kernel/compiler.h>
 
-#include <resource/resource.h>
+#include <pebble/resource/resource.h>
 
 PBL_WEAK bool applib_resource_track_mmapped(const void *bytes) {
   return false;

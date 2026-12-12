@@ -7,20 +7,20 @@
 
 #include <pbl/i18n/i18n.h>
 
-#include <applib/app_malloc.h>
-#include <applib/ui/action_menu_window.h>
-#include <applib/ui/action_menu_window_private.h>
-#include <applib/ui/dialogs/simple_dialog.h>
-#include <applib/ui/preferred_durations.h>
+#include <pebble/applib/app_malloc.h>
+#include <pebble/applib/ui/action_menu_window.h>
+#include <pebble/applib/ui/action_menu_window_private.h>
+#include <pebble/applib/ui/dialogs/simple_dialog.h>
+#include <pebble/applib/ui/preferred_durations.h>
+#include <pebble/popups/health_tracking_ui.h>
 #include <pebble/services/activity/activity.h>
 #include <pebble/services/alarms/alarm.h>
-#include <popups/health_tracking_ui.h>
 #include <resource/resource_ids.auto.h>
 
 #ifdef CONFIG_SPEAKER
+#include <pebble/popups/alarm_popup.h>
+#include <pebble/services/alarms/alarm_tones.h>
 #include <pebble/services/speaker/speaker_service.h>
-#include <popups/alarm_popup.h>
-#include <services/alarms/alarm_tones.h>
 #endif
 
 #include <stdio.h>

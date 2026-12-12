@@ -6,15 +6,15 @@
 #include <pbl/util/build_id.h>
 #include <pbl/util/size.h>
 
-#include <applib/ui/menu_layer.h>
 #include <pbl_test.h>
+#include <pebble/applib/ui/menu_layer.h>
+#include <pebble/process_management/app_install_manager.h>
+#include <pebble/process_management/app_menu_data_source.h>
+#include <pebble/resource/resource.h>
+#include <pebble/resource/resource_storage.h>
+#include <pebble/resource/resource_storage_file.h>
 #include <pebble/services/app_cache.h>
 #include <pebble/services/blob_db/app_db.h>
-#include <process_management/app_install_manager.h>
-#include <process_management/app_menu_data_source.h>
-#include <resource/resource.h>
-#include <resource/resource_storage.h>
-#include <resource/resource_storage_file.h>
 #include <support/fixtures/load_test_resources.h>
 
 // access it directly just to test things out

@@ -3,7 +3,7 @@
 
 #include <pbl/kernel/compiler.h>
 
-#include <applib/app_timer.h>
+#include <pebble/applib/app_timer.h>
 
 PBL_WEAK AppTimer *app_timer_register(uint32_t timeout_ms, AppTimerCallback callback,
                                       void *callback_data) {

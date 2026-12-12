@@ -5,9 +5,9 @@
 
 #include <pbl/kernel/compiler.h>
 
-#include <process_management/app_manager.h>
-#include <process_management/pebble_process_md.h>
-#include <process_management/process_manager.h>
+#include <pebble/process_management/app_manager.h>
+#include <pebble/process_management/pebble_process_md.h>
+#include <pebble/process_management/process_manager.h>
 
 extern int s_app_manager_launch_new_app__callcount;
 extern AppLaunchConfig s_app_manager_launch_new_app__config;

@@ -13,9 +13,9 @@
 #include <pbl/util/size.h>
 #include <pbl/util/units.h>
 
-#include <applib/data_logging.h>
 #include <fake_rtc.h>
 #include <pbl_test.h>
+#include <pebble/applib/data_logging.h>
 #include <pebble/services/activity/activity.h>
 #include <pebble/services/data_logging/data_logging_service.h>
 #include <pebble/services/protobuf_log/protobuf_log.h>

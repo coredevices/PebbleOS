@@ -31,7 +31,7 @@ from generate_pebble_native_sdk_files import expand_compiler_macros, generate_sh
 from pebble_sdk_platform import pebble_platforms
 
 SHIM_DEF = path.join(PEBBLE_TOOLS, "generate_native_sdk", "exported_symbols.json")
-PROCESS_INFO_H = path.join(REPO_ROOT, "pebble", "src", "process_management", "pebble_process_info.h")
+PROCESS_INFO_H = path.join(REPO_ROOT, "pebble", "include", "pebble", "process_management", "pebble_process_info.h")
 
 # Regex matching SDK version comments, which may be wrapped across lines:
 #   // sdk.major:0x5 .minor:0x4e -- ... (rev 81)
@@ -102,7 +102,7 @@ def build_sdk_for_platform(platform_name, output_dir, internal_sdk_build, autoco
     if frozen_revision is not None:
         _patch_process_info_version(dest_process_info, frozen_revision)
     shutil.copy(
-        path.join(REPO_ROOT, "pebble", "src", "applib", "graphics", "gcolor_definitions.h"),
+        path.join(REPO_ROOT, "pebble", "include", "pebble", "applib", "graphics", "gcolor_definitions.h"),
         path.join(sdk_include_dir, "gcolor_definitions.h"),
     )
     shutil.copy(

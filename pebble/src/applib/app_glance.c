@@ -1,20 +1,20 @@
 /* SPDX-FileCopyrightText: 2024 Google LLC */
 /* SPDX-License-Identifier: Apache-2.0 */
 
-#include "app_glance.h"
+#include "app_time32.h"
 
 #include <pbl/util/string.h>
 #include <pbl/util/uuid.h>
 
-#include <applib/app_time32.h>
-#include <applib/template_string.h>
-#include <apps/system/launcher/default/app_glance_generic.h>
+#include <pebble/applib/app_glance.h>
+#include <pebble/applib/template_string.h>
+#include <pebble/apps/system/launcher/default/app_glance_generic.h>
+#include <pebble/process_state/app_state/app_state.h>
 #include <pebble/services/blob_db/app_glance_db_private.h>
 #include <pebble/services/timeline/attribute.h>
 #include <pebble/services/timeline/timeline_resources.h>
-#include <process_state/app_state/app_state.h>
+#include <pebble/syscall/syscall.h>
 #include <resource/resource_ids.auto.h>
-#include <syscall/syscall.h>
 
 AppGlanceResult app_glance_add_slice(AppGlanceReloadSession *session, AppGlanceSlice slice) {
   AppGlanceResult result = APP_GLANCE_RESULT_SUCCESS;

@@ -6,15 +6,15 @@
 #include <stdint.h>
 #include <stdio.h>
 
-#include <applib/app.h>
-#include <applib/app_malloc.h>
-#include <applib/app_timer.h>
-#include <applib/fonts/fonts.h>
-#include <applib/ui/app_window_stack.h>
-#include <applib/ui/progress_layer.h>
-#include <applib/ui/text_layer.h>
-#include <applib/ui/ui.h>
-#include <process_state/app_state/app_state.h>
+#include <pebble/applib/app.h>
+#include <pebble/applib/app_malloc.h>
+#include <pebble/applib/app_timer.h>
+#include <pebble/applib/fonts/fonts.h>
+#include <pebble/applib/ui/app_window_stack.h>
+#include <pebble/applib/ui/progress_layer.h>
+#include <pebble/applib/ui/text_layer.h>
+#include <pebble/applib/ui/ui.h>
+#include <pebble/process_state/app_state/app_state.h>
 
 #define UPDATE_FREQ_MS       75
 #define COMPLETE_PAUSE_MS    1000

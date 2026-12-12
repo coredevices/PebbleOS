@@ -5,11 +5,11 @@
 #include <pbl/kernel/work.h>
 #include <pbl/logging/logging.h>
 
-#include <applib/app.h>
-#include <applib/ui/app_window_stack.h>
-#include <applib/ui/window.h>
+#include <pebble/applib/app.h>
+#include <pebble/applib/ui/app_window_stack.h>
+#include <pebble/applib/ui/window.h>
+#include <pebble/syscall/syscall.h>
 #include <profile_mutexes.h>
-#include <syscall/syscall.h>
 
 static Window *window;
 static PBL_MUTEX_DEFINE(s_mutex);

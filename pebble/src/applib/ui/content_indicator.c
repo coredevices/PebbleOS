@@ -1,22 +1,20 @@
 /* SPDX-FileCopyrightText: 2024 Google LLC */
 /* SPDX-License-Identifier: Apache-2.0 */
 
-#include "content_indicator.h"
-
-#include "content_indicator_private.h"
-
 #include <pbl/kernel/assert.h>
 #include <pbl/kernel/fatal.h>
 #include <pbl/util/buffer.h>
 #include <pbl/util/size.h>
 #include <pbl/util/testing.h>
 
-#include <applib/app_timer.h>
 #include <applib/applib_malloc.auto.h>
-#include <applib/graphics/gpath.h>
-#include <applib/graphics/graphics.h>
-#include <shell/system_theme.h>
-#include <ui/system_ui.h>
+#include <pebble/applib/app_timer.h>
+#include <pebble/applib/graphics/gpath.h>
+#include <pebble/applib/graphics/graphics.h>
+#include <pebble/applib/ui/content_indicator.h>
+#include <pebble/applib/ui/content_indicator_private.h>
+#include <pebble/shell/system_theme.h>
+#include <pebble/ui/system_ui.h>
 
 //! Signature for callbacks provided to prv_content_indicator_iterate()
 //! @param content_indicator The current ContentIndicator in the iteration.

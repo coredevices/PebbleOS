@@ -6,11 +6,11 @@
 #include <pbl/kernel/assert.h>
 
 #include <applib/applib_malloc.auto.h>
-#include <applib/graphics/gtypes.h>
-#include <applib/ui/action_bar_layer_private.h>
-#include <applib/ui/dialogs/dialog_private.h>
+#include <pebble/applib/graphics/gtypes.h>
+#include <pebble/applib/ui/action_bar_layer_private.h>
+#include <pebble/applib/ui/dialogs/dialog_private.h>
+#include <pebble/ui/system_ui.h>
 #include <resource/resource_ids.auto.h>
-#include <ui/system_ui.h>
 
 #define TEXT_FLOW_INSET_PX (PBL_IF_RECT_ELSE(0, 8))
 

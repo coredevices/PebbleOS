@@ -1,12 +1,11 @@
 /* SPDX-FileCopyrightText: 2024 Google LLC */
 /* SPDX-License-Identifier: Apache-2.0 */
 
-#include "confirmation_dialog.h"
-
 #include <applib/applib_malloc.auto.h>
-#include <applib/graphics/gtypes.h>
-#include <applib/ui/action_bar_layer.h>
-#include <applib/ui/dialogs/actionable_dialog.h>
+#include <pebble/applib/graphics/gtypes.h>
+#include <pebble/applib/ui/action_bar_layer.h>
+#include <pebble/applib/ui/dialogs/actionable_dialog.h>
+#include <pebble/applib/ui/dialogs/confirmation_dialog.h>
 #include <resource/resource_ids.auto.h>
 
 struct ConfirmationDialog {

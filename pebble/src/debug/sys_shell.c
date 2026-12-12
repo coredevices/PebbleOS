@@ -10,11 +10,11 @@
 #include <pbl/kernel/reboot.h>
 #include <pbl/shell/shell.h>
 
-#include <core/event_loop.h>
 #include <pebble/boot/bootbit.h>
-#include <process_management/worker_manager.h>
-#include <system/factory_reset.h>
-#include <system/reboot_reason.h>
+#include <pebble/core/event_loop.h>
+#include <pebble/process_management/worker_manager.h>
+#include <pebble/system/factory_reset.h>
+#include <pebble/system/reboot_reason.h>
 
 #ifdef CONFIG_BOOTLOADER_DFU
 static int prv_cmd_dfu(const struct pbl_shell *sh, size_t argc, char **argv) {

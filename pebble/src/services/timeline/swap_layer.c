@@ -4,25 +4,25 @@
 #include <pbl/util/math.h>
 
 #include <applib/applib_malloc.auto.h>
-#include <applib/graphics/graphics.h>
-#include <applib/graphics/gtypes.h>
-#include <applib/ui/property_animation.h>
-#include <applib/ui/status_bar_layer.h>
-#include <applib/ui/window.h>
+#include <pebble/applib/graphics/graphics.h>
+#include <pebble/applib/graphics/gtypes.h>
+#include <pebble/applib/ui/property_animation.h>
+#include <pebble/applib/ui/status_bar_layer.h>
+#include <pebble/applib/ui/window.h>
+#include <pebble/process_state/app_state/app_state.h>
 #include <pebble/services/notifications/alerts_preferences_private.h>
 #include <pebble/services/timeline/layout_layer.h>
 #include <pebble/services/timeline/notification_layout.h>
 #include <pebble/services/timeline/swap_layer.h>
-#include <process_state/app_state/app_state.h>
+#include <pebble/shell/system_theme.h>
+#include <pebble/ui/system_ui.h>
 #include <resource/resource_ids.auto.h>
-#include <shell/system_theme.h>
-#include <ui/system_ui.h>
 
 #ifdef CONFIG_TOUCH
 #include <pbl/util/testing.h>
 
-#include <applib/ui/recognizer/touch_nav.h>
-#include <core/pebble_tasks.h>
+#include <pebble/applib/ui/recognizer/touch_nav.h>
+#include <pebble/core/pebble_tasks.h>
 #endif
 
 // Max pixel scroll for repeating scrolls (button is held)

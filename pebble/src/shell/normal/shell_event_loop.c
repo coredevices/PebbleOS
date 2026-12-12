@@ -1,11 +1,20 @@
 /* SPDX-FileCopyrightText: 2024 Google LLC */
 /* SPDX-License-Identifier: Apache-2.0 */
 
+#include "dark_mode_updater.h"
+
 #include <pbl/kernel/work.h>
 
-#include <apps/system/timeline/timeline.h>
-#include <apps/system_app_ids.h>
-#include <core/events.h>
+#include <pebble/apps/system/timeline/timeline.h>
+#include <pebble/apps/system_app_ids.h>
+#include <pebble/core/events.h>
+#include <pebble/popups/alarm_popup.h>
+#include <pebble/popups/bluetooth_pairing_ui.h>
+#include <pebble/popups/mic_banner.h>
+#include <pebble/popups/notifications/notification_window.h>
+#include <pebble/popups/timeline/peek.h>
+#include <pebble/process_management/app_install_manager.h>
+#include <pebble/process_management/app_manager.h>
 #include <pebble/services/activity/activity.h>
 #include <pebble/services/activity/workout_service.h>
 #include <pebble/services/app_inbox_service.h>
@@ -17,21 +26,13 @@
 #include <pebble/services/notifications/do_not_disturb.h>
 #include <pebble/services/stationary.h>
 #include <pebble/services/timeline/event.h>
-#include <popups/alarm_popup.h>
-#include <popups/bluetooth_pairing_ui.h>
-#include <popups/mic_banner.h>
-#include <popups/notifications/notification_window.h>
-#include <popups/timeline/peek.h>
-#include <process_management/app_install_manager.h>
-#include <process_management/app_manager.h>
-#include <shell/normal/app_idle_timeout.h>
-#include <shell/normal/battery_ui.h>
-#include <shell/normal/dark_mode_updater.h>
-#include <shell/normal/watchface.h>
-#include <shell/prefs.h>
-#include <shell/prefs_private.h>
-#include <shell/shell_event_loop.h>
-#include <ui/modals/modal_manager.h>
+#include <pebble/shell/normal/app_idle_timeout.h>
+#include <pebble/shell/normal/battery_ui.h>
+#include <pebble/shell/normal/watchface.h>
+#include <pebble/shell/prefs.h>
+#include <pebble/shell/prefs_private.h>
+#include <pebble/shell/shell_event_loop.h>
+#include <pebble/ui/modals/modal_manager.h>
 
 extern void shell_prefs_init(void);
 

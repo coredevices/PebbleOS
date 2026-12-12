@@ -3,7 +3,7 @@
 
 #include <pbl/kernel/compiler.h>
 
-#include <applib/graphics/graphics_line.h>
+#include <pebble/applib/graphics/graphics_line.h>
 
 PBL_WEAK void graphics_draw_line(GContext *ctx, GPoint p0, GPoint p1) {
 }

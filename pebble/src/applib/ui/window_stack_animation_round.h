@@ -3,8 +3,7 @@
 
 #pragma once
 
-#include "window_stack_animation.h"
-
+#include <pebble/applib/ui/window_stack_animation.h>
 #include <pebble/services/compositor/compositor.h>
 
 typedef struct {

@@ -1,12 +1,6 @@
 /* SPDX-FileCopyrightText: 2024 Google LLC */
 /* SPDX-License-Identifier: Apache-2.0 */
 
-#include "timeline.h"
-
-#include "animations.h"
-#include "model.h"
-#include "pin_window.h"
-
 #include <pbl/i18n/i18n.h>
 #include <pbl/kernel/assert.h>
 #include <pbl/kernel/compiler.h>
@@ -16,22 +10,26 @@
 #include <pbl/util/testing.h>
 #include <pbl/util/uuid.h>
 
-#include <applib/app.h>
-#include <applib/app_malloc.h>
-#include <applib/ui/animation_interpolate.h>
-#include <applib/ui/app_window_stack.h>
-#include <applib/ui/kino/kino_reel/unfold.h>
-#include <applib/ui/ui.h>
-#include <core/event_loop.h>
+#include <pebble/applib/app.h>
+#include <pebble/applib/app_malloc.h>
+#include <pebble/applib/ui/animation_interpolate.h>
+#include <pebble/applib/ui/app_window_stack.h>
+#include <pebble/applib/ui/kino/kino_reel/unfold.h>
+#include <pebble/applib/ui/ui.h>
+#include <pebble/apps/system/timeline/animations.h>
+#include <pebble/apps/system/timeline/model.h>
+#include <pebble/apps/system/timeline/pin_window.h>
+#include <pebble/apps/system/timeline/timeline.h>
+#include <pebble/core/event_loop.h>
+#include <pebble/process_management/app_manager.h>
 #include <pebble/services/blob_db/pin_db.h>
 #include <pebble/services/compositor/compositor_transitions.h>
 #include <pebble/services/time.h>
-#include <process_management/app_manager.h>
+#include <pebble/shell/normal/watchface.h>
+#include <pebble/shell/system_theme.h>
+#include <pebble/syscall/syscall.h>
 #include <resource/resource_ids.auto.h>
 #include <resource/timeline_resource_ids.auto.h>
-#include <shell/normal/watchface.h>
-#include <shell/system_theme.h>
-#include <syscall/syscall.h>
 
 // This is used to determine whether this app was launched as Timeline or Timeline Past.
 // See timeline_get_app_info, timeline_past_get_app_info, and the usage of sys_get_app_uuid.

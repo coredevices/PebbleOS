@@ -1,8 +1,6 @@
 /* SPDX-FileCopyrightText: 2024 Google LLC */
 /* SPDX-License-Identifier: Apache-2.0 */
 
-#include "battery_ui.h"
-
 #include <stdint.h>
 #include <stdio.h>
 
@@ -12,17 +10,18 @@
 #include <pbl/util/size.h>
 
 #include <applib/applib_malloc.auto.h>
-#include <applib/graphics/gdraw_command_list.h>
-#include <applib/graphics/gpath.h>
-#include <applib/ui/dialogs/dialog_private.h>
-#include <applib/ui/dialogs/simple_dialog.h>
-#include <applib/ui/kino/kino_reel_custom.h>
-#include <applib/ui/ui.h>
+#include <pebble/applib/graphics/gdraw_command_list.h>
+#include <pebble/applib/graphics/gpath.h>
+#include <pebble/applib/ui/dialogs/dialog_private.h>
+#include <pebble/applib/ui/dialogs/simple_dialog.h>
+#include <pebble/applib/ui/kino/kino_reel_custom.h>
+#include <pebble/applib/ui/ui.h>
 #include <pebble/services/battery/battery_curve.h>
 #include <pebble/services/clock.h>
+#include <pebble/shell/normal/battery_ui.h>
+#include <pebble/ui/modals/modal_manager.h>
+#include <pebble/ui/system_ui.h>
 #include <resource/resource_ids.auto.h>
-#include <ui/modals/modal_manager.h>
-#include <ui/system_ui.h>
 
 typedef void (*DialogUpdateFn)(Dialog *, void *);
 

@@ -9,8 +9,8 @@
 #include <pbl/pp/session.h>
 #include <pbl/util/math.h>
 
-#include <applib/graphics/gtypes.h>
 #include <pbl_test.h>
+#include <pebble/applib/graphics/gtypes.h>
 #include <pebble/services/imaging.h>
 #include <stubs_pbl_malloc.h>
 

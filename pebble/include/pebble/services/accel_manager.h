@@ -7,7 +7,7 @@
 
 #include <stdint.h>
 
-#include <core/pebble_tasks.h>
+#include <pebble/core/pebble_tasks.h>
 
 /**
  * @defgroup services_accel_manager Accelerometer manager

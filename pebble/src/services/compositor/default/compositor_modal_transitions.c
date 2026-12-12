@@ -3,14 +3,14 @@
 
 #include <pbl/util/trig.h>
 
-#include <applib/graphics/framebuffer.h>
-#include <applib/graphics/gdraw_command_sequence.h>
-#include <applib/ui/animation_interpolate.h>
+#include <pebble/applib/graphics/framebuffer.h>
+#include <pebble/applib/graphics/gdraw_command_sequence.h>
+#include <pebble/applib/ui/animation_interpolate.h>
 #include <pebble/services/compositor/compositor_private.h>
 #include <pebble/services/compositor/compositor_transitions.h>
 #include <pebble/services/compositor/default/compositor_modal_transitions.h>
+#include <pebble/ui/system_ui.h>
 #include <resource/resource_ids.auto.h>
-#include <ui/system_ui.h>
 
 // The animations come with the system resource pack
 #ifndef CONFIG_SYSTEM_RESOURCES_PACK

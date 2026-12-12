@@ -8,10 +8,10 @@
 #include <pbl/util/math.h>
 #include <pbl/util/size.h>
 
-#include <applib/fonts/fonts_private.h>
-#include <applib/graphics/text_resources.h>
 #include <font_resource_keys.auto.h>
 #include <pbl_test.h>
+#include <pebble/applib/fonts/fonts_private.h>
+#include <pebble/applib/graphics/text_resources.h>
 #include <resource/resource_ids.auto.h>
 
 typedef struct {

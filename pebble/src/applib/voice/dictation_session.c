@@ -1,17 +1,15 @@
 /* SPDX-FileCopyrightText: 2024 Google LLC */
 /* SPDX-License-Identifier: Apache-2.0 */
 
-#include "dictation_session.h"
-
-#include "dictation_session_private.h"
-#include "voice_window_private.h"
-
 #include <pbl/kernel/assert.h>
 #include <pbl/logging/logging.h>
 
 #include <applib/applib_malloc.auto.h>
-#include <applib/voice/voice_window.h>
-#include <syscall/syscall.h>
+#include <pebble/applib/voice/dictation_session.h>
+#include <pebble/applib/voice/dictation_session_private.h>
+#include <pebble/applib/voice/voice_window.h>
+#include <pebble/applib/voice/voice_window_private.h>
+#include <pebble/syscall/syscall.h>
 
 #ifdef CONFIG_MIC
 

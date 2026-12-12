@@ -6,7 +6,7 @@
 #include <pbl/i18n/i18n.h>
 #include <pbl/kernel/compiler.h>
 
-#include <applib/i18n.h>
+#include <pebble/applib/i18n.h>
 
 void PBL_WEAK sys_i18n_get_with_buffer(const char *string, char *buffer, size_t length) {
   pbl_i18n_get_with_buffer(string, buffer, length);

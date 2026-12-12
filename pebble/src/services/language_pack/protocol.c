@@ -6,10 +6,10 @@
 #include <pbl/pp/protocol.h>
 #include <pbl/pp/send.h>
 
+#include <pebble/resource/language_pack.h>
 #include <pebble/services/language_pack.h>
 #include <pebble/services/language_pack_protocol.h>
-#include <resource/language_pack.h>
-#include <shell/prefs.h>
+#include <pebble/shell/prefs.h>
 
 #define PACK_FLAG_PRESENT     (1 << 0)
 #define PACK_FLAG_READABLE    (1 << 1)

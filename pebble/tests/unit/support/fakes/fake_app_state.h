@@ -3,9 +3,9 @@
 
 #include "fake_graphics_context.h"
 
-#include <applib/ui/content_indicator.h>
+#include <pebble/applib/ui/content_indicator.h>
+#include <pebble/ui/system_ui.h>
 #include <stubs_app_state.h>
-#include <ui/system_ui.h>
 
 void fake_app_state_init(void) {
   // Setup graphics context

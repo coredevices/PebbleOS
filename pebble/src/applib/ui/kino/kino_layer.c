@@ -1,10 +1,9 @@
 /* SPDX-FileCopyrightText: 2024 Google LLC */
 /* SPDX-License-Identifier: Apache-2.0 */
 
-#include "kino_layer.h"
-
 #include <applib/applib_malloc.auto.h>
-#include <applib/graphics/graphics.h>
+#include <pebble/applib/graphics/graphics.h>
+#include <pebble/applib/ui/kino/kino_layer.h>
 
 static void prv_invert_pdc_colors(GDrawCommandProcessor *processor, GDrawCommand *processed_command,
                                   size_t processed_command_max_size, const GDrawCommandList *list,

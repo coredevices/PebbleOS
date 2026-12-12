@@ -1,13 +1,12 @@
 /* SPDX-FileCopyrightText: 2024 Google LLC */
 /* SPDX-License-Identifier: Apache-2.0 */
 
-#include "property_animation_legacy2.h"
-
 #include <pbl/logging/logging.h>
 
 #include <applib/applib_malloc.auto.h>
-#include <applib/ui/layer.h>
-#include <applib/ui/property_animation.h>
+#include <pebble/applib/legacy2/ui/property_animation_legacy2.h>
+#include <pebble/applib/ui/layer.h>
+#include <pebble/applib/ui/property_animation.h>
 
 /////////////////////
 // Property Animation

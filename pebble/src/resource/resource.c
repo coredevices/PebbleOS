@@ -1,20 +1,18 @@
 /* SPDX-FileCopyrightText: 2024 Google LLC */
 /* SPDX-License-Identifier: Apache-2.0 */
 
-#include "resource.h"
-
-#include "resource_storage.h"
-#include "resource_storage_builtin.h"
-#include "resource_storage_flash.h"
-
 #include <pbl/drivers/flash.h>
 #include <pbl/kernel/assert.h>
 #include <pbl/kernel/malloc.h>
 #include <pbl/kernel/mutex.h>
 #include <pbl/logging/logging.h>
 
+#include <pebble/process_management/app_manager.h>
+#include <pebble/resource/resource.h>
+#include <pebble/resource/resource_storage.h>
+#include <pebble/resource/resource_storage_builtin.h>
+#include <pebble/resource/resource_storage_flash.h>
 #include <pebble/services/process_management/app_storage.h>
-#include <process_management/app_manager.h>
 
 // TODO: this may be replaced once apps become more dynamic
 

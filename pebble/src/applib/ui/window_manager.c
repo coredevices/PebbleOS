@@ -1,18 +1,16 @@
 /* SPDX-FileCopyrightText: 2024 Google LLC */
 /* SPDX-License-Identifier: Apache-2.0 */
 
-#include "window_manager.h"
-
-#include "app_window_click_glue.h"
-#include "app_window_stack.h"
-#include "window.h"
-#include "window_stack_private.h"
-
 #include <pbl/kernel/assert.h>
 
-#include <core/pebble_tasks.h>
-#include <process_state/app_state/app_state.h>
-#include <ui/modals/modal_manager.h>
+#include <pebble/applib/ui/app_window_click_glue.h>
+#include <pebble/applib/ui/app_window_stack.h>
+#include <pebble/applib/ui/window.h>
+#include <pebble/applib/ui/window_manager.h>
+#include <pebble/applib/ui/window_stack_private.h>
+#include <pebble/core/pebble_tasks.h>
+#include <pebble/process_state/app_state/app_state.h>
+#include <pebble/ui/modals/modal_manager.h>
 
 typedef bool (*ModalWindowPredicate)(Window *window);
 

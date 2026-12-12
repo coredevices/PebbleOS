@@ -1,18 +1,17 @@
 /* SPDX-FileCopyrightText: 2024 Google LLC */
 /* SPDX-License-Identifier: Apache-2.0 */
 
-#include "event_service_client.h"
-
 #include <pbl/kernel/assert.h>
 #include <pbl/kernel/fatal.h>
 #include <pbl/logging/logging.h>
 #include <pbl/util/list.h>
 
-#include <core/system_applib_state.h>
+#include <pebble/applib/event_service_client.h>
+#include <pebble/core/system_applib_state.h>
+#include <pebble/process_state/app_state/app_state.h>
+#include <pebble/process_state/worker_state/worker_state.h>
 #include <pebble/services/event_service.h>
-#include <process_state/app_state/app_state.h>
-#include <process_state/worker_state/worker_state.h>
-#include <syscall/syscall.h>
+#include <pebble/syscall/syscall.h>
 
 static EventServiceInfo *prv_get_state(void) {
   PebbleTask task = pebble_task_get_current();

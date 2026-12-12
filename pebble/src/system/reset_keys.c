@@ -9,7 +9,7 @@
 #include <pbl/kernel/timer.h>
 
 #include <pebble/boot/bootbit.h>
-#include <system/reboot_reason.h>
+#include <pebble/system/reboot_reason.h>
 
 // Must stay well below the PMIC's back button reset, ~8-11 s, so that a user trying to reset
 // does not shut the watch down instead.

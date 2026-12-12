@@ -1,19 +1,17 @@
 /* SPDX-FileCopyrightText: 2024 Google LLC */
 /* SPDX-License-Identifier: Apache-2.0 */
 
-#include "gbitmap_sequence.h"
-
-#include "gbitmap_png.h"
-
 #include <pbl/kernel/fatal.h>
 #include <pbl/util/bitops.h>
 #include <pbl/util/math.h>
 #include <pbl/util/units.h>
 
-#include <applib/app_logging.h>
 #include <applib/applib_malloc.auto.h>
-#include <applib/graphics/raw_image.h>
-#include <syscall/syscall.h>
+#include <pebble/applib/app_logging.h>
+#include <pebble/applib/graphics/gbitmap_png.h>
+#include <pebble/applib/graphics/gbitmap_sequence.h>
+#include <pebble/applib/graphics/raw_image.h>
+#include <pebble/syscall/syscall.h>
 
 #define APNG_DECODE_ERROR    "APNG decoding failed"
 #define APNG_MEMORY_ERROR    "APNG memory allocation failed"

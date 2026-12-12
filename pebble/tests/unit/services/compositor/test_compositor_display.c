@@ -7,10 +7,10 @@
 #include <pbl/drivers/display/driver.h>
 #include <pbl/kernel/timer.h>
 
-#include <applib/graphics/framebuffer.h>
-#include <applib/graphics/gcolor_definitions.h>
-#include <core/events.h>
 #include <pbl_test.h>
+#include <pebble/applib/graphics/framebuffer.h>
+#include <pebble/applib/graphics/gcolor_definitions.h>
+#include <pebble/core/events.h>
 #include <pebble/services/compositor/compositor.h>
 #include <pebble/services/compositor/compositor_display.h>
 #include <pebble/services/compositor/compositor_private.h>

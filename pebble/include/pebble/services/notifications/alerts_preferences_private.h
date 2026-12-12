@@ -5,8 +5,8 @@
 
 #include <pbl/util/units.h>
 
-#include <applib/preferred_content_size.h>
-#include <core/events.h>
+#include <pebble/applib/preferred_content_size.h>
+#include <pebble/core/events.h>
 #include <pebble/services/notifications/alerts_private.h>
 #include <pebble/services/notifications/do_not_disturb.h>
 #include <pebble/services/vibes/vibe_client.h>

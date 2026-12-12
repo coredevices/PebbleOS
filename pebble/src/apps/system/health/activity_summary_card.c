@@ -12,9 +12,9 @@
 #include <pbl/util/size.h>
 #include <pbl/util/units.h>
 
-#include <applib/pbl_std/pbl_std.h>
-#include <applib/platform.h>
-#include <applib/ui/kino/kino_reel.h>
+#include <pebble/applib/pbl_std/pbl_std.h>
+#include <pebble/applib/platform.h>
+#include <pebble/applib/ui/kino/kino_reel.h>
 #include <pebble/services/clock.h>
 #include <resource/resource_ids.auto.h>
 

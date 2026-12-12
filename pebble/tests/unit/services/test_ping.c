@@ -3,11 +3,11 @@
 
 #include <pbl/pp/session.h>
 
-#include <applib/ui/dialogs/simple_dialog.h>
-#include <core/event_loop.h>
 #include <fff.h>
 #include <pbl_test.h>
-#include <ui/modals/modal_manager.h>
+#include <pebble/applib/ui/dialogs/simple_dialog.h>
+#include <pebble/core/event_loop.h>
+#include <pebble/ui/modals/modal_manager.h>
 
 extern void ping_protocol_msg_callback(struct pbl_pp_session *session, const uint8_t *data,
                                        size_t length);

@@ -1,10 +1,7 @@
 /* SPDX-FileCopyrightText: 2024 Google LLC */
 /* SPDX-License-Identifier: Apache-2.0 */
 
-#include "notification_window.h"
-
 #include "notification_window_private.h"
-#include "notifications_presented_list.h"
 
 #include <inttypes.h>
 #include <stdio.h>
@@ -23,20 +20,24 @@
 #include <pbl/util/units.h>
 
 #include <applib/applib_malloc.auto.h>
-#include <applib/ui/action_button.h>
-#include <applib/ui/action_menu_window.h>
-#include <applib/ui/app_window_stack.h>
-#include <applib/ui/dialogs/dialog.h>
-#include <applib/ui/dialogs/expandable_dialog.h>
-#include <applib/ui/dialogs/simple_dialog.h>
-#include <applib/ui/preferred_durations.h>
-#include <applib/ui/ui.h>
-#include <applib/ui/window.h>
-#include <applib/ui/window_manager.h>
-#include <applib/ui/window_private.h>
-#include <applib/ui/window_stack.h>
-#include <apps/system/timeline/peek_layer.h>
-#include <core/event_loop.h>
+#include <pebble/applib/ui/action_button.h>
+#include <pebble/applib/ui/action_menu_window.h>
+#include <pebble/applib/ui/app_window_stack.h>
+#include <pebble/applib/ui/dialogs/dialog.h>
+#include <pebble/applib/ui/dialogs/expandable_dialog.h>
+#include <pebble/applib/ui/dialogs/simple_dialog.h>
+#include <pebble/applib/ui/preferred_durations.h>
+#include <pebble/applib/ui/ui.h>
+#include <pebble/applib/ui/window.h>
+#include <pebble/applib/ui/window_manager.h>
+#include <pebble/applib/ui/window_private.h>
+#include <pebble/applib/ui/window_stack.h>
+#include <pebble/apps/system/timeline/peek_layer.h>
+#include <pebble/core/event_loop.h>
+#include <pebble/popups/notifications/notification_window.h>
+#include <pebble/popups/notifications/notifications_presented_list.h>
+#include <pebble/process_management/process_manager.h>
+#include <pebble/process_state/app_state/app_state.h>
 #include <pebble/services/app_session.h>
 #include <pebble/services/blob_db/ios_notif_pref_db.h>
 #include <pebble/services/blob_db/pin_db.h>
@@ -64,11 +65,9 @@
 #include <pebble/services/timeline/timeline_resources.h>
 #include <pebble/services/vibes/vibe_client.h>
 #include <pebble/services/vibes/vibe_score.h>
-#include <process_management/process_manager.h>
-#include <process_state/app_state/app_state.h>
+#include <pebble/shell/system_theme.h>
+#include <pebble/ui/modals/modal_manager.h>
 #include <resource/resource_ids.auto.h>
-#include <shell/system_theme.h>
-#include <ui/modals/modal_manager.h>
 
 PBL_LOG_MODULE_DECLARE(service_alerts, CONFIG_SERVICE_ALERTS_LOG_LEVEL);
 

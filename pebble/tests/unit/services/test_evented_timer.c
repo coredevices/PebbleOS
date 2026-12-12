@@ -1,11 +1,11 @@
 /* SPDX-FileCopyrightText: 2024 Google LLC */
 /* SPDX-License-Identifier: Apache-2.0 */
 
-#include <core/events.h>
-#include <core/pebble_tasks.h>
 #include <fake_pbl_malloc.h>
 #include <fake_work.h>
 #include <pbl_test.h>
+#include <pebble/core/events.h>
+#include <pebble/core/pebble_tasks.h>
 #include <pebble/services/evented_timer.h>
 
 // Fakes

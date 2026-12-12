@@ -1,9 +1,9 @@
 /* SPDX-FileCopyrightText: 2024 Google LLC */
 /* SPDX-License-Identifier: Apache-2.0 */
 
-#include <applib/app_outbox.h>
-#include <applib/event_service_client.h>
 #include <pbl_test.h>
+#include <pebble/applib/app_outbox.h>
+#include <pebble/applib/event_service_client.h>
 #include <pebble/services/app_outbox_service.h>
 
 extern void app_outbox_service_deinit(void);

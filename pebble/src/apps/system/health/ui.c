@@ -10,8 +10,8 @@
 #include <pbl/kernel/timezone.h>
 #include <pbl/util/string.h>
 
-#include <applib/pbl_std/pbl_std.h>
-#include <applib/platform.h>
+#include <pebble/applib/pbl_std/pbl_std.h>
+#include <pebble/applib/platform.h>
 #include <pebble/services/clock.h>
 #include <pebble/services/time.h>
 

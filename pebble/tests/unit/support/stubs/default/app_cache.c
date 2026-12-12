@@ -3,7 +3,7 @@
 
 #include <pbl/kernel/compiler.h>
 
-#include <process_management/app_install_types.h>
+#include <pebble/process_management/app_install_types.h>
 
 PBL_WEAK AppInstallId app_cache_get_next_eviction(void) {
   return 0;

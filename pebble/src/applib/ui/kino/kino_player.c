@@ -1,13 +1,12 @@
 /* SPDX-FileCopyrightText: 2024 Google LLC */
 /* SPDX-License-Identifier: Apache-2.0 */
 
-#include "kino_player.h"
-
 #include <pbl/logging/logging.h>
 #include <pbl/util/math.h>
 #include <pbl/util/testing.h>
 
-#include <applib/ui/animation_interpolate.h>
+#include <pebble/applib/ui/animation_interpolate.h>
+#include <pebble/applib/ui/kino/kino_player.h>
 
 //////////////////////////////////
 // Callbacks

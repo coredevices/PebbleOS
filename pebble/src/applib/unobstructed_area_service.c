@@ -1,17 +1,15 @@
 /* SPDX-FileCopyrightText: 2024 Google LLC */
 /* SPDX-License-Identifier: Apache-2.0 */
 
-#include "unobstructed_area_service.h"
-
-#include "unobstructed_area_service_private.h"
-
 #include <pbl/kernel/assert.h>
 #include <pbl/logging/logging.h>
 
-#include <applib/app.h>
-#include <applib/graphics/framebuffer.h>
-#include <core/events.h>
-#include <process_state/app_state/app_state.h>
+#include <pebble/applib/app.h>
+#include <pebble/applib/graphics/framebuffer.h>
+#include <pebble/applib/unobstructed_area_service.h>
+#include <pebble/applib/unobstructed_area_service_private.h>
+#include <pebble/core/events.h>
+#include <pebble/process_state/app_state/app_state.h>
 
 static void prv_handle_unobstructed_area_event(PebbleEvent *event, void *context);
 static void prv_origin_y_to_area(int16_t origin_y, GRect *area_out);

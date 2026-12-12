@@ -3,7 +3,7 @@
 
 #pragma once
 
-#include <applib/preferred_content_size.h>
+#include <pebble/applib/preferred_content_size.h>
 
 typedef enum SettingsContentSize {
   SettingsContentSize_Small,

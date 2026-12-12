@@ -4,7 +4,7 @@
 #include <stdio.h>
 
 #include <pbl_test.h>
-#include <resource/resource.h>
+#include <pebble/resource/resource.h>
 #include <resource/resource_ids.auto.h>
 
 #if CONFIG_SCREEN_COLOR_DEPTH_BITS == 8

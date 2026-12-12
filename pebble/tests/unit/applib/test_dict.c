@@ -6,8 +6,8 @@
 #include <pbl/util/math.h>
 #include <pbl/util/size.h>
 
-#include <applib/dict.h>
 #include <pbl_test.h>
+#include <pebble/applib/dict.h>
 #include <strings.h>
 
 // Stubs

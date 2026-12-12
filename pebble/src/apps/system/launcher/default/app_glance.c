@@ -1,10 +1,9 @@
 /* SPDX-FileCopyrightText: 2024 Google LLC */
 /* SPDX-License-Identifier: Apache-2.0 */
 
-#include "app_glance.h"
-
-#include <applib/app_glance.h>
-#include <applib/app_malloc.h>
+#include <pebble/applib/app_glance.h>
+#include <pebble/applib/app_malloc.h>
+#include <pebble/apps/system/launcher/default/app_glance.h>
 #include <resource/resource_ids.auto.h>
 
 void launcher_app_glance_init(LauncherAppGlance *glance, const Uuid *uuid, KinoReel *impl,

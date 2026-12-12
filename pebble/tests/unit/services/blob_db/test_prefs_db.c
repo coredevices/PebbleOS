@@ -8,8 +8,8 @@
 #include <pbl_test.h>
 #include <pebble/services/activity/activity.h>
 #include <pebble/services/blob_db/prefs_db.h>
-#include <shell/prefs.h>
-#include <shell/prefs_private.h>
+#include <pebble/shell/prefs.h>
+#include <pebble/shell/prefs_private.h>
 
 // Fixture
 ////////////////////////////////////////////////////////////////

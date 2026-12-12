@@ -1,10 +1,6 @@
 /* SPDX-FileCopyrightText: 2024 Google LLC */
 /* SPDX-License-Identifier: Apache-2.0 */
 
-#include "system_theme.h"
-
-#include "system_theme_style.h"
-
 #include <pbl/kernel/assert.h>
 #include <pbl/kernel/fatal.h>
 #include <pbl/kernel/syscall.h>
@@ -12,11 +8,13 @@
 #include <pbl/util/size.h>
 #include <pbl/util/testing.h>
 
-#include <applib/fonts/fonts.h>
-#include <process_management/pebble_process_md.h>
-#include <process_management/process_manager.h>
-#include <shell/prefs.h>
-#include <syscall/syscall.h>
+#include <pebble/applib/fonts/fonts.h>
+#include <pebble/process_management/pebble_process_md.h>
+#include <pebble/process_management/process_manager.h>
+#include <pebble/shell/prefs.h>
+#include <pebble/shell/system_theme.h>
+#include <pebble/shell/system_theme_style.h>
+#include <pebble/syscall/syscall.h>
 
 ////////////////////
 // Helpers

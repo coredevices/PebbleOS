@@ -3,9 +3,9 @@
 
 #include <pbl/util/buffer.h>
 
-#include <applib/ui/content_indicator.h>
-#include <applib/ui/content_indicator_private.h>
 #include <pbl_test.h>
+#include <pebble/applib/ui/content_indicator.h>
+#include <pebble/applib/ui/content_indicator_private.h>
 
 // Fakes
 ////////////////////////////////////

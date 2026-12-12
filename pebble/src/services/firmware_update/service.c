@@ -6,13 +6,13 @@
 #include <pbl/logging/logging.h>
 #include <pbl/util/math.h>
 
-#include <apps/core/progress_ui.h>
+#include <pebble/apps/core/progress_ui.h>
+#include <pebble/process_management/app_manager.h>
 #include <pebble/services/battery/battery_monitor.h>
 #include <pebble/services/firmware_update.h>
 #include <pebble/services/runlevel.h>
 #include <pebble/services/system_message.h>
-#include <process_management/app_manager.h>
-#include <ui/modals/modal_manager.h>
+#include <pebble/ui/modals/modal_manager.h>
 
 PBL_LOG_MODULE_DEFINE(service_firmware_update, CONFIG_SERVICE_FIRMWARE_UPDATE_LOG_LEVEL);
 

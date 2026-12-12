@@ -5,15 +5,15 @@
 
 #include "countdown.h"
 #include "style.h"
-#include "utils.h"
 
-#include <applib/app_malloc.h>
-#include <applib/ui/kino/kino_reel.h>
-#include <applib/ui/kino/kino_reel/transform.h>
-#include <applib/ui/kino/kino_reel/unfold.h>
-#include <applib/ui/ui.h>
+#include <pebble/applib/app_malloc.h>
+#include <pebble/applib/ui/kino/kino_reel.h>
+#include <pebble/applib/ui/kino/kino_reel/transform.h>
+#include <pebble/applib/ui/kino/kino_reel/unfold.h>
+#include <pebble/applib/ui/ui.h>
+#include <pebble/apps/system/workout/utils.h>
 #ifdef CONFIG_TOUCH
-#include <applib/touch_service.h>
+#include <pebble/applib/touch_service.h>
 #endif
 #include <pbl/i18n/i18n.h>
 #include <pbl/util/testing.h>

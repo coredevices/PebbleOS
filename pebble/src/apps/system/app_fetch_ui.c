@@ -1,8 +1,6 @@
 /* SPDX-FileCopyrightText: 2024 Google LLC */
 /* SPDX-License-Identifier: Apache-2.0 */
 
-#include "app_fetch_ui.h"
-
 #include <inttypes.h>
 #include <string.h>
 
@@ -10,19 +8,20 @@
 #include <pbl/kernel/malloc.h>
 #include <pbl/logging/logging.h>
 
-#include <applib/app.h>
-#include <applib/app_malloc.h>
-#include <applib/fonts/fonts.h>
-#include <applib/ui/app_window_stack.h>
-#include <applib/ui/progress_window.h>
-#include <applib/ui/ui.h>
+#include <pebble/applib/app.h>
+#include <pebble/applib/app_malloc.h>
+#include <pebble/applib/fonts/fonts.h>
+#include <pebble/applib/ui/app_window_stack.h>
+#include <pebble/applib/ui/progress_window.h>
+#include <pebble/applib/ui/ui.h>
+#include <pebble/apps/system/app_fetch_ui.h>
+#include <pebble/process_management/app_install_manager.h>
+#include <pebble/process_management/worker_manager.h>
+#include <pebble/process_state/app_state/app_state.h>
 #include <pebble/services/app_fetch_endpoint.h>
 #include <pebble/services/battery/battery_charger.h>
 #include <pebble/services/compositor/compositor_transitions.h>
-#include <process_management/app_install_manager.h>
-#include <process_management/worker_manager.h>
-#include <process_state/app_state/app_state.h>
-#include <shell/normal/watchface.h>
+#include <pebble/shell/normal/watchface.h>
 
 #define FAIL_PAUSE_MS         1000
 #define SCROLL_OUT_MS         250

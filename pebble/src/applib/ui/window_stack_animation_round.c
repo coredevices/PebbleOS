@@ -3,16 +3,15 @@
 
 #include "window_stack_animation_round.h"
 
-#include "window_private.h"
-#include "window_stack.h"
-
 #include <pbl/util/math.h>
 
-#include <applib/graphics/graphics.h>
-#include <applib/graphics/graphics_private.h>
-#include <applib/graphics/gtypes.h>
+#include <pebble/applib/graphics/graphics.h>
+#include <pebble/applib/graphics/graphics_private.h>
+#include <pebble/applib/graphics/gtypes.h>
+#include <pebble/applib/ui/window_private.h>
+#include <pebble/applib/ui/window_stack.h>
 #include <pebble/services/compositor/compositor_transitions.h>
-#include <ui/system_ui.h>
+#include <pebble/ui/system_ui.h>
 
 // Window transition implementations
 //////////////////////////////////////

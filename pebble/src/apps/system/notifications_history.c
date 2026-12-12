@@ -1,13 +1,12 @@
 /* SPDX-FileCopyrightText: 2026 Aliaksandr Karnilovich */
 /* SPDX-License-Identifier: Apache-2.0 */
 
-#include "notifications_history.h"
-
 #include <string.h>
 
 #include <pbl/util/string.h>
 
-#include <applib/app_malloc.h>
+#include <pebble/applib/app_malloc.h>
+#include <pebble/apps/system/notifications_history.h>
 #include <pebble/services/timeline/attribute.h>
 #include <pebble/services/timeline/timeline.h>
 

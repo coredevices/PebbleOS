@@ -1,20 +1,19 @@
 /* SPDX-FileCopyrightText: 2024 Google LLC */
 /* SPDX-License-Identifier: Apache-2.0 */
 
-#include "bt_conn_dialog.h"
-
 #include <pbl/kernel/assert.h>
 
 #include <applib/applib_malloc.auto.h>
-#include <applib/ui/dialogs/dialog.h>
-#include <applib/ui/dialogs/dialog_private.h>
-#include <applib/ui/window.h>
-#include <core/events.h>
-#include <core/pebble_tasks.h>
-#include <process_state/app_state/app_state.h>
+#include <pebble/applib/ui/dialogs/bt_conn_dialog.h>
+#include <pebble/applib/ui/dialogs/dialog.h>
+#include <pebble/applib/ui/dialogs/dialog_private.h>
+#include <pebble/applib/ui/window.h>
+#include <pebble/core/events.h>
+#include <pebble/core/pebble_tasks.h>
+#include <pebble/process_state/app_state/app_state.h>
+#include <pebble/syscall/syscall.h>
+#include <pebble/ui/modals/modal_manager.h>
 #include <resource/resource_ids.auto.h>
-#include <syscall/syscall.h>
-#include <ui/modals/modal_manager.h>
 
 static void prv_handle_comm_session_event(PebbleEvent *e, void *context) {
   BtConnDialog *bt_dialog = context;

@@ -7,8 +7,8 @@
 #include <pbl/pp/send.h>
 #include <pbl/pp/session.h>
 
-#include <applib/app_watch_info.h>
 #include <pbl_test.h>
+#include <pebble/applib/app_watch_info.h>
 
 extern void factory_registry_protocol_msg_callback(struct pbl_pp_session *session,
                                                    const uint8_t *data, size_t length_bytes);

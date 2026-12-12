@@ -5,7 +5,7 @@
 
 #include <stdint.h>
 
-#include <core/pebble_tasks.h>
+#include <pebble/core/pebble_tasks.h>
 #include <pebble/services/speaker/limits.h>
 #include <pebble/services/speaker/note_sequence.h>
 #include <pebble/services/speaker/speaker_finish_reason.h>

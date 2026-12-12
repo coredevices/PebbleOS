@@ -1,9 +1,9 @@
 /* SPDX-FileCopyrightText: 2024 Google LLC */
 /* SPDX-License-Identifier: Apache-2.0 */
 
-#include <applib/graphics/graphics.h>
-#include <applib/graphics/framebuffer.h>
-#include <applib/graphics/gtransform.h>
+#include <pebble/applib/graphics/graphics.h>
+#include <pebble/applib/graphics/framebuffer.h>
+#include <pebble/applib/graphics/gtransform.h>
 #include <pbl/util/trig.h>
 
 #include <pbl/util/math_fixed.h>

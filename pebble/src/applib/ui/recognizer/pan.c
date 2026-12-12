@@ -1,9 +1,6 @@
 /* SPDX-FileCopyrightText: 2024 Google LLC */
 /* SPDX-License-Identifier: Apache-2.0 */
 
-#include "pan.h"
-
-#include "recognizer.h"
 #include "recognizer_impl.h"
 
 #include <string.h>
@@ -12,7 +9,9 @@
 #include <pbl/util/math.h>
 #include <pbl/util/units.h>
 
-#include <syscall/syscall.h>
+#include <pebble/applib/ui/recognizer/pan.h>
+#include <pebble/applib/ui/recognizer/recognizer.h>
+#include <pebble/syscall/syscall.h>
 
 // Component-wise movement budget from the touchdown point that the finger must
 // exceed on the locked axis before the pan Starts. A smaller drift is treated as

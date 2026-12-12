@@ -7,12 +7,12 @@
 #include <pbl/util/units.h>
 
 #include <applib/applib_malloc.auto.h>
-#include <applib/pbl_std/timelocal.h>
-#include <applib/ui/app_window_stack.h>
-#include <applib/ui/day_picker.h>
-#include <applib/ui/menu_layer.h>
+#include <pebble/applib/pbl_std/timelocal.h>
+#include <pebble/applib/ui/app_window_stack.h>
+#include <pebble/applib/ui/day_picker.h>
+#include <pebble/applib/ui/menu_layer.h>
+#include <pebble/shell/prefs.h>
 #include <resource/resource_ids.auto.h>
-#include <shell/prefs.h>
 
 #define DAY_PICKER_CELL_HEIGHT \
   PBL_IF_RECT_ELSE(menu_cell_small_cell_height(), menu_cell_basic_cell_height())

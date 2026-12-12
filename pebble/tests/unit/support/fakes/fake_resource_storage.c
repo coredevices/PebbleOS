@@ -7,9 +7,9 @@
 #include <pbl/board/partitions.h>
 #include <pbl/util/string.h>
 
-#include <resource/resource.h>
-#include <resource/resource_storage_flash.h>
-#include <resource/resource_storage_impl.h>
+#include <pebble/resource/resource.h>
+#include <pebble/resource/resource_storage_flash.h>
+#include <pebble/resource/resource_storage_impl.h>
 
 void resource_storage_get_file_name(char *name, size_t buf_length, ResAppNum resource_bank) {
   concat_str_int("res_bank", resource_bank, name, buf_length);

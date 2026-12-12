@@ -5,9 +5,9 @@
 
 #include <stddef.h>
 
-#include <core/pebble_tasks.h>
-#include <process_management/app_install_types.h>
-#include <process_management/pebble_process_info.h>
+#include <pebble/core/pebble_tasks.h>
+#include <pebble/process_management/app_install_types.h>
+#include <pebble/process_management/pebble_process_info.h>
 
 /**
  * @defgroup services_process_management Process management

@@ -1,13 +1,12 @@
 /* SPDX-FileCopyrightText: 2024 Google LLC */
 /* SPDX-License-Identifier: Apache-2.0 */
 
-#include "worker.h"
-
 #include <pbl/logging/logging.h>
 
-#include <applib/event_service_client.h>
-#include <process_management/worker_manager.h>
-#include <syscall/syscall.h>
+#include <pebble/applib/event_service_client.h>
+#include <pebble/applib/worker.h>
+#include <pebble/process_management/worker_manager.h>
+#include <pebble/syscall/syscall.h>
 
 // -------------------------------------------------------------------------------------------------
 static bool prv_handle_event(PebbleEvent *event) {

@@ -3,7 +3,7 @@
 
 #include <pbl/kernel/compiler.h>
 
-#include <applib/graphics/framebuffer.h>
+#include <pebble/applib/graphics/framebuffer.h>
 
 PBL_WEAK volatile const int FrameBuffer_MaxX = PBL_DISPLAY_WIDTH;
 

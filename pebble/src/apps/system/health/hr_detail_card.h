@@ -6,7 +6,7 @@
 #include "data.h"
 #include "hr_chart.h"
 
-#include <applib/ui/ui.h>
+#include <pebble/applib/ui/ui.h>
 
 //! Creates a health hr detail window
 //! @param health_data pointer to the health data to be given to this card

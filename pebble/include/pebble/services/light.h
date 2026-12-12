@@ -5,8 +5,8 @@
 
 #include <stdint.h>
 
-#include <core/pebble_tasks.h>
-#include <shell/prefs.h>
+#include <pebble/core/pebble_tasks.h>
+#include <pebble/shell/prefs.h>
 
 /**
  * @defgroup services_light Backlight

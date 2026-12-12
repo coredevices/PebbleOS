@@ -1,14 +1,11 @@
 /* SPDX-FileCopyrightText: 2024 Google LLC */
 /* SPDX-License-Identifier: Apache-2.0 */
 
-#include "menu.h"
-
 #include "activity_tracker.h"
 #include "bluetooth.h"
 #include "display.h"
 #include "health.h"
 #include "notifications.h"
-#include "quick_launch.h"
 #include "quiet_time.h"
 #include "system.h"
 #include "themes.h"
@@ -18,7 +15,9 @@
 
 #include <pbl/kernel/assert.h>
 
-#include <applib/ui/app_window_stack.h>
+#include <pebble/applib/ui/app_window_stack.h>
+#include <pebble/apps/system/settings/menu.h>
+#include <pebble/apps/system/settings/quick_launch.h>
 
 static const SettingsModuleGetMetadata s_submodule_registry[] = {
   [SettingsMenuItemBluetooth] = settings_bluetooth_get_info,

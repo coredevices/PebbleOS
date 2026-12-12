@@ -3,11 +3,11 @@
 
 #include <pbl/logging/logging.h>
 
-#include <applib/app.h>
-#include <core/event_loop.h>
-#include <process_management/app_install_manager.h>
-#include <process_management/app_manager.h>
-#include <process_management/process_manager.h>
+#include <pebble/applib/app.h>
+#include <pebble/core/event_loop.h>
+#include <pebble/process_management/app_install_manager.h>
+#include <pebble/process_management/app_manager.h>
+#include <pebble/process_management/process_manager.h>
 #include <test_args_rx.h>
 #include <test_args_tx.h>
 

@@ -1,13 +1,15 @@
 /* SPDX-FileCopyrightText: 2024 Google LLC */
 /* SPDX-License-Identifier: Apache-2.0 */
 
+#include "../bitblt_private.h"
+
+#include "../graphics_row_ops.h"
+
 #include <pbl/kernel/assert.h>
 #include <pbl/logging/logging.h>
 #include <pbl/util/math.h>
 
-#include <applib/graphics/bitblt_private.h>
-#include <applib/graphics/graphics_row_ops.h>
-#include <applib/graphics/raw_image.h>
+#include <pebble/applib/graphics/raw_image.h>
 
 #if !defined(__clang__)
 #pragma GCC optimize("O2")

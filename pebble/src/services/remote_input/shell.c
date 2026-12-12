@@ -6,7 +6,7 @@
 #include <pbl/input/input.h>
 #include <pbl/shell/shell.h>
 
-#include <core/input_buttons.h>
+#include <pebble/core/input_buttons.h>
 #include <pebble/services/remote_input.h>
 
 static int prv_press(const struct pbl_shell *sh, const char *button_str, const char *presses_str,

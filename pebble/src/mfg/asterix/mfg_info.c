@@ -4,7 +4,7 @@
 #include <pbl/board/partitions.h>
 #include <pbl/drivers/flash.h>
 
-#include <mfg/mfg_info.h>
+#include <pebble/mfg/mfg_info.h>
 
 #define CURRENT_DATA_VERSION 0
 

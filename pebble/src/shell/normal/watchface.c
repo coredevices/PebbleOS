@@ -1,25 +1,24 @@
 /* SPDX-FileCopyrightText: 2024 Google LLC */
 /* SPDX-License-Identifier: Apache-2.0 */
 
-#include "watchface.h"
-
 #include <pbl/kernel/fatal.h>
 #include <pbl/logging/logging.h>
 
-#include <applib/app_launch_reason.h>
-#include <applib/app_timer.h>
-#include <applib/ui/click_internal.h>
-#include <apps/system/launcher/launcher.h>
-#include <apps/system/settings/quick_launch_setup_menu.h>
-#include <apps/system/timeline/timeline.h>
-#include <apps/system_app_ids.h>
-#include <core/event_loop.h>
-#include <core/low_power.h>
+#include <pebble/applib/app_launch_reason.h>
+#include <pebble/applib/app_timer.h>
+#include <pebble/applib/ui/click_internal.h>
+#include <pebble/apps/system/launcher/launcher.h>
+#include <pebble/apps/system/settings/quick_launch_setup_menu.h>
+#include <pebble/apps/system/timeline/timeline.h>
+#include <pebble/apps/system_app_ids.h>
+#include <pebble/core/event_loop.h>
+#include <pebble/core/low_power.h>
+#include <pebble/popups/timeline/peek.h>
+#include <pebble/process_management/app_manager.h>
+#include <pebble/process_management/pebble_process_md.h>
 #include <pebble/services/compositor/compositor_transitions.h>
 #include <pebble/services/notifications/do_not_disturb.h>
-#include <popups/timeline/peek.h>
-#include <process_management/app_manager.h>
-#include <process_management/pebble_process_md.h>
+#include <pebble/shell/normal/watchface.h>
 
 #define QUICK_LAUNCH_HOLD_MS (400)
 #define BIT_SET              (1)

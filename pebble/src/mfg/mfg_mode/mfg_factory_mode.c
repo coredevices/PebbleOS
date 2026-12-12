@@ -1,12 +1,11 @@
 /* SPDX-FileCopyrightText: 2024 Google LLC */
 /* SPDX-License-Identifier: Apache-2.0 */
 
-#include "mfg_factory_mode.h"
-
-#include <apps/prf/mfg_menu.h>
-#include <core/event_loop.h>
-#include <core/low_power.h>
-#include <process_management/app_manager.h>
+#include <pebble/apps/prf/mfg_menu.h>
+#include <pebble/core/event_loop.h>
+#include <pebble/core/low_power.h>
+#include <pebble/mfg/mfg_mode/mfg_factory_mode.h>
+#include <pebble/process_management/app_manager.h>
 
 static bool s_mfg_mode = false;
 

@@ -5,8 +5,8 @@
 #include "test_workout_app_includes.h"
 
 #include <apps/system/workout/dialog.h>
+#include <pebble/shell/prefs.h>
 #include <resource/resource_ids.auto.h>
-#include <shell/prefs.h>
 
 // Fakes
 /////////////////////

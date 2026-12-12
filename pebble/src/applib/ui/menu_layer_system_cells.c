@@ -1,19 +1,19 @@
 /* SPDX-FileCopyrightText: 2024 Google LLC */
 /* SPDX-License-Identifier: Apache-2.0 */
 
-#include "menu_layer.h"
+#include "menu_text_scroll.h"
 
 #include <pbl/util/math.h>
 
-#include <applib/ui/kino/kino_reel.h>
-#include <applib/ui/kino/kino_reel_gbitmap_private.h>
-#include <applib/ui/menu_text_scroll.h>
-#include <core/pebble_tasks.h>
-#include <process_management/app_install_types.h>
-#include <process_management/process_manager.h>
-#include <shell/system_theme.h>
-#include <shell/system_theme_style.h>
-#include <syscall/syscall.h>
+#include <pebble/applib/ui/kino/kino_reel.h>
+#include <pebble/applib/ui/kino/kino_reel_gbitmap_private.h>
+#include <pebble/applib/ui/menu_layer.h>
+#include <pebble/core/pebble_tasks.h>
+#include <pebble/process_management/app_install_types.h>
+#include <pebble/process_management/process_manager.h>
+#include <pebble/shell/system_theme.h>
+#include <pebble/shell/system_theme_style.h>
+#include <pebble/syscall/syscall.h>
 
 /////////////////////////////////
 // System Provided Cell Types

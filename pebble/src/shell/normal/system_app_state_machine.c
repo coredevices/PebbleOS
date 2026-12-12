@@ -3,17 +3,17 @@
 
 #include <pbl/logging/logging.h>
 
-#include <apps/core/panic_window.h>
-#include <apps/system/battery_critical.h>
-#include <apps/system/launcher/launcher.h>
-#include <apps/system_app_ids.h>
-#include <apps/watch/low_power/face.h>
-#include <core/low_power.h>
+#include <pebble/apps/core/panic_window.h>
+#include <pebble/apps/system/battery_critical.h>
+#include <pebble/apps/system/launcher/launcher.h>
+#include <pebble/apps/system_app_ids.h>
+#include <pebble/apps/watch/low_power/face.h>
+#include <pebble/core/low_power.h>
+#include <pebble/process_management/app_manager.h>
 #include <pebble/services/battery/battery_monitor.h>
-#include <process_management/app_manager.h>
-#include <shell/normal/watchface.h>
-#include <shell/system_app_state_machine.h>
-#include <system/panic.h>
+#include <pebble/shell/normal/watchface.h>
+#include <pebble/shell/system_app_state_machine.h>
+#include <pebble/system/panic.h>
 
 //! @file system_app_state_machine.c
 //!

@@ -1,12 +1,11 @@
 /* SPDX-FileCopyrightText: 2024 Google LLC */
 /* SPDX-License-Identifier: Apache-2.0 */
 
-#include "peek_animations.h"
-
 #include <pbl/util/size.h>
 
-#include <applib/graphics/graphics.h>
-#include <applib/graphics/gtypes.h>
+#include <pebble/applib/graphics/graphics.h>
+#include <pebble/applib/graphics/gtypes.h>
+#include <pebble/popups/timeline/peek_animations.h>
 
 #define LINE_WIDTH   (2)
 #define LINE_SPACING (10)

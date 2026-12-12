@@ -3,11 +3,11 @@
 
 #include <pbl/logging/logging.h>
 
-#include <applib/event_service_client.h>
-#include <applib/ui/speaker.h>
-#include <core/events.h>
-#include <process_state/app_state/app_state.h>
-#include <syscall/syscall.h>
+#include <pebble/applib/event_service_client.h>
+#include <pebble/applib/ui/speaker.h>
+#include <pebble/core/events.h>
+#include <pebble/process_state/app_state/app_state.h>
+#include <pebble/syscall/syscall.h>
 
 bool speaker_play_notes(const SpeakerNote *notes, uint32_t num_notes, uint8_t volume) {
   if (!notes || num_notes == 0) {

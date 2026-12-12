@@ -1,6 +1,8 @@
 /* SPDX-FileCopyrightText: 2024 Google LLC */
 /* SPDX-License-Identifier: Apache-2.0 */
 
+#include "mfg_test_result.h"
+
 #include <stdint.h>
 #include <stdio.h>
 
@@ -8,15 +10,14 @@
 #include <pbl/kernel/time.h>
 #include <pbl/logging/logging.h>
 
-#include <applib/app.h>
-#include <applib/app_malloc.h>
-#include <applib/app_timer.h>
-#include <applib/ui/app_window_stack.h>
-#include <applib/ui/text_layer.h>
-#include <applib/ui/window.h>
-#include <apps/prf/mfg_test_result.h>
-#include <process_management/pebble_process_md.h>
-#include <process_state/app_state/app_state.h>
+#include <pebble/applib/app.h>
+#include <pebble/applib/app_malloc.h>
+#include <pebble/applib/app_timer.h>
+#include <pebble/applib/ui/app_window_stack.h>
+#include <pebble/applib/ui/text_layer.h>
+#include <pebble/applib/ui/window.h>
+#include <pebble/process_management/pebble_process_md.h>
+#include <pebble/process_state/app_state/app_state.h>
 
 #define STATUS_STRING_LEN 200
 

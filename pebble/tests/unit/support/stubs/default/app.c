@@ -3,7 +3,7 @@
 
 #include <pbl/kernel/compiler.h>
 
-#include <applib/app.h>
+#include <pebble/applib/app.h>
 
 void PBL_WEAK app_request_render(void) {
 }

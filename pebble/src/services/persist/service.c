@@ -17,8 +17,8 @@
 #include <pbl/util/math.h>
 #include <pbl/util/units.h>
 
+#include <pebble/process_management/app_install_manager.h>
 #include <pebble/services/persist.h>
-#include <process_management/app_install_manager.h>
 
 PBL_LOG_MODULE_DEFINE(service_persist, CONFIG_SERVICE_PERSIST_LOG_LEVEL);
 

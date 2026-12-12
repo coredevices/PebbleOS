@@ -5,7 +5,7 @@
 
 #include <pbl/util/bitops.h>
 
-#include <core/events.h>
+#include <pebble/core/events.h>
 
 //! @file
 //!

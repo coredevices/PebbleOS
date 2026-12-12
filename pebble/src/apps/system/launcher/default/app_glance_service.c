@@ -1,15 +1,15 @@
 /* SPDX-FileCopyrightText: 2024 Google LLC */
 /* SPDX-License-Identifier: Apache-2.0 */
 
-#include "app_glance_service.h"
-
-#include "app_glance.h"
 #include "app_glance_alarms.h"
-#include "app_glance_generic.h"
 #include "app_glance_music.h"
 #include "app_glance_notifications.h"
 #include "app_glance_settings.h"
 #include "app_glance_watchfaces.h"
+
+#include <pebble/apps/system/launcher/default/app_glance.h>
+#include <pebble/apps/system/launcher/default/app_glance_generic.h>
+#include <pebble/apps/system/launcher/default/app_glance_service.h>
 #ifdef CONFIG_SERVICE_WEATHER
 #include "app_glance_weather.h"
 #endif
@@ -23,10 +23,10 @@
 #include <pbl/util/units.h>
 #include <pbl/util/uuid.h>
 
-#include <applib/app_glance.h>
-#include <applib/app_malloc.h>
-#include <applib/ui/kino/kino_reel.h>
-#include <core/events.h>
+#include <pebble/applib/app_glance.h>
+#include <pebble/applib/app_malloc.h>
+#include <pebble/applib/ui/kino/kino_reel.h>
+#include <pebble/core/events.h>
 
 //! Cache twice the number of glances we'll show simultaneously in the launcher
 #define LAUNCHER_APP_GLANCE_SERVICE_CACHE_NUM_ENTRIES (2 * LAUNCHER_MENU_LAYER_NUM_VISIBLE_ROWS)

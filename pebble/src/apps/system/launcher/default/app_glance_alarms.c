@@ -13,13 +13,13 @@
 #include <pbl/kernel/timezone.h>
 #include <pbl/util/struct.h>
 
-#include <applib/app_malloc.h>
-#include <core/events.h>
+#include <pebble/applib/app_malloc.h>
+#include <pebble/core/events.h>
+#include <pebble/process_management/app_install_manager.h>
 #include <pebble/services/alarms/alarm.h>
 #include <pebble/services/clock.h>
 #include <pebble/services/time.h>
 #include <pebble/services/timeline/attribute.h>
-#include <process_management/app_install_manager.h>
 #include <resource/resource_ids.auto.h>
 
 typedef struct LauncherAppGlanceAlarms {

@@ -4,15 +4,15 @@
 #include <pbl/util/size.h>
 #include <pbl/util/testing.h>
 
-#include <applib/ui/vibes.h>
-#include <applib/ui/window_private.h>
-#include <apps/system/launcher/default/menu_layer.h>
 #include <apps/system/launcher/default/menu_layer_private.h>
 #include <pbl_test.h>
+#include <pebble/applib/ui/vibes.h>
+#include <pebble/applib/ui/window_private.h>
+#include <pebble/apps/system/launcher/default/menu_layer.h>
 #include <pebble/services/app_glances/app_glance_service.h>
 #include <pebble/services/blob_db/app_glance_db.h>
+#include <pebble/shell/prefs.h>
 #include <resource/resource_ids.auto.h>
-#include <shell/prefs.h>
 
 static GContext s_ctx;
 

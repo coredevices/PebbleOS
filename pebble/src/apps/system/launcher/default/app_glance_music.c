@@ -14,10 +14,10 @@
 #include <pbl/util/struct.h>
 #include <pbl/util/units.h>
 
-#include <applib/app_malloc.h>
-#include <core/events.h>
+#include <pebble/applib/app_malloc.h>
+#include <pebble/core/events.h>
+#include <pebble/process_management/app_install_manager.h>
 #include <pebble/services/music.h>
-#include <process_management/app_install_manager.h>
 #include <resource/resource_ids.auto.h>
 
 // We need enough space for the track artist and title (so 2 * MUSIC_BUFFER_LENGTH from music.h),

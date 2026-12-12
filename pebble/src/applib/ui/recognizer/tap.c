@@ -1,9 +1,6 @@
 /* SPDX-FileCopyrightText: 2024 Google LLC */
 /* SPDX-License-Identifier: Apache-2.0 */
 
-#include "tap.h"
-
-#include "recognizer.h"
 #include "recognizer_impl.h"
 
 #include <string.h>
@@ -12,7 +9,9 @@
 #include <pbl/util/math.h>
 #include <pbl/util/units.h>
 
-#include <syscall/syscall.h>
+#include <pebble/applib/ui/recognizer/recognizer.h>
+#include <pebble/applib/ui/recognizer/tap.h>
+#include <pebble/syscall/syscall.h>
 
 // Maximum touchdown-to-liftoff duration for a press to count as a tap; a longer
 // contact is treated as a hold, not a tap. Value from the reference PT2 touch-nav

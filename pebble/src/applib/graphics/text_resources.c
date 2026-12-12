@@ -1,10 +1,6 @@
 /* SPDX-FileCopyrightText: 2024 Google LLC */
 /* SPDX-License-Identifier: Apache-2.0 */
 
-#include "text_resources.h"
-
-#include "text.h"
-
 #include <stdint.h>
 #include <string.h>
 
@@ -15,11 +11,13 @@
 #include <pbl/util/math.h>
 #include <pbl/util/size.h>
 
-#include <applib/fonts/fonts.h>
-#include <applib/fonts/fonts_private.h>
+#include <pebble/applib/fonts/fonts.h>
+#include <pebble/applib/fonts/fonts_private.h>
+#include <pebble/applib/graphics/text.h>
+#include <pebble/applib/graphics/text_resources.h>
+#include <pebble/resource/system_resource.h>
+#include <pebble/syscall/syscall.h>
 #include <resource/resource_ids.auto.h>
-#include <resource/system_resource.h>
-#include <syscall/syscall.h>
 
 PBL_PROFILER_NODE_DEFINE(text_render_flash);
 PBL_PROFILER_NODE_DEFINE(text_render_compress);

@@ -3,8 +3,8 @@
 
 #include <pbl/kernel/compiler.h>
 
-#include <applib/graphics/gtypes.h>
-#include <apps/system/timeline/peek_layer.h>
+#include <pebble/applib/graphics/gtypes.h>
+#include <pebble/apps/system/timeline/peek_layer.h>
 
 void PBL_WEAK peek_layer_set_duration(PeekLayer *peek_layer, uint32_t duration);
 

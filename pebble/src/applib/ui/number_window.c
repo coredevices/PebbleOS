@@ -1,20 +1,19 @@
 /* SPDX-FileCopyrightText: 2024 Google LLC */
 /* SPDX-License-Identifier: Apache-2.0 */
 
-#include "number_window.h"
-
 #include <limits.h>
 #include <stdio.h>
 
 #include <pbl/util/size.h>
 
 #include <applib/applib_malloc.auto.h>
-#include <applib/fonts/fonts.h>
-#include <applib/graphics/graphics.h>
-#include <applib/ui/action_bar_layer_private.h>
-#include <shell/system_theme.h>
-#include <ui/system_icons.h>
-#include <ui/system_ui.h>
+#include <pebble/applib/fonts/fonts.h>
+#include <pebble/applib/graphics/graphics.h>
+#include <pebble/applib/ui/action_bar_layer_private.h>
+#include <pebble/applib/ui/number_window.h>
+#include <pebble/shell/system_theme.h>
+#include <pebble/ui/system_icons.h>
+#include <pebble/ui/system_ui.h>
 
 #ifndef CONFIG_SYSTEM_RESOURCES_PACK
 #define NUMBER_FONT_KEY FONT_KEY_GOTHIC_24_BOLD

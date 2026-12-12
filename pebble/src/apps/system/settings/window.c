@@ -4,22 +4,22 @@
 #include "window.h"
 
 #include "bluetooth.h"
-#include "menu.h"
 #include "settings.h"
 #include "system.h"
 
 #include <pbl/i18n/i18n.h>
 #include <pbl/kernel/assert.h>
 
-#include <applib/app_malloc.h>
-#include <applib/event_service_client.h>
-#include <applib/ui/menu_layer.h>
-#include <applib/ui/option_menu_window.h>
-#include <applib/ui/ui.h>
-#include <core/events.h>
-#include <process_state/app_state/app_state.h>
-#include <shell/prefs.h>
-#include <shell/system_theme.h>
+#include <pebble/applib/app_malloc.h>
+#include <pebble/applib/event_service_client.h>
+#include <pebble/applib/ui/menu_layer.h>
+#include <pebble/applib/ui/option_menu_window.h>
+#include <pebble/applib/ui/ui.h>
+#include <pebble/apps/system/settings/menu.h>
+#include <pebble/core/events.h>
+#include <pebble/process_state/app_state/app_state.h>
+#include <pebble/shell/prefs.h>
+#include <pebble/shell/system_theme.h>
 
 typedef struct SettingsData {
   Window window;

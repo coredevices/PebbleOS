@@ -11,9 +11,8 @@
 //! pebble/src/applib/compass_service.c for the real implementation for boards that do have a
 //! compass.
 
-#include "compass_service.h"
-
-#include <process_management/process_manager.h>
+#include <pebble/applib/compass_service.h>
+#include <pebble/process_management/process_manager.h>
 
 //! @return which status value we should use to indicate we have no compass
 static CompassStatus prv_get_status(void) {

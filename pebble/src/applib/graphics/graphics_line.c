@@ -1,15 +1,14 @@
 /* SPDX-FileCopyrightText: 2024 Google LLC */
 /* SPDX-License-Identifier: Apache-2.0 */
 
-#include "graphics_line.h"
-
-#include "graphics.h"
-#include "graphics_private.h"
-
 #include <pbl/kernel/assert.h>
 #include <pbl/util/math.h>
 #include <pbl/util/misc.h>
 #include <pbl/util/testing.h>
+
+#include <pebble/applib/graphics/graphics.h>
+#include <pebble/applib/graphics/graphics_line.h>
+#include <pebble/applib/graphics/graphics_private.h>
 
 #define MINIMUM_PRECISE_STROKE_WIDTH 2
 

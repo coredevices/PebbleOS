@@ -1,6 +1,8 @@
 /* SPDX-FileCopyrightText: 2024 Google LLC */
 /* SPDX-License-Identifier: Apache-2.0 */
 
+#include "mfg_test_result.h"
+
 #include <stdint.h>
 #include <stdio.h>
 
@@ -8,18 +10,17 @@
 #include <pbl/util/size.h>
 #include <pbl/util/trig.h>
 
-#include <applib/app.h>
-#include <applib/app_malloc.h>
-#include <applib/platform.h>
-#include <applib/tick_timer_service.h>
-#include <applib/ui/app_window_stack.h>
-#include <applib/ui/path_layer.h>
-#include <applib/ui/text_layer.h>
-#include <applib/ui/window.h>
-#include <applib/ui/window_private.h>
-#include <apps/prf/mfg_test_result.h>
-#include <process_management/pebble_process_md.h>
-#include <process_state/app_state/app_state.h>
+#include <pebble/applib/app.h>
+#include <pebble/applib/app_malloc.h>
+#include <pebble/applib/platform.h>
+#include <pebble/applib/tick_timer_service.h>
+#include <pebble/applib/ui/app_window_stack.h>
+#include <pebble/applib/ui/path_layer.h>
+#include <pebble/applib/ui/text_layer.h>
+#include <pebble/applib/ui/window.h>
+#include <pebble/applib/ui/window_private.h>
+#include <pebble/process_management/pebble_process_md.h>
+#include <pebble/process_state/app_state/app_state.h>
 
 // How long after test pass / fail to wait before popping the window
 #define WINDOW_POP_TIME_S (1)

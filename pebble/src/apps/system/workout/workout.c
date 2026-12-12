@@ -8,22 +8,22 @@
 #include "data.h"
 #include "dialog.h"
 #include "summary.h"
-#include "utils.h"
 
 #include <pbl/i18n/i18n.h>
 #include <pbl/kernel/time.h>
 
-#include <applib/app.h>
-#include <applib/app_malloc.h>
-#include <applib/ui/dialogs/expandable_dialog.h>
-#include <applib/ui/preferred_durations.h>
-#include <applib/ui/ui.h>
+#include <pebble/applib/app.h>
+#include <pebble/applib/app_malloc.h>
+#include <pebble/applib/ui/dialogs/expandable_dialog.h>
+#include <pebble/applib/ui/preferred_durations.h>
+#include <pebble/applib/ui/ui.h>
+#include <pebble/apps/system/workout/utils.h>
+#include <pebble/popups/health_tracking_ui.h>
+#include <pebble/process_state/app_state/app_state.h>
 #include <pebble/services/activity/activity.h>
 #include <pebble/services/activity/activity_private.h>
 #include <pebble/services/activity/health_util.h>
 #include <pebble/services/activity/workout_service.h>
-#include <popups/health_tracking_ui.h>
-#include <process_state/app_state/app_state.h>
 #include <resource/resource_ids.auto.h>
 
 // Workout app versions

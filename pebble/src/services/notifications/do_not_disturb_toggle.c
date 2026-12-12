@@ -4,7 +4,7 @@
 #include <pbl/i18n/i18n.h>
 #include <pbl/logging/logging.h>
 
-#include <applib/ui/action_toggle.h>
+#include <pebble/applib/ui/action_toggle.h>
 #include <pebble/services/notifications/do_not_disturb.h>
 #include <pebble/services/notifications/do_not_disturb_toggle.h>
 

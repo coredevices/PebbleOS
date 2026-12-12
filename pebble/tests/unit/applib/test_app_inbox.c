@@ -3,9 +3,9 @@
 
 #include <pbl/util/list.h>
 
-#include <applib/app_inbox.h>
-#include <core/events.h>
 #include <pbl_test.h>
+#include <pebble/applib/app_inbox.h>
+#include <pebble/core/events.h>
 #include <pebble/services/app_inbox_service.h>
 
 extern bool app_inbox_service_has_inbox_for_tag(AppInboxServiceTag tag);

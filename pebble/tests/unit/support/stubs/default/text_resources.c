@@ -5,9 +5,9 @@
 
 #include <pbl/kernel/compiler.h>
 
-#include <applib/fonts/codepoint.h>
-#include <applib/fonts/fonts_private.h>
-#include <applib/graphics/text_resources.h>
+#include <pebble/applib/fonts/codepoint.h>
+#include <pebble/applib/fonts/fonts_private.h>
+#include <pebble/applib/graphics/text_resources.h>
 #include <stubs_text_resources.h>
 
 PBL_WEAK bool text_resources_setup_font(FontCache *font_cache, FontInfo *fontinfo) {

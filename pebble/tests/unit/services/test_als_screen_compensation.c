@@ -5,8 +5,8 @@
 
 #include <pbl/drivers/als.h> // PBL_ALS_LEVEL_MAX
 
-#include <applib/graphics/gtypes.h>
 #include <pbl_test.h>
+#include <pebble/applib/graphics/gtypes.h>
 #include <services/light/als_screen_compensation.h>
 
 // Q8 unity gain and black-scale clamps used throughout.

@@ -1,7 +1,8 @@
 /* SPDX-FileCopyrightText: 2024 Google LLC */
 /* SPDX-License-Identifier: Apache-2.0 */
 
-#include "quick_launch.h"
+#include "dark_mode_updater.h"
+#include "prefs_sync.h"
 
 #include <errno.h>
 
@@ -11,27 +12,25 @@
 #include <pbl/kernel/work.h>
 #include <pbl/util/units.h>
 
-#include <applib/graphics/gtypes.h>
-#include <apps/system/timeline/timeline.h>
-#include <apps/system/toggle/quiet_time.h>
+#include <pebble/applib/graphics/gtypes.h>
+#include <pebble/apps/system/timeline/timeline.h>
+#include <pebble/apps/system/toggle/quiet_time.h>
+#include <pebble/popups/timeline/peek.h>
+#include <pebble/process_management/app_install_manager.h>
+#include <pebble/resource/language_pack.h>
+#include <pebble/resource/system_resource.h>
 #include <pebble/services/accel_manager.h>
 #include <pebble/services/hrm/hrm_manager.h>
 #include <pebble/services/language_pack.h>
 #include <pebble/services/light.h>
 #include <pebble/services/touch/touch.h>
 #include <pebble/services/touch/touch_nav_service.h>
-#include <popups/timeline/peek.h>
-#include <process_management/app_install_manager.h>
-#include <resource/language_pack.h>
+#include <pebble/shell/normal/quick_launch.h>
+#include <pebble/shell/normal/watchface.h>
+#include <pebble/shell/prefs.h>
+#include <pebble/shell/prefs_private.h>
+#include <pebble/shell/system_theme.h>
 #include <resource/resource_ids.auto.h>
-#include <resource/system_resource.h>
-#include <shell/normal/dark_mode_updater.h>
-#include <shell/normal/prefs_sync.h>
-#include <shell/normal/quick_launch.h>
-#include <shell/normal/watchface.h>
-#include <shell/prefs.h>
-#include <shell/prefs_private.h>
-#include <shell/system_theme.h>
 #ifdef CONFIG_ORIENTATION_MANAGER
 #include <pebble/services/orientation_manager.h>
 #endif
@@ -43,8 +42,8 @@
 #include <pbl/util/size.h>
 #include <pbl/util/uuid.h>
 
-#include <core/event_loop.h>
-#include <core/events.h>
+#include <pebble/core/event_loop.h>
+#include <pebble/core/events.h>
 #include <pebble/services/activity/activity.h>
 #include <pebble/services/activity/activity_insights.h>
 #include <pebble/services/stationary.h>

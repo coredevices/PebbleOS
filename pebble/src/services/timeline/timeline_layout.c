@@ -10,21 +10,21 @@
 #include <pbl/util/utf8_string.h>
 
 #include <applib/applib_malloc.auto.h>
-#include <applib/graphics/gcontext.h>
-#include <applib/graphics/text_resources.h>
-#include <applib/preferred_content_size.h>
-#include <applib/ui/action_button.h>
-#include <applib/ui/ui.h>
-#include <apps/system/timeline/layer.h>
-#include <apps/system/timeline/text_node.h>
+#include <pebble/applib/graphics/gcontext.h>
+#include <pebble/applib/graphics/text_resources.h>
+#include <pebble/applib/preferred_content_size.h>
+#include <pebble/applib/ui/action_button.h>
+#include <pebble/applib/ui/ui.h>
+#include <pebble/apps/system/timeline/layer.h>
+#include <pebble/apps/system/timeline/text_node.h>
+#include <pebble/popups/timeline/peek.h>
+#include <pebble/process_state/app_state/app_state.h>
 #include <pebble/services/time.h>
 #include <pebble/services/timeline/timeline_layout.h>
 #include <pebble/services/timeline/timeline_resources.h>
-#include <popups/timeline/peek.h>
-#include <process_state/app_state/app_state.h>
+#include <pebble/shell/system_theme.h>
+#include <pebble/ui/system_ui.h>
 #include <resource/timeline_resource_ids.auto.h>
-#include <shell/system_theme.h>
-#include <ui/system_ui.h>
 
 #define ARROW_SIZE_PX                                                                         \
   PREFERRED_CONTENT_SIZE_SWITCH(                                                              \

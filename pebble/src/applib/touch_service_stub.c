@@ -1,10 +1,10 @@
 /* SPDX-FileCopyrightText: 2026 Core Devices LLC */
 /* SPDX-License-Identifier: Apache-2.0 */
 
-#include "touch_service.h"
-#include "touch_service_private.h"
-
 #include <string.h>
+
+#include <pebble/applib/touch_service.h>
+#include <pebble/applib/touch_service_private.h>
 
 void touch_service_state_init(TouchServiceState *state) {
   memset(state, 0, sizeof(*state));

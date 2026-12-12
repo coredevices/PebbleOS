@@ -5,23 +5,23 @@
 // transitions) the kernel recognizer manager follows the focus, and the kernel touch dispatcher is
 // gated on a focused modal so app gestures never tick the kernel twin.
 
-#include <applib/battery_state_service_private.h>
-#include <applib/connection_service_private.h>
-#include <applib/tick_timer_service_private.h>
-#include <applib/touch_service_private.h>
-#include <applib/ui/app_window_stack.h>
-#include <applib/ui/recognizer/recognizer_manager.h>
-#include <applib/ui/recognizer/touch_nav.h>
-#include <applib/ui/window.h>
-#include <applib/ui/window_manager.h>
-#include <applib/ui/window_private.h>
-#include <applib/ui/window_stack.h>
-#include <applib/ui/window_stack_private.h>
 #include <fff.h>
 #include <pbl_test.h>
+#include <pebble/applib/battery_state_service_private.h>
+#include <pebble/applib/connection_service_private.h>
+#include <pebble/applib/tick_timer_service_private.h>
+#include <pebble/applib/touch_service_private.h>
+#include <pebble/applib/ui/app_window_stack.h>
+#include <pebble/applib/ui/recognizer/recognizer_manager.h>
+#include <pebble/applib/ui/recognizer/touch_nav.h>
+#include <pebble/applib/ui/window.h>
+#include <pebble/applib/ui/window_manager.h>
+#include <pebble/applib/ui/window_private.h>
+#include <pebble/applib/ui/window_stack.h>
+#include <pebble/applib/ui/window_stack_private.h>
 #include <pebble/services/touch/touch_event.h>
-#include <shell/system_theme.h>
-#include <ui/modals/modal_manager.h>
+#include <pebble/shell/system_theme.h>
+#include <pebble/ui/modals/modal_manager.h>
 
 // Stubs
 ////////////////////////////////////

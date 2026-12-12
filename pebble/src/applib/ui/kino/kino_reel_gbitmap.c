@@ -3,13 +3,12 @@
 
 #include "kino_reel_gbitmap.h"
 
-#include "kino_reel_gbitmap_private.h"
-
 #include <pbl/util/struct.h>
 
 #include <applib/applib_malloc.auto.h>
-#include <applib/graphics/gtypes.h>
-#include <syscall/syscall.h>
+#include <pebble/applib/graphics/gtypes.h>
+#include <pebble/applib/ui/kino/kino_reel_gbitmap_private.h>
+#include <pebble/syscall/syscall.h>
 
 static void prv_destructor(KinoReel *reel) {
   KinoReelImplGBitmap *bitmap_reel = (KinoReelImplGBitmap *)reel;

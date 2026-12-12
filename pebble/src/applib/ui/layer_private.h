@@ -1,7 +1,7 @@
 /* SPDX-FileCopyrightText: 2024 Google LLC */
 /* SPDX-License-Identifier: Apache-2.0 */
 
-#include "layer.h"
+#include <pebble/applib/ui/layer.h>
 
 Layer *__layer_tree_traverse_next__test_accessor(Layer *stack[], int const max_depth,
                                                  uint8_t *current_depth, const bool descend);

@@ -1,16 +1,15 @@
 /* SPDX-FileCopyrightText: 2024 Google LLC */
 /* SPDX-License-Identifier: Apache-2.0 */
 
-#include "language_ui.h"
-
 #include <stdio.h>
 
-#include <applib/ui/dialogs/simple_dialog.h>
-#include <applib/ui/preferred_durations.h>
-#include <core/event_loop.h>
+#include <pebble/applib/ui/dialogs/simple_dialog.h>
+#include <pebble/applib/ui/preferred_durations.h>
+#include <pebble/core/event_loop.h>
+#include <pebble/shell/normal/language_ui.h>
+#include <pebble/shell/normal/watchface.h>
+#include <pebble/ui/modals/modal_manager.h>
 #include <resource/resource_ids.auto.h>
-#include <shell/normal/watchface.h>
-#include <ui/modals/modal_manager.h>
 
 static void prv_push_language_changed_dialog(void *data) {
   const char *lang_name = (const char *)data;

@@ -1,20 +1,19 @@
 /* SPDX-FileCopyrightText: 2024 Google LLC */
 /* SPDX-License-Identifier: Apache-2.0 */
 
-#include "actionable_dialog.h"
-
 #include <pbl/kernel/assert.h>
 
 #include <applib/applib_malloc.auto.h>
-#include <applib/fonts/fonts.h>
-#include <applib/ui/action_bar_layer_private.h>
-#include <applib/ui/dialogs/dialog.h>
-#include <applib/ui/dialogs/dialog_private.h>
-#include <applib/ui/layer.h>
-#include <applib/ui/text_layer.h>
-#include <applib/ui/window.h>
+#include <pebble/applib/fonts/fonts.h>
+#include <pebble/applib/ui/action_bar_layer_private.h>
+#include <pebble/applib/ui/dialogs/actionable_dialog.h>
+#include <pebble/applib/ui/dialogs/dialog.h>
+#include <pebble/applib/ui/dialogs/dialog_private.h>
+#include <pebble/applib/ui/layer.h>
+#include <pebble/applib/ui/text_layer.h>
+#include <pebble/applib/ui/window.h>
+#include <pebble/ui/system_ui.h>
 #include <resource/resource_ids.auto.h>
-#include <ui/system_ui.h>
 
 static void prv_actionable_dialog_load(Window *window) {
   ActionableDialog *actionable_dialog = window_get_user_data(window);

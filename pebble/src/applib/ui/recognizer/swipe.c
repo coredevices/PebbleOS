@@ -1,9 +1,6 @@
 /* SPDX-FileCopyrightText: 2024 Google LLC */
 /* SPDX-License-Identifier: Apache-2.0 */
 
-#include "swipe.h"
-
-#include "recognizer.h"
 #include "recognizer_impl.h"
 
 #include <string.h>
@@ -12,7 +9,9 @@
 #include <pbl/util/math.h>
 #include <pbl/util/units.h>
 
-#include <syscall/syscall.h>
+#include <pebble/applib/ui/recognizer/recognizer.h>
+#include <pebble/applib/ui/recognizer/swipe.h>
+#include <pebble/syscall/syscall.h>
 
 // SWIPE_MIN_LENGTH_PX and SWIPE_MAX_DURATION_MS live in swipe.h: synthetic gesture generators size
 // their paths from the same limits this recognizer enforces.

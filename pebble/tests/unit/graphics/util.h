@@ -12,9 +12,9 @@
 
 #include <pbl/util/math.h>
 
-#include <applib/graphics/gbitmap_png.h>
-#include <applib/graphics/raw_image.h>
 #include <pbl_test.h>
+#include <pebble/applib/graphics/gbitmap_png.h>
+#include <pebble/applib/graphics/raw_image.h>
 #include <sys/wait.h>
 #include <unistd.h>
 

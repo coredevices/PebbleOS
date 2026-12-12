@@ -7,17 +7,17 @@
 #include <pbl/logging/logging.h>
 #include <pbl/util/trig.h>
 
-#include <applib/app.h>
-#include <applib/app_malloc.h>
-#include <applib/graphics/gpath.h>
-#include <applib/graphics/graphics.h>
-#include <applib/graphics/gtransform.h>
-#include <applib/graphics/gtypes.h>
-#include <applib/graphics/text.h>
-#include <applib/ui/action_bar_layer.h>
-#include <applib/ui/app_window_stack.h>
-#include <applib/ui/window.h>
-#include <process_state/app_state/app_state.h>
+#include <pebble/applib/app.h>
+#include <pebble/applib/app_malloc.h>
+#include <pebble/applib/graphics/gpath.h>
+#include <pebble/applib/graphics/graphics.h>
+#include <pebble/applib/graphics/gtransform.h>
+#include <pebble/applib/graphics/gtypes.h>
+#include <pebble/applib/graphics/text.h>
+#include <pebble/applib/ui/action_bar_layer.h>
+#include <pebble/applib/ui/app_window_stack.h>
+#include <pebble/applib/ui/window.h>
+#include <pebble/process_state/app_state/app_state.h>
 
 typedef enum {
   POINT,

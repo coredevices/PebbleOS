@@ -8,15 +8,15 @@
 #include <pbl/kernel/time.h>
 #include <pbl/util/math.h>
 
-#include <applib/graphics/gtransform.h>
-#include <applib/graphics/gtypes.h>
-#include <applib/legacy2/ui/animation_private_legacy2.h>
-#include <applib/ui/animation.h>
-#include <applib/ui/animation_private.h>
-#include <applib/ui/layer.h>
-#include <applib/ui/property_animation.h>
-#include <applib/ui/property_animation_private.h>
 #include <pbl_test.h>
+#include <pebble/applib/graphics/gtransform.h>
+#include <pebble/applib/graphics/gtypes.h>
+#include <pebble/applib/legacy2/ui/animation_private_legacy2.h>
+#include <pebble/applib/ui/animation.h>
+#include <pebble/applib/ui/animation_private.h>
+#include <pebble/applib/ui/layer.h>
+#include <pebble/applib/ui/property_animation.h>
+#include <pebble/applib/ui/property_animation_private.h>
 
 ///////////////////////////////////////////////////////////
 // Stubs

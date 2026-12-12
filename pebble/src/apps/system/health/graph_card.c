@@ -9,10 +9,10 @@
 #include <pbl/util/time.h>
 #include <pbl/util/units.h>
 
-#include <applib/app_malloc.h>
-#include <applib/graphics/graphics.h>
-#include <applib/graphics/text.h>
-#include <applib/platform.h>
+#include <pebble/applib/app_malloc.h>
+#include <pebble/applib/graphics/graphics.h>
+#include <pebble/applib/graphics/text.h>
+#include <pebble/applib/platform.h>
 #include <pebble/services/clock.h>
 #include <pebble/services/time.h>
 

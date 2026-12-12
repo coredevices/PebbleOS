@@ -1,14 +1,13 @@
 /* SPDX-FileCopyrightText: 2024 Google LLC */
 /* SPDX-License-Identifier: Apache-2.0 */
 
-#include "date_time_selection_window_private.h"
-
 #include <stdio.h>
 
 #include <pbl/i18n/i18n.h>
 #include <pbl/util/math.h>
 #include <pbl/util/time.h>
 
+#include <pebble/applib/ui/date_time_selection_window_private.h>
 #include <pebble/services/clock.h>
 
 static const int MIN_SELECTABLE_YEAR = 2010;

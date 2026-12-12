@@ -13,10 +13,10 @@
 #include <pbl/logging/logging.h>
 #include <pbl/util/memory_segment.h>
 
+#include <pebble/process_management/pebble_process_md.h>
+#include <pebble/process_management/process_loader.h>
+#include <pebble/process_management/process_runtime.h>
 #include <pebble/services/process_management/app_storage.h>
-#include <process_management/pebble_process_md.h>
-#include <process_management/process_loader.h>
-#include <process_management/process_runtime.h>
 
 PBL_LOG_MODULE_DECLARE(service_process_management, CONFIG_SERVICE_PROCESS_MANAGEMENT_LOG_LEVEL);
 

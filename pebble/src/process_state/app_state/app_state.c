@@ -6,27 +6,27 @@
 #include <pbl/kernel/mpu.h>
 #include <pbl/util/memory_segment.h>
 
-#include <applib/app_message/app_message_internal.h>
-#include <applib/event_service_client.h>
-#include <applib/graphics/framebuffer.h>
-#include <applib/graphics/graphics.h>
-#include <applib/pbl_std/locale.h>
-#include <applib/touch_service_private.h>
-#include <applib/ui/animation_private.h>
-#include <applib/ui/app_window_stack.h>
-#include <applib/ui/click.h>
-#include <applib/ui/click_internal.h>
-#include <applib/ui/layer.h>
-#include <applib/ui/recognizer/recognizer_list.h>
-#include <applib/ui/recognizer/recognizer_manager.h>
-#include <applib/ui/recognizer/touch_nav.h>
-#include <applib/ui/window_stack.h>
+#include <pebble/applib/app_message/app_message_internal.h>
+#include <pebble/applib/event_service_client.h>
+#include <pebble/applib/graphics/framebuffer.h>
+#include <pebble/applib/graphics/graphics.h>
+#include <pebble/applib/pbl_std/locale.h>
+#include <pebble/applib/touch_service_private.h>
+#include <pebble/applib/ui/animation_private.h>
+#include <pebble/applib/ui/app_window_stack.h>
+#include <pebble/applib/ui/click.h>
+#include <pebble/applib/ui/click_internal.h>
+#include <pebble/applib/ui/layer.h>
+#include <pebble/applib/ui/recognizer/recognizer_list.h>
+#include <pebble/applib/ui/recognizer/recognizer_manager.h>
+#include <pebble/applib/ui/recognizer/touch_nav.h>
+#include <pebble/applib/ui/window_stack.h>
+#include <pebble/process_management/app_install_types.h>
+#include <pebble/process_management/app_manager.h>
+#include <pebble/process_management/process_loader.h>
+#include <pebble/process_state/app_state/app_state.h>
 #include <pebble/services/touch/touch.h>
-#include <process_management/app_install_types.h>
-#include <process_management/app_manager.h>
-#include <process_management/process_loader.h>
-#include <process_state/app_state/app_state.h>
-#include <syscall/syscall.h>
+#include <pebble/syscall/syscall.h>
 #include <tinymt32.h>
 
 #if defined(CONFIG_MALLOC_INSTRUMENTATION) && defined(CONFIG_SHELL)

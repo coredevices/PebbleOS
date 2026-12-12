@@ -1,8 +1,6 @@
 /* SPDX-FileCopyrightText: 2024 Google LLC */
 /* SPDX-License-Identifier: Apache-2.0 */
 
-#include "layer.h"
-
 #include "layer_private.h"
 
 #include <string.h>
@@ -13,20 +11,21 @@
 #include <pbl/util/math.h>
 #include <pbl/util/testing.h>
 
-#include <applib/app_logging.h>
 #include <applib/applib_malloc.auto.h>
-#include <applib/graphics/framebuffer.h>
-#include <applib/graphics/graphics.h>
-#include <applib/ui/recognizer/recognizer.h>
-#include <applib/ui/recognizer/recognizer_list.h>
-#include <applib/ui/recognizer/recognizer_manager.h>
-#include <applib/ui/window_private.h>
-#include <applib/unobstructed_area_service_private.h>
-#include <core/pebble_tasks.h>
-#include <core/system_applib_state.h>
-#include <process_management/process_manager.h>
-#include <process_state/app_state/app_state.h>
-#include <syscall/syscall.h>
+#include <pebble/applib/app_logging.h>
+#include <pebble/applib/graphics/framebuffer.h>
+#include <pebble/applib/graphics/graphics.h>
+#include <pebble/applib/ui/layer.h>
+#include <pebble/applib/ui/recognizer/recognizer.h>
+#include <pebble/applib/ui/recognizer/recognizer_list.h>
+#include <pebble/applib/ui/recognizer/recognizer_manager.h>
+#include <pebble/applib/ui/window_private.h>
+#include <pebble/applib/unobstructed_area_service_private.h>
+#include <pebble/core/pebble_tasks.h>
+#include <pebble/core/system_applib_state.h>
+#include <pebble/process_management/process_manager.h>
+#include <pebble/process_state/app_state/app_state.h>
+#include <pebble/syscall/syscall.h>
 
 void layer_init(Layer *layer, const GRect *frame) {
   *layer = (Layer){};

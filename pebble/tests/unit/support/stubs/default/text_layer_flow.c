@@ -3,7 +3,7 @@
 
 #include <pbl/kernel/compiler.h>
 
-#include <applib/ui/text_layer.h>
+#include <pebble/applib/ui/text_layer.h>
 
 PBL_WEAK bool text_layer_calc_text_flow_paging_values(const TextLayer *text_layer,
                                                       GPoint *content_origin_on_screen,

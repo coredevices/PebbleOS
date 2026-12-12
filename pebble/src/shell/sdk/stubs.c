@@ -7,11 +7,11 @@
 #include <pbl/util/units.h>
 #include <pbl/util/uuid.h>
 
+#include <pebble/process_management/pebble_process_md.h>
 #include <pebble/services/activity/activity.h>
 #include <pebble/services/timeline/peek.h>
-#include <process_management/pebble_process_md.h>
+#include <pebble/shell/prefs.h>
 #include <resource/resource_ids.auto.h>
-#include <shell/prefs.h>
 
 void app_idle_timeout_start(uint32_t timeout_ms) {
 }
@@ -116,7 +116,7 @@ bool touch_navigation_menu_is_enabled(void) {
 void touch_set_navigation_menu_enabled(bool enable) {
 }
 
-#include <process_management/app_install_types.h>
+#include <pebble/process_management/app_install_types.h>
 void worker_preferences_set_default_worker(AppInstallId id) {
 }
 

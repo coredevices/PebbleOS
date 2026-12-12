@@ -5,7 +5,7 @@
 
 #include <stdbool.h>
 
-#include <shell/prefs.h>
+#include <pebble/shell/prefs.h>
 
 //! Keeps the effective dark mode up to date, following the clock in Scheduled mode. Puts a
 //! PEBBLE_DARK_MODE_CHANGE_EVENT whenever it flips. Must be called after the shell prefs are

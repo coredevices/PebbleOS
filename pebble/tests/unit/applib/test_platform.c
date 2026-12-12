@@ -1,9 +1,9 @@
 /* SPDX-FileCopyrightText: 2026 Core Devices LLC */
 /* SPDX-License-Identifier: Apache-2.0 */
 
-#include <applib/platform.h>
 #include <pbl_test.h>
-#include <process_management/pebble_process_md.h>
+#include <pebble/applib/platform.h>
+#include <pebble/process_management/pebble_process_md.h>
 
 PBL_TEST(platform, features_every_platform_has) {
   pbl_test_assert(platform_has_feature(PlatformFeatureMicrophone));

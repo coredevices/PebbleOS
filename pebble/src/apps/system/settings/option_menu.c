@@ -1,13 +1,11 @@
 /* SPDX-FileCopyrightText: 2024 Google LLC */
 /* SPDX-License-Identifier: Apache-2.0 */
 
-#include "option_menu.h"
-
-#include "menu.h"
-
 #include <pbl/i18n/i18n.h>
 
-#include <applib/app_malloc.h>
+#include <pebble/applib/app_malloc.h>
+#include <pebble/apps/system/settings/menu.h>
+#include <pebble/apps/system/settings/option_menu.h>
 
 static void prv_menu_unload(OptionMenu *option_menu, void *context) {
   SettingsOptionMenuData *data = context;

@@ -1,10 +1,6 @@
 /* SPDX-FileCopyrightText: 2024 Google LLC */
 /* SPDX-License-Identifier: Apache-2.0 */
 
-#include "resource_storage_flash.h"
-
-#include "resource_storage_impl.h"
-
 #include <stdlib.h>
 
 #include <pbl/board/partitions.h>
@@ -12,6 +8,8 @@
 #include <pbl/logging/logging.h>
 #include <pbl/util/size.h>
 
+#include <pebble/resource/resource_storage_flash.h>
+#include <pebble/resource/resource_storage_impl.h>
 #include <pebble/services/process_management/app_storage.h>
 #include <resource/resource_version.auto.h>
 

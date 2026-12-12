@@ -5,10 +5,10 @@
 
 #include <stdio.h>
 
-#include <applib/app.h>
-#include <applib/app_malloc.h>
-#include <applib/fonts/fonts.h>
-#include <applib/ui/ui.h>
+#include <pebble/applib/app.h>
+#include <pebble/applib/app_malloc.h>
+#include <pebble/applib/fonts/fonts.h>
+#include <pebble/applib/ui/ui.h>
 
 // This app allocated approximately 75% of memory available to it.
 // The idea is to run it multiple times to show that all data is being freed on

@@ -6,19 +6,18 @@
 
 #include "quick_launch_app_menu.h"
 
-#include "option_menu.h"
-#include "quick_launch.h"
-#include "quick_launch_setup_menu.h"
-
 #include <pbl/i18n/i18n.h>
 
-#include <applib/app_malloc.h>
-#include <applib/ui/app_window_stack.h>
-#include <applib/ui/option_menu_window.h>
-#include <apps/system/timeline/timeline.h>
-#include <process_management/app_install_manager.h>
-#include <process_management/app_menu_data_source.h>
-#include <shell/prefs.h>
+#include <pebble/applib/app_malloc.h>
+#include <pebble/applib/ui/app_window_stack.h>
+#include <pebble/applib/ui/option_menu_window.h>
+#include <pebble/apps/system/settings/option_menu.h>
+#include <pebble/apps/system/settings/quick_launch.h>
+#include <pebble/apps/system/settings/quick_launch_setup_menu.h>
+#include <pebble/apps/system/timeline/timeline.h>
+#include <pebble/process_management/app_install_manager.h>
+#include <pebble/process_management/app_menu_data_source.h>
+#include <pebble/shell/prefs.h>
 
 typedef struct {
   AppMenuDataSource data_source;

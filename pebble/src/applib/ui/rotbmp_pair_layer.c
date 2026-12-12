@@ -1,9 +1,9 @@
 /* SPDX-FileCopyrightText: 2024 Google LLC */
 /* SPDX-License-Identifier: Apache-2.0 */
 
-#include "rotbmp_pair_layer.h"
-
 #include <pbl/logging/logging.h>
+
+#include <pebble/applib/ui/rotbmp_pair_layer.h>
 
 static void set_compositing(RotBmpPairLayer *pair) {
   rot_bitmap_set_compositing_mode(&pair->white_layer, GCompOpOr);

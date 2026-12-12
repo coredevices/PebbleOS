@@ -3,12 +3,12 @@
 
 #include <stdint.h>
 
-#include <core/pebble_tasks.h>
-#include <core/system_applib_state.h>
 #include <logging/logging_private.h>
-#include <process_state/app_state/app_state.h>
-#include <process_state/worker_state/worker_state.h>
-#include <syscall/syscall.h>
+#include <pebble/core/pebble_tasks.h>
+#include <pebble/core/system_applib_state.h>
+#include <pebble/process_state/app_state/app_state.h>
+#include <pebble/process_state/worker_state/worker_state.h>
+#include <pebble/syscall/syscall.h>
 
 // Apps and workers log from unprivileged code: they format in their own buffers and reach the
 // backends through syscalls.

@@ -7,8 +7,8 @@
 // its own FontInfo. This lives in a separate translation unit so it overrides the weak stub at
 // link time rather than colliding with it.
 
-#include <applib/fonts/fonts.h>
-#include <resource/language_pack.h>
+#include <pebble/applib/fonts/fonts.h>
+#include <pebble/resource/language_pack.h>
 #include <resource/resource_ids.auto.h>
 
 FontInfo *s_test_fallback_font;

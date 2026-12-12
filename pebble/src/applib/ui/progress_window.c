@@ -1,16 +1,15 @@
 /* SPDX-FileCopyrightText: 2024 Google LLC */
 /* SPDX-License-Identifier: Apache-2.0 */
 
-#include "progress_window.h"
-
 #include <pbl/util/math.h>
 #include <pbl/util/units.h>
 
 #include <applib/applib_malloc.auto.h>
-#include <applib/fonts/fonts.h>
-#include <applib/ui/app_window_stack.h>
-#include <applib/ui/window_private.h>
-#include <applib/ui/window_stack.h>
+#include <pebble/applib/fonts/fonts.h>
+#include <pebble/applib/ui/app_window_stack.h>
+#include <pebble/applib/ui/progress_window.h>
+#include <pebble/applib/ui/window_private.h>
+#include <pebble/applib/ui/window_stack.h>
 #include <pebble/services/compositor/compositor_transitions.h>
 #include <pebble/services/timeline/timeline_resources.h>
 

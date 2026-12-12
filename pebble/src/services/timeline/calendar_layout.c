@@ -8,16 +8,16 @@
 #include <pbl/util/units.h>
 
 #include <applib/applib_malloc.auto.h>
-#include <applib/fonts/fonts.h>
-#include <applib/graphics/gtypes.h>
-#include <applib/graphics/text.h>
-#include <applib/preferred_content_size.h>
-#include <applib/ui/ui.h>
+#include <pebble/applib/fonts/fonts.h>
+#include <pebble/applib/graphics/gtypes.h>
+#include <pebble/applib/graphics/text.h>
+#include <pebble/applib/preferred_content_size.h>
+#include <pebble/applib/ui/ui.h>
+#include <pebble/process_state/app_state/app_state.h>
 #include <pebble/services/clock.h>
 #include <pebble/services/timeline/calendar_layout.h>
 #include <pebble/services/timeline/calendar_layout_resources.h>
 #include <pebble/services/timeline/timeline_layout.h>
-#include <process_state/app_state/app_state.h>
 
 //////////////////////////////////////////
 //  Card Mode

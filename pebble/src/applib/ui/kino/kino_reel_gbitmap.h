@@ -3,7 +3,7 @@
 
 #pragma once
 
-#include "kino_reel.h"
+#include <pebble/applib/ui/kino/kino_reel.h>
 
 KinoReel *kino_reel_gbitmap_create(GBitmap *bitmap, bool take_ownership);
 

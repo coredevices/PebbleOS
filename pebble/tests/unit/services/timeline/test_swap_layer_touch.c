@@ -3,19 +3,19 @@
 
 #include <pbl/kernel/time.h>
 
-#include <applib/ui/layer.h>
-#include <applib/ui/property_animation.h>
-#include <applib/ui/recognizer/pan.h>
-#include <applib/ui/recognizer/recognizer.h>
-#include <applib/ui/recognizer/recognizer_list.h>
-#include <applib/ui/recognizer/recognizer_manager.h>
-#include <applib/ui/recognizer/touch_nav.h>
-#include <applib/ui/window.h>
 #include <fake_rtc.h>
 #include <pbl_test.h>
+#include <pebble/applib/ui/layer.h>
+#include <pebble/applib/ui/property_animation.h>
+#include <pebble/applib/ui/recognizer/pan.h>
+#include <pebble/applib/ui/recognizer/recognizer.h>
+#include <pebble/applib/ui/recognizer/recognizer_list.h>
+#include <pebble/applib/ui/recognizer/recognizer_manager.h>
+#include <pebble/applib/ui/recognizer/touch_nav.h>
+#include <pebble/applib/ui/window.h>
 #include <pebble/services/timeline/layout_layer.h>
 #include <pebble/services/timeline/swap_layer.h>
-#include <shell/system_theme.h>
+#include <pebble/shell/system_theme.h>
 
 // Stubs
 

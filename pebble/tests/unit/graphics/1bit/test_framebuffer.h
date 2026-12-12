@@ -10,8 +10,8 @@
 
 #include <pbl/util/math.h>
 
-#include <applib/graphics/framebuffer.h>
-#include <applib/graphics/gtypes.h>
+#include <pebble/applib/graphics/framebuffer.h>
+#include <pebble/applib/graphics/gtypes.h>
 #include <sys/stat.h>
 #include <sys/types.h>
 #include <unistd.h>

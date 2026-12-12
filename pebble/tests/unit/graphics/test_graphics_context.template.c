@@ -1,8 +1,8 @@
 /* SPDX-FileCopyrightText: 2024 Google LLC */
 /* SPDX-License-Identifier: Apache-2.0 */
 
-#include <applib/graphics/gtypes.h>
-#include <applib/graphics/graphics.h>
+#include <pebble/applib/graphics/gtypes.h>
+#include <pebble/applib/graphics/graphics.h>
 #include <pbl/kernel/compiler.h>
 
 #include <pbl_test.h>

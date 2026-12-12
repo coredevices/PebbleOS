@@ -9,7 +9,7 @@
 
 #include <pebble/services/data_logging/dls_private.h>
 #include <pebble/services/hrm/hrm_manager.h>
-#include <system/version.h>
+#include <pebble/system/version.h>
 
 // Generated from pebble/src/services/protobuf_log/proto
 #include <event.pb.h>

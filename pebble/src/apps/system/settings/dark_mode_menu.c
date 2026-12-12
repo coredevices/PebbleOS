@@ -3,16 +3,15 @@
 
 #include "dark_mode_menu.h"
 
-#include "option_menu.h"
-
 #include <string.h>
 
 #include <pbl/i18n/i18n.h>
 #include <pbl/util/size.h>
 
-#include <applib/ui/ui.h>
+#include <pebble/applib/ui/ui.h>
+#include <pebble/apps/system/settings/option_menu.h>
 #include <pebble/services/clock.h>
-#include <shell/prefs.h>
+#include <pebble/shell/prefs.h>
 
 static const char *const s_dark_mode_labels[] = {
   [DarkModeOff] = pbl_i18n_noop("Off"),

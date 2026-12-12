@@ -10,9 +10,9 @@
 #include <pbl/util/size.h>
 #include <pbl/util/units.h>
 
-#include <applib/data_logging.h>
-#include <applib/health_service.h>
-#include <core/events.h>
+#include <pebble/applib/data_logging.h>
+#include <pebble/applib/health_service.h>
+#include <pebble/core/events.h>
 #include <pebble/services/activity/activity.h>
 #include <pebble/services/activity/activity_algorithm.h>
 #include <pebble/services/activity/activity_insights.h>
@@ -20,7 +20,7 @@
 #include <pebble/services/activity/health_permission.h>
 #include <pebble/services/alarms/alarm.h>
 #include <pebble/services/time.h>
-#include <syscall/syscall.h>
+#include <pebble/syscall/syscall.h>
 
 PBL_LOG_MODULE_DECLARE(service_activity, CONFIG_SERVICE_ACTIVITY_LOG_LEVEL);
 

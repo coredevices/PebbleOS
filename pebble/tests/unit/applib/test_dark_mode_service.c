@@ -1,10 +1,10 @@
 /* SPDX-FileCopyrightText: 2026 Core Devices LLC */
 /* SPDX-License-Identifier: Apache-2.0 */
 
-#include <applib/dark_mode_service.h>
-#include <applib/dark_mode_service_private.h>
-#include <core/events.h>
 #include <pbl_test.h>
+#include <pebble/applib/dark_mode_service.h>
+#include <pebble/applib/dark_mode_service_private.h>
+#include <pebble/core/events.h>
 
 // Fake event service
 //////////////////////////////////////////

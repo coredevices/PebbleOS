@@ -1,24 +1,23 @@
 /* SPDX-FileCopyrightText: 2024 Google LLC */
 /* SPDX-License-Identifier: Apache-2.0 */
 
-#include "watchface.h"
-
 #include <pbl/analytics/analytics.h>
 #include <pbl/kernel/fatal.h>
 #include <pbl/logging/logging.h>
 
-#include <applib/ui/dialogs/expandable_dialog.h>
-#include <apps/system/launcher/launcher.h>
-#include <apps/system/timeline/timeline.h>
-#include <apps/system_app_ids.h>
-#include <core/event_loop.h>
+#include <pebble/applib/ui/dialogs/expandable_dialog.h>
+#include <pebble/apps/system/launcher/launcher.h>
+#include <pebble/apps/system/timeline/timeline.h>
+#include <pebble/apps/system_app_ids.h>
+#include <pebble/core/event_loop.h>
+#include <pebble/popups/timeline/peek.h>
+#include <pebble/process_management/app_manager.h>
+#include <pebble/process_management/pebble_process_md.h>
 #include <pebble/services/compositor/compositor_transitions.h>
-#include <popups/timeline/peek.h>
-#include <process_management/app_manager.h>
-#include <process_management/pebble_process_md.h>
-#include <shell/sdk/shell_sdk.h>
-#include <shell/system_app_state_machine.h>
-#include <ui/modals/modal_manager.h>
+#include <pebble/shell/sdk/shell_sdk.h>
+#include <pebble/shell/sdk/watchface.h>
+#include <pebble/shell/system_app_state_machine.h>
+#include <pebble/ui/modals/modal_manager.h>
 
 typedef struct WatchfaceData {
   ClickManager click_manager;

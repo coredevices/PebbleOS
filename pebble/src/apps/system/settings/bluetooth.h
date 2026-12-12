@@ -3,13 +3,12 @@
 
 #pragma once
 
-#include "menu.h"
-
 #include <pbl/bluetooth/gap.h>
 #include <pbl/util/list.h>
 
-#include <core/events.h>
 #include <nimble/ble.h>
+#include <pebble/apps/system/settings/menu.h>
+#include <pebble/core/events.h>
 
 typedef struct StoredRemoteBLE {
   ble_addr_t identity;

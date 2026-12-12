@@ -3,10 +3,10 @@
 
 #include <pbl/kernel/sched.h>
 
-#include <core/pebble_tasks.h>
-#include <core/system_applib_state.h>
 #include <fake_mutex.h>
 #include <pbl_test.h>
+#include <pebble/core/pebble_tasks.h>
+#include <pebble/core/system_applib_state.h>
 
 static struct pbl_thread *s_main_thread;
 static PebbleTask s_current_task;

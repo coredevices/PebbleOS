@@ -3,7 +3,7 @@
 
 #pragma once
 
-#include <applib/graphics/gtypes.h>
+#include <pebble/applib/graphics/gtypes.h>
 #include <resource/timeline_resource_ids.auto.h>
 
 /**

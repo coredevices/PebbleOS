@@ -4,15 +4,15 @@
 #include <pbl/kernel/mutex.h>
 #include <pbl/settings/settings.h>
 
-#include <applib/preferred_content_size.h>
-#include <apps/system_app_ids.h>
+#include <pebble/applib/preferred_content_size.h>
+#include <pebble/apps/system_app_ids.h>
+#include <pebble/process_management/app_install_manager.h>
+#include <pebble/process_management/process_manager.h>
 #include <pebble/services/activity/activity.h>
 #include <pebble/services/activity/activity_insights.h>
 #include <pebble/services/activity/insights_settings.h>
-#include <process_management/app_install_manager.h>
-#include <process_management/process_manager.h>
-#include <shell/prefs.h>
-#include <shell/prefs_private.h>
+#include <pebble/shell/prefs.h>
+#include <pebble/shell/prefs_private.h>
 
 static PBL_MUTEX_DEFINE(s_mutex);
 

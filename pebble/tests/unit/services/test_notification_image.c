@@ -3,8 +3,8 @@
 
 #include <pbl/kernel/malloc.h>
 
-#include <applib/graphics/gtypes.h>
 #include <pbl_test.h>
+#include <pebble/applib/graphics/gtypes.h>
 #include <pebble/services/notifications/notification_image.h>
 
 static const Uuid s_ids[] = {

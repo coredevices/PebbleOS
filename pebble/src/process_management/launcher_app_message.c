@@ -3,16 +3,15 @@
 
 #include "launcher_app_message.h"
 
-#include "app_run_state.h"
-
 #include <pbl/kernel/assert.h>
 #include <pbl/logging/logging.h>
 #include <pbl/pp/endpoint.h>
 #include <pbl/pp/send.h>
 
-#include <applib/app_message/app_message_internal.h>
-#include <applib/dict.h>
-#include <process_management/app_install_manager.h>
+#include <pebble/applib/app_message/app_message_internal.h>
+#include <pebble/applib/dict.h>
+#include <pebble/process_management/app_install_manager.h>
+#include <pebble/process_management/app_run_state.h>
 
 typedef enum {
   //! Used as reply from the watch to the phone, to indicate the app is not running.

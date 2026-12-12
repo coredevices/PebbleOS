@@ -3,9 +3,9 @@
 
 #include <pbl/kernel/compiler.h>
 
-#include <applib/ui/click_internal.h>
-#include <applib/ui/window.h>
-#include <applib/ui/window_stack_private.h>
+#include <pebble/applib/ui/click_internal.h>
+#include <pebble/applib/ui/window.h>
+#include <pebble/applib/ui/window_stack_private.h>
 
 Window *PBL_WEAK window_manager_get_top_window(void) {
   return nullptr;

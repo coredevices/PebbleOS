@@ -3,14 +3,14 @@
 
 #include "test_mpu_cache.h"
 
-#include <applib/app.h>
-#include <applib/app_malloc.h>
-#include <applib/ui/app_window_stack.h>
-#include <applib/ui/ui.h>
-#include <core/event_loop.h>
 #include <font_resource_keys.auto.h>
-#include <process_management/process_manager.h>
-#include <process_state/app_state/app_state.h>
+#include <pebble/applib/app.h>
+#include <pebble/applib/app_malloc.h>
+#include <pebble/applib/ui/app_window_stack.h>
+#include <pebble/applib/ui/ui.h>
+#include <pebble/core/event_loop.h>
+#include <pebble/process_management/process_manager.h>
+#include <pebble/process_state/app_state/app_state.h>
 
 // This demo app tests that MPU reconfiguration whilst context switching preserves the coherency of
 // the data cache across between privileged and unprivileged tasks.

@@ -1,8 +1,8 @@
 /* SPDX-FileCopyrightText: 2024 Google LLC */
 /* SPDX-License-Identifier: Apache-2.0 */
 
-#include <applib/graphics/raw_image.h>
 #include <pbl_test.h>
+#include <pebble/applib/graphics/raw_image.h>
 
 // Make sure that row stride, bit depth is all being used correctly.
 // Really, these are just some simple cases and sanity checks.

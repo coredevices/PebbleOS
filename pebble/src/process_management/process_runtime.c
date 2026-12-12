@@ -1,11 +1,10 @@
 /* SPDX-FileCopyrightText: 2026 Core Devices LLC */
 /* SPDX-License-Identifier: Apache-2.0 */
 
-#include "process_runtime.h"
-
 #include <pbl/kernel/compiler.h>
 
-#include <process_management/pebble_process_md.h>
+#include <pebble/process_management/pebble_process_md.h>
+#include <pebble/process_management/process_runtime.h>
 
 #ifdef CONFIG_APP_SDK
 //! This comes from the generated pebble.auto.c with all the exported functions in it.

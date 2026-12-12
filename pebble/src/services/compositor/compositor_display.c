@@ -12,11 +12,11 @@
 #include <pbl/util/math.h>
 #include <pbl/util/size.h>
 
-#include <applib/graphics/framebuffer.h>
-#include <applib/graphics/gcolor_definitions.h>
-#include <applib/graphics/gtypes.h>
-#include <core/events.h>
-#include <core/pebble_tasks.h>
+#include <pebble/applib/graphics/framebuffer.h>
+#include <pebble/applib/graphics/gcolor_definitions.h>
+#include <pebble/applib/graphics/gtypes.h>
+#include <pebble/core/events.h>
+#include <pebble/core/pebble_tasks.h>
 #include <pebble/services/compositor/compositor.h>
 #include <pebble/services/compositor/compositor_private.h>
 

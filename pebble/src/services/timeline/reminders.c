@@ -11,7 +11,7 @@
 #include <pbl/util/testing.h>
 #include <pbl/util/units.h>
 
-#include <core/events.h>
+#include <pebble/core/events.h>
 #include <pebble/services/blob_db/pin_db.h>
 #include <pebble/services/blob_db/reminder_db.h>
 #include <pebble/services/time.h>

@@ -3,23 +3,23 @@
 
 #include <pbl/kernel/time.h>
 
-#include <applib/ui/animation_private.h>
-#include <applib/ui/content_indicator_private.h>
-#include <applib/ui/menu_layer.h>
-#include <applib/ui/menu_layer_private.h>
-#include <applib/ui/property_animation_private.h>
-#include <applib/ui/recognizer/recognizer.h>
-#include <applib/ui/recognizer/recognizer_list.h>
-#include <applib/ui/recognizer/recognizer_manager.h>
-#include <applib/ui/recognizer/touch_nav.h>
 #include <applib/ui/scroll_layer_private.h>
-#include <applib/ui/window_private.h>
 #include <fake_app_timer.h>
 #include <fake_rtc.h>
 #include <pbl_test.h>
+#include <pebble/applib/ui/animation_private.h>
+#include <pebble/applib/ui/content_indicator_private.h>
+#include <pebble/applib/ui/menu_layer.h>
+#include <pebble/applib/ui/menu_layer_private.h>
+#include <pebble/applib/ui/property_animation_private.h>
+#include <pebble/applib/ui/recognizer/recognizer.h>
+#include <pebble/applib/ui/recognizer/recognizer_list.h>
+#include <pebble/applib/ui/recognizer/recognizer_manager.h>
+#include <pebble/applib/ui/recognizer/touch_nav.h>
+#include <pebble/applib/ui/window_private.h>
+#include <pebble/shell/prefs.h>
+#include <pebble/shell/system_theme.h>
 #include <pebble_asserts.h>
-#include <shell/prefs.h>
-#include <shell/system_theme.h>
 #include <stubs_app_state.h>
 #include <stubs_compiled_with_legacy2_sdk.h>
 

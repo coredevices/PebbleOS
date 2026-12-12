@@ -5,7 +5,7 @@
 
 #include <stdint.h>
 
-#include <applib/graphics/gtypes.h>
+#include <pebble/applib/graphics/gtypes.h>
 
 bool s_fake_data_row_handling = false;
 bool s_fake_data_row_handling_disable_vertical_flip = false;

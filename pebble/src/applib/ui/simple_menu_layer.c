@@ -1,11 +1,10 @@
 /* SPDX-FileCopyrightText: 2024 Google LLC */
 /* SPDX-License-Identifier: Apache-2.0 */
 
-#include "simple_menu_layer.h"
-
 #include <applib/applib_malloc.auto.h>
-#include <applib/legacy2/ui/menu_layer_legacy2.h>
-#include <process_management/process_manager.h>
+#include <pebble/applib/legacy2/ui/menu_layer_legacy2.h>
+#include <pebble/applib/ui/simple_menu_layer.h>
+#include <pebble/process_management/process_manager.h>
 
 static int16_t get_header_height(struct MenuLayer *menu_layer, uint16_t section_index,
                                  void *callback_context) {

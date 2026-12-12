@@ -11,8 +11,8 @@
 #include <pbl/util/math.h>
 #include <pbl/util/units.h>
 
-#include <applib/app_malloc.h>
-#include <applib/pbl_std/pbl_std.h>
+#include <pebble/applib/app_malloc.h>
+#include <pebble/applib/pbl_std/pbl_std.h>
 #include <pebble/services/activity/health_util.h>
 #include <pebble/services/clock.h>
 

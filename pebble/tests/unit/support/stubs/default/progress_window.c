@@ -3,7 +3,7 @@
 
 #include <pbl/kernel/compiler.h>
 
-#include <applib/ui/progress_window.h>
+#include <pebble/applib/ui/progress_window.h>
 
 PBL_WEAK void progress_window_init(ProgressWindow *data) {
 }

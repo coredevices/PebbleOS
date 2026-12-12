@@ -8,14 +8,13 @@
 //! Once an application is set up to launch for that menu press direction, this should
 //! never appear again.
 
-#include "quick_launch_setup_menu.h"
-
 #include <pbl/i18n/i18n.h>
 #include <pbl/kernel/assert.h>
 
-#include <applib/app.h>
-#include <applib/ui/dialogs/dialog.h>
-#include <applib/ui/dialogs/expandable_dialog.h>
+#include <pebble/applib/app.h>
+#include <pebble/applib/ui/dialogs/dialog.h>
+#include <pebble/applib/ui/dialogs/expandable_dialog.h>
+#include <pebble/apps/system/settings/quick_launch_setup_menu.h>
 #include <resource/resource_ids.auto.h>
 
 typedef enum QuickLaunchSetupVersion {

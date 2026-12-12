@@ -7,21 +7,21 @@
 #include <pbl/fs/fs.h>
 #include <pbl/kernel/malloc.h>
 
-#include <core/events.h>
 #include <fake_events.h>
 #include <fake_mutex.h>
 #include <fake_pbl_malloc.h>
 #include <fake_settings.h>
 #include <pbl_test.h>
+#include <pebble/core/events.h>
+#include <pebble/process_management/app_install_manager_private.h>
+#include <pebble/process_management/app_manager.h>
+#include <pebble/process_management/pebble_process_md.h>
 #include <pebble/services/blob_db/app_db.h>
 #include <pebble/services/mic_capture.h>
 #include <pebble/services/mic_manager.h>
-#include <process_management/app_install_manager_private.h>
-#include <process_management/app_manager.h>
-#include <process_management/pebble_process_md.h>
+#include <pebble/ui/modals/modal_manager.h>
 #include <services/mic_manager/mic_source.h>
 #include <stubs_logging.h>
-#include <ui/modals/modal_manager.h>
 
 static const Uuid s_app = {.byte0 = 1};
 static const Uuid s_other = {.byte0 = 2};

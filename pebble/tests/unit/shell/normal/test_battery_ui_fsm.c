@@ -6,15 +6,15 @@
 
 #include <pbl/util/ratio.h>
 
-#include <applib/ui/vibes.h>
-#include <apps/system_app_ids.h>
-#include <core/low_power.h>
 #include <fff.h>
 #include <pbl_test.h>
+#include <pebble/applib/ui/vibes.h>
+#include <pebble/apps/system_app_ids.h>
+#include <pebble/core/low_power.h>
+#include <pebble/process_management/app_manager.h>
 #include <pebble/services/battery/battery_curve.h>
-#include <process_management/app_manager.h>
-#include <shell/normal/battery_ui.h>
-#include <ui/modals/modal_manager.h>
+#include <pebble/shell/normal/battery_ui.h>
+#include <pebble/ui/modals/modal_manager.h>
 
 extern void battery_ui_reset_fsm_for_tests(void);
 

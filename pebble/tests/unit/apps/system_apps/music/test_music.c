@@ -6,15 +6,15 @@
 
 #include <pbl/util/size.h>
 
-#include <applib/fonts/fonts.h>
-#include <applib/graphics/framebuffer.h>
-#include <applib/graphics/graphics.h>
-#include <applib/ui/window_private.h>
 #include <pbl_test.h>
+#include <pebble/applib/fonts/fonts.h>
+#include <pebble/applib/graphics/framebuffer.h>
+#include <pebble/applib/graphics/graphics.h>
+#include <pebble/applib/ui/window_private.h>
 #include <pebble/services/imaging.h>
 #include <pebble/services/music.h>
 #include <pebble/services/vibes/vibe_score.h>
-#include <shell/system_theme.h>
+#include <pebble/shell/system_theme.h>
 
 // Fakes
 /////////////////////

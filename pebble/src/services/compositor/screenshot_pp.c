@@ -10,8 +10,8 @@
 #include <pbl/pp/send.h>
 #include <pbl/util/byteorder.h>
 
-#include <applib/graphics/framebuffer.h>
-#include <core/event_loop.h>
+#include <pebble/applib/graphics/framebuffer.h>
+#include <pebble/core/event_loop.h>
 #include <pebble/services/compositor/compositor.h>
 #include <pebble/services/compositor/screenshot_pp.h>
 

@@ -1,9 +1,9 @@
 /* SPDX-FileCopyrightText: 2026 Core Devices LLC */
 /* SPDX-License-Identifier: Apache-2.0 */
 
-#include "alarm_tones.h"
-
 #include <pbl/i18n/i18n.h>
+
+#include <pebble/services/alarms/alarm_tones.h>
 
 #define ALARM_TONE_COUNT 4
 

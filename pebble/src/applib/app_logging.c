@@ -6,8 +6,8 @@
 
 #include <pbl/logging/logging.h>
 
-#include <applib/app_logging.h>
-#include <syscall/syscall.h>
+#include <pebble/applib/app_logging.h>
+#include <pebble/syscall/syscall.h>
 
 void app_log_vargs(uint8_t log_level, const char *src_filename, int src_line_number,
                    const char *fmt, va_list args) {

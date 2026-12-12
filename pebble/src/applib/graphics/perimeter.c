@@ -4,7 +4,7 @@
 #include <pbl/util/math.h>
 #include <pbl/util/testing.h>
 
-#include <applib/graphics/perimeter.h>
+#include <pebble/applib/graphics/perimeter.h>
 
 #if PBL_ROUND
 static uint16_t prv_triangle_side(uint16_t hypotenuse, uint16_t side) {

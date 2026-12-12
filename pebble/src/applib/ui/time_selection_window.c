@@ -1,13 +1,12 @@
 /* SPDX-FileCopyrightText: 2024 Google LLC */
 /* SPDX-License-Identifier: Apache-2.0 */
 
-#include "time_selection_window.h"
-
 #include <stdio.h>
 
-#include <applib/ui/option_menu_window.h>
+#include <pebble/applib/ui/option_menu_window.h>
+#include <pebble/applib/ui/time_selection_window.h>
 #include <pebble/services/clock.h>
-#include <shell/system_theme.h>
+#include <pebble/shell/system_theme.h>
 
 typedef struct TimeSelectionSizeConfig {
   const char *subtitle_font_key;

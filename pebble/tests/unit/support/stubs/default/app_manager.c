@@ -3,9 +3,9 @@
 
 #include <pbl/kernel/compiler.h>
 
-#include <process_management/app_manager.h>
-#include <process_management/pebble_process_md.h>
-#include <process_management/process_manager.h>
+#include <pebble/process_management/app_manager.h>
+#include <pebble/process_management/pebble_process_md.h>
+#include <pebble/process_management/process_manager.h>
 
 bool PBL_WEAK app_manager_is_initialized(void) {
   return true;

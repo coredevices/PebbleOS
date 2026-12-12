@@ -15,8 +15,8 @@
 #include <pbl/util/size.h>
 #include <pbl/util/units.h>
 
-#include <applib/accel_service.h>
 #include <pbl_test.h>
+#include <pebble/applib/accel_service.h>
 #include <pebble/services/activity/activity_algorithm.h>
 #include <pebble/services/activity/kraepelin/activity_algorithm_kraepelin.h>
 

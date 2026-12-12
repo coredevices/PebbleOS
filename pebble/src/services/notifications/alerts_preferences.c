@@ -17,7 +17,7 @@
 #include <pebble/services/notifications/alerts_preferences_private.h>
 #include <pebble/services/notifications/do_not_disturb.h>
 #include <pebble/services/vibes/vibe_intensity.h>
-#include <shell/prefs_private.h>
+#include <pebble/shell/prefs_private.h>
 
 PBL_LOG_MODULE_DECLARE(service_notifications, CONFIG_SERVICE_NOTIFICATIONS_LOG_LEVEL);
 

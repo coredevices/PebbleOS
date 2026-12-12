@@ -1,19 +1,17 @@
 /* SPDX-FileCopyrightText: 2024 Google LLC */
 /* SPDX-License-Identifier: Apache-2.0 */
 
-#include "gpath.h"
-
-#include "graphics.h"
-#include "graphics_private.h"
-
 #include <string.h>
 
 #include <pbl/util/math.h>
 #include <pbl/util/misc.h>
 #include <pbl/util/trig.h>
 
-#include <applib/app_logging.h>
 #include <applib/applib_malloc.auto.h>
+#include <pebble/applib/app_logging.h>
+#include <pebble/applib/graphics/gpath.h>
+#include <pebble/applib/graphics/graphics.h>
+#include <pebble/applib/graphics/graphics_private.h>
 
 #define GPATH_ERROR "Unable to allocate memory for GPath call"
 

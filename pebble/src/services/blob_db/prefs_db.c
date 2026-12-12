@@ -3,9 +3,9 @@
 
 #include <errno.h>
 
+#include <pebble/process_management/app_install_manager.h>
 #include <pebble/services/blob_db/prefs_db.h>
-#include <process_management/app_install_manager.h>
-#include <shell/prefs_private.h>
+#include <pebble/shell/prefs_private.h>
 
 // BlobDB APIs
 ////////////////////////////////////////////////////////////////////////////////

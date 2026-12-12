@@ -4,8 +4,8 @@
 #include <stddef.h>
 #include <stdio.h>
 
-#include <applib/graphics/gtypes.h>
 #include <pbl_test.h>
+#include <pebble/applib/graphics/gtypes.h>
 
 // stubs
 

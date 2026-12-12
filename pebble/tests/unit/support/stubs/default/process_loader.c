@@ -3,8 +3,8 @@
 
 #include <pbl/kernel/compiler.h>
 
-#include <process_management/pebble_process_md.h>
-#include <process_management/process_loader.h>
+#include <pebble/process_management/pebble_process_md.h>
+#include <pebble/process_management/process_loader.h>
 
 void *PBL_WEAK process_loader_load(const PebbleProcessMd *app_md, PebbleTask task,
                                    struct pbl_memory_segment *segment) {

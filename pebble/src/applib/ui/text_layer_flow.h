@@ -3,7 +3,7 @@
 
 #pragma once
 
-#include "text_layer.h"
+#include <pebble/applib/ui/text_layer.h>
 
 //! @internal
 //! Default value for paging if we cannot find a container layer (e.g. ScrollLayer).

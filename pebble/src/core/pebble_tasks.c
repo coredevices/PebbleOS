@@ -1,8 +1,6 @@
 /* SPDX-FileCopyrightText: 2024 Google LLC */
 /* SPDX-License-Identifier: Apache-2.0 */
 
-#include "pebble_tasks.h"
-
 #include <pbl/analytics/analytics.h>
 #include <pbl/kernel/assert.h>
 #include <pbl/kernel/compiler.h>
@@ -12,10 +10,11 @@
 #include <pbl/logging/logging.h>
 #include <pbl/util/size.h>
 
-#include <process_management/app_manager.h>
-#include <process_management/worker_manager.h>
-#include <system/die.h>
-#include <system/reboot_reason.h>
+#include <pebble/core/pebble_tasks.h>
+#include <pebble/process_management/app_manager.h>
+#include <pebble/process_management/worker_manager.h>
+#include <pebble/system/die.h>
+#include <pebble/system/reboot_reason.h>
 
 struct pbl_thread *g_task_threads[NumPebbleTask] PBL_KERNEL_READONLY_DATA = {};
 

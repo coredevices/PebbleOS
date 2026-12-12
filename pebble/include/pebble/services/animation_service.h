@@ -5,7 +5,7 @@
 
 #include <stdint.h>
 
-#include <core/pebble_tasks.h>
+#include <pebble/core/pebble_tasks.h>
 
 /**
  * @defgroup services_animation_service Animation service

@@ -9,12 +9,12 @@
 #include <pbl/util/string.h>
 #include <pbl/util/utf8_string.h>
 
+#include <pebble/resource/resource_storage_impl.h>
 #include <pebble/services/notifications/ancs/ancs_item.h>
 #include <pebble/services/notifications/ancs/ancs_notifications.h>
 #include <pebble/services/notifications/ancs/ancs_notifications_util.h>
 #include <pebble/services/timeline/notification_layout.h>
 #include <pebble/services/timeline/timeline_resources.h>
-#include <resource/resource_storage_impl.h>
 
 PBL_LOG_MODULE_DECLARE(service_notifications, CONFIG_SERVICE_NOTIFICATIONS_LOG_LEVEL);
 

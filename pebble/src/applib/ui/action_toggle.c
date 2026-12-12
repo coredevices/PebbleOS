@@ -1,22 +1,21 @@
 /* SPDX-FileCopyrightText: 2024 Google LLC */
 /* SPDX-License-Identifier: Apache-2.0 */
 
-#include "action_toggle.h"
-
 #include <pbl/i18n/i18n.h>
 #include <pbl/kernel/assert.h>
 
-#include <applib/app_launch_button.h>
-#include <applib/app_launch_reason.h>
 #include <applib/applib_malloc.auto.h>
-#include <applib/ui/dialogs/actionable_dialog.h>
-#include <applib/ui/dialogs/dialog.h>
-#include <applib/ui/dialogs/simple_dialog.h>
-#include <applib/ui/vibes.h>
-#include <applib/ui/window_manager.h>
-#include <process_state/app_state/app_state.h>
+#include <pebble/applib/app_launch_button.h>
+#include <pebble/applib/app_launch_reason.h>
+#include <pebble/applib/ui/action_toggle.h>
+#include <pebble/applib/ui/dialogs/actionable_dialog.h>
+#include <pebble/applib/ui/dialogs/dialog.h>
+#include <pebble/applib/ui/dialogs/simple_dialog.h>
+#include <pebble/applib/ui/vibes.h>
+#include <pebble/applib/ui/window_manager.h>
+#include <pebble/process_state/app_state/app_state.h>
+#include <pebble/ui/modals/modal_manager.h>
 #include <resource/resource_ids.auto.h>
-#include <ui/modals/modal_manager.h>
 
 typedef struct ActionToggleDialogConfig {
   const char *window_name;

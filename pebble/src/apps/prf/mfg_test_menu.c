@@ -1,35 +1,37 @@
 /* SPDX-FileCopyrightText: 2024 Google LLC */
 /* SPDX-License-Identifier: Apache-2.0 */
 
+#include "mfg_accel.h"
+
 #include <stdio.h>
 
-#include <applib/app.h>
-#include <applib/ui/ui.h>
-#include <apps/prf/mfg_accel.h>
+#include <pebble/applib/app.h>
+#include <pebble/applib/ui/ui.h>
 #ifdef CONFIG_SENSOR_MAG
-#include <apps/prf/mfg_mag.h>
+#include "mfg_mag.h"
 #endif
+#include "mfg_als.h"
+#include "mfg_backlight.h"
+#include "mfg_button.h"
+#include "mfg_charge.h"
+#include "mfg_display.h"
+#include "mfg_hrm_ctr_leakage_obelix.h"
+#include "mfg_mic.h"
+#include "mfg_mic_getafix.h"
+#include "mfg_program_color.h"
+#include "mfg_qr_results.h"
+#include "mfg_speaker.h"
+#include "mfg_test_menu.h"
+#include "mfg_test_result.h"
+#include "mfg_touch.h"
+#include "mfg_vibration.h"
+
 #include <pbl/util/size.h>
 
-#include <applib/app_malloc.h>
-#include <apps/prf/mfg_als.h>
-#include <apps/prf/mfg_backlight.h>
-#include <apps/prf/mfg_button.h>
-#include <apps/prf/mfg_charge.h>
-#include <apps/prf/mfg_display.h>
-#include <apps/prf/mfg_hrm_ctr_leakage_obelix.h>
-#include <apps/prf/mfg_mic.h>
-#include <apps/prf/mfg_mic_getafix.h>
-#include <apps/prf/mfg_program_color.h>
-#include <apps/prf/mfg_qr_results.h>
-#include <apps/prf/mfg_speaker.h>
-#include <apps/prf/mfg_test_menu.h>
-#include <apps/prf/mfg_test_result.h>
-#include <apps/prf/mfg_touch.h>
-#include <apps/prf/mfg_vibration.h>
-#include <core/event_loop.h>
-#include <process_management/app_manager.h>
-#include <process_state/app_state/app_state.h>
+#include <pebble/applib/app_malloc.h>
+#include <pebble/core/event_loop.h>
+#include <pebble/process_management/app_manager.h>
+#include <pebble/process_state/app_state/app_state.h>
 
 typedef const PebbleProcessMd *(*MfgTestGetInfoFn)(void);
 

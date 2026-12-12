@@ -4,14 +4,14 @@
 #ifdef CONFIG_ORIENTATION_MANAGER
 #include <pbl/drivers/display.h>
 
-#include <core/events.h>
-#include <core/input_buttons.h>
+#include <pebble/core/events.h>
+#include <pebble/core/input_buttons.h>
+#include <pebble/process_management/process_manager.h>
 #include <pebble/services/accel_manager.h>
 #include <pebble/services/compositor/compositor_private.h>
 #include <pebble/services/ecompass.h>
 #include <pebble/services/orientation_manager.h>
-#include <process_management/process_manager.h>
-#include <shell/prefs.h>
+#include <pebble/shell/prefs.h>
 #ifdef CONFIG_SERVICE_TOUCH
 #include <pebble/services/touch/touch.h>
 #endif

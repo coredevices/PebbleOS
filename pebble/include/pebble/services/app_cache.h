@@ -5,7 +5,7 @@
 
 #include <stdint.h>
 
-#include <process_management/app_install_types.h>
+#include <pebble/process_management/app_install_types.h>
 
 /**
  * @defgroup services_app_cache App cache

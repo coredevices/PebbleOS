@@ -5,7 +5,7 @@
 
 #include <stdint.h>
 
-#include <applib/template_string.h>
+#include <pebble/applib/template_string.h>
 #include <sys/types.h>
 
 typedef struct TemplateStringState {

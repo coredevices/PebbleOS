@@ -1,8 +1,8 @@
 /* SPDX-FileCopyrightText: 2024 Google LLC */
 /* SPDX-License-Identifier: Apache-2.0 */
 
-#include <applib/event_service_client.h>
-#include <core/events.h>
+#include <pebble/applib/event_service_client.h>
+#include <pebble/core/events.h>
 #include <pebble/services/app_session.h>
 #include <pebble/services/blob_db/ios_notif_pref_db.h>
 #include <pebble/services/notifications/notification_constants.h>

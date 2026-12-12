@@ -4,8 +4,8 @@
 #include <pbl/logging/logging.h>
 #include <pbl/util/size.h>
 
-#include <applib/ui/vibes.h>
-#include <syscall/syscall.h>
+#include <pebble/applib/ui/vibes.h>
+#include <pebble/syscall/syscall.h>
 
 #define PATTERN_FROM_DURATIONS(pat, array)                        \
   (pat) = (VibePattern) {                                         \

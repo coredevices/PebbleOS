@@ -5,10 +5,10 @@
 
 #include <pbl/kernel/work.h>
 
-#include <core/events.h>
+#include <pebble/core/events.h>
 #include <pebble/services/clock.h>
-#include <shell/prefs.h>
-#include <shell/system_theme.h>
+#include <pebble/shell/prefs.h>
+#include <pebble/shell/system_theme.h>
 
 #define MINUTES_PER_DAY (24 * 60)
 

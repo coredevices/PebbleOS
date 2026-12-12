@@ -3,7 +3,7 @@
 
 #include <pbl/kernel/compiler.h>
 
-#include <apps/system/timeline/pin_window.h>
+#include <pebble/apps/system/timeline/pin_window.h>
 
 PBL_WEAK void timeline_pin_window_push_modal(TimelineItem *item) {
 }

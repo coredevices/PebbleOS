@@ -11,11 +11,11 @@
 #include <pbl/logging/logging.h>
 #include <pbl/util/misc.h>
 
-#include <core/events.h>
-#include <core/pebble_tasks.h>
+#include <pebble/core/events.h>
+#include <pebble/core/pebble_tasks.h>
+#include <pebble/process_management/app_manager.h>
 #include <pebble/services/evented_timer.h>
-#include <process_management/app_manager.h>
-#include <syscall/syscall.h>
+#include <pebble/syscall/syscall.h>
 
 PBL_LOG_MODULE_DEFINE(service_evented_timer, CONFIG_SERVICE_EVENTED_TIMER_LOG_LEVEL);
 

@@ -3,8 +3,8 @@
 
 #include "action_menu_theme.h"
 
-#include <applib/dark_mode_service.h>
-#include <shell/system_theme.h>
+#include <pebble/applib/dark_mode_service.h>
+#include <pebble/shell/system_theme.h>
 
 bool action_menu_theme__is_dark_mode(void) {
   // system_theme_is_dark_mode() only answers for system UI, so third-party apps query the

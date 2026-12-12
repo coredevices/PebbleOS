@@ -1,20 +1,19 @@
 /* SPDX-FileCopyrightText: 2024 Google LLC */
 /* SPDX-License-Identifier: Apache-2.0 */
 
-#include "debug.h"
-
 #include "debug_reboot_reason.h"
 
 #include <pbl/kernel/compiler.h>
 #include <pbl/logging/logging.h>
 #include <pbl/util/build_id.h>
 
-#include <core/pebble_tasks.h>
-#include <mfg/mfg_serials.h>
+#include <pebble/core/pebble_tasks.h>
+#include <pebble/debug/debug.h>
+#include <pebble/mfg/mfg_serials.h>
+#include <pebble/process_management/app_manager.h>
 #include <pebble/services/process_management/app_storage.h>
-#include <process_management/app_manager.h>
-#include <system/reboot_reason.h>
-#include <system/version.h>
+#include <pebble/system/reboot_reason.h>
+#include <pebble/system/version.h>
 
 void debug_init(pbl_reset_cause_t reset_causes) {
   PBL_LOG_ALWAYS("Platform: %u, hw: %s, sn: %s", TINTIN_METADATA.hw_platform, mfg_get_hw_version(),

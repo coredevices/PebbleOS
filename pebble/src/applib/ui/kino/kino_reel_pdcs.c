@@ -6,11 +6,11 @@
 #include <pbl/util/struct.h>
 
 #include <applib/applib_malloc.auto.h>
-#include <applib/graphics/gdraw_command_frame.h>
-#include <applib/graphics/gdraw_command_private.h>
-#include <applib/graphics/gdraw_command_sequence.h>
+#include <pebble/applib/graphics/gdraw_command_frame.h>
+#include <pebble/applib/graphics/gdraw_command_private.h>
+#include <pebble/applib/graphics/gdraw_command_sequence.h>
+#include <pebble/syscall/syscall.h>
 #include <resource/resource_ids.auto.h>
-#include <syscall/syscall.h>
 
 typedef struct {
   KinoReel base;

@@ -5,7 +5,7 @@
 
 #include <pbl/drivers/power/charger.h>
 
-#include <core/events.h>
+#include <pebble/core/events.h>
 
 static int s_millivolts = 0;
 static bool s_usb_connected = false;

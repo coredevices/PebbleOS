@@ -3,7 +3,6 @@
 
 #include "quiet_time.h"
 
-#include "menu.h"
 #include "window.h"
 
 #include <stdio.h>
@@ -13,20 +12,21 @@
 #include <pbl/util/size.h>
 #include <pbl/util/string.h>
 
-#include <applib/app_malloc.h>
-#include <applib/ui/action_menu_window_private.h>
-#include <applib/ui/app_window_stack.h>
-#include <applib/ui/day_picker.h>
-#include <applib/ui/menu_layer.h>
-#include <applib/ui/time_range_selection_window.h>
+#include <pebble/applib/app_malloc.h>
+#include <pebble/applib/ui/action_menu_window_private.h>
+#include <pebble/applib/ui/app_window_stack.h>
+#include <pebble/applib/ui/day_picker.h>
+#include <pebble/applib/ui/menu_layer.h>
+#include <pebble/applib/ui/time_range_selection_window.h>
+#include <pebble/apps/system/settings/menu.h>
 #include <pebble/services/alarms/alarm.h>
 #include <pebble/services/clock.h>
 #include <pebble/services/notifications/alerts_preferences.h>
 #include <pebble/services/notifications/alerts_private.h>
 #include <pebble/services/notifications/do_not_disturb.h>
+#include <pebble/shell/prefs.h>
+#include <pebble/shell/system_theme.h>
 #include <resource/resource_ids.auto.h>
-#include <shell/prefs.h>
-#include <shell/system_theme.h>
 
 typedef struct {
   SettingsCallbacks callbacks;

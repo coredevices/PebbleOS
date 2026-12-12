@@ -1,16 +1,15 @@
 /* SPDX-FileCopyrightText: 2024 Google LLC */
 /* SPDX-License-Identifier: Apache-2.0 */
 
-#include "pin_window.h"
-
 #include <pbl/kernel/malloc.h>
 #include <pbl/kernel/time.h>
 
-#include <applib/ui/action_button.h>
-#include <applib/ui/app_window_stack.h>
-#include <applib/ui/ui.h>
+#include <pebble/applib/ui/action_button.h>
+#include <pebble/applib/ui/app_window_stack.h>
+#include <pebble/applib/ui/ui.h>
+#include <pebble/apps/system/timeline/pin_window.h>
 #include <pebble/services/time.h>
-#include <ui/modals/modal_manager.h>
+#include <pebble/ui/modals/modal_manager.h>
 
 void timeline_pin_window_set_item(TimelinePinWindow *pin_window, TimelineItem *item,
                                   time_t current_day) {

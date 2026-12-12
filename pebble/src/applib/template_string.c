@@ -1,8 +1,6 @@
 /* SPDX-FileCopyrightText: 2024 Google LLC */
 /* SPDX-License-Identifier: Apache-2.0 */
 
-#include "template_string.h"
-
 #include "template_string_private.h"
 
 #include <ctype.h>
@@ -21,7 +19,8 @@
 #include <pbl/util/testing.h>
 #include <pbl/util/units.h>
 
-#include <syscall/syscall.h>
+#include <pebble/applib/template_string.h>
+#include <pebble/syscall/syscall.h>
 
 #define MAX_FILTER_NAME_LENGTH 16
 

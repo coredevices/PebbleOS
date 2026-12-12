@@ -3,9 +3,9 @@
 
 #include <pbl/kernel/compiler.h>
 
-#include <applib/ui/dialogs/expandable_dialog.h>
-#include <applib/ui/window_stack.h>
-#include <applib/ui/window_stack_private.h>
+#include <pebble/applib/ui/dialogs/expandable_dialog.h>
+#include <pebble/applib/ui/window_stack.h>
+#include <pebble/applib/ui/window_stack_private.h>
 
 PBL_WEAK ExpandableDialog *expandable_dialog_create(const char *dialog_name) {
   return nullptr;

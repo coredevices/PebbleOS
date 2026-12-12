@@ -8,7 +8,7 @@
 
 #include <pbl/util/uuid.h>
 
-#include <core/events.h>
+#include <pebble/core/events.h>
 #include <pebble/services/imaging_endpoint_types.h>
 
 struct GBitmap;

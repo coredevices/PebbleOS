@@ -3,7 +3,7 @@
 
 #include <pbl/kernel/compiler.h>
 
-#include <process_management/app_menu_data_source.h>
+#include <pebble/process_management/app_menu_data_source.h>
 
 PBL_WEAK void app_menu_data_source_init(AppMenuDataSource *source,
                                         const AppMenuDataSourceCallbacks *handlers,

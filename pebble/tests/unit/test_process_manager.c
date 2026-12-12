@@ -7,11 +7,11 @@
 #include <pbl/util/size.h>
 
 #include <pbl_test.h>
+#include <pebble/process_management/app_install_manager.h>
+#include <pebble/process_management/pebble_process_info.h>
+#include <pebble/process_management/process_manager.h>
 #include <pebble/services/blob_db/app_db.h>
-#include <process_management/app_install_manager.h>
-#include <process_management/pebble_process_info.h>
-#include <process_management/process_manager.h>
-#include <syscall/syscall.h>
+#include <pebble/syscall/syscall.h>
 
 // Fakes
 #include <fake_pebble_tasks.h>

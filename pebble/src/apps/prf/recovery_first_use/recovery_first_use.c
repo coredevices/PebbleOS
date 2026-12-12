@@ -1,8 +1,6 @@
 /* SPDX-FileCopyrightText: 2024 Google LLC */
 /* SPDX-License-Identifier: Apache-2.0 */
 
-#include "recovery_first_use.h"
-
 #include "getting_started_button_combo.h"
 
 #include <stdio.h>
@@ -12,25 +10,26 @@
 #include <pbl/pp/session.h>
 #include <pbl/version.h>
 
-#include <applib/app.h>
-#include <applib/app_malloc.h>
-#include <applib/event_service_client.h>
-#include <applib/fonts/fonts.h>
-#include <applib/graphics/gtypes.h>
-#include <applib/ui/app_window_stack.h>
-#include <applib/ui/layer.h>
-#include <applib/ui/qr_code.h>
-#include <applib/ui/text_layer.h>
-#include <applib/ui/window.h>
-#include <applib/ui/window_private.h>
-#include <apps/core/spinner_ui_window.h>
-#include <core/event_loop.h>
-#include <mfg/mfg_info.h>
-#include <mfg/mfg_serials.h>
+#include <pebble/applib/app.h>
+#include <pebble/applib/app_malloc.h>
+#include <pebble/applib/event_service_client.h>
+#include <pebble/applib/fonts/fonts.h>
+#include <pebble/applib/graphics/gtypes.h>
+#include <pebble/applib/ui/app_window_stack.h>
+#include <pebble/applib/ui/layer.h>
+#include <pebble/applib/ui/qr_code.h>
+#include <pebble/applib/ui/text_layer.h>
+#include <pebble/applib/ui/window.h>
+#include <pebble/applib/ui/window_private.h>
+#include <pebble/apps/core/spinner_ui_window.h>
+#include <pebble/apps/prf/recovery_first_use/recovery_first_use.h>
+#include <pebble/core/event_loop.h>
+#include <pebble/mfg/mfg_info.h>
+#include <pebble/mfg/mfg_serials.h>
+#include <pebble/process_state/app_state/app_state.h>
 #include <pebble/services/bluetooth/link.h>
 #include <pebble/services/bluetooth/local_id.h>
 #include <pebble/services/bluetooth/pairability.h>
-#include <process_state/app_state/app_state.h>
 
 #define QR_URL_BUFFER_SIZE 72
 #define NAME_BUFFER_SIZE   (PBL_BT_DEVICE_NAME_BUFFER_SIZE + 2)

@@ -8,8 +8,8 @@
 #include <pbl/util/time.h>
 #include <pbl/util/units.h>
 
-#include <applib/fonts/fonts.h>
-#include <applib/ui/layer.h>
+#include <pebble/applib/fonts/fonts.h>
+#include <pebble/applib/ui/layer.h>
 
 typedef enum {
   HealthGraphIndex_Sunday = PBL_SUNDAY,

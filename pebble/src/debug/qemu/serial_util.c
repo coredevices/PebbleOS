@@ -1,14 +1,15 @@
 /* SPDX-FileCopyrightText: 2024 Google LLC */
 /* SPDX-License-Identifier: Apache-2.0 */
 
+#include "serial_private.h"
+
 #include <pbl/kernel/malloc.h>
 #include <pbl/kernel/time.h>
 #include <pbl/logging/logging.h>
 #include <pbl/util/byteorder.h>
 #include <pbl/util/math.h>
 
-#include <debug/qemu/serial.h>
-#include <debug/qemu/serial_private.h>
+#include <pebble/debug/qemu/serial.h>
 #include <pebble/services/time.h>
 
 PBL_LOG_MODULE_DECLARE(qemu_serial, CONFIG_QEMU_SERIAL_LOG_LEVEL);

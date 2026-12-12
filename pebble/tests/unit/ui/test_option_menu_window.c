@@ -3,12 +3,12 @@
 
 #include <pbl/kernel/time.h>
 
-#include <applib/ui/option_menu_window.h>
 #include <pbl_test.h>
+#include <pebble/applib/ui/option_menu_window.h>
+#include <pebble/resource/resource.h>
 #include <pebble/services/timeline/timeline_resources.h>
-#include <resource/resource.h>
+#include <pebble/shell/system_theme.h>
 #include <resource/resource_ids.auto.h>
-#include <shell/system_theme.h>
 
 // Fakes
 /////////////////////

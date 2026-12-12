@@ -10,16 +10,16 @@
 #include <pbl/profiler/profiler.h>
 #include <pbl/util/size.h>
 
-#include <applib/app.h>
-#include <applib/app_malloc.h>
-#include <applib/graphics/graphics.h>
-#include <applib/graphics/gtypes.h>
-#include <applib/graphics/text.h>
-#include <applib/ui/app_window_stack.h>
-#include <applib/ui/bitmap_layer.h>
-#include <applib/ui/menu_layer.h>
-#include <applib/ui/window.h>
-#include <process_state/app_state/app_state.h>
+#include <pebble/applib/app.h>
+#include <pebble/applib/app_malloc.h>
+#include <pebble/applib/graphics/graphics.h>
+#include <pebble/applib/graphics/gtypes.h>
+#include <pebble/applib/graphics/text.h>
+#include <pebble/applib/ui/app_window_stack.h>
+#include <pebble/applib/ui/bitmap_layer.h>
+#include <pebble/applib/ui/menu_layer.h>
+#include <pebble/applib/ui/window.h>
+#include <pebble/process_state/app_state/app_state.h>
 
 typedef struct AppData {
   Window window;

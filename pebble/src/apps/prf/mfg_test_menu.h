@@ -3,8 +3,9 @@
 
 #pragma once
 
-#include <apps/prf/mfg_test_result.h>
-#include <process_management/pebble_process_md.h>
+#include "mfg_test_result.h"
+
+#include <pebble/process_management/pebble_process_md.h>
 
 const PebbleProcessMd *mfg_test_menu_semi_finished_app_get_info(void);
 const PebbleProcessMd *mfg_test_menu_finished_app_get_info(void);

@@ -6,8 +6,8 @@
 #include <pbl/kernel/compiler.h>
 #include <pbl/util/uuid.h>
 
-#include <process_management/app_install_manager.h>
-#include <process_management/app_install_types.h>
+#include <pebble/process_management/app_install_manager.h>
+#include <pebble/process_management/app_install_types.h>
 
 AppInstallId app_install_get_id_for_uuid(const Uuid *uuid);
 

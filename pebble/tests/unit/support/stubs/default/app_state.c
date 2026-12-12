@@ -4,14 +4,14 @@
 #include <pbl/kernel/compiler.h>
 #include <pbl/kernel/heap.h>
 
-#include <applib/graphics/graphics.h>
-#include <applib/ui/animation_private.h>
-#include <applib/ui/click_internal.h>
-#include <applib/ui/layer.h>
-#include <applib/ui/window_stack_private.h>
-#include <applib/unobstructed_area_service_private.h>
+#include <pebble/applib/graphics/graphics.h>
+#include <pebble/applib/ui/animation_private.h>
+#include <pebble/applib/ui/click_internal.h>
+#include <pebble/applib/ui/layer.h>
+#include <pebble/applib/ui/window_stack_private.h>
+#include <pebble/applib/unobstructed_area_service_private.h>
+#include <pebble/process_state/app_state/app_state.h>
 #include <pebble/services/app_glances/app_glance_service.h>
-#include <process_state/app_state/app_state.h>
 
 static struct pbl_heap s_app_heap;
 

@@ -1,12 +1,13 @@
 /* SPDX-FileCopyrightText: 2024 Google LLC */
 /* SPDX-License-Identifier: Apache-2.0 */
 
-#include "app_manager.h"
-
-#include "process_loader.h"
-#include "process_runtime.h"
+#include <pebble/process_management/app_manager.h>
+#include <pebble/process_management/process_loader.h>
+#include <pebble/process_management/process_runtime.h>
 
 // Pebble stuff
+#include "process_heap.h"
+
 #include <pbl/analytics/analytics.h>
 #include <pbl/i18n/i18n.h>
 #include <pbl/kernel/assert.h>
@@ -16,30 +17,29 @@
 #include <pbl/kernel/time.h>
 #include <pbl/util/memory_segment.h>
 
-#include <applib/app_launch_reason.h>
-#include <applib/app_message/app_message_internal.h>
-#include <applib/fonts/fonts.h>
-#include <applib/ui/dialogs/dialog.h>
-#include <applib/ui/dialogs/simple_dialog.h>
-#include <core/event_loop.h>
-#include <core/task_init.h>
+#include <pebble/applib/app_launch_reason.h>
+#include <pebble/applib/app_message/app_message_internal.h>
+#include <pebble/applib/fonts/fonts.h>
+#include <pebble/applib/ui/dialogs/dialog.h>
+#include <pebble/applib/ui/dialogs/simple_dialog.h>
+#include <pebble/core/event_loop.h>
+#include <pebble/core/task_init.h>
+#include <pebble/popups/mic_banner.h>
+#include <pebble/popups/system_obstruction.h>
+#include <pebble/popups/timeline/peek.h>
+#include <pebble/process_management/app_install_manager.h>
+#include <pebble/process_management/app_run_state.h>
+#include <pebble/process_management/pebble_process_md.h>
+#include <pebble/process_state/app_state/app_state.h>
+#include <pebble/resource/resource.h>
 #include <pebble/services/app_inbox_service.h>
 #include <pebble/services/app_outbox_service.h>
 #include <pebble/services/compositor/compositor_transitions.h>
 #include <pebble/services/light.h>
 #include <pebble/services/vibe_pattern.h>
-#include <popups/mic_banner.h>
-#include <popups/system_obstruction.h>
-#include <popups/timeline/peek.h>
-#include <process_management/app_install_manager.h>
-#include <process_management/app_run_state.h>
-#include <process_management/pebble_process_md.h>
-#include <process_management/process_heap.h>
-#include <process_state/app_state/app_state.h>
-#include <resource/resource.h>
+#include <pebble/ui/modals/modal_manager.h>
+#include <pebble/ui/system_ui.h>
 #include <resource/resource_ids.auto.h>
-#include <ui/modals/modal_manager.h>
-#include <ui/system_ui.h>
 #ifdef CONFIG_SERVICE_SPEAKER
 #include <pebble/services/speaker/speaker_service.h>
 #endif
@@ -53,13 +53,13 @@
 #include <pbl/logging/logging.h>
 #include <pbl/util/math.h>
 
-#include <core/pebble_tasks.h>
-#include <shell/normal/app_idle_timeout.h>
-#include <shell/normal/watchface.h>
-#include <shell/system_app_state_machine.h>
-#include <shell/system_shell.h>
-#include <syscall/syscall.h>
-#include <system/reboot_reason.h>
+#include <pebble/core/pebble_tasks.h>
+#include <pebble/shell/normal/app_idle_timeout.h>
+#include <pebble/shell/normal/watchface.h>
+#include <pebble/shell/system_app_state_machine.h>
+#include <pebble/shell/system_shell.h>
+#include <pebble/syscall/syscall.h>
+#include <pebble/system/reboot_reason.h>
 
 // FreeRTOS stuff
 

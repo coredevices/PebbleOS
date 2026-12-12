@@ -7,12 +7,12 @@
 #include <pbl/kernel/mpu.h>
 #include <pbl/util/size.h>
 
-#include <applib/event_service_client.h>
-#include <core/events.h>
 #include <pbl_test.h>
+#include <pebble/applib/event_service_client.h>
+#include <pebble/core/events.h>
+#include <pebble/process_management/process_manager.h>
 #include <pebble/services/event_service.h>
-#include <process_management/process_manager.h>
-#include <syscall/syscall.h>
+#include <pebble/syscall/syscall.h>
 
 ////////////////////////////////////////////////////////////////////////////////////////////////////
 // Fakes

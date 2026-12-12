@@ -7,14 +7,14 @@
 #include <pbl/util/trig.h>
 #include <pbl/util/units.h>
 
-#include <applib/app.h>
-#include <applib/app_light.h>
-#include <applib/app_malloc.h>
-#include <applib/fonts/fonts.h>
-#include <applib/ui/app_window_stack.h>
-#include <applib/ui/ui.h>
-#include <process_state/app_state/app_state.h>
-#include <syscall/syscall.h>
+#include <pebble/applib/app.h>
+#include <pebble/applib/app_light.h>
+#include <pebble/applib/app_malloc.h>
+#include <pebble/applib/fonts/fonts.h>
+#include <pebble/applib/ui/app_window_stack.h>
+#include <pebble/applib/ui/ui.h>
+#include <pebble/process_state/app_state/app_state.h>
+#include <pebble/syscall/syscall.h>
 
 typedef struct {
   Window window;

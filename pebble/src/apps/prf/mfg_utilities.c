@@ -1,16 +1,18 @@
 /* SPDX-FileCopyrightText: 2026 Core Devices LLC */
 /* SPDX-License-Identifier: Apache-2.0 */
 
+#include "mfg_utilities.h"
+
+#include "mfg_test_result.h"
+
 #include <pbl/bluetooth/bond.h>
 #include <pbl/util/size.h>
 
-#include <applib/app.h>
-#include <applib/app_malloc.h>
-#include <applib/ui/dialogs/confirmation_dialog.h>
-#include <applib/ui/ui.h>
-#include <apps/prf/mfg_test_result.h>
-#include <apps/prf/mfg_utilities.h>
-#include <process_state/app_state/app_state.h>
+#include <pebble/applib/app.h>
+#include <pebble/applib/app_malloc.h>
+#include <pebble/applib/ui/dialogs/confirmation_dialog.h>
+#include <pebble/applib/ui/ui.h>
+#include <pebble/process_state/app_state/app_state.h>
 
 typedef struct {
   Window *window;

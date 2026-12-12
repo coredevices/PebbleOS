@@ -5,19 +5,19 @@
 
 #include <pbl/kernel/reboot.h>
 
-#include <applib/app.h>
-#include <applib/app_malloc.h>
-#include <applib/fonts/fonts.h>
-#include <applib/graphics/graphics.h>
-#include <applib/graphics/text.h>
-#include <applib/ui/app_window_stack.h>
-#include <applib/ui/window_private.h>
-#include <core/event_loop.h>
+#include <pebble/applib/app.h>
+#include <pebble/applib/app_malloc.h>
+#include <pebble/applib/fonts/fonts.h>
+#include <pebble/applib/graphics/graphics.h>
+#include <pebble/applib/graphics/text.h>
+#include <pebble/applib/ui/app_window_stack.h>
+#include <pebble/applib/ui/window_private.h>
+#include <pebble/core/event_loop.h>
+#include <pebble/process_management/pebble_process_md.h>
+#include <pebble/process_state/app_state/app_state.h>
 #include <pebble/services/runlevel.h>
-#include <process_management/pebble_process_md.h>
-#include <process_state/app_state/app_state.h>
-#include <system/panic.h>
-#include <system/reboot_reason.h>
+#include <pebble/system/panic.h>
+#include <pebble/system/reboot_reason.h>
 
 static const uint8_t sad_watch[] = {
   0x04, 0x00, 0x00, 0x10, 0x00, 0x00, 0x00, 0x00, 0x20, 0x00, 0x20, 0x00,

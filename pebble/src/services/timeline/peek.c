@@ -6,11 +6,11 @@
 #include <pbl/logging/logging.h>
 #include <pbl/util/units.h>
 
-#include <core/events.h>
+#include <pebble/core/events.h>
 #include <pebble/services/time.h>
 #include <pebble/services/timeline/peek.h>
 #include <pebble/services/timeline/timeline.h>
-#include <shell/prefs.h>
+#include <pebble/shell/prefs.h>
 
 typedef struct TimelinePeekEventData {
   bool initialized;

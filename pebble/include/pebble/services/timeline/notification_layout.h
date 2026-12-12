@@ -7,7 +7,7 @@
 #include "layout_layer.h"
 #include "timeline_layout.h"
 
-#include <applib/ui/kino/kino_layer.h>
+#include <pebble/applib/ui/kino/kino_layer.h>
 #include <pebble/services/timeline/attribute.h>
 #include <pebble/services/timeline/timeline_resources.h>
 

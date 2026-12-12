@@ -3,10 +3,9 @@
 
 #pragma once
 
-#include "peek.h"
-
-#include <applib/ui/animation.h>
-#include <applib/ui/window.h>
+#include <pebble/applib/ui/animation.h>
+#include <pebble/applib/ui/window.h>
+#include <pebble/popups/timeline/peek.h>
 #include <pebble/services/timeline/timeline_layout.h>
 
 typedef struct PeekLayout {

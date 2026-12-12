@@ -6,8 +6,8 @@
 #include <stddef.h>
 #include <stdio.h>
 
-#include <core/pebble_tasks.h>
 #include <pbl_test.h>
+#include <pebble/core/pebble_tasks.h>
 
 extern bool s_syscall_did_fail;
 

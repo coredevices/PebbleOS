@@ -7,7 +7,7 @@
 #include <stdint.h>
 #include <stdlib.h>
 
-#include <resource/resource.h>
+#include <pebble/resource/resource.h>
 
 bool applib_resource_track_mmapped(const void *bytes);
 

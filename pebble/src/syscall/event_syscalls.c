@@ -7,14 +7,14 @@
 #include <pbl/kernel/syscall.h>
 #include <pbl/logging/logging.h>
 
-#include <core/system_applib_state.h>
+#include <pebble/core/system_applib_state.h>
+#include <pebble/process_management/app_manager.h>
+#include <pebble/process_management/process_regions.h>
+#include <pebble/process_management/worker_manager.h>
+#include <pebble/process_state/app_state/app_state.h>
+#include <pebble/process_state/worker_state/worker_state.h>
 #include <pebble/services/event_service.h>
-#include <process_management/app_manager.h>
-#include <process_management/process_regions.h>
-#include <process_management/worker_manager.h>
-#include <process_state/app_state/app_state.h>
-#include <process_state/worker_state/worker_state.h>
-#include <syscall/syscall.h>
+#include <pebble/syscall/syscall.h>
 
 static void prv_put_event_from_process(PebbleTask task, PebbleEvent *event) {
   if (!event_try_put_from_process(task, event)) {

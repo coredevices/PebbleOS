@@ -9,10 +9,10 @@
 #include <pbl/util/size.h>
 #include <pbl/util/units.h>
 
+#include <pebble/resource/resource.h>
 #include <pebble/services/clock.h>
 #include <pebble/services/time.h>
 #include <pebble/services/timezone_database.h>
-#include <resource/resource.h>
 #include <resource/resource_ids.auto.h>
 
 PBL_LOG_MODULE_DEFINE(service_timezone_database, CONFIG_SERVICE_TIMEZONE_DATABASE_LOG_LEVEL);

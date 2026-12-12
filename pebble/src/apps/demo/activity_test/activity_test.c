@@ -12,13 +12,14 @@
 #include <pbl/util/size.h>
 #include <pbl/util/units.h>
 
-#include <applib/app.h>
-#include <applib/app_logging.h>
-#include <applib/app_malloc.h>
-#include <applib/fonts/fonts.h>
-#include <applib/health_service.h>
-#include <applib/ui/simple_menu_layer.h>
-#include <applib/ui/ui.h>
+#include <pebble/applib/app.h>
+#include <pebble/applib/app_logging.h>
+#include <pebble/applib/app_malloc.h>
+#include <pebble/applib/fonts/fonts.h>
+#include <pebble/applib/health_service.h>
+#include <pebble/applib/ui/simple_menu_layer.h>
+#include <pebble/applib/ui/ui.h>
+#include <pebble/process_state/app_state/app_state.h>
 #include <pebble/services/activity/activity.h>
 #include <pebble/services/activity/activity_algorithm.h>
 #include <pebble/services/activity/activity_insights.h>
@@ -26,7 +27,6 @@
 #include <pebble/services/activity/insights_settings.h>
 #include <pebble/services/activity/kraepelin/activity_algorithm_kraepelin.h>
 #include <pebble/services/time.h>
-#include <process_state/app_state/app_state.h>
 
 // Test the activity API
 typedef struct {

@@ -16,13 +16,13 @@
 #include <pbl/util/string.h>
 #include <pbl/util/uuid.h>
 
-#include <applib/data_logging.h>
 #include <pbl_test.h>
+#include <pebble/applib/data_logging.h>
+#include <pebble/process_management/pebble_process_md.h>
 #include <pebble/services/data_logging/data_logging_service.h>
 #include <pebble/services/data_logging/dls_list.h>
 #include <pebble/services/data_logging/dls_private.h>
 #include <pebble/services/data_logging/dls_storage.h>
-#include <process_management/pebble_process_md.h>
 
 // Stubs
 #include <stdio.h>
@@ -40,7 +40,7 @@
 #include <fake_spi_flash.h>
 #include <fake_sys_work.h>
 #include <fake_work.h>
-#include <process_management/process_regions.h>
+#include <pebble/process_management/process_regions.h>
 const struct pbl_mpu_region *process_region_app(void) {
   return nullptr;
 }

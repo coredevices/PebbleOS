@@ -7,12 +7,12 @@
 #include <pbl/kernel/malloc.h>
 #include <pbl/kernel/mutex.h>
 
-#include <core/events.h>
+#include <pebble/core/events.h>
+#include <pebble/process_management/app_manager.h>
+#include <pebble/process_management/pebble_process_md.h>
 #include <pebble/services/blob_db/app_db.h>
 #include <pebble/services/mic_capture.h>
 #include <pebble/services/mic_manager.h>
-#include <process_management/app_manager.h>
-#include <process_management/pebble_process_md.h>
 
 // Kernel heap, so the driver never writes into an app's heap. Freed once the mic is stopped.
 typedef struct {

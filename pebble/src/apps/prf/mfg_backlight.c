@@ -1,18 +1,19 @@
 /* SPDX-FileCopyrightText: 2024 Google LLC */
 /* SPDX-License-Identifier: Apache-2.0 */
 
+#include "mfg_test_result.h"
+
 #include <pbl/drivers/backlight.h>
 
-#include <applib/app.h>
-#include <applib/app_malloc.h>
-#include <applib/graphics/graphics.h>
-#include <applib/ui/app_window_stack.h>
-#include <applib/ui/dialogs/confirmation_dialog.h>
-#include <applib/ui/window.h>
-#include <apps/prf/mfg_test_result.h>
+#include <pebble/applib/app.h>
+#include <pebble/applib/app_malloc.h>
+#include <pebble/applib/graphics/graphics.h>
+#include <pebble/applib/ui/app_window_stack.h>
+#include <pebble/applib/ui/dialogs/confirmation_dialog.h>
+#include <pebble/applib/ui/window.h>
+#include <pebble/process_management/app_manager.h>
+#include <pebble/process_state/app_state/app_state.h>
 #include <pebble/services/light.h>
-#include <process_management/app_manager.h>
-#include <process_state/app_state/app_state.h>
 
 typedef enum {
   TestPattern_White,

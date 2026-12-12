@@ -5,20 +5,20 @@
 
 #include <pbl/i18n/i18n.h>
 
-#include <applib/app.h>
-#include <applib/app_malloc.h>
-#include <applib/ui/app_window_stack.h>
-#include <applib/ui/dialogs/simple_dialog.h>
-#include <applib/ui/menu_layer.h>
-#include <applib/ui/window.h>
-#include <process_management/app_manager.h>
-#include <process_management/app_menu_data_source.h>
-#include <process_state/app_state/app_state.h>
+#include <pebble/applib/app.h>
+#include <pebble/applib/app_malloc.h>
+#include <pebble/applib/ui/app_window_stack.h>
+#include <pebble/applib/ui/dialogs/simple_dialog.h>
+#include <pebble/applib/ui/menu_layer.h>
+#include <pebble/applib/ui/window.h>
+#include <pebble/process_management/app_manager.h>
+#include <pebble/process_management/app_menu_data_source.h>
+#include <pebble/process_state/app_state/app_state.h>
+#include <pebble/shell/normal/app_idle_timeout.h>
+#include <pebble/shell/normal/watchface.h>
+#include <pebble/shell/prefs.h>
+#include <pebble/shell/system_theme.h>
 #include <resource/resource_ids.auto.h>
-#include <shell/normal/app_idle_timeout.h>
-#include <shell/normal/watchface.h>
-#include <shell/prefs.h>
-#include <shell/system_theme.h>
 
 typedef struct SettingsWatchfacesData {
   Window window;

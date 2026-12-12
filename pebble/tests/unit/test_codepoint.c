@@ -1,8 +1,8 @@
 /* SPDX-FileCopyrightText: 2026 Core Devices LLC */
 /* SPDX-License-Identifier: Apache-2.0 */
 
-#include <applib/fonts/codepoint.h>
 #include <pbl_test.h>
+#include <pebble/applib/fonts/codepoint.h>
 
 ///////////////////////////////////////////////////////////
 // Stubs

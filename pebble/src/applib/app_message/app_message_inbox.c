@@ -1,12 +1,13 @@
 /* SPDX-FileCopyrightText: 2024 Google LLC */
 /* SPDX-License-Identifier: Apache-2.0 */
 
+#include "app_message_receiver.h"
+
 #include <pbl/logging/logging.h>
 
-#include <applib/app_message/app_message_internal.h>
-#include <applib/app_message/app_message_receiver.h>
-#include <process_state/app_state/app_state.h>
-#include <syscall/syscall.h>
+#include <pebble/applib/app_message/app_message_internal.h>
+#include <pebble/process_state/app_state/app_state.h>
+#include <pebble/syscall/syscall.h>
 
 AppMessageResult app_message_inbox_open(AppMessageCtxInbox *inbox, size_t size_inbound) {
   const size_t size_maximum = app_message_inbox_size_maximum();

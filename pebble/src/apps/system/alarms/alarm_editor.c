@@ -10,17 +10,17 @@
 #include <pbl/util/size.h>
 #include <pbl/util/units.h>
 
-#include <applib/app_malloc.h>
-#include <applib/pbl_std/timelocal.h>
-#include <applib/ui/app_window_stack.h>
-#include <applib/ui/day_picker.h>
-#include <applib/ui/time_selection_window.h>
-#include <applib/ui/ui.h>
-#include <apps/system/settings/option_menu.h>
+#include <pebble/applib/app_malloc.h>
+#include <pebble/applib/pbl_std/timelocal.h>
+#include <pebble/applib/ui/app_window_stack.h>
+#include <pebble/applib/ui/day_picker.h>
+#include <pebble/applib/ui/time_selection_window.h>
+#include <pebble/applib/ui/ui.h>
+#include <pebble/apps/system/settings/option_menu.h>
+#include <pebble/popups/health_tracking_ui.h>
 #include <pebble/services/activity/activity.h>
 #include <pebble/services/alarms/alarm.h>
-#include <popups/health_tracking_ui.h>
-#include <shell/prefs.h>
+#include <pebble/shell/prefs.h>
 
 typedef struct {
   OptionMenu *alarm_type_menu;

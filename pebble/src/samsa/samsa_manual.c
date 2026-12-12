@@ -9,10 +9,10 @@
 
 #include <pbl/util/size.h>
 
-#include <applib/app_logging.h>
-#include <applib/dict.h>
-#include <applib/ui/animation.h>
-#include <applib/ui/animation_private.h>
+#include <pebble/applib/app_logging.h>
+#include <pebble/applib/dict.h>
+#include <pebble/applib/ui/animation.h>
+#include <pebble/applib/ui/animation_private.h>
 
 //! Format with the app's variadic arguments, which start at word slot s.
 static void prv_format(SamsaCpu *c, unsigned s, const char *fmt, char *out, size_t size) {

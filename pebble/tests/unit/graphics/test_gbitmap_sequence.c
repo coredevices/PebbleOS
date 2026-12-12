@@ -10,10 +10,10 @@
 #include <pbl/util/size.h>
 #include <pbl/util/string.h>
 
-#include <applib/app_logging.h>
-#include <applib/graphics/gbitmap_sequence.h>
-#include <applib/graphics/graphics.h>
 #include <pbl_test.h>
+#include <pebble/applib/app_logging.h>
+#include <pebble/applib/graphics/gbitmap_sequence.h>
+#include <pebble/applib/graphics/graphics.h>
 
 // Test files are Creative Commons 0 (ie. Public Domain) from
 // http://opengameart.org/content/game-character-blue-flappy-bird-sprite-sheets

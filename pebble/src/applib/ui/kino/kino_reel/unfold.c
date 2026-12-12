@@ -1,16 +1,14 @@
 /* SPDX-FileCopyrightText: 2024 Google LLC */
 /* SPDX-License-Identifier: Apache-2.0 */
 
-#include "unfold.h"
-
-#include "scale_segmented.h"
-#include "transform.h"
-
 #include <pbl/util/trig.h>
 
 #include <applib/applib_malloc.auto.h>
-#include <applib/graphics/gdraw_command_private.h>
-#include <syscall/syscall.h>
+#include <pebble/applib/graphics/gdraw_command_private.h>
+#include <pebble/applib/ui/kino/kino_reel/scale_segmented.h>
+#include <pebble/applib/ui/kino/kino_reel/transform.h>
+#include <pebble/applib/ui/kino/kino_reel/unfold.h>
+#include <pebble/syscall/syscall.h>
 
 static AnimationProgress prv_ease_in_out_first_quarter(AnimationProgress progress) {
   return animation_timing_curve(animation_timing_clip(4 * progress), AnimationCurveEaseInOut);

@@ -7,9 +7,9 @@
 #include "pebble_compat.h"
 #include "weather_math.h"
 
-#include <applib/app_timer.h>
-#include <applib/ui/animation.h>
-#include <applib/ui/animation_interpolate.h>
+#include <pebble/applib/app_timer.h>
+#include <pebble/applib/ui/animation.h>
+#include <pebble/applib/ui/animation_interpolate.h>
 
 // "The Weather Report" — the SELECT screen.
 //

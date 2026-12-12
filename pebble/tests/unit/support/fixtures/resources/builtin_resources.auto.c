@@ -2,8 +2,8 @@
 /* SPDX-License-Identifier: Apache-2.0 */
 
 #include <resource/resource_ids.auto.h>
-#include <resource/resource_storage.h>
-#include <resource/resource_storage_builtin.h>
+#include <pebble/resource/resource_storage.h>
+#include <pebble/resource/resource_storage_builtin.h>
 #include <pbl/kernel/compiler.h>
 
 PBL_ALIGNED(8)

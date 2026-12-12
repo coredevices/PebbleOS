@@ -3,8 +3,6 @@
 
 #include "reminder.h"
 
-#include "reminder_prefs.h"
-
 #include <time.h>
 
 #include <pbl/i18n/i18n.h>
@@ -15,20 +13,21 @@
 #include <pbl/pp/protocol.h>
 #include <pbl/util/units.h>
 
-#include <applib/app.h>
-#include <applib/app_malloc.h>
-#include <applib/ui/dialogs/simple_dialog.h>
-#include <applib/ui/preferred_durations.h>
-#include <applib/ui/ui.h>
-#include <applib/voice/transcription_dialog.h>
-#include <applib/voice/voice_window.h>
-#include <core/events.h>
+#include <pebble/applib/app.h>
+#include <pebble/applib/app_malloc.h>
+#include <pebble/applib/ui/dialogs/simple_dialog.h>
+#include <pebble/applib/ui/preferred_durations.h>
+#include <pebble/applib/ui/ui.h>
+#include <pebble/applib/voice/transcription_dialog.h>
+#include <pebble/applib/voice/voice_window.h>
+#include <pebble/apps/system/reminders/reminder_prefs.h>
+#include <pebble/core/events.h>
+#include <pebble/process_state/app_state/app_state.h>
 #include <pebble/services/app_session.h>
 #include <pebble/services/blob_db/watch_app_prefs_db.h>
 #include <pebble/services/clock.h>
 #include <pebble/services/time.h>
 #include <pebble/services/timeline/timeline.h>
-#include <process_state/app_state/app_state.h>
 #include <resource/resource_ids.auto.h>
 #include <resource/timeline_resource_ids.auto.h>
 

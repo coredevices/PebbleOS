@@ -5,8 +5,8 @@
 
 #include <pbl/kernel/compiler.h>
 
-#include <process_management/pebble_process_md.h>
-#include <shell/system_theme.h>
+#include <pebble/process_management/pebble_process_md.h>
+#include <pebble/shell/system_theme.h>
 
 const char *PBL_WEAK system_theme_get_font_key(TextStyleFont font) {
   return nullptr;

@@ -1,18 +1,16 @@
 /* SPDX-FileCopyrightText: 2024 Google LLC */
 /* SPDX-License-Identifier: Apache-2.0 */
 
-#include "persist.h"
-
-#include "status.h"
-
 #include <pbl/kernel/compiler.h>
 #include <pbl/kernel/syscall.h>
 #include <pbl/settings/settings.h>
 #include <pbl/util/math.h>
 
+#include <pebble/applib/persist.h>
+#include <pebble/applib/status.h>
+#include <pebble/process_management/process_manager.h>
 #include <pebble/services/persist.h>
-#include <process_management/process_manager.h>
-#include <syscall/syscall.h>
+#include <pebble/syscall/syscall.h>
 
 static_assert(PERSIST_DATA_MAX_LENGTH <= PBL_SETTINGS_VAL_MAX_LEN,
               "PERSIST_DATA_MAX_LENGTH is larger than the max length that "

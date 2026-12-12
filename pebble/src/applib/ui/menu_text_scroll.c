@@ -6,9 +6,9 @@
 #include <pbl/kernel/time.h>
 #include <pbl/util/math.h>
 
-#include <applib/app_timer.h>
-#include <core/pebble_tasks.h>
-#include <syscall/syscall.h>
+#include <pebble/applib/app_timer.h>
+#include <pebble/core/pebble_tasks.h>
+#include <pebble/syscall/syscall.h>
 
 #define FRAME_INTERVAL_MS 33
 #define PIXELS_PER_SECOND 60

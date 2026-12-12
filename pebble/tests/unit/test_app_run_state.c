@@ -11,7 +11,7 @@
 #include <pbl/pp/send.h>
 #include <pbl/util/list.h>
 
-#include <process_management/app_run_state.h>
+#include <pebble/process_management/app_run_state.h>
 
 // Stubs
 ///////////////////////////////////////

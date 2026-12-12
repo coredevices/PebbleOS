@@ -3,13 +3,13 @@
 
 #include <pbl/kernel/malloc.h>
 
-#include <apps/system_app_ids.h>
+#include <pebble/apps/system_app_ids.h>
+#include <pebble/process_management/app_install_manager.h>
+#include <pebble/process_management/app_install_types.h>
+#include <pebble/process_management/app_manager.h>
 #include <pebble/services/compositor/compositor_transitions.h>
-#include <process_management/app_install_manager.h>
-#include <process_management/app_install_types.h>
-#include <process_management/app_manager.h>
-#include <shell/system_shell.h>
-#include <shell/system_theme.h>
+#include <pebble/shell/system_shell.h>
+#include <pebble/shell/system_theme.h>
 
 #define WATCHFACE_SHUTTER_COLOR system_theme_get_bg_color()
 #define HEALTH_SHUTTER_COLOR    PBL_IF_COLOR_ELSE(GColorBlack, GColorWhite)

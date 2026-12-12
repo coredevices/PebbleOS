@@ -24,7 +24,7 @@
 #include <pbl_test.h>
 #include <pebble/boot/bootbit.h>
 #include <pebble/services/put_bytes/put_bytes.h>
-#include <system/firmware_storage.h>
+#include <pebble/system/firmware_storage.h>
 
 extern struct pbl_sem *put_bytes_get_semaphore(void);
 extern struct pbl_delayed_work *put_bytes_get_timer(void);

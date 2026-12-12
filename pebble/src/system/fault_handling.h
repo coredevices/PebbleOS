@@ -5,6 +5,6 @@
 #include <stddef.h>
 #include <stdint.h>
 
-#include <system/reboot_reason.h>
+#include <pebble/system/reboot_reason.h>
 
 [[noreturn]] void trigger_fault(RebootReasonCode reason_code, uint32_t lr);

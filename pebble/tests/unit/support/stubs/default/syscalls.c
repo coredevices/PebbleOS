@@ -4,7 +4,7 @@
 #include <pbl/kernel/compiler.h>
 #include <pbl/util/time.h>
 
-#include <syscall/syscall.h>
+#include <pebble/syscall/syscall.h>
 
 struct pbl_tm *PBL_WEAK sys_localtime_r(const time_t *timep, struct pbl_tm *result) {
   return pbl_gmtime_r(timep, result);

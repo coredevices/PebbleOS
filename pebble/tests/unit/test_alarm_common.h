@@ -15,8 +15,8 @@
 #include <pbl/settings/settings.h>
 #include <pbl/util/size.h>
 
-#include <applib/event_service_client.h>
 #include <pbl_test.h>
+#include <pebble/applib/event_service_client.h>
 #include <pebble/services/activity/activity.h>
 #include <pebble/services/alarms/alarm.h>
 #include <pebble/services/alarms/alarm_pin.h>

@@ -1,12 +1,12 @@
 /* SPDX-FileCopyrightText: 2026 Core Devices LLC */
 /* SPDX-License-Identifier: Apache-2.0 */
 
-#include <core/event_loop.h>
 #include <fff.h>
 #include <pbl_test.h>
-#include <shell/normal/app_idle_timeout.h>
-#include <shell/normal/watchface.h>
-#include <shell/system_shell.h>
+#include <pebble/core/event_loop.h>
+#include <pebble/shell/normal/app_idle_timeout.h>
+#include <pebble/shell/normal/watchface.h>
+#include <pebble/shell/system_shell.h>
 
 // Stubs
 /////////////////////////////////////////////////////////////////////////

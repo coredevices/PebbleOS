@@ -1,9 +1,9 @@
 /* SPDX-FileCopyrightText: 2024 Google LLC */
 /* SPDX-License-Identifier: Apache-2.0 */
 
-#include <applib/graphics/bitblt.h>
-#include <applib/graphics/framebuffer.h>
-#include <applib/graphics/graphics.h>
+#include <pebble/applib/graphics/bitblt.h>
+#include <pebble/applib/graphics/framebuffer.h>
+#include <pebble/applib/graphics/graphics.h>
 #include <pebble/services/compositor/compositor_transitions.h>
 #include <pebble/services/compositor/legacy/compositor_app_slide_transitions.h>
 

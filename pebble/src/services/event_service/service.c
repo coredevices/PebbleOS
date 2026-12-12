@@ -16,11 +16,11 @@
 #include <pebble/services/activity/health_permission.h>
 #endif
 
-#include <applib/event_service_client.h>
-#include <core/pebble_tasks.h>
-#include <process_management/app_manager.h>
-#include <process_management/worker_manager.h>
-#include <syscall/syscall.h>
+#include <pebble/applib/event_service_client.h>
+#include <pebble/core/pebble_tasks.h>
+#include <pebble/process_management/app_manager.h>
+#include <pebble/process_management/worker_manager.h>
+#include <pebble/syscall/syscall.h>
 
 PBL_LOG_MODULE_DEFINE(service_event_service, CONFIG_SERVICE_EVENT_SERVICE_LOG_LEVEL);
 

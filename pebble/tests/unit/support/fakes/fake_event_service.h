@@ -5,8 +5,8 @@
 
 #include "fake_events.h"
 
-#include <applib/event_service_client.h>
 #include <pbl_test.h>
+#include <pebble/applib/event_service_client.h>
 
 static EventServiceInfo s_event_handler[PEBBLE_NUM_EVENTS];
 

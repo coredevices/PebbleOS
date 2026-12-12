@@ -9,10 +9,10 @@
 #include <pbl/settings/settings.h>
 
 #include <pbl_test.h>
+#include <pebble/process_management/app_install_manager.h>
 #include <pebble/services/event_service.h>
 #include <pebble/services/wakeup.h>
-#include <process_management/app_install_manager.h>
-#include <syscall/syscall.h>
+#include <pebble/syscall/syscall.h>
 
 // Fakes
 //////////////////////////////////////////////////////////

@@ -6,8 +6,8 @@
 #include <stdio.h>
 #include <string.h>
 
-#include <applib/graphics/gbitmap_png.h>
 #include <pbl_test.h>
+#include <pebble/applib/graphics/gbitmap_png.h>
 
 // Stubs
 ////////////////////////////////////

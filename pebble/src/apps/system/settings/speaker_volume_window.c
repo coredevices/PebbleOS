@@ -5,22 +5,21 @@
 
 #ifdef CONFIG_SPEAKER
 
-#include "menu.h"
-
 #include <stddef.h>
 #include <stdio.h>
 
 #include <pbl/i18n/i18n.h>
 
-#include <applib/app_malloc.h>
-#include <applib/fonts/fonts.h>
-#include <applib/ui/action_bar_layer_private.h>
-#include <applib/ui/ui.h>
-#include <core/pebble_tasks.h>
+#include <pebble/applib/app_malloc.h>
+#include <pebble/applib/fonts/fonts.h>
+#include <pebble/applib/ui/action_bar_layer_private.h>
+#include <pebble/applib/ui/ui.h>
+#include <pebble/apps/system/settings/menu.h>
+#include <pebble/core/pebble_tasks.h>
 #include <pebble/services/notifications/alerts_preferences.h>
 #include <pebble/services/speaker/speaker_service.h>
-#include <shell/system_theme.h>
-#include <ui/system_icons.h>
+#include <pebble/shell/system_theme.h>
+#include <pebble/ui/system_icons.h>
 
 #define VOLUME_STEP               5
 #define BUTTON_REPEAT_INTERVAL_MS 100

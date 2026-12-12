@@ -7,7 +7,7 @@
 
 #include <pbl/util/uuid.h>
 
-#include <core/pebble_tasks.h>
+#include <pebble/core/pebble_tasks.h>
 
 //! Whether the process running on [task] may read health data. Always true for other tasks.
 bool health_permission_allowed(PebbleTask task);

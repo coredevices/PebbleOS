@@ -2,9 +2,9 @@
 /* SPDX-License-Identifier: Apache-2.0 */
 
 #include <pbl_test.h>
-#include <process_management/app_install_manager.h>
-#include <process_management/app_manager.h>
-#include <shell/system_app_state_machine.h>
+#include <pebble/process_management/app_install_manager.h>
+#include <pebble/process_management/app_manager.h>
+#include <pebble/shell/system_app_state_machine.h>
 
 // Stubs
 /////////////////////////////////////////////////////////////////////////

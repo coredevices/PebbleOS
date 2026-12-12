@@ -3,14 +3,13 @@
 
 #include "relbar.h"
 
-#include "animations.h"
-#include "layer.h"
-
 #include <stdint.h>
 
 #include <pbl/logging/logging.h>
 
-#include <applib/graphics/graphics.h>
+#include <pebble/applib/graphics/graphics.h>
+#include <pebble/apps/system/timeline/animations.h>
+#include <pebble/apps/system/timeline/layer.h>
 #include <pebble/services/timeline/timeline_layout.h>
 
 #define TIMELINE_FAT_PIN_SIZE (timeline_layer_get_fat_pin_height())

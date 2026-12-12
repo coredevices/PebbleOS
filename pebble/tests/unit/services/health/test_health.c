@@ -6,10 +6,10 @@
 #include <pbl/kernel/timezone.h>
 #include <pbl/util/size.h>
 
-#include <applib/health_service_private.h>
 #include <pbl_test.h>
+#include <pebble/applib/health_service_private.h>
 #include <pebble/services/activity/activity.h>
-#include <shell/prefs_syscalls.h>
+#include <pebble/shell/prefs_syscalls.h>
 
 // Stubs
 

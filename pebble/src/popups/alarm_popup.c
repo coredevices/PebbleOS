@@ -1,8 +1,6 @@
 /* SPDX-FileCopyrightText: 2024 Google LLC */
 /* SPDX-License-Identifier: Apache-2.0 */
 
-#include "alarm_popup.h"
-
 #include <stdio.h>
 
 #include <pbl/i18n/i18n.h>
@@ -12,32 +10,33 @@
 #include <pbl/logging/logging.h>
 #include <pbl/util/units.h>
 
-#include <applib/fonts/fonts.h>
-#include <applib/platform.h>
-#include <applib/ui/dialogs/actionable_dialog.h>
-#include <applib/ui/dialogs/dialog.h>
-#include <applib/ui/dialogs/simple_dialog.h>
-#include <applib/ui/vibes.h>
-#include <core/event_loop.h>
-#include <core/low_power.h>
+#include <pebble/applib/fonts/fonts.h>
+#include <pebble/applib/platform.h>
+#include <pebble/applib/ui/dialogs/actionable_dialog.h>
+#include <pebble/applib/ui/dialogs/dialog.h>
+#include <pebble/applib/ui/dialogs/simple_dialog.h>
+#include <pebble/applib/ui/vibes.h>
+#include <pebble/core/event_loop.h>
+#include <pebble/core/low_power.h>
+#include <pebble/popups/alarm_popup.h>
 #include <pebble/services/alarms/alarm.h>
 #include <pebble/services/clock.h>
 #include <pebble/services/light.h>
 #include <pebble/services/time.h>
 #include <pebble/services/vibes/vibe_client.h>
 #include <pebble/services/vibes/vibe_score.h>
+#include <pebble/ui/modals/modal_manager.h>
 #include <resource/resource_ids.auto.h>
-#include <ui/modals/modal_manager.h>
 
 #ifdef CONFIG_SPEAKER
 #include <time.h>
 
-#include <applib/event_service_client.h>
-#include <core/events.h>
+#include <pebble/applib/event_service_client.h>
+#include <pebble/core/events.h>
+#include <pebble/services/alarms/alarm_tones.h>
 #include <pebble/services/notifications/alerts_preferences_private.h>
 #include <pebble/services/speaker/speaker_finish_reason.h>
 #include <pebble/services/speaker/speaker_service.h>
-#include <services/alarms/alarm_tones.h>
 #endif
 
 PBL_LOG_MODULE_DECLARE(service_alerts, CONFIG_SERVICE_ALERTS_LOG_LEVEL);

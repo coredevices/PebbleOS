@@ -3,7 +3,7 @@
 
 #pragma once
 
-#include <applib/graphics/graphics.h>
+#include <pebble/applib/graphics/graphics.h>
 
 //! @return true if ActionMenu should render in dark mode.
 bool action_menu_theme__is_dark_mode(void);

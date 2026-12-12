@@ -7,7 +7,7 @@
 
 #include <pbl/kernel/compiler.h>
 
-#include <applib/ui/recognizer/recognizer.h>
+#include <pebble/applib/ui/recognizer/recognizer.h>
 
 #define NEW_RECOGNIZER(r) Recognizer *r PBL_CLEANUP(test_recognizer_destroy)
 

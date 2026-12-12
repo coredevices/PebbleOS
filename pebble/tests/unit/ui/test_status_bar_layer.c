@@ -4,9 +4,9 @@
 #include <pbl/util/list.h>
 #include <pbl/util/utf8_string.h>
 
-#include <applib/ui/status_bar_layer.h>
 #include <pbl_test.h>
-#include <resource/resource.h>
+#include <pebble/applib/ui/status_bar_layer.h>
+#include <pebble/resource/resource.h>
 #include <resource/resource_ids.auto.h>
 
 // Fakes
@@ -15,7 +15,7 @@
 
 // Stubs
 ////////////////////////////////////
-#include <shell/system_theme.h>
+#include <pebble/shell/system_theme.h>
 
 // Stubs
 ////////////////////////////////////

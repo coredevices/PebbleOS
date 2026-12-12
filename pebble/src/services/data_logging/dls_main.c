@@ -17,16 +17,16 @@
 #include <pbl/util/string.h>
 #include <pbl/util/uuid.h>
 
-#include <applib/data_logging.h>
-#include <core/pebble_tasks.h>
+#include <pebble/applib/data_logging.h>
+#include <pebble/core/pebble_tasks.h>
+#include <pebble/process_management/pebble_process_md.h>
+#include <pebble/process_management/process_manager.h>
 #include <pebble/services/data_logging/data_logging_service.h>
 #include <pebble/services/data_logging/dls_endpoint.h>
 #include <pebble/services/data_logging/dls_list.h>
 #include <pebble/services/data_logging/dls_storage.h>
 #include <pebble/services/time.h>
-#include <process_management/pebble_process_md.h>
-#include <process_management/process_manager.h>
-#include <syscall/syscall.h>
+#include <pebble/syscall/syscall.h>
 
 PBL_LOG_MODULE_DEFINE(service_data_logging, CONFIG_SERVICE_DATA_LOGGING_LOG_LEVEL);
 

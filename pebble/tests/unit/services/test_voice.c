@@ -5,16 +5,16 @@
 
 #include <pbl/pp/session.h>
 
-#include <core/events.h>
 #include <fff.h>
 #include <pbl_test.h>
+#include <pebble/core/events.h>
+#include <pebble/process_management/app_manager.h>
+#include <pebble/process_management/pebble_process_md.h>
 #include <pebble/services/audio_endpoint.h>
 #include <pebble/services/mic_manager.h>
 #include <pebble/services/voice/voice.h>
 #include <pebble/services/voice/voice_speex.h>
 #include <pebble/services/voice_endpoint.h>
-#include <process_management/app_manager.h>
-#include <process_management/pebble_process_md.h>
 
 // Fakes
 ////////////////////////////////////////////////////////////////

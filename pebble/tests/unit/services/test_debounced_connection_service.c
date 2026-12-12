@@ -8,7 +8,7 @@
 #include <fake_work.h>
 #include <pbl_test.h>
 #include <pebble/services/debounced_connection_service.h>
-#include <syscall/syscall.h>
+#include <pebble/syscall/syscall.h>
 
 #define DISCONNECT_HIDE_DURATION_SECS 25
 

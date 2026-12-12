@@ -22,8 +22,8 @@
 #include <pbl/util/uuid.h>
 #include <pbl/vanhees/vanhees.h>
 
-#include <applib/accel_service.h>
-#include <applib/data_logging.h>
+#include <pebble/applib/accel_service.h>
+#include <pebble/applib/data_logging.h>
 #include <pebble/services/activity/activity_algorithm.h>
 #include <pebble/services/activity/activity_private.h>
 #include <pebble/services/activity/kraepelin/activity_algorithm_kraepelin.h>

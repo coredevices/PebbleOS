@@ -1,21 +1,20 @@
 /* SPDX-FileCopyrightText: 2024 Google LLC */
 /* SPDX-License-Identifier: Apache-2.0 */
 
-#include "menu_layer.h"
-
-#include "app_glance_service.h"
 #include "menu_layer_private.h"
 
 #include <pbl/kernel/assert.h>
 #include <pbl/kernel/compiler.h>
 #include <pbl/util/testing.h>
 
-#include <applib/graphics/gtypes.h>
-#include <applib/ui/app_window_stack.h>
-#include <applib/ui/content_indicator.h>
+#include <pebble/applib/graphics/gtypes.h>
+#include <pebble/applib/ui/app_window_stack.h>
+#include <pebble/applib/ui/content_indicator.h>
+#include <pebble/apps/system/launcher/default/app_glance_service.h>
+#include <pebble/apps/system/launcher/default/menu_layer.h>
+#include <pebble/shell/prefs.h>
+#include <pebble/shell/system_theme.h>
 #include <resource/resource_ids.auto.h>
-#include <shell/prefs.h>
-#include <shell/system_theme.h>
 
 #define LAUNCHER_MENU_LAYER_CONTENT_INDICATOR_LAYER_HEIGHT (32)
 #define LAUNCHER_MENU_LAYER_GENERIC_APP_ICON (RESOURCE_ID_MENU_LAYER_GENERIC_WATCHAPP_ICON)

@@ -8,8 +8,8 @@
 #include <pbl/util/size.h>
 
 #include <applib/applib_malloc.auto.h>
-#include <applib/graphics/gdraw_command_private.h>
-#include <applib/ui/animation.h>
+#include <pebble/applib/graphics/gdraw_command_private.h>
+#include <pebble/applib/ui/animation.h>
 
 #if defined(UNITTEST)
 #include <stdio.h>

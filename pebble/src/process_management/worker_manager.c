@@ -1,31 +1,31 @@
 /* SPDX-FileCopyrightText: 2024 Google LLC */
 /* SPDX-License-Identifier: Apache-2.0 */
 
-#include "worker_manager.h"
-
-#include "process_loader.h"
-#include "process_manager.h"
-#include "process_runtime.h"
+#include <pebble/process_management/process_loader.h>
+#include <pebble/process_management/process_manager.h>
+#include <pebble/process_management/process_runtime.h>
+#include <pebble/process_management/worker_manager.h>
 
 // Pebble stuff
+#include "process_heap.h"
+
 #include <pbl/kernel/assert.h>
 #include <pbl/kernel/syscall.h>
 #include <pbl/kernel/time.h>
 #include <pbl/logging/logging.h>
 #include <pbl/util/memory_segment.h>
 
-#include <core/pebble_tasks.h>
-#include <core/task_init.h>
+#include <pebble/core/pebble_tasks.h>
+#include <pebble/core/task_init.h>
+#include <pebble/popups/crashed_ui.h>
+#include <pebble/process_management/app_install_manager.h>
+#include <pebble/process_management/app_manager.h>
+#include <pebble/process_state/worker_state/worker_state.h>
 #include <pebble/services/light.h>
 #include <pebble/services/speaker/speaker_service.h>
 #include <pebble/services/vibe_pattern.h>
-#include <popups/crashed_ui.h>
-#include <process_management/app_install_manager.h>
-#include <process_management/app_manager.h>
-#include <process_management/process_heap.h>
-#include <process_state/worker_state/worker_state.h>
-#include <shell/prefs.h>
-#include <syscall/syscall.h>
+#include <pebble/shell/prefs.h>
+#include <pebble/syscall/syscall.h>
 
 // FreeRTOS stuff
 

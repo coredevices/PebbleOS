@@ -1,12 +1,11 @@
 /* SPDX-FileCopyrightText: 2024 Google LLC */
 /* SPDX-License-Identifier: Apache-2.0 */
 
-#include "locale.h"
-
 #include <limits.h>
 
-#include <applib/i18n.h>
-#include <process_state/app_state/app_state.h>
+#include <pebble/applib/i18n.h>
+#include <pebble/applib/pbl_std/locale.h>
+#include <pebble/process_state/app_state/app_state.h>
 
 void locale_init_app_locale(LocaleInfo *info) {
   strncpy(info->app_locale_strings, "en_US", PBL_I18N_LOCALE_LEN);

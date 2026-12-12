@@ -3,7 +3,6 @@
 
 #include "bluetooth.h"
 
-#include "menu.h"
 #include "remote.h"
 #include "window.h"
 
@@ -17,22 +16,23 @@
 #include <pbl/logging/logging.h>
 #include <pbl/util/string.h>
 
-#include <applib/app.h>
-#include <applib/app_focus_service.h>
-#include <applib/app_malloc.h>
-#include <applib/event_service_client.h>
-#include <applib/fonts/fonts.h>
-#include <applib/graphics/graphics.h>
-#include <applib/graphics/gtypes.h>
-#include <applib/ui/ui.h>
+#include <pebble/applib/app.h>
+#include <pebble/applib/app_focus_service.h>
+#include <pebble/applib/app_malloc.h>
+#include <pebble/applib/event_service_client.h>
+#include <pebble/applib/fonts/fonts.h>
+#include <pebble/applib/graphics/graphics.h>
+#include <pebble/applib/graphics/gtypes.h>
+#include <pebble/applib/ui/ui.h>
+#include <pebble/apps/system/settings/menu.h>
 #include <pebble/services/bluetooth/bonding.h>
 #include <pebble/services/bluetooth/link.h>
 #include <pebble/services/bluetooth/local_id.h>
+#include <pebble/shell/normal/app_idle_timeout.h>
+#include <pebble/shell/system_theme.h>
+#include <pebble/ui/system_icons.h>
+#include <pebble/ui/system_ui.h>
 #include <resource/resource_ids.auto.h>
-#include <shell/normal/app_idle_timeout.h>
-#include <shell/system_theme.h>
-#include <ui/system_icons.h>
-#include <ui/system_ui.h>
 
 #define HEADER_BUFFER_SIZE 22
 

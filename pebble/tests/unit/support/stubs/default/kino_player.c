@@ -3,7 +3,7 @@
 
 #include <pbl/kernel/compiler.h>
 
-#include <applib/ui/kino/kino_player.h>
+#include <pebble/applib/ui/kino/kino_player.h>
 
 void PBL_WEAK kino_player_deinit(KinoPlayer *player) {
 }

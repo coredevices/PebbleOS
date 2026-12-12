@@ -1,32 +1,30 @@
 /* SPDX-FileCopyrightText: 2024 Google LLC */
 /* SPDX-License-Identifier: Apache-2.0 */
 
-#include "action_bar_layer.h"
-
-#include "action_bar_layer_private.h"
-#include "animation.h"
-#include "animation_timing.h"
-
 #include <pbl/kernel/assert.h>
 #include <pbl/kernel/fatal.h>
 #include <pbl/util/trig.h>
 
-#include <applib/app_timer.h>
 #include <applib/applib_malloc.auto.h>
-#include <applib/graphics/graphics.h>
-#include <applib/pbl_std/pbl_std.h>
-#include <applib/ui/window_private.h>
-#include <core/pebble_tasks.h>
-#include <process_management/pebble_process_md.h>
-#include <process_management/process_manager.h>
+#include <pebble/applib/app_timer.h>
+#include <pebble/applib/graphics/graphics.h>
+#include <pebble/applib/pbl_std/pbl_std.h>
+#include <pebble/applib/ui/action_bar_layer.h>
+#include <pebble/applib/ui/action_bar_layer_private.h>
+#include <pebble/applib/ui/animation.h>
+#include <pebble/applib/ui/animation_timing.h>
+#include <pebble/applib/ui/window_private.h>
+#include <pebble/core/pebble_tasks.h>
+#include <pebble/process_management/pebble_process_md.h>
+#include <pebble/process_management/process_manager.h>
 
 #ifdef CONFIG_ORIENTATION_MANAGER
-#include <shell/prefs_syscalls.h>
-#include <syscall/syscall.h>
+#include <pebble/shell/prefs_syscalls.h>
+#include <pebble/syscall/syscall.h>
 #endif
 
 #ifdef CONFIG_TOUCH
-#include <syscall/syscall.h>
+#include <pebble/syscall/syscall.h>
 #endif
 
 const int16_t MAX_ICON_HEIGHT = 18;

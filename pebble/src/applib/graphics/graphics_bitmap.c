@@ -1,18 +1,16 @@
 /* SPDX-FileCopyrightText: 2024 Google LLC */
 /* SPDX-License-Identifier: Apache-2.0 */
 
-#include "graphics_bitmap.h"
-
-#include "bitblt.h"
-#include "gcontext.h"
-#include "graphics.h"
-#include "graphics_private.h"
-
 #include <pbl/kernel/assert.h>
 #include <pbl/util/testing.h>
 #include <pbl/util/trig.h>
 
-#include <applib/graphics/raw_image.h>
+#include <pebble/applib/graphics/bitblt.h>
+#include <pebble/applib/graphics/gcontext.h>
+#include <pebble/applib/graphics/graphics.h>
+#include <pebble/applib/graphics/graphics_bitmap.h>
+#include <pebble/applib/graphics/graphics_private.h>
+#include <pebble/applib/graphics/raw_image.h>
 
 void graphics_draw_bitmap_in_rect_processed(GContext *ctx, const GBitmap *src_bitmap,
                                             const GRect *rect_ref, GBitmapProcessor *processor) {

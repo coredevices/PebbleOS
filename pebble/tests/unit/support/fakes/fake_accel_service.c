@@ -8,7 +8,7 @@
 
 #include <pbl/kernel/assert.h>
 
-#include <applib/accel_service_private.h>
+#include <pebble/applib/accel_service_private.h>
 #include <pebble/services/accel_manager.h>
 
 static AccelDataHandler s_handler;

@@ -1,8 +1,6 @@
 /* SPDX-FileCopyrightText: 2024 Google LLC */
 /* SPDX-License-Identifier: Apache-2.0 */
 
-#include "version.h"
-
 #include <ctype.h>
 #include <stddef.h>
 #include <string.h>
@@ -15,8 +13,9 @@
 #include <pbl/util/string.h>
 #include <pbl/version.h>
 
-#include <applib/app_watch_info.h>
-#include <system/firmware_storage.h>
+#include <pebble/applib/app_watch_info.h>
+#include <pebble/system/firmware_storage.h>
+#include <pebble/system/version.h>
 
 //! This symbol and its contents are provided by the linker script, see the
 //! .note.gnu.build-id section in pebble/fw_common.ld

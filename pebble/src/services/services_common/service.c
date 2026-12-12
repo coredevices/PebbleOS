@@ -11,7 +11,7 @@
 #include <pbl/cron/cron.h>
 #include <pbl/util/size.h>
 
-#include <mfg/mfg_info.h>
+#include <pebble/mfg/mfg_info.h>
 #include <pebble/services/accel_manager.h>
 #include <pebble/services/app_session.h>
 #include <pebble/services/bluetooth/bonding.h>

@@ -15,7 +15,7 @@
 #include <pbl/util/math.h>
 #include <pbl/util/uuid.h>
 
-#include <apps/system/notifications_history.h>
+#include <pebble/apps/system/notifications_history.h>
 #include <pebble/services/notifications/notification_storage.h>
 #include <pebble/services/notifications/notification_storage_private.h>
 #include <pebble/services/timeline/attribute_private.h>

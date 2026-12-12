@@ -3,7 +3,7 @@
 
 #include <pbl/kernel/compiler.h>
 
-#include <applib/persist.h>
+#include <pebble/applib/persist.h>
 
 PBL_WEAK bool persist_exists(const uint32_t key) {
   return 1;

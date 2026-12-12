@@ -1,9 +1,9 @@
 /* SPDX-FileCopyrightText: 2024 Google LLC */
 /* SPDX-License-Identifier: Apache-2.0 */
 
-#include <applib/graphics/graphics.h>
-#include <applib/ui/bitmap_layer.h>
 #include <pbl_test.h>
+#include <pebble/applib/graphics/graphics.h>
+#include <pebble/applib/ui/bitmap_layer.h>
 
 // Stubs
 /////////////////////

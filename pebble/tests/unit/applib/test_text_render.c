@@ -5,11 +5,11 @@
 
 #include <pbl/util/math.h>
 
-#include <applib/graphics/gcontext.h>
-#include <applib/graphics/gtypes.h>
-#include <applib/graphics/text_render.h>
-#include <applib/graphics/text_resources.h>
 #include <pbl_test.h>
+#include <pebble/applib/graphics/gcontext.h>
+#include <pebble/applib/graphics/gtypes.h>
+#include <pebble/applib/graphics/text_render.h>
+#include <pebble/applib/graphics/text_resources.h>
 
 ResAppNum app_get_resource_num(void) {
   return 0;

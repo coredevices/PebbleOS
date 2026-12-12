@@ -3,7 +3,7 @@
 
 #include <pbl/kernel/compiler.h>
 
-#include <core/pebble_tasks.h>
+#include <pebble/core/pebble_tasks.h>
 
 PBL_WEAK PebbleTask pebble_task_get_current(void) {
   return 0;

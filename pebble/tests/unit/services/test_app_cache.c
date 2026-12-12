@@ -13,13 +13,13 @@
 #include <pbl/util/units.h>
 
 #include <pbl_test.h>
+#include <pebble/process_management/app_install_manager.h>
+#include <pebble/process_management/app_install_types.h>
+#include <pebble/resource/resource_storage.h>
 #include <pebble/services/app_cache.h>
 #include <pebble/services/process_management/app_file.h>
 #include <pebble/services/process_management/app_storage.h>
-#include <process_management/app_install_manager.h>
-#include <process_management/app_install_types.h>
-#include <resource/resource_storage.h>
-#include <shell/normal/quick_launch.h>
+#include <pebble/shell/normal/quick_launch.h>
 
 // Fakes
 ////////////////////////////////////

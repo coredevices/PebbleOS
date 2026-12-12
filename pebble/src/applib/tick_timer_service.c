@@ -1,23 +1,21 @@
 /* SPDX-FileCopyrightText: 2024 Google LLC */
 /* SPDX-License-Identifier: Apache-2.0 */
 
-#include "tick_timer_service.h"
-
-#include "event_service_client.h"
-#include "tick_timer_service_private.h"
-
 #include <pbl/analytics/analytics.h>
 #include <pbl/kernel/assert.h>
 #include <pbl/kernel/fatal.h>
 
-#include <core/events.h>
-#include <core/system_applib_state.h>
+#include <pebble/applib/event_service_client.h>
+#include <pebble/applib/tick_timer_service.h>
+#include <pebble/applib/tick_timer_service_private.h>
+#include <pebble/core/events.h>
+#include <pebble/core/system_applib_state.h>
+#include <pebble/process_state/app_state/app_state.h>
+#include <pebble/process_state/worker_state/worker_state.h>
 #include <pebble/services/clock.h>
 #include <pebble/services/event_service.h>
 #include <pebble/services/tick_timer.h>
-#include <process_state/app_state/app_state.h>
-#include <process_state/worker_state/worker_state.h>
-#include <syscall/syscall.h>
+#include <pebble/syscall/syscall.h>
 
 // ----------------------------------------------------------------------------------------------------
 static TickTimerServiceState *prv_get_state(PebbleTask task) {

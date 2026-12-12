@@ -8,15 +8,15 @@
 #include <pbl/util/units.h>
 
 #include <applib/applib_malloc.auto.h>
-#include <applib/graphics/gtypes.h>
-#include <applib/preferred_content_size.h>
-#include <applib/ui/ui.h>
 #include <font_resource_keys.auto.h>
+#include <pebble/applib/graphics/gtypes.h>
+#include <pebble/applib/preferred_content_size.h>
+#include <pebble/applib/ui/ui.h>
+#include <pebble/process_state/app_state/app_state.h>
 #include <pebble/services/clock.h>
 #include <pebble/services/time.h>
 #include <pebble/services/timeline/sports_layout.h>
 #include <pebble/services/timeline/timeline_layout.h>
-#include <process_state/app_state/app_state.h>
 
 static_assert(AttributeIdRankAway + 1 == AttributeIdRankHome,
               "Sports layout requires that all Home attributes are directly after Away");

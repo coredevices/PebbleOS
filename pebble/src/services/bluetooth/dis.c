@@ -7,11 +7,11 @@
 
 #include <pbl/bluetooth/dis.h>
 
-#include <mfg/mfg_info.h>
-#include <mfg/mfg_serials.h>
+#include <pebble/mfg/mfg_info.h>
+#include <pebble/mfg/mfg_serials.h>
+#include <pebble/process_management/pebble_process_info.h>
 #include <pebble/services/bluetooth/dis.h>
-#include <process_management/pebble_process_info.h>
-#include <system/version.h>
+#include <pebble/system/version.h>
 
 static_assert(PBL_BT_DIS_MODEL_NUMBER_LEN >= MFG_HW_VERSION_SIZE + 1, "Size mismatch");
 static_assert(PBL_BT_DIS_MANUFACTURER_LEN >= sizeof(CONFIG_SERVICE_BLUETOOTH_VENDOR_NAME),

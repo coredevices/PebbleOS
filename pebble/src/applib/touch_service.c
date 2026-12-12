@@ -1,18 +1,16 @@
 /* SPDX-FileCopyrightText: 2026 Core Devices LLC */
 /* SPDX-License-Identifier: Apache-2.0 */
 
-#include "touch_service.h"
-
-#include "touch_service_private.h"
-
 #include <pbl/kernel/fatal.h>
 
-#include <applib/event_service_client.h>
-#include <core/events.h>
-#include <core/pebble_tasks.h>
-#include <core/system_applib_state.h>
-#include <process_state/app_state/app_state.h>
-#include <syscall/syscall.h>
+#include <pebble/applib/event_service_client.h>
+#include <pebble/applib/touch_service.h>
+#include <pebble/applib/touch_service_private.h>
+#include <pebble/core/events.h>
+#include <pebble/core/pebble_tasks.h>
+#include <pebble/core/system_applib_state.h>
+#include <pebble/process_state/app_state/app_state.h>
+#include <pebble/syscall/syscall.h>
 
 //! @return the per-task touch service state, or NULL if the current task is
 //! not permitted to use the touch service (e.g. background workers, or

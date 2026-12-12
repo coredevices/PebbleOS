@@ -5,9 +5,9 @@
 
 #include <pbl/kernel/work.h>
 
-#include <applib/ui/action_menu_window.h>
-#include <applib/ui/status_bar_layer.h>
-#include <apps/system/timeline/peek_layer.h>
+#include <pebble/applib/ui/action_menu_window.h>
+#include <pebble/applib/ui/status_bar_layer.h>
+#include <pebble/apps/system/timeline/peek_layer.h>
 #include <pebble/services/evented_timer.h>
 #include <pebble/services/timeline/notification_layout.h>
 #include <pebble/services/timeline/swap_layer.h>

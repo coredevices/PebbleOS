@@ -17,8 +17,8 @@
 #include <pebble/services/blob_db/settings_blob_db.h>
 #include <pebble/services/blob_db/sync.h>
 #include <pebble/services/notifications/alerts_preferences_private.h>
-#include <shell/prefs.h>
-#include <shell/prefs_private.h>
+#include <pebble/shell/prefs.h>
+#include <pebble/shell/prefs_private.h>
 
 PBL_LOG_MODULE_DECLARE(service_blob_db, CONFIG_SERVICE_BLOB_DB_LOG_LEVEL);
 

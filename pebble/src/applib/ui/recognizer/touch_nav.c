@@ -1,14 +1,7 @@
 /* SPDX-FileCopyrightText: 2026 Core Devices LLC */
 /* SPDX-License-Identifier: Apache-2.0 */
 
-#include "touch_nav.h"
-
-#include "pan.h"
-#include "recognizer.h"
-#include "recognizer_manager.h"
 #include "recognizer_private.h"
-#include "swipe.h"
-#include "tap.h"
 
 #include <stddef.h>
 
@@ -18,9 +11,15 @@
 #include <pbl/util/math.h>
 #include <pbl/util/size.h>
 
-#include <applib/graphics/gtypes.h>
-#include <applib/ui/layer.h>
-#include <syscall/syscall.h>
+#include <pebble/applib/graphics/gtypes.h>
+#include <pebble/applib/ui/layer.h>
+#include <pebble/applib/ui/recognizer/pan.h>
+#include <pebble/applib/ui/recognizer/recognizer.h>
+#include <pebble/applib/ui/recognizer/recognizer_manager.h>
+#include <pebble/applib/ui/recognizer/swipe.h>
+#include <pebble/applib/ui/recognizer/tap.h>
+#include <pebble/applib/ui/recognizer/touch_nav.h>
+#include <pebble/syscall/syscall.h>
 
 // All four directions are accepted by the system swipe recognizer; the bridge maps each one.
 #define TOUCH_NAV_SWIPE_MASK \

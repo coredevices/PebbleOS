@@ -4,21 +4,21 @@
 #include "app_glance_structured.h"
 
 #include "app_glance_private.h"
-#include "menu_layer.h"
 
 #include <pbl/kernel/assert.h>
 #include <pbl/kernel/compiler.h>
 #include <pbl/util/string.h>
 #include <pbl/util/struct.h>
 
-#include <applib/app_malloc.h>
-#include <applib/graphics/gdraw_command_transforms.h>
-#include <applib/ui/kino/kino_reel_custom.h>
+#include <pebble/applib/app_malloc.h>
+#include <pebble/applib/graphics/gdraw_command_transforms.h>
+#include <pebble/applib/ui/kino/kino_reel_custom.h>
+#include <pebble/apps/system/launcher/default/menu_layer.h>
+#include <pebble/process_management/app_install_manager.h>
 #include <pebble/services/timeline/attribute.h>
-#include <process_management/app_install_manager.h>
+#include <pebble/shell/prefs.h>
+#include <pebble/shell/system_theme.h>
 #include <resource/resource_ids.auto.h>
-#include <shell/prefs.h>
-#include <shell/system_theme.h>
 
 // Use display height to determine icon margins: larger displays use more margin
 #if PBL_DISPLAY_HEIGHT >= 200

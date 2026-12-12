@@ -3,9 +3,9 @@
 
 #pragma once
 
-#include <applib/graphics/framebuffer.h>
-#include <applib/graphics/graphics.h>
 #include <pbl_test.h>
+#include <pebble/applib/graphics/framebuffer.h>
+#include <pebble/applib/graphics/graphics.h>
 
 #if !FAKE_GRAPHICS_CONTEXT_C
 #include <graphics/util.h>

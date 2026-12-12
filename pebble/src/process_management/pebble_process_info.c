@@ -1,11 +1,10 @@
 /* SPDX-FileCopyrightText: 2024 Google LLC */
 /* SPDX-License-Identifier: Apache-2.0 */
 
-#include "pebble_process_info.h"
-
-#include "pebble_process_md.h"
-
 #include <stddef.h>
+
+#include <pebble/process_management/pebble_process_info.h>
+#include <pebble/process_management/pebble_process_md.h>
 
 // The high bytes sit where the 0x10.0x00 header ended, which the build ID note's alignment
 // already left as padding, so the note and everything after it stay where they were.

@@ -5,14 +5,14 @@
 #include <pbl/kernel/reboot.h>
 #include <pbl/kernel/work.h>
 
-#include <apps/prf/low_power.h>
-#include <core/event_loop.h>
-#include <core/low_power.h>
-#include <mfg/mfg_mode/mfg_factory_mode.h>
+#include <pebble/apps/prf/low_power.h>
+#include <pebble/core/event_loop.h>
+#include <pebble/core/low_power.h>
+#include <pebble/mfg/mfg_mode/mfg_factory_mode.h>
+#include <pebble/process_management/app_manager.h>
+#include <pebble/process_management/worker_manager.h>
 #include <pebble/services/runlevel.h>
-#include <process_management/app_manager.h>
-#include <process_management/worker_manager.h>
-#include <ui/modals/modal_manager.h>
+#include <pebble/ui/modals/modal_manager.h>
 
 static bool s_low_power_active, s_prev_low_power_active;
 

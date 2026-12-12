@@ -20,16 +20,16 @@
 #include <pbl/util/math.h>
 #include <pbl/util/testing.h>
 
-#include <core/events.h>
-#include <core/pebble_tasks.h>
 #include <pebble/boot/bootbit.h>
+#include <pebble/core/events.h>
+#include <pebble/core/pebble_tasks.h>
+#include <pebble/resource/resource_storage_file.h>
 #include <pebble/services/firmware_update.h>
 #include <pebble/services/process_management/app_storage.h>
 #include <pebble/services/put_bytes/put_bytes.h>
 #include <pebble/services/put_bytes/put_bytes_storage.h>
 #include <pebble/services/system_message.h>
-#include <resource/resource_storage_file.h>
-#include <system/firmware_storage.h>
+#include <pebble/system/firmware_storage.h>
 
 PBL_LOG_MODULE_DEFINE(service_put_bytes, CONFIG_SERVICE_PUT_BYTES_LOG_LEVEL);
 

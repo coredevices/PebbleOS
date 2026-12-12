@@ -5,7 +5,7 @@
 
 #include <stdio.h>
 
-#include <applib/graphics/gtypes.h>
+#include <pebble/applib/graphics/gtypes.h>
 #include <sys/wait.h>
 #include <unistd.h>
 

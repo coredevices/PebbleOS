@@ -6,19 +6,19 @@
 #include <pbl/kernel/heap.h>
 #include <pbl/util/memory_segment.h>
 
-#include <applib/app_comm.h>
-#include <applib/graphics/framebuffer.h>
-#include <applib/ui/window_stack.h>
-#include <applib/ui/window_stack_private.h>
 #include <fff.h>
 #include <pbl_test.h>
+#include <pebble/applib/app_comm.h>
+#include <pebble/applib/graphics/framebuffer.h>
+#include <pebble/applib/ui/window_stack.h>
+#include <pebble/applib/ui/window_stack_private.h>
+#include <pebble/popups/crashed_ui.h>
+#include <pebble/process_management/app_install_manager.h>
+#include <pebble/process_management/app_manager.h>
+#include <pebble/process_management/app_run_state.h>
+#include <pebble/process_management/process_manager.h>
 #include <pebble/services/blob_db/app_db.h>
 #include <pebble/services/vibe_pattern.h>
-#include <popups/crashed_ui.h>
-#include <process_management/app_install_manager.h>
-#include <process_management/app_manager.h>
-#include <process_management/app_run_state.h>
-#include <process_management/process_manager.h>
 #include <resource/resource_ids.auto.h>
 #include <stubs_thread.h>
 

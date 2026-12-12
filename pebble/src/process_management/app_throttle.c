@@ -1,8 +1,6 @@
 /* SPDX-FileCopyrightText: 2026 Core Devices LLC */
 /* SPDX-License-Identifier: Apache-2.0 */
 
-#include "app_throttle.h"
-
 #include <string.h>
 
 #include <pbl/kernel/assert.h>
@@ -11,7 +9,8 @@
 #include <pbl/logging/logging.h>
 #include <pbl/task_wdt/task_wdt.h>
 
-#include <core/pebble_tasks.h>
+#include <pebble/core/pebble_tasks.h>
+#include <pebble/process_management/app_throttle.h>
 
 //! The longest the app stays parked when the queue does not catch up.
 #define APP_THROTTLE_MAX_MS CONFIG_TASK_WDT_TIMEOUT_MS

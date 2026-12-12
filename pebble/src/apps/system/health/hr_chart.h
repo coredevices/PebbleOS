@@ -9,7 +9,7 @@
 
 #include <pbl/util/units.h>
 
-#include <applib/graphics/gtypes.h>
+#include <pebble/applib/graphics/gtypes.h>
 
 //! Background the chart is drawn over
 #define HEALTH_HR_CHART_BG_COLOR PBL_IF_COLOR_ELSE(GColorMelon, GColorWhite)

@@ -9,8 +9,8 @@
 #include <pbl/util/math.h>
 
 #include <pebble/boot/bootbit.h>
-#include <system/firmware_metadata.h>
-#include <system/firmware_storage.h>
+#include <pebble/system/firmware_metadata.h>
+#include <pebble/system/firmware_storage.h>
 
 PBL_LOG_MODULE_DEFINE(service_prf_update, CONFIG_SERVICE_PRF_UPDATE_LOG_LEVEL);
 

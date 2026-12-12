@@ -1,11 +1,7 @@
 /* SPDX-FileCopyrightText: 2024 Google LLC */
 /* SPDX-License-Identifier: Apache-2.0 */
 
-#include "graphics_private.h"
-
 #include "bitblt_private.h"
-#include "graphics.h"
-#include "gtypes.h"
 
 #include <string.h>
 
@@ -13,6 +9,10 @@
 #include <pbl/util/bitops.h>
 #include <pbl/util/math.h>
 #include <pbl/util/testing.h>
+
+#include <pebble/applib/graphics/graphics.h>
+#include <pebble/applib/graphics/graphics_private.h>
+#include <pebble/applib/graphics/gtypes.h>
 
 // ## Point setting/blending functions
 

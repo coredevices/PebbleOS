@@ -3,8 +3,6 @@
 
 #include "time.h"
 
-#include "menu.h"
-#include "option_menu.h"
 #include "window.h"
 
 #include <stdio.h>
@@ -13,17 +11,19 @@
 #include <pbl/i18n/i18n.h>
 #include <pbl/util/string.h>
 
-#include <applib/app.h>
-#include <applib/app_malloc.h>
-#include <applib/ui/action_menu_window_private.h>
-#include <applib/ui/app_window_stack.h>
-#include <applib/ui/date_selection_window.h>
-#include <applib/ui/option_menu_window.h>
-#include <applib/ui/time_selection_window.h>
-#include <applib/ui/ui.h>
+#include <pebble/applib/app.h>
+#include <pebble/applib/app_malloc.h>
+#include <pebble/applib/ui/action_menu_window_private.h>
+#include <pebble/applib/ui/app_window_stack.h>
+#include <pebble/applib/ui/date_selection_window.h>
+#include <pebble/applib/ui/option_menu_window.h>
+#include <pebble/applib/ui/time_selection_window.h>
+#include <pebble/applib/ui/ui.h>
+#include <pebble/apps/system/settings/menu.h>
+#include <pebble/apps/system/settings/option_menu.h>
 #include <pebble/services/clock.h>
 #include <pebble/services/timezone_database.h>
-#include <shell/prefs.h>
+#include <pebble/shell/prefs.h>
 
 // 9 (TZ) continents: Africa, America, Antarctica, Asia, Atlantic, Australia,
 // Europe, Indian, Pacific
