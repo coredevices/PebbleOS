@@ -56,10 +56,6 @@ void app_idle_timeout_touch_down(void) {
 void app_idle_timeout_touch_up(void) {
 }
 
-PebblePhoneCaller *phone_call_util_create_caller(const char *number, const char *name) {
-  return nullptr;
-}
-
 void alarm_set_snooze_delay(int delay_ms) {
 }
 

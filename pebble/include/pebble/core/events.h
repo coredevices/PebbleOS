@@ -40,8 +40,6 @@
 #include <pebble/services/voice_endpoint.h>
 #include <pebble/services/wakeup.h>
 
-typedef struct PebblePhoneCaller PebblePhoneCaller;
-
 typedef enum {
   PEBBLE_NULL_EVENT = 0,
   PEBBLE_ACCEL_SHAKE_EVENT,
@@ -58,7 +56,6 @@ typedef enum {
   PEBBLE_SYS_NOTIFICATION_EVENT,
   PEBBLE_PROCESS_DEINIT_EVENT,
   PEBBLE_PROCESS_KILL_EVENT,
-  PEBBLE_PHONE_EVENT,
   PEBBLE_ALARM_CLOCK_EVENT,
   PEBBLE_CALLBACK_EVENT,
   PEBBLE_SUBSCRIPTION_EVENT,
@@ -106,33 +103,6 @@ typedef enum {
 typedef struct PBL_PACKED { // 1 byte?
   ButtonId button_id;
 } PebbleButtonEvent;
-
-typedef enum PhoneEventType {
-  PhoneEventType_Invalid = 0,
-  PhoneEventType_Incoming,
-  PhoneEventType_Outgoing,
-  PhoneEventType_Missed,
-  PhoneEventType_Ring,
-  PhoneEventType_Start,
-  PhoneEventType_End,
-  PhoneEventType_CallerID,
-  PhoneEventType_Disconnect,
-  PhoneEventType_Hide,
-} PhoneEventType;
-
-typedef enum PhoneCallSource {
-  PhoneCallSource_PP,
-  PhoneCallSource_ANCS_Legacy,
-  PhoneCallSource_ANCS,
-  PhoneCallSource_Handsfree,
-} PhoneCallSource;
-
-typedef struct PBL_PACKED PebblePhoneEvent { // 9 bytes
-  PhoneEventType type : 6;
-  PhoneCallSource source : 2;
-  uint32_t call_identifier;
-  PebblePhoneCaller *caller;
-} PebblePhoneEvent;
 
 typedef enum {
   NotificationAdded,
@@ -483,7 +453,6 @@ typedef struct PBL_PACKED PBL_ALIGNED(sizeof(void *)) {
     PebbleAccelTapEvent accel_tap;
     PebbleCompassDataEvent compass_data;
     PebbleMediaEvent media;
-    PebblePhoneEvent phone;
     PebbleAlarmClockEvent alarm_clock;
     PebbleCallbackEvent app_outbox_msg;
     PebbleCallbackEvent callback;

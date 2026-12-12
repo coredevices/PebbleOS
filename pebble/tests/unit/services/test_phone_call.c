@@ -12,7 +12,7 @@
 #include <pebble/services/phone_call.h>
 #include <pebble/services/phone_call_util.h>
 
-extern PBL_T_STATIC void prv_handle_phone_event(PebbleEvent *e, void *context);
+extern PBL_T_STATIC void prv_handle_phone_event(void *data);
 extern PBL_T_STATIC void prv_handle_mobile_app_event(void *data, void *context);
 extern PBL_T_STATIC void prv_handle_ancs_disconnected_event(void *data, void *context);
 
@@ -77,16 +77,13 @@ static void prv_put_comm_session_event(bool app_connected) {
 
 static void prv_put_phone_event(PhoneEventType type, PhoneCallSource source,
                                 uint32_t call_identifier) {
-  PebbleEvent phone_event = {
-    .type = PEBBLE_PHONE_EVENT,
-    .phone = {
-      .type = type,
-      .source = source,
-      .call_identifier = call_identifier,
-      .caller = nullptr,
-    }
+  PebblePhoneEvent phone_event = {
+    .type = type,
+    .source = source,
+    .call_identifier = call_identifier,
+    .caller = nullptr,
   };
-  prv_handle_phone_event(&phone_event, nullptr);
+  prv_handle_phone_event(&phone_event);
 }
 
 static void prv_put_incoming_call_event(PhoneCallSource source, bool app_connected) {

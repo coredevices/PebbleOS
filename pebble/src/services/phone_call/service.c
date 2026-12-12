@@ -8,8 +8,8 @@
 #include <pbl/pp/session.h>
 #include <pbl/util/testing.h>
 
-#include <pebble/applib/event_service_client.h>
 #include <pebble/core/comm_session.h>
+#include <pebble/core/event_loop.h>
 #include <pebble/observers/observers.h>
 #include <pebble/popups/phone_ui.h>
 #include <pebble/services/bluetooth/handsfree.h>
@@ -345,8 +345,8 @@ static void prv_handle_caller_id(PebblePhoneEvent *event) {
   }
 }
 
-PBL_T_STATIC void prv_handle_phone_event(PebbleEvent *e, void *context) {
-  PebblePhoneEvent event = (PebblePhoneEvent)e->phone;
+PBL_T_STATIC void prv_handle_phone_event(void *data) {
+  PebblePhoneEvent event = *(const PebblePhoneEvent *)data;
 
   if (!alerts_should_notify_for_type(AlertPhoneCall)) {
     prv_handle_call_end(true /* disconnected */);
@@ -422,14 +422,11 @@ PBL_T_STATIC void prv_handle_ancs_disconnected_event(void *data, void *context) 
 //!
 //! Phone Call API
 //!
-void phone_call_service_init() {
-  static EventServiceInfo phone_event_info;
-  phone_event_info = (EventServiceInfo){
-    .type = PEBBLE_PHONE_EVENT,
-    .handler = prv_handle_phone_event,
-  };
-  event_service_client_subscribe(&phone_event_info);
+void phone_call_service_put_event(const PebblePhoneEvent *event) {
+  main_work_call_copy(prv_handle_phone_event, event, sizeof(*event));
+}
 
+void phone_call_service_init() {
   static struct observer mobile_app_observer = {
     .observers = &comm_session_observers,
     .fn = prv_handle_mobile_app_event,

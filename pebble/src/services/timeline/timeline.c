@@ -29,6 +29,7 @@
 #include <pebble/services/notifications/ancs/ancs.h>
 #include <pebble/services/notifications/notification_storage.h>
 #include <pebble/services/notifications/notifications.h>
+#include <pebble/services/phone_call.h>
 #include <pebble/services/phone_call_util.h>
 #include <pebble/services/time.h>
 #include <pebble/services/timeline/actions_endpoint.h>
@@ -452,17 +453,14 @@ static void prv_prune_ordered_timeline_list(TimelineNode **head) {
 }
 
 static void prv_put_outgoing_call_event(uint32_t call_identifier, const char *caller_id) {
-  PebbleEvent event = {
-    .type = PEBBLE_PHONE_EVENT,
-    .phone = {
-      .type = PhoneEventType_Outgoing,
-      .source = PhoneCallSource_ANCS_Legacy,
-      .call_identifier = call_identifier,
-      .caller = phone_call_util_create_caller(caller_id, nullptr),
-    }
+  const PebblePhoneEvent event = {
+    .type = PhoneEventType_Outgoing,
+    .source = PhoneCallSource_ANCS_Legacy,
+    .call_identifier = call_identifier,
+    .caller = phone_call_util_create_caller(caller_id, nullptr),
   };
 
-  event_put(&event);
+  phone_call_service_put_event(&event);
 }
 
 ///////////////////////////////////////////////////
