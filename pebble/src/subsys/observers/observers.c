@@ -89,16 +89,23 @@ PBL_SYSCALL(void, observer_add, (VAL, struct observer *, observer)) {
     pbl_syscall_fail();
   }
 
-  for (const struct observer *o = s_observers[task]; o != nullptr; o = o->next) {
+  // Appended, so observers run in the order they were added
+  struct observer *tail = nullptr;
+  for (struct observer *o = s_observers[task]; o != nullptr; o = o->next) {
     prv_verify(o, from_user);
     if (o == observer) {
       return;
     }
+    tail = o;
   }
 
   const bool first = !prv_task_observes(task, observers, from_user);
-  observer->next = s_observers[task];
-  PBL_KERNEL_READONLY_DATA_SET(s_observers[task], observer);
+  observer->next = nullptr;
+  if (tail != nullptr) {
+    tail->next = observer;
+  } else {
+    PBL_KERNEL_READONLY_DATA_SET(s_observers[task], observer);
+  }
   if (first) {
     prv_set(observers, task, true);
   }
