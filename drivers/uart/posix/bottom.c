@@ -45,7 +45,9 @@ struct channel {
 static struct channel s_channels[PBL_UART_POSIX__NUM_CHANNELS] = {
   [PBL_UART_POSIX__CONSOLE] = {.listen_fd = -1, .client_fd = -1},
   [PBL_UART_POSIX__QEMU] = {.flow_control = true, .listen_fd = -1, .client_fd = -1},
-  [PBL_UART_POSIX__BT_HCI] = {
+  [PBL_UART_POSIX__BT_HCI] =
+      {.connect = true, .flow_control = true, .listen_fd = -1, .client_fd = -1},
+  [PBL_UART_POSIX__SERIAL] = {
     .connect = true, .flow_control = true, .listen_fd = -1, .client_fd = -1
   },
 };
@@ -323,12 +325,20 @@ static void prv_set_qemu_port(const char *value) {
   s_channels[PBL_UART_POSIX__QEMU].port = atoi(value);
 }
 
-static void prv_set_bt_hci(const char *value) {
+static void prv_set_peer(enum pbl_uart_posix__channel id, const char *value) {
   if (value[0] == '/') {
-    s_channels[PBL_UART_POSIX__BT_HCI].device = value;
+    s_channels[id].device = value;
   } else {
-    s_channels[PBL_UART_POSIX__BT_HCI].port = atoi(value);
+    s_channels[id].port = atoi(value);
   }
+}
+
+static void prv_set_bt_hci(const char *value) {
+  prv_set_peer(PBL_UART_POSIX__BT_HCI, value);
+}
+
+static void prv_set_serial(const char *value) {
+  prv_set_peer(PBL_UART_POSIX__SERIAL, value);
 }
 
 POSIX_HOST_OPTION(.flag = 'c', .arg = "port", .help = "serve the console on this TCP port",
@@ -342,4 +352,7 @@ POSIX_HOST_OPTION(.flag = 'p', .arg = "port",
 POSIX_HOST_OPTION(.flag = 'b', .arg = "port|device",
                   .help = "connect the Bluetooth HCI UART to this TCP port or serial device",
                   .set = prv_set_bt_hci)
+POSIX_HOST_OPTION(.flag = 's', .arg = "port|device",
+                  .help = "connect the general purpose UART to this TCP port or serial device",
+                  .set = prv_set_serial)
 POSIX_HOST_HOOK(.exit = prv_terminal_restore)

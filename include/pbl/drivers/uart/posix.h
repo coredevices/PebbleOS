@@ -12,6 +12,9 @@
  * @ingroup drivers_uart
  * @brief @ref drivers_uart driver on the host: the terminal, a TCP port or a serial device.
  *
+ * Besides the ports the system uses, a general purpose one, with @c CONFIG_UART_POSIX_SERIAL, is
+ * for an application to talk to a peer on the host, attached with the @c -s option.
+ *
  * The port has no line settings: any baud rate is accepted.
  * @{
  */
@@ -22,6 +25,8 @@
 #define PBL_UART_POSIX_QEMU 1
 /** @brief Host end of Bluetooth HCI. */
 #define PBL_UART_POSIX_BT_HCI 2
+/** @brief Host end of the general purpose port. */
+#define PBL_UART_POSIX_SERIAL 3
 
 /** @brief POSIX serial port. */
 struct pbl_uart_posix {
@@ -55,6 +60,7 @@ extern const struct pbl_uart_ops pbl_uart_posix_ops;
 extern const struct pbl_uart_posix pbl_uart_posix_console;
 extern const struct pbl_uart_posix pbl_uart_posix_qemu;
 extern const struct pbl_uart_posix pbl_uart_posix_bt_hci;
+extern const struct pbl_uart_posix pbl_uart_posix_serial;
 /** @endcond */
 
 /** @brief The POSIX console port. */
@@ -63,5 +69,7 @@ extern const struct pbl_uart_posix pbl_uart_posix_bt_hci;
 #define POSIX_QEMU_UART (&pbl_uart_posix_qemu.uart)
 /** @brief The POSIX Bluetooth HCI port, with @c CONFIG_UART_POSIX_BT_HCI. */
 #define POSIX_BT_HCI_UART (&pbl_uart_posix_bt_hci.uart)
+/** @brief The POSIX general purpose port, with @c CONFIG_UART_POSIX_SERIAL. */
+#define POSIX_SERIAL_UART (&pbl_uart_posix_serial.uart)
 
 /** @} */

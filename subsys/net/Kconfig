@@ -3,11 +3,10 @@
 
 menuconfig NET
     bool "Networking"
-    depends on ETHERNET
     select RNG
     help
       The TCP/IP stack (pbl/net/net.h), over the board's Ethernet
-      controller.
+      controllers, with ETHERNET, and over the other links enabled here.
 
 if NET
 
@@ -51,6 +50,42 @@ config NET_LOOPBACK
       the device reaches its own services: what is sent to those and to
       the addresses of the other interfaces comes back in, without
       leaving the device.
+
+config NET_PPP
+    bool "PPP link"
+    depends on UART
+    help
+      An interface, ppp0, over a serial port (pbl/net/ppp.h): a link to
+      one peer, such as a modem or a host, that gives it its addresses.
+      It takes one of NET_IFACES.
+
+if NET_PPP
+
+config NET_PPP_CHAP
+    bool "CHAP"
+    select MBEDTLS
+    help
+      Answer a peer that asks who we are with CHAP (RFC 1994), with MD5
+      from mbedTLS, so that the password does not go over the line as
+      it is. Without it only PAP is spoken.
+
+config NET_PPP_RX_RING_SIZE
+    int "PPP receive ring size in bytes"
+    default 512
+    range 64 16384
+    help
+      Bytes the port's interrupt can hold until the network thread takes
+      them. Frames that find it full are dropped.
+
+config NET_PPP_TX_QUEUE
+    int "PPP frames waiting to be sent"
+    default 8
+    range 1 255
+    help
+      Frames that wait for the port, of NET_BUF_TX_COUNT. Those that
+      find the queue full are dropped.
+
+endif # NET_PPP
 
 config NET_ARP_ENTRIES
     int "ARP cache entries"

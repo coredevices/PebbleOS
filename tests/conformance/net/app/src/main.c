@@ -7,6 +7,7 @@
 #include <stdlib.h>
 #include <string.h>
 
+#include <pbl/drivers/uart/posix.h>
 #include <pbl/kernel/delay.h>
 #include <pbl/kernel/time.h>
 #include <pbl/net/dns.h>
@@ -14,6 +15,7 @@
 #include <pbl/net/mdns.h>
 #include <pbl/net/mqtt.h>
 #include <pbl/net/net.h>
+#include <pbl/net/ppp.h>
 #include <pbl/net/sntp.h>
 #include <pbl/net/socket.h>
 #include <pbl/net/tls.h>
@@ -36,7 +38,8 @@
 // the interface the datagram came on, and "send BIND SCOPE ADDRESS PORT" sends a datagram from a
 // socket of its own, kept to interface BIND unless 0, to ADDRESS by interface SCOPE unless 0, and
 // answers with the result. "ping ADDRESS" sends an echo request, and prints "net: ping RESULT"
-// once it ends.
+// once it ends. "ppp start [USER PASSWORD]" starts the PPP link on the general purpose port, and
+// "ppp stop" ends it.
 //
 // Services for the tests: UDP and TCP echo on port 7 over both families, and commands as
 // datagrams to port 7: "connect PORT" opens a TCP connection back to the sender, which sends a
@@ -221,6 +224,32 @@ static void prv_reply(int s, const struct pbl_net_sockaddr *to, const char *what
   int len = snprintf(text, sizeof(text), "%s %d", what, value);
 
   (void)pbl_net_sendto(s, text, (size_t)len, to);
+}
+
+static int prv_ppp(char *args) {
+  static char strs[2][64];
+  static struct pbl_net_ppp_config cfg;
+  char *save = nullptr;
+  char *cmd = strtok_r(args, " ", &save);
+  const char *user = strtok_r(nullptr, " ", &save);
+  const char *pass = strtok_r(nullptr, " ", &save);
+
+  if (cmd == nullptr) {
+    return -EINVAL;
+  }
+  if (strcmp(cmd, "stop") == 0) {
+    return pbl_net_ppp_stop();
+  }
+
+  (void)snprintf(strs[0], sizeof(strs[0]), "%s", user != nullptr ? user : "");
+  (void)snprintf(strs[1], sizeof(strs[1]), "%s", pass != nullptr ? pass : "");
+  cfg = (struct pbl_net_ppp_config){
+    .uart = POSIX_SERIAL_UART,
+    .user = user != nullptr ? strs[0] : nullptr,
+    .password = pass != nullptr ? strs[1] : nullptr,
+  };
+
+  return pbl_net_ppp_start(&cfg);
 }
 
 static void prv_track(int s, enum kind kind) {
@@ -856,6 +885,8 @@ static void prv_udp(int s) {
                 metric == nullptr
                     ? -EINVAL
                     : pbl_net_if_set_metric(atoi((const char *)&s_buf[7]), (uint16_t)atoi(metric)));
+    } else if (len > 4 && memcmp(s_buf, "ppp ", 4) == 0) {
+      prv_reply(s, &from, "ppp", prv_ppp((char *)&s_buf[4]));
     } else if (len == 6 && memcmp(s_buf, "whoami", 6) == 0) {
       prv_reply(s, &from, "if", from.scope);
     } else if (len > 5 && memcmp(s_buf, "ping ", 5) == 0) {

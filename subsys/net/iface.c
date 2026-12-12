@@ -104,7 +104,8 @@ struct pbl_net__if *pbl_net__ipv4_route(const struct pbl_net_ipv4_addr *dst) {
       on_link = nif;
       on_link_len = len;
     }
-    if (nif->ipv4_gw.b[0] != 0U && prv_better(nif, via_gw)) {
+    // Its peer is the way to everything
+    if ((nif->p2p || nif->ipv4_gw.b[0] != 0U) && prv_better(nif, via_gw)) {
       via_gw = nif;
     }
     if (prv_better(nif, any)) {

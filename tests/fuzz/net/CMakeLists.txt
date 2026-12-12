@@ -123,3 +123,28 @@ target_compile_definitions(fuzz_mqtt PRIVATE ${net_defines}
 )
 target_compile_options(fuzz_mqtt PRIVATE -std=c23 -g -O1 -Wall -Werror ${sanitizers})
 target_link_options(fuzz_mqtt PRIVATE ${sanitizers})
+
+get_target_property(net_sources fuzz_net_rx SOURCES)
+list(REMOVE_ITEM net_sources fuzz_net_rx.c)
+add_executable(fuzz_ppp
+  fuzz_ppp.c
+  ${net_sources}
+  ${base}/subsys/net/ppp.c
+  ${base}/third_party/mbedtls/mbedtls/library/md5.c
+  ${base}/third_party/mbedtls/mbedtls/library/platform_util.c
+)
+target_include_directories(fuzz_ppp PRIVATE
+  ${base}/subsys/net
+  ${base}/include
+  ${base}/kernel/arch/posix/include
+  ${base}/third_party/mbedtls/mbedtls/include
+  ${base}/third_party/mbedtls/include
+)
+target_compile_definitions(fuzz_ppp PRIVATE ${net_defines}
+  MBEDTLS_CONFIG_FILE="pbl_mbedtls_config.h"
+  CONFIG_NET_PPP_CHAP=1
+  CONFIG_NET_PPP_RX_RING_SIZE=64
+  CONFIG_NET_PPP_TX_QUEUE=2
+)
+target_compile_options(fuzz_ppp PRIVATE -std=c23 -g -O1 -Wall -Werror ${sanitizers})
+target_link_options(fuzz_ppp PRIVATE ${sanitizers})
