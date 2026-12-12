@@ -14,7 +14,6 @@
 
 #define PRF_IDLE_TIMEOUT_MINUTES 10
 static struct pbl_wallclock_work s_is_idle_timer;
-static EventServiceInfo s_bt_event_info;
 static EventServiceInfo s_button_event_info;
 static atomic_bool s_running;
 
@@ -51,6 +50,11 @@ static void prv_subscriber_feed(void *data, void *context) {
   prv_feed();
 }
 
+static struct pbl_wire_subscriber s_bt_subscriber = {
+  .chan = &bt_connection_chan,
+  .fn = prv_subscriber_feed,
+};
+
 static struct pbl_wire_subscriber s_battery_subscriber = {
   .chan = &battery_connection_chan,
   .fn = prv_subscriber_feed,
@@ -59,11 +63,7 @@ static struct pbl_wire_subscriber s_battery_subscriber = {
 void prf_idle_watchdog_init(void) {
   pbl_wallclock_work_init(&s_is_idle_timer, prv_handle_watchdog_timeout);
 
-  s_bt_event_info = (EventServiceInfo){
-    .type = PEBBLE_BT_CONNECTION_EVENT,
-    .handler = prv_watchdog_feed,
-  };
-  event_service_client_subscribe(&s_bt_event_info);
+  pbl_wire_subscribe(&s_bt_subscriber);
 
   pbl_wire_subscribe(&s_battery_subscriber);
 

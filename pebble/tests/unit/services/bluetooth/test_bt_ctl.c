@@ -9,7 +9,6 @@
 
 #include <fake_sys_work.h>
 #include <pbl_test.h>
-#include <pebble/core/events.h>
 #include <pebble/services/bluetooth/advertising.h>
 #include <pebble/services/bluetooth/battery_level.h>
 #include <pebble/services/bluetooth/bluetooth_ctl.h>
@@ -88,13 +87,17 @@ void bt_settings_set_airplane_mode(bool enable) {
   s_saved_airplane_count++;
 }
 
-// State events
+// State changes, with the state subscribers read then
 static int s_event_count;
-static PebbleBluetoothStateEvent s_last_state;
+static struct {
+  bool airplane;
+  bool running;
+} s_last_state;
 
-void event_put(PebbleEvent *event) {
-  pbl_test_assert_eq(event->type, PEBBLE_BT_STATE_EVENT);
-  s_last_state = event->bluetooth.state;
+void pbl_wire_publish(struct pbl_wire_channel *chan, void *data) {
+  pbl_test_assert_ptr_eq(chan, &bt_state_chan);
+  s_last_state.airplane = bt_ctl_is_airplane_mode_on();
+  s_last_state.running = bt_ctl_is_bluetooth_running();
   s_event_count++;
 }
 
@@ -173,7 +176,7 @@ PBL_TEST(bt_ctl, enable_starts_the_stack) {
   pbl_test_assert(bt_ctl_is_bluetooth_running());
   pbl_test_assert(bt_ctl_is_bluetooth_active());
   pbl_test_assert_eq(s_event_count, 1);
-  pbl_test_assert(s_last_state.enabled);
+  pbl_test_assert(s_last_state.running);
   pbl_test_assert(!s_last_state.airplane);
   pbl_test_assert(s_expected_timer);
 
@@ -193,7 +196,7 @@ PBL_TEST(bt_ctl, disable_stops_the_stack) {
   pbl_test_assert_str_eq(s_log, STOPPED);
   pbl_test_assert(!bt_ctl_is_bluetooth_running());
   pbl_test_assert_eq(s_event_count, 1);
-  pbl_test_assert(!s_last_state.enabled);
+  pbl_test_assert(!s_last_state.running);
 
   prv_reset_log();
   bt_ctl_set_enabled(false);
@@ -219,7 +222,7 @@ PBL_TEST(bt_ctl, airplane_mode) {
   pbl_test_assert(!bt_ctl_is_bluetooth_running());
   pbl_test_assert_eq(s_event_count, 1);
   pbl_test_assert(s_last_state.airplane);
-  pbl_test_assert(s_last_state.enabled);
+  pbl_test_assert(!s_last_state.running);
   pbl_test_assert(!s_expected_timer);
 
   prv_reset_log();
@@ -229,6 +232,7 @@ PBL_TEST(bt_ctl, airplane_mode) {
   pbl_test_assert_str_eq(s_log, STARTED);
   pbl_test_assert_eq(s_event_count, 1);
   pbl_test_assert(!s_last_state.airplane);
+  pbl_test_assert(s_last_state.running);
   pbl_test_assert(s_expected_timer);
 }
 
@@ -325,7 +329,7 @@ PBL_TEST(bt_ctl, reset_recovers_a_failed_start) {
   pbl_test_assert_str_eq(s_log, STARTED);
   pbl_test_assert(bt_ctl_is_bluetooth_running());
   pbl_test_assert_eq(s_event_count, 1);
-  pbl_test_assert(s_last_state.enabled);
+  pbl_test_assert(s_last_state.running);
 }
 
 PBL_TEST(bt_ctl, no_reset_while_inactive) {
