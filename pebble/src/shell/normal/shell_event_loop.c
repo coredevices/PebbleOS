@@ -32,6 +32,7 @@
 #include <pebble/services/stationary.h>
 #include <pebble/services/timeline/calendar.h>
 #include <pebble/services/timeline/event.h>
+#include <pebble/services/timeline/peek.h>
 #include <pebble/shell/normal/app_idle_timeout.h>
 #include <pebble/shell/normal/battery_ui.h>
 #include <pebble/shell/normal/watchface.h>
@@ -88,6 +89,15 @@ static void prv_calendar_changed(void *data, void *context) {
 static struct observer s_calendar_observer = {
   .observers = &calendar_observers,
   .fn = prv_calendar_changed,
+};
+
+static void prv_timeline_peek_changed(void *data, void *context) {
+  timeline_peek_handle_peek_changed();
+}
+
+static struct observer s_timeline_peek_observer = {
+  .observers = &timeline_peek_observers,
+  .fn = prv_timeline_peek_changed,
 };
 
 static void prv_workout_changed(void *data, void *context) {
@@ -161,6 +171,7 @@ void shell_event_loop_init(void) {
   observer_add(&s_battery_state_observer);
   observer_add(&s_alarm_observer);
   observer_add(&s_calendar_observer);
+  observer_add(&s_timeline_peek_observer);
   observer_add(&s_workout_observer);
   observer_add(&s_dnd_observer);
   observer_add(&s_comm_session_observer);
@@ -197,10 +208,6 @@ void shell_event_loop_handle_event(PebbleEvent *e) {
     case PEBBLE_SYS_NOTIFICATION_EVENT:
       // This handles incoming Notifications and actions on Notifications and Reminders
       notification_window_handle_notification(&e->sys_notification);
-      return;
-
-    case PEBBLE_TIMELINE_PEEK_EVENT:
-      timeline_peek_handle_peek_event(&e->timeline_peek);
       return;
 
     case PEBBLE_BLOBDB_EVENT: {

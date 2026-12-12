@@ -44,3 +44,11 @@ void PBL_WEAK timeline_peek_prefs_set_before_time(uint16_t before_time_m) {
 
 void PBL_WEAK peek_animations_draw_timeline_speed_lines(GContext *ctx, GPoint offset) {
 }
+
+PBL_WEAK struct observers timeline_peek_observers;
+
+void PBL_WEAK timeline_peek_get_state(struct timeline_peek_state *state) {
+  *state = (struct timeline_peek_state){
+    .item_id = UUID_INVALID,
+  };
+}

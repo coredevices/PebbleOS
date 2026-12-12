@@ -62,7 +62,6 @@ typedef enum {
   //! event_queue_cleanup_and_reset().
   PEBBLE_APP_OUTBOX_MSG_EVENT,
   PEBBLE_APP_GLANCE_EVENT,
-  PEBBLE_TIMELINE_PEEK_EVENT,
 
   PEBBLE_NUM_EVENTS
 } PebbleEventType;
@@ -130,18 +129,6 @@ typedef struct PBL_PACKED PebbleAppGlanceEvent {
   Uuid *app_uuid;
 } PebbleAppGlanceEvent;
 
-typedef struct PBL_PACKED {
-  TimelineItemId *item_id;
-  TimelinePeekTimeType time_type : 8;
-  uint8_t num_concurrent;
-  bool is_first_event;
-  bool is_future_empty;
-} PebbleTimelinePeekEvent;
-
-#if !__clang__
-static_assert(sizeof(PebbleTimelinePeekEvent) == 8, "PebbleTimelinePeekEvent size mismatch.");
-#endif
-
 typedef struct PBL_PACKED PBL_ALIGNED(sizeof(void *)) {
   union PBL_PACKED {
     PebbleButtonEvent button;
@@ -155,7 +142,6 @@ typedef struct PBL_PACKED PBL_ALIGNED(sizeof(void *)) {
     PebbleAppFocusEvent app_focus;
     PebbleBlobDBEvent blob_db;
     PebbleAppGlanceEvent app_glance;
-    PebbleTimelinePeekEvent timeline_peek;
   };
   PebbleTaskBitset task_mask; // 1 == filter out, 0 == leave in
   // NOTE: we put this 8 bit field at the end so that we can pack this structure and still keep the

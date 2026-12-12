@@ -330,9 +330,6 @@ static void *prv_buffer_slot(PebbleEvent *event) {
     case PEBBLE_APP_GLANCE_EVENT:
       return &event->app_glance.app_uuid;
 
-    case PEBBLE_TIMELINE_PEEK_EVENT:
-      return &event->timeline_peek.item_id;
-
     default:
       break; // Nothing to do!
   }

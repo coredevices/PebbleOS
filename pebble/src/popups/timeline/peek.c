@@ -563,13 +563,15 @@ void timeline_peek_set_enabled(bool enabled) {
   timeline_peek_set_visible(enabled, true /* animated */);
 }
 
-void timeline_peek_handle_peek_event(PebbleTimelinePeekEvent *event) {
+void timeline_peek_handle_peek_changed(void) {
+  struct timeline_peek_state state;
+  timeline_peek_get_state(&state);
   TimelinePeek *peek = &s_peek;
-  peek->future_empty = event->is_future_empty;
+  peek->future_empty = state.is_future_empty;
   bool show = false;
   bool started = false;
-  if (event->item_id != nullptr) {
-    switch (event->time_type) {
+  if (!uuid_is_invalid(&state.item_id)) {
+    switch (state.time_type) {
       case TimelinePeekTimeType_None:
       case TimelinePeekTimeType_SomeTimeNext:
       case TimelinePeekTimeType_WillEnd:
@@ -585,13 +587,13 @@ void timeline_peek_handle_peek_event(PebbleTimelinePeekEvent *event) {
   }
   TimelineItem item = {};
   if (show) {
-    const int rv = pin_db_get(event->item_id, &item);
+    const int rv = pin_db_get(&state.item_id, &item);
     // We failed to read the pin since it may have been deleted immediately. We will probably
     // momentarily recover from another peek event resulting from the delete.
     show = (rv == 0);
   }
   if (show) {
-    timeline_peek_set_item(&item, started, event->num_concurrent, event->is_first_event,
+    timeline_peek_set_item(&item, started, state.num_concurrent, state.is_first_event,
                            true /* animated */);
   } else {
     timeline_peek_set_item(nullptr, false /* started */, 0 /* num_concurrent */,
