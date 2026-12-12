@@ -3,10 +3,9 @@
 
 #include <pbl/logging/logging.h>
 
-#include <pebble/applib/event_service_client.h>
 #include <pebble/applib/ui/speaker.h>
-#include <pebble/core/events.h>
 #include <pebble/process_state/app_state/app_state.h>
+#include <pebble/services/speaker/speaker_service.h>
 #include <pebble/syscall/syscall.h>
 
 bool speaker_play_notes(const SpeakerNote *notes, uint32_t num_notes, uint8_t volume) {
@@ -69,31 +68,33 @@ bool speaker_play_tracks(const SpeakerTrack *tracks, uint32_t num_tracks, uint8_
   return sys_speaker_play_tracks(tracks, num_tracks, 0 /* SpeakerPriorityApp */, volume);
 }
 
-static void prv_finish_event_handler(PebbleEvent *e, void *context) {
+static void prv_finish_handler(void *data, void *context) {
   SpeakerFinishedCallback cb = app_state_get_speaker_finish_handler();
   if (cb == nullptr) {
     return;
   }
-  cb((SpeakerFinishReason)e->speaker.finish_reason, app_state_get_speaker_finish_ctx());
+  cb((SpeakerFinishReason)(uintptr_t)data, app_state_get_speaker_finish_ctx());
 }
 
 void speaker_set_finish_callback(SpeakerFinishedCallback cb, void *ctx) {
-  EventServiceInfo *info = app_state_get_speaker_finish_event_info();
+  struct observer *observer = app_state_get_speaker_finish_observer();
   SpeakerFinishedCallback prev = app_state_get_speaker_finish_handler();
 
   if (cb) {
     app_state_set_speaker_finish_handler(cb);
     app_state_set_speaker_finish_ctx(ctx);
     if (prev == nullptr) {
-      // First registration — subscribe and tell the service to post events.
-      info->type = PEBBLE_SPEAKER_EVENT;
-      info->handler = prv_finish_event_handler;
-      event_service_client_subscribe(info);
+      // First registration — observe and tell the service to notify.
+      *observer = (struct observer){
+        .observers = &speaker_finish_observers,
+        .fn = prv_finish_handler,
+      };
+      observer_add(observer);
       sys_speaker_register_finish();
     }
   } else {
     if (prev != nullptr) {
-      event_service_client_unsubscribe(info);
+      observer_remove(observer);
     }
     app_state_set_speaker_finish_handler(nullptr);
     app_state_set_speaker_finish_ctx(nullptr);

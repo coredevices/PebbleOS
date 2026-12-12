@@ -107,7 +107,7 @@ typedef struct {
 
   SpeakerFinishedCallback speaker_finish_handler;
   void *speaker_finish_ctx;
-  EventServiceInfo speaker_finish_event_info;
+  struct observer speaker_finish_observer;
 
 #ifdef CONFIG_TOUCH
   RecognizerList recognizer_list;
@@ -522,8 +522,8 @@ void app_state_set_speaker_finish_ctx(void *ctx) {
   s_app_state_ptr->speaker_finish_ctx = ctx;
 }
 
-EventServiceInfo *app_state_get_speaker_finish_event_info(void) {
-  return &s_app_state_ptr->speaker_finish_event_info;
+struct observer *app_state_get_speaker_finish_observer(void) {
+  return &s_app_state_ptr->speaker_finish_observer;
 }
 
 GBitmap *app_state_legacy2_get_2bit_framebuffer(void) {

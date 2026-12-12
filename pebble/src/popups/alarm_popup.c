@@ -31,8 +31,6 @@
 #ifdef CONFIG_SPEAKER
 #include <time.h>
 
-#include <pebble/applib/event_service_client.h>
-#include <pebble/core/events.h>
 #include <pebble/services/alarms/alarm_tones.h>
 #include <pebble/services/notifications/alerts_preferences_private.h>
 #include <pebble/services/speaker/speaker_finish_reason.h>
@@ -108,7 +106,7 @@ typedef struct {
   bool sound_driven_by_vibe_timer;
   const SpeakerNote *sound_notes;
   uint32_t sound_count;
-  EventServiceInfo speaker_event_info;
+  struct observer speaker_finish_observer;
 #endif
 } AlarmPopupData;
 
@@ -149,18 +147,15 @@ static void prv_play_sound_loop_iteration(void) {
                                 SpeakerPriorityCritical, ALARM_SPEAKER_VOLUME);
 }
 
-static void prv_handle_speaker_event(PebbleEvent *e, void *context) {
+static void prv_handle_speaker_finish(void *data, void *context) {
   if (!s_alarm_popup_data || !s_alarm_popup_data->sound_active) {
-    return;
-  }
-  if (e->speaker.type != SpeakerEventFinished) {
     return;
   }
   if (s_alarm_popup_data->sound_driven_by_vibe_timer) {
     // Replays are issued from the vibe timer; ignore Done/Preempted here.
     return;
   }
-  if ((SpeakerFinishReason)e->speaker.finish_reason == SpeakerFinishReasonDone) {
+  if ((SpeakerFinishReason)(uintptr_t)data == SpeakerFinishReasonDone) {
     // Sound-only mode: alarm rings continuously until dismiss/snooze/timeout.
     prv_play_sound_loop_iteration();
   }
@@ -181,11 +176,11 @@ static void prv_start_sound(AlarmId id, bool vibe_driving_loop) {
     return;
   }
 
-  s_alarm_popup_data->speaker_event_info = (EventServiceInfo){
-    .type = PEBBLE_SPEAKER_EVENT,
-    .handler = prv_handle_speaker_event,
+  s_alarm_popup_data->speaker_finish_observer = (struct observer){
+    .observers = &speaker_finish_observers,
+    .fn = prv_handle_speaker_finish,
   };
-  event_service_client_subscribe(&s_alarm_popup_data->speaker_event_info);
+  observer_add(&s_alarm_popup_data->speaker_finish_observer);
   speaker_service_register_finish(PebbleTask_Main);
 
   // Only piggyback on the vibe outer timer when the selected tone has been
@@ -214,7 +209,7 @@ static void prv_stop_sound(void) {
   // out before stop() generates one.
   s_alarm_popup_data->sound_active = false;
   speaker_service_stop();
-  event_service_client_unsubscribe(&s_alarm_popup_data->speaker_event_info);
+  observer_remove(&s_alarm_popup_data->speaker_finish_observer);
 }
 #endif // CONFIG_SPEAKER
 

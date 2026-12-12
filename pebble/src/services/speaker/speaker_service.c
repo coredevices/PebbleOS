@@ -3,6 +3,8 @@
 
 #include <pebble/services/speaker/speaker_service.h>
 
+OBSERVERS_DEFINE(speaker_finish_observers);
+
 #ifdef CONFIG_SPEAKER
 
 #include "pcm_stream.h"
@@ -25,7 +27,6 @@
 #include <pbl/util/math.h>
 #include <pbl/util/size.h>
 
-#include <pebble/core/events.h>
 #include <pebble/services/notifications/alerts_preferences.h>
 #include <pebble/services/notifications/do_not_disturb.h>
 #include <pebble/services/speaker/note_sequence.h>
@@ -409,14 +410,7 @@ static void prv_post_finish_event(SpeakerFinishReason reason) {
   if (!s_state.finish_enabled) {
     return;
   }
-  PebbleEvent e = {
-    .type = PEBBLE_SPEAKER_EVENT,
-    .speaker = {
-      .type = SpeakerEventFinished,
-      .finish_reason = (uint8_t)reason,
-    },
-  };
-  event_put(&e);
+  observers_notify(&speaker_finish_observers, (void *)(uintptr_t)reason);
 }
 
 //! Caller must hold s_lock. PebbleTask_Unknown keeps the current owner.
