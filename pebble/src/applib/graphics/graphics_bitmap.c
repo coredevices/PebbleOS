@@ -12,8 +12,9 @@
 #include <pebble/applib/graphics/graphics_private.h>
 #include <pebble/applib/graphics/raw_image.h>
 
-void graphics_draw_bitmap_in_rect_processed(GContext *ctx, const GBitmap *src_bitmap,
-                                            const GRect *rect_ref, GBitmapProcessor *processor) {
+void graphics_draw_bitmap_in_rect_processed_internal(GContext *ctx, const GBitmap *src_bitmap,
+                                                     const GRect *rect_ref,
+                                                     GBitmapProcessor *processor) {
   if (!ctx || ctx->lock || !rect_ref) {
     return;
   }
@@ -70,14 +71,6 @@ call_processor_post_function_and_return:
   }
 }
 
-void graphics_draw_bitmap_in_rect(GContext *ctx, const GBitmap *src_bitmap, const GRect *rect_ref) {
-  graphics_draw_bitmap_in_rect_processed(ctx, src_bitmap, rect_ref, nullptr);
-}
-
-void graphics_draw_bitmap_in_rect_by_value(GContext *ctx, const GBitmap *src_bitmap, GRect rect) {
-  graphics_draw_bitmap_in_rect_processed(ctx, src_bitmap, &rect, nullptr);
-}
-
 typedef struct DivResult {
   int32_t quot;
   int32_t rem;
@@ -96,15 +89,15 @@ static DivResult polar_div(int32_t numer, int32_t denom) {
 }
 
 #if PBL_BW
-PBL_T_STATIC bool get_bitmap_bit(GBitmap *bmp, int x, int y) {
+PBL_T_STATIC bool get_bitmap_bit(const GBitmap *bmp, int x, int y) {
   int byte_num = y * bmp->row_size_bytes + x / 8;
   int bit_num = x % 8;
   uint8_t byte = ((uint8_t *)(bmp->addr))[byte_num];
   return (byte & (1 << bit_num)) ? 1 : 0;
 }
 #elif PBL_COLOR
-PBL_T_STATIC GColor get_bitmap_color(GBitmap *bmp, int x, int y) {
-  const GBitmapFormat format = gbitmap_get_format(bmp);
+PBL_T_STATIC GColor get_bitmap_color(const GBitmap *bmp, int x, int y) {
+  const GBitmapFormat format = gbitmap_get_format_raw(bmp);
   const GBitmapDataRowInfo row_info = gbitmap_get_data_row_info(bmp, y);
   const uint8_t *src = row_info.data;
   const uint8_t src_bpp = gbitmap_get_bits_per_pixel(format);
@@ -130,7 +123,8 @@ PBL_T_STATIC GColor get_bitmap_color(GBitmap *bmp, int x, int y) {
 static bool prv_draw_rotated_8bit(GBitmap *dest, const GBitmap *src, GRect clip, GPoint src_ic,
                                   GPoint dest_ic, int32_t cos_value, int32_t sin_value,
                                   GCompOp op) {
-  if (gbitmap_get_format(src) != GBitmapFormat8Bit || (op != GCompOpAssign && op != GCompOpSet) ||
+  if (gbitmap_get_format_raw(src) != GBitmapFormat8Bit ||
+      (op != GCompOpAssign && op != GCompOpSet) ||
       (dest->info.format != GBitmapFormat8Bit && dest->info.format != GBitmapFormat8BitCircular)) {
     return false;
   }
@@ -178,17 +172,18 @@ static bool prv_draw_rotated_8bit(GBitmap *dest, const GBitmap *src, GRect clip,
 }
 #endif
 
-void graphics_draw_rotated_bitmap(GContext *ctx, GBitmap *src, GPoint src_ic, int rotation,
-                                  GPoint dest_ic) {
+void graphics_draw_rotated_bitmap_internal(GContext *ctx, const GBitmap *src, GPoint src_ic,
+                                           int rotation, GPoint dest_ic) {
   PBL_ASSERTN(ctx);
   if (rotation == 0) {
-    graphics_draw_bitmap_in_rect(
+    graphics_draw_bitmap_in_rect_processed_internal(
         ctx, src,
-        &(GRect){.origin = {dest_ic.x - src_ic.x, dest_ic.y - src_ic.y}, .size = src->bounds.size});
+        &(GRect){.origin = {dest_ic.x - src_ic.x, dest_ic.y - src_ic.y}, .size = src->bounds.size},
+        nullptr);
     return;
   }
 
-  GBitmap *dest_bitmap = graphics_capture_frame_buffer(ctx);
+  GBitmap *dest_bitmap = graphics_capture_frame_buffer_native(ctx);
   if (dest_bitmap == nullptr) {
     return;
   }
@@ -269,7 +264,7 @@ void graphics_draw_rotated_bitmap(GContext *ctx, GBitmap *src, GPoint src_ic, in
 #if PBL_COLOR
   if (prv_draw_rotated_8bit(dest_bitmap, src, dest_clip, src_ic, dest_ic, cos_value, sin_value,
                             compositing_mode)) {
-    graphics_release_frame_buffer(ctx, dest_bitmap);
+    graphics_release_frame_buffer_native(ctx, dest_bitmap);
     return;
   }
 #endif
@@ -376,5 +371,5 @@ void graphics_draw_rotated_bitmap(GContext *ctx, GBitmap *src, GPoint src_ic, in
 
   // Restore context color
   ctx->draw_state.stroke_color = ctx_color;
-  graphics_release_frame_buffer(ctx, dest_bitmap);
+  graphics_release_frame_buffer_native(ctx, dest_bitmap);
 }

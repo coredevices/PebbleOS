@@ -4,7 +4,6 @@
 #include <string.h>
 
 #include <pbl/kernel/assert.h>
-#include <pbl/util/bitops.h>
 #include <pbl/util/math.h>
 #include <pbl/util/testing.h>
 
@@ -15,8 +14,6 @@
 #include <pebble/applib/graphics/graphics_private.h>
 #include <pebble/applib/graphics/graphics_private_raw.h>
 #include <pebble/applib/graphics/raw_image.h>
-#include <pebble/process_management/process_manager.h>
-#include <pebble/process_state/app_state/app_state.h>
 
 #if !defined(__clang__)
 #pragma GCC optimize("O3")
@@ -390,24 +387,6 @@ PBL_T_STATIC void prv_draw_round_rect_stroked(GContext *ctx, const GRect *rect, 
   prv_draw_round_rect(ctx, rect, radius);
 }
 
-static void prv_graphics_convert_8_bit_to_1_bit(const GBitmap *from, GBitmap *to) {
-  const GRect bounds = from->bounds;
-  uint8_t *to_buffer = (uint8_t *)to->addr;
-
-  const int y_start = bounds.origin.y;
-  const int y_end = y_start + bounds.size.h;
-  const int x_start = bounds.origin.x;
-  const int x_end = x_start + bounds.size.w;
-
-  for (int y = y_start; y < y_end; ++y) {
-    int to_idx_base = y * to->row_size_bytes;
-    uint8_t *line = to_buffer + to_idx_base;
-    for (int x = x_start; x < x_end; ++x) {
-      pbl_bitset8_clear(line, x);
-    }
-  }
-}
-
 void graphics_draw_round_rect(GContext *ctx, const GRect *rect, uint16_t radius) {
   PBL_ASSERTN(ctx);
   if (!rect || ctx->lock) {
@@ -450,25 +429,6 @@ void graphics_draw_round_rect_by_value(GContext *ctx, GRect rect, uint16_t radiu
   graphics_draw_round_rect(ctx, &rect, radius);
 }
 
-void graphics_context_init(GContext *context, FrameBuffer *framebuffer,
-                           GContextInitializationMode init_mode) {
-  PBL_ASSERTN(context);
-  PBL_ASSERTN(framebuffer);
-
-  *context = (GContext){
-    // For apps, this is run before the app has a chance to run, so there's no concern here of the
-    // app changing its framebuffer size.
-    .dest_bitmap = framebuffer_get_as_bitmap(framebuffer, &framebuffer->size),
-    .parent_framebuffer = framebuffer,
-    .parent_framebuffer_vertical_offset = 0,
-    .lock = false
-  };
-
-  text_resources_reset_cache(&context->font_cache);
-
-  graphics_context_set_default_drawing_state(context, init_mode);
-}
-
 void graphics_context_set_default_drawing_state(GContext *ctx,
                                                 GContextInitializationMode init_mode) {
   PBL_ASSERTN(ctx);
@@ -483,7 +443,7 @@ void graphics_context_set_default_drawing_state(GContext *ctx,
     .clip_box = bitmap->bounds,
     .drawing_box = bitmap->bounds,
 #if PBL_COLOR
-    .antialiased = !process_manager_compiled_with_legacy2_sdk(),
+    .antialiased = true,
 #endif
     .stroke_width = 1,
     .draw_implementation = &g_default_draw_implementation,
@@ -629,7 +589,7 @@ bool graphics_frame_buffer_is_captured(GContext *ctx) {
   return ctx->lock;
 }
 
-GBitmap *graphics_capture_frame_buffer_format(GContext *ctx, GBitmapFormat format) {
+PBL_T_MOCKABLE GBitmap *graphics_capture_frame_buffer_native(GContext *ctx) {
   PBL_ASSERTN(ctx);
   if (ctx->lock) {
     APP_LOG(APP_LOG_LEVEL_WARNING,
@@ -637,66 +597,20 @@ GBitmap *graphics_capture_frame_buffer_format(GContext *ctx, GBitmapFormat forma
             "graphics_release_frame_buffer has been called.");
     return nullptr;
   }
-  ctx->lock = true;
-
   GBitmap *native = graphics_context_get_bitmap(ctx);
-
-  if (format == native->info.format) {
-    return native;
+  if (native->info.format != GBITMAP_NATIVE_FORMAT) {
+    return nullptr;
   }
-
-  GBitmap *result = nullptr;
-  if (format == GBitmapFormat1Bit && native->info.format == GBitmapFormat8Bit) {
-    // Create a new blank gbitmap in the correct format.
-    const GBitmap *native_framebuffer = graphics_context_get_bitmap(ctx);
-
-    if (process_manager_compiled_with_legacy2_sdk()) {
-      result = app_state_legacy2_get_2bit_framebuffer();
-    } else {
-      result = gbitmap_create_blank(native_framebuffer->bounds.size, GBitmapFormat1Bit);
-    }
-
-    if (result) {
-      prv_graphics_convert_8_bit_to_1_bit(native_framebuffer, result);
-    }
-  }
-
-  if (!result) {
-    ctx->lock = false;
-  }
-
-  return result;
+  ctx->lock = true;
+  return native;
 }
 
-GBitmap *graphics_capture_frame_buffer_2bit(GContext *ctx) {
-  return graphics_capture_frame_buffer_format(ctx, GBitmapFormat1Bit);
-}
-
-PBL_T_MOCKABLE GBitmap *graphics_capture_frame_buffer(GContext *ctx) {
+PBL_T_MOCKABLE bool graphics_release_frame_buffer_native(GContext *ctx, GBitmap *buffer) {
   PBL_ASSERTN(ctx);
-  return graphics_capture_frame_buffer_format(ctx, GBITMAP_NATIVE_FORMAT);
-}
-
-PBL_T_MOCKABLE bool graphics_release_frame_buffer(GContext *ctx, GBitmap *buffer) {
-  PBL_ASSERTN(ctx);
-  GBitmap *native_framebuffer = graphics_context_get_bitmap(ctx);
-  if (gbitmap_get_format(buffer) != GBITMAP_NATIVE_FORMAT) {
-    ctx->lock = false;
-    bitblt_bitmap_into_bitmap(native_framebuffer, buffer, GPointZero, GCompOpAssign, GColorWhite);
-    framebuffer_dirty_all(ctx->parent_framebuffer);
-
-    // Don't destroy the bitmap we got from app_state_legacy2_get_2bit_framebuffer()
-    if (!process_manager_compiled_with_legacy2_sdk()) {
-      gbitmap_destroy(buffer);
-    }
-    return true;
+  if (buffer != graphics_context_get_bitmap(ctx)) {
+    return false;
   }
-
-  if (buffer == native_framebuffer) {
-    ctx->lock = false;
-    framebuffer_dirty_all(ctx->parent_framebuffer);
-    return true;
-  }
-
-  return false;
+  ctx->lock = false;
+  framebuffer_dirty_all(ctx->parent_framebuffer);
+  return true;
 }

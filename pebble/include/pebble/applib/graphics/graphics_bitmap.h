@@ -52,3 +52,14 @@ void graphics_draw_bitmap_in_rect(GContext *ctx, const GBitmap *bitmap, const GR
 //! @param dest_ic Where to draw the instance center of the rotated bitmap in the context.
 void graphics_draw_rotated_bitmap(GContext *ctx, GBitmap *src, GPoint src_ic, int rotation,
                                   GPoint dest_ic);
+
+//! @internal
+//! graphics_draw_bitmap_in_rect_processed() for bitmaps of the current version only.
+void graphics_draw_bitmap_in_rect_processed_internal(GContext *ctx, const GBitmap *bitmap,
+                                                     const GRect *rect,
+                                                     GBitmapProcessor *processor);
+
+//! @internal
+//! graphics_draw_rotated_bitmap() for bitmaps of the current version only.
+void graphics_draw_rotated_bitmap_internal(GContext *ctx, const GBitmap *src, GPoint src_ic,
+                                           int rotation, GPoint dest_ic);

@@ -88,7 +88,7 @@ void bitblt_bitmap_into_bitmap_tiled_palette_to_1bit(GBitmap *dest_bitmap,
 
   const GColor *palette = src_bitmap->palette;
   const uint8_t *src = src_bitmap->addr;
-  const uint8_t src_bpp = gbitmap_get_bits_per_pixel(gbitmap_get_format(src_bitmap));
+  const uint8_t src_bpp = gbitmap_get_bits_per_pixel(gbitmap_get_format_raw(src_bitmap));
   const uint8_t src_palette_size = 1 << src_bpp;
   PBL_ASSERTN(src_palette_size <= MAX_SUPPORTED_PALETTE_ENTRIES);
   // The bitblt loops:
@@ -155,8 +155,8 @@ void bitblt_bitmap_into_bitmap_tiled(GBitmap *dest_bitmap, const GBitmap *src_bi
     return;
   }
 
-  GBitmapFormat src_fmt = gbitmap_get_format(src_bitmap);
-  GBitmapFormat dest_fmt = gbitmap_get_format(dest_bitmap);
+  GBitmapFormat src_fmt = gbitmap_get_format_raw(src_bitmap);
+  GBitmapFormat dest_fmt = gbitmap_get_format_raw(dest_bitmap);
   if (dest_fmt != GBitmapFormat1Bit) {
     return;
   }

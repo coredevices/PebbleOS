@@ -1367,7 +1367,30 @@ bool grect_overlaps_grect(const GRect *r1, const GRect *r2);
 BitmapInfo gbitmap_get_info(const GBitmap *bitmap);
 
 //! @internal
+//! A bitmap the drawing code can take as it is: the bitmap itself, or a copy in @p copy of one
+//! of a 2.x app or without a version, made 1-bit.
+const GBitmap *gbitmap_normalize(const GBitmap *bitmap, GBitmap *copy);
+
+//! @internal
 uint8_t gbitmap_get_palette_size(GBitmapFormat format);
+
+//! @internal
+//! Format of a bitmap as stored, without the compatibility rules of gbitmap_get_format().
+GBitmapFormat gbitmap_get_format_raw(const GBitmap *bitmap);
+
+//! @internal
+bool gbitmap_format_is_supported(GSize size, GBitmapFormat format);
+
+//! @internal
+bool gbitmap_format_is_palettized(GBitmapFormat format);
+
+//! @internal
+//! Allocates zeroed pixel data of the given size and format, and sets up the bitmap for it.
+bool gbitmap_alloc_data(GBitmap *bitmap, GSize size, GBitmapFormat format);
+
+//! @internal
+//! Allocates a zeroed palette for the format of the bitmap.
+bool gbitmap_alloc_palette(GBitmap *bitmap);
 
 //! @internal
 typedef struct GRange {

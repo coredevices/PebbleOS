@@ -48,7 +48,7 @@ void bitblt_bitmap_into_bitmap_tiled_palette_to_8bit(GBitmap *dest_bitmap,
   const int16_t src_begin_y = src_bitmap->bounds.origin.y;
   const int16_t src_end_y = grect_get_max_y(&src_bitmap->bounds);
 
-  const uint8_t src_bpp = gbitmap_get_bits_per_pixel(gbitmap_get_format(src_bitmap));
+  const uint8_t src_bpp = gbitmap_get_bits_per_pixel(gbitmap_get_format_raw(src_bitmap));
   const GColor *palette = src_bitmap->palette;
 
   int16_t src_y = src_begin_y + src_origin_offset.y;
@@ -405,7 +405,7 @@ void bitblt_bitmap_into_bitmap_tiled(GBitmap *dest_bitmap, const GBitmap *src_bi
     return;
   }
 
-  GBitmapFormat src_fmt = gbitmap_get_format(src_bitmap);
+  GBitmapFormat src_fmt = gbitmap_get_format_raw(src_bitmap);
   // Don't use gbitmap_get_format on dest_bitmap since it's always of known origin.
   // In the case of a Legacy2 app, we have a 1-bit src going into an 8-bit dest and do not
   // want to override the destination's format

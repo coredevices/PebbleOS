@@ -5,20 +5,14 @@
 #include <string.h>
 
 #include <pbl/drivers/display.h>
-#include <pbl/kernel/assert.h>
-#include <pbl/logging/logging.h>
 #include <pbl/util/math.h>
 #include <pbl/util/testing.h>
 
-#include <applib/applib_malloc.auto.h>
 #include <pebble/applib/applib_resource_private.h>
 #include <pebble/applib/graphics/gbitmap_pbi.h>
-#include <pebble/applib/graphics/gbitmap_png.h>
 #include <pebble/applib/graphics/graphics.h>
 #include <pebble/applib/graphics/gtypes.h>
 #include <pebble/gdraw/alloc.h>
-#include <pebble/process_state/app_state/app_state.h>
-#include <pebble/syscall/syscall.h>
 
 uint8_t gbitmap_get_bits_per_pixel(GBitmapFormat format) {
   switch (format) {
@@ -63,34 +57,6 @@ uint16_t gbitmap_format_get_row_size_bytes(int16_t width, GBitmapFormat format) 
       return 0; // variable width
   }
   return 0;
-}
-
-static GBitmap *prv_allocate_gbitmap(void) {
-  if (process_manager_compiled_with_legacy2_sdk()) {
-    return (GBitmap *)applib_type_zalloc(GBitmapLegacy2);
-  }
-  return applib_type_zalloc(GBitmap);
-}
-
-static size_t prv_gbitmap_size(void) {
-  if (process_manager_compiled_with_legacy2_sdk()) {
-    return applib_type_size(GBitmapLegacy2);
-  }
-  return applib_type_size(GBitmap);
-}
-
-static void prv_init_gbitmap_version(GBitmap *bitmap) {
-  if (process_manager_compiled_with_legacy2_sdk()) {
-    bitmap->info.version = GBITMAP_VERSION_0;
-  }
-  bitmap->info.version = GBITMAP_VERSION_CURRENT;
-}
-
-uint8_t gbitmap_get_version(const GBitmap *bitmap) {
-  if (process_manager_compiled_with_legacy2_sdk()) {
-    return GBITMAP_VERSION_0;
-  }
-  return bitmap->info.version;
 }
 
 // indirection to allow conditional mocking in unit-tests
@@ -138,7 +104,7 @@ PBL_T_MOCKABLE GBitmapDataRowInfo gbitmap_get_data_row_info(const GBitmap *bitma
 void gbitmap_init_with_data(GBitmap *bitmap, const uint8_t *data) {
   BitmapData *bitmap_data = (BitmapData *)data;
 
-  memset(bitmap, 0, prv_gbitmap_size());
+  memset(bitmap, 0, sizeof(*bitmap));
 
   bitmap->row_size_bytes = bitmap_data->row_size_bytes;
   bitmap->info_flags = bitmap_data->info_flags;
@@ -157,10 +123,12 @@ void gbitmap_init_with_data(GBitmap *bitmap, const uint8_t *data) {
   bitmap->bounds.size.w = bitmap_data->width;
   bitmap->bounds.size.h = bitmap_data->height;
 
-  bitmap->info.format = gbitmap_get_format(bitmap);
+  // Bitmaps of version 0 have no format
+  if (bitmap->info.version == GBITMAP_VERSION_0) {
+    bitmap->info.format = GBitmapFormat1Bit;
+  }
 
-  if (gbitmap_get_palette_size(gbitmap_get_format(bitmap)) > 0) {
-    PBL_ASSERTN(!process_manager_compiled_with_legacy2_sdk());
+  if (gbitmap_get_palette_size(bitmap->info.format) > 0) {
     // Palette is positioned right after the pixel data
     bitmap->palette =
         (GColor *)(bitmap_data->data + (bitmap->row_size_bytes * bitmap->bounds.size.h));
@@ -170,20 +138,11 @@ void gbitmap_init_with_data(GBitmap *bitmap, const uint8_t *data) {
 
   bitmap->addr = bitmap_data->data;
 
-  // Anything (not Legacy2) being loaded in this manner is being converted to the latest version.
-  prv_init_gbitmap_version(bitmap);
-}
-
-GBitmap *gbitmap_create_with_data(const uint8_t *data) {
-  GBitmap *bitmap = prv_allocate_gbitmap();
-  if (bitmap) {
-    gbitmap_init_with_data(bitmap, data);
-  }
-  return bitmap;
+  bitmap->info.version = GBITMAP_VERSION_CURRENT;
 }
 
 void gbitmap_init_as_sub_bitmap(GBitmap *sub_bitmap, const GBitmap *base_bitmap, GRect sub_rect) {
-  if (gbitmap_get_version(base_bitmap) == GBITMAP_VERSION_0) {
+  if (base_bitmap->info.version == GBITMAP_VERSION_0) {
     GBitmapLegacy2 *legacy_bitmap = (GBitmapLegacy2 *)sub_bitmap;
     *legacy_bitmap = *(GBitmapLegacy2 *)base_bitmap;
     // it's the responsibility of the parent bitmap to free the underlying data
@@ -198,16 +157,7 @@ void gbitmap_init_as_sub_bitmap(GBitmap *sub_bitmap, const GBitmap *base_bitmap,
   sub_bitmap->bounds = sub_rect;
 }
 
-GBitmap *gbitmap_create_as_sub_bitmap(const GBitmap *base_bitmap, GRect sub_rect) {
-  GBitmap *bitmap = prv_allocate_gbitmap();
-  if (bitmap) {
-    gbitmap_init_as_sub_bitmap(bitmap, base_bitmap, sub_rect);
-  }
-  return bitmap;
-}
-
 static GColor *prv_allocate_palette(GBitmapFormat format) {
-  PBL_ASSERTN(!process_manager_compiled_with_legacy2_sdk());
   GColor *palette = nullptr;
   uint8_t palette_size = gbitmap_get_palette_size(format);
   if (palette_size > 0) {
@@ -229,7 +179,7 @@ PBL_T_STATIC size_t prv_gbitmap_size_for_data(GSize size, GBitmapFormat format) 
   return gbitmap_format_get_row_size_bytes(size.w, format) * size.h;
 }
 
-static bool prv_gbitmap_allocate_data_for_size(GBitmap *bitmap, GSize size, GBitmapFormat format) {
+bool gbitmap_alloc_data(GBitmap *bitmap, GSize size, GBitmapFormat format) {
   if (!bitmap) {
     return false;
   }
@@ -237,7 +187,7 @@ static bool prv_gbitmap_allocate_data_for_size(GBitmap *bitmap, GSize size, GBit
   bitmap->row_size_bytes = gbitmap_format_get_row_size_bytes(size.w, format);
   bitmap->bounds.size.w = size.w;
   bitmap->bounds.size.h = size.h;
-  prv_init_gbitmap_version(bitmap);
+  bitmap->info.version = GBITMAP_VERSION_CURRENT;
   bitmap->info.format = format;
 
   const size_t data_size = prv_gbitmap_size_for_data(size, format);
@@ -250,19 +200,7 @@ static bool prv_gbitmap_allocate_data_for_size(GBitmap *bitmap, GSize size, GBit
   return false;
 }
 
-static GBitmap *prv_gbitmap_create_blank(GSize size, GBitmapFormat format) {
-  GBitmap *bitmap = prv_allocate_gbitmap();
-  if (bitmap) {
-    if (!prv_gbitmap_allocate_data_for_size(bitmap, size, format)) {
-      applib_free(bitmap);
-      return nullptr;
-    }
-  }
-
-  return bitmap;
-}
-
-static bool prv_platform_supports_format(GSize size, GBitmapFormat format) {
+bool gbitmap_format_is_supported(GSize size, GBitmapFormat format) {
   switch (format) {
 #if PBL_BW
     case GBitmapFormat1Bit:
@@ -291,206 +229,17 @@ static bool prv_platform_supports_format(GSize size, GBitmapFormat format) {
   }
 }
 
-static bool prv_is_palettized_format(GBitmapFormat format) {
+bool gbitmap_format_is_palettized(GBitmapFormat format) {
   return format >= GBitmapFormat1BitPalette && format <= GBitmapFormat4BitPalette;
 }
 
-PBL_T_STATIC GBitmap *prv_gbitmap_create_blank_internal_no_platform_checks(GSize size,
-                                                                           GBitmapFormat format) {
-  GBitmap *bitmap = prv_gbitmap_create_blank(size, format);
-
-  // If bitmap allocated and format requires a palette
-  if (bitmap && prv_is_palettized_format(format)) {
-    bitmap->palette = prv_allocate_palette(format);
-    if (bitmap->palette) {
-      bitmap->info.is_palette_heap_allocated = true;
-    } else {
-      gbitmap_destroy(bitmap);
-      bitmap = nullptr;
-    }
-  }
-
-  return bitmap;
-}
-
-GBitmap *gbitmap_create_blank(GSize size, GBitmapFormat format) {
-  if (process_manager_compiled_with_legacy2_sdk() && format != GBitmapFormat1Bit) {
-    return nullptr;
-  }
-
-  if (!prv_platform_supports_format(size, format)) {
-    return nullptr;
-  }
-
-  return prv_gbitmap_create_blank_internal_no_platform_checks(size, format);
-}
-
-GBitmapLegacy2 *gbitmap_create_blank_2bit(GSize size) {
-  return (GBitmapLegacy2 *)gbitmap_create_blank(size, GBitmapFormat1Bit);
-}
-
-GBitmap *gbitmap_create_blank_with_palette(GSize size, GBitmapFormat format, GColor *palette,
-                                           bool free_on_destroy) {
-  PBL_ASSERTN(!process_manager_compiled_with_legacy2_sdk());
-
-  if (!prv_platform_supports_format(size, format)) {
-    return nullptr;
-  }
-
-  if (!prv_is_palettized_format(format)) {
-    return nullptr;
-  }
-
-  GBitmap *bitmap = prv_gbitmap_create_blank(size, format);
-  if (bitmap) {
-    gbitmap_set_palette(bitmap, palette, free_on_destroy);
-  }
-
-  return bitmap;
-}
-
-// Adapted from http://aggregate.org/MAGIC/#Bit%20Reversal
-PBL_T_STATIC uint8_t prv_byte_reverse(uint8_t b) {
-  b = (b & 0xaa) >> 1 | (b & 0x55) << 1;
-  b = (b & 0xcc) >> 2 | (b & 0x33) << 2;
-  b = (b & 0xf0) >> 4 | (b & 0x0f) << 4;
-  return b;
-}
-
-GBitmap *gbitmap_create_palettized_from_1bit(const GBitmap *src_bitmap) {
-  PBL_ASSERTN(!process_manager_compiled_with_legacy2_sdk());
-  GBitmap *bitmap = nullptr;
-  if (src_bitmap && gbitmap_get_format(src_bitmap) == GBitmapFormat1Bit) {
-    // Allocate the full size of the image up until the end of the bounds.
-    // This eliminates edge cases where the bounds may start within a byte,
-    // and not enough space would be allocated. This allows us to do all copying
-    // from { 0, 0 } and simplifies copy.
-    GSize size = (GSize){
-      .w = src_bitmap->bounds.size.w + src_bitmap->bounds.origin.x,
-      .h = src_bitmap->bounds.size.h + src_bitmap->bounds.origin.y
-    };
-    bitmap = gbitmap_create_blank(size, GBitmapFormat1BitPalette);
-    if (bitmap) {
-      // Perform conversion
-      uint8_t *src_data = (uint8_t *)src_bitmap->addr;
-      uint8_t *dest_data = (uint8_t *)bitmap->addr;
-      for (int y = 0; y < bitmap->bounds.size.h; ++y) {
-        for (int b = 0; b < bitmap->row_size_bytes; ++b) {
-          int dest_idx = y * bitmap->row_size_bytes + b;
-          int src_idx = y * src_bitmap->row_size_bytes + b;
-          dest_data[dest_idx] = prv_byte_reverse(src_data[src_idx]);
-        }
-      }
-      bitmap->bounds = src_bitmap->bounds;
-      bitmap->palette[0] = GColorBlack;
-      bitmap->palette[1] = GColorWhite;
-    }
-  }
-  return bitmap;
-}
-
-bool gbitmap_init_with_resource(GBitmap *bitmap, uint32_t resource_id) {
-  ResAppNum app_resource_bank = sys_get_current_resource_num();
-  return gbitmap_init_with_resource_system(bitmap, app_resource_bank, resource_id);
-}
-
-GBitmap *gbitmap_create_with_resource(uint32_t resource_id) {
-  ResAppNum app_num = sys_get_current_resource_num();
-  return gbitmap_create_with_resource_system(app_num, resource_id);
-}
-
-GBitmap *gbitmap_create_with_resource_system(ResAppNum app_num, uint32_t resource_id) {
-  GBitmap *bitmap = prv_allocate_gbitmap();
-  if (!bitmap) {
-    return nullptr;
-  }
-
-  if (!gbitmap_init_with_resource_system(bitmap, app_num, resource_id)) {
-    applib_free(bitmap);
-    return nullptr;
-  }
-
-  return bitmap;
-}
-
-static bool prv_init_with_pbi_data(GBitmap *bitmap, uint8_t *data, size_t data_size,
-                                   bool is_builtin) {
-  // Initialize our metadata
-  gbitmap_init_with_data(bitmap, data);
-  if (is_builtin) {
-    // for builtin resources, we don't do the extra bitmap manipulation below.
-    return true;
-  }
-
-  // Verify the metadata is valid
-  const GBitmapFormat format = gbitmap_get_format(bitmap);
-  const size_t addr_offset = offsetof(BitmapData, data);
-  const uint32_t pixel_data_bytes = bitmap->row_size_bytes * bitmap->bounds.size.h;
-  const uint32_t required_total_size_bytes = addr_offset +                     // header size
-                                             pixel_data_bytes +                // pixel data
-                                             gbitmap_get_palette_size(format); // palette data
-
-  const uint32_t required_row_size_bits =
-      (bitmap->bounds.size.w * gbitmap_get_bits_per_pixel(format));
-  // Convert from 8 bits in a byte, taking care to round up to the next whole byte.
-  const uint32_t required_row_size_bytes = PBL_DIV_ROUND_UP(required_row_size_bits, 8);
-
-  if (data_size != required_total_size_bytes || required_row_size_bytes > bitmap->row_size_bytes) {
-    PBL_LOG_WRN("Bitmap metadata is inconsistent! data_size %u", (unsigned int)data_size);
-    PBL_LOG_WRN("format %u row_size_bytes %" PRIu16 " width %" PRId16 " height %" PRId16, format,
-                bitmap->row_size_bytes, bitmap->bounds.size.w, bitmap->bounds.size.h);
+bool gbitmap_alloc_palette(GBitmap *bitmap) {
+  bitmap->palette = prv_allocate_palette(bitmap->info.format);
+  if (!bitmap->palette) {
     return false;
   }
-
-  // Move the actual pixel data up to the front of the buffer.
-  // This way bitmap->addr points to the start of the buffer and can be directly freed.
-  memmove(data, data + addr_offset, data_size - addr_offset);
-  bitmap->addr = data;
-  bitmap->info.is_bitmap_heap_allocated = true;
-
-  // Move where the palette now points to, palette is positioned right after the pixel data
-  if (gbitmap_get_palette_size(format) > 0) {
-    bitmap->palette =
-        (GColor *)((uint8_t *)bitmap->addr + (bitmap->row_size_bytes * bitmap->bounds.size.h));
-  }
-
+  bitmap->info.is_palette_heap_allocated = true;
   return true;
-}
-
-bool gbitmap_init_with_resource_system(GBitmap *bitmap, ResAppNum app_num, uint32_t resource_id) {
-  if (!bitmap) {
-    return false;
-  }
-
-  memset(bitmap, 0, prv_gbitmap_size());
-
-  const size_t data_size = sys_resource_size(app_num, resource_id);
-  uint8_t *data = applib_resource_mmap_or_load(app_num, resource_id, 0, data_size, false);
-  if (!data) {
-    return false;
-  }
-
-  // Scan the resource data to see if it contains PNG data
-  if (gbitmap_png_data_is_png(data, data_size)) {
-    const bool result = gbitmap_init_with_png_data(bitmap, data, data_size);
-    // the actual pixels live uncompressed on the heap now, we can free the PNG data
-    applib_resource_munmap_or_free(data);
-    return result;
-  }
-
-  const bool mmapped = applib_resource_is_mmapped(data);
-  if (prv_init_with_pbi_data(bitmap, data, data_size, mmapped)) {
-    // in order to make memory-mapped bitmaps work, we need to decrement the reference counter
-    // when we destroy it. This case is different from a sub-bitmap that shares the bitmap
-    // data. We use .is_bitmap_heap_allocated=true here so that bitmap_deinit() can take care
-    // of it.
-    // As the pixel data is either memory-mapped or heap-allocated we always say "true"
-    bitmap->info.is_bitmap_heap_allocated = true;
-    return true;
-  } else {
-    applib_resource_munmap_or_free(data);
-    return false;
-  }
 }
 
 uint16_t gbitmap_get_bytes_per_row(const GBitmap *bitmap) {
@@ -500,21 +249,9 @@ uint16_t gbitmap_get_bytes_per_row(const GBitmap *bitmap) {
   return bitmap->row_size_bytes;
 }
 
-static bool prv_gbitmap_is_context(const GBitmap *bitmap) {
-  return (bitmap->addr == graphics_context_get_bitmap(app_state_get_graphics_context())->addr);
-}
-
-GBitmapFormat gbitmap_get_format(const GBitmap *bitmap) {
+GBitmapFormat gbitmap_get_format_raw(const GBitmap *bitmap) {
   if (!bitmap) {
     return GBitmapFormat1Bit;
-  }
-
-  if (process_manager_compiled_with_legacy2_sdk() ||
-      gbitmap_get_version(bitmap) == GBITMAP_VERSION_0) {
-    // If the bitmap is from the graphics context, return its format
-    // otherwise return the Legacy2 default 1-Bit format
-    // to support legacy applications that mis-set the format flags
-    return (prv_gbitmap_is_context(bitmap)) ? bitmap->info.format : GBitmapFormat1Bit;
   }
   return bitmap->info.format;
 }
@@ -537,7 +274,6 @@ void gbitmap_set_data(GBitmap *bitmap, uint8_t *data, GBitmapFormat format, uint
 }
 
 GColor *gbitmap_get_palette(const GBitmap *bitmap) {
-  PBL_ASSERTN(!process_manager_compiled_with_legacy2_sdk());
   if (!bitmap) {
     return nullptr;
   }
@@ -545,9 +281,8 @@ GColor *gbitmap_get_palette(const GBitmap *bitmap) {
 }
 
 void gbitmap_set_palette(GBitmap *bitmap, GColor *palette, bool free_on_destroy) {
-  PBL_ASSERTN(!process_manager_compiled_with_legacy2_sdk());
   if (bitmap && palette) {
-    if (gbitmap_get_info(bitmap).is_palette_heap_allocated) {
+    if (bitmap->info.is_palette_heap_allocated) {
       gdraw_free(bitmap->palette);
     }
     bitmap->palette = palette;
@@ -569,23 +304,13 @@ void gbitmap_set_bounds(GBitmap *bitmap, GRect bounds) {
 }
 
 void gbitmap_deinit(GBitmap *bitmap) {
-  if (gbitmap_get_info(bitmap).is_bitmap_heap_allocated) {
+  if (bitmap->info.is_bitmap_heap_allocated) {
     applib_resource_munmap_or_free(bitmap->addr);
   }
   bitmap->addr = nullptr;
 
-  if (!process_manager_compiled_with_legacy2_sdk()) {
-    if (gbitmap_get_info(bitmap).is_palette_heap_allocated) {
-      gdraw_free(bitmap->palette);
-    }
-    bitmap->palette = nullptr;
+  if (bitmap->info.is_palette_heap_allocated) {
+    gdraw_free(bitmap->palette);
   }
-}
-
-void gbitmap_destroy(GBitmap *bitmap) {
-  if (!bitmap) {
-    return;
-  }
-  gbitmap_deinit(bitmap);
-  applib_free(bitmap);
+  bitmap->palette = nullptr;
 }

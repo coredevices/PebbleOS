@@ -121,6 +121,7 @@ pebble_unit_test(test_kino_reel
     pebble/src/applib/ui/kino/kino_reel_gbitmap_sequence.c
     pebble/src/applib/ui/kino/kino_reel_custom.c
     pebble/src/applib/graphics/gbitmap.c
+    pebble/src/applib/graphics/gbitmap_sdk.c
     pebble/src/applib/graphics/gbitmap_sequence.c
     pebble/src/applib/graphics/gdraw_command.c
     pebble/src/applib/graphics/gdraw_command_list.c
@@ -138,6 +139,7 @@ pebble_unit_test(test_kino_player
   MODULES png gtypes
   SOURCES
     pebble/src/applib/graphics/gbitmap.c
+    pebble/src/applib/graphics/gbitmap_sdk.c
     pebble/src/applib/ui/layer.c
     pebble/src/applib/ui/animation_interpolate.c
     pebble/src/applib/ui/kino/kino_player.c

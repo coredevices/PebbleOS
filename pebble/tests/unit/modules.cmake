@@ -39,6 +39,7 @@ pbl_test_module(graphics
   REQUIRES gtypes
   SOURCES
     pebble/src/applib/graphics/graphics.c
+    pebble/src/applib/graphics/graphics_sdk.c
     pebble/src/applib/graphics/graphics_private.c
     pebble/src/applib/graphics/graphics_private_raw.c
     pebble/src/applib/graphics/graphics_circle.c
@@ -46,6 +47,7 @@ pbl_test_module(graphics
     pebble/src/applib/graphics/bitblt.c
     pebble/src/applib/graphics/framebuffer.c
     pebble/src/applib/graphics/gbitmap.c
+    pebble/src/applib/graphics/gbitmap_sdk.c
 )
 
 pbl_test_module(graphics_bitdepth

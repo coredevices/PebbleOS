@@ -272,7 +272,7 @@ PBL_T_STATIC void graphics_circle_quadrant_draw_1px_aa(GContext *ctx, GPoint p, 
   int16_t weighting = 0;
 
   // Locking framebuffer...
-  GBitmap *framebuffer = graphics_capture_frame_buffer(ctx);
+  GBitmap *framebuffer = graphics_capture_frame_buffer_native(ctx);
   GColor stroke_color = ctx->draw_state.stroke_color;
 
   // Step 1
@@ -341,7 +341,7 @@ PBL_T_STATIC void graphics_circle_quadrant_draw_1px_aa(GContext *ctx, GPoint p, 
   }
 
   // Releasing framebuffer...
-  graphics_release_frame_buffer(ctx, framebuffer);
+  graphics_release_frame_buffer_native(ctx, framebuffer);
 }
 #endif // PBL_COLOR
 

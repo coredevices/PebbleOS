@@ -94,7 +94,7 @@ void prv_assign_line_horizontal_non_aa(GContext *ctx, int16_t y, int16_t x1, int
   }
 
   // Capture framebuffer & pass it to drawing implementation
-  GBitmap *framebuffer = graphics_capture_frame_buffer(ctx);
+  GBitmap *framebuffer = graphics_capture_frame_buffer_native(ctx);
 
   if (!framebuffer) {
     // Couldn't capture framebuffer
@@ -104,7 +104,7 @@ void prv_assign_line_horizontal_non_aa(GContext *ctx, int16_t y, int16_t x1, int
   ctx->draw_state.draw_implementation->blend_horizontal_line(ctx, y, x1, x2,
                                                              ctx->draw_state.stroke_color);
 
-  graphics_release_frame_buffer(ctx, framebuffer);
+  graphics_release_frame_buffer_native(ctx, framebuffer);
 }
 
 void prv_assign_line_vertical_non_aa(GContext *ctx, int16_t x, int16_t y1, int16_t y2) {
@@ -129,7 +129,7 @@ void prv_assign_line_vertical_non_aa(GContext *ctx, int16_t x, int16_t y1, int16
   }
 
   // Capture framebuffer & pass it to drawing implementation
-  GBitmap *framebuffer = graphics_capture_frame_buffer(ctx);
+  GBitmap *framebuffer = graphics_capture_frame_buffer_native(ctx);
 
   if (!framebuffer) {
     // Couldn't capture framebuffer
@@ -139,7 +139,7 @@ void prv_assign_line_vertical_non_aa(GContext *ctx, int16_t x, int16_t y1, int16
   ctx->draw_state.draw_implementation->blend_vertical_line(ctx, x, y1, y2,
                                                            ctx->draw_state.stroke_color);
 
-  graphics_release_frame_buffer(ctx, framebuffer);
+  graphics_release_frame_buffer_native(ctx, framebuffer);
 }
 
 // ## Line blending wrappers:
@@ -229,7 +229,7 @@ void graphics_private_draw_horizontal_line(GContext *ctx, int16_t y, Fixed_S16_3
     x1.integer += ctx->draw_state.drawing_box.origin.x;
     x2.integer += ctx->draw_state.drawing_box.origin.x;
     y += ctx->draw_state.drawing_box.origin.y;
-    GBitmap *framebuffer = graphics_capture_frame_buffer(ctx);
+    GBitmap *framebuffer = graphics_capture_frame_buffer_native(ctx);
 
     if (!framebuffer) {
       // Couldn't capture framebuffer
@@ -239,7 +239,7 @@ void graphics_private_draw_horizontal_line(GContext *ctx, int16_t y, Fixed_S16_3
     graphics_private_draw_horizontal_line_prepared(ctx, framebuffer, &ctx->draw_state.clip_box, y,
                                                    x1, x2, ctx->draw_state.stroke_color);
 
-    graphics_release_frame_buffer(ctx, framebuffer);
+    graphics_release_frame_buffer_native(ctx, framebuffer);
     return;
   }
 #endif // PBL_COLOR
@@ -264,7 +264,7 @@ void graphics_private_draw_vertical_line(GContext *ctx, int16_t x, Fixed_S16_3 y
     y1.integer += ctx->draw_state.drawing_box.origin.y;
     y2.integer += ctx->draw_state.drawing_box.origin.y;
     x += ctx->draw_state.drawing_box.origin.x;
-    GBitmap *framebuffer = graphics_capture_frame_buffer(ctx);
+    GBitmap *framebuffer = graphics_capture_frame_buffer_native(ctx);
 
     if (!framebuffer) {
       // Couldn't capture framebuffer
@@ -274,7 +274,7 @@ void graphics_private_draw_vertical_line(GContext *ctx, int16_t x, Fixed_S16_3 y
     graphics_private_draw_vertical_line_prepared(ctx, framebuffer, &ctx->draw_state.clip_box, x, y1,
                                                  y2, ctx->draw_state.stroke_color);
 
-    graphics_release_frame_buffer(ctx, framebuffer);
+    graphics_release_frame_buffer_native(ctx, framebuffer);
     return;
   }
 #endif // PBL_COLOR
@@ -388,7 +388,7 @@ void graphics_private_plot_horizontal_line(GContext *ctx, int16_t y, Fixed_S16_3
       x2.integer++;
     }
 
-    GBitmap *framebuffer = graphics_capture_frame_buffer(ctx);
+    GBitmap *framebuffer = graphics_capture_frame_buffer_native(ctx);
 
     if (!framebuffer) {
       // Couldn't capture framebuffer
@@ -399,7 +399,7 @@ void graphics_private_plot_horizontal_line(GContext *ctx, int16_t y, Fixed_S16_3
                                                    x1.integer, x2.integer, opacity,
                                                    ctx->draw_state.stroke_color);
 
-    graphics_release_frame_buffer(ctx, framebuffer);
+    graphics_release_frame_buffer_native(ctx, framebuffer);
     return;
   }
 #endif // PBL_COLOR
@@ -430,7 +430,7 @@ void graphics_private_plot_vertical_line(GContext *ctx, int16_t x, Fixed_S16_3 y
       y2.integer++;
     }
 
-    GBitmap *framebuffer = graphics_capture_frame_buffer(ctx);
+    GBitmap *framebuffer = graphics_capture_frame_buffer_native(ctx);
 
     if (!framebuffer) {
       // Couldn't capture framebuffer
@@ -441,7 +441,7 @@ void graphics_private_plot_vertical_line(GContext *ctx, int16_t x, Fixed_S16_3 y
                                                  y1.integer, y2.integer, opacity,
                                                  ctx->draw_state.stroke_color);
 
-    graphics_release_frame_buffer(ctx, framebuffer);
+    graphics_release_frame_buffer_native(ctx, framebuffer);
     return;
   }
 #endif // PBL_COLOR
@@ -497,7 +497,7 @@ void graphics_private_draw_horizontal_line_delta_aa(GContext *ctx, int16_t y, Fi
   x1.integer += ctx->draw_state.drawing_box.origin.x;
   x2.integer += ctx->draw_state.drawing_box.origin.x;
   y += ctx->draw_state.drawing_box.origin.y;
-  GBitmap *framebuffer = graphics_capture_frame_buffer(ctx);
+  GBitmap *framebuffer = graphics_capture_frame_buffer_native(ctx);
 
   if (!framebuffer) {
     // Couldn't capture framebuffer
@@ -508,7 +508,7 @@ void graphics_private_draw_horizontal_line_delta_aa(GContext *ctx, int16_t y, Fi
                                                        y, x1, x2, delta1, delta2,
                                                        ctx->draw_state.stroke_color);
 
-  graphics_release_frame_buffer(ctx, framebuffer);
+  graphics_release_frame_buffer_native(ctx, framebuffer);
 }
 #endif // PBL_COLOR
 
@@ -565,14 +565,14 @@ void graphics_patch_trace_of_moving_rect(GContext *ctx, int16_t *prev_x, GRect c
     return;
   }
 
-  GBitmap *fb = graphics_capture_frame_buffer(ctx);
+  GBitmap *fb = graphics_capture_frame_buffer_native(ctx);
   if (!fb) {
     return;
   }
 
   prv_replicate_column_row_raw(fb, src_x, dst_x1, dst_x2);
 
-  graphics_release_frame_buffer(ctx, fb);
+  graphics_release_frame_buffer_native(ctx, fb);
 }
 
 void graphics_private_move_pixels_horizontally(GBitmap *bitmap, int16_t delta_x,

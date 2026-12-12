@@ -9,8 +9,6 @@
 
 #include <pebble/applib/graphics/gcontext.h>
 #include <pebble/applib/graphics/gtypes.h>
-#include <pebble/process_management/process_manager.h>
-#include <pebble/process_state/app_state/app_state.h>
 
 bool gpoint_equal(const GPoint *const point_a, const GPoint *const point_b) {
   return (point_a->x == point_b->x && point_a->y == point_b->y);
@@ -367,25 +365,6 @@ GColor8 gcolor_legible_over(GColor8 background_color) {
 GColor8 gcolor_invert(GColor8 color) {
   // Invert the RGB components while keeping the alpha channel unchanged
   return (GColor8){.argb = (color.argb & 0b11000000) | (~color.argb & 0b00111111)};
-}
-
-BitmapInfo gbitmap_get_info(const GBitmap *bitmap) {
-  if (!bitmap) {
-    return (BitmapInfo){};
-  }
-
-  // In 2.x, GBitmap was exposed and info_flags was only used for keeping track of heap allocation.
-  // Some apps were constructing their own GBitmaps, and not setting info_flags.
-  // For a legacy2 app, zero out all info fields except for bitmap heap allocation, and assume
-  // that if the flag is set and the bitmap is allocated on the heap, the flag is valid.
-  if (process_manager_compiled_with_legacy2_sdk()) {
-    struct pbl_heap *heap = app_state_get_heap();
-    return (BitmapInfo){
-      .is_bitmap_heap_allocated =
-          bitmap->info.is_bitmap_heap_allocated && pbl_heap_is_allocated(heap, bitmap->addr),
-    };
-  }
-  return bitmap->info;
 }
 
 bool gcolor_is_invisible(GColor8 color) {

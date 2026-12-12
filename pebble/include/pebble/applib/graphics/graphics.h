@@ -119,5 +119,13 @@ GBitmap *graphics_capture_frame_buffer_2bit(GContext *ctx);
 //! @return True if the frame buffer was released successfully
 bool graphics_release_frame_buffer(GContext *ctx, GBitmap *buffer);
 
+//! @internal
+//! Captures the frame buffer if it is in the native format.
+GBitmap *graphics_capture_frame_buffer_native(GContext *ctx);
+
+//! @internal
+//! Releases the frame buffer of graphics_capture_frame_buffer_native().
+bool graphics_release_frame_buffer_native(GContext *ctx, GBitmap *buffer);
+
 //!   @} // end addtogroup Drawing
 //! @} // end addtogroup Graphics
