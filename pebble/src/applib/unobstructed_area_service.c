@@ -2,6 +2,8 @@
 /* SPDX-License-Identifier: Apache-2.0 */
 
 #include <pbl/kernel/assert.h>
+#include <pbl/kernel/irq.h>
+#include <pbl/kernel/syscall.h>
 #include <pbl/logging/logging.h>
 
 #include <pebble/applib/app.h>
@@ -9,41 +11,62 @@
 #include <pebble/applib/graphics/framebuffer.h>
 #include <pebble/applib/unobstructed_area_service.h>
 #include <pebble/applib/unobstructed_area_service_private.h>
-#include <pebble/core/events.h>
 #include <pebble/process_state/app_state/app_state.h>
 
-static void prv_handle_unobstructed_area_event(PebbleEvent *event, void *context);
+//! Events kept for the subscribers to read, enough for an obstruction animation
+#define EVENT_HISTORY 16
+
+PBL_WIRE_USER_CHANNEL_DEFINE(unobstructed_area_chan);
+
+static UnobstructedAreaEvent s_events[EVENT_HISTORY];
+static uint32_t s_next_seq;
+
+static void prv_handle_unobstructed_area_event(void *data, void *context);
 static void prv_origin_y_to_area(int16_t origin_y, GRect *area_out);
 
 void unobstructed_area_service_init(UnobstructedAreaState *state, int16_t current_y) {
   PBL_ASSERTN(state);
   *state = (UnobstructedAreaState){};
   prv_origin_y_to_area(current_y, &state->area);
-  state->event_info = (EventServiceInfo){
-    .type = PEBBLE_UNOBSTRUCTED_AREA_EVENT,
-    .handler = prv_handle_unobstructed_area_event,
+  state->subscriber = (struct pbl_wire_subscriber){
+    .chan = &unobstructed_area_chan,
+    .fn = prv_handle_unobstructed_area_event,
     .context = state,
   };
-  event_service_client_subscribe(&state->event_info);
+  pbl_wire_subscribe(&state->subscriber);
 }
 
 void unobstructed_area_service_deinit(UnobstructedAreaState *state) {
   PBL_ASSERTN(state);
-  event_service_client_unsubscribe(&state->event_info);
+  pbl_wire_unsubscribe(&state->subscriber);
 }
 
 static void prv_put_area_event(UnobstructedAreaEventType type, int16_t current_y, int16_t final_y,
                                AnimationProgress progress) {
-  PebbleEvent event = {
-    .type = PEBBLE_UNOBSTRUCTED_AREA_EVENT,
-    .unobstructed_area = {
-      .type = type,
-      .current_y = current_y,
-      .final_y = final_y,
-      .progress = progress,
-    },
+  pbl_irq_lock();
+  const uint32_t seq = s_next_seq++;
+  s_events[seq % EVENT_HISTORY] = (UnobstructedAreaEvent){
+    .current_y = current_y,
+    .final_y = final_y,
+    .progress = progress,
+    .type = type,
   };
-  event_put(&event);
+  pbl_irq_unlock();
+  pbl_wire_publish(&unobstructed_area_chan, (void *)(uintptr_t)seq);
+}
+
+PBL_SYSCALL(bool, sys_unobstructed_area_get_event, (VAL, uint32_t, seq),
+            (OUT, UnobstructedAreaEvent *, event)) {
+  pbl_irq_lock();
+  // Unsigned, so a sequence number not issued yet is out of range too
+  const bool kept = (s_next_seq - seq - 1) < EVENT_HISTORY;
+  const UnobstructedAreaEvent copy =
+      kept ? s_events[seq % EVENT_HISTORY] : (UnobstructedAreaEvent){};
+  pbl_irq_unlock();
+  if (kept) {
+    *event = copy;
+  }
+  return kept;
 }
 
 static void prv_clip_area(GRect *area_out) {
@@ -77,14 +100,14 @@ void unobstructed_area_service_did_change(int16_t final_y) {
                      ANIMATION_NORMALIZED_MAX);
 }
 
-static void prv_save_event_area(UnobstructedAreaState *state, PebbleEvent *event) {
+static void prv_save_event_area(UnobstructedAreaState *state, const UnobstructedAreaEvent *event) {
   GRect area;
-  prv_origin_y_to_area(event->unobstructed_area.current_y, &area);
+  prv_origin_y_to_area(event->current_y, &area);
   state->area = area;
   prv_clip_area(&state->area);
 }
 
-static void prv_call_will_change(UnobstructedAreaState *state, PebbleEvent *event) {
+static void prv_call_will_change(UnobstructedAreaState *state, const UnobstructedAreaEvent *event) {
   if (state->is_changing) {
     return;
   }
@@ -93,7 +116,7 @@ static void prv_call_will_change(UnobstructedAreaState *state, PebbleEvent *even
   state->is_changing = true;
   if (state->handlers.will_change) {
     GRect final_area;
-    prv_origin_y_to_area(event->unobstructed_area.final_y, &final_area);
+    prv_origin_y_to_area(event->final_y, &final_area);
     state->handlers.will_change(final_area, state->context);
   }
 }
@@ -105,7 +128,7 @@ static void prv_call_did_change(UnobstructedAreaState *state) {
   }
 }
 
-static void prv_handle_will_change_event(PebbleEvent *event, void *context) {
+static void prv_handle_will_change_event(const UnobstructedAreaEvent *event, void *context) {
   UnobstructedAreaState *state = context;
   if (state->is_changing) {
     PBL_LOG_WRN("Missed unobstructed area did change, recovering");
@@ -114,36 +137,43 @@ static void prv_handle_will_change_event(PebbleEvent *event, void *context) {
   prv_call_will_change(state, event);
 }
 
-static void prv_handle_change_event(PebbleEvent *event, void *context) {
+static void prv_handle_change_event(const UnobstructedAreaEvent *event, void *context) {
   UnobstructedAreaState *state = context;
   prv_call_will_change(state, event);
   if (state->handlers.change) {
-    state->handlers.change(event->unobstructed_area.progress, state->context);
+    state->handlers.change(event->progress, state->context);
   }
 }
 
-static void prv_handle_did_change_event(PebbleEvent *event, void *context) {
+static void prv_handle_did_change_event(const UnobstructedAreaEvent *event, void *context) {
   UnobstructedAreaState *state = context;
   prv_call_will_change(state, event);
   prv_call_did_change(state);
 }
 
-static void prv_handle_unobstructed_area_event(PebbleEvent *event, void *context) {
+static void prv_handle_unobstructed_area_event(void *data, void *context) {
+  UnobstructedAreaEvent event;
+  if (!sys_unobstructed_area_get_event((uint32_t)(uintptr_t)data, &event)) {
+    // A stalled app only misses the oldest events: the newest, which tell where the area ended,
+    // are still kept
+    PBL_LOG_DBG("Missed an unobstructed area event");
+    return;
+  }
   UnobstructedAreaState *state = context;
   GRect previous_area = state->area;
-  prv_save_event_area(state, event);
+  prv_save_event_area(state, &event);
   if (!grect_equal(&previous_area, &state->area)) {
     app_request_render();
   }
-  switch (event->unobstructed_area.type) {
+  switch (event.type) {
     case UnobstructedAreaEventType_WillChange:
-      prv_handle_will_change_event(event, context);
+      prv_handle_will_change_event(&event, context);
       break;
     case UnobstructedAreaEventType_Change:
-      prv_handle_change_event(event, context);
+      prv_handle_change_event(&event, context);
       break;
     case UnobstructedAreaEventType_DidChange:
-      prv_handle_did_change_event(event, context);
+      prv_handle_did_change_event(&event, context);
       break;
   }
 }

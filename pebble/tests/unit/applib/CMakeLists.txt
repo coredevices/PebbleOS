@@ -124,7 +124,6 @@ pebble_unit_test(test_unobstructed_area_service
     pebble/subsys/graphics/ui/layer.c
     pebble/src/applib/ui/layer_sdk.c
     pebble/src/applib/unobstructed_area_service.c
-    pebble/tests/unit/support/fakes/fake_events.c
 )
 
 pebble_unit_test(test_touch_service
