@@ -6,6 +6,9 @@
 #include <pebble/services/activity/activity.h>
 #include <pebble/services/activity/health_events.h>
 #include <pebble/services/activity/hr_util.h>
+#include <pebble/services/activity/workout_service.h>
+
+PBL_WEAK struct observers workout_observers;
 
 PBL_WEAK void workout_service_init(void) {
 }

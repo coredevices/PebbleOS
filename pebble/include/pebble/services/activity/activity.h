@@ -11,6 +11,7 @@
 
 #include <pebble/applib/accel_service_private.h>
 #include <pebble/applib/health_service.h>
+#include <pebble/observers/observers.h>
 
 /**
  * @defgroup services_activity Activity
@@ -580,6 +581,13 @@ bool activity_stop_tracking(void);
  * @return true if tracking is currently running.
  */
 bool activity_tracking_on(void);
+
+/**
+ * @brief Activity tracking starting and stopping.
+ *
+ * Data: whether tracking started (true) or stopped (false), as a @c uintptr_t.
+ */
+OBSERVERS_DECLARE(activity_tracking_observers);
 
 /**
  * @brief Enable or disable the activity service for the current run level.

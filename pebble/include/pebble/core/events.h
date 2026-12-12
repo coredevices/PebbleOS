@@ -71,8 +71,6 @@ typedef enum {
   PEBBLE_APP_GLANCE_EVENT,
   PEBBLE_TIMELINE_PEEK_EVENT,
   PEBBLE_APP_CACHE_EVENT,
-  PEBBLE_ACTIVITY_EVENT,
-  PEBBLE_WORKOUT_EVENT,
   PEBBLE_PREF_CHANGE_EVENT,
   //! Emitted when an alarm is deleted on dismiss.
   PEBBLE_ALARM_UPDATED_EVENT,
@@ -278,29 +276,6 @@ typedef struct PBL_PACKED PebbleAppCacheEvent {
 static_assert(sizeof(PebbleAppCacheEvent) == 5, "PebbleTimelinePeekEvent size mismatch.");
 #endif
 
-typedef enum PebbleActivityEventType {
-  PebbleActivityEvent_TrackingStarted,
-  PebbleActivityEvent_TrackingStopped,
-
-  PebbleActivityEventNum
-} PebbleActivityEventType;
-
-typedef struct PBL_PACKED PebbleActivityEvent {
-  PebbleActivityEventType type : 8;
-} PebbleActivityEvent;
-
-typedef enum PebbleWorkoutEventType {
-  PebbleWorkoutEvent_Started,
-  PebbleWorkoutEvent_Stopped,
-  PebbleWorkoutEvent_Paused,
-  PebbleWorkoutEvent_FrontendOpened,
-  PebbleWorkoutEvent_FrontendClosed,
-} PebbleWorkoutEventType;
-
-typedef struct PebbleWorkoutEvent {
-  PebbleWorkoutEventType type;
-} PebbleWorkoutEvent;
-
 typedef struct PBL_PACKED PBL_ALIGNED(sizeof(void *)) {
   union PBL_PACKED {
     PebbleButtonEvent button;
@@ -323,8 +298,6 @@ typedef struct PBL_PACKED PBL_ALIGNED(sizeof(void *)) {
     PebbleAppGlanceEvent app_glance;
     PebbleTimelinePeekEvent timeline_peek;
     PebbleAppCacheEvent app_cache_event;
-    PebbleActivityEvent activity_event;
-    PebbleWorkoutEvent workout;
     PebblePrefChangeEvent pref_change;
   };
   PebbleTaskBitset task_mask; // 1 == filter out, 0 == leave in

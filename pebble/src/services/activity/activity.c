@@ -43,6 +43,8 @@
 
 PBL_LOG_MODULE_DEFINE(service_activity, CONFIG_SERVICE_ACTIVITY_LOG_LEVEL);
 
+OBSERVERS_DEFINE(activity_tracking_observers);
+
 // Our globals
 static ActivityState s_activity_state;
 static bool s_activity_initialized = false;
@@ -1028,13 +1030,7 @@ static void prv_start_tracking_cb(void *context) {
     s_activity_state.started = true;
     PBL_LOG_INFO("Activity tracking started");
 
-    PebbleEvent event = {
-      .type = PEBBLE_ACTIVITY_EVENT,
-      .activity_event = {
-        .type = PebbleActivityEvent_TrackingStarted,
-      },
-    };
-    event_put(&event);
+    observers_notify(&activity_tracking_observers, (void *)(uintptr_t)true);
   }
 }
 
@@ -1061,13 +1057,7 @@ static void prv_stop_tracking_cb(void *context) {
   s_activity_state.started = false;
   PBL_LOG_INFO("activity tracking stopped");
 
-  PebbleEvent event = {
-    .type = PEBBLE_ACTIVITY_EVENT,
-    .activity_event = {
-      .type = PebbleActivityEvent_TrackingStopped,
-    },
-  };
-  event_put(&event);
+  observers_notify(&activity_tracking_observers, (void *)(uintptr_t)false);
 }
 
 // ------------------------------------------------------------------------------------------------

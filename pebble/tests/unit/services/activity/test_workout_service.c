@@ -6,6 +6,7 @@
 
 #include <fff.h>
 #include <pbl_test.h>
+#include <pebble/core/event_loop.h>
 #include <pebble/process_management/app_install_types.h>
 #include <pebble/services/activity/activity.h>
 #include <pebble/services/activity/activity_calculators.h>
@@ -138,6 +139,10 @@ bool activity_get_metric(ActivityMetric metric, uint32_t history_len, int32_t *h
 }
 
 FAKE_VOID_FUNC(workout_utils_send_abandoned_workout_notification);
+
+// The app opening and closing reaches Main later; the tests drive its timers directly
+void main_work_call(CallbackEventCallback callback, void *data) {
+}
 
 // ---------------------------------------------------------------------------------------
 static void prv_inc_steps_and_put_event(int steps) {

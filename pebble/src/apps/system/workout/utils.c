@@ -11,6 +11,7 @@
 #include <pebble/apps/system/workout/utils.h>
 #include <pebble/services/activity/activity.h>
 #include <pebble/services/activity/workout_service.h>
+#include <pebble/services/notifications/notifications.h>
 #include <pebble/services/timeline/timeline.h>
 #include <resource/timeline_resource_ids.auto.h>
 

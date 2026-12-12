@@ -67,6 +67,20 @@ static struct observer s_battery_state_observer = {
   .fn = prv_battery_state_changed,
 };
 
+static void prv_workout_changed(void *data, void *context) {
+  // If a workout is ongoing, keep the app at the top of the launcher.
+  // When a workout is stopped it will return to it's normal position after the
+  // default timeout.
+  // Derive the pin from the workout state rather than the event type: closing the app while
+  // the workout keeps running must not downgrade the pin to an expiring one.
+  app_install_mark_prioritized(APP_ID_WORKOUT, !workout_service_is_workout_ongoing());
+}
+
+static struct observer s_workout_observer = {
+  .observers = &workout_observers,
+  .fn = prv_workout_changed,
+};
+
 static void prv_dnd_changed(void *data, void *context) {
   notification_window_handle_dnd_event((bool)(uintptr_t)data);
 }
@@ -122,6 +136,7 @@ static struct observer s_music_observer = {
 void shell_event_loop_init(void) {
   shell_prefs_init();
   observer_add(&s_battery_state_observer);
+  observer_add(&s_workout_observer);
   observer_add(&s_dnd_observer);
   observer_add(&s_comm_session_observer);
   observer_add(&s_remote_app_info_observer);
@@ -190,21 +205,6 @@ void shell_event_loop_handle_event(PebbleEvent *e) {
 
       return;
 
-    case PEBBLE_ACTIVITY_EVENT:
-      workout_service_activity_event_handler(&e->activity_event);
-      return;
-
-    case PEBBLE_WORKOUT_EVENT: {
-      // If a workout is ongoing, keep the app at the top of the launcher.
-      // When a workout is stopped it will return to it's normal position after the
-      // default timeout.
-      PebbleWorkoutEvent *workout_e = &e->workout;
-      // Derive the pin from the workout state rather than the event type: closing the app while
-      // the workout keeps running must not downgrade the pin to an expiring one.
-      app_install_mark_prioritized(APP_ID_WORKOUT, !workout_service_is_workout_ongoing());
-      workout_service_workout_event_handler(workout_e);
-      return;
-    }
     default:
       break; // don't care
   }
