@@ -79,8 +79,6 @@ typedef enum {
   PEBBLE_HEALTH_SERVICE_EVENT,
   PEBBLE_TOUCH_EVENT,
   PEBBLE_GESTURE_EVENT,
-  // Emitted when ANCS disconnects or is invalidated
-  PEBBLE_ANCS_DISCONNECTED_EVENT,
   PEBBLE_WEATHER_EVENT,
   PEBBLE_HRM_EVENT,
   PEBBLE_UNOBSTRUCTED_AREA_EVENT,
@@ -102,10 +100,6 @@ typedef enum {
 
   PEBBLE_NUM_EVENTS
 } PebbleEventType;
-
-typedef struct PBL_PACKED { // 1 byte
-  bool is_active;           //<! ANCS has become active or has become inactive
-} PebbleAncsChangedEvent;
 
 typedef struct PBL_PACKED { // 1 byte?
   ButtonId button_id;
@@ -488,7 +482,6 @@ typedef struct PBL_PACKED PBL_ALIGNED(sizeof(void *)) {
     PebblePhoneEvent phone;
     PebbleAlarmClockEvent alarm_clock;
     PebbleCallbackEvent app_outbox_msg;
-    PebbleAncsChangedEvent ancs_changed;
     PebbleCallbackEvent callback;
     PebbleSubscriptionEvent subscription;
     PebbleKillEvent kill;
