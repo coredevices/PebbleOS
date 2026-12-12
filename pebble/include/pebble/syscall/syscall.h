@@ -44,8 +44,8 @@ time_t sys_time_start_of_today(void);
 
 void sys_evented_timer_consume(uint32_t timer_id, EventedTimerCallback *out_cb, void **out_cb_data);
 
-void sys_send_pebble_event_to_kernel(PebbleEvent *event);
 void sys_compositor_app_render_ready(void);
+void sys_process_exit(void);
 void sys_current_process_schedule_callback(CallbackEventCallback async_cb, void *ctx);
 uint32_t sys_process_events_waiting(PebbleTask task);
 void sys_get_pebble_event(PebbleEvent *event);

@@ -203,18 +203,12 @@ PBL_SYSCALL(bool, sys_app_outbox_take_sent, (VAL, void *, token),
   return found;
 }
 
-//! @note This executes on App Task
+//! @note This executes on App Task, in sys_app_outbox_send(). A message whose call is dropped
+//! with the app's queue is freed with the app's other pending messages.
 static void prv_schedule_consumer_message_handler(AppOutboxConsumer *consumer,
                                                   AppOutboxMessage *message) {
   void (*callback)(void *) = (typeof(callback))consumer->message_handler;
-  PebbleEvent event = {
-    .type = PEBBLE_APP_OUTBOX_MSG_EVENT,
-    .app_outbox_msg = {
-      .callback = callback,
-      .data = message,
-    },
-  };
-  sys_send_pebble_event_to_kernel(&event);
+  events_call_from_process(callback, message);
 }
 
 static uint32_t prv_num_pending_messages(const AppOutboxConsumer *consumer) {
@@ -357,15 +351,6 @@ void app_outbox_service_cleanup_all_pending_messages(void) {
     prv_cleanup_pending_messages(consumer, false /* should_call_sent_handler */);
   }
   prv_unlock();
-}
-
-void app_outbox_service_cleanup_event(PebbleEvent *event) {
-  if (event->type != PEBBLE_APP_OUTBOX_MSG_EVENT) {
-    return;
-  }
-  // Call consume directly to clean up the message, it's not valid anyway:
-  app_outbox_service_consume_message((AppOutboxMessage *)event->app_outbox_msg.data,
-                                     AppOutboxStatusSuccess /* ignored */);
 }
 
 void app_outbox_service_init(void) {

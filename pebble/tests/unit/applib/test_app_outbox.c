@@ -19,9 +19,8 @@ extern uint32_t app_outbox_service_max_message_length(AppOutboxServiceTag tag);
 #include <fake_pebble_tasks.h>
 #include <stubs_syscall_internal.h>
 
-void sys_send_pebble_event_to_kernel(PebbleEvent *event) {
-  pbl_test_assert_eq(event->type, PEBBLE_APP_OUTBOX_MSG_EVENT);
-  event->callback.callback(event->callback.data);
+void events_call_from_process(CallbackEventCallback fn, void *data) {
+  fn(data);
 }
 
 static int s_num_app_outbox_events_sent;

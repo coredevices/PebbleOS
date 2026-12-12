@@ -14,7 +14,6 @@
 #include <pbl/logging/logging.h>
 
 #include <pebble/core/events.h>
-#include <pebble/services/app_outbox_service.h>
 #include <pebble/syscall/syscall.h>
 #include <pebble/system/die.h>
 #include <pebble/system/reboot_reason.h>
@@ -388,10 +387,6 @@ void event_queue_cleanup_and_reset(struct pbl_msgq *queue) {
     }
     // event service does some book-keeping about events, notify it that we're dropping these.
     sys_event_service_cleanup(&event);
-#ifdef CONFIG_SERVICE_APP_OUTBOX_SERVICE
-    // app outbox service messages need to be cleaned up:
-    app_outbox_service_cleanup_event(&event);
-#endif
     // cleanup the event, free associated memory if applicable
     event_cleanup(&event);
   }

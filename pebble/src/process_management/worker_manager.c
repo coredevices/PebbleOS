@@ -285,7 +285,7 @@ void worker_manager_handle_remove_current_worker(void) {
 }
 // ------------------------------------------------------------------------------------------------
 void worker_manager_close_current_worker(bool gracefully) {
-  // This method can be called as a result of receiving a PEBBLE_PROCESS_KILL_EVENT notification
+  // This method can be called as a result of a queued process close
   // from an app, telling us that it just finished it's deinit.
 
   // Shouldn't be called from app. Use process_manager_put_kill_process_event() instead.

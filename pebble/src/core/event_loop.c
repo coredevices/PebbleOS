@@ -417,10 +417,6 @@ static PBL_NOINLINE void prv_minimal_event_handler(PebbleEvent *e) {
       e->callback.callback(e->callback.data);
       return;
 
-    case PEBBLE_PROCESS_KILL_EVENT:
-      process_manager_close_process(e->kill.task, e->kill.gracefully);
-      return;
-
     case PEBBLE_SUBSCRIPTION_EVENT:
       // App button events depend on this, so this needs to be in the minimal event handler.
       event_service_handle_subscription(&e->subscription);
@@ -428,17 +424,6 @@ static PBL_NOINLINE void prv_minimal_event_handler(PebbleEvent *e) {
 
     default:
       PBL_LOG_VERBOSE("Received an unhandled event (%u)", e->type);
-      return;
-  }
-}
-
-static PBL_NOINLINE void prv_extended_event_handler(PebbleEvent *e) {
-  switch (e->type) {
-    case PEBBLE_APP_OUTBOX_MSG_EVENT:
-      e->app_outbox_msg.callback(e->app_outbox_msg.data);
-      return;
-
-    default:
       return;
   }
 }
@@ -451,10 +436,6 @@ static void event_loop_upkeep(void) {
 // NOTE: Marking this as PBL_NOINLINE saves us 150+ bytes on the Main stack
 static void PBL_NOINLINE prv_handle_event(PebbleEvent *e) {
   prv_minimal_event_handler(e);
-
-  if (!launcher_panic_get_current_error()) {
-    prv_extended_event_handler(e);
-  }
 }
 
 static void prv_battery_connection_changed(void *data, void *context) {

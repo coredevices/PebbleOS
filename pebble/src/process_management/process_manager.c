@@ -132,12 +132,21 @@ void process_manager_init(void) {
 }
 
 // -----------------------------------------------------------------------------------------------------------
+static void *prv_close_pack(PebbleTask task, bool gracefully) {
+  return (void *)(uintptr_t)(task | ((uint32_t)gracefully << 8));
+}
+
+static void prv_close(void *data) {
+  const uint32_t v = (uint32_t)(uintptr_t)data;
+  process_manager_close_process((PebbleTask)(v & 0xff), (v >> 8) & 1);
+}
+
 void process_manager_put_kill_process_event(PebbleTask task, bool gracefully) {
   PebbleEvent event = {
-    .type = PEBBLE_PROCESS_KILL_EVENT,
-    .kill = {
-      .gracefully = gracefully,
-      .task = task,
+    .type = PEBBLE_CALLBACK_EVENT,
+    .callback = {
+      .callback = prv_close,
+      .data = prv_close_pack(task, gracefully),
     },
   };
 
@@ -150,7 +159,7 @@ void process_manager_put_kill_process_event(PebbleTask task, bool gracefully) {
   }
 
   // Since the app is about to exit, make sure the next (only)
-  // message on the from app queue is the PEBBLE_APP_KILL_EVENT
+  // message on the from app queue is the close
   // to expedite exiting the application
   event_reset_from_process_queue(task);
 
@@ -763,6 +772,10 @@ size_t process_manager_region_bytes_from(PebbleTask task, const void *buf,
 }
 
 // -------------------------------------------------------------------------------------------
+PBL_SYSCALL(void, sys_process_exit) {
+  events_call_from_process(prv_close, prv_close_pack(pebble_task_get_current(), true));
+}
+
 PBL_SYSCALL(void, sys_get_pebble_event, (OUT, PebbleEvent *, event)) {
   // A forced close suspends the task to read its registers. Resuming it ends this wait with
   // -EINTR and no event, so wait again rather than hand the process an empty event.

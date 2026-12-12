@@ -629,7 +629,7 @@ static void prv_handle_watchface_start(AppInstallId install_id, bool started) {
 //!
 //! For a graceful exit, if the app has not already finished it's de-init, we post a de_init event
 //! to the app, set a 3 second timer, and return immediately to the caller. If/when the app finally
-//! finishes deinit, it will post a PEBBLE_PROCESS_KILL_EVENT (graceful=true), which results in this
+//! finishes deinit, it will call sys_process_exit(), which results in this
 //! method being again with graceful=true. We will then see that the de_init already finished in
 //! that second invocation.
 //!
@@ -893,7 +893,7 @@ static AppInstallId prv_get_app_exit_reason_destination_install_id_override(void
 
 // -----------------------------------------------------------------------------------------
 void app_manager_close_current_app(bool gracefully) {
-  // This method can be called as a result of receiving a PEBBLE_PROCESS_KILL_EVENT notification
+  // This method can be called as a result of a queued process close
   // from an app, telling us that it just finished it's deinit. Don't replace s_next_app.md if
   // perhaps it was already set by someone who called app_manager_launch_new_app or
   // app_manager_launch_new_app_with_args and asked the current app to exit.

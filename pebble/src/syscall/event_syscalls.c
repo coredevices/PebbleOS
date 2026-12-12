@@ -22,41 +22,6 @@ static void prv_put_event_from_process(PebbleTask task, PebbleEvent *event) {
   }
 }
 
-static PebbleTaskBitset prv_only_to(PebbleTask task) {
-  return (PebbleTaskBitset) ~(1 << task);
-}
-
-// Event types an unprivileged app or worker may post, checked and restricted to the recipients
-// the applib senders need. Anything else, in particular events carrying a callback the kernel
-// would run, is rejected.
-static bool prv_validate_event_from_user(PebbleTask task, PebbleEvent *event) {
-  switch (event->type) {
-    case PEBBLE_PROCESS_KILL_EVENT:
-      event->kill.task = task;
-      event->task_mask = prv_only_to(PebbleTask_Main);
-      return true;
-    default:
-      return false;
-  }
-}
-
-PBL_SYSCALL(void, sys_send_pebble_event_to_kernel, (IN, PebbleEvent *, event)) {
-  PebbleTask task = pebble_task_get_current();
-
-  if (from_user) {
-    if (!prv_validate_event_from_user(task, event)) {
-      PBL_LOG_ERR("Rejecting event type %u from unprivileged caller", event->type);
-      pbl_syscall_fail();
-    }
-  }
-
-  if (task == PebbleTask_App || task == PebbleTask_Worker) {
-    prv_put_event_from_process(task, event);
-  } else {
-    event_put(event);
-  }
-}
-
 PBL_SYSCALL(void, sys_current_process_schedule_callback, (VAL, CallbackEventCallback, async_cb),
             (VAL, void *, ctx)) {
   // No userspace buffer assertion for ctx needed, because it won't be accessed by the kernel.
