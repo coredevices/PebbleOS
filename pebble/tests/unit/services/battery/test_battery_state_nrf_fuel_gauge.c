@@ -12,7 +12,6 @@
 #include <pbl/kernel/time.h>
 #include <pbl/util/size.h>
 
-#include <fake_events.h>
 #include <fake_rtc.h>
 #include <fake_sys_work.h>
 #include <fake_work.h>
@@ -21,6 +20,18 @@
 #include <pebble/services/battery/battery_state.h>
 #include <pebble/syscall/syscall.h>
 #include <services/battery/battery_state_store.h>
+
+// ---- battery state channel --------------------------------------------------
+
+static unsigned int s_num_state_changes;
+static PreciseBatteryChargeState s_last_state;
+
+void pbl_wire_publish(struct pbl_wire_channel *chan, void *data) {
+  if (chan == &battery_state_chan) {
+    s_num_state_changes++;
+    s_last_state = battery_get_precise_charge_state();
+  }
+}
 
 #define STATE_SIZE 16U
 #define MAX_EXT    32
@@ -233,7 +244,8 @@ static enum nrf_fuel_gauge_charge_state prv_last_charge_state(void) {
 
 PBL_TEST_SETUP(battery_state_nrf_fuel_gauge) {
   fake_charger_reset();
-  fake_event_init();
+  s_num_state_changes = 0U;
+  s_last_state = (PreciseBatteryChargeState){};
   fake_rtc_init(1000U, 0);
   s_store = (typeof(s_store)){};
   s_fg = (typeof(s_fg)){.pct = 50.0f, .tte = 3600.0f, .ttf = 1800.0f};
@@ -297,10 +309,8 @@ PBL_TEST(battery_state_nrf_fuel_gauge, percentage_rounds_up) {
   pbl_test_assert_eq(battery_get_charge_state().charge_percent, 42U);
   pbl_test_assert_eq(battery_state_get_soc_cpct(), 4120U);
 
-  PebbleEvent e = fake_event_get_last();
-
-  pbl_test_assert_eq(e.type, PEBBLE_BATTERY_STATE_CHANGE_EVENT);
-  pbl_test_assert_eq(e.battery_state.new_state.pct, 42U);
+  pbl_test_assert(s_num_state_changes > 0U);
+  pbl_test_assert_eq(s_last_state.pct, 42U);
 }
 
 PBL_TEST(battery_state_nrf_fuel_gauge, updates_feed_the_measurements) {
@@ -406,7 +416,7 @@ PBL_TEST(battery_state_nrf_fuel_gauge, plugging_is_told) {
   prv_force_update();
 
   pbl_test_assert_eq(prv_count_ext(NRF_FUEL_GAUGE_EXT_STATE_INFO_VBUS_CONNECTED), 1);
-  PreciseBatteryChargeState state = fake_event_get_last().battery_state.new_state;
+  PreciseBatteryChargeState state = s_last_state;
 
   pbl_test_assert(state.is_plugged);
   pbl_test_assert(state.is_charging);
@@ -417,7 +427,7 @@ PBL_TEST(battery_state_nrf_fuel_gauge, plugging_is_told) {
   prv_force_update();
 
   pbl_test_assert_eq(prv_count_ext(NRF_FUEL_GAUGE_EXT_STATE_INFO_VBUS_DISCONNECTED), 1);
-  pbl_test_assert(!fake_event_get_last().battery_state.new_state.is_plugged);
+  pbl_test_assert(!s_last_state.is_plugged);
 }
 
 PBL_TEST(battery_state_nrf_fuel_gauge, plugged_at_boot_while_charging) {
@@ -475,7 +485,7 @@ PBL_TEST(battery_state_nrf_fuel_gauge, time_estimates_follow_the_direction) {
 
 PBL_TEST(battery_state_nrf_fuel_gauge, measurement_errors_skip_the_update) {
   prv_init();
-  fake_event_reset_count();
+  s_num_state_changes = 0U;
 
   s_charger.meas_ret = -EIO;
   battery_state_force_update();
@@ -485,29 +495,29 @@ PBL_TEST(battery_state_nrf_fuel_gauge, measurement_errors_skip_the_update) {
   battery_state_force_update();
   prv_force_update();
 
-  pbl_test_assert_eq(fake_event_get_count(), 0U);
+  pbl_test_assert_eq(s_num_state_changes, 0U);
 }
 
 PBL_TEST(battery_state_nrf_fuel_gauge, low_battery_posts_every_half_minute) {
   s_fg.pct = 8.0f;
   prv_init();
-  fake_event_reset_count();
+  s_num_state_changes = 0U;
 
   prv_minute();
   prv_minute();
 
-  pbl_test_assert_eq(fake_event_get_count(), 2U);
+  pbl_test_assert_eq(s_num_state_changes, 2U);
 }
 
 PBL_TEST(battery_state_nrf_fuel_gauge, quiet_minutes_post_nothing) {
   prv_init();
-  fake_event_reset_count();
+  s_num_state_changes = 0U;
 
   for (int i = 0; i < 5; i++) {
     prv_minute();
   }
 
-  pbl_test_assert_eq(fake_event_get_count(), 0U);
+  pbl_test_assert_eq(s_num_state_changes, 0U);
 }
 
 PBL_TEST(battery_state_nrf_fuel_gauge, state_is_saved_on_changes) {
@@ -540,7 +550,7 @@ PBL_TEST(battery_state_nrf_fuel_gauge, state_errors_keep_running) {
   prv_force_update();
   pbl_test_assert_eq(s_store.saves, 1);
   pbl_test_assert(!s_store.saved);
-  pbl_test_assert_eq(fake_event_get_last().type, PEBBLE_BATTERY_STATE_CHANGE_EVENT);
+  pbl_test_assert(s_num_state_changes > 0U);
 }
 
 PBL_TEST(battery_state_nrf_fuel_gauge, heartbeat_reports_the_charge) {

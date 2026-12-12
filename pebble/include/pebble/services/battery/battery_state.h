@@ -4,6 +4,10 @@
 #pragma once
 #include <stdint.h>
 
+#include <pbl/wire/wire.h>
+
+#include <pebble/core/pebble_tasks.h>
+
 struct pbl_delayed_work;
 
 /**
@@ -60,6 +64,16 @@ typedef struct {
  */
 BatteryChargeState battery_get_charge_state(void);
 
+/** @brief Published, with no data, when the battery charge state changes. */
+PBL_WIRE_CHANNEL_DECLARE(battery_state_chan);
+
+/**
+ * @brief Get the current battery charge state, with the precise charge percent.
+ *
+ * @return Charge state.
+ */
+PreciseBatteryChargeState battery_get_precise_charge_state(void);
+
 /** @} */
 
 /** @} */
@@ -70,7 +84,7 @@ BatteryChargeState battery_get_charge_state(void);
  * @brief Battery state of charge, charger state and power state handling.
  *
  * The battery state module samples the battery through the driver, filters the readings and
- * emits a @c PEBBLE_BATTERY_STATE_CHANGE_EVENT when the state changes; it is implemented either
+ * publishes on @ref battery_state_chan when the state changes; it is implemented either
  * on a voltage curve or on the nRF fuel gauge, selected at build time. The battery monitor
  * reacts to those changes with low power mode and standby.
  * @{

@@ -4,9 +4,11 @@
 #include "dark_mode_updater.h"
 
 #include <pbl/kernel/work.h>
+#include <pbl/wire/wire.h>
 
 #include <pebble/apps/system/timeline/timeline.h>
 #include <pebble/apps/system_app_ids.h>
+#include <pebble/core/event_loop.h>
 #include <pebble/core/events.h>
 #include <pebble/popups/alarm_popup.h>
 #include <pebble/popups/bluetooth_pairing_ui.h>
@@ -19,6 +21,7 @@
 #include <pebble/services/activity/workout_service.h>
 #include <pebble/services/app_inbox_service.h>
 #include <pebble/services/app_outbox_service.h>
+#include <pebble/services/battery/battery_state.h>
 #include <pebble/services/blob_db/api.h>
 #include <pebble/services/imaging.h>
 #include <pebble/services/music.h>
@@ -49,8 +52,20 @@ static void prv_maybe_run_settings_dbs_compaction_migration(void) {
   pbl_sys_work_call(prv_settings_dbs_compaction_migration_cb, nullptr);
 }
 
+static void prv_battery_state_changed(void *data, void *context) {
+  if (!launcher_popups_are_blocked()) {
+    battery_ui_handle_state_change_event(battery_get_precise_charge_state());
+  }
+}
+
+static struct pbl_wire_subscriber s_battery_state_subscriber = {
+  .chan = &battery_state_chan,
+  .fn = prv_battery_state_changed,
+};
+
 void shell_event_loop_init(void) {
   shell_prefs_init();
+  pbl_wire_subscribe(&s_battery_state_subscriber);
   dark_mode_updater_init();
   prv_maybe_run_settings_dbs_compaction_migration();
   notification_window_service_init();
@@ -117,10 +132,6 @@ void shell_event_loop_handle_event(PebbleEvent *e) {
     case PEBBLE_REMINDER_EVENT:
       // This handles incoming Reminders
       notification_window_handle_reminder(&e->reminder);
-      return;
-
-    case PEBBLE_BATTERY_STATE_CHANGE_EVENT:
-      battery_ui_handle_state_change_event(e->battery_state.new_state);
       return;
 
     case PEBBLE_COMM_SESSION_EVENT:

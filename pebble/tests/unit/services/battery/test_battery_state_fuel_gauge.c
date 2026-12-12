@@ -12,7 +12,6 @@
 #include <pbl/kernel/time.h>
 #include <pbl/util/size.h>
 
-#include <fake_events.h>
 #include <fake_rtc.h>
 #include <fake_sys_work.h>
 #include <fake_work.h>
@@ -20,6 +19,18 @@
 #include <pebble/services/battery/battery_state.h>
 #include <pebble/syscall/syscall.h>
 #include <services/battery/battery_state_store.h>
+
+// ---- battery state channel --------------------------------------------------
+
+static unsigned int s_num_state_changes;
+static PreciseBatteryChargeState s_last_state;
+
+void pbl_wire_publish(struct pbl_wire_channel *chan, void *data) {
+  if (chan == &battery_state_chan) {
+    s_num_state_changes++;
+    s_last_state = battery_get_precise_charge_state();
+  }
+}
 
 // ---- battery -----------------------------------------------------------------
 
@@ -140,15 +151,14 @@ static void prv_init(void) {
 }
 
 static PreciseBatteryChargeState prv_last_event_state(void) {
-  PebbleEvent e = fake_event_get_last();
-
-  pbl_test_assert_eq(e.type, PEBBLE_BATTERY_STATE_CHANGE_EVENT);
-  return e.battery_state.new_state;
+  pbl_test_assert(s_num_state_changes > 0U);
+  return s_last_state;
 }
 
 PBL_TEST_SETUP(battery_state_fuel_gauge) {
   fake_charger_reset();
-  fake_event_init();
+  s_num_state_changes = 0U;
+  s_last_state = (PreciseBatteryChargeState){};
   fake_rtc_init(1000U, 0);
   s_store = (typeof(s_store)){};
   s_battery.ocv = s_ocv;
@@ -221,13 +231,13 @@ PBL_TEST(battery_state_fuel_gauge, forced_update_posts_the_state) {
 
 PBL_TEST(battery_state_fuel_gauge, quiet_minutes_post_nothing) {
   prv_init();
-  fake_event_reset_count();
+  s_num_state_changes = 0U;
 
   for (int i = 0; i < 5; i++) {
     prv_minute();
   }
 
-  pbl_test_assert_eq(fake_event_get_count(), 0U);
+  pbl_test_assert_eq(s_num_state_changes, 0U);
 }
 
 PBL_TEST(battery_state_fuel_gauge, discharge_lowers_the_percentage) {
@@ -235,14 +245,14 @@ PBL_TEST(battery_state_fuel_gauge, discharge_lowers_the_percentage) {
 
   prv_init();
   pct = battery_get_charge_state().charge_percent;
-  fake_event_reset_count();
+  s_num_state_changes = 0U;
 
   // 19 mA, a tenth of the capacity an hour, for an hour: from 50% to 40% of the curve, less the
   // drop in the internal resistance
   prv_discharge_hour();
 
   pbl_test_assert_near(battery_get_charge_state().charge_percent, pct - 10, 2);
-  pbl_test_assert(fake_event_get_count() >= 8U);
+  pbl_test_assert(s_num_state_changes >= 8U);
   pbl_test_assert(!prv_last_event_state().is_charging);
 }
 
@@ -327,34 +337,34 @@ PBL_TEST(battery_state_fuel_gauge, plugged_at_boot_while_charging) {
 PBL_TEST(battery_state_fuel_gauge, low_battery_posts_every_half_minute) {
   prv_set(3600, 0);
   prv_init();
-  fake_event_reset_count();
+  s_num_state_changes = 0U;
 
   // Under 10%: posted once more than 30 s passed since the last one
   prv_minute();
-  pbl_test_assert_eq(fake_event_get_count(), 1U);
+  pbl_test_assert_eq(s_num_state_changes, 1U);
   prv_minute();
-  pbl_test_assert_eq(fake_event_get_count(), 2U);
+  pbl_test_assert_eq(s_num_state_changes, 2U);
 }
 
 PBL_TEST(battery_state_fuel_gauge, measurement_errors_skip_the_update) {
   prv_init();
-  fake_event_reset_count();
+  s_num_state_changes = 0U;
 
   s_charger.meas_ret = -EIO;
   battery_state_force_update();
   prv_force_update();
-  pbl_test_assert_eq(fake_event_get_count(), 0U);
+  pbl_test_assert_eq(s_num_state_changes, 0U);
 
   s_charger.meas_ret = 0;
   s_charger.status_ret = -EIO;
   battery_state_force_update();
   prv_force_update();
-  pbl_test_assert_eq(fake_event_get_count(), 0U);
+  pbl_test_assert_eq(s_num_state_changes, 0U);
 
   s_charger.status_ret = 0;
   battery_state_force_update();
   prv_force_update();
-  pbl_test_assert_eq(fake_event_get_count(), 1U);
+  pbl_test_assert_eq(s_num_state_changes, 1U);
 }
 
 PBL_TEST(battery_state_fuel_gauge, updates_queue_once) {
@@ -398,7 +408,7 @@ PBL_TEST(battery_state_fuel_gauge, save_failure_keeps_running) {
 
   pbl_test_assert_eq(s_store.saves, 1);
   pbl_test_assert(!s_store.saved);
-  pbl_test_assert_eq(fake_event_get_last().type, PEBBLE_BATTERY_STATE_CHANGE_EVENT);
+  pbl_test_assert(s_num_state_changes > 0U);
 }
 
 PBL_TEST(battery_state_fuel_gauge, saved_state_survives_a_reboot) {

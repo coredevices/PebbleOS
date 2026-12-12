@@ -15,6 +15,7 @@
 #include <pbl_test.h>
 #include <pebble/applib/accel_service_private.h>
 #include <pebble/core/event_loop.h>
+#include <pebble/services/battery/battery_state.h>
 #include <pebble/services/ecompass.h>
 #include <pebble/services/event_service.h>
 
@@ -131,6 +132,21 @@ uint32_t launcher_panic_get_current_error(void) {
   return s_launcher_panic_error;
 }
 
+// ---- battery state -----------------------------------------------------------
+
+static PreciseBatteryChargeState s_battery_state;
+static struct pbl_wire_subscriber *s_battery_state_subscriber;
+
+PreciseBatteryChargeState battery_get_precise_charge_state(void) {
+  return s_battery_state;
+}
+
+void pbl_wire_subscribe(struct pbl_wire_subscriber *subscriber) {
+  if (subscriber->chan == &battery_state_chan) {
+    s_battery_state_subscriber = subscriber;
+  }
+}
+
 // ---- helpers -----------------------------------------------------------------
 
 // A magnetometer batch with the field, in the watch frame (x to 3 o'clock, y to 12 o'clock)
@@ -161,7 +177,8 @@ static void prv_subscribe(PebbleTask task) {
 }
 
 static void prv_charger(bool plugged) {
-  ecompass_handle_battery_state_change_event((PreciseBatteryChargeState){.is_plugged = plugged});
+  s_battery_state.is_plugged = plugged;
+  s_battery_state_subscriber->fn(nullptr, s_battery_state_subscriber->context);
 }
 
 // Handles a sample, returning the compass event it posts
@@ -253,6 +270,7 @@ PBL_TEST_TEARDOWN(ecompass) {
 PBL_TEST(ecompass, init_listens_to_every_sample) {
   pbl_test_assert(s_listener != nullptr);
   pbl_test_assert_eq(s_mag_latency_us, 0);
+  pbl_test_assert(s_battery_state_subscriber != nullptr);
   pbl_test_assert(s_start != nullptr);
   pbl_test_assert(s_stop != nullptr);
 }

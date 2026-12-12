@@ -12,7 +12,6 @@ pebble_unit_test(test_battery_state_fuel_gauge
     pebble/src/services/battery/fuel_gauge/battery_state.c
     lib/fuel_gauge/fuel_gauge.c
     lib/fuel_gauge/thevenin.c
-    pebble/tests/unit/support/fakes/fake_events.c
     tests/unit/support/fakes/fake_rtc.c
   DEFINES
     CONFIG_FUEL_GAUGE_THEVENIN
@@ -30,7 +29,6 @@ pebble_unit_test(test_battery_state_fuel_gauge
 pebble_unit_test(test_battery_state_nrf_fuel_gauge
   SOURCES
     pebble/src/services/battery/fuel_gauge/battery_state.c
-    pebble/tests/unit/support/fakes/fake_events.c
     tests/unit/support/fakes/fake_rtc.c
   INCLUDES
     pebble/tests/unit/services/battery/nrf_fuel_gauge

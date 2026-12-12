@@ -49,8 +49,6 @@ FAKE_VOID_FUNC(watchface_handle_button_event, PebbleEvent *);
 FAKE_VOID_FUNC(battery_state_handle_connection_event, bool);
 FAKE_VOID_FUNC(light_enable_interaction);
 FAKE_VOID_FUNC(stationary_handle_battery_connection_change_event);
-FAKE_VOID_FUNC(battery_monitor_handle_state_change_event, PreciseBatteryChargeState);
-FAKE_VOID_FUNC(ecompass_handle_battery_state_change_event, PreciseBatteryChargeState);
 FAKE_VOID_FUNC(compositor_app_render_ready);
 FAKE_VOID_FUNC(music_handle_media_event, const PebbleMediaEvent *);
 FAKE_VALUE_FUNC(bool, backlight_is_motion_enabled);
@@ -134,8 +132,6 @@ FAKE_VOID_FUNC(modal_manager_event_loop_upkeep);
   FAKE(battery_state_handle_connection_event)             \
   FAKE(light_enable_interaction)                          \
   FAKE(stationary_handle_battery_connection_change_event) \
-  FAKE(battery_monitor_handle_state_change_event)         \
-  FAKE(ecompass_handle_battery_state_change_event)        \
   FAKE(compositor_app_render_ready)                       \
   FAKE(music_handle_media_event)                          \
   FAKE(backlight_is_motion_enabled)                       \
@@ -592,13 +588,6 @@ PBL_TEST(event_loop, battery_events) {
   prv_run((PebbleEvent){.type = PEBBLE_BATTERY_CONNECTION_EVENT});
   pbl_test_assert(!battery_state_handle_connection_event_fake.arg0_val);
   pbl_test_assert_eq(light_enable_interaction_fake.call_count, 1);
-
-  prv_run((PebbleEvent){
-    .type = PEBBLE_BATTERY_STATE_CHANGE_EVENT,
-    .battery_state.new_state = {.charge_percent = 55}
-  });
-  pbl_test_assert_eq(battery_monitor_handle_state_change_event_fake.arg0_val.charge_percent, 55);
-  pbl_test_assert_eq(ecompass_handle_battery_state_change_event_fake.call_count, 1);
 }
 
 PBL_TEST(event_loop, popups_blocked) {

@@ -223,9 +223,9 @@ PBL_TEST(event_service, current_task_handled_inline) {
 
 PBL_TEST(event_service, clear_process_subscriptions) {
   event_service_init(PEBBLE_TICK_EVENT, nullptr, prv_remove_subscriber);
-  event_service_init(PEBBLE_BATTERY_STATE_CHANGE_EVENT, nullptr, prv_remove_subscriber);
+  event_service_init(PEBBLE_PROCESS_DEINIT_EVENT, nullptr, prv_remove_subscriber);
   prv_subscribe(PebbleTask_App, PEBBLE_TICK_EVENT, &s_app_queue);
-  prv_subscribe(PebbleTask_App, PEBBLE_BATTERY_STATE_CHANGE_EVENT, &s_app_queue);
+  prv_subscribe(PebbleTask_App, PEBBLE_PROCESS_DEINIT_EVENT, &s_app_queue);
   prv_subscribe(PebbleTask_Worker, PEBBLE_TICK_EVENT, &s_worker_queue);
 
   event_service_clear_process_subscriptions(PebbleTask_App);
