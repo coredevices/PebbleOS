@@ -11,6 +11,7 @@
 #include <fff.h>
 #include <pbl_test.h>
 #include <pebble/boot/bootbit.h>
+#include <pebble/core/comm_session.h>
 #include <pebble/core/event_loop.h>
 #include <pebble/core/events.h>
 #include <pebble/core/main_queue.h>
@@ -866,19 +867,28 @@ static void prv_capture_run_state(const Uuid *uuid, AppState state) {
 
 PBL_TEST(event_loop, comm_session) {
   app_run_state_send_update_fake.custom_fake = prv_capture_run_state;
-  PebbleEvent e = {.type = PEBBLE_COMM_SESSION_EVENT};
-  e.bluetooth.comm_session_event.is_open = true;
-  prv_run(e);
+  prv_run_events(nullptr, 0);
+  prv_publish(&comm_session_chan,
+              comm_session_event_pack((PebbleCommSessionEvent){.is_open = true}));
   pbl_test_assert_eq(debounced_connection_service_handle_event_fake.call_count, 1);
   pbl_test_assert_eq(put_bytes_handle_comm_session_event_fake.call_count, 1);
   pbl_test_assert_eq(app_run_state_send_update_fake.call_count, 0);
 
   // The phone app learns which app is running.
-  e.bluetooth.comm_session_event.is_system = true;
-  prv_run(e);
+  prv_publish(
+      &comm_session_chan,
+      comm_session_event_pack((PebbleCommSessionEvent){.is_open = true, .is_system = true}));
   pbl_test_assert_eq(app_run_state_send_update_fake.call_count, 1);
   pbl_test_assert(uuid_equal(s_sent_uuid, &s_app_md.uuid));
   pbl_test_assert_eq(app_run_state_send_update_fake.arg1_val, RUNNING);
+
+  // Not in launcher panic
+  launcher_panic_get_current_error_fake.return_val = 1;
+  prv_publish(
+      &comm_session_chan,
+      comm_session_event_pack((PebbleCommSessionEvent){.is_open = true, .is_system = true}));
+  pbl_test_assert_eq(debounced_connection_service_handle_event_fake.call_count, 2);
+  pbl_test_assert_eq(app_run_state_send_update_fake.call_count, 1);
 }
 
 PBL_TEST(event_loop, unhandled_event) {

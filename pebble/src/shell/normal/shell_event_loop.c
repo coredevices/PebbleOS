@@ -8,6 +8,7 @@
 
 #include <pebble/apps/system/timeline/timeline.h>
 #include <pebble/apps/system_app_ids.h>
+#include <pebble/core/comm_session.h>
 #include <pebble/core/event_loop.h>
 #include <pebble/core/events.h>
 #include <pebble/popups/alarm_popup.h>
@@ -72,10 +73,33 @@ static struct pbl_wire_subscriber s_dnd_subscriber = {
   .fn = prv_dnd_changed,
 };
 
+static void prv_comm_session_changed(void *data, void *context) {
+  const PebbleCommSessionEvent event = comm_session_event_unpack(data);
+  music_endpoint_handle_mobile_app_event(&event);
+  imaging_handle_comm_session_event(&event);
+}
+
+static struct pbl_wire_subscriber s_comm_session_subscriber = {
+  .chan = &comm_session_chan,
+  .fn = prv_comm_session_changed,
+};
+
+// Told once the mobile app answers the phone version request
+static void prv_remote_app_info_changed(void *data, void *context) {
+  music_endpoint_handle_mobile_app_info_event((enum pbl_pp_remote_os)(uintptr_t)data);
+}
+
+static struct pbl_wire_subscriber s_remote_app_info_subscriber = {
+  .chan = &remote_app_info_chan,
+  .fn = prv_remote_app_info_changed,
+};
+
 void shell_event_loop_init(void) {
   shell_prefs_init();
   pbl_wire_subscribe(&s_battery_state_subscriber);
   pbl_wire_subscribe(&s_dnd_subscriber);
+  pbl_wire_subscribe(&s_comm_session_subscriber);
+  pbl_wire_subscribe(&s_remote_app_info_subscriber);
   bluetooth_pairing_ui_init();
   dark_mode_updater_init();
   prv_maybe_run_settings_dbs_compaction_migration();
@@ -135,16 +159,6 @@ void shell_event_loop_handle_event(PebbleEvent *e) {
     case PEBBLE_REMINDER_EVENT:
       // This handles incoming Reminders
       notification_window_handle_reminder(&e->reminder);
-      return;
-
-    case PEBBLE_COMM_SESSION_EVENT:
-      music_endpoint_handle_mobile_app_event(&e->bluetooth.comm_session_event);
-      imaging_handle_comm_session_event(&e->bluetooth.comm_session_event);
-      return;
-
-    // Sent by the comm layer once we get a response from the mobile app to a phone version request
-    case PEBBLE_REMOTE_APP_INFO_EVENT:
-      music_endpoint_handle_mobile_app_info_event(&e->bluetooth.app_info_event);
       return;
 
     case PEBBLE_MEDIA_EVENT:

@@ -6,13 +6,14 @@
 
 #include <fff.h>
 #include <pbl_test.h>
+#include <pebble/core/comm_session.h>
 #include <pebble/core/events.h>
 #include <pebble/services/notifications/alerts.h>
 #include <pebble/services/phone_call.h>
 #include <pebble/services/phone_call_util.h>
 
 extern PBL_T_STATIC void prv_handle_phone_event(PebbleEvent *e, void *context);
-extern PBL_T_STATIC void prv_handle_mobile_app_event(PebbleEvent *e, void *context);
+extern PBL_T_STATIC void prv_handle_mobile_app_event(void *data, void *context);
 extern PBL_T_STATIC void prv_handle_ancs_disconnected_event(PebbleEvent *e, void *context);
 
 ///////////////////////////////////////////////////////////
@@ -67,14 +68,11 @@ FAKE_VOID_FUNC(phone_ui_handle_caller_id, PebblePhoneCaller *);
 #define ASSERT_NO_CALL() pbl_test_assert_eq(fff.call_history_idx, 0)
 
 static void prv_put_comm_session_event(bool app_connected) {
-  PebbleEvent comm_session_event = {
-    .type = PEBBLE_COMM_SESSION_EVENT,
-    .bluetooth.comm_session_event = (PebbleCommSessionEvent){
-      .is_system = true,
-      .is_open = app_connected,
-    }
+  const PebbleCommSessionEvent event = {
+    .is_system = true,
+    .is_open = app_connected,
   };
-  prv_handle_mobile_app_event(&comm_session_event, nullptr);
+  prv_handle_mobile_app_event(comm_session_event_pack(event), nullptr);
 }
 
 static void prv_put_phone_event(PhoneEventType type, PhoneCallSource source,

@@ -291,12 +291,12 @@ static void prv_set_connected(bool connected) {
   }
 }
 
-void music_endpoint_handle_mobile_app_info_event(const PebbleRemoteAppInfoEvent *app_info_event) {
+void music_endpoint_handle_mobile_app_info_event(enum pbl_pp_remote_os os) {
   // iOS publishes the Apple Media Service over GATT and the watch reads that
   // directly, so the protocol is not wanted there. Neither is it wanted where
   // the app did not say what it runs on, which could be an older iOS one.
   // Everything else — a desktop, or Android — has nothing but this endpoint.
-  switch (app_info_event->os) {
+  switch (os) {
     case PBL_PP_REMOTE_OS_ANDROID:
     case PBL_PP_REMOTE_OS_OSX:
     case PBL_PP_REMOTE_OS_LINUX:

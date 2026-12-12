@@ -3,12 +3,14 @@
 
 #pragma once
 
+#include <pbl/wire/wire.h>
+
 #include <pebble/applib/connection_service.h>
-#include <pebble/applib/event_service_client.h>
+#include <pebble/core/pebble_tasks.h>
 
 typedef struct ConnectionServiceState {
   ConnectionHandlers handlers;
-  EventServiceInfo bcs_info;
+  struct pbl_wire_subscriber subscriber;
 } ConnectionServiceState;
 
 void connection_service_state_init(ConnectionServiceState *state);

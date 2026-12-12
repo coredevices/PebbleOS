@@ -13,7 +13,8 @@
 #include <pbl/util/byteorder.h>
 #include <pbl/util/math.h>
 
-#include <pebble/applib/event_service_client.h>
+#include <pebble/applib/platform.h>
+#include <pebble/core/comm_session.h>
 #include <pebble/core/events.h>
 #include <pebble/core/input_buttons.h>
 #include <pebble/services/remote_input.h>
@@ -51,9 +52,9 @@ static bool s_sequence_active;
 // second start of the shared timer replace the first callback, leaking its context.
 static PBL_MUTEX_DEFINE(s_input_lock);
 
-static void prv_comm_session_event_handler(PebbleEvent *e, void *context) {
-  const PebbleCommSessionEvent *event = &e->bluetooth.comm_session_event;
-  if (!event->is_system || event->is_open) {
+static void prv_comm_session_changed(void *data, void *context) {
+  const PebbleCommSessionEvent event = comm_session_event_unpack(data);
+  if (!event.is_system || event.is_open) {
     return;
   }
   // A held button is a level with no timeout, and only the phone's session can release it. When
@@ -63,12 +64,11 @@ static void prv_comm_session_event_handler(PebbleEvent *e, void *context) {
 }
 
 void remote_input_init(void) {
-  static EventServiceInfo s_comm_session_event_info;
-  s_comm_session_event_info = (EventServiceInfo){
-    .type = PEBBLE_COMM_SESSION_EVENT,
-    .handler = prv_comm_session_event_handler,
+  static struct pbl_wire_subscriber s_comm_session_subscriber = {
+    .chan = &comm_session_chan,
+    .fn = prv_comm_session_changed,
   };
-  event_service_client_subscribe(&s_comm_session_event_info);
+  pbl_wire_subscribe(&s_comm_session_subscriber);
 }
 
 static void prv_sequence_finished(void) {

@@ -6,8 +6,8 @@
 #include <pbl/pp/transports/console.h>
 #include <pbl/wire/wire.h>
 
+#include <pebble/core/comm_session.h>
 #include <pebble/core/event_loop.h>
-#include <pebble/core/events.h>
 #if defined(CONFIG_PP_TRANSPORT_CONSOLE)
 #include <pebble/services/bluetooth/link.h>
 #endif
@@ -20,14 +20,16 @@ bool pbl_pp_main_is_current(void) {
   return launcher_task_is_current_task();
 }
 
+PBL_WIRE_USER_CHANNEL_DEFINE(comm_session_chan);
+PBL_WIRE_CHANNEL_DEFINE(remote_app_info_chan);
+
 static void prv_put_session_event(bool is_open, bool is_system) {
-  PebbleEvent event = {
-    .type = PEBBLE_COMM_SESSION_EVENT,
-    .bluetooth.comm_session_event.is_open = is_open,
-    .bluetooth.comm_session_event.is_system = is_system,
+  const PebbleCommSessionEvent event = {
+    .is_open = is_open,
+    .is_system = is_system,
   };
 
-  event_put(&event);
+  pbl_wire_publish(&comm_session_chan, comm_session_event_pack(event));
 }
 
 static void prv_put_session_events(struct pbl_pp_session *session, bool is_open) {
@@ -53,12 +55,7 @@ static void prv_put_connection_event(struct pbl_pp_session *session, bool connec
 #endif
 
 static void prv_put_remote_info_event(struct pbl_pp_session *session) {
-  PebbleEvent event = {
-    .type = PEBBLE_REMOTE_APP_INFO_EVENT,
-    .bluetooth.app_info_event.os = pbl_pp_session_get_remote_os(session),
-  };
-
-  event_put(&event);
+  pbl_wire_publish(&remote_app_info_chan, (void *)(uintptr_t)pbl_pp_session_get_remote_os(session));
 }
 
 static void prv_session_cb(struct pbl_pp_session *session, enum pbl_pp_session_event event,

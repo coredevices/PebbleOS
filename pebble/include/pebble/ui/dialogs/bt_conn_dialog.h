@@ -3,14 +3,16 @@
 
 #pragma once
 
-#include <pebble/applib/event_service_client.h>
+#include <pbl/wire/wire.h>
+
+#include <pebble/core/pebble_tasks.h>
 #include <pebble/ui/dialogs/simple_dialog.h>
 
 typedef void (*BtConnDialogResultHandler)(bool connected, void *context);
 
 typedef struct {
   SimpleDialog dialog;
-  EventServiceInfo pebble_app_event_sub;
+  struct pbl_wire_subscriber pebble_app_subscriber;
   BtConnDialogResultHandler connected_handler;
   void *context;
   char *text_buffer;
