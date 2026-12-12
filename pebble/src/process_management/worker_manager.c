@@ -1,6 +1,8 @@
 /* SPDX-FileCopyrightText: 2024 Google LLC */
 /* SPDX-License-Identifier: Apache-2.0 */
 
+#include <pebble/core/event_loop.h>
+#include <pebble/observers/observers.h>
 #include <pebble/process_management/process_loader.h>
 #include <pebble/process_management/process_manager.h>
 #include <pebble/process_management/process_runtime.h>
@@ -367,17 +369,23 @@ ProcessContext *worker_manager_get_task_context(void) {
 }
 
 // ------------------------------------------------------------------------------------------------
+OBSERVERS_DEFINE(worker_launch_observers);
+
+static void prv_launch_on_main(void *data) {
+  const AppInstallId id = (AppInstallId)(uintptr_t)data;
+  if (!app_install_is_worker_running(id)) {
+    process_manager_launch_process(&(ProcessLaunchConfig){
+      .id = id,
+      .worker = true,
+    });
+  }
+}
+
 void worker_manager_put_launch_worker_event(AppInstallId id) {
   PBL_ASSERTN(id != INSTALL_ID_INVALID);
 
-  PebbleEvent e = {
-    .type = PEBBLE_WORKER_LAUNCH_EVENT,
-    .launch_app = {
-      .id = id,
-    },
-  };
-
-  event_put(&e);
+  main_work_call(prv_launch_on_main, (void *)(uintptr_t)id);
+  observers_notify(&worker_launch_observers, (void *)(uintptr_t)id);
 }
 
 // ------------------------------------------------------------------------------------------------

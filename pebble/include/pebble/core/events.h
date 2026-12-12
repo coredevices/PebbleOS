@@ -75,7 +75,6 @@ typedef enum {
   PEBBLE_REMOTE_APP_INFO_EVENT,
   PEBBLE_COMPASS_DATA_EVENT,
   PEBBLE_PLUGIN_SERVICE_EVENT,
-  PEBBLE_WORKER_LAUNCH_EVENT,
   PEBBLE_BLE_DEVICE_NAME_UPDATED_EVENT,
   PEBBLE_WAKEUP_EVENT,
   PEBBLE_BLOBDB_EVENT,
@@ -261,10 +260,6 @@ typedef struct PBL_PACKED PebbleCommSessionEvent { // 1 byte
 typedef struct PBL_PACKED { // 1 bytes
   enum pbl_pp_remote_os os;
 } PebbleRemoteAppInfoEvent;
-
-typedef struct PBL_PACKED {
-  AppInstallId id;
-} PebbleLaunchAppEvent;
 
 typedef struct PBL_PACKED { // 8 bytes
   uint32_t alarm_time; //!< Needs to be converted to 'struct pbl_tm' in the event service handler
@@ -583,7 +578,6 @@ typedef struct PBL_PACKED PBL_ALIGNED(sizeof(void *)) {
     PebbleCompassDataEvent compass_data;
     PebbleMediaEvent media;
     PebblePhoneEvent phone;
-    PebbleLaunchAppEvent launch_app;
     PebbleAlarmClockEvent alarm_clock;
     PebbleAppOutboxSentEvent app_outbox_sent;
     PebbleCallbackEvent app_outbox_msg;

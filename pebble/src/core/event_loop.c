@@ -450,15 +450,6 @@ static PBL_NOINLINE void prv_minimal_event_handler(PebbleEvent *e) {
       return;
     }
 
-    case PEBBLE_WORKER_LAUNCH_EVENT:
-      if (!app_install_is_worker_running(e->launch_app.id)) {
-        process_manager_launch_process(&(ProcessLaunchConfig){
-          .id = e->launch_app.id,
-          .worker = true,
-        });
-      }
-      return;
-
     case PEBBLE_CALLBACK_EVENT:
       e->callback.callback(e->callback.data);
       return;
