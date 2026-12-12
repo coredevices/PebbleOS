@@ -6,14 +6,17 @@
 #include "event.h"
 
 #include <pbl/util/units.h>
+#include <pbl/wire/wire.h>
+
+#include <pebble/core/pebble_tasks.h>
 
 /**
  * @defgroup services_timeline_peek Timeline Peek events
  * @ingroup services_timeline
  * @brief Selects the event shown by Timeline Peek.
  *
- * Posts a @c PEBBLE_TIMELINE_PEEK_EVENT with the next or current event and its
- * TimelinePeekTimeType whenever that changes.
+ * Keeps the next or current event and its TimelinePeekTimeType, and publishes on
+ * @ref timeline_peek_chan whenever it updates them.
  * @{
  */
 
@@ -42,6 +45,30 @@ typedef enum TimelinePeekTimeType {
   /** The event is ongoing and started at least @ref TIMELINE_PEEK_HIDE_AFTER_TIME_S ago. */
   TimelinePeekTimeType_WillEnd,
 } TimelinePeekTimeType;
+
+/** @brief What Timeline Peek shows. */
+struct timeline_peek_state {
+  /** Event to show, or @c UUID_INVALID. */
+  TimelineItemId item_id;
+  /** Relation between now and the event. */
+  TimelinePeekTimeType time_type;
+  /** Number of other events peeking at the same time. */
+  uint8_t num_concurrent;
+  /** Whether the event is the first of the day. */
+  bool is_first_event;
+  /** Whether there are no more events in the future. */
+  bool is_future_empty;
+};
+
+/** @brief Published, with no data, when the state of Timeline Peek is updated. */
+PBL_WIRE_CHANNEL_DECLARE(timeline_peek_chan);
+
+/**
+ * @brief Get the state of Timeline Peek.
+ *
+ * @param[out] state State.
+ */
+void timeline_peek_get_state(struct timeline_peek_state *state);
 
 /**
  * @brief Get the timeline event service callbacks of Timeline Peek.
