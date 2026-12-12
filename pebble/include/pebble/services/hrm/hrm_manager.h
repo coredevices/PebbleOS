@@ -3,11 +3,14 @@
 
 #pragma once
 
+#include <stdbool.h>
 #include <stdint.h>
 
+#include <pbl/kernel/compiler.h>
 #include <pbl/util/units.h>
 
 #include <pebble/core/pebble_tasks.h>
+#include <pebble/observers/observers.h>
 #include <pebble/process_management/app_install_types.h>
 #include <pebble/services/accel_manager_types.h>
 
@@ -28,8 +31,9 @@
  * preferences, foreground apps get what they ask for. The sensor stays off while charging or
  * when the run level disables it.
  *
- * Apps and workers subscribe through the syscalls and receive @c PEBBLE_HRM_EVENT events on
- * their queue. SysWorkq clients subscribe with a callback (see
+ * Apps and workers subscribe through the syscalls; each of their events is notified to
+ * @ref hrm_observers, which they read with sys_hrm_manager_get_event(). SysWorkq clients
+ * subscribe with a callback (see
  * @ref services_hrm_hrm_manager_private):
  *
  * @code{.c}
@@ -114,6 +118,63 @@ typedef uint32_t HRMSessionRef;
 /** @brief Invalid subscription handle. */
 #define HRM_INVALID_SESSION_REF 0
 
+typedef struct HRMBPMData { // 3 bytes
+  uint8_t bpm;
+  uint8_t confidence; //!< algorithm confidence, 0-100
+  bool off_wrist;
+} HRMBPMData;
+
+typedef struct HRMHRVData { // 4 bytes
+  uint16_t ppi_ms;          //!< Peak-to-peak interval (ms)
+  uint8_t confidence;       //!< algorithm confidence, 0-100
+  bool off_wrist;
+} HRMHRVData;
+
+typedef struct HRMSpO2Data { // 4 bytes
+  uint8_t percent;
+  uint8_t confidence; //!< algorithm confidence, 0-100
+  bool off_wrist;
+  uint8_t valid_level : 7; //!< raw algorithm valid level (debug)
+  uint8_t invalid : 1;     //!< raw algorithm invalid flag (debug)
+} HRMSpO2Data;
+
+typedef struct HRMSubscriptionExpiringData { // 4 bytes
+  HRMSessionRef session_ref;
+} HRMSubscriptionExpiringData;
+
+typedef enum HRMEventType {
+  HRMEvent_BPM = 0,
+  HRMEvent_HRV,
+  HRMEvent_SpO2,
+  HRMEvent_SubscriptionExpiring
+} HRMEventType;
+
+typedef struct PBL_PACKED PebbleHRMEvent { // 5 bytes
+  HRMEventType event_type;
+  union {
+    HRMBPMData bpm;
+    HRMHRVData hrv;
+    HRMSpO2Data spo2;
+    HRMSubscriptionExpiringData expiring;
+  };
+} PebbleHRMEvent;
+
+/**
+ * @brief Events of app and worker subscriptions.
+ *
+ * Data: the identifier of the event, for sys_hrm_manager_get_event().
+ */
+OBSERVERS_DECLARE(hrm_observers);
+
+/**
+ * @brief Read an event of a subscription of the calling task.
+ *
+ * @param id Identifier the observer was notified with.
+ * @param[out] event Event.
+ * @return false if the event is for another task, or was overwritten by newer ones.
+ */
+bool sys_hrm_manager_get_event(void *id, PebbleHRMEvent *event);
+
 /**
  * @brief Minimum warning before a subscription expires, in seconds.
  *
@@ -143,8 +204,8 @@ bool hrm_manager_has_continuous_green_subscriber(void);
  * @brief Subscribe an app or worker to sensor updates.
  *
  * Not for SysWorkq or Main clients, see hrm_manager_subscribe_with_callback(). An existing
- * subscription of the caller is replaced, keeping its session reference. Events are delivered
- * as @c PEBBLE_HRM_EVENT to the caller's task. Foreground apps with an interval of at most
+ * subscription of the caller is replaced, keeping its session reference. Events are notified to
+ * @ref hrm_observers for the caller's task. Foreground apps with an interval of at most
  * @ref HRM_LOW_LATENCY_MAX_INTERVAL_S get low latency updates.
  *
  * @param app_id Caller's app install id.

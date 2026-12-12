@@ -67,7 +67,6 @@ typedef enum {
   //! event_queue_cleanup_and_reset().
   PEBBLE_APP_OUTBOX_MSG_EVENT,
   PEBBLE_WEATHER_EVENT,
-  PEBBLE_HRM_EVENT,
   PEBBLE_APP_GLANCE_EVENT,
   PEBBLE_TIMELINE_PEEK_EVENT,
   PEBBLE_APP_CACHE_EVENT,
@@ -204,47 +203,6 @@ typedef struct PBL_PACKED PebbleWeatherEvent {
   WeatherEventType type : 8;
 } PebbleWeatherEvent;
 
-typedef struct HRMBPMData { // 3 bytes
-  uint8_t bpm;
-  uint8_t confidence; //!< algorithm confidence, 0-100
-  bool off_wrist;
-} HRMBPMData;
-
-typedef struct HRMHRVData { // 4 bytes
-  uint16_t ppi_ms;          //!< Peak-to-peak interval (ms)
-  uint8_t confidence;       //!< algorithm confidence, 0-100
-  bool off_wrist;
-} HRMHRVData;
-
-typedef struct HRMSpO2Data { // 4 bytes
-  uint8_t percent;
-  uint8_t confidence; //!< algorithm confidence, 0-100
-  bool off_wrist;
-  uint8_t valid_level : 7; //!< raw algorithm valid level (debug)
-  uint8_t invalid : 1;     //!< raw algorithm invalid flag (debug)
-} HRMSpO2Data;
-
-typedef struct HRMSubscriptionExpiringData { // 4 bytes
-  HRMSessionRef session_ref;
-} HRMSubscriptionExpiringData;
-
-typedef enum HRMEventType {
-  HRMEvent_BPM = 0,
-  HRMEvent_HRV,
-  HRMEvent_SpO2,
-  HRMEvent_SubscriptionExpiring
-} HRMEventType;
-
-typedef struct PBL_PACKED PebbleHRMEvent { // 5 bytes
-  HRMEventType event_type;
-  union {
-    HRMBPMData bpm;
-    HRMHRVData hrv;
-    HRMSpO2Data spo2;
-    HRMSubscriptionExpiringData expiring;
-  };
-} PebbleHRMEvent;
-
 typedef struct PBL_PACKED PebbleAppGlanceEvent {
   Uuid *app_uuid;
 } PebbleAppGlanceEvent;
@@ -294,7 +252,6 @@ typedef struct PBL_PACKED PBL_ALIGNED(sizeof(void *)) {
     PebbleReminderEvent reminder;
     PebbleCalendarEvent calendar;
     PebbleWeatherEvent weather;
-    PebbleHRMEvent hrm;
     PebbleAppGlanceEvent app_glance;
     PebbleTimelinePeekEvent timeline_peek;
     PebbleAppCacheEvent app_cache_event;

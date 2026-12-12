@@ -26,7 +26,6 @@
 #include <pbl/util/units.h>
 
 #include <pebble/applib/health_service.h>
-#include <pebble/core/events.h>
 #include <pebble/services/battery/battery_charger.h>
 #include <pebble/services/hrm/hrm_manager.h>
 #include <pebble/services/hrm/hrm_manager_private.h>
@@ -34,6 +33,8 @@
 #include <pebble/syscall/syscall.h>
 
 PBL_LOG_MODULE_DEFINE(service_hrm, CONFIG_SERVICE_HRM_LOG_LEVEL);
+
+OBSERVERS_DEFINE(hrm_observers);
 
 #define HRM_DEBUG 0
 
@@ -617,6 +618,46 @@ static void prv_populate_hrm_event(PebbleHRMEvent *event, HRMFeature feature, co
   }
 }
 
+//! Events of app and worker subscriptions kept for them to read; older ones are overwritten
+#define HRM_EVENTS_NUM 8U
+
+static struct {
+  uint32_t id;
+  PebbleTask task;
+  PebbleHRMEvent event;
+} s_events[HRM_EVENTS_NUM];
+//! Identifier of the next event; 0 is never used, so a zeroed entry matches nothing
+static uint32_t s_next_event_id = 1U;
+
+//! Caller must hold s_manager_state.lock
+static void prv_notify_task(PebbleTask task, const PebbleHRMEvent *event) {
+  const uint32_t id = s_next_event_id++;
+  if (s_next_event_id == 0U) {
+    s_next_event_id = 1U;
+  }
+  s_events[id % HRM_EVENTS_NUM].id = id;
+  s_events[id % HRM_EVENTS_NUM].task = task;
+  s_events[id % HRM_EVENTS_NUM].event = *event;
+  observers_notify(&hrm_observers, (void *)(uintptr_t)id);
+}
+
+PBL_SYSCALL(bool, sys_hrm_manager_get_event, (VAL, void *, id), (OUT, PebbleHRMEvent *, event)) {
+  const uint32_t want = (uint32_t)(uintptr_t)id;
+  bool found = false;
+
+  pbl_mutex_lock(&s_manager_state.lock, PBL_FOREVER);
+  const unsigned int i = want % HRM_EVENTS_NUM;
+  if ((s_events[i].id == want) && (s_events[i].task == pebble_task_get_current())) {
+    *event = s_events[i].event;
+    found = true;
+  } else if (s_events[i].id != want) {
+    ++s_manager_state.dropped_events;
+  }
+  pbl_mutex_unlock(&s_manager_state.lock);
+
+  return found;
+}
+
 static bool prv_event_put(HRMSubscriberState *state, PebbleHRMEvent *event) {
 #ifdef CONFIG_SERVICE_ACTIVITY
   // A session started before a revoke keeps running, so its readings are dropped here
@@ -625,18 +666,12 @@ static bool prv_event_put(HRMSubscriberState *state, PebbleHRMEvent *event) {
     return true;
   }
 #endif
-  bool success;
-  if (state->queue) {
-    PebbleEvent e = {
-      .type = PEBBLE_HRM_EVENT,
-      .hrm = *event,
-    };
-    success = (pbl_msgq_put(state->queue, &e, PBL_NO_WAIT) == 0);
-  } else {
-    prv_queue_sys_work_event(event);
-    success = pbl_sys_work_call(prv_sys_work_hrm_handler, nullptr);
+  if (state->callback_handler == nullptr) {
+    prv_notify_task(state->task, event);
+    return true;
   }
-  return success;
+  prv_queue_sys_work_event(event);
+  return pbl_sys_work_call(prv_sys_work_hrm_handler, nullptr);
 }
 
 PBL_T_STATIC void prv_charger_event_cb(void *data, void *context) {
@@ -861,7 +896,6 @@ HRMSessionRef hrm_manager_subscribe_with_callback(AppInstallId app_id, uint32_t 
     .session_ref = session_ref,
     .app_id = app_id,
     .task = current_task,
-    .queue = pebble_task_get_to_queue(current_task),
     .callback_handler = callback,
     .callback_context = context,
     .update_interval_s = update_interval_s,

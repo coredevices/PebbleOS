@@ -13,8 +13,6 @@
 #include <pbl/util/circular_buffer.h>
 #include <pbl/util/list.h>
 
-#include <pebble/applib/event_service_client.h>
-#include <pebble/core/events.h>
 #include <pebble/observers/observers.h>
 #include <pebble/process_management/app_install_types.h>
 #include <pebble/services/hrm/hrm_activity_scene.h>
@@ -66,9 +64,6 @@ typedef struct HRMSubscriberState {
   AppInstallId app_id;
   /** Task of the subscriber. */
   PebbleTask task;
-  /** Queue events are sent to; NULL for SysWorkq. */
-  struct pbl_msgq *queue;
-
   /** Callback, only for SysWorkq subscribers. */
   HRMSubscriberCallback callback_handler;
   /** Callback context, only for SysWorkq subscribers. */

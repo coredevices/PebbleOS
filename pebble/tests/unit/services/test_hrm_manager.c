@@ -124,35 +124,24 @@ bool sys_accel_manager_consume_samples(AccelManagerState *state, uint32_t sample
 }
 
 // -----------------------------------------------------------------------------
-// Queue Fakes
+// Observers Fakes
 // -----------------------------------------------------------------------------
 
-static struct pbl_msgq s_fake_app_queue;
-#define FAKE_APP_QUEUE (&s_fake_app_queue)
+// Events notified to the app and worker subscribers, read as the app would
 static uint32_t s_event_count;
-static bool s_queue_full;
-static PebbleEvent s_events_received[16];
-int pbl_msgq_put(struct pbl_msgq *q, const void *msg, pbl_timeout_t timeout) {
-  pbl_test_assert_ptr_eq(q, FAKE_APP_QUEUE);
-  if (s_queue_full) {
-    return -EBUSY;
-  }
-  if (s_event_count < PBL_ARRAY_SIZE(s_events_received)) {
-    s_events_received[s_event_count] = *((const PebbleEvent *)msg);
+static void *s_event_ids[16];
+void observers_notify(struct observers *observers, void *data) {
+  pbl_test_assert_ptr_eq(observers, &hrm_observers);
+  if (s_event_count < PBL_ARRAY_SIZE(s_event_ids)) {
+    s_event_ids[s_event_count] = data;
   }
   ++s_event_count;
-  return 0;
 }
 
-struct pbl_msgq *pebble_task_get_to_queue(PebbleTask task) {
-  switch (task) {
-    case PebbleTask_App:
-      return FAKE_APP_QUEUE;
-    case PebbleTask_SysWorkq:
-      return nullptr;
-    default:
-      pbl_panic();
-  }
+static PebbleHRMEvent prv_event_received(uint32_t i) {
+  PebbleHRMEvent event = {};
+  pbl_test_assert(sys_hrm_manager_get_event(s_event_ids[i], &event));
+  return event;
 }
 
 // -----------------------------------------------------------------------------
@@ -231,7 +220,6 @@ PBL_TEST_SETUP(hrm_manager) {
 
   s_activity_prefs_heart_rate_is_enabled = true;
   s_event_count = 0;
-  s_queue_full = false;
   s_num_cb_events_1 = 0;
   s_num_cb_events_2 = 0;
   memset(&s_hrm_state, 0, sizeof(s_hrm_state));
@@ -589,8 +577,7 @@ PBL_TEST(hrm_manager, app_expiration) {
 
   // We should get the BPM event
   pbl_test_assert_eq(s_event_count, 1);
-  pbl_test_assert_eq(s_events_received[0].type, PEBBLE_HRM_EVENT);
-  pbl_test_assert_eq(s_events_received[0].hrm.event_type, HRMEvent_BPM);
+  pbl_test_assert_eq(prv_event_received(0).event_type, HRMEvent_BPM);
 
   // Subscribe again before we expire, should get the same session ref back
   HRMSessionRef new_session_ref =
@@ -603,10 +590,10 @@ PBL_TEST(hrm_manager, app_expiration) {
   // Send more data, the subscription should get expired now
   prv_fake_send_new_data();
   pbl_test_assert_eq(s_event_count, 3);
-  pbl_test_assert_eq(s_events_received[1].type, PEBBLE_HRM_EVENT);
-  pbl_test_assert_eq(s_events_received[1].hrm.event_type, HRMEvent_BPM);
-  pbl_test_assert_eq(s_events_received[2].type, PEBBLE_HRM_EVENT);
-  pbl_test_assert_eq(s_events_received[2].hrm.event_type, HRMEvent_SubscriptionExpiring);
+  pbl_test_assert_eq(prv_event_received(1).event_type, HRMEvent_BPM);
+  const PebbleHRMEvent expiring = prv_event_received(2);
+  pbl_test_assert_eq(expiring.event_type, HRMEvent_SubscriptionExpiring);
+  pbl_test_assert_eq(expiring.expiring.session_ref, session_ref);
 
   // Subscription should be gone
   pbl_test_assert(prv_get_subscriber_state_from_ref(session_ref) == nullptr);
@@ -1058,30 +1045,32 @@ PBL_TEST(hrm_manager, can_turn_sensor_on) {
   pbl_test_assert(hrm_ppg_is_running());
 }
 
-// A full app event queue (app not draining events fast enough) must not panic the firmware.
-// The HRM sample is dropped and counted, and delivery resumes once the queue drains.
-PBL_TEST(hrm_manager, app_queue_full_drops_without_panic) {
+// Events an app does not read in time (app not draining its queue fast enough) must not panic the
+// firmware. They are dropped and counted, and the newer ones are still read.
+PBL_TEST(hrm_manager, unread_events_are_dropped_without_panic) {
   stub_pebble_tasks_set_current(PebbleTask_App);
 
   AppInstallId app_id = 1;
-  const uint16_t expire_s = PBL_SEC_PER_MIN;
+  const uint16_t expire_s = PBL_SEC_PER_HOUR;
   HRMSessionRef session_ref = sys_hrm_manager_app_subscribe(app_id, 1, expire_s, HRMFeature_BPM);
 
-  // App is not draining its event queue.
-  s_queue_full = true;
+  // The app reads nothing while more events than are kept come in.
+  for (int i = 0; i < 12; i++) {
+    prv_fake_send_new_data();
+  }
+  pbl_test_assert_eq(s_event_count, 12);
 
-  // Must not panic; the event is dropped (not delivered) and counted.
-  prv_fake_send_new_data();
-  pbl_test_assert_eq(s_event_count, 0);
+  // The oldest is gone, and counted; the newest is still there.
+  PebbleHRMEvent event;
+  pbl_test_assert(!sys_hrm_manager_get_event(s_event_ids[0], &event));
+  pbl_test_assert_eq(prv_get_dropped_events_count(), 1);
+  pbl_test_assert_eq(prv_event_received(11).event_type, HRMEvent_BPM);
   pbl_test_assert_eq(prv_get_dropped_events_count(), 1);
 
-  // Subscription survives and delivery resumes once the queue drains.
-  s_queue_full = false;
-  prv_fake_send_new_data();
-  pbl_test_assert_eq(s_event_count, 1);
-  pbl_test_assert_eq(s_events_received[0].type, PEBBLE_HRM_EVENT);
-  pbl_test_assert_eq(s_events_received[0].hrm.event_type, HRMEvent_BPM);
-  pbl_test_assert_eq(prv_get_dropped_events_count(), 1);
+  // Events are only read by the task they are for.
+  stub_pebble_tasks_set_current(PebbleTask_Worker);
+  pbl_test_assert(!sys_hrm_manager_get_event(s_event_ids[11], &event));
+  stub_pebble_tasks_set_current(PebbleTask_App);
 
   sys_hrm_manager_unsubscribe(session_ref);
 }
