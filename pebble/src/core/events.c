@@ -10,6 +10,7 @@
 #include <pbl/kernel/malloc.h>
 #include <pbl/kernel/msgq.h>
 #include <pbl/kernel/poll.h>
+#include <pbl/kernel/syscall.h>
 #include <pbl/logging/logging.h>
 
 #include <pebble/core/events.h>
@@ -248,6 +249,18 @@ void event_put_from_process(PebbleTask task, PebbleEvent *event) {
 bool event_try_put_from_process(PebbleTask task, PebbleEvent *event) {
   struct pbl_msgq *queue = event_get_to_kernel_queue(task);
   return prv_try_event_put(queue, event);
+}
+
+void main_queue_call_from_process(pbl_work_call_fn_t fn, void *data) {
+  const PebbleTask task = pebble_task_get_current();
+  PebbleEvent event = {
+    .type = PEBBLE_CALLBACK_EVENT,
+    .callback = {.callback = fn, .data = data},
+  };
+  if (!event_try_put_from_process(task, &event)) {
+    PBL_LOG_WRN("%s: queue to Main is full, killing it", pebble_task_get_name(task));
+    pbl_syscall_fail();
+  }
 }
 
 bool event_take(PebbleEvent *event) {

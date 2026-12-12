@@ -15,6 +15,9 @@ PBL_WIRE_CHANNEL_DECLARE(app_will_focus_chan);
 //! The app gained or lost the screen to a modal, data is whether it is in focus.
 PBL_WIRE_CHANNEL_DECLARE(app_did_focus_chan);
 
+//! The app handed a frame to the compositor.
+PBL_WIRE_CHANNEL_DECLARE(app_render_ready_chan);
+
 /**
  * @defgroup services_compositor Compositor
  * @ingroup services

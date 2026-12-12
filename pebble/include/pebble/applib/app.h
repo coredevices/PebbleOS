@@ -17,6 +17,12 @@
 //! Requests the app to re-render by scheduling its top window to be rendered.
 void app_request_render(void);
 
+//! On the app task, the compositor asks the app to render.
+void app_render_request(void *data);
+
+//! On the app task, the compositor copied the app framebuffer, the app may draw into it again.
+void app_render_finished(void *data);
+
 //! @internal
 //! Common event loop called by app_event_loop().
 void app_event_loop_common(void);

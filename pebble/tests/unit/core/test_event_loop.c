@@ -49,12 +49,11 @@ FAKE_VALUE_FUNC(ModalProperty, modal_manager_get_properties);
 FAKE_VOID_FUNC(modal_manager_handle_button, ButtonId, bool);
 FAKE_VOID_FUNC(watchface_handle_button, ButtonId, bool);
 
-// Battery, backlight, render
+// Battery and backlight
 FAKE_VALUE_FUNC(bool, battery_is_usb_connected);
 FAKE_VOID_FUNC(battery_state_handle_connection_event, bool);
 FAKE_VOID_FUNC(light_enable_interaction);
 FAKE_VOID_FUNC(stationary_handle_battery_connection_change_event);
-FAKE_VOID_FUNC(compositor_app_render_ready);
 FAKE_VALUE_FUNC(bool, backlight_is_motion_enabled);
 FAKE_VALUE_FUNC(bool, do_not_disturb_is_active);
 FAKE_VALUE_FUNC(bool, alerts_preferences_dnd_get_motion_backlight);
@@ -136,7 +135,6 @@ FAKE_VOID_FUNC(modal_manager_event_loop_upkeep);
   FAKE(battery_state_handle_connection_event)             \
   FAKE(light_enable_interaction)                          \
   FAKE(stationary_handle_battery_connection_change_event) \
-  FAKE(compositor_app_render_ready)                       \
   FAKE(backlight_is_motion_enabled)                       \
   FAKE(do_not_disturb_is_active)                          \
   FAKE(alerts_preferences_dnd_get_motion_backlight)       \
@@ -475,8 +473,10 @@ PBL_TEST(event_loop, init_skips_worker) {
 PBL_TEST(event_loop, events_reach_service_and_cleanup) {
   const PebbleEvent events[] = {
     {.type = PEBBLE_NUM_EVENTS},
-    {.type = PEBBLE_RENDER_READY_EVENT},
-    {.type = PEBBLE_RENDER_READY_EVENT, .task_mask = 1 << PebbleTask_Main},
+    {.type = PEBBLE_CALLBACK_EVENT, .callback.callback = prv_callback},
+    {.type = PEBBLE_CALLBACK_EVENT,
+     .callback.callback = prv_callback,
+     .task_mask = 1 << PebbleTask_Main},
   };
   prv_run_events(events, PBL_ARRAY_SIZE(events));
   // One event per run. A run without an event is skipped, the masked event is not handled by
@@ -487,7 +487,7 @@ PBL_TEST(event_loop, events_reach_service_and_cleanup) {
   pbl_test_assert_eq(modal_manager_event_loop_upkeep_fake.call_count, 3);
   pbl_test_assert_eq(pbl_task_wdt_set_waiting_fake.call_count, 6);
   pbl_test_assert(!pbl_task_wdt_set_waiting_fake.arg0_val);
-  pbl_test_assert_eq(compositor_app_render_ready_fake.call_count, 1);
+  pbl_test_assert_eq(s_callback_count, 1);
 }
 
 PBL_TEST(event_loop, callbacks) {

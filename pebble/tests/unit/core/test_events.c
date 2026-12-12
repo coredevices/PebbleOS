@@ -31,6 +31,15 @@ void reboot_reason_set(RebootReason *reason) {
   s_reboot_reason = *reason;
 }
 
+static int s_num_syscall_fails;
+
+[[noreturn]] void pbl_syscall_fail(void) {
+  s_num_syscall_fails++;
+  pbl_test_panic();
+  pbl_test_fail("unexpected syscall failure");
+  abort();
+}
+
 [[noreturn]] void reset_due_to_software_failure(void) {
   s_num_resets++;
   pbl_test_panic();
@@ -84,6 +93,8 @@ static void prv_callback_a(void *data) {
 static void prv_callback_b(void *data) {
 }
 
+#define CALL_EVENT(_fn) (&(PebbleEvent){.type = PEBBLE_CALLBACK_EVENT, .callback.callback = (_fn)})
+
 static struct pbl_msgq *prv_kernel_queue(void) {
   return event_get_to_kernel_queue(PebbleTask_SysWorkq);
 }
@@ -103,6 +114,7 @@ PBL_TEST_SETUP(events) {
   s_forced_activation = nullptr;
   s_reboot_reason = (RebootReason){};
   s_num_resets = 0;
+  s_num_syscall_fails = 0;
   stub_pebble_tasks_set_current(PebbleTask_Main);
   events_init();
 }
@@ -165,26 +177,26 @@ PBL_TEST(events, main_posts_to_itself_first) {
 }
 
 PBL_TEST(events, kernel_queue_before_processes) {
-  event_put_from_process(PebbleTask_App, &(PebbleEvent){.type = PEBBLE_RENDER_READY_EVENT});
+  event_put_from_process(PebbleTask_App, CALL_EVENT(prv_callback_a));
   event_put_from_process(PebbleTask_Worker, &(PebbleEvent){.type = PEBBLE_PROCESS_KILL_EVENT});
   event_put_isr(&(PebbleEvent){.type = PEBBLE_PROCESS_DEINIT_EVENT});
 
-  event_put_isr(&(PebbleEvent){.type = PEBBLE_CALLBACK_EVENT, .callback.callback = prv_callback_b});
+  event_put_isr(CALL_EVENT(prv_callback_b));
 
   pbl_test_assert_eq(prv_take().type, PEBBLE_PROCESS_DEINIT_EVENT);
   pbl_test_assert_ptr_eq(prv_take().callback.callback, prv_callback_b);
-  pbl_test_assert_eq(prv_take().type, PEBBLE_RENDER_READY_EVENT);
+  pbl_test_assert_ptr_eq(prv_take().callback.callback, prv_callback_a);
   pbl_test_assert_eq(prv_take().type, PEBBLE_PROCESS_KILL_EVENT);
 }
 
 PBL_TEST(events, activated_queue_served_first) {
-  event_put_from_process(PebbleTask_App, &(PebbleEvent){.type = PEBBLE_RENDER_READY_EVENT});
+  event_put_from_process(PebbleTask_App, CALL_EVENT(prv_callback_a));
   event_put_from_process(PebbleTask_Worker, &(PebbleEvent){.type = PEBBLE_PROCESS_KILL_EVENT});
 
   s_forced_activation = event_get_to_kernel_queue(PebbleTask_Worker);
   pbl_test_assert_eq(prv_take().type, PEBBLE_PROCESS_KILL_EVENT);
   // The worker queue is empty now: fall back to the app's.
-  pbl_test_assert_eq(prv_take().type, PEBBLE_RENDER_READY_EVENT);
+  pbl_test_assert_ptr_eq(prv_take().callback.callback, prv_callback_a);
 
   // An empty activated kernel queue yields nothing.
   s_forced_activation = prv_kernel_queue();
@@ -193,6 +205,27 @@ PBL_TEST(events, activated_queue_served_first) {
 
   event_put_from_process(PebbleTask_Worker, &(PebbleEvent){.type = PEBBLE_PROCESS_KILL_EVENT});
   pbl_test_assert_eq(prv_take().type, PEBBLE_PROCESS_KILL_EVENT);
+}
+
+PBL_TEST(events, call_from_process) {
+  int data;
+  stub_pebble_tasks_set_current(PebbleTask_Worker);
+  main_queue_call_from_process(prv_callback_a, &data);
+  stub_pebble_tasks_set_current(PebbleTask_Main);
+  PebbleEvent e = prv_take();
+  pbl_test_assert_eq(e.type, PEBBLE_CALLBACK_EVENT);
+  pbl_test_assert_ptr_eq(e.callback.callback, prv_callback_a);
+  pbl_test_assert_ptr_eq(e.callback.data, &data);
+
+  // A process whose queue stays full is killed
+  stub_pebble_tasks_set_current(PebbleTask_Worker);
+  for (int i = 0; i < 5; i++) {
+    main_queue_call_from_process(prv_callback_a, nullptr);
+  }
+  pbl_test_assert_eq(s_num_syscall_fails, 0);
+  pbl_test_assert_panic(main_queue_call_from_process(prv_callback_a, nullptr));
+  pbl_test_assert_eq(s_num_syscall_fails, 1);
+  pbl_test_assert_eq(s_num_resets, 0);
 }
 
 PBL_TEST(events, try_put_fails_on_full_queue) {
@@ -246,12 +279,12 @@ PBL_TEST(events, full_queue_resets) {
 
 PBL_TEST(events, full_process_queue_resets) {
   for (int i = 0; i < 10; i++) {
-    event_put_from_process(PebbleTask_App, &(PebbleEvent){.type = PEBBLE_RENDER_READY_EVENT});
+    event_put_from_process(PebbleTask_App, CALL_EVENT(prv_callback_a));
   }
-  pbl_test_assert_panic(
-      event_put_from_process(PebbleTask_App, &(PebbleEvent){.type = PEBBLE_RENDER_READY_EVENT}));
+  pbl_test_assert_panic(event_put_from_process(PebbleTask_App, CALL_EVENT(prv_callback_a)));
   pbl_test_assert_eq(s_num_resets, 1);
-  pbl_test_assert_eq(s_reboot_reason.event_queue.dropped_event, PEBBLE_RENDER_READY_EVENT);
+  pbl_test_assert_eq(s_reboot_reason.event_queue.dropped_event,
+                     (uint32_t)(uintptr_t)prv_callback_a);
 }
 
 static void prv_check_buffer(PebbleEvent e, void *expected) {
@@ -274,8 +307,8 @@ PBL_TEST(events, cleanup_clears) {
 }
 
 PBL_TEST(events, reset_process_queue) {
-  event_put_from_process(PebbleTask_App, &(PebbleEvent){.type = PEBBLE_RENDER_READY_EVENT});
-  event_put_from_process(PebbleTask_App, &(PebbleEvent){.type = PEBBLE_RENDER_READY_EVENT});
+  event_put_from_process(PebbleTask_App, CALL_EVENT(prv_callback_a));
+  event_put_from_process(PebbleTask_App, CALL_EVENT(prv_callback_a));
   event_put_from_process(PebbleTask_Worker, &(PebbleEvent){.type = PEBBLE_PROCESS_KILL_EVENT});
 
   event_reset_from_process_queue(PebbleTask_App);

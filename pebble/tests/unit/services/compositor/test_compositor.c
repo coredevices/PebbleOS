@@ -212,13 +212,18 @@ void event_put(PebbleEvent *event) {
 }
 
 static bool s_render_pending;
-bool process_manager_send_event_to_process(PebbleTask task, PebbleEvent *event) {
-  if (event->type == PEBBLE_RENDER_FINISHED_EVENT) {
+void app_render_request(void *data) {
+}
+
+void app_render_finished(void *data) {
+}
+
+void process_manager_send_callback_event_to_process(PebbleTask task, void (*callback)(void *data),
+                                                    void *data) {
+  if (callback == app_render_finished) {
     s_render_pending = false;
     s_app_framebuffer_fetched = false;
   }
-  s_last_event = *event;
-  return true;
 }
 
 FAKE_VALUE_FUNC(bool, animation_set_implementation, Animation *, const AnimationImplementation *);
