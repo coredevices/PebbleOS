@@ -37,7 +37,6 @@
 #include <pebble/services/hrm/hrm_manager.h>
 #include <pebble/services/persist.h>
 #include <pebble/services/plugin_service.h>
-#include <pebble/services/touch/touch.h>
 #include <pebble/services/voice/voice.h>
 #include <pebble/shell/normal/watchface.h>
 #include <pebble/syscall/syscall.h>
@@ -617,10 +616,6 @@ void process_manager_process_cleanup(PebbleTask task) {
 
 #ifdef CONFIG_SERVICE_HRM
   hrm_manager_process_cleanup(task, context->install_id);
-#endif
-
-#ifdef CONFIG_SERVICE_TOUCH
-  touch_process_cleanup(task);
 #endif
 
 #ifdef CONFIG_SERVICE_VOICE

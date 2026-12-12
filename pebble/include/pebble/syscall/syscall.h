@@ -182,7 +182,7 @@ bool sys_touch_app_nav_active(void);
 
 //! Mark whether the calling task has a live raw-slot touch subscription
 //! (touch_service_subscribe). Drives touch_has_app_subscribers(); the shared
-//! per-task event-service subscription cannot distinguish the raw slot from
+//! per-task touch subscription cannot distinguish the raw slot from
 //! the nav twins' system slot. Not exported to the SDK.
 void sys_touch_set_raw_subscribed(bool subscribed);
 

@@ -190,6 +190,124 @@ static void prv_map_touch_to_app_framebuffer(TouchEvent *touch) {
 }
 #endif
 
+#ifdef CONFIG_TOUCH
+static void prv_touch_raw(void *data, void *context) {
+  TouchEvent touch = touch_event_unpack(data, nullptr);
+  // Raw touches only navigate (and hold the backlight) while the
+  // interaction session is active; unarmed contact on the idle watchface
+  // stays fully inert. Release on liftoff ungated so the refcount can't
+  // leak if the session expired or touch was disabled mid-touch.
+  TouchWakeGateResult gate = {};
+  const bool is_modal_focused =
+      (modal_manager_get_enabled() && !(modal_manager_get_properties() & ModalProperty_Unfocused));
+  if (touch.type == TouchEvent_Touchdown) {
+    const bool armed = touch_session_is_active();
+    // Light follows touch only where something consumes the touch: the
+    // modal twin, a live app nav twin (system app under the nav pref, or
+    // an explicit opt-in), a raw-subscribed app, or the armed watchface
+    // (so touch keeps the woken screen lit). A third-party app that never
+    // subscribed to touch gets no touchdown light.
+    const bool backlight_driven =
+        (touch_nav_enabled() && (is_modal_focused || app_manager_is_watchface_running())) ||
+        touch_app_nav_active() || touch_has_app_subscribers();
+    bool dnd_suppresses_backlight = false;
+#ifdef CONFIG_SERVICE_NOTIFICATIONS
+    dnd_suppresses_backlight =
+        do_not_disturb_is_active() && !alerts_preferences_dnd_get_touch_backlight();
+#endif
+    // Also gate on the global touch switch: a Touchdown that raced past a
+    // global-off toggle must not grab an unreleasable backlight hold once touch
+    // is disabled. Both the toggle and this handler run on Main, so the switch
+    // is already settled. DnD only suppresses the light; an armed touch still
+    // navigates.
+    if (armed && backlight_driven && !dnd_suppresses_backlight &&
+        touch_service_is_globally_enabled()) {
+      light_touch_down();
+    }
+    gate = (TouchWakeGateResult){.latch = !armed};
+    if (!armed) {
+      PBL_ANALYTICS_ADD(touch_gated_touchdown_count, 1);
+    }
+    s_touch_contact_engaged = false;
+    // A finger on the screen is ongoing interaction: halt the app idle timeout until liftoff.
+    // A motionless hold emits no further touch events, so a timer refresh alone can't cover it.
+    app_idle_timeout_touch_down();
+  } else if (touch.type == TouchEvent_PositionUpdate) {
+    s_touch_contact_engaged = true;
+    touch_session_extend();
+    light_touch_moved();
+  } else if (touch.type == TouchEvent_Liftoff) {
+    light_touch_up();
+    // A contact that neither moved nor formed a gesture is indistinguishable from a false
+    // trigger; letting it extend the session would let a stream of them sustain itself.
+    if (s_touch_contact_engaged) {
+      touch_session_extend();
+    }
+    app_idle_timeout_touch_up();
+  }
+  // Keep the touch from the app while the compositor animates or a modal is focused. Otherwise a
+  // gesture over a focused modal reaches both the kernel (modal) twin and the app twin
+  // underneath, firing two actions for one gesture; masking the app leaves the modal twin as the
+  // sole handler (mirrors the button path).
+  const bool app_masked = compositor_is_animating() || is_modal_focused;
+  // Stamp on every event so the whole gesture carries the Touchdown latch.
+  touch_wake_gate_stamp(&touch, gate);
+  if (!is_modal_focused && !app_manager_is_watchface_running()) {
+    prv_map_touch_to_app_framebuffer(&touch);
+  }
+  touch_deliver(&touch, app_masked);
+}
+
+static struct observer s_touch_raw_observer = {
+  .observers = &touch_raw_observers,
+  .fn = prv_touch_raw,
+};
+
+static void prv_touch_gesture(void *data, void *context) {
+  const GestureEvent gesture = gesture_event_unpack(data);
+  if (gesture.type == GestureEvent_Palm) {
+    // palm gesture turns off the backlight
+    light_touch_up();
+    light_enable(false);
+    touch_session_reset();
+    return;
+  }
+  s_touch_contact_engaged = true;
+
+  bool wake_on_gesture = false;
+  switch (backlight_get_touch_wake()) {
+    case BacklightTouchWake_Tap:
+      wake_on_gesture =
+          (gesture.type == GestureEvent_Tap || gesture.type == GestureEvent_DoubleTap);
+      break;
+    case BacklightTouchWake_DoubleTap:
+      wake_on_gesture = (gesture.type == GestureEvent_DoubleTap);
+      break;
+    case BacklightTouchWake_Off:
+    default:
+      break;
+  }
+  if (wake_on_gesture) {
+    // The wake gesture is the deliberate act that opens the touch session;
+    // arm even when DnD keeps the light off, so touch still works.
+    touch_session_arm(TouchSessionArmSource_WakeGesture);
+#ifdef CONFIG_SERVICE_NOTIFICATIONS
+    const bool dnd_suppresses_backlight =
+        do_not_disturb_is_active() && !alerts_preferences_dnd_get_touch_backlight();
+    if (!dnd_suppresses_backlight)
+#endif
+    {
+      light_enable_interaction();
+    }
+  }
+}
+
+static struct observer s_touch_gesture_observer = {
+  .observers = &touch_gesture_observers,
+  .fn = prv_touch_gesture,
+};
+#endif
+
 void launcher_cancel_force_quit(void) {
   s_force_quit_was_cancelled = true;
   pbl_delayed_work_cancel(&s_back_hold_timer);
@@ -316,121 +434,6 @@ static PBL_NOINLINE void prv_minimal_event_handler(PebbleEvent *e) {
       }
       return;
 
-#ifdef CONFIG_TOUCH
-    case PEBBLE_TOUCH_EVENT: {
-      // Raw touches only navigate (and hold the backlight) while the
-      // interaction session is active; unarmed contact on the idle watchface
-      // stays fully inert. Release on liftoff ungated so the refcount can't
-      // leak if the session expired or touch was disabled mid-touch.
-      TouchWakeGateResult gate = {};
-      const bool is_modal_focused = (modal_manager_get_enabled() &&
-                                     !(modal_manager_get_properties() & ModalProperty_Unfocused));
-      if (e->touch.event.type == TouchEvent_Touchdown) {
-        const bool armed = touch_session_is_active();
-        // Light follows touch only where something consumes the touch: the
-        // modal twin, a live app nav twin (system app under the nav pref, or
-        // an explicit opt-in), a raw-subscribed app, or the armed watchface
-        // (so touch keeps the woken screen lit). A third-party app that never
-        // subscribed to touch gets no touchdown light.
-        const bool backlight_driven =
-            (touch_nav_enabled() && (is_modal_focused || app_manager_is_watchface_running())) ||
-            touch_app_nav_active() || touch_has_app_subscribers();
-        bool dnd_suppresses_backlight = false;
-#ifdef CONFIG_SERVICE_NOTIFICATIONS
-        dnd_suppresses_backlight =
-            do_not_disturb_is_active() && !alerts_preferences_dnd_get_touch_backlight();
-#endif
-        // Also gate on the global touch switch: a Touchdown that raced past a
-        // global-off toggle (different queues, no global FIFO) must not grab an
-        // unreleasable backlight hold once touch is disabled. Both the toggle
-        // and this handler run on Main, so the switch is already settled.
-        // DnD only suppresses the light; an armed touch still navigates.
-        if (armed && backlight_driven && !dnd_suppresses_backlight &&
-            touch_service_is_globally_enabled()) {
-          light_touch_down();
-        }
-        gate = (TouchWakeGateResult){.latch = !armed};
-        if (!armed) {
-          PBL_ANALYTICS_ADD(touch_gated_touchdown_count, 1);
-        }
-        s_touch_contact_engaged = false;
-        // A finger on the screen is ongoing interaction: halt the app idle timeout until liftoff.
-        // A motionless hold emits no further touch events, so a timer refresh alone can't cover it.
-        app_idle_timeout_touch_down();
-      } else if (e->touch.event.type == TouchEvent_PositionUpdate) {
-        s_touch_contact_engaged = true;
-        touch_session_extend();
-        light_touch_moved();
-      } else if (e->touch.event.type == TouchEvent_Liftoff) {
-        light_touch_up();
-        // A contact that neither moved nor formed a gesture is indistinguishable from a false
-        // trigger; letting it extend the session would let a stream of them sustain itself.
-        if (s_touch_contact_engaged) {
-          touch_session_extend();
-        }
-        app_idle_timeout_touch_up();
-      }
-      if (compositor_is_animating() || is_modal_focused) {
-        // Mask the app task while the compositor animates or a modal is focused. Otherwise a
-        // gesture over a focused modal reaches both the kernel (modal) twin and the app twin
-        // underneath, firing two actions for one gesture; masking the app leaves the modal twin
-        // as the sole handler (mirrors the button path above). Stamp WITHOUT returning so the
-        // wake-gate latch below still runs.
-        e->task_mask |= 1 << PebbleTask_App;
-      }
-      // Stamp on every event so the whole gesture carries the Touchdown latch.
-      TouchEvent touch = e->touch.event;
-      touch_wake_gate_stamp(&touch, gate);
-      if (!is_modal_focused && !app_manager_is_watchface_running()) {
-        prv_map_touch_to_app_framebuffer(&touch);
-      }
-      e->touch.event = touch;
-      return;
-    }
-#endif
-
-    case PEBBLE_GESTURE_EVENT: {
-#ifdef CONFIG_TOUCH
-      if (e->gesture.event.type == GestureEvent_Palm) {
-        // palm gesture turns off the backlight
-        light_touch_up();
-        light_enable(false);
-        touch_session_reset();
-        return;
-      }
-      s_touch_contact_engaged = true;
-#endif
-      bool wake_on_gesture = false;
-      switch (backlight_get_touch_wake()) {
-        case BacklightTouchWake_Tap:
-          wake_on_gesture = (e->gesture.event.type == GestureEvent_Tap ||
-                             e->gesture.event.type == GestureEvent_DoubleTap);
-          break;
-        case BacklightTouchWake_DoubleTap:
-          wake_on_gesture = (e->gesture.event.type == GestureEvent_DoubleTap);
-          break;
-        case BacklightTouchWake_Off:
-        default:
-          break;
-      }
-      if (wake_on_gesture) {
-#ifdef CONFIG_TOUCH
-        // The wake gesture is the deliberate act that opens the touch session;
-        // arm even when DnD keeps the light off, so touch still works.
-        touch_session_arm(TouchSessionArmSource_WakeGesture);
-#endif
-#ifdef CONFIG_SERVICE_NOTIFICATIONS
-        const bool dnd_suppresses_backlight =
-            do_not_disturb_is_active() && !alerts_preferences_dnd_get_touch_backlight();
-        if (!dnd_suppresses_backlight)
-#endif
-        {
-          light_enable_interaction();
-        }
-      }
-      return;
-    }
-
     case PEBBLE_CALLBACK_EVENT:
       e->callback.callback(e->callback.data);
       return;
@@ -551,6 +554,10 @@ static PBL_NOINLINE void prv_launcher_main_loop_init(void) {
   debounced_connection_service_init();
   observer_add(&s_comm_session_observer);
   event_service_system_init();
+#ifdef CONFIG_TOUCH
+  observer_add(&s_touch_raw_observer);
+  observer_add(&s_touch_gesture_observer);
+#endif
   modal_manager_init();
 
   shell_event_loop_init();

@@ -11,9 +11,8 @@
 
 #include <pebble/applib/platform.h>
 #include <pebble/core/event_loop.h>
-#include <pebble/core/events.h>
 #include <pebble/core/pebble_tasks.h>
-#include <pebble/services/event_service.h>
+#include <pebble/observers/observers.h>
 #include <pebble/services/touch/touch.h>
 #include <pebble/services/touch/touch_event.h>
 #include <pebble/services/touch/touch_session.h>
@@ -21,17 +20,27 @@
 
 PBL_LOG_MODULE_DEFINE(service_touch, CONFIG_SERVICE_TOUCH_LOG_LEVEL);
 
+static_assert((PBL_DISPLAY_WIDTH <= TOUCH_PACKED_COORD_MAX) &&
+                  (PBL_DISPLAY_HEIGHT <= TOUCH_PACKED_COORD_MAX),
+              "Touch coordinates must fit in the packed observer data");
+
+static void prv_touch_observers_changed(PebbleTask task, bool observing);
+
+OBSERVERS_DEFINE(touch_raw_observers);
+OBSERVERS_DEFINE_TRACKED(touch_observers, prv_touch_observers_changed);
+OBSERVERS_DEFINE(touch_gesture_observers);
+
 static TouchState s_touch_state = TouchState_FingerUp;
 static int16_t s_last_x;
 static int16_t s_last_y;
 
 static PBL_MUTEX_DEFINE(s_touch_mutex);
 
-static uint8_t s_subscriber_count = 0;
+//! Bitmask by PebbleTask of tasks observing touch_observers.
+static uint8_t s_subscriber_tasks = 0;
 //! Bitmask by PebbleTask of tasks with a live raw-slot subscription
-//! (touch_service_subscribe). Tracked explicitly because the nav twins'
-//! system-slot handlers share the same per-task event-service subscription, so
-//! raw subscribers cannot be derived from s_subscriber_count.
+//! (touch_service_subscribe). Tracked apart from s_subscriber_tasks because the nav twins'
+//! system-slot handlers share the same per-task subscription.
 static uint8_t s_raw_subscriber_tasks = 0;
 static bool s_backlight_subscribed = false;
 static bool s_system_hold_subscribed = false;
@@ -54,7 +63,8 @@ static void prv_apply_rotation(int16_t *x, int16_t *y) {
 //! Powers the sensor while touch is globally enabled and has subscribers. Caller must hold
 //! s_touch_mutex.
 static void prv_update_sensor(void) {
-  const bool enable = s_globally_enabled && (s_subscriber_count > 0);
+  const bool enable = s_globally_enabled && ((s_subscriber_tasks != 0) || s_backlight_subscribed ||
+                                             s_system_hold_subscribed);
   int ret;
 
   if (enable == s_sensor_enabled) {
@@ -74,43 +84,23 @@ static void prv_update_sensor(void) {
   s_sensor_enabled = enable;
 }
 
-static void prv_add_subscriber_cb(PebbleTask task) {
+static void prv_touch_observers_changed(PebbleTask task, bool observing) {
   pbl_mutex_lock(&s_touch_mutex, PBL_FOREVER);
-  s_subscriber_count++;
-  prv_update_sensor();
-  PBL_LOG_DBG("Touch: subscriber added, count=%" PRIu8, s_subscriber_count);
-  pbl_mutex_unlock(&s_touch_mutex);
-}
-
-static void prv_remove_subscriber_cb(PebbleTask task) {
-  pbl_mutex_lock(&s_touch_mutex, PBL_FOREVER);
-  PBL_ASSERTN(s_subscriber_count > 0);
-  s_subscriber_count--;
-  prv_update_sensor();
-  // An app whose shared touch subscription disappears (task exit, or both
-  // slots emptied) cannot have a live raw handler or nav dispatcher anymore;
-  // drop its raw-slot mark and the app-nav-active flag so a crashed app cannot
-  // leak backlight-follow behavior.
-  if (task == PebbleTask_App) {
-    s_raw_subscriber_tasks &= (uint8_t)~(1u << task);
-    s_app_nav_active = false;
+  if (observing) {
+    s_subscriber_tasks |= (uint8_t)(1u << task);
+  } else {
+    s_subscriber_tasks &= (uint8_t)~(1u << task);
+    // An app whose touch subscription disappears (task exit, or both slots emptied) cannot have
+    // a live raw handler or nav dispatcher anymore; drop its raw-slot mark and the app-nav-active
+    // flag so a crashed app cannot leak backlight-follow behavior.
+    if (task == PebbleTask_App) {
+      s_raw_subscriber_tasks &= (uint8_t)~(1u << task);
+      s_app_nav_active = false;
+    }
   }
-  PBL_LOG_DBG("Touch: subscriber removed, count=%" PRIu8, s_subscriber_count);
+  prv_update_sensor();
+  PBL_LOG_DBG("Touch: subscribers=0x%" PRIx8, s_subscriber_tasks);
   pbl_mutex_unlock(&s_touch_mutex);
-}
-
-void touch_process_cleanup(PebbleTask task) {
-  pbl_mutex_lock(&s_touch_mutex, PBL_FOREVER);
-  s_raw_subscriber_tasks &= (uint8_t)~(1u << task);
-  if (task == PebbleTask_App) {
-    s_app_nav_active = false;
-  }
-  pbl_mutex_unlock(&s_touch_mutex);
-}
-
-void touch_init(void) {
-  event_service_init(PEBBLE_TOUCH_EVENT, &prv_add_subscriber_cb, &prv_remove_subscriber_cb);
-  event_service_init(PEBBLE_GESTURE_EVENT, &prv_add_subscriber_cb, &prv_remove_subscriber_cb);
 }
 
 bool touch_nav_enabled(void) {
@@ -142,7 +132,7 @@ void touch_set_app_nav_active(bool active) {
 bool touch_has_app_subscribers(void) {
   pbl_mutex_lock(&s_touch_mutex, PBL_FOREVER);
   // Only explicit raw-slot subscriptions (touch_service_subscribe) count as
-  // app subscribers. The event-service count cannot be used: the nav twins'
+  // app subscribers. s_subscriber_tasks cannot be used: the nav twins'
   // system-slot handlers share the same per-task subscription and would read
   // as apps here, re-enabling wake-on-every-touch with menu gestures off.
   const bool has_apps = (s_raw_subscriber_tasks != 0);
@@ -213,65 +203,40 @@ PBL_SYSCALL(void, sys_touch_reset) {
 
 void touch_set_backlight_enabled(bool enabled) {
   pbl_mutex_lock(&s_touch_mutex, PBL_FOREVER);
-  if (enabled && !s_backlight_subscribed) {
-    s_backlight_subscribed = true;
-    pbl_mutex_unlock(&s_touch_mutex);
-    prv_add_subscriber_cb(PebbleTask_Main);
-    return;
-  } else if (!enabled && s_backlight_subscribed) {
-    s_backlight_subscribed = false;
-    pbl_mutex_unlock(&s_touch_mutex);
-    prv_remove_subscriber_cb(PebbleTask_Main);
-    return;
-  }
+  s_backlight_subscribed = enabled;
+  prv_update_sensor();
   pbl_mutex_unlock(&s_touch_mutex);
 }
 
 void touch_set_system_hold(bool held) {
-  // Permanent sensor hold for the nav feature: hold the sensor directly via the
-  // subscriber refcount (no event-service subscription). Taken when the master
-  // nav pref turns on, released when it turns off.
+  // Permanent sensor hold for the nav feature, taken when the master nav pref turns on and
+  // released when it turns off.
   pbl_mutex_lock(&s_touch_mutex, PBL_FOREVER);
-  if (held && !s_system_hold_subscribed) {
-    s_system_hold_subscribed = true;
-    pbl_mutex_unlock(&s_touch_mutex);
-    prv_add_subscriber_cb(PebbleTask_Main);
-    return;
-  } else if (!held && s_system_hold_subscribed) {
-    s_system_hold_subscribed = false;
-    pbl_mutex_unlock(&s_touch_mutex);
-    prv_remove_subscriber_cb(PebbleTask_Main);
-    return;
-  }
+  s_system_hold_subscribed = held;
+  prv_update_sensor();
   pbl_mutex_unlock(&s_touch_mutex);
 }
 
 static void prv_put_touch_event(TouchEventType type, int16_t x, int16_t y) {
-  PebbleEvent e = {
-    .type = PEBBLE_TOUCH_EVENT,
-    .touch = {
-      .event = {
-        .type = type,
-        .x = x,
-        .y = y,
-      },
-    },
+  const TouchEvent event = {
+    .type = type,
+    .x = x,
+    .y = y,
   };
-  event_put(&e);
+  observers_notify(&touch_raw_observers, touch_event_pack(&event, false));
 }
 
 static void prv_put_gesture_event(GestureEventType gesture, int16_t x, int16_t y) {
-  PebbleEvent e = {
-    .type = PEBBLE_GESTURE_EVENT,
-    .gesture = {
-      .event = {
-        .type = gesture,
-        .x = x,
-        .y = y,
-      },
-    },
+  const GestureEvent event = {
+    .type = gesture,
+    .x = x,
+    .y = y,
   };
-  event_put(&e);
+  observers_notify(&touch_gesture_observers, gesture_event_pack(&event));
+}
+
+void touch_deliver(const TouchEvent *event, bool app_masked) {
+  observers_notify(&touch_observers, touch_event_pack(event, app_masked));
 }
 
 static void prv_arm_session_cb(void *unused) {

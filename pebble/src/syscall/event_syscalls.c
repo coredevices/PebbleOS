@@ -121,7 +121,6 @@ static bool prv_event_type_subscribable_from_user(PebbleEventType type) {
     case PEBBLE_APP_DID_CHANGE_FOCUS_EVENT:
     case PEBBLE_COMPASS_DATA_EVENT:
     case PEBBLE_HEALTH_SERVICE_EVENT:
-    case PEBBLE_TOUCH_EVENT:
       return true;
     default:
       return false;

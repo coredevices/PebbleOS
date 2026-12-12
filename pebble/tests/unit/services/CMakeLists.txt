@@ -461,7 +461,6 @@ pebble_unit_test(test_vibe_score_info
 pebble_unit_test(test_touch
   SOURCES
     pebble/src/services/touch/touch.c
-    pebble/tests/unit/support/fakes/fake_events.c
 )
 
 pebble_unit_test(test_touch_session

@@ -34,8 +34,6 @@
 #include <pebble/services/put_bytes/put_bytes.h>
 #include <pebble/services/timeline/peek.h>
 #include <pebble/services/timeline/reminders.h>
-#include <pebble/services/touch/gesture_event.h>
-#include <pebble/services/touch/touch_event.h>
 #include <pebble/services/voice/voice.h>
 #include <pebble/services/voice_endpoint.h>
 #include <pebble/services/wakeup.h>
@@ -72,8 +70,6 @@ typedef enum {
   //! event_queue_cleanup_and_reset().
   PEBBLE_APP_OUTBOX_MSG_EVENT,
   PEBBLE_HEALTH_SERVICE_EVENT,
-  PEBBLE_TOUCH_EVENT,
-  PEBBLE_GESTURE_EVENT,
   PEBBLE_WEATHER_EVENT,
   PEBBLE_HRM_EVENT,
   PEBBLE_APP_GLANCE_EVENT,
@@ -219,14 +215,6 @@ typedef struct PBL_PACKED { // 1 byte
   bool is_event_ongoing;
 } PebbleCalendarEvent;
 
-typedef struct PBL_PACKED { // 6 bytes
-  TouchEvent event;
-} PebbleTouchEvent;
-
-typedef struct PBL_PACKED { // 6 bytes
-  GestureEvent event;
-} PebbleGestureEvent;
-
 typedef enum WeatherEventType {
   WeatherEventType_WeatherDataAdded,
   WeatherEventType_WeatherDataRemoved,
@@ -352,8 +340,6 @@ typedef struct PBL_PACKED PBL_ALIGNED(sizeof(void *)) {
     PebbleReminderEvent reminder;
     PebbleCalendarEvent calendar;
     PebbleHealthEvent health_event;
-    PebbleTouchEvent touch;
-    PebbleGestureEvent gesture;
     PebbleWeatherEvent weather;
     PebbleHRMEvent hrm;
     PebbleAppGlanceEvent app_glance;
