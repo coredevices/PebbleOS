@@ -206,6 +206,10 @@ bool weather_ds_supported(void) {
   return weather_service_supported_by_phone();
 }
 
+struct pbl_wire_channel *weather_ds_chan(void) {
+  return &weather_chan;
+}
+
 int weather_ds_location_count(void) {
   if (!weather_service_supported_by_phone()) {
     return 0;

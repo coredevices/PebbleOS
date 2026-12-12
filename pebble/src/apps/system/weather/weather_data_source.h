@@ -75,6 +75,9 @@ typedef struct {
 //! @return true if the phone supports/provides weather (gates app visibility).
 bool weather_ds_supported(void);
 
+//! @return Channel published on when the weather data changes.
+struct pbl_wire_channel *weather_ds_chan(void);
+
 //! Number of configured weather locations (current + saved), 0 if none.
 int weather_ds_location_count(void);
 
