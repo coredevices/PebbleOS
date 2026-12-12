@@ -2,3 +2,4 @@
 # SPDX-License-Identifier: Apache-2.0
 
 pbl_add_subdirectory_ifdef(CONFIG_BOOT boot)
+pbl_add_subdirectory_ifdef(CONFIG_OBSERVERS observers)

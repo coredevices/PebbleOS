@@ -1,0 +1,17 @@
+# SPDX-FileCopyrightText: 2026 Core Devices LLC
+# SPDX-License-Identifier: Apache-2.0
+
+menuconfig OBSERVERS
+    bool "Observers"
+    default y
+    help
+      Notifications from a service to the code that observes it, run on
+      the observer's task: Main, the app or the worker.
+
+if OBSERVERS
+
+module = OBSERVERS
+module-str = Observers
+source "subsys/logging/Kconfig.template.log_level"
+
+endif

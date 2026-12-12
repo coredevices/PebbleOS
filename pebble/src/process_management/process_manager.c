@@ -19,6 +19,7 @@
 #include <pebble/applib/ui/dialogs/expandable_dialog.h>
 #include <pebble/apps/system/app_fetch_ui.h>
 #include <pebble/core/pebble_tasks.h>
+#include <pebble/observers/observers.h>
 #include <pebble/process_management/app_install_manager.h>
 #include <pebble/process_management/app_manager.h>
 #include <pebble/process_management/pebble_process_md.h>
@@ -608,6 +609,7 @@ void process_manager_process_cleanup(PebbleTask task) {
   event_reset_from_process_queue(task);
   evented_timer_clear_process_timers(task);
   event_service_clear_process_subscriptions(task);
+  observers_clear_task(task);
 
 #ifdef CONFIG_SERVICE_HRM
   hrm_manager_process_cleanup(task, context->install_id);
