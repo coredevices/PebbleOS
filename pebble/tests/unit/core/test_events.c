@@ -285,8 +285,6 @@ PBL_TEST(events, buffers) {
       nullptr);
   prv_check_buffer((PebbleEvent){.type = PEBBLE_BLOBDB_EVENT, .blob_db.key = buf}, buf);
 
-  prv_check_buffer(
-      (PebbleEvent){.type = PEBBLE_APP_GLANCE_EVENT, .app_glance.app_uuid = (void *)buf}, buf);
   prv_check_buffer((PebbleEvent){.type = PEBBLE_PROCESS_DEINIT_EVENT}, nullptr);
 }
 

@@ -4,9 +4,10 @@
 #pragma once
 
 #include <pbl/util/list.h>
+#include <pbl/wire/wire.h>
 
 #include <pebble/applib/app_timer.h>
-#include <pebble/applib/event_service_client.h>
+#include <pebble/core/pebble_tasks.h>
 #include <pebble/process_management/app_menu_data_source.h>
 #include <pebble/ui/kino/player.h>
 
@@ -22,8 +23,10 @@ typedef struct LauncherAppGlanceServiceHandlers {
 typedef struct LauncherAppGlanceService {
   //! Cache of launcher app glances
   ListNode *glance_cache;
-  //! Event service info used to subscribe to glance reload events
-  EventServiceInfo glance_event_info;
+  //! Subscriber of glance changes
+  struct pbl_wire_subscriber glance_subscriber;
+  //! App timer that reloads the cached glances once after a burst of glance changes
+  AppTimer *glance_reload_timer;
   //! Client handlers set via launcher_app_glance_service_set_handlers()
   LauncherAppGlanceServiceHandlers handlers;
   //! Context for the handlers set via launcher_app_glance_service_set_handlers()

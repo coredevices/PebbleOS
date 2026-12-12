@@ -89,19 +89,7 @@ static bool prv_find_current_glance(AppGlanceSliceInternal *slice, void *context
   return true;
 }
 
-static void prv_glance_event_put(const Uuid *app_uuid) {
-  Uuid *app_uuid_copy = pbl_zalloc_check(sizeof(Uuid));
-  *app_uuid_copy = *app_uuid;
-
-  PebbleEvent e = (PebbleEvent){
-    .type = PEBBLE_APP_GLANCE_EVENT,
-    .app_glance = (PebbleAppGlanceEvent){
-      .app_uuid = app_uuid_copy,
-    },
-  };
-
-  event_put(&e);
-}
+PBL_WIRE_CHANNEL_DEFINE(app_glance_chan);
 
 //////////////////////
 // Event handlers
@@ -118,7 +106,7 @@ static void prv_blob_db_event_handler(PebbleEvent *event, void *context) {
     return;
   }
 
-  prv_glance_event_put((Uuid *)blob_db_event->key);
+  pbl_wire_publish(&app_glance_chan, nullptr);
 }
 
 #ifdef CONFIG_SERVICE_APP_CACHE
@@ -225,7 +213,7 @@ PBL_SYSCALL(bool, sys_app_glance_update, (IN, const Uuid *, uuid),
   const bool success = (app_glance_db_insert_glance(uuid, glance) == 0);
   pbl_free(user_glance);
   if (success) {
-    prv_glance_event_put(uuid);
+    pbl_wire_publish(&app_glance_chan, nullptr);
   }
   return success;
 }
