@@ -37,13 +37,6 @@ bool pbl_mpu_region_contains_cstring(const struct pbl_mpu_region *region, const 
   return s_text_in_region;
 }
 
-static int16_t s_plugin_index;
-
-int16_t sys_event_service_get_plugin_service_index(const Uuid *uuid) {
-  pbl_test_assert_ptr_eq(uuid, nullptr);
-  return s_plugin_index;
-}
-
 static ProcessContext s_process_context;
 
 ProcessContext *app_manager_get_task_context(void) {
@@ -109,17 +102,16 @@ PBL_TEST_SETUP(event_syscalls) {
   s_posted_event = (PebbleEvent){};
   s_num_posted_events = 0;
   s_text_in_region = true;
-  s_plugin_index = 1;
   s_event_service_state = (EventServiceInfo){};
 }
 
 PBL_TEST(event_syscalls, subscribe_allowed) {
-  prv_subscribe(PEBBLE_PLUGIN_SERVICE_EVENT);
+  prv_subscribe(PEBBLE_COMPASS_DATA_EVENT);
   pbl_test_assert_eq(s_num_posted_events, 1);
   pbl_test_assert_eq(s_posted_event.type, PEBBLE_SUBSCRIPTION_EVENT);
   pbl_test_assert(s_posted_event.subscription.subscribe);
   pbl_test_assert_eq(s_posted_event.subscription.task, PebbleTask_App);
-  pbl_test_assert_eq(s_posted_event.subscription.event_type, PEBBLE_PLUGIN_SERVICE_EVENT);
+  pbl_test_assert_eq(s_posted_event.subscription.event_type, PEBBLE_COMPASS_DATA_EVENT);
 }
 
 PBL_TEST(event_syscalls, subscribe_rejected) {
@@ -211,23 +203,4 @@ PBL_TEST(event_syscalls, post_health) {
   }));
   assert_syscall_failed();
   pbl_test_assert_eq(s_num_posted_events, 1);
-}
-
-PBL_TEST(event_syscalls, post_plugin) {
-  s_plugin_index = 7;
-  prv_post((PebbleEvent){
-    .type = PEBBLE_PLUGIN_SERVICE_EVENT,
-    .task_mask = (1 << PebbleTask_Worker),
-    .plugin_service = {.service_index = 3, .type = 5},
-  });
-  pbl_test_assert_eq(s_num_posted_events, 1);
-  pbl_test_assert_eq(s_posted_event.plugin_service.service_index, 7);
-  pbl_test_assert_eq(s_posted_event.plugin_service.type, 5);
-  pbl_test_assert_eq(s_posted_event.task_mask,
-                     prv_all_but((1 << PebbleTask_App) | (1 << PebbleTask_Worker)));
-
-  s_plugin_index = -1;
-  prv_post((PebbleEvent){.type = PEBBLE_PLUGIN_SERVICE_EVENT});
-  pbl_test_assert_eq(s_num_posted_events, 2);
-  pbl_test_assert_eq(s_posted_event.task_mask, prv_all_but(0));
 }

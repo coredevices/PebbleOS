@@ -5,11 +5,11 @@
 #include <pbl/logging/logging.h>
 
 #include <applib/applib_malloc.auto.h>
-#include <pebble/applib/event_service_client.h>
 #include <pebble/applib/plugin_service.h>
 #include <pebble/applib/plugin_service_private.h>
 #include <pebble/process_state/app_state/app_state.h>
 #include <pebble/process_state/worker_state/worker_state.h>
+#include <pebble/services/plugin_service.h>
 #include <pebble/syscall/syscall.h>
 
 // ---------------------------------------------------------------------------------------------------------------
@@ -31,7 +31,7 @@ static PluginServiceState *prv_get_state(PebbleTask task) {
 // of the UUID
 //  so that we have payload room.
 static int16_t prv_get_service_index(Uuid *uuid) {
-  return sys_event_service_get_plugin_service_index(uuid);
+  return sys_plugin_service_get_index(uuid);
 }
 
 // ---------------------------------------------------------------------------------------------------------------
@@ -43,13 +43,17 @@ static bool prv_service_filter(ListNode *node, void *tp) {
 }
 
 // ---------------------------------------------------------------------------------------------------------------
-// Callback provided to the app_event_service. All events of type PEBBLE_PLUGIN_SERVICE_EVENT that
-// get sent to this task trigger this callback. From here, we look up which user-supplied callback
-// corresponds to the service index stored in the event structure and then pass control to that
-// user-supplied callback.
-static void prv_handle_event_service_event(PebbleEvent *e, void *context) {
+// Runs on this task for every event the kernel posts to it: looks up the user-supplied callback of
+// the service index of the event and passes control to it.
+void plugin_service__received(void *token) {
+  uint16_t service_index;
+  uint8_t type;
+  PluginEventData data;
+  if (!sys_plugin_service_take(token, &service_index, &type, &data)) {
+    return;
+  }
+
   PluginServiceState *state = prv_get_state(PebbleTask_Unknown);
-  uint16_t service_index = e->plugin_service.service_index;
 
   ListNode *found;
   ListNode *list = &state->subscribed_services;
@@ -60,8 +64,7 @@ static void prv_handle_event_service_event(PebbleEvent *e, void *context) {
 
   // Call the handler provided by the client
   PluginServiceEntry *entry = (PluginServiceEntry *)found;
-  PluginEventData data = e->plugin_service.data;
-  entry->handler(e->plugin_service.type, &data);
+  entry->handler(type, &data);
 }
 
 // ---------------------------------------------------------------------------------------------------------------
@@ -88,12 +91,6 @@ bool plugin_service_subscribe(Uuid *uuid, PluginServiceHandler handler) {
   entry->service_index = service_index;
   entry->handler = handler;
   list_append(list, &entry->list_node);
-
-  // Subscribe to the app event service if we haven't already
-  if (!state->subscribed_to_app_event_service) {
-    state->subscribed_to_app_event_service = true;
-    event_service_client_subscribe(&state->event_service_info);
-  }
   return true;
 }
 
@@ -127,20 +124,11 @@ void plugin_service_send_event(Uuid *uuid, uint8_t type, PluginEventData *data) 
     return;
   }
 
-  PebbleEvent event = {
-    .type = PEBBLE_PLUGIN_SERVICE_EVENT,
-    .plugin_service = {.service_index = service_index, .type = type, .data = *data},
-  };
-  sys_send_pebble_event_to_kernel(&event);
+  sys_plugin_service_send(service_index, type, data);
 }
 
 // ---------------------------------------------------------------------------------------------------------------
 // Init our state variables.
 void plugin_service_state_init(PluginServiceState *state) {
-  *state = (PluginServiceState){
-    .event_service_info = {
-      .type = PEBBLE_PLUGIN_SERVICE_EVENT,
-      .handler = &prv_handle_event_service_event,
-    },
-  };
+  *state = (PluginServiceState){};
 }

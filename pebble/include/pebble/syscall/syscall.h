@@ -131,8 +131,6 @@ void sys_event_service_client_subscribe(EventServiceInfo *handler);
 void sys_event_service_client_unsubscribe(EventServiceInfo *state, EventServiceInfo *handler);
 void sys_event_service_cleanup(PebbleEvent *e);
 
-int16_t sys_event_service_get_plugin_service_index(const Uuid *uuid);
-
 DataLoggingSessionRef sys_data_logging_create(uint32_t tag, DataLoggingItemType type,
                                               uint16_t item_size, void *buffer, bool resume);
 void sys_data_logging_finish(DataLoggingSessionRef logging_session);
