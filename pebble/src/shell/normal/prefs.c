@@ -47,6 +47,7 @@
 #include <pebble/services/activity/activity.h>
 #include <pebble/services/activity/activity_insights.h>
 #include <pebble/services/stationary.h>
+#include <pebble/services/tick_timer.h>
 #include <pebble/services/timeline/peek.h>
 
 static PBL_MUTEX_DEFINE(s_mutex);
@@ -397,12 +398,8 @@ static bool s_music_show_album_art = false;
 static bool prv_set_s_clock_24h(bool *new_value) {
   if (s_clock_24h != *new_value) {
     s_clock_24h = *new_value;
-    // Fire a tick event so watchfaces re-render with the new time format
-    PebbleEvent e = {
-      .type = PEBBLE_TICK_EVENT,
-      .clock_tick.tick_time = pbl_realtime(),
-    };
-    event_put(&e);
+    // Tick now so watchfaces re-render with the new time format
+    tick_timer_notify();
   } else {
     s_clock_24h = *new_value;
   }

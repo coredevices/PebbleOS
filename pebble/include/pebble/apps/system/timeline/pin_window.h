@@ -3,6 +3,7 @@
 
 #pragma once
 
+#include <pebble/applib/event_service_client.h>
 #include <pebble/applib/ui/ui.h>
 #include <pebble/popups/timeline/timeline_item_layer.h>
 

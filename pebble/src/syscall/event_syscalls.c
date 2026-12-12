@@ -139,7 +139,6 @@ static bool prv_event_type_subscribable_from_user(PebbleEventType type) {
     case PEBBLE_BUTTON_DOWN_EVENT:
     case PEBBLE_BUTTON_UP_EVENT:
     case PEBBLE_COMM_SESSION_EVENT:
-    case PEBBLE_TICK_EVENT:
     case PEBBLE_APP_WILL_CHANGE_FOCUS_EVENT:
     case PEBBLE_APP_DID_CHANGE_FOCUS_EVENT:
     case PEBBLE_COMPASS_DATA_EVENT:

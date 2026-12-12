@@ -74,3 +74,11 @@ bool PBL_WEAK sys_mic_banner_get_accessory_area(GRect *area_out) {
 bool PBL_WEAK action_bar_layer_is_on_right(void) {
   return true;
 }
+
+PBL_WEAK void sys_current_process_schedule_callback(CallbackEventCallback async_cb, void *ctx) {
+  async_cb(ctx);
+}
+
+PBL_WEAK time_t sys_get_time(void) {
+  return 0;
+}

@@ -17,6 +17,7 @@
 #include <pebble/applib/ui/window_stack.h>
 #include <pebble/process_state/app_state/app_state.h>
 #include <pebble/services/clock.h>
+#include <pebble/services/tick_timer.h>
 #include <pebble/shell/system_theme.h>
 #include <pebble/syscall/syscall.h>
 #include <pebble/ui/system_ui.h>
@@ -154,7 +155,7 @@ int16_t status_bar_layer_get_height_for_mode(StatusBarLayerMode mode) {
 
 // Function prototypes
 static void prv_status_bar_layer_update_clock(StatusBarLayer *status_bar_layer);
-static void prv_tick_timer_handler_cb(PebbleEvent *e, void *cb_data);
+static void prv_tick_timer_handler_cb(void *data, void *cb_data);
 static void prv_render(GContext *ctx, const GRect *bounds, StatusBarLayerConfig *config,
                        StatusBarLayer *status_bar_layer);
 static void prv_marquee_stop(StatusBarLayer *status_bar_layer);
@@ -228,12 +229,12 @@ void status_bar_layer_init(StatusBarLayer *status_bar_layer) {
   status_bar_layer->layer.property_changed_proc = prv_status_bar_property_changed;
 
   // tick event to callback which checks every second if the time is correct
-  status_bar_layer->tick_event = (EventServiceInfo){
-    .type = PEBBLE_TICK_EVENT,
-    .handler = prv_tick_timer_handler_cb,
-    .context = status_bar_layer
+  status_bar_layer->tick_observer = (struct observer){
+    .observers = &tick_timer_observers,
+    .fn = prv_tick_timer_handler_cb,
+    .context = status_bar_layer,
   };
-  event_service_client_subscribe(&(status_bar_layer->tick_event));
+  observer_add(&status_bar_layer->tick_observer);
 
   // Third-party apps keep the documented white-on-black defaults. System UI follows the system
   // theme on color displays.
@@ -272,7 +273,7 @@ void status_bar_layer_deinit(StatusBarLayer *status_bar_layer) {
   if (status_bar_layer->title_timer_id != nullptr) {
     app_timer_cancel(status_bar_layer->title_timer_id);
   }
-  event_service_client_unsubscribe(&(status_bar_layer->tick_event));
+  observer_remove(&status_bar_layer->tick_observer);
 }
 
 Layer *status_bar_layer_get_layer(StatusBarLayer *status_bar_layer) {
@@ -427,13 +428,13 @@ static void prv_status_bar_layer_update_clock(StatusBarLayer *status_bar_layer) 
 }
 
 // Callback for updating title text clock's time
-static void prv_tick_timer_handler_cb(PebbleEvent *e, void *cb_data) {
+static void prv_tick_timer_handler_cb(void *data, void *cb_data) {
   StatusBarLayer *status_bar_layer = (StatusBarLayer *)cb_data;
   if (!prv_mode_is_clock(status_bar_layer->config.mode)) {
     return;
   }
   struct pbl_tm currtime;
-  const time_t tick_time = e->clock_tick.tick_time;
+  const time_t tick_time = (time_t)(uintptr_t)data;
   sys_localtime_r(&tick_time, &currtime);
   const int min_of_day = (currtime.tm_hour * 60) + currtime.tm_min;
   if (status_bar_layer->previous_min_of_day != min_of_day) {

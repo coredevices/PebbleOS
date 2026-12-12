@@ -5,15 +5,13 @@
 #include <pbl/kernel/assert.h>
 #include <pbl/kernel/fatal.h>
 
-#include <pebble/applib/event_service_client.h>
 #include <pebble/applib/tick_timer_service.h>
 #include <pebble/applib/tick_timer_service_private.h>
-#include <pebble/core/events.h>
+#include <pebble/core/event_loop.h>
 #include <pebble/core/system_applib_state.h>
 #include <pebble/process_state/app_state/app_state.h>
 #include <pebble/process_state/worker_state/worker_state.h>
 #include <pebble/services/clock.h>
-#include <pebble/services/event_service.h>
 #include <pebble/services/tick_timer.h>
 #include <pebble/syscall/syscall.h>
 
@@ -34,13 +32,14 @@ static TickTimerServiceState *prv_get_state(PebbleTask task) {
   }
 }
 
-static void do_handle(PebbleEvent *e, void *context) {
+static void prv_handle_tick(time_t tick_time) {
   TickTimerServiceState *state = prv_get_state(PebbleTask_Unknown);
-  PBL_ASSERTN(state->handler != nullptr);
+  if (state->handler == nullptr) {
+    return;
+  }
 
   TimeUnits units_changed = 0;
   struct pbl_tm currtime;
-  const time_t tick_time = e->clock_tick.tick_time;
   sys_localtime_r(&tick_time, &currtime);
 
   if (!state->first_tick) {
@@ -76,10 +75,20 @@ static void do_handle(PebbleEvent *e, void *context) {
   state->first_tick = false;
 }
 
+static void do_handle(void *data, void *context) {
+  prv_handle_tick((time_t)(uintptr_t)data);
+}
+
+static void prv_first_tick(void *data) {
+  TickTimerServiceState *state = prv_get_state(PebbleTask_Unknown);
+  if (state->first_tick) {
+    prv_handle_tick(sys_get_time());
+  }
+}
+
 void tick_timer_service_init(void) {
   TickTimerServiceState *state = prv_get_state(PebbleTask_Unknown);
   state->handler = nullptr;
-  event_service_init(PEBBLE_TICK_EVENT, &tick_timer_add_subscriber, &tick_timer_remove_subscriber);
 }
 
 void tick_timer_service_subscribe(TimeUnits tick_units, TickHandler handler) {
@@ -87,8 +96,14 @@ void tick_timer_service_subscribe(TimeUnits tick_units, TickHandler handler) {
   state->handler = handler;
   state->tick_units = tick_units;
   state->first_tick = true;
-  event_service_client_subscribe(&state->tick_service_info);
+  observer_add(&state->observer);
   sys_tick_timer_subscribe(tick_units);
+  // The first tick comes once the subscriber returns
+  if (pebble_task_get_current() == PebbleTask_Main) {
+    main_work_call(prv_first_tick, nullptr);
+  } else {
+    sys_current_process_schedule_callback(prv_first_tick, nullptr);
+  }
   if (pebble_task_get_current() == PebbleTask_App && sys_app_is_watchface()) {
     PBL_ANALYTICS_SET_UNSIGNED(app_tick_timer_second_subscribed,
                                (tick_units & SECOND_UNIT) ? 1 : 0);
@@ -98,7 +113,7 @@ void tick_timer_service_subscribe(TimeUnits tick_units, TickHandler handler) {
 void tick_timer_service_unsubscribe(void) {
   TickTimerServiceState *state = prv_get_state(PebbleTask_Unknown);
   sys_tick_timer_unsubscribe();
-  event_service_client_unsubscribe(&state->tick_service_info);
+  observer_remove(&state->observer);
   state->handler = nullptr;
   if (pebble_task_get_current() == PebbleTask_App && sys_app_is_watchface()) {
     PBL_ANALYTICS_SET_UNSIGNED(app_tick_timer_second_subscribed, 0);
@@ -107,9 +122,9 @@ void tick_timer_service_unsubscribe(void) {
 
 void tick_timer_service_state_init(TickTimerServiceState *state) {
   *state = (TickTimerServiceState){
-    .tick_service_info = {
-      .type = PEBBLE_TICK_EVENT,
-      .handler = &do_handle,
+    .observer = {
+      .observers = &tick_timer_observers,
+      .fn = do_handle,
     },
   };
 }

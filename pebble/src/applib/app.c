@@ -12,6 +12,7 @@
 #include <pebble/applib/ui/window_stack.h>
 #include <pebble/core/events.h>
 #include <pebble/process_state/app_state/app_state.h>
+#include <pebble/services/tick_timer.h>
 #include <pebble/syscall/syscall.h>
 
 PBL_PROFILER_NODE_DEFINE(render_app);
@@ -139,16 +140,16 @@ static void prv_app_dark_mode_change_handler(PebbleEvent *e, void *context) {
   }
 }
 
-// this handler is called via the legacy2_status_bar_change_event and
+// this handler is called via the legacy2_status_bar_change_observer and
 // will update the status bar once a minute for non-fullscreen legacy2 apps
-static void prv_legacy2_status_bar_handler(PebbleEvent *e, void *context) {
+static void prv_legacy2_status_bar_handler(void *data, void *context) {
   Window *window = app_window_stack_get_top_window();
   // only force render if we're not fullscreen
   if (!window->is_fullscreen) {
     // a little logic to only force update when the minute changes
     ApplibInternalEventsInfo *events_info = app_state_get_applib_internal_events_info();
     struct pbl_tm currtime;
-    const time_t tick_time = e->clock_tick.tick_time;
+    const time_t tick_time = (time_t)(uintptr_t)data;
     sys_localtime_r(&tick_time, &currtime);
     const int minute_of_day = (currtime.tm_hour * 60) + currtime.tm_min;
     if (events_info->minute_of_last_legacy2_statusbar_change != minute_of_day) {
@@ -164,11 +165,11 @@ static void prv_legacy2_status_bar_timer_subscribe(void) {
     ApplibInternalEventsInfo *events_info = app_state_get_applib_internal_events_info();
     // Initialize the state for the status bar handler.
     events_info->minute_of_last_legacy2_statusbar_change = -1;
-    events_info->legacy2_status_bar_change_event = (EventServiceInfo){
-      .type = PEBBLE_TICK_EVENT,
-      .handler = prv_legacy2_status_bar_handler,
+    events_info->legacy2_status_bar_change_observer = (struct observer){
+      .observers = &tick_timer_observers,
+      .fn = prv_legacy2_status_bar_handler,
     };
-    event_service_client_subscribe(&events_info->legacy2_status_bar_change_event);
+    observer_add(&events_info->legacy2_status_bar_change_observer);
   }
   // NOTE: We could be super fancy and register and unregister when the fullscreen
   // status changes, but it's probably not worth it as we'll be waking up once a
@@ -179,7 +180,7 @@ static void prv_legacy2_status_bar_timer_unsubscribe(void) {
   // we should only unsubscribe if we subscribed in the first place
   if (process_manager_compiled_with_legacy2_sdk()) {
     ApplibInternalEventsInfo *events_info = app_state_get_applib_internal_events_info();
-    event_service_client_unsubscribe(&events_info->legacy2_status_bar_change_event);
+    observer_remove(&events_info->legacy2_status_bar_change_observer);
   }
 }
 

@@ -61,7 +61,6 @@ typedef enum {
   // Emitted when the Pebble mobile app or third party app is (dis)connected
   PEBBLE_COMM_SESSION_EVENT,
   PEBBLE_MEDIA_EVENT,
-  PEBBLE_TICK_EVENT,
   PEBBLE_SYS_NOTIFICATION_EVENT,
   PEBBLE_PROCESS_DEINIT_EVENT,
   PEBBLE_PROCESS_KILL_EVENT,
@@ -183,10 +182,6 @@ typedef struct PBL_PACKED { // 6 bytes
 } PebbleSysNotificationEvent;
 
 // Event times are 32-bit seconds since the epoch (good until 2106) to keep PebbleEvent small.
-
-typedef struct PBL_PACKED { // 4 bytes
-  uint32_t tick_time; //!< Needs to be converted to 'struct pbl_tm' in the event service handler
-} PebbleTickEvent;
 
 typedef enum {
   PebbleMediaEventTypeNowPlayingChanged,
@@ -584,7 +579,6 @@ typedef struct PBL_PACKED PBL_ALIGNED(sizeof(void *)) {
     PebbleSysNotificationEvent sys_notification;
     // TODO: kill these old events
     PebbleBatteryConnectionEvent battery_connection;
-    PebbleTickEvent clock_tick;
     PebbleAccelTapEvent accel_tap;
     PebbleCompassDataEvent compass_data;
     PebbleMediaEvent media;
