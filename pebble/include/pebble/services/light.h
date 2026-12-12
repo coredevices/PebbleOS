@@ -5,6 +5,8 @@
 
 #include <stdint.h>
 
+#include <pbl/wire/wire.h>
+
 #include <pebble/core/pebble_tasks.h>
 #include <pebble/shell/prefs.h>
 
@@ -231,6 +233,12 @@ uint8_t light_get_current_brightness_percent(void);
  *         fading out). Returns false only when the backlight is fully off.
  */
 bool light_is_on(void);
+
+/**
+ * @ingroup services_light
+ * @brief Published when the backlight turns on or off, with the new state as a bool datum.
+ */
+PBL_WIRE_CHANNEL_DECLARE(backlight_chan);
 
 /**
  * @ingroup services_light
