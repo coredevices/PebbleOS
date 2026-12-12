@@ -145,7 +145,6 @@ static bool prv_event_type_subscribable_from_user(PebbleEventType type) {
     case PEBBLE_PLUGIN_SERVICE_EVENT:
     case PEBBLE_VOICE_SERVICE_EVENT:
     case PEBBLE_DICTATION_EVENT:
-    case PEBBLE_APP_OUTBOX_SENT_EVENT:
     case PEBBLE_HEALTH_SERVICE_EVENT:
     case PEBBLE_TOUCH_EVENT:
     case PEBBLE_UNOBSTRUCTED_AREA_EVENT:

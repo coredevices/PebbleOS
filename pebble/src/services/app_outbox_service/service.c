@@ -9,6 +9,7 @@
 #include <pbl/util/list.h>
 
 #include <pebble/applib/app_message/app_message_internal.h>
+#include <pebble/applib/app_outbox.h>
 #include <pebble/process_management/process_manager.h>
 #include <pebble/services/app_message/app_message_sender.h>
 #include <pebble/services/app_outbox_service.h>
@@ -125,20 +126,81 @@ static AppOutboxConsumer *prv_consumer_for_tag(AppOutboxServiceTag tag) {
   return consumer;
 }
 
+//! Result of a message, waiting for the app to take it
+struct prv_sent {
+  ListNode node;
+  AppOutboxSentHandler sent_handler;
+  void *cb_ctx;
+  AppOutboxStatus status;
+};
+
+static ListNode *s_sent;
+
+// Results come from a pool first, so an out-of-memory result can be reported without the heap.
+#define SENT_POOL_SIZE 8
+static struct prv_sent s_sent_pool[SENT_POOL_SIZE];
+static bool s_sent_pool_used[SENT_POOL_SIZE];
+
+static struct prv_sent *prv_sent_alloc(void) {
+  for (int i = 0; i < SENT_POOL_SIZE; i++) {
+    if (!s_sent_pool_used[i]) {
+      s_sent_pool_used[i] = true;
+      return &s_sent_pool[i];
+    }
+  }
+  return pbl_zalloc(sizeof(struct prv_sent));
+}
+
+static void prv_sent_free(struct prv_sent *sent) {
+  if (sent >= s_sent_pool && sent < &s_sent_pool[SENT_POOL_SIZE]) {
+    s_sent_pool_used[sent - s_sent_pool] = false;
+  } else {
+    pbl_free(sent);
+  }
+}
+
+static bool prv_sent_filter(ListNode *node, void *data) {
+  return node == data;
+}
+
 static void prv_schedule_sent_handler(AppOutboxSentHandler sent_handler, void *cb_ctx,
                                       AppOutboxStatus status) {
   if (!sent_handler) {
     return;
   }
-  PebbleEvent event = {
-    .type = PEBBLE_APP_OUTBOX_SENT_EVENT,
-    .app_outbox_sent = {
-      .sent_handler = sent_handler,
-      .cb_ctx = cb_ctx,
-      .status = status,
-    },
+  struct prv_sent *sent = prv_sent_alloc();
+  if (!sent) {
+    PBL_LOG_WRN("Dropped an outbox result");
+    return;
+  }
+  *sent = (struct prv_sent){
+    .sent_handler = sent_handler,
+    .cb_ctx = cb_ctx,
+    .status = status,
   };
-  process_manager_send_event_to_process(PebbleTask_App, &event);
+  s_sent = list_prepend(s_sent, &sent->node);
+  process_manager_send_callback_event_to_process(PebbleTask_App, app_outbox__sent, sent);
+}
+
+PBL_SYSCALL(bool, sys_app_outbox_take_sent, (VAL, void *, token),
+            (OUT, AppOutboxSentHandler *, sent_handler), (OUT, void **, cb_ctx),
+            (OUT, AppOutboxStatus *, status)) {
+  bool found = false;
+  prv_lock();
+  {
+    ListNode *node = list_find(s_sent, prv_sent_filter, token);
+    if (node != nullptr) {
+      struct prv_sent *sent = (struct prv_sent *)node;
+      *sent_handler = sent->sent_handler;
+      *cb_ctx = sent->cb_ctx;
+      *status = sent->status;
+      list_remove(node, &s_sent, nullptr);
+      prv_sent_free(sent);
+      found = true;
+    }
+  }
+  prv_unlock();
+  return found;
 }
 
 //! @note This executes on App Task
@@ -285,6 +347,11 @@ finally:
 
 void app_outbox_service_cleanup_all_pending_messages(void) {
   prv_lock();
+  while (s_sent != nullptr) {
+    ListNode *node = s_sent;
+    list_remove(node, &s_sent, nullptr);
+    prv_sent_free((struct prv_sent *)node);
+  }
   for (AppOutboxServiceTag tag = 0; tag < NumAppOutboxServiceTag; ++tag) {
     AppOutboxConsumer *consumer = &s_app_outbox_consumer[tag];
     prv_cleanup_pending_messages(consumer, false /* should_call_sent_handler */);

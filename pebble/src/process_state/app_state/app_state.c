@@ -49,8 +49,6 @@ typedef struct {
 
   AppInbox *app_message_inbox;
 
-  EventServiceInfo app_outbox_subscription_info;
-
   ApplibInternalEventsInfo applib_internal_events_info;
 
   AnimationState animation_state;
@@ -293,8 +291,6 @@ PBL_NOINLINE void app_state_init(void) {
 
   app_message_init();
 
-  app_outbox_init();
-
   // Set the correct framebuffer size depending on the SDK version
   GSize fb_size;
   app_manager_get_framebuffer_size(&fb_size);
@@ -376,10 +372,6 @@ void *app_state_get_rand_ptr(void) {
 
 AppInbox **app_state_get_app_message_inbox(void) {
   return &s_app_state_ptr->app_message_inbox;
-}
-
-EventServiceInfo *app_state_get_app_outbox_subscription_info(void) {
-  return &s_app_state_ptr->app_outbox_subscription_info;
 }
 
 AnimationState *app_state_get_animation_state() {

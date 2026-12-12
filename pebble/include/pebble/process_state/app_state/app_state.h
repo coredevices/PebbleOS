@@ -84,8 +84,6 @@ struct pbl_heap *app_state_get_heap(void);
 
 AppInbox **app_state_get_app_message_inbox(void);
 
-EventServiceInfo *app_state_get_app_outbox_subscription_info(void);
-
 ApplibInternalEventsInfo *app_state_get_applib_internal_events_info(void);
 
 AnimationState *app_state_get_animation_state(void);

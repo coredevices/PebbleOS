@@ -83,8 +83,6 @@ typedef enum {
   PEBBLE_GATHER_DEBUG_INFO_EVENT,
   PEBBLE_REMINDER_EVENT,
   PEBBLE_CALENDAR_EVENT,
-  //! Event sent back to the app to let them know the result of their sent message.
-  PEBBLE_APP_OUTBOX_SENT_EVENT,
   //! A request from the app to the outbox service to handle a message.
   //! @note The consuming service must call app_outbox_service_consume_message() to clean up.
   //! In case the event is dropped because the queue is reset, cleanup happens by events.c in
@@ -117,12 +115,6 @@ typedef enum {
 
   PEBBLE_NUM_EVENTS
 } PebbleEventType;
-
-typedef struct PBL_PACKED { // 9 bytes
-  AppOutboxSentHandler sent_handler;
-  void *cb_ctx;
-  AppOutboxStatus status : 8;
-} PebbleAppOutboxSentEvent;
 
 typedef struct PBL_PACKED { // 1 byte
   bool is_active;           //<! ANCS has become active or has become inactive
@@ -574,7 +566,6 @@ typedef struct PBL_PACKED PBL_ALIGNED(sizeof(void *)) {
     PebbleMediaEvent media;
     PebblePhoneEvent phone;
     PebbleAlarmClockEvent alarm_clock;
-    PebbleAppOutboxSentEvent app_outbox_sent;
     PebbleCallbackEvent app_outbox_msg;
     union {
       PebbleBluetoothPairEvent pair;
