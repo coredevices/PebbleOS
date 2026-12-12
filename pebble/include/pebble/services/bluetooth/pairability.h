@@ -5,6 +5,8 @@
 
 #include <stdint.h>
 
+#include <pebble/observers/observers.h>
+
 /**
  * @defgroup services_bluetooth_pairability Pairability
  * @ingroup services_bluetooth
@@ -15,6 +17,9 @@
  * be taken and released from any thread; changes are applied from SysWorkq.
  * @{
  */
+
+/** @brief Notified, with no data, when a pairing is requested and when it completes. */
+OBSERVERS_DECLARE(bt_pairing_observers);
 
 /** @brief Take a pairability reference. */
 void bt_pairability_use(void);

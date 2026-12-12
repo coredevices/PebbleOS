@@ -46,7 +46,6 @@ typedef enum {
   PEBBLE_NULL_EVENT = 0,
   PEBBLE_ACCEL_SHAKE_EVENT,
   PEBBLE_ACCEL_DOUBLE_TAP_EVENT,
-  PEBBLE_BT_CONNECTION_EVENT,
   PEBBLE_BT_CONNECTION_DEBOUNCED_EVENT,
   PEBBLE_BUTTON_DOWN_EVENT,
   PEBBLE_BUTTON_UP_EVENT,
@@ -56,7 +55,6 @@ typedef enum {
   PEBBLE_RENDER_READY_EVENT,
   //! From kernel to app, notification that render was completed
   PEBBLE_RENDER_FINISHED_EVENT,
-  PEBBLE_BT_PAIRING_EVENT,
   // Emitted when the Pebble mobile app or third party app is (dis)connected
   PEBBLE_COMM_SESSION_EVENT,
   PEBBLE_MEDIA_EVENT,
@@ -65,14 +63,12 @@ typedef enum {
   PEBBLE_PROCESS_KILL_EVENT,
   PEBBLE_PHONE_EVENT,
   PEBBLE_ALARM_CLOCK_EVENT,
-  PEBBLE_BT_STATE_EVENT,
   PEBBLE_CALLBACK_EVENT,
   PEBBLE_SUBSCRIPTION_EVENT,
   PEBBLE_APP_WILL_CHANGE_FOCUS_EVENT,
   PEBBLE_APP_DID_CHANGE_FOCUS_EVENT,
   PEBBLE_REMOTE_APP_INFO_EVENT,
   PEBBLE_COMPASS_DATA_EVENT,
-  PEBBLE_BLE_DEVICE_NAME_UPDATED_EVENT,
   PEBBLE_BLOBDB_EVENT,
   PEBBLE_VOICE_SERVICE_EVENT,
   PEBBLE_DICTATION_EVENT,
@@ -183,41 +179,6 @@ typedef struct PBL_PACKED { // 2 bytes
     uint8_t volume_percent;
   };
 } PebbleMediaEvent;
-
-typedef enum {
-  PebbleBluetoothPairEventTypePairingUserConfirmation,
-  PebbleBluetoothPairEventTypePairingComplete,
-} PebbleBluetoothPairEventType;
-
-typedef struct {
-  char *device_name;
-  char *confirmation_token;
-} PebbleBluetoothPairingConfirmationInfo;
-
-typedef struct PBL_PACKED { // 9 bytes
-  uint16_t conn_handle;
-  union {
-    //! Valid if type is PebbleBluetoothPairEventTypePairingUserConfirmation
-    PebbleBluetoothPairingConfirmationInfo *confirmation_info;
-    //! Valid if type is PebbleBluetoothPairEventTypePairingComplete
-    bool success;
-  };
-  PebbleBluetoothPairEventType type : 1;
-} PebbleBluetoothPairEvent;
-
-typedef enum {
-  PebbleBluetoothConnectionEventStateConnected,
-  PebbleBluetoothConnectionEventStateDisconnected,
-} PebbleBluetoothConnectionEventState;
-
-typedef struct PBL_PACKED {
-  PebbleBluetoothConnectionEventState state : 1;
-} PebbleBluetoothConnectionEvent;
-
-typedef struct PBL_PACKED {
-  bool airplane;
-  bool enabled;
-} PebbleBluetoothStateEvent;
 
 typedef struct PBL_PACKED { // 5 bytes
   int32_t magnetic_heading;
@@ -550,10 +511,7 @@ typedef struct PBL_PACKED PBL_ALIGNED(sizeof(void *)) {
     PebbleAlarmClockEvent alarm_clock;
     PebbleCallbackEvent app_outbox_msg;
     union {
-      PebbleBluetoothPairEvent pair;
-      PebbleBluetoothConnectionEvent connection;
       PebbleCommSessionEvent comm_session_event;
-      PebbleBluetoothStateEvent state;
       PebbleRemoteAppInfoEvent app_info_event;
     } bluetooth;
     PebbleAncsChangedEvent ancs_changed;

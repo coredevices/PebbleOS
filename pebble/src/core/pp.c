@@ -7,6 +7,10 @@
 
 #include <pebble/core/event_loop.h>
 #include <pebble/core/events.h>
+#include <pebble/observers/observers.h>
+#if defined(CONFIG_PP_TRANSPORT_CONSOLE)
+#include <pebble/services/bluetooth/link.h>
+#endif
 
 void pbl_pp_main_call(void (*fn)(void *data), void *data) {
   main_work_call(fn, data);
@@ -42,14 +46,8 @@ static void prv_put_session_events(struct pbl_pp_session *session, bool is_open)
 #if defined(CONFIG_PP_TRANSPORT_CONSOLE)
 // A console session stands for the connection of a phone.
 static void prv_put_connection_event(struct pbl_pp_session *session, bool connected) {
-  PebbleEvent event = {
-    .type = PEBBLE_BT_CONNECTION_EVENT,
-    .bluetooth.connection.state = connected ? PebbleBluetoothConnectionEventStateConnected
-                                            : PebbleBluetoothConnectionEventStateDisconnected,
-  };
-
   if (pbl_pp_session_get_transport(session) == &pbl_pp_console_transport) {
-    event_put(&event);
+    observers_notify(&bt_connection_observers, (void *)(uintptr_t)connected);
   }
 }
 #endif

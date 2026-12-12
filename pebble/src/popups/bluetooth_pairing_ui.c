@@ -23,7 +23,6 @@
 #include <pebble/applib/ui/window_private.h>
 #include <pebble/applib/ui/window_stack.h>
 #include <pebble/core/event_loop.h>
-#include <pebble/core/events.h>
 #include <pebble/core/pebble_tasks.h>
 #include <pebble/popups/bluetooth_pairing_ui.h>
 #include <pebble/services/light.h>
@@ -553,15 +552,20 @@ static void prv_create_new_pairing_data(void) {
   s_data_ptr = data;
 }
 
-static void prv_handle_confirmation_request(uint16_t conn_handle,
-                                            PebbleBluetoothPairingConfirmationInfo *info) {
+struct prv_request {
+  uint16_t conn_handle;
+  char device_name[PBL_BT_DEVICE_NAME_BUFFER_SIZE];
+  char confirmation_token[CODE_BUF_SIZE];
+};
+
+static void prv_handle_confirmation_request(const struct prv_request *request) {
   prv_create_new_pairing_data();
 
-  s_data_ptr->conn_handle = conn_handle;
+  s_data_ptr->conn_handle = request->conn_handle;
 
-  strncpy(s_data_ptr->device_name_layer_buffer, info->device_name ?: "",
+  strncpy(s_data_ptr->device_name_layer_buffer, request->device_name,
           sizeof(s_data_ptr->device_name_layer_buffer));
-  strncpy(s_data_ptr->code_text_layer_buffer, info->confirmation_token ?: "",
+  strncpy(s_data_ptr->code_text_layer_buffer, request->confirmation_token,
           sizeof(s_data_ptr->code_text_layer_buffer));
 
   prv_push_pairing_window();
@@ -603,89 +607,58 @@ static void prv_handle_pairing_complete(bool success) {
   light_enable_interaction();
 }
 
-void bluetooth_pairing_ui_handle_event(PebbleBluetoothPairEvent *event) {
-  PBL_ASSERT_TASK(PebbleTask_Main);
-  switch (event->type) {
-    case PebbleBluetoothPairEventTypePairingUserConfirmation:
-      prv_handle_confirmation_request(event->conn_handle, event->confirmation_info);
-      break;
+static void prv_request_main(void *data) {
+  prv_handle_confirmation_request(data);
+}
 
-    case PebbleBluetoothPairEventTypePairingComplete:
-      if (s_data_ptr && s_data_ptr->conn_handle == event->conn_handle) {
-        prv_handle_pairing_complete(event->success);
-      } else {
-        PBL_LOG_ERR("Pairing of connection %u completed, not the one shown", event->conn_handle);
-      }
-      break;
+// A completion is packed as the connection handle, then whether it succeeded.
+static void prv_completed_main(void *data) {
+  const uintptr_t packed = (uintptr_t)data;
+  const uint16_t conn_handle = (uint16_t)(packed >> 1);
+  const bool success = (packed & 1U) != 0U;
 
-    default:
-      pbl_panic();
+  if (s_data_ptr && s_data_ptr->conn_handle == conn_handle) {
+    prv_handle_pairing_complete(success);
+  } else {
+    PBL_LOG_ERR("Pairing of connection %u completed, not the one shown", conn_handle);
   }
 }
 
 ////////////////////////////////////////////////////////////////////////////////////////////////////
 // BT Driver callback implementations:
 
-static void prv_put_pairing_event(const PebbleBluetoothPairEvent *pair_event) {
-  PebbleEvent event = {
-    .type = PEBBLE_BT_PAIRING_EVENT,
-    .bluetooth.pair = *pair_event,
-  };
-  event_put(&event);
-}
-
-static void prv_copy_string_and_move_cursor(const char *in_str, char **out_str, uint8_t **cursor) {
-  if (!in_str) {
-    return;
-  }
-  size_t str_size_bytes = strlen(in_str) + 1;
-  strncpy((char *)*cursor, in_str, str_size_bytes);
-  *out_str = (char *)*cursor;
-  *cursor += str_size_bytes;
-}
+static bool s_enabled;
 
 static void prv_handle_request(uint16_t conn_handle, const char *device_name,
                                const char *confirmation_token) {
-  // events.c clean-up (see event_deinit) can only clean up one associated heap allocation,
-  // so put everything in a single buffer:
-  size_t device_name_len = device_name ? (strlen(device_name) + 1) : 0;
-  size_t token_len = confirmation_token ? (strlen(confirmation_token) + 1) : 0;
-  size_t info_len = (sizeof(PebbleBluetoothPairingConfirmationInfo) + device_name_len + token_len);
-  uint8_t *cursor = (uint8_t *)pbl_zalloc_check(info_len);
-
-  PebbleBluetoothPairingConfirmationInfo *confirmation_info =
-      (PebbleBluetoothPairingConfirmationInfo *)cursor;
-  cursor += sizeof(PebbleBluetoothPairingConfirmationInfo);
-
-  char *device_name_copy = nullptr;
-  prv_copy_string_and_move_cursor(device_name, &device_name_copy, &cursor);
-
-  char *confirmation_token_copy = nullptr;
-  prv_copy_string_and_move_cursor(confirmation_token, &confirmation_token_copy, &cursor);
-
-  *confirmation_info = (PebbleBluetoothPairingConfirmationInfo){
-    .device_name = device_name_copy,
-    .confirmation_token = confirmation_token_copy,
-  };
-  PebbleBluetoothPairEvent pair_event = {
-    .type = PebbleBluetoothPairEventTypePairingUserConfirmation,
+  struct prv_request request = {
     .conn_handle = conn_handle,
-    .confirmation_info = confirmation_info,
   };
-  prv_put_pairing_event(&pair_event);
+
+  if (!s_enabled) {
+    return;
+  }
+
+  strncpy(request.device_name, device_name ?: "", sizeof(request.device_name) - 1);
+  strncpy(request.confirmation_token, confirmation_token ?: "",
+          sizeof(request.confirmation_token) - 1);
+  main_work_call_copy(prv_request_main, &request, sizeof(request));
 }
 
 static void prv_handle_completed(uint16_t conn_handle, bool success) {
-  PebbleBluetoothPairEvent pair_event = {
-    .type = PebbleBluetoothPairEventTypePairingComplete,
-    .conn_handle = conn_handle,
-    .success = success,
-  };
-  prv_put_pairing_event(&pair_event);
+  if (!s_enabled) {
+    return;
+  }
+
+  main_work_call(prv_completed_main, (void *)(((uintptr_t)conn_handle << 1) | (success ? 1U : 0U)));
 }
 
 PBL_BT_PAIRING_LISTENER_DEFINE(pairing_ui, .request = prv_handle_request,
                                .completed = prv_handle_completed);
+
+void bluetooth_pairing_ui_init(void) {
+  s_enabled = true;
+}
 
 #ifdef CONFIG_SHELL
 typedef struct {

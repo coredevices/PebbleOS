@@ -3,6 +3,7 @@
 
 #include <pbl/bluetooth/bond.h>
 #include <pbl/bluetooth/pairability.h>
+#include <pbl/bluetooth/pairing_confirm.h>
 #include <pbl/kernel/assert.h>
 #include <pbl/kernel/mutex.h>
 #include <pbl/kernel/time.h>
@@ -17,6 +18,20 @@
 PBL_LOG_MODULE_DECLARE(service_bluetooth, CONFIG_SERVICE_BLUETOOTH_LOG_LEVEL);
 
 static void prv_period_fn(struct pbl_work *work);
+
+OBSERVERS_DEFINE(bt_pairing_observers);
+
+static void prv_pairing_requested(uint16_t conn_handle, const char *device_name,
+                                  const char *confirmation_token) {
+  observers_notify(&bt_pairing_observers, nullptr);
+}
+
+static void prv_pairing_completed(uint16_t conn_handle, bool success) {
+  observers_notify(&bt_pairing_observers, nullptr);
+}
+
+PBL_BT_PAIRING_LISTENER_DEFINE(pairability, .request = prv_pairing_requested,
+                               .completed = prv_pairing_completed);
 
 // Guards what follows: references come from apps and from more than one work queue.
 static PBL_MUTEX_DEFINE(s_lock);

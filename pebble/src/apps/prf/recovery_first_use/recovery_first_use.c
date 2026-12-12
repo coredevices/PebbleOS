@@ -26,6 +26,7 @@
 #include <pebble/core/event_loop.h>
 #include <pebble/mfg/mfg_info.h>
 #include <pebble/mfg/mfg_serials.h>
+#include <pebble/observers/observers.h>
 #include <pebble/process_state/app_state/app_state.h>
 #include <pebble/services/bluetooth/link.h>
 #include <pebble/services/bluetooth/local_id.h>
@@ -55,9 +56,9 @@ typedef struct RecoveryFUAppData {
   bool spinner_should_close;
 
   EventServiceInfo pebble_mobile_app_event_info;
-  EventServiceInfo bt_connection_event_info;
+  struct observer bt_connection_observer;
   EventServiceInfo pebble_gather_logs_event_info;
-  EventServiceInfo ble_device_name_updated_event_info;
+  struct observer bt_peer_name_observer;
 
   GettingStartedButtonComboState button_combo_state;
 } RecoveryFUAppData;
@@ -260,7 +261,7 @@ static void prv_pebble_mobile_app_event_handler(PebbleEvent *event, void *contex
   prv_update_name_text(s_fu_app_data);
 }
 
-static void prv_bt_event_handler(PebbleEvent *event, void *context) {
+static void prv_bt_changed(void *data, void *context) {
   if (!s_fu_app_data) {
     return;
   }
@@ -306,17 +307,17 @@ static void handle_init(void) {
   };
   event_service_client_subscribe(&data->pebble_gather_logs_event_info);
 
-  data->bt_connection_event_info = (EventServiceInfo){
-    .type = PEBBLE_BT_CONNECTION_EVENT,
-    .handler = prv_bt_event_handler,
+  data->bt_connection_observer = (struct observer){
+    .observers = &bt_connection_observers,
+    .fn = prv_bt_changed,
   };
-  event_service_client_subscribe(&data->bt_connection_event_info);
+  observer_add(&data->bt_connection_observer);
 
-  data->ble_device_name_updated_event_info = (EventServiceInfo){
-    .type = PEBBLE_BLE_DEVICE_NAME_UPDATED_EVENT,
-    .handler = prv_bt_event_handler,
+  data->bt_peer_name_observer = (struct observer){
+    .observers = &bt_peer_name_observers,
+    .fn = prv_bt_changed,
   };
-  event_service_client_subscribe(&data->ble_device_name_updated_event_info);
+  observer_add(&data->bt_peer_name_observer);
 
   getting_started_button_combo_init(&data->button_combo_state, prv_select_combo_callback);
 
@@ -329,9 +330,9 @@ static void handle_deinit(void) {
   getting_started_button_combo_deinit(&data->button_combo_state);
 
   event_service_client_unsubscribe(&data->pebble_mobile_app_event_info);
-  event_service_client_unsubscribe(&data->bt_connection_event_info);
+  observer_remove(&data->bt_connection_observer);
   event_service_client_unsubscribe(&data->pebble_gather_logs_event_info);
-  event_service_client_unsubscribe(&data->ble_device_name_updated_event_info);
+  observer_remove(&data->bt_peer_name_observer);
 
   app_window_stack_pop_all(false);
 

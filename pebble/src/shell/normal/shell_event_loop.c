@@ -78,6 +78,7 @@ void shell_event_loop_init(void) {
   shell_prefs_init();
   observer_add(&s_battery_state_observer);
   observer_add(&s_dnd_observer);
+  bluetooth_pairing_ui_init();
   dark_mode_updater_init();
   prv_maybe_run_settings_dbs_compaction_migration();
   notification_window_service_init();
@@ -99,10 +100,6 @@ void shell_event_loop_handle_event(PebbleEvent *e) {
     case PEBBLE_ALARM_CLOCK_EVENT:
       stationary_wake_up();
       alarm_popup_push_window(&e->alarm_clock);
-      return;
-
-    case PEBBLE_BT_PAIRING_EVENT:
-      bluetooth_pairing_ui_handle_event(&e->bluetooth.pair);
       return;
 
     case PEBBLE_APP_WILL_CHANGE_FOCUS_EVENT:

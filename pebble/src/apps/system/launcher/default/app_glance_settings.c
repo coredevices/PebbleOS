@@ -24,6 +24,7 @@
 #include <pebble/observers/observers.h>
 #include <pebble/process_management/app_install_manager.h>
 #include <pebble/services/battery/battery_state.h>
+#include <pebble/services/bluetooth/bluetooth_ctl.h>
 #include <pebble/services/notifications/alerts_private.h>
 #include <pebble/services/notifications/do_not_disturb.h>
 #include <resource/resource_ids.auto.h>
@@ -61,7 +62,7 @@ typedef struct LauncherAppGlanceSettings {
   LauncherAppGlanceSettingsState glance_state;
   struct observer battery_state_observer;
   EventServiceInfo pebble_app_event_info;
-  EventServiceInfo airplane_mode_event_info;
+  struct observer airplane_mode_observer;
   struct observer quiet_time_observer;
 } LauncherAppGlanceSettings;
 
@@ -265,7 +266,7 @@ static void prv_destructor(LauncherAppGlanceStructured *structured_glance) {
   if (settings_glance) {
     observer_remove(&settings_glance->battery_state_observer);
     event_service_client_unsubscribe(&settings_glance->pebble_app_event_info);
-    event_service_client_unsubscribe(&settings_glance->airplane_mode_event_info);
+    observer_remove(&settings_glance->airplane_mode_observer);
     observer_remove(&settings_glance->quiet_time_observer);
     kino_reel_destroy(settings_glance->icon);
   }
@@ -345,6 +346,14 @@ static void prv_battery_state_changed(void *data, void *context) {
   prv_refresh(structured_glance);
 }
 
+static void prv_airplane_mode_changed(void *data, void *context) {
+  LauncherAppGlanceStructured *structured_glance = context;
+  LauncherAppGlanceSettings *settings_glance =
+      launcher_app_glance_structured_get_data(structured_glance);
+  settings_glance->glance_state.is_airplane_mode_enabled = bt_ctl_is_airplane_mode_on();
+  prv_refresh(structured_glance);
+}
+
 static void prv_quiet_time_changed(void *data, void *context) {
   LauncherAppGlanceStructured *structured_glance = context;
   LauncherAppGlanceSettings *settings_glance =
@@ -367,9 +376,6 @@ static void prv_event_handler(PebbleEvent *event, void *context) {
         settings_glance->glance_state.is_pebble_app_connected =
             event->bluetooth.comm_session_event.is_open;
       }
-      break;
-    case PEBBLE_BT_STATE_EVENT:
-      settings_glance->glance_state.is_airplane_mode_enabled = bt_ctl_is_airplane_mode_on();
       break;
     default:
       pbl_panic();
@@ -439,8 +445,12 @@ LauncherAppGlance *launcher_app_glance_settings_create(const AppMenuNode *node) 
   observer_add(&settings_glance->battery_state_observer);
   prv_subscribe_to_event(&settings_glance->pebble_app_event_info, PEBBLE_COMM_SESSION_EVENT,
                          structured_glance);
-  prv_subscribe_to_event(&settings_glance->airplane_mode_event_info, PEBBLE_BT_STATE_EVENT,
-                         structured_glance);
+  settings_glance->airplane_mode_observer = (struct observer){
+    .observers = &bt_state_observers,
+    .fn = prv_airplane_mode_changed,
+    .context = structured_glance,
+  };
+  observer_add(&settings_glance->airplane_mode_observer);
   settings_glance->quiet_time_observer = (struct observer){
     .observers = &do_not_disturb_observers,
     .fn = prv_quiet_time_changed,

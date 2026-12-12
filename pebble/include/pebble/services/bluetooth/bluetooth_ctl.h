@@ -3,6 +3,10 @@
 
 #pragma once
 
+#include <stdbool.h>
+
+#include <pebble/observers/observers.h>
+
 /**
  * @defgroup services_bluetooth Bluetooth services
  * @ingroup services
@@ -30,6 +34,13 @@
  * @brief Start, stop and reset the Bluetooth stack.
  * @{
  */
+
+/**
+ * @brief Notified, with no data, when the stack has started or stopped.
+ *
+ * Observers read the state with bt_ctl_is_airplane_mode_on() and the other getters.
+ */
+OBSERVERS_DECLARE(bt_state_observers);
 
 /**
  * @brief Initialize Bluetooth control, loading the persisted airplane mode setting.
