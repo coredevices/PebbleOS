@@ -87,7 +87,6 @@ typedef enum {
   PEBBLE_WORKOUT_EVENT,
   PEBBLE_PREF_CHANGE_EVENT,
   PEBBLE_SPEAKER_EVENT,
-  PEBBLE_BACKLIGHT_EVENT,
   PEBBLE_MIC_STREAM_EVENT,
   PEBBLE_MIC_CAPTURE_EVENT,
   //! Emitted when the effective dark mode flips, whether the cause is the mode pref or the
@@ -204,10 +203,6 @@ typedef struct PBL_PACKED { // 2 bytes
   SpeakerEventType type : 8;
   uint8_t finish_reason; // SpeakerFinishReason
 } PebbleSpeakerEvent;
-
-typedef struct PBL_PACKED { // 1 byte
-  bool is_on;
-} PebbleBacklightEvent;
 
 typedef enum {
   MicStreamEventStarted = 0, //!< The phone accepted the stream and the mic is running
@@ -480,7 +475,6 @@ typedef struct PBL_PACKED PBL_ALIGNED(sizeof(void *)) {
     PebbleWorkoutEvent workout;
     PebblePrefChangeEvent pref_change;
     PebbleSpeakerEvent speaker;
-    PebbleBacklightEvent backlight;
     PebbleMicStreamEvent mic_stream;
     PebbleMicCaptureEvent mic_capture;
   };

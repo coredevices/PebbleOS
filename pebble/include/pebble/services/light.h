@@ -6,6 +6,7 @@
 #include <stdint.h>
 
 #include <pebble/core/pebble_tasks.h>
+#include <pebble/observers/observers.h>
 #include <pebble/shell/prefs.h>
 
 /**
@@ -231,6 +232,12 @@ uint8_t light_get_current_brightness_percent(void);
  *         fading out). Returns false only when the backlight is fully off.
  */
 bool light_is_on(void);
+
+/**
+ * @ingroup services_light
+ * @brief Notified when the backlight turns on or off, with the new state as a bool datum.
+ */
+OBSERVERS_DECLARE(backlight_observers);
 
 /**
  * @ingroup services_light

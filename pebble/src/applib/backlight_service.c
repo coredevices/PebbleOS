@@ -5,10 +5,9 @@
 
 #include <pebble/applib/backlight_service.h>
 #include <pebble/applib/backlight_service_private.h>
-#include <pebble/applib/event_service_client.h>
-#include <pebble/core/events.h>
 #include <pebble/process_state/app_state/app_state.h>
 #include <pebble/process_state/worker_state/worker_state.h>
+#include <pebble/services/light.h>
 
 static BacklightServiceState *prv_get_state(void) {
   PebbleTask task = pebble_task_get_current();
@@ -22,30 +21,32 @@ static BacklightServiceState *prv_get_state(void) {
   pbl_panic();
 }
 
-static void prv_do_handle(PebbleEvent *e, void *context) {
+static void prv_do_handle(void *data, void *context) {
   BacklightServiceState *state = prv_get_state();
   if (state->handler != nullptr) {
-    state->handler(e->backlight.is_on);
+    state->handler((bool)(uintptr_t)data);
   }
 }
 
 void backlight_service_subscribe(BacklightHandler handler) {
   BacklightServiceState *state = prv_get_state();
   state->handler = handler;
-  event_service_client_subscribe(&state->bls_info);
+  // Adding an observer twice would corrupt the list
+  observer_remove(&state->observer);
+  observer_add(&state->observer);
 }
 
 void backlight_service_unsubscribe(void) {
   BacklightServiceState *state = prv_get_state();
-  event_service_client_unsubscribe(&state->bls_info);
+  observer_remove(&state->observer);
   state->handler = nullptr;
 }
 
 void backlight_service_state_init(BacklightServiceState *state) {
   *state = (BacklightServiceState){
-    .bls_info = {
-      .type = PEBBLE_BACKLIGHT_EVENT,
-      .handler = prv_do_handle,
+    .observer = {
+      .observers = &backlight_observers,
+      .fn = prv_do_handle,
     },
   };
 }

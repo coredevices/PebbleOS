@@ -4,11 +4,11 @@
 #pragma once
 
 #include <pebble/applib/backlight_service.h>
-#include <pebble/applib/event_service_client.h>
+#include <pebble/observers/observers.h>
 
 typedef struct BacklightServiceState {
   BacklightHandler handler;
-  EventServiceInfo bls_info;
+  struct observer observer;
 } BacklightServiceState;
 
 void backlight_service_state_init(BacklightServiceState *state);
