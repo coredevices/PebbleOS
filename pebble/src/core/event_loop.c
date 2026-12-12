@@ -27,6 +27,7 @@
 #include <pebble/core/low_power.h>
 #include <pebble/core/system_applib_state.h>
 #include <pebble/debug/qemu/serial.h>
+#include <pebble/observers/observers.h>
 #include <pebble/process_management/app_install_manager.h>
 #include <pebble/process_management/app_manager.h>
 #include <pebble/process_management/app_run_state.h>
@@ -131,7 +132,6 @@ static bool launcher_is_popup_event(PebbleEvent *e) {
   switch (e->type) {
     case PEBBLE_SYS_NOTIFICATION_EVENT:
     case PEBBLE_ALARM_CLOCK_EVENT:
-    case PEBBLE_BATTERY_CONNECTION_EVENT:
       return true;
     default:
       return false;
@@ -298,19 +298,6 @@ static PBL_NOINLINE void prv_minimal_event_handler(PebbleEvent *e) {
     case PEBBLE_BUTTON_UP_EVENT:
       launcher_handle_button_event(e);
       return;
-
-    case PEBBLE_BATTERY_CONNECTION_EVENT: {
-      const bool is_connected = e->battery_connection.is_connected;
-      battery_state_handle_connection_event(is_connected);
-      if (is_connected) {
-        light_enable_interaction();
-      } else {
-      }
-#ifdef CONFIG_SERVICE_STATIONARY_MODE
-      stationary_handle_battery_connection_change_event();
-#endif
-      return;
-    }
 
     case PEBBLE_RENDER_READY_EVENT:
       compositor_app_render_ready();
@@ -526,6 +513,22 @@ static void PBL_NOINLINE prv_handle_event(PebbleEvent *e) {
   shell_event_loop_handle_event(e);
 }
 
+static void prv_battery_connection_changed(void *data, void *context) {
+  const bool is_connected = battery_is_usb_connected();
+  battery_state_handle_connection_event(is_connected);
+  if (is_connected) {
+    light_enable_interaction();
+  }
+#ifdef CONFIG_SERVICE_STATIONARY_MODE
+  stationary_handle_battery_connection_change_event();
+#endif
+}
+
+static struct observer s_battery_connection_observer = {
+  .observers = &battery_connection_observers,
+  .fn = prv_battery_connection_changed,
+};
+
 static PBL_NOINLINE void prv_launcher_main_loop_init(void) {
   process_manager_init();
   app_manager_init();
@@ -537,6 +540,7 @@ static PBL_NOINLINE void prv_launcher_main_loop_init(void) {
   clock_hourly_chime_arm();
 #endif
   battery_charger_init();
+  observer_add(&s_battery_connection_observer);
   battery_monitor_init();
 #ifdef CONFIG_SENSOR_MAG
   ecompass_service_init();

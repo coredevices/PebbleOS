@@ -7,13 +7,14 @@
 #include <pbl/kernel/work.h>
 
 #include <pebble/applib/event_service_client.h>
+#include <pebble/observers/observers.h>
+#include <pebble/services/battery/battery_charger.h>
 #include <pebble/services/bluetooth/link.h>
 #include <pebble/services/idle_watchdog.h>
 
 #define PRF_IDLE_TIMEOUT_MINUTES 10
 static struct pbl_wallclock_work s_is_idle_timer;
 static EventServiceInfo s_bt_event_info;
-static EventServiceInfo s_battery_event_info;
 static EventServiceInfo s_button_event_info;
 static atomic_bool s_running;
 
@@ -36,11 +37,24 @@ static void prv_handle_watchdog_timeout(struct pbl_work *work) {
   pbl_sys_work_call(prv_handle_watchdog_timeout_cb, nullptr);
 }
 
-static void prv_watchdog_feed(PebbleEvent *e, void *context) {
+static void prv_feed(void) {
   if (atomic_load_explicit(&s_running, memory_order_relaxed)) {
     pbl_wallclock_work_start(&pbl_sys_workq_high, &s_is_idle_timer, 60, PRF_IDLE_TIMEOUT_MINUTES);
   }
 }
+
+static void prv_watchdog_feed(PebbleEvent *e, void *context) {
+  prv_feed();
+}
+
+static void prv_observer_feed(void *data, void *context) {
+  prv_feed();
+}
+
+static struct observer s_battery_observer = {
+  .observers = &battery_connection_observers,
+  .fn = prv_observer_feed,
+};
 
 void prf_idle_watchdog_init(void) {
   pbl_wallclock_work_init(&s_is_idle_timer, prv_handle_watchdog_timeout);
@@ -51,11 +65,7 @@ void prf_idle_watchdog_init(void) {
   };
   event_service_client_subscribe(&s_bt_event_info);
 
-  s_battery_event_info = (EventServiceInfo){
-    .type = PEBBLE_BATTERY_CONNECTION_EVENT,
-    .handler = prv_watchdog_feed,
-  };
-  event_service_client_subscribe(&s_battery_event_info);
+  observer_add(&s_battery_observer);
 
   s_button_event_info = (EventServiceInfo){
     .type = PEBBLE_BUTTON_DOWN_EVENT,

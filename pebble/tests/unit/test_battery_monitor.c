@@ -6,6 +6,7 @@
 
 #include <fff.h>
 #include <pbl_test.h>
+#include <pebble/services/battery/battery_charger.h>
 #include <pebble/services/battery/battery_curve.h>
 #include <pebble/services/battery/battery_monitor.h>
 #include <pebble/services/battery/battery_state.h>
@@ -25,7 +26,6 @@
 static bool s_in_low_power;
 static bool s_error_window_shown;
 static bool s_warning_window_shown;
-static PebbleEvent s_last_event_put;
 
 bool battery_is_usb_connected_raw(void) {
   return false;
@@ -108,14 +108,8 @@ static void prv_standby_timer_trigger(void) {
 void observers_notify(struct observers *observers, void *data) {
   if (observers == &battery_state_observers) {
     battery_monitor_handle_state_change_event(battery_get_precise_charge_state());
-  }
-}
-
-void event_put(PebbleEvent *event) {
-  s_last_event_put = *event;
-
-  if (event->type == PEBBLE_BATTERY_CONNECTION_EVENT) {
-    battery_state_handle_connection_event(event->battery_connection.is_connected);
+  } else if (observers == &battery_connection_observers) {
+    battery_state_handle_connection_event(battery_is_usb_connected());
     periodic_timer_trigger(1);
   }
 }
