@@ -19,6 +19,7 @@
 #include <pebble/applib/app_logging.h>
 #include <pebble/applib/platform.h>
 #include <pebble/apps/system/app_fetch_ui.h>
+#include <pebble/core/main_queue.h>
 #include <pebble/core/pebble_tasks.h>
 #include <pebble/core/task_domains.h>
 #include <pebble/process_management/app_install_manager.h>
@@ -169,6 +170,15 @@ void process_manager_init(void) {
 }
 
 // -----------------------------------------------------------------------------------------------------------
+static void *prv_close_pack(PebbleTask task, bool gracefully, uint8_t generation) {
+  return (void *)(uintptr_t)(task | ((uint32_t)gracefully << 8) | ((uint32_t)generation << 16));
+}
+
+static void prv_close(void *data) {
+  const uint32_t v = (uint32_t)(uintptr_t)data;
+  process_manager_close_process((PebbleTask)(v & 0xff), (v >> 8) & 1, (v >> 16) & 0xff);
+}
+
 static void prv_put_kill_process_event(PebbleTask task, bool gracefully, uint8_t generation) {
   ProcessContext *context = prv_get_context_for_task(task);
   if (generation != context->generation) {
@@ -176,11 +186,10 @@ static void prv_put_kill_process_event(PebbleTask task, bool gracefully, uint8_t
   }
 
   PebbleEvent event = {
-    .type = PEBBLE_PROCESS_KILL_EVENT,
-    .kill = {
-      .gracefully = gracefully,
-      .task = task,
-      .generation = generation,
+    .type = PEBBLE_CALLBACK_EVENT,
+    .callback = {
+      .callback = prv_close,
+      .data = prv_close_pack(task, gracefully, generation),
     },
   };
 
@@ -192,7 +201,7 @@ static void prv_put_kill_process_event(PebbleTask task, bool gracefully, uint8_t
   }
 
   // Since the app is about to exit, make sure the next (only)
-  // message on the from app queue is the PEBBLE_APP_KILL_EVENT
+  // message on the from app queue is the close
   // to expedite exiting the application
   event_reset_from_process_queue(task);
 
@@ -736,16 +745,16 @@ static void prv_close_process(PebbleTask task, bool gracefully) {
   }
 }
 
-void process_manager_handle_kill_event(const PebbleKillEvent *kill) {
-  ProcessContext *context = prv_get_context_for_task(kill->task);
+void process_manager_close_process(PebbleTask task, bool gracefully, uint8_t generation) {
+  ProcessContext *context = prv_get_context_for_task(task);
 
-  if (kill->generation != context->generation) {
-    PBL_LOG_DBG("Dropped a kill for an earlier %s", pebble_task_get_name(kill->task));
+  if (generation != context->generation) {
+    PBL_LOG_DBG("Dropped a close for an earlier %s", pebble_task_get_name(task));
     return;
   }
 
-  // A deinit timeout may race with a clean exit and replace its kill
-  prv_close_process(kill->task, kill->gracefully || context->exited);
+  // A deinit timeout may race with a clean exit and replace its close
+  prv_close_process(task, gracefully || context->exited);
 }
 
 uint8_t process_manager_get_generation(PebbleTask task) {
@@ -847,6 +856,13 @@ size_t process_manager_region_bytes_from(PebbleTask task, const void *buf,
 }
 
 // -------------------------------------------------------------------------------------------
+PBL_SYSCALL(void, sys_process_exit) {
+  const PebbleTask task = pebble_task_get_current();
+
+  main_queue_call_from_process(
+      prv_close, prv_close_pack(task, true, prv_get_context_for_task(task)->generation));
+}
+
 PBL_SYSCALL(void, sys_get_pebble_event, (OUT, PebbleEvent *, event)) {
   // A forced close suspends the task to read its registers. Resuming it ends this wait with
   // -EINTR and no event, so wait again rather than hand the process an empty event.

@@ -63,14 +63,6 @@ void event_service_subscribe_from_main(PebbleSubscriptionEvent *subscription) {
 ////////////////////////////////////////////////////////////////////////////////////////////////////
 // Helpers
 
-static PebbleTaskBitset prv_all_but(PebbleTaskBitset tasks) {
-  return (PebbleTaskBitset)~tasks;
-}
-
-static void prv_post(PebbleEvent event) {
-  sys_send_pebble_event_to_kernel(&event);
-}
-
 static void prv_subscribe(PebbleEventType type) {
   EventServiceInfo info = {.type = type};
   sys_event_service_client_subscribe(&info);
@@ -96,7 +88,6 @@ PBL_TEST(event_syscalls, subscribe_rejected) {
   const PebbleEventType types[] = {
     PEBBLE_CALLBACK_EVENT,
     PEBBLE_SUBSCRIPTION_EVENT,
-    PEBBLE_PROCESS_KILL_EVENT,
     PEBBLE_NUM_EVENTS,
   };
   for (size_t i = 0; i < PBL_ARRAY_SIZE(types); i++) {
@@ -111,23 +102,4 @@ PBL_TEST(event_syscalls, unsubscribe_rejected) {
   pbl_test_assert_panic(prv_unsubscribe(PEBBLE_SUBSCRIPTION_EVENT));
   assert_syscall_failed();
   pbl_test_assert_eq(s_num_posted_events, 0);
-}
-
-PBL_TEST(event_syscalls, post_rejected_type) {
-  pbl_test_assert_panic(prv_post((PebbleEvent){.type = PEBBLE_CALLBACK_EVENT}));
-  assert_syscall_failed();
-  pbl_test_assert_eq(s_num_posted_events, 0);
-}
-
-PBL_TEST(event_syscalls, post_kill) {
-  stub_pebble_tasks_set_current(PebbleTask_Worker);
-  prv_post((PebbleEvent){
-    .type = PEBBLE_PROCESS_KILL_EVENT,
-    .task_mask = (1 << PebbleTask_Main),
-    .kill = {.task = PebbleTask_App, .gracefully = true},
-  });
-  pbl_test_assert_eq(s_num_posted_events, 1);
-  pbl_test_assert_eq(s_posted_event.kill.task, PebbleTask_Worker);
-  pbl_test_assert(s_posted_event.kill.gracefully);
-  pbl_test_assert_eq(s_posted_event.task_mask, prv_all_but(1 << PebbleTask_Main));
 }

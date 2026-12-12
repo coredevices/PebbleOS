@@ -116,14 +116,14 @@ bool process_manager_check_SDK_compatible(const AppInstallId id);
 //! be cached
 void process_manager_launch_process(const ProcessLaunchConfig *config);
 
-//! Close the process a kill event is for, unless it has already been cleaned up. This is the
+//! Close the process of @p generation, unless it has already been cleaned up. This is the
 //! highest level call which transfers control to the manager of that type of task. That manager
 //! will in turn call process_manager_make_process_safe_to_kill/process_manager_process_cleanup If
 //! it's an app, this will cause the next app in the system app state machine to automatically get
 //! launched. May only be called from the Main task
-void process_manager_handle_kill_event(const PebbleKillEvent *kill);
+void process_manager_close_process(PebbleTask task, bool gracefully, uint8_t generation);
 
-//! Generation of the process of @p task, which kill events for it carry
+//! Generation of the process of @p task, which queued closes of it carry
 uint8_t process_manager_get_generation(PebbleTask task);
 
 //! Called from the task itself, as it exits and reenters privileged mode

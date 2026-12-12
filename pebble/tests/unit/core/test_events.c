@@ -14,7 +14,6 @@
 #include <pbl_test.h>
 #include <pebble/core/events.h>
 #include <pebble/core/main_queue.h>
-#include <pebble/services/app_outbox_service.h>
 #include <pebble/syscall/syscall.h>
 #include <pebble/system/die.h>
 #include <pebble/system/reboot_reason.h>
@@ -22,7 +21,6 @@
 DEFINE_FFF_GLOBALS;
 
 FAKE_VOID_FUNC(event_service_cleanup, PebbleEvent *, PebbleTask);
-FAKE_VOID_FUNC(app_outbox_service_cleanup_event, PebbleEvent *);
 
 static RebootReason s_reboot_reason;
 static int s_num_resets;
@@ -93,6 +91,9 @@ static void prv_callback_a(void *data) {
 static void prv_callback_b(void *data) {
 }
 
+static void prv_callback_c(void *data) {
+}
+
 #define CALL_EVENT(_fn) (&(PebbleEvent){.type = PEBBLE_CALLBACK_EVENT, .callback.callback = (_fn)})
 
 static struct pbl_msgq *prv_kernel_queue(void) {
@@ -108,7 +109,6 @@ static PebbleEvent prv_take(void) {
 PBL_TEST_SETUP(events) {
   FFF_RESET_HISTORY();
   RESET_FAKE(event_service_cleanup);
-  RESET_FAKE(app_outbox_service_cleanup_event);
   fake_msgq_reset();
   s_num_members = 0;
   s_forced_activation = nullptr;
@@ -139,7 +139,7 @@ PBL_TEST(events, pending) {
   pbl_test_assert(event_take(&e));
   pbl_test_assert(!main_queue_pending());
 
-  event_put_from_process(PebbleTask_Worker, &(PebbleEvent){.type = PEBBLE_PROCESS_KILL_EVENT});
+  event_put_from_process(PebbleTask_Worker, CALL_EVENT(prv_callback_c));
   pbl_test_assert(main_queue_pending());
 }
 
@@ -178,7 +178,7 @@ PBL_TEST(events, main_posts_to_itself_first) {
 
 PBL_TEST(events, kernel_queue_before_processes) {
   event_put_from_process(PebbleTask_App, CALL_EVENT(prv_callback_a));
-  event_put_from_process(PebbleTask_Worker, &(PebbleEvent){.type = PEBBLE_PROCESS_KILL_EVENT});
+  event_put_from_process(PebbleTask_Worker, CALL_EVENT(prv_callback_c));
   event_put_isr(&(PebbleEvent){.type = PEBBLE_PROCESS_DEINIT_EVENT});
 
   event_put_isr(CALL_EVENT(prv_callback_b));
@@ -186,15 +186,15 @@ PBL_TEST(events, kernel_queue_before_processes) {
   pbl_test_assert_eq(prv_take().type, PEBBLE_PROCESS_DEINIT_EVENT);
   pbl_test_assert_ptr_eq(prv_take().callback.callback, prv_callback_b);
   pbl_test_assert_ptr_eq(prv_take().callback.callback, prv_callback_a);
-  pbl_test_assert_eq(prv_take().type, PEBBLE_PROCESS_KILL_EVENT);
+  pbl_test_assert_ptr_eq(prv_take().callback.callback, prv_callback_c);
 }
 
 PBL_TEST(events, activated_queue_served_first) {
   event_put_from_process(PebbleTask_App, CALL_EVENT(prv_callback_a));
-  event_put_from_process(PebbleTask_Worker, &(PebbleEvent){.type = PEBBLE_PROCESS_KILL_EVENT});
+  event_put_from_process(PebbleTask_Worker, CALL_EVENT(prv_callback_c));
 
   s_forced_activation = event_get_to_kernel_queue(PebbleTask_Worker);
-  pbl_test_assert_eq(prv_take().type, PEBBLE_PROCESS_KILL_EVENT);
+  pbl_test_assert_ptr_eq(prv_take().callback.callback, prv_callback_c);
   // The worker queue is empty now: fall back to the app's.
   pbl_test_assert_ptr_eq(prv_take().callback.callback, prv_callback_a);
 
@@ -203,8 +203,8 @@ PBL_TEST(events, activated_queue_served_first) {
   PebbleEvent e;
   pbl_test_assert(!event_take(&e));
 
-  event_put_from_process(PebbleTask_Worker, &(PebbleEvent){.type = PEBBLE_PROCESS_KILL_EVENT});
-  pbl_test_assert_eq(prv_take().type, PEBBLE_PROCESS_KILL_EVENT);
+  event_put_from_process(PebbleTask_Worker, CALL_EVENT(prv_callback_c));
+  pbl_test_assert_ptr_eq(prv_take().callback.callback, prv_callback_c);
 }
 
 PBL_TEST(events, call_from_process) {
@@ -309,13 +309,12 @@ PBL_TEST(events, cleanup_clears) {
 PBL_TEST(events, reset_process_queue) {
   event_put_from_process(PebbleTask_App, CALL_EVENT(prv_callback_a));
   event_put_from_process(PebbleTask_App, CALL_EVENT(prv_callback_a));
-  event_put_from_process(PebbleTask_Worker, &(PebbleEvent){.type = PEBBLE_PROCESS_KILL_EVENT});
+  event_put_from_process(PebbleTask_Worker, CALL_EVENT(prv_callback_c));
 
   event_reset_from_process_queue(PebbleTask_App);
   // Main reads the queues from the processes
   pbl_test_assert_eq(event_service_cleanup_fake.call_count, 2);
   pbl_test_assert_eq(event_service_cleanup_fake.arg1_val, PebbleTask_Main);
-  pbl_test_assert_eq(app_outbox_service_cleanup_event_fake.call_count, 2);
   pbl_test_assert_eq(pbl_msgq_num_used(event_get_to_kernel_queue(PebbleTask_App)), 0);
   pbl_test_assert_eq(pbl_msgq_num_used(event_get_to_kernel_queue(PebbleTask_Worker)), 1);
 

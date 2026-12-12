@@ -82,10 +82,9 @@ FAKE_VOID_FUNC(touch_deliver, const TouchEvent *, bool);
 // Processes
 FAKE_VALUE_FUNC(uint32_t, launcher_panic_get_current_error);
 FAKE_VOID_FUNC(process_manager_launch_process, const ProcessLaunchConfig *);
-FAKE_VOID_FUNC(process_manager_handle_kill_event, const PebbleKillEvent *);
 FAKE_VOID_FUNC(event_service_handle_subscription, PebbleSubscriptionEvent *);
 
-// Extended events
+// Comm sessions
 FAKE_VOID_FUNC(debounced_connection_service_handle_event, PebbleCommSessionEvent *);
 FAKE_VOID_FUNC(put_bytes_handle_comm_session_event, const PebbleCommSessionEvent *);
 FAKE_VOID_FUNC(app_run_state_send_update, const Uuid *, AppState);
@@ -159,7 +158,6 @@ FAKE_VOID_FUNC(modal_manager_event_loop_upkeep);
   FAKE(touch_deliver)                                     \
   FAKE(launcher_panic_get_current_error)                  \
   FAKE(process_manager_launch_process)                    \
-  FAKE(process_manager_handle_kill_event)                 \
   FAKE(event_service_handle_subscription)                 \
   FAKE(debounced_connection_service_handle_event)         \
   FAKE(put_bytes_handle_comm_session_event)               \
@@ -854,44 +852,12 @@ PBL_TEST(event_loop, touch_mapped_to_app_framebuffer) {
   pbl_test_assert_eq(s_delivered.x, 100);
 }
 
-PBL_TEST(event_loop, kill_and_subscription) {
-  prv_run((PebbleEvent){
-    .type = PEBBLE_PROCESS_KILL_EVENT,
-    .kill = {.task = PebbleTask_Worker, .gracefully = true}
-  });
-  pbl_test_assert_eq(process_manager_handle_kill_event_fake.call_count, 1);
-  pbl_test_assert_eq(process_manager_handle_kill_event_fake.arg0_val->task, PebbleTask_Worker);
-  pbl_test_assert(process_manager_handle_kill_event_fake.arg0_val->gracefully);
-
+PBL_TEST(event_loop, subscription) {
   prv_run((PebbleEvent){
     .type = PEBBLE_SUBSCRIPTION_EVENT,
     .subscription.event_type = PEBBLE_CALLBACK_EVENT
   });
   pbl_test_assert_eq(event_service_handle_subscription_fake.call_count, 1);
-}
-
-static int s_outbox_calls;
-
-static void prv_outbox_callback(void *data) {
-  s_outbox_calls++;
-}
-
-PBL_TEST(event_loop, app_outbox_message) {
-  prv_run((PebbleEvent){
-    .type = PEBBLE_APP_OUTBOX_MSG_EVENT,
-    .app_outbox_msg.callback = prv_outbox_callback
-  });
-  pbl_test_assert_eq(s_outbox_calls, 1);
-}
-
-PBL_TEST(event_loop, extended_events_skipped_in_launcher_panic) {
-  s_outbox_calls = 0;
-  launcher_panic_get_current_error_fake.return_val = 1;
-  prv_run((PebbleEvent){
-    .type = PEBBLE_APP_OUTBOX_MSG_EVENT,
-    .app_outbox_msg.callback = prv_outbox_callback
-  });
-  pbl_test_assert_eq(s_outbox_calls, 0);
 }
 
 static const Uuid *s_sent_uuid;
