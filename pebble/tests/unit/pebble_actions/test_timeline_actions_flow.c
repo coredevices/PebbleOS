@@ -273,6 +273,7 @@ FAKE_VALUE_FUNC(VoiceWindow *, voice_window_create, char *, size_t, VoiceEndpoin
 FAKE_VOID_FUNC(voice_window_destroy, VoiceWindow *);
 FAKE_VALUE_FUNC(DictationSessionStatus, voice_window_push, VoiceWindow *);
 FAKE_VOID_FUNC(voice_window_transcription_dialog_keep_alive_on_select, VoiceWindow *, bool);
+FAKE_VOID_FUNC(voice_window_set_result_handler, VoiceWindow *, VoiceWindowResultHandler, void *);
 
 #define FAKES(FAKE)                                         \
   FAKE(event_service_client_subscribe)                      \
@@ -327,6 +328,7 @@ FAKE_VOID_FUNC(voice_window_transcription_dialog_keep_alive_on_select, VoiceWind
   FAKE(voice_window_create)                                 \
   FAKE(voice_window_destroy)                                \
   FAKE(voice_window_push)                                   \
+  FAKE(voice_window_set_result_handler)                     \
   FAKE(voice_window_transcription_dialog_keep_alive_on_select)
 
 // Test data and helpers
@@ -996,10 +998,8 @@ PBL_TEST(timeline_actions_flow, postpone_afternoon_and_evening) {
 ///////////////////////////////////////////////////////////
 
 static void prv_put_dictation(DictationSessionStatus status, char *text) {
-  PebbleEvent e = {.type = PEBBLE_DICTATION_EVENT};
-  e.dictation.result = status;
-  e.dictation.text = text;
-  prv_put_event(&e);
+  voice_window_set_result_handler_fake.arg1_val(status, text, 0,
+                                                voice_window_set_result_handler_fake.arg2_val);
 }
 
 static ActionMenu *prv_start_voice(ActionMenuLevel **root_out) {
@@ -1013,7 +1013,8 @@ static ActionMenu *prv_start_voice(ActionMenuLevel **root_out) {
   pbl_test_assert_eq(action_menu_freeze_fake.call_count, 1);
   pbl_test_assert_eq(voice_window_create_fake.arg2_val, VoiceEndpointSessionTypeDictation);
   pbl_test_assert_eq(voice_window_push_fake.call_count, 1);
-  pbl_test_assert_eq(prv_num_subs(PEBBLE_DICTATION_EVENT), 1);
+  pbl_test_assert_eq(voice_window_set_result_handler_fake.call_count, 1);
+  pbl_test_assert_ptr_eq(voice_window_set_result_handler_fake.arg0_val, &s_voice_window);
   *root_out = root;
   return menu;
 }
@@ -1028,7 +1029,6 @@ PBL_TEST(timeline_actions_flow, voice_reply) {
 
   prv_send_result(ActionResultTypeSuccess, s_no_attrs);
   pbl_test_assert_eq(voice_window_destroy_fake.call_count, 1);
-  pbl_test_assert_eq(prv_num_subs(PEBBLE_DICTATION_EVENT), 0);
   prv_assert_finished();
   s_menu_config.did_close(menu, NULL, s_menu_config.context);
 }
@@ -1040,7 +1040,6 @@ PBL_TEST(timeline_actions_flow, voice_reply_cancelled) {
   pbl_test_assert_eq(action_menu_unfreeze_fake.call_count, 1);
   pbl_test_assert_eq(voice_window_destroy_fake.call_count, 1);
   pbl_test_assert_eq(timeline_invoke_action_fake.call_count, 0);
-  pbl_test_assert_eq(prv_num_subs(PEBBLE_DICTATION_EVENT), 0);
   s_menu_config.did_close(menu, NULL, s_menu_config.context);
 }
 
