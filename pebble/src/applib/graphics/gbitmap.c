@@ -67,13 +67,14 @@ PBL_ALWAYS_INLINE
 #endif
 GBitmapDataRowInfo prv_gbitmap_get_data_row_info(const GBitmap *bitmap, uint16_t y) {
   if (bitmap->info.format == GBitmapFormat8BitCircular) {
-#if PBL_ROUND
+#if CONFIG_GDRAW_FORMAT_8BIT_CIRCULAR
     if (!bitmap->data_row_infos) {
+      const uint16_t width = pbl_display_get_props(DISPLAY)->width;
       const uint16_t inset = pbl_display_round_inset(DISPLAY, y);
       return (GBitmapDataRowInfo){
-        .data = (uint8_t *)bitmap->addr + y * PBL_DISPLAY_WIDTH,
+        .data = (uint8_t *)bitmap->addr + y * width,
         .min_x = inset,
-        .max_x = PBL_DISPLAY_WIDTH - 1 - inset,
+        .max_x = width - 1 - inset,
       };
     }
 #endif
@@ -165,14 +166,18 @@ static GColor *prv_allocate_palette(GBitmapFormat format) {
   return palette;
 }
 
-#define BITMAP_FORMAT_IS_CIRCULAR_FULL_SCREEN(size, format)                  \
-  ((format) == GBitmapFormat8BitCircular && (size).w == PBL_DISPLAY_WIDTH && \
-   (size).h == PBL_DISPLAY_HEIGHT)
+#if CONFIG_GDRAW_FORMAT_8BIT_CIRCULAR
+// Circular bitmaps cover the display
+static bool prv_is_circular_full_screen(GSize size, GBitmapFormat format) {
+  const struct pbl_display_props *props = pbl_display_get_props(DISPLAY);
+  return format == GBitmapFormat8BitCircular && size.w == props->width && size.h == props->height;
+}
+#endif
 
 PBL_T_STATIC size_t prv_gbitmap_size_for_data(GSize size, GBitmapFormat format) {
-#if PBL_ROUND
-  if (BITMAP_FORMAT_IS_CIRCULAR_FULL_SCREEN(size, format)) {
-    return DISPLAY_FRAMEBUFFER_BYTES;
+#if CONFIG_GDRAW_FORMAT_8BIT_CIRCULAR
+  if (prv_is_circular_full_screen(size, format)) {
+    return size.w * size.h;
   }
 #endif
   return gbitmap_format_get_row_size_bytes(size.w, format) * size.h;
@@ -201,27 +206,22 @@ bool gbitmap_alloc_data(GBitmap *bitmap, GSize size, GBitmapFormat format) {
 
 bool gbitmap_format_is_supported(GSize size, GBitmapFormat format) {
   switch (format) {
-#if PBL_BW
+#if CONFIG_GDRAW_FORMAT_1BIT
     case GBitmapFormat1Bit:
     case GBitmapFormat1BitPalette:
     case GBitmapFormat2BitPalette:
       return true;
-#elif PBL_COLOR && PBL_RECT
-    case GBitmapFormat1Bit:
-    case GBitmapFormat8Bit:
-    case GBitmapFormat1BitPalette:
-    case GBitmapFormat2BitPalette:
-    case GBitmapFormat4BitPalette:
-      return true;
-#elif PBL_COLOR && PBL_ROUND
+#elif CONFIG_GDRAW_FORMAT_8BIT
     case GBitmapFormat1Bit:
     case GBitmapFormat8Bit:
     case GBitmapFormat1BitPalette:
     case GBitmapFormat2BitPalette:
     case GBitmapFormat4BitPalette:
       return true;
+#if CONFIG_GDRAW_FORMAT_8BIT_CIRCULAR
     case GBitmapFormat8BitCircular:
-      return BITMAP_FORMAT_IS_CIRCULAR_FULL_SCREEN(size, format);
+      return prv_is_circular_full_screen(size, format);
+#endif
 #endif
     default:
       return false;

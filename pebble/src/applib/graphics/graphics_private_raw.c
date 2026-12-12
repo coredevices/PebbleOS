@@ -20,12 +20,12 @@ PBL_ALWAYS_INLINE void graphics_private_raw_blend_color_factor(const GContext *c
                                                                unsigned int data_offset,
                                                                GColor src_color, int x,
                                                                uint8_t factor) {
-#if CONFIG_SCREEN_COLOR_DEPTH_BITS == 8
+#if CONFIG_GDRAW_FORMAT_8BIT
   src_color.a = (uint8_t)(factor * 3 / (FIXED_S16_3_ONE.raw_value - 1));
 
   const GColor blended_color = gcolor_alpha_blend(src_color, *dst_color);
   *dst_color = blended_color;
-#endif // (CONFIG_SCREEN_COLOR_DEPTH_BITS == 8)
+#endif // CONFIG_GDRAW_FORMAT_8BIT
 }
 
 static PBL_ALWAYS_INLINE void prv_set_color(const GContext *ctx, GColor *dst_color,
@@ -34,7 +34,7 @@ static PBL_ALWAYS_INLINE void prv_set_color(const GContext *ctx, GColor *dst_col
   graphics_row_fill((uint8_t *)dst_color, src_color.argb, (size_t)width);
 }
 
-#if !PBL_COLOR
+#if !CONFIG_GDRAW_FORMAT_8BIT
 // Plots row at given starting position and width, dithers grayscale colors
 static void prv_assign_row_with_pattern_1bit(GBitmap *framebuffer, int16_t y, int16_t x,
                                              int32_t width, GColor color) {
@@ -68,7 +68,7 @@ static void prv_assign_row_with_pattern_1bit(GBitmap *framebuffer, int16_t y, in
     }
   }
 }
-#endif // !PBL_COLOR
+#endif // CONFIG_GDRAW_FORMAT_8BIT
 
 // ## Line blending functions:
 
@@ -89,7 +89,7 @@ PBL_T_STATIC void prv_assign_horizontal_line_raw(GContext *ctx, int16_t y, Fixed
     return;
   }
 
-#if PBL_COLOR
+#if CONFIG_GDRAW_FORMAT_8BIT
   GColor8 *output = (GColor8 *)(data_row_info.data + x1.integer);
 
   // first pixel with blending if fraction is different than 0
@@ -178,7 +178,7 @@ PBL_T_STATIC void prv_blend_horizontal_line_raw(GContext *ctx, int16_t y, int16_
   x1 = PBL_MAX(x1, data_row_info.min_x);
   x2 = PBL_MIN(x2, data_row_info.max_x);
 
-#if PBL_COLOR
+#if CONFIG_GDRAW_FORMAT_8BIT
   for (int i = x1; i <= x2; i++) {
     GColor *output = (GColor *)(data_row_info.data + i);
     const unsigned int data_row_offset = data_row_info.data - (uint8_t *)framebuffer->addr;
@@ -186,7 +186,7 @@ PBL_T_STATIC void prv_blend_horizontal_line_raw(GContext *ctx, int16_t y, int16_
   }
 #else
   prv_assign_row_with_pattern_1bit(framebuffer, y, x1, x2 - x1 + 1, color);
-#endif // CONFIG_SCREEN_COLOR_DEPTH_BITS == 8
+#endif // CONFIG_GDRAW_FORMAT_8BIT
 }
 
 // This function draws vertical line with blending, given values have to be clipped and adjusted
@@ -195,7 +195,7 @@ PBL_T_STATIC void prv_blend_vertical_line_raw(GContext *ctx, int16_t x, int16_t 
                                               GColor color) {
   PBL_ASSERTN(ctx);
   GBitmap *framebuffer = &ctx->dest_bitmap;
-#if CONFIG_SCREEN_COLOR_DEPTH_BITS == 8
+#if CONFIG_GDRAW_FORMAT_8BIT
   for (int i = y1; i < y2; i++) {
     // Skip over pixels outside the bitmap data row's range
     const GBitmapDataRowInfo data_row_info = gbitmap_get_data_row_info(framebuffer, i);
@@ -213,7 +213,7 @@ PBL_T_STATIC void prv_blend_vertical_line_raw(GContext *ctx, int16_t x, int16_t 
     uint8_t *line = ((uint8_t *)framebuffer->addr) + (framebuffer->row_size_bytes * i);
     pbl_bitset8_update(line, x, !black);
   }
-#endif // CONFIG_SCREEN_COLOR_DEPTH_BITS == 8
+#endif // CONFIG_GDRAW_FORMAT_8BIT
 }
 
 // This function will draw a horizontal line with two gradients on side representing AA edges

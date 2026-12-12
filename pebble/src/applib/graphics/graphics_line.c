@@ -55,7 +55,7 @@ PBL_T_MOCKABLE void graphics_line_draw_1px_non_aa(GContext *ctx, GPoint p0, GPoi
   }
 }
 
-#if PBL_COLOR
+#if CONFIG_GDRAW_FORMAT_8BIT
 PBL_T_MOCKABLE void graphics_line_draw_1px_aa(GContext *ctx, GPoint p0, GPoint p1) {
   // Implementation of Wu-Xiang fast anti-aliased line drawing algorithm
 
@@ -195,7 +195,7 @@ PBL_T_MOCKABLE void graphics_line_draw_1px_aa(GContext *ctx, GPoint p0, GPoint p
   // Release the framebuffer after we're done
   graphics_release_frame_buffer_native(ctx, framebuffer);
 }
-#endif // PBL_COLOR
+#endif // CONFIG_GDRAW_FORMAT_8BIT
 
 static Fixed_S16_3 prv_get_circle_border_precise(int16_t y, uint16_t radius) {
   // This is so we operate in middle of the pixel, not on the edge
@@ -685,7 +685,7 @@ static void prv_adjust_stroked_line_width(uint8_t *width) {
 
 static void prv_draw_stroked_line_override_aa(GContext *ctx, GPointPrecise p0, GPointPrecise p1,
                                               uint8_t width, bool anti_aliased) {
-#if PBL_COLOR
+#if CONFIG_GDRAW_FORMAT_8BIT
   // Force antialiasing setting
   bool temp_anti_aliased = ctx->draw_state.antialiased;
   ctx->draw_state.antialiased = anti_aliased;
@@ -694,20 +694,20 @@ static void prv_draw_stroked_line_override_aa(GContext *ctx, GPointPrecise p0, G
   // Call graphics line draw function
   prv_draw_stroked_line_precise(ctx, p0, p1, width);
 
-#if PBL_COLOR
+#if CONFIG_GDRAW_FORMAT_8BIT
   // Restore previous antialiasing setting
   ctx->draw_state.antialiased = temp_anti_aliased;
 #endif
 }
 
-#if PBL_COLOR
+#if CONFIG_GDRAW_FORMAT_8BIT
 PBL_T_MOCKABLE void graphics_line_draw_stroked_aa(GContext *ctx, GPoint p0, GPoint p1,
                                                   uint8_t stroke_width) {
   prv_adjust_stroked_line_width(&stroke_width);
   prv_draw_stroked_line_override_aa(ctx, GPointPreciseFromGPoint(p0), GPointPreciseFromGPoint(p1),
                                     stroke_width, true);
 }
-#endif // PBL_COLOR
+#endif // CONFIG_GDRAW_FORMAT_8BIT
 
 PBL_T_MOCKABLE void graphics_line_draw_stroked_non_aa(GContext *ctx, GPoint p0, GPoint p1,
                                                       uint8_t stroke_width) {
@@ -716,12 +716,12 @@ PBL_T_MOCKABLE void graphics_line_draw_stroked_non_aa(GContext *ctx, GPoint p0, 
                                     stroke_width, false);
 }
 
-#if PBL_COLOR
+#if CONFIG_GDRAW_FORMAT_8BIT
 PBL_T_MOCKABLE void graphics_line_draw_precise_stroked_aa(GContext *ctx, GPointPrecise p0,
                                                           GPointPrecise p1, uint8_t stroke_width) {
   prv_draw_stroked_line_override_aa(ctx, p0, p1, stroke_width, true);
 }
-#endif // PBL_COLOR
+#endif // CONFIG_GDRAW_FORMAT_8BIT
 
 PBL_T_MOCKABLE void graphics_line_draw_precise_stroked_non_aa(GContext *ctx, GPointPrecise p0,
                                                               GPointPrecise p1,
@@ -743,7 +743,7 @@ void graphics_draw_line(GContext *ctx, GPoint p0, GPoint p1) {
     return;
   }
 
-#if PBL_COLOR
+#if CONFIG_GDRAW_FORMAT_8BIT
   if (ctx->draw_state.antialiased) {
     if (ctx->draw_state.stroke_width > 1) {
       // Antialiased and Stroke Width > 1

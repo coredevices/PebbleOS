@@ -40,6 +40,14 @@ void graphics_context_init(GContext *context, FrameBuffer *framebuffer,
 #endif
 }
 
+GSize graphics_context_get_framebuffer_size(GContext *ctx) {
+  if (ctx && ctx->parent_framebuffer) {
+    return ctx->parent_framebuffer->size;
+  } else {
+    return GSize(PBL_DISPLAY_WIDTH, PBL_DISPLAY_HEIGHT);
+  }
+}
+
 void graphics_draw_bitmap_in_rect_processed(GContext *ctx, const GBitmap *src_bitmap,
                                             const GRect *rect_ref, GBitmapProcessor *processor) {
   GBitmap copy;

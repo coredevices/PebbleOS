@@ -14,7 +14,7 @@
 #include <pebble/applib/graphics/graphics_circle.h>
 #include <pebble/applib/graphics/graphics_private.h>
 
-#if PBL_COLOR
+#if CONFIG_GDRAW_FORMAT_8BIT
 static Fixed_S16_3 prv_get_circle_border(int16_t y, uint16_t radius) {
   // Match to the precision we need here
   y *= FIXED_S16_3_ONE.raw_value;
@@ -159,7 +159,7 @@ PBL_T_STATIC void graphics_circle_quadrant_draw_1px_non_aa(GContext *ctx, GPoint
   }
 }
 
-#if PBL_COLOR
+#if CONFIG_GDRAW_FORMAT_8BIT
 static void prv_plot4(GBitmap *fb, GRect *clip_box, GPoint center, GPoint offset, int8_t brightness,
                       GColor stroke_color, GCornerMask quadrant) {
   /*
@@ -343,7 +343,7 @@ PBL_T_STATIC void graphics_circle_quadrant_draw_1px_aa(GContext *ctx, GPoint p, 
   // Releasing framebuffer...
   graphics_release_frame_buffer_native(ctx, framebuffer);
 }
-#endif // PBL_COLOR
+#endif // CONFIG_GDRAW_FORMAT_8BIT
 
 inline void prv_vline_quadrant(GCornerMask quadrant, GCornerMask desired, GContext *ctx, int16_t x,
                                Fixed_S16_3 start, Fixed_S16_3 end) {
@@ -371,7 +371,7 @@ static void prv_stroke_circle_quadrant_full(GContext *ctx, GPoint p, uint16_t ra
     GColor temp_color = ctx->draw_state.fill_color;
     ctx->draw_state.fill_color = ctx->draw_state.stroke_color;
 
-#if PBL_COLOR
+#if CONFIG_GDRAW_FORMAT_8BIT
     if (ctx->draw_state.antialiased) {
       graphics_internal_circle_quadrant_fill_aa(ctx, p, outer_radius, quadrant);
     } else {
@@ -400,7 +400,7 @@ static void prv_stroke_circle_quadrant_full(GContext *ctx, GPoint p, uint16_t ra
 static void prv_stroke_circle_quadrant_full_override_aa(GContext *ctx, GPoint p, uint16_t radius,
                                                         uint8_t stroke_width, GCornerMask quadrant,
                                                         bool anti_aliased) {
-#if PBL_COLOR
+#if CONFIG_GDRAW_FORMAT_8BIT
   // Force antialiasing setting
   bool temp_anti_aliased = ctx->draw_state.antialiased;
   ctx->draw_state.antialiased = anti_aliased;
@@ -409,13 +409,13 @@ static void prv_stroke_circle_quadrant_full_override_aa(GContext *ctx, GPoint p,
   // Call stroke circle quadrant function
   prv_stroke_circle_quadrant_full(ctx, p, radius, stroke_width, quadrant);
 
-#if PBL_COLOR
+#if CONFIG_GDRAW_FORMAT_8BIT
   // Restore previous antialiasing setting
   ctx->draw_state.antialiased = temp_anti_aliased;
 #endif
 }
 
-#if PBL_COLOR
+#if CONFIG_GDRAW_FORMAT_8BIT
 //! Draws antialiased stroked quadrant of a circle
 //! @internal
 PBL_T_STATIC void graphics_circle_quadrant_draw_stroked_aa(GContext *ctx, GPoint p, uint16_t radius,
@@ -423,7 +423,7 @@ PBL_T_STATIC void graphics_circle_quadrant_draw_stroked_aa(GContext *ctx, GPoint
                                                            GCornerMask quadrant) {
   prv_stroke_circle_quadrant_full_override_aa(ctx, p, radius, stroke_width, quadrant, true);
 }
-#endif // PBL_COLOR
+#endif // CONFIG_GDRAW_FORMAT_8BIT
 
 //! Draws aliased stroked quadrant of a circle
 //! @internal
@@ -436,7 +436,7 @@ PBL_T_STATIC void graphics_circle_quadrant_draw_stroked_non_aa(GContext *ctx, GP
 
 void graphics_circle_quadrant_draw(GContext *ctx, GPoint p, uint16_t radius, GCornerMask quadrant) {
   uint8_t stroke_width = ctx->draw_state.stroke_width;
-#if PBL_COLOR
+#if CONFIG_GDRAW_FORMAT_8BIT
   if (ctx->draw_state.antialiased) {
     if (stroke_width > 1) {
       // Antialiased and Stroke Width > 1
@@ -470,7 +470,7 @@ PBL_T_STATIC void graphics_circle_draw_1px_non_aa(GContext *ctx, GPoint p, uint1
   graphics_private_set_pixel(ctx, GPoint(p.x - radius, p.y));
 }
 
-#if PBL_COLOR
+#if CONFIG_GDRAW_FORMAT_8BIT
 PBL_T_STATIC void graphics_circle_draw_1px_aa(GContext *ctx, GPoint p, uint16_t radius) {
   graphics_circle_quadrant_draw_1px_aa(ctx, p, radius, GCornersAll);
 }
@@ -482,7 +482,7 @@ PBL_T_STATIC void graphics_circle_draw_stroked_aa(GContext *ctx, GPoint p, uint1
                                                   uint8_t stroke_width) {
   graphics_circle_quadrant_draw_stroked_aa(ctx, p, radius, stroke_width, GCornersAll);
 }
-#endif // PBL_COLOR
+#endif // CONFIG_GDRAW_FORMAT_8BIT
 
 //! Draws a non-antialiased circle of stroke width > 1
 //! @note This only supports odd numbers for stroke_width - even numbers will be rounded up.
@@ -510,7 +510,7 @@ void graphics_draw_circle(GContext *ctx, GPoint p, uint16_t radius) {
     return;
   }
 
-#if PBL_COLOR
+#if CONFIG_GDRAW_FORMAT_8BIT
   if (ctx->draw_state.antialiased) {
     if (ctx->draw_state.stroke_width > 1) {
       // Antialiased and Stroke Width > 1
@@ -630,7 +630,7 @@ PBL_T_MOCKABLE void graphics_circle_fill_non_aa(GContext *ctx, GPoint p, uint16_
   graphics_fill_half_circle(ctx, p.x, p.y, radius, GCornersAll);
 }
 
-#if PBL_COLOR
+#if CONFIG_GDRAW_FORMAT_8BIT
 PBL_T_MOCKABLE void graphics_internal_circle_quadrant_fill_aa(GContext *ctx, GPoint p,
                                                               uint16_t radius,
                                                               GCornerMask quadrant) {
@@ -639,7 +639,7 @@ PBL_T_MOCKABLE void graphics_internal_circle_quadrant_fill_aa(GContext *ctx, GPo
 
   prv_fill_oval_quadrant(ctx, p, radius, radius, 0, 0, quadrant);
 }
-#endif // PBL_COLOR
+#endif // CONFIG_GDRAW_FORMAT_8BIT
 
 // Returns x for f(x) = g(x) with f(x)=y and a line g(x) that goes through two given points a,b
 static int16_t prv_intersection_between_horizontal_and_line(Fixed_S16_3 progress, GPointPrecise top,
@@ -1320,7 +1320,7 @@ void graphics_fill_circle(GContext *ctx, GPoint p, uint16_t radius) {
     return;
   }
 
-#if PBL_COLOR
+#if CONFIG_GDRAW_FORMAT_8BIT
   if (ctx->draw_state.antialiased) {
     graphics_internal_circle_quadrant_fill_aa(ctx, p, radius, GCornersAll);
     return;

@@ -16,7 +16,7 @@
 
 // ## Point setting/blending functions
 
-#if PBL_COLOR
+#if CONFIG_GDRAW_FORMAT_8BIT
 PBL_T_STATIC inline void set_pixel_raw_8bit(GContext *ctx, GPoint point) {
   if (!grect_contains_point(&ctx->dest_bitmap.bounds, &point)) {
     return;
@@ -37,7 +37,7 @@ PBL_T_STATIC inline void set_pixel_raw_8bit(GContext *ctx, GPoint point) {
 }
 #endif
 
-#if PBL_BW
+#if CONFIG_GDRAW_FORMAT_1BIT
 static inline void set_pixel_raw_2bit(GContext *ctx, GPoint point) {
   if (!grect_contains_point(&ctx->dest_bitmap.bounds, &point)) {
     return;
@@ -54,9 +54,9 @@ void graphics_private_set_pixel(GContext *ctx, GPoint point) {
     return;
   }
 
-#if PBL_BW
+#if CONFIG_GDRAW_FORMAT_1BIT
   set_pixel_raw_2bit(ctx, point);
-#elif PBL_COLOR
+#elif CONFIG_GDRAW_FORMAT_8BIT
   set_pixel_raw_8bit(ctx, point);
 #endif
 
@@ -223,7 +223,7 @@ void graphics_private_draw_vertical_line_prepared(GContext *ctx, GBitmap *frameb
 
 void graphics_private_draw_horizontal_line(GContext *ctx, int16_t y, Fixed_S16_3 x1,
                                            Fixed_S16_3 x2) {
-#if PBL_COLOR
+#if CONFIG_GDRAW_FORMAT_8BIT
   if (ctx->draw_state.antialiased) {
     // apply draw box and clipping
     x1.integer += ctx->draw_state.drawing_box.origin.x;
@@ -242,7 +242,7 @@ void graphics_private_draw_horizontal_line(GContext *ctx, int16_t y, Fixed_S16_3
     graphics_release_frame_buffer_native(ctx, framebuffer);
     return;
   }
-#endif // PBL_COLOR
+#endif // CONFIG_GDRAW_FORMAT_8BIT
   // since x1 is beginning of the line, rounding should work in favor of flooring the value
   //   therefore we substract one from the rounding addition to produce result similar to x2
   int16_t x1_rounded =
@@ -258,7 +258,7 @@ void graphics_private_draw_horizontal_line(GContext *ctx, int16_t y, Fixed_S16_3
 }
 
 void graphics_private_draw_vertical_line(GContext *ctx, int16_t x, Fixed_S16_3 y1, Fixed_S16_3 y2) {
-#if PBL_COLOR
+#if CONFIG_GDRAW_FORMAT_8BIT
   if (ctx->draw_state.antialiased) {
     // apply draw box and clipping
     y1.integer += ctx->draw_state.drawing_box.origin.y;
@@ -277,7 +277,7 @@ void graphics_private_draw_vertical_line(GContext *ctx, int16_t x, Fixed_S16_3 y
     graphics_release_frame_buffer_native(ctx, framebuffer);
     return;
   }
-#endif // PBL_COLOR
+#endif // CONFIG_GDRAW_FORMAT_8BIT
   // since y1 is beginning of the line, rounding should work in favor of flooring the value
   //   therefore we substract one from the rounding addition to produce result similar to y2
   int16_t y1_rounded =
@@ -303,7 +303,7 @@ void graphics_private_plot_pixel(GBitmap *framebuffer, GRect *clip_box, int x, i
     return;
   }
 
-#if PBL_COLOR
+#if CONFIG_GDRAW_FORMAT_8BIT
   // Checking for data row min/max x
   const GBitmapDataRowInfo data_row_info = gbitmap_get_data_row_info(framebuffer, y);
   if (!PBL_IN_RANGE(x, data_row_info.min_x, data_row_info.max_x)) {
@@ -318,7 +318,7 @@ void graphics_private_plot_pixel(GBitmap *framebuffer, GRect *clip_box, int x, i
     uint8_t *line = ((uint8_t *)framebuffer->addr) + (framebuffer->row_size_bytes * y);
     pbl_bitset8_update(line, x, !black);
   }
-#endif // PBL_COLOR
+#endif // CONFIG_GDRAW_FORMAT_8BIT
 }
 
 void graphics_private_plot_horizontal_line_prepared(GContext *ctx, GBitmap *framebuffer,
@@ -334,14 +334,14 @@ void graphics_private_plot_horizontal_line_prepared(GContext *ctx, GBitmap *fram
   const int16_t x_min = PBL_MAX(PBL_MIN(x0, x1), clip_box->origin.x);
   const int16_t x_max = PBL_MIN(PBL_MAX(x0, x1), grect_get_max_x(clip_box));
 
-#if PBL_COLOR
+#if CONFIG_GDRAW_FORMAT_8BIT
   color.a = (uint8_t)(MAX_PLOT_BRIGHTNESS - opacity);
 #else
   if (opacity > (MAX_PLOT_BRIGHTNESS / 2)) {
     // We're not plotting anything, bail
     return;
   }
-#endif // PBL_COLOR
+#endif // CONFIG_GDRAW_FORMAT_8BIT
 
   ctx->draw_state.draw_implementation->blend_horizontal_line(ctx, y, x_min, x_max, color);
 }
@@ -360,21 +360,21 @@ void graphics_private_plot_vertical_line_prepared(GContext *ctx, GBitmap *frameb
   int16_t y_min = PBL_MAX(PBL_MIN(y0, y1), clip_box->origin.y);
   int16_t y_max = PBL_MIN(PBL_MAX(y0, y1), clip_box->origin.y + clip_box->size.h);
 
-#if PBL_COLOR
+#if CONFIG_GDRAW_FORMAT_8BIT
   color.a = (uint8_t)(MAX_PLOT_BRIGHTNESS - opacity);
 #else
   if (opacity > (MAX_PLOT_BRIGHTNESS / 2)) {
     // We're not plotting anything, bail
     return;
   }
-#endif // PBL_COLOR
+#endif // CONFIG_GDRAW_FORMAT_8BIT
 
   ctx->draw_state.draw_implementation->blend_vertical_line(ctx, x, y_min, y_max, color);
 }
 
 void graphics_private_plot_horizontal_line(GContext *ctx, int16_t y, Fixed_S16_3 x1, Fixed_S16_3 x2,
                                            uint16_t opacity) {
-#if PBL_COLOR
+#if CONFIG_GDRAW_FORMAT_8BIT
   if (ctx->draw_state.antialiased) {
     // apply draw box and clipping
     x1.integer += ctx->draw_state.drawing_box.origin.x;
@@ -402,7 +402,7 @@ void graphics_private_plot_horizontal_line(GContext *ctx, int16_t y, Fixed_S16_3
     graphics_release_frame_buffer_native(ctx, framebuffer);
     return;
   }
-#endif // PBL_COLOR
+#endif // CONFIG_GDRAW_FORMAT_8BIT
 
   if (opacity <= (MAX_PLOT_BRIGHTNESS / 2)) {
     int16_t x1_rounded =
@@ -416,7 +416,7 @@ void graphics_private_plot_horizontal_line(GContext *ctx, int16_t y, Fixed_S16_3
 
 void graphics_private_plot_vertical_line(GContext *ctx, int16_t x, Fixed_S16_3 y1, Fixed_S16_3 y2,
                                          uint16_t opacity) {
-#if PBL_COLOR
+#if CONFIG_GDRAW_FORMAT_8BIT
   if (ctx->draw_state.antialiased) {
     // apply draw box and clipping
     x += ctx->draw_state.drawing_box.origin.x;
@@ -444,7 +444,7 @@ void graphics_private_plot_vertical_line(GContext *ctx, int16_t x, Fixed_S16_3 y
     graphics_release_frame_buffer_native(ctx, framebuffer);
     return;
   }
-#endif // PBL_COLOR
+#endif // CONFIG_GDRAW_FORMAT_8BIT
 
   if (opacity <= (MAX_PLOT_BRIGHTNESS / 2)) {
     int16_t y1_rounded =
@@ -456,7 +456,7 @@ void graphics_private_plot_vertical_line(GContext *ctx, int16_t x, Fixed_S16_3 y
   }
 }
 
-#if PBL_COLOR
+#if CONFIG_GDRAW_FORMAT_8BIT
 void graphics_private_draw_horizontal_line_delta_prepared(GContext *ctx, GBitmap *framebuffer,
                                                           GRect *clip_box, int16_t y,
                                                           Fixed_S16_3 x1, Fixed_S16_3 x2,
@@ -510,7 +510,7 @@ void graphics_private_draw_horizontal_line_delta_aa(GContext *ctx, int16_t y, Fi
 
   graphics_release_frame_buffer_native(ctx, framebuffer);
 }
-#endif // PBL_COLOR
+#endif // CONFIG_GDRAW_FORMAT_8BIT
 
 void graphics_private_draw_horizontal_line_delta_non_aa(GContext *ctx, int16_t y, Fixed_S16_3 x1,
                                                         Fixed_S16_3 x2, Fixed_S16_3 delta1,
@@ -552,7 +552,7 @@ void graphics_patch_trace_of_moving_rect(GContext *ctx, int16_t *prev_x, GRect c
     // move to left
     src_x = new_x + current.size.w - 1;
     dst_x1 = src_x + 1;
-    dst_x2 = PBL_DISPLAY_WIDTH - 1;
+    dst_x2 = graphics_context_get_bitmap(ctx)->bounds.size.w - 1;
   } else if (*prev_x < new_x) {
     src_x = new_x;
     dst_x1 = 0;
@@ -597,7 +597,7 @@ void graphics_private_move_pixels_horizontally(GBitmap *bitmap, int16_t delta_x,
       case 1: {
         // Note: this doesn't care about the bounding, because we don't have any round 1bpp
         // devices to support, and it simplifies the code.
-#if PBL_ROUND
+#if CONFIG_GDRAW_FORMAT_8BIT_CIRCULAR
         pbl_panic();
 #endif
         uint8_t *const buf = row_info.data;
@@ -720,7 +720,7 @@ void graphics_private_move_pixels_vertically(GBitmap *bitmap, int16_t delta_y) {
       case 1: {
         // Note: this doesn't care about the bounding, because we don't have any round 1bpp
         // devices to support, and it simplifies the code.
-#if PBL_ROUND
+#if CONFIG_GDRAW_FORMAT_8BIT_CIRCULAR
         pbl_panic();
 #endif
         memmove(dst_row_info.data, src_row_info.data, bitmap->row_size_bytes);

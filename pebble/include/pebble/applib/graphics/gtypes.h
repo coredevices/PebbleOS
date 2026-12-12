@@ -138,6 +138,16 @@ GColor8 gcolor_tint_using_luminance_and_multiply_alpha(GColor8 src_color, GColor
 //! Multiply the components of two GColor8 e.g. the alpha
 GColor8Component gcolor_component_multiply(GColor8Component a, GColor8Component b);
 
+//! @internal
+//! Format of the bitmaps the drawing code draws into.
+#if CONFIG_GDRAW_FORMAT_8BIT_CIRCULAR
+#define GDRAW_FORMAT GBitmapFormat8BitCircular
+#elif CONFIG_GDRAW_FORMAT_8BIT
+#define GDRAW_FORMAT GBitmapFormat8Bit
+#else
+#define GDRAW_FORMAT GBitmapFormat1Bit
+#endif
+
 // Define to describe the proper display format
 // as we don't share platform defines between SDK (e.g. snowy vs. basalt)
 // and display_snowy.h is not included in SDK generator this looks a bit ugly here
@@ -1302,7 +1312,7 @@ typedef struct {
   GColor tint_color;
   //! Bitmap compositing functions MUST use this as the compositing mode
   GCompOp compositing_mode : 3;
-#if PBL_COLOR
+#if CONFIG_GDRAW_FORMAT_8BIT
   //! Antialiasing stroke enabled or not; default value is false
   bool antialiased : 1;
 #endif

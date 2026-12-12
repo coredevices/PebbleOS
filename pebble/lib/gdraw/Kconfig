@@ -6,3 +6,30 @@ config GDRAW
     help
       GDraw, the drawing engine of the application: primitives, paths and
       bitmaps, drawn into bitmaps.
+
+if GDRAW
+
+choice GDRAW_FORMAT
+    prompt "Pixel format"
+    default GDRAW_FORMAT_1BIT if !PLATFORM_COLOR
+    default GDRAW_FORMAT_8BIT
+    help
+      Format of the bitmaps drawn into.
+
+config GDRAW_FORMAT_1BIT
+    bool "1-bit black and white"
+
+config GDRAW_FORMAT_8BIT
+    bool "8-bit ARGB2222"
+
+endchoice
+
+config GDRAW_FORMAT_8BIT_CIRCULAR
+    bool "Circular 8-bit bitmaps"
+    depends on GDRAW_FORMAT_8BIT
+    default PLATFORM_ROUND
+    help
+      8-bit bitmaps of which each row only covers the pixels of a round
+      display.
+
+endif

@@ -98,8 +98,13 @@ function(_pebble_test_platform platform out_defines out_bitdepth)
 
   if("CONFIG_PLATFORM_COLOR=1" IN_LIST defines)
     set(bitdepth 8)
+    list(APPEND defines CONFIG_GDRAW_FORMAT_8BIT=1)
   else()
     set(bitdepth 1)
+    list(APPEND defines CONFIG_GDRAW_FORMAT_1BIT=1)
+  endif()
+  if("CONFIG_PLATFORM_ROUND=1" IN_LIST defines)
+    list(APPEND defines CONFIG_GDRAW_FORMAT_8BIT_CIRCULAR=1)
   endif()
 
   # app_manager.c sizes app segments from these; the values are the ones

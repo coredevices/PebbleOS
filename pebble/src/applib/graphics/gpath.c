@@ -15,7 +15,7 @@
 
 #define GPATH_ERROR "Unable to allocate memory for GPath call"
 
-#if PBL_COLOR
+#if CONFIG_GDRAW_FORMAT_8BIT
 static void prv_fill_points_with_cb_aa(GContext *ctx, const GPointUnaligned *points,
                                        size_t num_points, int32_t rotation, GPoint offset,
                                        GPathDrawFilledCallback cb, void *user_data);
@@ -75,7 +75,7 @@ static void sort16(int16_t *values, size_t length) {
   }
 }
 
-#if PBL_COLOR
+#if CONFIG_GDRAW_FORMAT_8BIT
 static void swapIntersections(Intersection *a, Intersection *b) {
   Intersection t = *a;
   *a = *b;
@@ -100,7 +100,7 @@ static inline bool prv_is_in_range(int16_t min_a, int16_t max_a, int16_t min_b, 
 static void prv_gpath_draw_filled_cb(GContext *ctx, int16_t y, Fixed_S16_3 x_range_begin,
                                      Fixed_S16_3 x_range_end, Fixed_S16_3 delta_begin,
                                      Fixed_S16_3 delta_end, void *user_data) {
-#if PBL_COLOR
+#if CONFIG_GDRAW_FORMAT_8BIT
   // We know that correct delta is always positive, and treat that as an input from
   // antialiased function, otherwise its treated as non-AA
   if (delta_begin.raw_value >= 0 || delta_end.raw_value >= 0) {
@@ -120,7 +120,7 @@ static void prv_gpath_draw_filled_cb(GContext *ctx, int16_t y, Fixed_S16_3 x_ran
 
 static void prv_fill_points(GContext *ctx, const GPointUnaligned *points, size_t num_points,
                             int32_t rotation, GPoint offset) {
-#if PBL_COLOR
+#if CONFIG_GDRAW_FORMAT_8BIT
   // This algorithm makes sense only in 8bit mode...
   if (ctx->draw_state.antialiased) {
     prv_fill_points_with_cb_aa(ctx, points, num_points, rotation, offset, prv_gpath_draw_filled_cb,
@@ -228,7 +228,7 @@ GRect gpath_outer_rect(GPath *path) {
   return GRect(min_x, min_y, (max_x - min_x), (max_y - min_y));
 }
 
-#if PBL_COLOR
+#if CONFIG_GDRAW_FORMAT_8BIT
 static void prv_fill_points_with_cb_aa(GContext *ctx, const GPointUnaligned *points,
                                        size_t num_points, int32_t rotation, GPoint offset,
                                        GPathDrawFilledCallback cb, void *user_data) {
@@ -439,7 +439,7 @@ cleanup:
   gdraw_free(intersections_up);
   gdraw_free(intersections_down);
 }
-#endif // PBL_COLOR
+#endif // CONFIG_GDRAW_FORMAT_8BIT
 
 static void prv_fill_points_with_cb(GContext *ctx, const GPointUnaligned *points, size_t num_points,
                                     int32_t rotation, GPoint offset, GPathDrawFilledCallback cb,

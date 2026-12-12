@@ -31,7 +31,7 @@ typedef struct {
   int8_t y_mul;
 } GCornerMultiplier;
 
-#if PBL_COLOR
+#if CONFIG_GDRAW_FORMAT_8BIT
 static GCornerMultiplier quadrant_mask_mul[] = {
   {GCornerTopRight, 1, -1},
   {GCornerBottomRight, 1, 1},

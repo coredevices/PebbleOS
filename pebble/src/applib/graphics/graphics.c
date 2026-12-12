@@ -211,13 +211,13 @@ PBL_T_STATIC void prv_fill_rect_non_aa(GContext *ctx, const GRect *rect, uint16_
   prv_fill_rect_internal(ctx, rect, radius, corner_mask, fill_color, alt_radius, circle_func);
 }
 
-#if PBL_COLOR
+#if CONFIG_GDRAW_FORMAT_8BIT
 PBL_T_STATIC void prv_fill_rect_aa(GContext *ctx, const GRect *rect, uint16_t radius,
                                    GCornerMask corner_mask, GColor fill_color) {
   FillCircleImplFunc circle_func = graphics_internal_circle_quadrant_fill_aa;
   prv_fill_rect_internal(ctx, rect, radius, corner_mask, fill_color, 0, circle_func);
 }
-#endif // PBL_COLOR
+#endif // CONFIG_GDRAW_FORMAT_8BIT
 
 void graphics_fill_round_rect(GContext *ctx, const GRect *rect, uint16_t radius,
                               GCornerMask corner_mask) {
@@ -226,7 +226,7 @@ void graphics_fill_round_rect(GContext *ctx, const GRect *rect, uint16_t radius,
     return;
   }
 
-#if PBL_COLOR
+#if CONFIG_GDRAW_FORMAT_8BIT
   if (ctx->draw_state.antialiased) {
     // Antialiased (not supported on 1-bit color)
     prv_fill_rect_aa(ctx, rect, radius, corner_mask, ctx->draw_state.fill_color);
@@ -257,7 +257,7 @@ PBL_T_STATIC void prv_draw_rect(GContext *ctx, const GRect *rect) {
   ctx->draw_state.fill_color = fill_color;
 }
 
-#if PBL_COLOR
+#if CONFIG_GDRAW_FORMAT_8BIT
 PBL_T_STATIC void prv_draw_rect_aa_stroked(GContext *ctx, const GRect *rect, uint8_t stroke_width) {
   const GPoint tl = GPoint(rect->origin.x, rect->origin.y);
   const GPoint tr = GPoint(rect->origin.x + rect->size.w - 1, rect->origin.y);
@@ -269,7 +269,7 @@ PBL_T_STATIC void prv_draw_rect_aa_stroked(GContext *ctx, const GRect *rect, uin
   graphics_line_draw_stroked_aa(ctx, tr, br, stroke_width);
   graphics_line_draw_stroked_aa(ctx, bl, br, stroke_width);
 }
-#endif // PBL_COLOR
+#endif // CONFIG_GDRAW_FORMAT_8BIT
 
 PBL_T_STATIC void prv_draw_rect_stroked(GContext *ctx, const GRect *rect, uint8_t stroke_width) {
   const GPoint tl = GPoint(rect->origin.x, rect->origin.y);
@@ -294,7 +294,7 @@ void graphics_draw_rect(GContext *ctx, const GRect *rect) {
     prv_draw_rect(ctx, rect);
     return;
   }
-#if PBL_COLOR
+#if CONFIG_GDRAW_FORMAT_8BIT
   if (ctx->draw_state.antialiased) {
     // Antialiased and Stroke Width > 2
     prv_draw_rect_aa_stroked(ctx, rect, ctx->draw_state.stroke_width);
@@ -368,7 +368,7 @@ PBL_T_STATIC void prv_draw_round_rect(GContext *ctx, const GRect *rect, uint16_t
   graphics_circle_quadrant_draw(ctx, br, radius, GCornerBottomRight);
 }
 
-#if PBL_COLOR
+#if CONFIG_GDRAW_FORMAT_8BIT
 PBL_T_STATIC void prv_draw_round_rect_aa(GContext *ctx, const GRect *rect, uint16_t radius) {
   // Assumes AA and stroke_width is set appropriately in ctx
   prv_draw_round_rect(ctx, rect, radius);
@@ -379,7 +379,7 @@ PBL_T_STATIC void prv_draw_round_rect_aa_stroked(GContext *ctx, const GRect *rec
   // Assumes AA and stroke_width is set appropriately in ctx
   prv_draw_round_rect(ctx, rect, radius);
 }
-#endif // CONFIG_SCREEN_COLOR_DEPTH_BITS
+#endif // CONFIG_GDRAW_FORMAT_8BIT
 
 PBL_T_STATIC void prv_draw_round_rect_stroked(GContext *ctx, const GRect *rect, uint16_t radius,
                                               uint8_t stroke_width) {
@@ -400,7 +400,7 @@ void graphics_draw_round_rect(GContext *ctx, const GRect *rect, uint16_t radius)
   if (radius == 0) {
     graphics_draw_rect(ctx, rect);
   } else {
-#if PBL_COLOR
+#if CONFIG_GDRAW_FORMAT_8BIT
     if (ctx->draw_state.antialiased) {
       if (ctx->draw_state.stroke_width > 1) {
         // Antialiased and Stroke Width > 1
@@ -442,7 +442,7 @@ void graphics_context_set_default_drawing_state(GContext *ctx,
     .compositing_mode = GCompOpAssign,
     .clip_box = bitmap->bounds,
     .drawing_box = bitmap->bounds,
-#if PBL_COLOR
+#if CONFIG_GDRAW_FORMAT_8BIT
     .antialiased = true,
 #endif
     .stroke_width = 1,
@@ -472,7 +472,7 @@ void graphics_context_set_stroke_color(GContext *ctx, GColor color) {
     return;
   }
 
-#if PBL_BW
+#if CONFIG_GDRAW_FORMAT_1BIT
   color = gcolor_get_bw(color);
 #else
   color = gcolor_closest_opaque(color);
@@ -490,7 +490,7 @@ void graphics_context_set_fill_color(GContext *ctx, GColor color) {
     return;
   }
 
-#if PBL_BW
+#if CONFIG_GDRAW_FORMAT_1BIT
   color = gcolor_get_grayscale(color);
 #else
   color = gcolor_closest_opaque(color);
@@ -508,7 +508,7 @@ void graphics_context_set_text_color(GContext *ctx, GColor color) {
     return;
   }
 
-#if PBL_BW
+#if CONFIG_GDRAW_FORMAT_1BIT
   color = gcolor_get_bw(color);
 #else
   color = gcolor_closest_opaque(color);
@@ -542,14 +542,18 @@ void graphics_context_set_antialiased(GContext *ctx, bool enable) {
   if (ctx->lock) {
     return;
   }
-#if PBL_COLOR
+#if CONFIG_GDRAW_FORMAT_8BIT
   ctx->draw_state.antialiased = enable;
 #endif
 }
 
 bool graphics_context_get_antialiased(GContext *ctx) {
   PBL_ASSERTN(ctx);
-  return PBL_IF_COLOR_ELSE(ctx->draw_state.antialiased, false);
+#if CONFIG_GDRAW_FORMAT_8BIT
+  return ctx->draw_state.antialiased;
+#else
+  return false;
+#endif
 }
 
 void graphics_context_set_stroke_width(GContext *ctx, uint8_t stroke_width) {
@@ -561,14 +565,6 @@ void graphics_context_set_stroke_width(GContext *ctx, uint8_t stroke_width) {
   // Ignore if stroke width == 0
   if (stroke_width >= 1) {
     ctx->draw_state.stroke_width = stroke_width;
-  }
-}
-
-GSize graphics_context_get_framebuffer_size(GContext *ctx) {
-  if (ctx && ctx->parent_framebuffer) {
-    return ctx->parent_framebuffer->size;
-  } else {
-    return GSize(PBL_DISPLAY_WIDTH, PBL_DISPLAY_HEIGHT);
   }
 }
 
@@ -598,7 +594,7 @@ PBL_T_MOCKABLE GBitmap *graphics_capture_frame_buffer_native(GContext *ctx) {
     return nullptr;
   }
   GBitmap *native = graphics_context_get_bitmap(ctx);
-  if (native->info.format != GBITMAP_NATIVE_FORMAT) {
+  if (native->info.format != GDRAW_FORMAT) {
     return nullptr;
   }
   ctx->lock = true;

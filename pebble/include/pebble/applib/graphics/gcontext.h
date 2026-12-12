@@ -7,7 +7,11 @@
 #include <pebble/applib/graphics/text_layout_private.h>
 #include <pebble/applib/graphics/text_resources.h>
 
-#define GDRAWMASK_BITS_PER_PIXEL  PBL_IF_COLOR_ELSE(2, 1)
+#if CONFIG_GDRAW_FORMAT_8BIT
+#define GDRAWMASK_BITS_PER_PIXEL 2
+#else
+#define GDRAWMASK_BITS_PER_PIXEL 1
+#endif
 #define GDRAWMASK_PIXELS_PER_BYTE (8 / GDRAWMASK_BITS_PER_PIXEL)
 
 //! @internal
