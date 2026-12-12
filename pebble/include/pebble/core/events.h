@@ -79,7 +79,6 @@ typedef enum {
   PEBBLE_GESTURE_EVENT,
   PEBBLE_WEATHER_EVENT,
   PEBBLE_HRM_EVENT,
-  PEBBLE_UNOBSTRUCTED_AREA_EVENT,
   PEBBLE_APP_GLANCE_EVENT,
   PEBBLE_TIMELINE_PEEK_EVENT,
   PEBBLE_APP_CACHE_EVENT,
@@ -326,30 +325,6 @@ typedef struct PBL_PACKED PebbleHRMEvent { // 5 bytes
   };
 } PebbleHRMEvent;
 
-typedef enum UnobstructedAreaEventType {
-  UnobstructedAreaEventType_WillChange,
-  UnobstructedAreaEventType_Change,
-  UnobstructedAreaEventType_DidChange,
-} UnobstructedAreaEventType;
-
-typedef struct UnobstructedAreaEventData {
-  GRect area;
-  GRect final_area; //!< The final unobstructed area. Empty for events other than will-change.
-  AnimationProgress progress;
-} UnobstructedAreaEventData;
-
-typedef struct PBL_PACKED {
-  int16_t current_y;
-  int16_t final_y;
-  AnimationProgress progress;
-  UnobstructedAreaEventType type : 8; //!< At the end for alignment.
-} PebbleUnobstructedAreaEvent;
-
-#if !__clang__
-static_assert(sizeof(PebbleUnobstructedAreaEvent) == 9,
-              "PebbleUnobstructedAreaEvent size mismatch.");
-#endif
-
 typedef struct PBL_PACKED PebbleAppGlanceEvent {
   Uuid *app_uuid;
 } PebbleAppGlanceEvent;
@@ -431,7 +406,6 @@ typedef struct PBL_PACKED PBL_ALIGNED(sizeof(void *)) {
     PebbleGestureEvent gesture;
     PebbleWeatherEvent weather;
     PebbleHRMEvent hrm;
-    PebbleUnobstructedAreaEvent unobstructed_area;
     PebbleAppGlanceEvent app_glance;
     PebbleTimelinePeekEvent timeline_peek;
     PebbleAppCacheEvent app_cache_event;
