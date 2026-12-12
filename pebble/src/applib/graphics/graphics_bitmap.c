@@ -89,14 +89,14 @@ static DivResult polar_div(int32_t numer, int32_t denom) {
   return res;
 }
 
-#if PBL_BW
+#if CONFIG_GRAPHICS_DRAW_FORMAT_1BIT
 PBL_T_STATIC bool get_bitmap_bit(const GBitmap *bmp, int x, int y) {
   int byte_num = y * bmp->row_size_bytes + x / 8;
   int bit_num = x % 8;
   uint8_t byte = ((uint8_t *)(bmp->addr))[byte_num];
   return (byte & (1 << bit_num)) ? 1 : 0;
 }
-#elif PBL_COLOR
+#elif CONFIG_GRAPHICS_DRAW_FORMAT_8BIT
 PBL_T_STATIC GColor get_bitmap_color(const GBitmap *bmp, int x, int y) {
   const GBitmapFormat format = gbitmap_get_format_raw(bmp);
   const GBitmapDataRowInfo row_info = gbitmap_get_data_row_info(bmp, y);
@@ -118,7 +118,7 @@ PBL_T_STATIC GColor get_bitmap_color(const GBitmap *bmp, int x, int y) {
 }
 #endif
 
-#if PBL_COLOR
+#if CONFIG_GRAPHICS_DRAW_FORMAT_8BIT
 //! The common case of the loop in graphics_draw_rotated_bitmap, without per pixel lookups.
 //! @return false if it does not apply, with nothing drawn.
 static bool prv_draw_rotated_8bit(GBitmap *dest, const GBitmap *src, GRect clip, GPoint src_ic,
@@ -194,7 +194,7 @@ void graphics_draw_rotated_bitmap_internal(GContext *ctx, const GBitmap *src, GP
   dest_ic.y += ctx->draw_state.drawing_box.origin.y;
 
   GCompOp compositing_mode = ctx->draw_state.compositing_mode;
-#if PBL_BW
+#if CONFIG_GRAPHICS_DRAW_FORMAT_1BIT
   GColor foreground, background;
   switch (compositing_mode) {
     case GCompOpAssign:
@@ -262,7 +262,7 @@ void graphics_draw_rotated_bitmap_internal(GContext *ctx, const GBitmap *src, GP
   const int32_t cos_value = cos_lookup(-rotation);
   const int32_t sin_value = sin_lookup(-rotation);
 
-#if PBL_COLOR
+#if CONFIG_GRAPHICS_DRAW_FORMAT_8BIT
   if (prv_draw_rotated_8bit(dest_bitmap, src, dest_clip, src_ic, dest_ic, cos_value, sin_value,
                             compositing_mode)) {
     graphics_release_frame_buffer_native(ctx, dest_bitmap);
@@ -295,7 +295,7 @@ void graphics_draw_rotated_bitmap_internal(GContext *ctx, const GBitmap *src, GP
         continue;
       }
 
-#if PBL_BW
+#if CONFIG_GRAPHICS_DRAW_FORMAT_1BIT
       // dividing by 8 to avoid overflows of <thresh> in the next loop
       const int32_t horiz_contrib[3] = {
         src_vector_x.rem < 0 ? (-src_vector_x.rem) >> 3 : 0,
@@ -338,7 +338,7 @@ void graphics_draw_rotated_bitmap_internal(GContext *ctx, const GBitmap *src, GP
       if (!gcolor_is_transparent(ctx->draw_state.stroke_color)) {
         graphics_private_set_pixel(ctx, GPoint(x, y));
       }
-#elif PBL_COLOR
+#elif CONFIG_GRAPHICS_DRAW_FORMAT_8BIT
       const GColor src_color = get_bitmap_color(src, src_x, src_y);
       const GColor tint_color = ctx->draw_state.tint_color;
       switch (compositing_mode) {
