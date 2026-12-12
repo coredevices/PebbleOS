@@ -62,6 +62,7 @@ pbl_test_module(graphics_bitdepth
 pbl_test_module(png
   SOURCES
     pebble/src/applib/graphics/gbitmap_png.c
+    pebble/src/applib/graphics/gbitmap_png_sdk.c
     third_party/upng/upng/upng.c
     third_party/uzlib/uzlib/src/tinflate.c
     third_party/uzlib/uzlib/src/adler32.c
@@ -86,6 +87,7 @@ pbl_test_module(text_render
 pbl_test_module(gdraw
   SOURCES
     pebble/src/applib/graphics/gdraw_command.c
+    pebble/src/applib/graphics/gdraw_command_sdk.c
     pebble/src/applib/graphics/gdraw_command_frame.c
     pebble/src/applib/graphics/gdraw_command_image.c
     pebble/src/applib/graphics/gdraw_command_list.c
