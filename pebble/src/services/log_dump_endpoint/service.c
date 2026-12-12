@@ -11,8 +11,8 @@
 #include <pbl/pp/send.h>
 #include <pbl/pp/session.h>
 
-#include <pebble/core/events.h>
 #include <pebble/core/pebble_tasks.h>
+#include <pebble/services/log_dump_endpoint.h>
 
 PBL_LOG_MODULE_DEFINE(service_log_dump_endpoint, CONFIG_SERVICE_LOG_DUMP_ENDPOINT_LOG_LEVEL);
 
@@ -32,15 +32,10 @@ typedef struct BluetoothDumpLineCallbackData {
 
 static BluetoothDumpLineCallbackData s_bt_dump_chunk_callback_data;
 
-static void prv_put_status_event(DebugInfoEventState state) {
-  PebbleEvent event = {
-    .type = PEBBLE_GATHER_DEBUG_INFO_EVENT,
-    .debug_info = {
-      .source = DebugInfoSourceFWLogs,
-      .state = state,
-    },
-  };
-  event_put(&event);
+OBSERVERS_DEFINE(log_dump_observers);
+
+static void prv_notify(bool in_progress) {
+  observers_notify(&log_dump_observers, (void *)(uintptr_t)in_progress);
 }
 
 static bool prv_bt_log_dump_line_cb(uint8_t *message, uint32_t total_length) {
@@ -90,7 +85,7 @@ static void prv_bt_log_dump_completed_cb(bool success) {
   // Ok to enter a lower power less responsive state
   pbl_pp_session_set_responsiveness(s_bt_dump_chunk_callback_data.comm_session,
                                     &s_response_time_req, PBL_BT_RESPONSE_TIME_MAX, 0);
-  prv_put_status_event(DebugInfoStateFinished);
+  prv_notify(false);
 }
 
 static void prv_dump(struct pbl_pp_session *session, int generation, uint32_t cookie) {
@@ -100,7 +95,7 @@ static void prv_dump(struct pbl_pp_session *session, int generation, uint32_t co
     return;
   }
 
-  prv_put_status_event(DebugInfoStateStarted);
+  prv_notify(true);
 
   // Temporarily disable logging so we don't log forever.
   pbl_log_backend_disable(PBL_LOG_BACKEND_GET(flash));

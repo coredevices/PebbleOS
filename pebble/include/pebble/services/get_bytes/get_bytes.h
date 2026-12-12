@@ -3,6 +3,8 @@
 
 #pragma once
 
+#include <pebble/observers/observers.h>
+
 /**
  * @defgroup services_get_bytes Get bytes
  * @ingroup services
@@ -43,5 +45,12 @@ typedef enum {
   /** The object is corrupted. */
   GET_BYTES_CORRUPTED = 4,
 } GetBytesInfoErrorCode;
+
+/**
+ * @brief Notified when a transfer starts and ends.
+ *
+ * The data is a @c bool, cast through @c uintptr_t, true while a transfer runs.
+ */
+OBSERVERS_DECLARE(get_bytes_observers);
 
 /** @} */

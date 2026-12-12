@@ -16,7 +16,7 @@
 #include <pbl/util/math.h>
 #include <pbl/util/units.h>
 
-#include <pebble/core/events.h>
+#include <pebble/services/get_bytes/get_bytes.h>
 #include <pebble/services/get_bytes/get_bytes_private.h>
 #include <pebble/services/get_bytes/get_bytes_storage.h>
 
@@ -41,15 +41,10 @@ typedef struct {
 // Private globals
 static bool s_get_bytes_in_progress = false;
 
-static void prv_put_status_event(DebugInfoEventState state) {
-  PebbleEvent event = {
-    .type = PEBBLE_GATHER_DEBUG_INFO_EVENT,
-    .debug_info = {
-      .source = DebugInfoSourceGetBytes,
-      .state = state,
-    },
-  };
-  event_put(&event);
+OBSERVERS_DEFINE(get_bytes_observers);
+
+static void prv_notify(bool in_progress) {
+  observers_notify(&get_bytes_observers, (void *)(uintptr_t)in_progress);
 }
 
 // -----------------------------------------------------------------------------------------------
@@ -74,7 +69,7 @@ static bool prv_protocol_send_err_response(struct pbl_pp_session *session, int8_
     s_get_bytes_in_progress = false;
   }
 
-  prv_put_status_event(DebugInfoStateFinished);
+  prv_notify(false);
 
   return true;
 }
@@ -130,7 +125,7 @@ static void prv_protocol_send_next_chunk(void *raw_state) {
       gb_storage_cleanup(&state->storage, false /* unsuccessful */);
       pbl_free(state);
       s_get_bytes_in_progress = false;
-      prv_put_status_event(DebugInfoStateFinished);
+      prv_notify(false);
       return;
     }
     // Timed out, try again
@@ -176,7 +171,7 @@ static void prv_protocol_send_next_chunk(void *raw_state) {
     pbl_free(state);
 
     s_get_bytes_in_progress = false;
-    prv_put_status_event(DebugInfoStateFinished);
+    prv_notify(false);
     pbl_pp_session_set_responsiveness(session, &s_response_time_req, PBL_BT_RESPONSE_TIME_MAX, 0);
     return;
   } else {
@@ -285,7 +280,7 @@ void get_bytes_protocol_msg_callback(struct pbl_pp_session *session, const uint8
   }
 
   s_get_bytes_in_progress = true;
-  prv_put_status_event(DebugInfoStateStarted);
+  prv_notify(true);
   state->start_ticks = pbl_uptime_ticks();
 
   prv_protocol_send_next_chunk(state);

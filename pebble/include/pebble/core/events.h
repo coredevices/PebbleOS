@@ -58,7 +58,6 @@ typedef enum {
   PEBBLE_APP_DID_CHANGE_FOCUS_EVENT,
   PEBBLE_BLOBDB_EVENT,
   PEBBLE_APP_FETCH_EVENT,
-  PEBBLE_GATHER_DEBUG_INFO_EVENT,
   PEBBLE_REMINDER_EVENT,
   PEBBLE_CALENDAR_EVENT,
   //! A request from the app to the outbox service to handle a message.
@@ -164,21 +163,6 @@ typedef struct PBL_PACKED { // 6 bytes
 } PebbleAppFetchEvent;
 
 typedef enum {
-  DebugInfoSourceGetBytes,
-  DebugInfoSourceFWLogs,
-} DebugInfoEventSource;
-
-typedef enum {
-  DebugInfoStateStarted,
-  DebugInfoStateFinished,
-} DebugInfoEventState;
-
-typedef struct PBL_PACKED { // 2 bytes
-  DebugInfoEventSource source;
-  DebugInfoEventState state;
-} PebbleGatherDebugInfoEvent;
-
-typedef enum {
   ReminderTriggered,
   ReminderRemoved,
   ReminderUpdated,
@@ -248,7 +232,6 @@ typedef struct PBL_PACKED PBL_ALIGNED(sizeof(void *)) {
     PebbleAppFocusEvent app_focus;
     PebbleBlobDBEvent blob_db;
     PebbleAppFetchEvent app_fetch;
-    PebbleGatherDebugInfoEvent debug_info;
     PebbleReminderEvent reminder;
     PebbleCalendarEvent calendar;
     PebbleWeatherEvent weather;

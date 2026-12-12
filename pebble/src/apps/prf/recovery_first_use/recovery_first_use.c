@@ -32,6 +32,8 @@
 #include <pebble/services/bluetooth/link.h>
 #include <pebble/services/bluetooth/local_id.h>
 #include <pebble/services/bluetooth/pairability.h>
+#include <pebble/services/get_bytes/get_bytes.h>
+#include <pebble/services/log_dump_endpoint.h>
 
 #define QR_URL_BUFFER_SIZE 72
 #define NAME_BUFFER_SIZE   (PBL_BT_DEVICE_NAME_BUFFER_SIZE + 2)
@@ -58,7 +60,12 @@ typedef struct RecoveryFUAppData {
 
   struct observer pebble_mobile_app_observer;
   struct observer bt_connection_observer;
-  EventServiceInfo pebble_gather_logs_event_info;
+#ifdef CONFIG_SERVICE_GET_BYTES
+  struct observer get_bytes_observer;
+#endif
+#ifdef CONFIG_SERVICE_LOG_DUMP_ENDPOINT
+  struct observer log_dump_observer;
+#endif
   struct observer bt_peer_name_observer;
 
   GettingStartedButtonComboState button_combo_state;
@@ -270,11 +277,11 @@ static void prv_bt_changed(void *data, void *context) {
   prv_update_name_text(s_fu_app_data);
 }
 
-static void prv_gather_debug_info_event_handler(PebbleEvent *event, void *context) {
+static void prv_debug_info_transfer_handler(void *data, void *context) {
   if (!s_fu_app_data) {
     return;
   }
-  if (event->debug_info.state == DebugInfoStateStarted) {
+  if ((bool)(uintptr_t)data) {
     prv_show_spinner(s_fu_app_data);
   } else {
     prv_hide_spinner(s_fu_app_data);
@@ -303,11 +310,20 @@ static void handle_init(void) {
   };
   observer_add(&data->pebble_mobile_app_observer);
 
-  data->pebble_gather_logs_event_info = (EventServiceInfo){
-    .type = PEBBLE_GATHER_DEBUG_INFO_EVENT,
-    .handler = prv_gather_debug_info_event_handler,
+#ifdef CONFIG_SERVICE_GET_BYTES
+  data->get_bytes_observer = (struct observer){
+    .observers = &get_bytes_observers,
+    .fn = prv_debug_info_transfer_handler,
   };
-  event_service_client_subscribe(&data->pebble_gather_logs_event_info);
+  observer_add(&data->get_bytes_observer);
+#endif
+#ifdef CONFIG_SERVICE_LOG_DUMP_ENDPOINT
+  data->log_dump_observer = (struct observer){
+    .observers = &log_dump_observers,
+    .fn = prv_debug_info_transfer_handler,
+  };
+  observer_add(&data->log_dump_observer);
+#endif
 
   data->bt_connection_observer = (struct observer){
     .observers = &bt_connection_observers,
@@ -333,7 +349,12 @@ static void handle_deinit(void) {
 
   observer_remove(&data->pebble_mobile_app_observer);
   observer_remove(&data->bt_connection_observer);
-  event_service_client_unsubscribe(&data->pebble_gather_logs_event_info);
+#ifdef CONFIG_SERVICE_GET_BYTES
+  observer_remove(&data->get_bytes_observer);
+#endif
+#ifdef CONFIG_SERVICE_LOG_DUMP_ENDPOINT
+  observer_remove(&data->log_dump_observer);
+#endif
   observer_remove(&data->bt_peer_name_observer);
 
   app_window_stack_pop_all(false);
