@@ -5,6 +5,8 @@
 
 #include <pebble/services/app_fetch_endpoint.h>
 
+PBL_WEAK struct pbl_wire_channel app_fetch_chan;
+
 bool PBL_WEAK app_fetch_in_progress(void) {
   return false;
 }

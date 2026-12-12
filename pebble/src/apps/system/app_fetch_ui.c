@@ -52,7 +52,7 @@ typedef struct {
   //! Data
   AppInstallEntry install_entry;
   AppFetchUIArgs next_app_args;
-  EventServiceInfo fetch_event_info;
+  struct pbl_wire_subscriber fetch_subscriber;
   struct pbl_wire_subscriber connect_subscriber;
 
   bool done;
@@ -167,7 +167,7 @@ static void prv_progress_window_finished(ProgressWindow *window, bool success, v
 //! Used to clean up the application's data before exiting
 static void prv_app_fetch_cleanup(AppFetchUIData *data) {
   PBL_LOG_DBG("App Fetch: prv_app_fetch_cleanup");
-  event_service_client_unsubscribe(&data->fetch_event_info);
+  pbl_wire_unsubscribe(&data->fetch_subscriber);
   pbl_wire_unsubscribe(&data->connect_subscriber);
 }
 
@@ -200,27 +200,27 @@ static void prv_app_fetch_failure(AppFetchUIData *data, uint8_t error_code) {
 }
 
 //! App Fetch handler. Used for keeping track of progress and cleanup events
-static void prv_app_fetch_event_handler(PebbleEvent *event, void *context) {
+static void prv_app_fetch_event_handler(void *event, void *context) {
   AppFetchUIData *data = app_state_get_user_data();
-  PebbleAppFetchEvent *af_event = (PebbleAppFetchEvent *)event;
+  const AppFetchEventType type = app_fetch_event_type(event);
 
   // We have starting the App Fetch Process
-  if (af_event->type == AppFetchEventTypeStart) {
+  if (type == AppFetchEventTypeStart) {
     PBL_LOG_DBG("App Fetch: Got the start event");
 
     // We have received a new progress event
-  } else if (af_event->type == AppFetchEventTypeProgress) {
-    progress_window_set_progress(&data->window, af_event->progress_percent);
+  } else if (type == AppFetchEventTypeProgress) {
+    progress_window_set_progress(&data->window, app_fetch_event_value(event));
 
     // We have finished the app fetch. Launching
-  } else if (af_event->type == AppFetchEventTypeFinish) {
+  } else if (type == AppFetchEventTypeFinish) {
     data->done = true;
     progress_window_set_result_success(&data->window);
     prv_app_fetch_cleanup(data);
 
     // We received an error. Fail
-  } else if (af_event->type == AppFetchEventTypeError) {
-    prv_app_fetch_failure(data, af_event->error_code);
+  } else if (type == AppFetchEventTypeError) {
+    prv_app_fetch_failure(data, app_fetch_event_value(event));
   }
 }
 
@@ -273,9 +273,11 @@ static void handle_init(void) {
   }
 
   // subscribe to PutBytes events
-  data->fetch_event_info =
-      (EventServiceInfo){.type = PEBBLE_APP_FETCH_EVENT, .handler = prv_app_fetch_event_handler};
-  event_service_client_subscribe(&data->fetch_event_info);
+  data->fetch_subscriber = (struct pbl_wire_subscriber){
+    .chan = &app_fetch_chan,
+    .fn = prv_app_fetch_event_handler,
+  };
+  pbl_wire_subscribe(&data->fetch_subscriber);
 
   app_progress_window_push(&data->window);
 }
