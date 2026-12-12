@@ -5,6 +5,8 @@
 
 #include <stdint.h>
 
+#include <pbl/wire/wire.h>
+
 #include <pebble/core/pebble_tasks.h>
 #include <pebble/services/speaker/limits.h>
 #include <pebble/services/speaker/note_sequence.h>
@@ -193,7 +195,13 @@ bool speaker_service_play_tracks_owned(const SpeakerTrack *tracks, uint32_t num_
                                        SpeakerPriority pri, uint8_t vol, PebbleTask owner);
 
 /**
- * @brief Post a @c PEBBLE_SPEAKER_EVENT with the finish reason whenever playback ends.
+ * @brief Published when playback ends, once enabled with speaker_service_register_finish(), with
+ * the @ref SpeakerFinishReason as the datum.
+ */
+PBL_WIRE_CHANNEL_DECLARE(speaker_finish_chan);
+
+/**
+ * @brief Publish on @ref speaker_finish_chan whenever playback ends.
  *
  * Stays enabled until speaker_service_stop_for_task() is called for @p task.
  *

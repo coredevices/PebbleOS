@@ -258,7 +258,7 @@ PBL_TEST(app_state, getters_point_into_the_state) {
     app_state_get_unobstructed_area_state(),
     app_state_get_glance(),
     app_state_get_wakeup_subscriber(),
-    app_state_get_speaker_finish_event_info(),
+    app_state_get_speaker_finish_subscriber(),
     app_state_get_recognizer_list(),
     app_state_get_recognizer_manager(),
     app_state_get_touch_nav_state(),
