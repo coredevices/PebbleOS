@@ -3,8 +3,8 @@
 
 pebble_unit_test(test_system_theme
   SOURCES
-    pebble/shell/system_theme.c
-    pebble/shell/system_theme_style.c
+    pebble/src/shell/system_theme.c
+    pebble/src/shell/system_theme_style.c
 )
 
 add_subdirectory(normal)

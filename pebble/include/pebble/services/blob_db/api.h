@@ -23,8 +23,8 @@
  * response codes are described in @c docs/reference/blob-db.md.
  *
  * Each database implements the @c BlobDB*Impl callbacks and is registered with its id in
- * the @c s_blob_dbs table of @c pebble/services/blob_db/api.c. Callbacks are blocking and return
- * once the command has been executed; a database is not guaranteed to persist across
+ * the @c s_blob_dbs table of @c pebble/src/services/blob_db/api.c. Callbacks are blocking and
+ * return once the command has been executed; a database is not guaranteed to persist across
  * reboots. Unimplemented operations return @c -ENOTSUP.
  *
  * Databases that track dirty records (records written on the watch and not yet acknowledged

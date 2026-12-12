@@ -3,24 +3,24 @@
 
 pebble_unit_test(test_recognizer
   SOURCES
-    pebble/applib/ui/recognizer/recognizer.c
+    pebble/src/applib/ui/recognizer/recognizer.c
     pebble/tests/unit/ui/recognizer/test_recognizer_impl.c
 )
 
 pebble_unit_test(test_recognizer_manager
   SOURCES
-    pebble/applib/graphics/gtypes.c
-    pebble/applib/ui/layer.c
-    pebble/applib/ui/recognizer/recognizer.c
-    pebble/applib/ui/recognizer/recognizer_manager.c
+    pebble/src/applib/graphics/gtypes.c
+    pebble/src/applib/ui/layer.c
+    pebble/src/applib/ui/recognizer/recognizer.c
+    pebble/src/applib/ui/recognizer/recognizer_manager.c
     pebble/tests/unit/ui/recognizer/test_recognizer_impl.c
   DEFINES CONFIG_TOUCH
 )
 
 pebble_unit_test(test_tap
   SOURCES
-    pebble/applib/ui/recognizer/recognizer.c
-    pebble/applib/ui/recognizer/tap.c
+    pebble/src/applib/ui/recognizer/recognizer.c
+    pebble/src/applib/ui/recognizer/tap.c
     pebble/tests/unit/ui/recognizer/test_recognizer_impl.c
     tests/unit/support/fakes/fake_rtc.c
     pebble/tests/unit/support/fakes/fake_tz_storage.c
@@ -29,8 +29,8 @@ pebble_unit_test(test_tap
 
 pebble_unit_test(test_pan
   SOURCES
-    pebble/applib/ui/recognizer/recognizer.c
-    pebble/applib/ui/recognizer/pan.c
+    pebble/src/applib/ui/recognizer/recognizer.c
+    pebble/src/applib/ui/recognizer/pan.c
     pebble/tests/unit/ui/recognizer/test_recognizer_impl.c
     tests/unit/support/fakes/fake_rtc.c
     pebble/tests/unit/support/fakes/fake_tz_storage.c
@@ -39,8 +39,8 @@ pebble_unit_test(test_pan
 
 pebble_unit_test(test_swipe
   SOURCES
-    pebble/applib/ui/recognizer/recognizer.c
-    pebble/applib/ui/recognizer/swipe.c
+    pebble/src/applib/ui/recognizer/recognizer.c
+    pebble/src/applib/ui/recognizer/swipe.c
     pebble/tests/unit/ui/recognizer/test_recognizer_impl.c
     tests/unit/support/fakes/fake_rtc.c
     pebble/tests/unit/support/fakes/fake_tz_storage.c
@@ -49,13 +49,13 @@ pebble_unit_test(test_swipe
 
 pebble_unit_test(test_recognizer_competition
   SOURCES
-    pebble/applib/graphics/gtypes.c
-    pebble/applib/ui/layer.c
-    pebble/applib/ui/recognizer/recognizer.c
-    pebble/applib/ui/recognizer/recognizer_manager.c
-    pebble/applib/ui/recognizer/pan.c
-    pebble/applib/ui/recognizer/swipe.c
-    pebble/applib/ui/recognizer/tap.c
+    pebble/src/applib/graphics/gtypes.c
+    pebble/src/applib/ui/layer.c
+    pebble/src/applib/ui/recognizer/recognizer.c
+    pebble/src/applib/ui/recognizer/recognizer_manager.c
+    pebble/src/applib/ui/recognizer/pan.c
+    pebble/src/applib/ui/recognizer/swipe.c
+    pebble/src/applib/ui/recognizer/tap.c
     pebble/tests/unit/ui/recognizer/test_recognizer_impl.c
     tests/unit/support/fakes/fake_rtc.c
     pebble/tests/unit/support/fakes/fake_tz_storage.c
@@ -65,25 +65,25 @@ pebble_unit_test(test_recognizer_competition
 pebble_unit_test(test_recognizer_lifecycle
   MODULES gtypes
   SOURCES
-    pebble/applib/ui/layer.c
-    pebble/applib/ui/window.c
-    pebble/applib/ui/window_manager.c
-    pebble/applib/ui/recognizer/recognizer.c
-    pebble/applib/ui/recognizer/recognizer_manager.c
+    pebble/src/applib/ui/layer.c
+    pebble/src/applib/ui/window.c
+    pebble/src/applib/ui/window_manager.c
+    pebble/src/applib/ui/recognizer/recognizer.c
+    pebble/src/applib/ui/recognizer/recognizer_manager.c
     pebble/tests/unit/ui/recognizer/test_recognizer_impl.c
   DEFINES CONFIG_TOUCH
 )
 
 pebble_unit_test(test_touch_nav
   SOURCES
-    pebble/applib/graphics/gtypes.c
-    pebble/applib/ui/layer.c
-    pebble/applib/ui/recognizer/recognizer.c
-    pebble/applib/ui/recognizer/recognizer_manager.c
-    pebble/applib/ui/recognizer/pan.c
-    pebble/applib/ui/recognizer/swipe.c
-    pebble/applib/ui/recognizer/tap.c
-    pebble/applib/ui/recognizer/touch_nav.c
+    pebble/src/applib/graphics/gtypes.c
+    pebble/src/applib/ui/layer.c
+    pebble/src/applib/ui/recognizer/recognizer.c
+    pebble/src/applib/ui/recognizer/recognizer_manager.c
+    pebble/src/applib/ui/recognizer/pan.c
+    pebble/src/applib/ui/recognizer/swipe.c
+    pebble/src/applib/ui/recognizer/tap.c
+    pebble/src/applib/ui/recognizer/touch_nav.c
     tests/unit/support/fakes/fake_rtc.c
     pebble/tests/unit/support/fakes/fake_tz_storage.c
   DEFINES CONFIG_TOUCH

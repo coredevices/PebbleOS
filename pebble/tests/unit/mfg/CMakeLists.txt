@@ -3,7 +3,7 @@
 
 pebble_unit_test(test_mfg_serials
   SOURCES
-    pebble/mfg/mfg_serials.c
+    pebble/src/mfg/mfg_serials.c
   DEFINES CONFIG_FLASH_OTP=1
   PLATFORMS emery
 )

@@ -7,7 +7,7 @@
 #include <applib/app_timer.h>
 #include <pebble/services/evented_timer.h>
 
-//! @file pebble/applib/app_timer.c
+//! @file pebble/src/applib/app_timer.c
 //!
 //! Surprise! All this is is a dumb wrapper around evented_timer!
 

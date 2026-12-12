@@ -45,7 +45,7 @@ def read_config(path):
     return config
 
 
-# --- System app registry (pebble/shell) ------------------------------------
+# --- System app registry (pebble/src/shell) --------------------------------
 
 
 def uuid_to_byte_hex_str(uuid):

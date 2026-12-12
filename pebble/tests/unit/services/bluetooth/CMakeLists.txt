@@ -3,7 +3,7 @@
 
 pebble_unit_test(test_bonding
   SOURCES
-    pebble/services/bluetooth/bonding.c
+    pebble/src/services/bluetooth/bonding.c
     subsys/bluetooth/prf_store/legacy.c
     tests/unit/support/fakes/fake_spi_flash.c
     tests/unit/support/stubs/stubs_nimble_port.c
@@ -21,7 +21,7 @@ pebble_unit_test(test_bonding
 pebble_unit_test(test_bonding_records
   SOURCE test_bonding.c
   SOURCES
-    pebble/services/bluetooth/bonding.c
+    pebble/src/services/bluetooth/bonding.c
     subsys/bluetooth/prf_store/records.c
     tests/unit/support/fakes/fake_spi_flash.c
     tests/unit/support/stubs/stubs_nimble_port.c
@@ -37,7 +37,7 @@ pebble_unit_test(test_bonding_records
 
 pebble_unit_test(test_pairability
   SOURCES
-    pebble/services/bluetooth/pairability.c
+    pebble/src/services/bluetooth/pairability.c
     tests/unit/support/fakes/fake_rtc.c
     pebble/tests/unit/support/fakes/fake_tz_storage.c
     tests/unit/support/stubs/stubs_nimble_port.c
@@ -53,8 +53,8 @@ pebble_unit_test(test_pairability
 pebble_unit_test(test_bt_settings
   MODULES settings
   SOURCES
-    pebble/services/blob_db/faithful.c
-    pebble/services/bluetooth/bt_settings.c
+    pebble/src/services/blob_db/faithful.c
+    pebble/src/services/bluetooth/bt_settings.c
     tests/unit/support/fakes/fake_rtc.c
     pebble/tests/unit/support/fakes/fake_tz_storage.c
     tests/unit/support/stubs/stubs_nimble_port.c

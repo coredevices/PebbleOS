@@ -3,6 +3,6 @@
 
 pebble_unit_test(test_notifications_history
   SOURCES
-    pebble/apps/system/notifications_history.c
+    pebble/src/apps/system/notifications_history.c
     lib/util/string.c
 )

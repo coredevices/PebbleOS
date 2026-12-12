@@ -50,12 +50,12 @@ endif()
 
 # The syscalls that still check their arguments by hand; the firmware link
 # is checked against them. See docs/sdk/exporting.md.
-set(PBL_LEGACY_SYSCALLS ${CMAKE_CURRENT_SOURCE_DIR}/syscall/legacy_syscalls.txt)
+set(PBL_LEGACY_SYSCALLS ${CMAKE_CURRENT_SOURCE_DIR}/src/syscall/legacy_syscalls.txt)
 
 # Samsa runs the apps built against the SDK generated above.
 if(CONFIG_SAMSA)
   add_subdirectory(${PBL_BASE}/third_party/samsa ${CMAKE_BINARY_DIR}/third_party/samsa)
-  add_subdirectory(samsa ${CMAKE_BINARY_DIR}/pebble/samsa)
+  add_subdirectory(src/samsa ${CMAKE_BINARY_DIR}/pebble/samsa)
 endif()
 
 # JavaScript apps run on the Moddable XS engine.
@@ -63,11 +63,11 @@ if(CONFIG_MODDABLE_XS)
   add_subdirectory(${PBL_BASE}/third_party/moddable ${CMAKE_BINARY_DIR}/third_party/moddable)
 endif()
 
-# The firmware's directories build under pebble/, where the generators and
+# The firmware's sources, in src/, build under pebble/, where the generators and
 # the SDK tools expect what they generate.
 set(pebble_bin ${CMAKE_BINARY_DIR}/pebble)
 file(MAKE_DIRECTORY ${pebble_bin})
-pbl_include_directories(${CMAKE_CURRENT_SOURCE_DIR}/include ${CMAKE_CURRENT_SOURCE_DIR} ${pebble_bin})
+pbl_include_directories(${CMAKE_CURRENT_SOURCE_DIR}/include ${CMAKE_CURRENT_SOURCE_DIR}/src ${pebble_bin})
 
 set(dirs
   shell
@@ -92,22 +92,22 @@ else()
   list(APPEND dirs apps)
 endif()
 foreach(dir ${dirs})
-  add_subdirectory(${dir} ${pebble_bin}/${dir})
+  add_subdirectory(src/${dir} ${pebble_bin}/${dir})
 endforeach()
 
-file(GLOB sources CONFIGURE_DEPENDS *.c)
+file(GLOB sources CONFIGURE_DEPENDS src/*.c)
 target_sources(app PRIVATE ${sources})
 
 if(CONFIG_SERVICE_LANGUAGE_PACK)
   # One universal catalog, independent of board and enabled services.
   file(GLOB_RECURSE pot_sources CONFIGURE_DEPENDS *.c *.h *.def)
   pbl_firmware_pot(${PROJECT_BINARY_DIR}/pebbleos.pot ${pot_sources}
-    EXCLUDE apps/prf/** apps/samples/** apps/stored/**)
+    EXCLUDE src/apps/prf/** src/apps/samples/** src/apps/stored/**)
 endif()
 
 # The stored apps are built for the watch.
 if(CONFIG_APP_INSTALL AND NOT CONFIG_SOC_POSIX)
-  add_subdirectory(apps/stored ${pebble_bin}/apps/stored)
+  add_subdirectory(src/apps/stored ${pebble_bin}/apps/stored)
 endif()
 
 # In a browser, the watch of the platform around the display.

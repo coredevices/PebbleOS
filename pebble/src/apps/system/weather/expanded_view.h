@@ -33,8 +33,8 @@ typedef enum {
 } ExpandedViewEntrance;
 
 // Full-screen weather card for today, modelled on the timeline weather pin
-// (pebble/services/timeline/weather_layout.c): the status time over three outlined cards for the
-// conditions, a row of readings and the sunset.
+// (pebble/src/services/timeline/weather_layout.c): the status time over three outlined cards for
+// the conditions, a row of readings and the sunset.
 //
 // It sits above the forecast list. DOWN and BACK fire on_down.
 // On colour displays, UP and SELECT slide in the locations page above the card. There UP and DOWN
