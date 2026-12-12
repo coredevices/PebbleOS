@@ -15,6 +15,7 @@
 #include <pebble/services/activity/activity_private.h>
 #include <pebble/services/activity/hr_util.h>
 #include <pebble/services/activity/insights_settings.h>
+#include <pebble/services/blob_db/api.h>
 
 // Stubs
 #include <pbl/util/size.h>
@@ -389,12 +390,28 @@ bool timeline_exists(Uuid *id) {
   return s_timeline_exists;
 }
 
-static EventServiceInfo *s_blobdb_subscription;
+static struct pbl_wire_subscriber *s_blobdb_subscription;
+static struct blob_db_change s_blobdb_change;
 
-void event_service_client_subscribe(EventServiceInfo *info) {
-  if (info->type == PEBBLE_BLOBDB_EVENT) {
-    s_blobdb_subscription = info;
+void pbl_wire_subscribe(struct pbl_wire_subscriber *subscriber) {
+  if (subscriber->chan == &blob_db_chan) {
+    s_blobdb_subscription = subscriber;
   }
+}
+
+bool blob_db_get_change(void *data, struct blob_db_change *change) {
+  pbl_test_assert_ptr_eq(data, &s_blobdb_change);
+  *change = s_blobdb_change;
+  change->event.key = change->key;
+  return true;
+}
+
+static void prv_blobdb_change(BlobDBId db_id, BlobDBEventType type, const Uuid *key) {
+  s_blobdb_change = (struct blob_db_change){
+    .event = {.db_id = db_id, .type = type, .key_len = sizeof(*key)},
+  };
+  memcpy(s_blobdb_change.key, key, sizeof(*key));
+  s_blobdb_subscription->fn(&s_blobdb_change, s_blobdb_subscription->context);
 }
 
 // =========================================================================================
@@ -1540,21 +1557,31 @@ PBL_TEST(activity_insights, activity_summary_pin_deleted) {
   Uuid pin_id = s_last_timeline_id;
 
   // another database, or another pin, is ignored
-  PebbleEvent e = {.type = PEBBLE_BLOBDB_EVENT};
-  e.blob_db.db_id = BlobDBIdReminders;
-  e.blob_db.type = BlobDBEventTypeDelete;
-  e.blob_db.key = (uint8_t *)&pin_id;
-  e.blob_db.key_len = sizeof(pin_id);
-  s_blobdb_subscription->handler(&e, s_blobdb_subscription->context);
-  Uuid other = UUID_INVALID;
-  e.blob_db.db_id = BlobDBIdPins;
-  e.blob_db.key = (uint8_t *)&other;
-  s_blobdb_subscription->handler(&e, s_blobdb_subscription->context);
+  prv_blobdb_change(BlobDBIdReminders, BlobDBEventTypeDelete, &pin_id);
+  const Uuid other = UUID_INVALID;
+  prv_blobdb_change(BlobDBIdPins, BlobDBEventTypeDelete, &other);
   prv_process_minute_at(trigger_utc + 31 * PBL_SEC_PER_MIN);
   pbl_test_assert_eq(s_data.pins_added, 2);
 
-  e.blob_db.key = (uint8_t *)&pin_id;
-  s_blobdb_subscription->handler(&e, s_blobdb_subscription->context);
+  prv_blobdb_change(BlobDBIdPins, BlobDBEventTypeDelete, &pin_id);
+  prv_process_minute_at(trigger_utc + 62 * PBL_SEC_PER_MIN);
+  pbl_test_assert_eq(s_data.pins_added, 2);
+}
+
+// Lost changes: the pin is looked up again
+PBL_TEST(activity_insights, activity_summary_pin_deleted_while_changes_lost) {
+  const time_t midnight = prv_init_activity_summary_test();
+  const time_t trigger_utc = midnight + (20 * PBL_SEC_PER_HOUR) + (30 * PBL_SEC_PER_MIN);
+  prv_process_minute_at(trigger_utc);
+  pbl_test_assert_eq(s_data.pins_added, 1);
+
+  s_blobdb_change = (struct blob_db_change){.lost = true};
+  s_blobdb_subscription->fn(&s_blobdb_change, s_blobdb_subscription->context);
+  prv_process_minute_at(trigger_utc + 31 * PBL_SEC_PER_MIN);
+  pbl_test_assert_eq(s_data.pins_added, 2);
+
+  s_timeline_exists = false;
+  s_blobdb_subscription->fn(&s_blobdb_change, s_blobdb_subscription->context);
   prv_process_minute_at(trigger_utc + 62 * PBL_SEC_PER_MIN);
   pbl_test_assert_eq(s_data.pins_added, 2);
 }

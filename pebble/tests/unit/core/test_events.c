@@ -283,16 +283,18 @@ PBL_TEST(events, buffers) {
   prv_check_buffer(
       (PebbleEvent){.type = PEBBLE_SYS_NOTIFICATION_EVENT, .sys_notification = {.type = 0x7f}},
       nullptr);
-  prv_check_buffer((PebbleEvent){.type = PEBBLE_BLOBDB_EVENT, .blob_db.key = buf}, buf);
 
   prv_check_buffer((PebbleEvent){.type = PEBBLE_PROCESS_DEINIT_EVENT}, nullptr);
 }
 
 PBL_TEST(events, cleanup_frees_buffer) {
-  PebbleEvent e = {.type = PEBBLE_BLOBDB_EVENT, .blob_db = {.key = pbl_malloc(8), .key_len = 8}};
+  PebbleEvent e = {
+    .type = PEBBLE_SYS_NOTIFICATION_EVENT,
+    .sys_notification = {.type = NotificationAdded, .notification_id = pbl_malloc(sizeof(Uuid))}
+  };
   event_cleanup(&e);
   pbl_test_assert_eq(e.type, 0);
-  pbl_test_assert_ptr_eq(e.blob_db.key, nullptr);
+  pbl_test_assert_ptr_eq(e.sys_notification.notification_id, nullptr);
 
   // Events without a buffer are only cleared.
   e = (PebbleEvent){.type = PEBBLE_PROCESS_DEINIT_EVENT};
@@ -301,8 +303,13 @@ PBL_TEST(events, cleanup_frees_buffer) {
 }
 
 PBL_TEST(events, reset_process_queue) {
-  event_put_from_process(PebbleTask_App,
-                         &(PebbleEvent){.type = PEBBLE_BLOBDB_EVENT, .blob_db.key = pbl_malloc(4)});
+  event_put_from_process(PebbleTask_App, &(PebbleEvent){
+                                           .type = PEBBLE_SYS_NOTIFICATION_EVENT,
+                                           .sys_notification = {
+                                             .type = NotificationAdded,
+                                             .notification_id = pbl_malloc(sizeof(Uuid)),
+                                           },
+                                         });
   event_put_from_process(PebbleTask_App, &(PebbleEvent){.type = PEBBLE_RENDER_READY_EVENT});
   event_put_from_process(PebbleTask_Worker, &(PebbleEvent){.type = PEBBLE_PROCESS_KILL_EVENT});
 

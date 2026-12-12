@@ -8,7 +8,7 @@
  * @{
  */
 
-/** @brief Kind of change reported by a @c PEBBLE_BLOBDB_EVENT. */
+/** @brief Kind of change of a database. */
 typedef enum BlobDBEventType {
   /** A record was inserted or replaced. */
   BlobDBEventTypeInsert,
