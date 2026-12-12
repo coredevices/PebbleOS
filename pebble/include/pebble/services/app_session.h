@@ -7,6 +7,9 @@
 #include <pbl/pp/protocol.h>
 #include <pbl/pp/session.h>
 #include <pbl/util/uuid.h>
+#include <pbl/wire/wire.h>
+
+#include <pebble/core/pebble_tasks.h>
 
 /**
  * @defgroup services_app_session App sessions
@@ -53,12 +56,20 @@ void app_session_capabilities_evict(const Uuid *app_uuid);
 /**
  * @brief Get the capabilities of the phone app, as its last system session gave them.
  *
- * They are kept across disconnections and reboots, and a capabilities changed event is emitted
- * when they change. Prefer pbl_pp_session_get_capabilities() when connected.
+ * They are kept across disconnections and reboots, and
+ * they are published on @ref app_session_system_capabilities_chan when they change. Prefer
+ * pbl_pp_session_get_capabilities() when connected.
  *
  * @param[out] capabilities_out Capabilities, zero if none are known.
  */
 void app_session_get_system_capabilities(struct pbl_pp_capabilities *capabilities_out);
+
+/**
+ * @brief Published, with no data, when the capabilities of the phone app change.
+ *
+ * Subscribers read them with app_session_get_system_capabilities().
+ */
+PBL_WIRE_CHANNEL_DECLARE(app_session_system_capabilities_chan);
 
 /** @brief Compact the capability cache. Called once at boot. */
 void app_session_capabilities_init(void);

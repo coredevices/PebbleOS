@@ -79,7 +79,6 @@ typedef enum {
   PEBBLE_HEALTH_SERVICE_EVENT,
   PEBBLE_TOUCH_EVENT,
   PEBBLE_GESTURE_EVENT,
-  PEBBLE_CAPABILITIES_CHANGED_EVENT,
   // Emitted when ANCS disconnects or is invalidated
   PEBBLE_ANCS_DISCONNECTED_EVENT,
   PEBBLE_WEATHER_EVENT,
@@ -349,10 +348,6 @@ typedef struct PBL_PACKED { // 6 bytes
   GestureEvent event;
 } PebbleGestureEvent;
 
-typedef struct PBL_PACKED { // 8 bytes
-  struct pbl_pp_capabilities flags_diff;
-} PebbleCapabilitiesChangedEvent;
-
 typedef enum WeatherEventType {
   WeatherEventType_WeatherDataAdded,
   WeatherEventType_WeatherDataRemoved,
@@ -508,7 +503,6 @@ typedef struct PBL_PACKED PBL_ALIGNED(sizeof(void *)) {
     PebbleHealthEvent health_event;
     PebbleTouchEvent touch;
     PebbleGestureEvent gesture;
-    PebbleCapabilitiesChangedEvent capabilities;
     PebbleWeatherEvent weather;
     PebbleHRMEvent hrm;
     PebbleUnobstructedAreaEvent unobstructed_area;

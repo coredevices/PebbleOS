@@ -3,19 +3,16 @@
 
 #include <fff.h>
 #include <pbl_test.h>
-#include <pebble/applib/event_service_client.h>
-#include <pebble/core/events.h>
+#include <pebble/services/app_session.h>
 #include <pebble/services/blob_db/settings_blob_db.h>
 #include <pebble/services/blob_db/sync.h>
 #include <pebble/services/debounced_connection_service.h>
 #include <shell/normal/prefs_sync.h>
 
-FAKE_VOID_FUNC(event_service_client_subscribe, EventServiceInfo *);
 FAKE_VALUE_FUNC(bool, settings_blob_db_phone_supports_sync);
 FAKE_VALUE_FUNC(int, blob_db_sync_db, BlobDBId);
 
 #define FAKES(FAKE)                          \
-  FAKE(event_service_client_subscribe)       \
   FAKE(settings_blob_db_phone_supports_sync) \
   FAKE(blob_db_sync_db)
 
@@ -23,20 +20,22 @@ struct pbl_wire_channel debounced_connection_chan;
 
 // The module subscribes once for the whole run.
 static struct pbl_wire_subscriber *s_connection_subscriber;
+static struct pbl_wire_subscriber *s_capabilities_subscriber;
 static unsigned int s_num_wire_subscribes;
-static EventServiceInfo *s_capabilities_info;
 
 void pbl_wire_subscribe(struct pbl_wire_subscriber *subscriber) {
   s_num_wire_subscribes++;
   if (subscriber->chan == &debounced_connection_chan) {
     s_connection_subscriber = subscriber;
+  } else if (subscriber->chan == &app_session_system_capabilities_chan) {
+    s_capabilities_subscriber = subscriber;
   }
 }
 
-static void prv_subscribe(EventServiceInfo *info) {
-  if (info->type == PEBBLE_CAPABILITIES_CHANGED_EVENT) {
-    s_capabilities_info = info;
-  }
+static struct pbl_pp_capabilities s_capabilities;
+
+void app_session_get_system_capabilities(struct pbl_pp_capabilities *capabilities) {
+  *capabilities = s_capabilities;
 }
 
 static void prv_connection(bool connected) {
@@ -45,28 +44,26 @@ static void prv_connection(bool connected) {
       s_connection_subscriber->context);
 }
 
-static void prv_capabilities(bool settings_sync_changed) {
-  PebbleEvent e = {.type = PEBBLE_CAPABILITIES_CHANGED_EVENT};
-  e.capabilities.flags_diff.settings_sync_support = settings_sync_changed;
-  s_capabilities_info->handler(&e, s_capabilities_info->context);
+static void prv_capabilities(bool settings_sync) {
+  s_capabilities.settings_sync_support = settings_sync;
+  s_capabilities_subscriber->fn(nullptr, s_capabilities_subscriber->context);
 }
 
 PBL_TEST_SETUP(prefs_sync) {
   FAKES(RESET_FAKE);
   FFF_RESET_HISTORY();
-  event_service_client_subscribe_fake.custom_fake = prv_subscribe;
   prefs_sync_init();
   pbl_test_assert(s_connection_subscriber);
-  pbl_test_assert(s_capabilities_info);
+  pbl_test_assert(s_capabilities_subscriber);
   prv_connection(false);
+  s_capabilities = (struct pbl_pp_capabilities){};
+  prv_capabilities(false);
 }
 
 PBL_TEST(prefs_sync, init_subscribes_once) {
-  const unsigned int count = event_service_client_subscribe_fake.call_count;
-  const unsigned int wire_count = s_num_wire_subscribes;
+  const unsigned int count = s_num_wire_subscribes;
   prefs_sync_init();
-  pbl_test_assert_eq(event_service_client_subscribe_fake.call_count, count);
-  pbl_test_assert_eq(s_num_wire_subscribes, wire_count);
+  pbl_test_assert_eq(s_num_wire_subscribes, count);
 }
 
 PBL_TEST(prefs_sync, syncs_on_connection) {
@@ -85,6 +82,7 @@ PBL_TEST(prefs_sync, waits_for_the_phone_capability) {
 
   // another capability changed
   settings_blob_db_phone_supports_sync_fake.return_val = true;
+  s_capabilities.lang_pack_support = true;
   prv_capabilities(false);
   pbl_test_assert_eq(blob_db_sync_db_fake.call_count, 0);
 
