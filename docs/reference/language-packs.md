@@ -12,7 +12,7 @@ little-endian.
 
 Pack files use the existing pack format. Slot zero is the legacy `lang` file;
 slots 1 to 3 are `lang1`, `lang2` and `lang3`
-(`pebble/src/resource/language_pack.h`). A slot is occupied by any file, including one
+(`pebble/include/pebble/resource/language_pack.h`). A slot is occupied by any file, including one
 whose metadata can't be read.
 
 ## Installing

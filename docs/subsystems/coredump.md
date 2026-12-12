@@ -4,7 +4,7 @@
 the registers of every thread. The public API is in `pbl/coredump/`.
 
 `pbl_coredump_trigger()` stops the system and writes the dump, then resets.
-Firmware code calls it through `reset_with_core_dump()` in `pebble/src/system/die.h`,
+Firmware code calls it through `reset_with_core_dump()` in `pebble/include/pebble/system/die.h`,
 and most crashes get there from `reset_due_to_software_failure()`. The
 {doc}`../kernel/fatal` page describes the path from an assertion.
 

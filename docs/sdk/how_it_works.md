@@ -4,7 +4,7 @@
 
 An app is an ARM binary linked to run from address zero, and relocated
 when it is loaded. It starts with a
-`PebbleProcessInfo` header (`pebble/src/process_management/pebble_process_info.h`)
+`PebbleProcessInfo` header (`pebble/include/pebble/process_management/pebble_process_info.h`)
 that records, among others:
 
 - the SDK version it was built with;

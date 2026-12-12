@@ -155,7 +155,7 @@ app's RAM are mapped to the host, firmware objects outside it are handed to
 the app as handles, structures whose layout differs are converted field by
 field, and function pointers become host trampolines that call back into
 the app. Variadic functions are converted by hand in `pebble/src/samsa`. The
-firmware asks the process runtime (`process_management/process_runtime.h`)
+firmware asks the process runtime (`pebble/process_management/process_runtime.h`)
 for a process's addresses, its SDK table and how to run it, and Samsa
 provides one in which processes not built into the firmware are
 interpreted.

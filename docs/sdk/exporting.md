@@ -6,7 +6,7 @@ build alone does not surface it to apps:
 
 1. **Implement the applib wrapper and syscall** — add the function to the
    appropriate `pebble/src/applib/.../<area>.c/.h`, declare the `sys_*` syscall in
-   `pebble/src/syscall/syscall.h`, and define it with `PBL_SYSCALL` (see
+   `pebble/include/pebble/syscall/syscall.h`, and define it with `PBL_SYSCALL` (see
    [](#defining-the-syscall)), either in the matching
    `pebble/src/syscall/<area>_syscalls.c` or alongside the implementation it
    wraps.
@@ -14,7 +14,7 @@ build alone does not surface it to apps:
    `pebble/tools/generate_native_sdk/exported_symbols.json` under the matching
    group, with an `addedRevision` matching the new SDK revision.
 3. **Bump the SDK revision** in
-   `pebble/src/process_management/pebble_process_info.h`: increment
+   `pebble/include/pebble/process_management/pebble_process_info.h`: increment
    `PROCESS_INFO_CURRENT_SDK_VERSION_MINOR` and add a comment line above the
    `#define` following the existing pattern, e.g. `// sdk.major:0x5
 .minor:0x66 -- <description> (rev 105)`. The `rev` number in the comment
