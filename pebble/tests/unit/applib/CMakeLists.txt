@@ -63,6 +63,7 @@ pebble_unit_test(test_text_render
   MODULES gtypes
   SOURCES
     pebble/src/applib/graphics/gbitmap.c
+    pebble/src/applib/graphics/gbitmap_sdk.c
     pebble/src/applib/graphics/text_render.c
     pebble/src/applib/fonts/codepoint.c
     pebble/tests/unit/support/fakes/fake_gbitmap_png.c

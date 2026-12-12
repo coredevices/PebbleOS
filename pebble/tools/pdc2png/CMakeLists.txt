@@ -17,6 +17,7 @@ add_executable(pdc2png
   ${PBL_BASE}/pebble/src/applib/graphics/bitblt.c
   ${PBL_BASE}/pebble/src/applib/graphics/framebuffer.c
   ${PBL_BASE}/pebble/src/applib/graphics/gbitmap.c
+  ${PBL_BASE}/pebble/src/applib/graphics/gbitmap_sdk.c
   ${PBL_BASE}/pebble/src/applib/graphics/gbitmap_png.c
   ${PBL_BASE}/pebble/src/applib/graphics/gcolor_definitions.c
   ${PBL_BASE}/pebble/src/applib/graphics/gdraw_command.c
@@ -26,6 +27,8 @@ add_executable(pdc2png
   ${PBL_BASE}/pebble/src/applib/graphics/gdraw_command_sequence.c
   ${PBL_BASE}/pebble/src/applib/graphics/gpath.c
   ${PBL_BASE}/pebble/src/applib/graphics/graphics.c
+  ${PBL_BASE}/pebble/src/applib/graphics/graphics_sdk.c
+  ${PBL_BASE}/pebble/src/applib/graphics/graphics_bitmap.c
   ${PBL_BASE}/pebble/src/applib/graphics/graphics_circle.c
   ${PBL_BASE}/pebble/src/applib/graphics/graphics_line.c
   ${PBL_BASE}/pebble/src/applib/graphics/graphics_private.c

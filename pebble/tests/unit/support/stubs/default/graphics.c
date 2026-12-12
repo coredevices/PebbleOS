@@ -35,3 +35,21 @@ GBitmap *PBL_WEAK graphics_capture_frame_buffer(GContext *ctx) {
 bool PBL_WEAK graphics_release_frame_buffer(GContext *ctx, GBitmap *buffer) {
   return true;
 }
+
+GBitmap *PBL_WEAK graphics_capture_frame_buffer_native(GContext *ctx) {
+  return nullptr;
+}
+
+bool PBL_WEAK graphics_release_frame_buffer_native(GContext *ctx, GBitmap *buffer) {
+  return true;
+}
+
+void PBL_WEAK graphics_draw_bitmap_in_rect_processed_internal(GContext *ctx,
+                                                              const GBitmap *src_bitmap,
+                                                              const GRect *rect,
+                                                              GBitmapProcessor *processor) {
+}
+
+void PBL_WEAK graphics_draw_rotated_bitmap_internal(GContext *ctx, const GBitmap *src,
+                                                    GPoint src_ic, int rotation, GPoint dest_ic) {
+}

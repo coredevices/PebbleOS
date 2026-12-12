@@ -38,9 +38,9 @@ static GBitmap *test_image_color;
 static FrameBuffer *fb = nullptr;
 
 #if CONFIG_SCREEN_COLOR_DEPTH_BITS == 1
-extern bool get_bitmap_bit(GBitmap *bmp, int x, int y);
+extern bool get_bitmap_bit(const GBitmap *bmp, int x, int y);
 #elif CONFIG_SCREEN_COLOR_DEPTH_BITS == 8
-extern GColor get_bitmap_color(GBitmap *bmp, int x, int y);
+extern GColor get_bitmap_color(const GBitmap *bmp, int x, int y);
 #endif
 
 PBL_TEST_SETUP(graphics_draw_rotated_bitmap) {
