@@ -12,6 +12,7 @@
 #include <pbl/util/math.h>
 #include <pbl/util/size.h>
 
+#include <pebble/graphics/ui/theme.h>
 #include <pebble/services/clock.h>
 #include <pebble/services/notifications/alerts_preferences.h>
 #include <pebble/services/notifications/alerts_preferences_private.h>
@@ -631,6 +632,12 @@ PreferredContentSize alerts_preferences_get_notification_content_size(void) {
   return (s_notification_content_size <= NotificationContentSizeSystem)
              ? s_notification_content_size
              : NotificationContentSizeSystem;
+}
+
+PreferredContentSize alerts_preferences_get_notification_menu_content_size(void) {
+  // "Same as System" sorts above every size, so MAX keeps it.
+  return PBL_MAX(alerts_preferences_get_notification_content_size(),
+                 system_theme_get_content_size());
 }
 
 void alerts_preferences_set_notification_content_size(PreferredContentSize size) {
