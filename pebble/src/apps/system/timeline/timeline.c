@@ -899,15 +899,15 @@ static void prv_intro_timer_callback(void *context) {
   }
 }
 
-static void prv_open_did_focus_handler(PebbleEvent *e, void *context) {
+static void prv_open_did_focus_handler(void *in_focus, void *context) {
   TimelineAppData *data = context;
-  event_service_client_unsubscribe(&data->focus_event_info);
+  pbl_wire_unsubscribe(&data->focus_subscriber);
   prv_intro_timer_callback(data);
 }
 
-static void prv_peek_did_focus_handler(PebbleEvent *e, void *context) {
+static void prv_peek_did_focus_handler(void *in_focus, void *context) {
   TimelineAppData *data = context;
-  event_service_client_unsubscribe(&data->focus_event_info);
+  pbl_wire_unsubscribe(&data->focus_subscriber);
 
 #if ANIMATION_DOT
   peek_layer_play(&data->peek_layer);
@@ -1004,7 +1004,7 @@ static void prv_setup_first_pin_peek(TimelineAppData *data) {
 static void PBL_NOINLINE prv_setup_peek(TimelineAppData *data) {
   TimelineIterState *state = timeline_model_get_current_state();
   TimelineItem *first_pin = state ? &state->pin : nullptr;
-  EventServiceEventHandler focus_handler = prv_open_did_focus_handler;
+  pbl_wire_fn_t focus_handler = prv_open_did_focus_handler;
 
   // we'll only show the first pin peek if timeline peek (aka quick view) isn't enabled
   time_t now = pbl_realtime();
@@ -1040,12 +1040,12 @@ static void PBL_NOINLINE prv_setup_peek(TimelineAppData *data) {
   }
 
   // set the did_focus handler
-  data->focus_event_info = (EventServiceInfo){
-    .type = PEBBLE_APP_DID_CHANGE_FOCUS_EVENT,
-    .handler = focus_handler,
+  data->focus_subscriber = (struct pbl_wire_subscriber){
+    .chan = &app_did_focus_chan,
+    .fn = focus_handler,
     .context = s_app_data,
   };
-  event_service_client_subscribe(&s_app_data->focus_event_info);
+  pbl_wire_subscribe(&s_app_data->focus_subscriber);
 }
 
 #if PBL_COLOR
@@ -1295,7 +1295,7 @@ static void PBL_NOINLINE prv_deinit(void) {
   prv_cleanup_timer(&s_app_data->intro_timer_id);
   prv_cleanup_timer(&s_app_data->inactive_timer_id);
 
-  event_service_client_unsubscribe(&s_app_data->focus_event_info);
+  pbl_wire_unsubscribe(&s_app_data->focus_subscriber);
   pbl_wire_unsubscribe(&s_app_data->blob_db_subscriber);
 
   timeline_layer_deinit(&s_app_data->timeline_layer);

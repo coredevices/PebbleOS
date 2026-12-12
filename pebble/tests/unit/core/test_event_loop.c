@@ -90,7 +90,6 @@ FAKE_VOID_FUNC(event_service_handle_subscription, PebbleSubscriptionEvent *);
 FAKE_VOID_FUNC(debounced_connection_service_handle_event, PebbleCommSessionEvent *);
 FAKE_VOID_FUNC(put_bytes_handle_comm_session_event, const PebbleCommSessionEvent *);
 FAKE_VOID_FUNC(app_run_state_send_update, const Uuid *, AppState);
-FAKE_VOID_FUNC(shell_event_loop_handle_event, PebbleEvent *);
 
 // Main loop
 FAKE_VOID_FUNC(process_manager_init);
@@ -167,7 +166,6 @@ FAKE_VOID_FUNC(modal_manager_event_loop_upkeep);
   FAKE(debounced_connection_service_handle_event)         \
   FAKE(put_bytes_handle_comm_session_event)               \
   FAKE(app_run_state_send_update)                         \
-  FAKE(shell_event_loop_handle_event)                     \
   FAKE(process_manager_init)                              \
   FAKE(services_set_runlevel)                             \
   FAKE(language_pack_set_resource)                        \
@@ -490,7 +488,6 @@ PBL_TEST(event_loop, events_reach_service_and_cleanup) {
   pbl_test_assert_eq(pbl_task_wdt_set_waiting_fake.call_count, 6);
   pbl_test_assert(!pbl_task_wdt_set_waiting_fake.arg0_val);
   pbl_test_assert_eq(compositor_app_render_ready_fake.call_count, 1);
-  pbl_test_assert_eq(shell_event_loop_handle_event_fake.call_count, 1);
 }
 
 PBL_TEST(event_loop, callbacks) {
@@ -895,7 +892,6 @@ PBL_TEST(event_loop, extended_events_skipped_in_launcher_panic) {
     .app_outbox_msg.callback = prv_outbox_callback
   });
   pbl_test_assert_eq(s_outbox_calls, 0);
-  pbl_test_assert_eq(shell_event_loop_handle_event_fake.call_count, 1);
 }
 
 static const Uuid *s_sent_uuid;
@@ -933,5 +929,4 @@ PBL_TEST(event_loop, comm_session) {
 PBL_TEST(event_loop, unhandled_event) {
   prv_run((PebbleEvent){.type = PEBBLE_PROCESS_DEINIT_EVENT});
   pbl_test_assert_eq(s_num_handled, 1);
-  pbl_test_assert_eq(shell_event_loop_handle_event_fake.call_count, 1);
 }

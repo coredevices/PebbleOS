@@ -92,15 +92,6 @@ PBL_TEST_SETUP(event_syscalls) {
   s_event_service_state = (EventServiceInfo){};
 }
 
-PBL_TEST(event_syscalls, subscribe_allowed) {
-  prv_subscribe(PEBBLE_APP_DID_CHANGE_FOCUS_EVENT);
-  pbl_test_assert_eq(s_num_posted_events, 1);
-  pbl_test_assert_eq(s_posted_event.type, PEBBLE_SUBSCRIPTION_EVENT);
-  pbl_test_assert(s_posted_event.subscription.subscribe);
-  pbl_test_assert_eq(s_posted_event.subscription.task, PebbleTask_App);
-  pbl_test_assert_eq(s_posted_event.subscription.event_type, PEBBLE_APP_DID_CHANGE_FOCUS_EVENT);
-}
-
 PBL_TEST(event_syscalls, subscribe_rejected) {
   const PebbleEventType types[] = {
     PEBBLE_CALLBACK_EVENT,

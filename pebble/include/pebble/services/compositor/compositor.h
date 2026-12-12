@@ -3,8 +3,17 @@
 
 #pragma once
 
+#include <pbl/wire/wire.h>
+
+#include <pebble/core/pebble_tasks.h>
 #include <pebble/graphics/animation/property_animation.h>
 #include <pebble/graphics/ui/window.h>
+
+//! The app is about to gain or lose the input focus, data is whether it will have it.
+PBL_WIRE_CHANNEL_DECLARE(app_will_focus_chan);
+
+//! The app gained or lost the screen to a modal, data is whether it is in focus.
+PBL_WIRE_CHANNEL_DECLARE(app_did_focus_chan);
 
 /**
  * @defgroup services_compositor Compositor
