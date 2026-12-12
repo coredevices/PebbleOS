@@ -96,6 +96,8 @@ PBL_SYSCALL(bool, system_theme_is_system_ui) {
 //! Effective dark mode, kept up to date by the dark mode updater
 static bool s_dark_mode;
 
+PBL_WIRE_USER_CHANNEL_DEFINE(dark_mode_chan);
+
 void system_theme_set_dark_mode(bool dark_mode) {
   s_dark_mode = dark_mode;
 }

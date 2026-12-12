@@ -2,10 +2,11 @@
 /* SPDX-License-Identifier: Apache-2.0 */
 
 #include <pbl/kernel/time.h>
+#include <pbl/wire/wire.h>
 
 #include <pbl_test.h>
-#include <pebble/core/events.h>
 #include <pebble/shell/prefs.h>
+#include <pebble/shell/system_theme.h>
 #include <shell/normal/dark_mode_updater.h>
 
 // Fakes
@@ -32,8 +33,10 @@ void system_theme_set_dark_mode(bool dark_mode) {
 
 static int s_num_events;
 
-void event_put(PebbleEvent *event) {
-  pbl_test_assert_eq(event->type, PEBBLE_DARK_MODE_CHANGE_EVENT);
+struct pbl_wire_channel dark_mode_chan;
+
+void pbl_wire_publish(struct pbl_wire_channel *subscribers, void *data) {
+  pbl_test_assert_ptr_eq(subscribers, &dark_mode_chan);
   s_num_events++;
 }
 

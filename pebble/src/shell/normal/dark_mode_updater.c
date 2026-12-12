@@ -6,12 +6,11 @@
 #include <pbl/kernel/work.h>
 #include <pbl/util/units.h>
 
-#include <pebble/core/events.h>
 #include <pebble/services/clock.h>
 #include <pebble/shell/prefs.h>
 #include <pebble/shell/system_theme.h>
 
-//! Last state announced with PEBBLE_DARK_MODE_CHANGE_EVENT
+//! Last state announced to dark_mode_chan
 static bool s_is_dark;
 
 static struct pbl_wallclock_work s_minute_timer;
@@ -48,10 +47,7 @@ static void prv_update(void) {
   }
   s_is_dark = is_dark;
   system_theme_set_dark_mode(is_dark);
-  PebbleEvent event = {
-    .type = PEBBLE_DARK_MODE_CHANGE_EVENT,
-  };
-  event_put(&event);
+  pbl_wire_publish(&dark_mode_chan, nullptr);
 }
 
 static void prv_minute_callback(struct pbl_work *work) {

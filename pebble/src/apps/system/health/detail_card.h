@@ -6,10 +6,12 @@
 #include "data.h"
 #include "progress.h"
 
+#include <pbl/wire/wire.h>
+
 #include <pebble/applib/app_timer.h>
-#include <pebble/applib/event_service_client.h>
 #include <pebble/applib/graphics/gdraw_command_image.h>
 #include <pebble/applib/platform.h>
+#include <pebble/core/pebble_tasks.h>
 #include <pebble/graphics/fonts/fonts.h>
 #include <pebble/ui/ui.h>
 
@@ -94,7 +96,8 @@ typedef struct HealthDetailCard {
   Layer page_dots_layer;
 
   GColor bg_color;
-  EventServiceInfo dark_mode_event_info; //!< Only subscribed if the background follows the theme
+  struct pbl_wire_subscriber
+      dark_mode_subscriber; //!< Only added if the background follows the theme
 
   int16_t num_headings;
   HealthDetailHeading *headings;
