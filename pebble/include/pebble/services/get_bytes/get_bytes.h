@@ -3,6 +3,10 @@
 
 #pragma once
 
+#include <pbl/wire/wire.h>
+
+#include <pebble/core/pebble_tasks.h>
+
 /**
  * @defgroup services_get_bytes Get bytes
  * @ingroup services
@@ -43,5 +47,12 @@ typedef enum {
   /** The object is corrupted. */
   GET_BYTES_CORRUPTED = 4,
 } GetBytesInfoErrorCode;
+
+/**
+ * @brief Published when a transfer starts and ends.
+ *
+ * The data is a @c bool, cast through @c uintptr_t, true while a transfer runs.
+ */
+PBL_WIRE_CHANNEL_DECLARE(get_bytes_chan);
 
 /** @} */

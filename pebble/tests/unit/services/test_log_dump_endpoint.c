@@ -13,7 +13,7 @@
 
 #include <fff.h>
 #include <pbl_test.h>
-#include <pebble/core/events.h>
+#include <pebble/services/log_dump_endpoint.h>
 
 extern const struct pbl_pp_endpoint pbl_pp_endpoint_0x07d2;
 
@@ -36,7 +36,7 @@ static const struct pbl_log_backend_api s_flash_api;
 PBL_LOG_BACKEND_DEFINE(flash, s_flash_api, 0, true);
 
 static bool s_flash_enabled_during_dump;
-static PebbleEvent s_events[4];
+static bool s_events[4];
 static int s_num_events;
 static uint8_t s_lines[256];
 static size_t s_lines_len;
@@ -51,9 +51,10 @@ void pbl_log_backend_disable(const struct pbl_log_backend *backend) {
   backend->state->enabled = false;
 }
 
-void event_put(PebbleEvent *event) {
+void pbl_wire_publish(struct pbl_wire_channel *chan, void *data) {
+  pbl_test_assert(chan == &log_dump_chan);
   pbl_test_assert_lt(s_num_events, (int)PBL_ARRAY_SIZE(s_events));
-  s_events[s_num_events++] = *event;
+  s_events[s_num_events++] = (bool)(uintptr_t)data;
 }
 
 bool pbl_pp_send_buffer_write(struct pbl_pp_send_buffer *sb, const uint8_t *data, size_t length) {
@@ -153,10 +154,9 @@ PBL_TEST(log_dump_endpoint, dump_generation) {
   pbl_test_assert_eq(pbl_pp_session_set_responsiveness_fake.arg2_val, PBL_BT_RESPONSE_TIME_MAX);
 
   pbl_test_assert_eq(s_num_events, 2);
-  pbl_test_assert_eq(s_events[0].type, PEBBLE_GATHER_DEBUG_INFO_EVENT);
-  pbl_test_assert_eq(s_events[0].debug_info.source, DebugInfoSourceFWLogs);
-  pbl_test_assert_eq(s_events[0].debug_info.state, DebugInfoStateStarted);
-  pbl_test_assert_eq(s_events[1].debug_info.state, DebugInfoStateFinished);
+  // In progress, then done
+  pbl_test_assert(s_events[0]);
+  pbl_test_assert(!s_events[1]);
 }
 
 PBL_TEST(log_dump_endpoint, dump_current_and_previous) {
