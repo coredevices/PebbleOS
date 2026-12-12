@@ -6,6 +6,7 @@ pebble_unit_test(test_music
   SOURCES
     pebble/src/applib/graphics/gbitmap_sequence.c
     pebble/src/applib/graphics/gdraw_command.c
+    pebble/src/applib/graphics/gdraw_command_sdk.c
     pebble/src/applib/graphics/gdraw_command_frame.c
     pebble/src/applib/graphics/gdraw_command_image.c
     pebble/src/applib/graphics/gdraw_command_list.c
