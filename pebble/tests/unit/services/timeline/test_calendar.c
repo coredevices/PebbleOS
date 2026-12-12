@@ -44,12 +44,16 @@ const TimelineEventImpl *timeline_peek_get_event_service(void) {
 // Helpers
 ////////////////////////////////////////////////////////////////
 static bool s_in_calendar_event = false;
+static int s_calendar_notify_count;
+
+void observers_notify(struct observers *observers, void *data) {
+  if (observers == &calendar_observers) {
+    s_calendar_notify_count++;
+    s_in_calendar_event = calendar_event_is_ongoing();
+  }
+}
 
 static bool prv_get_calendar_ongoing(void) {
-  PebbleEvent event = fake_event_get_last();
-  if (event.type == PEBBLE_CALENDAR_EVENT) {
-    s_in_calendar_event = event.calendar.is_event_ongoing;
-  }
   return s_in_calendar_event;
 }
 
@@ -176,6 +180,7 @@ static TimelineItem item6 = {
 
 PBL_TEST_SETUP(calendar) {
   s_in_calendar_event = false;
+  s_calendar_notify_count = 0;
   pbl_realtime_set(0);
   fake_event_init();
   pin_db_init();
@@ -192,18 +197,18 @@ PBL_TEST_TEARDOWN(calendar) {
 
 PBL_TEST(calendar, no_events) {
   timeline_event_init();
-  pbl_test_assert_eq(fake_event_get_count(), 1);
+  pbl_test_assert_eq(s_calendar_notify_count, 1);
   pbl_test_assert(!prv_get_calendar_ongoing());
   pbl_test_assert_ptr_eq(fake_work_get_next(), nullptr);
 }
 
 PBL_TEST(calendar, init_with_future_event) {
   timeline_event_init();
-  pbl_test_assert_eq(fake_event_get_count(), 1);
+  pbl_test_assert_eq(s_calendar_notify_count, 1);
 
   pbl_test_assert(timeline_add(&item1));
   timeline_event_handle_blobdb_event();
-  pbl_test_assert_eq(fake_event_get_count(), 2);
+  pbl_test_assert_eq(s_calendar_notify_count, 2);
   pbl_test_assert(!prv_get_calendar_ongoing());
   pbl_test_assert(fake_work_get_next() != nullptr);
   pbl_test_assert_eq(10 * 60, fake_work_timeout_ms(fake_work_get_next()) / 1000);
@@ -211,21 +216,21 @@ PBL_TEST(calendar, init_with_future_event) {
 
 PBL_TEST(calendar, handle_future_event_added_and_removed) {
   timeline_event_init();
-  pbl_test_assert_eq(fake_event_get_count(), 1);
+  pbl_test_assert_eq(s_calendar_notify_count, 1);
   pbl_test_assert(!prv_get_calendar_ongoing());
   pbl_test_assert_ptr_eq(fake_work_get_next(), nullptr);
   pbl_test_assert_ptr_eq(fake_work_get_next(), nullptr);
 
   pbl_test_assert(timeline_add(&item1));
   timeline_event_handle_blobdb_event();
-  pbl_test_assert_eq(fake_event_get_count(), 2);
+  pbl_test_assert_eq(s_calendar_notify_count, 2);
   pbl_test_assert(!prv_get_calendar_ongoing());
   pbl_test_assert(fake_work_get_next() != nullptr);
   pbl_test_assert_eq(10 * 60, fake_work_timeout_ms(fake_work_get_next()) / 1000);
 
   pbl_test_assert(timeline_remove(&item1.header.id));
   timeline_event_handle_blobdb_event();
-  pbl_test_assert_eq(fake_event_get_count(), 3);
+  pbl_test_assert_eq(s_calendar_notify_count, 3);
   pbl_test_assert(!prv_get_calendar_ongoing());
   pbl_test_assert_ptr_eq(fake_work_get_next(), nullptr);
 }
@@ -236,7 +241,7 @@ PBL_TEST(calendar, init_with_ongoing_event) {
   pbl_realtime_set(15 * 60);
 
   timeline_event_init();
-  pbl_test_assert_eq(fake_event_get_count(), 1);
+  pbl_test_assert_eq(s_calendar_notify_count, 1);
   pbl_test_assert(prv_get_calendar_ongoing());
   pbl_test_assert(fake_work_get_next() != nullptr);
   pbl_test_assert_eq(5 * 60, fake_work_timeout_ms(fake_work_get_next()) / 1000);
@@ -245,21 +250,21 @@ PBL_TEST(calendar, init_with_ongoing_event) {
 PBL_TEST(calendar, handle_ongoing_event_added_and_removed) {
   pbl_realtime_set(15 * 60);
   timeline_event_init();
-  pbl_test_assert_eq(fake_event_get_count(), 1);
+  pbl_test_assert_eq(s_calendar_notify_count, 1);
   pbl_test_assert(!prv_get_calendar_ongoing());
   pbl_test_assert_ptr_eq(fake_work_get_next(), nullptr);
   pbl_test_assert_ptr_eq(fake_work_get_next(), nullptr);
 
   pbl_test_assert(timeline_add(&item1));
   timeline_event_handle_blobdb_event();
-  pbl_test_assert_eq(fake_event_get_count(), 2);
+  pbl_test_assert_eq(s_calendar_notify_count, 2);
   pbl_test_assert(prv_get_calendar_ongoing());
   pbl_test_assert(fake_work_get_next() != nullptr);
   pbl_test_assert_eq(5 * 60, fake_work_timeout_ms(fake_work_get_next()) / 1000);
 
   pbl_test_assert(timeline_remove(&item1.header.id));
   timeline_event_handle_blobdb_event();
-  pbl_test_assert_eq(fake_event_get_count(), 3);
+  pbl_test_assert_eq(s_calendar_notify_count, 3);
   pbl_test_assert(!prv_get_calendar_ongoing());
   pbl_test_assert_ptr_eq(fake_work_get_next(), nullptr);
 }
@@ -270,7 +275,7 @@ PBL_TEST(calendar, init_with_past_event) {
   pbl_realtime_set(30 * 60);
 
   timeline_event_init();
-  pbl_test_assert_eq(fake_event_get_count(), 1);
+  pbl_test_assert_eq(s_calendar_notify_count, 1);
   pbl_test_assert(!prv_get_calendar_ongoing());
   pbl_test_assert_ptr_eq(fake_work_get_next(), nullptr);
   pbl_test_assert_ptr_eq(fake_work_get_next(), nullptr);
@@ -279,20 +284,20 @@ PBL_TEST(calendar, init_with_past_event) {
 PBL_TEST(calendar, handle_past_event_added_and_removed) {
   pbl_realtime_set(30 * 60);
   timeline_event_init();
-  pbl_test_assert_eq(fake_event_get_count(), 1);
+  pbl_test_assert_eq(s_calendar_notify_count, 1);
   pbl_test_assert(!prv_get_calendar_ongoing());
   pbl_test_assert_ptr_eq(fake_work_get_next(), nullptr);
   pbl_test_assert_ptr_eq(fake_work_get_next(), nullptr);
 
   pbl_test_assert(timeline_add(&item1));
   timeline_event_handle_blobdb_event();
-  pbl_test_assert_eq(fake_event_get_count(), 2);
+  pbl_test_assert_eq(s_calendar_notify_count, 2);
   pbl_test_assert(!prv_get_calendar_ongoing());
   pbl_test_assert_ptr_eq(fake_work_get_next(), nullptr);
 
   pbl_test_assert(timeline_remove(&item1.header.id));
   timeline_event_handle_blobdb_event();
-  pbl_test_assert_eq(fake_event_get_count(), 3);
+  pbl_test_assert_eq(s_calendar_notify_count, 3);
   pbl_test_assert(!prv_get_calendar_ongoing());
   pbl_test_assert_ptr_eq(fake_work_get_next(), nullptr);
 }
@@ -308,42 +313,42 @@ PBL_TEST(calendar, timer_test) {
   timeline_event_handle_blobdb_event();
 
   timeline_event_init();
-  pbl_test_assert_eq(fake_event_get_count(), 1);
+  pbl_test_assert_eq(s_calendar_notify_count, 1);
   pbl_test_assert(!prv_get_calendar_ongoing());
   pbl_test_assert(fake_work_get_next() != nullptr);
   pbl_test_assert_eq(10 * 60, fake_work_timeout_ms(fake_work_get_next()) / 1000);
 
   pbl_realtime_set(10 * 60);
   fake_work_fire(fake_work_get_next());
-  pbl_test_assert_eq(fake_event_get_count(), 2);
+  pbl_test_assert_eq(s_calendar_notify_count, 2);
   pbl_test_assert(prv_get_calendar_ongoing());
   pbl_test_assert(fake_work_get_next() != nullptr);
   pbl_test_assert_eq(10 * 60, fake_work_timeout_ms(fake_work_get_next()) / 1000);
 
   pbl_realtime_set(20 * 60);
   fake_work_fire(fake_work_get_next());
-  pbl_test_assert_eq(fake_event_get_count(), 3);
+  pbl_test_assert_eq(s_calendar_notify_count, 3);
   pbl_test_assert(prv_get_calendar_ongoing());
   pbl_test_assert(fake_work_get_next() != nullptr);
   pbl_test_assert_eq(15 * 60, fake_work_timeout_ms(fake_work_get_next()) / 1000);
 
   pbl_realtime_set(35 * 60);
   fake_work_fire(fake_work_get_next());
-  pbl_test_assert_eq(fake_event_get_count(), 4);
+  pbl_test_assert_eq(s_calendar_notify_count, 4);
   pbl_test_assert(!prv_get_calendar_ongoing());
   pbl_test_assert(fake_work_get_next() != nullptr);
   pbl_test_assert_eq(65 * 60, fake_work_timeout_ms(fake_work_get_next()) / 1000);
 
   pbl_realtime_set(100 * 60);
   fake_work_fire(fake_work_get_next());
-  pbl_test_assert_eq(fake_event_get_count(), 5);
+  pbl_test_assert_eq(s_calendar_notify_count, 5);
   pbl_test_assert(prv_get_calendar_ongoing());
   pbl_test_assert(fake_work_get_next() != nullptr);
   pbl_test_assert_eq(10 * 60, fake_work_timeout_ms(fake_work_get_next()) / 1000);
 
   pbl_realtime_set(110 * 60);
   fake_work_fire(fake_work_get_next());
-  pbl_test_assert_eq(fake_event_get_count(), 6);
+  pbl_test_assert_eq(s_calendar_notify_count, 6);
   pbl_test_assert(!prv_get_calendar_ongoing());
   pbl_test_assert_ptr_eq(fake_work_get_next(), nullptr);
 }
@@ -354,7 +359,7 @@ PBL_TEST(calendar, handle_non_calendar_pins) {
   timeline_event_handle_blobdb_event();
 
   timeline_event_init();
-  pbl_test_assert_eq(fake_event_get_count(), 1);
+  pbl_test_assert_eq(s_calendar_notify_count, 1);
   pbl_test_assert(!prv_get_calendar_ongoing());
   pbl_test_assert_ptr_eq(fake_work_get_next(), nullptr);
 }
@@ -365,7 +370,7 @@ PBL_TEST(calendar, handle_all_day_pins) {
   timeline_event_handle_blobdb_event();
 
   timeline_event_init();
-  pbl_test_assert_eq(fake_event_get_count(), 1);
+  pbl_test_assert_eq(s_calendar_notify_count, 1);
   pbl_test_assert(!prv_get_calendar_ongoing());
   pbl_test_assert_ptr_eq(fake_work_get_next(), nullptr);
 }

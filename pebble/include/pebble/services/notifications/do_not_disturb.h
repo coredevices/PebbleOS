@@ -228,12 +228,8 @@ void do_not_disturb_handle_clock_change(void);
  */
 void do_not_disturb_handle_pref_synced(void);
 
-/**
- * @brief Re-evaluate smart DND after a calendar event.
- *
- * @param e Calendar event.
- */
-void do_not_disturb_handle_calendar_event(PebbleCalendarEvent *e);
+/** @brief Re-evaluate smart DND after a change of ongoing calendar events. */
+void do_not_disturb_handle_calendar_change(void);
 
 /** @brief Push the manual DND toggle prompt, which sets manual DND to the opposite state. */
 void do_not_disturb_manual_toggle_with_dialog(void);

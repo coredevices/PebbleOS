@@ -30,6 +30,7 @@
 #include <pebble/services/music_endpoint.h>
 #include <pebble/services/notifications/do_not_disturb.h>
 #include <pebble/services/stationary.h>
+#include <pebble/services/timeline/calendar.h>
 #include <pebble/services/timeline/event.h>
 #include <pebble/shell/normal/app_idle_timeout.h>
 #include <pebble/shell/normal/battery_ui.h>
@@ -78,6 +79,15 @@ static void prv_alarm_went_off(void *data, void *context) {
 static struct observer s_alarm_observer = {
   .observers = &alarm_observers,
   .fn = prv_alarm_went_off,
+};
+
+static void prv_calendar_changed(void *data, void *context) {
+  do_not_disturb_handle_calendar_change();
+}
+
+static struct observer s_calendar_observer = {
+  .observers = &calendar_observers,
+  .fn = prv_calendar_changed,
 };
 
 static void prv_workout_changed(void *data, void *context) {
@@ -150,6 +160,7 @@ void shell_event_loop_init(void) {
   shell_prefs_init();
   observer_add(&s_battery_state_observer);
   observer_add(&s_alarm_observer);
+  observer_add(&s_calendar_observer);
   observer_add(&s_workout_observer);
   observer_add(&s_dnd_observer);
   observer_add(&s_comm_session_observer);
@@ -186,10 +197,6 @@ void shell_event_loop_handle_event(PebbleEvent *e) {
     case PEBBLE_SYS_NOTIFICATION_EVENT:
       // This handles incoming Notifications and actions on Notifications and Reminders
       notification_window_handle_notification(&e->sys_notification);
-      return;
-
-    case PEBBLE_CALENDAR_EVENT:
-      do_not_disturb_handle_calendar_event(&e->calendar);
       return;
 
     case PEBBLE_TIMELINE_PEEK_EVENT:

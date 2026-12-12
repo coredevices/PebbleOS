@@ -358,7 +358,7 @@ void do_not_disturb_handle_pref_synced(void) {
   prv_try_update_schedule_mode_callback(false);
 }
 
-void do_not_disturb_handle_calendar_event(PebbleCalendarEvent *e) {
+void do_not_disturb_handle_calendar_change(void) {
   prv_do_update();
 }
 
