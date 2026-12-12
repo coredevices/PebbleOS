@@ -208,8 +208,18 @@ int pin_db_each(TimelineItemStorageEachCallback each, void *data) {
   return 0;
 }
 
-void event_put(PebbleEvent *event) {
-  s_num_alarm_events_put++;
+PBL_ITERABLE_SECTION_DECLARE(const struct pbl_wire__static_subscriber, wire_subs);
+
+//! Counts the alarm notifications and runs build-time subscribers at once.
+void pbl_wire_publish(struct pbl_wire_channel *chan, void *data) {
+  if ((chan == &alarm_chan) || (chan == &alarm_updated_chan)) {
+    s_num_alarm_events_put++;
+  }
+  PBL_ITERABLE_SECTION_FOREACH(const struct pbl_wire__static_subscriber, wire_subs, l) {
+    if (l->chan == chan) {
+      l->fn(data, l->context);
+    }
+  }
 }
 
 PBL_WIRE_CHANNEL_DEFINE(language_pack_chan);
