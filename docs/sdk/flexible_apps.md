@@ -29,6 +29,10 @@ built, and is for those watches only.
 A flexible project builds with CMake; `pebble convert-project` ports a
 `wscript`.
 
+It builds an app bundle, `<project>.pbb`, in place of a pbw. That is what is
+published: the app store makes the pbw for each watch out of it, and
+`pebble install` does so for the watch at hand ({doc}`platforms`).
+
 ## What the build tells you, and what it does not
 
 A flexible binary is compiled without `PBL_DISPLAY_WIDTH`,

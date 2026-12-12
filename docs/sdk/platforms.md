@@ -365,11 +365,48 @@ or 180x180 on Gabbro) fills the display, as it always has. No other
 platform does that. A round display only shows the sizes that have a row
 table: its own and 180x180.
 
+## The app bundle
+
+A flexible project builds an app bundle, `<project>.pbb`, not a pbw. It is
+a zip of the same directories a pbw has, one per binary with its manifest,
+resources and resource packs, beside `appinfo.json` and the JS, and a
+`bundle.json` at its root that lists them:
+
+```json
+{
+  "formatVersion": 1,
+  "binaries": [
+    {
+      "directory": "any",
+      "platform": { "name": "any", "flexible": true, "display": { "shape": "any", "color": "any", "maxWidth": 512, "maxHeight": 512 }, "requires": [], "limits": { "app_memory": 65536 } },
+      "resources": "app_resources.pbpack",
+      "resourcePacks": [
+        { "name": "app_resources~200w.pbpack", "minWidth": 200, "minHeight": 0 }
+      ]
+    },
+    { "directory": "basalt", "platform": { "name": "basalt" }, "resources": "app_resources.pbpack" }
+  ]
+}
+```
+
+`platform` is that of the directory's manifest, and a pack says what display
+it is for as it does there. A binary with a worker has `"worker": true`.
+
+A bundle is not installed as it is. Whatever has the bundle and knows the
+watch, the app store or `pebble-tool`, picks the binary and the resource
+pack for it by the rule below and makes a pbw of them, which is what the
+phone app is given. So the rule is applied where the bundle is, and what
+installs a pbw needs to know neither flexible binaries nor resource packs.
+The native simulator takes a bundle as it takes a pbw.
+
+A reader refuses a `formatVersion` it does not know.
+
 ## Which binary a watch runs
 
-Whatever installs a pbw, the phone app or `pebble-tool`, picks one of its
-binaries for the watch. It compares what the watch says of its platform
-with what each directory's manifest says, by one rule.
+Whatever makes the pbw for a watch out of an app bundle, or installs a pbw
+with more than one binary, picks one of the binaries for the watch. It
+compares what the watch says of its platform with what each directory's
+manifest says, by one rule.
 
 A binary **fits** a watch when
 

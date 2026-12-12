@@ -14,6 +14,10 @@ import zipfile
 import stm32_crc
 
 MANIFEST_VERSION = 2
+# An app bundle is not installed as it is: what serves it makes the pbw for a
+# watch out of it, by the index at its root.
+APP_BUNDLE_INDEX = "bundle.json"
+APP_BUNDLE_FORMAT_VERSION = 1
 BUNDLE_PREFIX = "bundle"
 
 
@@ -63,6 +67,8 @@ class PebbleBundle:
         self.has_jstooling = False
         # Loose files written under their own path in the bundle: arcname -> path on disk
         self.named_files = {}
+        # An app bundle (.pbb) lists its binaries in a bundle.json at its root.
+        self.index = False
 
     def add_firmware(
         self,
@@ -284,6 +290,31 @@ class PebbleBundle:
         self.named_files[arcname] = path
         return True
 
+    def app_bundle_index(self):
+        """What an app bundle holds: each binary's directory, what the watch it
+        is for is like and its resource packs, so that whoever serves the
+        bundle picks the files for a watch without opening the directories."""
+        binaries = []
+        for f in self.bundle_files:
+            if not isinstance(f, PebbleBundle):
+                continue
+            manifest = f.bundle_manifest
+            binary = {"directory": f.subfolder}
+            if "platform" in manifest:
+                binary["platform"] = manifest["platform"]
+            if "worker" in manifest:
+                binary["worker"] = True
+            if "resources" in manifest:
+                binary["resources"] = manifest["resources"]["name"]
+                packs = manifest.get("resourcePacks")
+                if packs:
+                    keys = ("name", "minWidth", "minHeight", "shape", "color")
+                    binary["resourcePacks"] = [
+                        {k: pack[k] for k in keys if k in pack} for pack in packs
+                    ]
+            binaries.append(binary)
+        return {"formatVersion": APP_BUNDLE_FORMAT_VERSION, "binaries": binaries}
+
     def write(self, out_path=None, verbose=False):
         if not (self.has_firmware or self.has_watchapp or self.named_files):
             raise RuntimeError("Bundle must contain either a firmware or watchapp")
@@ -310,6 +341,9 @@ class PebbleBundle:
 
             for arcname, path in self.named_files.items():
                 z.write(path, arcname)
+
+            if self.index:
+                z.writestr(APP_BUNDLE_INDEX, json.dumps(self.app_bundle_index()))
 
             # Without a binary there is nothing for a manifest to describe; a root manifest.json
             # would read as an aplite build.
@@ -363,7 +397,14 @@ def make_firmware_bundle(
 
 
 def make_watchapp_bundle(
-    timestamp, appinfo, binaries, js, outfile=None, verbose=False, named_files=None
+    timestamp,
+    appinfo,
+    binaries,
+    js,
+    outfile=None,
+    verbose=False,
+    named_files=None,
+    index=False,
 ):
     """Makes a pbw for an watch app, which includes a firmware, a resource
     pack and optionally a list of javascript files.
@@ -391,8 +432,10 @@ def make_watchapp_bundle(
     outfile -- path to write the pbw to
     named_files -- (optional) {path in the pbw: path on disk} of loose files, such as a plugin
         script or a bundled config page. With these, a bundle needs no binaries: a plugin-only pbw.
+    index -- make an app bundle (.pbb): the same files, listed in a bundle.json
     """
     bundle = PebbleBundle()
+    bundle.index = index
 
     appinfo_path = os.path.expanduser(appinfo)
     bundle.add_appinfo(appinfo_path)
