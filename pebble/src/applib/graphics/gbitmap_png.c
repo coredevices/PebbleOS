@@ -6,6 +6,7 @@
 #include <applib/applib_malloc.auto.h>
 #include <pebble/applib/app_logging.h>
 #include <pebble/applib/graphics/gbitmap_png.h>
+#include <pebble/gdraw/alloc.h>
 #include <pebble/syscall/syscall.h>
 
 #define PNG_DECODE_ERROR "PNG decoding failed"
@@ -140,7 +141,7 @@ bool gbitmap_init_with_png_data(GBitmap *bitmap, const uint8_t *data, size_t dat
     for (uint32_t i = 0; i < width * height; i++) {
       upng_buffer[i] = palette[upng_buffer[i]].argb; // De-palettize the image data
     }
-    applib_free(palette); // Free the palette to avoid storing it as part of GBitmap
+    gdraw_free(palette); // Free the palette to avoid storing it as part of GBitmap
     palette = nullptr;
   }
 
@@ -160,7 +161,7 @@ cleanup:
   if (!retval) {
     // bitmap init failed, free palette
     APP_LOG(APP_LOG_LEVEL_ERROR, PNG_LOAD_ERROR);
-    applib_free(palette);
+    gdraw_free(palette);
   }
 
   // we are keeping the image data to avoid copying it
@@ -181,7 +182,7 @@ static uint16_t prv_gbitmap_png_create_palette_for_grayscale(upng_t *upng, GColo
 
   // Palette will be size required to hold count of shades of gray
   palette_entries = 0x1 << bpp;
-  GColor8 *palette = (GColor8 *)applib_malloc(palette_entries * sizeof(GColor8));
+  GColor8 *palette = (GColor8 *)gdraw_malloc(palette_entries * sizeof(GColor8));
   if (!palette) {
     return 0;
   }
@@ -227,7 +228,7 @@ static uint16_t prv_gbitmap_png_create_palette_for_color(upng_t *upng, GColor8 *
   // To make palette entries consistent with PBI, pad to the bitdepth number of colors
   uint32_t padded_palette_size = (1 << upng_get_bpp(upng));
 
-  GColor8 *palette = (GColor8 *)applib_malloc(padded_palette_size * sizeof(GColor8));
+  GColor8 *palette = (GColor8 *)gdraw_malloc(padded_palette_size * sizeof(GColor8));
   if (palette == nullptr) {
     return 0;
   }

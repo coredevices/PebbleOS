@@ -1,10 +1,10 @@
 /* SPDX-FileCopyrightText: 2024 Google LLC */
 /* SPDX-License-Identifier: Apache-2.0 */
 
-#include <applib/applib_malloc.auto.h>
 #include <pebble/applib/applib_resource_private.h>
 #include <pebble/applib/graphics/gdraw_command_image.h>
 #include <pebble/applib/graphics/gdraw_command_private.h>
+#include <pebble/gdraw/alloc.h>
 #include <pebble/syscall/syscall.h>
 
 GDrawCommandImage *gdraw_command_image_create_with_resource(uint32_t resource_id) {
@@ -49,7 +49,7 @@ GDrawCommandImage *gdraw_command_image_clone(GDrawCommandImage *image) {
 
   // potentially extracting into a generic task_ptrdup(void *, size_t)
   size_t size = gdraw_command_image_get_data_size(image);
-  GDrawCommandImage *result = applib_malloc(size);
+  GDrawCommandImage *result = gdraw_malloc(size);
   if (result) {
     memcpy(result, image, size);
   }

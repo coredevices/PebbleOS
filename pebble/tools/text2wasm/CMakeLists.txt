@@ -53,6 +53,7 @@ add_executable(pebble_renderer
   "${PEBBLEOS_ROOT}/pebble/tests/unit/support/stubs/default/app_state.c"
   "${PEBBLEOS_ROOT}/pebble/tests/unit/support/stubs/default/applib_resource.c"
   "${PEBBLEOS_ROOT}/pebble/tests/unit/support/stubs/default/compiled_with_legacy2_sdk.c"
+  "${PEBBLEOS_ROOT}/pebble/tests/unit/support/stubs/default/gdraw_alloc.c"
   "${PEBBLEOS_ROOT}/tests/unit/support/stubs/default/heap.c"
   "${PEBBLEOS_ROOT}/tests/unit/support/stubs/default/logging.c"
   "${PEBBLEOS_ROOT}/pebble/tests/unit/support/stubs/default/app_log.c"

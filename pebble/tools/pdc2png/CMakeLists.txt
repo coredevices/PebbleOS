@@ -38,6 +38,7 @@ add_executable(pdc2png
   ${PBL_BASE}/lib/util/time.c
   ${PBL_BASE}/lib/util/trig.c
   ${PBL_BASE}/pebble/tests/unit/support/stubs/default/app_state.c
+  ${PBL_BASE}/pebble/tests/unit/support/stubs/default/gdraw_alloc.c
   ${PBL_BASE}/pebble/tests/unit/support/stubs/default/applib_resource.c
   ${PBL_BASE}/tests/unit/support/stubs/default/heap.c
   ${PBL_BASE}/tests/unit/support/stubs/default/logging.c

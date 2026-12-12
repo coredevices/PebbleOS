@@ -5,9 +5,9 @@
 
 #include <pbl/util/trig.h>
 
-#include <applib/applib_malloc.auto.h>
 #include <pebble/applib/graphics/gpath.h>
 #include <pebble/applib/graphics/gpath_builder.h>
+#include <pebble/gdraw/alloc.h>
 
 const int fixedpoint_base = 16;
 
@@ -83,7 +83,7 @@ GPathBuilder *gpath_builder_create(uint32_t max_points) {
   // Allocate enough memory to store all the points - points are stored contiguously with the
   // GPathBuilder structure
   const size_t required_size = sizeof(GPathBuilder) + max_points * sizeof(GPoint);
-  GPathBuilder *result = applib_malloc(required_size);
+  GPathBuilder *result = gdraw_malloc(required_size);
 
   if (!result) {
     return nullptr;
@@ -95,7 +95,7 @@ GPathBuilder *gpath_builder_create(uint32_t max_points) {
 }
 
 void gpath_builder_destroy(GPathBuilder *builder) {
-  applib_free(builder);
+  gdraw_free(builder);
 }
 
 GPath *gpath_builder_create_path(GPathBuilder *builder) {
@@ -113,7 +113,7 @@ GPath *gpath_builder_create_path(GPathBuilder *builder) {
   // Allocate enough memory for both the GPath structure as well as the array of GPoints.
   // Both will be contiguous in memory.
   const size_t size_of_points = num_points * sizeof(GPoint);
-  GPath *result = applib_malloc(sizeof(GPath) + size_of_points);
+  GPath *result = gdraw_malloc(sizeof(GPath) + size_of_points);
 
   if (!result) {
     return nullptr;

@@ -16,6 +16,7 @@
 #include <pebble/applib/graphics/gbitmap_png.h>
 #include <pebble/applib/graphics/graphics.h>
 #include <pebble/applib/graphics/gtypes.h>
+#include <pebble/gdraw/alloc.h>
 #include <pebble/process_state/app_state/app_state.h>
 #include <pebble/syscall/syscall.h>
 
@@ -210,7 +211,7 @@ static GColor *prv_allocate_palette(GBitmapFormat format) {
   GColor *palette = nullptr;
   uint8_t palette_size = gbitmap_get_palette_size(format);
   if (palette_size > 0) {
-    palette = applib_zalloc(palette_size * sizeof(GColor));
+    palette = gdraw_zalloc(palette_size * sizeof(GColor));
   }
   return palette;
 }
@@ -240,7 +241,7 @@ static bool prv_gbitmap_allocate_data_for_size(GBitmap *bitmap, GSize size, GBit
   bitmap->info.format = format;
 
   const size_t data_size = prv_gbitmap_size_for_data(size, format);
-  bitmap->addr = applib_zalloc(data_size);
+  bitmap->addr = gdraw_zalloc(data_size);
   if (bitmap->addr) {
     bitmap->info.is_bitmap_heap_allocated = true;
     return true;
@@ -547,7 +548,7 @@ void gbitmap_set_palette(GBitmap *bitmap, GColor *palette, bool free_on_destroy)
   PBL_ASSERTN(!process_manager_compiled_with_legacy2_sdk());
   if (bitmap && palette) {
     if (gbitmap_get_info(bitmap).is_palette_heap_allocated) {
-      applib_free(bitmap->palette);
+      gdraw_free(bitmap->palette);
     }
     bitmap->palette = palette;
     bitmap->info.is_palette_heap_allocated = free_on_destroy;
@@ -575,7 +576,7 @@ void gbitmap_deinit(GBitmap *bitmap) {
 
   if (!process_manager_compiled_with_legacy2_sdk()) {
     if (gbitmap_get_info(bitmap).is_palette_heap_allocated) {
-      applib_free(bitmap->palette);
+      gdraw_free(bitmap->palette);
     }
     bitmap->palette = nullptr;
   }

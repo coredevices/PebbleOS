@@ -5,9 +5,9 @@
 
 #include <pbl/util/testing.h>
 
-#include <applib/applib_malloc.auto.h>
 #include <pebble/applib/graphics/gdraw_command_list.h>
 #include <pebble/applib/graphics/gdraw_command_private.h>
+#include <pebble/gdraw/alloc.h>
 
 bool gdraw_command_list_copy(void *buffer, size_t buffer_length, GDrawCommandList *src) {
   size_t src_size = gdraw_command_list_get_data_size(src);
@@ -25,7 +25,7 @@ GDrawCommandList *gdraw_command_list_clone(GDrawCommandList *list) {
   }
 
   size_t size = gdraw_command_list_get_data_size(list);
-  GDrawCommandList *result = applib_malloc(size);
+  GDrawCommandList *result = gdraw_malloc(size);
   if (result) {
     memcpy(result, list, size);
   }
@@ -35,7 +35,7 @@ GDrawCommandList *gdraw_command_list_clone(GDrawCommandList *list) {
 
 void gdraw_command_list_destroy(GDrawCommandList *list) {
   if (list) {
-    applib_free(list);
+    gdraw_free(list);
   }
 }
 
@@ -160,12 +160,12 @@ void gdraw_command_list_draw_processed(GContext *ctx, GDrawCommandList *command_
       .list = command_list,
       .processor = processor,
       // malloc because we clear the memory within each iteration of `prv_draw_command_processed`
-      .processed_draw_command = applib_malloc(max_size)
+      .processed_draw_command = gdraw_malloc(max_size)
     };
 
     if (data.processed_draw_command) {
       gdraw_command_list_iterate(command_list, prv_draw_command_processed, &data);
-      applib_free(data.processed_draw_command);
+      gdraw_free(data.processed_draw_command);
     }
   }
 }
@@ -259,7 +259,7 @@ GPoint *gdraw_command_list_collect_points(GDrawCommandList *command_list, bool i
                                           uint16_t *num_points_out) {
   const uint16_t num_points = gdraw_command_list_get_num_points(command_list);
   const size_t max_bytes = num_points * sizeof(GPoint);
-  GPoint *points = applib_malloc(num_points * sizeof(GPoint));
+  GPoint *points = gdraw_malloc(num_points * sizeof(GPoint));
   if (!points) {
     return nullptr;
   }

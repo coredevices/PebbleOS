@@ -7,11 +7,11 @@
 #include <pbl/util/misc.h>
 #include <pbl/util/trig.h>
 
-#include <applib/applib_malloc.auto.h>
 #include <pebble/applib/app_logging.h>
 #include <pebble/applib/graphics/gpath.h>
 #include <pebble/applib/graphics/graphics.h>
 #include <pebble/applib/graphics/graphics_private.h>
+#include <pebble/gdraw/alloc.h>
 
 #define GPATH_ERROR "Unable to allocate memory for GPath call"
 
@@ -40,7 +40,7 @@ GPath *gpath_create(const GPathInfo *init) {
   // we can theoretically add members to the end of the struct, we'll still have to add
   // compatibility flags throughout here to check which size of struct the app is going to pass us
   // through these APIs.
-  GPath *path = applib_malloc(sizeof(GPath));
+  GPath *path = gdraw_malloc(sizeof(GPath));
   if (path) {
     gpath_init(path, init);
   } else {
@@ -50,7 +50,7 @@ GPath *gpath_create(const GPathInfo *init) {
 }
 
 void gpath_destroy(GPath *gpath) {
-  applib_free(gpath);
+  gdraw_free(gpath);
 }
 
 static GPoint rotate_offset_point(const GPointUnaligned *orig, int32_t rotation,
@@ -258,7 +258,7 @@ static void prv_fill_points_with_cb_aa(GContext *ctx, const GPointUnaligned *poi
     return;
   }
 
-  GPointPrecise *rot_points = applib_malloc(num_points * sizeof(GPointPrecise));
+  GPointPrecise *rot_points = gdraw_malloc(num_points * sizeof(GPointPrecise));
   if (!rot_points) {
     return;
   }
@@ -314,9 +314,9 @@ static void prv_fill_points_with_cb_aa(GContext *ctx, const GPointUnaligned *poi
   }
 
   // x-intersections of path segments whose direction is up
-  intersections_up = applib_zalloc(num_points * sizeof(Intersection));
+  intersections_up = gdraw_zalloc(num_points * sizeof(Intersection));
   // x-intersections of path segments whose direction is down
-  intersections_down = applib_zalloc(num_points * sizeof(Intersection));
+  intersections_down = gdraw_zalloc(num_points * sizeof(Intersection));
 
   // If either malloc failed, log message and cleanup
   if (!intersections_up || !intersections_down) {
@@ -435,9 +435,9 @@ static void prv_fill_points_with_cb_aa(GContext *ctx, const GPointUnaligned *poi
   ctx->draw_state.stroke_color = tmp;
 
 cleanup:
-  applib_free(rot_points);
-  applib_free(intersections_up);
-  applib_free(intersections_down);
+  gdraw_free(rot_points);
+  gdraw_free(intersections_up);
+  gdraw_free(intersections_down);
 }
 #endif // PBL_COLOR
 
@@ -449,7 +449,7 @@ static void prv_fill_points_with_cb(GContext *ctx, const GPointUnaligned *points
     return;
   }
 
-  GPoint *rot_points = applib_malloc(num_points * sizeof(GPoint));
+  GPoint *rot_points = gdraw_malloc(num_points * sizeof(GPoint));
   if (!rot_points) {
     APP_LOG(APP_LOG_LEVEL_ERROR, GPATH_ERROR);
     return;
@@ -504,9 +504,9 @@ static void prv_fill_points_with_cb(GContext *ctx, const GPointUnaligned *points
   }
 
   // x-intersections of path segments whose direction is up
-  intersections_up = applib_zalloc(num_points * sizeof(int16_t));
+  intersections_up = gdraw_zalloc(num_points * sizeof(int16_t));
   // x-intersections of path segments whose direction is down
-  intersections_down = applib_zalloc(num_points * sizeof(int16_t));
+  intersections_down = gdraw_zalloc(num_points * sizeof(int16_t));
 
   // If either malloc failed, log message and cleanup
   if (!intersections_up || !intersections_down) {
@@ -582,9 +582,9 @@ static void prv_fill_points_with_cb(GContext *ctx, const GPointUnaligned *points
     }
   }
 cleanup:
-  applib_free(rot_points);
-  applib_free(intersections_up);
-  applib_free(intersections_down);
+  gdraw_free(rot_points);
+  gdraw_free(intersections_up);
+  gdraw_free(intersections_down);
 }
 
 void gpath_draw_filled_with_cb(GContext *ctx, GPath *path, GPathDrawFilledCallback cb,
@@ -603,7 +603,7 @@ void gpath_fill_precise_internal(GContext *ctx, GPointPrecise *points, size_t nu
 
   // Convert precise points to normal points and draw filled path with converted points
   // (no real support for filled paths with GPointPrecise, yet)
-  GPoint *imprecise_points = applib_malloc(sizeof(GPoint) * num_points);
+  GPoint *imprecise_points = gdraw_malloc(sizeof(GPoint) * num_points);
   if (!imprecise_points) {
     APP_LOG(APP_LOG_LEVEL_ERROR, GPATH_ERROR);
     return;
@@ -615,7 +615,7 @@ void gpath_fill_precise_internal(GContext *ctx, GPointPrecise *points, size_t nu
   GPath path = {.num_points = (uint32_t)num_points, .points = imprecise_points};
   gpath_draw_filled(ctx, &path);
 
-  applib_free(imprecise_points);
+  gdraw_free(imprecise_points);
 }
 
 void gpath_draw_outline_precise_internal(GContext *ctx, GPointPrecise *points, size_t num_points,
