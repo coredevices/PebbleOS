@@ -193,6 +193,15 @@ int process_metadata_get_res_bank_num(const PebbleProcessMd *md) {
 }
 
 // The event is on the stack of whoever puts it: keep a copy to look at afterwards
+static int s_fetch_count;
+static AppInstallId s_fetch_id;
+static AppFetchUIArgs *s_fetch_args;
+void app_manager_fetch_app(AppInstallId id, AppFetchUIArgs *fetch_args) {
+  s_fetch_count++;
+  s_fetch_id = id;
+  s_fetch_args = fetch_args;
+}
+
 static PebbleEvent s_event_put__copy;
 static PebbleEvent *s_event_put__event;
 void event_put(PebbleEvent *event) {
@@ -219,6 +228,9 @@ PBL_TEST_SETUP(process_manager) {
   s_app_manager_launch_new_app__callcount = 0;
   s_app_manager_launch_new_app__config = (typeof(s_app_manager_launch_new_app__config)){};
   s_event_put__event = nullptr;
+  s_fetch_count = 0;
+  s_fetch_id = INSTALL_ID_INVALID;
+  s_fetch_args = nullptr;
   s_pbl_msgq_get__interrupted_count = 0;
   s_pbl_msgq_get__event = (PebbleEvent){};
   stub_pebble_tasks_set_current(PebbleTask_Main);
@@ -251,9 +263,8 @@ PBL_TEST(process_manager, stale_cache_entry_is_refetched) {
 
   process_manager_launch_process(&(ProcessLaunchConfig){.id = 1});
 
-  pbl_test_assert(s_event_put__event != nullptr);
-  pbl_test_assert_eq(s_event_put__event->type, PEBBLE_APP_FETCH_REQUEST_EVENT);
-  pbl_test_assert_eq(s_event_put__event->app_fetch_request.id, 1);
+  pbl_test_assert_eq(s_fetch_count, 1);
+  pbl_test_assert_eq(s_fetch_id, 1);
   pbl_test_assert_eq(s_app_manager_launch_new_app__callcount, 0);
 }
 
@@ -267,7 +278,7 @@ PBL_TEST(process_manager, matching_cache_entry_launches) {
 
   process_manager_launch_process(&(ProcessLaunchConfig){.id = 1});
 
-  pbl_test_assert(s_event_put__event == nullptr);
+  pbl_test_assert_eq(s_fetch_count, 0);
   pbl_test_assert_eq(s_app_manager_launch_new_app__callcount, 1);
 }
 
@@ -298,9 +309,8 @@ PBL_TEST(process_manager, requested_kill_survives_a_fetch) {
   process_manager_launch_process(
       &(ProcessLaunchConfig){.id = 1, .forcefully = true, .kill_requested = true});
 
-  pbl_test_assert(s_event_put__event != nullptr);
-  pbl_test_assert_eq(s_event_put__event->type, PEBBLE_APP_FETCH_REQUEST_EVENT);
-  const AppFetchUIArgs *fetch_args = s_event_put__event->app_fetch_request.fetch_args;
+  pbl_test_assert_eq(s_fetch_count, 1);
+  const AppFetchUIArgs *fetch_args = s_fetch_args;
   pbl_test_assert(fetch_args != nullptr);
   pbl_test_assert(fetch_args->forcefully);
   pbl_test_assert(fetch_args->kill_requested);

@@ -25,4 +25,7 @@ void services_normal_init(void);
  */
 void services_normal_set_runlevel(RunLevel runlevel);
 
+/** @brief Handle a change of the wall clock time, on Main. */
+void services_normal_handle_time_change(void);
+
 /** @} */

@@ -32,6 +32,7 @@
 #include <pebble/process_management/pebble_process_md.h>
 #include <pebble/process_state/app_state/app_state.h>
 #include <pebble/resource/resource.h>
+#include <pebble/services/app_fetch_endpoint.h>
 #include <pebble/services/app_inbox_service.h>
 #include <pebble/services/app_outbox_service.h>
 #include <pebble/services/compositor/compositor_transitions.h>
@@ -59,6 +60,7 @@
 #include <pebble/shell/system_app_state_machine.h>
 #include <pebble/shell/system_shell.h>
 #include <pebble/syscall/syscall.h>
+#include <pebble/system/panic.h>
 #include <pebble/system/reboot_reason.h>
 
 // FreeRTOS stuff
@@ -750,19 +752,43 @@ static const CompositorTransition *prv_get_transition(const LaunchConfigCommon *
 }
 
 // ---------------------------------------------------------------------------------------------
+struct prv_launch {
+  AppInstallId id;
+  LaunchConfigCommon common;
+  WakeupInfo wakeup;
+};
+
+static void prv_launch_on_main(void *data) {
+  struct prv_launch *launch = data;
+
+  if (!app_install_is_app_running(launch->id)) {
+    process_manager_launch_process(&(ProcessLaunchConfig){
+      .id = launch->id,
+      .common = launch->common,
+#ifdef CONFIG_SHELL_SDK
+      // Dev iteration: when the phone sends AppRunStateStart (typically `pebble install` over
+      // pypkjs), force-kill the current app instead of waiting up to 3 s for a graceful deinit,
+      // which a misbehaving watchface can stall. Flagged as requested so the app manager doesn't
+      // treat the kill as a crash.
+      .forcefully = (launch->common.reason == APP_LAUNCH_PHONE),
+      .kill_requested = (launch->common.reason == APP_LAUNCH_PHONE),
+#endif
+    });
+  }
+  pbl_free(launch);
+}
+
 void app_manager_put_launch_app_event(const AppLaunchEventConfig *config) {
   PBL_ASSERTN(config->id != INSTALL_ID_INVALID);
 
-  PebbleLaunchAppEventExtended *data = pbl_malloc_check(sizeof(PebbleLaunchAppEventExtended));
-  *data = (PebbleLaunchAppEventExtended){.common = config->common};
-  data->common.transition = prv_get_transition(&config->common, config->id);
-
-  PebbleEvent e = {
-    .type = PEBBLE_APP_LAUNCH_EVENT,
-    .launch_app = {.id = config->id, .data = data},
-  };
-
-  event_put(&e);
+  struct prv_launch *launch = pbl_malloc_check(sizeof(*launch));
+  *launch = (struct prv_launch){.id = config->id, .common = config->common};
+  launch->common.transition = prv_get_transition(&config->common, config->id);
+  if ((config->common.reason == APP_LAUNCH_WAKEUP) && (config->common.args != nullptr)) {
+    launch->wakeup = *(const WakeupInfo *)config->common.args;
+    launch->common.args = &launch->wakeup;
+  }
+  main_work_call(prv_launch_on_main, launch);
 }
 
 // ---------------------------------------------------------------------------------------------
@@ -814,19 +840,37 @@ bool app_manager_launch_new_app(const AppLaunchConfig *config) {
 }
 
 // ---------------------------------------------------------------------------------------------
-void app_manager_handle_app_fetch_request_event(const PebbleAppFetchRequestEvent *const evt) {
-  PBL_ASSERTN(evt);
-  if (!evt->with_ui) {
-    return;
+struct prv_fetch {
+  AppInstallId id;
+  AppFetchUIArgs *fetch_args;
+};
+
+static void prv_fetch_on_main(void *data) {
+  const struct prv_fetch *fetch = data;
+
+  if (!launcher_panic_get_current_error()) {
+    AppInstallEntry entry;
+    PBL_ASSERTN(app_install_get_entry_for_install_id(fetch->id, &entry));
+    app_fetch_binaries(&entry.uuid, fetch->id, app_install_entry_has_worker(&entry));
   }
-  const AppFetchUIArgs *const fetch_args = evt->fetch_args;
-  app_manager_launch_new_app(&(AppLaunchConfig){
-    .md = app_fetch_ui_get_app_info(),
-    .common.args = fetch_args,
-    .common.transition = fetch_args->common.transition,
-    .forcefully = fetch_args->forcefully,
-    .kill_requested = fetch_args->kill_requested,
-  });
+
+#if defined(CONFIG_SHELL_NORMAL) || defined(CONFIG_SHELL_SDK)
+  const AppFetchUIArgs *const fetch_args = fetch->fetch_args;
+  if (fetch_args != nullptr) {
+    app_manager_launch_new_app(&(AppLaunchConfig){
+      .md = app_fetch_ui_get_app_info(),
+      .common.args = fetch_args,
+      .common.transition = fetch_args->common.transition,
+      .forcefully = fetch_args->forcefully,
+      .kill_requested = fetch_args->kill_requested,
+    });
+  }
+#endif
+}
+
+void app_manager_fetch_app(AppInstallId id, AppFetchUIArgs *fetch_args) {
+  main_work_call_copy(prv_fetch_on_main, &(struct prv_fetch){.id = id, .fetch_args = fetch_args},
+                      sizeof(struct prv_fetch));
 }
 
 // -----------------------------------------------------------------------------------------

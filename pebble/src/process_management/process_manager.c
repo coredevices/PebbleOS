@@ -290,15 +290,7 @@ void process_manager_launch_process(const ProcessLaunchConfig *config) {
         fetch_args->common.args = &fetch_args->wakeup_info;
       }
 
-      PebbleEvent e = {
-        .type = PEBBLE_APP_FETCH_REQUEST_EVENT,
-        .app_fetch_request = {
-          .id = id,
-          .with_ui = true,
-          .fetch_args = fetch_args,
-        },
-      };
-      event_put(&e);
+      app_manager_fetch_app(id, fetch_args);
       return;
     } else {
       // tell the app cache that we are launching this application.

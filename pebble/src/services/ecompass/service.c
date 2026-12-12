@@ -11,6 +11,7 @@
 
 #include <pebble/applib/accel_service.h>
 #include <pebble/applib/compass_service.h>
+#include <pebble/core/event_loop.h>
 #include <pebble/services/ecompass.h>
 #include <pebble/services/event_service.h>
 #include <pebble/syscall/syscall.h>
@@ -181,7 +182,7 @@ static void prv_accel_for_compass_handler(AccelRawData *d, uint32_t num_samples,
   y /= (int)num_samples;
   z /= (int)num_samples;
 
-  // TODO: could this ever be called in the middle of ecompass_service_handle?
+  // TODO: could this ever be called in the middle of prv_handle_sample?
   // map accel data to NED coordinate system
   s_accel_data.x = y;
   s_accel_data.y = x;
@@ -233,14 +234,14 @@ void ecompass_set_rotated(bool rotated) {
   pbl_mutex_unlock(&s_mag_mutex);
 }
 
+static void prv_handle_sample(struct pbl_work *work);
+static PBL_WORK_DEFINE(s_sample_work, prv_handle_sample);
+
 static void prv_mag_batch_cb(const struct pbl_sensor *sensor, const struct pbl_sensor_batch *batch,
                              void *user_data) {
   int32_t nt[3];
 
   const uint16_t num_frames = pbl_sensor_num_frames(batch, PBL_SENSOR_MAGN);
-  PebbleEvent e = {
-    .type = PEBBLE_ECOMPASS_SERVICE_EVENT,
-  };
 
   if (num_frames == 0U || pbl_sensor_decode(sensor, batch, PBL_SENSOR_SPEC(PBL_SENSOR_MAGN),
                                             1000000000U, num_frames - 1U, 1U, nt) < 0) {
@@ -260,8 +261,7 @@ static void prv_mag_batch_cb(const struct pbl_sensor *sensor, const struct pbl_s
   };
   pbl_mutex_unlock(&s_mag_mutex);
 
-  // event_put() may block on Main, which takes s_mag_mutex: post without it
-  event_put(&e);
+  pbl_work_submit(&main_workq, &s_sample_work);
 }
 
 static const struct pbl_sensor_listener s_mag_listener = {
@@ -298,7 +298,7 @@ void ecompass_service_init(void) {
                      &prv_compass_data_service_stop);
 }
 
-void ecompass_service_handle(void) {
+static void prv_handle_sample(struct pbl_work *work) {
   static int samples_collected = 0;
 
   // Samples are reported for any magnetometer user

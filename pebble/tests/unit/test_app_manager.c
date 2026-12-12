@@ -184,6 +184,14 @@ bool app_install_entry_is_watchface(const AppInstallEntry *entry) {
   return true;
 }
 
+bool app_install_entry_has_worker(const AppInstallEntry *entry) {
+  return false;
+}
+
+bool app_install_is_app_running(AppInstallId id) {
+  return false;
+}
+
 bool app_install_entry_is_hidden(const AppInstallEntry *entry) {
   return false;
 }

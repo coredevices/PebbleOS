@@ -68,25 +68,16 @@ static void prv_app_fetch_launch_app(AppFetchUIData *data) {
     vibes_short_pulse();
   }
 
-  // Allocate and initialize the data that would have been sent to the app originally before the
-  // fetch request.
-  PebbleLaunchAppEventExtended *ext = pbl_malloc_check(sizeof(PebbleLaunchAppEventExtended));
-  *ext = (PebbleLaunchAppEventExtended){
-    .common = data->next_app_args.common,
-    .wakeup = data->next_app_args.wakeup_info
-  };
-  ext->common.transition = compositor_dot_transition_app_fetch_get();
-  if ((data->next_app_args.common.reason == APP_LAUNCH_WAKEUP) &&
-      (data->next_app_args.common.args != nullptr)) {
-    ext->common.args = &data->next_app_args.wakeup_info;
+  // Launch with what was originally sent to the app before the fetch request
+  LaunchConfigCommon common = data->next_app_args.common;
+  common.transition = compositor_dot_transition_app_fetch_get();
+  if ((common.reason == APP_LAUNCH_WAKEUP) && (common.args != nullptr)) {
+    common.args = &data->next_app_args.wakeup_info;
   }
-
-  PebbleEvent launch_event = {
-    .type = PEBBLE_APP_LAUNCH_EVENT,
-    .launch_app = {.id = data->next_app_args.app_id, .data = ext}
-  };
-
-  event_put(&launch_event);
+  app_manager_put_launch_app_event(&(AppLaunchEventConfig){
+    .id = data->next_app_args.app_id,
+    .common = common,
+  });
 }
 
 ///////////////////////////////

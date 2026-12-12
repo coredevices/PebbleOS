@@ -35,10 +35,6 @@ void shell_event_loop_init(void) {
 
 void shell_event_loop_handle_event(PebbleEvent *e) {
   switch (e->type) {
-    case PEBBLE_APP_FETCH_REQUEST_EVENT:
-      app_manager_handle_app_fetch_request_event(&e->app_fetch_request);
-      return;
-
     case PEBBLE_SYS_NOTIFICATION_EVENT:
       notification_window_handle_notification(&e->sys_notification);
       return;

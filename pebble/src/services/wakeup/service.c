@@ -123,20 +123,11 @@ void wakeup_dispatcher_sys_work(void *data) {
   if (!(app_manager_get_current_app_id() == app_id)) {
     // Lookup app, and if installed, launch
     if (app_id != INSTALL_ID_INVALID) {
-      PebbleLaunchAppEventExtended *data = pbl_malloc_check(sizeof(PebbleLaunchAppEventExtended));
-      *data = (PebbleLaunchAppEventExtended){
-        .common.reason = APP_LAUNCH_WAKEUP,
-        .wakeup.wakeup_id = wakeup_id,
-        .wakeup.wakeup_reason = entry.reason,
-      };
-      data->common.args = &data->wakeup;
-
-      PebbleEvent event = {
-        .type = PEBBLE_APP_LAUNCH_EVENT,
-        .launch_app = {.id = app_id, .data = data}
-      };
-
-      event_put(&event);
+      const WakeupInfo wakeup = {.wakeup_id = wakeup_id, .wakeup_reason = entry.reason};
+      app_manager_put_launch_app_event(&(AppLaunchEventConfig){
+        .id = app_id,
+        .common = {.reason = APP_LAUNCH_WAKEUP, .args = &wakeup},
+      });
     }
   } else {
     // If app running, send event

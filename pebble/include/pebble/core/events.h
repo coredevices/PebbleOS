@@ -62,12 +62,10 @@ typedef enum {
   PEBBLE_COMM_SESSION_EVENT,
   PEBBLE_MEDIA_EVENT,
   PEBBLE_TICK_EVENT,
-  PEBBLE_SET_TIME_EVENT,
   PEBBLE_SYS_NOTIFICATION_EVENT,
   PEBBLE_PROCESS_DEINIT_EVENT,
   PEBBLE_PROCESS_KILL_EVENT,
   PEBBLE_PHONE_EVENT,
-  PEBBLE_APP_LAUNCH_EVENT,
   PEBBLE_ALARM_CLOCK_EVENT,
   PEBBLE_BT_STATE_EVENT,
   PEBBLE_BATTERY_STATE_CHANGE_EVENT,
@@ -77,7 +75,6 @@ typedef enum {
   PEBBLE_APP_DID_CHANGE_FOCUS_EVENT,
   PEBBLE_DO_NOT_DISTURB_EVENT,
   PEBBLE_REMOTE_APP_INFO_EVENT,
-  PEBBLE_ECOMPASS_SERVICE_EVENT,
   PEBBLE_COMPASS_DATA_EVENT,
   PEBBLE_PLUGIN_SERVICE_EVENT,
   PEBBLE_WORKER_LAUNCH_EVENT,
@@ -87,7 +84,6 @@ typedef enum {
   PEBBLE_VOICE_SERVICE_EVENT,
   PEBBLE_DICTATION_EVENT,
   PEBBLE_APP_FETCH_EVENT,
-  PEBBLE_APP_FETCH_REQUEST_EVENT,
   PEBBLE_GATHER_DEBUG_INFO_EVENT,
   PEBBLE_REMINDER_EVENT,
   PEBBLE_CALENDAR_EVENT,
@@ -276,16 +272,8 @@ typedef struct PBL_PACKED { // 1 bytes
   enum pbl_pp_remote_os os;
 } PebbleRemoteAppInfoEvent;
 
-//! We need to pass a lot of data to launch an app, more than what would normally fit in a
-//! PebbleEvent. This structure is heap allocated whenever we need to launch an app.
-typedef struct {
-  LaunchConfigCommon common;
-  WakeupInfo wakeup;
-} PebbleLaunchAppEventExtended;
-
-typedef struct PBL_PACKED { // 8 bytes
+typedef struct PBL_PACKED {
   AppInstallId id;
-  PebbleLaunchAppEventExtended *data;
 } PebbleLaunchAppEvent;
 
 typedef struct PBL_PACKED { // 8 bytes
@@ -419,12 +407,6 @@ typedef struct PBL_PACKED { // 6 bytes
   };
 } PebbleAppFetchEvent;
 
-typedef struct PBL_PACKED { // 9 bytes
-  AppInstallId id;
-  bool with_ui;
-  AppFetchUIArgs *fetch_args; //! NULL when with_ui is false, required otherwise
-} PebbleAppFetchRequestEvent;
-
 typedef enum {
   DebugInfoSourceGetBytes,
   DebugInfoSourceFWLogs,
@@ -459,12 +441,6 @@ typedef struct PBL_PACKED { // 9 bytes
 typedef struct PBL_PACKED { // 1 byte
   bool is_event_ongoing;
 } PebbleCalendarEvent;
-
-typedef struct PBL_PACKED { // 9 bytes
-  int utc_time_delta;
-  int gmt_offset_delta;
-  bool dst_changed;
-} PebbleSetTimeEvent;
 
 typedef struct PBL_PACKED { // 6 bytes
   TouchEvent event;
@@ -614,7 +590,6 @@ typedef struct PBL_PACKED PBL_ALIGNED(sizeof(void *)) {
     // TODO: kill these old events
     PebbleBatteryStateChangeEvent battery_state;
     PebbleBatteryConnectionEvent battery_connection;
-    PebbleSetTimeEvent set_time_info;
     PebbleTickEvent clock_tick;
     PebbleAccelTapEvent accel_tap;
     PebbleCompassDataEvent compass_data;
@@ -644,7 +619,6 @@ typedef struct PBL_PACKED PBL_ALIGNED(sizeof(void *)) {
     PebbleVoiceServiceEvent voice_service;
     PebbleDictationEvent dictation;
     PebbleAppFetchEvent app_fetch;
-    PebbleAppFetchRequestEvent app_fetch_request;
     PebbleGatherDebugInfoEvent debug_info;
     PebbleReminderEvent reminder;
     PebbleCalendarEvent calendar;

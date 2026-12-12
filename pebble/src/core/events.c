@@ -332,9 +332,6 @@ static void *prv_buffer_slot(PebbleEvent *event) {
       }
       break;
 
-    case PEBBLE_APP_LAUNCH_EVENT:
-      return &event->launch_app.data;
-
     case PEBBLE_VOICE_SERVICE_EVENT:
       return &event->voice_service.data;
 

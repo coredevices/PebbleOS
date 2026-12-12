@@ -5,6 +5,7 @@
 #include "tz_storage.h"
 
 #include <pbl/analytics/analytics.h>
+#include <pbl/cron/cron.h>
 #include <pbl/i18n/i18n.h>
 #include <pbl/kernel/compiler.h>
 #include <pbl/kernel/syscall.h>
@@ -23,11 +24,16 @@
 #include <pbl/util/time.h>
 #include <pbl/util/units.h>
 
+#include <pebble/core/event_loop.h>
 #include <pebble/core/events.h>
 #include <pebble/services/alarms/alarm.h>
 #include <pebble/services/clock.h>
+#include <pebble/services/light.h>
+#include <pebble/services/notifications/do_not_disturb.h>
+#include <pebble/services/services_normal.h>
 #include <pebble/services/time.h>
 #include <pebble/services/timezone_database.h>
+#include <pebble/services/wakeup.h>
 #include <pebble/shell/prefs.h>
 #include <pebble/syscall/syscall.h>
 
@@ -250,6 +256,57 @@ static void prv_clock_get_timezone_info_from_region_id(int16_t region_id, time_t
 #endif
 }
 
+struct prv_time_change {
+  int utc_time_delta;
+  int gmt_offset_delta;
+  bool dst_changed;
+};
+
+static void prv_time_changed(void *data) {
+#ifdef CONFIG_SERVICE_SERVICES_NORMAL
+  const struct prv_time_change *change = data;
+
+  // The phone and watch time may be out of sync by a second or two (since
+  // we don't account for the time it takes for the request to change the
+  // time to propagate to the watch). Thus only update our alarm time if
+  // the timezone has changed or a 'substantial' time has passed, or DST
+  // state has changed.
+  if (change->gmt_offset_delta != 0 || change->dst_changed ||
+      PBL_ABS(change->utc_time_delta) > 15) {
+    alarm_handle_clock_change();
+    wakeup_handle_significant_clock_change();
+    pbl_cron_handle_clock_change(change->utc_time_delta, change->gmt_offset_delta,
+                                 change->dst_changed);
+  } else {
+    pbl_cron_handle_clock_correction();
+  }
+
+  // Always reschedule wakeup timers on any time change to prevent timers from
+  // firing early/late. Wakeup timers use tick-based relative scheduling, so even
+  // small time changes (or time resets from crashes) can cause significant skew.
+  // This is critical for app wakeup events that must fire at precise times.
+  wakeup_handle_clock_change();
+
+  // TODO: evaluate if these need to change on every time update
+  do_not_disturb_handle_clock_change();
+#ifdef CONFIG_BACKLIGHT_HAS_COLOR
+  light_handle_clock_change();
+#endif
+
+  services_normal_handle_time_change();
+#endif
+}
+
+static void prv_put_time_change(int utc_time_delta, int gmt_offset_delta, bool dst_changed) {
+  main_work_call_copy(prv_time_changed,
+                      &(struct prv_time_change){
+                        .utc_time_delta = utc_time_delta,
+                        .gmt_offset_delta = gmt_offset_delta,
+                        .dst_changed = dst_changed,
+                      },
+                      sizeof(struct prv_time_change));
+}
+
 static TimezoneInfo prv_get_timezone_info_from_data(TimezoneCBData *tz_data) {
   int region_id = -1;
 
@@ -328,15 +385,7 @@ PBL_T_STATIC void prv_update_time_info_and_generate_event(time_t *t, TimezoneInf
 
   PBL_ANALYTICS_SET_SIGNED(utc_offset_s, new_gmt_offset);
 
-  PebbleEvent e = {
-    .type = PEBBLE_SET_TIME_EVENT,
-    .set_time_info = {
-      .utc_time_delta = new_utc_time - orig_utc_time,
-      .gmt_offset_delta = new_gmt_offset - orig_gmt_offset,
-      .dst_changed = false,
-    }
-  };
-  event_put(&e);
+  prv_put_time_change(new_utc_time - orig_utc_time, new_gmt_offset - orig_gmt_offset, false);
 }
 
 static void prv_handle_set_utc_and_timezone_msg(TimezoneCBData *tz_data) {
@@ -447,15 +496,7 @@ PBL_T_STATIC void prv_watch_dst(struct pbl_work *work) {
 #endif
 
   if (is_dst != s_was_dst) {
-    PebbleEvent e = {
-      .type = PEBBLE_SET_TIME_EVENT,
-      .set_time_info = {
-        .utc_time_delta = 0,
-        .gmt_offset_delta = 0,
-        .dst_changed = true,
-      }
-    };
-    event_put(&e);
+    prv_put_time_change(0, 0, true);
     s_was_dst = is_dst;
   }
 }

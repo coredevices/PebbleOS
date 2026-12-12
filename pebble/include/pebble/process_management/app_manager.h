@@ -45,9 +45,9 @@ bool app_manager_is_first_app_launched(void);
 //! May only be called from the Main task
 bool app_manager_launch_new_app(const AppLaunchConfig *config);
 
-//! Handles the PebbleEvent of type PEBBLE_APP_FETCH_REQUEST_EVENT, for example, by launching the
-//! fetched app.
-void app_manager_handle_app_fetch_request_event(const PebbleAppFetchRequestEvent *const evt);
+//! Fetch an app's binaries from the phone, on Main. With @p fetch_args, also show the fetch UI,
+//! which takes ownership of them.
+void app_manager_fetch_app(AppInstallId id, AppFetchUIArgs *fetch_args);
 
 //! Close the currently running app. This will cause the next app in the
 //! system app state machine to automatically get launched.
