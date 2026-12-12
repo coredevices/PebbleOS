@@ -19,7 +19,7 @@ typedef enum GestureEventType {
   GestureEvent_Palm,
 } GestureEventType;
 
-/** @brief Gesture event data, carried in @c PebbleGestureEvent. */
+/** @brief Gesture event data. */
 typedef struct GestureEvent {
   /** Gesture. */
   GestureEventType type : 8;

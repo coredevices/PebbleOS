@@ -2,14 +2,14 @@
 /* SPDX-License-Identifier: Apache-2.0 */
 
 #include <pbl/kernel/fatal.h>
+#include <pbl/wire/wire.h>
 
-#include <pebble/applib/event_service_client.h>
 #include <pebble/applib/touch_service.h>
 #include <pebble/applib/touch_service_private.h>
-#include <pebble/core/events.h>
 #include <pebble/core/pebble_tasks.h>
 #include <pebble/core/system_applib_state.h>
 #include <pebble/process_state/app_state/app_state.h>
+#include <pebble/services/touch/touch.h>
 #include <pebble/syscall/syscall.h>
 
 //! @return the per-task touch service state, or NULL if the current task is
@@ -34,12 +34,12 @@ static TouchServiceState *prv_get_state(void) {
   }
 }
 
-static void prv_handle_touch_event(PebbleEvent *e, void *context) {
+static void prv_handle_touch_event(void *data, void *context) {
   TouchServiceState *state = prv_get_state();
-  if (!state || e->type != PEBBLE_TOUCH_EVENT) {
+  if (!state) {
     return;
   }
-  const TouchEvent touch = e->touch.event;
+  const TouchEvent touch = touch_event_unpack(data);
   // The system slot sees each event first, then the app-facing raw slot.
   if (state->system_handler) {
     state->system_handler(&touch, state->system_context);
@@ -49,19 +49,19 @@ static void prv_handle_touch_event(PebbleEvent *e, void *context) {
   }
 }
 
-//! Bring the shared event-service subscription in line with the slots: keep it
-//! while either slot is occupied, drop it once both are empty.
+//! Bring the shared touch subscriber in line with the slots: keep it while either
+//! slot is occupied, drop it once both are empty.
 static void prv_update_subscription(TouchServiceState *state) {
   const bool want = (state->system_handler != nullptr) || (state->raw_handler != nullptr);
   if (want && !state->subscribed) {
-    state->event_info = (EventServiceInfo){
-      .type = PEBBLE_TOUCH_EVENT,
-      .handler = prv_handle_touch_event,
+    state->subscriber = (struct pbl_wire_subscriber){
+      .chan = &touch_chan,
+      .fn = prv_handle_touch_event,
     };
-    event_service_client_subscribe(&state->event_info);
+    pbl_wire_subscribe(&state->subscriber);
     state->subscribed = true;
   } else if (!want && state->subscribed) {
-    event_service_client_unsubscribe(&state->event_info);
+    pbl_wire_unsubscribe(&state->subscriber);
     state->subscribed = false;
   }
 }

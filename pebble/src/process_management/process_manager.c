@@ -667,7 +667,6 @@ void process_manager_process_cleanup(PebbleTask task) {
 #ifdef CONFIG_SERVICE_TOUCH
   touch_process_cleanup(task);
 #endif
-
   tick_timer_process_cleanup(task);
 
 #ifdef CONFIG_SERVICE_VOICE

@@ -3,8 +3,12 @@
 
 #pragma once
 
-#include <pebble/applib/event_service_client.h>
+#include <stdbool.h>
+
+#include <pbl/wire/wire.h>
+
 #include <pebble/applib/touch_service.h>
+#include <pebble/core/pebble_tasks.h>
 
 //! Per-task state for the applib touch service. Must live in task-accessible
 //! memory (app/kernel state) so syscalls that validate buffers see it
@@ -17,8 +21,8 @@ typedef struct TouchServiceState {
   // Raw slot: the app-facing subscription managed via touch_service_subscribe.
   TouchServiceHandler raw_handler;
   void *raw_context;
-  // A single event-service subscription is shared by both slots.
-  EventServiceInfo event_info;
+  // A single subscriber is shared by both slots.
+  struct pbl_wire_subscriber subscriber;
   bool subscribed;
 } TouchServiceState;
 

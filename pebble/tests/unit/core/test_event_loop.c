@@ -76,6 +76,7 @@ FAKE_VOID_FUNC(app_idle_timeout_touch_down);
 FAKE_VOID_FUNC(app_idle_timeout_touch_up);
 FAKE_VOID_FUNC(touch_wake_gate_stamp, TouchEvent *, TouchWakeGateResult);
 FAKE_VALUE_FUNC(LegacyAppRenderMode, shell_prefs_get_legacy_app_render_mode);
+FAKE_VOID_FUNC(touch_deliver, const TouchEvent *, bool);
 
 // Processes
 FAKE_VALUE_FUNC(uint32_t, launcher_panic_get_current_error);
@@ -156,6 +157,7 @@ FAKE_VOID_FUNC(modal_manager_event_loop_upkeep);
   FAKE(app_idle_timeout_touch_up)                         \
   FAKE(touch_wake_gate_stamp)                             \
   FAKE(shell_prefs_get_legacy_app_render_mode)            \
+  FAKE(touch_deliver)                                     \
   FAKE(launcher_panic_get_current_error)                  \
   FAKE(process_manager_launch_process)                    \
   FAKE(process_manager_handle_kill_event)                 \
@@ -304,6 +306,9 @@ void pbl_workq_thread(void *arg) {
   pbl_test_fail("event loop ran out of events");
 }
 
+struct pbl_wire_channel touch_raw_chan;
+struct pbl_wire_channel touch_gesture_chan;
+
 // Wire subscribers of the event loop
 #define MAX_SUBSCRIBERS 8
 static struct pbl_wire_subscriber *s_subscribers[MAX_SUBSCRIBERS];
@@ -350,12 +355,23 @@ static PebbleEvent prv_button(PebbleEventType type, ButtonId button) {
   return (PebbleEvent){.type = type, .button.button_id = button};
 }
 
-static PebbleEvent prv_touch(TouchEventType type, int16_t x, int16_t y) {
-  return (PebbleEvent){.type = PEBBLE_TOUCH_EVENT, .touch.event = {.type = type, .x = x, .y = y}};
+static void prv_touch(TouchEventType type, int16_t x, int16_t y) {
+  const TouchEvent touch = {.type = type, .x = x, .y = y};
+  prv_publish(&touch_raw_chan, touch_event_pack(&touch));
 }
 
-static PebbleEvent prv_gesture(GestureEventType type) {
-  return (PebbleEvent){.type = PEBBLE_GESTURE_EVENT, .gesture.event = {.type = type}};
+static void prv_gesture(GestureEventType type) {
+  const GestureEvent gesture = {.type = type};
+  prv_publish(&touch_gesture_chan, gesture_event_pack(&gesture));
+}
+
+// Touches passed on to the tasks
+static TouchEvent s_delivered;
+static bool s_delivered_app_masked;
+
+static void prv_capture_delivery(const TouchEvent *event, bool app_masked) {
+  s_delivered = *event;
+  s_delivered_app_masked = app_masked;
 }
 
 static int s_callback_count;
@@ -372,6 +388,7 @@ PBL_TEST_SETUP(event_loop) {
   stub_pebble_tasks_set_current(PebbleTask_Main);
   process_metadata_get_run_level_fake.return_val = ProcessAppRunLevelNormal;
   touch_service_is_globally_enabled_fake.return_val = true;
+  touch_deliver_fake.custom_fake = prv_capture_delivery;
   s_app_framebuffer_size = GSize(PBL_DISPLAY_WIDTH, PBL_DISPLAY_HEIGHT);
   s_uptime_ticks = 100000;
   // No default worker, unless a test asks for one.
@@ -651,31 +668,33 @@ PBL_TEST(event_loop, shake_backlight) {
 }
 
 PBL_TEST(event_loop, gesture_wake) {
-  prv_run(prv_gesture(GestureEvent_Tap));
+  prv_run_events(nullptr, 0);
+  prv_gesture(GestureEvent_Tap);
   pbl_test_assert_eq(light_enable_interaction_fake.call_count, 0);
 
   backlight_get_touch_wake_fake.return_val = BacklightTouchWake_Tap;
-  prv_run(prv_gesture(GestureEvent_Tap));
+  prv_gesture(GestureEvent_Tap);
   pbl_test_assert_eq(light_enable_interaction_fake.call_count, 1);
   pbl_test_assert_eq(touch_session_arm_fake.arg0_val, TouchSessionArmSource_WakeGesture);
-  prv_run(prv_gesture(GestureEvent_DoubleTap));
+  prv_gesture(GestureEvent_DoubleTap);
   pbl_test_assert_eq(light_enable_interaction_fake.call_count, 2);
 
   backlight_get_touch_wake_fake.return_val = BacklightTouchWake_DoubleTap;
-  prv_run(prv_gesture(GestureEvent_Tap));
+  prv_gesture(GestureEvent_Tap);
   pbl_test_assert_eq(light_enable_interaction_fake.call_count, 2);
-  prv_run(prv_gesture(GestureEvent_DoubleTap));
+  prv_gesture(GestureEvent_DoubleTap);
   pbl_test_assert_eq(light_enable_interaction_fake.call_count, 3);
 
   // Do not disturb keeps the light off but still arms touch.
   do_not_disturb_is_active_fake.return_val = true;
-  prv_run(prv_gesture(GestureEvent_DoubleTap));
+  prv_gesture(GestureEvent_DoubleTap);
   pbl_test_assert_eq(light_enable_interaction_fake.call_count, 3);
   pbl_test_assert_eq(touch_session_arm_fake.call_count, 4);
 }
 
 PBL_TEST(event_loop, palm_turns_light_off) {
-  prv_run(prv_gesture(GestureEvent_Palm));
+  prv_run_events(nullptr, 0);
+  prv_gesture(GestureEvent_Palm);
   pbl_test_assert_eq(light_touch_up_fake.call_count, 1);
   pbl_test_assert_eq(light_enable_fake.call_count, 1);
   pbl_test_assert(!light_enable_fake.arg0_val);
@@ -691,33 +710,32 @@ static void prv_capture_stamp(TouchEvent *touch, TouchWakeGateResult gate) {
 }
 
 PBL_TEST(event_loop, touch_unarmed) {
+  prv_run_events(nullptr, 0);
   touch_wake_gate_stamp_fake.custom_fake = prv_capture_stamp;
   touch_nav_enabled_fake.return_val = true;
   app_manager_is_watchface_running_fake.return_val = true;
 
-  prv_run(prv_touch(TouchEvent_Touchdown, 10, 20));
+  prv_touch(TouchEvent_Touchdown, 10, 20);
   pbl_test_assert_eq(light_touch_down_fake.call_count, 0);
   pbl_test_assert(s_gate.latch);
   pbl_test_assert_eq(app_idle_timeout_touch_down_fake.call_count, 1);
   // A motionless contact does not extend the session.
-  prv_run(prv_touch(TouchEvent_Liftoff, 10, 20));
+  prv_touch(TouchEvent_Liftoff, 10, 20);
   pbl_test_assert_eq(light_touch_up_fake.call_count, 1);
   pbl_test_assert_eq(touch_session_extend_fake.call_count, 0);
   pbl_test_assert_eq(app_idle_timeout_touch_up_fake.call_count, 1);
 }
 
 PBL_TEST(event_loop, touch_armed_drives_light) {
+  prv_run_events(nullptr, 0);
   touch_wake_gate_stamp_fake.custom_fake = prv_capture_stamp;
   touch_session_is_active_fake.return_val = true;
   touch_nav_enabled_fake.return_val = true;
   app_manager_is_watchface_running_fake.return_val = true;
 
-  const PebbleEvent events[] = {
-    prv_touch(TouchEvent_Touchdown, 10, 20),
-    prv_touch(TouchEvent_PositionUpdate, 15, 25),
-    prv_touch(TouchEvent_Liftoff, 15, 25),
-  };
-  prv_run_events(events, PBL_ARRAY_SIZE(events));
+  prv_touch(TouchEvent_Touchdown, 10, 20);
+  prv_touch(TouchEvent_PositionUpdate, 15, 25);
+  prv_touch(TouchEvent_Liftoff, 15, 25);
   pbl_test_assert_eq(light_touch_down_fake.call_count, 1);
   pbl_test_assert(!s_gate.latch);
   pbl_test_assert_eq(light_touch_moved_fake.call_count, 1);
@@ -726,88 +744,91 @@ PBL_TEST(event_loop, touch_armed_drives_light) {
   // Watchface coordinates are not mapped.
   pbl_test_assert_eq(s_stamped.x, 15);
   pbl_test_assert_eq(s_stamped.y, 25);
-  pbl_test_assert_eq(s_handled[2].touch.event.x, 15);
+  pbl_test_assert_eq(s_delivered.x, 15);
+  pbl_test_assert(!s_delivered_app_masked);
 }
 
 PBL_TEST(event_loop, touch_light_needs_consumer) {
+  prv_run_events(nullptr, 0);
   touch_session_is_active_fake.return_val = true;
-  const PebbleEvent down = prv_touch(TouchEvent_Touchdown, 0, 0);
 
   // Nothing consumes the touch.
-  prv_run(down);
+  prv_touch(TouchEvent_Touchdown, 0, 0);
   pbl_test_assert_eq(light_touch_down_fake.call_count, 0);
 
   touch_app_nav_active_fake.return_val = true;
-  prv_run(down);
+  prv_touch(TouchEvent_Touchdown, 0, 0);
   pbl_test_assert_eq(light_touch_down_fake.call_count, 1);
   touch_app_nav_active_fake.return_val = false;
 
   touch_has_app_subscribers_fake.return_val = true;
-  prv_run(down);
+  prv_touch(TouchEvent_Touchdown, 0, 0);
   pbl_test_assert_eq(light_touch_down_fake.call_count, 2);
 
   // Do not disturb, or touch disabled globally.
   do_not_disturb_is_active_fake.return_val = true;
-  prv_run(down);
+  prv_touch(TouchEvent_Touchdown, 0, 0);
   pbl_test_assert_eq(light_touch_down_fake.call_count, 2);
   alerts_preferences_dnd_get_touch_backlight_fake.return_val = true;
-  prv_run(down);
+  prv_touch(TouchEvent_Touchdown, 0, 0);
   pbl_test_assert_eq(light_touch_down_fake.call_count, 3);
   touch_service_is_globally_enabled_fake.return_val = false;
-  prv_run(down);
+  prv_touch(TouchEvent_Touchdown, 0, 0);
   pbl_test_assert_eq(light_touch_down_fake.call_count, 3);
 }
 
 PBL_TEST(event_loop, touch_modal_masks_app) {
+  prv_run_events(nullptr, 0);
   touch_wake_gate_stamp_fake.custom_fake = prv_capture_stamp;
   touch_session_is_active_fake.return_val = true;
   touch_nav_enabled_fake.return_val = true;
   modal_manager_get_enabled_fake.return_val = true;
   s_app_framebuffer_size = GSize(144, 168);
 
-  prv_run(prv_touch(TouchEvent_Touchdown, 3, 4));
+  prv_touch(TouchEvent_Touchdown, 3, 4);
   pbl_test_assert_eq(light_touch_down_fake.call_count, 1);
-  pbl_test_assert(s_handled[0].task_mask & (1 << PebbleTask_App));
+  pbl_test_assert(s_delivered_app_masked);
   // Over a modal, coordinates stay in screen space.
   pbl_test_assert_eq(s_stamped.x, 3);
 
   modal_manager_get_enabled_fake.return_val = false;
   compositor_is_animating_fake.return_val = true;
-  prv_run(prv_touch(TouchEvent_Touchdown, 3, 4));
-  pbl_test_assert(s_handled[0].task_mask & (1 << PebbleTask_App));
+  prv_touch(TouchEvent_Touchdown, 3, 4);
+  pbl_test_assert(s_delivered_app_masked);
 }
 
 PBL_TEST(event_loop, touch_mapped_to_app_framebuffer) {
+  prv_run_events(nullptr, 0);
   const int16_t left = (PBL_DISPLAY_WIDTH - 144) / 2;
   const int16_t top = (PBL_DISPLAY_HEIGHT - 168) / 2;
   s_app_framebuffer_size = GSize(144, 168);
 
-  prv_run(prv_touch(TouchEvent_Touchdown, left + 10, top + 20));
-  pbl_test_assert_eq(s_handled[0].touch.event.x, 10);
-  pbl_test_assert_eq(s_handled[0].touch.event.y, 20);
+  prv_touch(TouchEvent_Touchdown, left + 10, top + 20);
+  pbl_test_assert_eq(s_delivered.x, 10);
+  pbl_test_assert_eq(s_delivered.y, 20);
 
   // Outside the centred app frame, clamped.
-  prv_run(prv_touch(TouchEvent_Touchdown, 0, PBL_DISPLAY_HEIGHT - 1));
-  pbl_test_assert_eq(s_handled[0].touch.event.x, 0);
-  pbl_test_assert_eq(s_handled[0].touch.event.y, 167);
+  prv_touch(TouchEvent_Touchdown, 0, PBL_DISPLAY_HEIGHT - 1);
+  pbl_test_assert_eq(s_delivered.x, 0);
+  pbl_test_assert_eq(s_delivered.y, 167);
 
   // A scaled app frame stretches to the screen.
   shell_prefs_get_legacy_app_render_mode_fake.return_val = LegacyAppRenderMode_ScalingNearest;
   s_scaled_app_frame = GRect(0, 0, 288, 336);
-  prv_run(prv_touch(TouchEvent_Touchdown, 100, 200));
+  prv_touch(TouchEvent_Touchdown, 100, 200);
   pbl_test_assert_eq(s_scaled_app_size.w, 144);
-  pbl_test_assert_eq(s_handled[0].touch.event.x, 50);
-  pbl_test_assert_eq(s_handled[0].touch.event.y, 100);
+  pbl_test_assert_eq(s_delivered.x, 50);
+  pbl_test_assert_eq(s_delivered.y, 100);
 
   // An empty frame leaves the coordinates alone.
   s_scaled_app_frame = GRectZero;
-  prv_run(prv_touch(TouchEvent_Touchdown, 100, 200));
-  pbl_test_assert_eq(s_handled[0].touch.event.x, 100);
+  prv_touch(TouchEvent_Touchdown, 100, 200);
+  pbl_test_assert_eq(s_delivered.x, 100);
 
   // So does an unknown app framebuffer size.
   s_app_framebuffer_size = GSize(0, 0);
-  prv_run(prv_touch(TouchEvent_Touchdown, 100, 200));
-  pbl_test_assert_eq(s_handled[0].touch.event.x, 100);
+  prv_touch(TouchEvent_Touchdown, 100, 200);
+  pbl_test_assert_eq(s_delivered.x, 100);
 }
 
 PBL_TEST(event_loop, kill_and_subscription) {
