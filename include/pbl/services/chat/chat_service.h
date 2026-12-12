@@ -96,4 +96,13 @@ bool chat_service_take_launch_hint(ChatLaunchHint *out);
  */
 bool chat_service_archive_chat_titled(const char *title);
 
+/** @brief Start following the chat db's meta record. Called once at boot, after the blob dbs. */
+void chat_service_init(void);
+
+/** @brief Whether the phone syncs chats (the chat db holds its meta record). Cached in RAM. */
+bool chat_service_phone_syncs_chats(void);
+
+/** @brief Whether a launch hint is waiting for the Chat app. */
+bool chat_service_has_launch_hint(void);
+
 /** @} */

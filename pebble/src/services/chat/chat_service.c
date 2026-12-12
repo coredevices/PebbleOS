@@ -14,6 +14,7 @@
 #include <pbl/services/chat/chat_service.h>
 
 #include <pebble/applib/dict.h>
+#include <pebble/applib/event_service_client.h>
 #include <pebble/apps/system/chat/chat_keys.h>
 #include <pebble/core/event_loop.h>
 #include <pebble/core/pebble_tasks.h>
@@ -29,6 +30,7 @@ static PBL_MUTEX_DEFINE(s_hint_lock);
 static ChatLaunchHint s_launch_hint;
 static bool s_has_launch_hint;
 static ChatServiceHintHandler s_hint_handler;
+static bool s_phone_syncs_chats;
 
 typedef struct {
   size_t len;
@@ -155,9 +157,22 @@ static void prv_deliver_hint(void *data) {
   }
 }
 
+static void prv_availability_changed(void *unused) {
+  app_install_send_text_availability_changed();
+}
+
+// Without synced chats a waiting hint alone makes Chat launchable, so launchers follow it
+static void prv_set_has_hint(bool has) {
+  const bool changed = s_has_launch_hint != has;
+  s_has_launch_hint = has;
+  if (changed && !s_phone_syncs_chats) {
+    launcher_task_add_callback(prv_availability_changed, nullptr);
+  }
+}
+
 void chat_service_set_launch_hint(const ChatLaunchHint *hint) {
   pbl_mutex_lock(&s_hint_lock, PBL_FOREVER);
-  s_has_launch_hint = hint != nullptr;
+  prv_set_has_hint(hint != nullptr);
   if (hint) {
     s_launch_hint = *hint;
   }
@@ -177,7 +192,7 @@ bool chat_service_take_launch_hint(ChatLaunchHint *out) {
   if (has) {
     *out = s_launch_hint;
   }
-  s_has_launch_hint = false;
+  prv_set_has_hint(false);
   pbl_mutex_unlock(&s_hint_lock);
   return has;
 }
@@ -232,4 +247,39 @@ bool chat_service_archive_chat_titled(const char *title) {
   dict_write_cstring(&iter, MESSAGE_KEY_Command, "archive_chat");
   dict_write_cstring(&iter, MESSAGE_KEY_ChatId, id);
   return chat_service_send(buf, dict_write_end(&iter));
+}
+
+bool chat_service_phone_syncs_chats(void) {
+  return s_phone_syncs_chats;
+}
+
+bool chat_service_has_launch_hint(void) {
+  pbl_mutex_lock(&s_hint_lock, PBL_FOREVER);
+  const bool has = s_has_launch_hint;
+  pbl_mutex_unlock(&s_hint_lock);
+  return has;
+}
+
+static void prv_blobdb_event_handler(PebbleEvent *event, void *context) {
+  const PebbleBlobDBEvent *e = &event->blob_db;
+  if (e->db_id != BlobDBIdChat) {
+    return;
+  }
+  if (e->type != BlobDBEventTypeFlush && !(e->key_len == 1 && e->key[0] == CHAT_DB_KIND_META)) {
+    return;
+  }
+  const bool syncs = e->type == BlobDBEventTypeInsert;
+  if (syncs != s_phone_syncs_chats) {
+    s_phone_syncs_chats = syncs;
+    app_install_send_text_availability_changed();
+  }
+}
+
+void chat_service_init(void) {
+  s_phone_syncs_chats = chat_db_has_meta();
+  static EventServiceInfo s_blobdb_event_info = {
+    .type = PEBBLE_BLOBDB_EVENT,
+    .handler = prv_blobdb_event_handler,
+  };
+  event_service_client_subscribe(&s_blobdb_event_info);
 }

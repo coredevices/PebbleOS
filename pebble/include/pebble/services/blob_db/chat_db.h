@@ -243,6 +243,9 @@ typedef bool (*ChatDbEachCb)(const uint8_t *key, int key_len, const uint8_t *val
  */
 void chat_db_each(ChatDbEachCb cb, void *context);
 
+/** @brief Whether the meta record is there: the phone syncs chats. Doesn't create the file. */
+bool chat_db_has_meta(void);
+
 /** @brief Initialize the chat database. */
 void chat_db_init(void);
 

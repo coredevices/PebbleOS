@@ -212,7 +212,9 @@ void prv_send_callback_to_app(AppMenuDataSource *data_source, AppInstallId insta
 //! Must be run from the app task
 static void prv_do_app_added(AppMenuDataSource *source, AppInstallId install_id) {
   AppInstallEntry entry;
-  if (!app_install_get_entry_for_install_id(install_id, &entry) ||
+  // An app announced again while listed (send_text) must not show twice
+  if (prv_find_node_with_install_id(install_id, source) ||
+      !app_install_get_entry_for_install_id(install_id, &entry) ||
       prv_is_app_filtered_out(&entry, source)) {
     return;
   }

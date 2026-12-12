@@ -30,6 +30,9 @@
 #include <pebble/services/protobuf_log/protobuf_log.h>
 #include <pebble/services/runlevel_impl.h>
 #include <pebble/services/send_text_service.h>
+#ifdef CONFIG_SERVICE_BLOB_DB
+#include <pbl/services/chat/chat_service.h>
+#endif
 #include <pebble/services/services_normal.h>
 #include <pebble/services/speaker/speaker_service.h>
 #include <pebble/services/stationary.h>
@@ -126,6 +129,9 @@ void services_normal_init(void) {
   notifications_init();
   alerts_init();
   send_text_service_init();
+#ifdef CONFIG_SERVICE_BLOB_DB
+  chat_service_init();
+#endif
   protobuf_log_init();
 
 #ifdef CONFIG_SERVICE_WEATHER

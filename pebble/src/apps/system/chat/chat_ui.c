@@ -9,6 +9,7 @@
 
 #include "kb_words.h"
 #include "../send_text/send_text.h"
+#include <pebble/services/send_text_service.h>
 #include <pebble/services/timeline/chat_warp.h>
 
 #include <pebble/services/notifications/alerts_preferences_private.h>
@@ -8420,7 +8421,9 @@ static ActionMenuLevel *native_build_chat_level(void) {
     return NULL;
   }
   if (s_list_menu) {
-    native_add_action(level, "Send Message", ActionItemSendMessage, -1);
+    if (send_text_service_is_send_text_supported()) {
+      native_add_action(level, "Send Message", ActionItemSendMessage, -1);
+    }
     native_add_action(level, "Search", ActionItemSearch, -1);
     if (s_search_query[0] || s_archive_view) {
       native_add_action(level, "Show Inbox", ActionItemShowInbox, -1);

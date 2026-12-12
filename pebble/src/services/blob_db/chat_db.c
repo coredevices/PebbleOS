@@ -254,6 +254,17 @@ void chat_db_init(void) {
   pbl_mutex_init(&s_chat_db.mutex);
 }
 
+bool chat_db_has_meta(void) {
+  struct pbl_fs_dirent entry;
+  const uint8_t key = CHAT_DB_KIND_META;
+  // Held across both (it's recursive), so a flush between them can't have it recreated
+  pbl_mutex_lock(&s_chat_db.mutex, PBL_FOREVER);
+  const bool has = pbl_fs_stat(SETTINGS_FILE_NAME, &entry) == 0 &&  // opening would create it
+                   chat_db_get_len(&key, sizeof(key)) > 0;
+  pbl_mutex_unlock(&s_chat_db.mutex);
+  return has;
+}
+
 int chat_db_insert(const uint8_t *key, int key_len, const uint8_t *val, int val_len) {
   if (!prv_record_valid(key, key_len, val, val_len)) {
     return -EINVAL;
@@ -310,7 +321,7 @@ int chat_db_flush(void) {
   pbl_mutex_lock(&s_chat_db.mutex, PBL_FOREVER);
   int rv = pbl_fs_unlink(SETTINGS_FILE_NAME);
   pbl_mutex_unlock(&s_chat_db.mutex);
-  return rv;
+  return rv == -ENOENT ? 0 : rv;  // nothing written yet is already empty
 }
 
 int chat_db_compact(void) {

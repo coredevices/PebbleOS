@@ -4,6 +4,7 @@
 #include <errno.h>
 #include <string.h>
 
+#include <pbl/fs/fs.h>
 #include <pebble/services/blob_db/chat_db.h>
 
 #include <pbl_test.h>
@@ -147,6 +148,19 @@ PBL_TEST(chat_db, each_and_flush) {
   count = 0;
   chat_db_each(prv_count, &count);
   pbl_test_assert_eq(count, 0);
+}
+
+PBL_TEST(chat_db, meta_presence_and_empty_flush) {
+  // Nothing written yet: no meta, the check leaves no file and a flush still succeeds
+  struct pbl_fs_dirent entry;
+  pbl_test_assert(!chat_db_has_meta());
+  pbl_test_assert_eq(pbl_fs_stat("/chatdb", &entry), -ENOENT);
+  pbl_test_assert_eq(chat_db_flush(), 0);
+
+  pbl_test_assert_eq(chat_db_insert(s_v_key, sizeof(s_v_key), s_v, sizeof(s_v)), 0);
+  pbl_test_assert(chat_db_has_meta());
+  pbl_test_assert_eq(chat_db_flush(), 0);
+  pbl_test_assert(!chat_db_has_meta());
 }
 
 PBL_TEST(chat_db, v2_vectors) {

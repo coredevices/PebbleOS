@@ -53,6 +53,9 @@ typedef struct SendTextAppData {
   ContactNode *contact_list_head;
 
   EventServiceInfo event_service_info;
+
+  //! The app itself, not the chat UI's picker: a sent message exits to the watchface
+  bool standalone;
 } SendTextAppData;
 
 ///////////////////////////////////////////////////////////////////////////////////////////////////
@@ -83,7 +86,9 @@ static void prv_action_handle_response(PebbleEvent *e, void *context) {
   if (action_result->type == ActionResultTypeSuccess) {
     // Set the exit reason as "action performed successfully" so we return to the watchface
     // when we remove the window from the stack to exit the app
-    app_exit_reason_set(APP_EXIT_ACTION_PERFORMED_SUCCESSFULLY);
+    if (data->standalone) {
+      app_exit_reason_set(APP_EXIT_ACTION_PERFORMED_SUCCESSFULLY);
+    }
     app_window_stack_remove(&data->window, false);
   }
 }
@@ -396,8 +401,13 @@ static void prv_main(void) {
   }
 #endif
   prv_init();
+  ((SendTextAppData *)app_state_get_user_data())->standalone = true;
   app_event_loop();
   prv_deinit();
+#ifdef CONFIG_PLATFORM_TOUCH
+  // An Open chat that came while this ran can't reach the chat UI any more
+  chat_app_drop_launch_hint();
+#endif
 }
 
 const PebbleProcessMd *send_text_app_get_info(void) {

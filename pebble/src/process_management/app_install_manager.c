@@ -531,17 +531,22 @@ static int prv_cmp_recent_apps(void *a, void *b) {
   return !(app_a->id == app_b->id);
 }
 
+void app_install_send_text_availability_changed(void) {
+#if defined(APP_ID_SEND_TEXT)
+  const PebbleProcessMd *md = app_install_get_md(APP_ID_SEND_TEXT, false /* worker */);
+  const InstallEventType event_type = (md ? APP_AVAILABLE : APP_REMOVED);
+  app_install_invoke_callbacks(event_type, APP_ID_SEND_TEXT);
+  app_install_release_md(md);
+#endif
+}
+
 #if defined(APP_ID_SEND_TEXT)
 static void prv_capabilities_changed_event_handler(PebbleEvent *event, void *context) {
   // We only care if send text support changed right now
   if (!event->capabilities.flags_diff.send_text_support) {
     return;
   }
-
-  const PebbleProcessMd *md = app_install_get_md(APP_ID_SEND_TEXT, false /* worker */);
-  const InstallEventType event_type = (md ? APP_AVAILABLE : APP_REMOVED);
-  app_install_invoke_callbacks(event_type, APP_ID_SEND_TEXT);
-  app_install_release_md(md);
+  app_install_send_text_availability_changed();
 }
 #endif
 

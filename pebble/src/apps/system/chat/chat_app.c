@@ -3,7 +3,7 @@
 
 #include <string.h>
 
-#include <pebble/services/blob_db/chat_db.h>
+#include <pbl/services/chat/chat_service.h>
 
 #include "chat_app.h"
 #include "chat_ds.h"
@@ -22,8 +22,11 @@ static void prv_reset_ui_statics(void) {
 }
 
 bool chat_app_is_supported(void) {
-  const uint8_t key = CHAT_DB_KIND_META;
-  return chat_db_get_len(&key, sizeof(key)) > 0;
+  return chat_service_phone_syncs_chats() || chat_service_has_launch_hint();
+}
+
+void chat_app_drop_launch_hint(void) {
+  chat_service_set_launch_hint(nullptr);
 }
 
 void chat_app_main(void) {
