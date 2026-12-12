@@ -4,6 +4,7 @@
 #include <pbl/pp/session.h>
 
 #include <pbl_test.h>
+#include <pebble/core/comm_session.h>
 #include <pebble/core/events.h>
 #include <pebble/process_management/app_manager.h>
 #include <pebble/process_management/pebble_process_md.h>

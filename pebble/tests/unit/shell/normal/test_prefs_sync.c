@@ -7,6 +7,7 @@
 #include <pebble/core/events.h>
 #include <pebble/services/blob_db/settings_blob_db.h>
 #include <pebble/services/blob_db/sync.h>
+#include <pebble/services/debounced_connection_service.h>
 #include <shell/normal/prefs_sync.h>
 
 FAKE_VOID_FUNC(event_service_client_subscribe, EventServiceInfo *);
@@ -18,22 +19,30 @@ FAKE_VALUE_FUNC(int, blob_db_sync_db, BlobDBId);
   FAKE(settings_blob_db_phone_supports_sync) \
   FAKE(blob_db_sync_db)
 
+struct pbl_wire_channel debounced_connection_chan;
+
 // The module subscribes once for the whole run.
-static EventServiceInfo *s_connection_info;
+static struct pbl_wire_subscriber *s_connection_subscriber;
+static unsigned int s_num_wire_subscribes;
 static EventServiceInfo *s_capabilities_info;
 
+void pbl_wire_subscribe(struct pbl_wire_subscriber *subscriber) {
+  s_num_wire_subscribes++;
+  if (subscriber->chan == &debounced_connection_chan) {
+    s_connection_subscriber = subscriber;
+  }
+}
+
 static void prv_subscribe(EventServiceInfo *info) {
-  if (info->type == PEBBLE_BT_CONNECTION_DEBOUNCED_EVENT) {
-    s_connection_info = info;
-  } else if (info->type == PEBBLE_CAPABILITIES_CHANGED_EVENT) {
+  if (info->type == PEBBLE_CAPABILITIES_CHANGED_EVENT) {
     s_capabilities_info = info;
   }
 }
 
 static void prv_connection(bool connected) {
-  PebbleEvent e = {.type = PEBBLE_BT_CONNECTION_DEBOUNCED_EVENT};
-  e.bluetooth.comm_session_event.is_open = connected;
-  s_connection_info->handler(&e, s_connection_info->context);
+  s_connection_subscriber->fn(
+      comm_session_event_pack((PebbleCommSessionEvent){.is_open = connected}),
+      s_connection_subscriber->context);
 }
 
 static void prv_capabilities(bool settings_sync_changed) {
@@ -47,15 +56,17 @@ PBL_TEST_SETUP(prefs_sync) {
   FFF_RESET_HISTORY();
   event_service_client_subscribe_fake.custom_fake = prv_subscribe;
   prefs_sync_init();
-  pbl_test_assert(s_connection_info);
+  pbl_test_assert(s_connection_subscriber);
   pbl_test_assert(s_capabilities_info);
   prv_connection(false);
 }
 
 PBL_TEST(prefs_sync, init_subscribes_once) {
   const unsigned int count = event_service_client_subscribe_fake.call_count;
+  const unsigned int wire_count = s_num_wire_subscribes;
   prefs_sync_init();
   pbl_test_assert_eq(event_service_client_subscribe_fake.call_count, count);
+  pbl_test_assert_eq(s_num_wire_subscribes, wire_count);
 }
 
 PBL_TEST(prefs_sync, syncs_on_connection) {

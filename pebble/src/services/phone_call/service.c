@@ -7,8 +7,10 @@
 #include <pbl/logging/logging.h>
 #include <pbl/pp/session.h>
 #include <pbl/util/testing.h>
+#include <pbl/wire/wire.h>
 
 #include <pebble/applib/event_service_client.h>
+#include <pebble/core/comm_session.h>
 #include <pebble/popups/phone_ui.h>
 #include <pebble/services/bluetooth/handsfree.h>
 #include <pebble/services/evented_timer.h>
@@ -399,12 +401,13 @@ PBL_T_STATIC void prv_handle_phone_event(PebbleEvent *e, void *context) {
   phone_call_util_destroy_caller(event.caller);
 }
 
-PBL_T_STATIC void prv_handle_mobile_app_event(PebbleEvent *e, void *context) {
-  if (!e->bluetooth.comm_session_event.is_system) {
+PBL_T_STATIC void prv_handle_mobile_app_event(void *data, void *context) {
+  const PebbleCommSessionEvent event = comm_session_event_unpack(data);
+  if (!event.is_system) {
     return;
   }
 
-  s_mobile_app_is_connected = e->bluetooth.comm_session_event.is_open;
+  s_mobile_app_is_connected = event.is_open;
   if (!s_mobile_app_is_connected && prv_source_needs_mobile_app(s_call_source)) {
     prv_handle_call_end(true /* disconnected */);
   }
@@ -427,12 +430,11 @@ void phone_call_service_init() {
   };
   event_service_client_subscribe(&phone_event_info);
 
-  static EventServiceInfo mobile_app_event_info;
-  mobile_app_event_info = (EventServiceInfo){
-    .type = PEBBLE_COMM_SESSION_EVENT,
-    .handler = prv_handle_mobile_app_event,
+  static struct pbl_wire_subscriber mobile_app_subscriber = {
+    .chan = &comm_session_chan,
+    .fn = prv_handle_mobile_app_event,
   };
-  event_service_client_subscribe(&mobile_app_event_info);
+  pbl_wire_subscribe(&mobile_app_subscriber);
 
   static EventServiceInfo ancs_disconnected_event_info;
   ancs_disconnected_event_info = (EventServiceInfo){
