@@ -11,6 +11,9 @@
 #include <pbl/kernel/compiler.h>
 #include <pbl/kernel/malloc.h>
 #include <pbl/util/list.h>
+#include <pbl/wire/wire.h>
+
+#include <pebble/core/pebble_tasks.h>
 
 /**
  * @defgroup services_blob_db BlobDB
@@ -77,6 +80,54 @@ typedef enum PBL_PACKED {
   /** Number of database ids. */
   NumBlobDBs,
 } BlobDBId;
+
+/** @brief Change of a database. */
+typedef struct {
+  /** Database. */
+  BlobDBId db_id;
+  /** Kind of change. */
+  BlobDBEventType type;
+  /** Key of the record, NULL for a flush. */
+  uint8_t *key;
+  /** Length of @ref key in bytes. */
+  uint8_t key_len;
+} PebbleBlobDBEvent;
+
+/** @brief Longest key kept for a change; longer keys are truncated. */
+#define BLOB_DB_CHANGE_KEY_MAX 48
+
+/** @brief Copy of a change of a database. */
+struct blob_db_change {
+  /**
+   * Changes are no longer kept: any record of any database may have changed, and @ref event is not
+   * set.
+   */
+  bool lost;
+  /** Change, its key pointing to @ref key. */
+  PebbleBlobDBEvent event;
+  /** Key, truncated to @ref BLOB_DB_CHANGE_KEY_MAX bytes. */
+  uint8_t key[BLOB_DB_CHANGE_KEY_MAX];
+};
+
+/**
+ * @brief Notified when a database changes.
+ *
+ * The data identifies the change; read it with blob_db_get_change() from the subscriber.
+ */
+PBL_WIRE_CHANNEL_DECLARE(blob_db_chan);
+
+/**
+ * @brief Get a change notified to @ref blob_db_chan.
+ *
+ * The last changes are kept, so a subscriber running late may find its change gone. It is then
+ * told once that changes were lost, see @ref blob_db_change.lost, to read again what it keeps of
+ * the databases, and gets nothing for the other changes that were made before that.
+ *
+ * @param data Data of the notification.
+ * @param[out] change Copy of the change.
+ * @return true if @p change was set, false if there is nothing to handle.
+ */
+bool blob_db_get_change(void *data, struct blob_db_change *change);
 static_assert(sizeof(BlobDBId) == 1, "BlobDBId is larger than 1 byte");
 
 /**
@@ -194,9 +245,10 @@ typedef int (*BlobDBMarkSyncedImpl)(const uint8_t *key, int key_len);
 typedef int (*BlobDBCompactImpl)(void);
 
 /**
- * @brief Emit a @c PEBBLE_BLOBDB_EVENT.
+ * @brief Notify @ref blob_db_chan of a change.
  *
- * The key is copied into a kernel heap buffer owned by the event.
+ * The change is kept, with its key truncated to @ref BLOB_DB_CHANGE_KEY_MAX bytes, until newer
+ * changes replace it.
  *
  * @param type Event type.
  * @param db_id Database the event refers to.

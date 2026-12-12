@@ -7,6 +7,7 @@
 #include <errno.h>
 
 #include <pbl/drivers/als.h>
+#include <pbl/kernel/malloc.h>
 #include <pbl/kernel/mutex.h>
 #include <pbl/kernel/time.h>
 #include <pbl/kernel/work.h>
@@ -1463,6 +1464,23 @@ static void prv_apply_synced_backlight_preset(void *unused) {
 // ------------------------------------------------------------------------------------
 // Called from Main when we get a blob DB event. We take this opportunity to update the state
 // of the given pref
+static void prv_pref_updated(const PrefsTableEntry *entry, const uint8_t *key, size_t key_len) {
+  // Call the state update handler in case this pref needs to take other action besides
+  // just updating the global
+  if (!entry->handler(entry->value, entry->value_len)) {
+    // If the handler returns false, that means it reset the global back to the default,
+    // so we should write the new value to the backing
+    prefs_private_write_backing(key, key_len, entry->value, entry->value_len);
+  }
+
+  if (entry->value == &s_backlight_preset) {
+    pbl_sys_work_call(prv_apply_synced_backlight_preset, nullptr);
+  }
+
+  // Notify UI that a preference changed so it can refresh
+  pbl_wire_publish(&prefs_chan, (void *)entry->key);
+}
+
 void prefs_private_handle_blob_db_event(PebbleBlobDBEvent *event) {
   if (event->type != BlobDBEventTypeInsert) {
     return;
@@ -1477,20 +1495,24 @@ void prefs_private_handle_blob_db_event(PebbleBlobDBEvent *event) {
   bool success =
       prefs_private_read_backing(event->key, event->key_len, entry->value, entry->value_len);
   if (success) {
-    // Call the state update handler in case this pref needs to take other action besides
-    // just updating the global
-    if (!entry->handler(entry->value, entry->value_len)) {
-      // If the handler returns false, that means it reset the global back to the default,
-      // so we should write the new value to the backing
-      prefs_private_write_backing(event->key, event->key_len, entry->value, entry->value_len);
-    }
+    prv_pref_updated(entry, event->key, event->key_len);
+  }
+}
 
-    if (entry->value == &s_backlight_preset) {
-      pbl_sys_work_call(prv_apply_synced_backlight_preset, nullptr);
+void prefs_private_handle_blob_db_lost(void) {
+  const PrefsTableEntry *entry = s_prefs_table;
+  for (uint32_t i = 0; i < PBL_ARRAY_SIZE(s_prefs_table); i++, entry++) {
+    // With its terminator, so that the key is not taken for the prefix of another one
+    const uint8_t *key = (const uint8_t *)entry->key;
+    const size_t key_len = strlen(entry->key) + 1;
+    void *value = pbl_malloc_check(entry->value_len);
+    // Only the prefs that changed, not to notify all of them
+    if (prefs_private_read_backing(key, key_len, value, entry->value_len) &&
+        (memcmp(value, entry->value, entry->value_len) != 0)) {
+      memcpy(entry->value, value, entry->value_len);
+      prv_pref_updated(entry, key, key_len);
     }
-
-    // Notify UI that a preference changed so it can refresh
-    pbl_wire_publish(&prefs_chan, (void *)entry->key);
+    pbl_free(value);
   }
 }
 

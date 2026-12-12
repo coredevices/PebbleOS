@@ -22,6 +22,7 @@
 #include <pebble/graphics/animation/interpolate.h>
 #include <pebble/process_management/app_manager.h>
 #include <pebble/process_management/process_manager.h>
+#include <pebble/services/blob_db/api.h>
 #include <pebble/services/blob_db/pin_db.h>
 #include <pebble/services/compositor/compositor_transitions.h>
 #include <pebble/services/time.h>
@@ -682,9 +683,50 @@ static void prv_click_config_provider(void *context) {
   window_single_click_subscribe(BUTTON_ID_SELECT, prv_select_click_handler);
 }
 
-static void prv_blobdb_event_handler(PebbleEvent *event, void *context) {
+static void prv_remove_pin(TimelineAppData *data, Uuid *id) {
+  if (prv_pin_in_card(data, id)) {
+    // remove the pin window if we just removed the pin
+    app_window_stack_remove((Window *)&data->pin_window, false);
+    prv_set_state(data, TimelineAppStateStationary);
+  }
+  timeline_model_remove(id);
+}
+
+// Removes the visible pins that no longer exist and reads the others again
+static void prv_resync_pins(TimelineAppData *data) {
+  // A removal moves the others, so look again after each one
+  bool removed = true;
+  for (int n = 0; removed && (n < TIMELINE_NUM_VISIBLE_ITEMS); n++) {
+    removed = false;
+    for (int i = 0; i < TIMELINE_NUM_VISIBLE_ITEMS; i++) {
+      TimelineIterState *state = timeline_model_get_iter_state(i);
+      if (state->node && !timeline_exists(&state->pin.header.id)) {
+        Uuid id = state->pin.header.id;
+        prv_remove_pin(data, &id);
+        removed = true;
+        break;
+      }
+    }
+  }
+  for (int i = 0; i < TIMELINE_NUM_VISIBLE_ITEMS; i++) {
+    if (timeline_model_get_iter_state(i)->node) {
+      prv_refresh_pin(data, i);
+    }
+  }
+  prv_update_timeline_layer(data);
+}
+
+static void prv_blobdb_event_handler(void *notification, void *context) {
   TimelineAppData *data = context;
-  PebbleBlobDBEvent *blobdb_event = &event->blob_db;
+  struct blob_db_change change;
+  if (!blob_db_get_change(notification, &change)) {
+    return;
+  }
+  if (change.lost) {
+    prv_resync_pins(data);
+    return;
+  }
+  const PebbleBlobDBEvent *blobdb_event = &change.event;
   if (blobdb_event->db_id != BlobDBIdPins) {
     // we only care about pins
     return;
@@ -693,12 +735,7 @@ static void prv_blobdb_event_handler(PebbleEvent *event, void *context) {
   BlobDBEventType type = blobdb_event->type;
   Uuid *id = (Uuid *)blobdb_event->key;
   if (type == BlobDBEventTypeDelete) {
-    if (prv_pin_in_card(data, id)) {
-      // remove the pin window if we just removed the pin
-      app_window_stack_remove((Window *)&data->pin_window, false);
-      prv_set_state(data, TimelineAppStateStationary);
-    }
-    timeline_model_remove(id);
+    prv_remove_pin(data, id);
     prv_update_timeline_layer(data);
   } else if (type == BlobDBEventTypeInsert) {
     for (int i = 0; i < TIMELINE_NUM_VISIBLE_ITEMS; i++) {
@@ -1160,12 +1197,12 @@ static bool PBL_NOINLINE prv_setup_timeline_app(void) {
   s_app_data = data;
   *data = (TimelineAppData){};
 
-  data->blobdb_event_info = (EventServiceInfo){
-    .type = PEBBLE_BLOBDB_EVENT,
-    .handler = prv_blobdb_event_handler,
+  data->blob_db_subscriber = (struct pbl_wire_subscriber){
+    .chan = &blob_db_chan,
+    .fn = prv_blobdb_event_handler,
     .context = data,
   };
-  event_service_client_subscribe(&data->blobdb_event_info);
+  pbl_wire_subscribe(&data->blob_db_subscriber);
 
   const TimelineArgs *args = process_manager_get_current_process_args();
   Uuid app_uuid;
@@ -1259,7 +1296,7 @@ static void PBL_NOINLINE prv_deinit(void) {
   prv_cleanup_timer(&s_app_data->inactive_timer_id);
 
   event_service_client_unsubscribe(&s_app_data->focus_event_info);
-  event_service_client_unsubscribe(&s_app_data->blobdb_event_info);
+  pbl_wire_unsubscribe(&s_app_data->blob_db_subscriber);
 
   timeline_layer_deinit(&s_app_data->timeline_layer);
   timeline_model_deinit();

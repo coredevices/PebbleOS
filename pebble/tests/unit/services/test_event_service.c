@@ -47,14 +47,15 @@ const PebbleProcessMd *worker_manager_get_current_worker_md(void) {
   return s_current_worker_md;
 }
 
-// Blob DB events carry a heap buffer in their key.
+// Notification events carry a heap buffer in their notification ID.
 void *event_get_buffer(PebbleEvent *event) {
-  return (event->type == PEBBLE_BLOBDB_EVENT) ? event->blob_db.key : nullptr;
+  return (event->type == PEBBLE_SYS_NOTIFICATION_EVENT) ? event->sys_notification.notification_id
+                                                        : nullptr;
 }
 
 void event_clear_buffer(PebbleEvent *event) {
-  if (event->type == PEBBLE_BLOBDB_EVENT) {
-    event->blob_db.key = nullptr;
+  if (event->type == PEBBLE_SYS_NOTIFICATION_EVENT) {
+    event->sys_notification.notification_id = nullptr;
   }
 }
 
@@ -95,10 +96,10 @@ static uint8_t *prv_buffer(void) {
   return buf;
 }
 
-static PebbleEvent prv_blob_event(uint8_t *buf) {
+static PebbleEvent prv_buffer_event(uint8_t *buf) {
   return (PebbleEvent){
-    .type = PEBBLE_BLOBDB_EVENT,
-    .blob_db = {.key = buf, .key_len = 4},
+    .type = PEBBLE_SYS_NOTIFICATION_EVENT,
+    .sys_notification = {.type = NotificationAdded, .notification_id = (Uuid *)buf},
   };
 }
 
@@ -270,35 +271,35 @@ PBL_TEST(event_service, full_queue_of_privileged_app_asserts) {
 }
 
 PBL_TEST(event_service, buffer_freed_by_last_task) {
-  event_service_init(PEBBLE_BLOBDB_EVENT, nullptr, nullptr);
-  prv_subscribe(PebbleTask_App, PEBBLE_BLOBDB_EVENT, &s_app_queue);
-  prv_subscribe(PebbleTask_Worker, PEBBLE_BLOBDB_EVENT, &s_worker_queue);
+  event_service_init(PEBBLE_SYS_NOTIFICATION_EVENT, nullptr, nullptr);
+  prv_subscribe(PebbleTask_App, PEBBLE_SYS_NOTIFICATION_EVENT, &s_app_queue);
+  prv_subscribe(PebbleTask_Worker, PEBBLE_SYS_NOTIFICATION_EVENT, &s_worker_queue);
 
   uint8_t *buf = prv_buffer();
-  PebbleEvent e = prv_blob_event(buf);
+  PebbleEvent e = prv_buffer_event(buf);
   event_service_handle_event(&e);
   // The service owns the buffer now.
-  pbl_test_assert_ptr_eq(e.blob_db.key, nullptr);
+  pbl_test_assert_ptr_eq(e.sys_notification.notification_id, nullptr);
 
   PebbleEvent app_e = prv_get(&s_app_queue);
   PebbleEvent worker_e = prv_get(&s_worker_queue);
-  pbl_test_assert_ptr_eq(app_e.blob_db.key, buf);
+  pbl_test_assert_ptr_eq(app_e.sys_notification.notification_id, buf);
 
   stub_pebble_tasks_set_current(PebbleTask_App);
-  pbl_test_assert(event_service_is_known_buffer(buf, PEBBLE_BLOBDB_EVENT));
+  pbl_test_assert(event_service_is_known_buffer(buf, PEBBLE_SYS_NOTIFICATION_EVENT));
   pbl_test_assert(!event_service_is_known_buffer(buf, PEBBLE_CALLBACK_EVENT));
-  pbl_test_assert(!event_service_is_known_buffer(nullptr, PEBBLE_BLOBDB_EVENT));
+  pbl_test_assert(!event_service_is_known_buffer(nullptr, PEBBLE_SYS_NOTIFICATION_EVENT));
   sys_event_service_cleanup(&app_e);
   // The worker still needs it.
-  pbl_test_assert_ptr_eq(app_e.blob_db.key, nullptr);
+  pbl_test_assert_ptr_eq(app_e.sys_notification.notification_id, nullptr);
   pbl_test_assert_eq(s_num_deinit, 0);
-  pbl_test_assert(!event_service_is_known_buffer(buf, PEBBLE_BLOBDB_EVENT));
+  pbl_test_assert(!event_service_is_known_buffer(buf, PEBBLE_SYS_NOTIFICATION_EVENT));
 
   stub_pebble_tasks_set_current(PebbleTask_Worker);
-  pbl_test_assert(event_service_is_known_buffer(buf, PEBBLE_BLOBDB_EVENT));
+  pbl_test_assert(event_service_is_known_buffer(buf, PEBBLE_SYS_NOTIFICATION_EVENT));
   sys_event_service_cleanup(&worker_e);
   pbl_test_assert_eq(s_num_deinit, 1);
-  pbl_test_assert(!event_service_is_known_buffer(buf, PEBBLE_BLOBDB_EVENT));
+  pbl_test_assert(!event_service_is_known_buffer(buf, PEBBLE_SYS_NOTIFICATION_EVENT));
 
   // Unknown buffers are left alone.
   PebbleEvent other = {.type = PEBBLE_CALLBACK_EVENT};
@@ -307,23 +308,23 @@ PBL_TEST(event_service, buffer_freed_by_last_task) {
 }
 
 PBL_TEST(event_service, buffer_without_subscribers_not_stolen) {
-  event_service_init(PEBBLE_BLOBDB_EVENT, nullptr, nullptr);
-  prv_subscribe(PebbleTask_App, PEBBLE_BLOBDB_EVENT, &s_app_queue);
+  event_service_init(PEBBLE_SYS_NOTIFICATION_EVENT, nullptr, nullptr);
+  prv_subscribe(PebbleTask_App, PEBBLE_SYS_NOTIFICATION_EVENT, &s_app_queue);
 
   uint8_t *buf = prv_buffer();
-  PebbleEvent e = prv_blob_event(buf);
+  PebbleEvent e = prv_buffer_event(buf);
   e.task_mask = 1 << PebbleTask_App;
   event_service_handle_event(&e);
-  pbl_test_assert_ptr_eq(e.blob_db.key, buf);
+  pbl_test_assert_ptr_eq(e.sys_notification.notification_id, buf);
   pbl_free(buf);
 }
 
 PBL_TEST(event_service, claimed_buffer) {
-  event_service_init(PEBBLE_BLOBDB_EVENT, nullptr, nullptr);
-  prv_subscribe(PebbleTask_App, PEBBLE_BLOBDB_EVENT, &s_app_queue);
+  event_service_init(PEBBLE_SYS_NOTIFICATION_EVENT, nullptr, nullptr);
+  prv_subscribe(PebbleTask_App, PEBBLE_SYS_NOTIFICATION_EVENT, &s_app_queue);
 
   uint8_t *buf = prv_buffer();
-  PebbleEvent e = prv_blob_event(buf);
+  PebbleEvent e = prv_buffer_event(buf);
   event_service_handle_event(&e);
   PebbleEvent app_e = prv_get(&s_app_queue);
 
@@ -336,7 +337,7 @@ PBL_TEST(event_service, claimed_buffer) {
   // The claim keeps the buffer past the cleanup of the event.
   sys_event_service_cleanup(&app_e);
   pbl_test_assert_eq(s_num_deinit, 0);
-  pbl_test_assert_ptr_eq(app_e.blob_db.key, nullptr);
+  pbl_test_assert_ptr_eq(app_e.sys_notification.notification_id, nullptr);
 
   event_service_free_claimed_buffer(ref);
   event_service_free_claimed_buffer(nullptr);
@@ -346,11 +347,11 @@ PBL_TEST(event_service, claimed_buffer) {
 }
 
 PBL_TEST(event_service, claimed_buffer_released_first) {
-  event_service_init(PEBBLE_BLOBDB_EVENT, nullptr, nullptr);
-  prv_subscribe(PebbleTask_App, PEBBLE_BLOBDB_EVENT, &s_app_queue);
+  event_service_init(PEBBLE_SYS_NOTIFICATION_EVENT, nullptr, nullptr);
+  prv_subscribe(PebbleTask_App, PEBBLE_SYS_NOTIFICATION_EVENT, &s_app_queue);
 
   uint8_t *buf = prv_buffer();
-  PebbleEvent e = prv_blob_event(buf);
+  PebbleEvent e = prv_buffer_event(buf);
   event_service_handle_event(&e);
   PebbleEvent app_e = prv_get(&s_app_queue);
 
@@ -359,10 +360,10 @@ PBL_TEST(event_service, claimed_buffer_released_first) {
   pbl_test_assert(ref);
   // Releasing the claim while the app still holds the event keeps the buffer.
   event_service_free_claimed_buffer(ref);
-  pbl_test_assert(event_service_is_known_buffer(buf, PEBBLE_BLOBDB_EVENT));
+  pbl_test_assert(event_service_is_known_buffer(buf, PEBBLE_SYS_NOTIFICATION_EVENT));
   // Freeing an unclaimed buffer does nothing.
   event_service_free_claimed_buffer(ref);
-  pbl_test_assert(event_service_is_known_buffer(buf, PEBBLE_BLOBDB_EVENT));
+  pbl_test_assert(event_service_is_known_buffer(buf, PEBBLE_SYS_NOTIFICATION_EVENT));
 
   sys_event_service_cleanup(&app_e);
   pbl_test_assert_eq(s_num_deinit, 1);

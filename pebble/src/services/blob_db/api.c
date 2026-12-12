@@ -4,11 +4,13 @@
 #include <errno.h>
 #include <inttypes.h>
 #include <stddef.h>
+#include <string.h>
 
+#include <pbl/kernel/irq.h>
 #include <pbl/kernel/malloc.h>
 #include <pbl/logging/logging.h>
+#include <pbl/util/math.h>
 
-#include <pebble/core/events.h>
 #include <pebble/services/blob_db/api.h>
 #include <pebble/services/blob_db/app_db.h>
 #include <pebble/services/blob_db/app_glance_db.h>
@@ -196,24 +198,79 @@ static bool prv_db_valid(BlobDBId db_id) {
   return (db_id < NumBlobDBs) && (!s_blob_dbs[db_id].disabled);
 }
 
-void blob_db_event_put(BlobDBEventType type, BlobDBId db_id, const uint8_t *key, int key_len) {
-  // copy key for event
-  uint8_t *key_bytes = nullptr;
-  if (key_len > 0) {
-    key_bytes = pbl_malloc(key_len);
-    memcpy(key_bytes, key, key_len);
-  }
+PBL_WIRE_CHANNEL_DEFINE(blob_db_chan);
 
-  PebbleEvent e = {
-    .type = PEBBLE_BLOBDB_EVENT,
-    .blob_db = {
+// Last changes, indexed by sequence number, for subscribers to copy
+#define NUM_CHANGES 12
+
+static struct {
+  uint32_t seq;
+  struct blob_db_change change;
+} s_changes[NUM_CHANGES];
+static uint32_t s_change_seq;
+
+// Per task, the change it was last told to be lost and the newest change made by then, which
+// reading the databases again covered
+static struct {
+  uint32_t lost_seq;
+  uint32_t resynced_seq;
+} s_lost[NumPebbleTask];
+
+bool blob_db_get_change(void *data, struct blob_db_change *change) {
+  const uint32_t seq = (uintptr_t)data;
+  const PebbleTask task = pebble_task_get_current();
+  bool found;
+  bool lost = false;
+  bool newly_lost = false;
+  pbl_irq_lock();
+  found = (s_changes[seq % NUM_CHANGES].seq == seq);
+  if (found) {
+    *change = s_changes[seq % NUM_CHANGES].change;
+  } else if (task >= NumPebbleTask) {
+    lost = true;
+  } else if (seq == s_lost[task].lost_seq) {
+    // Another subscriber of the task
+    lost = true;
+  } else if ((s_change_seq - seq) < (s_change_seq - s_lost[task].resynced_seq)) {
+    s_lost[task].lost_seq = seq;
+    s_lost[task].resynced_seq = s_change_seq;
+    lost = true;
+    newly_lost = true;
+  }
+  pbl_irq_unlock();
+  if (found) {
+    change->event.key = (change->event.key_len > 0) ? change->key : nullptr;
+    return true;
+  }
+  if (newly_lost) {
+    PBL_LOG_WRN("BlobDB change %" PRIu32 " no longer kept", seq);
+  }
+  if (lost) {
+    *change = (struct blob_db_change){.lost = true};
+  }
+  return lost;
+}
+
+void blob_db_event_put(BlobDBEventType type, BlobDBId db_id, const uint8_t *key, int key_len) {
+  struct blob_db_change change = {
+    .event = {
       .db_id = db_id,
       .type = type,
-      .key = key_bytes,
-      .key_len = (uint8_t)key_len,
-    }
+      .key_len = (uint8_t)PBL_MIN(PBL_MAX(key_len, 0), BLOB_DB_CHANGE_KEY_MAX),
+    },
   };
-  event_put(&e);
+  if (change.event.key_len > 0) {
+    memcpy(change.key, key, change.event.key_len);
+  }
+
+  pbl_irq_lock();
+  // Sequence numbers start at 1, as 0 is the initial value of unused slots
+  const uint32_t seq = ++s_change_seq;
+  s_changes[seq % NUM_CHANGES].seq = seq;
+  s_changes[seq % NUM_CHANGES].change = change;
+  pbl_irq_unlock();
+
+  pbl_wire_publish(&blob_db_chan, (void *)(uintptr_t)seq);
 }
 
 void blob_db_init_dbs(void) {

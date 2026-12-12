@@ -56,6 +56,11 @@ pebble_unit_test(test_blob_db2_endpoint
     pebble/src/services/blob_db/util.c
 )
 
+pebble_unit_test(test_blob_db_api
+  SOURCES
+    pebble/src/services/blob_db/api.c
+)
+
 pebble_unit_test(test_app_db
   MODULES settings rand
   SOURCES

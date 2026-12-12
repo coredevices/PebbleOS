@@ -7,7 +7,9 @@
 #include <pebble/applib/event_service_client.h>
 #include <pebble/applib/ui/status_bar_layer.h>
 #include <pebble/apps/system/timeline/pin_window.h>
+#include <pebble/services/blob_db/api.h>
 #include <pebble/services/time.h>
+#include <pebble/services/timeline/timeline.h>
 #include <pebble/ui/action_button.h>
 #include <pebble/ui/app_window_stack.h>
 #include <pebble/ui/modals/modal_manager.h>
@@ -123,16 +125,26 @@ void timeline_pin_window_init(TimelinePinWindow *pin_window, TimelineItem *item,
 
 static void prv_pin_window_unload_modal(Window *window) {
   TimelinePinWindow *pin_window = (TimelinePinWindow *)window;
-  event_service_client_unsubscribe(&pin_window->blobdb_event_info);
+  pbl_wire_unsubscribe(&pin_window->blob_db_subscriber);
 
   timeline_item_destroy(pin_window->item_detail_layer.item);
   prv_pin_window_unload(window);
   pbl_free(window);
 }
 
-static void prv_blobdb_event_handler(PebbleEvent *event, void *context) {
+static void prv_blobdb_event_handler(void *data, void *context) {
   TimelinePinWindow *pin_window = context;
-  PebbleBlobDBEvent *blobdb_event = &event->blob_db;
+  struct blob_db_change change;
+  if (!blob_db_get_change(data, &change)) {
+    return;
+  }
+  if (change.lost) {
+    if (!timeline_exists(&pin_window->item_detail_layer.item->header.id)) {
+      window_stack_remove((Window *)pin_window, true /* animated */);
+    }
+    return;
+  }
+  const PebbleBlobDBEvent *blobdb_event = &change.event;
   if (blobdb_event->db_id != BlobDBIdPins) {
     // we only care about pins
     return;
@@ -156,12 +168,12 @@ void timeline_pin_window_push_modal(TimelineItem *item) {
                                                    });
 
   // Subscribe to pin removal events (handled by timeline app when not modal)
-  pin_window->blobdb_event_info = (EventServiceInfo){
-    .type = PEBBLE_BLOBDB_EVENT,
-    .handler = prv_blobdb_event_handler,
+  pin_window->blob_db_subscriber = (struct pbl_wire_subscriber){
+    .chan = &blob_db_chan,
+    .fn = prv_blobdb_event_handler,
     .context = pin_window,
   };
-  event_service_client_subscribe(&pin_window->blobdb_event_info);
+  pbl_wire_subscribe(&pin_window->blob_db_subscriber);
 
   const bool animated = true;
   modal_window_push((Window *)pin_window, ModalPriorityNotification, animated);
