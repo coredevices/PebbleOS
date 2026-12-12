@@ -33,6 +33,8 @@
 #include <pebble/services/bluetooth/link.h>
 #include <pebble/services/bluetooth/local_id.h>
 #include <pebble/services/bluetooth/pairability.h>
+#include <pebble/services/get_bytes/get_bytes.h>
+#include <pebble/services/log_dump_endpoint.h>
 #include <pebble/ui/app_window_stack.h>
 #include <pebble/ui/qr_code.h>
 
@@ -61,7 +63,12 @@ typedef struct RecoveryFUAppData {
 
   struct pbl_wire_subscriber pebble_mobile_app_subscriber;
   struct pbl_wire_subscriber bt_connection_subscriber;
-  EventServiceInfo pebble_gather_logs_event_info;
+#ifdef CONFIG_SERVICE_GET_BYTES
+  struct pbl_wire_subscriber get_bytes_subscriber;
+#endif
+#ifdef CONFIG_SERVICE_LOG_DUMP_ENDPOINT
+  struct pbl_wire_subscriber log_dump_subscriber;
+#endif
   struct pbl_wire_subscriber bt_peer_name_subscriber;
 
   GettingStartedButtonComboState button_combo_state;
@@ -266,11 +273,11 @@ static void prv_bt_changed(void *data, void *context) {
   prv_update_name_text(s_fu_app_data);
 }
 
-static void prv_gather_debug_info_event_handler(PebbleEvent *event, void *context) {
+static void prv_debug_info_transfer_handler(void *data, void *context) {
   if (!s_fu_app_data) {
     return;
   }
-  if (event->debug_info.state == DebugInfoStateStarted) {
+  if ((bool)(uintptr_t)data) {
     prv_show_spinner(s_fu_app_data);
   } else {
     prv_hide_spinner(s_fu_app_data);
@@ -299,11 +306,20 @@ static void handle_init(void) {
   };
   pbl_wire_subscribe(&data->pebble_mobile_app_subscriber);
 
-  data->pebble_gather_logs_event_info = (EventServiceInfo){
-    .type = PEBBLE_GATHER_DEBUG_INFO_EVENT,
-    .handler = prv_gather_debug_info_event_handler,
+#ifdef CONFIG_SERVICE_GET_BYTES
+  data->get_bytes_subscriber = (struct pbl_wire_subscriber){
+    .chan = &get_bytes_chan,
+    .fn = prv_debug_info_transfer_handler,
   };
-  event_service_client_subscribe(&data->pebble_gather_logs_event_info);
+  pbl_wire_subscribe(&data->get_bytes_subscriber);
+#endif
+#ifdef CONFIG_SERVICE_LOG_DUMP_ENDPOINT
+  data->log_dump_subscriber = (struct pbl_wire_subscriber){
+    .chan = &log_dump_chan,
+    .fn = prv_debug_info_transfer_handler,
+  };
+  pbl_wire_subscribe(&data->log_dump_subscriber);
+#endif
 
   data->bt_connection_subscriber = (struct pbl_wire_subscriber){
     .chan = &bt_connection_chan,
@@ -329,7 +345,12 @@ static void handle_deinit(void) {
 
   pbl_wire_unsubscribe(&data->pebble_mobile_app_subscriber);
   pbl_wire_unsubscribe(&data->bt_connection_subscriber);
-  event_service_client_unsubscribe(&data->pebble_gather_logs_event_info);
+#ifdef CONFIG_SERVICE_GET_BYTES
+  pbl_wire_unsubscribe(&data->get_bytes_subscriber);
+#endif
+#ifdef CONFIG_SERVICE_LOG_DUMP_ENDPOINT
+  pbl_wire_unsubscribe(&data->log_dump_subscriber);
+#endif
   pbl_wire_unsubscribe(&data->bt_peer_name_subscriber);
 
   app_window_stack_pop_all(false);
