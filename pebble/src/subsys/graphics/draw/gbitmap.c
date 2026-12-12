@@ -8,10 +8,10 @@
 #include <pbl/util/math.h>
 #include <pbl/util/testing.h>
 
-#include <pebble/applib/graphics/gbitmap_pbi.h>
-#include <pebble/applib/graphics/graphics.h>
-#include <pebble/applib/graphics/gtypes.h>
 #include <pebble/graphics/draw/alloc.h>
+#include <pebble/graphics/draw/gbitmap_pbi.h>
+#include <pebble/graphics/draw/graphics.h>
+#include <pebble/graphics/draw/gtypes.h>
 
 uint8_t gbitmap_get_bits_per_pixel(GBitmapFormat format) {
   switch (format) {

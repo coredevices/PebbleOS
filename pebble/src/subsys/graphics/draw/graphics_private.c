@@ -10,9 +10,9 @@
 #include <pbl/util/math.h>
 #include <pbl/util/testing.h>
 
-#include <pebble/applib/graphics/graphics.h>
-#include <pebble/applib/graphics/graphics_private.h>
-#include <pebble/applib/graphics/gtypes.h>
+#include <pebble/graphics/draw/graphics.h>
+#include <pebble/graphics/draw/graphics_private.h>
+#include <pebble/graphics/draw/gtypes.h>
 
 // ## Point setting/blending functions
 

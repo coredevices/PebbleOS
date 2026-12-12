@@ -5,8 +5,8 @@
 
 #include <pbl/util/trig.h>
 
-#include <pebble/applib/graphics/gtransform.h>
-#include <pebble/applib/graphics/gtypes.h>
+#include <pebble/graphics/draw/gtransform.h>
+#include <pebble/graphics/draw/gtypes.h>
 
 //////////////////////////////////////
 /// Creating Transforms
