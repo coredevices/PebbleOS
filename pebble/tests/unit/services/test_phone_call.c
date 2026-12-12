@@ -14,7 +14,7 @@
 
 extern PBL_T_STATIC void prv_handle_phone_event(PebbleEvent *e, void *context);
 extern PBL_T_STATIC void prv_handle_mobile_app_event(void *data, void *context);
-extern PBL_T_STATIC void prv_handle_ancs_disconnected_event(PebbleEvent *e, void *context);
+extern PBL_T_STATIC void prv_handle_ancs_disconnected_event(void *data, void *context);
 
 ///////////////////////////////////////////////////////////
 // Stubs
@@ -110,10 +110,7 @@ static void prv_call_hide(uint32_t call_identifier) {
 }
 
 static void prv_ancs_disconnect(void) {
-  PebbleEvent ancs_event = {
-    .type = PEBBLE_ANCS_DISCONNECTED_EVENT,
-  };
-  prv_handle_ancs_disconnected_event(&ancs_event, nullptr);
+  prv_handle_ancs_disconnected_event(nullptr, nullptr);
 }
 
 ///////////////////////////////////////////////////////////

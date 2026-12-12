@@ -786,6 +786,8 @@ static bool prv_handle_notif_attrs(ClientEvent *event) {
 // -----------------------------------------------------------------------------
 // Subscriptions and the Notification Source
 
+OBSERVERS_DEFINE(ancs_disconnected_observers);
+
 static void prv_put_ancs_disconnected_event(void) {
   if (s_session_active) {
     s_session_active = false;
@@ -793,10 +795,7 @@ static void prv_put_ancs_disconnected_event(void) {
     ancs_notifications_handle_session_lost();
   }
 
-  PebbleEvent event = {
-    .type = PEBBLE_ANCS_DISCONNECTED_EVENT,
-  };
-  event_put(&event);
+  observers_notify(&ancs_disconnected_observers, nullptr);
 }
 
 static void prv_handle_subscribed(enum pbl_bt_ancs_source source, int error) {

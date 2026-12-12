@@ -413,7 +413,7 @@ PBL_T_STATIC void prv_handle_mobile_app_event(void *data, void *context) {
   }
 }
 
-PBL_T_STATIC void prv_handle_ancs_disconnected_event(PebbleEvent *e, void *context) {
+PBL_T_STATIC void prv_handle_ancs_disconnected_event(void *data, void *context) {
   if (s_call_source == PhoneCallSource_ANCS) {
     prv_handle_call_end(true /* disconnected */);
   }
@@ -436,12 +436,11 @@ void phone_call_service_init() {
   };
   observer_add(&mobile_app_observer);
 
-  static EventServiceInfo ancs_disconnected_event_info;
-  ancs_disconnected_event_info = (EventServiceInfo){
-    .type = PEBBLE_ANCS_DISCONNECTED_EVENT,
-    .handler = prv_handle_ancs_disconnected_event,
+  static struct observer ancs_disconnected_observer = {
+    .observers = &ancs_disconnected_observers,
+    .fn = prv_handle_ancs_disconnected_event,
   };
-  event_service_client_subscribe(&ancs_disconnected_event_info);
+  observer_add(&ancs_disconnected_observer);
 
   s_mobile_app_is_connected = (pbl_pp_session_get_system() != nullptr);
 }

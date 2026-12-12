@@ -63,6 +63,14 @@ EventedTimerID evented_timer_register(uint32_t timeout_ms, bool repeating,
   return 0;
 }
 
+static int s_num_ancs_disconnected;
+
+void observers_notify(struct observers *observers, void *data) {
+  if (observers == &ancs_disconnected_observers) {
+    s_num_ancs_disconnected++;
+  }
+}
+
 // Test data
 ///////////////////////////////////////////////////////////
 
@@ -332,6 +340,7 @@ PBL_TEST_SETUP(ancs) {
   fake_kernel_services_notifications_reset();
   fake_notification_storage_reset();
   fake_event_init();
+  s_num_ancs_disconnected = 0;
   fake_gattc_service_init();
   fake_gattc_service_set_write_handler(prv_handle_write);
   fake_rtc_init(0, 0);
@@ -356,7 +365,7 @@ PBL_TEST(ancs, should_fail_soft_on_subscribe_failure) {
   fake_gattc_service_discovered(0);
 
   // ANCS is left disconnected rather than crashing:
-  pbl_test_assert_eq(fake_event_get_last().type, PEBBLE_ANCS_DISCONNECTED_EVENT);
+  pbl_test_assert(s_num_ancs_disconnected > 0);
 }
 
 // Janky black box smoke-test to exercise the ANCS message re-assembly state
@@ -654,18 +663,19 @@ PBL_TEST(ancs, disconnection) {
   // Simulate a disconnection/reconnection
   ancs_handle_services_changed();
   fake_gattc_service_discovered(0);
-  pbl_test_assert_eq(fake_event_get_last().type, PEBBLE_ANCS_DISCONNECTED_EVENT);
-  fake_event_clear_last();
+  pbl_test_assert(s_num_ancs_disconnected > 0);
+  s_num_ancs_disconnected = 0;
 
   // The service is gone
   ancs_handle_services_changed();
   fake_gattc_service_discovered(-ENOENT);
-  pbl_test_assert_eq(fake_event_get_last().type, PEBBLE_ANCS_DISCONNECTED_EVENT);
+  pbl_test_assert(s_num_ancs_disconnected > 0);
+  s_num_ancs_disconnected = 0;
 
   // Make sure that losing BT altogether sends the event
   ancs_destroy();
-  pbl_test_assert_eq(fake_event_get_last().type, PEBBLE_ANCS_DISCONNECTED_EVENT);
-  fake_event_clear_last();
+  pbl_test_assert(s_num_ancs_disconnected > 0);
+  s_num_ancs_disconnected = 0;
 }
 
 PBL_TEST(ancs, unrequested_notifications) {
@@ -727,12 +737,12 @@ PBL_TEST(ancs, reset_after_retry) {
 PBL_TEST(ancs, services_changed_elsewhere) {
   prv_send_unanswered_notification(0xD0000001);
   pbl_test_assert_eq(prv_get_state(), ANCSClientStateRequestedNotification);
-  fake_event_clear_last();
+  s_num_ancs_disconnected = 0;
 
   ancs_handle_services_changed();
 
   pbl_test_assert_eq(prv_get_state(), ANCSClientStateRequestedNotification);
-  pbl_test_assert(fake_event_get_last().type != PEBBLE_ANCS_DISCONNECTED_EVENT);
+  pbl_test_assert_eq(s_num_ancs_disconnected, 0);
 }
 
 // A lost DS response must not wedge the queue: the watchdog drops the stuck head.
