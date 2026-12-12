@@ -46,25 +46,25 @@ static void prv_launch_app_cb(void *data) {
 }
 
 static void prv_select_info_qr(int index, void *context) {
-  launcher_task_add_callback(prv_launch_app_cb, (void *)mfg_info_qr_app_get_info());
+  main_work_call(prv_launch_app_cb, (void *)mfg_info_qr_app_get_info());
 }
 
 static void prv_select_tests_sf(int index, void *context) {
   s_last_test_menu = mfg_test_menu_semi_finished_app_get_info();
-  launcher_task_add_callback(prv_launch_app_cb, (void *)s_last_test_menu);
+  main_work_call(prv_launch_app_cb, (void *)s_last_test_menu);
 }
 
 static void prv_select_tests_fi(int index, void *context) {
   s_last_test_menu = mfg_test_menu_finished_app_get_info();
-  launcher_task_add_callback(prv_launch_app_cb, (void *)s_last_test_menu);
+  main_work_call(prv_launch_app_cb, (void *)s_last_test_menu);
 }
 
 static void prv_select_aging(int index, void *context) {
-  launcher_task_add_callback(prv_launch_app_cb, (void *)mfg_test_aging_app_get_info());
+  main_work_call(prv_launch_app_cb, (void *)mfg_test_aging_app_get_info());
 }
 
 static void prv_select_ble_adv(int index, void *context) {
-  launcher_task_add_callback(prv_launch_app_cb, (void *)mfg_adv_app_get_info());
+  main_work_call(prv_launch_app_cb, (void *)mfg_adv_app_get_info());
 }
 
 static void prv_select_reset(int index, void *context) {
@@ -72,7 +72,7 @@ static void prv_select_reset(int index, void *context) {
 }
 
 static void prv_select_utilities(int index, void *context) {
-  launcher_task_add_callback(prv_launch_app_cb, (void *)mfg_utilities_app_get_info());
+  main_work_call(prv_launch_app_cb, (void *)mfg_utilities_app_get_info());
 }
 
 static void prv_select_shutdown(int index, void *context) {
@@ -183,7 +183,7 @@ static void prv_window_load(Window *window) {
 static void s_main(void) {
   // If returning from a submenu item, relaunch the appropriate submenu
   if (mfg_test_menu_should_relaunch() && s_last_test_menu) {
-    launcher_task_add_callback(prv_launch_app_cb, (void *)s_last_test_menu);
+    main_work_call(prv_launch_app_cb, (void *)s_last_test_menu);
   }
 
   bt_pairability_use();

@@ -469,7 +469,7 @@ bool app_install_do_callbacks(InstallEventType event_type, AppInstallId install_
     .callback_data = callback_data
   };
 
-  launcher_task_add_callback(app_install_launcher_task_callback, nullptr);
+  main_work_call(app_install_launcher_task_callback, nullptr);
 
   return true;
 }

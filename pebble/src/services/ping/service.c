@@ -119,7 +119,7 @@ void ping_protocol_msg_callback(struct pbl_pp_session *session, const uint8_t *d
       PBL_LOG_DBG("Ping c=%" PRIu32 "", cookie);
       if (!s_is_dialog_pushed) {
         s_is_dialog_pushed = true;
-        launcher_task_add_callback(prv_push_window, nullptr);
+        main_work_call(prv_push_window, nullptr);
       }
 
       // Send the pong response

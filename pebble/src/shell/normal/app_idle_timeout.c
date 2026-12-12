@@ -26,7 +26,7 @@ static void prv_kernel_callback_watchface_launch(void *data) {
 
 static void prv_timeout_expired(struct pbl_work *work) {
   PBL_LOG_DBG("App idle timeout hit! launching watchface");
-  launcher_task_add_callback(prv_kernel_callback_watchface_launch, nullptr);
+  main_work_call(prv_kernel_callback_watchface_launch, nullptr);
 }
 
 PBL_DELAYED_WORK_DEFINE(s_timer, prv_timeout_expired);
@@ -60,7 +60,7 @@ static void prv_kernel_callback_set_duration(void *data) {
 void app_idle_timeout_set_duration(uint32_t timeout_ms) {
   // Timer state is owned by Main; hop there so pause/touch can't race the restart
   s_pending_timeout_ms = timeout_ms;
-  launcher_task_add_callback(prv_kernel_callback_set_duration, (void *)(uintptr_t)s_generation);
+  main_work_call(prv_kernel_callback_set_duration, (void *)(uintptr_t)s_generation);
 }
 
 void app_idle_timeout_stop(void) {

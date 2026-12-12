@@ -264,6 +264,19 @@ void event_put(PebbleEvent *event) {
   s_posted[s_num_posted++] = *event;
 }
 
+static bool s_in_isr;
+static PebbleEvent s_posted_isr;
+static size_t s_num_posted_isr;
+
+bool pbl_in_isr(void) {
+  return s_in_isr;
+}
+
+void event_put_isr(PebbleEvent *event) {
+  s_posted_isr = *event;
+  s_num_posted_isr++;
+}
+
 // Events the loop takes, and what it gave the event service after handling them. An event of
 // type PEBBLE_NUM_EVENTS stands for a run that found no event.
 static PebbleEvent s_script[MAX_EVENTS];
@@ -376,6 +389,7 @@ PBL_TEST_SETUP(event_loop) {
   s_fw_fail_count = 2;
   s_num_core_dumps = 0;
   s_num_posted = 0;
+  s_num_posted_isr = 0;
   s_num_handled = 0;
   s_callback_count = 0;
   s_callback_data = nullptr;
@@ -457,13 +471,23 @@ PBL_TEST(event_loop, callbacks) {
   pbl_test_assert(!launcher_task_is_current_task());
 
   int data;
-  launcher_task_add_callback(prv_callback, &data);
+  main_work_call(prv_callback, &data);
   pbl_test_assert_eq(s_num_posted, 1);
   pbl_test_assert_eq(s_posted[0].type, PEBBLE_CALLBACK_EVENT);
 
   prv_run(s_posted[0]);
   pbl_test_assert_eq(s_callback_count, 1);
   pbl_test_assert_ptr_eq(s_callback_data, &data);
+
+  // From an interrupt
+  s_in_isr = true;
+  main_work_call(prv_callback, nullptr);
+  s_in_isr = false;
+  pbl_test_assert_eq(s_num_posted, 1);
+  pbl_test_assert_eq(s_num_posted_isr, 1);
+  prv_run(s_posted_isr);
+  pbl_test_assert_eq(s_callback_count, 2);
+  pbl_test_assert_ptr_eq(s_callback_data, nullptr);
 }
 
 PBL_TEST(event_loop, button_on_watchface) {

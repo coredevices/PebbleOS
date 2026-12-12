@@ -31,6 +31,7 @@
 #include <pbl/util/math.h>
 #include <pbl/util/size.h>
 
+#include <pebble/core/event_loop.h>
 #include <pebble/core/events.h>
 #include <pebble/core/pebble_tasks.h>
 #include <pebble/debug/qemu/serial.h>
@@ -452,11 +453,7 @@ static void prv_uart_rx(const struct pbl_uart *uart, uint8_t byte, void *arg) {
       (byte == QEMU_FOOTER_LSB && s_qemu_state.prev_byte == QEMU_FOOTER_MSB)) {
     if (!s_qemu_state.callback_pending) {
       s_qemu_state.callback_pending = true;
-      PebbleEvent e = {
-        .type = PEBBLE_CALLBACK_EVENT,
-        .callback = {.callback = prv_process_receive_buffer, .data = nullptr}
-      };
-      event_put_isr(&e);
+      main_work_call(prv_process_receive_buffer, nullptr);
     }
   }
 

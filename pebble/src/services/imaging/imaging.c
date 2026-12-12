@@ -117,7 +117,7 @@ static void prv_check_stalled(void *data) {
 
 static void prv_stall_timer_expired(struct pbl_work *work) {
   // The reassembly state is only touched on Main
-  launcher_task_add_callback(prv_check_stalled, nullptr);
+  main_work_call(prv_check_stalled, nullptr);
 }
 
 static void prv_arm_stall_timer(void) {

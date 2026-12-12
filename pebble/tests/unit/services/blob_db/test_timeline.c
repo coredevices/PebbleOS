@@ -63,7 +63,7 @@ const PebbleProcessMd *timeline_get_app_info(void) {
   return nullptr;
 }
 
-void launcher_task_add_callback(void *data) {
+void main_work_call(void *data) {
 }
 
 void timeline_pin_window_push_modal(TimelineItem *item) {

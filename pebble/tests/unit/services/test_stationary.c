@@ -49,12 +49,12 @@ void services_set_runlevel(RunLevel runlevel) {
 #define MAX_CALLBACKS 8
 
 static struct {
-  CallbackEventCallback cb;
+  pbl_work_call_fn_t cb;
   void *data;
 } s_callbacks[MAX_CALLBACKS];
 static int s_num_callbacks;
 
-void launcher_task_add_callback(CallbackEventCallback callback, void *data) {
+void main_work_call(pbl_work_call_fn_t callback, void *data) {
   pbl_test_assert(s_num_callbacks < MAX_CALLBACKS);
   s_callbacks[s_num_callbacks].cb = callback;
   s_callbacks[s_num_callbacks].data = data;

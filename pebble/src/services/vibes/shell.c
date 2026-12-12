@@ -55,13 +55,13 @@ static int prv_cmd_play(const struct pbl_shell *sh, size_t argc, char **argv) {
     return -EINVAL;
   }
 
-  launcher_task_add_callback(prv_play, (void *)(uintptr_t)id);
+  main_work_call(prv_play, (void *)(uintptr_t)id);
 
   return 0;
 }
 
 static int prv_cmd_stop(const struct pbl_shell *sh, size_t argc, char **argv) {
-  launcher_task_add_callback(prv_stop, nullptr);
+  main_work_call(prv_stop, nullptr);
 
   return 0;
 }

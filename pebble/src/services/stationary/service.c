@@ -142,7 +142,7 @@ static void prv_stationary_check_launcher_task_cb(void *unused_data) {
 //! the call was made. The current position is updated at this time
 static void prv_stationary_check_timer_cb(struct pbl_work *work) {
   //! All stationary events need to be handled by Main
-  launcher_task_add_callback(prv_stationary_check_launcher_task_cb, nullptr);
+  main_work_call(prv_stationary_check_launcher_task_cb, nullptr);
 }
 
 bool stationary_get_enabled(void) {
@@ -154,7 +154,7 @@ void stationary_set_enabled(bool enabled) {
 }
 
 void stationary_handle_prefs_changed(void) {
-  launcher_task_add_callback(prv_update_stationary_enabled, nullptr);
+  main_work_call(prv_update_stationary_enabled, nullptr);
 }
 
 void stationary_run_level_enable(bool enable) {
@@ -167,7 +167,7 @@ void stationary_run_level_enable(bool enable) {
     return;
   }
   s_stationary_mode_inhibit = inhibit;
-  launcher_task_add_callback(prv_update_stationary_enabled, nullptr);
+  main_work_call(prv_update_stationary_enabled, nullptr);
 }
 
 void stationary_wake_up(void) {

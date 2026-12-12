@@ -17,7 +17,7 @@ static bool s_defer_callbacks;
 static CallbackEventCallback s_deferred_cb;
 static void *s_deferred_data;
 
-void launcher_task_add_callback(CallbackEventCallback callback, void *data) {
+void main_work_call(CallbackEventCallback callback, void *data) {
   if (s_defer_callbacks) {
     s_deferred_cb = callback;
     s_deferred_data = data;

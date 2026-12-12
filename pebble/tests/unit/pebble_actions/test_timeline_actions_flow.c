@@ -156,7 +156,7 @@ FAKE_VALUE_FUNC(bool, alerts_preferences_check_and_set_first_use_complete, int);
 FAKE_VALUE_FUNC(PreferredContentSize, alerts_preferences_get_notification_content_size);
 FAKE_VOID_FUNC(pbl_pp_session_set_responsiveness, struct pbl_pp_session *,
                struct pbl_bt_responsiveness_req *, enum pbl_bt_response_time_state, uint16_t);
-FAKE_VOID_FUNC(launcher_task_add_callback, CallbackEventCallback, void *);
+FAKE_VOID_FUNC(main_work_call, pbl_work_call_fn_t, void *);
 
 struct pbl_pp_session *pbl_pp_session_get_system(void) {
   return (struct pbl_pp_session *)1;
@@ -293,7 +293,7 @@ FAKE_VOID_FUNC(voice_window_transcription_dialog_keep_alive_on_select, VoiceWind
   FAKE(alerts_preferences_check_and_set_first_use_complete) \
   FAKE(alerts_preferences_get_notification_content_size)    \
   FAKE(pbl_pp_session_set_responsiveness)                   \
-  FAKE(launcher_task_add_callback)                          \
+  FAKE(main_work_call)                                      \
   FAKE(action_menu_open)                                    \
   FAKE(action_menu_get_context)                             \
   FAKE(action_menu_get_root_level)                          \
@@ -1071,10 +1071,10 @@ static void prv_run_dismiss_all(void) {
   // each step queues a send on the work queue, which queues the next step on Main
   while (list_count(s_sys_work_callback_head) > 0) {
     fake_sys_work_callbacks_invoke(1);
-    while (launcher_task_add_callback_fake.call_count > 0) {
-      CallbackEventCallback cb = launcher_task_add_callback_fake.arg0_val;
-      void *data = launcher_task_add_callback_fake.arg1_val;
-      RESET_FAKE(launcher_task_add_callback);
+    while (main_work_call_fake.call_count > 0) {
+      pbl_work_call_fn_t cb = main_work_call_fake.arg0_val;
+      void *data = main_work_call_fake.arg1_val;
+      RESET_FAKE(main_work_call);
       cb(data);
     }
   }

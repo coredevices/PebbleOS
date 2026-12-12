@@ -57,7 +57,7 @@ FAKE_VOID_FUNC(activity_set_enabled, bool);
 FAKE_VALUE_FUNC(bool, activity_start_tracking, bool);
 FAKE_VALUE_FUNC(bool, activity_stop_tracking);
 FAKE_VOID_FUNC(dark_mode_updater_prefs_changed);
-FAKE_VOID_FUNC(launcher_task_add_callback, CallbackEventCallback, void *);
+FAKE_VOID_FUNC(main_work_call, pbl_work_call_fn_t, void *);
 FAKE_VALUE_FUNC(PreferredContentSize, system_theme_convert_host_content_size_to_runtime_platform,
                 PreferredContentSize);
 
@@ -128,7 +128,7 @@ FAKE_VOID_FUNC(app_install_enumerate_entries, AppInstallEnumerateCb, void *);
   FAKE(activity_start_tracking)                                    \
   FAKE(activity_stop_tracking)                                     \
   FAKE(dark_mode_updater_prefs_changed)                            \
-  FAKE(launcher_task_add_callback)                                 \
+  FAKE(main_work_call)                                             \
   FAKE(system_theme_convert_host_content_size_to_runtime_platform) \
   FAKE(app_install_get_id_for_uuid)                                \
   FAKE(app_install_get_uuid_for_install_id)                        \
@@ -855,8 +855,8 @@ PBL_TEST(shell_prefs, timeline_peek) {
   pbl_test_assert(!timeline_peek_prefs_get_enabled());
   // applied from Main
   pbl_test_assert_eq(timeline_peek_set_enabled_fake.call_count, 0);
-  pbl_test_assert_eq(launcher_task_add_callback_fake.call_count, 1);
-  launcher_task_add_callback_fake.arg0_val(launcher_task_add_callback_fake.arg1_val);
+  pbl_test_assert_eq(main_work_call_fake.call_count, 1);
+  main_work_call_fake.arg0_val(main_work_call_fake.arg1_val);
   pbl_test_assert_eq(timeline_peek_set_enabled_fake.arg0_val, false);
 
   timeline_peek_prefs_set_before_time(12);

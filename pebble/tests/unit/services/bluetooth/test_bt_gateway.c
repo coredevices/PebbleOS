@@ -39,12 +39,12 @@ static void prv_log(const char *fmt, ...) {
 #define MAX_CALLBACKS 8
 
 static struct {
-  CallbackEventCallback cb;
+  pbl_work_call_fn_t cb;
   void *data;
 } s_callbacks[MAX_CALLBACKS];
 static int s_callback_count;
 
-void launcher_task_add_callback(CallbackEventCallback callback, void *data) {
+void main_work_call(pbl_work_call_fn_t callback, void *data) {
   pbl_test_assert_lt(s_callback_count, MAX_CALLBACKS);
   s_callbacks[s_callback_count].cb = callback;
   s_callbacks[s_callback_count].data = data;

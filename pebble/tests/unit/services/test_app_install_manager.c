@@ -75,7 +75,7 @@ uint32_t time_get_uptime_seconds(void) {
   return pbl_realtime();
 }
 
-void launcher_task_add_callback(void (*callback)(void *data), void *data) {
+void main_work_call(void (*callback)(void *data), void *data) {
   callback(data);
 }
 

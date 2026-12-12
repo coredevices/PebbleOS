@@ -40,7 +40,7 @@ static bool s_defer_launcher_task_callbacks;
 static void (*s_launcher_task_callback)(void *data);
 static void *s_launcher_task_callback_data;
 
-void launcher_task_add_callback(void (*callback)(void *data), void *data) {
+void main_work_call(void (*callback)(void *data), void *data) {
   if (!s_defer_launcher_task_callbacks) {
     callback(data);
     return;
