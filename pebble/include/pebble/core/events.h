@@ -39,12 +39,6 @@
 
 typedef enum {
   PEBBLE_NULL_EVENT = 0,
-  //! From kernel to app, ask the app to render itself
-  PEBBLE_RENDER_REQUEST_EVENT,
-  //! From app to kernel, ask the compositor to render the app
-  PEBBLE_RENDER_READY_EVENT,
-  //! From kernel to app, notification that render was completed
-  PEBBLE_RENDER_FINISHED_EVENT,
   PEBBLE_PROCESS_DEINIT_EVENT,
   PEBBLE_PROCESS_KILL_EVENT,
   PEBBLE_CALLBACK_EVENT,

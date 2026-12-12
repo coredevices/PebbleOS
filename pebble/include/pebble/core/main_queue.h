@@ -7,6 +7,10 @@
 
 #include <pbl/kernel/work.h>
 
+//! From a syscall of the current app or worker, call @p fn on Main after the process' earlier
+//! calls. The syscall fails, killing the process, if its queue stays full.
+void main_queue_call_from_process(pbl_work_call_fn_t fn, void *data);
+
 //! Whether a call is queued.
 bool main_queue_pending(void);
 

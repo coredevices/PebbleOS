@@ -2,14 +2,17 @@
 /* SPDX-License-Identifier: Apache-2.0 */
 
 #include <pbl/kernel/assert.h>
+#include <pbl/kernel/syscall.h>
 #include <pbl/logging/logging.h>
 #include <pbl/profiler/profiler.h>
 #include <pbl/util/math.h>
 #include <pbl/util/testing.h>
 
+#include <pebble/applib/app.h>
 #include <pebble/applib/graphics/framebuffer.h>
 #include <pebble/applib/graphics/gtypes.h>
 #include <pebble/core/event_loop.h>
+#include <pebble/core/main_queue.h>
 #include <pebble/core/pebble_tasks.h>
 #include <pebble/core/system_applib_state.h>
 #include <pebble/graphics/animation/animation.h>
@@ -397,6 +400,7 @@ static void prv_compositor_flush(void) {
 
 PBL_WIRE_USER_CHANNEL_DEFINE(app_will_focus_chan);
 PBL_WIRE_USER_CHANNEL_DEFINE(app_did_focus_chan);
+PBL_WIRE_CHANNEL_DEFINE(app_render_ready_chan);
 
 static void prv_send_did_focus_event(bool in_focus) {
   pbl_wire_publish(&app_did_focus_chan, (void *)(uintptr_t)in_focus);
@@ -408,10 +412,7 @@ static bool prv_should_render(void) {
 
 static void prv_release_app_framebuffer(void) {
   // Inform the app that the render is complete and it is safe to write into its framebuffer again.
-  PebbleEvent event = {
-    .type = PEBBLE_RENDER_FINISHED_EVENT,
-  };
-  process_manager_send_event_to_process(PebbleTask_App, &event);
+  process_manager_send_callback_event_to_process(PebbleTask_App, app_render_finished, nullptr);
 }
 
 void compositor_app_render_ready(void) {
@@ -461,10 +462,7 @@ void compositor_app_render_ready(void) {
 }
 
 static void prv_send_app_render_request(void) {
-  PebbleEvent event = {
-    .type = PEBBLE_RENDER_REQUEST_EVENT,
-  };
-  process_manager_send_event_to_process(PebbleTask_App, &event);
+  process_manager_send_callback_event_to_process(PebbleTask_App, app_render_request, nullptr);
 }
 
 void compositor_modal_render_ready(void) {
@@ -616,7 +614,7 @@ void compositor_transition(const CompositorTransition *compositor_animation) {
 
     // We can't say for sure whether or not the app framebuffer is in a reasonable state, as the
     // app could be redrawing itself right now. Since we can't query this, instead trigger the
-    // app to redraw itself. This way we will cause an PEBBLE_RENDER_READY_EVENT in the very near
+    // app to redraw itself. This way the app will hand in a frame in the very near
     // future, regardless of the app's state.
     prv_send_app_render_request();
 
@@ -640,7 +638,7 @@ void compositor_transition(const CompositorTransition *compositor_animation) {
 
     // We can't say for sure whether or not the app framebuffer is in a reasonable state, as the
     // app could be redrawing itself right now. Since we can't query this, instead trigger the
-    // app to redraw itself. This way we will cause an PEBBLE_RENDER_READY_EVENT in the very near
+    // app to redraw itself. This way the app will hand in a frame in the very near
     // future, regardless of the app's state.
     prv_send_app_render_request();
 
@@ -1102,4 +1100,16 @@ static void prv_scaled_app_fb_copy(const GRect update_rect, bool copy_relative_t
       bitblt_bitmap_into_bitmap(&dst_bitmap, &sub_bitmap, dst_offset, GCompOpAssign, GColorWhite);
     }
   }
+}
+
+static void prv_app_render_ready(void *data) {
+  compositor_app_render_ready();
+  pbl_wire_publish(&app_render_ready_chan, nullptr);
+}
+
+PBL_SYSCALL(void, sys_compositor_app_render_ready) {
+  if (pebble_task_get_current() != PebbleTask_App) {
+    pbl_syscall_fail();
+  }
+  main_queue_call_from_process(prv_app_render_ready, nullptr);
 }

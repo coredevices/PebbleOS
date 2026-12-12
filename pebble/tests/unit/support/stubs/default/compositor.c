@@ -18,3 +18,4 @@ PBL_WEAK void compositor_transition_cancel(void) {
 
 PBL_WEAK struct pbl_wire_channel app_will_focus_chan;
 PBL_WEAK struct pbl_wire_channel app_did_focus_chan;
+PBL_WEAK struct pbl_wire_channel app_render_ready_chan;
