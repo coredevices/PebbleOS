@@ -5,6 +5,7 @@
 #include <pbl/kernel/mutex.h>
 #include <pbl/kernel/sched.h>
 
+#include <pebble/core/pebble_tasks.h>
 #include <pebble/core/system_applib_state.h>
 #include <pebble/graphics/ui/layer.h>
 

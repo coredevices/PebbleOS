@@ -12,3 +12,5 @@ PBL_WEAK void main_work_call(CallbackEventCallback callback, void *data) {
 PBL_WEAK void main_work_call_copy(CallbackEventCallback fn, const void *data, size_t size) {
   fn((void *)data);
 }
+
+PBL_WEAK struct pbl_workq main_workq;

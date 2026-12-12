@@ -13,12 +13,14 @@
 #include <pbl/kernel/work.h>
 #include <pbl/logging/logging.h>
 #include <pbl/util/misc.h>
+#include <pbl/wire/wire.h>
 
 #include <pebble/applib/accel_service_private.h>
 #include <pebble/applib/app_logging.h>
 #include <pebble/applib/platform.h>
 #include <pebble/apps/system/app_fetch_ui.h>
 #include <pebble/core/pebble_tasks.h>
+#include <pebble/core/task_domains.h>
 #include <pebble/process_management/app_install_manager.h>
 #include <pebble/process_management/app_manager.h>
 #include <pebble/process_management/pebble_process_md.h>
@@ -651,6 +653,7 @@ void process_manager_process_cleanup(PebbleTask task) {
   event_reset_from_process_queue(task);
   evented_timer_clear_process_timers(task);
   event_service_clear_process_subscriptions(task);
+  pbl_wire_domain_clear(pebble_task_wire_domain(task));
 
 #ifdef CONFIG_SERVICE_HRM
   hrm_manager_process_cleanup(task, context->install_id);
