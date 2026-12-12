@@ -9,12 +9,13 @@
 #include <pbl/kernel/fatal.h>
 #include <pbl/util/size.h>
 #include <pbl/util/units.h>
+#include <pbl/wire/wire.h>
 
 #include <pebble/applib/app_malloc.h>
-#include <pebble/applib/event_service_client.h>
 #include <pebble/apps/system/settings/menu.h>
 #include <pebble/apps/system/settings/option_menu.h>
 #include <pebble/graphics/ui/action_menu_window_private.h>
+#include <pebble/services/battery/battery_charger.h>
 #include <pebble/services/notifications/alerts_preferences_private.h>
 #include <pebble/services/notifications/alerts_private.h>
 #include <pebble/services/timeline/notification_layout.h>
@@ -27,7 +28,7 @@
 
 typedef struct {
   SettingsCallbacks callbacks;
-  EventServiceInfo battery_connection_event_info;
+  struct pbl_wire_subscriber battery_connection_subscriber;
 } SettingsNotificationsData;
 
 enum NotificationsItem {
@@ -448,31 +449,25 @@ static void prv_select_click_cb(SettingsCallbacks *context, uint16_t row) {
   settings_menu_reload_data(SettingsMenuItemNotifications);
 }
 
-static void prv_settings_notifications_event_handler(PebbleEvent *event, void *context) {
-  switch (event->type) {
-    case PEBBLE_BATTERY_CONNECTION_EVENT:
-      // Redraw the menu so that the Vibration status will be re-rendered.
-      settings_menu_mark_dirty(SettingsMenuItemNotifications);
-      break;
-    default:
-      break;
-  }
+static void prv_battery_connection_changed(void *data, void *context) {
+  // Redraw the menu so that the Vibration status will be re-rendered.
+  settings_menu_mark_dirty(SettingsMenuItemNotifications);
 }
 
 static void prv_expand_cb(SettingsCallbacks *context) {
   SettingsNotificationsData *data = (SettingsNotificationsData *)context;
 
-  data->battery_connection_event_info = (EventServiceInfo){
-    .type = PEBBLE_BATTERY_CONNECTION_EVENT,
-    .handler = prv_settings_notifications_event_handler,
+  data->battery_connection_subscriber = (struct pbl_wire_subscriber){
+    .chan = &battery_connection_chan,
+    .fn = prv_battery_connection_changed,
   };
-  event_service_client_subscribe(&data->battery_connection_event_info);
+  pbl_wire_subscribe(&data->battery_connection_subscriber);
 }
 
 static void prv_hide_cb(SettingsCallbacks *context) {
   SettingsNotificationsData *data = (SettingsNotificationsData *)context;
 
-  event_service_client_unsubscribe(&data->battery_connection_event_info);
+  pbl_wire_unsubscribe(&data->battery_connection_subscriber);
 }
 
 static Window *prv_init(void) {

@@ -7,6 +7,10 @@ PBL_WEAK bool battery_is_usb_connected(void) {
   return false;
 }
 
+#include <pebble/services/battery/battery_charger.h>
+
+PBL_WEAK struct pbl_wire_channel battery_connection_chan;
+
 #include <pebble/services/battery/battery_state.h>
 
 PBL_WEAK struct pbl_wire_channel battery_state_chan;

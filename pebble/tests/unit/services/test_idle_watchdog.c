@@ -8,6 +8,7 @@
 #include <fff.h>
 #include <pbl_test.h>
 #include <pebble/applib/event_service_client.h>
+#include <pebble/services/battery/battery_charger.h>
 #include <pebble/services/battery/battery_state.h>
 #include <pebble/services/idle_watchdog.h>
 
@@ -27,6 +28,15 @@ void event_service_client_subscribe(EventServiceInfo *service_info) {
   s_subscriptions[service_info->type] = service_info;
 }
 
+#define MAX_WIRE_SUBSCRIBERS 4
+static struct pbl_wire_subscriber *s_wire_subscribers[MAX_WIRE_SUBSCRIBERS];
+static size_t s_num_wire_subscribers;
+
+void pbl_wire_subscribe(struct pbl_wire_subscriber *subscriber) {
+  pbl_test_assert_lt(s_num_wire_subscribers, MAX_WIRE_SUBSCRIBERS);
+  s_wire_subscribers[s_num_wire_subscribers++] = subscriber;
+}
+
 bool pbl_sys_work_call(pbl_work_call_fn_t fn, void *data) {
   fn(data);
   return true;
@@ -37,6 +47,17 @@ static void prv_feed(PebbleEventType type) {
   pbl_test_assert(info && info->handler);
   PebbleEvent e = {.type = type};
   info->handler(&e, info->context);
+}
+
+static void prv_publish(struct pbl_wire_channel *chan) {
+  bool subscribed = false;
+  for (size_t i = 0; i < s_num_wire_subscribers; i++) {
+    if (s_wire_subscribers[i]->chan == chan) {
+      s_wire_subscribers[i]->fn(nullptr, s_wire_subscribers[i]->context);
+      subscribed = true;
+    }
+  }
+  pbl_test_assert(subscribed);
 }
 
 static void prv_timeout(void) {
@@ -54,6 +75,7 @@ PBL_TEST_SETUP(idle_watchdog) {
   RESET_FAKE(pbl_wallclock_work_stop);
   FFF_RESET_HISTORY();
   memset(s_subscriptions, 0, sizeof(s_subscriptions));
+  s_num_wire_subscribers = 0;
   prf_idle_watchdog_init();
 }
 
@@ -80,7 +102,7 @@ PBL_TEST(idle_watchdog, activity_feeds_while_running) {
   prf_idle_watchdog_start();
   prv_feed(PEBBLE_BUTTON_DOWN_EVENT);
   prv_feed(PEBBLE_BT_CONNECTION_EVENT);
-  prv_feed(PEBBLE_BATTERY_CONNECTION_EVENT);
+  prv_publish(&battery_connection_chan);
   pbl_test_assert_eq(pbl_wallclock_work_start_fake.call_count, 4);
 
   prf_idle_watchdog_stop();

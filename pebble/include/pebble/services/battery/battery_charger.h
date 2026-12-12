@@ -5,8 +5,19 @@
 
 #include <stdbool.h>
 
+#include <pbl/wire/wire.h>
+
+#include <pebble/core/pebble_tasks.h>
+
 /**
- * @brief Start reporting external power changes as battery connection events.
+ * @brief Published, with no data, when USB power is connected or disconnected.
+ *
+ * Subscribers read the state with battery_is_usb_connected().
+ */
+PBL_WIRE_CHANNEL_DECLARE(battery_connection_chan);
+
+/**
+ * @brief Start following external power changes.
  */
 void battery_charger_init(void);
 

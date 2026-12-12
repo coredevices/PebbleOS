@@ -55,7 +55,6 @@ typedef enum {
   PEBBLE_RENDER_READY_EVENT,
   //! From kernel to app, notification that render was completed
   PEBBLE_RENDER_FINISHED_EVENT,
-  PEBBLE_BATTERY_CONNECTION_EVENT, // TODO: this has a poor name
   PEBBLE_BT_PAIRING_EVENT,
   // Emitted when the Pebble mobile app or third party app is (dis)connected
   PEBBLE_COMM_SESSION_EVENT,
@@ -223,10 +222,6 @@ typedef struct PBL_PACKED {
   bool airplane;
   bool enabled;
 } PebbleBluetoothStateEvent;
-
-typedef struct PBL_PACKED { // 1 byte
-  bool is_connected;
-} PebbleBatteryConnectionEvent;
 
 typedef struct PBL_PACKED { // 5 bytes
   int32_t magnetic_heading;
@@ -552,7 +547,6 @@ typedef struct PBL_PACKED PBL_ALIGNED(sizeof(void *)) {
     PebbleButtonEvent button;
     PebbleSysNotificationEvent sys_notification;
     // TODO: kill these old events
-    PebbleBatteryConnectionEvent battery_connection;
     PebbleAccelTapEvent accel_tap;
     PebbleCompassDataEvent compass_data;
     PebbleMediaEvent media;
