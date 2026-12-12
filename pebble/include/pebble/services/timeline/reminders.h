@@ -12,7 +12,8 @@
  *
  * Reminders are timeline items of type TimelineItemTypeReminder stored in the Reminders BlobDB;
  * their parent is the pin they remind of. A once-a-second check against the RTC triggers the next
- * reminder, marks it reminded and posts a @c PEBBLE_REMINDER_EVENT.
+ * reminder, marks it reminded and has the notification window show it on Main; removals and
+ * updates of reminders are handed to the notification window the same way.
  * @{
  */
 
@@ -20,6 +21,16 @@
 typedef TimelineItem Reminder;
 /** @brief Id of a reminder. */
 typedef TimelineItemId ReminderId;
+
+/** @brief Change of a reminder, handed to the notification window. */
+typedef enum {
+  /** The reminder is due. */
+  ReminderTriggered,
+  /** The reminder was removed. */
+  ReminderRemoved,
+  /** The reminder changed. */
+  ReminderUpdated,
+} ReminderEventType;
 
 /**
  * @brief Arm the reminder timer for the next stored reminder.
@@ -74,14 +85,14 @@ bool reminders_can_snooze(Reminder *reminder);
 int reminders_snooze(Reminder *reminder);
 
 /**
- * @brief Post an event telling that a reminder was removed.
+ * @brief Tell the notification window that a reminder was removed.
  *
  * @param reminder_id Id of the removed reminder.
  */
 void reminders_handle_reminder_removed(const Uuid *reminder_id);
 
 /**
- * @brief Post an event telling that a triggered reminder changed.
+ * @brief Tell the notification window that a triggered reminder changed.
  *
  * @param reminder_id Id of the updated reminder.
  */

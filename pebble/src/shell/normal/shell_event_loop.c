@@ -214,11 +214,6 @@ void shell_event_loop_handle_event(PebbleEvent *e) {
       return;
     }
 
-    case PEBBLE_REMINDER_EVENT:
-      // This handles incoming Reminders
-      notification_window_handle_reminder(&e->reminder);
-      return;
-
       return;
 
     default:

@@ -56,7 +56,6 @@ typedef enum {
   PEBBLE_APP_WILL_CHANGE_FOCUS_EVENT,
   PEBBLE_APP_DID_CHANGE_FOCUS_EVENT,
   PEBBLE_BLOBDB_EVENT,
-  PEBBLE_REMINDER_EVENT,
   //! A request from the app to the outbox service to handle a message.
   //! @note The consuming service must call app_outbox_service_consume_message() to clean up.
   //! In case the event is dropped because the queue is reset, cleanup happens by events.c in
@@ -127,17 +126,6 @@ typedef struct PBL_PACKED { // 7 bytes
   uint8_t key_len;
 } PebbleBlobDBEvent;
 
-typedef enum {
-  ReminderTriggered,
-  ReminderRemoved,
-  ReminderUpdated,
-} ReminderEventType;
-
-typedef struct PBL_PACKED { // 4 bytes
-  ReminderEventType type;
-  ReminderId *reminder_id;
-} PebbleReminderEvent;
-
 typedef struct PBL_PACKED PebbleAppGlanceEvent {
   Uuid *app_uuid;
 } PebbleAppGlanceEvent;
@@ -166,7 +154,6 @@ typedef struct PBL_PACKED PBL_ALIGNED(sizeof(void *)) {
     PebbleKillEvent kill;
     PebbleAppFocusEvent app_focus;
     PebbleBlobDBEvent blob_db;
-    PebbleReminderEvent reminder;
     PebbleAppGlanceEvent app_glance;
     PebbleTimelinePeekEvent timeline_peek;
   };

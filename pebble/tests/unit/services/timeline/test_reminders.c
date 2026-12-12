@@ -41,7 +41,7 @@ void main_work_call(CallbackEventCallback callback, void *data) {
   callback(data);
 }
 
-void event_put(PebbleEvent *event) {
+void main_work_call_copy(CallbackEventCallback fn, const void *data, size_t size) {
   num_events_put++;
 }
 

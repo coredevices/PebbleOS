@@ -1895,16 +1895,16 @@ static void prv_handle_reminder_updated(Uuid *id) {
   }
 }
 
-void notification_window_handle_reminder(PebbleReminderEvent *e) {
-  switch (e->type) {
+void notification_window_handle_reminder(ReminderEventType type, Uuid *id) {
+  switch (type) {
     case ReminderTriggered:
-      prv_handle_notification_added_common(e->reminder_id, NotificationReminder);
+      prv_handle_notification_added_common(id, NotificationReminder);
       break;
     case ReminderRemoved:
-      prv_handle_notification_removed_common(e->reminder_id, NotificationReminder);
+      prv_handle_notification_removed_common(id, NotificationReminder);
       break;
     case ReminderUpdated:
-      prv_handle_reminder_updated(e->reminder_id);
+      prv_handle_reminder_updated(id);
       break;
   }
 }
