@@ -10,6 +10,7 @@
 #include <pbl/util/math.h>
 #include <pbl/util/size.h>
 #include <pbl/util/units.h>
+#include <pbl/wire/wire.h>
 
 #include <pebble/applib/app.h>
 #include <pebble/applib/app_malloc.h>
@@ -215,7 +216,7 @@ typedef struct {
   char title[32];
   char body[BODY_LEN];
 
-  EventServiceInfo hrm_event_info;
+  struct pbl_wire_subscriber hrm_subscriber;
   HRMSessionRef session;
   HRMFeature session_features;
   AppTimer *timer;
@@ -390,9 +391,13 @@ static void prv_add_ppi(AppData *data, HRMHRVData hrv) {
 static void prv_render(AppData *data);
 static void prv_finish_step(AppData *data, bool record);
 
-static void prv_handle_hrm(PebbleEvent *e, void *context) {
+static void prv_handle_hrm(void *id, void *context) {
   AppData *data = app_state_get_user_data();
-  const PebbleHRMEvent *hrm = &e->hrm;
+  PebbleHRMEvent event;
+  if (!sys_hrm_manager_get_event(id, &event)) {
+    return;
+  }
+  const PebbleHRMEvent *hrm = &event;
 
   if (hrm->event_type == HRMEvent_SubscriptionExpiring) {
     data->session = sys_hrm_manager_app_subscribe(APP_ID_HRM_TEST, 1U, PBL_SEC_PER_HOUR,
@@ -808,11 +813,11 @@ static void prv_init(void) {
   text_layer_set_font(&data->body_layer, fonts_get_system_font(FONT_KEY_GOTHIC_18));
   layer_add_child(&window->layer, &data->body_layer.layer);
 
-  data->hrm_event_info = (EventServiceInfo){
-    .type = PEBBLE_HRM_EVENT,
-    .handler = prv_handle_hrm,
+  data->hrm_subscriber = (struct pbl_wire_subscriber){
+    .chan = &hrm_chan,
+    .fn = prv_handle_hrm,
   };
-  event_service_client_subscribe(&data->hrm_event_info);
+  pbl_wire_subscribe(&data->hrm_subscriber);
 
   Window *menu_window = &data->menu_window;
   window_init(menu_window, "HRM Test menu");
@@ -825,7 +830,7 @@ static void prv_init(void) {
 static void prv_deinit(void) {
   AppData *data = app_state_get_user_data();
 
-  event_service_client_unsubscribe(&data->hrm_event_info);
+  pbl_wire_unsubscribe(&data->hrm_subscriber);
   prv_stop_session(data);
   hrm_manager_set_activity_scene(HRMActivityScene_Default);
   simple_menu_layer_deinit(&data->menu);
