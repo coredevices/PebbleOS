@@ -11,6 +11,7 @@
 
 #include <pebble/core/low_power.h>
 #include <pebble/services/battery/battery_monitor.h>
+#include <pebble/services/battery/battery_state.h>
 #include <pebble/services/firmware_update.h>
 
 PBL_LOG_MODULE_DEFINE(service_battery, CONFIG_SERVICE_BATTERY_LOG_LEVEL);
@@ -221,6 +222,15 @@ void battery_monitor_handle_state_change_event(PreciseBatteryChargeState state) 
   s_first_run = false;
 }
 
+static void prv_battery_state_changed(void *data, void *context) {
+  battery_monitor_handle_state_change_event(battery_get_precise_charge_state());
+}
+
+static struct pbl_wire_subscriber s_battery_state_subscriber = {
+  .chan = &battery_state_chan,
+  .fn = prv_battery_state_changed,
+};
+
 void battery_monitor_init(void) {
   s_power_state = PowerStateGood;
   s_low_on_first_run = false;
@@ -228,6 +238,7 @@ void battery_monitor_init(void) {
 
   // Initialize driver interface
   battery_state_init();
+  pbl_wire_subscribe(&s_battery_state_subscriber);
 }
 
 bool battery_monitor_critical_lockout(void) {
@@ -241,6 +252,7 @@ struct pbl_delayed_work *battery_monitor_get_standby_timer(void) {
 
 #ifdef CONFIG_SHELL
 #include <pbl/shell/shell.h>
+#include <pbl/wire/wire.h>
 
 PBL_SHELL_SUBCMD_SET_CREATE(sub_battery);
 PBL_SHELL_SUBCMD_ADD(sub_pebble, battery, sub_battery, "Battery", nullptr, 0, 0);

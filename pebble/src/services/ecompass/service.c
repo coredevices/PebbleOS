@@ -8,10 +8,13 @@
 #include <pbl/kernel/work.h>
 #include <pbl/logging/logging.h>
 #include <pbl/util/trig.h>
+#include <pbl/wire/wire.h>
 
 #include <pebble/applib/accel_service.h>
 #include <pebble/applib/compass_service.h>
 #include <pebble/core/event_loop.h>
+#include <pebble/core/pebble_tasks.h>
+#include <pebble/services/battery/battery_state.h>
 #include <pebble/services/ecompass.h>
 #include <pebble/services/event_service.h>
 #include <pebble/syscall/syscall.h>
@@ -282,8 +285,18 @@ void ecompass_handle_battery_state_change_event(PreciseBatteryChargeState new_st
   }
 }
 
+static void prv_battery_state_changed(void *data, void *context) {
+  ecompass_handle_battery_state_change_event(battery_get_precise_charge_state());
+}
+
+static struct pbl_wire_subscriber s_battery_state_subscriber = {
+  .chan = &battery_state_chan,
+  .fn = prv_battery_state_changed,
+};
+
 void ecompass_service_init(void) {
   s_service_init = true;
+  pbl_wire_subscribe(&s_battery_state_subscriber);
   pbl_wallclock_work_init(&s_cb_info, prv_calibration_time_expired_cb);
 
   int ret = pbl_sensor_set_listener(MAG, &s_mag_listener);
