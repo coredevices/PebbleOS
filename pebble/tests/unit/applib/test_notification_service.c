@@ -5,10 +5,10 @@
 #include <pebble/applib/event_service_client.h>
 #include <pebble/applib/notification_service.h>
 #include <pebble/applib/notification_service_private.h>
-#include <pebble/core/events.h>
+#include <pebble/services/notifications/notifications.h>
 
 static NotificationServiceState s_state;
-static EventServiceInfo *s_subscribed_info;
+static struct pbl_wire_subscriber *s_subscribed_info;
 static uint16_t s_count;
 static uint16_t s_handler_count;
 static unsigned int s_handler_calls;
@@ -17,12 +17,13 @@ NotificationServiceState *app_state_get_notification_service_state(void) {
   return &s_state;
 }
 
-void event_service_client_subscribe(EventServiceInfo *info) {
-  s_subscribed_info = info;
+void pbl_wire_subscribe(struct pbl_wire_subscriber *subscriber) {
+  pbl_test_assert_ptr_eq(subscriber->chan, &notification_chan);
+  s_subscribed_info = subscriber;
 }
 
-void event_service_client_unsubscribe(EventServiceInfo *info) {
-  pbl_test_assert_ptr_eq(info, s_subscribed_info);
+void pbl_wire_unsubscribe(struct pbl_wire_subscriber *subscriber) {
+  pbl_test_assert_ptr_eq(subscriber, s_subscribed_info);
   s_subscribed_info = nullptr;
 }
 
@@ -37,11 +38,8 @@ static void prv_handler(uint16_t count) {
 
 static void prv_deliver(PebbleSysNotificationType type) {
   pbl_test_assert(s_subscribed_info);
-  PebbleEvent event = {
-    .type = PEBBLE_SYS_NOTIFICATION_EVENT,
-    .sys_notification.type = type,
-  };
-  s_subscribed_info->handler(&event, s_subscribed_info->context);
+  // The notifications service packs a sequence number with the type
+  s_subscribed_info->fn((void *)(((uintptr_t)1 << 2) | type), s_subscribed_info->context);
 }
 
 PBL_TEST_SETUP(notification_service) {

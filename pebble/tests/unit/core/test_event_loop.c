@@ -638,12 +638,9 @@ PBL_TEST(event_loop, battery_connection) {
 PBL_TEST(event_loop, popups_blocked) {
   launcher_block_popups(true);
   pbl_test_assert(launcher_popups_are_blocked());
-  prv_run((PebbleEvent){.type = PEBBLE_SYS_NOTIFICATION_EVENT});
-  pbl_test_assert_eq(shell_event_loop_handle_event_fake.call_count, 0);
-
-  // Other events still go through.
-  prv_run((PebbleEvent){.type = PEBBLE_RENDER_READY_EVENT});
-  pbl_test_assert_eq(shell_event_loop_handle_event_fake.call_count, 1);
+  launcher_block_popups(true);
+  launcher_block_popups(false);
+  pbl_test_assert(launcher_popups_are_blocked());
 
   launcher_block_popups(false);
   pbl_test_assert(!launcher_popups_are_blocked());

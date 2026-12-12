@@ -33,8 +33,7 @@ int notif_db_insert(const uint8_t *key, int key_len, const uint8_t *val, int val
     return -EIO;
   }
 
-  Uuid *id = pbl_malloc_check(sizeof(Uuid));
-  *id = notification.header.id;
+  Uuid *id = &notification.header.id;
 
   char uuid_string[UUID_STRING_BUFFER_LENGTH];
   uuid_to_string(id, uuid_string);
@@ -52,13 +51,10 @@ int notif_db_insert(const uint8_t *key, int key_len, const uint8_t *val, int val
     notifications_handle_notification_acted_upon(id);
   } else if (exists && alerts_preferences_get_notification_dismissal_sync()) {
     PBL_LOG_DBG("Notification already dismissed: %s", uuid_string);
-    pbl_free(id);
   } else if (!has_status_bits) {
     notification_storage_store(&notification);
     PBL_LOG_INFO("Notification added: %s", uuid_string);
     notifications_handle_notification_added(id);
-  } else {
-    pbl_free(id);
   }
 
   timeline_item_free_allocated_buffer(&notification);

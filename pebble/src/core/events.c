@@ -315,16 +315,6 @@ void main_queue_set_work(struct pbl_workq *q, struct pbl_work *work) {
 
 static void *prv_buffer_slot(PebbleEvent *event) {
   switch (event->type) {
-    case PEBBLE_SYS_NOTIFICATION_EVENT:
-      if (event->sys_notification.type == NotificationActionResult) {
-        return &event->sys_notification.action_result;
-      } else if ((event->sys_notification.type == NotificationAdded) ||
-                 (event->sys_notification.type == NotificationRemoved) ||
-                 (event->sys_notification.type == NotificationActedUpon)) {
-        return &event->sys_notification.notification_id;
-      }
-      break;
-
     default:
       break; // Nothing to do!
   }

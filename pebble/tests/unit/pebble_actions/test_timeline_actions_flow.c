@@ -40,53 +40,64 @@ extern ActionResultData *prv_invoke_action(ActionMenu *action_menu,
                                            const TimelineItemAction *action,
                                            const TimelineItem *pin, const char *label);
 
-// Event service and timers
+// Notifications and timers
 ///////////////////////////////////////////////////////////
 
 #define MAX_SUBS 4
-static EventServiceInfo *s_subs[MAX_SUBS];
+static struct pbl_wire_subscriber *s_subs[MAX_SUBS];
+static int s_num_subscribes;
 
-static void prv_subscribe(EventServiceInfo *info) {
+void pbl_wire_subscribe(struct pbl_wire_subscriber *subscriber) {
+  s_num_subscribes++;
   for (int i = 0; i < MAX_SUBS; i++) {
     if (!s_subs[i]) {
-      s_subs[i] = info;
+      s_subs[i] = subscriber;
       return;
     }
   }
   pbl_test_fail("too many subscriptions");
 }
 
-static void prv_unsubscribe(EventServiceInfo *info) {
+void pbl_wire_unsubscribe(struct pbl_wire_subscriber *subscriber) {
   for (int i = 0; i < MAX_SUBS; i++) {
-    if (s_subs[i] == info) {
+    if (s_subs[i] == subscriber) {
       s_subs[i] = NULL;
     }
   }
 }
 
-static int prv_num_subs(PebbleEventType type) {
+static int prv_num_subs(void) {
   int n = 0;
   for (int i = 0; i < MAX_SUBS; i++) {
-    n += (s_subs[i] && s_subs[i]->type == type);
+    n += (s_subs[i] && s_subs[i]->chan == &notification_chan);
   }
   return n;
 }
 
-static void prv_put_event(PebbleEvent *e) {
+// The change notified, identified by its address and kind
+static PebbleSysNotificationEvent s_notification;
+
+static bool prv_notifications_get_event(void *data, PebbleSysNotificationEvent *event) {
+  pbl_test_assert_eq((uintptr_t)data & ~(uintptr_t)0x3, (uintptr_t)&s_notification);
+  *event = s_notification;
+  return true;
+}
+
+static void prv_notify(const PebbleSysNotificationEvent *event) {
+  s_notification = *event;
+  void *data = (void *)((uintptr_t)&s_notification | event->type);
   for (int i = 0; i < MAX_SUBS; i++) {
-    EventServiceInfo *info = s_subs[i];
-    if (info && info->type == e->type) {
-      info->handler(e, info->context);
+    struct pbl_wire_subscriber *subscriber = s_subs[i];
+    if (subscriber && subscriber->chan == &notification_chan) {
+      subscriber->fn(data, subscriber->context);
       return;
     }
   }
   pbl_test_fail("no subscriber");
 }
 
-FAKE_VOID_FUNC(event_service_client_subscribe, EventServiceInfo *);
-FAKE_VOID_FUNC(event_service_client_unsubscribe, EventServiceInfo *);
-FAKE_VALUE_FUNC(void *, event_service_claim_buffer, PebbleEvent *);
-FAKE_VOID_FUNC(event_service_free_claimed_buffer, void *);
+FAKE_VALUE_FUNC(bool, notifications_get_event, void *, PebbleSysNotificationEvent *);
+FAKE_VOID_FUNC(notifications_put_event, PebbleSysNotificationEvent *);
 
 #define MAX_TIMERS 8
 static struct {
@@ -276,10 +287,8 @@ FAKE_VOID_FUNC(voice_window_transcription_dialog_keep_alive_on_select, VoiceWind
 FAKE_VOID_FUNC(voice_window_set_result_handler, VoiceWindow *, VoiceWindowResultHandler, void *);
 
 #define FAKES(FAKE)                                         \
-  FAKE(event_service_client_subscribe)                      \
-  FAKE(event_service_client_unsubscribe)                    \
-  FAKE(event_service_claim_buffer)                          \
-  FAKE(event_service_free_claimed_buffer)                   \
+  FAKE(notifications_get_event)                             \
+  FAKE(notifications_put_event)                             \
   FAKE(evented_timer_register)                              \
   FAKE(evented_timer_exists)                                \
   FAKE(evented_timer_cancel)                                \
@@ -392,11 +401,10 @@ static void prv_init_pin(void) {
 static PebbleSysNotificationActionResult s_result;
 
 static void prv_put_result_event(PebbleSysNotificationActionResult *result) {
-  // assigned, not initialized: the event is packed
-  PebbleEvent e = {.type = PEBBLE_SYS_NOTIFICATION_EVENT};
-  e.sys_notification.type = NotificationActionResult;
-  e.sys_notification.action_result = result;
-  prv_put_event(&e);
+  prv_notify(&(PebbleSysNotificationEvent){
+    .type = NotificationActionResult,
+    .action_result = result,
+  });
 }
 
 static void prv_send_result(ActionResultType type, AttributeList attrs) {
@@ -414,6 +422,7 @@ PBL_TEST_SETUP(timeline_actions_flow) {
   FAKES(RESET_FAKE);
   FFF_RESET_HISTORY();
   memset(s_subs, 0, sizeof(s_subs));
+  s_num_subscribes = 0;
   memset(s_timers, 0, sizeof(s_timers));
   s_num_timers = 0;
   memset(&s_menu_config, 0, sizeof(s_menu_config));
@@ -426,8 +435,7 @@ PBL_TEST_SETUP(timeline_actions_flow) {
   s_progress_callbacks = (ProgressWindowCallbacks){};
   s_progress_context = NULL;
 
-  event_service_client_subscribe_fake.custom_fake = prv_subscribe;
-  event_service_client_unsubscribe_fake.custom_fake = prv_unsubscribe;
+  notifications_get_event_fake.custom_fake = prv_notifications_get_event;
   evented_timer_register_fake.custom_fake = prv_timer_register;
   evented_timer_exists_fake.custom_fake = prv_timer_exists;
   evented_timer_cancel_fake.custom_fake = prv_timer_cancel;
@@ -458,7 +466,7 @@ PBL_TEST_TEARDOWN(timeline_actions_flow) {
 }
 
 static void prv_assert_finished(void) {
-  pbl_test_assert_eq(prv_num_subs(PEBBLE_SYS_NOTIFICATION_EVENT), 0);
+  pbl_test_assert_eq(prv_num_subs(), 0);
   for (int i = 1; i <= s_num_timers; i++) {
     pbl_test_assert(!s_timers[i].pending);
   }
@@ -485,7 +493,7 @@ PBL_TEST(timeline_actions_flow, local_action_completes_at_once) {
   pbl_test_assert(s_complete_called);
   pbl_test_assert(!s_complete_success);
   pbl_test_assert_ptr_eq(s_complete_data, &s_pin);
-  pbl_test_assert_eq(event_service_client_subscribe_fake.call_count, 0);
+  pbl_test_assert_eq(s_num_subscribes, 0);
 
   TimelineItemAction open_pin = {.type = TimelineItemActionTypeOpenPin};
   timeline_actions_invoke_action(&open_pin, &s_pin, NULL, NULL);
@@ -508,16 +516,13 @@ PBL_TEST(timeline_actions_flow, remote_success_shows_result) {
   timeline_actions_invoke_action(&s_generic_action, &s_pin, prv_complete_cb, NULL);
   pbl_test_assert_eq(timeline_invoke_action_fake.call_count, 1);
   pbl_test_assert_eq(s_invoked_num_attrs, -1);
-  pbl_test_assert_eq(prv_num_subs(PEBBLE_SYS_NOTIFICATION_EVENT), 1);
+  pbl_test_assert_eq(prv_num_subs(), 1);
   pbl_test_assert(!s_complete_called);
 
-  // another kind of notification event is ignored
-  PebbleEvent other = {
-    .type = PEBBLE_SYS_NOTIFICATION_EVENT,
-    .sys_notification = {.type = NotificationAdded},
-  };
-  prv_put_event(&other);
+  // another kind of notification change is ignored
+  prv_notify(&(PebbleSysNotificationEvent){.type = NotificationAdded});
   pbl_test_assert(!s_complete_called);
+  pbl_test_assert_eq(notifications_get_event_fake.call_count, 0);
 
   Attribute attrs[] = {
     {.id = AttributeIdSubtitle, .cstring = "Done!"},
@@ -703,7 +708,9 @@ PBL_TEST(timeline_actions_flow, chaining_result) {
   prv_put_result_event(&s_result);
   pbl_test_assert(s_complete_called);
   pbl_test_assert(s_complete_success);
-  pbl_test_assert_eq(event_service_claim_buffer_fake.call_count, 1);
+  // the result is kept for the chaining window
+  pbl_test_assert_eq(notifications_get_event_fake.call_count, 1);
+  pbl_test_assert_eq(notifications_put_event_fake.call_count, 0);
   pbl_test_assert_eq(action_chaining_window_push_fake.call_count, 1);
   pbl_test_assert_str_eq(action_chaining_window_push_fake.arg1_val, "Pick one");
   pbl_test_assert_ptr_eq(action_chaining_window_push_fake.arg2_val, &s_result.action_group);
@@ -716,17 +723,18 @@ PBL_TEST(timeline_actions_flow, chaining_result) {
   select_cb(&chaining_window, &chained, select_ctx);
   pbl_test_assert_eq(timeline_invoke_action_fake.call_count, 2);
   pbl_test_assert_ptr_eq(timeline_invoke_action_fake.arg1_val, &chained);
-  pbl_test_assert_eq(prv_num_subs(PEBBLE_SYS_NOTIFICATION_EVENT), 1);
+  pbl_test_assert_eq(prv_num_subs(), 1);
 
   // its result closes the chaining window
   prv_send_result(ActionResultTypeSuccess, s_no_attrs);
   pbl_test_assert_eq(window_stack_remove_fake.call_count, 1);
   pbl_test_assert_ptr_eq(window_stack_remove_fake.arg0_val, &chaining_window);
   prv_assert_finished();
+  pbl_test_assert_eq(notifications_put_event_fake.call_count, 1);
 
   ActionChainingMenuClosedCb closed_cb = action_chaining_window_push_fake.arg5_val;
   closed_cb(action_chaining_window_push_fake.arg6_val);
-  pbl_test_assert_eq(event_service_free_claimed_buffer_fake.call_count, 1);
+  pbl_test_assert_eq(notifications_put_event_fake.call_count, 2);
 }
 
 PBL_TEST(timeline_actions_flow, do_response_result) {

@@ -1966,22 +1966,54 @@ void notification_window_handle_reminder(ReminderEventType type, Uuid *id) {
   }
 }
 
+static void prv_remove_if_stale(Uuid *id, NotificationType type, void *cb_data) {
+  NotificationWindowData *data = cb_data;
+  uint8_t status;
+  if ((type == NotificationMobile) &&
+      (!notification_storage_get_status(id, &status) ||
+       (status & (TimelineItemStatusActioned | TimelineItemStatusDismissed)))) {
+    // The id is freed with its entry
+    Uuid stale_id = *id;
+    prv_remove_notification(data, &stale_id, true /* close am */);
+  }
+}
+
+// Notification changes were lost: drops what was removed or acted upon meanwhile. Notifications
+// added meanwhile are not presented.
+static void prv_handle_notifications_lost(void) {
+  NotificationWindowData *data = &s_notification_window_data;
+  if (!s_in_use) {
+    return;
+  }
+  if (!data->is_modal) {
+    data->notifications_modified = true;
+  } else if (!data->window_frozen) {
+    notifications_presented_list_each(prv_remove_if_stale, data);
+  }
+}
+
 void notification_window_handle_notification(PebbleSysNotificationEvent *e) {
+  if (e->lost) {
+    prv_handle_notifications_lost();
+    return;
+  }
   if (!s_in_use && e->type != NotificationAdded) {
     return;
   }
   switch (e->type) {
     case NotificationActionResult:
-      prv_handle_action_result(e->action_result);
+      if (e->action_result) {
+        prv_handle_action_result(e->action_result);
+      }
       break;
     case NotificationAdded:
-      prv_handle_notification_added_common(e->notification_id, NotificationMobile);
+      prv_handle_notification_added_common(&e->notification_id, NotificationMobile);
       break;
     case NotificationActedUpon:
-      prv_handle_notification_acted_upon(e->notification_id);
+      prv_handle_notification_acted_upon(&e->notification_id);
       break;
     case NotificationRemoved:
-      prv_handle_notification_removed_common(e->notification_id, NotificationMobile);
+      prv_handle_notification_removed_common(&e->notification_id, NotificationMobile);
       break;
   }
 }

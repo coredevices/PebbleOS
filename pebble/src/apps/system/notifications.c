@@ -58,7 +58,7 @@ typedef struct NotificationsData {
   TextLayer text_layer;
   NotificationHistory history;
   LoadedNotificationNode *loaded_notification_list;
-  EventServiceInfo notification_event_info;
+  struct pbl_wire_subscriber notification_subscriber;
   ActionableDialog *actionable_dialog;
   char *group_title;
   size_t group_title_size;
@@ -927,10 +927,30 @@ static void prv_handle_notification_added(Uuid *id) {
   app_notification_window_add_new_notification_by_id(id);
 }
 
-static void prv_handle_notification(PebbleEvent *e, void *context) {
-  if (e->type == PEBBLE_SYS_NOTIFICATION_EVENT) {
-    Uuid *id = e->sys_notification.notification_id;
-    switch (e->sys_notification.type) {
+// Notification changes were lost: builds the history again from storage
+static void prv_reload_notifications(NotificationsData *data) {
+  if (data->group_window) {
+    // Its members may be gone
+    app_window_stack_remove(&data->group_window->window, false);
+  }
+  prv_loaded_notification_list_deinit(data->loaded_notification_list);
+  data->loaded_notification_list = nullptr;
+  notifications_history_deinit(&data->history);
+  prv_notifications_history_init(data);
+  prv_load_notification_storage(data);
+  menu_layer_reload_data(&data->menu_layer);
+  prv_update_text_layer_visibility(data);
+}
+
+static void prv_handle_notification(void *data, void *context) {
+  PebbleSysNotificationEvent event;
+  if (notifications_get_event(data, &event)) {
+    if (event.lost) {
+      prv_reload_notifications(s_data);
+      return;
+    }
+    Uuid *id = &event.notification_id;
+    switch (event.type) {
       case NotificationAdded:
         prv_handle_notification_added(id);
         break;
@@ -941,7 +961,7 @@ static void prv_handle_notification(PebbleEvent *e, void *context) {
         prv_handle_notification_acted_upon(id);
         break;
       case NotificationActionResult: {
-        PebbleSysNotificationActionResult *action_result = e->sys_notification.action_result;
+        PebbleSysNotificationActionResult *action_result = event.action_result;
         if (action_result && (action_result->type == ActionResultTypeSuccess ||
                               action_result->type == ActionResultTypeSuccessANCSDismiss)) {
           prv_group_window_remove_notification(s_data, &action_result->id);
@@ -956,6 +976,7 @@ static void prv_handle_notification(PebbleEvent *e, void *context) {
     }
     menu_layer_reload_data(&s_data->menu_layer);
     prv_update_text_layer_visibility(s_data);
+    notifications_put_event(&event);
   }
   // we don't handle reminders within the notifications app
 }
@@ -1047,11 +1068,11 @@ static void prv_handle_init(void) {
 
   app_state_set_user_data(data);
 
-  data->notification_event_info = (EventServiceInfo){
-    .type = PEBBLE_SYS_NOTIFICATION_EVENT,
-    .handler = prv_handle_notification,
+  data->notification_subscriber = (struct pbl_wire_subscriber){
+    .chan = &notification_chan,
+    .fn = prv_handle_notification,
   };
-  event_service_client_subscribe(&data->notification_event_info);
+  pbl_wire_subscribe(&data->notification_subscriber);
   prv_notifications_history_init(data);
   prv_load_notification_storage(data);
 
@@ -1064,7 +1085,7 @@ static void prv_handle_deinit(void) {
   status_bar_layer_deinit(&data->status_bar_layer);
 #endif
   menu_layer_deinit(&data->menu_layer);
-  event_service_client_unsubscribe(&data->notification_event_info);
+  pbl_wire_unsubscribe(&data->notification_subscriber);
   prv_loaded_notification_list_deinit(data->loaded_notification_list);
   notifications_history_deinit(&data->history);
   app_free(data->group_title);

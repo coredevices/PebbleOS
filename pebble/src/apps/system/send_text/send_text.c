@@ -51,7 +51,7 @@ typedef struct SendTextAppData {
 
   ContactNode *contact_list_head;
 
-  EventServiceInfo event_service_info;
+  struct pbl_wire_subscriber notification_subscriber;
 } SendTextAppData;
 
 ///////////////////////////////////////////////////////////////////////////////////////////////////
@@ -63,23 +63,29 @@ static void prv_action_menu_did_close(ActionMenu *action_menu, const ActionMenuI
   timeline_item_destroy(timeline_item);
 }
 
-static void prv_action_handle_response(PebbleEvent *e, void *context) {
+static void prv_action_handle_response(void *notification, void *context) {
   SendTextAppData *data = context;
 
-  if (e->sys_notification.type != NotificationActionResult) {
+  if (notifications_get_event_type(notification) != NotificationActionResult) {
     // Not what we want
     return;
   }
 
-  PebbleSysNotificationActionResult *action_result = e->sys_notification.action_result;
+  PebbleSysNotificationEvent event;
+  if (!notifications_get_event(notification, &event)) {
+    return;
+  }
+  const PebbleSysNotificationActionResult *action_result = event.action_result;
+  const bool success = action_result && (action_result->type == ActionResultTypeSuccess);
+  notifications_put_event(&event);
   if (action_result == nullptr) {
     return;
   }
 
   // Each action result can only service one response event
-  event_service_client_unsubscribe(&data->event_service_info);
+  pbl_wire_unsubscribe(&data->notification_subscriber);
 
-  if (action_result->type == ActionResultTypeSuccess) {
+  if (success) {
     // Set the exit reason as "action performed successfully" so we return to the watchface
     // when we remove the window from the stack to exit the app
     app_exit_reason_set(APP_EXIT_ACTION_PERFORMED_SUCCESSFULLY);
@@ -129,12 +135,14 @@ static void prv_open_action_menu(SendTextAppData *data, const char *number) {
                                       TimelineItemActionSourceSendTextApp,
                                       false /* standalone_reply */);
 
-  data->event_service_info = (EventServiceInfo){
-    .type = PEBBLE_SYS_NOTIFICATION_EVENT,
-    .handler = prv_action_handle_response,
+  // Still subscribed if the previous menu went away without a response
+  pbl_wire_unsubscribe(&data->notification_subscriber);
+  data->notification_subscriber = (struct pbl_wire_subscriber){
+    .chan = &notification_chan,
+    .fn = prv_action_handle_response,
     .context = data,
   };
-  event_service_client_subscribe(&data->event_service_info);
+  pbl_wire_subscribe(&data->notification_subscriber);
 }
 
 ///////////////////////////////////////////////////////////////////////////////////////////////////
@@ -365,7 +373,7 @@ static void prv_init(void) {
 
 static void prv_deinit(void) {
   SendTextAppData *data = app_state_get_user_data();
-  event_service_client_unsubscribe(&data->event_service_info);
+  pbl_wire_unsubscribe(&data->notification_subscriber);
   status_bar_layer_deinit(&data->status_layer);
   peek_layer_deinit(&data->no_contacts_layer);
   menu_layer_deinit(&data->menu_layer);

@@ -260,56 +260,21 @@ static void prv_check_buffer(PebbleEvent e, void *expected) {
   pbl_test_assert_ptr_eq(event_get_buffer(&e), nullptr);
 }
 
-PBL_TEST(events, buffers) {
+PBL_TEST(events, no_buffers) {
   uint8_t buf[1];
 
-  prv_check_buffer(
-      (PebbleEvent){
-        .type = PEBBLE_SYS_NOTIFICATION_EVENT,
-        .sys_notification = {.type = NotificationActionResult, .action_result = (void *)buf}
-      },
-      buf);
-  const PebbleSysNotificationType id_types[] = {
-    NotificationAdded, NotificationRemoved, NotificationActedUpon
-  };
-  for (size_t i = 0; i < PBL_ARRAY_SIZE(id_types); i++) {
-    prv_check_buffer(
-        (PebbleEvent){
-          .type = PEBBLE_SYS_NOTIFICATION_EVENT,
-          .sys_notification = {.type = id_types[i], .notification_id = (void *)buf}
-        },
-        buf);
-  }
-  prv_check_buffer(
-      (PebbleEvent){.type = PEBBLE_SYS_NOTIFICATION_EVENT, .sys_notification = {.type = 0x7f}},
-      nullptr);
-
+  prv_check_buffer((PebbleEvent){.type = PEBBLE_CALLBACK_EVENT, .callback.data = buf}, nullptr);
   prv_check_buffer((PebbleEvent){.type = PEBBLE_PROCESS_DEINIT_EVENT}, nullptr);
 }
 
-PBL_TEST(events, cleanup_frees_buffer) {
-  PebbleEvent e = {
-    .type = PEBBLE_SYS_NOTIFICATION_EVENT,
-    .sys_notification = {.type = NotificationAdded, .notification_id = pbl_malloc(sizeof(Uuid))}
-  };
-  event_cleanup(&e);
-  pbl_test_assert_eq(e.type, 0);
-  pbl_test_assert_ptr_eq(e.sys_notification.notification_id, nullptr);
-
-  // Events without a buffer are only cleared.
-  e = (PebbleEvent){.type = PEBBLE_PROCESS_DEINIT_EVENT};
+PBL_TEST(events, cleanup_clears) {
+  PebbleEvent e = {.type = PEBBLE_PROCESS_DEINIT_EVENT};
   event_cleanup(&e);
   pbl_test_assert_eq(e.type, 0);
 }
 
 PBL_TEST(events, reset_process_queue) {
-  event_put_from_process(PebbleTask_App, &(PebbleEvent){
-                                           .type = PEBBLE_SYS_NOTIFICATION_EVENT,
-                                           .sys_notification = {
-                                             .type = NotificationAdded,
-                                             .notification_id = pbl_malloc(sizeof(Uuid)),
-                                           },
-                                         });
+  event_put_from_process(PebbleTask_App, &(PebbleEvent){.type = PEBBLE_RENDER_READY_EVENT});
   event_put_from_process(PebbleTask_App, &(PebbleEvent){.type = PEBBLE_RENDER_READY_EVENT});
   event_put_from_process(PebbleTask_Worker, &(PebbleEvent){.type = PEBBLE_PROCESS_KILL_EVENT});
 
