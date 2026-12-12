@@ -3,6 +3,7 @@
 
 #pragma once
 
+#include <stdbool.h>
 #include <stdint.h>
 
 #include <pbl/bluetooth/responsiveness.h>
@@ -62,6 +63,30 @@ typedef enum {
   /** Number of object types. */
   NumObjects
 } PutBytesObjectType;
+
+/** @brief What a put_bytes report is about. */
+enum put_bytes_report_type {
+  PUT_BYTES_REPORT_START,
+  PUT_BYTES_REPORT_CLEANUP,
+  PUT_BYTES_REPORT_PROGRESS,
+  PUT_BYTES_REPORT_INIT_TIMEOUT,
+};
+
+/** @brief Progress of a transfer, reported to the firmware update and app fetch services. */
+struct put_bytes_report {
+  enum put_bytes_report_type type;
+  //! Percent complete of the current transfer
+  uint8_t progress_percent;
+  PutBytesObjectType object_type;
+  bool has_cookie;
+  bool failed;
+  union {
+    //! Bytes transferred since the last report, for all but PUT_BYTES_REPORT_CLEANUP
+    uint32_t bytes_transferred;
+    //! Total size, for PUT_BYTES_REPORT_CLEANUP
+    uint32_t total_size;
+  };
+};
 
 /** @brief Progress of a partially written object. */
 typedef struct PbInstallStatus {

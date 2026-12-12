@@ -7,6 +7,7 @@
 
 #include <pebble/core/events.h>
 #include <pebble/process_management/app_install_types.h>
+#include <pebble/services/put_bytes/put_bytes.h>
 
 /**
  * @defgroup services_app_fetch_endpoint App fetch endpoint
@@ -94,9 +95,9 @@ bool app_fetch_in_progress(void);
  * Tracks the progress and completion of the fetched parts. Called from Main; ignored if no
  * fetch is in progress.
  *
- * @param pb_event Put bytes event, copied before processing.
+ * @param pb_event Put bytes report, copied before processing.
  */
-void app_fetch_put_bytes_event_handler(PebblePutBytesEvent *pb_event);
+void app_fetch_handle_put_bytes(const struct put_bytes_report *pb_event);
 
 /**
  * @brief Get the result of the last fetch.

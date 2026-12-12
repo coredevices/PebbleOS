@@ -125,14 +125,14 @@ PBL_TEST(app_fetch_endpoint, app_fetch_binaries) {
 
 static void prv_fetch_complete_app() {
   app_fetch_binaries(&uuid_1, app_id_1, false);
-  app_fetch_put_bytes_event_handler(&(PebblePutBytesEvent){
-    .type = PebblePutBytesEventTypeCleanup,
+  app_fetch_handle_put_bytes(&(struct put_bytes_report){
+    .type = PUT_BYTES_REPORT_CLEANUP,
     .object_type = ObjectAppResources,
     .has_cookie = true,
   });
   fake_sys_work_callbacks_invoke_pending();
-  app_fetch_put_bytes_event_handler(&(PebblePutBytesEvent){
-    .type = PebblePutBytesEventTypeCleanup,
+  app_fetch_handle_put_bytes(&(struct put_bytes_report){
+    .type = PUT_BYTES_REPORT_CLEANUP,
     .object_type = ObjectWatchApp,
     .has_cookie = true,
   });
