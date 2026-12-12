@@ -38,10 +38,19 @@
  * @{
  */
 
+/**
+ * @brief Owner function called on Main when a task starts or stops observing.
+ *
+ * @param task Task.
+ * @param observing Whether the task observes now.
+ */
+typedef void (*observers_changed_fn_t)(PebbleTask task, bool observing);
+
 /** @brief Something that can be observed. */
 struct observers {
   /** @cond INTERNAL_HIDDEN */
   void (*dispatch)(void *data);
+  observers_changed_fn_t changed;
   PebbleTaskBitset tasks;
   /** @endcond */
 };
@@ -78,13 +87,20 @@ void observers__dispatch(struct observers *observers, void *data);
 #define OBSERVERS_DECLARE(_name) extern struct observers _name
 
 /**
- * @brief Define something that can be observed.
+ * @brief Define something that can be observed, telling its owner which tasks observe it.
+ *
+ * For owners that only work while observed, such as a sensor. @p _changed also runs for the
+ * observers of a process that exits.
  *
  * @param _name Name.
+ * @param _changed Function called on Main when a task starts or stops observing.
  */
-#define OBSERVERS_DEFINE(_name)                                                       \
+#define OBSERVERS_DEFINE_TRACKED(_name, _changed)                                     \
   static void observers__dispatch_##_name(void *data);                                \
-  struct observers _name = {.dispatch = observers__dispatch_##_name};                 \
+  struct observers _name = {                                                          \
+    .dispatch = observers__dispatch_##_name,                                          \
+    .changed = (_changed),                                                            \
+  };                                                                                  \
   static const struct observers__entry observers__entry_##_name PBL_ITERABLE_SECTION( \
       const struct observers__entry, observers, #_name) = {                           \
     .observers = &_name                                                               \
@@ -92,6 +108,13 @@ void observers__dispatch(struct observers *observers, void *data);
   static void observers__dispatch_##_name(void *data) {                               \
     observers__dispatch(&_name, data);                                                \
   }
+
+/**
+ * @brief Define something that can be observed.
+ *
+ * @param _name Name.
+ */
+#define OBSERVERS_DEFINE(_name) OBSERVERS_DEFINE_TRACKED(_name, nullptr)
 
 /**
  * @brief Add an observer for the calling task.

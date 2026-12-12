@@ -46,15 +46,38 @@ static bool prv_task_observes(PebbleTask task, const struct observers *observers
   return false;
 }
 
-static void prv_set_bit(struct observers *observers, PebbleTask task, bool on) {
+struct prv_changed {
+  struct observers *observers;
+  PebbleTask task;
+  bool observing;
+};
+
+static void prv_changed_on_main(void *data) {
+  const struct prv_changed *changed = data;
+  changed->observers->changed(changed->task, changed->observing);
+}
+
+//! @return Whether the task's bit changed
+static bool prv_set_bit(struct observers *observers, PebbleTask task, bool on) {
   const PebbleTaskBitset bit = (PebbleTaskBitset)(1 << task);
   pbl_irq_lock();
+  const bool was_on = (observers->tasks & bit) != 0;
   if (on) {
     observers->tasks |= bit;
   } else {
     observers->tasks &= ~bit;
   }
   pbl_irq_unlock();
+  return was_on != on;
+}
+
+static void prv_set(struct observers *observers, PebbleTask task, bool on) {
+  if (prv_set_bit(observers, task, on) && (observers->changed != nullptr)) {
+    main_work_call_copy(
+        prv_changed_on_main,
+        &(struct prv_changed){.observers = observers, .task = task, .observing = on},
+        sizeof(struct prv_changed));
+  }
 }
 
 PBL_SYSCALL(void, observer_add, (VAL, struct observer *, observer)) {
@@ -70,7 +93,7 @@ PBL_SYSCALL(void, observer_add, (VAL, struct observer *, observer)) {
   observer->next = s_observers[task];
   PBL_KERNEL_READONLY_DATA_SET(s_observers[task], observer);
   if (first) {
-    prv_set_bit(observers, task, true);
+    prv_set(observers, task, true);
   }
 }
 
@@ -90,7 +113,7 @@ PBL_SYSCALL(void, observer_remove, (VAL, struct observer *, observer)) {
       PBL_KERNEL_READONLY_DATA_SET(s_observers[task], o->next);
     }
     if (!prv_task_observes(task, o->observers, from_user)) {
-      prv_set_bit(o->observers, task, false);
+      prv_set(o->observers, task, false);
     }
     return;
   }
@@ -136,6 +159,8 @@ void observers_notify(struct observers *observers, void *data) {
 void observers_clear_task(PebbleTask task) {
   PBL_KERNEL_READONLY_DATA_SET(s_observers[task], (struct observer *)nullptr);
   PBL_ITERABLE_SECTION_FOREACH(const struct observers__entry, observers, e) {
-    prv_set_bit(e->observers, task, false);
+    if (prv_set_bit(e->observers, task, false) && (e->observers->changed != nullptr)) {
+      e->observers->changed(task, false);
+    }
   }
 }
