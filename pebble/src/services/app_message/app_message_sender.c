@@ -14,6 +14,7 @@
 #include <pebble/process_management/app_manager.h>
 #include <pebble/services/app_message/app_message_sender.h>
 #include <pebble/services/app_session.h>
+#include <pebble/system/panic.h>
 
 PBL_LOG_MODULE_DEFINE(service_app_message, CONFIG_SERVICE_APP_MESSAGE_LOG_LEVEL);
 
@@ -178,6 +179,11 @@ static AppMessageSenderError prv_sanity_check_msg_and_fill_header(const AppOutbo
 }
 
 static void prv_handle_outbox_message(AppOutboxMessage *message) {
+  // The message stays pending until its app is cleaned up
+  if (launcher_panic_get_current_error()) {
+    return;
+  }
+
   AppMessageSendJob *app_message_send_job = (AppMessageSendJob *)message->consumer_data;
   *app_message_send_job = (const AppMessageSendJob){
     .send_queue_job =

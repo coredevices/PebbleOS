@@ -12,6 +12,7 @@
 
 #include <pebble/applib/app_message/app_message_internal.h>
 #include <pebble/applib/app_outbox.h>
+#include <pebble/core/main_queue.h>
 #include <pebble/process_management/process_manager.h>
 #include <pebble/services/app_message/app_message_sender.h>
 #include <pebble/services/app_outbox_service.h>
@@ -208,18 +209,29 @@ PBL_SYSCALL(bool, sys_app_outbox_take_sent, (VAL, void *, token),
   return found;
 }
 
-//! @note This executes on App Task
-static void prv_schedule_consumer_message_handler(AppOutboxConsumer *consumer,
-                                                  AppOutboxMessage *message) {
-  void (*callback)(void *) = (typeof(callback))consumer->message_handler;
-  PebbleEvent event = {
-    .type = PEBBLE_APP_OUTBOX_MSG_EVENT,
-    .app_outbox_msg = {
-      .callback = callback,
-      .data = message,
-    },
-  };
-  sys_send_pebble_event_to_kernel(&event);
+//! @note This executes on Main. The message is looked up first: it is freed if it was cancelled
+//! before this ran.
+static void prv_hand_to_consumer(void *data) {
+  AppOutboxMessage *message = data;
+  AppOutboxMessageHandler message_handler = nullptr;
+  prv_lock();
+  for (AppOutboxServiceTag tag = 0; tag < NumAppOutboxServiceTag; ++tag) {
+    const AppOutboxConsumer *consumer = &s_app_outbox_consumer[tag];
+    if (list_contains((ListNode *)consumer->head, data) && !message->with_consumer) {
+      message->with_consumer = true;
+      message_handler = consumer->message_handler;
+    }
+  }
+  prv_unlock();
+  if (message_handler) {
+    message_handler(message);
+  }
+}
+
+//! @note This executes on App Task, in sys_app_outbox_send(). The call is dropped if the app's
+//! queue is reset first, the message is then freed with the app's other pending messages.
+static void prv_schedule_consumer_message_handler(AppOutboxMessage *message) {
+  main_queue_call_from_process(prv_hand_to_consumer, message);
 }
 
 static uint32_t prv_num_pending_messages(const AppOutboxConsumer *consumer) {
@@ -247,8 +259,10 @@ void prv_cleanup_pending_messages(AppOutboxConsumer *consumer, bool should_call_
 
     AppOutboxMessage *next = (AppOutboxMessage *)message->node.next;
     message->node = (ListNode){};
-    // Don't free it, it's the responsibility of the consumer to eventually call
-    // app_outbox_service_consume_message(), which will free the message!
+    // A consumer that got the message frees it with app_outbox_service_consume_message()
+    if (!message->with_consumer) {
+      pbl_free(message);
+    }
     message = next;
   }
 }
@@ -317,7 +331,7 @@ static void app_outbox_service_send(const uint8_t *data, size_t length,
     consumer->head =
         (AppOutboxMessage *)list_prepend((ListNode *)consumer->head, (ListNode *)message);
 
-    prv_schedule_consumer_message_handler(consumer, message);
+    prv_schedule_consumer_message_handler(message);
   }
 finally:
   if (AppOutboxStatusSuccess != status) {
@@ -374,15 +388,6 @@ void app_outbox_service_cleanup_all_pending_messages(void) {
     prv_cleanup_pending_messages(consumer, false /* should_call_sent_handler */);
   }
   prv_unlock();
-}
-
-void app_outbox_service_cleanup_event(PebbleEvent *event) {
-  if (event->type != PEBBLE_APP_OUTBOX_MSG_EVENT) {
-    return;
-  }
-  // Call consume directly to clean up the message, it's not valid anyway:
-  app_outbox_service_consume_message((AppOutboxMessage *)event->app_outbox_msg.data,
-                                     AppOutboxStatusSuccess /* ignored */);
 }
 
 void app_outbox_service_init(void) {

@@ -46,24 +46,19 @@ void app_outbox_service_init(void);
 /**
  * @brief Drop all pending messages.
  *
- * Called by the app manager when an app terminates. The sent handlers are not called; the messages
- * are freed once their consumers call app_outbox_service_consume_message().
+ * Called by the app manager when an app terminates. The sent handlers are not called. Messages
+ * their consumer has not got yet are freed, the others once their consumers call
+ * app_outbox_service_consume_message().
  */
 void app_outbox_service_cleanup_all_pending_messages(void);
-
-/**
- * @brief Free the message of an unprocessed app outbox event.
- *
- * Used when cleaning up events queued towards the kernel. Other event types are ignored.
- *
- * @param event Event to clean up.
- */
-void app_outbox_service_cleanup_event(PebbleEvent *event);
 
 /** @brief Message sent by an app, as seen by the consuming kernel service. */
 typedef struct {
   /** List node, for internal use. */
   ListNode node;
+
+  /** Whether the consumer got the message, for internal use. */
+  bool with_consumer;
 
   /**
    * Message data. It resides in app memory, so its contents must be checked carefully.
@@ -98,7 +93,8 @@ typedef void (*AppOutboxMessageHandler)(AppOutboxMessage *message);
  * @brief Check whether a message was cancelled.
  *
  * A message is cancelled when its consumer unregisters or the app terminates.
- * app_outbox_service_consume_message() must still be called on a cancelled message to free it.
+ * app_outbox_service_consume_message() must still be called on a cancelled message to free it,
+ * if the consumer got it.
  *
  * @param message Message to check.
  * @return true if the message was cancelled.
