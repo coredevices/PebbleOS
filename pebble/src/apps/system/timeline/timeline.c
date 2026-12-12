@@ -22,6 +22,7 @@
 #include <pebble/apps/system/timeline/timeline.h>
 #include <pebble/core/event_loop.h>
 #include <pebble/process_management/app_manager.h>
+#include <pebble/services/blob_db/api.h>
 #include <pebble/services/blob_db/pin_db.h>
 #include <pebble/services/compositor/compositor_transitions.h>
 #include <pebble/services/time.h>
@@ -679,9 +680,13 @@ static void prv_click_config_provider(void *context) {
   window_single_click_subscribe(BUTTON_ID_SELECT, prv_select_click_handler);
 }
 
-static void prv_blobdb_event_handler(PebbleEvent *event, void *context) {
+static void prv_blobdb_event_handler(void *notification, void *context) {
   TimelineAppData *data = context;
-  PebbleBlobDBEvent *blobdb_event = &event->blob_db;
+  struct blob_db_change change;
+  if (!blob_db_get_change(notification, &change)) {
+    return;
+  }
+  const PebbleBlobDBEvent *blobdb_event = &change.event;
   if (blobdb_event->db_id != BlobDBIdPins) {
     // we only care about pins
     return;
@@ -1157,12 +1162,12 @@ static bool PBL_NOINLINE prv_setup_timeline_app(void) {
   s_app_data = data;
   *data = (TimelineAppData){};
 
-  data->blobdb_event_info = (EventServiceInfo){
-    .type = PEBBLE_BLOBDB_EVENT,
-    .handler = prv_blobdb_event_handler,
+  data->blob_db_observer = (struct observer){
+    .observers = &blob_db_observers,
+    .fn = prv_blobdb_event_handler,
     .context = data,
   };
-  event_service_client_subscribe(&data->blobdb_event_info);
+  observer_add(&data->blob_db_observer);
 
   const TimelineArgs *args = process_manager_get_current_process_args();
   Uuid app_uuid;
@@ -1256,7 +1261,7 @@ static void PBL_NOINLINE prv_deinit(void) {
   prv_cleanup_timer(&s_app_data->inactive_timer_id);
 
   event_service_client_unsubscribe(&s_app_data->focus_event_info);
-  event_service_client_unsubscribe(&s_app_data->blobdb_event_info);
+  observer_remove(&s_app_data->blob_db_observer);
 
   timeline_layer_deinit(&s_app_data->timeline_layer);
   timeline_model_deinit();

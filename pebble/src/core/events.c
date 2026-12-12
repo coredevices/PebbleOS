@@ -323,9 +323,6 @@ static void *prv_buffer_slot(PebbleEvent *event) {
       }
       break;
 
-    case PEBBLE_BLOBDB_EVENT:
-      return &event->blob_db.key;
-
 
     default:
       break; // Nothing to do!

@@ -25,6 +25,7 @@
 #include <pebble/services/activity/health_util.h>
 #include <pebble/services/activity/hr_util.h>
 #include <pebble/services/activity/insights_settings.h>
+#include <pebble/services/blob_db/api.h>
 #include <pebble/services/clock.h>
 #include <pebble/services/time.h>
 #include <pebble/services/timeline/health_layout.h>
@@ -120,8 +121,8 @@ static ActivityInsightSettings s_activity_summary_settings;
 static ActivityInsightSettings s_activity_session_settings;
 
 static struct pbl_fs_watch *s_settings_watch =
-    nullptr;                                 // Required for handling settings file changes
-static EventServiceInfo s_blobdb_event_info; // Used to detect pin deletion events
+    nullptr;                               // Required for handling settings file changes
+static struct observer s_blob_db_observer; // Used to detect pin deletion events
 
 // Timestamp and UUID of the last time we added a new summary pin - stored to flash to allow
 // us to continue to update the pin across reboots
@@ -2226,8 +2227,12 @@ static void prv_settings_file_changed_cb(void *data) {
   pbl_sys_work_call(prv_reload_settings, data);
 }
 
-static void prv_blobdb_event_handler(PebbleEvent *event, void *context) {
-  PebbleBlobDBEvent *blobdb_event = &event->blob_db;
+static void prv_blobdb_event_handler(void *data, void *context) {
+  struct blob_db_change change;
+  if (!blob_db_get_change(data, &change)) {
+    return;
+  }
+  const PebbleBlobDBEvent *blobdb_event = &change.event;
   if (blobdb_event->db_id != BlobDBIdPins) {
     // we only care about pins
     return;
@@ -2253,11 +2258,11 @@ void activity_insights_init(time_t now_utc) {
   prv_reload_settings(nullptr);
 
   // Subscribe to pin removal events
-  s_blobdb_event_info = (EventServiceInfo){
-    .type = PEBBLE_BLOBDB_EVENT,
-    .handler = prv_blobdb_event_handler,
+  s_blob_db_observer = (struct observer){
+    .observers = &blob_db_observers,
+    .fn = prv_blobdb_event_handler,
   };
-  event_service_client_subscribe(&s_blobdb_event_info);
+  observer_add(&s_blob_db_observer);
 
   // Load in previous saved state
   // No need to lock mutex since this should only be called from activity_init

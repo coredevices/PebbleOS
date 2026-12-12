@@ -107,7 +107,7 @@ PBL_TEST(event_syscalls, subscribe_allowed) {
 
 PBL_TEST(event_syscalls, subscribe_rejected) {
   const PebbleEventType types[] = {
-    PEBBLE_SYS_NOTIFICATION_EVENT, PEBBLE_CALLBACK_EVENT, PEBBLE_BLOBDB_EVENT,
+    PEBBLE_SYS_NOTIFICATION_EVENT, PEBBLE_CALLBACK_EVENT, PEBBLE_SUBSCRIPTION_EVENT,
     PEBBLE_PROCESS_KILL_EVENT,     PEBBLE_NUM_EVENTS,
   };
   for (size_t i = 0; i < PBL_ARRAY_SIZE(types); i++) {

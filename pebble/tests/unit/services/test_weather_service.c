@@ -11,8 +11,7 @@
 #include <pbl/util/pstring.h>
 
 #include <pbl_test.h>
-#include <pebble/applib/event_service_client.h>
-#include <pebble/core/events.h>
+#include <pebble/services/blob_db/api.h>
 #include <pebble/services/blob_db/weather_db.h>
 #include <pebble/services/weather/weather_service.h>
 #include <pebble/services/weather/weather_service_private.h>
@@ -30,12 +29,28 @@
 // Stubs
 ////////////////////////////////////////////////////////////////
 
-static EventServiceInfo *s_event_info;
-void event_service_client_subscribe(EventServiceInfo *service_info) {
-  s_event_info = service_info;
+static struct observer *s_blob_db_observer;
+void observer_add(struct observer *observer) {
+  if (observer->observers == &blob_db_observers) {
+    s_blob_db_observer = observer;
+  }
 }
 
-void event_service_client_unsubscribe(EventServiceInfo *service_info) {
+static PebbleBlobDBEvent s_blob_db_change;
+bool blob_db_get_change(void *data, struct blob_db_change *change) {
+  *change = (struct blob_db_change){
+    .event = s_blob_db_change,
+  };
+  if (s_blob_db_change.key) {
+    memcpy(change->key, s_blob_db_change.key, s_blob_db_change.key_len);
+    change->event.key = change->key;
+  }
+  return true;
+}
+
+static void prv_blob_db_changed(PebbleBlobDBEvent change) {
+  s_blob_db_change = change;
+  s_blob_db_observer->fn(nullptr, s_blob_db_observer->context);
 }
 
 void app_session_get_system_capabilities(struct pbl_pp_capabilities *capabilities) {
@@ -158,17 +173,14 @@ PBL_TEST(weather_service, get_default_location_forecast_from_weather_db_update) 
   const int default_location_index = 0;
   const WeatherDBKey *default_location_key = weather_shared_data_get_key(default_location_index);
 
-  PebbleEvent insert_event = (PebbleEvent){
-    .type = PEBBLE_BLOBDB_EVENT,
-    .blob_db = {
-      .db_id = BlobDBIdWeather,
-      .type = BlobDBEventTypeInsert,
-      .key = (uint8_t *)default_location_key,
-      .key_len = sizeof(WeatherDBKey),
-    }
+  const PebbleBlobDBEvent insert_event = {
+    .db_id = BlobDBIdWeather,
+    .type = BlobDBEventTypeInsert,
+    .key = (uint8_t *)default_location_key,
+    .key_len = sizeof(WeatherDBKey),
   };
 
-  s_event_info->handler(&insert_event, s_event_info->context);
+  prv_blob_db_changed(insert_event);
   forecast = weather_service_create_default_forecast();
 
   pbl_test_assert(forecast);
@@ -176,17 +188,14 @@ PBL_TEST(weather_service, get_default_location_forecast_from_weather_db_update) 
   weather_service_destroy_default_forecast(forecast);
 
   weather_db_flush();
-  PebbleEvent flush_event = (PebbleEvent){
-    .type = PEBBLE_BLOBDB_EVENT,
-    .blob_db = {
-      .db_id = BlobDBIdWeather,
-      .type = BlobDBEventTypeFlush,
-      .key = nullptr,
-      .key_len = 0,
-    }
+  const PebbleBlobDBEvent flush_event = {
+    .db_id = BlobDBIdWeather,
+    .type = BlobDBEventTypeFlush,
+    .key = nullptr,
+    .key_len = 0,
   };
 
-  s_event_info->handler(&flush_event, s_event_info->context);
+  prv_blob_db_changed(flush_event);
   forecast = weather_service_create_default_forecast();
   pbl_test_assert(!forecast);
 }
@@ -196,17 +205,14 @@ PBL_TEST(weather_service, get_default_location_forecast_from_watch_app_prefs_db_
   // no blob db events were fired during unit test, therefore forecast cache never updated
   pbl_test_assert(!forecast);
 
-  PebbleEvent insert_event = (PebbleEvent){
-    .type = PEBBLE_BLOBDB_EVENT,
-    .blob_db = {
-      .db_id = BlobDBIdWatchAppPrefs,
-      .type = BlobDBEventTypeInsert,
-      .key = (uint8_t *)PREF_KEY_WEATHER_APP,
-      .key_len = sizeof(PREF_KEY_WEATHER_APP),
-    }
+  const PebbleBlobDBEvent insert_event = {
+    .db_id = BlobDBIdWatchAppPrefs,
+    .type = BlobDBEventTypeInsert,
+    .key = (uint8_t *)PREF_KEY_WEATHER_APP,
+    .key_len = sizeof(PREF_KEY_WEATHER_APP),
   };
 
-  s_event_info->handler(&insert_event, s_event_info->context);
+  prv_blob_db_changed(insert_event);
   forecast = weather_service_create_default_forecast();
 
   pbl_test_assert(forecast);
@@ -237,16 +243,13 @@ PBL_TEST(weather_service, default_forecast_survives_a_record_growing_mid_read) {
   s_write_on_unlock_size = grown_size;
   s_write_on_unlock_entry = grown;
 
-  PebbleEvent insert_event = (PebbleEvent){
-    .type = PEBBLE_BLOBDB_EVENT,
-    .blob_db = {
-      .db_id = BlobDBIdWeather,
-      .type = BlobDBEventTypeInsert,
-      .key = (uint8_t *)key,
-      .key_len = sizeof(WeatherDBKey),
-    }
+  const PebbleBlobDBEvent insert_event = {
+    .db_id = BlobDBIdWeather,
+    .type = BlobDBEventTypeInsert,
+    .key = (uint8_t *)key,
+    .key_len = sizeof(WeatherDBKey),
   };
-  s_event_info->handler(&insert_event, s_event_info->context);
+  prv_blob_db_changed(insert_event);
   pbl_test_assert(!s_write_on_unlock_entry); // written
 
   WeatherLocationForecast *forecast = weather_service_create_default_forecast();

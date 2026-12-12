@@ -91,6 +91,24 @@ static struct observer s_calendar_observer = {
   .fn = prv_calendar_changed,
 };
 
+static void prv_blob_db_changed(void *data, void *context) {
+  struct blob_db_change change;
+  if (!blob_db_get_change(data, &change)) {
+    return;
+  }
+  // Calendar should only handle pin_db events
+  if (change.event.db_id == BlobDBIdPins) {
+    timeline_event_handle_blobdb_event();
+  } else if (change.event.db_id == BlobDBIdPrefs) {
+    prefs_private_handle_blob_db_event(&change.event);
+  }
+}
+
+static struct observer s_blob_db_observer = {
+  .observers = &blob_db_observers,
+  .fn = prv_blob_db_changed,
+};
+
 static void prv_timeline_peek_changed(void *data, void *context) {
   timeline_peek_handle_peek_changed();
 }
@@ -172,6 +190,7 @@ void shell_event_loop_init(void) {
   observer_add(&s_alarm_observer);
   observer_add(&s_calendar_observer);
   observer_add(&s_timeline_peek_observer);
+  observer_add(&s_blob_db_observer);
   observer_add(&s_workout_observer);
   observer_add(&s_dnd_observer);
   observer_add(&s_comm_session_observer);
@@ -209,17 +228,6 @@ void shell_event_loop_handle_event(PebbleEvent *e) {
       // This handles incoming Notifications and actions on Notifications and Reminders
       notification_window_handle_notification(&e->sys_notification);
       return;
-
-    case PEBBLE_BLOBDB_EVENT: {
-      // Calendar should only handle pin_db events
-      PebbleBlobDBEvent *blobdb_event = &e->blob_db;
-      if (blobdb_event->db_id == BlobDBIdPins) {
-        timeline_event_handle_blobdb_event();
-      } else if (blobdb_event->db_id == BlobDBIdPrefs) {
-        prefs_private_handle_blob_db_event(blobdb_event);
-      }
-      return;
-    }
 
       return;
 

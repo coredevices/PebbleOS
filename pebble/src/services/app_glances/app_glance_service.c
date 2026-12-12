@@ -15,6 +15,7 @@
 #include <pebble/process_management/app_install_manager.h>
 #include <pebble/services/app_cache.h>
 #include <pebble/services/app_glances/app_glance_service.h>
+#include <pebble/services/blob_db/api.h>
 #include <pebble/services/blob_db/app_glance_db.h>
 #include <pebble/services/time.h>
 #include <pebble/syscall/syscall.h>
@@ -96,8 +97,12 @@ OBSERVERS_DEFINE(app_glance_observers);
 // services_normal_init)
 //////////////////////
 
-static void prv_blob_db_event_handler(PebbleEvent *event, void *context) {
-  const PebbleBlobDBEvent *blob_db_event = &event->blob_db;
+static void prv_blob_db_event_handler(void *data, void *context) {
+  struct blob_db_change change;
+  if (!blob_db_get_change(data, &change)) {
+    return;
+  }
+  const PebbleBlobDBEvent *blob_db_event = &change.event;
   const BlobDBId blob_db_id = blob_db_event->db_id;
 
   if (blob_db_id != BlobDBIdAppGlance) {
@@ -128,11 +133,11 @@ void app_glance_service_init_glance(AppGlance *glance) {
 }
 
 void app_glance_service_init(void) {
-  static EventServiceInfo s_blob_db_event_info = {
-    .type = PEBBLE_BLOBDB_EVENT,
-    .handler = prv_blob_db_event_handler,
+  static struct observer s_blob_db_observer = {
+    .observers = &blob_db_observers,
+    .fn = prv_blob_db_event_handler,
   };
-  event_service_client_subscribe(&s_blob_db_event_info);
+  observer_add(&s_blob_db_observer);
 
 #ifdef CONFIG_SERVICE_APP_CACHE
   static struct observer s_app_cache_observer = {

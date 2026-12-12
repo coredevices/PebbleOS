@@ -50,7 +50,7 @@ typedef struct {
   TimelineLayer timeline_layer;
   PeekLayer peek_layer;
 
-  EventServiceInfo blobdb_event_info;
+  struct observer blob_db_observer;
   EventServiceInfo focus_event_info;
 
   AppTimer *inactive_timer_id;      //!< To go back to watchface after inactivity
