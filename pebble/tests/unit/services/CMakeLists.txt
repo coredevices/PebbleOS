@@ -289,7 +289,6 @@ pebble_unit_test(test_voice
   SOURCES
     pebble/src/services/voice/transcription.c
     pebble/src/services/voice/voice.c
-    pebble/tests/unit/support/fakes/fake_events.c
   DEFINES CONFIG_MIC
 )
 

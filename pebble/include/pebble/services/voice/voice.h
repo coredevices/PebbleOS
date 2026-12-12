@@ -6,6 +6,7 @@
 #include <pbl/util/utf8_string.h>
 
 #include <pebble/core/pebble_tasks.h>
+#include <pebble/observers/observers.h>
 #include <pebble/services/audio_endpoint.h>
 #include <pebble/services/voice/transcription.h>
 #include <pebble/services/voice_endpoint.h>
@@ -18,9 +19,10 @@
  *
  * One session runs at a time. Starting a session sets it up with the phone over the voice and
  * audio endpoints; once both are ready the microphone is started and Speex frames are streamed.
- * Progress is reported with @c PEBBLE_VOICE_SERVICE_EVENT events: a @c VoiceEventTypeSessionSetup
- * event when the session is set up or fails to, then a @c VoiceEventTypeSessionResult event with
- * the transcribed text or an error.
+ * Progress is reported to @ref voice_observers: a @c VoiceEventTypeSessionSetup event when the
+ * session is set up or fails to, then a @c VoiceEventTypeSessionResult event with the outcome.
+ * The service keeps the transcribed text of the last session for the task that started it,
+ * which reads it with sys_voice_get_transcription(), until the next session starts.
  *
  * @code{.c}
  * static VoiceSessionId s_session;
@@ -29,12 +31,14 @@
  *   s_session = voice_start_dictation(VoiceEndpointSessionTypeDictation);
  * }
  *
- * // On PEBBLE_VOICE_SERVICE_EVENT:
- * void handle_voice_event(const PebbleVoiceServiceEvent *e) {
- *   if (e->type == VoiceEventTypeSessionSetup && e->status == VoiceStatusSuccess) {
+ * // Observer of voice_observers
+ * void handle_voice_event(void *datum, void *context) {
+ *   const VoiceEvent e = voice_event_from_datum(datum);
+ *   if (e.type == VoiceEventTypeSessionSetup && e.status == VoiceStatusSuccess) {
  *     // Recording; call voice_stop_dictation(s_session) when the user is done.
- *   } else if (e->type == VoiceEventTypeSessionResult && e->status == VoiceStatusSuccess) {
- *     use_text(e->data->sentence);
+ *   } else if (e.type == VoiceEventTypeSessionResult && e.status == VoiceStatusSuccess) {
+ *     char text[64];
+ *     sys_voice_get_transcription(text, sizeof(text));
  *   }
  * }
  * @endcode
@@ -56,6 +60,51 @@ typedef enum {
   /** The recognizer returned an invalid response. */
   VoiceStatusRecognizerResponseError,
 } VoiceStatus;
+
+/** @brief Kind of voice service event. */
+typedef enum {
+  /** The session is set up and recording, or failed to set up. */
+  VoiceEventTypeSessionSetup,
+  /** The session ended, with a transcription on success. */
+  VoiceEventTypeSessionResult,
+  /** Silence was detected while recording. */
+  VoiceEventTypeSilenceDetected,
+  /** Speech was detected while recording. */
+  VoiceEventTypeSpeechDetected,
+  /** The phone retries the session with another service. */
+  VoiceEventTypeServiceRetry,
+} VoiceEventType;
+
+/** @brief Voice service event. */
+typedef struct {
+  /** Kind of event. */
+  VoiceEventType type;
+  /** Outcome. */
+  VoiceStatus status;
+  /** Service the phone retries with, for @c VoiceEventTypeServiceRetry. */
+  VoiceEndpointService service;
+} VoiceEvent;
+
+/** @brief Notified on voice service events, with a datum read by voice_event_from_datum(). */
+OBSERVERS_DECLARE(voice_observers);
+
+/** @cond INTERNAL_HIDDEN */
+static inline void *voice_event_datum(VoiceEventType type, VoiceStatus status,
+                                      VoiceEndpointService service) {
+  return (void *)(uintptr_t)(((uint32_t)type & 0xFFU) | (((uint32_t)status & 0xFFU) << 8) |
+                             (((uint32_t)service & 0xFFU) << 16));
+}
+/** @endcond */
+
+/** @brief Decode the datum of a voice service notification. */
+static inline VoiceEvent voice_event_from_datum(void *datum) {
+  const uintptr_t v = (uintptr_t)datum;
+  return (VoiceEvent){
+    .type = (VoiceEventType)(v & 0xFFU),
+    .status = (VoiceStatus)((v >> 8) & 0xFFU),
+    .service = (VoiceEndpointService)((v >> 16) & 0xFFU),
+  };
+}
 
 /** @brief Dictation session identifier, the audio endpoint transfer session id. */
 typedef AudioEndpointSessionId VoiceSessionId;
@@ -195,5 +244,22 @@ void sys_voice_cancel_dictation(VoiceSessionId session_id);
  * @param task Exiting task; only @c PebbleTask_App sessions are cancelled.
  */
 void voice_kill_app_session(PebbleTask task);
+
+/**
+ * @brief Read the transcription of the last session, if the calling task started it.
+ *
+ * @param buffer Buffer for the text, truncated to fit and terminated, or nullptr.
+ * @param buffer_size Size of @p buffer, or 0.
+ * @return Length of the text copied, or the full length when @p buffer is nullptr; 0 when
+ *         there is none for the calling task.
+ */
+size_t sys_voice_get_transcription(char *buffer, size_t buffer_size);
+
+/**
+ * @brief Read the timestamp of the last session's result, for NLP sessions.
+ *
+ * @return The timestamp, or 0 when there is none for the calling task.
+ */
+uint32_t sys_voice_get_timestamp(void);
 
 /** @} */

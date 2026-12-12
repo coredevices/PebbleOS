@@ -20,7 +20,6 @@
 #include <pbl/kernel/malloc.h>
 #include <pbl/util/uuid.h>
 
-#include <pebble/core/events.h>
 #include <pebble/process_management/app_manager.h>
 #include <pebble/services/voice/transcription.h>
 #include <pebble/services/voice/voice.h>
@@ -68,8 +67,24 @@ static uint32_t s_session_generation = 0;   // Monotonic session counter
 static uint32_t s_timeout_generation = 0;   // Generation tied to currently scheduled timeout
 static bool s_teardown_in_progress = false; // Debounce concurrent teardown paths
 
-static void prv_send_event(VoiceEventType event_type, VoiceStatus status,
-                           PebbleVoiceServiceEventData *data);
+OBSERVERS_DEFINE(voice_observers);
+
+//! Result of the last session, kept for the task that started it until the next session starts
+typedef struct {
+  uint32_t timestamp;
+  char sentence[];
+} VoiceResult;
+
+static VoiceResult *s_result;
+static PebbleTask s_result_task = PebbleTask_Unknown;
+
+//! Expects s_lock is held by caller
+static void prv_free_result(void) {
+  pbl_free(s_result);
+  s_result = nullptr;
+}
+
+static void prv_send_event(VoiceEventType event_type, VoiceStatus status);
 
 static void prv_audio_data_handler(int16_t *samples, size_t sample_count, void *context) {
   if (!voice_speex_is_initialized()) {
@@ -235,17 +250,8 @@ static bool prv_start_recording(void) {
   return true;
 }
 
-static void prv_send_event(VoiceEventType event_type, VoiceStatus status,
-                           PebbleVoiceServiceEventData *data) {
-  PebbleEvent event = {
-    .type = PEBBLE_VOICE_SERVICE_EVENT,
-    .voice_service = {
-      .type = event_type,
-      .status = status,
-      .data = data,
-    }
-  };
-  event_put(&event);
+static void prv_send_event(VoiceEventType event_type, VoiceStatus status) {
+  observers_notify(&voice_observers, voice_event_datum(event_type, status, 0));
 }
 
 //! Expects s_lock is held by caller
@@ -279,12 +285,12 @@ static void prv_handle_subsystem_started(SessionState transition_to_state) {
     if (!prv_start_recording()) {
       PBL_LOG_ERR("Voice session setup failed while starting recording");
       prv_cancel_session();
-      prv_send_event(VoiceEventTypeSessionSetup, VoiceStatusErrorGeneric, nullptr);
+      prv_send_event(VoiceEventTypeSessionSetup, VoiceStatusErrorGeneric);
       return;
     }
 
     // Indicate to the UI that we have started recording
-    prv_send_event(VoiceEventTypeSessionSetup, VoiceStatusSuccess, nullptr);
+    prv_send_event(VoiceEventTypeSessionSetup, VoiceStatusSuccess);
   }
 }
 
@@ -304,7 +310,7 @@ static void prv_session_result_timeout(struct pbl_work *work) {
   prv_reset();
   PBL_LOG_WRN("Timeout waiting for session result");
 
-  prv_send_event(VoiceEventTypeSessionResult, VoiceStatusTimeout, nullptr);
+  prv_send_event(VoiceEventTypeSessionResult, VoiceStatusTimeout);
 
   pbl_mutex_unlock(&s_lock);
 }
@@ -326,7 +332,7 @@ static void prv_session_setup_timeout(struct pbl_work *work) {
   prv_cancel_session();
   PBL_LOG_WRN("Timeout waiting for session setup result ");
 
-  prv_send_event(VoiceEventTypeSessionSetup, VoiceStatusTimeout, nullptr);
+  prv_send_event(VoiceEventTypeSessionSetup, VoiceStatusTimeout);
 
   pbl_mutex_unlock(&s_lock);
 }
@@ -390,6 +396,10 @@ VoiceSessionId voice_start_dictation(VoiceEndpointSessionType session_type) {
     return VOICE_SESSION_ID_INVALID;
   }
   mic_manager_set_dictation_active(true);
+
+  // The previous result is dropped as the new session is for its starter only
+  prv_free_result();
+  s_result_task = pebble_task_get_current();
 
   // Released when the session ends
   if (!voice_speex_init()) {
@@ -539,7 +549,7 @@ void voice_handle_session_setup_result(VoiceEndpointResult result,
                                     ? VoiceEventTypeSessionSetup
                                     : VoiceEventTypeSessionResult;
     prv_cancel_session();
-    prv_send_event(event_type, VoiceStatusErrorGeneric, nullptr);
+    prv_send_event(event_type, VoiceStatusErrorGeneric);
     goto done;
   }
 
@@ -554,7 +564,7 @@ void voice_handle_session_setup_result(VoiceEndpointResult result,
     PBL_LOG_WRN("Session setup result for session type %d, requested %d", session_type,
                 s_session_type);
     prv_cancel_session();
-    prv_send_event(VoiceEventTypeSessionSetup, VoiceStatusErrorGeneric, nullptr);
+    prv_send_event(VoiceEventTypeSessionSetup, VoiceStatusErrorGeneric);
     goto done;
   }
 
@@ -563,7 +573,7 @@ void voice_handle_session_setup_result(VoiceEndpointResult result,
     prv_cancel_session();
     VoiceStatus status = prv_get_status_from_result(result);
     PBL_LOG_WRN("Error occurred setting up session: %d", result);
-    prv_send_event(VoiceEventTypeSessionSetup, status, nullptr);
+    prv_send_event(VoiceEventTypeSessionSetup, status);
     goto done;
   }
 
@@ -579,7 +589,7 @@ void voice_handle_session_setup_result(VoiceEndpointResult result,
           "Received session setup result for non-app session when an app "
           "session result was expected");
     }
-    prv_send_event(VoiceEventTypeSessionSetup, VoiceStatusErrorGeneric, nullptr);
+    prv_send_event(VoiceEventTypeSessionSetup, VoiceStatusErrorGeneric);
     goto done;
   }
 
@@ -647,7 +657,7 @@ static bool prv_handle_dictation_nlp_result_common(VoiceEndpointResult result,
     VoiceEventType event_type = (s_state <= SessionState_StartSession)
                                     ? VoiceEventTypeSessionSetup
                                     : VoiceEventTypeSessionResult;
-    prv_send_event(event_type, VoiceStatusErrorGeneric, nullptr);
+    prv_send_event(event_type, VoiceStatusErrorGeneric);
     return false;
   }
 
@@ -656,14 +666,14 @@ static bool prv_handle_dictation_nlp_result_common(VoiceEndpointResult result,
         "Received session result for wrong session (Expected: "
         "%" PRIu16 "; Received: %" PRIu16,
         s_session_id, session_id);
-    prv_send_event(VoiceEventTypeSessionResult, VoiceStatusErrorGeneric, nullptr);
+    prv_send_event(VoiceEventTypeSessionResult, VoiceStatusErrorGeneric);
     return false;
   }
 
   if (result != VoiceEndpointResultSuccess) {
     VoiceStatus status = prv_get_status_from_result(result);
     PBL_LOG_WRN("Error occurred processing result: %d", result);
-    prv_send_event(VoiceEventTypeSessionResult, status, nullptr);
+    prv_send_event(VoiceEventTypeSessionResult, status);
     return false;
   }
 
@@ -680,7 +690,7 @@ static bool prv_handle_dictation_nlp_result_common(VoiceEndpointResult result,
           "Received session result for non-app session when an app "
           "session result was expected");
     }
-    prv_send_event(VoiceEventTypeSessionResult, VoiceStatusErrorGeneric, nullptr);
+    prv_send_event(VoiceEventTypeSessionResult, VoiceStatusErrorGeneric);
     return false;
   }
 
@@ -703,15 +713,15 @@ void voice_handle_dictation_result(VoiceEndpointResult result, AudioEndpointSess
                               transcription->sentences[0].word_count, prv_get_string_size_cb,
                               &sentence_size);
 
-  const size_t event_size = sizeof(PebbleVoiceServiceEventData) + sentence_size;
-  PebbleVoiceServiceEventData *event_data = pbl_zalloc_check(event_size);
+  prv_free_result();
+  s_result = pbl_zalloc_check(sizeof(VoiceResult) + sentence_size);
 
   // TODO: Final UI will probably demand a more sophisticated input, but this service will be
   // updated to support additional features when the final UI is implemented
   // Build string by concatenating each word in the first sentence
   transcription_iterate_words(transcription->sentences[0].words,
                               transcription->sentences[0].word_count, prv_build_string_cb,
-                              event_data->sentence);
+                              s_result->sentence);
 
   if (app_initiated) {
     char uuid_str[UUID_STRING_BUFFER_LENGTH];
@@ -722,7 +732,7 @@ void voice_handle_dictation_result(VoiceEndpointResult result, AudioEndpointSess
     PBL_LOG_DBG("Transcription received (%" PRIu32 " B)", (uint32_t)sentence_size);
   }
 
-  prv_send_event(VoiceEventTypeSessionResult, VoiceStatusSuccess, event_data);
+  prv_send_event(VoiceEventTypeSessionResult, VoiceStatusSuccess);
 
 unlock:
   prv_reset();
@@ -741,14 +751,12 @@ void voice_handle_nlp_result(VoiceEndpointResult result, AudioEndpointSessionId 
   }
 
   const size_t sentence_size = strlen(reminder) + 1;
-  const size_t event_size = sizeof(PebbleVoiceServiceEventData) + sentence_size;
-  PebbleVoiceServiceEventData *event_data = pbl_zalloc_check(event_size);
-  *event_data = (PebbleVoiceServiceEventData){
-    .timestamp = timestamp,
-  };
-  strncpy(event_data->sentence, reminder, sentence_size);
+  prv_free_result();
+  s_result = pbl_zalloc_check(sizeof(VoiceResult) + sentence_size);
+  s_result->timestamp = timestamp;
+  strncpy(s_result->sentence, reminder, sentence_size);
 
-  prv_send_event(VoiceEventTypeSessionResult, VoiceStatusSuccess, event_data);
+  prv_send_event(VoiceEventTypeSessionResult, VoiceStatusSuccess);
 
 unlock:
   prv_reset();
@@ -782,15 +790,8 @@ void voice_handle_service_retry(AudioEndpointSessionId session_id, VoiceEndpoint
     s_timeout_generation = s_session_generation;
     PBL_LOG_DBG("Phone retrying dictation with service %u", (unsigned)service);
 
-    PebbleEvent event = {
-      .type = PEBBLE_VOICE_SERVICE_EVENT,
-      .voice_service = {
-        .type = VoiceEventTypeServiceRetry,
-        .status = VoiceStatusSuccess,
-        .service = service,
-      },
-    };
-    event_put(&event);
+    observers_notify(&voice_observers,
+                     voice_event_datum(VoiceEventTypeServiceRetry, VoiceStatusSuccess, service));
   } else {
     PBL_LOG_WRN("Service retry received when not waiting for a result, ignoring");
   }
@@ -824,5 +825,40 @@ void voice_kill_app_session(PebbleTask task) {
   if (s_from_app && (s_session_id != AUDIO_ENDPOINT_SESSION_INVALID_ID)) {
     prv_cancel_session();
   }
+  if (s_result_task == task) {
+    prv_free_result();
+  }
   pbl_mutex_unlock(&s_lock);
+}
+
+PBL_SYSCALL(size_t, sys_voice_get_transcription, (VAL, char *, buffer),
+            (VAL, size_t, buffer_size)) {
+  const bool copy = (buffer != nullptr) && (buffer_size > 0);
+  if (from_user && copy) {
+    pbl_syscall_verify_user(buffer, buffer_size);
+  }
+
+  size_t len = 0;
+  pbl_mutex_lock(&s_lock, PBL_FOREVER);
+  if (s_result && (s_result_task == pebble_task_get_current())) {
+    if (copy) {
+      len = pbl_utf8_get_size_truncate(s_result->sentence, buffer_size);
+      memcpy(buffer, s_result->sentence, len);
+      buffer[len] = '\0';
+    } else {
+      len = strlen(s_result->sentence);
+    }
+  } else if (copy) {
+    buffer[0] = '\0';
+  }
+  pbl_mutex_unlock(&s_lock);
+  return len;
+}
+
+PBL_SYSCALL(uint32_t, sys_voice_get_timestamp) {
+  pbl_mutex_lock(&s_lock, PBL_FOREVER);
+  const uint32_t timestamp =
+      (s_result && (s_result_task == pebble_task_get_current())) ? s_result->timestamp : 0;
+  pbl_mutex_unlock(&s_lock);
+  return timestamp;
 }

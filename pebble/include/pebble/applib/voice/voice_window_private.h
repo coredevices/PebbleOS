@@ -6,7 +6,6 @@
 #include <stdint.h>
 
 #include <pebble/applib/app_timer.h>
-#include <pebble/applib/event_service_client.h>
 #include <pebble/applib/ui/animation.h>
 #include <pebble/applib/ui/dialogs/bt_conn_dialog.h>
 #include <pebble/applib/ui/dialogs/expandable_dialog.h>
@@ -20,6 +19,7 @@
 #include <pebble/applib/voice/dictation_session.h>
 #include <pebble/applib/voice/loading_layer.h>
 #include <pebble/applib/voice/transcription_dialog.h>
+#include <pebble/observers/observers.h>
 
 typedef enum {
   StateStart,               // Start state. Nothing happens
@@ -68,7 +68,7 @@ typedef struct VoiceUiData {
   bool last_session_successful;
   uint8_t num_sessions;
   AppTimer *dictation_timeout;
-  EventServiceInfo voice_event_sub;
+  struct observer voice_observer;
   DictationSessionStatus error_exit_status;
 
   char error_text_buffer[150];

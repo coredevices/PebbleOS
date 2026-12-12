@@ -326,8 +326,6 @@ static void *prv_buffer_slot(PebbleEvent *event) {
     case PEBBLE_BLOBDB_EVENT:
       return &event->blob_db.key;
 
-    case PEBBLE_VOICE_SERVICE_EVENT:
-      return &event->voice_service.data;
 
     case PEBBLE_REMINDER_EVENT:
       return &event->reminder.reminder_id;

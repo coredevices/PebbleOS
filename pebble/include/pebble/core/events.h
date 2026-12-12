@@ -63,7 +63,6 @@ typedef enum {
   PEBBLE_APP_DID_CHANGE_FOCUS_EVENT,
   PEBBLE_COMPASS_DATA_EVENT,
   PEBBLE_BLOBDB_EVENT,
-  PEBBLE_VOICE_SERVICE_EVENT,
   PEBBLE_DICTATION_EVENT,
   PEBBLE_APP_FETCH_EVENT,
   PEBBLE_GATHER_DEBUG_INFO_EVENT,
@@ -187,26 +186,6 @@ typedef struct PBL_PACKED { // 5 bytes
   const char *key;          //!< The preference key that changed (null-terminated)
   uint8_t key_len;          //!< Length of the key including null terminator
 } PebblePrefChangeEvent;
-
-typedef enum {
-  VoiceEventTypeSessionSetup,
-  VoiceEventTypeSessionResult,
-  VoiceEventTypeSilenceDetected,
-  VoiceEventTypeSpeechDetected,
-  VoiceEventTypeServiceRetry,
-} VoiceEventType;
-
-typedef struct {
-  uint32_t timestamp;
-  char sentence[];
-} PebbleVoiceServiceEventData;
-
-typedef struct PBL_PACKED { // 7 bytes
-  VoiceEventType type : 8;
-  VoiceStatus status : 8;
-  VoiceEndpointService service : 8; //!< Set for VoiceEventTypeServiceRetry
-  PebbleVoiceServiceEventData *data;
-} PebbleVoiceServiceEvent;
 
 typedef struct PBL_PACKED { // 9 bytes
   DictationSessionStatus result;
@@ -395,7 +374,6 @@ typedef struct PBL_PACKED PBL_ALIGNED(sizeof(void *)) {
     PebbleKillEvent kill;
     PebbleAppFocusEvent app_focus;
     PebbleBlobDBEvent blob_db;
-    PebbleVoiceServiceEvent voice_service;
     PebbleDictationEvent dictation;
     PebbleAppFetchEvent app_fetch;
     PebbleGatherDebugInfoEvent debug_info;
