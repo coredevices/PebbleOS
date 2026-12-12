@@ -577,7 +577,6 @@ pebble_unit_test(test_stationary
 pebble_unit_test(test_ecompass
   SOURCES
     pebble/src/services/ecompass/service.c
-    pebble/tests/unit/support/fakes/fake_events.c
   DEFINES
     CONFIG_SERVICE_ECOMPASS_LOG_LEVEL=0
 )

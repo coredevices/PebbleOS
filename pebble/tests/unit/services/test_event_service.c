@@ -163,14 +163,14 @@ PBL_TEST(event_service, subscribe_routes_to_queues) {
 }
 
 PBL_TEST(event_service, subscribe_creates_service) {
-  PebbleEvent e = {.type = PEBBLE_COMPASS_DATA_EVENT};
+  PebbleEvent e = {.type = PEBBLE_SUBSCRIPTION_EVENT};
   event_service_handle_event(&e);
   pbl_test_assert_eq(pbl_msgq_num_used(&s_app_queue), 0);
 
   event_service_subscribe_from_main(&(PebbleSubscriptionEvent){
     .subscribe = true,
     .task = PebbleTask_App,
-    .event_type = PEBBLE_COMPASS_DATA_EVENT,
+    .event_type = PEBBLE_SUBSCRIPTION_EVENT,
     .event_queue = &s_app_queue,
   });
   event_service_handle_event(&e);

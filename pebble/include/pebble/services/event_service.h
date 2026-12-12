@@ -29,7 +29,7 @@
  * }
  *
  * void my_service_init(void) {
- *   event_service_init(PEBBLE_COMPASS_DATA_EVENT, prv_start, prv_stop);
+ *   event_service_init(PEBBLE_MY_EVENT, prv_start, prv_stop);
  * }
  * @endcode
  *
