@@ -17,6 +17,7 @@
 #include <pebble/services/activity/activity_algorithm.h>
 #include <pebble/services/activity/activity_insights.h>
 #include <pebble/services/activity/activity_private.h>
+#include <pebble/services/activity/health_events.h>
 #include <pebble/services/activity/health_permission.h>
 #include <pebble/services/alarms/alarm.h>
 #include <pebble/services/time.h>
@@ -426,17 +427,13 @@ static void prv_update_sleep_metrics(time_t now_utc, time_t max_end_utc,
     if ((sleep_data->total_minutes != prev_sleep_data.total_minutes) ||
         (sleep_data->restful_minutes != prev_sleep_data.restful_minutes)) {
       // Post a sleep changed event
-      PebbleEvent e = {
-        .type = PEBBLE_HEALTH_SERVICE_EVENT,
-        .health_event = {
-          .type = HealthEventSleepUpdate,
-          .data.sleep_update = {
-            .total_seconds = sleep_data->total_minutes * PBL_SEC_PER_MIN,
-            .total_restful_seconds = sleep_data->restful_minutes * PBL_SEC_PER_MIN,
-          },
+      health_events_notify(&(struct health_event){
+        .type = HealthEventSleepUpdate,
+        .data.sleep_update = {
+          .total_seconds = sleep_data->total_minutes * PBL_SEC_PER_MIN,
+          .total_restful_seconds = sleep_data->restful_minutes * PBL_SEC_PER_MIN,
         },
-      };
-      event_put(&e);
+      });
     }
 
     if (sleep_data->cur_state != prev_sleep_data.cur_state) {

@@ -3,6 +3,8 @@
 
 #include "app_time32.h"
 
+#include <errno.h>
+
 #include <pbl/kernel/assert.h>
 #include <pbl/kernel/fatal.h>
 #include <pbl/logging/logging.h>
@@ -12,17 +14,18 @@
 #include <pbl/util/testing.h>
 #include <pbl/util/time.h>
 #include <pbl/util/units.h>
+#include <pbl/wire/wire.h>
 
 #include <applib/applib_malloc.auto.h>
 #include <pebble/applib/app.h>
-#include <pebble/applib/event_service_client.h>
 #include <pebble/applib/health_service.h>
 #include <pebble/applib/health_service_private.h>
 #include <pebble/applib/pbl_std/pbl_std.h>
-#include <pebble/core/events.h>
+#include <pebble/core/pebble_tasks.h>
 #include <pebble/process_state/app_state/app_state.h>
 #include <pebble/process_state/worker_state/worker_state.h>
 #include <pebble/services/activity/activity.h>
+#include <pebble/services/activity/health_events.h>
 #include <pebble/services/hrm/hrm_manager.h>
 #include <pebble/services/time.h>
 #include <pebble/shell/prefs_syscalls.h>
@@ -767,39 +770,60 @@ uint16_t health_service_peek_hrv_ppi_ms(void) {
 }
 
 // ----------------------------------------------------------------------------------------------
-PBL_T_STATIC void prv_health_event_handler(PebbleEvent *e, void *context) {
 #ifdef CONFIG_SERVICE_ACTIVITY
+static void prv_handle_health_event(const struct health_event *e) {
   HealthServiceState *state = prv_get_state(true);
   PBL_ASSERTN(state && state->event_handler != nullptr);
 
   // If this is an HRV update event, remember the reading for peeking
-  if (e->health_event.type == HealthEventHRVUpdate) {
-    state->last_hrv_ppi_ms = e->health_event.data.hrv_update.ppi_ms;
+  if (e->type == HealthEventHRVUpdate) {
+    state->last_hrv_ppi_ms = e->data.hrv_update.ppi_ms;
   }
 
   // If this is a significant update event, invalidate our cache
-  else if (e->health_event.type == HealthEventSignificantUpdate) {
+  else if (e->type == HealthEventSignificantUpdate) {
     if (state->cache) {
       state->cache->valid_flags = 0;
     }
   }
 
   // If this is a step update, update the cached value for today
-  else if (e->health_event.type == HealthEventMovementUpdate) {
+  else if (e->type == HealthEventMovementUpdate) {
     if (state->cache) {
-      state->cache->steps_daily.totals[0] = e->health_event.data.movement_update.steps;
+      state->cache->steps_daily.totals[0] = e->data.movement_update.steps;
     }
   }
 
-  state->event_handler(e->health_event.type, state->context);
+  state->event_handler(e->type, state->context);
 
   // If we crossed an alert threshold, generate a metric alert event
   if (state->cache) {
     prv_check_and_generate_metric_alert(state, HealthMetricHeartRateBPM,
                                         &state->cache->alert_threshold_heart_rate);
   }
-#endif // CONFIG_SERVICE_ACTIVITY
 }
+
+PBL_T_STATIC void prv_health_event_handler(void *id, void *context) {
+  struct health_event event;
+  const int rv = sys_health_events_get(id, &event);
+  if (rv == -ENOENT) {
+    // Overwritten before it was read: anything may have changed
+    event = (struct health_event){.type = HealthEventSignificantUpdate};
+  } else if (rv != 0) {
+    return;
+  }
+  prv_handle_health_event(&event);
+}
+
+static void prv_significant_update(void *unused) {
+  const HealthServiceState *state = prv_get_state(false);
+  if (!state || !state->event_handler) {
+    // Unsubscribed meanwhile
+    return;
+  }
+  prv_handle_health_event(&(struct health_event){.type = HealthEventSignificantUpdate});
+}
+#endif // CONFIG_SERVICE_ACTIVITY
 
 // ----------------------------------------------------------------------------------------------
 PBL_T_STATIC bool prv_activity_session_matches(const ActivitySession *session,
@@ -1154,19 +1178,12 @@ bool health_service_events_subscribe(HealthEventHandler handler, void *context) 
   }
   state->event_handler = handler;
   state->context = context;
-  event_service_client_subscribe(&state->health_event_service_info);
+#ifdef CONFIG_SERVICE_ACTIVITY
+  pbl_wire_subscribe(&state->health_event_subscriber);
 
   // Post a "significant update" event
-  PebbleEvent event = {
-    .type = PEBBLE_HEALTH_SERVICE_EVENT,
-    .health_event = {
-      .type = HealthEventSignificantUpdate,
-      .data.significant_update = {
-        .day_id = 0,
-      },
-    },
-  };
-  sys_send_pebble_event_to_kernel(&event);
+  sys_current_process_schedule_callback(prv_significant_update, nullptr);
+#endif
 
   return true;
 }
@@ -1174,7 +1191,9 @@ bool health_service_events_subscribe(HealthEventHandler handler, void *context) 
 // ----------------------------------------------------------------------------------------------
 bool health_service_events_unsubscribe(void) {
   HealthServiceState *state = prv_get_state(false);
-  event_service_client_unsubscribe(&state->health_event_service_info);
+#ifdef CONFIG_SERVICE_ACTIVITY
+  pbl_wire_unsubscribe(&state->health_event_subscriber);
+#endif
   state->event_handler = nullptr;
   prv_health_service_deinit_cache(state);
   return true;
@@ -1519,10 +1538,12 @@ MeasurementSystem health_service_get_measurement_system_for_display(HealthMetric
 // ----------------------------------------------------------------------------------------------
 void health_service_state_init(HealthServiceState *state) {
   *state = (HealthServiceState){
-    .health_event_service_info = {
-      .type = PEBBLE_HEALTH_SERVICE_EVENT,
-      .handler = &prv_health_event_handler,
+#ifdef CONFIG_SERVICE_ACTIVITY
+    .health_event_subscriber = {
+      .chan = &health_event_chan,
+      .fn = prv_health_event_handler,
     },
+#endif
   };
 }
 
