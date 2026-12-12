@@ -25,6 +25,8 @@
 ////////////////////////////////////////////////////////////////
 #include <stubs_dark_mode_updater.h>
 
+extern void shell_prefs_init(void);
+
 void prefs_sync_init(void) {
 }
 
@@ -247,4 +249,86 @@ PBL_TEST(prefs_db, activity_summary_minute_from_phone) {
   pbl_test_assert(prefs_db_insert((uint8_t *)"activitySummaryMinute",
                                   strlen("activitySummaryMinute"), &wrong_len,
                                   sizeof(wrong_len)) < 0);
+}
+
+// Button lock
+////////////////////////////////////////////////////////////////
+
+static uint32_t prv_read_u32(const char *key) {
+  uint32_t value;
+  pbl_test_assert_eq(prefs_db_read((uint8_t *)key, strlen(key), (uint8_t *)&value, sizeof(value)),
+                     0);
+  return value;
+}
+
+PBL_TEST(prefs_db, button_lock_hold_rejects_invalid_values) {
+  uint32_t hold_ms = 3000;
+  prv_insert_from_phone("buttonLockHoldMs", &hold_ms, sizeof(hold_ms));
+  pbl_test_assert_eq(shell_prefs_get_button_lock_hold_ms(), 3000);
+
+  // 0 used to mean off, 10 s runs into the PMIC back-button reset.
+  const uint32_t invalid[] = {0, 10000, 7};
+  for (size_t i = 0; i < PBL_ARRAY_SIZE(invalid); i++) {
+    hold_ms = invalid[i];
+    prv_insert_from_phone("buttonLockHoldMs", &hold_ms, sizeof(hold_ms));
+    pbl_test_assert_eq(shell_prefs_get_button_lock_hold_ms(), 2000);
+    pbl_test_assert_eq(prv_read_u32("buttonLockHoldMs"), 2000);
+  }
+}
+
+PBL_TEST(prefs_db, button_lock_auto_rejects_invalid_values) {
+  uint32_t auto_ms = 30000;
+  prv_insert_from_phone("buttonLockAutoMs", &auto_ms, sizeof(auto_ms));
+  pbl_test_assert_eq(shell_prefs_get_button_lock_auto_ms(), 30000);
+
+  // An unknown duration falls back to off, never to some short timeout.
+  auto_ms = 7;
+  prv_insert_from_phone("buttonLockAutoMs", &auto_ms, sizeof(auto_ms));
+  pbl_test_assert_eq(shell_prefs_get_button_lock_auto_ms(), 0);
+  pbl_test_assert_eq(prv_read_u32("buttonLockAutoMs"), 0);
+
+  ButtonLockAutoScope scope = ButtonLockAutoScopeGeneralUse;
+  prv_insert_from_phone("buttonLockAutoScope", &scope, sizeof(scope));
+  pbl_test_assert_eq(shell_prefs_get_button_lock_auto_scope(), ButtonLockAutoScopeGeneralUse);
+  scope = ButtonLockAutoScopeCount;
+  prv_insert_from_phone("buttonLockAutoScope", &scope, sizeof(scope));
+  pbl_test_assert_eq(shell_prefs_get_button_lock_auto_scope(), ButtonLockAutoScopeBoth);
+}
+
+PBL_TEST(prefs_db, button_lock_auto_getters_guard_the_boot_load) {
+  // The boot load bypasses the handlers, so the getters must not trust the stored values.
+  const uint32_t auto_ms = 7;
+  const ButtonLockAutoScope scope = ButtonLockAutoScopeCount;
+  pbl_test_assert(prefs_private_write_backing(
+      (uint8_t *)"buttonLockAutoMs", strlen("buttonLockAutoMs"), &auto_ms, sizeof(auto_ms)));
+  pbl_test_assert(prefs_private_write_backing(
+      (uint8_t *)"buttonLockAutoScope", strlen("buttonLockAutoScope"), &scope, sizeof(scope)));
+  shell_prefs_init();
+  pbl_test_assert_eq(shell_prefs_get_button_lock_auto_ms(), 0);
+  pbl_test_assert_eq(shell_prefs_get_button_lock_auto_scope(), ButtonLockAutoScopeBoth);
+}
+
+PBL_TEST(prefs_db, button_lock_auto_off_clears_the_pause) {
+  shell_prefs_set_button_lock_auto_ms(10000);
+  shell_prefs_set_button_lock_auto_paused(true);
+  shell_prefs_set_button_lock_auto_ms(0);
+  pbl_test_assert(!shell_prefs_get_button_lock_auto_paused());
+}
+
+PBL_TEST(prefs_db, button_lock_combo_rejects_invalid_values) {
+  ButtonLockCombo combo = ButtonLockComboUpSelect;
+  prv_insert_from_phone("buttonLockCombo", &combo, sizeof(combo));
+  pbl_test_assert_eq(shell_prefs_get_button_lock_combo(), ButtonLockComboUpSelect);
+
+  combo = ButtonLockComboCount;
+  prv_insert_from_phone("buttonLockCombo", &combo, sizeof(combo));
+  pbl_test_assert_eq(shell_prefs_get_button_lock_combo(), ButtonLockComboOff);
+  pbl_test_assert_eq(prv_read_u32("buttonLockCombo"), ButtonLockComboOff);
+
+  // The boot load bypasses the handlers.
+  combo = ButtonLockComboCount;
+  pbl_test_assert(prefs_private_write_backing((uint8_t *)"buttonLockCombo",
+                                              strlen("buttonLockCombo"), &combo, sizeof(combo)));
+  shell_prefs_init();
+  pbl_test_assert_eq(shell_prefs_get_button_lock_combo(), ButtonLockComboOff);
 }
