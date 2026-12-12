@@ -1918,13 +1918,13 @@ void notification_window_handle_notification(PebbleSysNotificationEvent *e) {
       prv_handle_action_result(e->action_result);
       break;
     case NotificationAdded:
-      prv_handle_notification_added_common(e->notification_id, NotificationMobile);
+      prv_handle_notification_added_common(&e->notification_id, NotificationMobile);
       break;
     case NotificationActedUpon:
-      prv_handle_notification_acted_upon(e->notification_id);
+      prv_handle_notification_acted_upon(&e->notification_id);
       break;
     case NotificationRemoved:
-      prv_handle_notification_removed_common(e->notification_id, NotificationMobile);
+      prv_handle_notification_removed_common(&e->notification_id, NotificationMobile);
       break;
   }
 }

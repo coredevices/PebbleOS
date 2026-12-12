@@ -12,7 +12,6 @@
 #include <pbl/util/struct.h>
 
 #include <pebble/applib/app_malloc.h>
-#include <pebble/applib/event_service_client.h>
 #include <pebble/apps/system/notifications_history.h>
 #include <pebble/core/events.h>
 #include <pebble/process_management/app_install_manager.h>
@@ -23,7 +22,7 @@ typedef struct LauncherAppGlanceNotifications {
   char title[APP_NAME_SIZE_BYTES];
   char subtitle[ATTRIBUTE_APP_GLANCE_SUBTITLE_MAX_LEN];
   KinoReel *icon;
-  EventServiceInfo notification_event_info;
+  struct observer notification_observer;
 } LauncherAppGlanceNotifications;
 
 static KinoReel *prv_get_icon(LauncherAppGlanceStructured *structured_glance) {
@@ -60,7 +59,7 @@ static void prv_destructor(LauncherAppGlanceStructured *structured_glance) {
   LauncherAppGlanceNotifications *notifications_glance =
       launcher_app_glance_structured_get_data(structured_glance);
   if (notifications_glance) {
-    event_service_client_unsubscribe(&notifications_glance->notification_event_info);
+    observer_remove(&notifications_glance->notification_observer);
     kino_reel_destroy(notifications_glance->icon);
   }
   app_free(notifications_glance);
@@ -115,11 +114,11 @@ static void prv_update_glance_for_last_notification_received(
   notifications_glance->subtitle[glance_subtitle_size - 1] = '\0';
 }
 
-static void prv_notification_event_handler(PebbleEvent *event, void *context) {
+static void prv_notification_event_handler(void *data, void *context) {
   LauncherAppGlanceStructured *structured_glance = context;
   LauncherAppGlanceNotifications *notifications_glance =
       launcher_app_glance_structured_get_data(structured_glance);
-  switch (event->sys_notification.type) {
+  switch (notifications_get_event_type(data)) {
     case NotificationAdded:
     case NotificationRemoved:
     case NotificationActedUpon:
@@ -166,12 +165,12 @@ LauncherAppGlance *launcher_app_glance_notifications_create(const AppMenuNode *n
   prv_update_glance_for_last_notification_received(notifications_glance);
 
   // Subscribe to notification events for updating the glance
-  notifications_glance->notification_event_info = (EventServiceInfo){
-    .type = PEBBLE_SYS_NOTIFICATION_EVENT,
-    .handler = prv_notification_event_handler,
+  notifications_glance->notification_observer = (struct observer){
+    .observers = &notification_observers,
+    .fn = prv_notification_event_handler,
     .context = structured_glance,
   };
-  event_service_client_subscribe(&notifications_glance->notification_event_info);
+  observer_add(&notifications_glance->notification_observer);
 
   return &structured_glance->glance;
 }

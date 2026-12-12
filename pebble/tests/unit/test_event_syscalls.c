@@ -107,8 +107,10 @@ PBL_TEST(event_syscalls, subscribe_allowed) {
 
 PBL_TEST(event_syscalls, subscribe_rejected) {
   const PebbleEventType types[] = {
-    PEBBLE_SYS_NOTIFICATION_EVENT, PEBBLE_CALLBACK_EVENT, PEBBLE_SUBSCRIPTION_EVENT,
-    PEBBLE_PROCESS_KILL_EVENT,     PEBBLE_NUM_EVENTS,
+    PEBBLE_CALLBACK_EVENT,
+    PEBBLE_SUBSCRIPTION_EVENT,
+    PEBBLE_PROCESS_KILL_EVENT,
+    PEBBLE_NUM_EVENTS,
   };
   for (size_t i = 0; i < PBL_ARRAY_SIZE(types); i++) {
     stubs_syscall_init();
@@ -119,7 +121,7 @@ PBL_TEST(event_syscalls, subscribe_rejected) {
 }
 
 PBL_TEST(event_syscalls, unsubscribe_rejected) {
-  pbl_test_assert_panic(prv_unsubscribe(PEBBLE_SYS_NOTIFICATION_EVENT));
+  pbl_test_assert_panic(prv_unsubscribe(PEBBLE_SUBSCRIPTION_EVENT));
   assert_syscall_failed();
   pbl_test_assert_eq(s_num_posted_events, 0);
 }

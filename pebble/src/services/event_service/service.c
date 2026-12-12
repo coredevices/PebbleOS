@@ -31,11 +31,9 @@ typedef struct {
   ListNode list_node;
   void *ptr;
   PebbleEventType type;
-  // There is an intent bit for each task + a special "claimed" bit
+  // There is an intent bit for each task
   _Atomic uint16_t intents_pending;
 } EventServiceBuffer;
-
-static const uint16_t CLAIMED_BIT = (1 << NumPebbleTask);
 
 static EventServiceBuffer *s_event_service_buffers = nullptr;
 
@@ -275,44 +273,6 @@ static EventServiceBuffer *prv_get_esb_for_event(PebbleEvent *e) {
         (EventServiceBuffer *)list_find((ListNode *)s_event_service_buffers, prv_buffer_find, buf);
   }
   return esb;
-}
-
-void *event_service_claim_buffer(PebbleEvent *e) {
-  EventServiceBuffer *esb = prv_get_esb_for_event(e);
-  if (esb) {
-    if (esb->intents_pending & CLAIMED_BIT) {
-      // For now only 1 claim at a time is needed, so lets keep things simple and just support that
-      PBL_LOG_WRN("Buffer already claimed");
-      return nullptr;
-    } else {
-      esb->intents_pending |= CLAIMED_BIT;
-      return esb;
-    }
-  }
-  return nullptr;
-}
-
-void event_service_free_claimed_buffer(void *ref) {
-  if (!ref) {
-    return;
-  }
-
-  EventServiceBuffer *esb = ref;
-
-  if (esb->intents_pending & CLAIMED_BIT) {
-    // If other events still need the buffer removing the claim marker will make things
-    // get cleaned up as usual.
-    uint16_t intents_pending = atomic_fetch_and(&esb->intents_pending, ~CLAIMED_BIT) & ~CLAIMED_BIT;
-
-    if (!intents_pending) {
-      list_remove((ListNode *)esb, (ListNode **)&s_event_service_buffers, nullptr);
-      if (esb->ptr) {
-        pbl_free(esb->ptr);
-        esb->ptr = nullptr;
-      }
-      pbl_free(esb);
-    }
-  }
 }
 
 PBL_SYSCALL(void, sys_event_service_cleanup, (OUT_BUF, PebbleEvent *, e, sizeof(PebbleEvent))) {

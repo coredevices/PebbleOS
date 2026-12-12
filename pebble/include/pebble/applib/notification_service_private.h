@@ -3,12 +3,12 @@
 
 #pragma once
 
-#include <pebble/applib/event_service_client.h>
 #include <pebble/applib/notification_service.h>
+#include <pebble/observers/observers.h>
 
 typedef struct NotificationServiceState {
   NotificationCountHandler handler;
-  EventServiceInfo event_info;
+  struct observer observer;
 } NotificationServiceState;
 
 void notification_service_state_init(NotificationServiceState *state);

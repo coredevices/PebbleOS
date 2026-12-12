@@ -48,7 +48,6 @@ typedef enum {
   PEBBLE_RENDER_READY_EVENT,
   //! From kernel to app, notification that render was completed
   PEBBLE_RENDER_FINISHED_EVENT,
-  PEBBLE_SYS_NOTIFICATION_EVENT,
   PEBBLE_PROCESS_DEINIT_EVENT,
   PEBBLE_PROCESS_KILL_EVENT,
   PEBBLE_CALLBACK_EVENT,
@@ -68,22 +67,6 @@ typedef enum {
 typedef struct PBL_PACKED { // 1 byte?
   ButtonId button_id;
 } PebbleButtonEvent;
-
-typedef enum {
-  NotificationAdded,
-  NotificationActedUpon,
-  NotificationRemoved,
-  NotificationActionResult
-} PebbleSysNotificationType;
-
-typedef struct PBL_PACKED { // 6 bytes
-  PebbleSysNotificationType type : 8;
-  union {
-    Uuid *notification_id;
-    PebbleSysNotificationActionResult *action_result;
-    // it won't exceed the 9 bytes
-  };
-} PebbleSysNotificationEvent;
 
 // Event times are 32-bit seconds since the epoch (good until 2106) to keep PebbleEvent small.
 
@@ -119,7 +102,6 @@ typedef struct PBL_PACKED { // 1 byte
 typedef struct PBL_PACKED PBL_ALIGNED(sizeof(void *)) {
   union PBL_PACKED {
     PebbleButtonEvent button;
-    PebbleSysNotificationEvent sys_notification;
     // TODO: kill these old events
     PebbleCallbackEvent app_outbox_msg;
     PebbleCallbackEvent callback;

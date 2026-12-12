@@ -127,17 +127,6 @@ bool launcher_task_is_current_task(void) {
   return (pebble_task_get_current() == PebbleTask_Main);
 }
 
-//! Return true if event could cause pop-up
-//! Used in getting started and during firmware update
-static bool launcher_is_popup_event(PebbleEvent *e) {
-  switch (e->type) {
-    case PEBBLE_SYS_NOTIFICATION_EVENT:
-      return true;
-    default:
-      return false;
-  }
-}
-
 static int s_block_popup_count = 0;
 
 void launcher_block_popups(bool block) {
@@ -477,17 +466,6 @@ static void event_loop_upkeep(void) {
 // NOTE: Marking this as PBL_NOINLINE saves us 150+ bytes on the Main stack
 static void PBL_NOINLINE prv_handle_event(PebbleEvent *e) {
   prv_minimal_event_handler(e);
-
-  // FIXME: This logic is pretty wacky, but I'm going to leave it as is to refactor later out of
-  // fear of breaking something. This should mimic the exact same behaviour as before but
-  // flattened.
-  if (s_block_popup_count > 0) {
-    // A service has requested that the launcher block any events that may cause
-    // pop-ups
-    if (launcher_is_popup_event(e)) {
-      return;
-    }
-  }
 
   if (!launcher_panic_get_current_error()) {
     prv_extended_event_handler(e);

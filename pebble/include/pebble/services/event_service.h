@@ -34,8 +34,7 @@
  * @endcode
  *
  * Events carrying a heap buffer keep it alive until every recipient task has processed the
- * event. A recipient that needs the buffer for longer claims it with
- * event_service_claim_buffer() and later releases it with event_service_free_claimed_buffer().
+ * event.
  * @{
  */
 
@@ -113,26 +112,6 @@ void event_service_handle_subscription(PebbleSubscriptionEvent *subscription);
  * @param task Task whose subscriptions are removed, e.g. an exiting process.
  */
 void event_service_clear_process_subscriptions(PebbleTask task);
-
-/**
- * @brief Claim the heap buffer of an event so it is not freed with the event.
- *
- * Only one claim per buffer is supported.
- *
- * @param e Event whose buffer is claimed.
- * @return Reference to pass to event_service_free_claimed_buffer(), or NULL if the event has no
- *         tracked buffer or it is already claimed.
- */
-void *event_service_claim_buffer(PebbleEvent *e);
-
-/**
- * @brief Release a buffer claimed with event_service_claim_buffer().
- *
- * The buffer is freed once no recipient task still needs it.
- *
- * @param ref Reference returned by event_service_claim_buffer(), or NULL.
- */
-void event_service_free_claimed_buffer(void *ref);
 
 /**
  * @brief Check whether a buffer is tracked by the event service.
