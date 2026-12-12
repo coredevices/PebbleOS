@@ -12,25 +12,30 @@ add_executable(pdc2png
   ${PBL_BASE}/third_party/uzlib/uzlib/src/tinflate.c
   ${PBL_BASE}/third_party/uzlib/uzlib/src/adler32.c
   ${PBL_BASE}/third_party/uzlib/uzlib/src/crc32.c
-  ${PBL_BASE}/pebble/src/applib/graphics/8_bit/bitblt_private.c
+  ${PBL_BASE}/pebble/lib/gdraw/8_bit/bitblt_private.c
   ${PBL_BASE}/pebble/src/applib/graphics/8_bit/framebuffer.c
-  ${PBL_BASE}/pebble/src/applib/graphics/bitblt.c
+  ${PBL_BASE}/pebble/lib/gdraw/bitblt.c
   ${PBL_BASE}/pebble/src/applib/graphics/framebuffer.c
-  ${PBL_BASE}/pebble/src/applib/graphics/gbitmap.c
-  ${PBL_BASE}/pebble/src/applib/graphics/gbitmap_png.c
-  ${PBL_BASE}/pebble/src/applib/graphics/gcolor_definitions.c
-  ${PBL_BASE}/pebble/src/applib/graphics/gdraw_command.c
-  ${PBL_BASE}/pebble/src/applib/graphics/gdraw_command_frame.c
-  ${PBL_BASE}/pebble/src/applib/graphics/gdraw_command_image.c
-  ${PBL_BASE}/pebble/src/applib/graphics/gdraw_command_list.c
+  ${PBL_BASE}/pebble/lib/gdraw/gbitmap.c
+  ${PBL_BASE}/pebble/src/applib/graphics/gbitmap_sdk.c
+  ${PBL_BASE}/pebble/lib/gdraw/gbitmap_png.c
+  ${PBL_BASE}/pebble/src/applib/graphics/gbitmap_png_sdk.c
+  ${PBL_BASE}/pebble/lib/gdraw/gcolor_definitions.c
+  ${PBL_BASE}/pebble/lib/gdraw/gdraw_command.c
+  ${PBL_BASE}/pebble/src/applib/graphics/gdraw_command_sdk.c
+  ${PBL_BASE}/pebble/lib/gdraw/gdraw_command_frame.c
+  ${PBL_BASE}/pebble/lib/gdraw/gdraw_command_image.c
+  ${PBL_BASE}/pebble/lib/gdraw/gdraw_command_list.c
   ${PBL_BASE}/pebble/src/applib/graphics/gdraw_command_sequence.c
-  ${PBL_BASE}/pebble/src/applib/graphics/gpath.c
-  ${PBL_BASE}/pebble/src/applib/graphics/graphics.c
-  ${PBL_BASE}/pebble/src/applib/graphics/graphics_circle.c
-  ${PBL_BASE}/pebble/src/applib/graphics/graphics_line.c
-  ${PBL_BASE}/pebble/src/applib/graphics/graphics_private.c
-  ${PBL_BASE}/pebble/src/applib/graphics/graphics_private_raw.c
-  ${PBL_BASE}/pebble/src/applib/graphics/gtypes.c
+  ${PBL_BASE}/pebble/lib/gdraw/gpath.c
+  ${PBL_BASE}/pebble/lib/gdraw/graphics.c
+  ${PBL_BASE}/pebble/src/applib/graphics/graphics_sdk.c
+  ${PBL_BASE}/pebble/lib/gdraw/graphics_bitmap.c
+  ${PBL_BASE}/pebble/lib/gdraw/graphics_circle.c
+  ${PBL_BASE}/pebble/lib/gdraw/graphics_line.c
+  ${PBL_BASE}/pebble/lib/gdraw/graphics_private.c
+  ${PBL_BASE}/pebble/lib/gdraw/graphics_private_raw.c
+  ${PBL_BASE}/pebble/lib/gdraw/gtypes.c
   ${PBL_BASE}/lib/util/gmtime.c
   ${PBL_BASE}/lib/util/keyed_circular_cache.c
   ${PBL_BASE}/lib/util/math.c
@@ -38,6 +43,7 @@ add_executable(pdc2png
   ${PBL_BASE}/lib/util/time.c
   ${PBL_BASE}/lib/util/trig.c
   ${PBL_BASE}/pebble/tests/unit/support/stubs/default/app_state.c
+  ${PBL_BASE}/pebble/tests/unit/support/stubs/default/gdraw_alloc.c
   ${PBL_BASE}/pebble/tests/unit/support/stubs/default/applib_resource.c
   ${PBL_BASE}/tests/unit/support/stubs/default/heap.c
   ${PBL_BASE}/tests/unit/support/stubs/default/logging.c
@@ -74,6 +80,7 @@ target_compile_definitions(pdc2png PRIVATE
   UNITTEST
   CONFIG_SCREEN_COLOR_DEPTH_BITS=8
   CONFIG_PLATFORM_COLOR=1
+  CONFIG_GDRAW_FORMAT_8BIT=1
   CONFIG_PLATFORM_DISPLAY_WIDTH=144
   CONFIG_PLATFORM_DISPLAY_HEIGHT=168
   CONFIG_PLATFORM_MAX_FONT_GLYPH_SIZE=512

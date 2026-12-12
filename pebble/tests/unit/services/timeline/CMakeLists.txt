@@ -76,7 +76,7 @@ pebble_unit_test(test_alarm_layout
 pebble_unit_test(test_timeline_layouts
   MODULES resources graphics_bitdepth gdraw text_render png menu_layer time text_layer
   SOURCES
-    pebble/src/applib/graphics/gtransform.c
+    pebble/lib/gdraw/gtransform.c
     pebble/src/applib/graphics/text_resources.c
     pebble/src/applib/ui/action_button.c
     pebble/src/applib/ui/animation_interpolate.c

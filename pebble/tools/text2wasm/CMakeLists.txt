@@ -26,13 +26,16 @@ add_executable(pebble_renderer
   renderer.c
   "${PEBBLEOS_ROOT}/pebble/src/applib/graphics/8_bit/framebuffer.c"
   "${PEBBLEOS_ROOT}/pebble/src/applib/graphics/framebuffer.c"
-  "${PEBBLEOS_ROOT}/pebble/src/applib/graphics/gcolor_definitions.c"
-  "${PEBBLEOS_ROOT}/pebble/src/applib/graphics/gtypes.c"
-  "${PEBBLEOS_ROOT}/pebble/src/applib/graphics/gbitmap.c"
-  "${PEBBLEOS_ROOT}/pebble/src/applib/graphics/graphics.c"
-  "${PEBBLEOS_ROOT}/pebble/src/applib/graphics/gtransform.c"
-  "${PEBBLEOS_ROOT}/pebble/src/applib/graphics/bitblt.c"
-  "${PEBBLEOS_ROOT}/pebble/src/applib/graphics/8_bit/bitblt_private.c"
+  "${PEBBLEOS_ROOT}/pebble/lib/gdraw/gcolor_definitions.c"
+  "${PEBBLEOS_ROOT}/pebble/lib/gdraw/gtypes.c"
+  "${PEBBLEOS_ROOT}/pebble/lib/gdraw/gbitmap.c"
+  "${PEBBLEOS_ROOT}/pebble/src/applib/graphics/gbitmap_sdk.c"
+  "${PEBBLEOS_ROOT}/pebble/lib/gdraw/graphics.c"
+  "${PEBBLEOS_ROOT}/pebble/src/applib/graphics/graphics_sdk.c"
+  "${PEBBLEOS_ROOT}/pebble/lib/gdraw/graphics_bitmap.c"
+  "${PEBBLEOS_ROOT}/pebble/lib/gdraw/gtransform.c"
+  "${PEBBLEOS_ROOT}/pebble/lib/gdraw/bitblt.c"
+  "${PEBBLEOS_ROOT}/pebble/lib/gdraw/8_bit/bitblt_private.c"
   "${PEBBLEOS_ROOT}/pebble/src/applib/graphics/text_render.c"
   "${PEBBLEOS_ROOT}/lib/util/utf8_string.c"
   "${PEBBLEOS_ROOT}/pebble/src/applib/graphics/text_layout.c"
@@ -40,10 +43,10 @@ add_executable(pebble_renderer
   "${PEBBLEOS_ROOT}/lib/util/arabic_shaping.c"
   "${PEBBLEOS_ROOT}/pebble/src/applib/graphics/perimeter.c"
   "${PEBBLEOS_ROOT}/pebble/src/applib/graphics/text_resources.c"
-  "${PEBBLEOS_ROOT}/pebble/src/applib/graphics/graphics_private.c"
-  "${PEBBLEOS_ROOT}/pebble/src/applib/graphics/graphics_private_raw.c"
-  "${PEBBLEOS_ROOT}/pebble/src/applib/graphics/graphics_circle.c"
-  "${PEBBLEOS_ROOT}/pebble/src/applib/graphics/graphics_line.c"
+  "${PEBBLEOS_ROOT}/pebble/lib/gdraw/graphics_private.c"
+  "${PEBBLEOS_ROOT}/pebble/lib/gdraw/graphics_private_raw.c"
+  "${PEBBLEOS_ROOT}/pebble/lib/gdraw/graphics_circle.c"
+  "${PEBBLEOS_ROOT}/pebble/lib/gdraw/graphics_line.c"
   "${PEBBLEOS_ROOT}/pebble/src/applib/fonts/codepoint.c"
   "${PEBBLEOS_ROOT}/lib/util/keyed_circular_cache.c"
   "${PEBBLEOS_ROOT}/lib/util/math.c"
@@ -53,6 +56,7 @@ add_executable(pebble_renderer
   "${PEBBLEOS_ROOT}/pebble/tests/unit/support/stubs/default/app_state.c"
   "${PEBBLEOS_ROOT}/pebble/tests/unit/support/stubs/default/applib_resource.c"
   "${PEBBLEOS_ROOT}/pebble/tests/unit/support/stubs/default/compiled_with_legacy2_sdk.c"
+  "${PEBBLEOS_ROOT}/pebble/tests/unit/support/stubs/default/gdraw_alloc.c"
   "${PEBBLEOS_ROOT}/tests/unit/support/stubs/default/heap.c"
   "${PEBBLEOS_ROOT}/tests/unit/support/stubs/default/logging.c"
   "${PEBBLEOS_ROOT}/pebble/tests/unit/support/stubs/default/app_log.c"
@@ -89,6 +93,7 @@ target_compile_definitions(pebble_renderer PRIVATE
   UNITTEST
   CONFIG_SCREEN_COLOR_DEPTH_BITS=8
   CONFIG_PLATFORM_COLOR=1
+  CONFIG_GDRAW_FORMAT_8BIT=1
   CONFIG_PLATFORM_DISPLAY_WIDTH=144
   CONFIG_PLATFORM_DISPLAY_HEIGHT=168
   CONFIG_BOARD_OBELIX=1

@@ -17,6 +17,7 @@
 #include <pebble/applib/app_malloc.h>
 #include <pebble/applib/battery_state_service.h>
 #include <pebble/applib/graphics/gpath.h>
+#include <pebble/applib/graphics/graphics_context.h>
 #include <pebble/applib/graphics/text_resources.h>
 #include <pebble/apps/system/launcher/default/menu_layer.h>
 #include <pebble/apps/system/timeline/text_node.h>
@@ -79,7 +80,8 @@ static const char *prv_get_title(LauncherAppGlanceStructured *structured_glance)
 //! Returns where the subtitle font draws its digits, relative to the top of a subtitle line
 static GRect prv_get_digit_frame(GContext *ctx, LauncherAppGlanceStructured *structured_glance) {
   GFont font = structured_glance->subtitle_font;
-  const GRect glyph = text_resources_get_glyph_frame(&ctx->font_cache, '0', font);
+  const GRect glyph =
+      text_resources_get_glyph_frame(&graphics_text_context_from(ctx)->font_cache, '0', font);
   return GRect(0, glyph.origin.y - fonts_get_font_cap_offset(font), 0, glyph.size.h);
 }
 

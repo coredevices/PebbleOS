@@ -12,6 +12,7 @@
 #include <pebble/applib/graphics/gdraw_command_image.h>
 #include <pebble/applib/graphics/gdraw_command_list.h>
 #include <pebble/applib/graphics/gdraw_command_private.h>
+#include <pebble/applib/graphics/gdraw_command_sequence.h>
 #include <pebble/applib/graphics/gpath.h>
 #include <pebble/applib/graphics/graphics.h>
 #include <pebble/applib/graphics/graphics_line.h>

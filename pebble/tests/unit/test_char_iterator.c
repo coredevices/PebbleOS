@@ -10,6 +10,7 @@
 
 #include <pbl_test.h>
 #include <pebble/applib/graphics/framebuffer.h>
+#include <pebble/applib/graphics/graphics_context.h>
 #include <pebble/applib/graphics/text_layout_private.h>
 
 ///////////////////////////////////////////////////////////
@@ -19,7 +20,7 @@
 ///////////////////////////////////////////////////////////
 // Fakes
 
-static GContext s_ctx;
+static GTextContext s_ctx;
 static FrameBuffer s_fb;
 
 size_t framebuffer_get_size_bytes(FrameBuffer *f) {
@@ -31,7 +32,7 @@ size_t framebuffer_get_size_bytes(FrameBuffer *f) {
 
 PBL_TEST_SETUP(char_iterator) {
   framebuffer_init(&s_fb, &(GSize){PBL_DISPLAY_WIDTH, PBL_DISPLAY_HEIGHT});
-  graphics_context_init(&s_ctx, &s_fb, GContextInitializationMode_App);
+  graphics_text_context_init(&s_ctx, &s_fb, GContextInitializationMode_App);
 }
 
 PBL_TEST(char_iterator, test_string_empty) {

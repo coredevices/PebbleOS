@@ -19,6 +19,7 @@
 #include <pebble/applib/fonts/fonts.h>
 #include <pebble/applib/graphics/framebuffer.h>
 #include <pebble/applib/graphics/graphics.h>
+#include <pebble/applib/graphics/graphics_context.h>
 #include <pebble/applib/graphics/gtypes.h>
 #include <pebble/core/event_loop.h>
 #include <pebble/services/compositor/compositor.h>
@@ -29,14 +30,14 @@ PBL_PROFILER_NODE_DECLARE(text_render_flash);
 // Average this many iterations of the text test for getting useful perf numbers.
 #define PERFTEST_TEXT_ITERATIONS 5
 
-static GContext s_perftest_ctx = {};
+static GTextContext s_perftest_ctx = {};
 
 static GContext *prv_perftest_get_context(void) {
-  GContext *ctx = &s_perftest_ctx;
+  GContext *ctx = &s_perftest_ctx.gcontext;
   FrameBuffer *fb = compositor_get_framebuffer();
   memset(fb->buffer, 0xff, FRAMEBUFFER_SIZE_BYTES);
   compositor_app_framebuffer_mirror_invalidate();
-  graphics_context_init(ctx, fb, GContextInitializationMode_App);
+  graphics_text_context_init(&s_perftest_ctx, fb, GContextInitializationMode_App);
   return ctx;
 }
 

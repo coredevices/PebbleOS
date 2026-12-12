@@ -4,7 +4,7 @@
 #include <stdio.h>
 #include <string.h>
 
-#include <applib/graphics/bitblt.h>
+#include <bitblt.h>
 #include <pbl_test.h>
 #include <pebble/applib/graphics/8_bit/framebuffer.h>
 #include <pebble/applib/graphics/bitblt.h>
@@ -37,7 +37,7 @@ static GBitmap dest_bitmap = {
 // Utilities
 ////////////////////////////////////
 #if CONFIG_SCREEN_COLOR_DEPTH_BITS == 8
-extern GColor get_bitmap_color(GBitmap *bmp, int x, int y);
+extern GColor get_bitmap_color(const GBitmap *bmp, int x, int y);
 #endif
 
 // @param color_index the color index (the value) to put into the bitmap at (x, y).

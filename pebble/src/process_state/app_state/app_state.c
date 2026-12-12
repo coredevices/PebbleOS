@@ -10,6 +10,7 @@
 #include <pebble/applib/event_service_client.h>
 #include <pebble/applib/graphics/framebuffer.h>
 #include <pebble/applib/graphics/graphics.h>
+#include <pebble/applib/graphics/graphics_context.h>
 #include <pebble/applib/pbl_std/locale.h>
 #include <pebble/applib/touch_service_private.h>
 #include <pebble/applib/ui/animation_private.h>
@@ -61,7 +62,7 @@ typedef struct {
 
   FrameBuffer framebuffer;
 
-  GContext graphics_context;
+  GTextContext graphics_context;
 
   EventServiceInfo event_service_state;
 
@@ -305,8 +306,8 @@ PBL_NOINLINE void app_state_init(void) {
   const GContextInitializationMode init_mode =
       (s_app_state_ptr->sdk_type == ProcessAppSDKType_System) ? GContextInitializationMode_System
                                                               : GContextInitializationMode_App;
-  graphics_context_init(&s_app_state_ptr->graphics_context, &s_app_state_ptr->framebuffer,
-                        init_mode);
+  graphics_text_context_init(&s_app_state_ptr->graphics_context, &s_app_state_ptr->framebuffer,
+                             init_mode);
 
   accel_service_state_init(app_state_get_accel_state());
 
@@ -403,7 +404,7 @@ FrameBuffer *app_state_get_framebuffer() {
 }
 
 GContext *app_state_get_graphics_context() {
-  return &s_app_state_ptr->graphics_context;
+  return &s_app_state_ptr->graphics_context.gcontext;
 }
 
 EventServiceInfo *app_state_get_event_service_state(void) {

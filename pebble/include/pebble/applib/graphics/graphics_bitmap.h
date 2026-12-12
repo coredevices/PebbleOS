@@ -4,6 +4,7 @@
 #pragma once
 
 #include <pebble/applib/graphics/gtypes.h>
+#include <pebble/gdraw/graphics_bitmap.h>
 
 //! Draws a bitmap into the graphics context, inside the specified rectangle, using the specified
 //! processor.
