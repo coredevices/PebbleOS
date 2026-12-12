@@ -73,7 +73,7 @@ bool app_manager_is_app_supported(const PebbleProcessMd *md);
 // Send App Management Events To The Launcher
 ///////////////////////////////////////////////////////////////////////////////
 
-//! Adds a PebbleLaunchAppEvent to the event queue
+//! Launches an app on Main; callable from any task
 void app_manager_put_launch_app_event(const AppLaunchEventConfig *config);
 
 // Getters For App Management State

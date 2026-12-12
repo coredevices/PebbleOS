@@ -1,6 +1,7 @@
 /* SPDX-FileCopyrightText: 2024 Google LLC */
 /* SPDX-License-Identifier: Apache-2.0 */
 
+#include <pebble/core/event_loop.h>
 #include <pebble/process_management/process_loader.h>
 #include <pebble/process_management/process_manager.h>
 #include <pebble/process_management/process_runtime.h>
@@ -35,6 +36,7 @@
 
 #if defined(CONFIG_SHELL) && defined(CONFIG_APP_INSTALL)
 #include <pbl/shell/shell.h>
+#include <pbl/wire/wire.h>
 #endif
 
 #define MAX_TO_WORKER_EVENTS 8
@@ -359,17 +361,23 @@ ProcessContext *worker_manager_get_task_context(void) {
 }
 
 // ------------------------------------------------------------------------------------------------
+PBL_WIRE_CHANNEL_DEFINE(worker_launch_chan);
+
+static void prv_launch_on_main(void *data) {
+  const AppInstallId id = (AppInstallId)(uintptr_t)data;
+  if (!app_install_is_worker_running(id)) {
+    process_manager_launch_process(&(ProcessLaunchConfig){
+      .id = id,
+      .worker = true,
+    });
+  }
+}
+
 void worker_manager_put_launch_worker_event(AppInstallId id) {
   PBL_ASSERTN(id != INSTALL_ID_INVALID);
 
-  PebbleEvent e = {
-    .type = PEBBLE_WORKER_LAUNCH_EVENT,
-    .launch_app = {
-      .id = id,
-    },
-  };
-
-  event_put(&e);
+  main_work_call(prv_launch_on_main, (void *)(uintptr_t)id);
+  pbl_wire_publish(&worker_launch_chan, (void *)(uintptr_t)id);
 }
 
 // ------------------------------------------------------------------------------------------------
