@@ -6,11 +6,13 @@
 #include <stdint.h>
 #include <stdio.h>
 #include <stdlib.h>
+#include <string.h>
 
 #include <pbl/analytics/analytics.h>
 #include <pbl/console/console.h>
 #include <pbl/cron/cron.h>
 #include <pbl/kernel/irq.h>
+#include <pbl/kernel/malloc.h>
 #include <pbl/kernel/time.h>
 #include <pbl/kernel/work.h>
 #include <pbl/task_wdt/task_wdt.h>
@@ -99,6 +101,24 @@ void main_work_call(CallbackEventCallback callback, void *data) {
   } else {
     event_put(&event);
   }
+}
+
+struct prv_copy_call {
+  CallbackEventCallback fn;
+  uint8_t data[];
+};
+
+static void prv_copy_call_run(void *data) {
+  struct prv_copy_call *call = data;
+  call->fn(call->data);
+  pbl_free(call);
+}
+
+void main_work_call_copy(CallbackEventCallback fn, const void *data, size_t size) {
+  struct prv_copy_call *call = pbl_malloc_check(sizeof(*call) + size);
+  call->fn = fn;
+  memcpy(call->data, data, size);
+  main_work_call(prv_copy_call_run, call);
 }
 
 bool launcher_task_is_current_task(void) {
@@ -438,10 +458,6 @@ static PBL_NOINLINE void prv_minimal_event_handler(PebbleEvent *e) {
       return;
     }
 
-    case PEBBLE_PANIC_EVENT:
-      launcher_panic(e->panic.error_code);
-      break;
-
     case PEBBLE_APP_LAUNCH_EVENT:
       if (!app_install_is_app_running(e->launch_app.id)) {
         const LaunchConfigCommon common =
@@ -509,18 +525,6 @@ static PBL_NOINLINE void prv_extended_event_handler(PebbleEvent *e) {
 
     case PEBBLE_APP_FETCH_REQUEST_EVENT:
       prv_handle_app_fetch_request_event(e);
-      return;
-
-    case PEBBLE_PUT_BYTES_EVENT:
-      // TODO: inform the other things interested in put_bytes (apps?)
-      firmware_update_pb_event_handler(&e->put_bytes);
-#ifdef CONFIG_SERVICE_APP_FETCH_ENDPOINT
-      app_fetch_put_bytes_event_handler(&e->put_bytes);
-#endif
-      return;
-
-    case PEBBLE_SYSTEM_MESSAGE_EVENT:
-      firmware_update_event_handler(&e->firmware_update);
       return;
 
     case PEBBLE_ECOMPASS_SERVICE_EVENT:

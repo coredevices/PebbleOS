@@ -8,3 +8,7 @@
 PBL_WEAK void main_work_call(CallbackEventCallback callback, void *data) {
   callback(data);
 }
+
+PBL_WEAK void main_work_call_copy(CallbackEventCallback fn, const void *data, size_t size) {
+  fn((void *)data);
+}

@@ -149,10 +149,10 @@ static void prv_cleanup(AppFetchResult result) {
   PBL_LOG_INFO("App fetch cleanup with result %d", result);
 }
 
-//! Callback triggered by app_fetch_put_bytes_event_handler() when we are receiving
+//! Callback triggered by app_fetch_handle_put_bytes() when we are receiving
 //! put_bytes messages in response to a fetch request to the phone.
 void prv_put_bytes_event_sys_work_cb(void *data) {
-  PebblePutBytesEvent *pb_event = (PebblePutBytesEvent *)data;
+  struct put_bytes_report *pb_event = (struct put_bytes_report *)data;
 
   if (!s_fetch_state.in_progress) {
     return;
@@ -173,7 +173,7 @@ void prv_put_bytes_event_sys_work_cb(void *data) {
     goto finally;
   }
 
-  if (pb_event->type == PebblePutBytesEventTypeInitTimeout) {
+  if (pb_event->type == PUT_BYTES_REPORT_INIT_TIMEOUT) {
     PBL_LOG_WRN("Timed out waiting for putbytes request from phone");
     prv_cleanup(AppFetchResultTimeoutError);
   }
@@ -185,12 +185,12 @@ void prv_put_bytes_event_sys_work_cb(void *data) {
   }
 
   // Check for the different types of PutBytes events.
-  if (pb_event->type == PebblePutBytesEventTypeProgress) {
+  if (pb_event->type == PUT_BYTES_REPORT_PROGRESS) {
     // compute and save the new progress, then show it on the progress bar
     uint8_t percent =
         prv_compute_progress_percent(pb_event->object_type, pb_event->progress_percent);
     prv_put_event_progress(percent);
-  } else if (pb_event->type == PebblePutBytesEventTypeCleanup) {
+  } else if (pb_event->type == PUT_BYTES_REPORT_CLEANUP) {
     // Mark off each finishing put_bytes transaction in our progress struct
 
     switch (pb_event->object_type) {
@@ -230,7 +230,7 @@ void prv_put_bytes_event_sys_work_cb(void *data) {
     }
     prv_cleanup(AppFetchResultSuccess);
 
-  } else if (pb_event->type == PebblePutBytesEventTypeCleanup) {
+  } else if (pb_event->type == PUT_BYTES_REPORT_CLEANUP) {
     // Start the timeout watchdog again so we can tell if things get hung up
     // before the phone starts sending the next putbytes object.
     // This will only trigger if we've completed a piece and are still
@@ -245,14 +245,14 @@ finally:
 //! Put Bytes handler. Used for keeping track of progress and cleanup events. This is called
 //! from Main's event handler when it receives a PEBBLE_PUT_BYTES_EVENT event. put_bytes
 //! posts these events to inform clients of progress.
-void app_fetch_put_bytes_event_handler(PebblePutBytesEvent *pb_event) {
+void app_fetch_handle_put_bytes(const struct put_bytes_report *pb_event) {
   // If an app fetch isn't in progress, ignore it.
   if (!s_fetch_state.in_progress) {
     return;
   }
 
-  PebblePutBytesEvent *pb_event_copy = pbl_malloc_check(sizeof(PebblePutBytesEvent));
-  memcpy(pb_event_copy, pb_event, sizeof(PebblePutBytesEvent));
+  struct put_bytes_report *pb_event_copy = pbl_malloc_check(sizeof(struct put_bytes_report));
+  memcpy(pb_event_copy, pb_event, sizeof(struct put_bytes_report));
   pbl_sys_work_call(prv_put_bytes_event_sys_work_cb, pb_event_copy);
 }
 
@@ -281,7 +281,7 @@ static void prv_app_fetch_binaries_sys_work_cb(void *data) {
     return;
   }
 
-  // We next expect app_fetch_put_bytes_event_handler() to be called when the phone
+  // We next expect app_fetch_handle_put_bytes() to be called when the phone
   // gets our fetch request and issues a putbytes request.
   // Start the timeout watchdog to catch us in case the phone never issues the putbytes request.
   put_bytes_expect_init(FETCH_TIMEOUT_MS);

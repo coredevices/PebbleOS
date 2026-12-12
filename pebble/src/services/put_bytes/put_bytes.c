@@ -21,9 +21,10 @@
 #include <pbl/util/testing.h>
 
 #include <pebble/boot/bootbit.h>
-#include <pebble/core/events.h>
+#include <pebble/core/event_loop.h>
 #include <pebble/core/pebble_tasks.h>
 #include <pebble/resource/resource_storage_file.h>
+#include <pebble/services/app_fetch_endpoint.h>
 #include <pebble/services/firmware_update.h>
 #include <pebble/services/process_management/app_storage.h>
 #include <pebble/services/put_bytes/put_bytes.h>
@@ -330,6 +331,19 @@ static void prv_add_nack_no_token_system_callback(void) {
   prv_add_nack_system_callback(0);
 }
 
+static void prv_report_on_main(void *data) {
+  const struct put_bytes_report *report = data;
+
+  firmware_update_handle_put_bytes(report);
+#ifdef CONFIG_SERVICE_APP_FETCH_ENDPOINT
+  app_fetch_handle_put_bytes(report);
+#endif
+}
+
+static void prv_report(const struct put_bytes_report *report) {
+  main_work_call_copy(prv_report_on_main, report, sizeof(*report));
+}
+
 static void prv_cleanup(void) {
   PBL_LOG_DBG("Put bytes cleanup. Tok: %" PRIu32, s_pb_state.token);
 
@@ -348,19 +362,14 @@ static void prv_cleanup(void) {
   // happen too often.
   put_bytes_set_response_time(PBL_BT_RESPONSE_TIME_MIN, 10);
 
-  PebbleEvent event = {
-    .type = PEBBLE_PUT_BYTES_EVENT,
-    .put_bytes = {
-      .type = PebblePutBytesEventTypeCleanup,
-      .object_type = s_pb_state.type,
-      .has_cookie = s_pb_state.has_cookie,
-      .progress_percent = 0,
-      .total_size = s_pb_state.total_size,
-      .failed = !s_pb_state.is_success,
-    },
-  };
-
-  event_put(&event);
+  prv_report(&(struct put_bytes_report){
+    .type = PUT_BYTES_REPORT_CLEANUP,
+    .object_type = s_pb_state.type,
+    .has_cookie = s_pb_state.has_cookie,
+    .progress_percent = 0,
+    .total_size = s_pb_state.total_size,
+    .failed = !s_pb_state.is_success,
+  });
 
   // NOTE: Preserve the type field because that is checked by the install handler after we
   //  cleanup (cleanup is called after a commit).
@@ -732,18 +741,14 @@ static void prv_do_init(void) {
     goto exit;
   }
 
-  PebbleEvent event = {
-    .type = PEBBLE_PUT_BYTES_EVENT,
-    .put_bytes = {
-      .type = PebblePutBytesEventTypeStart,
-      .object_type = s_pb_state.type,
-      .has_cookie = s_pb_state.has_cookie,
-      .progress_percent = 0,
-      .total_size = s_pb_state.total_size,
-      .failed = false
-    },
-  };
-  event_put(&event);
+  prv_report(&(struct put_bytes_report){
+    .type = PUT_BYTES_REPORT_START,
+    .object_type = s_pb_state.type,
+    .has_cookie = s_pb_state.has_cookie,
+    .progress_percent = 0,
+    .total_size = s_pb_state.total_size,
+    .failed = false
+  });
 
   prv_start_timer(PUT_TIMEOUT_MS, false);
 
@@ -913,18 +918,14 @@ static void prv_process_put_requests_sys_work_cb(void *unused) {
     s_pb_state.current_command = PutBytesPut;
     uint32_t bytes_transferred = initial_remaining_bytes - s_pb_state.remaining_bytes;
 
-    PebbleEvent event = {
-      .type = PEBBLE_PUT_BYTES_EVENT,
-      .put_bytes = {
-        .type = PebblePutBytesEventTypeProgress,
-        .object_type = s_pb_state.type,
-        .has_cookie = s_pb_state.has_cookie,
-        .progress_percent = prv_get_progress_percent(),
-        .bytes_transferred = bytes_transferred,
-        .failed = false,
-      },
-    };
-    event_put(&event);
+    prv_report(&(struct put_bytes_report){
+      .type = PUT_BYTES_REPORT_PROGRESS,
+      .object_type = s_pb_state.type,
+      .has_cookie = s_pb_state.has_cookie,
+      .progress_percent = prv_get_progress_percent(),
+      .bytes_transferred = bytes_transferred,
+      .failed = false,
+    });
   }
   pbl_sem_give(&s_pb_semaphore);
 
@@ -1057,18 +1058,14 @@ static void prv_expect_init_timeout(void) {
 
   pbl_delayed_work_cancel(&s_timer);
 
-  PebbleEvent event = {
-    .type = PEBBLE_PUT_BYTES_EVENT,
-    .put_bytes = {
-      .type = PebblePutBytesEventTypeInitTimeout,
-      .object_type = ObjectUnknown,
-      .has_cookie = false,
-      .progress_percent = 0,
-      .total_size = 0,
-      .failed = true,
-    },
-  };
-  event_put(&event);
+  prv_report(&(struct put_bytes_report){
+    .type = PUT_BYTES_REPORT_INIT_TIMEOUT,
+    .object_type = ObjectUnknown,
+    .has_cookie = false,
+    .progress_percent = 0,
+    .total_size = 0,
+    .failed = true,
+  });
 
   pbl_sem_give(&s_pb_semaphore);
 }

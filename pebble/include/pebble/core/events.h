@@ -57,7 +57,6 @@ typedef enum {
   //! From kernel to app, notification that render was completed
   PEBBLE_RENDER_FINISHED_EVENT,
   PEBBLE_BATTERY_CONNECTION_EVENT, // TODO: this has a poor name
-  PEBBLE_PUT_BYTES_EVENT,
   PEBBLE_BT_PAIRING_EVENT,
   // Emitted when the Pebble mobile app or third party app is (dis)connected
   PEBBLE_COMM_SESSION_EVENT,
@@ -70,12 +69,9 @@ typedef enum {
   PEBBLE_PHONE_EVENT,
   PEBBLE_APP_LAUNCH_EVENT,
   PEBBLE_ALARM_CLOCK_EVENT,
-  PEBBLE_SYSTEM_MESSAGE_EVENT,
-  PEBBLE_FIRMWARE_UPDATE_EVENT,
   PEBBLE_BT_STATE_EVENT,
   PEBBLE_BATTERY_STATE_CHANGE_EVENT,
   PEBBLE_CALLBACK_EVENT,
-  PEBBLE_NEW_APP_MESSAGE_EVENT,
   PEBBLE_SUBSCRIPTION_EVENT,
   PEBBLE_APP_WILL_CHANGE_FOCUS_EVENT,
   PEBBLE_APP_DID_CHANGE_FOCUS_EVENT,
@@ -95,7 +91,6 @@ typedef enum {
   PEBBLE_GATHER_DEBUG_INFO_EVENT,
   PEBBLE_REMINDER_EVENT,
   PEBBLE_CALENDAR_EVENT,
-  PEBBLE_PANIC_EVENT,
   //! Event sent back to the app to let them know the result of their sent message.
   PEBBLE_APP_OUTBOX_SENT_EVENT,
   //! A request from the app to the outbox service to handle a message.
@@ -198,10 +193,6 @@ typedef struct PBL_PACKED { // 4 bytes
   uint32_t tick_time; //!< Needs to be converted to 'struct pbl_tm' in the event service handler
 } PebbleTickEvent;
 
-typedef struct PBL_PACKED { // 4 bytes
-  uint32_t error_code;
-} PebblePanicEvent;
-
 typedef enum {
   PebbleMediaEventTypeNowPlayingChanged,
   PebbleMediaEventTypePlaybackStateChanged,
@@ -255,27 +246,6 @@ typedef struct PBL_PACKED {
   bool enabled;
 } PebbleBluetoothStateEvent;
 
-typedef enum {
-  PebblePutBytesEventTypeStart,
-  PebblePutBytesEventTypeCleanup,
-  PebblePutBytesEventTypeProgress,
-  PebblePutBytesEventTypeInitTimeout,
-} PebblePutBytesEventType;
-
-typedef struct PBL_PACKED { // 8 bytes
-  PebblePutBytesEventType type : 8;
-  uint8_t progress_percent; // the percent complete for the current PB transfer
-  PutBytesObjectType object_type : 7;
-  bool has_cookie : 1;
-  bool failed;
-  union {
-    // if type != PebblePutBytesEventTypeCleanup, populated with:
-    uint32_t bytes_transferred; // the number of bytes transferred since the last event
-    // else populated with:
-    uint32_t total_size;
-  };
-} PebblePutBytesEvent;
-
 typedef struct PBL_PACKED { // 1 bytes
   PreciseBatteryChargeState new_state;
 } PebbleBatteryStateChangeEvent;
@@ -305,21 +275,6 @@ typedef struct PBL_PACKED PebbleCommSessionEvent { // 1 byte
 typedef struct PBL_PACKED { // 1 bytes
   enum pbl_pp_remote_os os;
 } PebbleRemoteAppInfoEvent;
-
-typedef enum {
-  PebbleSystemMessageFirmwareUpdateStartLegacy,
-  PebbleSystemMessageFirmwareUpdateStart,
-  PebbleSystemMessageFirmwareUpdateComplete,
-  PebbleSystemMessageFirmwareUpdateFailed,
-  PebbleSystemMessageFirmwareUpToDate,
-  PebbleSystemMessageFirmwareOutOfDate,
-} PebbleSystemMessageEventType;
-
-typedef struct PBL_PACKED { // 1 byte
-  PebbleSystemMessageEventType type;
-  uint32_t bytes_transferred;
-  uint32_t total_transfer_size;
-} PebbleSystemMessageEvent;
 
 //! We need to pass a lot of data to launch an app, more than what would normally fit in a
 //! PebbleEvent. This structure is heap allocated whenever we need to launch an app.
@@ -654,7 +609,6 @@ typedef struct PebbleWorkoutEvent {
 
 typedef struct PBL_PACKED PBL_ALIGNED(sizeof(void *)) {
   union PBL_PACKED {
-    PebblePanicEvent panic;
     PebbleButtonEvent button;
     PebbleSysNotificationEvent sys_notification;
     // TODO: kill these old events
@@ -665,10 +619,8 @@ typedef struct PBL_PACKED PBL_ALIGNED(sizeof(void *)) {
     PebbleAccelTapEvent accel_tap;
     PebbleCompassDataEvent compass_data;
     PebbleMediaEvent media;
-    PebblePutBytesEvent put_bytes;
     PebblePhoneEvent phone;
     PebbleLaunchAppEvent launch_app;
-    PebbleSystemMessageEvent firmware_update;
     PebbleAlarmClockEvent alarm_clock;
     PebbleAppOutboxSentEvent app_outbox_sent;
     PebbleCallbackEvent app_outbox_msg;
