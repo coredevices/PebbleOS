@@ -105,7 +105,7 @@ typedef struct {
 
   WakeupHandler wakeup_handler;
 
-  EventServiceInfo wakeup_event_info;
+  struct observer wakeup_observer;
 
   SpeakerFinishedCallback speaker_finish_handler;
   void *speaker_finish_ctx;
@@ -510,8 +510,8 @@ void app_state_set_wakeup_handler(WakeupHandler handler) {
   s_app_state_ptr->wakeup_handler = handler;
 }
 
-EventServiceInfo *app_state_get_wakeup_event_info(void) {
-  return &s_app_state_ptr->wakeup_event_info;
+struct observer *app_state_get_wakeup_observer(void) {
+  return &s_app_state_ptr->wakeup_observer;
 }
 
 SpeakerFinishedCallback app_state_get_speaker_finish_handler(void) {

@@ -114,12 +114,12 @@ PBL_TEST_SETUP(event_syscalls) {
 }
 
 PBL_TEST(event_syscalls, subscribe_allowed) {
-  prv_subscribe(PEBBLE_WAKEUP_EVENT);
+  prv_subscribe(PEBBLE_PLUGIN_SERVICE_EVENT);
   pbl_test_assert_eq(s_num_posted_events, 1);
   pbl_test_assert_eq(s_posted_event.type, PEBBLE_SUBSCRIPTION_EVENT);
   pbl_test_assert(s_posted_event.subscription.subscribe);
   pbl_test_assert_eq(s_posted_event.subscription.task, PebbleTask_App);
-  pbl_test_assert_eq(s_posted_event.subscription.event_type, PEBBLE_WAKEUP_EVENT);
+  pbl_test_assert_eq(s_posted_event.subscription.event_type, PEBBLE_PLUGIN_SERVICE_EVENT);
 }
 
 PBL_TEST(event_syscalls, subscribe_rejected) {

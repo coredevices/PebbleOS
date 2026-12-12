@@ -16,11 +16,11 @@
 #include <pbl/util/units.h>
 
 #include <pebble/core/event_loop.h>
+#include <pebble/observers/observers.h>
 #include <pebble/popups/wakeup_ui.h>
 #include <pebble/process_management/app_install_manager.h>
 #include <pebble/process_management/app_manager.h>
 #include <pebble/services/clock.h>
-#include <pebble/services/event_service.h>
 #include <pebble/services/stationary.h>
 #include <pebble/services/time.h>
 #include <pebble/services/wakeup.h>
@@ -96,6 +96,11 @@ static void prv_stationary_wake_up_cb(void *unused) {
   stationary_wake_up();
 }
 
+OBSERVERS_DEFINE(wakeup_observers);
+
+// The last wakeup that fired for the running app
+static WakeupInfo s_fired;
+
 void wakeup_dispatcher_sys_work(void *data) {
   WakeupId wakeup_id = (WakeupId)(intptr_t)data;
   WakeupEntry entry = prv_wakeup_settings_get_entry(wakeup_id);
@@ -130,15 +135,16 @@ void wakeup_dispatcher_sys_work(void *data) {
       });
     }
   } else {
-    // If app running, send event
-    PebbleEvent event = {
-      .type = PEBBLE_WAKEUP_EVENT,
-      .wakeup = {.wakeup_info = {.wakeup_id = wakeup_id, .wakeup_reason = entry.reason}}
-    };
-    event_put(&event);
+    // If app running, notify it
+    s_fired = (WakeupInfo){.wakeup_id = wakeup_id, .wakeup_reason = entry.reason};
+    observers_notify(&wakeup_observers, nullptr);
   }
 
   prv_wakeup_timer_next_pending();
+}
+
+PBL_SYSCALL(void, sys_wakeup_get_fired, (OUT, WakeupInfo *, info)) {
+  *info = s_fired;
 }
 
 // This callback is the system dispatcher that wakes up the application by AppInstallId
@@ -340,8 +346,6 @@ static void prv_update_events_callback(struct pbl_settings_file *old_file,
 
 void wakeup_init(void) {
   struct prv_missed_events_s missed_events = {0, nullptr};
-
-  event_service_init(PEBBLE_WAKEUP_EVENT, nullptr, nullptr);
 
   s_wakeup_state.next_wakeup_id = PBL_CLAMP(pbl_realtime(), WAKEUP_ID_MIN, WAKEUP_ID_MAX);
   s_wakeup_state.timestamp = -1;

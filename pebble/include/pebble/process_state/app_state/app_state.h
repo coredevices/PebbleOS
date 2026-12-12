@@ -33,6 +33,7 @@
 #include <pebble/applib/ui/speaker.h>
 #include <pebble/applib/ui/window_stack_private.h>
 #include <pebble/applib/unobstructed_area_service_private.h>
+#include <pebble/observers/observers.h>
 #include <pebble/services/app_glances/app_glance_service.h>
 #include <pebble/services/timeline/timeline_actions.h>
 
@@ -186,7 +187,7 @@ Layer **app_state_get_layer_tree_stack(void);
 WakeupHandler app_state_get_wakeup_handler(void);
 void app_state_set_wakeup_handler(WakeupHandler handler);
 
-EventServiceInfo *app_state_get_wakeup_event_info(void);
+struct observer *app_state_get_wakeup_observer(void);
 
 SpeakerFinishedCallback app_state_get_speaker_finish_handler(void);
 void app_state_set_speaker_finish_handler(SpeakerFinishedCallback handler);

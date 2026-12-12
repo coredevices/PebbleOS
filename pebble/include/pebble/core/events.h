@@ -76,7 +76,6 @@ typedef enum {
   PEBBLE_COMPASS_DATA_EVENT,
   PEBBLE_PLUGIN_SERVICE_EVENT,
   PEBBLE_BLE_DEVICE_NAME_UPDATED_EVENT,
-  PEBBLE_WAKEUP_EVENT,
   PEBBLE_BLOBDB_EVENT,
   PEBBLE_VOICE_SERVICE_EVENT,
   PEBBLE_DICTATION_EVENT,
@@ -298,10 +297,6 @@ typedef struct PBL_PACKED { // 9 bytes
   uint16_t service_index;   // service index
   PluginEventData data;
 } PebblePluginServiceEvent;
-
-typedef struct PBL_PACKED { // 8 bytes
-  WakeupInfo wakeup_info;
-} PebbleWakeupEvent;
 
 typedef struct PBL_PACKED { // 7 bytes
   BlobDBId db_id;
@@ -595,7 +590,6 @@ typedef struct PBL_PACKED PBL_ALIGNED(sizeof(void *)) {
     PebbleSubscriptionEvent subscription;
     PebbleKillEvent kill;
     PebbleAppFocusEvent app_focus;
-    PebbleWakeupEvent wakeup;
     PebblePluginServiceEvent plugin_service;
     PebbleBlobDBEvent blob_db;
     PebbleVoiceServiceEvent voice_service;
