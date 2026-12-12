@@ -63,7 +63,6 @@ typedef enum {
   //! In case the event is dropped because the queue is reset, cleanup happens by events.c in
   //! event_queue_cleanup_and_reset().
   PEBBLE_APP_OUTBOX_MSG_EVENT,
-  PEBBLE_WEATHER_EVENT,
   PEBBLE_APP_GLANCE_EVENT,
   PEBBLE_TIMELINE_PEEK_EVENT,
   PEBBLE_APP_CACHE_EVENT,
@@ -145,16 +144,6 @@ typedef struct PBL_PACKED { // 1 byte
   bool is_event_ongoing;
 } PebbleCalendarEvent;
 
-typedef enum WeatherEventType {
-  WeatherEventType_WeatherDataAdded,
-  WeatherEventType_WeatherDataRemoved,
-  WeatherEventType_WeatherOrderChanged,
-} WeatherEventType;
-
-typedef struct PBL_PACKED PebbleWeatherEvent {
-  WeatherEventType type : 8;
-} PebbleWeatherEvent;
-
 typedef struct PBL_PACKED PebbleAppGlanceEvent {
   Uuid *app_uuid;
 } PebbleAppGlanceEvent;
@@ -200,7 +189,6 @@ typedef struct PBL_PACKED PBL_ALIGNED(sizeof(void *)) {
     PebbleBlobDBEvent blob_db;
     PebbleReminderEvent reminder;
     PebbleCalendarEvent calendar;
-    PebbleWeatherEvent weather;
     PebbleAppGlanceEvent app_glance;
     PebbleTimelinePeekEvent timeline_peek;
     PebbleAppCacheEvent app_cache_event;

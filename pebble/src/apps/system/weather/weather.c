@@ -10,8 +10,8 @@
 //! and the globe.
 //! Multi-day data is today + tomorrow from a v3 record (the full 7-day + hourly
 //! arrive once the phone writes v4 records and we switch to the direct v4 read).
-//! No AppMessage — data comes from weather_db + a PEBBLE_WEATHER_EVENT
-//! subscription.
+//! No AppMessage — data comes from weather_db, re-read when the weather service
+//! notifies a change.
 
 #include "weather.h"
 
@@ -41,7 +41,7 @@
 
 typedef struct WeatherAppData {
   GlobeView *globe_view;
-  EventServiceInfo weather_event_info;
+  struct observer weather_observer;
   struct observer dark_mode_observer;
 
   int location_count;
@@ -744,7 +744,7 @@ static void prv_on_clock_wrap_to_main(void *ctx) {
   }
 }
 
-static void prv_handle_weather(PebbleEvent *event, void *context) {
+static void prv_handle_weather(void *event, void *context) {
   prv_refresh(s_data);
 }
 
@@ -810,11 +810,11 @@ static PBL_NOINLINE void prv_init(void) {
 
   // App-global weather event subscription: re-read the BlobDB whenever the phone
   // writes a new weather record (there is no persistent main window to host it).
-  data->weather_event_info = (EventServiceInfo){
-    .type = PEBBLE_WEATHER_EVENT,
-    .handler = prv_handle_weather,
+  data->weather_observer = (struct observer){
+    .observers = weather_ds_observers(),
+    .fn = prv_handle_weather,
   };
-  event_service_client_subscribe(&data->weather_event_info);
+  observer_add(&data->weather_observer);
   data->dark_mode_observer = (struct observer){
     .observers = &dark_mode_observers,
     .fn = prv_handle_dark_mode_change,
@@ -827,9 +827,7 @@ static PBL_NOINLINE void prv_init(void) {
 
 static void prv_deinit(void) {
   if (s_data) {
-    if (s_data->weather_event_info.handler) {
-      event_service_client_unsubscribe(&s_data->weather_event_info);
-    }
+    observer_remove(&s_data->weather_observer);
     if (s_data->dark_mode_observer.fn) {
       observer_remove(&s_data->dark_mode_observer);
     }

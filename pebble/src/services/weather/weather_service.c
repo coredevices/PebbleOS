@@ -228,6 +228,8 @@ void weather_service_destroy_default_forecast(WeatherLocationForecast *forecast)
   }
 }
 
+OBSERVERS_DEFINE(weather_observers);
+
 static void prv_blobdb_event_handler(PebbleEvent *event, void *context) {
   const PebbleBlobDBEvent *blobdb_event = &event->blob_db;
   const BlobDBId blobdb_id = blobdb_event->db_id;
@@ -237,31 +239,19 @@ static void prv_blobdb_event_handler(PebbleEvent *event, void *context) {
     return;
   }
 
-  WeatherEventType type;
-
   const bool is_key_weather_app_pref =
       blobdb_event->key &&
       (memcmp(blobdb_event->key, PREF_KEY_WEATHER_APP, strlen(PREF_KEY_WEATHER_APP)) == 0);
   if (blobdb_id == BlobDBIdWatchAppPrefs &&
       ((blobdb_event->type == BlobDBEventTypeFlush) || is_key_weather_app_pref)) {
-    type = WeatherEventType_WeatherOrderChanged;
-  } else if (blobdb_id == BlobDBIdWeather) {
-    type = blobdb_event->type == BlobDBEventTypeInsert ? WeatherEventType_WeatherDataAdded
-                                                       : WeatherEventType_WeatherDataRemoved;
-  } else {
+    // Order changed
+  } else if (blobdb_id != BlobDBIdWeather) {
     return;
   }
 
   prv_update_default_location_cache();
 
-  PebbleEvent e = (PebbleEvent){
-    .type = PEBBLE_WEATHER_EVENT,
-    .weather = (PebbleWeatherEvent){
-      .type = type,
-    },
-  };
-
-  event_put(&e);
+  observers_notify(&weather_observers, nullptr);
 }
 
 void weather_service_init(void) {

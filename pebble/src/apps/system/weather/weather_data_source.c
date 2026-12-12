@@ -232,6 +232,10 @@ bool weather_ds_supported(void) {
   return weather_service_supported_by_phone();
 }
 
+struct observers *weather_ds_observers(void) {
+  return &weather_observers;
+}
+
 int weather_ds_location_count(void) {
   if (!weather_service_supported_by_phone()) {
     return 0;

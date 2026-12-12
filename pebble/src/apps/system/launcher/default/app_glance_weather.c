@@ -29,7 +29,7 @@ typedef struct LauncherAppGlanceWeather {
   char subtitle[WEATHER_APP_GLANCE_MAX_STRING_BUFFER_SIZE];
   KinoReel *icon;
   uint32_t icon_resource_id;
-  EventServiceInfo weather_event_info;
+  struct observer weather_observer;
 } LauncherAppGlanceWeather;
 
 static KinoReel *prv_get_icon(LauncherAppGlanceStructured *structured_glance) {
@@ -66,7 +66,7 @@ static void prv_destructor(LauncherAppGlanceStructured *structured_glance) {
   LauncherAppGlanceWeather *weather_glance =
       launcher_app_glance_structured_get_data(structured_glance);
   if (weather_glance) {
-    event_service_client_unsubscribe(&weather_glance->weather_event_info);
+    observer_remove(&weather_glance->weather_observer);
     kino_reel_destroy(weather_glance->icon);
   }
   app_free(weather_glance);
@@ -79,7 +79,7 @@ static uint32_t prv_get_weather_icon_resource_id_for_type(WeatherType type) {
   return lookup_success ? res_info.res_id : (uint32_t)RESOURCE_ID_INVALID;
 }
 
-static void prv_weather_event_handler([[maybe_unused]] PebbleEvent *event, void *context) {
+static void prv_weather_event_handler([[maybe_unused]] void *data, void *context) {
   LauncherAppGlanceStructured *structured_glance = context;
   LauncherAppGlanceWeather *weather_glance =
       launcher_app_glance_structured_get_data(structured_glance);
@@ -168,12 +168,12 @@ LauncherAppGlance *launcher_app_glance_weather_create(const AppMenuNode *node) {
 
   prv_weather_event_handler(nullptr, structured_glance);
 
-  weather_glance->weather_event_info = (EventServiceInfo){
-    .type = PEBBLE_WEATHER_EVENT,
-    .handler = prv_weather_event_handler,
+  weather_glance->weather_observer = (struct observer){
+    .observers = &weather_observers,
+    .fn = prv_weather_event_handler,
     .context = structured_glance,
   };
-  event_service_client_subscribe(&weather_glance->weather_event_info);
+  observer_add(&weather_glance->weather_observer);
 
   return &structured_glance->glance;
 }
