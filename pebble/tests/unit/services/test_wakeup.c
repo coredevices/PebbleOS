@@ -10,7 +10,6 @@
 
 #include <pbl_test.h>
 #include <pebble/process_management/app_install_manager.h>
-#include <pebble/services/event_service.h>
 #include <pebble/services/wakeup.h>
 #include <pebble/syscall/syscall.h>
 
@@ -57,10 +56,6 @@ static void prv_store_entry(WakeupId wakeup_id, Uuid uuid, time_t timestamp) {
 // {}
 bool sys_clock_is_24h_style(void) {
   return false;
-}
-
-void event_service_init(PebbleEventType type, EventServiceAddSubscriberCallback start_cb,
-                        EventServiceRemoveSubscriberCallback stop_cb) {
 }
 
 static bool s_popup_occurred;

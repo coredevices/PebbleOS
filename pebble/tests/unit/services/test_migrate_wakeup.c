@@ -7,7 +7,6 @@
 
 #include <pbl_test.h>
 #include <pebble/process_management/app_install_manager.h>
-#include <pebble/services/event_service.h>
 #include <pebble/services/wakeup.h>
 #include <pebble/syscall/syscall.h>
 
@@ -64,11 +63,6 @@ static WakeupEntryV1 w_entry;
 
 // Local Stubs
 ////////////////////////////////////
-void event_service_init(PebbleEventType type, EventServiceAddSubscriberCallback start_cb,
-                        EventServiceRemoveSubscriberCallback stop_cb) {
-  return;
-}
-
 void wakeup_popup_window(uint8_t missed_apps_count, uint8_t *missed_apps_banks) {
   return;
 }

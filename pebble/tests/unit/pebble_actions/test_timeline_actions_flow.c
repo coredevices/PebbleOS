@@ -13,7 +13,6 @@
 #include <fake_sys_work.h>
 #include <fff.h>
 #include <pbl_test.h>
-#include <pebble/applib/event_service_client.h>
 #include <pebble/applib/voice/voice_window.h>
 #include <pebble/applib/voice/voice_window_private.h>
 #include <pebble/core/event_loop.h>

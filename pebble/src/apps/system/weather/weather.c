@@ -34,7 +34,7 @@
 #include <pbl/util/units.h>
 
 #include <pebble/applib/app_malloc.h>
-#include <pebble/applib/event_service_client.h>
+#include <pebble/core/events.h>
 #include <pebble/services/timeline/timeline.h> // UUID_WEATHER_DATA_SOURCE
 #include <pebble/shell/system_theme.h>
 

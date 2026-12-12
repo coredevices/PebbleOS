@@ -17,7 +17,7 @@
 #include <pebble/applib/compass_service_private.h>
 #include <pebble/applib/connection_service_private.h>
 #include <pebble/applib/dark_mode_service_private.h>
-#include <pebble/applib/event_service_client.h>
+#include <pebble/applib/graphics/framebuffer.h>
 #include <pebble/applib/graphics/gtypes.h>
 #include <pebble/applib/health_service_private.h>
 #include <pebble/applib/mic_capture_private.h>
@@ -37,6 +37,7 @@
 #include <pebble/graphics/ui/click_internal.h>
 #include <pebble/graphics/ui/content_indicator_private.h>
 #include <pebble/graphics/ui/window_stack_private.h>
+#include <pebble/process_management/pebble_process_md.h>
 #include <pebble/services/app_glances/app_glance_service.h>
 #include <pebble/services/timeline/timeline_actions.h>
 
@@ -96,8 +97,6 @@ WindowStack *app_state_get_window_stack(void);
 FrameBuffer *app_state_get_framebuffer(void);
 
 GContext *app_state_get_graphics_context(void);
-
-EventServiceInfo *app_state_get_event_service_state(void);
 
 AccelServiceState *app_state_get_accel_state(void);
 

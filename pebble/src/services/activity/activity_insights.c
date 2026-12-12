@@ -17,7 +17,6 @@
 #include <pbl/util/testing.h>
 #include <pbl/util/units.h>
 
-#include <pebble/applib/event_service_client.h>
 #include <pebble/services/activity/activity.h>
 #include <pebble/services/activity/activity_algorithm.h>
 #include <pebble/services/activity/activity_insights.h>

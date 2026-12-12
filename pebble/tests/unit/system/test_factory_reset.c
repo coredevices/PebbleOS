@@ -48,11 +48,6 @@ void worker_manager_disable(void) {
   prv_step("worker_disable");
 }
 
-void event_service_clear_process_subscriptions(PebbleTask task) {
-  pbl_test_assert_eq(task, PebbleTask_App);
-  prv_step("clear_subscriptions");
-}
-
 static int s_prf_store_wipe_ret;
 
 int pbl_bt_prf_store_wipe(void) {
@@ -200,11 +195,9 @@ PBL_TEST(factory_reset, full) {
   pbl_test_assert(factory_reset_ongoing());
 
   static const char *const expected[] = {
-    "work_block",          "block_popups",   "worker_disable",
-    "clear_subscriptions", "prf_store_wipe", "runlevel",
-    "idle_timeout_stop",   "sleep",          "sleep",
-    "timezone_clear",      "force_prf",      "invalidate_0",
-    "invalidate_1",        "format",         "reboot",
+    "work_block",        "block_popups", "worker_disable", "prf_store_wipe", "runlevel",
+    "idle_timeout_stop", "sleep",        "sleep",          "timezone_clear", "force_prf",
+    "invalidate_0",      "invalidate_1", "format",         "reboot",
   };
   pbl_test_assert_eq(s_num_steps, PBL_ARRAY_SIZE(expected));
   for (size_t i = 0; i < PBL_ARRAY_SIZE(expected); i++) {

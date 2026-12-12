@@ -5,11 +5,11 @@
 #include <pbl/logging/logging.h>
 
 #include <applib/applib_malloc.auto.h>
-#include <pebble/applib/event_service_client.h>
 #include <pebble/applib/voice/dictation_session.h>
 #include <pebble/applib/voice/dictation_session_private.h>
 #include <pebble/applib/voice/voice_window.h>
 #include <pebble/applib/voice/voice_window_private.h>
+#include <pebble/core/events.h>
 #include <pebble/process_management/process_manager.h>
 #include <pebble/syscall/syscall.h>
 

@@ -89,7 +89,6 @@ PBL_TEST(worker_state, getters_point_into_the_state) {
     worker_state_get_rand_ptr(),
     worker_state_get_accel_state(),
     worker_state_get_compass_config(),
-    worker_state_get_event_service_state(),
     worker_state_get_plugin_service(),
     worker_state_get_log_state(),
     worker_state_get_battery_state_service_state(),

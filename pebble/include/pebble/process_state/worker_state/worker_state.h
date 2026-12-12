@@ -11,7 +11,6 @@
 #include <pebble/applib/battery_state_service_private.h>
 #include <pebble/applib/compass_service_private.h>
 #include <pebble/applib/connection_service_private.h>
-#include <pebble/applib/event_service_client.h>
 #include <pebble/applib/health_service_private.h>
 #include <pebble/applib/plugin_service_private.h>
 #include <pebble/applib/tick_timer_service.h>
@@ -35,8 +34,6 @@ struct pbl_heap *worker_state_get_heap(void);
 AccelServiceState *worker_state_get_accel_state(void);
 
 CompassServiceConfig **worker_state_get_compass_config(void);
-
-EventServiceInfo *worker_state_get_event_service_state(void);
 
 PluginServiceState *worker_state_get_plugin_service(void);
 

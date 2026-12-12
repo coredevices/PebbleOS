@@ -15,11 +15,11 @@
 #include <pebble/applib/app.h>
 #include <pebble/applib/app_malloc.h>
 #include <pebble/applib/app_timer.h>
-#include <pebble/applib/event_service_client.h>
 #include <pebble/applib/graphics/fonts.h>
 #include <pebble/applib/persist.h>
 #include <pebble/applib/ui/vibes.h>
 #include <pebble/apps/system_app_ids.h>
+#include <pebble/core/events.h>
 #include <pebble/graphics/ui/simple_menu_layer.h>
 #include <pebble/graphics/ui/text_layer.h>
 #include <pebble/graphics/ui/window.h>

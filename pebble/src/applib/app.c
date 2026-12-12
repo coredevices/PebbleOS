@@ -6,13 +6,12 @@
 #include <pbl/profiler/profiler.h>
 
 #include <pebble/applib/app.h>
-#include <pebble/applib/event_service_client.h>
 #include <pebble/core/events.h>
+#include <pebble/core/input_buttons.h>
 #include <pebble/graphics/ui/layer.h>
 #include <pebble/graphics/ui/window_private.h>
 #include <pebble/graphics/ui/window_stack.h>
 #include <pebble/process_management/process_manager.h>
-#include <pebble/core/input_buttons.h>
 #include <pebble/process_state/app_state/app_state.h>
 #include <pebble/services/compositor/compositor.h>
 #include <pebble/services/tick_timer.h>
@@ -257,8 +256,6 @@ void app_event_loop_common(void) {
       return;
     } else if (event.type == PEBBLE_CALLBACK_EVENT) {
       prv_app_callback_handler(&event);
-    } else {
-      event_service_client_handle_event(&event);
     }
 
     mcu_fpu_cleanup();

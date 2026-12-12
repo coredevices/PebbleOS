@@ -20,8 +20,6 @@
 
 DEFINE_FFF_GLOBALS;
 
-FAKE_VOID_FUNC(event_service_cleanup, PebbleEvent *, PebbleTask);
-
 static RebootReason s_reboot_reason;
 static int s_num_resets;
 
@@ -108,7 +106,6 @@ static PebbleEvent prv_take(void) {
 
 PBL_TEST_SETUP(events) {
   FFF_RESET_HISTORY();
-  RESET_FAKE(event_service_cleanup);
   fake_msgq_reset();
   s_num_members = 0;
   s_forced_activation = nullptr;
@@ -312,15 +309,10 @@ PBL_TEST(events, reset_process_queue) {
   event_put_from_process(PebbleTask_Worker, CALL_EVENT(prv_callback_c));
 
   event_reset_from_process_queue(PebbleTask_App);
-  // Main reads the queues from the processes
-  pbl_test_assert_eq(event_service_cleanup_fake.call_count, 2);
-  pbl_test_assert_eq(event_service_cleanup_fake.arg1_val, PebbleTask_Main);
   pbl_test_assert_eq(pbl_msgq_num_used(event_get_to_kernel_queue(PebbleTask_App)), 0);
   pbl_test_assert_eq(pbl_msgq_num_used(event_get_to_kernel_queue(PebbleTask_Worker)), 1);
 
   event_reset_from_process_queue(PebbleTask_Worker);
-  pbl_test_assert_eq(event_service_cleanup_fake.call_count, 3);
-  pbl_test_assert_eq(event_service_cleanup_fake.arg1_val, PebbleTask_Main);
   pbl_test_assert_eq(pbl_msgq_num_used(event_get_to_kernel_queue(PebbleTask_Worker)), 0);
 
   pbl_test_assert_panic(event_reset_from_process_queue(PebbleTask_Main));

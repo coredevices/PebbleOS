@@ -6,7 +6,7 @@
 #include <pbl_test.h>
 #include <pebble/applib/dark_mode_service.h>
 #include <pebble/applib/dark_mode_service_private.h>
-#include <pebble/applib/event_service_client.h>
+#include <pebble/core/events.h>
 #include <pebble/shell/system_theme.h>
 
 // Fake subscribers

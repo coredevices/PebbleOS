@@ -14,7 +14,7 @@
 #include <pbl/kernel/work.h>
 #include <pbl/logging/logging.h>
 
-#include <pebble/applib/event_service_client.h>
+#include <pebble/core/events.h>
 #include <pebble/services/activity/activity.h>
 #include <pebble/services/battery/battery_state.h>
 #ifdef CONFIG_SERVICE_ACTIVITY
@@ -870,7 +870,7 @@ HRMSessionRef hrm_manager_subscribe_with_callback(AppInstallId app_id, uint32_t 
     // SysWorkq must provide a callback
     PBL_ASSERTN(callback != nullptr);
   } else if (current_task == PebbleTask_Main) {
-    // Main clients can either set a callback, or use the event_service interface.
+    // Main clients may set a callback.
   } else {
     PBL_ASSERTN(current_task == PebbleTask_App || current_task == PebbleTask_Worker);
     is_app_subscription = true;
