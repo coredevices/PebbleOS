@@ -4,6 +4,7 @@
 #include <pebble/applib/graphics/graphics.h>
 #include <pebble/applib/graphics/framebuffer.h>
 
+#include <pebble/applib/graphics/graphics_context.h>
 #include <pebble/applib/ui/window_private.h>
 #include <pebble/applib/ui/layer.h>
 
@@ -105,17 +106,17 @@ PBL_TEST(graphics_draw_pixel_${BIT_DEPTH_NAME}, origin_layer) {
   test_graphics_context_reset(&ctx, fb);
   layer_set_update_proc(&layer, &outside_x_layer_update_callback);
   layer_render_tree(&layer, &ctx);
-  pbl_test_check(framebuffer_is_empty("outside_x_origin_layer", ctx.parent_framebuffer, GColorWhite));
+  pbl_test_check(framebuffer_is_empty("outside_x_origin_layer", graphics_context_get_framebuffer(&ctx), GColorWhite));
 
   test_graphics_context_reset(&ctx, fb);
   layer_set_update_proc(&layer, &outside_y_layer_update_callback);
   layer_render_tree(&layer, &ctx);
-  pbl_test_check(framebuffer_is_empty("outside_y_origin_layer", ctx.parent_framebuffer, GColorWhite));
+  pbl_test_check(framebuffer_is_empty("outside_y_origin_layer", graphics_context_get_framebuffer(&ctx), GColorWhite));
 
   test_graphics_context_reset(&ctx, fb);
   layer_set_update_proc(&layer, &outside_x_y_layer_update_callback);
   layer_render_tree(&layer, &ctx);
-  pbl_test_check(framebuffer_is_empty("outside_x_y_origin_layer", ctx.parent_framebuffer, GColorWhite));
+  pbl_test_check(framebuffer_is_empty("outside_x_y_origin_layer", graphics_context_get_framebuffer(&ctx), GColorWhite));
 }
 
 PBL_TEST(graphics_draw_pixel_${BIT_DEPTH_NAME}, offset_layer) {
@@ -130,42 +131,42 @@ PBL_TEST(graphics_draw_pixel_${BIT_DEPTH_NAME}, offset_layer) {
   test_graphics_context_reset(&ctx, fb);
   layer_set_update_proc(&layer, &outside_x_layer_update_callback);
   layer_render_tree(&layer, &ctx);
-  pbl_test_check(framebuffer_is_empty("outside_x_offset_layer", ctx.parent_framebuffer, GColorWhite));
+  pbl_test_check(framebuffer_is_empty("outside_x_offset_layer", graphics_context_get_framebuffer(&ctx), GColorWhite));
 
   test_graphics_context_reset(&ctx, fb);
   layer_set_update_proc(&layer, &outside_nx_layer_update_callback);
   layer_render_tree(&layer, &ctx);
-  pbl_test_check(framebuffer_is_empty("outside_nx_offset_layer", ctx.parent_framebuffer, GColorWhite));
+  pbl_test_check(framebuffer_is_empty("outside_nx_offset_layer", graphics_context_get_framebuffer(&ctx), GColorWhite));
 
   test_graphics_context_reset(&ctx, fb);
   layer_set_update_proc(&layer, &outside_y_layer_update_callback);
   layer_render_tree(&layer, &ctx);
-  pbl_test_check(framebuffer_is_empty("outside_y_offset_layer", ctx.parent_framebuffer, GColorWhite));
+  pbl_test_check(framebuffer_is_empty("outside_y_offset_layer", graphics_context_get_framebuffer(&ctx), GColorWhite));
 
   test_graphics_context_reset(&ctx, fb);
   layer_set_update_proc(&layer, &outside_ny_layer_update_callback);
   layer_render_tree(&layer, &ctx);
-  pbl_test_check(framebuffer_is_empty("outside_ny_offset_layer", ctx.parent_framebuffer, GColorWhite));
+  pbl_test_check(framebuffer_is_empty("outside_ny_offset_layer", graphics_context_get_framebuffer(&ctx), GColorWhite));
 
   test_graphics_context_reset(&ctx, fb);
   layer_set_update_proc(&layer, &outside_x_y_layer_update_callback);
   layer_render_tree(&layer, &ctx);
-  pbl_test_check(framebuffer_is_empty("outside_x_y_offset_layer", ctx.parent_framebuffer, GColorWhite));
+  pbl_test_check(framebuffer_is_empty("outside_x_y_offset_layer", graphics_context_get_framebuffer(&ctx), GColorWhite));
 
   test_graphics_context_reset(&ctx, fb);
   layer_set_update_proc(&layer, &outside_nx_y_layer_update_callback);
   layer_render_tree(&layer, &ctx);
-  pbl_test_check(framebuffer_is_empty("outside_nx_y_offset_layer", ctx.parent_framebuffer, GColorWhite));
+  pbl_test_check(framebuffer_is_empty("outside_nx_y_offset_layer", graphics_context_get_framebuffer(&ctx), GColorWhite));
 
   test_graphics_context_reset(&ctx, fb);
   layer_set_update_proc(&layer, &outside_x_ny_layer_update_callback);
   layer_render_tree(&layer, &ctx);
-  pbl_test_check(framebuffer_is_empty("outside_x_ny_offset_layer", ctx.parent_framebuffer, GColorWhite));
+  pbl_test_check(framebuffer_is_empty("outside_x_ny_offset_layer", graphics_context_get_framebuffer(&ctx), GColorWhite));
 
   test_graphics_context_reset(&ctx, fb);
   layer_set_update_proc(&layer, &outside_nx_ny_layer_update_callback);
   layer_render_tree(&layer, &ctx);
-  pbl_test_check(framebuffer_is_empty("outside_nx_ny_offset_layer", ctx.parent_framebuffer, GColorWhite));
+  pbl_test_check(framebuffer_is_empty("outside_nx_ny_offset_layer", graphics_context_get_framebuffer(&ctx), GColorWhite));
 }
 
 PBL_TEST(graphics_draw_pixel_${BIT_DEPTH_NAME}, clear) {
@@ -178,7 +179,7 @@ PBL_TEST(graphics_draw_pixel_${BIT_DEPTH_NAME}, clear) {
   pbl_test_check(gbitmap_pbi_eq(&ctx.dest_bitmap, "draw_pixel_inside_origin_layer.${BIT_DEPTH_NAME}.pbi"));
   layer_set_update_proc(&layer, &white_layer_update_callback);
   layer_render_tree(&layer, &ctx);
-  pbl_test_check(framebuffer_is_empty("white_over_black", ctx.parent_framebuffer, GColorWhite));
+  pbl_test_check(framebuffer_is_empty("white_over_black", graphics_context_get_framebuffer(&ctx), GColorWhite));
 
   test_graphics_context_reset(&ctx, fb);
   layer_set_update_proc(&layer, &inside_layer_update_callback);
@@ -189,7 +190,7 @@ PBL_TEST(graphics_draw_pixel_${BIT_DEPTH_NAME}, clear) {
 #if CONFIG_SCREEN_COLOR_DEPTH_BITS == 8
   pbl_test_check(gbitmap_pbi_eq(&ctx.dest_bitmap, "draw_pixel_clear.8bit.pbi"));
 #else
-  pbl_test_check(framebuffer_is_empty("clear_over_black", ctx.parent_framebuffer, GColorWhite));
+  pbl_test_check(framebuffer_is_empty("clear_over_black", graphics_context_get_framebuffer(&ctx), GColorWhite));
 #endif
 }
 

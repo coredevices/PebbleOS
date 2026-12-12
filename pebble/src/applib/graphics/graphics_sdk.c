@@ -11,10 +11,23 @@
 #include <pebble/applib/graphics/framebuffer.h>
 #include <pebble/applib/graphics/graphics.h>
 #include <pebble/applib/graphics/graphics_bitmap.h>
+#include <pebble/applib/graphics/graphics_context.h>
 #include <pebble/applib/graphics/gtypes.h>
 #include <pebble/applib/graphics/text_resources.h>
 #include <pebble/process_management/process_manager.h>
 #include <pebble/process_state/app_state/app_state.h>
+
+static void prv_mark_framebuffer_dirty(void *data, const GRect *rect) {
+  FrameBuffer *framebuffer = data;
+  if (!framebuffer) {
+    return;
+  }
+  if (rect) {
+    framebuffer_mark_dirty_rect(framebuffer, *rect);
+  } else {
+    framebuffer_dirty_all(framebuffer);
+  }
+}
 
 void graphics_context_init(GContext *context, FrameBuffer *framebuffer,
                            GContextInitializationMode init_mode) {
@@ -25,27 +38,46 @@ void graphics_context_init(GContext *context, FrameBuffer *framebuffer,
     // For apps, this is run before the app has a chance to run, so there's no concern here of the
     // app changing its framebuffer size.
     .dest_bitmap = framebuffer_get_as_bitmap(framebuffer, &framebuffer->size),
-    .parent_framebuffer = framebuffer,
-    .parent_framebuffer_vertical_offset = 0,
+    .mark_dirty = prv_mark_framebuffer_dirty,
+    .mark_dirty_data = framebuffer,
     .lock = false
   };
 
-  text_resources_reset_cache(&context->font_cache);
-
   graphics_context_set_default_drawing_state(context, init_mode);
-#if PBL_COLOR
+#if CONFIG_GDRAW_FORMAT_8BIT
   if (process_manager_compiled_with_legacy2_sdk()) {
     context->draw_state.antialiased = false;
   }
 #endif
 }
 
-GSize graphics_context_get_framebuffer_size(GContext *ctx) {
-  if (ctx && ctx->parent_framebuffer) {
-    return ctx->parent_framebuffer->size;
-  } else {
-    return GSize(PBL_DISPLAY_WIDTH, PBL_DISPLAY_HEIGHT);
+void graphics_text_context_init(GTextContext *ctx, FrameBuffer *framebuffer,
+                                GContextInitializationMode init_mode) {
+  PBL_ASSERTN(ctx);
+  *ctx = (GTextContext){};
+  graphics_context_init(&ctx->gcontext, framebuffer, init_mode);
+  text_resources_reset_cache(&ctx->font_cache);
+}
+
+FrameBuffer *graphics_context_get_framebuffer(GContext *ctx) {
+  if (!ctx || ctx->mark_dirty != prv_mark_framebuffer_dirty) {
+    return nullptr;
   }
+  return ctx->mark_dirty_data;
+}
+
+void graphics_context_set_framebuffer(GContext *ctx, FrameBuffer *framebuffer) {
+  PBL_ASSERTN(ctx);
+  ctx->mark_dirty = prv_mark_framebuffer_dirty;
+  ctx->mark_dirty_data = framebuffer;
+}
+
+GSize graphics_context_get_framebuffer_size(GContext *ctx) {
+  FrameBuffer *framebuffer = graphics_context_get_framebuffer(ctx);
+  if (framebuffer) {
+    return framebuffer->size;
+  }
+  return GSize(PBL_DISPLAY_WIDTH, PBL_DISPLAY_HEIGHT);
 }
 
 void graphics_draw_bitmap_in_rect_processed(GContext *ctx, const GBitmap *src_bitmap,
@@ -135,7 +167,7 @@ PBL_T_MOCKABLE bool graphics_release_frame_buffer(GContext *ctx, GBitmap *buffer
     ctx->lock = false;
     bitblt_bitmap_into_bitmap(graphics_context_get_bitmap(ctx), buffer, GPointZero, GCompOpAssign,
                               GColorWhite);
-    framebuffer_dirty_all(ctx->parent_framebuffer);
+    graphics_context_mark_dirty_all(ctx);
 
     // Don't destroy the bitmap we got from app_state_legacy2_get_2bit_framebuffer()
     if (!process_manager_compiled_with_legacy2_sdk()) {

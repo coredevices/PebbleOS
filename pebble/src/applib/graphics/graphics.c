@@ -9,7 +9,6 @@
 
 #include <pebble/applib/app_logging.h>
 #include <pebble/applib/graphics/bitblt.h>
-#include <pebble/applib/graphics/framebuffer.h>
 #include <pebble/applib/graphics/graphics.h>
 #include <pebble/applib/graphics/graphics_private.h>
 #include <pebble/applib/graphics/graphics_private_raw.h>
@@ -575,8 +574,15 @@ GBitmap *graphics_context_get_bitmap(GContext *ctx) {
 
 void graphics_context_mark_dirty_rect(GContext *ctx, GRect rect) {
   PBL_ASSERTN(ctx);
-  if (ctx->parent_framebuffer) {
-    framebuffer_mark_dirty_rect(ctx->parent_framebuffer, rect);
+  if (ctx->mark_dirty) {
+    ctx->mark_dirty(ctx->mark_dirty_data, &rect);
+  }
+}
+
+void graphics_context_mark_dirty_all(GContext *ctx) {
+  PBL_ASSERTN(ctx);
+  if (ctx->mark_dirty) {
+    ctx->mark_dirty(ctx->mark_dirty_data, nullptr);
   }
 }
 
@@ -607,6 +613,6 @@ PBL_T_MOCKABLE bool graphics_release_frame_buffer_native(GContext *ctx, GBitmap 
     return false;
   }
   ctx->lock = false;
-  framebuffer_dirty_all(ctx->parent_framebuffer);
+  graphics_context_mark_dirty_all(ctx);
   return true;
 }

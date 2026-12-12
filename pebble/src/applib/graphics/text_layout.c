@@ -28,6 +28,7 @@
 #include <pebble/applib/fonts/codepoint.h>
 #include <pebble/applib/fonts/fonts.h>
 #include <pebble/applib/graphics/graphics.h>
+#include <pebble/applib/graphics/graphics_context.h>
 #include <pebble/applib/graphics/graphics_private.h>
 #include <pebble/applib/graphics/gtypes.h>
 #include <pebble/applib/graphics/text.h>
@@ -270,16 +271,16 @@ bool word_init(GContext *ctx, Word *word, const TextBoxParams *const text_box_pa
         skip_ligature_member = false;
       } else if (pbl_arabic_is_transparent(curr_cp)) {
         // A mark keeps its own width but is not reshaped.
-        word->width_px +=
-            prv_codepoint_get_horizontal_advance(&ctx->font_cache, text_box_params->font, curr_cp);
+        word->width_px += prv_codepoint_get_horizontal_advance(
+            &graphics_text_context_from(ctx)->font_cache, text_box_params->font, curr_cp);
       } else {
         Codepoint shape_next = pbl_arabic_is_transparent(next_cp)
                                    ? prv_peek_next_letter(curr_pos, bounds_end)
                                    : next_cp;
         bool consumed_next = false;
         Codepoint width_cp = prv_shape_pair(prev_cp, curr_cp, shape_next, &consumed_next);
-        word->width_px +=
-            prv_codepoint_get_horizontal_advance(&ctx->font_cache, text_box_params->font, width_cp);
+        word->width_px += prv_codepoint_get_horizontal_advance(
+            &graphics_text_context_from(ctx)->font_cache, text_box_params->font, width_cp);
         skip_ligature_member = consumed_next;
       }
     }
@@ -306,11 +307,15 @@ void word_iter_init(Iterator *word_iter, WordIterState *word_iter_state, GContex
 }
 
 void line_iter_init(Iterator *line_iter, LineIterState *line_iter_state, GContext *ctx) {
-  *line_iter_state = (LineIterState){.ctx = ctx, .current = &ctx->text_draw_state.line};
+  *line_iter_state = (LineIterState){
+    .ctx = ctx,
+    .current = &graphics_text_context_from(ctx)->text_draw_state.line
+  };
 
   WordIterState *word_iter_state = &line_iter_state->word_iter_state;
-  word_iter_init(&line_iter_state->word_iter, word_iter_state, ctx, &ctx->text_draw_state.text_box,
-                 ctx->text_draw_state.text_box.utf8_bounds->start);
+  word_iter_init(&line_iter_state->word_iter, word_iter_state, ctx,
+                 &graphics_text_context_from(ctx)->text_draw_state.text_box,
+                 graphics_text_context_from(ctx)->text_draw_state.text_box.utf8_bounds->start);
 
   iter_init(line_iter, (IteratorCallback)line_iter_next, nullptr, (IteratorState)line_iter_state);
 }
@@ -395,7 +400,8 @@ static bool prv_line_iter_is_vertical_overflow(const LineIterState *const line_i
 //! @return is_advanced
 bool line_iter_next(IteratorState state) {
   LineIterState *line_iter_state = (LineIterState *)state;
-  const TextBoxParams *const text_box_params = &line_iter_state->ctx->text_draw_state.text_box;
+  const TextBoxParams *const text_box_params =
+      &graphics_text_context_from(line_iter_state->ctx)->text_draw_state.text_box;
 
   if (prv_line_iter_is_vertical_overflow(line_iter_state, text_box_params)) {
     return false;
@@ -534,8 +540,8 @@ bool word_trim_preceding_codepoint(GContext *ctx, Word *word, const Codepoint co
   }
 
   // Trim
-  int advance =
-      prv_codepoint_get_horizontal_advance(&ctx->font_cache, text_box_params->font, codepoint);
+  int advance = prv_codepoint_get_horizontal_advance(&graphics_text_context_from(ctx)->font_cache,
+                                                     text_box_params->font, codepoint);
   PBL_ASSERTN(advance <= word->width_px); // Negative-length word not allowed
 
   word->width_px -= advance;
@@ -618,7 +624,8 @@ static int prv_shaped_glyph_advance(GContext *ctx, const TextBoxParams *text_box
                                     bool *consumed_next, Codepoint *shaped_cp) {
   Codepoint width_cp = prv_shape_pair(prev_cp, curr_cp, next_cp, consumed_next);
   *shaped_cp = width_cp;
-  return prv_codepoint_get_horizontal_advance(&ctx->font_cache, text_box_params->font, width_cp);
+  return prv_codepoint_get_horizontal_advance(&graphics_text_context_from(ctx)->font_cache,
+                                              text_box_params->font, width_cp);
 }
 
 //! Call char_visitor_cb on each character in the line
@@ -651,8 +658,9 @@ uint8_t *walk_line(GContext *ctx, Line *line, const TextBoxParams *const text_bo
   int suffix_width_px = 0;
 
   if (line->suffix_codepoint) {
-    suffix_width_px = prv_codepoint_get_horizontal_advance(&ctx->font_cache, text_box_params->font,
-                                                           line->suffix_codepoint);
+    suffix_width_px =
+        prv_codepoint_get_horizontal_advance(&graphics_text_context_from(ctx)->font_cache,
+                                             text_box_params->font, line->suffix_codepoint);
   }
 
   if (available_horiz_px < suffix_width_px) {
@@ -739,8 +747,8 @@ uint8_t *walk_line(GContext *ctx, Line *line, const TextBoxParams *const text_bo
           if (segment_is_rtl) {
             width_cp = pbl_bidi_mirror_codepoint(width_cp);
           }
-          int glyph_width = prv_codepoint_get_horizontal_advance(&ctx->font_cache,
-                                                                 text_box_params->font, width_cp);
+          int glyph_width = prv_codepoint_get_horizontal_advance(
+              &graphics_text_context_from(ctx)->font_cache, text_box_params->font, width_cp);
           if (total_width_px + segment_width_px + glyph_width + suffix_width_px >
               available_horiz_px) {
             break;
@@ -876,8 +884,8 @@ uint8_t *walk_line(GContext *ctx, Line *line, const TextBoxParams *const text_bo
               }
             }
 
-            int glyph_width =
-                prv_codepoint_get_horizontal_advance(&ctx->font_cache, text_box_params->font, rcp);
+            int glyph_width = prv_codepoint_get_horizontal_advance(
+                &graphics_text_context_from(ctx)->font_cache, text_box_params->font, rcp);
 
             GRect cursor = {
               .origin = line->origin,
@@ -887,7 +895,8 @@ uint8_t *walk_line(GContext *ctx, Line *line, const TextBoxParams *const text_bo
             cursor.origin.x += walked_width_px;
 
             if (!codepoint_is_zero_width(rcp)) {
-              text_resources_get_glyph(&ctx->font_cache, rcp, text_box_params->font, nullptr);
+              text_resources_get_glyph(&graphics_text_context_from(ctx)->font_cache, rcp,
+                                       text_box_params->font, nullptr);
               render_glyph(ctx, rcp, text_box_params->font, cursor);
             }
 
@@ -926,8 +935,8 @@ uint8_t *walk_line(GContext *ctx, Line *line, const TextBoxParams *const text_bo
               skip_pair_member = consumed_next;
             }
 
-            int glyph_width = prv_codepoint_get_horizontal_advance(&ctx->font_cache,
-                                                                   text_box_params->font, draw_cp);
+            int glyph_width = prv_codepoint_get_horizontal_advance(
+                &graphics_text_context_from(ctx)->font_cache, text_box_params->font, draw_cp);
 
             GRect cursor = {
               .origin = line->origin,
@@ -937,7 +946,8 @@ uint8_t *walk_line(GContext *ctx, Line *line, const TextBoxParams *const text_bo
             cursor.origin.x += walked_width_px;
 
             if (!codepoint_is_zero_width(draw_cp)) {
-              text_resources_get_glyph(&ctx->font_cache, draw_cp, text_box_params->font, nullptr);
+              text_resources_get_glyph(&graphics_text_context_from(ctx)->font_cache, draw_cp,
+                                       text_box_params->font, nullptr);
               render_glyph(ctx, draw_cp, text_box_params->font, cursor);
             }
 
@@ -965,8 +975,8 @@ uint8_t *walk_line(GContext *ctx, Line *line, const TextBoxParams *const text_bo
         .size.h = fonts_get_font_height(text_box_params->font)
       };
       cursor.origin.x += walked_width_px;
-      text_resources_get_glyph(&ctx->font_cache, line->suffix_codepoint, text_box_params->font,
-                               nullptr);
+      text_resources_get_glyph(&graphics_text_context_from(ctx)->font_cache, line->suffix_codepoint,
+                               text_box_params->font, nullptr);
       render_glyph(ctx, line->suffix_codepoint, text_box_params->font, cursor);
     }
 
@@ -1021,7 +1031,8 @@ uint8_t *walk_line(GContext *ctx, Line *line, const TextBoxParams *const text_bo
       if (is_render && !codepoint_is_zero_width(current_draw_cp) &&
           !codepoint_is_unicode_space(current_draw_cp)) {
         // Pre-load here so the deeper render_glyph() is a cache hit, not a deep flash read.
-        text_resources_get_glyph(&ctx->font_cache, current_draw_cp, text_box_params->font, nullptr);
+        text_resources_get_glyph(&graphics_text_context_from(ctx)->font_cache, current_draw_cp,
+                                 text_box_params->font, nullptr);
       }
 
       char_visitor_cb(ctx, text_box_params, line, cursor, current_draw_cp);
@@ -1064,7 +1075,7 @@ uint8_t *walk_line(GContext *ctx, Line *line, const TextBoxParams *const text_bo
       // A mark keeps its own width but is not reshaped.
       current_draw_cp = current_codepoint;
       next_glyph_width_px = prv_codepoint_get_horizontal_advance(
-          &ctx->font_cache, text_box_params->font, current_codepoint);
+          &graphics_text_context_from(ctx)->font_cache, text_box_params->font, current_codepoint);
     } else {
       peek_cp = prv_peek_next_letter(utf8_iter_state->current, text_end);
       next_glyph_width_px =
@@ -1081,7 +1092,7 @@ uint8_t *walk_line(GContext *ctx, Line *line, const TextBoxParams *const text_bo
         next_glyph_width_px = 0;
       } else {
         next_glyph_width_px = prv_codepoint_get_horizontal_advance(
-            &ctx->font_cache, text_box_params->font, current_codepoint);
+            &graphics_text_context_from(ctx)->font_cache, text_box_params->font, current_codepoint);
       }
 
       // Safety check
@@ -1106,8 +1117,8 @@ uint8_t *walk_line(GContext *ctx, Line *line, const TextBoxParams *const text_bo
     cursor.origin.x += walked_width_px;
     if (char_visitor_cb) {
       if (is_render) {
-        text_resources_get_glyph(&ctx->font_cache, line->suffix_codepoint, text_box_params->font,
-                                 nullptr);
+        text_resources_get_glyph(&graphics_text_context_from(ctx)->font_cache,
+                                 line->suffix_codepoint, text_box_params->font, nullptr);
       }
       char_visitor_cb(ctx, text_box_params, line, cursor, line->suffix_codepoint);
     }
@@ -1235,7 +1246,8 @@ static inline void prv_walk_lines_down(Iterator *const line_iter, TextLayout *co
   LineIterState *line_iter_state = (LineIterState *)line_iter->state;
   GContext *ctx = line_iter_state->ctx;
   const GSize ctx_size = graphics_context_get_framebuffer_size(ctx);
-  const TextBoxParams *const text_box_params = &ctx->text_draw_state.text_box;
+  const TextBoxParams *const text_box_params =
+      &graphics_text_context_from(ctx)->text_draw_state.text_box;
   Line *line = line_iter_state->current;
 
   const TextLayoutFlowData *flow_data = graphics_text_layout_get_flow_data(layout);
@@ -1422,7 +1434,7 @@ bool line_add_word(GContext *ctx, Line *line, Word *word,
 
     // Trim the word
     int suffix_width_px = prv_codepoint_get_horizontal_advance(
-        &ctx->font_cache, text_box_params->font, HYPHEN_CODEPOINT);
+        &graphics_text_context_from(ctx)->font_cache, text_box_params->font, HYPHEN_CODEPOINT);
     int truncated_word_length_px = (line->width_px - suffix_width_px);
     PBL_ASSERTN(word->width_px >= truncated_word_length_px);
     word->width_px -= truncated_word_length_px;
@@ -1543,7 +1555,7 @@ static bool prv_text_layout_is_fresh(TextLayout *layout, GFont const font, const
 
 static inline void prv_text_walk_lines(GContext *ctx, TextLayout *const layout,
                                        WalkLinesCallbacks *callbacks) {
-  TextBoxParams *text_box = &ctx->text_draw_state.text_box;
+  TextBoxParams *text_box = &graphics_text_context_from(ctx)->text_draw_state.text_box;
 
   // Degenerate boxes draw nothing; negative sizes must not reach line layout
   // (grect_is_empty only catches sizes that are exactly zero)
@@ -1567,7 +1579,7 @@ static inline void prv_text_walk_lines(GContext *ctx, TextLayout *const layout,
     callbacks->last_line_cb = nullptr;
   }
 
-  ctx->text_draw_state.line = (Line){
+  graphics_text_context_from(ctx)->text_draw_state.line = (Line){
     .start = utf8_bounds->start,
     // set initial bounding values for line
     .origin = text_box->box.origin, //<! Needs to be in global co-ords!
@@ -1576,7 +1588,8 @@ static inline void prv_text_walk_lines(GContext *ctx, TextLayout *const layout,
   };
 
   Iterator line_iter;
-  line_iter_init(&line_iter, &ctx->text_draw_state.line_iter_state, ctx);
+  line_iter_init(&line_iter, &graphics_text_context_from(ctx)->text_draw_state.line_iter_state,
+                 ctx);
 
   prv_walk_lines_down(&line_iter, layout, callbacks);
 }
@@ -1612,7 +1625,7 @@ static void prv_graphics_text_layout_update(GContext *ctx, const char *text, GFo
   WalkLinesCallbacks callbacks = {.layout_update_cb = update_all_layout_update_cb};
 
   int16_t line_spacing_delta = prv_layout_get_line_spacing_delta(layout);
-  ctx->text_draw_state.text_box = (TextBoxParams){
+  graphics_text_context_from(ctx)->text_draw_state.text_box = (TextBoxParams){
     .utf8_bounds = &utf8_bounds,
     .box = box,
     .font = font,
@@ -1704,7 +1717,7 @@ void graphics_draw_text(GContext *ctx, const char *text, GFont const font, GRect
   };
 
   int16_t line_spacing_delta = prv_layout_get_line_spacing_delta(layout);
-  ctx->text_draw_state.text_box = (TextBoxParams){
+  graphics_text_context_from(ctx)->text_draw_state.text_box = (TextBoxParams){
     .utf8_bounds = &utf8_bounds,
     .box = global_box,
     .font = font,

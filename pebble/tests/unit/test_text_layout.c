@@ -9,6 +9,7 @@
 #include <pbl_test.h>
 #include <pebble/applib/graphics/framebuffer.h>
 #include <pebble/applib/graphics/graphics.h>
+#include <pebble/applib/graphics/graphics_context.h>
 #include <pebble/applib/graphics/text.h>
 #include <pebble/applib/graphics/text_layout_private.h>
 #include <stubs_text_resources.h>
@@ -31,11 +32,11 @@
 // NOTE: Font height is set to be 10 in stubs_fonts.h
 
 PBL_TEST(text_layout, ellipsis_overflow) {
-  GContext gcontext;
+  GTextContext gcontext;
   FrameBuffer *fb = malloc(sizeof(FrameBuffer));
   framebuffer_init(fb, &(GSize){PBL_DISPLAY_WIDTH, PBL_DISPLAY_HEIGHT});
 
-  graphics_context_init(&gcontext, fb, GContextInitializationMode_App);
+  graphics_text_context_init(&gcontext, fb, GContextInitializationMode_App);
   framebuffer_clear(fb);
 
   GFont font = (GFont){};
@@ -51,24 +52,25 @@ PBL_TEST(text_layout, ellipsis_overflow) {
   layout.box = box;
 
   graphics_draw_text(
-      &gcontext, "Twitter\n@pebble is talking about a lot of really really cool important stuff.\n",
-      font, box, GTextOverflowModeTrailingEllipsis, GTextAlignmentLeft, (void *)&layout);
+      &gcontext.gcontext,
+      "Twitter\n@pebble is talking about a lot of really really cool important stuff.\n", font, box,
+      GTextOverflowModeTrailingEllipsis, GTextAlignmentLeft, (void *)&layout);
   pbl_test_assert_eq(layout.box.size.w, box.size.w);
   pbl_test_assert_eq(layout.max_used_size.w, 8 * HORIZ_ADVANCE_PX);
 
-  graphics_draw_text(&gcontext, "Twitter\n\n\n\n\n\n\n\n", font, box,
+  graphics_draw_text(&gcontext.gcontext, "Twitter\n\n\n\n\n\n\n\n", font, box,
                      GTextOverflowModeTrailingEllipsis, GTextAlignmentLeft, (void *)&layout);
   pbl_test_assert_eq(layout.box.size.w, box.size.w);
   pbl_test_assert_eq(layout.max_used_size.w, 8 * HORIZ_ADVANCE_PX);
 
-  graphics_draw_text(&gcontext, "Twitter    \n   \n \n\n   \n \n \n\n     ", font, box,
+  graphics_draw_text(&gcontext.gcontext, "Twitter    \n   \n \n\n   \n \n \n\n     ", font, box,
                      GTextOverflowModeTrailingEllipsis, GTextAlignmentLeft, (void *)&layout);
   pbl_test_assert_eq(layout.box.size.w, box.size.w);
   pbl_test_assert_eq(layout.max_used_size.w, 8 * HORIZ_ADVANCE_PX);
 }
 
 PBL_TEST(text_layout, cache_vert_overflow) {
-  GContext gcontext = (GContext){};
+  GTextContext gcontext = (GTextContext){};
   GFont font = (GFont){};
   GRect box = (GRect){(GPoint){0, 0}, (GSize){4 * HORIZ_ADVANCE_PX + 1, 2 * FONT_HEIGHT + 1}};
   TextLayoutExtended layout = (TextLayoutExtended){
@@ -80,8 +82,9 @@ PBL_TEST(text_layout, cache_vert_overflow) {
     .max_used_size = (GSize){0, 0}
   };
 
-  graphics_text_layout_get_max_used_size(&gcontext, "JR Whopper", font, box, GTextOverflowModeFill,
-                                         GTextAlignmentLeft, (void *)&layout);
+  graphics_text_layout_get_max_used_size(&gcontext.gcontext, "JR Whopper", font, box,
+                                         GTextOverflowModeFill, GTextAlignmentLeft,
+                                         (void *)&layout);
 
   pbl_test_assert(layout.box.size.w == box.size.w);
   pbl_test_assert_eq(layout.max_used_size.w, 4 * HORIZ_ADVANCE_PX);
@@ -90,7 +93,7 @@ PBL_TEST(text_layout, cache_vert_overflow) {
       layout.max_used_size.h,
       2 * FONT_HEIGHT); // 2 lines - all that will completely fit in the box ("Jr\nWho-")
 
-  graphics_text_layout_get_max_used_size(&gcontext, "JR Whopper", font, box,
+  graphics_text_layout_get_max_used_size(&gcontext.gcontext, "JR Whopper", font, box,
                                          GTextOverflowModeWordWrap, GTextAlignmentLeft,
                                          (void *)&layout);
 
@@ -101,7 +104,7 @@ PBL_TEST(text_layout, cache_vert_overflow) {
                      3 * FONT_HEIGHT); // 3 lines - one line extra being laid out so that it will
                                        // clip ("Jr\nWho-\npper")
 
-  graphics_text_layout_get_max_used_size(&gcontext, "JR Whopper 123", font, box,
+  graphics_text_layout_get_max_used_size(&gcontext.gcontext, "JR Whopper 123", font, box,
                                          GTextOverflowModeWordWrap, GTextAlignmentLeft,
                                          (void *)&layout);
 
@@ -113,7 +116,7 @@ PBL_TEST(text_layout, cache_vert_overflow) {
 }
 
 PBL_TEST(text_layout, cache_vert_overflow_first_line) {
-  GContext gcontext = (GContext){};
+  GTextContext gcontext = (GTextContext){};
   GFont font = (GFont){};
   GRect box = (GRect){(GPoint){0, 0}, (GSize){5 * HORIZ_ADVANCE_PX + 1, 7}};
   TextLayoutExtended layout = (TextLayoutExtended){
@@ -126,15 +129,16 @@ PBL_TEST(text_layout, cache_vert_overflow_first_line) {
   };
   // In all cases, the first line should be laid out (not truncated)
 
-  graphics_text_layout_get_max_used_size(&gcontext, "JR Whopper", font, box, GTextOverflowModeFill,
-                                         GTextAlignmentLeft, (void *)&layout);
+  graphics_text_layout_get_max_used_size(&gcontext.gcontext, "JR Whopper", font, box,
+                                         GTextOverflowModeFill, GTextAlignmentLeft,
+                                         (void *)&layout);
 
   pbl_test_assert(layout.box.size.w == box.size.w);
   pbl_test_assert_eq(layout.max_used_size.w, 5 * HORIZ_ADVANCE_PX); // "JR..."
 
   pbl_test_assert_eq(layout.max_used_size.h, FONT_HEIGHT);
 
-  graphics_text_layout_get_max_used_size(&gcontext, "JR Whopper", font, box,
+  graphics_text_layout_get_max_used_size(&gcontext.gcontext, "JR Whopper", font, box,
                                          GTextOverflowModeTrailingEllipsis, GTextAlignmentLeft,
                                          (void *)&layout);
 
@@ -143,7 +147,7 @@ PBL_TEST(text_layout, cache_vert_overflow_first_line) {
 
   pbl_test_assert_eq(layout.max_used_size.h, FONT_HEIGHT);
 
-  graphics_text_layout_get_max_used_size(&gcontext, "JR Whopper", font, box,
+  graphics_text_layout_get_max_used_size(&gcontext.gcontext, "JR Whopper", font, box,
                                          GTextOverflowModeWordWrap, GTextAlignmentLeft,
                                          (void *)&layout);
 
@@ -153,7 +157,7 @@ PBL_TEST(text_layout, cache_vert_overflow_first_line) {
 }
 
 PBL_TEST(text_layout, cache_vert_overflow_with_newline) {
-  GContext gcontext = (GContext){};
+  GTextContext gcontext = (GTextContext){};
   GFont font = (GFont){};
   GRect box = (GRect){(GPoint){0, 0}, (GSize){5 * HORIZ_ADVANCE_PX + 1, 2 * FONT_HEIGHT + 1}};
   TextLayoutExtended layout = (TextLayoutExtended){
@@ -165,7 +169,7 @@ PBL_TEST(text_layout, cache_vert_overflow_with_newline) {
     .max_used_size = (GSize){0, 0}
   };
 
-  graphics_text_layout_get_max_used_size(&gcontext, "JR\n\nWhop", font, box,
+  graphics_text_layout_get_max_used_size(&gcontext.gcontext, "JR\n\nWhop", font, box,
                                          GTextOverflowModeTrailingEllipsis, GTextAlignmentLeft,
                                          (void *)&layout);
 
@@ -177,7 +181,7 @@ PBL_TEST(text_layout, cache_vert_overflow_with_newline) {
       layout.max_used_size.h,
       2 * FONT_HEIGHT); // Nothing - save for the first line - will be rendered below the box
 
-  graphics_text_layout_get_max_used_size(&gcontext, "JR\n\nWhop", font, box,
+  graphics_text_layout_get_max_used_size(&gcontext.gcontext, "JR\n\nWhop", font, box,
                                          GTextOverflowModeWordWrap, GTextAlignmentLeft,
                                          (void *)&layout);
 
@@ -190,7 +194,7 @@ PBL_TEST(text_layout, cache_vert_overflow_with_newline) {
                      3 * FONT_HEIGHT); // The blank line before Whop is still being laid out,
                                        // however, so it is still included in the height
 
-  graphics_text_layout_get_max_used_size(&gcontext, "JR\n\n\nWhop", font, box,
+  graphics_text_layout_get_max_used_size(&gcontext.gcontext, "JR\n\n\nWhop", font, box,
                                          GTextOverflowModeWordWrap, GTextAlignmentLeft,
                                          (void *)&layout);
 
@@ -203,7 +207,7 @@ PBL_TEST(text_layout, cache_vert_overflow_with_newline) {
   pbl_test_assert_eq(layout.max_used_size.h,
                      3 * FONT_HEIGHT); // Same as above - the blank line is still laid out
 
-  graphics_text_layout_get_max_used_size(&gcontext, "JR\n\n\nWhop", font, box,
+  graphics_text_layout_get_max_used_size(&gcontext.gcontext, "JR\n\n\nWhop", font, box,
                                          GTextOverflowModeFill, GTextAlignmentLeft,
                                          (void *)&layout);
 
@@ -218,22 +222,23 @@ PBL_TEST(text_layout, cache_vert_overflow_with_newline) {
 }
 
 PBL_TEST(text_layout, pathological_1) {
-  GContext gcontext;
+  GTextContext gcontext;
   FrameBuffer *fb = malloc(sizeof(FrameBuffer));
   framebuffer_init(fb, &(GSize){PBL_DISPLAY_WIDTH, PBL_DISPLAY_HEIGHT});
 
   GFont font = (GFont){};
   GRect box = (GRect){(GPoint){0, 0}, (GSize){40, 250 * FONT_HEIGHT}};
 
-  graphics_context_init(&gcontext, fb, GContextInitializationMode_App);
+  graphics_text_context_init(&gcontext, fb, GContextInitializationMode_App);
   framebuffer_clear(fb);
-  graphics_draw_text(&gcontext, "\n", font, box, GTextOverflowModeFill, GTextAlignmentLeft,
+  graphics_draw_text(&gcontext.gcontext, "\n", font, box, GTextOverflowModeFill, GTextAlignmentLeft,
                      nullptr);
-  graphics_draw_text(&gcontext, "\n\n", font, box, GTextOverflowModeFill, GTextAlignmentLeft,
+  graphics_draw_text(&gcontext.gcontext, "\n\n", font, box, GTextOverflowModeFill,
+                     GTextAlignmentLeft, nullptr);
+  graphics_draw_text(&gcontext.gcontext, "\1\n", font, box, GTextOverflowModeFill,
+                     GTextAlignmentLeft, nullptr);
+  graphics_draw_text(&gcontext.gcontext, "", font, box, GTextOverflowModeFill, GTextAlignmentLeft,
                      nullptr);
-  graphics_draw_text(&gcontext, "\1\n", font, box, GTextOverflowModeFill, GTextAlignmentLeft,
-                     nullptr);
-  graphics_draw_text(&gcontext, "", font, box, GTextOverflowModeFill, GTextAlignmentLeft, nullptr);
 }
 
 PBL_TEST(text_layout, max_used_size) {
@@ -243,7 +248,7 @@ PBL_TEST(text_layout, max_used_size) {
   GFont font = (GFont){};
   GRect box = (GRect){(GPoint){0, 0}, (GSize){3 * HORIZ_ADVANCE_PX + 1, FONT_HEIGHT + 1}};
   TextLayoutExtended layout = (TextLayoutExtended){};
-  GContext gcontext = (GContext){};
+  GTextContext gcontext = (GTextContext){};
 
   layout.hash = 0;
   layout.box = (GRect){(GPoint){0, 0}, (GSize){7 * HORIZ_ADVANCE_PX + 1, FONT_HEIGHT - 1}};
@@ -253,7 +258,7 @@ PBL_TEST(text_layout, max_used_size) {
   layout.max_used_size = (GSize){0, 0};
 
   // Ensure that the empty string properly resets our sized boundaries
-  graphics_text_layout_get_max_used_size(&gcontext, empty_string, font, box,
+  graphics_text_layout_get_max_used_size(&gcontext.gcontext, empty_string, font, box,
                                          GTextOverflowModeTrailingEllipsis, GTextAlignmentLeft,
                                          (void *)&layout);
 
@@ -261,7 +266,7 @@ PBL_TEST(text_layout, max_used_size) {
   pbl_test_assert_eq(layout.max_used_size.h, 0);
   pbl_test_assert_eq(layout.max_used_size.w, 0);
 
-  graphics_text_layout_get_max_used_size(&gcontext, singleton, font, box,
+  graphics_text_layout_get_max_used_size(&gcontext.gcontext, singleton, font, box,
                                          GTextOverflowModeTrailingEllipsis, GTextAlignmentLeft,
                                          (void *)&layout);
 
@@ -270,7 +275,7 @@ PBL_TEST(text_layout, max_used_size) {
   pbl_test_assert_eq(layout.max_used_size.h, FONT_HEIGHT);
 
   // Ensure that the empty string properly resets our sized boundaries
-  graphics_text_layout_get_max_used_size(&gcontext, empty_string, font, box,
+  graphics_text_layout_get_max_used_size(&gcontext.gcontext, empty_string, font, box,
                                          GTextOverflowModeTrailingEllipsis, GTextAlignmentLeft,
                                          (void *)&layout);
 
@@ -278,7 +283,7 @@ PBL_TEST(text_layout, max_used_size) {
   pbl_test_assert_eq(layout.max_used_size.h, 0);
   pbl_test_assert_eq(layout.max_used_size.w, 0);
 
-  graphics_text_layout_get_max_used_size(&gcontext, doubleton, font, box,
+  graphics_text_layout_get_max_used_size(&gcontext.gcontext, doubleton, font, box,
                                          GTextOverflowModeTrailingEllipsis, GTextAlignmentLeft,
                                          (void *)&layout);
 
@@ -346,7 +351,7 @@ PBL_TEST(text_layout, get_default_flow_data) {
 
 #include <pebble/applib/legacy2/ui/text_layer_legacy2.h>
 PBL_TEST(text_layout, delta) {
-  GContext gcontext = (GContext){};
+  GTextContext gcontext = (GTextContext){};
   GFont font = (GFont){};
   GRect box = (GRect){
     (GPoint){0, 0}, (GSize){4 * HORIZ_ADVANCE_PX + 1, 2 * (FONT_HEIGHT + FONT_LINE_DELTA) + 1}
@@ -364,14 +369,15 @@ PBL_TEST(text_layout, delta) {
     graphics_text_layout_set_line_spacing_delta((void *)&layout, FONT_LINE_DELTA);
   }
 
-  graphics_text_layout_get_max_used_size(&gcontext, "JR Whopper", font, box, GTextOverflowModeFill,
-                                         GTextAlignmentLeft, (void *)&layout);
+  graphics_text_layout_get_max_used_size(&gcontext.gcontext, "JR Whopper", font, box,
+                                         GTextOverflowModeFill, GTextAlignmentLeft,
+                                         (void *)&layout);
   pbl_test_assert(layout.box.size.w == box.size.w);
   pbl_test_assert_eq(layout.max_used_size.w, 4 * HORIZ_ADVANCE_PX);
   // 2 lines - all that will completely fit in the box ("Jr\nWho-")
   pbl_test_assert_eq(layout.max_used_size.h, 2 * (FONT_HEIGHT + FONT_LINE_DELTA));
 
-  graphics_text_layout_get_max_used_size(&gcontext, "JR Whopper", font, box,
+  graphics_text_layout_get_max_used_size(&gcontext.gcontext, "JR Whopper", font, box,
                                          GTextOverflowModeWordWrap, GTextAlignmentLeft,
                                          (void *)&layout);
   pbl_test_assert(layout.box.size.w == box.size.w);
@@ -379,7 +385,7 @@ PBL_TEST(text_layout, delta) {
   // 3 lines - one line extra being laid out so that it will clip ("Jr\nWho-\npper")
   pbl_test_assert_eq(layout.max_used_size.h, 3 * (FONT_HEIGHT + FONT_LINE_DELTA));
 
-  graphics_text_layout_get_max_used_size(&gcontext, "JR Whopper 123", font, box,
+  graphics_text_layout_get_max_used_size(&gcontext.gcontext, "JR Whopper 123", font, box,
                                          GTextOverflowModeWordWrap, GTextAlignmentLeft,
                                          (void *)&layout);
   pbl_test_assert_eq(layout.max_used_size.w, 4 * HORIZ_ADVANCE_PX);
@@ -394,7 +400,7 @@ PBL_TEST(text_layout, delta) {
     pbl_test_assert_eq(layout.max_used_size.h, 3 * (FONT_HEIGHT + FONT_LINE_DELTA));
     pbl_test_assert_eq(layout.hash, 0);
   }
-  graphics_text_layout_get_max_used_size(&gcontext, "JR Whopper 123", font, box,
+  graphics_text_layout_get_max_used_size(&gcontext.gcontext, "JR Whopper 123", font, box,
                                          GTextOverflowModeWordWrap, GTextAlignmentLeft,
                                          (void *)&layout);
   pbl_test_assert(layout.hash != 0);
@@ -409,7 +415,7 @@ PBL_TEST(text_layout, delta) {
   if (!process_manager_compiled_with_legacy2_sdk()) {
     // Test negative spacing
     graphics_text_layout_set_line_spacing_delta((void *)&layout, (-FONT_HEIGHT));
-    graphics_text_layout_get_max_used_size(&gcontext, "JR Whopper 123", font, box,
+    graphics_text_layout_get_max_used_size(&gcontext.gcontext, "JR Whopper 123", font, box,
                                            GTextOverflowModeWordWrap, GTextAlignmentLeft,
                                            (void *)&layout);
     pbl_test_assert_eq(layout.max_used_size.w, 4 * HORIZ_ADVANCE_PX);
@@ -418,14 +424,14 @@ PBL_TEST(text_layout, delta) {
     pbl_test_assert_eq(layout.max_used_size.h, 0);
 
     graphics_text_layout_set_line_spacing_delta((void *)&layout, (1 - FONT_HEIGHT));
-    graphics_text_layout_get_max_used_size(&gcontext, "JR Whopper 123", font, box,
+    graphics_text_layout_get_max_used_size(&gcontext.gcontext, "JR Whopper 123", font, box,
                                            GTextOverflowModeWordWrap, GTextAlignmentLeft,
                                            (void *)&layout);
     // 4 lines - all four show up but 1 pixel height per line is returned ("Jr\nWho-\npper\n 123")
     pbl_test_assert_eq(layout.max_used_size.h, 4);
 
     graphics_text_layout_set_line_spacing_delta((void *)&layout, (-4 * FONT_HEIGHT));
-    graphics_text_layout_get_max_used_size(&gcontext, "JR Whopper 123", font, box,
+    graphics_text_layout_get_max_used_size(&gcontext.gcontext, "JR Whopper 123", font, box,
                                            GTextOverflowModeWordWrap, GTextAlignmentLeft,
                                            (void *)&layout);
     // 4 lines spaced out at 10-40 = -30 pixels each ("Jr\nWho-\npper\n 123")
@@ -434,11 +440,11 @@ PBL_TEST(text_layout, delta) {
 }
 
 PBL_TEST(text_layout, special_codepoints) {
-  GContext gcontext;
+  GTextContext gcontext;
   FrameBuffer *fb = malloc(sizeof(FrameBuffer));
   framebuffer_init(fb, &(GSize){PBL_DISPLAY_WIDTH, PBL_DISPLAY_HEIGHT});
 
-  graphics_context_init(&gcontext, fb, GContextInitializationMode_App);
+  graphics_text_context_init(&gcontext, fb, GContextInitializationMode_App);
   framebuffer_clear(fb);
 
   GFont font = (GFont){};
@@ -453,7 +459,7 @@ PBL_TEST(text_layout, special_codepoints) {
   };
   layout.box = box;
 
-  graphics_draw_text(&gcontext,
+  graphics_draw_text(&gcontext.gcontext,
                      "\xE2\x80\x8F"      // Left-To-Right mark
                      "\xEF\xB8\x8E"      // Variation Selector 1
                      "\xF0\x9F\x8F\xBB", // White skin tone codepoint

@@ -12,6 +12,7 @@
 #include <pbl_test.h>
 #include <pebble/applib/graphics/framebuffer.h>
 #include <pebble/applib/graphics/graphics.h>
+#include <pebble/applib/graphics/graphics_context.h>
 #include <pebble/applib/graphics/raw_image.h>
 #include <pebble/applib/ui/app_window_stack.h>
 #include <pebble/applib/ui/time_range_selection_window.h>
@@ -64,7 +65,7 @@ GBitmap *graphics_capture_frame_buffer(GContext *ctx) {
 bool graphics_release_frame_buffer(GContext *ctx, GBitmap *buffer) {
   PBL_ASSERTN(ctx);
   ctx->lock = false;
-  framebuffer_dirty_all(ctx->parent_framebuffer);
+  framebuffer_dirty_all(graphics_context_get_framebuffer(ctx));
   return true;
 }
 

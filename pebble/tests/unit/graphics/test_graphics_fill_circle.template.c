@@ -6,6 +6,7 @@
 #include <pebble/applib/graphics/framebuffer.h>
 #include <pbl/util/trig.h>
 
+#include <pebble/applib/graphics/graphics_context.h>
 #include <pebble/applib/ui/window_private.h>
 #include <pebble/applib/ui/layer.h>
 
@@ -349,7 +350,7 @@ PBL_TEST(graphics_fill_circle_${BIT_DEPTH_NAME}, color) {
   pbl_test_check(gbitmap_pbi_eq(&ctx.dest_bitmap, "fill_circle_inside_origin_layer.${BIT_DEPTH_NAME}.pbi"));
   layer_set_update_proc(&layer, &white_layer_update_callback);
   layer_render_tree(&layer, &ctx);
-  pbl_test_check(framebuffer_is_empty("white_over_black", ctx.parent_framebuffer, GColorWhite));
+  pbl_test_check(framebuffer_is_empty("white_over_black", graphics_context_get_framebuffer(&ctx), GColorWhite));
 
   test_graphics_context_reset(&ctx, fb);
   layer_set_update_proc(&layer, &inside_layer_update_callback);
@@ -357,7 +358,7 @@ PBL_TEST(graphics_fill_circle_${BIT_DEPTH_NAME}, color) {
   pbl_test_check(gbitmap_pbi_eq(&ctx.dest_bitmap, "fill_circle_inside_origin_layer.${BIT_DEPTH_NAME}.pbi"));
   layer_set_update_proc(&layer, &clear_layer_update_callback);
   layer_render_tree(&layer, &ctx);
-  pbl_test_check(framebuffer_is_empty("clear_over_black", ctx.parent_framebuffer, GColorWhite));
+  pbl_test_check(framebuffer_is_empty("clear_over_black", graphics_context_get_framebuffer(&ctx), GColorWhite));
 }
 
 #define TO_TRIG(deg) (((deg) * TRIG_MAX_ANGLE) / 360)

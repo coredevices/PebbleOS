@@ -4,8 +4,6 @@
 #pragma once
 
 #include <pebble/applib/graphics/gtypes.h>
-#include <pebble/applib/graphics/text_layout_private.h>
-#include <pebble/applib/graphics/text_resources.h>
 
 #if CONFIG_GDRAW_FORMAT_8BIT
 #define GDRAWMASK_BITS_PER_PIXEL 2
@@ -18,23 +16,19 @@
 typedef struct FrameBuffer FrameBuffer;
 
 //! @internal
+//! Called with what was drawn into, or with NULL for all of the bitmap drawn into.
+typedef void (*GContextMarkDirty)(void *data, const GRect *rect);
+
+//! @internal
 typedef struct GContext {
   GBitmap dest_bitmap;
 
-  //! Which framebuffer dest_bitmap points into. This may be null if the
-  //! bitmap doesn't point into a framebuffer.
-  FrameBuffer *parent_framebuffer;
-
-  //! Number of rows between the top of the dest_bitmap and the top of it's
-  //! parent framebuffer. This value is invalid if parent_framebuffer is null.
-  uint8_t parent_framebuffer_vertical_offset;
+  //! Told what is drawn into dest_bitmap, with mark_dirty_data, if not null
+  GContextMarkDirty mark_dirty;
+  void *mark_dirty_data;
 
   // Keep state here for drawing commands:
   GDrawState draw_state;
-
-  TextDrawState text_draw_state;
-
-  FontCache font_cache;
 
   //! When the frame buffer accessed directly all graphics functions using this
   //! context are locked
@@ -109,10 +103,6 @@ typedef struct GDrawMask {
 //! @see \ref PathDrawing
 //! @see \ref TextDrawing
 //!   @{
-
-//! @internal
-void graphics_context_init(GContext *ctx, FrameBuffer *framebuffer,
-                           GContextInitializationMode init_mode);
 
 //! @internal
 void graphics_context_set_default_drawing_state(GContext *ctx,
@@ -218,19 +208,17 @@ bool graphics_context_mask_use(GContext *ctx, GDrawMask *mask);
 void graphics_context_mask_destroy(GContext *ctx, GDrawMask *mask);
 
 //! @internal
-//! Gets the size of the backing framebuffer for the graphics context or GSize(PBL_DISPLAY_WIDTH,
-//! PBL_DISPLAY_HEIGHT) if there is no backing framebuffer.
-GSize graphics_context_get_framebuffer_size(GContext *ctx);
-
-//! @internal
 //! Retrieves the destination bitmap for the graphics context.
 //! @param ctx The graphics context to retrieve the bitmap for.
 GBitmap *graphics_context_get_bitmap(GContext *ctx);
 
 //! @internal
-//! Updates the parent framebuffers dirty state based on a change to the
-//! graphic context's bitmap.
+//! Tells the context's mark_dirty callback that @p rect was drawn into.
 void graphics_context_mark_dirty_rect(GContext *ctx, GRect rect);
+
+//! @internal
+//! Tells the context's mark_dirty callback that all of the bitmap was drawn into.
+void graphics_context_mark_dirty_all(GContext *ctx);
 
 //!   @} // end addtogroup GraphicsContext
 //! @} // end addtogroup Graphics
