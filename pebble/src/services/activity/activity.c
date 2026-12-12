@@ -19,10 +19,10 @@
 #include <pbl/util/time.h>
 #include <pbl/util/units.h>
 
-#include <applib/data_logging.h>
-#include <applib/health_service.h>
-#include <core/events.h>
-#include <core/pebble_tasks.h>
+#include <pebble/applib/data_logging.h>
+#include <pebble/applib/health_service.h>
+#include <pebble/core/events.h>
+#include <pebble/core/pebble_tasks.h>
 #include <pebble/services/activity/activity.h>
 #include <pebble/services/activity/activity_algorithm.h>
 #include <pebble/services/activity/activity_calculators.h>
@@ -37,7 +37,7 @@
 #include <pebble/services/protobuf_log/protobuf_log_hr.h>
 #include <pebble/services/time.h>
 #include <pebble/services/vibe_pattern.h>
-#include <syscall/syscall.h>
+#include <pebble/syscall/syscall.h>
 
 PBL_LOG_MODULE_DEFINE(service_activity, CONFIG_SERVICE_ACTIVITY_LOG_LEVEL);
 

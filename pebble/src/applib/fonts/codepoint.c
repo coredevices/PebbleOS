@@ -1,11 +1,11 @@
 /* SPDX-FileCopyrightText: 2024 Google LLC */
 /* SPDX-License-Identifier: Apache-2.0 */
 
-#include "codepoint.h"
-
 #include <stddef.h>
 
 #include <pbl/util/size.h>
+
+#include <pebble/applib/fonts/codepoint.h>
 
 #define MAX_LATIN_CODEPOINT              0x02AF
 #define MIN_ARABIC_CODEPOINT             0x0600

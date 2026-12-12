@@ -7,17 +7,17 @@
 #include <pbl/pp/endpoint.h>
 #include <pbl/pp/session.h>
 
-#include <apps/core/progress_ui.h>
-#include <core/event_loop.h>
-#include <core/pebble_tasks.h>
+#include <pebble/apps/core/progress_ui.h>
 #include <pebble/boot/bootbit.h>
+#include <pebble/core/event_loop.h>
+#include <pebble/core/pebble_tasks.h>
+#include <pebble/process_management/app_manager.h>
 #include <pebble/services/runlevel.h>
-#include <process_management/app_manager.h>
-#include <system/die.h>
-#include <system/factory_reset.h>
-#include <system/fw_reset.h>
-#include <system/reboot_reason.h>
-#include <ui/modals/modal_manager.h>
+#include <pebble/system/die.h>
+#include <pebble/system/factory_reset.h>
+#include <pebble/system/fw_reset.h>
+#include <pebble/system/reboot_reason.h>
+#include <pebble/ui/modals/modal_manager.h>
 
 static void prv_reset_into_prf(void) {
   RebootReason reason = {RebootReasonCode_PrfReset, 0};

@@ -3,21 +3,20 @@
 
 #include "settings.h"
 
-#include "menu.h"
-
 #include <pbl/i18n/i18n.h>
 #include <pbl/kernel/assert.h>
 #include <pbl/util/size.h>
 
-#include <applib/app.h>
-#include <applib/app_malloc.h>
-#include <applib/event_service_client.h>
-#include <applib/ui/app_window_stack.h>
-#include <applib/ui/ui.h>
-#include <core/events.h>
+#include <pebble/applib/app.h>
+#include <pebble/applib/app_malloc.h>
+#include <pebble/applib/event_service_client.h>
+#include <pebble/applib/ui/app_window_stack.h>
+#include <pebble/applib/ui/ui.h>
+#include <pebble/apps/system/settings/menu.h>
+#include <pebble/core/events.h>
+#include <pebble/shell/normal/app_idle_timeout.h>
+#include <pebble/shell/prefs.h>
 #include <resource/resource_ids.auto.h>
-#include <shell/normal/app_idle_timeout.h>
-#include <shell/prefs.h>
 
 #define SETTINGS_CATEGORY_MENU_CELL_UNFOCUSED_ROUND_VERTICAL_PADDING 14
 

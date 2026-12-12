@@ -2,14 +2,14 @@
 /* SPDX-License-Identifier: Apache-2.0 */
 
 #include "fake_work.h"
-#include "process_management/app_throttle.h"
 
 #include <pbl/kernel/thread.h>
 #include <pbl/kernel/work.h>
 #include <pbl/task_wdt/task_wdt.h>
 
-#include <core/pebble_tasks.h>
 #include <pbl_test.h>
+#include <pebble/core/pebble_tasks.h>
+#include <pebble/process_management/app_throttle.h>
 
 // Stubs
 

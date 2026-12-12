@@ -13,8 +13,8 @@
 #include <pbl/pp/session.h>
 #include <pbl/util/byteorder.h>
 
-#include <applib/app_logging.h>
 #include <logging/logging_private.h>
+#include <pebble/applib/app_logging.h>
 
 PBL_LOG_MODULE_DEFINE(service_app_log_endpoint, CONFIG_SERVICE_APP_LOG_ENDPOINT_LOG_LEVEL);
 

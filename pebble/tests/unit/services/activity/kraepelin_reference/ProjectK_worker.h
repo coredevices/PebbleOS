@@ -5,7 +5,7 @@
 #include "helper_worker.h"
 #include "raw_stats.h"
 
-#include <applib/accel_service.h>
+#include <pebble/applib/accel_service.h>
 
 #if PEBBLE_APP
 static void write_blk_buf_to_persist();

@@ -16,8 +16,8 @@
 #include <pbl/util/time.h>
 #include <pbl/util/units.h>
 
-#include <applib/event_service_client.h>
-#include <core/events.h>
+#include <pebble/applib/event_service_client.h>
+#include <pebble/core/events.h>
 #include <pebble/services/data_logging/data_logging_service.h>
 
 /**

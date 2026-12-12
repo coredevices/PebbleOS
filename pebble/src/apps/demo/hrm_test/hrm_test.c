@@ -11,22 +11,22 @@
 #include <pbl/util/size.h>
 #include <pbl/util/units.h>
 
-#include <applib/app.h>
-#include <applib/app_malloc.h>
-#include <applib/app_timer.h>
-#include <applib/persist.h>
-#include <applib/ui/app_window_stack.h>
-#include <applib/ui/simple_menu_layer.h>
-#include <applib/ui/text_layer.h>
-#include <applib/ui/vibes.h>
-#include <applib/ui/window.h>
-#include <apps/system_app_ids.h>
+#include <pebble/applib/app.h>
+#include <pebble/applib/app_malloc.h>
+#include <pebble/applib/app_timer.h>
+#include <pebble/applib/persist.h>
+#include <pebble/applib/ui/app_window_stack.h>
+#include <pebble/applib/ui/simple_menu_layer.h>
+#include <pebble/applib/ui/text_layer.h>
+#include <pebble/applib/ui/vibes.h>
+#include <pebble/applib/ui/window.h>
+#include <pebble/apps/system_app_ids.h>
+#include <pebble/process_management/pebble_process_md.h>
+#include <pebble/process_state/app_state/app_state.h>
 #include <pebble/services/activity/activity.h>
 #include <pebble/services/hrm/hrm_manager.h>
 #include <pebble/services/hrm/hrm_manager_private.h>
-#include <process_management/pebble_process_md.h>
-#include <process_state/app_state/app_state.h>
-#include <system/version.h>
+#include <pebble/system/version.h>
 
 #define MAX_METRICS 8
 #define NO_VALUE    0xFFFFU

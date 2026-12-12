@@ -6,9 +6,9 @@
 #include <pbl/kernel/thread.h>
 #include <pbl/task_wdt/task_wdt.h>
 
-#include <system/die.h>
-#include <system/reboot_reason.h>
-#include <system/task_wdt.h>
+#include <pebble/system/die.h>
+#include <pebble/system/reboot_reason.h>
+#include <pebble/system/task_wdt.h>
 
 static bool prv_reboot_reason_is_ours(void) {
   RebootReason current;

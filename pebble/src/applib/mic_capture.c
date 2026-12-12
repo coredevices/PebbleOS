@@ -2,12 +2,12 @@
 /* SPDX-License-Identifier: Apache-2.0 */
 
 #include <applib/applib_malloc.auto.h>
-#include <applib/mic_capture_private.h>
-#include <core/events.h>
-#include <core/pebble_tasks.h>
+#include <pebble/applib/mic_capture_private.h>
+#include <pebble/core/events.h>
+#include <pebble/core/pebble_tasks.h>
+#include <pebble/process_state/app_state/app_state.h>
 #include <pebble/services/mic_capture.h>
-#include <process_state/app_state/app_state.h>
-#include <syscall/syscall.h>
+#include <pebble/syscall/syscall.h>
 
 static MicCaptureState *prv_state(void) {
   return pebble_task_get_current() == PebbleTask_App ? app_state_get_mic_capture_state() : nullptr;

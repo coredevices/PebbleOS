@@ -15,10 +15,10 @@
 #include <pbl/util/size.h>
 #include <pbl/vanhees/vanhees.h>
 
-#include <applib/accel_service.h>
-#include <applib/data_logging.h>
-#include <applib/health_service.h>
 #include <pbl_test.h>
+#include <pebble/applib/accel_service.h>
+#include <pebble/applib/data_logging.h>
+#include <pebble/applib/health_service.h>
 #include <pebble/services/activity/activity.h>
 #include <pebble/services/activity/activity_algorithm.h>
 #include <pebble/services/activity/activity_private.h>

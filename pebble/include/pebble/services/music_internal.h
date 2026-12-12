@@ -5,7 +5,7 @@
 
 #include "music.h"
 
-#include <core/events.h>
+#include <pebble/core/events.h>
 
 /**
  * @addtogroup services_music

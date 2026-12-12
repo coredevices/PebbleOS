@@ -1,8 +1,8 @@
 /* SPDX-FileCopyrightText: 2024 Google LLC */
 /* SPDX-License-Identifier: Apache-2.0 */
 
-#include <apps/system/workout/utils.h>
 #include <pbl_test.h>
+#include <pebble/apps/system/workout/utils.h>
 #include <pebble/services/activity/activity.h>
 
 // ---------------------------------------------------------------------------------------

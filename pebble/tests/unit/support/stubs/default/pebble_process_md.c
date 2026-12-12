@@ -3,7 +3,7 @@
 
 #include <pbl/kernel/compiler.h>
 
-#include <process_management/pebble_process_md.h>
+#include <pebble/process_management/pebble_process_md.h>
 
 PBL_WEAK Version process_metadata_get_sdk_version(const PebbleProcessMd *md) {
   return (Version){PROCESS_INFO_CURRENT_SDK_VERSION_MAJOR, PROCESS_INFO_CURRENT_SDK_VERSION_MINOR};

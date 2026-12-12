@@ -8,14 +8,14 @@
 #include <pbl/i18n/i18n.h>
 #include <pbl/logging/logging.h>
 
-#include <core/event_loop.h>
-#include <core/events.h>
+#include <pebble/core/event_loop.h>
+#include <pebble/core/events.h>
+#include <pebble/resource/language_pack.h>
+#include <pebble/resource/resource.h>
 #include <pebble/services/language_pack.h>
-#include <resource/language_pack.h>
-#include <resource/resource.h>
+#include <pebble/shell/normal/language_ui.h>
+#include <pebble/shell/prefs.h>
 #include <resource/resource_ids.auto.h>
-#include <shell/normal/language_ui.h>
-#include <shell/prefs.h>
 
 PBL_LOG_MODULE_DEFINE(service_language_pack, CONFIG_SERVICE_LANGUAGE_PACK_LOG_LEVEL);
 

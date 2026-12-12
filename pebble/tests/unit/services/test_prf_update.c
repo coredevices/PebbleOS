@@ -12,8 +12,8 @@
 #include <fake_spi_flash.h>
 #include <pbl_test.h>
 #include <pebble/services/prf_update.h>
-#include <system/firmware_metadata.h>
-#include <system/firmware_storage.h>
+#include <pebble/system/firmware_metadata.h>
+#include <pebble/system/firmware_storage.h>
 
 #ifdef CONFIG_BOOT_PBLBOOT
 typedef FirmwareHeader StagedHeader;

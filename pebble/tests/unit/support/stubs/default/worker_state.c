@@ -6,7 +6,7 @@
 #include <pbl/kernel/compiler.h>
 #include <pbl/kernel/heap.h>
 
-#include <process_state/app_state/app_state.h>
+#include <pebble/process_state/app_state/app_state.h>
 
 static struct pbl_heap s_worker_heap;
 

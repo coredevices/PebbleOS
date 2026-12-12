@@ -3,11 +3,11 @@
 
 #include <pbl/logging/logging.h>
 
-#include <core/event_loop.h>
-#include <core/pebble_tasks.h>
-#include <shell/system_app_state_machine.h>
-#include <system/panic.h>
-#include <ui/modals/modal_manager.h>
+#include <pebble/core/event_loop.h>
+#include <pebble/core/pebble_tasks.h>
+#include <pebble/shell/system_app_state_machine.h>
+#include <pebble/system/panic.h>
+#include <pebble/ui/modals/modal_manager.h>
 
 static uint32_t s_current_error = 0;
 

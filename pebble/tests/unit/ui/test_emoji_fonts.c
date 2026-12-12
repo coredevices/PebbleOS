@@ -5,11 +5,11 @@
 
 #include <pbl/util/size.h>
 
-#include <applib/graphics/framebuffer.h>
-#include <applib/graphics/graphics.h>
-#include <applib/graphics/raw_image.h>
 #include <pbl_test.h>
-#include <resource/resource.h>
+#include <pebble/applib/graphics/framebuffer.h>
+#include <pebble/applib/graphics/graphics.h>
+#include <pebble/applib/graphics/raw_image.h>
+#include <pebble/resource/resource.h>
 #include <resource/resource_ids.auto.h>
 
 // Fakes

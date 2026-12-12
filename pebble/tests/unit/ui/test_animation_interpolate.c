@@ -5,9 +5,9 @@
 
 #include <pbl/util/size.h>
 
-#include <applib/ui/animation.h>
-#include <applib/ui/animation_interpolate.h>
 #include <pbl_test.h>
+#include <pebble/applib/ui/animation.h>
+#include <pebble/applib/ui/animation_interpolate.h>
 
 InterpolateInt64Function s_animation_private_current_interpolate_override;
 

@@ -4,13 +4,13 @@
 #include <pbl/bluetooth/responsiveness.h>
 #include <pbl/pp/endpoint.h>
 
-#include <applib/app_inbox.h>
-#include <applib/app_message/app_message_internal.h>
 #include <applib/app_message/app_message_receiver.h>
-#include <core/events.h>
 #include <fff.h>
 #include <pbl_test.h>
-#include <process_management/app_install_types.h>
+#include <pebble/applib/app_inbox.h>
+#include <pebble/applib/app_message/app_message_internal.h>
+#include <pebble/core/events.h>
+#include <pebble/process_management/app_install_types.h>
 
 extern const struct pbl_pp_receiver_api g_app_message_receiver_implementation;
 

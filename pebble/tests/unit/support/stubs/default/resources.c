@@ -3,7 +3,7 @@
 
 #include <pbl/kernel/compiler.h>
 
-#include <resource/resource.h>
+#include <pebble/resource/resource.h>
 
 PBL_WEAK ResAppNum app_get_resource_num(void) {
   return 0;

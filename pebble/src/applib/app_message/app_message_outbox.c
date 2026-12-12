@@ -6,11 +6,11 @@
 #include <pbl/logging/logging.h>
 #include <pbl/util/math.h>
 
-#include <applib/app_message/app_message_internal.h>
-#include <applib/app_outbox.h>
 #include <applib/applib_malloc.auto.h>
-#include <process_state/app_state/app_state.h>
-#include <syscall/syscall.h>
+#include <pebble/applib/app_message/app_message_internal.h>
+#include <pebble/applib/app_outbox.h>
+#include <pebble/process_state/app_state/app_state.h>
+#include <pebble/syscall/syscall.h>
 
 static void prv_outbox_prepare(AppMessageCtxOutbox *outbox);
 

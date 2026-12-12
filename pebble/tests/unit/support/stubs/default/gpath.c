@@ -3,7 +3,7 @@
 
 #include <pbl/kernel/compiler.h>
 
-#include <applib/graphics/gpath.h>
+#include <pebble/applib/graphics/gpath.h>
 
 PBL_WEAK void gpath_init(GPath *path, const GPathInfo *init) {
 }

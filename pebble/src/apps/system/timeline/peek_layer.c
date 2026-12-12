@@ -1,20 +1,19 @@
 /* SPDX-FileCopyrightText: 2024 Google LLC */
 /* SPDX-License-Identifier: Apache-2.0 */
 
-#include "peek_layer.h"
-
 #include <pbl/util/math.h>
 #include <pbl/util/trig.h>
 
-#include <applib/app_timer.h>
 #include <applib/applib_malloc.auto.h>
-#include <applib/ui/kino/kino_reel/scale_segmented.h>
-#include <applib/ui/kino/kino_reel/transform.h>
-#include <applib/ui/kino/kino_reel/unfold.h>
+#include <pebble/applib/app_timer.h>
+#include <pebble/applib/ui/kino/kino_reel/scale_segmented.h>
+#include <pebble/applib/ui/kino/kino_reel/transform.h>
+#include <pebble/applib/ui/kino/kino_reel/unfold.h>
+#include <pebble/apps/system/timeline/peek_layer.h>
 #include <pebble/services/timeline/notification_layout.h>
 #include <pebble/services/timeline/timeline_resources.h>
-#include <shell/system_theme.h>
-#include <ui/system_ui.h>
+#include <pebble/shell/system_theme.h>
+#include <pebble/ui/system_ui.h>
 
 //! Title text vertically centered position
 #define TEXT_OFFSET_Y ((PBL_DISPLAY_HEIGHT / 2) + PBL_IF_RECT_ELSE(46, 42))

@@ -8,8 +8,8 @@
 //! its row is labelled with that size. If every size matches, the image is just the first column.
 //! Tests that include this list pebble/tests/unit/support/fixtures/screen_grid.c in their sources.
 
-#include <applib/graphics/gtypes.h>
-#include <applib/preferred_content_size.h>
+#include <pebble/applib/graphics/gtypes.h>
+#include <pebble/applib/preferred_content_size.h>
 
 #include <stdbool.h>
 #include <stdint.h>

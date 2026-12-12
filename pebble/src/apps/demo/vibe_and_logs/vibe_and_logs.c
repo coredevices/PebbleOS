@@ -4,12 +4,12 @@
 #include <pbl/drivers/vibe.h>
 #include <pbl/logging/logging.h>
 
-#include <applib/app.h>
-#include <applib/ui/app_window_stack.h>
-#include <applib/ui/vibes.h>
-#include <applib/ui/window_stack.h>
-#include <core/events.h>
-#include <process_state/app_state/app_state.h>
+#include <pebble/applib/app.h>
+#include <pebble/applib/ui/app_window_stack.h>
+#include <pebble/applib/ui/vibes.h>
+#include <pebble/applib/ui/window_stack.h>
+#include <pebble/core/events.h>
+#include <pebble/process_state/app_state/app_state.h>
 #include <trigger_alarm.h>
 
 Window s_window;

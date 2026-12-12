@@ -12,9 +12,9 @@
 #include <pbl/util/uuid.h>
 
 #include <applib/applib_malloc.auto.h>
-#include <core/events.h>
+#include <pebble/core/events.h>
+#include <pebble/process_management/process_manager.h>
 #include <pebble/services/data_logging/dls_list.h>
-#include <process_management/process_manager.h>
 
 PBL_LOG_MODULE_DECLARE(service_data_logging, CONFIG_SERVICE_DATA_LOGGING_LOG_LEVEL);
 

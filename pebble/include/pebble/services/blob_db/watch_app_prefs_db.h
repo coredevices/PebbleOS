@@ -3,8 +3,8 @@
 
 #pragma once
 
-#include <apps/system/reminders/reminder_prefs.h>
-#include <apps/system/send_text/prefs.h>
+#include <pebble/apps/system/reminders/reminder_prefs.h>
+#include <pebble/apps/system/send_text/prefs.h>
 #include <pebble/services/weather/weather_service_private.h>
 
 /**

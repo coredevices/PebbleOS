@@ -5,9 +5,9 @@
 #include <pbl/kernel/timezone.h>
 #include <pbl/util/size.h>
 
-#include <applib/pbl_std/locale.h>
-#include <applib/pbl_std/pbl_std.h>
 #include <pbl_test.h>
+#include <pebble/applib/pbl_std/locale.h>
+#include <pebble/applib/pbl_std/pbl_std.h>
 
 // Stubs
 //////////////////////////////////////////////////////////

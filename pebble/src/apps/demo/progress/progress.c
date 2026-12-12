@@ -4,12 +4,12 @@
 #include <pbl/logging/logging.h>
 #include <pbl/util/math.h>
 
-#include <applib/app.h>
-#include <applib/app_malloc.h>
-#include <applib/fonts/fonts.h>
-#include <applib/tick_timer_service.h>
-#include <applib/ui/ui.h>
-#include <process_state/app_state/app_state.h>
+#include <pebble/applib/app.h>
+#include <pebble/applib/app_malloc.h>
+#include <pebble/applib/fonts/fonts.h>
+#include <pebble/applib/tick_timer_service.h>
+#include <pebble/applib/ui/ui.h>
+#include <pebble/process_state/app_state/app_state.h>
 #include <progress.h>
 
 #define PROGRESS_STEP 2

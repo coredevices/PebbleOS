@@ -6,8 +6,8 @@
 #include <pbl/util/struct.h>
 
 #include <applib/applib_malloc.auto.h>
-#include <applib/graphics/gbitmap_sequence.h>
-#include <syscall/syscall.h>
+#include <pebble/applib/graphics/gbitmap_sequence.h>
+#include <pebble/syscall/syscall.h>
 
 typedef struct {
   KinoReel base;

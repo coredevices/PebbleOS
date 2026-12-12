@@ -5,12 +5,12 @@
 
 #include <pbl/util/math.h>
 
-#include <applib/app.h>
-#include <applib/ui/app_window_stack.h>
-#include <applib/ui/number_window.h>
+#include <pebble/applib/app.h>
+#include <pebble/applib/ui/app_window_stack.h>
+#include <pebble/applib/ui/number_window.h>
+#include <pebble/process_management/pebble_process_md.h>
+#include <pebble/process_state/app_state/app_state.h>
 #include <pebble/services/light.h>
-#include <process_management/pebble_process_md.h>
-#include <process_state/app_state/app_state.h>
 
 static void selected_pwm_percentage(NumberWindow *nw, void *ctx) {
   uint8_t val = number_window_get_value(nw);

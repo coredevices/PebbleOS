@@ -3,22 +3,22 @@
 
 #include <pbl/fs/fs.h>
 
-#include <applib/fonts/fonts.h>
-#include <applib/graphics/text_resources.h>
 #include <fake_pfs.h>
 #include <fake_spi_flash.h>
 #include <pbl_test.h>
-#include <resource/language_pack.h>
-#include <resource/resource.h>
+#include <pebble/applib/fonts/fonts.h>
+#include <pebble/applib/graphics/text_resources.h>
+#include <pebble/resource/language_pack.h>
+#include <pebble/resource/resource.h>
+#include <pebble/resource/system_resource.h>
+#include <pebble/shell/prefs.h>
+#include <pebble/syscall/syscall.h>
 #include <resource/resource_ids.auto.h>
-#include <resource/system_resource.h>
-#include <shell/prefs.h>
 #include <stubs_logging.h>
 #include <stubs_pbl_malloc.h>
 #include <stubs_process_regions.h>
 #include <stubs_syscall_internal.h>
 #include <support/fixtures/load_test_resources.h>
-#include <syscall/syscall.h>
 
 static ShellLanguage s_language;
 

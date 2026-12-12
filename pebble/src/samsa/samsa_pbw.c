@@ -20,18 +20,18 @@
 #include <pbl/util/math.h>
 #include <pbl/util/size.h>
 
-#include <applib/platform.h>
-#include <core/event_loop.h>
-#include <core/events.h>
 #include <pbl_arch_posix.h>
+#include <pebble/applib/platform.h>
+#include <pebble/core/event_loop.h>
+#include <pebble/core/events.h>
+#include <pebble/process_management/app_install_manager.h>
+#include <pebble/process_management/app_manager.h>
+#include <pebble/process_management/pebble_process_info.h>
+#include <pebble/resource/resource_storage.h>
 #include <pebble/services/app_cache.h>
 #include <pebble/services/blob_db/app_db.h>
 #include <pebble/services/process_management/app_storage.h>
-#include <process_management/app_install_manager.h>
-#include <process_management/app_manager.h>
-#include <process_management/pebble_process_info.h>
-#include <resource/resource_storage.h>
-#include <shell/normal/watchface.h>
+#include <pebble/shell/normal/watchface.h>
 #include <uzlib.h>
 
 PBL_LOG_MODULE_DECLARE(samsa, CONFIG_SAMSA_LOG_LEVEL);

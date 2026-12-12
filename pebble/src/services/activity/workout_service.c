@@ -9,11 +9,11 @@
 #include <pbl/util/testing.h>
 #include <pbl/util/units.h>
 
-#include <applib/app.h>
-#include <applib/health_service.h>
-#include <apps/system/workout/utils.h>
-#include <core/events.h>
-#include <core/pebble_tasks.h>
+#include <pebble/applib/app.h>
+#include <pebble/applib/health_service.h>
+#include <pebble/apps/system/workout/utils.h>
+#include <pebble/core/events.h>
+#include <pebble/core/pebble_tasks.h>
 #include <pebble/services/activity/activity_algorithm.h>
 #include <pebble/services/activity/activity_calculators.h>
 #include <pebble/services/activity/activity_insights.h>

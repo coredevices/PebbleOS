@@ -7,15 +7,15 @@
 
 #include <pbl/kernel/syscall.h>
 
-#include <applib/graphics/gtypes.h>
-#include <applib/ui/recognizer/touch_nav.h>
-#include <core/event_loop.h>
-#include <core/pebble_tasks.h>
+#include <pebble/applib/graphics/gtypes.h>
+#include <pebble/applib/ui/recognizer/touch_nav.h>
+#include <pebble/core/event_loop.h>
+#include <pebble/core/pebble_tasks.h>
+#include <pebble/process_management/process_manager.h>
+#include <pebble/process_state/app_state/app_state.h>
 #include <pebble/services/touch/touch.h>
-#include <process_management/process_manager.h>
-#include <process_state/app_state/app_state.h>
-#include <syscall/syscall.h>
-#include <ui/modals/modal_manager.h>
+#include <pebble/syscall/syscall.h>
+#include <pebble/ui/modals/modal_manager.h>
 
 // --- Action-bar snapshot publish (applib -> current task's nav state) --------------------------
 

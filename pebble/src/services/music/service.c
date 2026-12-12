@@ -8,9 +8,9 @@
 #include <pbl/logging/logging.h>
 #include <pbl/util/math.h>
 
-#include <applib/graphics/gtypes.h>
-#include <apps/system/music.h>
-#include <core/events.h>
+#include <pebble/applib/graphics/gtypes.h>
+#include <pebble/apps/system/music.h>
+#include <pebble/core/events.h>
 #include <pebble/services/imaging.h>
 #include <pebble/services/music_internal.h>
 

@@ -1,17 +1,15 @@
 /* SPDX-FileCopyrightText: 2024 Google LLC */
 /* SPDX-License-Identifier: Apache-2.0 */
 
-#include "connection_service.h"
-
-#include "connection_service_private.h"
-
 #include <pbl/kernel/fatal.h>
 
-#include <applib/event_service_client.h>
-#include <core/events.h>
-#include <process_state/app_state/app_state.h>
-#include <process_state/worker_state/worker_state.h>
-#include <syscall/syscall.h>
+#include <pebble/applib/connection_service.h>
+#include <pebble/applib/connection_service_private.h>
+#include <pebble/applib/event_service_client.h>
+#include <pebble/core/events.h>
+#include <pebble/process_state/app_state/app_state.h>
+#include <pebble/process_state/worker_state/worker_state.h>
+#include <pebble/syscall/syscall.h>
 
 static ConnectionServiceState *prv_get_state(void) {
   PebbleTask task = pebble_task_get_current();

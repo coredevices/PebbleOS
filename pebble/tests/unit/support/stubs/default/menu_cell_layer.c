@@ -3,7 +3,7 @@
 
 #include <pbl/kernel/compiler.h>
 
-#include <applib/ui/menu_layer.h>
+#include <pebble/applib/ui/menu_layer.h>
 
 PBL_WEAK bool menu_cell_layer_is_highlighted(const Layer *cell_layer) {
   return false;

@@ -1,11 +1,9 @@
 /* SPDX-FileCopyrightText: 2024 Google LLC */
 /* SPDX-License-Identifier: Apache-2.0 */
 
-#include "app_focus_service.h"
-
-#include "event_service_client.h"
-
-#include <process_state/app_state/app_state.h>
+#include <pebble/applib/app_focus_service.h>
+#include <pebble/applib/event_service_client.h>
+#include <pebble/process_state/app_state/app_state.h>
 
 static void prv_focus_event_handler(PebbleEvent *e, void *context) {
   AppFocusState *state = app_state_get_app_focus_state();

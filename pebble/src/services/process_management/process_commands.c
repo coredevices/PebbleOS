@@ -8,9 +8,9 @@
 
 #include <pbl/shell/shell.h>
 
+#include <pebble/process_management/app_install_manager.h>
+#include <pebble/process_management/app_manager.h>
 #include <pebble/services/blob_db/app_db.h>
-#include <process_management/app_install_manager.h>
-#include <process_management/app_manager.h>
 
 static int prv_parse_id(const struct pbl_shell *sh, const char *str, AppInstallId *id) {
   long val;

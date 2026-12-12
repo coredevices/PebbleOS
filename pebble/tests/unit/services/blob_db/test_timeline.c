@@ -9,11 +9,11 @@
 #include <pbl/util/uuid.h>
 
 #include <pbl_test.h>
+#include <pebble/process_management/pebble_process_md.h>
 #include <pebble/services/blob_db/pin_db.h>
 #include <pebble/services/notifications/notifications.h>
 #include <pebble/services/phone_call_util.h>
 #include <pebble/services/timeline/timeline.h>
-#include <process_management/pebble_process_md.h>
 
 // Fixture
 ////////////////////////////////////////////////////////////////

@@ -1,11 +1,7 @@
 /* SPDX-FileCopyrightText: 2024 Google LLC */
 /* SPDX-License-Identifier: Apache-2.0 */
 
-#include "recognizer.h"
-
 #include "recognizer_impl.h"
-#include "recognizer_list.h"
-#include "recognizer_manager.h"
 #include "recognizer_private.h"
 
 #include <stddef.h>
@@ -16,6 +12,9 @@
 #include <pbl/util/list.h>
 
 #include <applib/applib_malloc.auto.h>
+#include <pebble/applib/ui/recognizer/recognizer.h>
+#include <pebble/applib/ui/recognizer/recognizer_list.h>
+#include <pebble/applib/ui/recognizer/recognizer_manager.h>
 
 static_assert(RECOGNIZER_INSTANCE_SIZE >= sizeof(Recognizer),
               "RECOGNIZER_INSTANCE_SIZE too small for Recognizer");

@@ -6,8 +6,8 @@
 #include <pbl/kernel/syscall.h>
 #include <pbl/logging/logging.h>
 
-#include <core/pebble_tasks.h>
-#include <process_management/process_regions.h>
+#include <pebble/core/pebble_tasks.h>
+#include <pebble/process_management/process_regions.h>
 
 PBL_SYSCALL(void, sys_i18n_get_locale, (OUT_BUF, char *, buf, PBL_I18N_LOCALE_LEN)) {
   if (from_user && pebble_task_get_current() == PebbleTask_Worker) {

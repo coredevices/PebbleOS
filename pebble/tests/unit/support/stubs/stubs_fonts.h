@@ -5,7 +5,7 @@
 
 #include <inttypes.h>
 
-#include <applib/graphics/text.h>
+#include <pebble/applib/graphics/text.h>
 
 #define FONT_HEIGHT 10
 

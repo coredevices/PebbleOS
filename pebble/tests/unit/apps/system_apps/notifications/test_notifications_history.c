@@ -1,9 +1,9 @@
 /* SPDX-FileCopyrightText: 2026 Aliaksandr Karnilovich */
 /* SPDX-License-Identifier: Apache-2.0 */
 
-#include <apps/system/notifications_history.h>
 #include <fake_pbl_malloc.h>
 #include <pbl_test.h>
+#include <pebble/apps/system/notifications_history.h>
 #include <pebble/services/timeline/attribute.h>
 #include <pebble/services/timeline/timeline.h>
 

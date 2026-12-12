@@ -10,12 +10,12 @@
 #include <pbl/kernel/work.h>
 #include <pbl/settings/settings.h>
 
-#include <applib/ui/action_toggle.h>
-#include <core/events.h>
 #include <pbl_test.h>
+#include <pebble/applib/ui/action_toggle.h>
+#include <pebble/core/events.h>
+#include <pebble/resource/resource.h>
 #include <pebble/services/notifications/alerts_preferences_private.h>
 #include <pebble/services/notifications/do_not_disturb.h>
-#include <resource/resource.h>
 
 // Stubs
 #include <pbl/util/size.h>

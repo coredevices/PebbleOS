@@ -1,13 +1,12 @@
 /* SPDX-FileCopyrightText: 2024 Google LLC */
 /* SPDX-License-Identifier: Apache-2.0 */
 
-#include "dialog.h"
-
 #include <string.h>
 
 #include <applib/applib_malloc.auto.h>
-#include <applib/ui/window.h>
-#include <shell/system_theme.h>
+#include <pebble/applib/ui/dialogs/dialog.h>
+#include <pebble/applib/ui/window.h>
+#include <pebble/shell/system_theme.h>
 
 void dialog_set_fullscreen(Dialog *dialog, bool is_fullscreen) {
   window_set_fullscreen(&dialog->window, is_fullscreen);

@@ -333,12 +333,12 @@ if __name__ == "__main__":
             os.makedirs(d)
 
     shutil.copy(
-        path.join(pbl_root_dir, "pebble", "src", "process_management", "pebble_process_info.h"),
+        path.join(pbl_root_dir, "pebble", "include", "pebble", "process_management", "pebble_process_info.h"),
         path.join(sdk_include_dir, "pebble_process_info.h"),
     )
 
     shutil.copy(
-        path.join(pbl_root_dir, "pebble/src/applib/graphics", "gcolor_definitions.h"),
+        path.join(pbl_root_dir, "pebble/include/pebble/applib/graphics", "gcolor_definitions.h"),
         path.join(sdk_include_dir, "gcolor_definitions.h"),
     )
 

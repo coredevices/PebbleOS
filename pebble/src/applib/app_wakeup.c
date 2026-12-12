@@ -1,17 +1,17 @@
 /* SPDX-FileCopyrightText: 2024 Google LLC */
 /* SPDX-License-Identifier: Apache-2.0 */
 
-#include "event_service_client.h"
+#include "app_time32.h"
 
 #include <errno.h>
 
-#include <applib/app_time32.h>
-#include <applib/app_wakeup.h>
-#include <applib/status.h>
-#include <core/events.h>
+#include <pebble/applib/app_wakeup.h>
+#include <pebble/applib/event_service_client.h>
+#include <pebble/applib/status.h>
+#include <pebble/core/events.h>
+#include <pebble/process_state/app_state/app_state.h>
 #include <pebble/services/wakeup.h>
-#include <process_state/app_state/app_state.h>
-#include <syscall/syscall.h>
+#include <pebble/syscall/syscall.h>
 
 static void do_handle(PebbleEvent *e, void *context) {
   WakeupHandler wakeup_handler = app_state_get_wakeup_handler();

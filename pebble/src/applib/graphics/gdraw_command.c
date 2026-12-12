@@ -1,16 +1,14 @@
 /* SPDX-FileCopyrightText: 2024 Google LLC */
 /* SPDX-License-Identifier: Apache-2.0 */
 
-#include "gdraw_command.h"
-
-#include "gdraw_command_private.h"
-
 #include <pbl/kernel/fatal.h>
 #include <pbl/util/byteorder.h>
 
-#include <applib/applib_resource_private.h>
-#include <applib/graphics/gpath.h>
-#include <syscall/syscall.h>
+#include <pebble/applib/applib_resource_private.h>
+#include <pebble/applib/graphics/gdraw_command.h>
+#include <pebble/applib/graphics/gdraw_command_private.h>
+#include <pebble/applib/graphics/gpath.h>
+#include <pebble/syscall/syscall.h>
 
 bool gdraw_command_resource_is_valid(ResAppNum app_num, uint32_t resource_id,
                                      uint32_t expected_signature, uint32_t *data_size) {

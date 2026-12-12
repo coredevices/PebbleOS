@@ -1,8 +1,6 @@
 /* SPDX-FileCopyrightText: 2024 Google LLC */
 /* SPDX-License-Identifier: Apache-2.0 */
 
-#include "bluetooth_pairing_ui.h"
-
 #include <string.h>
 
 #include <pbl/bluetooth/gap.h>
@@ -17,20 +15,21 @@
 #include <pbl/logging/logging.h>
 #include <pbl/util/size.h>
 
-#include <applib/fonts/fonts.h>
-#include <applib/ui/action_bar_layer_private.h>
-#include <applib/ui/kino/kino_layer.h>
-#include <applib/ui/kino/kino_reel.h>
-#include <applib/ui/ui.h>
-#include <applib/ui/window_private.h>
-#include <applib/ui/window_stack.h>
-#include <core/event_loop.h>
-#include <core/events.h>
-#include <core/pebble_tasks.h>
+#include <pebble/applib/fonts/fonts.h>
+#include <pebble/applib/ui/action_bar_layer_private.h>
+#include <pebble/applib/ui/kino/kino_layer.h>
+#include <pebble/applib/ui/kino/kino_reel.h>
+#include <pebble/applib/ui/ui.h>
+#include <pebble/applib/ui/window_private.h>
+#include <pebble/applib/ui/window_stack.h>
+#include <pebble/core/event_loop.h>
+#include <pebble/core/events.h>
+#include <pebble/core/pebble_tasks.h>
+#include <pebble/popups/bluetooth_pairing_ui.h>
 #include <pebble/services/light.h>
+#include <pebble/ui/modals/modal_manager.h>
+#include <pebble/ui/system_icons.h>
 #include <resource/resource_ids.auto.h>
-#include <ui/modals/modal_manager.h>
-#include <ui/system_icons.h>
 
 #ifdef CONFIG_SHELL
 #include <pbl/shell/shell.h>

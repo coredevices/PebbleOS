@@ -4,7 +4,7 @@
 #pragma once
 
 #include <pbl_test.h>
-#include <resource/resource.h>
+#include <pebble/resource/resource.h>
 #include <resource/resource_version.auto.h>
 #include <pbl/fs/fs.h>
 #include <pbl/board/partitions.h>

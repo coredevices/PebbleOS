@@ -3,18 +3,18 @@
 
 #include <pbl/kernel/time.h>
 
-#include <applib/ui/layer.h>
-#include <applib/ui/recognizer/pan.h>
-#include <applib/ui/recognizer/recognizer.h>
 #include <applib/ui/recognizer/recognizer_impl.h>
-#include <applib/ui/recognizer/recognizer_list.h>
-#include <applib/ui/recognizer/recognizer_manager.h>
 #include <applib/ui/recognizer/recognizer_private.h>
-#include <applib/ui/recognizer/swipe.h>
-#include <applib/ui/recognizer/tap.h>
-#include <applib/ui/recognizer/touch_nav.h>
-#include <applib/ui/window.h>
 #include <pbl_test.h>
+#include <pebble/applib/ui/layer.h>
+#include <pebble/applib/ui/recognizer/pan.h>
+#include <pebble/applib/ui/recognizer/recognizer.h>
+#include <pebble/applib/ui/recognizer/recognizer_list.h>
+#include <pebble/applib/ui/recognizer/recognizer_manager.h>
+#include <pebble/applib/ui/recognizer/swipe.h>
+#include <pebble/applib/ui/recognizer/tap.h>
+#include <pebble/applib/ui/recognizer/touch_nav.h>
+#include <pebble/applib/ui/window.h>
 
 // Fakes
 #include <fake_rtc.h>

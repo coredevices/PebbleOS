@@ -5,9 +5,9 @@
 
 #include <pbl/kernel/compiler.h>
 
-#include <applib/fonts/fonts_private.h>
-#include <applib/graphics/gtypes.h>
-#include <applib/graphics/text_resources.h>
+#include <pebble/applib/fonts/fonts_private.h>
+#include <pebble/applib/graphics/gtypes.h>
+#include <pebble/applib/graphics/text_resources.h>
 
 PBL_WEAK void render_glyph(GContext *ctx, uint32_t codepoint, FontInfo *font, GRect cursor) {
 }

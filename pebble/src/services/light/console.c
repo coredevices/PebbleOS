@@ -19,21 +19,22 @@
 #include <pbl/drivers/backlight.h>
 #include <pbl/util/units.h>
 
-#include <shell/prefs.h>
+#include <pebble/shell/prefs.h>
 #endif
 
 #if defined(CONFIG_ALS_SCREEN_COMPENSATION)
+#include "als_screen_compensation.h"
+
 #include <string.h>
 
 #include <pbl/drivers/watchdog.h>
 #include <pbl/task_wdt/task_wdt.h>
 
-#include <applib/graphics/framebuffer.h>
-#include <applib/ui/animation_private.h>
-#include <core/event_loop.h>
+#include <pebble/applib/graphics/framebuffer.h>
+#include <pebble/applib/ui/animation_private.h>
+#include <pebble/core/event_loop.h>
 #include <pebble/services/compositor/compositor.h>
 #include <pebble/services/compositor/compositor_display.h>
-#include <services/light/als_screen_compensation.h>
 #endif
 
 #ifdef CONFIG_ALS

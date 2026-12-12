@@ -1,10 +1,10 @@
 /* SPDX-FileCopyrightText: 2024 Google LLC */
 /* SPDX-License-Identifier: Apache-2.0 */
 
-#include "firmware_storage.h"
-
 #include <pbl/drivers/flash.h>
 #include <pbl/logging/logging.h>
+
+#include <pebble/system/firmware_storage.h>
 
 #ifndef CONFIG_BOOT_PBLBOOT
 FirmwareDescription firmware_storage_read_firmware_description(uint32_t firmware_start_address) {

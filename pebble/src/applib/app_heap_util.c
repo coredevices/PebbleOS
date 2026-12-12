@@ -1,14 +1,13 @@
 /* SPDX-FileCopyrightText: 2024 Google LLC */
 /* SPDX-License-Identifier: Apache-2.0 */
 
-#include "app_heap_util.h"
-
 #include <pbl/kernel/fatal.h>
 #include <pbl/kernel/heap.h>
 
-#include <core/pebble_tasks.h>
-#include <process_state/app_state/app_state.h>
-#include <process_state/worker_state/worker_state.h>
+#include <pebble/applib/app_heap_util.h>
+#include <pebble/core/pebble_tasks.h>
+#include <pebble/process_state/app_state/app_state.h>
+#include <pebble/process_state/worker_state/worker_state.h>
 
 static struct pbl_heap *get_task_heap(void) {
   PebbleTask task = pebble_task_get_current();

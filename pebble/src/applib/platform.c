@@ -1,12 +1,11 @@
 /* SPDX-FileCopyrightText: 2026 Core Devices LLC */
 /* SPDX-License-Identifier: Apache-2.0 */
 
-#include "platform.h"
-
 #include <pbl/util/bits.h>
 
-#include <process_management/pebble_process_md.h>
-#include <process_management/process_manager.h>
+#include <pebble/applib/platform.h>
+#include <pebble/process_management/pebble_process_md.h>
+#include <pebble/process_management/process_manager.h>
 
 // PlatformFeature counts the bits of PebblePlatformFeature.
 #define ASSERT_SAME_BIT(feature, bit) \

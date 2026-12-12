@@ -1,16 +1,14 @@
 /* SPDX-FileCopyrightText: 2026 Core Devices LLC */
 /* SPDX-License-Identifier: Apache-2.0 */
 
-#include "backlight_service.h"
-
-#include "backlight_service_private.h"
-#include "event_service_client.h"
-
 #include <pbl/kernel/fatal.h>
 
-#include <core/events.h>
-#include <process_state/app_state/app_state.h>
-#include <process_state/worker_state/worker_state.h>
+#include <pebble/applib/backlight_service.h>
+#include <pebble/applib/backlight_service_private.h>
+#include <pebble/applib/event_service_client.h>
+#include <pebble/core/events.h>
+#include <pebble/process_state/app_state/app_state.h>
+#include <pebble/process_state/worker_state/worker_state.h>
 
 static BacklightServiceState *prv_get_state(void) {
   PebbleTask task = pebble_task_get_current();

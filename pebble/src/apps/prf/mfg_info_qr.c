@@ -8,19 +8,19 @@
 #include <pbl/util/size.h>
 #include <pbl/version.h>
 
-#include <applib/app.h>
-#include <applib/app_malloc.h>
-#include <applib/app_watch_info.h>
-#include <applib/ui/app_window_stack.h>
-#include <applib/ui/qr_code.h>
-#include <applib/ui/text_layer.h>
-#include <applib/ui/window.h>
-#include <mfg/mfg_info.h>
-#include <mfg/mfg_serials.h>
+#include <pebble/applib/app.h>
+#include <pebble/applib/app_malloc.h>
+#include <pebble/applib/app_watch_info.h>
+#include <pebble/applib/ui/app_window_stack.h>
+#include <pebble/applib/ui/qr_code.h>
+#include <pebble/applib/ui/text_layer.h>
+#include <pebble/applib/ui/window.h>
+#include <pebble/mfg/mfg_info.h>
+#include <pebble/mfg/mfg_serials.h>
+#include <pebble/process_management/pebble_process_md.h>
+#include <pebble/process_state/app_state/app_state.h>
 #include <pebble/services/battery/battery_state.h>
 #include <pebble/services/bluetooth/local_id.h>
-#include <process_management/pebble_process_md.h>
-#include <process_state/app_state/app_state.h>
 
 typedef struct {
   WatchInfoColor color;

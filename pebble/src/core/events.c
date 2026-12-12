@@ -1,8 +1,6 @@
 /* SPDX-FileCopyrightText: 2024 Google LLC */
 /* SPDX-License-Identifier: Apache-2.0 */
 
-#include "events.h"
-
 #include <stdint.h>
 #include <string.h>
 
@@ -14,10 +12,11 @@
 #include <pbl/kernel/poll.h>
 #include <pbl/logging/logging.h>
 
+#include <pebble/core/events.h>
 #include <pebble/services/app_outbox_service.h>
-#include <syscall/syscall.h>
-#include <system/die.h>
-#include <system/reboot_reason.h>
+#include <pebble/syscall/syscall.h>
+#include <pebble/system/die.h>
+#include <pebble/system/reboot_reason.h>
 
 #define MAX_KERNEL_EVENTS      32
 #define MAX_FROM_APP_EVENTS    10

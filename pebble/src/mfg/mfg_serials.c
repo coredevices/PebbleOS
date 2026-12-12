@@ -1,11 +1,11 @@
 /* SPDX-FileCopyrightText: 2024 Google LLC */
 /* SPDX-License-Identifier: Apache-2.0 */
 
-#include "mfg_serials.h"
-
 #include <string.h>
 
 #include <pbl/drivers/flash.h>
+
+#include <pebble/mfg/mfg_serials.h>
 
 // Cells of the user OTP area of the flash, named by the board's tree
 #define CELL_HW_VERSION  "hw-version"

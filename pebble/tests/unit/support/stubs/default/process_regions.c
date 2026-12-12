@@ -3,7 +3,7 @@
 
 #include <pbl/kernel/compiler.h>
 
-#include <process_management/process_regions.h>
+#include <pebble/process_management/process_regions.h>
 
 PBL_WEAK const struct pbl_mpu_region *process_region_app(void) {
   return nullptr;

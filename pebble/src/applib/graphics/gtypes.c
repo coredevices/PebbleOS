@@ -1,18 +1,16 @@
 /* SPDX-FileCopyrightText: 2024 Google LLC */
 /* SPDX-License-Identifier: Apache-2.0 */
 
-#include "gtypes.h"
-
-#include "gcontext.h"
-
 #include <stddef.h>
 
 #include <pbl/kernel/assert.h>
 #include <pbl/kernel/fatal.h>
 #include <pbl/util/math.h>
 
-#include <process_management/process_manager.h>
-#include <process_state/app_state/app_state.h>
+#include <pebble/applib/graphics/gcontext.h>
+#include <pebble/applib/graphics/gtypes.h>
+#include <pebble/process_management/process_manager.h>
+#include <pebble/process_state/app_state/app_state.h>
 
 bool gpoint_equal(const GPoint *const point_a, const GPoint *const point_b) {
   return (point_a->x == point_b->x && point_a->y == point_b->y);

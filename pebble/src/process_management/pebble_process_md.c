@@ -1,11 +1,10 @@
 /* SPDX-FileCopyrightText: 2024 Google LLC */
 /* SPDX-License-Identifier: Apache-2.0 */
 
-#include "pebble_process_md.h"
-
-#include "process_loader.h"
-
 #include <string.h>
+
+#include <pebble/process_management/pebble_process_md.h>
+#include <pebble/process_management/process_loader.h>
 
 //////////////////////
 // Md Field Accessors

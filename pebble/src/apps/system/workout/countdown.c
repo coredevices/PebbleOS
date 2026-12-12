@@ -4,19 +4,19 @@
 #include "countdown.h"
 
 #include "style.h"
-#include "utils.h"
 
-#include <applib/ui/animation_interpolate.h>
-#include <applib/ui/kino/kino_reel/transform.h>
-#include <applib/ui/kino/kino_reel/unfold.h>
-#include <applib/ui/ui.h>
+#include <pebble/applib/ui/animation_interpolate.h>
+#include <pebble/applib/ui/kino/kino_reel/transform.h>
+#include <pebble/applib/ui/kino/kino_reel/unfold.h>
+#include <pebble/applib/ui/ui.h>
+#include <pebble/apps/system/workout/utils.h>
 #ifdef CONFIG_TOUCH
-#include <applib/touch_service.h>
+#include <pebble/applib/touch_service.h>
 #endif
 #include <pbl/i18n/i18n.h>
 #include <pbl/util/size.h>
 
-#include <applib/app_malloc.h>
+#include <pebble/applib/app_malloc.h>
 #include <pebble/services/light.h>
 #include <resource/resource_ids.auto.h>
 

@@ -1,12 +1,11 @@
 /* SPDX-FileCopyrightText: 2024 Google LLC */
 /* SPDX-License-Identifier: Apache-2.0 */
 
-#include "quiet_time.h"
-
 #include <pbl/i18n/i18n.h>
 
-#include <applib/app.h>
-#include <applib/ui/action_toggle.h>
+#include <pebble/applib/app.h>
+#include <pebble/applib/ui/action_toggle.h>
+#include <pebble/apps/system/toggle/quiet_time.h>
 #include <pebble/services/notifications/do_not_disturb_toggle.h>
 
 static void prv_main(void) {

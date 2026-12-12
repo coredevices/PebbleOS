@@ -3,12 +3,11 @@
 
 #if defined(CONFIG_UI_DEBUG) && defined(CONFIG_SHELL)
 
-#include "ui.h"
-
 #include <pbl/shell/shell.h>
 
-#include <applib/ui/app_window_stack.h>
-#include <ui/modals/modal_manager.h>
+#include <pebble/applib/ui/app_window_stack.h>
+#include <pebble/applib/ui/ui.h>
+#include <pebble/ui/modals/modal_manager.h>
 
 extern void text_layer_update_proc(Layer *layer, GContext *ctx);
 extern void action_bar_update_proc(Layer *layer, GContext *ctx);

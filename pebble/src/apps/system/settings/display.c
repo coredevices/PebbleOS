@@ -3,9 +3,7 @@
 
 #include "display.h"
 
-#include "menu.h"
 #include "notifications_private.h"
-#include "option_menu.h"
 #include "window.h"
 
 #include <stdio.h>
@@ -17,14 +15,16 @@
 #include <pbl/util/math.h>
 #include <pbl/util/size.h>
 
-#include <applib/app_malloc.h>
-#include <applib/ui/ui.h>
+#include <pebble/applib/app_malloc.h>
+#include <pebble/applib/ui/ui.h>
+#include <pebble/apps/system/settings/menu.h>
+#include <pebble/apps/system/settings/option_menu.h>
+#include <pebble/process_state/app_state/app_state.h>
+#include <pebble/resource/language_pack.h>
 #include <pebble/services/language_pack.h>
 #include <pebble/services/light.h>
-#include <process_state/app_state/app_state.h>
-#include <resource/language_pack.h>
-#include <shell/prefs.h>
-#include <shell/system_theme.h>
+#include <pebble/shell/prefs.h>
+#include <pebble/shell/system_theme.h>
 
 // Forward decl so the parent menu can push the Backlight submenu.
 #ifdef CONFIG_BACKLIGHT

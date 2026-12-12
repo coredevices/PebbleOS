@@ -8,11 +8,11 @@
 #include <pbl/logging/logging.h>
 #include <pbl/util/list.h>
 
-#include <applib/app_message/app_message_internal.h>
+#include <pebble/applib/app_message/app_message_internal.h>
+#include <pebble/process_management/process_manager.h>
 #include <pebble/services/app_message/app_message_sender.h>
 #include <pebble/services/app_outbox_service.h>
-#include <process_management/process_manager.h>
-#include <syscall/syscall.h>
+#include <pebble/syscall/syscall.h>
 
 PBL_LOG_MODULE_DEFINE(service_app_outbox_service, CONFIG_SERVICE_APP_OUTBOX_SERVICE_LOG_LEVEL);
 

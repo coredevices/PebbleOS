@@ -6,10 +6,10 @@
 #include <pbl/settings/settings.h>
 #include <pbl/util/units.h>
 
-#include <core/events.h>
+#include <pebble/core/events.h>
+#include <pebble/process_management/app_install_types.h>
+#include <pebble/process_management/app_manager.h>
 #include <pebble/services/app_session.h>
-#include <process_management/app_install_types.h>
-#include <process_management/app_manager.h>
 
 #define APP_SESSION_CAPABILITIES_CACHE_FILENAME "/app_comm"
 

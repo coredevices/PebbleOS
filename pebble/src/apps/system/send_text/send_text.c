@@ -3,20 +3,20 @@
 
 #include "send_text.h"
 
-#include "prefs.h"
-
 #include <string.h>
 
 #include <pbl/i18n/i18n.h>
 #include <pbl/kernel/malloc.h>
 #include <pbl/logging/logging.h>
 
-#include <applib/app.h>
-#include <applib/app_exit_reason.h>
-#include <applib/app_malloc.h>
-#include <applib/ui/app_window_stack.h>
-#include <applib/ui/ui.h>
-#include <apps/system/timeline/peek_layer.h>
+#include <pebble/applib/app.h>
+#include <pebble/applib/app_exit_reason.h>
+#include <pebble/applib/app_malloc.h>
+#include <pebble/applib/ui/app_window_stack.h>
+#include <pebble/applib/ui/ui.h>
+#include <pebble/apps/system/send_text/prefs.h>
+#include <pebble/apps/system/timeline/peek_layer.h>
+#include <pebble/process_state/app_state/app_state.h>
 #include <pebble/services/blob_db/ios_notif_pref_db.h>
 #include <pebble/services/blob_db/watch_app_prefs_db.h>
 #include <pebble/services/contacts/contacts.h>
@@ -24,10 +24,9 @@
 #include <pebble/services/send_text_service.h>
 #include <pebble/services/timeline/timeline.h>
 #include <pebble/services/timeline/timeline_actions.h>
-#include <process_state/app_state/app_state.h>
+#include <pebble/shell/prefs.h>
+#include <pebble/shell/system_theme.h>
 #include <resource/resource_ids.auto.h>
-#include <shell/prefs.h>
-#include <shell/system_theme.h>
 
 #define SEND_TEXT_APP_HIGHLIGHT_COLOR PBL_IF_COLOR_ELSE(SMS_REPLY_COLOR, GColorBlack)
 

@@ -84,7 +84,8 @@ def cmd_app_registry(args):
 
     out = ["// @" + "generated -- DO NOT EDIT\n\n"]
     out.append('#include "system_app_ids.auto.h"\n')
-    out.append('#include "process_management/pebble_process_md.h"\n')
+    out.append('#include "pebble/process_management/app_install_manager.h"\n')
+    out.append('#include "pebble/process_management/pebble_process_md.h"\n')
     out.append('#include "resource/resource_ids.auto.h"\n\n')
     out.extend(
         f"extern const PebbleProcessMd *{entry['md_fn']}(void);\n"
@@ -131,7 +132,7 @@ def cmd_app_registry(args):
     # Apps the sources assume exist always need a define.
     default_app_enums = ["ALARMS", "MUSIC", "SETTINGS"]
     out = ["// @" + "generated -- DO NOT EDIT\n\n"]
-    out.append('#include "process_management/app_install_types.h"\n\n')
+    out.append('#include "pebble/process_management/app_install_types.h"\n\n')
     built = []
     for entry in system_apps + resource_apps:
         built.append(entry["enum"])

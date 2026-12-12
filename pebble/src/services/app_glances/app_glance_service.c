@@ -9,14 +9,14 @@
 #include <pbl/util/size.h>
 #include <pbl/util/uuid.h>
 
-#include <applib/app_glance.h>
-#include <applib/event_service_client.h>
-#include <core/events.h>
+#include <pebble/applib/app_glance.h>
+#include <pebble/applib/event_service_client.h>
+#include <pebble/core/events.h>
+#include <pebble/process_management/app_install_manager.h>
 #include <pebble/services/app_glances/app_glance_service.h>
 #include <pebble/services/blob_db/app_glance_db.h>
 #include <pebble/services/time.h>
-#include <process_management/app_install_manager.h>
-#include <syscall/syscall.h>
+#include <pebble/syscall/syscall.h>
 
 //! Return true to continue iteration and false to stop it.
 typedef bool (*SliceForEachCb)(AppGlanceSliceInternal *slice, void *context);

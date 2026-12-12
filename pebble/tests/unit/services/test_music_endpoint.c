@@ -6,9 +6,9 @@
 #include <pbl/pp/session.h>
 #include <pbl/util/size.h>
 
-#include <applib/graphics/gtypes.h>
-#include <core/events.h>
 #include <pbl_test.h>
+#include <pebble/applib/graphics/gtypes.h>
+#include <pebble/core/events.h>
 #include <pebble/services/music.h>
 #include <pebble/services/music_endpoint.h>
 #include <pebble/services/music_endpoint_types.h>

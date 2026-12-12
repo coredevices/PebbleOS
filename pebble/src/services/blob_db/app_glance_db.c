@@ -14,13 +14,13 @@
 #include <pbl/util/math.h>
 #include <pbl/util/units.h>
 
-#include <applib/app_glance.h>
-#include <core/events.h>
+#include <pebble/applib/app_glance.h>
+#include <pebble/core/events.h>
+#include <pebble/process_management/app_install_manager.h>
 #include <pebble/services/app_cache.h>
 #include <pebble/services/blob_db/app_glance_db.h>
 #include <pebble/services/blob_db/app_glance_db_private.h>
 #include <pebble/services/time.h>
-#include <process_management/app_install_manager.h>
 #include <resource/resource_ids.auto.h>
 
 PBL_LOG_MODULE_DECLARE(service_blob_db, CONFIG_SERVICE_BLOB_DB_LOG_LEVEL);

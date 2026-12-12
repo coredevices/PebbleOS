@@ -1,11 +1,10 @@
 /* SPDX-FileCopyrightText: 2024 Google LLC */
 /* SPDX-License-Identifier: Apache-2.0 */
 
-#include "app_window_click_glue.h"
-
-#include <applib/ui/click_internal.h>
-#include <applib/ui/window.h>
-#include <process_state/app_state/app_state.h>
+#include <pebble/applib/ui/app_window_click_glue.h>
+#include <pebble/applib/ui/click_internal.h>
+#include <pebble/applib/ui/window.h>
+#include <pebble/process_state/app_state/app_state.h>
 
 ////////////////////////////////////////////////
 // App + Click Recognizer + Window : Glue code

@@ -5,20 +5,18 @@
 #error "Use pebble/src/applib/compass_service_stub.c instead if we don't have a magnetometer"
 #endif
 
-#include "compass_service.h"
-
-#include "compass_service_private.h"
-
 #include <pbl/kernel/fatal.h>
 #include <pbl/util/trig.h>
 
-#include <applib/app_timer.h>
 #include <applib/applib_malloc.auto.h>
-#include <applib/event_service_client.h>
-#include <core/events.h>
-#include <core/system_applib_state.h>
-#include <process_state/app_state/app_state.h>
-#include <process_state/worker_state/worker_state.h>
+#include <pebble/applib/app_timer.h>
+#include <pebble/applib/compass_service.h>
+#include <pebble/applib/compass_service_private.h>
+#include <pebble/applib/event_service_client.h>
+#include <pebble/core/events.h>
+#include <pebble/core/system_applib_state.h>
+#include <pebble/process_state/app_state/app_state.h>
+#include <pebble/process_state/worker_state/worker_state.h>
 
 #define PEEK_TIMEOUT_MS 11 * 1000
 

@@ -3,9 +3,9 @@
 
 #include "warning_dialog.h"
 
-#include <applib/app_malloc.h>
-#include <applib/ui/dialogs/dialog.h>
-#include <applib/ui/dialogs/expandable_dialog.h>
+#include <pebble/applib/app_malloc.h>
+#include <pebble/applib/ui/dialogs/dialog.h>
+#include <pebble/applib/ui/dialogs/expandable_dialog.h>
 
 typedef struct WeatherAppWarningDialogData {
   WeatherAppWarningDialogDismissedCallback dismissed_cb;

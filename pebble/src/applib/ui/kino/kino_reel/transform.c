@@ -1,19 +1,18 @@
 /* SPDX-FileCopyrightText: 2024 Google LLC */
 /* SPDX-License-Identifier: Apache-2.0 */
 
-#include "transform.h"
-
 #include <pbl/util/math.h>
 #include <pbl/util/struct.h>
 
 #include <applib/applib_malloc.auto.h>
-#include <applib/graphics/gdraw_command_private.h>
-#include <applib/ui/animation.h>
-#include <applib/ui/animation_interpolate.h>
-#include <applib/ui/animation_timing.h>
-#include <applib/ui/kino/kino_reel.h>
-#include <applib/ui/kino/kino_reel_custom.h>
-#include <syscall/syscall.h>
+#include <pebble/applib/graphics/gdraw_command_private.h>
+#include <pebble/applib/ui/animation.h>
+#include <pebble/applib/ui/animation_interpolate.h>
+#include <pebble/applib/ui/animation_timing.h>
+#include <pebble/applib/ui/kino/kino_reel.h>
+#include <pebble/applib/ui/kino/kino_reel/transform.h>
+#include <pebble/applib/ui/kino/kino_reel_custom.h>
+#include <pebble/syscall/syscall.h>
 
 typedef struct {
   GRect layer_frame;

@@ -3,8 +3,8 @@
 
 #include <pbl/kernel/compiler.h>
 
-#include <applib/ui/content_indicator.h>
-#include <applib/ui/content_indicator_private.h>
+#include <pebble/applib/ui/content_indicator.h>
+#include <pebble/applib/ui/content_indicator_private.h>
 
 PBL_WEAK void content_indicator_init_buffer(ContentIndicatorsBuffer *content_indicators_buffer) {
 }

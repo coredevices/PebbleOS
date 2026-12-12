@@ -2,9 +2,9 @@
 /* SPDX-License-Identifier: Apache-2.0 */
 
 #pragma once
-#include <applib/ui/click.h>
-#include <applib/ui/layer.h>
-#include <applib/ui/property_animation.h>
+#include <pebble/applib/ui/click.h>
+#include <pebble/applib/ui/layer.h>
+#include <pebble/applib/ui/property_animation.h>
 #include <pebble/services/timeline/layout_layer.h>
 
 /**

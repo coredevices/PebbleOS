@@ -1,8 +1,6 @@
 /* SPDX-FileCopyrightText: 2024 Google LLC */
 /* SPDX-License-Identifier: Apache-2.0 */
 
-#include "phone_ui.h"
-
 #include "phone_formatting.h"
 
 #include <ctype.h>
@@ -22,18 +20,20 @@
 #include <pbl/util/trig.h>
 #include <pbl/util/units.h>
 
-#include <applib/fonts/fonts.h>
-#include <applib/ui/action_bar_layer.h>
-#include <applib/ui/action_bar_layer_private.h>
-#include <applib/ui/kino/kino_layer.h>
-#include <applib/ui/kino/kino_reel/morph_square.h>
-#include <applib/ui/kino/kino_reel/transform.h>
-#include <applib/ui/kino/kino_reel/unfold.h>
-#include <applib/ui/kino/kino_reel_pdci.h>
-#include <applib/ui/ui.h>
-#include <applib/ui/window_private.h>
-#include <applib/ui/window_stack.h>
-#include <core/event_loop.h>
+#include <pebble/applib/fonts/fonts.h>
+#include <pebble/applib/ui/action_bar_layer.h>
+#include <pebble/applib/ui/action_bar_layer_private.h>
+#include <pebble/applib/ui/kino/kino_layer.h>
+#include <pebble/applib/ui/kino/kino_reel/morph_square.h>
+#include <pebble/applib/ui/kino/kino_reel/transform.h>
+#include <pebble/applib/ui/kino/kino_reel/unfold.h>
+#include <pebble/applib/ui/kino/kino_reel_pdci.h>
+#include <pebble/applib/ui/ui.h>
+#include <pebble/applib/ui/window_private.h>
+#include <pebble/applib/ui/window_stack.h>
+#include <pebble/core/event_loop.h>
+#include <pebble/popups/notifications/notifications_presented_list.h>
+#include <pebble/popups/phone_ui.h>
 #include <pebble/services/blob_db/ios_notif_pref_db.h>
 #include <pebble/services/evented_timer.h>
 #include <pebble/services/light.h>
@@ -45,12 +45,11 @@
 #include <pebble/services/timeline/timeline_resources.h>
 #include <pebble/services/vibes/vibe_client.h>
 #include <pebble/services/vibes/vibe_score.h>
-#include <popups/notifications/notifications_presented_list.h>
+#include <pebble/shell/system_theme.h>
+#include <pebble/ui/modals/modal_manager.h>
+#include <pebble/ui/system_icons.h>
+#include <pebble/ui/system_ui.h>
 #include <resource/resource_ids.auto.h>
-#include <shell/system_theme.h>
-#include <ui/modals/modal_manager.h>
-#include <ui/system_icons.h>
-#include <ui/system_ui.h>
 
 #define DECLINE_DELAY_MS       2000
 #define SMS_REPLY_DELAY_MS     1200

@@ -8,15 +8,15 @@
 #include <pbl/util/byteorder.h>
 #include <pbl/util/math.h>
 
-#include <applib/app_malloc.h>
-#include <applib/app_message/app_message_internal.h>
 #include <fff.h>
 #include <pbl_test.h>
+#include <pebble/applib/app_malloc.h>
+#include <pebble/applib/app_message/app_message_internal.h>
+#include <pebble/process_management/app_install_manager.h>
 #include <pebble/services/app_message/app_message_sender.h>
 #include <pebble/services/app_outbox_service.h>
 #include <pebble/services/app_session.h>
 #include <pp/pp_private.h>
-#include <process_management/app_install_manager.h>
 
 extern const struct pbl_pp_send_job_api s_app_message_send_job_impl;
 

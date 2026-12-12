@@ -11,15 +11,15 @@
 #include <pbl/util/size.h>
 #include <pbl/util/units.h>
 
-#include <applib/app_malloc.h>
-#include <applib/pbl_std/pbl_std.h>
-#include <applib/platform.h>
-#include <applib/ui/kino/kino_reel.h>
-#include <apps/system/timeline/text_node.h>
+#include <pebble/applib/app_malloc.h>
+#include <pebble/applib/pbl_std/pbl_std.h>
+#include <pebble/applib/platform.h>
+#include <pebble/applib/ui/kino/kino_reel.h>
+#include <pebble/apps/system/timeline/text_node.h>
 #include <pebble/services/activity/health_util.h>
 #include <pebble/services/clock.h>
+#include <pebble/shell/system_theme.h>
 #include <resource/resource_ids.auto.h>
-#include <shell/system_theme.h>
 
 // Compile-time display offset calculations
 #define HEALTH_X_OFFSET ((PBL_DISPLAY_WIDTH - LEGACY_2X_DISP_COLS) / 2)

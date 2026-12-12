@@ -3,7 +3,7 @@
 
 #include "text_layer_flow.h"
 
-#include "scroll_layer.h"
+#include <pebble/applib/ui/scroll_layer.h>
 
 static bool prv_is_container_layer(const Layer *layer) {
   return scroll_layer_is_instance(layer);

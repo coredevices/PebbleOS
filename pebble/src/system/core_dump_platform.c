@@ -6,10 +6,10 @@
 #include <pbl/coredump/coredump.h>
 #include <pbl/util/build_id.h>
 
-#include <mfg/mfg_serials.h>
 #include <pebble/boot/bootbit.h>
-#include <system/reboot_reason.h>
-#include <system/version.h>
+#include <pebble/mfg/mfg_serials.h>
+#include <pebble/system/reboot_reason.h>
+#include <pebble/system/version.h>
 
 extern const ElfExternalNote TINTIN_BUILD_ID;
 

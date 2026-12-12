@@ -10,7 +10,7 @@
 #include <pebble/services/battery/battery_curve.h>
 #include <pebble/services/battery/battery_state.h>
 #ifdef CONFIG_SOC_QEMU_PEBBLE
-#include <debug/qemu/settings.h>
+#include "settings.h"
 #endif
 #endif
 #ifdef CONFIG_AUDIO_SIM_MIC
@@ -19,6 +19,8 @@
 #ifdef CONFIG_VIBE_SIM
 #include <pbl/drivers/vibe/sim.h>
 #endif
+
+#include "serial_private.h"
 
 #include <pbl/drivers/uart.h>
 #include <pbl/kernel/assert.h>
@@ -29,17 +31,16 @@
 #include <pbl/util/math.h>
 #include <pbl/util/size.h>
 
-#include <core/events.h>
-#include <core/pebble_tasks.h>
-#include <debug/qemu/serial.h>
-#include <debug/qemu/serial_private.h>
+#include <pebble/core/events.h>
+#include <pebble/core/pebble_tasks.h>
+#include <pebble/debug/qemu/serial.h>
+#include <pebble/popups/timeline/peek.h>
+#include <pebble/process_management/app_manager.h>
 #include <pebble/services/activity/activity.h>
 #include <pebble/services/activity/activity_private.h>
 #include <pebble/services/clock.h>
 #include <pebble/services/hrm/hrm_sim.h>
-#include <popups/timeline/peek.h>
-#include <process_management/app_manager.h>
-#include <shell/system_theme.h>
+#include <pebble/shell/system_theme.h>
 
 PBL_LOG_MODULE_DEFINE(qemu_serial, CONFIG_QEMU_SERIAL_LOG_LEVEL);
 

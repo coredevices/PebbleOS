@@ -1,13 +1,12 @@
 /* SPDX-FileCopyrightText: 2024 Google LLC */
 /* SPDX-License-Identifier: Apache-2.0 */
 
-#include "resource.h"
-
 #include <pbl/kernel/syscall.h>
 #include <pbl/logging/logging.h>
 
-#include <process_management/app_manager.h>
-#include <process_management/worker_manager.h>
+#include <pebble/process_management/app_manager.h>
+#include <pebble/process_management/worker_manager.h>
+#include <pebble/resource/resource.h>
 
 //! @file resource_syscalls.c
 //! The landing place for untrusted code to use resources.

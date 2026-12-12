@@ -17,12 +17,12 @@
 #include <pbl/util/list.h>
 #include <pbl/util/math.h>
 
-#include <core/events.h>
-#include <core/pebble_tasks.h>
+#include <pebble/core/events.h>
+#include <pebble/core/pebble_tasks.h>
 #include <pebble/services/accel_manager.h>
 #include <pebble/services/time.h>
 #include <pebble/services/vibe_pattern.h>
-#include <syscall/syscall.h>
+#include <pebble/syscall/syscall.h>
 
 PBL_LOG_MODULE_DEFINE(service_vibe_pattern, CONFIG_SERVICE_VIBE_PATTERN_LOG_LEVEL);
 

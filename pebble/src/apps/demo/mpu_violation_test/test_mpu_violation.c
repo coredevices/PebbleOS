@@ -10,16 +10,16 @@
 #include <pbl/kernel/mpu.h>
 #include <pbl/logging/logging.h>
 
-#include <applib/app.h>
-#include <applib/app_malloc.h>
-#include <applib/app_timer.h>
-#include <applib/ui/app_window_stack.h>
-#include <applib/ui/click.h>
-#include <applib/ui/text_layer.h>
-#include <applib/ui/window.h>
 #include <font_resource_keys.auto.h>
-#include <process_state/app_state/app_state.h>
-#include <syscall/syscall.h>
+#include <pebble/applib/app.h>
+#include <pebble/applib/app_malloc.h>
+#include <pebble/applib/app_timer.h>
+#include <pebble/applib/ui/app_window_stack.h>
+#include <pebble/applib/ui/click.h>
+#include <pebble/applib/ui/text_layer.h>
+#include <pebble/applib/ui/window.h>
+#include <pebble/process_state/app_state/app_state.h>
+#include <pebble/syscall/syscall.h>
 
 #ifdef CONFIG_SOC_QEMU_PEBBLE
 #include <pbl/devicetree/regs.h>

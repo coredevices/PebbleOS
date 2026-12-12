@@ -6,7 +6,7 @@
 #include <stdbool.h>
 #include <stdint.h>
 
-#include <core/pebble_tasks.h>
+#include <pebble/core/pebble_tasks.h>
 #include <pebble/services/audio_endpoint.h>
 
 struct PebbleCommSessionEvent;

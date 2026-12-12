@@ -1,18 +1,17 @@
 /* SPDX-FileCopyrightText: 2024 Google LLC */
 /* SPDX-License-Identifier: Apache-2.0 */
 
-#include "gdraw_command_transforms.h"
-
 #include <pbl/kernel/fatal.h>
 #include <pbl/util/math_fixed.h>
 #include <pbl/util/testing.h>
 #include <pbl/util/trig.h>
 
 #include <applib/applib_malloc.auto.h>
-#include <applib/graphics/gdraw_command_private.h>
-#include <applib/ui/animation.h>
-#include <applib/ui/animation_interpolate.h>
-#include <applib/ui/animation_timing.h>
+#include <pebble/applib/graphics/gdraw_command_private.h>
+#include <pebble/applib/graphics/gdraw_command_transforms.h>
+#include <pebble/applib/ui/animation.h>
+#include <pebble/applib/ui/animation_interpolate.h>
+#include <pebble/applib/ui/animation_timing.h>
 
 ////////////////////
 // scale

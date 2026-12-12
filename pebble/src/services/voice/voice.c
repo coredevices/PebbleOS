@@ -20,12 +20,12 @@
 #include <pbl/kernel/malloc.h>
 #include <pbl/util/uuid.h>
 
-#include <core/events.h>
+#include <pebble/core/events.h>
+#include <pebble/process_management/app_manager.h>
 #include <pebble/services/voice/transcription.h>
 #include <pebble/services/voice/voice.h>
 #include <pebble/services/voice/voice_speex.h>
 #include <pebble/services/voice_endpoint.h>
-#include <process_management/app_manager.h>
 
 PBL_LOG_MODULE_DEFINE(service_voice, CONFIG_SERVICE_VOICE_LOG_LEVEL);
 

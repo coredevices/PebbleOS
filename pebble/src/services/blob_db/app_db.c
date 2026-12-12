@@ -14,9 +14,9 @@
 #include <pbl/util/units.h>
 #include <pbl/util/uuid.h>
 
+#include <pebble/process_management/app_install_manager_private.h>
 #include <pebble/services/app_fetch_endpoint.h>
 #include <pebble/services/blob_db/app_db.h>
-#include <process_management/app_install_manager_private.h>
 
 #ifdef CONFIG_SERVICE_MIC_CAPTURE
 #include <pebble/services/mic_capture.h>

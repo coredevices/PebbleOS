@@ -1,15 +1,14 @@
 /* SPDX-FileCopyrightText: 2026 Core Devices LLC */
 /* SPDX-License-Identifier: Apache-2.0 */
 
-#include "date_selection_window.h"
-
 #include <stdio.h>
 
 #include <pbl/util/time.h>
 
-#include <applib/ui/option_menu_window.h>
+#include <pebble/applib/ui/date_selection_window.h>
+#include <pebble/applib/ui/option_menu_window.h>
 #include <pebble/services/clock.h>
-#include <shell/system_theme.h>
+#include <pebble/shell/system_theme.h>
 
 // ---------------------------------------------------------------------------
 // Layout configuration

@@ -6,9 +6,9 @@
 #include <pbl/shell/shell.h>
 #include <pbl/util/size.h>
 
-#include <applib/ui/recognizer/touch_nav.h>
+#include <pebble/applib/ui/recognizer/touch_nav.h>
 #include <pebble/services/touch/touch_nav_service.h>
-#include <ui/modals/modal_manager.h>
+#include <pebble/ui/modals/modal_manager.h>
 
 static int prv_cmd_nav_enable(const struct pbl_shell *sh, size_t argc, char **argv) {
   touch_nav_set_enabled(true);

@@ -1,19 +1,18 @@
 /* SPDX-FileCopyrightText: 2024 Google LLC */
 /* SPDX-License-Identifier: Apache-2.0 */
 
-#include "app.h"
-
 #include <pbl/logging/logging.h>
 #include <pbl/mcu/fpu.h>
 #include <pbl/profiler/profiler.h>
 
-#include <applib/ui/app_window_stack.h>
-#include <applib/ui/layer.h>
-#include <applib/ui/window_private.h>
-#include <applib/ui/window_stack.h>
-#include <core/events.h>
-#include <process_state/app_state/app_state.h>
-#include <syscall/syscall.h>
+#include <pebble/applib/app.h>
+#include <pebble/applib/ui/app_window_stack.h>
+#include <pebble/applib/ui/layer.h>
+#include <pebble/applib/ui/window_private.h>
+#include <pebble/applib/ui/window_stack.h>
+#include <pebble/core/events.h>
+#include <pebble/process_state/app_state/app_state.h>
+#include <pebble/syscall/syscall.h>
 
 PBL_PROFILER_NODE_DEFINE(render_app);
 

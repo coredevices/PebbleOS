@@ -3,7 +3,7 @@
 
 #pragma once
 
-#include <core/events.h>
+#include <pebble/core/events.h>
 
 void fake_event_init(void);
 

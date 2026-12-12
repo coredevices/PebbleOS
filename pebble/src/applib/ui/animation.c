@@ -1,10 +1,6 @@
 /* SPDX-FileCopyrightText: 2024 Google LLC */
 /* SPDX-License-Identifier: Apache-2.0 */
 
-#include "animation_private.h"
-#include "animation_timing.h"
-#include "property_animation_private.h"
-
 #include <string.h>
 
 #include <pbl/kernel/assert.h>
@@ -15,13 +11,16 @@
 #include <pbl/logging/logging.h>
 #include <pbl/util/math.h>
 
-#include <applib/app_logging.h>
 #include <applib/applib_malloc.auto.h>
-#include <applib/legacy2/ui/animation_legacy2.h>
-#include <applib/legacy2/ui/animation_private_legacy2.h>
-#include <core/system_applib_state.h>
+#include <pebble/applib/app_logging.h>
+#include <pebble/applib/legacy2/ui/animation_legacy2.h>
+#include <pebble/applib/legacy2/ui/animation_private_legacy2.h>
+#include <pebble/applib/ui/animation_private.h>
+#include <pebble/applib/ui/animation_timing.h>
+#include <pebble/applib/ui/property_animation_private.h>
+#include <pebble/core/system_applib_state.h>
+#include <pebble/process_state/app_state/app_state.h>
 #include <pebble/services/animation_service.h>
-#include <process_state/app_state/app_state.h>
 
 #ifdef CONFIG_SHELL
 #include <pbl/shell/shell.h>

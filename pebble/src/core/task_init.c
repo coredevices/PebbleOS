@@ -1,12 +1,12 @@
 /* SPDX-FileCopyrightText: 2024 Google LLC */
 /* SPDX-License-Identifier: Apache-2.0 */
 
-#include "task_init.h"
-
 #include <stdlib.h>
 
 #include <pbl/drivers/rng.h>
 #include <pbl/kernel/time.h>
+
+#include <pebble/core/task_init.h>
 
 void task_init(void) {
   uint32_t seed;

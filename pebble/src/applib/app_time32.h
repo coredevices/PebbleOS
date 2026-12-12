@@ -8,7 +8,7 @@
 
 #include <pbl/util/time.h>
 
-#include <syscall/syscall.h>
+#include <pebble/syscall/syscall.h>
 
 //! Widen a time an app passed in, relative to the current time.
 static inline time_t app_time_from_time32(pbl_time32_t t) {

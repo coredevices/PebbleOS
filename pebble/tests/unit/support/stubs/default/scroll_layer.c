@@ -3,7 +3,7 @@
 
 #include <pbl/kernel/compiler.h>
 
-#include <applib/ui/scroll_layer.h>
+#include <pebble/applib/ui/scroll_layer.h>
 
 bool PBL_WEAK scroll_layer_is_instance(const Layer *layer) {
   return false;

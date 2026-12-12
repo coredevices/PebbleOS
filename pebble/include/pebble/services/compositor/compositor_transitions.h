@@ -14,7 +14,7 @@
 #include <pebble/services/compositor/default/compositor_port_hole_transitions.h>
 #include <pebble/services/compositor/default/compositor_round_flip_transitions.h>
 #endif
-#include <applib/graphics/gdraw_command_sequence.h>
+#include <pebble/applib/graphics/gdraw_command_sequence.h>
 #include <pebble/services/compositor/default/compositor_peek_transitions.h>
 
 /**

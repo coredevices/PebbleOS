@@ -4,19 +4,19 @@
 #include "themes.h"
 
 #include "dark_mode_menu.h"
-#include "menu.h"
-#include "option_menu.h"
 #include "window.h"
 
 #include <pbl/i18n/i18n.h>
 #include <pbl/logging/logging.h>
 #include <pbl/util/size.h>
 
-#include <applib/app_malloc.h>
-#include <applib/graphics/gtypes.h>
-#include <applib/ui/dialogs/expandable_dialog.h>
-#include <applib/ui/menu_layer.h>
-#include <shell/prefs.h>
+#include <pebble/applib/app_malloc.h>
+#include <pebble/applib/graphics/gtypes.h>
+#include <pebble/applib/ui/dialogs/expandable_dialog.h>
+#include <pebble/applib/ui/menu_layer.h>
+#include <pebble/apps/system/settings/menu.h>
+#include <pebble/apps/system/settings/option_menu.h>
+#include <pebble/shell/prefs.h>
 
 #define DEFAULT_THEME_HIGHLIGHT_COLOR GColorVividCerulean
 

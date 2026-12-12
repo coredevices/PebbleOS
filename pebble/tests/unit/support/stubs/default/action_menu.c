@@ -3,8 +3,8 @@
 
 #include <pbl/kernel/compiler.h>
 
-#include <applib/ui/action_menu_hierarchy.h>
-#include <applib/ui/action_menu_window.h>
+#include <pebble/applib/ui/action_menu_hierarchy.h>
+#include <pebble/applib/ui/action_menu_window.h>
 
 PBL_WEAK void *action_menu_get_context(ActionMenu *action_menu) {
   return nullptr;

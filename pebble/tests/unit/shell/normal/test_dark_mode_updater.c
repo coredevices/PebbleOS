@@ -3,10 +3,10 @@
 
 #include <pbl/kernel/time.h>
 
-#include <core/events.h>
 #include <pbl_test.h>
+#include <pebble/core/events.h>
+#include <pebble/shell/prefs.h>
 #include <shell/normal/dark_mode_updater.h>
-#include <shell/prefs.h>
 
 // Fakes
 ////////////////////////////////////////////////////////////////

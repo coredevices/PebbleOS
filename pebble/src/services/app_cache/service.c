@@ -17,16 +17,16 @@
 #include <pbl/util/math.h>
 #include <pbl/util/units.h>
 
-#include <core/events.h>
-#include <core/pebble_tasks.h>
+#include <pebble/core/events.h>
+#include <pebble/core/pebble_tasks.h>
+#include <pebble/process_management/app_manager.h>
+#include <pebble/process_management/worker_manager.h>
 #include <pebble/services/app_cache.h>
 #include <pebble/services/process_management/app_file.h>
 #include <pebble/services/process_management/app_storage.h>
-#include <process_management/app_manager.h>
-#include <process_management/worker_manager.h>
-#include <shell/normal/quick_launch.h>
-#include <shell/normal/watchface.h>
-#include <shell/prefs.h>
+#include <pebble/shell/normal/quick_launch.h>
+#include <pebble/shell/normal/watchface.h>
+#include <pebble/shell/prefs.h>
 
 PBL_LOG_MODULE_DEFINE(service_app_cache, CONFIG_SERVICE_APP_CACHE_LOG_LEVEL);
 

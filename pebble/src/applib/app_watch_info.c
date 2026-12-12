@@ -1,13 +1,12 @@
 /* SPDX-FileCopyrightText: 2024 Google LLC */
 /* SPDX-License-Identifier: Apache-2.0 */
 
-#include "app_watch_info.h"
-
 #include <pbl/kernel/syscall.h>
 #include <pbl/version.h>
 
-#include <mfg/mfg_info.h>
-#include <system/version.h>
+#include <pebble/applib/app_watch_info.h>
+#include <pebble/mfg/mfg_info.h>
+#include <pebble/system/version.h>
 
 PBL_SYSCALL(WatchInfoColor, sys_watch_info_get_color) {
   return mfg_info_get_watch_color();

@@ -3,7 +3,7 @@
 
 #pragma once
 
-#include <applib/fonts/codepoint.h>
+#include <pebble/applib/fonts/codepoint.h>
 #include <resource/resource_ids.auto.h>
 
 /**

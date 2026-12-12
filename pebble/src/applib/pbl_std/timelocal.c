@@ -25,11 +25,11 @@
  * SUCH DAMAGE.
  */
 
-#include "timelocal.h"
-
 #include <stddef.h>
 
 #include <pbl/i18n/i18n.h>
+
+#include <pebble/applib/pbl_std/timelocal.h>
 
 #define LCTIME_SIZE (sizeof(struct lc_time_T) / sizeof(char *))
 

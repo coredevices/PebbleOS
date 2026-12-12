@@ -13,36 +13,36 @@
 
 // --- UI framework (umbrella: window, layer, text/bitmap/menu/scroll layers,
 //     animation, click, app_window_stack, vibes, ...) ---
-#include <applib/ui/app_window_stack.h>
-#include <applib/ui/ui.h>
-#include <applib/ui/window_stack.h>
+#include <pebble/applib/ui/app_window_stack.h>
+#include <pebble/applib/ui/ui.h>
+#include <pebble/applib/ui/window_stack.h>
 
 // --- Graphics ---
-#include <applib/graphics/gbitmap_png.h>
-#include <applib/graphics/gdraw_command_frame.h>
-#include <applib/graphics/gdraw_command_image.h>
-#include <applib/graphics/graphics.h>
-#include <applib/graphics/text.h>
+#include <pebble/applib/graphics/gbitmap_png.h>
+#include <pebble/applib/graphics/gdraw_command_frame.h>
+#include <pebble/applib/graphics/gdraw_command_image.h>
+#include <pebble/applib/graphics/graphics.h>
+#include <pebble/applib/graphics/text.h>
 
 // --- Fonts ---
 
 // --- App services / timers / events ---
-#include <applib/app.h>
-#include <applib/pbl_std/pbl_std.h> // pbl_override_localtime
-#include <applib/preferred_content_size.h>
+#include <pebble/applib/app.h>
+#include <pebble/applib/pbl_std/pbl_std.h> // pbl_override_localtime
+#include <pebble/applib/preferred_content_size.h>
 
 // --- Touch (firmware applib app-facing touch service: TouchEvent{type,x,y}) ---
-#include <applib/touch_service.h>
+#include <pebble/applib/touch_service.h>
 
 // --- Persistent storage ---
-#include <applib/persist.h>
+#include <pebble/applib/persist.h>
 
 // --- Process / app state / heap ---
-#include <applib/app_malloc.h>
-#include <process_state/app_state/app_state.h>
+#include <pebble/applib/app_malloc.h>
+#include <pebble/process_state/app_state/app_state.h>
 
 // --- Resources (real generated ids; replaces the stored-app pinned header) ---
-#include <applib/applib_resource.h> // app-facing ResHandle resource API
+#include <pebble/applib/applib_resource.h> // app-facing ResHandle resource API
 #include <resource/resource_ids.auto.h>
 
 // NOTE: the firmware weather headers (weather_service.h / weather_types.h /
@@ -58,7 +58,7 @@
 #include <pbl/util/trig.h> // sin_lookup / cos_lookup / TRIG_MAX_ANGLE / TRIG_MAX_RATIO
 
 #include <pebble/services/clock.h>
-#include <shell/system_theme.h>
+#include <pebble/shell/system_theme.h>
 
 // --- Window-stack call-site shims: the SDK names map 1:1 to the app-window
 //     variants firmware apps must use. ---

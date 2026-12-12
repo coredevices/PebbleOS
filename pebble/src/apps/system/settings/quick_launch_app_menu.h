@@ -3,8 +3,8 @@
 
 #pragma once
 
-#include <applib/ui/window.h>
-#include <shell/normal/quick_launch.h>
+#include <pebble/applib/ui/window.h>
+#include <pebble/shell/normal/quick_launch.h>
 
 typedef enum QuickLaunchMenuCategory {
   //! Entries that are only visible in Quick Launch, e.g. the system toggles.

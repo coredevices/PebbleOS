@@ -9,7 +9,8 @@
 #include <pbl/util/units.h>
 #include <pbl/util/uuid.h>
 
-#include <core/events.h>
+#include <pebble/core/events.h>
+#include <pebble/process_management/app_install_manager.h>
 #include <pebble/services/app_cache.h>
 #include <pebble/services/blob_db/api.h>
 #include <pebble/services/blob_db/pin_db.h>
@@ -18,7 +19,6 @@
 #include <pebble/services/blob_db/sync_util.h>
 #include <pebble/services/blob_db/timeline_item_storage.h>
 #include <pebble/services/timeline/timeline.h>
-#include <process_management/app_install_manager.h>
 
 PBL_LOG_MODULE_DECLARE(service_blob_db, CONFIG_SERVICE_BLOB_DB_LOG_LEVEL);
 

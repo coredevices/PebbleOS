@@ -5,7 +5,7 @@
 
 components:
   - name: freebsd-timelocal
-    paths: [src/applib/pbl_std/timelocal.c, src/applib/pbl_std/timelocal.h]
+    paths: [src/applib/pbl_std/timelocal.c, include/pebble/applib/pbl_std/timelocal.h]
     supplier: The FreeBSD Project
     description: locale time formatting tables from FreeBSD libc
     license: BSD-2-Clause

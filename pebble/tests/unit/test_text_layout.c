@@ -6,11 +6,11 @@
 #include <pbl/util/iterator.h>
 #include <pbl/util/utf8_string.h>
 
-#include <applib/graphics/framebuffer.h>
-#include <applib/graphics/graphics.h>
-#include <applib/graphics/text.h>
-#include <applib/graphics/text_layout_private.h>
 #include <pbl_test.h>
+#include <pebble/applib/graphics/framebuffer.h>
+#include <pebble/applib/graphics/graphics.h>
+#include <pebble/applib/graphics/text.h>
+#include <pebble/applib/graphics/text_layout_private.h>
 #include <stubs_text_resources.h>
 
 ///////////////////////////////////////////////////////////
@@ -344,7 +344,7 @@ PBL_TEST(text_layout, get_default_flow_data) {
   pbl_test_assert_eq(data2->paging.page_on_screen.size_h, 0);
 }
 
-#include <applib/legacy2/ui/text_layer_legacy2.h>
+#include <pebble/applib/legacy2/ui/text_layer_legacy2.h>
 PBL_TEST(text_layout, delta) {
   GContext gcontext = (GContext){};
   GFont font = (GFont){};

@@ -1,9 +1,8 @@
 /* SPDX-FileCopyrightText: 2024 Google LLC */
 /* SPDX-License-Identifier: Apache-2.0 */
 
-#include "path_layer.h"
-
-#include <applib/graphics/graphics.h>
+#include <pebble/applib/graphics/graphics.h>
+#include <pebble/applib/ui/path_layer.h>
 
 void path_layer_update_proc(Layer *layer, GContext *ctx) {
   PathLayer *path_layer = (PathLayer *)layer;

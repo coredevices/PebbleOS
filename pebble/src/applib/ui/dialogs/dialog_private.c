@@ -1,20 +1,19 @@
 /* SPDX-FileCopyrightText: 2024 Google LLC */
 /* SPDX-License-Identifier: Apache-2.0 */
 
-#include "dialog_private.h"
-
 #include <pbl/kernel/assert.h>
 
-#include <applib/app_timer.h>
 #include <applib/applib_malloc.auto.h>
-#include <applib/ui/dialogs/dialog.h>
-#include <applib/ui/kino/kino_reel/scale_segmented.h>
-#include <applib/ui/kino/kino_reel/transform.h>
-#include <applib/ui/vibes.h>
-#include <applib/ui/window_stack.h>
-#include <process_state/app_state/app_state.h>
+#include <pebble/applib/app_timer.h>
+#include <pebble/applib/ui/dialogs/dialog.h>
+#include <pebble/applib/ui/dialogs/dialog_private.h>
+#include <pebble/applib/ui/kino/kino_reel/scale_segmented.h>
+#include <pebble/applib/ui/kino/kino_reel/transform.h>
+#include <pebble/applib/ui/vibes.h>
+#include <pebble/applib/ui/window_stack.h>
+#include <pebble/process_state/app_state/app_state.h>
+#include <pebble/shell/system_theme.h>
 #include <resource/resource_ids.auto.h>
-#include <shell/system_theme.h>
 
 static void prv_app_timer_callback(void *context) {
   Dialog *dialog = context;

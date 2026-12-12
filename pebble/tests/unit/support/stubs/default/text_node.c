@@ -3,7 +3,7 @@
 
 #include <pbl/kernel/compiler.h>
 
-#include <apps/system/timeline/text_node.h>
+#include <pebble/apps/system/timeline/text_node.h>
 
 PBL_WEAK void graphics_text_node_destroy(GTextNode *node) {
 }

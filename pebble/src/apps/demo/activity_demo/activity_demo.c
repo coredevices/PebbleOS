@@ -14,20 +14,20 @@
 #include <pbl/util/trig.h>
 #include <pbl/util/units.h>
 
-#include <applib/app.h>
-#include <applib/app_logging.h>
-#include <applib/app_malloc.h>
-#include <applib/fonts/fonts.h>
-#include <applib/health_service.h>
-#include <applib/persist.h>
-#include <applib/ui/dialogs/expandable_dialog.h>
-#include <applib/ui/ui.h>
-#include <apps/system_app_ids.h>
+#include <pebble/applib/app.h>
+#include <pebble/applib/app_logging.h>
+#include <pebble/applib/app_malloc.h>
+#include <pebble/applib/fonts/fonts.h>
+#include <pebble/applib/health_service.h>
+#include <pebble/applib/persist.h>
+#include <pebble/applib/ui/dialogs/expandable_dialog.h>
+#include <pebble/applib/ui/ui.h>
+#include <pebble/apps/system_app_ids.h>
+#include <pebble/process_state/app_state/app_state.h>
 #include <pebble/services/activity/activity_algorithm.h>
 #include <pebble/services/activity/activity_insights.h>
 #include <pebble/services/data_logging/data_logging_service.h>
-#include <process_state/app_state/app_state.h>
-#include <shell/prefs.h>
+#include <pebble/shell/prefs.h>
 
 #define CURRENT_STEP_AVG 500
 #define DAILY_STEP_AVG   1000

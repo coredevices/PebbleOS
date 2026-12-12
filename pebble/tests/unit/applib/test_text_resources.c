@@ -8,11 +8,11 @@
 #include <pbl/util/math.h>
 #include <pbl/util/size.h>
 
-#include <applib/graphics/text_resources.h>
-#include <resource/language_pack.h>
-#include <resource/resource.h>
+#include <pebble/applib/graphics/text_resources.h>
+#include <pebble/resource/language_pack.h>
+#include <pebble/resource/resource.h>
+#include <pebble/resource/system_resource.h>
 #include <resource/resource_ids.auto.h>
-#include <resource/system_resource.h>
 
 // Fakes
 #include <fake_app_manager.h>

@@ -1,15 +1,14 @@
 /* SPDX-FileCopyrightText: 2024 Google LLC */
 /* SPDX-License-Identifier: Apache-2.0 */
 
-#include "debug.h"
-
 #include <pbl/analytics/analytics.h>
 #include <pbl/coredump/coredump.h>
 #include <pbl/logging/logging.h>
 
-#include <core/event_loop.h>
-#include <popups/crashed_ui.h>
-#include <system/reboot_reason.h>
+#include <pebble/core/event_loop.h>
+#include <pebble/debug/debug.h>
+#include <pebble/popups/crashed_ui.h>
+#include <pebble/system/reboot_reason.h>
 
 static RebootReasonCode s_last_reboot_reason_code = RebootReasonCode_Unknown;
 RebootReasonCode reboot_reason_get_last_reboot_reason(void) {

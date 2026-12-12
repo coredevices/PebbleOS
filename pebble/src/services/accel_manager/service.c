@@ -23,11 +23,11 @@
 #include <pbl/util/list.h>
 #include <pbl/util/math.h>
 
-#include <core/events.h>
+#include <pebble/core/events.h>
 #include <pebble/services/event_service.h>
 #include <pebble/services/imu/units.h>
 #include <pebble/services/vibe_pattern.h>
-#include <syscall/syscall.h>
+#include <pebble/syscall/syscall.h>
 
 PBL_LOG_MODULE_DEFINE(service_accel_manager, CONFIG_SERVICE_ACCEL_MANAGER_LOG_LEVEL);
 

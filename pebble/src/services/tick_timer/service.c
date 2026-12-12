@@ -8,9 +8,9 @@
 #include <pbl/kernel/work.h>
 #include <pbl/logging/logging.h>
 
-#include <core/events.h>
+#include <pebble/core/events.h>
 #include <pebble/services/tick_timer.h>
-#include <syscall/syscall.h>
+#include <pebble/syscall/syscall.h>
 
 PBL_LOG_MODULE_DEFINE(service_tick_timer, CONFIG_SERVICE_TICK_TIMER_LOG_LEVEL);
 

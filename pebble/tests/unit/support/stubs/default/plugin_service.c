@@ -3,7 +3,7 @@
 
 #include <pbl/kernel/compiler.h>
 
-#include <applib/plugin_service_private.h>
+#include <pebble/applib/plugin_service_private.h>
 
 PBL_WEAK void plugin_service_state_init(PluginServiceState *state) {
 }

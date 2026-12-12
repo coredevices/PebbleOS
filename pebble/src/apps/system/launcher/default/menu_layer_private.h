@@ -5,8 +5,8 @@
 
 #include <pbl/util/math.h>
 
-#include <applib/platform.h>
-#include <shell/system_theme_style.h>
+#include <pebble/applib/platform.h>
+#include <pebble/shell/system_theme_style.h>
 
 #if PBL_RECT
 #define LAUNCHER_MENU_LAYER_NUM_VISIBLE_ROWS \

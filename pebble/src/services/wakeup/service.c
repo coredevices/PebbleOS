@@ -15,16 +15,16 @@
 #include <pbl/util/math.h>
 #include <pbl/util/units.h>
 
-#include <core/event_loop.h>
+#include <pebble/core/event_loop.h>
+#include <pebble/popups/wakeup_ui.h>
+#include <pebble/process_management/app_install_manager.h>
+#include <pebble/process_management/app_manager.h>
 #include <pebble/services/clock.h>
 #include <pebble/services/event_service.h>
 #include <pebble/services/stationary.h>
 #include <pebble/services/time.h>
 #include <pebble/services/wakeup.h>
-#include <popups/wakeup_ui.h>
-#include <process_management/app_install_manager.h>
-#include <process_management/app_manager.h>
-#include <syscall/syscall.h>
+#include <pebble/syscall/syscall.h>
 
 PBL_LOG_MODULE_DEFINE(service_wakeup, CONFIG_SERVICE_WAKEUP_LOG_LEVEL);
 

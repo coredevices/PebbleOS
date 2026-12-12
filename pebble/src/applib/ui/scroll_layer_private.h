@@ -3,10 +3,10 @@
 
 #pragma once
 
-#include "scroll_layer.h"
+#include <pebble/applib/ui/scroll_layer.h>
 
 #ifdef CONFIG_TOUCH
-#include <applib/ui/recognizer/swipe.h>
+#include <pebble/applib/ui/recognizer/swipe.h>
 
 //! Settle to a touch page boundary with a timed ease-out animation.
 void scroll_layer_touch_settle(ScrollLayer *scroll_layer, GPoint offset, uint32_t duration_ms);

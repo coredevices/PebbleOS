@@ -3,7 +3,7 @@
 
 #pragma once
 
-#include <apps/system/launcher/launcher.h>
+#include <pebble/apps/system/launcher/launcher.h>
 #include <pebble/services/compositor/compositor.h>
 
 /**

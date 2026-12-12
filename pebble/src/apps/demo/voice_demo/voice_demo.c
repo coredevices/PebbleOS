@@ -5,15 +5,15 @@
 
 #include <pbl/kernel/time.h>
 
-#include <applib/app.h>
-#include <applib/app_logging.h>
-#include <applib/app_malloc.h>
-#include <applib/fonts/fonts.h>
-#include <applib/ui/app_window_stack.h>
-#include <applib/ui/text_layer.h>
-#include <applib/ui/window.h>
-#include <applib/voice/dictation_session.h>
-#include <process_state/app_state/app_state.h>
+#include <pebble/applib/app.h>
+#include <pebble/applib/app_logging.h>
+#include <pebble/applib/app_malloc.h>
+#include <pebble/applib/fonts/fonts.h>
+#include <pebble/applib/ui/app_window_stack.h>
+#include <pebble/applib/ui/text_layer.h>
+#include <pebble/applib/ui/window.h>
+#include <pebble/applib/voice/dictation_session.h>
+#include <pebble/process_state/app_state/app_state.h>
 
 #define TRANSCRIPTION_BUFFER_SIZE 512
 #define MARGIN                    8

@@ -2,27 +2,27 @@
 /* SPDX-License-Identifier: Apache-2.0 */
 
 // clang-format off
-#include "system_resource.h"
+#include <pebble/resource/system_resource.h>
 
 #include <pbl/kernel/mutex.h>
 #include <pbl/logging/logging.h>
 #include <pbl/util/size.h>
 #include <pbl/fs/fs.h>
 
-#include <applib/fonts/fonts.h>
-#include <applib/graphics/text_resources.h>
-#include <core/event_loop.h>
-#include <process_management/process_regions.h>
+#include <pebble/applib/fonts/fonts.h>
+#include <pebble/applib/graphics/text_resources.h>
+#include <pebble/core/event_loop.h>
+#include <pebble/process_management/process_regions.h>
 #include <pbl/kernel/irq.h>
 #include <pbl/kernel/mpu.h>
 #include <pbl/kernel/malloc.h>
-#include <system/fw_reset.h>
-#include <resource/resource.h>
-#include <resource/language_pack.h>
+#include <pebble/system/fw_reset.h>
+#include <pebble/resource/resource.h>
+#include <pebble/resource/language_pack.h>
 #include <resource/resource_ids.auto.h>
-#include <resource/resource_storage.h>
+#include <pebble/resource/resource_storage.h>
 #include <resource/resource_version.auto.h>
-#include <shell/prefs.h>
+#include <pebble/shell/prefs.h>
 #include <font_resource_table.auto.h>
 #include <pbl/kernel/syscall.h>
 #include <pbl/kernel/assert.h>

@@ -1,11 +1,6 @@
 /* SPDX-FileCopyrightText: 2024 Google LLC */
 /* SPDX-License-Identifier: Apache-2.0 */
 
-#include "resource_storage_file.h"
-
-#include "language_pack.h"
-#include "resource_storage_impl.h"
-
 #include <errno.h>
 #include <stdint.h>
 
@@ -16,6 +11,9 @@
 #include <pbl/logging/logging.h>
 #include <pbl/util/math.h>
 
+#include <pebble/resource/language_pack.h>
+#include <pebble/resource/resource_storage_file.h>
+#include <pebble/resource/resource_storage_impl.h>
 #include <resource/resource_ids.auto.h>
 
 extern const FileResourceData g_file_resource_stores[];

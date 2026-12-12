@@ -12,7 +12,7 @@
 #include <pbl/pp/session.h>
 #include <pbl/util/testing.h>
 
-#include <core/pebble_tasks.h>
+#include <pebble/core/pebble_tasks.h>
 #include <pebble/services/blob_db/api.h>
 #include <pebble/services/blob_db/endpoint_private.h>
 #include <pebble/services/blob_db/settings_blob_db.h>

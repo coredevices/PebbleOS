@@ -12,12 +12,12 @@
 #include <pbl/pp/session.h>
 #include <pbl/util/byteorder.h>
 
-#include <applib/ui/dialogs/dialog.h>
-#include <applib/ui/dialogs/simple_dialog.h>
-#include <core/event_loop.h>
+#include <pebble/applib/ui/dialogs/dialog.h>
+#include <pebble/applib/ui/dialogs/simple_dialog.h>
+#include <pebble/core/event_loop.h>
 #include <pebble/services/accel_manager.h>
 #include <pebble/services/battery/battery_charger.h>
-#include <ui/modals/modal_manager.h>
+#include <pebble/ui/modals/modal_manager.h>
 
 PBL_LOG_MODULE_DEFINE(service_ping, CONFIG_SERVICE_PING_LOG_LEVEL);
 

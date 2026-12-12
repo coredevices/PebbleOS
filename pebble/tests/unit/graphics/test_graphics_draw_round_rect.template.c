@@ -1,11 +1,11 @@
 /* SPDX-FileCopyrightText: 2024 Google LLC */
 /* SPDX-License-Identifier: Apache-2.0 */
 
-#include <applib/graphics/graphics.h>
-#include <applib/graphics/framebuffer.h>
+#include <pebble/applib/graphics/graphics.h>
+#include <pebble/applib/graphics/framebuffer.h>
 
-#include <applib/ui/window_private.h>
-#include <applib/ui/layer.h>
+#include <pebble/applib/ui/window_private.h>
+#include <pebble/applib/ui/layer.h>
 
 #include <pbl/util/math.h>
 #include "util.h"

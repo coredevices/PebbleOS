@@ -5,13 +5,13 @@
 
 #include <stdio.h>
 
-#include <applib/graphics/framebuffer.h>
-#include <applib/graphics/graphics.h>
-#include <applib/graphics/graphics_private.h>
-#include <applib/graphics/graphics_private_raw.h>
-#include <applib/ui/layer.h>
-#include <applib/ui/window_private.h>
 #include <pbl_test.h>
+#include <pebble/applib/graphics/framebuffer.h>
+#include <pebble/applib/graphics/graphics.h>
+#include <pebble/applib/graphics/graphics_private.h>
+#include <pebble/applib/graphics/graphics_private_raw.h>
+#include <pebble/applib/ui/layer.h>
+#include <pebble/applib/ui/window_private.h>
 
 // Helper Functions
 ////////////////////////////////////

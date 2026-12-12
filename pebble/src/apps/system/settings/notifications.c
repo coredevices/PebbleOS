@@ -1,9 +1,7 @@
 /* SPDX-FileCopyrightText: 2024 Google LLC */
 /* SPDX-License-Identifier: Apache-2.0 */
 
-#include "menu.h"
 #include "notifications_private.h"
-#include "option_menu.h"
 #include "window.h"
 
 #include <pbl/i18n/i18n.h>
@@ -12,12 +10,14 @@
 #include <pbl/util/size.h>
 #include <pbl/util/units.h>
 
-#include <applib/app_malloc.h>
-#include <applib/event_service_client.h>
-#include <applib/ui/action_menu_window_private.h>
-#include <applib/ui/app_window_stack.h>
-#include <applib/ui/option_menu_window.h>
-#include <applib/ui/ui.h>
+#include <pebble/applib/app_malloc.h>
+#include <pebble/applib/event_service_client.h>
+#include <pebble/applib/ui/action_menu_window_private.h>
+#include <pebble/applib/ui/app_window_stack.h>
+#include <pebble/applib/ui/option_menu_window.h>
+#include <pebble/applib/ui/ui.h>
+#include <pebble/apps/system/settings/menu.h>
+#include <pebble/apps/system/settings/option_menu.h>
 #include <pebble/services/notifications/alerts_preferences_private.h>
 #include <pebble/services/notifications/alerts_private.h>
 #include <pebble/services/timeline/notification_layout.h>

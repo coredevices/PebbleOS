@@ -3,8 +3,8 @@
 
 #include <pbl/kernel/compiler.h>
 
-#include <applib/platform.h>
-#include <process_management/process_manager.h>
+#include <pebble/applib/platform.h>
+#include <pebble/process_management/process_manager.h>
 
 const PebbleProcessMd *PBL_WEAK sys_process_manager_get_current_process_md(void) {
   return nullptr;

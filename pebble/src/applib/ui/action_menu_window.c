@@ -1,17 +1,16 @@
 /* SPDX-FileCopyrightText: 2024 Google LLC */
 /* SPDX-License-Identifier: Apache-2.0 */
 
-#include "action_menu_window.h"
-
 #include "action_menu_theme.h"
-#include "action_menu_window_private.h"
 
 #include <applib/applib_malloc.auto.h>
-#include <applib/ui/status_bar_layer.h>
-#include <applib/ui/window.h>
-#include <applib/ui/window_stack.h>
-#include <process_state/app_state/app_state.h>
-#include <shell/system_theme.h>
+#include <pebble/applib/ui/action_menu_window.h>
+#include <pebble/applib/ui/action_menu_window_private.h>
+#include <pebble/applib/ui/status_bar_layer.h>
+#include <pebble/applib/ui/window.h>
+#include <pebble/applib/ui/window_stack.h>
+#include <pebble/process_state/app_state/app_state.h>
+#include <pebble/shell/system_theme.h>
 
 static const int IN_OUT_ANIMATION_DURATION = 200;
 

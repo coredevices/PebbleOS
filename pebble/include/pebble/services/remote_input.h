@@ -8,7 +8,7 @@
 
 #include <pbl/pp/session.h>
 
-#include <applib/ui/click.h>
+#include <pebble/applib/ui/click.h>
 
 //! Result of an injected input request. Doubles as the status byte of the
 //! remote input endpoint's ack.

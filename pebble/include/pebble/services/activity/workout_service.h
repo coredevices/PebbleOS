@@ -6,7 +6,7 @@
 #include "activity.h"
 #include "hr_util.h"
 
-#include <core/events.h>
+#include <pebble/core/events.h>
 
 /**
  * @defgroup services_activity_workout_service Workout service

@@ -1,23 +1,24 @@
 /* SPDX-FileCopyrightText: 2024 Google LLC */
 /* SPDX-License-Identifier: Apache-2.0 */
 
+#include "mfg_test_result.h"
+
 #include <pbl/drivers/display.h>
 #include <pbl/util/size.h>
 
-#include <applib/app.h>
-#include <applib/app_malloc.h>
-#include <applib/graphics/graphics.h>
-#include <applib/graphics/text.h>
-#include <applib/tick_timer_service.h>
-#include <applib/ui/app_window_stack.h>
-#include <applib/ui/dialogs/confirmation_dialog.h>
-#include <applib/ui/window.h>
-#include <apps/prf/mfg_test_result.h>
-#include <core/event_loop.h>
-#include <mfg/mfg_mode/mfg_factory_mode.h>
-#include <process_management/app_manager.h>
-#include <process_management/pebble_process_md.h>
-#include <process_state/app_state/app_state.h>
+#include <pebble/applib/app.h>
+#include <pebble/applib/app_malloc.h>
+#include <pebble/applib/graphics/graphics.h>
+#include <pebble/applib/graphics/text.h>
+#include <pebble/applib/tick_timer_service.h>
+#include <pebble/applib/ui/app_window_stack.h>
+#include <pebble/applib/ui/dialogs/confirmation_dialog.h>
+#include <pebble/applib/ui/window.h>
+#include <pebble/core/event_loop.h>
+#include <pebble/mfg/mfg_mode/mfg_factory_mode.h>
+#include <pebble/process_management/app_manager.h>
+#include <pebble/process_management/pebble_process_md.h>
+#include <pebble/process_state/app_state/app_state.h>
 
 typedef enum {
   TestPattern_Crosshair,

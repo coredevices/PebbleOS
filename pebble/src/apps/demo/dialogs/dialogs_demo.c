@@ -9,22 +9,22 @@
 #include <pbl/i18n/i18n.h>
 #include <pbl/util/size.h>
 
-#include <applib/app.h>
-#include <applib/app_malloc.h>
-#include <applib/graphics/gdraw_command_image.h>
-#include <applib/graphics/gdraw_command_transforms.h>
-#include <applib/ui/app_window_stack.h>
-#include <applib/ui/dialogs/actionable_dialog.h>
-#include <applib/ui/dialogs/dialog.h>
-#include <applib/ui/dialogs/expandable_dialog.h>
-#include <applib/ui/dialogs/simple_dialog.h>
-#include <applib/ui/preferred_durations.h>
-#include <applib/ui/window.h>
-#include <applib/voice/transcription_dialog.h>
-#include <process_management/app_menu_data_source.h>
-#include <process_state/app_state/app_state.h>
+#include <pebble/applib/app.h>
+#include <pebble/applib/app_malloc.h>
+#include <pebble/applib/graphics/gdraw_command_image.h>
+#include <pebble/applib/graphics/gdraw_command_transforms.h>
+#include <pebble/applib/ui/app_window_stack.h>
+#include <pebble/applib/ui/dialogs/actionable_dialog.h>
+#include <pebble/applib/ui/dialogs/dialog.h>
+#include <pebble/applib/ui/dialogs/expandable_dialog.h>
+#include <pebble/applib/ui/dialogs/simple_dialog.h>
+#include <pebble/applib/ui/preferred_durations.h>
+#include <pebble/applib/ui/window.h>
+#include <pebble/applib/voice/transcription_dialog.h>
+#include <pebble/process_management/app_menu_data_source.h>
+#include <pebble/process_state/app_state/app_state.h>
+#include <pebble/shell/normal/watchface.h>
 #include <resource/resource_ids.auto.h>
-#include <shell/normal/watchface.h>
 
 typedef struct DialogsData {
   Window window;

@@ -1,32 +1,31 @@
 /* SPDX-FileCopyrightText: 2024 Google LLC */
 /* SPDX-License-Identifier: Apache-2.0 */
 
-#include "modal_manager.h"
-
 #include <pbl/kernel/assert.h>
 #include <pbl/kernel/fatal.h>
 #include <pbl/kernel/malloc.h>
 #include <pbl/kernel/sem.h>
 #include <pbl/profiler/profiler.h>
 
-#include <applib/touch_service.h>
-#include <applib/touch_service_private.h>
-#include <applib/ui/app_window_click_glue.h>
-#include <applib/ui/click_internal.h>
-#include <applib/ui/recognizer/recognizer_list.h>
-#include <applib/ui/recognizer/recognizer_manager.h>
-#include <applib/ui/recognizer/touch_nav.h>
-#include <applib/ui/window.h>
-#include <applib/ui/window_private.h>
-#include <applib/ui/window_stack.h>
-#include <applib/ui/window_stack_animation.h>
-#include <applib/ui/window_stack_private.h>
-#include <core/event_loop.h>
-#include <core/events.h>
+#include <pebble/applib/touch_service.h>
+#include <pebble/applib/touch_service_private.h>
+#include <pebble/applib/ui/app_window_click_glue.h>
+#include <pebble/applib/ui/click_internal.h>
+#include <pebble/applib/ui/recognizer/recognizer_list.h>
+#include <pebble/applib/ui/recognizer/recognizer_manager.h>
+#include <pebble/applib/ui/recognizer/touch_nav.h>
+#include <pebble/applib/ui/window.h>
+#include <pebble/applib/ui/window_private.h>
+#include <pebble/applib/ui/window_stack.h>
+#include <pebble/applib/ui/window_stack_animation.h>
+#include <pebble/applib/ui/window_stack_private.h>
+#include <pebble/core/event_loop.h>
+#include <pebble/core/events.h>
+#include <pebble/process_state/app_state/app_state.h>
 #include <pebble/services/compositor/compositor_transitions.h>
-#include <process_state/app_state/app_state.h>
-#include <shell/normal/app_idle_timeout.h>
-#include <shell/normal/watchface.h>
+#include <pebble/shell/normal/app_idle_timeout.h>
+#include <pebble/shell/normal/watchface.h>
+#include <pebble/ui/modals/modal_manager.h>
 
 #ifdef CONFIG_SHELL
 #include <pbl/shell/shell.h>

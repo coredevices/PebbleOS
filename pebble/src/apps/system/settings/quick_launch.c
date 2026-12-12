@@ -7,25 +7,24 @@
 //! This file is also responsible for saving / storing the uuid of each quicklaunch app as well as
 //! whether or not the quicklaunch app is enabled.
 
-#include "quick_launch.h"
-
-#include "menu.h"
-#include "option_menu.h"
 #include "quick_launch_app_menu.h"
-#include "quick_launch_setup_menu.h"
 #include "window.h"
 
 #include <pbl/i18n/i18n.h>
 #include <pbl/kernel/assert.h>
 
-#include <applib/app_launch_button.h>
-#include <applib/app_launch_reason.h>
-#include <applib/app_malloc.h>
-#include <applib/ui/window_stack.h>
-#include <process_management/app_install_manager.h>
-#include <process_management/app_menu_data_source.h>
+#include <pebble/applib/app_launch_button.h>
+#include <pebble/applib/app_launch_reason.h>
+#include <pebble/applib/app_malloc.h>
+#include <pebble/applib/ui/window_stack.h>
+#include <pebble/apps/system/settings/menu.h>
+#include <pebble/apps/system/settings/option_menu.h>
+#include <pebble/apps/system/settings/quick_launch.h>
+#include <pebble/apps/system/settings/quick_launch_setup_menu.h>
+#include <pebble/process_management/app_install_manager.h>
+#include <pebble/process_management/app_menu_data_source.h>
+#include <pebble/shell/normal/quick_launch.h>
 #include <resource/resource_ids.auto.h>
-#include <shell/normal/quick_launch.h>
 
 #define NUM_ROWS (NUM_BUTTONS + 2) // 4 hold buttons + 2 tap buttons (up and down)
 

@@ -5,7 +5,7 @@
 
 #include <stddef.h>
 
-#include <process_management/app_install_types.h>
+#include <pebble/process_management/app_install_types.h>
 
 /**
  * @defgroup services_process_management_app_file App files

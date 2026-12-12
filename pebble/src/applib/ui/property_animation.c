@@ -1,18 +1,17 @@
 /* SPDX-FileCopyrightText: 2024 Google LLC */
 /* SPDX-License-Identifier: Apache-2.0 */
 
-#include "animation_interpolate.h"
-#include "animation_private.h"
-#include "animation_timing.h"
-#include "layer.h"
-#include "property_animation_private.h"
-
 #include <pbl/kernel/assert.h>
 #include <pbl/util/size.h>
 
-#include <applib/app_logging.h>
 #include <applib/applib_malloc.auto.h>
-#include <applib/legacy2/ui/property_animation_legacy2.h>
+#include <pebble/applib/app_logging.h>
+#include <pebble/applib/legacy2/ui/property_animation_legacy2.h>
+#include <pebble/applib/ui/animation_interpolate.h>
+#include <pebble/applib/ui/animation_private.h>
+#include <pebble/applib/ui/animation_timing.h>
+#include <pebble/applib/ui/layer.h>
+#include <pebble/applib/ui/property_animation_private.h>
 
 /////////////////////
 // Property Animation

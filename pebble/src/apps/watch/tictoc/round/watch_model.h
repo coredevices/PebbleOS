@@ -3,8 +3,8 @@
 
 #pragma once
 
-#include <applib/fonts/fonts.h>
-#include <applib/graphics/gtypes.h>
+#include <pebble/applib/fonts/fonts.h>
+#include <pebble/applib/graphics/gtypes.h>
 
 #ifdef CONFIG_PLATFORM_GABBRO
 

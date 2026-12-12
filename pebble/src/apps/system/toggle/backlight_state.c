@@ -5,10 +5,10 @@
 
 #include <pbl/i18n/i18n.h>
 
-#include <applib/app.h>
-#include <applib/ui/action_toggle.h>
+#include <pebble/applib/app.h>
+#include <pebble/applib/ui/action_toggle.h>
 #include <pebble/services/light.h>
-#include <shell/prefs.h>
+#include <pebble/shell/prefs.h>
 
 static bool prv_get_state(void *context) {
   return backlight_is_enabled();

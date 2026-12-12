@@ -3,20 +3,19 @@
 
 #include "activity_tracker.h"
 
-#include "menu.h"
-
 #include <pbl/i18n/i18n.h>
 
-#include <applib/app_malloc.h>
-#include <applib/app_timer.h>
-#include <applib/ui/kino/kino_reel.h>
-#include <applib/ui/option_menu_window.h>
-#include <applib/ui/ui.h>
-#include <applib/ui/window.h>
-#include <popups/switch_worker_ui.h>
-#include <process_management/app_menu_data_source.h>
-#include <process_management/worker_manager.h>
-#include <process_state/app_state/app_state.h>
+#include <pebble/applib/app_malloc.h>
+#include <pebble/applib/app_timer.h>
+#include <pebble/applib/ui/kino/kino_reel.h>
+#include <pebble/applib/ui/option_menu_window.h>
+#include <pebble/applib/ui/ui.h>
+#include <pebble/applib/ui/window.h>
+#include <pebble/apps/system/settings/menu.h>
+#include <pebble/popups/switch_worker_ui.h>
+#include <pebble/process_management/app_menu_data_source.h>
+#include <pebble/process_management/worker_manager.h>
+#include <pebble/process_state/app_state/app_state.h>
 
 typedef struct SettingsActivityTrackerData {
   OptionMenu option_menu;

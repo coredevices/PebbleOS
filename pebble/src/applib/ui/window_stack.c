@@ -1,24 +1,22 @@
 /* SPDX-FileCopyrightText: 2024 Google LLC */
 /* SPDX-License-Identifier: Apache-2.0 */
 
-#include "window_stack.h"
-
-#include "app_window_click_glue.h"
-#include "window_manager.h"
-#include "window_private.h"
-#include "window_stack_animation.h"
-#include "window_stack_private.h"
-
 #include <pbl/kernel/assert.h>
 #include <pbl/kernel/malloc.h>
 #include <pbl/logging/logging.h>
 #include <pbl/util/struct.h>
 
 #include <applib/applib_malloc.auto.h>
-#include <applib/ui/recognizer/recognizer_manager.h>
+#include <pebble/applib/ui/app_window_click_glue.h>
+#include <pebble/applib/ui/recognizer/recognizer_manager.h>
+#include <pebble/applib/ui/window_manager.h>
+#include <pebble/applib/ui/window_private.h>
+#include <pebble/applib/ui/window_stack.h>
+#include <pebble/applib/ui/window_stack_animation.h>
+#include <pebble/applib/ui/window_stack_private.h>
+#include <pebble/process_state/app_state/app_state.h>
 #include <pebble/services/compositor/compositor.h>
-#include <process_state/app_state/app_state.h>
-#include <syscall/syscall.h>
+#include <pebble/syscall/syscall.h>
 
 // Private API
 ////////////////////////////////////

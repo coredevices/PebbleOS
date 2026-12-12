@@ -1,30 +1,31 @@
 /* SPDX-FileCopyrightText: 2024 Google LLC */
 /* SPDX-License-Identifier: Apache-2.0 */
 
+#include "mfg_adv.h"
+#include "mfg_info_qr.h"
+#include "mfg_test_aging.h"
+#include "mfg_test_menu.h"
+#include "mfg_utilities.h"
+
 #include <stdio.h>
 #include <string.h>
 
 #include <pbl/kernel/reboot.h>
 #include <pbl/util/size.h>
 
-#include <applib/app.h>
-#include <applib/app_malloc.h>
-#include <applib/battery_state_service.h>
-#include <applib/ui/dialogs/confirmation_dialog.h>
-#include <applib/ui/ui.h>
-#include <applib/ui/window_private.h>
-#include <apps/prf/mfg_adv.h>
-#include <apps/prf/mfg_info_qr.h>
-#include <apps/prf/mfg_test_aging.h>
-#include <apps/prf/mfg_test_menu.h>
-#include <apps/prf/mfg_utilities.h>
-#include <core/event_loop.h>
-#include <mfg/mfg_info.h>
-#include <mfg/mfg_serials.h>
+#include <pebble/applib/app.h>
+#include <pebble/applib/app_malloc.h>
+#include <pebble/applib/battery_state_service.h>
+#include <pebble/applib/ui/dialogs/confirmation_dialog.h>
+#include <pebble/applib/ui/ui.h>
+#include <pebble/applib/ui/window_private.h>
 #include <pebble/boot/bootbit.h>
+#include <pebble/core/event_loop.h>
+#include <pebble/mfg/mfg_info.h>
+#include <pebble/mfg/mfg_serials.h>
+#include <pebble/process_management/app_manager.h>
+#include <pebble/process_state/app_state/app_state.h>
 #include <pebble/services/bluetooth/pairability.h>
-#include <process_management/app_manager.h>
-#include <process_state/app_state/app_state.h>
 
 // "XXXXXX - 100%"
 #define DEVICE_INFO_SUBTITLE_SIZE (MFG_SERIAL_NUMBER_SIZE + 8)

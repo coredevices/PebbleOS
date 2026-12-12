@@ -3,9 +3,9 @@
 
 #include "util.h"
 
-#include <applib/graphics/framebuffer.h>
-#include <applib/graphics/graphics.h>
 #include <pbl_test.h>
+#include <pebble/applib/graphics/framebuffer.h>
+#include <pebble/applib/graphics/graphics.h>
 
 // Helper Functions
 ////////////////////////////////////

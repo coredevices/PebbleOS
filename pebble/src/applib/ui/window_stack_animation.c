@@ -1,11 +1,11 @@
 /* SPDX-FileCopyrightText: 2024 Google LLC */
 /* SPDX-License-Identifier: Apache-2.0 */
 
-#include "window_stack_animation.h"
-
-#include "window_stack.h"
 #include "window_stack_animation_rect.h"
 #include "window_stack_animation_round.h"
+
+#include <pebble/applib/ui/window_stack.h>
+#include <pebble/applib/ui/window_stack_animation.h>
 
 void window_transition_context_appearance_call_all(WindowTransitioningContext *ctx) {
   window_transition_context_disappear(ctx);

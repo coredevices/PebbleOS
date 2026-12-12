@@ -219,7 +219,6 @@ def parse_file(
         "-std=c23",
         f"-I{root_dir}/include",
         f"-I{root_dir}/subsys",
-        f"-I{root_dir}/pebble/src",
         f"-I{root_dir}/pebble/include",
         f"-I{root_dir}/boards",
         f"-I{root_dir}/third_party/upng/upng",

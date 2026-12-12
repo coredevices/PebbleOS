@@ -8,8 +8,8 @@
 #include <pbl/kernel/assert.h>
 #include <pbl/kernel/time.h>
 
-#include <applib/event_service_client.h>
-#include <core/events.h>
+#include <pebble/applib/event_service_client.h>
+#include <pebble/core/events.h>
 #include <pebble/services/activity/activity.h>
 #include <pebble/services/alarms/alarm.h>
 #include <pebble/services/app_cache.h>
@@ -38,7 +38,7 @@
 #ifdef CONFIG_SERVICE_WEATHER
 #include <pebble/services/weather/weather_service.h>
 #endif
-#include <process_management/app_install_manager.h> // FIXME: This should really be in services/
+#include <pebble/process_management/app_install_manager.h> // FIXME: This should really be in services/
 
 #ifdef CONFIG_ORIENTATION_MANAGER
 #include <pebble/services/orientation_manager.h>

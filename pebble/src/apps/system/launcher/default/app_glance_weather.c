@@ -12,12 +12,12 @@
 #include <pbl/kernel/compiler.h>
 #include <pbl/util/struct.h>
 
-#include <applib/app_malloc.h>
-#include <core/events.h>
+#include <pebble/applib/app_malloc.h>
+#include <pebble/core/events.h>
+#include <pebble/process_management/app_install_manager.h>
 #include <pebble/services/timeline/timeline_resources.h>
 #include <pebble/services/weather/weather_service.h>
 #include <pebble/services/weather/weather_types.h>
-#include <process_management/app_install_manager.h>
 #include <resource/resource_ids.auto.h>
 
 // Max size of the temperature and phrase displayed together

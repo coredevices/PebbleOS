@@ -23,13 +23,13 @@
 #include <pbl/util/time.h>
 #include <pbl/util/units.h>
 
-#include <core/events.h>
+#include <pebble/core/events.h>
 #include <pebble/services/alarms/alarm.h>
 #include <pebble/services/clock.h>
 #include <pebble/services/time.h>
 #include <pebble/services/timezone_database.h>
-#include <shell/prefs.h>
-#include <syscall/syscall.h>
+#include <pebble/shell/prefs.h>
+#include <pebble/syscall/syscall.h>
 
 #ifdef CONFIG_SERVICE_NOTIFICATIONS
 #include <pebble/services/notifications/alerts.h>

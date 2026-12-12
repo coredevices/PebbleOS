@@ -62,7 +62,6 @@ target_include_directories(pdc2png PRIVATE
   ${PBL_BASE}/kernel/arch/posix/include
   ${PBL_BASE}/subsys
   ${PBL_BASE}/pebble/include
-  ${PBL_BASE}/pebble/src
 )
 
 # pdc2png resolves pbi2png against its own directory, so it gets a copy.

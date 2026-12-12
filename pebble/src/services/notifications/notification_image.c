@@ -6,7 +6,7 @@
 #include <pbl/kernel/mutex.h>
 #include <pbl/util/size.h>
 
-#include <applib/graphics/gtypes.h>
+#include <pebble/applib/graphics/gtypes.h>
 #include <pebble/services/imaging.h>
 #include <pebble/services/notifications/notification_image.h>
 

@@ -1,8 +1,6 @@
 /* SPDX-FileCopyrightText: 2024 Google LLC */
 /* SPDX-License-Identifier: Apache-2.0 */
 
-#include "text_layer.h"
-
 #include "text_layer_flow.h"
 
 #include <stddef.h>
@@ -11,14 +9,15 @@
 #include <pbl/kernel/assert.h>
 #include <pbl/logging/logging.h>
 
-#include <applib/app_logging.h>
 #include <applib/applib_malloc.auto.h>
-#include <applib/fonts/fonts.h>
-#include <applib/graphics/graphics.h>
-#include <applib/graphics/gtypes.h>
-#include <applib/preferred_content_size.h>
-#include <process_state/app_state/app_state.h>
-#include <shell/system_theme.h>
+#include <pebble/applib/app_logging.h>
+#include <pebble/applib/fonts/fonts.h>
+#include <pebble/applib/graphics/graphics.h>
+#include <pebble/applib/graphics/gtypes.h>
+#include <pebble/applib/preferred_content_size.h>
+#include <pebble/applib/ui/text_layer.h>
+#include <pebble/process_state/app_state/app_state.h>
+#include <pebble/shell/system_theme.h>
 
 static GTextLayoutCacheRef prv_text_layer_get_cache_handle(TextLayer *text_layer) {
   PBL_ASSERTN(text_layer);

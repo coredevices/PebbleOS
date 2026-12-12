@@ -1,18 +1,16 @@
 /* SPDX-FileCopyrightText: 2024 Google LLC */
 /* SPDX-License-Identifier: Apache-2.0 */
 
-#include "plugin_service.h"
-
-#include "event_service_client.h"
-#include "plugin_service_private.h"
-
 #include <pbl/kernel/assert.h>
 #include <pbl/logging/logging.h>
 
 #include <applib/applib_malloc.auto.h>
-#include <process_state/app_state/app_state.h>
-#include <process_state/worker_state/worker_state.h>
-#include <syscall/syscall.h>
+#include <pebble/applib/event_service_client.h>
+#include <pebble/applib/plugin_service.h>
+#include <pebble/applib/plugin_service_private.h>
+#include <pebble/process_state/app_state/app_state.h>
+#include <pebble/process_state/worker_state/worker_state.h>
+#include <pebble/syscall/syscall.h>
 
 // ---------------------------------------------------------------------------------------------------------------
 // Get our state variables

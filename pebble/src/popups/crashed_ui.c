@@ -1,23 +1,22 @@
 /* SPDX-FileCopyrightText: 2024 Google LLC */
 /* SPDX-License-Identifier: Apache-2.0 */
 
-#include "crashed_ui.h"
-
 #include <stdio.h>
 
 #include <pbl/i18n/i18n.h>
 #include <pbl/kernel/malloc.h>
 
-#include <applib/ui/dialogs/actionable_dialog.h>
-#include <applib/ui/dialogs/dialog.h>
-#include <applib/ui/dialogs/expandable_dialog.h>
-#include <core/event_loop.h>
+#include <pebble/applib/ui/dialogs/actionable_dialog.h>
+#include <pebble/applib/ui/dialogs/dialog.h>
+#include <pebble/applib/ui/dialogs/expandable_dialog.h>
+#include <pebble/core/event_loop.h>
+#include <pebble/popups/crashed_ui.h>
+#include <pebble/process_management/app_install_manager.h>
+#include <pebble/process_management/app_manager.h>
+#include <pebble/process_management/worker_manager.h>
 #include <pebble/services/light.h>
-#include <process_management/app_install_manager.h>
-#include <process_management/app_manager.h>
-#include <process_management/worker_manager.h>
+#include <pebble/ui/modals/modal_manager.h>
 #include <resource/resource_ids.auto.h>
-#include <ui/modals/modal_manager.h>
 
 typedef struct {
   ActionableDialog *actionable_dialog;

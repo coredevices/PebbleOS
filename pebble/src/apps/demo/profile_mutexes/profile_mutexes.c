@@ -5,10 +5,10 @@
 #include <pbl/logging/logging.h>
 #include <pbl/profiler/profiler.h>
 
-#include <applib/app.h>
-#include <applib/ui/app_window_stack.h>
-#include <applib/ui/window.h>
-#include <applib/ui/window_stack.h>
+#include <pebble/applib/app.h>
+#include <pebble/applib/ui/app_window_stack.h>
+#include <pebble/applib/ui/window.h>
+#include <pebble/applib/ui/window_stack.h>
 #include <profile_mutexes.h>
 
 static Window *window;

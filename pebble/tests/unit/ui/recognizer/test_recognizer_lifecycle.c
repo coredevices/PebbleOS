@@ -3,15 +3,15 @@
 
 #include <string.h>
 
-#include <applib/ui/layer.h>
-#include <applib/ui/recognizer/recognizer.h>
-#include <applib/ui/recognizer/recognizer_manager.h>
 #include <applib/ui/recognizer/recognizer_private.h>
-#include <applib/ui/window.h>
-#include <applib/ui/window_manager.h>
-#include <applib/ui/window_private.h>
 #include <pbl_test.h>
-#include <shell/system_theme.h>
+#include <pebble/applib/ui/layer.h>
+#include <pebble/applib/ui/recognizer/recognizer.h>
+#include <pebble/applib/ui/recognizer/recognizer_manager.h>
+#include <pebble/applib/ui/window.h>
+#include <pebble/applib/ui/window_manager.h>
+#include <pebble/applib/ui/window_private.h>
+#include <pebble/shell/system_theme.h>
 
 // Stubs
 #include <stubs_app_state.h>

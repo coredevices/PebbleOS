@@ -11,21 +11,21 @@
 #include <pbl/i18n/i18n.h>
 #include <pbl/util/units.h>
 
-#include <applib/app.h>
-#include <applib/app_malloc.h>
-#include <applib/graphics/gtypes.h>
-#include <applib/ui/app_window_stack.h>
-#include <applib/ui/dialogs/dialog.h>
-#include <applib/ui/dialogs/expandable_dialog.h>
-#include <applib/ui/dialogs/simple_dialog.h>
-#include <applib/ui/preferred_durations.h>
-#include <applib/ui/ui.h>
+#include <pebble/applib/app.h>
+#include <pebble/applib/app_malloc.h>
+#include <pebble/applib/graphics/gtypes.h>
+#include <pebble/applib/ui/app_window_stack.h>
+#include <pebble/applib/ui/dialogs/dialog.h>
+#include <pebble/applib/ui/dialogs/expandable_dialog.h>
+#include <pebble/applib/ui/dialogs/simple_dialog.h>
+#include <pebble/applib/ui/preferred_durations.h>
+#include <pebble/applib/ui/ui.h>
+#include <pebble/process_state/app_state/app_state.h>
 #include <pebble/services/alarms/alarm.h>
 #include <pebble/services/clock.h>
 #include <pebble/services/timeline/timeline.h>
-#include <process_state/app_state/app_state.h>
+#include <pebble/shell/prefs.h>
 #include <resource/resource_ids.auto.h>
-#include <shell/prefs.h>
 
 // Alarms app versions
 // 0: Initial version or never opened

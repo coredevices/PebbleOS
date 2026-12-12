@@ -1,8 +1,8 @@
 /* SPDX-FileCopyrightText: 2024 Google LLC */
 /* SPDX-License-Identifier: Apache-2.0 */
 
-#include <applib/ui/scroll_layer.h>
 #include <pbl_test.h>
+#include <pebble/applib/ui/scroll_layer.h>
 
 // Stubs
 ////////////////////////////////////

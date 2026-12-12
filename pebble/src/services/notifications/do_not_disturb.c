@@ -12,13 +12,14 @@
 #include <pbl/util/time.h>
 #include <pbl/util/units.h>
 
-#include <applib/ui/action_toggle.h>
-#include <applib/ui/app_window_stack.h>
-#include <applib/ui/dialogs/actionable_dialog.h>
-#include <applib/ui/dialogs/dialog.h>
-#include <applib/ui/dialogs/expandable_dialog.h>
-#include <applib/ui/window_manager.h>
-#include <core/events.h>
+#include <pebble/applib/ui/action_toggle.h>
+#include <pebble/applib/ui/app_window_stack.h>
+#include <pebble/applib/ui/dialogs/actionable_dialog.h>
+#include <pebble/applib/ui/dialogs/dialog.h>
+#include <pebble/applib/ui/dialogs/expandable_dialog.h>
+#include <pebble/applib/ui/window_manager.h>
+#include <pebble/core/events.h>
+#include <pebble/process_state/app_state/app_state.h>
 #include <pebble/services/clock.h>
 #include <pebble/services/notifications/alerts_preferences.h>
 #include <pebble/services/notifications/alerts_preferences_private.h>
@@ -26,9 +27,8 @@
 #include <pebble/services/notifications/do_not_disturb_toggle.h>
 #include <pebble/services/time.h>
 #include <pebble/services/timeline/calendar.h>
-#include <process_state/app_state/app_state.h>
+#include <pebble/ui/modals/modal_manager.h>
 #include <resource/resource_ids.auto.h>
-#include <ui/modals/modal_manager.h>
 
 PBL_LOG_MODULE_DECLARE(service_notifications, CONFIG_SERVICE_NOTIFICATIONS_LOG_LEVEL);
 

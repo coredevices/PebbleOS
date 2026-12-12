@@ -3,15 +3,15 @@
 
 #include <time.h>
 
-#include <applib/graphics/gtypes.h>
-#include <applib/ui/action_bar_layer.h>
-#include <applib/ui/action_bar_layer_private.h>
-#include <applib/ui/animation.h>
-#include <applib/ui/animation_timing.h>
-#include <applib/ui/window.h>
-#include <core/pebble_tasks.h>
 #include <pbl_test.h>
-#include <process_management/pebble_process_md.h>
+#include <pebble/applib/graphics/gtypes.h>
+#include <pebble/applib/ui/action_bar_layer.h>
+#include <pebble/applib/ui/action_bar_layer_private.h>
+#include <pebble/applib/ui/animation.h>
+#include <pebble/applib/ui/animation_timing.h>
+#include <pebble/applib/ui/window.h>
+#include <pebble/core/pebble_tasks.h>
+#include <pebble/process_management/pebble_process_md.h>
 #include <stubs_app_state.h>
 #include <stubs_compiled_with_legacy2_sdk.h>
 #include <stubs_logging.h>

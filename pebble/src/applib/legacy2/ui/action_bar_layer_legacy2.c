@@ -1,13 +1,12 @@
 /* SPDX-FileCopyrightText: 2024 Google LLC */
 /* SPDX-License-Identifier: Apache-2.0 */
 
-#include "action_bar_layer_legacy2.h"
-
 #include <pbl/kernel/assert.h>
 
 #include <applib/applib_malloc.auto.h>
-#include <applib/graphics/graphics.h>
-#include <applib/ui/window_private.h>
+#include <pebble/applib/graphics/graphics.h>
+#include <pebble/applib/legacy2/ui/action_bar_layer_legacy2.h>
+#include <pebble/applib/ui/window_private.h>
 
 inline static bool action_bar_legacy2_is_highlighted(ActionBarLayerLegacy2 *action_bar,
                                                      uint8_t index) {

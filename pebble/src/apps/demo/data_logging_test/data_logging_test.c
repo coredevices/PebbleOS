@@ -9,13 +9,13 @@
 #include <pbl/logging/logging.h>
 #include <pbl/pp/session.h>
 
-#include <applib/app.h>
-#include <applib/app_logging.h>
-#include <applib/app_timer.h>
-#include <applib/data_logging.h>
-#include <applib/ui/app_window_stack.h>
-#include <applib/ui/text_layer.h>
-#include <applib/ui/window.h>
+#include <pebble/applib/app.h>
+#include <pebble/applib/app_logging.h>
+#include <pebble/applib/app_timer.h>
+#include <pebble/applib/data_logging.h>
+#include <pebble/applib/ui/app_window_stack.h>
+#include <pebble/applib/ui/text_layer.h>
+#include <pebble/applib/ui/window.h>
 #include <pebble/services/data_logging/data_logging_service.h>
 #include <pebble/services/data_logging/dls_private.h>
 

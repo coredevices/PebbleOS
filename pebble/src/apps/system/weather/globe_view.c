@@ -23,11 +23,11 @@
 #include <pbl/util/byteorder.h>
 
 #include <applib/applib_malloc.auto.h>
-#include <applib/graphics/gdraw_command_private.h> // the art is rescaled command by command
-#include <applib/graphics/gdraw_command_transforms.h>
-#include <applib/ui/animation_interpolate.h>
-#include <applib/ui/app_window_stack.h>
-#include <applib/ui/vibes.h>
+#include <pebble/applib/graphics/gdraw_command_private.h> // the art is rescaled command by command
+#include <pebble/applib/graphics/gdraw_command_transforms.h>
+#include <pebble/applib/ui/animation_interpolate.h>
+#include <pebble/applib/ui/app_window_stack.h>
+#include <pebble/applib/ui/vibes.h>
 #include <uzlib.h>
 
 #define GLOBE_FRAME_INTERVAL_MS     35 // ~28.6 FPS, matching Pebble's shredder PDC cadence

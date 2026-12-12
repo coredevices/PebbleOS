@@ -5,8 +5,8 @@
 
 #include <pbl/kernel/assert.h>
 
+#include <pebble/resource/resource_storage.h>
 #include <pebble/services/process_management/app_file.h>
-#include <resource/resource_storage.h>
 
 void app_file_name_make(char *restrict buffer, size_t buffer_len, AppInstallId app_id,
                         const char *restrict suffix, size_t suffix_len) {

@@ -1,12 +1,6 @@
 /* SPDX-FileCopyrightText: 2024 Google LLC */
 /* SPDX-License-Identifier: Apache-2.0 */
 
-#include "voice_window.h"
-
-#include "loading_layer.h"
-#include "transcription_dialog.h"
-#include "voice_window_private.h"
-
 #include <string.h>
 
 #include <pbl/kernel/assert.h>
@@ -16,36 +10,40 @@
 #include <pbl/util/size.h>
 #include <pbl/util/utf8_string.h>
 
-#include <applib/app_timer.h>
 #include <applib/applib_malloc.auto.h>
-#include <applib/event_service_client.h>
-#include <applib/fonts/fonts.h>
-#include <applib/graphics/text_render.h>
-#include <applib/ui/action_bar_layer.h>
-#include <applib/ui/animation.h>
-#include <applib/ui/animation_interpolate.h>
-#include <applib/ui/app_window_stack.h>
-#include <applib/ui/dialogs/bt_conn_dialog.h>
-#include <applib/ui/dialogs/dialog.h>
-#include <applib/ui/dialogs/dialog_private.h>
-#include <applib/ui/dialogs/expandable_dialog.h>
-#include <applib/ui/dialogs/simple_dialog.h>
-#include <applib/ui/kino/kino_reel.h>
-#include <applib/ui/kino/kino_reel/transform.h>
-#include <applib/ui/kino/kino_reel/unfold.h>
-#include <applib/ui/layer.h>
-#include <applib/ui/scroll_layer.h>
-#include <applib/ui/status_bar_layer.h>
-#include <applib/ui/text_layer.h>
-#include <applib/ui/vibes.h>
-#include <applib/ui/window_stack.h>
+#include <pebble/applib/app_timer.h>
+#include <pebble/applib/event_service_client.h>
+#include <pebble/applib/fonts/fonts.h>
+#include <pebble/applib/graphics/text_render.h>
+#include <pebble/applib/ui/action_bar_layer.h>
+#include <pebble/applib/ui/animation.h>
+#include <pebble/applib/ui/animation_interpolate.h>
+#include <pebble/applib/ui/app_window_stack.h>
+#include <pebble/applib/ui/dialogs/bt_conn_dialog.h>
+#include <pebble/applib/ui/dialogs/dialog.h>
+#include <pebble/applib/ui/dialogs/dialog_private.h>
+#include <pebble/applib/ui/dialogs/expandable_dialog.h>
+#include <pebble/applib/ui/dialogs/simple_dialog.h>
+#include <pebble/applib/ui/kino/kino_reel.h>
+#include <pebble/applib/ui/kino/kino_reel/transform.h>
+#include <pebble/applib/ui/kino/kino_reel/unfold.h>
+#include <pebble/applib/ui/layer.h>
+#include <pebble/applib/ui/scroll_layer.h>
+#include <pebble/applib/ui/status_bar_layer.h>
+#include <pebble/applib/ui/text_layer.h>
+#include <pebble/applib/ui/vibes.h>
+#include <pebble/applib/ui/window_stack.h>
+#include <pebble/applib/voice/loading_layer.h>
+#include <pebble/applib/voice/transcription_dialog.h>
+#include <pebble/applib/voice/voice_window.h>
+#include <pebble/applib/voice/voice_window_private.h>
+#include <pebble/process_state/app_state/app_state.h>
 #include <pebble/services/event_service.h>
 #include <pebble/services/voice/voice.h>
-#include <process_state/app_state/app_state.h>
+#include <pebble/syscall/syscall.h>
+#include <pebble/ui/modals/modal_manager.h>
+#include <pebble/ui/system_ui.h>
 #include <resource/resource_ids.auto.h>
-#include <syscall/syscall.h>
-#include <ui/modals/modal_manager.h>
-#include <ui/system_ui.h>
 
 #define DICTATION_TIMEOUT        (15 * 1000) // 15s timeout for each dictation
 #define SPEECH_DETECTION_TIMEOUT (3 * 1000)

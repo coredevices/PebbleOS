@@ -4,8 +4,8 @@
 #include <pbl/i18n/i18n.h>
 #include <pbl/util/size.h>
 
-#include <applib/graphics/gcolor_definitions.h>
-#include <applib/graphics/gtypes.h>
+#include <pebble/applib/graphics/gcolor_definitions.h>
+#include <pebble/applib/graphics/gtypes.h>
 #include <pebble/services/weather/weather_types.h>
 #include <resource/timeline_resource_ids.auto.h>
 

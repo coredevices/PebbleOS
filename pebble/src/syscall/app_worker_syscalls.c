@@ -3,12 +3,12 @@
 
 #include <pbl/kernel/syscall.h>
 
-#include <applib/app_worker.h>
-#include <core/event_loop.h>
-#include <popups/switch_worker_ui.h>
-#include <process_management/app_manager.h>
-#include <process_management/worker_manager.h>
-#include <ui/modals/modal_manager.h>
+#include <pebble/applib/app_worker.h>
+#include <pebble/core/event_loop.h>
+#include <pebble/popups/switch_worker_ui.h>
+#include <pebble/process_management/app_manager.h>
+#include <pebble/process_management/worker_manager.h>
+#include <pebble/ui/modals/modal_manager.h>
 
 // ---------------------------------------------------------------------------------------------------------------
 // Determine if the worker for the current app is running

@@ -3,13 +3,13 @@
 
 #include <pbl/kernel/syscall.h>
 
-#include <core/pebble_tasks.h>
+#include <pebble/core/pebble_tasks.h>
 #include <pebble/services/speaker/limits.h>
 #include <pebble/services/speaker/note_sequence.h>
 #include <pebble/services/speaker/speaker_pcm_format.h>
 #include <pebble/services/speaker/speaker_service.h>
 #include <pebble/services/speaker/track.h>
-#include <syscall/syscall.h>
+#include <pebble/syscall/syscall.h>
 
 #define SPEAKER_MAX_STREAM_WRITE 8192
 

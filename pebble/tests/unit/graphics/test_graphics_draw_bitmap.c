@@ -5,11 +5,11 @@
 
 #include <pbl/util/size.h>
 
-#include <applib/graphics/framebuffer.h>
-#include <applib/graphics/graphics.h>
-#include <applib/ui/bitmap_layer.h>
-#include <applib/ui/window_private.h>
 #include <pbl_test.h>
+#include <pebble/applib/graphics/framebuffer.h>
+#include <pebble/applib/graphics/graphics.h>
+#include <pebble/applib/ui/bitmap_layer.h>
+#include <pebble/applib/ui/window_private.h>
 
 // Helper Functions
 ////////////////////////////////////

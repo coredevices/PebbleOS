@@ -13,7 +13,7 @@ set(OVERRIDES "${CMAKE_CURRENT_BINARY_DIR}/overrides")
 file(MAKE_DIRECTORY "${DIST}" "${OVERRIDES}/core" "${OVERRIDES}/resource")
 
 # The browser does not use events; its time ABI differs from the watch's.
-set(EVENTS_HEADER "${PEBBLEOS_ROOT}/pebble/src/core/events.h")
+set(EVENTS_HEADER "${PEBBLEOS_ROOT}/pebble/include/pebble/core/events.h")
 set_property(DIRECTORY APPEND PROPERTY CMAKE_CONFIGURE_DEPENDS "${EVENTS_HEADER}")
 file(READ "${EVENTS_HEADER}" events)
 string(REPLACE "#if __SIZEOF_POINTER__ == 4"
@@ -82,7 +82,6 @@ target_include_directories(pebble_renderer PRIVATE
   "${PEBBLEOS_ROOT}/kernel/arch/posix/include"
   "${PEBBLEOS_ROOT}/subsys"
   "${PEBBLEOS_ROOT}/pebble/include"
-  "${PEBBLEOS_ROOT}/pebble/src"
   "${PEBBLEOS_ROOT}/third_party/upng/upng"
   "${PEBBLEOS_ROOT}/pebble/tests/unit/support/fixtures"
 )

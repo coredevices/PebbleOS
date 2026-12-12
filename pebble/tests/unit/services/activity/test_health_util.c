@@ -3,7 +3,7 @@
 
 #include <pbl_test.h>
 #include <pebble/services/activity/health_util.h>
-#include <shell/prefs.h>
+#include <pebble/shell/prefs.h>
 
 UnitsDistance shell_prefs_get_units_distance(void) {
   return UnitsDistance_Miles;

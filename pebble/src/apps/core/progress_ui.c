@@ -1,28 +1,27 @@
 /* SPDX-FileCopyrightText: 2024 Google LLC */
 /* SPDX-License-Identifier: Apache-2.0 */
 
-#include "progress_ui.h"
-
 #include <stdio.h>
 
 #include <pbl/i18n/i18n.h>
 #include <pbl/logging/logging.h>
 
-#include <applib/app.h>
-#include <applib/app_malloc.h>
-#include <applib/app_timer.h>
-#include <applib/graphics/graphics.h>
-#include <applib/ui/app_window_stack.h>
-#include <applib/ui/dialogs/dialog.h>
-#include <applib/ui/dialogs/simple_dialog.h>
-#include <applib/ui/layer.h>
-#include <applib/ui/progress_layer.h>
-#include <applib/ui/text_layer.h>
-#include <applib/ui/window_private.h>
-#include <core/event_loop.h>
+#include <pebble/applib/app.h>
+#include <pebble/applib/app_malloc.h>
+#include <pebble/applib/app_timer.h>
+#include <pebble/applib/graphics/graphics.h>
+#include <pebble/applib/ui/app_window_stack.h>
+#include <pebble/applib/ui/dialogs/dialog.h>
+#include <pebble/applib/ui/dialogs/simple_dialog.h>
+#include <pebble/applib/ui/layer.h>
+#include <pebble/applib/ui/progress_layer.h>
+#include <pebble/applib/ui/text_layer.h>
+#include <pebble/applib/ui/window_private.h>
+#include <pebble/apps/core/progress_ui.h>
+#include <pebble/core/event_loop.h>
+#include <pebble/process_management/app_manager.h>
+#include <pebble/process_state/app_state/app_state.h>
 #include <pebble/services/firmware_update.h>
-#include <process_management/app_manager.h>
-#include <process_state/app_state/app_state.h>
 #include <resource/resource_ids.auto.h>
 
 #define UPDATE_FREQ_MS                      1000

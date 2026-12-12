@@ -1,22 +1,23 @@
 /* SPDX-FileCopyrightText: 2024 Google LLC */
 /* SPDX-License-Identifier: Apache-2.0 */
 
+#include "../app_time32.h"
+
 #include <pbl/kernel/compiler.h>
 #include <pbl/kernel/mpu.h>
 #include <pbl/kernel/syscall.h>
 #include <pbl/kernel/timezone.h>
 #include <pbl/logging/logging.h>
 
-#include <applib/app_logging.h>
-#include <applib/app_time32.h>
 #include <applib/applib_malloc.auto.h>
-#include <applib/pbl_std/pbl_std.h>
+#include <pebble/applib/app_logging.h>
+#include <pebble/applib/pbl_std/pbl_std.h>
+#include <pebble/process_management/process_manager.h>
+#include <pebble/process_management/process_regions.h>
+#include <pebble/process_state/app_state/app_state.h>
+#include <pebble/process_state/worker_state/worker_state.h>
 #include <pebble/services/time.h>
-#include <process_management/process_manager.h>
-#include <process_management/process_regions.h>
-#include <process_state/app_state/app_state.h>
-#include <process_state/worker_state/worker_state.h>
-#include <syscall/syscall.h>
+#include <pebble/syscall/syscall.h>
 
 // Time
 pbl_time32_t pbl_override_time(pbl_time32_t *tloc) {

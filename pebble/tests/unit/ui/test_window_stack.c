@@ -1,21 +1,21 @@
 /* SPDX-FileCopyrightText: 2024 Google LLC */
 /* SPDX-License-Identifier: Apache-2.0 */
 
-#include <applib/battery_state_service_private.h>
-#include <applib/connection_service_private.h>
-#include <applib/tick_timer_service_private.h>
-#include <applib/ui/app_window_stack.h>
-#include <applib/ui/window.h>
-#include <applib/ui/window_manager.h>
-#include <applib/ui/window_stack.h>
-#include <applib/ui/window_stack_private.h>
 #include <pbl_test.h>
-#include <ui/modals/modal_manager.h>
+#include <pebble/applib/battery_state_service_private.h>
+#include <pebble/applib/connection_service_private.h>
+#include <pebble/applib/tick_timer_service_private.h>
+#include <pebble/applib/ui/app_window_stack.h>
+#include <pebble/applib/ui/window.h>
+#include <pebble/applib/ui/window_manager.h>
+#include <pebble/applib/ui/window_stack.h>
+#include <pebble/applib/ui/window_stack_private.h>
+#include <pebble/ui/modals/modal_manager.h>
 
 // Stubs
 ////////////////////////////////////
 
-#include <shell/system_theme.h>
+#include <pebble/shell/system_theme.h>
 #include <stubs_app_state.h>
 
 // Fakes

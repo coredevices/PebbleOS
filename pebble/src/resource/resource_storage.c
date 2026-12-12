@@ -1,10 +1,6 @@
 /* SPDX-FileCopyrightText: 2024 Google LLC */
 /* SPDX-License-Identifier: Apache-2.0 */
 
-#include "resource_storage.h"
-
-#include "resource_storage_impl.h"
-
 #include <string.h>
 
 #include <pbl/kernel/assert.h>
@@ -12,12 +8,14 @@
 #include <pbl/util/size.h>
 #include <pbl/util/testing.h>
 
+#include <pebble/resource/resource_storage.h>
+#include <pebble/resource/resource_storage_impl.h>
 #include <pebble/services/process_management/app_file.h>
-#include <system/version.h>
+#include <pebble/system/version.h>
 
 static const ResourceStoreImplementation *s_resource_store_impls[] = {
 #define RESOURCE_IMPL(impl) &impl,
-#include "resource_impl.def"
+#include <pebble/resource/resource_impl.def>
 #undef RESOURCE_IMPL
 };
 

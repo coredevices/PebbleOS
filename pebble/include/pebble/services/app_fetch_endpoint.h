@@ -5,8 +5,8 @@
 
 #include <pbl/util/uuid.h>
 
-#include <core/events.h>
-#include <process_management/app_install_types.h>
+#include <pebble/core/events.h>
+#include <pebble/process_management/app_install_types.h>
 
 /**
  * @defgroup services_app_fetch_endpoint App fetch endpoint

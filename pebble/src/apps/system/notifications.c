@@ -3,8 +3,6 @@
 
 #include "notifications.h"
 
-#include "notifications_history.h"
-
 #include <stdio.h>
 #include <time.h>
 
@@ -16,30 +14,31 @@
 #include <pbl/util/string.h>
 #include <pbl/util/units.h>
 
-#include <applib/app.h>
-#include <applib/app_exit_reason.h>
-#include <applib/app_malloc.h>
-#include <applib/fonts/fonts.h>
-#include <applib/graphics/gdraw_command_image.h>
-#include <applib/graphics/gdraw_command_list.h>
-#include <applib/preferred_content_size.h>
-#include <applib/ui/app_window_stack.h>
-#include <applib/ui/dialogs/actionable_dialog.h>
-#include <applib/ui/dialogs/simple_dialog.h>
-#include <applib/ui/menu_cell_layer.h>
-#include <applib/ui/ui.h>
+#include <pebble/applib/app.h>
+#include <pebble/applib/app_exit_reason.h>
+#include <pebble/applib/app_malloc.h>
+#include <pebble/applib/fonts/fonts.h>
+#include <pebble/applib/graphics/gdraw_command_image.h>
+#include <pebble/applib/graphics/gdraw_command_list.h>
+#include <pebble/applib/preferred_content_size.h>
+#include <pebble/applib/ui/app_window_stack.h>
+#include <pebble/applib/ui/dialogs/actionable_dialog.h>
+#include <pebble/applib/ui/dialogs/simple_dialog.h>
+#include <pebble/applib/ui/menu_cell_layer.h>
+#include <pebble/applib/ui/ui.h>
+#include <pebble/apps/system/notifications_history.h>
+#include <pebble/popups/notifications/notification_window.h>
+#include <pebble/process_state/app_state/app_state.h>
 #include <pebble/services/blob_db/pin_db.h>
 #include <pebble/services/clock.h>
 #include <pebble/services/notifications/alerts_preferences_private.h>
 #include <pebble/services/notifications/notification_storage.h>
 #include <pebble/services/time.h>
 #include <pebble/services/timeline/notification_layout.h>
-#include <popups/notifications/notification_window.h>
-#include <process_state/app_state/app_state.h>
+#include <pebble/shell/prefs.h>
+#include <pebble/shell/system_theme.h>
+#include <pebble/ui/system_icons.h>
 #include <resource/resource_ids.auto.h>
-#include <shell/prefs.h>
-#include <shell/system_theme.h>
-#include <ui/system_icons.h>
 
 typedef struct LoadedNotificationNode {
   ListNode node;

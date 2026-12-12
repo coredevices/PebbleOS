@@ -1,8 +1,8 @@
 /* SPDX-FileCopyrightText: 2024 Google LLC */
 /* SPDX-License-Identifier: Apache-2.0 */
 
-#include <applib/graphics/gtypes.h>
 #include <pbl_test.h>
+#include <pebble/applib/graphics/gtypes.h>
 
 PBL_TEST(graphics_colors, black) {
   pbl_test_assert(GColorBlack.r == 0b00);

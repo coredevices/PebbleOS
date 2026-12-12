@@ -4,9 +4,9 @@
 #include <pbl/pp/session.h>
 #include <pbl/util/testing.h>
 
-#include <core/events.h>
 #include <fff.h>
 #include <pbl_test.h>
+#include <pebble/core/events.h>
 #include <pebble/services/bluetooth/handsfree.h>
 #include <pebble/services/evented_timer.h>
 #include <pebble/services/notifications/alerts.h>

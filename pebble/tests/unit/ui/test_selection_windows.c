@@ -8,17 +8,17 @@
 #include <pbl/util/math.h>
 #include <pbl/util/size.h>
 
-#include <applib/graphics/framebuffer.h>
-#include <applib/graphics/graphics.h>
-#include <applib/graphics/raw_image.h>
-#include <applib/ui/app_window_stack.h>
-#include <applib/ui/time_range_selection_window.h>
-#include <applib/ui/time_selection_window.h>
-#include <applib/ui/window_private.h>
 #include <apps/system/settings/notifications_private.h>
 #include <pbl_test.h>
-#include <resource/resource.h>
-#include <shell/system_theme.h>
+#include <pebble/applib/graphics/framebuffer.h>
+#include <pebble/applib/graphics/graphics.h>
+#include <pebble/applib/graphics/raw_image.h>
+#include <pebble/applib/ui/app_window_stack.h>
+#include <pebble/applib/ui/time_range_selection_window.h>
+#include <pebble/applib/ui/time_selection_window.h>
+#include <pebble/applib/ui/window_private.h>
+#include <pebble/resource/resource.h>
+#include <pebble/shell/system_theme.h>
 
 // Helper Functions
 /////////////////////

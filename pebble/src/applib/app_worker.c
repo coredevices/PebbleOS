@@ -1,9 +1,8 @@
 /* SPDX-FileCopyrightText: 2024 Google LLC */
 /* SPDX-License-Identifier: Apache-2.0 */
 
-#include "app_worker.h"
-
-#include <syscall/syscall.h>
+#include <pebble/applib/app_worker.h>
+#include <pebble/syscall/syscall.h>
 
 // ---------------------------------------------------------------------------------------------------------------
 // Determine if the worker for the current app is running

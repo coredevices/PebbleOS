@@ -6,7 +6,7 @@
 #include <stdint.h>
 #include <stdio.h>
 
-#include <resource/resource.h>
+#include <pebble/resource/resource.h>
 
 ResAppNum sys_get_current_resource_num(void);
 

@@ -9,16 +9,16 @@
 #include <pbl/logging/logging.h>
 #include <pbl/task_wdt/task_wdt.h>
 
-#include <core/event_loop.h>
 #include <pebble/boot/bootbit.h>
+#include <pebble/core/event_loop.h>
+#include <pebble/process_management/worker_manager.h>
 #include <pebble/services/clock.h>
 #include <pebble/services/event_service.h>
 #include <pebble/services/runlevel.h>
-#include <process_management/worker_manager.h>
-#include <shell/normal/app_idle_timeout.h>
-#include <system/factory_reset.h>
-#include <system/firmware_storage.h>
-#include <system/reboot_reason.h>
+#include <pebble/shell/normal/app_idle_timeout.h>
+#include <pebble/system/factory_reset.h>
+#include <pebble/system/firmware_storage.h>
+#include <pebble/system/reboot_reason.h>
 
 #ifdef CONFIG_FS
 #include <string.h>

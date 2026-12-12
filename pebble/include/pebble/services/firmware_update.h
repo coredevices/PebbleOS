@@ -3,7 +3,7 @@
 
 #pragma once
 
-#include <core/events.h>
+#include <pebble/core/events.h>
 
 /**
  * @defgroup services_firmware_update Firmware update

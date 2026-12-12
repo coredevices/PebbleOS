@@ -1,6 +1,8 @@
 /* SPDX-FileCopyrightText: 2024 Google LLC */
 /* SPDX-License-Identifier: Apache-2.0 */
 
+#include "fault_handling.h"
+
 #include <stdint.h>
 #include <stdio.h>
 
@@ -15,16 +17,15 @@
 #include <pbl/logging/logging.h>
 #include <pbl/util/size.h>
 
-#include <applib/app_logging.h>
-#include <process_management/app_manager.h>
-#include <process_management/process_manager.h>
-#include <process_management/worker_manager.h>
-#include <process_state/app_state/app_state.h>
-#include <process_state/worker_state/worker_state.h>
-#include <syscall/syscall.h>
-#include <system/die.h>
-#include <system/fault_handling.h>
-#include <system/reboot_reason.h>
+#include <pebble/applib/app_logging.h>
+#include <pebble/process_management/app_manager.h>
+#include <pebble/process_management/process_manager.h>
+#include <pebble/process_management/worker_manager.h>
+#include <pebble/process_state/app_state/app_state.h>
+#include <pebble/process_state/worker_state/worker_state.h>
+#include <pebble/syscall/syscall.h>
+#include <pebble/system/die.h>
+#include <pebble/system/reboot_reason.h>
 
 typedef struct CrashInfo {
   PebbleTask task;

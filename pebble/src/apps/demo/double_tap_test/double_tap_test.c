@@ -7,14 +7,14 @@
 
 #include <pbl/logging/logging.h>
 
-#include <applib/accel_service.h>
-#include <applib/app.h>
-#include <applib/app_malloc.h>
-#include <applib/fonts/fonts.h>
-#include <applib/ui/ui.h>
-#include <process_state/app_state/app_state.h>
+#include <pebble/applib/accel_service.h>
+#include <pebble/applib/app.h>
+#include <pebble/applib/app_malloc.h>
+#include <pebble/applib/fonts/fonts.h>
+#include <pebble/applib/ui/ui.h>
+#include <pebble/process_state/app_state/app_state.h>
+#include <pebble/resource/system_resource.h>
 #include <resource/resource_ids.auto.h>
-#include <resource/system_resource.h>
 
 typedef struct {
   Window window;

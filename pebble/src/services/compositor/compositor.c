@@ -7,24 +7,24 @@
 #include <pbl/util/math.h>
 #include <pbl/util/testing.h>
 
-#include <applib/graphics/bitblt.h>
-#include <applib/graphics/framebuffer.h>
-#include <applib/graphics/gcontext.h>
-#include <applib/graphics/gtypes.h>
-#include <applib/ui/animation.h>
-#include <applib/ui/animation_private.h>
-#include <core/event_loop.h>
-#include <core/pebble_tasks.h>
-#include <core/system_applib_state.h>
+#include <pebble/applib/graphics/bitblt.h>
+#include <pebble/applib/graphics/framebuffer.h>
+#include <pebble/applib/graphics/gcontext.h>
+#include <pebble/applib/graphics/gtypes.h>
+#include <pebble/applib/ui/animation.h>
+#include <pebble/applib/ui/animation_private.h>
+#include <pebble/core/event_loop.h>
+#include <pebble/core/pebble_tasks.h>
+#include <pebble/core/system_applib_state.h>
+#include <pebble/popups/timeline/peek.h>
+#include <pebble/process_management/app_manager.h>
+#include <pebble/process_management/process_manager.h>
+#include <pebble/process_state/app_state/app_state.h>
 #include <pebble/services/compositor/compositor.h>
 #include <pebble/services/compositor/compositor_display.h>
-#include <popups/timeline/peek.h>
-#include <process_management/app_manager.h>
-#include <process_management/process_manager.h>
-#include <process_state/app_state/app_state.h>
-#include <shell/prefs.h>
-#include <ui/modals/modal_manager.h>
-#include <ui/system_ui.h>
+#include <pebble/shell/prefs.h>
+#include <pebble/ui/modals/modal_manager.h>
+#include <pebble/ui/system_ui.h>
 
 PBL_PROFILER_NODE_DEFINE(compositor);
 

@@ -8,12 +8,12 @@
 #include <pbl/util/math.h>
 #include <pbl/util/size.h>
 
-#include <applib/event_service_client.h>
-#include <applib/platform.h>
-#include <applib/ui/recognizer/swipe.h>
-#include <core/events.h>
-#include <core/input_buttons.h>
 #include <pbl_test.h>
+#include <pebble/applib/event_service_client.h>
+#include <pebble/applib/platform.h>
+#include <pebble/applib/ui/recognizer/swipe.h>
+#include <pebble/core/events.h>
+#include <pebble/core/input_buttons.h>
 #include <pebble/services/remote_input.h>
 #include <pebble/services/touch/touch.h>
 

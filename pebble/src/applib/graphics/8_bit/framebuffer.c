@@ -6,9 +6,9 @@
 
 #include <pbl/kernel/assert.h>
 
-#include <applib/graphics/framebuffer.h>
-#include <applib/graphics/gtypes.h>
-#include <applib/platform.h>
+#include <pebble/applib/graphics/framebuffer.h>
+#include <pebble/applib/graphics/gtypes.h>
+#include <pebble/applib/platform.h>
 
 volatile const int FrameBuffer_MaxX = PBL_DISPLAY_WIDTH;
 volatile const int FrameBuffer_MaxY = PBL_DISPLAY_HEIGHT;

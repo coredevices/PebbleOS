@@ -11,19 +11,19 @@
 #include <pbl/util/size.h>
 #include <pbl/util/units.h>
 
-#include <applib/ui/action_bar_layer_private.h>
-#include <applib/ui/property_animation.h>
-#include <applib/ui/window_stack.h>
-#include <applib/unobstructed_area_service.h>
-#include <apps/system/timeline/common.h>
-#include <core/event_loop.h>
+#include <pebble/applib/ui/action_bar_layer_private.h>
+#include <pebble/applib/ui/property_animation.h>
+#include <pebble/applib/ui/window_stack.h>
+#include <pebble/applib/unobstructed_area_service.h>
+#include <pebble/apps/system/timeline/common.h>
+#include <pebble/core/event_loop.h>
+#include <pebble/popups/system_obstruction.h>
+#include <pebble/process_management/app_manager.h>
 #include <pebble/services/compositor/compositor.h>
 #include <pebble/services/time.h>
-#include <popups/system_obstruction.h>
-#include <process_management/app_manager.h>
-#include <shell/prefs.h>
-#include <ui/modals/modal_manager.h>
-#include <ui/system_ui.h>
+#include <pebble/shell/prefs.h>
+#include <pebble/ui/modals/modal_manager.h>
+#include <pebble/ui/system_ui.h>
 
 #define TIMELINE_PEEK_FRAME_HIDDEN \
   GRect(0, PBL_DISPLAY_HEIGHT, PBL_DISPLAY_WIDTH, TIMELINE_PEEK_HEIGHT)

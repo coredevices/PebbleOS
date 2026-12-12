@@ -1,14 +1,13 @@
 /* SPDX-FileCopyrightText: 2024 Google LLC */
 /* SPDX-License-Identifier: Apache-2.0 */
 
-#include "rotate_bitmap_layer.h"
-
 #include <pbl/util/math.h>
 #include <pbl/util/trig.h>
 
 #include <applib/applib_malloc.auto.h>
-#include <applib/graphics/graphics.h>
-#include <applib/graphics/gtypes.h>
+#include <pebble/applib/graphics/graphics.h>
+#include <pebble/applib/graphics/gtypes.h>
+#include <pebble/applib/ui/rotate_bitmap_layer.h>
 
 void rot_bitmap_layer_update_proc(Layer *layer, GContext *ctx) {
   RotBitmapLayer *image = (RotBitmapLayer *)layer;

@@ -1,14 +1,12 @@
 /* SPDX-FileCopyrightText: 2026 Eyal Leifenberg */
 /* SPDX-License-Identifier: Apache-2.0 */
 
-#include "notification_service.h"
-
-#include "event_service_client.h"
-#include "notification_service_private.h"
-
-#include <core/events.h>
-#include <process_state/app_state/app_state.h>
-#include <syscall/syscall.h>
+#include <pebble/applib/event_service_client.h>
+#include <pebble/applib/notification_service.h>
+#include <pebble/applib/notification_service_private.h>
+#include <pebble/core/events.h>
+#include <pebble/process_state/app_state/app_state.h>
+#include <pebble/syscall/syscall.h>
 
 static NotificationServiceState *prv_get_state(void) {
   return app_state_get_notification_service_state();

@@ -10,10 +10,10 @@
 #include <pbl/pp/send.h>
 #include <pbl/pp/session.h>
 
-#include <applib/app_message/app_message_internal.h>
+#include <pebble/applib/app_message/app_message_internal.h>
+#include <pebble/process_management/app_install_manager.h>
+#include <pebble/process_management/app_manager.h>
 #include <pebble/services/app_session.h>
-#include <process_management/app_install_manager.h>
-#include <process_management/app_manager.h>
 
 #define SEND_FAST_LINK_TIMEOUT_S 10
 

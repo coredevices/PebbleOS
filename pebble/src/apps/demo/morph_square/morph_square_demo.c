@@ -3,14 +3,14 @@
 
 #include "morph_square_demo.h"
 
-#include <applib/app.h>
-#include <applib/app_malloc.h>
-#include <applib/graphics/graphics.h>
-#include <applib/ui/kino/kino_layer.h>
-#include <applib/ui/kino/kino_reel/morph_square.h>
-#include <applib/ui/kino/kino_reel/transform.h>
-#include <applib/ui/ui.h>
-#include <process_state/app_state/app_state.h>
+#include <pebble/applib/app.h>
+#include <pebble/applib/app_malloc.h>
+#include <pebble/applib/graphics/graphics.h>
+#include <pebble/applib/ui/kino/kino_layer.h>
+#include <pebble/applib/ui/kino/kino_reel/morph_square.h>
+#include <pebble/applib/ui/kino/kino_reel/transform.h>
+#include <pebble/applib/ui/ui.h>
+#include <pebble/process_state/app_state/app_state.h>
 #include <resource/resource_ids.auto.h>
 
 typedef struct {

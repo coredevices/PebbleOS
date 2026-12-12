@@ -3,8 +3,8 @@
 
 #include <pbl/kernel/compiler.h>
 
-#include <process_management/pebble_process_md.h>
-#include <process_management/process_manager.h>
+#include <pebble/process_management/pebble_process_md.h>
+#include <pebble/process_management/process_manager.h>
 
 // Worker management functions
 PBL_WEAK void worker_manager_init(void) {

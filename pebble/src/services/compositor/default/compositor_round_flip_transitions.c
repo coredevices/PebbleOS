@@ -4,7 +4,7 @@
 #include <pbl/kernel/compiler.h>
 #include <pbl/util/trig.h>
 
-#include <applib/graphics/framebuffer.h>
+#include <pebble/applib/graphics/framebuffer.h>
 #include <pebble/services/compositor/compositor_transitions.h>
 #include <pebble/services/compositor/default/compositor_round_flip_transitions.h>
 

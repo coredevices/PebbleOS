@@ -7,9 +7,9 @@
 
 #include <pbl/kernel/heap.h>
 
-#include <applib/app_heap_util.h>
 #include <fake_pebble_tasks.h>
 #include <pbl_test.h>
+#include <pebble/applib/app_heap_util.h>
 #include <stubs_app_state.h>
 
 #define BLOCK_SIZE sizeof(unsigned long)

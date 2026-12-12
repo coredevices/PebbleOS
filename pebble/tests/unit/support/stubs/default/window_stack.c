@@ -3,7 +3,7 @@
 
 #include <pbl/kernel/compiler.h>
 
-#include <applib/ui/window_stack.h>
+#include <pebble/applib/ui/window_stack.h>
 
 PBL_WEAK void window_stack_push(WindowStack *window_stack, Window *window, bool animated) {
 }

@@ -3,7 +3,7 @@
 
 #include <pbl/kernel/compiler.h>
 
-#include <core/events.h>
+#include <pebble/core/events.h>
 #include <pebble/services/blob_db/api.h>
 
 int PBL_WEAK blob_db_delete(BlobDBId db_id, const uint8_t *key, int key_len) {

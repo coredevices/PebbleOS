@@ -1,18 +1,17 @@
 /* SPDX-FileCopyrightText: 2024 Google LLC */
 /* SPDX-License-Identifier: Apache-2.0 */
 
-#include "simple_dialog.h"
-
 #include <pbl/kernel/assert.h>
 
 #include <applib/applib_malloc.auto.h>
-#include <applib/fonts/fonts.h>
-#include <applib/ui/dialogs/dialog.h>
-#include <applib/ui/dialogs/dialog_private.h>
-#include <applib/ui/layer.h>
-#include <applib/ui/text_layer.h>
-#include <applib/ui/window.h>
-#include <ui/system_ui.h>
+#include <pebble/applib/fonts/fonts.h>
+#include <pebble/applib/ui/dialogs/dialog.h>
+#include <pebble/applib/ui/dialogs/dialog_private.h>
+#include <pebble/applib/ui/dialogs/simple_dialog.h>
+#include <pebble/applib/ui/layer.h>
+#include <pebble/applib/ui/text_layer.h>
+#include <pebble/applib/ui/window.h>
+#include <pebble/ui/system_ui.h>
 
 #if !defined(CONFIG_SYSTEM_RESOURCES_PACK) || defined(UNITTEST)
 #define SIMPLE_DIALOG_ANIMATED false

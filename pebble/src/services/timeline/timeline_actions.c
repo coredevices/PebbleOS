@@ -15,21 +15,23 @@
 #include <pbl/util/units.h>
 
 #include <applib/applib_malloc.auto.h>
-#include <applib/event_service_client.h>
-#include <applib/ui/action_menu_hierarchy.h>
-#include <applib/ui/action_menu_window_private.h>
-#include <applib/ui/dialogs/dialog.h>
-#include <applib/ui/dialogs/dialog_private.h>
-#include <applib/ui/dialogs/expandable_dialog.h>
-#include <applib/ui/dialogs/simple_dialog.h>
-#include <applib/ui/preferred_durations.h>
-#include <applib/ui/progress_window.h>
-#include <applib/ui/window.h>
-#include <applib/ui/window_manager.h>
-#include <applib/voice/voice_window.h>
-#include <applib/voice/voice_window_private.h>
-#include <core/event_loop.h>
-#include <core/events.h>
+#include <pebble/applib/event_service_client.h>
+#include <pebble/applib/ui/action_menu_hierarchy.h>
+#include <pebble/applib/ui/action_menu_window_private.h>
+#include <pebble/applib/ui/dialogs/dialog.h>
+#include <pebble/applib/ui/dialogs/dialog_private.h>
+#include <pebble/applib/ui/dialogs/expandable_dialog.h>
+#include <pebble/applib/ui/dialogs/simple_dialog.h>
+#include <pebble/applib/ui/preferred_durations.h>
+#include <pebble/applib/ui/progress_window.h>
+#include <pebble/applib/ui/window.h>
+#include <pebble/applib/ui/window_manager.h>
+#include <pebble/applib/voice/voice_window.h>
+#include <pebble/applib/voice/voice_window_private.h>
+#include <pebble/core/event_loop.h>
+#include <pebble/core/events.h>
+#include <pebble/popups/notifications/notification_window.h>
+#include <pebble/process_state/app_state/app_state.h>
 #include <pebble/services/blob_db/reminder_db.h>
 #include <pebble/services/event_service.h>
 #include <pebble/services/evented_timer.h>
@@ -44,10 +46,8 @@
 #include <pebble/services/timeline/timeline.h>
 #include <pebble/services/timeline/timeline_actions.h>
 #include <pebble/services/timeline/timeline_resources.h>
-#include <popups/notifications/notification_window.h>
-#include <process_state/app_state/app_state.h>
-#include <ui/modals/modal_manager.h>
-#include <ui/system_ui.h>
+#include <pebble/ui/modals/modal_manager.h>
+#include <pebble/ui/system_ui.h>
 
 PBL_LOG_MODULE_DECLARE(service_timeline, CONFIG_SERVICE_TIMELINE_LOG_LEVEL);
 

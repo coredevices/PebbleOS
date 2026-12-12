@@ -18,14 +18,14 @@
 #include <pbl/util/math.h>
 #include <pbl/util/size.h>
 
-#include <applib/app_timer.h>
-#include <applib/graphics/gdraw_command_image.h>
-#include <applib/graphics/gdraw_command_transforms.h>
-#include <applib/ui/animation.h>
-#include <applib/ui/animation_interpolate.h>
-#include <applib/ui/content_indicator.h> // DOWN arrow on round
-#include <applib/ui/property_animation.h>
-#include <shell/prefs.h>
+#include <pebble/applib/app_timer.h>
+#include <pebble/applib/graphics/gdraw_command_image.h>
+#include <pebble/applib/graphics/gdraw_command_transforms.h>
+#include <pebble/applib/ui/animation.h>
+#include <pebble/applib/ui/animation_interpolate.h>
+#include <pebble/applib/ui/content_indicator.h> // DOWN arrow on round
+#include <pebble/applib/ui/property_animation.h>
+#include <pebble/shell/prefs.h>
 
 // The sunset card, reached by UP from the forecast: three outlined cards (see prv_draw_cards)
 // under the status time. On colour screens a locations page sits above it, with the SAVED

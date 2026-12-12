@@ -1,10 +1,6 @@
 /* SPDX-FileCopyrightText: 2024 Google LLC */
 /* SPDX-License-Identifier: Apache-2.0 */
 
-#include "recognizer_manager.h"
-
-#include "recognizer.h"
-#include "recognizer_list.h"
 #include "recognizer_private.h"
 
 #include <stddef.h>
@@ -12,8 +8,11 @@
 #include <pbl/kernel/assert.h>
 #include <pbl/util/testing.h>
 
-#include <applib/ui/layer.h>
-#include <applib/ui/window.h>
+#include <pebble/applib/ui/layer.h>
+#include <pebble/applib/ui/recognizer/recognizer.h>
+#include <pebble/applib/ui/recognizer/recognizer_list.h>
+#include <pebble/applib/ui/recognizer/recognizer_manager.h>
+#include <pebble/applib/ui/window.h>
 #include <pebble/services/touch/touch_event.h>
 
 PBL_T_STATIC bool prv_process_all_recognizers(RecognizerManager *manager,

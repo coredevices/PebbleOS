@@ -1,15 +1,14 @@
 /* SPDX-FileCopyrightText: 2024 Google LLC */
 /* SPDX-License-Identifier: Apache-2.0 */
 
-#include "app_idle_timeout.h"
-
 #include <pbl/kernel/assert.h>
 #include <pbl/kernel/work.h>
 #include <pbl/logging/logging.h>
 
-#include <core/event_loop.h>
-#include <shell/normal/watchface.h>
-#include <shell/system_shell.h>
+#include <pebble/core/event_loop.h>
+#include <pebble/shell/normal/app_idle_timeout.h>
+#include <pebble/shell/normal/watchface.h>
+#include <pebble/shell/system_shell.h>
 
 uint32_t s_timeout_ms;
 // Bumped when an app stops using the timeout, so stale duration changes queued by it are dropped

@@ -1,10 +1,6 @@
 /* SPDX-FileCopyrightText: 2024 Google LLC */
 /* SPDX-License-Identifier: Apache-2.0 */
 
-#include "fonts.h"
-
-#include "fonts_private.h"
-
 #include <string.h>
 
 #include <pbl/kernel/assert.h>
@@ -12,12 +8,14 @@
 #include <pbl/util/size.h>
 
 #include <applib/applib_malloc.auto.h>
-#include <applib/applib_resource.h>
-#include <applib/graphics/text_resources.h>
-#include <process_management/app_manager.h>
-#include <resource/resource.h>
+#include <pebble/applib/applib_resource.h>
+#include <pebble/applib/fonts/fonts.h>
+#include <pebble/applib/fonts/fonts_private.h>
+#include <pebble/applib/graphics/text_resources.h>
+#include <pebble/process_management/app_manager.h>
+#include <pebble/resource/resource.h>
+#include <pebble/syscall/syscall.h>
 #include <resource/resource_ids.auto.h>
-#include <syscall/syscall.h>
 
 GFont fonts_get_fallback_font(void) {
   // No font key for the fallback font

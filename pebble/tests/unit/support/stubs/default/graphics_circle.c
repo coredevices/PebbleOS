@@ -3,7 +3,7 @@
 
 #include <pbl/kernel/compiler.h>
 
-#include <applib/graphics/graphics_circle.h>
+#include <pebble/applib/graphics/graphics_circle.h>
 
 PBL_WEAK void graphics_circle_quadrant_draw(GContext *ctx, GPoint p, uint16_t radius,
                                             GCornerMask quadrant) {

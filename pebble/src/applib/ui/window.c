@@ -1,30 +1,30 @@
 /* SPDX-FileCopyrightText: 2024 Google LLC */
 /* SPDX-License-Identifier: Apache-2.0 */
 
-#include "status_bar_layer.h"
-#include "window_private.h"
+#include "layer_private.h"
 
 #include <pbl/kernel/assert.h>
 #include <pbl/logging/logging.h>
 
-#include <applib/app_logging.h>
 #include <applib/applib_malloc.auto.h>
-#include <applib/graphics/graphics.h>
-#include <applib/legacy2/ui/status_bar_legacy2.h>
-#include <applib/ui/app_window_click_glue.h>
-#include <applib/ui/app_window_stack.h>
-#include <applib/ui/click.h>
-#include <applib/ui/layer.h>
-#include <applib/ui/layer_private.h>
-#include <applib/ui/recognizer/recognizer_manager.h>
-#include <applib/ui/window_manager.h>
-#include <applib/ui/window_stack.h>
-#include <process_management/process_manager.h>
-#include <process_state/app_state/app_state.h>
-#include <shell/system_theme.h>
-#include <syscall/syscall.h>
-#include <ui/modals/modal_manager.h>
-#include <ui/system_ui.h>
+#include <pebble/applib/app_logging.h>
+#include <pebble/applib/graphics/graphics.h>
+#include <pebble/applib/legacy2/ui/status_bar_legacy2.h>
+#include <pebble/applib/ui/app_window_click_glue.h>
+#include <pebble/applib/ui/app_window_stack.h>
+#include <pebble/applib/ui/click.h>
+#include <pebble/applib/ui/layer.h>
+#include <pebble/applib/ui/recognizer/recognizer_manager.h>
+#include <pebble/applib/ui/status_bar_layer.h>
+#include <pebble/applib/ui/window_manager.h>
+#include <pebble/applib/ui/window_private.h>
+#include <pebble/applib/ui/window_stack.h>
+#include <pebble/process_management/process_manager.h>
+#include <pebble/process_state/app_state/app_state.h>
+#include <pebble/shell/system_theme.h>
+#include <pebble/syscall/syscall.h>
+#include <pebble/ui/modals/modal_manager.h>
+#include <pebble/ui/system_ui.h>
 
 typedef enum {
   WindowHandlerOffsetLoad = offsetof(WindowHandlers, load),

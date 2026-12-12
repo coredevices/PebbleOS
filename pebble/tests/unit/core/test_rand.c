@@ -7,8 +7,8 @@
 
 #include <pbl/util/rand32.h>
 
-#include <core/pebble_tasks.h>
 #include <pbl_test.h>
+#include <pebble/core/pebble_tasks.h>
 
 // Stubs
 ///////////////////////////////////////////////////////////

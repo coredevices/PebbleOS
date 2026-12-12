@@ -6,9 +6,9 @@
 
 #include "samsa_runtime.h"
 
-#include <applib/graphics/gtypes.h>
-#include <applib/legacy2/ui/animation_legacy2.h>
-#include <applib/legacy2/ui/property_animation_legacy2.h>
+#include <pebble/applib/graphics/gtypes.h>
+#include <pebble/applib/legacy2/ui/animation_legacy2.h>
+#include <pebble/applib/legacy2/ui/property_animation_legacy2.h>
 
 // GBitmap on a watch: addr, row_size_bytes, info_flags, bounds, palette and
 // padding.

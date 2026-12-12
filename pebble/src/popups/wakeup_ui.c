@@ -1,18 +1,17 @@
 /* SPDX-FileCopyrightText: 2024 Google LLC */
 /* SPDX-License-Identifier: Apache-2.0 */
 
-#include "wakeup_ui.h"
-
 #include <pbl/i18n/i18n.h>
 #include <pbl/kernel/malloc.h>
 
-#include <applib/fonts/fonts.h>
-#include <applib/ui/dialogs/expandable_dialog.h>
-#include <core/event_loop.h>
-#include <process_management/app_install_manager.h>
+#include <pebble/applib/fonts/fonts.h>
+#include <pebble/applib/ui/dialogs/expandable_dialog.h>
+#include <pebble/core/event_loop.h>
+#include <pebble/popups/wakeup_ui.h>
+#include <pebble/process_management/app_install_manager.h>
+#include <pebble/ui/modals/modal_manager.h>
+#include <pebble/ui/system_ui.h>
 #include <resource/resource_ids.auto.h>
-#include <ui/modals/modal_manager.h>
-#include <ui/system_ui.h>
 
 typedef void (*EachCb)(AppInstallEntry *entry, void *data);
 

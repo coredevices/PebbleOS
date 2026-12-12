@@ -3,15 +3,15 @@
 
 #include <pbl/util/size.h>
 
-#include <applib/fonts/fonts_private.h>
-#include <applib/graphics/framebuffer.h>
-#include <applib/graphics/graphics.h>
-#include <applib/graphics/gtypes.h>
-#include <applib/graphics/text.h>
-#include <applib/graphics/text_resources.h>
-#include <applib/ui/layer.h>
-#include <applib/ui/window_private.h>
 #include <pbl_test.h>
+#include <pebble/applib/fonts/fonts_private.h>
+#include <pebble/applib/graphics/framebuffer.h>
+#include <pebble/applib/graphics/graphics.h>
+#include <pebble/applib/graphics/gtypes.h>
+#include <pebble/applib/graphics/text.h>
+#include <pebble/applib/graphics/text_resources.h>
+#include <pebble/applib/ui/layer.h>
+#include <pebble/applib/ui/window_private.h>
 #include <resource/resource_ids.auto.h>
 #include <support/fixtures/load_test_resources.h>
 

@@ -1,18 +1,19 @@
 /* SPDX-FileCopyrightText: 2024 Google LLC */
 /* SPDX-License-Identifier: Apache-2.0 */
 
+#include "../bitblt_private.h"
+
 #include <pbl/kernel/assert.h>
 #include <pbl/logging/logging.h>
 #include <pbl/util/bitops.h>
 #include <pbl/util/size.h>
 #include <pbl/util/testing.h>
 
-#include <applib/app_logging.h>
-#include <applib/graphics/bitblt_private.h>
-#include <applib/graphics/graphics.h>
-#include <applib/graphics/graphics_private.h>
-#include <applib/graphics/gtypes.h>
-#include <applib/graphics/raw_image.h>
+#include <pebble/applib/app_logging.h>
+#include <pebble/applib/graphics/graphics.h>
+#include <pebble/applib/graphics/graphics_private.h>
+#include <pebble/applib/graphics/gtypes.h>
+#include <pebble/applib/graphics/raw_image.h>
 
 #define MAX_SUPPORTED_PALETTE_ENTRIES 4
 

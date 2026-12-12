@@ -6,13 +6,13 @@
 
 #include <fff.h>
 #include <pbl_test.h>
+#include <pebble/process_management/app_install_types.h>
 #include <pebble/services/activity/activity.h>
 #include <pebble/services/activity/activity_calculators.h>
 #include <pebble/services/activity/workout_service.h>
 #include <pebble/services/hrm/hrm_activity_scene.h>
 #include <pebble/services/hrm/hrm_manager.h>
 #include <pebble/services/time.h>
-#include <process_management/app_install_types.h>
 
 // ---------------------------------------------------------------------------------------
 #include <fake_mutex.h>

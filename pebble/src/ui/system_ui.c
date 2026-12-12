@@ -1,15 +1,14 @@
 /* SPDX-FileCopyrightText: 2024 Google LLC */
 /* SPDX-License-Identifier: Apache-2.0 */
 
-#include "system_ui.h"
-
 #include <pbl/util/testing.h>
 
-#include <applib/ui/animation_private.h>
-#include <core/pebble_tasks.h>
-#include <core/system_applib_state.h>
+#include <pebble/applib/ui/animation_private.h>
+#include <pebble/core/pebble_tasks.h>
+#include <pebble/core/system_applib_state.h>
+#include <pebble/process_state/app_state/app_state.h>
 #include <pebble/services/compositor/compositor.h>
-#include <process_state/app_state/app_state.h>
+#include <pebble/ui/system_ui.h>
 
 static GContext s_graphics_context;
 

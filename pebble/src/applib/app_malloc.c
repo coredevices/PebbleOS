@@ -1,14 +1,13 @@
 /* SPDX-FileCopyrightText: 2024 Google LLC */
 /* SPDX-License-Identifier: Apache-2.0 */
 
-#include "app_malloc.h"
-
 #include <stdint.h>
 
 #include <pbl/kernel/compiler.h>
 #include <pbl/kernel/heap.h>
 
-#include <process_state/app_state/app_state.h>
+#include <pebble/applib/app_malloc.h>
+#include <pebble/process_state/app_state/app_state.h>
 
 void *app_malloc(size_t bytes) {
   uintptr_t saved_lr = (uintptr_t)PBL_RETURN_ADDRESS(0);

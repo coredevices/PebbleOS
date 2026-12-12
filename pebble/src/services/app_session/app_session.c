@@ -2,8 +2,8 @@
 /* SPDX-FileCopyrightText: 2026 Core Devices LLC */
 /* SPDX-License-Identifier: Apache-2.0 */
 
+#include <pebble/process_management/app_manager.h>
 #include <pebble/services/app_session.h>
-#include <process_management/app_manager.h>
 
 struct pbl_pp_session *app_session_get_current(void) {
   const PebbleProcessMd *md = app_manager_get_current_app_md();

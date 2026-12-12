@@ -3,7 +3,7 @@
 
 #include <pbl/kernel/compiler.h>
 
-#include <applib/ui/layer.h>
+#include <pebble/applib/ui/layer.h>
 
 PBL_WEAK void layer_init(Layer *layer, const GRect *frame) {
 }

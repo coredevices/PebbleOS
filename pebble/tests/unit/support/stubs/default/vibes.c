@@ -3,7 +3,7 @@
 
 #include <pbl/kernel/compiler.h>
 
-#include <applib/ui/vibes.h>
+#include <pebble/applib/ui/vibes.h>
 
 void PBL_WEAK vibes_long_pulse(void) {
 }

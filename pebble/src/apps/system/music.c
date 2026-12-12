@@ -1,8 +1,6 @@
 /* SPDX-FileCopyrightText: 2024 Google LLC */
 /* SPDX-License-Identifier: Apache-2.0 */
 
-#include "music.h"
-
 #include <inttypes.h>
 #include <stdio.h>
 #include <string.h>
@@ -12,27 +10,28 @@
 #include <pbl/util/trig.h>
 #include <pbl/util/units.h>
 
-#include <applib/accel_service.h>
-#include <applib/app.h>
-#include <applib/app_malloc.h>
-#include <applib/app_timer.h>
-#include <applib/event_service_client.h>
-#include <applib/fonts/fonts.h>
-#include <applib/preferred_content_size.h>
-#include <applib/tick_timer_service.h>
-#include <applib/ui/action_bar_layer_private.h>
-#include <applib/ui/app_window_stack.h>
-#include <applib/ui/property_animation.h>
-#include <applib/ui/ui.h>
+#include <pebble/applib/accel_service.h>
+#include <pebble/applib/app.h>
+#include <pebble/applib/app_malloc.h>
+#include <pebble/applib/app_timer.h>
+#include <pebble/applib/event_service_client.h>
+#include <pebble/applib/fonts/fonts.h>
+#include <pebble/applib/preferred_content_size.h>
+#include <pebble/applib/tick_timer_service.h>
+#include <pebble/applib/ui/action_bar_layer_private.h>
+#include <pebble/applib/ui/app_window_stack.h>
+#include <pebble/applib/ui/property_animation.h>
+#include <pebble/applib/ui/ui.h>
+#include <pebble/apps/system/music.h>
+#include <pebble/process_state/app_state/app_state.h>
 #include <pebble/services/clock.h>
 #include <pebble/services/imaging.h>
 #include <pebble/services/music.h>
 #include <pebble/services/vibes/vibe_score.h>
-#include <process_state/app_state/app_state.h>
+#include <pebble/shell/prefs.h>
+#include <pebble/shell/system_theme.h>
+#include <pebble/ui/system_icons.h>
 #include <resource/resource_ids.auto.h>
-#include <shell/prefs.h>
-#include <shell/system_theme.h>
-#include <ui/system_icons.h>
 
 // Album art needs a colour display with enough RAM for a full-screen 4-bpp cover; only emery and
 // gabbro qualify. Flint and lower never request it, so their layout stays text-only.

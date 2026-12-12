@@ -1,13 +1,12 @@
 /* SPDX-FileCopyrightText: 2024 Google LLC */
 /* SPDX-License-Identifier: Apache-2.0 */
 
-#include "gbitmap_png.h"
-
 #include <pbl/util/byteorder.h>
 
-#include <applib/app_logging.h>
 #include <applib/applib_malloc.auto.h>
-#include <syscall/syscall.h>
+#include <pebble/applib/app_logging.h>
+#include <pebble/applib/graphics/gbitmap_png.h>
+#include <pebble/syscall/syscall.h>
 
 #define PNG_DECODE_ERROR "PNG decoding failed"
 #define PNG_MEMORY_ERROR "PNG memory allocation failed"

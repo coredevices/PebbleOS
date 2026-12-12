@@ -3,6 +3,6 @@
 
 #pragma once
 
-#include "menu.h"
+#include <pebble/apps/system/settings/menu.h>
 
 const SettingsModuleMetadata *settings_themes_get_info(void);

@@ -3,8 +3,8 @@
 
 #include <pbl/kernel/assert.h>
 
-#include <applib/app_sync/app_sync.h>
-#include <syscall/syscall.h>
+#include <pebble/applib/app_sync/app_sync.h>
+#include <pebble/syscall/syscall.h>
 
 static void delegate_errors(AppSync *s, DictionaryResult dict_result,
                             AppMessageResult app_message_result) {

@@ -3,8 +3,8 @@
 
 #include <pbl/kernel/malloc.h>
 
-#include <apps/system/timeline/text_node.h>
 #include <pbl_test.h>
+#include <pebble/apps/system/timeline/text_node.h>
 #include <pebble_asserts.h>
 #include <stubs_app_state.h>
 

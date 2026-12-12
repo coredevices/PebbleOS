@@ -18,16 +18,16 @@
 #include <pbl/util/testing.h>
 #include <pbl/util/units.h>
 
-#include <applib/event_service_client.h>
-#include <apps/system_app_ids.h>
-#include <core/events.h>
+#include <pebble/applib/event_service_client.h>
+#include <pebble/apps/system_app_ids.h>
+#include <pebble/core/events.h>
+#include <pebble/process_management/app_install_manager.h>
 #include <pebble/services/activity/activity.h>
 #include <pebble/services/alarms/alarm.h>
 #include <pebble/services/alarms/alarm_pin.h>
 #include <pebble/services/clock.h>
 #include <pebble/services/time.h>
 #include <pebble/services/timeline/event.h>
-#include <process_management/app_install_manager.h>
 
 PBL_LOG_MODULE_DEFINE(service_alarms, CONFIG_SERVICE_ALARMS_LOG_LEVEL);
 

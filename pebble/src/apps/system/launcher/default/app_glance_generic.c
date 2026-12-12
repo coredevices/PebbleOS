@@ -1,8 +1,6 @@
 /* SPDX-FileCopyrightText: 2024 Google LLC */
 /* SPDX-License-Identifier: Apache-2.0 */
 
-#include "app_glance_generic.h"
-
 #include "app_glance_structured.h"
 
 #include <pbl/kernel/assert.h>
@@ -11,15 +9,16 @@
 #include <pbl/util/struct.h>
 #include <pbl/util/units.h>
 
-#include <applib/app_glance.h>
-#include <applib/app_malloc.h>
-#include <applib/app_timer.h>
-#include <applib/template_string.h>
-#include <applib/ui/kino/kino_reel.h>
-#include <apps/system/timeline/text_node.h>
+#include <pebble/applib/app_glance.h>
+#include <pebble/applib/app_malloc.h>
+#include <pebble/applib/app_timer.h>
+#include <pebble/applib/template_string.h>
+#include <pebble/applib/ui/kino/kino_reel.h>
+#include <pebble/apps/system/launcher/default/app_glance_generic.h>
+#include <pebble/apps/system/timeline/text_node.h>
+#include <pebble/process_management/app_install_manager.h>
+#include <pebble/process_management/pebble_process_info.h>
 #include <pebble/services/timeline/timeline_resources.h>
-#include <process_management/app_install_manager.h>
-#include <process_management/pebble_process_info.h>
 
 #define APP_GLANCE_MIN_SUPPORTED_SDK_VERSION_MAJOR (PROCESS_INFO_FIRST_4X_SDK_VERSION_MAJOR)
 #define APP_GLANCE_MIN_SUPPORTED_SDK_VERSION_MINOR (PROCESS_INFO_FIRST_4X_SDK_VERSION_MINOR)

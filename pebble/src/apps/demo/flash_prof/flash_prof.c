@@ -7,11 +7,11 @@
 #include <pbl/kernel/time.h>
 #include <pbl/logging/logging.h>
 
-#include <applib/app.h>
-#include <applib/ui/app_window_stack.h>
-#include <applib/ui/number_window.h>
-#include <applib/ui/window_stack.h>
-#include <process_management/pebble_process_md.h>
+#include <pebble/applib/app.h>
+#include <pebble/applib/ui/app_window_stack.h>
+#include <pebble/applib/ui/number_window.h>
+#include <pebble/applib/ui/window_stack.h>
+#include <pebble/process_management/pebble_process_md.h>
 
 static NumberWindow number_window;
 

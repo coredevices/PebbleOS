@@ -7,7 +7,7 @@
 #include <stdint.h>
 
 #include <pebble/services/put_bytes/put_bytes.h>
-#include <system/firmware_storage.h>
+#include <pebble/system/firmware_storage.h>
 
 uint32_t fake_pb_storage_mem_get_max_size(PutBytesObjectType object_type);
 

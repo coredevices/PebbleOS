@@ -4,14 +4,14 @@
 #include <pbl/fs/fs.h>
 
 #include <pbl_test.h>
+#include <pebble/resource/resource.h>
 #include <pebble/services/clock.h>
 #include <pebble/services/notifications/alerts.h>
 #include <pebble/services/timezone_database.h>
 #include <pebble/services/vibes/vibe_score.h>
-#include <resource/resource.h>
+#include <pebble/shell/prefs.h>
 #include <resource/resource_ids.auto.h>
 #include <resource/resource_version.auto.h>
-#include <shell/prefs.h>
 
 // Fixture
 ////////////////////////////////////////////////////////////////

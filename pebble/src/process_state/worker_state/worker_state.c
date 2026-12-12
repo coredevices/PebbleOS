@@ -5,9 +5,9 @@
 
 #include <pbl/util/memory_segment.h>
 
-#include <process_management/process_manager.h>
-#include <process_state/worker_state/worker_state.h>
-#include <syscall/syscall.h>
+#include <pebble/process_management/process_manager.h>
+#include <pebble/process_state/worker_state/worker_state.h>
+#include <pebble/syscall/syscall.h>
 #include <tinymt32.h>
 
 #if defined(CONFIG_MALLOC_INSTRUMENTATION) && defined(CONFIG_SHELL)

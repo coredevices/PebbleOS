@@ -1,15 +1,13 @@
 /* SPDX-FileCopyrightText: 2024 Google LLC */
 /* SPDX-License-Identifier: Apache-2.0 */
 
-#include "gpath_builder.h"
-
-#include "gpath.h"
-
 #include <string.h>
 
 #include <pbl/util/trig.h>
 
 #include <applib/applib_malloc.auto.h>
+#include <pebble/applib/graphics/gpath.h>
+#include <pebble/applib/graphics/gpath_builder.h>
 
 const int fixedpoint_base = 16;
 

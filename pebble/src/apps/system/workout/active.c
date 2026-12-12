@@ -8,15 +8,15 @@
 #include "summary.h"
 #include "workout.h"
 
-#include <applib/app.h>
-#include <applib/app_malloc.h>
-#include <applib/ui/action_bar_layer_private.h>
-#include <applib/ui/action_menu_window.h>
-#include <applib/ui/animation_interpolate.h>
-#include <applib/ui/ui.h>
-#include <applib/ui/window_manager.h>
+#include <pebble/applib/app.h>
+#include <pebble/applib/app_malloc.h>
+#include <pebble/applib/ui/action_bar_layer_private.h>
+#include <pebble/applib/ui/action_menu_window.h>
+#include <pebble/applib/ui/animation_interpolate.h>
+#include <pebble/applib/ui/ui.h>
+#include <pebble/applib/ui/window_manager.h>
 #ifdef CONFIG_TOUCH
-#include <applib/touch_service.h>
+#include <pebble/applib/touch_service.h>
 #endif
 #include <stdio.h>
 #include <string.h>
@@ -32,8 +32,8 @@
 #include <pebble/services/activity/hr_util.h>
 #include <pebble/services/activity/workout_service.h>
 #include <pebble/services/clock.h>
+#include <pebble/syscall/syscall.h>
 #include <resource/resource_ids.auto.h>
-#include <syscall/syscall.h>
 
 typedef struct WorkoutActiveWindow {
   Window window;

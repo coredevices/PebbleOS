@@ -1,10 +1,8 @@
 /* SPDX-FileCopyrightText: 2024 Google LLC */
 /* SPDX-License-Identifier: Apache-2.0 */
 
-#include "action_menu_layer.h"
-
 #include "action_menu_theme.h"
-#include "action_menu_window_private.h"
+#include "scroll_layer_private.h"
 
 #include <pbl/kernel/assert.h>
 #include <pbl/util/math.h>
@@ -12,20 +10,21 @@
 #include <pbl/util/utf8_string.h>
 
 #include <applib/applib_malloc.auto.h>
-#include <applib/fonts/codepoint.h>
-#include <applib/fonts/fonts.h>
-#include <applib/graphics/graphics.h>
-#include <applib/graphics/text.h>
-#include <applib/platform.h>
-#include <applib/ui/animation.h>
-#include <applib/ui/menu_layer.h>
-#include <applib/ui/menu_layer_private.h>
-#include <applib/ui/property_animation.h>
-#include <applib/ui/scroll_layer_private.h>
+#include <pebble/applib/fonts/codepoint.h>
+#include <pebble/applib/fonts/fonts.h>
+#include <pebble/applib/graphics/graphics.h>
+#include <pebble/applib/graphics/text.h>
+#include <pebble/applib/platform.h>
+#include <pebble/applib/ui/action_menu_layer.h>
+#include <pebble/applib/ui/action_menu_window_private.h>
+#include <pebble/applib/ui/animation.h>
+#include <pebble/applib/ui/menu_layer.h>
+#include <pebble/applib/ui/menu_layer_private.h>
+#include <pebble/applib/ui/property_animation.h>
+#include <pebble/shell/prefs.h>
+#include <pebble/shell/system_theme.h>
+#include <pebble/ui/system_ui.h>
 #include <resource/resource_ids.auto.h>
-#include <shell/prefs.h>
-#include <shell/system_theme.h>
-#include <ui/system_ui.h>
 
 #define INDICATOR          "»"
 #define GLYPH_SCRATCH_SIZE 32

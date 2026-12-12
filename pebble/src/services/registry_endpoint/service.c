@@ -7,7 +7,7 @@
 #include <pbl/pp/send.h>
 #include <pbl/pp/session.h>
 
-#include <mfg/mfg_info.h>
+#include <pebble/mfg/mfg_info.h>
 
 #define MFG_COLOR_KEY "mfg_color"
 

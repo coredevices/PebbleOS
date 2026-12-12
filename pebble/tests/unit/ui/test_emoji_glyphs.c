@@ -18,14 +18,14 @@
 #include <pbl/util/size.h>
 #include <pbl/util/utf8_string.h>
 
-#include <applib/fonts/fonts_private.h>
-#include <applib/graphics/framebuffer.h>
-#include <applib/graphics/graphics.h>
-#include <applib/graphics/text.h>
-#include <applib/graphics/text_resources.h>
 #include <dirent.h>
 #include <pbl_test.h>
-#include <resource/resource.h>
+#include <pebble/applib/fonts/fonts_private.h>
+#include <pebble/applib/graphics/framebuffer.h>
+#include <pebble/applib/graphics/graphics.h>
+#include <pebble/applib/graphics/text.h>
+#include <pebble/applib/graphics/text_resources.h>
+#include <pebble/resource/resource.h>
 
 // Not the system app, so the fonts draw their own glyphs instead of the size-matched emoji font's
 #define FONT_APP_NUM 1

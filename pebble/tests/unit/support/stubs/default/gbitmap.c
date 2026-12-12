@@ -3,7 +3,7 @@
 
 #include <pbl/kernel/compiler.h>
 
-#include <applib/graphics/gtypes.h>
+#include <pebble/applib/graphics/gtypes.h>
 
 PBL_WEAK uint8_t gbitmap_get_bits_per_pixel(GBitmapFormat format) {
   return 0;

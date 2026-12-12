@@ -1,10 +1,6 @@
 /* SPDX-FileCopyrightText: 2024 Google LLC */
 /* SPDX-License-Identifier: Apache-2.0 */
 
-#include "event_loop.h"
-
-#include "events.h"
-
 #include <inttypes.h>
 #include <stddef.h>
 #include <stdint.h>
@@ -19,14 +15,21 @@
 #include <pbl/mcu/fpu.h>
 #include <pbl/task_wdt/task_wdt.h>
 
-#include <applib/app_launch_reason.h>
-#include <applib/graphics/graphics.h>
-#include <applib/ui/ui.h>
-#include <core/input_buttons.h>
-#include <core/low_power.h>
-#include <core/system_applib_state.h>
-#include <debug/qemu/serial.h>
+#include <pebble/applib/app_launch_reason.h>
+#include <pebble/applib/graphics/graphics.h>
+#include <pebble/applib/ui/ui.h>
 #include <pebble/boot/bootbit.h>
+#include <pebble/core/event_loop.h>
+#include <pebble/core/events.h>
+#include <pebble/core/input_buttons.h>
+#include <pebble/core/low_power.h>
+#include <pebble/core/system_applib_state.h>
+#include <pebble/debug/qemu/serial.h>
+#include <pebble/process_management/app_install_manager.h>
+#include <pebble/process_management/app_manager.h>
+#include <pebble/process_management/app_run_state.h>
+#include <pebble/process_management/process_manager.h>
+#include <pebble/process_management/worker_manager.h>
 #include <pebble/services/battery/battery_charger.h>
 #include <pebble/services/battery/battery_monitor.h>
 #include <pebble/services/battery/battery_state.h>
@@ -40,14 +43,9 @@
 #include <pebble/services/light.h>
 #include <pebble/services/music_internal.h>
 #include <pebble/services/put_bytes/put_bytes.h>
-#include <process_management/app_install_manager.h>
-#include <process_management/app_manager.h>
-#include <process_management/app_run_state.h>
-#include <process_management/process_manager.h>
-#include <process_management/worker_manager.h>
-#include <system/factory_reset.h>
-#include <system/panic.h>
-#include <ui/modals/modal_manager.h>
+#include <pebble/system/factory_reset.h>
+#include <pebble/system/panic.h>
+#include <pebble/ui/modals/modal_manager.h>
 #ifdef CONFIG_SERVICE_MIC_STREAM
 #include <pebble/services/mic_stream.h>
 #endif
@@ -69,11 +67,11 @@
 #include <pebble/services/stationary.h>
 #include <pebble/services/vibe_pattern.h>
 #include <pebble/services/wakeup.h>
-#include <shell/normal/app_idle_timeout.h>
-#include <shell/normal/watchface.h>
-#include <shell/prefs.h>
-#include <shell/shell_event_loop.h>
-#include <system/die.h>
+#include <pebble/shell/normal/app_idle_timeout.h>
+#include <pebble/shell/normal/watchface.h>
+#include <pebble/shell/prefs.h>
+#include <pebble/shell/shell_event_loop.h>
+#include <pebble/system/die.h>
 
 static const uint32_t FORCE_QUIT_HOLD_MS = 1500;
 static void back_button_force_quit_handler(struct pbl_work *work);

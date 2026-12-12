@@ -5,7 +5,7 @@
 
 #include <pbl/util/uuid.h>
 
-#include <core/events.h>
+#include <pebble/core/events.h>
 
 /**
  * @defgroup services_notifications_notification_storage Notification storage

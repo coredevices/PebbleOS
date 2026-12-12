@@ -1,12 +1,11 @@
 /* SPDX-FileCopyrightText: 2026 Core Devices LLC */
 /* SPDX-License-Identifier: Apache-2.0 */
 
-#include "input_buttons.h"
-
 #include <pbl/input/input.h>
 #include <pbl/kernel/irq.h>
 
-#include <core/events.h>
+#include <pebble/core/events.h>
+#include <pebble/core/input_buttons.h>
 
 static const uint16_t s_codes[NUM_BUTTONS] = {
   [BUTTON_ID_BACK] = PBL_INPUT_KEY_BACK,

@@ -1,16 +1,15 @@
 /* SPDX-FileCopyrightText: 2024 Google LLC */
 /* SPDX-License-Identifier: Apache-2.0 */
 
-#include "spinner_ui_window.h"
-
 #include <pbl/kernel/malloc.h>
 #include <pbl/util/trig.h>
 
-#include <applib/graphics/graphics.h>
-#include <applib/graphics/gtypes.h>
-#include <applib/ui/animation.h>
-#include <applib/ui/layer.h>
-#include <applib/ui/property_animation.h>
+#include <pebble/applib/graphics/graphics.h>
+#include <pebble/applib/graphics/gtypes.h>
+#include <pebble/applib/ui/animation.h>
+#include <pebble/applib/ui/layer.h>
+#include <pebble/applib/ui/property_animation.h>
+#include <pebble/apps/core/spinner_ui_window.h>
 
 ////////////////////////////////////////////////////////////
 // Data structures

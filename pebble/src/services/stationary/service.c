@@ -10,16 +10,16 @@
 #include <pbl/logging/logging.h>
 #include <pbl/util/size.h>
 
-#include <applib/accel_service_private.h>
-#include <core/event_loop.h>
-#include <core/pebble_tasks.h>
+#include <pebble/applib/accel_service_private.h>
+#include <pebble/core/event_loop.h>
+#include <pebble/core/pebble_tasks.h>
 #include <pebble/services/accel_manager.h>
 #include <pebble/services/battery/battery_charger.h>
 #include <pebble/services/runlevel.h>
 #include <pebble/services/stationary.h>
+#include <pebble/shell/prefs.h>
+#include <pebble/ui/modals/modal_manager.h>
 #include <resource/resource_ids.auto.h>
-#include <shell/prefs.h>
-#include <ui/modals/modal_manager.h>
 
 PBL_LOG_MODULE_DEFINE(service_stationary, CONFIG_SERVICE_STATIONARY_LOG_LEVEL);
 

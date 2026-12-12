@@ -1,14 +1,6 @@
 /* SPDX-FileCopyrightText: 2024 Google LLC */
 /* SPDX-License-Identifier: Apache-2.0 */
 
-#include "process_manager.h"
-
-#include "app_install_manager.h"
-#include "app_manager.h"
-#include "pebble_process_md.h"
-#include "process_regions.h"
-#include "worker_manager.h"
-
 #include <pbl/analytics/analytics.h>
 #include <pbl/kernel/assert.h>
 #include <pbl/kernel/debug.h>
@@ -20,13 +12,21 @@
 #include <pbl/kernel/work.h>
 #include <pbl/logging/logging.h>
 
-#include <applib/accel_service_private.h>
-#include <applib/app_logging.h>
-#include <applib/platform.h>
-#include <applib/ui/dialogs/dialog.h>
-#include <applib/ui/dialogs/expandable_dialog.h>
-#include <apps/system/app_fetch_ui.h>
-#include <core/pebble_tasks.h>
+#include <pebble/applib/accel_service_private.h>
+#include <pebble/applib/app_logging.h>
+#include <pebble/applib/platform.h>
+#include <pebble/applib/ui/dialogs/dialog.h>
+#include <pebble/applib/ui/dialogs/expandable_dialog.h>
+#include <pebble/apps/system/app_fetch_ui.h>
+#include <pebble/core/pebble_tasks.h>
+#include <pebble/process_management/app_install_manager.h>
+#include <pebble/process_management/app_manager.h>
+#include <pebble/process_management/pebble_process_md.h>
+#include <pebble/process_management/process_manager.h>
+#include <pebble/process_management/process_regions.h>
+#include <pebble/process_management/worker_manager.h>
+#include <pebble/process_state/app_state/app_state.h>
+#include <pebble/process_state/worker_state/worker_state.h>
 #include <pebble/services/animation_service.h>
 #include <pebble/services/app_cache.h>
 #include <pebble/services/blob_db/app_db.h>
@@ -37,12 +37,10 @@
 #include <pebble/services/persist.h>
 #include <pebble/services/touch/touch.h>
 #include <pebble/services/voice/voice.h>
-#include <process_state/app_state/app_state.h>
-#include <process_state/worker_state/worker_state.h>
+#include <pebble/shell/normal/watchface.h>
+#include <pebble/syscall/syscall.h>
+#include <pebble/ui/modals/modal_manager.h>
 #include <resource/resource_ids.auto.h>
-#include <shell/normal/watchface.h>
-#include <syscall/syscall.h>
-#include <ui/modals/modal_manager.h>
 
 static struct pbl_delayed_work s_deinit_timer;
 static void (*s_deinit_timeout_fn)(PebbleTask task);

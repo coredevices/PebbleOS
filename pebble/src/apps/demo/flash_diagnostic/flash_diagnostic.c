@@ -12,16 +12,16 @@
 #include <pbl/logging/logging.h>
 #include <pbl/util/size.h>
 
-#include <applib/app.h>
-#include <applib/app_malloc.h>
-#include <applib/ui/simple_menu_layer.h>
-#include <applib/ui/ui.h>
-#include <applib/ui/window.h>
-#include <core/pebble_tasks.h>
-#include <process_state/app_state/app_state.h>
+#include <pebble/applib/app.h>
+#include <pebble/applib/app_malloc.h>
+#include <pebble/applib/ui/simple_menu_layer.h>
+#include <pebble/applib/ui/ui.h>
+#include <pebble/applib/ui/window.h>
+#include <pebble/core/pebble_tasks.h>
+#include <pebble/process_state/app_state/app_state.h>
+#include <pebble/resource/resource_storage_flash.h>
+#include <pebble/syscall/syscall.h>
 #include <resource/resource_ids.auto.h>
-#include <resource/resource_storage_flash.h>
-#include <syscall/syscall.h>
 
 #define NUM_REGIONS PBL_ARRAY_SIZE(s_flash_regions)
 

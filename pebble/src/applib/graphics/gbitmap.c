@@ -1,10 +1,6 @@
 /* SPDX-FileCopyrightText: 2024 Google LLC */
 /* SPDX-License-Identifier: Apache-2.0 */
 
-#include "gbitmap_pbi.h"
-#include "gbitmap_png.h"
-#include "gtypes.h"
-
 #include <stddef.h>
 #include <string.h>
 
@@ -15,10 +11,13 @@
 #include <pbl/util/testing.h>
 
 #include <applib/applib_malloc.auto.h>
-#include <applib/applib_resource_private.h>
-#include <applib/graphics/graphics.h>
-#include <process_state/app_state/app_state.h>
-#include <syscall/syscall.h>
+#include <pebble/applib/applib_resource_private.h>
+#include <pebble/applib/graphics/gbitmap_pbi.h>
+#include <pebble/applib/graphics/gbitmap_png.h>
+#include <pebble/applib/graphics/graphics.h>
+#include <pebble/applib/graphics/gtypes.h>
+#include <pebble/process_state/app_state/app_state.h>
+#include <pebble/syscall/syscall.h>
 
 uint8_t gbitmap_get_bits_per_pixel(GBitmapFormat format) {
   switch (format) {

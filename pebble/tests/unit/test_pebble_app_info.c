@@ -2,7 +2,7 @@
 /* SPDX-License-Identifier: Apache-2.0 */
 
 #include <pbl_test.h>
-#include <process_management/pebble_process_md.h>
+#include <pebble/process_management/pebble_process_md.h>
 
 PBL_TEST(pebble_app_info, simple) {
   pbl_test_assert(version_compare((Version){5, 1}, (Version){5, 1}) == 0);

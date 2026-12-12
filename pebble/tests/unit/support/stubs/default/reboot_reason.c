@@ -3,7 +3,7 @@
 
 #include <pbl/kernel/compiler.h>
 
-#include <system/reboot_reason.h>
+#include <pebble/system/reboot_reason.h>
 
 PBL_WEAK void reboot_reason_set(RebootReason *reason) {
 }

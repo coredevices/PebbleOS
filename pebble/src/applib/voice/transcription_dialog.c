@@ -1,19 +1,18 @@
 /* SPDX-FileCopyrightText: 2024 Google LLC */
 /* SPDX-License-Identifier: Apache-2.0 */
 
-#include "transcription_dialog.h"
-
 #include <pbl/kernel/assert.h>
 #include <pbl/util/utf8_string.h>
 
 #include <applib/applib_malloc.auto.h>
-#include <applib/graphics/gtypes.h>
-#include <applib/ui/action_bar_layer.h>
-#include <applib/ui/animation.h>
-#include <applib/ui/scroll_layer.h>
+#include <pebble/applib/graphics/gtypes.h>
+#include <pebble/applib/ui/action_bar_layer.h>
+#include <pebble/applib/ui/animation.h>
+#include <pebble/applib/ui/scroll_layer.h>
+#include <pebble/applib/voice/transcription_dialog.h>
+#include <pebble/shell/system_theme.h>
+#include <pebble/ui/system_ui.h>
 #include <resource/resource_ids.auto.h>
-#include <shell/system_theme.h>
-#include <ui/system_ui.h>
 
 #define SCROLL_ANIMATION_DURATION (300)
 #define POP_WINDOW_DELAY          (400)

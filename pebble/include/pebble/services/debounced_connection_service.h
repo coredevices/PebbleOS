@@ -3,7 +3,7 @@
 
 #pragma once
 
-#include <core/events.h>
+#include <pebble/core/events.h>
 
 /**
  * @defgroup services_debounced_connection_service Debounced connection service

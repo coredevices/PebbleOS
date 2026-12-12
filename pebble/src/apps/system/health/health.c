@@ -6,15 +6,15 @@
 #include "card_view.h"
 #include "data.h"
 
-#include <applib/app.h>
-#include <applib/app_malloc.h>
-#include <applib/ui/dialogs/expandable_dialog.h>
+#include <pebble/applib/app.h>
+#include <pebble/applib/app_malloc.h>
+#include <pebble/applib/ui/dialogs/expandable_dialog.h>
+#include <pebble/popups/health_tracking_ui.h>
+#include <pebble/process_state/app_state/app_state.h>
 #include <pebble/services/activity/activity.h>
 #include <pebble/services/timeline/timeline.h>
-#include <popups/health_tracking_ui.h>
-#include <process_state/app_state/app_state.h>
+#include <pebble/shell/system_theme.h>
 #include <resource/resource_ids.auto.h>
-#include <shell/system_theme.h>
 
 // Health app versions
 // 0: Invalid (app was never opened)

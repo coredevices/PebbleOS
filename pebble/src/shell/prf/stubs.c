@@ -11,20 +11,20 @@
 
 #include <pbl/util/uuid.h>
 
-#include <core/events.h>
+#include <pebble/core/events.h>
+#include <pebble/popups/crashed_ui.h>
+#include <pebble/popups/mic_banner.h>
+#include <pebble/popups/notifications/notification_window.h>
+#include <pebble/process_management/app_install_manager.h>
+#include <pebble/process_management/pebble_process_md.h>
+#include <pebble/resource/resource_storage_file.h>
 #include <pebble/services/light.h>
 #include <pebble/services/notifications/alerts_private.h>
 #include <pebble/services/notifications/do_not_disturb.h>
 #include <pebble/services/persist.h>
-#include <popups/crashed_ui.h>
-#include <popups/mic_banner.h>
-#include <popups/notifications/notification_window.h>
-#include <process_management/app_install_manager.h>
-#include <process_management/pebble_process_md.h>
+#include <pebble/shell/prefs.h>
+#include <pebble/shell/system_theme.h>
 #include <resource/resource_ids.auto.h>
-#include <resource/resource_storage_file.h>
-#include <shell/prefs.h>
-#include <shell/system_theme.h>
 
 void app_fetch_binaries(const Uuid *uuid, AppInstallId app_id, bool has_worker) {
 }
@@ -137,7 +137,7 @@ AppInstallId worker_preferences_get_default_worker(void) {
   return INSTALL_ID_INVALID;
 }
 
-#include <process_management/process_loader.h>
+#include <pebble/process_management/process_loader.h>
 void *process_loader_load(const PebbleProcessMd *app_md, PebbleTask task,
                           struct pbl_memory_segment *destination) {
   return app_md->main_func;

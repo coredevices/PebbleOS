@@ -3,17 +3,17 @@
 
 #include <pbl/logging/logging.h>
 
-#include <applib/graphics/bitblt.h>
-#include <applib/graphics/framebuffer.h>
-#include <applib/graphics/gtypes.h>
-#include <applib/ui/action_bar_layer.h>
-#include <applib/ui/action_bar_layer_private.h>
-#include <applib/ui/animation_interpolate.h>
-#include <apps/system/timeline/common.h>
+#include <pebble/applib/graphics/bitblt.h>
+#include <pebble/applib/graphics/framebuffer.h>
+#include <pebble/applib/graphics/gtypes.h>
+#include <pebble/applib/ui/action_bar_layer.h>
+#include <pebble/applib/ui/action_bar_layer_private.h>
+#include <pebble/applib/ui/animation_interpolate.h>
+#include <pebble/apps/system/timeline/common.h>
+#include <pebble/popups/timeline/peek.h>
 #include <pebble/services/compositor/compositor_private.h>
 #include <pebble/services/compositor/compositor_transitions.h>
 #include <pebble/services/compositor/default/compositor_slide_transitions.h>
-#include <popups/timeline/peek.h>
 
 typedef struct {
   int16_t offset_y;

@@ -1,8 +1,6 @@
 /* SPDX-FileCopyrightText: 2024 Google LLC */
 /* SPDX-License-Identifier: Apache-2.0 */
 
-#include "app_menu_data_source.h"
-
 #include <inttypes.h>
 #include <string.h>
 
@@ -12,13 +10,14 @@
 #include <pbl/util/size.h>
 #include <pbl/util/testing.h>
 
-#include <applib/app_malloc.h>
-#include <applib/ui/menu_layer.h>
-#include <apps/system_app_ids.h>
+#include <pebble/applib/app_malloc.h>
+#include <pebble/applib/ui/menu_layer.h>
+#include <pebble/apps/system_app_ids.h>
+#include <pebble/process_management/app_manager.h>
+#include <pebble/process_management/app_menu_data_source.h>
 #include <pebble/services/process_management/app_order_storage.h>
-#include <process_management/app_manager.h>
+#include <pebble/syscall/syscall.h>
 #include <resource/resource_ids.auto.h>
-#include <syscall/syscall.h>
 
 static void add_app_with_install_id(const AppInstallEntry *entry, AppMenuDataSource *source);
 static bool remove_app_with_install_id(const AppInstallId install_id, AppMenuDataSource *source);

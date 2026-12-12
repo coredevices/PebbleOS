@@ -9,9 +9,9 @@
 #include <pbl/util/iterator.h>
 #include <pbl/util/utf8_string.h>
 
-#include <applib/graphics/framebuffer.h>
-#include <applib/graphics/text_layout_private.h>
 #include <pbl_test.h>
+#include <pebble/applib/graphics/framebuffer.h>
+#include <pebble/applib/graphics/text_layout_private.h>
 #include <stubs_text_resources.h>
 
 // 你好, or "hello"

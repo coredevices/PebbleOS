@@ -1,15 +1,15 @@
 /* SPDX-FileCopyrightText: 2024 Google LLC */
 /* SPDX-License-Identifier: Apache-2.0 */
 
-#include <applib/graphics/framebuffer.h>
-#include <applib/graphics/gcontext.h>
-#include <applib/graphics/gtypes.h>
-#include <core/events.h>
 #include <fff.h>
 #include <pbl_test.h>
+#include <pebble/applib/graphics/framebuffer.h>
+#include <pebble/applib/graphics/gcontext.h>
+#include <pebble/applib/graphics/gtypes.h>
+#include <pebble/core/events.h>
 #include <pebble/services/compositor/compositor.h>
 #include <pebble/services/compositor/compositor_private.h>
-#include <ui/modals/modal_manager.h>
+#include <pebble/ui/modals/modal_manager.h>
 
 // Stubs
 ///////////////////////////////////////////////////////////

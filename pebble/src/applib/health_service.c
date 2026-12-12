@@ -1,10 +1,7 @@
 /* SPDX-FileCopyrightText: 2024 Google LLC */
 /* SPDX-License-Identifier: Apache-2.0 */
 
-#include "health_service.h"
-
-#include "event_service_client.h"
-#include "health_service_private.h"
+#include "app_time32.h"
 
 #include <pbl/kernel/assert.h>
 #include <pbl/kernel/fatal.h>
@@ -16,18 +13,20 @@
 #include <pbl/util/time.h>
 #include <pbl/util/units.h>
 
-#include <applib/app.h>
-#include <applib/app_time32.h>
 #include <applib/applib_malloc.auto.h>
-#include <applib/pbl_std/pbl_std.h>
-#include <core/events.h>
+#include <pebble/applib/app.h>
+#include <pebble/applib/event_service_client.h>
+#include <pebble/applib/health_service.h>
+#include <pebble/applib/health_service_private.h>
+#include <pebble/applib/pbl_std/pbl_std.h>
+#include <pebble/core/events.h>
+#include <pebble/process_state/app_state/app_state.h>
+#include <pebble/process_state/worker_state/worker_state.h>
 #include <pebble/services/activity/activity.h>
 #include <pebble/services/hrm/hrm_manager.h>
 #include <pebble/services/time.h>
-#include <process_state/app_state/app_state.h>
-#include <process_state/worker_state/worker_state.h>
-#include <shell/prefs_syscalls.h>
-#include <syscall/syscall.h>
+#include <pebble/shell/prefs_syscalls.h>
+#include <pebble/syscall/syscall.h>
 
 // Fetching minute history can take a while, so we limit the amount of data we will ever access
 // in one call to this

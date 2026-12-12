@@ -5,12 +5,12 @@
 
 #include <pbl/util/math.h>
 
-#include <applib/graphics/framebuffer.h>
-#include <applib/graphics/graphics.h>
-#include <applib/ui/animation_interpolate.h>
+#include <pebble/applib/graphics/framebuffer.h>
+#include <pebble/applib/graphics/graphics.h>
+#include <pebble/applib/ui/animation_interpolate.h>
 #include <pebble/services/compositor/compositor_private.h>
 #include <pebble/services/compositor/legacy/compositor_modal_slide_transitions.h>
-#include <ui/system_ui.h>
+#include <pebble/ui/system_ui.h>
 
 typedef struct {
   // the y offset of the modal currently within the display

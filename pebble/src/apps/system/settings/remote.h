@@ -4,6 +4,6 @@
 #pragma once
 #include "bluetooth.h"
 
-#include <core/events.h>
+#include <pebble/core/events.h>
 
 void settings_remote_menu_push(struct SettingsBluetoothData *bt_data, StoredRemote *stored_remote);

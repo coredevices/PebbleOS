@@ -8,7 +8,7 @@
 
 #include <pbl/kernel/assert.h>
 
-#include <applib/graphics/framebuffer.h>
+#include <pebble/applib/graphics/framebuffer.h>
 
 void framebuffer_init(FrameBuffer *fb, const GSize *size) {
   PBL_ASSERTN(!gsize_equal(size, &GSizeZero));

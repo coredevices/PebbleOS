@@ -14,10 +14,10 @@
 #include <pbl/util/testing.h>
 #include <pbl/util/units.h>
 
-#include <applib/app_malloc.h>
-#include <applib/health_service_private.h>
+#include <pebble/applib/app_malloc.h>
+#include <pebble/applib/health_service_private.h>
 #include <pebble/services/time.h>
-#include <syscall/syscall.h>
+#include <pebble/syscall/syscall.h>
 
 PBL_T_STATIC void prv_merge_adjacent_sessions(ActivitySession *current, ActivitySession *previous) {
   if (previous == nullptr || current == nullptr) {

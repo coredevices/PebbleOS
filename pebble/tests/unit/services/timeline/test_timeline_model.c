@@ -5,8 +5,8 @@
 #include <pbl/util/size.h>
 #include <pbl/util/uuid.h>
 
-#include <apps/system/timeline/model.h>
 #include <pbl_test.h>
+#include <pebble/apps/system/timeline/model.h>
 #include <pebble/services/blob_db/pin_db.h>
 #include <pebble/services/timeline/timeline.h>
 

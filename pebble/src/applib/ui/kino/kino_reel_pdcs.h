@@ -3,7 +3,7 @@
 
 #pragma once
 
-#include "kino_reel.h"
+#include <pebble/applib/ui/kino/kino_reel.h>
 
 KinoReel *kino_reel_pdcs_create(GDrawCommandSequence *sequence, bool take_ownership);
 

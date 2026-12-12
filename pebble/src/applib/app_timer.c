@@ -3,8 +3,8 @@
 
 #include <pbl/kernel/syscall.h>
 
-#include <applib/app_logging.h>
-#include <applib/app_timer.h>
+#include <pebble/applib/app_logging.h>
+#include <pebble/applib/app_timer.h>
 #include <pebble/services/evented_timer.h>
 
 //! @file pebble/src/applib/app_timer.c

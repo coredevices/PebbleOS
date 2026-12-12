@@ -1,10 +1,6 @@
 /* SPDX-FileCopyrightText: 2024 Google LLC */
 /* SPDX-License-Identifier: Apache-2.0 */
 
-#include "layer.h"
-
-#include "animations.h"
-#include "model.h"
 #include "relbar.h"
 
 #include <stdint.h>
@@ -17,25 +13,28 @@
 #include <pbl/util/struct.h>
 #include <pbl/util/trig.h>
 
-#include <applib/app_malloc.h>
-#include <applib/fonts/fonts.h>
-#include <applib/graphics/gpath.h>
-#include <applib/graphics/graphics.h>
-#include <applib/preferred_content_size.h>
-#include <applib/ui/action_bar_layer.h>
-#include <applib/ui/action_bar_layer_private.h>
-#include <applib/ui/kino/kino_layer.h>
-#include <applib/ui/property_animation.h>
-#include <applib/ui/window.h>
+#include <pebble/applib/app_malloc.h>
+#include <pebble/applib/fonts/fonts.h>
+#include <pebble/applib/graphics/gpath.h>
+#include <pebble/applib/graphics/graphics.h>
+#include <pebble/applib/preferred_content_size.h>
+#include <pebble/applib/ui/action_bar_layer.h>
+#include <pebble/applib/ui/action_bar_layer_private.h>
+#include <pebble/applib/ui/kino/kino_layer.h>
+#include <pebble/applib/ui/property_animation.h>
+#include <pebble/applib/ui/window.h>
+#include <pebble/apps/system/timeline/animations.h>
+#include <pebble/apps/system/timeline/layer.h>
+#include <pebble/apps/system/timeline/model.h>
+#include <pebble/popups/timeline/peek_animations.h>
+#include <pebble/process_state/app_state/app_state.h>
 #include <pebble/services/clock.h>
 #include <pebble/services/timeline/layout_layer.h>
 #include <pebble/services/timeline/timeline_layout.h>
 #include <pebble/services/timeline/timeline_resources.h>
-#include <popups/timeline/peek_animations.h>
-#include <process_state/app_state/app_state.h>
+#include <pebble/ui/system_icons.h>
+#include <pebble/ui/system_ui.h>
 #include <resource/resource_ids.auto.h>
-#include <ui/system_icons.h>
-#include <ui/system_ui.h>
 
 #define PAST_TOP_MARGIN_EXTRA   PBL_IF_RECT_ELSE(10, 38)
 #define FUTURE_TOP_MARGIN_EXTRA PBL_IF_RECT_ELSE(10, 18)

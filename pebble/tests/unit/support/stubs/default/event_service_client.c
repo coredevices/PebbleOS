@@ -3,7 +3,7 @@
 
 #include <pbl/kernel/compiler.h>
 
-#include <applib/event_service_client.h>
+#include <pebble/applib/event_service_client.h>
 
 PBL_WEAK void event_service_client_subscribe(EventServiceInfo *service_info) {
 }

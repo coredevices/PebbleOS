@@ -3,9 +3,9 @@
 
 #pragma once
 
-#include "recognizer.h"
-
 #include <stddef.h>
+
+#include <pebble/applib/ui/recognizer/recognizer.h>
 
 typedef struct RecognizerImpl {
   //! Handle touch event

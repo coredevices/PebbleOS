@@ -1,14 +1,13 @@
 /* SPDX-FileCopyrightText: 2024 Google LLC */
 /* SPDX-License-Identifier: Apache-2.0 */
 
-#include "text_node.h"
-
 #include <pbl/kernel/assert.h>
 #include <pbl/kernel/compiler.h>
 #include <pbl/util/math.h>
 
 #include <applib/applib_malloc.auto.h>
-#include <applib/graphics/graphics.h>
+#include <pebble/applib/graphics/graphics.h>
+#include <pebble/apps/system/timeline/text_node.h>
 
 //! The max text node traversal draw depth.
 //! The deepest layout as of this commit is 4, belonging to the calendar layout glance time.

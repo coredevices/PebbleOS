@@ -10,15 +10,15 @@
 #include <pbl/kernel/assert.h>
 #include <pbl/logging/logging.h>
 
-#include <applib/app_malloc.h>
-#include <applib/ui/action_menu_window_private.h>
-#include <applib/ui/dialogs/dialog.h>
-#include <applib/ui/dialogs/expandable_dialog.h>
-#include <applib/ui/dialogs/simple_dialog.h>
-#include <applib/ui/text_layer.h>
-#include <applib/ui/ui.h>
+#include <pebble/applib/app_malloc.h>
+#include <pebble/applib/ui/action_menu_window_private.h>
+#include <pebble/applib/ui/dialogs/dialog.h>
+#include <pebble/applib/ui/dialogs/expandable_dialog.h>
+#include <pebble/applib/ui/dialogs/simple_dialog.h>
+#include <pebble/applib/ui/text_layer.h>
+#include <pebble/applib/ui/ui.h>
+#include <pebble/ui/system_icons.h>
 #include <resource/resource_ids.auto.h>
-#include <ui/system_icons.h>
 
 enum {
   RemoteMenuForget = 0,

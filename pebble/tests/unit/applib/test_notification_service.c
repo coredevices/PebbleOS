@@ -1,10 +1,10 @@
 /* SPDX-FileCopyrightText: 2026 Eyal Leifenberg */
 /* SPDX-License-Identifier: Apache-2.0 */
 
-#include <applib/notification_service.h>
-#include <applib/notification_service_private.h>
-#include <core/events.h>
 #include <pbl_test.h>
+#include <pebble/applib/notification_service.h>
+#include <pebble/applib/notification_service_private.h>
+#include <pebble/core/events.h>
 
 static NotificationServiceState s_state;
 static EventServiceInfo *s_subscribed_info;

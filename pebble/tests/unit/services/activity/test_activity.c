@@ -16,12 +16,12 @@
 #include <pbl/util/time.h>
 #include <pbl/util/units.h>
 
-#include <applib/accel_service.h>
-#include <applib/data_logging.h>
-#include <applib/health_service.h>
-#include <applib/health_service_private.h>
-#include <core/events.h>
 #include <pbl_test.h>
+#include <pebble/applib/accel_service.h>
+#include <pebble/applib/data_logging.h>
+#include <pebble/applib/health_service.h>
+#include <pebble/applib/health_service_private.h>
+#include <pebble/core/events.h>
 #include <pebble/services/activity/activity.h>
 #include <pebble/services/activity/activity_algorithm.h>
 #include <pebble/services/activity/activity_private.h>
@@ -30,7 +30,7 @@
 #include <pebble/services/hrm/hrm_manager_private.h>
 #include <pebble/services/protobuf_log/protobuf_log.h>
 #include <pebble/services/time.h>
-#include <shell/prefs.h>
+#include <pebble/shell/prefs.h>
 #include <sys/stat.h>
 
 #ifndef PATH_MAX

@@ -13,13 +13,13 @@
 #include <pbl/util/memory_segment.h>
 
 #include <pbl_test.h>
+#include <pebble/process_management/pebble_process_info.h>
+#include <pebble/process_management/pebble_process_md.h>
+#include <pebble/process_management/process_loader.h>
+#include <pebble/resource/resource.h>
+#include <pebble/resource/resource_storage.h>
 #include <pebble/services/process_management/app_file.h>
 #include <pebble/services/process_management/app_storage.h>
-#include <process_management/pebble_process_info.h>
-#include <process_management/pebble_process_md.h>
-#include <process_management/process_loader.h>
-#include <resource/resource.h>
-#include <resource/resource_storage.h>
 #include <sys/stat.h>
 
 // An image over 64 KiB, laid out the way the SDK lays one out: the header, then code and data,

@@ -6,8 +6,8 @@
 #include <stdbool.h>
 #include <stdint.h>
 
-#include <applib/graphics/graphics.h>
-#include <applib/ui/layer.h>
+#include <pebble/applib/graphics/graphics.h>
+#include <pebble/applib/ui/layer.h>
 
 //! Horizontal scrolling of overlong single line text in the highlighted cell of system menus.
 //! There is one scroll per task, following whichever highlighted cell is being drawn.

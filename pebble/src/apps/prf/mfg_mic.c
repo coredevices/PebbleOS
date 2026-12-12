@@ -2,23 +2,23 @@
 /* SPDX-License-Identifier: Apache-2.0 */
 
 #include "mfg_audio.h"
+#include "mfg_test_result.h"
 
 #include <stdio.h>
 
 #include <pbl/drivers/flash.h>
 #include <pbl/logging/logging.h>
 
-#include <applib/app.h>
-#include <applib/app_malloc.h>
-#include <applib/ui/app_window_stack.h>
-#include <applib/ui/dialogs/confirmation_dialog.h>
-#include <applib/ui/text_layer.h>
-#include <applib/ui/window.h>
-#include <applib/ui/window_private.h>
-#include <apps/prf/mfg_test_result.h>
-#include <process_management/pebble_process_md.h>
-#include <process_state/app_state/app_state.h>
-#include <system/firmware_storage.h>
+#include <pebble/applib/app.h>
+#include <pebble/applib/app_malloc.h>
+#include <pebble/applib/ui/app_window_stack.h>
+#include <pebble/applib/ui/dialogs/confirmation_dialog.h>
+#include <pebble/applib/ui/text_layer.h>
+#include <pebble/applib/ui/window.h>
+#include <pebble/applib/ui/window_private.h>
+#include <pebble/process_management/pebble_process_md.h>
+#include <pebble/process_state/app_state/app_state.h>
+#include <pebble/system/firmware_storage.h>
 
 // Samples read back from flash at once
 #define PCM_BUFFER_SIZE 1024

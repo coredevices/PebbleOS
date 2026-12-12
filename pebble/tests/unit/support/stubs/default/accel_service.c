@@ -3,7 +3,7 @@
 
 #include <pbl/kernel/compiler.h>
 
-#include <applib/accel_service_private.h>
+#include <pebble/applib/accel_service_private.h>
 
 PBL_WEAK void accel_service_state_init(AccelServiceState *state) {
 }

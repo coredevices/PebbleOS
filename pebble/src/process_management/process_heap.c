@@ -6,9 +6,9 @@
 #include <pbl/kernel/fatal.h>
 #include <pbl/kernel/heap.h>
 
-#include <applib/app_logging.h>
-#include <process_management/pebble_process_info.h>
-#include <process_management/pebble_process_md.h>
+#include <pebble/applib/app_logging.h>
+#include <pebble/process_management/pebble_process_info.h>
+#include <pebble/process_management/pebble_process_md.h>
 
 static void prv_warn_on_double_free(void *ptr) {
   APP_LOG(APP_LOG_LEVEL_ERROR, "Double free detected on pointer <%p>", ptr);

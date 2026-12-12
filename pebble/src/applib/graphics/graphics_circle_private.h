@@ -2,9 +2,9 @@
 /* SPDX-License-Identifier: Apache-2.0 */
 
 #pragma once
-#include "gtypes.h"
-
 #include <pbl/util/testing.h>
+
+#include <pebble/applib/graphics/gtypes.h>
 
 // For arc/radial fill algorithms
 #define QUADRANTS_NUM  4 // Just in case of fluctuation

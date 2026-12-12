@@ -4,11 +4,10 @@
 //! The system UI's style sheet: every value that changes with the user's preferred content size.
 //! This file holds data only, so tests can link the real values without the rest of the theme.
 
-#include "system_theme_style.h"
-
-#include <applib/fonts/fonts.h>
-#include <applib/graphics/gtypes.h>
-#include <applib/platform.h>
+#include <pebble/applib/fonts/fonts.h>
+#include <pebble/applib/graphics/gtypes.h>
+#include <pebble/applib/platform.h>
+#include <pebble/shell/system_theme_style.h>
 
 #ifdef CONFIG_SYSTEM_RESOURCES_PACK
 //! Space between a launcher glance and the display edge

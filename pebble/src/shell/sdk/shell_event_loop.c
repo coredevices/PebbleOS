@@ -1,20 +1,20 @@
 /* SPDX-FileCopyrightText: 2024 Google LLC */
 /* SPDX-License-Identifier: Apache-2.0 */
 
-#include <apps/system/timeline/timeline.h>
-#include <apps/system_app_ids.h>
-#include <core/events.h>
+#include <pebble/apps/system/timeline/timeline.h>
+#include <pebble/apps/system_app_ids.h>
+#include <pebble/core/events.h>
+#include <pebble/popups/mic_banner.h>
+#include <pebble/popups/notifications/notification_window.h>
+#include <pebble/popups/timeline/peek.h>
+#include <pebble/process_management/app_manager.h>
 #include <pebble/services/activity/activity.h>
 #include <pebble/services/app_inbox_service.h>
 #include <pebble/services/app_outbox_service.h>
 #include <pebble/services/compositor/compositor.h>
-#include <popups/mic_banner.h>
-#include <popups/notifications/notification_window.h>
-#include <popups/timeline/peek.h>
-#include <process_management/app_manager.h>
-#include <shell/prefs.h>
-#include <shell/sdk/watchface.h>
-#include <shell/shell_event_loop.h>
+#include <pebble/shell/prefs.h>
+#include <pebble/shell/sdk/watchface.h>
+#include <pebble/shell/shell_event_loop.h>
 
 extern void shell_prefs_init(void);
 

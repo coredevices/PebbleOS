@@ -8,13 +8,13 @@
 #include <pbl/kernel/work.h>
 #include <pbl/logging/logging.h>
 
-#include <applib/app.h>
-#include <applib/app_malloc.h>
-#include <applib/ui/ui.h>
-#include <process_management/pebble_process_md.h>
-#include <process_state/app_state/app_state.h>
-#include <syscall/syscall.h>
-#include <system/die.h>
+#include <pebble/applib/app.h>
+#include <pebble/applib/app_malloc.h>
+#include <pebble/applib/ui/ui.h>
+#include <pebble/process_management/pebble_process_md.h>
+#include <pebble/process_state/app_state/app_state.h>
+#include <pebble/syscall/syscall.h>
+#include <pebble/system/die.h>
 
 #define NUM_MENU_ITEMS 13
 

@@ -114,8 +114,8 @@ def build_builtin(ball_path, output_path, resource_id_include):
 
     with open(output_path, "w") as f:
         f.write(f'#include "{resource_id_include}"\n')
-        f.write('#include "resource/resource_storage.h"\n')
-        f.write('#include "resource/resource_storage_builtin.h"\n')
+        f.write('#include "pebble/resource/resource_storage.h"\n')
+        f.write('#include "pebble/resource/resource_storage_builtin.h"\n')
         f.write('#include "pbl/kernel/compiler.h"\n\n')
 
         for reso in resos:
@@ -310,7 +310,7 @@ def build_pfs_resource_table(file_definitions, output_path,
 // DO NOT MODIFY
 //
 
-#include "resource/resource_storage_file.h"
+#include "pebble/resource/resource_storage_file.h"
 """)
         f.write(f'#include "{resource_id_include}"\n')
         f.write("\n")

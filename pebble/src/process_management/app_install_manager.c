@@ -1,12 +1,6 @@
 /* SPDX-FileCopyrightText: 2024 Google LLC */
 /* SPDX-License-Identifier: Apache-2.0 */
 
-#include "app_install_manager.h"
-
-#include "app_install_manager_private.h"
-#include "app_manager.h"
-#include "worker_manager.h"
-
 #include <pbl/i18n/i18n.h>
 #include <pbl/kernel/assert.h>
 #include <pbl/kernel/compiler.h>
@@ -19,10 +13,15 @@
 #include <pbl/util/testing.h>
 #include <pbl/util/units.h>
 
-#include <applib/event_service_client.h>
-#include <apps/system_app_registry.h>
-#include <core/event_loop.h>
-#include <core/pebble_tasks.h>
+#include <pebble/applib/event_service_client.h>
+#include <pebble/apps/system_app_registry.h>
+#include <pebble/core/event_loop.h>
+#include <pebble/core/pebble_tasks.h>
+#include <pebble/process_management/app_install_manager.h>
+#include <pebble/process_management/app_install_manager_private.h>
+#include <pebble/process_management/app_manager.h>
+#include <pebble/process_management/worker_manager.h>
+#include <pebble/resource/resource.h>
 #include <pebble/services/app_cache.h>
 #include <pebble/services/app_session.h>
 #include <pebble/services/blob_db/app_db.h>
@@ -30,7 +29,6 @@
 #include <pebble/services/persist.h>
 #include <pebble/services/process_management/app_storage.h>
 #include <pebble/services/time.h>
-#include <resource/resource.h>
 
 typedef struct PBL_PACKED RecentApp {
   AppInstallId id;

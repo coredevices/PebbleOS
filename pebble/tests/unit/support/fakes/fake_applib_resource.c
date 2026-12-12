@@ -3,7 +3,7 @@
 
 #include "fake_resource_syscalls.h"
 
-#include <applib/applib_resource_private.h>
+#include <pebble/applib/applib_resource_private.h>
 
 bool applib_resource_track_mmapped(const void *bytes) {
   return false;

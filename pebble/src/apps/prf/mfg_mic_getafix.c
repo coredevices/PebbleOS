@@ -4,6 +4,7 @@
 #include "mfg_mic_getafix.h"
 
 #include "mfg_audio.h"
+#include "mfg_test_result.h"
 
 #include <math.h>
 #include <stdio.h>
@@ -15,16 +16,15 @@
 #include <pbl/logging/logging.h>
 #include <pbl/util/math.h>
 
-#include <applib/app.h>
-#include <applib/app_malloc.h>
-#include <applib/ui/app_window_stack.h>
-#include <applib/ui/text_layer.h>
-#include <applib/ui/window.h>
-#include <apps/prf/mfg_test_result.h>
-#include <mfg/mfg_info.h>
-#include <process_management/pebble_process_md.h>
-#include <process_state/app_state/app_state.h>
-#include <system/firmware_storage.h>
+#include <pebble/applib/app.h>
+#include <pebble/applib/app_malloc.h>
+#include <pebble/applib/ui/app_window_stack.h>
+#include <pebble/applib/ui/text_layer.h>
+#include <pebble/applib/ui/window.h>
+#include <pebble/mfg/mfg_info.h>
+#include <pebble/process_management/pebble_process_md.h>
+#include <pebble/process_state/app_state/app_state.h>
+#include <pebble/system/firmware_storage.h>
 
 // Kiss FFT from Speex library - must include config and os_support before kiss_fft headers
 #include <config.h>

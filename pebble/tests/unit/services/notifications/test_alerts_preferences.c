@@ -11,7 +11,7 @@
 #include <fake_spi_flash.h>
 #include <pbl_test.h>
 #include <pebble/services/notifications/alerts_preferences_private.h>
-#include <shell/prefs_private.h>
+#include <pebble/shell/prefs_private.h>
 
 #define NOTIF_PREFS_FILE_NAME         "/notifpref"
 #define NOTIF_PREFS_FILE_LEN          1024

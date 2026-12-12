@@ -8,12 +8,12 @@
 #include <fake_pbl_malloc.h>
 #include <fake_settings.h>
 #include <pbl_test.h>
+#include <pebble/process_management/app_install_manager_private.h>
+#include <pebble/process_management/app_manager.h>
+#include <pebble/process_management/pebble_process_md.h>
+#include <pebble/process_management/worker_manager.h>
 #include <pebble/services/activity/health_permission.h>
 #include <pebble/services/blob_db/app_db.h>
-#include <process_management/app_install_manager_private.h>
-#include <process_management/app_manager.h>
-#include <process_management/pebble_process_md.h>
-#include <process_management/worker_manager.h>
 #include <stubs_logging.h>
 
 static const Uuid s_app = {.byte0 = 1};

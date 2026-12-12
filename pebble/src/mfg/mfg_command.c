@@ -11,9 +11,9 @@
 #include <pbl/kernel/reboot.h>
 #include <pbl/shell/shell.h>
 
-#include <mfg/mfg_info.h>
 #include <pebble/boot/bootbit.h>
-#include <system/factory_reset.h>
+#include <pebble/mfg/mfg_info.h>
+#include <pebble/system/factory_reset.h>
 
 #ifdef CONFIG_MFG_INFO_WRITE
 #define MFG_WRITE_OPT 1

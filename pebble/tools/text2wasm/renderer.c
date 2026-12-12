@@ -3,10 +3,10 @@
 #include <stdlib.h>
 #include <string.h>
 
-#include <applib/graphics/framebuffer.h>
-#include <applib/graphics/graphics.h>
-#include <applib/graphics/text.h>
-#include <applib/graphics/text_resources.h>
+#include <pebble/applib/graphics/framebuffer.h>
+#include <pebble/applib/graphics/graphics.h>
+#include <pebble/applib/graphics/text.h>
+#include <pebble/applib/graphics/text_resources.h>
 
 static const uint8_t *font_bytes;
 static const uint8_t *extension_bytes;

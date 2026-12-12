@@ -8,10 +8,10 @@
 #include <pbl/logging/logging.h>
 #include <pbl/util/size.h>
 
-#include <core/pebble_tasks.h>
-#include <process_management/pebble_process_md.h>
-#include <process_management/process_manager.h>
-#include <process_management/process_runtime.h>
+#include <pebble/core/pebble_tasks.h>
+#include <pebble/process_management/pebble_process_md.h>
+#include <pebble/process_management/process_manager.h>
+#include <pebble/process_management/process_runtime.h>
 
 PBL_LOG_MODULE_DEFINE(samsa, CONFIG_SAMSA_LOG_LEVEL);
 

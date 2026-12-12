@@ -6,7 +6,7 @@
 #include <fake_rtc.h>
 #include <pbl_test.h>
 #include <pebble/services/touch/touch_session.h>
-#include <ui/modals/modal_manager.h>
+#include <pebble/ui/modals/modal_manager.h>
 
 // Stubs
 

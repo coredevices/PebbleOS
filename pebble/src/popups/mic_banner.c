@@ -4,24 +4,24 @@
 #include <pbl/i18n/i18n.h>
 #include <pbl/util/math.h>
 
-#include <applib/fonts/fonts.h>
-#include <applib/graphics/gdraw_command_image.h>
-#include <applib/graphics/graphics.h>
-#include <applib/graphics/graphics_circle.h>
-#include <applib/graphics/text.h>
-#include <applib/ui/animation_interpolate.h>
-#include <applib/ui/property_animation.h>
-#include <applib/ui/window.h>
-#include <applib/ui/window_stack.h>
-#include <applib/unobstructed_area_service.h>
+#include <pebble/applib/fonts/fonts.h>
+#include <pebble/applib/graphics/gdraw_command_image.h>
+#include <pebble/applib/graphics/graphics.h>
+#include <pebble/applib/graphics/graphics_circle.h>
+#include <pebble/applib/graphics/text.h>
+#include <pebble/applib/ui/animation_interpolate.h>
+#include <pebble/applib/ui/property_animation.h>
+#include <pebble/applib/ui/window.h>
+#include <pebble/applib/ui/window_stack.h>
+#include <pebble/applib/unobstructed_area_service.h>
+#include <pebble/popups/mic_banner.h>
+#include <pebble/popups/system_obstruction.h>
+#include <pebble/process_management/app_manager.h>
 #include <pebble/services/compositor/compositor.h>
 #include <pebble/services/mic_manager.h>
-#include <popups/mic_banner.h>
-#include <popups/system_obstruction.h>
-#include <process_management/app_manager.h>
+#include <pebble/shell/prefs.h>
+#include <pebble/ui/modals/modal_manager.h>
 #include <resource/resource_ids.auto.h>
-#include <shell/prefs.h>
-#include <ui/modals/modal_manager.h>
 
 #define ICON_MIN_TOP (4)
 

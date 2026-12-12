@@ -7,8 +7,8 @@
 
 #include <pbl/util/trig.h>
 
-#include <applib/graphics/perimeter.h>
 #include <pbl_test.h>
+#include <pebble/applib/graphics/perimeter.h>
 #ifndef M_PI
 // M_PI doesn't exist in Linux
 #define M_PI 3.14159265358979323846 /* pi */

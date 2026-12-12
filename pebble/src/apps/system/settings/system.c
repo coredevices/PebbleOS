@@ -5,8 +5,6 @@
 
 #include "certifications.h"
 #include "factory_reset.h"
-#include "menu.h"
-#include "option_menu.h"
 #include "window.h"
 
 #include <stdio.h>
@@ -23,19 +21,22 @@
 #include <pbl/util/size.h>
 #include <pbl/util/time.h>
 
-#include <applib/app_malloc.h>
-#include <applib/fonts/fonts.h>
-#include <applib/ui/app_window_stack.h>
-#include <applib/ui/dialogs/actionable_dialog.h>
-#include <applib/ui/dialogs/confirmation_dialog.h>
-#include <applib/ui/dialogs/dialog.h>
-#include <applib/ui/dialogs/expandable_dialog.h>
-#include <applib/ui/option_menu_window.h>
-#include <applib/ui/ui.h>
-#include <core/event_loop.h>
-#include <mfg/mfg_info.h>
-#include <mfg/mfg_serials.h>
+#include <pebble/applib/app_malloc.h>
+#include <pebble/applib/fonts/fonts.h>
+#include <pebble/applib/ui/app_window_stack.h>
+#include <pebble/applib/ui/dialogs/actionable_dialog.h>
+#include <pebble/applib/ui/dialogs/confirmation_dialog.h>
+#include <pebble/applib/ui/dialogs/dialog.h>
+#include <pebble/applib/ui/dialogs/expandable_dialog.h>
+#include <pebble/applib/ui/option_menu_window.h>
+#include <pebble/applib/ui/ui.h>
+#include <pebble/apps/system/settings/menu.h>
+#include <pebble/apps/system/settings/option_menu.h>
 #include <pebble/boot/version.h>
+#include <pebble/core/event_loop.h>
+#include <pebble/mfg/mfg_info.h>
+#include <pebble/mfg/mfg_serials.h>
+#include <pebble/process_management/app_manager.h>
 #include <pebble/services/activity/activity.h>
 #include <pebble/services/blob_db/api.h>
 #include <pebble/services/bluetooth/handsfree.h>
@@ -43,15 +44,14 @@
 #include <pebble/services/light.h>
 #include <pebble/services/stationary.h>
 #include <pebble/services/time.h>
-#include <process_management/app_manager.h>
+#include <pebble/shell/normal/battery_ui.h>
+#include <pebble/shell/prefs.h>
+#include <pebble/syscall/syscall.h>
+#include <pebble/system/die.h>
+#include <pebble/system/version.h>
+#include <pebble/ui/modals/modal_manager.h>
 #include <resource/resource_ids.auto.h>
-#include <shell/normal/battery_ui.h>
-#include <shell/prefs.h>
 #include <shell/system_app_ids.auto.h>
-#include <syscall/syscall.h>
-#include <system/die.h>
-#include <system/version.h>
-#include <ui/modals/modal_manager.h>
 
 enum {
   SystemInformationItemBtAddress = 0,

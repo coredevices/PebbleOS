@@ -6,10 +6,10 @@
 #include <pbl/util/math.h>
 #include <pbl/util/size.h>
 
-#include <applib/graphics/bitblt.h>
-#include <applib/graphics/framebuffer.h>
-#include <applib/graphics/graphics_private.h>
-#include <apps/system/launcher/default/launcher.h>
+#include <pebble/applib/graphics/bitblt.h>
+#include <pebble/applib/graphics/framebuffer.h>
+#include <pebble/applib/graphics/graphics_private.h>
+#include <pebble/apps/system/launcher/default/launcher.h>
 #include <pebble/services/compositor/compositor_transitions.h>
 #include <pebble/services/compositor/default/compositor_launcher_app_transitions.h>
 

@@ -10,7 +10,7 @@
 
 #include <pebble/services/activity/activity.h>
 #include <pebble/services/activity/health_util.h>
-#include <shell/prefs.h>
+#include <pebble/shell/prefs.h>
 
 static void prv_convert_duration_to_hours_and_minutes(int duration_s, int *hours, int *minutes) {
   *hours = (duration_s / PBL_SEC_PER_HOUR) ?: INT_MIN;

@@ -1,21 +1,20 @@
 /* SPDX-FileCopyrightText: 2024 Google LLC */
 /* SPDX-License-Identifier: Apache-2.0 */
 
-#include "face.h"
-
 #include <time.h>
 
-#include <applib/app.h>
-#include <applib/app_malloc.h>
-#include <applib/graphics/gdraw_command_image.h>
-#include <applib/graphics/text.h>
-#include <applib/tick_timer_service.h>
-#include <applib/ui/app_window_stack.h>
-#include <applib/ui/kino/kino_layer.h>
-#include <applib/ui/ui.h>
+#include <pebble/applib/app.h>
+#include <pebble/applib/app_malloc.h>
+#include <pebble/applib/graphics/gdraw_command_image.h>
+#include <pebble/applib/graphics/text.h>
+#include <pebble/applib/tick_timer_service.h>
+#include <pebble/applib/ui/app_window_stack.h>
+#include <pebble/applib/ui/kino/kino_layer.h>
+#include <pebble/applib/ui/ui.h>
+#include <pebble/apps/watch/low_power/face.h>
+#include <pebble/process_state/app_state/app_state.h>
 #include <pebble/services/clock.h>
 #include <pebble/services/time.h>
-#include <process_state/app_state/app_state.h>
 #include <resource/resource_ids.auto.h>
 
 typedef struct {

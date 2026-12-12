@@ -1,8 +1,6 @@
 /* SPDX-FileCopyrightText: 2024 Google LLC */
 /* SPDX-License-Identifier: Apache-2.0 */
 
-#include "timeline_item_layer.h"
-
 #include <stdint.h>
 #include <time.h>
 
@@ -10,17 +8,18 @@
 #include <pbl/util/math.h>
 #include <pbl/util/testing.h>
 
-#include <applib/graphics/graphics.h>
-#include <applib/ui/action_menu_window.h>
-#include <applib/ui/window.h>
-#include <applib/ui/window_manager.h>
-#include <apps/system/timeline/timeline.h>
-#include <core/pebble_tasks.h>
+#include <pebble/applib/graphics/graphics.h>
+#include <pebble/applib/ui/action_menu_window.h>
+#include <pebble/applib/ui/window.h>
+#include <pebble/applib/ui/window_manager.h>
+#include <pebble/apps/system/timeline/timeline.h>
+#include <pebble/core/pebble_tasks.h>
+#include <pebble/popups/timeline/timeline_item_layer.h>
+#include <pebble/process_state/app_state/app_state.h>
 #include <pebble/services/timeline/layout_layer.h>
 #include <pebble/services/timeline/timeline_actions.h>
-#include <process_state/app_state/app_state.h>
-#include <ui/modals/modal_manager.h>
-#include <ui/system_ui.h>
+#include <pebble/ui/modals/modal_manager.h>
+#include <pebble/ui/system_ui.h>
 
 ///////////////////////////////////////////////////////////
 // Drawing functions

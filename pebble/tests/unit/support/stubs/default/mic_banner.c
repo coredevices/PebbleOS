@@ -3,8 +3,8 @@
 
 #include <pbl/kernel/compiler.h>
 
-#include <applib/platform.h>
-#include <popups/mic_banner.h>
+#include <pebble/applib/platform.h>
+#include <pebble/popups/mic_banner.h>
 
 void PBL_WEAK mic_banner_init(void) {
 }

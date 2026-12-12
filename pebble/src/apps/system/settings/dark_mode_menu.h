@@ -3,12 +3,11 @@
 
 #pragma once
 
-#include "menu.h"
-
 #include <stddef.h>
 
-#include <applib/graphics/gtypes.h>
-#include <applib/ui/time_range_selection_window.h>
+#include <pebble/applib/graphics/gtypes.h>
+#include <pebble/applib/ui/time_range_selection_window.h>
+#include <pebble/apps/system/settings/menu.h>
 
 //! Dark mode option menu and schedule window of the Themes settings page.
 typedef struct DarkModeMenu {

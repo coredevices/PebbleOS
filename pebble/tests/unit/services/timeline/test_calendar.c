@@ -3,8 +3,8 @@
 
 #include <pbl/logging/logging.h>
 
-#include <core/events.h>
 #include <pbl_test.h>
+#include <pebble/core/events.h>
 #include <pebble/services/blob_db/pin_db.h>
 #include <pebble/services/timeline/calendar.h>
 #include <pebble/services/timeline/event.h>

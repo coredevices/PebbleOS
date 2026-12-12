@@ -10,6 +10,8 @@
 #ifdef CONFIG_BACKLIGHT_HAS_COLOR
 #include <pbl/drivers/backlight.h>
 #endif
+#include "als_screen_compensation.h"
+
 #include <pbl/analytics/analytics.h>
 #include <pbl/cron/cron.h>
 #include <pbl/kernel/mutex.h>
@@ -20,11 +22,10 @@
 #include <pbl/util/math.h>
 #include <pbl/util/units.h>
 
-#include <core/events.h>
-#include <core/low_power.h>
-#include <core/pebble_tasks.h>
+#include <pebble/core/events.h>
+#include <pebble/core/low_power.h>
+#include <pebble/core/pebble_tasks.h>
 #include <pebble/services/time.h>
-#include <services/light/als_screen_compensation.h>
 
 PBL_LOG_MODULE_DEFINE(service_light, CONFIG_SERVICE_LIGHT_LOG_LEVEL);
 

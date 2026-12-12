@@ -3,8 +3,8 @@
 
 #pragma once
 
-#include <core/events.h>
-#include <process_management/app_manager.h>
+#include <pebble/core/events.h>
+#include <pebble/process_management/app_manager.h>
 
 /**
  * @defgroup services_event_service Event service

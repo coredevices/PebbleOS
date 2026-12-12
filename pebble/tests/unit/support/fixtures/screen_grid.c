@@ -5,9 +5,9 @@
 
 #include <pbl_test.h>
 
-#include <applib/fonts/fonts.h>
-#include <applib/graphics/graphics.h>
-#include <applib/graphics/text.h>
+#include <pebble/applib/fonts/fonts.h>
+#include <pebble/applib/graphics/graphics.h>
+#include <pebble/applib/graphics/text.h>
 #include <font_resource_keys.auto.h>
 #include <pbl/util/math.h>
 

@@ -8,10 +8,10 @@
 #include <pbl/pp/session.h>
 #include <pbl/util/math.h>
 
+#include <pebble/resource/resource_storage_flash.h>
 #include <pebble/services/put_bytes/put_bytes.h>
 #include <pebble/services/put_bytes/put_bytes_storage_raw.h>
-#include <resource/resource_storage_flash.h>
-#include <system/firmware_storage.h>
+#include <pebble/system/firmware_storage.h>
 
 typedef struct MemoryLayout {
   //! The start address of the object's section in flash (inclusive)

@@ -1,26 +1,25 @@
 /* SPDX-FileCopyrightText: 2024 Google LLC */
 /* SPDX-License-Identifier: Apache-2.0 */
 
-#include "status_bar_layer.h"
-
 #include <pbl/kernel/assert.h>
 #include <pbl/util/math.h>
 #include <pbl/util/string.h>
 #include <pbl/util/utf8_string.h>
 
-#include <applib/app_logging.h>
 #include <applib/applib_malloc.auto.h>
-#include <applib/fonts/fonts.h>
-#include <applib/graphics/framebuffer.h>
-#include <applib/graphics/graphics.h>
-#include <applib/graphics/graphics_line.h>
-#include <applib/graphics/text.h>
-#include <applib/ui/window_stack.h>
+#include <pebble/applib/app_logging.h>
+#include <pebble/applib/fonts/fonts.h>
+#include <pebble/applib/graphics/framebuffer.h>
+#include <pebble/applib/graphics/graphics.h>
+#include <pebble/applib/graphics/graphics_line.h>
+#include <pebble/applib/graphics/text.h>
+#include <pebble/applib/ui/status_bar_layer.h>
+#include <pebble/applib/ui/window_stack.h>
+#include <pebble/process_state/app_state/app_state.h>
 #include <pebble/services/clock.h>
-#include <process_state/app_state/app_state.h>
-#include <shell/system_theme.h>
-#include <syscall/syscall.h>
-#include <ui/system_ui.h>
+#include <pebble/shell/system_theme.h>
+#include <pebble/syscall/syscall.h>
+#include <pebble/ui/system_ui.h>
 
 typedef struct StatusBarTextFormat {
   GTextOverflowMode overflow_mode;

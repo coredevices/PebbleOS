@@ -1,19 +1,18 @@
 /* SPDX-FileCopyrightText: 2024 Google LLC */
 /* SPDX-License-Identifier: Apache-2.0 */
 
-#include "switch_worker_ui.h"
-
 #include <stdio.h>
 
 #include <pbl/i18n/i18n.h>
 
 #include <applib/applib_malloc.auto.h>
-#include <applib/ui/action_bar_layer.h>
-#include <applib/ui/dialogs/confirmation_dialog.h>
+#include <pebble/applib/ui/action_bar_layer.h>
+#include <pebble/applib/ui/dialogs/confirmation_dialog.h>
+#include <pebble/popups/switch_worker_ui.h>
+#include <pebble/process_management/app_install_manager.h>
+#include <pebble/process_management/process_manager.h>
+#include <pebble/process_management/worker_manager.h>
 #include <pebble/services/app_cache.h>
-#include <process_management/app_install_manager.h>
-#include <process_management/process_manager.h>
-#include <process_management/worker_manager.h>
 
 typedef struct {
   AppInstallId new_worker_id;

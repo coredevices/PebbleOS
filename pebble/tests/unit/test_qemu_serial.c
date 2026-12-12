@@ -8,9 +8,9 @@
 
 #include <pbl/util/byteorder.h>
 
-#include <debug/qemu/serial.h>
 #include <debug/qemu/serial_private.h>
 #include <pbl_test.h>
+#include <pebble/debug/qemu/serial.h>
 
 extern bool qemu_test_add_byte_from_isr(QemuSerialGlobals *state, uint8_t byte);
 

@@ -1,12 +1,12 @@
 /* SPDX-FileCopyrightText: 2024 Google LLC */
 /* SPDX-License-Identifier: Apache-2.0 */
 
+#include "settings.h"
+
 #include <stdio.h>
 
 #include <pbl/devicetree/regs.h>
 #include <pbl/kernel/fatal.h>
-
-#include <debug/qemu/settings.h>
 
 // QEMU RTC backup registers at the RTC base + 0x40
 #define QEMU_RTC_BACKUP_BASE (PBL_DT_REG_RTC + 0x40)

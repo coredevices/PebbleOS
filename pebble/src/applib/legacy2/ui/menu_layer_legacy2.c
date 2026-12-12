@@ -1,9 +1,8 @@
 /* SPDX-FileCopyrightText: 2024 Google LLC */
 /* SPDX-License-Identifier: Apache-2.0 */
 
-#include "menu_layer_legacy2.h"
-
 #include <applib/applib_malloc.auto.h>
+#include <pebble/applib/legacy2/ui/menu_layer_legacy2.h>
 
 extern void menu_layer_init_scroll_layer_callbacks(MenuLayer *menu_layer);
 

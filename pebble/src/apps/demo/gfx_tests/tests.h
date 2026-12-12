@@ -6,9 +6,9 @@
 // All graphics/UI includes needed for tests. Add here if more are needed.
 #include <stdint.h>
 
-#include <applib/ui/layer.h>
-#include <applib/ui/menu_layer.h>
-#include <applib/ui/window.h>
+#include <pebble/applib/ui/layer.h>
+#include <pebble/applib/ui/menu_layer.h>
+#include <pebble/applib/ui/window.h>
 
 //! GFX test struct
 typedef struct GfxTest {
@@ -20,6 +20,6 @@ typedef struct GfxTest {
   void (*teardown)(Window *window); //!< Test teardown function
 } GfxTest;
 
-#include <process_management/pebble_process_md.h>
+#include <pebble/process_management/pebble_process_md.h>
 
 const PebbleProcessMd *gfx_tests_get_app_info(void);

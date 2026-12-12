@@ -9,7 +9,7 @@
 #include <errno.h>
 #include <string.h>
 
-#include <applib/app_malloc.h>
+#include <pebble/applib/app_malloc.h>
 #include <pebble/services/blob_db/watch_app_prefs_db.h>
 #include <pebble/services/blob_db/weather_db.h>
 #include <pebble/services/weather/weather_service.h>

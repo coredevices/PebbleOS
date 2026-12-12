@@ -5,7 +5,7 @@
 
 #include <pbl/kernel/compiler.h>
 
-#include <resource/system_resource.h>
+#include <pebble/resource/system_resource.h>
 
 void PBL_WEAK system_resource_language_changed(void) {
 }

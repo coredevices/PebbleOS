@@ -1,10 +1,10 @@
 /* SPDX-FileCopyrightText: 2024 Google LLC */
 /* SPDX-License-Identifier: Apache-2.0 */
 
-#include "cpu_cache.h"
-
 #include <pbl/kernel/cache.h>
 #include <pbl/kernel/syscall.h>
+
+#include <pebble/applib/cpu_cache.h>
 
 PBL_SYSCALL(void, memory_cache_flush, (VAL, void *, start), (VAL, size_t, size)) {
   if (from_user) {

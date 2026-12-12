@@ -9,13 +9,13 @@
 #include <pbl/util/size.h>
 #include <pbl/util/units.h>
 
-#include <applib/ui/vibes.h>
 #include <fake_events.h>
 #include <fake_pbl_malloc.h>
 #include <fake_pebble_tasks.h>
 #include <fake_rtc.h>
 #include <fake_work.h>
 #include <pbl_test.h>
+#include <pebble/applib/ui/vibes.h>
 #include <pebble/services/vibe_pattern.h>
 
 static struct pbl_mutex *s_last_locked_mutex;

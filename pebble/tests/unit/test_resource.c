@@ -4,9 +4,9 @@
 #include <limits.h>
 
 #include <pbl_test.h>
+#include <pebble/resource/resource_storage.h>
+#include <pebble/resource/resource_storage_impl.h>
 #include <resource/resource_ids.auto.h>
-#include <resource/resource_storage.h>
-#include <resource/resource_storage_impl.h>
 #include <support/fixtures/load_test_resources.h>
 
 // Fakes

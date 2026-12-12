@@ -3,7 +3,7 @@
 
 #include <pbl/kernel/compiler.h>
 
-#include <applib/dark_mode_service.h>
+#include <pebble/applib/dark_mode_service.h>
 
 PBL_WEAK bool dark_mode_service_peek(void) {
   return false;

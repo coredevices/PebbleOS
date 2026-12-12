@@ -7,13 +7,13 @@
 #include <pbl/util/size.h>
 #include <pbl/util/trig.h>
 
-#include <applib/graphics/framebuffer.h>
-#include <applib/graphics/gpath.h>
-#include <applib/graphics/graphics.h>
-#include <applib/graphics/gtypes.h>
-#include <applib/ui/animation_interpolate.h>
-#include <applib/ui/animation_timing.h>
-#include <apps/system/timeline/common.h>
+#include <pebble/applib/graphics/framebuffer.h>
+#include <pebble/applib/graphics/gpath.h>
+#include <pebble/applib/graphics/graphics.h>
+#include <pebble/applib/graphics/gtypes.h>
+#include <pebble/applib/ui/animation_interpolate.h>
+#include <pebble/applib/ui/animation_timing.h>
+#include <pebble/apps/system/timeline/common.h>
 #include <pebble/services/compositor/compositor_private.h>
 #include <pebble/services/compositor/compositor_transitions.h>
 #include <pebble/services/compositor/default/compositor_dot_transitions.h>

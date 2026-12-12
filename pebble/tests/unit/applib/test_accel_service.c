@@ -4,10 +4,10 @@
 #include <limits.h>
 #include <stdint.h>
 
-#include <applib/accel_service.h>
-#include <applib/accel_service_private.h>
-#include <core/pebble_tasks.h>
 #include <pbl_test.h>
+#include <pebble/applib/accel_service.h>
+#include <pebble/applib/accel_service_private.h>
+#include <pebble/core/pebble_tasks.h>
 #include <pebble/services/accel_manager.h>
 
 // Fakes

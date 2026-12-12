@@ -1,18 +1,16 @@
 /* SPDX-FileCopyrightText: 2024 Google LLC */
 /* SPDX-License-Identifier: Apache-2.0 */
 
-#include "app_window_stack.h"
-
-#include "window.h"
-#include "window_stack.h"
-#include "window_stack_private.h"
-
 #include <pbl/kernel/malloc.h>
 #include <pbl/kernel/sem.h>
 #include <pbl/logging/logging.h>
 
-#include <core/event_loop.h>
-#include <process_state/app_state/app_state.h>
+#include <pebble/applib/ui/app_window_stack.h>
+#include <pebble/applib/ui/window.h>
+#include <pebble/applib/ui/window_stack.h>
+#include <pebble/applib/ui/window_stack_private.h>
+#include <pebble/core/event_loop.h>
+#include <pebble/process_state/app_state/app_state.h>
 
 #ifdef CONFIG_SHELL
 #include <errno.h>

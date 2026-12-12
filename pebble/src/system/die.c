@@ -11,7 +11,7 @@
 
 #include <logging/logging_private.h>
 #include <pebble/boot/bootbit.h>
-#include <system/reboot_reason.h>
+#include <pebble/system/reboot_reason.h>
 
 #ifdef CONFIG_CONSOLE
 #include <pbl/console/console.h>

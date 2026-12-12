@@ -1,10 +1,10 @@
 /* SPDX-FileCopyrightText: 2024 Google LLC */
 /* SPDX-License-Identifier: Apache-2.0 */
 
-#include "notifications_presented_list.h"
-
 #include <pbl/kernel/malloc.h>
 #include <pbl/util/list.h>
+
+#include <pebble/popups/notifications/notifications_presented_list.h>
 
 // currently focused notification id
 static NotifList *s_current_notif;

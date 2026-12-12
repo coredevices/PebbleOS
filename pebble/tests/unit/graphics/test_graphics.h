@@ -3,9 +3,9 @@
 
 #pragma once
 
-#include <applib/graphics/framebuffer.h>
-#include <applib/graphics/graphics.h>
-#include <applib/graphics/gtypes.h>
+#include <pebble/applib/graphics/framebuffer.h>
+#include <pebble/applib/graphics/graphics.h>
+#include <pebble/applib/graphics/gtypes.h>
 
 #define GRAPHICS_FIXTURE_PATH     "graphics"
 #define GRAPHICS_FIXTURE_OUT_PATH ".."

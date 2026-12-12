@@ -1,12 +1,12 @@
 /* SPDX-FileCopyrightText: 2024 Google LLC */
 /* SPDX-License-Identifier: Apache-2.0 */
 
-#include <applib/graphics/framebuffer.h>
-#include <applib/graphics/gtypes.h>
-#include <applib/ui/animation_interpolate.h>
+#include <pebble/applib/graphics/framebuffer.h>
+#include <pebble/applib/graphics/gtypes.h>
+#include <pebble/applib/ui/animation_interpolate.h>
+#include <pebble/popups/timeline/peek.h>
+#include <pebble/popups/timeline/peek_animations.h>
 #include <pebble/services/compositor/default/compositor_peek_transitions.h>
-#include <popups/timeline/peek.h>
-#include <popups/timeline/peek_animations.h>
 
 #define NUM_FRAMES (3)
 

@@ -11,8 +11,8 @@
 #include <pbl/pp/send.h>
 #include <pbl/pp/session.h>
 
-#include <core/events.h>
-#include <core/pebble_tasks.h>
+#include <pebble/core/events.h>
+#include <pebble/core/pebble_tasks.h>
 
 PBL_LOG_MODULE_DEFINE(service_log_dump_endpoint, CONFIG_SERVICE_LOG_DUMP_ENDPOINT_LOG_LEVEL);
 
