@@ -53,10 +53,10 @@ typedef struct {
 #ifdef CONFIG_SETTINGS_ICONS
   GBitmap *icons[SettingsMenuItem_Count];
 #endif
-  EventServiceInfo pref_change_event_info; //!< Subscription for pref change notifications
+  struct observer pref_change_observer; //!< Observes pref changes
 } SettingsAppData;
 
-static void prv_pref_change_handler(PebbleEvent *event, void *context) {
+static void prv_pref_change_handler(void *key, void *context) {
   SettingsAppData *data = context;
   // Reload the menu when any pref changes: cell heights are cached by the menu
   // layer and can change with the preferred content size. Re-anchor the
@@ -163,18 +163,18 @@ static void prv_window_load(Window *window) {
 
   layer_add_child(&data->window.layer, menu_layer_get_layer(menu_layer));
 
-  data->pref_change_event_info = (EventServiceInfo){
-    .type = PEBBLE_PREF_CHANGE_EVENT,
-    .handler = prv_pref_change_handler,
+  data->pref_change_observer = (struct observer){
+    .observers = &prefs_observers,
+    .fn = prv_pref_change_handler,
     .context = data,
   };
-  event_service_client_subscribe(&data->pref_change_event_info);
+  observer_add(&data->pref_change_observer);
 }
 
 static void prv_window_unload(Window *window) {
   SettingsAppData *data = window_get_user_data(window);
 
-  event_service_client_unsubscribe(&data->pref_change_event_info);
+  observer_remove(&data->pref_change_observer);
 
 #ifdef CONFIG_SETTINGS_ICONS
   // Free icons

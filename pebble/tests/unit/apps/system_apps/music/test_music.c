@@ -566,14 +566,7 @@ PBL_TEST(music, album_art_pref_toggled_off) {
   prv_launch_app_and_render();
 
   s_prefs_music_show_album_art = false;
-  PebbleEvent event = {
-    .type = PEBBLE_PREF_CHANGE_EVENT,
-    .pref_change = {
-      .key = MUSIC_SHOW_ALBUM_ART_PREF_KEY,
-      .key_len = sizeof(MUSIC_SHOW_ALBUM_ART_PREF_KEY),
-    },
-  };
-  prv_pref_change_handler(&event, nullptr);
+  prv_pref_change_handler(MUSIC_SHOW_ALBUM_ART_PREF_KEY, nullptr);
 
   prv_render();
   pbl_test_check(gbitmap_pbi_eq(&s_ctx.dest_bitmap, TEST_NAMED_PBI_FILE("test_music__playing")));

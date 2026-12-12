@@ -68,7 +68,6 @@ typedef enum {
   PEBBLE_APP_GLANCE_EVENT,
   PEBBLE_TIMELINE_PEEK_EVENT,
   PEBBLE_APP_CACHE_EVENT,
-  PEBBLE_PREF_CHANGE_EVENT,
   //! Emitted when an alarm is deleted on dismiss.
   PEBBLE_ALARM_UPDATED_EVENT,
 
@@ -138,11 +137,6 @@ typedef struct PBL_PACKED { // 7 bytes
   uint8_t *key;
   uint8_t key_len;
 } PebbleBlobDBEvent;
-
-typedef struct PBL_PACKED { // 5 bytes
-  const char *key;          //!< The preference key that changed (null-terminated)
-  uint8_t key_len;          //!< Length of the key including null terminator
-} PebblePrefChangeEvent;
 
 typedef enum {
   ReminderTriggered,
@@ -219,7 +213,6 @@ typedef struct PBL_PACKED PBL_ALIGNED(sizeof(void *)) {
     PebbleAppGlanceEvent app_glance;
     PebbleTimelinePeekEvent timeline_peek;
     PebbleAppCacheEvent app_cache_event;
-    PebblePrefChangeEvent pref_change;
   };
   PebbleTaskBitset task_mask; // 1 == filter out, 0 == leave in
   // NOTE: we put this 8 bit field at the end so that we can pack this structure and still keep the

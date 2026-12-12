@@ -41,13 +41,13 @@ typedef struct SettingsData {
 
   ClickConfigProvider menu_layer_click_config; //! HACK: Used to register a back click.
 
-  EventServiceInfo pref_change_event_info; //!< Subscription for pref change notifications
+  struct observer pref_change_observer; //!< Observes pref changes
 } SettingsData;
 
 // Pref change handler
 ///////////////////////
 
-static void prv_pref_change_handler(PebbleEvent *event, void *context) {
+static void prv_pref_change_handler(void *key, void *context) {
   SettingsData *data = context;
   // Reload the menu when any pref changes: cell heights are cached by the menu
   // layer and can change with the preferred content size. Re-anchor the
@@ -213,12 +213,12 @@ static void prv_settings_window_load(Window *window) {
   }
 
   // Subscribe to pref change events to auto-refresh when settings change remotely
-  data->pref_change_event_info = (EventServiceInfo){
-    .type = PEBBLE_PREF_CHANGE_EVENT,
-    .handler = prv_pref_change_handler,
+  data->pref_change_observer = (struct observer){
+    .observers = &prefs_observers,
+    .fn = prv_pref_change_handler,
     .context = data,
   };
-  event_service_client_subscribe(&data->pref_change_event_info);
+  observer_add(&data->pref_change_observer);
 }
 
 static void prv_settings_window_appear(Window *window) {
@@ -233,7 +233,7 @@ static void prv_settings_window_unload(Window *window) {
   SettingsData *data = window_get_user_data(window);
 
   // Unsubscribe from pref change events
-  event_service_client_unsubscribe(&data->pref_change_event_info);
+  observer_remove(&data->pref_change_observer);
 
   // Call the hide callback for the currently open category.
   SettingsCallbacks *callbacks = prv_get_current_callbacks(data);

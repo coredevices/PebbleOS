@@ -335,7 +335,7 @@ typedef struct {
   LayerUpdateProc orig_text_update_proc;
   // Separate subscription for preference changes, so toggling "Show Album Art" from the phone while
   // the app is open flips the UI immediately instead of only on the next app open.
-  EventServiceInfo pref_change_event_info;
+  struct observer pref_change_observer;
 
   ProgressLayer track_pos_bar;
   uint32_t track_length;
@@ -1737,8 +1737,7 @@ static void prv_push_window(MusicAppData *data) {
 // Key string must match PREF_KEY_MUSIC_SHOW_ALBUM_ART in shell/normal/prefs.c.
 #define MUSIC_SHOW_ALBUM_ART_PREF_KEY "musicShowAlbumArt"
 
-static void prv_pref_change_handler(PebbleEvent *event, void *context) {
-  const char *key = event->pref_change.key;
+static void prv_pref_change_handler(void *key, void *context) {
   if (!key || strcmp(key, MUSIC_SHOW_ALBUM_ART_PREF_KEY) != 0) {
     return;
   }
@@ -1800,11 +1799,11 @@ static void prv_handle_init(void) {
     .fn = prv_music_event_handler,
   };
 
-  data->pref_change_event_info = (EventServiceInfo){
-    .type = PEBBLE_PREF_CHANGE_EVENT,
-    .handler = prv_pref_change_handler,
+  data->pref_change_observer = (struct observer){
+    .observers = &prefs_observers,
+    .fn = prv_pref_change_handler,
   };
-  event_service_client_subscribe(&data->pref_change_event_info);
+  observer_add(&data->pref_change_observer);
 
   // TODO: Once we have some sort of system-wide "needs bluetooth" assertion, invoke that here.
 
@@ -1844,7 +1843,7 @@ static void prv_handle_deinit(void) {
 
   MusicAppData *data = app_state_get_user_data();
   observer_remove(&data->music_observer);
-  event_service_client_unsubscribe(&data->pref_change_event_info);
+  observer_remove(&data->pref_change_observer);
   prv_title_marquee_stop(data);
   if (data->album_art_request_timer) {
     app_timer_cancel(data->album_art_request_timer);

@@ -16,6 +16,8 @@
 
 static PBL_MUTEX_DEFINE(s_mutex);
 
+OBSERVERS_DEFINE(prefs_observers);
+
 #define PREF_KEY_CLOCK_24H "clock24h"
 static bool s_is_24h_style;
 
