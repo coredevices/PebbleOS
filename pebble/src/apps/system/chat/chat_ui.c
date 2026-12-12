@@ -8,6 +8,7 @@
 #include <string.h>
 
 #include "kb_words.h"
+#include "../send_text/send_text.h"
 #include <pebble/services/timeline/chat_warp.h>
 
 #include <pebble/services/notifications/alerts_preferences_private.h>
@@ -353,7 +354,7 @@ static void refresh_message_actions(void) {
                       network_has_feature(s_current_chat_network, "edit");
 }
 
-// Favourites, for Send Message in the chat list's menu (chat_ds answers get_favorites).
+// Favourites: the pinned chats' bubbles over the list (chat_ds answers get_favorites).
 #define MAX_FAVORITES 8
 static struct {
   char id[24];
@@ -428,7 +429,7 @@ typedef enum {
   ActionItemSearch,
   ActionItemShowInbox,
   ActionItemViewArchive,
-  ActionItemFavorite,
+  ActionItemSendMessage,
   ActionItemOpenChat
 } ActionItem;
 
@@ -8413,30 +8414,13 @@ static ActionMenuLevel *native_build_main_level(void) {
   return level;
 }
 
-// Send Message: a favourite, whose chat opens ready to write (an empty one if it has no messages).
-static ActionMenuLevel *native_create_favorites_level(void) {
-  ActionMenuLevel *level = action_menu_level_create((uint16_t)PG_MAX(1, s_favorite_count));
-  if (!level) {
-    return NULL;
-  }
-  if (s_favorite_count == 0) {
-    native_add_action(level, "Add favorites in the Pebble app", ActionItemConfirmCancel, -1);
-    return level;
-  }
-  for (int i = 0; i < s_favorite_count; i++) {
-    native_add_action(level, s_favorites[i].name[0] ? s_favorites[i].name : "Favorite",
-                      ActionItemFavorite, i);
-  }
-  return level;
-}
-
 static ActionMenuLevel *native_build_chat_level(void) {
   ActionMenuLevel *level = action_menu_level_create(5);
   if (!level) {
     return NULL;
   }
   if (s_list_menu) {
-    native_add_child(level, native_create_favorites_level(), "Send Message");
+    native_add_action(level, "Send Message", ActionItemSendMessage, -1);
     native_add_action(level, "Search", ActionItemSearch, -1);
     if (s_search_query[0] || s_archive_view) {
       native_add_action(level, "Show Inbox", ActionItemShowInbox, -1);
@@ -8626,6 +8610,10 @@ static bool show_native_action_menu(ActionMenuMode mode) {
 
 // Once the menu has closed: open a favourite's chat (index >= 0), or chat -1 - index of the list.
 // A favourite missing from the list gets a row of its own, so its chat opens empty.
+static void push_contact_picker(void *data) {
+  send_text_push_contact_picker();
+}
+
 static void open_favorite(void *data) {
   int index = (int)(intptr_t)data;
   if (!s_chat_menu || s_view_state != ViewStateChatList) {
@@ -8874,10 +8862,8 @@ static void native_action_perform(ActionMenu *action_menu, const ActionMenuItem 
         show_status("Archive");
       }
       break;
-    case ActionItemFavorite:
-      if (index >= 0 && index < s_favorite_count) {
-        app_timer_register(0, open_favorite, (void *)(intptr_t)index);
-      }
+    case ActionItemSendMessage:
+      app_timer_register(0, push_contact_picker, NULL);
       break;
     case ActionItemOpenChat: {
       int chat = action_chat_index();

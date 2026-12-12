@@ -855,8 +855,8 @@ void timeline_invoke_action(const TimelineItem *item, const TimelineItemAction *
       break;
     }
     case TimelineItemActionTypeOpenChat: {
-#if defined(APP_ID_CHAT)
-      if (APP_ID_CHAT != INSTALL_ID_INVALID) {
+#if defined(CONFIG_PLATFORM_TOUCH) && defined(APP_ID_SEND_TEXT)
+      if (APP_ID_SEND_TEXT != INSTALL_ID_INVALID) {
         // The phone names the chat (the action's address, its key in hex); for iOS it can't,
         // so the Chat app looks for the chat holding the notification's message
         ChatLaunchHint *hint = pbl_zalloc(sizeof(ChatLaunchHint));  // too big for this stack
@@ -871,7 +871,7 @@ void timeline_invoke_action(const TimelineItem *item, const TimelineItemAction *
           chat_service_set_launch_hint(hint);
           pbl_free(hint);
         }
-        prv_open_app(APP_ID_CHAT, 0);
+        prv_open_app(APP_ID_SEND_TEXT, 0);
       }
 #endif
       break;

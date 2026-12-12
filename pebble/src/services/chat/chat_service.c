@@ -89,14 +89,14 @@ static bool prv_open_chat_from_phone(const uint8_t *dict, size_t len) {
   }
   strncpy(hint->chat_id, chat_id, sizeof(hint->chat_id) - 1);
   strncpy(hint->draft, text ? text : "", sizeof(hint->draft) - 1);
-  const bool running = s_hint_handler != nullptr;
+  [[maybe_unused]] const bool running = s_hint_handler != nullptr;
   chat_service_set_launch_hint(hint);
   pbl_free(hint);
   // A notification popup would cover the chat
   launcher_task_add_callback(prv_hide_notifications, nullptr);
-#if defined(APP_ID_CHAT)
-  if (!running && APP_ID_CHAT != INSTALL_ID_INVALID) {
-    app_manager_put_launch_app_event(&(AppLaunchEventConfig){.id = APP_ID_CHAT});
+#if defined(CONFIG_PLATFORM_TOUCH) && defined(APP_ID_SEND_TEXT)
+  if (!running && APP_ID_SEND_TEXT != INSTALL_ID_INVALID) {
+    app_manager_put_launch_app_event(&(AppLaunchEventConfig){.id = APP_ID_SEND_TEXT});
   }
 #endif
   return true;

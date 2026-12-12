@@ -28,6 +28,10 @@
 #include <pebble/shell/system_theme.h>
 #include <resource/resource_ids.auto.h>
 
+#ifdef CONFIG_PLATFORM_TOUCH
+#include "../chat/chat_app.h"
+#endif
+
 #define SEND_TEXT_APP_HIGHLIGHT_COLOR PBL_IF_COLOR_ELSE(SMS_REPLY_COLOR, GColorBlack)
 
 typedef int ContactId;
@@ -371,7 +375,26 @@ static void prv_deinit(void) {
   app_free(data);
 }
 
+void send_text_push_contact_picker(void) {
+  SendTextAppData *data = app_state_get_user_data();
+  if (data) {
+    app_window_stack_push(&data->window, true /* animated */);
+  } else {
+    prv_init();
+  }
+}
+
 static void prv_main(void) {
+#ifdef CONFIG_PLATFORM_TOUCH
+  // A phone that syncs chats gets the chat UI; others keep this contact list
+  if (chat_app_is_supported()) {
+    chat_app_main();
+    if (app_state_get_user_data()) {
+      prv_deinit();
+    }
+    return;
+  }
+#endif
   prv_init();
   app_event_loop();
   prv_deinit();
@@ -389,6 +412,9 @@ const PebbleProcessMd *send_text_app_get_info(void) {
   };
 
   // If the phone doesn't support this app, we will act as if it's not installed by returning NULL
-  const bool app_supported = send_text_service_is_send_text_supported();
+  bool app_supported = send_text_service_is_send_text_supported();
+#ifdef CONFIG_PLATFORM_TOUCH
+  app_supported = app_supported || chat_app_is_supported();
+#endif
   return app_supported ? (const PebbleProcessMd *)&s_send_text_app_info : nullptr;
 }

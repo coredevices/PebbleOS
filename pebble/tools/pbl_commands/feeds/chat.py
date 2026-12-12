@@ -8,7 +8,7 @@ import hashlib
 import struct
 import time
 
-from pbl.feeds import BlobDb, Feed
+from feeds import BlobDb, Feed
 
 CHATS = [
     ("Taz Family", True, 2, [
@@ -45,17 +45,24 @@ def _str16(text):
     return struct.pack("<H", len(raw)) + raw
 
 
+VERSION = 2  # CHAT_DB_VERSION
+NETWORK_BEEPER = 0
+
+
 def chat_record(title, group, unread, last_activity, synced, preview):
     return (
-        struct.pack("<BBHII", 1, 1 if group else 0, unread, last_activity, synced)
+        struct.pack(
+            "<BBBHII", VERSION, 1 if group else 0, NETWORK_BEEPER, unread, last_activity, synced
+        )
         + _str8(title)
         + _str8(preview)
+        + _str8("")
     )
 
 
 def message_record(msg_id, sender, outgoing, when, text, reactions="", reply=("", "")):
     return (
-        struct.pack("<BBI", 1, 1 if outgoing else 0, when)
+        struct.pack("<BBI", VERSION, 1 if outgoing else 0, when)
         + _str8(msg_id)
         + _str8(sender)
         + _str16(text)
@@ -83,7 +90,13 @@ class Chat(Feed):
             return
         now = int(time.time())
         synced = now - args.age * 60
-        watch.blobdb_insert(BlobDb.CHAT, b"F", _str8("react,edit,delete,reply"))
+        # The meta record tells the Chat app the phone syncs chats (version, schema, epoch)
+        watch.blobdb_insert(BlobDb.CHAT, b"V", struct.pack("<BBI", VERSION, VERSION, 1))
+        watch.blobdb_insert(
+            BlobDb.CHAT,
+            b"F" + bytes([NETWORK_BEEPER]),
+            bytes([VERSION]) + _str8("react,edit,delete,reply"),
+        )
         for n, (title, group, unread, messages) in enumerate(CHATS):
             chat_key = _key(title)
             last = now - n * 3600 - 60
