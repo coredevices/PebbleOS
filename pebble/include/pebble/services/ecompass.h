@@ -3,6 +3,9 @@
 
 #pragma once
 
+#include <stdint.h>
+
+#include <pebble/observers/observers.h>
 #include <pebble/services/battery/battery_monitor.h>
 
 /**
@@ -51,8 +54,9 @@ typedef struct {
  * @ingroup services
  * @brief Magnetometer-based compass heading.
  *
- * While a process subscribes to @c PEBBLE_COMPASS_DATA_EVENT, the magnetometer and accelerometer
- * are sampled and a tilt-compensated magnetic heading is published with each event. Hard iron
+ * While a task observes @ref ecompass_heading_observers, the magnetometer and accelerometer
+ * are sampled and each tilt-compensated magnetic heading is notified to them, packed in the data
+ * with the calibration status (ecompass_heading_pack()). Hard iron
  * correction is calibrated on the fly, first at a higher sampling rate for a few minutes;
  * calibration is suspended while the charger is plugged in and restarted once unplugged.
  * The heading types shared with the app SDK (CompassHeading, CompassStatus,
@@ -60,7 +64,36 @@ typedef struct {
  * @{
  */
 
-/** @brief Register the compass with the event service. */
+/** @brief Headings. Data: ecompass_heading_pack(). */
+OBSERVERS_DECLARE(ecompass_heading_observers);
+
+/**
+ * @brief Pack a heading into observer data.
+ *
+ * @param magnetic_heading Magnetic heading, which must fit in 24 bits.
+ * @param calib_status Calibration status.
+ * @return Observer data.
+ */
+static inline void *ecompass_heading_pack(CompassHeading magnetic_heading, uint8_t calib_status) {
+  return (void *)(((uintptr_t)(uint32_t)magnetic_heading & 0xFFFFFFU) |
+                  ((uintptr_t)calib_status << 24));
+}
+
+/**
+ * @brief Unpack a heading from observer data.
+ *
+ * @param data Observer data.
+ * @param[out] calib_status Calibration status.
+ * @return Magnetic heading.
+ */
+static inline CompassHeading ecompass_heading_unpack(void *data, uint8_t *calib_status) {
+  const uint32_t v = (uint32_t)(uintptr_t)data;
+  *calib_status = (uint8_t)(v >> 24);
+  const int32_t heading = (int32_t)(v & 0xFFFFFFU);
+  return (heading & 0x800000) ? (heading - 0x1000000) : heading;
+}
+
+/** @brief Initialize the compass. */
 extern void ecompass_service_init(void);
 
 /**

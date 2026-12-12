@@ -36,11 +36,13 @@
 #include <pebble/core/events.h>
 #include <pebble/core/pebble_tasks.h>
 #include <pebble/debug/qemu/serial.h>
+#include <pebble/observers/observers.h>
 #include <pebble/popups/timeline/peek.h>
 #include <pebble/process_management/app_manager.h>
 #include <pebble/services/activity/activity.h>
 #include <pebble/services/activity/activity_private.h>
 #include <pebble/services/clock.h>
+#include <pebble/services/ecompass.h>
 #include <pebble/services/hrm/hrm_sim.h>
 #include <pebble/shell/system_theme.h>
 
@@ -151,15 +153,11 @@ static void prv_compass_msg_callback(const uint8_t *data, uint32_t len) {
 
   PBL_LOG_DBG("Got compass msg: magnetic_heading: %" PRId32 ", calib_status:%u",
               pbl_be32_to_cpu(hdr->magnetic_heading), hdr->calib_status);
-  PebbleEvent e = {
-    .type = PEBBLE_COMPASS_DATA_EVENT,
-    .compass_data = {
-      .magnetic_heading = pbl_be32_to_cpu(hdr->magnetic_heading),
-      .calib_status = hdr->calib_status
-    }
-  };
-
-  event_put(&e);
+#ifdef CONFIG_SERVICE_ECOMPASS
+  observers_notify(
+      &ecompass_heading_observers,
+      ecompass_heading_pack(pbl_be32_to_cpu(hdr->magnetic_heading), hdr->calib_status));
+#endif
 }
 
 #ifdef CONFIG_CHARGER_SIM

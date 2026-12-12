@@ -56,7 +56,6 @@ typedef enum {
   PEBBLE_SUBSCRIPTION_EVENT,
   PEBBLE_APP_WILL_CHANGE_FOCUS_EVENT,
   PEBBLE_APP_DID_CHANGE_FOCUS_EVENT,
-  PEBBLE_COMPASS_DATA_EVENT,
   PEBBLE_BLOBDB_EVENT,
   PEBBLE_APP_FETCH_EVENT,
   PEBBLE_GATHER_DEBUG_INFO_EVENT,
@@ -104,11 +103,6 @@ typedef struct PBL_PACKED { // 6 bytes
 } PebbleSysNotificationEvent;
 
 // Event times are 32-bit seconds since the epoch (good until 2106) to keep PebbleEvent small.
-
-typedef struct PBL_PACKED { // 5 bytes
-  int32_t magnetic_heading;
-  uint8_t calib_status;
-} PebbleCompassDataEvent;
 
 
 
@@ -318,7 +312,6 @@ typedef struct PBL_PACKED PBL_ALIGNED(sizeof(void *)) {
     PebbleButtonEvent button;
     PebbleSysNotificationEvent sys_notification;
     // TODO: kill these old events
-    PebbleCompassDataEvent compass_data;
     PebbleAlarmClockEvent alarm_clock;
     PebbleCallbackEvent app_outbox_msg;
     PebbleCallbackEvent callback;

@@ -4,7 +4,7 @@
 #pragma once
 #include <pebble/applib/app_timer.h>
 #include <pebble/applib/compass_service.h>
-#include <pebble/applib/event_service_client.h>
+#include <pebble/observers/observers.h>
 
 typedef struct {
   CompassHeading compass_filter;
@@ -14,5 +14,5 @@ typedef struct {
   AppTimer *peek_timer;
   CompassHeadingHandler compass_cb;
 
-  EventServiceInfo info;
+  struct observer observer;
 } CompassServiceConfig;

@@ -15,7 +15,6 @@
 #include <pebble/observers/observers.h>
 #include <pebble/services/battery/battery_state.h>
 #include <pebble/services/ecompass.h>
-#include <pebble/services/event_service.h>
 #include <pebble/syscall/syscall.h>
 
 PBL_LOG_MODULE_DEFINE(service_ecompass, CONFIG_SERVICE_ECOMPASS_LOG_LEVEL);
@@ -71,6 +70,10 @@ static struct pbl_wallclock_work s_cb_info;
 
 static uint8_t s_compass_subscribers_count = 0;
 static bool s_compass_subscribers[NumPebbleTask] = {};
+
+static void prv_heading_observers_changed(PebbleTask task, bool observing);
+
+OBSERVERS_DEFINE_TRACKED(ecompass_heading_observers, prv_heading_observers_changed);
 
 //////////////////////////////////////////////////////////////////////////////////
 // Accel service state variables
@@ -230,6 +233,14 @@ static void prv_compass_data_service_start(PebbleTask task) {
   PBL_LOG_DBG("subscribers %" PRIu8, s_compass_subscribers_count);
 }
 
+static void prv_heading_observers_changed(PebbleTask task, bool observing) {
+  if (observing) {
+    prv_compass_data_service_start(task);
+  } else {
+    prv_compass_data_service_stop(task);
+  }
+}
+
 void ecompass_set_rotated(bool rotated) {
   pbl_mutex_lock(&s_mag_mutex, PBL_FOREVER);
   s_rotated = rotated;
@@ -305,9 +316,6 @@ void ecompass_service_init(void) {
   PBL_ASSERTN(ret == 0);
   (void)pbl_sensor_attr_set(MAG, PBL_SENSOR_SPEC(PBL_SENSOR_MAGN), PBL_SENSOR_ATTR_REPORT_LATENCY,
                             &(int32_t){0});
-
-  event_service_init(PEBBLE_COMPASS_DATA_EVENT, &prv_compass_data_service_start,
-                     &prv_compass_data_service_stop);
 }
 
 static void prv_handle_sample(struct pbl_work *work) {
@@ -402,16 +410,9 @@ static void prv_handle_sample(struct pbl_work *work) {
   int32_t roll = 0, pitch = 0;
   prv_get_roll_and_pitch(&accel_data, &roll, &pitch);
 
-  PebbleEvent e = {
-    .type = PEBBLE_COMPASS_DATA_EVENT,
-    .compass_data = {
-      .magnetic_heading = prv_correct_for_roll_and_pitch(&accel_data, &mag_data, roll, pitch),
-      .calib_status = s_current_cal_status
-    }
-  };
-
-  s_last_heading = e.compass_data.magnetic_heading;
-  event_put(&e);
+  s_last_heading = prv_correct_for_roll_and_pitch(&accel_data, &mag_data, roll, pitch);
+  observers_notify(&ecompass_heading_observers,
+                   ecompass_heading_pack(s_last_heading, (uint8_t)s_current_cal_status));
 }
 
 //////////////////////////////////////////////////////////////////////////////////
