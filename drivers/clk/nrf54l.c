@@ -17,7 +17,7 @@
 #include <hardware/nrf54l_oscillators.h>
 
 #ifdef CONFIG_MPSL
-#include <mpsl_pebble.h>
+#include <mpsl_pbl.h>
 #endif
 
 // The LFXO takes about 250 ms to start, worst case 600 ms
@@ -127,7 +127,7 @@ int pbl_clk_nrf54l_init(const struct pbl_device *dev) {
   pbl_writel(lfxo_intcap, clock->oscillators + NRF54L_OSCILLATORS_XOSC32KI_INTCAP_OFFSET);
 
 #ifdef CONFIG_MPSL
-  return mpsl_pebble_init();
+  return mpsl_pbl_init();
 #else
   return 0;
 #endif
@@ -147,7 +147,7 @@ static int prv_enable(const struct pbl_clk_controller *ctrl, uint32_t id) {
   switch (id) {
     case NRF54L_CLK_HFCLK:
 #ifdef CONFIG_MPSL
-      return mpsl_pebble_hfxo(true);
+      return mpsl_pbl_hfxo(true);
 #else
       if ((prv_getreg(clock, NRF54L_CLOCK_XO_STAT_OFFSET) & CLOCK_XO_STAT_STATE) == 0U) {
         prv_start(clock, NRF54L_CLOCK_TASKS_XOSTART_OFFSET, NRF54L_CLOCK_EVENTS_XOSTARTED_OFFSET);
@@ -184,7 +184,7 @@ static int prv_disable(const struct pbl_clk_controller *ctrl, uint32_t id) {
   switch (id) {
     case NRF54L_CLK_HFCLK:
 #ifdef CONFIG_MPSL
-      return mpsl_pebble_hfxo(false);
+      return mpsl_pbl_hfxo(false);
 #else
       prv_putreg(clock, NRF54L_CLOCK_TASKS_XOSTOP_OFFSET, 1U);
       return 0;

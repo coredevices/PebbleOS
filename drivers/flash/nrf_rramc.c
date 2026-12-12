@@ -16,7 +16,7 @@
 #include <hardware/nrf54l_rramc.h>
 
 #ifdef CONFIG_MPSL
-#include <mpsl_pebble.h>
+#include <mpsl_pbl.h>
 #endif
 
 #define ERASED_BYTE 0xFFU
@@ -113,7 +113,7 @@ static int prv_program(const struct pbl_flash *flash, uint32_t addr, const uint8
 #ifdef CONFIG_MPSL
     // Reads of the RRAM stall while it programs, and the radio interrupts run from it
     if (!pbl_flash_in_coredump(flash)) {
-      ret = mpsl_pebble_timeslot_run(prv_chunk_program, &chunk, chunk.timeout_us + SLOT_MARGIN_US);
+      ret = mpsl_pbl_timeslot_run(prv_chunk_program, &chunk, chunk.timeout_us + SLOT_MARGIN_US);
     } else
 #endif
     {

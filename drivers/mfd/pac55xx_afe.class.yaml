@@ -1,0 +1,9 @@
+# SPDX-FileCopyrightText: 2026 Core Devices LLC
+# SPDX-License-Identifier: Apache-2.0
+
+# The core of the analog front end, which its cells refer to
+class: pac55xx_afe
+type: struct pbl_mfd_pac55xx_afe
+include: pbl/drivers/mfd/pac55xx_afe.h
+provides:
+  pac55xx_afe: "&{sym}"

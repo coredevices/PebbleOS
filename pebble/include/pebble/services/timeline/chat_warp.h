@@ -48,7 +48,7 @@ void chat_warp_build(ChatWarpMap *map, int rows, int center_y, int radius, int h
 void chat_warp_build_above(ChatWarpMap *map, int anchor, int center_y, int radius, int half_width,
                            const ChatWarpItem *items, int num_items);
 
-#include <applib/graphics/gtypes.h>
+#include <pebble/applib/graphics/gtypes.h>
 
 //! Draws the content rows starting at content row y0 of the region (region coordinates; may be
 //! negative or past the region) into ctx, whose clip is a strip of rows starting there.

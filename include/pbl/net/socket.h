@@ -24,10 +24,12 @@
  * port, except the connections a listening socket accepts on its port.
  *
  * Datagram sockets: a connected socket sends to its peer by default and only receives from it.
- * Datagrams received are copied into a buffer of the socket, of @c CONFIG_NET_UDP_RX_BYTES bytes;
- * those that find no room are dropped, as those to a port no socket holds, which are answered with
- * an ICMP port unreachable error. Datagrams are sent at once, never fragmented: one larger than
- * the link carries is refused.
+ * A socket receives the datagrams to its port sent to the groups any socket joined, with
+ * pbl_net_join(), unless it is bound to another address; datagrams it sends to groups stay on the
+ * link. Datagrams received are copied into a buffer of the socket, of @c CONFIG_NET_UDP_RX_BYTES
+ * bytes; those that find no room are dropped, as those to a port no socket holds, which are
+ * answered with an ICMP port unreachable error. Datagrams are sent at once, never fragmented: one
+ * larger than the link carries is refused.
  *
  * Stream sockets: a socket connects to a peer, or listens and accepts connections. Each
  * connection has a send buffer of @c CONFIG_NET_TCP_TX_BYTES bytes and a receive buffer of
@@ -35,8 +37,9 @@
  * Closing a socket lets its connection finish sending on its own, or resets it if data it
  * received was left unread.
  *
- * A thread waits in the calls, or has a message posted to a queue of its own when something
- * changes for a socket, with pbl_net_set_notify(), then calls without waiting until @c -EAGAIN:
+ * A thread waits in the calls, waits for any of several sockets with pbl_net_poll(), or has a
+ * message posted to a queue of its own when something changes for a socket, with
+ * pbl_net_set_notify(), then calls without waiting until @c -EAGAIN:
  *
  * @code{.c}
  * static const struct event s_readable = {.type = EVENT_SOCKET};
@@ -76,6 +79,12 @@ enum pbl_net_sock_type {
 struct pbl_net_sockaddr {
   /** Family, a @ref pbl_net_family. */
   uint8_t family;
+  /**
+   * Interface, from 1 on: the one a datagram or a connection came on, and, given with a
+   * destination, the one to send by, as a link-local address needs with several interfaces. 0
+   * lets the stack pick.
+   */
+  uint8_t scope;
   /** Port, in host order; 0 for any. */
   uint16_t port;
   /** Address of the family; all zeros for any. */
@@ -101,6 +110,9 @@ int pbl_net_socket(enum pbl_net_family family, enum pbl_net_sock_type type);
 /**
  * @brief Bind a socket to a local address and port.
  *
+ * A socket bound to an address sends from it, and so only by the interface that has it, or by
+ * the loopback one.
+ *
  * @param s Socket, not bound yet.
  * @param addr Local address of the socket's family, any or one of the interface's, and port, or 0
  * for one picked at random.
@@ -120,9 +132,10 @@ int pbl_net_bind(int s, const struct pbl_net_sockaddr *addr);
  * @param addr Peer, of the socket's family, with a unicast address and a port.
  * @param timeout How long a stream socket waits for the connection; with @ref PBL_NO_WAIT it
  * returns @c -EINPROGRESS, and later calls tell how it went.
- * @return 0, @c -EBADF, @c -EAFNOSUPPORT, @c -EINVAL for a peer without an address or port,
- * @c -EINPROGRESS or @c -EALREADY while connecting, @c -EISCONN if connected or listening,
- * @c -EADDRNOTAVAIL without a local address or with another connection between the same addresses
+ * @return 0, @c -EBADF, @c -EAFNOSUPPORT, @c -EINVAL for a peer without an address or port, or
+ * with a loopback address no loopback interface reaches, @c -EINPROGRESS or @c -EALREADY while
+ * connecting, @c -EISCONN if connected or listening, @c -EADDRNOTAVAIL without a local address
+ * for the interface the peer is reached by or with another connection between the same addresses
  * and ports, @c -ECONNREFUSED, @c -ETIMEDOUT, or an error of pbl_net_bind().
  */
 int pbl_net_connect(int s, const struct pbl_net_sockaddr *addr, pbl_timeout_t timeout);
@@ -192,8 +205,9 @@ int pbl_net_recv(int s, void *buf, size_t len, pbl_timeout_t timeout);
  * @param to Destination, or NULL for the peer of a connected socket.
  * @return Length of the payload, @c -EBADF, @c -EOPNOTSUPP for a stream socket,
  * @c -EDESTADDRREQ without a destination, @c -EAFNOSUPPORT, @c -EINVAL for a destination without
- * an address or port, or an IPv4 multicast one, @c -EMSGSIZE for a datagram the link cannot carry
- * whole, @c -ENOBUFS without a free buffer, @c -EADDRNOTAVAIL without a source address,
+ * an address or port, an IPv4 multicast one, or a loopback one no loopback interface reaches,
+ * @c -EMSGSIZE for a datagram the link cannot carry whole, @c -ENOBUFS without a free buffer,
+ * @c -EADDRNOTAVAIL without a source address for the interface the destination is reached by,
  * @c -ENETUNREACH without a route, or @c -ENETDOWN while the link is down.
  */
 int pbl_net_sendto(int s, const void *data, size_t len, const struct pbl_net_sockaddr *to);
@@ -211,6 +225,19 @@ int pbl_net_sendto(int s, const void *data, size_t len, const struct pbl_net_soc
  */
 int pbl_net_recvfrom(int s, void *buf, size_t len, struct pbl_net_sockaddr *from,
                      pbl_timeout_t timeout);
+
+/**
+ * @brief Keep a socket to one interface.
+ *
+ * It then sends by that interface alone, by its networks and its gateway whatever the others
+ * have, and takes only what comes on it. Set before connecting or listening.
+ *
+ * @param s Socket.
+ * @param ifindex Interface, or 0 for any again.
+ * @return 0, @c -EBADF, @c -ENODEV without such an interface, or @c -EISCONN for a stream socket
+ * connected or listening.
+ */
+int pbl_net_bind_to_if(int s, int ifindex);
 
 /**
  * @brief Finish sending on a stream socket.
@@ -237,6 +264,98 @@ int pbl_net_shutdown(int s);
  * @return 0 or @c -EBADF.
  */
 int pbl_net_set_notify(int s, struct pbl_msgq *q, const void *msg);
+
+/**
+ * @brief Join a multicast group.
+ *
+ * Datagrams to the group come in, to the socket bound to their port, as long as one socket is in
+ * it; routers and switches on the link are told, with IGMP or MLD. Closing the socket leaves its
+ * groups.
+ *
+ * A group is joined on one interface: the one its scope names, else the one the socket is kept to
+ * with pbl_net_bind_to_if(), else the one packets to the group leave by.
+ *
+ * @param s Datagram socket.
+ * @param group Group, of the socket's family; the port is not used.
+ * @return 0, @c -EBADF, @c -EOPNOTSUPP for a stream socket, @c -EINVAL for an address that is not
+ * a group, @c -ENODEV without an interface to join it on, the loopback one not being one,
+ * @c -EADDRINUSE for a group the socket is in, or @c -ENOBUFS with @c CONFIG_NET_MCAST_GROUPS
+ * groups joined on the interface already.
+ */
+int pbl_net_join(int s, const struct pbl_net_sockaddr *group);
+
+/**
+ * @brief Leave a multicast group.
+ *
+ * @param s Datagram socket.
+ * @param group Group, as joined.
+ * @return 0, @c -EBADF, @c -EOPNOTSUPP for a stream socket, @c -EINVAL for an address that is not
+ * a group, @c -ENODEV without such an interface, or @c -EADDRNOTAVAIL for a group the socket is
+ * not in.
+ */
+int pbl_net_leave(int s, const struct pbl_net_sockaddr *group);
+
+/** @brief Keepalive of a stream socket: when and how often to probe an idle peer. */
+struct pbl_net_keepalive {
+  /** Seconds without receiving anything before the first probe, at least 1. */
+  uint16_t idle_s;
+  /** Seconds between probes unanswered, at least 1. */
+  uint16_t interval_s;
+  /** Probes unanswered before the connection is given up, at least 1. */
+  uint8_t count;
+};
+
+/**
+ * @brief Probe the peer of an idle connection.
+ *
+ * Off by default. A connection that receives nothing for @ref pbl_net_keepalive.idle_s, with
+ * nothing to send, sends an empty segment that the peer acknowledges, then again every
+ * @ref pbl_net_keepalive.interval_s until it does; after @ref pbl_net_keepalive.count probes
+ * unanswered the connection is reset, its socket getting @c -ETIMEDOUT. Each of these times may
+ * come up to a second late. Connections that a listening socket accepts take its keepalive.
+ *
+ * @param s Stream socket.
+ * @param ka Keepalive, or NULL to turn it off.
+ * @return 0, @c -EBADF, @c -EOPNOTSUPP for a datagram socket, or @c -EINVAL for a value of 0.
+ */
+int pbl_net_set_keepalive(int s, const struct pbl_net_keepalive *ka);
+
+/** @brief Data, a connection or the end of the stream to receive. */
+#define PBL_NET_POLLIN 0x01U
+/** @brief Room to send. */
+#define PBL_NET_POLLOUT 0x02U
+/** @brief The connection failed or was reset; always reported. */
+#define PBL_NET_POLLERR 0x04U
+/** @brief The connection is over; always reported. */
+#define PBL_NET_POLLHUP 0x08U
+/** @brief Not a socket; always reported. */
+#define PBL_NET_POLLNVAL 0x10U
+
+/** @brief A socket to wait for, with pbl_net_poll(). */
+struct pbl_net_pollfd {
+  /** Socket, or a negative number for none. */
+  int fd;
+  /** What to wait for: @ref PBL_NET_POLLIN, @ref PBL_NET_POLLOUT, or both. */
+  uint8_t events;
+  /** What is ready: of @ref events, and errors. */
+  uint8_t revents;
+};
+
+/**
+ * @brief Wait until any of several sockets is ready.
+ *
+ * A stream socket is ready to receive with data waiting, the peer's end of the stream, or an
+ * error, and a listening one with a connection to accept; ready to send once connected with room
+ * in its send buffer. A datagram socket is ready to receive with a datagram waiting, and always
+ * ready to send.
+ *
+ * @param fds Sockets, their @ref pbl_net_pollfd.revents set.
+ * @param n Number of @p fds.
+ * @param timeout How long to wait.
+ * @return Number of sockets ready, 0 if none was in time, @c -EINVAL without @p fds, or
+ * @c -ENETDOWN before pbl_net_init().
+ */
+int pbl_net_poll(struct pbl_net_pollfd *fds, size_t n, pbl_timeout_t timeout);
 
 /**
  * @brief Close a socket.

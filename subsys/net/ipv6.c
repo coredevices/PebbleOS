@@ -23,8 +23,6 @@
 #define PROTO_ROUTING 43U
 #define PROTO_DSTOPTS 60U
 
-#define GROUPS_MAX (CONFIG_NET_IPV6_ADDRS + 1U)
-
 static const struct pbl_net_ipv6_addr s_all_nodes = {
   {0xFF, 0x02, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0x01}
 };
@@ -100,30 +98,10 @@ bool pbl_net__ipv6_make_addr(const struct pbl_net__if *nif, const uint8_t prefix
          memcmp(&addr->b[IID_OFF], isatap, sizeof(isatap)) != 0;
 }
 
-static void prv_mcast_mac(const struct pbl_net_ipv6_addr *g, uint8_t mac[PBL_NET__MAC_LEN]) {
+void pbl_net__ipv6_mcast_mac(const struct pbl_net_ipv6_addr *g, uint8_t mac[PBL_NET__MAC_LEN]) {
   mac[0] = 0x33U;
   mac[1] = 0x33U;
   memcpy(&mac[2], &g->b[12], 4U);
-}
-
-// All nodes, and the solicited-node group of each address, tentative ones too
-static void prv_update_filter(struct pbl_net__if *nif) {
-  uint8_t macs[GROUPS_MAX][PBL_NET__MAC_LEN];
-  size_t n = 0U;
-
-  prv_mcast_mac(&s_all_nodes, macs[n++]);
-
-  for (size_t i = 0U; i < PBL_ARRAY_SIZE(nif->ipv6_addrs); i++) {
-    const struct pbl_net__ipv6_ifaddr *ifa = &nif->ipv6_addrs[i];
-    struct pbl_net_ipv6_addr g;
-
-    if (ifa->state != PBL_NET__IPV6_ADDR_FREE) {
-      pbl_net__ipv6_solicited_node(&ifa->addr, &g);
-      prv_mcast_mac(&g, macs[n++]);
-    }
-  }
-
-  nif->ops->set_filter(nif, macs, n);
 }
 
 static uint64_t prv_deadline(uint64_t now, uint32_t s) {
@@ -147,7 +125,7 @@ struct pbl_net__ipv6_ifaddr *pbl_net__ipv6_add_addr(struct pbl_net__if *nif,
         .preferred_until_ms = prv_deadline(now, preferred_s),
         .valid_until_ms = prv_deadline(now, valid_s),
       };
-      prv_update_filter(nif);
+      pbl_net__mcast_update_filter(nif);
       return ifa;
     }
   }
@@ -156,8 +134,10 @@ struct pbl_net__ipv6_ifaddr *pbl_net__ipv6_add_addr(struct pbl_net__if *nif,
 }
 
 void pbl_net__ipv6_del_addr(struct pbl_net__if *nif, struct pbl_net__ipv6_ifaddr *ifa) {
+  pbl_net__tcp_addr_gone(&(struct pbl_net_sockaddr){.family = PBL_NET_IPV6, .ipv6 = ifa->addr});
   *ifa = (struct pbl_net__ipv6_ifaddr){0};
-  prv_update_filter(nif);
+  pbl_net__mcast_update_filter(nif);
+  pbl_net__event(nif, PBL_NET_EVENT_IPV6);
 }
 
 struct pbl_net__ipv6_ifaddr *pbl_net__ipv6_find_addr(struct pbl_net__if *nif,
@@ -183,8 +163,8 @@ void pbl_net__ipv6_link_up(struct pbl_net__if *nif) {
   struct pbl_net_ipv6_addr ll;
   uint8_t counter = 0U;
 
-  pbl_net__nd_reset();
-  pbl_net__mld_reset();
+  pbl_net__nd_reset(nif);
+  pbl_net__mld_reset(nif);
   memset(nif->ipv6_addrs, 0, sizeof(nif->ipv6_addrs));
   nif->ipv6_hop_limit = HOP_LIMIT;
   nif->ipv6_mtu = nif->mtu;
@@ -194,6 +174,7 @@ void pbl_net__ipv6_link_up(struct pbl_net__if *nif) {
   }
 
   (void)pbl_net__ipv6_add_addr(nif, &ll, counter, UINT32_MAX, UINT32_MAX);
+  pbl_net__mcast_rejoin(nif, PBL_NET_IPV6);
 }
 
 // Simplified RFC 6724: the link-local address for link-local and multicast destinations, else a
@@ -202,6 +183,12 @@ int pbl_net__ipv6_select_src(const struct pbl_net__if *nif, const struct pbl_net
                              struct pbl_net_ipv6_addr *src) {
   const struct pbl_net__ipv6_ifaddr *best = nullptr;
   int best_score = 0;
+
+  // An address of the stack: from itself
+  if (nif->loopback) {
+    *src = *dst;
+    return 0;
+  }
 
   if (pbl_net__ipv6_is_link_local(dst) ||
       (pbl_net__ipv6_is_mcast(dst) && (dst->b[1] & 0x0FU) <= 2U)) {
@@ -265,9 +252,9 @@ static bool prv_martian_src(struct pbl_net__if *nif, const struct pbl_net_ipv6_a
          (ifa != nullptr && ifa->state != PBL_NET__IPV6_ADDR_TENTATIVE);
 }
 
-// All nodes, or the solicited-node group of one of our addresses
+// All nodes, the solicited-node group of one of our addresses, or one a socket joined
 static bool prv_joined(struct pbl_net__if *nif, const struct pbl_net_ipv6_addr *g) {
-  if (pbl_net__ipv6_eq(g, &s_all_nodes)) {
+  if (pbl_net__ipv6_eq(g, &s_all_nodes) || pbl_net__mcast_joined6(nif, g)) {
     return true;
   }
 
@@ -330,12 +317,18 @@ void pbl_net__ipv6_input(struct pbl_net__if *nif, struct pbl_net__buf *b) {
   memcpy(info.src.b, src, sizeof(info.src.b));
   memcpy(info.dst.b, dst, sizeof(info.dst.b));
 
-  if (prv_martian_src(nif, &info.src)) {
+  // From the stack itself on the loopback interface, to any of its addresses
+  if (!nif->loopback && prv_martian_src(nif, &info.src)) {
     goto drop;
   }
 
   // Tentative addresses take nothing: their duplicate checks come to the solicited-node group
   ifa = pbl_net__ipv6_find_addr(nif, &info.dst);
+  if (ifa == nullptr && nif->loopback) {
+    struct pbl_net__if *owner = pbl_net__ipv6_owner(&info.dst, 0U);
+
+    ifa = owner != nullptr ? pbl_net__ipv6_find_addr(owner, &info.dst) : nullptr;
+  }
   if (ifa != nullptr) {
     if (!prv_usable(ifa)) {
       goto drop;
@@ -414,7 +407,9 @@ int pbl_net__ipv6_output(struct pbl_net__if *nif, struct pbl_net__buf *b, uint8_
     goto drop;
   }
 
-  if (pbl_net__ipv6_is_mcast(dst)) {
+  if (nif->loopback) {
+    next_hop = dst;
+  } else if (pbl_net__ipv6_is_mcast(dst)) {
     next_hop = nullptr;
   } else if (next_hop == nullptr) {
     ret = pbl_net__nd_next_hop(nif, dst, &nh);
@@ -437,10 +432,14 @@ int pbl_net__ipv6_output(struct pbl_net__if *nif, struct pbl_net__buf *b, uint8_
   memcpy(&h[8], src->b, PBL_NET__IPV6_ADDR_LEN);
   memcpy(&h[24], dst->b, PBL_NET__IPV6_ADDR_LEN);
 
+  if (nif->loopback) {
+    return nif->ops->send(nif, b);
+  }
+
   if (next_hop == nullptr) {
     uint8_t mac[PBL_NET__MAC_LEN];
 
-    prv_mcast_mac(dst, mac);
+    pbl_net__ipv6_mcast_mac(dst, mac);
     return pbl_net__eth_output(nif, b, mac, PBL_NET__ETHERTYPE_IPV6);
   }
 

@@ -3,7 +3,7 @@
 
 pbl_library()
 pbl_iterable_section(usbd_functions)
-pbl_iterable_section(usb_dfu_regions)
+pbl_iterable_section(usb_dfu_regs)
 pbl_iterable_section(usbd_listeners)
 pbl_iterable_section(usb_msc_luns)
 pbl_library_sources(usbd.c)

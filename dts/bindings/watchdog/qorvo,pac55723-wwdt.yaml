@@ -1,0 +1,52 @@
+# SPDX-FileCopyrightText: 2026 Core Devices LLC
+# SPDX-License-Identifier: (GPL-2.0-only OR BSD-2-Clause)
+%YAML 1.2
+---
+$id: http://devicetree.org/schemas/watchdog/qorvo,pac55723-wwdt.yaml#
+$schema: http://devicetree.org/meta-schemas/core.yaml#
+
+title: Qorvo PAC55723 windowed watchdog
+
+maintainers:
+  - Gerard Marull-Paretas <gerard@teslabs.com>
+
+description:
+  The windowed watchdog (WWDT) of the PAC55723, a 16-bit down counter on the
+  ring oscillator or on FRCLK, through a divider of up to 32768. It resets the
+  device when it reaches zero, or when it is cleared above its window, and
+  serves as an interval timer otherwise.
+
+allOf:
+  - $ref: watchdog.yaml#
+
+properties:
+  compatible:
+    const: qorvo,pac55723-wwdt
+
+  reg:
+    maxItems: 1
+
+  interrupts:
+    maxItems: 1
+
+  clocks:
+    description: The ring oscillator, which runs whatever the clock tree does.
+    maxItems: 1
+
+required:
+  - compatible
+  - reg
+  - clocks
+
+unevaluatedProperties: false
+
+examples:
+  - |
+    #include <dt-bindings/clock/qorvo,pac55723-scc.h>
+
+    watchdog@400d0800 {
+        compatible = "qorvo,pac55723-wwdt";
+        reg = <0x400d0800 0x400>;
+        interrupts = <1>;
+        clocks = <&scc PAC55723_SCC_CLK_ROSC>;
+    };

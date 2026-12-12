@@ -24,7 +24,7 @@
 #include <host/ble_hs.h>
 #include <host/util/util.h>
 #include <nimble/nimble_port.h>
-#include <nimble/nimble_port_pebble.h>
+#include <nimble/nimble_port_pbl.h>
 #include <services/gap/ble_svc_gap.h>
 #include <services/gatt/ble_svc_gatt.h>
 
@@ -413,8 +413,27 @@ static int prv_cmd_discoverable(const struct pbl_shell *sh, size_t argc, char **
   return ble_br_gap_call(prv_set_discoverable, &on);
 }
 
+static int prv_forget(void *arg) {
+  return ble_store_clear() == 0 ? 0 : -EIO;
+}
+
+static int prv_cmd_forget(const struct pbl_shell *sh, size_t argc, char **argv) {
+  int ret;
+
+  (void)pbl_bt_link_disconnect(nullptr);
+  ret = ble_br_gap_call(prv_forget, nullptr);
+#ifdef CONFIG_BT_PHONEBOOK
+  if (ret == 0) {
+    ret = pbl_bt_phonebook_clear(nullptr);
+  }
+#endif
+
+  return ret;
+}
+
 static const struct pbl_shell_cmd s_pairing_cmds[] = {
   PBL_SHELL_CMD(confirm, nullptr, "Confirm the passkey of a pairing over Classic", prv_cmd_confirm),
+  PBL_SHELL_CMD(forget, nullptr, "Forget every phone, and what is kept of them", prv_cmd_forget),
   PBL_SHELL_CMD(off, nullptr, "Stop letting phones find the device over Low Energy",
                 prv_cmd_discoverable),
   PBL_SHELL_CMD(on, nullptr, "Let phones find the device over Low Energy, for a while",
@@ -485,7 +504,7 @@ int main(void) {
   }
 #endif
 
-  nimble_port_pebble_init();
+  nimble_port_pbl_init();
 
   pbl_sem_take(&s_synced, PBL_FOREVER);
 

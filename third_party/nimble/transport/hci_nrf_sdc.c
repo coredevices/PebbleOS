@@ -19,10 +19,10 @@
 // clang-format off
 #include <os/os_mbuf.h>
 // clang-format on
-#include <mpsl_pebble.h>
+#include <mpsl_pbl.h>
 #include <nimble/ble.h>
 #include <nimble/hci_common.h>
-#include <nimble/nimble_port_pebble.h>
+#include <nimble/nimble_port_pbl.h>
 #include <nimble/transport.h>
 #include <nimble/transport_impl.h>
 
@@ -271,9 +271,9 @@ static void prv_thread_main(void *arg) {
     (void)pbl_sem_take(&s_wake, PBL_FOREVER);
 
     do {
-      mpsl_pebble_lock();
+      mpsl_pbl_lock();
       ret = sdc_hci_get(s_rx, &type);
-      mpsl_pebble_unlock();
+      mpsl_pbl_unlock();
 
       if (ret != 0) {
         break;
@@ -362,7 +362,7 @@ void ble_transport_ll_init(void) {
   static const sdc_rand_source_t rand = {.rand_poll = prv_rand};
   int ret;
 
-  mpsl_pebble_lock();
+  mpsl_pbl_lock();
 
   ret = sdc_init(prv_fault);
   PBL_ASSERT(ret == 0, "Controller init failed (%d)", ret);
@@ -376,7 +376,7 @@ void ble_transport_ll_init(void) {
   ret = sdc_enable(prv_sdc_callback, s_mem);
   PBL_ASSERT(ret == 0, "Controller enable failed (%d)", ret);
 
-  mpsl_pebble_unlock();
+  mpsl_pbl_unlock();
 
   nimble_hci__alloc_init();
 
@@ -406,9 +406,9 @@ int ble_transport_to_ll_cmd_impl(void *buf) {
     return BLE_ERR_MEM_CAPACITY;
   }
 
-  mpsl_pebble_lock();
+  mpsl_pbl_lock();
   status = prv_dispatch(opcode, cmd->data, &ev[CC_HDR_LEN], &rp_len, &cs);
-  mpsl_pebble_unlock();
+  mpsl_pbl_unlock();
 
   ble_transport_free(buf);
 
@@ -448,9 +448,9 @@ int ble_transport_to_ll_acl_impl(struct os_mbuf *om) {
   int32_t ret = -1;
 
   if (len <= sizeof(s_tx) && os_mbuf_copydata(om, 0, len, s_tx) == 0) {
-    mpsl_pebble_lock();
+    mpsl_pbl_lock();
     ret = sdc_hci_data_put(s_tx);
-    mpsl_pebble_unlock();
+    mpsl_pbl_unlock();
   }
 
   os_mbuf_free_chain(om);
@@ -471,6 +471,6 @@ int ble_transport_to_ll_iso_impl(struct os_mbuf *om) {
   return BLE_ERR_UNSUPPORTED;
 }
 
-struct pbl_thread *nimble_port_pebble_hci_thread(void) {
+struct pbl_thread *nimble_port_pbl_hci_thread(void) {
   return &s_thread;
 }

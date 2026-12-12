@@ -7,11 +7,16 @@ PebbleOS is the operating system running on Pebble smartwatches.
 - `docs`: project documentation
 - `drivers`: hardware drivers
 - `pebble`: the Pebble application, the watch firmware built on PebbleOS
-- `resources`: firmware resources (icons, fonts, etc.)
+- `pebble/src`: the code of the Pebble application
+- `pebble/include/pebble`: headers shared across `pebble/src` directories, included as `<pebble/...>`
+- `pebble/resources`: firmware resources (icons, fonts, etc.)
+- `pebble/sdk`: application SDK generation files
+- `pebble/tools`: tools and generators of the Pebble application: resources,
+  app SDK, bundles
+- `pebble/tests`: unit and integration tests of the Pebble application
 - `samples`: other applications built on PebbleOS, e.g. `hello_world`
-- `sdk`: application SDK generation files
 - `subsys`: OS subsystems, e.g. logging
-- `tests`: tests
+- `tests`: OS tests, by kind: `unit`, `integration`, `conformance`, `fuzz`
 - `third_party`: third-party code in git submodules, also includes glue code
 - `tools`: a variety of tools or scripts used in multiple areas, from build
   system, tests, etc.
@@ -19,7 +24,7 @@ PebbleOS is the operating system running on Pebble smartwatches.
   console, etc.
 - `tools/libs/pbl-cli`: the `pbl` developer CLI
 - `tools/cmake`: generators the CMake builds shell out to
-- `sdk/waftools`: waf plugins bundled into the SDK app developers build with
+- `pebble/sdk/waftools`: waf plugins bundled into the SDK app developers build with
 
 ## Documentation
 
@@ -57,8 +62,7 @@ CLI, one page per command, and `extending.md` for how to extend it),
 
   - Board names can be obtained from `pbl configure --help`
   - `-DCONFIG_RELEASE=y` enables release mode
-  - `-DCONFIG_MFG=y` enables manufacturing mode
-  - `--variant=normal|prf` selects build variant (default: normal)
+  - `--variant=normal|prf|mfg` selects build variant (default: normal)
 
 - Build firmware: `pbl build`
 - Run tests: `pbl test`

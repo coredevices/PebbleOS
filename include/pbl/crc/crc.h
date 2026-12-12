@@ -48,6 +48,18 @@ uint8_t pbl_crc8(uint8_t crc, const void *data, size_t len);
 uint8_t pbl_crc8_reversed(uint8_t crc, const void *data, size_t len);
 
 /**
+ * @brief CRC-16/XMODEM, as used by CANopen block transfers.
+ *
+ * Polynomial 0x1021, zero initial value, no reflection and no final XOR.
+ *
+ * @param crc Running value, 0 to start.
+ * @param data Data to checksum.
+ * @param len Length of @p data in bytes.
+ * @return Updated CRC.
+ */
+uint16_t pbl_crc16_xmodem(uint16_t crc, const void *data, size_t len);
+
+/**
  * @brief CRC-32/ISO-HDLC, as used by zlib and PNG.
  *
  * Compatible with zlib's crc32().

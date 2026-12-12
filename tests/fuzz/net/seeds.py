@@ -10,6 +10,11 @@ from pathlib import Path
 
 from scapy.all import (
     ARP,
+    BOOTP,
+    DHCP,
+    DNS,
+    DNSQR,
+    DNSRR,
     ICMP,
     IP,
     TCP,
@@ -23,6 +28,7 @@ from scapy.all import (
     ICMPv6NDOptMTU,
     ICMPv6NDOptPrefixInfo,
     ICMPv6NDOptSrcLLAddr,
+    ICMPv6PacketTooBig,
     IPv6,
     IPv6ExtHdrDestOpt,
     IPv6ExtHdrFragment,
@@ -32,7 +38,7 @@ from scapy.all import (
 )
 
 OP_FRAME, OP_FIXED_FRAME, OP_TIME, OP_TCP_FRAME = 0, 1, 2, 3
-CFG_TX_CSUM, CFG_LL_READY = 0x01, 0x02
+CFG_TX_CSUM, CFG_LL_READY, CFG_DHCP = 0x01, 0x02, 0x04
 
 OURS = "02:00:00:00:00:01"
 PEER = "02:00:00:00:00:02"
@@ -83,6 +89,69 @@ def tcp4(flags, payload=b"", **kw):
     )
 
 
+def dhcp_reply(kind):
+    return (
+        Ether(src=PEER, dst="ff:ff:ff:ff:ff:ff")
+        / IP(src="192.0.2.1", dst="255.255.255.255")
+        / UDP(sport=67, dport=68)
+        / BOOTP(op=2, yiaddr="192.0.2.50", chaddr=bytes.fromhex("020000000001"))
+        / DHCP(
+            options=[
+                ("message-type", kind),
+                ("server_id", "192.0.2.1"),
+                ("subnet_mask", "255.255.255.0"),
+                ("router", "192.0.2.1"),
+                ("name_server", "192.0.2.1"),
+                ("lease_time", 120),
+                "end",
+            ]
+        )
+    )
+
+
+# Seeds of the receive path started with DHCP
+DHCP_SEEDS = {
+    "dhcp_lease": time(60)
+    + follow(dhcp_reply("offer"))
+    + follow(dhcp_reply("ack"))
+    + time(255)
+    + time(255),
+    "dhcp_nak": time(60)
+    + follow(dhcp_reply("offer"))
+    + follow(dhcp_reply("nak"))
+    + time(255),
+}
+
+# Responses to a query of www.example.com, the ID first, for the DNS parser
+DNS_SEEDS = {
+    "a": DNS(
+        id=0x1001,
+        qr=1,
+        rd=1,
+        ra=1,
+        qd=DNSQR(qname="www.example.com", qtype="A"),
+        an=DNSRR(rrname="www.example.com", type="A", ttl=300, rdata="192.0.2.1"),
+    ),
+    "aaaa": DNS(
+        id=0x1003,
+        qr=1,
+        qd=DNSQR(qname="www.example.com", qtype="AAAA"),
+        an=DNSRR(rrname="www.example.com", type="AAAA", ttl=300, rdata="2001:db8::1"),
+    ),
+    "cname": DNS(
+        id=0x1001,
+        qr=1,
+        qd=DNSQR(qname="www.example.com", qtype="A"),
+        an=DNSRR(
+            rrname="www.example.com", type="CNAME", ttl=60, rdata="alias.example.com"
+        )
+        / DNSRR(rrname="alias.example.com", type="A", ttl=60, rdata="192.0.2.2"),
+    ),
+    "nxdomain": DNS(
+        id=0x1001, qr=1, rcode=3, qd=DNSQR(qname="www.example.com", qtype="A")
+    ),
+}
+
 SEEDS = {
     "tcp_session": ARP_REQ
     + frame(tcp4("S", seq=1000, options=[("MSS", 1460), ("WScale", 2)]))
@@ -93,6 +162,38 @@ SEEDS = {
     + follow(tcp4("FA"))
     + follow(tcp4("A"))
     + time(255),
+    # Errors of a router for segments and datagrams of ours, too large for the path
+    "frag_needed": ARP_REQ
+    + frame(tcp4("S", seq=1000))
+    + follow(tcp4("PA", b"hello"))
+    + frame(
+        Ether(src=PEER, dst=OURS)
+        / IP(src="192.0.2.1", dst=OUR_IP)
+        / ICMP(type=3, code=4, nexthopmtu=1000)
+        / IP(src=OUR_IP, dst=PEER_IP)
+        / TCP(sport=80, dport=40000, seq=0)
+    )
+    + frame(
+        Ether(src=PEER, dst=OURS)
+        / IP(src="192.0.2.1", dst=OUR_IP)
+        / ICMP(type=3, code=4, nexthopmtu=600)
+        / IP(src=OUR_IP, dst=PEER_IP)
+        / UDP(sport=7, dport=40000)
+    ),
+    "packet_too_big": frame(
+        Ether(src=PEER, dst=OURS)
+        / IPv6(src=ROUTER_LL, dst="fe80::1")
+        / ICMPv6PacketTooBig(mtu=1280)
+        / IPv6(src="fe80::1", dst=PEER_LL)
+        / TCP(sport=80, dport=40000, seq=0)
+    )
+    + frame(
+        Ether(src=PEER, dst=OURS)
+        / IPv6(src=ROUTER_LL, dst="fe80::1")
+        / ICMPv6PacketTooBig(mtu=1300)
+        / IPv6(src="fe80::1", dst=PEER_LL)
+        / UDP(sport=7, dport=40000)
+    ),
     "tcp_reset": ARP_REQ
     + frame(tcp4("S", seq=1000))
     + follow(tcp4("A"))
@@ -227,6 +328,80 @@ SEEDS = {
         / ICMPv6MLQuery2()
     )
     + time(60),
+    "igmp_query": frame(
+        Ether(src=PEER, dst="01:00:5e:00:00:01")
+        / IP(src=PEER_IP, dst="224.0.0.1", ttl=1, proto=2, options=b"\x94\x04\x00\x00")
+        / b"\x11\x64\x00\x00\x00\x00\x00\x00\x02\x7d\x00\x00"
+    )
+    + time(60),
+    "igmp_v2_query": frame(
+        Ether(src=PEER, dst="01:00:5e:00:00:01")
+        / IP(src=PEER_IP, dst="224.0.0.1", ttl=1, proto=2, options=b"\x94\x04\x00\x00")
+        / b"\x11\x64\x00\x00\x00\x00\x00\x00"
+    )
+    + time(60),
+    "udp_group": ARP_REQ
+    + frame(
+        Ether(src=PEER, dst="01:00:5e:00:00:fb")
+        / IP(src=PEER_IP, dst="224.0.0.251", ttl=1)
+        / UDP(sport=5353, dport=7)
+        / b"group"
+    ),
+    "udp6_group": frame(
+        mcast("ff0200000000000000000000000000fb")
+        / IPv6(src=PEER_LL, dst="ff02::fb", hlim=1)
+        / UDP(sport=5353, dport=7)
+        / b"group"
+    ),
+    "mdns_query": frame(
+        Ether(src=PEER, dst="01:00:5e:00:00:fb")
+        / IP(src=PEER_IP, dst="224.0.0.251", ttl=255)
+        / UDP(sport=5353, dport=5353)
+        / DNS(id=0, qd=DNSQR(qname="pebble.local", qtype="A"))
+    ),
+    "mdns_browse": frame(
+        mcast("ff0200000000000000000000000000fb")
+        / IPv6(src=PEER_LL, dst="ff02::fb", hlim=255)
+        / UDP(sport=5353, dport=5353)
+        / DNS(
+            id=0,
+            qd=DNSQR(qname="_http._tcp.local", qtype="PTR", unicastresponse=1),
+            an=DNSRR(
+                rrname="_http._tcp.local",
+                type="PTR",
+                ttl=4500,
+                rdata="My Device._http._tcp.local",
+            ),
+        )
+    ),
+    "mdns_legacy": frame(
+        Ether(src=PEER, dst="01:00:5e:00:00:fb")
+        / IP(src=PEER_IP, dst="224.0.0.251")
+        / UDP(sport=40000, dport=5353)
+        / DNS(id=7, qd=DNSQR(qname="pebble.local", qtype="ALL"))
+    ),
+    "mdns_probe": frame(
+        Ether(src=PEER, dst="01:00:5e:00:00:fb")
+        / IP(src=PEER_IP, dst="224.0.0.251", ttl=255)
+        / UDP(sport=5353, dport=5353)
+        / DNS(
+            id=0,
+            qd=DNSQR(qname="pebble.local", qtype="ALL"),
+            ns=DNSRR(rrname="pebble.local", type="A", rdata=PEER_IP),
+        )
+    ),
+    "mdns_conflict": frame(
+        Ether(src=PEER, dst="01:00:5e:00:00:fb")
+        / IP(src=PEER_IP, dst="224.0.0.251", ttl=255)
+        / UDP(sport=5353, dport=5353)
+        / DNS(
+            id=0,
+            qr=1,
+            aa=1,
+            an=DNSRR(rrname="pebble.local", type="A", rclass=0x8001, rdata=PEER_IP),
+        )
+    )
+    + time(20),
     "echo_all_nodes": frame(
         mcast("ff020000000000000000000000000001")
         / IPv6(src=PEER_LL, dst="ff02::1")
@@ -249,12 +424,88 @@ SEEDS = {
 }
 
 
+# fuzz_http: a byte for the side and the size of each read, then a response or a request
+HTTP_CLIENT, HTTP_HEAD, HTTP_SERVER = 0x00, 0x02, 0x01
+HTTP_SEEDS = {
+    "response_length": (
+        HTTP_CLIENT,
+        b"HTTP/1.1 200 OK\r\nContent-Length: 5\r\nX: y \r\n\r\nhello",
+    ),
+    "response_chunked": (
+        HTTP_CLIENT,
+        b"HTTP/1.1 200 OK\r\nTransfer-Encoding: chunked\r\n\r\n5;x=y\r\nhello\r\n0\r\nT: 1\r\n\r\n",
+    ),
+    "response_close": (HTTP_CLIENT, b"HTTP/1.0 200 OK\r\n\r\nuntil the end"),
+    "response_continue": (
+        HTTP_CLIENT,
+        b"HTTP/1.1 100 Continue\r\n\r\nHTTP/1.1 204 No Content\r\n\r\n",
+    ),
+    "response_head": (HTTP_HEAD, b"HTTP/1.1 200 OK\r\nContent-Length: 100\r\n\r\n"),
+    "request_get": (HTTP_SERVER, b"GET /a/b?c=d HTTP/1.1\r\nHost: x\r\n\r\n"),
+    "request_post": (
+        HTTP_SERVER,
+        (
+            b"POST /echo HTTP/1.1\r\nHost: x\r\nContent-Type: text/plain\r\nContent-Length: 5\r\n"
+            b"Expect: 100-continue\r\n\r\nhello"
+        ),
+    ),
+    "request_chunked": (
+        HTTP_SERVER,
+        b"POST / HTTP/1.1\r\nHost: x\r\nTransfer-Encoding: chunked\r\n\r\n0\r\n\r\n",
+    ),
+    "request_head": (HTTP_SERVER, b"HEAD / HTTP/1.0\r\n\r\n"),
+}
+
+
+# fuzz_mqtt: a byte for the size of each read and what the client does, then what the broker sends
+MQTT_QOS2, MQTT_REPLY = 0x01, 0x02
+CONNACK = b"\x20\x02\x00\x00"
+SUBACK = b"\x90\x03\x00\x01\x02"
+PUBACK = b"\x40\x02\x00\x02"
+MQTT_SEEDS = {
+    "connack": (0, CONNACK),
+    "refused": (0, b"\x20\x02\x00\x05"),
+    "publish_qos1": (
+        MQTT_REPLY,
+        CONNACK + SUBACK + PUBACK + b"\x32\x0a\x00\x03s/1\x00\x07temp" + b"\xd0\x00",
+    ),
+    "publish_qos2": (
+        MQTT_QOS2,
+        CONNACK
+        + SUBACK
+        + b"\x50\x02\x00\x02\x70\x02\x00\x02"
+        + b"\x34\x07\x00\x01t\x00\x09ab\x34\x07\x00\x01t\x00\x09ab\x62\x02\x00\x09",
+    ),
+    "publish_retained": (0, CONNACK + b"\x91\x03\x00\x01\x80" + b"\x31\x04\x00\x01tz"),
+    "publish_long": (
+        0,
+        CONNACK + SUBACK + PUBACK + b"\x32\xae\x02\x00\x01t\x00\x05" + bytes(300),
+    ),
+}
+
+
 def main():
-    out = Path(sys.argv[1])
+    out = Path(sys.argv[-1])
     out.mkdir(parents=True, exist_ok=True)
+    if "--dns" in sys.argv:
+        for name, msg in DNS_SEEDS.items():
+            (out / name).write_bytes(bytes(msg))
+        return
+    if "--mqtt" in sys.argv:
+        for name, (ops, msg) in MQTT_SEEDS.items():
+            for read in (0, 3 << 2, 255 & ~3):
+                (out / f"{name}_{read}").write_bytes(bytes([ops | read]) + msg)
+        return
+    if "--http" in sys.argv:
+        for name, (side, msg) in HTTP_SEEDS.items():
+            for read in (0, 7 << 2, 255 & ~3):
+                (out / f"{name}_{read}").write_bytes(bytes([side | read]) + msg)
+        return
     for name, ops in SEEDS.items():
         for cfg in (0, CFG_LL_READY, CFG_LL_READY | CFG_TX_CSUM):
             (out / f"{name}_{cfg}").write_bytes(bytes([cfg]) + ops)
+    for name, ops in DHCP_SEEDS.items():
+        (out / name).write_bytes(bytes([CFG_DHCP | CFG_LL_READY]) + ops)
 
 
 if __name__ == "__main__":

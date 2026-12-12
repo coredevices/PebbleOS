@@ -9,6 +9,7 @@ menuconfig I2C
 
 if I2C
 
+rsource "Kconfig.dw"
 rsource "Kconfig.nrf5"
 rsource "Kconfig.sf32lb"
 rsource "Kconfig.stm32"

@@ -28,7 +28,7 @@
 #include <host/ble_gap.h>
 #include <host/ble_hs.h>
 
-//! How many PPoGATT services of the phone are looked for. Only the Pebble app hosts one, but
+//! How many PPoGATT services of the phone are looked for. Only the host's system one counts, but
 //! iOS keeps the service of an app that crashed for a while next to the one of its new run.
 #define FORWARD_SERVICES_MAX 4
 
@@ -466,7 +466,7 @@ static PPoGATTClient *prv_find_forward_client_with_instance(uint8_t instance) {
 
 // -------------------------------------------------------------------------------------------------
 
-//! A forward client whose service proved to be the Pebble app's.
+//! A forward client whose service proved to be the system one.
 static bool prv_forward_accepted_filter_callback(ListNode *found_node, void *data) {
   const PPoGATTClient *client = (const PPoGATTClient *)found_node;
   return (client->role == PPoGATTRoleForward && client != data &&
@@ -847,7 +847,7 @@ static void prv_handle_meta_read(PPoGATTClient *client, const uint8_t *value, si
   if (error != 0) {
     PBL_LOG_ERR("PPoGATT meta read failed: err=%d after %" PRIu32 "ms (retry %u/%u)", error,
                 elapsed_ms, client->meta_read_retries, PPOGATT_META_READ_RETRY_COUNT_MAX);
-    // GATT read failed - this is retriable since the mobile app may not be ready yet
+    // GATT read failed - this is retriable since the host may not be ready yet
     goto handle_retriable_error;
   }
   PBL_LOG_INFO("PPoGATT meta read success after %" PRIu32 "ms, len=%u", elapsed_ms,
@@ -860,7 +860,7 @@ static void prv_handle_meta_read(PPoGATTClient *client, const uint8_t *value, si
     goto handle_error;
   }
   if (!uuid_is_system(&meta->app_uuid)) {
-    PBL_LOG_ERR("Not the service of the Pebble app");
+    PBL_LOG_ERR("Not the system service");
     goto handle_error;
   }
 

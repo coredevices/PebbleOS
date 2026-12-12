@@ -47,6 +47,7 @@ subsystems:
 | `bt phonebook clear` | Removes the copies of the contacts |
 | `pairing on`, `pairing off` | Lets phones find the device over Low Energy, for two minutes, or stops it |
 | `pairing confirm`, `pairing reject` | Answers a pairing over Classic that asks to compare a passkey |
+| `pairing forget` | Disconnects, and forgets every phone and what is kept of them |
 
 With two phones connected, the address of one, as `bt link status` prints it,
 tells which one a call command is for.

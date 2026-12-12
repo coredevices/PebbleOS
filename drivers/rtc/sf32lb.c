@@ -4,6 +4,7 @@
 #include <errno.h>
 
 #include <pbl/devicetree.h>
+#include <pbl/devicetree/devices.h>
 #include <pbl/drivers/clk.h>
 #include <pbl/drivers/rtc/driver.h>
 #include <pbl/drivers/rtc/sf32lb.h>
@@ -13,7 +14,6 @@
 #include <pbl/util/misc.h>
 #include <pbl/util/time.h>
 
-#include <devicetree/devices.h>
 #include <dt-bindings/clock/sifli,sf32lb57-pmuc.h>
 #include <hardware/sf32lb52_hpsys_cfg.h>
 #include <hardware/sf32lb52_rtc.h>

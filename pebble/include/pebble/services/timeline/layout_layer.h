@@ -7,9 +7,9 @@
 
 #include <pbl/util/uuid.h>
 
-#include <applib/graphics/gtypes.h>
-#include <applib/ui/animation.h>
-#include <applib/ui/layer.h>
+#include <pebble/applib/graphics/gtypes.h>
+#include <pebble/applib/ui/animation.h>
+#include <pebble/applib/ui/layer.h>
 
 /**
  * @defgroup services_timeline_layout_layer Layout layers

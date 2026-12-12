@@ -5,8 +5,8 @@
 
 #include <pbl/util/uuid.h>
 
-#include <kernel/events.h>
-#include <process_management/app_install_types.h>
+#include <pebble/core/events.h>
+#include <pebble/process_management/app_install_types.h>
 
 /**
  * @defgroup services_app_fetch_endpoint App fetch endpoint
@@ -91,7 +91,7 @@ bool app_fetch_in_progress(void);
 /**
  * @brief Handle a put_bytes event.
  *
- * Tracks the progress and completion of the fetched parts. Called from KernelMain; ignored if no
+ * Tracks the progress and completion of the fetched parts. Called from Main; ignored if no
  * fetch is in progress.
  *
  * @param pb_event Put bytes event, copied before processing.

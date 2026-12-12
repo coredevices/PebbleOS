@@ -27,7 +27,17 @@ extern const struct pbl_device_class pbl_dma_class;
 
 /** @brief DMA controller driver operations. */
 struct pbl_dma_controller_ops {
-  /** Set the peripheral side of a stopped channel up. Returns 0 or a negative errno. */
+  /**
+   * Optional, for controllers that bind requests to channels of their own, as a request router:
+   * the channel the request of @p chan is bound to, which the class keeps the state of and the
+   * other operations get, or @c -EINVAL for a request not bound. Without it, the channel of
+   * @p chan.
+   */
+  int (*channel)(const struct pbl_dma_controller *ctrl, const struct pbl_dma_chan *chan);
+  /**
+   * Set the peripheral side of a stopped channel up, binding the request to a channel when the
+   * controller does. Returns 0 or a negative errno.
+   */
   int (*slave_config)(const struct pbl_dma_controller *ctrl, const struct pbl_dma_chan *chan,
                       const struct pbl_dma_slave_config *cfg);
   /** Start a transfer on a configured channel. Returns 0 or a negative errno. */

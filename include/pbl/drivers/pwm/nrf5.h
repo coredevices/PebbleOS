@@ -7,7 +7,7 @@
 
 #include <pbl/drivers/gpio.h>
 #include <pbl/drivers/pwm/driver.h>
-#include <pbl/soc/nrf/psel.h>
+#include <pbl/soc/nordic/psel.h>
 
 /**
  * @defgroup drivers_pwm_nrf5 nRF5 PWM

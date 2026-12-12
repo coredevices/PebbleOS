@@ -56,9 +56,9 @@ static void prv_handle_response(struct pbl_pp_session *session, const uint8_t *d
     return;
   }
 
-  // The 1.x Android app repeats its response, so a v1 response may be as long as a v2 one.
+  // Some 1.x hosts repeat their response, so a v1 response may be as long as a v2 one.
   if (length >= sizeof(struct version_response_v2)) {
-    PBL_LOG_DBG("Connected to Mobile App %" PRIu8 ".%" PRIu8 "-%" PRIu8, response->v2.major_version,
+    PBL_LOG_DBG("Connected to host %" PRIu8 ".%" PRIu8 "-%" PRIu8, response->v2.major_version,
                 response->v2.minor_version, response->v2.bugfix_version);
     if (length >= sizeof(struct version_response_v3)) {
       capabilities = response->protocol_capabilities;

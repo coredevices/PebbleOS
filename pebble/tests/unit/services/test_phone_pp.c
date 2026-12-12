@@ -1,0 +1,193 @@
+/* SPDX-FileCopyrightText: 2024 Google LLC */
+/* SPDX-License-Identifier: Apache-2.0 */
+
+#include <pbl/pp/session.h>
+
+#include <fake_events.h>
+#include <fake_session.h>
+#include <fake_sys_work.h>
+#include <pbl_test.h>
+#include <pebble/core/events.h>
+#include <pebble/services/phone_call_util.h>
+#include <pebble/services/phone_pp.h>
+
+extern void phone_protocol_msg_callback(struct pbl_pp_session *session, const uint8_t *iter,
+                                        size_t length);
+
+// Helpers
+///////////////////////////////////////////////////////////
+
+static const uint32_t expected_cookie = 0x877d41a;
+
+static void prv_assert_last_event(PhoneEventType subtype, bool check_cookie, bool check_name_number,
+                                  const char *name, const char *number) {
+  PebbleEvent e = fake_event_get_last();
+  pbl_test_assert_eq(e.type, PEBBLE_PHONE_EVENT);
+  pbl_test_assert_eq(e.phone.source, PhoneCallSource_PP);
+  pbl_test_assert_eq(e.phone.type, subtype);
+  if (check_cookie) {
+    pbl_test_assert_eq(e.phone.call_identifier, expected_cookie);
+  }
+  if (check_name_number) {
+    pbl_test_assert_str_eq(e.phone.caller->name, name);
+    pbl_test_assert_str_eq(e.phone.caller->number, number);
+  }
+}
+
+// Tests
+///////////////////////////////////////////////////////////
+
+static struct fake_transport *s_transport;
+static struct pbl_pp_session *s_session;
+
+PBL_TEST_SETUP(phone_pp) {
+  fake_event_init();
+  fake_comm_session_init();
+  s_transport = fake_transport_create(PBL_PP_DESTINATION_SYSTEM, nullptr);
+  s_session = fake_transport_set_connected(s_transport, true /* connected */);
+  pp_get_phone_state_set_enabled(false);
+}
+
+PBL_TEST_TEARDOWN(phone_pp) {
+  fake_comm_session_cleanup();
+}
+
+PBL_TEST(phone_pp, incoming_no_caller_id) {
+  uint8_t pp_msg[] = {0x04, 0x1a, 0xd4, 0x77, 0x08, 0x00, 0x00};
+  phone_protocol_msg_callback(s_session, pp_msg, sizeof(pp_msg));
+  fake_sys_work_callbacks_invoke_pending();
+  prv_assert_last_event(PhoneEventType_Incoming, true /* check_cookie */,
+                        true /* check_name_number */, "Unknown", nullptr);
+}
+
+PBL_TEST(phone_pp, incoming_no_name) {
+  uint8_t pp_msg[] = {0x04, 0x1a, 0xd4, 0x77, 0x08, 0x0d, 0x35, 0x35, 0x35, 0x2D,
+                      0x35, 0x35, 0x35, 0x2D, 0x35, 0x35, 0x35, 0x35, 0x00, // "555-555-5555"
+                      0x00};
+  phone_protocol_msg_callback(s_session, pp_msg, sizeof(pp_msg));
+  fake_sys_work_callbacks_invoke_pending();
+  prv_assert_last_event(PhoneEventType_Incoming, true /* check_cookie */,
+                        true /* check_name_number */, "", "555-555-5555");
+}
+
+PBL_TEST(phone_pp, incoming_no_number) {
+  uint8_t pp_msg[] = {0x04, 0x1a, 0xd4, 0x77, 0x08, 0x00, 0x06,
+                      0x42, 0x6F, 0x62, 0x62, 0x79, 0x00}; // "Bobby"
+  phone_protocol_msg_callback(s_session, pp_msg, sizeof(pp_msg));
+  fake_sys_work_callbacks_invoke_pending();
+  prv_assert_last_event(PhoneEventType_Incoming, true /* check_cookie */,
+                        true /* check_name_number */, "Bobby", "");
+}
+
+PBL_TEST(phone_pp, incoming) {
+  uint8_t pp_msg[] = {0x04, 0x1a, 0xd4, 0x77, 0x08, 0x0d, 0x35, 0x35, 0x35, 0x2D,
+                      0x35, 0x35, 0x35, 0x2D, 0x35, 0x35, 0x35, 0x35, 0x00, // "555-555-5555"
+                      0x06, 0x42, 0x6F, 0x62, 0x62, 0x79, 0x00};            // "Bobby"
+  phone_protocol_msg_callback(s_session, pp_msg, sizeof(pp_msg));
+  fake_sys_work_callbacks_invoke_pending();
+  prv_assert_last_event(PhoneEventType_Incoming, true /* check_cookie */,
+                        true /* check_name_number */, "Bobby", "555-555-5555");
+}
+
+PBL_TEST(phone_pp, start) {
+  uint8_t pp_msg[] = {0x08, 0x1a, 0xd4, 0x77, 0x08};
+  phone_protocol_msg_callback(s_session, pp_msg, sizeof(pp_msg));
+  fake_sys_work_callbacks_invoke_pending();
+  prv_assert_last_event(PhoneEventType_Start, true /* check_cookie */,
+                        false /* check_name_number */, nullptr, nullptr);
+}
+
+PBL_TEST(phone_pp, end) {
+  uint8_t pp_msg[] = {0x09, 0x1a, 0xd4, 0x77, 0x08};
+  phone_protocol_msg_callback(s_session, pp_msg, sizeof(pp_msg));
+  fake_sys_work_callbacks_invoke_pending();
+  prv_assert_last_event(PhoneEventType_End, true /* check_cookie */, false /* check_name_number */,
+                        nullptr, nullptr);
+}
+
+static void prv_assert_answer_call_sent_cb(uint16_t endpoint_id, const uint8_t *data,
+                                           unsigned int data_length) {
+  uint8_t expected_answer_msg[] = {0x01, 0x1a, 0xd4, 0x77, 0x08};
+  pbl_test_assert_eq(sizeof(expected_answer_msg), data_length);
+  pbl_test_assert_eq(memcmp(expected_answer_msg, data, sizeof(expected_answer_msg)), 0);
+}
+
+PBL_TEST(phone_pp, answer_call) {
+  fake_transport_set_sent_cb(s_transport, prv_assert_answer_call_sent_cb);
+  pp_answer_call(expected_cookie);
+  fake_comm_session_process_send_next();
+}
+
+static void prv_assert_decline_call_sent_cb(uint16_t endpoint_id, const uint8_t *data,
+                                            unsigned int data_length) {
+  uint8_t expected_decline_msg[] = {0x02, 0x1a, 0xd4, 0x77, 0x08};
+  pbl_test_assert_eq(sizeof(expected_decline_msg), data_length);
+  pbl_test_assert_eq(memcmp(expected_decline_msg, data, sizeof(expected_decline_msg)), 0);
+}
+
+PBL_TEST(phone_pp, decline_call) {
+  fake_transport_set_sent_cb(s_transport, prv_assert_decline_call_sent_cb);
+  pp_decline_call(expected_cookie);
+  fake_comm_session_process_send_next();
+}
+
+static void prv_assert_get_phone_call_state_sent_cb(uint16_t endpoint_id, const uint8_t *data,
+                                                    unsigned int data_length) {
+  uint8_t expected_request_msg[] = {0x03};
+  pbl_test_assert_eq(sizeof(expected_request_msg), data_length);
+  pbl_test_assert_eq(memcmp(expected_request_msg, data, sizeof(expected_request_msg)), 0);
+}
+
+PBL_TEST(phone_pp, get_phone_call_state_request) {
+  fake_transport_set_sent_cb(s_transport, prv_assert_get_phone_call_state_sent_cb);
+  pp_get_phone_state();
+  fake_comm_session_process_send_next();
+}
+
+PBL_TEST(phone_pp, get_phone_call_state_response_no_calls) {
+  pp_get_phone_state_set_enabled(true);
+  uint8_t pp_msg[] = {0x83};
+  phone_protocol_msg_callback(s_session, pp_msg, sizeof(pp_msg));
+  fake_sys_work_callbacks_invoke_pending();
+  prv_assert_last_event(PhoneEventType_End, false /* check_cookie */, false /* check_name_number */,
+                        nullptr, nullptr);
+}
+
+PBL_TEST(phone_pp, get_phone_call_state_response_one_started_call) {
+  pp_get_phone_state_set_enabled(true);
+  uint8_t pp_msg[] = {0x83, 0x05, 0x08, 0x1a, 0xd4, 0x77, 0x08};
+  phone_protocol_msg_callback(s_session, pp_msg, sizeof(pp_msg));
+  fake_sys_work_callbacks_invoke_pending();
+  prv_assert_last_event(PhoneEventType_Start, true /* check_cookie */,
+                        false /* check_name_number */, nullptr, nullptr);
+}
+
+PBL_TEST(phone_pp, get_phone_call_state_response_two_started_calls) {
+  pp_get_phone_state_set_enabled(true);
+  uint8_t pp_msg[] = {0x83, 0x05, 0x12, 0x34, 0x45, 0x67, 0x89, 0x05, 0x08, 0x1a, 0xd4, 0x77, 0x08};
+  phone_protocol_msg_callback(s_session, pp_msg, sizeof(pp_msg));
+  fake_sys_work_callbacks_invoke_pending();
+  // TODO: assert the first event as well
+  prv_assert_last_event(PhoneEventType_Start, true /* check_cookie */,
+                        false /* check_name_number */, nullptr, nullptr);
+}
+
+PBL_TEST(phone_pp, get_phone_call_state_response_disabled) {
+  pp_get_phone_state_set_enabled(false);
+  uint8_t pp_msg[] = {0x83};
+  phone_protocol_msg_callback(s_session, pp_msg, sizeof(pp_msg));
+  PebbleEvent e = fake_event_get_last();
+  pbl_test_assert_eq(e.type, PEBBLE_NULL_EVENT);
+}
+
+// Make sure we don't put an incoming call event to a state response - the incoming call state is
+// only used for iOS 8 devices now and just causes trouble
+PBL_TEST(phone_pp, get_phone_call_state_response_incoming) {
+  pp_get_phone_state_set_enabled(true);
+  uint8_t pp_msg[] = {0x83, 0x07, 0x04, 0x1a, 0xd4, 0x77, 0x08, 0x00, 0x00};
+  phone_protocol_msg_callback(s_session, pp_msg, sizeof(pp_msg));
+  fake_sys_work_callbacks_invoke_pending();
+
+  // We shouldn't have emitted any event in this case
+  pbl_test_assert_eq(fake_event_get_count(), 0);
+}

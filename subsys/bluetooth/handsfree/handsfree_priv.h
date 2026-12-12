@@ -8,18 +8,18 @@
 
 #include <pbl/bluetooth/handsfree.h>
 
-/* Gets the microphone and the speaker ready, and takes the synchronous data of the host. */
+/* Checks the microphone and the speaker, and takes the synchronous data of the host. */
 int pbl_bt_handsfree__audio_init(const struct pbl_bt_handsfree_config *config);
 
-/* Starts the streams at the rate of the call, with the counters at zero. */
+/* Starts the streams at the rate of the call and at their gains, with the counters at zero. */
 int pbl_bt_handsfree__audio_start(bool wideband);
 
 void pbl_bt_handsfree__audio_stop(void);
 
-/* Sets the speaker gain that goes with a volume. */
+/* Sets the speaker gain that goes with a volume, now if the streams run. */
 void pbl_bt_handsfree__audio_set_volume(uint8_t gain);
 
-/* Sets the microphone gain that goes with a gain of the profile. */
+/* Sets the microphone gain that goes with a gain of the profile, now if the streams run. */
 void pbl_bt_handsfree__audio_set_mic_gain(uint8_t gain);
 
 #ifdef CONFIG_BT_HANDSFREE_AEC

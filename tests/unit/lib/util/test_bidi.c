@@ -1,0 +1,516 @@
+/* SPDX-FileCopyrightText: 2026 Khalid Nuaim (kaluaim) */
+/* SPDX-License-Identifier: Apache-2.0 */
+
+#include <string.h>
+
+#include <pbl/util/bidi.h>
+#include <pbl/util/size.h>
+
+#include <pbl_test.h>
+
+// Stubs
+///////////////////////////////////////////////////////////
+
+// Helpers
+///////////////////////////////////////////////////////////
+
+typedef struct {
+  size_t offset;
+  size_t length;
+  bool is_rtl;
+} ExpectedRun;
+
+typedef struct {
+  size_t offset;
+  size_t length;
+  uint8_t level;
+} ExpectedLevelRun;
+
+//! Like prv_assert_runs, but checks the embedding level rather than only the
+//! direction, so level-2 nesting inside a level-1 region is covered.
+static void prv_assert_levels(const char *text, const ExpectedLevelRun *expected,
+                              int num_expected) {
+  uint8_t *start = (uint8_t *)text;
+  const uint8_t *end = start + strlen(text);
+  const bool para_is_rtl = pbl_bidi_paragraph_is_rtl(start, end);
+
+  uint8_t *pos = start;
+  int index = 0;
+  while (pos < end) {
+    uint8_t run_level = 0;
+    uint8_t *run_end = pbl_bidi_next_run(start, pos, end, para_is_rtl, &run_level);
+    pbl_test_assert(run_end > pos);
+    pbl_test_assert_lt(index, num_expected);
+    pbl_test_assert_eq((int)(pos - start), (int)expected[index].offset);
+    pbl_test_assert_eq((int)(run_end - pos), (int)expected[index].length);
+    pbl_test_assert_eq(run_level, expected[index].level);
+    pos = run_end;
+    index++;
+  }
+  pbl_test_assert_eq(index, num_expected);
+}
+
+//! Split `text` into runs the way the render path does and compare the result
+//! against the expected offsets, lengths and directions.
+static void prv_assert_runs(const char *text, const ExpectedRun *expected, int num_expected) {
+  uint8_t *start = (uint8_t *)text;
+  const uint8_t *end = start + strlen(text);
+  const bool para_is_rtl = pbl_bidi_paragraph_is_rtl(start, end);
+
+  uint8_t *pos = start;
+  int index = 0;
+  while (pos < end) {
+    uint8_t run_level = 0;
+    uint8_t *run_end = pbl_bidi_next_run(start, pos, end, para_is_rtl, &run_level);
+    pbl_test_assert(run_end > pos);
+    pbl_test_assert_lt(index, num_expected);
+    pbl_test_assert_eq((int)(pos - start), (int)expected[index].offset);
+    pbl_test_assert_eq((int)(run_end - pos), (int)expected[index].length);
+    pbl_test_assert_eq((bool)((run_level & 1) != 0), (bool)(expected[index].is_rtl));
+    pos = run_end;
+    index++;
+  }
+  pbl_test_assert_eq(index, num_expected);
+}
+
+static void prv_assert_reversed(const char *text, const char *expected) {
+  uint8_t buffer[64];
+  const size_t length =
+      pbl_bidi_reverse_run((const uint8_t *)text, strlen(text), buffer, sizeof(buffer));
+  pbl_test_assert_eq((int)length, (int)strlen(expected));
+  pbl_test_assert_str_eq((const char *)buffer, expected);
+}
+
+// Tests
+///////////////////////////////////////////////////////////
+
+PBL_TEST(bidi, not_needed_for_latin_text) {
+  const char *text = "Hello (world) 123";
+  pbl_test_assert(!pbl_bidi_is_needed((const uint8_t *)text, (const uint8_t *)text + strlen(text)));
+
+  const char *accented = "Café (naïve)";
+  pbl_test_assert(
+      !pbl_bidi_is_needed((const uint8_t *)accented, (const uint8_t *)accented + strlen(accented)));
+}
+
+PBL_TEST(bidi, needed_for_arabic_and_hebrew) {
+  const char *arabic = "Hello مرحبا";
+  pbl_test_assert(
+      pbl_bidi_is_needed((const uint8_t *)arabic, (const uint8_t *)arabic + strlen(arabic)));
+
+  const char *hebrew = "Hello שלום";
+  pbl_test_assert(
+      pbl_bidi_is_needed((const uint8_t *)hebrew, (const uint8_t *)hebrew + strlen(hebrew)));
+}
+
+PBL_TEST(bidi, paragraph_direction) {
+  const char *rtl = "الرسالة (Hello) وصلت";
+  pbl_test_assert(
+      pbl_bidi_paragraph_is_rtl((const uint8_t *)rtl, (const uint8_t *)rtl + strlen(rtl)));
+
+  // Digits and punctuation are not strong, so the Arabic word decides.
+  const char *leading_digits = "123 مرحبا";
+  pbl_test_assert(pbl_bidi_paragraph_is_rtl(
+      (const uint8_t *)leading_digits, (const uint8_t *)leading_digits + strlen(leading_digits)));
+
+  const char *ltr = "Say (שלום) now";
+  pbl_test_assert(
+      !pbl_bidi_paragraph_is_rtl((const uint8_t *)ltr, (const uint8_t *)ltr + strlen(ltr)));
+
+  const char *neutral = " (123) ";
+  pbl_test_assert(!pbl_bidi_paragraph_is_rtl((const uint8_t *)neutral,
+                                             (const uint8_t *)neutral + strlen(neutral)));
+}
+
+PBL_TEST(bidi, mirror_codepoint) {
+  pbl_test_assert_eq(pbl_bidi_mirror_codepoint('('), ')');
+  pbl_test_assert_eq(pbl_bidi_mirror_codepoint(')'), '(');
+  pbl_test_assert_eq(pbl_bidi_mirror_codepoint('['), ']');
+  pbl_test_assert_eq(pbl_bidi_mirror_codepoint(']'), '[');
+  pbl_test_assert_eq(pbl_bidi_mirror_codepoint('{'), '}');
+  pbl_test_assert_eq(pbl_bidi_mirror_codepoint('<'), '>');
+  pbl_test_assert_eq(pbl_bidi_mirror_codepoint(0x00AB), 0x00BB);
+  pbl_test_assert_eq(pbl_bidi_mirror_codepoint(0x00BB), 0x00AB);
+
+  // Codepoints without a mirrored form are returned unchanged.
+  pbl_test_assert_eq(pbl_bidi_mirror_codepoint('a'), 'a');
+  pbl_test_assert_eq(pbl_bidi_mirror_codepoint('-'), '-');
+  pbl_test_assert_eq(pbl_bidi_mirror_codepoint(0x0645), 0x0645);
+}
+
+PBL_TEST(bidi, reverse_run) {
+  prv_assert_reversed("abc", "cba");
+  prv_assert_reversed("مرحبا", "ابحرم");
+  prv_assert_reversed("", "");
+}
+
+PBL_TEST(bidi, reverse_run_keeps_marks_on_their_base) {
+  // "ab́c" reverses to "cb́a": the acute stays behind the b.
+  prv_assert_reversed(
+      "ab\xCC\x81"
+      "c",
+      "c"
+      "b\xCC\x81"
+      "a");
+
+  // Arabic fatha and shadda stay behind the letter they belong to.
+  prv_assert_reversed(
+      "\xD9\x85\xD9\x8E"
+      "\xD8\xA8",
+      "\xD8\xA8"
+      "\xD9\x85\xD9\x8E");
+}
+
+PBL_TEST(bidi, latin_in_arabic_parentheses) {
+  // "الرسالة (Hello) وصلت" - the brackets take the paragraph direction, so both
+  // land in RTL runs and are mirrored when drawn.
+  static const ExpectedRun expected[] = {
+    {0, 16, true},  // "الرسالة ("
+    {16, 5, false}, // "Hello"
+    {21, 10, true}, // ") وصلت"
+  };
+  prv_assert_runs("الرسالة (Hello) وصلت", expected, 3);
+}
+
+PBL_TEST(bidi, arabic_in_arabic_parentheses) {
+  // Nothing breaks the direction, so the whole line is one RTL run.
+  static const ExpectedRun expected[] = {
+    {0, 36, true},
+  };
+  prv_assert_runs("الرسالة (مرحبا) وصلت", expected, 1);
+}
+
+PBL_TEST(bidi, arabic_then_latin_in_parentheses) {
+  static const ExpectedRun expected[] = {
+    {0, 27, true},  // "الرسالة (مرحبا "
+    {27, 2, false}, // "Hi"
+    {29, 10, true}, // ") وصلت"
+  };
+  prv_assert_runs("الرسالة (مرحبا Hi) وصلت", expected, 3);
+}
+
+PBL_TEST(bidi, latin_then_arabic_in_parentheses) {
+  static const ExpectedRun expected[] = {
+    {0, 16, true},  // "الرسالة ("
+    {16, 2, false}, // "Hi"
+    {18, 21, true}, // " مرحبا) وصلت"
+  };
+  prv_assert_runs("الرسالة (Hi مرحبا) وصلت", expected, 3);
+}
+
+PBL_TEST(bidi, arabic_indic_digits_read_left_to_right) {
+  // Arabic-Indic digits sit in the Arabic block but are laid out left to right,
+  // so they form their own run and keep their order.
+  static const ExpectedRun expected[] = {
+    {0, 15, true},
+    {15, 8, false},
+    {23, 9, true},
+  };
+  prv_assert_runs("الرسالة ٢٠٢٦ وصلت", expected, 3);
+}
+
+PBL_TEST(bidi, digits_keep_their_order_inside_arabic) {
+  // Arabic-Indic and Western digits both read left to right, so each forms its
+  // own run rather than being reversed with the letters around it.
+  static const ExpectedRun arabic_indic[] = {
+    {0, 2, true},  // Alef
+    {2, 4, false}, // "\u0662\u0663"
+  };
+  prv_assert_runs("\u0627\u0662\u0663", arabic_indic, 2);
+
+  static const ExpectedRun western[] = {
+    {0, 2, true},  // Alef
+    {2, 3, false}, // "123"
+  };
+  prv_assert_runs(
+      "\u0627"
+      "123",
+      western, 2);
+}
+
+PBL_TEST(bidi, date_keeps_its_groups_in_order) {
+  // The slashes bind to the digits either side, so the whole date stays one
+  // left-to-right run and the groups are not reordered.
+  static const ExpectedRun expected[] = {
+    {0, 18, false},
+  };
+  prv_assert_runs("\u0662\u0660\u0662\u0666/\u0660\u0666/\u0662\u0662", expected, 1);
+}
+
+PBL_TEST(bidi, arabic_indic_time_keeps_its_groups) {
+  static const ExpectedRun expected[] = {
+    {0, 9, false},
+  };
+  prv_assert_runs("\u0661\u0662:\u0663\u0664", expected, 1);
+}
+
+PBL_TEST(bidi, separator_needs_a_number_on_both_sides) {
+  // A separator with a letter on one side is not part of the number, so it
+  // resolves as a neutral and stays with the Arabic run.
+  static const ExpectedRun expected[] = {
+    {0, 3, true},  // Alef + '/'
+    {3, 2, false}, // "\u0662"
+  };
+  prv_assert_runs("\u0627/\u0662", expected, 2);
+}
+
+PBL_TEST(bidi, number_keeps_its_separator) {
+  // The colon binds the two halves of the time together instead of splitting
+  // the number into three runs.
+  static const ExpectedRun expected[] = {
+    {0, 3, true},
+    {3, 5, false}, // "12:30"
+    {8, 3, true},
+  };
+  prv_assert_runs("م 12:30 م", expected, 3);
+}
+
+PBL_TEST(bidi, number_keeps_its_terminator) {
+  // Hebrew is R rather than AL, so the digits stay European and W5 binds the
+  // percent sign to them.
+  static const ExpectedRun expected[] = {
+    {0, 3, true},
+    {3, 3, false}, // "50%"
+    {6, 3, true},
+  };
+  prv_assert_runs("ם 50% ם", expected, 3);
+}
+
+PBL_TEST(bidi, number_after_arabic_letter_is_arabic) {
+  // W2: after an Arabic letter a European number becomes an Arabic number, so
+  // a terminator (W5) or the plus and minus signs (W4) no longer bind to it and
+  // "50%" is drawn as "%50", the way the phone shows it.
+  static const ExpectedRun percent[] = {
+    {0, 3, true},
+    {3, 2, false}, // "50"
+    {5, 4, true},  // "% م"
+  };
+  prv_assert_runs("م 50% م", percent, 3);
+
+  static const ExpectedRun range[] = {
+    {0, 3, true},  {3, 2, false}, // "10"
+    {5, 1, true},                 // "-"
+    {6, 2, false},                // "12"
+    {8, 3, true},
+  };
+  prv_assert_runs("م 10-12 م", range, 5);
+
+  // Common separators still bind (W4), and so do Arabic-Indic digits.
+  static const ExpectedRun joined[] = {
+    {0, 3, true},
+    {3, 7, false}, // "12:٣٠"
+    {10, 3, true},
+  };
+  prv_assert_runs("م 12:٣٠ م", joined, 3);
+}
+
+PBL_TEST(bidi, separator_after_terminator_does_not_bind) {
+  // W4 runs before W5, so a separator that follows a terminator is a neutral
+  // even though the terminator itself joins the number.
+  static const ExpectedRun expected[] = {
+    {0, 3, true},  {3, 3, false}, // "50%"
+    {6, 1, true},                 // "-"
+    {7, 3, false},                // "60%"
+    {10, 3, true},
+  };
+  prv_assert_runs("ם 50%-60% ם", expected, 5);
+}
+
+PBL_TEST(bidi, trailing_emoji_joins_the_arabic_run) {
+  // A trailing neutral has no strong character after it, so it takes the
+  // paragraph direction and ends up at the visual start of the line.
+  static const ExpectedRun expected[] = {
+    {0, 15, true},
+  };
+  prv_assert_runs("مرحبا 👋", expected, 1);
+}
+
+PBL_TEST(bidi, mark_stays_with_the_run_of_its_base) {
+  // The acute on the final "e" must join the Latin run rather than resolving on
+  // its own, or reordering would strand it at the visual start of the line.
+  static const ExpectedRun expected[] = {
+    {0, 11, true},  // "\u0645\u0631\u062d\u0628\u0627 "
+    {11, 6, false}, // "caf" + "e" + combining acute
+  };
+  prv_assert_runs(
+      "\u0645\u0631\u062d\u0628\u0627 caf"
+      "e\u0301",
+      expected, 2);
+}
+
+PBL_TEST(bidi, latin_phrase_with_a_number_stays_together) {
+  // W7: a number after a Latin word takes that word's direction, so the
+  // neutrals around it stay left-to-right and the phrase is not split into
+  // runs that the paragraph reorder would then reverse.
+  static const ExpectedRun expected[] = {
+    {0, 11, true},   // "\u0645\u0631\u062d\u0628\u0627 "
+    {11, 11, false}, // "abc 123 def"
+  };
+  prv_assert_runs("\u0645\u0631\u062d\u0628\u0627 abc 123 def", expected, 2);
+}
+
+PBL_TEST(bidi, honorific_mark_stays_with_its_base) {
+  // U+0610-U+061A are transparent to the shaper and must be treated as marks
+  // here too, or the reversal detaches them from the letter they sit on.
+  prv_assert_reversed("\u0628\u0610\u062c", "\u062c\u0628\u0610");
+
+  static const ExpectedRun expected[] = {
+    {0, 6, true},
+  };
+  prv_assert_runs("\u0628\u0610\u062c", expected, 1);
+}
+
+PBL_TEST(bidi, direction_does_not_cross_a_newline) {
+  // A newline is a paragraph separator, so a neutral at the end of one line
+  // must not take its direction from the text after the break. The bracket here
+  // resolves the same way whether or not an Arabic paragraph follows.
+  static const ExpectedRun alone[] = {
+    {0, 4, false},  // "abc "
+    {4, 8, true},   // "\u05e9\u05dc\u05d5\u05dd"
+    {12, 1, false}, // ")"
+  };
+  prv_assert_runs("abc \u05e9\u05dc\u05d5\u05dd)", alone, 3);
+
+  static const ExpectedRun with_next_paragraph[] = {
+    {0, 4, false},  {4, 8, true}, {12, 1, false}, // ")" - unchanged by the Arabic after the break
+    {13, 1, false},                               // the separator itself
+    {14, 10, true},                               // "\u0645\u0631\u062d\u0628\u0627"
+  };
+  prv_assert_runs("abc \u05e9\u05dc\u05d5\u05dd)\n\u0645\u0631\u062d\u0628\u0627",
+                  with_next_paragraph, 5);
+}
+
+PBL_TEST(bidi, extended_arabic_mark_stays_with_its_base) {
+  // The Arabic Extended-A/B blocks carry combining marks among their letters,
+  // so the range cannot be classified as strong right-to-left wholesale.
+  prv_assert_reversed("\u0628\u08f0\u062c", "\u062c\u0628\u08f0");
+}
+
+PBL_TEST(bidi, marks_outside_the_main_block_stay_with_their_base) {
+  // Combining marks live in several blocks; every one of them has to be
+  // recognised or the reversal drops the mark onto the neighbouring character.
+  prv_assert_reversed("a\u1ab0b",
+                      "b"
+                      "a\u1ab0"); // marks extended
+  prv_assert_reversed("a\u1dc0b",
+                      "b"
+                      "a\u1dc0"); // marks supplement
+  prv_assert_reversed("a\u20d0b",
+                      "b"
+                      "a\u20d0"); // marks for symbols
+  prv_assert_reversed("a\ufe20b",
+                      "b"
+                      "a\ufe20"); // combining half marks
+}
+
+PBL_TEST(bidi, supplementary_script_is_not_neutral) {
+  // Only emoji are neutral above the BMP; a supplementary ideograph keeps the
+  // left-to-right default and forms its own run instead of being reversed with
+  // the Arabic around it.
+  static const ExpectedRun expected[] = {
+    {0, 11, true},  // "\u0645\u0631\u062d\u0628\u0627 "
+    {11, 4, false}, // U+20000
+  };
+  prv_assert_runs("\u0645\u0631\u062d\u0628\u0627 \U00020000", expected, 2);
+}
+
+PBL_TEST(bidi, separator_is_a_run_of_its_own) {
+  // Resolving the separator already steps past it, so a run starting on one
+  // must end there rather than continuing into the next paragraph.
+  static const ExpectedRun expected[] = {
+    {0, 3, false}, // "abc"
+    {3, 1, false}, // the separator
+    {4, 3, false}, // "xyz"
+  };
+  prv_assert_runs("abc\nxyz", expected, 3);
+  prv_assert_runs("abc\rxyz", expected, 3);
+}
+
+PBL_TEST(bidi, flag_keeps_its_indicator_order) {
+  // A flag is an ordered pair of regional indicators. Reversing them would name
+  // a different country, so the pair travels together like a cluster.
+  prv_assert_reversed(
+      "\U0001f1fa\U0001f1f8"
+      "a",
+      "a"
+      "\U0001f1fa\U0001f1f8");
+
+  // Pairing runs from the start of the sequence, as the renderer does, so an
+  // odd trailing indicator stands alone rather than re-pairing the ones before
+  // it into a different flag: A B C reverses to C, then A B.
+  prv_assert_reversed("\U0001f1e6\U0001f1e7\U0001f1e8",
+                      "\U0001f1e8"
+                      "\U0001f1e6\U0001f1e7");
+  prv_assert_reversed("\U0001f1e6\U0001f1e7\U0001f1e8\U0001f1e9",
+                      "\U0001f1e8\U0001f1e9"
+                      "\U0001f1e6\U0001f1e7");
+}
+
+PBL_TEST(bidi, number_after_rtl_nests_one_level_deeper) {
+  // In an LTR paragraph a number following an RTL run sits at level 2 inside the
+  // level-1 region, so L2 moves it to the left of that region. Without the level
+  // the run would look like ordinary level-0 Latin and stay put.
+  static const ExpectedLevelRun expected[] = {
+    {0, 6, 0},  // "Total "
+    {6, 11, 1}, // "\u0645\u0631\u062d\u0628\u0627 "
+    {17, 3, 2}, // "123"
+  };
+  prv_assert_levels("Total \u0645\u0631\u062d\u0628\u0627 123", expected, 3);
+}
+
+PBL_TEST(bidi, latin_between_rtl_stays_at_the_paragraph_level) {
+  // A Latin word between two RTL words is level 0, not level 2, so the two RTL
+  // words must not be reordered around it.
+  static const ExpectedLevelRun expected[] = {
+    {0, 2, 0},   // "A "
+    {2, 10, 1},  // "\u0645\u0631\u062d\u0628\u0627"
+    {12, 5, 0},  // " DEF "
+    {17, 10, 1}, // "\u0648\u062f\u0627\u0639\u0627"
+    {27, 2, 0},  // " Z"
+  };
+  prv_assert_levels("A \u0645\u0631\u062d\u0628\u0627 DEF \u0648\u062f\u0627\u0639\u0627 Z",
+                    expected, 5);
+}
+
+PBL_TEST(bidi, gate_matches_the_class_table) {
+  // Every block the classifier calls strong right-to-left has to pass the gate,
+  // or that text is left in logical order while still being right-aligned.
+  static const char *rtl_blocks[] = {
+    "\u0710\u0712", // Syriac
+    "\u0780\u0781", // Thaana
+    "\u07ca\u07cb", // NKo
+    "\u08a0\u08a1", // Arabic Extended-A
+    "\ufe8d\ufe91", // Arabic presentation forms
+    "\ufb2a\ufb2b", // Hebrew presentation forms
+  };
+  for (size_t i = 0; i < PBL_ARRAY_SIZE(rtl_blocks); i++) {
+    const uint8_t *s = (const uint8_t *)rtl_blocks[i];
+    pbl_test_assert(pbl_bidi_is_needed(s, s + strlen(rtl_blocks[i])));
+    pbl_test_assert(pbl_bidi_paragraph_is_rtl(s, s + strlen(rtl_blocks[i])));
+  }
+}
+
+PBL_TEST(bidi, hebrew_inside_a_latin_paragraph) {
+  // The paragraph reads left to right, so the brackets stay left to right and
+  // are drawn unmirrored.
+  static const ExpectedRun expected[] = {
+    {0, 5, false},  // "Say ("
+    {5, 8, true},   // "שלום"
+    {13, 5, false}, // ") now"
+  };
+  prv_assert_runs("Say (שלום) now", expected, 3);
+}
+
+PBL_TEST(bidi, contains_arabic) {
+  const char *arabic = "hi مرحبا";
+  pbl_test_assert(
+      pbl_bidi_contains_arabic((const uint8_t *)arabic, (const uint8_t *)arabic + strlen(arabic)));
+
+  const char *hebrew = "hi שלום";
+  pbl_test_assert(
+      !pbl_bidi_contains_arabic((const uint8_t *)hebrew, (const uint8_t *)hebrew + strlen(hebrew)));
+
+  const char *latin = "hi there";
+  pbl_test_assert(
+      !pbl_bidi_contains_arabic((const uint8_t *)latin, (const uint8_t *)latin + strlen(latin)));
+}

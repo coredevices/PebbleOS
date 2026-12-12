@@ -23,6 +23,8 @@
 #define ACK_B64_LEN 8U
 
 #ifdef CONFIG_CONSOLE_INPUT
+PBL_ITERABLE_SECTION_DECLARE(const struct pbl_console_channel, con_channels);
+
 enum rx_state {
   RX_TEXT,
   RX_ESC,
@@ -106,6 +108,11 @@ static void prv_process_frame(void *unused) {
       pbl_pp_console_receive(payload, payload_len);
     }
 #endif
+    PBL_ITERABLE_SECTION_FOREACH(const struct pbl_console_channel, con_channels, ch) {
+      if (ch->channel == channel) {
+        ch->receive(payload, payload_len);
+      }
+    }
     s_last_seq = (seq == 0U) ? -1 : seq;
   }
 
@@ -116,14 +123,21 @@ static void prv_process_frame(void *unused) {
 
 static void prv_process_ack(void *unused) {
   uint8_t raw[ACK_RAW_LEN];
-  [[maybe_unused]] const int raw_len = pbl_base64_decode(raw, sizeof(raw), s_ack_buf, ACK_B64_LEN);
+  const int raw_len = pbl_base64_decode(raw, sizeof(raw), s_ack_buf, ACK_B64_LEN);
+
+  if (raw_len != (int)ACK_RAW_LEN ||
+      prv_crc(CONSOLE_FRAME_CHANNEL_ACK, raw, ACK_RAW_LEN) != PBL_CRC32_RESIDUE) {
+    return;
+  }
 
 #ifdef CONFIG_PP_TRANSPORT_CONSOLE
-  if (raw_len == (int)ACK_RAW_LEN &&
-      prv_crc(CONSOLE_FRAME_CHANNEL_ACK, raw, ACK_RAW_LEN) == PBL_CRC32_RESIDUE) {
-    pbl_pp_console_ack(raw[SEQ_LEN]);
-  }
+  pbl_pp_console_ack(raw[SEQ_LEN]);
 #endif
+  PBL_ITERABLE_SECTION_FOREACH(const struct pbl_console_channel, con_channels, ch) {
+    if (ch->ack != nullptr) {
+      ch->ack(raw[SEQ_LEN]);
+    }
+  }
 }
 
 static bool prv_is_frame_char(char c) {

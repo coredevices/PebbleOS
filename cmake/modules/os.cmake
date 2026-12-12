@@ -13,17 +13,17 @@ set(PBL_APPLICATION_SOURCE_DIR ${PBL_APPLICATION_SOURCE_DIR} CACHE INTERNAL
   "Source directory of the application")
 
 set(BOARD "" CACHE STRING "Board to build for, e.g. asterix or obelix@pvt")
-set(VARIANT "normal" CACHE STRING "Firmware variant: normal or prf")
+set(VARIANT "normal" CACHE STRING "Firmware variant: normal, prf or mfg")
 set(ADDONS "" CACHE STRING "Add-ons plugged into the board, from boards/addons")
-set_property(CACHE VARIANT PROPERTY STRINGS normal prf)
+set_property(CACHE VARIANT PROPERTY STRINGS normal prf mfg)
 
 if(NOT BOARD)
   message(FATAL_ERROR
     "No board selected. Configure with -DBOARD=<board>; the available "
     "boards are the directories under boards/.")
 endif()
-if(NOT VARIANT MATCHES "^(normal|prf)$")
-  message(FATAL_ERROR "VARIANT must be 'normal' or 'prf', got '${VARIANT}'")
+if(NOT VARIANT MATCHES "^(normal|prf|mfg)$")
+  message(FATAL_ERROR "VARIANT must be 'normal', 'prf' or 'mfg', got '${VARIANT}'")
 endif()
 
 find_package(Python3 REQUIRED COMPONENTS Interpreter)

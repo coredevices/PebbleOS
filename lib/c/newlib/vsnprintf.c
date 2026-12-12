@@ -265,7 +265,7 @@ static void fmtint(char *str, size_t *len, size_t size, INTMAX_T value, int base
   if (flags & PRINT_F_UNSIGNED) {
     uvalue = value;
   } else {
-    uvalue = (value >= 0) ? value : -value;
+    uvalue = (value >= 0) ? (UINTMAX_T)value : -(UINTMAX_T)value;
     if (value < 0) {
       sign = '-';
     } else if (flags & PRINT_F_PLUS) { /* Do a sign. */
@@ -301,6 +301,11 @@ static void fmtint(char *str, size_t *len, size_t size, INTMAX_T value, int base
         }
         break;
     }
+  }
+
+  // A zero with a zero precision prints no digits, but still pads to the width.
+  if (uvalue == 0 && precision == 0) {
+    pos = 0;
   }
 
   zpadlen = precision - pos;
@@ -341,10 +346,6 @@ static void fmtint(char *str, size_t *len, size_t size, INTMAX_T value, int base
   while (zpadlen > 0) { /* Leading zeros. */
     OUTCHAR(str, *len, size, '0');
     zpadlen--;
-  }
-  // amarshall: Support zero precision
-  if (uvalue == 0 && precision == 0) {
-    pos = 0;
   }
   while (pos > 0) { /* The actual digits. */
     pos--;

@@ -28,14 +28,13 @@ jobs:
               - 'include/**'
               - 'kernel/**'
               - 'lib/**'
-              - 'resources/**'
-              - 'sdk/**'
               - 'soc/**'
               - 'subsys/**'
               - 'tests/**'
               - 'third_party/**'
               - 'tools/**'
               - 'SDK_VERSION'
+              - 'pbl.yml'
               - 'requirements.txt'
 
   build-test:
@@ -43,7 +42,7 @@ jobs:
     if: needs.changes-test.outputs.should-test == 'true'
     runs-on: ubuntu-24.04
     container:
-      image: ghcr.io/coredevices/pebbleos-docker:v19
+      image: ghcr.io/coredevices/pebbleos-docker:v21
     steps:
       - name: Mark Github workspace as safe
         run: git config --system --add safe.directory "${GITHUB_WORKSPACE}" 
@@ -62,6 +61,9 @@ jobs:
         uses: ./.github/actions/ccache
         with:
           key: test
+          # The sanitizer and coverage objects of every test outgrow the
+          # default.
+          max-size: 2G
 
       - name: Install Python dependencies
         run: |
@@ -80,7 +82,21 @@ jobs:
       - name: Run tests
         # ctest runs the whole suite before reporting, so one failure does
         # not hide the rest. The job still fails if anything failed.
-        run: pbl test
+        run: pbl test --coverage
+
+      - name: Show the coverage summary
+        if: (!cancelled()) && hashFiles('build-test/coverage.md') != ''
+        run: cat build-test/coverage.md >> "$GITHUB_STEP_SUMMARY"
+
+      - name: Store the coverage report
+        uses: actions/upload-artifact@v7
+        if: (!cancelled())
+        with:
+          name: unit-test-coverage
+          path: |
+            build-test/lcov-html/
+            build-test/lcov.info
+          if-no-files-found: ignore
 
       - name: Save the compiler cache
         uses: ./.github/actions/ccache-save

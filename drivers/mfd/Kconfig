@@ -13,3 +13,5 @@ rsource "Kconfig.npm1300"
 rsource "Kconfig.nrf_cracen"
 
 endif # MFD
+
+rsource "Kconfig.pac55xx_afe"

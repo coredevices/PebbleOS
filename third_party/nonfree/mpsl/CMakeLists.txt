@@ -3,4 +3,4 @@
 
 pbl_library()
 pbl_include_directories(include)
-pbl_library_sources(mpsl_pebble.c)
+pbl_library_sources(mpsl_pbl.c)

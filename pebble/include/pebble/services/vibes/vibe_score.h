@@ -7,7 +7,7 @@
 #include <pbl/util/generic_attr.h>
 #include <pbl/util/misc.h>
 
-#include <resource/resource.h>
+#include <pebble/resource/resource.h>
 
 /**
  * @defgroup services_vibes Vibe scores

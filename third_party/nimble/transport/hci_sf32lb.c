@@ -10,7 +10,6 @@
 #include <string.h>
 
 #include <pbl/bluetooth/id_addr.h>
-#include <pbl/board.h>
 #include <pbl/drivers/mbox.h>
 #include <pbl/drivers/remoteproc/sf32lb.h>
 #include <pbl/kernel/assert.h>
@@ -24,7 +23,7 @@
 #include <pbl/kernel/thread.h>
 #include <pbl/kernel/time.h>
 #include <pbl/logging/logging.h>
-#include <pbl/soc/sf32lb/idle.h>
+#include <pbl/soc/sifli/idle.h>
 #include <pbl/util/bits.h>
 #include <pbl/util/math.h>
 
@@ -33,7 +32,7 @@
 #include <os/os_mbuf.h>
 // clang-format on
 #include <nimble/hci_common.h>
-#include <nimble/nimble_port_pebble.h>
+#include <nimble/nimble_port_pbl.h>
 #include <nimble/transport.h>
 #include <nimble/transport/hci_h4.h>
 #include <nimble/transport_impl.h>
@@ -492,6 +491,6 @@ int ble_transport_to_ll_iso_impl(struct os_mbuf *om) {
   return 0;
 }
 
-struct pbl_thread *nimble_port_pebble_hci_thread(void) {
+struct pbl_thread *nimble_port_pbl_hci_thread(void) {
   return &s_hci_thread;
 }

@@ -145,14 +145,14 @@ Data logging, analytics and the cache of the session's capabilities
 are listeners. Listeners run in the context of the transport,
 which may hold its own lock, so they must not block. Apps learn about
 sessions through `PEBBLE_COMM_SESSION_EVENT`, which a listener of the firmware
-(`pebble/kernel/pp.c`) puts for every session that opens or closes.
+(`pebble/src/core/pp.c`) puts for every session that opens or closes.
 
 ## Main thread
 
 The subsystem needs one thread of the application, the main thread: transports
 send from it, and some endpoint handlers run on it. The application implements
 `pbl_pp_main_call()` and `pbl_pp_main_is_current()` (`include/pbl/pp/main.h`)
-for it. In the firmware it is KernelMain. It must not be SysWorkq, where the
+for it. In the firmware it is the main task. It must not be SysWorkq, where the
 other handlers run and may wait for a transport to make room.
 
 ## Endpoints
@@ -178,9 +178,9 @@ PBL_PP_ENDPOINT_DEFINE(PBL_PP_ENDPOINT_PING, prv_ping_handler);
 Messages for unknown endpoints are answered on the meta endpoint (see
 {ref}`pp-meta`).
 
-An endpoint exists if the code defining it is built. Endpoints left out of
-recovery firmware are guarded with `CONFIG_RECOVERY_FW`, which keeps PRF to
-the few endpoints it needs to update the firmware. Each definition is a
+An endpoint exists if the code defining it is built. A service whose endpoint
+an image can go without has an option for it, so a minimal image keeps only
+the endpoints it needs. Each definition is a
 symbol named after its ID, so defining an ID twice fails to link, and the
 handler's type is checked.
 

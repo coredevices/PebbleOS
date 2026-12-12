@@ -9,7 +9,7 @@
 #include <pbl/drivers/clk.h>
 #include <pbl/drivers/gpio.h>
 #include <pbl/kernel/irq.h>
-#include <pbl/soc/nrf/psel.h>
+#include <pbl/soc/nordic/psel.h>
 
 /**
  * @defgroup drivers_audio_nrf5 nRF5 audio

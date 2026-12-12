@@ -72,29 +72,33 @@ in a note.
 ### Flexible projects
 
 A project with `"flexible": true` in the `pebble` object of its
-`package.json` builds flexible binaries ({doc}`platforms`): one for each
-class of display the SDK has a platform of, which runs natively on every
-watch of that class.
+`package.json` builds flexible binaries ({doc}`platforms`): by default one,
+which runs natively on every watch.
 
 ```json
 "flexible": true,
 "targetPlatforms": ["color~rect~mic", "round", "basalt"],
-"appMemory": 131072
+"appMemory": 131072,
+"maxDisplay": { "width": 400, "height": 240 }
 ```
 
-- Without `targetPlatforms` it builds every class.
-- An entry of `rect`, `round`, `color` and `bw` picks classes. A feature in
-  it is one the binary requires: it is a constant in that binary again, and
-  the binary is only for watches that have it. Here that is
-  `rect-color+mic` and `round-color`.
+- Without `targetPlatforms` it builds `any`, one binary for every display,
+  which asks the watch for its shape and colour depth when it runs.
+- An entry narrows that down: `rect` or `round` to a shape, `color` or `bw`
+  to a colour depth. The binary is then built for it and no longer asks.
+  A feature in an entry is one the binary requires: it is a constant in
+  that binary again, and the binary is only for watches that have it. Here
+  that is `rect-color+mic` and `round-any`.
+- An entry of `any` is the binary for every display beside narrower ones,
+  and `mic` alone is `any+mic`.
 - An entry that names a platform builds a binary for that display, which a
-  watch of the platform prefers. The frozen platforms are only built for
-  when named.
-- Whatever installs a pbw has to know flexible binaries to pick one. Until
-  all of them do, the platforms of each class that have the required
-  features are built for as well.
+  watch of the platform prefers. No platform is built for unless named, so
+  whatever installs the pbw has to know flexible binaries to pick one.
 - `appMemory` is what the flexible binaries get for their code and heap, in
   bytes, in place of 64K. They then only fit watches that give that much.
+- `maxDisplay` is the largest display the flexible binaries draw to, in
+  place of 512 by 512; 0 for a side is no limit. A larger display shows the
+  app in a part of itself, as it does one built for a smaller display.
 
 A resource file with a size tag (`icon~200w.png`) is for displays at least
 that large in a flexible project. Each flexible binary gets a resource pack
@@ -102,7 +106,8 @@ per such size beside its default one, in `<build>/<name>/packs/`, and the
 pbw carries them all ({doc}`platforms`).
 
 A Pebble package can be flexible too, and then ships a library for each
-class beside those for platforms. A flexible app needs that of each package
+class. Unlike an app it is still built for the platforms its entries are
+for, so that an app built for a platform can use it. A flexible app needs that of each package
 it uses: its binary of a class links the package's library of that class,
 and one that requires features takes the library that requires the most of
 them when the package has none for all of them, which configuring the project

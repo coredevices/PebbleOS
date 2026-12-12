@@ -31,7 +31,7 @@ void pbl_pp_console_receive(const void *data, size_t len);
 /**
  * @brief Handle the host's acknowledgment of a frame.
  *
- * Called by the console on the high priority work queue: senders on SysWorkq or KernelMain may
+ * Called by the console on the high priority work queue: senders on SysWorkq or Main may
  * be blocked waiting for what this frees.
  *
  * @param seq Sequence number of the acknowledged frame.

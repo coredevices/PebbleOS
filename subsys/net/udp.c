@@ -14,6 +14,9 @@
 // UDP (RFC 768) and the sockets on it. A datagram is taken only whole, its length that of the IP
 // payload and its checksum right; IPv6 ones must have one (RFC 8200).
 
+#define PORT_DHCP_SERVER 67U
+#define PORT_DHCP_CLIENT 68U
+
 #define PORT_DYNAMIC_FIRST 49152U
 #define PORT_DYNAMIC_COUNT 16384U
 
@@ -128,7 +131,85 @@ int pbl_net__udp_recv(struct pbl_net__sock *sk, void *buf, size_t len,
 /* Sockets */
 
 void pbl_net__udp_close(struct pbl_net__sock *sk) {
+  PBL_NET__IF_FOREACH(nif) {
+    for (size_t i = 0U; i < CONFIG_NET_MCAST_GROUPS; i++) {
+      if ((sk->groups[nif->index - 1U] & (1UL << i)) != 0U) {
+        pbl_net__mcast_leave(nif, (int)i);
+      }
+    }
+  }
   memset(sk, 0, sizeof(*sk));
+}
+
+// The interface a group is joined on: the one its scope names, else the one the socket is kept
+// to, else the one packets to the group leave by
+static struct pbl_net__if *prv_group_if(const struct pbl_net__sock *sk,
+                                        const struct pbl_net_sockaddr *group) {
+  struct pbl_net__if *nif = group->scope != 0U  ? pbl_net__if_get(group->scope)
+                            : sk->ifindex != 0U ? pbl_net__if_get(sk->ifindex)
+                                                : pbl_net__route(group);
+
+  return nif != nullptr && !nif->loopback ? nif : nullptr;
+}
+
+static bool prv_group_valid(const struct pbl_net__sock *sk, const struct pbl_net_sockaddr *group) {
+  if (group->family != sk->family) {
+    return false;
+  }
+
+  return group->family == PBL_NET_IPV4 ? pbl_net__ipv4_is_mcast(&group->ipv4)
+                                       : pbl_net__ipv6_is_mcast(&group->ipv6);
+}
+
+int pbl_net__udp_join(struct pbl_net__sock *sk, const struct pbl_net_sockaddr *group) {
+  struct pbl_net__if *nif;
+  int i;
+
+  if (!prv_group_valid(sk, group)) {
+    return -EINVAL;
+  }
+
+  nif = prv_group_if(sk, group);
+  if (nif == nullptr) {
+    return -ENODEV;
+  }
+
+  i = pbl_net__mcast_find(nif, group);
+  if (i >= 0 && (sk->groups[nif->index - 1U] & (1UL << i)) != 0U) {
+    return -EADDRINUSE;
+  }
+
+  i = pbl_net__mcast_join(nif, group);
+  if (i < 0) {
+    return i;
+  }
+  sk->groups[nif->index - 1U] |= 1UL << i;
+
+  return 0;
+}
+
+int pbl_net__udp_leave(struct pbl_net__sock *sk, const struct pbl_net_sockaddr *group) {
+  struct pbl_net__if *nif;
+  int i;
+
+  if (!prv_group_valid(sk, group)) {
+    return -EINVAL;
+  }
+
+  nif = prv_group_if(sk, group);
+  if (nif == nullptr) {
+    return -ENODEV;
+  }
+
+  i = pbl_net__mcast_find(nif, group);
+  if (i < 0 || (sk->groups[nif->index - 1U] & (1UL << i)) == 0U) {
+    return -EADDRNOTAVAIL;
+  }
+
+  sk->groups[nif->index - 1U] &= ~(1UL << i);
+  pbl_net__mcast_leave(nif, i);
+
+  return 0;
 }
 
 int pbl_net__udp_open(uint8_t family, int fd) {
@@ -137,7 +218,7 @@ int pbl_net__udp_open(uint8_t family, int fd) {
 
     // Set in place: a whole socket, with its buffer, is too big for a caller's stack
     if (!sk->used) {
-      pbl_net__udp_close(sk);
+      memset(sk, 0, sizeof(*sk));
       sk->used = true;
       sk->fd = (int8_t)fd;
       sk->family = family;
@@ -162,18 +243,6 @@ static bool prv_port_taken(uint8_t family, uint16_t port) {
   return false;
 }
 
-static bool prv_local_addr(struct pbl_net__if *nif, const struct pbl_net_sockaddr *a) {
-  if (prv_addr_any(a)) {
-    return true;
-  }
-
-  if (a->family == PBL_NET_IPV4) {
-    return nif->ipv4_set && memcmp(a->ipv4.b, nif->ipv4_addr.b, sizeof(a->ipv4.b)) == 0;
-  }
-
-  return pbl_net__ipv6_find_addr(nif, &a->ipv6) != nullptr;
-}
-
 // A dynamic port from a random point on (RFC 6056, algorithm 1)
 static int prv_pick_port(uint8_t family, uint16_t *port) {
   uint32_t r;
@@ -196,8 +265,7 @@ static int prv_pick_port(uint8_t family, uint16_t *port) {
   return -EAGAIN;
 }
 
-int pbl_net__udp_bind(struct pbl_net__if *nif, struct pbl_net__sock *sk,
-                      const struct pbl_net_sockaddr *addr) {
+int pbl_net__udp_bind(struct pbl_net__sock *sk, const struct pbl_net_sockaddr *addr) {
   uint16_t port = addr->port;
   int ret;
 
@@ -209,7 +277,7 @@ int pbl_net__udp_bind(struct pbl_net__if *nif, struct pbl_net__sock *sk,
     return -EINVAL;
   }
 
-  if (!prv_local_addr(nif, addr)) {
+  if (!prv_addr_any(addr) && pbl_net__owner(addr) == nullptr) {
     return -EADDRNOTAVAIL;
   }
 
@@ -231,7 +299,8 @@ int pbl_net__udp_bind(struct pbl_net__if *nif, struct pbl_net__sock *sk,
 /* Input */
 
 // The one socket that takes a datagram: one socket of a family holds a port
-static struct pbl_net__sock *prv_lookup(const struct pbl_net_sockaddr *src,
+static struct pbl_net__sock *prv_lookup(const struct pbl_net__if *nif,
+                                        const struct pbl_net_sockaddr *src,
                                         const struct pbl_net_sockaddr *dst) {
   for (size_t i = 0U; i < PBL_ARRAY_SIZE(pbl_net__socks); i++) {
     struct pbl_net__sock *sk = &pbl_net__socks[i];
@@ -241,6 +310,10 @@ static struct pbl_net__sock *prv_lookup(const struct pbl_net_sockaddr *src,
     }
 
     if (!prv_addr_any(&sk->local) && !prv_addr_eq(&sk->local, dst)) {
+      return nullptr;
+    }
+
+    if (sk->ifindex != 0U && sk->ifindex != nif->index) {
       return nullptr;
     }
 
@@ -294,7 +367,26 @@ void pbl_net__udp4_input(struct pbl_net__if *nif, struct pbl_net__buf *b,
     return;
   }
 
-  sk = prv_lookup(&src, &dst);
+  // Replies of DHCP servers, which come before we have an address
+  if (dst.port == PORT_DHCP_CLIENT && src.port == PORT_DHCP_SERVER && pbl_net__dhcp_running(nif)) {
+    pbl_net__dhcp_input(nif, data, len);
+    pbl_net__buf_free(b);
+    return;
+  }
+
+#ifdef CONFIG_NET_MDNS
+  // Multicast DNS from the link, to the group or to us
+  if (dst.port == PBL_NET__MDNS_PORT && pbl_net__mdns_on(nif)) {
+    if (ip->mcast || pbl_net__ipv4_on_link(nif, &ip->src)) {
+      pbl_net__mdns_input(nif, &src, &dst, data, len);
+    }
+    pbl_net__buf_free(b);
+    return;
+  }
+#endif
+
+  src.scope = nif->index;
+  sk = prv_lookup(nif, &src, &dst);
   if (sk != nullptr) {
     prv_deliver(sk, &src, data, len);
   } else {
@@ -319,7 +411,18 @@ void pbl_net__udp6_input(struct pbl_net__if *nif, struct pbl_net__buf *b,
     return;
   }
 
-  sk = prv_lookup(&src, &dst);
+#ifdef CONFIG_NET_MDNS
+  if (dst.port == PBL_NET__MDNS_PORT && pbl_net__mdns_on(nif)) {
+    if (ip->mcast || pbl_net__ipv6_is_link_local(&ip->src)) {
+      pbl_net__mdns_input(nif, &src, &dst, data, len);
+    }
+    pbl_net__buf_free(b);
+    return;
+  }
+#endif
+
+  src.scope = nif->index;
+  sk = prv_lookup(nif, &src, &dst);
   if (sk != nullptr) {
     prv_deliver(sk, &src, data, len);
   } else {
@@ -336,46 +439,34 @@ static bool prv_dst_valid(const struct pbl_net_sockaddr *to) {
     return false;
   }
 
-  // No IPv4 multicast: there is no IGMP to join groups, nor mapping to the link for them
-  return to->family != PBL_NET_IPV4 || to->ipv4.b[0] < 224U || to->ipv4.b[0] > 239U;
+  return true;
 }
 
-int pbl_net__udp_send(struct pbl_net__if *nif, struct pbl_net__sock *sk, const void *data,
-                      size_t len, const struct pbl_net_sockaddr *to) {
-  struct pbl_net_sockaddr src = {.family = sk->family};
+int pbl_net__udp_output(struct pbl_net__if *nif, const struct pbl_net_sockaddr *from,
+                        const struct pbl_net_sockaddr *to, const void *data, size_t len,
+                        uint8_t ttl) {
+  struct pbl_net_sockaddr src = {.family = from->family};
   size_t max;
   struct pbl_net__buf *b;
   uint8_t *p;
   int ret;
 
-  if (to->family != sk->family) {
-    return -EAFNOSUPPORT;
-  }
-
-  if (!prv_dst_valid(to)) {
-    return -EINVAL;
-  }
-
-  max = sk->family == PBL_NET_IPV4 ? (size_t)nif->mtu - PBL_NET__IPV4_HDR_LEN
-                                   : (size_t)nif->ipv6_mtu - PBL_NET__IPV6_HDR_LEN;
+  max = (size_t)pbl_net__pmtu(nif, to) -
+        (from->family == PBL_NET_IPV4 ? PBL_NET__IPV4_HDR_LEN : PBL_NET__IPV6_HDR_LEN);
   if (len > max - PBL_NET__UDP_HDR_LEN) {
     return -EMSGSIZE;
   }
 
-  if (sk->local.port == 0U) {
-    ret = pbl_net__udp_bind(nif, sk, &(struct pbl_net_sockaddr){.family = sk->family});
-    if (ret != 0) {
-      return ret;
+  if (!prv_addr_any(from)) {
+    if (!pbl_net__if_sends_from(nif, from)) {
+      return -EADDRNOTAVAIL;
     }
-  }
-
-  if (sk->family == PBL_NET_IPV4) {
+    src = *from;
+  } else if (from->family == PBL_NET_IPV4) {
     if (!nif->ipv4_set) {
       return -EADDRNOTAVAIL;
     }
-    src.ipv4 = nif->ipv4_addr;
-  } else if (!prv_addr_any(&sk->local)) {
-    src.ipv6 = sk->local.ipv6;
+    src.ipv4 = *pbl_net__ipv4_src(nif, &to->ipv4);
   } else {
     ret = pbl_net__ipv6_select_src(nif, &to->ipv6, &src.ipv6);
     if (ret != 0) {
@@ -395,7 +486,7 @@ int pbl_net__udp_send(struct pbl_net__if *nif, struct pbl_net__sock *sk, const v
     return -EMSGSIZE;
   }
 
-  pbl_put_be16(sk->local.port, &p[0]);
+  pbl_put_be16(from->port, &p[0]);
   pbl_put_be16(to->port, &p[2]);
   pbl_put_be16((uint16_t)(PBL_NET__UDP_HDR_LEN + len), &p[4]);
   pbl_put_be16(0U, &p[6]);
@@ -408,11 +499,49 @@ int pbl_net__udp_send(struct pbl_net__if *nif, struct pbl_net__sock *sk, const v
     pbl_put_be16(cksum != 0U ? cksum : 0xFFFFU, &p[6]);
   }
 
-  if (sk->family == PBL_NET_IPV4) {
-    ret = pbl_net__ipv4_output(nif, b, PBL_NET__IP_PROTO_UDP, &to->ipv4);
+  if (from->family == PBL_NET_IPV4) {
+    ret = pbl_net__ipv4_output_ttl(nif, b, PBL_NET__IP_PROTO_UDP, &src.ipv4, &to->ipv4, ttl);
   } else {
-    ret = pbl_net__ipv6_output(nif, b, PBL_NET__IP_PROTO_UDP, &src.ipv6, &to->ipv6, 0U, nullptr);
+    // Datagrams to groups stay on the link, as with IPv4
+    if (ttl == 0U && pbl_net__ipv6_is_mcast(&to->ipv6)) {
+      ttl = 1U;
+    }
+    ret = pbl_net__ipv6_output(nif, b, PBL_NET__IP_PROTO_UDP, &src.ipv6, &to->ipv6, ttl, nullptr);
   }
 
   return ret == 0 ? (int)len : ret;
+}
+
+int pbl_net__udp_send(struct pbl_net__sock *sk, const void *data, size_t len,
+                      const struct pbl_net_sockaddr *to) {
+  struct pbl_net__if *nif;
+  int ret;
+
+  if (to->family != sk->family) {
+    return -EAFNOSUPPORT;
+  }
+
+  if (!prv_dst_valid(to)) {
+    return -EINVAL;
+  }
+
+  nif = sk->ifindex != 0U ? pbl_net__if_get(sk->ifindex) : pbl_net__route(to);
+  if (nif == nullptr) {
+    return -EADDRNOTAVAIL;
+  }
+  if (pbl_net__is_loopback(to) && !nif->loopback) {
+    return -EINVAL;
+  }
+  if (!nif->link_up) {
+    return -ENETDOWN;
+  }
+
+  if (sk->local.port == 0U) {
+    ret = pbl_net__udp_bind(sk, &(struct pbl_net_sockaddr){.family = sk->family});
+    if (ret != 0) {
+      return ret;
+    }
+  }
+
+  return pbl_net__udp_output(nif, &sk->local, to, data, len, 0U);
 }

@@ -22,9 +22,9 @@
  * dispatched to @ref pp_endpoint "endpoints"; outbound ones are queued per session with the
  * @ref pp_send "send API" and drained by the transport.
  *
- * A session talks to the Pebble mobile app: it is the system session. Opening one on a transport
+ * A session talks to the host: it is the system session. Opening one on a transport
  * closes the previous one, unless one of them is on a transport that shares the role, like the
- * console. A hybrid session also carries the traffic of PebbleKit apps, which the mobile app
+ * console. A hybrid session also carries the traffic of PebbleKit apps, which the host
  * relays.
  *
  * Sessions may close at any time: a session pointer is only a handle, validated by every call.
@@ -48,9 +48,9 @@ enum pbl_pp_session_event : uint8_t {
 
 /** @brief Whose traffic a session carries. */
 enum pbl_pp_destination : uint8_t {
-  /** Only the system, i.e. the Pebble mobile app. */
+  /** Only the system, i.e. the host. */
   PBL_PP_DESTINATION_SYSTEM,
-  /** Both the system and PebbleKit apps, e.g. the Pebble Android app. */
+  /** Both the system and the PebbleKit apps the host relays. */
   PBL_PP_DESTINATION_HYBRID,
 };
 

@@ -11,12 +11,12 @@
  */
 
 /**
- * @brief Start reporting the battery level, on KernelMain.
+ * @brief Start reporting the battery level, on Main.
  */
 void bt_battery_level_start(void);
 
 /**
- * @brief Stop reporting the battery level, on KernelMain.
+ * @brief Stop reporting the battery level, on Main.
  */
 void bt_battery_level_stop(void);
 

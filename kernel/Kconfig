@@ -370,7 +370,8 @@ config RAMFUNC
     help
       Code and read-only data can be placed in RAM: the .ramfunc
       section is loaded from flash and copied to RAM at boot. Selected
-      by SoCs that need code to run while flash is unavailable.
+      by SoCs that need code to run while flash is unavailable, and by
+      drivers that run time-critical interrupt handlers from RAM.
 
 config SCRATCH_HEAP_SHARED
     bool "Scratch heap in the kernel heap" if RAM

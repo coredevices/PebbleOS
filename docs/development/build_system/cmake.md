@@ -14,8 +14,8 @@ pbl_library_sources(service.c util.c)
 
 `pbl_library()`
 : Declare the library the following `pbl_library_*()` calls apply to,
-  named after its directory (`pebble/services/timeline` →
-  `pebble__services__timeline`). The target is only created once it gets its
+  named after its directory (`pebble/src/services/timeline` →
+  `pebble__src__services__timeline`). The target is only created once it gets its
   first source, so a directory whose sources are all configured out
   contributes nothing.
 
@@ -170,4 +170,4 @@ none of the firmware's headers:
 ## Unit tests
 
 The unit tests are a separate CMake project, built for the host. Tests are
-declared with `pbl_clar_test()`; see {doc}`../tests/unit`.
+declared with `pbl_unit_test()`; see {doc}`../tests/unit`.

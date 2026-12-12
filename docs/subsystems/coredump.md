@@ -4,7 +4,7 @@
 the registers of every thread. The public API is in `pbl/coredump/`.
 
 `pbl_coredump_trigger()` stops the system and writes the dump, then resets.
-Firmware code calls it through `reset_with_core_dump()` in `pebble/system/die.h`,
+Firmware code calls it through `reset_with_core_dump()` in `pebble/include/pebble/system/die.h`,
 and most crashes get there from `reset_due_to_software_failure()`. The
 {doc}`../kernel/fatal` page describes the path from an assertion.
 
@@ -18,8 +18,9 @@ PBL_COREDUMP_REGION_DEFINE(ram, &__RAM_start__, (size_t)&__RAM_size__);
 
 `PBL_COREDUMP_LATE_REGION_DEFINE()` is for memory whose read could hang or fault.
 Those regions go after the threads, so the rest of the dump is saved by then,
-and can have a function to make them readable. The LCPU RAM on the SF32LB52 is
-one, in `soc/sf32lb/sf32lb52x/coredump.c`.
+and can have a function to make them readable. The LCPU SRAM on the SF32LB52 is
+one, which the SF32LB remote processor driver defines from the devicetree
+(`pbl/drivers/remoteproc/sf32lb.h`).
 
 An image is a header followed by chunks, in the order regions, special
 registers, threads, late regions. `pbl/coredump/format.h` documents the format,
@@ -68,5 +69,5 @@ The backends and the drivers they write through run on that stack.
 The platform implements `pbl_coredump_platform_prepare()`, which runs after the
 backends' `init` and before their `start`, so the drivers they use already work
 and nothing stored has been touched yet. It provides the serial number and build
-ID to store. `pebble/kernel/core_dump_platform.c`
+ID to store. `pebble/src/system/core_dump_platform.c`
 is the firmware's.

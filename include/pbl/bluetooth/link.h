@@ -169,6 +169,16 @@ void pbl_bt_link_listener_register(struct pbl_bt_link_listener *listener);
 int pbl_bt_link_start(void);
 
 /**
+ * @brief Stop taking connections, and disconnect from every peer.
+ *
+ * No peer can connect, nor find the device, until @ref pbl_bt_link_start is called again. The
+ * device does not listen meanwhile, which saves power.
+ *
+ * @return 0, or @c -EIO if the host refuses.
+ */
+int pbl_bt_link_stop(void);
+
+/**
  * @brief Let peers find the device and pair with it over Bluetooth Classic, or not.
  *
  * Peers that already know the device connect either way. Neither is possible while the host has

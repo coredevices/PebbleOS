@@ -164,3 +164,11 @@ function(pbl_app_image input output)
     DEPENDS ${input} VERBATIM)
 endfunction()
 ```
+
+## Other files
+
+An application builds files along with its image with
+`pbl_firmware_artifacts(<files>...)`, and places one in a flash partition of
+the QEMU SPI flash image (`qemu_image_spi`) with
+`pbl_qemu_spi_flash_add(<partition> <file>)`. The firmware does both with
+its system resource pack, in `pebble/cmake/bundle.cmake`.

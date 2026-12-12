@@ -3,13 +3,9 @@
 
 mainmenu "Pebble Firmware Configuration"
 
-# Defaults for options of PebbleOS that depend on the build type (release,
-# MFG), on what the architecture offers or on the devicetree, which a .conf
-# file cannot express. Anything else belongs in prj*.conf or boards/*.conf.
-
-choice FIRMWARE_AREA
-    default FIRMWARE_AREA_RECOVERY if RECOVERY_FW && !MFG
-endchoice
+# Defaults for options of PebbleOS that depend on the build type (release),
+# on what the architecture offers or on the devicetree, which a .conf file
+# cannot express. Anything else belongs in prj*.conf or boards/*.conf.
 
 # PBLBOOT runs the image in place from its slot. The recovery image has to fit
 # the partition it is stored in.
@@ -42,15 +38,12 @@ config BACKLIGHT
 config CHARGER
     default y
 
-config SERVICE_WEATHER
-    default y if !RECOVERY_FW
-
 # The fault log tells a stack guard hit from an app region fault by the MPU regions
 config KERNEL_MPU_FAULT_DUMP
     default y if MPU
 
 config CONSOLE
-    default y if !RELEASE || MFG
+    default y if !RELEASE
 
 config CONSOLE_IMAGING
     default y
@@ -70,23 +63,10 @@ config DEBUGGER_AWARE
     default y if !RELEASE
     depends on ARCH_HAS_DEBUGGER_DETECT
 
-# MFG writes the flash security registers from the shell.
-config FLASH_SHELL
-    default y if MFG
-    depends on FLASH && SHELL
-
-config FLASH_SHELL_TEST
-    default y if MFG
-    depends on FLASH_SHELL
-
 # Apps are built soft-float and call into the firmware.
 config FP_SOFTFP_ABI
     default y
     depends on CPU_HAS_FPU
-
-config HRM_BACKEND_GOODIX
-    default n if RECOVERY_FW
-    depends on SENSOR_PPG_GH3X2X
 
 config KERNEL_STACK_GUARD
     default y
@@ -190,9 +170,14 @@ config DISPLAY_SDL_ROUND
     depends on DISPLAY_SDL
 
 config RESOURCES_BOARD
+    string
     default "qemu_emery" if (BOARD_NATIVE || BOARD_QEMU_PEBBLE) && PLATFORM_EMERY
     default "qemu_flint" if (BOARD_NATIVE || BOARD_QEMU_PEBBLE) && PLATFORM_FLINT
     default "qemu_gabbro" if (BOARD_NATIVE || BOARD_QEMU_PEBBLE) && PLATFORM_GABBRO
+    help
+      Board whose resource maps (pebble/resources/*/<board>/resource_map.json)
+      the firmware uses, for boards that share another board's. Empty to
+      use the board's own.
 
 # The SDK platform, and what follows from it.
 rsource "Kconfig.platform"
@@ -257,26 +242,12 @@ config SCREEN_COLOR_DEPTH_BITS
     default 8 if PLATFORM_COLOR
     default 1
 
-config RECOVERY_FW
-    bool "Recovery firmware (PRF)"
-    help
-      Build the recovery firmware variant. Set via prj_prf.conf when
-      configuring with --variant=prf; do not set manually.
-
-config MFG
-    bool "Manufacturing firmware"
-    depends on RECOVERY_FW
-    imply COREDUMP_BACKEND_FLASH_OVERWRITE_UNREAD
-    help
-      Enable manufacturing-only functionality in the PRF build, which
-      MFG firmwares are built on.
-
-rsource "apps/Kconfig"
-rsource "kernel/Kconfig"
-rsource "mfg/Kconfig"
-rsource "samsa/Kconfig"
-rsource "services/Kconfig"
-rsource "subsys/Kconfig"
+rsource "src/apps/Kconfig"
+rsource "src/core/Kconfig"
+rsource "src/mfg/Kconfig"
+rsource "src/samsa/Kconfig"
+rsource "src/services/Kconfig"
+rsource "src/subsys/Kconfig"
 
 config REBOOT_REASON_RETAINED_OFFSET
     int "Reboot reason offset"
@@ -300,7 +271,36 @@ config BOOTLOADER_DFU
       The bootloader enters its USB DFU mode when it finds the force DFU
       boot bit set, so the `sys dfu` shell command can reset into it.
 
+config FIRMWARE_METADATA_RECOVERY
+    bool "Recovery firmware metadata"
+    help
+      Flag the image as a recovery firmware in its metadata, which the
+      phone and the bootloader read, and acknowledge the recovery start
+      boot bit the bootloader sets.
+
+config BOOT_STABILITY_BITS
+    bool "Report the firmware stability to the bootloader"
+    default y
+    help
+      Set the stable boot bit after 15 minutes of uptime, and the software
+      failure boot bit on a crash, which the bootloader falls back to the
+      recovery firmware on. Otherwise the firmware is stable from boot.
+
+config RESET_KEYS
+    bool "Reset key combination"
+    default y
+    depends on INPUT
+    help
+      Hard reset the device when BACK and SELECT are held for 5 seconds,
+      into the recovery firmware if UP is held too.
+
 menu "Software Features"
+
+config EXPERIMENTAL_FEATURES
+    bool "Experimental features"
+    help
+      Allow the features that are not ready for every user yet, which
+      depend on this option.
 
 config SETTINGS_ICONS
     bool "Settings menu icons"
@@ -344,19 +344,30 @@ config ORIENTATION_MANAGER
       Settings. Independent of CONFIG_SERVICE_ORIENTATION_MANAGER,
       which controls whether the underlying service is built.
 
-# Third-party apps call the firmware through the SDK shims. The recovery
-# firmware runs none, and a firmware for a CPU other than a watch's only runs
-# them with Samsa interpreting them.
+config APP_INSTALL
+    bool "Installed apps"
+    help
+      Run the apps and workers installed on the device, besides the
+      built-in apps.
+
+# Third-party apps call the firmware through the SDK shims. A firmware for a
+# CPU other than a watch's only runs them with Samsa interpreting them.
 config APP_SDK
     bool
-    default y if !RECOVERY_FW && (CPU_CORTEX_M || SAMSA)
+    default y if APP_INSTALL && (CPU_CORTEX_M || SAMSA)
 
 config MODDABLE_XS
     bool "Moddable XS JavaScript engine"
     default PLATFORM_MODDABLE_XS
-    depends on USERSPACE && !RECOVERY_FW
+    depends on USERSPACE && APP_INSTALL
     help
       Build Moddable XS support for running JavaScript apps.
+
+config SYSTEM_RESOURCES_PACK
+    bool "System resource pack"
+    help
+      Ship the system resources in a pack of their own, installed with
+      the firmware, rather than only the few linked into the firmware.
 
 config MMAP_RESOURCES
     bool "Memory-mapped (zero-copy) resource reads"
@@ -378,7 +389,19 @@ config SHELL_SDK
     help
       Use the SDK shell instead of the normal shell.
 
+config SHELL_PRF
+    bool "Recovery shell"
+    help
+      The recovery shell: first use, firmware update and the
+      manufacturing menu, without user preferences.
+
 endchoice
+
+config SHELL_PREFS
+    def_bool SHELL_NORMAL || SHELL_SDK
+
+config SHELL_WATCHFACE
+    def_bool SHELL_NORMAL || SHELL_SDK
 
 menu "Debug & instrumentation"
 

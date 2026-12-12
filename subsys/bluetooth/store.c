@@ -15,7 +15,7 @@
 
 #include <host/ble_hs.h>
 #include <host/ble_store.h>
-#include <nimble/nimble_port_pebble.h>
+#include <nimble/nimble_port_pbl.h>
 #include <store/config/ble_store_config.h>
 #include <syscfg/syscfg.h>
 

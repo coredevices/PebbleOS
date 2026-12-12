@@ -15,7 +15,7 @@
  *
  * The elements ("group data") are either the actions of a TimelineItemActionGroup or the addresses
  * of an AddressList. Use the wrappers in @ref services_timeline_attributes_actions or
- * @c pebble/services/contacts/attributes_address.h instead, which document the parameters.
+ * @c pebble/src/services/contacts/attributes_address.h instead, which document the parameters.
  *
  * Serialized, the attributes are followed by each element: an element header (action id, type and
  * attribute count, or address UUID, type and attribute count) and its attributes. In memory, one

@@ -67,7 +67,7 @@ static int prv_slave_config(const struct pbl_dma_controller *ctrl, const struct 
   const struct pbl_dma_stm32h7 *dmac = prv_dmac(ctrl);
   int stream;
 
-  if (chan->request == 0U || chan->request != chan->channel) {
+  if (chan->request == 0U || chan->request >= PBL_DMA_STM32H7_NUM_REQUESTS) {
     return -EINVAL;
   }
 
@@ -97,21 +97,23 @@ static int prv_slave_config(const struct pbl_dma_controller *ctrl, const struct 
   return 0;
 }
 
-static int prv_start(const struct pbl_dma_controller *ctrl, uint8_t channel, void *buf, size_t len,
+static int prv_channel(const struct pbl_dma_controller *ctrl, const struct pbl_dma_chan *chan) {
+  if (chan->request == 0U) {
+    return -EINVAL;
+  }
+
+  return prv_stream(prv_dmac(ctrl), chan->request);
+}
+
+static int prv_start(const struct pbl_dma_controller *ctrl, uint8_t stream, void *buf, size_t len,
                      enum pbl_dma_dir dir, uint32_t irqs) {
   const struct pbl_dma_stm32h7 *dmac = prv_dmac(ctrl);
-  const struct pbl_dma_chan_state *state = &ctrl->chans[channel];
-  int stream = prv_stream(dmac, channel);
-  uintptr_t base;
+  const struct pbl_dma_chan_state *state = &ctrl->chans[stream];
+  uintptr_t base = prv_base(dmac, stream);
   uint32_t width;
   uint32_t scr;
   uintptr_t par;
 
-  if (stream < 0) {
-    return stream;
-  }
-
-  base = prv_base(dmac, stream);
   if ((pbl_readl(base + prv_scr(stream)) & DMA_SCR_EN) != 0U) {
     return -EBUSY;
   }
@@ -182,31 +184,16 @@ static void prv_stop(const struct pbl_dma_stm32h7 *dmac, uint8_t stream) {
   prv_clear_flags(dmac, stream, DMA_ISR_ALL);
 }
 
-static int prv_terminate(const struct pbl_dma_controller *ctrl, uint8_t channel) {
-  const struct pbl_dma_stm32h7 *dmac = prv_dmac(ctrl);
-  int stream = prv_stream(dmac, channel);
-
-  if (stream < 0) {
-    return stream;
-  }
-
-  prv_stop(dmac, stream);
+static int prv_terminate(const struct pbl_dma_controller *ctrl, uint8_t stream) {
+  prv_stop(prv_dmac(ctrl), stream);
 
   return 0;
 }
 
-static int prv_tx_status(const struct pbl_dma_controller *ctrl, uint8_t channel, size_t *residue) {
-  const struct pbl_dma_stm32h7 *dmac = prv_dmac(ctrl);
-  int stream = prv_stream(dmac, channel);
-  uintptr_t base;
-  uint32_t scr;
+static int prv_tx_status(const struct pbl_dma_controller *ctrl, uint8_t stream, size_t *residue) {
+  uintptr_t base = prv_base(prv_dmac(ctrl), stream);
+  uint32_t scr = pbl_readl(base + prv_scr(stream));
 
-  if (stream < 0) {
-    return stream;
-  }
-
-  base = prv_base(dmac, stream);
-  scr = pbl_readl(base + prv_scr(stream));
   *residue = (size_t)(pbl_readl(base + STM32_DMA_SNDTR_OFFSET(stream % STM32_DMA_NUM_STREAMS)) &
                       DMA_SNDTR_MASK)
              << PBL_FIELD_GET(DMA_SCR_PSIZE_MASK, scr);
@@ -218,12 +205,11 @@ void pbl_dma_stm32h7_irq_handler(const struct pbl_dma_stm32h7_stream_irq *irq) {
   const struct pbl_dma_stm32h7 *dmac = irq->dmac;
   const struct pbl_dma_controller *ctrl = &dmac->ctrl;
   uint8_t stream = irq->stream;
-  uint8_t channel = dmac->streams[stream].request;
   uint32_t flags = prv_flags(dmac, stream);
 
   if ((flags & DMA_ISR_TEIF) != 0U) {
     prv_stop(dmac, stream);
-    pbl_dma_complete(ctrl, channel, -EIO);
+    pbl_dma_complete(ctrl, stream, -EIO);
     return;
   }
 
@@ -231,10 +217,10 @@ void pbl_dma_stm32h7_irq_handler(const struct pbl_dma_stm32h7_stream_irq *irq) {
 
   if ((pbl_readl(prv_base(dmac, stream) + prv_scr(stream)) & DMA_SCR_CIRC) != 0U) {
     if ((flags & DMA_ISR_HTIF) != 0U) {
-      pbl_dma_complete(ctrl, channel, 0);
+      pbl_dma_complete(ctrl, stream, 0);
     }
     if ((flags & DMA_ISR_TCIF) != 0U) {
-      pbl_dma_complete(ctrl, channel, 0);
+      pbl_dma_complete(ctrl, stream, 0);
     }
     return;
   }
@@ -244,7 +230,7 @@ void pbl_dma_stm32h7_irq_handler(const struct pbl_dma_stm32h7_stream_irq *irq) {
   }
 
   prv_stop(dmac, stream);
-  pbl_dma_complete(ctrl, channel, 0);
+  pbl_dma_complete(ctrl, stream, 0);
 }
 
 int pbl_dma_stm32h7_init(const struct pbl_device *dev) {
@@ -263,6 +249,7 @@ int pbl_dma_stm32h7_init(const struct pbl_device *dev) {
 }
 
 const struct pbl_dma_controller_ops pbl_dma_stm32h7_ops = {
+  .channel = prv_channel,
   .slave_config = prv_slave_config,
   .prep_slave_single = prv_prep_slave_single,
   .prep_dma_cyclic = prv_prep_dma_cyclic,

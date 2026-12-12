@@ -85,9 +85,10 @@ colors the firmware draws.
 The mouse drives the touchscreen: click and drag, or scroll with the wheel
 or two fingers on a trackpad, which drags a finger from the pointer.
 
-From a shell, {doc}`../../pbl/emulator` taps, swipes, captures the screen
-and feeds phone data over the Pebble protocol, in a session on the console
-port {doc}`../../pbl/run` serves next to the terminal.
+From a shell, {doc}`../../pbl/emulator` taps, swipes and captures the
+screen, and {doc}`../../pbl/feed` feeds phone data, over the Pebble protocol
+in a session on the console port {doc}`../../pbl/run` serves next to the
+terminal.
 
 ### Console
 
@@ -149,12 +150,12 @@ address. The host of that URL has to allow other origins.
 Apps call the firmware through the SDK's jump table, using the 32-bit ARM
 calling convention, while the firmware is a host program, often a 64-bit one. A thunk
 per SDK function, generated from the SDK's `pebble.h` by
-`tools/samsa/generate_thunks.py`, converts each call: pointers into the
+`pebble/tools/samsa/generate_thunks.py`, converts each call: pointers into the
 app's RAM are mapped to the host, firmware objects outside it are handed to
 the app as handles, structures whose layout differs are converted field by
 field, and function pointers become host trampolines that call back into
-the app. Variadic functions are converted by hand in `pebble/samsa`. The
-firmware asks the process runtime (`process_management/process_runtime.h`)
+the app. Variadic functions are converted by hand in `pebble/src/samsa`. The
+firmware asks the process runtime (`pebble/process_management/process_runtime.h`)
 for a process's addresses, its SDK table and how to run it, and Samsa
 provides one in which processes not built into the firmware are
 interpreted.
@@ -269,7 +270,9 @@ gives it with `pbl_emscripten_page(SHELL <file> FILES <files>...)`: an
 Emscripten shell file and what it loads next to it. The firmware's is
 `pebble/emscripten/shell.html`, drawing the watch of its platform from
 `pebble/emscripten/frames/<platform>`. Without one, a build gets Emscripten's
-default page: the display and the log.
+default page: the display and the log. `pbl_emscripten_preload(<file> <path>)`
+puts a file at a path of the page's file system: the firmware preloads its
+system resource pack where the flash driver looks for it.
 
 Things the linker script provides on the target, such as the heaps, the app
 RAM and the build ID, are plain objects in `soc/native/posix/memory.c`.

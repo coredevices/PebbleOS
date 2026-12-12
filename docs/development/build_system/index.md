@@ -34,7 +34,7 @@ flowchart TD
   cfg[".config, autoconf.h, config.cmake"]
   cmake["pebble/CMakeLists.txt, cmake/modules/<br/>third_party, lib, kernel, soc, subsys, drivers, pebble"]
   libs["Object and static libraries<br/>one pbl_library() per directory"]
-  gen["Resource pack, generated headers<br/>pbl_resources(), tools/cmake/ generators"]
+  gen["Resource pack, generated headers<br/>pbl_resources() in pebble/cmake/, tools/cmake/ generators"]
   link["pbl_link_firmware()"]
   out["pebbleos.elf, .hex, .bin,<br/>log hash dictionary"]
   in --> kconfig --> cfg --> cmake
@@ -133,10 +133,11 @@ toolchain, to generate the app SDK, finds it the same way in
 Kconfig.pebbleos      the configuration tree of PebbleOS, which the
                       application's Kconfig sources
 boards/<board>/       defconfig, Kconfig, manifest and device definitions
-                      (<board>.c, <board>.h) of each board
+                      (<board>.c) of each board
 pebble/               the firmware: CMakeLists.txt, Kconfig, prj*.conf and
                       boards/, as any application
-pebble/cmake/         the firmware's own modules: the app SDK
+pebble/cmake/         the firmware's own modules: resources, bundle,
+                      app SDK
 cmake/modules/        the build model, split by concern; os.cmake adds
                       PebbleOS itself
 cmake/PebbleOSConfig.cmake
@@ -145,10 +146,11 @@ samples/              applications other than the firmware, each showing
                       one part of PebbleOS
 cmake/toolchain/      the bare-metal ARM and RISC-V, and host toolchains
 tools/cmake/          the generators the build shells out to
+pebble/tools/cmake/   the firmware's own generators: resources, bundle, SDK
 ```
 
 The unit tests are a CMake project of their own, built for the host out of
-their own build directory; see {doc}`../tests/unit`. The waf under `sdk/` is
+their own build directory; see {doc}`../tests/unit`. The waf under `pebble/sdk/` is
 not used to build anything here: it is packaged into the SDK for app
 developers to build their own projects with; see {doc}`../../sdk/building`.
 

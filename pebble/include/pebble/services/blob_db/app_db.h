@@ -9,8 +9,8 @@
 #include <pbl/kernel/compiler.h>
 #include <pbl/util/uuid.h>
 
-#include <process_management/app_install_manager.h>
-#include <process_management/pebble_process_info.h>
+#include <pebble/process_management/app_install_manager.h>
+#include <pebble/process_management/pebble_process_info.h>
 
 /**
  * @defgroup services_blob_db_app_db App database

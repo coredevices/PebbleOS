@@ -22,7 +22,7 @@
 #include <host/ble_hs_stop.h>
 #include <host/util/util.h>
 #include <nimble/nimble_port.h>
-#include <nimble/nimble_port_pebble.h>
+#include <nimble/nimble_port_pbl.h>
 #include <services/gap/ble_svc_gap.h>
 #include <services/gatt/ble_svc_gatt.h>
 
@@ -125,7 +125,7 @@ void pbl_bt_init(void) {
   ble_hs_cfg.sync_cb = prv_sync_cb;
   ble_hs_cfg.reset_cb = prv_reset_cb;
 
-  nimble_port_pebble_init();
+  nimble_port_pbl_init();
 }
 
 // Stops the host and waits for it, unless it is stopped already.

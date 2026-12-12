@@ -53,6 +53,8 @@ static void prv_txdone(const struct pbl_mbox_controller *ctrl, uint8_t idx, int 
   struct pbl_mbox_chan_state *st = &ctrl->chans[idx];
   const struct pbl_mbox_client *cl;
   const void *msg;
+  const void *next = nullptr;
+  int next_ret = 0;
 
   pbl_irq_lock();
   if (!st->tx_active) {
@@ -65,12 +67,17 @@ static void prv_txdone(const struct pbl_mbox_controller *ctrl, uint8_t idx, int 
   cl = st->cl;
   if (st->tx_queued) {
     st->tx_queued = false;
-    (void)prv_send_locked(ctrl, idx, st->tx_next);
+    next = st->tx_next;
+    next_ret = prv_send_locked(ctrl, idx, next);
   }
   pbl_irq_unlock();
 
   if (cl != nullptr && cl->tx_done != nullptr) {
     cl->tx_done(cl, msg, ret);
+    // The queued message the controller did not take is done too
+    if (next_ret != 0) {
+      cl->tx_done(cl, next, next_ret);
+    }
   }
 }
 
@@ -126,7 +133,9 @@ int pbl_mbox_request(const struct pbl_mbox_chan *chan, const struct pbl_mbox_cli
 
   ret = ctrl->ops->startup(ctrl, (uint8_t)idx);
   if (ret != 0) {
+    pbl_irq_lock();
     st->cl = nullptr;
+    pbl_irq_unlock();
     return ret;
   }
 
@@ -143,6 +152,10 @@ void pbl_mbox_free(const struct pbl_mbox_chan *chan) {
   }
 
   st = &ctrl->chans[idx];
+  if (st->cl == nullptr) {
+    return;
+  }
+
   ctrl->ops->shutdown(ctrl, (uint8_t)idx);
 
   pbl_irq_lock();

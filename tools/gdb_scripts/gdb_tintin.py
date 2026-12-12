@@ -372,7 +372,7 @@ class QueueStats(gdb.Command):
         #  ...
         #  Thread Name N : [ [] ]
         owners_of_queues_to_dump = {
-            "KernelMain": [
+            "Main": [
                 [get_static_variable("s_kernel_event_queue"), "PebbleEvent"],
                 [get_static_variable("s_from_kernel_event_queue"), "PebbleEvent"],
                 [get_static_variable("s_from_app_event_queue"), "PebbleEvent"],
@@ -578,7 +578,7 @@ def _load_applib_types_by_size():
     Returns an empty dict if the JSON can't be located or parsed.
     """
     json_path = os.path.join(
-        _SCRIPT_DIR, "..", "..", "pebble", "applib", "applib_malloc.json"
+        _SCRIPT_DIR, "..", "..", "pebble", "src", "applib", "applib_malloc.json"
     )
     try:
         with open(json_path) as f:
@@ -1251,7 +1251,7 @@ class DumpNotificationsApp(gdb.Command):
         )
 
     def invoke(self, unicode_args, from_tty):
-        symstr = "'pebble/apps/system_apps/notifications_app.c'::s_data"
+        symstr = "'pebble/src/apps/system_apps/notifications_app.c'::s_data"
         app_data = gdb.parse_and_eval(symstr)
         if app_data == 0:
             print("Notifications app was not open?")
@@ -1362,7 +1362,7 @@ FilesInfo()
 class PNGDump(gdb.Command):
     """Dump a GBitmap or framebuffer to a png file."""
 
-    sys.path.append(os.path.abspath("."))
+    sys.path.append(os.path.abspath(os.path.join("pebble", "tools")))
 
     def __init__(self):
         super().__init__(
@@ -1374,7 +1374,7 @@ class PNGDump(gdb.Command):
         print("pbl to_png <gbitmap | framebuffer> [filename]")
 
     def invoke(self, unicode_args, from_tty):
-        from tools.pbi2png import (
+        from pbi2png import (
             palette_size,
             pbi_format,
             pbi_is_palettized,

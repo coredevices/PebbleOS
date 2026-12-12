@@ -35,6 +35,8 @@ jobs:
     needs: check
     if: ${{ needs.check.outputs.changed == 'true' }}
     uses: ./.github/workflows/build-firmware.yml
+    with:
+      experimental: true
     secrets: inherit
 
   publish:

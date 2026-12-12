@@ -17,7 +17,8 @@
 // SYN cookies once handshakes fill a listener (RFC 4987), and bounded state everywhere: a fixed
 // table of connections, fixed buffers, a few ranges of out-of-order data, and lifetimes for peers
 // that stop answering or never open their window. Window scaling (RFC 7323) is taken from the peer;
-// ours stays 0, the buffers being smaller than 64 KiB. Timestamps and SACK are not used.
+// ours stays 0, the buffers being smaller than 64 KiB. Timestamps and SACK are not used. Idle
+// connections are probed if asked (RFC 1122 4.2.3.6), as below the window.
 
 #define HDR_LEN 20U
 
@@ -126,10 +127,21 @@ static bool prv_addr_eq(const struct pbl_net_sockaddr *a, const struct pbl_net_s
                                    : pbl_net__ipv6_eq(&a->ipv6, &b->ipv6);
 }
 
+// The interface of a connection: the one its first segment came on or left from
+static struct pbl_net__if *prv_if(const struct pbl_net__tcp_conn *c) {
+  return pbl_net__if_get(c->ifindex);
+}
+
 // The most data a segment carries on the link
 static uint16_t prv_link_mss(const struct pbl_net__if *nif, uint8_t family) {
   return family == PBL_NET_IPV4 ? (uint16_t)(nif->mtu - PBL_NET__IPV4_HDR_LEN - HDR_LEN)
                                 : (uint16_t)(nif->ipv6_mtu - PBL_NET__IPV6_HDR_LEN - HDR_LEN);
+}
+
+// The most data a segment to @p dst carries on its path
+static uint16_t prv_path_mss(const struct pbl_net__if *nif, const struct pbl_net_sockaddr *dst) {
+  return (uint16_t)(pbl_net__pmtu(nif, dst) - HDR_LEN -
+                    (dst->family == PBL_NET_IPV4 ? PBL_NET__IPV4_HDR_LEN : PBL_NET__IPV6_HDR_LEN));
 }
 
 /* Sequence numbers */
@@ -239,7 +251,7 @@ static int prv_xmit(struct pbl_net__if *nif, const struct pbl_net_sockaddr *src,
   }
 
   if (src->family == PBL_NET_IPV4) {
-    return pbl_net__ipv4_output(nif, b, PBL_NET__IP_PROTO_TCP, &dst->ipv4);
+    return pbl_net__ipv4_output(nif, b, PBL_NET__IP_PROTO_TCP, &src->ipv4, &dst->ipv4);
   }
 
   return pbl_net__ipv6_output(nif, b, PBL_NET__IP_PROTO_TCP, &src->ipv6, &dst->ipv6, 0U, nullptr);
@@ -542,17 +554,32 @@ static struct pbl_net__tcp_conn *prv_alloc(void) {
   return oldest;
 }
 
+static void prv_ka_arm(struct pbl_net__tcp_conn *c) {
+  c->ka_probes = 0U;
+  if (c->ka_idle_s != 0U) {
+    c->ka_at = prv_now() + c->ka_idle_s * 1000U;
+  }
+}
+
 static void prv_init_conn(struct pbl_net__tcp_conn *c, const struct pbl_net__if *nif) {
   c->mss = c->family == PBL_NET_IPV4 ? MSS_DEFAULT_IPV4 : MSS_DEFAULT_IPV6;
   c->rto_ms = RTO_INIT_MS;
   c->ssthresh = UINT32_MAX;
-  (void)nif;
+  c->ifindex = nif->index;
+  if (c->listener >= 0) {
+    const struct pbl_net__tcp_conn *l = &pbl_net__tcp_conns[c->listener];
+
+    c->ka_idle_s = l->ka_idle_s;
+    c->ka_interval_s = l->ka_interval_s;
+    c->ka_count = l->ka_count;
+  }
+  prv_ka_arm(c);
 }
 
 // Takes the MSS and window scale of the peer's SYN, and starts the congestion window (RFC 5681)
 static void prv_take_syn(const struct pbl_net__if *nif, struct pbl_net__tcp_conn *c,
                          const struct seg *s) {
-  uint16_t link = prv_link_mss(nif, c->family);
+  uint16_t link = prv_path_mss(nif, &c->remote);
 
   if (s->mss != 0U) {
     c->mss = s->mss;
@@ -581,6 +608,7 @@ static void prv_finish(struct pbl_net__tcp_conn *c, int err) {
   c->delack_at = 0U;
   c->persist_at = 0U;
   c->timewait_at = 0U;
+  c->ka_at = 0U;
   prv_event(c);
 }
 
@@ -595,6 +623,7 @@ static void prv_time_wait(struct pbl_net__tcp_conn *c) {
   c->state = PBL_NET__TCP_TIME_WAIT;
   c->rto_at = 0U;
   c->persist_at = 0U;
+  c->ka_at = 0U;
   prv_arm(&c->timewait_at, TIMEWAIT_MS);
 }
 
@@ -632,7 +661,7 @@ static struct pbl_net__tcp_conn *prv_oldest_half_open(int listener) {
 
 /* Input */
 
-static struct pbl_net__tcp_conn *prv_lookup(const struct seg *s,
+static struct pbl_net__tcp_conn *prv_lookup(const struct pbl_net__if *nif, const struct seg *s,
                                             struct pbl_net__tcp_conn **listener) {
   *listener = nullptr;
 
@@ -645,7 +674,8 @@ static struct pbl_net__tcp_conn *prv_lookup(const struct seg *s,
     }
 
     if (c->state == PBL_NET__TCP_LISTEN) {
-      if (prv_addr_any(&c->local) || prv_addr_eq(&c->local, &s->dst)) {
+      if ((prv_addr_any(&c->local) || prv_addr_eq(&c->local, &s->dst)) &&
+          (!c->if_bound || c->ifindex == nif->index)) {
         *listener = c;
       }
       continue;
@@ -796,7 +826,7 @@ static struct pbl_net__tcp_conn *prv_cookie_ack(struct pbl_net__if *nif,
   c->local = s->dst;
   c->remote = s->src;
   prv_init_conn(c, nif);
-  c->mss = PBL_MIN(s_cookie_mss[idx], prv_link_mss(nif, c->family));
+  c->mss = PBL_MIN(s_cookie_mss[idx], prv_path_mss(nif, &c->remote));
   c->cwnd = PBL_MIN(4U * c->mss, PBL_MAX(2U * c->mss, 4380U));
   c->irs = s->seq - 1U;
   c->rcv_nxt = s->seq;
@@ -987,6 +1017,11 @@ static void prv_process(struct pbl_net__if *nif, struct pbl_net__tcp_conn *c, st
     return;
   }
 
+  // The peer is there
+  if (c->ka_at != 0U) {
+    prv_ka_arm(c);
+  }
+
   // A reset counts only exactly at rcv_nxt; anywhere else in the window it is challenged
   if ((s->flags & RST) != 0U) {
     if (s->seq != c->rcv_nxt) {
@@ -1154,7 +1189,7 @@ static void prv_input(struct pbl_net__if *nif, struct pbl_net__buf *b, struct se
   s->data = &pbl_net__buf_data(b)[off];
   s->len = b->len - off;
 
-  c = prv_lookup(s, &l);
+  c = prv_lookup(nif, s, &l);
 
   if (c == nullptr && l != nullptr) {
     if ((s->flags & RST) != 0U) {
@@ -1196,11 +1231,11 @@ out:
 void pbl_net__tcp4_input(struct pbl_net__if *nif, struct pbl_net__buf *b,
                          const struct pbl_net__ipv4_info *ip) {
   struct seg s = {
-    .src = {.family = PBL_NET_IPV4, .ipv4 = ip->src},
+    .src = {.family = PBL_NET_IPV4, .scope = nif->index, .ipv4 = ip->src},
     .dst = {.family = PBL_NET_IPV4, .ipv4 = ip->dst},
   };
 
-  // Never to broadcasts
+  // Never to broadcasts or groups
   if (!ip->to_us) {
     nif->stats.rx_dropped++;
     pbl_net__buf_free(b);
@@ -1213,7 +1248,7 @@ void pbl_net__tcp4_input(struct pbl_net__if *nif, struct pbl_net__buf *b,
 void pbl_net__tcp6_input(struct pbl_net__if *nif, struct pbl_net__buf *b,
                          const struct pbl_net__ipv6_info *ip) {
   struct seg s = {
-    .src = {.family = PBL_NET_IPV6, .ipv6 = ip->src},
+    .src = {.family = PBL_NET_IPV6, .scope = nif->index, .ipv6 = ip->src},
     .dst = {.family = PBL_NET_IPV6, .ipv6 = ip->dst},
   };
 
@@ -1287,14 +1322,37 @@ static void prv_persist_expired(struct pbl_net__if *nif, struct pbl_net__tcp_con
   prv_arm(&c->persist_at, c->rto_ms);
 }
 
-bool pbl_net__tcp_tick(struct pbl_net__if *nif) {
+// Nothing received for long: with nothing to send, which would tell if the peer is gone, it is
+// asked for an ACK below the window, until it has failed to answer too often
+static void prv_ka_expired(struct pbl_net__if *nif, struct pbl_net__tcp_conn *c) {
+  c->ka_at = 0U;
+
+  if (!prv_synchronized(c) || c->state == PBL_NET__TCP_TIME_WAIT || c->tx_len != 0U ||
+      c->snd_una != c->snd_max) {
+    prv_ka_arm(c);
+    return;
+  }
+
+  if (c->ka_probes >= c->ka_count) {
+    prv_abort(nif, c, -ETIMEDOUT);
+    return;
+  }
+
+  c->ka_probes++;
+  prv_send(nif, c, c->snd_una - 1U, ACK, 0U, 0U);
+  c->ka_at = prv_now() + c->ka_interval_s * 1000U;
+}
+
+bool pbl_net__tcp_tick(void) {
   uint64_t now = prv_now();
   bool armed = false;
 
   for (size_t i = 0U; i < PBL_ARRAY_SIZE(pbl_net__tcp_conns); i++) {
     struct pbl_net__tcp_conn *c = &pbl_net__tcp_conns[i];
 
-    if (c->state <= PBL_NET__TCP_LISTEN) {
+    struct pbl_net__if *nif = prv_if(c);
+
+    if (c->state <= PBL_NET__TCP_LISTEN || nif == nullptr) {
       continue;
     }
 
@@ -1328,6 +1386,31 @@ bool pbl_net__tcp_tick(struct pbl_net__if *nif) {
   }
 
   return armed;
+}
+
+void pbl_net__tcp_keepalive_tick(void) {
+  uint64_t now = prv_now();
+
+  for (size_t i = 0U; i < PBL_ARRAY_SIZE(pbl_net__tcp_conns); i++) {
+    struct pbl_net__tcp_conn *c = &pbl_net__tcp_conns[i];
+    struct pbl_net__if *nif = prv_if(c);
+
+    if (c->state > PBL_NET__TCP_LISTEN && nif != nullptr && c->ka_at != 0U && now >= c->ka_at) {
+      prv_ka_expired(nif, c);
+    }
+  }
+}
+
+void pbl_net__tcp_addr_gone(const struct pbl_net_sockaddr *addr) {
+  for (size_t i = 0U; i < PBL_ARRAY_SIZE(pbl_net__tcp_conns); i++) {
+    struct pbl_net__tcp_conn *c = &pbl_net__tcp_conns[i];
+
+    // Nothing is sent: it would not go from the address
+    if (c->state > PBL_NET__TCP_LISTEN && c->family == addr->family &&
+        prv_addr_eq(&c->local, addr)) {
+      prv_finish(c, -ECONNABORTED);
+    }
+  }
 }
 
 void pbl_net__tcp_reset(void) {
@@ -1404,7 +1487,7 @@ static bool prv_port_used(uint8_t family, uint16_t port) {
   return false;
 }
 
-int pbl_net__tcp_bind(struct pbl_net__if *nif, int conn, const struct pbl_net_sockaddr *addr) {
+int pbl_net__tcp_bind(int conn, const struct pbl_net_sockaddr *addr) {
   struct pbl_net__tcp_conn *c = prv_conn(conn);
   uint16_t port = addr->port;
 
@@ -1416,10 +1499,7 @@ int pbl_net__tcp_bind(struct pbl_net__if *nif, int conn, const struct pbl_net_so
     return -EINVAL;
   }
 
-  if (!prv_addr_any(addr) &&
-      (addr->family == PBL_NET_IPV4
-           ? !nif->ipv4_set || memcmp(addr->ipv4.b, nif->ipv4_addr.b, 4U) != 0
-           : pbl_net__ipv6_find_addr(nif, &addr->ipv6) == nullptr)) {
+  if (!prv_addr_any(addr) && pbl_net__owner(addr) == nullptr) {
     return -EADDRNOTAVAIL;
   }
 
@@ -1451,7 +1531,7 @@ int pbl_net__tcp_bind(struct pbl_net__if *nif, int conn, const struct pbl_net_so
   return 0;
 }
 
-int pbl_net__tcp_listen(struct pbl_net__if *nif, int conn, int backlog) {
+int pbl_net__tcp_listen(int conn, int backlog) {
   struct pbl_net__tcp_conn *c = prv_conn(conn);
   int ret;
 
@@ -1464,7 +1544,7 @@ int pbl_net__tcp_listen(struct pbl_net__if *nif, int conn, int backlog) {
   }
 
   if (c->local.port == 0U) {
-    ret = pbl_net__tcp_bind(nif, conn, &(struct pbl_net_sockaddr){.family = c->family});
+    ret = pbl_net__tcp_bind(conn, &(struct pbl_net_sockaddr){.family = c->family});
     if (ret != 0) {
       return ret;
     }
@@ -1493,8 +1573,9 @@ int pbl_net__tcp_accept(int conn, int fd, struct pbl_net_sockaddr *from) {
   return -EAGAIN;
 }
 
-int pbl_net__tcp_connect(struct pbl_net__if *nif, int conn, const struct pbl_net_sockaddr *addr) {
+int pbl_net__tcp_connect(int conn, const struct pbl_net_sockaddr *addr) {
   struct pbl_net__tcp_conn *c = prv_conn(conn);
+  struct pbl_net__if *nif;
   struct pbl_net_sockaddr local;
   int ret;
 
@@ -1507,10 +1588,19 @@ int pbl_net__tcp_connect(struct pbl_net__if *nif, int conn, const struct pbl_net
   if (addr->family != c->family) {
     return -EAFNOSUPPORT;
   }
-  if (addr->port == 0U || prv_addr_any(addr) ||
-      (addr->family == PBL_NET_IPV4 ? addr->ipv4.b[0] >= 224U || addr->ipv4.b[0] == 127U ||
-                                          pbl_net__ipv4_is_broadcast(nif, &addr->ipv4)
-                                    : pbl_net__ipv6_is_mcast(&addr->ipv6))) {
+  if (addr->port == 0U || prv_addr_any(addr)) {
+    return -EINVAL;
+  }
+  nif = c->if_bound ? pbl_net__if_get(c->ifindex) : pbl_net__route(addr);
+  if (nif == nullptr) {
+    return -EADDRNOTAVAIL;
+  }
+  if (pbl_net__is_loopback(addr) && !nif->loopback) {
+    return -EINVAL;
+  }
+  if (addr->family == PBL_NET_IPV4
+          ? addr->ipv4.b[0] >= 224U || pbl_net__ipv4_is_broadcast(nif, &addr->ipv4)
+          : pbl_net__ipv6_is_mcast(&addr->ipv6)) {
     return -EINVAL;
   }
   if (!nif->link_up) {
@@ -1518,12 +1608,16 @@ int pbl_net__tcp_connect(struct pbl_net__if *nif, int conn, const struct pbl_net
   }
 
   local = c->local;
-  if (addr->family == PBL_NET_IPV4) {
+  if (!prv_addr_any(&local)) {
+    if (!pbl_net__if_sends_from(nif, &local)) {
+      return -EADDRNOTAVAIL;
+    }
+  } else if (addr->family == PBL_NET_IPV4) {
     if (!nif->ipv4_set) {
       return -EADDRNOTAVAIL;
     }
-    local.ipv4 = nif->ipv4_addr;
-  } else if (prv_addr_any(&local)) {
+    local.ipv4 = *pbl_net__ipv4_src(nif, &addr->ipv4);
+  } else {
     ret = pbl_net__ipv6_select_src(nif, &addr->ipv6, &local.ipv6);
     if (ret != 0) {
       return ret;
@@ -1531,7 +1625,7 @@ int pbl_net__tcp_connect(struct pbl_net__if *nif, int conn, const struct pbl_net
   }
 
   if (c->local.port == 0U) {
-    ret = pbl_net__tcp_bind(nif, conn, &(struct pbl_net_sockaddr){.family = c->family});
+    ret = pbl_net__tcp_bind(conn, &(struct pbl_net_sockaddr){.family = c->family});
     if (ret != 0) {
       return ret;
     }
@@ -1570,8 +1664,9 @@ int pbl_net__tcp_status(int conn) {
   return 0;
 }
 
-int pbl_net__tcp_send(struct pbl_net__if *nif, int conn, const void *data, size_t len) {
+int pbl_net__tcp_send(int conn, const void *data, size_t len) {
   struct pbl_net__tcp_conn *c = prv_conn(conn);
+  struct pbl_net__if *nif = prv_if(c);
   size_t room = sizeof(c->tx) - c->tx_len;
   size_t at, first;
 
@@ -1601,8 +1696,9 @@ int pbl_net__tcp_send(struct pbl_net__if *nif, int conn, const void *data, size_
   return (int)len;
 }
 
-int pbl_net__tcp_recv(struct pbl_net__if *nif, int conn, void *buf, size_t len) {
+int pbl_net__tcp_recv(int conn, void *buf, size_t len) {
   struct pbl_net__tcp_conn *c = prv_conn(conn);
+  struct pbl_net__if *nif = prv_if(c);
   uint32_t before = SEQ_GT(c->rcv_adv, c->rcv_nxt) ? c->rcv_adv - c->rcv_nxt : 0U;
   size_t first;
 
@@ -1639,8 +1735,9 @@ int pbl_net__tcp_recv(struct pbl_net__if *nif, int conn, void *buf, size_t len) 
   return (int)len;
 }
 
-int pbl_net__tcp_shutdown(struct pbl_net__if *nif, int conn) {
+int pbl_net__tcp_shutdown(int conn) {
   struct pbl_net__tcp_conn *c = prv_conn(conn);
+  struct pbl_net__if *nif = prv_if(c);
 
   if (c->state < PBL_NET__TCP_SYN_SENT) {
     return c->err != 0 ? c->err : -ENOTCONN;
@@ -1654,8 +1751,9 @@ int pbl_net__tcp_shutdown(struct pbl_net__if *nif, int conn) {
   return 0;
 }
 
-void pbl_net__tcp_close(struct pbl_net__if *nif, int conn) {
+void pbl_net__tcp_close(int conn) {
   struct pbl_net__tcp_conn *c = prv_conn(conn);
+  struct pbl_net__if *nif = prv_if(c);
 
   c->fd = -1;
 
@@ -1667,7 +1765,7 @@ void pbl_net__tcp_close(struct pbl_net__if *nif, int conn) {
 
         if (child->state != PBL_NET__TCP_FREE && child->listener == conn) {
           child->listener = -1;
-          prv_abort(nif, child, -ECONNRESET);
+          prv_abort(prv_if(child), child, -ECONNRESET);
         }
       }
       prv_free(c);
@@ -1696,6 +1794,93 @@ void pbl_net__tcp_close(struct pbl_net__if *nif, int conn) {
   if (c->state == PBL_NET__TCP_FIN_WAIT_2) {
     prv_arm(&c->timewait_at, FIN_WAIT_MS);
   }
+}
+
+int pbl_net__tcp_bind_to_if(int conn, uint8_t ifindex) {
+  struct pbl_net__tcp_conn *c = prv_conn(conn);
+
+  if (c->state != PBL_NET__TCP_CLOSED || c->err != 0) {
+    return -EISCONN;
+  }
+
+  c->ifindex = ifindex;
+  c->if_bound = ifindex != 0U;
+
+  return 0;
+}
+
+void pbl_net__tcp_set_keepalive(int conn, const struct pbl_net_keepalive *ka) {
+  struct pbl_net__tcp_conn *c = prv_conn(conn);
+
+  c->ka_idle_s = ka != nullptr ? ka->idle_s : 0U;
+  c->ka_interval_s = ka != nullptr ? ka->interval_s : 0U;
+  c->ka_count = ka != nullptr ? ka->count : 0U;
+  c->ka_at = 0U;
+  if (c->state > PBL_NET__TCP_LISTEN) {
+    prv_ka_arm(c);
+  }
+}
+
+void pbl_net__tcp_pmtu(struct pbl_net__if *nif, const struct pbl_net_sockaddr *local,
+                       const struct pbl_net_sockaddr *remote, uint32_t seq, uint32_t mtu) {
+  for (size_t i = 0U; i < PBL_ARRAY_SIZE(pbl_net__tcp_conns); i++) {
+    struct pbl_net__tcp_conn *c = &pbl_net__tcp_conns[i];
+    uint16_t mss;
+
+    if (c->state <= PBL_NET__TCP_LISTEN || c->ifindex != nif->index ||
+        c->local.port != local->port || c->remote.port != remote->port ||
+        !prv_addr_eq(&c->local, local) || !prv_addr_eq(&c->remote, remote)) {
+      continue;
+    }
+
+    // Only for what is in flight, which someone off the path does not know (RFC 5927)
+    if (SEQ_LT(seq, c->snd_una) || SEQ_GEQ(seq, c->snd_max)) {
+      return;
+    }
+
+    // What was lost goes again in smaller segments, the congestion window as it was. Also when
+    // another connection had lowered the path already.
+    (void)pbl_net__pmtu_update(nif, remote, mtu);
+    mss = prv_path_mss(nif, remote);
+    if (mss < c->mss) {
+      c->mss = mss;
+      if (prv_synchronized(c)) {
+        c->snd_nxt = c->snd_una;
+        prv_output(nif, c);
+      }
+    }
+    return;
+  }
+}
+
+uint8_t pbl_net__tcp_poll(int conn) {
+  const struct pbl_net__tcp_conn *c = prv_conn(conn);
+  uint8_t ev = 0U;
+
+  if (c->state == PBL_NET__TCP_LISTEN) {
+    for (size_t i = 0U; i < PBL_ARRAY_SIZE(pbl_net__tcp_conns); i++) {
+      const struct pbl_net__tcp_conn *child = &pbl_net__tcp_conns[i];
+
+      if (child->state != PBL_NET__TCP_FREE && child->listener == conn && prv_synchronized(child)) {
+        return PBL_NET_POLLIN;
+      }
+    }
+    return 0U;
+  }
+
+  if (c->rx_len != 0U || c->fin_received || c->err != 0) {
+    ev |= PBL_NET_POLLIN;
+  }
+  if (c->err != 0) {
+    ev |= PBL_NET_POLLERR | PBL_NET_POLLHUP;
+  } else if (c->state == PBL_NET__TCP_CLOSED) {
+    ev |= PBL_NET_POLLHUP;
+  } else if ((c->state == PBL_NET__TCP_ESTABLISHED || c->state == PBL_NET__TCP_CLOSE_WAIT) &&
+             !c->fin_queued && c->tx_len < sizeof(c->tx)) {
+    ev |= PBL_NET_POLLOUT;
+  }
+
+  return ev;
 }
 
 int pbl_net__tcp_peer(int conn, struct pbl_net_sockaddr *addr) {

@@ -6,4 +6,4 @@ type: struct pbl_can
 include: pbl/drivers/can.h
 driver-include: pbl/drivers/can/driver.h
 roles:
-  can_bus:
+  can_bus: CAN_BUS

@@ -8,7 +8,7 @@
 //! @file
 //! The session with the Apple Media Service of the phone: it registers for the
 //! player, the queue and the track with the AMS client, and is the music server the music
-//! service controls the phone through. KernelMain only.
+//! service controls the phone through. Main only.
 
 //! Starts a session on the connection of the phone: looks for the service, and subscribes to
 //! it when the phone has it.

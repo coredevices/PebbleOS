@@ -1,0 +1,13 @@
+# SPDX-FileCopyrightText: 2026 Google LLC
+# SPDX-License-Identifier: Apache-2.0
+
+compatible: raspberrypi,rp2350-dma
+config: DMA_RP2350
+class: dma
+define: PBL_DMA_RP2350_DEFINE
+args:
+  - name: true
+  - reg: 0
+  - irq: 0
+  - reset: 0
+  - prop: dma-channels

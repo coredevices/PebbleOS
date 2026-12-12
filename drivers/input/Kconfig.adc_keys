@@ -7,6 +7,7 @@ config INPUT_ADC_KEYS
     depends on DT_HAS_ADC_KEYS_IRQ_ENABLED
     depends on INPUT
     select ADC
+    select PINCTRL
     select GPIO
     select KERNEL_SYS_WORKQ
     help

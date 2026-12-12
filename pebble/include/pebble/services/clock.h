@@ -96,7 +96,7 @@ void clock_init(void);
 /** @brief Load the DST period before the stored one. Needs the timezone database. */
 void clock_init_prev_dst(void);
 
-#ifndef CONFIG_RECOVERY_FW
+#ifdef CONFIG_SERVICE_NOTIFICATIONS
 /**
  * @ingroup services_clock
  * @brief Arm the hourly chime.

@@ -1,0 +1,15 @@
+# SPDX-FileCopyrightText: 2026 Core Devices LLC
+# SPDX-License-Identifier: Apache-2.0
+
+config SERVICE_VIBES
+    bool "Vibes"
+    help
+      Vibe scores / intensity service.
+
+if SERVICE_VIBES
+
+module = SERVICE_VIBES
+module-str = Vibes
+source "subsys/logging/Kconfig.template.log_level"
+
+endif

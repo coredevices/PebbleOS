@@ -1,0 +1,5 @@
+description: A web server on ports 80 (HTTP) and 443 (HTTPS), over IPv4 and IPv6
+expect:
+  - 'net: serving HTTP on port 80 and HTTPS on port 443'
+roles: [ethernet]
+integration: [stm32h747i_disco/m7/eth]

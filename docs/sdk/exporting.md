@@ -1,20 +1,20 @@
 # Exporting a function
 
 Exporting a function makes it callable from third-party apps. The function
-lives in `pebble/applib/`, and three things must change together; the firmware
+lives in `pebble/src/applib/`, and three things must change together; the firmware
 build alone does not surface it to apps:
 
 1. **Implement the applib wrapper and syscall** — add the function to the
-   appropriate `pebble/applib/.../<area>.c/.h`, declare the `sys_*` syscall in
-   `pebble/syscall/syscall.h`, and define it with `PBL_SYSCALL` (see
+   appropriate `pebble/src/applib/.../<area>.c/.h`, declare the `sys_*` syscall in
+   `pebble/include/pebble/syscall/syscall.h`, and define it with `PBL_SYSCALL` (see
    [](#defining-the-syscall)), either in the matching
-   `pebble/syscall/<area>_syscalls.c` or alongside the implementation it
+   `pebble/src/syscall/<area>_syscalls.c` or alongside the implementation it
    wraps.
 2. **Register the symbol** in
-   `tools/generate_native_sdk/exported_symbols.json` under the matching
+   `pebble/tools/generate_native_sdk/exported_symbols.json` under the matching
    group, with an `addedRevision` matching the new SDK revision.
 3. **Bump the SDK revision** in
-   `pebble/process_management/pebble_process_info.h`: increment
+   `pebble/include/pebble/process_management/pebble_process_info.h`: increment
    `PROCESS_INFO_CURRENT_SDK_VERSION_MINOR` and add a comment line above the
    `#define` following the existing pattern, e.g. `// sdk.major:0x5
 .minor:0x66 -- <description> (rev 105)`. The `rev` number in the comment
@@ -64,7 +64,7 @@ no kind covers, such as whether a session belongs to the caller, go in the
 body, which gets `bool from_user`: true for a checked call from unprivileged
 code.
 
-The syscalls listed in `pebble/syscall/legacy_syscalls.txt` predate
+The syscalls listed in `pebble/src/syscall/legacy_syscalls.txt` predate
 `PBL_SYSCALL` and still check their arguments by hand with
 `DEFINE_SYSCALL`. The firmware build rejects any other syscall defined that
 way; a converted syscall must also be removed from the list.
@@ -95,7 +95,7 @@ Each exported symbol has a `type` of `function`, `define`, `type`,
 A `group` nests further `exports` under a `name`. Functions support
 additional flags (`internal`, `removed`, `deprecated`, `appOnly`,
 `workerOnly`, `implName`, `skipDefinition`) — see existing entries and
-`tools/generate_native_sdk/exports.py` for their meaning.
+`pebble/tools/generate_native_sdk/exports.py` for their meaning.
 
 A `define` whose value depends on the platform cannot be copied from the
 firmware, which only has the value of the platform it is built for, while the
@@ -110,6 +110,11 @@ instead, by the defines an app is built with:
 - `runtimeFeature`, with `selectedBy`, names the `PlatformFeature` a
   flexible binary asks the watch for when the define is not given
   ({doc}`platforms`).
+- `rejectedBy` and `runtimeCall`, with `selectedBy`, are for a macro that
+  one of two defines decides, as `PBL_ROUND` and `PBL_RECT` do
+  `PBL_IF_ROUND_ELSE`: `rejectedBy` names the define that picks the second
+  argument, and a binary built with neither evaluates `runtimeCall`.
+  `PBL_COLOR` and `PBL_BW` decide `PBL_IF_COLOR_ELSE` the same way.
 
 The generator fails if either gives the build's platform something else
 than its firmware has. Headers of the frozen platforms keep the plain

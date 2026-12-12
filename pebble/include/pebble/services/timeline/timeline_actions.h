@@ -3,7 +3,7 @@
 
 #pragma once
 
-#include <applib/ui/action_menu_window_private.h>
+#include <pebble/applib/ui/action_menu_window_private.h>
 #include <pebble/services/notifications/notification_types.h>
 #include <pebble/services/timeline/item.h>
 
@@ -118,7 +118,7 @@ typedef void (*ActionCompleteCallback)(bool succeeded, void *cb_data);
 /**
  * @brief Invoke the dismiss action of several notifications and reminders.
  *
- * Dismisses one item per KernelMain callback so the event queue drains in between; ANCS dismissals
+ * Dismisses one item per Main callback so the event queue drains in between; ANCS dismissals
  * after the first use bulk mode. Failures are ignored as long as one dismissal succeeds.
  *
  * @param notif_list Items to dismiss; copied.

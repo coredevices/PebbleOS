@@ -125,12 +125,6 @@ config LINKER_MAP
 
 endmenu
 
-config BOARD_DISPLAY_CORNERS
-    bool
-    help
-      The board's glass hides the corners of the display, as given by
-      BOARD_DISPLAY_CORNERS in its sources.
-
 config BOARD_PARTITIONS_DT
     bool
     default DT_HAS_FIXED_PARTITIONS_ENABLED
@@ -175,19 +169,6 @@ config BOARD_TARGET
     help
       Board the image is built for, with its revision, core and variant,
       as BOARD[@REVISION][/CORE][/VARIANT]: e.g. nrf54l15dk/cpuapp.
-
-config BOARD_HEADER
-    string
-    default "$(BOARD)/$(BOARD).h"
-    help
-      Header of the board, relative to boards/. pbl/board.h includes it.
-
-config RESOURCES_BOARD
-    string
-    help
-      Board whose resource maps (resources/*/<board>/resource_map.json)
-      the firmware uses, for boards that share another board's. Empty to
-      use the board's own.
 
 config SRAM_BASE
     hex

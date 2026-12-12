@@ -31,6 +31,7 @@ passkey with the host.
 | --- | --- |
 | `pbl_bt_link_listener_register()` | Adds a taker of the events: a client, or the application |
 | `pbl_bt_link_start()` | Takes connections, and goes back to a peer |
+| `pbl_bt_link_stop()` | Takes no connections, and disconnects from every peer |
 | `pbl_bt_link_set_discoverable()` | Lets peers find the device and pair with it over Classic, for a while, or not |
 | `pbl_bt_link_connect()`, `pbl_bt_link_disconnect()` | Connect to the peer to go back to, or to a given one, and have the clients connect their services; disconnect from a peer, or from all |
 | `pbl_bt_link_client_ready()`, `pbl_bt_link_client_failed()` | A client that gates tells that its service is connected over a link, or could not be |
@@ -222,15 +223,15 @@ With `CONFIG_BT_LINK_SHELL`:
 
 ## Tests
 
-`tests/subsys/bluetooth/test_link.c` checks the links against a host that
+`tests/unit/subsys/bluetooth/test_link.c` checks the links against a host that
 takes two: which link an event is about, listening only while there is room,
 going back to a peer that was lost, that ended the link or that does not
 answer, while the other stays, who gets a place, a link that cannot be
 encrypted, for either reason, the peer that is kept as the last one, sniff
 mode link by link with the clients that hold it off, and the time the device
 is discoverable for.
-`tests/subsys/bluetooth/test_link_reconnect.c` checks the sequences of
+`tests/unit/subsys/bluetooth/test_link_reconnect.c` checks the sequences of
 attempts by themselves: the delays and the number of attempts, and each order
 in which a page, a link and a service may fail or come up.
-`tests/subsys/bluetooth/test_link_peer.c` checks which peer is gone back to:
+`tests/unit/subsys/bluetooth/test_link_peer.c` checks which peer is gone back to:
 the last one first, the first link key otherwise, across a restart.

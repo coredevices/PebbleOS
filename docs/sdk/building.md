@@ -5,7 +5,7 @@ headers, so it always matches the firmware it is built with.
 
 ## The generator
 
-The generator (`tools/generate_native_sdk/generate_pebble_native_sdk_files.py`)
+The generator (`pebble/tools/generate_native_sdk/generate_pebble_native_sdk_files.py`)
 runs automatically as part of the firmware build (normal variant only — PRF
 and test builds skip it). It exports the white-listed functions, `typedef`s
 and `#define`s from the firmware tree and produces the files needed to build
@@ -42,13 +42,13 @@ pbl configure --board $BOARD
 pbl build sdk
 ```
 
-`tools/cmake/sdk.py` copies the common files from `sdk/` into
-`build/sdk/common/` — the app project templates under `sdk/defaults/`, and
+`pebble/tools/cmake/sdk.py` copies the common files from `pebble/sdk/` into
+`build/sdk/common/` — the app project templates under `pebble/sdk/defaults/`, and
 the tools and resource pipeline the app build shares with the firmware —
-and the CMake package apps are built with, `sdk/cmake/`, into
-`build/sdk/cmake/` ({doc}`app_build`). It also bundles `sdk/waftools/` into
+and the CMake package apps are built with, `pebble/sdk/cmake/`, into
+`build/sdk/cmake/` ({doc}`app_build`). It also bundles `pebble/sdk/waftools/` into
 the deprecated `waf` binary older projects build with. That waf is the only
-one left in the tree: everything it needs lives under `sdk/`, and it is
+one left in the tree: everything it needs lives under `pebble/sdk/`, and it is
 built out of tree, so packaging leaves the checkout untouched.
 
 It also writes `build/sdk/<platform>/platform.json`, the description of the
@@ -72,7 +72,7 @@ A released SDK holds every platform. {doc}`../pbl/sdk` builds it:
 pbl sdk $VERSION --frozen $FROZEN --tarball
 ```
 
-Each platform is built on the board `sdk/platforms.yml` gives it. For each
+Each platform is built on the board `pebble/sdk/platforms.yml` gives it. For each
 of them the command configures a build of the SDK shell firmware for the
 platform and builds two targets:
 
@@ -101,7 +101,7 @@ tool launches each platform as the firmware describes it:
 - `audio`: whether the machine takes an `audiodev`.
 
 The headers and the library of the ABI have to come out the same from every
-platform, and the command stops if they do not. It then adds the frozen platforms, whose headers `tools/build_sdk.py`
+platform, and the command stops if they do not. It then adds the frozen platforms, whose headers `pebble/tools/build_sdk.py`
 generates at the SDK revision each was frozen at, and whose `libpebble.a`
 and emulator come from the directory given with `--frozen`, as they are the
 ones those platforms were frozen with. The result is `build-sdk/sdk-core/`:
@@ -117,5 +117,5 @@ sdk-core/
     <frozen platform>/     include/, lib/, qemu/
 ```
 
-Both app builds read `package.json` through `sdk/tools/pebble_project.py`;
-the CMake build's steps are `sdk/tools/pebble_build.py`.
+Both app builds read `package.json` through `pebble/sdk/tools/pebble_project.py`;
+the CMake build's steps are `pebble/sdk/tools/pebble_build.py`.

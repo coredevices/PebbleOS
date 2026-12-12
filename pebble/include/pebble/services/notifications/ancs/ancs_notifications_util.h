@@ -8,7 +8,7 @@
 
 #include <pbl/bluetooth/ancs.h>
 
-#include <applib/graphics/gtypes.h>
+#include <pebble/applib/graphics/gtypes.h>
 
 /**
  * @defgroup services_notifications_ancs_ancs_notifications_util ANCS utilities

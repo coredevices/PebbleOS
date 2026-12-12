@@ -1,0 +1,21 @@
+# SPDX-FileCopyrightText: 2026 Google LLC
+# SPDX-License-Identifier: Apache-2.0
+
+compatible: arm,pl022
+config: SPI_PL022
+class: spi
+define: PBL_SPI_PL022_DEFINE
+args:
+  - name: true
+  - reg: 0
+  - irq: 0
+  - clock: sspclk
+  - pinctrl: default
+    optional: true
+  - reset: 0
+    default: "{}"
+  - dma: tx
+    optional: true
+  - gpio: cs
+    all: true
+    optional: true

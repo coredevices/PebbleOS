@@ -48,6 +48,8 @@ class DeviceConfig:
     ble_controller: str = None
     power_supply: object = None
     main_build: object = None
+    #: The test session's hooks (:mod:`harness.hooks`).
+    hook: object = None
 
 
 class DeviceAdapter(ABC):
@@ -224,15 +226,10 @@ class DeviceAdapter(ABC):
         raise Unsupported(f"the {self.type} device cannot be wiped")
 
     def confirm_pairing(self):
-        """Accept a pairing request shown on the watch (Up)."""
-        if not self.has(Capability.PROMPT):
-            logger.warning("confirm the pairing on the watch: press Up")
-            return
-        from harness.helpers.pairing import CONFIRM, WatchPairing
-
-        pairing = WatchPairing(self)
-        pairing.wait(CONFIRM)
-        pairing.confirm()
+        """Accept a pairing request shown on the device."""
+        hook = self.config.hook
+        if hook is None or not hook.pytest_pbl_confirm_pairing(device=self):
+            logger.warning("confirm the pairing on the device")
 
     def reset(self):
         """Restart the firmware, and wait until it answers again."""
@@ -290,13 +287,16 @@ class DeviceAdapter(ABC):
                         WatchVersion,
                         timeout=5,
                     )
-                return
+                break
             except Exception as e:  # noqa: BLE001
                 last_error = e
                 time.sleep(0.5)
-        raise WatchTimeout(
-            f"the firmware did not answer within {timeout}s ({last_error})"
-        )
+        else:
+            raise WatchTimeout(
+                f"the firmware did not answer within {timeout}s ({last_error})"
+            )
+        if self.config.hook is not None:
+            self.config.hook.pytest_pbl_device_ready(device=self)
 
     def initialize_log_files(self, test_name):
         header = f"==== Test {test_name} started at {datetime.now().astimezone()} ===="

@@ -1,0 +1,7 @@
+# SPDX-FileCopyrightText: 2026 Core Devices LLC
+# SPDX-License-Identifier: Apache-2.0
+
+config SERVICE_IMAGING_ENDPOINT
+    bool "Imaging endpoint"
+    help
+      The imaging endpoint, for the phone to send images.

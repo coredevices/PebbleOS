@@ -15,14 +15,14 @@
  * @brief @ref drivers_dma controller made of the DMAMUX1 request router and the DMA1 and DMA2
  * controllers behind it.
  *
- * Channels are the request lines of DMAMUX1, from the reference manual, as consumers name them
- * in the devicetree. The first slave configuration of a request binds it to a free stream of
- * DMA1 or DMA2, which it keeps; there are 16. The configuration of a channel is a mask of
+ * Consumers name the request lines of DMAMUX1, from the reference manual, in the devicetree. The
+ * first slave configuration of a request binds it to a free stream of DMA1 or DMA2, which it
+ * keeps; there are 16, and the class keeps state for them alone. The configuration is a mask of
  * stream configuration bits: the priority, @c DMA_SCR_PL_MASK, and the bufferable transfers the
  * USARTs need, @c DMA_SCR_TRBUFF.
  *
  * @code{.c}
- * static const struct pbl_dma_chan s_rx = PBL_DMA_CHAN(&s_dmamux1, 41, 41, DMA_SCR_TRBUFF);
+ * static const struct pbl_dma_chan s_rx = PBL_DMA_CHAN(&s_dmamux1, 0, 41, DMA_SCR_TRBUFF);
  * @endcode
  *
  * Each stream has its own interrupt line: the controller connects them all, with priority
@@ -97,7 +97,7 @@ void pbl_dma_stm32h7_irq_handler(const struct pbl_dma_stm32h7_stream_irq *irq);
  */
 #define PBL_DMA_STM32H7_DEFINE(sym, _name, _mux, _dma1, _dma2, _clk1, _clk2, _i0, _i1, _i2, _i3,  \
                                _i4, _i5, _i6, _i7, _i8, _i9, _i10, _i11, _i12, _i13, _i14, _i15)  \
-  PBL_DMA_CONTROLLER_STATE_DEFINE(sym, PBL_DMA_STM32H7_NUM_REQUESTS);                             \
+  PBL_DMA_CONTROLLER_STATE_DEFINE(sym, PBL_DMA_STM32H7_NUM_STREAMS);                              \
   static struct pbl_dma_stm32h7_stream sym##_streams[PBL_DMA_STM32H7_NUM_STREAMS];                \
   PBL_DEVICE_INSTANCE(sym, struct pbl_dma_stm32h7, struct pbl_dma_controller, ctrl){              \
     .ctrl =                                                                                       \

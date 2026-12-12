@@ -11,11 +11,11 @@ from pblconsole.link import FRAME_MTU, ConsoleLink, encode_frame
 STREAM = (
     b"I - 10:00:03.291 a.c:1> one\r\n"
     + encode_frame(b"P", 0, bytes(range(256)) + bytes(FRAME_MTU - 256))
-    + b"pebble> "
+    + b"pbl> "
     + b"\r\x1b[KI - 10:00:03.292 :0> NL:8d44 4\r\n"
     + encode_frame(b"A", 0, b"\x05")
-    + b"pebble> hel"
-    + b"\r\x1b[KW - 10:00:03.293 b.c:2> two\r\npebble> hel"
+    + b"pbl> hel"
+    + b"\r\x1b[KW - 10:00:03.293 b.c:2> two\r\npbl> hel"
     + encode_frame(b"P", 0, b"\x01abc")
     + b"p\r\nCommands:\r\npebble> "
 )

@@ -43,3 +43,20 @@ is a build error, as is a priority out of range. Drivers, the system timers
 included, default to priority 0, but on the nRF52 to 1, so that the NimBLE
 radio at 0 preempts every other interrupt. An enabled line nobody
 connected lands in `arch_irq_spurious()`, which asserts.
+
+On SoCs whose flash is slow, a time-critical interrupt may run from RAM, which
+may improve the overall speed and response of the system. Its line is bound
+with `PBL_IRQ_CONNECT_RAM()`, `PBL_IRQ_CONNECT_NUM_RAM()` or
+`PBL_IRQ_DIRECT_RAM()`, and its ISR, with the functions it calls, is marked
+`PBL_IRQ_RAM`:
+
+```c
+PBL_IRQ_RAM static void prv_isr(void *arg) {
+  ...
+}
+
+PBL_IRQ_CONNECT_RAM(ADC, 0, prv_isr, &s_adc, 0);
+```
+
+What binds such a line selects `CONFIG_RAMFUNC`, as a driver does in its
+Kconfig option; binding one without it fails to build.

@@ -1,0 +1,47 @@
+# SPDX-FileCopyrightText: 2026 Core Devices LLC
+# SPDX-License-Identifier: (GPL-2.0-only OR BSD-2-Clause)
+%YAML 1.2
+---
+$id: http://devicetree.org/schemas/timer/qorvo,pac55723-gptimer.yaml#
+$schema: http://devicetree.org/meta-schemas/core.yaml#
+
+title: Qorvo PAC55723 general-purpose timer
+
+maintainers:
+  - Gerard Marull-Paretas <gerard@teslabs.com>
+
+description: |
+  A 24-bit timer counting down from a reload value, with a clock divider by
+  powers of two and an interrupt at zero.
+
+properties:
+  compatible:
+    const: qorvo,pac55723-gptimer
+
+  reg:
+    maxItems: 1
+
+  interrupts:
+    maxItems: 1
+
+  clocks:
+    maxItems: 1
+
+required:
+  - compatible
+  - reg
+  - interrupts
+  - clocks
+
+additionalProperties: false
+
+examples:
+  - |
+    #include <dt-bindings/clock/qorvo,pac55723-scc.h>
+
+    timer@400b0000 {
+        compatible = "qorvo,pac55723-gptimer";
+        reg = <0x400b0000 0x10000>;
+        interrupts = <28>;
+        clocks = <&scc PAC55723_SCC_CLK_PCLK>;
+    };

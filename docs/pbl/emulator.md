@@ -8,10 +8,8 @@ On QEMU, screenshots go through the socket monitor and touches through the
 QMP socket, on the emulated touch controller's input path. The native
 simulator has neither: both go over the Pebble protocol, in a session on its
 console port, to the firmware's screenshot and remote input endpoints. That
-port serves one client at a time, so they fail there while a feed holds it.
-
-Feeds open their session on the console port too, on both. On QEMU that is
-the port {doc}`console` attaches to, so a feed needs it detached.
+port serves one client at a time, so they fail there while {doc}`feed`
+holds it.
 
 ## Screenshots
 
@@ -61,38 +59,4 @@ hardware, which serves one host client at a time: it cannot play while the
 `pebble` tool is connected.
 
 ```{pbl-command} emulator mic
-```
-
-## Phone data
-
-Write into the running emulator what the phone app would, over the Pebble
-protocol port, so features that depend on the phone can be exercised
-without one. Each kind of data is a subcommand:
-
-```shell
-pbl emulator feed weather                         # a forecast for a few built-in cities
-pbl emulator feed weather Tokyo Sydney --seed 3   # a subset; the first is the current location
-pbl emulator feed weather --minor 5               # records as older phone apps write them
-pbl emulator feed weather --clear                 # remove every location
-pbl emulator feed music                           # a player and playlist; keeps serving until Ctrl-C
-pbl emulator feed music --title "Demo" --paused   # a single track of your own
-pbl emulator feed calendar                        # a day of events around now
-pbl emulator feed calendar --title "Dentist" --start 15 --location "Downtown"
-pbl emulator feed calendar --clear                # remove every pin
-pbl emulator feed notifications                   # a few messages from two senders
-pbl emulator feed notifications --sender Anna --body "Lunch?" --app WhatsApp
-pbl emulator feed notifications --clear           # remove every notification
-```
-
-`pbl emulator feed <feed> --help` lists a feed's own options. A feed that
-writes a database, like weather, exits once the data is stored. One that
-stands in for the phone, like music, keeps running: it acts on the watch's
-controls, advances playback and draws album art when asked (album art is
-off by default, under Settings > Music). The emulator's port serves one
-host client at a time, so run one such feed at once.
-
-The feeds live in `tools/libs/pbl-cli/pbl/feeds/`, one module per kind of
-data; {doc}`extending` shows how to add one.
-
-```{pbl-command} emulator feed
 ```

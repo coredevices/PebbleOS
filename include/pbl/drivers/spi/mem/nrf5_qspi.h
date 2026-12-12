@@ -9,7 +9,7 @@
 #include <pbl/drivers/spi/mem/driver.h>
 #include <pbl/kernel/irq.h>
 #include <pbl/kernel/sem.h>
-#include <pbl/soc/nrf/psel.h>
+#include <pbl/soc/nordic/psel.h>
 
 /**
  * @defgroup drivers_spi_mem_nrf5_qspi nRF5 QSPI

@@ -7,6 +7,7 @@ from .core import (
     RunnerError,
     UnsupportedOperation,
 )
+from .jlink import JLinkRunner
 from .native import NativeRunner
 from .nrfutil import NrfUtilRunner
 from .openocd import OpenOcdRunner
@@ -35,6 +36,7 @@ RUNNERS = {
         SfToolRunner,
         NrfUtilRunner,
         ProbeRsRunner,
+        JLinkRunner,
         QemuRunner,
         NativeRunner,
         WasmRunner,

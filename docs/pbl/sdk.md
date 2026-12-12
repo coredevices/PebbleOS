@@ -9,7 +9,7 @@ pbl sdk 4.44 --frozen ../sdk-core/pebble --tarball
 ```
 
 Where `pbl build sdk` packages the SDK of the one platform a build is
-configured for, this builds each platform on the board `sdk/platforms.yml`
+configured for, this builds each platform on the board `pebble/sdk/platforms.yml`
 gives it, in a build directory of its own under `build-sdk/`, and
 puts the results together in `build-sdk/sdk-core/`. {doc}`../sdk/building`
 describes what it is made of.

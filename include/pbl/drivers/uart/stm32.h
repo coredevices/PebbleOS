@@ -18,10 +18,12 @@
  * @ingroup drivers_uart
  * @brief @ref drivers_uart driver for the STM32H7 USART and UART.
  *
- * Bytes are sent polled, with the FIFOs off. Received bytes come from the receive interrupt or,
- * with a receive DMA channel, from a cyclic transfer into a receive buffer, drained when the line
- * goes idle and at each half of the buffer. The baud rate comes from the kernel clock of the port.
- * An instance connects its interrupt itself, with priority @c CONFIG_UART_STM32_IRQ_PRIO:
+ * The FIFOs are on. Bytes are sent from the transmit buffer by the transmit FIFO
+ * threshold interrupt, which refills the FIFO each time it is half empty. Received bytes come from
+ * the receive interrupt or, with a receive DMA channel, from a cyclic transfer into a receive
+ * buffer, drained when the line goes idle and at each half of the buffer. The baud rate comes from
+ * the kernel clock of the port. An instance connects its interrupt itself, with priority @c
+ * CONFIG_UART_STM32_IRQ_PRIO:
  *
  * @code{.c}
  * static const struct pbl_dma_chan s_usart1_rx_dma =

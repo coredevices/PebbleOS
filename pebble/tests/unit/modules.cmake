@@ -1,0 +1,120 @@
+# SPDX-FileCopyrightText: 2026 Core Devices LLC
+# SPDX-License-Identifier: Apache-2.0
+#
+# Groups of sources tests pull in with pebble_unit_test(... MODULES ...).
+
+pbl_test_module(time
+  SOURCES
+    kernel/timezone.c
+    pebble/src/services/clock/time.c
+)
+
+pbl_test_module(rand
+  SOURCES
+    pebble/src/core/rand.c
+    third_party/tinymt/TinyMT/tinymt/tinymt32.c
+)
+
+pbl_test_module(resources
+  REQUIRES pfs
+  SOURCES
+    pebble/src/resource/resource.c
+    pebble/src/resource/resource_storage.c
+    pebble/src/resource/resource_storage_builtin.c
+    pebble/src/resource/resource_storage_file.c
+    pebble/src/resource/resource_storage_flash.c
+    pebble/src/services/process_management/app_file.c
+    drivers/flash/crc.c
+    pebble/tests/unit/support/fixtures/resources/builtin_resources.auto.c
+    pebble/tests/unit/support/fixtures/resources/pfs_resource_table.c
+)
+
+pbl_test_module(gtypes
+  SOURCES
+    pebble/src/applib/graphics/gtypes.c
+    pebble/src/applib/graphics/gcolor_definitions.c
+)
+
+pbl_test_module(graphics
+  REQUIRES gtypes
+  SOURCES
+    pebble/src/applib/graphics/graphics.c
+    pebble/src/applib/graphics/graphics_private.c
+    pebble/src/applib/graphics/graphics_private_raw.c
+    pebble/src/applib/graphics/graphics_circle.c
+    pebble/src/applib/graphics/graphics_line.c
+    pebble/src/applib/graphics/bitblt.c
+    pebble/src/applib/graphics/framebuffer.c
+    pebble/src/applib/graphics/gbitmap.c
+)
+
+pbl_test_module(graphics_bitdepth
+  REQUIRES graphics
+  SOURCES
+    pebble/src/applib/graphics/graphics_bitmap.c
+    pebble/src/applib/graphics/@BITDEPTH@_bit/bitblt_private.c
+    pebble/src/applib/graphics/@BITDEPTH@_bit/framebuffer.c
+    pebble/tests/unit/support/fakes/fake_display.c
+)
+
+pbl_test_module(png
+  SOURCES
+    pebble/src/applib/graphics/gbitmap_png.c
+    third_party/upng/upng/upng.c
+    third_party/uzlib/uzlib/src/tinflate.c
+    third_party/uzlib/uzlib/src/adler32.c
+    third_party/uzlib/uzlib/src/crc32.c
+)
+
+pbl_test_module(text
+  SOURCES
+    pebble/src/applib/fonts/codepoint.c
+    pebble/src/applib/graphics/text_layout.c
+)
+
+pbl_test_module(text_render
+  REQUIRES text
+  SOURCES
+    pebble/src/applib/graphics/text_render.c
+    pebble/src/applib/graphics/perimeter.c
+    pebble/tests/unit/support/fakes/fake_fonts.c
+    pebble/tests/unit/support/fakes/fake_round_display.c
+)
+
+pbl_test_module(gdraw
+  SOURCES
+    pebble/src/applib/graphics/gdraw_command.c
+    pebble/src/applib/graphics/gdraw_command_frame.c
+    pebble/src/applib/graphics/gdraw_command_image.c
+    pebble/src/applib/graphics/gdraw_command_list.c
+    pebble/src/applib/graphics/gdraw_command_sequence.c
+    pebble/src/applib/graphics/gbitmap_sequence.c
+    pebble/src/applib/graphics/gpath.c
+    pebble/src/applib/ui/kino/kino_reel.c
+    pebble/src/applib/ui/kino/kino_reel_gbitmap.c
+    pebble/src/applib/ui/kino/kino_reel_gbitmap_sequence.c
+    pebble/src/applib/ui/kino/kino_reel_pdci.c
+    pebble/src/applib/ui/kino/kino_reel_pdcs.c
+    pebble/tests/unit/support/fakes/fake_applib_resource.c
+)
+
+pbl_test_module(timeline_item
+  SOURCES
+    pebble/src/services/timeline/item.c
+    pebble/src/services/timeline/attribute_group.c
+    pebble/src/services/timeline/attributes_actions.c
+    pebble/src/services/timeline/attribute.c
+)
+
+pbl_test_module(menu_layer
+  SOURCES
+    pebble/src/applib/ui/menu_layer.c
+    pebble/src/applib/ui/scroll_layer.c
+    pebble/src/applib/ui/inverter_layer.c
+)
+
+pbl_test_module(text_layer
+  SOURCES
+    pebble/src/applib/ui/text_layer.c
+    pebble/src/applib/ui/text_layer_flow.c
+)

@@ -615,7 +615,7 @@ static void prv_command(void) {
     s_msc.buf_len[0] = cmd.len;
     s_msc.buf_state[0] = BUF_READY;
   }
-  if (cmd.in) {
+  if (host_in) {
     prv_in_next();
   } else {
     prv_out_next();

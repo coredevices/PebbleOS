@@ -30,8 +30,9 @@ jobs:
               - 'kernel/**'
               - 'soc/native/**'
               - 'subsys/net/**'
-              - 'tests/net/**'
+              - 'tests/conformance/net/**'
               - 'tests/fuzz/net/**'
+              - 'third_party/mbedtls/**'
 
   net-tests:
     needs: changes-net
@@ -46,11 +47,23 @@ jobs:
       - name: Rebase onto target branch
         uses: ./.github/actions/rebase
 
+      - name: Fetch mbedTLS
+        run: git submodule update --init --depth 1 -- third_party/mbedtls/mbedtls
+
       - name: Run the network tests
-        run: tests/net/run.sh -v
+        run: tests/conformance/net/run.sh -v
 
       - name: Fuzz the receive path
-        run: tests/fuzz/net/run.sh 300
+        run: tests/fuzz/net/run.sh 240
+
+      - name: Fuzz the DNS parser
+        run: tests/fuzz/net/run.sh dns 60
+
+      - name: Fuzz the HTTP client and server
+        run: tests/fuzz/net/run.sh http 60
+
+      - name: Fuzz the MQTT client
+        run: tests/fuzz/net/run.sh mqtt 60
 
       - name: Store the failing fuzz inputs
         if: failure()

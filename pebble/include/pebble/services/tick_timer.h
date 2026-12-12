@@ -3,7 +3,7 @@
 
 #pragma once
 
-#include <kernel/pebble_tasks.h>
+#include <pebble/core/pebble_tasks.h>
 
 /**
  * @defgroup services_tick_timer Tick timer

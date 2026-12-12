@@ -5,8 +5,7 @@
 #include <stdint.h>
 
 #include <pbl/bluetooth/id_addr.h>
-
-#include <devicetree/regs.h>
+#include <pbl/devicetree/regs.h>
 
 #define REG32(addr) (*(volatile uint32_t *)(addr))
 

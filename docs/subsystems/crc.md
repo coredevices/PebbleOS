@@ -7,6 +7,7 @@ the code that uses it selects:
 | Function | Algorithm | Used by |
 | --- | --- | --- |
 | `pbl_crc8()`, `pbl_crc8_reversed()` | CRC-8, polynomial 0x2F (CRC-8/OPENSAFETY) | PFS page chaining, settings file key hashes |
+| `pbl_crc16_xmodem()` | CRC-16/XMODEM, polynomial 0x1021 | No user yet |
 | `pbl_crc32()` | CRC-32/ISO-HDLC, zlib-compatible | Console frames, flash CRC, the PRF store, boot bits |
 | `pbl_crc32_legacy_*()` | CRC-32/MPEG-2 over little-endian words | PFS, app images, resources, data logging, put bytes |
 
@@ -23,7 +24,7 @@ work to hardware:
 
 ```{mermaid}
 flowchart TD
-  api["pbl_crc32() / pbl_crc32_legacy_update()<br/>subsys/crc"]
+  api["pbl_crc16_xmodem() / pbl_crc32() / pbl_crc32_legacy_update()<br/>subsys/crc"]
   hw["pbl_crc_*()<br/>CRC role, optional"]
   sw["Software<br/>nybble-wide tables"]
   api -- "len ≥ CONFIG_CRC_HW_MIN_LEN" --> hw

@@ -1,0 +1,20 @@
+# SPDX-FileCopyrightText: 2026 Core Devices LLC
+# SPDX-License-Identifier: Apache-2.0
+
+config SERVICE_PING
+    bool "Ping"
+    help
+      Ping endpoint.
+
+if SERVICE_PING
+
+config SERVICE_PING_ENDPOINT
+    bool "Endpoint"
+    help
+      The ping endpoint, to answer the phone's pings.
+
+module = SERVICE_PING
+module-str = Ping
+source "subsys/logging/Kconfig.template.log_level"
+
+endif

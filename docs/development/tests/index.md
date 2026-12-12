@@ -6,8 +6,8 @@ PebbleOS has two test suites, which check different things:
 | --- | --- | --- |
 | What | Individual modules, against fakes and stubs | The whole firmware, as it ships |
 | Where | On the host | On the emulator, the native simulator or a watch |
-| Written in | C, with [clar](https://github.com/clar-test/clar) | Python, with [pytest](https://docs.pytest.org) |
-| Lives in | `tests/` | `tests/integration/` |
+| Written in | C, with an in-tree framework | Python, with [pytest](https://docs.pytest.org) |
+| Lives in | `tests/unit/`, `pebble/tests/unit/` | `tests/integration/`, `pebble/tests/integration/` |
 | Run with | {doc}`../../pbl/test` | {doc}`../../pbl/itest` |
 
 Unit tests are fast and precise: they build a few firmware sources for the
@@ -22,7 +22,9 @@ tests on the three emulator boards, for both the normal and the recovery
 firmware. A lab watch runs them on real hardware as well.
 
 The network stack has {doc}`tests of its own <network>`, against a real host
-stack in a container.
+stack in a container, and so does {doc}`CANopen <canopen>`, against the
+masters of its samples on a virtual CAN bus. These conformance tests live in
+`tests/conformance/`, and the fuzzers of the network stack in `tests/fuzz/`.
 
 ```{toctree}
 :hidden:
@@ -30,4 +32,5 @@ stack in a container.
 unit.md
 integration.md
 network.md
+canopen.md
 ```

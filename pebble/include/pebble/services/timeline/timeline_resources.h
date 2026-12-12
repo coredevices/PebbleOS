@@ -5,8 +5,8 @@
 
 #include <pbl/util/uuid.h>
 
-#include <applib/graphics/gdraw_command_image.h>
-#include <applib/graphics/gtypes.h>
+#include <pebble/applib/graphics/gdraw_command_image.h>
+#include <pebble/applib/graphics/gtypes.h>
 
 /**
  * @defgroup services_timeline_timeline_resources Timeline resources
@@ -21,7 +21,7 @@
  * @{
  */
 
-#if !defined(CONFIG_RECOVERY_FW)
+#ifdef CONFIG_SYSTEM_RESOURCES_PACK
 #include <resource/timeline_resource_ids.auto.h>
 #else
 /** @brief Timeline resource id; generated with the resources in normal firmware. */

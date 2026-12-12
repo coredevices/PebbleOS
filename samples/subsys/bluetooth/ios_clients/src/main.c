@@ -16,7 +16,7 @@
 #include <host/ble_hs.h>
 #include <host/util/util.h>
 #include <nimble/nimble_port.h>
-#include <nimble/nimble_port_pebble.h>
+#include <nimble/nimble_port_pbl.h>
 #include <services/gap/ble_svc_gap.h>
 #include <services/gatt/ble_svc_gatt.h>
 
@@ -138,7 +138,7 @@ int main(void) {
     return rc;
   }
 
-  nimble_port_pebble_init();
+  nimble_port_pbl_init();
 
   pbl_sem_take(&s_synced, PBL_FOREVER);
 

@@ -1,0 +1,19 @@
+# SPDX-FileCopyrightText: 2026 Core Devices LLC
+# SPDX-License-Identifier: Apache-2.0
+
+config CAN_PAC55XX
+    bool "Qorvo PAC55XX CAN controller"
+    default y
+    depends on DT_HAS_QORVO_PAC55723_CAN_ENABLED
+    select CLK
+    select PINCTRL
+    help
+      Support for the CAN controller of the Qorvo PAC55XX, for classic
+      CAN.
+
+config CAN_PAC55XX_IRQ_PRIO
+    int "Interrupt priority"
+    default 1
+    depends on CAN_PAC55XX
+    help
+      Priority of the controller interrupt.

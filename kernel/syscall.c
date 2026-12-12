@@ -12,6 +12,7 @@
 #include <pbl/kernel/fatal.h>
 #include <pbl/kernel/syscall.h>
 #include <pbl/logging/logging.h>
+#include <pbl/util/string.h>
 
 PBL_WEAK void pbl_kernel_syscall_exit(void) {
 }

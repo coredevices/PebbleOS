@@ -8,13 +8,12 @@
 
 #ifndef CONFIG_SCRATCH_HEAP_SHARED
 
+#include <pbl/devicetree/reserved_memory.h>
 #include <pbl/drivers/ram.h>
 #include <pbl/kernel/cache.h>
 #include <pbl/kernel/mutex.h>
 #include <pbl/util/bits.h>
 #include <pbl/util/math.h>
-
-#include <devicetree/reserved_memory.h>
 
 // First fit in granules. Both maps are in internal RAM, so nothing of the heap is kept in the
 // memory itself, which is only powered while something is allocated.

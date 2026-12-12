@@ -107,6 +107,9 @@ static struct call *s_call;
 static atomic_bool s_audio_running;
 static bool s_wideband;
 static int32_t s_speaker_gain_max_mdb;
+/* The gains of the profile the two devices are at during a call */
+static uint8_t s_volume = BLE_BR_HFP_HF_VOLUME_MAX;
+static uint8_t s_mic_gain = BLE_BR_HFP_HF_VOLUME_MAX;
 #ifdef CONFIG_BT_HANDSFREE_AEC
 static atomic_bool s_aec_enabled = true;
 #endif
@@ -445,15 +448,6 @@ int pbl_bt_handsfree__audio_init(const struct pbl_bt_handsfree_config *config) {
   }
 
   s_speaker_gain_max_mdb = caps.gain_max_mdb - config->speaker_headroom_mdb;
-  ret = pbl_audio_set_gain(config->speaker, PBL_AUDIO_PLAYBACK, s_speaker_gain_max_mdb);
-  if (ret != 0) {
-    return ret;
-  }
-
-  ret = pbl_audio_set_mute(config->speaker, PBL_AUDIO_PLAYBACK, false);
-  if (ret != 0) {
-    return ret;
-  }
 
   ret = pbl_audio_get_caps(config->mic, PBL_AUDIO_CAPTURE, &caps);
   if (ret != 0) {
@@ -461,11 +455,6 @@ int pbl_bt_handsfree__audio_init(const struct pbl_bt_handsfree_config *config) {
   }
   if ((caps.rates & RATES) != RATES) {
     return -ENOTSUP;
-  }
-
-  ret = pbl_audio_set_gain(config->mic, PBL_AUDIO_CAPTURE, config->mic_gain_mdb);
-  if (ret != 0) {
-    return ret;
   }
 
   ble_br_sco_set_rx_cb(prv_sco_rx, nullptr);
@@ -543,6 +532,35 @@ err:
   return ret;
 }
 
+static int prv_apply_volume(void) {
+  return pbl_audio_set_gain(
+      s_config->speaker, PBL_AUDIO_PLAYBACK,
+      s_speaker_gain_max_mdb - (BLE_BR_HFP_HF_VOLUME_MAX - s_volume) * s_config->volume_step_mdb);
+}
+
+static int prv_apply_mic_gain(void) {
+  return pbl_audio_set_gain(
+      s_config->mic, PBL_AUDIO_CAPTURE,
+      s_config->mic_gain_mdb - (BLE_BR_HFP_HF_VOLUME_MAX - s_mic_gain) * s_config->volume_step_mdb);
+}
+
+/* The devices may have served others since the last call, at other gains. */
+static int prv_apply_gains(void) {
+  int ret;
+
+  ret = prv_apply_volume();
+  if (ret != 0) {
+    return ret;
+  }
+
+  ret = pbl_audio_set_mute(s_config->speaker, PBL_AUDIO_PLAYBACK, false);
+  if (ret != 0) {
+    return ret;
+  }
+
+  return prv_apply_mic_gain();
+}
+
 int pbl_bt_handsfree__audio_start(bool wideband) {
   struct pbl_audio_stream stream = {
     .channels = 1U,
@@ -553,6 +571,11 @@ int pbl_bt_handsfree__audio_start(bool wideband) {
 
   if (atomic_load(&s_audio_running)) {
     return 0;
+  }
+
+  ret = prv_apply_gains();
+  if (ret != 0) {
+    return ret;
   }
 
   ret = prv_call_alloc(wideband, &call);
@@ -628,15 +651,17 @@ void pbl_bt_handsfree__audio_stop(void) {
 }
 
 void pbl_bt_handsfree__audio_set_volume(uint8_t gain) {
-  (void)pbl_audio_set_gain(
-      s_config->speaker, PBL_AUDIO_PLAYBACK,
-      s_speaker_gain_max_mdb - (BLE_BR_HFP_HF_VOLUME_MAX - gain) * s_config->volume_step_mdb);
+  s_volume = gain;
+  if (atomic_load(&s_audio_running)) {
+    (void)prv_apply_volume();
+  }
 }
 
 void pbl_bt_handsfree__audio_set_mic_gain(uint8_t gain) {
-  (void)pbl_audio_set_gain(
-      s_config->mic, PBL_AUDIO_CAPTURE,
-      s_config->mic_gain_mdb - (BLE_BR_HFP_HF_VOLUME_MAX - gain) * s_config->volume_step_mdb);
+  s_mic_gain = gain;
+  if (atomic_load(&s_audio_running)) {
+    (void)prv_apply_mic_gain();
+  }
 }
 
 #ifdef CONFIG_BT_HANDSFREE_AEC

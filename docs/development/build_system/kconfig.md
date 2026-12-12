@@ -34,7 +34,7 @@ defaults and location.
 ### SoCs
 
 A series of SoCs has its code and its Kconfig in `soc/<vendor>/<series>/`,
-as `soc/sf32lb/sf32lb52x`, the QEMU machine `soc/qemu/pebble` and the host
+as `soc/sifli/sf32lb52x`, the QEMU machine `soc/qemu/pebble` and the host
 `soc/native/posix`:
 
 | File | Contents |
@@ -61,7 +61,7 @@ A build's configuration is resolved from these fragments, in this order:
 | `boards/<board>/defconfig.<board variant>` | What a board variant (`native/wasm`) changes |
 | `boards/<board>/defconfig.<core>_<board variant>` | What a board variant changes on one core (`<board>/<core>/<board variant>`) |
 | `pebble/prj.conf` | Driver classes, subsystems, services and features every firmware enables |
-| `pebble/prj_<variant>.conf` | What the `normal` or `prf` variant adds or removes |
+| `pebble/prj_<variant>.conf` | What the `normal`, `prf` or `mfg` variant adds or removes |
 | `pebble/boards/<board>.conf` | What the firmware enables or tunes on one board, and the SDK platform it offers there |
 | `pebble/boards/<board>_<variant>.conf` | The same, for one variant only |
 | `<build>/menuconfig.conf` | Changes made with {doc}`../../pbl/menuconfig` |
@@ -76,9 +76,9 @@ Overrides are passed to {doc}`../../pbl/configure` or to CMake:
 pbl configure --board obelix@pvt -DCONFIG_RELEASE=y
 ```
 
-The variant is selected with `--variant` (`-DVARIANT=`), not by setting
-`CONFIG_RECOVERY_FW` directly; `prj_prf.conf` sets it, and the build stops
-if the two disagree.
+The variant is selected with `--variant` (`-DVARIANT=`), which applies
+`prj_<variant>.conf`: the options of the image, such as its shell and the
+features it leaves out or adds.
 
 The fragments add to each other: a symbol can be assigned in only one of
 them, and a later fragment cannot change what an earlier one set. To change

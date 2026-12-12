@@ -29,7 +29,7 @@ CONFIG_PLATFORM_EMERY=y
 Neither a board nor these settings can describe or alter a platform, so two
 boards of one platform cannot differ. The frozen platforms (Aplite, Basalt, Chalk and Diorite),
 which no firmware is built for, are described in
-`tools/pebble_sdk_platform.py`.
+`pebble/tools/pebble_sdk_platform.py`.
 
 ## Adding a platform
 
@@ -66,14 +66,14 @@ config PLATFORM_MICROPHONE
 endif # PLATFORM_SLATE
 ```
 
-The platform is added to `sdk/platforms.yml`, with the board its SDK is
+The platform is added to `pebble/sdk/platforms.yml`, with the board its SDK is
 built on ({doc}`building`).
 
 The same file states the RAM of its apps, `APP_RAM_4X_SEGMENT_SIZE` and
 `APP_RAM_4X_RUNTIME_SIZE`. The RAM of the 2.x and 3.x apps it runs follows
 from its shape and colour depth.
 
-No tool is told about the platform. `tools/pebble_sdk_platform.py` derives
+No tool is told about the platform. `pebble/tools/pebble_sdk_platform.py` derives
 from the description what the builds read:
 
 - the defines apps are compiled with: `PBL_PLATFORM_SLATE`, `PBL_COLOR` or
@@ -119,19 +119,27 @@ name, with `targetPlatforms` ({doc}`app_build`).
 
 A binary built for a platform is right for one display, and a watch with
 another display shows it in a bezel. A flexible binary is built for a
-*class* instead, a display shape and colour depth such as `rect-color`, and
-is meant for every watch of that class. `flexible_build()` in
-`tools/pebble_sdk_platform.py` says what it is compiled with:
+*class* of displays instead and is meant for every watch of that class. The
+class a project gets unless it says otherwise is `any`, every display of
+the ABI. A project may narrow it down to a shape, a colour depth or both,
+as in `rect-any`, `any-color` and `rect-color`. `flexible_build()` in
+`pebble/tools/pebble_sdk_platform.py` says what a binary is compiled with:
 
-- `PBL_FLEXIBLE`, `PBL_COLOR` or `PBL_BW`, and `PBL_RECT` or `PBL_ROUND`.
-  Shape and colour depth are the class, so `PBL_IF_ROUND_ELSE`,
-  `PBL_IF_COLOR_ELSE`, `COLOR_FALLBACK`, `ACTION_BAR_WIDTH` and
-  `STATUS_BAR_LAYER_HEIGHT` are the constants they are in any build.
+- `PBL_FLEXIBLE`.
+- For a class of one shape `PBL_RECT` or `PBL_ROUND`, and for one of one
+  colour depth `PBL_COLOR` or `PBL_BW`. What goes by them is then the
+  constant it is in any build: `PBL_IF_ROUND_ELSE` by the shape,
+  `PBL_IF_COLOR_ELSE` and `COLOR_FALLBACK` by the colour depth. A class of
+  both asks the watch (below). `PBL_PLATFORM_TYPE_CURRENT` is a constant where
+  the shape and the colour depth are known or the shape is round, and so
+  not in `rect-any`. What goes by it, `ACTION_BAR_WIDTH` and
+  `STATUS_BAR_LAYER_HEIGHT`, is a constant expression where both are known.
 - No `PBL_DISPLAY_WIDTH` and `PBL_DISPLAY_HEIGHT`, so a size written into
   the source does not compile. The app lays out from the bounds of its
   window.
 - No `PBL_PLATFORM_<NAME>`. `PBL_PLATFORM_TYPE_CURRENT` is the platform
   the class is most like.
+
 - No feature define, as watches of a class differ in their features. The
   app asks the watch it runs on with `platform_has_feature()`, and
   `PBL_IF_MICROPHONE_ELSE` and `PBL_IF_HEALTH_ELSE` do so too: both of
@@ -144,6 +152,41 @@ is meant for every watch of that class. `flexible_build()` in
 `platform_has_feature()` is answered by the firmware from its platform's
 description, without a system call. It is part of the SDK since revision
 116, in every build.
+
+A class of the shape `any` (`any`, `any-color`, `any-bw`) is one binary for
+both shapes. It is given `PBL_ANY_SHAPE` in place of `PBL_RECT` or `PBL_ROUND`
+and asks the watch with `platform_display_is_round()`:
+`PBL_IF_ROUND_ELSE` and `PBL_IF_RECT_ELSE` do. `PBL_PLATFORM_TYPE_CURRENT`
+is `platform_get_type()`, the platform the system draws the app as, and
+`PBL_PLATFORM_SWITCH` reads its platform once, so what goes by it
+(`ACTION_BAR_WIDTH`, `STATUS_BAR_LAYER_HEIGHT`) asks once for each use. None of them is a constant in such a binary.
+Its record and its manifest have the shape `any` (2 in the record), which
+only a flexible binary has.
+
+Code that goes by `PBL_RECT` or `PBL_ROUND` in the preprocessor would be
+for neither shape in such a binary, and by `PBL_COLOR` or `PBL_BW` for
+neither colour depth in one of the colour depth `any`. `pebble.h` ends by
+refusing those names (`#pragma GCC poison`), so such code is an error
+there and not a wrong drawing on the watch. It compiles as before in a
+class that has the shape, or the colour depth.
+
+A class of the colour depth `any` (`any`, `rect-any`, `round-any`) is one
+binary for colour and black and white displays. It is given `PBL_ANY_COLOR` in place of `PBL_COLOR` or `PBL_BW` and asks
+the watch with `platform_display_is_color()`: `PBL_IF_COLOR_ELSE`,
+`PBL_IF_BW_ELSE` and `COLOR_FALLBACK` do, and are no constants in it. Its
+manifest has the colour `any` and its record a colour depth of 0, which
+only a flexible binary has.
+
+A black and white display does not draw an image of more than four
+colours, and a project may have a file for each shape, so such a binary
+does not have one set of resources. Its default resource pack is the one
+of the rectangular, black and white build of its class, which every
+display shows. It has {ref}`resource packs <resource-packs>` for round
+displays and for colour displays, each made as those of the build for that
+shape and colour depth are: from the files tagged `~round` or `~color`,
+and with images in colour. The code is the same for all, so what it makes
+for itself has to go by the watch: a bitmap of `GBitmapFormat8Bit` cannot
+be created on a black and white display.
 
 A flexible build has a name, its class and the resource tags of the
 features it requires joined by `+`: `rect-color`, `rect-color+mic`. The
@@ -166,20 +209,23 @@ header's flags says the record is there.
 | 0xA8 | 1 | version (1) |
 | 0xA9 | 1 | length of the record in bytes (16) |
 | 0xAA | 1 | ABI (1 is `armv7m`) |
-| 0xAB | 1 | display shape: 0 rectangular, 1 round |
+| 0xAB | 1 | display shape: 0 rectangular, 1 round, 2 either (flexible binaries only) |
 | 0xAC | 2 | display width |
 | 0xAE | 2 | display height |
 | 0xB0 | 4 | features, one bit each in the order of the list above |
 | 0xB4 | 2 | app memory the binary needs, in KiB |
-| 0xB6 | 1 | bits of colour of a pixel: 1 for black and white, 6 for 64 colours |
+| 0xB6 | 1 | bits of colour of a pixel: 1 for black and white, 6 for 64 colours, 0 for either (flexible binaries only) |
 | 0xB7 | 1 | flags: bit 0 is set in a flexible binary, bit 1 in one with a set of resource packs |
 
 Fields are only added at the end and the length grows with them, so a reader
 skips what it does not know. It also ignores the feature bits it does not
 know, and takes a display shape it does not know as one it cannot show.
 
-A flexible binary has a display width and height of zero, and the app
-memory it asks for. Its features are those it *requires*: the firmware does
+The display width and height of a flexible binary are the largest it draws
+to, zero for any, and it has the app memory it asks for. A rectangular
+display larger than that gives it a framebuffer of that size and shows it
+as it does an app built for a smaller display; a round one cannot, and
+gives it its own. Its features are those it *requires*: the firmware does
 not launch it on a watch that lacks one of them and tells the user so, and
 gives it a framebuffer of the display's size. The features of any other binary say what its platform
 has and are not held against the watch. Firmware that predates the flag
@@ -220,8 +266,8 @@ binary to a watch without knowing the platform's name:
 It is the part of `platform.json` a binary is matched by. A directory whose
 manifest has no `platform` is of the platform it is named after.
 
-A flexible binary has no display size, and lists the features it requires
-in place of those of a platform:
+A flexible binary has no display size, at most the largest it draws to,
+and lists the features it requires in place of those of a platform:
 
 ```json
 "platform": {
@@ -229,7 +275,7 @@ in place of those of a platform:
   "name": "rect-color+mic",
   "abi": "armv7m",
   "flexible": true,
-  "display": { "shape": "rect", "color": true },
+  "display": { "shape": "rect", "color": true, "maxWidth": 512, "maxHeight": 512 },
   "requires": ["microphone"],
   "limits": { "app_memory": 65536 }
 }
@@ -260,6 +306,16 @@ beside the default pack and the manifest lists them:
   largest `minHeight`, among the packs whose minimums the watch's display
   meets. If none does, or the installer knows nothing of packs, it is the
   default pack under `resources`, which is for the smallest displays.
+- A pack with `"color": true` is for colour displays only, and one with
+  `"shape": "round"` for round displays only. A binary built for both
+  colour depths or both shapes has them:
+  `{ "name": "app_resources~round~color.pbpack", "minWidth": 0, "minHeight": 0, "shape": "round", "color": true, ... }`.
+  Of the packs a display may take, it gets one for its shape before one for
+  every shape, then one for colour displays before one for every colour
+  depth, and then the largest by the minimums. An installer skips a pack
+  with a mark it does not know. Where the pack for a kind of display and
+  size would be no other than what such a display gets without it, there is
+  none.
 - All packs of a binary carry the ID of their set, so the binary launches
   with any of them and with no pack of another build.
 
@@ -318,11 +374,15 @@ with what each directory's manifest says, by one rule.
 A binary **fits** a watch when
 
 - it is of the watch's ABI,
-- its display has the watch's shape and is no larger in either direction,
-- it has no colour if the watch has none, and
+- its display has the watch's shape, or it is a flexible binary built for
+  both shapes, and is no larger in either direction,
+- it has no colour if the watch has none, or is a flexible binary built
+  for both colour depths, and
 - it needs no more app memory than the watch gives.
 
-A flexible binary has no display size to compare. It fits when the watch
+A flexible binary has no display size to compare. A display larger than
+the `maxWidth` or `maxHeight` it may have shows it in a part of itself,
+which a round one cannot: that one it does not fit. It fits when the watch
 also has every feature it requires, and a feature the installer has not
 heard of is one the watch lacks. The features of a binary built for a
 platform are not part of the rule: the firmware answers for hardware that
@@ -330,21 +390,23 @@ is missing. Among the binaries that fit, the best is, in this order,
 
 1. that of the watch's own platform,
 2. one for the very display of the watch,
-3. a flexible one of the watch's colour depth, and of several the one that
-   requires the most features,
+3. a flexible one of the watch's colour depth, then a flexible one built
+   for both colour depths, and of several the one that requires the most
+   features,
 4. one for the largest display, where a flexible binary counts as one for
-   the watch's display,
-5. one of the watch's colour depth,
-6. that of the newest platform, where a platform the installer has not
+   as much of the watch's display as it draws to,
+5. a flexible one built for the watch's shape before one built for both,
+6. one of the watch's colour depth,
+7. that of the newest platform, where a platform the installer has not
    heard of is newer than those it has, and
-7. the first by name.
+8. the first by name.
 
 Watches of the frozen platforms are not asked: they take the directories
 they always took.
 
-`tools/tests/platform_fit_cases.json` is a table of watches, binaries and
+`pebble/tools/tests/platform_fit_cases.json` is a table of watches, binaries and
 the order they come out in, which every implementation of the rule is held
-to. `tools/platform_fit.py` is one, there to check the table. The native
+to. `pebble/tools/platform_fit.py` is one, there to check the table. The native
 simulator, which installs a pbw itself, goes by directory names: after the
 binary of its own platform it takes a flexible one whose name lists only
 features it has, then the binaries of other platforms in the order above.

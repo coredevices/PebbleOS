@@ -94,7 +94,8 @@ struct pbl_pwm {
   {.ctrl = (_ctrl), .channel = (_channel), .period = (_period), .flags = (_flags)}
 
 /**
- * @brief Read the last applied state of a channel; disabled before the first one.
+ * @brief Read the last applied state of a channel; disabled before the first one, or for a
+ * channel the controller does not have.
  *
  * @param pwm Channel.
  * @param[out] state State.

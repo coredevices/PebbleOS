@@ -3,12 +3,12 @@
 
 #include <stdint.h>
 
+#include <pbl/devicetree/regs.h>
 #include <pbl/kernel/init.h>
 #include <pbl/kernel/mmio.h>
 #include <pbl/kernel/time.h>
 #include <pbl/util/bits.h>
 
-#include <devicetree/regs.h>
 #include <hardware/stm32h7_exti.h>
 #include <hardware/stm32h7_rcc.h>
 

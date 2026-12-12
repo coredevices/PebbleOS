@@ -1,6 +1,13 @@
 # SPDX-FileCopyrightText: 2026 Core Devices LLC
 # SPDX-License-Identifier: Apache-2.0
 
+config CAN_BUS
+    bool "CAN bus"
+    select CAN
+    help
+      The board's CAN bus connector, its can_bus role, reached as
+      CAN_BUS. Builds fail on boards without one.
+
 menuconfig CAN
     bool "CAN"
     help
@@ -9,6 +16,24 @@ menuconfig CAN
 if CAN
 
 rsource "Kconfig.ipms_canfd"
+rsource "Kconfig.pac55xx"
+
+config CAN_SOCKETCAN
+    bool "SocketCAN"
+    default y
+    depends on SOC_POSIX && !POSIX_EMSCRIPTEN
+    help
+      CAN controller of a native build, on a Linux CAN interface given
+      with the -n option (pbl/drivers/can/socketcan.h).
+
+config CAN_CONSOLE
+    bool "Console"
+    depends on CONSOLE
+    select CONSOLE_INPUT
+    help
+      CAN controller on the console, whose frames a host sends and
+      receives on a console frame channel, to reach a CAN stack over
+      the console (pbl/drivers/can/console.h).
 
 config CAN_SHELL
     bool "Shell commands"

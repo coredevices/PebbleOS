@@ -1,0 +1,22 @@
+# SPDX-FileCopyrightText: 2026 Core Devices LLC
+# SPDX-License-Identifier: Apache-2.0
+
+pebble_unit_test(test_app_message_receiver
+  SOURCES
+    pebble/src/applib/app_inbox.c
+    pebble/src/applib/app_message/app_message_receiver.c
+    pebble/src/services/app_message/app_message_receiver.c
+    pebble/src/services/app_inbox_service/service.c
+  OVERRIDES applib_malloc
+)
+
+pebble_unit_test(test_app_message_sender
+  SOURCES
+    pebble/src/services/app_message/app_message_sender.c
+    subsys/pp/send_queue.c
+)
+
+pebble_unit_test(test_app_session_capabilities
+  SOURCES
+    pebble/src/services/app_session/capabilities.c
+)

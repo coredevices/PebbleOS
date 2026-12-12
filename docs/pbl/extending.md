@@ -49,9 +49,10 @@ top-level help the command is listed under.
 
 ### Feeds
 
-`pbl emulator feed <feed>` writes simulated phone data into the emulator. Each feed
-is a module in `pbl/feeds/` with a `Feed` subclass, discovered the same
-way commands are: it names its subcommand, adds its own options in
+{doc}`feed` writes simulated phone data into the emulator. Each feed is a
+module in `pebble/tools/pbl_commands/feeds/` with a `Feed` subclass,
+discovered the same way built-in commands are: it names its subcommand,
+adds its own options in
 `add_arguments()` and writes its data in `run()` through the `Watch` it is
 given, which wraps the blob DB client, sends and receives raw protocol
 packets, and turns into a printer under `--dry-run`. A feed that has to
@@ -59,7 +60,7 @@ answer the watch registers handlers with `watch.on()` and keeps `run()`
 going until interrupted.
 
 ```python
-from pbl.feeds import BlobDb, Feed
+from feeds import BlobDb, Feed
 
 
 class Steps(Feed):

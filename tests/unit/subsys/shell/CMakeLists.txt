@@ -1,0 +1,14 @@
+# SPDX-FileCopyrightText: 2026 Core Devices LLC
+# SPDX-License-Identifier: Apache-2.0
+
+pbl_unit_test(test_shell
+  SOURCES
+    subsys/shell/shell.c
+  DEFINES
+    CONFIG_SHELL_ARGC_MAX=6
+    CONFIG_SHELL_CMD_BUFF_SIZE=24
+    CONFIG_SHELL_HISTORY=1
+    CONFIG_SHELL_HISTORY_BUFF_SIZE=32
+    CONFIG_SHELL_PRINTF_BUFF_SIZE=64
+    CONFIG_SHELL_RX_BUFF_SIZE=16
+)

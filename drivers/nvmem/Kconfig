@@ -18,6 +18,7 @@ if NVMEM
 
 rsource "Kconfig.sf32lb"
 rsource "Kconfig.nrf_ficr"
+rsource "Kconfig.pac55xx_info"
 rsource "Kconfig.posix"
 rsource "Kconfig.rmem"
 rsource "Kconfig.rtc_backup"

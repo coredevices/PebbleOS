@@ -36,6 +36,8 @@
  * @ref PBL_BT_HANDSFREE_VOLUME_MAX, which the device and the peer tell each other. At the highest
  * the speaker is @c speaker_headroom_mdb under its highest gain and the microphone at
  * @c mic_gain_mdb; each step under it takes @c volume_step_mdb off. Both start at the highest.
+ * The two devices are set to their gains each time the audio of a call starts, and while it is
+ * here: between calls they may serve others, at other gains.
  *
  * The events are given on the thread of the Bluetooth host. The functions may be called from
  * any thread, also from an event: they run on that thread and wait for it.
@@ -71,7 +73,9 @@ enum pbl_bt_handsfree_event_type {
   PBL_BT_HANDSFREE_EVENT_CALLER_NAME,
   /**
    * The audio of the call is here: @c audio. The streams start once the function returns, which
-   * is the time to give the speaker the power it needs.
+   * is the time to give the speaker the power it needs. If the audio is given back from the
+   * event, with @ref pbl_bt_handsfree_set_audio, they do not start, and
+   * @ref PBL_BT_HANDSFREE_EVENT_AUDIO_DISCONNECTED follows.
    */
   PBL_BT_HANDSFREE_EVENT_AUDIO_CONNECTED,
   /**
@@ -368,7 +372,8 @@ int pbl_bt_handsfree_hangup(const uint8_t *addr);
 int pbl_bt_handsfree_dial(const uint8_t *addr, const char *number);
 
 /**
- * @brief Set the volume: the speaker is set to it, and the peer told.
+ * @brief Set the volume: the speaker is set to it, now or when the audio of a call starts, and
+ * the peer told.
  *
  * The peer told is the one the commands go to. Without the service of a peer, the peer is told
  * when its service connects, as it is every time. A volume the peer sets takes its place.
@@ -381,7 +386,8 @@ int pbl_bt_handsfree_dial(const uint8_t *addr, const char *number);
 int pbl_bt_handsfree_set_volume(uint8_t gain);
 
 /**
- * @brief Set the microphone gain: the microphone is set to it, and the peer told.
+ * @brief Set the microphone gain: the microphone is set to it, now or when the audio of a call
+ * starts, and the peer told.
  *
  * As @ref pbl_bt_handsfree_set_volume.
  *
@@ -394,8 +400,10 @@ int pbl_bt_handsfree_set_mic_gain(uint8_t gain);
 /**
  * @brief Take the audio of the call, or give it back to the peer.
  *
- * Giving it back while it is being taken cancels that, and no event follows. No
- * @ref PBL_BT_HANDSFREE_EVENT_COMMAND follows either way.
+ * Giving it back while it is being taken cancels that, and no event follows. Giving it back
+ * from @ref PBL_BT_HANDSFREE_EVENT_AUDIO_CONNECTED refuses audio the peer brought: the
+ * microphone and the speaker are not started. No @ref PBL_BT_HANDSFREE_EVENT_COMMAND follows
+ * either way.
  *
  * @param addr Address of the peer whose call it is, or @c nullptr for the peer the commands go
  *        to.

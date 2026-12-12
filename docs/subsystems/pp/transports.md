@@ -18,7 +18,7 @@ PPoGATT builds on the Bluetooth stack and the GATT service clients alone. The
 application tells it when the phone connects and goes, and configures it
 once with `pbl_pp_gatt_configure()`: the serial number sent to the phone, and
 the function that applies the connection response time a session asks for.
-In the firmware, `pebble/services/bluetooth/gateway.c` does.
+In the firmware, `pebble/src/services/bluetooth/gateway.c` does.
 
 ## Contract
 

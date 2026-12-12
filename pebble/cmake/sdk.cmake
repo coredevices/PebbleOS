@@ -10,12 +10,12 @@ function(pbl_sdk)
   # Packaging is asked for explicitly and copies a few hundred files, so it
   # repackages wholesale instead of tracking each one.
   add_custom_target(sdk
-    COMMAND ${PYTHON_EXECUTABLE} ${PBL_BASE}/tools/cmake/sdk.py
+    COMMAND ${PYTHON_EXECUTABLE} ${PBL_BASE}/pebble/tools/cmake/sdk.py
             --output ${PROJECT_BINARY_DIR}/sdk --platform ${PBL_PLATFORM_NAME}
             --abi ${CONFIG_PLATFORM_ABI}
             --work-dir ${PROJECT_BINARY_DIR}/sdk-waf
     # What the app build knows the platform by.
-    COMMAND ${PYTHON_EXECUTABLE} ${PBL_BASE}/tools/cmake/platform_config.py
+    COMMAND ${PYTHON_EXECUTABLE} ${PBL_BASE}/pebble/tools/cmake/platform_config.py
             --dotconfig ${PBL_DOTCONFIG}
             --json ${PROJECT_BINARY_DIR}/sdk/${PBL_PLATFORM_NAME}/platform.json
     DEPENDS pbl_native_sdk

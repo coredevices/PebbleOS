@@ -1,0 +1,94 @@
+# SPDX-FileCopyrightText: 2026 Core Devices LLC
+# SPDX-License-Identifier: Apache-2.0
+
+config SERVICE_BATTERY
+    bool "Battery"
+    help
+      Battery monitor and state-of-charge estimation.
+
+choice BATTERY_SOC
+    prompt "State-of-charge estimation"
+    default BATTERY_SOC_NRF_FUEL_GAUGE if CHARGER_NPM1300
+    default BATTERY_SOC_VOLTAGE
+
+config BATTERY_SOC_VOLTAGE
+    bool "Voltage curve"
+    help
+      Look the state of charge up in a voltage curve.
+
+config BATTERY_SOC_NRF_FUEL_GAUGE
+    bool "Nordic nRF Fuel Gauge"
+    depends on CHARGER_NPM1300
+    select NRF_FUEL_GAUGE
+    help
+      Use the Nordic nRF Fuel Gauge library for state-of-charge
+      estimation. Requires the nPM1300 PMIC.
+
+config BATTERY_SOC_FUEL_GAUGE
+    bool "Fuel gauge"
+    depends on CHARGER_NPM1300
+    depends on BATTERY_SIMPLE
+    select FUEL_GAUGE
+    help
+      Use the open fuel gauge (lib/fuel_gauge), with the capacity, the
+      internal resistance and the open-circuit voltage curve of the battery
+      in the devicetree.
+
+endchoice
+
+if SERVICE_BATTERY
+
+config SERVICE_BATTERY_IDLE_CURRENT_UA
+    int "Idle current (uA)"
+    default 0
+    help
+      Average current of the idle device. The charger measures the current
+      while the CPU is awake to request it, so a light load reads several
+      mA high. When unplugged and the measured current is below what the
+      charger measures accurately, the fuel gauge assumes this current
+      instead. 0 disables it.
+
+config SERVICE_BATTERY_LOW_POWER_PERCENT
+    int "Low power threshold (%)"
+    range 1 100
+    default 2
+    help
+      Battery percentage below which the watch enters low power mode.
+
+config SERVICE_BATTERY_CAPACITY_HOURS
+    int "Battery life (hours)"
+    range 1 65535
+    default 168
+    help
+      Approximate hours of battery life on a full charge, used to convert
+      between charge percentage and remaining time.
+
+config BATTERY_WARNING_FIRST_PERCENT
+    int "First battery warning threshold (%)"
+    range 0 100
+    default 0
+    help
+      Battery percentage for the first warning. A value of 0 uses the
+      default time-based threshold of 18 hours remaining.
+
+config BATTERY_WARNING_SECOND_PERCENT
+    int "Second battery warning threshold (%)"
+    range 0 100
+    default 0
+    help
+      Battery percentage for the second warning. A value of 0 uses the
+      default time-based threshold of 12 hours remaining.
+
+config SERVICE_BATTERY_STATE_STORE
+    bool "Keep the fuel gauge state"
+    default y
+    depends on BATTERY_SOC_NRF_FUEL_GAUGE || BATTERY_SOC_FUEL_GAUGE
+    help
+      Save the fuel gauge state, and restore it at boot: in the settings,
+      or without them in the MFG_BATTERY_STATE partition.
+
+module = SERVICE_BATTERY
+module-str = Battery
+source "subsys/logging/Kconfig.template.log_level"
+
+endif

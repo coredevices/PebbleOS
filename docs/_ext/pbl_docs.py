@@ -73,8 +73,13 @@ def pbl_subparsers():
     sys.path.insert(0, str(PBL_CLI))
     from pbl.app.main import _build_parser
     from pbl.commands import builtin_commands
+    from pbl.workspace import Workspace
 
-    parser = _build_parser(builtin_commands(), [], None)
+    workspace = Workspace.find(str(ROOT))
+    commands = builtin_commands()
+    for spec in workspace.extensions():
+        commands[spec.name] = spec.load()
+    parser = _build_parser(commands, [], workspace)
     for action in parser._actions:
         if isinstance(action, argparse._SubParsersAction):
             return action.choices

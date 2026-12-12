@@ -17,7 +17,7 @@
 /**
  * @brief Subscribe to the events that feed the watchdog.
  *
- * Called once at boot from KernelMain. Does not start the watchdog.
+ * Called once at boot from Main. Does not start the watchdog.
  */
 void prf_idle_watchdog_init(void);
 

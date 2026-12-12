@@ -8,7 +8,7 @@
 
 #include <pbl/util/uuid.h>
 
-#include <kernel/events.h>
+#include <pebble/core/events.h>
 #include <pebble/services/imaging_endpoint_types.h>
 
 struct GBitmap;
@@ -36,7 +36,7 @@ struct pbl_pp_session;
  */
 
 /**
- * @brief Called on KernelMain when a requested image has been received.
+ * @brief Called on Main when a requested image has been received.
  *
  * @param token Token of the request.
  * @param bitmap Received image, or NULL if the phone has none (@ref ImagingResponseFlagNoImage).

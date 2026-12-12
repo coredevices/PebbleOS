@@ -43,7 +43,7 @@ struct pbl_usb_dfu_region {
  */
 #define PBL_USB_DFU_REGION_DEFINE(_name, _part)                                           \
   static const struct pbl_usb_dfu_region pbl_usb_dfu_region_##_name PBL_ITERABLE_SECTION( \
-      const struct pbl_usb_dfu_region, usb_dfu_regions, #_name) = {                       \
+      const struct pbl_usb_dfu_region, usb_dfu_regs, #_name) = {                          \
     .part = {.offset = _part##_OFFSET, .size = _part##_SIZE},                             \
   }
 

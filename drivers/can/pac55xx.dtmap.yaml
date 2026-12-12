@@ -1,0 +1,13 @@
+# SPDX-FileCopyrightText: 2026 Core Devices LLC
+# SPDX-License-Identifier: Apache-2.0
+
+compatible: qorvo,pac55723-can
+config: CAN_PAC55XX
+class: can
+define: PBL_CAN_PAC55XX_DEFINE
+args:
+  - name: true
+  - reg: 0
+  - clock: 0
+  - irq: 0
+  - pinctrl: default

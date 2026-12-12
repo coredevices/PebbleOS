@@ -87,7 +87,7 @@ int pbl_net__ping_ipv4(struct pbl_net__if *nif, const struct pbl_net_ipv4_addr *
     pbl_put_be16(pbl_net__cksum_finish(pbl_net__cksum_add(0U, p, b->len)), &p[2]);
   }
 
-  ret = pbl_net__ipv4_output(nif, b, PBL_NET__IP_PROTO_ICMP, dst);
+  ret = pbl_net__ipv4_output(nif, b, PBL_NET__IP_PROTO_ICMP, nullptr, dst);
   if (ret == 0) {
     s_ping.active = true;
     s_ping.v6 = false;

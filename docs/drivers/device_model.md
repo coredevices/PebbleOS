@@ -427,16 +427,16 @@ config TEMP_VENDOR
 
 In C, the board enables it in its `defconfig`, with `CONFIG_TEMP_VENDOR=y`.
 
-**Instances.** `devicetree/instances/vendor_temp.inc` has one call per
+**Instances.** `pbl/devicetree/instances/vendor_temp.inc` has one call per
 enabled node, with the symbol `dt_<label>`, followed by the list of the
 devices the node refers to that are not its parent, so they are brought up
-first. The lists are in `devicetree/deps.c`, so that only it needs the types
+first. The lists are in `pbl/devicetree/deps.c`, so that only it needs the types
 of those devices; see {ref}`devicetree-init-order`:
 
 ```c
 /* Generated from the board devicetree. */
 
-#include <devicetree/devices.h>
+#include <pbl/devicetree/devices.h>
 #include <pbl/drivers/i2c.h>
 #include <pbl/drivers/regulator.h>
 
@@ -445,7 +445,7 @@ PBL_DEVICE_DEPENDS_LIST(dt_temp0, &dt_temp0.dev);
 ```
 
 ```c
-/* devicetree/deps.c */
+/* pbl/devicetree/deps.c */
 PBL_DEVICE_DEPS_DEFINE(dt_temp0, &dt_ldo1.dev);
 ```
 
@@ -464,7 +464,7 @@ PBL_TEMP_VENDOR_DEFINE(temp0, &i2c1, 0x48, &ldo1, 12);
 PBL_DEVICE_DEPENDS(temp0, &temp0.dev, &ldo1.dev);
 ```
 
-**Declarations.** `devicetree/devices.h` declares every device with a driver,
+**Declarations.** `pbl/devicetree/devices.h` declares every device with a driver,
 with the type of its class, so any code can name it, and lists the enabled
 nodes left without a driver:
 
@@ -521,10 +521,10 @@ Each driver gets its own instance file, named after the compatible and the
 class, and includes its own:
 
 ```c
-/* devicetree/instances/vendor_soc_rcc_clk.inc */
+/* pbl/devicetree/instances/vendor_soc_rcc_clk.inc */
 PBL_CLK_SOC_DEFINE(dt_rcc, "rcc", 0x40000000);
 
-/* devicetree/instances/vendor_soc_rcc_reset.inc */
+/* pbl/devicetree/instances/vendor_soc_rcc_reset.inc */
 PBL_RESET_SOC_DEFINE(dt_rcc_reset, "rcc", 0x40000000);
 ```
 
@@ -576,7 +576,7 @@ are their own layer, independent of how devices are defined:
   own, so an application can swap the device behind a role, for a simulator
   for instance.
 
-`tools/devicetree/dtmap.py` turns them into `devicetree/roles.c`, defining
+`tools/devicetree/dtmap.py` turns them into `pbl/devicetree/roles.c`, defining
 each role whose symbol is enabled:
 
 ```c
@@ -604,7 +604,7 @@ table position:
   interrupt controller, are listed next to the instance with
   `PBL_DEVICE_DEPENDS()`, in the `dev_deps` iterable section. The devicetree
   writes these for the devices a node refers to, with
-  `PBL_DEVICE_DEPENDS_LIST()` and the lists of `devicetree/deps.c`; see
+  `PBL_DEVICE_DEPENDS_LIST()` and the lists of `pbl/devicetree/deps.c`; see
   {ref}`devicetree-init-order`;
 - a device the tree cannot tell, as one inside the node of the device using
   it, is brought up by the driver's init with `pbl_device_init()`.

@@ -4,13 +4,13 @@
 #include <errno.h>
 
 #include <pbl/devicetree.h>
+#include <pbl/devicetree/devices.h>
 #include <pbl/drivers/gpio.h>
 #include <pbl/drivers/pinctrl/sf32lb52.h>
 #include <pbl/kernel/mmio.h>
 #include <pbl/util/bits.h>
 #include <pbl/util/misc.h>
 
-#include <devicetree/devices.h>
 #include <hardware/sf32lb52_hpsys_aon.h>
 #include <hardware/sf32lb52_pinmux.h>
 #include <hardware/sf32lb52_rtc.h>

@@ -5,8 +5,8 @@
 
 #include <pbl/util/uuid.h>
 
-#include <applib/mic_capture.h>
-#include <kernel/pebble_tasks.h>
+#include <pebble/applib/mic_capture.h>
+#include <pebble/core/pebble_tasks.h>
 
 #define MIC_CAPTURE_FRAME_SAMPLES 320
 

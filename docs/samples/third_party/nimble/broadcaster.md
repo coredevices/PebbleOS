@@ -2,7 +2,7 @@
 
 This sample brings up the NimBLE host and advertises without accepting
 connections or scan requests: what a beacon does. The host runs on its own
-thread, started by `nimble_port_pebble_init()`, and the sample waits for the
+thread, started by `nimble_port_pbl_init()`, and the sample waits for the
 host to sync with the controller before it uses it.
 
 The advertisement carries the device name and manufacturer data under

@@ -26,6 +26,8 @@ struct pbl_audio_sim_mic_state {
   int16_t *ring;
   size_t ring_read;
   size_t ring_count;
+  // Queued samples per sample recorded
+  size_t step;
   uint8_t idx;
 };
 
@@ -42,14 +44,15 @@ static void prv_fill(struct pbl_audio_sim_mic_state *state, int16_t *out, size_t
   size_t filled = 0U;
 
   pbl_mutex_lock(&state->lock, PBL_FOREVER);
-  while (state->ring != nullptr && filled < count && state->ring_count > 0U) {
-    size_t run =
-        PBL_MIN(count - filled, PBL_MIN(state->ring_count, RING_SAMPLES - state->ring_read));
+  while (state->ring != nullptr && filled < count && state->ring_count >= state->step) {
+    int32_t sum = 0;
 
-    memcpy(&out[filled], &state->ring[state->ring_read], run * sizeof(int16_t));
-    filled += run;
-    state->ring_read = (state->ring_read + run) % RING_SAMPLES;
-    state->ring_count -= run;
+    for (size_t i = 0U; i < state->step; i++) {
+      sum += state->ring[(state->ring_read + i) % RING_SAMPLES];
+    }
+    out[filled++] = (int16_t)(sum / (int32_t)state->step);
+    state->ring_read = (state->ring_read + state->step) % RING_SAMPLES;
+    state->ring_count -= state->step;
   }
   pbl_mutex_unlock(&state->lock);
 
@@ -130,7 +133,7 @@ static void prv_get_caps(const struct pbl_audio_dai *dai, enum pbl_audio_dir dir
     return;
   }
 
-  caps->rates = PBL_AUDIO_RATE_16000;
+  caps->rates = PBL_AUDIO_RATE_8000 | PBL_AUDIO_RATE_16000;
   caps->min_channels = 1U;
   caps->max_channels = 1U;
 }
@@ -154,6 +157,7 @@ static int prv_start(const struct pbl_audio_dai *dai, enum pbl_audio_dir dir,
   state->ring = pbl_malloc(RING_SAMPLES * sizeof(int16_t));
   state->ring_read = 0U;
   state->ring_count = 0U;
+  state->step = RATE / stream->rate;
   state->idx = 0U;
   pbl_mutex_unlock(&state->lock);
 

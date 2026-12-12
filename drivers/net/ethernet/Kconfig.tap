@@ -8,3 +8,13 @@ config ETH_TAP
     help
       Ethernet controller of a native build, on a Linux TAP interface
       given with the -e option.
+
+config ETH_TAP_COUNT
+    int "TAP controllers"
+    default 1
+    range 1 2
+    depends on ETH_TAP
+    help
+      Controllers of a native build, each on the TAP interface its -e
+      option gives: the first given for the first controller. One
+      without an interface has its link down.

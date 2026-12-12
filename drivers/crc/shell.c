@@ -41,6 +41,23 @@ static int prv_parse_len(const struct pbl_shell *sh, size_t argc, char **argv, s
   return 0;
 }
 
+static uint32_t prv_crc16_xmodem_hw(const uint8_t *data, size_t len) {
+  uint16_t crc = 0U;
+  size_t done = pbl_crc_crc16_xmodem(CRC, &crc, data, len);
+
+  return pbl_crc16_xmodem(crc, &data[done], len - done);
+}
+
+static uint32_t prv_crc16_xmodem_sw(const uint8_t *data, size_t len) {
+  uint16_t crc = 0U;
+
+  for (size_t i = 0; i < len; i += CRC_SW_CHUNK) {
+    crc = pbl_crc16_xmodem(crc, &data[i], (len - i < CRC_SW_CHUNK) ? len - i : CRC_SW_CHUNK);
+  }
+
+  return crc;
+}
+
 static uint32_t prv_crc32_hw(const uint8_t *data, size_t len) {
   uint32_t crc = 0U;
   size_t done = pbl_crc_crc32(CRC, &crc, data, len);
@@ -96,6 +113,16 @@ static int prv_cmd_check(const struct pbl_shell *sh, size_t argc, char **argv) {
 
   prv_fill();
 
+  ret = prv_check(sh, "crc16", prv_crc16_xmodem_hw, prv_crc16_xmodem_sw, s_buf, len);
+  if (ret != 0) {
+    return ret;
+  }
+
+  ret = prv_check(sh, "crc16 unaligned", prv_crc16_xmodem_hw, prv_crc16_xmodem_sw, &s_buf[1], len);
+  if (ret != 0) {
+    return ret;
+  }
+
   ret = prv_check(sh, "crc32", prv_crc32_hw, prv_crc32_sw, s_buf, len);
   if (ret != 0) {
     return ret;
@@ -136,6 +163,8 @@ static int prv_cmd_bench(const struct pbl_shell *sh, size_t argc, char **argv) {
   }
 
   prv_fill();
+  prv_bench(sh, "crc16 hw", prv_crc16_xmodem_hw, len);
+  prv_bench(sh, "crc16 sw", prv_crc16_xmodem_sw, len);
   prv_bench(sh, "crc32 hw", prv_crc32_hw, len);
   prv_bench(sh, "crc32 sw", prv_crc32_sw, len);
   prv_bench(sh, "legacy hw", prv_legacy_hw, len);

@@ -15,24 +15,47 @@
 
 static_assert(ETH_TAP_ADDR_LEN == PBL_ETH_ADDR_LEN);
 
-uint8_t eth_tap_addr[ETH_TAP_ADDR_LEN];
+static_assert(CONFIG_ETH_TAP_COUNT <= ETH_TAP_MAX);
 
-static uint8_t s_frame[PBL_ETH_FRAME_MAX];
-static uint32_t s_flags;
-static uint8_t s_mcast[MCAST_MAX][PBL_ETH_ADDR_LEN];
-static size_t s_num_mcast;
+uint8_t eth_tap_addr[ETH_TAP_MAX][ETH_TAP_ADDR_LEN];
+
+struct prv_tap {
+  uint8_t frame[PBL_ETH_FRAME_MAX];
+  uint32_t flags;
+  uint8_t mcast[MCAST_MAX][PBL_ETH_ADDR_LEN];
+  size_t num_mcast;
+};
+
+static struct prv_tap s_taps[CONFIG_ETH_TAP_COUNT];
+
+static const struct pbl_eth *const s_eths[CONFIG_ETH_TAP_COUNT];
+static const struct pbl_net_phy *const s_phys[CONFIG_ETH_TAP_COUNT];
+
+static int prv_index(const struct pbl_eth *eth) {
+  for (int i = 0; i < CONFIG_ETH_TAP_COUNT; i++) {
+    if (s_eths[i] == eth) {
+      return i;
+    }
+  }
+
+  return 0;
+}
 
 static void prv_rx_isr(void *arg) {
-  pbl_eth_report_rx(TAP_ETH);
+  pbl_eth_report_rx(arg);
 }
 
-void eth_tap_rx_ready(void) {
-  pbl_posix_irq_run(prv_rx_isr, nullptr);
+void eth_tap_rx_ready(int idx) {
+  if (idx < CONFIG_ETH_TAP_COUNT) {
+    pbl_posix_irq_run(prv_rx_isr, (void *)s_eths[idx]);
+  }
 }
 
-static bool prv_accept(const uint8_t *dst) {
-  if ((s_flags & PBL_ETH_FILTER_PROMISC) != 0U ||
-      memcmp(dst, eth_tap_addr, PBL_ETH_ADDR_LEN) == 0) {
+static bool prv_accept(int idx, const uint8_t *dst) {
+  const struct prv_tap *t = &s_taps[idx];
+
+  if ((t->flags & PBL_ETH_FILTER_PROMISC) != 0U ||
+      memcmp(dst, eth_tap_addr[idx], PBL_ETH_ADDR_LEN) == 0) {
     return true;
   }
 
@@ -40,7 +63,7 @@ static bool prv_accept(const uint8_t *dst) {
     return false;
   }
 
-  if ((s_flags & PBL_ETH_FILTER_ALLMULTI) != 0U) {
+  if ((t->flags & PBL_ETH_FILTER_ALLMULTI) != 0U) {
     return true;
   }
 
@@ -50,8 +73,8 @@ static bool prv_accept(const uint8_t *dst) {
     return true;
   }
 
-  for (size_t i = 0U; i < s_num_mcast; i++) {
-    if (memcmp(dst, s_mcast[i], PBL_ETH_ADDR_LEN) == 0) {
+  for (size_t i = 0U; i < t->num_mcast; i++) {
+    if (memcmp(dst, t->mcast[i], PBL_ETH_ADDR_LEN) == 0) {
       return true;
     }
   }
@@ -64,13 +87,13 @@ static int prv_init(const struct pbl_eth *eth, const uint8_t addr[PBL_ETH_ADDR_L
 }
 
 static int prv_start(const struct pbl_eth *eth) {
-  eth_tap_bottom_flush();
+  eth_tap_bottom_flush(prv_index(eth));
 
   return 0;
 }
 
 static int prv_stop(const struct pbl_eth *eth) {
-  eth_tap_bottom_flush();
+  eth_tap_bottom_flush(prv_index(eth));
 
   return 0;
 }
@@ -81,28 +104,30 @@ static int prv_adjust_link(const struct pbl_eth *eth, const struct pbl_net_phy_l
 
 static int prv_send(const struct pbl_eth *eth, const struct pbl_eth_buf *bufs, size_t num_bufs,
                     size_t len, uint32_t flags) {
+  int idx = prv_index(eth);
   size_t off = 0U;
 
   for (size_t i = 0U; i < num_bufs; i++) {
-    memcpy(&s_frame[off], bufs[i].data, bufs[i].len);
+    memcpy(&s_taps[idx].frame[off], bufs[i].data, bufs[i].len);
     off += bufs[i].len;
   }
 
-  return eth_tap_bottom_send(s_frame, len) == 0 ? 0 : -EIO;
+  return eth_tap_bottom_send(idx, s_taps[idx].frame, len) == 0 ? 0 : -EIO;
 }
 
 static int prv_recv(const struct pbl_eth *eth, void *buf, size_t len) {
+  int idx = prv_index(eth);
   int ret;
 
   for (;;) {
-    ret = eth_tap_bottom_recv(buf, len);
+    ret = eth_tap_bottom_recv(idx, buf, len);
     if (ret == ETH_TAP_NONE) {
       return -EAGAIN;
     }
     if (ret == ETH_TAP_TOO_BIG) {
       return -EMSGSIZE;
     }
-    if (prv_accept(buf)) {
+    if (prv_accept(idx, buf)) {
       return ret;
     }
   }
@@ -110,17 +135,19 @@ static int prv_recv(const struct pbl_eth *eth, void *buf, size_t len) {
 
 static int prv_set_filter(const struct pbl_eth *eth, uint32_t flags,
                           const uint8_t (*mcast)[PBL_ETH_ADDR_LEN], size_t num_mcast) {
-  s_flags = flags;
-  s_num_mcast = 0U;
+  struct prv_tap *t = &s_taps[prv_index(eth)];
+
+  t->flags = flags;
+  t->num_mcast = 0U;
 
   // As a hash filter would, more groups than fit let all multicast through
   if (num_mcast > MCAST_MAX) {
-    s_flags |= PBL_ETH_FILTER_ALLMULTI;
+    t->flags |= PBL_ETH_FILTER_ALLMULTI;
     return 0;
   }
 
-  memcpy(s_mcast, mcast, num_mcast * PBL_ETH_ADDR_LEN);
-  s_num_mcast = num_mcast;
+  memcpy(t->mcast, mcast, num_mcast * PBL_ETH_ADDR_LEN);
+  t->num_mcast = num_mcast;
 
   return 0;
 }
@@ -145,7 +172,7 @@ static int prv_phy_stop(const struct pbl_net_phy *phy) {
 
 static int prv_phy_get_link(const struct pbl_net_phy *phy, struct pbl_net_phy_link *link) {
   *link = (struct pbl_net_phy_link){
-    .up = eth_tap_bottom_attached(),
+    .up = eth_tap_bottom_attached(phy == s_phys[0] ? 0 : 1),
     .full_duplex = true,
     .speed = PBL_NET_PHY_SPEED_100,
   };
@@ -159,12 +186,31 @@ static const struct pbl_net_phy_ops s_phy_ops = {
   .get_link = prv_phy_get_link,
 };
 
-PBL_NET_PHY_STATE_DEFINE(pbl_net_phy_tap);
-static const struct pbl_net_phy pbl_net_phy_tap =
-    PBL_NET_PHY_INIT(pbl_net_phy_tap, "tap-phy", nullptr, &s_phy_ops);
-PBL_DEVICE_REGISTER(pbl_net_phy_tap, &pbl_net_phy_tap.dev);
+#define TAP_DEFINE(idx, sym, phy_sym, _name)                                      \
+  PBL_NET_PHY_STATE_DEFINE(phy_sym);                                              \
+  static const struct pbl_net_phy phy_sym =                                       \
+      PBL_NET_PHY_INIT(phy_sym, _name "-phy", nullptr, &s_phy_ops);               \
+  PBL_DEVICE_REGISTER(phy_sym, &phy_sym.dev);                                     \
+  PBL_ETH_STATE_DEFINE(sym);                                                      \
+  const struct pbl_eth sym =                                                      \
+      PBL_ETH_INIT(sym, _name, nullptr, &s_eth_ops, &phy_sym, eth_tap_addr[idx]); \
+  PBL_DEVICE_REGISTER(sym, &sym.dev)
 
-PBL_ETH_STATE_DEFINE(pbl_eth_tap);
-const struct pbl_eth pbl_eth_tap =
-    PBL_ETH_INIT(pbl_eth_tap, "tap", nullptr, &s_eth_ops, &pbl_net_phy_tap, eth_tap_addr);
-PBL_DEVICE_REGISTER(pbl_eth_tap, &pbl_eth_tap.dev);
+TAP_DEFINE(0, pbl_eth_tap, pbl_net_phy_tap, "tap");
+#if CONFIG_ETH_TAP_COUNT > 1
+TAP_DEFINE(1, pbl_eth_tap_1, pbl_net_phy_tap_1, "tap1");
+#endif
+
+static const struct pbl_eth *const s_eths[CONFIG_ETH_TAP_COUNT] = {
+  &pbl_eth_tap,
+#if CONFIG_ETH_TAP_COUNT > 1
+  &pbl_eth_tap_1,
+#endif
+};
+
+static const struct pbl_net_phy *const s_phys[CONFIG_ETH_TAP_COUNT] = {
+  &pbl_net_phy_tap,
+#if CONFIG_ETH_TAP_COUNT > 1
+  &pbl_net_phy_tap_1,
+#endif
+};

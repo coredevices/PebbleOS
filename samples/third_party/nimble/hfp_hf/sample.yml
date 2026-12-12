@@ -4,5 +4,5 @@ expect:
   - 'hfp_hf: advertising as PebbleOS HF'
   - 'hfp_hf: connectable over Classic'
 roles: [mic, speaker]
-boards: [obelix]
+boards: [obelix, qemu_pebble/m33]
 integration: [obelix@pvt]

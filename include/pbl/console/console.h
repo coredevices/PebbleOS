@@ -6,6 +6,8 @@
 #include <stddef.h>
 #include <stdint.h>
 
+#include <pbl/kernel/section.h>
+
 /**
  * @defgroup console Console
  * @ingroup subsys
@@ -27,6 +29,9 @@ void pbl_console_putchar(char c);
 
 //! Wait for what was written to go out.
 void pbl_console_flush(void);
+
+//! Send what is queued and write polled from then on, for code that stops the system.
+void pbl_console_panic(void);
 
 //! Write to the port without taking the lock, for use in fault handlers and between
 //! pbl_console_log_begin() and pbl_console_log_end().
@@ -72,5 +77,31 @@ void pbl_console_set_rx_enabled(bool enabled);
  * @param len Length of @p data in bytes, at most @ref PBL_CONSOLE_FRAME_MTU.
  */
 void pbl_console_frame_send(char channel, uint8_t seq, const void *data, size_t len);
+
+/** @brief Receiver of the frames of a channel. */
+struct pbl_console_channel {
+  /** Channel character. */
+  char channel;
+  /** Called with the payload of each new frame on the channel, from the system work queue. */
+  void (*receive)(const void *payload, size_t len);
+  /**
+   * Called with the sequence number of every acknowledgment from the host, from the
+   * high-priority system work queue. Optional.
+   */
+  void (*ack)(uint8_t seq);
+};
+
+/**
+ * @brief Define the receiver of the frames of a channel.
+ *
+ * @param _name Name of the receiver.
+ * @param _channel Channel character.
+ * @param _receive Function called with the payload of each new frame on the channel.
+ * @param _ack Function called with every acknowledgment from the host, or @c NULL.
+ */
+#define PBL_CONSOLE_CHANNEL_DEFINE(_name, _channel, _receive, _ack)                         \
+  static const struct pbl_console_channel pbl_console_channel_##_name PBL_ITERABLE_SECTION( \
+      const struct pbl_console_channel, con_channels,                                       \
+      #_name) = {.channel = (_channel), .receive = (_receive), .ack = (_ack)}
 
 /** @} */

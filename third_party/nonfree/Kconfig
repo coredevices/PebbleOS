@@ -14,7 +14,7 @@ config MPSL
     select KERNEL_ZERO_LATENCY_IRQS
     help
       The Nordic multiprotocol service layer, from the nonfree libraries,
-      and its glue (mpsl_pebble.h). Selected by the radio protocol stacks
+      and its glue (mpsl_pbl.h). Selected by the radio protocol stacks
       that run on it. The clock driver starts it, and then takes the
       crystals through it.
 

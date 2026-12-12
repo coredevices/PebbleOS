@@ -16,8 +16,8 @@ struct GBitmap;
  *
  * Only one notification card is focused at a time, so one slot is enough. A card claims the slot
  * for its item, requests the image from the phone with the returned token, and draws whatever has
- * been stored while holding the slot lock. Responses are delivered on KernelMain while cards render
- * on KernelMain or the App task, so all functions are thread safe.
+ * been stored while holding the slot lock. Responses are delivered on Main while cards render
+ * on Main or the App task, so all functions are thread safe.
  * @{
  */
 

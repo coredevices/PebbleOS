@@ -1,0 +1,69 @@
+# SPDX-FileCopyrightText: 2026 Core Devices LLC
+# SPDX-License-Identifier: Apache-2.0
+
+pebble_unit_test(test_bonding
+  SOURCES
+    pebble/src/services/bluetooth/bonding.c
+    subsys/bluetooth/prf_store/legacy.c
+    tests/unit/support/fakes/fake_spi_flash.c
+    tests/unit/support/stubs/stubs_nimble_port.c
+  INCLUDES
+    subsys/bluetooth/prf_store
+    third_party/nimble/port/include
+    third_party/nimble/mynewt-nimble/nimble/include
+    third_party/nimble/mynewt-nimble/nimble/host/include
+    third_party/nimble/mynewt-nimble/nimble/transport/include
+    third_party/nimble/mynewt-nimble/porting/nimble/include
+  PLATFORMS emery
+)
+
+# The same, over the other layout of the PRF store.
+pebble_unit_test(test_bonding_records
+  SOURCE test_bonding.c
+  SOURCES
+    pebble/src/services/bluetooth/bonding.c
+    subsys/bluetooth/prf_store/records.c
+    tests/unit/support/fakes/fake_spi_flash.c
+    tests/unit/support/stubs/stubs_nimble_port.c
+  INCLUDES
+    subsys/bluetooth/prf_store
+    third_party/nimble/port/include
+    third_party/nimble/mynewt-nimble/nimble/include
+    third_party/nimble/mynewt-nimble/nimble/host/include
+    third_party/nimble/mynewt-nimble/nimble/transport/include
+    third_party/nimble/mynewt-nimble/porting/nimble/include
+  PLATFORMS emery
+)
+
+pebble_unit_test(test_pairability
+  SOURCES
+    pebble/src/services/bluetooth/pairability.c
+    tests/unit/support/fakes/fake_rtc.c
+    pebble/tests/unit/support/fakes/fake_tz_storage.c
+    tests/unit/support/stubs/stubs_nimble_port.c
+  INCLUDES
+    third_party/nimble/port/include
+    third_party/nimble/mynewt-nimble/nimble/include
+    third_party/nimble/mynewt-nimble/nimble/host/include
+    third_party/nimble/mynewt-nimble/nimble/transport/include
+    third_party/nimble/mynewt-nimble/porting/nimble/include
+  PLATFORMS emery
+)
+
+pebble_unit_test(test_bt_settings
+  MODULES settings
+  SOURCES
+    pebble/src/services/blob_db/faithful.c
+    pebble/src/services/bluetooth/bt_settings.c
+    tests/unit/support/fakes/fake_rtc.c
+    pebble/tests/unit/support/fakes/fake_tz_storage.c
+    tests/unit/support/stubs/stubs_nimble_port.c
+  INCLUDES
+    third_party/nimble/port/include
+    third_party/nimble/mynewt-nimble/nimble/include
+    third_party/nimble/mynewt-nimble/nimble/host/include
+    third_party/nimble/mynewt-nimble/nimble/transport/include
+    third_party/nimble/mynewt-nimble/porting/nimble/include
+  DEFINES CONFIG_SERVICE_BLOB_DB
+  PLATFORMS emery
+)

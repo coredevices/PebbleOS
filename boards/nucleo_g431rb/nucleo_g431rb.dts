@@ -65,6 +65,20 @@
 &usart2 {
 	pinctrl-0 = <&usart2_default>;
 	pinctrl-names = "default";
+	dmas = <&dmamux1 26 0x20000 0x0>;
+	dma-names = "rx";
+	status = "okay";
+};
+
+&dma1 {
+	status = "okay";
+};
+
+&dma2 {
+	status = "okay";
+};
+
+&dmamux1 {
 	status = "okay";
 };
 

@@ -1,0 +1,124 @@
+/* SPDX-FileCopyrightText: 2026 Core Devices LLC */
+/* SPDX-License-Identifier: Apache-2.0 */
+
+#include <pbl/devicetree/idle_states.h>
+#include <pbl/devicetree/regs.h>
+#include <pbl/drivers/flash.h>
+#include <pbl/drivers/ram.h>
+#include <pbl/kernel/idle.h>
+#include <pbl/kernel/irq.h>
+#include <pbl/kernel/mmio.h>
+#include <pbl/kernel/section.h>
+#include <pbl/kernel/time.h>
+#include <pbl/soc/sifli/idle.h>
+#include <pbl/util/bits.h>
+#include <pbl/util/math.h>
+#include <pbl/util/size.h>
+
+#include <hardware/sf32lb57_hpsys_aon.h>
+
+#define HPSYS_AON(reg) (PBL_DT_REG_HPSYS_AON + SF32LB57_HPSYS_AON_##reg##_OFFSET)
+
+// Settling time after waking up from deep sleep
+#define DEEPSLEEP_EXIT_NOPS 10
+
+static uint32_t s_enabled[PBL_DIV_ROUND_UP(CONFIG_NUM_IRQS, 32)];
+
+// Leave AON as the only wakeup source, the other handlers run from flash
+static void prv_irqs_aon_only(void) {
+  for (pbl_irq_t irq = 0; irq < CONFIG_NUM_IRQS; irq++) {
+    if (pbl_irq_is_enabled(irq)) {
+      s_enabled[irq / 32] |= PBL_BIT(irq % 32);
+      pbl_irq_disable(irq);
+    } else {
+      s_enabled[irq / 32] &= ~PBL_BIT(irq % 32);
+    }
+  }
+
+  pbl_irq_enable(PBL_IRQN(AON));
+}
+
+// AON stays enabled: its handler clears the wakeup status, then disables it
+static void prv_irqs_restore(void) {
+  for (pbl_irq_t irq = 0; irq < CONFIG_NUM_IRQS; irq++) {
+    if ((s_enabled[irq / 32] & PBL_BIT(irq % 32)) != 0U) {
+      pbl_irq_enable(irq);
+    }
+  }
+}
+
+// Inline, unlike pbl_modifyl(): the flash is down
+static PBL_ALWAYS_INLINE void prv_update(uint32_t clear, uint32_t set, uintptr_t addr) {
+  pbl_writel((pbl_readl(addr) & ~clear) | set, addr);
+}
+
+PBL_SECTION_RAM static void prv_enter_wfi(void) {
+  pbl_cpu_idle();
+}
+
+PBL_SECTION_RAM static void prv_enter_deepwfi(void) {
+#ifdef CONFIG_RAM
+  pbl_ram_quiesce(EXTRAM);
+#endif
+  pbl_cpu_idle_deep();
+}
+
+// Runs with the flash powered down
+PBL_SECTION_RAM static void prv_deepsleep(void *arg) {
+  pbl_idle_hooks_late_enter(SOC_SF32LB_IDLE_DEEPSLEEP);
+
+  prv_update(0U, HPSYS_AON_ANACR_VHP_ISO, HPSYS_AON(ANACR));
+
+  prv_update(HPSYS_AON_ISSR_HP_ACTIVE, 0U, HPSYS_AON(ISSR));
+  pbl_writel(PBL_FIELD_PREP(HPSYS_AON_PMR_MODE_MASK, HPSYS_AON_PMR_MODE_DEEP_SLEEP),
+             HPSYS_AON(PMR));
+
+  pbl_cpu_idle();
+  for (int i = 0; i < DEEPSLEEP_EXIT_NOPS; i++) {
+    __asm volatile("nop");
+  }
+
+  prv_update(HPSYS_AON_ANACR_VHP_ISO, 0U, HPSYS_AON(ANACR));
+
+  prv_update(0U, HPSYS_AON_ISSR_HP_ACTIVE, HPSYS_AON(ISSR));
+  pbl_writel(0U, HPSYS_AON(PMR));
+
+  while ((pbl_readl(HPSYS_AON(ACR)) & HPSYS_AON_ACR_HXT48_RDY) == 0U) {
+  }
+
+  pbl_idle_hooks_late_exit(SOC_SF32LB_IDLE_DEEPSLEEP);
+}
+
+PBL_SECTION_RAM static void prv_enter_deepsleep(void) {
+  prv_irqs_aon_only();
+#ifdef CONFIG_RAM
+  pbl_ram_suspend(EXTRAM);
+#endif
+  pbl_flash_power_down(FLASH, prv_deepsleep, nullptr);
+#ifdef CONFIG_RAM
+  pbl_ram_resume(EXTRAM);
+#endif
+  prv_irqs_restore();
+}
+
+const struct pbl_idle_state pbl_soc_idle_states[] = {
+  [SOC_SF32LB_IDLE_WFI] = {.name = "wfi", .min_ticks = 1, .exit_ticks = 0, .enter = prv_enter_wfi},
+  [SOC_SF32LB_IDLE_DEEPWFI] =
+      {.name = "deepwfi", .min_ticks = 1, .exit_ticks = 0, .enter = prv_enter_deepwfi},
+  [SOC_SF32LB_IDLE_DEEPSLEEP] = {
+    .name = "deepsleep",
+    .min_ticks = PBL_US_TO_TICKS_CEIL(PBL_DT_IDLE_STATE_DEEPSLEEP_MIN_RESIDENCY_US),
+    .exit_ticks = PBL_US_TO_TICKS_CEIL(PBL_DT_IDLE_STATE_DEEPSLEEP_EXIT_LATENCY_US),
+    .enter = prv_enter_deepsleep
+  },
+};
+const size_t pbl_soc_num_idle_states = PBL_ARRAY_SIZE(pbl_soc_idle_states);
+
+PBL_IRQ_DIRECT(AON, 0, PBL_IRQ_ZERO_LATENCY) {
+  pbl_irq_disable(PBL_IRQN(AON));
+  pbl_writel(0U, HPSYS_AON(PMR));
+
+  // Pin wake status is left for the GPIO driver
+  pbl_writel((pbl_readl(HPSYS_AON(WSR)) & ~HPSYS_AON_WSR_PIN_ALL) | HPSYS_AON_WCR_AON,
+             HPSYS_AON(WCR));
+}

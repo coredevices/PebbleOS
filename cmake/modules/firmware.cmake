@@ -2,7 +2,7 @@
 # SPDX-License-Identifier: Apache-2.0
 #
 # The firmware image: the final link, the hex/bin images derived from it,
-# and the bundling and QEMU targets built on top.
+# and the QEMU targets built on top.
 
 set(PBL_FIRMWARE_PY ${PBL_BASE}/tools/cmake/firmware.py)
 set(PBL_GENERATE_PY ${PBL_BASE}/tools/cmake/generate.py)
@@ -13,6 +13,21 @@ function(pbl_emscripten_page)
   cmake_parse_arguments(arg "" "SHELL" "FILES" ${ARGN})
   set_property(GLOBAL PROPERTY PBL_EMSCRIPTEN_SHELL ${arg_SHELL})
   set_property(GLOBAL PROPERTY PBL_EMSCRIPTEN_FILES ${arg_FILES})
+endfunction()
+
+# FILE is preloaded at PATH of a WebAssembly build's file system.
+function(pbl_emscripten_preload file path)
+  set_property(GLOBAL APPEND PROPERTY PBL_EMSCRIPTEN_PRELOAD ${file}@${path})
+endfunction()
+
+# FILES are built along with the firmware.
+function(pbl_firmware_artifacts)
+  set_property(GLOBAL APPEND PROPERTY PBL_FIRMWARE_ARTIFACTS ${ARGN})
+endfunction()
+
+# FILE is placed in flash partition PARTITION of the QEMU SPI flash image.
+function(pbl_qemu_spi_flash_add partition file)
+  set_property(GLOBAL APPEND PROPERTY PBL_QEMU_SPI_FLASH ${partition}=${file})
 endfunction()
 
 # Without the linker script, the image is a host executable: no images.
@@ -52,8 +67,7 @@ function(pbl_link_native)
   # As on the target, code nothing calls is dropped, along with what only it
   # refers to.
   if(EMSCRIPTEN)
-    # A page: kernel threads are fibers, which need Asyncify, and the system
-    # resources are preloaded where the flash driver looks for them.
+    # A page: kernel threads are fibers, which need Asyncify.
     set_target_properties(pebbleos PROPERTIES SUFFIX .html)
     target_link_options(pebbleos PRIVATE
       -sASYNCIFY
@@ -62,10 +76,12 @@ function(pbl_link_native)
       -sINITIAL_MEMORY=134217728
       -sALLOW_MEMORY_GROWTH
     )
-    if(PBL_PBPACK)
-      target_link_options(pebbleos PRIVATE --preload-file ${PBL_PBPACK}@/system_resources.pbpack)
-      set_property(TARGET pebbleos APPEND PROPERTY LINK_DEPENDS ${PBL_PBPACK})
-    endif()
+    get_property(preloads GLOBAL PROPERTY PBL_EMSCRIPTEN_PRELOAD)
+    foreach(preload ${preloads})
+      string(REGEX REPLACE "@[^@]*$" "" file ${preload})
+      target_link_options(pebbleos PRIVATE --preload-file ${preload})
+      set_property(TARGET pebbleos APPEND PROPERTY LINK_DEPENDS ${file})
+    endforeach()
     get_property(shell GLOBAL PROPERTY PBL_EMSCRIPTEN_SHELL)
     if(shell)
       target_link_options(pebbleos PRIVATE --shell-file ${shell})
@@ -84,11 +100,8 @@ function(pbl_link_native)
     target_link_options(pebbleos PRIVATE -Wl,--gc-sections)
   endif()
 
-  set(artifacts pebbleos)
-  if(PBL_PBPACK)
-    list(APPEND artifacts ${PBL_PBPACK} ${PBL_LAYOUTS})
-  endif()
-  add_custom_target(pbl_firmware ALL DEPENDS ${artifacts})
+  get_property(artifacts GLOBAL PROPERTY PBL_FIRMWARE_ARTIFACTS)
+  add_custom_target(pbl_firmware ALL DEPENDS pebbleos ${artifacts})
 endfunction()
 
 function(pbl_link_firmware)
@@ -210,23 +223,8 @@ function(pbl_link_firmware)
     list(APPEND artifacts ${syscalls_stamp})
   endif()
 
-  if(PBL_PBPACK)
-    list(APPEND artifacts ${PBL_PBPACK} ${PBL_LAYOUTS})
-    # Reported after the link so that it lands next to the linker's memory
-    # usage table. The stamp only exists to order and re-trigger the step.
-    set(sizes_stamp ${PROJECT_BINARY_DIR}/pebbleos.sizes)
-    add_custom_command(
-      OUTPUT ${sizes_stamp}
-      COMMAND ${PBL_TOOLCHAIN_ENV} ${PYTHON_EXECUTABLE} ${PBL_FIRMWARE_PY} size-resources
-              --config ${PBL_DOTCONFIG} --pbpack ${PBL_PBPACK}
-      COMMAND ${CMAKE_COMMAND} -E touch ${sizes_stamp}
-      DEPENDS pebbleos ${PBL_PBPACK} ${PBL_FIRMWARE_PY}
-      WORKING_DIRECTORY ${PBL_BASE}
-      COMMENT "Checking resource size"
-      VERBATIM
-    )
-    list(APPEND artifacts ${sizes_stamp})
-  endif()
+  get_property(extra GLOBAL PROPERTY PBL_FIRMWARE_ARTIFACTS)
+  list(APPEND artifacts ${extra})
   add_custom_target(pbl_firmware ALL DEPENDS ${artifacts})
   pbl_images(${hex})
   # So is the log dictionary, which the logging subsystem builds.
@@ -239,24 +237,6 @@ function(pbl_link_firmware)
   if(pot)
     add_dependencies(pbl_firmware ${pot})
   endif()
-
-  # --- Bundling -----------------------------------------------------------
-
-  set(bundle_args --config ${PBL_DOTCONFIG} --firmware ${bin}
-                  --board ${PBL_BOARD_NORMALIZED} --outdir ${PROJECT_BINARY_DIR})
-  if(PBL_PBPACK)
-    list(APPEND bundle_args --resources ${PBL_PBPACK} --layouts ${PBL_LAYOUTS})
-  endif()
-  if(CONFIG_LOG_HASHED)
-    list(APPEND bundle_args --loghash ${PBL_LOG_DICT})
-  endif()
-  add_custom_target(bundle
-    COMMAND ${PBL_TOOLCHAIN_ENV} ${PYTHON_EXECUTABLE} ${PBL_FIRMWARE_PY} bundle ${bundle_args}
-    DEPENDS pbl_firmware
-    WORKING_DIRECTORY ${PBL_BASE}
-    COMMENT "Bundling firmware"
-    VERBATIM
-  )
 
   # --- Software bill of materials ----------------------------------------
 
@@ -320,28 +300,15 @@ function(pbl_link_firmware)
       VERBATIM
     )
     set(spi_args --config ${PBL_DOTCONFIG} --output ${PROJECT_BINARY_DIR}/qemu_spi_flash.bin)
-    if(PBL_PBPACK)
-      list(APPEND spi_args --pbpack ${PBL_PBPACK})
-    endif()
+    get_property(spi_files GLOBAL PROPERTY PBL_QEMU_SPI_FLASH)
+    foreach(spi_file ${spi_files})
+      list(APPEND spi_args --place ${spi_file})
+    endforeach()
     add_custom_target(qemu_image_spi
       COMMAND ${PBL_TOOLCHAIN_ENV} ${PYTHON_EXECUTABLE} ${PBL_FIRMWARE_PY} qemu-image-spi ${spi_args}
       DEPENDS pbl_firmware
       WORKING_DIRECTORY ${PBL_BASE}
       VERBATIM
     )
-    # What the SDK emulates the platform with, next to its headers.
-    if(PBL_PBPACK)
-      add_custom_target(sdk_emulator
-        COMMAND ${PYTHON_EXECUTABLE} ${PBL_BASE}/tools/cmake/sdk_emulator.py
-                --platform ${PBL_PLATFORM_NAME} --config ${PBL_DOTCONFIG}
-                --elf ${elf}
-                --spi-flash ${PROJECT_BINARY_DIR}/qemu_spi_flash.bin
-                --layouts ${PBL_LAYOUTS}
-                --output ${PROJECT_BINARY_DIR}/sdk/${PBL_PLATFORM_NAME}/qemu
-        DEPENDS qemu_image_spi
-        COMMENT "Packaging the emulator into ${PROJECT_BINARY_DIR}/sdk"
-        VERBATIM
-      )
-    endif()
   endif()
 endfunction()

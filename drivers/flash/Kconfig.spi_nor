@@ -31,4 +31,7 @@ config FLASH_SPI_NOR_MX25R6435F
 config FLASH_SPI_NOR_PY25Q128HA
     bool "Puya PY25Q128HA"
 
+config FLASH_SPI_NOR_W25Q32JV
+    bool "Winbond W25Q32JV"
+
 endif

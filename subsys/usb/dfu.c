@@ -89,7 +89,7 @@ static const struct PBL_PACKED {
   },
 };
 
-PBL_ITERABLE_SECTION_DECLARE(const struct pbl_usb_dfu_region, usb_dfu_regions);
+PBL_ITERABLE_SECTION_DECLARE(const struct pbl_usb_dfu_region, usb_dfu_regs);
 
 static void prv_work(struct pbl_work *work);
 
@@ -417,7 +417,7 @@ static void prv_configured(bool on) {
   }
 
   s_dfu.region = nullptr;
-  PBL_ITERABLE_SECTION_FOREACH(const struct pbl_usb_dfu_region, usb_dfu_regions, region) {
+  PBL_ITERABLE_SECTION_FOREACH(const struct pbl_usb_dfu_region, usb_dfu_regs, region) {
     s_dfu.region = region;
     break;
   }
