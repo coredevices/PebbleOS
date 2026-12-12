@@ -2,7 +2,9 @@
 /* SPDX-License-Identifier: Apache-2.0 */
 
 #pragma once
-#include <pebble/applib/event_service_client.h>
+
+#include <pbl/util/list.h>
+
 #include <pebble/applib/plugin_service.h>
 
 // We dynamically allocate one of these for every service we subscribe to
@@ -13,9 +15,10 @@ typedef struct {
 } PluginServiceEntry;
 
 typedef struct PluginServiceState {
-  bool subscribed_to_app_event_service : 1; // Set on first plugin_service_subscribe by this app
-  EventServiceInfo event_service_info;
   ListNode subscribed_services; // Linked list of PluginServiceEntrys
 } PluginServiceState;
 
 void plugin_service_state_init(PluginServiceState *state);
+
+//! Runs the handler of an event the kernel posted to this process
+void plugin_service__received(void *token);
