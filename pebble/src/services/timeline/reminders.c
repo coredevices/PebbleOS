@@ -11,7 +11,8 @@
 #include <pbl/util/testing.h>
 #include <pbl/util/units.h>
 
-#include <pebble/core/events.h>
+#include <pebble/core/event_loop.h>
+#include <pebble/popups/notifications/notification_window.h>
 #include <pebble/services/blob_db/pin_db.h>
 #include <pebble/services/blob_db/reminder_db.h>
 #include <pebble/services/time.h>
@@ -34,21 +35,22 @@ static ReminderId s_next_reminder_id;
 
 bool reminders_mark_has_reminded(ReminderId *reminder_id);
 
-static void prv_put_reminder_event(ReminderId *reminder_id, ReminderEventType type) {
-  Uuid *removed_id = pbl_malloc(sizeof(Uuid));
-  if (!removed_id) {
-    return;
-  }
+struct prv_reminder_event {
+  ReminderEventType type;
+  ReminderId id;
+};
 
-  *removed_id = *reminder_id;
-  PebbleEvent event = {
-    .type = PEBBLE_REMINDER_EVENT,
-    .reminder = {
-      .type = type,
-      .reminder_id = removed_id,
-    }
+static void prv_handle_reminder_event(void *data) {
+  struct prv_reminder_event *event = data;
+  notification_window_handle_reminder(event->type, &event->id);
+}
+
+static void prv_put_reminder_event(ReminderId *reminder_id, ReminderEventType type) {
+  const struct prv_reminder_event event = {
+    .type = type,
+    .id = *reminder_id,
   };
-  event_put(&event);
+  main_work_call_copy(prv_handle_reminder_event, &event, sizeof(event));
 }
 
 void reminders_handle_reminder_updated(const Uuid *reminder_id) {
