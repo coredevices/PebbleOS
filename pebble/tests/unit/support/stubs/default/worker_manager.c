@@ -2,6 +2,7 @@
 /* SPDX-License-Identifier: Apache-2.0 */
 
 #include <pbl/kernel/compiler.h>
+#include <pbl/wire/wire.h>
 
 #include <pebble/process_management/pebble_process_md.h>
 #include <pebble/process_management/process_manager.h>
@@ -45,3 +46,5 @@ PBL_WEAK AppInstallId sys_worker_manager_get_current_worker_id(void) {
 
 PBL_WEAK void worker_manager_handle_remove_current_worker(void) {
 }
+
+PBL_WEAK struct pbl_wire_channel worker_launch_chan;

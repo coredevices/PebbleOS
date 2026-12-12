@@ -77,7 +77,6 @@ FAKE_VALUE_FUNC(LegacyAppRenderMode, shell_prefs_get_legacy_app_render_mode);
 
 // Processes
 FAKE_VALUE_FUNC(uint32_t, launcher_panic_get_current_error);
-FAKE_VALUE_FUNC(bool, app_install_is_worker_running, AppInstallId);
 FAKE_VOID_FUNC(process_manager_launch_process, const ProcessLaunchConfig *);
 FAKE_VOID_FUNC(process_manager_handle_kill_event, const PebbleKillEvent *);
 FAKE_VOID_FUNC(event_service_handle_subscription, PebbleSubscriptionEvent *);
@@ -156,7 +155,6 @@ FAKE_VOID_FUNC(modal_manager_event_loop_upkeep);
   FAKE(touch_wake_gate_stamp)                             \
   FAKE(shell_prefs_get_legacy_app_render_mode)            \
   FAKE(launcher_panic_get_current_error)                  \
-  FAKE(app_install_is_worker_running)                     \
   FAKE(process_manager_launch_process)                    \
   FAKE(process_manager_handle_kill_event)                 \
   FAKE(event_service_handle_subscription)                 \
@@ -789,17 +787,6 @@ PBL_TEST(event_loop, touch_mapped_to_app_framebuffer) {
   s_app_framebuffer_size = GSize(0, 0);
   prv_run(prv_touch(TouchEvent_Touchdown, 100, 200));
   pbl_test_assert_eq(s_handled[0].touch.event.x, 100);
-}
-
-PBL_TEST(event_loop, worker_launch) {
-  process_manager_launch_process_fake.custom_fake = prv_capture_launch;
-  prv_run((PebbleEvent){.type = PEBBLE_WORKER_LAUNCH_EVENT, .launch_app.id = 8});
-  pbl_test_assert_eq(s_launch_config.id, 8);
-  pbl_test_assert(s_launch_config.worker);
-
-  app_install_is_worker_running_fake.return_val = true;
-  prv_run((PebbleEvent){.type = PEBBLE_WORKER_LAUNCH_EVENT, .launch_app.id = 8});
-  pbl_test_assert_eq(process_manager_launch_process_fake.call_count, 1);
 }
 
 PBL_TEST(event_loop, kill_and_subscription) {

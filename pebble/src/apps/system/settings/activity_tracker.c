@@ -25,7 +25,7 @@ typedef struct SettingsActivityTrackerData {
   MenuLayer menu_layer;
   AppMenuDataSource *data_source;
   TextLayer *text_layer;
-  EventServiceInfo worker_launch_info;
+  struct pbl_wire_subscriber worker_launch_subscriber;
 } SettingsActivityTrackerData;
 
 ////////////////////
@@ -187,11 +187,11 @@ static uint16_t prv_row_height_cb(OptionMenu *option_menu, uint16_t row, bool is
   return cell_height;
 }
 
-static void prv_worker_launch_handler(PebbleEvent *event, void *context) {
+static void prv_worker_launch_handler(void *event_data, void *context) {
   // Our worker changed while we were visible, update the selected choice
   SettingsActivityTrackerData *data = context;
 
-  const AppInstallId worker_id = event->launch_app.id;
+  const AppInstallId worker_id = (AppInstallId)(uintptr_t)event_data;
   const int16_t chosen_row = prv_get_chosen_row_index_for_id(data, worker_id);
 
   option_menu_set_choice(&data->option_menu, chosen_row);
@@ -200,7 +200,7 @@ static void prv_worker_launch_handler(PebbleEvent *event, void *context) {
 static void prv_unload_cb(OptionMenu *option_menu, void *context) {
   SettingsActivityTrackerData *data = context;
 
-  event_service_client_unsubscribe(&data->worker_launch_info);
+  pbl_wire_unsubscribe(&data->worker_launch_subscriber);
 
   app_menu_data_source_deinit(data->data_source);
 
@@ -241,12 +241,12 @@ static Window *prv_init(void) {
   option_menu_set_callbacks(&data->option_menu, &option_menu_callbacks, data);
   prv_reload_menu_data(data);
 
-  data->worker_launch_info = (EventServiceInfo){
-    .type = PEBBLE_WORKER_LAUNCH_EVENT,
-    .handler = prv_worker_launch_handler,
-    .context = data
+  data->worker_launch_subscriber = (struct pbl_wire_subscriber){
+    .chan = &worker_launch_chan,
+    .fn = prv_worker_launch_handler,
+    .context = data,
   };
-  event_service_client_subscribe(&data->worker_launch_info);
+  pbl_wire_subscribe(&data->worker_launch_subscriber);
 
   return &data->option_menu.window;
 }
