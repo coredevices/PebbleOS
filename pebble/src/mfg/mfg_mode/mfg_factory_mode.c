@@ -28,7 +28,7 @@ void mfg_enter_mfg_mode(void) {
 void mfg_enter_mfg_mode_and_launch_app(void) {
   if (!s_mfg_mode) {
     mfg_enter_mfg_mode();
-    launcher_task_add_callback(prv_launch_mfg_app, nullptr);
+    main_work_call(prv_launch_mfg_app, nullptr);
   }
 }
 

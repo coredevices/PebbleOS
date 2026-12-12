@@ -11,6 +11,7 @@
 #include <pbl/logging/logging.h>
 #include <pbl/util/misc.h>
 
+#include <pebble/core/event_loop.h>
 #include <pebble/core/events.h>
 #include <pebble/core/pebble_tasks.h>
 #include <pebble/process_management/app_manager.h>
@@ -185,7 +186,7 @@ static void prv_work(struct pbl_work *work) {
 
   switch (target_task) {
     case PebbleTask_Main:
-      event_put(&e);
+      main_work_call(prv_evented_timer_event_callback, (void *)id);
       break;
     case PebbleTask_App:
     case PebbleTask_Worker:

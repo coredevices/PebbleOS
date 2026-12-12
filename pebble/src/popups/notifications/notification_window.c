@@ -862,7 +862,7 @@ static void prv_clear_stale_reminders_timer_cb(struct pbl_work *work) {
       PBL_CONTAINER_OF(work, NotificationWindowData, reminder_watchdog.work);
   // This functionality only exists for popups (modal windows) which currently all
   // run on Main
-  launcher_task_add_callback(prv_clear_stale_reminders, data);
+  main_work_call(prv_clear_stale_reminders, data);
 }
 
 static void prv_setup_reminder_watchdog(NotificationWindowData *data) {

@@ -1164,7 +1164,7 @@ static void prv_dismiss_all_step(void *context);
 
 // Queued after the dismiss send, so only one dismiss is in flight
 static void prv_dismiss_all_next(void *context) {
-  launcher_task_add_callback(prv_dismiss_all_step, context);
+  main_work_call(prv_dismiss_all_step, context);
 }
 
 // Dismissing can post events to Main, the task running this, so dismiss one notification

@@ -54,7 +54,7 @@ static int prv_cmd_factory_reset(const struct pbl_shell *sh, size_t argc, char *
       pbl_sleep_ms(3);
     }
 
-    launcher_task_add_callback(factory_reset_fast, nullptr);
+    main_work_call(factory_reset_fast, nullptr);
     return 0;
   }
 #endif

@@ -224,7 +224,7 @@ void event_service_clear_process_subscriptions(void) {
 void evented_timer_clear_process_timers(PebbleTask task) {
 }
 
-void launcher_task_add_callback(void (*callback)(void *data), void *data) {
+void main_work_call(void (*callback)(void *data), void *data) {
   callback(data);
 }
 

@@ -1433,7 +1433,7 @@ static void prv_select_click_cb(SettingsCallbacks *context, uint16_t row) {
       stationary_set_enabled(!stationary_get_enabled());
       break;
     case SystemMenuItemShutDown:
-      launcher_task_add_callback(prv_shutdown_cb, 0);
+      main_work_call(prv_shutdown_cb, 0);
       break;
     case SystemMenuItemDebugging:
       prv_debugging_interstitial_trigger(data);

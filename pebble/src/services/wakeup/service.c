@@ -116,7 +116,7 @@ void wakeup_dispatcher_sys_work(void *data) {
   // Stationary mode disables vibes and backlight, leave it like alarms do. Queued ahead of the
   // launch so the app comes up in the normal runlevel.
   if (app_id != INSTALL_ID_INVALID) {
-    launcher_task_add_callback(prv_stationary_wake_up_cb, nullptr);
+    main_work_call(prv_stationary_wake_up_cb, nullptr);
   }
 
   // If specified app isn't currently running, launch

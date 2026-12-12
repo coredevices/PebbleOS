@@ -62,7 +62,7 @@ void framebuffer_clear(FrameBuffer *f) {
   return;
 }
 
-void launcher_task_add_callback(void (*callback)(void *data), void *data) {
+void main_work_call(void (*callback)(void *data), void *data) {
   callback(data);
 }
 

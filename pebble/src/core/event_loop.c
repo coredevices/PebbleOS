@@ -10,6 +10,7 @@
 #include <pbl/analytics/analytics.h>
 #include <pbl/console/console.h>
 #include <pbl/cron/cron.h>
+#include <pbl/kernel/irq.h>
 #include <pbl/kernel/time.h>
 #include <pbl/kernel/work.h>
 #include <pbl/task_wdt/task_wdt.h>
@@ -85,7 +86,7 @@ static int s_back_quickpress_count = 0;
 
 PBL_WORKQ_DEFINE(main_workq);
 
-void launcher_task_add_callback(void (*callback)(void *data), void *data) {
+void main_work_call(CallbackEventCallback callback, void *data) {
   PebbleEvent event = {
     .type = PEBBLE_CALLBACK_EVENT,
     .callback = {
@@ -93,7 +94,11 @@ void launcher_task_add_callback(void (*callback)(void *data), void *data) {
       .data = data,
     },
   };
-  event_put(&event);
+  if (pbl_in_isr()) {
+    event_put_isr(&event);
+  } else {
+    event_put(&event);
+  }
 }
 
 bool launcher_task_is_current_task(void) {
@@ -193,7 +198,7 @@ static void back_button_force_quit_handler(struct pbl_work *work) {
   // Happens on the work queue thread -- the launcher task may still be "behind"
   // on servicing events, so do check again later once *this* event gets
   // serviced to see if this is still relevant!
-  launcher_task_add_callback(launcher_force_quit_app, nullptr);
+  main_work_call(launcher_force_quit_app, nullptr);
 }
 
 static void launcher_handle_button_event(PebbleEvent *e) {

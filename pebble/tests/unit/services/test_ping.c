@@ -19,7 +19,7 @@ static int s_num_callbacks;
 static int s_num_dialogs;
 static SimpleDialog s_dialog;
 
-void launcher_task_add_callback(CallbackEventCallback callback, void *data) {
+void main_work_call(CallbackEventCallback callback, void *data) {
   pbl_test_assert(s_num_callbacks < MAX_CALLBACKS);
   s_callbacks[s_num_callbacks++] = callback;
 }

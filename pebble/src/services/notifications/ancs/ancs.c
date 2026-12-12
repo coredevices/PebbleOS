@@ -399,7 +399,7 @@ static void prv_op_timeout_launcher_task_cb(void *unused) {
 
 static void prv_op_timeout_fn(struct pbl_work *work) {
   // Hop to Main; ANCS state is single-threaded there.
-  launcher_task_add_callback(prv_op_timeout_launcher_task_cb, nullptr);
+  main_work_call(prv_op_timeout_launcher_task_cb, nullptr);
 }
 
 static void prv_op_timeout_stop(void) {
@@ -546,7 +546,7 @@ static void prv_is_ancs_alive_response_timeout_launcher_task_cb(void *data) {
 static void prv_is_ancs_alive_response_timeout_fn(struct pbl_work *work) {
   PBL_LOG_DBG("ANCS isn't alive");
 
-  launcher_task_add_callback(prv_is_ancs_alive_response_timeout_launcher_task_cb, nullptr);
+  main_work_call(prv_is_ancs_alive_response_timeout_launcher_task_cb, nullptr);
 }
 
 static void prv_ancs_is_alive(void) {
@@ -611,7 +611,7 @@ PBL_T_STATIC void prv_is_ancs_alive_launcher_task_cb(void *data) {
 }
 
 static void prv_is_ancs_alive_fn(struct pbl_work *work) {
-  launcher_task_add_callback(prv_is_ancs_alive_launcher_task_cb, nullptr);
+  main_work_call(prv_is_ancs_alive_launcher_task_cb, nullptr);
 }
 
 // -----------------------------------------------------------------------------
@@ -943,7 +943,7 @@ void ancs_perform_action(uint32_t notification_uid, uint8_t action_id) {
   if (is_main_task) {
     prv_serialize_action(action_ptr);
   } else {
-    launcher_task_add_callback(prv_serialize_action_launcher_task_cb, action_ptr);
+    main_work_call(prv_serialize_action_launcher_task_cb, action_ptr);
   }
 }
 
@@ -1038,7 +1038,7 @@ static void prv_put_client_event(const ClientEvent *template,
     }
   }
 
-  launcher_task_add_callback(prv_client_event_main_cb, event);
+  main_work_call(prv_client_event_main_cb, event);
 }
 
 static void prv_client_discovered(struct pbl_bt_ancs_client *client, int status) {

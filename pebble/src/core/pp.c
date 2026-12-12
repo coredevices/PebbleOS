@@ -9,7 +9,7 @@
 #include <pebble/core/events.h>
 
 void pbl_pp_main_call(void (*fn)(void *data), void *data) {
-  launcher_task_add_callback(fn, data);
+  main_work_call(fn, data);
 }
 
 bool pbl_pp_main_is_current(void) {

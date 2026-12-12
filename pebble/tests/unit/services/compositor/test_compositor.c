@@ -251,7 +251,7 @@ static const CompositorTransition s_transition_b = {
 
 static void (*s_launcher_callback)(void *data);
 static void *s_launcher_callback_data;
-void launcher_task_add_callback(void (*callback)(void *data), void *data) {
+void main_work_call(void (*callback)(void *data), void *data) {
   s_launcher_callback = callback;
   s_launcher_callback_data = data;
 }

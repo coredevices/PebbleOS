@@ -83,7 +83,7 @@ static void prv_resource_changed_handler(void *data) {
 static void prv_resource_changed_callback(void *data) {
   // The PFS lock is still held here, so reload from an event callback instead.
   PBL_LOG_DBG("lang resource file was modified");
-  launcher_task_add_callback(prv_resource_changed_handler, NULL);
+  main_work_call(prv_resource_changed_handler, NULL);
 }
 
 // Language changes set the catalog, so they run on the launcher task like its readers.
@@ -96,7 +96,7 @@ static void prv_deselect_pack_cb(void *data) {
 }
 
 static void prv_deselect_pack(uint8_t slot) {
-  launcher_task_add_callback(prv_deselect_pack_cb, (void *)(uintptr_t)slot);
+  main_work_call(prv_deselect_pack_cb, (void *)(uintptr_t)slot);
 }
 
 static void prv_select_installed_pack_cb(void *data) {
@@ -199,7 +199,7 @@ const char *language_pack_install_begin(const char *filename) {
 
 void language_pack_install_end(bool success) {
   if (success && s_select_on_install) {
-    launcher_task_add_callback(prv_select_installed_pack_cb, NULL);
+    main_work_call(prv_select_installed_pack_cb, NULL);
   }
   s_select_on_install = false;
   s_install_slot = LANGUAGE_PACK_COUNT;

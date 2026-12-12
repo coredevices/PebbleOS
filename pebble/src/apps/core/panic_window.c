@@ -74,7 +74,7 @@ static void prv_panic_reset_callback(void *data) {
 }
 
 static void prv_panic_button_click_handler(ClickRecognizerRef recognizer, void *context) {
-  launcher_task_add_callback(prv_panic_reset_callback, nullptr);
+  main_work_call(prv_panic_reset_callback, nullptr);
 }
 
 static void prv_panic_click_config_provider(void *context) {

@@ -194,7 +194,7 @@ static void prv_als_fill_solid(uint8_t px) {
   FrameBuffer *fb = compositor_get_framebuffer();
   memset(fb->buffer, px, FRAMEBUFFER_SIZE_BYTES);
   s_als_flush_done = false;
-  launcher_task_add_callback(prv_als_flush_cb, nullptr);
+  main_work_call(prv_als_flush_cb, nullptr);
   while (!s_als_flush_done) {
     pbl_sleep_ms(2);
   }
