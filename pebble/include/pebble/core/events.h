@@ -65,7 +65,6 @@ typedef enum {
   PEBBLE_APP_OUTBOX_MSG_EVENT,
   PEBBLE_APP_GLANCE_EVENT,
   PEBBLE_TIMELINE_PEEK_EVENT,
-  PEBBLE_APP_CACHE_EVENT,
 
   PEBBLE_NUM_EVENTS
 } PebbleEventType;
@@ -160,21 +159,6 @@ typedef struct PBL_PACKED {
 static_assert(sizeof(PebbleTimelinePeekEvent) == 8, "PebbleTimelinePeekEvent size mismatch.");
 #endif
 
-typedef enum PebbleAppCacheEventType {
-  PebbleAppCacheEvent_Removed,
-
-  PebbleAppCacheEventNum
-} PebbleAppCacheEventType;
-
-typedef struct PBL_PACKED PebbleAppCacheEvent {
-  PebbleAppCacheEventType cache_event_type : 8;
-  AppInstallId install_id;
-} PebbleAppCacheEvent;
-
-#if !__clang__
-static_assert(sizeof(PebbleAppCacheEvent) == 5, "PebbleTimelinePeekEvent size mismatch.");
-#endif
-
 typedef struct PBL_PACKED PBL_ALIGNED(sizeof(void *)) {
   union PBL_PACKED {
     PebbleButtonEvent button;
@@ -191,7 +175,6 @@ typedef struct PBL_PACKED PBL_ALIGNED(sizeof(void *)) {
     PebbleCalendarEvent calendar;
     PebbleAppGlanceEvent app_glance;
     PebbleTimelinePeekEvent timeline_peek;
-    PebbleAppCacheEvent app_cache_event;
   };
   PebbleTaskBitset task_mask; // 1 == filter out, 0 == leave in
   // NOTE: we put this 8 bit field at the end so that we can pack this structure and still keep the

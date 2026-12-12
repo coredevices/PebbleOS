@@ -114,7 +114,19 @@ static const AppData app3 = {
   .size = 1000,
 };
 
+static int s_removed_count;
+static AppInstallId s_last_removed;
+
+void observers_notify(struct observers *observers, void *data) {
+  if (observers == &app_cache_observers) {
+    s_removed_count++;
+    s_last_removed = (AppInstallId)(intptr_t)data;
+  }
+}
+
 PBL_TEST_SETUP(app_cache) {
+  s_removed_count = 0;
+  s_last_removed = INSTALL_ID_INVALID;
   pbl_realtime_set(1478397600);
   fake_spi_flash_init(0, 0x1000000);
   fake_event_init();
@@ -155,21 +167,15 @@ PBL_TEST(app_cache, add_remove_evict) {
 
   // remove 2
   pbl_test_assert_eq(0, app_cache_remove_entry(app1.id));
-  PebbleEvent e = fake_event_get_last();
-  pbl_test_assert_eq(e.type, PEBBLE_APP_CACHE_EVENT);
-  pbl_test_assert_eq(e.app_cache_event.cache_event_type, PebbleAppCacheEvent_Removed);
-  pbl_test_assert_eq(e.app_cache_event.install_id, app1.id);
+  pbl_test_assert_eq(s_last_removed, app1.id);
   pbl_test_assert_eq(0, app_cache_remove_entry(app3.id));
-  e = fake_event_get_last();
-  pbl_test_assert_eq(e.type, PEBBLE_APP_CACHE_EVENT);
-  pbl_test_assert_eq(e.app_cache_event.cache_event_type, PebbleAppCacheEvent_Removed);
-  pbl_test_assert_eq(e.app_cache_event.install_id, app3.id);
+  pbl_test_assert_eq(s_last_removed, app3.id);
 
-  pbl_test_assert_eq(fake_event_get_count(), 2);
+  pbl_test_assert_eq(s_removed_count, 2);
 
   // ensure the only one remaining is the one evicted
   pbl_test_assert_eq(app2.id, app_cache_get_next_eviction());
-  pbl_test_assert_eq(fake_event_get_count(), 2);
+  pbl_test_assert_eq(s_removed_count, 2);
 }
 
 /*************************************
@@ -208,7 +214,7 @@ PBL_TEST(app_cache, add_remove_all_evict) {
   pbl_test_assert_eq(0, app_cache_remove_entry(app2.id));
   pbl_test_assert_eq(0, app_cache_remove_entry(app3.id));
 
-  pbl_test_assert_eq(fake_event_get_count(), 3);
+  pbl_test_assert_eq(s_removed_count, 3);
 
   // ensure the one that is evicted is INVALID_ID
   pbl_test_assert_eq(INSTALL_ID_INVALID, app_cache_get_next_eviction());

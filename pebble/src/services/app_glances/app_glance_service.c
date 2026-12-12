@@ -13,6 +13,7 @@
 #include <pebble/applib/event_service_client.h>
 #include <pebble/core/events.h>
 #include <pebble/process_management/app_install_manager.h>
+#include <pebble/services/app_cache.h>
 #include <pebble/services/app_glances/app_glance_service.h>
 #include <pebble/services/blob_db/app_glance_db.h>
 #include <pebble/services/time.h>
@@ -119,13 +120,13 @@ static void prv_blob_db_event_handler(PebbleEvent *event, void *context) {
   prv_glance_event_put((Uuid *)blob_db_event->key);
 }
 
-static void prv_handle_app_cache_event(PebbleEvent *e, void *context) {
-  if (e->app_cache_event.cache_event_type == PebbleAppCacheEvent_Removed) {
-    Uuid app_uuid;
-    app_install_get_uuid_for_install_id(e->app_cache_event.install_id, &app_uuid);
-    app_glance_db_delete_glance(&app_uuid);
-  }
+#ifdef CONFIG_SERVICE_APP_CACHE
+static void prv_handle_app_cache_removed(void *data, void *context) {
+  Uuid app_uuid;
+  app_install_get_uuid_for_install_id((AppInstallId)(intptr_t)data, &app_uuid);
+  app_glance_db_delete_glance(&app_uuid);
 }
+#endif
 
 //////////////////////
 // Public API
@@ -145,11 +146,13 @@ void app_glance_service_init(void) {
   };
   event_service_client_subscribe(&s_blob_db_event_info);
 
-  static EventServiceInfo s_app_cache_event_info = {
-    .type = PEBBLE_APP_CACHE_EVENT,
-    .handler = prv_handle_app_cache_event,
+#ifdef CONFIG_SERVICE_APP_CACHE
+  static struct observer s_app_cache_observer = {
+    .observers = &app_cache_observers,
+    .fn = prv_handle_app_cache_removed,
   };
-  event_service_client_subscribe(&s_app_cache_event_info);
+  observer_add(&s_app_cache_observer);
+#endif
 }
 
 bool app_glance_service_get_current_slice(const Uuid *app_uuid, AppGlanceSliceInternal *slice_out) {
