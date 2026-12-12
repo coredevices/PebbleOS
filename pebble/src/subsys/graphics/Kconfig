@@ -1,0 +1,18 @@
+# SPDX-FileCopyrightText: 2026 Core Devices LLC
+# SPDX-License-Identifier: Apache-2.0
+
+menuconfig GRAPHICS
+    bool "Graphics"
+    help
+      Graphics of the application: drawing, fonts, text, animation and the
+      UI toolkit, each part built on its own option.
+
+if GRAPHICS
+
+config GRAPHICS_DRAW
+    bool "Drawing"
+    help
+      Drawing: primitives, paths, bitmaps and draw commands, drawn into
+      bitmaps. Needs nothing of the other parts nor of the application.
+
+endif
