@@ -46,7 +46,6 @@ typedef enum {
   PEBBLE_NULL_EVENT = 0,
   PEBBLE_ACCEL_SHAKE_EVENT,
   PEBBLE_ACCEL_DOUBLE_TAP_EVENT,
-  PEBBLE_BT_CONNECTION_DEBOUNCED_EVENT,
   PEBBLE_BUTTON_DOWN_EVENT,
   PEBBLE_BUTTON_UP_EVENT,
   //! From kernel to app, ask the app to render itself
@@ -55,8 +54,6 @@ typedef enum {
   PEBBLE_RENDER_READY_EVENT,
   //! From kernel to app, notification that render was completed
   PEBBLE_RENDER_FINISHED_EVENT,
-  // Emitted when the Pebble mobile app or third party app is (dis)connected
-  PEBBLE_COMM_SESSION_EVENT,
   PEBBLE_MEDIA_EVENT,
   PEBBLE_SYS_NOTIFICATION_EVENT,
   PEBBLE_PROCESS_DEINIT_EVENT,
@@ -67,7 +64,6 @@ typedef enum {
   PEBBLE_SUBSCRIPTION_EVENT,
   PEBBLE_APP_WILL_CHANGE_FOCUS_EVENT,
   PEBBLE_APP_DID_CHANGE_FOCUS_EVENT,
-  PEBBLE_REMOTE_APP_INFO_EVENT,
   PEBBLE_COMPASS_DATA_EVENT,
   PEBBLE_BLOBDB_EVENT,
   PEBBLE_VOICE_SERVICE_EVENT,
@@ -190,17 +186,7 @@ typedef struct PBL_PACKED { // 5 bytes
   int32_t direction;
 } PebbleAccelTapEvent;
 
-//! This is fired when a PP comm session is opened or closed
-typedef struct PBL_PACKED PebbleCommSessionEvent { // 1 byte
-  //! indicates whether the we are connecting or disconnecting
-  bool is_open : 1;
-  //! True if the pebble app has connected & false if a third-party app has connected
-  bool is_system : 1;
-} PebbleCommSessionEvent;
 
-typedef struct PBL_PACKED { // 1 bytes
-  enum pbl_pp_remote_os os;
-} PebbleRemoteAppInfoEvent;
 
 typedef struct PBL_PACKED { // 8 bytes
   uint32_t alarm_time; //!< Needs to be converted to 'struct pbl_tm' in the event service handler
@@ -510,10 +496,6 @@ typedef struct PBL_PACKED PBL_ALIGNED(sizeof(void *)) {
     PebblePhoneEvent phone;
     PebbleAlarmClockEvent alarm_clock;
     PebbleCallbackEvent app_outbox_msg;
-    union {
-      PebbleCommSessionEvent comm_session_event;
-      PebbleRemoteAppInfoEvent app_info_event;
-    } bluetooth;
     PebbleAncsChangedEvent ancs_changed;
     PebbleCallbackEvent callback;
     PebbleNewAppMessageEvent new_app_message;

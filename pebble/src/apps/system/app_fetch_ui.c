@@ -15,6 +15,8 @@
 #include <pebble/applib/ui/progress_window.h>
 #include <pebble/applib/ui/ui.h>
 #include <pebble/apps/system/app_fetch_ui.h>
+#include <pebble/core/comm_session.h>
+#include <pebble/observers/observers.h>
 #include <pebble/process_management/app_install_manager.h>
 #include <pebble/process_management/worker_manager.h>
 #include <pebble/process_state/app_state/app_state.h>
@@ -49,7 +51,7 @@ typedef struct {
   AppInstallEntry install_entry;
   AppFetchUIArgs next_app_args;
   EventServiceInfo fetch_event_info;
-  EventServiceInfo connect_event_info;
+  struct observer connect_observer;
 
   bool done;
 } AppFetchUIData;
@@ -84,10 +86,10 @@ static void prv_app_fetch_launch_app(AppFetchUIData *data) {
 // Animation Related Functions
 ///////////////////////////////
 
-static void prv_remote_comm_session_event_handler(PebbleEvent *event, void *context) {
+static void prv_remote_comm_session_changed(void *event_data, void *context) {
   AppFetchUIData *data = app_state_get_user_data();
-  if (event->bluetooth.comm_session_event.is_open &&
-      event->bluetooth.comm_session_event.is_system) {
+  const PebbleCommSessionEvent event = comm_session_event_unpack(event_data);
+  if (event.is_open && event.is_system) {
     progress_window_pop(&data->window);
   }
 }
@@ -100,11 +102,11 @@ static void prv_set_progress_failure(AppFetchUIData *data) {
       icon = TIMELINE_RESOURCE_WATCH_DISCONNECTED;
       message = pbl_i18n_get("Not connected", data);
       // Subscribe to the BT remote app connect event
-      data->connect_event_info = (EventServiceInfo){
-        .type = PEBBLE_COMM_SESSION_EVENT,
-        .handler = prv_remote_comm_session_event_handler
+      data->connect_observer = (struct observer){
+        .observers = &comm_session_observers,
+        .fn = prv_remote_comm_session_changed,
       };
-      event_service_client_subscribe(&data->connect_event_info);
+      observer_add(&data->connect_observer);
       break;
     case AppFetchResultNoData:
       icon = TIMELINE_RESOURCE_CHECK_INTERNET_CONNECTION;
@@ -163,7 +165,7 @@ static void prv_progress_window_finished(ProgressWindow *window, bool success, v
 static void prv_app_fetch_cleanup(AppFetchUIData *data) {
   PBL_LOG_DBG("App Fetch: prv_app_fetch_cleanup");
   event_service_client_unsubscribe(&data->fetch_event_info);
-  event_service_client_unsubscribe(&data->connect_event_info);
+  observer_remove(&data->connect_observer);
 }
 
 //! Used when the app fetch process has failed

@@ -4,11 +4,11 @@
 #pragma once
 
 #include <pebble/applib/connection_service.h>
-#include <pebble/applib/event_service_client.h>
+#include <pebble/observers/observers.h>
 
 typedef struct ConnectionServiceState {
   ConnectionHandlers handlers;
-  EventServiceInfo bcs_info;
+  struct observer observer;
 } ConnectionServiceState;
 
 void connection_service_state_init(ConnectionServiceState *state);

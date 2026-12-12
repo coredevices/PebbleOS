@@ -31,6 +31,7 @@
 #include <pbl/util/math.h>
 #include <pbl/util/size.h>
 
+#include <pebble/core/comm_session.h>
 #include <pebble/core/event_loop.h>
 #include <pebble/core/events.h>
 #include <pebble/core/pebble_tasks.h>
@@ -113,13 +114,12 @@ static void prv_accel_msg_callback(const uint8_t *data, uint32_t len) {
 static bool s_app_connected = true;
 
 static void prv_put_comm_session_event(bool is_open, bool is_system) {
-  PebbleEvent event = {
-    .type = PEBBLE_COMM_SESSION_EVENT,
-    .bluetooth.comm_session_event.is_open = is_open,
-    .bluetooth.comm_session_event.is_system = is_system,
+  const PebbleCommSessionEvent event = {
+    .is_open = is_open,
+    .is_system = is_system,
   };
 
-  event_put(&event);
+  observers_notify(&comm_session_observers, comm_session_event_pack(event));
 }
 
 static void prv_bluetooth_connection_msg_callback(const uint8_t *data, uint32_t len) {

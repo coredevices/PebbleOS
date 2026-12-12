@@ -22,6 +22,7 @@
 #include <fake_work.h>
 #include <pbl_test.h>
 #include <pebble/boot/bootbit.h>
+#include <pebble/core/comm_session.h>
 #include <pebble/core/events.h>
 #include <pebble/services/put_bytes/put_bytes.h>
 #include <pebble/system/firmware_storage.h>

@@ -12,6 +12,7 @@
 #include <pebble/applib/event_service_client.h>
 #include <pebble/applib/platform.h>
 #include <pebble/applib/ui/recognizer/swipe.h>
+#include <pebble/core/comm_session.h>
 #include <pebble/core/events.h>
 #include <pebble/core/input_buttons.h>
 #include <pebble/services/remote_input.h>
@@ -40,24 +41,21 @@ void event_put(PebbleEvent *event) {
   s_events[s_event_count++] = *event;
 }
 
-static EventServiceInfo *s_comm_session_subscription;
+static struct observer *s_comm_session_observer;
 
-void event_service_client_subscribe(EventServiceInfo *service_info) {
-  pbl_test_assert_eq(PEBBLE_COMM_SESSION_EVENT, service_info->type);
-  s_comm_session_subscription = service_info;
+void observer_add(struct observer *observer) {
+  pbl_test_assert_ptr_eq(&comm_session_observers, observer->observers);
+  s_comm_session_observer = observer;
 }
 
-//! Delivers a comm session open/close event the way the event service would.
+//! Delivers a comm session open/close notification the way the observers would.
 static void prv_put_comm_session_event(bool is_open, bool is_system) {
-  pbl_test_assert(s_comm_session_subscription != nullptr);
-  PebbleEvent event = {
-    .type = PEBBLE_COMM_SESSION_EVENT,
-    .bluetooth.comm_session_event = {
-      .is_open = is_open,
-      .is_system = is_system,
-    },
+  pbl_test_assert(s_comm_session_observer != nullptr);
+  const PebbleCommSessionEvent event = {
+    .is_open = is_open,
+    .is_system = is_system,
   };
-  s_comm_session_subscription->handler(&event, s_comm_session_subscription->context);
+  s_comm_session_observer->fn(comm_session_event_pack(event), s_comm_session_observer->context);
 }
 
 typedef struct RecordedTouch {

@@ -7,6 +7,7 @@
 #include <pbl/logging/logging.h>
 #include <pbl/pp/session.h>
 
+#include <pebble/core/comm_session.h>
 #include <pebble/core/events.h>
 #include <pebble/process_management/app_install_manager.h>
 #include <pebble/process_management/app_manager.h>

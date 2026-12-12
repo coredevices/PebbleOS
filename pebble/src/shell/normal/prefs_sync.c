@@ -10,6 +10,7 @@
 #include <pebble/services/blob_db/api.h>
 #include <pebble/services/blob_db/settings_blob_db.h>
 #include <pebble/services/blob_db/sync.h>
+#include <pebble/services/debounced_connection_service.h>
 
 //! Prefs Sync using BlobDB
 //!
@@ -22,7 +23,7 @@
 
 static bool s_sync_initialized = false;
 static bool s_is_connected = false;
-static EventServiceInfo s_connection_event_info;
+static struct observer s_connection_observer;
 static EventServiceInfo s_capabilities_event_info;
 
 //! Try to start settings sync if conditions are met
@@ -40,8 +41,8 @@ static void prv_try_start_sync(void) {
 }
 
 //! Connection state change callback
-static void prv_connection_handler(PebbleEvent *event, void *context) {
-  bool connected = event->bluetooth.comm_session_event.is_open;
+static void prv_connection_handler(void *data, void *context) {
+  bool connected = comm_session_event_unpack(data).is_open;
   s_is_connected = connected;
 
   if (connected) {
@@ -66,11 +67,11 @@ void prefs_sync_init(void) {
   }
 
   // Subscribe to connection events
-  s_connection_event_info = (EventServiceInfo){
-    .type = PEBBLE_BT_CONNECTION_DEBOUNCED_EVENT,
-    .handler = prv_connection_handler,
+  s_connection_observer = (struct observer){
+    .observers = &debounced_connection_observers,
+    .fn = prv_connection_handler,
   };
-  event_service_client_subscribe(&s_connection_event_info);
+  observer_add(&s_connection_observer);
 
   // Subscribe to capabilities changed events - this fires when phone sends version response
   s_capabilities_event_info = (EventServiceInfo){
@@ -91,7 +92,7 @@ void prefs_sync_deinit(void) {
   }
 
   // Unsubscribe from events
-  event_service_client_unsubscribe(&s_connection_event_info);
+  observer_remove(&s_connection_observer);
   event_service_client_unsubscribe(&s_capabilities_event_info);
 
   s_sync_initialized = false;

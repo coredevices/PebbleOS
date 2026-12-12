@@ -21,6 +21,7 @@
 #include <pbl/util/testing.h>
 
 #include <pebble/boot/bootbit.h>
+#include <pebble/core/comm_session.h>
 #include <pebble/core/event_loop.h>
 #include <pebble/core/pebble_tasks.h>
 #include <pebble/resource/resource_storage_file.h>

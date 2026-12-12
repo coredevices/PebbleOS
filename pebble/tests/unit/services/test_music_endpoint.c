@@ -33,10 +33,7 @@ extern void music_protocol_msg_callback(struct pbl_pp_session *session, const ui
 ///////////////////////////////////////////////////////////
 
 static void prv_receive_app_info_event_for_os(enum pbl_pp_remote_os os) {
-  const PebbleRemoteAppInfoEvent app_info_event = (const PebbleRemoteAppInfoEvent){
-    .os = os,
-  };
-  music_endpoint_handle_mobile_app_info_event(&app_info_event);
+  music_endpoint_handle_mobile_app_info_event(os);
 }
 
 static void prv_receive_app_info_event(bool is_android) {

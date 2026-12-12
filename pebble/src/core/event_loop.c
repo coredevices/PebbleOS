@@ -21,6 +21,7 @@
 #include <pebble/applib/graphics/graphics.h>
 #include <pebble/applib/ui/ui.h>
 #include <pebble/boot/bootbit.h>
+#include <pebble/core/comm_session.h>
 #include <pebble/core/event_loop.h>
 #include <pebble/core/events.h>
 #include <pebble/core/input_buttons.h>
@@ -462,25 +463,6 @@ static PBL_NOINLINE void prv_extended_event_handler(PebbleEvent *e) {
       e->app_outbox_msg.callback(e->app_outbox_msg.data);
       return;
 
-    case PEBBLE_COMM_SESSION_EVENT: {
-      PebbleCommSessionEvent *comm_session_event = &e->bluetooth.comm_session_event;
-      debounced_connection_service_handle_event(comm_session_event);
-      put_bytes_handle_comm_session_event(comm_session_event);
-#ifdef CONFIG_SERVICE_MIC_STREAM
-      mic_stream_service_handle_comm_session_event(comm_session_event);
-#endif
-#ifdef CONFIG_SERVICE_APP_MESSAGE
-      if (comm_session_event->is_system) {
-        // tell the phone which app is running
-        const Uuid *running_uuid = &app_manager_get_current_app_md()->uuid;
-        if (running_uuid != nullptr) {
-          app_run_state_send_update(running_uuid, RUNNING);
-        }
-      }
-#endif
-      return;
-    }
-
     default:
       return;
   }
@@ -529,6 +511,33 @@ static struct observer s_battery_connection_observer = {
   .fn = prv_battery_connection_changed,
 };
 
+static void prv_comm_session_changed(void *data, void *context) {
+  if (launcher_panic_get_current_error()) {
+    return;
+  }
+
+  PebbleCommSessionEvent event = comm_session_event_unpack(data);
+  debounced_connection_service_handle_event(&event);
+  put_bytes_handle_comm_session_event(&event);
+#ifdef CONFIG_SERVICE_MIC_STREAM
+  mic_stream_service_handle_comm_session_event(&event);
+#endif
+#ifdef CONFIG_SERVICE_APP_MESSAGE
+  if (event.is_system) {
+    // tell the phone which app is running
+    const Uuid *running_uuid = &app_manager_get_current_app_md()->uuid;
+    if (running_uuid != nullptr) {
+      app_run_state_send_update(running_uuid, RUNNING);
+    }
+  }
+#endif
+}
+
+static struct observer s_comm_session_observer = {
+  .observers = &comm_session_observers,
+  .fn = prv_comm_session_changed,
+};
+
 static PBL_NOINLINE void prv_launcher_main_loop_init(void) {
   process_manager_init();
   app_manager_init();
@@ -547,6 +556,7 @@ static PBL_NOINLINE void prv_launcher_main_loop_init(void) {
 #endif
   tick_timer_service_init();
   debounced_connection_service_init();
+  observer_add(&s_comm_session_observer);
   event_service_system_init();
   modal_manager_init();
 

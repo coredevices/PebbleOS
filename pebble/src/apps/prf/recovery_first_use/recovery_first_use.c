@@ -23,6 +23,7 @@
 #include <pebble/applib/ui/window_private.h>
 #include <pebble/apps/core/spinner_ui_window.h>
 #include <pebble/apps/prf/recovery_first_use/recovery_first_use.h>
+#include <pebble/core/comm_session.h>
 #include <pebble/core/event_loop.h>
 #include <pebble/mfg/mfg_info.h>
 #include <pebble/mfg/mfg_serials.h>
@@ -55,7 +56,7 @@ typedef struct RecoveryFUAppData {
   bool spinner_is_visible;
   bool spinner_should_close;
 
-  EventServiceInfo pebble_mobile_app_event_info;
+  struct observer pebble_mobile_app_observer;
   struct observer bt_connection_observer;
   EventServiceInfo pebble_gather_logs_event_info;
   struct observer bt_peer_name_observer;
@@ -239,18 +240,19 @@ static void prv_allow_pairing(RecoveryFUAppData *data, bool allow) {
   }
 }
 
-static void prv_pebble_mobile_app_event_handler(PebbleEvent *event, void *context) {
+static void prv_pebble_mobile_app_changed(void *data, void *context) {
   if (!s_fu_app_data) {
     return;
   }
 
-  if (!event->bluetooth.comm_session_event.is_system) {
+  const PebbleCommSessionEvent event = comm_session_event_unpack(data);
+  if (!event.is_system) {
     return;
   }
 
-  const bool is_connected = event->bluetooth.comm_session_event.is_open;
+  const bool is_connected = event.is_open;
 
-  s_fu_app_data->is_pebble_mobile_app_connected = event->bluetooth.comm_session_event.is_open;
+  s_fu_app_data->is_pebble_mobile_app_connected = is_connected;
   if (is_connected) {
     s_fu_app_data->has_pebble_mobile_app_connected = true;
     bt_link_read_peer_name();
@@ -295,11 +297,11 @@ static void handle_init(void) {
   data->is_pebble_mobile_app_connected = is_connected;
   prv_allow_pairing(data, !is_connected);
 
-  data->pebble_mobile_app_event_info = (EventServiceInfo){
-    .type = PEBBLE_COMM_SESSION_EVENT,
-    .handler = prv_pebble_mobile_app_event_handler,
+  data->pebble_mobile_app_observer = (struct observer){
+    .observers = &comm_session_observers,
+    .fn = prv_pebble_mobile_app_changed,
   };
-  event_service_client_subscribe(&data->pebble_mobile_app_event_info);
+  observer_add(&data->pebble_mobile_app_observer);
 
   data->pebble_gather_logs_event_info = (EventServiceInfo){
     .type = PEBBLE_GATHER_DEBUG_INFO_EVENT,
@@ -329,7 +331,7 @@ static void handle_deinit(void) {
 
   getting_started_button_combo_deinit(&data->button_combo_state);
 
-  event_service_client_unsubscribe(&data->pebble_mobile_app_event_info);
+  observer_remove(&data->pebble_mobile_app_observer);
   observer_remove(&data->bt_connection_observer);
   event_service_client_unsubscribe(&data->pebble_gather_logs_event_info);
   observer_remove(&data->bt_peer_name_observer);
