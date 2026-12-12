@@ -7,6 +7,7 @@
 #include <pbl/util/testing.h>
 
 #include <pebble/applib/graphics/gcontext.h>
+#include <pebble/applib/graphics/graphics_context.h>
 #include <pebble/applib/graphics/text_render.h>
 #include <pebble/applib/graphics/text_resources.h>
 #include <pebble/process_state/app_state/app_state.h>
@@ -214,7 +215,8 @@ void render_glyph(GContext *const ctx, const uint32_t codepoint, FontInfo *const
   }
 
   GlyphLocation location;
-  const GlyphData *glyph = text_resources_get_glyph(&ctx->font_cache, codepoint, font, &location);
+  const GlyphData *glyph = text_resources_get_glyph(&graphics_text_context_from(ctx)->font_cache,
+                                                    codepoint, font, &location);
 
   PBL_ASSERTN(glyph);
   // Bitfiddle the metrics data:

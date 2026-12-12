@@ -8,6 +8,7 @@
 #include <pbl_test.h>
 #include <pebble/applib/graphics/framebuffer.h>
 #include <pebble/applib/graphics/graphics.h>
+#include <pebble/applib/graphics/graphics_context.h>
 #include <pebble/applib/graphics/raw_image.h>
 #include <pebble/resource/resource.h>
 #include <resource/resource_ids.auto.h>
@@ -30,7 +31,7 @@
 ////////////////////////////////////
 
 static FrameBuffer *fb;
-static GContext s_ctx;
+static GTextContext s_ctx;
 static FontInfo s_font_info;
 
 static GBitmap *s_dest_bitmap;
@@ -49,7 +50,7 @@ PBL_TEST_SETUP(emoji_fonts) {
   fb = malloc(sizeof(FrameBuffer));
   framebuffer_init(fb, &(GSize){PBL_DISPLAY_WIDTH, PBL_DISPLAY_HEIGHT});
 
-  test_graphics_context_init(&s_ctx, fb);
+  test_gcontext_init(&s_ctx, fb);
   framebuffer_clear(fb);
 }
 
@@ -95,9 +96,9 @@ void prv_prepare_canvas(GSize bitmap_size, GColor background_color) {
 
   s_dest_bitmap = gbitmap_create_blank(bitmap_size, GBitmapFormat8Bit);
 
-  s_ctx.dest_bitmap = *s_dest_bitmap;
-  s_ctx.draw_state.clip_box.size = bitmap_size;
-  s_ctx.draw_state.drawing_box.size = bitmap_size;
+  s_ctx.gcontext.dest_bitmap = *s_dest_bitmap;
+  s_ctx.gcontext.draw_state.clip_box.size = bitmap_size;
+  s_ctx.gcontext.draw_state.drawing_box.size = bitmap_size;
 
   memset(s_dest_bitmap->addr, background_color.argb,
          s_dest_bitmap->row_size_bytes * s_dest_bitmap->bounds.size.h);
@@ -117,7 +118,8 @@ void prv_prepare_canvas_and_render_emoji(ResourceId font_handle) {
   prv_prepare_canvas(max_size, GColorWhite);
 
   const GRect max_draw_frame = grect_inset_internal((GRect){.size = max_size}, margin.x, margin.y);
-  const GSize used_size = prv_draw_emoji(&s_ctx, &max_draw_frame, &s_font_info, false /* render */);
+  const GSize used_size =
+      prv_draw_emoji(&s_ctx.gcontext, &max_draw_frame, &s_font_info, false /* render */);
 
   // Resize the canvas to the used size.
   const GSize canvas_size = {max_width, used_size.h + 2 * margin.y};
@@ -125,7 +127,7 @@ void prv_prepare_canvas_and_render_emoji(ResourceId font_handle) {
 
   // Create the new canvas
   const GRect draw_frame = grect_inset_internal((GRect){.size = canvas_size}, margin.x, margin.y);
-  prv_draw_emoji(&s_ctx, &draw_frame, &s_font_info, true /* render */);
+  prv_draw_emoji(&s_ctx.gcontext, &draw_frame, &s_font_info, true /* render */);
 }
 
 // Tests

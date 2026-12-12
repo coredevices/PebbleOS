@@ -10,6 +10,7 @@
 #include <pebble/applib/fonts/fonts.h>
 #include <pebble/applib/graphics/framebuffer.h>
 #include <pebble/applib/graphics/graphics.h>
+#include <pebble/applib/graphics/graphics_context.h>
 #include <pebble/applib/ui/window_private.h>
 #include <pebble/services/imaging.h>
 #include <pebble/services/music.h>
@@ -243,11 +244,11 @@ GFont system_theme_get_font_for_default_size(TextStyleFont font) {
 // Setup and Teardown
 ////////////////////////////////////
 
-static GContext s_ctx;
+static GTextContext s_ctx;
 static FrameBuffer s_fb;
 
 GContext *graphics_context_get_current_context(void) {
-  return &s_ctx;
+  return &s_ctx.gcontext;
 }
 
 PBL_TEST_SETUP(music) {
@@ -275,8 +276,8 @@ PBL_TEST_SETUP(music) {
 
   framebuffer_init(&s_fb, &(GSize){PBL_DISPLAY_WIDTH, PBL_DISPLAY_HEIGHT});
   framebuffer_clear(&s_fb);
-  graphics_context_init(&s_ctx, &s_fb, GContextInitializationMode_App);
-  s_app_state_get_graphics_context = &s_ctx;
+  graphics_text_context_init(&s_ctx, &s_fb, GContextInitializationMode_App);
+  s_app_state_get_graphics_context = &s_ctx.gcontext;
 
   fake_spi_flash_init(0 /* offset */, 0x1000000 /* length */);
   fake_pfs_mount();
@@ -312,13 +313,13 @@ static void prv_launch_app_and_render(void) {
   MusicAppData *data = app_state_get_user_data();
   Window *window = data->no_music_window ? &data->no_music_window->window : &data->window;
   window_set_on_screen(window, true, true);
-  window_render(window, &s_ctx);
+  window_render(window, &s_ctx.gcontext);
 }
 
 #if MUSIC_ALBUM_ART_SUPPORTED
 static void prv_render(void) {
   MusicAppData *data = app_state_get_user_data();
-  window_render(&data->window, &s_ctx);
+  window_render(&data->window, &s_ctx.gcontext);
 }
 
 // Hand the app the cover the imaging service would have delivered: art-square-sized (the size the
@@ -341,7 +342,7 @@ PBL_TEST(music, playing) {
   s_music_progress_supported = true;
 
   prv_launch_app_and_render();
-  pbl_test_check(gbitmap_pbi_eq(&s_ctx.dest_bitmap, TEST_PBI_FILE));
+  pbl_test_check(gbitmap_pbi_eq(&s_ctx.gcontext.dest_bitmap, TEST_PBI_FILE));
 }
 
 PBL_TEST(music, playing_long_text) {
@@ -352,7 +353,7 @@ PBL_TEST(music, playing_long_text) {
   s_music_progress_supported = true;
 
   prv_launch_app_and_render();
-  pbl_test_check(gbitmap_pbi_eq(&s_ctx.dest_bitmap, TEST_PBI_FILE));
+  pbl_test_check(gbitmap_pbi_eq(&s_ctx.gcontext.dest_bitmap, TEST_PBI_FILE));
 }
 
 PBL_TEST(music, playing_emoji) {
@@ -363,7 +364,7 @@ PBL_TEST(music, playing_emoji) {
   s_music_progress_supported = true;
 
   prv_launch_app_and_render();
-  pbl_test_check(gbitmap_pbi_eq(&s_ctx.dest_bitmap, TEST_PBI_FILE));
+  pbl_test_check(gbitmap_pbi_eq(&s_ctx.gcontext.dest_bitmap, TEST_PBI_FILE));
 }
 
 PBL_TEST(music, paused) {
@@ -374,7 +375,7 @@ PBL_TEST(music, paused) {
   s_music_progress_supported = true;
 
   prv_launch_app_and_render();
-  pbl_test_check(gbitmap_pbi_eq(&s_ctx.dest_bitmap, TEST_PBI_FILE));
+  pbl_test_check(gbitmap_pbi_eq(&s_ctx.gcontext.dest_bitmap, TEST_PBI_FILE));
 }
 
 PBL_TEST(music, no_progress_reporting) {
@@ -382,14 +383,14 @@ PBL_TEST(music, no_progress_reporting) {
   s_music_play_state = MusicPlayStatePlaying;
 
   prv_launch_app_and_render();
-  pbl_test_check(gbitmap_pbi_eq(&s_ctx.dest_bitmap, TEST_PBI_FILE));
+  pbl_test_check(gbitmap_pbi_eq(&s_ctx.gcontext.dest_bitmap, TEST_PBI_FILE));
 }
 
 PBL_TEST(music, no_music) {
   s_music_needs_user_to_start_playback = true;
 
   prv_launch_app_and_render();
-  pbl_test_check(gbitmap_pbi_eq(&s_ctx.dest_bitmap, TEST_PBI_FILE));
+  pbl_test_check(gbitmap_pbi_eq(&s_ctx.gcontext.dest_bitmap, TEST_PBI_FILE));
 }
 
 // Album art
@@ -528,7 +529,7 @@ PBL_TEST(music, playing_album_art) {
   prv_receive_album_art();
 
   prv_launch_app_and_render();
-  pbl_test_check(gbitmap_pbi_eq(&s_ctx.dest_bitmap, TEST_PBI_FILE));
+  pbl_test_check(gbitmap_pbi_eq(&s_ctx.gcontext.dest_bitmap, TEST_PBI_FILE));
 #endif
 }
 
@@ -556,8 +557,8 @@ PBL_TEST(music, album_art_shown_when_received) {
   prv_music_event_handler(&event, nullptr);
 
   prv_render();
-  pbl_test_check(
-      gbitmap_pbi_eq(&s_ctx.dest_bitmap, TEST_NAMED_PBI_FILE("test_music__playing_album_art")));
+  pbl_test_check(gbitmap_pbi_eq(&s_ctx.gcontext.dest_bitmap,
+                                TEST_NAMED_PBI_FILE("test_music__playing_album_art")));
 #endif
 }
 
@@ -588,7 +589,8 @@ PBL_TEST(music, album_art_pref_toggled_off) {
   prv_pref_change_handler(&event, nullptr);
 
   prv_render();
-  pbl_test_check(gbitmap_pbi_eq(&s_ctx.dest_bitmap, TEST_NAMED_PBI_FILE("test_music__playing")));
+  pbl_test_check(
+      gbitmap_pbi_eq(&s_ctx.gcontext.dest_bitmap, TEST_NAMED_PBI_FILE("test_music__playing")));
 #endif
 }
 
@@ -635,7 +637,7 @@ PBL_TEST(music, left_hand_playing) {
   s_music_progress_supported = true;
 
   prv_launch_app_and_render();
-  pbl_test_check(gbitmap_pbi_eq(&s_ctx.dest_bitmap, TEST_PBI_FILE));
+  pbl_test_check(gbitmap_pbi_eq(&s_ctx.gcontext.dest_bitmap, TEST_PBI_FILE));
 }
 
 PBL_TEST(music, left_hand_playing_long_text) {
@@ -647,7 +649,7 @@ PBL_TEST(music, left_hand_playing_long_text) {
   s_music_progress_supported = true;
 
   prv_launch_app_and_render();
-  pbl_test_check(gbitmap_pbi_eq(&s_ctx.dest_bitmap, TEST_PBI_FILE));
+  pbl_test_check(gbitmap_pbi_eq(&s_ctx.gcontext.dest_bitmap, TEST_PBI_FILE));
 }
 
 PBL_TEST(music, left_hand_playing_album_art) {
@@ -664,6 +666,6 @@ PBL_TEST(music, left_hand_playing_album_art) {
   prv_receive_album_art();
 
   prv_launch_app_and_render();
-  pbl_test_check(gbitmap_pbi_eq(&s_ctx.dest_bitmap, TEST_PBI_FILE));
+  pbl_test_check(gbitmap_pbi_eq(&s_ctx.gcontext.dest_bitmap, TEST_PBI_FILE));
 #endif
 }

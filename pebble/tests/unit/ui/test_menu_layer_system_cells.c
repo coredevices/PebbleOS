@@ -9,6 +9,7 @@
 #include <pbl_test.h>
 #include <pebble/applib/graphics/framebuffer.h>
 #include <pebble/applib/graphics/graphics.h>
+#include <pebble/applib/graphics/graphics_context.h>
 #include <pebble/applib/graphics/raw_image.h>
 #include <pebble/applib/ui/menu_layer.h>
 #include <pebble/applib/ui/status_bar_layer.h>
@@ -98,7 +99,7 @@ void window_single_repeating_click_subscribe(ButtonId button_id, uint16_t repeat
 ////////////////////////////////////
 
 static FrameBuffer *fb;
-static GContext s_ctx;
+static GTextContext s_ctx;
 
 static GBitmap *s_dest_bitmap;
 
@@ -116,7 +117,7 @@ PBL_TEST_SETUP(menu_layer_system_cells) {
   fb = malloc(sizeof(FrameBuffer));
   framebuffer_init(fb, &(GSize){PBL_DISPLAY_WIDTH, PBL_DISPLAY_HEIGHT});
 
-  test_graphics_context_init(&s_ctx, fb);
+  test_gcontext_init(&s_ctx, fb);
   framebuffer_clear(fb);
 
   // Setup resources
@@ -259,17 +260,17 @@ static void prv_menu_cell_draw_dispatch(GContext *ctx, Layer *cell_layer, MenuCe
 static void prv_draw_cell(MenuCellType cell_type, const GRect *cell_bounds,
                           const MenuLayerSystemCellTestRowData *row_data,
                           const MenuLayerSystemCellTestColumnData *column_data, bool is_selected) {
-  s_ctx.draw_state.drawing_box.origin = cell_bounds->origin;
+  s_ctx.gcontext.draw_state.drawing_box.origin = cell_bounds->origin;
   const GRect cell_frame = GRect(0, 0, cell_bounds->size.w, cell_bounds->size.h);
 
   const GColor background_color = is_selected ? GColorCobaltBlue : GColorWhite;
-  graphics_context_set_fill_color(&s_ctx, background_color);
-  graphics_fill_rect(&s_ctx, &cell_frame);
+  graphics_context_set_fill_color(&s_ctx.gcontext, background_color);
+  graphics_fill_rect(&s_ctx.gcontext, &cell_frame);
 
   const GColor foreground_color = is_selected ? GColorWhite : GColorBlack;
-  graphics_context_set_text_color(&s_ctx, foreground_color);
-  graphics_context_set_tint_color(&s_ctx, foreground_color);
-  graphics_context_set_stroke_color(&s_ctx, foreground_color);
+  graphics_context_set_text_color(&s_ctx.gcontext, foreground_color);
+  graphics_context_set_tint_color(&s_ctx.gcontext, foreground_color);
+  graphics_context_set_stroke_color(&s_ctx.gcontext, foreground_color);
 
   Layer cell_layer;
   layer_init(&cell_layer, &cell_frame);
@@ -293,7 +294,8 @@ static void prv_draw_cell(MenuCellType cell_type, const GRect *cell_bounds,
     .horizontal_inset = row_data->horizontal_inset,
     .overflow_mode = GTextOverflowModeFill,
   };
-  prv_menu_cell_draw_dispatch(&s_ctx, &cell_layer, cell_type, &config, row_data->icon_subbitmap);
+  prv_menu_cell_draw_dispatch(&s_ctx.gcontext, &cell_layer, cell_type, &config,
+                              row_data->icon_subbitmap);
 }
 
 void prv_prepare_canvas_and_render_cells(MenuCellType cell_type, int16_t cell_width,
@@ -314,9 +316,9 @@ void prv_prepare_canvas_and_render_cells(MenuCellType cell_type, int16_t cell_wi
   s_dest_bitmap =
       gbitmap_create_blank(bitmap_size, PBL_IF_COLOR_ELSE(GBitmapFormat8Bit, GBitmapFormat1Bit));
 
-  s_ctx.dest_bitmap = *s_dest_bitmap;
-  s_ctx.draw_state.clip_box.size = bitmap_size;
-  s_ctx.draw_state.drawing_box.size = bitmap_size;
+  s_ctx.gcontext.dest_bitmap = *s_dest_bitmap;
+  s_ctx.gcontext.draw_state.clip_box.size = bitmap_size;
+  s_ctx.gcontext.draw_state.drawing_box.size = bitmap_size;
 
   // Fill the bitmap with pink so it's easier to see errors
   memset(s_dest_bitmap->addr, GColorShockingPinkARGB8,
@@ -449,9 +451,9 @@ PBL_TEST(menu_layer_system_cells, basic_cell_content_sizes) {
   s_dest_bitmap =
       gbitmap_create_blank(bitmap_size, PBL_IF_COLOR_ELSE(GBitmapFormat8Bit, GBitmapFormat1Bit));
 
-  s_ctx.dest_bitmap = *s_dest_bitmap;
-  s_ctx.draw_state.clip_box.size = bitmap_size;
-  s_ctx.draw_state.drawing_box.size = bitmap_size;
+  s_ctx.gcontext.dest_bitmap = *s_dest_bitmap;
+  s_ctx.gcontext.draw_state.clip_box.size = bitmap_size;
+  s_ctx.gcontext.draw_state.drawing_box.size = bitmap_size;
 
   // Fill the bitmap with pink so it's easier to see errors
   memset(s_dest_bitmap->addr, GColorShockingPinkARGB8,
@@ -500,9 +502,9 @@ PBL_TEST(menu_layer_system_cells, scrolling_text) {
             GRID_CELL_PADDING + PBL_ARRAY_SIZE(rows) * (row_height + GRID_CELL_PADDING));
   s_dest_bitmap =
       gbitmap_create_blank(bitmap_size, PBL_IF_COLOR_ELSE(GBitmapFormat8Bit, GBitmapFormat1Bit));
-  s_ctx.dest_bitmap = *s_dest_bitmap;
-  s_ctx.draw_state.clip_box.size = bitmap_size;
-  s_ctx.draw_state.drawing_box.size = bitmap_size;
+  s_ctx.gcontext.dest_bitmap = *s_dest_bitmap;
+  s_ctx.gcontext.draw_state.clip_box.size = bitmap_size;
+  s_ctx.gcontext.draw_state.drawing_box.size = bitmap_size;
   memset(s_dest_bitmap->addr, GColorShockingPinkARGB8,
          s_dest_bitmap->row_size_bytes * s_dest_bitmap->bounds.size.h);
 
@@ -601,21 +603,21 @@ static unsigned int prv_count_basic_cell_foreground(int16_t cell_height, const c
   memset(bitmap->addr, PBL_IF_COLOR_ELSE(GColorWhiteARGB8, 0xff),
          bitmap->row_size_bytes * bitmap->bounds.size.h);
 
-  const GBitmap previous_bitmap = s_ctx.dest_bitmap;
-  const GRect previous_clip_box = s_ctx.draw_state.clip_box;
-  const GRect previous_drawing_box = s_ctx.draw_state.drawing_box;
-  s_ctx.dest_bitmap = *bitmap;
-  s_ctx.draw_state.clip_box = GRect(0, 0, width, cell_height);
-  s_ctx.draw_state.drawing_box = s_ctx.draw_state.clip_box;
-  graphics_context_set_text_color(&s_ctx, GColorBlack);
-  graphics_context_set_tint_color(&s_ctx, GColorBlack);
+  const GBitmap previous_bitmap = s_ctx.gcontext.dest_bitmap;
+  const GRect previous_clip_box = s_ctx.gcontext.draw_state.clip_box;
+  const GRect previous_drawing_box = s_ctx.gcontext.draw_state.drawing_box;
+  s_ctx.gcontext.dest_bitmap = *bitmap;
+  s_ctx.gcontext.draw_state.clip_box = GRect(0, 0, width, cell_height);
+  s_ctx.gcontext.draw_state.drawing_box = s_ctx.gcontext.draw_state.clip_box;
+  graphics_context_set_text_color(&s_ctx.gcontext, GColorBlack);
+  graphics_context_set_tint_color(&s_ctx.gcontext, GColorBlack);
   s_cell_is_highlighted = selected;
 
   Layer layer;
-  layer_init(&layer, &s_ctx.draw_state.clip_box);
+  layer_init(&layer, &s_ctx.gcontext.draw_state.clip_box);
   layer.is_highlighted = selected;
-  menu_cell_basic_draw_custom(&s_ctx, &layer, nullptr, title, nullptr, nullptr, subtitle_font,
-                              subtitle, icon, false, GTextOverflowModeFill);
+  menu_cell_basic_draw_custom(&s_ctx.gcontext, &layer, nullptr, title, nullptr, nullptr,
+                              subtitle_font, subtitle, icon, false, GTextOverflowModeFill);
 
   unsigned int foreground_pixels = 0;
   int16_t min_x = width;
@@ -640,9 +642,9 @@ static unsigned int prv_count_basic_cell_foreground(int16_t cell_height, const c
         foreground_pixels ? GRect(min_x, min_y, max_x - min_x + 1, max_y - min_y + 1) : GRectZero;
   }
 
-  s_ctx.dest_bitmap = previous_bitmap;
-  s_ctx.draw_state.clip_box = previous_clip_box;
-  s_ctx.draw_state.drawing_box = previous_drawing_box;
+  s_ctx.gcontext.dest_bitmap = previous_bitmap;
+  s_ctx.gcontext.draw_state.clip_box = previous_clip_box;
+  s_ctx.gcontext.draw_state.drawing_box = previous_drawing_box;
   gbitmap_destroy(bitmap);
   return foreground_pixels;
 }
@@ -711,9 +713,9 @@ PBL_TEST(menu_layer_system_cells, single_line_content_sizes) {
   gbitmap_destroy(s_dest_bitmap);
   s_dest_bitmap = gbitmap_create_blank(DISP_FRAME.size,
                                        PBL_IF_COLOR_ELSE(GBitmapFormat8Bit, GBitmapFormat1Bit));
-  s_ctx.dest_bitmap = *s_dest_bitmap;
-  s_ctx.draw_state.clip_box = DISP_FRAME;
-  s_ctx.draw_state.drawing_box = DISP_FRAME;
+  s_ctx.gcontext.dest_bitmap = *s_dest_bitmap;
+  s_ctx.gcontext.draw_state.clip_box = DISP_FRAME;
+  s_ctx.gcontext.draw_state.drawing_box = DISP_FRAME;
 
   for (PreferredContentSize size = grid.first_size; size <= grid.last_size; size++) {
     system_theme_set_content_size(size);
@@ -729,8 +731,8 @@ PBL_TEST(menu_layer_system_cells, single_line_content_sizes) {
                     &s_menu_system_basic_cell_test_column_data[0], i == 0 /* is_selected */);
       y_offset += row_height;
     }
-    s_ctx.draw_state.drawing_box = DISP_FRAME;
-    screen_grid_add(&grid, &s_ctx, size, 0);
+    s_ctx.gcontext.draw_state.drawing_box = DISP_FRAME;
+    screen_grid_add(&grid, &s_ctx.gcontext, size, 0);
   }
 
   // The content size setting leaks across tests in this process, restore it before checking

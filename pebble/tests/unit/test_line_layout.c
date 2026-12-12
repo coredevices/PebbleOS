@@ -11,6 +11,7 @@
 
 #include <pbl_test.h>
 #include <pebble/applib/graphics/framebuffer.h>
+#include <pebble/applib/graphics/graphics_context.h>
 #include <pebble/applib/graphics/text_layout_private.h>
 #include <stubs_text_resources.h>
 
@@ -30,7 +31,7 @@
 ///////////////////////////////////////////////////////////
 // Fakes
 
-static GContext s_ctx;
+static GTextContext s_ctx;
 static FrameBuffer s_fb;
 
 size_t framebuffer_get_size_bytes(FrameBuffer *f) {
@@ -42,7 +43,7 @@ size_t framebuffer_get_size_bytes(FrameBuffer *f) {
 
 PBL_TEST_SETUP(line_layout) {
   framebuffer_init(&s_fb, &(GSize){PBL_DISPLAY_WIDTH, PBL_DISPLAY_HEIGHT});
-  graphics_context_init(&s_ctx, &s_fb, GContextInitializationMode_App);
+  graphics_text_context_init(&s_ctx, &s_fb, GContextInitializationMode_App);
 }
 
 void line_reset(Line *line, uint8_t *start) {
@@ -75,9 +76,11 @@ PBL_TEST(line_layout, lam_alef_width_counts_ligature_once) {
   line.max_width_px = text_box_params.box.size.w;
   line.height_px = text_box_params.box.size.h;
 
-  word_iter_init(&word_iter, &word_iter_state, &s_ctx, &text_box_params, utf8_bounds.start);
+  word_iter_init(&word_iter, &word_iter_state, &s_ctx.gcontext, &text_box_params,
+                 utf8_bounds.start);
 
-  pbl_test_assert(line_add_word(&s_ctx, &line, &word_iter_state.current, &text_box_params));
+  pbl_test_assert(
+      line_add_word(&s_ctx.gcontext, &line, &word_iter_state.current, &text_box_params));
   // Beh + (Lam-Alef ligature) == 2 advances, not the three raw codepoints.
   pbl_test_assert(line.width_px == 2 * HORIZ_ADVANCE_PX);
 }
@@ -103,9 +106,11 @@ PBL_TEST(line_layout, lam_alef_width_transparent_to_harakat) {
   line.max_width_px = text_box_params.box.size.w;
   line.height_px = text_box_params.box.size.h;
 
-  word_iter_init(&word_iter, &word_iter_state, &s_ctx, &text_box_params, utf8_bounds.start);
+  word_iter_init(&word_iter, &word_iter_state, &s_ctx.gcontext, &text_box_params,
+                 utf8_bounds.start);
 
-  pbl_test_assert(line_add_word(&s_ctx, &line, &word_iter_state.current, &text_box_params));
+  pbl_test_assert(
+      line_add_word(&s_ctx.gcontext, &line, &word_iter_state.current, &text_box_params));
   pbl_test_assert(line.width_px == 3 * HORIZ_ADVANCE_PX);
 }
 
@@ -128,21 +133,25 @@ PBL_TEST(line_layout, test_line_add_word_no_overflow) {
   line.height_px = text_box_params.box.size.h;
 
   // Init mutable types
-  word_iter_init(&word_iter, &word_iter_state, &s_ctx, &text_box_params, utf8_bounds.start);
+  word_iter_init(&word_iter, &word_iter_state, &s_ctx.gcontext, &text_box_params,
+                 utf8_bounds.start);
 
   // Tests
-  pbl_test_assert(line_add_word(&s_ctx, &line, &word_iter_state.current, &text_box_params));
+  pbl_test_assert(
+      line_add_word(&s_ctx.gcontext, &line, &word_iter_state.current, &text_box_params));
   pbl_test_assert(line.height_px == 10);
   pbl_test_assert(line.width_px == 3 * HORIZ_ADVANCE_PX);
 
   pbl_test_assert(iter_next(&word_iter));
 
-  pbl_test_assert(line_add_word(&s_ctx, &line, &word_iter_state.current, &text_box_params));
+  pbl_test_assert(
+      line_add_word(&s_ctx.gcontext, &line, &word_iter_state.current, &text_box_params));
   pbl_test_assert(line.height_px == 10);
   pbl_test_assert(line.width_px == 7 * HORIZ_ADVANCE_PX);
 
   // Should not have room for another word
-  pbl_test_assert(!line_add_word(&s_ctx, &line, &word_iter_state.current, &text_box_params));
+  pbl_test_assert(
+      !line_add_word(&s_ctx.gcontext, &line, &word_iter_state.current, &text_box_params));
 }
 
 PBL_TEST(line_layout, test_line_add_word_exact_bounds) {
@@ -164,20 +173,24 @@ PBL_TEST(line_layout, test_line_add_word_exact_bounds) {
   line.height_px = text_box_params.box.size.h;
 
   // Init mutable types
-  word_iter_init(&word_iter, &word_iter_state, &s_ctx, &text_box_params, utf8_bounds.start);
+  word_iter_init(&word_iter, &word_iter_state, &s_ctx.gcontext, &text_box_params,
+                 utf8_bounds.start);
 
   // Tests
-  pbl_test_assert(line_add_word(&s_ctx, &line, &word_iter_state.current, &text_box_params));
+  pbl_test_assert(
+      line_add_word(&s_ctx.gcontext, &line, &word_iter_state.current, &text_box_params));
   pbl_test_assert(line.height_px == 10);
   pbl_test_assert(line.width_px == 3 * HORIZ_ADVANCE_PX);
 
   pbl_test_assert(iter_next(&word_iter));
 
-  pbl_test_assert(line_add_word(&s_ctx, &line, &word_iter_state.current, &text_box_params));
+  pbl_test_assert(
+      line_add_word(&s_ctx.gcontext, &line, &word_iter_state.current, &text_box_params));
   pbl_test_assert(line.height_px == 10);
   pbl_test_assert(line.width_px == 7 * HORIZ_ADVANCE_PX);
 
-  pbl_test_assert(!line_add_word(&s_ctx, &line, &word_iter_state.current, &text_box_params));
+  pbl_test_assert(
+      !line_add_word(&s_ctx.gcontext, &line, &word_iter_state.current, &text_box_params));
 }
 
 PBL_TEST(line_layout, test_line_add_word_horizontal_overflow) {
@@ -202,21 +215,26 @@ PBL_TEST(line_layout, test_line_add_word_horizontal_overflow) {
   line.height_px = text_box_params.box.size.h;
 
   // Init mutable types
-  word_iter_init(&word_iter, &word_iter_state, &s_ctx, &text_box_params, utf8_bounds.start);
+  word_iter_init(&word_iter, &word_iter_state, &s_ctx.gcontext, &text_box_params,
+                 utf8_bounds.start);
 
   // Tests
-  pbl_test_assert(line_add_word(&s_ctx, &line, &word_iter_state.current, &text_box_params));
+  pbl_test_assert(
+      line_add_word(&s_ctx.gcontext, &line, &word_iter_state.current, &text_box_params));
   pbl_test_assert(line.height_px == 10);
   pbl_test_assert(line.width_px == 3 * HORIZ_ADVANCE_PX);
 
   pbl_test_assert(iter_next(&word_iter));
 
-  pbl_test_assert(!line_add_word(&s_ctx, &line, &word_iter_state.current, &text_box_params));
+  pbl_test_assert(
+      !line_add_word(&s_ctx.gcontext, &line, &word_iter_state.current, &text_box_params));
   pbl_test_assert(line.height_px == 10);
   pbl_test_assert(line.width_px == 3 * HORIZ_ADVANCE_PX);
 
-  pbl_test_assert(!line_add_word(&s_ctx, &line, &word_iter_state.current, &text_box_params));
-  pbl_test_assert(!line_add_word(&s_ctx, &line, &word_iter_state.current, &text_box_params));
+  pbl_test_assert(
+      !line_add_word(&s_ctx.gcontext, &line, &word_iter_state.current, &text_box_params));
+  pbl_test_assert(
+      !line_add_word(&s_ctx.gcontext, &line, &word_iter_state.current, &text_box_params));
 }
 
 PBL_TEST(line_layout, test_line_add_word_ideographs) {
@@ -241,22 +259,26 @@ PBL_TEST(line_layout, test_line_add_word_ideographs) {
   line.height_px = text_box_params.box.size.h;
 
   // Init mutable types
-  word_iter_init(&word_iter, &word_iter_state, &s_ctx, &text_box_params, utf8_bounds.start);
+  word_iter_init(&word_iter, &word_iter_state, &s_ctx.gcontext, &text_box_params,
+                 utf8_bounds.start);
 
   // Tests
-  pbl_test_assert(line_add_word(&s_ctx, &line, &word_iter_state.current, &text_box_params));
+  pbl_test_assert(
+      line_add_word(&s_ctx.gcontext, &line, &word_iter_state.current, &text_box_params));
   pbl_test_assert(line.height_px == 10);
   pbl_test_assert(line.width_px == 2 * HORIZ_ADVANCE_PX);
 
   pbl_test_assert(iter_next(&word_iter));
 
-  pbl_test_assert(line_add_word(&s_ctx, &line, &word_iter_state.current, &text_box_params));
+  pbl_test_assert(
+      line_add_word(&s_ctx.gcontext, &line, &word_iter_state.current, &text_box_params));
   pbl_test_assert(line.height_px == 10);
   pbl_test_assert(line.width_px == 3 * HORIZ_ADVANCE_PX);
 
   pbl_test_assert(iter_next(&word_iter));
 
-  pbl_test_assert(!line_add_word(&s_ctx, &line, &word_iter_state.current, &text_box_params));
+  pbl_test_assert(
+      !line_add_word(&s_ctx.gcontext, &line, &word_iter_state.current, &text_box_params));
   pbl_test_assert(line.height_px == 10);
   pbl_test_assert(line.width_px == 3 * HORIZ_ADVANCE_PX);
 
@@ -265,13 +287,15 @@ PBL_TEST(line_layout, test_line_add_word_ideographs) {
   line.max_width_px = text_box_params.box.size.w;
   line.height_px = text_box_params.box.size.h;
 
-  pbl_test_assert(line_add_word(&s_ctx, &line, &word_iter_state.current, &text_box_params));
+  pbl_test_assert(
+      line_add_word(&s_ctx.gcontext, &line, &word_iter_state.current, &text_box_params));
   pbl_test_assert(line.height_px == 10);
   pbl_test_assert(line.width_px == 1 * HORIZ_ADVANCE_PX);
 
   pbl_test_assert(iter_next(&word_iter));
 
-  pbl_test_assert(!line_add_word(&s_ctx, &line, &word_iter_state.current, &text_box_params));
+  pbl_test_assert(
+      !line_add_word(&s_ctx.gcontext, &line, &word_iter_state.current, &text_box_params));
   pbl_test_assert(line.height_px == 10);
   pbl_test_assert(line.width_px == 1 * HORIZ_ADVANCE_PX);
 
@@ -280,13 +304,15 @@ PBL_TEST(line_layout, test_line_add_word_ideographs) {
   line.max_width_px = text_box_params.box.size.w;
   line.height_px = text_box_params.box.size.h;
 
-  pbl_test_assert(line_add_word(&s_ctx, &line, &word_iter_state.current, &text_box_params));
+  pbl_test_assert(
+      line_add_word(&s_ctx.gcontext, &line, &word_iter_state.current, &text_box_params));
   pbl_test_assert(line.height_px == 10);
   pbl_test_assert(line.width_px == 3 * HORIZ_ADVANCE_PX);
 
   pbl_test_assert(iter_next(&word_iter));
 
-  pbl_test_assert(!line_add_word(&s_ctx, &line, &word_iter_state.current, &text_box_params));
+  pbl_test_assert(
+      !line_add_word(&s_ctx.gcontext, &line, &word_iter_state.current, &text_box_params));
   pbl_test_assert(line.height_px == 10);
   pbl_test_assert(line.width_px == 3 * HORIZ_ADVANCE_PX);
 
@@ -295,18 +321,22 @@ PBL_TEST(line_layout, test_line_add_word_ideographs) {
   line.max_width_px = text_box_params.box.size.w;
   line.height_px = text_box_params.box.size.h;
 
-  pbl_test_assert(line_add_word(&s_ctx, &line, &word_iter_state.current, &text_box_params));
+  pbl_test_assert(
+      line_add_word(&s_ctx.gcontext, &line, &word_iter_state.current, &text_box_params));
   pbl_test_assert(line.height_px == 10);
   pbl_test_assert(line.width_px == 2 * HORIZ_ADVANCE_PX);
 
   pbl_test_assert(iter_next(&word_iter));
 
-  pbl_test_assert(!line_add_word(&s_ctx, &line, &word_iter_state.current, &text_box_params));
+  pbl_test_assert(
+      !line_add_word(&s_ctx.gcontext, &line, &word_iter_state.current, &text_box_params));
   pbl_test_assert(line.height_px == 10);
   pbl_test_assert(line.width_px == 2 * HORIZ_ADVANCE_PX);
 
-  pbl_test_assert(!line_add_word(&s_ctx, &line, &word_iter_state.current, &text_box_params));
-  pbl_test_assert(!line_add_word(&s_ctx, &line, &word_iter_state.current, &text_box_params));
+  pbl_test_assert(
+      !line_add_word(&s_ctx.gcontext, &line, &word_iter_state.current, &text_box_params));
+  pbl_test_assert(
+      !line_add_word(&s_ctx.gcontext, &line, &word_iter_state.current, &text_box_params));
 }
 
 //! Multi-line, multi-word, multi-hyphenation
@@ -330,7 +360,8 @@ PBL_TEST(line_layout, test_line_add_words_multi_line) {
   line.height_px = text_box_params.box.size.h;
 
   // Init mutable types
-  word_iter_init(&word_iter, &word_iter_state, &s_ctx, &text_box_params, utf8_bounds.start);
+  word_iter_init(&word_iter, &word_iter_state, &s_ctx.gcontext, &text_box_params,
+                 utf8_bounds.start);
 
   // Tests
   // Foo
@@ -473,7 +504,7 @@ PBL_TEST(line_layout, test_walk_lines_down) {
   };
 
   // Init mutable types
-  line_iter_init(&line_iter, &line_iter_state, &s_ctx);
+  line_iter_init(&line_iter, &line_iter_state, &s_ctx.gcontext);
 
   // Tests
   int count = 0;

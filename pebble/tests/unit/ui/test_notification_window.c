@@ -265,7 +265,7 @@ GBitmap *graphics_capture_frame_buffer(GContext *ctx) {
 bool graphics_release_frame_buffer(GContext *ctx, GBitmap *buffer) {
   PBL_ASSERTN(ctx);
   ctx->lock = false;
-  framebuffer_dirty_all(ctx->parent_framebuffer);
+  framebuffer_dirty_all(graphics_context_get_framebuffer(ctx));
   return true;
 }
 

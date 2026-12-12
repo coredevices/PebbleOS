@@ -11,6 +11,7 @@
 
 #include <applib/applib_malloc.auto.h>
 #include <pebble/applib/graphics/gcontext.h>
+#include <pebble/applib/graphics/graphics_context.h>
 #include <pebble/applib/graphics/text_resources.h>
 #include <pebble/applib/preferred_content_size.h>
 #include <pebble/applib/ui/action_button.h>
@@ -366,8 +367,8 @@ static bool prv_measure_title_glyph(int index, Codepoint codepoint, void *contex
   }
   TitleMetrics *metrics = context;
   GlyphLocation location;
-  const GlyphData *glyph =
-      text_resources_get_glyph(&metrics->ctx->font_cache, codepoint, metrics->font, &location);
+  const GlyphData *glyph = text_resources_get_glyph(
+      &graphics_text_context_from(metrics->ctx)->font_cache, codepoint, metrics->font, &location);
   if (glyph && glyph->header.width_px && glyph->header.height_px) {
     const int16_t top = glyph->header.top_offset_px + location.baseline_adjust;
     metrics->top = PBL_MIN(metrics->top, top);

@@ -23,6 +23,7 @@
 #include <pebble/applib/fonts/fonts_private.h>
 #include <pebble/applib/graphics/framebuffer.h>
 #include <pebble/applib/graphics/graphics.h>
+#include <pebble/applib/graphics/graphics_context.h>
 #include <pebble/applib/graphics/text.h>
 #include <pebble/applib/graphics/text_resources.h>
 #include <pebble/resource/resource.h>
@@ -35,7 +36,7 @@
 #define CELL_PADDING     2
 
 static FrameBuffer *s_fb;
-static GContext s_ctx;
+static GTextContext s_ctx;
 static GBitmap *s_dest_bitmap;
 
 static uint8_t *s_font_data;
@@ -78,7 +79,7 @@ size_t sys_resource_load_range(ResAppNum app_num, uint32_t resource_id, uint32_t
 PBL_TEST_SETUP(emoji_glyphs) {
   s_fb = malloc(sizeof(FrameBuffer));
   framebuffer_init(s_fb, &(GSize){PBL_DISPLAY_WIDTH, PBL_DISPLAY_HEIGHT});
-  test_graphics_context_init(&s_ctx, s_fb);
+  test_gcontext_init(&s_ctx, s_fb);
   framebuffer_clear(s_fb);
 }
 
@@ -165,9 +166,9 @@ static void prv_prepare_canvas(GSize size) {
   s_dest_bitmap = gbitmap_create_blank(size, GBitmapFormat8Bit);
   memset(s_dest_bitmap->addr, GColorWhite.argb,
          s_dest_bitmap->row_size_bytes * s_dest_bitmap->bounds.size.h);
-  s_ctx.dest_bitmap = *s_dest_bitmap;
-  s_ctx.draw_state.clip_box.size = size;
-  s_ctx.draw_state.drawing_box.size = size;
+  s_ctx.gcontext.dest_bitmap = *s_dest_bitmap;
+  s_ctx.gcontext.draw_state.clip_box.size = size;
+  s_ctx.gcontext.draw_state.drawing_box.size = size;
 }
 
 // Draws the glyphs in a grid about as wide as it is tall and compares it with its reference image
@@ -181,7 +182,7 @@ static bool prv_check_atlas(FontInfo *font, const Codepoint *codepoints, size_t 
   const int rows = PBL_DIV_ROUND_UP(count, columns);
   const GSize cell = {bounds.size.w + 2 * CELL_PADDING, bounds.size.h + 2 * CELL_PADDING};
   prv_prepare_canvas(GSize(columns * cell.w, rows * cell.h));
-  graphics_context_set_text_color(&s_ctx, GColorBlack);
+  graphics_context_set_text_color(&s_ctx.gcontext, GColorBlack);
 
   for (size_t i = 0; i < count; i++) {
     uint8_t text[5] = {};
@@ -192,7 +193,7 @@ static bool prv_check_atlas(FontInfo *font, const Codepoint *codepoints, size_t 
            (i / columns) * cell.h + CELL_PADDING - bounds.origin.y},
       .size = {bounds.origin.x + bounds.size.w + cell.w, 2 * cell.h},
     };
-    graphics_draw_text(&s_ctx, (const char *)text, font, box, GTextOverflowModeFill,
+    graphics_draw_text(&s_ctx.gcontext, (const char *)text, font, box, GTextOverflowModeFill,
                        GTextAlignmentLeft, nullptr);
   }
 

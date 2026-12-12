@@ -15,7 +15,7 @@
 /////////////////////
 
 typedef struct GTextNodeTestData {
-  GContext gcontext;
+  GTextContext gcontext;
   GRect clip_box;
   GTextNode *text_node;
   GSize max_used_size;
@@ -76,7 +76,7 @@ PBL_TEST_TEARDOWN(graphics_text_node) {
 ////////////////////////////////////
 
 PBL_TEST(graphics_text_node, text_draw) {
-  GContext *ctx = &s_data.gcontext;
+  GContext *ctx = &s_data.gcontext.gcontext;
   GTextNodeText text_node = {};
   text_node.text = (char *)TEST_TEXT;
   text_node.font = TEST_FONT;
@@ -95,7 +95,7 @@ PBL_TEST(graphics_text_node, text_draw) {
 }
 
 PBL_TEST(graphics_text_node, text_size) {
-  GContext *ctx = &s_data.gcontext;
+  GContext *ctx = &s_data.gcontext.gcontext;
   GTextNodeText text_node = {};
   text_node.text = (char *)TEST_TEXT;
   text_node.font = TEST_FONT;
@@ -122,7 +122,7 @@ static void prv_draw_custom(GContext *ctx, const GRect *box, const GTextNodeDraw
 }
 
 PBL_TEST(graphics_text_node, custom_cached_size) {
-  GContext *ctx = &s_data.gcontext;
+  GContext *ctx = &s_data.gcontext.gcontext;
   GTextNodeCustom custom_node = {};
   custom_node.node.type = GTextNodeType_Custom;
   custom_node.callback = prv_draw_custom;
@@ -219,20 +219,20 @@ static void prv_draw_custom_clip(GContext *ctx, const GRect *box, const GTextNod
 #define TEST_CLIP_BOX GRect(10, 20, 30, 40)
 
 PBL_TEST(graphics_text_node, clip) {
-  GContext *ctx = &s_data.gcontext;
+  GContext *ctx = &s_data.gcontext.gcontext;
   GTextNodeCustom custom_node = {};
   custom_node.node.type = GTextNodeType_Custom;
   custom_node.callback = prv_draw_custom_clip;
 
   // Clipping off
-  s_data.gcontext.draw_state.clip_box = DISP_FRAME;
+  s_data.gcontext.gcontext.draw_state.clip_box = DISP_FRAME;
   s_data.clip_box = DISP_FRAME;
   graphics_text_node_draw(&custom_node.node, ctx, &TEST_CLIP_BOX, nullptr, nullptr);
   pbl_test_assert_grect_eq(ctx->draw_state.clip_box, DISP_FRAME);
 
   // Clipping on
   custom_node.node.clip = true;
-  s_data.gcontext.draw_state.clip_box = DISP_FRAME;
+  s_data.gcontext.gcontext.draw_state.clip_box = DISP_FRAME;
   s_data.clip_box = TEST_CLIP_BOX;
   graphics_text_node_draw(&custom_node.node, ctx, &TEST_CLIP_BOX, nullptr, nullptr);
   pbl_test_assert_grect_eq(ctx->draw_state.clip_box, DISP_FRAME);

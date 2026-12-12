@@ -7,6 +7,7 @@
 #include <pebble/applib/fonts/fonts_private.h>
 #include <pebble/applib/graphics/framebuffer.h>
 #include <pebble/applib/graphics/graphics.h>
+#include <pebble/applib/graphics/graphics_context.h>
 #include <pebble/applib/graphics/gtypes.h>
 #include <pebble/applib/graphics/text.h>
 #include <pebble/applib/graphics/text_resources.h>
@@ -190,7 +191,7 @@ void canvas_layer_update_callback(Layer* me, GContext* ctx) {
 }
 
 PBL_TEST(graphics_draw_text_${BIT_DEPTH_NAME}, clipping) {
-  GContext ctx;
+  GTextContext ctx;
   Layer canvas;
   Layer layer;
 
@@ -199,7 +200,7 @@ PBL_TEST(graphics_draw_text_${BIT_DEPTH_NAME}, clipping) {
   uint32_t gothic_24_handle = RESOURCE_ID_GOTHIC_24_BOLD;
   pbl_test_assert(text_resources_init_font(0, gothic_24_handle, 0, &s_font_info));
 
-  test_graphics_context_init(&ctx, fb);
+  test_gcontext_init(&ctx, fb);
 
   layer_init(&canvas, &GRect(0, 0, 144, 168));
   layer_set_update_proc(&canvas, &canvas_layer_update_callback);
@@ -208,156 +209,156 @@ PBL_TEST(graphics_draw_text_${BIT_DEPTH_NAME}, clipping) {
   layer_add_child(&canvas, &layer);
 
   // Corner cases
-  test_graphics_context_reset(&ctx, fb);
+  test_gcontext_reset(&ctx, fb);
   layer_set_update_proc(&layer, &draw_text_single_line_ellipsis_clip_across_nx_zero_y_offset);
-  layer_render_tree(&canvas, &ctx);
-  pbl_test_check(gbitmap_pbi_eq(&ctx.dest_bitmap, "draw_text_single_line_ellipsis_clip_across_nx_zero_y_offset.${BIT_DEPTH_NAME}.pbi"));
+  layer_render_tree(&canvas, &ctx.gcontext);
+  pbl_test_check(gbitmap_pbi_eq(&ctx.gcontext.dest_bitmap, "draw_text_single_line_ellipsis_clip_across_nx_zero_y_offset.${BIT_DEPTH_NAME}.pbi"));
 
-  test_graphics_context_reset(&ctx, fb);
+  test_gcontext_reset(&ctx, fb);
   layer_set_update_proc(&layer, &draw_text_single_line_ellipsis_clip_across_ny_descender);
-  layer_render_tree(&canvas, &ctx);
-  pbl_test_check(gbitmap_pbi_eq(&ctx.dest_bitmap, "draw_text_single_line_ellipsis_clip_across_ny_descender.${BIT_DEPTH_NAME}.pbi"));
+  layer_render_tree(&canvas, &ctx.gcontext);
+  pbl_test_check(gbitmap_pbi_eq(&ctx.gcontext.dest_bitmap, "draw_text_single_line_ellipsis_clip_across_ny_descender.${BIT_DEPTH_NAME}.pbi"));
 
   // Ellipsis tests
-  test_graphics_context_reset(&ctx, fb);
+  test_gcontext_reset(&ctx, fb);
   layer_set_update_proc(&layer, &draw_text_single_line_ellipsis_clip_across_ny);
-  layer_render_tree(&canvas, &ctx);
-  pbl_test_check(gbitmap_pbi_eq(&ctx.dest_bitmap, "draw_text_single_line_ellipsis_clip_across_ny.${BIT_DEPTH_NAME}.pbi"));
+  layer_render_tree(&canvas, &ctx.gcontext);
+  pbl_test_check(gbitmap_pbi_eq(&ctx.gcontext.dest_bitmap, "draw_text_single_line_ellipsis_clip_across_ny.${BIT_DEPTH_NAME}.pbi"));
 
-  test_graphics_context_reset(&ctx, fb);
+  test_gcontext_reset(&ctx, fb);
   layer_set_update_proc(&layer, &draw_text_single_line_ellipsis_clip_across_y);
-  layer_render_tree(&canvas, &ctx);
-  pbl_test_check(gbitmap_pbi_eq(&ctx.dest_bitmap, "draw_text_single_line_ellipsis_clip_across_y.${BIT_DEPTH_NAME}.pbi"));
+  layer_render_tree(&canvas, &ctx.gcontext);
+  pbl_test_check(gbitmap_pbi_eq(&ctx.gcontext.dest_bitmap, "draw_text_single_line_ellipsis_clip_across_y.${BIT_DEPTH_NAME}.pbi"));
 
-  test_graphics_context_reset(&ctx, fb);
+  test_gcontext_reset(&ctx, fb);
   layer_set_update_proc(&layer, &draw_text_single_line_ellipsis_clip_across_nx);
-  layer_render_tree(&canvas, &ctx);
-  pbl_test_check(gbitmap_pbi_eq(&ctx.dest_bitmap, "draw_text_single_line_ellipsis_clip_across_nx.${BIT_DEPTH_NAME}.pbi"));
+  layer_render_tree(&canvas, &ctx.gcontext);
+  pbl_test_check(gbitmap_pbi_eq(&ctx.gcontext.dest_bitmap, "draw_text_single_line_ellipsis_clip_across_nx.${BIT_DEPTH_NAME}.pbi"));
 
-  test_graphics_context_reset(&ctx, fb);
+  test_gcontext_reset(&ctx, fb);
   layer_set_update_proc(&layer, &draw_text_single_line_ellipsis_clip_across_x);
-  layer_render_tree(&canvas, &ctx);
-  pbl_test_check(gbitmap_pbi_eq(&ctx.dest_bitmap, "draw_text_single_line_ellipsis_clip_across_x.${BIT_DEPTH_NAME}.pbi"));
+  layer_render_tree(&canvas, &ctx.gcontext);
+  pbl_test_check(gbitmap_pbi_eq(&ctx.gcontext.dest_bitmap, "draw_text_single_line_ellipsis_clip_across_x.${BIT_DEPTH_NAME}.pbi"));
 
-  test_graphics_context_reset(&ctx, fb);
+  test_gcontext_reset(&ctx, fb);
   layer_set_update_proc(&layer, &draw_text_single_line_ellipsis_clip_outside_ny);
-  layer_render_tree(&canvas, &ctx);
-  pbl_test_check(gbitmap_pbi_eq(&ctx.dest_bitmap, "draw_text_single_line_ellipsis_clip_outside_ny.${BIT_DEPTH_NAME}.pbi"));
+  layer_render_tree(&canvas, &ctx.gcontext);
+  pbl_test_check(gbitmap_pbi_eq(&ctx.gcontext.dest_bitmap, "draw_text_single_line_ellipsis_clip_outside_ny.${BIT_DEPTH_NAME}.pbi"));
 
-  test_graphics_context_reset(&ctx, fb);
+  test_gcontext_reset(&ctx, fb);
   layer_set_update_proc(&layer, &draw_text_single_line_ellipsis_clip_outside_y);
-  layer_render_tree(&canvas, &ctx);
-  pbl_test_check(gbitmap_pbi_eq(&ctx.dest_bitmap, "draw_text_single_line_ellipsis_clip_outside_y.${BIT_DEPTH_NAME}.pbi"));
+  layer_render_tree(&canvas, &ctx.gcontext);
+  pbl_test_check(gbitmap_pbi_eq(&ctx.gcontext.dest_bitmap, "draw_text_single_line_ellipsis_clip_outside_y.${BIT_DEPTH_NAME}.pbi"));
 
-  test_graphics_context_reset(&ctx, fb);
+  test_gcontext_reset(&ctx, fb);
   layer_set_update_proc(&layer, &draw_text_single_line_ellipsis_clip_outside_nx);
-  layer_render_tree(&canvas, &ctx);
-  pbl_test_check(gbitmap_pbi_eq(&ctx.dest_bitmap, "draw_text_single_line_ellipsis_clip_outside_nx.${BIT_DEPTH_NAME}.pbi"));
+  layer_render_tree(&canvas, &ctx.gcontext);
+  pbl_test_check(gbitmap_pbi_eq(&ctx.gcontext.dest_bitmap, "draw_text_single_line_ellipsis_clip_outside_nx.${BIT_DEPTH_NAME}.pbi"));
 
-  test_graphics_context_reset(&ctx, fb);
+  test_gcontext_reset(&ctx, fb);
   layer_set_update_proc(&layer, &draw_text_single_line_ellipsis_clip_outside_x);
-  layer_render_tree(&canvas, &ctx);
-  pbl_test_check(gbitmap_pbi_eq(&ctx.dest_bitmap, "draw_text_single_line_ellipsis_clip_outside_x.${BIT_DEPTH_NAME}.pbi"));
+  layer_render_tree(&canvas, &ctx.gcontext);
+  pbl_test_check(gbitmap_pbi_eq(&ctx.gcontext.dest_bitmap, "draw_text_single_line_ellipsis_clip_outside_x.${BIT_DEPTH_NAME}.pbi"));
 
   // Word Wrap tests
-  test_graphics_context_reset(&ctx, fb);
+  test_gcontext_reset(&ctx, fb);
   layer_set_update_proc(&layer, &draw_text_single_line_wordwrap_clip_across_ny);
-  layer_render_tree(&canvas, &ctx);
-  pbl_test_check(gbitmap_pbi_eq(&ctx.dest_bitmap, "draw_text_single_line_wordwrap_clip_across_ny.${BIT_DEPTH_NAME}.pbi"));
+  layer_render_tree(&canvas, &ctx.gcontext);
+  pbl_test_check(gbitmap_pbi_eq(&ctx.gcontext.dest_bitmap, "draw_text_single_line_wordwrap_clip_across_ny.${BIT_DEPTH_NAME}.pbi"));
 
-  test_graphics_context_reset(&ctx, fb);
+  test_gcontext_reset(&ctx, fb);
   layer_set_update_proc(&layer, &draw_text_single_line_wordwrap_clip_across_ny_second_line);
-  layer_render_tree(&canvas, &ctx);
-  pbl_test_check(gbitmap_pbi_eq(&ctx.dest_bitmap, "draw_text_single_line_wordwrap_clip_across_ny_second_line.${BIT_DEPTH_NAME}.pbi"));
+  layer_render_tree(&canvas, &ctx.gcontext);
+  pbl_test_check(gbitmap_pbi_eq(&ctx.gcontext.dest_bitmap, "draw_text_single_line_wordwrap_clip_across_ny_second_line.${BIT_DEPTH_NAME}.pbi"));
 
-  test_graphics_context_reset(&ctx, fb);
+  test_gcontext_reset(&ctx, fb);
   layer_set_update_proc(&layer, &draw_text_single_line_wordwrap_clip_across_y);
-  layer_render_tree(&canvas, &ctx);
-  pbl_test_check(gbitmap_pbi_eq(&ctx.dest_bitmap, "draw_text_single_line_wordwrap_clip_across_y.${BIT_DEPTH_NAME}.pbi"));
+  layer_render_tree(&canvas, &ctx.gcontext);
+  pbl_test_check(gbitmap_pbi_eq(&ctx.gcontext.dest_bitmap, "draw_text_single_line_wordwrap_clip_across_y.${BIT_DEPTH_NAME}.pbi"));
 
-  test_graphics_context_reset(&ctx, fb);
+  test_gcontext_reset(&ctx, fb);
   layer_set_update_proc(&layer, &draw_text_single_line_wordwrap_clip_across_y_second_line);
-  layer_render_tree(&canvas, &ctx);
-  pbl_test_check(gbitmap_pbi_eq(&ctx.dest_bitmap, "draw_text_single_line_wordwrap_clip_across_y_second_line.${BIT_DEPTH_NAME}.pbi"));
+  layer_render_tree(&canvas, &ctx.gcontext);
+  pbl_test_check(gbitmap_pbi_eq(&ctx.gcontext.dest_bitmap, "draw_text_single_line_wordwrap_clip_across_y_second_line.${BIT_DEPTH_NAME}.pbi"));
 
-  test_graphics_context_reset(&ctx, fb);
+  test_gcontext_reset(&ctx, fb);
   layer_set_update_proc(&layer, &draw_text_single_line_wordwrap_clip_across_nx);
-  layer_render_tree(&canvas, &ctx);
-  pbl_test_check(gbitmap_pbi_eq(&ctx.dest_bitmap, "draw_text_single_line_wordwrap_clip_across_nx.${BIT_DEPTH_NAME}.pbi"));
+  layer_render_tree(&canvas, &ctx.gcontext);
+  pbl_test_check(gbitmap_pbi_eq(&ctx.gcontext.dest_bitmap, "draw_text_single_line_wordwrap_clip_across_nx.${BIT_DEPTH_NAME}.pbi"));
 
-  test_graphics_context_reset(&ctx, fb);
+  test_gcontext_reset(&ctx, fb);
   layer_set_update_proc(&layer, &draw_text_single_line_wordwrap_clip_across_x);
-  layer_render_tree(&canvas, &ctx);
-  pbl_test_check(gbitmap_pbi_eq(&ctx.dest_bitmap, "draw_text_single_line_wordwrap_clip_across_x.${BIT_DEPTH_NAME}.pbi"));
+  layer_render_tree(&canvas, &ctx.gcontext);
+  pbl_test_check(gbitmap_pbi_eq(&ctx.gcontext.dest_bitmap, "draw_text_single_line_wordwrap_clip_across_x.${BIT_DEPTH_NAME}.pbi"));
 
-  test_graphics_context_reset(&ctx, fb);
+  test_gcontext_reset(&ctx, fb);
   layer_set_update_proc(&layer, &draw_text_single_line_wordwrap_clip_outside_ny);
-  layer_render_tree(&canvas, &ctx);
-  pbl_test_check(gbitmap_pbi_eq(&ctx.dest_bitmap, "draw_text_single_line_wordwrap_clip_outside_ny.${BIT_DEPTH_NAME}.pbi"));
+  layer_render_tree(&canvas, &ctx.gcontext);
+  pbl_test_check(gbitmap_pbi_eq(&ctx.gcontext.dest_bitmap, "draw_text_single_line_wordwrap_clip_outside_ny.${BIT_DEPTH_NAME}.pbi"));
 
-  test_graphics_context_reset(&ctx, fb);
+  test_gcontext_reset(&ctx, fb);
   layer_set_update_proc(&layer, &draw_text_single_line_wordwrap_clip_outside_y);
-  layer_render_tree(&canvas, &ctx);
-  pbl_test_check(gbitmap_pbi_eq(&ctx.dest_bitmap, "draw_text_single_line_wordwrap_clip_outside_y.${BIT_DEPTH_NAME}.pbi"));
+  layer_render_tree(&canvas, &ctx.gcontext);
+  pbl_test_check(gbitmap_pbi_eq(&ctx.gcontext.dest_bitmap, "draw_text_single_line_wordwrap_clip_outside_y.${BIT_DEPTH_NAME}.pbi"));
 
-  test_graphics_context_reset(&ctx, fb);
+  test_gcontext_reset(&ctx, fb);
   layer_set_update_proc(&layer, &draw_text_single_line_wordwrap_clip_outside_nx);
-  layer_render_tree(&canvas, &ctx);
-  pbl_test_check(gbitmap_pbi_eq(&ctx.dest_bitmap, "draw_text_single_line_wordwrap_clip_outside_nx.${BIT_DEPTH_NAME}.pbi"));
+  layer_render_tree(&canvas, &ctx.gcontext);
+  pbl_test_check(gbitmap_pbi_eq(&ctx.gcontext.dest_bitmap, "draw_text_single_line_wordwrap_clip_outside_nx.${BIT_DEPTH_NAME}.pbi"));
 
-  test_graphics_context_reset(&ctx, fb);
+  test_gcontext_reset(&ctx, fb);
   layer_set_update_proc(&layer, &draw_text_single_line_wordwrap_clip_outside_x);
-  layer_render_tree(&canvas, &ctx);
-  pbl_test_check(gbitmap_pbi_eq(&ctx.dest_bitmap, "draw_text_single_line_wordwrap_clip_outside_x.${BIT_DEPTH_NAME}.pbi"));
+  layer_render_tree(&canvas, &ctx.gcontext);
+  pbl_test_check(gbitmap_pbi_eq(&ctx.gcontext.dest_bitmap, "draw_text_single_line_wordwrap_clip_outside_x.${BIT_DEPTH_NAME}.pbi"));
 }
 
 #define RECT_TEXT_0_0 GRect(0, 0, 140, 1000)
 #define RECT_TEXT_2_0 GRect(2, 0, 140, 1000)
 
 PBL_TEST(graphics_draw_text_${BIT_DEPTH_NAME}, clipping_letters) {
-  GContext ctx;
+  GTextContext ctx;
 
   prv_setup_resources();
 
   uint32_t gothic_18_handle = RESOURCE_ID_GOTHIC_18_BOLD;
   pbl_test_assert(text_resources_init_font(0, gothic_18_handle, 0, &s_font_info));
 
-  test_graphics_context_init(&ctx, fb);
+  test_gcontext_init(&ctx, fb);
 
   // Test when clipping/drawing and text bounds are all at (0, 0)
-  setup_test_aa_sw(&ctx, fb, RECT_TEXT_0_0, RECT_TEXT_0_0, false, 1);
-  graphics_context_set_text_color(&ctx, GColorBlack);
-  graphics_draw_text(&ctx, "jja", &s_font_info, RECT_TEXT_0_0,
+  setup_test_aa_sw(&ctx.gcontext, fb, RECT_TEXT_0_0, RECT_TEXT_0_0, false, 1);
+  graphics_context_set_text_color(&ctx.gcontext, GColorBlack);
+  graphics_draw_text(&ctx.gcontext, "jja", &s_font_info, RECT_TEXT_0_0,
                      GTextOverflowModeTrailingEllipsis, GTextAlignmentLeft, nullptr);
-  pbl_test_check(gbitmap_pbi_eq(&ctx.dest_bitmap, "draw_text_jja00.${BIT_DEPTH_NAME}.pbi"));
+  pbl_test_check(gbitmap_pbi_eq(&ctx.gcontext.dest_bitmap, "draw_text_jja00.${BIT_DEPTH_NAME}.pbi"));
 
   // Test when clipping/drawing are at (2, 0) and text bounds is at (0, 0)
-  setup_test_aa_sw(&ctx, fb, RECT_TEXT_2_0, RECT_TEXT_2_0, false, 1);
-  graphics_context_set_text_color(&ctx, GColorBlack);
-  graphics_draw_text(&ctx, "jja", &s_font_info, RECT_TEXT_0_0,
+  setup_test_aa_sw(&ctx.gcontext, fb, RECT_TEXT_2_0, RECT_TEXT_2_0, false, 1);
+  graphics_context_set_text_color(&ctx.gcontext, GColorBlack);
+  graphics_draw_text(&ctx.gcontext, "jja", &s_font_info, RECT_TEXT_0_0,
                      GTextOverflowModeTrailingEllipsis, GTextAlignmentLeft, nullptr);
-  pbl_test_check(gbitmap_pbi_eq(&ctx.dest_bitmap, "draw_text_jja20.${BIT_DEPTH_NAME}.pbi"));
+  pbl_test_check(gbitmap_pbi_eq(&ctx.gcontext.dest_bitmap, "draw_text_jja20.${BIT_DEPTH_NAME}.pbi"));
 
   // Test when clipping/drawing and text bounds are all at (2, 0)
-  setup_test_aa_sw(&ctx, fb, RECT_TEXT_2_0, RECT_TEXT_2_0, false, 1);
-  graphics_context_set_text_color(&ctx, GColorBlack);
-  graphics_draw_text(&ctx, "jja", &s_font_info, RECT_TEXT_2_0,
+  setup_test_aa_sw(&ctx.gcontext, fb, RECT_TEXT_2_0, RECT_TEXT_2_0, false, 1);
+  graphics_context_set_text_color(&ctx.gcontext, GColorBlack);
+  graphics_draw_text(&ctx.gcontext, "jja", &s_font_info, RECT_TEXT_2_0,
                      GTextOverflowModeTrailingEllipsis, GTextAlignmentLeft, nullptr);
-  pbl_test_check(gbitmap_pbi_eq(&ctx.dest_bitmap, "draw_text_jja22.${BIT_DEPTH_NAME}.pbi"));
+  pbl_test_check(gbitmap_pbi_eq(&ctx.gcontext.dest_bitmap, "draw_text_jja22.${BIT_DEPTH_NAME}.pbi"));
 
   // Test when clipping/drawing and text bounds are all at (2, 0)
-  setup_test_aa_sw(&ctx, fb, RECT_TEXT_2_0, RECT_TEXT_2_0, false, 1);
-  graphics_context_set_text_color(&ctx, GColorBlack);
-  graphics_draw_text(&ctx, "ajj", &s_font_info, RECT_TEXT_2_0,
+  setup_test_aa_sw(&ctx.gcontext, fb, RECT_TEXT_2_0, RECT_TEXT_2_0, false, 1);
+  graphics_context_set_text_color(&ctx.gcontext, GColorBlack);
+  graphics_draw_text(&ctx.gcontext, "ajj", &s_font_info, RECT_TEXT_2_0,
                      GTextOverflowModeTrailingEllipsis, GTextAlignmentLeft, nullptr);
-  pbl_test_check(gbitmap_pbi_eq(&ctx.dest_bitmap, "draw_text_ajj22.${BIT_DEPTH_NAME}.pbi"));
+  pbl_test_check(gbitmap_pbi_eq(&ctx.gcontext.dest_bitmap, "draw_text_ajj22.${BIT_DEPTH_NAME}.pbi"));
 
   // Test when clipping/drawing and text bounds are all at (2, 0) - no negative offset
-  setup_test_aa_sw(&ctx, fb, RECT_TEXT_2_0, RECT_TEXT_2_0, false, 1);
-  graphics_context_set_text_color(&ctx, GColorBlack);
-  graphics_draw_text(&ctx, "aaa", &s_font_info, RECT_TEXT_2_0,
+  setup_test_aa_sw(&ctx.gcontext, fb, RECT_TEXT_2_0, RECT_TEXT_2_0, false, 1);
+  graphics_context_set_text_color(&ctx.gcontext, GColorBlack);
+  graphics_draw_text(&ctx.gcontext, "aaa", &s_font_info, RECT_TEXT_2_0,
                      GTextOverflowModeTrailingEllipsis, GTextAlignmentLeft, nullptr);
-  pbl_test_check(gbitmap_pbi_eq(&ctx.dest_bitmap, "draw_text_aaa22.${BIT_DEPTH_NAME}.pbi"));
+  pbl_test_check(gbitmap_pbi_eq(&ctx.gcontext.dest_bitmap, "draw_text_aaa22.${BIT_DEPTH_NAME}.pbi"));
 }
 
 #define RECT_NULL GRect(0, 0, 0, 0)
@@ -367,143 +368,143 @@ PBL_TEST(graphics_draw_text_${BIT_DEPTH_NAME}, clipping_letters) {
 #define RECT_NEG_W GRect(0, 0, -20, 0)
 #define RECT_NEG_H GRect(0, 0, 0, -20)
 PBL_TEST(graphics_draw_text_${BIT_DEPTH_NAME}, zero) {
-  GContext ctx;
+  GTextContext ctx;
 
   prv_setup_resources();
 
   uint32_t gothic_18_handle = RESOURCE_ID_GOTHIC_18_BOLD;
   pbl_test_assert(text_resources_init_font(0, gothic_18_handle, 0, &s_font_info));
 
-  test_graphics_context_init(&ctx, fb);
+  test_gcontext_init(&ctx, fb);
 
   // Test zero text bounds size - ensure nothing is rendered
-  setup_test_aa_sw(&ctx, fb, RECT_TEXT_0_0, RECT_TEXT_0_0, false, 1);
-  graphics_context_set_text_color(&ctx, GColorBlack);
-  graphics_draw_text(&ctx, "jja", &s_font_info, RECT_NULL,
+  setup_test_aa_sw(&ctx.gcontext, fb, RECT_TEXT_0_0, RECT_TEXT_0_0, false, 1);
+  graphics_context_set_text_color(&ctx.gcontext, GColorBlack);
+  graphics_draw_text(&ctx.gcontext, "jja", &s_font_info, RECT_NULL,
                      GTextOverflowModeTrailingEllipsis, GTextAlignmentLeft, nullptr);
   pbl_test_check(framebuffer_is_empty("draw_text_null", fb, GColorWhite));
 
-  setup_test_aa_sw(&ctx, fb, RECT_TEXT_0_0, RECT_TEXT_0_0, false, 1);
-  graphics_context_set_text_color(&ctx, GColorBlack);
-  graphics_draw_text(&ctx, "jja", &s_font_info, RECT_NULL_W,
+  setup_test_aa_sw(&ctx.gcontext, fb, RECT_TEXT_0_0, RECT_TEXT_0_0, false, 1);
+  graphics_context_set_text_color(&ctx.gcontext, GColorBlack);
+  graphics_draw_text(&ctx.gcontext, "jja", &s_font_info, RECT_NULL_W,
                      GTextOverflowModeTrailingEllipsis, GTextAlignmentLeft, nullptr);
   pbl_test_check(framebuffer_is_empty("draw_text_null_w", fb, GColorWhite));
 
-  setup_test_aa_sw(&ctx, fb, RECT_TEXT_0_0, RECT_TEXT_0_0, false, 1);
-  graphics_context_set_text_color(&ctx, GColorBlack);
-  graphics_draw_text(&ctx, "jja", &s_font_info, RECT_NULL_H,
+  setup_test_aa_sw(&ctx.gcontext, fb, RECT_TEXT_0_0, RECT_TEXT_0_0, false, 1);
+  graphics_context_set_text_color(&ctx.gcontext, GColorBlack);
+  graphics_draw_text(&ctx.gcontext, "jja", &s_font_info, RECT_NULL_H,
                      GTextOverflowModeTrailingEllipsis, GTextAlignmentLeft, nullptr);
   pbl_test_check(framebuffer_is_empty("draw_text_null_h", fb, GColorWhite));
 
   // Test negative text bounds size - ensure nothing is rendered
-  setup_test_aa_sw(&ctx, fb, RECT_TEXT_0_0, RECT_TEXT_0_0, false, 1);
-  graphics_context_set_text_color(&ctx, GColorBlack);
-  graphics_draw_text(&ctx, "jja", &s_font_info, RECT_NEG,
+  setup_test_aa_sw(&ctx.gcontext, fb, RECT_TEXT_0_0, RECT_TEXT_0_0, false, 1);
+  graphics_context_set_text_color(&ctx.gcontext, GColorBlack);
+  graphics_draw_text(&ctx.gcontext, "jja", &s_font_info, RECT_NEG,
                      GTextOverflowModeTrailingEllipsis, GTextAlignmentLeft, nullptr);
   pbl_test_check(framebuffer_is_empty("draw_text_neg", fb, GColorWhite));
 
-  setup_test_aa_sw(&ctx, fb, RECT_TEXT_0_0, RECT_TEXT_0_0, false, 1);
-  graphics_context_set_text_color(&ctx, GColorBlack);
-  graphics_draw_text(&ctx, "jja", &s_font_info, RECT_NEG_W,
+  setup_test_aa_sw(&ctx.gcontext, fb, RECT_TEXT_0_0, RECT_TEXT_0_0, false, 1);
+  graphics_context_set_text_color(&ctx.gcontext, GColorBlack);
+  graphics_draw_text(&ctx.gcontext, "jja", &s_font_info, RECT_NEG_W,
                      GTextOverflowModeTrailingEllipsis, GTextAlignmentLeft, nullptr);
   pbl_test_check(framebuffer_is_empty("draw_text_neg_w", fb, GColorWhite));
 
-  setup_test_aa_sw(&ctx, fb, RECT_TEXT_0_0, RECT_TEXT_0_0, false, 1);
-  graphics_context_set_text_color(&ctx, GColorBlack);
-  graphics_draw_text(&ctx, "jja", &s_font_info, RECT_NEG_H,
+  setup_test_aa_sw(&ctx.gcontext, fb, RECT_TEXT_0_0, RECT_TEXT_0_0, false, 1);
+  graphics_context_set_text_color(&ctx.gcontext, GColorBlack);
+  graphics_draw_text(&ctx.gcontext, "jja", &s_font_info, RECT_NEG_H,
                      GTextOverflowModeTrailingEllipsis, GTextAlignmentLeft, nullptr);
   pbl_test_check(framebuffer_is_empty("draw_text_neg_h", fb, GColorWhite));
 
   // Test null context boxes - ensure nothing is rendered
-  setup_test_aa_sw(&ctx, fb, RECT_NULL, RECT_NULL, false, 1);
-  graphics_context_set_text_color(&ctx, GColorBlack);
-  graphics_draw_text(&ctx, "jja", &s_font_info, RECT_TEXT_0_0,
+  setup_test_aa_sw(&ctx.gcontext, fb, RECT_NULL, RECT_NULL, false, 1);
+  graphics_context_set_text_color(&ctx.gcontext, GColorBlack);
+  graphics_draw_text(&ctx.gcontext, "jja", &s_font_info, RECT_TEXT_0_0,
                      GTextOverflowModeTrailingEllipsis, GTextAlignmentLeft, nullptr);
   pbl_test_check(framebuffer_is_empty("draw_text_null_null", fb, GColorWhite));
 
-  setup_test_aa_sw(&ctx, fb, RECT_NULL_W, RECT_NULL_W, false, 1);
-  graphics_context_set_text_color(&ctx, GColorBlack);
-  graphics_draw_text(&ctx, "jja", &s_font_info, RECT_TEXT_0_0,
+  setup_test_aa_sw(&ctx.gcontext, fb, RECT_NULL_W, RECT_NULL_W, false, 1);
+  graphics_context_set_text_color(&ctx.gcontext, GColorBlack);
+  graphics_draw_text(&ctx.gcontext, "jja", &s_font_info, RECT_TEXT_0_0,
                      GTextOverflowModeTrailingEllipsis, GTextAlignmentLeft, nullptr);
   pbl_test_check(framebuffer_is_empty("draw_text_null_null", fb, GColorWhite));
 
-  setup_test_aa_sw(&ctx, fb, RECT_NULL_H, RECT_NULL_H, false, 1);
-  graphics_context_set_text_color(&ctx, GColorBlack);
-  graphics_draw_text(&ctx, "jja", &s_font_info, RECT_TEXT_0_0,
+  setup_test_aa_sw(&ctx.gcontext, fb, RECT_NULL_H, RECT_NULL_H, false, 1);
+  graphics_context_set_text_color(&ctx.gcontext, GColorBlack);
+  graphics_draw_text(&ctx.gcontext, "jja", &s_font_info, RECT_TEXT_0_0,
                      GTextOverflowModeTrailingEllipsis, GTextAlignmentLeft, nullptr);
   pbl_test_check(framebuffer_is_empty("draw_text_null_null", fb, GColorWhite));
 
   // Test negative context boxes - ensure nothing is rendered
-  setup_test_aa_sw(&ctx, fb, RECT_NEG, RECT_NEG, false, 1);
-  graphics_context_set_text_color(&ctx, GColorBlack);
-  graphics_draw_text(&ctx, "jja", &s_font_info, RECT_TEXT_0_0,
+  setup_test_aa_sw(&ctx.gcontext, fb, RECT_NEG, RECT_NEG, false, 1);
+  graphics_context_set_text_color(&ctx.gcontext, GColorBlack);
+  graphics_draw_text(&ctx.gcontext, "jja", &s_font_info, RECT_TEXT_0_0,
                      GTextOverflowModeTrailingEllipsis, GTextAlignmentLeft, nullptr);
   pbl_test_check(framebuffer_is_empty("draw_text_null_null", fb, GColorWhite));
 
-  setup_test_aa_sw(&ctx, fb, RECT_NEG, RECT_NEG, false, 1);
-  graphics_context_set_text_color(&ctx, GColorBlack);
-  graphics_draw_text(&ctx, "jja", &s_font_info, RECT_NEG,
+  setup_test_aa_sw(&ctx.gcontext, fb, RECT_NEG, RECT_NEG, false, 1);
+  graphics_context_set_text_color(&ctx.gcontext, GColorBlack);
+  graphics_draw_text(&ctx.gcontext, "jja", &s_font_info, RECT_NEG,
                      GTextOverflowModeTrailingEllipsis, GTextAlignmentLeft, nullptr);
   pbl_test_check(framebuffer_is_empty("draw_text_null_null", fb, GColorWhite));
 
-  setup_test_aa_sw(&ctx, fb, RECT_NEG, RECT_NEG, false, 1);
-  graphics_context_set_text_color(&ctx, GColorBlack);
-  graphics_draw_text(&ctx, "jja", &s_font_info, RECT_NULL,
+  setup_test_aa_sw(&ctx.gcontext, fb, RECT_NEG, RECT_NEG, false, 1);
+  graphics_context_set_text_color(&ctx.gcontext, GColorBlack);
+  graphics_draw_text(&ctx.gcontext, "jja", &s_font_info, RECT_NULL,
                      GTextOverflowModeTrailingEllipsis, GTextAlignmentLeft, nullptr);
   pbl_test_check(framebuffer_is_empty("draw_text_null_null", fb, GColorWhite));
 }
 
 #if CONFIG_SCREEN_COLOR_DEPTH_BITS == 8
 PBL_TEST(graphics_draw_text_${BIT_DEPTH_NAME}, color) {
-  GContext ctx;
+  GTextContext ctx;
 
   prv_setup_resources();
 
   uint32_t gothic_18_handle = RESOURCE_ID_GOTHIC_18_BOLD;
   pbl_test_assert(text_resources_init_font(0, gothic_18_handle, 0, &s_font_info));
 
-  test_graphics_context_init(&ctx, fb);
+  test_gcontext_init(&ctx, fb);
 
-  setup_test_aa_sw(&ctx, fb, GRect(0, 0, 144, 168), GRect(0, 0, 144, 168), false, 1);
-  graphics_context_set_fill_color(&ctx, GColorRed);
-  graphics_fill_rect(&ctx, &GRect(0, 0, 144, 168));
-  graphics_context_set_text_color(&ctx, GColorBlue);
-  graphics_draw_text(&ctx, "blue100", &s_font_info, GRect(10, 10, 100, 30),
+  setup_test_aa_sw(&ctx.gcontext, fb, GRect(0, 0, 144, 168), GRect(0, 0, 144, 168), false, 1);
+  graphics_context_set_fill_color(&ctx.gcontext, GColorRed);
+  graphics_fill_rect(&ctx.gcontext, &GRect(0, 0, 144, 168));
+  graphics_context_set_text_color(&ctx.gcontext, GColorBlue);
+  graphics_draw_text(&ctx.gcontext, "blue100", &s_font_info, GRect(10, 10, 100, 30),
                      GTextOverflowModeTrailingEllipsis, GTextAlignmentLeft, nullptr);
-  ctx.draw_state.text_color.a = 2;
-  graphics_draw_text(&ctx, "blue66", &s_font_info, GRect(10, 40, 100, 30),
+  ctx.gcontext.draw_state.text_color.a = 2;
+  graphics_draw_text(&ctx.gcontext, "blue66", &s_font_info, GRect(10, 40, 100, 30),
                      GTextOverflowModeTrailingEllipsis, GTextAlignmentLeft, nullptr);
-  ctx.draw_state.text_color.a = 1;
-  graphics_draw_text(&ctx, "blue33", &s_font_info, GRect(10, 70, 100, 30),
+  ctx.gcontext.draw_state.text_color.a = 1;
+  graphics_draw_text(&ctx.gcontext, "blue33", &s_font_info, GRect(10, 70, 100, 30),
                      GTextOverflowModeTrailingEllipsis, GTextAlignmentLeft, nullptr);
-  ctx.draw_state.text_color.a = 0;
-  graphics_draw_text(&ctx, "blue0", &s_font_info, GRect(10, 100, 100, 30),
+  ctx.gcontext.draw_state.text_color.a = 0;
+  graphics_draw_text(&ctx.gcontext, "blue0", &s_font_info, GRect(10, 100, 100, 30),
                      GTextOverflowModeTrailingEllipsis, GTextAlignmentLeft, nullptr);
-  pbl_test_check(gbitmap_pbi_eq(&ctx.dest_bitmap, "draw_text_color_assign.8bit.pbi"));
+  pbl_test_check(gbitmap_pbi_eq(&ctx.gcontext.dest_bitmap, "draw_text_color_assign.8bit.pbi"));
 
-  setup_test_aa_sw(&ctx, fb, GRect(0, 0, 144, 168), GRect(0, 0, 144, 168), false, 1);
-  graphics_context_set_fill_color(&ctx, GColorRed);
-  graphics_fill_rect(&ctx, &GRect(0, 0, 144, 168));
-  graphics_context_set_compositing_mode(&ctx, GCompOpSet);
-  graphics_context_set_text_color(&ctx, GColorBlue);
-  graphics_draw_text(&ctx, "blue100", &s_font_info, GRect(10, 10, 100, 30),
+  setup_test_aa_sw(&ctx.gcontext, fb, GRect(0, 0, 144, 168), GRect(0, 0, 144, 168), false, 1);
+  graphics_context_set_fill_color(&ctx.gcontext, GColorRed);
+  graphics_fill_rect(&ctx.gcontext, &GRect(0, 0, 144, 168));
+  graphics_context_set_compositing_mode(&ctx.gcontext, GCompOpSet);
+  graphics_context_set_text_color(&ctx.gcontext, GColorBlue);
+  graphics_draw_text(&ctx.gcontext, "blue100", &s_font_info, GRect(10, 10, 100, 30),
                      GTextOverflowModeTrailingEllipsis, GTextAlignmentLeft, nullptr);
-  ctx.draw_state.text_color.a = 2;
-  graphics_draw_text(&ctx, "blue66", &s_font_info, GRect(10, 40, 100, 30),
+  ctx.gcontext.draw_state.text_color.a = 2;
+  graphics_draw_text(&ctx.gcontext, "blue66", &s_font_info, GRect(10, 40, 100, 30),
                      GTextOverflowModeTrailingEllipsis, GTextAlignmentLeft, nullptr);
-  ctx.draw_state.text_color.a = 1;
-  graphics_draw_text(&ctx, "blue33", &s_font_info, GRect(10, 70, 100, 30),
+  ctx.gcontext.draw_state.text_color.a = 1;
+  graphics_draw_text(&ctx.gcontext, "blue33", &s_font_info, GRect(10, 70, 100, 30),
                      GTextOverflowModeTrailingEllipsis, GTextAlignmentLeft, nullptr);
-  ctx.draw_state.text_color.a = 0;
-  graphics_draw_text(&ctx, "blue0", &s_font_info, GRect(10, 100, 100, 30),
+  ctx.gcontext.draw_state.text_color.a = 0;
+  graphics_draw_text(&ctx.gcontext, "blue0", &s_font_info, GRect(10, 100, 100, 30),
                      GTextOverflowModeTrailingEllipsis, GTextAlignmentLeft, nullptr);
-  pbl_test_check(gbitmap_pbi_eq(&ctx.dest_bitmap, "draw_text_color_set.8bit.pbi"));
+  pbl_test_check(gbitmap_pbi_eq(&ctx.gcontext.dest_bitmap, "draw_text_color_set.8bit.pbi"));
 }
 #endif
 
 #if CONFIG_SCREEN_COLOR_DEPTH_BITS == 8
 PBL_TEST(graphics_draw_text_${BIT_DEPTH_NAME}, data_row_offsets) {
-  GContext ctx;
+  GTextContext ctx;
 
   // Setup resources
   fake_spi_flash_init(0, 0x1000000);
@@ -518,7 +519,7 @@ PBL_TEST(graphics_draw_text_${BIT_DEPTH_NAME}, data_row_offsets) {
   uint32_t gothic_18_handle = RESOURCE_ID_GOTHIC_18_BOLD;
   pbl_test_assert(text_resources_init_font(0, gothic_18_handle, 0, &s_font_info));
 
-  test_graphics_context_init(&ctx, fb);
+  test_gcontext_init(&ctx, fb);
 
   // Enable fake data row handling which will override the gbitmap_get_data_row_xxx() functions
   // with their fake counterparts in fake_gbitmap_get_data_row.c
@@ -527,12 +528,12 @@ PBL_TEST(graphics_draw_text_${BIT_DEPTH_NAME}, data_row_offsets) {
   // The following test uses fake bitmap data row handling to clip the text rendering of a repeated
   // string of alphabet characters to a diamond mask which is flipped vertically
 
-  setup_test_aa_sw(&ctx, fb, RECT_TEXT_0_0, RECT_TEXT_0_0, false, 1);
-  graphics_context_set_text_color(&ctx, GColorBlack);
+  setup_test_aa_sw(&ctx.gcontext, fb, RECT_TEXT_0_0, RECT_TEXT_0_0, false, 1);
+  graphics_context_set_text_color(&ctx.gcontext, GColorBlack);
 
-  graphics_draw_text(&ctx, "ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopqrstuvwxyzABCDEFGHIJKLMNOPQR"
+  graphics_draw_text(&ctx.gcontext, "ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopqrstuvwxyzABCDEFGHIJKLMNOPQR"
                            "STUVWXYZabcdefghijklmnopqrstuvwxyz", &s_font_info, RECT_TEXT_0_0,
                            GTextOverflowModeTrailingEllipsis, GTextAlignmentLeft, nullptr);
-  pbl_test_check(gbitmap_pbi_eq(&ctx.dest_bitmap, "draw_text_data_row_offsets.8bit.pbi"));
+  pbl_test_check(gbitmap_pbi_eq(&ctx.gcontext.dest_bitmap, "draw_text_data_row_offsets.8bit.pbi"));
 }
 #endif

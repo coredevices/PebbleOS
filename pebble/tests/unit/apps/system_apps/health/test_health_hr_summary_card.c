@@ -10,6 +10,7 @@
 #include <apps/system/health/detail_card.h>
 #include <apps/system/health/hr_detail_card.h>
 #include <apps/system/health/hr_summary_card.h>
+#include <pebble/applib/graphics/graphics_context.h>
 
 // Fakes
 ////////////////////////////////////
@@ -22,19 +23,19 @@ void clock_get_until_time_without_fulltime(char *buffer, int buf_size, time_t ti
 // Setup and Teardown
 ////////////////////////////////////
 
-static GContext s_ctx;
+static GTextContext s_ctx;
 static FrameBuffer s_fb;
 
 GContext *graphics_context_get_current_context(void) {
-  return &s_ctx;
+  return &s_ctx.gcontext;
 }
 
 PBL_TEST_SETUP(health_hr_summary_card) {
   // Setup graphics context
   framebuffer_init(&s_fb, &(GSize){PBL_DISPLAY_WIDTH, PBL_DISPLAY_HEIGHT});
   framebuffer_clear(&s_fb);
-  graphics_context_init(&s_ctx, &s_fb, GContextInitializationMode_App);
-  s_app_state_get_graphics_context = &s_ctx;
+  graphics_text_context_init(&s_ctx, &s_fb, GContextInitializationMode_App);
+  s_app_state_get_graphics_context = &s_ctx.gcontext;
 
   // Setup resources
   fake_spi_flash_init(0 /* offset */, 0x1000000 /* length */);
@@ -64,7 +65,7 @@ static void prv_create_card_and_render(HealthData *health_data) {
   layer_add_child(window_layer, card_layer);
   window_set_background_color(&window, health_hr_summary_card_get_bg_color(card_layer));
   window_set_on_screen(&window, true, true);
-  window_render(&window, &s_ctx);
+  window_render(&window, &s_ctx.gcontext);
 }
 
 // Tests
@@ -72,7 +73,7 @@ static void prv_create_card_and_render(HealthData *health_data) {
 
 PBL_TEST(health_hr_summary_card, render_no_data) {
   prv_create_card_and_render(&(HealthData){});
-  pbl_test_check(gbitmap_pbi_eq(&s_ctx.dest_bitmap, TEST_PBI_FILE));
+  pbl_test_check(gbitmap_pbi_eq(&s_ctx.gcontext.dest_bitmap, TEST_PBI_FILE));
 }
 
 PBL_TEST(health_hr_summary_card, render_current_bpm) {
@@ -81,7 +82,7 @@ PBL_TEST(health_hr_summary_card, render_current_bpm) {
   };
 
   prv_create_card_and_render(&health_data);
-  pbl_test_check(gbitmap_pbi_eq(&s_ctx.dest_bitmap, TEST_PBI_FILE));
+  pbl_test_check(gbitmap_pbi_eq(&s_ctx.gcontext.dest_bitmap, TEST_PBI_FILE));
 }
 
 PBL_TEST(health_hr_summary_card, render_timestamp) {
@@ -93,5 +94,5 @@ PBL_TEST(health_hr_summary_card, render_timestamp) {
   };
 
   prv_create_card_and_render(&health_data);
-  pbl_test_check(gbitmap_pbi_eq(&s_ctx.dest_bitmap, TEST_PBI_FILE));
+  pbl_test_check(gbitmap_pbi_eq(&s_ctx.gcontext.dest_bitmap, TEST_PBI_FILE));
 }

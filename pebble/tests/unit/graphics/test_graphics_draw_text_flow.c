@@ -7,6 +7,7 @@
 #include <pebble/applib/fonts/fonts_private.h>
 #include <pebble/applib/graphics/framebuffer.h>
 #include <pebble/applib/graphics/graphics.h>
+#include <pebble/applib/graphics/graphics_context.h>
 #include <pebble/applib/graphics/gtypes.h>
 #include <pebble/applib/graphics/text.h>
 #include <pebble/applib/graphics/text_resources.h>
@@ -29,7 +30,7 @@
 // Tests
 
 static FrameBuffer *fb = nullptr;
-static GContext ctx;
+static GTextContext ctx;
 
 #define NUM_STEPS (5)
 #define DELTA     20
@@ -50,11 +51,11 @@ void prv_prepare_fb_steps_xy(GSize size, int16_t steps_x, int16_t steps_y) {
   // Use a plain rectangular 8-bit format, which addresses rows by row_size_bytes.
   s_dest_bitmap =
       gbitmap_create_blank(GSize(size.w * steps_x, size.h * steps_y), GBitmapFormat8Bit);
-  ctx.dest_bitmap = *s_dest_bitmap;
-  ctx.draw_state.clip_box = (GRect){.size = size};
-  ctx.draw_state.drawing_box = ctx.draw_state.clip_box;
-  graphics_context_set_text_color(&ctx, GColorBlack);
-  graphics_context_set_fill_color(&ctx, GColorLightGray);
+  ctx.gcontext.dest_bitmap = *s_dest_bitmap;
+  ctx.gcontext.draw_state.clip_box = (GRect){.size = size};
+  ctx.gcontext.draw_state.drawing_box = ctx.gcontext.draw_state.clip_box;
+  graphics_context_set_text_color(&ctx.gcontext, GColorBlack);
+  graphics_context_set_fill_color(&ctx.gcontext, GColorLightGray);
   memset(s_dest_bitmap->addr, 0xff, s_dest_bitmap->row_size_bytes * s_dest_bitmap->bounds.size.h);
 }
 
@@ -65,7 +66,7 @@ void prv_prepare_fb_steps(GSize size) {
 PBL_TEST_SETUP(graphics_draw_text_flow) {
   fb = malloc(sizeof(FrameBuffer));
   framebuffer_init(fb, &(GSize){PBL_DISPLAY_WIDTH, PBL_DISPLAY_HEIGHT});
-  ctx = (GContext){};
+  ctx = (GTextContext){};
 
   // Setup resources
   fake_spi_flash_init(0, 0x1000000);
@@ -80,9 +81,10 @@ PBL_TEST_SETUP(graphics_draw_text_flow) {
 
   pbl_test_assert(text_resources_init_font(0, RESOURCE_ID_GOTHIC_18_BOLD, 0, &s_font_info));
 
-  test_graphics_context_init(&ctx, fb);
+  test_gcontext_init(&ctx, fb);
 
-  setup_test_aa_sw(&ctx, fb, ctx.dest_bitmap.bounds, ctx.dest_bitmap.bounds, false, 1);
+  setup_test_aa_sw(&ctx.gcontext, fb, ctx.gcontext.dest_bitmap.bounds,
+                   ctx.gcontext.dest_bitmap.bounds, false, 1);
 
   prv_prepare_fb_steps(GSize(PBL_DISPLAY_WIDTH, PBL_DISPLAY_HEIGHT));
 }
@@ -117,34 +119,36 @@ void render_steps(TextLayoutExtended *layout, RenderMoveMode mode, int delta, in
                   char **texts) {
   const GTextLayoutCacheRef layout_cache = (GTextLayoutCacheRef const)layout;
 
-  int steps_x = ctx.dest_bitmap.bounds.size.w / ctx.draw_state.clip_box.size.w;
-  int steps_y = ctx.dest_bitmap.bounds.size.h / ctx.draw_state.clip_box.size.h;
+  int steps_x = ctx.gcontext.dest_bitmap.bounds.size.w / ctx.gcontext.draw_state.clip_box.size.w;
+  int steps_y = ctx.gcontext.dest_bitmap.bounds.size.h / ctx.gcontext.draw_state.clip_box.size.h;
 
   int text_idx = 0;
   for (int sx = -((steps_x - 1) / 2); sx <= steps_x / 2; sx++) {
     for (int sy = -((steps_y - 1) / 2); sy <= steps_y / 2; sy++) {
       // as draw_text internally uses absolute coordinates to derive its state we cannot
       // simply adjust the draw_box to accomplish a side-by-side comparison
-      ctx.dest_bitmap.addr = prv_bitmap_offset_for_steps(s_dest_bitmap, sx, sy, steps_x, steps_y);
+      ctx.gcontext.dest_bitmap.addr =
+          prv_bitmap_offset_for_steps(s_dest_bitmap, sx, sy, steps_x, steps_y);
 
       GRect box = {.size = GSize(PBL_DISPLAY_WIDTH, height)};
       const GPoint origin = GPoint(delta * sx, delta * sy);
       if (mode == RenderMoveTextBox) {
         box.origin = origin;
-        ctx.draw_state.drawing_box.origin = GPointZero;
+        ctx.gcontext.draw_state.drawing_box.origin = GPointZero;
       } else {
-        ctx.draw_state.drawing_box.origin = origin;
+        ctx.gcontext.draw_state.drawing_box.origin = origin;
       }
 
-      graphics_fill_rect(&ctx, &box);
-      graphics_draw_rect(&ctx, &(GRect){
-                                 .origin = GPoint(-ctx.draw_state.drawing_box.origin.x,
-                                                  -ctx.draw_state.drawing_box.origin.y),
-                                 .size = ctx.draw_state.clip_box.size
-                               });
+      graphics_fill_rect(&ctx.gcontext, &box);
+      graphics_draw_rect(&ctx.gcontext,
+                         &(GRect){
+                           .origin = GPoint(-ctx.gcontext.draw_state.drawing_box.origin.x,
+                                            -ctx.gcontext.draw_state.drawing_box.origin.y),
+                           .size = ctx.gcontext.draw_state.clip_box.size
+                         });
 
       char *text = texts ? texts[text_idx++] : s_text;
-      graphics_draw_text(&ctx, text, &s_font_info, box, GTextOverflowModeTrailingEllipsis,
+      graphics_draw_text(&ctx.gcontext, text, &s_font_info, box, GTextOverflowModeTrailingEllipsis,
                          GTextAlignmentLeft, layout_cache);
     }
   }
@@ -259,18 +263,18 @@ PBL_TEST(graphics_draw_text_flow, avoid_repeat_text_to_avoid_orphans) {
   const GSize size = GSize(144, 300);
 
   prv_prepare_fb_steps_xy(size, num_steps, 1);
-  ctx.draw_state.avoid_text_orphans = true;
+  ctx.gcontext.draw_state.avoid_text_orphans = true;
 
   render_steps(&layout, RenderMoveDrawBox, 0, size.h, texts);
 
   // draw markers to visualize page breaks
-  ctx.draw_state.clip_box = s_dest_bitmap->bounds;
-  ctx.draw_state.drawing_box = s_dest_bitmap->bounds;
-  ctx.dest_bitmap.addr = s_dest_bitmap->addr;
-  graphics_context_set_stroke_color(&ctx, GColorDarkGray);
+  ctx.gcontext.draw_state.clip_box = s_dest_bitmap->bounds;
+  ctx.gcontext.draw_state.drawing_box = s_dest_bitmap->bounds;
+  ctx.gcontext.dest_bitmap.addr = s_dest_bitmap->addr;
+  graphics_context_set_stroke_color(&ctx.gcontext, GColorDarkGray);
   int16_t y = layout.flow_data.paging.page_on_screen.origin_y;
   while (y < size.h) {
-    graphics_draw_line(&ctx, GPoint(0, y), GPoint(s_dest_bitmap->bounds.size.w, y));
+    graphics_draw_line(&ctx.gcontext, GPoint(0, y), GPoint(s_dest_bitmap->bounds.size.w, y));
     y += layout.flow_data.paging.page_on_screen.size_h;
   }
 
@@ -310,25 +314,25 @@ PBL_TEST(graphics_draw_text_flow, draw_text_doom) {
       "Zim: You dare agree with me? Prepare to meet your horrible doom!";
 
   prv_prepare_fb_steps_xy(GSize(180, 300), 1, 1);
-  ctx.draw_state.avoid_text_orphans = true;
-  graphics_draw_text(&ctx, text, &s_font_info, GRect(0, 0, 180, 1000),
+  ctx.gcontext.draw_state.avoid_text_orphans = true;
+  graphics_draw_text(&ctx.gcontext, text, &s_font_info, GRect(0, 0, 180, 1000),
                      GTextOverflowModeTrailingEllipsis, GTextAlignmentCenter,
                      (GTextAttributes *const)&layout);
   pbl_test_check(gbitmap_pbi_eq(s_dest_bitmap, TEST_PBI_FILE));
 
   prv_prepare_fb_steps_xy(GSize(180, 300), 1, 1);
-  ctx.draw_state.avoid_text_orphans = true;
-  ctx.draw_state.clip_box.origin.y = 48;
-  ctx.draw_state.clip_box.size.h = 85;
-  ctx.draw_state.drawing_box.origin.y = -183;
-  graphics_draw_text(&ctx, text, &s_font_info, GRect(0, 0, 180, 1000),
+  ctx.gcontext.draw_state.avoid_text_orphans = true;
+  ctx.gcontext.draw_state.clip_box.origin.y = 48;
+  ctx.gcontext.draw_state.clip_box.size.h = 85;
+  ctx.gcontext.draw_state.drawing_box.origin.y = -183;
+  graphics_draw_text(&ctx.gcontext, text, &s_font_info, GRect(0, 0, 180, 1000),
                      GTextOverflowModeTrailingEllipsis, GTextAlignmentCenter,
                      (GTextAttributes *const)&layout);
   pbl_test_check(gbitmap_pbi_eq(s_dest_bitmap, namecat(namecat(__func__, "__clipped"), ".pbi")));
 
   prv_prepare_fb_steps_xy(GSize(180, 300), 1, 1);
-  ctx.draw_state.avoid_text_orphans = false;
-  graphics_draw_text(&ctx, text, &s_font_info, GRect(0, 0, 180, 1000),
+  ctx.gcontext.draw_state.avoid_text_orphans = false;
+  graphics_draw_text(&ctx.gcontext, text, &s_font_info, GRect(0, 0, 180, 1000),
                      GTextOverflowModeTrailingEllipsis, GTextAlignmentCenter,
                      (GTextAttributes *const)&layout);
   pbl_test_check(
@@ -361,19 +365,19 @@ PBL_TEST(graphics_draw_text_flow, max_used_size_draw_text_doom) {
   const int16_t steps_y = 1;
 
   prv_prepare_fb_steps_xy(fb_size, steps_x, steps_y);
-  ctx.draw_state.avoid_text_orphans = true;
+  ctx.gcontext.draw_state.avoid_text_orphans = true;
 
   const GSize size_with_orphan_avoidance = graphics_text_layout_get_max_used_size(
-      &ctx, text, font, box, overflow_mode, text_alignment, layout_ref);
+      &ctx.gcontext, text, font, box, overflow_mode, text_alignment, layout_ref);
 
   // avoid_text_orphans lives in GContext, so the layout has to be invalidated by hand
   layout.hash = 0;
 
   prv_prepare_fb_steps_xy(fb_size, steps_x, steps_y);
-  ctx.draw_state.avoid_text_orphans = false;
+  ctx.gcontext.draw_state.avoid_text_orphans = false;
 
   const GSize size_without_orphan_avoidance = graphics_text_layout_get_max_used_size(
-      &ctx, text, font, box, overflow_mode, text_alignment, layout_ref);
+      &ctx.gcontext, text, font, box, overflow_mode, text_alignment, layout_ref);
 
   // We should get different heights because the orphan avoidance algorithm adds an extra line
   pbl_test_assert_eq(size_with_orphan_avoidance.h, 279);
@@ -395,14 +399,14 @@ PBL_TEST(graphics_draw_text_flow, no_infinite_loop) {
   // for enough *full* lines
   const int16_t some = 5;
   prv_prepare_fb_steps_xy(GSize(180, 300), 3, 1);
-  ctx.draw_state.avoid_text_orphans = true;
+  ctx.gcontext.draw_state.avoid_text_orphans = true;
 
   for (int i = 0; i < 3; i++) {
     const int number_of_lines_per_page = i + 1;
     layout.flow_data.paging.page_on_screen.size_h = number_of_lines_per_page * line_height + some;
     layout.flow_data.paging.origin_on_screen.y =
         layout.flow_data.paging.page_on_screen.size_h - line_height;
-    graphics_draw_text(&ctx, text, &s_font_info, GRect(0, 0, 180, 1000),
+    graphics_draw_text(&ctx.gcontext, text, &s_font_info, GRect(0, 0, 180, 1000),
                        GTextOverflowModeTrailingEllipsis, GTextAlignmentCenter,
                        (GTextAttributes *const)&layout);
 
@@ -410,10 +414,11 @@ PBL_TEST(graphics_draw_text_flow, no_infinite_loop) {
                                          layout.flow_data.paging.origin_on_screen.y);
     const int16_t second_page_end_y =
         (second_page_start_y + layout.flow_data.paging.page_on_screen.size_h);
-    graphics_draw_line(&ctx, GPoint(0, second_page_start_y), GPoint(180, second_page_start_y));
-    graphics_draw_line(&ctx, GPoint(0, second_page_end_y), GPoint(180, second_page_end_y));
-    ctx.draw_state.drawing_box.origin.x += 180;
-    ctx.draw_state.clip_box.origin.x += 180;
+    graphics_draw_line(&ctx.gcontext, GPoint(0, second_page_start_y),
+                       GPoint(180, second_page_start_y));
+    graphics_draw_line(&ctx.gcontext, GPoint(0, second_page_end_y), GPoint(180, second_page_end_y));
+    ctx.gcontext.draw_state.drawing_box.origin.x += 180;
+    ctx.gcontext.draw_state.clip_box.origin.x += 180;
   }
 
   pbl_test_check(gbitmap_pbi_eq(s_dest_bitmap, TEST_PBI_FILE));
@@ -440,10 +445,10 @@ PBL_TEST(graphics_draw_text_flow, no_infinite_loop2) {
   };
   char text[] = "Late again? Can you be on time ever? Seriously? Dude!!!";
   prv_prepare_fb_steps_xy(GSize(180, 360), 1, 1);
-  ctx.draw_state.avoid_text_orphans = true;
+  ctx.gcontext.draw_state.avoid_text_orphans = true;
 
   GRect box = (GRect){.origin = {.x = 12, .y = 59}, .size = {.w = 156, .h = 2480}};
-  graphics_draw_text(&ctx, text, &s_font_info, box, GTextOverflowModeTrailingEllipsis,
+  graphics_draw_text(&ctx.gcontext, text, &s_font_info, box, GTextOverflowModeTrailingEllipsis,
                      GTextAlignmentCenter, (GTextAttributes *const)&layout);
 
   pbl_test_check(gbitmap_pbi_eq(s_dest_bitmap, TEST_PBI_FILE));

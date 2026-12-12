@@ -3,6 +3,7 @@
 
 #include <pbl/util/testing.h>
 
+#include <pebble/applib/graphics/graphics_context.h>
 #include <pebble/applib/ui/animation_private.h>
 #include <pebble/core/pebble_tasks.h>
 #include <pebble/core/system_applib_state.h>
@@ -10,15 +11,15 @@
 #include <pebble/services/compositor/compositor.h>
 #include <pebble/ui/system_ui.h>
 
-static GContext s_graphics_context;
+static GTextContext s_graphics_context;
 
 PBL_T_STATIC ContentIndicatorsBuffer s_content_indicators_buffer;
 
 static TimelineItemActionSource s_current_timeline_item_action_source;
 
 void system_ui_init(void) {
-  graphics_context_init(&s_graphics_context, compositor_get_framebuffer(),
-                        GContextInitializationMode_System);
+  graphics_text_context_init(&s_graphics_context, compositor_get_framebuffer(),
+                             GContextInitializationMode_System);
   animation_private_state_init(system_applib_get_animation_state());
   content_indicator_init_buffer(&s_content_indicators_buffer);
   s_current_timeline_item_action_source = TimelineItemActionSourceModalNotification;
@@ -27,7 +28,7 @@ void system_ui_init(void) {
 GContext *system_ui_get_graphics_context(void) {
   PBL_ASSERT_TASK(PebbleTask_Main);
 
-  return &s_graphics_context;
+  return &s_graphics_context.gcontext;
 }
 
 GContext *graphics_context_get_current_context(void) {
