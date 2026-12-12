@@ -66,7 +66,7 @@ bool alerts_preferences_check_and_set_first_use_complete(int source) {
   return true;
 }
 
-PreferredContentSize alerts_preferences_get_notification_content_size(void) {
+PreferredContentSize alerts_preferences_get_notification_menu_content_size(void) {
   return NumPreferredContentSizes;
 }
 
