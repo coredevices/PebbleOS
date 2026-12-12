@@ -63,7 +63,6 @@ typedef enum {
   PEBBLE_APP_DID_CHANGE_FOCUS_EVENT,
   PEBBLE_COMPASS_DATA_EVENT,
   PEBBLE_BLOBDB_EVENT,
-  PEBBLE_DICTATION_EVENT,
   PEBBLE_APP_FETCH_EVENT,
   PEBBLE_GATHER_DEBUG_INFO_EVENT,
   PEBBLE_REMINDER_EVENT,
@@ -186,12 +185,6 @@ typedef struct PBL_PACKED { // 5 bytes
   const char *key;          //!< The preference key that changed (null-terminated)
   uint8_t key_len;          //!< Length of the key including null terminator
 } PebblePrefChangeEvent;
-
-typedef struct PBL_PACKED { // 9 bytes
-  DictationSessionStatus result;
-  uint32_t timestamp;
-  char *text;
-} PebbleDictationEvent;
 
 //! Possible results that come back from the INSTALL_COMMAND
 typedef enum {
@@ -374,7 +367,6 @@ typedef struct PBL_PACKED PBL_ALIGNED(sizeof(void *)) {
     PebbleKillEvent kill;
     PebbleAppFocusEvent app_focus;
     PebbleBlobDBEvent blob_db;
-    PebbleDictationEvent dictation;
     PebbleAppFetchEvent app_fetch;
     PebbleGatherDebugInfoEvent debug_info;
     PebbleReminderEvent reminder;

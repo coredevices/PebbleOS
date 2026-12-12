@@ -254,17 +254,16 @@
         "_comment": "Generously padded because it's not feature complete yet (only 3.x)"
     }, {
         "name": "VoiceWindow",
-        "size_3x_padding": 3,
-        "size_3x_padding": 32,
+        "size_3x_padding": 12,
         "size_3x": 2384,
         "dependencies": ["TranscriptionDialog", "Layer", "Layer", "StatusBarLayer", "TextLayer", 
                          "KinoLayer", "Window"],
         "_comment": "Generously padded because it's not feature complete yet (only 3.x)"
     }, {
         "name": "DictationSession",
-        "size_3x_padding": 1194,
+        "size_3x_padding": 1231,
         "size_3x": 1284,
-        "dependencies": ["EventServiceInfo", "EventServiceInfo"],
+        "dependencies": ["EventServiceInfo"],
         "_comment": ["Enough padding to enable RAM allocation of required resources up-front if ",
                      "the resources it uses need to be moved out of MCU flash  (only 3.x)"]
     }, {

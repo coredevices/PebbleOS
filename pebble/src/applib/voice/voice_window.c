@@ -11,7 +11,6 @@
 
 #include <applib/applib_malloc.auto.h>
 #include <pebble/applib/app_timer.h>
-#include <pebble/applib/event_service_client.h>
 #include <pebble/applib/fonts/fonts.h>
 #include <pebble/applib/graphics/text_render.h>
 #include <pebble/applib/ui/action_bar_layer.h>
@@ -103,18 +102,27 @@ static void prv_teardown(VoiceUiData *data) {
   }
 }
 
+static void prv_deliver_result(void *context) {
+  VoiceUiData *data = context;
+  data->result_timer = nullptr;
+  if (!data->result_handler) {
+    return;
+  }
+  const bool success = (data->result_status == DictationSessionStatusSuccess);
+  // The handler may destroy the voice window
+  data->result_handler(data->result_status, success ? data->message : nullptr,
+                       success ? (uint32_t)data->timestamp : 0, data->result_context);
+}
+
 static void prv_exit_and_send_result_event(VoiceUiData *data, DictationSessionStatus result) {
   PBL_LOG_DBG("Send result");
 
-  PebbleEvent event = {
-    .type = PEBBLE_DICTATION_EVENT,
-    .dictation = {
-      .result = result,
-      .text = (result == DictationSessionStatusSuccess) ? data->message : nullptr,
-      .timestamp = (result == DictationSessionStatusSuccess) ? data->timestamp : 0,
-    }
-  };
-  sys_send_pebble_event_to_kernel(&event);
+  // Delivered from the event loop, as the handler may reset or destroy the voice window
+  data->result_status = result;
+  if (data->result_timer) {
+    app_timer_cancel(data->result_timer);
+  }
+  data->result_timer = app_timer_register(0, prv_deliver_result, data);
 
   sys_light_reset_to_timed_mode();
 
@@ -1364,7 +1372,16 @@ VoiceWindow *voice_window_create(char *buffer, size_t buffer_size,
   return data;
 }
 
+void voice_window_set_result_handler(VoiceWindow *voice_window, VoiceWindowResultHandler handler,
+                                     void *context) {
+  voice_window->result_handler = handler;
+  voice_window->result_context = context;
+}
+
 void voice_window_destroy(VoiceWindow *voice_window) {
+  if (voice_window->result_timer) {
+    app_timer_cancel(voice_window->result_timer);
+  }
   voice_window_pop(voice_window);
   applib_free(voice_window->message);
   applib_free(voice_window);

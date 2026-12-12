@@ -4,7 +4,6 @@
 #include "fake_pebble_tasks.h"
 #include "stubs_syscall_internal.h"
 
-#include <pbl/kernel/mpu.h>
 #include <pbl/util/size.h>
 
 #include <pbl_test.h>
@@ -28,13 +27,6 @@ bool event_try_put_from_process(PebbleTask task, PebbleEvent *event) {
   s_posted_event = *event;
   s_num_posted_events++;
   return true;
-}
-
-static bool s_text_in_region;
-
-bool pbl_mpu_region_contains_cstring(const struct pbl_mpu_region *region, const char *str,
-                                     size_t max_length) {
-  return s_text_in_region;
 }
 
 static ProcessContext s_process_context;
@@ -101,7 +93,6 @@ PBL_TEST_SETUP(event_syscalls) {
   stub_pebble_tasks_set_current(PebbleTask_App);
   s_posted_event = (PebbleEvent){};
   s_num_posted_events = 0;
-  s_text_in_region = true;
   s_event_service_state = (EventServiceInfo){};
 }
 
@@ -161,26 +152,6 @@ PBL_TEST(event_syscalls, post_render_ready) {
   pbl_test_assert_panic(prv_post((PebbleEvent){.type = PEBBLE_RENDER_READY_EVENT}));
   assert_syscall_failed();
   pbl_test_assert_eq(s_num_posted_events, 1);
-}
-
-PBL_TEST(event_syscalls, post_dictation) {
-  prv_post((PebbleEvent){
-    .type = PEBBLE_DICTATION_EVENT,
-    .dictation = {.text = "hello"},
-  });
-  pbl_test_assert_eq(s_num_posted_events, 1);
-  pbl_test_assert_eq(s_posted_event.task_mask, prv_all_but(1 << PebbleTask_App));
-
-  prv_post((PebbleEvent){.type = PEBBLE_DICTATION_EVENT});
-  pbl_test_assert_eq(s_num_posted_events, 2);
-
-  s_text_in_region = false;
-  pbl_test_assert_panic(prv_post((PebbleEvent){
-    .type = PEBBLE_DICTATION_EVENT,
-    .dictation = {.text = "hello"},
-  }));
-  assert_syscall_failed();
-  pbl_test_assert_eq(s_num_posted_events, 2);
 }
 
 PBL_TEST(event_syscalls, post_health) {

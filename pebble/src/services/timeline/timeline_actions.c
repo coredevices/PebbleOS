@@ -62,7 +62,6 @@ typedef struct {
 #ifdef CONFIG_MIC
   VoiceWindow *voice_window;
 #endif
-  EventServiceInfo event_service_info;
 } VoiceResponseData;
 
 typedef struct ActionResultData {
@@ -122,7 +121,6 @@ static WindowStack *prv_get_window_stack(ActionResultData *data) {
 }
 
 static void prv_cleanup_voice_data(VoiceResponseData *data) {
-  event_service_client_unsubscribe(&data->event_service_info);
 #ifdef CONFIG_MIC
   voice_window_destroy(data->voice_window);
 #endif
@@ -823,9 +821,9 @@ static ActionMenuLevel *prv_create_emoji_level_from_action(ActionMenuLevel *pare
 }
 
 #ifdef CONFIG_MIC
-static void prv_handle_voice_transcription_result(PebbleEvent *e, void *context) {
-  DictationSessionStatus status = e->dictation.result;
-  char *transcription = e->dictation.text;
+static void prv_handle_voice_transcription_result(DictationSessionStatus status,
+                                                  char *transcription, uint32_t timestamp,
+                                                  void *context) {
   VoiceResponseData *data = context;
 
   if (status == DictationSessionStatusSuccess) {
@@ -858,12 +856,7 @@ static void prv_start_voice_reply(ActionMenu *action_menu, const ActionMenuItem 
   };
   PBL_ASSERTN(data->voice_window);
 
-  data->event_service_info = (EventServiceInfo){
-    .type = PEBBLE_DICTATION_EVENT,
-    .handler = prv_handle_voice_transcription_result,
-    .context = data,
-  };
-  event_service_client_subscribe(&data->event_service_info);
+  voice_window_set_result_handler(data->voice_window, prv_handle_voice_transcription_result, data);
 
   voice_window_transcription_dialog_keep_alive_on_select(data->voice_window, true);
 

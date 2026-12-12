@@ -3,13 +3,11 @@
 
 #include <pbl/kernel/assert.h>
 #include <pbl/kernel/fatal.h>
-#include <pbl/kernel/mpu.h>
 #include <pbl/kernel/syscall.h>
 #include <pbl/logging/logging.h>
 
 #include <pebble/core/system_applib_state.h>
 #include <pebble/process_management/app_manager.h>
-#include <pebble/process_management/process_regions.h>
 #include <pebble/process_management/worker_manager.h>
 #include <pebble/process_state/app_state/app_state.h>
 #include <pebble/process_state/worker_state/worker_state.h>
@@ -22,10 +20,6 @@ static void prv_put_event_from_process(PebbleTask task, PebbleEvent *event) {
                 (task == PebbleTask_App ? "App" : "Worker"), event);
     pbl_syscall_fail();
   }
-}
-
-static const struct pbl_mpu_region *prv_process_region(PebbleTask task) {
-  return (task == PebbleTask_Worker) ? process_region_worker() : process_region_app();
 }
 
 static PebbleTaskBitset prv_only_to(PebbleTask task) {
@@ -44,11 +38,6 @@ static bool prv_validate_event_from_user(PebbleTask task, PebbleEvent *event) {
     case PEBBLE_RENDER_READY_EVENT:
       event->task_mask = prv_only_to(PebbleTask_Main);
       return (task == PebbleTask_App);
-    case PEBBLE_DICTATION_EVENT:
-      event->task_mask = prv_only_to(task);
-      return (event->dictation.text == nullptr) ||
-             pbl_mpu_region_contains_cstring(prv_process_region(task), event->dictation.text,
-                                             SIZE_MAX);
     case PEBBLE_HEALTH_SERVICE_EVENT:
       if (event->health_event.type != HealthEventSignificantUpdate) {
         return false;
@@ -131,7 +120,6 @@ static bool prv_event_type_subscribable_from_user(PebbleEventType type) {
     case PEBBLE_APP_WILL_CHANGE_FOCUS_EVENT:
     case PEBBLE_APP_DID_CHANGE_FOCUS_EVENT:
     case PEBBLE_COMPASS_DATA_EVENT:
-    case PEBBLE_DICTATION_EVENT:
     case PEBBLE_HEALTH_SERVICE_EVENT:
     case PEBBLE_TOUCH_EVENT:
       return true;
