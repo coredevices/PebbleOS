@@ -121,7 +121,7 @@ PBL_TEST(events, init_polls_process_and_kernel_queues) {
 
 PBL_TEST(events, pending) {
   pbl_test_assert(!main_queue_pending());
-  event_put(&(PebbleEvent){.type = PEBBLE_BUTTON_UP_EVENT});
+  event_put(&(PebbleEvent){.type = PEBBLE_CALLBACK_EVENT});
   pbl_test_assert(main_queue_pending());
   PebbleEvent e;
   pbl_test_assert(event_take(&e));
@@ -156,9 +156,9 @@ PBL_TEST(events, main_posts_to_itself_first) {
   stub_pebble_tasks_set_current(PebbleTask_SysWorkq);
   event_put(&(PebbleEvent){.type = PEBBLE_PROCESS_DEINIT_EVENT});
   stub_pebble_tasks_set_current(PebbleTask_Main);
-  event_put(&(PebbleEvent){.type = PEBBLE_BUTTON_UP_EVENT});
+  event_put(&(PebbleEvent){.type = PEBBLE_CALLBACK_EVENT});
 
-  pbl_test_assert_eq(prv_take().type, PEBBLE_BUTTON_UP_EVENT);
+  pbl_test_assert_eq(prv_take().type, PEBBLE_CALLBACK_EVENT);
   pbl_test_assert_eq(prv_take().type, PEBBLE_PROCESS_DEINIT_EVENT);
   PebbleEvent e;
   pbl_test_assert(!event_take(&e));

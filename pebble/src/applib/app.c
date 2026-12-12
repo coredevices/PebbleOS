@@ -12,6 +12,7 @@
 #include <pebble/graphics/ui/window_private.h>
 #include <pebble/graphics/ui/window_stack.h>
 #include <pebble/process_management/process_manager.h>
+#include <pebble/core/input_buttons.h>
 #include <pebble/process_state/app_state/app_state.h>
 #include <pebble/services/tick_timer.h>
 #include <pebble/shell/system_theme.h>
@@ -108,30 +109,26 @@ static void prv_app_will_focus_handler(PebbleEvent *e, void *context) {
   }
 }
 
-static void prv_app_button_down_handler(PebbleEvent *e, void *context) {
+static void prv_app_button_handler(void *data, void *context) {
+  const struct button_event e = button_event_unpack(data);
   WindowStack *app_window_stack = app_state_get_window_stack();
   if (window_stack_is_animating(app_window_stack)) {
     return;
   }
 
-  if (e->button.button_id == BUTTON_ID_BACK &&
-      !app_window_stack_get_top_window()->overrides_back_button) {
+  ClickRecognizer *recognizer = &app_state_get_click_manager()->recognizers[e.id];
+  if (!e.down) {
+    click_recognizer_handle_button_up(recognizer);
+    return;
+  }
+
+  if (e.id == BUTTON_ID_BACK && !app_window_stack_get_top_window()->overrides_back_button) {
     // a transition of NULL means we will use the stored pop transition for this stack item
     window_stack_pop_with_transition(app_window_stack, nullptr /* transition */);
     return;
   }
 
-  click_recognizer_handle_button_down(
-      &app_state_get_click_manager()->recognizers[e->button.button_id]);
-}
-
-static void prv_app_button_up_handler(PebbleEvent *e, void *context) {
-  if (window_stack_is_animating(app_state_get_window_stack())) {
-    return;
-  }
-
-  click_recognizer_handle_button_up(
-      &app_state_get_click_manager()->recognizers[e->button.button_id]);
+  click_recognizer_handle_button_down(recognizer);
 }
 
 // Redraws the visible window so anything resolving theme colors while drawing picks up the new
@@ -194,8 +191,7 @@ static void prv_app_callback_handler(PebbleEvent *e) {
 static PBL_NOINLINE void prv_handle_deinit_event(void) {
   ApplibInternalEventsInfo *events_info = app_state_get_applib_internal_events_info();
   event_service_client_unsubscribe(&events_info->will_focus_event);
-  event_service_client_unsubscribe(&events_info->button_down_event);
-  event_service_client_unsubscribe(&events_info->button_up_event);
+  pbl_wire_unsubscribe(&events_info->button_subscriber);
   pbl_wire_unsubscribe(&events_info->dark_mode_subscriber);
   prv_legacy2_status_bar_timer_unsubscribe(); // a no-op on sdk3+ applications
   WindowStack *app_window_stack = app_state_get_window_stack();
@@ -231,17 +227,12 @@ void app_event_loop_common(void) {
     .type = PEBBLE_APP_WILL_CHANGE_FOCUS_EVENT,
     .handler = prv_app_will_focus_handler,
   };
-  events_info->button_down_event = (EventServiceInfo){
-    .type = PEBBLE_BUTTON_DOWN_EVENT,
-    .handler = prv_app_button_down_handler,
-  };
-  events_info->button_up_event = (EventServiceInfo){
-    .type = PEBBLE_BUTTON_UP_EVENT,
-    .handler = prv_app_button_up_handler,
-  };
   event_service_client_subscribe(&events_info->will_focus_event);
-  event_service_client_subscribe(&events_info->button_down_event);
-  event_service_client_subscribe(&events_info->button_up_event);
+  events_info->button_subscriber = (struct pbl_wire_subscriber){
+    .chan = &button_chan,
+    .fn = prv_app_button_handler,
+  };
+  pbl_wire_subscribe(&events_info->button_subscriber);
   events_info->dark_mode_subscriber = (struct pbl_wire_subscriber){
     .chan = &dark_mode_chan,
     .fn = prv_app_dark_mode_change_handler,

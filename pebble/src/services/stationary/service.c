@@ -11,8 +11,8 @@
 #include <pbl/util/size.h>
 
 #include <pebble/applib/accel_service_private.h>
-#include <pebble/applib/event_service_client.h>
 #include <pebble/core/event_loop.h>
+#include <pebble/core/input_buttons.h>
 #include <pebble/core/pebble_tasks.h>
 #include <pebble/services/accel_manager.h>
 #include <pebble/services/battery/battery_charger.h>
@@ -60,7 +60,6 @@ typedef enum {
 
 static AccelData s_last_accel_data;
 static AccelServiceState *s_accel_session;
-static EventServiceInfo s_button_event_info;
 static struct pbl_wallclock_work s_accel_stationary_timer_info;
 static StationaryState s_current_state = StationaryStateDisabled;
 static uint8_t s_stationary_count_down = STATIONARY_WAIT_BEFORE_ENGAGING_TIME_MINS;
@@ -108,9 +107,16 @@ static void prv_accel_tap_handler(AccelAxisType axis, int32_t direction) {
   prv_handle_action(StationaryActionWakeUp);
 }
 
-static void prv_button_down_handler(PebbleEvent *event, void *data) {
-  prv_handle_action(StationaryActionWakeUp);
+static void prv_button_handler(void *data, void *context) {
+  if (button_event_unpack(data).down) {
+    prv_handle_action(StationaryActionWakeUp);
+  }
 }
+
+static struct pbl_wire_subscriber s_button_subscriber = {
+  .chan = &button_chan,
+  .fn = prv_button_handler,
+};
 
 //! If the watch is determined to be motionless for 30 minutes, it will go to sleep
 static void prv_watch_is_motionless(void) {
@@ -223,14 +229,14 @@ static void prv_enter_peek_state(void) {
 }
 
 static void prv_enter_disabled_state(void) {
-  event_service_client_unsubscribe(&s_button_event_info);
+  pbl_wire_unsubscribe(&s_button_subscriber);
   pbl_wallclock_work_stop(&s_accel_stationary_timer_info);
   s_current_state = StationaryStateDisabled;
 }
 
 static void prv_exit_disabled_state(void) {
   s_stationary_count_down = STATIONARY_WAIT_BEFORE_ENGAGING_TIME_MINS;
-  event_service_client_subscribe(&s_button_event_info);
+  pbl_wire_subscribe(&s_button_subscriber);
 
 #if DEBUG_STATIONARY
   pbl_wallclock_work_start(&pbl_sys_workq_high, &s_accel_stationary_timer_info, 1, 1);
@@ -334,12 +340,6 @@ static void prv_handle_action(StationaryAction action) {
 static void prv_setup_callback_info(void) {
   //! Timer callback to check whether the watch is stationary every minute
   pbl_wallclock_work_init(&s_accel_stationary_timer_info, prv_stationary_check_timer_cb);
-
-  //! Button press events
-  s_button_event_info = (EventServiceInfo){
-    .type = PEBBLE_BUTTON_DOWN_EVENT,
-    .handler = prv_button_down_handler,
-  };
 }
 
 void stationary_init(void) {

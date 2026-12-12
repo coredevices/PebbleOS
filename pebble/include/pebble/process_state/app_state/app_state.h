@@ -44,8 +44,7 @@ struct _reent;
 
 typedef struct ApplibInternalEventsInfo {
   EventServiceInfo will_focus_event;
-  EventServiceInfo button_down_event;
-  EventServiceInfo button_up_event;
+  struct pbl_wire_subscriber button_subscriber;
   struct pbl_wire_subscriber legacy2_status_bar_change_subscriber;
   struct pbl_wire_subscriber dark_mode_subscriber;
   int minute_of_last_legacy2_statusbar_change;
