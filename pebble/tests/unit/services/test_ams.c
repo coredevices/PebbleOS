@@ -37,8 +37,12 @@ void pbl_bt_responsiveness_request(uint16_t conn_handle, struct pbl_bt_responsiv
 
 //! When set, callbacks for Main wait for prv_process_launcher_task_callback().
 static bool s_defer_launcher_task_callbacks;
-static void (*s_launcher_task_callback)(void *data);
-static void *s_launcher_task_callback_data;
+#define MAX_DEFERRED_CALLS 8
+static struct {
+  void (*callback)(void *data);
+  void *data;
+} s_deferred_calls[MAX_DEFERRED_CALLS];
+static int s_num_deferred_calls;
 
 void main_work_call(void (*callback)(void *data), void *data) {
   if (!s_defer_launcher_task_callbacks) {
@@ -46,19 +50,22 @@ void main_work_call(void (*callback)(void *data), void *data) {
     return;
   }
 
-  // Simple fake, can only handle one call
-  pbl_test_assert_ptr_eq(s_launcher_task_callback, nullptr);
-
-  s_launcher_task_callback = callback;
-  s_launcher_task_callback_data = data;
+  pbl_test_assert(s_num_deferred_calls < MAX_DEFERRED_CALLS);
+  s_deferred_calls[s_num_deferred_calls].callback = callback;
+  s_deferred_calls[s_num_deferred_calls].data = data;
+  s_num_deferred_calls++;
 }
 
+//! Runs the calls deferred so far, in order. Calls they defer wait for the next run.
 static void prv_process_launcher_task_callback(void) {
-  void (*callback)(void *data) = s_launcher_task_callback;
-
-  pbl_test_assert(callback != nullptr);
-  s_launcher_task_callback = nullptr;
-  callback(s_launcher_task_callback_data);
+  const int n = s_num_deferred_calls;
+  pbl_test_assert(n > 0);
+  for (int i = 0; i < n; i++) {
+    s_deferred_calls[i].callback(s_deferred_calls[i].data);
+  }
+  s_num_deferred_calls -= n;
+  memmove(&s_deferred_calls[0], &s_deferred_calls[n],
+          s_num_deferred_calls * sizeof(s_deferred_calls[0]));
 }
 
 // The peer
@@ -689,7 +696,7 @@ PBL_TEST(ams, destroy_disconnects_from_music_service) {
 ///////////////////////////////////////////////////////////
 
 PBL_TEST_SETUP(ams) {
-  s_launcher_task_callback = nullptr;
+  s_num_deferred_calls = 0;
   s_defer_launcher_task_callbacks = false;
   s_num_writes = 0;
   s_write_rc = 0;
