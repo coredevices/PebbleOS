@@ -106,8 +106,6 @@ static void prv_assert_handler_list_node_in_userspace(const EventServiceInfo *ha
 // system or other processes' data and are kernel-only.
 static bool prv_event_type_subscribable_from_user(PebbleEventType type) {
   switch (type) {
-    case PEBBLE_BUTTON_DOWN_EVENT:
-    case PEBBLE_BUTTON_UP_EVENT:
     case PEBBLE_APP_WILL_CHANGE_FOCUS_EVENT:
     case PEBBLE_APP_DID_CHANGE_FOCUS_EVENT:
       return true;

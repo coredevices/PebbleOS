@@ -8,7 +8,7 @@
 
 void watchface_init(void);
 
-void watchface_handle_button_event(PebbleEvent *e);
+void watchface_handle_button(ButtonId id, bool down);
 
 AppInstallId watchface_get_default_install_id(void);
 

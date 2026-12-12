@@ -34,3 +34,6 @@ void launcher_main_loop(void);
 //! Cancel the force quit timer that may currently be running if the back button
 //! was pressed down.
 void launcher_cancel_force_quit(void);
+
+//! Handles a packed struct button_event on Main, then notifies button_observers.
+void launcher_handle_button(void *data);

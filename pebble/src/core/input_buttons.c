@@ -4,7 +4,7 @@
 #include <pbl/input/input.h>
 #include <pbl/kernel/irq.h>
 
-#include <pebble/core/events.h>
+#include <pebble/core/event_loop.h>
 #include <pebble/core/input_buttons.h>
 
 static const uint16_t s_codes[NUM_BUTTONS] = {
@@ -13,6 +13,8 @@ static const uint16_t s_codes[NUM_BUTTONS] = {
   [BUTTON_ID_SELECT] = PBL_INPUT_KEY_SELECT,
   [BUTTON_ID_DOWN] = PBL_INPUT_KEY_DOWN,
 };
+
+OBSERVERS_DEFINE(button_observers);
 
 static bool s_enabled;
 static bool s_rotated;
@@ -73,16 +75,11 @@ static void prv_input_cb(const struct pbl_input_event *evt, void *user_data) {
       return;
     }
 
-    PebbleEvent e = {
-      .type = evt->value ? PEBBLE_BUTTON_DOWN_EVENT : PEBBLE_BUTTON_UP_EVENT,
-      .button.button_id = prv_rotate(key),
+    const struct button_event e = {
+      .id = prv_rotate(key),
+      .down = evt->value,
     };
-
-    if (pbl_in_isr()) {
-      event_put_isr(&e);
-    } else {
-      event_put(&e);
-    }
+    main_work_call(launcher_handle_button, button_event_pack(e));
     return;
   }
 }

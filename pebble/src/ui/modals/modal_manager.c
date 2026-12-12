@@ -626,30 +626,20 @@ static Window *prv_get_visible_focused_window(void) {
   return window_stack_get_top_window(stack);
 }
 
-void modal_manager_handle_button_event(PebbleEvent *event) {
+void modal_manager_handle_button(ButtonId id, bool down) {
   ClickManager *click_manager = modal_manager_get_click_manager();
-  switch (event->type) {
-    case PEBBLE_BUTTON_DOWN_EVENT: {
-      // If we get a button event, it must also be for the top modal window.
-      Window *window = prv_get_visible_focused_window();
-      // Ensure that this function isn't being called when a modal window
-      // is not present.
-      PBL_ASSERTN(window);
-      ButtonId id = event->button.button_id;
-      if (id == BUTTON_ID_BACK && !window->overrides_back_button) {
-        window_stack_remove(window, true /* animated */);
-      } else {
-        click_recognizer_handle_button_down(&click_manager->recognizers[id]);
-      }
-      break;
-    }
-    case PEBBLE_BUTTON_UP_EVENT: {
-      ButtonId id = event->button.button_id;
-      click_recognizer_handle_button_up(&click_manager->recognizers[id]);
-      break;
-    }
-    default:
-      pbl_panic("Invalid event type: %u", event->type);
+  if (!down) {
+    click_recognizer_handle_button_up(&click_manager->recognizers[id]);
+    return;
+  }
+
+  // If we get a button event, it must also be for the top modal window.
+  Window *window = prv_get_visible_focused_window();
+  PBL_ASSERTN(window);
+  if (id == BUTTON_ID_BACK && !window->overrides_back_button) {
+    window_stack_remove(window, true /* animated */);
+  } else {
+    click_recognizer_handle_button_down(&click_manager->recognizers[id]);
   }
 }
 

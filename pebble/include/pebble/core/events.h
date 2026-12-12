@@ -40,8 +40,6 @@
 
 typedef enum {
   PEBBLE_NULL_EVENT = 0,
-  PEBBLE_BUTTON_DOWN_EVENT,
-  PEBBLE_BUTTON_UP_EVENT,
   //! From kernel to app, ask the app to render itself
   PEBBLE_RENDER_REQUEST_EVENT,
   //! From app to kernel, ask the compositor to render the app
@@ -63,14 +61,7 @@ typedef enum {
   PEBBLE_NUM_EVENTS
 } PebbleEventType;
 
-
-typedef struct PBL_PACKED { // 1 byte?
-  ButtonId button_id;
-} PebbleButtonEvent;
-
 // Event times are 32-bit seconds since the epoch (good until 2106) to keep PebbleEvent small.
-
-
 
 typedef void (*CallbackEventCallback)(void *data);
 
@@ -101,7 +92,6 @@ typedef struct PBL_PACKED { // 1 byte
 
 typedef struct PBL_PACKED PBL_ALIGNED(sizeof(void *)) {
   union PBL_PACKED {
-    PebbleButtonEvent button;
     // TODO: kill these old events
     PebbleCallbackEvent app_outbox_msg;
     PebbleCallbackEvent callback;

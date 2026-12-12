@@ -345,12 +345,13 @@ static void back_button_force_quit_handler(struct pbl_work *work) {
   main_work_call(launcher_force_quit_app, nullptr);
 }
 
-static void launcher_handle_button_event(PebbleEvent *e) {
-  ButtonId button_id = e->button.button_id;
+void launcher_handle_button(void *data) {
+  struct button_event e = button_event_unpack(data);
+  ButtonId button_id = e.id;
   const bool watchface_running = app_manager_is_watchface_running();
 
   // trigger the backlight on any button down event
-  if (e->type == PEBBLE_BUTTON_DOWN_EVENT) {
+  if (e.down) {
     PBL_ANALYTICS_ADD(button_pressed_count, 1);
 
     if (button_id == BUTTON_ID_BACK && !watchface_running &&
@@ -384,7 +385,7 @@ static void launcher_handle_button_event(PebbleEvent *e) {
     touch_session_arm(TouchSessionArmSource_Button);
 #endif
     light_button_pressed();
-  } else if (e->type == PEBBLE_BUTTON_UP_EVENT) {
+  } else {
     if (button_id == BUTTON_ID_BACK) {
       launcher_cancel_force_quit();
     }
@@ -393,37 +394,25 @@ static void launcher_handle_button_event(PebbleEvent *e) {
 
   app_idle_timeout_refresh();
 
-  if (compositor_is_animating()) {
-    // mask the app task if we're already animating
-    e->task_mask |= 1 << PebbleTask_App;
-    return;
-  }
-
   const bool is_modal_focused =
       (modal_manager_get_enabled() && !(modal_manager_get_properties() & ModalProperty_Unfocused));
-  if (is_modal_focused) {
-    // mask the app task if a modal is on top
-    e->task_mask |= 1 << PebbleTask_App;
-    modal_manager_handle_button_event(e);
-    return;
+  if (compositor_is_animating()) {
+    e.app_masked = true;
+  } else if (is_modal_focused) {
+    e.app_masked = true;
+    modal_manager_handle_button(e.id, e.down);
+  } else if (watchface_running) {
+    e.app_masked = true;
+    watchface_handle_button(e.id, e.down);
   }
 
-  if (watchface_running) {
-    watchface_handle_button_event(e);
-    // suppress the button event from the app task
-    e->task_mask |= 1 << PebbleTask_App;
-  }
+  observers_notify(&button_observers, button_event_pack(e));
 }
 
 // This function should handle very basic events (Button clicks, app launching, battery events,
 // crashes, etc.
 static PBL_NOINLINE void prv_minimal_event_handler(PebbleEvent *e) {
   switch (e->type) {
-    case PEBBLE_BUTTON_DOWN_EVENT:
-    case PEBBLE_BUTTON_UP_EVENT:
-      launcher_handle_button_event(e);
-      return;
-
     case PEBBLE_RENDER_READY_EVENT:
       compositor_app_render_ready();
       return;
