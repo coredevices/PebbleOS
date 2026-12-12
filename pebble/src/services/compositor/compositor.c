@@ -2,11 +2,13 @@
 /* SPDX-License-Identifier: Apache-2.0 */
 
 #include <pbl/kernel/assert.h>
+#include <pbl/kernel/syscall.h>
 #include <pbl/logging/logging.h>
 #include <pbl/profiler/profiler.h>
 #include <pbl/util/math.h>
 #include <pbl/util/testing.h>
 
+#include <pebble/applib/app.h>
 #include <pebble/applib/graphics/bitblt.h>
 #include <pebble/applib/graphics/framebuffer.h>
 #include <pebble/applib/graphics/gcontext.h>
@@ -397,6 +399,7 @@ static void prv_compositor_flush(void) {
 
 OBSERVERS_DEFINE(app_will_focus_observers);
 OBSERVERS_DEFINE(app_did_focus_observers);
+OBSERVERS_DEFINE(app_render_ready_observers);
 
 static void prv_send_did_focus_event(bool in_focus) {
   observers_notify(&app_did_focus_observers, (void *)(uintptr_t)in_focus);
@@ -408,10 +411,7 @@ static bool prv_should_render(void) {
 
 static void prv_release_app_framebuffer(void) {
   // Inform the app that the render is complete and it is safe to write into its framebuffer again.
-  PebbleEvent event = {
-    .type = PEBBLE_RENDER_FINISHED_EVENT,
-  };
-  process_manager_send_event_to_process(PebbleTask_App, &event);
+  process_manager_send_callback_event_to_process(PebbleTask_App, app_render_finished, nullptr);
 }
 
 void compositor_app_render_ready(void) {
@@ -461,10 +461,7 @@ void compositor_app_render_ready(void) {
 }
 
 static void prv_send_app_render_request(void) {
-  PebbleEvent event = {
-    .type = PEBBLE_RENDER_REQUEST_EVENT,
-  };
-  process_manager_send_event_to_process(PebbleTask_App, &event);
+  process_manager_send_callback_event_to_process(PebbleTask_App, app_render_request, nullptr);
 }
 
 void compositor_modal_render_ready(void) {
@@ -1102,4 +1099,16 @@ static void prv_scaled_app_fb_copy(const GRect update_rect, bool copy_relative_t
       bitblt_bitmap_into_bitmap(&dst_bitmap, &sub_bitmap, dst_offset, GCompOpAssign, GColorWhite);
     }
   }
+}
+
+static void prv_app_render_ready(void *data) {
+  compositor_app_render_ready();
+  observers_notify(&app_render_ready_observers, nullptr);
+}
+
+PBL_SYSCALL(void, sys_compositor_app_render_ready) {
+  if (pebble_task_get_current() != PebbleTask_App) {
+    pbl_syscall_fail();
+  }
+  events_call_from_process(prv_app_render_ready, nullptr);
 }

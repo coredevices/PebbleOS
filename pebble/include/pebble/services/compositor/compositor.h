@@ -13,6 +13,9 @@ OBSERVERS_DECLARE(app_will_focus_observers);
 //! The app gained or lost the screen to a modal, data is whether it is in focus.
 OBSERVERS_DECLARE(app_did_focus_observers);
 
+//! The app handed a frame to the compositor.
+OBSERVERS_DECLARE(app_render_ready_observers);
+
 /**
  * @defgroup services_compositor Compositor
  * @ingroup services

@@ -413,10 +413,6 @@ void launcher_handle_button(void *data) {
 // crashes, etc.
 static PBL_NOINLINE void prv_minimal_event_handler(PebbleEvent *e) {
   switch (e->type) {
-    case PEBBLE_RENDER_READY_EVENT:
-      compositor_app_render_ready();
-      return;
-
     case PEBBLE_CALLBACK_EVENT:
       e->callback.callback(e->callback.data);
       return;

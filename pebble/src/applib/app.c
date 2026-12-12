@@ -37,10 +37,7 @@ static void prv_render_app(void) {
 
   *app_state_get_framebuffer_render_pending() = true;
 
-  PebbleEvent event = {
-    .type = PEBBLE_RENDER_READY_EVENT,
-  };
-  sys_send_pebble_event_to_kernel(&event);
+  sys_compositor_app_render_ready();
 }
 
 static bool prv_window_is_render_scheduled(Window *window) {
@@ -68,6 +65,14 @@ void app_request_render(void) {
   if (window) {
     window_schedule_render(window);
   }
+}
+
+void app_render_request(void *data) {
+  app_request_render();
+}
+
+void app_render_finished(void *data) {
+  *app_state_get_framebuffer_render_pending() = false;
 }
 
 //! Tasks that have to be done in between each event.
@@ -254,10 +259,6 @@ void app_event_loop_common(void) {
       return;
     } else if (event.type == PEBBLE_CALLBACK_EVENT) {
       prv_app_callback_handler(&event);
-    } else if (event.type == PEBBLE_RENDER_REQUEST_EVENT) {
-      app_request_render();
-    } else if (event.type == PEBBLE_RENDER_FINISHED_EVENT) {
-      *app_state_get_framebuffer_render_pending() = false;
     } else {
       event_service_client_handle_event(&event);
     }

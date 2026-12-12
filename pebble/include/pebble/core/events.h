@@ -40,12 +40,6 @@
 
 typedef enum {
   PEBBLE_NULL_EVENT = 0,
-  //! From kernel to app, ask the app to render itself
-  PEBBLE_RENDER_REQUEST_EVENT,
-  //! From app to kernel, ask the compositor to render the app
-  PEBBLE_RENDER_READY_EVENT,
-  //! From kernel to app, notification that render was completed
-  PEBBLE_RENDER_FINISHED_EVENT,
   PEBBLE_PROCESS_DEINIT_EVENT,
   PEBBLE_PROCESS_KILL_EVENT,
   PEBBLE_CALLBACK_EVENT,
@@ -113,6 +107,10 @@ void event_put_from_process(PebbleTask task, PebbleEvent *event);
 
 //! Like event_put_from_app but it's allowed to fail.
 bool event_try_put_from_process(PebbleTask task, PebbleEvent *event);
+
+//! From a syscall of the current app or worker, call @p fn on Main after the process' earlier
+//! calls. The syscall fails, killing the process, if its queue stays full.
+void events_call_from_process(CallbackEventCallback fn, void *data);
 
 //! Take the next event posted to Main, without waiting
 bool event_take(PebbleEvent *event);

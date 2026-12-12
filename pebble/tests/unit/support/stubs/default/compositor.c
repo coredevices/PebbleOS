@@ -14,3 +14,4 @@ PBL_WEAK GRect compositor_get_scaled_app_frame(GSize app_size) {
 
 PBL_WEAK struct observers app_will_focus_observers;
 PBL_WEAK struct observers app_did_focus_observers;
+PBL_WEAK struct observers app_render_ready_observers;

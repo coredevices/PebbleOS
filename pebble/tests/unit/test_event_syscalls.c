@@ -144,14 +144,3 @@ PBL_TEST(event_syscalls, post_kill) {
   pbl_test_assert(s_posted_event.kill.gracefully);
   pbl_test_assert_eq(s_posted_event.task_mask, prv_all_but(1 << PebbleTask_Main));
 }
-
-PBL_TEST(event_syscalls, post_render_ready) {
-  prv_post((PebbleEvent){.type = PEBBLE_RENDER_READY_EVENT});
-  pbl_test_assert_eq(s_num_posted_events, 1);
-  pbl_test_assert_eq(s_posted_event.task_mask, prv_all_but(1 << PebbleTask_Main));
-
-  stub_pebble_tasks_set_current(PebbleTask_Worker);
-  pbl_test_assert_panic(prv_post((PebbleEvent){.type = PEBBLE_RENDER_READY_EVENT}));
-  assert_syscall_failed();
-  pbl_test_assert_eq(s_num_posted_events, 1);
-}

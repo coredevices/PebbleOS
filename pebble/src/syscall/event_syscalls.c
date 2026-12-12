@@ -35,9 +35,6 @@ static bool prv_validate_event_from_user(PebbleTask task, PebbleEvent *event) {
       event->kill.task = task;
       event->task_mask = prv_only_to(PebbleTask_Main);
       return true;
-    case PEBBLE_RENDER_READY_EVENT:
-      event->task_mask = prv_only_to(PebbleTask_Main);
-      return (task == PebbleTask_App);
     default:
       return false;
   }

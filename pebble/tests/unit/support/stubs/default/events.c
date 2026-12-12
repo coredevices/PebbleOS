@@ -20,3 +20,6 @@ bool PBL_WEAK event_try_put_from_process(PebbleTask task, PebbleEvent *event) {
 
 void PBL_WEAK event_reset_from_process_queue(PebbleTask task) {
 }
+
+void PBL_WEAK events_call_from_process(CallbackEventCallback fn, void *data) {
+}

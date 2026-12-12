@@ -26,6 +26,7 @@
 #include <pebble/services/blob_db/api.h>
 #include <pebble/services/blob_db/pin_db.h>
 #include <pebble/services/blob_db/reminder_db.h>
+#include <pebble/services/compositor/compositor.h>
 #include <pebble/services/notifications/ancs/ancs.h>
 #include <pebble/services/notifications/notification_storage.h>
 #include <pebble/services/notifications/notifications.h>
@@ -790,11 +791,11 @@ void timeline_enable_async_remote_action_mode(bool enable) {
 }
 
 typedef struct OpenAppContext {
-  EventServiceInfo event_info;
+  struct observer observer;
   AppInstallId install_id;
 } OpenAppContext;
 
-static void prv_app_render_ready(PebbleEvent *e, void *context) {
+static void prv_app_render_ready(void *data, void *context) {
   OpenAppContext *ctx = context;
 
   if (ctx->install_id == app_manager_get_current_app_id()) {
@@ -802,7 +803,7 @@ static void prv_app_render_ready(PebbleEvent *e, void *context) {
     window_stack_pop_all(window_stack, true /* animated */);
   }
 
-  event_service_client_unsubscribe(&ctx->event_info);
+  observer_remove(&ctx->observer);
   pbl_free(ctx);
 }
 
@@ -834,15 +835,15 @@ void timeline_invoke_action(const TimelineItem *item, const TimelineItemAction *
       // If we don't we'll end up with flashing in a blank framebuffer.
       OpenAppContext *ctx = pbl_malloc_check(sizeof(OpenAppContext));
       *ctx = (OpenAppContext){
-        .event_info =
+        .observer =
             {
-              .type = PEBBLE_RENDER_READY_EVENT,
-              .handler = prv_app_render_ready,
+              .observers = &app_render_ready_observers,
+              .fn = prv_app_render_ready,
               .context = ctx,
             },
         .install_id = install_id,
       };
-      event_service_client_subscribe(&ctx->event_info);
+      observer_add(&ctx->observer);
       break;
     }
     case TimelineItemActionTypeOpenPin: {
