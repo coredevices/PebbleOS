@@ -61,7 +61,6 @@ typedef enum {
   //! In case the event is dropped because the queue is reset, cleanup happens by events.c in
   //! event_queue_cleanup_and_reset().
   PEBBLE_APP_OUTBOX_MSG_EVENT,
-  PEBBLE_APP_GLANCE_EVENT,
 
   PEBBLE_NUM_EVENTS
 } PebbleEventType;
@@ -125,10 +124,6 @@ typedef struct PBL_PACKED { // 7 bytes
   uint8_t key_len;
 } PebbleBlobDBEvent;
 
-typedef struct PBL_PACKED PebbleAppGlanceEvent {
-  Uuid *app_uuid;
-} PebbleAppGlanceEvent;
-
 typedef struct PBL_PACKED PBL_ALIGNED(sizeof(void *)) {
   union PBL_PACKED {
     PebbleButtonEvent button;
@@ -141,7 +136,6 @@ typedef struct PBL_PACKED PBL_ALIGNED(sizeof(void *)) {
     PebbleKillEvent kill;
     PebbleAppFocusEvent app_focus;
     PebbleBlobDBEvent blob_db;
-    PebbleAppGlanceEvent app_glance;
   };
   PebbleTaskBitset task_mask; // 1 == filter out, 0 == leave in
   // NOTE: we put this 8 bit field at the end so that we can pack this structure and still keep the

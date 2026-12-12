@@ -6,8 +6,8 @@
 #include <pbl/util/list.h>
 
 #include <pebble/applib/app_timer.h>
-#include <pebble/applib/event_service_client.h>
 #include <pebble/applib/ui/kino/kino_player.h>
+#include <pebble/observers/observers.h>
 #include <pebble/process_management/app_menu_data_source.h>
 
 //! Handler called when a glance in the service's cache changes, either because a glance's slice
@@ -22,8 +22,8 @@ typedef struct LauncherAppGlanceServiceHandlers {
 typedef struct LauncherAppGlanceService {
   //! Cache of launcher app glances
   ListNode *glance_cache;
-  //! Event service info used to subscribe to glance reload events
-  EventServiceInfo glance_event_info;
+  //! Observer of glance changes
+  struct observer glance_observer;
   //! Client handlers set via launcher_app_glance_service_set_handlers()
   LauncherAppGlanceServiceHandlers handlers;
   //! Context for the handlers set via launcher_app_glance_service_set_handlers()

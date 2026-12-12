@@ -327,9 +327,6 @@ static void *prv_buffer_slot(PebbleEvent *event) {
       return &event->blob_db.key;
 
 
-    case PEBBLE_APP_GLANCE_EVENT:
-      return &event->app_glance.app_uuid;
-
     default:
       break; // Nothing to do!
   }
