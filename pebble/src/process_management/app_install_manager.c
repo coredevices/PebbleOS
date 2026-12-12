@@ -13,10 +13,10 @@
 #include <pbl/util/testing.h>
 #include <pbl/util/units.h>
 
-#include <pebble/applib/event_service_client.h>
 #include <pebble/apps/system_app_registry.h>
 #include <pebble/core/event_loop.h>
 #include <pebble/core/pebble_tasks.h>
+#include <pebble/observers/observers.h>
 #include <pebble/process_management/app_install_manager.h>
 #include <pebble/process_management/app_install_manager_private.h>
 #include <pebble/process_management/app_manager.h>
@@ -61,7 +61,7 @@ static AppInstallId s_pending_app_deletion;
 static AppInstallId s_pending_worker_deletion;
 
 #if defined(APP_ID_SEND_TEXT)
-static EventServiceInfo s_capabilities_event_info;
+static bool s_send_text_supported;
 #endif
 
 //////////////////
@@ -532,11 +532,20 @@ static int prv_cmp_recent_apps(void *a, void *b) {
 }
 
 #if defined(APP_ID_SEND_TEXT)
-static void prv_capabilities_changed_event_handler(PebbleEvent *event, void *context) {
+static bool prv_send_text_supported(void) {
+  struct pbl_pp_capabilities capabilities;
+
+  app_session_get_system_capabilities(&capabilities);
+  return capabilities.send_text_support;
+}
+
+static void prv_capabilities_changed(void *data, void *context) {
   // We only care if send text support changed right now
-  if (!event->capabilities.flags_diff.send_text_support) {
+  const bool supported = prv_send_text_supported();
+  if (supported == s_send_text_supported) {
     return;
   }
+  s_send_text_supported = supported;
 
   const PebbleProcessMd *md = app_install_get_md(APP_ID_SEND_TEXT, false /* worker */);
   const InstallEventType event_type = (md ? APP_AVAILABLE : APP_REMOVED);
@@ -551,11 +560,12 @@ void app_install_manager_init(void) {
   pbl_mutex_init(&s_recent_apps.mutex);
 
 #if defined(APP_ID_SEND_TEXT)
-  s_capabilities_event_info = (EventServiceInfo){
-    .type = PEBBLE_CAPABILITIES_CHANGED_EVENT,
-    .handler = prv_capabilities_changed_event_handler,
+  static struct observer s_capabilities_observer = {
+    .observers = &app_session_system_capabilities_observers,
+    .fn = prv_capabilities_changed,
   };
-  event_service_client_subscribe(&s_capabilities_event_info);
+  s_send_text_supported = prv_send_text_supported();
+  observer_add(&s_capabilities_observer);
 #endif
 }
 
