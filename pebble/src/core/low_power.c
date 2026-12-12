@@ -36,7 +36,7 @@ static void prv_low_power_launcher_task_callback(void *unused) {
 }
 
 static void prv_low_power_toggle_timer_callback(struct pbl_work *work) {
-  launcher_task_add_callback(prv_low_power_launcher_task_callback, nullptr);
+  main_work_call(prv_low_power_launcher_task_callback, nullptr);
 }
 
 static PBL_DELAYED_WORK_DEFINE(s_toggle_timer, prv_low_power_toggle_timer_callback);

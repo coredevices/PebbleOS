@@ -84,7 +84,7 @@ static void prv_persist(void *ctx, bool enable) {
 }
 
 static void prv_kernel_subscribe(void *ctx) {
-  launcher_task_add_callback(prv_kernel_subscribe_cb, nullptr);
+  main_work_call(prv_kernel_subscribe_cb, nullptr);
 }
 
 static void prv_take_system_hold(void *ctx) {
@@ -97,7 +97,7 @@ static void prv_synthesize_liftoff(void *ctx) {
 }
 
 static void prv_kernel_cancel_reset_unsub(void *ctx) {
-  launcher_task_add_callback(prv_kernel_unsubscribe_cb, nullptr);
+  main_work_call(prv_kernel_unsubscribe_cb, nullptr);
 }
 
 static void prv_app_unsubscribe(void *ctx) {
@@ -108,7 +108,7 @@ static void prv_release_system_hold(void *ctx) {
   // Defer to Main instead of releasing synchronously on the calling task: steps 3 (kernel
   // cancel_and_reset + unsubscribe) are already queued on Main, so scheduling the release
   // after them makes the actual async order 2->3->5 rather than releasing the hold before 3-4 run.
-  launcher_task_add_callback(prv_kernel_release_hold_cb, nullptr);
+  main_work_call(prv_kernel_release_hold_cb, nullptr);
 }
 
 static const TouchNavTxnOps s_txn_ops = {

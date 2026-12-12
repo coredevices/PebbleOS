@@ -197,7 +197,7 @@ static void prv_cleanup_timer(AppTimer **timer) {
 static void prv_exit_timer_callback(void *context) {
   TimelineAppData *data = context;
   data->timeline_layer.animating_intro_or_exit = false;
-  launcher_task_add_callback(prv_launch_watchface, data);
+  main_work_call(prv_launch_watchface, data);
 }
 #endif
 

@@ -13,7 +13,7 @@ static EventServiceInfo s_battery_evt;
 
 static void prv_execute_on_main(CallbackEventCallback cb) {
   if (pebble_task_get_current() != PebbleTask_Main) {
-    launcher_task_add_callback(cb, nullptr);
+    main_work_call(cb, nullptr);
   } else {
     cb(nullptr);
   }

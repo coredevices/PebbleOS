@@ -116,7 +116,7 @@ static void prv_language_pack_changed(void *data) {
 
 static void prv_language_pack_file_changed(void *data) {
   // PFS holds its lock here, which resource reads take after the resource lock.
-  launcher_task_add_callback(prv_language_pack_changed, data);
+  main_work_call(prv_language_pack_changed, data);
 }
 
 static LanguageFonts *prv_get_language_fonts(uint8_t slot) {
@@ -151,7 +151,7 @@ static int prv_language_font_index(uint32_t base_resource_id) {
 void system_resource_language_changed(void) {
 #ifdef CONFIG_SERVICE_LANGUAGE_PACK
   // The language changes on any task; the font tables are only ever invalidated from one.
-  launcher_task_add_callback(prv_language_changed, NULL);
+  main_work_call(prv_language_changed, NULL);
 #endif
 }
 

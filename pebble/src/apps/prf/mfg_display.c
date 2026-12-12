@@ -271,7 +271,7 @@ static int prv_cmd_display(const struct pbl_shell *sh, size_t argc, char **argv)
         mfg_enter_mfg_mode_and_launch_app();
       }
 
-      launcher_task_add_callback(prv_launch_app_cb, (void *)i);
+      main_work_call(prv_launch_app_cb, (void *)i);
       pbl_shell_print(sh, "OK");
       return 0;
     }

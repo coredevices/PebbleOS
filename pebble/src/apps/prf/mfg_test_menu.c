@@ -99,7 +99,7 @@ static void prv_launch_app_cb(void *data) {
 static void prv_launch_test(int index, const PebbleProcessMd *md) {
   s_relaunch_menu = true;
   s_last_selected = index;
-  launcher_task_add_callback(prv_launch_app_cb, (void *)md);
+  main_work_call(prv_launch_app_cb, (void *)md);
 }
 
 static void prv_select_test(int index, void *context) {

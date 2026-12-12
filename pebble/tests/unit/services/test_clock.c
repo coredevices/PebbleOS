@@ -128,7 +128,7 @@ void sys_localtime_r(time_t const *t, struct pbl_tm *lcltime) {
 void sys_gmtime_r(time_t const *t, struct pbl_tm *lcltime) {
   pbl_gmtime_r(t, lcltime);
 }
-void launcher_task_add_callback(void (*callback)(void *data), void *data) {
+void main_work_call(void (*callback)(void *data), void *data) {
   callback(data);
 }
 

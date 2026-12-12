@@ -851,7 +851,7 @@ void timeline_invoke_action(const TimelineItem *item, const TimelineItemAction *
       Uuid *parent_id = pbl_malloc(sizeof(Uuid));
       if (parent_id) {
         *parent_id = item->header.parent_id;
-        launcher_task_add_callback(prv_get_pin_and_push_pin_window, parent_id);
+        main_work_call(prv_get_pin_and_push_pin_window, parent_id);
         PBL_LOG_INFO("Opening parent pin %s", uuid_buffer);
       }
       break;

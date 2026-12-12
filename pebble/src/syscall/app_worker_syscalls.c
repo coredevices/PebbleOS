@@ -47,7 +47,7 @@ PBL_SYSCALL(AppWorkerResult, sys_app_worker_launch) {
     }
 
     // We have to get confirmation first that it is OK to launch the new worker
-    launcher_task_add_callback(prv_switch_worker, (void *)(intptr_t)install_id);
+    main_work_call(prv_switch_worker, (void *)(intptr_t)install_id);
     return APP_WORKER_RESULT_ASKING_CONFIRMATION;
   }
 

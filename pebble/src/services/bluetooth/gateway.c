@@ -54,7 +54,7 @@ static void prv_services_changed_main_cb(void *data) {
 }
 
 void bt_gateway_rediscover(void) {
-  launcher_task_add_callback(prv_services_changed_main_cb, (void *)(uintptr_t)s_generation);
+  main_work_call(prv_services_changed_main_cb, (void *)(uintptr_t)s_generation);
 }
 
 // On the host task. Whatever the handles affected, each client looks for its service again.
@@ -111,11 +111,11 @@ static void prv_disconnected_main_cb(void *data) {
 }
 
 void bt_gateway_connected(uint16_t conn_handle) {
-  launcher_task_add_callback(prv_connected_main_cb, (void *)(uintptr_t)conn_handle);
+  main_work_call(prv_connected_main_cb, (void *)(uintptr_t)conn_handle);
 }
 
 void bt_gateway_disconnected(void) {
-  launcher_task_add_callback(prv_disconnected_main_cb, nullptr);
+  main_work_call(prv_disconnected_main_cb, nullptr);
 }
 
 // -------------------------------------------------------------------------------------------------

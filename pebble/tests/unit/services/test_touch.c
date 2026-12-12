@@ -52,7 +52,7 @@ void touch_session_arm(TouchSessionArmSource source) {
 
 // touch.c hands the arm to Main because touch_session is Main-only. Run it inline so
 // the test observes the arm in the same order the event loop would.
-void launcher_task_add_callback(CallbackEventCallback callback, void *data) {
+void main_work_call(CallbackEventCallback callback, void *data) {
   callback(data);
 }
 

@@ -5,12 +5,9 @@
 
 #include <pebble/core/events.h>
 
-//! Adds an event to the launcher's queue that will call the callback with
-//! arbitrary data as argument. Make sure that data points to memory that lives
-//! past the point of calling this function.
-//! @param callback Function pointer to the callback to be called
-//! @param data Pointer to arbitrary data that will be passed as an argument to the callback
-void launcher_task_add_callback(CallbackEventCallback callback, void *data);
+//! Run @p callback with @p data on Main, after what was posted to Main before. Make sure that
+//! data points to memory that lives past the point of calling this function.
+void main_work_call(CallbackEventCallback callback, void *data);
 
 bool launcher_task_is_current_task(void);
 

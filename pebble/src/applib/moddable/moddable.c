@@ -212,7 +212,7 @@ PBL_SYSCALL(void, moddable_createMachine, (VAL, ModdableCreationRecord *, cr)) {
       char *warning = pbl_strdup_check(message);
       if (abortReason)
         c_free(abortReason);
-      launcher_task_add_callback(prv_watchface_fatal_error, warning);
+      main_work_call(prv_watchface_fatal_error, warning);
       app_event_loop();
       return;
     }

@@ -306,7 +306,7 @@ static void kernel_callback_watchface_launch(void *data) {
 }
 
 void command_watch(void) {
-  launcher_task_add_callback(kernel_callback_watchface_launch, nullptr);
+  main_work_call(kernel_callback_watchface_launch, nullptr);
 }
 
 void watchface_start_low_power(void) {

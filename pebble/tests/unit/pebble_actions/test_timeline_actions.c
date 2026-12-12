@@ -49,7 +49,7 @@ static struct {
 } s_launcher_callbacks[MAX_LAUNCHER_CALLBACKS];
 static int s_num_launcher_callbacks;
 
-void launcher_task_add_callback(void (*callback)(void *data), void *data) {
+void main_work_call(void (*callback)(void *data), void *data) {
   pbl_test_assert(s_num_launcher_callbacks < MAX_LAUNCHER_CALLBACKS);
   s_launcher_callbacks[s_num_launcher_callbacks].callback = callback;
   s_launcher_callbacks[s_num_launcher_callbacks].data = data;

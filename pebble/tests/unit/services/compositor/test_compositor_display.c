@@ -10,6 +10,7 @@
 #include <pbl_test.h>
 #include <pebble/applib/graphics/framebuffer.h>
 #include <pebble/applib/graphics/gcolor_definitions.h>
+#include <pebble/core/event_loop.h>
 #include <pebble/core/events.h>
 #include <pebble/services/compositor/compositor.h>
 #include <pebble/services/compositor/compositor_display.h>
@@ -39,13 +40,18 @@ bool pbl_in_isr(void) {
   return s_in_isr;
 }
 
-// Events put from the interrupt, waiting for Main
-static PebbleEvent s_events[MAX_UPDATES];
-static int s_num_events;
+// Calls posted from the interrupt, waiting for Main
+static struct {
+  CallbackEventCallback fn;
+  void *data;
+} s_calls[MAX_UPDATES];
+static int s_num_calls;
 
-void event_put_isr(PebbleEvent *event) {
-  pbl_test_assert(s_num_events < MAX_UPDATES);
-  s_events[s_num_events++] = *event;
+void main_work_call(CallbackEventCallback fn, void *data) {
+  pbl_test_assert(s_num_calls < MAX_UPDATES);
+  s_calls[s_num_calls].fn = fn;
+  s_calls[s_num_calls].data = data;
+  s_num_calls++;
 }
 
 // Framebuffer
@@ -138,13 +144,12 @@ static void prv_band_out(int status) {
   s_in_isr = false;
 }
 
-// Main handles the events put meanwhile
+// Main runs the calls posted meanwhile
 static void prv_run_main(void) {
-  for (int i = 0; i < s_num_events; i++) {
-    pbl_test_assert_eq(s_events[i].type, PEBBLE_CALLBACK_EVENT);
-    s_events[i].callback.callback(s_events[i].callback.data);
+  for (int i = 0; i < s_num_calls; i++) {
+    s_calls[i].fn(s_calls[i].data);
   }
-  s_num_events = 0;
+  s_num_calls = 0;
 }
 
 static void prv_assert_update(int idx, uint16_t y0, uint16_t y1) {
@@ -179,7 +184,7 @@ PBL_TEST_SETUP(compositor_display) {
 
   s_num_updates = 0;
   s_fail_start_at = 0;
-  s_num_events = 0;
+  s_num_calls = 0;
   s_in_isr = false;
   s_handler_count = 0;
   s_handler_success = false;

@@ -695,7 +695,7 @@ static int prv_cmd_modals(const struct pbl_shell *sh, size_t argc, char **argv) 
   WindowStackInfoContext info = {};
   pbl_sem_init(&info.interlock, 0, 1);
 
-  launcher_task_add_callback(prv_modal_window_stack_info_cb, &info);
+  main_work_call(prv_modal_window_stack_info_cb, &info);
   pbl_sem_take(&info.interlock, PBL_FOREVER);
   pbl_sem_deinit(&info.interlock);
 

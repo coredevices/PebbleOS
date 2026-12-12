@@ -63,7 +63,7 @@ void health_tracking_ui_show_message(uint32_t res_id, const char *text, bool sho
     .show_action_bar = show_action_bar,
   };
 
-  launcher_task_add_callback(prv_push_enable_in_mobile_dialog, data);
+  main_work_call(prv_push_enable_in_mobile_dialog, data);
 }
 
 // ---------------------------------------------------------------------------

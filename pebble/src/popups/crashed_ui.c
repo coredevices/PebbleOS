@@ -138,7 +138,7 @@ static void prv_push_worker_crash_dialog(void *context) {
 }
 
 void crashed_ui_show_worker_crash(const AppInstallId install_id) {
-  launcher_task_add_callback(prv_push_worker_crash_dialog, (void *)(intptr_t)install_id);
+  main_work_call(prv_push_worker_crash_dialog, (void *)(intptr_t)install_id);
 }
 
 // ---------------------------------------------------------------------------
@@ -160,5 +160,5 @@ static void prv_push_reset_dialog(void *context) {
 }
 
 void crashed_ui_show_forced_core_dump(void) {
-  launcher_task_add_callback(prv_push_reset_dialog, CORE_DUMP_COMPLETE);
+  main_work_call(prv_push_reset_dialog, CORE_DUMP_COMPLETE);
 }
