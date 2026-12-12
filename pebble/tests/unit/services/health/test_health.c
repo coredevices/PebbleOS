@@ -9,6 +9,7 @@
 #include <pbl_test.h>
 #include <pebble/applib/health_service_private.h>
 #include <pebble/services/activity/activity.h>
+#include <pebble/services/activity/health_events.h>
 #include <pebble/shell/prefs_syscalls.h>
 
 // Stubs
@@ -41,7 +42,7 @@ bool prv_activity_session_matches(const ActivitySession *session, HealthActivity
 int64_t prv_session_compare(const ActivitySession *a, const ActivitySession *b,
                             HealthIterationDirection direction);
 
-void prv_health_event_handler(PebbleEvent *e, void *context);
+void prv_health_event_handler(void *id, void *context);
 
 // -----------------------------------
 // Stubs
@@ -62,7 +63,14 @@ HealthServiceState *worker_state_get_health_service_state(void) {
   return nullptr;
 }
 
-void sys_send_pebble_event_to_kernel(PebbleEvent *event) {
+// Health event the observer reads
+static struct health_event s_health_event;
+bool sys_health_events_get(void *id, struct health_event *event) {
+  *event = s_health_event;
+  return true;
+}
+
+void sys_health_events_significant_update(void) {
 }
 
 HRMSessionRef sys_hrm_manager_get_app_subscription(AppInstallId app_id) {
@@ -135,11 +143,6 @@ bool sys_activity_get_metric(ActivityMetric metric, uint32_t history_len, int32_
   }
 
   return s_sys_activity_get_metric_values.out.result;
-}
-
-void event_service_client_subscribe(EventServiceInfo *service_info) {
-}
-void event_service_client_unsubscribe(EventServiceInfo *service_info) {
 }
 
 static UnitsDistance s_units_distance_result;
@@ -1718,16 +1721,15 @@ PBL_TEST(health, metric_alert_generation) {
   health_service_events_subscribe(prv_test_event_handler, nullptr);
   s_sys_activity_get_metric_values.out.result = true;
 
-  PebbleEvent event = {
-    .type = PEBBLE_HEALTH_SERVICE_EVENT,
-    .health_event.type = HealthEventHeartRateUpdate,
+  s_health_event = (struct health_event){
+    .type = HealthEventHeartRateUpdate,
   };
 
   // Process some events with various heart rates, should not get an alert
   s_metric_alert_count = 0;
   for (int i = 50; i < 60; i++) {
     s_sys_activity_get_metric_values.out.history[0] = i;
-    prv_health_event_handler(&event, nullptr);
+    prv_health_event_handler(nullptr, nullptr);
   }
   // Should not get any metric alerts because none registered
   pbl_test_assert_eq(s_metric_alert_count, 0);
@@ -1736,18 +1738,17 @@ PBL_TEST(health, metric_alert_generation) {
   HealthMetricAlert *alert = health_service_register_metric_alert(HealthMetricHeartRateBPM, 65);
   for (int i = 60; i < 70; i++) {
     s_sys_activity_get_metric_values.out.history[0] = i;
-    prv_health_event_handler(&event, nullptr);
+    prv_health_event_handler(nullptr, nullptr);
   }
   // One alert on the way up
   pbl_test_assert_eq(s_metric_alert_count, 1);
 
   for (int i = 70; i >= 60; i--) {
     s_sys_activity_get_metric_values.out.history[0] = i;
-    PebbleEvent event = {
-      .type = PEBBLE_HEALTH_SERVICE_EVENT,
-      .health_event.type = HealthEventHeartRateUpdate,
+    s_health_event = (struct health_event){
+      .type = HealthEventHeartRateUpdate,
     };
-    prv_health_event_handler(&event, nullptr);
+    prv_health_event_handler(nullptr, nullptr);
   }
   // One alert on the way down
   pbl_test_assert_eq(s_metric_alert_count, 2);
@@ -1757,7 +1758,7 @@ PBL_TEST(health, metric_alert_generation) {
   health_service_cancel_metric_alert(alert);
   for (int i = 60; i < 70; i++) {
     s_sys_activity_get_metric_values.out.history[0] = i;
-    prv_health_event_handler(&event, nullptr);
+    prv_health_event_handler(nullptr, nullptr);
   }
   // Should not get an alert
   pbl_test_assert_eq(s_metric_alert_count, 0);

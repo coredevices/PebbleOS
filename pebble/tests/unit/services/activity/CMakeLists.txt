@@ -96,6 +96,11 @@ pebble_unit_test(test_workout_service
   DEFINES CONFIG_SERVICE_HRM
 )
 
+pebble_unit_test(test_health_events
+  SOURCES
+    pebble/src/services/activity/health_events.c
+)
+
 pebble_unit_test(test_activity_calculators
   SOURCES
     pebble/src/services/activity/activity_calculators.c

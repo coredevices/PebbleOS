@@ -17,6 +17,7 @@
 #include <pebble/services/activity/activity.h>
 #include <pebble/services/battery/battery_state.h>
 #ifdef CONFIG_SERVICE_ACTIVITY
+#include <pebble/services/activity/health_events.h>
 #include <pebble/services/activity/health_permission.h>
 #endif
 #include <pbl/util/math.h>
@@ -669,21 +670,17 @@ void hrm_manager_new_data_cb(const HRMData *data) {
     HRM_LOG("  SpO2: %" PRIu8 ", Confidence: %" PRIu8, data->spo2_percent, data->spo2_confidence);
   }
 
-#ifdef CONFIG_HRM_HRV
+#if defined(CONFIG_HRM_HRV) && defined(CONFIG_SERVICE_ACTIVITY)
   if (data->features & HRMFeature_HRV) {
     // Broadcast HRV updates as a health service event so apps subscribed through health_service
     // receive them without needing to consume raw HRM events.
-    PebbleEvent health_event = {
-      .type = PEBBLE_HEALTH_SERVICE_EVENT,
-      .health_event = {
-        .type = HealthEventHRVUpdate,
-        .data.hrv_update = {
-          .ppi_ms = data->hrv_ppi_ms,
-          .confidence = data->hrv_confidence,
-        },
+    health_events_notify(&(struct health_event){
+      .type = HealthEventHRVUpdate,
+      .data.hrv_update = {
+        .ppi_ms = data->hrv_ppi_ms,
+        .confidence = data->hrv_confidence,
       },
-    };
-    event_put(&health_event);
+    });
   }
 #endif
 

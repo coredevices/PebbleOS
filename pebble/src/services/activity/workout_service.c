@@ -14,10 +14,12 @@
 #include <pebble/apps/system/workout/utils.h>
 #include <pebble/core/events.h>
 #include <pebble/core/pebble_tasks.h>
+#include <pebble/observers/observers.h>
 #include <pebble/services/activity/activity_algorithm.h>
 #include <pebble/services/activity/activity_calculators.h>
 #include <pebble/services/activity/activity_insights.h>
 #include <pebble/services/activity/activity_private.h>
+#include <pebble/services/activity/health_events.h>
 #include <pebble/services/activity/hr_util.h>
 #include <pebble/services/activity/workout_service.h>
 #include <pebble/services/evented_timer.h>
@@ -319,7 +321,7 @@ PBL_T_STATIC void prv_workout_timer_cb(struct pbl_work *work) {
 }
 
 // ---------------------------------------------------------------------------------------
-void workout_service_health_event_handler(PebbleHealthEvent *event) {
+void workout_service_health_event_handler(const struct health_event *event) {
   prv_lock();
   {
     if (!s_workout_data.current_workout) {
@@ -367,9 +369,22 @@ unlock:
 }
 
 // ---------------------------------------------------------------------------------------
+static void prv_health_event(void *id, void *context) {
+  struct health_event event;
+  if (sys_health_events_get(id, &event)) {
+    workout_service_health_event_handler(&event);
+  }
+}
+
+static struct observer s_health_event_observer = {
+  .observers = &health_event_observers,
+  .fn = prv_health_event,
+};
+
 void workout_service_init(void) {
   pbl_mutex_init(&s_workout_data.s_workout_mutex);
   pbl_wallclock_work_init(&s_workout_data.second_timer, prv_workout_timer_cb);
+  observer_add(&s_health_event_observer);
 }
 
 // FIXME: We should probably handle this on SysWorkq and not use the official app subscription

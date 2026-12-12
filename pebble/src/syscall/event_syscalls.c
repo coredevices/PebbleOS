@@ -38,13 +38,6 @@ static bool prv_validate_event_from_user(PebbleTask task, PebbleEvent *event) {
     case PEBBLE_RENDER_READY_EVENT:
       event->task_mask = prv_only_to(PebbleTask_Main);
       return (task == PebbleTask_App);
-    case PEBBLE_HEALTH_SERVICE_EVENT:
-      if (event->health_event.type != HealthEventSignificantUpdate) {
-        return false;
-      }
-      event->health_event = (PebbleHealthEvent){.type = HealthEventSignificantUpdate};
-      event->task_mask = prv_only_to(task);
-      return true;
     default:
       return false;
   }
@@ -117,7 +110,6 @@ static bool prv_event_type_subscribable_from_user(PebbleEventType type) {
     case PEBBLE_BUTTON_UP_EVENT:
     case PEBBLE_APP_WILL_CHANGE_FOCUS_EVENT:
     case PEBBLE_APP_DID_CHANGE_FOCUS_EVENT:
-    case PEBBLE_HEALTH_SERVICE_EVENT:
       return true;
     default:
       return false;

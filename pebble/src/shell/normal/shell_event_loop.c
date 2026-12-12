@@ -190,10 +190,6 @@ void shell_event_loop_handle_event(PebbleEvent *e) {
 
       return;
 
-    case PEBBLE_HEALTH_SERVICE_EVENT:
-      workout_service_health_event_handler(&e->health_event);
-      return;
-
     case PEBBLE_ACTIVITY_EVENT:
       workout_service_activity_event_handler(&e->activity_event);
       return;

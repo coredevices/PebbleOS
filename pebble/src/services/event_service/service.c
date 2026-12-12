@@ -11,15 +11,11 @@
 #include <pbl/kernel/syscall.h>
 #include <pbl/logging/logging.h>
 
-#include <pebble/services/event_service.h>
-#ifdef CONFIG_SERVICE_ACTIVITY
-#include <pebble/services/activity/health_permission.h>
-#endif
-
 #include <pebble/applib/event_service_client.h>
 #include <pebble/core/pebble_tasks.h>
 #include <pebble/process_management/app_manager.h>
 #include <pebble/process_management/worker_manager.h>
+#include <pebble/services/event_service.h>
 #include <pebble/syscall/syscall.h>
 
 PBL_LOG_MODULE_DEFINE(service_event_service, CONFIG_SERVICE_EVENT_SERVICE_LOG_LEVEL);
@@ -196,28 +192,12 @@ static bool prv_steal_buffer(void *buf, EventServiceEntry *service, PebbleEvent 
   }
 }
 
-#ifdef CONFIG_SERVICE_ACTIVITY
-static void prv_mask_health_event_recipients(PebbleEvent *e) {
-  if (!health_permission_allowed(PebbleTask_App)) {
-    e->task_mask |= (1 << PebbleTask_App);
-  }
-  if (!health_permission_allowed(PebbleTask_Worker)) {
-    e->task_mask |= (1 << PebbleTask_Worker);
-  }
-}
-#endif
-
 void event_service_handle_event(PebbleEvent *e) {
   EventServiceEntry *service = s_event_services[e->type];
   if (service == nullptr) {
     return;
   }
 
-#ifdef CONFIG_SERVICE_ACTIVITY
-  if (e->type == PEBBLE_HEALTH_SERVICE_EVENT) {
-    prv_mask_health_event_recipients(e);
-  }
-#endif
 
   bool stolen = false;
   void *buf = event_get_buffer(e);

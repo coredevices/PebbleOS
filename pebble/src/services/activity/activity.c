@@ -28,6 +28,7 @@
 #include <pebble/services/activity/activity_calculators.h>
 #include <pebble/services/activity/activity_insights.h>
 #include <pebble/services/activity/activity_private.h>
+#include <pebble/services/activity/health_events.h>
 #include <pebble/services/activity/health_permission.h>
 #include <pebble/services/alarms/alarm.h>
 #include <pebble/services/battery/battery_charger.h>
@@ -213,20 +214,16 @@ PBL_T_STATIC void prv_hrm_subscription_cb(PebbleHRMEvent *hrm_event, void *conte
       pbl_mutex_lock(&s_activity_state.mutex, PBL_FOREVER);
       {
         // Post a health service heart rate changed event
-        PebbleEvent event = {
-          .type = PEBBLE_HEALTH_SERVICE_EVENT,
-          .health_event = {
-            .type = HealthEventHeartRateUpdate,
-            .data.heart_rate_update = {
-              .current_bpm = hrm_event->bpm.off_wrist ? 0 : hrm_event->bpm.bpm,
-              .resting_bpm = s_activity_state.hr.metrics.resting_bpm,
-              .off_wrist = hrm_event->bpm.off_wrist,
-              .is_filtered = false,
-              .confidence = hrm_event->bpm.confidence,
-            },
+        health_events_notify(&(struct health_event){
+          .type = HealthEventHeartRateUpdate,
+          .data.heart_rate_update = {
+            .current_bpm = hrm_event->bpm.off_wrist ? 0 : hrm_event->bpm.bpm,
+            .resting_bpm = s_activity_state.hr.metrics.resting_bpm,
+            .off_wrist = hrm_event->bpm.off_wrist,
+            .is_filtered = false,
+            .confidence = hrm_event->bpm.confidence,
           },
-        };
-        event_put(&event);
+        });
       }
       pbl_mutex_unlock(&s_activity_state.mutex);
     }
@@ -710,16 +707,12 @@ static void PBL_NOINLINE prv_process_minute_data_tail(time_t utc_sec) {
   // Send the history update event now if history has changed
   if (need_history_update_event) {
     PBL_LOG_DBG("Sending history update event");
-    PebbleEvent e = {
-      .type = PEBBLE_HEALTH_SERVICE_EVENT,
-      .health_event = {
-        .type = HealthEventSignificantUpdate,
-        .data.significant_update = {
-          .day_id = cur_day_index,
-        },
+    health_events_notify(&(struct health_event){
+      .type = HealthEventSignificantUpdate,
+      .data.significant_update = {
+        .day_id = cur_day_index,
       },
-    };
-    event_put(&e);
+    });
   }
 }
 
@@ -950,16 +943,12 @@ static void prv_accel_cb(AccelRawData *data, uint32_t num_samples, uint64_t time
 
   if (s_activity_state.step_data.steps != prev_steps) {
     // Post a steps changed event
-    PebbleEvent e = {
-      .type = PEBBLE_HEALTH_SERVICE_EVENT,
-      .health_event = {
-        .type = HealthEventMovementUpdate,
-        .data.movement_update = {
-          .steps = s_activity_state.step_data.steps,
-        },
+    health_events_notify(&(struct health_event){
+      .type = HealthEventMovementUpdate,
+      .data.movement_update = {
+        .steps = s_activity_state.step_data.steps,
       },
-    };
-    event_put(&e);
+    });
   }
 }
 

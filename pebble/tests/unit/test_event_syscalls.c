@@ -153,25 +153,3 @@ PBL_TEST(event_syscalls, post_render_ready) {
   assert_syscall_failed();
   pbl_test_assert_eq(s_num_posted_events, 1);
 }
-
-PBL_TEST(event_syscalls, post_health) {
-  stub_pebble_tasks_set_current(PebbleTask_Worker);
-  prv_post((PebbleEvent){
-    .type = PEBBLE_HEALTH_SERVICE_EVENT,
-    .health_event = {
-      .type = HealthEventSignificantUpdate,
-      .data.significant_update.day_id = 3,
-    },
-  });
-  pbl_test_assert_eq(s_num_posted_events, 1);
-  pbl_test_assert_eq(s_posted_event.health_event.type, HealthEventSignificantUpdate);
-  pbl_test_assert_eq(s_posted_event.health_event.data.significant_update.day_id, 0);
-  pbl_test_assert_eq(s_posted_event.task_mask, prv_all_but(1 << PebbleTask_Worker));
-
-  pbl_test_assert_panic(prv_post((PebbleEvent){
-    .type = PEBBLE_HEALTH_SERVICE_EVENT,
-    .health_event = {.type = HealthEventHeartRateUpdate},
-  }));
-  assert_syscall_failed();
-  pbl_test_assert_eq(s_num_posted_events, 1);
-}

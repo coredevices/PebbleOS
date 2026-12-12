@@ -66,7 +66,6 @@ typedef enum {
   //! In case the event is dropped because the queue is reset, cleanup happens by events.c in
   //! event_queue_cleanup_and_reset().
   PEBBLE_APP_OUTBOX_MSG_EVENT,
-  PEBBLE_HEALTH_SERVICE_EVENT,
   PEBBLE_WEATHER_EVENT,
   PEBBLE_HRM_EVENT,
   PEBBLE_APP_GLANCE_EVENT,
@@ -192,11 +191,6 @@ typedef struct PBL_PACKED { // 4 bytes
   ReminderEventType type;
   ReminderId *reminder_id;
 } PebbleReminderEvent;
-
-typedef struct PBL_PACKED { // 9 bytes
-  HealthEventData data;
-  HealthEventType type : 8; // At the end so that data is word aligned.
-} PebbleHealthEvent;
 
 typedef struct PBL_PACKED { // 1 byte
   bool is_event_ongoing;
@@ -324,7 +318,6 @@ typedef struct PBL_PACKED PBL_ALIGNED(sizeof(void *)) {
     PebbleGatherDebugInfoEvent debug_info;
     PebbleReminderEvent reminder;
     PebbleCalendarEvent calendar;
-    PebbleHealthEvent health_event;
     PebbleWeatherEvent weather;
     PebbleHRMEvent hrm;
     PebbleAppGlanceEvent app_glance;
