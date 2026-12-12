@@ -13,10 +13,10 @@
 
 #include <pebble/applib/app.h>
 #include <pebble/applib/app_malloc.h>
-#include <pebble/applib/event_service_client.h>
 #include <pebble/applib/graphics/fonts.h>
 #include <pebble/applib/graphics/gtypes.h>
 #include <pebble/applib/ui/status_bar_layer.h>
+#include <pebble/core/events.h>
 #include <pebble/process_state/app_state/app_state.h>
 #include <pebble/services/alarms/alarm.h>
 #include <pebble/services/clock.h>

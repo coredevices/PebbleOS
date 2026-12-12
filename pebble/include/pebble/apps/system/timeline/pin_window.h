@@ -5,7 +5,6 @@
 
 #include <pbl/wire/wire.h>
 
-#include <pebble/applib/event_service_client.h>
 #include <pebble/core/pebble_tasks.h>
 #include <pebble/popups/timeline/timeline_item_layer.h>
 #include <pebble/ui/ui.h>

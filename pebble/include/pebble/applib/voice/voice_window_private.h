@@ -4,6 +4,7 @@
 #pragma once
 
 #include <stdint.h>
+#include <time.h>
 
 #include <pbl/wire/wire.h>
 
@@ -19,6 +20,7 @@
 #include <pebble/graphics/ui/status_bar_layer.h>
 #include <pebble/graphics/ui/text_layer.h>
 #include <pebble/graphics/ui/window.h>
+#include <pebble/services/voice/voice.h>
 #include <pebble/ui/dialogs/bt_conn_dialog.h>
 #include <pebble/ui/dialogs/expandable_dialog.h>
 #include <pebble/ui/dialogs/simple_dialog.h>

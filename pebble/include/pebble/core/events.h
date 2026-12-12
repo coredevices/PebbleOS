@@ -41,7 +41,6 @@ typedef enum {
   PEBBLE_NULL_EVENT = 0,
   PEBBLE_PROCESS_DEINIT_EVENT,
   PEBBLE_CALLBACK_EVENT,
-  PEBBLE_SUBSCRIPTION_EVENT,
 
   PEBBLE_NUM_EVENTS
 } PebbleEventType;
@@ -55,18 +54,10 @@ typedef struct PBL_PACKED { // 8 bytes
   void *data;
 } PebbleCallbackEvent;
 
-typedef struct PBL_PACKED { // 7 bytes
-  bool subscribe;
-  PebbleTask task : 8;
-  PebbleEventType event_type;
-  void *event_queue;
-} PebbleSubscriptionEvent;
-
 typedef struct PBL_PACKED PBL_ALIGNED(sizeof(void *)) {
   union PBL_PACKED {
     // TODO: kill these old events
     PebbleCallbackEvent callback;
-    PebbleSubscriptionEvent subscription;
   };
   PebbleTaskBitset task_mask; // 1 == filter out, 0 == leave in
   // NOTE: we put this 8 bit field at the end so that we can pack this structure and still keep the

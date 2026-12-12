@@ -7,7 +7,6 @@
 #include <pbl/util/memory_segment.h>
 
 #include <pebble/applib/app_message/app_message_internal.h>
-#include <pebble/applib/event_service_client.h>
 #include <pebble/applib/graphics/context.h>
 #include <pebble/applib/graphics/framebuffer.h>
 #include <pebble/applib/graphics/graphics.h>
@@ -64,8 +63,6 @@ typedef struct {
   FrameBuffer framebuffer;
 
   GTextContext graphics_context;
-
-  EventServiceInfo event_service_state;
 
   AccelServiceState accel_state;
 
@@ -399,10 +396,6 @@ FrameBuffer *app_state_get_framebuffer() {
 
 GContext *app_state_get_graphics_context() {
   return &s_app_state_ptr->graphics_context.gcontext;
-}
-
-EventServiceInfo *app_state_get_event_service_state(void) {
-  return &s_app_state_ptr->event_service_state;
 }
 
 void app_state_set_user_data(void *data) {

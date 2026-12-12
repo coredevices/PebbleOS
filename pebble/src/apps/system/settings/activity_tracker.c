@@ -7,9 +7,9 @@
 
 #include <pebble/applib/app_malloc.h>
 #include <pebble/applib/app_timer.h>
-#include <pebble/applib/event_service_client.h>
 #include <pebble/applib/graphics/fonts.h>
 #include <pebble/apps/system/settings/menu.h>
+#include <pebble/core/events.h>
 #include <pebble/graphics/ui/window.h>
 #include <pebble/popups/switch_worker_ui.h>
 #include <pebble/process_management/app_menu_data_source.h>

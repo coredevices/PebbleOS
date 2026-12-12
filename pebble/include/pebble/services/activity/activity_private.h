@@ -17,7 +17,6 @@
 #include <pbl/util/units.h>
 #include <pbl/wire/wire.h>
 
-#include <pebble/applib/event_service_client.h>
 #include <pebble/core/events.h>
 #include <pebble/core/pebble_tasks.h>
 #include <pebble/services/data_logging/data_logging_service.h>

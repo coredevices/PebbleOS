@@ -2,9 +2,9 @@
 /* SPDX-License-Identifier: Apache-2.0 */
 
 #include <pbl_test.h>
-#include <pebble/applib/event_service_client.h>
 #include <pebble/applib/notification_service.h>
 #include <pebble/applib/notification_service_private.h>
+#include <pebble/core/events.h>
 #include <pebble/services/notifications/notifications.h>
 
 static NotificationServiceState s_state;

@@ -15,7 +15,6 @@
 
 #include <pebble/core/events.h>
 #include <pebble/core/main_queue.h>
-#include <pebble/services/event_service.h>
 #include <pebble/syscall/syscall.h>
 #include <pebble/system/die.h>
 #include <pebble/system/reboot_reason.h>
@@ -383,8 +382,6 @@ void event_queue_cleanup_and_reset(struct pbl_msgq *queue, PebbleTask owner) {
     if (pbl_msgq_get(queue, &event, PBL_NO_WAIT) != 0) {
       break;
     }
-    // event service does some book-keeping about events, notify it that we're dropping these.
-    event_service_cleanup(&event, owner);
     // cleanup the event, free associated memory if applicable
     event_cleanup(&event);
   }

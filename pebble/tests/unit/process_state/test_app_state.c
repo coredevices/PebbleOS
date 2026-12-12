@@ -236,7 +236,6 @@ PBL_TEST(app_state, getters_point_into_the_state) {
     app_state_get_window_stack(),
     app_state_get_framebuffer(),
     app_state_get_graphics_context(),
-    app_state_get_event_service_state(),
     app_state_get_accel_state(),
     app_state_get_compass_config(),
     app_state_get_plugin_service(),

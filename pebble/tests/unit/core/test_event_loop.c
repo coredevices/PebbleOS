@@ -82,7 +82,6 @@ FAKE_VOID_FUNC(touch_deliver, const TouchEvent *, bool);
 // Processes
 FAKE_VALUE_FUNC(uint32_t, launcher_panic_get_current_error);
 FAKE_VOID_FUNC(process_manager_launch_process, const ProcessLaunchConfig *);
-FAKE_VOID_FUNC(event_service_handle_subscription, PebbleSubscriptionEvent *);
 
 // Comm sessions
 FAKE_VOID_FUNC(debounced_connection_service_handle_event, PebbleCommSessionEvent *);
@@ -99,7 +98,6 @@ FAKE_VOID_FUNC(battery_monitor_init);
 FAKE_VOID_FUNC(ecompass_service_init);
 FAKE_VOID_FUNC(tick_timer_service_init);
 FAKE_VOID_FUNC(debounced_connection_service_init);
-FAKE_VOID_FUNC(event_service_system_init);
 FAKE_VOID_FUNC(modal_manager_init);
 FAKE_VOID_FUNC(shell_event_loop_init);
 FAKE_VOID_FUNC(stationary_init);
@@ -158,7 +156,6 @@ FAKE_VOID_FUNC(modal_manager_event_loop_upkeep);
   FAKE(touch_deliver)                                     \
   FAKE(launcher_panic_get_current_error)                  \
   FAKE(process_manager_launch_process)                    \
-  FAKE(event_service_handle_subscription)                 \
   FAKE(debounced_connection_service_handle_event)         \
   FAKE(put_bytes_handle_comm_session_event)               \
   FAKE(app_run_state_send_update)                         \
@@ -238,13 +235,10 @@ void event_put_isr(PebbleEvent *event) {
   s_num_posted_isr++;
 }
 
-// Events the loop takes, and what it gave the event service after handling them. An event of
-// type PEBBLE_NUM_EVENTS stands for a run that found no event.
+// Events the loop takes. An event of type PEBBLE_NUM_EVENTS stands for a run that found no event.
 static PebbleEvent s_script[MAX_EVENTS];
 static size_t s_script_len;
 static size_t s_script_pos;
-static PebbleEvent s_handled[MAX_EVENTS];
-static size_t s_num_handled;
 
 bool event_take(PebbleEvent *event) {
   pbl_test_assert_lt(s_script_pos, s_script_len);
@@ -254,11 +248,6 @@ bool event_take(PebbleEvent *event) {
 
 bool main_queue_pending(void) {
   return s_script_pos < s_script_len;
-}
-
-void event_service_handle_event(PebbleEvent *e) {
-  pbl_test_assert_lt(s_num_handled, MAX_EVENTS);
-  s_handled[s_num_handled++] = *e;
 }
 
 // Main's work queue: the event work runs whenever it is submitted, as the queued events do.
@@ -339,7 +328,6 @@ static void prv_run_events(const PebbleEvent *events, size_t num_events) {
   }
   s_script_len = num_events;
   s_script_pos = 0;
-  s_num_handled = 0;
   s_num_event_work_runs = 0;
   pbl_test_assert_panic(launcher_main_loop());
 }
@@ -412,7 +400,6 @@ PBL_TEST_SETUP(event_loop) {
   s_num_posted = 0;
   s_num_posted_isr = 0;
   s_num_buttons_published = 0;
-  s_num_handled = 0;
   s_callback_count = 0;
   s_callback_data = nullptr;
 }
@@ -468,7 +455,7 @@ PBL_TEST(event_loop, init_skips_worker) {
   pbl_test_assert_eq(process_manager_launch_process_fake.call_count, 0);
 }
 
-PBL_TEST(event_loop, events_reach_service_and_cleanup) {
+PBL_TEST(event_loop, events_handled_and_cleaned_up) {
   const PebbleEvent events[] = {
     {.type = PEBBLE_NUM_EVENTS},
     {.type = PEBBLE_CALLBACK_EVENT, .callback.callback = prv_callback},
@@ -480,7 +467,6 @@ PBL_TEST(event_loop, events_reach_service_and_cleanup) {
   // One event per run. A run without an event is skipped, the masked event is not handled by
   // Main.
   pbl_test_assert_eq(s_num_event_work_runs, 3);
-  pbl_test_assert_eq(s_num_handled, 2);
   pbl_test_assert_eq(event_cleanup_fake.call_count, 2);
   pbl_test_assert_eq(modal_manager_event_loop_upkeep_fake.call_count, 3);
   pbl_test_assert_eq(pbl_task_wdt_set_waiting_fake.call_count, 6);
@@ -852,14 +838,6 @@ PBL_TEST(event_loop, touch_mapped_to_app_framebuffer) {
   pbl_test_assert_eq(s_delivered.x, 100);
 }
 
-PBL_TEST(event_loop, subscription) {
-  prv_run((PebbleEvent){
-    .type = PEBBLE_SUBSCRIPTION_EVENT,
-    .subscription.event_type = PEBBLE_CALLBACK_EVENT
-  });
-  pbl_test_assert_eq(event_service_handle_subscription_fake.call_count, 1);
-}
-
 static const Uuid *s_sent_uuid;
 
 static void prv_capture_run_state(const Uuid *uuid, AppState state) {
@@ -894,5 +872,5 @@ PBL_TEST(event_loop, comm_session) {
 
 PBL_TEST(event_loop, unhandled_event) {
   prv_run((PebbleEvent){.type = PEBBLE_PROCESS_DEINIT_EVENT});
-  pbl_test_assert_eq(s_num_handled, 1);
+  pbl_test_assert_eq(event_cleanup_fake.call_count, 1);
 }
