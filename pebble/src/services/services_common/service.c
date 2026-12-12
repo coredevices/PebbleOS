@@ -14,6 +14,7 @@
 #include <pebble/mfg/mfg_info.h>
 #include <pebble/services/accel_manager.h>
 #include <pebble/services/app_session.h>
+#include <pebble/services/bluetooth/bluetooth_ctl.h>
 #include <pebble/services/bluetooth/bonding.h>
 #include <pebble/services/firmware_update.h>
 #include <pebble/services/hrm/hrm_manager.h>

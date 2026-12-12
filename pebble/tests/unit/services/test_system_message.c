@@ -15,7 +15,7 @@
 
 #include <fff.h>
 #include <pbl_test.h>
-#include <pebble/core/events.h>
+#include <pebble/services/firmware_update.h>
 #include <pebble/services/language_pack_protocol.h>
 #include <pebble/services/put_bytes/put_bytes.h>
 #include <pebble/services/system_message.h>
@@ -57,12 +57,12 @@ int pbl_pp_send(struct pbl_pp_session *session, uint16_t endpoint, const uint8_t
   return 0;
 }
 
-static PebbleEvent s_event;
-static int s_num_events;
+static struct firmware_update_msg s_msg;
+static int s_num_msgs;
 
-void event_put(PebbleEvent *event) {
-  s_event = *event;
-  s_num_events++;
+void firmware_update_handle_message(const struct firmware_update_msg *msg) {
+  s_msg = *msg;
+  s_num_msgs++;
 }
 
 static bool s_status_valid[2];
@@ -118,8 +118,8 @@ PBL_TEST_SETUP(system_message) {
   FFF_RESET_HISTORY();
   s_sent_length = 0;
   s_sent_session = nullptr;
-  s_num_events = 0;
-  s_event = (PebbleEvent){};
+  s_num_msgs = 0;
+  s_msg = (struct firmware_update_msg){};
   memset(s_status_valid, 0, sizeof(s_status_valid));
   s_num_reboots = 0;
 }
@@ -134,10 +134,9 @@ PBL_TEST(system_message, send_firmware_start_response) {
 
 PBL_TEST(system_message, firmware_start_legacy) {
   prv_receive_type(SysMsgFirmwareStart);
-  pbl_test_assert_eq(s_num_events, 1);
-  pbl_test_assert_eq(s_event.type, PEBBLE_SYSTEM_MESSAGE_EVENT);
-  pbl_test_assert_eq(s_event.firmware_update.type, PebbleSystemMessageFirmwareUpdateStartLegacy);
-  pbl_test_assert_eq(s_event.firmware_update.total_transfer_size, 0);
+  pbl_test_assert_eq(s_num_msgs, 1);
+  pbl_test_assert_eq(s_msg.type, FIRMWARE_UPDATE_MSG_START_LEGACY);
+  pbl_test_assert_eq(s_msg.total_transfer_size, 0);
 }
 
 PBL_TEST(system_message, firmware_start_smooth) {
@@ -150,13 +149,13 @@ PBL_TEST(system_message, firmware_start_smooth) {
   prv_receive(&msg, sizeof(msg));
   pbl_test_assert_eq(pbl_pp_session_has_capability_fake.arg1_val,
                      PBL_PP_CAP_SMOOTH_FW_INSTALL_PROGRESS);
-  pbl_test_assert_eq(s_event.firmware_update.type, PebbleSystemMessageFirmwareUpdateStart);
-  pbl_test_assert_eq(s_event.firmware_update.bytes_transferred, 100);
-  pbl_test_assert_eq(s_event.firmware_update.total_transfer_size, 1000);
+  pbl_test_assert_eq(s_msg.type, FIRMWARE_UPDATE_MSG_START);
+  pbl_test_assert_eq(s_msg.bytes_transferred, 100);
+  pbl_test_assert_eq(s_msg.total_transfer_size, 1000);
 
   // A short message falls back to the legacy start.
   prv_receive_type(SysMsgFirmwareStart);
-  pbl_test_assert_eq(s_event.firmware_update.type, PebbleSystemMessageFirmwareUpdateStartLegacy);
+  pbl_test_assert_eq(s_msg.type, FIRMWARE_UPDATE_MSG_START_LEGACY);
 }
 
 PBL_TEST(system_message, firmware_status) {
@@ -181,7 +180,7 @@ PBL_TEST(system_message, firmware_status) {
 
 PBL_TEST(system_message, firmware_complete_reboots_later) {
   prv_receive_type(SysMsgFirmwareComplete);
-  pbl_test_assert_eq(s_event.firmware_update.type, PebbleSystemMessageFirmwareUpdateComplete);
+  pbl_test_assert_eq(s_msg.type, FIRMWARE_UPDATE_MSG_COMPLETE);
   pbl_test_assert_eq(pbl_delayed_work_schedule_fake.call_count, 1);
   pbl_test_assert_eq(pbl_delayed_work_schedule_fake.arg2_val.ticks, PBL_MSEC(3000).ticks);
   pbl_test_assert_eq(s_num_reboots, 0);
@@ -194,23 +193,23 @@ PBL_TEST(system_message, firmware_complete_reboots_later) {
 
 PBL_TEST(system_message, firmware_results) {
   prv_receive_type(SysMsgFirmwareFail);
-  pbl_test_assert_eq(s_event.firmware_update.type, PebbleSystemMessageFirmwareUpdateFailed);
+  pbl_test_assert_eq(s_msg.type, FIRMWARE_UPDATE_MSG_FAILED);
+  // Nothing handles up to date
   prv_receive_type(SysMsgFirmwareUpToDate);
-  pbl_test_assert_eq(s_event.firmware_update.type, PebbleSystemMessageFirmwareUpToDate);
-  pbl_test_assert_eq(s_num_events, 2);
+  pbl_test_assert_eq(s_num_msgs, 1);
 }
 
 PBL_TEST(system_message, ignored) {
   prv_receive_type(SysMsgFirmwareAvailable_Deprecated);
   prv_receive_type(SysMsgMAPRetry);
-  pbl_test_assert_eq(s_num_events, 0);
+  pbl_test_assert_eq(s_num_msgs, 0);
   pbl_test_assert_eq(s_sent_length, 0);
 }
 
 PBL_TEST(system_message, too_short) {
   const uint8_t msg[] = {0x00};
   prv_receive(msg, sizeof(msg));
-  pbl_test_assert_eq(s_num_events, 0);
+  pbl_test_assert_eq(s_num_msgs, 0);
   pbl_test_assert_eq(s_sent_length, 0);
 }
 

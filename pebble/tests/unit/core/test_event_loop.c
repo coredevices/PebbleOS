@@ -79,7 +79,6 @@ FAKE_VOID_FUNC(touch_wake_gate_stamp, TouchEvent *, TouchWakeGateResult);
 FAKE_VALUE_FUNC(LegacyAppRenderMode, shell_prefs_get_legacy_app_render_mode);
 
 // Processes
-FAKE_VOID_FUNC(launcher_panic, uint32_t);
 FAKE_VALUE_FUNC(uint32_t, launcher_panic_get_current_error);
 FAKE_VALUE_FUNC(bool, app_install_is_app_running, AppInstallId);
 FAKE_VALUE_FUNC(bool, app_install_is_worker_running, AppInstallId);
@@ -91,9 +90,6 @@ FAKE_VALUE_FUNC(bool, app_install_entry_has_worker, const AppInstallEntry *);
 FAKE_VOID_FUNC(app_fetch_binaries, const Uuid *, AppInstallId, bool);
 
 // Extended events
-FAKE_VOID_FUNC(firmware_update_pb_event_handler, PebblePutBytesEvent *);
-FAKE_VOID_FUNC(app_fetch_put_bytes_event_handler, PebblePutBytesEvent *);
-FAKE_VOID_FUNC(firmware_update_event_handler, PebbleSystemMessageEvent *);
 FAKE_VOID_FUNC(ecompass_service_handle);
 FAKE_VOID_FUNC(alarm_handle_clock_change);
 FAKE_VOID_FUNC(wakeup_handle_significant_clock_change);
@@ -176,7 +172,6 @@ FAKE_VOID_FUNC(modal_manager_event_loop_upkeep);
   FAKE(app_idle_timeout_touch_up)                         \
   FAKE(touch_wake_gate_stamp)                             \
   FAKE(shell_prefs_get_legacy_app_render_mode)            \
-  FAKE(launcher_panic)                                    \
   FAKE(launcher_panic_get_current_error)                  \
   FAKE(app_install_is_app_running)                        \
   FAKE(app_install_is_worker_running)                     \
@@ -186,9 +181,6 @@ FAKE_VOID_FUNC(modal_manager_event_loop_upkeep);
   FAKE(app_install_get_entry_for_install_id)              \
   FAKE(app_install_entry_has_worker)                      \
   FAKE(app_fetch_binaries)                                \
-  FAKE(firmware_update_pb_event_handler)                  \
-  FAKE(app_fetch_put_bytes_event_handler)                 \
-  FAKE(firmware_update_event_handler)                     \
   FAKE(ecompass_service_handle)                           \
   FAKE(alarm_handle_clock_change)                         \
   FAKE(wakeup_handle_significant_clock_change)            \
@@ -488,6 +480,25 @@ PBL_TEST(event_loop, callbacks) {
   prv_run(s_posted_isr);
   pbl_test_assert_eq(s_callback_count, 2);
   pbl_test_assert_ptr_eq(s_callback_data, nullptr);
+}
+
+static uint8_t s_copied[4];
+
+static void prv_copy_callback(void *data) {
+  s_callback_count++;
+  memcpy(s_copied, data, sizeof(s_copied));
+}
+
+PBL_TEST(event_loop, call_with_copy) {
+  uint8_t data[] = {1, 2, 3, 4};
+  main_work_call_copy(prv_copy_callback, data, sizeof(data));
+  // Main gets its own copy
+  memset(data, 0, sizeof(data));
+  pbl_test_assert_eq(s_num_posted, 1);
+  prv_run(s_posted[0]);
+  pbl_test_assert_eq(s_callback_count, 1);
+  const uint8_t expected[] = {1, 2, 3, 4};
+  pbl_test_assert_mem_eq(s_copied, expected, sizeof(expected));
 }
 
 PBL_TEST(event_loop, button_on_watchface) {
@@ -816,12 +827,6 @@ PBL_TEST(event_loop, touch_mapped_to_app_framebuffer) {
   pbl_test_assert_eq(s_handled[0].touch.event.x, 100);
 }
 
-PBL_TEST(event_loop, panic_event) {
-  prv_run((PebbleEvent){.type = PEBBLE_PANIC_EVENT, .panic.error_code = 0xdead});
-  pbl_test_assert_eq(launcher_panic_fake.arg0_val, 0xdead);
-  pbl_test_assert_eq(shell_event_loop_handle_event_fake.call_count, 1);
-}
-
 PBL_TEST(event_loop, app_launch) {
   process_manager_launch_process_fake.custom_fake = prv_capture_launch;
   PebbleLaunchAppEventExtended data = {.common.reason = APP_LAUNCH_PHONE};
@@ -916,14 +921,7 @@ PBL_TEST(event_loop, app_fetch_request) {
   pbl_test_assert_eq(app_fetch_binaries_fake.call_count, 1);
 }
 
-PBL_TEST(event_loop, firmware_events) {
-  prv_run((PebbleEvent){.type = PEBBLE_PUT_BYTES_EVENT});
-  pbl_test_assert_eq(firmware_update_pb_event_handler_fake.call_count, 1);
-  pbl_test_assert_eq(app_fetch_put_bytes_event_handler_fake.call_count, 1);
-
-  prv_run((PebbleEvent){.type = PEBBLE_SYSTEM_MESSAGE_EVENT});
-  pbl_test_assert_eq(firmware_update_event_handler_fake.call_count, 1);
-
+PBL_TEST(event_loop, ecompass_service_event) {
   prv_run((PebbleEvent){.type = PEBBLE_ECOMPASS_SERVICE_EVENT});
   pbl_test_assert_eq(ecompass_service_handle_fake.call_count, 1);
 }
