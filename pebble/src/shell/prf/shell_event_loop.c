@@ -10,6 +10,3 @@ void shell_event_loop_init(void) {
   prf_idle_watchdog_init();
   prf_idle_watchdog_start();
 }
-
-void shell_event_loop_handle_event(PebbleEvent *e) {
-}

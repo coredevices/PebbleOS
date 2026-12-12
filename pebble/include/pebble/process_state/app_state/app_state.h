@@ -43,7 +43,7 @@
 struct _reent;
 
 typedef struct ApplibInternalEventsInfo {
-  EventServiceInfo will_focus_event;
+  struct pbl_wire_subscriber will_focus_subscriber;
   struct pbl_wire_subscriber button_subscriber;
   struct pbl_wire_subscriber legacy2_status_bar_change_subscriber;
   struct pbl_wire_subscriber dark_mode_subscriber;
@@ -52,8 +52,8 @@ typedef struct ApplibInternalEventsInfo {
 
 typedef struct AppFocusState {
   AppFocusHandlers handlers;
-  EventServiceInfo will_focus_info;
-  EventServiceInfo did_focus_info;
+  struct pbl_wire_subscriber will_focus_subscriber;
+  struct pbl_wire_subscriber did_focus_subscriber;
 } AppFocusState;
 
 typedef struct AppStateInitParams {

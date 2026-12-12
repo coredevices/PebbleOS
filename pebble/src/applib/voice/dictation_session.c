@@ -33,9 +33,9 @@ static void prv_handle_transcription_result(DictationSessionStatus status, char 
   }
 }
 
-static void prv_app_focus_handler(PebbleEvent *e, void *context) {
+static void prv_app_focus_handler(void *data, void *context) {
   DictationSession *session = context;
-  if (e->app_focus.in_focus) {
+  if ((bool)(uintptr_t)data) {
     session->awaiting_result = true;
     voice_window_regain_focus(session->voice_window);
   } else {
@@ -48,7 +48,7 @@ static void prv_stop_session(DictationSession *session) {
   session->in_progress = false;
   session->awaiting_result = false;
   if (pebble_task_get_current() == PebbleTask_App) {
-    event_service_client_unsubscribe(&session->app_focus_sub);
+    pbl_wire_unsubscribe(&session->app_focus_subscriber);
   }
 }
 
@@ -103,10 +103,10 @@ DictationSession *dictation_session_create(uint32_t buffer_size,
   voice_window_set_result_handler(voice_window, prv_handle_transcription_result, session);
 
   if (pebble_task_get_current() == PebbleTask_App) {
-    session->app_focus_sub = (EventServiceInfo){
-      .type = PEBBLE_APP_DID_CHANGE_FOCUS_EVENT,
-      .handler = prv_app_focus_handler,
-      .context = session
+    session->app_focus_subscriber = (struct pbl_wire_subscriber){
+      .chan = &app_did_focus_chan,
+      .fn = prv_app_focus_handler,
+      .context = session,
     };
   }
 #else
@@ -167,7 +167,7 @@ DictationSessionStatus dictation_session_start(DictationSession *session) {
   session->in_progress = true;
   session->awaiting_result = true;
   if (pebble_task_get_current() == PebbleTask_App) {
-    event_service_client_subscribe(&session->app_focus_sub);
+    pbl_wire_subscribe(&session->app_focus_subscriber);
   }
   return result;
 #else

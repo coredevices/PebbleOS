@@ -53,10 +53,3 @@ void shell_event_loop_init(void) {
     activity_start_tracking(false /*test_mode*/);
   }
 }
-
-void shell_event_loop_handle_event(PebbleEvent *e) {
-  switch (e->type) {
-    default:
-      break; // don't care
-  }
-}

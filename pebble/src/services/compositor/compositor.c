@@ -395,14 +395,11 @@ static void prv_compositor_flush(void) {
   compositor_display_update(prv_handle_display_update_complete);
 }
 
+PBL_WIRE_USER_CHANNEL_DEFINE(app_will_focus_chan);
+PBL_WIRE_USER_CHANNEL_DEFINE(app_did_focus_chan);
+
 static void prv_send_did_focus_event(bool in_focus) {
-  PebbleEvent event = {
-    .type = PEBBLE_APP_DID_CHANGE_FOCUS_EVENT,
-    .app_focus = {
-      .in_focus = in_focus,
-    },
-  };
-  event_put(&event);
+  pbl_wire_publish(&app_did_focus_chan, (void *)(uintptr_t)in_focus);
 }
 
 static bool prv_should_render(void) {
