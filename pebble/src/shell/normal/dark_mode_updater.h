@@ -7,8 +7,8 @@
 
 #include <pebble/shell/prefs.h>
 
-//! Keeps the effective dark mode up to date, following the clock in Scheduled mode. Puts a
-//! PEBBLE_DARK_MODE_CHANGE_EVENT whenever it flips. Must be called after the shell prefs are
+//! Keeps the effective dark mode up to date, following the clock in Scheduled mode. Publishes on
+//! dark_mode_chan whenever it flips. Must be called after the shell prefs are
 //! initialized.
 void dark_mode_updater_init(void);
 

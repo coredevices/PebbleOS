@@ -3,9 +3,12 @@
 
 #pragma once
 
+#include <pbl/wire/wire.h>
+
 #include <pebble/applib/graphics/gtypes.h>
 #include <pebble/applib/platform.h>
 #include <pebble/applib/preferred_content_size.h>
+#include <pebble/core/pebble_tasks.h>
 #include <pebble/graphics/fonts/fonts.h>
 #include <pebble/graphics/ui/theme.h>
 
@@ -36,3 +39,7 @@ PreferredContentSize system_theme_convert_host_content_size_to_runtime_platform(
 //! Sets the effective dark mode returned by \ref system_theme_is_dark_mode. Only for the dark
 //! mode updater, which also announces the change.
 void system_theme_set_dark_mode(bool dark_mode);
+
+//! Published when the effective dark mode flips, whether the cause is the mode pref or the
+//! schedule. Subscribers read the new state with sys_dark_mode_is_active().
+PBL_WIRE_CHANNEL_DECLARE(dark_mode_chan);

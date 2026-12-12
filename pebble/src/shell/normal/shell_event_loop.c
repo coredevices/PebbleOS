@@ -36,6 +36,7 @@
 #include <pebble/shell/prefs.h>
 #include <pebble/shell/prefs_private.h>
 #include <pebble/shell/shell_event_loop.h>
+#include <pebble/shell/system_theme.h>
 #include <pebble/ui/modals/modal_manager.h>
 
 // Force-compact every growable settings DB on first boot after upgrade.
@@ -94,6 +95,16 @@ static struct pbl_wire_subscriber s_remote_app_info_subscriber = {
   .fn = prv_remote_app_info_changed,
 };
 
+static void prv_dark_mode_changed(void *data, void *context) {
+  // Modal UI resolves the theme colors while drawing
+  modal_manager_mark_dirty();
+}
+
+static struct pbl_wire_subscriber s_dark_mode_subscriber = {
+  .chan = &dark_mode_chan,
+  .fn = prv_dark_mode_changed,
+};
+
 void shell_event_loop_init(void) {
   shell_prefs_init();
   pbl_wire_subscribe(&s_battery_state_subscriber);
@@ -101,6 +112,7 @@ void shell_event_loop_init(void) {
   pbl_wire_subscribe(&s_comm_session_subscriber);
   pbl_wire_subscribe(&s_remote_app_info_subscriber);
   bluetooth_pairing_ui_init();
+  pbl_wire_subscribe(&s_dark_mode_subscriber);
   dark_mode_updater_init();
   prv_maybe_run_settings_dbs_compaction_migration();
   notification_window_service_init();
@@ -186,11 +198,6 @@ void shell_event_loop_handle_event(PebbleEvent *e) {
       workout_service_workout_event_handler(workout_e);
       return;
     }
-    case PEBBLE_DARK_MODE_CHANGE_EVENT:
-      // Modal UI resolves the theme colors while drawing
-      modal_manager_mark_dirty();
-      return;
-
     default:
       break; // don't care
   }

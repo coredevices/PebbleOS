@@ -36,13 +36,14 @@
 #include <pebble/applib/app_malloc.h>
 #include <pebble/applib/event_service_client.h>
 #include <pebble/services/timeline/timeline.h> // UUID_WEATHER_DATA_SOURCE
+#include <pebble/shell/system_theme.h>
 
 #define WX_MAX_DAYS 7
 
 typedef struct WeatherAppData {
   GlobeView *globe_view;
   EventServiceInfo weather_event_info;
-  EventServiceInfo dark_mode_event_info;
+  struct pbl_wire_subscriber dark_mode_subscriber;
 
   int location_count;
   int active_index; // which configured location is shown
@@ -723,7 +724,7 @@ static void prv_handle_weather(PebbleEvent *event, void *context) {
   prv_refresh(s_data);
 }
 
-static void prv_handle_dark_mode_change(PebbleEvent *event, void *context) {
+static void prv_handle_dark_mode_change(void *unused, void *context) {
   WeatherAppData *data = s_data;
   // The icons are recolored for the theme when loaded: reload them through the data refresh
   if (data->days_received > 0) {
@@ -790,11 +791,11 @@ static PBL_NOINLINE void prv_init(void) {
     .handler = prv_handle_weather,
   };
   event_service_client_subscribe(&data->weather_event_info);
-  data->dark_mode_event_info = (EventServiceInfo){
-    .type = PEBBLE_DARK_MODE_CHANGE_EVENT,
-    .handler = prv_handle_dark_mode_change,
+  data->dark_mode_subscriber = (struct pbl_wire_subscriber){
+    .chan = &dark_mode_chan,
+    .fn = prv_handle_dark_mode_change,
   };
-  event_service_client_subscribe(&data->dark_mode_event_info);
+  pbl_wire_subscribe(&data->dark_mode_subscriber);
 
   // Push the animated forecast as the carousel base window.
   prv_on_list_transition_done(data);
@@ -805,8 +806,8 @@ static void prv_deinit(void) {
     if (s_data->weather_event_info.handler) {
       event_service_client_unsubscribe(&s_data->weather_event_info);
     }
-    if (s_data->dark_mode_event_info.handler) {
-      event_service_client_unsubscribe(&s_data->dark_mode_event_info);
+    if (s_data->dark_mode_subscriber.fn) {
+      pbl_wire_unsubscribe(&s_data->dark_mode_subscriber);
     }
     pbl_i18n_free_all(s_data);
     clock_face_set_wrap_callback(nullptr, nullptr);
