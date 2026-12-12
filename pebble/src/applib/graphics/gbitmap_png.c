@@ -5,14 +5,8 @@
 
 #include <pbl/util/byteorder.h>
 
-#include <pebble/applib/app_logging.h>
 #include <pebble/applib/graphics/gbitmap_png.h>
 #include <pebble/gdraw/alloc.h>
-
-#define PNG_DECODE_ERROR "PNG decoding failed"
-#define PNG_MEMORY_ERROR "PNG memory allocation failed"
-#define PNG_FORMAT_ERROR "Unsupported PNG format, only PNG8 is supported!"
-#define PNG_LOAD_ERROR   "Failed to load PNG"
 
 static GBitmapFormat prv_get_format_for_bpp(uint8_t bits_per_pixel) {
   if (bits_per_pixel == 1)
@@ -43,7 +37,6 @@ bool gbitmap_init_with_png_data(GBitmap *bitmap, const uint8_t *data, size_t dat
   upng_load_bytes(upng, data, data_size);
   upng_error upng_state = upng_decode_image(upng);
   if (upng_state != UPNG_EOK) {
-    APP_LOG(APP_LOG_LEVEL_ERROR, (upng_state == UPNG_ENOMEM) ? PNG_MEMORY_ERROR : PNG_DECODE_ERROR);
     goto cleanup;
   }
 
@@ -55,7 +48,6 @@ bool gbitmap_init_with_png_data(GBitmap *bitmap, const uint8_t *data, size_t dat
   uint16_t palette_size = 0;
 
   if (!gbitmap_png_is_format_supported(upng)) {
-    APP_LOG(APP_LOG_LEVEL_ERROR, PNG_FORMAT_ERROR);
     goto cleanup;
   }
 
@@ -93,7 +85,6 @@ bool gbitmap_init_with_png_data(GBitmap *bitmap, const uint8_t *data, size_t dat
 cleanup:
   if (!retval) {
     // bitmap init failed, free palette
-    APP_LOG(APP_LOG_LEVEL_ERROR, PNG_LOAD_ERROR);
     gdraw_free(palette);
   }
 

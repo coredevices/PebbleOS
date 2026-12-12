@@ -7,7 +7,6 @@
 #include <pbl/util/math.h>
 #include <pbl/util/testing.h>
 
-#include <pebble/applib/app_logging.h>
 #include <pebble/applib/graphics/bitblt.h>
 #include <pebble/applib/graphics/graphics.h>
 #include <pebble/applib/graphics/graphics_private.h>
@@ -594,9 +593,6 @@ bool graphics_frame_buffer_is_captured(GContext *ctx) {
 PBL_T_MOCKABLE GBitmap *graphics_capture_frame_buffer_native(GContext *ctx) {
   PBL_ASSERTN(ctx);
   if (ctx->lock) {
-    APP_LOG(APP_LOG_LEVEL_WARNING,
-            "Frame buffer has already been captured; it cannot be captured again until "
-            "graphics_release_frame_buffer has been called.");
     return nullptr;
   }
   GBitmap *native = graphics_context_get_bitmap(ctx);

@@ -7,13 +7,10 @@
 #include <pbl/util/misc.h>
 #include <pbl/util/trig.h>
 
-#include <pebble/applib/app_logging.h>
 #include <pebble/applib/graphics/gpath.h>
 #include <pebble/applib/graphics/graphics.h>
 #include <pebble/applib/graphics/graphics_private.h>
 #include <pebble/gdraw/alloc.h>
-
-#define GPATH_ERROR "Unable to allocate memory for GPath call"
 
 #if CONFIG_GDRAW_FORMAT_8BIT
 static void prv_fill_points_with_cb_aa(GContext *ctx, const GPointUnaligned *points,
@@ -43,8 +40,6 @@ GPath *gpath_create(const GPathInfo *init) {
   GPath *path = gdraw_malloc(sizeof(GPath));
   if (path) {
     gpath_init(path, init);
-  } else {
-    APP_LOG(APP_LOG_LEVEL_ERROR, GPATH_ERROR);
   }
   return path;
 }
@@ -318,9 +313,8 @@ static void prv_fill_points_with_cb_aa(GContext *ctx, const GPointUnaligned *poi
   // x-intersections of path segments whose direction is down
   intersections_down = gdraw_zalloc(num_points * sizeof(Intersection));
 
-  // If either malloc failed, log message and cleanup
+  // If either malloc failed, cleanup
   if (!intersections_up || !intersections_down) {
-    APP_LOG(APP_LOG_LEVEL_ERROR, GPATH_ERROR);
     goto cleanup;
   }
 
@@ -451,7 +445,6 @@ static void prv_fill_points_with_cb(GContext *ctx, const GPointUnaligned *points
 
   GPoint *rot_points = gdraw_malloc(num_points * sizeof(GPoint));
   if (!rot_points) {
-    APP_LOG(APP_LOG_LEVEL_ERROR, GPATH_ERROR);
     return;
   }
 
@@ -508,9 +501,8 @@ static void prv_fill_points_with_cb(GContext *ctx, const GPointUnaligned *points
   // x-intersections of path segments whose direction is down
   intersections_down = gdraw_zalloc(num_points * sizeof(int16_t));
 
-  // If either malloc failed, log message and cleanup
+  // If either malloc failed, cleanup
   if (!intersections_up || !intersections_down) {
-    APP_LOG(APP_LOG_LEVEL_ERROR, GPATH_ERROR);
     goto cleanup;
   }
 
@@ -605,7 +597,6 @@ void gpath_fill_precise_internal(GContext *ctx, GPointPrecise *points, size_t nu
   // (no real support for filled paths with GPointPrecise, yet)
   GPoint *imprecise_points = gdraw_malloc(sizeof(GPoint) * num_points);
   if (!imprecise_points) {
-    APP_LOG(APP_LOG_LEVEL_ERROR, GPATH_ERROR);
     return;
   }
 

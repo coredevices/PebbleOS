@@ -9,7 +9,6 @@
 #include <pbl/util/size.h>
 #include <pbl/util/testing.h>
 
-#include <pebble/applib/app_logging.h>
 #include <pebble/applib/graphics/graphics.h>
 #include <pebble/applib/graphics/graphics_private.h>
 #include <pebble/applib/graphics/gtypes.h>
@@ -172,7 +171,6 @@ void bitblt_bitmap_into_bitmap_tiled(GBitmap *dest_bitmap, const GBitmap *src_bi
           dest_bitmap, src_bitmap, dest_rect, src_origin_offset, compositing_mode, tint_color);
       break;
     default:
-      APP_LOG(APP_LOG_LEVEL_DEBUG, "Only 1 and 2 bit palettized images can be displayed.");
       return;
   }
 }
