@@ -8,9 +8,11 @@
 #include <pbl/kernel/compiler.h>
 #include <pbl/util/time.h>
 #include <pbl/util/units.h>
+#include <pbl/wire/wire.h>
 
 #include <pebble/applib/accel_service_private.h>
 #include <pebble/applib/health_service.h>
+#include <pebble/core/pebble_tasks.h>
 
 /**
  * @defgroup services_activity Activity
@@ -580,6 +582,13 @@ bool activity_stop_tracking(void);
  * @return true if tracking is currently running.
  */
 bool activity_tracking_on(void);
+
+/**
+ * @brief Activity tracking starting and stopping.
+ *
+ * Data: whether tracking started (true) or stopped (false), as a @c uintptr_t.
+ */
+PBL_WIRE_CHANNEL_DECLARE(activity_tracking_chan);
 
 /**
  * @brief Enable or disable the activity service for the current run level.
