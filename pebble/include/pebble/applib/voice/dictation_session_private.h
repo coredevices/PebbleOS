@@ -13,6 +13,6 @@ struct DictationSession {
   void *context;
   bool in_progress;
   bool destroy_pending;
-  EventServiceInfo dictation_result_sub;
+  bool awaiting_result; //!< In progress and in focus
   EventServiceInfo app_focus_sub;
 };
