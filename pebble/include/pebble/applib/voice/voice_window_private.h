@@ -5,11 +5,13 @@
 
 #include <stdint.h>
 
+#include <pbl/wire/wire.h>
+
 #include <pebble/applib/app_timer.h>
-#include <pebble/applib/event_service_client.h>
 #include <pebble/applib/voice/dictation_session.h>
 #include <pebble/applib/voice/loading_layer.h>
 #include <pebble/applib/voice/transcription_dialog.h>
+#include <pebble/core/pebble_tasks.h>
 #include <pebble/graphics/animation/animation.h>
 #include <pebble/graphics/animation/property_animation.h>
 #include <pebble/graphics/ui/layer.h>
@@ -68,7 +70,7 @@ typedef struct VoiceUiData {
   bool last_session_successful;
   uint8_t num_sessions;
   AppTimer *dictation_timeout;
-  EventServiceInfo voice_event_sub;
+  struct pbl_wire_subscriber voice_subscriber;
   DictationSessionStatus error_exit_status;
 
   char error_text_buffer[150];

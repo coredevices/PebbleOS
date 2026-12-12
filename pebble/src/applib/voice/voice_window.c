@@ -5,7 +5,6 @@
 
 #include <pbl/kernel/assert.h>
 #include <pbl/kernel/fatal.h>
-#include <pbl/kernel/syscall.h>
 #include <pbl/logging/logging.h>
 #include <pbl/util/size.h>
 #include <pbl/util/utf8_string.h>
@@ -30,7 +29,6 @@
 #include <pebble/graphics/ui/text_layer.h>
 #include <pebble/graphics/ui/window_stack.h>
 #include <pebble/process_state/app_state/app_state.h>
-#include <pebble/services/event_service.h>
 #include <pebble/services/voice/voice.h>
 #include <pebble/syscall/syscall.h>
 #include <pebble/ui/app_window_stack.h>
@@ -65,14 +63,12 @@ static void prv_start_dictation(VoiceUiData *data);
 static void prv_stop_dictation(VoiceUiData *data);
 static void prv_cancel_dictation(VoiceUiData *data);
 static void prv_set_mic_window_state(VoiceUiData *data, VoiceUiState state);
-static void prv_show_retry_text(VoiceUiData *data, PebbleVoiceServiceEvent *event);
+static void prv_show_retry_text(VoiceUiData *data, const VoiceEvent *event);
 static PropertyAnimation *prv_create_int16_prop_anim(int16_t from, int16_t to, uint32_t duration,
                                                      const PropertyAnimationImplementation *impl,
                                                      void *subject);
 static void prv_handle_stop_transition(VoiceUiData *data);
 static void prv_voice_window_push(VoiceUiData *data);
-size_t sys_voice_get_transcription_from_event(PebbleVoiceServiceEvent *e, char *buffer,
-                                              size_t buffer_size);
 
 static WindowStack *prv_get_window_stack(void) {
   if (pebble_task_get_current() == PebbleTask_App) {
@@ -286,7 +282,7 @@ static void prv_handle_ready_error(VoiceUiData *data) {
   }
 }
 
-static void prv_handle_ready_event(VoiceUiData *data, PebbleVoiceServiceEvent *event) {
+static void prv_handle_ready_event(VoiceUiData *data, const VoiceEvent *event) {
   PBL_LOG_DBG("Handling ready event");
 
   switch (event->status) {
@@ -326,11 +322,10 @@ static void prv_handle_ready_event(VoiceUiData *data, PebbleVoiceServiceEvent *e
   }
 }
 
-static char *prv_get_transcription(PebbleVoiceServiceEvent *event, char *buffer, size_t buffer_size,
-                                   size_t *sentence_len) {
+static char *prv_get_transcription(char *buffer, size_t buffer_size, size_t *sentence_len) {
   char *allocated = nullptr;
   if (!buffer) {
-    const size_t len = sys_voice_get_transcription_from_event(event, nullptr, 0);
+    const size_t len = sys_voice_get_transcription(nullptr, 0);
     if (len == 0) {
       return nullptr;
     }
@@ -342,7 +337,7 @@ static char *prv_get_transcription(PebbleVoiceServiceEvent *event, char *buffer,
     buffer_size = len + 1;
   }
 
-  const size_t len = sys_voice_get_transcription_from_event(event, buffer, buffer_size);
+  const size_t len = sys_voice_get_transcription(buffer, buffer_size);
   if (len == 0) {
     applib_free(allocated);
     return nullptr;
@@ -352,16 +347,15 @@ static char *prv_get_transcription(PebbleVoiceServiceEvent *event, char *buffer,
   return buffer;
 }
 
-static bool prv_handle_dictation_success(VoiceUiData *data, PebbleVoiceServiceEvent *event) {
+static bool prv_handle_dictation_success(VoiceUiData *data, const VoiceEvent *event) {
   if (data->buffer_size == 0) {
     // If buffer size is set to 0, the buffer was allocated when the last transcription was received
     applib_free(data->message);
     data->message = nullptr;
   }
-  data->message =
-      prv_get_transcription(event, data->message, data->buffer_size, &data->message_len);
+  data->message = prv_get_transcription(data->message, data->buffer_size, &data->message_len);
   if (data->session_type == VoiceEndpointSessionTypeNLP) {
-    data->timestamp = event->data->timestamp;
+    data->timestamp = sys_voice_get_timestamp();
   }
 
   if (!data->message) {
@@ -395,7 +389,7 @@ static void prv_handle_dictation_error(VoiceUiData *data, VoiceStatus error_stat
   }
 }
 
-static void prv_handle_dictation_result(VoiceUiData *data, PebbleVoiceServiceEvent *event) {
+static void prv_handle_dictation_result(VoiceUiData *data, const VoiceEvent *event) {
   PBL_LOG_DBG("Handling result event");
   data->session_id = VOICE_SESSION_ID_INVALID;
   bool success = false;
@@ -478,8 +472,9 @@ static VoiceUiState prv_get_simple_state(VoiceUiState state) {
   return state_map[state];
 }
 
-static void prv_voice_event_handler(PebbleEvent *e, void *context) {
-  PebbleVoiceServiceEvent *event = (PebbleVoiceServiceEvent *)e;
+static void prv_voice_event_handler(void *datum, void *context) {
+  const VoiceEvent voice_event = voice_event_from_datum(datum);
+  const VoiceEvent *event = &voice_event;
   VoiceUiData *data = context;
 
   VoiceUiState simple_state = prv_get_simple_state(data->state);
@@ -672,7 +667,7 @@ static void prv_show_mic_text(VoiceUiData *data, const char *msg) {
 }
 
 // Show which service the phone is retrying dictation with
-static void prv_show_retry_text(VoiceUiData *data, PebbleVoiceServiceEvent *event) {
+static void prv_show_retry_text(VoiceUiData *data, const VoiceEvent *event) {
   switch (event->service) {
     case VoiceEndpointServiceOnline:
       prv_show_mic_text(data, pbl_i18n_noop("Retrying"));
@@ -1284,12 +1279,12 @@ static void prv_mic_window_load(Window *window) {
     kino_reel_destroy(image);
   }
 
-  data->voice_event_sub = (EventServiceInfo){
-    .type = PEBBLE_VOICE_SERVICE_EVENT,
-    .handler = prv_voice_event_handler,
-    .context = data
+  data->voice_subscriber = (struct pbl_wire_subscriber){
+    .chan = &voice_chan,
+    .fn = prv_voice_event_handler,
+    .context = data,
   };
-  event_service_client_subscribe(&data->voice_event_sub);
+  pbl_wire_subscribe(&data->voice_subscriber);
 
   prv_disable_select_click(data);
 }
@@ -1302,7 +1297,7 @@ static void prv_mic_window_unload(Window *window) {
   layer_deinit(&data->mic_window.mic_dot_layer);
   text_layer_deinit(&data->mic_window.text_layer);
   status_bar_layer_deinit(&data->mic_window.status_bar);
-  event_service_client_unsubscribe(&data->voice_event_sub);
+  pbl_wire_unsubscribe(&data->voice_subscriber);
 }
 
 static void prv_mic_window_disappear(Window *window) {
@@ -1447,35 +1442,4 @@ void voice_window_reset(VoiceWindow *voice_window) {
   voice_window->start_ms = 0;
   voice_window->elapsed_ms = 0;
   voice_window->error_exit_status = DictationSessionStatusSuccess;
-}
-
-// Syscalls
-/////////////////////////////////////////////////////////////////////////////////
-
-PBL_SYSCALL(size_t, sys_voice_get_transcription_from_event, (IN, PebbleVoiceServiceEvent *, e),
-            (VAL, char *, buffer), (VAL, size_t, buffer_size)) {
-  if (from_user) {
-    if (buffer && (buffer_size > 0)) {
-      pbl_syscall_verify_user(buffer, buffer_size);
-    }
-    // `e->data` is a kernel pointer the event service handed to the app along
-    // with the event. The app can rewrite the field in its copy before calling
-    // us, so confirm it still references a buffer the kernel actually allocated
-    // — otherwise an app could aim it at kernel memory and turn the strlen/memcpy
-    // below into an arbitrary kernel read primitive.
-    if (!event_service_is_known_buffer(e->data, PEBBLE_VOICE_SERVICE_EVENT)) {
-      PBL_LOG_ERR("Rejecting voice event with unknown data pointer %p", e->data);
-      pbl_syscall_fail();
-    }
-  }
-
-  if (!buffer || (buffer_size == 0)) {
-    return strlen(e->data->sentence);
-  }
-
-  const size_t len = pbl_utf8_get_size_truncate(e->data->sentence, buffer_size);
-  memcpy(buffer, e->data->sentence, len);
-  buffer[len] = '\0';
-
-  return len;
 }
