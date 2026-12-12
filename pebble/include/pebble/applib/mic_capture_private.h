@@ -3,11 +3,16 @@
 
 #pragma once
 
-#include <pebble/applib/event_service_client.h>
+#include <stdbool.h>
+#include <stdint.h>
+
+#include <pbl/wire/wire.h>
+
 #include <pebble/applib/mic_capture.h>
+#include <pebble/core/pebble_tasks.h>
 
 typedef struct MicCaptureState {
-  EventServiceInfo event_info;
+  struct pbl_wire_subscriber subscriber;
   MicCaptureHandlers handlers;
   void *context;
   uint32_t session;
