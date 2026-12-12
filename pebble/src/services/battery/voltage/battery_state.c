@@ -133,15 +133,7 @@ static void prv_update_done_charging(void) {
   battery_curve_set_full_voltage(s_last_battery_state.voltage - BATTERY_FULL_FUDGE_AMOUNT);
 }
 
-static void battery_state_put_change_event(PreciseBatteryChargeState state) {
-  PebbleEvent e = {
-    .type = PEBBLE_BATTERY_STATE_CHANGE_EVENT,
-    .battery_state = {
-      .new_state = state,
-    },
-  };
-  event_put(&e);
-}
+OBSERVERS_DEFINE(battery_state_observers);
 
 void battery_state_reset_filter(void) {
   uint16_t mv;
@@ -243,7 +235,7 @@ static void prv_update_state(void *force_update) {
 
   if (forced || likely_stable || s_last_battery_state.percent <= ALWAYS_UPDATE_THRESHOLD ||
       charging || state_changed) {
-    battery_state_put_change_event(prv_get_precise_charge_state(&s_last_battery_state));
+    observers_notify(&battery_state_observers, nullptr);
   }
 }
 
@@ -304,6 +296,10 @@ PreciseBatteryChargeState prv_get_precise_charge_state(const BatteryState *state
 
 PBL_SYSCALL(BatteryChargeState, sys_battery_get_charge_state) {
   return battery_get_charge_state();
+}
+
+PreciseBatteryChargeState battery_get_precise_charge_state(void) {
+  return prv_get_precise_charge_state(&s_last_battery_state);
 }
 
 BatteryChargeState battery_get_charge_state(void) {

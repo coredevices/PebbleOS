@@ -132,7 +132,6 @@ static bool launcher_is_popup_event(PebbleEvent *e) {
     case PEBBLE_SYS_NOTIFICATION_EVENT:
     case PEBBLE_ALARM_CLOCK_EVENT:
     case PEBBLE_BATTERY_CONNECTION_EVENT:
-    case PEBBLE_BATTERY_STATE_CHANGE_EVENT:
       return true;
     default:
       return false;
@@ -312,13 +311,6 @@ static PBL_NOINLINE void prv_minimal_event_handler(PebbleEvent *e) {
 #endif
       return;
     }
-
-    case PEBBLE_BATTERY_STATE_CHANGE_EVENT:
-      battery_monitor_handle_state_change_event(e->battery_state.new_state);
-#ifdef CONFIG_SENSOR_MAG
-      ecompass_handle_battery_state_change_event(e->battery_state.new_state);
-#endif
-      return;
 
     case PEBBLE_RENDER_READY_EVENT:
       compositor_app_render_ready();

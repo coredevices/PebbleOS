@@ -15,6 +15,7 @@
 #include <pbl/logging/logging.h>
 
 #include <pebble/services/activity/activity.h>
+#include <pebble/services/battery/battery_state.h>
 #ifdef CONFIG_SERVICE_ACTIVITY
 #include <pebble/services/activity/health_permission.h>
 #endif
@@ -637,11 +638,10 @@ static bool prv_event_put(HRMSubscriberState *state, PebbleHRMEvent *event) {
   return success;
 }
 
-PBL_T_STATIC void prv_charger_event_cb(PebbleEvent *e, void *context) {
-  const PebbleBatteryStateChangeEvent *evt = &e->battery_state;
+PBL_T_STATIC void prv_charger_event_cb(void *data, void *context) {
   pbl_mutex_lock(&s_manager_state.lock, PBL_FOREVER);
   {
-    s_manager_state.enabled_charging_state = !evt->new_state.is_plugged;
+    s_manager_state.enabled_charging_state = !battery_get_precise_charge_state().is_plugged;
   }
   pbl_mutex_unlock(&s_manager_state.lock);
 
@@ -812,16 +812,16 @@ void hrm_manager_init(void) {
   s_manager_state = (struct HRMManagerState){
     .update_enable_timer = PBL_DELAYED_WORK_INITIALIZER(prv_update_enable_timer_cb),
     .enabled_charging_state = !battery_is_usb_connected(),
-    .charger_subscription = (EventServiceInfo){
-      .type = PEBBLE_BATTERY_STATE_CHANGE_EVENT,
-      .handler = prv_charger_event_cb,
+    .charger_observer = {
+      .observers = &battery_state_observers,
+      .fn = prv_charger_event_cb,
     },
   };
   pbl_mutex_init(&s_manager_state.lock);
   pbl_mutex_init(&s_manager_state.accel_data_lock);
   circular_buffer_init(&s_manager_state.sys_work_event_buffer,
                        s_manager_state.sys_work_event_storage, EVENT_STORAGE_SIZE);
-  event_service_client_subscribe(&s_manager_state.charger_subscription);
+  observer_add(&s_manager_state.charger_observer);
 }
 
 HRMSessionRef hrm_manager_subscribe_with_callback(AppInstallId app_id, uint32_t update_interval_s,

@@ -68,7 +68,6 @@ typedef enum {
   PEBBLE_PHONE_EVENT,
   PEBBLE_ALARM_CLOCK_EVENT,
   PEBBLE_BT_STATE_EVENT,
-  PEBBLE_BATTERY_STATE_CHANGE_EVENT,
   PEBBLE_CALLBACK_EVENT,
   PEBBLE_SUBSCRIPTION_EVENT,
   PEBBLE_APP_WILL_CHANGE_FOCUS_EVENT,
@@ -241,10 +240,6 @@ typedef struct PBL_PACKED {
   bool airplane;
   bool enabled;
 } PebbleBluetoothStateEvent;
-
-typedef struct PBL_PACKED { // 1 bytes
-  PreciseBatteryChargeState new_state;
-} PebbleBatteryStateChangeEvent;
 
 typedef struct PBL_PACKED { // 1 byte
   bool is_connected;
@@ -588,7 +583,6 @@ typedef struct PBL_PACKED PBL_ALIGNED(sizeof(void *)) {
     PebbleButtonEvent button;
     PebbleSysNotificationEvent sys_notification;
     // TODO: kill these old events
-    PebbleBatteryStateChangeEvent battery_state;
     PebbleBatteryConnectionEvent battery_connection;
     PebbleTickEvent clock_tick;
     PebbleAccelTapEvent accel_tap;

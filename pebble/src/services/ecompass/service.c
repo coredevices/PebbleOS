@@ -12,6 +12,8 @@
 #include <pebble/applib/accel_service.h>
 #include <pebble/applib/compass_service.h>
 #include <pebble/core/event_loop.h>
+#include <pebble/observers/observers.h>
+#include <pebble/services/battery/battery_state.h>
 #include <pebble/services/ecompass.h>
 #include <pebble/services/event_service.h>
 #include <pebble/syscall/syscall.h>
@@ -285,8 +287,18 @@ void ecompass_handle_battery_state_change_event(PreciseBatteryChargeState new_st
   }
 }
 
+static void prv_battery_state_changed(void *data, void *context) {
+  ecompass_handle_battery_state_change_event(battery_get_precise_charge_state());
+}
+
+static struct observer s_battery_state_observer = {
+  .observers = &battery_state_observers,
+  .fn = prv_battery_state_changed,
+};
+
 void ecompass_service_init(void) {
   s_service_init = true;
+  observer_add(&s_battery_state_observer);
   pbl_wallclock_work_init(&s_cb_info, prv_calibration_time_expired_cb);
 
   int ret = pbl_sensor_set_listener(MAG, &s_mag_listener);

@@ -15,6 +15,7 @@
 
 #include <pebble/applib/event_service_client.h>
 #include <pebble/core/events.h>
+#include <pebble/observers/observers.h>
 #include <pebble/process_management/app_install_types.h>
 #include <pebble/services/hrm/hrm_activity_scene.h>
 #include <pebble/services/time.h>
@@ -155,7 +156,7 @@ struct HRMManagerState {
   HRMAccelData accel_data;
 
   /** Battery state subscription, to track the charger. */
-  EventServiceInfo charger_subscription;
+  struct observer charger_observer;
 
   /** Timer checking due, expired, and unserved subscriptions. */
   struct pbl_delayed_work update_enable_timer;

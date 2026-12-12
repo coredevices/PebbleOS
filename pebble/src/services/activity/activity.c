@@ -31,6 +31,7 @@
 #include <pebble/services/activity/health_permission.h>
 #include <pebble/services/alarms/alarm.h>
 #include <pebble/services/battery/battery_charger.h>
+#include <pebble/services/battery/battery_state.h>
 #include <pebble/services/blob_db/health_db.h>
 #include <pebble/services/hrm/hrm_manager_private.h>
 #include <pebble/services/protobuf_log/protobuf_log.h>
@@ -1127,11 +1128,10 @@ static void prv_handle_activity_enabled_change(void) {
   pbl_sys_work_call(prv_set_enable_cb, nullptr);
 }
 
-static void prv_charger_event_cb(PebbleEvent *e, void *context) {
-  const PebbleBatteryStateChangeEvent *evt = &e->battery_state;
+static void prv_charger_event_cb(void *data, void *context) {
   pbl_mutex_lock(&s_activity_state.mutex, PBL_FOREVER);
   {
-    s_activity_state.enabled_charging_state = !evt->new_state.is_plugged;
+    s_activity_state.enabled_charging_state = !battery_get_precise_charge_state().is_plugged;
   }
   pbl_mutex_unlock(&s_activity_state.mutex);
   prv_handle_activity_enabled_change();
@@ -1270,11 +1270,11 @@ bool activity_init(void) {
   activity_insights_init(utc_now);
 
   // Set up charger subscription and check right now if charger is connected
-  s_activity_state.charger_subscription = (EventServiceInfo){
-    .type = PEBBLE_BATTERY_STATE_CHANGE_EVENT,
-    .handler = prv_charger_event_cb,
+  s_activity_state.charger_observer = (struct observer){
+    .observers = &battery_state_observers,
+    .fn = prv_charger_event_cb,
   };
-  event_service_client_subscribe(&s_activity_state.charger_subscription);
+  observer_add(&s_activity_state.charger_observer);
   s_activity_state.enabled_charging_state = !battery_is_usb_connected();
 
   return true;

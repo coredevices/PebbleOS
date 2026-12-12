@@ -105,12 +105,16 @@ static void prv_standby_timer_trigger(void) {
   stub_pebble_tasks_set_current(task);
 }
 
+void observers_notify(struct observers *observers, void *data) {
+  if (observers == &battery_state_observers) {
+    battery_monitor_handle_state_change_event(battery_get_precise_charge_state());
+  }
+}
+
 void event_put(PebbleEvent *event) {
   s_last_event_put = *event;
 
-  if (event->type == PEBBLE_BATTERY_STATE_CHANGE_EVENT) {
-    battery_monitor_handle_state_change_event(event->battery_state.new_state);
-  } else if (event->type == PEBBLE_BATTERY_CONNECTION_EVENT) {
+  if (event->type == PEBBLE_BATTERY_CONNECTION_EVENT) {
     battery_state_handle_connection_event(event->battery_connection.is_connected);
     periodic_timer_trigger(1);
   }

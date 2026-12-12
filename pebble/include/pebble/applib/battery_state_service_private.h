@@ -4,12 +4,12 @@
 #pragma once
 
 #include <pebble/applib/battery_state_service.h>
-#include <pebble/applib/event_service_client.h>
+#include <pebble/observers/observers.h>
 
 typedef struct BatteryStateServiceState {
   BatteryStateHandler handler;
 
-  EventServiceInfo bss_info;
+  struct observer observer;
 } BatteryStateServiceState;
 
 void battery_state_service_state_init(BatteryStateServiceState *state);

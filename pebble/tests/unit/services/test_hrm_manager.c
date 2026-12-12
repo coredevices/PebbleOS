@@ -18,6 +18,7 @@
 #include <fake_sys_work.h>
 #include <fake_work.h>
 #include <pbl_test.h>
+#include <pebble/services/battery/battery_state.h>
 #include <pebble/services/hrm/hrm_manager.h>
 #include <pebble/services/hrm/hrm_manager_private.h>
 #include <pebble/services/hrm/hrm_ppg.h>
@@ -32,7 +33,7 @@ extern void prv_read_event_from_buffer_and_consume(CircularBuffer *buffer, Pebbl
 extern uint32_t prv_num_sys_work_events_queued(void);
 extern struct pbl_delayed_work *prv_get_timer(void);
 extern bool prv_can_turn_sensor_on(void);
-extern void prv_charger_event_cb(PebbleEvent *e);
+extern void prv_charger_event_cb(void *data, void *context);
 extern uint32_t prv_get_dropped_events_count(void);
 extern HRMFeature prv_select_active_path(HRMFeature wanted);
 
@@ -205,12 +206,15 @@ static void prv_fake_hrm_2_cb(PebbleHRMEvent *event, void *context) {
   s_cb_events_2[s_num_cb_events_2++] = *event;
 }
 
+static bool s_is_plugged;
+
+PreciseBatteryChargeState battery_get_precise_charge_state(void) {
+  return (PreciseBatteryChargeState){.is_plugged = s_is_plugged};
+}
+
 static void prv_put_battery_state_change_event(bool is_plugged_in) {
-  PebbleEvent e = {
-    .type = PEBBLE_BATTERY_STATE_CHANGE_EVENT,
-    .battery_state.new_state.is_plugged = is_plugged_in,
-  };
-  event_put(&e);
+  s_is_plugged = is_plugged_in;
+  prv_charger_event_cb(nullptr, nullptr);
 }
 
 // -----------------------------------------------------------------------------
@@ -1012,8 +1016,6 @@ PBL_TEST(hrm_manager, update_interval) {
 }
 
 PBL_TEST(hrm_manager, can_turn_sensor_on) {
-  fake_event_set_callback(prv_charger_event_cb);
-
   pbl_test_assert(prv_can_turn_sensor_on());
 
   // Add a subscription so we have a reason to turn the sensor on (if the conditions are right)
@@ -1280,7 +1282,6 @@ PBL_TEST(hrm_manager, serve_timeout_from_tick_zero) {
 }
 
 PBL_TEST(hrm_manager, stale_timeout_obeys_gates_and_restart_gets_full_window) {
-  fake_event_set_callback(prv_charger_event_cb);
   HRMSessionRef session_ref = sys_hrm_manager_app_subscribe(1, 600, 0, HRMFeature_BPM);
   fake_sys_work_callbacks_invoke_pending();
   for (int gate = 0; gate < 3; ++gate) {
