@@ -63,9 +63,19 @@ static struct pbl_wire_subscriber s_battery_state_subscriber = {
   .fn = prv_battery_state_changed,
 };
 
+static void prv_dnd_changed(void *data, void *context) {
+  notification_window_handle_dnd_event((bool)(uintptr_t)data);
+}
+
+static struct pbl_wire_subscriber s_dnd_subscriber = {
+  .chan = &do_not_disturb_chan,
+  .fn = prv_dnd_changed,
+};
+
 void shell_event_loop_init(void) {
   shell_prefs_init();
   pbl_wire_subscribe(&s_battery_state_subscriber);
+  pbl_wire_subscribe(&s_dnd_subscriber);
   dark_mode_updater_init();
   prv_maybe_run_settings_dbs_compaction_migration();
   notification_window_service_init();
@@ -124,10 +134,6 @@ void shell_event_loop_handle_event(PebbleEvent *e) {
       }
       return;
     }
-
-    case PEBBLE_DO_NOT_DISTURB_EVENT:
-      notification_window_handle_dnd_event(&e->do_not_disturb);
-      return;
 
     case PEBBLE_REMINDER_EVENT:
       // This handles incoming Reminders

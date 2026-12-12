@@ -20,3 +20,5 @@ void PBL_WEAK do_not_disturb_toggle_manually_enabled(ManualDNDFirstUseSource sou
 
 void PBL_WEAK do_not_disturb_handle_pref_synced(void) {
 }
+
+PBL_WEAK struct pbl_wire_channel do_not_disturb_chan;
