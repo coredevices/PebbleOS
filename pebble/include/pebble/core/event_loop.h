@@ -3,11 +3,22 @@
 
 #pragma once
 
+#include <pbl/kernel/work.h>
+
 #include <pebble/core/events.h>
 
-//! Run @p callback with @p data on Main, after what was posted to Main before. Make sure that
-//! data points to memory that lives past the point of calling this function.
-void main_work_call(CallbackEventCallback callback, void *data);
+//! Work queue of the Main task, which also handles the events posted to it
+extern struct pbl_workq main_workq;
+
+//! Run @p fn with @p data on Main, after what was posted to Main before. Resets the system if
+//! Main cannot take it in time.
+void main_work_call(CallbackEventCallback fn, void *data);
+
+//! Like main_work_call(), but returns false at once if Main has no room
+bool main_work_try_call(CallbackEventCallback fn, void *data);
+
+//! Handle an event posted to Main
+void main_handle_event(PebbleEvent *e);
 
 bool launcher_task_is_current_task(void);
 

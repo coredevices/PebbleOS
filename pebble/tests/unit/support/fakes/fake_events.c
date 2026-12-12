@@ -41,8 +41,12 @@ void fake_event_set_try_put_fails(bool fails) {
   s_try_put_fails = fails;
 }
 
-struct pbl_msgq *event_kernel_to_kernel_event_queue(void) {
-  return nullptr;
+bool event_try_put(PebbleEvent *event) {
+  if (s_try_put_fails) {
+    return false;
+  }
+  event_put(event);
+  return true;
 }
 
 void event_queue_cleanup_and_reset(struct pbl_msgq *queue) {

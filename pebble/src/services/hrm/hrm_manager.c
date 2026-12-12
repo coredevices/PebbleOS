@@ -624,7 +624,13 @@ static bool prv_event_put(HRMSubscriberState *state, PebbleHRMEvent *event) {
   }
 #endif
   bool success;
-  if (state->queue) {
+  if (state->task == PebbleTask_Main) {
+    PebbleEvent e = {
+      .type = PEBBLE_HRM_EVENT,
+      .hrm = *event,
+    };
+    success = event_try_put(&e);
+  } else if (state->queue) {
     PebbleEvent e = {
       .type = PEBBLE_HRM_EVENT,
       .hrm = *event,
@@ -864,7 +870,7 @@ HRMSessionRef hrm_manager_subscribe_with_callback(AppInstallId app_id, uint32_t 
     .session_ref = session_ref,
     .app_id = app_id,
     .task = current_task,
-    .queue = pebble_task_get_to_queue(current_task),
+    .queue = (current_task == PebbleTask_Main) ? nullptr : pebble_task_get_to_queue(current_task),
     .callback_handler = callback,
     .callback_context = context,
     .update_interval_s = update_interval_s,

@@ -16,7 +16,11 @@
 #include <pebble/services/event_service.h>
 #include <pebble/syscall/syscall.h>
 
-static void prv_put_event_from_process(PebbleTask task, PebbleEvent *event) {
+static void prv_post_to_main(PebbleTask task, PebbleEvent *event) {
+  if (task == PebbleTask_Main) {
+    event_put(event);
+    return;
+  }
   if (!event_try_put_from_process(task, event)) {
     PBL_LOG_WRN("%s: From app queue is full! Dropped %p! Killing App",
                 (task == PebbleTask_App ? "App" : "Worker"), event);
@@ -81,7 +85,7 @@ PBL_SYSCALL(void, sys_send_pebble_event_to_kernel, (IN, PebbleEvent *, event)) {
   }
 
   if (task == PebbleTask_App || task == PebbleTask_Worker) {
-    prv_put_event_from_process(task, event);
+    prv_post_to_main(task, event);
   } else {
     event_put(event);
   }
@@ -182,8 +186,8 @@ PBL_SYSCALL(void, sys_event_service_client_subscribe,
   } else if (task == PebbleTask_Worker) {
     event_queue = worker_manager_get_task_context()->to_process_event_queue;
   } else if (task == PebbleTask_Main) {
-    // The event service always runs from Main
-    event_queue = event_kernel_to_kernel_event_queue();
+    // The event service runs on Main and handles Main's events inline
+    event_queue = nullptr;
   } else {
     pbl_panic();
   }
@@ -202,7 +206,7 @@ PBL_SYSCALL(void, sys_event_service_client_subscribe,
     // The client is also Main, just subscribe immediately without putting an event
     event_service_subscribe_from_main(&event.subscription);
   } else {
-    prv_put_event_from_process(task, &event);
+    prv_post_to_main(task, &event);
   }
 }
 
@@ -270,5 +274,5 @@ PBL_SYSCALL(void, sys_event_service_client_unsubscribe, (VAL, EventServiceInfo *
       .event_type = handler->type,
     },
   };
-  prv_put_event_from_process(task, &event);
+  prv_post_to_main(task, &event);
 }

@@ -68,10 +68,6 @@ bool event_service_filter(ListNode *node, void *tp) {
   return false;
 }
 
-struct pbl_msgq *event_kernel_to_kernel_event_queue(void) {
-  return nullptr;
-}
-
 void event_service_subscribe_from_main(PebbleSubscriptionEvent *subscription) {
 }
 

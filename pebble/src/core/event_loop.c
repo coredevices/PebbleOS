@@ -10,10 +10,8 @@
 #include <pbl/analytics/analytics.h>
 #include <pbl/console/console.h>
 #include <pbl/cron/cron.h>
-#include <pbl/kernel/irq.h>
 #include <pbl/kernel/time.h>
 #include <pbl/kernel/work.h>
-#include <pbl/mcu/fpu.h>
 #include <pbl/task_wdt/task_wdt.h>
 
 #include <pebble/applib/app_launch_reason.h>
@@ -85,20 +83,7 @@ static uint64_t s_back_quickpress_last = 0;
 static int s_back_quickpress_count = 0;
 #endif
 
-void main_work_call(void (*callback)(void *data), void *data) {
-  PebbleEvent event = {
-    .type = PEBBLE_CALLBACK_EVENT,
-    .callback = {
-      .callback = callback,
-      .data = data,
-    },
-  };
-  if (pbl_in_isr()) {
-    event_put_isr(&event);
-  } else {
-    event_put(&event);
-  }
-}
+PBL_WORKQ_DEFINE(main_workq);
 
 bool launcher_task_is_current_task(void) {
   return (pebble_task_get_current() == PebbleTask_Main);
@@ -679,32 +664,39 @@ static PBL_NOINLINE void prv_launcher_main_loop_init(void) {
 #endif
 }
 
+void main_handle_event(PebbleEvent *e) {
+  const PebbleTaskBitset main_task_bit = (1 << PebbleTask_Main);
+  const bool is_not_masked_out_from_main = !(e->task_mask & main_task_bit);
+  if (is_not_masked_out_from_main) {
+    prv_handle_event(e);
+  }
+
+  event_service_handle_event(e);
+
+  event_cleanup(e);
+}
+
+static void prv_main_workq_wait(struct pbl_workq *q, bool waiting) {
+  pbl_task_wdt_set_waiting(waiting);
+}
+
+static void prv_main_workq_done(struct pbl_workq *q) {
+  event_loop_upkeep();
+}
+
+static const struct pbl_workq_ops s_main_workq_ops = {
+  .wait = prv_main_workq_wait,
+  .done = prv_main_workq_done,
+};
+
 void launcher_main_loop(void) {
   PBL_LOG_INFO("Starting Launcher");
 
   prv_launcher_main_loop_init();
 
-  while (1) {
-    // We make this PebbleEvent static to save stack space
-    static PebbleEvent e;
-    pbl_task_wdt_set_waiting(true);
-    const bool taken = event_take_timeout(&e, PBL_FOREVER);
-    pbl_task_wdt_set_waiting(false);
-    if (taken) {
-      const PebbleTaskBitset main_task_bit = (1 << PebbleTask_Main);
-      const bool is_not_masked_out_from_main = !(e.task_mask & main_task_bit);
-      if (is_not_masked_out_from_main) {
-        prv_handle_event(&e);
-      }
-
-      event_service_handle_event(&e);
-
-      event_cleanup(&e);
-
-      mcu_fpu_cleanup();
-      event_loop_upkeep();
-    }
-  }
+  pbl_workq_set_ops(&main_workq, &s_main_workq_ops);
+  events_start();
+  pbl_workq_thread(&main_workq);
 
   unreachable();
 }

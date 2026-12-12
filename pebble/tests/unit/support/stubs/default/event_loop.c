@@ -8,3 +8,8 @@
 PBL_WEAK void main_work_call(CallbackEventCallback callback, void *data) {
   callback(data);
 }
+
+PBL_WEAK bool main_work_try_call(CallbackEventCallback callback, void *data) {
+  callback(data);
+  return true;
+}

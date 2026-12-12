@@ -105,7 +105,7 @@ static void prv_data(int16_t *samples, size_t count, void *unused) {
     .type = PEBBLE_MIC_CAPTURE_EVENT,
     .mic_capture = {.type = MicCaptureEventData, .session = session},
   };
-  if (!event_try_put_from_process(pebble_task_get_current(), &event)) {
+  if (!event_try_put(&event)) {
     pbl_mutex_lock(&s_lock, PBL_FOREVER);
     if (s_state.session == session)
       s_state.event_pending = false;

@@ -91,12 +91,12 @@ file:
 breakpoint `N` stop only when `EXPR` is true, `info breakpoints` lists
 them and `delete` removes them all. GDB reports the stop with the function
 and its arguments, and the line about to run, e.g. on
-`event_put`:
+`main_work_call`:
 
 ```
-Breakpoint 1, event_put (event=event@entry=0x2000960c <s_sys_high_stack+1292>)
-    at ./pebble/src/core/events.c:222
-222	  uintptr_t saved_lr = (uintptr_t)PBL_RETURN_ADDRESS(0);
+Breakpoint 1, main_work_call (fn=0x12098151 <prv_evented_timer_event_callback>, data=0x3)
+    at ./pebble/src/core/events.c:260
+260	  uintptr_t saved_lr = (uintptr_t)PBL_RETURN_ADDRESS(0);
 ```
 
 ## Inspect a stop
@@ -105,11 +105,10 @@ Breakpoint 1, event_put (event=event@entry=0x2000960c <s_sys_high_stack+1292>)
 frames:
 
 ```
-(gdb) bt 4
-#0  event_put (event=event@entry=0x2000960c <s_sys_high_stack+1292>) at ./pebble/src/core/events.c:222
-#1  0x12154dce in main_work_call (callback=<optimized out>, data=<optimized out>) at ./pebble/src/core/event_loop.c:95
-#2  0x120982b0 in prv_work (work=work@entry=0x2002bc60) at ./pebble/src/services/evented_timer/service.c:152
-#3  0x1206cb86 in pbl_workq_thread (arg=<optimized out>) at ./kernel/work.c:121
+(gdb) bt 3
+#0  main_work_call (fn=0x12098151 <prv_evented_timer_event_callback>, data=0x3) at ./pebble/src/core/events.c:260
+#1  0x120982b0 in prv_work (work=work@entry=0x2002bc60) at ./pebble/src/services/evented_timer/service.c:189
+#2  0x1206cb86 in pbl_workq_thread (arg=<optimized out>) at ./kernel/work.c:164
 (More stack frames follow...)
 ```
 
@@ -118,8 +117,8 @@ show its arguments and variables. `print` evaluates any C expression,
 following pointers and calling firmware functions:
 
 ```
-(gdb) print event->type
-$1 = PEBBLE_CALLBACK_EVENT
+(gdb) print fn
+$1 = (CallbackEventCallback) 0x12098151 <prv_evented_timer_event_callback>
 (gdb) print pbl_cur->name
 $2 = "SysWorkqHigh\000\000\000"
 ```

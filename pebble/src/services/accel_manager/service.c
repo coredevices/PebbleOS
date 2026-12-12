@@ -23,6 +23,7 @@
 #include <pbl/util/list.h>
 #include <pbl/util/math.h>
 
+#include <pebble/core/event_loop.h>
 #include <pebble/core/events.h>
 #include <pebble/services/event_service.h>
 #include <pebble/services/imu/units.h>
@@ -200,9 +201,12 @@ static void prv_double_tap_remove_subscriber_cb(PebbleTask task) {
 
 static bool prv_call_data_callback(AccelManagerState *state) {
   switch (state->task) {
+    case PebbleTask_Main:
+      // Note: These calls may fail if the queue is full but when a new sample
+      // becomes available from the driver, we will retry anyway
+      return main_work_try_call(state->data_cb_handler, state->data_cb_context);
     case PebbleTask_App:
-    case PebbleTask_Worker:
-    case PebbleTask_Main: {
+    case PebbleTask_Worker: {
       PebbleEvent event = {
         .type = PEBBLE_CALLBACK_EVENT,
         .callback = {
@@ -210,10 +214,7 @@ static bool prv_call_data_callback(AccelManagerState *state) {
           .data = state->data_cb_context,
         },
       };
-
       struct pbl_msgq *queue = pebble_task_get_to_queue(state->task);
-      // Note: This call may fail if the queue is full but when a new sample
-      // becomes available from the driver, we will retry anyway
       return pbl_msgq_put(queue, &event, PBL_NO_WAIT) == 0;
     }
     case PebbleTask_SysWorkq:

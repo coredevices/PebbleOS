@@ -52,7 +52,8 @@ struct pbl_thread *pebble_task_get_thread(PebbleTask task);
 
 void pebble_task_suspend(PebbleTask task);
 
-//! @return The queue handle to send events to the given task.
+//! @return The queue to send events to a process (App or Worker), NULL for SysWorkq. Main
+//! takes events with event_put() and calls with main_work_call().
 struct pbl_msgq *pebble_task_get_to_queue(PebbleTask task);
 
 #ifdef CONFIG_USERSPACE

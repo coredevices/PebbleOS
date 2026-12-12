@@ -30,8 +30,9 @@ only include root in the firmware's tree, next to the build directory for
 generated headers. Headers private to a directory stay next to
 its sources and are included by relative path.
 
-Its main thread runs the event loop: services and drivers post events to
-it, and it forwards what concerns the app to the app's own thread. Only one
+Its main thread serves a work queue, `main_workq`: services and drivers post
+events and function calls to it, which run in the order they were posted,
+and it forwards what concerns the app to the app's own thread. Only one
 app and one worker run at a time.
 
 It builds in two variants: **normal**, the full firmware, and **recovery

@@ -9,6 +9,7 @@
 #include <pbl/drivers/power/battery.h>
 #include <pbl/kernel/compiler.h>
 #include <pbl/kernel/msgq.h>
+#include <pbl/kernel/work.h>
 #include <pbl/pp/protocol.h>
 
 #include <pebble/applib/accel_service.h>
@@ -729,14 +730,21 @@ static_assert(sizeof(PebbleEvent) <= 12, "PebbleEvent grew; check the event unio
 
 void events_init(void);
 
+//! Start handling the events processes post, once main_workq is served
+void events_start(void);
+
+//! Post an event to Main. Resets the system if Main cannot take it in time.
 void event_put(PebbleEvent *event);
 void event_put_isr(PebbleEvent *event);
+
+//! Like event_put(), but returns false at once if Main has no room
+bool event_try_put(PebbleEvent *event);
+
+//! Post an event to Main from a process, through its own queue
 void event_put_from_process(PebbleTask task, PebbleEvent *event);
 
-//! Like event_put_from_app but it's allowed to fail.
+//! Like event_put_from_process(), but returns false instead of resetting
 bool event_try_put_from_process(PebbleTask task, PebbleEvent *event);
-
-bool event_take_timeout(PebbleEvent *event, pbl_timeout_t timeout);
 
 //! Return the allocated buffer within an event, if applicable
 void *event_get_buffer(PebbleEvent *event);
@@ -747,18 +755,13 @@ void event_clear_buffer(PebbleEvent *event);
 //! De-initialize an event, freeing the allocated buffer if necessary
 void event_deinit(PebbleEvent *event);
 
-//! Call to clean up after an event that has been dequeued using event_take.
+//! Call to clean up after an event has been handled
 void event_cleanup(PebbleEvent *event);
 
 void event_reset_from_process_queue(PebbleTask task);
 
-//! Get the queue for messaging to the kernel from the given task
+//! Get the queue a process posts its events to Main through
 struct pbl_msgq *event_get_to_kernel_queue(PebbleTask task);
-
-struct pbl_msgq *event_kernel_to_kernel_event_queue(void);
-
-//! Number of free slots in the queue Main uses to post events to itself
-uint32_t event_kernel_to_kernel_num_free(void);
 
 //! Call to reset a queue and free all memory associated w/ the events it contains
 void event_queue_cleanup_and_reset(struct pbl_msgq *queue);

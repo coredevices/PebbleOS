@@ -263,9 +263,6 @@ PBL_ANALYTICS_COLLECTOR_DEFINE(prv_collect_task_cpu_stats);
 struct pbl_msgq *pebble_task_get_to_queue(PebbleTask task) {
   struct pbl_msgq *queue;
   switch (task) {
-    case PebbleTask_Main:
-      queue = event_get_to_kernel_queue(pebble_task_get_current());
-      break;
     case PebbleTask_Worker:
       queue = worker_manager_get_task_context()->to_process_event_queue;
       break;

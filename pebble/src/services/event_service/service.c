@@ -26,6 +26,8 @@ PBL_LOG_MODULE_DEFINE(service_event_service, CONFIG_SERVICE_EVENT_SERVICE_LOG_LE
 
 typedef struct {
   int num_subscribers;
+  PebbleTaskBitset subscribed;
+  // Queue of each subscribed process; Main handles the events inline
   struct pbl_msgq *subscribers[NumPebbleTask];
   EventServiceAddSubscriberCallback add_subscriber_callback;
   EventServiceRemoveSubscriberCallback remove_subscriber_callback;
@@ -63,6 +65,10 @@ static EventServiceEntry *s_event_services[PEBBLE_NUM_EVENTS];
 
 static unsigned int s_dropped_events;
 
+static bool prv_is_subscribed(const EventServiceEntry *service, PebbleTask task) {
+  return service->subscribed & (1 << task);
+}
+
 static void prv_event_service_unsubscribe(PebbleSubscriptionEvent *subscription) {
   EventServiceEntry *service = s_event_services[subscription->event_type];
 
@@ -72,7 +78,7 @@ static void prv_event_service_unsubscribe(PebbleSubscriptionEvent *subscription)
     return;
   }
 
-  if (service->subscribers[subscription->task] == nullptr) {
+  if (!prv_is_subscribed(service, subscription->task)) {
     // not subscribed
     PBL_LOG_WRN("Attempted to unsubscribe from %d, not subscribed", subscription->event_type);
     return;
@@ -80,6 +86,7 @@ static void prv_event_service_unsubscribe(PebbleSubscriptionEvent *subscription)
 
   PBL_ASSERTN(service->num_subscribers > 0);
   --service->num_subscribers;
+  service->subscribed &= ~(PebbleTaskBitset)(1 << subscription->task);
   service->subscribers[subscription->task] = nullptr;
   if (service->remove_subscriber_callback != nullptr) {
     service->remove_subscriber_callback(subscription->task);
@@ -95,7 +102,7 @@ static void prv_event_service_subscribe(PebbleSubscriptionEvent *subscription) {
     service = s_event_services[subscription->event_type];
   }
 
-  if (service->subscribers[subscription->task]) {
+  if (prv_is_subscribed(service, subscription->task)) {
     // already subscribed ?
     PBL_LOG_DBG("already subscribed");
     return;
@@ -105,6 +112,7 @@ static void prv_event_service_subscribe(PebbleSubscriptionEvent *subscription) {
     service->add_subscriber_callback(subscription->task);
   }
 
+  service->subscribed |= (PebbleTaskBitset)(1 << subscription->task);
   service->subscribers[subscription->task] = subscription->event_queue;
   ++service->num_subscribers;
 }
@@ -145,7 +153,7 @@ void event_service_clear_process_subscriptions(PebbleTask task) {
     if ((service = s_event_services[i]) == nullptr) {
       continue;
     }
-    if (service->subscribers[task] == nullptr) {
+    if (!prv_is_subscribed(service, task)) {
       continue;
     }
 
@@ -199,7 +207,7 @@ static bool prv_steal_buffer(void *buf, EventServiceEntry *service, PebbleEvent 
   uint16_t intents_pending = 0;
 
   for (int i = 0; i < NumPebbleTask; i++) {
-    if (!prv_task_is_masked_out(e, i) && service->subscribers[i]) {
+    if (!prv_task_is_masked_out(e, i) && prv_is_subscribed(service, i)) {
       const PebbleTaskBitset task_bit = (1 << i);
       intents_pending |= task_bit;
     }
@@ -282,7 +290,7 @@ void event_service_handle_event(PebbleEvent *e) {
 
   PebbleTask cur_task = pebble_task_get_current();
   for (unsigned i = 0; i < NumPebbleTask; i++) {
-    if (!prv_task_is_masked_out(e, i) && service->subscribers[i]) {
+    if (!prv_task_is_masked_out(e, i) && prv_is_subscribed(service, i)) {
       if (i == cur_task) {
         // We will handle this inline, but that has to happen after we copy it into the queues
         // because handling it inline could modify the event
@@ -314,7 +322,7 @@ void event_service_handle_event(PebbleEvent *e) {
     }
   }
 
-  if (!prv_task_is_masked_out(e, cur_task) && service->subscribers[cur_task]) {
+  if (!prv_task_is_masked_out(e, cur_task) && prv_is_subscribed(service, cur_task)) {
     // we are on the current task, so we just tell the client to handle it inline
     event_service_client_handle_event(e);
   }
