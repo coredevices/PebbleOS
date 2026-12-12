@@ -16,6 +16,8 @@
 
 static PBL_MUTEX_DEFINE(s_mutex);
 
+PBL_WIRE_CHANNEL_DEFINE(prefs_chan);
+
 static bool s_is_24h_style;
 
 static Uuid s_default_watchface = UUID_INVALID_INIT;
