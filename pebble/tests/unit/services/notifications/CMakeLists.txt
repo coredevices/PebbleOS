@@ -7,6 +7,11 @@ pebble_unit_test(test_alerts_preferences
     pebble/src/services/notifications/alerts_preferences.c
 )
 
+pebble_unit_test(test_notifications
+  SOURCES
+    pebble/src/services/notifications/notifications.c
+)
+
 pebble_unit_test(test_notification_storage
   MODULES pfs timeline_item time rand
   SOURCES
@@ -73,10 +78,4 @@ pebble_unit_test(test_ancs
     pebble/src/services/notifications/ancs/ancs_filtering.c
     pebble/src/services/notifications/ancs/ancs_phone_call.c
   INCLUDES third_party/nimble/mynewt-nimble/nimble/host/include
-)
-
-pebble_unit_test(test_notifications
-  SOURCES
-    pebble/src/services/notifications/notifications.c
-    pebble/tests/unit/support/fakes/fake_events.c
 )

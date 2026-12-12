@@ -26,7 +26,6 @@
 #include <pebble/popups/notifications/notification_window.h>
 #include <pebble/process_state/app_state/app_state.h>
 #include <pebble/services/blob_db/reminder_db.h>
-#include <pebble/services/event_service.h>
 #include <pebble/services/evented_timer.h>
 #include <pebble/services/notifications/action_chaining_window.h>
 #include <pebble/services/notifications/alerts_preferences.h>
@@ -65,7 +64,7 @@ typedef struct {
 } VoiceResponseData;
 
 typedef struct ActionResultData {
-  EventServiceInfo event_service_info;
+  struct pbl_wire_subscriber notification_subscriber;
   ActionMenu *action_menu;
   ProgressWindow *progress_window; //!< For showing progress of long requests
   VoiceResponseData *voice_data;
@@ -177,7 +176,7 @@ static void prv_cleanup_action_result(ActionResultData *data, bool succeeded) {
   applib_free(data->dialog.message);
   data->dialog.message = nullptr;
 
-  event_service_client_unsubscribe(&data->event_service_info);
+  pbl_wire_unsubscribe(&data->notification_subscriber);
   prv_cancel_response_timer(data);
   applib_free(data);
 }
@@ -323,14 +322,15 @@ static void prv_handle_success_fail_response(ActionResultData *data, AttributeLi
 
 typedef struct {
   TimelineItem *item;
-  void *event_ref;
+  //! Holds the action result, whose action group the chaining window shows
+  PebbleSysNotificationEvent event;
   bool standalone_action;
 } ChainingWindowCBData;
 
 static void prv_cleanup_chaining_action_menu(void *context) {
   ChainingWindowCBData *data = context;
   timeline_item_destroy(data->item);
-  event_service_free_claimed_buffer(data->event_ref);
+  notifications_put_event(&data->event);
   applib_free(data);
 }
 
@@ -352,12 +352,15 @@ static void prv_invoke_chaining_action(Window *chaining_window, TimelineItemActi
   timeline_invoke_action(data->chaining_data.notif, action, nullptr);
 }
 
-static void prv_handle_chaining_response(ActionResultData *data, PebbleEvent *event) {
-  PebbleSysNotificationActionResult *action_result = event->sys_notification.action_result;
+//! Takes the reference to the action result of the event
+static void prv_handle_chaining_response(ActionResultData *data,
+                                         PebbleSysNotificationEvent *event) {
+  PebbleSysNotificationActionResult *action_result = event->action_result;
 
   TimelineItem *item = timeline_item_copy(data->chaining_data.notif);
   if (!item) {
     PBL_LOG_WRN("No notification in chaining data");
+    notifications_put_event(event);
     prv_cleanup_action_result(data, false /* succeeded */);
     return;
   }
@@ -365,14 +368,14 @@ static void prv_handle_chaining_response(ActionResultData *data, PebbleEvent *ev
   ChainingWindowCBData *cb_data = applib_malloc(sizeof(ChainingWindowCBData));
   if (!cb_data) {
     timeline_item_destroy(item);
+    notifications_put_event(event);
     prv_cleanup_action_result(data, false /* succeeded */);
     return;
   }
   *cb_data = (ChainingWindowCBData){
     .item = item,
-    // Claim the buffer so it doesn't get automatically free'd.
-    // The action group needs to stick around
-    .event_ref = event_service_claim_buffer(event),
+    // Takes the reference to the action result: the action group needs to stick around
+    .event = *event,
     .standalone_action = data->standalone_action,
   };
 
@@ -425,18 +428,23 @@ static void prv_handle_do_response_response(ActionResultData *data) {
   prv_cleanup_action_result(data, true /* succeeded */);
 }
 
-static void prv_action_handle_response(PebbleEvent *e, void *context) {
+static void prv_action_handle_response(void *notification, void *context) {
   ActionResultData *data = (ActionResultData *)context;
 
-  if (e->sys_notification.type != NotificationActionResult) {
+  if (notifications_get_event_type(notification) != NotificationActionResult) {
     // Not what we want
     return;
   }
 
-  PebbleSysNotificationActionResult *action_result = e->sys_notification.action_result;
+  PebbleSysNotificationEvent event;
+  if (!notifications_get_event(notification, &event)) {
+    return;
+  }
+  PebbleSysNotificationActionResult *action_result = event.action_result;
 
   if (action_result == nullptr ||
       (data->response.ignore_failures && action_result->type != ActionResultTypeSuccess)) {
+    notifications_put_event(&event);
     const bool success = false;
     prv_cleanup_action_result(data, success);
     return;
@@ -448,7 +456,7 @@ static void prv_action_handle_response(PebbleEvent *e, void *context) {
                (uint8_t)action_result->type);
 
   // Each action result can only service one response event
-  event_service_client_unsubscribe(&data->event_service_info);
+  pbl_wire_unsubscribe(&data->notification_subscriber);
 
   switch (action_result->type) {
     case ActionResultTypeSuccess:
@@ -482,8 +490,8 @@ static void prv_action_handle_response(PebbleEvent *e, void *context) {
       break;
     }
     case ActionResultTypeChaining:
-      prv_handle_chaining_response(data, e);
-      break;
+      prv_handle_chaining_response(data, &event);
+      return;
     case ActionResultTypeDoResponse:
       prv_handle_do_response_response(data);
       break;
@@ -492,16 +500,17 @@ static void prv_action_handle_response(PebbleEvent *e, void *context) {
       PBL_LOG_WRN("Unknown Action Response");
       break;
   }
+  notifications_put_event(&event);
 }
 
 static void prv_subscribe_to_action_results_and_timeouts(ActionResultData *data,
                                                          bool ignore_failures) {
-  data->event_service_info = (EventServiceInfo){
-    .type = PEBBLE_SYS_NOTIFICATION_EVENT,
-    .handler = prv_action_handle_response,
+  data->notification_subscriber = (struct pbl_wire_subscriber){
+    .chan = &notification_chan,
+    .fn = prv_action_handle_response,
     .context = data,
   };
-  event_service_client_subscribe(&data->event_service_info);
+  pbl_wire_subscribe(&data->notification_subscriber);
 
   data->response.ignore_failures = ignore_failures;
   const unsigned show_progress_timeout_ms = 1 * PBL_MSEC_PER_SEC;

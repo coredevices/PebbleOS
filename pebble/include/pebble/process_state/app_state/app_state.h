@@ -17,6 +17,7 @@
 #include <pebble/applib/compass_service_private.h>
 #include <pebble/applib/connection_service_private.h>
 #include <pebble/applib/dark_mode_service_private.h>
+#include <pebble/applib/event_service_client.h>
 #include <pebble/applib/graphics/gtypes.h>
 #include <pebble/applib/health_service_private.h>
 #include <pebble/applib/mic_capture_private.h>

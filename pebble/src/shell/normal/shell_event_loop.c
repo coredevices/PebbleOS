@@ -68,6 +68,24 @@ static struct pbl_wire_subscriber s_battery_state_subscriber = {
   .fn = prv_battery_state_changed,
 };
 
+static void prv_notification_changed(void *data, void *context) {
+  if (launcher_popups_are_blocked()) {
+    return;
+  }
+  PebbleSysNotificationEvent event;
+  if (!notifications_get_event(data, &event)) {
+    return;
+  }
+  // This handles incoming Notifications and actions on Notifications and Reminders
+  notification_window_handle_notification(&event);
+  notifications_put_event(&event);
+}
+
+static struct pbl_wire_subscriber s_notification_subscriber = {
+  .chan = &notification_chan,
+  .fn = prv_notification_changed,
+};
+
 static void prv_alarm_went_off(void *data, void *context) {
   if (!launcher_popups_are_blocked()) {
     stationary_wake_up();
@@ -191,6 +209,7 @@ void shell_event_loop_init(void) {
   shell_prefs_init();
   pbl_wire_subscribe(&s_battery_state_subscriber);
   pbl_wire_subscribe(&s_alarm_subscriber);
+  pbl_wire_subscribe(&s_notification_subscriber);
   pbl_wire_subscribe(&s_calendar_subscriber);
   pbl_wire_subscribe(&s_timeline_peek_subscriber);
   pbl_wire_subscribe(&s_blob_db_subscriber);
@@ -225,11 +244,6 @@ void shell_event_loop_handle_event(PebbleEvent *e) {
       } else {
         app_idle_timeout_pause();
       }
-      return;
-
-    case PEBBLE_SYS_NOTIFICATION_EVENT:
-      // This handles incoming Notifications and actions on Notifications and Reminders
-      notification_window_handle_notification(&e->sys_notification);
       return;
 
       return;
