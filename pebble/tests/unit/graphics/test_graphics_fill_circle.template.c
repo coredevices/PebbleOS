@@ -2,7 +2,7 @@
 /* SPDX-License-Identifier: Apache-2.0 */
 
 #include <pebble/applib/graphics/graphics.h>
-#include <applib/graphics/graphics_circle.h>
+#include <graphics_circle.h>
 #include <pebble/applib/graphics/framebuffer.h>
 #include <pbl/util/trig.h>
 
