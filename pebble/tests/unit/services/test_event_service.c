@@ -191,7 +191,7 @@ PBL_TEST(event_service, unsubscribe_invalid) {
 }
 
 PBL_TEST(event_service, no_service_no_delivery) {
-  PebbleEvent e = {.type = PEBBLE_ACCEL_SHAKE_EVENT};
+  PebbleEvent e = {.type = PEBBLE_PROCESS_DEINIT_EVENT};
   event_service_handle_event(&e);
   pbl_test_assert_eq(event_service_client_handle_event_fake.call_count, 0);
 }

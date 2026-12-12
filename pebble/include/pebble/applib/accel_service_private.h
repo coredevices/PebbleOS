@@ -4,9 +4,10 @@
 #pragma once
 
 #include <pbl/logging/logging.h>
+#include <pbl/wire/wire.h>
 
 #include <pebble/applib/accel_service.h>
-#include <pebble/applib/event_service_client.h>
+#include <pebble/core/pebble_tasks.h>
 
 typedef struct AccelServiceState {
   // Configuration for our data callback subscription to the accel manager
@@ -26,9 +27,9 @@ typedef struct AccelServiceState {
   AccelRawDataHandler raw_data_handler;
   AccelRawDataHandler__deprecated raw_data_handler_deprecated;
 
-  // Configuration for our other types of events
-  EventServiceInfo accel_shake_info;
-  EventServiceInfo accel_double_tap_info;
+  // Subscribers for our other types of events
+  struct pbl_wire_subscriber shake_subscriber;
+  struct pbl_wire_subscriber double_tap_subscriber;
 
   uint64_t prev_timestamp_ms;
 } AccelServiceState;

@@ -39,8 +39,6 @@
 
 typedef enum {
   PEBBLE_NULL_EVENT = 0,
-  PEBBLE_ACCEL_SHAKE_EVENT,
-  PEBBLE_ACCEL_DOUBLE_TAP_EVENT,
   PEBBLE_BUTTON_DOWN_EVENT,
   PEBBLE_BUTTON_UP_EVENT,
   //! From kernel to app, ask the app to render itself
@@ -109,11 +107,6 @@ typedef struct PBL_PACKED { // 5 bytes
   int32_t magnetic_heading;
   uint8_t calib_status;
 } PebbleCompassDataEvent;
-
-typedef struct PBL_PACKED { // 5 bytes
-  IMUCoordinateAxis axis;
-  int32_t direction;
-} PebbleAccelTapEvent;
 
 typedef struct PBL_PACKED { // 8 bytes
   uint32_t alarm_time; //!< Needs to be converted to 'struct pbl_tm' in the event service handler
@@ -319,7 +312,6 @@ typedef struct PBL_PACKED PBL_ALIGNED(sizeof(void *)) {
     PebbleButtonEvent button;
     PebbleSysNotificationEvent sys_notification;
     // TODO: kill these old events
-    PebbleAccelTapEvent accel_tap;
     PebbleCompassDataEvent compass_data;
     PebbleAlarmClockEvent alarm_clock;
     PebbleCallbackEvent app_outbox_msg;
