@@ -3,20 +3,20 @@
 
 pebble_unit_test(test_app_message_receiver
   SOURCES
-    pebble/applib/app_inbox.c
-    pebble/applib/app_message/app_message_receiver.c
-    pebble/services/app_message/app_message_receiver.c
-    pebble/services/app_inbox_service/service.c
+    pebble/src/applib/app_inbox.c
+    pebble/src/applib/app_message/app_message_receiver.c
+    pebble/src/services/app_message/app_message_receiver.c
+    pebble/src/services/app_inbox_service/service.c
   OVERRIDES applib_malloc
 )
 
 pebble_unit_test(test_app_message_sender
   SOURCES
-    pebble/services/app_message/app_message_sender.c
+    pebble/src/services/app_message/app_message_sender.c
     subsys/pp/send_queue.c
 )
 
 pebble_unit_test(test_app_session_capabilities
   SOURCES
-    pebble/services/app_session/capabilities.c
+    pebble/src/services/app_session/capabilities.c
 )

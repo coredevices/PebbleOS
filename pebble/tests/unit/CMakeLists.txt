@@ -19,7 +19,7 @@ list(PREPEND PBL_TEST_INCLUDES_TAIL
 )
 list(APPEND PBL_TEST_INCLUDES_TAIL
   pebble/include
-  pebble
+  pebble/src
   ${CMAKE_BINARY_DIR}/pebble/services/protobuf_log/proto
   third_party/nanopb/nanopb
   third_party/tinymt/TinyMT/tinymt
@@ -176,7 +176,7 @@ set(PEBBLE_TEST_PLATFORMS emery gabbro flint)
 
 include(nanopb)
 add_subdirectory(${PBL_BASE}/third_party/nanopb ${CMAKE_BINARY_DIR}/third_party/nanopb)
-add_subdirectory(${PBL_BASE}/pebble/services/protobuf_log/proto
+add_subdirectory(${PBL_BASE}/pebble/src/services/protobuf_log/proto
                  ${CMAKE_BINARY_DIR}/pebble/services/protobuf_log/proto)
 add_subdirectory(${PBL_BASE}/third_party/speex ${CMAKE_BINARY_DIR}/third_party/speex)
 add_subdirectory(${PBL_BASE}/pebble/tools/pdc2png ${CMAKE_BINARY_DIR}/tools/pdc2png)
@@ -294,77 +294,77 @@ add_subdirectory(ui)
 pebble_unit_test(test_pebble_asserts
   MODULES rand
   SOURCES
-    pebble/applib/graphics/gtypes.c
+    pebble/src/applib/graphics/gtypes.c
 )
 
 pebble_unit_test(test_codepoint
   SOURCES
-    pebble/applib/fonts/codepoint.c
+    pebble/src/applib/fonts/codepoint.c
 )
 
 pebble_unit_test(test_char_iterator
   MODULES text
   SOURCES
-    pebble/applib/graphics/framebuffer.c
-    pebble/applib/graphics/gtypes.c
+    pebble/src/applib/graphics/framebuffer.c
+    pebble/src/applib/graphics/gtypes.c
     pebble/tests/unit/support/fakes/fake_gbitmap_png.c
 )
 
 pebble_unit_test(test_word_iterator
   MODULES text
   SOURCES
-    pebble/applib/graphics/framebuffer.c
-    pebble/applib/graphics/gtypes.c
+    pebble/src/applib/graphics/framebuffer.c
+    pebble/src/applib/graphics/gtypes.c
     pebble/tests/unit/support/fakes/fake_gbitmap_png.c
 )
 
 pebble_unit_test(test_launcher_app_message
   MODULES rand
   SOURCES
-    pebble/process_management/launcher_app_message.c
-    pebble/applib/dict.c
+    pebble/src/process_management/launcher_app_message.c
+    pebble/src/applib/dict.c
     tests/unit/support/fakes/fake_session.c
 )
 
 pebble_unit_test(test_line_layout
   MODULES text
   SOURCES
-    pebble/applib/graphics/framebuffer.c
-    pebble/applib/graphics/gtypes.c
+    pebble/src/applib/graphics/framebuffer.c
+    pebble/src/applib/graphics/gtypes.c
     pebble/tests/unit/support/fakes/fake_gbitmap_png.c
 )
 
 pebble_unit_test(test_alarm
   MODULES settings timeline_item time rand
   SOURCES
-    pebble/services/alarms/alarm.c
-    pebble/services/alarms/alarm_pin.c
+    pebble/src/services/alarms/alarm.c
+    pebble/src/services/alarms/alarm_pin.c
     subsys/cron/cron.c
-    pebble/services/blob_db/timeline_item_storage.c
+    pebble/src/services/blob_db/timeline_item_storage.c
   DEFINES CAPABILITY_HAS_HEALTH_TRACKING=0
 )
 
 pebble_unit_test(test_alarm_smart
   MODULES settings timeline_item time
   SOURCES
-    pebble/services/alarms/alarm.c
-    pebble/services/alarms/alarm_pin.c
+    pebble/src/services/alarms/alarm.c
+    pebble/src/services/alarms/alarm_pin.c
     third_party/tinymt/TinyMT/tinymt/tinymt32.c
     subsys/cron/cron.c
-    pebble/services/blob_db/timeline_item_storage.c
+    pebble/src/services/blob_db/timeline_item_storage.c
     pebble/tests/unit/support/fakes/fake_clock.c
     tests/unit/support/fakes/fake_rtc.c
     pebble/tests/unit/support/fakes/fake_tz_storage.c
-    pebble/applib/pbl_std/strftime.c
-    pebble/applib/pbl_std/timelocal.c
+    pebble/src/applib/pbl_std/strftime.c
+    pebble/src/applib/pbl_std/timelocal.c
   DEFINES CAPABILITY_HAS_HEALTH_TRACKING=1
 )
 
 pebble_unit_test(test_battery_monitor
   SOURCES
-    pebble/services/battery/voltage/battery_state.c
-    pebble/services/battery/voltage/battery_curve.c
-    pebble/services/battery/battery_monitor.c
+    pebble/src/services/battery/voltage/battery_state.c
+    pebble/src/services/battery/voltage/battery_curve.c
+    pebble/src/services/battery/battery_monitor.c
     pebble/tests/unit/support/fakes/fake_battery.c
     tests/unit/support/fakes/fake_rtc.c
     pebble/tests/unit/support/fakes/fake_tz_storage.c
@@ -374,8 +374,8 @@ pebble_unit_test(test_battery_monitor
 pebble_unit_test(test_alerts
   MODULES settings
   SOURCES
-    pebble/services/notifications/alerts_preferences.c
-    pebble/services/notifications/alerts.c
+    pebble/src/services/notifications/alerts_preferences.c
+    pebble/src/services/notifications/alerts.c
     pebble/tests/unit/support/fakes/fake_battery.c
     tests/unit/support/fakes/fake_rtc.c
     pebble/tests/unit/support/fakes/fake_tz_storage.c
@@ -385,37 +385,37 @@ pebble_unit_test(test_tick)
 
 pebble_unit_test(test_heap
   SOURCES
-    pebble/applib/app_heap_util.c
+    pebble/src/applib/app_heap_util.c
     kernel/heap.c
 )
 
 pebble_unit_test(test_data_logging
   MODULES pfs rand
   SOURCES
-    pebble/services/data_logging/dls_main.c
-    pebble/services/data_logging/dls_list.c
-    pebble/services/data_logging/dls_storage.c
-    pebble/services/data_logging/dls_endpoint.c
-    pebble/services/data_logging/dls_syscalls.c
+    pebble/src/services/data_logging/dls_main.c
+    pebble/src/services/data_logging/dls_list.c
+    pebble/src/services/data_logging/dls_storage.c
+    pebble/src/services/data_logging/dls_endpoint.c
+    pebble/src/services/data_logging/dls_syscalls.c
     tests/unit/support/fakes/fake_session.c
     tests/unit/support/fakes/fake_rtc.c
     pebble/tests/unit/support/fakes/fake_tz_storage.c
-    pebble/applib/data_logging.c
+    pebble/src/applib/data_logging.c
     kernel/timezone.c
-    pebble/services/clock/time.c
+    pebble/src/services/clock/time.c
 )
 
 pebble_unit_test(test_app_manager
   MODULES rand
   SOURCES
-    pebble/applib/app_exit_reason.c
-    pebble/applib/platform.c
-    pebble/process_management/process_manager.c
-    pebble/process_management/pebble_process_info.c
-    pebble/process_management/app_manager.c
-    pebble/process_management/pebble_process_md.c
-    pebble/process_management/process_runtime.c
-    pebble/process_management/process_regions.c
+    pebble/src/applib/app_exit_reason.c
+    pebble/src/applib/platform.c
+    pebble/src/process_management/process_manager.c
+    pebble/src/process_management/pebble_process_info.c
+    pebble/src/process_management/app_manager.c
+    pebble/src/process_management/pebble_process_md.c
+    pebble/src/process_management/process_runtime.c
+    pebble/src/process_management/process_regions.c
     kernel/heap.c
     kernel/mpu_region.c
     tests/unit/support/fakes/fake_rtc.c
@@ -424,9 +424,9 @@ pebble_unit_test(test_app_manager
 
 pebble_unit_test(test_process_manager
   SOURCES
-    pebble/applib/platform.c
-    pebble/process_management/pebble_process_info.c
-    pebble/process_management/process_manager.c
+    pebble/src/applib/platform.c
+    pebble/src/process_management/pebble_process_info.c
+    pebble/src/process_management/process_manager.c
 )
 
 pebble_unit_test(test_syscall_define
@@ -435,27 +435,27 @@ pebble_unit_test(test_syscall_define
 
 pebble_unit_test(test_pebble_app_info
   SOURCES
-    pebble/process_management/pebble_process_info.c
+    pebble/src/process_management/pebble_process_info.c
 )
 
 pebble_unit_test(test_pebble_process_md
   SOURCES
-    pebble/process_management/pebble_process_info.c
-    pebble/process_management/pebble_process_md.c
+    pebble/src/process_management/pebble_process_info.c
+    pebble/src/process_management/pebble_process_md.c
   PLATFORMS emery flint gabbro
 )
 
 pebble_unit_test(test_phone_formatting
   SOURCES
-    pebble/popups/phone_formatting.c
+    pebble/src/popups/phone_formatting.c
 )
 
 pebble_unit_test(test_timeline_api
   MODULES settings timeline_item time rand
   SOURCES
-    pebble/services/blob_db/pin_db.c
-    pebble/services/blob_db/timeline_item_storage.c
-    pebble/services/timeline/timeline.c
+    pebble/src/services/blob_db/pin_db.c
+    pebble/src/services/blob_db/timeline_item_storage.c
+    pebble/src/services/timeline/timeline.c
     tests/unit/support/fakes/fake_rtc.c
     pebble/tests/unit/support/fakes/fake_tz_storage.c
     pebble/tests/unit/support/stubs/stubs_blob_db.c
@@ -464,12 +464,12 @@ pebble_unit_test(test_timeline_api
 pebble_unit_test(test_app_run_state
   MODULES rand
   SOURCES
-    pebble/process_management/app_run_state.c
+    pebble/src/process_management/app_run_state.c
 )
 
 pebble_unit_test(test_app_throttle
   SOURCES
-    pebble/process_management/app_throttle.c
+    pebble/src/process_management/app_throttle.c
   DEFINES CONFIG_TASK_WDT_TIMEOUT_MS=5000
 )
 
@@ -477,9 +477,9 @@ pebble_unit_test(test_text_layout_8_bit
   SOURCE test_text_layout.c
   MODULES graphics text
   SOURCES
-    pebble/applib/graphics/8_bit/framebuffer.c
-    pebble/applib/graphics/gtransform.c
-    pebble/applib/graphics/8_bit/bitblt_private.c
+    pebble/src/applib/graphics/8_bit/framebuffer.c
+    pebble/src/applib/graphics/gtransform.c
+    pebble/src/applib/graphics/8_bit/bitblt_private.c
     pebble/tests/unit/support/fakes/fake_gbitmap_png.c
   PLATFORMS emery
   DEFINES USE_DISPLAY_PERIMETER_ON_FONT_LAYOUT=1
@@ -487,19 +487,19 @@ pebble_unit_test(test_text_layout_8_bit
 
 pebble_unit_test(test_getting_started_button_combo
   SOURCES
-    pebble/apps/prf/recovery_first_use/getting_started_button_combo.c
+    pebble/src/apps/prf/recovery_first_use/getting_started_button_combo.c
   DEFINES CONFIG_MFG_MODE
 )
 
 pebble_unit_test(test_event_syscalls
   SOURCES
-    pebble/syscall/event_syscalls.c
+    pebble/src/syscall/event_syscalls.c
   DEFINES UNITTEST_WITH_SYSCALL_PRIVILEGES=1
 )
 
 pebble_unit_test(test_qemu_serial
   SOURCES
-    pebble/debug/qemu/serial_util.c
+    pebble/src/debug/qemu/serial_util.c
     tests/unit/support/fakes/fake_rtc.c
     pebble/tests/unit/support/fakes/fake_tz_storage.c
 )

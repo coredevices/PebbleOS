@@ -4,20 +4,20 @@
 pebble_unit_test(test_activity
   MODULES settings time
   SOURCES
-    pebble/applib/health_service.c
-    pebble/services/activity/activity.c
-    pebble/services/activity/activity_metrics.c
-    pebble/services/activity/activity_sessions.c
-    pebble/services/activity/activity_calculators.c
-    pebble/services/activity/hr_util.c
-    pebble/shell/normal/prefs.c
+    pebble/src/applib/health_service.c
+    pebble/src/services/activity/activity.c
+    pebble/src/services/activity/activity_metrics.c
+    pebble/src/services/activity/activity_sessions.c
+    pebble/src/services/activity/activity_calculators.c
+    pebble/src/services/activity/hr_util.c
+    pebble/src/shell/normal/prefs.c
     pebble/tests/unit/support/stubs/stubs_system_resource.c
     pebble/tests/unit/support/fakes/fake_accel_service.c
     pebble/tests/unit/support/fakes/fake_events.c
     tests/unit/support/fakes/fake_rtc.c
     pebble/tests/unit/support/fakes/fake_tz_storage.c
-    pebble/applib/pbl_std/strftime.c
-    pebble/applib/pbl_std/timelocal.c
+    pebble/src/applib/pbl_std/strftime.c
+    pebble/src/applib/pbl_std/timelocal.c
   DEFINES
     CAPABILITY_HAS_HEALTH_TRACKING=1
     CONFIG_ALS_BITS=12
@@ -31,17 +31,17 @@ pebble_unit_test(test_activity
 pebble_unit_test(test_activity_insights
   MODULES time rand
   SOURCES
-    pebble/services/activity/activity_insights.c
-    pebble/services/activity/insights_settings.c
-    pebble/services/timeline/attribute.c
-    pebble/services/timeline/metricgroup.c
+    pebble/src/services/activity/activity_insights.c
+    pebble/src/services/activity/insights_settings.c
+    pebble/src/services/timeline/attribute.c
+    pebble/src/services/timeline/metricgroup.c
     pebble/tests/unit/support/fakes/fake_clock.c
     pebble/tests/unit/support/fakes/fake_settings.c
     pebble/tests/unit/support/fakes/fake_kernel_services_notifications.c
     tests/unit/support/fakes/fake_rtc.c
     pebble/tests/unit/support/fakes/fake_tz_storage.c
-    pebble/applib/pbl_std/strftime.c
-    pebble/applib/pbl_std/timelocal.c
+    pebble/src/applib/pbl_std/strftime.c
+    pebble/src/applib/pbl_std/timelocal.c
   DEFINES CONFIG_SERVICE_HRM
 )
 
@@ -61,7 +61,7 @@ pebble_unit_test(test_kraepelin_algorithm
 pebble_unit_test(test_activity_algorithm_kraepelin
   MODULES settings time
   SOURCES
-    pebble/services/activity/kraepelin/activity_algorithm_kraepelin.c
+    pebble/src/services/activity/kraepelin/activity_algorithm_kraepelin.c
     pebble/tests/unit/support/fakes/fake_accel_service.c
     pebble/tests/unit/support/fakes/fake_events.c
     tests/unit/support/fakes/fake_rtc.c
@@ -77,19 +77,19 @@ pebble_unit_test(test_activity_algorithm_kraepelin
 
 pebble_unit_test(test_health_util
   SOURCES
-    pebble/services/activity/health_util.c
+    pebble/src/services/activity/health_util.c
 )
 
 pebble_unit_test(test_hr_util
   SOURCES
-    pebble/services/activity/hr_util.c
+    pebble/src/services/activity/hr_util.c
 )
 
 pebble_unit_test(test_workout_service
   SOURCES
-    pebble/services/activity/activity_calculators.c
-    pebble/services/activity/hr_util.c
-    pebble/services/activity/workout_service.c
+    pebble/src/services/activity/activity_calculators.c
+    pebble/src/services/activity/hr_util.c
+    pebble/src/services/activity/workout_service.c
     pebble/tests/unit/support/fakes/fake_events.c
     tests/unit/support/fakes/fake_rtc.c
     pebble/tests/unit/support/fakes/fake_tz_storage.c
@@ -98,13 +98,13 @@ pebble_unit_test(test_workout_service
 
 pebble_unit_test(test_activity_calculators
   SOURCES
-    pebble/services/activity/activity_calculators.c
+    pebble/src/services/activity/activity_calculators.c
 )
 
 pebble_unit_test(test_health_permission
   SOURCES
-    pebble/services/activity/health_permission.c
-    pebble/services/blob_db/app_db.c
+    pebble/src/services/activity/health_permission.c
+    pebble/src/services/blob_db/app_db.c
     pebble/tests/unit/support/fakes/fake_settings.c
   DEFINES CONFIG_SERVICE_ACTIVITY
 )

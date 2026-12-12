@@ -13,7 +13,7 @@ set(OVERRIDES "${CMAKE_CURRENT_BINARY_DIR}/overrides")
 file(MAKE_DIRECTORY "${DIST}" "${OVERRIDES}/core" "${OVERRIDES}/resource")
 
 # The browser does not use events; its time ABI differs from the watch's.
-set(EVENTS_HEADER "${PEBBLEOS_ROOT}/pebble/core/events.h")
+set(EVENTS_HEADER "${PEBBLEOS_ROOT}/pebble/src/core/events.h")
 set_property(DIRECTORY APPEND PROPERTY CMAKE_CONFIGURE_DEPENDS "${EVENTS_HEADER}")
 file(READ "${EVENTS_HEADER}" events)
 string(REPLACE "#if __SIZEOF_POINTER__ == 4"
@@ -24,27 +24,27 @@ file(CONFIGURE OUTPUT "${OVERRIDES}/resource/resource_ids.auto.h"
 
 add_executable(pebble_renderer
   renderer.c
-  "${PEBBLEOS_ROOT}/pebble/applib/graphics/8_bit/framebuffer.c"
-  "${PEBBLEOS_ROOT}/pebble/applib/graphics/framebuffer.c"
-  "${PEBBLEOS_ROOT}/pebble/applib/graphics/gcolor_definitions.c"
-  "${PEBBLEOS_ROOT}/pebble/applib/graphics/gtypes.c"
-  "${PEBBLEOS_ROOT}/pebble/applib/graphics/gbitmap.c"
-  "${PEBBLEOS_ROOT}/pebble/applib/graphics/graphics.c"
-  "${PEBBLEOS_ROOT}/pebble/applib/graphics/gtransform.c"
-  "${PEBBLEOS_ROOT}/pebble/applib/graphics/bitblt.c"
-  "${PEBBLEOS_ROOT}/pebble/applib/graphics/8_bit/bitblt_private.c"
-  "${PEBBLEOS_ROOT}/pebble/applib/graphics/text_render.c"
+  "${PEBBLEOS_ROOT}/pebble/src/applib/graphics/8_bit/framebuffer.c"
+  "${PEBBLEOS_ROOT}/pebble/src/applib/graphics/framebuffer.c"
+  "${PEBBLEOS_ROOT}/pebble/src/applib/graphics/gcolor_definitions.c"
+  "${PEBBLEOS_ROOT}/pebble/src/applib/graphics/gtypes.c"
+  "${PEBBLEOS_ROOT}/pebble/src/applib/graphics/gbitmap.c"
+  "${PEBBLEOS_ROOT}/pebble/src/applib/graphics/graphics.c"
+  "${PEBBLEOS_ROOT}/pebble/src/applib/graphics/gtransform.c"
+  "${PEBBLEOS_ROOT}/pebble/src/applib/graphics/bitblt.c"
+  "${PEBBLEOS_ROOT}/pebble/src/applib/graphics/8_bit/bitblt_private.c"
+  "${PEBBLEOS_ROOT}/pebble/src/applib/graphics/text_render.c"
   "${PEBBLEOS_ROOT}/lib/util/utf8_string.c"
-  "${PEBBLEOS_ROOT}/pebble/applib/graphics/text_layout.c"
+  "${PEBBLEOS_ROOT}/pebble/src/applib/graphics/text_layout.c"
   "${PEBBLEOS_ROOT}/lib/util/bidi.c"
   "${PEBBLEOS_ROOT}/lib/util/arabic_shaping.c"
-  "${PEBBLEOS_ROOT}/pebble/applib/graphics/perimeter.c"
-  "${PEBBLEOS_ROOT}/pebble/applib/graphics/text_resources.c"
-  "${PEBBLEOS_ROOT}/pebble/applib/graphics/graphics_private.c"
-  "${PEBBLEOS_ROOT}/pebble/applib/graphics/graphics_private_raw.c"
-  "${PEBBLEOS_ROOT}/pebble/applib/graphics/graphics_circle.c"
-  "${PEBBLEOS_ROOT}/pebble/applib/graphics/graphics_line.c"
-  "${PEBBLEOS_ROOT}/pebble/applib/fonts/codepoint.c"
+  "${PEBBLEOS_ROOT}/pebble/src/applib/graphics/perimeter.c"
+  "${PEBBLEOS_ROOT}/pebble/src/applib/graphics/text_resources.c"
+  "${PEBBLEOS_ROOT}/pebble/src/applib/graphics/graphics_private.c"
+  "${PEBBLEOS_ROOT}/pebble/src/applib/graphics/graphics_private_raw.c"
+  "${PEBBLEOS_ROOT}/pebble/src/applib/graphics/graphics_circle.c"
+  "${PEBBLEOS_ROOT}/pebble/src/applib/graphics/graphics_line.c"
+  "${PEBBLEOS_ROOT}/pebble/src/applib/fonts/codepoint.c"
   "${PEBBLEOS_ROOT}/lib/util/keyed_circular_cache.c"
   "${PEBBLEOS_ROOT}/lib/util/math.c"
   "${PEBBLEOS_ROOT}/lib/util/trig.c"
@@ -82,7 +82,7 @@ target_include_directories(pebble_renderer PRIVATE
   "${PEBBLEOS_ROOT}/kernel/arch/posix/include"
   "${PEBBLEOS_ROOT}/subsys"
   "${PEBBLEOS_ROOT}/pebble/include"
-  "${PEBBLEOS_ROOT}/pebble"
+  "${PEBBLEOS_ROOT}/pebble/src"
   "${PEBBLEOS_ROOT}/third_party/upng/upng"
   "${PEBBLEOS_ROOT}/pebble/tests/unit/support/fixtures"
 )

@@ -4,11 +4,11 @@
 pebble_unit_test(test_protobuf_log
   MODULES time
   SOURCES
-    pebble/services/protobuf_log/protobuf_log.c
-    pebble/services/protobuf_log/protobuf_log_hr.c
-    pebble/services/protobuf_log/protobuf_log_activity_sessions.c
-    pebble/services/protobuf_log/protobuf_log_test.c
-    pebble/services/protobuf_log/protobuf_log_util.c
+    pebble/src/services/protobuf_log/protobuf_log.c
+    pebble/src/services/protobuf_log/protobuf_log_hr.c
+    pebble/src/services/protobuf_log/protobuf_log_activity_sessions.c
+    pebble/src/services/protobuf_log/protobuf_log_test.c
+    pebble/src/services/protobuf_log/protobuf_log_util.c
     tests/unit/support/fakes/fake_rtc.c
     pebble/tests/unit/support/fakes/fake_tz_storage.c
     pebble/tests/unit/services/protobuf_log/protobuf_log_test_helpers.c

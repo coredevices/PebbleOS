@@ -17,17 +17,17 @@ add_custom_target(pbl_timezone_fixture DEPENDS ${timezone_fixture})
 
 pebble_unit_test(test_analytics_data_logging
   SOURCES
-    pebble/services/data_logging/analytics.c
+    pebble/src/services/data_logging/analytics.c
 )
 
 pebble_unit_test(test_language_pack_protocol
-  SOURCES pebble/services/language_pack/protocol.c
+  SOURCES pebble/src/services/language_pack/protocol.c
 )
 
 pebble_unit_test(test_put_bytes
   SOURCES
-    pebble/services/put_bytes/put_bytes.c
-    pebble/services/put_bytes/put_bytes_storage.c
+    pebble/src/services/put_bytes/put_bytes.c
+    pebble/src/services/put_bytes/put_bytes_storage.c
     tests/unit/support/fakes/fake_session.c
     pebble/tests/unit/support/fakes/fake_events.c
     pebble/tests/unit/support/fakes/fake_put_bytes_storage_mem.c
@@ -40,7 +40,7 @@ pebble_unit_test(test_put_bytes
 
 pebble_unit_test(test_get_bytes
   SOURCES
-    pebble/services/get_bytes/get_bytes.c
+    pebble/src/services/get_bytes/get_bytes.c
     tests/unit/support/fakes/fake_session.c
     pebble/tests/unit/support/fakes/fake_events.c
     tests/unit/support/fakes/fake_rtc.c
@@ -52,7 +52,7 @@ pebble_unit_test(test_language_pack
   MODULES resources
   SOURCES
     subsys/i18n/i18n.c
-    pebble/services/language_pack/language_pack.c
+    pebble/src/services/language_pack/language_pack.c
     pebble/tests/unit/support/fakes/fake_bootbit.c
     tests/unit/support/fakes/fake_rtc.c
     pebble/tests/unit/support/fakes/fake_tz_storage.c
@@ -60,20 +60,20 @@ pebble_unit_test(test_language_pack
 
 pebble_unit_test(test_language_pack_storage
   SOURCES
-    pebble/services/put_bytes/put_bytes_storage_file.c
+    pebble/src/services/put_bytes/put_bytes_storage_file.c
     subsys/i18n/i18n.c
-    pebble/services/language_pack/language_pack.c
-    pebble/resource/resource.c
-    pebble/resource/resource_storage.c
-    pebble/resource/resource_storage_builtin.c
-    pebble/resource/resource_storage_file.c
-    pebble/resource/resource_storage_flash.c
+    pebble/src/services/language_pack/language_pack.c
+    pebble/src/resource/resource.c
+    pebble/src/resource/resource_storage.c
+    pebble/src/resource/resource_storage_builtin.c
+    pebble/src/resource/resource_storage_file.c
+    pebble/src/resource/resource_storage_flash.c
     subsys/fs/pfs/flash_translation.c
     subsys/fs/pfs/pfs.c
     subsys/fs/fs.c
     subsys/fs/pfs/pfs_fs.c
     tests/unit/support/fakes/fake_pfs.c
-    pebble/services/process_management/app_file.c
+    pebble/src/services/process_management/app_file.c
     drivers/flash/crc.c
     pebble/tests/unit/support/fakes/fake_bootbit.c
     tests/unit/support/fakes/fake_spi_flash.c
@@ -85,7 +85,7 @@ pebble_unit_test(test_language_pack_storage
 
 pebble_unit_test(test_tick_timer
   SOURCES
-    pebble/services/tick_timer/service.c
+    pebble/src/services/tick_timer/service.c
 )
 
 pebble_unit_test(test_cron
@@ -101,14 +101,14 @@ pebble_unit_test(test_contacts
   SOURCES
     tests/unit/support/fakes/fake_rtc.c
     pebble/tests/unit/support/fakes/fake_tz_storage.c
-    pebble/services/contacts/attributes_address.c
-    pebble/services/contacts/contacts.c
-    pebble/services/blob_db/contacts_db.c
+    pebble/src/services/contacts/attributes_address.c
+    pebble/src/services/contacts/contacts.c
+    pebble/src/services/blob_db/contacts_db.c
 )
 
 pebble_unit_test(test_evented_timer
   SOURCES
-    pebble/services/evented_timer/service.c
+    pebble/src/services/evented_timer/service.c
 )
 
 pebble_unit_test(test_music_endpoint
@@ -117,20 +117,20 @@ pebble_unit_test(test_music_endpoint
     tests/unit/support/fakes/fake_session.c
     tests/unit/support/fakes/fake_rtc.c
     pebble/tests/unit/support/fakes/fake_tz_storage.c
-    pebble/services/music/endpoint.c
-    pebble/services/music/service.c
+    pebble/src/services/music/endpoint.c
+    pebble/src/services/music/service.c
   DEFINES CONFIG_MUSIC_ALBUM_ART_RECENTS=2
 )
 
 pebble_unit_test(test_ping
   SOURCES
-    pebble/services/ping/service.c
+    pebble/src/services/ping/service.c
 )
 
 pebble_unit_test(test_remote_input
   SOURCES
-    pebble/services/remote_input/service.c
-    pebble/core/input_buttons.c
+    pebble/src/services/remote_input/service.c
+    pebble/src/core/input_buttons.c
     subsys/input/input.c
   DEFINES
     CONFIG_SERVICE_TOUCH
@@ -139,25 +139,25 @@ pebble_unit_test(test_remote_input
 pebble_unit_test(test_imaging
   SOURCES
     tests/unit/support/fakes/fake_session.c
-    pebble/services/imaging/imaging.c
+    pebble/src/services/imaging/imaging.c
     kernel/scratch.c
   DEFINES CONFIG_SCRATCH_HEAP_SHARED
 )
 
 pebble_unit_test(test_notification_image
   SOURCES
-    pebble/services/notifications/notification_image.c
+    pebble/src/services/notifications/notification_image.c
   DEFINES CONFIG_NOTIFICATION_IMAGE_RECENTS=2
 )
 
 pebble_unit_test(test_compass_cal
   SOURCES
-    pebble/services/ecompass/correction.c
+    pebble/src/services/ecompass/correction.c
 )
 
 pebble_unit_test(test_light
   SOURCES
-    pebble/services/light/service.c
+    pebble/src/services/light/service.c
     subsys/cron/cron.c
     tests/unit/support/fakes/fake_rtc.c
     pebble/tests/unit/support/fakes/fake_tz_storage.c
@@ -172,8 +172,8 @@ pebble_unit_test(test_light
 
 pebble_unit_test(test_als_screen_compensation
   SOURCES
-    pebble/services/light/als_screen_compensation_math.c
-    pebble/services/light/als_screen_compensation_region.c
+    pebble/src/services/light/als_screen_compensation_math.c
+    pebble/src/services/light/als_screen_compensation_region.c
   DEFINES CONFIG_ALS_SCREEN_COMPENSATION CONFIG_ALS_BITS=16
 )
 
@@ -181,18 +181,18 @@ pebble_unit_test(test_phone_pp
   SOURCES
     pebble/tests/unit/support/fakes/fake_events.c
     tests/unit/support/fakes/fake_session.c
-    pebble/services/phone_call/util.c
-    pebble/services/phone_pp/service.c
+    pebble/src/services/phone_call/util.c
+    pebble/src/services/phone_pp/service.c
 )
 
 pebble_unit_test(test_phone_call
   SOURCES
-    pebble/services/phone_call/service.c
+    pebble/src/services/phone_call/service.c
 )
 
 pebble_unit_test(test_phone_call_handsfree
   SOURCES
-    pebble/services/phone_call/service.c
+    pebble/src/services/phone_call/service.c
   DEFINES
     CONFIG_SERVICE_BLUETOOTH_HANDSFREE=1
 )
@@ -203,9 +203,9 @@ pebble_unit_test(test_debounced_connection_service
     pebble/tests/unit/support/fakes/fake_tz_storage.c
     tests/unit/support/fakes/fake_session.c
     pebble/tests/unit/support/fakes/fake_app_session.c
-    pebble/services/debounced_connection_service/service.c
+    pebble/src/services/debounced_connection_service/service.c
     kernel/timezone.c
-    pebble/services/clock/time.c
+    pebble/src/services/clock/time.c
 )
 
 pebble_unit_test(test_timeline_item
@@ -223,16 +223,16 @@ pebble_unit_test(test_clock
     tests/unit/support/fakes/fake_rtc.c
     pebble/tests/unit/support/fakes/fake_tz_storage.c
     pebble/tests/unit/support/fakes/fake_events.c
-    pebble/services/timezone_database/service.c
-    pebble/services/clock/service.c
-    pebble/applib/pbl_std/strftime.c
-    pebble/applib/pbl_std/timelocal.c
+    pebble/src/services/timezone_database/service.c
+    pebble/src/services/clock/service.c
+    pebble/src/applib/pbl_std/strftime.c
+    pebble/src/applib/pbl_std/timelocal.c
 )
 
 pebble_unit_test(test_timezone_database
   SOURCES
     tests/unit/support/fakes/fake_spi_flash.c
-    pebble/services/timezone_database/service.c
+    pebble/src/services/timezone_database/service.c
   INCLUDES ${CMAKE_CURRENT_BINARY_DIR}
   DEPENDS pbl_timezone_fixture
 )
@@ -240,8 +240,8 @@ pebble_unit_test(test_timezone_database
 pebble_unit_test(test_wakeup
   MODULES resources settings rand
   SOURCES
-    pebble/process_management/pebble_process_info.c
-    pebble/services/wakeup/service.c
+    pebble/src/process_management/pebble_process_info.c
+    pebble/src/services/wakeup/service.c
     pebble/tests/unit/support/fakes/fake_bootbit.c
     tests/unit/support/fakes/fake_rtc.c
     pebble/tests/unit/support/fakes/fake_tz_storage.c
@@ -250,8 +250,8 @@ pebble_unit_test(test_wakeup
 pebble_unit_test(test_migrate_wakeup
   MODULES resources settings rand
   SOURCES
-    pebble/process_management/pebble_process_info.c
-    pebble/services/wakeup/service.c
+    pebble/src/process_management/pebble_process_info.c
+    pebble/src/services/wakeup/service.c
     pebble/tests/unit/support/fakes/fake_bootbit.c
     tests/unit/support/fakes/fake_rtc.c
     pebble/tests/unit/support/fakes/fake_tz_storage.c
@@ -259,34 +259,34 @@ pebble_unit_test(test_migrate_wakeup
 
 pebble_unit_test(test_registry_endpoint
   SOURCES
-    pebble/services/registry_endpoint/service.c
+    pebble/src/services/registry_endpoint/service.c
 )
 
 pebble_unit_test(test_audio_endpoint
   SOURCES
-    pebble/services/audio_endpoint/service.c
+    pebble/src/services/audio_endpoint/service.c
     tests/unit/support/fakes/fake_session.c
 )
 
 pebble_unit_test(test_speaker_service
   SOURCES
-    pebble/services/speaker/speaker_service.c
-    pebble/services/speaker/note_sequence.c
-    pebble/services/speaker/pcm_stream.c
-    pebble/services/speaker/track_player.c
+    pebble/src/services/speaker/speaker_service.c
+    pebble/src/services/speaker/note_sequence.c
+    pebble/src/services/speaker/pcm_stream.c
+    pebble/src/services/speaker/track_player.c
     pebble/tests/unit/support/fakes/fake_events.c
   DEFINES CONFIG_SPEAKER=1 CONFIG_SERVICE_SPEAKER_STANDBY_MS=0 CONFIG_CHARGER_HIGH_LOAD=1
 )
 
 pebble_unit_test(test_transcription
   SOURCES
-    pebble/services/voice/transcription.c
+    pebble/src/services/voice/transcription.c
 )
 
 pebble_unit_test(test_voice
   SOURCES
-    pebble/services/voice/transcription.c
-    pebble/services/voice/voice.c
+    pebble/src/services/voice/transcription.c
+    pebble/src/services/voice/voice.c
     pebble/tests/unit/support/fakes/fake_events.c
   DEFINES CONFIG_MIC
 )
@@ -294,8 +294,8 @@ pebble_unit_test(test_voice
 pebble_unit_test(test_voice_endpoint
   MODULES rand
   SOURCES
-    pebble/services/voice/transcription.c
-    pebble/services/voice_endpoint/service.c
+    pebble/src/services/voice/transcription.c
+    pebble/src/services/voice_endpoint/service.c
     tests/unit/support/fakes/fake_session.c
   DEFINES CONFIG_MIC
 )
@@ -303,8 +303,8 @@ pebble_unit_test(test_voice_endpoint
 pebble_unit_test(test_app_cache
   MODULES settings
   SOURCES
-    pebble/services/process_management/app_file.c
-    pebble/services/app_cache/service.c
+    pebble/src/services/process_management/app_file.c
+    pebble/src/services/app_cache/service.c
     tests/unit/support/fakes/fake_rtc.c
     pebble/tests/unit/support/fakes/fake_tz_storage.c
     pebble/tests/unit/support/fakes/fake_events.c
@@ -312,31 +312,31 @@ pebble_unit_test(test_app_cache
 
 pebble_unit_test(test_mic_manager
   SOURCES
-    pebble/services/mic_manager/mic_manager.c
+    pebble/src/services/mic_manager/mic_manager.c
 )
 
 pebble_unit_test(test_mic_stream
   SOURCES
-    pebble/services/mic_stream/mic_stream.c
-    pebble/services/mic_manager/mic_manager.c
+    pebble/src/services/mic_stream/mic_stream.c
+    pebble/src/services/mic_manager/mic_manager.c
     pebble/tests/unit/support/fakes/fake_events.c
 )
 
 pebble_unit_test(test_app_install_manager
   MODULES settings rand gtypes
   SOURCES
-    pebble/resource/resource.c
-    pebble/resource/resource_storage.c
-    pebble/resource/resource_storage_builtin.c
-    pebble/resource/resource_storage_file.c
-    pebble/resource/resource_storage_flash.c
-    pebble/services/process_management/app_file.c
-    pebble/services/app_cache/service.c
-    pebble/services/process_management/app_storage.c
-    pebble/process_management/app_install_manager.c
-    pebble/process_management/pebble_process_md.c
-    pebble/services/blob_db/app_db.c
-    pebble/process_management/pebble_process_info.c
+    pebble/src/resource/resource.c
+    pebble/src/resource/resource_storage.c
+    pebble/src/resource/resource_storage_builtin.c
+    pebble/src/resource/resource_storage_file.c
+    pebble/src/resource/resource_storage_flash.c
+    pebble/src/services/process_management/app_file.c
+    pebble/src/services/app_cache/service.c
+    pebble/src/services/process_management/app_storage.c
+    pebble/src/process_management/app_install_manager.c
+    pebble/src/process_management/pebble_process_md.c
+    pebble/src/services/blob_db/app_db.c
+    pebble/src/process_management/pebble_process_info.c
     drivers/flash/crc.c
     tests/unit/support/fakes/fake_rtc.c
     pebble/tests/unit/support/fakes/fake_tz_storage.c
@@ -349,20 +349,20 @@ pebble_unit_test(test_app_menu_data_source
   MODULES settings rand gtypes
   SOURCES
     drivers/flash/crc.c
-    pebble/process_management/app_install_manager.c
-    pebble/process_management/app_menu_data_source.c
-    pebble/process_management/pebble_process_info.c
-    pebble/process_management/pebble_process_md.c
-    pebble/resource/resource.c
-    pebble/resource/resource_storage.c
-    pebble/resource/resource_storage_builtin.c
-    pebble/resource/resource_storage_file.c
-    pebble/resource/resource_storage_flash.c
-    pebble/services/app_cache/service.c
-    pebble/services/blob_db/app_db.c
-    pebble/services/process_management/app_file.c
-    pebble/services/process_management/app_order_storage.c
-    pebble/services/process_management/app_storage.c
+    pebble/src/process_management/app_install_manager.c
+    pebble/src/process_management/app_menu_data_source.c
+    pebble/src/process_management/pebble_process_info.c
+    pebble/src/process_management/pebble_process_md.c
+    pebble/src/resource/resource.c
+    pebble/src/resource/resource_storage.c
+    pebble/src/resource/resource_storage_builtin.c
+    pebble/src/resource/resource_storage_file.c
+    pebble/src/resource/resource_storage_flash.c
+    pebble/src/services/app_cache/service.c
+    pebble/src/services/blob_db/app_db.c
+    pebble/src/services/process_management/app_file.c
+    pebble/src/services/process_management/app_order_storage.c
+    pebble/src/services/process_management/app_storage.c
     tests/unit/support/fakes/fake_rtc.c
     pebble/tests/unit/support/fakes/fake_tz_storage.c
     pebble/tests/unit/support/fakes/fake_system_app_registry_apps.c
@@ -373,11 +373,11 @@ pebble_unit_test(test_app_menu_data_source
 pebble_unit_test(test_process_loader_storage
   SOURCES
     lib/util/build_id.c
-    pebble/process_management/pebble_process_info.c
-    pebble/process_management/pebble_process_md.c
-    pebble/services/process_management/app_storage.c
-    pebble/services/process_management/process_loader_storage.c
-    pebble/process_management/process_runtime.c
+    pebble/src/process_management/pebble_process_info.c
+    pebble/src/process_management/pebble_process_md.c
+    pebble/src/services/process_management/app_storage.c
+    pebble/src/services/process_management/process_loader_storage.c
+    pebble/src/process_management/process_runtime.c
     subsys/loader/loader.c
   DEFINES
     CONFIG_LOADER_LOG_LEVEL=0
@@ -386,7 +386,7 @@ pebble_unit_test(test_process_loader_storage
 pebble_unit_test(test_app_fetch_endpoint
   MODULES rand
   SOURCES
-    pebble/services/app_fetch_endpoint/service.c
+    pebble/src/services/app_fetch_endpoint/service.c
     pebble/tests/unit/support/fakes/fake_events.c
     tests/unit/support/fakes/fake_session.c
 )
@@ -396,7 +396,7 @@ pebble_unit_test(test_accel_manager
     drivers/base/device.c
     drivers/timer/timer.c
     drivers/sensor/sensor.c
-    pebble/services/accel_manager/service.c
+    pebble/src/services/accel_manager/service.c
     subsys/sensing/sensing.c
     pebble/tests/unit/support/fakes/fake_events.c
   DEFINES
@@ -411,14 +411,14 @@ pebble_unit_test(test_accel_manager
 
 pebble_unit_test(test_app_file
   SOURCES
-    pebble/services/process_management/app_file.c
+    pebble/src/services/process_management/app_file.c
 )
 
 pebble_unit_test(test_do_not_disturb
   MODULES settings time
   SOURCES
-    pebble/services/notifications/alerts_preferences.c
-    pebble/services/notifications/do_not_disturb.c
+    pebble/src/services/notifications/alerts_preferences.c
+    pebble/src/services/notifications/do_not_disturb.c
     subsys/cron/cron.c
     tests/unit/support/fakes/fake_rtc.c
     pebble/tests/unit/support/fakes/fake_tz_storage.c
@@ -429,15 +429,15 @@ pebble_unit_test(test_weather_service
   SOURCES
     tests/unit/support/fakes/fake_rtc.c
     pebble/tests/unit/support/fakes/fake_tz_storage.c
-    pebble/services/blob_db/weather_db.c
-    pebble/services/weather/weather_service.c
+    pebble/src/services/blob_db/weather_db.c
+    pebble/src/services/weather/weather_service.c
     pebble/tests/unit/services/blob_db/weather_data_shared.c
 )
 
 pebble_unit_test(test_vibe
   SOURCES
-    pebble/services/vibe_pattern/service.c
-    pebble/applib/ui/vibes.c
+    pebble/src/services/vibe_pattern/service.c
+    pebble/src/applib/ui/vibes.c
     pebble/tests/unit/support/fakes/fake_events.c
     tests/unit/support/fakes/fake_rtc.c
     pebble/tests/unit/support/fakes/fake_tz_storage.c
@@ -445,35 +445,35 @@ pebble_unit_test(test_vibe
 
 pebble_unit_test(test_vibe_intensity
   SOURCES
-    pebble/services/vibes/vibe_intensity.c
+    pebble/src/services/vibes/vibe_intensity.c
 )
 
 pebble_unit_test(test_vibe_score
   SOURCES
-    pebble/services/vibes/vibe_score.c
+    pebble/src/services/vibes/vibe_score.c
 )
 
 pebble_unit_test(test_vibe_score_info
   SOURCES
-    pebble/services/vibes/vibe_score_info.c
+    pebble/src/services/vibes/vibe_score_info.c
 )
 
 pebble_unit_test(test_touch
   SOURCES
-    pebble/services/touch/touch.c
+    pebble/src/services/touch/touch.c
     pebble/tests/unit/support/fakes/fake_events.c
 )
 
 pebble_unit_test(test_touch_session
   SOURCES
-    pebble/services/touch/touch_session.c
+    pebble/src/services/touch/touch_session.c
     tests/unit/support/fakes/fake_rtc.c
     pebble/tests/unit/support/fakes/fake_tz_storage.c
 )
 
 pebble_unit_test(test_hrm_manager
   SOURCES
-    pebble/services/hrm/hrm_manager.c
+    pebble/src/services/hrm/hrm_manager.c
     kernel/tick.c
     pebble/tests/unit/support/fakes/fake_events.c
     tests/unit/support/fakes/fake_rtc.c
@@ -483,9 +483,9 @@ pebble_unit_test(test_hrm_manager
 
 pebble_unit_test(test_app_glance_service
   SOURCES
-    pebble/services/app_glances/app_glance_service.c
-    pebble/services/blob_db/app_glance_db.c
-    pebble/services/timeline/attribute.c
+    pebble/src/services/app_glances/app_glance_service.c
+    pebble/src/services/blob_db/app_glance_db.c
+    pebble/src/services/timeline/attribute.c
     tests/unit/support/fakes/fake_rtc.c
     pebble/tests/unit/support/fakes/fake_tz_storage.c
     pebble/tests/unit/support/fakes/fake_settings.c
@@ -500,16 +500,16 @@ pebble_unit_test(test_clock_time
 
 pebble_unit_test(test_mic_capture
   SOURCES
-    pebble/services/mic_capture/mic_capture.c
-    pebble/services/mic_manager/mic_manager.c
-    pebble/services/blob_db/app_db.c
+    pebble/src/services/mic_capture/mic_capture.c
+    pebble/src/services/mic_manager/mic_manager.c
+    pebble/src/services/blob_db/app_db.c
     pebble/tests/unit/support/fakes/fake_events.c
     pebble/tests/unit/support/fakes/fake_settings.c
   DEFINES CONFIG_SERVICE_MIC_CAPTURE
 )
 
 pebble_unit_test(test_voice_speex
-  SOURCES pebble/services/voice/voice_speex.c kernel/scratch.c
+  SOURCES pebble/src/services/voice/voice_speex.c kernel/scratch.c
   DEFINES CONFIG_SCRATCH_HEAP_SIZE=1048576
   LIBS speex
   INCLUDES third_party/speex third_party/speex/speex/include
@@ -517,7 +517,7 @@ pebble_unit_test(test_voice_speex
 
 pebble_unit_test(test_prf_update
   SOURCES
-    pebble/services/prf_update/service.c
+    pebble/src/services/prf_update/service.c
     pebble/tests/unit/support/fakes/fake_bootbit.c
     tests/unit/support/fakes/fake_spi_flash.c
   DEFINES CONFIG_SERVICE_PRF_UPDATE_LOG_LEVEL=4
@@ -525,10 +525,10 @@ pebble_unit_test(test_prf_update
 
 pebble_unit_test(test_ams
   SOURCES
-    pebble/services/music/ams_util.c
-    pebble/services/music/ams.c
+    pebble/src/services/music/ams_util.c
+    pebble/src/services/music/ams.c
     subsys/bluetooth/clients/ams/ams.c
-    pebble/services/music/service.c
+    pebble/src/services/music/service.c
     pebble/tests/unit/support/fakes/fake_events.c
     tests/unit/support/fakes/fake_gattc_service.c
     tests/unit/support/fakes/fake_rtc.c
@@ -539,7 +539,7 @@ pebble_unit_test(test_ams
 
 pebble_unit_test(test_ams_util
   SOURCES
-    pebble/services/music/ams_util.c
+    pebble/src/services/music/ams_util.c
 )
 
 add_subdirectory(activity)

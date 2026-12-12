@@ -1,7 +1,7 @@
 # SPDX-FileCopyrightText: 2026 Core Devices LLC
 # SPDX-License-Identifier: Apache-2.0
 
-"""The firmware's remote input endpoint (pebble/services/remote_input/service.c)."""
+"""The firmware's remote input endpoint (pebble/src/services/remote_input/service.c)."""
 
 import enum
 

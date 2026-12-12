@@ -3,12 +3,12 @@
 
 pebble_unit_test(test_system_applib_state
   SOURCES
-    pebble/core/system_applib_state.c
+    pebble/src/core/system_applib_state.c
 )
 
 pebble_unit_test(test_pp
   SOURCES
-    pebble/core/pp.c
+    pebble/src/core/pp.c
     subsys/pp/session.c
     subsys/pp/send_queue.c
   INCLUDES subsys/pp

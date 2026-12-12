@@ -193,7 +193,7 @@ if __name__ == "__main__":
     parser.add_argument(
         "--json",
         type=str,
-        default="pebble/applib/applib_malloc.json",
+        default="pebble/src/applib/applib_malloc.json",
         help="Specify the JSON file to use",
     )
     parser.add_argument(

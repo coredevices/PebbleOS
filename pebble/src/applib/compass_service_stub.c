@@ -2,13 +2,14 @@
 /* SPDX-License-Identifier: Apache-2.0 */
 
 #ifdef CONFIG_SENSOR_MAG
-#error "Use pebble/applib/compass_service.c instead if we don't have a magnetometer"
+#error "Use pebble/src/applib/compass_service.c instead if we don't have a magnetometer"
 #endif
 
 //! @file compass_service_stub.c
 //!
 //! Implements the compass_service for devices that don't actually have a compass. See
-//! pebble/applib/compass_service.c for the real implementation for boards that do have a compass.
+//! pebble/src/applib/compass_service.c for the real implementation for boards that do have a
+//! compass.
 
 #include "compass_service.h"
 
