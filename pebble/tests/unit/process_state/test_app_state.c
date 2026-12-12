@@ -51,7 +51,6 @@ FAKE_VOID_FUNC(sys_touch_set_app_nav_active, bool);
 FAKE_VOID_FUNC(recognizer_manager_cancel_and_reset, RecognizerManager *);
 FAKE_VOID_FUNC(touch_nav_dispatch, const TouchEvent *, void *);
 FAKE_VOID_FUNC(app_message_init);
-FAKE_VOID_FUNC(app_outbox_init);
 FAKE_VOID_FUNC(backlight_service_state_init, BacklightServiceState *);
 FAKE_VOID_FUNC(battery_state_service_state_init, BatteryStateServiceState *);
 FAKE_VOID_FUNC(connection_service_state_init, ConnectionServiceState *);
@@ -93,7 +92,6 @@ FAKE_VOID_FUNC(touch_service_state_init, TouchServiceState *);
   FAKE(sys_touch_set_app_nav_active)        \
   FAKE(recognizer_manager_cancel_and_reset) \
   FAKE(app_message_init)                    \
-  FAKE(app_outbox_init)                     \
   FAKE(backlight_service_state_init)        \
   FAKE(battery_state_service_state_init)    \
   FAKE(connection_service_state_init)       \
@@ -198,7 +196,6 @@ PBL_TEST(app_state, init_sets_up_services) {
                          app_state_get_touch_service_state());
   pbl_test_assert_ptr_eq(locale_init_app_locale_fake.arg0_val, app_state_get_locale_info());
   pbl_test_assert_eq(app_message_init_fake.call_count, 1);
-  pbl_test_assert_eq(app_outbox_init_fake.call_count, 1);
   pbl_test_assert_eq(app_state_get_current_timeline_item_action_source(),
                      TimelineItemActionSourceModalNotification);
 
@@ -233,7 +230,6 @@ PBL_TEST(app_state, getters_point_into_the_state) {
     app_state_get_localtime_zone(),
     app_state_get_rand_ptr(),
     app_state_get_app_message_inbox(),
-    app_state_get_app_outbox_subscription_info(),
     app_state_get_animation_state(),
     app_state_get_app_message_ctx(),
     app_state_get_click_manager(),
