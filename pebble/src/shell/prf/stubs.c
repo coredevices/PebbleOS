@@ -43,10 +43,6 @@ void watchface_set_default_install_id(AppInstallId id) {
 void watchface_handle_button_event(PebbleEvent *e) {
 }
 
-PebblePhoneCaller *phone_call_util_create_caller(const char *number, const char *name) {
-  return nullptr;
-}
-
 void alarm_set_snooze_delay(int delay_ms) {
 }
 

@@ -13,9 +13,9 @@
 #include <fake_work.h>
 #include <host/ble_br_gap.h>
 #include <pbl_test.h>
-#include <pebble/core/events.h>
 #include <pebble/services/bluetooth/bt_settings.h>
 #include <pebble/services/bluetooth/handsfree.h>
+#include <pebble/services/phone_call.h>
 #include <pebble/services/phone_call_util.h>
 
 static const uint8_t s_phone[6] = {1, 2, 3, 4, 5, 6};
@@ -212,17 +212,15 @@ PebblePhoneCaller *phone_call_util_create_caller(const char *number, const char 
   return &s_caller;
 }
 
-void event_put(PebbleEvent *event) {
-  pbl_test_assert_eq(event->type, PEBBLE_PHONE_EVENT);
-  pbl_test_assert_eq(event->phone.source, PhoneCallSource_Handsfree);
+void phone_call_service_put_event(const PebblePhoneEvent *event) {
+  pbl_test_assert_eq(event->source, PhoneCallSource_Handsfree);
   pbl_test_assert_lt(s_event_count, MAX_EVENTS);
-  if (event->phone.type == PhoneEventType_Incoming ||
-      event->phone.type == PhoneEventType_CallerID) {
-    pbl_test_assert_ptr_eq(event->phone.caller, &s_caller);
+  if (event->type == PhoneEventType_Incoming || event->type == PhoneEventType_CallerID) {
+    pbl_test_assert_ptr_eq(event->caller, &s_caller);
   } else {
-    pbl_test_assert(event->phone.caller == nullptr);
+    pbl_test_assert(event->caller == nullptr);
   }
-  s_events[s_event_count++].type = event->phone.type;
+  s_events[s_event_count++].type = event->type;
 }
 
 // Helpers

@@ -12,9 +12,9 @@
  * @brief The calls of the phone over Bluetooth Classic, with their audio on the device.
  *
  * The phone gets its Classic link key from the pairing over Low Energy, and connects its
- * hands-free service by itself. Its calls are then told as @c PEBBLE_PHONE_EVENT events of the
- * @c PhoneCallSource_Handsfree source, which the phone call service (@ref services_phone_call)
- * prefers to the other sources.
+ * hands-free service by itself. Its calls are then told to the phone call service
+ * (@ref services_phone_call) from the @c PhoneCallSource_Handsfree source, which it prefers to
+ * the other sources.
  *
  * The audio of a call is only taken once the call was answered here: the audio of any other
  * call is given back to the phone.

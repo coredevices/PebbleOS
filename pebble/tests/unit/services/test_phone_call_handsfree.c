@@ -13,7 +13,7 @@
 #include <pebble/services/phone_call.h>
 #include <pebble/services/phone_call_util.h>
 
-extern PBL_T_STATIC void prv_handle_phone_event(PebbleEvent *e, void *context);
+extern PBL_T_STATIC void prv_handle_phone_event(void *data);
 
 ///////////////////////////////////////////////////////////
 // Stubs
@@ -95,16 +95,13 @@ static PebblePhoneCaller s_ancs_caller = {.number = "John Doe"};
 
 static void prv_put(PhoneEventType type, PhoneCallSource source, uint32_t call_identifier,
                     PebblePhoneCaller *caller) {
-  PebbleEvent phone_event = {
-    .type = PEBBLE_PHONE_EVENT,
-    .phone = {
-      .type = type,
-      .source = source,
-      .call_identifier = call_identifier,
-      .caller = caller,
-    }
+  PebblePhoneEvent phone_event = {
+    .type = type,
+    .source = source,
+    .call_identifier = call_identifier,
+    .caller = caller,
   };
-  prv_handle_phone_event(&phone_event, nullptr);
+  prv_handle_phone_event(&phone_event);
 }
 
 static void prv_put_handsfree(PhoneEventType type, PebblePhoneCaller *caller) {
