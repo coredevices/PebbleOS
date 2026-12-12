@@ -8,16 +8,15 @@
 #include <pbl/util/size.h>
 #include <pbl/util/trig.h>
 
-#include <fake_events.h>
 #include <fake_pebble_tasks.h>
 #include <fake_work.h>
 #include <fff.h>
 #include <pbl_test.h>
 #include <pebble/applib/accel_service_private.h>
 #include <pebble/core/event_loop.h>
+#include <pebble/core/task_domains.h>
 #include <pebble/services/battery/battery_state.h>
 #include <pebble/services/ecompass.h>
-#include <pebble/services/event_service.h>
 
 #define MAG_LOW_MHZ   5000
 #define MAG_CALIB_MHZ 20000
@@ -74,7 +73,7 @@ int pbl_sensor_decode(const struct pbl_sensor *sensor, const struct pbl_sensor_b
   return 1;
 }
 
-// ---- accelerometer and event service -----------------------------------------
+// ---- accelerometer -----------------------------------------------------------
 
 static AccelServiceState s_session;
 static int s_sessions;
@@ -103,14 +102,29 @@ void accel_session_data_unsubscribe(AccelServiceState *session) {
   s_accel_handler = nullptr;
 }
 
-static EventServiceAddSubscriberCallback s_start;
-static EventServiceRemoveSubscriberCallback s_stop;
+// ---- heading channel ---------------------------------------------------------
 
-void event_service_init(PebbleEventType type, EventServiceAddSubscriberCallback start_cb,
-                        EventServiceRemoveSubscriberCallback stop_cb) {
-  pbl_test_assert_eq(type, PEBBLE_COMPASS_DATA_EVENT);
-  s_start = start_cb;
-  s_stop = stop_cb;
+struct heading {
+  CompassHeading magnetic_heading;
+  uint8_t calib_status;
+};
+
+static struct pbl_wire_domain s_domains[NumPebbleTask];
+static unsigned int s_num_headings;
+static struct heading s_last_heading;
+
+PebbleTask pebble_task_for_wire_domain(const struct pbl_wire_domain *domain) {
+  return (PebbleTask)(domain - s_domains);
+}
+
+void pbl_wire_publish(struct pbl_wire_channel *chan, void *data) {
+  pbl_test_assert(chan == &ecompass_heading_chan);
+  s_num_headings++;
+  s_last_heading.magnetic_heading = ecompass_heading_unpack(data, &s_last_heading.calib_status);
+}
+
+static void prv_unsubscribe(PebbleTask task) {
+  ecompass_heading_chan.changed(&s_domains[task], false);
 }
 
 // ---- Main --------------------------------------------------------------------
@@ -173,7 +187,7 @@ static void prv_accel(int16_t x, int16_t y, int16_t z) {
 }
 
 static void prv_subscribe(PebbleTask task) {
-  s_start(task);
+  ecompass_heading_chan.changed(&s_domains[task], true);
 }
 
 static void prv_charger(bool plugged) {
@@ -181,23 +195,22 @@ static void prv_charger(bool plugged) {
   s_battery_state_subscriber->fn(nullptr, s_battery_state_subscriber->context);
 }
 
-// Handles a sample, returning the compass event it posts
-static bool prv_handle(PebbleEvent *e) {
-  fake_event_reset_count();
-  fake_event_clear_last();
+// Handles a sample, returning the heading it publishes
+static bool prv_handle(struct heading *e) {
+  s_num_headings = 0U;
+  s_last_heading = (struct heading){};
   pbl_test_assert(s_sample_work != nullptr);
   s_sample_work->fn(s_sample_work);
-  *e = fake_event_get_last();
-  return fake_event_get_count() > 0U;
+  *e = s_last_heading;
+  return s_num_headings > 0U;
 }
 
 static int32_t prv_heading_of(int32_t x, int32_t y, int32_t z) {
-  PebbleEvent e;
+  struct heading e;
 
   prv_mag(x, y, z);
   pbl_test_assert(prv_handle(&e));
-  pbl_test_assert_eq(e.type, PEBBLE_COMPASS_DATA_EVENT);
-  return e.compass_data.magnetic_heading;
+  return e.magnetic_heading;
 }
 
 static void prv_assert_heading(int32_t heading, int32_t expected) {
@@ -219,7 +232,7 @@ static void prv_subscribe_uncalibrated(void) {
 
 // Starts calibrating and lets the field settle, up to the first sample given to calibration
 static void prv_start_calibration(void) {
-  PebbleEvent e;
+  struct heading e;
 
   prv_subscribe(PebbleTask_App);
   prv_accel(0, 0, -1000);
@@ -245,7 +258,6 @@ PBL_TEST_SETUP(ecompass) {
   FFF_RESET_HISTORY();
   ecomp_corr_add_raw_mag_sample_fake.custom_fake = prv_solution;
   memset(s_solution, 0, sizeof(s_solution));
-  fake_event_init();
   s_num_sample_submits = 0;
   s_launcher_panic_error = 0;
   s_decode_ret = 0;
@@ -255,7 +267,7 @@ PBL_TEST_SETUP(ecompass) {
 
 PBL_TEST_TEARDOWN(ecompass) {
   for (int task = 0; task < NumPebbleTask; task++) {
-    s_stop((PebbleTask)task);
+    prv_unsubscribe((PebbleTask)task);
   }
   pbl_test_assert_eq(s_sessions, 0);
   // Forgets the calibration
@@ -271,8 +283,9 @@ PBL_TEST(ecompass, init_listens_to_every_sample) {
   pbl_test_assert(s_listener != nullptr);
   pbl_test_assert_eq(s_mag_latency_us, 0);
   pbl_test_assert(s_battery_state_subscriber != nullptr);
-  pbl_test_assert(s_start != nullptr);
-  pbl_test_assert(s_stop != nullptr);
+  // Subscriptions are handled on Main
+  pbl_test_assert(ecompass_heading_chan.changed != nullptr);
+  pbl_test_assert(ecompass_heading_chan.changed_q == &main_workq);
 }
 
 PBL_TEST(ecompass, first_subscriber_starts_sampling) {
@@ -295,18 +308,18 @@ PBL_TEST(ecompass, last_subscriber_stops_sampling) {
   prv_subscribe(PebbleTask_Worker);
   pbl_test_assert_eq(s_sessions, 1);
 
-  s_stop(PebbleTask_App);
+  prv_unsubscribe(PebbleTask_App);
   pbl_test_assert_eq(s_sessions, 1);
   pbl_test_assert_eq(s_mag_mhz, MAG_LOW_MHZ);
 
-  s_stop(PebbleTask_Worker);
+  prv_unsubscribe(PebbleTask_Worker);
   pbl_test_assert_eq(s_sessions, 0);
   pbl_test_assert(s_accel_handler == nullptr);
   pbl_test_assert_eq(s_mag_mhz, 0);
 }
 
 PBL_TEST(ecompass, nothing_without_subscribers) {
-  PebbleEvent e;
+  struct heading e;
 
   prv_mag(0, FIELD_NT, 0);
   pbl_test_assert(!prv_handle(&e));
@@ -319,7 +332,7 @@ PBL_TEST(ecompass, mag_samples_are_handled_on_main) {
 }
 
 PBL_TEST(ecompass, samples_ignored_in_launcher_panic) {
-  PebbleEvent e;
+  struct heading e;
 
   prv_subscribe_uncalibrated();
   s_launcher_panic_error = 1;
@@ -432,14 +445,14 @@ PBL_TEST(ecompass, last_heading_is_kept) {
 }
 
 PBL_TEST(ecompass, plugged_in_reports_invalid_data) {
-  PebbleEvent e;
+  struct heading e;
 
   prv_subscribe_uncalibrated();
   prv_mag(0, FIELD_NT, 0);
 
   for (int i = 0; i < 10; i++) {
     pbl_test_assert(prv_handle(&e));
-    pbl_test_assert_eq(e.compass_data.calib_status, CompassStatusDataInvalid);
+    pbl_test_assert_eq(e.calib_status, CompassStatusDataInvalid);
   }
   pbl_test_assert_eq(ecomp_corr_reset_fake.call_count, 0);
   pbl_test_assert_eq(ecomp_corr_add_raw_mag_sample_fake.call_count, 0);
@@ -460,7 +473,7 @@ PBL_TEST(ecompass, calibration_samples_fast_for_a_while) {
 }
 
 PBL_TEST(ecompass, fast_calibration_reports_every_fourth_sample) {
-  PebbleEvent e;
+  struct heading e;
   int events = 0;
 
   prv_start_calibration();
@@ -472,7 +485,7 @@ PBL_TEST(ecompass, fast_calibration_reports_every_fourth_sample) {
 
   pbl_test_assert_eq(events, 4);
   pbl_test_assert_eq(ecomp_corr_add_raw_mag_sample_fake.call_count, 16);
-  pbl_test_assert_eq(e.compass_data.calib_status, CompassStatusDataInvalid);
+  pbl_test_assert_eq(e.calib_status, CompassStatusDataInvalid);
 
   // Once back to the low rate, every sample
   fake_wallclock_work_advance(60U, 2U);
@@ -484,7 +497,7 @@ PBL_TEST(ecompass, fast_calibration_reports_every_fourth_sample) {
 }
 
 PBL_TEST(ecompass, solution_corrects_the_field) {
-  PebbleEvent e;
+  struct heading e;
 
   prv_start_calibration();
 
@@ -498,12 +511,12 @@ PBL_TEST(ecompass, solution_corrects_the_field) {
   while (!prv_handle(&e)) {
   }
 
-  pbl_test_assert_eq(e.compass_data.calib_status, CompassStatusCalibrating);
-  prv_assert_heading(e.compass_data.magnetic_heading, 0);
+  pbl_test_assert_eq(e.calib_status, CompassStatusCalibrating);
+  prv_assert_heading(e.magnetic_heading, 0);
 }
 
 PBL_TEST(ecompass, solutions_are_smoothed) {
-  PebbleEvent e;
+  struct heading e;
 
   prv_start_calibration();
   prv_mag(0, FIELD_NT, 0);
@@ -514,17 +527,17 @@ PBL_TEST(ecompass, solutions_are_smoothed) {
   s_solution[1] = 100;
   s_solution[2] = 100;
   pbl_test_assert(prv_handle(&e));
-  prv_assert_heading(e.compass_data.magnetic_heading, atan2_lookup(-100, 300));
+  prv_assert_heading(e.magnetic_heading, atan2_lookup(-100, 300));
 
   // The next ones move it by 30% of the difference: east from 100 to 130
   s_solution[1] = 200;
   pbl_test_assert(prv_handle(&e));
-  prv_assert_heading(e.compass_data.magnetic_heading, atan2_lookup(-130, 300));
-  pbl_test_assert_eq(e.compass_data.calib_status, CompassStatusCalibrating);
+  prv_assert_heading(e.magnetic_heading, atan2_lookup(-130, 300));
+  pbl_test_assert_eq(e.calib_status, CompassStatusCalibrating);
 }
 
 PBL_TEST(ecompass, locked_solution_completes_calibration) {
-  PebbleEvent e;
+  struct heading e;
 
   prv_start_calibration();
   prv_mag(0, FIELD_NT, 0);
@@ -535,36 +548,36 @@ PBL_TEST(ecompass, locked_solution_completes_calibration) {
 
   pbl_test_assert(prv_handle(&e));
 
-  pbl_test_assert_eq(e.compass_data.calib_status, CompassStatusCalibrated);
+  pbl_test_assert_eq(e.calib_status, CompassStatusCalibrated);
   pbl_test_assert_eq(s_mag_mhz, MAG_LOW_MHZ);
   pbl_test_assert(s_fake_wallclock_started[0] == nullptr);
 
   // Calibrated: no more calibration, the locked correction stays
   pbl_test_assert(prv_handle(&e));
   pbl_test_assert_eq(ecomp_corr_add_raw_mag_sample_fake.call_count, 1);
-  prv_assert_heading(e.compass_data.magnetic_heading, atan2_lookup(-60, 400 - 50));
+  prv_assert_heading(e.magnetic_heading, atan2_lookup(-60, 400 - 50));
 }
 
 PBL_TEST(ecompass, calibration_survives_resubscribing) {
-  PebbleEvent e;
+  struct heading e;
 
   prv_start_calibration();
   ecomp_corr_add_raw_mag_sample_fake.return_val = MagCalStatusNewLockedSolutionAvail;
   pbl_test_assert(prv_handle(&e));
 
-  s_stop(PebbleTask_App);
+  prv_unsubscribe(PebbleTask_App);
   prv_subscribe(PebbleTask_App);
 
   pbl_test_assert(prv_handle(&e));
-  pbl_test_assert_eq(e.compass_data.calib_status, CompassStatusCalibrated);
+  pbl_test_assert_eq(e.calib_status, CompassStatusCalibrated);
   pbl_test_assert_eq(ecomp_corr_add_raw_mag_sample_fake.call_count, 1);
 }
 
 PBL_TEST(ecompass, unsubscribing_while_calibrating_restarts_it) {
-  PebbleEvent e;
+  struct heading e;
 
   prv_start_calibration();
-  s_stop(PebbleTask_App);
+  prv_unsubscribe(PebbleTask_App);
   pbl_test_assert_eq(s_mag_mhz, 0);
   pbl_test_assert(s_fake_wallclock_started[0] == nullptr);
 
@@ -575,7 +588,7 @@ PBL_TEST(ecompass, unsubscribing_while_calibrating_restarts_it) {
 }
 
 PBL_TEST(ecompass, saved_match_completes_calibration) {
-  PebbleEvent e;
+  struct heading e;
 
   prv_start_calibration();
   prv_mag(0, FIELD_NT, 0);
@@ -584,22 +597,22 @@ PBL_TEST(ecompass, saved_match_completes_calibration) {
 
   pbl_test_assert(prv_handle(&e));
 
-  pbl_test_assert_eq(e.compass_data.calib_status, CompassStatusCalibrated);
+  pbl_test_assert_eq(e.calib_status, CompassStatusCalibrated);
   pbl_test_assert_eq(s_mag_mhz, MAG_LOW_MHZ);
-  prv_assert_heading(e.compass_data.magnetic_heading, 0);
+  prv_assert_heading(e.magnetic_heading, 0);
 }
 
 PBL_TEST(ecompass, charging_forgets_the_calibration) {
-  PebbleEvent e;
+  struct heading e;
 
   prv_start_calibration();
   ecomp_corr_add_raw_mag_sample_fake.return_val = MagCalStatusNewLockedSolutionAvail;
   pbl_test_assert(prv_handle(&e));
-  pbl_test_assert_eq(e.compass_data.calib_status, CompassStatusCalibrated);
+  pbl_test_assert_eq(e.calib_status, CompassStatusCalibrated);
 
   prv_charger(true);
   pbl_test_assert(prv_handle(&e));
-  pbl_test_assert_eq(e.compass_data.calib_status, CompassStatusDataInvalid);
+  pbl_test_assert_eq(e.calib_status, CompassStatusDataInvalid);
 
   // Unplugged: calibrated again from scratch at the high rate
   prv_charger(false);

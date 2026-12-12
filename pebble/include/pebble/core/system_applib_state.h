@@ -4,6 +4,7 @@
 #pragma once
 
 #include <logging/logging_private.h>
+#include <pebble/applib/event_service_client.h>
 #include <pebble/applib/battery_state_service_private.h>
 #include <pebble/applib/compass_service_private.h>
 #include <pebble/applib/connection_service_private.h>

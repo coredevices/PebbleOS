@@ -14,9 +14,9 @@
 #include <pebble/applib/compass_service.h>
 #include <pebble/core/event_loop.h>
 #include <pebble/core/pebble_tasks.h>
+#include <pebble/core/task_domains.h>
 #include <pebble/services/battery/battery_state.h>
 #include <pebble/services/ecompass.h>
-#include <pebble/services/event_service.h>
 #include <pebble/syscall/syscall.h>
 #include <pebble/system/panic.h>
 
@@ -69,6 +69,11 @@ static struct pbl_wallclock_work s_cb_info;
 
 static uint8_t s_compass_subscribers_count = 0;
 static bool s_compass_subscribers[NumPebbleTask] = {};
+
+static void prv_heading_subscribers_changed(const struct pbl_wire_domain *domain, bool subscribed);
+
+PBL_WIRE_USER_CHANNEL_DEFINE_TRACKED(ecompass_heading_chan, prv_heading_subscribers_changed,
+                                     &main_workq);
 
 //////////////////////////////////////////////////////////////////////////////////
 // Accel service state variables
@@ -228,6 +233,15 @@ static void prv_compass_data_service_start(PebbleTask task) {
   PBL_LOG_DBG("subscribers %" PRIu8, s_compass_subscribers_count);
 }
 
+static void prv_heading_subscribers_changed(const struct pbl_wire_domain *domain, bool subscribed) {
+  const PebbleTask task = pebble_task_for_wire_domain(domain);
+  if (subscribed) {
+    prv_compass_data_service_start(task);
+  } else {
+    prv_compass_data_service_stop(task);
+  }
+}
+
 void ecompass_set_rotated(bool rotated) {
   pbl_mutex_lock(&s_mag_mutex, PBL_FOREVER);
   s_rotated = rotated;
@@ -303,9 +317,6 @@ void ecompass_service_init(void) {
   PBL_ASSERTN(ret == 0);
   (void)pbl_sensor_attr_set(MAG, PBL_SENSOR_SPEC(PBL_SENSOR_MAGN), PBL_SENSOR_ATTR_REPORT_LATENCY,
                             &(int32_t){0});
-
-  event_service_init(PEBBLE_COMPASS_DATA_EVENT, &prv_compass_data_service_start,
-                     &prv_compass_data_service_stop);
 }
 
 static void prv_handle_sample(struct pbl_work *work) {
@@ -404,16 +415,9 @@ static void prv_handle_sample(struct pbl_work *work) {
   int32_t roll = 0, pitch = 0;
   prv_get_roll_and_pitch(&accel_data, &roll, &pitch);
 
-  PebbleEvent e = {
-    .type = PEBBLE_COMPASS_DATA_EVENT,
-    .compass_data = {
-      .magnetic_heading = prv_correct_for_roll_and_pitch(&accel_data, &mag_data, roll, pitch),
-      .calib_status = s_current_cal_status
-    }
-  };
-
-  s_last_heading = e.compass_data.magnetic_heading;
-  event_put(&e);
+  s_last_heading = prv_correct_for_roll_and_pitch(&accel_data, &mag_data, roll, pitch);
+  pbl_wire_publish(&ecompass_heading_chan,
+                   ecompass_heading_pack(s_last_heading, (uint8_t)s_current_cal_status));
 }
 
 //////////////////////////////////////////////////////////////////////////////////
