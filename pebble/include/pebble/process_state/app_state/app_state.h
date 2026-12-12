@@ -4,6 +4,7 @@
 #pragma once
 
 #include <pbl/kernel/heap.h>
+#include <pbl/wire/wire.h>
 
 #include <logging/logging_private.h>
 #include <pebble/applib/accel_service_private.h>
@@ -28,6 +29,7 @@
 #include <pebble/applib/touch_service_private.h>
 #include <pebble/applib/ui/speaker.h>
 #include <pebble/applib/unobstructed_area_service_private.h>
+#include <pebble/core/pebble_tasks.h>
 #include <pebble/graphics/animation/private.h>
 #include <pebble/graphics/state.h>
 #include <pebble/graphics/text/render.h>
@@ -178,7 +180,7 @@ typedef struct Layer Layer;
 WakeupHandler app_state_get_wakeup_handler(void);
 void app_state_set_wakeup_handler(WakeupHandler handler);
 
-EventServiceInfo *app_state_get_wakeup_event_info(void);
+struct pbl_wire_subscriber *app_state_get_wakeup_subscriber(void);
 
 SpeakerFinishedCallback app_state_get_speaker_finish_handler(void);
 void app_state_set_speaker_finish_handler(SpeakerFinishedCallback handler);

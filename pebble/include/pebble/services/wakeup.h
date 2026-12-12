@@ -5,6 +5,10 @@
 
 #include <stdint.h>
 
+#include <pbl/wire/wire.h>
+
+#include <pebble/core/pebble_tasks.h>
+
 struct pbl_delayed_work;
 
 /**
@@ -14,7 +18,7 @@ struct pbl_delayed_work;
  *
  * Kernel side of the app wakeup API. Events are stored in the "wakeup" settings file and the
  * next one is scheduled with delayed work. When an event fires, its app is launched with
- * @c APP_LAUNCH_WAKEUP, or receives a @c PEBBLE_WAKEUP_EVENT if already running. Events missed
+ * @c APP_LAUNCH_WAKEUP, or notifies @ref wakeup_chan if already running. Events missed
  * while the watch was off can be reported with a popup.
  * @{
  */
@@ -51,6 +55,16 @@ typedef struct {
  * and asked to be notified, and schedules the next event.
  */
 void wakeup_init(void);
+
+/** @brief Notified, with no data, when a wakeup of the running app fires. */
+PBL_WIRE_CHANNEL_DECLARE(wakeup_chan);
+
+/**
+ * @brief Get the last wakeup that fired for the running app.
+ *
+ * @param[out] info Wakeup, zeroed unless the caller is the app it fired for.
+ */
+void sys_wakeup_get_fired(WakeupInfo *info);
 
 /**
  * @brief Enable or disable the service.

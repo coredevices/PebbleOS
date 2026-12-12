@@ -457,3 +457,30 @@ PBL_TEST(wakeup, dispatch_leaves_stationary) {
   pbl_test_assert_eq(s_stationary_wake_up_count, 1);
   pbl_test_assert_eq(sys_wakeup_query(wakeup_id), -ENOENT);
 }
+
+PBL_TEST(wakeup, fired_wakeup_is_only_for_its_app) {
+  const time_t event_time = sys_get_time() + 31 * 60;
+  stub_app_set_install_id(1);
+
+  WakeupId wakeup_id = sys_wakeup_schedule(event_time, 42, false);
+  pbl_test_assert(wakeup_id > 0);
+  pbl_realtime_set(event_time);
+  wakeup_dispatcher_sys_work((void *)(uintptr_t)wakeup_id);
+
+  WakeupInfo info = {.wakeup_id = -1};
+  stub_pebble_tasks_set_current(PebbleTask_Worker);
+  sys_wakeup_get_fired(&info);
+  pbl_test_assert_eq(info.wakeup_id, 0);
+
+  stub_pebble_tasks_set_current(PebbleTask_App);
+  sys_wakeup_get_fired(&info);
+  pbl_test_assert_eq(info.wakeup_id, wakeup_id);
+  pbl_test_assert_eq(info.wakeup_reason, 42);
+
+  // The next app does not get it
+  stub_app_set_install_id(2);
+  sys_wakeup_get_fired(&info);
+  pbl_test_assert_eq(info.wakeup_id, 0);
+  pbl_test_assert_eq(info.wakeup_reason, 0);
+  stub_app_set_install_id(1);
+}
