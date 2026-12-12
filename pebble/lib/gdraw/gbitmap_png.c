@@ -5,8 +5,8 @@
 
 #include <pbl/util/byteorder.h>
 
-#include <pebble/applib/graphics/gbitmap_png.h>
 #include <pebble/gdraw/alloc.h>
+#include <pebble/gdraw/gbitmap_png.h>
 
 static GBitmapFormat prv_get_format_for_bpp(uint8_t bits_per_pixel) {
   if (bits_per_pixel == 1)

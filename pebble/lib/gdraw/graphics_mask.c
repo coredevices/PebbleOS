@@ -1,7 +1,7 @@
 /* SPDX-FileCopyrightText: 2024 Google LLC */
 /* SPDX-License-Identifier: Apache-2.0 */
 
-#include <pebble/applib/graphics/gcontext.h>
+#include <pebble/gdraw/gcontext.h>
 
 GDrawMask *graphics_context_mask_create(const GContext *ctx, bool transparent) {
   return nullptr;

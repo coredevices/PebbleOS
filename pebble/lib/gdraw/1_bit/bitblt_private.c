@@ -9,10 +9,10 @@
 #include <pbl/util/size.h>
 #include <pbl/util/testing.h>
 
-#include <pebble/applib/graphics/graphics.h>
-#include <pebble/applib/graphics/graphics_private.h>
-#include <pebble/applib/graphics/gtypes.h>
-#include <pebble/applib/graphics/raw_image.h>
+#include <pebble/gdraw/graphics.h>
+#include <pebble/gdraw/graphics_private.h>
+#include <pebble/gdraw/gtypes.h>
+#include <pebble/gdraw/raw_image.h>
 
 #define MAX_SUPPORTED_PALETTE_ENTRIES 4
 

@@ -338,7 +338,7 @@ if __name__ == "__main__":
     )
 
     shutil.copy(
-        path.join(pbl_root_dir, "pebble/include/pebble/applib/graphics", "gcolor_definitions.h"),
+        path.join(pbl_root_dir, "pebble/include/pebble/gdraw", "gcolor_definitions.h"),
         path.join(sdk_include_dir, "gcolor_definitions.h"),
     )
 

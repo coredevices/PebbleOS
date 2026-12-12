@@ -1,7 +1,7 @@
 /* SPDX-FileCopyrightText: 2024 Google LLC */
 /* SPDX-License-Identifier: Apache-2.0 */
 
-#include <pebble/applib/graphics/bitblt.h>
+#include <pebble/gdraw/bitblt.h>
 
 void bitblt_bitmap_into_bitmap_tiled_1bit_to_1bit(GBitmap *dest_bitmap, const GBitmap *src_bitmap,
                                                   GRect dest_rect, GPoint src_origin_offset,

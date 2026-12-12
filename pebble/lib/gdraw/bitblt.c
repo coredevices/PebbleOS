@@ -6,7 +6,7 @@
 #include <pbl/util/bitops.h>
 #include <pbl/util/math.h>
 
-#include <pebble/applib/graphics/bitblt.h>
+#include <pebble/gdraw/bitblt.h>
 
 void bitblt_into_1bit_setup_compositing_mode(GCompOp *compositing_mode, GColor tint_color) {
   if ((*compositing_mode == GCompOpTint) || (*compositing_mode == GCompOpTintLuminance)) {

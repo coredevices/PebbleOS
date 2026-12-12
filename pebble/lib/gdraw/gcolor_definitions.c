@@ -1,7 +1,7 @@
 /* SPDX-FileCopyrightText: 2024 Google LLC */
 /* SPDX-License-Identifier: Apache-2.0 */
 
-#include <pebble/applib/graphics/gtypes.h>
+#include <pebble/gdraw/gtypes.h>
 
 //! This is used for performing backward-compatibility conversions with 1-bit GColors.
 GColor8 get_native_color(GColor2 color) {

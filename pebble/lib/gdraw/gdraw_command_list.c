@@ -5,9 +5,9 @@
 
 #include <pbl/util/testing.h>
 
-#include <pebble/applib/graphics/gdraw_command_list.h>
-#include <pebble/applib/graphics/gdraw_command_private.h>
 #include <pebble/gdraw/alloc.h>
+#include <pebble/gdraw/gdraw_command_list.h>
+#include <pebble/gdraw/gdraw_command_private.h>
 
 bool gdraw_command_list_copy(void *buffer, size_t buffer_length, GDrawCommandList *src) {
   size_t src_size = gdraw_command_list_get_data_size(src);

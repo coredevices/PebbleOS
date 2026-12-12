@@ -3,9 +3,9 @@
 
 #include <string.h>
 
-#include <pebble/applib/graphics/gdraw_command_image.h>
-#include <pebble/applib/graphics/gdraw_command_private.h>
 #include <pebble/gdraw/alloc.h>
+#include <pebble/gdraw/gdraw_command_image.h>
+#include <pebble/gdraw/gdraw_command_private.h>
 
 bool gdraw_command_image_copy(void *buffer, size_t buffer_length, GDrawCommandImage *src) {
   size_t src_size = gdraw_command_image_get_data_size(src);

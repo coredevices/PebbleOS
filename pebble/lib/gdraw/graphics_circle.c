@@ -10,9 +10,9 @@
 #include <pbl/util/testing.h>
 #include <pbl/util/trig.h>
 
-#include <pebble/applib/graphics/graphics.h>
-#include <pebble/applib/graphics/graphics_circle.h>
-#include <pebble/applib/graphics/graphics_private.h>
+#include <pebble/gdraw/graphics.h>
+#include <pebble/gdraw/graphics_circle.h>
+#include <pebble/gdraw/graphics_private.h>
 
 #if CONFIG_GDRAW_FORMAT_8BIT
 static Fixed_S16_3 prv_get_circle_border(int16_t y, uint16_t radius) {

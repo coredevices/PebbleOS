@@ -7,11 +7,11 @@
 #include <pbl/util/math.h>
 #include <pbl/util/testing.h>
 
-#include <pebble/applib/graphics/bitblt.h>
-#include <pebble/applib/graphics/graphics.h>
-#include <pebble/applib/graphics/graphics_private.h>
-#include <pebble/applib/graphics/graphics_private_raw.h>
-#include <pebble/applib/graphics/raw_image.h>
+#include <pebble/gdraw/bitblt.h>
+#include <pebble/gdraw/graphics.h>
+#include <pebble/gdraw/graphics_private.h>
+#include <pebble/gdraw/graphics_private_raw.h>
+#include <pebble/gdraw/raw_image.h>
 
 #if !defined(__clang__)
 #pragma GCC optimize("O3")

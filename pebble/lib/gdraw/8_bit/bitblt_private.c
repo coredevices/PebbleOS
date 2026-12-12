@@ -8,7 +8,7 @@
 #include <pbl/logging/logging.h>
 #include <pbl/util/math.h>
 
-#include <pebble/applib/graphics/raw_image.h>
+#include <pebble/gdraw/raw_image.h>
 
 #if !defined(__clang__)
 #pragma GCC optimize("O2")

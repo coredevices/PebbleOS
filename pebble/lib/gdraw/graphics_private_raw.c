@@ -10,10 +10,10 @@
 #include <pbl/util/math.h>
 #include <pbl/util/testing.h>
 
-#include <pebble/applib/graphics/graphics.h>
-#include <pebble/applib/graphics/graphics_private.h>
-#include <pebble/applib/graphics/graphics_private_raw.h>
-#include <pebble/applib/graphics/gtypes.h>
+#include <pebble/gdraw/graphics.h>
+#include <pebble/gdraw/graphics_private.h>
+#include <pebble/gdraw/graphics_private_raw.h>
+#include <pebble/gdraw/gtypes.h>
 
 PBL_ALWAYS_INLINE void graphics_private_raw_blend_color_factor(const GContext *ctx,
                                                                GColor *dst_color,

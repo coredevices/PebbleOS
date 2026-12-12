@@ -1,8 +1,8 @@
 /* SPDX-FileCopyrightText: 2024 Google LLC */
 /* SPDX-License-Identifier: Apache-2.0 */
 
-#include <pebble/applib/graphics/gdraw_command_frame.h>
-#include <pebble/applib/graphics/gdraw_command_private.h>
+#include <pebble/gdraw/gdraw_command_frame.h>
+#include <pebble/gdraw/gdraw_command_private.h>
 
 bool gdraw_command_frame_validate(GDrawCommandFrame *frame, size_t size) {
   if (!frame || (size < sizeof(GDrawCommandFrame))) {

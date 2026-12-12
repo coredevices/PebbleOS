@@ -7,8 +7,8 @@
 #include <pbl/kernel/fatal.h>
 #include <pbl/util/math.h>
 
-#include <pebble/applib/graphics/gcontext.h>
-#include <pebble/applib/graphics/gtypes.h>
+#include <pebble/gdraw/gcontext.h>
+#include <pebble/gdraw/gtypes.h>
 
 bool gpoint_equal(const GPoint *const point_a, const GPoint *const point_b) {
   return (point_a->x == point_b->x && point_a->y == point_b->y);

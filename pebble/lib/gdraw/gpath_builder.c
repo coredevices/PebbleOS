@@ -1,13 +1,14 @@
 /* SPDX-FileCopyrightText: 2024 Google LLC */
 /* SPDX-License-Identifier: Apache-2.0 */
 
+#include <stdlib.h>
 #include <string.h>
 
 #include <pbl/util/trig.h>
 
-#include <pebble/applib/graphics/gpath.h>
-#include <pebble/applib/graphics/gpath_builder.h>
 #include <pebble/gdraw/alloc.h>
+#include <pebble/gdraw/gpath.h>
+#include <pebble/gdraw/gpath_builder.h>
 
 const int fixedpoint_base = 16;
 

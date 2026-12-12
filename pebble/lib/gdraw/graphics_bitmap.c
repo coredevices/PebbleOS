@@ -5,12 +5,12 @@
 #include <pbl/util/testing.h>
 #include <pbl/util/trig.h>
 
-#include <pebble/applib/graphics/bitblt.h>
-#include <pebble/applib/graphics/gcontext.h>
-#include <pebble/applib/graphics/graphics.h>
-#include <pebble/applib/graphics/graphics_bitmap.h>
-#include <pebble/applib/graphics/graphics_private.h>
-#include <pebble/applib/graphics/raw_image.h>
+#include <pebble/gdraw/bitblt.h>
+#include <pebble/gdraw/gcontext.h>
+#include <pebble/gdraw/graphics.h>
+#include <pebble/gdraw/graphics_bitmap.h>
+#include <pebble/gdraw/graphics_private.h>
+#include <pebble/gdraw/raw_image.h>
 
 void graphics_draw_bitmap_in_rect_processed_internal(GContext *ctx, const GBitmap *src_bitmap,
                                                      const GRect *rect_ref,
