@@ -44,9 +44,6 @@ PBL_LOG_MODULE_DECLARE(service_battery, CONFIG_SERVICE_BATTERY_LOG_LEVEL);
 
 #define LOG_MIN_SEC 30
 
-// Below this discharge current the PMIC measurement is not accurate.
-#define IDLE_MAX_CURRENT_UA 10000
-
 // Minimum valid battery voltage for battery swap detection (mV)
 #define BATTERY_MIN_VALID_VOLTAGE_MV 3300
 
@@ -372,10 +369,10 @@ static void prv_update_state(void *force_update) {
   pct = nrf_fuel_gauge_process((float)constants.v_mv / 1000.0f, (float)constants.i_ua / 1000000.0f,
                                (float)constants.t_mc / 1000.0f, (float)delta, NULL);
 
-  // The current is sampled while the CPU is awake for the measurement, so a
-  // light load reads several mA high. Below the measurement's accuracy, let
-  // the gauge assume the idle current until the next update.
-  if (!is_plugged && (constants.i_ua < IDLE_MAX_CURRENT_UA)) {
+  // The current is sampled while the CPU is awake for the measurement, so
+  // on battery it does not represent the load. Let the gauge assume the idle
+  // current until the next update.
+  if (!is_plugged) {
     nrf_fuel_gauge_idle_set((float)constants.v_mv / 1000.0f, (float)constants.t_mc / 1000.0f,
                             (float)IDLE_CURRENT_UA / 1000000.0f);
   }
