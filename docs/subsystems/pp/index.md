@@ -145,7 +145,7 @@ Data logging, analytics and the cache of the session's capabilities
 are listeners. Listeners run in the context of the transport,
 which may hold its own lock, so they must not block. Apps learn about
 sessions through `PEBBLE_COMM_SESSION_EVENT`, which a listener of the firmware
-(`pebble/core/pp.c`) puts for every session that opens or closes.
+(`pebble/src/core/pp.c`) puts for every session that opens or closes.
 
 ## Main thread
 

@@ -2,7 +2,7 @@
 
 Kraepelin counts steps and tracks sleep from accelerometer data. It
 originates from open source code provided by the Stanford Wearables Lab. In
-the Pebble firmware, the activity service (`pebble/services/activity/`) runs
+the Pebble firmware, the activity service (`pebble/src/services/activity/`) runs
 it. The plots below are drawn from the step samples the unit tests use.
 
 | | |

@@ -13,7 +13,7 @@ events follows them with `ble_gap_event_listener_register()`.
 
 ```{mermaid}
 flowchart TD
-  fw["Firmware<br/>pebble/services/bluetooth/"]
+  fw["Firmware<br/>pebble/src/services/bluetooth/"]
   glue["Bluetooth subsystem<br/>subsys/bluetooth/"]
   nimble["NimBLE host and port<br/>third_party/nimble"]
   nrf["NimBLE controller<br/>nRF52 radio"]
@@ -66,7 +66,7 @@ NimBLE controller on the nRF52 radio, the Nordic SoftDevice Controller on
 the nRF54L, from the nonfree libraries and called directly with no HCI
 framing, the SiFli LCPU over IPC on SF32LB52, and a fake controller on QEMU that acknowledges every command so the host
 runs without a radio. On QEMU the phone link is the emulator's serial
-channel, `pebble/debug/qemu/`.
+channel, `pebble/src/debug/qemu/`.
 
 ## NimBLE port
 
@@ -155,14 +155,14 @@ for 2 s more, so that consecutive transfers do not go back and forth.
 ## The link of the firmware
 
 The watch is a peripheral with one connection, the link
-(`pebble/services/bluetooth/link.c`). It follows it with a GAP listener, and
+(`pebble/src/services/bluetooth/link.c`). It follows it with a GAP listener, and
 tells the rest of the firmware about it:
 
 - Any connection and disconnection, with `PEBBLE_BT_CONNECTION_EVENT`.
 - The gateway: the link becomes the gateway's once it is encrypted and its
   peer is bonded, and only then are the services of the phone used. That, and
   the loss of it, is told to the gateway service
-  (`pebble/services/bluetooth/gateway.c`), which runs the clients on the main thread.
+  (`pebble/src/services/bluetooth/gateway.c`), which runs the clients on the main thread.
 - The device name of the peer, read with the GAP client and kept with its bond.
 
 ## GATT clients
@@ -203,15 +203,15 @@ used without the rest of the subsystem:
 
 The firmware uses them for everything it needs from the phone, which it calls
 the gateway: the bonded peer, once its link is encrypted.
-`pebble/services/bluetooth/gateway.c` starts a client of each service when the
+`pebble/src/services/bluetooth/gateway.c` starts a client of each service when the
 gateway connects, and stops them when it goes:
 
 | Service | Client | What for |
 | --- | --- | --- |
 | PPoGATT | `subsys/pp/transports/gatt/` | Sessions with the phone app, and with other apps: each hosts an instance of the service |
 | Generic Attribute | The Service Changed client | When the phone indicates it, every client looks for its service again |
-| ANCS | `pebble/services/notifications/ancs/ancs.c`, on the ANCS client | iOS notifications |
-| AMS | `pebble/services/music/ams.c`, on the AMS client | iOS media control |
+| ANCS | `pebble/src/services/notifications/ancs/ancs.c`, on the ANCS client | iOS notifications |
+| AMS | `pebble/src/services/music/ams.c`, on the AMS client | iOS media control |
 
 Each looks for its own service, in that order, so that the session with the
 phone app comes first. What a client reports on the NimBLE host thread is
@@ -246,7 +246,7 @@ the stack refuses it, and is aired anew when the host synchronizes with its
 controller again. A peer that connects and drops over and over stops bringing
 the short interval back.
 
-The firmware has two (`pebble/services/bluetooth/advertising.c`): one to be
+The firmware has two (`pebble/src/services/bluetooth/advertising.c`): one to be
 discovered, while there is no bond or a pairing screen is open, and one for
 the bonded phone to reconnect to, with an empty payload. They air at 20 ms,
 then at 1022.5 ms. The second one is behind
