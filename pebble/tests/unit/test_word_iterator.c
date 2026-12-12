@@ -11,6 +11,7 @@
 
 #include <pbl_test.h>
 #include <pebble/applib/graphics/framebuffer.h>
+#include <pebble/applib/graphics/graphics_context.h>
 #include <pebble/applib/graphics/text_layout_private.h>
 #include <stubs_text_resources.h>
 
@@ -22,7 +23,7 @@
 ///////////////////////////////////////////////////////////
 // Fakes
 
-static GContext s_ctx;
+static GTextContext s_ctx;
 static FrameBuffer s_fb;
 
 size_t framebuffer_get_size_bytes(FrameBuffer *f) {
@@ -34,7 +35,7 @@ size_t framebuffer_get_size_bytes(FrameBuffer *f) {
 
 PBL_TEST_SETUP(word_iterator) {
   framebuffer_init(&s_fb, &(GSize){PBL_DISPLAY_WIDTH, PBL_DISPLAY_HEIGHT});
-  graphics_context_init(&s_ctx, &s_fb, GContextInitializationMode_App);
+  graphics_text_context_init(&s_ctx, &s_fb, GContextInitializationMode_App);
 }
 
 PBL_TEST(word_iterator, test_string_empty) {
@@ -52,7 +53,8 @@ PBL_TEST(word_iterator, test_string_empty) {
   };
 
   // Init mutable types
-  word_iter_init(&word_iter, &word_iter_state, &s_ctx, &text_box_params, utf8_bounds.start);
+  word_iter_init(&word_iter, &word_iter_state, &s_ctx.gcontext, &text_box_params,
+                 utf8_bounds.start);
 
   // Tests
   pbl_test_assert(word_iter_state.current.start == word_iter_state.current.end);
@@ -75,7 +77,8 @@ PBL_TEST(word_iterator, test_unprintable) {
   };
 
   // Init mutable types
-  word_iter_init(&word_iter, &word_iter_state, &s_ctx, &text_box_params, utf8_bounds.start);
+  word_iter_init(&word_iter, &word_iter_state, &s_ctx.gcontext, &text_box_params,
+                 utf8_bounds.start);
 
   // Tests
   pbl_test_assert(word_iter_state.current.start == word_iter_state.current.end);
@@ -98,7 +101,8 @@ PBL_TEST(word_iterator, test_string_single_word) {
   };
 
   // Init mutable types
-  word_iter_init(&word_iter, &word_iter_state, &s_ctx, &text_box_params, utf8_bounds.start);
+  word_iter_init(&word_iter, &word_iter_state, &s_ctx.gcontext, &text_box_params,
+                 utf8_bounds.start);
 
   // Tests
   pbl_test_assert(*word_iter_state.current.start == 'A');
@@ -121,7 +125,8 @@ PBL_TEST(word_iterator, test_string_consecutive_newlines) {
   };
 
   // Init mutable types
-  word_iter_init(&word_iter, &word_iter_state, &s_ctx, &text_box_params, utf8_bounds.start);
+  word_iter_init(&word_iter, &word_iter_state, &s_ctx.gcontext, &text_box_params,
+                 utf8_bounds.start);
 
   // Tests
   pbl_test_assert(*word_iter_state.current.start == 'I');
@@ -174,7 +179,8 @@ PBL_TEST(word_iterator, test_em_space_word_break) {
     .font = &font_info,
   };
 
-  word_iter_init(&word_iter, &word_iter_state, &s_ctx, &text_box_params, utf8_bounds.start);
+  word_iter_init(&word_iter, &word_iter_state, &s_ctx.gcontext, &text_box_params,
+                 utf8_bounds.start);
 
   // First word is "AB" — EM SPACE breaks the word
   pbl_test_assert(*word_iter_state.current.start == 'A');
@@ -200,7 +206,8 @@ PBL_TEST(word_iterator, test_no_break_space_no_word_break) {
     .font = &font_info,
   };
 
-  word_iter_init(&word_iter, &word_iter_state, &s_ctx, &text_box_params, utf8_bounds.start);
+  word_iter_init(&word_iter, &word_iter_state, &s_ctx.gcontext, &text_box_params,
+                 utf8_bounds.start);
 
   // Should be a single word (NO-BREAK SPACE doesn't break)
   pbl_test_assert(*word_iter_state.current.start == 'A');
@@ -222,7 +229,8 @@ PBL_TEST(word_iterator, test_string_terminating_newlines) {
   };
 
   // Init mutable types
-  word_iter_init(&word_iter, &word_iter_state, &s_ctx, &text_box_params, utf8_bounds.start);
+  word_iter_init(&word_iter, &word_iter_state, &s_ctx.gcontext, &text_box_params,
+                 utf8_bounds.start);
 
   // Tests
   pbl_test_assert(*word_iter_state.current.start == '\n');

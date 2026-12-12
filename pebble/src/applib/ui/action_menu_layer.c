@@ -13,6 +13,7 @@
 #include <pebble/applib/fonts/codepoint.h>
 #include <pebble/applib/fonts/fonts.h>
 #include <pebble/applib/graphics/graphics.h>
+#include <pebble/applib/graphics/graphics_context.h>
 #include <pebble/applib/graphics/text.h>
 #include <pebble/applib/platform.h>
 #include <pebble/applib/ui/action_menu_layer.h>
@@ -165,7 +166,7 @@ static void prv_draw_scaled_glyph(GContext *ctx, const char *label, GFont font, 
   memset(pixels, 0, GLYPH_SCRATCH_SIZE * GLYPH_SCRATCH_SIZE);
   const GBitmap saved_bitmap = ctx->dest_bitmap;
   const GDrawState saved_state = ctx->draw_state;
-  FrameBuffer *saved_framebuffer = ctx->parent_framebuffer;
+  FrameBuffer *saved_framebuffer = graphics_context_get_framebuffer(ctx);
   const GRect bounds = GRect(0, 0, GLYPH_SCRATCH_SIZE, GLYPH_SCRATCH_SIZE);
   ctx->dest_bitmap = (GBitmap){
     .addr = pixels,
@@ -173,7 +174,7 @@ static void prv_draw_scaled_glyph(GContext *ctx, const char *label, GFont font, 
     .info = {.format = GBitmapFormat8Bit},
     .bounds = bounds,
   };
-  ctx->parent_framebuffer = nullptr;
+  graphics_context_set_framebuffer(ctx, nullptr);
   ctx->draw_state.clip_box = bounds;
   ctx->draw_state.drawing_box = bounds;
   ctx->draw_state.text_color = text_color;
@@ -181,7 +182,7 @@ static void prv_draw_scaled_glyph(GContext *ctx, const char *label, GFont font, 
                      GTextAlignmentCenter, nullptr);
   ctx->dest_bitmap = saved_bitmap;
   ctx->draw_state = saved_state;
-  ctx->parent_framebuffer = saved_framebuffer;
+  graphics_context_set_framebuffer(ctx, saved_framebuffer);
 
   int min_x = GLYPH_SCRATCH_SIZE;
   int min_y = GLYPH_SCRATCH_SIZE;

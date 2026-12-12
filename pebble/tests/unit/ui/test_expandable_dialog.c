@@ -10,6 +10,7 @@
 #include <pbl_test.h>
 #include <pebble/applib/graphics/framebuffer.h>
 #include <pebble/applib/graphics/graphics.h>
+#include <pebble/applib/graphics/graphics_context.h>
 #include <pebble/applib/graphics/raw_image.h>
 #include <pebble/applib/ui/app_window_stack.h>
 #include <pebble/applib/ui/content_indicator.h>
@@ -23,7 +24,7 @@
 #include <pebble/shell/system_theme.h>
 #include <resource/resource_ids.auto.h>
 
-static GContext s_ctx;
+static GTextContext s_ctx;
 
 // Fakes
 /////////////////////
@@ -34,7 +35,7 @@ static GContext s_ctx;
 #include <support/fixtures/load_test_resources.h>
 
 GContext *graphics_context_get_current_context(void) {
-  return &s_ctx;
+  return &s_ctx.gcontext;
 }
 
 // Stubs
@@ -85,7 +86,7 @@ PBL_TEST_SETUP(expandable_dialog) {
   framebuffer_init(fb, &(GSize){PBL_DISPLAY_WIDTH, PBL_DISPLAY_HEIGHT});
   // Must use System init mode to enable orphan avoidance algorithm
   const GContextInitializationMode context_init_mode = GContextInitializationMode_System;
-  graphics_context_init(&s_ctx, fb, context_init_mode);
+  graphics_text_context_init(&s_ctx, fb, context_init_mode);
   framebuffer_clear(fb);
 
   // Setup resources
@@ -119,7 +120,7 @@ void prv_push_and_render_expandable_dialog(ExpandableDialog *expandable_dialog,
                         false /* animated */);
   }
 
-  window_render(&dialog->window, &s_ctx);
+  window_render(&dialog->window, &s_ctx.gcontext);
 }
 
 // Tests
@@ -139,7 +140,7 @@ PBL_TEST(expandable_dialog, dismiss_tutorial_portuguese_orphan) {
   const uint32_t num_times_to_scroll_down = 2;
   prv_push_and_render_expandable_dialog(expandable_dialog, num_times_to_scroll_down);
 
-  pbl_test_check(gbitmap_pbi_eq(&s_ctx.dest_bitmap, TEST_PBI_FILE));
+  pbl_test_check(gbitmap_pbi_eq(&s_ctx.gcontext.dest_bitmap, TEST_PBI_FILE));
 }
 
 PBL_TEST(expandable_dialog, status_bar_keeps_icon_and_content_below_it) {
@@ -225,5 +226,5 @@ PBL_TEST(expandable_dialog, left_hand_dismiss_tutorial) {
       RESOURCE_ID_ACTION_BAR_ICON_CHECK, nullptr);
   expandable_dialog_set_header(expandable_dialog, "Quick Dismiss");
   prv_push_and_render_expandable_dialog(expandable_dialog, 0);
-  pbl_test_check(gbitmap_pbi_eq(&s_ctx.dest_bitmap, TEST_PBI_FILE));
+  pbl_test_check(gbitmap_pbi_eq(&s_ctx.gcontext.dest_bitmap, TEST_PBI_FILE));
 }

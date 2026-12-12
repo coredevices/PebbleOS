@@ -14,6 +14,7 @@
 #include <pebble/applib/fonts/fonts.h>
 #include <pebble/applib/graphics/framebuffer.h>
 #include <pebble/applib/graphics/graphics.h>
+#include <pebble/applib/graphics/graphics_context.h>
 #include <pebble/applib/graphics/raw_image.h>
 #include <pebble/applib/ui/action_menu_hierarchy.h>
 #include <pebble/applib/ui/action_menu_layer.h>
@@ -26,7 +27,7 @@
 #include <pebble/resource/resource.h>
 #include <pebble/shell/system_theme.h>
 
-static GContext s_ctx;
+static GTextContext s_ctx;
 
 // Fakes
 /////////////////////
@@ -38,7 +39,7 @@ static GContext s_ctx;
 #include <fake_spi_flash.h>
 
 GContext *graphics_context_get_current_context(void) {
-  return &s_ctx;
+  return &s_ctx.gcontext;
 }
 
 // Stubs
@@ -95,7 +96,7 @@ GBitmap *graphics_capture_frame_buffer(GContext *ctx) {
 bool graphics_release_frame_buffer(GContext *ctx, GBitmap *buffer) {
   PBL_ASSERTN(ctx);
   ctx->lock = false;
-  framebuffer_dirty_all(ctx->parent_framebuffer);
+  framebuffer_dirty_all(graphics_context_get_framebuffer(ctx));
   return true;
 }
 
@@ -111,7 +112,7 @@ bool graphics_release_frame_buffer_native(GContext *ctx, GBitmap *buffer) {
 PBL_TEST_SETUP(action_menu_window) {
   fb = malloc(sizeof(FrameBuffer));
   framebuffer_init(fb, &(GSize){PBL_DISPLAY_WIDTH, PBL_DISPLAY_HEIGHT});
-  test_graphics_context_init(&s_ctx, fb);
+  test_gcontext_init(&s_ctx, fb);
   framebuffer_clear(fb);
 
   // Setup resources
@@ -210,13 +211,13 @@ static void prv_render_action_menu_window(const ActionMenuLevel *root_level,
   prv_set_selected_index(&data->action_menu_layer, selected_index, false /* animated */);
 
   // Render the window so that we set the state of the cells again now that we've scrolled
-  window_render(&action_menu_window->window, &s_ctx);
+  window_render(&action_menu_window->window, &s_ctx.gcontext);
 
   // Update the animation state of the selected cell
   prv_update_cell_for_long_label_scrolling_animation_state(&data->action_menu_layer, state);
 
   // Render the window (for real this time)!
-  window_render(&action_menu_window->window, &s_ctx);
+  window_render(&action_menu_window->window, &s_ctx.gcontext);
 }
 
 #define GRID_CELL_PADDING 5
@@ -241,9 +242,9 @@ static void prv_prepare_canvas_and_render_for_each_size(RenderCallback callback,
   const GSize bitmap_size = GSize(bitmap_width, bitmap_height);
   s_dest_bitmap = gbitmap_create_blank(bitmap_size, CANVAS_GBITMAP_FORMAT);
 
-  s_ctx.dest_bitmap = *s_dest_bitmap;
-  s_ctx.draw_state.clip_box.size = bitmap_size;
-  s_ctx.draw_state.drawing_box.size = bitmap_size;
+  s_ctx.gcontext.dest_bitmap = *s_dest_bitmap;
+  s_ctx.gcontext.draw_state.clip_box.size = bitmap_size;
+  s_ctx.gcontext.draw_state.drawing_box.size = bitmap_size;
 
   // Fill the bitmap with pink (on color) or white (on b&w) so it's easier to see errors
   memset(s_dest_bitmap->addr, PBL_IF_COLOR_ELSE(GColorShockingPinkARGB8, GColorWhiteARGB8),
@@ -262,7 +263,7 @@ static void prv_render_action_menus_static(SettingsContentSize content_size,
                                            unsigned int additional_crumbs) {
   const int16_t x_offset =
       GRID_CELL_PADDING + (content_size * (GRID_CELL_PADDING + PBL_DISPLAY_WIDTH));
-  s_ctx.draw_state.drawing_box.origin = GPoint(x_offset, 0);
+  s_ctx.gcontext.draw_state.drawing_box.origin = GPoint(x_offset, 0);
 
   prv_render_action_menu_window(root_level, selected_index,
                                 ActionMenuLayerLongLabelScrollingAnimationState_Top,
@@ -280,7 +281,7 @@ static void prv_render_action_menus_animated(SettingsContentSize content_size,
        animation_state < ActionMenuLayerLongLabelScrollingAnimationStateCount; animation_state++) {
     const int16_t y_offset =
         GRID_CELL_PADDING + (animation_state * (GRID_CELL_PADDING + PBL_DISPLAY_HEIGHT));
-    s_ctx.draw_state.drawing_box.origin = GPoint(x_offset, y_offset);
+    s_ctx.gcontext.draw_state.drawing_box.origin = GPoint(x_offset, y_offset);
     prv_render_action_menu_window(root_level, selected_index, animation_state, additional_crumbs);
   }
 }
@@ -709,7 +710,7 @@ PBL_TEST(action_menu_window, crumbs_follow_theme) {
   pbl_test_assert_eq(data->crumbs_layer.fg_color.argb, GColorBlack.argb);
 
   system_theme_set_dark_mode(true);
-  data->action_menu.window.layer.update_proc(&data->action_menu.window.layer, &s_ctx);
+  data->action_menu.window.layer.update_proc(&data->action_menu.window.layer, &s_ctx.gcontext);
 
   pbl_test_assert_eq(data->crumbs_layer.bg_color.argb, GColorBlack.argb);
   pbl_test_assert_eq(data->crumbs_layer.fg_color.argb, GColorWhite.argb);
@@ -737,7 +738,7 @@ PBL_TEST(action_menu_window, custom_crumb_colors_do_not_follow_theme) {
   pbl_test_assert_eq(data->crumbs_layer.fg_color.argb, GColorBlack.argb);
 
   system_theme_set_dark_mode(true);
-  data->action_menu.window.layer.update_proc(&data->action_menu.window.layer, &s_ctx);
+  data->action_menu.window.layer.update_proc(&data->action_menu.window.layer, &s_ctx.gcontext);
 
   pbl_test_assert_eq(data->crumbs_layer.bg_color.argb, GColorChromeYellow.argb);
   pbl_test_assert_eq(data->crumbs_layer.fg_color.argb, GColorBlack.argb);

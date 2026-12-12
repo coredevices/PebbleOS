@@ -6,6 +6,7 @@
 
 #include <apps/system/health/detail_card.h>
 #include <apps/system/health/progress.h>
+#include <pebble/applib/graphics/graphics_context.h>
 
 #define BG_COLOR         PBL_IF_COLOR_ELSE(GColorBlueMoon, GColorWhite)
 #define FILL_COLOR       PBL_IF_COLOR_ELSE(GColorKellyGreen, GColorDarkGray)
@@ -31,19 +32,19 @@ static HealthDetailZone s_zones[] = DEFAULT_ZONES;
 // Setup and Teardown
 ////////////////////////////////////
 
-static GContext s_ctx;
+static GTextContext s_ctx;
 static FrameBuffer s_fb;
 
 GContext *graphics_context_get_current_context(void) {
-  return &s_ctx;
+  return &s_ctx.gcontext;
 }
 
 PBL_TEST_SETUP(health_detail_card) {
   // Setup graphics context
   framebuffer_init(&s_fb, &(GSize){PBL_DISPLAY_WIDTH, PBL_DISPLAY_HEIGHT});
   framebuffer_clear(&s_fb);
-  graphics_context_init(&s_ctx, &s_fb, GContextInitializationMode_App);
-  s_app_state_get_graphics_context = &s_ctx;
+  graphics_text_context_init(&s_ctx, &s_fb, GContextInitializationMode_App);
+  s_app_state_get_graphics_context = &s_ctx.gcontext;
 
   // Setup resources
   fake_spi_flash_init(0 /* offset */, 0x1000000 /* length */);
@@ -67,7 +68,7 @@ PBL_TEST_TEARDOWN(health_detail_card) {
 static Window *prv_create_card_and_render(HealthDetailCardConfig *config) {
   Window *window = (Window *)health_detail_card_create(config);
   window_set_on_screen(window, true, true);
-  window_render(window, &s_ctx);
+  window_render(window, &s_ctx.gcontext);
   return window;
 }
 
@@ -83,7 +84,7 @@ static void prv_show_last_page(HealthDetailCard *card) {
 
 PBL_TEST(health_detail_card, render_no_data) {
   prv_create_card_and_render(&(HealthDetailCardConfig){});
-  pbl_test_check(gbitmap_pbi_eq(&s_ctx.dest_bitmap, TEST_PBI_FILE));
+  pbl_test_check(gbitmap_pbi_eq(&s_ctx.gcontext.dest_bitmap, TEST_PBI_FILE));
 }
 
 PBL_TEST(health_detail_card, render_one_heading) {
@@ -102,7 +103,7 @@ PBL_TEST(health_detail_card, render_one_heading) {
   };
 
   prv_create_card_and_render(&config);
-  pbl_test_check(gbitmap_pbi_eq(&s_ctx.dest_bitmap, TEST_PBI_FILE));
+  pbl_test_check(gbitmap_pbi_eq(&s_ctx.gcontext.dest_bitmap, TEST_PBI_FILE));
 }
 
 PBL_TEST(health_detail_card, render_two_headings) {
@@ -123,7 +124,7 @@ PBL_TEST(health_detail_card, render_two_headings) {
   };
 
   prv_create_card_and_render(&config);
-  pbl_test_check(gbitmap_pbi_eq(&s_ctx.dest_bitmap, TEST_PBI_FILE));
+  pbl_test_check(gbitmap_pbi_eq(&s_ctx.gcontext.dest_bitmap, TEST_PBI_FILE));
 }
 
 PBL_TEST(health_detail_card, render_subtitle_text) {
@@ -150,7 +151,7 @@ PBL_TEST(health_detail_card, render_subtitle_text) {
   };
 
   prv_create_card_and_render(&config);
-  pbl_test_check(gbitmap_pbi_eq(&s_ctx.dest_bitmap, TEST_PBI_FILE));
+  pbl_test_check(gbitmap_pbi_eq(&s_ctx.gcontext.dest_bitmap, TEST_PBI_FILE));
 }
 
 PBL_TEST(health_detail_card, render_no_subtitle) {
@@ -173,7 +174,7 @@ PBL_TEST(health_detail_card, render_no_subtitle) {
   };
 
   prv_create_card_and_render(&config);
-  pbl_test_check(gbitmap_pbi_eq(&s_ctx.dest_bitmap, TEST_PBI_FILE));
+  pbl_test_check(gbitmap_pbi_eq(&s_ctx.gcontext.dest_bitmap, TEST_PBI_FILE));
 }
 
 PBL_TEST(health_detail_card, render_zones) {
@@ -207,9 +208,9 @@ PBL_TEST(health_detail_card, render_zones) {
 
   prv_show_last_page(card);
 
-  window_render(&card->window, &s_ctx);
+  window_render(&card->window, &s_ctx.gcontext);
 
-  pbl_test_check(gbitmap_pbi_eq(&s_ctx.dest_bitmap, TEST_PBI_FILE));
+  pbl_test_check(gbitmap_pbi_eq(&s_ctx.gcontext.dest_bitmap, TEST_PBI_FILE));
 }
 
 PBL_TEST(health_detail_card, render_bg_and_zone_colors) {
@@ -241,9 +242,9 @@ PBL_TEST(health_detail_card, render_bg_and_zone_colors) {
 
   prv_show_last_page(card);
 
-  window_render(&card->window, &s_ctx);
+  window_render(&card->window, &s_ctx.gcontext);
 
-  pbl_test_check(gbitmap_pbi_eq(&s_ctx.dest_bitmap, TEST_PBI_FILE));
+  pbl_test_check(gbitmap_pbi_eq(&s_ctx.gcontext.dest_bitmap, TEST_PBI_FILE));
 }
 
 PBL_TEST(health_detail_card, render_crown) {
@@ -278,9 +279,9 @@ PBL_TEST(health_detail_card, render_crown) {
 
   prv_show_last_page(card);
 
-  window_render(&card->window, &s_ctx);
+  window_render(&card->window, &s_ctx.gcontext);
 
-  pbl_test_check(gbitmap_pbi_eq(&s_ctx.dest_bitmap, TEST_PBI_FILE));
+  pbl_test_check(gbitmap_pbi_eq(&s_ctx.gcontext.dest_bitmap, TEST_PBI_FILE));
 }
 
 PBL_TEST(health_detail_card, render_zone_hide_typical) {
@@ -306,9 +307,9 @@ PBL_TEST(health_detail_card, render_zone_hide_typical) {
 
   prv_show_last_page(card);
 
-  window_render(&card->window, &s_ctx);
+  window_render(&card->window, &s_ctx.gcontext);
 
-  pbl_test_check(gbitmap_pbi_eq(&s_ctx.dest_bitmap, TEST_PBI_FILE));
+  pbl_test_check(gbitmap_pbi_eq(&s_ctx.gcontext.dest_bitmap, TEST_PBI_FILE));
 }
 
 PBL_TEST(health_detail_card, scroll_down) {
@@ -334,7 +335,7 @@ PBL_TEST(health_detail_card, scroll_down) {
 
   prv_show_last_page(card);
 
-  window_render(&card->window, &s_ctx);
+  window_render(&card->window, &s_ctx.gcontext);
 
-  pbl_test_check(gbitmap_pbi_eq(&s_ctx.dest_bitmap, TEST_PBI_FILE));
+  pbl_test_check(gbitmap_pbi_eq(&s_ctx.gcontext.dest_bitmap, TEST_PBI_FILE));
 }

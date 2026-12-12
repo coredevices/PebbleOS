@@ -11,6 +11,7 @@
 #include <pbl_test.h>
 #include <pebble/applib/graphics/framebuffer.h>
 #include <pebble/applib/graphics/graphics.h>
+#include <pebble/applib/graphics/graphics_context.h>
 #include <pebble/applib/graphics/raw_image.h>
 #include <pebble/applib/ui/app_window_stack.h>
 #include <pebble/applib/ui/content_indicator.h>
@@ -23,7 +24,7 @@
 #include <pebble/shell/system_theme.h>
 #include <resource/resource_ids.auto.h>
 
-static GContext s_ctx;
+static GTextContext s_ctx;
 
 // Fakes
 /////////////////////
@@ -35,7 +36,7 @@ static GContext s_ctx;
 #include <support/fixtures/screen_grid.h>
 
 GContext *graphics_context_get_current_context(void) {
-  return &s_ctx;
+  return &s_ctx.gcontext;
 }
 
 // Stubs
@@ -91,7 +92,7 @@ GBitmap *graphics_capture_frame_buffer(GContext *ctx) {
 bool graphics_release_frame_buffer(GContext *ctx, GBitmap *buffer) {
   PBL_ASSERTN(ctx);
   ctx->lock = false;
-  framebuffer_dirty_all(ctx->parent_framebuffer);
+  framebuffer_dirty_all(graphics_context_get_framebuffer(ctx));
   return true;
 }
 
@@ -107,7 +108,7 @@ bool graphics_release_frame_buffer_native(GContext *ctx, GBitmap *buffer) {
 PBL_TEST_SETUP(simple_dialog) {
   fb = malloc(sizeof(FrameBuffer));
   framebuffer_init(fb, &(GSize){PBL_DISPLAY_WIDTH, PBL_DISPLAY_HEIGHT});
-  test_graphics_context_init(&s_ctx, fb);
+  test_gcontext_init(&s_ctx, fb);
   framebuffer_clear(fb);
 
   // Setup resources
@@ -138,16 +139,16 @@ void prv_push_and_render_simple_dialog(Dialog *dialog) {
   const GSize bitmap_size = GSize(bitmap_width, bitmap_height);
   s_dest_bitmap = gbitmap_create_blank(bitmap_size, CANVAS_GBITMAP_FORMAT);
 
-  s_ctx.dest_bitmap = *s_dest_bitmap;
-  s_ctx.draw_state.clip_box.size = bitmap_size;
-  s_ctx.draw_state.drawing_box.size = bitmap_size;
+  s_ctx.gcontext.dest_bitmap = *s_dest_bitmap;
+  s_ctx.gcontext.draw_state.clip_box.size = bitmap_size;
+  s_ctx.gcontext.draw_state.drawing_box.size = bitmap_size;
 
   // Fill the bitmap with pink (on color) or white (on b&w) so it's easier to see errors
   memset(s_dest_bitmap->addr, PBL_IF_COLOR_ELSE(GColorShockingPinkARGB8, GColorWhiteARGB8),
          s_dest_bitmap->row_size_bytes * s_dest_bitmap->bounds.size.h);
 
   window_set_on_screen(&dialog->window, true, true);
-  window_render(&dialog->window, &s_ctx);
+  window_render(&dialog->window, &s_ctx.gcontext);
 }
 
 // Tests
@@ -238,7 +239,7 @@ PBL_TEST(simple_dialog, content_sizes) {
     dialog_set_icon(dialog, RESOURCE_ID_GENERIC_CONFIRMATION_LARGE);
     dialog_set_background_color(dialog, GColorJaegerGreen);
     prv_push_and_render_simple_dialog(dialog);
-    screen_grid_add(&grid, &s_ctx, size, 0);
+    screen_grid_add(&grid, &s_ctx.gcontext, size, 0);
   }
   system_theme_set_content_size(PreferredContentSizeDefault);
   screen_grid_check(&grid, TEST_PBI_FILE);

@@ -9,23 +9,24 @@
 #include <apps/system/health/data.h>
 #include <apps/system/health/detail_card.h>
 #include <apps/system/health/sleep_detail_card.h>
+#include <pebble/applib/graphics/graphics_context.h>
 
 // Setup and Teardown
 ////////////////////////////////////
 
-static GContext s_ctx;
+static GTextContext s_ctx;
 static FrameBuffer s_fb;
 
 GContext *graphics_context_get_current_context(void) {
-  return &s_ctx;
+  return &s_ctx.gcontext;
 }
 
 PBL_TEST_SETUP(health_sleep_detail_card) {
   // Setup graphics context
   framebuffer_init(&s_fb, &(GSize){PBL_DISPLAY_WIDTH, PBL_DISPLAY_HEIGHT});
   framebuffer_clear(&s_fb);
-  graphics_context_init(&s_ctx, &s_fb, GContextInitializationMode_App);
-  s_app_state_get_graphics_context = &s_ctx;
+  graphics_text_context_init(&s_ctx, &s_fb, GContextInitializationMode_App);
+  s_app_state_get_graphics_context = &s_ctx.gcontext;
 
   // Setup resources
   fake_spi_flash_init(0 /* offset */, 0x1000000 /* length */);
@@ -49,13 +50,13 @@ PBL_TEST_TEARDOWN(health_sleep_detail_card) {
 // static void prv_create_card_and_render(HealthData *health_data) {
 //   Window *window = health_sleep_detail_card_create(health_data);
 //   window_set_on_screen(window, true, true);
-//   window_render(window, &s_ctx);
+//   window_render(window, &s_ctx.gcontext);
 // }
 
 static Window *prv_create_card_and_render(HealthData *health_data) {
   Window *window = (Window *)health_sleep_detail_card_create(health_data);
   window_set_on_screen(window, true, true);
-  window_render(window, &s_ctx);
+  window_render(window, &s_ctx.gcontext);
   return window;
 }
 
@@ -64,7 +65,7 @@ static Window *prv_create_card_and_render(HealthData *health_data) {
 
 PBL_TEST(health_sleep_detail_card, render_no_data) {
   prv_create_card_and_render(&(HealthData){});
-  pbl_test_check(gbitmap_pbi_eq(&s_ctx.dest_bitmap, TEST_PBI_FILE));
+  pbl_test_check(gbitmap_pbi_eq(&s_ctx.gcontext.dest_bitmap, TEST_PBI_FILE));
 }
 
 PBL_TEST(health_sleep_detail_card, render_sleep_session) {
@@ -74,7 +75,7 @@ PBL_TEST(health_sleep_detail_card, render_sleep_session) {
   };
 
   prv_create_card_and_render(&health_data);
-  pbl_test_check(gbitmap_pbi_eq(&s_ctx.dest_bitmap, TEST_PBI_FILE));
+  pbl_test_check(gbitmap_pbi_eq(&s_ctx.gcontext.dest_bitmap, TEST_PBI_FILE));
 }
 
 PBL_TEST(health_sleep_detail_card, render_sleep_session_same_start_end_time) {
@@ -84,7 +85,7 @@ PBL_TEST(health_sleep_detail_card, render_sleep_session_same_start_end_time) {
   };
 
   prv_create_card_and_render(&health_data);
-  pbl_test_check(gbitmap_pbi_eq(&s_ctx.dest_bitmap, TEST_PBI_FILE));
+  pbl_test_check(gbitmap_pbi_eq(&s_ctx.gcontext.dest_bitmap, TEST_PBI_FILE));
 }
 
 PBL_TEST(health_sleep_detail_card, render_30_day_avg) {
@@ -93,7 +94,7 @@ PBL_TEST(health_sleep_detail_card, render_30_day_avg) {
   };
 
   prv_create_card_and_render(&health_data);
-  pbl_test_check(gbitmap_pbi_eq(&s_ctx.dest_bitmap, TEST_PBI_FILE));
+  pbl_test_check(gbitmap_pbi_eq(&s_ctx.gcontext.dest_bitmap, TEST_PBI_FILE));
 }
 
 PBL_TEST(health_sleep_detail_card, render_deep_sleep) {
@@ -102,7 +103,7 @@ PBL_TEST(health_sleep_detail_card, render_deep_sleep) {
   };
 
   prv_create_card_and_render(&health_data);
-  pbl_test_check(gbitmap_pbi_eq(&s_ctx.dest_bitmap, TEST_PBI_FILE));
+  pbl_test_check(gbitmap_pbi_eq(&s_ctx.gcontext.dest_bitmap, TEST_PBI_FILE));
 }
 
 PBL_TEST(health_sleep_detail_card, render_sleep_data_1) {
@@ -120,9 +121,9 @@ PBL_TEST(health_sleep_detail_card, render_sleep_data_1) {
   // Page down once, as the down button would
   scroll_layer_set_content_offset(&card->scroll_layer, GPoint(0, -PBL_DISPLAY_HEIGHT), false);
 
-  window_render(&card->window, &s_ctx);
+  window_render(&card->window, &s_ctx.gcontext);
 
-  pbl_test_check(gbitmap_pbi_eq(&s_ctx.dest_bitmap, TEST_PBI_FILE));
+  pbl_test_check(gbitmap_pbi_eq(&s_ctx.gcontext.dest_bitmap, TEST_PBI_FILE));
 }
 
 PBL_TEST(health_sleep_detail_card, render_sleep_data_2) {
@@ -144,9 +145,9 @@ PBL_TEST(health_sleep_detail_card, render_sleep_data_2) {
 
   scroll_layer_set_content_offset(&card->scroll_layer, offset, false);
 
-  window_render(&card->window, &s_ctx);
+  window_render(&card->window, &s_ctx.gcontext);
 
-  pbl_test_check(gbitmap_pbi_eq(&s_ctx.dest_bitmap, TEST_PBI_FILE));
+  pbl_test_check(gbitmap_pbi_eq(&s_ctx.gcontext.dest_bitmap, TEST_PBI_FILE));
 }
 
 // Two sleep sessions with a spell awake between them, each with restful stretches
@@ -182,5 +183,5 @@ PBL_TEST(health_sleep_detail_card, render_sleep_stages) {
   prv_add_night(&health_data);
 
   prv_create_card_and_render(&health_data);
-  pbl_test_check(gbitmap_pbi_eq(&s_ctx.dest_bitmap, TEST_PBI_FILE));
+  pbl_test_check(gbitmap_pbi_eq(&s_ctx.gcontext.dest_bitmap, TEST_PBI_FILE));
 }

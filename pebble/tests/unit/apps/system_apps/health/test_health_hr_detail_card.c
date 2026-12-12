@@ -9,16 +9,17 @@
 #include <apps/system/health/data.h>
 #include <apps/system/health/detail_card.h>
 #include <apps/system/health/hr_detail_card.h>
+#include <pebble/applib/graphics/graphics_context.h>
 
 // Setup and Teardown
 ////////////////////////////////////
 
-static GContext s_ctx;
+static GTextContext s_ctx;
 static FrameBuffer s_fb;
 static bool s_clock_24h;
 
 GContext *graphics_context_get_current_context(void) {
-  return &s_ctx;
+  return &s_ctx.gcontext;
 }
 
 bool clock_is_24h_style(void) {
@@ -32,8 +33,8 @@ PBL_TEST_SETUP(health_hr_detail_card) {
   // Setup graphics context
   framebuffer_init(&s_fb, &(GSize){PBL_DISPLAY_WIDTH, PBL_DISPLAY_HEIGHT});
   framebuffer_clear(&s_fb);
-  graphics_context_init(&s_ctx, &s_fb, GContextInitializationMode_App);
-  s_app_state_get_graphics_context = &s_ctx;
+  graphics_text_context_init(&s_ctx, &s_fb, GContextInitializationMode_App);
+  s_app_state_get_graphics_context = &s_ctx.gcontext;
 
   // Setup resources
   fake_spi_flash_init(0 /* offset */, 0x1000000 /* length */);
@@ -61,14 +62,14 @@ PBL_TEST_TEARDOWN(health_hr_detail_card) {
 static Window *prv_create_card_and_render(HealthData *health_data) {
   Window *window = (Window *)health_hr_detail_card_create(health_data, &s_today);
   window_set_on_screen(window, true, true);
-  window_render(window, &s_ctx);
+  window_render(window, &s_ctx.gcontext);
   return window;
 }
 
 static void prv_show_zones(HealthDetailCard *card) {
   // Page down once, as the down button would
   scroll_layer_set_content_offset(&card->scroll_layer, GPoint(0, -PBL_DISPLAY_HEIGHT), false);
-  window_render(&card->window, &s_ctx);
+  window_render(&card->window, &s_ctx.gcontext);
 }
 
 // Asleep until 7:00, a workout at 9:00 and readings every 10 minutes after; it is now 14:30
@@ -90,7 +91,7 @@ static void prv_fill_today_bpm(void) {
 
 PBL_TEST(health_hr_detail_card, render_no_data) {
   prv_create_card_and_render(&(HealthData){});
-  pbl_test_check(gbitmap_pbi_eq(&s_ctx.dest_bitmap, TEST_PBI_FILE));
+  pbl_test_check(gbitmap_pbi_eq(&s_ctx.gcontext.dest_bitmap, TEST_PBI_FILE));
 }
 
 PBL_TEST(health_hr_detail_card, render_zones) {
@@ -103,7 +104,7 @@ PBL_TEST(health_hr_detail_card, render_zones) {
   HealthDetailCard *card = (HealthDetailCard *)prv_create_card_and_render(&health_data);
   prv_show_zones(card);
 
-  pbl_test_check(gbitmap_pbi_eq(&s_ctx.dest_bitmap, TEST_PBI_FILE));
+  pbl_test_check(gbitmap_pbi_eq(&s_ctx.gcontext.dest_bitmap, TEST_PBI_FILE));
 }
 
 PBL_TEST(health_hr_detail_card, render_zones2) {
@@ -116,7 +117,7 @@ PBL_TEST(health_hr_detail_card, render_zones2) {
   HealthDetailCard *card = (HealthDetailCard *)prv_create_card_and_render(&health_data);
   prv_show_zones(card);
 
-  pbl_test_check(gbitmap_pbi_eq(&s_ctx.dest_bitmap, TEST_PBI_FILE));
+  pbl_test_check(gbitmap_pbi_eq(&s_ctx.gcontext.dest_bitmap, TEST_PBI_FILE));
 }
 
 PBL_TEST(health_hr_detail_card, render_chart) {
@@ -127,7 +128,7 @@ PBL_TEST(health_hr_detail_card, render_chart) {
   };
   prv_fill_today_bpm();
   prv_create_card_and_render(&health_data);
-  pbl_test_check(gbitmap_pbi_eq(&s_ctx.dest_bitmap, TEST_PBI_FILE));
+  pbl_test_check(gbitmap_pbi_eq(&s_ctx.gcontext.dest_bitmap, TEST_PBI_FILE));
 }
 
 PBL_TEST(health_hr_detail_card, render_chart_then_zones) {
@@ -139,14 +140,14 @@ PBL_TEST(health_hr_detail_card, render_chart_then_zones) {
   prv_fill_today_bpm();
   HealthDetailCard *card = (HealthDetailCard *)prv_create_card_and_render(&health_data);
   prv_show_zones(card);
-  pbl_test_check(gbitmap_pbi_eq(&s_ctx.dest_bitmap, TEST_PBI_FILE));
+  pbl_test_check(gbitmap_pbi_eq(&s_ctx.gcontext.dest_bitmap, TEST_PBI_FILE));
 }
 
 PBL_TEST(health_hr_detail_card, render_chart_24h) {
   s_clock_24h = true;
   prv_fill_today_bpm();
   prv_create_card_and_render(&(HealthData){});
-  pbl_test_check(gbitmap_pbi_eq(&s_ctx.dest_bitmap, TEST_PBI_FILE));
+  pbl_test_check(gbitmap_pbi_eq(&s_ctx.gcontext.dest_bitmap, TEST_PBI_FILE));
 }
 
 PBL_TEST(health_hr_detail_card, render_chart_just_after_midnight) {
@@ -159,5 +160,5 @@ PBL_TEST(health_hr_detail_card, render_chart_just_after_midnight) {
     .num_minutes = 25,
   };
   prv_create_card_and_render(&(HealthData){});
-  pbl_test_check(gbitmap_pbi_eq(&s_ctx.dest_bitmap, TEST_PBI_FILE));
+  pbl_test_check(gbitmap_pbi_eq(&s_ctx.gcontext.dest_bitmap, TEST_PBI_FILE));
 }

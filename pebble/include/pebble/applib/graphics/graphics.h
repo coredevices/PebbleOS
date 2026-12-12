@@ -5,6 +5,7 @@
 #include <pebble/applib/graphics/gcontext.h>
 #include <pebble/applib/graphics/graphics_bitmap.h>
 #include <pebble/applib/graphics/graphics_circle.h>
+#include <pebble/applib/graphics/graphics_context.h>
 #include <pebble/applib/graphics/graphics_line.h>
 #include <pebble/applib/graphics/gtypes.h>
 

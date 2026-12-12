@@ -1,6 +1,7 @@
 /* SPDX-FileCopyrightText: 2024 Google LLC */
 /* SPDX-License-Identifier: Apache-2.0 */
 
+#include <pebble/applib/graphics/graphics_context.h>
 #include <pebble/applib/graphics/gtypes.h>
 #include <pebble/applib/graphics/graphics.h>
 #include <pbl/kernel/compiler.h>
@@ -788,7 +789,8 @@ PBL_TEST(graphics_context_${BIT_DEPTH_NAME}, lock_framebuffer) {
   GContext ctx = {.dest_bitmap.info = {
     .format = GBITMAP_NATIVE_FORMAT,
     .version = GBITMAP_VERSION_CURRENT,
-  }, .parent_framebuffer=&fb};
+  }};
+  graphics_context_set_framebuffer(&ctx, &fb);
   GBitmap *framebuffer = graphics_capture_frame_buffer(&ctx);
   pbl_test_assert(ctx.lock == true);
   pbl_test_assert_ptr_eq(framebuffer, &ctx.dest_bitmap);

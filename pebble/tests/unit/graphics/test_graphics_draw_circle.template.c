@@ -6,6 +6,7 @@
 #include <pebble/applib/graphics/framebuffer.h>
 #include <pbl/util/trig.h>
 
+#include <pebble/applib/graphics/graphics_context.h>
 #include <pebble/applib/ui/window_private.h>
 #include <pebble/applib/ui/layer.h>
 
@@ -394,7 +395,7 @@ PBL_TEST(graphics_draw_circle_${BIT_DEPTH_NAME}, clear) {
   pbl_test_check(gbitmap_pbi_eq(&ctx.dest_bitmap, "draw_circle_inside_origin_layer.${BIT_DEPTH_NAME}.pbi"));
   layer_set_update_proc(&layer, &white_layer_update_callback);
   layer_render_tree(&layer, &ctx);
-  pbl_test_check(framebuffer_is_empty("white_over_black", ctx.parent_framebuffer, GColorWhite));
+  pbl_test_check(framebuffer_is_empty("white_over_black", graphics_context_get_framebuffer(&ctx), GColorWhite));
 
   test_graphics_context_reset(&ctx, fb);
   layer_set_update_proc(&layer, &inside_layer_update_callback);
@@ -405,7 +406,7 @@ PBL_TEST(graphics_draw_circle_${BIT_DEPTH_NAME}, clear) {
 #if PBL_COLOR
   pbl_test_check(gbitmap_pbi_eq(&ctx.dest_bitmap, "draw_circle_clear.8bit.pbi"));
 #else
-  pbl_test_check(framebuffer_is_empty("clear_over_black", ctx.parent_framebuffer, GColorWhite));
+  pbl_test_check(framebuffer_is_empty("clear_over_black", graphics_context_get_framebuffer(&ctx), GColorWhite));
 #endif
 }
 
@@ -536,7 +537,7 @@ PBL_TEST(graphics_draw_circle_${BIT_DEPTH_NAME}, arc_stroked) {
   // Incorrect angles (angle_start > angle_end) - should result in empty image
   setup_test_aa_sw(&ctx, fb, ORIGIN_RECT_NO_CLIP, ORIGIN_RECT_NO_CLIP, true, RADIUS_BIG * 2);
   graphics_draw_arc_internal(&ctx, CENTER_OF_ORIGIN_RECT, RADIUS_BIG, angle_end, angle_start);
-  pbl_test_check(framebuffer_is_empty(nullptr, ctx.parent_framebuffer, GColorWhite));
+  pbl_test_check(framebuffer_is_empty(nullptr, graphics_context_get_framebuffer(&ctx), GColorWhite));
 
   // table with most popular angles to test
   typedef struct {

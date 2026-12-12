@@ -9,6 +9,7 @@
 #include <pbl/util/size.h>
 
 #include <pbl_test.h>
+#include <pebble/applib/graphics/graphics_context.h>
 #include <pebble/applib/ui/window_private.h>
 #include <pebble/apps/system/timeline/pin_window.h>
 #include <pebble/services/alarms/alarm.h>
@@ -85,11 +86,11 @@ const char *alarm_get_string_for_kind(AlarmKind kind, bool all_caps) {
 // Setup and Teardown
 ////////////////////////////////////
 
-static GContext s_ctx;
+static GTextContext s_ctx;
 static FrameBuffer *fb = nullptr;
 
 GContext *graphics_context_get_current_context(void) {
-  return &s_ctx;
+  return &s_ctx.gcontext;
 }
 
 PBL_TEST_SETUP(timeline_layouts) {
@@ -97,7 +98,7 @@ PBL_TEST_SETUP(timeline_layouts) {
   framebuffer_init(fb, &(GSize){PBL_DISPLAY_WIDTH, PBL_DISPLAY_HEIGHT});
 
   const GContextInitializationMode context_init_mode = GContextInitializationMode_System;
-  graphics_context_init(&s_ctx, fb, context_init_mode);
+  graphics_text_context_init(&s_ctx, fb, context_init_mode);
 
   framebuffer_clear(fb);
 
@@ -155,7 +156,7 @@ static void prv_render_layout(LayoutId layout_id, time_t timestamp, uint16_t dur
     }
   }
 
-  window_render(window, &s_ctx);
+  window_render(window, &s_ctx.gcontext);
 }
 
 typedef struct TimelineLayoutTestConfig {
@@ -220,7 +221,7 @@ static void prv_check_pages_for_each_size(RenderPageCallback render, const void 
     system_theme_set_content_size(size);
     for (size_t page = 0; page < num_pages; page++) {
       render(context, page);
-      screen_grid_add(&grid, &s_ctx, size, page);
+      screen_grid_add(&grid, &s_ctx.gcontext, size, page);
     }
   }
 
@@ -245,15 +246,15 @@ PBL_TEST(timeline_layouts, generic) {
   };
 
   prv_construct_and_render_layout(&config, 0);
-  pbl_test_check(gbitmap_pbi_eq(&s_ctx.dest_bitmap, TEST_PBI_FILE_X(peek)));
+  pbl_test_check(gbitmap_pbi_eq(&s_ctx.gcontext.dest_bitmap, TEST_PBI_FILE_X(peek)));
 
   prv_construct_and_render_layout(&config, 1);
-  pbl_test_check(gbitmap_pbi_eq(&s_ctx.dest_bitmap, TEST_PBI_FILE_X(details1)));
+  pbl_test_check(gbitmap_pbi_eq(&s_ctx.gcontext.dest_bitmap, TEST_PBI_FILE_X(details1)));
 
   // Round only needs to scroll down once to see everything
 #if !PBL_ROUND
   prv_construct_and_render_layout(&config, 2);
-  pbl_test_check(gbitmap_pbi_eq(&s_ctx.dest_bitmap, TEST_PBI_FILE_X(details2)));
+  pbl_test_check(gbitmap_pbi_eq(&s_ctx.gcontext.dest_bitmap, TEST_PBI_FILE_X(details2)));
 #endif
 }
 
@@ -327,15 +328,15 @@ PBL_TEST(timeline_layouts, weather) {
   };
 
   prv_construct_and_render_layout(&config, 0);
-  pbl_test_check(gbitmap_pbi_eq(&s_ctx.dest_bitmap, TEST_PBI_FILE_X(peek)));
+  pbl_test_check(gbitmap_pbi_eq(&s_ctx.gcontext.dest_bitmap, TEST_PBI_FILE_X(peek)));
 
   prv_construct_and_render_layout(&config, 1);
-  pbl_test_check(gbitmap_pbi_eq(&s_ctx.dest_bitmap, TEST_PBI_FILE_X(details1)));
+  pbl_test_check(gbitmap_pbi_eq(&s_ctx.gcontext.dest_bitmap, TEST_PBI_FILE_X(details1)));
 
   // Round needs to scroll down one more time to see everything
 #if PBL_ROUND
   prv_construct_and_render_layout(&config, 2);
-  pbl_test_check(gbitmap_pbi_eq(&s_ctx.dest_bitmap, TEST_PBI_FILE_X(details2)));
+  pbl_test_check(gbitmap_pbi_eq(&s_ctx.gcontext.dest_bitmap, TEST_PBI_FILE_X(details2)));
 #endif
 }
 
@@ -356,7 +357,7 @@ PBL_TEST(timeline_layouts, content_sizes_weather) {
 PBL_TEST(timeline_layouts, weather_city_clears_page_arrow) {
   static const char *const locations[] = {"Las Vegas", "Llanfairpwllgwyngyll, Wales"};
   const size_t arrow_height = TIMELINE_CARD_ARROW_HEIGHT + 1;
-  const size_t row_size = s_ctx.dest_bitmap.row_size_bytes;
+  const size_t row_size = s_ctx.gcontext.dest_bitmap.row_size_bytes;
   const size_t offset = (PBL_DISPLAY_HEIGHT - arrow_height) * row_size;
   uint8_t *expected = malloc(arrow_height * row_size);
   TimelineLayoutTestConfig config = s_weather_config;
@@ -365,12 +366,12 @@ PBL_TEST(timeline_layouts, weather_city_clears_page_arrow) {
     system_theme_set_content_size(size);
     config.location_name = "";
     prv_construct_and_render_layout(&config, 0);
-    memcpy(expected, s_ctx.dest_bitmap.addr + offset, arrow_height * row_size);
+    memcpy(expected, s_ctx.gcontext.dest_bitmap.addr + offset, arrow_height * row_size);
     for (size_t i = 0; i < PBL_ARRAY_SIZE(locations); i++) {
       config.location_name = locations[i];
       prv_construct_and_render_layout(&config, 0);
-      pbl_test_assert(memcmp(expected, s_ctx.dest_bitmap.addr + offset, arrow_height * row_size) ==
-                      0);
+      pbl_test_assert(
+          memcmp(expected, s_ctx.gcontext.dest_bitmap.addr + offset, arrow_height * row_size) == 0);
     }
   }
   free(expected);
@@ -379,12 +380,13 @@ PBL_TEST(timeline_layouts, weather_city_clears_page_arrow) {
 static void prv_check_renders_like(const TimelineLayoutTestConfig *config,
                                    const TimelineLayoutTestConfig *reference,
                                    size_t num_down_clicks) {
-  const size_t size = s_ctx.dest_bitmap.row_size_bytes * s_ctx.dest_bitmap.bounds.size.h;
+  const size_t size =
+      s_ctx.gcontext.dest_bitmap.row_size_bytes * s_ctx.gcontext.dest_bitmap.bounds.size.h;
   uint8_t *expected = malloc(size);
   prv_construct_and_render_layout(reference, num_down_clicks);
-  memcpy(expected, s_ctx.dest_bitmap.addr, size);
+  memcpy(expected, s_ctx.gcontext.dest_bitmap.addr, size);
   prv_construct_and_render_layout(config, num_down_clicks);
-  pbl_test_assert(memcmp(expected, s_ctx.dest_bitmap.addr, size) == 0);
+  pbl_test_assert(memcmp(expected, s_ctx.gcontext.dest_bitmap.addr, size) == 0);
   free(expected);
 }
 
@@ -437,18 +439,18 @@ static void prv_construct_and_render_sports_layout(GameState state, size_t num_d
 
 PBL_TEST(timeline_layouts, sports_pregame) {
   prv_construct_and_render_sports_layout(GameStatePreGame, 0);
-  pbl_test_check(gbitmap_pbi_eq(&s_ctx.dest_bitmap, TEST_PBI_FILE_X(peek)));
+  pbl_test_check(gbitmap_pbi_eq(&s_ctx.gcontext.dest_bitmap, TEST_PBI_FILE_X(peek)));
 
   prv_construct_and_render_sports_layout(GameStatePreGame, 1);
-  pbl_test_check(gbitmap_pbi_eq(&s_ctx.dest_bitmap, TEST_PBI_FILE_X(details1)));
+  pbl_test_check(gbitmap_pbi_eq(&s_ctx.gcontext.dest_bitmap, TEST_PBI_FILE_X(details1)));
 }
 
 PBL_TEST(timeline_layouts, sports_ingame) {
   prv_construct_and_render_sports_layout(GameStateInGame, 0);
-  pbl_test_check(gbitmap_pbi_eq(&s_ctx.dest_bitmap, TEST_PBI_FILE_X(peek)));
+  pbl_test_check(gbitmap_pbi_eq(&s_ctx.gcontext.dest_bitmap, TEST_PBI_FILE_X(peek)));
 
   prv_construct_and_render_sports_layout(GameStateInGame, 1);
-  pbl_test_check(gbitmap_pbi_eq(&s_ctx.dest_bitmap, TEST_PBI_FILE_X(details1)));
+  pbl_test_check(gbitmap_pbi_eq(&s_ctx.gcontext.dest_bitmap, TEST_PBI_FILE_X(details1)));
 }
 
 static void prv_render_sports_page(const void *context, size_t num_down_clicks) {

@@ -13,6 +13,7 @@
 #include <pbl_test.h>
 #include <pebble/applib/graphics/framebuffer.h>
 #include <pebble/applib/graphics/graphics.h>
+#include <pebble/applib/graphics/graphics_context.h>
 #include <pebble/applib/graphics/raw_image.h>
 #include <pebble/applib/ui/app_window_stack.h>
 #include <pebble/applib/ui/content_indicator.h>
@@ -63,7 +64,7 @@
 // Setup and Teardown
 ////////////////////////////////////
 
-static GContext s_ctx;
+static GTextContext s_ctx;
 static FrameBuffer *fb = nullptr;
 
 // {msgid, translation} pairs ending in {NULL}, for the tests that need one. Other strings
@@ -84,7 +85,7 @@ KinoReel *kino_reel_morph_square_create(KinoReel *from_reel, bool take_ownership
 }
 
 GContext *graphics_context_get_current_context(void) {
-  return &s_ctx;
+  return &s_ctx.gcontext;
 }
 
 static UnitsDistance s_units_distance;
@@ -118,10 +119,10 @@ PBL_TEST_SETUP(weather_app_layout) {
   framebuffer_init(fb, &(GSize){PBL_DISPLAY_WIDTH, PBL_DISPLAY_HEIGHT});
 
   const GContextInitializationMode context_init_mode = GContextInitializationMode_System;
-  graphics_context_init(&s_ctx, fb, context_init_mode);
+  graphics_text_context_init(&s_ctx, fb, context_init_mode);
   // The layout measures text via app_graphics_text_layout_get_content_size,
   // which draws its context from app_state.
-  s_app_state_get_graphics_context = &s_ctx;
+  s_app_state_get_graphics_context = &s_ctx.gcontext;
 
   framebuffer_clear(fb);
 
@@ -162,14 +163,14 @@ static void prv_create_layout_and_render(WeatherAppForecast *today, WeatherAppFo
   Window window;
   WeatherAppLayout layout = {};
   window_init(&window, WINDOW_NAME("Weather"));
-  weather_app_layout_init(&layout, &s_ctx.dest_bitmap.bounds);
+  weather_app_layout_init(&layout, &s_ctx.gcontext.dest_bitmap.bounds);
   weather_app_layout_set_data(&layout, today, next);
   window_set_user_data(&window, &layout);
 
   Layer *window_root_layer = window_get_root_layer(&window);
   layer_add_child(window_root_layer, layout.root_layer);
   window_set_on_screen(&window, true, true);
-  window_render(&window, &s_ctx);
+  window_render(&window, &s_ctx.gcontext);
 }
 
 // Tests
@@ -208,7 +209,7 @@ PBL_TEST(weather_app_layout, render_palo_alto) {
   };
 
   prv_create_layout_and_render(&today, &next);
-  pbl_test_check(gbitmap_pbi_eq(&s_ctx.dest_bitmap, TEST_PBI_FILE));
+  pbl_test_check(gbitmap_pbi_eq(&s_ctx.gcontext.dest_bitmap, TEST_PBI_FILE));
 }
 
 PBL_TEST(weather_app_layout, render_wind_meters_per_second) {
@@ -246,7 +247,7 @@ PBL_TEST(weather_app_layout, render_wind_meters_per_second) {
   };
 
   prv_create_layout_and_render(&today, &next);
-  pbl_test_check(gbitmap_pbi_eq(&s_ctx.dest_bitmap, TEST_PBI_FILE));
+  pbl_test_check(gbitmap_pbi_eq(&s_ctx.gcontext.dest_bitmap, TEST_PBI_FILE));
 }
 
 PBL_TEST(weather_app_layout, render_celsius_with_miles) {
@@ -284,7 +285,7 @@ PBL_TEST(weather_app_layout, render_celsius_with_miles) {
   };
 
   prv_create_layout_and_render(&today, &next);
-  pbl_test_check(gbitmap_pbi_eq(&s_ctx.dest_bitmap, TEST_PBI_FILE));
+  pbl_test_check(gbitmap_pbi_eq(&s_ctx.gcontext.dest_bitmap, TEST_PBI_FILE));
 }
 
 static void prv_render_long_strings_test(bool is_current_location) {
@@ -321,13 +322,13 @@ static void prv_render_long_strings_test(bool is_current_location) {
 PBL_TEST(weather_app_layout, render_longer_strings) {
   const bool is_current_location = false;
   prv_render_long_strings_test(is_current_location);
-  pbl_test_check(gbitmap_pbi_eq(&s_ctx.dest_bitmap, TEST_PBI_FILE));
+  pbl_test_check(gbitmap_pbi_eq(&s_ctx.gcontext.dest_bitmap, TEST_PBI_FILE));
 }
 
 PBL_TEST(weather_app_layout, render_longer_strings_for_current_location) {
   const bool is_current_location = true;
   prv_render_long_strings_test(is_current_location);
-  pbl_test_check(gbitmap_pbi_eq(&s_ctx.dest_bitmap, TEST_PBI_FILE));
+  pbl_test_check(gbitmap_pbi_eq(&s_ctx.gcontext.dest_bitmap, TEST_PBI_FILE));
 }
 
 PBL_TEST(weather_app_layout, render_large_numbers) {
@@ -357,7 +358,7 @@ PBL_TEST(weather_app_layout, render_large_numbers) {
   };
 
   prv_create_layout_and_render(&today, &next);
-  pbl_test_check(gbitmap_pbi_eq(&s_ctx.dest_bitmap, TEST_PBI_FILE));
+  pbl_test_check(gbitmap_pbi_eq(&s_ctx.gcontext.dest_bitmap, TEST_PBI_FILE));
 }
 
 PBL_TEST(weather_app_layout, render_cloudy_light_snow) {
@@ -387,7 +388,7 @@ PBL_TEST(weather_app_layout, render_cloudy_light_snow) {
   };
 
   prv_create_layout_and_render(&today, &next);
-  pbl_test_check(gbitmap_pbi_eq(&s_ctx.dest_bitmap, TEST_PBI_FILE));
+  pbl_test_check(gbitmap_pbi_eq(&s_ctx.gcontext.dest_bitmap, TEST_PBI_FILE));
 }
 
 PBL_TEST(weather_app_layout, render_light_rain_heavy_rain) {
@@ -417,7 +418,7 @@ PBL_TEST(weather_app_layout, render_light_rain_heavy_rain) {
   };
 
   prv_create_layout_and_render(&today, &next);
-  pbl_test_check(gbitmap_pbi_eq(&s_ctx.dest_bitmap, TEST_PBI_FILE));
+  pbl_test_check(gbitmap_pbi_eq(&s_ctx.gcontext.dest_bitmap, TEST_PBI_FILE));
 }
 
 PBL_TEST(weather_app_layout, render_generic_generic) {
@@ -447,7 +448,7 @@ PBL_TEST(weather_app_layout, render_generic_generic) {
   };
 
   prv_create_layout_and_render(&today, &next);
-  pbl_test_check(gbitmap_pbi_eq(&s_ctx.dest_bitmap, TEST_PBI_FILE));
+  pbl_test_check(gbitmap_pbi_eq(&s_ctx.gcontext.dest_bitmap, TEST_PBI_FILE));
 }
 
 PBL_TEST(weather_app_layout, render_heavy_snow_rain_snow) {
@@ -477,7 +478,7 @@ PBL_TEST(weather_app_layout, render_heavy_snow_rain_snow) {
   };
 
   prv_create_layout_and_render(&today, &next);
-  pbl_test_check(gbitmap_pbi_eq(&s_ctx.dest_bitmap, TEST_PBI_FILE));
+  pbl_test_check(gbitmap_pbi_eq(&s_ctx.gcontext.dest_bitmap, TEST_PBI_FILE));
 }
 
 PBL_TEST(weather_app_layout, render_light_rain_summary) {
@@ -517,7 +518,7 @@ PBL_TEST(weather_app_layout, render_light_rain_summary) {
   };
 
   prv_create_layout_and_render(&today, &next);
-  pbl_test_check(gbitmap_pbi_eq(&s_ctx.dest_bitmap, TEST_PBI_FILE));
+  pbl_test_check(gbitmap_pbi_eq(&s_ctx.gcontext.dest_bitmap, TEST_PBI_FILE));
 }
 
 PBL_TEST(weather_app_layout, render_no_next_forecast) {
@@ -535,7 +536,7 @@ PBL_TEST(weather_app_layout, render_no_next_forecast) {
   };
 
   prv_create_layout_and_render(&today, nullptr);
-  pbl_test_check(gbitmap_pbi_eq(&s_ctx.dest_bitmap, TEST_PBI_FILE));
+  pbl_test_check(gbitmap_pbi_eq(&s_ctx.gcontext.dest_bitmap, TEST_PBI_FILE));
 }
 
 PBL_TEST(weather_app_layout, render_all_unknown_values) {
@@ -571,7 +572,7 @@ PBL_TEST(weather_app_layout, render_all_unknown_values) {
   };
 
   prv_create_layout_and_render(&today, &next);
-  pbl_test_check(gbitmap_pbi_eq(&s_ctx.dest_bitmap, TEST_PBI_FILE));
+  pbl_test_check(gbitmap_pbi_eq(&s_ctx.gcontext.dest_bitmap, TEST_PBI_FILE));
 }
 
 PBL_TEST(weather_app_layout, render_some_unknown_values) {
@@ -604,7 +605,7 @@ PBL_TEST(weather_app_layout, render_some_unknown_values) {
   };
 
   prv_create_layout_and_render(&today, &next);
-  pbl_test_check(gbitmap_pbi_eq(&s_ctx.dest_bitmap, TEST_PBI_FILE));
+  pbl_test_check(gbitmap_pbi_eq(&s_ctx.gcontext.dest_bitmap, TEST_PBI_FILE));
 }
 
 PBL_TEST(weather_app_layout, render_current_location) {
@@ -636,7 +637,7 @@ PBL_TEST(weather_app_layout, render_current_location) {
   };
 
   prv_create_layout_and_render(&today, &next);
-  pbl_test_check(gbitmap_pbi_eq(&s_ctx.dest_bitmap, TEST_PBI_FILE));
+  pbl_test_check(gbitmap_pbi_eq(&s_ctx.gcontext.dest_bitmap, TEST_PBI_FILE));
 }
 
 PBL_TEST(weather_app_layout, render_long_current_location_name_pbl_38049) {
@@ -668,7 +669,7 @@ PBL_TEST(weather_app_layout, render_long_current_location_name_pbl_38049) {
   };
 
   prv_create_layout_and_render(&today, &next);
-  pbl_test_check(gbitmap_pbi_eq(&s_ctx.dest_bitmap, TEST_PBI_FILE));
+  pbl_test_check(gbitmap_pbi_eq(&s_ctx.gcontext.dest_bitmap, TEST_PBI_FILE));
 }
 
 PBL_TEST(weather_app_layout, store_hourly_precip) {
