@@ -3,14 +3,13 @@
 
 #include "action_menu_theme.h"
 
-#include <pebble/applib/dark_mode_service.h>
 #include <pebble/graphics/display.h>
-#include <pebble/shell/system_theme.h>
+#include <pebble/graphics/ui/theme.h>
 
 bool action_menu_theme__is_dark_mode(void) {
   // system_theme_is_dark_mode() only answers for system UI, so third-party apps query the
   // global setting through the dark mode service instead.
-  return system_theme_is_system_ui() ? system_theme_is_dark_mode() : dark_mode_service_peek();
+  return system_theme_is_dark_for_process();
 }
 
 GColor action_menu_theme__background_color(void) {

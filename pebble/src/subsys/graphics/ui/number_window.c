@@ -13,7 +13,7 @@
 #include <pebble/graphics/ui/action_bar_layer_private.h>
 #include <pebble/graphics/ui/metrics.h>
 #include <pebble/graphics/ui/number_window.h>
-#include <pebble/shell/system_theme.h>
+#include <pebble/graphics/ui/theme.h>
 #include <pebble/ui/system_icons.h>
 
 #ifndef CONFIG_SYSTEM_RESOURCES_PACK

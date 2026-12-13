@@ -13,6 +13,7 @@
 
 #include <pebble/graphics/app.h>
 #include <pebble/graphics/draw/gtypes.h>
+#include <pebble/graphics/ui/input.h>
 #include <pebble/graphics/ui/layer.h>
 #include <pebble/graphics/ui/recognizer/manager.h>
 #include <pebble/graphics/ui/recognizer/pan.h>
@@ -20,7 +21,6 @@
 #include <pebble/graphics/ui/recognizer/swipe.h>
 #include <pebble/graphics/ui/recognizer/tap.h>
 #include <pebble/graphics/ui/recognizer/touch_nav.h>
-#include <pebble/syscall/syscall.h>
 
 // All four directions are accepted by the system swipe recognizer; the bridge maps each one.
 #define TOUCH_NAV_SWIPE_MASK \
@@ -471,7 +471,7 @@ void touch_nav_dispatch(const TouchEvent *touch_event, void *context) {
   // activated, no route is resolved, and the bridge synthesizes nothing. System nav covers the
   // kernel twin and participating apps; app-nav-active covers an opted-in app riding the master
   // pref alone.
-  if (!sys_touch_nav_enabled() && !sys_touch_app_nav_active()) {
+  if (!graphics_input_touch_nav_enabled()) {
     return;
   }
 

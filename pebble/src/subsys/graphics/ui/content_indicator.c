@@ -13,8 +13,8 @@
 #include <pebble/graphics/timer.h>
 #include <pebble/graphics/ui/content_indicator.h>
 #include <pebble/graphics/ui/content_indicator_private.h>
+#include <pebble/graphics/ui/theme.h>
 #include <pebble/graphics/ui/window.h>
-#include <pebble/shell/system_theme.h>
 
 //! Signature for callbacks provided to prv_content_indicator_iterate()
 //! @param content_indicator The current ContentIndicator in the iteration.

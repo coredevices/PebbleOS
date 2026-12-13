@@ -3,7 +3,7 @@
 
 #pragma once
 
-#include <pebble/applib/preferred_content_size.h>
+#include <pebble/graphics/ui/content_size.h>
 #include <pebble/graphics/ui/window.h>
 #include <pebble/graphics/ui/window_stack.h>
 

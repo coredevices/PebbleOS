@@ -14,11 +14,11 @@
 #include <pebble/graphics/ui/click.h>
 #include <pebble/graphics/ui/recognizer/manager.h>
 #include <pebble/graphics/ui/status_bar_layer.h>
+#include <pebble/graphics/ui/theme.h>
 #include <pebble/graphics/ui/window_manager.h>
 #include <pebble/graphics/ui/window_private.h>
 #include <pebble/graphics/ui/window_stack.h>
 #include <pebble/process_management/process_manager.h>
-#include <pebble/shell/system_theme.h>
 #include <pebble/syscall/syscall.h>
 
 typedef enum {

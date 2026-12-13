@@ -20,12 +20,12 @@
 #include <pebble/graphics/ui/menu_layer.h>
 #include <pebble/graphics/ui/menu_layer_private.h>
 #include <pebble/applib/ui/vibes_private.h>
+#include <pebble/graphics/ui/theme.h>
 #include <pebble/graphics/ui/window.h>
 #include <pebble/graphics/animation/timing.h>
 #include <pebble/graphics/ui/window_manager.h>
 #include <pebble/process_management/process_manager.h>
 #include <pebble/shell/prefs_syscalls.h>
-#include <pebble/shell/system_theme.h>
 
 #ifdef CONFIG_TOUCH
 #include "scroll_layer.h"
