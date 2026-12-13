@@ -17,3 +17,7 @@ void *graphics_zalloc(size_t size);
 
 //! Free memory the library owns: what it allocated, or what it was given to free.
 void graphics_free(void *ptr);
+
+//! Called when an allocation the library cannot do without fails, for the application to handle
+//! running out of memory. Does not return.
+[[noreturn]] void graphics_alloc_failed(size_t size);

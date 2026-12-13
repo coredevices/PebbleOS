@@ -4,9 +4,9 @@
 #include <pbl/logging/logging.h>
 #include <pbl/util/trig.h>
 
-#include <applib/applib_malloc.auto.h>
 #include <pebble/graphics/animation/property_animation.h>
 #include <pebble/graphics/display.h>
+#include <pebble/graphics/draw/alloc.h>
 #include <pebble/graphics/ui/crumbs_layer.h>
 #include <pebble/graphics/ui/theme.h>
 

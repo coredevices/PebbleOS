@@ -9,10 +9,11 @@
 #include <pbl/kernel/assert.h>
 #include <pbl/logging/logging.h>
 
-#include <applib/applib_malloc.auto.h>
+#include <pebble/graphics/draw/alloc.h>
 #include <pebble/graphics/draw/graphics.h>
 #include <pebble/graphics/draw/gtypes.h>
 #include <pebble/graphics/fonts/fonts.h>
+#include <pebble/graphics/ui/alloc.h>
 #include <pebble/graphics/ui/content_size.h>
 #include <pebble/graphics/ui/text_layer.h>
 #include <pebble/graphics/ui/theme.h>
@@ -70,7 +71,7 @@ void text_layer_init(TextLayer *text_layer, const GRect *frame) {
 }
 
 TextLayer *text_layer_create(GRect frame) {
-  TextLayer *layer = applib_type_malloc(TextLayer);
+  TextLayer *layer = ui_object_malloc(UIObject_TextLayer, sizeof(TextLayer));
   if (layer) {
     text_layer_init(layer, &frame);
   }
@@ -82,7 +83,7 @@ void text_layer_destroy(TextLayer *text_layer) {
     return;
   }
   text_layer_deinit(text_layer);
-  applib_free(text_layer);
+  graphics_free(text_layer);
 }
 
 void text_layer_deinit(TextLayer *text_layer) {

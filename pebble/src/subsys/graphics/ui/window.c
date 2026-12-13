@@ -6,10 +6,11 @@
 #include <pbl/kernel/assert.h>
 #include <pbl/logging/logging.h>
 
-#include <applib/applib_malloc.auto.h>
 #include <pebble/applib/legacy2/ui/status_bar_legacy2.h>
 #include <pebble/graphics/app.h>
+#include <pebble/graphics/draw/alloc.h>
 #include <pebble/graphics/draw/graphics.h>
+#include <pebble/graphics/ui/alloc.h>
 #include <pebble/graphics/ui/app_window_click_glue.h>
 #include <pebble/graphics/ui/click.h>
 #include <pebble/graphics/ui/input.h>
@@ -199,7 +200,7 @@ void window_init(Window *window, const char *debug_name) {
 }
 
 Window *window_create(void) {
-  Window *window = applib_type_malloc(Window);
+  Window *window = ui_object_malloc(UIObject_Window, sizeof(Window));
   if (window) {
     window_init(window, "");
   }
@@ -211,7 +212,7 @@ void window_destroy(Window *window) {
     return;
   }
   window_deinit(window);
-  applib_free(window);
+  graphics_free(window);
 }
 
 void window_deinit(Window *window) {

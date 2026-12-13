@@ -8,14 +8,15 @@
 #include <pbl/util/string.h>
 #include <pbl/util/utf8_string.h>
 
-#include <applib/applib_malloc.auto.h>
 #include <pebble/graphics/app.h>
 #include <pebble/graphics/display.h>
+#include <pebble/graphics/draw/alloc.h>
 #include <pebble/graphics/draw/graphics.h>
 #include <pebble/graphics/draw/line.h>
 #include <pebble/graphics/fonts/fonts.h>
 #include <pebble/graphics/text/text.h>
 #include <pebble/graphics/timer.h>
+#include <pebble/graphics/ui/alloc.h>
 #include <pebble/graphics/ui/metrics.h>
 #include <pebble/graphics/ui/status_bar_layer.h>
 #include <pebble/graphics/ui/theme.h>
@@ -211,7 +212,7 @@ void status_bar_layer_init(StatusBarLayer *status_bar_layer) {
 }
 
 StatusBarLayer *status_bar_layer_create(void) {
-  StatusBarLayer *layer = applib_type_zalloc(StatusBarLayer);
+  StatusBarLayer *layer = ui_object_zalloc(UIObject_StatusBarLayer, sizeof(StatusBarLayer));
   if (layer) {
     status_bar_layer_init(layer);
   }
@@ -223,7 +224,7 @@ void status_bar_layer_destroy(StatusBarLayer *status_bar_layer) {
     return;
   }
   status_bar_layer_deinit(status_bar_layer);
-  applib_free(status_bar_layer);
+  graphics_free(status_bar_layer);
 }
 
 void status_bar_layer_deinit(StatusBarLayer *status_bar_layer) {
@@ -399,7 +400,7 @@ static void prv_marquee_stop(StatusBarLayer *status_bar_layer) {
   if (marquee->timer) {
     graphics_timer_cancel(marquee->timer);
   }
-  applib_free(marquee);
+  graphics_free(marquee);
   status_bar_layer->marquee = nullptr;
 }
 
@@ -483,7 +484,7 @@ static bool prv_render_round_title(GContext *ctx, const StatusBarTextFormat *tex
   if (status_bar_layer && (!status_bar_layer->marquee || span != status_bar_layer->marquee->span)) {
     prv_marquee_stop(status_bar_layer);
     if (span > 0) {
-      StatusBarMarquee *marquee = applib_zalloc(sizeof(StatusBarMarquee));
+      StatusBarMarquee *marquee = graphics_zalloc(sizeof(StatusBarMarquee));
       if (marquee) {
         marquee->span = span;
         marquee->timer = graphics_timer_register(MARQUEE_TICK_MS, prv_marquee_cb, status_bar_layer);

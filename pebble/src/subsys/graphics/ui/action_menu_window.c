@@ -3,8 +3,8 @@
 
 #include "action_menu_theme.h"
 
-#include <applib/applib_malloc.auto.h>
 #include <pebble/graphics/display.h>
+#include <pebble/graphics/draw/alloc.h>
 #include <pebble/graphics/ui/action_menu_window.h>
 #include <pebble/graphics/ui/action_menu_window_private.h>
 #include <pebble/graphics/ui/metrics.h>
@@ -121,7 +121,7 @@ static void prv_next_level_anim_stopped(Animation *anim, bool finished, void *co
   ActionMenuData *data = window_get_user_data((Window *)anim_ctx->window);
   if (!data || !finished) {
     // We could have gotten cleaned up in the middle of an animation, bail
-    applib_free(anim_ctx);
+    graphics_free(anim_ctx);
     return;
   }
 
@@ -134,7 +134,7 @@ static void prv_next_level_anim_stopped(Animation *anim, bool finished, void *co
 
   // update the view
   prv_view_model_did_change(data);
-  applib_free(anim_ctx);
+  graphics_free(anim_ctx);
 }
 
 static GEdgeInsets prv_action_menu_insets(Window *window) {
@@ -183,7 +183,7 @@ static Animation *prv_create_content_out_animation(ActionMenuData *data,
     .stopped = prv_next_level_anim_stopped,
   };
 
-  AnimationContext *anim_ctx = applib_type_malloc(AnimationContext);
+  AnimationContext *anim_ctx = graphics_malloc(sizeof(AnimationContext));
   *anim_ctx = (AnimationContext){
     .window = &data->action_menu.window,
     .next_level = level,
@@ -305,7 +305,7 @@ static void prv_action_window_unload(Window *window) {
   animation_unschedule(data->level_change_anim);
   action_menu_layer_deinit(&data->action_menu_layer);
   crumbs_layer_deinit(&data->crumbs_layer);
-  applib_free(data);
+  graphics_free(data);
 }
 
 static void prv_dummy_click_config(void *data) {
@@ -384,7 +384,7 @@ void action_menu_set_align(ActionMenuConfig *config, ActionMenuAlign align) {
 }
 
 ActionMenu *action_menu_open(WindowStack *window_stack, ActionMenuConfig *config) {
-  ActionMenuData *data = applib_type_zalloc(ActionMenuData);
+  ActionMenuData *data = graphics_zalloc(sizeof(ActionMenuData));
   data->config = *config;
   data->content_size = NumPreferredContentSizes;
   // Apply theme defaults if the client didn't assign foreground/background colors

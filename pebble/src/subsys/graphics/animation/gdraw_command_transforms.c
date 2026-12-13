@@ -6,11 +6,11 @@
 #include <pbl/util/testing.h>
 #include <pbl/util/trig.h>
 
-#include <applib/applib_malloc.auto.h>
 #include <pebble/graphics/animation/animation.h>
 #include <pebble/graphics/animation/gdraw_command_transforms.h>
 #include <pebble/graphics/animation/interpolate.h>
 #include <pebble/graphics/animation/timing.h>
+#include <pebble/graphics/draw/alloc.h>
 #include <pebble/graphics/draw/gdraw_command_private.h>
 
 ////////////////////
@@ -143,9 +143,9 @@ GPointIndexLookup *gdraw_command_list_create_index_lookup(GDrawCommandList *list
   gpoint_sort(points, num_points, comparator, context, reverse);
 
   GPointIndexLookup *lookup =
-      applib_malloc(sizeof(GPointIndexLookup) + num_points * sizeof(uint16_t));
+      graphics_malloc(sizeof(GPointIndexLookup) + num_points * sizeof(uint16_t));
   if (!lookup) {
-    applib_free(points);
+    graphics_free(points);
     return lookup;
   }
 
@@ -164,7 +164,7 @@ GPointIndexLookup *gdraw_command_list_create_index_lookup(GDrawCommandList *list
   };
   gdraw_command_list_iterate(list, prv_gdraw_command_create_point_index_lookup, &ctx);
 
-  applib_free(points);
+  graphics_free(points);
   return lookup;
 }
 

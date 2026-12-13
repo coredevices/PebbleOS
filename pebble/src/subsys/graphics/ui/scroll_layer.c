@@ -8,10 +8,11 @@
 #include <pbl/kernel/assert.h>
 #include <pbl/util/math.h>
 
-#include <applib/applib_malloc.auto.h>
 #include <pebble/graphics/app.h>
+#include <pebble/graphics/draw/alloc.h>
 #include <pebble/graphics/draw/graphics.h>
 #include <pebble/graphics/draw/gtypes.h>
+#include <pebble/graphics/ui/alloc.h>
 #include <pebble/graphics/ui/content_indicator_private.h>
 #include <pebble/graphics/ui/scroll_layer.h>
 #include <pebble/graphics/ui/window.h>
@@ -379,7 +380,7 @@ void scroll_layer_init(ScrollLayer *scroll_layer, const GRect *frame) {
 }
 
 ScrollLayer *scroll_layer_create(GRect frame) {
-  ScrollLayer *layer = applib_type_malloc(ScrollLayer);
+  ScrollLayer *layer = ui_object_malloc(UIObject_ScrollLayer, sizeof(ScrollLayer));
   if (layer) {
     scroll_layer_init(layer, &frame);
   }
@@ -406,7 +407,7 @@ void scroll_layer_destroy(ScrollLayer *scroll_layer) {
     return;
   }
   scroll_layer_deinit(scroll_layer);
-  applib_free(scroll_layer);
+  graphics_free(scroll_layer);
 }
 
 Layer *scroll_layer_get_layer(const ScrollLayer *scroll_layer) {

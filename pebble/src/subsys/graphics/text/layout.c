@@ -24,9 +24,9 @@
 #include <pbl/util/testing.h>
 #include <pbl/util/utf8_string.h>
 
-#include <applib/applib_malloc.auto.h>
 #include <pebble/graphics/app.h>
 #include <pebble/graphics/display.h>
+#include <pebble/graphics/draw/alloc.h>
 #include <pebble/graphics/draw/gcontext.h>
 #include <pebble/graphics/draw/graphics.h>
 #include <pebble/graphics/draw/gtypes.h>
@@ -832,7 +832,7 @@ uint8_t *walk_line(GContext *ctx, Line *line, const TextBoxParams *const text_bo
         }
 
         if (pbl_bidi_contains_arabic(seg->start, seg->end)) {
-          uint8_t *shaped_buffer = applib_malloc(rtl_buffer_size);
+          uint8_t *shaped_buffer = graphics_malloc(rtl_buffer_size);
           if (shaped_buffer) {
             size_t shaped_len =
                 pbl_arabic_shape_text(seg->start, render_len, shaped_buffer, rtl_buffer_size - 1);
@@ -841,7 +841,7 @@ uint8_t *walk_line(GContext *ctx, Line *line, const TextBoxParams *const text_bo
               reversed_len =
                   pbl_bidi_reverse_run(shaped_buffer, shaped_len, rtl_buffer, rtl_buffer_size - 1);
             }
-            applib_free(shaped_buffer);
+            graphics_free(shaped_buffer);
           }
         }
 
@@ -1704,17 +1704,17 @@ void graphics_draw_text(GContext *ctx, const char *text, GFont const font, GRect
 
 void graphics_text_layout_cache_init(GTextLayoutCacheRef *layout) {
   if (graphics_app_is_legacy2()) {
-    *layout = applib_type_malloc(TextLayout);
+    *layout = graphics_malloc(sizeof(TextLayout));
     *((TextLayout *)*layout) = (TextLayout){};
   } else {
-    *layout = applib_type_malloc(TextLayoutExtended);
+    *layout = graphics_malloc(sizeof(TextLayoutExtended));
     *((TextLayoutExtended *)*layout) = (TextLayoutExtended){};
   }
 }
 
 void graphics_text_layout_cache_deinit(GTextLayoutCacheRef *layout) {
   TextLayout *text_layout = (TextLayout *)*layout;
-  applib_free(text_layout);
+  graphics_free(text_layout);
   *layout = nullptr;
 }
 

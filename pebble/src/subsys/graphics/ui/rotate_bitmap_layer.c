@@ -6,10 +6,11 @@
 #include <pbl/util/math.h>
 #include <pbl/util/trig.h>
 
-#include <applib/applib_malloc.auto.h>
 #include <pebble/graphics/app.h>
+#include <pebble/graphics/draw/alloc.h>
 #include <pebble/graphics/draw/graphics.h>
 #include <pebble/graphics/draw/gtypes.h>
+#include <pebble/graphics/ui/alloc.h>
 #include <pebble/graphics/ui/rotate_bitmap_layer.h>
 
 void rot_bitmap_layer_update_proc(Layer *layer, GContext *ctx) {
@@ -47,7 +48,7 @@ void rot_bitmap_layer_init(RotBitmapLayer *image, GBitmap *bitmap) {
 }
 
 RotBitmapLayer *rot_bitmap_layer_create(GBitmap *bitmap) {
-  RotBitmapLayer *layer = applib_type_malloc(RotBitmapLayer);
+  RotBitmapLayer *layer = ui_object_malloc(UIObject_RotBitmapLayer, sizeof(RotBitmapLayer));
   if (layer) {
     rot_bitmap_layer_init(layer, bitmap);
   }
@@ -63,7 +64,7 @@ void rot_bitmap_layer_destroy(RotBitmapLayer *rot_bitmap_layer) {
     return;
   }
   rot_bitmap_layer_deinit(rot_bitmap_layer);
-  applib_free(rot_bitmap_layer);
+  graphics_free(rot_bitmap_layer);
 }
 
 Layer *rot_bitmap_layer_get_layer(const RotBitmapLayer *rot_bitmap_layer) {

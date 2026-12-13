@@ -6,20 +6,19 @@
 #include <pbl/kernel/assert.h>
 #include <pbl/kernel/compiler.h>
 #include <pbl/kernel/fatal.h>
-#include <pbl/kernel/heap.h>
 #include <pbl/kernel/irq.h>
 #include <pbl/kernel/mpu.h>
 #include <pbl/kernel/time.h>
 #include <pbl/logging/logging.h>
 #include <pbl/util/math.h>
 
-#include <applib/applib_malloc.auto.h>
 #include <pebble/applib/legacy2/ui/animation_legacy2.h>
 #include <pebble/applib/legacy2/ui/animation_private_legacy2.h>
 #include <pebble/graphics/animation/private.h>
 #include <pebble/graphics/animation/property_animation_private.h>
 #include <pebble/graphics/animation/timing.h>
 #include <pebble/graphics/app.h>
+#include <pebble/graphics/draw/alloc.h>
 #include <pebble/graphics/state.h>
 
 #ifdef CONFIG_SHELL
@@ -140,7 +139,7 @@ static void prv_unlink_and_free(AnimationState *state, AnimationPrivate *animati
   list_remove(&animation->list_node, &state->unscheduled_head /* &head */, nullptr /* &tail */);
 
   PBL_LOG_DBG("destroying %d (%p) ", (int)(uintptr_t)animation->handle, animation);
-  applib_free(animation);
+  graphics_free(animation);
 }
 
 // -------------------------------------------------------------------------------------------
@@ -937,7 +936,7 @@ static Animation *prv_complex_create(Animation **animation_array, uint32_t array
     return nullptr;
   }
 
-  AnimationPrivate *parent = applib_type_malloc(AnimationPrivate);
+  AnimationPrivate *parent = graphics_malloc(sizeof(AnimationPrivate));
   if (!parent) {
     return nullptr;
   }
@@ -999,7 +998,7 @@ static Animation *prv_animation_clone(AnimationState *state, AnimationPrivate *f
         clone->is_property_animation = true;
       }
     } else {
-      clone = applib_type_malloc(AnimationPrivate);
+      clone = graphics_malloc(sizeof(AnimationPrivate));
     }
     if (!clone) {
       return nullptr;
@@ -1038,10 +1037,9 @@ void animation_private_state_init(AnimationState *state, uint32_t first_handle) 
 #endif
 
   // Allocate the auxiliary information
-  AnimationAuxState *aux_state = applib_type_malloc(AnimationAuxState);
+  AnimationAuxState *aux_state = graphics_malloc(sizeof(AnimationAuxState));
   if (aux_state == nullptr) {
-    // Only a moddable app gets here: the allocator leaves its failed allocations to the caller
-    pbl_heap_oom(app_state_get_heap(), sizeof(*aux_state), (uintptr_t)PBL_RETURN_ADDRESS(0));
+    graphics_alloc_failed(sizeof(*aux_state));
   }
   *aux_state = (AnimationAuxState){
     .next_handle = first_handle,
@@ -1058,7 +1056,7 @@ void animation_private_state_init(AnimationState *state, uint32_t first_handle) 
 // -------------------------------------------------------------------------------------------
 void animation_private_state_deinit(AnimationState *state) {
   if (!graphics_app_is_legacy2()) {
-    applib_free(state->aux);
+    graphics_free(state->aux);
   }
 }
 
@@ -1129,7 +1127,7 @@ Animation *animation_create(void) {
     // compiled to use the 3.0 animation API to work with 2.0 apps.
     return (Animation *)animation_legacy2_create();
   }
-  AnimationPrivate *animation = applib_type_malloc(AnimationPrivate);
+  AnimationPrivate *animation = graphics_malloc(sizeof(AnimationPrivate));
   if (!animation) {
     return nullptr;
   }
