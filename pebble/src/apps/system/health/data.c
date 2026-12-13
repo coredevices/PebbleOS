@@ -70,6 +70,12 @@ void health_data_update_quick(HealthData *health_data) {
                       (int32_t *)&health_data->hr_last_updated);
 }
 
+static void prv_update_hr_zone_minutes(HealthData *health_data) {
+  activity_get_metric(ActivityMetricHeartRateZone1Minutes, 1, &health_data->hr_zone1_minutes);
+  activity_get_metric(ActivityMetricHeartRateZone2Minutes, 1, &health_data->hr_zone2_minutes);
+  activity_get_metric(ActivityMetricHeartRateZone3Minutes, 1, &health_data->hr_zone3_minutes);
+}
+
 void health_data_update(HealthData *health_data) {
   const time_t now = pbl_realtime();
   struct pbl_tm local_tm;
@@ -133,7 +139,7 @@ void health_data_update(HealthData *health_data) {
 
   //! HR related data
   health_data_update_current_bpm(health_data);
-  health_data_update_hr_zone_minutes(health_data);
+  prv_update_hr_zone_minutes(health_data);
 }
 
 void health_data_update_step_derived_metrics(HealthData *health_data) {
@@ -193,12 +199,6 @@ uint16_t health_data_hr_get_today_bpm(uint8_t *minute_bpm) {
   }
   app_free(utc_bpm);
   return num_minutes;
-}
-
-void health_data_update_hr_zone_minutes(HealthData *health_data) {
-  activity_get_metric(ActivityMetricHeartRateZone1Minutes, 1, &health_data->hr_zone1_minutes);
-  activity_get_metric(ActivityMetricHeartRateZone2Minutes, 1, &health_data->hr_zone2_minutes);
-  activity_get_metric(ActivityMetricHeartRateZone3Minutes, 1, &health_data->hr_zone3_minutes);
 }
 
 int32_t *health_data_steps_get(HealthData *health_data) {

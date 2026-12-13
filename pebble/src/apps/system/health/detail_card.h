@@ -136,10 +136,6 @@ HealthDetailCard *health_detail_card_create(const HealthDetailCardConfig *config
 //! Destroys a HealthDetailCard
 void health_detail_card_destroy(HealthDetailCard *detail_card);
 
-//! Configures a HealthDetailCard
-void health_detail_card_configure(HealthDetailCard *detail_card,
-                                  const HealthDetailCardConfig *config);
-
 //! Sets the zones for any daily history (steps/sleep)
 //! @param zones pointer to the HealthDetailZone to be set
 //! @param num_zones number of zones in the pointer

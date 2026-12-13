@@ -821,10 +821,51 @@ static void prv_dark_mode_change_handler(PebbleEvent *event, void *context) {
   window_set_background_color(&detail_card->window, detail_card->bg_color);
 }
 
+static void prv_configure(HealthDetailCard *detail_card, const HealthDetailCardConfig *config) {
+  if (!detail_card || !config) {
+    return;
+  }
+  detail_card->bg_color = config->bg_follows_theme ? system_theme_get_bg_color() : config->bg_color;
+  window_set_background_color(&detail_card->window, detail_card->bg_color);
+  if (config->bg_follows_theme && !detail_card->dark_mode_event_info.handler) {
+    detail_card->dark_mode_event_info = (EventServiceInfo){
+      .type = PEBBLE_DARK_MODE_CHANGE_EVENT,
+      .handler = prv_dark_mode_change_handler,
+      .context = detail_card,
+    };
+    event_service_client_subscribe(&detail_card->dark_mode_event_info);
+  }
+  if (config->num_headings) {
+    detail_card->num_headings = config->num_headings;
+    detail_card->headings = config->headings;
+  }
+  if (config->num_subtitles) {
+    detail_card->num_subtitles = config->num_subtitles;
+    detail_card->subtitles = config->subtitles;
+  }
+  detail_card->daily_avg = config->daily_avg;
+  detail_card->max_progress = PBL_MAX(config->weekly_max, detail_card->daily_avg);
+  detail_card->max_progress = detail_card->max_progress * 11 / 10; // add 10%;
+  if (config->num_zones) {
+    detail_card->num_zones = config->num_zones;
+    detail_card->zones = config->zones;
+  }
+  detail_card->show_week_chart = config->show_week_chart;
+  if (config->chart) {
+    detail_card->chart = *config->chart;
+  }
+  if (config->header) {
+    detail_card->header = *config->header;
+  }
+  if (config->data) {
+    detail_card->data = config->data;
+  }
+}
+
 HealthDetailCard *health_detail_card_create(const HealthDetailCardConfig *config) {
   HealthDetailCard *detail_card = app_zalloc_check(sizeof(HealthDetailCard));
   window_init(&detail_card->window, WINDOW_NAME("Health Detail Card"));
-  health_detail_card_configure(detail_card, config);
+  prv_configure(detail_card, config);
   GRect window_frame = detail_card->window.layer.frame;
   // setup scroll layer, which moves a page at a time
   scroll_layer_init(&detail_card->scroll_layer, &window_frame);
@@ -871,48 +912,6 @@ void health_detail_card_destroy(HealthDetailCard *detail_card) {
   scroll_layer_deinit(&detail_card->scroll_layer);
   pbl_i18n_free_all(detail_card);
   app_free(detail_card);
-}
-
-void health_detail_card_configure(HealthDetailCard *detail_card,
-                                  const HealthDetailCardConfig *config) {
-  if (!detail_card || !config) {
-    return;
-  }
-  detail_card->bg_color = config->bg_follows_theme ? system_theme_get_bg_color() : config->bg_color;
-  window_set_background_color(&detail_card->window, detail_card->bg_color);
-  if (config->bg_follows_theme && !detail_card->dark_mode_event_info.handler) {
-    detail_card->dark_mode_event_info = (EventServiceInfo){
-      .type = PEBBLE_DARK_MODE_CHANGE_EVENT,
-      .handler = prv_dark_mode_change_handler,
-      .context = detail_card,
-    };
-    event_service_client_subscribe(&detail_card->dark_mode_event_info);
-  }
-  if (config->num_headings) {
-    detail_card->num_headings = config->num_headings;
-    detail_card->headings = config->headings;
-  }
-  if (config->num_subtitles) {
-    detail_card->num_subtitles = config->num_subtitles;
-    detail_card->subtitles = config->subtitles;
-  }
-  detail_card->daily_avg = config->daily_avg;
-  detail_card->max_progress = PBL_MAX(config->weekly_max, detail_card->daily_avg);
-  detail_card->max_progress = detail_card->max_progress * 11 / 10; // add 10%;
-  if (config->num_zones) {
-    detail_card->num_zones = config->num_zones;
-    detail_card->zones = config->zones;
-  }
-  detail_card->show_week_chart = config->show_week_chart;
-  if (config->chart) {
-    detail_card->chart = *config->chart;
-  }
-  if (config->header) {
-    detail_card->header = *config->header;
-  }
-  if (config->data) {
-    detail_card->data = config->data;
-  }
 }
 
 void health_detail_card_set_render_day_zones(HealthDetailZone *zones, int16_t *num_zones,
