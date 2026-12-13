@@ -15,12 +15,12 @@
 #include <pebble/applib/app_malloc.h>
 #include <pebble/applib/graphics/gtypes.h>
 #include <pebble/applib/ui/status_bar_layer.h>
-#include <pebble/graphics/ui/app_window_stack.h>
 #include <pebble/process_state/app_state/app_state.h>
 #include <pebble/services/alarms/alarm.h>
 #include <pebble/services/clock.h>
 #include <pebble/services/timeline/timeline.h>
 #include <pebble/shell/prefs.h>
+#include <pebble/ui/app_window_stack.h>
 #include <pebble/ui/dialogs/dialog.h>
 #include <pebble/ui/dialogs/expandable_dialog.h>
 #include <pebble/ui/dialogs/simple_dialog.h>

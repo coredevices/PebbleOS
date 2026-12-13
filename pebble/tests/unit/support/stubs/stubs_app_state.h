@@ -41,10 +41,6 @@ AnimationState *system_applib_get_animation_state(void);
 
 GBitmap *app_state_legacy2_get_2bit_framebuffer(void);
 
-Layer **app_state_get_layer_tree_stack(void);
-
-Layer **system_applib_get_layer_tree_stack(void);
-
 WindowStack *app_state_get_window_stack(void);
 
 ClickManager *app_state_get_click_manager(void);
@@ -71,12 +67,6 @@ UnobstructedAreaState *app_state_get_unobstructed_area_state(void);
 extern AppGlance s_app_glance;
 
 AppGlance *app_state_get_glance(void);
-
-bool app_state_get_text_perimeter_debugging_enabled(void);
-
-void app_state_set_text_perimeter_debugging_enabled(bool enabled);
-
-TextRenderState *app_state_get_text_render_state(void);
 
 extern FrameBuffer *s_app_state_framebuffer;
 FrameBuffer *app_state_get_framebuffer(void);

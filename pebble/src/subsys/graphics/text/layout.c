@@ -33,12 +33,12 @@
 #include <pebble/graphics/draw/private.h>
 #include <pebble/graphics/fonts/codepoint.h>
 #include <pebble/graphics/fonts/fonts.h>
+#include <pebble/graphics/state.h>
 #include <pebble/graphics/text/context.h>
 #include <pebble/graphics/text/layout_private.h>
 #include <pebble/graphics/text/render.h>
 #include <pebble/graphics/text/resources.h>
 #include <pebble/graphics/text/text.h>
-#include <pebble/process_state/app_state/app_state.h>
 #include <pebble/ui/system_ui.h>
 
 static bool prv_char_iter_next_start_of_word(Iterator *char_iter);
@@ -66,7 +66,7 @@ static uint8_t *prv_paragraph_start(const struct pbl_utf8_bounds *bounds,
 }
 
 void graphics_text_perimeter_debugging_enable(bool enable) {
-  app_state_set_text_perimeter_debugging_enabled(enable);
+  graphics_get_state()->text_perimeter_debugging_enabled = enable;
 }
 
 // Return the advance width for a Unicode space codepoint, computed from the font's em size
@@ -1200,7 +1200,7 @@ PBL_T_STATIC PBL_NOINLINE PBL_T_MOCKABLE void prv_debug_perimeter(GContext *ctx,
                                                                   const GRangeHorizontal *h_range,
                                                                   const Line *line) {
   // Draw a red horizontal line to show the range of the current lines perimeter
-  if (app_state_get_text_perimeter_debugging_enabled()) {
+  if (graphics_get_state()->text_perimeter_debugging_enabled) {
 #if !defined(UNITTEST)
     const Fixed_S16_3 fixed_x1 = (Fixed_S16_3){
       .integer = h_range->origin_x,
@@ -1631,28 +1631,6 @@ static void prv_graphics_text_layout_update(GContext *ctx, const char *text, GFo
   };
 
   prv_text_walk_lines(ctx, layout, &callbacks);
-}
-
-// helper macro to avoid source code duplication
-// we call this instead of a true function to keep the stack as low as possible as this is
-// on a critical path.
-#define APP_TEXT_GET_CONTENT_SIZE(text, font, box, overflow_mode, alignment, text_attributes)     \
-  do {                                                                                            \
-    GContext *ctx = app_state_get_graphics_context();                                             \
-    return graphics_text_layout_get_max_used_size(ctx, text, font, box, overflow_mode, alignment, \
-                                                  text_attributes);                               \
-  } while (0)
-
-GSize app_graphics_text_layout_get_content_size_with_attributes(
-    const char *text, GFont const font, const GRect box, const GTextOverflowMode overflow_mode,
-    const GTextAlignment alignment, GTextAttributes *text_attributes) {
-  APP_TEXT_GET_CONTENT_SIZE(text, font, box, overflow_mode, alignment, text_attributes);
-}
-
-GSize app_graphics_text_layout_get_content_size(const char *text, GFont const font, const GRect box,
-                                                const GTextOverflowMode overflow_mode,
-                                                const GTextAlignment alignment) {
-  APP_TEXT_GET_CONTENT_SIZE(text, font, box, overflow_mode, alignment, nullptr);
 }
 
 uint16_t graphics_text_layout_get_text_height(GContext *ctx, const char *text, GFont const font,

@@ -18,6 +18,9 @@
  * @{
  */
 
+//! Animation handles each task starts from, apart to tell their animations apart when debugging
+#define ANIMATION_HANDLES_PER_TASK 100000000
+
 /**
  * @brief Schedule the calling task's animation timer.
  *

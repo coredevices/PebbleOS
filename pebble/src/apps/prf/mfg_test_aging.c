@@ -22,13 +22,13 @@
 #include <pebble/applib/graphics/graphics.h>
 #include <pebble/applib/tick_timer_service.h>
 #include <pebble/applib/ui/vibes.h>
-#include <pebble/graphics/ui/app_window_stack.h>
 #include <pebble/graphics/ui/text_layer.h>
 #include <pebble/graphics/ui/window.h>
 #include <pebble/services/battery/battery_state.h>
 #include <pebble/services/bluetooth/bluetooth_ctl.h>
 #include <pebble/services/idle_watchdog.h>
 #include <pebble/services/light.h>
+#include <pebble/ui/app_window_stack.h>
 #ifdef CONFIG_CONSOLE
 #include <pbl/console/console.h>
 #endif

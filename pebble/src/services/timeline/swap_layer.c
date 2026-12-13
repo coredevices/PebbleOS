@@ -7,7 +7,7 @@
 #include <pebble/applib/graphics/graphics.h>
 #include <pebble/applib/graphics/gtypes.h>
 #include <pebble/graphics/ui/status_bar_layer.h>
-#include <pebble/applib/ui/window.h>
+#include <pebble/graphics/ui/window.h>
 #include <pebble/graphics/animation/property_animation.h>
 #include <pebble/process_state/app_state/app_state.h>
 #include <pebble/services/notifications/alerts_preferences_private.h>

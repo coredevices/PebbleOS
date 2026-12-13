@@ -36,3 +36,11 @@ ModalProperty PBL_WEAK modal_manager_get_properties(void) {
 
 PBL_WEAK void modal_window_push(Window *window, ModalPriority priority, bool animated) {
 }
+
+PBL_WEAK struct TouchNavState *modal_manager_get_touch_nav_state(void) {
+  return nullptr;
+}
+
+PBL_WEAK struct RecognizerManager *modal_manager_get_recognizer_manager(void) {
+  return nullptr;
+}

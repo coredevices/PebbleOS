@@ -14,7 +14,6 @@
 #include <pebble/applib/pbl_std/locale.h>
 #include <pebble/applib/touch_service_private.h>
 #include <pebble/graphics/animation/private.h>
-#include <pebble/graphics/ui/app_window_stack.h>
 #include <pebble/graphics/ui/click.h>
 #include <pebble/graphics/ui/click_internal.h>
 #include <pebble/graphics/ui/layer.h>
@@ -26,8 +25,10 @@
 #include <pebble/process_management/app_manager.h>
 #include <pebble/process_management/process_loader.h>
 #include <pebble/process_state/app_state/app_state.h>
+#include <pebble/services/animation_service.h>
 #include <pebble/services/touch/touch.h>
 #include <pebble/syscall/syscall.h>
+#include <pebble/ui/app_window_stack.h>
 #include <tinymt32.h>
 
 #if defined(CONFIG_MALLOC_INSTRUMENTATION) && defined(CONFIG_SHELL)
@@ -54,7 +55,7 @@ typedef struct {
 
   ApplibInternalEventsInfo applib_internal_events_info;
 
-  AnimationState animation_state;
+  GraphicsState graphics_state;
 
   AppMessageCtx app_message_ctx;
 
@@ -102,8 +103,6 @@ typedef struct {
 
   UnobstructedAreaState unobstructed_area_service_state;
 
-  Layer *layer_tree_stack[LAYER_TREE_STACK_SIZE];
-
   WakeupHandler wakeup_handler;
 
   EventServiceInfo wakeup_event_info;
@@ -131,10 +130,6 @@ typedef struct {
   JsMemoryAPIContext *js_memory_api_context;
 
   AppGlance glance;
-
-  TextRenderState text_render_state;
-
-  bool text_perimeter_debugging_enabled;
 
   TimelineItemActionSource current_timeline_item_action_source;
 
@@ -290,7 +285,8 @@ PBL_NOINLINE void app_state_init(void) {
   s_app_state_ptr->touch_nav_opted_in = false;
 #endif
 
-  animation_private_state_init(&s_app_state_ptr->animation_state);
+  animation_private_state_init(&s_app_state_ptr->graphics_state.animation,
+                               PebbleTask_App * ANIMATION_HANDLES_PER_TASK);
 
   app_message_init();
 
@@ -353,7 +349,7 @@ PBL_NOINLINE void app_state_init(void) {
 }
 
 PBL_NOINLINE void app_state_deinit(void) {
-  animation_private_state_deinit(&s_app_state_ptr->animation_state);
+  animation_private_state_deinit(&s_app_state_ptr->graphics_state.animation);
   health_service_state_deinit(app_state_get_health_service_state());
   unobstructed_area_service_deinit(app_state_get_unobstructed_area_state());
 }
@@ -383,8 +379,12 @@ EventServiceInfo *app_state_get_app_outbox_subscription_info(void) {
   return &s_app_state_ptr->app_outbox_subscription_info;
 }
 
+GraphicsState *app_state_get_graphics_state(void) {
+  return &s_app_state_ptr->graphics_state;
+}
+
 AnimationState *app_state_get_animation_state() {
-  return &s_app_state_ptr->animation_state;
+  return &s_app_state_ptr->graphics_state.animation;
 }
 
 AppMessageCtx *app_state_get_app_message_ctx(void) {
@@ -485,10 +485,6 @@ LocaleInfo *app_state_get_locale_info(void) {
 
 bool *app_state_get_framebuffer_render_pending() {
   return &s_app_state_ptr->app_framebuffer_render_pending;
-}
-
-Layer **app_state_get_layer_tree_stack(void) {
-  return s_app_state_ptr->layer_tree_stack;
 }
 
 AppFocusState *app_state_get_app_focus_state(void) {
@@ -601,18 +597,6 @@ void app_state_set_js_memory_api_context(JsMemoryAPIContext *context) {
 
 ApplibInternalEventsInfo *app_state_get_applib_internal_events_info(void) {
   return &s_app_state_ptr->applib_internal_events_info;
-}
-
-TextRenderState *app_state_get_text_render_state(void) {
-  return &s_app_state_ptr->text_render_state;
-}
-
-bool app_state_get_text_perimeter_debugging_enabled(void) {
-  return s_app_state_ptr->text_perimeter_debugging_enabled;
-}
-
-void app_state_set_text_perimeter_debugging_enabled(bool enabled) {
-  s_app_state_ptr->text_perimeter_debugging_enabled = enabled;
 }
 
 TimelineItemActionSource app_state_get_current_timeline_item_action_source(void) {

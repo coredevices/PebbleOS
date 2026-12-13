@@ -13,7 +13,6 @@
 #include <pebble/applib/graphics/graphics.h>
 #include <pebble/applib/ui/status_bar_layer.h>
 #include <pebble/graphics/draw/raw_image.h>
-#include <pebble/graphics/ui/app_window_stack.h>
 #include <pebble/graphics/ui/content_indicator.h>
 #include <pebble/graphics/ui/content_indicator_private.h>
 #include <pebble/graphics/ui/text_layer.h>
@@ -22,6 +21,7 @@
 #include <pebble/services/timeline/timeline_resources.h>
 #include <pebble/shell/prefs.h>
 #include <pebble/shell/system_theme.h>
+#include <pebble/ui/app_window_stack.h>
 #include <pebble/ui/dialogs/expandable_dialog.h>
 #include <resource/resource_ids.auto.h>
 

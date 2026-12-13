@@ -10,8 +10,8 @@
 #include <pebble/applib/app_malloc.h>
 #include <pebble/applib/graphics/graphics.h>
 #include <pebble/applib/tick_timer_service.h>
-#include <pebble/applib/ui/app_window_stack.h>
-#include <pebble/applib/ui/window.h>
+#include <pebble/ui/app_window_stack.h>
+#include <pebble/graphics/ui/window.h>
 #include <pebble/core/event_loop.h>
 #include <pebble/graphics/text/text.h>
 #include <pebble/mfg/mfg_mode/mfg_factory_mode.h>

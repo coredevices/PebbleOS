@@ -17,13 +17,11 @@
 #include <pebble/applib/app_logging.h>
 #include <pebble/applib/legacy2/ui/animation_legacy2.h>
 #include <pebble/applib/legacy2/ui/animation_private_legacy2.h>
-#include <pebble/core/system_applib_state.h>
 #include <pebble/graphics/animation/private.h>
 #include <pebble/graphics/animation/property_animation_private.h>
 #include <pebble/graphics/animation/timing.h>
 #include <pebble/graphics/app.h>
-#include <pebble/process_state/app_state/app_state.h>
-#include <pebble/services/animation_service.h>
+#include <pebble/graphics/state.h>
 
 #ifdef CONFIG_SHELL
 #include <pbl/shell/shell.h>
@@ -34,25 +32,15 @@ PBL_KERNEL_READONLY_DATA static bool s_paused = false;
 
 static void prv_run(AnimationState *state, uint32_t now, AnimationPrivate *top_level_animation,
                     uint32_t top_level_start_time, bool do_update);
-#define PebbleTask_Current PebbleTask_Unknown
 
 // -------------------------------------------------------------------------------------------
-static AnimationState *prv_animation_state_get(PebbleTask task) {
-  if (task == PebbleTask_Current) {
-    task = pebble_task_get_current();
-  }
-  if (task == PebbleTask_App) {
-    return app_state_get_animation_state();
-  } else if (task == PebbleTask_Main) {
-    return system_applib_get_animation_state();
-  } else {
-    pbl_panic();
-  }
+static AnimationState *prv_animation_state_get(void) {
+  return &graphics_get_state()->animation;
 }
 
 // -------------------------------------------------------------------------------------------
 PBL_T_STATIC AnimationPrivate *prv_animation_get_current(void) {
-  AnimationState *state = prv_animation_state_get(PebbleTask_Unknown);
+  AnimationState *state = prv_animation_state_get();
   return state->aux->current_animation;
 }
 
@@ -81,7 +69,7 @@ static AnimationPrivate *prv_find_animation_by_handle(AnimationState *state, Ani
 
   // Default to state for the current task
   if (!state) {
-    state = prv_animation_state_get(PebbleTask_Current);
+    state = prv_animation_state_get();
   }
 
   // Look for this animation by id. It could either be in the unscheduled or scheduled list
@@ -120,7 +108,7 @@ static AnimationPrivate *prv_find_animation_by_parent_child_idx(AnimationState *
 
   // Default to state for the current task
   if (!state) {
-    state = prv_animation_state_get(PebbleTask_Current);
+    state = prv_animation_state_get();
   }
 
   // Look for this animation by id. It could either be in the unscheduled or scheduled list
@@ -301,7 +289,7 @@ static void prv_reschedule_timer(AnimationState *state, uint32_t rate_control_de
   const uint32_t interval_ms = PBL_MAX(delta_ms, 0) + rate_control_delay_ms;
 
   // The animation service will call animation_private_timer_callback() when the timer fires
-  animation_service_timer_schedule(interval_ms);
+  animation_timer_schedule(interval_ms);
 }
 
 // -------------------------------------------------------------------------------------------
@@ -654,7 +642,7 @@ void animation_private_update(AnimationState *state, AnimationPrivate *animation
   PBL_ASSERTN(animation);
 
   if (state == nullptr) {
-    state = prv_animation_state_get(PebbleTask_Current);
+    state = prv_animation_state_get();
   }
 
   const AnimationProgress distance_normalized =
@@ -695,7 +683,7 @@ AnimationProgress animation_private_get_animation_progress(const AnimationPrivat
 }
 
 bool animation_get_progress(Animation *animation_h, AnimationProgress *progress_out) {
-  AnimationState *state = prv_animation_state_get(PebbleTask_Current);
+  AnimationState *state = prv_animation_state_get();
   PBL_ASSERTN(!animation_private_using_legacy_2(state));
 
   AnimationPrivate *animation = prv_find_animation_by_handle(state, animation_h, false /* quiet */);
@@ -885,7 +873,7 @@ static const AnimationImplementation s_complex_implementation = {
 // -------------------------------------------------------------------------------------------
 static Animation *prv_complex_init(Animation *parent_h, Animation **animation_array,
                                    uint32_t array_len, AnimationType type) {
-  AnimationState *state = prv_animation_state_get(PebbleTask_Current);
+  AnimationState *state = prv_animation_state_get();
   if (array_len > ANIMATION_MAX_CHILDREN) {
     // Exceed max # of children allowed?
     return nullptr;
@@ -1036,7 +1024,7 @@ static Animation *prv_animation_clone(AnimationState *state, AnimationPrivate *f
 }
 
 // -------------------------------------------------------------------------------------------
-void animation_private_state_init(AnimationState *state) {
+void animation_private_state_init(AnimationState *state, uint32_t first_handle) {
 #if !UNITTEST && __SIZEOF_POINTER__ == 4
   static_assert(sizeof(AnimationState) <= sizeof(AnimationLegacy2Scheduler),
                 "Animation state larger than allowed for 2.0 compatibility");
@@ -1057,9 +1045,7 @@ void animation_private_state_init(AnimationState *state) {
     pbl_heap_oom(app_state_get_heap(), sizeof(*aux_state), (uintptr_t)PBL_RETURN_ADDRESS(0));
   }
   *aux_state = (AnimationAuxState){
-    // To aid for debugging, let's start each task off at a different handle offset. Eventually they
-    // will collide but it is not required that each task have globally unique handles
-    .next_handle = pebble_task_get_current() * 100000000,
+    .next_handle = first_handle,
     .last_delay_ms = CONFIG_GRAPHICS_ANIMATION_RENDER_INTERVAL_MS,
     .last_frame_time_ms = prv_get_ms_since_system_start()
   };
@@ -1082,7 +1068,7 @@ void animation_private_state_deinit(AnimationState *state) {
 // manager
 bool animation_private_using_legacy_2(AnimationState *state) {
   if (state == nullptr) {
-    state = prv_animation_state_get(PebbleTask_Current);
+    state = prv_animation_state_get();
   }
   return (state->signature != ANIMATION_STATE_3_X_SIGNATURE);
 }
@@ -1095,7 +1081,7 @@ AnimationPrivate *animation_private_animation_find(Animation *handle) {
 
 // -------------------------------------------------------------------------------------------
 Animation *animation_private_animation_init(AnimationPrivate *animation) {
-  AnimationState *state = prv_animation_state_get(PebbleTask_Current);
+  AnimationState *state = prv_animation_state_get();
 
   *animation = (AnimationPrivate){
     .handle = (Animation *)(uintptr_t)(++state->aux->next_handle),
@@ -1117,7 +1103,7 @@ void animation_private_timer_callback(void *context) {
   const uint32_t now = prv_get_ms_since_system_start();
 
   // Tell the timer that we received the event it sent
-  animation_service_timer_event_received();
+  animation_timer_event_received();
 
   if (!s_paused) {
     // Run all animations for this time interval
@@ -1154,7 +1140,7 @@ Animation *animation_create(void) {
 
 // -------------------------------------------------------------------------------------------
 bool animation_destroy(Animation *animation_h) {
-  AnimationState *state = prv_animation_state_get(PebbleTask_Current);
+  AnimationState *state = prv_animation_state_get();
   if (animation_private_using_legacy_2(state)) {
     // We need to enable other applib modules like scroll_layer, menu_layer, etc. which are
     // compiled to use the 3.0 animation API to work with 2.0 apps.
@@ -1188,7 +1174,7 @@ bool animation_destroy(Animation *animation_h) {
 
 // -------------------------------------------------------------------------------------------
 bool animation_set_auto_destroy(Animation *animation_h, bool auto_destroy) {
-  AnimationState *state = prv_animation_state_get(PebbleTask_Current);
+  AnimationState *state = prv_animation_state_get();
   if (animation_private_using_legacy_2(state)) {
     // We need to enable other applib modules like scroll_layer, menu_layer, etc. which are
     // compiled to use the 3.0 animation API to work with 2.0 apps.
@@ -1207,7 +1193,7 @@ bool animation_set_auto_destroy(Animation *animation_h, bool auto_destroy) {
 
 // -------------------------------------------------------------------------------------------
 bool animation_schedule(Animation *animation_h) {
-  AnimationState *state = prv_animation_state_get(PebbleTask_Current);
+  AnimationState *state = prv_animation_state_get();
   if (animation_private_using_legacy_2(state)) {
     // We need to enable other applib modules like scroll_layer, menu_layer, etc. which are
     // compiled to use the 3.0 animation API to work with 2.0 apps.
@@ -1241,7 +1227,7 @@ bool animation_schedule(Animation *animation_h) {
 
 // -------------------------------------------------------------------------------------------
 bool animation_unschedule(Animation *animation_h) {
-  AnimationState *state = prv_animation_state_get(PebbleTask_Current);
+  AnimationState *state = prv_animation_state_get();
   if (animation_private_using_legacy_2(state)) {
     // We need to enable other applib modules like scroll_layer, menu_layer, etc. which are
     // compiled to use the 3.0 animation API to work with 2.0 apps.
@@ -1261,7 +1247,7 @@ bool animation_unschedule(Animation *animation_h) {
 
 // -------------------------------------------------------------------------------------------
 void animation_unschedule_all(void) {
-  AnimationState *state = prv_animation_state_get(PebbleTask_Current);
+  AnimationState *state = prv_animation_state_get();
   if (animation_private_using_legacy_2(state)) {
     // We need to enable other applib modules like scroll_layer, menu_layer, etc. which are
     // compiled to use the 3.0 animation API to work with 2.0 apps.
@@ -1292,7 +1278,7 @@ bool animation_is_scheduled(Animation *animation_h) {
     return false;
   }
 
-  AnimationState *state = prv_animation_state_get(PebbleTask_Current);
+  AnimationState *state = prv_animation_state_get();
   if (animation_private_using_legacy_2(state)) {
     // We need to enable other applib modules like scroll_layer, menu_layer, etc. which are
     // compiled to use the 3.0 animation API to work with 2.0 apps.
@@ -1309,7 +1295,7 @@ bool animation_is_scheduled(Animation *animation_h) {
 
 // -------------------------------------------------------------------------------------------
 bool animation_set_handlers(Animation *animation_h, AnimationHandlers handlers, void *context) {
-  AnimationState *state = prv_animation_state_get(PebbleTask_Current);
+  AnimationState *state = prv_animation_state_get();
   if (animation_private_using_legacy_2(state)) {
     // We need to enable other applib modules like scroll_layer, menu_layer, etc. which are
     // compiled to use the 3.0 animation API to work with 2.0 apps.
@@ -1347,7 +1333,7 @@ AnimationHandlers animation_get_handlers(Animation *animation_h) {
 // -------------------------------------------------------------------------------------------
 bool animation_set_implementation(Animation *animation_h,
                                   const AnimationImplementation *implementation) {
-  AnimationState *state = prv_animation_state_get(PebbleTask_Current);
+  AnimationState *state = prv_animation_state_get();
   if (animation_private_using_legacy_2(state)) {
     // We need to enable other applib modules like scroll_layer, menu_layer, etc. which are
     // compiled to use the 3.0 animation API to work with 2.0 apps.
@@ -1397,7 +1383,7 @@ void *animation_get_context(Animation *animation_h) {
 
 // -------------------------------------------------------------------------------------------
 bool animation_set_delay(Animation *animation_h, uint32_t delay_ms) {
-  AnimationState *state = prv_animation_state_get(PebbleTask_Current);
+  AnimationState *state = prv_animation_state_get();
   if (animation_private_using_legacy_2(state)) {
     // We need to enable other applib modules like scroll_layer, menu_layer, etc. which are
     // compiled to use the 3.0 animation API to work with 2.0 apps.
@@ -1432,7 +1418,7 @@ uint32_t animation_get_delay(Animation *animation_h) {
 
 // -------------------------------------------------------------------------------------------
 bool animation_set_duration(Animation *animation_h, uint32_t duration_ms) {
-  AnimationState *state = prv_animation_state_get(PebbleTask_Current);
+  AnimationState *state = prv_animation_state_get();
   if (animation_private_using_legacy_2(state)) {
     // We need to enable other applib modules like scroll_layer, menu_layer, etc. which are
     // compiled to use the 3.0 animation API to work with 2.0 apps.
@@ -1452,7 +1438,7 @@ bool animation_set_duration(Animation *animation_h, uint32_t duration_ms) {
 // -------------------------------------------------------------------------------------------
 uint32_t animation_get_duration(Animation *animation_h, bool include_delay,
                                 bool include_play_count) {
-  AnimationState *state = prv_animation_state_get(PebbleTask_Current);
+  AnimationState *state = prv_animation_state_get();
   if (animation_private_using_legacy_2(state)) {
     // We need to enable other applib modules like scroll_layer, menu_layer, etc. which are
     // compiled to use the 3.0 animation API to work with 2.0 apps.
@@ -1469,7 +1455,7 @@ uint32_t animation_get_duration(Animation *animation_h, bool include_delay,
 
 // -------------------------------------------------------------------------------------------
 bool animation_set_curve(Animation *animation_h, AnimationCurve curve) {
-  AnimationState *state = prv_animation_state_get(PebbleTask_Current);
+  AnimationState *state = prv_animation_state_get();
   if (animation_private_using_legacy_2(state)) {
     // We need to enable other applib modules like scroll_layer, menu_layer, etc. which are
     // compiled to use the 3.0 animation API to work with 2.0 apps.
@@ -1506,7 +1492,7 @@ AnimationCurve animation_get_curve(Animation *animation_h) {
 // -------------------------------------------------------------------------------------------
 static bool prv_animation_set_custom_function(Animation *animation_h, AnimationCurve curve,
                                               void *function) {
-  AnimationState *state = prv_animation_state_get(PebbleTask_Current);
+  AnimationState *state = prv_animation_state_get();
   if (animation_private_using_legacy_2(state)) {
     if (curve != AnimationCurveCustomFunction) {
       // 2.x doesn't support AnimationCurveCustomInterpolationFunction
@@ -1578,7 +1564,7 @@ InterpolateInt64Function animation_get_custom_interpolation(Animation *animation
 
 // -------------------------------------------------------------------------------------------
 bool animation_set_immutable(Animation *animation_h) {
-  AnimationState *state = prv_animation_state_get(PebbleTask_Current);
+  AnimationState *state = prv_animation_state_get();
   PBL_ASSERTN(!animation_private_using_legacy_2(state));
 
   AnimationPrivate *animation = prv_find_animation_by_handle(state, animation_h, false /*quiet*/);
@@ -1592,7 +1578,7 @@ bool animation_set_immutable(Animation *animation_h) {
 
 // -------------------------------------------------------------------------------------------
 bool animation_is_immutable(Animation *animation_h) {
-  AnimationState *state = prv_animation_state_get(PebbleTask_Current);
+  AnimationState *state = prv_animation_state_get();
   PBL_ASSERTN(!animation_private_using_legacy_2(state));
   AnimationPrivate *animation = prv_find_animation_by_handle(state, animation_h, false /*quiet*/);
   if (!animation) {
@@ -1604,7 +1590,7 @@ bool animation_is_immutable(Animation *animation_h) {
 
 // -------------------------------------------------------------------------------------------
 bool animation_set_reverse(Animation *animation_h, bool reverse) {
-  AnimationState *state = prv_animation_state_get(PebbleTask_Current);
+  AnimationState *state = prv_animation_state_get();
   if (animation_private_using_legacy_2(state)) {
     // We need to enable other applib modules like scroll_layer, menu_layer, etc. which are
     // compiled to use the 3.0 animation API to work with 2.0 apps.
@@ -1623,7 +1609,7 @@ bool animation_set_reverse(Animation *animation_h, bool reverse) {
 
 // -------------------------------------------------------------------------------------------
 bool animation_get_reverse(Animation *animation_h) {
-  AnimationState *state = prv_animation_state_get(PebbleTask_Current);
+  AnimationState *state = prv_animation_state_get();
   PBL_ASSERTN(!animation_private_using_legacy_2(state));
   AnimationPrivate *animation = prv_find_animation_by_handle(state, animation_h, false /*quiet*/);
   if (!animation) {
@@ -1635,7 +1621,7 @@ bool animation_get_reverse(Animation *animation_h) {
 
 // -------------------------------------------------------------------------------------------
 bool animation_set_play_count(Animation *animation_h, uint32_t play_count) {
-  AnimationState *state = prv_animation_state_get(PebbleTask_Current);
+  AnimationState *state = prv_animation_state_get();
   PBL_ASSERTN(!animation_private_using_legacy_2(state));
   AnimationPrivate *animation = prv_find_animation_by_handle(state, animation_h, false /*quiet*/);
   if (!prv_is_mutable(state, animation)) {
@@ -1655,7 +1641,7 @@ bool animation_set_play_count(Animation *animation_h, uint32_t play_count) {
 
 // -------------------------------------------------------------------------------------------
 uint32_t animation_get_play_count(Animation *animation_h) {
-  AnimationState *state = prv_animation_state_get(PebbleTask_Current);
+  AnimationState *state = prv_animation_state_get();
   PBL_ASSERTN(!animation_private_using_legacy_2(state));
   AnimationPrivate *animation = prv_find_animation_by_handle(state, animation_h, false /*quiet*/);
   if (!animation) {
@@ -1671,7 +1657,7 @@ uint32_t animation_get_play_count(Animation *animation_h) {
 
 // -------------------------------------------------------------------------------------------
 bool animation_set_elapsed(Animation *parent_h, uint32_t elapsed_ms) {
-  AnimationState *state = prv_animation_state_get(PebbleTask_Current);
+  AnimationState *state = prv_animation_state_get();
   PBL_ASSERTN(!animation_private_using_legacy_2(state));
 
   AnimationPrivate *parent = prv_find_animation_by_handle(state, parent_h, false /*quiet*/);
@@ -1711,7 +1697,7 @@ bool animation_set_elapsed(Animation *parent_h, uint32_t elapsed_ms) {
 
 // -------------------------------------------------------------------------------------------
 bool animation_get_elapsed(Animation *animation_h, int32_t *elapsed_ms) {
-  AnimationState *state = prv_animation_state_get(PebbleTask_Current);
+  AnimationState *state = prv_animation_state_get();
   PBL_ASSERTN(!animation_private_using_legacy_2(state));
 
   AnimationPrivate *animation = prv_find_animation_by_handle(state, animation_h, false /*quiet*/);
@@ -1770,7 +1756,7 @@ Animation *animation_spawn_create(Animation *animation_a, Animation *animation_b
 
 // -------------------------------------------------------------------------------------------
 Animation *animation_clone(Animation *animation_h) {
-  AnimationState *state = prv_animation_state_get(PebbleTask_Current);
+  AnimationState *state = prv_animation_state_get();
   PBL_ASSERTN(!animation_private_using_legacy_2(state));
 
   AnimationPrivate *animation = prv_find_animation_by_handle(state, animation_h, false /*quiet*/);
@@ -1826,7 +1812,7 @@ static void prv_dump_legacy_animations(const struct pbl_shell *sh, ListNode *hea
   }
 }
 
-static void prv_dump_scheduler(const struct pbl_shell *sh, AnimationState *state) {
+void animation_private_dump(const struct pbl_shell *sh, AnimationState *state) {
   pbl_irq_lock();
   if (animation_private_using_legacy_2(state)) {
     AnimationLegacy2Scheduler *legacy_state = (AnimationLegacy2Scheduler *)state;
@@ -1838,33 +1824,4 @@ static void prv_dump_scheduler(const struct pbl_shell *sh, AnimationState *state
   pbl_irq_unlock();
 }
 
-static int prv_cmd_anim_info(const struct pbl_shell *sh, size_t argc, char **argv) {
-  pbl_shell_print(sh, "Now: %" PRIu32, prv_get_ms_since_system_start());
-
-  pbl_shell_print(sh, "Kernel Animations:");
-  prv_dump_scheduler(sh, system_applib_get_animation_state());
-
-  pbl_shell_print(sh, "App Animations:");
-  prv_dump_scheduler(sh, app_state_get_animation_state());
-  return 0;
-}
-
-static int prv_cmd_anim_pause(const struct pbl_shell *sh, size_t argc, char **argv) {
-  animation_private_pause();
-  return 0;
-}
-
-static int prv_cmd_anim_resume(const struct pbl_shell *sh, size_t argc, char **argv) {
-  animation_private_resume();
-  return 0;
-}
-
-static const struct pbl_shell_cmd sub_ui_anim[] = {
-  PBL_SHELL_CMD(info, nullptr, "Dump the scheduled animations", prv_cmd_anim_info),
-  PBL_SHELL_CMD(pause, nullptr, "Pause all animations", prv_cmd_anim_pause),
-  PBL_SHELL_CMD(resume, nullptr, "Resume all animations", prv_cmd_anim_resume),
-  PBL_SHELL_SUBCMD_SET_END,
-};
-
-PBL_SHELL_SUBCMD_ADD(sub_ui, anim, sub_ui_anim, "Animations", nullptr, 0, 0);
 #endif

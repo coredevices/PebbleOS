@@ -18,11 +18,11 @@
 #include <pebble/applib/preferred_content_size.h>
 #include <pebble/applib/tick_timer_service.h>
 #include <pebble/applib/ui/action_bar_layer.h>
+#include <pebble/applib/ui/text_layer.h>
 #include <pebble/apps/system/music.h>
 #include <pebble/graphics/animation/property_animation.h>
 #include <pebble/graphics/fonts/fonts.h>
 #include <pebble/graphics/ui/action_bar_layer_private.h>
-#include <pebble/graphics/ui/app_window_stack.h>
 #include <pebble/process_state/app_state/app_state.h>
 #include <pebble/services/clock.h>
 #include <pebble/services/imaging.h>
@@ -30,6 +30,7 @@
 #include <pebble/services/vibes/vibe_score.h>
 #include <pebble/shell/prefs.h>
 #include <pebble/shell/system_theme.h>
+#include <pebble/ui/app_window_stack.h>
 #include <pebble/ui/system_icons.h>
 #include <pebble/ui/ui.h>
 #include <resource/resource_ids.auto.h>

@@ -12,18 +12,15 @@
 #include <pebble/graphics/app.h>
 #include <pebble/graphics/draw/graphics.h>
 #include <pebble/graphics/ui/app_window_click_glue.h>
-#include <pebble/applib/ui/app_window_stack.h>
 #include <pebble/graphics/ui/click.h>
 #include <pebble/graphics/ui/recognizer/manager.h>
 #include <pebble/graphics/ui/status_bar_layer.h>
 #include <pebble/graphics/ui/window_manager.h>
-#include <pebble/applib/ui/window_private.h>
-#include <pebble/applib/ui/window_stack.h>
+#include <pebble/graphics/ui/window_private.h>
+#include <pebble/graphics/ui/window_stack.h>
 #include <pebble/process_management/process_manager.h>
-#include <pebble/process_state/app_state/app_state.h>
 #include <pebble/shell/system_theme.h>
 #include <pebble/syscall/syscall.h>
-#include <pebble/ui/modals/modal_manager.h>
 #include <pebble/ui/system_ui.h>
 
 typedef enum {
@@ -607,11 +604,7 @@ RecognizerManager *window_get_recognizer_manager(Window *window) {
   if (!window || !window->parent_window_stack) {
     return nullptr;
   }
-  if (window_manager_is_app_window(window)) {
-    return app_state_get_recognizer_manager();
-  }
-  // A non-app (modal) window routes to the kernel (modal) recognizer manager.
-  return modal_manager_get_recognizer_manager();
+  return window_manager_get_window_recognizer_manager(window);
 #else
   return nullptr;
 #endif

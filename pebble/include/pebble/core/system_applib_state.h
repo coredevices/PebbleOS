@@ -10,9 +10,11 @@
 #include <pebble/applib/tick_timer_service_private.h>
 #include <pebble/applib/touch_service_private.h>
 #include <pebble/graphics/animation/private.h>
+#include <pebble/graphics/state.h>
 
 void system_applib_init(void);
 
+GraphicsState *system_applib_get_graphics_state(void);
 AnimationState *system_applib_get_animation_state(void);
 
 LogState *system_applib_get_log_state(void);
@@ -30,8 +32,3 @@ TouchServiceState *system_applib_get_touch_service_state(void);
 ConnectionServiceState *system_applib_get_connection_service_state(void);
 
 BatteryStateServiceState *system_applib_get_battery_state_service_state(void);
-
-struct Layer;
-typedef struct Layer Layer;
-
-Layer **system_applib_get_layer_tree_stack(void);

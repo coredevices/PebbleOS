@@ -19,7 +19,6 @@
 #include <pebble/apps/prf/recovery_first_use/recovery_first_use.h>
 #include <pebble/core/event_loop.h>
 #include <pebble/graphics/fonts/fonts.h>
-#include <pebble/graphics/ui/app_window_stack.h>
 #include <pebble/graphics/ui/layer.h>
 #include <pebble/graphics/ui/text_layer.h>
 #include <pebble/graphics/ui/window.h>
@@ -30,6 +29,7 @@
 #include <pebble/services/bluetooth/link.h>
 #include <pebble/services/bluetooth/local_id.h>
 #include <pebble/services/bluetooth/pairability.h>
+#include <pebble/ui/app_window_stack.h>
 #include <pebble/ui/qr_code.h>
 
 #define QR_URL_BUFFER_SIZE 72

@@ -17,7 +17,6 @@
 #include <pebble/applib/ui/status_bar_layer.h>
 #include <pebble/core/event_loop.h>
 #include <pebble/graphics/text/text.h>
-#include <pebble/graphics/ui/app_window_stack.h>
 #include <pebble/graphics/ui/status_bar_layer.h>
 #include <pebble/graphics/ui/text_layer.h>
 #include <pebble/graphics/ui/window.h>
@@ -28,6 +27,7 @@
 #include <pebble/services/timeline/swap_layer.h>
 #include <pebble/services/timeline/timeline_resources.h>
 #include <pebble/shell/normal/watchface.h>
+#include <pebble/ui/app_window_stack.h>
 #include <resource/resource_ids.auto.h>
 
 #define MINUTES(m) ((m) * PBL_SEC_PER_MIN)

@@ -14,12 +14,12 @@
 #include <pebble/applib/tick_timer_service.h>
 #include <pebble/applib/touch_service.h>
 #include <pebble/graphics/text/text.h>
-#include <pebble/graphics/ui/app_window_stack.h>
 #include <pebble/graphics/ui/text_layer.h>
 #include <pebble/graphics/ui/window.h>
 #include <pebble/process_management/pebble_process_md.h>
 #include <pebble/process_state/app_state/app_state.h>
 #include <pebble/services/light.h>
+#include <pebble/ui/app_window_stack.h>
 
 #define TOUCH_SUPPORT_DEBUG 0
 

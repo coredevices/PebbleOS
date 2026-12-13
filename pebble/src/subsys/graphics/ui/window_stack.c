@@ -15,9 +15,6 @@
 #include <pebble/graphics/ui/window_stack.h>
 #include <pebble/graphics/ui/window_stack_animation.h>
 #include <pebble/graphics/ui/window_stack_private.h>
-#include <pebble/process_state/app_state/app_state.h>
-#include <pebble/services/compositor/compositor.h>
-#include <pebble/syscall/syscall.h>
 
 // Private API
 ////////////////////////////////////
@@ -178,13 +175,7 @@ static void prv_insert_with_function(WindowStack *window_stack_to, Window *windo
     transition_pop = &g_window_transition_none_implementation;
   }
 
-  // This is a backwards compatibility hack for legacy2 applications.  By default, watchface
-  // windows are not fullscreen until they're pushed onto the window stack, whereas legacy2
-  // watchfaces assume they are already full screen before being pushed.
-  bool is_app_window = window_manager_is_app_window(window);
-  if (is_app_window && sys_app_is_watchface()) {
-    window_set_fullscreen(window, true);
-  }
+  window_manager_window_will_push(window);
 
   // If on the list of removed items for a window stack, remove from the removed items list
   // as we want to add it back to the window stack.
@@ -219,8 +210,7 @@ static void prv_insert_with_function(WindowStack *window_stack_to, Window *windo
     prv_transition_to(window_from, window, transition_insert);
   }
 
-  PBL_LOG_DBG("(+) %s=%p <%s>", is_app_window ? "window" : "modal window", window,
-              window_get_debug_name(window));
+  PBL_LOG_DBG("(+) window=%p <%s>", window, window_get_debug_name(window));
 }
 
 static Window *prv_remove_item(WindowStackItem *pop_item,
@@ -231,10 +221,8 @@ static Window *prv_remove_item(WindowStackItem *pop_item,
   // top of the visible window stack.
   Window *window_from = nullptr;
 
-  // If this window is currently transitioning and it is a modal window
-  if ((window_stack->transition_context.window_to == pop_item->window) &&
-      !window_manager_is_app_window(pop_item->window)) {
-    compositor_transition_cancel();
+  if (window_stack->transition_context.window_to == pop_item->window) {
+    window_manager_window_removed_in_transition(pop_item->window);
   }
 
   if (window_manager_is_window_visible(pop_item->window)) {
@@ -261,9 +249,7 @@ static Window *prv_remove_item(WindowStackItem *pop_item,
 
   // Store the window here, as we're potentially free'ing the item later on.
   Window *pop_item_window = pop_item->window;
-  bool is_app_window = window_manager_is_app_window(pop_item_window);
-  PBL_LOG_DBG("(-) %s=%p <%s>", is_app_window ? "window" : "modal window", pop_item_window,
-              window_get_debug_name(pop_item_window));
+  PBL_LOG_DBG("(-) window=%p <%s>", pop_item_window, window_get_debug_name(pop_item_window));
 
   // Only animate if the window was previously at the top of the stack and there's a
   // window we can transition to.

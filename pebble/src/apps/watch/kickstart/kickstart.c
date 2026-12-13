@@ -16,13 +16,14 @@
 #include <pebble/applib/app_malloc.h>
 #include <pebble/applib/pbl_std/pbl_std.h>
 #include <pebble/applib/tick_timer_service.h>
+#include <pebble/applib/ui/layer.h>
 #include <pebble/apps/system/timeline/text_node.h>
 #include <pebble/graphics/text/text.h>
-#include <pebble/graphics/ui/app_window_stack.h>
 #include <pebble/process_state/app_state/app_state.h>
 #include <pebble/services/activity/health_util.h>
 #include <pebble/services/clock.h>
 #include <pebble/services/time.h>
+#include <pebble/ui/app_window_stack.h>
 #include <pebble/ui/ui.h>
 #include <resource/resource_ids.auto.h>
 

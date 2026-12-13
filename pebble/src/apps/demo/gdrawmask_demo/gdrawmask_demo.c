@@ -11,9 +11,9 @@
 #include <pebble/applib/app_light.h>
 #include <pebble/applib/app_malloc.h>
 #include <pebble/graphics/fonts/fonts.h>
-#include <pebble/graphics/ui/app_window_stack.h>
 #include <pebble/process_state/app_state/app_state.h>
 #include <pebble/syscall/syscall.h>
+#include <pebble/ui/app_window_stack.h>
 #include <pebble/ui/ui.h>
 
 typedef struct {

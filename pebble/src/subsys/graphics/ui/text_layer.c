@@ -16,7 +16,6 @@
 #include <pebble/graphics/draw/gtypes.h>
 #include <pebble/graphics/fonts/fonts.h>
 #include <pebble/graphics/ui/text_layer.h>
-#include <pebble/process_state/app_state/app_state.h>
 #include <pebble/shell/system_theme.h>
 
 static GTextLayoutCacheRef prv_text_layer_get_cache_handle(TextLayer *text_layer) {
@@ -210,12 +209,6 @@ GSize text_layer_get_content_size(GContext *ctx, TextLayer *text_layer) {
   return graphics_text_layout_get_max_used_size(ctx, text_layer->text, text_layer->font, box,
                                                 text_layer->overflow_mode,
                                                 text_layer->text_alignment, layout);
-}
-
-GSize app_text_layer_get_content_size(TextLayer *text_layer) {
-  PBL_ASSERTN(text_layer);
-  GContext *ctx = app_state_get_graphics_context();
-  return text_layer_get_content_size(ctx, text_layer);
 }
 
 void text_layer_set_line_spacing_delta(TextLayer *text_layer, int16_t delta) {

@@ -74,6 +74,7 @@ pbl_test_module(text
   SOURCES
     pebble/src/subsys/graphics/fonts/codepoint.c
     pebble/src/subsys/graphics/text/layout.c
+    pebble/src/applib/graphics/text_sdk.c
 )
 
 pbl_test_module(text_render
@@ -122,5 +123,6 @@ pbl_test_module(menu_layer
 pbl_test_module(text_layer
   SOURCES
     pebble/src/subsys/graphics/ui/text_layer.c
+    pebble/src/applib/ui/text_layer_sdk.c
     pebble/src/subsys/graphics/ui/text_layer_flow.c
 )

@@ -110,8 +110,24 @@ typedef struct {
   ListNode *scheduled_head;
 } AnimationState;
 
+//! The animation timer is the application's. Once scheduled, it runs
+//! animation_private_timer_callback() with the caller's state, on the caller's thread, after
+//! @p ms milliseconds.
+void animation_timer_schedule(uint32_t ms);
+
+//! Tells the animation timer that the run it scheduled happened, so that it can schedule another.
+void animation_timer_event_received(void);
+
+#ifdef CONFIG_SHELL
+struct pbl_shell;
+
+//! Prints the animations of @p state.
+void animation_private_dump(const struct pbl_shell *sh, AnimationState *state);
+#endif
+
 //! Init animation state. Should be called once when task starts up
-void animation_private_state_init(AnimationState *state);
+//! @param first_handle The first handle given out, which can tell apart the animations of states
+void animation_private_state_init(AnimationState *state, uint32_t first_handle);
 
 //! Deinit animation state. Should be called once when task exits
 void animation_private_state_deinit(AnimationState *state);

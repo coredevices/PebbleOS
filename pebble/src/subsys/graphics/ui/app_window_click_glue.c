@@ -4,7 +4,6 @@
 #include <pebble/graphics/ui/app_window_click_glue.h>
 #include <pebble/graphics/ui/click_internal.h>
 #include <pebble/graphics/ui/window.h>
-#include <pebble/process_state/app_state/app_state.h>
 
 ////////////////////////////////////////////////
 // App + Click Recognizer + Window : Glue code

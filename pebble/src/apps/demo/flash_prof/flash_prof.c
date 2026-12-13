@@ -8,10 +8,10 @@
 #include <pbl/logging/logging.h>
 
 #include <pebble/applib/app.h>
-#include <pebble/graphics/ui/app_window_stack.h>
 #include <pebble/graphics/ui/number_window.h>
 #include <pebble/graphics/ui/window_stack.h>
 #include <pebble/process_management/pebble_process_md.h>
+#include <pebble/ui/app_window_stack.h>
 
 static NumberWindow number_window;
 

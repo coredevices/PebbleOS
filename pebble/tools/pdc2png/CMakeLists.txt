@@ -43,6 +43,7 @@ add_executable(pdc2png
   ${PBL_BASE}/lib/util/time.c
   ${PBL_BASE}/lib/util/trig.c
   ${PBL_BASE}/pebble/tests/unit/support/stubs/default/app_state.c
+  ${PBL_BASE}/pebble/tests/unit/support/stubs/default/pebble_tasks.c
   ${PBL_BASE}/pebble/tests/unit/support/stubs/default/graphics_alloc.c
   ${PBL_BASE}/pebble/tests/unit/support/stubs/default/graphics_resource.c
   ${PBL_BASE}/pebble/tests/unit/support/stubs/default/applib_resource.c
@@ -84,6 +85,12 @@ target_compile_definitions(pdc2png PRIVATE
   CONFIG_GRAPHICS_DRAW_FORMAT_8BIT=1
   CONFIG_PLATFORM_DISPLAY_WIDTH=144
   CONFIG_PLATFORM_DISPLAY_HEIGHT=168
+  CONFIG_GRAPHICS=1
+  CONFIG_GRAPHICS_DRAW=1
+  CONFIG_GRAPHICS_FONTS=1
+  CONFIG_GRAPHICS_TEXT=1
+  CONFIG_GRAPHICS_ANIMATION=1
+  CONFIG_GRAPHICS_UI=1
   CONFIG_GRAPHICS_DISPLAY_WIDTH=144
   CONFIG_GRAPHICS_DISPLAY_HEIGHT=168
   CONFIG_GRAPHICS_TEXT_MAX_GLYPH_SIZE=512

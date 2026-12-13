@@ -7,6 +7,7 @@ pebble_unit_test(test_layer
     pebble/src/subsys/graphics/draw/private_raw.c
     pebble/tests/unit/support/fakes/fake_gbitmap_png.c
     pebble/src/subsys/graphics/ui/layer.c
+    pebble/src/applib/ui/layer_sdk.c
   DEFINES CONFIG_TOUCH
   PLATFORMS emery gabbro
 )
@@ -172,10 +173,10 @@ pebble_unit_test(test_kino_player
 pebble_unit_test(test_window_stack
   MODULES gtypes
   SOURCES
-    pebble/src/subsys/graphics/ui/app_window_stack.c
+    pebble/src/ui/app_window_stack.c
     pebble/src/subsys/graphics/ui/layer.c
     pebble/src/subsys/graphics/ui/window.c
-    pebble/src/subsys/graphics/ui/window_manager.c
+    pebble/src/ui/window_manager.c
     pebble/src/subsys/graphics/ui/window_stack.c
     pebble/src/ui/modals/modal_manager.c
     pebble/tests/unit/support/fakes/fake_animation.c
@@ -185,10 +186,10 @@ pebble_unit_test(test_window_stack
 pebble_unit_test(test_modal_touch_nav
   MODULES gtypes
   SOURCES
-    pebble/src/subsys/graphics/ui/app_window_stack.c
+    pebble/src/ui/app_window_stack.c
     pebble/src/subsys/graphics/ui/layer.c
     pebble/src/subsys/graphics/ui/window.c
-    pebble/src/subsys/graphics/ui/window_manager.c
+    pebble/src/ui/window_manager.c
     pebble/src/subsys/graphics/ui/window_stack.c
     pebble/src/subsys/graphics/ui/recognizer/recognizer.c
     pebble/src/subsys/graphics/ui/recognizer/manager.c
@@ -317,6 +318,7 @@ pebble_unit_test(test_action_menu_window
     pebble/src/shell/system_theme.c
     pebble/src/shell/system_theme_style.c
     pebble/src/subsys/graphics/ui/shadows.c
+    pebble/src/applib/ui/action_menu_window_sdk.c
   DEFINES "FIRMWARE_EMOJI_DIR=\"${PBL_BASE}/pebble/resources/normal/base/pbf\""
   PLATFORMS emery gabbro flint
   TEST_IMAGES
@@ -543,6 +545,7 @@ pebble_unit_test(test_selection_windows
     pebble/src/applib/pbl_std/timelocal.c
     kernel/timezone.c
     pebble/src/services/clock/time.c
+    pebble/src/applib/ui/text_layer_sdk.c
   PLATFORMS emery gabbro flint
   TEST_IMAGES
 )

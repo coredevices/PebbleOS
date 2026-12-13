@@ -166,11 +166,6 @@ void text_layer_set_should_cache_layout(TextLayer *text_layer, bool should_cache
 //! @see \ref app_get_current_graphics_context()
 GSize text_layer_get_content_size(GContext *ctx, TextLayer *text_layer);
 
-//! Calculates the size occupied by the current text of the TextLayer
-//! @param text_layer the TextLayer for which to calculate the text's size
-//! @return The size occupied by the current text of the TextLayer
-GSize app_text_layer_get_content_size(TextLayer *text_layer);
-
 //! Update the size of the text layer
 //! This is a convenience function to update the frame of the TextLayer.
 //! @param text_layer The TextLayer of which to set the size

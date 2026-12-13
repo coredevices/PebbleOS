@@ -18,13 +18,13 @@
 
 #include <pebble/applib/app.h>
 #include <pebble/applib/app_malloc.h>
-#include <pebble/graphics/ui/app_window_stack.h>
 #include <pebble/graphics/ui/text_layer.h>
 #include <pebble/graphics/ui/window.h>
 #include <pebble/mfg/mfg_info.h>
 #include <pebble/process_management/pebble_process_md.h>
 #include <pebble/process_state/app_state/app_state.h>
 #include <pebble/system/firmware_storage.h>
+#include <pebble/ui/app_window_stack.h>
 
 // Kiss FFT from Speex library - must include config and os_support before kiss_fft headers
 #include <config.h>

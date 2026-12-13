@@ -6,11 +6,11 @@
 #include <pbl/util/math.h>
 
 #include <pebble/applib/app.h>
-#include <pebble/graphics/ui/app_window_stack.h>
 #include <pebble/graphics/ui/number_window.h>
 #include <pebble/process_management/pebble_process_md.h>
 #include <pebble/process_state/app_state/app_state.h>
 #include <pebble/services/light.h>
+#include <pebble/ui/app_window_stack.h>
 
 static void selected_pwm_percentage(NumberWindow *nw, void *ctx) {
   uint8_t val = number_window_get_value(nw);

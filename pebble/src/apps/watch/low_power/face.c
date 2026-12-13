@@ -6,13 +6,14 @@
 #include <pebble/applib/app.h>
 #include <pebble/applib/app_malloc.h>
 #include <pebble/applib/graphics/gdraw_command_image.h>
+#include <pebble/applib/graphics/text.h>
 #include <pebble/applib/tick_timer_service.h>
 #include <pebble/apps/watch/low_power/face.h>
 #include <pebble/graphics/text/text.h>
-#include <pebble/graphics/ui/app_window_stack.h>
 #include <pebble/process_state/app_state/app_state.h>
 #include <pebble/services/clock.h>
 #include <pebble/services/time.h>
+#include <pebble/ui/app_window_stack.h>
 #include <pebble/ui/kino/layer.h>
 #include <pebble/ui/ui.h>
 #include <resource/resource_ids.auto.h>

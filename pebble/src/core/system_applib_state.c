@@ -23,9 +23,13 @@ CompassServiceConfig **system_applib_get_compass_config(void) {
 }
 
 // --------------------------------------------------------------------------------------------
+GraphicsState *system_applib_get_graphics_state(void) {
+  static GraphicsState s_graphics_state;
+  return &s_graphics_state;
+}
+
 AnimationState *system_applib_get_animation_state(void) {
-  static AnimationState s_kernel_animation_state;
-  return &s_kernel_animation_state;
+  return &system_applib_get_graphics_state()->animation;
 }
 
 // Before the main thread is registered, everything runs as Main
@@ -150,11 +154,6 @@ ConnectionServiceState *system_applib_get_connection_service_state(void) {
 BatteryStateServiceState *system_applib_get_battery_state_service_state(void) {
   static BatteryStateServiceState s_battery_state_service_state;
   return &s_battery_state_service_state;
-}
-
-Layer **system_applib_get_layer_tree_stack(void) {
-  static Layer *layer_tree_stack[LAYER_TREE_STACK_SIZE];
-  return layer_tree_stack;
 }
 
 // -------------------------------------------------------------------------------------------------------------

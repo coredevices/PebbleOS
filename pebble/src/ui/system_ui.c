@@ -8,6 +8,7 @@
 #include <pebble/core/system_applib_state.h>
 #include <pebble/graphics/animation/private.h>
 #include <pebble/process_state/app_state/app_state.h>
+#include <pebble/services/animation_service.h>
 #include <pebble/services/compositor/compositor.h>
 #include <pebble/ui/system_ui.h>
 
@@ -20,7 +21,8 @@ static TimelineItemActionSource s_current_timeline_item_action_source;
 void system_ui_init(void) {
   graphics_text_context_init(&s_graphics_context, compositor_get_framebuffer(),
                              GContextInitializationMode_System);
-  animation_private_state_init(system_applib_get_animation_state());
+  animation_private_state_init(system_applib_get_animation_state(),
+                               PebbleTask_Main * ANIMATION_HANDLES_PER_TASK);
   content_indicator_init_buffer(&s_content_indicators_buffer);
   s_current_timeline_item_action_source = TimelineItemActionSourceModalNotification;
 }

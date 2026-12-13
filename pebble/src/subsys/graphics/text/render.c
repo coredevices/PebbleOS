@@ -7,10 +7,10 @@
 #include <pbl/util/testing.h>
 
 #include <pebble/graphics/draw/gcontext.h>
+#include <pebble/graphics/state.h>
 #include <pebble/graphics/text/context.h>
 #include <pebble/graphics/text/render.h>
 #include <pebble/graphics/text/resources.h>
-#include <pebble/process_state/app_state/app_state.h>
 #include <pebble/syscall/syscall.h>
 
 typedef uint32_t GlyphBlock PBL_ALIGNED(1);
@@ -206,7 +206,7 @@ static PBL_NOINLINE void prv_render_color_glyph(GContext *ctx, const GlyphData *
 void render_glyph(GContext *const ctx, const uint32_t codepoint, FontInfo *const font,
                   const GRect cursor) {
   if (codepoint_is_special(codepoint)) {
-    TextRenderState *state = app_state_get_text_render_state();
+    TextRenderState *state = &graphics_get_state()->text_render;
     if (state->special_codepoint_handler_cb) {
       state->special_codepoint_handler_cb(ctx, codepoint, cursor,
                                           state->special_codepoint_handler_context);

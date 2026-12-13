@@ -70,3 +70,7 @@ bool PBL_WEAK sys_mic_banner_get_accessory_area(GRect *area_out) {
 bool PBL_WEAK action_bar_layer_is_on_right(void) {
   return true;
 }
+
+bool PBL_WEAK sys_app_is_watchface(void) {
+  return false;
+}

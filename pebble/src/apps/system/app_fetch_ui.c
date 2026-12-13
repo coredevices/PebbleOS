@@ -12,7 +12,6 @@
 #include <pebble/applib/app_malloc.h>
 #include <pebble/apps/system/app_fetch_ui.h>
 #include <pebble/graphics/fonts/fonts.h>
-#include <pebble/graphics/ui/app_window_stack.h>
 #include <pebble/process_management/app_install_manager.h>
 #include <pebble/process_management/worker_manager.h>
 #include <pebble/process_state/app_state/app_state.h>
@@ -20,6 +19,7 @@
 #include <pebble/services/battery/battery_charger.h>
 #include <pebble/services/compositor/compositor_transitions.h>
 #include <pebble/shell/normal/watchface.h>
+#include <pebble/ui/app_window_stack.h>
 #include <pebble/ui/progress_window.h>
 #include <pebble/ui/ui.h>
 

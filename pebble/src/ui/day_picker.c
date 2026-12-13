@@ -9,10 +9,10 @@
 #include <applib/applib_malloc.auto.h>
 #include <pebble/applib/pbl_std/timelocal.h>
 #include <pebble/graphics/display.h>
-#include <pebble/graphics/ui/app_window_stack.h>
 #include <pebble/graphics/ui/menu_layer.h>
 #include <pebble/graphics/ui/metrics.h>
 #include <pebble/shell/prefs.h>
+#include <pebble/ui/app_window_stack.h>
 #include <pebble/ui/day_picker.h>
 #include <resource/resource_ids.auto.h>
 
