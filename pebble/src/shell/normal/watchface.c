@@ -301,14 +301,6 @@ void watchface_launch_default(const CompositorTransition *animation) {
   });
 }
 
-static void kernel_callback_watchface_launch(void *data) {
-  watchface_launch_default(nullptr);
-}
-
-void command_watch(void) {
-  launcher_task_add_callback(kernel_callback_watchface_launch, nullptr);
-}
-
 void watchface_start_low_power(void) {
   app_manager_set_minimum_run_level(ProcessAppRunLevelNormal);
   prv_watchface_launch_low_power();
