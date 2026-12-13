@@ -83,8 +83,6 @@ const PebbleProcessMd *app_manager_get_current_app_md(void);
 
 AppInstallId app_manager_get_current_app_id(void);
 
-const PebbleProcessMd *app_manager_get_current_worker(void);
-
 ProcessContext *app_manager_get_task_context(void);
 
 bool app_manager_is_watchface_running(void);
