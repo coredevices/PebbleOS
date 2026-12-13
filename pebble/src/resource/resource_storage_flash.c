@@ -92,7 +92,11 @@ static uint32_t resource_storage_system_bank_get_crc(ResourceStoreEntry *entry, 
 
 static uint32_t resource_storage_system_bank_read(ResourceStoreEntry *entry, uint32_t offset,
                                                   void *data, size_t num_bytes) {
-  pbl_flash_read(FLASH, BANK.begin + offset, data, num_bytes);
+  int ret = pbl_flash_read(FLASH, BANK.begin + offset, data, num_bytes);
+  if (ret < 0) {
+    PBL_LOG_ERR("Resource read failed (%d)", ret);
+    return 0;
+  }
   return num_bytes;
 }
 
