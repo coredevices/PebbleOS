@@ -40,17 +40,12 @@ void pebble_task_unregister(PebbleTask task);
 
 const char *pebble_task_get_name(PebbleTask task);
 
-//! @return a single character that indicates the task
-char pebble_task_get_char(PebbleTask task);
-
 PebbleTask pebble_task_get_current(void);
 
 PebbleTask pebble_task_get_task_for_thread(const struct pbl_thread *thread);
 
 //! @return the thread running @p task, or NULL while it is not running.
 struct pbl_thread *pebble_task_get_thread(PebbleTask task);
-
-void pebble_task_suspend(PebbleTask task);
 
 //! @return The queue handle to send events to the given task.
 struct pbl_msgq *pebble_task_get_to_queue(PebbleTask task);

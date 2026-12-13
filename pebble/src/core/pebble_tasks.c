@@ -118,34 +118,6 @@ const char *pebble_task_get_name(PebbleTask task) {
   return pbl_thread_name(thread);
 }
 
-// NOTE: The logging support calls toupper() this character if the task is currently running
-// privileged, so
-//  these identifiers should be all lower case and case-insensitive.
-char pebble_task_get_char(PebbleTask task) {
-  switch (task) {
-    case PebbleTask_Main:
-      return 'm';
-    case PebbleTask_SysWorkq:
-      return 's';
-    case PebbleTask_Worker:
-      return 'w';
-    case PebbleTask_App:
-      return 'a';
-    case PebbleTask_BTHost:
-      return 'b';
-    case PebbleTask_BTController:
-      return 'c';
-    case PebbleTask_BTHCI:
-      return 'd';
-    case PebbleTask_SysWorkqHigh:
-      return 't';
-    case NumPebbleTask:
-    case PebbleTask_Unknown:;
-  }
-
-  return '?';
-}
-
 PebbleTask pebble_task_get_current(void) {
   return pebble_task_get_task_for_thread(pbl_thread_current());
 }
@@ -174,11 +146,6 @@ static uint16_t prv_task_get_stack_free(PebbleTask task) {
   struct pbl_thread_stack_info info;
   pbl_thread_stack_info(g_task_threads[task], &info);
   return info.high_water;
-}
-
-void pebble_task_suspend(PebbleTask task) {
-  PBL_ASSERTN(task < NumPebbleTask);
-  pbl_thread_suspend(g_task_threads[task]);
 }
 
 static void prv_collect_stack_free(void) {
