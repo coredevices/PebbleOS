@@ -10,11 +10,11 @@
 #include <pbl/util/utf8_string.h>
 
 #include <applib/applib_malloc.auto.h>
-#include <pebble/applib/graphics/context.h>
-#include <pebble/applib/graphics/graphics.h>
 #include <pebble/graphics/animation/animation.h>
 #include <pebble/graphics/animation/property_animation.h>
 #include <pebble/graphics/display.h>
+#include <pebble/graphics/draw/gcontext.h>
+#include <pebble/graphics/draw/graphics.h>
 #include <pebble/graphics/fonts/codepoint.h>
 #include <pebble/graphics/fonts/fonts.h>
 #include <pebble/graphics/text/text.h>
@@ -167,7 +167,7 @@ static void prv_draw_scaled_glyph(GContext *ctx, const char *label, GFont font, 
   memset(pixels, 0, GLYPH_SCRATCH_SIZE * GLYPH_SCRATCH_SIZE);
   const GBitmap saved_bitmap = ctx->dest_bitmap;
   const GDrawState saved_state = ctx->draw_state;
-  FrameBuffer *saved_framebuffer = graphics_context_get_framebuffer(ctx);
+  const GContextMarkDirty saved_mark_dirty = ctx->mark_dirty;
   const GRect bounds = GRect(0, 0, GLYPH_SCRATCH_SIZE, GLYPH_SCRATCH_SIZE);
   ctx->dest_bitmap = (GBitmap){
     .addr = pixels,
@@ -175,7 +175,7 @@ static void prv_draw_scaled_glyph(GContext *ctx, const char *label, GFont font, 
     .info = {.format = GBitmapFormat8Bit},
     .bounds = bounds,
   };
-  graphics_context_set_framebuffer(ctx, nullptr);
+  ctx->mark_dirty = nullptr;
   ctx->draw_state.clip_box = bounds;
   ctx->draw_state.drawing_box = bounds;
   ctx->draw_state.text_color = text_color;
@@ -183,7 +183,7 @@ static void prv_draw_scaled_glyph(GContext *ctx, const char *label, GFont font, 
                      GTextAlignmentCenter, nullptr);
   ctx->dest_bitmap = saved_bitmap;
   ctx->draw_state = saved_state;
-  graphics_context_set_framebuffer(ctx, saved_framebuffer);
+  ctx->mark_dirty = saved_mark_dirty;
 
   int min_x = GLYPH_SCRATCH_SIZE;
   int min_y = GLYPH_SCRATCH_SIZE;

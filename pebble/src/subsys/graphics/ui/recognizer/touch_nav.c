@@ -11,7 +11,7 @@
 #include <pbl/util/math.h>
 #include <pbl/util/size.h>
 
-#include <pebble/applib/graphics/gtypes.h>
+#include <pebble/graphics/draw/gtypes.h>
 #include <pebble/graphics/ui/layer.h>
 #include <pebble/graphics/ui/recognizer/manager.h>
 #include <pebble/graphics/ui/recognizer/pan.h>

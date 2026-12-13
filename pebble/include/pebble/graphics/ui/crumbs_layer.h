@@ -3,8 +3,8 @@
 
 #pragma once
 
-#include <pebble/applib/graphics/graphics.h>
 #include <pebble/graphics/animation/animation.h>
+#include <pebble/graphics/draw/graphics.h>
 #include <pebble/graphics/ui/layer.h>
 
 typedef struct {

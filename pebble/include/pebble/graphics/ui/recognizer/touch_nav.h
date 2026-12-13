@@ -5,7 +5,7 @@
 
 #include <stdint.h>
 
-#include <pebble/applib/graphics/gtypes.h>
+#include <pebble/graphics/draw/gtypes.h>
 #include <pebble/graphics/ui/click.h>
 #include <pebble/graphics/ui/layer.h>
 #include <pebble/graphics/ui/recognizer/manager.h>

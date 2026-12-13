@@ -8,9 +8,9 @@
 
 #include <applib/applib_malloc.auto.h>
 #include <pebble/applib/app_logging.h>
-#include <pebble/applib/graphics/graphics.h>
 #include <pebble/applib/legacy2/ui/status_bar_legacy2.h>
 #include <pebble/graphics/app.h>
+#include <pebble/graphics/draw/graphics.h>
 #include <pebble/graphics/ui/app_window_click_glue.h>
 #include <pebble/applib/ui/app_window_stack.h>
 #include <pebble/graphics/ui/click.h>

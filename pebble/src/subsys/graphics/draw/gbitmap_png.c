@@ -7,6 +7,7 @@
 
 #include <pebble/graphics/draw/alloc.h>
 #include <pebble/graphics/draw/gbitmap_png.h>
+#include <pebble/graphics/resource.h>
 
 static GBitmapFormat prv_get_format_for_bpp(uint8_t bits_per_pixel) {
   if (bits_per_pixel == 1)
@@ -203,4 +204,54 @@ int32_t gbitmap_png_get_transparent_gray_value(upng_t *upng) {
     transparent_gray = pbl_be16_to_cpu(*(uint16_t *)alpha_palette);
   }
   return transparent_gray;
+}
+
+int32_t gbitmap_png_seek_chunk(uint32_t store, uint32_t resource_id, uint32_t offset,
+                               bool seek_framedata, bool *found_actl) {
+  uint32_t current_offset = offset;
+  bool actl_chunk_found = false; // ACTL chunk indicates PNG is an APNG
+
+  struct png_chunk_marker {
+    uint32_t length;
+    uint32_t chunk_type;
+  } marker;
+
+  // we are assuming the current_offset is always left at the start of the next chunk
+  // for alignment purposes
+  size_t max_size = graphics_resource_size(store, resource_id);
+
+  while (current_offset + sizeof(marker) < max_size) {
+    if (sizeof(marker) !=
+        graphics_resource_read(store, resource_id, current_offset, &marker, sizeof(marker))) {
+      return -1;
+    }
+
+    // Need to byte swap it
+    marker.length = pbl_be32_to_cpu(marker.length);
+    marker.chunk_type = pbl_be32_to_cpu(marker.chunk_type);
+
+    if (marker.chunk_type == CHUNK_ACTL) {
+      actl_chunk_found = true;
+    }
+
+    if (seek_framedata) {
+      if (marker.chunk_type == CHUNK_FDAT || marker.chunk_type == CHUNK_IDAT) {
+        if (found_actl) {
+          *found_actl = actl_chunk_found;
+        }
+        // current distance + data_length + chunk_parts
+        return (current_offset - offset + marker.length + CHUNK_META_SIZE);
+      }
+    } else { // Seeking for data up to but not including FCTL or IDAT chunk (ie. image metadata)
+      if (marker.chunk_type == CHUNK_IDAT || marker.chunk_type == CHUNK_FCTL) {
+        if (found_actl) {
+          *found_actl = actl_chunk_found;
+        }
+        // current distance to the beginning of this chunk
+        return (current_offset - offset);
+      }
+    }
+    current_offset += CHUNK_META_SIZE + marker.length;
+  }
+  return -1; // Error
 }

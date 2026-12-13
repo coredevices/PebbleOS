@@ -7,7 +7,7 @@
 
 #include <pbl/util/math_fixed.h>
 
-#include <pebble/applib/graphics/gtypes.h>
+#include <pebble/graphics/draw/gtypes.h>
 
 //! @file interpolate.h
 //! Routines for interpolating between values and points. Useful for animations.

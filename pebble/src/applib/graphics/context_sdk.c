@@ -80,29 +80,15 @@ GSize graphics_context_get_framebuffer_size(GContext *ctx) {
   return GSize(PBL_DISPLAY_WIDTH, PBL_DISPLAY_HEIGHT);
 }
 
-void graphics_draw_bitmap_in_rect_processed(GContext *ctx, const GBitmap *src_bitmap,
-                                            const GRect *rect_ref, GBitmapProcessor *processor) {
-  if (!ctx || ctx->lock || !rect_ref) {
-    return;
-  }
+void app_graphics_draw_bitmap_in_rect(GContext *ctx, const GBitmap *src_bitmap, GRect rect) {
   GBitmap copy;
-  graphics_draw_bitmap_in_rect_processed_internal(ctx, gbitmap_normalize(src_bitmap, &copy),
-                                                  rect_ref, processor);
+  graphics_draw_bitmap_in_rect(ctx, gbitmap_normalize(src_bitmap, &copy), &rect);
 }
 
-void graphics_draw_bitmap_in_rect(GContext *ctx, const GBitmap *src_bitmap, const GRect *rect_ref) {
-  graphics_draw_bitmap_in_rect_processed(ctx, src_bitmap, rect_ref, nullptr);
-}
-
-void graphics_draw_bitmap_in_rect_by_value(GContext *ctx, const GBitmap *src_bitmap, GRect rect) {
-  graphics_draw_bitmap_in_rect_processed(ctx, src_bitmap, &rect, nullptr);
-}
-
-void graphics_draw_rotated_bitmap(GContext *ctx, GBitmap *src, GPoint src_ic, int rotation,
-                                  GPoint dest_ic) {
+void app_graphics_draw_rotated_bitmap(GContext *ctx, GBitmap *src, GPoint src_ic, int rotation,
+                                      GPoint dest_ic) {
   GBitmap copy;
-  graphics_draw_rotated_bitmap_internal(ctx, gbitmap_normalize(src, &copy), src_ic, rotation,
-                                        dest_ic);
+  graphics_draw_rotated_bitmap(ctx, gbitmap_normalize(src, &copy), src_ic, rotation, dest_ic);
 }
 
 static void prv_graphics_convert_8_bit_to_1_bit(const GBitmap *from, GBitmap *to) {

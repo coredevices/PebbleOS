@@ -9,6 +9,7 @@
 #include <pbl_test.h>
 #include <pebble/applib/battery_state_service_private.h>
 #include <pebble/applib/connection_service_private.h>
+#include <pebble/applib/graphics/graphics.h>
 #include <pebble/applib/tick_timer_service_private.h>
 #include <pebble/applib/touch_service_private.h>
 #include <pebble/graphics/ui/app_window_stack.h>

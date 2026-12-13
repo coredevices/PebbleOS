@@ -5,10 +5,10 @@
 #include <pbl/util/math.h>
 #include <pbl/util/size.h>
 
-#include <pebble/applib/graphics/gtypes.h>
 #include <pebble/graphics/animation/animation.h>
 #include <pebble/graphics/animation/interpolate.h>
 #include <pebble/graphics/animation/private.h>
+#include <pebble/graphics/draw/gtypes.h>
 
 int64_t interpolate_int64_linear(int32_t normalized, int64_t from, int64_t to) {
   return from + ((normalized * (to - from)) / ANIMATION_NORMALIZED_MAX);

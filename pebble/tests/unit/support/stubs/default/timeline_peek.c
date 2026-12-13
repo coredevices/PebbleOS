@@ -4,6 +4,7 @@
 #include <pbl/kernel/compiler.h>
 #include <pbl/util/units.h>
 
+#include <pebble/applib/graphics/graphics.h>
 #include <pebble/popups/timeline/peek.h>
 #include <pebble/services/timeline/peek.h>
 

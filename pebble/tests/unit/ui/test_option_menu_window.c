@@ -4,6 +4,7 @@
 #include <pbl/kernel/time.h>
 
 #include <pbl_test.h>
+#include <pebble/applib/graphics/graphics.h>
 #include <pebble/resource/resource.h>
 #include <pebble/services/timeline/timeline_resources.h>
 #include <pebble/shell/system_theme.h>

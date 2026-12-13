@@ -1,7 +1,7 @@
 /* SPDX-FileCopyrightText: 2024 Google LLC */
 /* SPDX-License-Identifier: Apache-2.0 */
 
-#include <pebble/applib/graphics/graphics.h>
+#include <pebble/graphics/draw/graphics.h>
 #include <pebble/graphics/ui/path_layer.h>
 
 void path_layer_update_proc(Layer *layer, GContext *ctx) {

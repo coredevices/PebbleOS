@@ -7,6 +7,7 @@
 #include <pbl/util/size.h>
 
 #include <pbl_test.h>
+#include <pebble/applib/graphics/graphics.h>
 #include <pebble/process_management/app_install_manager.h>
 #include <pebble/process_management/pebble_process_info.h>
 #include <pebble/process_management/process_manager.h>

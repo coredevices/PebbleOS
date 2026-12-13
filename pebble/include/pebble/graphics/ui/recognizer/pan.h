@@ -3,7 +3,7 @@
 
 #pragma once
 
-#include <pebble/applib/graphics/gtypes.h>
+#include <pebble/graphics/draw/gtypes.h>
 #include <pebble/graphics/ui/recognizer/recognizer.h>
 
 //! @addtogroup UI

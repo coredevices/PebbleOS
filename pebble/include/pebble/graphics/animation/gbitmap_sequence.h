@@ -6,7 +6,7 @@
 #include <stdint.h>
 #include <string.h>
 
-#include <pebble/applib/graphics/gtypes.h>
+#include <pebble/graphics/draw/gtypes.h>
 #include <upng.h>
 
 typedef struct GBitmapSequencePNGDecoderData {
@@ -55,8 +55,7 @@ typedef struct {
 GBitmapSequence *gbitmap_sequence_create_with_resource(uint32_t resource_id);
 
 //! @internal
-GBitmapSequence *gbitmap_sequence_create_with_resource_system(ResAppNum app_num,
-                                                              uint32_t resource_id);
+GBitmapSequence *gbitmap_sequence_create_with_resource_system(uint32_t store, uint32_t resource_id);
 
 //! Deletes the GBitmapSequence structure and frees any allocated memory/decoder_data
 //! @param bitmap_sequence Pointer to the bitmap sequence to free (delete)

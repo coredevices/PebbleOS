@@ -3,6 +3,7 @@
 
 #include <pbl/kernel/compiler.h>
 
+#include <pebble/applib/graphics/graphics.h>
 #include <pebble/services/compositor/compositor.h>
 
 PBL_WEAK void compositor_transition(const CompositorTransition *type) {

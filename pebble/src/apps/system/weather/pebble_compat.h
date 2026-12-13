@@ -88,7 +88,7 @@
 #define graphics_draw_round_rect(ctx, rect, rad) \
   graphics_draw_round_rect_by_value((ctx), (rect), (rad))
 #define graphics_draw_bitmap_in_rect(ctx, bmp, rect) \
-  graphics_draw_bitmap_in_rect_by_value((ctx), (bmp), (rect))
+  app_graphics_draw_bitmap_in_rect((ctx), (bmp), (rect))
 
 // Raw resource loading: the firmware's bare resource_* take a ResAppNum; the
 // app-facing applib_resource_* variants match the SDK's by-id/by-handle forms.

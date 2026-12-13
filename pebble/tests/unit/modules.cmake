@@ -48,6 +48,7 @@ pbl_test_module(graphics
     pebble/src/applib/graphics/framebuffer.c
     pebble/src/subsys/graphics/draw/gbitmap.c
     pebble/src/applib/graphics/gbitmap_sdk.c
+    pebble/src/applib/graphics/app.c
 )
 
 pbl_test_module(graphics_bitdepth
@@ -92,6 +93,7 @@ pbl_test_module(gdraw
     pebble/src/subsys/graphics/draw/gdraw_command_image.c
     pebble/src/subsys/graphics/draw/gdraw_command_list.c
     pebble/src/subsys/graphics/animation/gdraw_command_sequence.c
+    pebble/src/applib/graphics/gdraw_command_sequence_sdk.c
     pebble/src/subsys/graphics/animation/gbitmap_sequence.c
     pebble/src/subsys/graphics/draw/gpath.c
     pebble/src/ui/kino/reel.c

@@ -4,6 +4,7 @@
 #include <pbl/util/trig.h>
 
 #include <pebble/applib/graphics/framebuffer.h>
+#include <pebble/applib/graphics/gdraw_command_sequence.h>
 #include <pebble/graphics/animation/gdraw_command_sequence.h>
 #include <pebble/graphics/animation/interpolate.h>
 #include <pebble/services/compositor/compositor_private.h>

@@ -9,9 +9,9 @@
 
 #include <applib/applib_malloc.auto.h>
 #include <pebble/applib/app_logging.h>
-#include <pebble/applib/graphics/framebuffer.h>
-#include <pebble/applib/graphics/graphics.h>
+#include <pebble/graphics/app.h>
 #include <pebble/graphics/display.h>
+#include <pebble/graphics/draw/graphics.h>
 #include <pebble/graphics/draw/line.h>
 #include <pebble/graphics/fonts/fonts.h>
 #include <pebble/graphics/text/text.h>

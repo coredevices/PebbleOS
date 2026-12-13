@@ -10,3 +10,9 @@ bool process_manager_compiled_with_legacy2_sdk(void);
 PBL_WEAK bool graphics_app_is_legacy2(void) {
   return process_manager_compiled_with_legacy2_sdk();
 }
+
+typedef struct GBitmap GBitmap;
+
+PBL_WEAK const GBitmap *graphics_app_bitmap(const GBitmap *bitmap, GBitmap *copy) {
+  return bitmap;
+}

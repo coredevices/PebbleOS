@@ -8,7 +8,7 @@
 #include <pbl/kernel/compiler.h>
 #include <pbl/util/keyed_circular_cache.h>
 
-#include <pebble/applib/graphics/gtypes.h>
+#include <pebble/graphics/draw/gtypes.h>
 #include <pebble/graphics/fonts/codepoint.h>
 #include <pebble/graphics/fonts/private.h>
 #include <pebble/resource/language_pack.h>

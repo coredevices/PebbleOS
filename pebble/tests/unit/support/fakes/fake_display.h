@@ -5,6 +5,8 @@
 
 #include <stdint.h>
 
+#include <pebble/applib/graphics/graphics.h>
+
 #define DISP_BYTES_LINE PBL_DISPLAY_WIDTH / 8
 // Bytes_per_line + 1 byte for the line address + 1 byte for a null trailer + 1 optional byte for a
 // write command

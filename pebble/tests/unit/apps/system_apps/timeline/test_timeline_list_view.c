@@ -8,6 +8,7 @@
 #include <pbl/util/units.h>
 
 #include <fake_settings.h>
+#include <pebble/applib/graphics/graphics.h>
 #include <pebble/apps/system/timeline/timeline.h>
 #include <pebble/resource/resource.h>
 #include <pebble/services/timeline/timeline_resources.h>

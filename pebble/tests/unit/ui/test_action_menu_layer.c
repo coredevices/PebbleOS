@@ -7,6 +7,7 @@
 #include <fake_rtc.h>
 #include <pbl_test.h>
 #include <pebble/applib/dark_mode_service.h>
+#include <pebble/applib/graphics/graphics.h>
 #include <pebble/graphics/animation/property_animation.h>
 #include <pebble/graphics/ui/action_menu_layer.h>
 #include <pebble/graphics/ui/menu_layer.h>

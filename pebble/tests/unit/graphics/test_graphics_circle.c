@@ -6,6 +6,7 @@
 #include <pbl/util/trig.h>
 
 #include <pbl_test.h>
+#include <pebble/applib/graphics/graphics.h>
 #include <pebble/graphics/draw/circle.h>
 #include <pebble_asserts.h>
 #include <stubs_app_state.h>

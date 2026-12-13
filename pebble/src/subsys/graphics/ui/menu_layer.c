@@ -12,9 +12,9 @@
 #include <pbl/util/trig.h>
 
 #include <applib/applib_malloc.auto.h>
-#include <pebble/applib/graphics/graphics.h>
 #include <pebble/applib/legacy2/ui/menu_layer_legacy2.h>
 #include <pebble/graphics/app.h>
+#include <pebble/graphics/draw/graphics.h>
 #include <pebble/graphics/ui/click.h>
 #include <pebble/graphics/ui/menu_layer.h>
 #include <pebble/graphics/ui/menu_layer_private.h>

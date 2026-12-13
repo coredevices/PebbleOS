@@ -13,9 +13,12 @@
 #include <pebble/graphics/draw/private.h>
 #include <pebble/graphics/draw/raw_image.h>
 
-void graphics_draw_bitmap_in_rect_processed_internal(GContext *ctx, const GBitmap *src_bitmap,
-                                                     const GRect *rect_ref,
-                                                     GBitmapProcessor *processor) {
+void graphics_draw_bitmap_in_rect(GContext *ctx, const GBitmap *bitmap, const GRect *rect) {
+  graphics_draw_bitmap_in_rect_processed(ctx, bitmap, rect, nullptr);
+}
+
+void graphics_draw_bitmap_in_rect_processed(GContext *ctx, const GBitmap *src_bitmap,
+                                            const GRect *rect_ref, GBitmapProcessor *processor) {
   if (!ctx || ctx->lock || !rect_ref) {
     return;
   }
@@ -173,11 +176,11 @@ static bool prv_draw_rotated_8bit(GBitmap *dest, const GBitmap *src, GRect clip,
 }
 #endif
 
-void graphics_draw_rotated_bitmap_internal(GContext *ctx, const GBitmap *src, GPoint src_ic,
-                                           int rotation, GPoint dest_ic) {
+void graphics_draw_rotated_bitmap(GContext *ctx, const GBitmap *src, GPoint src_ic, int rotation,
+                                  GPoint dest_ic) {
   PBL_ASSERTN(ctx);
   if (rotation == 0) {
-    graphics_draw_bitmap_in_rect_processed_internal(
+    graphics_draw_bitmap_in_rect_processed(
         ctx, src,
         &(GRect){.origin = {dest_ic.x - src_ic.x, dest_ic.y - src_ic.y}, .size = src->bounds.size},
         nullptr);

@@ -87,3 +87,10 @@ int32_t gbitmap_png_get_transparent_gray_value(upng_t *upng);
 //! @param upng Pointer to upng containing loaded PNG header
 //! @return True if supported, False otherwise
 bool gbitmap_png_is_format_supported(upng_t *upng);
+
+//! Distance from @p offset in resource @p resource_id of @p store to the next frame data chunk,
+//! including its data, or with @p seek_framedata false, to the first frame control or image data.
+//! @param[out] found_actl Whether an animation control chunk was found, if not NULL
+//! @return The distance, -1 on error
+int32_t gbitmap_png_seek_chunk(uint32_t store, uint32_t resource_id, uint32_t offset,
+                               bool seek_framedata, bool *found_actl);

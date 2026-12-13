@@ -25,11 +25,11 @@
 #include <pbl/util/utf8_string.h>
 
 #include <applib/applib_malloc.auto.h>
-#include <pebble/applib/graphics/context.h>
-#include <pebble/applib/graphics/graphics.h>
-#include <pebble/applib/graphics/gtypes.h>
 #include <pebble/graphics/app.h>
 #include <pebble/graphics/display.h>
+#include <pebble/graphics/draw/gcontext.h>
+#include <pebble/graphics/draw/graphics.h>
+#include <pebble/graphics/draw/gtypes.h>
 #include <pebble/graphics/draw/private.h>
 #include <pebble/graphics/fonts/codepoint.h>
 #include <pebble/graphics/fonts/fonts.h>

@@ -13,13 +13,12 @@
 
 #include <applib/applib_malloc.auto.h>
 #include <pebble/applib/app_logging.h>
-#include <pebble/applib/graphics/framebuffer.h>
-#include <pebble/applib/graphics/graphics.h>
 #include <pebble/applib/unobstructed_area_service_private.h>
 #include <pebble/core/pebble_tasks.h>
 #include <pebble/core/system_applib_state.h>
 #include <pebble/graphics/app.h>
 #include <pebble/graphics/display.h>
+#include <pebble/graphics/draw/graphics.h>
 #include <pebble/graphics/ui/layer.h>
 #include <pebble/graphics/ui/recognizer/list.h>
 #include <pebble/graphics/ui/recognizer/manager.h>
@@ -243,7 +242,7 @@ void layer_render_tree(Layer *node, GContext *ctx) {
 
       // if client has forgotten to release frame buffer
       if (ctx->lock) {
-        graphics_release_frame_buffer(ctx, &ctx->dest_bitmap);
+        graphics_release_frame_buffer_native(ctx, &ctx->dest_bitmap);
         APP_LOG(APP_LOG_LEVEL_WARNING,
                 "Frame buffer was not released. "
                 "Make sure to call graphics_release_frame_buffer before leaving update_proc.");
@@ -362,14 +361,14 @@ void layer_get_safe_bounds(const Layer *layer, GRect *bounds_out) {
     return;
   }
   layer_get_unobstructed_bounds(layer, bounds_out);
-  const FrameBuffer *fb = app_state_get_framebuffer();
-  if (!GRAPHICS_IF_ROUND_ELSE(true, false) || !fb) {
+  GContext *ctx = app_state_get_graphics_context();
+  if (!GRAPHICS_IF_ROUND_ELSE(true, false) || !ctx) {
     return;
   }
   // A round display cuts the corners of what is drawn to it
-  GRect area = grect_inset(
-      (GRect){.size = fb->size},
-      GEdgeInsets(prv_round_display_inset(fb->size.h), prv_round_display_inset(fb->size.w)));
+  const GSize size = graphics_context_get_framebuffer_size(ctx);
+  GRect area = grect_inset((GRect){.size = size}, GEdgeInsets(prv_round_display_inset(size.h),
+                                                              prv_round_display_inset(size.w)));
   prv_screen_point_to_layer(layer, &area.origin);
   grect_clip(bounds_out, &area);
 }
