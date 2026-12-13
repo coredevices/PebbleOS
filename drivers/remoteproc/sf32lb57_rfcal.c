@@ -15,6 +15,7 @@
 #include <pbl/kernel/delay.h>
 #include <pbl/kernel/malloc.h>
 #include <pbl/kernel/mmio.h>
+#include <pbl/logging/logging.h>
 #include <pbl/util/bits.h>
 #include <pbl/util/size.h>
 
@@ -975,7 +976,11 @@ static uint32_t bt_rfc_lo_cal(uint32_t rslt_start_addr) {
     if (residual_cnt <= residual_cnt_vtl)
       break;
 
-    PBL_ASSERTN(i < MAX_LO_CAL_STEP);
+    // A sweep that does not converge keeps the steps it has
+    if (i >= MAX_LO_CAL_STEP) {
+      PBL_LOG_WRN("LO calibration did not converge");
+      break;
+    }
     idac_tbl[i] = acal_cnt;
     capcode_tbl[i] = fcal_cnt;
     residual_cnt_tbl[i] = residual_cnt;
@@ -1439,7 +1444,11 @@ static uint32_t bt_rfc_edrlo_3g_cal(uint32_t rslt_start_addr) {
     if (residual_cnt <= residual_cnt_vtl_3g)
       break;
 
-    PBL_ASSERTN(i < MAX_CAL_STEP);
+    // A sweep that does not converge keeps the steps it has
+    if (i >= MAX_CAL_STEP) {
+      PBL_LOG_WRN("EDR LO calibration did not converge");
+      break;
+    }
     idac_tbl[i] = acal_cnt;
     capcode_tbl[i] = fcal_cnt;
     residual_cnt_tbl[i] = residual_cnt;
