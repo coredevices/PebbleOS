@@ -9,7 +9,6 @@
 #include <pbl/kernel/timezone.h>
 #include <pbl/kernel/types.h>
 #include <pbl/logging/logging.h>
-#include <pbl/util/string.h>
 
 #include <logging/logging_private.h>
 #include <pebble/applib/app_logging.h>
@@ -17,18 +16,6 @@
 #include <pebble/process_management/worker_manager.h>
 #include <pebble/services/time.h>
 #include <pebble/syscall/syscall.h>
-
-PBL_SYSCALL(int, sys_test, (VAL, int, arg)) {
-  uint32_t ipsr = 0;
-#ifdef __arm__
-  __asm volatile("mrs %0, ipsr" : "=r"(ipsr));
-#endif
-
-  PBL_LOG_DBG("Inside test kernel function! Privileged? %s Arg %u IPSR: %" PRIu32,
-              bool_to_str(!pbl_is_user_context()), arg, ipsr);
-
-  return arg * 2;
-}
 
 PBL_SYSCALL(time_t, sys_get_time) {
   return pbl_realtime();

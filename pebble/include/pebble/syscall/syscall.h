@@ -30,10 +30,6 @@
 #include <pebble/services/time.h>
 #include <pebble/services/wakeup.h>
 
-//! @internal
-//! Just a dummy syscall that we use in the user mode test app. Remove eventually.
-int sys_test(int arg);
-
 time_t sys_get_time(void);
 void sys_get_time_ms(time_t *t, uint16_t *out_ms);
 uint64_t sys_get_ticks(void);
