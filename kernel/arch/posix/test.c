@@ -72,7 +72,7 @@ static int prv_fake_ce_init(const struct pbl_device *dev) {
 }
 
 // Idle means nothing can run until the next timeout: jump the clock there.
-void arch_idle(pbl_tick_t max_ticks) {
+void arch_idle(void) {
   if (s_stopped) {
     pthread_mutex_lock(&posix_cpu);
     pthread_cond_signal(&s_stop_cond);
@@ -81,6 +81,7 @@ void arch_idle(pbl_tick_t max_ticks) {
       pause();
     }
   }
+  pbl_tick_t max_ticks = timeout_ticks_until_next();
   if (max_ticks == PBL_TICK_FOREVER) {
     fprintf(stderr, "kernel test: every thread is blocked forever\n");
     abort();

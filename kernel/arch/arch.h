@@ -74,9 +74,8 @@ void arch_heap_unlock(void);
 
 void arch_thread_saved_regs(const struct pbl_thread *t, struct pbl_thread_saved_regs *regs);
 
-//! Idle-thread hook: nothing is runnable for up to @p max_ticks (0 when a
-//! timeout is already due, PBL_TICK_FOREVER when none is pending).
-void arch_idle(pbl_tick_t max_ticks);
+//! Idle-thread hook: idles the CPU until the next timeout, which it reads with interrupts masked.
+void arch_idle(void);
 
 //! Resets the core and its peripherals, with CONFIG_ARCH_HAS_RESET; called with interrupts locked.
 [[noreturn]] void arch_reset(void);
