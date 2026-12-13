@@ -6,7 +6,7 @@
 #include <pebble/applib/graphics/framebuffer.h>
 #include <pbl/util/trig.h>
 
-#include <pebble/applib/graphics/graphics_context.h>
+#include <pebble/applib/graphics/context.h>
 #include <pebble/graphics/ui/window_private.h>
 #include <pebble/graphics/ui/layer.h>
 

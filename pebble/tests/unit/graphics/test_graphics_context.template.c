@@ -1,7 +1,7 @@
 /* SPDX-FileCopyrightText: 2024 Google LLC */
 /* SPDX-License-Identifier: Apache-2.0 */
 
-#include <pebble/applib/graphics/graphics_context.h>
+#include <pebble/applib/graphics/context.h>
 #include <pebble/applib/graphics/gtypes.h>
 #include <pebble/applib/graphics/graphics.h>
 #include <pbl/kernel/compiler.h>

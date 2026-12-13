@@ -5,7 +5,7 @@
 
 #include <pebble/applib/legacy2/ui/property_animation_legacy2.h>
 #include <pebble/graphics/app.h>
-#include <pebble/graphics/draw/graphics_private.h>
+#include <pebble/graphics/draw/private.h>
 #include <pebble/graphics/ui/window_private.h>
 #include <pebble/graphics/ui/window_stack.h>
 

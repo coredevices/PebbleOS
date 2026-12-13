@@ -26,11 +26,11 @@
 #include <pebble/graphics/fonts/fonts.h>
 #include <pebble/graphics/ui/action_bar_layer.h>
 #include <pebble/graphics/ui/action_bar_layer_private.h>
-#include <pebble/graphics/ui/kino/kino_layer.h>
-#include <pebble/graphics/ui/kino/kino_reel/morph_square.h>
-#include <pebble/graphics/ui/kino/kino_reel/transform.h>
-#include <pebble/graphics/ui/kino/kino_reel/unfold.h>
-#include <pebble/graphics/ui/kino/kino_reel_pdci.h>
+#include <pebble/graphics/ui/kino/layer.h>
+#include <pebble/graphics/ui/kino/reel/morph_square.h>
+#include <pebble/graphics/ui/kino/reel/transform.h>
+#include <pebble/graphics/ui/kino/reel/unfold.h>
+#include <pebble/graphics/ui/kino/reel_pdci.h>
 #include <pebble/graphics/ui/ui.h>
 #include <pebble/graphics/ui/window_private.h>
 #include <pebble/graphics/ui/window_stack.h>

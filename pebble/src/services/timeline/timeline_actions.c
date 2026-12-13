@@ -23,8 +23,8 @@
 #include <pebble/graphics/ui/action_menu_hierarchy.h>
 #include <pebble/graphics/ui/action_menu_window_private.h>
 #include <pebble/graphics/ui/dialogs/dialog.h>
-#include <pebble/graphics/ui/dialogs/dialog_private.h>
 #include <pebble/graphics/ui/dialogs/expandable_dialog.h>
+#include <pebble/graphics/ui/dialogs/private.h>
 #include <pebble/graphics/ui/dialogs/simple_dialog.h>
 #include <pebble/graphics/ui/preferred_durations.h>
 #include <pebble/graphics/ui/progress_window.h>

@@ -10,8 +10,8 @@
 #include <pbl/util/utf8_string.h>
 
 #include <applib/applib_malloc.auto.h>
+#include <pebble/applib/graphics/context.h>
 #include <pebble/applib/graphics/graphics.h>
-#include <pebble/applib/graphics/graphics_context.h>
 #include <pebble/graphics/animation/animation.h>
 #include <pebble/graphics/animation/property_animation.h>
 #include <pebble/graphics/display.h>

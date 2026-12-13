@@ -4,7 +4,7 @@
 #pragma once
 
 #include <pebble/applib/app_timer.h>
-#include <pebble/graphics/ui/kino/kino_layer.h>
+#include <pebble/graphics/ui/kino/layer.h>
 #include <pebble/graphics/ui/status_bar_layer.h>
 #include <pebble/graphics/ui/text_layer.h>
 #include <pebble/graphics/ui/window.h>

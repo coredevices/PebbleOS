@@ -13,7 +13,7 @@
 #include <pebble/core/pebble_tasks.h>
 #include <pebble/core/system_applib_state.h>
 #include <pebble/graphics/animation/animation.h>
-#include <pebble/graphics/animation/animation_private.h>
+#include <pebble/graphics/animation/private.h>
 #include <pebble/graphics/draw/bitblt.h>
 #include <pebble/graphics/draw/gcontext.h>
 #include <pebble/popups/timeline/peek.h>

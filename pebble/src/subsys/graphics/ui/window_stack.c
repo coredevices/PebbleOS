@@ -9,7 +9,7 @@
 #include <applib/applib_malloc.auto.h>
 #include <pebble/graphics/app.h>
 #include <pebble/graphics/ui/app_window_click_glue.h>
-#include <pebble/graphics/ui/recognizer/recognizer_manager.h>
+#include <pebble/graphics/ui/recognizer/manager.h>
 #include <pebble/graphics/ui/window_manager.h>
 #include <pebble/graphics/ui/window_private.h>
 #include <pebble/graphics/ui/window_stack.h>

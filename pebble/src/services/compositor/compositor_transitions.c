@@ -5,10 +5,10 @@
 #include <pbl/util/math.h>
 
 #include <pebble/applib/graphics/framebuffer.h>
-#include <pebble/graphics/animation/animation_interpolate.h>
 #include <pebble/graphics/animation/gdraw_command_transforms.h>
+#include <pebble/graphics/animation/interpolate.h>
 #include <pebble/graphics/draw/gpath.h>
-#include <pebble/graphics/draw/graphics_private_raw.h>
+#include <pebble/graphics/draw/private_raw.h>
 #include <pebble/services/compositor/compositor_private.h>
 #include <pebble/services/compositor/compositor_transitions.h>
 #include <pebble/ui/modals/modal_manager.h>

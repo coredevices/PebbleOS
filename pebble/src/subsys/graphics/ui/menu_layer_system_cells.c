@@ -8,8 +8,8 @@
 #include <pebble/core/pebble_tasks.h>
 #include <pebble/graphics/app.h>
 #include <pebble/graphics/display.h>
-#include <pebble/graphics/ui/kino/kino_reel.h>
-#include <pebble/graphics/ui/kino/kino_reel_gbitmap_private.h>
+#include <pebble/graphics/ui/kino/reel.h>
+#include <pebble/graphics/ui/kino/reel_gbitmap_private.h>
 #include <pebble/graphics/ui/menu_layer.h>
 #include <pebble/process_management/app_install_types.h>
 #include <pebble/process_management/process_manager.h>

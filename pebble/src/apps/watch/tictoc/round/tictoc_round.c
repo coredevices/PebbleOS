@@ -5,8 +5,8 @@
 
 #include <pebble/applib/app.h>
 #include <pebble/applib/app_malloc.h>
+#include <pebble/graphics/draw/circle.h>
 #include <pebble/graphics/draw/gpath.h>
-#include <pebble/graphics/draw/graphics_circle.h>
 #include <pebble/graphics/fonts/fonts.h>
 #include <pebble/graphics/text/text.h>
 #include <pebble/graphics/ui/app_window_stack.h>

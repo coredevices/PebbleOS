@@ -19,9 +19,9 @@
 #include <pebble/applib/graphics/gdraw_command_image.h>
 #include <pebble/applib/ui/status_bar_layer.h>
 #include <pebble/graphics/animation/animation.h>
-#include <pebble/graphics/animation/animation_interpolate.h>
-#include <pebble/graphics/animation/animation_timing.h>
 #include <pebble/graphics/animation/gdraw_command_transforms.h>
+#include <pebble/graphics/animation/interpolate.h>
+#include <pebble/graphics/animation/timing.h>
 #include <pebble/graphics/draw/gdraw_command_list.h>
 #include <pebble/graphics/draw/gpath.h> // octagonal animated-sun body (matches static PDC)
 #include <pebble/graphics/ui/action_bar_layer_private.h>

@@ -21,8 +21,8 @@
 #include <pebble/applib/app_timer.h>
 #include <pebble/applib/graphics/gdraw_command_image.h>
 #include <pebble/graphics/animation/animation.h>
-#include <pebble/graphics/animation/animation_interpolate.h>
 #include <pebble/graphics/animation/gdraw_command_transforms.h>
+#include <pebble/graphics/animation/interpolate.h>
 #include <pebble/graphics/animation/property_animation.h>
 #include <pebble/graphics/ui/content_indicator.h> // DOWN arrow on round
 #include <pebble/shell/prefs.h>

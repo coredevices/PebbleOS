@@ -11,15 +11,15 @@
 
 #include <pbl_test.h>
 #include <pebble/graphics/ui/layer.h>
+#include <pebble/graphics/ui/recognizer/list.h>
+#include <pebble/graphics/ui/recognizer/manager.h>
 #include <pebble/graphics/ui/recognizer/pan.h>
 #include <pebble/graphics/ui/recognizer/recognizer.h>
-#include <pebble/graphics/ui/recognizer/recognizer_list.h>
-#include <pebble/graphics/ui/recognizer/recognizer_manager.h>
 #include <pebble/graphics/ui/recognizer/swipe.h>
 #include <pebble/graphics/ui/recognizer/tap.h>
 #include <pebble/graphics/ui/window.h>
+#include <subsys/graphics/ui/recognizer/impl.h>
 #include <subsys/graphics/ui/recognizer/recognizer.h>
-#include <subsys/graphics/ui/recognizer/recognizer_impl.h>
 
 // Fakes
 #include <fake_rtc.h>

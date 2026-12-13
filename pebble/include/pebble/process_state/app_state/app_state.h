@@ -28,8 +28,8 @@
 #include <pebble/applib/touch_service_private.h>
 #include <pebble/applib/ui/speaker.h>
 #include <pebble/applib/unobstructed_area_service_private.h>
-#include <pebble/graphics/animation/animation_private.h>
-#include <pebble/graphics/text/text_render.h>
+#include <pebble/graphics/animation/private.h>
+#include <pebble/graphics/text/render.h>
 #include <pebble/graphics/ui/click_internal.h>
 #include <pebble/graphics/ui/content_indicator_private.h>
 #include <pebble/graphics/ui/window_stack_private.h>

@@ -10,9 +10,9 @@
 #include <pbl/util/utf8_string.h>
 
 #include <pbl_test.h>
+#include <pebble/applib/graphics/context.h>
 #include <pebble/applib/graphics/framebuffer.h>
-#include <pebble/applib/graphics/graphics_context.h>
-#include <pebble/graphics/text/text_layout_private.h>
+#include <pebble/graphics/text/layout_private.h>
 #include <stubs_text_resources.h>
 
 // 你好, or "hello"

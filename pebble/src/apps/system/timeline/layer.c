@@ -24,7 +24,7 @@
 #include <pebble/graphics/fonts/fonts.h>
 #include <pebble/graphics/ui/action_bar_layer.h>
 #include <pebble/graphics/ui/action_bar_layer_private.h>
-#include <pebble/graphics/ui/kino/kino_layer.h>
+#include <pebble/graphics/ui/kino/layer.h>
 #include <pebble/graphics/ui/window.h>
 #include <pebble/popups/timeline/peek_animations.h>
 #include <pebble/process_state/app_state/app_state.h>

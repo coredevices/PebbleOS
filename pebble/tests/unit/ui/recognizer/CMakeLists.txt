@@ -12,7 +12,7 @@ pebble_unit_test(test_recognizer_manager
     pebble/src/subsys/graphics/draw/gtypes.c
     pebble/src/subsys/graphics/ui/layer.c
     pebble/src/subsys/graphics/ui/recognizer/recognizer.c
-    pebble/src/subsys/graphics/ui/recognizer/recognizer_manager.c
+    pebble/src/subsys/graphics/ui/recognizer/manager.c
     pebble/tests/unit/ui/recognizer/test_recognizer_impl.c
   DEFINES CONFIG_TOUCH
 )
@@ -54,7 +54,7 @@ pebble_unit_test(test_recognizer_competition
     pebble/src/subsys/graphics/draw/gtypes.c
     pebble/src/subsys/graphics/ui/layer.c
     pebble/src/subsys/graphics/ui/recognizer/recognizer.c
-    pebble/src/subsys/graphics/ui/recognizer/recognizer_manager.c
+    pebble/src/subsys/graphics/ui/recognizer/manager.c
     pebble/src/subsys/graphics/ui/recognizer/pan.c
     pebble/src/subsys/graphics/ui/recognizer/swipe.c
     pebble/src/applib/ui/recognizer/velocity.c
@@ -72,7 +72,7 @@ pebble_unit_test(test_recognizer_lifecycle
     pebble/src/subsys/graphics/ui/window.c
     pebble/src/subsys/graphics/ui/window_manager.c
     pebble/src/subsys/graphics/ui/recognizer/recognizer.c
-    pebble/src/subsys/graphics/ui/recognizer/recognizer_manager.c
+    pebble/src/subsys/graphics/ui/recognizer/manager.c
     pebble/tests/unit/ui/recognizer/test_recognizer_impl.c
   DEFINES CONFIG_TOUCH
 )
@@ -82,7 +82,7 @@ pebble_unit_test(test_touch_nav
     pebble/src/subsys/graphics/draw/gtypes.c
     pebble/src/subsys/graphics/ui/layer.c
     pebble/src/subsys/graphics/ui/recognizer/recognizer.c
-    pebble/src/subsys/graphics/ui/recognizer/recognizer_manager.c
+    pebble/src/subsys/graphics/ui/recognizer/manager.c
     pebble/src/subsys/graphics/ui/recognizer/pan.c
     pebble/src/subsys/graphics/ui/recognizer/swipe.c
     pebble/src/applib/ui/recognizer/velocity.c

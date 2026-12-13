@@ -21,8 +21,8 @@
 #include <pebble/core/pebble_tasks.h>
 #include <pebble/graphics/fonts/fonts.h>
 #include <pebble/graphics/ui/action_bar_layer_private.h>
-#include <pebble/graphics/ui/kino/kino_layer.h>
-#include <pebble/graphics/ui/kino/kino_reel.h>
+#include <pebble/graphics/ui/kino/layer.h>
+#include <pebble/graphics/ui/kino/reel.h>
 #include <pebble/graphics/ui/ui.h>
 #include <pebble/graphics/ui/window_private.h>
 #include <pebble/graphics/ui/window_stack.h>

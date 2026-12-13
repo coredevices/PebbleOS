@@ -3,8 +3,8 @@
 
 #include <pbl/kernel/compiler.h>
 
+#include <pebble/applib/graphics/context.h>
 #include <pebble/applib/graphics/graphics.h>
-#include <pebble/applib/graphics/graphics_context.h>
 
 PBL_WEAK void graphics_context_init(GContext *ctx, FrameBuffer *framebuffer,
                                     GContextInitializationMode init_mode) {

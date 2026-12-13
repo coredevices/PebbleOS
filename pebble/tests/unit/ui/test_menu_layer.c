@@ -6,14 +6,14 @@
 #include <fake_app_timer.h>
 #include <fake_rtc.h>
 #include <pbl_test.h>
-#include <pebble/graphics/animation/animation_private.h>
+#include <pebble/graphics/animation/private.h>
 #include <pebble/graphics/animation/property_animation_private.h>
 #include <pebble/graphics/ui/content_indicator_private.h>
 #include <pebble/graphics/ui/menu_layer.h>
 #include <pebble/graphics/ui/menu_layer_private.h>
+#include <pebble/graphics/ui/recognizer/list.h>
+#include <pebble/graphics/ui/recognizer/manager.h>
 #include <pebble/graphics/ui/recognizer/recognizer.h>
-#include <pebble/graphics/ui/recognizer/recognizer_list.h>
-#include <pebble/graphics/ui/recognizer/recognizer_manager.h>
 #include <pebble/graphics/ui/recognizer/touch_nav.h>
 #include <pebble/graphics/ui/window_private.h>
 #include <pebble/shell/prefs.h>

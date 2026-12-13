@@ -20,7 +20,7 @@
 #include <pebble/graphics/ui/menu_layer_private.h>
 #include <pebble/applib/ui/vibes_private.h>
 #include <pebble/applib/ui/window.h>
-#include <pebble/graphics/animation/animation_timing.h>
+#include <pebble/graphics/animation/timing.h>
 #include <pebble/process_management/process_manager.h>
 #include <pebble/shell/prefs_syscalls.h>
 #include <pebble/shell/system_theme.h>
@@ -31,7 +31,7 @@
 #include <pbl/kernel/time.h>
 
 #include <pebble/graphics/ui/recognizer/pan.h>
-#include <pebble/graphics/ui/recognizer/recognizer_manager.h>
+#include <pebble/graphics/ui/recognizer/manager.h>
 #include <pebble/graphics/ui/recognizer/swipe.h>
 #include <pebble/graphics/ui/recognizer/tap.h>
 #include <pebble/graphics/ui/recognizer/touch_nav.h>

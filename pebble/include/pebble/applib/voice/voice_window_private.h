@@ -15,7 +15,7 @@
 #include <pebble/graphics/ui/dialogs/bt_conn_dialog.h>
 #include <pebble/graphics/ui/dialogs/expandable_dialog.h>
 #include <pebble/graphics/ui/dialogs/simple_dialog.h>
-#include <pebble/graphics/ui/kino/kino_layer.h>
+#include <pebble/graphics/ui/kino/layer.h>
 #include <pebble/graphics/ui/layer.h>
 #include <pebble/graphics/ui/status_bar_layer.h>
 #include <pebble/graphics/ui/text_layer.h>

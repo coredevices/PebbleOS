@@ -8,7 +8,7 @@
 #include <pebble/core/pebble_tasks.h>
 #include <pebble/graphics/ui/dialogs/bt_conn_dialog.h>
 #include <pebble/graphics/ui/dialogs/dialog.h>
-#include <pebble/graphics/ui/dialogs/dialog_private.h>
+#include <pebble/graphics/ui/dialogs/private.h>
 #include <pebble/graphics/ui/window.h>
 #include <pebble/process_state/app_state/app_state.h>
 #include <pebble/syscall/syscall.h>

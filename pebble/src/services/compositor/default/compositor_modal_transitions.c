@@ -4,8 +4,8 @@
 #include <pbl/util/trig.h>
 
 #include <pebble/applib/graphics/framebuffer.h>
-#include <pebble/graphics/animation/animation_interpolate.h>
 #include <pebble/graphics/animation/gdraw_command_sequence.h>
+#include <pebble/graphics/animation/interpolate.h>
 #include <pebble/services/compositor/compositor_private.h>
 #include <pebble/services/compositor/compositor_transitions.h>
 #include <pebble/services/compositor/default/compositor_modal_transitions.h>

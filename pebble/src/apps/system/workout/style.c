@@ -11,7 +11,7 @@
 #include <pebble/graphics/draw/gpath.h>
 #include <pebble/graphics/fonts/fonts.h>
 #include <pebble/graphics/text/text.h>
-#include <pebble/graphics/ui/kino/kino_reel_pdci.h>
+#include <pebble/graphics/ui/kino/reel_pdci.h>
 #include <resource/resource_ids.auto.h>
 
 static bool prv_tint_icon_command(GDrawCommand *command, uint32_t index, void *context) {

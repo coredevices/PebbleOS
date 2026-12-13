@@ -2,11 +2,11 @@
 /* SPDX-License-Identifier: Apache-2.0 */
 
 #pragma once
+#include <pebble/graphics/draw/bitmap.h>
+#include <pebble/graphics/draw/circle.h>
 #include <pebble/graphics/draw/gcontext.h>
-#include <pebble/graphics/draw/graphics_bitmap.h>
-#include <pebble/graphics/draw/graphics_circle.h>
-#include <pebble/graphics/draw/graphics_line.h>
 #include <pebble/graphics/draw/gtypes.h>
+#include <pebble/graphics/draw/line.h>
 
 //! @file graphics/graphics.h
 //! Defines the base graphics subsystem including the screen buffer. Users of these

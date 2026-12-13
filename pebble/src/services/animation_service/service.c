@@ -8,7 +8,7 @@
 #include <pebble/core/events.h>
 #include <pebble/core/pebble_tasks.h>
 #include <pebble/core/system_applib_state.h>
-#include <pebble/graphics/animation/animation_private.h>
+#include <pebble/graphics/animation/private.h>
 #include <pebble/process_management/process_manager.h>
 #include <pebble/process_state/app_state/app_state.h>
 

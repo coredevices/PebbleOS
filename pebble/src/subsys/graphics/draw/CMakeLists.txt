@@ -14,12 +14,12 @@ pbl_library_sources(
   gpath.c
   gpath_builder.c
   graphics.c
-  graphics_bitmap.c
-  graphics_circle.c
-  graphics_line.c
-  graphics_mask.c
-  graphics_private.c
-  graphics_private_raw.c
+  bitmap.c
+  circle.c
+  line.c
+  mask.c
+  private.c
+  private_raw.c
   gtransform.c
   gtypes.c
 )

@@ -10,7 +10,7 @@
 #include <pebble/apps/watch/low_power/face.h>
 #include <pebble/graphics/text/text.h>
 #include <pebble/graphics/ui/app_window_stack.h>
-#include <pebble/graphics/ui/kino/kino_layer.h>
+#include <pebble/graphics/ui/kino/layer.h>
 #include <pebble/graphics/ui/ui.h>
 #include <pebble/process_state/app_state/app_state.h>
 #include <pebble/services/clock.h>

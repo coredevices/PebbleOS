@@ -3,14 +3,14 @@
 
 #pragma once
 
-#include "recognizer_impl.h"
+#include "impl.h"
 
 #include <stdint.h>
 
 #include <pbl/util/list.h>
 
+#include <pebble/graphics/ui/recognizer/manager.h>
 #include <pebble/graphics/ui/recognizer/recognizer.h>
-#include <pebble/graphics/ui/recognizer/recognizer_manager.h>
 #include <pebble/services/touch/touch_event.h>
 
 typedef void (*RecognizerOnRemoveCb)(Recognizer *recognizer, void *context);

@@ -6,7 +6,7 @@
 
 #include <apps/system/health/detail_card.h>
 #include <apps/system/health/progress.h>
-#include <pebble/applib/graphics/graphics_context.h>
+#include <pebble/applib/graphics/context.h>
 
 #define BG_COLOR         PBL_IF_COLOR_ELSE(GColorBlueMoon, GColorWhite)
 #define FILL_COLOR       PBL_IF_COLOR_ELSE(GColorKellyGreen, GColorDarkGray)

@@ -8,7 +8,7 @@
 #include <pebble/applib/ui/action_bar_layer.h>
 #include <pebble/core/pebble_tasks.h>
 #include <pebble/graphics/animation/animation.h>
-#include <pebble/graphics/animation/animation_timing.h>
+#include <pebble/graphics/animation/timing.h>
 #include <pebble/graphics/ui/action_bar_layer.h>
 #include <pebble/graphics/ui/action_bar_layer_private.h>
 #include <pebble/graphics/ui/window.h>

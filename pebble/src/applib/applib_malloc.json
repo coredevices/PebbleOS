@@ -30,7 +30,7 @@
         "pebble/graphics/ui/action_bar_layer.h",
         "pebble/graphics/ui/action_menu_window_private.h",
         "pebble/graphics/animation/animation.h",
-        "pebble/graphics/animation/animation_private.h",
+        "pebble/graphics/animation/private.h",
         "pebble/graphics/ui/bitmap_layer.h",
         "pebble/graphics/ui/content_indicator_private.h",
         "pebble/graphics/ui/inverter_layer.h",

@@ -7,7 +7,7 @@
 #include <fake_spi_flash.h>
 #include <pbl_test.h>
 #include <pebble/graphics/fonts/fonts.h>
-#include <pebble/graphics/text/text_resources.h>
+#include <pebble/graphics/text/resources.h>
 #include <pebble/resource/language_pack.h>
 #include <pebble/resource/resource.h>
 #include <pebble/resource/system_resource.h>

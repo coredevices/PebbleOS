@@ -3,7 +3,7 @@
 
 #pragma once
 
-#include <pebble/graphics/fonts/fonts_private.h>
+#include <pebble/graphics/fonts/private.h>
 #include <pebble/resource/resource.h>
 
 #if !defined(SDK)

@@ -3,10 +3,10 @@
 
 #include <pbl/util/testing.h>
 
-#include <pebble/applib/graphics/graphics_context.h>
+#include <pebble/applib/graphics/context.h>
 #include <pebble/core/pebble_tasks.h>
 #include <pebble/core/system_applib_state.h>
-#include <pebble/graphics/animation/animation_private.h>
+#include <pebble/graphics/animation/private.h>
 #include <pebble/process_state/app_state/app_state.h>
 #include <pebble/services/compositor/compositor.h>
 #include <pebble/ui/system_ui.h>

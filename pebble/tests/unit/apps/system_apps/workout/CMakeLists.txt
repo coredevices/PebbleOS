@@ -5,7 +5,7 @@ pebble_unit_test(test_workout_summary
   MODULES resources graphics_bitdepth gdraw text_render png menu_layer time text_layer
   SOURCES
     pebble/src/subsys/graphics/draw/gtransform.c
-    pebble/src/subsys/graphics/text/text_resources.c
+    pebble/src/subsys/graphics/text/resources.c
     pebble/src/subsys/graphics/ui/action_bar_layer.c
     pebble/src/applib/ui/ui_metrics.c
     pebble/src/subsys/graphics/ui/status_bar_layer.c
@@ -19,17 +19,17 @@ pebble_unit_test(test_workout_summary
     pebble/tests/unit/support/stubs/stubs_animation.c
     pebble/tests/unit/support/stubs/stubs_system_theme.c
     pebble/src/subsys/graphics/draw/gpath_builder.c
-    pebble/src/subsys/graphics/animation/animation_interpolate.c
+    pebble/src/subsys/graphics/animation/interpolate.c
     pebble/src/subsys/graphics/ui/content_indicator.c
     pebble/src/subsys/graphics/ui/dialogs/dialog.c
-    pebble/src/subsys/graphics/ui/dialogs/dialog_private.c
-    pebble/src/subsys/graphics/ui/kino/kino_layer.c
-    pebble/src/subsys/graphics/ui/kino/kino_player.c
-    pebble/src/subsys/graphics/ui/kino/kino_reel/transform.c
-    pebble/src/subsys/graphics/ui/kino/kino_reel/scale_segmented.c
-    pebble/src/subsys/graphics/ui/kino/kino_reel/unfold.c
+    pebble/src/subsys/graphics/ui/dialogs/private.c
+    pebble/src/subsys/graphics/ui/kino/layer.c
+    pebble/src/subsys/graphics/ui/kino/player.c
+    pebble/src/subsys/graphics/ui/kino/reel/transform.c
+    pebble/src/subsys/graphics/ui/kino/reel/scale_segmented.c
+    pebble/src/subsys/graphics/ui/kino/reel/unfold.c
     pebble/src/subsys/graphics/animation/gdraw_command_transforms.c
-    pebble/src/subsys/graphics/ui/kino/kino_reel_custom.c
+    pebble/src/subsys/graphics/ui/kino/reel_custom.c
     pebble/src/subsys/graphics/ui/shadows.c
     pebble/src/subsys/graphics/ui/window.c
     pebble/src/apps/system/timeline/text_node.c
@@ -56,7 +56,7 @@ set(workout_active_args
   MODULES resources graphics_bitdepth gdraw text_render png menu_layer time text_layer
   SOURCES
     pebble/src/subsys/graphics/draw/gtransform.c
-    pebble/src/subsys/graphics/text/text_resources.c
+    pebble/src/subsys/graphics/text/resources.c
     pebble/src/subsys/graphics/ui/action_bar_layer.c
     pebble/src/subsys/graphics/ui/status_bar_layer.c
     pebble/src/applib/ui/ui_metrics.c
@@ -70,14 +70,14 @@ set(workout_active_args
     pebble/tests/unit/support/stubs/stubs_animation.c
     pebble/tests/unit/support/stubs/stubs_system_theme.c
     pebble/src/subsys/graphics/draw/gpath_builder.c
-    pebble/src/subsys/graphics/animation/animation_interpolate.c
+    pebble/src/subsys/graphics/animation/interpolate.c
     pebble/src/subsys/graphics/ui/content_indicator.c
     pebble/src/subsys/graphics/ui/dialogs/dialog.c
-    pebble/src/subsys/graphics/ui/dialogs/dialog_private.c
-    pebble/src/subsys/graphics/ui/kino/kino_layer.c
-    pebble/src/subsys/graphics/ui/kino/kino_player.c
-    pebble/src/subsys/graphics/ui/kino/kino_reel/transform.c
-    pebble/src/subsys/graphics/ui/kino/kino_reel_custom.c
+    pebble/src/subsys/graphics/ui/dialogs/private.c
+    pebble/src/subsys/graphics/ui/kino/layer.c
+    pebble/src/subsys/graphics/ui/kino/player.c
+    pebble/src/subsys/graphics/ui/kino/reel/transform.c
+    pebble/src/subsys/graphics/ui/kino/reel_custom.c
     pebble/src/subsys/graphics/ui/shadows.c
     pebble/src/subsys/graphics/ui/window.c
     pebble/src/apps/system/timeline/text_node.c
@@ -113,7 +113,7 @@ pebble_unit_test(test_workout_dialog
   MODULES resources graphics_bitdepth gdraw text_render png menu_layer time text_layer
   SOURCES
     pebble/src/subsys/graphics/draw/gtransform.c
-    pebble/src/subsys/graphics/text/text_resources.c
+    pebble/src/subsys/graphics/text/resources.c
     pebble/src/subsys/graphics/ui/action_bar_layer.c
     pebble/src/applib/ui/ui_metrics.c
     pebble/src/subsys/graphics/ui/status_bar_layer.c
@@ -127,14 +127,14 @@ pebble_unit_test(test_workout_dialog
     pebble/tests/unit/support/stubs/stubs_animation.c
     pebble/tests/unit/support/stubs/stubs_system_theme.c
     pebble/src/subsys/graphics/draw/gpath_builder.c
-    pebble/src/subsys/graphics/animation/animation_interpolate.c
+    pebble/src/subsys/graphics/animation/interpolate.c
     pebble/src/subsys/graphics/ui/content_indicator.c
     pebble/src/subsys/graphics/ui/dialogs/dialog.c
-    pebble/src/subsys/graphics/ui/dialogs/dialog_private.c
-    pebble/src/subsys/graphics/ui/kino/kino_layer.c
-    pebble/src/subsys/graphics/ui/kino/kino_player.c
-    pebble/src/subsys/graphics/ui/kino/kino_reel/transform.c
-    pebble/src/subsys/graphics/ui/kino/kino_reel_custom.c
+    pebble/src/subsys/graphics/ui/dialogs/private.c
+    pebble/src/subsys/graphics/ui/kino/layer.c
+    pebble/src/subsys/graphics/ui/kino/player.c
+    pebble/src/subsys/graphics/ui/kino/reel/transform.c
+    pebble/src/subsys/graphics/ui/kino/reel_custom.c
     pebble/src/subsys/graphics/ui/shadows.c
     pebble/src/subsys/graphics/ui/window.c
     pebble/src/apps/system/timeline/text_node.c

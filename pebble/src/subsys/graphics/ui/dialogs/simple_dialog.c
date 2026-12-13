@@ -7,7 +7,7 @@
 #include <pebble/graphics/display.h>
 #include <pebble/graphics/fonts/fonts.h>
 #include <pebble/graphics/ui/dialogs/dialog.h>
-#include <pebble/graphics/ui/dialogs/dialog_private.h>
+#include <pebble/graphics/ui/dialogs/private.h>
 #include <pebble/graphics/ui/dialogs/simple_dialog.h>
 #include <pebble/graphics/ui/layer.h>
 #include <pebble/graphics/ui/metrics.h>

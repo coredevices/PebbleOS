@@ -6,7 +6,7 @@
 #include <pebble/applib/app_timer.h>
 #include <pebble/core/event_loop.h>
 #include <pebble/graphics/ui/app_window_stack.h>
-#include <pebble/graphics/ui/kino/kino_layer.h>
+#include <pebble/graphics/ui/kino/layer.h>
 #include <pebble/graphics/ui/layer.h>
 #include <pebble/graphics/ui/ui.h>
 #include <pebble/graphics/ui/window_private.h>

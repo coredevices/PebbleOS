@@ -7,7 +7,7 @@
 
 #include <pbl_test.h>
 #include <pebble/graphics/animation/animation.h>
-#include <pebble/graphics/animation/animation_interpolate.h>
+#include <pebble/graphics/animation/interpolate.h>
 
 InterpolateInt64Function s_animation_private_current_interpolate_override;
 

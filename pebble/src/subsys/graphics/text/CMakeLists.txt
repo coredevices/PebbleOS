@@ -4,7 +4,7 @@
 pbl_library()
 pbl_library_sources(
   perimeter.c
-  text_layout.c
-  text_render.c
-  text_resources.c
+  layout.c
+  render.c
+  resources.c
 )

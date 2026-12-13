@@ -21,7 +21,7 @@
 #include <pbl/util/testing.h>
 
 #include <pebble/graphics/ui/recognizer/pan.h>
-#include <pebble/graphics/ui/recognizer/recognizer_manager.h>
+#include <pebble/graphics/ui/recognizer/manager.h>
 #include <pebble/graphics/ui/recognizer/swipe.h>
 #include <pebble/graphics/ui/recognizer/touch_nav.h>
 #include <pebble/services/touch/touch_nav_service.h>

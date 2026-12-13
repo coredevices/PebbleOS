@@ -12,7 +12,7 @@
 #include <pebble/applib/graphics/gtypes.h>
 #include <pebble/graphics/animation/gdraw_command_sequence.h>
 #include <pebble/graphics/draw/gdraw_command_private.h>
-#include <pebble/graphics/draw/graphics_private_raw.h>
+#include <pebble/graphics/draw/private_raw.h>
 #include <sys/stat.h>
 #include <unistd.h>
 #include <util_pbi.h>

@@ -11,9 +11,9 @@
 
 #include <apps/system/settings/content_size.h>
 #include <pbl_test.h>
+#include <pebble/applib/graphics/context.h>
 #include <pebble/applib/graphics/framebuffer.h>
 #include <pebble/applib/graphics/graphics.h>
-#include <pebble/applib/graphics/graphics_context.h>
 #include <pebble/graphics/draw/raw_image.h>
 #include <pebble/graphics/fonts/fonts.h>
 #include <pebble/graphics/ui/action_menu_hierarchy.h>

@@ -8,7 +8,7 @@
 #include <pebble/applib/app_malloc.h>
 #include <pebble/applib/app_timer.h>
 #include <pebble/apps/system/settings/menu.h>
-#include <pebble/graphics/ui/kino/kino_reel.h>
+#include <pebble/graphics/ui/kino/reel.h>
 #include <pebble/graphics/ui/option_menu_window.h>
 #include <pebble/graphics/ui/ui.h>
 #include <pebble/graphics/ui/window.h>

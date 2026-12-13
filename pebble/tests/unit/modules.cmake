@@ -39,11 +39,11 @@ pbl_test_module(graphics
   REQUIRES gtypes
   SOURCES
     pebble/src/subsys/graphics/draw/graphics.c
-    pebble/src/applib/graphics/graphics_sdk.c
-    pebble/src/subsys/graphics/draw/graphics_private.c
-    pebble/src/subsys/graphics/draw/graphics_private_raw.c
-    pebble/src/subsys/graphics/draw/graphics_circle.c
-    pebble/src/subsys/graphics/draw/graphics_line.c
+    pebble/src/applib/graphics/context_sdk.c
+    pebble/src/subsys/graphics/draw/private.c
+    pebble/src/subsys/graphics/draw/private_raw.c
+    pebble/src/subsys/graphics/draw/circle.c
+    pebble/src/subsys/graphics/draw/line.c
     pebble/src/subsys/graphics/draw/bitblt.c
     pebble/src/applib/graphics/framebuffer.c
     pebble/src/subsys/graphics/draw/gbitmap.c
@@ -53,7 +53,7 @@ pbl_test_module(graphics
 pbl_test_module(graphics_bitdepth
   REQUIRES graphics
   SOURCES
-    pebble/src/subsys/graphics/draw/graphics_bitmap.c
+    pebble/src/subsys/graphics/draw/bitmap.c
     pebble/src/subsys/graphics/draw/@BITDEPTH@_bit/bitblt_private.c
     pebble/src/applib/graphics/@BITDEPTH@_bit/framebuffer.c
     pebble/tests/unit/support/fakes/fake_display.c
@@ -72,13 +72,13 @@ pbl_test_module(png
 pbl_test_module(text
   SOURCES
     pebble/src/subsys/graphics/fonts/codepoint.c
-    pebble/src/subsys/graphics/text/text_layout.c
+    pebble/src/subsys/graphics/text/layout.c
 )
 
 pbl_test_module(text_render
   REQUIRES text
   SOURCES
-    pebble/src/subsys/graphics/text/text_render.c
+    pebble/src/subsys/graphics/text/render.c
     pebble/src/subsys/graphics/text/perimeter.c
     pebble/tests/unit/support/fakes/fake_fonts.c
     pebble/tests/unit/support/fakes/fake_round_display.c
@@ -94,11 +94,11 @@ pbl_test_module(gdraw
     pebble/src/subsys/graphics/animation/gdraw_command_sequence.c
     pebble/src/subsys/graphics/animation/gbitmap_sequence.c
     pebble/src/subsys/graphics/draw/gpath.c
-    pebble/src/subsys/graphics/ui/kino/kino_reel.c
-    pebble/src/subsys/graphics/ui/kino/kino_reel_gbitmap.c
-    pebble/src/subsys/graphics/ui/kino/kino_reel_gbitmap_sequence.c
-    pebble/src/subsys/graphics/ui/kino/kino_reel_pdci.c
-    pebble/src/subsys/graphics/ui/kino/kino_reel_pdcs.c
+    pebble/src/subsys/graphics/ui/kino/reel.c
+    pebble/src/subsys/graphics/ui/kino/reel_gbitmap.c
+    pebble/src/subsys/graphics/ui/kino/reel_gbitmap_sequence.c
+    pebble/src/subsys/graphics/ui/kino/reel_pdci.c
+    pebble/src/subsys/graphics/ui/kino/reel_pdcs.c
     pebble/tests/unit/support/fakes/fake_applib_resource.c
 )
 

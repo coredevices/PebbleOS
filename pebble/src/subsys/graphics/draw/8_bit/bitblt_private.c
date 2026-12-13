@@ -2,7 +2,7 @@
 /* SPDX-License-Identifier: Apache-2.0 */
 
 #include "../bitblt.h"
-#include "../graphics_row_ops.h"
+#include "../row_ops.h"
 
 #include <pbl/kernel/assert.h>
 #include <pbl/logging/logging.h>

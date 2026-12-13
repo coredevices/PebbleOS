@@ -5,7 +5,7 @@ pebble_unit_test(test_timeline_list_view
   MODULES resources graphics_bitdepth gdraw text_render png timeline_item menu_layer time text_layer
   SOURCES
     pebble/src/subsys/graphics/draw/gtransform.c
-    pebble/src/subsys/graphics/text/text_resources.c
+    pebble/src/subsys/graphics/text/resources.c
     pebble/src/subsys/graphics/ui/layer.c
     pebble/src/subsys/graphics/ui/menu_layer_system_cells.c
     subsys/logging/hexdump.c
@@ -19,14 +19,14 @@ pebble_unit_test(test_timeline_list_view
     pebble/src/subsys/graphics/animation/gdraw_command_transforms.c
     pebble/src/subsys/graphics/draw/gpath_builder.c
     pebble/src/subsys/graphics/ui/action_button.c
-    pebble/src/subsys/graphics/animation/animation_interpolate.c
+    pebble/src/subsys/graphics/animation/interpolate.c
     pebble/src/subsys/graphics/ui/content_indicator.c
-    pebble/src/subsys/graphics/ui/kino/kino_layer.c
-    pebble/src/subsys/graphics/ui/kino/kino_player.c
-    pebble/src/subsys/graphics/ui/kino/kino_reel/scale_segmented.c
-    pebble/src/subsys/graphics/ui/kino/kino_reel/transform.c
-    pebble/src/subsys/graphics/ui/kino/kino_reel/unfold.c
-    pebble/src/subsys/graphics/ui/kino/kino_reel_custom.c
+    pebble/src/subsys/graphics/ui/kino/layer.c
+    pebble/src/subsys/graphics/ui/kino/player.c
+    pebble/src/subsys/graphics/ui/kino/reel/scale_segmented.c
+    pebble/src/subsys/graphics/ui/kino/reel/transform.c
+    pebble/src/subsys/graphics/ui/kino/reel/unfold.c
+    pebble/src/subsys/graphics/ui/kino/reel_custom.c
     pebble/src/subsys/graphics/ui/menu_text_scroll.c
     pebble/src/subsys/graphics/ui/shadows.c
     pebble/src/subsys/graphics/ui/status_bar_layer.c
@@ -66,7 +66,7 @@ pebble_unit_test(test_timeline_no_events
   MODULES resources graphics_bitdepth gdraw text_render png timeline_item menu_layer time text_layer
   SOURCES
     pebble/src/subsys/graphics/draw/gtransform.c
-    pebble/src/subsys/graphics/text/text_resources.c
+    pebble/src/subsys/graphics/text/resources.c
     pebble/src/subsys/graphics/ui/layer.c
     pebble/src/subsys/graphics/ui/menu_layer_system_cells.c
     subsys/logging/hexdump.c
@@ -80,14 +80,14 @@ pebble_unit_test(test_timeline_no_events
     pebble/src/subsys/graphics/animation/gdraw_command_transforms.c
     pebble/src/subsys/graphics/draw/gpath_builder.c
     pebble/src/subsys/graphics/ui/action_button.c
-    pebble/src/subsys/graphics/animation/animation_interpolate.c
+    pebble/src/subsys/graphics/animation/interpolate.c
     pebble/src/subsys/graphics/ui/content_indicator.c
-    pebble/src/subsys/graphics/ui/kino/kino_layer.c
-    pebble/src/subsys/graphics/ui/kino/kino_player.c
-    pebble/src/subsys/graphics/ui/kino/kino_reel/scale_segmented.c
-    pebble/src/subsys/graphics/ui/kino/kino_reel/transform.c
-    pebble/src/subsys/graphics/ui/kino/kino_reel/unfold.c
-    pebble/src/subsys/graphics/ui/kino/kino_reel_custom.c
+    pebble/src/subsys/graphics/ui/kino/layer.c
+    pebble/src/subsys/graphics/ui/kino/player.c
+    pebble/src/subsys/graphics/ui/kino/reel/scale_segmented.c
+    pebble/src/subsys/graphics/ui/kino/reel/transform.c
+    pebble/src/subsys/graphics/ui/kino/reel/unfold.c
+    pebble/src/subsys/graphics/ui/kino/reel_custom.c
     pebble/src/subsys/graphics/ui/menu_text_scroll.c
     pebble/src/subsys/graphics/ui/shadows.c
     pebble/src/subsys/graphics/ui/status_bar_layer.c
