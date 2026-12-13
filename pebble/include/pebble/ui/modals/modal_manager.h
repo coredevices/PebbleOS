@@ -109,13 +109,6 @@ void modal_touch_nav_subscribe(void);
 void modal_touch_nav_unsubscribe(void);
 #endif
 
-//! Returns the first \ref WindowStack to pass the given filter callback.
-//! Iterates down from the highest priority to the lowest priority.
-//! @param filter_cb The \ref ModalContextFilterCallback
-//! @param ctx Context to pass to the callback
-//! @returns pointer to a \ref WindowStack
-WindowStack *modal_manager_find_window_stack(ModalContextFilterCallback filter_cb, void *ctx);
-
 //! Returns the stack with the given window priority.
 //! If the passed priority is invalid, raises an assertion.
 //! @param priority The \ref ModalPriority of the desired \ref WindowStack

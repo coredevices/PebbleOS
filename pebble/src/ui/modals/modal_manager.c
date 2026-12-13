@@ -266,10 +266,6 @@ static WindowStack *prv_find_window_stack(ModalContextFilterCallback callback, v
   return nullptr;
 }
 
-WindowStack *modal_manager_find_window_stack(ModalContextFilterCallback filter_cb, void *ctx) {
-  return prv_find_window_stack(filter_cb, ctx);
-}
-
 WindowStack *modal_manager_get_window_stack(ModalPriority priority) {
   PBL_ASSERTN((priority > ModalPriorityInvalid) && (priority < NumModalPriorities));
   ModalContext *context = &s_modal_window_stacks[priority];
