@@ -188,6 +188,16 @@ void sched_thread_start(struct pbl_thread *t) {
   sched_request_switch();
 }
 
+static void prv_waitq_leave(struct pbl_thread *t) {
+  struct pbl_mutex *m = t->backend.waiting;
+
+  waitq_remove(t->backend.waitq, t);
+  t->backend.waitq = nullptr;
+  t->backend.waiting = nullptr;
+  // The owner no longer inherits from it.
+  mutex_owner_update(m);
+}
+
 static void prv_detach(struct pbl_thread *t) {
   switch (t->backend.state) {
     case PBL_THREAD_READY:
@@ -196,8 +206,7 @@ static void prv_detach(struct pbl_thread *t) {
     case PBL_THREAD_BLOCKED:
       timeout_remove(&t->backend.timeout);
       if (t->backend.waitq) {
-        waitq_remove(t->backend.waitq, t);
-        t->backend.waitq = nullptr;
+        prv_waitq_leave(t);
       }
       break;
     default:
@@ -253,8 +262,7 @@ void sched_announce(uint64_t ticks) {
 
 void sched_timed_out(struct pbl_thread *t) {
   if (t->backend.waitq) {
-    waitq_remove(t->backend.waitq, t);
-    t->backend.waitq = nullptr;
+    prv_waitq_leave(t);
   }
   t->backend.wake_rc = -EAGAIN;
   prv_ready_push(t);

@@ -137,6 +137,7 @@ void pbl_thread_prio_set(struct pbl_thread *t, pbl_prio_t prio) {
   // Only the base moves: what the thread inherits stays.
   t->backend.base_prio = prio;
   sched_prio_set(t, prio, mutex_inherited_prio(t));
+  mutex_owner_update(t->backend.waiting);
   arch_irq_unlock(key);
 }
 

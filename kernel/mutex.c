@@ -21,6 +21,31 @@ static void prv_prio_update(struct pbl_thread *t) {
   sched_prio_set(t, t->backend.base_prio, mutex_inherited_prio(t));
 }
 
+static struct pbl_thread *prv_next_owner(const struct pbl_thread *t) {
+  return t->backend.waiting != nullptr ? t->backend.waiting->owner : nullptr;
+}
+
+// Each priority only moves one way along the chain, so it ends even on a deadlock.
+void mutex_owner_update(struct pbl_mutex *m) {
+  struct pbl_thread *t = m != nullptr ? m->owner : nullptr;
+
+  while (t != nullptr) {
+    pbl_prio_t prio = mutex_inherited_prio(t);
+    if (prio == t->prio) {
+      return;
+    }
+    sched_prio_set(t, t->backend.base_prio, prio);
+    t = prv_next_owner(t);
+  }
+}
+
+static void prv_boost(struct pbl_thread *t, pbl_prio_t prio) {
+  while (t != nullptr && prio > t->prio) {
+    sched_prio_set(t, t->backend.base_prio, prio);
+    t = prv_next_owner(t);
+  }
+}
+
 static void prv_own(struct pbl_mutex *m, struct pbl_thread *t) {
   m->owner = t;
   m->count = 1;
@@ -58,15 +83,10 @@ int pbl_mutex_lock_lr(struct pbl_mutex *m, pbl_timeout_t timeout, uintptr_t lr) 
   } else if (pbl_timeout_is_no_wait(timeout)) {
     rc = -EBUSY;
   } else {
-    if (me->prio > m->owner->prio) {
-      sched_prio_set(m->owner, m->owner->backend.base_prio, me->prio);
-    }
+    prv_boost(m->owner, me->prio);
+    me->backend.waiting = m;
     // On success the previous owner handed the mutex over to us.
     rc = sched_block(&m->backend.waitq, timeout, key);
-    if (rc != 0 && m->owner != nullptr) {
-      // The owner no longer inherits from us.
-      prv_prio_update(m->owner);
-    }
   }
 #ifdef CONFIG_KERNEL_MUTEX_LOCK_LR
   if (rc == 0 && m->count == 1) {
@@ -89,6 +109,7 @@ void pbl_mutex_unlock(struct pbl_mutex *m) {
 
     struct pbl_thread *next = waitq_pop(&m->backend.waitq);
     if (next) {
+      next->backend.waiting = nullptr;
       prv_own(m, next);
       sched_wake(next, 0);
     } else {

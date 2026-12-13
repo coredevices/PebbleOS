@@ -484,6 +484,62 @@ PBL_TEST(kernel, mutex_inheritance_ends_with_the_contended_mutex) {
   pbl_test_kernel_run();
 }
 
+static void prv_pi_chain_low(void *arg) {
+  pbl_test_assert_eq(pbl_mutex_lock(&s_outer_mutex, PBL_FOREVER), 0);
+  // mid blocks on the outer mutex, then high on the one mid holds
+  pbl_test_tick(1);
+  pbl_test_tick(1);
+  pbl_test_assert_eq(pbl_thread_current()->prio, 4);
+  pbl_mutex_unlock(&s_outer_mutex);
+}
+
+static void prv_pi_chain_mid(void *arg) {
+  pbl_test_assert_eq(pbl_mutex_lock(&s_mutex, PBL_FOREVER), 0);
+  pbl_thread_sleep(PBL_TICKS(1));
+  pbl_test_assert_eq(pbl_mutex_lock(&s_outer_mutex, PBL_FOREVER), 0);
+  pbl_mutex_unlock(&s_outer_mutex);
+  pbl_mutex_unlock(&s_mutex);
+}
+
+static void prv_pi_chain_high(void *arg) {
+  pbl_thread_sleep(PBL_TICKS(2));
+  pbl_test_assert_eq(pbl_mutex_lock(&s_mutex, PBL_FOREVER), 0);
+  pbl_mutex_unlock(&s_mutex);
+  pbl_test_kernel_stop();
+}
+
+PBL_TEST(kernel, mutex_inheritance_follows_the_owner_chain) {
+  pbl_mutex_init(&s_mutex);
+  pbl_mutex_init(&s_outer_mutex);
+  prv_spawn(0, "low", 1, prv_pi_chain_low, nullptr);
+  prv_spawn(1, "mid", 2, prv_pi_chain_mid, nullptr);
+  prv_spawn(2, "high", 4, prv_pi_chain_high, nullptr);
+  pbl_test_kernel_run();
+}
+
+static void prv_pi_reprio_low(void *arg) {
+  pbl_test_assert_eq(pbl_mutex_lock(&s_mutex, PBL_FOREVER), 0);
+  pbl_test_tick(1);
+  pbl_test_assert_eq(pbl_thread_current()->prio, 4);
+  pbl_thread_prio_set(&s_threads[1], 2);
+  pbl_test_assert_eq(pbl_thread_current()->prio, 2);
+  pbl_mutex_unlock(&s_mutex);
+}
+
+static void prv_pi_reprio_high(void *arg) {
+  pbl_thread_sleep(PBL_TICKS(1));
+  pbl_test_assert_eq(pbl_mutex_lock(&s_mutex, PBL_FOREVER), 0);
+  pbl_mutex_unlock(&s_mutex);
+  pbl_test_kernel_stop();
+}
+
+PBL_TEST(kernel, mutex_inheritance_follows_a_waiter_priority_change) {
+  pbl_mutex_init(&s_mutex);
+  prv_spawn(0, "low", 1, prv_pi_reprio_low, nullptr);
+  prv_spawn(1, "high", 4, prv_pi_reprio_high, nullptr);
+  pbl_test_kernel_run();
+}
+
 static void prv_recursive(void *arg) {
   pbl_test_assert_eq(pbl_mutex_lock(&s_mutex, PBL_FOREVER), 0);
   pbl_test_assert_eq(pbl_mutex_lock(&s_mutex, PBL_FOREVER), 0);
