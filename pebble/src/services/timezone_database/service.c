@@ -3,7 +3,6 @@
 
 #include <string.h>
 
-#include <pbl/kernel/assert.h>
 #include <pbl/kernel/compiler.h>
 #include <pbl/logging/logging.h>
 #include <pbl/util/size.h>
@@ -135,7 +134,11 @@ bool timezone_database_load_region_name(uint16_t region_id, char *region_name) {
   // Read the continent index, which is the first byte
   uint8_t continent_index = 0;
   prv_database_read(region_offset, &continent_index, sizeof(continent_index));
-  PBL_ASSERTN(continent_index < PBL_ARRAY_SIZE(CONTINENT_NAMES));
+  if (continent_index >= PBL_ARRAY_SIZE(CONTINENT_NAMES)) {
+    PBL_LOG_ERR("Invalid continent %" PRIu8 " for region %" PRIu16, continent_index, region_id);
+    region_name[0] = '\0';
+    return false;
+  }
 
   // Copy the continent name into our buffer, followed by a slash.
   const int continent_name_length = strlen(CONTINENT_NAMES[continent_index]);
