@@ -1,7 +1,7 @@
 /* SPDX-FileCopyrightText: 2024 Google LLC */
 /* SPDX-License-Identifier: Apache-2.0 */
 
-#include <pbl/kernel/assert.h>
+#include <pbl/logging/logging.h>
 
 #include <applib/applib_malloc.auto.h>
 #include <pebble/applib/ui/dialogs/bt_conn_dialog.h>
@@ -84,7 +84,9 @@ void bt_conn_dialog_init(BtConnDialog *bt_dialog, char *text_buffer, size_t buff
 
   size_t len = sys_i18n_get_length("Check bluetooth connection");
   if (text_buffer) {
-    PBL_ASSERTN(len < buffer_size);
+    if (len >= buffer_size) {
+      PBL_LOG_WRN("Bluetooth dialog text truncated: %zu bytes", len);
+    }
     bt_dialog->text_buffer = text_buffer;
     bt_dialog->owns_buffer = false;
   } else {
