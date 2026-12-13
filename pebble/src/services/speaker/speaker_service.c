@@ -24,6 +24,7 @@
 #include <pbl/util/circular_buffer.h>
 #include <pbl/util/math.h>
 #include <pbl/util/size.h>
+#include <pbl/util/units.h>
 
 #include <pebble/core/events.h>
 #include <pebble/services/notifications/alerts_preferences.h>
@@ -34,19 +35,19 @@ PBL_LOG_MODULE_DEFINE(service_speaker, CONFIG_SERVICE_SPEAKER_LOG_LEVEL);
 
 #define SPEAKER_SAMPLE_RATE    16000
 #define SPEAKER_REFILL_SAMPLES 512
-#define MS_PER_S               1000
 
 // Device ring: two periods of one refill each
 #define SPEAKER_PERIOD_FRAMES SPEAKER_REFILL_SAMPLES
 #define SPEAKER_PERIODS       2
 
 // Samples queued between the synthesizer on SysWorkq and the device ring
-#define SPEAKER_FIFO_MS    128
-#define SPEAKER_FIFO_BYTES ((SPEAKER_SAMPLE_RATE * SPEAKER_FIFO_MS / MS_PER_S) * sizeof(int16_t))
+#define SPEAKER_FIFO_MS 128
+#define SPEAKER_FIFO_BYTES \
+  ((SPEAKER_SAMPLE_RATE * SPEAKER_FIFO_MS / PBL_MSEC_PER_SEC) * sizeof(int16_t))
 
 // Silent periods the device keeps streaming after playback before it stops
-#define SPEAKER_STANDBY_PERIODS                                                       \
-  PBL_DIV_ROUND_UP(CONFIG_SERVICE_SPEAKER_STANDBY_MS *SPEAKER_SAMPLE_RATE / MS_PER_S, \
+#define SPEAKER_STANDBY_PERIODS                                                               \
+  PBL_DIV_ROUND_UP(CONFIG_SERVICE_SPEAKER_STANDBY_MS *SPEAKER_SAMPLE_RATE / PBL_MSEC_PER_SEC, \
                    SPEAKER_PERIOD_FRAMES)
 
 // Volume 1 sits this far below volume 100, or at the lowest gain of the device if it is closer

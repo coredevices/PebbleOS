@@ -7,6 +7,7 @@
 #include <pbl/drivers/als.h>
 #include <pbl/kernel/delay.h>
 #include <pbl/shell/shell.h>
+#include <pbl/util/size.h>
 
 #include <pebble/services/clock.h>
 #include <pebble/services/light.h>
@@ -244,7 +245,7 @@ static int prv_cmd_als_curve(const struct pbl_shell *sh, size_t argc, char **arg
   }
 
   uint32_t raw_white = 1;
-  for (uint8_t i = 0; i < (uint8_t)(sizeof(levels) / sizeof(levels[0])); i++) {
+  for (uint8_t i = 0; i < (uint8_t)PBL_ARRAY_SIZE(levels); i++) {
     prv_als_fill_solid(levels[i].px);
     pbl_sleep_ms(ALS_MEASURE_SETTLE_MS);
     const uint32_t raw = prv_als_read_raw_avg(4);

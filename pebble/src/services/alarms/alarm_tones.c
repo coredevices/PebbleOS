@@ -2,6 +2,7 @@
 /* SPDX-License-Identifier: Apache-2.0 */
 
 #include <pbl/i18n/i18n.h>
+#include <pbl/util/size.h>
 
 #include <pebble/services/alarms/alarm_tones.h>
 
@@ -184,15 +185,12 @@ static const struct {
   VibeScoreId paired_vibe;
 } s_tones[ALARM_TONE_COUNT] = {
   [AlarmTone_Reveille] =
-      {s_reveille, sizeof(s_reveille) / sizeof(s_reveille[0]), pbl_i18n_noop("Reveille"),
-       VibeScoreId_Reveille},
+      {s_reveille, PBL_ARRAY_SIZE(s_reveille), pbl_i18n_noop("Reveille"), VibeScoreId_Reveille},
   [AlarmTone_Beacon] =
-      {s_beacon, sizeof(s_beacon) / sizeof(s_beacon[0]), pbl_i18n_noop("Beacon"),
-       VibeScoreId_Invalid},
-  [AlarmTone_Bell] =
-      {s_bell, sizeof(s_bell) / sizeof(s_bell[0]), pbl_i18n_noop("Bell"), VibeScoreId_Invalid},
+      {s_beacon, PBL_ARRAY_SIZE(s_beacon), pbl_i18n_noop("Beacon"), VibeScoreId_Invalid},
+  [AlarmTone_Bell] = {s_bell, PBL_ARRAY_SIZE(s_bell), pbl_i18n_noop("Bell"), VibeScoreId_Invalid},
   [AlarmTone_Chime] = {
-    s_chime, sizeof(s_chime) / sizeof(s_chime[0]), pbl_i18n_noop("Chime"), VibeScoreId_Invalid
+    s_chime, PBL_ARRAY_SIZE(s_chime), pbl_i18n_noop("Chime"), VibeScoreId_Invalid
   },
 };
 

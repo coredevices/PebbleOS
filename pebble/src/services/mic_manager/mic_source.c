@@ -13,14 +13,14 @@
 #include <pbl/logging/logging.h>
 #include <pbl/task_wdt/task_wdt.h>
 #include <pbl/util/circular_buffer.h>
+#include <pbl/util/units.h>
 
 PBL_LOG_MODULE_DECLARE(service_mic_manager, CONFIG_SERVICE_MIC_MANAGER_LOG_LEVEL);
 
-#define MS_PER_S       1000U
-#define SAMPLES_PER_MS (MIC_MANAGER_SAMPLE_RATE / MS_PER_S)
+#define SAMPLES_PER_MS (MIC_MANAGER_SAMPLE_RATE / PBL_MSEC_PER_SEC)
 
 #define PERIOD_MS     20U
-#define PERIOD_FRAMES (MIC_MANAGER_SAMPLE_RATE * PERIOD_MS / MS_PER_S)
+#define PERIOD_FRAMES (MIC_MANAGER_SAMPLE_RATE * PERIOD_MS / PBL_MSEC_PER_SEC)
 #define PERIODS       2U
 
 // Queue between the device interrupt and the clients. The heap fragments, so a smaller one is
