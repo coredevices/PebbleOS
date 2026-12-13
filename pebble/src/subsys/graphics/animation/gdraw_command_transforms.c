@@ -7,10 +7,10 @@
 #include <pbl/util/trig.h>
 
 #include <applib/applib_malloc.auto.h>
-#include <pebble/applib/graphics/gdraw_command_transforms.h>
-#include <pebble/applib/ui/animation.h>
-#include <pebble/applib/ui/animation_interpolate.h>
-#include <pebble/applib/ui/animation_timing.h>
+#include <pebble/graphics/animation/animation.h>
+#include <pebble/graphics/animation/animation_interpolate.h>
+#include <pebble/graphics/animation/animation_timing.h>
+#include <pebble/graphics/animation/gdraw_command_transforms.h>
 #include <pebble/graphics/draw/gdraw_command_private.h>
 
 ////////////////////

@@ -4,8 +4,8 @@
 #pragma once
 
 #include <pebble/applib/graphics/graphics.h>
-#include <pebble/applib/ui/animation.h>
 #include <pebble/applib/ui/layer.h>
+#include <pebble/graphics/animation/animation.h>
 
 typedef struct {
   Layer layer;

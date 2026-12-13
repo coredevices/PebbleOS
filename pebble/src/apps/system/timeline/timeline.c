@@ -12,7 +12,6 @@
 
 #include <pebble/applib/app.h>
 #include <pebble/applib/app_malloc.h>
-#include <pebble/applib/ui/animation_interpolate.h>
 #include <pebble/applib/ui/app_window_stack.h>
 #include <pebble/applib/ui/kino/kino_reel/unfold.h>
 #include <pebble/applib/ui/ui.h>
@@ -21,6 +20,7 @@
 #include <pebble/apps/system/timeline/pin_window.h>
 #include <pebble/apps/system/timeline/timeline.h>
 #include <pebble/core/event_loop.h>
+#include <pebble/graphics/animation/animation_interpolate.h>
 #include <pebble/process_management/app_manager.h>
 #include <pebble/services/blob_db/pin_db.h>
 #include <pebble/services/compositor/compositor_transitions.h>

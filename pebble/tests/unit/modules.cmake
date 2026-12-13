@@ -91,8 +91,8 @@ pbl_test_module(gdraw
     pebble/src/subsys/graphics/draw/gdraw_command_frame.c
     pebble/src/subsys/graphics/draw/gdraw_command_image.c
     pebble/src/subsys/graphics/draw/gdraw_command_list.c
-    pebble/src/applib/graphics/gdraw_command_sequence.c
-    pebble/src/applib/graphics/gbitmap_sequence.c
+    pebble/src/subsys/graphics/animation/gdraw_command_sequence.c
+    pebble/src/subsys/graphics/animation/gbitmap_sequence.c
     pebble/src/subsys/graphics/draw/gpath.c
     pebble/src/applib/ui/kino/kino_reel.c
     pebble/src/applib/ui/kino/kino_reel_gbitmap.c

@@ -3,7 +3,7 @@
 
 #pragma once
 
-#include <pebble/applib/ui/animation.h>
+#include <pebble/graphics/animation/animation.h>
 
 #define ANIMATION_MAX_CHILDREN               256
 #define ANIMATION_PLAY_COUNT_INFINITE_STORED ((uint16_t)~0)

@@ -19,9 +19,9 @@
 #include <pebble/applib/tick_timer_service.h>
 #include <pebble/applib/ui/action_bar_layer_private.h>
 #include <pebble/applib/ui/app_window_stack.h>
-#include <pebble/applib/ui/property_animation.h>
 #include <pebble/applib/ui/ui.h>
 #include <pebble/apps/system/music.h>
+#include <pebble/graphics/animation/property_animation.h>
 #include <pebble/graphics/fonts/fonts.h>
 #include <pebble/process_state/app_state/app_state.h>
 #include <pebble/services/clock.h>

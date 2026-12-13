@@ -15,10 +15,10 @@
 #include <pebble/applib/platform.h>
 #include <pebble/applib/ui/action_menu_layer.h>
 #include <pebble/applib/ui/action_menu_window_private.h>
-#include <pebble/applib/ui/animation.h>
 #include <pebble/applib/ui/menu_layer.h>
 #include <pebble/applib/ui/menu_layer_private.h>
-#include <pebble/applib/ui/property_animation.h>
+#include <pebble/graphics/animation/animation.h>
+#include <pebble/graphics/animation/property_animation.h>
 #include <pebble/graphics/fonts/codepoint.h>
 #include <pebble/graphics/fonts/fonts.h>
 #include <pebble/graphics/text/text.h>

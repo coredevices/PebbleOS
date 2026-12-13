@@ -5,10 +5,10 @@
 
 #include <stdlib.h>
 
-#include <pebble/applib/graphics/gbitmap_sequence.h>
 #include <pebble/applib/graphics/gdraw_command_image.h>
-#include <pebble/applib/graphics/gdraw_command_sequence.h>
 #include <pebble/applib/graphics/gtypes.h>
+#include <pebble/graphics/animation/gbitmap_sequence.h>
+#include <pebble/graphics/animation/gdraw_command_sequence.h>
 
 struct KinoReel;
 typedef struct KinoReel KinoReel;

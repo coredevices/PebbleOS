@@ -3,8 +3,8 @@
 
 #pragma once
 
-#include <pebble/applib/ui/animation.h>
 #include <pebble/applib/ui/kino/kino_reel.h>
+#include <pebble/graphics/animation/animation.h>
 
 // Transform Kino Reel
 // This Kino Reel is meant for plugging in transform logic. Memory management and kino reel

@@ -3,10 +3,10 @@
 
 #pragma once
 
-#include <pebble/applib/ui/animation.h>
 #include <pebble/applib/ui/layer.h>
-#include <pebble/applib/ui/property_animation_private.h>
 #include <pebble/applib/ui/window.h>
+#include <pebble/graphics/animation/animation.h>
+#include <pebble/graphics/animation/property_animation_private.h>
 
 typedef struct WindowTransitioningContext WindowTransitioningContext;
 

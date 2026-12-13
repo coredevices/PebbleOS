@@ -10,11 +10,11 @@
 #include <pebble/applib/ui/action_menu_layer.h>
 #include <pebble/applib/ui/menu_layer.h>
 #include <pebble/applib/ui/menu_layer_private.h>
-#include <pebble/applib/ui/property_animation.h>
 #include <pebble/applib/ui/recognizer/recognizer.h>
 #include <pebble/applib/ui/recognizer/recognizer_list.h>
 #include <pebble/applib/ui/recognizer/recognizer_manager.h>
 #include <pebble/applib/ui/recognizer/touch_nav.h>
+#include <pebble/graphics/animation/property_animation.h>
 #include <pebble/shell/prefs.h>
 #include <pebble/shell/system_theme.h>
 #include <pebble_asserts.h>

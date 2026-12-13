@@ -6,9 +6,9 @@
 #include <pbl/util/size.h>
 
 #include <pebble/applib/graphics/gtypes.h>
-#include <pebble/applib/ui/animation.h>
-#include <pebble/applib/ui/animation_interpolate.h>
-#include <pebble/applib/ui/animation_private.h>
+#include <pebble/graphics/animation/animation.h>
+#include <pebble/graphics/animation/animation_interpolate.h>
+#include <pebble/graphics/animation/animation_private.h>
 
 int64_t interpolate_int64_linear(int32_t normalized, int64_t from, int64_t to) {
   return from + ((normalized * (to - from)) / ANIMATION_NORMALIZED_MAX);

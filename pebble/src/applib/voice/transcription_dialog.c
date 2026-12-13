@@ -7,9 +7,9 @@
 #include <applib/applib_malloc.auto.h>
 #include <pebble/applib/graphics/gtypes.h>
 #include <pebble/applib/ui/action_bar_layer.h>
-#include <pebble/applib/ui/animation.h>
 #include <pebble/applib/ui/scroll_layer.h>
 #include <pebble/applib/voice/transcription_dialog.h>
+#include <pebble/graphics/animation/animation.h>
 #include <pebble/shell/system_theme.h>
 #include <pebble/ui/system_ui.h>
 #include <resource/resource_ids.auto.h>

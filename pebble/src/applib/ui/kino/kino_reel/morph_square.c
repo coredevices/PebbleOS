@@ -2,11 +2,11 @@
 /* SPDX-License-Identifier: Apache-2.0 */
 
 #include <applib/applib_malloc.auto.h>
-#include <pebble/applib/graphics/gdraw_command_transforms.h>
-#include <pebble/applib/ui/animation_timing.h>
 #include <pebble/applib/ui/kino/kino_reel.h>
 #include <pebble/applib/ui/kino/kino_reel/morph_square.h>
 #include <pebble/applib/ui/kino/kino_reel/transform.h>
+#include <pebble/graphics/animation/animation_timing.h>
+#include <pebble/graphics/animation/gdraw_command_transforms.h>
 
 typedef struct {
   KinoReel *reel;

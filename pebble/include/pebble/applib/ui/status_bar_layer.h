@@ -5,8 +5,8 @@
 #include <pebble/applib/app_timer.h>
 #include <pebble/applib/event_service_client.h>
 #include <pebble/applib/graphics/gtypes.h>
-#include <pebble/applib/ui/animation.h>
 #include <pebble/applib/ui/layer.h>
+#include <pebble/graphics/animation/animation.h>
 
 //! @file status_bar_layer.h
 //! @addtogroup UI

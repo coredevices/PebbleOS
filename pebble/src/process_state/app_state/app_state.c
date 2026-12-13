@@ -13,7 +13,6 @@
 #include <pebble/applib/graphics/graphics_context.h>
 #include <pebble/applib/pbl_std/locale.h>
 #include <pebble/applib/touch_service_private.h>
-#include <pebble/applib/ui/animation_private.h>
 #include <pebble/applib/ui/app_window_stack.h>
 #include <pebble/applib/ui/click.h>
 #include <pebble/applib/ui/click_internal.h>
@@ -22,6 +21,7 @@
 #include <pebble/applib/ui/recognizer/recognizer_manager.h>
 #include <pebble/applib/ui/recognizer/touch_nav.h>
 #include <pebble/applib/ui/window_stack.h>
+#include <pebble/graphics/animation/animation_private.h>
 #include <pebble/process_management/app_install_types.h>
 #include <pebble/process_management/app_manager.h>
 #include <pebble/process_management/process_loader.h>

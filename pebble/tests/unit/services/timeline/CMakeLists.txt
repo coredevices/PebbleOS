@@ -79,7 +79,7 @@ pebble_unit_test(test_timeline_layouts
     pebble/src/subsys/graphics/draw/gtransform.c
     pebble/src/subsys/graphics/text/text_resources.c
     pebble/src/applib/ui/action_button.c
-    pebble/src/applib/ui/animation_interpolate.c
+    pebble/src/subsys/graphics/animation/animation_interpolate.c
     pebble/src/applib/ui/content_indicator.c
     pebble/src/applib/ui/kino/kino_layer.c
     pebble/src/applib/ui/kino/kino_player.c

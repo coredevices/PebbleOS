@@ -26,7 +26,7 @@ add_executable(pdc2png
   ${PBL_BASE}/pebble/src/subsys/graphics/draw/gdraw_command_frame.c
   ${PBL_BASE}/pebble/src/subsys/graphics/draw/gdraw_command_image.c
   ${PBL_BASE}/pebble/src/subsys/graphics/draw/gdraw_command_list.c
-  ${PBL_BASE}/pebble/src/applib/graphics/gdraw_command_sequence.c
+  ${PBL_BASE}/pebble/src/subsys/graphics/animation/gdraw_command_sequence.c
   ${PBL_BASE}/pebble/src/subsys/graphics/draw/gpath.c
   ${PBL_BASE}/pebble/src/subsys/graphics/draw/graphics.c
   ${PBL_BASE}/pebble/src/applib/graphics/graphics_sdk.c

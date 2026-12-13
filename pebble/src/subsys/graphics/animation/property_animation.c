@@ -7,11 +7,11 @@
 #include <applib/applib_malloc.auto.h>
 #include <pebble/applib/app_logging.h>
 #include <pebble/applib/legacy2/ui/property_animation_legacy2.h>
-#include <pebble/applib/ui/animation_interpolate.h>
-#include <pebble/applib/ui/animation_private.h>
-#include <pebble/applib/ui/animation_timing.h>
 #include <pebble/applib/ui/layer.h>
-#include <pebble/applib/ui/property_animation_private.h>
+#include <pebble/graphics/animation/animation_interpolate.h>
+#include <pebble/graphics/animation/animation_private.h>
+#include <pebble/graphics/animation/animation_timing.h>
+#include <pebble/graphics/animation/property_animation_private.h>
 
 /////////////////////
 // Property Animation

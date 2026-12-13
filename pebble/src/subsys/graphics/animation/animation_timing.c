@@ -5,7 +5,7 @@
 #include <pbl/util/math_fixed.h>
 #include <pbl/util/size.h>
 
-#include <pebble/applib/ui/animation_timing.h>
+#include <pebble/graphics/animation/animation_timing.h>
 
 //! @file animation_timing.c
 

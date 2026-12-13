@@ -6,7 +6,7 @@
 #include <pebble/applib/ui/click.h>
 #include <pebble/applib/ui/content_indicator.h>
 #include <pebble/applib/ui/layer.h>
-#include <pebble/applib/ui/property_animation.h>
+#include <pebble/graphics/animation/property_animation.h>
 
 //! @file scroll_layer.h
 //! @addtogroup UI

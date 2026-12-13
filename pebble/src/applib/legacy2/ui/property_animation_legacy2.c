@@ -6,7 +6,7 @@
 #include <applib/applib_malloc.auto.h>
 #include <pebble/applib/legacy2/ui/property_animation_legacy2.h>
 #include <pebble/applib/ui/layer.h>
-#include <pebble/applib/ui/property_animation.h>
+#include <pebble/graphics/animation/property_animation.h>
 
 /////////////////////
 // Property Animation

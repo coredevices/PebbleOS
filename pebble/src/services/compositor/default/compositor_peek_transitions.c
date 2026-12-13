@@ -3,7 +3,7 @@
 
 #include <pebble/applib/graphics/framebuffer.h>
 #include <pebble/applib/graphics/gtypes.h>
-#include <pebble/applib/ui/animation_interpolate.h>
+#include <pebble/graphics/animation/animation_interpolate.h>
 #include <pebble/popups/timeline/peek.h>
 #include <pebble/popups/timeline/peek_animations.h>
 #include <pebble/services/compositor/default/compositor_peek_transitions.h>

@@ -4,3 +4,4 @@
 pbl_add_subdirectory_ifdef(CONFIG_GRAPHICS_DRAW draw)
 pbl_add_subdirectory_ifdef(CONFIG_GRAPHICS_FONTS fonts)
 pbl_add_subdirectory_ifdef(CONFIG_GRAPHICS_TEXT text)
+pbl_add_subdirectory_ifdef(CONFIG_GRAPHICS_ANIMATION animation)

@@ -6,7 +6,7 @@
 
 #include <applib/applib_malloc.auto.h>
 #include <pebble/applib/ui/crumbs_layer.h>
-#include <pebble/applib/ui/property_animation.h>
+#include <pebble/graphics/animation/property_animation.h>
 #include <pebble/process_management/process_manager.h>
 #include <pebble/shell/system_theme.h>
 

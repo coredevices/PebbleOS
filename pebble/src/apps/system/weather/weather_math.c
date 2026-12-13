@@ -9,8 +9,8 @@
 #include <pbl/util/string.h>
 #include <pbl/util/units.h>
 
-#include <pebble/applib/graphics/gdraw_command_sequence.h>
-#include <pebble/applib/ui/animation_interpolate.h>
+#include <pebble/graphics/animation/animation_interpolate.h>
+#include <pebble/graphics/animation/gdraw_command_sequence.h>
 #include <pebble/services/time.h>
 
 int64_t weather_interpolate_moook_soft1(int32_t n, int64_t from, int64_t to) {

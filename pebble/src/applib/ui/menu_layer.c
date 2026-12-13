@@ -14,12 +14,12 @@
 #include <applib/applib_malloc.auto.h>
 #include <pebble/applib/graphics/graphics.h>
 #include <pebble/applib/legacy2/ui/menu_layer_legacy2.h>
-#include <pebble/applib/ui/animation_timing.h>
 #include <pebble/applib/ui/click.h>
 #include <pebble/applib/ui/menu_layer.h>
 #include <pebble/applib/ui/menu_layer_private.h>
 #include <pebble/applib/ui/vibes_private.h>
 #include <pebble/applib/ui/window.h>
+#include <pebble/graphics/animation/animation_timing.h>
 #include <pebble/process_management/process_manager.h>
 #include <pebble/shell/prefs_syscalls.h>
 #include <pebble/shell/system_theme.h>

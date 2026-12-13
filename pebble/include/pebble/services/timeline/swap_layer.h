@@ -4,7 +4,7 @@
 #pragma once
 #include <pebble/applib/ui/click.h>
 #include <pebble/applib/ui/layer.h>
-#include <pebble/applib/ui/property_animation.h>
+#include <pebble/graphics/animation/property_animation.h>
 #include <pebble/services/timeline/layout_layer.h>
 
 /**

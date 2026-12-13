@@ -11,10 +11,10 @@
 #include <pebble/applib/pbl_std/pbl_std.h>
 #include <pebble/applib/ui/action_bar_layer.h>
 #include <pebble/applib/ui/action_bar_layer_private.h>
-#include <pebble/applib/ui/animation.h>
-#include <pebble/applib/ui/animation_timing.h>
 #include <pebble/applib/ui/window_private.h>
 #include <pebble/core/pebble_tasks.h>
+#include <pebble/graphics/animation/animation.h>
+#include <pebble/graphics/animation/animation_timing.h>
 #include <pebble/process_management/pebble_process_md.h>
 #include <pebble/process_management/process_manager.h>
 
