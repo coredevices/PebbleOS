@@ -27,7 +27,9 @@ GetBytesInfoErrorCode gb_storage_flash_get_size(GetBytesStorage *storage, uint32
 
 bool gb_storage_flash_read_next_chunk(GetBytesStorage *storage, uint8_t *buffer, uint32_t len) {
   uint32_t start_offset = ((GetBytesStorageInfo *)storage->impl_data)->flash_start_addr;
-  pbl_flash_read(FLASH, storage->current_offset + start_offset, buffer, len);
+  if (pbl_flash_read(FLASH, storage->current_offset + start_offset, buffer, len) != 0) {
+    return false;
+  }
   storage->current_offset += len;
   return true;
 }
