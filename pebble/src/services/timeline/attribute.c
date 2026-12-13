@@ -479,11 +479,6 @@ void attribute_list_add_uint32_list(AttributeList *list, AttributeId id, Uint32L
   prv_add_attribute(list, id)->uint32_list = uint32_list;
 }
 
-void attribute_list_add_attribute(AttributeList *list, const Attribute *new_attribute) {
-  Attribute *attribute = prv_add_attribute(list, new_attribute->id);
-  *attribute = *new_attribute;
-}
-
 void attribute_list_init_list(uint8_t num_attributes, AttributeList *list_out) {
   *list_out = (AttributeList){
     .num_attributes = num_attributes,

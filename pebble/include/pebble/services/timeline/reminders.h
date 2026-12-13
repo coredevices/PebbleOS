@@ -44,14 +44,6 @@ int reminders_insert(Reminder *reminder);
 int reminders_init(void);
 
 /**
- * @brief Delete a reminder, emitting a BlobDB event.
- *
- * @param reminder_id Id of the reminder.
- * @return 0 or a negative errno.
- */
-int reminders_delete(ReminderId *reminder_id);
-
-/**
  * @brief Check whether a reminder can be snoozed.
  *
  * @param reminder Reminder.

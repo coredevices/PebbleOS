@@ -352,16 +352,6 @@ void attribute_list_add_string_list(AttributeList *list, AttributeId id,
 void attribute_list_add_uint32_list(AttributeList *list, AttributeId id, Uint32List *uint32_list);
 
 /**
- * @brief Add an attribute, or replace an existing one with the same id.
- *
- * The attribute is copied shallowly.
- *
- * @param list Attribute list.
- * @param new_attribute Attribute to add.
- */
-void attribute_list_add_attribute(AttributeList *list, const Attribute *new_attribute);
-
-/**
  * @brief Allocate a zeroed attribute list on the kernel heap.
  *
  * The attributes start as AttributeIdUnused; fill them in place. The attribute_list_add_ functions

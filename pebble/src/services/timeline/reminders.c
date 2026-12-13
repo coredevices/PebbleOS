@@ -117,10 +117,6 @@ int reminders_init(void) {
   return reminders_update_timer();
 }
 
-int reminders_delete(ReminderId *reminder_id) {
-  return reminder_db_delete_item(reminder_id, true /* send_event */);
-}
-
 PBL_T_STATIC uint32_t prv_calculate_snooze_delay(TimelineItem *item) {
   time_t current_time_utc = pbl_realtime();
   time_t reminder_time_utc = item->header.timestamp;
