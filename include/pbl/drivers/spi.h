@@ -3,6 +3,7 @@
 
 #pragma once
 
+#include <stdbool.h>
 #include <stddef.h>
 #include <stdint.h>
 
@@ -45,6 +46,21 @@
  *
  * Calls return 0 or a negative errno: @c -EINVAL for an invalid transfer or one the controller
  * cannot issue, e.g. a buffer it cannot reach, and @c -ENODEV if the bus is not ready.
+ *
+ * A device whose chip select frames more than one sequence of transfers, or none, holds the bus:
+ * between pbl_spi_hold() and pbl_spi_release() it drives its chip select with pbl_spi_cs_set(), its
+ * transfers leave the chip select as it is, the controller stays powered, and no other device runs
+ * transfers. It may then also start transfers from its completion callbacks:
+ * @code{.c}
+ * ret = pbl_spi_hold(&s_fpga);
+ * pbl_spi_cs_set(&s_fpga, true);
+ * pbl_gpio_set(&s_reset, false); // configuration starts with the chip select asserted
+ * pbl_sleep_ms(1);
+ * ret = pbl_spi_write(&s_fpga, bitstream, len);
+ * pbl_spi_cs_set(&s_fpga, false);
+ * ret = pbl_spi_write(&s_fpga, zeros, sizeof(zeros)); // clocks with the chip select inactive
+ * pbl_spi_release(&s_fpga);
+ * @endcode
  * @{
  */
 
@@ -137,6 +153,33 @@ struct pbl_spi_dev {
  * @return 0 or a negative errno.
  */
 int pbl_spi_setup(const struct pbl_spi_dev *dev);
+
+/**
+ * @brief Take the bus for a device, until pbl_spi_release().
+ *
+ * Waits for the transfers of other devices to end.
+ *
+ * @param dev Device.
+ * @return 0 or a negative errno.
+ */
+int pbl_spi_hold(const struct pbl_spi_dev *dev);
+
+/**
+ * @brief Drive the chip select of a device holding its bus.
+ *
+ * @param dev Device.
+ * @param active Assert the chip select.
+ */
+void pbl_spi_cs_set(const struct pbl_spi_dev *dev, bool active);
+
+/**
+ * @brief Give back the bus a device holds, with its chip select inactive.
+ *
+ * Callable from the completion callback of the device's last transfer.
+ *
+ * @param dev Device.
+ */
+void pbl_spi_release(const struct pbl_spi_dev *dev);
 
 /**
  * @brief Run transfers with a device, returning once they have started.
