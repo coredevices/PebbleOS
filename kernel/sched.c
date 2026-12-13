@@ -122,6 +122,8 @@ int sched_block(struct pbl_waitq *wq, pbl_timeout_t timeout, unsigned int key) {
   struct pbl_thread *t = pbl_cur;
   PBL_ASSERTN(!arch_in_isr());
   PBL_ASSERTN(s_sched_lock == 0);
+  // Only an outermost lock lets the switch happen: nested, the lock returns the same key.
+  PBL_ASSERTN(key != arch_irq_lock());
 
   prv_ready_remove(t);
   t->backend.state = PBL_THREAD_BLOCKED;
