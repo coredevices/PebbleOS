@@ -1034,16 +1034,6 @@ bool activity_raw_sample_collection(bool enable, bool disable, bool *enabled, ui
                                     uint32_t *num_samples, uint32_t *seconds);
 
 /**
- * @brief Dump the minute data used for sleep base64-encoded with PBL_LOG.
- *
- * Used to extract it through a support request. Blocks on SysWorkq, so only callable from the
- * app or worker task.
- *
- * @return true on success, false on error.
- */
-bool activity_dump_sleep_log(void);
-
-/**
  * @brief Feed accelerometer samples, bypassing the accelerometer (test apps).
  *
  * Requires tracking started with activity_start_tracking() in test mode.

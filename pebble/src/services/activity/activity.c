@@ -1623,28 +1623,6 @@ bool activity_raw_sample_collection(bool enable, bool disable, bool *enabled, ui
 }
 
 // ------------------------------------------------------------------------------------------------
-// Get info on the sleep file
-static bool prv_dump_sleep_log_handler(ActivityBgRequest *req) {
-  return activity_algorithm_dump_minute_data_to_log();
-}
-
-bool activity_dump_sleep_log(void) {
-  if (!s_activity_initialized) {
-    return false;
-  }
-  ActivityBgRequest *req = pbl_zalloc(sizeof(*req));
-  if (!req) {
-    return false;
-  }
-  if (!prv_bg_request_run(req, prv_dump_sleep_log_handler, 30 /*timeout_sec*/)) {
-    return false;
-  }
-  const bool success = req->success;
-  pbl_free(req);
-  return success;
-}
-
-// ------------------------------------------------------------------------------------------------
 bool activity_test_feed_samples(AccelRawData *data, uint32_t num_samples) {
   if (!s_activity_initialized) {
     return false;

@@ -612,10 +612,6 @@ void activity_algorithm_minute_handler(time_t utc_sec, AlgMinuteRecord *record_o
   record_out->data.base.orientation = s_test_alg_state.orientation;
 }
 
-bool activity_algorithm_dump_minute_data_to_log(void) {
-  return false;
-}
-
 bool activity_algorithm_minute_file_info(bool compact_first, uint32_t *num_records,
                                          uint32_t *data_bytes, uint32_t *minutes) {
   *num_records = 0;

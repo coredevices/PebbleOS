@@ -337,15 +337,6 @@ bool activity_algorithm_get_minute_heart_rate(uint8_t *heart_rate_bpm, uint32_t 
                                               time_t utc_start);
 
 /**
- * @brief Dump the minute file base64-encoded with PBL_LOG.
- *
- * Used to extract it through a support request.
- *
- * @return true on success.
- */
-bool activity_algorithm_dump_minute_data_to_log(void);
-
-/**
  * @brief Get information on the minute file.
  *
  * @param compact_first If true, compact the file first.

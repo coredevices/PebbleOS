@@ -15,7 +15,6 @@
 #include <pbl/logging/logging.h>
 #include <pbl/settings/settings.h>
 #include <pbl/task_wdt/task_wdt.h>
-#include <pbl/util/base64.h>
 #include <pbl/util/math.h>
 #include <pbl/util/shared_cbuf.h>
 #include <pbl/util/units.h>
@@ -294,94 +293,6 @@ static bool prv_read_minute_file_record(struct pbl_settings_file *file,
   }
 
   return true;
-}
-
-// ----------------------------------------------------------------------------------------------
-// The callback we give to pbl_settings_each to send the minute data to the logs
-typedef struct {
-  uint32_t oldest_key;
-  uint32_t newest_key;
-
-  time_t oldest_valid_utc;
-  time_t newest_valid_utc;
-} AlgLogMinuteFileContext;
-
-static bool prv_log_minute_file_minutes_cb(struct pbl_settings_file *file,
-                                           struct pbl_settings_record *info, void *context_param) {
-  AlgLogMinuteFileContext *context = (AlgLogMinuteFileContext *)context_param;
-
-  AlgMinuteFileRecord chunk;
-  if (!prv_read_minute_file_record(file, info, context->oldest_key, context->newest_key, &chunk)) {
-    return true;
-  }
-
-  // if in the wrong time range, skip it
-  if (chunk.hdr.time_utc < (uint32_t)context->oldest_valid_utc ||
-      chunk.hdr.time_utc > (uint32_t)context->newest_valid_utc) {
-    PBL_LOG_DBG("Minute chunk time out of range, skipping it");
-    return true;
-  }
-
-  // We need to make it 33% bigger for base64 encoding (3 binary -> 4 characters)
-  // Enough for half the base64 encoded message
-  char base64_buf[sizeof(AlgMinuteFileRecord)];
-  uint32_t chunk_size = sizeof(AlgMinuteFileRecord) / 2;
-  uint8_t *binary_data = (uint8_t *)&chunk;
-
-  int32_t num_chars = pbl_base64_encode(base64_buf, sizeof(base64_buf), binary_data, chunk_size);
-  PBL_ASSERTN(num_chars + 1 < (int)sizeof(base64_buf));
-  // NOTE: we use pbl_log_sync instead of PBL_LOG because we don't want these messages
-  // hashed. Hashing them doesn't save any space and requires that you unhash before you can
-  // parse the data out of the logs.
-  pbl_log_sync(LOG_LEVEL_INFO, __FILE_NAME__, __LINE__, "SLP: %s", base64_buf);
-
-  num_chars = pbl_base64_encode(base64_buf, sizeof(base64_buf), binary_data + chunk_size,
-                                sizeof(AlgMinuteFileRecord) - chunk_size);
-  PBL_ASSERTN(num_chars + 1 < (int)sizeof(base64_buf));
-  pbl_log_sync(LOG_LEVEL_INFO, __FILE_NAME__, __LINE__, "SLP: %s", base64_buf);
-  return true;
-}
-
-// ----------------------------------------------------------------------------------------------
-// Log minute data to PBL_LOG
-// @param earliest_wake_time ignore any sleep cycles that end before this time.
-bool activity_algorithm_dump_minute_data_to_log(void) {
-  if (!prv_lock()) {
-    return false;
-  }
-
-  bool success = false;
-  struct pbl_settings_file *file = nullptr;
-
-  // Open the minute data file
-  file = prv_minute_data_file_open();
-  if (!file) {
-    goto exit;
-  }
-
-  // Figure out the oldest and newest possible time stamp for chunks that go into these buffers
-  time_t now = pbl_realtime();
-  const time_t k_oldest_valid_utc = now - ALG_SLEEP_HISTORY_HOURS_FOR_TODAY * PBL_SEC_PER_HOUR;
-  const time_t k_newest_valid_utc = now;
-
-  AlgLogMinuteFileContext context = (AlgLogMinuteFileContext){
-    .oldest_key = prv_minute_file_get_settings_key(k_oldest_valid_utc) - 1,
-    .newest_key = prv_minute_file_get_settings_key(k_newest_valid_utc) + 1,
-    .oldest_valid_utc = k_oldest_valid_utc,
-    .newest_valid_utc = k_newest_valid_utc,
-  };
-
-  // Feed in the saved data, reading chunks out of the saved minute data and compressing
-  // it into algorithm sleep minute structures.
-  pbl_settings_each(file, prv_log_minute_file_minutes_cb, &context);
-  success = true;
-
-exit:
-  if (file) {
-    prv_minute_data_file_close(file);
-  }
-  prv_unlock();
-  return success;
 }
 
 // ----------------------------------------------------------------------------------------------
