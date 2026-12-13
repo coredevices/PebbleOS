@@ -351,9 +351,11 @@ typedef struct PBL_PACKED { // 7 bytes
   void *event_queue;
 } PebbleSubscriptionEvent;
 
-typedef struct PBL_PACKED { // 2 bytes
+typedef struct PBL_PACKED { // 3 bytes
   bool gracefully;
   PebbleTask task;
+  //! See process_manager_get_generation()
+  uint8_t generation;
 } PebbleKillEvent;
 
 typedef struct PBL_PACKED { // 1 byte

@@ -53,6 +53,8 @@ static struct pbl_process_manager__deinit_timer s_worker_deinit_timer = {
   .task = PebbleTask_Worker,
 };
 
+static uint8_t s_last_generation;
+
 // -------------------------------------------------------------------------------------------
 static ProcessContext *prv_get_context_for_task(PebbleTask task) {
   if (task == PebbleTask_App) {
@@ -111,6 +113,11 @@ static void prv_deinit_timer_fn(struct pbl_work *work) {
   struct pbl_process_manager__deinit_timer *timer =
       PBL_CONTAINER_OF(work, struct pbl_process_manager__deinit_timer, work.work);
 
+  // Once safe to kill, the process has posted its own kill
+  if (prv_get_context_for_task(timer->task)->safe_to_kill) {
+    return;
+  }
+
   timer->fn(timer->task);
 }
 
@@ -147,18 +154,19 @@ void process_manager_init(void) {
 
 // -----------------------------------------------------------------------------------------------------------
 void process_manager_put_kill_process_event(PebbleTask task, bool gracefully) {
+  ProcessContext *context = prv_get_context_for_task(task);
   PebbleEvent event = {
     .type = PEBBLE_PROCESS_KILL_EVENT,
     .kill = {
       .gracefully = gracefully,
       .task = task,
+      .generation = context->generation,
     },
   };
 
   // When we have decided to exit the app,
   // it doesn't need to process any queued accel data
   // or other services before exiting, so clear the to_process_event_queue
-  ProcessContext *context = prv_get_context_for_task(task);
   if (context->to_process_event_queue) {
     event_queue_cleanup_and_reset(context->to_process_event_queue);
   }
@@ -189,6 +197,8 @@ void process_manager_init_context(ProcessContext *context, const PebbleProcessMd
   context->safe_to_kill = true;
   context->closing_state = ProcessRunState_Running;
   context->kill_requested = false;
+  context->exited = false;
+  context->generation = ++s_last_generation;
   context->args = args;
   context->user_data = 0;
 
@@ -544,6 +554,7 @@ bool process_manager_make_process_safe_to_kill(PebbleTask task, bool gracefully)
   }
 
   // Let the task manager know we're done cleaning up.
+  context->exited = true;
   context->safe_to_kill = true;
 
   // Tell the task manager that we want to be killed. This may be redundant if we're responding to a
@@ -617,6 +628,9 @@ void process_manager_process_cleanup(PebbleTask task) {
 
   PBL_LOG_DBG("%s is getting cleaned up", pebble_task_get_name(task));
 
+  // A deinit timeout must not post a kill once the next process may be running
+  pbl_delayed_work_cancel_sync(&prv_get_deinit_timer(task)->work);
+
   // Shutdown services that may be running. Do this before we destroy the task and clear the queue
   // just in case other services are still in flight.
   accel_service_cleanup_task_session(task);
@@ -644,8 +658,6 @@ void process_manager_process_cleanup(PebbleTask task) {
   // Unregister the task
   pebble_task_unregister(task);
 
-  pbl_delayed_work_cancel(&prv_get_deinit_timer(task)->work);
-
   if (context->task_handle) {
     pbl_thread_abort(context->task_handle);
     context->task_handle = nullptr;
@@ -665,7 +677,7 @@ void process_manager_process_cleanup(PebbleTask task) {
 }
 
 // -----------------------------------------------------------------------------------------------------------
-void process_manager_close_process(PebbleTask task, bool gracefully) {
+static void prv_close_process(PebbleTask task, bool gracefully) {
   if (task == PebbleTask_App) {
     // This will tell the app manager to switch to the last registered app.
     app_manager_close_current_app(gracefully);
@@ -676,6 +688,22 @@ void process_manager_close_process(PebbleTask task, bool gracefully) {
   } else {
     pbl_panic();
   }
+}
+
+void process_manager_handle_kill_event(const PebbleKillEvent *kill) {
+  ProcessContext *context = prv_get_context_for_task(kill->task);
+
+  if (kill->generation != context->generation) {
+    PBL_LOG_DBG("Dropped a kill for an earlier %s", pebble_task_get_name(kill->task));
+    return;
+  }
+
+  // A deinit timeout may race with a clean exit and replace its kill
+  prv_close_process(kill->task, kill->gracefully || context->exited);
+}
+
+uint8_t process_manager_get_generation(PebbleTask task) {
+  return prv_get_context_for_task(task)->generation;
 }
 
 // ----------------------------------------------------------------------------------------------

@@ -632,3 +632,39 @@ PBL_TEST(app_manager, override_next_app_with_watchface_using_action_performed_ex
   }));
   pbl_test_assert_eq(app_exit_reason_get(), default_exit_reason);
 }
+
+// A kill posted for an app that has since been replaced doesn't close the new one
+PBL_TEST(app_manager, kill_for_an_earlier_app_is_dropped) {
+  test_app_manager__start_first();
+  const uint8_t first_generation = process_manager_get_generation(PebbleTask_App);
+
+  app_manager_get_task_context()->safe_to_kill = true;
+  app_manager_launch_new_app(&(AppLaunchConfig){
+    .md = &s_third_party_app.common,
+  });
+  pbl_test_assert(app_manager_get_current_app_md() == (PebbleProcessMd *)&s_third_party_app);
+
+  app_manager_get_task_context()->safe_to_kill = true;
+  process_manager_handle_kill_event(&(PebbleKillEvent){
+    .task = PebbleTask_App,
+    .generation = first_generation,
+  });
+
+  pbl_test_assert(app_manager_get_current_app_md() == (PebbleProcessMd *)&s_third_party_app);
+  pbl_test_assert_eq(watchface_launch_default_fake.call_count, 0);
+}
+
+// A deinit timeout that replaces the kill of a clean exit doesn't turn it into a crash
+PBL_TEST(app_manager, timeout_after_a_clean_exit_is_not_a_crash) {
+  test_app_manager__start_third_party();
+
+  app_manager_get_task_context()->exited = true;
+  app_manager_get_task_context()->safe_to_kill = true;
+  process_manager_handle_kill_event(&(PebbleKillEvent){
+    .task = PebbleTask_App,
+    .generation = process_manager_get_generation(PebbleTask_App),
+  });
+
+  pbl_test_assert(app_manager_get_current_app_md() != (PebbleProcessMd *)&s_third_party_app);
+  pbl_test_assert_eq(watchface_launch_default_fake.call_count, 0);
+}

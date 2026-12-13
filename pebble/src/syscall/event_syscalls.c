@@ -9,6 +9,7 @@
 
 #include <pebble/core/system_applib_state.h>
 #include <pebble/process_management/app_manager.h>
+#include <pebble/process_management/process_manager.h>
 #include <pebble/process_management/process_regions.h>
 #include <pebble/process_management/worker_manager.h>
 #include <pebble/process_state/app_state/app_state.h>
@@ -78,6 +79,10 @@ PBL_SYSCALL(void, sys_send_pebble_event_to_kernel, (IN, PebbleEvent *, event)) {
       PBL_LOG_ERR("Rejecting event type %u from unprivileged caller", event->type);
       pbl_syscall_fail();
     }
+  }
+
+  if (event->type == PEBBLE_PROCESS_KILL_EVENT) {
+    event->kill.generation = process_manager_get_generation(event->kill.task);
   }
 
   if (task == PebbleTask_App || task == PebbleTask_Worker) {
