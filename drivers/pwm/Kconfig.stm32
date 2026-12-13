@@ -1,0 +1,12 @@
+# SPDX-FileCopyrightText: 2026 Core Devices LLC
+# SPDX-License-Identifier: Apache-2.0
+
+config PWM_STM32
+    bool "ST STM32 TIM"
+    default y
+    depends on DT_HAS_ST_STM32_PWM_ENABLED
+    select CLK
+    select PINCTRL
+    help
+      Support for PWM outputs of the ST STM32 general-purpose and advanced
+      timers.
