@@ -34,8 +34,6 @@
 #include <pebble/shell/shell_event_loop.h>
 #include <pebble/ui/modals/modal_manager.h>
 
-extern void shell_prefs_init(void);
-
 // Force-compact every growable settings DB on first boot after upgrade.
 // Pre-growable-files devices keep their original full-size settings file allocation forever
 // otherwise, which on devices with many installed apps shows up as launcher scroll lag.

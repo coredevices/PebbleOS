@@ -13,10 +13,9 @@
 #include <pebble/services/app_outbox_service.h>
 #include <pebble/services/compositor/compositor.h>
 #include <pebble/shell/prefs.h>
+#include <pebble/shell/prefs_private.h>
 #include <pebble/shell/sdk/watchface.h>
 #include <pebble/shell/shell_event_loop.h>
-
-extern void shell_prefs_init(void);
 
 void shell_event_loop_init(void) {
   shell_prefs_init();

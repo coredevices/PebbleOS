@@ -16,6 +16,9 @@
 #define PREF_KEY_DEFAULT_WATCHFACE      "watchface"
 #define PREF_KEY_LEGACY_APP_RENDER_MODE "legacyAppRenderMode"
 
+//! Load the preferences from the backing store.
+void shell_prefs_init(void);
+
 //! Update the backing store for the given preference.
 //! @param[in] key the preference's name, as defined in prefs.c
 //! @param[in] key_len the length of key
