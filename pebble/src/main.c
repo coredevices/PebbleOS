@@ -123,6 +123,8 @@ static void prv_sys_workq_init(void) {
 }
 
 int main(void) {
+  int ret;
+
   pebble_task_register(PebbleTask_Main, pbl_thread_current());
   process_regions_thread_init();
 
@@ -170,7 +172,10 @@ int main(void) {
 
   debug_init(s_reset_causes);
 
-  services_early_init();
+  ret = services_early_init();
+  if (ret != 0) {
+    pbl_panic("early services init failed %d", ret);
+  }
 
   debug_print_last_launched_app();
 

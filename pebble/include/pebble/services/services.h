@@ -12,8 +12,12 @@
  * @{
  */
 
-/** @brief Initialize the services the kernel depends on. */
-void services_early_init(void);
+/**
+ * @brief Initialize the services the kernel depends on.
+ *
+ * @return 0, or the error of the service that failed.
+ */
+int services_early_init(void);
 
 /** @brief Initialize all services. */
 void services_init(void);

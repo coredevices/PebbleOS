@@ -12,8 +12,12 @@
  * @{
  */
 
-/** @brief Early initialization the kernel depends on: initializes the filesystem. */
-void services_normal_early_init(void);
+/**
+ * @brief Early initialization the kernel depends on: initializes the filesystem.
+ *
+ * @return 0, or the error mounting the filesystem.
+ */
+int services_normal_early_init(void);
 
 /** @brief Initialize the normal firmware services. */
 void services_normal_init(void);

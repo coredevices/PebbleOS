@@ -5,7 +5,6 @@
 
 #include <pbl/fs/fs.h>
 #include <pbl/fs/pfs.h>
-#include <pbl/kernel/assert.h>
 #include <pbl/kernel/time.h>
 
 #include <pebble/applib/event_service_client.h>
@@ -83,10 +82,10 @@ static bool prv_is_time_valid_for_activity_init(void) {
   return pbl_realtime() >= MIN_VALID_TIME_TIMESTAMP;
 }
 
-void services_normal_early_init(void) {
+int services_normal_early_init(void) {
   static struct pbl_fs_mount s_pfs_mount = {.mnt_point = "/", .ops = &pbl_fs_pfs_ops};
-  int ret = pbl_fs_mount(&s_pfs_mount);
-  PBL_ASSERTN(ret == 0);
+
+  return pbl_fs_mount(&s_pfs_mount);
 }
 
 void services_normal_init(void) {

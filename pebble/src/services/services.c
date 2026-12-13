@@ -10,9 +10,11 @@
 #include <pebble/services/services_common.h>
 #include <pebble/services/services_normal.h>
 
-void services_early_init(void) {
+int services_early_init(void) {
 #ifdef CONFIG_SERVICE_SERVICES_NORMAL
-  services_normal_early_init();
+  return services_normal_early_init();
+#else
+  return 0;
 #endif
 }
 
