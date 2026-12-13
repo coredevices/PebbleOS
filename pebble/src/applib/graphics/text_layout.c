@@ -1354,7 +1354,8 @@ static inline void prv_walk_lines_down(Iterator *const line_iter, TextLayout *co
     }
 
     // Shouldn't have rendered the line if there was insufficient space
-    PBL_ASSERTN(iter_next(line_iter));
+    const bool advanced = iter_next(line_iter);
+    PBL_ASSERTN(advanced);
   }
 }
 
