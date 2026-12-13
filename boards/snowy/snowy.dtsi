@@ -75,6 +75,27 @@
 	scl-gpios = <&gpiob 6 (GPIO_ACTIVE_HIGH | GPIO_OPEN_DRAIN)>;
 	sda-gpios = <&gpiob 9 (GPIO_ACTIVE_HIGH | GPIO_OPEN_DRAIN)>;
 	status = "okay";
+
+	pmic: pmic@28 {
+		compatible = "maxim,max14690";
+		reg = <0x28>;
+		interrupt-parent = <&gpiog>;
+		interrupts = <7 IRQ_TYPE_EDGE_FALLING>;
+
+		regulators {
+			// The display FPGA and the display logic
+			vdd_3v2: ldo2 {
+				regulator-name = "vdd-3v2";
+				regulator-enable-ramp-delay = <3000>;
+			};
+
+			// The microphone, switched from the 1.8 V buck
+			vdd_1v8_sw: ldo3 {
+				regulator-name = "vdd-1v8-sw";
+				regulator-enable-ramp-delay = <3000>;
+			};
+		};
+	};
 };
 
 // The RTC, also the system timer, which keeps running in Stop mode
