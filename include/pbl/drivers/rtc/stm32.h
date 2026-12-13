@@ -3,11 +3,15 @@
 
 #pragma once
 
+#include <stdatomic.h>
+#include <stdbool.h>
 #include <stdint.h>
 
 #include <pbl/drivers/clk.h>
 #include <pbl/drivers/intc.h>
 #include <pbl/drivers/rtc/driver.h>
+#include <pbl/drivers/timer/driver.h>
+#include <pbl/util/bits.h>
 
 /**
  * @defgroup drivers_rtc_stm32 STM32 RTC
@@ -23,6 +27,18 @@ struct pbl_rtc_stm32_state {
   pbl_rtc_alarm_callback_t alarm_cb;
   /** Data passed to @ref alarm_cb. */
   void *alarm_user_data;
+#ifdef CONFIG_RTC_STM32_TIMER
+  /** Synchronous prescaler: the timer counts at its value plus one. */
+  uint32_t prediv_s;
+  /** Taken from the calendar count, for the clock source. */
+  uint32_t cs_offset;
+  /** Clock event device, and the event programmed: from a count, a number of counts on. */
+  const struct pbl_clockevent *ce;
+  uint32_t ev_start;
+  uint32_t ev_delta;
+  bool ev_forced;
+  atomic_bool ev_armed;
+#endif
 };
 
 /** @brief STM32 RTC. */
@@ -80,5 +96,52 @@ int pbl_rtc_stm32_init(const struct pbl_device *dev);
     .rtc = PBL_RTC_INIT(sym, _name, pbl_rtc_stm32_init, nullptr, &pbl_rtc_stm32_ops),           \
     .base = (_base), .pclk = PBL_CLK_NONE, .clk = _clk, .irq = _irq, .state = &sym##_rtc_state, \
   }
+
+#ifdef CONFIG_RTC_STM32_TIMER
+/** @cond INTERNAL_HIDDEN */
+struct pbl_rtc_stm32_cs {
+  struct pbl_clocksource cs;
+  const struct pbl_rtc_stm32 *rtc;
+};
+
+struct pbl_rtc_stm32_ce {
+  struct pbl_clockevent ce;
+  const struct pbl_rtc_stm32 *rtc;
+};
+
+extern const struct pbl_clocksource_ops pbl_rtc_stm32_cs_ops;
+extern const struct pbl_clockevent_ops pbl_rtc_stm32_ce_ops;
+int pbl_rtc_stm32_cs_init(const struct pbl_device *dev);
+int pbl_rtc_stm32_ce_init(const struct pbl_device *dev);
+
+#define PBL_RTC_STM32__MIN_DELTA 2U
+#define PBL_RTC_STM32__MAX_DELTA (PBL_BIT(31) - 1U)
+/** @endcond */
+
+/**
+ * @brief Define the clock source and clock event device of an RTC defined with
+ * PBL_RTC_STM32_DEFINE() or PBL_RTC_STM32F4_DEFINE().
+ *
+ * They are @c sym_cs and @c sym_ce. The calendar counts the clock source, at the rate of the
+ * sub-second counter, and alarm A raises the clock events; both keep running in Stop.
+ *
+ * @param sym Symbol of the RTC.
+ * @param _name Name.
+ */
+#define PBL_RTC_STM32_TIMER_DEFINE(sym, _name)                                              \
+  PBL_DEVICE_STATE_DEFINE(sym##_cs);                                                        \
+  PBL_DEVICE_INSTANCE(sym##_cs, struct pbl_rtc_stm32_cs, struct pbl_clocksource, cs){       \
+    .cs = PBL_CLOCKSOURCE_INIT(sym##_cs, _name, pbl_rtc_stm32_cs_init, &sym##_inst.rtc.dev, \
+                               &pbl_rtc_stm32_cs_ops, 32U),                                 \
+    .rtc = &sym##_inst,                                                                     \
+  };                                                                                        \
+  PBL_DEVICE_STATE_DEFINE(sym##_ce);                                                        \
+  PBL_DEVICE_INSTANCE(sym##_ce, struct pbl_rtc_stm32_ce, struct pbl_clockevent, ce) {       \
+    .ce = PBL_CLOCKEVENT_INIT(sym##_ce, _name, pbl_rtc_stm32_ce_init, &sym##_inst.rtc.dev,  \
+                              &pbl_rtc_stm32_ce_ops, PBL_RTC_STM32__MIN_DELTA,              \
+                              PBL_RTC_STM32__MAX_DELTA),                                    \
+    .rtc = &sym##_inst,                                                                     \
+  }
+#endif
 
 /** @} */
