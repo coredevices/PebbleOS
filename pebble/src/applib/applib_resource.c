@@ -44,7 +44,6 @@ static void *prv_mmap_or_load(ResAppNum app_num, uint32_t resource_id, size_t of
   uint8_t *result = nullptr;
 
   if (mapped_data) {
-    applib_resource_track_mmapped(mapped_data);
     result = (uint8_t *)(mapped_data + offset);
   } else {
     // Over-allocate by 7 bytes so that clients of this API can align the data
@@ -70,27 +69,15 @@ void *applib_resource_mmap_or_load_try(ResAppNum app_num, uint32_t resource_id, 
   return prv_mmap_or_load(app_num, resource_id, offset, num_bytes, used_aligned, true);
 }
 
-void applib_resource_munmap_or_free(void *bytes) {
-  if (!applib_resource_munmap(bytes)) {
-    applib_free(bytes);
-  }
-}
-
 // Mmapped resources are direct pointers into never-freed flash: nothing to
 // refcount or release, callers must just not free() them.
-static bool prv_resource_is_mmapped(const void *bytes) {
+bool applib_resource_is_mmapped(const void *bytes) {
   return resource_storage_builtin_bytes_are_readonly(bytes) ||
          resource_storage_flash_bytes_are_readonly(bytes);
 }
 
-bool applib_resource_track_mmapped(const void *bytes) {
-  return prv_resource_is_mmapped(bytes);
-}
-
-bool applib_resource_is_mmapped(const void *bytes) {
-  return prv_resource_is_mmapped(bytes);
-}
-
-bool applib_resource_munmap(const void *bytes) {
-  return prv_resource_is_mmapped(bytes);
+void applib_resource_munmap_or_free(void *bytes) {
+  if (!applib_resource_is_mmapped(bytes)) {
+    applib_free(bytes);
+  }
 }

@@ -5,19 +5,7 @@
 
 #include <pebble/applib/applib_resource_private.h>
 
-bool applib_resource_track_mmapped(const void *bytes) {
-  return false;
-}
-
 bool applib_resource_is_mmapped(const void *bytes) {
-  return false;
-}
-
-bool applib_resource_munmap(const void *bytes) {
-  return false;
-}
-
-bool applib_resource_munmap_all() {
   return false;
 }
 
