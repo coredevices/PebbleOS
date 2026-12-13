@@ -1,12 +1,11 @@
 /* SPDX-FileCopyrightText: 2025 Elad Dvash */
 /* SPDX-License-Identifier: Apache-2.0 */
 
-#include "backlight_state.h"
-
 #include <pbl/i18n/i18n.h>
 
 #include <pebble/applib/app.h>
 #include <pebble/applib/ui/action_toggle.h>
+#include <pebble/process_management/app_manager.h>
 #include <pebble/services/light.h>
 #include <pebble/shell/prefs.h>
 
@@ -47,7 +46,9 @@ const PebbleProcessMd *backlight_state_toggle_get_app_info(void) {
     .common =
         {
           .main_func = &prv_main,
-          .uuid = BACKLIGHT_STATE_TOGGLE_UUID,
+          .uuid =
+              {0xd0, 0xf1, 0x2e, 0x6c, 0x97, 0xeb, 0x22, 0x87, 0xa2, 0xf5, 0x11, 0x5d, 0xfa, 0xA1,
+               0xd1, 0x68},
           .visibility = ProcessVisibilityQuickLaunch,
         },
     /// The Quick Launch action that toggles the backlight.

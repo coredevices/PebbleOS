@@ -1,12 +1,11 @@
 /* SPDX-FileCopyrightText: 2024 Google LLC */
 /* SPDX-License-Identifier: Apache-2.0 */
 
-#include "airplane_mode.h"
-
 #include <pbl/i18n/i18n.h>
 
 #include <pebble/applib/app.h>
 #include <pebble/applib/ui/action_toggle.h>
+#include <pebble/process_management/app_manager.h>
 #include <pebble/services/bluetooth/bluetooth_ctl.h>
 
 static bool prv_get_state(void *context) {
@@ -47,7 +46,9 @@ const PebbleProcessMd *airplane_mode_toggle_get_app_info(void) {
     .common =
         {
           .main_func = &prv_main,
-          .uuid = AIRPLANE_MODE_TOGGLE_UUID,
+          .uuid =
+              {0x88, 0xc2, 0x8c, 0x12, 0x7f, 0x81, 0x42, 0xdb, 0xaa, 0xa6, 0x14, 0xcc, 0xef, 0x6f,
+               0x27, 0xe5},
           .visibility = ProcessVisibilityQuickLaunch,
         },
     /// The Quick Launch action that toggles Airplane Mode.
