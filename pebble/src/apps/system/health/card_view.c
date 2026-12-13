@@ -416,6 +416,9 @@ void health_card_view_destroy(HealthCardView *health_card_view) {
   event_service_client_unsubscribe(&health_card_view->dark_mode_event_info);
   // destroy cards
   health_activity_summary_card_destroy(health_card_view->card_layers[Card_ActivitySummary]);
+#ifdef CONFIG_SERVICE_HRM
+  health_hr_summary_card_destroy(health_card_view->card_layers[Card_HrSummary]);
+#endif
   health_sleep_summary_card_destroy(health_card_view->card_layers[Card_SleepSummary]);
   // destroy self
   window_deinit(&health_card_view->window);
