@@ -16,8 +16,6 @@
 
 void mfg_info_get_serialnumber(char *serial_number, size_t serial_number_size);
 
-void mfg_info_get_pcba_serialnumber(char *serial_number, size_t serial_number_size);
-
 void mfg_info_get_hw_version(char *serial_number, size_t serial_number_size);
 
 //! @addtogroup Foundation
@@ -55,25 +53,6 @@ void mfg_info_set_model(const char *model);
 //! Set or update any constant data that needs to be written at manufacturing
 //! time but which is not customized to the individual unit.
 void mfg_info_update_constant_data(void);
-
-typedef enum {
-  MfgTest_Vibe,
-  MfgTest_Display,
-  MfgTest_Buttons,
-  MfgTest_ALS,
-
-  MfgTestCount
-} MfgTest;
-
-//! Record the pass / fail state of the given test.
-void mfg_info_write_test_result(MfgTest test, bool pass);
-
-//! Get the pass / fail state of the given test.
-bool mfg_info_get_test_result(MfgTest test);
-
-void mfg_info_write_als_result(uint32_t reading);
-
-uint32_t mfg_info_get_als_result(void);
 
 //! Value returned by mfg_info_get_vibe_cali() when the unit has not been
 //! calibrated.

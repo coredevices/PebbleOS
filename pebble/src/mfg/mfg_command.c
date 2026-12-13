@@ -1,8 +1,6 @@
 /* SPDX-FileCopyrightText: 2024 Google LLC */
 /* SPDX-License-Identifier: Apache-2.0 */
 
-#include "mfg_command.h"
-
 #if defined(CONFIG_SHELL) && defined(CONFIG_MFG_MODE)
 #include <errno.h>
 #include <inttypes.h>

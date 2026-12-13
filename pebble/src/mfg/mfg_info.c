@@ -21,18 +21,10 @@ void mfg_info_get_serialnumber(char *serial_number, size_t serial_number_size) {
   }
 }
 
-void mfg_info_get_pcba_serialnumber(char *pcba_serial_number, size_t pcba_serial_number_size) {
-  strncpy(pcba_serial_number, mfg_get_pcba_serial_number(), pcba_serial_number_size);
-  if (pcba_serial_number_size > MFG_PCBA_SERIAL_NUMBER_SIZE) {
-    // same assumption as in mfg_info_get_pcba_serialnumber
-    pcba_serial_number[MFG_PCBA_SERIAL_NUMBER_SIZE] = '\0';
-  }
-}
-
 void mfg_info_get_hw_version(char *hw_version, size_t hw_version_size) {
   strncpy(hw_version, mfg_get_hw_version(), hw_version_size);
   if (hw_version_size > MFG_HW_VERSION_SIZE) {
-    // same assumption as in mfg_info_get_pcba_serialnumber
+    // same assumption as in mfg_info_get_serialnumber
     hw_version[MFG_HW_VERSION_SIZE] = '\0';
   }
 }
