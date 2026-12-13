@@ -9,7 +9,7 @@
 #include <applib/applib_malloc.auto.h>
 #include <pebble/applib/app_logging.h>
 #include <pebble/applib/graphics/gbitmap_png.h>
-#include <pebble/applib/graphics/gbitmap_sequence.h>
+#include <pebble/graphics/animation/gbitmap_sequence.h>
 #include <pebble/graphics/draw/raw_image.h>
 #include <pebble/syscall/syscall.h>
 

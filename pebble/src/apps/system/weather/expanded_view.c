@@ -20,11 +20,11 @@
 
 #include <pebble/applib/app_timer.h>
 #include <pebble/applib/graphics/gdraw_command_image.h>
-#include <pebble/applib/graphics/gdraw_command_transforms.h>
-#include <pebble/applib/ui/animation.h>
-#include <pebble/applib/ui/animation_interpolate.h>
 #include <pebble/applib/ui/content_indicator.h> // DOWN arrow on round
-#include <pebble/applib/ui/property_animation.h>
+#include <pebble/graphics/animation/animation.h>
+#include <pebble/graphics/animation/animation_interpolate.h>
+#include <pebble/graphics/animation/gdraw_command_transforms.h>
+#include <pebble/graphics/animation/property_animation.h>
 #include <pebble/shell/prefs.h>
 
 // The sunset card, reached by UP from the forecast: three outlined cards (see prv_draw_cards)

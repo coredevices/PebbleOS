@@ -14,8 +14,6 @@
 #include <pebble/applib/app_timer.h>
 #include <pebble/applib/event_service_client.h>
 #include <pebble/applib/ui/action_bar_layer.h>
-#include <pebble/applib/ui/animation.h>
-#include <pebble/applib/ui/animation_interpolate.h>
 #include <pebble/applib/ui/app_window_stack.h>
 #include <pebble/applib/ui/dialogs/bt_conn_dialog.h>
 #include <pebble/applib/ui/dialogs/dialog.h>
@@ -35,6 +33,8 @@
 #include <pebble/applib/voice/transcription_dialog.h>
 #include <pebble/applib/voice/voice_window.h>
 #include <pebble/applib/voice/voice_window_private.h>
+#include <pebble/graphics/animation/animation.h>
+#include <pebble/graphics/animation/animation_interpolate.h>
 #include <pebble/graphics/fonts/fonts.h>
 #include <pebble/graphics/text/text_render.h>
 #include <pebble/process_state/app_state/app_state.h>

@@ -12,7 +12,7 @@
 #include <pbl/i18n/i18n.h>
 #include <pbl/kernel/compiler.h>
 
-#include <pebble/applib/graphics/gdraw_command_transforms.h>
+#include <pebble/graphics/animation/gdraw_command_transforms.h>
 #include <pebble/shell/prefs.h>
 
 #define WEATHER_APP_LAYOUT_TOP_PADDING PBL_IF_RECT_ELSE(4, 0)

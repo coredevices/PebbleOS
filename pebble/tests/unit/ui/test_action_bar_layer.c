@@ -7,10 +7,10 @@
 #include <pebble/applib/graphics/gtypes.h>
 #include <pebble/applib/ui/action_bar_layer.h>
 #include <pebble/applib/ui/action_bar_layer_private.h>
-#include <pebble/applib/ui/animation.h>
-#include <pebble/applib/ui/animation_timing.h>
 #include <pebble/applib/ui/window.h>
 #include <pebble/core/pebble_tasks.h>
+#include <pebble/graphics/animation/animation.h>
+#include <pebble/graphics/animation/animation_timing.h>
 #include <pebble/process_management/pebble_process_md.h>
 #include <stubs_app_state.h>
 #include <stubs_compiled_with_legacy2_sdk.h>

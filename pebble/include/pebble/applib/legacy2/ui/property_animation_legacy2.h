@@ -4,7 +4,7 @@
 #pragma once
 #include <pebble/applib/graphics/gtypes.h>
 #include <pebble/applib/legacy2/ui/animation_legacy2.h>
-#include <pebble/applib/ui/property_animation.h>
+#include <pebble/graphics/animation/property_animation.h>
 
 //////////////////////
 // Legacy2 Property Animations

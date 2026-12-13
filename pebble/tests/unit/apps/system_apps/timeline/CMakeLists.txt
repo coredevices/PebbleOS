@@ -16,10 +16,10 @@ pebble_unit_test(test_timeline_list_view
     tests/unit/support/fakes/fake_rtc.c
     pebble/tests/unit/support/fakes/fake_tz_storage.c
     pebble/tests/unit/support/stubs/stubs_animation.c
-    pebble/src/applib/graphics/gdraw_command_transforms.c
+    pebble/src/subsys/graphics/animation/gdraw_command_transforms.c
     pebble/src/subsys/graphics/draw/gpath_builder.c
     pebble/src/applib/ui/action_button.c
-    pebble/src/applib/ui/animation_interpolate.c
+    pebble/src/subsys/graphics/animation/animation_interpolate.c
     pebble/src/applib/ui/content_indicator.c
     pebble/src/applib/ui/kino/kino_layer.c
     pebble/src/applib/ui/kino/kino_player.c
@@ -76,10 +76,10 @@ pebble_unit_test(test_timeline_no_events
     tests/unit/support/fakes/fake_rtc.c
     pebble/tests/unit/support/fakes/fake_tz_storage.c
     pebble/tests/unit/support/stubs/stubs_animation.c
-    pebble/src/applib/graphics/gdraw_command_transforms.c
+    pebble/src/subsys/graphics/animation/gdraw_command_transforms.c
     pebble/src/subsys/graphics/draw/gpath_builder.c
     pebble/src/applib/ui/action_button.c
-    pebble/src/applib/ui/animation_interpolate.c
+    pebble/src/subsys/graphics/animation/animation_interpolate.c
     pebble/src/applib/ui/content_indicator.c
     pebble/src/applib/ui/kino/kino_layer.c
     pebble/src/applib/ui/kino/kino_player.c

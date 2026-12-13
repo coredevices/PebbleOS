@@ -6,7 +6,7 @@
 
 #include <pbl/util/list.h>
 
-#include <pebble/applib/ui/animation.h>
+#include <pebble/graphics/animation/animation.h>
 
 //! @file animation.h
 //! @addtogroup UI

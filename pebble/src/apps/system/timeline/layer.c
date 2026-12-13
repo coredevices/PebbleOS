@@ -19,11 +19,11 @@
 #include <pebble/applib/ui/action_bar_layer.h>
 #include <pebble/applib/ui/action_bar_layer_private.h>
 #include <pebble/applib/ui/kino/kino_layer.h>
-#include <pebble/applib/ui/property_animation.h>
 #include <pebble/applib/ui/window.h>
 #include <pebble/apps/system/timeline/animations.h>
 #include <pebble/apps/system/timeline/layer.h>
 #include <pebble/apps/system/timeline/model.h>
+#include <pebble/graphics/animation/property_animation.h>
 #include <pebble/graphics/draw/gpath.h>
 #include <pebble/graphics/fonts/fonts.h>
 #include <pebble/popups/timeline/peek_animations.h>

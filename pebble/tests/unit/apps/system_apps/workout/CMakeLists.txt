@@ -18,7 +18,7 @@ pebble_unit_test(test_workout_summary
     pebble/tests/unit/support/stubs/stubs_animation.c
     pebble/tests/unit/support/stubs/stubs_system_theme.c
     pebble/src/subsys/graphics/draw/gpath_builder.c
-    pebble/src/applib/ui/animation_interpolate.c
+    pebble/src/subsys/graphics/animation/animation_interpolate.c
     pebble/src/applib/ui/content_indicator.c
     pebble/src/applib/ui/dialogs/dialog.c
     pebble/src/applib/ui/dialogs/dialog_private.c
@@ -27,7 +27,7 @@ pebble_unit_test(test_workout_summary
     pebble/src/applib/ui/kino/kino_reel/transform.c
     pebble/src/applib/ui/kino/kino_reel/scale_segmented.c
     pebble/src/applib/ui/kino/kino_reel/unfold.c
-    pebble/src/applib/graphics/gdraw_command_transforms.c
+    pebble/src/subsys/graphics/animation/gdraw_command_transforms.c
     pebble/src/applib/ui/kino/kino_reel_custom.c
     pebble/src/applib/ui/shadows.c
     pebble/src/applib/ui/window.c
@@ -68,7 +68,7 @@ set(workout_active_args
     pebble/tests/unit/support/stubs/stubs_animation.c
     pebble/tests/unit/support/stubs/stubs_system_theme.c
     pebble/src/subsys/graphics/draw/gpath_builder.c
-    pebble/src/applib/ui/animation_interpolate.c
+    pebble/src/subsys/graphics/animation/animation_interpolate.c
     pebble/src/applib/ui/content_indicator.c
     pebble/src/applib/ui/dialogs/dialog.c
     pebble/src/applib/ui/dialogs/dialog_private.c
@@ -90,7 +90,7 @@ set(workout_active_args
     pebble/src/apps/system/workout/dialog.c
     pebble/src/apps/system/workout/active.c
     pebble/src/apps/system/workout/style.c
-    pebble/src/applib/graphics/gdraw_command_transforms.c
+    pebble/src/subsys/graphics/animation/gdraw_command_transforms.c
     pebble/src/applib/pbl_std/strftime.c
     pebble/src/applib/pbl_std/timelocal.c
   TEST_IMAGES
@@ -124,7 +124,7 @@ pebble_unit_test(test_workout_dialog
     pebble/tests/unit/support/stubs/stubs_animation.c
     pebble/tests/unit/support/stubs/stubs_system_theme.c
     pebble/src/subsys/graphics/draw/gpath_builder.c
-    pebble/src/applib/ui/animation_interpolate.c
+    pebble/src/subsys/graphics/animation/animation_interpolate.c
     pebble/src/applib/ui/content_indicator.c
     pebble/src/applib/ui/dialogs/dialog.c
     pebble/src/applib/ui/dialogs/dialog_private.c

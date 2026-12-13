@@ -17,13 +17,13 @@
 #include <applib/applib_malloc.auto.h>
 #include <pebble/applib/graphics/gdraw_command.h>
 #include <pebble/applib/graphics/gdraw_command_image.h>
-#include <pebble/applib/graphics/gdraw_command_transforms.h>
 #include <pebble/applib/ui/action_bar_layer_private.h>
-#include <pebble/applib/ui/animation.h>
-#include <pebble/applib/ui/animation_interpolate.h>
-#include <pebble/applib/ui/animation_timing.h>
 #include <pebble/applib/ui/app_window_stack.h>
 #include <pebble/applib/ui/status_bar_layer.h> // status-bar height/offset constants (top time)
+#include <pebble/graphics/animation/animation.h>
+#include <pebble/graphics/animation/animation_interpolate.h>
+#include <pebble/graphics/animation/animation_timing.h>
+#include <pebble/graphics/animation/gdraw_command_transforms.h>
 #include <pebble/graphics/draw/gdraw_command_list.h>
 #include <pebble/graphics/draw/gpath.h> // octagonal animated-sun body (matches static PDC)
 #include <pebble/services/clock.h>      // clock_copy_time_string — notification-style top time

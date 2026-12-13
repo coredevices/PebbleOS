@@ -57,4 +57,11 @@ config GRAPHICS_TEXT
       Text: its layout over lines and along perimeters, and its rendering with
       the glyphs of fonts.
 
+config GRAPHICS_ANIMATION
+    bool "Animation"
+    depends on GRAPHICS_DRAW
+    help
+      Animation: animations and their scheduling, property animations,
+      interpolation and timing curves, and animated images.
+
 endif

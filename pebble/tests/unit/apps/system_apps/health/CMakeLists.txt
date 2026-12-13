@@ -17,7 +17,7 @@ pebble_unit_test(test_health_card_view
     pebble/tests/unit/support/stubs/stubs_system_theme.c
     pebble/src/subsys/graphics/draw/gpath_builder.c
     pebble/src/applib/ui/action_button.c
-    pebble/src/applib/ui/animation_interpolate.c
+    pebble/src/subsys/graphics/animation/animation_interpolate.c
     pebble/src/applib/ui/content_indicator.c
     pebble/src/applib/ui/kino/kino_layer.c
     pebble/src/applib/ui/kino/kino_player.c
@@ -66,7 +66,7 @@ pebble_unit_test(test_health_activity_summary_card
     pebble/tests/unit/support/stubs/stubs_system_theme.c
     pebble/src/subsys/graphics/draw/gpath_builder.c
     pebble/src/applib/ui/action_button.c
-    pebble/src/applib/ui/animation_interpolate.c
+    pebble/src/subsys/graphics/animation/animation_interpolate.c
     pebble/src/applib/ui/content_indicator.c
     pebble/src/applib/ui/kino/kino_layer.c
     pebble/src/applib/ui/kino/kino_player.c
@@ -109,7 +109,7 @@ pebble_unit_test(test_health_sleep_summary_card
     pebble/tests/unit/support/stubs/stubs_system_theme.c
     pebble/src/subsys/graphics/draw/gpath_builder.c
     pebble/src/applib/ui/action_button.c
-    pebble/src/applib/ui/animation_interpolate.c
+    pebble/src/subsys/graphics/animation/animation_interpolate.c
     pebble/src/applib/ui/content_indicator.c
     pebble/src/applib/ui/kino/kino_layer.c
     pebble/src/applib/ui/kino/kino_player.c
@@ -152,7 +152,7 @@ pebble_unit_test(test_health_hr_summary_card
     pebble/tests/unit/support/stubs/stubs_system_theme.c
     pebble/src/subsys/graphics/draw/gpath_builder.c
     pebble/src/applib/ui/action_button.c
-    pebble/src/applib/ui/animation_interpolate.c
+    pebble/src/subsys/graphics/animation/animation_interpolate.c
     pebble/src/applib/ui/content_indicator.c
     pebble/src/applib/ui/kino/kino_layer.c
     pebble/src/applib/ui/kino/kino_player.c
@@ -196,7 +196,7 @@ pebble_unit_test(test_health_activity_detail_card
     pebble/tests/unit/support/stubs/stubs_system_theme.c
     pebble/src/subsys/graphics/draw/gpath_builder.c
     pebble/src/applib/ui/action_button.c
-    pebble/src/applib/ui/animation_interpolate.c
+    pebble/src/subsys/graphics/animation/animation_interpolate.c
     pebble/src/applib/ui/content_indicator.c
     pebble/src/applib/ui/kino/kino_layer.c
     pebble/src/applib/ui/kino/kino_player.c
@@ -238,7 +238,7 @@ pebble_unit_test(test_health_sleep_detail_card
     pebble/tests/unit/support/stubs/stubs_system_theme.c
     pebble/src/subsys/graphics/draw/gpath_builder.c
     pebble/src/applib/ui/action_button.c
-    pebble/src/applib/ui/animation_interpolate.c
+    pebble/src/subsys/graphics/animation/animation_interpolate.c
     pebble/src/applib/ui/content_indicator.c
     pebble/src/applib/ui/kino/kino_layer.c
     pebble/src/applib/ui/kino/kino_player.c
@@ -280,7 +280,7 @@ pebble_unit_test(test_health_hr_detail_card
     pebble/tests/unit/support/stubs/stubs_system_theme.c
     pebble/src/subsys/graphics/draw/gpath_builder.c
     pebble/src/applib/ui/action_button.c
-    pebble/src/applib/ui/animation_interpolate.c
+    pebble/src/subsys/graphics/animation/animation_interpolate.c
     pebble/src/applib/ui/content_indicator.c
     pebble/src/applib/ui/kino/kino_layer.c
     pebble/src/applib/ui/kino/kino_player.c
@@ -323,7 +323,7 @@ pebble_unit_test(test_health_detail_card
     pebble/tests/unit/support/stubs/stubs_system_theme.c
     pebble/src/subsys/graphics/draw/gpath_builder.c
     pebble/src/applib/ui/action_button.c
-    pebble/src/applib/ui/animation_interpolate.c
+    pebble/src/subsys/graphics/animation/animation_interpolate.c
     pebble/src/applib/ui/content_indicator.c
     pebble/src/applib/ui/kino/kino_layer.c
     pebble/src/applib/ui/kino/kino_player.c

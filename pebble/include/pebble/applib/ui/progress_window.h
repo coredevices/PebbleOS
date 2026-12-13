@@ -4,11 +4,11 @@
 #pragma once
 
 #include <pebble/applib/app_timer.h>
-#include <pebble/applib/ui/animation.h>
 #include <pebble/applib/ui/progress_layer.h>
 #include <pebble/applib/ui/window.h>
 #include <pebble/applib/ui/window_stack.h>
 #include <pebble/apps/system/timeline/peek_layer.h>
+#include <pebble/graphics/animation/animation.h>
 
 //! @file progress_window.h
 //!

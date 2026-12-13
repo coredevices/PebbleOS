@@ -32,8 +32,8 @@
 #include <pbl/task_wdt/task_wdt.h>
 
 #include <pebble/applib/graphics/framebuffer.h>
-#include <pebble/applib/ui/animation_private.h>
 #include <pebble/core/event_loop.h>
+#include <pebble/graphics/animation/animation_private.h>
 #include <pebble/services/compositor/compositor.h>
 #include <pebble/services/compositor/compositor_display.h>
 #endif

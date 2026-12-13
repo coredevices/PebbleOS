@@ -3,7 +3,7 @@
 
 #pragma once
 #include <pebble/applib/graphics/gtypes.h>
-#include <pebble/applib/ui/animation.h>
+#include <pebble/graphics/animation/animation.h>
 
 //////////////////////
 // Property Animations

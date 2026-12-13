@@ -10,9 +10,9 @@
 #include <pebble/applib/graphics/framebuffer.h>
 #include <pebble/applib/graphics/graphics.h>
 #include <pebble/applib/graphics/gtypes.h>
-#include <pebble/applib/ui/animation_interpolate.h>
-#include <pebble/applib/ui/animation_timing.h>
 #include <pebble/apps/system/timeline/common.h>
+#include <pebble/graphics/animation/animation_interpolate.h>
+#include <pebble/graphics/animation/animation_timing.h>
 #include <pebble/graphics/draw/gpath.h>
 #include <pebble/services/compositor/compositor_private.h>
 #include <pebble/services/compositor/compositor_transitions.h>

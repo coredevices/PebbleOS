@@ -5,8 +5,8 @@
 #include <pbl/util/math.h>
 #include <pbl/util/testing.h>
 
-#include <pebble/applib/ui/animation_interpolate.h>
 #include <pebble/applib/ui/kino/kino_player.h>
+#include <pebble/graphics/animation/animation_interpolate.h>
 
 //////////////////////////////////
 // Callbacks

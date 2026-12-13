@@ -23,10 +23,10 @@
 #include <pbl/util/byteorder.h>
 
 #include <applib/applib_malloc.auto.h>
-#include <pebble/applib/graphics/gdraw_command_transforms.h>
-#include <pebble/applib/ui/animation_interpolate.h>
 #include <pebble/applib/ui/app_window_stack.h>
 #include <pebble/applib/ui/vibes.h>
+#include <pebble/graphics/animation/animation_interpolate.h>
+#include <pebble/graphics/animation/gdraw_command_transforms.h>
 #include <pebble/graphics/draw/gdraw_command_private.h> // the art is rescaled command by command
 #include <uzlib.h>
 

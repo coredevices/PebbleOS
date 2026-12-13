@@ -6,10 +6,10 @@
 #include <pebble/applib/graphics/graphics.h>
 #include <pebble/applib/preferred_content_size.h>
 #include <pebble/applib/ui/action_menu_window.h>
-#include <pebble/applib/ui/animation.h>
 #include <pebble/applib/ui/layer.h>
 #include <pebble/applib/ui/menu_layer.h>
 #include <pebble/applib/ui/window_private.h>
+#include <pebble/graphics/animation/animation.h>
 
 typedef void (*ActionMenuLayerCallback)(const ActionMenuItem *item, void *context);
 

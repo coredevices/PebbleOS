@@ -5,8 +5,8 @@
 
 #include <pebble/applib/graphics/graphics.h>
 #include <pebble/applib/graphics/gtypes.h>
-#include <pebble/applib/ui/animation.h>
 #include <pebble/applib/ui/kino/kino_reel.h>
+#include <pebble/graphics/animation/animation.h>
 #include <pebble/services/activity/activity.h>
 
 static inline GColor workout_activity_color(ActivitySessionType type) {

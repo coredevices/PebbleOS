@@ -3,8 +3,8 @@
 
 #pragma once
 
-#include <pebble/applib/ui/animation_private.h>
-#include <pebble/applib/ui/property_animation.h>
+#include <pebble/graphics/animation/animation_private.h>
+#include <pebble/graphics/animation/property_animation.h>
 
 //! The data structure of a property animation that contains all its state.
 typedef struct {

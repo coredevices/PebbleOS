@@ -3,8 +3,8 @@
 
 #pragma once
 
-#include <pebble/applib/ui/property_animation.h>
 #include <pebble/applib/ui/window.h>
+#include <pebble/graphics/animation/property_animation.h>
 
 /**
  * @defgroup services_compositor Compositor

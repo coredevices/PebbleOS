@@ -11,11 +11,11 @@
 #include <pbl_test.h>
 #include <pebble/applib/graphics/gtypes.h>
 #include <pebble/applib/legacy2/ui/animation_private_legacy2.h>
-#include <pebble/applib/ui/animation.h>
-#include <pebble/applib/ui/animation_private.h>
 #include <pebble/applib/ui/layer.h>
-#include <pebble/applib/ui/property_animation.h>
-#include <pebble/applib/ui/property_animation_private.h>
+#include <pebble/graphics/animation/animation.h>
+#include <pebble/graphics/animation/animation_private.h>
+#include <pebble/graphics/animation/property_animation.h>
+#include <pebble/graphics/animation/property_animation_private.h>
 #include <pebble/graphics/draw/gtransform.h>
 
 ///////////////////////////////////////////////////////////

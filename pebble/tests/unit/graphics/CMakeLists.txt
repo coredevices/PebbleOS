@@ -242,7 +242,7 @@ pebble_unit_test(test_gdraw_command_sequence
     pebble/src/subsys/graphics/draw/gdraw_command_image.c
     pebble/src/subsys/graphics/draw/gdraw_command_list.c
     pebble/src/subsys/graphics/draw/gdraw_command_frame.c
-    pebble/src/applib/graphics/gdraw_command_sequence.c
+    pebble/src/subsys/graphics/animation/gdraw_command_sequence.c
 )
 
 pebble_unit_test(test_gdraw_command_resources
@@ -255,7 +255,7 @@ pebble_unit_test(test_gdraw_command_resources
     pebble/src/subsys/graphics/draw/gdraw_command_list.c
     pebble/src/subsys/graphics/draw/gdraw_command_frame.c
     pebble/src/subsys/graphics/draw/gdraw_command_image.c
-    pebble/src/applib/graphics/gdraw_command_sequence.c
+    pebble/src/subsys/graphics/animation/gdraw_command_sequence.c
     pebble/tests/unit/support/fakes/fake_gbitmap_png.c
     pebble/tests/unit/support/fakes/fake_resource_syscalls.c
     pebble/tests/unit/support/fakes/fake_applib_resource.c
@@ -268,8 +268,8 @@ pebble_unit_test(test_gdraw_command_transforms
     pebble/src/applib/graphics/8_bit/framebuffer.c
     pebble/src/subsys/graphics/draw/gpath.c
     pebble/src/subsys/graphics/draw/8_bit/bitblt_private.c
-    pebble/src/applib/ui/animation_interpolate.c
-    pebble/src/applib/ui/animation_timing.c
+    pebble/src/subsys/graphics/animation/animation_interpolate.c
+    pebble/src/subsys/graphics/animation/animation_timing.c
     pebble/tests/unit/support/fakes/fake_gbitmap_png.c
     pebble/tests/unit/graphics/weather_app_resources.c
     pebble/src/subsys/graphics/draw/gdraw_command.c
@@ -277,7 +277,7 @@ pebble_unit_test(test_gdraw_command_transforms
     pebble/src/subsys/graphics/draw/gdraw_command_frame.c
     pebble/src/subsys/graphics/draw/gdraw_command_list.c
     pebble/src/subsys/graphics/draw/gdraw_command_image.c
-    pebble/src/applib/graphics/gdraw_command_transforms.c
+    pebble/src/subsys/graphics/animation/gdraw_command_transforms.c
   TEST_IMAGES
 )
 
@@ -300,7 +300,7 @@ pebble_unit_test(test_png
 pebble_unit_test(test_gbitmap_sequence
   MODULES graphics png
   SOURCES
-    pebble/src/applib/graphics/gbitmap_sequence.c
+    pebble/src/subsys/graphics/animation/gbitmap_sequence.c
     pebble/src/subsys/graphics/draw/8_bit/bitblt_private.c
     pebble/tests/unit/support/fakes/fake_round_display.c
     pebble/tests/unit/support/fakes/fake_resource_syscalls.c

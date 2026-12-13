@@ -35,7 +35,7 @@ pebble_unit_test(test_scroll_layer
     pebble/src/subsys/graphics/draw/gtypes.c
     pebble/tests/unit/support/stubs/stubs_animation.c
     pebble/tests/unit/support/fakes/fake_gbitmap_png.c
-    pebble/src/applib/ui/animation_interpolate.c
+    pebble/src/subsys/graphics/animation/animation_interpolate.c
     pebble/src/applib/ui/layer.c
     pebble/src/applib/ui/shadows.c
     pebble/src/applib/ui/scroll_layer.c
@@ -45,8 +45,8 @@ pebble_unit_test(test_scroll_layer_touch
   MODULES gtypes
   SOURCES
     pebble/tests/unit/support/fakes/fake_gbitmap_png.c
-    pebble/src/applib/ui/animation_interpolate.c
-    pebble/src/applib/ui/animation_timing.c
+    pebble/src/subsys/graphics/animation/animation_interpolate.c
+    pebble/src/subsys/graphics/animation/animation_timing.c
     pebble/src/applib/ui/layer.c
     pebble/src/applib/ui/shadows.c
     pebble/src/applib/ui/scroll_layer.c
@@ -87,10 +87,10 @@ pebble_unit_test(test_status_bar_layer
 pebble_unit_test(test_animation
   MODULES gtypes
   SOURCES
-    pebble/src/applib/ui/animation.c
-    pebble/src/applib/ui/animation_interpolate.c
-    pebble/src/applib/ui/animation_timing.c
-    pebble/src/applib/ui/property_animation.c
+    pebble/src/subsys/graphics/animation/animation.c
+    pebble/src/subsys/graphics/animation/animation_interpolate.c
+    pebble/src/subsys/graphics/animation/animation_timing.c
+    pebble/src/subsys/graphics/animation/property_animation.c
     pebble/src/applib/legacy2/ui/animation_legacy2.c
     pebble/src/applib/legacy2/ui/property_animation_legacy2.c
     pebble/src/applib/ui/layer.c
@@ -103,12 +103,12 @@ pebble_unit_test(test_animation
 
 pebble_unit_test(test_animation_interpolate
   SOURCES
-    pebble/src/applib/ui/animation_interpolate.c
+    pebble/src/subsys/graphics/animation/animation_interpolate.c
 )
 
 pebble_unit_test(test_animation_timing
   SOURCES
-    pebble/src/applib/ui/animation_timing.c
+    pebble/src/subsys/graphics/animation/animation_timing.c
 )
 
 pebble_unit_test(test_kino_reel
@@ -123,13 +123,13 @@ pebble_unit_test(test_kino_reel
     pebble/src/applib/ui/kino/kino_reel_custom.c
     pebble/src/subsys/graphics/draw/gbitmap.c
     pebble/src/applib/graphics/gbitmap_sdk.c
-    pebble/src/applib/graphics/gbitmap_sequence.c
+    pebble/src/subsys/graphics/animation/gbitmap_sequence.c
     pebble/src/subsys/graphics/draw/gdraw_command.c
     pebble/src/applib/graphics/gdraw_command_sdk.c
     pebble/src/subsys/graphics/draw/gdraw_command_list.c
     pebble/src/subsys/graphics/draw/gdraw_command_image.c
     pebble/src/subsys/graphics/draw/gdraw_command_frame.c
-    pebble/src/applib/graphics/gdraw_command_sequence.c
+    pebble/src/subsys/graphics/animation/gdraw_command_sequence.c
     pebble/tests/unit/support/fakes/fake_resource_syscalls.c
     pebble/tests/unit/support/fakes/fake_applib_resource.c
     tests/unit/support/fakes/fake_rtc.c
@@ -143,7 +143,7 @@ pebble_unit_test(test_kino_player
     pebble/src/subsys/graphics/draw/gbitmap.c
     pebble/src/applib/graphics/gbitmap_sdk.c
     pebble/src/applib/ui/layer.c
-    pebble/src/applib/ui/animation_interpolate.c
+    pebble/src/subsys/graphics/animation/animation_interpolate.c
     pebble/src/applib/ui/kino/kino_player.c
     pebble/src/applib/ui/kino/kino_reel.c
     pebble/src/applib/ui/kino/kino_reel_pdci.c
@@ -151,13 +151,13 @@ pebble_unit_test(test_kino_player
     pebble/src/applib/ui/kino/kino_reel_gbitmap.c
     pebble/src/applib/ui/kino/kino_reel_gbitmap_sequence.c
     pebble/src/applib/ui/kino/kino_reel_custom.c
-    pebble/src/applib/graphics/gbitmap_sequence.c
+    pebble/src/subsys/graphics/animation/gbitmap_sequence.c
     pebble/src/subsys/graphics/draw/gdraw_command.c
     pebble/src/applib/graphics/gdraw_command_sdk.c
     pebble/src/subsys/graphics/draw/gdraw_command_list.c
     pebble/src/subsys/graphics/draw/gdraw_command_image.c
     pebble/src/subsys/graphics/draw/gdraw_command_frame.c
-    pebble/src/applib/graphics/gdraw_command_sequence.c
+    pebble/src/subsys/graphics/animation/gdraw_command_sequence.c
     pebble/tests/unit/support/stubs/stubs_animation.c
     pebble/tests/unit/support/fakes/fake_resource_syscalls.c
     tests/unit/support/fakes/fake_rtc.c
@@ -216,8 +216,8 @@ pebble_unit_test(test_menu_layer
     pebble/src/applib/ui/menu_layer.c
     pebble/src/applib/ui/menu_text_scroll.c
     pebble/src/applib/ui/shadows.c
-    pebble/src/applib/ui/animation_interpolate.c
-    pebble/src/applib/ui/animation_timing.c
+    pebble/src/subsys/graphics/animation/animation_interpolate.c
+    pebble/src/subsys/graphics/animation/animation_timing.c
     pebble/src/applib/ui/recognizer/recognizer.c
     pebble/src/applib/ui/recognizer/recognizer_manager.c
     pebble/src/applib/ui/recognizer/pan.c
@@ -241,8 +241,8 @@ pebble_unit_test(test_action_menu_layer
     pebble/src/applib/ui/menu_layer.c
     pebble/src/applib/ui/menu_text_scroll.c
     pebble/src/applib/ui/shadows.c
-    pebble/src/applib/ui/animation_interpolate.c
-    pebble/src/applib/ui/animation_timing.c
+    pebble/src/subsys/graphics/animation/animation_interpolate.c
+    pebble/src/subsys/graphics/animation/animation_timing.c
     pebble/src/applib/ui/recognizer/recognizer.c
     pebble/src/applib/ui/recognizer/recognizer_manager.c
     pebble/src/applib/ui/recognizer/pan.c
@@ -333,9 +333,9 @@ pebble_unit_test(test_notification_window
     pebble/tests/unit/support/stubs/stubs_animation.c
     pebble/tests/unit/support/stubs/stubs_system_theme.c
     pebble/src/applib/ui/action_button.c
-    pebble/src/applib/graphics/gdraw_command_transforms.c
-    pebble/src/applib/ui/animation_interpolate.c
-    pebble/src/applib/ui/animation_timing.c
+    pebble/src/subsys/graphics/animation/gdraw_command_transforms.c
+    pebble/src/subsys/graphics/animation/animation_interpolate.c
+    pebble/src/subsys/graphics/animation/animation_timing.c
     pebble/src/applib/ui/kino/kino_layer.c
     pebble/src/applib/ui/kino/kino_player.c
     pebble/src/applib/ui/kino/kino_reel/scale_segmented.c
@@ -389,7 +389,7 @@ pebble_unit_test(test_simple_dialog
     pebble/src/applib/ui/dialogs/simple_dialog.c
     pebble/src/applib/ui/dialogs/dialog.c
     pebble/src/applib/ui/dialogs/dialog_private.c
-    pebble/src/applib/ui/animation_interpolate.c
+    pebble/src/subsys/graphics/animation/animation_interpolate.c
     pebble/src/applib/ui/kino/kino_layer.c
     pebble/src/applib/ui/kino/kino_player.c
     pebble/src/applib/ui/kino/kino_reel_custom.c
@@ -455,7 +455,7 @@ pebble_unit_test(test_expandable_dialog
     pebble/tests/unit/support/stubs/stubs_animation.c
     pebble/tests/unit/support/stubs/stubs_system_theme.c
     pebble/src/applib/ui/action_bar_layer.c
-    pebble/src/applib/ui/animation_interpolate.c
+    pebble/src/subsys/graphics/animation/animation_interpolate.c
     pebble/src/applib/ui/content_indicator.c
     pebble/src/applib/ui/dialogs/dialog.c
     pebble/src/applib/ui/dialogs/dialog_private.c
@@ -487,7 +487,7 @@ pebble_unit_test(test_actionable_dialog
     pebble/tests/unit/support/stubs/stubs_animation.c
     pebble/tests/unit/support/stubs/stubs_system_theme.c
     pebble/src/applib/ui/action_bar_layer.c
-    pebble/src/applib/ui/animation_interpolate.c
+    pebble/src/subsys/graphics/animation/animation_interpolate.c
     pebble/src/applib/ui/dialogs/actionable_dialog.c
     pebble/src/applib/ui/dialogs/dialog.c
     pebble/src/applib/ui/dialogs/dialog_private.c
@@ -565,7 +565,7 @@ pebble_unit_test(test_timeline_peek
     pebble/tests/unit/support/fixtures/screen_grid.c
     pebble/tests/unit/support/stubs/stubs_animation.c
     pebble/tests/unit/support/stubs/stubs_system_theme.c
-    pebble/src/applib/ui/animation_interpolate.c
+    pebble/src/subsys/graphics/animation/animation_interpolate.c
     pebble/src/applib/ui/kino/kino_layer.c
     pebble/src/applib/ui/kino/kino_player.c
     pebble/src/applib/ui/window.c
@@ -604,7 +604,7 @@ pebble_unit_test(test_option_menu_window
     pebble/tests/unit/support/fixtures/screen_grid.c
     pebble/tests/unit/support/stubs/stubs_animation.c
     pebble/tests/unit/support/stubs/stubs_system_theme.c
-    pebble/src/applib/ui/animation_interpolate.c
+    pebble/src/subsys/graphics/animation/animation_interpolate.c
     pebble/src/applib/ui/content_indicator.c
     pebble/src/applib/ui/menu_text_scroll.c
     pebble/src/applib/ui/option_menu_window.c

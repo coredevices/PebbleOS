@@ -4,13 +4,13 @@
 pebble_unit_test(test_music
   MODULES resources graphics_bitdepth text_render png text_layer
   SOURCES
-    pebble/src/applib/graphics/gbitmap_sequence.c
+    pebble/src/subsys/graphics/animation/gbitmap_sequence.c
     pebble/src/subsys/graphics/draw/gdraw_command.c
     pebble/src/applib/graphics/gdraw_command_sdk.c
     pebble/src/subsys/graphics/draw/gdraw_command_frame.c
     pebble/src/subsys/graphics/draw/gdraw_command_image.c
     pebble/src/subsys/graphics/draw/gdraw_command_list.c
-    pebble/src/applib/graphics/gdraw_command_sequence.c
+    pebble/src/subsys/graphics/animation/gdraw_command_sequence.c
     pebble/src/subsys/graphics/draw/gpath.c
     pebble/src/subsys/graphics/draw/gtransform.c
     pebble/src/subsys/graphics/text/text_resources.c
@@ -24,7 +24,7 @@ pebble_unit_test(test_music
     pebble/tests/unit/support/fakes/fake_tz_storage.c
     pebble/tests/unit/support/stubs/stubs_animation.c
     pebble/tests/unit/support/stubs/stubs_system_theme.c
-    pebble/src/applib/ui/animation_interpolate.c
+    pebble/src/subsys/graphics/animation/animation_interpolate.c
     pebble/src/applib/ui/bitmap_layer.c
     pebble/src/applib/ui/progress_layer.c
     pebble/src/applib/ui/window.c

@@ -12,9 +12,9 @@
 #include <pebble/applib/app_malloc.h>
 #include <pebble/applib/ui/action_bar_layer_private.h>
 #include <pebble/applib/ui/action_menu_window.h>
-#include <pebble/applib/ui/animation_interpolate.h>
 #include <pebble/applib/ui/ui.h>
 #include <pebble/applib/ui/window_manager.h>
+#include <pebble/graphics/animation/animation_interpolate.h>
 #ifdef CONFIG_TOUCH
 #include <pebble/applib/touch_service.h>
 #endif

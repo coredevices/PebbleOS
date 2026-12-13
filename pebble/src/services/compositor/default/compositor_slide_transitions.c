@@ -7,8 +7,8 @@
 #include <pebble/applib/graphics/gtypes.h>
 #include <pebble/applib/ui/action_bar_layer.h>
 #include <pebble/applib/ui/action_bar_layer_private.h>
-#include <pebble/applib/ui/animation_interpolate.h>
 #include <pebble/apps/system/timeline/common.h>
+#include <pebble/graphics/animation/animation_interpolate.h>
 #include <pebble/graphics/draw/bitblt.h>
 #include <pebble/popups/timeline/peek.h>
 #include <pebble/services/compositor/compositor_private.h>

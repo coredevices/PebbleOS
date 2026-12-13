@@ -6,8 +6,8 @@
 #include <pbl/util/struct.h>
 
 #include <applib/applib_malloc.auto.h>
-#include <pebble/applib/graphics/gbitmap_sequence.h>
 #include <pebble/applib/graphics/graphics_bitmap.h>
+#include <pebble/graphics/animation/gbitmap_sequence.h>
 #include <pebble/syscall/syscall.h>
 
 typedef struct {

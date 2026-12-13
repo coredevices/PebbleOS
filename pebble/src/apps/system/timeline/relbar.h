@@ -3,8 +3,8 @@
 
 #pragma once
 
-#include <pebble/applib/ui/animation.h>
 #include <pebble/apps/system/timeline/layer.h>
+#include <pebble/graphics/animation/animation.h>
 
 typedef enum {
   RelationshipBarOffsetTypePrev,

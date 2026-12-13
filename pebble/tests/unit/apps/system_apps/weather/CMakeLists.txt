@@ -13,7 +13,7 @@ pebble_unit_test(test_weather_app_layout
     tests/unit/support/fakes/fake_rtc.c
     pebble/tests/unit/support/fakes/fake_tz_storage.c
     pebble/tests/unit/support/stubs/stubs_animation.c
-    pebble/src/applib/ui/animation_interpolate.c
+    pebble/src/subsys/graphics/animation/animation_interpolate.c
     pebble/src/applib/ui/kino/kino_layer.c
     pebble/src/applib/ui/kino/kino_player.c
     pebble/src/applib/ui/kino/kino_reel_custom.c
@@ -24,7 +24,7 @@ pebble_unit_test(test_weather_app_layout
     pebble/src/applib/ui/content_indicator.c
     pebble/src/applib/ui/shadows.c
     pebble/src/applib/ui/bitmap_layer.c
-    pebble/src/applib/graphics/gdraw_command_transforms.c
+    pebble/src/subsys/graphics/animation/gdraw_command_transforms.c
     pebble/src/apps/system/weather/weather_app_layout.c
     pebble/src/apps/system/weather/weather_math.c
     pebble/src/apps/system/weather/weather_sun.c
