@@ -68,10 +68,6 @@ const uint8_t *resource_get_readonly_bytes(ResAppNum app_num, uint32_t resource_
                                            size_t *num_bytes_out);
 
 //! @internal
-//! True, if given pointer maps to a built-in resource or memory-addressable read-only resource
-bool resource_bytes_are_readonly(void *bytes);
-
-//! @internal
 //! Retrieve the version of the currently loaded system resources
 ResourceVersion resource_get_system_version(void);
 

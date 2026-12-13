@@ -50,10 +50,6 @@ PBL_SYSCALL(size_t, sys_resource_load_range, (VAL, ResAppNum, app_num), (VAL, ui
   return resource_load_byte_range_system(app_num, id, start_offset, data, num_bytes);
 }
 
-PBL_SYSCALL(bool, sys_resource_bytes_are_readonly, (VAL, void *, ptr)) {
-  return resource_bytes_are_readonly(ptr);
-}
-
 PBL_SYSCALL(const uint8_t *, sys_resource_read_only_bytes, (VAL, ResAppNum, app_num),
             (VAL, uint32_t, resource_id), (OUT_OPT, size_t *, num_bytes_out)) {
   if (from_user && pebble_task_get_current() == PebbleTask_Worker) {

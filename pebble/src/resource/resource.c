@@ -10,8 +10,6 @@
 #include <pebble/process_management/app_manager.h>
 #include <pebble/resource/resource.h>
 #include <pebble/resource/resource_storage.h>
-#include <pebble/resource/resource_storage_builtin.h>
-#include <pebble/resource/resource_storage_flash.h>
 #include <pebble/services/process_management/app_storage.h>
 
 // TODO: this may be replaced once apps become more dynamic
@@ -183,11 +181,6 @@ size_t resource_size(ResAppNum app_num, uint32_t resource_id) {
   prv_get_resource(app_num, resource_id, &resource);
   pbl_mutex_unlock(&s_resource_mutex);
   return resource.length;
-}
-
-bool resource_bytes_are_readonly(void *bytes) {
-  return resource_storage_builtin_bytes_are_readonly(bytes) ||
-         resource_storage_flash_bytes_are_readonly(bytes);
 }
 
 const uint8_t *resource_get_readonly_bytes(ResAppNum app_num, uint32_t resource_id,

@@ -23,10 +23,6 @@ size_t PBL_WEAK sys_resource_load_range(ResAppNum app_num, uint32_t id, uint32_t
   return resource_load_byte_range_system(app_num, id, start_bytes, buffer, num_bytes);
 }
 
-bool PBL_WEAK sys_resource_bytes_are_readonly(void *bytes) {
-  return false;
-}
-
 const uint8_t *PBL_WEAK sys_resource_read_only_bytes(ResAppNum app_num, uint32_t resource_id,
                                                      size_t *num_bytes_out) {
   return nullptr;

@@ -53,7 +53,6 @@ size_t sys_resource_size(ResAppNum app_num, uint32_t handle);
 size_t sys_resource_load_range(ResAppNum app_num, uint32_t h, uint32_t start_bytes, uint8_t *buffer,
                                size_t num_bytes);
 
-bool sys_resource_bytes_are_readonly(void *bytes);
 const uint8_t *sys_resource_read_only_bytes(ResAppNum app_num, uint32_t resource_id,
                                             size_t *num_bytes_out);
 
