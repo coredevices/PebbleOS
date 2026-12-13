@@ -1,6 +1,7 @@
 # SPDX-FileCopyrightText: 2026 Yusuf Sevim
 # SPDX-License-Identifier: Apache-2.0
 
+backlight: backlight
 console_uart: usart3
 rng: rng
 rtc: rtc

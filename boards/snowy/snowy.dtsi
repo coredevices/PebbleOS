@@ -9,6 +9,11 @@
 
 / {
 	// Back has a pull-up on the board
+	backlight: backlight {
+		compatible = "pwm-backlight";
+		pwms = <&pwm12 0 3906250 0>;
+	};
+
 	buttons: gpio-keys {
 		compatible = "gpio-keys";
 
@@ -73,6 +78,17 @@
 
 &rng {
 	status = "okay";
+};
+
+// The backlight, at 256 Hz
+&timers12 {
+	status = "okay";
+
+	pwm12: pwm {
+		pinctrl-0 = <&tim12_default>;
+		pinctrl-names = "default";
+		status = "okay";
+	};
 };
 
 &internal_flash {

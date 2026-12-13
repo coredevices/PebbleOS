@@ -2,6 +2,15 @@
 // SPDX-License-Identifier: (GPL-2.0-only OR BSD-2-Clause)
 
 &pinctrl {
+	tim12_default: tim12-0 {
+		pins {
+			pinmux = <STM32_PINMUX('B', 14, AF9)>; /* TIM12_CH1 */
+			bias-disable;
+			drive-push-pull;
+			slew-rate = <0>;
+		};
+	};
+
 	usart3_default: usart3-0 {
 		pins1 {
 			pinmux = <STM32_PINMUX('C', 10, AF7)>; /* USART3_TX */
