@@ -414,16 +414,17 @@ static void prv_reopen_next_session_sys_work_cb(void *data) {
   }
   pbl_free(entry);
 
-  if (success) {
+  if (success && new_head) {
     // Schedule next one
-    if (new_head) {
-      bool result = pbl_sys_work_call(prv_reopen_next_session_sys_work_cb, new_head);
-      PBL_ASSERTN(result);
-    } else {
-      s_endpoint_data.report_in_progress = false;
+    if (pbl_sys_work_call(prv_reopen_next_session_sys_work_cb, new_head)) {
+      return;
     }
-  } else {
-    s_endpoint_data.report_in_progress = false;
+    PBL_LOG_ERR("Could not schedule the next session reopen");
+    success = false;
+  }
+
+  s_endpoint_data.report_in_progress = false;
+  if (!success) {
     // If we failed, give up on the remaining ones
     PBL_LOG_DBG("Aborting all remaining open requests");
     while (new_head) {
