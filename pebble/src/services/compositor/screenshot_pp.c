@@ -13,7 +13,6 @@
 #include <pebble/applib/graphics/framebuffer.h>
 #include <pebble/core/event_loop.h>
 #include <pebble/services/compositor/compositor.h>
-#include <pebble/services/compositor/screenshot_pp.h>
 
 PBL_LOG_MODULE_DECLARE(service_compositor, CONFIG_SERVICE_COMPOSITOR_LOG_LEVEL);
 
@@ -203,8 +202,9 @@ static void prv_frozen_cb(void *data) {
   pbl_sys_work_call(screenshot_send_next_chunk, data);
 }
 
-void screenshot_protocol_msg_callback(struct pbl_pp_session *session, const uint8_t *msg_data,
-                                      size_t msg_len) {
+[[maybe_unused]] static void screenshot_protocol_msg_callback(struct pbl_pp_session *session,
+                                                              const uint8_t *msg_data,
+                                                              size_t msg_len) {
   uint8_t sub_command = msg_data[0];
   if (sub_command != 0x00) {
     PBL_LOG_ERR("first byte can't be %u", sub_command);

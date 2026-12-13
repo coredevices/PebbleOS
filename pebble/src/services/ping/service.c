@@ -69,7 +69,7 @@ static void prv_send_ping_kernel_bg_cb(void *unused) {
 
 // ------------------------------------------------------------------------------------------------------------
 // If a ping is due to be sent, send it.
-void ping_send_if_due(void) {
+[[maybe_unused]] static void prv_send_ping_if_due(void) {
   if (s_is_ping_kernel_bg_callback_scheduled) {
     return;
   }
@@ -154,7 +154,7 @@ PBL_PP_ENDPOINT_DEFINE(PBL_PP_ENDPOINT_PING, ping_protocol_msg_callback);
 
 static int prv_cmd_ping(const struct pbl_shell *sh, size_t argc, char **argv) {
   s_last_send_time = 0;
-  ping_send_if_due();
+  prv_send_ping_if_due();
   return 0;
 }
 
