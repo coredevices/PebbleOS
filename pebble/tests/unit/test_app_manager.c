@@ -316,7 +316,7 @@ int pbl_msgq_put(struct pbl_msgq *q, const void *msg, pbl_timeout_t timeout) {
   return 0;
 }
 
-void event_queue_cleanup_and_reset(struct pbl_msgq *queue) {
+void event_queue_cleanup_and_reset(struct pbl_msgq *queue, PebbleTask owner) {
 }
 
 int pbl_msgq_get(struct pbl_msgq *q, void *msg, pbl_timeout_t timeout) {

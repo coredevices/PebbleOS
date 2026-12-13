@@ -455,12 +455,12 @@ PBL_SYSCALL(int16_t, sys_event_service_get_plugin_service_index, (IN_OPT, const 
   return prv_get_plugin_index(uuid, pebble_task_get_current());
 }
 
-PBL_SYSCALL(void, sys_event_service_cleanup, (OUT_BUF, PebbleEvent *, e, sizeof(PebbleEvent))) {
+void event_service_cleanup(PebbleEvent *e, PebbleTask task) {
   pbl_mutex_lock(&s_buffers_mutex, PBL_FOREVER);
   EventServiceBuffer *esb = prv_get_esb_for_event(e);
 
   if (esb) {
-    uint16_t task_bit = 1 << pebble_task_get_current();
+    uint16_t task_bit = 1 << task;
     uint16_t intents_pending = atomic_fetch_and(&esb->intents_pending, ~task_bit) & ~task_bit;
     if (intents_pending) {
       // zero out buf so it won't be freed by cleanup. Other tasks are still waiting to use it
@@ -474,4 +474,8 @@ PBL_SYSCALL(void, sys_event_service_cleanup, (OUT_BUF, PebbleEvent *, e, sizeof(
     }
   }
   pbl_mutex_unlock(&s_buffers_mutex);
+}
+
+PBL_SYSCALL(void, sys_event_service_cleanup, (OUT_BUF, PebbleEvent *, e, sizeof(PebbleEvent))) {
+  event_service_cleanup(e, pebble_task_get_current());
 }

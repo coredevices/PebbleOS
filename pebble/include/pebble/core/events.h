@@ -753,4 +753,5 @@ struct pbl_msgq *event_get_to_kernel_queue(PebbleTask task);
 struct pbl_msgq *event_kernel_to_kernel_event_queue(void);
 
 //! Call to reset a queue and free all memory associated w/ the events it contains
-void event_queue_cleanup_and_reset(struct pbl_msgq *queue);
+//! @param owner The task that reads from the queue
+void event_queue_cleanup_and_reset(struct pbl_msgq *queue, PebbleTask owner);

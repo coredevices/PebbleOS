@@ -168,7 +168,7 @@ void process_manager_put_kill_process_event(PebbleTask task, bool gracefully) {
   // it doesn't need to process any queued accel data
   // or other services before exiting, so clear the to_process_event_queue
   if (context->to_process_event_queue) {
-    event_queue_cleanup_and_reset(context->to_process_event_queue);
+    event_queue_cleanup_and_reset(context->to_process_event_queue, task);
   }
 
   // Since the app is about to exit, make sure the next (only)
@@ -670,7 +670,7 @@ void process_manager_process_cleanup(PebbleTask task) {
   context->install_id = INSTALL_ID_INVALID;
 
   if (context->to_process_event_queue) {
-    event_queue_cleanup_and_reset(context->to_process_event_queue);
+    event_queue_cleanup_and_reset(context->to_process_event_queue, task);
   }
   context->to_process_event_queue = nullptr;
 }
