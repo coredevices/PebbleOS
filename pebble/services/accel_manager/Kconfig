@@ -8,6 +8,12 @@ config SERVICE_ACCEL_MANAGER
 
 if SERVICE_ACCEL_MANAGER
 
+config GETAFIX_MOTION_TRIAL
+    def_bool BOARD_GETAFIX && !RECOVERY_FW
+    help
+      Restore the original Getafix motion thresholds, start at Medium
+      once, and measure motion backlight activations.
+
 config SERVICE_ACCEL_MANAGER_DEFAULT_SENSITIVITY
     int "Default motion sensitivity"
     range 0 100
