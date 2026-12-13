@@ -364,6 +364,7 @@ pebble_unit_test(test_battery_monitor
   SOURCES
     pebble/src/services/battery/voltage/battery_state.c
     pebble/src/services/battery/voltage/battery_curve.c
+    pebble/src/services/battery/battery_curve.c
     pebble/src/services/battery/battery_monitor.c
     pebble/tests/unit/support/fakes/fake_battery.c
     tests/unit/support/fakes/fake_rtc.c

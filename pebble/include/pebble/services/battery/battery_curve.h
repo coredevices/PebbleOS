@@ -9,8 +9,8 @@
  * @ingroup services_battery
  * @brief Conversion between battery voltage, charge percentage and time remaining.
  *
- * The voltage curve backend uses per-board charge and discharge curves; with the nRF fuel gauge
- * only the time remaining conversions are functional.
+ * The voltage curve backend uses per-board charge and discharge curves; with a fuel gauge
+ * only the time remaining conversions are available.
  * @{
  */
 

@@ -14,7 +14,7 @@ pebble_unit_test(test_app_idle_timeout
 pebble_unit_test(test_battery_ui_fsm
   SOURCES
     pebble/src/shell/normal/battery_ui_fsm.c
-    pebble/src/services/battery/voltage/battery_curve.c
+    pebble/src/services/battery/battery_curve.c
   PLATFORMS emery
   DEFINES
     CONFIG_BATTERY_WARNING_FIRST_PERCENT=0
@@ -27,7 +27,7 @@ pebble_unit_test(test_battery_ui_fsm_percent
   SOURCE test_battery_ui_fsm.c
   SOURCES
     pebble/src/shell/normal/battery_ui_fsm.c
-    pebble/src/services/battery/voltage/battery_curve.c
+    pebble/src/services/battery/battery_curve.c
   PLATFORMS emery
   DEFINES
     CONFIG_BATTERY_WARNING_FIRST_PERCENT=12
