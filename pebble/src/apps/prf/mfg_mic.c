@@ -68,7 +68,15 @@ static size_t prv_audio_fill(int16_t *samples, size_t count) {
     snprintf(app_data->status_text, PROCESS_STATUS_STR_LEN, "Playing MIC2");
   }
 
-  pbl_flash_read(FLASH, app_data->flash_addr, (uint8_t *)app_data->pcm, bytes);
+  int ret = pbl_flash_read(FLASH, app_data->flash_addr, (uint8_t *)app_data->pcm, bytes);
+  if (ret < 0) {
+    PBL_LOG_ERR("Flash read failed (%d)", ret);
+    mfg_audio_playback_stop();
+    app_data->audio_playing = false;
+    s_mic = 0;
+    app_data->show_result_pending = true;
+    return 0;
+  }
   app_data->flash_addr += bytes;
   for (size_t i = 0; i < count; i++) {
     samples[i] = app_data->pcm[N_CHANNELS * i + s_mic];
@@ -94,14 +102,30 @@ static void prv_mic_data_handler(int16_t *samples, size_t sample_count) {
     prv_start_playback();
     return;
   }
-  pbl_flash_write(FLASH, app_data->flash_addr, (uint8_t *)samples, sample_count * sizeof(int16_t));
+  int ret = pbl_flash_write(FLASH, app_data->flash_addr, (uint8_t *)samples,
+                            sample_count * sizeof(int16_t));
+  if (ret < 0) {
+    PBL_LOG_ERR("Flash write failed (%d)", ret);
+    mfg_audio_capture_stop();
+    app_data->mic_recording = false;
+    app_data->in_testing = false;
+    window_set_overrides_back_button(&app_data->window, false);
+    snprintf(app_data->status_text, PROCESS_STATUS_STR_LEN, "Flash write failed");
+    return;
+  }
   app_data->flash_addr += sample_count * sizeof(int16_t);
 }
 
 static void prv_recording_start(void) {
   AppData *app_data = app_state_get_user_data();
   app_data->flash_addr = FLASH_START;
-  pbl_flash_erase(FLASH, FLASH_START, FLASH_END - FLASH_START);
+  int ret = pbl_flash_erase(FLASH, FLASH_START, FLASH_END - FLASH_START);
+  if (ret < 0) {
+    PBL_LOG_ERR("Flash erase failed (%d)", ret);
+    app_data->in_testing = false;
+    snprintf(app_data->status_text, PROCESS_STATUS_STR_LEN, "Flash erase failed");
+    return;
+  }
 
   // Disable back button during recording/playback
   window_set_overrides_back_button(&app_data->window, true);

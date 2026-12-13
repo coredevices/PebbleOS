@@ -165,7 +165,12 @@ static void prv_analyze_dual_mic(AppData *data) {
 
   while (data->flash_addr - FLASH_START < BLOCK_SIZE) {
     // Read first portion of data from flash for FFT analysis
-    pbl_flash_read(FLASH, data->flash_addr, (uint8_t *)fft_buffer, FFT_SIZE * 2 * sizeof(int16_t));
+    int ret = pbl_flash_read(FLASH, data->flash_addr, (uint8_t *)fft_buffer,
+                             FFT_SIZE * 2 * sizeof(int16_t));
+    if (ret < 0) {
+      PBL_LOG_ERR("Flash read failed (%d)", ret);
+      break;
+    }
     data->flash_addr += FFT_SIZE * 2 * sizeof(int16_t);
     if (num_channels == 2) {
       // Convert interleaved stereo to non-interleaved format
@@ -216,6 +221,13 @@ static void prv_analyze_dual_mic(AppData *data) {
   pbl_free(fft_buffer);
 }
 
+static void prv_fail(AppData *data, const char *reason) {
+  mfg_test_result_report(MfgTestId_Mic, false, 0);
+  data->state = TestState_Failed;
+  snprintf(data->status_text, STATUS_STR_LEN, "%s", reason);
+  data->result_display_start = pbl_uptime_ticks();
+}
+
 // Microphone data callback - writes to flash
 static void prv_mic_data_handler(int16_t *samples, size_t sample_count) {
   AppData *data = app_state_get_user_data();
@@ -246,7 +258,14 @@ static void prv_mic_data_handler(int16_t *samples, size_t sample_count) {
   }
 
   // Write to flash
-  pbl_flash_write(FLASH, data->flash_addr, (uint8_t *)samples, sample_count * sizeof(int16_t));
+  int ret =
+      pbl_flash_write(FLASH, data->flash_addr, (uint8_t *)samples, sample_count * sizeof(int16_t));
+  if (ret < 0) {
+    PBL_LOG_ERR("Flash write failed (%d)", ret);
+    mfg_audio_capture_stop();
+    prv_fail(data, "Flash write failed");
+    return;
+  }
   data->flash_addr += sample_count * sizeof(int16_t);
 
   // Update progress
@@ -263,7 +282,12 @@ static void prv_start_test(void) {
   data->flash_addr = FLASH_START;
 
   // Erase flash region for recording
-  pbl_flash_erase(FLASH, FLASH_START, FLASH_END - FLASH_START);
+  int ret = pbl_flash_erase(FLASH, FLASH_START, FLASH_END - FLASH_START);
+  if (ret < 0) {
+    PBL_LOG_ERR("Flash erase failed (%d)", ret);
+    prv_fail(data, "Flash erase failed");
+    return;
+  }
 
   const uint32_t num_channels = MAX_CHANNELS;
 
@@ -274,10 +298,7 @@ static void prv_start_test(void) {
 
   if (mfg_audio_capture_start(MAX_CHANNELS, INT32_MAX, prv_mic_data_handler) != 0) {
     PBL_LOG_ERR("Failed to start microphone");
-    mfg_test_result_report(MfgTestId_Mic, false, 0);
-    data->state = TestState_Failed;
-    snprintf(data->status_text, STATUS_STR_LEN, "Mic start failed");
-    data->result_display_start = pbl_uptime_ticks();
+    prv_fail(data, "Mic start failed");
   }
 }
 
