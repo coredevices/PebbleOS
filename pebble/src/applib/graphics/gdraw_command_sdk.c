@@ -6,7 +6,7 @@
 #include <pebble/applib/applib_resource_private.h>
 #include <pebble/applib/graphics/gdraw_command.h>
 #include <pebble/applib/graphics/gdraw_command_image.h>
-#include <pebble/applib/graphics/gdraw_command_private.h>
+#include <pebble/graphics/draw/gdraw_command_private.h>
 #include <pebble/syscall/syscall.h>
 
 bool gdraw_command_resource_is_valid(ResAppNum app_num, uint32_t resource_id,

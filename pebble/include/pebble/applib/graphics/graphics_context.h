@@ -5,9 +5,9 @@
 
 #include <pbl/util/misc.h>
 
-#include <pebble/applib/graphics/gcontext.h>
 #include <pebble/applib/graphics/text_layout_private.h>
 #include <pebble/applib/graphics/text_resources.h>
+#include <pebble/graphics/draw/gcontext.h>
 
 typedef struct FrameBuffer FrameBuffer;
 

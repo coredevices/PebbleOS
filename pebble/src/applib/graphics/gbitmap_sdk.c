@@ -12,10 +12,10 @@
 
 #include <applib/applib_malloc.auto.h>
 #include <pebble/applib/applib_resource_private.h>
-#include <pebble/applib/graphics/gbitmap_pbi.h>
 #include <pebble/applib/graphics/gbitmap_png.h>
 #include <pebble/applib/graphics/graphics.h>
 #include <pebble/applib/graphics/gtypes.h>
+#include <pebble/graphics/draw/gbitmap_pbi.h>
 #include <pebble/process_state/app_state/app_state.h>
 #include <pebble/syscall/syscall.h>
 

@@ -5,13 +5,13 @@
 #include <pbl/util/struct.h>
 
 #include <applib/applib_malloc.auto.h>
-#include <pebble/applib/graphics/gdraw_command_private.h>
 #include <pebble/applib/ui/animation.h>
 #include <pebble/applib/ui/animation_interpolate.h>
 #include <pebble/applib/ui/animation_timing.h>
 #include <pebble/applib/ui/kino/kino_reel.h>
 #include <pebble/applib/ui/kino/kino_reel/transform.h>
 #include <pebble/applib/ui/kino/kino_reel_custom.h>
+#include <pebble/graphics/draw/gdraw_command_private.h>
 #include <pebble/syscall/syscall.h>
 
 typedef struct {

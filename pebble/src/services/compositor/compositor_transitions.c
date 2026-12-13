@@ -6,9 +6,9 @@
 
 #include <pebble/applib/graphics/framebuffer.h>
 #include <pebble/applib/graphics/gdraw_command_transforms.h>
-#include <pebble/applib/graphics/gpath.h>
-#include <pebble/applib/graphics/graphics_private_raw.h>
 #include <pebble/applib/ui/animation_interpolate.h>
+#include <pebble/graphics/draw/gpath.h>
+#include <pebble/graphics/draw/graphics_private_raw.h>
 #include <pebble/services/compositor/compositor_private.h>
 #include <pebble/services/compositor/compositor_transitions.h>
 #include <pebble/ui/modals/modal_manager.h>

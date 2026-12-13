@@ -14,7 +14,7 @@
 
 #include <pbl_test.h>
 #include <pebble/applib/graphics/gbitmap_png.h>
-#include <pebble/applib/graphics/raw_image.h>
+#include <pebble/graphics/draw/raw_image.h>
 #include <sys/wait.h>
 #include <unistd.h>
 

@@ -7,8 +7,8 @@
 #include <bitblt.h>
 #include <pbl_test.h>
 #include <pebble/applib/graphics/8_bit/framebuffer.h>
-#include <pebble/applib/graphics/bitblt.h>
 #include <pebble/applib/graphics/graphics.h>
+#include <pebble/graphics/draw/bitblt.h>
 
 // Stubs
 ////////////////////////////////////

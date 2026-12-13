@@ -9,10 +9,10 @@
 #include <bitblt.h>
 #include <pbl_test.h>
 #include <pebble/applib/graphics/1_bit/framebuffer.h>
-#include <pebble/applib/graphics/bitblt.h>
 #include <pebble/applib/graphics/graphics.h>
-#include <pebble/applib/graphics/graphics_private.h>
 #include <pebble/applib/graphics/gtypes.h>
+#include <pebble/graphics/draw/bitblt.h>
+#include <pebble/graphics/draw/graphics_private.h>
 
 // Stubs
 ////////////////////////////////////

@@ -2,8 +2,8 @@
 /* SPDX-License-Identifier: Apache-2.0 */
 
 #include <pbl_test.h>
-#include <pebble/applib/graphics/gbitmap_pbi.h>
 #include <pebble/applib/graphics/gtypes.h>
+#include <pebble/graphics/draw/gbitmap_pbi.h>
 
 // Stubs
 ///////////////////////

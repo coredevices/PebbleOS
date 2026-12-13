@@ -10,10 +10,10 @@
 #include <pebble/applib/graphics/framebuffer.h>
 #include <pebble/applib/graphics/graphics.h>
 #include <pebble/applib/graphics/graphics_context.h>
-#include <pebble/applib/graphics/raw_image.h>
 #include <pebble/applib/ui/menu_layer.h>
 #include <pebble/applib/ui/status_bar_layer.h>
 #include <pebble/core/pebble_tasks.h>
+#include <pebble/graphics/draw/raw_image.h>
 #include <pebble/process_management/app_install_types.h>
 #include <pebble/resource/resource.h>
 #include <pebble/shell/system_theme.h>

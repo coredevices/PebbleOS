@@ -16,12 +16,12 @@
 
 #include <pebble/applib/app_malloc.h>
 #include <pebble/applib/battery_state_service.h>
-#include <pebble/applib/graphics/gpath.h>
 #include <pebble/applib/graphics/graphics_context.h>
 #include <pebble/applib/graphics/text_resources.h>
 #include <pebble/apps/system/launcher/default/menu_layer.h>
 #include <pebble/apps/system/timeline/text_node.h>
 #include <pebble/core/events.h>
+#include <pebble/graphics/draw/gpath.h>
 #include <pebble/process_management/app_install_manager.h>
 #include <pebble/services/battery/battery_state.h>
 #include <pebble/services/notifications/alerts_private.h>

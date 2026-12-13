@@ -7,15 +7,15 @@
 #include <pbl/util/math.h>
 #include <pbl/util/testing.h>
 
-#include <pebble/applib/graphics/bitblt.h>
 #include <pebble/applib/graphics/framebuffer.h>
-#include <pebble/applib/graphics/gcontext.h>
 #include <pebble/applib/graphics/gtypes.h>
 #include <pebble/applib/ui/animation.h>
 #include <pebble/applib/ui/animation_private.h>
 #include <pebble/core/event_loop.h>
 #include <pebble/core/pebble_tasks.h>
 #include <pebble/core/system_applib_state.h>
+#include <pebble/graphics/draw/bitblt.h>
+#include <pebble/graphics/draw/gcontext.h>
 #include <pebble/popups/timeline/peek.h>
 #include <pebble/process_management/app_manager.h>
 #include <pebble/process_management/process_manager.h>

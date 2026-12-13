@@ -8,10 +8,10 @@
 #include <pbl_test.h>
 #include <pebble/applib/graphics/framebuffer.h>
 #include <pebble/applib/graphics/graphics.h>
-#include <pebble/applib/graphics/graphics_private.h>
-#include <pebble/applib/graphics/graphics_private_raw.h>
 #include <pebble/applib/ui/layer.h>
 #include <pebble/applib/ui/window_private.h>
+#include <pebble/graphics/draw/graphics_private.h>
+#include <pebble/graphics/draw/graphics_private_raw.h>
 
 // Helper Functions
 ////////////////////////////////////

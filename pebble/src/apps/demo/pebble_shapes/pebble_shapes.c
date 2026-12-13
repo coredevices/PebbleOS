@@ -9,14 +9,14 @@
 
 #include <pebble/applib/app.h>
 #include <pebble/applib/app_malloc.h>
-#include <pebble/applib/graphics/gpath.h>
 #include <pebble/applib/graphics/graphics.h>
-#include <pebble/applib/graphics/gtransform.h>
 #include <pebble/applib/graphics/gtypes.h>
 #include <pebble/applib/graphics/text.h>
 #include <pebble/applib/ui/action_bar_layer.h>
 #include <pebble/applib/ui/app_window_stack.h>
 #include <pebble/applib/ui/window.h>
+#include <pebble/graphics/draw/gpath.h>
+#include <pebble/graphics/draw/gtransform.h>
 #include <pebble/process_state/app_state/app_state.h>
 
 typedef enum {

@@ -6,10 +6,10 @@
 #include <applib/ui/kino/kino_reel_pdcs.h>
 #include <pbl_test.h>
 #include <pebble/applib/graphics/framebuffer.h>
-#include <pebble/applib/graphics/raw_image.h>
 #include <pebble/applib/ui/kino/kino_reel.h>
 #include <pebble/applib/ui/kino/kino_reel_custom.h>
 #include <pebble/applib/ui/kino/kino_reel_pdci.h>
+#include <pebble/graphics/draw/raw_image.h>
 
 // Fakes
 ////////////////////////////////////

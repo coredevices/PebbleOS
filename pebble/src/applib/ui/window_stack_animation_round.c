@@ -6,10 +6,10 @@
 #include <pbl/util/math.h>
 
 #include <pebble/applib/graphics/graphics.h>
-#include <pebble/applib/graphics/graphics_private.h>
 #include <pebble/applib/graphics/gtypes.h>
 #include <pebble/applib/ui/window_private.h>
 #include <pebble/applib/ui/window_stack.h>
+#include <pebble/graphics/draw/graphics_private.h>
 #include <pebble/services/compositor/compositor_transitions.h>
 #include <pebble/ui/system_ui.h>
 

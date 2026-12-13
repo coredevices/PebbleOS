@@ -5,11 +5,11 @@
 #include "layout_layer.h"
 #include "layout_node.h"
 
-#include <pebble/applib/graphics/gpath.h>
 #include <pebble/applib/graphics/gtypes.h>
 #include <pebble/applib/ui/kino/kino_layer.h>
 #include <pebble/applib/ui/status_bar_layer.h>
 #include <pebble/apps/system/timeline/text_node.h>
+#include <pebble/graphics/draw/gpath.h>
 #include <pebble/services/clock.h>
 #include <pebble/services/timeline/timeline.h>
 #include <pebble/services/timeline/timeline_resources.h>

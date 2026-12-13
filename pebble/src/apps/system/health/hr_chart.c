@@ -14,8 +14,8 @@
 #include <pebble/applib/app_malloc.h>
 #include <pebble/applib/fonts/fonts.h>
 #include <pebble/applib/graphics/graphics.h>
-#include <pebble/applib/graphics/graphics_circle.h>
 #include <pebble/applib/graphics/text.h>
+#include <pebble/graphics/draw/graphics_circle.h>
 #include <pebble/services/clock.h>
 #include <pebble/services/time.h>
 
