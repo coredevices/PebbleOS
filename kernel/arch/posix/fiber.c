@@ -8,6 +8,7 @@
 #include <stdlib.h>
 #include <string.h>
 
+#include <pbl/kernel/fatal.h>
 #include <pbl/kernel/time.h>
 
 #include <emscripten/emscripten.h>
@@ -68,10 +69,14 @@ static void prv_reap(void) {
 
 static struct posix_thread *prv_new(void (*entry)(void *), void *arg) {
   struct posix_thread *pt = calloc(1, sizeof(*pt));
-  PBL_ASSERTN(pt != nullptr);
+  if (pt == nullptr) {
+    pbl_panic("out of host memory for a thread");
+  }
   pt->c_stack = malloc(FIBER_C_STACK_SIZE);
   pt->async_stack = malloc(FIBER_ASYNC_STACK_SIZE);
-  PBL_ASSERTN(pt->c_stack != nullptr && pt->async_stack != nullptr);
+  if (pt->c_stack == nullptr || pt->async_stack == nullptr) {
+    pbl_panic("out of host memory for a thread stack");
+  }
   pt->entry = entry;
   pt->arg = arg;
   return pt;
