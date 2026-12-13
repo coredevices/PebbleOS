@@ -12,8 +12,8 @@
 #include <pbl/util/units.h>
 
 #include <pebble/applib/app_malloc.h>
-#include <pebble/applib/fonts/codepoint.h>
 #include <pebble/applib/platform.h>
+#include <pebble/graphics/fonts/codepoint.h>
 #include <pebble/services/activity/health_util.h>
 #include <pebble/shell/system_theme.h>
 

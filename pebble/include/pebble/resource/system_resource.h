@@ -5,7 +5,7 @@
 
 #include <stdatomic.h>
 
-#include <pebble/applib/fonts/fonts.h>
+#include <pebble/graphics/fonts/fonts.h>
 
 //! Checks the system resources and loads the fallback font.
 //! @return 0, or -EIO if the fallback font can't be loaded.

@@ -5,9 +5,9 @@
 
 #include <stdint.h>
 
-#include <pebble/applib/fonts/fonts.h>
 #include <pebble/applib/graphics/gtypes.h>
 #include <pebble/applib/graphics/perimeter.h>
+#include <pebble/graphics/fonts/fonts.h>
 
 //! @addtogroup Graphics
 //! @{

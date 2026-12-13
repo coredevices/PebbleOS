@@ -5,7 +5,7 @@
 
 #include <pbl/util/size.h>
 
-#include <pebble/applib/fonts/codepoint.h>
+#include <pebble/graphics/fonts/codepoint.h>
 
 #define MAX_LATIN_CODEPOINT              0x02AF
 #define MIN_UNIFIED_EMOJI_CODEPOINT      0x1F300

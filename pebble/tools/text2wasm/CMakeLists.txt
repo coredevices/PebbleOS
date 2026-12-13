@@ -47,7 +47,7 @@ add_executable(pebble_renderer
   "${PEBBLEOS_ROOT}/pebble/src/subsys/graphics/draw/graphics_private_raw.c"
   "${PEBBLEOS_ROOT}/pebble/src/subsys/graphics/draw/graphics_circle.c"
   "${PEBBLEOS_ROOT}/pebble/src/subsys/graphics/draw/graphics_line.c"
-  "${PEBBLEOS_ROOT}/pebble/src/applib/fonts/codepoint.c"
+  "${PEBBLEOS_ROOT}/pebble/src/subsys/graphics/fonts/codepoint.c"
   "${PEBBLEOS_ROOT}/lib/util/keyed_circular_cache.c"
   "${PEBBLEOS_ROOT}/lib/util/math.c"
   "${PEBBLEOS_ROOT}/lib/util/trig.c"

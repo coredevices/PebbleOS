@@ -14,7 +14,6 @@
 #include <pebble/applib/app.h>
 #include <pebble/applib/app_malloc.h>
 #include <pebble/applib/event_service_client.h>
-#include <pebble/applib/fonts/fonts.h>
 #include <pebble/applib/graphics/gtypes.h>
 #include <pebble/applib/ui/app_window_stack.h>
 #include <pebble/applib/ui/layer.h>
@@ -25,6 +24,7 @@
 #include <pebble/apps/core/spinner_ui_window.h>
 #include <pebble/apps/prf/recovery_first_use/recovery_first_use.h>
 #include <pebble/core/event_loop.h>
+#include <pebble/graphics/fonts/fonts.h>
 #include <pebble/mfg/mfg_info.h>
 #include <pebble/mfg/mfg_serials.h>
 #include <pebble/process_state/app_state/app_state.h>

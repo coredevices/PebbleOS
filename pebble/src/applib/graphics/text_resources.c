@@ -11,10 +11,10 @@
 #include <pbl/util/math.h>
 #include <pbl/util/size.h>
 
-#include <pebble/applib/fonts/fonts.h>
-#include <pebble/applib/fonts/fonts_private.h>
 #include <pebble/applib/graphics/text.h>
 #include <pebble/applib/graphics/text_resources.h>
+#include <pebble/graphics/fonts/fonts.h>
+#include <pebble/graphics/fonts/fonts_private.h>
 #include <pebble/resource/system_resource.h>
 #include <pebble/syscall/syscall.h>
 #include <resource/resource_ids.auto.h>

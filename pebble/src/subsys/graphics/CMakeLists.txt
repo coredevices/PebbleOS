@@ -2,3 +2,4 @@
 # SPDX-License-Identifier: Apache-2.0
 
 pbl_add_subdirectory_ifdef(CONFIG_GRAPHICS_DRAW draw)
+pbl_add_subdirectory_ifdef(CONFIG_GRAPHICS_FONTS fonts)

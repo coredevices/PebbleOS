@@ -4,13 +4,13 @@
 #include <pbl/kernel/assert.h>
 
 #include <applib/applib_malloc.auto.h>
-#include <pebble/applib/fonts/fonts.h>
 #include <pebble/applib/ui/dialogs/dialog.h>
 #include <pebble/applib/ui/dialogs/dialog_private.h>
 #include <pebble/applib/ui/dialogs/simple_dialog.h>
 #include <pebble/applib/ui/layer.h>
 #include <pebble/applib/ui/text_layer.h>
 #include <pebble/applib/ui/window.h>
+#include <pebble/graphics/fonts/fonts.h>
 #include <pebble/ui/system_ui.h>
 
 #if !defined(CONFIG_SYSTEM_RESOURCES_PACK) || defined(UNITTEST)

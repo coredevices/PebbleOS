@@ -7,8 +7,8 @@
 
 #include <pebble/applib/app.h>
 #include <pebble/applib/app_malloc.h>
-#include <pebble/applib/fonts/fonts.h>
 #include <pebble/applib/ui/ui.h>
+#include <pebble/graphics/fonts/fonts.h>
 
 // This app allocated approximately 75% of memory available to it.
 // The idea is to run it multiple times to show that all data is being freed on

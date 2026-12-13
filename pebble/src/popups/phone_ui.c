@@ -20,7 +20,6 @@
 #include <pbl/util/trig.h>
 #include <pbl/util/units.h>
 
-#include <pebble/applib/fonts/fonts.h>
 #include <pebble/applib/ui/action_bar_layer.h>
 #include <pebble/applib/ui/action_bar_layer_private.h>
 #include <pebble/applib/ui/kino/kino_layer.h>
@@ -32,6 +31,7 @@
 #include <pebble/applib/ui/window_private.h>
 #include <pebble/applib/ui/window_stack.h>
 #include <pebble/core/event_loop.h>
+#include <pebble/graphics/fonts/fonts.h>
 #include <pebble/popups/notifications/notifications_presented_list.h>
 #include <pebble/popups/phone_ui.h>
 #include <pebble/services/blob_db/ios_notif_pref_db.h>

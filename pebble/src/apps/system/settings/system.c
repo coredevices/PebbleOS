@@ -22,7 +22,6 @@
 #include <pbl/util/time.h>
 
 #include <pebble/applib/app_malloc.h>
-#include <pebble/applib/fonts/fonts.h>
 #include <pebble/applib/ui/app_window_stack.h>
 #include <pebble/applib/ui/dialogs/actionable_dialog.h>
 #include <pebble/applib/ui/dialogs/confirmation_dialog.h>
@@ -34,6 +33,7 @@
 #include <pebble/apps/system/settings/option_menu.h>
 #include <pebble/boot/version.h>
 #include <pebble/core/event_loop.h>
+#include <pebble/graphics/fonts/fonts.h>
 #include <pebble/mfg/mfg_info.h>
 #include <pebble/mfg/mfg_serials.h>
 #include <pebble/process_management/app_manager.h>

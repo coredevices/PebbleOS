@@ -546,7 +546,7 @@ pebble_unit_test(test_text_layer_flow
 
 pebble_unit_test(test_jumboji
   SOURCES
-    pebble/src/applib/fonts/codepoint.c
+    pebble/src/subsys/graphics/fonts/codepoint.c
     pebble/src/services/timeline/notification_layout.c
 )
 

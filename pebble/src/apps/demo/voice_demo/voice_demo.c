@@ -8,11 +8,11 @@
 #include <pebble/applib/app.h>
 #include <pebble/applib/app_logging.h>
 #include <pebble/applib/app_malloc.h>
-#include <pebble/applib/fonts/fonts.h>
 #include <pebble/applib/ui/app_window_stack.h>
 #include <pebble/applib/ui/text_layer.h>
 #include <pebble/applib/ui/window.h>
 #include <pebble/applib/voice/dictation_session.h>
+#include <pebble/graphics/fonts/fonts.h>
 #include <pebble/process_state/app_state/app_state.h>
 
 #define TRANSCRIPTION_BUFFER_SIZE 512

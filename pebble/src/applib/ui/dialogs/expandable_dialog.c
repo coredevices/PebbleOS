@@ -7,7 +7,6 @@
 #include <pbl/kernel/assert.h>
 
 #include <applib/applib_malloc.auto.h>
-#include <pebble/applib/fonts/fonts.h>
 #include <pebble/applib/graphics/gtypes.h>
 #include <pebble/applib/graphics/text.h>
 #include <pebble/applib/ui/action_bar_layer_private.h>
@@ -16,6 +15,7 @@
 #include <pebble/applib/ui/layer.h>
 #include <pebble/applib/ui/text_layer.h>
 #include <pebble/applib/ui/window.h>
+#include <pebble/graphics/fonts/fonts.h>
 #include <pebble/resource/resource.h>
 #include <pebble/ui/system_ui.h>
 #include <resource/resource_ids.auto.h>

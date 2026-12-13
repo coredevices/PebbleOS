@@ -10,8 +10,6 @@
 #include <pbl/util/utf8_string.h>
 
 #include <applib/applib_malloc.auto.h>
-#include <pebble/applib/fonts/codepoint.h>
-#include <pebble/applib/fonts/fonts.h>
 #include <pebble/applib/graphics/graphics.h>
 #include <pebble/applib/graphics/graphics_context.h>
 #include <pebble/applib/graphics/text.h>
@@ -22,6 +20,8 @@
 #include <pebble/applib/ui/menu_layer.h>
 #include <pebble/applib/ui/menu_layer_private.h>
 #include <pebble/applib/ui/property_animation.h>
+#include <pebble/graphics/fonts/codepoint.h>
+#include <pebble/graphics/fonts/fonts.h>
 #include <pebble/shell/prefs.h>
 #include <pebble/shell/system_theme.h>
 #include <pebble/ui/system_ui.h>

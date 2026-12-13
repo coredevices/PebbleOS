@@ -17,7 +17,6 @@
 #include <pebble/applib/app.h>
 #include <pebble/applib/app_exit_reason.h>
 #include <pebble/applib/app_malloc.h>
-#include <pebble/applib/fonts/fonts.h>
 #include <pebble/applib/graphics/gdraw_command_image.h>
 #include <pebble/applib/preferred_content_size.h>
 #include <pebble/applib/ui/app_window_stack.h>
@@ -27,6 +26,7 @@
 #include <pebble/applib/ui/ui.h>
 #include <pebble/apps/system/notifications_history.h>
 #include <pebble/graphics/draw/gdraw_command_list.h>
+#include <pebble/graphics/fonts/fonts.h>
 #include <pebble/popups/notifications/notification_window.h>
 #include <pebble/process_state/app_state/app_state.h>
 #include <pebble/services/blob_db/pin_db.h>

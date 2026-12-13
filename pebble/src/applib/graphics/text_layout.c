@@ -25,8 +25,6 @@
 #include <pbl/util/utf8_string.h>
 
 #include <applib/applib_malloc.auto.h>
-#include <pebble/applib/fonts/codepoint.h>
-#include <pebble/applib/fonts/fonts.h>
 #include <pebble/applib/graphics/graphics.h>
 #include <pebble/applib/graphics/graphics_context.h>
 #include <pebble/applib/graphics/gtypes.h>
@@ -35,6 +33,8 @@
 #include <pebble/applib/graphics/text_render.h>
 #include <pebble/applib/graphics/text_resources.h>
 #include <pebble/graphics/draw/graphics_private.h>
+#include <pebble/graphics/fonts/codepoint.h>
+#include <pebble/graphics/fonts/fonts.h>
 #include <pebble/process_management/process_manager.h>
 #include <pebble/process_state/app_state/app_state.h>
 #include <pebble/ui/system_ui.h>

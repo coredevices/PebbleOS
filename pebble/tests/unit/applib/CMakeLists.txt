@@ -65,7 +65,7 @@ pebble_unit_test(test_text_render
     pebble/src/subsys/graphics/draw/gbitmap.c
     pebble/src/applib/graphics/gbitmap_sdk.c
     pebble/src/applib/graphics/text_render.c
-    pebble/src/applib/fonts/codepoint.c
+    pebble/src/subsys/graphics/fonts/codepoint.c
     pebble/tests/unit/support/fakes/fake_gbitmap_png.c
 )
 
@@ -73,8 +73,8 @@ pebble_unit_test(test_text_resources
   MODULES resources
   SOURCES
     subsys/logging/hexdump.c
-    pebble/src/applib/fonts/codepoint.c
-    pebble/src/applib/fonts/fonts.c
+    pebble/src/subsys/graphics/fonts/codepoint.c
+    pebble/src/subsys/graphics/fonts/fonts.c
     pebble/src/applib/graphics/text_resources.c
     tests/unit/support/fakes/fake_rtc.c
     pebble/tests/unit/support/fakes/fake_tz_storage.c
@@ -84,8 +84,8 @@ pebble_unit_test(test_text_resources
 pebble_unit_test(test_system_resource_language_fonts
   SOURCES
     subsys/logging/hexdump.c
-    pebble/src/applib/fonts/codepoint.c
-    pebble/src/applib/fonts/fonts.c
+    pebble/src/subsys/graphics/fonts/codepoint.c
+    pebble/src/subsys/graphics/fonts/fonts.c
     pebble/src/applib/graphics/text_resources.c
     pebble/src/resource/resource.c
     pebble/src/resource/resource_storage.c

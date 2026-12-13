@@ -15,7 +15,6 @@
 #include <pbl/logging/logging.h>
 #include <pbl/util/size.h>
 
-#include <pebble/applib/fonts/fonts.h>
 #include <pebble/applib/ui/action_bar_layer_private.h>
 #include <pebble/applib/ui/kino/kino_layer.h>
 #include <pebble/applib/ui/kino/kino_reel.h>
@@ -25,6 +24,7 @@
 #include <pebble/core/event_loop.h>
 #include <pebble/core/events.h>
 #include <pebble/core/pebble_tasks.h>
+#include <pebble/graphics/fonts/fonts.h>
 #include <pebble/popups/bluetooth_pairing_ui.h>
 #include <pebble/services/light.h>
 #include <pebble/ui/modals/modal_manager.h>

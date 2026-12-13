@@ -20,11 +20,11 @@
 #include <pebble/applib/app_focus_service.h>
 #include <pebble/applib/app_malloc.h>
 #include <pebble/applib/event_service_client.h>
-#include <pebble/applib/fonts/fonts.h>
 #include <pebble/applib/graphics/graphics.h>
 #include <pebble/applib/graphics/gtypes.h>
 #include <pebble/applib/ui/ui.h>
 #include <pebble/apps/system/settings/menu.h>
+#include <pebble/graphics/fonts/fonts.h>
 #include <pebble/services/bluetooth/bonding.h>
 #include <pebble/services/bluetooth/link.h>
 #include <pebble/services/bluetooth/local_id.h>

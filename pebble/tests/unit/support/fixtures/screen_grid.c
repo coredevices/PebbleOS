@@ -5,7 +5,7 @@
 
 #include <pbl_test.h>
 
-#include <pebble/applib/fonts/fonts.h>
+#include <pebble/graphics/fonts/fonts.h>
 #include <pebble/applib/graphics/graphics.h>
 #include <pebble/applib/graphics/text.h>
 #include <font_resource_keys.auto.h>
