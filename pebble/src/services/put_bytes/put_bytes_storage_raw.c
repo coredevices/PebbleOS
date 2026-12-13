@@ -78,7 +78,9 @@ bool pb_storage_raw_get_status(PutBytesObjectType obj_type, PbInstallStatus *sta
     size_t bytes_to_read = PBL_MIN(bytes_left, read_buffer_size);
     curr_read_address -= bytes_to_read;
 
-    pbl_flash_read(FLASH, curr_read_address, read_buffer, bytes_to_read);
+    if (pbl_flash_read(FLASH, curr_read_address, read_buffer, bytes_to_read) != 0) {
+      goto cleanup;
+    }
     for (int i = (bytes_to_read - 1); i >= 0; i--) {
       if (read_buffer[i] != 0xff) {
         uint32_t data_at = curr_read_address + i;
@@ -129,10 +131,15 @@ bool pb_storage_raw_init(PutBytesStorage *storage, PutBytesObjectType object_typ
 
     // By erasing the entire region we make it more likely for 'pb_storage_raw_get_status' to
     // recover the correct location.
-    pbl_flash_erase(FLASH, layout->start_address, layout->end_address - layout->start_address);
+    int ret =
+        pbl_flash_erase(FLASH, layout->start_address, layout->end_address - layout->start_address);
 
     // Restore the fast interval so the init ACK isn't delayed by the slow connection parameters.
     put_bytes_set_response_time(PBL_BT_RESPONSE_TIME_MIN, PUT_BYTES_FAST_LINK_TIMEOUT_S);
+
+    if (ret != 0) {
+      return false;
+    }
   } else {
     // Some data we want has already been written, just continue from last valid location!
     storage->current_offset += append_offset;
