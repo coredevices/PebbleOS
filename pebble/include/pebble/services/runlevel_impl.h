@@ -31,7 +31,7 @@
                 ")"                                                              \
                 " is out of range. Only runlevels in the range 0 <= level <= 31" \
                 " are supported.");
-#include "runlevel.def"
+#include <pebble/services/runlevel.def>
 #undef RUNLEVEL
 /** @endcond */
 
@@ -42,7 +42,7 @@
  */
 typedef enum RunLevelBit {
 #define RUNLEVEL(number, name) R_##name = (1 << number),
-#include "runlevel.def"
+#include <pebble/services/runlevel.def>
 #undef RUNLEVEL
 } RunLevelBit;
 

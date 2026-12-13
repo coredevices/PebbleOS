@@ -41,7 +41,7 @@
  */
 typedef enum RunLevel {
 #define RUNLEVEL(number, name) RunLevel_##name = number,
-#include "runlevel.def"
+#include <pebble/services/runlevel.def>
 #undef RUNLEVEL
   /** Number of runlevels. */
   RunLevel_COUNT

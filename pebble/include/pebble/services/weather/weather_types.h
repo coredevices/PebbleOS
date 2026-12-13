@@ -27,7 +27,7 @@
 typedef enum {
 #define WEATHER_TYPE_TUPLE(id, numeric_id, bg_color, text_color, timeline_resource_id) \
   WeatherType_##id = numeric_id,
-#include "weather_type_tuples.def"
+#include <pebble/services/weather/weather_type_tuples.def>
 } WeatherType;
 
 /**
