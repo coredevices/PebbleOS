@@ -34,6 +34,10 @@ void PBL_WEAK process_manager_put_kill_process_event(PebbleTask task, bool grace
   return;
 }
 
+uint8_t PBL_WEAK process_manager_get_generation(PebbleTask task) {
+  return 0;
+}
+
 const void *PBL_WEAK process_manager_get_current_process_args(void) {
   return nullptr;
 }

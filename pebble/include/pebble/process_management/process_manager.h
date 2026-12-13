@@ -70,6 +70,12 @@ typedef struct ProcessContext {
   //! The forced close of this process was requested, so it isn't a crash
   bool kill_requested;
 
+  //! The process returned from its main, so it closed cleanly
+  bool exited;
+
+  //! Tells this process apart from earlier ones in the same context
+  uint8_t generation;
+
   //! Arguments passed to the process'. This is a pointer to a struct
   //! that is defined by the application.
   const void *args;
@@ -110,12 +116,15 @@ bool process_manager_check_SDK_compatible(const AppInstallId id);
 //! be cached
 void process_manager_launch_process(const ProcessLaunchConfig *config);
 
-//! Close the given process. This is the highest level call which transfers control to the manager
-//! of that type of task. That manager will in turn call
-//! process_manager_make_process_safe_to_kill/process_manager_process_cleanup If it's an app, this
-//! will cause the next app in the system app state machine to automatically get launched. May only
-//! be called from the Main task
-void process_manager_close_process(PebbleTask task, bool gracefully);
+//! Close the process a kill event is for, unless it has already been cleaned up. This is the
+//! highest level call which transfers control to the manager of that type of task. That manager
+//! will in turn call process_manager_make_process_safe_to_kill/process_manager_process_cleanup If
+//! it's an app, this will cause the next app in the system app state machine to automatically get
+//! launched. May only be called from the Main task
+void process_manager_handle_kill_event(const PebbleKillEvent *kill);
+
+//! Generation of the process of @p task, which kill events for it carry
+uint8_t process_manager_get_generation(PebbleTask task);
 
 //! Called from the task itself, as it exits and reenters privileged mode
 [[noreturn]] void process_manager_task_exit(void);

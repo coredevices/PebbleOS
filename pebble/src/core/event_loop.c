@@ -474,7 +474,7 @@ static PBL_NOINLINE void prv_minimal_event_handler(PebbleEvent *e) {
       return;
 
     case PEBBLE_PROCESS_KILL_EVENT:
-      process_manager_close_process(e->kill.task, e->kill.gracefully);
+      process_manager_handle_kill_event(&e->kill);
       return;
 
     case PEBBLE_SUBSCRIPTION_EVENT:
