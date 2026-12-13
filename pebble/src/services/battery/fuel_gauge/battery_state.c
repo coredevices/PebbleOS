@@ -57,6 +57,7 @@ static uint32_t s_last_soc_cpct;
 static uint32_t s_soc_cpct_min = UINT32_MAX;
 static int32_t s_analytics_last_voltage_mv;
 static uint32_t s_analytics_last_cpct;
+static bool s_started;
 
 //! Track the lowest SOC seen since the last heartbeat: hourly snapshots miss
 //! brief deep discharges, which matter when correlating battery behavior with
@@ -410,6 +411,7 @@ static void prv_save_state(void) {
 #endif // FUEL_GAUGE_STATEFUL
 
 static void prv_schedule_update(uint32_t delay);
+static int prv_start(void);
 
 static bool prv_charger_online(void) {
   bool online = false;
@@ -443,6 +445,15 @@ static void prv_update_state(void *force_update) {
   s_update_pending = false;
   update = (force_update != nullptr) || s_pending_force_update;
   s_pending_force_update = false;
+
+  if (!s_started) {
+    if (prv_start() < 0) {
+      s_last_battery_charge_state.is_plugged = prv_charger_online();
+      return;
+    }
+
+    update = true;
+  }
 
   ret = pbl_charger_get_measurements(CHARGER, &constants);
   if (ret < 0) {
@@ -574,19 +585,25 @@ void battery_state_force_update(void) {
   prv_schedule_update(0);
 }
 
-void battery_state_init(void) {
+static int prv_start(void) {
   struct pbl_charger_measurements constants;
   int ret;
 
   ret = pbl_charger_get_measurements(CHARGER, &constants);
-  PBL_ASSERTN(ret == 0);
+  if (ret < 0) {
+    PBL_LOG_ERR("Could not obtain constants (%d)", ret);
+    return ret;
+  }
+
+  ret = pbl_charger_get_status(CHARGER, &s_last_chg_status);
+  if (ret < 0) {
+    PBL_LOG_ERR("Could not obtain charge status (%d)", ret);
+    return ret;
+  }
 
   s_last_voltage_mv = constants.voltage_mv;
 
   prv_gauge_init(&constants);
-
-  ret = pbl_charger_get_status(CHARGER, &s_last_chg_status);
-  PBL_ASSERTN(ret == 0);
 
   prv_gauge_charge_status_changed(s_last_chg_status);
 
@@ -611,14 +628,22 @@ void battery_state_init(void) {
     PBL_ANALYTICS_TIMER_START(battery_discharge_duration_ms);
   }
 
+  s_analytics_last_voltage_mv = s_last_voltage_mv;
+  s_analytics_last_cpct = s_last_soc_cpct;
+
+  s_started = true;
+
+  return 0;
+}
+
+void battery_state_init(void) {
+  (void)prv_start();
+
   battery_state_force_update();
 
   static struct pbl_wallclock_work sample_timer;
   pbl_wallclock_work_init(&sample_timer, prv_sample_cb);
   pbl_wallclock_work_start(&pbl_sys_workq_high, &sample_timer, 60, BATTERY_SAMPLE_RATE_MIN);
-
-  s_analytics_last_voltage_mv = s_last_voltage_mv;
-  s_analytics_last_cpct = s_last_soc_cpct;
 }
 
 void battery_state_handle_connection_event(bool is_connected) {
@@ -665,6 +690,10 @@ static void prv_collect_battery(void) {
   uint32_t battery_soc_cpct = s_last_soc_cpct;
   int32_t d_mv;
   uint32_t d_soc_cpct;
+
+  if (!s_started) {
+    return;
+  }
 
   d_mv = battery_mv - s_analytics_last_voltage_mv;
   PBL_ANALYTICS_SET_UNSIGNED(battery_voltage, battery_mv);
