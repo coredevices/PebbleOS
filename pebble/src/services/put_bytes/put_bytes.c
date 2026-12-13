@@ -449,9 +449,16 @@ static bool prv_commit_object(uint32_t crc) {
       .firmware_length = s_pb_state.total_size + s_pb_state.append_offset,
       .checksum = crc
     };
+    uint32_t checksum;
+    int ret;
 
-    fw_descr.checksum = pb_storage_calculate_crc(&s_pb_state.storage, PutBytesCrcType_CRC32);
-    int ret =
+    ret = pb_storage_calculate_crc(&s_pb_state.storage, PutBytesCrcType_CRC32, &checksum);
+    if (ret != 0) {
+      PBL_LOG_ERR("PutBytes firmware CRC failed: %d", ret);
+      return false;
+    }
+    fw_descr.checksum = checksum;
+    ret =
         pb_storage_write(&s_pb_state.storage, 0, (uint8_t *)&fw_descr, sizeof(FirmwareDescription));
     if (ret < 0) {
       PBL_LOG_ERR("Could not write the firmware description (%d)", ret);
@@ -801,8 +808,9 @@ static void prv_do_commit(void) {
   const CommitRequest *request = (const CommitRequest *)s_pb_state.receiver.buffer;
 
   uint32_t crc = pbl_be32_to_cpu(request->crc);
-  uint32_t calculated_crc = pb_storage_calculate_crc(&s_pb_state.storage, PutBytesCrcType_Legacy);
-  bool commit_succeeded = (calculated_crc == crc);
+  uint32_t calculated_crc = 0U;
+  int ret = pb_storage_calculate_crc(&s_pb_state.storage, PutBytesCrcType_Legacy, &calculated_crc);
+  bool commit_succeeded = (ret == 0) && (calculated_crc == crc);
 
   if (elapsed_time_ms > 0) {
     int bytes_per_sec = (int)((s_pb_state.total_size * 1000) / elapsed_time_ms);
@@ -815,6 +823,8 @@ static void prv_do_commit(void) {
                 calculated_crc, crc);
     commit_succeeded = prv_commit_object(crc);
     s_pb_state.is_success = commit_succeeded;
+  } else if (ret != 0) {
+    PBL_LOG_ERR("PutBytes commit CB. CRC failed: %d", ret);
   } else {
     PBL_LOG_ERR("PutBytes commit CB. Calculated CRC is 0x%" PRIx32 " expected 0x%" PRIx32,
                 calculated_crc, crc);

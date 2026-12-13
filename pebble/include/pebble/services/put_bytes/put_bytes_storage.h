@@ -83,9 +83,10 @@ typedef enum {
  *
  * @param storage Storage.
  * @param crc_type CRC algorithm.
- * @return CRC.
+ * @param[out] crc CRC.
+ * @return 0 or a negative errno.
  */
-uint32_t pb_storage_calculate_crc(PutBytesStorage *storage, PutBytesCrcType crc_type);
+int pb_storage_calculate_crc(PutBytesStorage *storage, PutBytesCrcType crc_type, uint32_t *crc);
 
 /**
  * @brief Initialize storage for a new transfer.

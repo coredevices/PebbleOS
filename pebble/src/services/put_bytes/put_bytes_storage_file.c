@@ -87,7 +87,8 @@ int pb_storage_file_write(PutBytesStorage *storage, uint32_t offset, const uint8
   return 0;
 }
 
-uint32_t pb_storage_file_calculate_crc(PutBytesStorage *storage, PutBytesCrcType crc_type) {
+int pb_storage_file_calculate_crc(PutBytesStorage *storage, PutBytesCrcType crc_type,
+                                  uint32_t *crc) {
   PBL_ASSERTN(crc_type == PutBytesCrcType_Legacy); // PFS doesn't use new checksum at the moment
 
   struct pbl_crc32_legacy checksum;
@@ -101,7 +102,10 @@ uint32_t pb_storage_file_calculate_crc(PutBytesStorage *storage, PutBytesCrcType
     while (num_bytes > 0) {
       const ssize_t bytes_read =
           pbl_fs_read(&pb_file->file, buffer, PBL_MIN(num_bytes, sizeof(buffer)));
-      if (bytes_read <= 0) {
+      if (bytes_read < 0) {
+        return (int)bytes_read;
+      }
+      if (bytes_read == 0) {
         break;
       }
       pbl_crc32_legacy_update(&checksum, buffer, bytes_read);
@@ -109,7 +113,9 @@ uint32_t pb_storage_file_calculate_crc(PutBytesStorage *storage, PutBytesCrcType
     }
   }
 
-  return pbl_crc32_legacy_finish(&checksum);
+  *crc = pbl_crc32_legacy_finish(&checksum);
+
+  return 0;
 }
 
 void pb_storage_file_deinit(PutBytesStorage *storage, bool is_success) {

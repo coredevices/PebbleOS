@@ -79,10 +79,11 @@ static int fake_pb_storage_mem_write(PutBytesStorage *storage, uint32_t offset,
   return 0;
 }
 
-static uint32_t fake_pb_storage_mem_calculate_crc(PutBytesStorage *storage,
-                                                  PutBytesCrcType crc_type) {
+static int fake_pb_storage_mem_calculate_crc(PutBytesStorage *storage, PutBytesCrcType crc_type,
+                                             uint32_t *crc) {
   PBL_ASSERTN(storage->impl_data == &s_storage_data);
-  return s_storage_data.crc;
+  *crc = s_storage_data.crc;
+  return 0;
 }
 
 static void prv_cleanup(void) {

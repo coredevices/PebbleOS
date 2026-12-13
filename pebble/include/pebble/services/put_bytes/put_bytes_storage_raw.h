@@ -59,9 +59,10 @@ int pb_storage_raw_write(PutBytesStorage *storage, uint32_t offset, const uint8_
  *
  * @param storage Storage.
  * @param crc_type CRC algorithm.
- * @return CRC.
+ * @param[out] crc CRC.
+ * @return 0 or a negative errno.
  */
-uint32_t pb_storage_raw_calculate_crc(PutBytesStorage *storage, PutBytesCrcType crc_type);
+int pb_storage_raw_calculate_crc(PutBytesStorage *storage, PutBytesCrcType crc_type, uint32_t *crc);
 
 /**
  * @brief Release storage, see pb_storage_deinit().
