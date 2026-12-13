@@ -28,10 +28,6 @@ PBL_LOG_MODULE_DEFINE(service_ecompass, CONFIG_SERVICE_ECOMPASS_LOG_LEVEL);
 #define ECOMPASS_SAMPLING_FREQUENCY_MHZ       5000
 #define ECOMPASS_CALIB_SAMPLING_FREQUENCY_MHZ 20000
 
-#define VALID_CORR_MARKER       0x5644
-#define BITS_PER_CORRECTION_VAL 16
-#define CORRECTION_VAL_MASK     ((1 << BITS_PER_CORRECTION_VAL) - 1)
-
 static CompassStatus s_current_cal_status = CompassStatusDataInvalid;
 static int16_t s_active_corr[3] = {};
 

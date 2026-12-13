@@ -32,8 +32,6 @@ PBL_LOG_MODULE_DECLARE(service_blob_db, CONFIG_SERVICE_BLOB_DB_LOG_LEVEL);
 // Holds about ~150 app metadata blobs
 #define SETTINGS_FILE_SIZE PBL_KIB(20)
 
-#define FIRST_VALID_INSTALL_ID (INSTALL_ID_INVALID + 1)
-
 static AppInstallId s_next_unique_flash_app_id;
 
 static struct {

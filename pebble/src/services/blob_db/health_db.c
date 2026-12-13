@@ -43,9 +43,7 @@ static const char *WEEKDAY_NAMES[] = {
   [PBL_SATURDAY] = "saturday",
 };
 
-#define CURRENT_MOVEMENT_DATA_VERSION 1
-#define CURRENT_SLEEP_DATA_VERSION    1
-#define CURRENT_HR_ZONE_DATA_VERSION  1
+#define CURRENT_SLEEP_DATA_VERSION 1
 
 typedef struct PBL_PACKED MovementData {
   uint32_t version;
