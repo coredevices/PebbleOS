@@ -754,6 +754,8 @@ static void PBL_NOINLINE prv_process_minute_data(time_t utc_sec) {
   prv_process_minute_data_tail(utc_sec);
 }
 
+static struct pbl_cron_job s_activity_job;
+
 // ------------------------------------------------------------------------------------------------
 // This callback, triggered every minute of the wall clock, takes care of updating the history
 // when we reach midnight, checking for changes in sleep state, and updating insights
@@ -761,6 +763,8 @@ PBL_T_STATIC void prv_minute_sys_work_cb(void *data) {
   if (!s_activity_state.started) {
     return;
   }
+  // Rescheduled on SysWorkq, so it cannot race with stopping the tracking
+  pbl_cron_job_schedule(&s_activity_job);
   PBL_LOG_DBG("running minute work");
 
   // Get the current time
@@ -782,7 +786,6 @@ PBL_T_STATIC void prv_minute_sys_work_cb(void *data) {
 // Runs on the timer task. Simply register a callback for the background work queue from here.
 static void prv_minute_cb(struct pbl_cron_job *job, void *data) {
   pbl_sys_work_call(prv_minute_sys_work_cb, data);
-  pbl_cron_job_schedule(job);
 }
 
 static struct pbl_cron_job s_activity_job = {
