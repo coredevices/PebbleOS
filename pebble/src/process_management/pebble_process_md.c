@@ -28,13 +28,6 @@ uint32_t process_metadata_get_size_bytes(const PebbleProcessMd *md) {
   return 0;
 }
 
-Version process_metadata_get_process_version(const PebbleProcessMd *md) {
-  if (md->process_storage == ProcessStorageFlash) {
-    return ((const PebbleProcessMdFlash *)md)->process_version;
-  }
-  return (Version){0, 0};
-}
-
 Version process_metadata_get_sdk_version(const PebbleProcessMd *md) {
   if (md->process_storage == ProcessStorageFlash) {
     return ((const PebbleProcessMdFlash *)md)->sdk_version;
