@@ -339,7 +339,8 @@ static void prv_transition_animation_init(Animation *animation) {
     animation_set_curve(s_data.second_anim, AnimationCurveEaseOut);
   }
 
-  PBL_ASSERTN(animation_sequence_init_from_array(animation, anim_array, anim_count));
+  Animation *sequence = animation_sequence_init_from_array(animation, anim_array, anim_count);
+  PBL_ASSERTN(sequence != nullptr);
   animation_set_duration(animation, duration);
   animation_set_curve(animation, AnimationCurveLinear);
 
