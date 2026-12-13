@@ -12,7 +12,6 @@
 #include <pbl/bluetooth/gatts.h>
 #include <pbl/bluetooth/id_addr.h>
 #include <pbl/bluetooth/init.h>
-#include <pbl/kernel/assert.h>
 #include <pbl/kernel/fatal.h>
 #include <pbl/kernel/sem.h>
 #include <pbl/kernel/types.h>
@@ -112,6 +111,8 @@ static void prv_ble_hs_stop_cb(int status, void *arg) {
 
 // ----------------------------------------------------------------------------------------
 void pbl_bt_init(void) {
+  s_state = STATE_STOPPED;
+
   pbl_bt__gattc_op_queue_init();
 
   nimble_port_init();
@@ -128,8 +129,7 @@ void pbl_bt_init(void) {
 }
 
 // Stops the host and waits for it, unless it is stopped already.
-static void prv_stop_host(void) {
-  bool stopped;
+static int prv_stop_host(void) {
   int rc;
 
   s_state = STATE_STOPPING;
@@ -138,14 +138,17 @@ static void prv_stop_host(void) {
   // No callback follows a refusal.
   rc = ble_hs_stop(&s_listener, prv_ble_hs_stop_cb, nullptr);
   if (rc == 0) {
-    stopped = (pbl_sem_take(&s_host_stopped, PBL_MSEC(START_STOP_TIMEOUT_MS)) == 0);
-    PBL_ASSERT(stopped, "NimBLE host stop timed out");
+    if (pbl_sem_take(&s_host_stopped, PBL_MSEC(START_STOP_TIMEOUT_MS)) != 0) {
+      return -ETIMEDOUT;
+    }
   } else if (rc != BLE_HS_EALREADY) {
     PBL_LOG_ERR("Failed to stop the NimBLE host: 0x%04x", (uint16_t)rc);
   }
 
   s_state = STATE_STOPPED;
   (void)ble_gatts_reset();
+
+  return 0;
 }
 
 int pbl_bt_start(const uint8_t irk[16]) {
@@ -180,7 +183,10 @@ int pbl_bt_start(const uint8_t irk[16]) {
   }
 
   if (s_addr_rc != 0) {
-    prv_stop_host();
+    rc = prv_stop_host();
+    if (rc != 0) {
+      return rc;
+    }
     return -EADDRNOTAVAIL;
   }
 
@@ -189,10 +195,10 @@ int pbl_bt_start(const uint8_t irk[16]) {
   return 0;
 }
 
-void pbl_bt_stop(void) {
+int pbl_bt_stop(void) {
   if (s_state != STATE_STARTED) {
-    return;
+    return 0;
   }
 
-  prv_stop_host();
+  return prv_stop_host();
 }
