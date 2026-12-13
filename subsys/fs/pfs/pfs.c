@@ -220,12 +220,13 @@ static uint32_t prv_page_to_flash_offset(uint16_t page) {
   return ((uint32_t)page * PFS_PAGE_SIZE);
 }
 
-static void prv_flash_read(void *buffer, uint32_t size, uint32_t offset) {
-  if ((offset + size) <= s_pfs_size) {
-    ftl_read(buffer, size, offset);
-  } else {
+static int prv_flash_read(void *buffer, uint32_t size, uint32_t offset) {
+  if ((offset + size) > s_pfs_size) {
     PBL_LOG_ERR("FS read out of bounds 0x%x", (int)offset);
+    return -EINVAL;
   }
+
+  return ftl_read(buffer, size, offset);
 }
 
 // Invalidates s_pfs_page_flags_cache for a given range of bytes. This should be called after the
@@ -250,24 +251,34 @@ static void prv_invalidate_page_flags_cache_all(void) {
   prv_invalidate_page_flags_cache(0, s_pfs_page_count * PFS_PAGE_SIZE);
 }
 
-static void prv_flash_write(const void *buffer, uint32_t size, uint32_t offset) {
-  if ((offset + size) <= s_pfs_size) {
-    ftl_write(buffer, size, offset);
-    prv_invalidate_page_flags_cache(offset, size);
-  } else {
+static int prv_flash_write(const void *buffer, uint32_t size, uint32_t offset) {
+  int ret;
+
+  if ((offset + size) > s_pfs_size) {
     PBL_LOG_ERR("FS write out of bounds 0x%x", (int)offset);
+    return -EINVAL;
   }
+
+  ret = ftl_write(buffer, size, offset);
+  prv_invalidate_page_flags_cache(offset, size);
+
+  return ret;
 }
 
 // Erases all pages for the sector which begins at 'start_page'
-static void prv_flash_erase_sector(uint16_t start_page) {
+static int prv_flash_erase_sector(uint16_t start_page) {
   uint32_t offset = PFS_PAGE_SIZE * start_page;
-  if (offset < s_pfs_size) {
-    ftl_erase_sector(PFS_PAGE_SIZE * PFS_PAGES_PER_ERASE_SECTOR, offset);
-    prv_invalidate_page_flags_cache(offset, PFS_PAGE_SIZE * PFS_PAGES_PER_ERASE_SECTOR);
-  } else {
+  int ret;
+
+  if (offset >= s_pfs_size) {
     PBL_LOG_ERR("Erase out of bounds, 0x%x", (int)start_page);
+    return -EINVAL;
   }
+
+  ret = ftl_erase_sector(PFS_PAGE_SIZE * PFS_PAGES_PER_ERASE_SECTOR, offset);
+  prv_invalidate_page_flags_cache(offset, PFS_PAGE_SIZE * PFS_PAGES_PER_ERASE_SECTOR);
+
+  return ret;
 }
 
 static uint32_t free_bytes_in_page(uint16_t page) {
@@ -1100,8 +1111,12 @@ int pfs_read(int fd, void *buf_ptr, size_t size) {
     size_t bytes_to_read =
         PBL_MIN(free_bytes_in_page(file->curr_page) - pg_offset, size - bytes_read);
 
-    prv_flash_read(buf + bytes_read, bytes_to_read,
-                   prv_page_to_flash_offset(file->curr_page) + AVAIL_BYTES_OFFSET + pg_offset);
+    res =
+        prv_flash_read(buf + bytes_read, bytes_to_read,
+                       prv_page_to_flash_offset(file->curr_page) + AVAIL_BYTES_OFFSET + pg_offset);
+    if (res != 0) {
+      goto cleanup;
+    }
 
     bytes_read += bytes_to_read;
     file->offset += bytes_to_read;
@@ -1186,8 +1201,12 @@ int pfs_write(int fd, const void *buf_ptr, size_t size) {
     size_t bytes_to_write =
         PBL_MIN(free_bytes_in_page(file->curr_page) - pg_offset, size - bytes_written);
 
-    prv_flash_write(buf + bytes_written, bytes_to_write,
-                    prv_page_to_flash_offset(file->curr_page) + AVAIL_BYTES_OFFSET + pg_offset);
+    res =
+        prv_flash_write(buf + bytes_written, bytes_to_write,
+                        prv_page_to_flash_offset(file->curr_page) + AVAIL_BYTES_OFFSET + pg_offset);
+    if (res != 0) {
+      goto cleanup;
+    }
 
     bytes_written += bytes_to_write;
     file->offset += bytes_to_write;
@@ -2009,7 +2028,10 @@ int pfs_init(bool run_filesystem_check) {
     PFS_FD(fd) = (FileDesc){.fd_status = FD_STATUS_FREE};
   }
 
-  ftl_populate_region_list();
+  int ret = ftl_populate_region_list();
+  if (ret < 0) {
+    return ret;
+  }
 
   if (run_filesystem_check) {
     if (!pfs_active()) {
@@ -2051,6 +2073,8 @@ int pfs_init(bool run_filesystem_check) {
 }
 
 void pfs_format(bool write_erase_headers) {
+  int ret;
+
   PBL_LOG_INFO("FS-Format Start");
   pbl_mutex_lock(&s_pfs_mutex, PBL_FOREVER);
 
@@ -2059,10 +2083,12 @@ void pfs_format(bool write_erase_headers) {
   }
 
   // clear out all pages
-  pbl_flash_partition_erase(PART_FILESYSTEM, 0U, PART_FILESYSTEM_SIZE);
+  ret = pbl_flash_partition_erase(PART_FILESYSTEM, 0U, PART_FILESYSTEM_SIZE);
   prv_invalidate_page_flags_cache_all();
 
-  if (write_erase_headers) {
+  if (ret != 0) {
+    PBL_LOG_ERR("FS-Format erase failed: %d", ret);
+  } else if (write_erase_headers) {
     prv_write_erased_header_on_page_range(0, s_pfs_page_count, 1);
   }
 

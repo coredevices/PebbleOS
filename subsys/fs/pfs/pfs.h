@@ -229,7 +229,7 @@ extern size_t pfs_get_file_size(int fd);
  * pre-erases some space.
  *
  * @param run_filesystem_check Format the flash if PFS is not active on it.
- * @retval 0 Always.
+ * @return 0 or a negative errno if the filesystem cannot be used.
  */
 extern int pfs_init(bool run_filesystem_check);
 
