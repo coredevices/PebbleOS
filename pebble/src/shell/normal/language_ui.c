@@ -3,9 +3,9 @@
 
 #include <stdio.h>
 
-#include <pebble/applib/ui/dialogs/simple_dialog.h>
-#include <pebble/applib/ui/preferred_durations.h>
 #include <pebble/core/event_loop.h>
+#include <pebble/graphics/ui/dialogs/simple_dialog.h>
+#include <pebble/graphics/ui/preferred_durations.h>
 #include <pebble/shell/normal/language_ui.h>
 #include <pebble/shell/normal/watchface.h>
 #include <pebble/ui/modals/modal_manager.h>

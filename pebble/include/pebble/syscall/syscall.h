@@ -20,9 +20,9 @@
 #include <pebble/applib/event_service_client.h>
 #include <pebble/applib/graphics/gtypes.h>
 #include <pebble/applib/tick_timer_service.h>
-#include <pebble/applib/ui/window_stack_animation.h>
 #include <pebble/core/events.h>
 #include <pebble/graphics/fonts/fonts.h>
+#include <pebble/graphics/ui/window_stack_animation.h>
 #include <pebble/process_management/pebble_process_info.h>
 #include <pebble/services/activity/activity.h>
 #include <pebble/services/app_glances/app_glance_service.h>

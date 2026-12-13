@@ -9,10 +9,10 @@
 #include <pbl/util/units.h>
 
 #include <pebble/applib/app.h>
-#include <pebble/applib/ui/app_window_stack.h>
-#include <pebble/applib/ui/option_menu_window.h>
 #include <pebble/apps/system/timeline/timeline.h>
 #include <pebble/apps/system_app_ids.h>
+#include <pebble/graphics/ui/app_window_stack.h>
+#include <pebble/graphics/ui/option_menu_window.h>
 #include <pebble/process_management/app_manager.h>
 #include <pebble/services/activity/activity_insights.h>
 #include <pebble/services/blob_db/pin_db.h>

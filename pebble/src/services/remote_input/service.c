@@ -19,7 +19,7 @@
 #include <pebble/services/remote_input.h>
 
 #if defined(CONFIG_SERVICE_TOUCH)
-#include <pebble/applib/ui/recognizer/swipe.h>
+#include <pebble/graphics/ui/recognizer/swipe.h>
 #include <pebble/services/touch/touch.h>
 #endif
 

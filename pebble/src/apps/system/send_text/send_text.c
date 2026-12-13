@@ -12,10 +12,10 @@
 #include <pebble/applib/app.h>
 #include <pebble/applib/app_exit_reason.h>
 #include <pebble/applib/app_malloc.h>
-#include <pebble/applib/ui/app_window_stack.h>
-#include <pebble/applib/ui/ui.h>
 #include <pebble/apps/system/send_text/prefs.h>
 #include <pebble/apps/system/timeline/peek_layer.h>
+#include <pebble/graphics/ui/app_window_stack.h>
+#include <pebble/graphics/ui/ui.h>
 #include <pebble/process_state/app_state/app_state.h>
 #include <pebble/services/blob_db/ios_notif_pref_db.h>
 #include <pebble/services/blob_db/watch_app_prefs_db.h>

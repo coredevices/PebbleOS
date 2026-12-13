@@ -13,9 +13,9 @@
 #include <pebble/applib/app_malloc.h>
 #include <pebble/applib/app_timer.h>
 #include <pebble/applib/template_string.h>
-#include <pebble/applib/ui/kino/kino_reel.h>
 #include <pebble/apps/system/launcher/default/app_glance_generic.h>
 #include <pebble/apps/system/timeline/text_node.h>
+#include <pebble/graphics/ui/kino/kino_reel.h>
 #include <pebble/process_management/app_install_manager.h>
 #include <pebble/process_management/pebble_process_info.h>
 #include <pebble/services/timeline/timeline_resources.h>

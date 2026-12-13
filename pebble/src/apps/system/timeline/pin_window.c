@@ -4,10 +4,10 @@
 #include <pbl/kernel/malloc.h>
 #include <pbl/kernel/time.h>
 
-#include <pebble/applib/ui/action_button.h>
-#include <pebble/applib/ui/app_window_stack.h>
-#include <pebble/applib/ui/ui.h>
 #include <pebble/apps/system/timeline/pin_window.h>
+#include <pebble/graphics/ui/action_button.h>
+#include <pebble/graphics/ui/app_window_stack.h>
+#include <pebble/graphics/ui/ui.h>
 #include <pebble/services/time.h>
 #include <pebble/ui/modals/modal_manager.h>
 

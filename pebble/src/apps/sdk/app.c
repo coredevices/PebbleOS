@@ -6,14 +6,14 @@
 
 #include <pebble/applib/app.h>
 #include <pebble/applib/app_malloc.h>
-#include <pebble/applib/ui/app_window_stack.h>
-#include <pebble/applib/ui/text_layer.h>
-#include <pebble/applib/ui/window_private.h>
 #include <pebble/apps/sdk/app.h>
 #include <pebble/apps/system/launcher/launcher.h>
 #include <pebble/apps/system/timeline/timeline.h>
 #include <pebble/apps/system_app_ids.h>
 #include <pebble/graphics/text/perimeter.h>
+#include <pebble/graphics/ui/app_window_stack.h>
+#include <pebble/graphics/ui/text_layer.h>
+#include <pebble/graphics/ui/window_private.h>
 #include <pebble/process_management/app_install_manager.h>
 #include <pebble/process_management/app_manager.h>
 #include <pebble/process_state/app_state/app_state.h>

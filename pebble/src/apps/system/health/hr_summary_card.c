@@ -15,8 +15,8 @@
 #include <pebble/applib/app_malloc.h>
 #include <pebble/applib/pbl_std/pbl_std.h>
 #include <pebble/applib/platform.h>
-#include <pebble/applib/ui/kino/kino_reel.h>
 #include <pebble/apps/system/timeline/text_node.h>
+#include <pebble/graphics/ui/kino/kino_reel.h>
 #include <pebble/services/activity/health_util.h>
 #include <pebble/services/clock.h>
 #include <pebble/shell/system_theme.h>

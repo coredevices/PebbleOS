@@ -6,8 +6,8 @@
 #include <stdint.h>
 
 #include <pebble/applib/graphics/gtypes.h>
-#include <pebble/applib/ui/layer.h>
-#include <pebble/applib/ui/window.h>
+#include <pebble/graphics/ui/layer.h>
+#include <pebble/graphics/ui/window.h>
 #include <pebble/shell/prefs.h>
 
 typedef enum {

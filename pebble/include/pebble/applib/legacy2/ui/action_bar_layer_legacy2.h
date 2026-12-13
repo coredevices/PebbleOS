@@ -2,8 +2,8 @@
 /* SPDX-License-Identifier: Apache-2.0 */
 
 #pragma once
-#include <pebble/applib/ui/click.h>
-#include <pebble/applib/ui/layer.h>
+#include <pebble/graphics/ui/click.h>
+#include <pebble/graphics/ui/layer.h>
 
 //! @file action_bar_layer.h
 //! @addtogroup UI

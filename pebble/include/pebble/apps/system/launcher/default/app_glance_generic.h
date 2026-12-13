@@ -3,8 +3,8 @@
 
 #pragma once
 
-#include <pebble/applib/ui/kino/kino_reel.h>
 #include <pebble/apps/system/launcher/default/app_glance.h>
+#include <pebble/graphics/ui/kino/kino_reel.h>
 #include <pebble/process_management/app_menu_data_source.h>
 #include <pebble/services/timeline/timeline_resources.h>
 

@@ -15,12 +15,12 @@
 #include <pebble/applib/app_malloc.h>
 #include <pebble/applib/app_timer.h>
 #include <pebble/applib/persist.h>
-#include <pebble/applib/ui/app_window_stack.h>
-#include <pebble/applib/ui/simple_menu_layer.h>
-#include <pebble/applib/ui/text_layer.h>
 #include <pebble/applib/ui/vibes.h>
-#include <pebble/applib/ui/window.h>
 #include <pebble/apps/system_app_ids.h>
+#include <pebble/graphics/ui/app_window_stack.h>
+#include <pebble/graphics/ui/simple_menu_layer.h>
+#include <pebble/graphics/ui/text_layer.h>
+#include <pebble/graphics/ui/window.h>
 #include <pebble/process_management/pebble_process_md.h>
 #include <pebble/process_state/app_state/app_state.h>
 #include <pebble/services/activity/activity.h>

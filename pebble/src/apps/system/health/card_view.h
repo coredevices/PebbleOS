@@ -5,7 +5,7 @@
 
 #include "data.h"
 
-#include <pebble/applib/ui/ui.h>
+#include <pebble/graphics/ui/ui.h>
 
 //! Main structure for card view
 typedef struct HealthCardView HealthCardView;

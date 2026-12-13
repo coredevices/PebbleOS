@@ -8,10 +8,10 @@
 #include <pbl/i18n/i18n.h>
 
 #include <pebble/applib/app_malloc.h>
-#include <pebble/applib/ui/action_menu_window.h>
-#include <pebble/applib/ui/action_menu_window_private.h>
-#include <pebble/applib/ui/dialogs/simple_dialog.h>
-#include <pebble/applib/ui/preferred_durations.h>
+#include <pebble/graphics/ui/action_menu_window.h>
+#include <pebble/graphics/ui/action_menu_window_private.h>
+#include <pebble/graphics/ui/dialogs/simple_dialog.h>
+#include <pebble/graphics/ui/preferred_durations.h>
 #include <pebble/popups/health_tracking_ui.h>
 #include <pebble/services/activity/activity.h>
 #include <pebble/services/alarms/alarm.h>

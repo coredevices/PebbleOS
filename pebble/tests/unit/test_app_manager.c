@@ -10,8 +10,8 @@
 #include <pbl_test.h>
 #include <pebble/applib/app_comm.h>
 #include <pebble/applib/graphics/framebuffer.h>
-#include <pebble/applib/ui/window_stack.h>
-#include <pebble/applib/ui/window_stack_private.h>
+#include <pebble/graphics/ui/window_stack.h>
+#include <pebble/graphics/ui/window_stack_private.h>
 #include <pebble/popups/crashed_ui.h>
 #include <pebble/process_management/app_install_manager.h>
 #include <pebble/process_management/app_manager.h>

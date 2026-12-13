@@ -13,12 +13,12 @@
 #include <pbl/util/string.h>
 
 #include <pebble/applib/app_malloc.h>
-#include <pebble/applib/ui/action_menu_window_private.h>
-#include <pebble/applib/ui/app_window_stack.h>
-#include <pebble/applib/ui/day_picker.h>
-#include <pebble/applib/ui/menu_layer.h>
-#include <pebble/applib/ui/time_range_selection_window.h>
 #include <pebble/apps/system/settings/menu.h>
+#include <pebble/graphics/ui/action_menu_window_private.h>
+#include <pebble/graphics/ui/app_window_stack.h>
+#include <pebble/graphics/ui/day_picker.h>
+#include <pebble/graphics/ui/menu_layer.h>
+#include <pebble/graphics/ui/time_range_selection_window.h>
 #include <pebble/services/alarms/alarm.h>
 #include <pebble/services/clock.h>
 #include <pebble/services/notifications/alerts_preferences.h>

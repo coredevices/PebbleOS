@@ -7,8 +7,8 @@
 #include <pebble/applib/app_malloc.h>
 #include <pebble/applib/graphics/graphics.h>
 #include <pebble/applib/graphics/gtypes.h>
-#include <pebble/applib/ui/app_window_stack.h>
-#include <pebble/applib/ui/window.h>
+#include <pebble/graphics/ui/app_window_stack.h>
+#include <pebble/graphics/ui/window.h>
 #include <pebble/process_state/app_state/app_state.h>
 
 static const int TARGET_FPS = 20;

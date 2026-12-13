@@ -6,8 +6,8 @@
 #include <pbl/i18n/i18n.h>
 
 #include <applib/applib_malloc.auto.h>
-#include <pebble/applib/ui/action_bar_layer.h>
-#include <pebble/applib/ui/dialogs/confirmation_dialog.h>
+#include <pebble/graphics/ui/action_bar_layer.h>
+#include <pebble/graphics/ui/dialogs/confirmation_dialog.h>
 #include <pebble/popups/switch_worker_ui.h>
 #include <pebble/process_management/app_install_manager.h>
 #include <pebble/process_management/process_manager.h>

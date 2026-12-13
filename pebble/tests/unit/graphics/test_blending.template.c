@@ -5,8 +5,8 @@
 #include <pebble/applib/graphics/framebuffer.h>
 #include <bitblt.h>
 
-#include <pebble/applib/ui/window_private.h>
-#include <pebble/applib/ui/layer.h>
+#include <pebble/graphics/ui/window_private.h>
+#include <pebble/graphics/ui/layer.h>
 
 #include <pbl/util/math.h>
 #include "util.h"

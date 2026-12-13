@@ -94,11 +94,11 @@ pbl_test_module(gdraw
     pebble/src/subsys/graphics/animation/gdraw_command_sequence.c
     pebble/src/subsys/graphics/animation/gbitmap_sequence.c
     pebble/src/subsys/graphics/draw/gpath.c
-    pebble/src/applib/ui/kino/kino_reel.c
-    pebble/src/applib/ui/kino/kino_reel_gbitmap.c
-    pebble/src/applib/ui/kino/kino_reel_gbitmap_sequence.c
-    pebble/src/applib/ui/kino/kino_reel_pdci.c
-    pebble/src/applib/ui/kino/kino_reel_pdcs.c
+    pebble/src/subsys/graphics/ui/kino/kino_reel.c
+    pebble/src/subsys/graphics/ui/kino/kino_reel_gbitmap.c
+    pebble/src/subsys/graphics/ui/kino/kino_reel_gbitmap_sequence.c
+    pebble/src/subsys/graphics/ui/kino/kino_reel_pdci.c
+    pebble/src/subsys/graphics/ui/kino/kino_reel_pdcs.c
     pebble/tests/unit/support/fakes/fake_applib_resource.c
 )
 
@@ -112,13 +112,13 @@ pbl_test_module(timeline_item
 
 pbl_test_module(menu_layer
   SOURCES
-    pebble/src/applib/ui/menu_layer.c
-    pebble/src/applib/ui/scroll_layer.c
-    pebble/src/applib/ui/inverter_layer.c
+    pebble/src/subsys/graphics/ui/menu_layer.c
+    pebble/src/subsys/graphics/ui/scroll_layer.c
+    pebble/src/subsys/graphics/ui/inverter_layer.c
 )
 
 pbl_test_module(text_layer
   SOURCES
-    pebble/src/applib/ui/text_layer.c
-    pebble/src/applib/ui/text_layer_flow.c
+    pebble/src/subsys/graphics/ui/text_layer.c
+    pebble/src/subsys/graphics/ui/text_layer_flow.c
 )

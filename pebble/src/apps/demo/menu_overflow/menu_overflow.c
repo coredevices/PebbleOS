@@ -4,8 +4,8 @@
 #include "menu_overflow.h"
 
 #include <pebble/applib/app.h>
-#include <pebble/applib/ui/menu_layer.h>
-#include <pebble/applib/ui/ui.h>
+#include <pebble/graphics/ui/menu_layer.h>
+#include <pebble/graphics/ui/ui.h>
 
 static Window *window;
 static MenuLayer *menu_layer;

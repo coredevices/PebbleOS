@@ -3,25 +3,25 @@
 
 #include <pbl/kernel/time.h>
 
-#include <applib/ui/scroll_layer.h>
 #include <fake_app_timer.h>
 #include <fake_rtc.h>
 #include <pbl_test.h>
-#include <pebble/applib/ui/content_indicator_private.h>
-#include <pebble/applib/ui/menu_layer.h>
-#include <pebble/applib/ui/menu_layer_private.h>
-#include <pebble/applib/ui/recognizer/recognizer.h>
-#include <pebble/applib/ui/recognizer/recognizer_list.h>
-#include <pebble/applib/ui/recognizer/recognizer_manager.h>
-#include <pebble/applib/ui/recognizer/touch_nav.h>
-#include <pebble/applib/ui/window_private.h>
 #include <pebble/graphics/animation/animation_private.h>
 #include <pebble/graphics/animation/property_animation_private.h>
+#include <pebble/graphics/ui/content_indicator_private.h>
+#include <pebble/graphics/ui/menu_layer.h>
+#include <pebble/graphics/ui/menu_layer_private.h>
+#include <pebble/graphics/ui/recognizer/recognizer.h>
+#include <pebble/graphics/ui/recognizer/recognizer_list.h>
+#include <pebble/graphics/ui/recognizer/recognizer_manager.h>
+#include <pebble/graphics/ui/recognizer/touch_nav.h>
+#include <pebble/graphics/ui/window_private.h>
 #include <pebble/shell/prefs.h>
 #include <pebble/shell/system_theme.h>
 #include <pebble_asserts.h>
 #include <stubs_app_state.h>
 #include <stubs_compiled_with_legacy2_sdk.h>
+#include <subsys/graphics/ui/scroll_layer.h>
 
 // Stubs
 /////////////////////

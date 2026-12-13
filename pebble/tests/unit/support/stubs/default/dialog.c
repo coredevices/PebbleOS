@@ -3,7 +3,7 @@
 
 #include <pbl/kernel/compiler.h>
 
-#include <pebble/applib/ui/dialogs/dialog.h>
+#include <pebble/graphics/ui/dialogs/dialog.h>
 
 PBL_WEAK void dialog_set_background_color(Dialog *dialog, GColor background_color) {
   return;

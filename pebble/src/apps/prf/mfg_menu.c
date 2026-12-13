@@ -16,11 +16,11 @@
 #include <pebble/applib/app.h>
 #include <pebble/applib/app_malloc.h>
 #include <pebble/applib/battery_state_service.h>
-#include <pebble/applib/ui/dialogs/confirmation_dialog.h>
-#include <pebble/applib/ui/ui.h>
-#include <pebble/applib/ui/window_private.h>
 #include <pebble/boot/bootbit.h>
 #include <pebble/core/event_loop.h>
+#include <pebble/graphics/ui/dialogs/confirmation_dialog.h>
+#include <pebble/graphics/ui/ui.h>
+#include <pebble/graphics/ui/window_private.h>
 #include <pebble/mfg/mfg_info.h>
 #include <pebble/mfg/mfg_serials.h>
 #include <pebble/process_management/app_manager.h>

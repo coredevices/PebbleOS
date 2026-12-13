@@ -7,13 +7,13 @@
 
 #include <pebble/applib/app_launch_reason.h>
 #include <pebble/applib/app_timer.h>
-#include <pebble/applib/ui/click_internal.h>
 #include <pebble/apps/system/launcher/launcher.h>
 #include <pebble/apps/system/settings/quick_launch_setup_menu.h>
 #include <pebble/apps/system/timeline/timeline.h>
 #include <pebble/apps/system_app_ids.h>
 #include <pebble/core/event_loop.h>
 #include <pebble/core/low_power.h>
+#include <pebble/graphics/ui/click_internal.h>
 #include <pebble/popups/timeline/peek.h>
 #include <pebble/process_management/app_manager.h>
 #include <pebble/process_management/pebble_process_md.h>

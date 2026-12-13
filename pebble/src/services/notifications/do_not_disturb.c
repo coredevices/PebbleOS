@@ -12,13 +12,13 @@
 #include <pbl/util/time.h>
 #include <pbl/util/units.h>
 
-#include <pebble/applib/ui/action_toggle.h>
-#include <pebble/applib/ui/app_window_stack.h>
-#include <pebble/applib/ui/dialogs/actionable_dialog.h>
-#include <pebble/applib/ui/dialogs/dialog.h>
-#include <pebble/applib/ui/dialogs/expandable_dialog.h>
-#include <pebble/applib/ui/window_manager.h>
 #include <pebble/core/events.h>
+#include <pebble/graphics/ui/action_toggle.h>
+#include <pebble/graphics/ui/app_window_stack.h>
+#include <pebble/graphics/ui/dialogs/actionable_dialog.h>
+#include <pebble/graphics/ui/dialogs/dialog.h>
+#include <pebble/graphics/ui/dialogs/expandable_dialog.h>
+#include <pebble/graphics/ui/window_manager.h>
 #include <pebble/process_state/app_state/app_state.h>
 #include <pebble/services/clock.h>
 #include <pebble/services/notifications/alerts_preferences.h>

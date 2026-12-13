@@ -5,9 +5,9 @@
 
 #include <pebble/applib/app_timer.h>
 #include <pebble/applib/graphics/graphics.h>
-#include <pebble/applib/ui/kino/kino_layer.h>
-#include <pebble/applib/ui/layer.h>
-#include <pebble/applib/ui/text_layer.h>
+#include <pebble/graphics/ui/kino/kino_layer.h>
+#include <pebble/graphics/ui/layer.h>
+#include <pebble/graphics/ui/text_layer.h>
 #include <pebble/services/timeline/timeline_resources.h>
 
 #define PEEK_LAYER_UNFOLD_DURATION 500

@@ -7,7 +7,7 @@
 #include <graphics/util.h>
 #include <pbl_test.h>
 #include <pebble/applib/graphics/graphics_context.h>
-#include <pebble/applib/ui/window_private.h>
+#include <pebble/graphics/ui/window_private.h>
 #include <pebble/popups/timeline/peek.h>
 
 extern void prv_window_load_handler(Window *window);

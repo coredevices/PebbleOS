@@ -12,8 +12,8 @@
 #include <pbl/kernel/compiler.h>
 #include <pbl/util/list.h>
 
-#include <pebble/applib/ui/kino/kino_reel.h>
-#include <pebble/applib/ui/menu_layer.h>
+#include <pebble/graphics/ui/kino/kino_reel.h>
+#include <pebble/graphics/ui/menu_layer.h>
 #include <pebble/process_management/app_install_manager.h>
 #include <pebble/process_management/pebble_process_info.h>
 #include <pebble/process_management/pebble_process_md.h>

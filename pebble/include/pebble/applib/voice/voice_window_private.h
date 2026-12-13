@@ -7,19 +7,19 @@
 
 #include <pebble/applib/app_timer.h>
 #include <pebble/applib/event_service_client.h>
-#include <pebble/applib/ui/dialogs/bt_conn_dialog.h>
-#include <pebble/applib/ui/dialogs/expandable_dialog.h>
-#include <pebble/applib/ui/dialogs/simple_dialog.h>
-#include <pebble/applib/ui/kino/kino_layer.h>
-#include <pebble/applib/ui/layer.h>
-#include <pebble/applib/ui/status_bar_layer.h>
-#include <pebble/applib/ui/text_layer.h>
-#include <pebble/applib/ui/window.h>
 #include <pebble/applib/voice/dictation_session.h>
 #include <pebble/applib/voice/loading_layer.h>
 #include <pebble/applib/voice/transcription_dialog.h>
 #include <pebble/graphics/animation/animation.h>
 #include <pebble/graphics/animation/property_animation.h>
+#include <pebble/graphics/ui/dialogs/bt_conn_dialog.h>
+#include <pebble/graphics/ui/dialogs/expandable_dialog.h>
+#include <pebble/graphics/ui/dialogs/simple_dialog.h>
+#include <pebble/graphics/ui/kino/kino_layer.h>
+#include <pebble/graphics/ui/layer.h>
+#include <pebble/graphics/ui/status_bar_layer.h>
+#include <pebble/graphics/ui/text_layer.h>
+#include <pebble/graphics/ui/window.h>
 
 typedef enum {
   StateStart,               // Start state. Nothing happens

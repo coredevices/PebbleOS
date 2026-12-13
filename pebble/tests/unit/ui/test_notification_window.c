@@ -9,9 +9,9 @@
 #include <apps/system/settings/content_size.h>
 #include <pbl_test.h>
 #include <pebble/applib/preferred_content_size.h>
-#include <pebble/applib/ui/window_private.h>
 #include <pebble/apps/system/timeline/peek_layer.h>
 #include <pebble/graphics/animation/animation_interpolate.h>
+#include <pebble/graphics/ui/window_private.h>
 #include <pebble/popups/notifications/notification_window.h>
 #include <pebble/popups/notifications/notifications_presented_list.h>
 #include <pebble/services/timeline/notification_layout.h>

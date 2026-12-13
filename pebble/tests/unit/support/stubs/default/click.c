@@ -3,9 +3,9 @@
 
 #include <pbl/kernel/compiler.h>
 
-#include <pebble/applib/ui/click.h>
-#include <pebble/applib/ui/click_internal.h>
-#include <pebble/applib/ui/window.h>
+#include <pebble/graphics/ui/click.h>
+#include <pebble/graphics/ui/click_internal.h>
+#include <pebble/graphics/ui/window.h>
 
 PBL_WEAK ButtonId click_recognizer_get_button_id(ClickRecognizerRef recognizer) {
   return 0;

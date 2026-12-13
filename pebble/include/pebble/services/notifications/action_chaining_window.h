@@ -3,7 +3,7 @@
 
 #pragma once
 
-#include <pebble/applib/ui/window_stack.h>
+#include <pebble/graphics/ui/window_stack.h>
 #include <pebble/services/timeline/item.h>
 
 /**

@@ -14,9 +14,9 @@
 #include <pebble/applib/app_malloc.h>
 #include <pebble/applib/app_watch_info.h>
 #include <pebble/applib/battery_state_service.h>
-#include <pebble/applib/ui/app_window_stack.h>
-#include <pebble/applib/ui/qr_code.h>
-#include <pebble/applib/ui/window.h>
+#include <pebble/graphics/ui/app_window_stack.h>
+#include <pebble/graphics/ui/qr_code.h>
+#include <pebble/graphics/ui/window.h>
 #include <pebble/mfg/mfg_serials.h>
 #include <pebble/process_management/pebble_process_md.h>
 #include <pebble/process_state/app_state/app_state.h>

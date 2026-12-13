@@ -7,8 +7,8 @@
 #include <pbl/util/trig.h>
 
 #include <pebble/applib/graphics/graphics_context.h>
-#include <pebble/applib/ui/window_private.h>
-#include <pebble/applib/ui/layer.h>
+#include <pebble/graphics/ui/window_private.h>
+#include <pebble/graphics/ui/layer.h>
 
 #include <pbl/util/size.h>
 

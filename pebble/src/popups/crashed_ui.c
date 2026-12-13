@@ -6,10 +6,10 @@
 #include <pbl/i18n/i18n.h>
 #include <pbl/kernel/malloc.h>
 
-#include <pebble/applib/ui/dialogs/actionable_dialog.h>
-#include <pebble/applib/ui/dialogs/dialog.h>
-#include <pebble/applib/ui/dialogs/expandable_dialog.h>
 #include <pebble/core/event_loop.h>
+#include <pebble/graphics/ui/dialogs/actionable_dialog.h>
+#include <pebble/graphics/ui/dialogs/dialog.h>
+#include <pebble/graphics/ui/dialogs/expandable_dialog.h>
 #include <pebble/popups/crashed_ui.h>
 #include <pebble/process_management/app_install_manager.h>
 #include <pebble/process_management/app_manager.h>

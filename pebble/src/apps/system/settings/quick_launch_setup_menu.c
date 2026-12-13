@@ -12,9 +12,9 @@
 #include <pbl/kernel/assert.h>
 
 #include <pebble/applib/app.h>
-#include <pebble/applib/ui/dialogs/dialog.h>
-#include <pebble/applib/ui/dialogs/expandable_dialog.h>
 #include <pebble/apps/system/settings/quick_launch_setup_menu.h>
+#include <pebble/graphics/ui/dialogs/dialog.h>
+#include <pebble/graphics/ui/dialogs/expandable_dialog.h>
 #include <resource/resource_ids.auto.h>
 
 typedef enum QuickLaunchSetupVersion {

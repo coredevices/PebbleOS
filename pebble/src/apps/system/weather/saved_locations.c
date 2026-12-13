@@ -181,7 +181,7 @@ static void prv_draw_glance_row(GContext *ctx, const Layer *cell_layer,
   // by base 10 + the chord shortfall (R - sqrt(R^2 - dy^2), R = PBL_DISPLAY_HEIGHT/2), both
   // sides, leaving the highlight bar full-width. drawing_box.origin.y is this row's top in
   // absolute screen coords — the MenuLayer adds the scroll offset AND the centre-focus bounce
-  // before calling draw_row (applib/ui/menu_layer.c:306-331), so scrolling re-derives the
+  // before calling draw_row (graphics/ui/menu_layer.c), so scrolling re-derives the
   // inset every frame with no extra plumbing, exactly like the launcher.
   {
     const int16_t radius = PBL_DISPLAY_HEIGHT / 2;

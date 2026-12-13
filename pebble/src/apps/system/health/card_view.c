@@ -11,9 +11,9 @@
 #include <pebble/applib/app_launch_reason.h>
 #include <pebble/applib/app_malloc.h>
 #include <pebble/applib/event_service_client.h>
-#include <pebble/applib/ui/action_button.h>
-#include <pebble/applib/ui/content_indicator.h>
-#include <pebble/applib/ui/content_indicator_private.h>
+#include <pebble/graphics/ui/action_button.h>
+#include <pebble/graphics/ui/content_indicator.h>
+#include <pebble/graphics/ui/content_indicator_private.h>
 #include <pebble/services/activity/activity_private.h>
 #include <pebble/services/timeline/health_layout.h>
 

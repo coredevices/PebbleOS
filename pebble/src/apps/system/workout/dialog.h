@@ -3,9 +3,9 @@
 
 #pragma once
 
-#include <pebble/applib/ui/action_bar_layer.h>
-#include <pebble/applib/ui/dialogs/dialog.h>
-#include <pebble/applib/ui/window_stack.h>
+#include <pebble/graphics/ui/action_bar_layer.h>
+#include <pebble/graphics/ui/dialogs/dialog.h>
+#include <pebble/graphics/ui/window_stack.h>
 
 typedef struct WorkoutDialog {
   Dialog dialog;

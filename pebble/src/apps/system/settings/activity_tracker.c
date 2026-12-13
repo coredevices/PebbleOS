@@ -7,11 +7,11 @@
 
 #include <pebble/applib/app_malloc.h>
 #include <pebble/applib/app_timer.h>
-#include <pebble/applib/ui/kino/kino_reel.h>
-#include <pebble/applib/ui/option_menu_window.h>
-#include <pebble/applib/ui/ui.h>
-#include <pebble/applib/ui/window.h>
 #include <pebble/apps/system/settings/menu.h>
+#include <pebble/graphics/ui/kino/kino_reel.h>
+#include <pebble/graphics/ui/option_menu_window.h>
+#include <pebble/graphics/ui/ui.h>
+#include <pebble/graphics/ui/window.h>
 #include <pebble/popups/switch_worker_ui.h>
 #include <pebble/process_management/app_menu_data_source.h>
 #include <pebble/process_management/worker_manager.h>

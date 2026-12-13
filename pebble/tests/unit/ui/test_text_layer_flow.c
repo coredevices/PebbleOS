@@ -1,10 +1,10 @@
 /* SPDX-FileCopyrightText: 2024 Google LLC */
 /* SPDX-License-Identifier: Apache-2.0 */
 
-#include <applib/ui/text_layer_flow.h>
 #include <pbl_test.h>
-#include <pebble/applib/ui/scroll_layer.h>
+#include <pebble/graphics/ui/scroll_layer.h>
 #include <pebble_asserts.h>
+#include <subsys/graphics/ui/text_layer_flow.h>
 
 // Stubs
 /////////////////////

@@ -14,8 +14,8 @@ pebble_unit_test(test_kickstart
     pebble/src/subsys/graphics/draw/gpath.c
     pebble/src/subsys/graphics/draw/gtransform.c
     pebble/src/subsys/graphics/text/text_resources.c
-    pebble/src/applib/ui/status_bar_layer.c
-    pebble/src/applib/ui/layer.c
+    pebble/src/subsys/graphics/ui/status_bar_layer.c
+    pebble/src/subsys/graphics/ui/layer.c
     subsys/logging/hexdump.c
     pebble/tests/unit/support/fakes/fake_applib_resource.c
     pebble/tests/unit/support/fakes/fake_gbitmap_get_data_row.c
@@ -25,9 +25,9 @@ pebble_unit_test(test_kickstart
     pebble/tests/unit/support/stubs/stubs_system_theme.c
     pebble/src/subsys/graphics/draw/gpath_builder.c
     pebble/src/subsys/graphics/animation/animation_interpolate.c
-    pebble/src/applib/ui/shadows.c
-    pebble/src/applib/ui/text_layer.c
-    pebble/src/applib/ui/window.c
+    pebble/src/subsys/graphics/ui/shadows.c
+    pebble/src/subsys/graphics/ui/text_layer.c
+    pebble/src/subsys/graphics/ui/window.c
     pebble/src/apps/system/timeline/text_node.c
     pebble/src/services/activity/health_util.c
     pebble/tests/unit/support/fakes/fake_clock.c

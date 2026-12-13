@@ -4,8 +4,8 @@
 #include <pbl/i18n/i18n.h>
 
 #include <pebble/applib/app.h>
-#include <pebble/applib/ui/action_toggle.h>
 #include <pebble/apps/system/toggle/quiet_time.h>
+#include <pebble/graphics/ui/action_toggle.h>
 #include <pebble/services/notifications/do_not_disturb_toggle.h>
 
 static void prv_main(void) {

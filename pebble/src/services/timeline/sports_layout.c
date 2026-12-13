@@ -11,7 +11,7 @@
 #include <font_resource_keys.auto.h>
 #include <pebble/applib/graphics/gtypes.h>
 #include <pebble/applib/preferred_content_size.h>
-#include <pebble/applib/ui/ui.h>
+#include <pebble/graphics/ui/ui.h>
 #include <pebble/process_state/app_state/app_state.h>
 #include <pebble/services/clock.h>
 #include <pebble/services/time.h>

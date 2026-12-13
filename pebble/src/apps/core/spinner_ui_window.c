@@ -6,10 +6,10 @@
 
 #include <pebble/applib/graphics/graphics.h>
 #include <pebble/applib/graphics/gtypes.h>
-#include <pebble/applib/ui/layer.h>
 #include <pebble/apps/core/spinner_ui_window.h>
 #include <pebble/graphics/animation/animation.h>
 #include <pebble/graphics/animation/property_animation.h>
+#include <pebble/graphics/ui/layer.h>
 
 ////////////////////////////////////////////////////////////
 // Data structures

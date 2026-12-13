@@ -16,11 +16,11 @@
 #include <pebble/applib/app_launch_button.h>
 #include <pebble/applib/app_launch_reason.h>
 #include <pebble/applib/app_malloc.h>
-#include <pebble/applib/ui/window_stack.h>
 #include <pebble/apps/system/settings/menu.h>
 #include <pebble/apps/system/settings/option_menu.h>
 #include <pebble/apps/system/settings/quick_launch.h>
 #include <pebble/apps/system/settings/quick_launch_setup_menu.h>
+#include <pebble/graphics/ui/window_stack.h>
 #include <pebble/process_management/app_install_manager.h>
 #include <pebble/process_management/app_menu_data_source.h>
 #include <pebble/shell/normal/quick_launch.h>

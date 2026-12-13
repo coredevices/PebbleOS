@@ -5,11 +5,11 @@
 #include <pbl/kernel/heap.h>
 
 #include <pebble/applib/graphics/graphics.h>
-#include <pebble/applib/ui/click_internal.h>
-#include <pebble/applib/ui/layer.h>
-#include <pebble/applib/ui/window_stack_private.h>
 #include <pebble/applib/unobstructed_area_service_private.h>
 #include <pebble/graphics/animation/animation_private.h>
+#include <pebble/graphics/ui/click_internal.h>
+#include <pebble/graphics/ui/layer.h>
+#include <pebble/graphics/ui/window_stack_private.h>
 #include <pebble/process_state/app_state/app_state.h>
 #include <pebble/services/app_glances/app_glance_service.h>
 

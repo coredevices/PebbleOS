@@ -10,10 +10,10 @@
 #include <pebble/applib/app.h>
 #include <pebble/applib/app_malloc.h>
 #include <pebble/applib/event_service_client.h>
-#include <pebble/applib/ui/app_window_stack.h>
-#include <pebble/applib/ui/ui.h>
 #include <pebble/apps/system/settings/menu.h>
 #include <pebble/core/events.h>
+#include <pebble/graphics/ui/app_window_stack.h>
+#include <pebble/graphics/ui/ui.h>
 #include <pebble/shell/normal/app_idle_timeout.h>
 #include <pebble/shell/prefs.h>
 #include <resource/resource_ids.auto.h>

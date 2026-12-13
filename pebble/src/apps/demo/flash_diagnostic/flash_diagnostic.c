@@ -14,10 +14,10 @@
 
 #include <pebble/applib/app.h>
 #include <pebble/applib/app_malloc.h>
-#include <pebble/applib/ui/simple_menu_layer.h>
-#include <pebble/applib/ui/ui.h>
-#include <pebble/applib/ui/window.h>
 #include <pebble/core/pebble_tasks.h>
+#include <pebble/graphics/ui/simple_menu_layer.h>
+#include <pebble/graphics/ui/ui.h>
+#include <pebble/graphics/ui/window.h>
 #include <pebble/process_state/app_state/app_state.h>
 #include <pebble/resource/resource_storage_flash.h>
 #include <pebble/syscall/syscall.h>

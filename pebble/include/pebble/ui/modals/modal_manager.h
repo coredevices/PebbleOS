@@ -4,10 +4,10 @@
 #pragma once
 
 #include <pebble/applib/graphics/graphics.h>
-#include <pebble/applib/ui/click_internal.h>
-#include <pebble/applib/ui/window.h>
-#include <pebble/applib/ui/window_stack_private.h>
 #include <pebble/core/events.h>
+#include <pebble/graphics/ui/click_internal.h>
+#include <pebble/graphics/ui/window.h>
+#include <pebble/graphics/ui/window_stack_private.h>
 
 struct ModalContext;
 typedef struct ModalContext ModalContext;

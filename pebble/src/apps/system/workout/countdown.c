@@ -5,11 +5,11 @@
 
 #include "style.h"
 
-#include <pebble/applib/ui/kino/kino_reel/transform.h>
-#include <pebble/applib/ui/kino/kino_reel/unfold.h>
-#include <pebble/applib/ui/ui.h>
 #include <pebble/apps/system/workout/utils.h>
 #include <pebble/graphics/animation/animation_interpolate.h>
+#include <pebble/graphics/ui/kino/kino_reel/transform.h>
+#include <pebble/graphics/ui/kino/kino_reel/unfold.h>
+#include <pebble/graphics/ui/ui.h>
 #ifdef CONFIG_TOUCH
 #include <pebble/applib/touch_service.h>
 #endif

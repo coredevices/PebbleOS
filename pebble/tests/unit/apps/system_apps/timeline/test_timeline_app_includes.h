@@ -4,7 +4,7 @@
 #include <pbl/util/size.h>
 
 #include <pbl_test.h>
-#include <pebble/applib/ui/window_private.h>
+#include <pebble/graphics/ui/window_private.h>
 
 // Fakes
 /////////////////////

@@ -6,7 +6,7 @@ pebble_unit_test(test_weather_app_layout
   SOURCES
     pebble/src/subsys/graphics/draw/gtransform.c
     pebble/src/subsys/graphics/text/text_resources.c
-    pebble/src/applib/ui/layer.c
+    pebble/src/subsys/graphics/ui/layer.c
     pebble/src/apps/system/timeline/text_node.c
     subsys/logging/hexdump.c
     pebble/tests/unit/support/fakes/fake_gbitmap_get_data_row.c
@@ -14,16 +14,16 @@ pebble_unit_test(test_weather_app_layout
     pebble/tests/unit/support/fakes/fake_tz_storage.c
     pebble/tests/unit/support/stubs/stubs_animation.c
     pebble/src/subsys/graphics/animation/animation_interpolate.c
-    pebble/src/applib/ui/kino/kino_layer.c
-    pebble/src/applib/ui/kino/kino_player.c
-    pebble/src/applib/ui/kino/kino_reel_custom.c
-    pebble/src/applib/ui/kino/kino_reel/transform.c
-    pebble/src/applib/ui/window.c
-    pebble/src/applib/ui/scroll_layer.c
-    pebble/src/applib/ui/inverter_layer.c
-    pebble/src/applib/ui/content_indicator.c
-    pebble/src/applib/ui/shadows.c
-    pebble/src/applib/ui/bitmap_layer.c
+    pebble/src/subsys/graphics/ui/kino/kino_layer.c
+    pebble/src/subsys/graphics/ui/kino/kino_player.c
+    pebble/src/subsys/graphics/ui/kino/kino_reel_custom.c
+    pebble/src/subsys/graphics/ui/kino/kino_reel/transform.c
+    pebble/src/subsys/graphics/ui/window.c
+    pebble/src/subsys/graphics/ui/scroll_layer.c
+    pebble/src/subsys/graphics/ui/inverter_layer.c
+    pebble/src/subsys/graphics/ui/content_indicator.c
+    pebble/src/subsys/graphics/ui/shadows.c
+    pebble/src/subsys/graphics/ui/bitmap_layer.c
     pebble/src/subsys/graphics/animation/gdraw_command_transforms.c
     pebble/src/apps/system/weather/weather_app_layout.c
     pebble/src/apps/system/weather/weather_math.c

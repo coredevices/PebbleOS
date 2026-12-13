@@ -4,9 +4,9 @@
 #pragma once
 
 #include <pebble/applib/preferred_content_size.h>
-#include <pebble/applib/ui/window.h>
 #include <pebble/core/events.h>
 #include <pebble/graphics/animation/animation.h>
+#include <pebble/graphics/ui/window.h>
 
 #define TIMELINE_PEEK_HEIGHT                                                                   \
   PREFERRED_CONTENT_SIZE_SWITCH(                                                               \

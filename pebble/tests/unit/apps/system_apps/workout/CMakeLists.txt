@@ -6,10 +6,10 @@ pebble_unit_test(test_workout_summary
   SOURCES
     pebble/src/subsys/graphics/draw/gtransform.c
     pebble/src/subsys/graphics/text/text_resources.c
-    pebble/src/applib/ui/action_bar_layer.c
-    pebble/src/applib/ui/status_bar_layer.c
-    pebble/src/applib/ui/layer.c
-    pebble/src/applib/ui/menu_layer_system_cells.c
+    pebble/src/subsys/graphics/ui/action_bar_layer.c
+    pebble/src/subsys/graphics/ui/status_bar_layer.c
+    pebble/src/subsys/graphics/ui/layer.c
+    pebble/src/subsys/graphics/ui/menu_layer_system_cells.c
     pebble/src/shell/system_theme_style.c
     subsys/logging/hexdump.c
     pebble/tests/unit/support/fakes/fake_gbitmap_get_data_row.c
@@ -19,18 +19,18 @@ pebble_unit_test(test_workout_summary
     pebble/tests/unit/support/stubs/stubs_system_theme.c
     pebble/src/subsys/graphics/draw/gpath_builder.c
     pebble/src/subsys/graphics/animation/animation_interpolate.c
-    pebble/src/applib/ui/content_indicator.c
-    pebble/src/applib/ui/dialogs/dialog.c
-    pebble/src/applib/ui/dialogs/dialog_private.c
-    pebble/src/applib/ui/kino/kino_layer.c
-    pebble/src/applib/ui/kino/kino_player.c
-    pebble/src/applib/ui/kino/kino_reel/transform.c
-    pebble/src/applib/ui/kino/kino_reel/scale_segmented.c
-    pebble/src/applib/ui/kino/kino_reel/unfold.c
+    pebble/src/subsys/graphics/ui/content_indicator.c
+    pebble/src/subsys/graphics/ui/dialogs/dialog.c
+    pebble/src/subsys/graphics/ui/dialogs/dialog_private.c
+    pebble/src/subsys/graphics/ui/kino/kino_layer.c
+    pebble/src/subsys/graphics/ui/kino/kino_player.c
+    pebble/src/subsys/graphics/ui/kino/kino_reel/transform.c
+    pebble/src/subsys/graphics/ui/kino/kino_reel/scale_segmented.c
+    pebble/src/subsys/graphics/ui/kino/kino_reel/unfold.c
     pebble/src/subsys/graphics/animation/gdraw_command_transforms.c
-    pebble/src/applib/ui/kino/kino_reel_custom.c
-    pebble/src/applib/ui/shadows.c
-    pebble/src/applib/ui/window.c
+    pebble/src/subsys/graphics/ui/kino/kino_reel_custom.c
+    pebble/src/subsys/graphics/ui/shadows.c
+    pebble/src/subsys/graphics/ui/window.c
     pebble/src/apps/system/timeline/text_node.c
     pebble/src/services/activity/health_util.c
     pebble/src/services/activity/hr_util.c
@@ -38,7 +38,7 @@ pebble_unit_test(test_workout_summary
     pebble/tests/unit/support/fakes/fake_clock.c
     pebble/tests/unit/support/fakes/fake_workout_service.c
     pebble/tests/unit/support/fixtures/resources/timeline_resource_table.auto.c
-    pebble/src/applib/ui/menu_text_scroll.c
+    pebble/src/subsys/graphics/ui/menu_text_scroll.c
     pebble/src/apps/system/workout/countdown.c
     pebble/src/apps/system/workout/dialog.c
     pebble/src/apps/system/workout/utils.c
@@ -56,10 +56,10 @@ set(workout_active_args
   SOURCES
     pebble/src/subsys/graphics/draw/gtransform.c
     pebble/src/subsys/graphics/text/text_resources.c
-    pebble/src/applib/ui/action_bar_layer.c
-    pebble/src/applib/ui/status_bar_layer.c
-    pebble/src/applib/ui/layer.c
-    pebble/src/applib/ui/menu_layer_system_cells.c
+    pebble/src/subsys/graphics/ui/action_bar_layer.c
+    pebble/src/subsys/graphics/ui/status_bar_layer.c
+    pebble/src/subsys/graphics/ui/layer.c
+    pebble/src/subsys/graphics/ui/menu_layer_system_cells.c
     pebble/src/shell/system_theme_style.c
     subsys/logging/hexdump.c
     pebble/tests/unit/support/fakes/fake_gbitmap_get_data_row.c
@@ -69,15 +69,15 @@ set(workout_active_args
     pebble/tests/unit/support/stubs/stubs_system_theme.c
     pebble/src/subsys/graphics/draw/gpath_builder.c
     pebble/src/subsys/graphics/animation/animation_interpolate.c
-    pebble/src/applib/ui/content_indicator.c
-    pebble/src/applib/ui/dialogs/dialog.c
-    pebble/src/applib/ui/dialogs/dialog_private.c
-    pebble/src/applib/ui/kino/kino_layer.c
-    pebble/src/applib/ui/kino/kino_player.c
-    pebble/src/applib/ui/kino/kino_reel/transform.c
-    pebble/src/applib/ui/kino/kino_reel_custom.c
-    pebble/src/applib/ui/shadows.c
-    pebble/src/applib/ui/window.c
+    pebble/src/subsys/graphics/ui/content_indicator.c
+    pebble/src/subsys/graphics/ui/dialogs/dialog.c
+    pebble/src/subsys/graphics/ui/dialogs/dialog_private.c
+    pebble/src/subsys/graphics/ui/kino/kino_layer.c
+    pebble/src/subsys/graphics/ui/kino/kino_player.c
+    pebble/src/subsys/graphics/ui/kino/kino_reel/transform.c
+    pebble/src/subsys/graphics/ui/kino/kino_reel_custom.c
+    pebble/src/subsys/graphics/ui/shadows.c
+    pebble/src/subsys/graphics/ui/window.c
     pebble/src/apps/system/timeline/text_node.c
     pebble/src/services/activity/health_util.c
     pebble/src/services/activity/hr_util.c
@@ -85,7 +85,7 @@ set(workout_active_args
     pebble/tests/unit/support/fakes/fake_clock.c
     pebble/tests/unit/support/fakes/fake_workout_service.c
     pebble/tests/unit/support/fixtures/resources/timeline_resource_table.auto.c
-    pebble/src/applib/ui/menu_text_scroll.c
+    pebble/src/subsys/graphics/ui/menu_text_scroll.c
     pebble/src/apps/system/workout/data.c
     pebble/src/apps/system/workout/dialog.c
     pebble/src/apps/system/workout/active.c
@@ -112,10 +112,10 @@ pebble_unit_test(test_workout_dialog
   SOURCES
     pebble/src/subsys/graphics/draw/gtransform.c
     pebble/src/subsys/graphics/text/text_resources.c
-    pebble/src/applib/ui/action_bar_layer.c
-    pebble/src/applib/ui/status_bar_layer.c
-    pebble/src/applib/ui/layer.c
-    pebble/src/applib/ui/menu_layer_system_cells.c
+    pebble/src/subsys/graphics/ui/action_bar_layer.c
+    pebble/src/subsys/graphics/ui/status_bar_layer.c
+    pebble/src/subsys/graphics/ui/layer.c
+    pebble/src/subsys/graphics/ui/menu_layer_system_cells.c
     pebble/src/shell/system_theme_style.c
     subsys/logging/hexdump.c
     pebble/tests/unit/support/fakes/fake_gbitmap_get_data_row.c
@@ -125,15 +125,15 @@ pebble_unit_test(test_workout_dialog
     pebble/tests/unit/support/stubs/stubs_system_theme.c
     pebble/src/subsys/graphics/draw/gpath_builder.c
     pebble/src/subsys/graphics/animation/animation_interpolate.c
-    pebble/src/applib/ui/content_indicator.c
-    pebble/src/applib/ui/dialogs/dialog.c
-    pebble/src/applib/ui/dialogs/dialog_private.c
-    pebble/src/applib/ui/kino/kino_layer.c
-    pebble/src/applib/ui/kino/kino_player.c
-    pebble/src/applib/ui/kino/kino_reel/transform.c
-    pebble/src/applib/ui/kino/kino_reel_custom.c
-    pebble/src/applib/ui/shadows.c
-    pebble/src/applib/ui/window.c
+    pebble/src/subsys/graphics/ui/content_indicator.c
+    pebble/src/subsys/graphics/ui/dialogs/dialog.c
+    pebble/src/subsys/graphics/ui/dialogs/dialog_private.c
+    pebble/src/subsys/graphics/ui/kino/kino_layer.c
+    pebble/src/subsys/graphics/ui/kino/kino_player.c
+    pebble/src/subsys/graphics/ui/kino/kino_reel/transform.c
+    pebble/src/subsys/graphics/ui/kino/kino_reel_custom.c
+    pebble/src/subsys/graphics/ui/shadows.c
+    pebble/src/subsys/graphics/ui/window.c
     pebble/src/apps/system/timeline/text_node.c
     pebble/src/services/activity/health_util.c
     pebble/src/services/activity/hr_util.c
@@ -141,7 +141,7 @@ pebble_unit_test(test_workout_dialog
     pebble/tests/unit/support/fakes/fake_clock.c
     pebble/tests/unit/support/fakes/fake_workout_service.c
     pebble/tests/unit/support/fixtures/resources/timeline_resource_table.auto.c
-    pebble/src/applib/ui/menu_text_scroll.c
+    pebble/src/subsys/graphics/ui/menu_text_scroll.c
     pebble/src/apps/system/workout/data.c
     pebble/src/apps/system/workout/dialog.c
     pebble/src/applib/pbl_std/strftime.c

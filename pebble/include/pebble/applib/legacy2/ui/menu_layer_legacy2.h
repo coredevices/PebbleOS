@@ -4,7 +4,7 @@
 #pragma once
 
 #include <pebble/applib/graphics/gtypes.h>
-#include <pebble/applib/ui/menu_layer.h>
+#include <pebble/graphics/ui/menu_layer.h>
 
 #define MENU_CELL_LEGACY2_BASIC_SEPARATOR_HEIGHT ((const int16_t)1)
 

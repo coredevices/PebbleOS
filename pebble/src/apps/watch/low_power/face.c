@@ -7,11 +7,11 @@
 #include <pebble/applib/app_malloc.h>
 #include <pebble/applib/graphics/gdraw_command_image.h>
 #include <pebble/applib/tick_timer_service.h>
-#include <pebble/applib/ui/app_window_stack.h>
-#include <pebble/applib/ui/kino/kino_layer.h>
-#include <pebble/applib/ui/ui.h>
 #include <pebble/apps/watch/low_power/face.h>
 #include <pebble/graphics/text/text.h>
+#include <pebble/graphics/ui/app_window_stack.h>
+#include <pebble/graphics/ui/kino/kino_layer.h>
+#include <pebble/graphics/ui/ui.h>
 #include <pebble/process_state/app_state/app_state.h>
 #include <pebble/services/clock.h>
 #include <pebble/services/time.h>

@@ -11,12 +11,12 @@
 #include <pbl/util/size.h>
 #include <pbl/util/units.h>
 
-#include <pebble/applib/ui/action_bar_layer_private.h>
-#include <pebble/applib/ui/window_stack.h>
 #include <pebble/applib/unobstructed_area_service.h>
 #include <pebble/apps/system/timeline/common.h>
 #include <pebble/core/event_loop.h>
 #include <pebble/graphics/animation/property_animation.h>
+#include <pebble/graphics/ui/action_bar_layer_private.h>
+#include <pebble/graphics/ui/window_stack.h>
 #include <pebble/popups/system_obstruction.h>
 #include <pebble/process_management/app_manager.h>
 #include <pebble/services/compositor/compositor.h>

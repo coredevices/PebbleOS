@@ -5,8 +5,8 @@
 #include <pbl/kernel/mutex.h>
 #include <pbl/kernel/sched.h>
 
-#include <pebble/applib/ui/layer.h>
 #include <pebble/core/system_applib_state.h>
+#include <pebble/graphics/ui/layer.h>
 
 static PBL_MUTEX_DEFINE(s_log_state_mutex);
 static bool s_log_state_mutex_ready;
