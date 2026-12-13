@@ -926,6 +926,11 @@ void dls_storage_rebuild(void) {
     }
     pbl_fs_close(&file);
 
+    if ((hdr.item_size == 0) || (hdr.item_size > DLS_ENDPOINT_MAX_PAYLOAD)) {
+      PBL_LOG_ERR("Invalid item size %" PRIu16 " in %s", hdr.item_size, path);
+      goto bad_session;
+    }
+
     // Create a new session based on the file info
     session = dls_list_create_session(hdr.tag, hdr.item_type, hdr.item_size, &hdr.app_uuid,
                                       hdr.timestamp, DataLoggingStatusInactive);
