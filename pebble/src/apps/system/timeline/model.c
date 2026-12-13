@@ -23,10 +23,6 @@ static int prv_get_idx_for_timeline_idx(int timeline_idx) {
   return -1;
 }
 
-static int prv_raw_to_adj_idx(int raw_idx) {
-  return positive_modulo(raw_idx - s_model_data->first_index, TIMELINE_NUM_ITEMS_IN_MODEL);
-}
-
 static int prv_adj_to_raw_idx(int adj_idx) {
   return positive_modulo(adj_idx + s_model_data->first_index, TIMELINE_NUM_ITEMS_IN_MODEL);
 }
@@ -37,15 +33,6 @@ TimelineIterState *timeline_model_get_iter_state_with_timeline_idx(int index) {
     return nullptr;
   } else {
     return &s_model_data->states[raw_idx];
-  }
-}
-
-int timeline_model_get_idx_for_timeline_idx(int index) {
-  int raw_idx = prv_get_idx_for_timeline_idx(index);
-  if (raw_idx == -1) {
-    return -1;
-  } else {
-    return prv_raw_to_adj_idx(prv_get_idx_for_timeline_idx(index));
   }
 }
 

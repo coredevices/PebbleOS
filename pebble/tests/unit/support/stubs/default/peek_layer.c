@@ -44,10 +44,6 @@ void PBL_WEAK peek_layer_set_scale_to_image(PeekLayer *peek_layer,
 void PBL_WEAK peek_layer_play(PeekLayer *peek_layer) {
 }
 
-GSize PBL_WEAK peek_layer_get_size(PeekLayer *peek_layer) {
-  return GSizeZero;
-}
-
 ImmutableAnimation *PBL_WEAK peek_layer_create_play_animation(PeekLayer *peek_layer) {
   return nullptr;
 }
@@ -71,13 +67,7 @@ void PBL_WEAK peek_layer_clear_fields(PeekLayer *peek_layer) {
 void PBL_WEAK peek_layer_set_fields_hidden(PeekLayer *peek_layer, bool hidden) {
 }
 
-void PBL_WEAK peek_layer_set_number(PeekLayer *peek_layer, const char *number) {
-}
-
 void PBL_WEAK peek_layer_set_title(PeekLayer *peek_layer, const char *title) {
-}
-
-void PBL_WEAK peek_layer_set_subtitle(PeekLayer *peek_layer, const char *subtitle) {
 }
 
 void PBL_WEAK peek_layer_set_title_font(PeekLayer *peek_layer, GFont font) {

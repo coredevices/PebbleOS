@@ -374,10 +374,6 @@ void peek_layer_play(PeekLayer *peek_layer) {
   kino_layer_play(&peek_layer->kino_layer);
 }
 
-GSize peek_layer_get_size(PeekLayer *peek_layer) {
-  return kino_reel_get_size(kino_layer_get_reel(&peek_layer->kino_layer));
-}
-
 static void prv_set_text(PeekTextLayer *peek_text_layer, const char *text) {
   memset(peek_text_layer->text_buffer, 0, MAX_PEEK_LAYER_TEXT_LEN);
   strncpy(peek_text_layer->text_buffer, text, MAX_PEEK_LAYER_TEXT_LEN - 1);
@@ -408,16 +404,8 @@ void peek_layer_set_fields_hidden(PeekLayer *peek_layer, bool hidden) {
   layer_set_hidden(&peek_layer->subtitle.text_layer.layer, hidden);
 }
 
-void peek_layer_set_number(PeekLayer *peek_layer, const char *number) {
-  peek_layer_set_fields(peek_layer, number, nullptr, nullptr);
-}
-
 void peek_layer_set_title(PeekLayer *peek_layer, const char *title) {
   peek_layer_set_fields(peek_layer, nullptr, title, nullptr);
-}
-
-void peek_layer_set_subtitle(PeekLayer *peek_layer, const char *subtitle) {
-  peek_layer_set_fields(peek_layer, nullptr, nullptr, subtitle);
 }
 
 void peek_layer_set_title_font(PeekLayer *peek_layer, GFont font) {
