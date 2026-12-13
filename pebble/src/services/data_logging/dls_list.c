@@ -239,7 +239,8 @@ uint8_t dls_list_add_new_session(DataLoggingSession *logging_session) {
     // use a custom seed to avoid apps maliciously setting the task-global seed
     session_id = rand_r(&seed) % 255;
     // FIXME better way to avoid infinite loop? or tune this
-    PBL_ASSERTN(++loops < 100);
+    loops++;
+    PBL_ASSERTN(loops < 100);
   } while (dls_list_find_by_session_id(session_id));
   logging_session->comm.session_id = session_id;
 
