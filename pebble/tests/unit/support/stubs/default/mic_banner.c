@@ -18,10 +18,6 @@ void PBL_WEAK mic_banner_hide(void) {
 void PBL_WEAK mic_banner_handle_process_kill(void) {
 }
 
-bool PBL_WEAK mic_banner_is_visible(void) {
-  return false;
-}
-
 int16_t PBL_WEAK mic_banner_get_obstruction_origin_y(void) {
   return PBL_DISPLAY_HEIGHT;
 }

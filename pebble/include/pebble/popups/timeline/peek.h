@@ -92,9 +92,6 @@ void timeline_peek_get_item_id(TimelineItemId *item_id_out);
 //! Pushes the TimelinePeek window
 void timeline_peek_push(void);
 
-//! Pops the TimelinePeek window
-void timeline_peek_pop(void);
-
 //! Toggles whether TimelinePeek is enabled. Used by the qemu serial protocol for the SDK.
 void timeline_peek_set_enabled(bool enabled);
 

@@ -41,12 +41,6 @@ void timeline_item_layer_deinit(TimelineItemLayer *item_layer);
 void timeline_item_layer_set_item(TimelineItemLayer *item_layer, TimelineItem *item,
                                   TimelineLayoutInfo *info);
 
-//! Down click handler for the TimelineItemLayer
-void timeline_item_layer_down_click_handler(ClickRecognizerRef recognizer, void *context);
-
-//! Up click handler for the TimelineItemLayer
-void timeline_item_layer_up_click_handler(ClickRecognizerRef recognizer, void *context);
-
 //! Convenience function to set the \ref ClickConfigProvider callback on the
 //! given window to menu layer's internal click config provider. This internal
 //! click configuration provider, will set up the default UP & DOWN handlers

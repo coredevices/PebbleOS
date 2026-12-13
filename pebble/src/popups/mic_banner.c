@@ -436,7 +436,3 @@ void mic_banner_handle_process_kill(void) {
   layer_set_frame(&banner->shape, &hidden);
   prv_release(banner);
 }
-
-bool mic_banner_is_visible(void) {
-  return s_banner.visible;
-}

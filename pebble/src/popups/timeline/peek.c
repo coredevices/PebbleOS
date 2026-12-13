@@ -552,11 +552,6 @@ void timeline_peek_push(void) {
   modal_window_push(&peek->window, ModalPriorityDiscreet, true);
 }
 
-void timeline_peek_pop(void) {
-  TimelinePeek *peek = &s_peek;
-  window_stack_remove(&peek->window, true);
-}
-
 void timeline_peek_set_enabled(bool enabled) {
   TimelinePeek *peek = &s_peek;
   peek->enabled = enabled;
