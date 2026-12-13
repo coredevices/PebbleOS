@@ -65,7 +65,6 @@ typedef enum UnitsWind {
 } UnitsWind;
 
 UnitsWind shell_prefs_get_units_wind(void);
-void shell_prefs_set_units_wind(UnitsWind newUnit);
 
 // Temperature has its own unit so the UK (Celsius, but miles) is expressible. FromDistance is
 // the default, so a phone that never sets this follows the distance unit.
@@ -77,7 +76,6 @@ typedef enum UnitsTemperature {
 } UnitsTemperature;
 
 UnitsTemperature shell_prefs_get_units_temperature(void);
-void shell_prefs_set_units_temperature(UnitsTemperature newUnit);
 
 // The backlight preferences are required in all shells, but the settings are
 // hardcoded when running PRF.
@@ -213,7 +211,6 @@ void worker_preferences_set_default_worker(AppInstallId id);
 
 bool shell_prefs_get_language_english(void);
 void shell_prefs_set_language_english(bool english);
-void shell_prefs_toggle_language_english(void);
 
 typedef enum ShellLanguage {
   ShellLanguageInstalledPack = 0,
@@ -306,16 +303,12 @@ typedef enum MenuScrollVibeBehavior {
 } MenuScrollVibeBehavior;
 
 MenuScrollVibeBehavior shell_prefs_get_menu_scroll_vibe_behavior(void);
-void shell_prefs_set_menu_scroll_vibe_behavior(MenuScrollVibeBehavior behavior);
 
 bool shell_prefs_get_music_show_volume_controls(void);
-void shell_prefs_set_music_show_volume_controls(bool enable);
 
 bool shell_prefs_get_music_show_progress_bar(void);
-void shell_prefs_set_music_show_progress_bar(bool enable);
 
 bool shell_prefs_get_music_show_album_art(void);
-void shell_prefs_set_music_show_album_art(bool enable);
 
 typedef struct DarkModeSchedule {
   uint8_t from_hour;

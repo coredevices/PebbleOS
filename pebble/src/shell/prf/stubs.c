@@ -286,8 +286,6 @@ bool shell_prefs_get_language_english(void) {
 }
 void shell_prefs_set_language_english(bool english) {
 }
-void shell_prefs_toggle_language_english(void) {
-}
 ShellLanguage shell_prefs_get_language(void) {
   return ShellLanguageEnglish;
 }

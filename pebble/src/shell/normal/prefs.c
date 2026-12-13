@@ -1525,22 +1525,12 @@ UnitsWind shell_prefs_get_units_wind(void) {
   return s_units_wind;
 }
 
-void shell_prefs_set_units_wind(UnitsWind new_unit) {
-  uint8_t uint_new_unit = new_unit;
-  prv_pref_set(PREF_KEY_UNITS_WIND, &uint_new_unit, sizeof(uint_new_unit));
-}
-
 UnitsTemperature shell_prefs_get_units_temperature(void) {
   if (s_units_temperature == UnitsTemperature_FromDistance) {
     return (shell_prefs_get_units_distance() == UnitsDistance_Miles) ? UnitsTemperature_Fahrenheit
                                                                      : UnitsTemperature_Celsius;
   }
   return s_units_temperature;
-}
-
-void shell_prefs_set_units_temperature(UnitsTemperature new_unit) {
-  uint8_t uint_new_unit = new_unit;
-  prv_pref_set(PREF_KEY_UNITS_TEMPERATURE, &uint_new_unit, sizeof(uint_new_unit));
 }
 
 void shell_prefs_set_clock_24h_style(bool is24h) {
@@ -2004,20 +1994,6 @@ AppInstallId quick_launch_combo_back_up_get_app(void) {
   return app_install_get_id_for_uuid(&s_quick_launch_combo_back_up.uuid);
 }
 
-void quick_launch_combo_back_up_set_app(AppInstallId app_id) {
-  QuickLaunchPreference pref = (QuickLaunchPreference){
-    .enabled = true,
-  };
-  app_install_get_uuid_for_install_id(app_id, &pref.uuid);
-  prv_pref_set(PREF_KEY_QUICK_LAUNCH_COMBO_BACK_UP, &pref, sizeof(pref));
-}
-
-void quick_launch_combo_back_up_set_enabled(bool enabled) {
-  QuickLaunchPreference pref = s_quick_launch_combo_back_up;
-  pref.enabled = enabled;
-  prv_pref_set(PREF_KEY_QUICK_LAUNCH_COMBO_BACK_UP, &pref, sizeof(pref));
-}
-
 bool quick_launch_combo_up_down_is_enabled(void) {
   return s_quick_launch_combo_up_down.enabled;
 }
@@ -2026,35 +2002,10 @@ AppInstallId quick_launch_combo_up_down_get_app(void) {
   return app_install_get_id_for_uuid(&s_quick_launch_combo_up_down.uuid);
 }
 
-void quick_launch_combo_up_down_set_app(AppInstallId app_id) {
-  QuickLaunchPreference pref = (QuickLaunchPreference){
-    .enabled = true,
-  };
-  app_install_get_uuid_for_install_id(app_id, &pref.uuid);
-  prv_pref_set(PREF_KEY_QUICK_LAUNCH_COMBO_UP_DOWN, &pref, sizeof(pref));
-}
-
-void quick_launch_combo_up_down_set_enabled(bool enabled) {
-  QuickLaunchPreference pref = s_quick_launch_combo_up_down;
-  pref.enabled = enabled;
-  prv_pref_set(PREF_KEY_QUICK_LAUNCH_COMBO_UP_DOWN, &pref, sizeof(pref));
-}
-
 void watchface_set_default_install_id(AppInstallId app_id) {
   Uuid uuid;
   app_install_get_uuid_for_install_id(app_id, &uuid);
   prv_pref_set(PREF_KEY_DEFAULT_WATCHFACE, &uuid, sizeof(uuid));
-}
-
-void welcome_set_welcome_version(uint8_t version) {
-  if (s_welcome_version != version) {
-    s_welcome_version = version;
-    prv_pref_set(PREF_KEY_WELCOME_VERSION, &version, sizeof(version));
-  }
-}
-
-uint8_t welcome_get_welcome_version(void) {
-  return s_welcome_version;
 }
 
 static bool prv_set_default_any_watchface_enumerate_callback(AppInstallEntry *entry, void *data) {
@@ -2107,10 +2058,6 @@ bool shell_prefs_get_language_english(void) {
 
 void shell_prefs_set_language_english(bool english) {
   prv_pref_set(PREF_KEY_LANG_ENGLISH, &english, sizeof(english));
-}
-
-void shell_prefs_toggle_language_english(void) {
-  shell_prefs_set_language_english(!shell_prefs_get_language_english());
 }
 
 ShellLanguage shell_prefs_get_language(void) {
@@ -2496,10 +2443,6 @@ MenuScrollVibeBehavior shell_prefs_get_menu_scroll_vibe_behavior(void) {
   return s_menu_scroll_vibe_behavior;
 }
 
-void shell_prefs_set_menu_scroll_vibe_behavior(MenuScrollVibeBehavior behavior) {
-  prv_pref_set(PREF_KEY_MENU_SCROLL_VIBE_BEHAVIOR, &behavior, sizeof(MenuScrollVibeBehavior));
-}
-
 static void prv_collect_settings(void) {
   PBL_ANALYTICS_SET_UNSIGNED(settings_health_tracking_enabled,
                              activity_prefs_tracking_is_enabled());
@@ -2521,24 +2464,12 @@ bool shell_prefs_get_music_show_volume_controls(void) {
   return s_music_show_volume_controls;
 }
 
-void shell_prefs_set_music_show_volume_controls(bool enable) {
-  prv_pref_set(PREF_KEY_MUSIC_SHOW_VOLUME_CONTROLS, &enable, sizeof(enable));
-}
-
 bool shell_prefs_get_music_show_progress_bar(void) {
   return s_music_show_progress_bar;
 }
 
-void shell_prefs_set_music_show_progress_bar(bool enable) {
-  prv_pref_set(PREF_KEY_MUSIC_SHOW_PROGRESS_BAR, &enable, sizeof(enable));
-}
-
 bool shell_prefs_get_music_show_album_art(void) {
   return s_music_show_album_art;
-}
-
-void shell_prefs_set_music_show_album_art(bool enable) {
-  prv_pref_set(PREF_KEY_MUSIC_SHOW_ALBUM_ART, &enable, sizeof(enable));
 }
 
 DarkMode shell_prefs_get_dark_mode(void) {

@@ -285,19 +285,10 @@ void activity_prefs_set_spo2_measurement_interval(HRMonitoringInterval interval)
 }
 #endif
 
-ActivityInsightSettings *activity_prefs_get_sleep_reward_settings(void) {
-  static ActivityInsightSettings s_settings = {};
-  return &s_settings;
-}
-
 void activity_prefs_set_activation_delay_insight_fired(ActivationDelayInsightType type) {
 }
 
 bool activity_prefs_has_activation_delay_insight_fired(ActivationDelayInsightType type) {
-  return false;
-}
-
-bool activity_prefs_get_health_app_opened(void) {
   return false;
 }
 
@@ -375,10 +366,6 @@ MenuScrollVibeBehavior shell_prefs_get_menu_scroll_vibe_behavior(void) {
   return MenuScrollNoVibe;
 }
 
-void shell_prefs_set_menu_scroll_vibe_behavior(MenuScrollVibeBehavior behavior) {
-  // Not used in SDK shell
-}
-
 bool shell_prefs_get_vibe_log_info_enabled(void) {
   return false;
 }
@@ -392,14 +379,6 @@ bool shell_prefs_get_accel_shake_log_info_enabled(void) {
 }
 
 void shell_prefs_set_accel_shake_log_info_enabled(bool enabled) {
-  // Not used in SDK shell
-}
-
-bool shell_prefs_get_settings_dbs_compacted_v1(void) {
-  return true;
-}
-
-void shell_prefs_set_settings_dbs_compacted_v1(bool done) {
   // Not used in SDK shell
 }
 
