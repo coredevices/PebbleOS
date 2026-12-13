@@ -1365,13 +1365,15 @@ static void prv_pref_set(const char *key, const void *value, size_t val_len) {
              (uint32_t)val_len);
 
   // Call the update handler
-  bool success = entry->handler(value, val_len);
-  PBL_ASSERT(success, "Failure to store new value for %s in settings file", key);
+  if (!entry->handler(value, val_len)) {
+    // Store the value the handler left instead
+    PBL_LOG_WRN("Invalid value for pref %s", key);
+    prv_set_pref_backing(entry, entry->value, entry->value_len);
+    return;
+  }
 
   // Update the backing store
-  if (success) {
-    prv_set_pref_backing(entry, value, val_len);
-  }
+  prv_set_pref_backing(entry, value, val_len);
 }
 
 // Updates only the backing store of a pref whose state the caller already set
