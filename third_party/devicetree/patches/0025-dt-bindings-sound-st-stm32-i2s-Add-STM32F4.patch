@@ -1,0 +1,35 @@
+From 0000000000000000000000000000000000000000 Mon Sep 17 00:00:00 2001
+From: Gerard Marull-Paretas <gerard@teslabs.com>
+Date: Mon, 14 Dec 2026 10:00:00 +0100
+Subject: [PATCH] dt-bindings: sound: st,stm32-i2s: Add STM32F4
+
+The SPI controllers of the STM32F4 series that support I2S take their
+bit clock from a kernel clock of their own, as on the STM32MP25: there
+are no separate parents for the 8 kHz and 11.025 kHz families.
+---
+ sound/st,stm32-i2s.yaml | 5 ++++-
+ 1 file changed, 4 insertions(+), 1 deletion(-)
+
+diff --git a/sound/st,stm32-i2s.yaml b/sound/st,stm32-i2s.yaml
+index b4f44f9..95ea854 100644
+--- a/sound/st,stm32-i2s.yaml
++++ b/sound/st,stm32-i2s.yaml
+@@ -16,6 +16,7 @@ description:
+ properties:
+   compatible:
+     enum:
++      - st,stm32f4-i2s
+       - st,stm32h7-i2s
+       - st,stm32mp25-i2s
+ 
+@@ -99,7 +100,9 @@ allOf:
+       properties:
+         compatible:
+           contains:
+-            const: st,stm32mp25-i2s
++            enum:
++              - st,stm32f4-i2s
++              - st,stm32mp25-i2s
+ 
+     then:
+       properties:
