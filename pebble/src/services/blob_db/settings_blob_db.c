@@ -5,6 +5,7 @@
 #include <string.h>
 
 #include <pbl/kernel/malloc.h>
+#include <pbl/kernel/thread.h>
 #include <pbl/kernel/work.h>
 #include <pbl/logging/logging.h>
 #include <pbl/pp/session.h>
@@ -26,10 +27,9 @@ PBL_LOG_MODULE_DECLARE(service_blob_db, CONFIG_SERVICE_BLOB_DB_LOG_LEVEL);
 #define NOTIF_PREFS_FILE_NAME "/notifpref"
 #define NOTIF_PREFS_FILE_LEN  (1024)
 
-//! Flag to suppress change callback during phone-originated INSERTs.
-//! This prevents queuing unnecessary sync callbacks that would flood the background work queue
-//! queue.
-static bool s_suppress_change_callback = false;
+//! Thread applying a phone-originated INSERT, whose changes are not synced back. Changes made
+//! meanwhile by other threads still are.
+static struct pbl_thread *s_suppress_change_thread;
 
 //! Flag to track if a sync callback is already pending.
 //! This coalesces multiple setting changes into a single sync callback.
@@ -316,7 +316,7 @@ static void prv_settings_change_callback(const void *key, size_t key_len, uint32
   const struct prv_syncable_keys *syncable = user_data;
 
   // Skip callback if suppressed (during phone-originated INSERTs)
-  if (s_suppress_change_callback) {
+  if (s_suppress_change_thread == pbl_thread_current()) {
     return;
   }
 
@@ -411,7 +411,7 @@ int settings_blob_db_insert(const uint8_t *key, int key_len, const uint8_t *val,
   // Suppress change callback - we don't want to sync back to phone for phone-originated INSERTs.
   // Keep suppressed through prefs_private_handle_blob_db_event() because validation failures
   // can trigger prefs_private_write_backing() which would fire the callback again.
-  s_suppress_change_callback = true;
+  s_suppress_change_thread = pbl_thread_current();
   status = pbl_settings_set(&file, key, key_len, val, val_len);
 
   if (status >= 0) {
@@ -438,7 +438,7 @@ int settings_blob_db_insert(const uint8_t *key, int key_len, const uint8_t *val,
     }
   }
 
-  s_suppress_change_callback = false;
+  s_suppress_change_thread = nullptr;
   return status;
 }
 
@@ -842,7 +842,7 @@ int settings_blob_db_insert_with_timestamp(const uint8_t *key, int key_len, cons
   // Suppress change callback - we don't want to sync back to phone for phone-originated INSERTs.
   // Keep suppressed through prefs_private_handle_blob_db_event() because validation failures
   // can trigger prefs_private_write_backing() which would fire the callback again.
-  s_suppress_change_callback = true;
+  s_suppress_change_thread = pbl_thread_current();
   status = pbl_settings_set(&file, key, key_len, val, val_len);
 
   if (status >= 0) {
@@ -869,6 +869,6 @@ int settings_blob_db_insert_with_timestamp(const uint8_t *key, int key_len, cons
     }
   }
 
-  s_suppress_change_callback = false;
+  s_suppress_change_thread = nullptr;
   return status;
 }
