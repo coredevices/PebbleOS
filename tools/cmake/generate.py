@@ -12,20 +12,7 @@ import sys
 sys.path.insert(0, os.path.dirname(os.path.dirname(os.path.abspath(__file__))))
 
 import gitinfo
-
-
-def write_if_changed(path, content):
-    """Leave the file (and its timestamp) alone when nothing changed, so
-    dependents are not rebuilt for a no-op regeneration."""
-    if os.path.exists(path):
-        with open(path) as f:
-            if f.read() == content:
-                return False
-    os.makedirs(os.path.dirname(path) or ".", exist_ok=True)
-    with open(path, "w") as f:
-        f.write(content)
-    return True
-
+from genutil import write_if_changed
 
 # --- pbl/version.h ---------------------------------------------------------
 

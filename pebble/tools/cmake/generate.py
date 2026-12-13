@@ -7,47 +7,19 @@ CMake build."""
 
 import argparse
 import json
-import os
 
 import wafshim
 
 wafshim.setup_path()
 
 import gitinfo
-
-
-def write_if_changed(path, content):
-    """Leave the file (and its timestamp) alone when nothing changed, so
-    dependents are not rebuilt for a no-op regeneration."""
-    if os.path.exists(path):
-        with open(path) as f:
-            if f.read() == content:
-                return False
-    os.makedirs(os.path.dirname(path) or ".", exist_ok=True)
-    with open(path, "w") as f:
-        f.write(content)
-    return True
-
-
-def read_config(path):
-    config = {}
-    with open(path) as f:
-        for line in f:
-            line = line.strip()
-            if not line or line.startswith("#") or "=" not in line:
-                continue
-            key, value = line.split("=", 1)
-            if value.startswith('"') and value.endswith('"'):
-                value = value[1:-1]
-            config[key] = value
-    return config
-
+from genutil import read_dotconfig, write_if_changed
 
 # --- System app registry (pebble/src/shell) --------------------------------
 
 
 def cmd_app_registry(args):
-    config = read_config(args.config)
+    config = read_dotconfig(args.config)
     with open(args.input) as f:
         definition = json.load(f)
 
