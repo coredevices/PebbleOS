@@ -1,16 +1,17 @@
 /* SPDX-FileCopyrightText: 2024 Google LLC */
 /* SPDX-License-Identifier: Apache-2.0 */
 
+#include "protobuf_log_test.h"
+
 #include <pbl/kernel/assert.h>
+#include <pbl/kernel/fatal.h>
 #include <pbl/util/uuid.h>
 
 #include <measurements.pb.h>
 #include <payload.pb.h>
 #include <pb_decode.h>
 #include <pebble/services/protobuf_log/protobuf_log.h>
-#include <pebble/services/protobuf_log/protobuf_log_activity_sessions.h>
 #include <pebble/services/protobuf_log/protobuf_log_private.h>
-#include <pebble/services/protobuf_log/protobuf_log_test.h>
 
 // -----------------------------------------------------------------------------------------
 // Callback used to decode uuid
@@ -138,6 +139,43 @@ typedef struct PLogEventsDecoderArg {
 } PLogEventsDecoderArg;
 
 // -----------------------------------------------------------------------------------------
+// Convert ActivitySessionType to the internal protobuf representation.
+static ActivitySessionType prv_proto_type_to_activity_type(ProtobufLogActivityType type) {
+  switch (type) {
+    case ProtobufLogActivityType_UnknownType:
+      return ActivitySessionType_None;
+    case ProtobufLogActivityType_Sleep:
+      return ActivitySessionType_Sleep;
+    case ProtobufLogActivityType_DeepSleep:
+      return ActivitySessionType_RestfulSleep;
+    case ProtobufLogActivityType_Nap:
+      return ActivitySessionType_Nap;
+    case ProtobufLogActivityType_DeepNap:
+      return ActivitySessionType_RestfulNap;
+    case ProtobufLogActivityType_Walk:
+      return ActivitySessionType_Walk;
+    case ProtobufLogActivityType_Run:
+      return ActivitySessionType_Run;
+    case ProtobufLogActivityType_Open:
+      return ActivitySessionType_Open;
+  }
+  pbl_panic();
+}
+
+// TODO: Also make this exactly to spec
+static void prv_decode_activity_session(pebble_pipeline_Event *event_in,
+                                        ActivitySession *session_out) {
+  pebble_pipeline_ActivitySession *activity = &event_in->activity_session;
+
+  *session_out = (ActivitySession){
+    .start_utc = event_in->time_utc,
+    .type = prv_proto_type_to_activity_type(activity->type.type.internal_type),
+    .length_min = event_in->duration,
+    .manual = (activity->start_reason == pebble_pipeline_ActivitySession_StartReason_Manual),
+  };
+}
+
+// -----------------------------------------------------------------------------------------
 // Callback used to decode a pebble_pipeline_Event. Called once for each Event
 static bool prv_decode_events(pb_istream_t *stream, const pb_field_t *field, void **arg) {
   PLogEventsDecoderArg *decoder_info = *(PLogEventsDecoderArg **)arg;
@@ -154,7 +192,7 @@ static bool prv_decode_events(pb_istream_t *stream, const pb_field_t *field, voi
 
   success = pb_decode(stream, pebble_pipeline_Event_fields, &event);
   if (event.type == pebble_pipeline_Event_Type_ActivitySessionEvent) {
-    protobuf_log_activity_sessions_decode(&event, &decoder_info->sessions[event_idx]);
+    prv_decode_activity_session(&event, &decoder_info->sessions[event_idx]);
     (*decoder_info->num_sessions)++;
   }
 

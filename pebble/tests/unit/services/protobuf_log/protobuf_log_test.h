@@ -3,18 +3,10 @@
 
 #pragma once
 
-#include "protobuf_log.h"
-
 #include <stdint.h>
 
 #include <pebble/services/activity/activity.h>
-
-/**
- * @defgroup services_protobuf_log_protobuf_log_test Payload decoding
- * @ingroup services_protobuf_log
- * @brief Decoders of encoded payloads, for debugging and unit tests.
- * @{
- */
+#include <pebble/services/protobuf_log/protobuf_log.h>
 
 /**
  * @brief Decode a payload of measurement sets.
@@ -79,5 +71,3 @@ bool protobuf_log_private_events_decode(
     uint32_t *payload_sender_v_major, uint32_t *payload_sender_v_minor, uint32_t *num_events,
     pebble_pipeline_Event *events, Uuid *event_uuids, uint32_t *num_sessions,
     ActivitySession *sessions);
-
-/** @} */

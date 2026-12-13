@@ -1,6 +1,7 @@
 /* SPDX-FileCopyrightText: 2024 Google LLC */
 /* SPDX-License-Identifier: Apache-2.0 */
 
+#include "protobuf_log_test.h"
 #include "protobuf_log_test_helpers.h"
 
 #include <inttypes.h>
@@ -19,10 +20,8 @@
 #include <pebble/services/activity/activity.h>
 #include <pebble/services/data_logging/data_logging_service.h>
 #include <pebble/services/protobuf_log/protobuf_log.h>
-#include <pebble/services/protobuf_log/protobuf_log_activity_sessions.h>
 #include <pebble/services/protobuf_log/protobuf_log_hr.h>
 #include <pebble/services/protobuf_log/protobuf_log_private.h>
-#include <pebble/services/protobuf_log/protobuf_log_test.h>
 #include <pebble/services/time.h>
 
 #define WRITE_TO_FILE 0
