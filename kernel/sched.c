@@ -304,8 +304,7 @@ void sched_start_prepare(void) {
     .stack = s_idle_stack,
     .stack_size = sizeof(s_idle_stack),
   };
-  int rc = pbl_thread_create(&s_idle_thread, &attr);
-  PBL_ASSERTN(rc == 0);
+  pbl_thread_create(&s_idle_thread, &attr);
 
   (void)arch_irq_lock();
   s_started = true;

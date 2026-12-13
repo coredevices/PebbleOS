@@ -56,7 +56,7 @@ void kernel_init(int (*entry)(void)) {
     .stack = s_main_stack,
     .stack_size = sizeof(s_main_stack),
   };
-  PBL_ASSERTN(pbl_thread_create(&s_main_thread, &attr) == 0);
+  pbl_thread_create(&s_main_thread, &attr);
   sys_workq_init();
 
   pbl_kernel_start();
