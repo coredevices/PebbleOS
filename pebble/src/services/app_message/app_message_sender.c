@@ -54,38 +54,22 @@ static bool prv_is_header_consumed_for_offset(uint32_t offset) {
   return (offset >= sizeof(struct pbl_pp_header));
 }
 
-static size_t prv_get_read_pointer(AppMessageSendJob *app_message_send_job, uint32_t offset,
-                                   const uint8_t **data_out) {
-  const uint8_t *read_pointer;
-  size_t num_bytes_available;
-  if (prv_is_header_consumed_for_offset(offset)) {
-    AppOutboxMessage *outbox_message =
-        prv_outbox_message_from_app_message_send_job(app_message_send_job);
+//! @param offset Offset into the message, header included, which must be past the header.
+static void prv_copy_payload(AppMessageSendJob *app_message_send_job, uint32_t offset,
+                             size_t length, uint8_t *data_out) {
+  AppOutboxMessage *outbox_message =
+      prv_outbox_message_from_app_message_send_job(app_message_send_job);
+  const size_t data_offset =
+      offsetof(AppMessageAppOutboxData, payload) + offset - sizeof(struct pbl_pp_header);
 
-    // Avoid reading from the buffer in app space if the message was cancelled,
-    // just read zeroes instead.
-    // Note: we could consider removing messages from the send queue that have not been started to
-    // get sent out at all. This requires the send queue to keep track of what has started and
-    // what not, and requires transports to tell the send queue what it has in flight so far.
-    const bool is_cancelled = app_outbox_service_is_message_cancelled(outbox_message);
-    if (is_cancelled) {
-      static const uint32_t s_zeroes = 0;
-      *data_out = (const uint8_t *)&s_zeroes;
-      return sizeof(s_zeroes);
-    }
-
-    const AppMessageAppOutboxData *outbox_data =
-        (const AppMessageAppOutboxData *)outbox_message->data;
-    read_pointer = (outbox_data->payload - sizeof(struct pbl_pp_header));
-    num_bytes_available = prv_get_length(app_message_send_job);
-  } else {
-    read_pointer = (const uint8_t *)&app_message_send_job->header;
-    num_bytes_available = (sizeof(struct pbl_pp_header) - offset);
+  // The payload is in app memory, which is reused once the app quits and the message is cancelled.
+  // Send zeroes instead then.
+  // Note: we could consider removing messages from the send queue that have not been started to
+  // get sent out at all. This requires the send queue to keep track of what has started and
+  // what not, and requires transports to tell the send queue what it has in flight so far.
+  if (!app_outbox_service_copy_message_data(outbox_message, data_offset, length, data_out)) {
+    memset(data_out, 0, length);
   }
-  read_pointer += offset;
-  *data_out = read_pointer;
-
-  return num_bytes_available;
 }
 
 static size_t prv_send_job_impl_get_length(const struct pbl_pp_send_job *send_job) {
@@ -101,16 +85,17 @@ static size_t prv_send_job_impl_copy(const struct pbl_pp_send_job *send_job, siz
   const size_t length_after_offset = (length_available - start_offset);
   const size_t length_to_copy = PBL_MIN(length_after_offset, length);
 
+  uint32_t offset = app_message_send_job->consumed_length + start_offset;
   size_t length_remaining = length_to_copy;
-  while (length_remaining) {
-    const uint8_t *part_data;
-    uint32_t data_out_pos = (length_to_copy - length_remaining);
-    size_t part_length = prv_get_read_pointer(
-        app_message_send_job, app_message_send_job->consumed_length + start_offset + data_out_pos,
-        &part_data);
-    part_length = PBL_MIN(part_length, length_remaining);
-    memcpy(data_out + data_out_pos, part_data, part_length);
+  if (!prv_is_header_consumed_for_offset(offset)) {
+    const size_t part_length = PBL_MIN(sizeof(struct pbl_pp_header) - offset, length_remaining);
+    memcpy(data_out, (const uint8_t *)&app_message_send_job->header + offset, part_length);
+    data_out += part_length;
+    offset += part_length;
     length_remaining -= part_length;
+  }
+  if (length_remaining) {
+    prv_copy_payload(app_message_send_job, offset, length_remaining, data_out);
   }
 
   return length_to_copy;
@@ -121,8 +106,18 @@ static size_t prv_send_job_impl_get_read_pointer(const struct pbl_pp_send_job *s
   AppMessageSendJob *app_message_send_job = (AppMessageSendJob *)send_job;
   prv_request_fast_connection(app_message_send_job->session);
 
-  return prv_get_read_pointer(app_message_send_job, app_message_send_job->consumed_length,
-                              data_out);
+  const uint32_t offset = app_message_send_job->consumed_length;
+  if (!prv_is_header_consumed_for_offset(offset)) {
+    *data_out = (const uint8_t *)&app_message_send_job->header + offset;
+    return sizeof(struct pbl_pp_header) - offset;
+  }
+
+  // The read pointer outlives any lock, so hand out a copy rather than app memory
+  const size_t length =
+      PBL_MIN(prv_get_length(app_message_send_job), sizeof(app_message_send_job->payload_peek));
+  prv_copy_payload(app_message_send_job, offset, length, app_message_send_job->payload_peek);
+  *data_out = app_message_send_job->payload_peek;
+  return length;
 }
 
 static void prv_send_job_impl_consume(const struct pbl_pp_send_job *send_job, size_t length) {

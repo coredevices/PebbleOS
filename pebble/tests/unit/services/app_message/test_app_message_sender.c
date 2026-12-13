@@ -47,6 +47,15 @@ bool app_outbox_service_is_message_cancelled(AppOutboxMessage *message) {
   return s_is_message_cancelled;
 }
 
+bool app_outbox_service_copy_message_data(AppOutboxMessage *message, size_t offset, size_t length,
+                                          uint8_t *data_out) {
+  if (s_is_message_cancelled) {
+    return false;
+  }
+  memcpy(data_out, message->data + offset, length);
+  return true;
+}
+
 void app_outbox_service_cleanup_all_pending_messages(void) {
   s_is_message_cancelled = true;
 }
