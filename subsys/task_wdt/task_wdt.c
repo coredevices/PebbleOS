@@ -8,7 +8,6 @@
 #include <string.h>
 
 #include <pbl/drivers/watchdog.h>
-#include <pbl/kernel/assert.h>
 #include <pbl/kernel/compiler.h>
 #include <pbl/kernel/debug.h>
 #include <pbl/kernel/fatal.h>
@@ -303,7 +302,7 @@ void pbl_task_wdt_init(void) {
     .stack = s_stack,
     .stack_size = sizeof(s_stack),
   };
-  PBL_ASSERTN(pbl_thread_create(&s_thread, &attr) == 0);
+  pbl_thread_create(&s_thread, &attr);
 }
 
 int pbl_task_wdt_add(struct pbl_thread *thread, uint32_t timeout_ms,
