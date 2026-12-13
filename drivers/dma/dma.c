@@ -4,6 +4,7 @@
 #include <errno.h>
 
 #include <pbl/drivers/dma/driver.h>
+#include <pbl/kernel/irq.h>
 
 PBL_DEVICE_CLASS_DEFINE(pbl_dma_class, "dma");
 
@@ -76,7 +77,10 @@ static int prv_check_dir(const struct pbl_dma_chan_state *state, enum pbl_dma_di
 int pbl_dma_prep_slave_single(const struct pbl_dma_chan *chan, void *buf, size_t len,
                               enum pbl_dma_dir dir, pbl_dma_callback_t callback, void *arg) {
   struct pbl_dma_chan_state *state;
+  pbl_dma_callback_t old_callback;
+  void *old_arg;
   int channel = prv_channel(chan);
+  int ret;
 
   if (channel < 0) {
     return channel;
@@ -87,17 +91,30 @@ int pbl_dma_prep_slave_single(const struct pbl_dma_chan *chan, void *buf, size_t
     return -EINVAL;
   }
 
+  // The interrupt of a transfer still running must not get the callback of this one
+  pbl_irq_lock();
+  old_callback = state->callback;
+  old_arg = state->arg;
   state->callback = callback;
   state->arg = arg;
+  ret = chan->ctrl->ops->prep_slave_single(chan->ctrl, (uint8_t)channel, buf, len, dir);
+  if (ret != 0) {
+    state->callback = old_callback;
+    state->arg = old_arg;
+  }
+  pbl_irq_unlock();
 
-  return chan->ctrl->ops->prep_slave_single(chan->ctrl, (uint8_t)channel, buf, len, dir);
+  return ret;
 }
 
 int pbl_dma_prep_dma_cyclic(const struct pbl_dma_chan *chan, void *buf, size_t buf_len,
                             size_t period_len, enum pbl_dma_dir dir, pbl_dma_callback_t callback,
                             void *arg) {
   struct pbl_dma_chan_state *state;
+  pbl_dma_callback_t old_callback;
+  void *old_arg;
   int channel = prv_channel(chan);
+  int ret;
 
   if (channel < 0) {
     return channel;
@@ -113,11 +130,20 @@ int pbl_dma_prep_dma_cyclic(const struct pbl_dma_chan *chan, void *buf, size_t b
     return -EINVAL;
   }
 
+  pbl_irq_lock();
+  old_callback = state->callback;
+  old_arg = state->arg;
   state->callback = callback;
   state->arg = arg;
+  ret =
+      chan->ctrl->ops->prep_dma_cyclic(chan->ctrl, (uint8_t)channel, buf, buf_len, period_len, dir);
+  if (ret != 0) {
+    state->callback = old_callback;
+    state->arg = old_arg;
+  }
+  pbl_irq_unlock();
 
-  return chan->ctrl->ops->prep_dma_cyclic(chan->ctrl, (uint8_t)channel, buf, buf_len, period_len,
-                                          dir);
+  return ret;
 }
 
 int pbl_dma_terminate(const struct pbl_dma_chan *chan) {
