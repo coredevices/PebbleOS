@@ -3,6 +3,7 @@
 
 #include "prf_sync.h"
 
+#include <errno.h>
 #include <stdint.h>
 #include <string.h>
 
@@ -112,30 +113,38 @@ static bool prv_put(struct ble_store_value_sec *secs, int *num,
   return true;
 }
 
-bool nimble_store__prf_sync_load(void) {
+int nimble_store__prf_sync_load(bool *changed) {
   struct ble_store_value_sec peer;
   struct ble_store_value_sec our;
-  bool changed = false;
+  int ret;
+
+  *changed = false;
 
   s_num_seen_our_secs = 0;
   s_num_seen_peer_secs = 0;
   s_last_addr = (ble_addr_t){};
 
-  if (pbl_bt_prf_store_get_pairing(&peer, &our, nullptr)) {
-    changed = prv_put(ble_store_config_peer_secs, &ble_store_config_num_peer_secs, &peer);
-    if (our.ltk_present) {
-      changed |= prv_put(ble_store_config_our_secs, &ble_store_config_num_our_secs, &our);
-    }
-    s_last_addr = peer.peer_addr;
-
-    /* What is there is not new to the PRF store. */
-    memcpy(s_seen_peer_secs, ble_store_config_peer_secs,
-           (size_t)ble_store_config_num_peer_secs * sizeof(s_seen_peer_secs[0]));
-    s_num_seen_peer_secs = ble_store_config_num_peer_secs;
-    memcpy(s_seen_our_secs, ble_store_config_our_secs,
-           (size_t)ble_store_config_num_our_secs * sizeof(s_seen_our_secs[0]));
-    s_num_seen_our_secs = ble_store_config_num_our_secs;
+  ret = pbl_bt_prf_store_get_pairing(&peer, &our, nullptr);
+  if (ret == -ENOENT) {
+    return 0;
+  }
+  if (ret != 0) {
+    return ret;
   }
 
-  return changed;
+  *changed = prv_put(ble_store_config_peer_secs, &ble_store_config_num_peer_secs, &peer);
+  if (our.ltk_present) {
+    *changed |= prv_put(ble_store_config_our_secs, &ble_store_config_num_our_secs, &our);
+  }
+  s_last_addr = peer.peer_addr;
+
+  /* What is there is not new to the PRF store. */
+  memcpy(s_seen_peer_secs, ble_store_config_peer_secs,
+         (size_t)ble_store_config_num_peer_secs * sizeof(s_seen_peer_secs[0]));
+  s_num_seen_peer_secs = ble_store_config_num_peer_secs;
+  memcpy(s_seen_our_secs, ble_store_config_our_secs,
+         (size_t)ble_store_config_num_our_secs * sizeof(s_seen_our_secs[0]));
+  s_num_seen_our_secs = ble_store_config_num_our_secs;
+
+  return 0;
 }

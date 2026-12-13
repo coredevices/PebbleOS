@@ -186,9 +186,19 @@ static int prv_gen_key(uint8_t key, struct ble_store_gen_key *gen_key, uint16_t 
 /* The bonding of the PRF store is the device's: the recovery firmware may have made it. */
 static void prv_mirror_init(void) {
 #ifdef CONFIG_NIMBLE_STORE_SETTINGS_PRF_MIRROR
+  bool changed;
+  int ret;
+
   pbl_bt_prf_store_init();
 
-  if (nimble_store__prf_sync_load()) {
+  // Neither store is taken to the other while what the PRF store holds is not known
+  ret = nimble_store__prf_sync_load(&changed);
+  if (ret != 0) {
+    PBL_LOG_ERR("Could not read the PRF store (%d)", ret);
+    return;
+  }
+
+  if (changed) {
     (void)prv_save_our_secs();
     (void)prv_save_peer_secs();
   } else {

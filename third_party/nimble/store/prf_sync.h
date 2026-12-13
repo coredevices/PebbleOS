@@ -13,9 +13,10 @@
 /**
  * Take the bonding of the PRF store, if it has one, into the config store.
  *
- * @return true if that changed the config store.
+ * @param[out] changed Whether that changed the config store.
+ * @return 0 on success, a negative errno if the PRF store could not be read.
  */
-bool nimble_store__prf_sync_load(void);
+int nimble_store__prf_sync_load(bool *changed);
 
 /**
  * Put the bonding written last to the config store in the PRF store, or erase the one there
