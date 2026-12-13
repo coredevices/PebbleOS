@@ -1,6 +1,7 @@
 /* SPDX-FileCopyrightText: 2024 Google LLC */
 /* SPDX-License-Identifier: Apache-2.0 */
 
+#include "../prf_qr.h"
 #include "getting_started_button_combo.h"
 
 #include <stdio.h>
@@ -170,16 +171,9 @@ static void prv_window_load(Window *window) {
   snprintf(data->qr_url_buffer, QR_URL_BUFFER_SIZE, s_qr_url_fmt, serial_number, model_name);
 
   QRCode *qr_code = &data->qr_code;
-  qr_code_init_with_parameters(
-      qr_code,
-#if PBL_ROUND
-#define QR_CODE_SIZE ((window->layer.bounds.size.w * 10) / 14)
-      &GRect((window->layer.bounds.size.w - QR_CODE_SIZE) / 2,
-             (window->layer.bounds.size.h - QR_CODE_SIZE) / 2, QR_CODE_SIZE, QR_CODE_SIZE),
-#else
-      &GRect(10, 10, window->layer.bounds.size.w - 20, window->layer.bounds.size.h - 30),
-#endif
-      data->qr_url_buffer, strlen(data->qr_url_buffer), QRCodeECCMedium, GColorBlack, GColorWhite);
+  const GRect qr_frame = prf_qr_code_frame(window->layer.bounds, 20);
+  qr_code_init_with_parameters(qr_code, &qr_frame, data->qr_url_buffer, strlen(data->qr_url_buffer),
+                               QRCodeECCMedium, GColorBlack, GColorWhite);
   layer_add_child(&window->layer, &qr_code->layer);
 
 #if defined(CONFIG_PLATFORM_EMERY) || defined(CONFIG_PLATFORM_GABBRO)
