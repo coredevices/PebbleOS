@@ -5,11 +5,7 @@ set(sources battery_charger.c battery_curve.c battery_monitor.c)
 if(CONFIG_SERVICE_BATTERY_STATE_STORE)
   list(APPEND sources battery_state_store.c)
 endif()
-if(CONFIG_BATTERY_SOC_NRF_FUEL_GAUGE)
-  list(APPEND sources
-    nrf_fuel_gauge/battery_state.c
-  )
-elseif(CONFIG_BATTERY_SOC_FUEL_GAUGE)
+if(CONFIG_BATTERY_SOC_NRF_FUEL_GAUGE OR CONFIG_BATTERY_SOC_FUEL_GAUGE)
   list(APPEND sources
     fuel_gauge/battery_state.c
   )

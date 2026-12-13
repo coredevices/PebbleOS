@@ -1,4 +1,4 @@
-/* SPDX-FileCopyrightText: 2026 Core Devices LLC */
+/* SPDX-FileCopyrightText: 2025 Core Devices LLC */
 /* SPDX-License-Identifier: Apache-2.0 */
 
 #include "../battery_state_store.h"
@@ -8,9 +8,7 @@
 #include <pbl/analytics/analytics.h>
 #include <pbl/drivers/power/battery.h>
 #include <pbl/drivers/power/charger.h>
-#include <pbl/fuel_gauge/fuel_gauge.h>
 #include <pbl/kernel/assert.h>
-#include <pbl/kernel/malloc.h>
 #include <pbl/kernel/syscall.h>
 #include <pbl/kernel/time.h>
 #include <pbl/kernel/work.h>
@@ -20,6 +18,13 @@
 #include <pebble/core/events.h>
 #include <pebble/services/battery/battery_charger.h>
 #include <pebble/services/battery/battery_state.h>
+
+#ifdef CONFIG_BATTERY_SOC_NRF_FUEL_GAUGE
+#include <nrf_fuel_gauge.h>
+#else
+#include <pbl/fuel_gauge/fuel_gauge.h>
+#include <pbl/kernel/malloc.h>
+#endif
 
 PBL_LOG_MODULE_DECLARE(service_battery, CONFIG_SERVICE_BATTERY_LOG_LEVEL);
 
@@ -36,14 +41,6 @@ PBL_LOG_MODULE_DECLARE(service_battery, CONFIG_SERVICE_BATTERY_LOG_LEVEL);
 #define BATTERY_SAMPLE_RATE_MIN 1
 
 #define LOG_MIN_SEC 30
-
-static struct pbl_fuel_gauge_cell s_cell;
-static const struct pbl_fuel_gauge_estimator s_estimator = PBL_FUEL_GAUGE_ESTIMATOR_KCONFIG;
-static struct pbl_fuel_gauge_config s_fg_config = {
-  .cell = &s_cell,
-  .estimator = &s_estimator,
-};
-static struct pbl_fuel_gauge s_fg;
 
 static PreciseBatteryChargeState s_last_battery_charge_state;
 static void prv_update_callback(struct pbl_work *work);
@@ -74,35 +71,218 @@ static uint32_t s_last_ttf;
 static uint64_t s_last_log;
 static bool s_charger_enabled;
 
+#ifdef CONFIG_BATTERY_SOC_NRF_FUEL_GAUGE
+// Below this discharge current the charger measurement is not accurate.
+#define IDLE_MAX_CURRENT_UA 10000
+
+// Minimum valid battery voltage for battery swap detection (mV)
+#define BATTERY_MIN_VALID_VOLTAGE_MV 3300
+
+static const struct battery_model prv_battery_model = {
+#ifdef CONFIG_BOARD_ASTERIX
+#include <battery_asterix.inc>
+#elifdef CONFIG_BOARD_OBELIX
+#include <battery_obelix.inc>
+#elifdef CONFIG_BOARD_GETAFIX
+#include <battery_getafix.inc>
+#else
+#error "Battery model not defined for this platform"
+#endif
+};
+
 #if FUEL_GAUGE_STATEFUL
-// Updates between saves of the state: about 5 hours at one update a minute.
-// Each change of the reported percentage also saves.
-#define FUEL_GAUGE_SAVE_INTERVAL_UPDATES 300
-
-static uint32_t s_save_counter;
-
-static void prv_save_state(void) {
-  struct pbl_fuel_gauge_state state;
-
+static int prv_gauge_state_save(void) {
+  uint8_t buf[nrf_fuel_gauge_state_size];
   int ret;
 
-  pbl_fuel_gauge_state_get(&s_fg, &state);
-  ret = battery_state_store_save(&state, sizeof(state));
-  if (ret < 0) {
-    PBL_LOG_ERR("Could not save the fuel gauge state (%d)", ret);
+  ret = nrf_fuel_gauge_state_get(buf, sizeof(buf));
+  if (ret != 0) {
+    PBL_LOG_ERR("Failed to get fuel gauge state (%d)", ret);
+    return 0;
+  }
+
+  return battery_state_store_save(buf, sizeof(buf));
+}
+#endif
+
+static int prv_fuel_gauge_init_common(const struct pbl_charger_measurements *constants,
+                                      bool load_state) {
+  struct nrf_fuel_gauge_init_parameters parameters = {};
+  int ret;
+
+  parameters.model = &prv_battery_model;
+  parameters.v0 = (float)constants->voltage_mv / 1000.0f;
+  parameters.i0 = (float)constants->current_ua / 1000000.0f;
+  parameters.t0 = (float)constants->temp_mc / 1000.0f;
+
+#if FUEL_GAUGE_STATEFUL
+  uint8_t saved_state[nrf_fuel_gauge_state_size];
+
+  if (load_state) {
+    if (battery_state_store_load(saved_state, sizeof(saved_state)) == 0) {
+      parameters.state = saved_state;
+    }
+  }
+#endif
+
+  ret = nrf_fuel_gauge_init(&parameters, nullptr);
+#if FUEL_GAUGE_STATEFUL
+  if (ret != 0 && parameters.state != nullptr) {
+    PBL_LOG_WRN("Failed to initialize fuel gauge with saved state, erasing");
+
+    (void)battery_state_store_erase();
+
+    parameters.state = nullptr;
+    ret = nrf_fuel_gauge_init(&parameters, nullptr);
+  }
+#endif
+
+  return ret;
+}
+
+static void prv_gauge_init(const struct pbl_charger_measurements *constants) {
+  struct nrf_fuel_gauge_runtime_parameters runtime_parameters = {};
+  int ret;
+
+  ret = prv_fuel_gauge_init_common(constants, true);
+  PBL_ASSERTN(ret == 0);
+
+  ret = nrf_fuel_gauge_ext_state_update(
+      NRF_FUEL_GAUGE_EXT_STATE_INFO_CHARGE_CURRENT_LIMIT,
+      &(union nrf_fuel_gauge_ext_state_info_data){
+        .charge_current_limit = (float)BATTERY->constant_charge_current_ua / 1000000.0f
+      });
+  PBL_ASSERTN(ret == 0);
+
+  ret = nrf_fuel_gauge_ext_state_update(
+      NRF_FUEL_GAUGE_EXT_STATE_INFO_TERM_CURRENT,
+      &(union nrf_fuel_gauge_ext_state_info_data){
+        .charge_term_current = (float)BATTERY->charge_term_current_ua / 1000000.0f
+      });
+  PBL_ASSERTN(ret == 0);
+
+  runtime_parameters.a = NAN;
+  runtime_parameters.b = NAN;
+  runtime_parameters.c = NAN;
+  runtime_parameters.d = NAN;
+  runtime_parameters.discard_positive_deltaz = true;
+
+  nrf_fuel_gauge_param_adjust(&runtime_parameters);
+}
+
+static void prv_gauge_plugged_changed(bool is_plugged) {
+  int ret;
+
+  ret =
+      nrf_fuel_gauge_ext_state_update(is_plugged ? NRF_FUEL_GAUGE_EXT_STATE_INFO_VBUS_CONNECTED
+                                                 : NRF_FUEL_GAUGE_EXT_STATE_INFO_VBUS_DISCONNECTED,
+                                      nullptr);
+  PBL_ASSERTN(ret == 0);
+}
+
+static void prv_gauge_charge_status_changed(enum pbl_charger_status chg_status) {
+  union nrf_fuel_gauge_ext_state_info_data state_info;
+  int ret;
+
+  switch (chg_status) {
+    case PBL_CHARGER_STATUS_FULL:
+      state_info.charge_state = NRF_FUEL_GAUGE_CHARGE_STATE_COMPLETE;
+      break;
+    case PBL_CHARGER_STATUS_TRICKLE:
+      state_info.charge_state = NRF_FUEL_GAUGE_CHARGE_STATE_TRICKLE;
+      break;
+    case PBL_CHARGER_STATUS_CONSTANT_CURRENT:
+      state_info.charge_state = NRF_FUEL_GAUGE_CHARGE_STATE_CC;
+      break;
+    case PBL_CHARGER_STATUS_CONSTANT_VOLTAGE:
+      state_info.charge_state = NRF_FUEL_GAUGE_CHARGE_STATE_CV;
+      break;
+    default:
+      state_info.charge_state = NRF_FUEL_GAUGE_CHARGE_STATE_IDLE;
+      break;
+  }
+
+  ret = nrf_fuel_gauge_ext_state_update(NRF_FUEL_GAUGE_EXT_STATE_INFO_CHARGE_STATE_CHANGE,
+                                        &state_info);
+  PBL_ASSERTN(ret == 0);
+}
+
+static float prv_gauge_process(const struct pbl_charger_measurements *constants, float delta) {
+  return nrf_fuel_gauge_process((float)constants->voltage_mv / 1000.0f,
+                                (float)constants->current_ua / 1000000.0f,
+                                (float)constants->temp_mc / 1000.0f, delta, nullptr);
+}
+
+static float prv_gauge_update(const struct pbl_charger_measurements *constants, uint64_t dt_ticks,
+                              bool is_plugged, enum pbl_charger_status chg_status) {
+  float pct;
+
+  pct = prv_gauge_process(constants, (float)(dt_ticks / PBL_TICK_HZ));
+
+  // Below the measurement's accuracy, let the gauge assume the idle current
+  // until the next update.
+  if ((CONFIG_SERVICE_BATTERY_IDLE_CURRENT_UA > 0) && !is_plugged &&
+      (constants->current_ua < IDLE_MAX_CURRENT_UA)) {
+    nrf_fuel_gauge_idle_set((float)constants->voltage_mv / 1000.0f,
+                            (float)constants->temp_mc / 1000.0f,
+                            (float)CONFIG_SERVICE_BATTERY_IDLE_CURRENT_UA / 1000000.0f);
+  }
+
+  return pct;
+}
+
+static float prv_gauge_first_update(const struct pbl_charger_measurements *constants,
+                                    bool is_plugged, enum pbl_charger_status chg_status) {
+  float pct;
+
+  pct = prv_gauge_process(constants, 0.0f);
+#if FUEL_GAUGE_STATEFUL
+  if ((uint8_t)ceilf(pct) == 0 && constants->voltage_mv >= BATTERY_MIN_VALID_VOLTAGE_MV) {
+    int ret;
+
+    PBL_LOG_WRN("Invalid state detected, reloading without state");
+    (void)battery_state_store_erase();
+    ret = prv_fuel_gauge_init_common(constants, false);
+    PBL_ASSERTN(ret == 0);
+    pct = prv_gauge_process(constants, 0.0f);
+  }
+#endif
+
+  return pct;
+}
+
+static void prv_gauge_ttf_get(uint32_t *ttf_s) {
+  float ttf = nrf_fuel_gauge_ttf_get();
+
+  if (!isnan(ttf)) {
+    *ttf_s = (uint32_t)ttf;
   }
 }
-#endif // FUEL_GAUGE_STATEFUL
 
-static void prv_schedule_update(uint32_t delay);
+static void prv_gauge_tte_get(uint32_t *tte_s) {
+  float tte = nrf_fuel_gauge_tte_get();
 
-static bool prv_charger_online(void) {
-  bool online = false;
-
-  (void)pbl_charger_is_online(CHARGER, &online);
-
-  return online;
+  if (!isnan(tte)) {
+    *tte_s = (uint32_t)tte;
+  }
 }
+#else
+static struct pbl_fuel_gauge_cell s_cell;
+static const struct pbl_fuel_gauge_estimator s_estimator = PBL_FUEL_GAUGE_ESTIMATOR_KCONFIG;
+static struct pbl_fuel_gauge_config s_fg_config = {
+  .cell = &s_cell,
+  .estimator = &s_estimator,
+};
+static struct pbl_fuel_gauge s_fg;
+
+#if FUEL_GAUGE_STATEFUL
+static int prv_gauge_state_save(void) {
+  struct pbl_fuel_gauge_state state;
+
+  pbl_fuel_gauge_state_get(&s_fg, &state);
+  return battery_state_store_save(&state, sizeof(state));
+}
+#endif
 
 static struct pbl_fuel_gauge_meas prv_meas(const struct pbl_charger_measurements *constants) {
   return (struct pbl_fuel_gauge_meas){
@@ -137,10 +317,14 @@ static void prv_cell_init(void) {
   };
 }
 
-static void prv_fuel_gauge_init(const struct pbl_charger_measurements *constants) {
+static void prv_gauge_init(const struct pbl_charger_measurements *constants) {
   const struct pbl_fuel_gauge_meas meas = prv_meas(constants);
   const struct pbl_fuel_gauge_state *saved = nullptr;
   int ret;
+
+  s_fg_config.term_current = (float)BATTERY->charge_term_current_ua / 1000000.0f;
+  s_fg_config.term_voltage = (float)BATTERY->constant_charge_voltage_uv / 1000000.0f;
+  prv_cell_init();
 
 #if FUEL_GAUGE_STATEFUL
   struct pbl_fuel_gauge_state state;
@@ -159,6 +343,12 @@ static void prv_fuel_gauge_init(const struct pbl_charger_measurements *constants
     (void)battery_state_store_erase();
   }
 #endif
+}
+
+static void prv_gauge_plugged_changed(bool is_plugged) {
+}
+
+static void prv_gauge_charge_status_changed(enum pbl_charger_status chg_status) {
 }
 
 static enum pbl_fuel_gauge_charge_state prv_charge_state(bool is_plugged,
@@ -180,6 +370,55 @@ static enum pbl_fuel_gauge_charge_state prv_charge_state(bool is_plugged,
   }
 }
 
+static float prv_gauge_update(const struct pbl_charger_measurements *constants, uint64_t dt_ticks,
+                              bool is_plugged, enum pbl_charger_status chg_status) {
+  const struct pbl_fuel_gauge_meas meas = prv_meas(constants);
+
+  return pbl_fuel_gauge_update(&s_fg, &meas, (float)dt_ticks / (float)PBL_TICK_HZ,
+                               prv_charge_state(is_plugged, chg_status));
+}
+
+static float prv_gauge_first_update(const struct pbl_charger_measurements *constants,
+                                    bool is_plugged, enum pbl_charger_status chg_status) {
+  return prv_gauge_update(constants, 0U, is_plugged, chg_status);
+}
+
+static void prv_gauge_ttf_get(uint32_t *ttf_s) {
+  pbl_fuel_gauge_ttf_get(&s_fg, ttf_s);
+}
+
+static void prv_gauge_tte_get(uint32_t *tte_s) {
+  pbl_fuel_gauge_tte_get(&s_fg, tte_s);
+}
+#endif
+
+#if FUEL_GAUGE_STATEFUL
+// Updates between saves of the state: about 5 hours at one update a minute.
+// Each change of the reported percentage also saves.
+#define FUEL_GAUGE_SAVE_INTERVAL_UPDATES 300
+
+static uint32_t s_save_counter;
+
+static void prv_save_state(void) {
+  int ret;
+
+  ret = prv_gauge_state_save();
+  if (ret < 0) {
+    PBL_LOG_ERR("Could not save the fuel gauge state (%d)", ret);
+  }
+}
+#endif // FUEL_GAUGE_STATEFUL
+
+static void prv_schedule_update(uint32_t delay);
+
+static bool prv_charger_online(void) {
+  bool online = false;
+
+  (void)pbl_charger_is_online(CHARGER, &online);
+
+  return online;
+}
+
 static void prv_battery_state_put_change_event(PreciseBatteryChargeState state) {
   PebbleEvent e = {
     .type = PEBBLE_BATTERY_STATE_CHANGE_EVENT,
@@ -191,11 +430,9 @@ static void prv_battery_state_put_change_event(PreciseBatteryChargeState state) 
 }
 
 static void prv_update_state(void *force_update) {
-  enum pbl_fuel_gauge_charge_state fg_state;
   enum pbl_charger_status chg_status;
   struct pbl_charger_measurements constants;
-  uint64_t now;
-  float delta;
+  uint64_t now, dt_ticks;
   uint8_t pct_int;
   bool is_plugged;
   bool is_charging;
@@ -215,6 +452,7 @@ static void prv_update_state(void *force_update) {
 
   is_plugged = prv_charger_online();
   if (is_plugged != s_last_battery_charge_state.is_plugged) {
+    prv_gauge_plugged_changed(is_plugged);
     s_last_battery_charge_state.is_plugged = is_plugged;
     if (is_plugged) {
       PBL_ANALYTICS_TIMER_STOP(battery_discharge_duration_ms);
@@ -230,7 +468,10 @@ static void prv_update_state(void *force_update) {
     return;
   }
 
-  s_last_chg_status = chg_status;
+  if (chg_status != s_last_chg_status) {
+    s_last_chg_status = chg_status;
+    prv_gauge_charge_status_changed(chg_status);
+  }
 
   is_charging = is_plugged && !(chg_status == PBL_CHARGER_STATUS_FULL ||
                                 chg_status == PBL_CHARGER_STATUS_UNKNOWN);
@@ -248,12 +489,10 @@ static void prv_update_state(void *force_update) {
   s_last_temp_mc = constants.temp_mc;
 
   now = pbl_uptime_ticks();
-  delta = (float)(now - prv_ref_time) / (float)PBL_TICK_HZ;
+  dt_ticks = now - prv_ref_time;
   prv_ref_time = now;
 
-  const struct pbl_fuel_gauge_meas meas = prv_meas(&constants);
-  fg_state = prv_charge_state(is_plugged, chg_status);
-  pct = pbl_fuel_gauge_update(&s_fg, &meas, delta, fg_state);
+  pct = prv_gauge_update(&constants, dt_ticks, is_plugged, chg_status);
 
   pct_int = (uint8_t)ceilf(pct);
   s_last_soc_cpct = (uint32_t)(pct * 100.0f);
@@ -265,10 +504,10 @@ static void prv_update_state(void *force_update) {
   }
 
   if (s_last_battery_charge_state.is_charging) {
-    pbl_fuel_gauge_ttf_get(&s_fg, &s_last_ttf);
+    prv_gauge_ttf_get(&s_last_ttf);
     s_last_tte = 0U;
   } else {
-    pbl_fuel_gauge_tte_get(&s_fg, &s_last_tte);
+    prv_gauge_tte_get(&s_last_tte);
     s_last_ttf = 0U;
   }
 
@@ -281,9 +520,9 @@ static void prv_update_state(void *force_update) {
 
   // Hashed logging takes at most 7 arguments, so the estimate goes on its own
   // line.
-  PBL_LOG_VERBOSE("Battery state: v_mv: %ld, i_ua: %ld, t_mc: %ld, td_ms: %lu, fg: %d",
+  PBL_LOG_VERBOSE("Battery state: v_mv: %ld, i_ua: %ld, t_mc: %ld, td_ms: %lu",
                   constants.voltage_mv, constants.current_ua, constants.temp_mc,
-                  (uint32_t)(delta * 1000.0f), (int)fg_state);
+                  (uint32_t)((dt_ticks * 1000U) / PBL_TICK_HZ));
   PBL_LOG_VERBOSE("Battery estimate: soc: %u, tte: %lu, ttf: %lu", s_last_battery_charge_state.pct,
                   s_last_tte, s_last_ttf);
 
@@ -344,23 +583,20 @@ void battery_state_init(void) {
 
   s_last_voltage_mv = constants.voltage_mv;
 
-  s_fg_config.term_current = (float)BATTERY->charge_term_current_ua / 1000000.0f;
-  s_fg_config.term_voltage = (float)BATTERY->constant_charge_voltage_uv / 1000000.0f;
-  prv_cell_init();
-  prv_fuel_gauge_init(&constants);
+  prv_gauge_init(&constants);
 
   ret = pbl_charger_get_status(CHARGER, &s_last_chg_status);
   PBL_ASSERTN(ret == 0);
+
+  prv_gauge_charge_status_changed(s_last_chg_status);
 
   s_last_battery_charge_state.is_plugged = prv_charger_online();
   s_last_battery_charge_state.is_charging =
       s_last_battery_charge_state.is_plugged && !(s_last_chg_status == PBL_CHARGER_STATUS_FULL ||
                                                   s_last_chg_status == PBL_CHARGER_STATUS_UNKNOWN);
 
-  const struct pbl_fuel_gauge_meas meas = prv_meas(&constants);
-  float pct = pbl_fuel_gauge_update(
-      &s_fg, &meas, 0.0f,
-      prv_charge_state(s_last_battery_charge_state.is_plugged, s_last_chg_status));
+  float pct =
+      prv_gauge_first_update(&constants, s_last_battery_charge_state.is_plugged, s_last_chg_status);
 
   prv_ref_time = pbl_uptime_ticks();
 
