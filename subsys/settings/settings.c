@@ -429,6 +429,12 @@ static int cleanup_partial_transactions(struct pbl_settings_file *file) {
       return pbl_settings_compact(file);
     }
 
+    if (file->iter.hdr.val_len > PBL_SETTINGS_VAL_MAX_LEN) {
+      PBL_LOG_ERR("Corrupt record in %s at %d", file->name,
+                  pbl_settings__raw_iter_get_current_record_pos(&file->iter));
+      return -EBADMSG;
+    }
+
     if (!partially_overwritten(&file->iter.hdr)) {
       continue;
     }
