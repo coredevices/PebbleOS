@@ -3,6 +3,7 @@
 
 #include <pbl/kernel/fatal.h>
 #include <pbl/logging/logging.h>
+#include <pbl/util/bits.h>
 
 #include <pebble/applib/app_launch_reason.h>
 #include <pebble/applib/app_timer.h>
@@ -21,17 +22,15 @@
 #include <pebble/shell/normal/watchface.h>
 
 #define QUICK_LAUNCH_HOLD_MS (400)
-#define BIT_SET              (1)
-#define BIT_CLEAR            (0)
 // Button events are remapped at the driver level when the display is rotated
 // (left-hand mode), so these masks are correct in either orientation.
-#define COMBO_BACK_UP_BUTTONS ((BIT_SET << BUTTON_ID_BACK) | (BIT_SET << BUTTON_ID_UP))
-#define COMBO_UP_DOWN_BUTTONS ((BIT_SET << BUTTON_ID_UP) | (BIT_SET << BUTTON_ID_DOWN))
+#define COMBO_BACK_UP_BUTTONS (PBL_BIT(BUTTON_ID_BACK) | PBL_BIT(BUTTON_ID_UP))
+#define COMBO_UP_DOWN_BUTTONS (PBL_BIT(BUTTON_ID_UP) | PBL_BIT(BUTTON_ID_DOWN))
 
 static ClickManager s_click_manager;
-static uint8_t s_buttons_pressed = BIT_CLEAR;
+static uint8_t s_buttons_pressed = 0;
 static AppTimer *s_combo_back_hold_timer = nullptr;
-static uint8_t s_active_combo_buttons = BIT_CLEAR;
+static uint8_t s_active_combo_buttons = 0;
 
 static void prv_launch_quick_launch_app(AppInstallId app_id, ButtonId button,
                                         AppLaunchReason timeline_reason,
@@ -84,29 +83,29 @@ static bool prv_is_any_combo_active(void) {
 static void prv_combo_back_timer_callback(void *data) {
   s_combo_back_hold_timer = nullptr;
   if (!prv_is_combo_pressed(s_active_combo_buttons)) {
-    s_active_combo_buttons = BIT_CLEAR;
+    s_active_combo_buttons = 0;
     return;
   }
 
   if (!prv_combo_is_enabled(s_active_combo_buttons)) {
-    s_active_combo_buttons = BIT_CLEAR;
+    s_active_combo_buttons = 0;
     return;
   }
 
   AppInstallId app_id = prv_combo_get_app(s_active_combo_buttons);
   const ButtonId source_button =
       (s_active_combo_buttons == COMBO_BACK_UP_BUTTONS) ? BUTTON_ID_BACK : BUTTON_ID_UP;
-  s_active_combo_buttons = BIT_CLEAR;
+  s_active_combo_buttons = 0;
   if (app_id != INSTALL_ID_INVALID) {
     // Reset all button states before launching app to prevent state corruption.
-    s_buttons_pressed = BIT_CLEAR;
+    s_buttons_pressed = 0;
     prv_launch_quick_launch_app(app_id, source_button, APP_LAUNCH_QUICK_LAUNCH,
                                 APP_QUICK_LAUNCH_ACTION_COMBO);
   }
 }
 
 static void prv_check_combo_back_hold(void) {
-  uint8_t combo_buttons = BIT_CLEAR;
+  uint8_t combo_buttons = 0;
 
   if (prv_is_combo_pressed(COMBO_BACK_UP_BUTTONS)) {
     combo_buttons = COMBO_BACK_UP_BUTTONS;
@@ -114,7 +113,7 @@ static void prv_check_combo_back_hold(void) {
     combo_buttons = COMBO_UP_DOWN_BUTTONS;
   }
 
-  if (combo_buttons != BIT_CLEAR) {
+  if (combo_buttons != 0) {
     if (s_combo_back_hold_timer == nullptr) {
       s_active_combo_buttons = combo_buttons;
       // Cancel individual button timers to prevent them from firing.
@@ -133,7 +132,7 @@ static void prv_check_combo_back_hold(void) {
     if (s_combo_back_hold_timer != nullptr) {
       app_timer_cancel(s_combo_back_hold_timer);
       s_combo_back_hold_timer = nullptr;
-      s_active_combo_buttons = BIT_CLEAR;
+      s_active_combo_buttons = 0;
     }
   }
 }
@@ -210,7 +209,7 @@ static void prv_quick_launch_handler(ClickRecognizerRef recognizer, void *data) 
   if (app_id == INSTALL_ID_INVALID) {
     app_id = app_install_get_id_for_uuid(&quick_launch_setup_get_app_info()->uuid);
   }
-  s_buttons_pressed = BIT_CLEAR; // Reset our own tracking
+  s_buttons_pressed = 0; // Reset our own tracking
 
   prv_launch_quick_launch_app(app_id, button, APP_LAUNCH_QUICK_LAUNCH,
                               APP_QUICK_LAUNCH_ACTION_HOLD);
@@ -272,12 +271,12 @@ void watchface_handle_button_event(PebbleEvent *e) {
   }
   switch (e->type) {
     case PEBBLE_BUTTON_DOWN_EVENT:
-      s_buttons_pressed |= (BIT_SET << e->button.button_id);
+      s_buttons_pressed |= PBL_BIT(e->button.button_id);
       click_recognizer_handle_button_down(&s_click_manager.recognizers[e->button.button_id]);
       prv_check_combo_back_hold();
       break;
     case PEBBLE_BUTTON_UP_EVENT:
-      s_buttons_pressed &= ~(BIT_SET << e->button.button_id);
+      s_buttons_pressed &= ~PBL_BIT(e->button.button_id);
       prv_check_combo_back_hold();
       click_recognizer_handle_button_up(&s_click_manager.recognizers[e->button.button_id]);
       break;
