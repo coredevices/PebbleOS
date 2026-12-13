@@ -154,6 +154,7 @@ const struct pbl_pinctrl_controller_ops pbl_pinctrl_stm32_ops = {
     .num_pins = PBL_ARRAY_SIZE(sym##_pins),           \
   }
 
+#include PBL_DT_INSTANCES(st_stm32f429_pinctrl_pinctrl_controller)
 #include PBL_DT_INSTANCES(st_stm32g431_pinctrl_pinctrl_controller)
 #include PBL_DT_INSTANCES(st_stm32h743_pinctrl_pinctrl_controller)
 #include PBL_DT_INSTANCES(st_stm32g431_pinctrl_pinctrl)
