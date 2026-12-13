@@ -16,6 +16,13 @@ static int s_last_channel;
 static int s_bound[NUM_REQUESTS];
 static int s_calls;
 static int s_status;
+static int s_prep_ret;
+
+void pbl_irq_lock(void) {
+}
+
+void pbl_irq_unlock(void) {
+}
 
 static int prv_init(const struct pbl_device *dev) {
   return 0;
@@ -30,7 +37,7 @@ static int prv_slave_config(const struct pbl_dma_controller *ctrl, const struct 
 static int prv_prep(const struct pbl_dma_controller *ctrl, uint8_t channel, void *buf, size_t len,
                     enum pbl_dma_dir dir) {
   s_last_channel = channel;
-  return 0;
+  return s_prep_ret;
 }
 
 static int prv_terminate(const struct pbl_dma_controller *ctrl, uint8_t channel) {
@@ -103,6 +110,7 @@ PBL_TEST_SETUP(dma_class) {
   s_last_channel = -1;
   s_calls = 0;
   s_status = 1;
+  s_prep_ret = 0;
   for (uint32_t i = 0U; i < NUM_REQUESTS; i++) {
     s_bound[i] = -1;
   }
@@ -175,4 +183,25 @@ PBL_TEST(dma_class, router_request_not_bound_is_refused) {
       pbl_dma_prep_slave_single(&chan, buf, sizeof(buf), PBL_DMA_DEV_TO_MEM, nullptr, nullptr),
       -EINVAL);
   pbl_test_assert_eq(s_last_channel, -1);
+}
+
+PBL_TEST(dma_class, busy_channel_keeps_the_callback_of_its_transfer) {
+  const struct pbl_dma_chan chan = PBL_DMA_CHAN(&s_dma, 1U, 0U, 0U);
+  uint8_t buf[4];
+  int calls = 0;
+  int other_calls = 0;
+
+  pbl_test_assert_eq(pbl_dma_slave_config(&chan, &s_rx), 0);
+  pbl_test_assert_eq(
+      pbl_dma_prep_slave_single(&chan, buf, sizeof(buf), PBL_DMA_DEV_TO_MEM, prv_callback, &calls),
+      0);
+
+  s_prep_ret = -EBUSY;
+  pbl_test_assert_eq(pbl_dma_prep_slave_single(&chan, buf, sizeof(buf), PBL_DMA_DEV_TO_MEM,
+                                               prv_callback, &other_calls),
+                     -EBUSY);
+
+  pbl_dma_complete(&s_dma, 1U, 0);
+  pbl_test_assert_eq(calls, 1);
+  pbl_test_assert_eq(other_calls, 0);
 }
