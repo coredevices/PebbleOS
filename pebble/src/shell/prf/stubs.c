@@ -70,10 +70,6 @@ int persist_service_delete_file(const Uuid *uuid) {
 void wakeup_enable(bool enable) {
 }
 
-bool phone_call_is_using_ANCS(void) {
-  return true;
-}
-
 #include <pebble/services/app_cache.h>
 #include <pebble/services/blob_db/app_db.h>
 #include <pebble/services/blob_db/pin_db.h>
