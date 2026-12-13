@@ -482,7 +482,9 @@ static int prv_cmd_heartbeat(const struct pbl_shell *sh, size_t argc, char **arg
 static int prv_cmd_metrics(const struct pbl_shell *sh, size_t argc, char **argv) {
   struct native_heartbeat_record record;
 
+  pbl_mutex_lock(&s_mutex, PBL_FOREVER);
   prv_record_metrics(&record, false);
+  pbl_mutex_unlock(&s_mutex);
 
 #define PBL_ANALYTICS_METRIC_DEFINE_UNSIGNED(key) \
   pbl_shell_print(sh, PBL_STRINGIFY(key) "=%" PRIu32, record.metric_##key);
