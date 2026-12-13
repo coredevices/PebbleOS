@@ -880,10 +880,6 @@ PBL_SYSCALL(bool, process_manager_expects_legacy_tm_gmtoff) {
   return version_compare(sdk_version, last_legacy_version) <= 0;
 }
 
-PBL_SYSCALL(Version, sys_get_current_process_sdk_version) {
-  return process_metadata_get_sdk_version(sys_process_manager_get_current_process_md());
-}
-
 PBL_SYSCALL(PlatformType, process_manager_current_platform) {
   PebbleTask task = pebble_task_get_current();
   if (task != PebbleTask_App && task != PebbleTask_Worker) {
