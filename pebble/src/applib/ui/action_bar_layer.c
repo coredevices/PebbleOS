@@ -248,9 +248,8 @@ static GPoint prv_get_button_press_offset(ActionBarLayer *action_bar, uint8_t bu
 static void prv_draw_background_rect(ActionBarLayer *action_bar, GContext *ctx, GColor bg_color) {
   graphics_fill_rect(ctx, &action_bar->layer.bounds);
 }
-#endif
-
-void prv_draw_background_round(ActionBarLayer *action_bar, GContext *ctx, GColor bg_color) {
+#else
+static void prv_draw_background_round(ActionBarLayer *action_bar, GContext *ctx, GColor bg_color) {
   const uint32_t action_bar_circle_diameter = PBL_DISPLAY_HEIGHT * 19 / 9;
   GRect action_bar_circle_frame =
       (GRect){.size = GSize(action_bar_circle_diameter, action_bar_circle_diameter)};
@@ -258,6 +257,7 @@ void prv_draw_background_round(ActionBarLayer *action_bar, GContext *ctx, GColor
   grect_align(&action_bar_circle_frame, &action_bar->layer.bounds, align, false /* clips */);
   graphics_fill_oval(ctx, action_bar_circle_frame, GOvalScaleModeFitCircle);
 }
+#endif
 
 void action_bar_update_proc(Layer *layer, GContext *ctx) {
   ActionBarLayer *action_bar = (ActionBarLayer *)layer;

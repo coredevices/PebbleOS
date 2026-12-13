@@ -33,10 +33,6 @@ static void do_handle(PebbleEvent *e, void *context) {
   state->handler(sys_battery_get_charge_state());
 }
 
-void battery_state_service_init(void) {
-  event_service_init(PEBBLE_BATTERY_STATE_CHANGE_EVENT, nullptr, nullptr);
-}
-
 void battery_state_service_subscribe(BatteryStateHandler handler) {
   BatteryStateServiceState *state = prv_get_state(PebbleTask_Unknown);
   state->handler = handler;

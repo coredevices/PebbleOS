@@ -143,11 +143,3 @@ GPoint tap_recognizer_get_tap_point(const Recognizer *recognizer) {
   }
   return data->state.tap_point;
 }
-
-void tap_recognizer_set_num_taps_required(Recognizer *recognizer, int num_taps) {
-  TapRecognizerData *data = recognizer_get_impl_data(recognizer, &s_tap_recognizer_impl);
-  if (!data) {
-    return;
-  }
-  data->config.taps_required = num_taps;
-}

@@ -95,7 +95,7 @@ static void prv_restore_drawing_state(DrawingStateOrigins *saved_state, GContext
   ctx->draw_state.clip_box = saved_state->clip_box;
 }
 
-void prv_render_legacy2_system_status_bar(GContext *ctx, Window *window) {
+static void prv_render_legacy2_system_status_bar(GContext *ctx, Window *window) {
   if (!window->is_fullscreen) {
     // adjust clipping rectangle so that rendering doesn't happen outside of the window
     // this prevents instant colors changes when going from one window to another

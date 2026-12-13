@@ -402,13 +402,6 @@ void status_bar_layer_set_mode(StatusBarLayer *status_bar_layer, StatusBarLayerM
   layer_mark_dirty(&status_bar_layer->layer);
 }
 
-void status_bar_layer_set_separator_load_percentage(StatusBarLayer *status_bar_layer,
-                                                    int16_t percentage) {
-  PBL_ASSERTN(status_bar_layer);
-  // TODO: animation related function
-  layer_mark_dirty(&(status_bar_layer->layer));
-}
-
 StatusBarLayerSeparatorMode status_bar_layer_get_separator_mode(
     const StatusBarLayer *status_bar_layer) {
   PBL_ASSERTN(status_bar_layer);

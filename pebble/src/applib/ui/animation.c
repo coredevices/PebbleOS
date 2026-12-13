@@ -1425,22 +1425,6 @@ uint32_t animation_get_delay(Animation *animation_h) {
 }
 
 // -------------------------------------------------------------------------------------------
-uint32_t animation_get_abs_start_time_ms(Animation *animation_h) {
-  if (animation_private_using_legacy_2(nullptr)) {
-    // We need to enable other applib modules like scroll_layer, menu_layer, etc. which are
-    // compiled to use the 3.0 animation API to work with 2.0 apps.
-    return ((AnimationLegacy2 *)animation_h)->abs_start_time_ms;
-  }
-
-  AnimationPrivate *animation = prv_find_animation_by_handle(nullptr, animation_h, false /*quiet*/);
-  if (!animation) {
-    return 0;
-  }
-
-  return animation->abs_start_time_ms;
-}
-
-// -------------------------------------------------------------------------------------------
 bool animation_set_duration(Animation *animation_h, uint32_t duration_ms) {
   AnimationState *state = prv_animation_state_get(PebbleTask_Current);
   if (animation_private_using_legacy_2(state)) {

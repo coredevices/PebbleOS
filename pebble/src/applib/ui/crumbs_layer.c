@@ -176,12 +176,12 @@ void crumbs_layer_destroy(CrumbsLayer *crumbs_layer) {
   applib_free(crumbs_layer);
 }
 
-int16_t prv_x_getter(void *subject) {
+static int16_t prv_x_getter(void *subject) {
   CrumbsLayer *crumbs_layer = subject;
   return crumbs_layer->crumbs_x_increment;
 }
 
-void prv_x_setter(void *subject, int16_t int16) {
+static void prv_x_setter(void *subject, int16_t int16) {
   CrumbsLayer *crumbs_layer = subject;
   crumbs_layer->crumbs_x_increment = int16;
 }

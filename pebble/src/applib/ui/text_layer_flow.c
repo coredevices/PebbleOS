@@ -9,7 +9,7 @@ static bool prv_is_container_layer(const Layer *layer) {
   return scroll_layer_is_instance(layer);
 }
 
-Layer *text_layer_find_first_paging_container(const TextLayer *text_layer) {
+static Layer *text_layer_find_first_paging_container(const TextLayer *text_layer) {
   Layer *layer = text_layer->layer.parent;
   while (layer) {
     if (prv_is_container_layer(layer)) {
