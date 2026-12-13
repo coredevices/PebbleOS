@@ -13,7 +13,6 @@ set(sources
   default/compositor_round_flip_transitions.c
   default/compositor_shutter_transitions.c
   default/compositor_slide_transitions.c
-  legacy/compositor_app_slide_transitions.c
 )
 if(CONFIG_SCREEN_COLOR_DEPTH_BITS EQUAL 1)
   list(APPEND sources legacy/compositor_modal_slide_transitions.c)
