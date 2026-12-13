@@ -18,11 +18,6 @@ typedef struct HealthTrackingUIData {
 } HealthTrackingUIData;
 
 // ---------------------------------------------------------------------------
-static WindowStack *prv_get_window_stack(void) {
-  return modal_manager_get_window_stack(ModalPriorityAlert);
-}
-
-// ---------------------------------------------------------------------------
 static void prv_select_handler(ClickRecognizerRef recognizer, void *context) {
   ExpandableDialog *expandable_dialog = context;
   expandable_dialog_pop(expandable_dialog);
@@ -47,7 +42,7 @@ static void prv_push_enable_in_mobile_dialog(void *context) {
                                         prv_select_handler);
   }
 
-  expandable_dialog_push(expandable_dialog, prv_get_window_stack());
+  expandable_dialog_push(expandable_dialog, modal_manager_get_window_stack(ModalPriorityAlert));
 
   light_enable_interaction();
 

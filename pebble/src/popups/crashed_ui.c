@@ -34,10 +34,6 @@ static void prv_worker_crash_dialog_unload(void *context) {
   pbl_free(data);
 }
 
-static WindowStack *prv_get_window_stack(void) {
-  return modal_manager_get_window_stack(ModalPriorityAlert);
-}
-
 static void prv_worker_crash_button_up_handler(ClickRecognizerRef recognizer, void *context) {
   WorkerCrashDialogData *data = context;
 
@@ -132,7 +128,8 @@ static void prv_push_worker_crash_dialog(void *context) {
   dialog_set_callbacks(dialog, &callbacks, data);
 
   // Push the worker crash actionable dialog
-  actionable_dialog_push(data->actionable_dialog, prv_get_window_stack());
+  actionable_dialog_push(data->actionable_dialog,
+                         modal_manager_get_window_stack(ModalPriorityAlert));
 
   light_enable_interaction();
 }
@@ -154,7 +151,7 @@ static void prv_push_reset_dialog(void *context) {
   ExpandableDialog *expandable_dialog = expandable_dialog_create("Reset");
   prv_configure_crash_dialog(expandable_dialog_get_dialog(expandable_dialog), crash_reason);
   expandable_dialog_show_action_bar(expandable_dialog, false);
-  expandable_dialog_push(expandable_dialog, prv_get_window_stack());
+  expandable_dialog_push(expandable_dialog, modal_manager_get_window_stack(ModalPriorityAlert));
 
   light_enable_interaction();
 }

@@ -46,10 +46,6 @@ PBL_LOG_MODULE_DECLARE(service_alerts, CONFIG_SERVICE_ALERTS_LOG_LEVEL);
 
 #define ALARM_PRIORITY (ModalPriorityAlarm)
 
-static WindowStack *prv_get_window_stack(void) {
-  return modal_manager_get_window_stack(ALARM_PRIORITY);
-}
-
 // ----------------------------------------------------------------------------------------------
 //! Snooze confirm dialog
 
@@ -65,7 +61,7 @@ static void prv_show_snooze_confirm_dialog(void) {
   dialog_set_icon(dialog, RESOURCE_ID_GENERIC_CONFIRMATION_LARGE);
   dialog_set_background_color(dialog, GColorJaegerGreen);
   dialog_set_timeout(dialog, DIALOG_TIMEOUT_SNOOZE);
-  simple_dialog_push(simple_dialog, prv_get_window_stack());
+  simple_dialog_push(simple_dialog, modal_manager_get_window_stack(ALARM_PRIORITY));
 }
 
 // ----------------------------------------------------------------------------------------------
@@ -81,7 +77,7 @@ static void prv_show_dismiss_confirm_dialog(bool deleted) {
   dialog_set_icon(dialog, RESOURCE_ID_GENERIC_CONFIRMATION_LARGE);
   dialog_set_background_color(dialog, GColorJaegerGreen);
   dialog_set_timeout(dialog, DIALOG_TIMEOUT_DISMISS);
-  simple_dialog_push(simple_dialog, prv_get_window_stack());
+  simple_dialog_push(simple_dialog, modal_manager_get_window_stack(ALARM_PRIORITY));
 }
 
 // ----------------------------------------------------------------------------------------------
@@ -390,7 +386,8 @@ void alarm_popup_push_window(PebbleAlarmClockEvent *event) {
   // A ringing alarm must not be dismissed or snoozed by a stray touch; buttons only.
   window_set_touch_bridge_disabled(&dialog->window, true);
 #endif
-  actionable_dialog_push(s_alarm_popup_data->alarm_popup, prv_get_window_stack());
+  actionable_dialog_push(s_alarm_popup_data->alarm_popup,
+                         modal_manager_get_window_stack(ALARM_PRIORITY));
 
   // The alarm id isn't carried in the event (PebbleEvent must stay <= 12 bytes
   // — see static_assert in events.c). Fall back to the most-recently-fired
