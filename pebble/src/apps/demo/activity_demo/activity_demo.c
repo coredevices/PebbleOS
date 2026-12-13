@@ -19,10 +19,10 @@
 #include <pebble/applib/app_malloc.h>
 #include <pebble/applib/health_service.h>
 #include <pebble/applib/persist.h>
-#include <pebble/applib/ui/dialogs/expandable_dialog.h>
-#include <pebble/applib/ui/ui.h>
 #include <pebble/apps/system_app_ids.h>
 #include <pebble/graphics/fonts/fonts.h>
+#include <pebble/graphics/ui/dialogs/expandable_dialog.h>
+#include <pebble/graphics/ui/ui.h>
 #include <pebble/process_state/app_state/app_state.h>
 #include <pebble/services/activity/activity_algorithm.h>
 #include <pebble/services/activity/activity_insights.h>

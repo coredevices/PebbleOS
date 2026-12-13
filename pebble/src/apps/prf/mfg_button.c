@@ -14,11 +14,11 @@
 #include <pebble/applib/app_malloc.h>
 #include <pebble/applib/platform.h>
 #include <pebble/applib/tick_timer_service.h>
-#include <pebble/applib/ui/app_window_stack.h>
-#include <pebble/applib/ui/path_layer.h>
-#include <pebble/applib/ui/text_layer.h>
-#include <pebble/applib/ui/window.h>
-#include <pebble/applib/ui/window_private.h>
+#include <pebble/graphics/ui/app_window_stack.h>
+#include <pebble/graphics/ui/path_layer.h>
+#include <pebble/graphics/ui/text_layer.h>
+#include <pebble/graphics/ui/window.h>
+#include <pebble/graphics/ui/window_private.h>
 #include <pebble/process_management/pebble_process_md.h>
 #include <pebble/process_state/app_state/app_state.h>
 

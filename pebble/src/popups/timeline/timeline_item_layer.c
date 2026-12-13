@@ -9,11 +9,11 @@
 #include <pbl/util/testing.h>
 
 #include <pebble/applib/graphics/graphics.h>
-#include <pebble/applib/ui/action_menu_window.h>
-#include <pebble/applib/ui/window.h>
-#include <pebble/applib/ui/window_manager.h>
 #include <pebble/apps/system/timeline/timeline.h>
 #include <pebble/core/pebble_tasks.h>
+#include <pebble/graphics/ui/action_menu_window.h>
+#include <pebble/graphics/ui/window.h>
+#include <pebble/graphics/ui/window_manager.h>
 #include <pebble/popups/timeline/timeline_item_layer.h>
 #include <pebble/process_state/app_state/app_state.h>
 #include <pebble/services/timeline/layout_layer.h>

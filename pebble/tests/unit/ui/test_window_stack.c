@@ -5,11 +5,11 @@
 #include <pebble/applib/battery_state_service_private.h>
 #include <pebble/applib/connection_service_private.h>
 #include <pebble/applib/tick_timer_service_private.h>
-#include <pebble/applib/ui/app_window_stack.h>
-#include <pebble/applib/ui/window.h>
-#include <pebble/applib/ui/window_manager.h>
-#include <pebble/applib/ui/window_stack.h>
-#include <pebble/applib/ui/window_stack_private.h>
+#include <pebble/graphics/ui/app_window_stack.h>
+#include <pebble/graphics/ui/window.h>
+#include <pebble/graphics/ui/window_manager.h>
+#include <pebble/graphics/ui/window_stack.h>
+#include <pebble/graphics/ui/window_stack_private.h>
 #include <pebble/ui/modals/modal_manager.h>
 
 // Stubs

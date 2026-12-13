@@ -6,9 +6,9 @@
 // All graphics/UI includes needed for tests. Add here if more are needed.
 #include <stdint.h>
 
-#include <pebble/applib/ui/layer.h>
-#include <pebble/applib/ui/menu_layer.h>
-#include <pebble/applib/ui/window.h>
+#include <pebble/graphics/ui/layer.h>
+#include <pebble/graphics/ui/menu_layer.h>
+#include <pebble/graphics/ui/window.h>
 
 //! GFX test struct
 typedef struct GfxTest {

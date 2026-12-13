@@ -7,10 +7,10 @@
 
 #include <pebble/applib/app.h>
 #include <pebble/applib/app_malloc.h>
-#include <pebble/applib/ui/app_window_stack.h>
-#include <pebble/applib/ui/dialogs/simple_dialog.h>
-#include <pebble/applib/ui/menu_layer.h>
-#include <pebble/applib/ui/window.h>
+#include <pebble/graphics/ui/app_window_stack.h>
+#include <pebble/graphics/ui/dialogs/simple_dialog.h>
+#include <pebble/graphics/ui/menu_layer.h>
+#include <pebble/graphics/ui/window.h>
 #include <pebble/process_management/app_manager.h>
 #include <pebble/process_management/app_menu_data_source.h>
 #include <pebble/process_state/app_state/app_state.h>

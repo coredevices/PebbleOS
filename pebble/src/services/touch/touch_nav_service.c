@@ -8,9 +8,9 @@
 #include <pbl/kernel/syscall.h>
 
 #include <pebble/applib/graphics/gtypes.h>
-#include <pebble/applib/ui/recognizer/touch_nav.h>
 #include <pebble/core/event_loop.h>
 #include <pebble/core/pebble_tasks.h>
+#include <pebble/graphics/ui/recognizer/touch_nav.h>
 #include <pebble/process_management/process_manager.h>
 #include <pebble/process_state/app_state/app_state.h>
 #include <pebble/services/touch/touch.h>

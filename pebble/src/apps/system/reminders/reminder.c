@@ -15,13 +15,13 @@
 
 #include <pebble/applib/app.h>
 #include <pebble/applib/app_malloc.h>
-#include <pebble/applib/ui/dialogs/simple_dialog.h>
-#include <pebble/applib/ui/preferred_durations.h>
-#include <pebble/applib/ui/ui.h>
 #include <pebble/applib/voice/transcription_dialog.h>
 #include <pebble/applib/voice/voice_window.h>
 #include <pebble/apps/system/reminders/reminder_prefs.h>
 #include <pebble/core/events.h>
+#include <pebble/graphics/ui/dialogs/simple_dialog.h>
+#include <pebble/graphics/ui/preferred_durations.h>
+#include <pebble/graphics/ui/ui.h>
 #include <pebble/process_state/app_state/app_state.h>
 #include <pebble/services/app_session.h>
 #include <pebble/services/blob_db/watch_app_prefs_db.h>

@@ -7,7 +7,7 @@
 #include <pbl/util/size.h>
 
 #include <pbl_test.h>
-#include <pebble/applib/ui/menu_layer.h>
+#include <pebble/graphics/ui/menu_layer.h>
 #include <pebble/process_management/app_install_manager.h>
 #include <pebble/process_management/app_menu_data_source.h>
 #include <pebble/resource/resource.h>

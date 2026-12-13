@@ -22,18 +22,18 @@
 #include <pbl/util/time.h>
 
 #include <pebble/applib/app_malloc.h>
-#include <pebble/applib/ui/app_window_stack.h>
-#include <pebble/applib/ui/dialogs/actionable_dialog.h>
-#include <pebble/applib/ui/dialogs/confirmation_dialog.h>
-#include <pebble/applib/ui/dialogs/dialog.h>
-#include <pebble/applib/ui/dialogs/expandable_dialog.h>
-#include <pebble/applib/ui/option_menu_window.h>
-#include <pebble/applib/ui/ui.h>
 #include <pebble/apps/system/settings/menu.h>
 #include <pebble/apps/system/settings/option_menu.h>
 #include <pebble/boot/version.h>
 #include <pebble/core/event_loop.h>
 #include <pebble/graphics/fonts/fonts.h>
+#include <pebble/graphics/ui/app_window_stack.h>
+#include <pebble/graphics/ui/dialogs/actionable_dialog.h>
+#include <pebble/graphics/ui/dialogs/confirmation_dialog.h>
+#include <pebble/graphics/ui/dialogs/dialog.h>
+#include <pebble/graphics/ui/dialogs/expandable_dialog.h>
+#include <pebble/graphics/ui/option_menu_window.h>
+#include <pebble/graphics/ui/ui.h>
 #include <pebble/mfg/mfg_info.h>
 #include <pebble/mfg/mfg_serials.h>
 #include <pebble/process_management/app_manager.h>

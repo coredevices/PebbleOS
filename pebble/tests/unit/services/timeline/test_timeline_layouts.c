@@ -10,8 +10,8 @@
 
 #include <pbl_test.h>
 #include <pebble/applib/graphics/graphics_context.h>
-#include <pebble/applib/ui/window_private.h>
 #include <pebble/apps/system/timeline/pin_window.h>
+#include <pebble/graphics/ui/window_private.h>
 #include <pebble/services/alarms/alarm.h>
 #include <pebble/services/timeline/sports_layout.h>
 #include <pebble/services/timeline/weather_layout.h>

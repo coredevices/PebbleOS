@@ -3,7 +3,7 @@
 
 #pragma once
 
-#include <pebble/applib/ui/window.h>
+#include <pebble/graphics/ui/window.h>
 #include <pebble/services/alarms/alarm.h>
 
 typedef enum {

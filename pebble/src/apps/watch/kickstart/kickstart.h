@@ -3,7 +3,7 @@
 
 #pragma once
 
-#include <pebble/applib/ui/ui.h>
+#include <pebble/graphics/ui/ui.h>
 #include <pebble/process_management/pebble_process_md.h>
 
 typedef struct KickstartData {

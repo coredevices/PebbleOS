@@ -3,8 +3,8 @@
 
 #pragma once
 
-#include <pebble/applib/ui/window.h>
 #include <pebble/graphics/animation/animation.h>
+#include <pebble/graphics/ui/window.h>
 #include <pebble/popups/timeline/peek.h>
 #include <pebble/services/timeline/timeline_layout.h>
 

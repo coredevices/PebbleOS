@@ -6,8 +6,8 @@
 #include <stdint.h>
 
 #include <pebble/applib/app_timer.h>
-#include <pebble/applib/ui/dialogs/expandable_dialog.h>
 #include <pebble/graphics/animation/property_animation.h>
+#include <pebble/graphics/ui/dialogs/expandable_dialog.h>
 
 //! Callback from the dialog
 typedef void (*TranscriptionConfirmationCallback)(void *callback_context);

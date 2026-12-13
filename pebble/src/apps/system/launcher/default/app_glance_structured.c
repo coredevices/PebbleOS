@@ -11,9 +11,9 @@
 #include <pbl/util/struct.h>
 
 #include <pebble/applib/app_malloc.h>
-#include <pebble/applib/ui/kino/kino_reel_custom.h>
 #include <pebble/apps/system/launcher/default/menu_layer.h>
 #include <pebble/graphics/animation/gdraw_command_transforms.h>
+#include <pebble/graphics/ui/kino/kino_reel_custom.h>
 #include <pebble/process_management/app_install_manager.h>
 #include <pebble/services/timeline/attribute.h>
 #include <pebble/shell/prefs.h>

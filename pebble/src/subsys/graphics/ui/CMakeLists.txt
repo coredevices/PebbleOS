@@ -1,0 +1,83 @@
+# SPDX-FileCopyrightText: 2026 Core Devices LLC
+# SPDX-License-Identifier: Apache-2.0
+
+pbl_library()
+pbl_library_sources(
+  action_bar_layer.c
+  action_button.c
+  action_menu_hierarchy.c
+  action_menu_layer.c
+  action_menu_theme.c
+  action_menu_window.c
+  action_toggle.c
+  app_window_click_glue.c
+  app_window_stack.c
+  bitmap_layer.c
+  click.c
+  content_indicator.c
+  crumbs_layer.c
+  date_time_selection_window_private.c
+  dialogs/actionable_dialog.c
+  dialogs/confirmation_dialog.c
+  dialogs/dialog.c
+  dialogs/dialog_private.c
+  dialogs/simple_dialog.c
+  inverter_layer.c
+  kino/kino_layer.c
+  kino/kino_player.c
+  kino/kino_reel.c
+  kino/kino_reel/morph_square.c
+  kino/kino_reel/scale_segmented.c
+  kino/kino_reel/transform.c
+  kino/kino_reel/unfold.c
+  kino/kino_reel_custom.c
+  kino/kino_reel_gbitmap.c
+  kino/kino_reel_gbitmap_sequence.c
+  kino/kino_reel_pdci.c
+  kino/kino_reel_pdcs.c
+  layer.c
+  menu_layer.c
+  menu_layer_system_cells.c
+  menu_text_scroll.c
+  number_window.c
+  path_layer.c
+  preferred_durations.c
+  progress_layer.c
+  qr_code.c
+  recognizer/pan.c
+  recognizer/recognizer.c
+  recognizer/recognizer_manager.c
+  recognizer/swipe.c
+  recognizer/tap.c
+  recognizer/touch_nav.c
+  recognizer/velocity.c
+  rotate_bitmap_layer.c
+  rotbmp_pair_layer.c
+  scroll_layer.c
+  shadows.c
+  simple_menu_layer.c
+  status_bar_layer.c
+  text_layer.c
+  text_layer_flow.c
+  ui_debug.c
+  window.c
+  window_manager.c
+  window_stack.c
+  window_stack_animation.c
+  window_stack_animation_rect.c
+)
+
+# Windows and dialogs of installed apps
+pbl_library_sources_ifdef(CONFIG_APP_INSTALL
+  dialogs/bt_conn_dialog.c
+  dialogs/expandable_dialog.c
+  option_menu_window.c
+  progress_window.c
+  selection_layer.c
+  date_selection_window.c
+  time_selection_window.c
+  time_range_selection_window.c
+  day_picker.c
+)
+
+pbl_library_sources_ifdef(CONFIG_PLATFORM_ROUND window_stack_animation_round.c)

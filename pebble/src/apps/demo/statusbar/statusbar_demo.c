@@ -8,7 +8,7 @@
 
 #include <pebble/applib/app.h>
 #include <pebble/applib/app_malloc.h>
-#include <pebble/applib/ui/ui.h>
+#include <pebble/graphics/ui/ui.h>
 
 typedef struct StatusBarDemoWindow {
   Window window;

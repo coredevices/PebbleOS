@@ -14,10 +14,10 @@
 
 #include <pebble/applib/app.h>
 #include <pebble/applib/app_malloc.h>
-#include <pebble/applib/ui/dialogs/expandable_dialog.h>
-#include <pebble/applib/ui/preferred_durations.h>
-#include <pebble/applib/ui/ui.h>
 #include <pebble/apps/system/workout/utils.h>
+#include <pebble/graphics/ui/dialogs/expandable_dialog.h>
+#include <pebble/graphics/ui/preferred_durations.h>
+#include <pebble/graphics/ui/ui.h>
 #include <pebble/popups/health_tracking_ui.h>
 #include <pebble/process_state/app_state/app_state.h>
 #include <pebble/services/activity/activity.h>

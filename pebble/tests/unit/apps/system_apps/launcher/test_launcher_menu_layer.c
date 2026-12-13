@@ -8,8 +8,8 @@
 #include <pbl_test.h>
 #include <pebble/applib/graphics/graphics_context.h>
 #include <pebble/applib/ui/vibes.h>
-#include <pebble/applib/ui/window_private.h>
 #include <pebble/apps/system/launcher/default/menu_layer.h>
+#include <pebble/graphics/ui/window_private.h>
 #include <pebble/services/app_glances/app_glance_service.h>
 #include <pebble/services/blob_db/app_glance_db.h>
 #include <pebble/shell/prefs.h>

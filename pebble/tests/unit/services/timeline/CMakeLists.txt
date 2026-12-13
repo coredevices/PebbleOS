@@ -78,19 +78,19 @@ pebble_unit_test(test_timeline_layouts
   SOURCES
     pebble/src/subsys/graphics/draw/gtransform.c
     pebble/src/subsys/graphics/text/text_resources.c
-    pebble/src/applib/ui/action_button.c
+    pebble/src/subsys/graphics/ui/action_button.c
     pebble/src/subsys/graphics/animation/animation_interpolate.c
-    pebble/src/applib/ui/content_indicator.c
-    pebble/src/applib/ui/kino/kino_layer.c
-    pebble/src/applib/ui/kino/kino_player.c
-    pebble/src/applib/ui/kino/kino_reel/transform.c
-    pebble/src/applib/ui/kino/kino_reel_custom.c
-    pebble/src/applib/ui/layer.c
-    pebble/src/applib/ui/menu_layer_system_cells.c
-    pebble/src/applib/ui/menu_text_scroll.c
-    pebble/src/applib/ui/shadows.c
-    pebble/src/applib/ui/status_bar_layer.c
-    pebble/src/applib/ui/window.c
+    pebble/src/subsys/graphics/ui/content_indicator.c
+    pebble/src/subsys/graphics/ui/kino/kino_layer.c
+    pebble/src/subsys/graphics/ui/kino/kino_player.c
+    pebble/src/subsys/graphics/ui/kino/kino_reel/transform.c
+    pebble/src/subsys/graphics/ui/kino/kino_reel_custom.c
+    pebble/src/subsys/graphics/ui/layer.c
+    pebble/src/subsys/graphics/ui/menu_layer_system_cells.c
+    pebble/src/subsys/graphics/ui/menu_text_scroll.c
+    pebble/src/subsys/graphics/ui/shadows.c
+    pebble/src/subsys/graphics/ui/status_bar_layer.c
+    pebble/src/subsys/graphics/ui/window.c
     pebble/src/apps/system/timeline/text_node.c
     subsys/logging/hexdump.c
     pebble/tests/unit/support/fakes/fake_clock.c
@@ -128,14 +128,14 @@ pebble_unit_test(test_timeline_layouts
 pebble_unit_test(test_swap_layer_touch
   MODULES gtypes
   SOURCES
-    pebble/src/applib/ui/layer.c
-    pebble/src/applib/ui/recognizer/recognizer.c
-    pebble/src/applib/ui/recognizer/recognizer_manager.c
-    pebble/src/applib/ui/recognizer/tap.c
-    pebble/src/applib/ui/recognizer/pan.c
-    pebble/src/applib/ui/recognizer/swipe.c
+    pebble/src/subsys/graphics/ui/layer.c
+    pebble/src/subsys/graphics/ui/recognizer/recognizer.c
+    pebble/src/subsys/graphics/ui/recognizer/recognizer_manager.c
+    pebble/src/subsys/graphics/ui/recognizer/tap.c
+    pebble/src/subsys/graphics/ui/recognizer/pan.c
+    pebble/src/subsys/graphics/ui/recognizer/swipe.c
     pebble/src/applib/ui/recognizer/velocity.c
-    pebble/src/applib/ui/recognizer/touch_nav.c
+    pebble/src/subsys/graphics/ui/recognizer/touch_nav.c
     pebble/src/services/timeline/swap_layer.c
     pebble/tests/unit/support/fakes/fake_animation.c
     tests/unit/support/fakes/fake_rtc.c

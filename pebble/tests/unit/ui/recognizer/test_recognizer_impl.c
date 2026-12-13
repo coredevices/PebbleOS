@@ -3,9 +3,9 @@
 
 #include "test_recognizer_impl.h"
 
-#include <applib/ui/recognizer/recognizer_impl.h>
 #include <pbl_test.h>
-#include <pebble/applib/ui/recognizer/recognizer.h>
+#include <pebble/graphics/ui/recognizer/recognizer.h>
+#include <subsys/graphics/ui/recognizer/recognizer_impl.h>
 
 static const int TEST_PATTERN = 0xA5A5A5A5;
 

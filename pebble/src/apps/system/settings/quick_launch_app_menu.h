@@ -3,7 +3,7 @@
 
 #pragma once
 
-#include <pebble/applib/ui/window.h>
+#include <pebble/graphics/ui/window.h>
 #include <pebble/shell/normal/quick_launch.h>
 
 typedef enum QuickLaunchMenuCategory {

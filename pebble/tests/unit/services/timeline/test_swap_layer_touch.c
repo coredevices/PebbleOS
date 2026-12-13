@@ -5,14 +5,14 @@
 
 #include <fake_rtc.h>
 #include <pbl_test.h>
-#include <pebble/applib/ui/layer.h>
-#include <pebble/applib/ui/recognizer/pan.h>
-#include <pebble/applib/ui/recognizer/recognizer.h>
-#include <pebble/applib/ui/recognizer/recognizer_list.h>
-#include <pebble/applib/ui/recognizer/recognizer_manager.h>
-#include <pebble/applib/ui/recognizer/touch_nav.h>
-#include <pebble/applib/ui/window.h>
 #include <pebble/graphics/animation/property_animation.h>
+#include <pebble/graphics/ui/layer.h>
+#include <pebble/graphics/ui/recognizer/pan.h>
+#include <pebble/graphics/ui/recognizer/recognizer.h>
+#include <pebble/graphics/ui/recognizer/recognizer_list.h>
+#include <pebble/graphics/ui/recognizer/recognizer_manager.h>
+#include <pebble/graphics/ui/recognizer/touch_nav.h>
+#include <pebble/graphics/ui/window.h>
 #include <pebble/services/timeline/layout_layer.h>
 #include <pebble/services/timeline/swap_layer.h>
 #include <pebble/shell/system_theme.h>

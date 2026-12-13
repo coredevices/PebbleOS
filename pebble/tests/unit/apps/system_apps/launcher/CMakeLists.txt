@@ -9,17 +9,17 @@ pebble_unit_test(test_launcher_menu_layer
     pebble/src/subsys/graphics/text/text_resources.c
     pebble/src/subsys/graphics/animation/animation_interpolate.c
     pebble/src/subsys/graphics/animation/animation_timing.c
-    pebble/src/applib/ui/layer.c
-    pebble/src/applib/ui/shadows.c
-    pebble/src/applib/ui/window.c
+    pebble/src/subsys/graphics/ui/layer.c
+    pebble/src/subsys/graphics/ui/shadows.c
+    pebble/src/subsys/graphics/ui/window.c
     subsys/logging/hexdump.c
     tests/unit/support/fakes/fake_rtc.c
     pebble/tests/unit/support/fakes/fake_tz_storage.c
     pebble/src/applib/template_string.c
-    pebble/src/applib/ui/content_indicator.c
-    pebble/src/applib/ui/kino/kino_reel_custom.c
-    pebble/src/applib/ui/menu_layer_system_cells.c
-    pebble/src/applib/ui/menu_text_scroll.c
+    pebble/src/subsys/graphics/ui/content_indicator.c
+    pebble/src/subsys/graphics/ui/kino/kino_reel_custom.c
+    pebble/src/subsys/graphics/ui/menu_layer_system_cells.c
+    pebble/src/subsys/graphics/ui/menu_text_scroll.c
     pebble/src/shell/system_theme_style.c
     pebble/src/apps/system/launcher/default/app_glance.c
     pebble/src/apps/system/launcher/default/app_glance_alarms.c

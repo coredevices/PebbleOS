@@ -15,7 +15,7 @@
 
 #include <pebble/applib/pbl_std/pbl_std.h>
 #include <pebble/applib/platform.h>
-#include <pebble/applib/ui/kino/kino_layer.h>
+#include <pebble/graphics/ui/kino/kino_layer.h>
 #include <pebble/services/activity/health_util.h>
 #include <pebble/services/time.h>
 #include <resource/resource_ids.auto.h>

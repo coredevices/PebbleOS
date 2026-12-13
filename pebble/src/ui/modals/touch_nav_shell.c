@@ -6,7 +6,7 @@
 #include <pbl/shell/shell.h>
 #include <pbl/util/size.h>
 
-#include <pebble/applib/ui/recognizer/touch_nav.h>
+#include <pebble/graphics/ui/recognizer/touch_nav.h>
 #include <pebble/services/touch/touch_nav_service.h>
 #include <pebble/ui/modals/modal_manager.h>
 

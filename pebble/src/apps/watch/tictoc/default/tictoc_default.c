@@ -9,8 +9,8 @@
 #include <pebble/applib/app_focus_service.h>
 #include <pebble/applib/app_malloc.h>
 #include <pebble/applib/tick_timer_service.h>
-#include <pebble/applib/ui/app_window_stack.h>
-#include <pebble/applib/ui/ui.h>
+#include <pebble/graphics/ui/app_window_stack.h>
+#include <pebble/graphics/ui/ui.h>
 #include <pebble/process_state/app_state/app_state.h>
 #include <pebble/services/clock.h>
 

@@ -3,7 +3,7 @@
 
 #include <pbl/kernel/malloc.h>
 
-#include <pebble/applib/ui/ui.h>
+#include <pebble/graphics/ui/ui.h>
 #include <pebble/services/notifications/action_chaining_window.h>
 
 typedef struct {

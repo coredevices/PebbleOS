@@ -6,12 +6,12 @@
 #include <pbl/util/size.h>
 
 #include <pebble/applib/graphics/gdraw_command_image.h>
-#include <pebble/applib/ui/kino/kino_reel_pdci.h>
 #include <pebble/graphics/animation/gdraw_command_transforms.h>
 #include <pebble/graphics/draw/gdraw_command_list.h>
 #include <pebble/graphics/draw/gpath.h>
 #include <pebble/graphics/fonts/fonts.h>
 #include <pebble/graphics/text/text.h>
+#include <pebble/graphics/ui/kino/kino_reel_pdci.h>
 #include <resource/resource_ids.auto.h>
 
 static bool prv_tint_icon_command(GDrawCommand *command, uint32_t index, void *context) {

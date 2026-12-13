@@ -3,7 +3,7 @@
 
 #pragma once
 
-#include <pebble/applib/ui/menu_layer.h>
+#include <pebble/graphics/ui/menu_layer.h>
 #include <pebble/applib/ui/window.h>
 #include <pebble/apps/system/settings/menu.h>
 

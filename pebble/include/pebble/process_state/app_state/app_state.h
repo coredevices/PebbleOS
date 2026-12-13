@@ -26,13 +26,13 @@
 #include <pebble/applib/tick_timer_service.h>
 #include <pebble/applib/tick_timer_service_private.h>
 #include <pebble/applib/touch_service_private.h>
-#include <pebble/applib/ui/click_internal.h>
-#include <pebble/applib/ui/content_indicator_private.h>
 #include <pebble/applib/ui/speaker.h>
-#include <pebble/applib/ui/window_stack_private.h>
 #include <pebble/applib/unobstructed_area_service_private.h>
 #include <pebble/graphics/animation/animation_private.h>
 #include <pebble/graphics/text/text_render.h>
+#include <pebble/graphics/ui/click_internal.h>
+#include <pebble/graphics/ui/content_indicator_private.h>
+#include <pebble/graphics/ui/window_stack_private.h>
 #include <pebble/services/app_glances/app_glance_service.h>
 #include <pebble/services/timeline/timeline_actions.h>
 

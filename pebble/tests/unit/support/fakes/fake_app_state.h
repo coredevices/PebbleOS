@@ -3,7 +3,7 @@
 
 #include "fake_graphics_context.h"
 
-#include <pebble/applib/ui/content_indicator.h>
+#include <pebble/graphics/ui/content_indicator.h>
 #include <pebble/ui/system_ui.h>
 #include <stubs_app_state.h>
 

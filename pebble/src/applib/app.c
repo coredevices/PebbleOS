@@ -6,11 +6,11 @@
 #include <pbl/profiler/profiler.h>
 
 #include <pebble/applib/app.h>
-#include <pebble/applib/ui/app_window_stack.h>
-#include <pebble/applib/ui/layer.h>
-#include <pebble/applib/ui/window_private.h>
-#include <pebble/applib/ui/window_stack.h>
 #include <pebble/core/events.h>
+#include <pebble/graphics/ui/app_window_stack.h>
+#include <pebble/graphics/ui/layer.h>
+#include <pebble/graphics/ui/window_private.h>
+#include <pebble/graphics/ui/window_stack.h>
 #include <pebble/process_state/app_state/app_state.h>
 #include <pebble/syscall/syscall.h>
 

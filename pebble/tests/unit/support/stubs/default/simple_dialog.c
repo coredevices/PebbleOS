@@ -3,7 +3,7 @@
 
 #include <pbl/kernel/compiler.h>
 
-#include <pebble/applib/ui/dialogs/simple_dialog.h>
+#include <pebble/graphics/ui/dialogs/simple_dialog.h>
 
 PBL_WEAK SimpleDialog *simple_dialog_create(const char *dialog_name) {
   return nullptr;

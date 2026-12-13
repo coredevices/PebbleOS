@@ -18,10 +18,10 @@
 #include <pebble/applib/health_service.h>
 #include <pebble/applib/plugin_service.h>
 #include <pebble/applib/tick_timer_service.h>
-#include <pebble/applib/ui/click.h>
 #include <pebble/applib/voice/dictation_session.h>
 #include <pebble/apps/system/app_fetch_ui.h>
 #include <pebble/core/pebble_tasks.h>
+#include <pebble/graphics/ui/click.h>
 #include <pebble/process_management/app_install_types.h>
 #include <pebble/services/battery/battery_monitor.h>
 #include <pebble/services/blob_db/api.h>

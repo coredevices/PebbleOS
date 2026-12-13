@@ -3,7 +3,7 @@
 
 #include <pbl/kernel/compiler.h>
 
-#include <pebble/applib/ui/window_stack_private.h>
+#include <pebble/graphics/ui/window_stack_private.h>
 #include <pebble/ui/modals/modal_manager.h>
 
 WindowStack *PBL_WEAK modal_manager_get_window_stack(ModalPriority priority) {

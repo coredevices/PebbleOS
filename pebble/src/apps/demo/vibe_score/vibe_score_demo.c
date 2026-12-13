@@ -6,8 +6,8 @@
 #include <pbl/util/size.h>
 
 #include <pebble/applib/app.h>
-#include <pebble/applib/ui/app_window_stack.h>
-#include <pebble/applib/ui/number_window.h>
+#include <pebble/graphics/ui/app_window_stack.h>
+#include <pebble/graphics/ui/number_window.h>
 #include <pebble/process_management/pebble_process_md.h>
 #include <pebble/process_state/app_state/app_state.h>
 #include <pebble/services/vibes/vibe_score.h>

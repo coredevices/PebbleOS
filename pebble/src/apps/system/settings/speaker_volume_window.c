@@ -11,11 +11,11 @@
 #include <pbl/i18n/i18n.h>
 
 #include <pebble/applib/app_malloc.h>
-#include <pebble/applib/ui/action_bar_layer_private.h>
-#include <pebble/applib/ui/ui.h>
 #include <pebble/apps/system/settings/menu.h>
 #include <pebble/core/pebble_tasks.h>
 #include <pebble/graphics/fonts/fonts.h>
+#include <pebble/graphics/ui/action_bar_layer_private.h>
+#include <pebble/graphics/ui/ui.h>
 #include <pebble/services/notifications/alerts_preferences.h>
 #include <pebble/services/speaker/speaker_service.h>
 #include <pebble/shell/system_theme.h>

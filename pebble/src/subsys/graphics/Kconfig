@@ -64,4 +64,13 @@ config GRAPHICS_ANIMATION
       Animation: animations and their scheduling, property animations,
       interpolation and timing curves, and animated images.
 
+config GRAPHICS_UI
+    bool "UI"
+    depends on GRAPHICS_TEXT
+    depends on GRAPHICS_ANIMATION
+    help
+      UI toolkit: layers, windows and their stack, clicks and touch
+      recognizers, menus, scrolling, kino players, dialogs and the other
+      widgets of the application.
+
 endif

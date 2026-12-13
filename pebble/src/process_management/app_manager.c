@@ -19,11 +19,11 @@
 
 #include <pebble/applib/app_launch_reason.h>
 #include <pebble/applib/app_message/app_message_internal.h>
-#include <pebble/applib/ui/dialogs/dialog.h>
-#include <pebble/applib/ui/dialogs/simple_dialog.h>
 #include <pebble/core/event_loop.h>
 #include <pebble/core/task_init.h>
 #include <pebble/graphics/fonts/fonts.h>
+#include <pebble/graphics/ui/dialogs/dialog.h>
+#include <pebble/graphics/ui/dialogs/simple_dialog.h>
 #include <pebble/popups/mic_banner.h>
 #include <pebble/popups/system_obstruction.h>
 #include <pebble/popups/timeline/peek.h>

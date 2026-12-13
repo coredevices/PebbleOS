@@ -6,7 +6,7 @@
 #include <applib/applib_malloc.auto.h>
 #include <pebble/applib/graphics/graphics.h>
 #include <pebble/applib/legacy2/ui/action_bar_layer_legacy2.h>
-#include <pebble/applib/ui/window_private.h>
+#include <pebble/graphics/ui/window_private.h>
 
 inline static bool action_bar_legacy2_is_highlighted(ActionBarLayerLegacy2 *action_bar,
                                                      uint8_t index) {

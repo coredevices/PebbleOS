@@ -11,8 +11,8 @@
 #include <pbl/util/testing.h>
 
 #include <pebble/applib/app_malloc.h>
-#include <pebble/applib/ui/menu_layer.h>
 #include <pebble/apps/system_app_ids.h>
+#include <pebble/graphics/ui/menu_layer.h>
 #include <pebble/process_management/app_manager.h>
 #include <pebble/process_management/app_menu_data_source.h>
 #include <pebble/services/process_management/app_order_storage.h>

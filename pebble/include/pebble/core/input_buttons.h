@@ -5,7 +5,7 @@
 
 #include <stdint.h>
 
-#include <pebble/applib/ui/click.h>
+#include <pebble/graphics/ui/click.h>
 
 //! Input key code that acts as a button.
 uint16_t input_buttons_code(ButtonId id);

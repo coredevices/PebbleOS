@@ -8,8 +8,8 @@
 
 #include <pebble/applib/app.h>
 #include <pebble/applib/graphics/graphics.h>
-#include <pebble/applib/ui/option_menu_window.h>
-#include <pebble/applib/ui/ui.h>
+#include <pebble/graphics/ui/option_menu_window.h>
+#include <pebble/graphics/ui/ui.h>
 #include <pebble/process_state/app_state/app_state.h>
 #include <resource/resource_ids.auto.h>
 

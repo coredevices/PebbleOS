@@ -5,7 +5,7 @@
 
 #include <pbl/util/uuid.h>
 
-#include <pebble/applib/ui/click.h>
+#include <pebble/graphics/ui/click.h>
 #include <pebble/process_management/app_install_types.h>
 
 bool quick_launch_is_enabled(ButtonId button);

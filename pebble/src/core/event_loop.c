@@ -17,7 +17,6 @@
 
 #include <pebble/applib/app_launch_reason.h>
 #include <pebble/applib/graphics/graphics.h>
-#include <pebble/applib/ui/ui.h>
 #include <pebble/boot/bootbit.h>
 #include <pebble/core/event_loop.h>
 #include <pebble/core/events.h>
@@ -25,6 +24,7 @@
 #include <pebble/core/low_power.h>
 #include <pebble/core/system_applib_state.h>
 #include <pebble/debug/qemu/serial.h>
+#include <pebble/graphics/ui/ui.h>
 #include <pebble/process_management/app_install_manager.h>
 #include <pebble/process_management/app_manager.h>
 #include <pebble/process_management/app_run_state.h>

@@ -8,10 +8,10 @@
 #include <pbl/util/testing.h>
 
 #include <pebble/applib/graphics/gtypes.h>
-#include <pebble/applib/ui/app_window_stack.h>
-#include <pebble/applib/ui/content_indicator.h>
 #include <pebble/apps/system/launcher/default/app_glance_service.h>
 #include <pebble/apps/system/launcher/default/menu_layer.h>
+#include <pebble/graphics/ui/app_window_stack.h>
+#include <pebble/graphics/ui/content_indicator.h>
 #include <pebble/shell/prefs.h>
 #include <pebble/shell/system_theme.h>
 #include <resource/resource_ids.auto.h>

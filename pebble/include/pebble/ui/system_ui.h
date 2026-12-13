@@ -4,7 +4,7 @@
 #pragma once
 
 #include <pebble/applib/graphics/gtypes.h>
-#include <pebble/applib/ui/content_indicator_private.h>
+#include <pebble/graphics/ui/content_indicator_private.h>
 #include <pebble/services/timeline/timeline_actions.h>
 
 void system_ui_init(void);

@@ -3,7 +3,7 @@
 
 #pragma once
 
-#include <pebble/applib/ui/dialogs/expandable_dialog.h>
+#include <pebble/graphics/ui/dialogs/expandable_dialog.h>
 
 typedef ExpandableDialog WeatherAppWarningDialog;
 

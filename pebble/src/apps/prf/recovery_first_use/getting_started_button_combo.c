@@ -8,8 +8,8 @@
 #include <pbl/util/size.h>
 
 #include <pebble/applib/graphics/gtypes.h>
-#include <pebble/applib/ui/app_window_stack.h>
 #include <pebble/apps/core/spinner_ui_window.h>
+#include <pebble/graphics/ui/app_window_stack.h>
 #include <pebble/mfg/mfg_mode/mfg_factory_mode.h>
 #include <pebble/process_management/process_manager.h>
 #include <pebble/system/factory_reset.h>

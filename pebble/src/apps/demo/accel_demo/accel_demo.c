@@ -12,7 +12,7 @@
 #include <pebble/applib/accel_service.h>
 #include <pebble/applib/app.h>
 #include <pebble/applib/app_malloc.h>
-#include <pebble/applib/ui/ui.h>
+#include <pebble/graphics/ui/ui.h>
 #include <pebble/process_state/app_state/app_state.h>
 
 typedef struct {

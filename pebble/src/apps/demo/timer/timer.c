@@ -7,7 +7,7 @@
 
 #include <pebble/applib/app.h>
 #include <pebble/applib/app_logging.h>
-#include <pebble/applib/ui/ui.h>
+#include <pebble/graphics/ui/ui.h>
 #include <pebble/process_management/pebble_process_md.h>
 #include <pebble/process_state/app_state/app_state.h>
 

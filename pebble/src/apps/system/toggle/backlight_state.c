@@ -4,7 +4,7 @@
 #include <pbl/i18n/i18n.h>
 
 #include <pebble/applib/app.h>
-#include <pebble/applib/ui/action_toggle.h>
+#include <pebble/graphics/ui/action_toggle.h>
 #include <pebble/process_management/app_manager.h>
 #include <pebble/services/light.h>
 #include <pebble/shell/prefs.h>

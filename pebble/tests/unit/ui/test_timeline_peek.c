@@ -13,11 +13,11 @@
 #include <pebble/applib/graphics/framebuffer.h>
 #include <pebble/applib/graphics/graphics.h>
 #include <pebble/applib/graphics/graphics_context.h>
-#include <pebble/applib/ui/app_window_stack.h>
-#include <pebble/applib/ui/text_layer.h>
-#include <pebble/applib/ui/window_private.h>
 #include <pebble/graphics/draw/bitblt.h>
 #include <pebble/graphics/draw/raw_image.h>
+#include <pebble/graphics/ui/app_window_stack.h>
+#include <pebble/graphics/ui/text_layer.h>
+#include <pebble/graphics/ui/window_private.h>
 #include <pebble/resource/resource.h>
 #include <pebble/services/timeline/timeline_resources.h>
 #include <popups/timeline/peek.h>

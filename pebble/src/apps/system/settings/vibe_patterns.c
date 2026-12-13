@@ -15,8 +15,8 @@
 #include <pbl/util/string.h>
 
 #include <pebble/applib/app_malloc.h>
-#include <pebble/applib/ui/ui.h>
 #include <pebble/apps/system/settings/option_menu.h>
+#include <pebble/graphics/ui/ui.h>
 #include <pebble/services/notifications/alerts_preferences.h>
 #include <pebble/services/notifications/alerts_preferences_private.h>
 #include <pebble/services/speaker/speaker_service.h>

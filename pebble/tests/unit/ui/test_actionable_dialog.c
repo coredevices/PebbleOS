@@ -7,8 +7,8 @@
 #include <pebble/applib/graphics/framebuffer.h>
 #include <pebble/applib/graphics/graphics.h>
 #include <pebble/applib/graphics/graphics_context.h>
-#include <pebble/applib/ui/dialogs/actionable_dialog.h>
-#include <pebble/applib/ui/window_private.h>
+#include <pebble/graphics/ui/dialogs/actionable_dialog.h>
+#include <pebble/graphics/ui/window_private.h>
 #include <pebble/resource/resource.h>
 #include <pebble/shell/prefs.h>
 #include <pebble/shell/system_theme.h>

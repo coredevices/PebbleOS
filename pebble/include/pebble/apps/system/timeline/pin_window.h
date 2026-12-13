@@ -3,7 +3,7 @@
 
 #pragma once
 
-#include <pebble/applib/ui/ui.h>
+#include <pebble/graphics/ui/ui.h>
 #include <pebble/popups/timeline/timeline_item_layer.h>
 
 typedef struct TimelinePinWindow TimelinePinWindow;

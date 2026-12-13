@@ -6,7 +6,7 @@
 #include <applib/applib_malloc.auto.h>
 #include <pebble/applib/graphics/graphics.h>
 #include <pebble/applib/graphics/gtypes.h>
-#include <pebble/applib/ui/status_bar_layer.h>
+#include <pebble/graphics/ui/status_bar_layer.h>
 #include <pebble/applib/ui/window.h>
 #include <pebble/graphics/animation/property_animation.h>
 #include <pebble/process_state/app_state/app_state.h>
@@ -21,7 +21,7 @@
 #ifdef CONFIG_TOUCH
 #include <pbl/util/testing.h>
 
-#include <pebble/applib/ui/recognizer/touch_nav.h>
+#include <pebble/graphics/ui/recognizer/touch_nav.h>
 #include <pebble/services/touch/touch_nav_service.h>
 #endif
 

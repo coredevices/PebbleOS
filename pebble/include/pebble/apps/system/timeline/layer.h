@@ -4,11 +4,11 @@
 #pragma once
 
 #include <pebble/applib/app_timer.h>
-#include <pebble/applib/ui/layer.h>
 #include <pebble/apps/system/timeline/common.h>
 #include <pebble/apps/system/timeline/peek_layer.h>
 #include <pebble/graphics/animation/animation.h>
 #include <pebble/graphics/text/text.h>
+#include <pebble/graphics/ui/layer.h>
 #include <pebble/services/timeline/timeline_layout.h>
 #include <pebble/services/timeline/timeline_layout_animations.h>
 
