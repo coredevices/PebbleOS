@@ -4,9 +4,9 @@
 #include <fff.h>
 #include <pbl_test.h>
 #include <pebble/applib/graphics/framebuffer.h>
-#include <pebble/applib/graphics/gcontext.h>
 #include <pebble/applib/graphics/gtypes.h>
 #include <pebble/core/events.h>
+#include <pebble/graphics/draw/gcontext.h>
 #include <pebble/services/compositor/compositor.h>
 #include <pebble/services/compositor/compositor_private.h>
 #include <pebble/ui/modals/modal_manager.h>

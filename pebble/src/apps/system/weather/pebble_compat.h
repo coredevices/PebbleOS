@@ -19,10 +19,10 @@
 
 // --- Graphics ---
 #include <pebble/applib/graphics/gbitmap_png.h>
-#include <pebble/applib/graphics/gdraw_command_frame.h>
 #include <pebble/applib/graphics/gdraw_command_image.h>
 #include <pebble/applib/graphics/graphics.h>
 #include <pebble/applib/graphics/text.h>
+#include <pebble/graphics/draw/gdraw_command_frame.h>
 
 // --- Fonts ---
 

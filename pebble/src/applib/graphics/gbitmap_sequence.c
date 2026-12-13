@@ -10,7 +10,7 @@
 #include <pebble/applib/app_logging.h>
 #include <pebble/applib/graphics/gbitmap_png.h>
 #include <pebble/applib/graphics/gbitmap_sequence.h>
-#include <pebble/applib/graphics/raw_image.h>
+#include <pebble/graphics/draw/raw_image.h>
 #include <pebble/syscall/syscall.h>
 
 #define APNG_DECODE_ERROR    "APNG decoding failed"

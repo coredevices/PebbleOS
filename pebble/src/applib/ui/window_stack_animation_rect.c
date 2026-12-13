@@ -3,10 +3,10 @@
 
 #include "window_stack_animation_rect.h"
 
-#include <pebble/applib/graphics/graphics_private.h>
 #include <pebble/applib/legacy2/ui/property_animation_legacy2.h>
 #include <pebble/applib/ui/window_private.h>
 #include <pebble/applib/ui/window_stack.h>
+#include <pebble/graphics/draw/graphics_private.h>
 
 static void prv_update_rect_compatible(Animation *a, const AnimationProgress progress) {
   bool uses_legacy2_animations = animation_private_using_legacy_2(nullptr);

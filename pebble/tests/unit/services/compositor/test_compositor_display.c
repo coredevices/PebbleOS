@@ -9,8 +9,8 @@
 
 #include <pbl_test.h>
 #include <pebble/applib/graphics/framebuffer.h>
-#include <pebble/applib/graphics/gcolor_definitions.h>
 #include <pebble/core/events.h>
+#include <pebble/graphics/draw/gcolor_definitions.h>
 #include <pebble/services/compositor/compositor.h>
 #include <pebble/services/compositor/compositor_display.h>
 #include <pebble/services/compositor/compositor_private.h>

@@ -4,10 +4,10 @@
 #include <pbl/util/trig.h>
 
 #include <applib/applib_malloc.auto.h>
-#include <pebble/applib/graphics/gdraw_command_private.h>
 #include <pebble/applib/ui/kino/kino_reel/scale_segmented.h>
 #include <pebble/applib/ui/kino/kino_reel/transform.h>
 #include <pebble/applib/ui/kino/kino_reel/unfold.h>
+#include <pebble/graphics/draw/gdraw_command_private.h>
 #include <pebble/syscall/syscall.h>
 
 static AnimationProgress prv_ease_in_out_first_quarter(AnimationProgress progress) {

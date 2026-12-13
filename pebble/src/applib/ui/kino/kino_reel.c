@@ -8,9 +8,9 @@
 #include <pbl/util/byteorder.h>
 
 #include <pebble/applib/graphics/gbitmap_png.h>
-#include <pebble/applib/graphics/gdraw_command_private.h>
 #include <pebble/applib/ui/kino/kino_reel.h>
 #include <pebble/applib/ui/kino/kino_reel_pdci.h>
+#include <pebble/graphics/draw/gdraw_command_private.h>
 #include <pebble/resource/resource.h>
 #include <pebble/syscall/syscall.h>
 #include <resource/resource_ids.auto.h>

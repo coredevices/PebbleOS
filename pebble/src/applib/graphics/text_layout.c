@@ -29,12 +29,12 @@
 #include <pebble/applib/fonts/fonts.h>
 #include <pebble/applib/graphics/graphics.h>
 #include <pebble/applib/graphics/graphics_context.h>
-#include <pebble/applib/graphics/graphics_private.h>
 #include <pebble/applib/graphics/gtypes.h>
 #include <pebble/applib/graphics/text.h>
 #include <pebble/applib/graphics/text_layout_private.h>
 #include <pebble/applib/graphics/text_render.h>
 #include <pebble/applib/graphics/text_resources.h>
+#include <pebble/graphics/draw/graphics_private.h>
 #include <pebble/process_management/process_manager.h>
 #include <pebble/process_state/app_state/app_state.h>
 #include <pebble/ui/system_ui.h>

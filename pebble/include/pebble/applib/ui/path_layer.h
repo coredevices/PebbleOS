@@ -2,9 +2,9 @@
 /* SPDX-License-Identifier: Apache-2.0 */
 
 #pragma once
-#include <pebble/applib/graphics/gpath.h>
 #include <pebble/applib/graphics/gtypes.h>
 #include <pebble/applib/ui/layer.h>
+#include <pebble/graphics/draw/gpath.h>
 
 typedef struct PathLayer {
   Layer layer;

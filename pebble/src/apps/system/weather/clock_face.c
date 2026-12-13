@@ -14,9 +14,9 @@
 
 #include <pebble/applib/graphics/gdraw_command_image.h>
 #include <pebble/applib/graphics/gdraw_command_transforms.h>
-#include <pebble/applib/graphics/raw_image.h>
 #include <pebble/applib/ui/animation_interpolate.h>
 #include <pebble/applib/ui/app_window_stack.h>
+#include <pebble/graphics/draw/raw_image.h>
 #include <pebble/services/clock.h> // clock_is_24h_style
 
 // ---- Layout ----

@@ -10,12 +10,12 @@
 #include <pbl/util/size.h>
 
 #include <applib/applib_malloc.auto.h>
-#include <pebble/applib/graphics/gdraw_command_list.h>
-#include <pebble/applib/graphics/gpath.h>
 #include <pebble/applib/ui/dialogs/dialog_private.h>
 #include <pebble/applib/ui/dialogs/simple_dialog.h>
 #include <pebble/applib/ui/kino/kino_reel_custom.h>
 #include <pebble/applib/ui/ui.h>
+#include <pebble/graphics/draw/gdraw_command_list.h>
+#include <pebble/graphics/draw/gpath.h>
 #include <pebble/services/battery/battery_curve.h>
 #include <pebble/services/clock.h>
 #include <pebble/shell/normal/battery_ui.h>

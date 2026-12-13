@@ -15,7 +15,6 @@
 #include <pebble/applib/graphics/framebuffer.h>
 #include <pebble/applib/graphics/graphics.h>
 #include <pebble/applib/graphics/graphics_context.h>
-#include <pebble/applib/graphics/raw_image.h>
 #include <pebble/applib/ui/action_menu_hierarchy.h>
 #include <pebble/applib/ui/action_menu_layer.h>
 #include <pebble/applib/ui/action_menu_window.h>
@@ -24,6 +23,7 @@
 #include <pebble/applib/ui/content_indicator.h>
 #include <pebble/applib/ui/content_indicator_private.h>
 #include <pebble/applib/ui/crumbs_layer.h>
+#include <pebble/graphics/draw/raw_image.h>
 #include <pebble/resource/resource.h>
 #include <pebble/shell/system_theme.h>
 

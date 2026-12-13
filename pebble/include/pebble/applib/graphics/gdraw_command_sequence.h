@@ -5,8 +5,8 @@
 
 #include <stdint.h>
 
-#include <pebble/applib/graphics/gdraw_command_frame.h>
 #include <pebble/applib/graphics/gtypes.h>
+#include <pebble/graphics/draw/gdraw_command_frame.h>
 
 //! @file graphics/gdraw_command_sequence.h
 //! Defines the functions to manipulate \ref GDrawCommandSequence objects
