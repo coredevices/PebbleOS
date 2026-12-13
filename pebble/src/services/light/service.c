@@ -941,10 +941,12 @@ void light_set_dynamic_mode(BacklightDynamicMode mode) {
 #endif
 
 void light_allow(bool allowed) {
+  pbl_mutex_lock(&s_mutex, PBL_FOREVER);
   if (s_backlight_allowed && !allowed) {
     prv_change_state(LIGHT_STATE_OFF);
   }
   s_backlight_allowed = allowed;
+  pbl_mutex_unlock(&s_mutex);
 }
 
 PBL_SYSCALL(bool, sys_light_is_on) {
