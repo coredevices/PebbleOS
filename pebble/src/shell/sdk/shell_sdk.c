@@ -4,7 +4,7 @@
 #include <pebble/process_management/app_install_manager.h>
 #include <pebble/shell/sdk/shell_sdk.h>
 
-AppInstallId s_last_installed_app = INSTALL_ID_INVALID;
+static AppInstallId s_last_installed_app = INSTALL_ID_INVALID;
 
 AppInstallId shell_sdk_get_last_installed_app(void) {
   return s_last_installed_app;
