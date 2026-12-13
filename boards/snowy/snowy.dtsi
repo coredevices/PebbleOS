@@ -67,6 +67,16 @@
 	status = "okay";
 };
 
+// The PMIC and the magnetometer
+&i2c1 {
+	pinctrl-0 = <&i2c1_default>;
+	pinctrl-names = "default";
+	clock-frequency = <400000>;
+	scl-gpios = <&gpiob 6 (GPIO_ACTIVE_HIGH | GPIO_OPEN_DRAIN)>;
+	sda-gpios = <&gpiob 9 (GPIO_ACTIVE_HIGH | GPIO_OPEN_DRAIN)>;
+	status = "okay";
+};
+
 // The RTC, also the system timer, which keeps running in Stop mode
 &rtc {
 	status = "okay";
