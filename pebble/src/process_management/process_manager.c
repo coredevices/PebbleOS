@@ -11,6 +11,7 @@
 #include <pbl/kernel/types.h>
 #include <pbl/kernel/work.h>
 #include <pbl/logging/logging.h>
+#include <pbl/util/misc.h>
 
 #include <pebble/applib/accel_service_private.h>
 #include <pebble/applib/app_logging.h>
@@ -41,9 +42,16 @@
 #include <pebble/ui/modals/modal_manager.h>
 #include <resource/resource_ids.auto.h>
 
-static struct pbl_delayed_work s_deinit_timer;
-static void (*s_deinit_timeout_fn)(PebbleTask task);
-static PebbleTask s_deinit_timeout_task;
+struct pbl_process_manager__deinit_timer {
+  struct pbl_delayed_work work;
+  void (*fn)(PebbleTask task);
+  PebbleTask task;
+};
+
+static struct pbl_process_manager__deinit_timer s_app_deinit_timer = {.task = PebbleTask_App};
+static struct pbl_process_manager__deinit_timer s_worker_deinit_timer = {
+  .task = PebbleTask_Worker,
+};
 
 // -------------------------------------------------------------------------------------------
 static ProcessContext *prv_get_context_for_task(PebbleTask task) {
@@ -95,17 +103,24 @@ static void prv_force_close_timeout(PebbleTask task) {
   process_manager_put_kill_process_event(task, false /*graceful*/);
 }
 
-static void prv_deinit_timer_fn(struct pbl_work *work) {
-  s_deinit_timeout_fn(s_deinit_timeout_task);
+static struct pbl_process_manager__deinit_timer *prv_get_deinit_timer(PebbleTask task) {
+  return (task == PebbleTask_App) ? &s_app_deinit_timer : &s_worker_deinit_timer;
 }
 
-//! Replaces any timeout running for either process.
+static void prv_deinit_timer_fn(struct pbl_work *work) {
+  struct pbl_process_manager__deinit_timer *timer =
+      PBL_CONTAINER_OF(work, struct pbl_process_manager__deinit_timer, work.work);
+
+  timer->fn(timer->task);
+}
+
+//! Replaces any timeout running for the process of @p task.
 static void prv_start_deinit_timer(void (*fn)(PebbleTask task), PebbleTask task) {
-  // Canceled first, so an expiry cannot pair the new function with the old task.
-  pbl_delayed_work_cancel(&s_deinit_timer);
-  s_deinit_timeout_fn = fn;
-  s_deinit_timeout_task = task;
-  pbl_delayed_work_reschedule(&pbl_sys_workq_high, &s_deinit_timer, PBL_SEC(3));
+  struct pbl_process_manager__deinit_timer *timer = prv_get_deinit_timer(task);
+
+  pbl_delayed_work_cancel(&timer->work);
+  timer->fn = fn;
+  pbl_delayed_work_reschedule(&pbl_sys_workq_high, &timer->work, PBL_SEC(3));
 }
 
 // ---------------------------------------------------------------------------------------------
@@ -126,7 +141,8 @@ void pbl_kernel_syscall_exit(void) {
 
 // ---------------------------------------------------------------------------------------------
 void process_manager_init(void) {
-  pbl_delayed_work_init(&s_deinit_timer, prv_deinit_timer_fn);
+  pbl_delayed_work_init(&s_app_deinit_timer.work, prv_deinit_timer_fn);
+  pbl_delayed_work_init(&s_worker_deinit_timer.work, prv_deinit_timer_fn);
 }
 
 // -----------------------------------------------------------------------------------------------------------
@@ -627,7 +643,7 @@ void process_manager_process_cleanup(PebbleTask task) {
   // Unregister the task
   pebble_task_unregister(task);
 
-  pbl_delayed_work_cancel(&s_deinit_timer);
+  pbl_delayed_work_cancel(&prv_get_deinit_timer(task)->work);
 
   if (context->task_handle) {
     pbl_thread_abort(context->task_handle);
