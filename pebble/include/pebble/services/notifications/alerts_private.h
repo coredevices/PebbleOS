@@ -31,13 +31,6 @@ typedef enum AlertMask {
 } AlertMask;
 
 /**
- * @brief Get whether notifications vibrate.
- *
- * @return true if vibration is enabled.
- */
-bool alerts_get_vibrate(void);
-
-/**
  * @brief Get the alert mask.
  *
  * @return Alert types that may alert the user.
@@ -59,13 +52,6 @@ AlertMask alerts_get_dnd_mask(void);
 uint32_t alerts_get_notification_window_timeout_ms(void);
 
 /**
- * @brief Set whether notifications vibrate.
- *
- * @param enable true to vibrate.
- */
-void alerts_set_vibrate(bool enable);
-
-/**
  * @brief Set the alert mask.
  *
  * @param mask Alert types that may alert the user.
@@ -78,13 +64,6 @@ void alerts_set_mask(AlertMask mask);
  * @param mask Alert types that may still vibrate or light the backlight while DND is active.
  */
 void alerts_set_dnd_mask(AlertMask mask);
-
-/**
- * @brief Set the notification window timeout.
- *
- * @param timeout_ms Timeout in milliseconds, or @ref NOTIF_WINDOW_TIMEOUT_INFINITE.
- */
-void alerts_set_notification_window_timeout_ms(uint32_t timeout_ms);
 
 /**
  * @brief Initialize the alerts service.

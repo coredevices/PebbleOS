@@ -585,18 +585,8 @@ bool alerts_preferences_get_notification_respect_phone_silence(void) {
   return s_notification_respect_phone_silence;
 }
 
-void alerts_preferences_set_notification_respect_phone_silence(bool enable) {
-  s_notification_respect_phone_silence = enable;
-  SET_PREF(PREF_KEY_NOTIF_RESPECT_PHONE_SILENCE, s_notification_respect_phone_silence);
-}
-
 bool alerts_preferences_get_notification_dismissal_sync(void) {
   return s_notification_dismissal_sync;
-}
-
-void alerts_preferences_set_notification_dismissal_sync(bool enable) {
-  s_notification_dismissal_sync = enable;
-  SET_PREF(PREF_KEY_NOTIF_DISMISSAL_SYNC, s_notification_dismissal_sync);
 }
 
 NotificationGroupingRange alerts_preferences_get_notification_grouping_range(void) {
@@ -659,11 +649,6 @@ void alerts_preferences_set_speaker_volume(uint8_t volume) {
 
 bool alerts_preferences_get_vibrate(void) {
   return s_vibe_on_notification;
-}
-
-void alerts_preferences_set_vibrate(bool enable) {
-  s_vibe_on_notification = enable;
-  SET_PREF(PREF_KEY_VIBE, s_vibe_on_notification);
 }
 
 VibeIntensity alerts_preferences_get_vibe_intensity(void) {
