@@ -17,40 +17,6 @@
 
 #define HEALTH_INSET (18 + HEALTH_X_OFFSET / 5)
 
-void health_ui_draw_text_in_box(GContext *ctx, const char *text, const GRect drawing_bounds,
-                                const int16_t y_offset, const GFont small_font, GColor box_color,
-                                GColor text_color) {
-  const uint8_t text_height = fonts_get_font_height(small_font);
-  const GTextOverflowMode overflow_mode = GTextOverflowModeFill;
-  const GTextAlignment alignment = GTextAlignmentCenter;
-
-  const GRect text_box =
-      GRect(drawing_bounds.origin.x, y_offset, drawing_bounds.size.w, text_height);
-
-  GRect text_fill_box = text_box;
-  text_fill_box.size = app_graphics_text_layout_get_content_size(text, small_font, text_box,
-                                                                 overflow_mode, alignment);
-  text_fill_box.origin.x += ((drawing_bounds.size.w - text_fill_box.size.w) / 2);
-
-  // add a 3 px border (get content size already adds 1 px)
-  text_fill_box = grect_inset(text_fill_box, GEdgeInsets(-2));
-
-  // get content size adds 5 to the height, and the y offset is too high by a px (+ the 5px)
-  const int height_correction = 5;
-  text_fill_box.size.h -= height_correction;
-  text_fill_box.origin.y += height_correction + 1;
-
-  if (!gcolor_equal(box_color, GColorClear)) {
-    graphics_context_set_fill_color(ctx, box_color);
-    graphics_fill_rect(ctx, &text_fill_box);
-  }
-
-  if (!gcolor_equal(text_color, GColorClear)) {
-    graphics_context_set_text_color(ctx, text_color);
-    graphics_draw_text(ctx, text, small_font, text_box, overflow_mode, alignment, nullptr);
-  }
-}
-
 // Draws the rounded pill background and the "TYPICAL <day>" header, common to
 // both the single-value and split layouts. Returns the pill rect with origin.y
 // already nudged up to compensate for the text renderer's top padding, so

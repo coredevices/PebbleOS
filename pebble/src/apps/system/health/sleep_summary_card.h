@@ -7,14 +7,6 @@
 
 #include <pebble/applib/ui/ui.h>
 
-typedef enum {
-  SleepSummaryView_Sleep,
-  SleepSummaryView_DeepSleep,
-  SleepSummaryView_EndAndWake,
-  SleepSummaryView_Nap,
-  SleepSummaryViewCount
-} SleepSummaryView;
-
 ////////////////////////////////////////////////////////////////////////////////////////////////////
 // API Functions
 //
@@ -27,11 +19,6 @@ Layer *health_sleep_summary_card_create(HealthData *health_data);
 //! Health activity summary select click handler
 //! @param layer A pointer to an existing layer with extra data
 void health_sleep_summary_card_select_click_handler(Layer *layer);
-
-//! Set the card to a given view
-//! @param layer A pointer to an existing layer with extra data
-//! @param view the view type to show
-void health_sleep_summary_card_set_view(Layer *layer, SleepSummaryView view);
 
 //! Destroy a layer with extra data
 //! @param base_layer A pointer to an existing layer with extra data
