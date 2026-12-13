@@ -4,20 +4,27 @@
 #include "st/stm32f439xg.dtsi"
 #include "snowy-pinctrl.dtsi"
 
-// The CPU at 96 MHz from the PLL on the HSI, APB1 at 24 MHz, APB2 at 48 MHz
+// The CPU at 96 MHz from the PLL on the HSI, APB1 at 24 MHz, APB2 at 48 MHz; the RTC counts the
+// external 32.768 kHz clock on the LSE pins
 &rcc {
 	assigned-clocks = <&rcc 1 CLK_VCO_IN>, <&rcc 1 CLK_VCO>, <&rcc 1 CLK_SYSCLK>,
 			  <&rcc 1 CLK_PLL_P>, <&rcc 1 CLK_HCLK>, <&rcc 1 CLK_PCLK1>,
-			  <&rcc 1 CLK_PCLK2>;
-	assigned-clock-parents = <&rcc 1 CLK_HSI>, <0>, <&rcc 1 CLK_PLL_P>, <0>, <0>, <0>, <0>;
+			  <&rcc 1 CLK_PCLK2>, <&rcc 1 CLK_RTC>;
+	assigned-clock-parents = <&rcc 1 CLK_HSI>, <0>, <&rcc 1 CLK_PLL_P>, <0>, <0>, <0>, <0>,
+				 <&rcc 1 CLK_LSE>;
 	assigned-clock-rates = <1000000>, <192000000>, <0>, <96000000>, <96000000>, <24000000>,
-			       <48000000>;
+			       <48000000>, <0>;
+	st,lse-bypass;
 };
 
 // Debug console, on test pads
 &usart3 {
 	pinctrl-0 = <&usart3_default>;
 	pinctrl-names = "default";
+	status = "okay";
+};
+
+&rtc {
 	status = "okay";
 };
 
