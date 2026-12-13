@@ -14,6 +14,25 @@
 #include <pebble/applib/graphics/graphics_circle.h>
 #include <pebble/applib/graphics/graphics_private.h>
 
+static const GCornerMask radius_quadrants[QUADRANTS_NUM] = {
+  GCornerTopRight, GCornerBottomRight, GCornerBottomLeft, GCornerTopLeft
+};
+
+typedef struct {
+  GCornerMask mask;
+  int8_t x_mul;
+  int8_t y_mul;
+} GCornerMultiplier;
+
+#if PBL_COLOR
+static const GCornerMultiplier quadrant_mask_mul[] = {
+  {GCornerTopRight, 1, -1},
+  {GCornerBottomRight, 1, 1},
+  {GCornerBottomLeft, -1, 1},
+  {GCornerTopLeft, -1, -1}
+};
+#endif
+
 #if PBL_COLOR
 static Fixed_S16_3 prv_get_circle_border(int16_t y, uint16_t radius) {
   // Match to the precision we need here
