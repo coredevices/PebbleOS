@@ -207,12 +207,6 @@ uint32_t dict_calc_buffer_size_from_tuplets(const Tuplet *const tuplets,
   return total_size;
 }
 
-// Legacy version to prevent previous app breakage, __deprecated preserves order
-uint32_t dict_calc_buffer_size_from_tuplets__deprecated(const uint8_t tuplets_count,
-                                                        const Tuplet *const tuplets) {
-  return dict_calc_buffer_size_from_tuplets(tuplets, tuplets_count);
-}
-
 static DictionaryResult dict_write_tuple(DictionaryIterator *iter, Tuple *tuple) {
   return dict_write_data_internal(iter, tuple->key, (uint8_t *)tuple->value, tuple->length,
                                   tuple->type);
@@ -258,16 +252,6 @@ DictionaryResult dict_serialize_tuplets_to_buffer_with_iter(DictionaryIterator *
   return DICT_OK;
 }
 
-// Legacy version to prevent previous app breakage, __deprecated preserves order
-DictionaryResult dict_serialize_tuplets_to_buffer_with_iter__deprecated(const uint8_t tuplets_count,
-                                                                        const Tuplet *const tuplets,
-                                                                        DictionaryIterator *iter,
-                                                                        uint8_t *buffer,
-                                                                        uint32_t *size_in_out) {
-  return dict_serialize_tuplets_to_buffer_with_iter(iter, tuplets, tuplets_count, buffer,
-                                                    size_in_out);
-}
-
 DictionaryResult dict_serialize_tuplets_to_buffer(const Tuplet *const tuplets,
                                                   const uint8_t tuplets_count, uint8_t *buffer,
                                                   uint32_t *size_in_out) {
@@ -301,13 +285,6 @@ DictionaryResult dict_serialize_tuplets(DictionarySerializeCallback callback, vo
   }
   callback(buffer, size, context);
   return DICT_OK;
-}
-
-// Legacy version to prevent previous app breakage, __deprecated preserves order
-DictionaryResult dict_serialize_tuplets__deprecated(DictionarySerializeCallback callback,
-                                                    void *context, const uint8_t tuplets_count,
-                                                    const Tuplet *const tuplets) {
-  return dict_serialize_tuplets(callback, context, tuplets, tuplets_count);
 }
 
 static const uint8_t NULL_TUPLE_BUFFER[sizeof(Tuple) + sizeof(uint32_t)] = {};
