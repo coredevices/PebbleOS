@@ -19,14 +19,18 @@
 
 /* Register bit definitions */
 
-#define RCC_CR_HSION    PBL_BIT(0)
-#define RCC_CR_HSIRDY   PBL_BIT(1)
-#define RCC_CR_HSEON    PBL_BIT(16)
-#define RCC_CR_HSEBYP   PBL_BIT(18)
-#define RCC_CR_CSSON    PBL_BIT(19)
-#define RCC_CR_PLLON    PBL_BIT(24)
-#define RCC_CR_PLLRDY   PBL_BIT(25)
-#define RCC_CR_PLLI2SON PBL_BIT(26)
+#define RCC_CR_HSION     PBL_BIT(0)
+#define RCC_CR_HSIRDY    PBL_BIT(1)
+#define RCC_CR_HSEON     PBL_BIT(16)
+#define RCC_CR_HSERDY    PBL_BIT(17)
+#define RCC_CR_HSEBYP    PBL_BIT(18)
+#define RCC_CR_CSSON     PBL_BIT(19)
+#define RCC_CR_PLLON     PBL_BIT(24)
+#define RCC_CR_PLLRDY    PBL_BIT(25)
+#define RCC_CR_PLLI2SON  PBL_BIT(26)
+#define RCC_CR_PLLI2SRDY PBL_BIT(27)
+#define RCC_CR_PLLSAION  PBL_BIT(28)
+#define RCC_CR_PLLSAIRDY PBL_BIT(29)
 
 #define RCC_PLLCFGR_PLLM_MASK  PBL_GENMASK(5, 0)
 #define RCC_PLLCFGR_PLLN_MASK  PBL_GENMASK(14, 6)
