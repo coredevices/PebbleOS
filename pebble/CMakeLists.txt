@@ -37,7 +37,6 @@ include(bundle)
 
 # The app SDK, the firmware's own.
 include(native_sdk)
-include(sdk)
 
 # The apps are the watch's whether they run natively or interpreted, so the
 # SDK to build them with can be packaged from both.
@@ -45,7 +44,6 @@ if(CONFIG_APP_SDK)
   pbl_native_sdk()
   add_dependencies(pbl_generated_headers pbl_native_sdk)
   set(PBL_FIRMWARE_SOURCES ${PBL_PEBBLE_AUTO_C})
-  pbl_sdk()
 endif()
 
 # The syscalls that still check their arguments by hand; the firmware link
