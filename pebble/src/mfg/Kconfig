@@ -35,54 +35,60 @@ config MFG_DISPLAY_SHELL
 
 endif # MFG_MODE
 
-if SOC_QEMU_PEBBLE
-
 choice
-    prompt "Emulated watch color"
+    prompt "Default watch color"
+    depends on !SOC_POSIX
     help
-      Watch color reported by manufacturing info on the emulator.
+      Watch color reported by the manufacturing info until one is written.
 
-config QEMU_WATCH_COLOR_PT2_BLACK_GREY
+config MFG_INFO_COLOR_PT2_BLACK_GREY
     bool "Black/Grey"
     depends on PLATFORM_EMERY
 
-config QEMU_WATCH_COLOR_PT2_BLACK_RED
+config MFG_INFO_COLOR_PT2_BLACK_RED
     bool "Black/Red"
     depends on PLATFORM_EMERY
 
-config QEMU_WATCH_COLOR_PT2_SILVER_BLUE
+config MFG_INFO_COLOR_PT2_SILVER_BLUE
     bool "Silver/Blue"
     depends on PLATFORM_EMERY
 
-config QEMU_WATCH_COLOR_PT2_SILVER_GREY
+config MFG_INFO_COLOR_PT2_SILVER_GREY
     bool "Silver/Grey"
     depends on PLATFORM_EMERY
 
-config QEMU_WATCH_COLOR_P2D_BLACK
+config MFG_INFO_COLOR_P2D_BLACK
     bool "Black"
     depends on PLATFORM_FLINT
 
-config QEMU_WATCH_COLOR_P2D_WHITE
+config MFG_INFO_COLOR_P2D_WHITE
     bool "White"
     depends on PLATFORM_FLINT
 
-config QEMU_WATCH_COLOR_PR2_BLACK_20
+config MFG_INFO_COLOR_PR2_BLACK_20
     bool "Black (20mm)"
     depends on PLATFORM_GABBRO
 
-config QEMU_WATCH_COLOR_PR2_SILVER_14
+config MFG_INFO_COLOR_PR2_SILVER_14
     bool "Silver (14mm)"
     depends on PLATFORM_GABBRO
 
-config QEMU_WATCH_COLOR_PR2_SILVER_20
+config MFG_INFO_COLOR_PR2_SILVER_20
     bool "Silver (20mm)"
     depends on PLATFORM_GABBRO
 
-config QEMU_WATCH_COLOR_PR2_GOLD_14
+config MFG_INFO_COLOR_PR2_GOLD_14
     bool "Gold (14mm)"
     depends on PLATFORM_GABBRO
 
 endchoice
+
+config MFG_INFO_MODEL
+    string "Default model"
+    help
+      Model reported by the manufacturing info until one is written.
+
+if SOC_QEMU_PEBBLE
 
 # The bezels of the watches of the platform, the first one by default.
 config SOC_QEMU_PEBBLE_DECORATIONS
