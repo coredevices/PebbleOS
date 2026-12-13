@@ -12,7 +12,7 @@
 #include <pbl/kernel/fatal.h>
 #include <pbl/util/list.h>
 
-#include <applib/applib_malloc.auto.h>
+#include <pebble/graphics/draw/alloc.h>
 #include <pebble/graphics/ui/recognizer/list.h>
 #include <pebble/graphics/ui/recognizer/manager.h>
 #include <pebble/graphics/ui/recognizer/recognizer.h>
@@ -123,7 +123,7 @@ Recognizer *recognizer_create_with_data(const RecognizerImpl *impl, const void *
 
   // TODO: Use applib_malloc_size to get the size of Recognizer when we have an implementation for
   // 4.x and an API for recognizers
-  Recognizer *recognizer = applib_malloc(sizeof(Recognizer) + data_size);
+  Recognizer *recognizer = graphics_malloc(sizeof(Recognizer) + data_size);
   if (!recognizer) {
     return nullptr;
   }
@@ -332,7 +332,7 @@ void recognizer_destroy(Recognizer *recognizer) {
   }
 
   if (!recognizer->is_static) {
-    applib_free(recognizer);
+    graphics_free(recognizer);
   }
 }
 

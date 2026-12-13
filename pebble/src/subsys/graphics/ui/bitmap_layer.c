@@ -1,9 +1,10 @@
 /* SPDX-FileCopyrightText: 2024 Google LLC */
 /* SPDX-License-Identifier: Apache-2.0 */
 
-#include <applib/applib_malloc.auto.h>
 #include <pebble/graphics/app.h>
+#include <pebble/graphics/draw/alloc.h>
 #include <pebble/graphics/draw/graphics.h>
+#include <pebble/graphics/ui/alloc.h>
 #include <pebble/graphics/ui/bitmap_layer.h>
 
 void bitmap_layer_update_proc(Layer *layer, GContext *ctx) {
@@ -44,7 +45,7 @@ void bitmap_layer_init(BitmapLayer *image, const GRect *frame) {
 }
 
 BitmapLayer *bitmap_layer_create(GRect frame) {
-  BitmapLayer *layer = applib_type_malloc(BitmapLayer);
+  BitmapLayer *layer = ui_object_malloc(UIObject_BitmapLayer, sizeof(BitmapLayer));
   if (layer) {
     bitmap_layer_init(layer, &frame);
   }
@@ -60,7 +61,7 @@ void bitmap_layer_destroy(BitmapLayer *bitmap_layer) {
     return;
   }
   bitmap_layer_deinit(bitmap_layer);
-  applib_free(bitmap_layer);
+  graphics_free(bitmap_layer);
 }
 
 Layer *bitmap_layer_get_layer(const BitmapLayer *bitmap_layer) {

@@ -3,8 +3,9 @@
 
 #include <pbl/util/math.h>
 
-#include <applib/applib_malloc.auto.h>
+#include <pebble/graphics/draw/alloc.h>
 #include <pebble/graphics/draw/graphics.h>
+#include <pebble/graphics/ui/alloc.h>
 #include <pebble/graphics/ui/inverter_layer.h>
 
 #if !CONFIG_GRAPHICS_DRAW_FORMAT_1BIT
@@ -72,7 +73,7 @@ void inverter_layer_init(InverterLayer *inverter, const GRect *frame) {
 }
 
 InverterLayer *inverter_layer_create(GRect frame) {
-  InverterLayer *layer = applib_type_malloc(InverterLayer);
+  InverterLayer *layer = ui_object_malloc(UIObject_InverterLayer, sizeof(InverterLayer));
   if (layer) {
     inverter_layer_init(layer, &frame);
   }
@@ -91,7 +92,7 @@ void inverter_layer_destroy(InverterLayer *inverter_layer) {
     return;
   }
   inverter_layer_deinit(inverter_layer);
-  applib_free(inverter_layer);
+  graphics_free(inverter_layer);
 }
 
 Layer *inverter_layer_get_layer(InverterLayer *inverter_layer) {

@@ -7,7 +7,7 @@
 #include <pbl/util/size.h>
 #include <pbl/util/testing.h>
 
-#include <applib/applib_malloc.auto.h>
+#include <pebble/graphics/draw/alloc.h>
 #include <pebble/graphics/draw/gpath.h>
 #include <pebble/graphics/draw/graphics.h>
 #include <pebble/graphics/timer.h>
@@ -69,12 +69,12 @@ static bool prv_content_indicator_iterate(ContentIndicatorIteratorCb iterator_cb
 }
 
 ContentIndicator *content_indicator_create(void) {
-  ContentIndicator *content_indicator = applib_type_zalloc(ContentIndicator);
+  ContentIndicator *content_indicator = graphics_zalloc(sizeof(ContentIndicator));
   if (!content_indicator) {
     return nullptr;
   }
   if (!prv_content_indicator_init(content_indicator)) {
-    applib_free(content_indicator);
+    graphics_free(content_indicator);
     return nullptr;
   }
   return content_indicator;
@@ -176,7 +176,7 @@ void content_indicator_destroy(ContentIndicator *content_indicator) {
   }
 
   content_indicator_deinit(content_indicator);
-  applib_free(content_indicator);
+  graphics_free(content_indicator);
 }
 
 void content_indicator_destroy_for_scroll_layer(ScrollLayer *scroll_layer) {

@@ -5,12 +5,12 @@
 #include <pbl/logging/logging.h>
 #include <pbl/util/size.h>
 
-#include <applib/applib_malloc.auto.h>
 #include <pebble/applib/legacy2/ui/property_animation_legacy2.h>
 #include <pebble/graphics/animation/interpolate.h>
 #include <pebble/graphics/animation/private.h>
 #include <pebble/graphics/animation/property_animation_private.h>
 #include <pebble/graphics/animation/timing.h>
+#include <pebble/graphics/draw/alloc.h>
 #include <pebble/graphics/ui/layer.h>
 
 /////////////////////
@@ -333,7 +333,7 @@ PropertyAnimation *property_animation_create(const PropertyAnimationImplementati
         (PropertyAnimationLegacy2Implementation *)implementation, subject, from_value, to_value);
   }
 
-  PropertyAnimationPrivate *property_animation = applib_type_malloc(PropertyAnimationPrivate);
+  PropertyAnimationPrivate *property_animation = graphics_malloc(sizeof(PropertyAnimationPrivate));
   if (!property_animation) {
     return nullptr;
   }
@@ -348,7 +348,7 @@ PropertyAnimation *property_animation_create(const PropertyAnimationImplementati
 PropertyAnimationPrivate *property_animation_private_clone(PropertyAnimationPrivate *from) {
   PBL_ASSERTN(!animation_private_using_legacy_2(nullptr));
 
-  PropertyAnimationPrivate *property_animation = applib_type_malloc(PropertyAnimationPrivate);
+  PropertyAnimationPrivate *property_animation = graphics_malloc(sizeof(PropertyAnimationPrivate));
   if (!property_animation) {
     return nullptr;
   }

@@ -7,8 +7,8 @@
 #include <pbl/util/math.h>
 #include <pbl/util/units.h>
 
-#include <applib/applib_malloc.auto.h>
 #include <pebble/graphics/animation/gbitmap_sequence.h>
+#include <pebble/graphics/draw/alloc.h>
 #include <pebble/graphics/draw/gbitmap_png.h>
 #include <pebble/graphics/draw/raw_image.h>
 #include <pebble/graphics/resource.h>
@@ -78,7 +78,7 @@ GBitmapSequence *gbitmap_sequence_create_with_resource_system(uint32_t store,
   uint8_t *frame_data_buffer = nullptr;
 
   // Allocate gbitmap
-  GBitmapSequence *bitmap_sequence = applib_type_zalloc(GBitmapSequence);
+  GBitmapSequence *bitmap_sequence = graphics_zalloc(sizeof(GBitmapSequence));
   if (bitmap_sequence == nullptr) {
     goto cleanup;
   }
@@ -91,7 +91,7 @@ GBitmapSequence *gbitmap_sequence_create_with_resource_system(uint32_t store,
   }
   int32_t frame_bytes = bitmap_sequence->png_decoder_data.read_cursor;
 
-  frame_data_buffer = applib_zalloc(frame_bytes);
+  frame_data_buffer = graphics_zalloc(frame_bytes);
   if (frame_data_buffer == nullptr) {
     goto cleanup;
   }
@@ -150,7 +150,7 @@ GBitmapSequence *gbitmap_sequence_create_with_resource_system(uint32_t store,
   bitmap_sequence->header_loaded = true;
 
 cleanup:
-  applib_free(frame_data_buffer); // Free compressed image buffer
+  graphics_free(frame_data_buffer); // Free compressed image buffer
 
   if (!bitmap_sequence || !bitmap_sequence->header_loaded) {
     PBL_LOG_ERR(APNG_LOAD_ERROR);
@@ -167,8 +167,8 @@ bool gbitmap_sequence_restart(GBitmapSequence *bitmap_sequence) {
 void gbitmap_sequence_destroy(GBitmapSequence *bitmap_sequence) {
   if (bitmap_sequence) {
     upng_destroy(bitmap_sequence->png_decoder_data.upng, true);
-    applib_free(bitmap_sequence->png_decoder_data.palette);
-    applib_free(bitmap_sequence);
+    graphics_free(bitmap_sequence->png_decoder_data.palette);
+    graphics_free(bitmap_sequence);
   }
 }
 
@@ -236,7 +236,7 @@ bool gbitmap_sequence_update_bitmap_next_frame(GBitmapSequence *bitmap_sequence,
     goto cleanup;
   }
 
-  buffer = applib_zalloc(metadata_bytes);
+  buffer = graphics_zalloc(metadata_bytes);
   if (buffer == nullptr) {
     goto cleanup;
   }
@@ -261,7 +261,7 @@ bool gbitmap_sequence_update_bitmap_next_frame(GBitmapSequence *bitmap_sequence,
     }
     goto cleanup;
   }
-  applib_free(buffer);
+  graphics_free(buffer);
 
   bitmap_sequence->current_frame++;
 
@@ -387,7 +387,7 @@ bool gbitmap_sequence_update_bitmap_next_frame(GBitmapSequence *bitmap_sequence,
 cleanup:
   if (!retval) {
     PBL_LOG_ERR(APNG_UPDATE_ERROR);
-    applib_free(buffer);
+    graphics_free(buffer);
   }
 
   return retval;

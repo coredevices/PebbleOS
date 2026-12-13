@@ -6,11 +6,12 @@
 
 #include <pbl/util/size.h>
 
-#include <applib/applib_malloc.auto.h>
 #include <pebble/graphics/display.h>
+#include <pebble/graphics/draw/alloc.h>
 #include <pebble/graphics/draw/graphics.h>
 #include <pebble/graphics/fonts/fonts.h>
 #include <pebble/graphics/ui/action_bar_layer_private.h>
+#include <pebble/graphics/ui/alloc.h>
 #include <pebble/graphics/ui/metrics.h>
 #include <pebble/graphics/ui/number_window.h>
 #include <pebble/graphics/ui/theme.h>
@@ -202,7 +203,7 @@ void number_window_init(NumberWindow *nw, const char *label, NumberWindowCallbac
 
 NumberWindow *number_window_create(const char *label, NumberWindowCallbacks callbacks,
                                    void *callback_context) {
-  NumberWindow *window = applib_type_malloc(NumberWindow);
+  NumberWindow *window = ui_object_malloc(UIObject_NumberWindow, sizeof(NumberWindow));
   if (window) {
     number_window_init(window, label, callbacks, callback_context);
   }
@@ -219,7 +220,7 @@ void number_window_destroy(NumberWindow *number_window) {
     return;
   }
   number_window_deinit(number_window);
-  applib_free(number_window);
+  graphics_free(number_window);
 }
 
 Window *number_window_get_window(NumberWindow *numberwindow) {

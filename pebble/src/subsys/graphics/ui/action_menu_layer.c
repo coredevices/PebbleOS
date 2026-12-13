@@ -11,11 +11,11 @@
 #include <pbl/util/testing.h>
 #include <pbl/util/utf8_string.h>
 
-#include <applib/applib_malloc.auto.h>
 #include <pebble/graphics/animation/animation.h>
 #include <pebble/graphics/animation/property_animation.h>
 #include <pebble/graphics/app.h>
 #include <pebble/graphics/display.h>
+#include <pebble/graphics/draw/alloc.h>
 #include <pebble/graphics/draw/gcontext.h>
 #include <pebble/graphics/draw/graphics.h>
 #include <pebble/graphics/fonts/codepoint.h>
@@ -289,7 +289,7 @@ static PBL_NOINLINE void prv_cell_column_draw(GContext *ctx, struct Layer const 
   const GRect *layer_bounds = &cell_layer->bounds;
   GRect r = *layer_bounds;
   if (prv_is_glyph_grid(aml)) {
-    uint8_t *pixels = applib_malloc(GLYPH_SCRATCH_SIZE * GLYPH_SCRATCH_SIZE);
+    uint8_t *pixels = graphics_malloc(GLYPH_SCRATCH_SIZE * GLYPH_SCRATCH_SIZE);
     if (prv_is_honeycomb(aml)) {
       // Keep a packed, staggered page with the widest row at screen center.
       const int column_width = (r.size.w - 16) / 4;
@@ -310,7 +310,7 @@ static PBL_NOINLINE void prv_cell_column_draw(GContext *ctx, struct Layer const 
       const int column_width = r.size.w / SHORT_COL_COUNT;
       prv_draw_glyph_columns(ctx, &r, font, items, num_items, sel_idx, column_width, pixels);
     }
-    applib_free(pixels);
+    graphics_free(pixels);
     return;
   }
 #if CONFIG_GRAPHICS_DISPLAY_ROUND
@@ -1182,14 +1182,14 @@ static void prv_update_aml_cache(ActionMenuLayer *aml, int selected_index) {
 #endif
 
   if (aml->layout_cache.item_heights != nullptr) {
-    applib_free(aml->layout_cache.item_heights);
+    graphics_free(aml->layout_cache.item_heights);
     aml->layout_cache.item_heights = nullptr;
   }
 
   if (aml->num_items > 0) {
     // Update the cache of heights.  We do this here to avoid recomputing the same
     // values repeatedly when we call the menu layer height callback.
-    aml->layout_cache.item_heights = applib_zalloc(aml->num_items * sizeof(int16_t));
+    aml->layout_cache.item_heights = graphics_zalloc(aml->num_items * sizeof(int16_t));
     for (int idx = 0; idx < aml->num_items; idx++) {
       aml->layout_cache.item_heights[idx] = prv_get_item_line_height(aml, idx);
     }
@@ -1279,7 +1279,7 @@ void action_menu_layer_init(ActionMenuLayer *aml, const GRect *frame) {
 
 void action_menu_layer_deinit(ActionMenuLayer *aml) {
   if (aml->layout_cache.item_heights) {
-    applib_free(aml->layout_cache.item_heights);
+    graphics_free(aml->layout_cache.item_heights);
   }
 
   prv_unschedule_item_animation(aml);

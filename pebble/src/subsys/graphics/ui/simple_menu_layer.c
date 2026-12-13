@@ -1,9 +1,10 @@
 /* SPDX-FileCopyrightText: 2024 Google LLC */
 /* SPDX-License-Identifier: Apache-2.0 */
 
-#include <applib/applib_malloc.auto.h>
 #include <pebble/applib/legacy2/ui/menu_layer_legacy2.h>
 #include <pebble/graphics/app.h>
+#include <pebble/graphics/draw/alloc.h>
+#include <pebble/graphics/ui/alloc.h>
 #include <pebble/graphics/ui/simple_menu_layer.h>
 
 static int16_t get_header_height(struct MenuLayer *menu_layer, uint16_t section_index,
@@ -86,7 +87,7 @@ void simple_menu_layer_init(SimpleMenuLayer *simple_menu, const GRect *frame, Wi
 SimpleMenuLayer *simple_menu_layer_create(GRect frame, Window *window,
                                           const SimpleMenuSection *sections, int32_t num_sections,
                                           void *callback_context) {
-  SimpleMenuLayer *layer = applib_type_malloc(SimpleMenuLayer);
+  SimpleMenuLayer *layer = ui_object_malloc(UIObject_SimpleMenuLayer, sizeof(SimpleMenuLayer));
   if (layer) {
     simple_menu_layer_init(layer, &frame, window, sections, num_sections, callback_context);
   }
@@ -102,7 +103,7 @@ void simple_menu_layer_destroy(SimpleMenuLayer *menu_layer) {
     return;
   }
   simple_menu_layer_deinit(menu_layer);
-  applib_free(menu_layer);
+  graphics_free(menu_layer);
 }
 
 Layer *simple_menu_layer_get_layer(const SimpleMenuLayer *simple_menu) {

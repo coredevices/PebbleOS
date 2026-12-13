@@ -1,7 +1,7 @@
 /* SPDX-FileCopyrightText: 2024 Google LLC */
 /* SPDX-License-Identifier: Apache-2.0 */
 
-#include <applib/applib_malloc.auto.h>
+#include <pebble/graphics/draw/alloc.h>
 #include <pebble/graphics/ui/action_menu_hierarchy.h>
 #include <pebble/graphics/ui/action_menu_window_private.h>
 
@@ -26,8 +26,8 @@ void *action_menu_item_get_action_data(const ActionMenuItem *item) {
 
 ActionMenuLevel *action_menu_level_create(uint16_t max_items) {
   // TODO add applib-malloc padding
-  ActionMenuLevel *level = applib_malloc(applib_type_size(ActionMenuLevel) +
-                                         max_items * applib_type_size(ActionMenuItem));
+  ActionMenuLevel *level =
+      graphics_malloc(sizeof(ActionMenuLevel) + max_items * sizeof(ActionMenuItem));
   if (!level)
     return nullptr;
   *level = (ActionMenuLevel){
@@ -95,7 +95,7 @@ static void prv_cleanup_helper(const ActionMenuLevel *level, ActionMenuEachItemC
     }
   }
 
-  applib_free((void *)level);
+  graphics_free((void *)level);
 }
 
 void action_menu_hierarchy_destroy(const ActionMenuLevel *root, ActionMenuEachItemCb each_cb,

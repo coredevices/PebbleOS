@@ -6,8 +6,8 @@
 #include <pbl/logging/logging.h>
 #include <pbl/util/struct.h>
 
-#include <applib/applib_malloc.auto.h>
 #include <pebble/graphics/app.h>
+#include <pebble/graphics/draw/alloc.h>
 #include <pebble/graphics/ui/app_window_click_glue.h>
 #include <pebble/graphics/ui/recognizer/manager.h>
 #include <pebble/graphics/ui/window_manager.h>
@@ -88,7 +88,7 @@ static void prv_unload_removed_windows(WindowStack *window_stack) {
     window_lost_input_focus(items_to_unload[i]->window);
 
     window_unload(items_to_unload[i]->window);
-    applib_free(items_to_unload[i]);
+    graphics_free(items_to_unload[i]);
   }
 }
 
@@ -105,7 +105,7 @@ static void prv_transition_to(Window *window_from, Window *window_to,
     // animation_set_elapsed (which is not available to 2.x apps)
     if (graphics_app_is_legacy2()) {
       animation_unschedule(context->animation);
-      applib_free(context->animation);
+      graphics_free(context->animation);
     } else {
       animation_set_elapsed(context->animation,
                             animation_get_duration(context->animation, true, true));
@@ -196,7 +196,7 @@ static void prv_insert_with_function(WindowStack *window_stack_to, Window *windo
   } else {
     // If the item is not yet on the window stack's list, then we allocate space for it
     // on the heap.
-    item = applib_type_malloc(WindowStackItem);
+    item = graphics_malloc(sizeof(WindowStackItem));
 
     *item = (WindowStackItem){
       .window = window,

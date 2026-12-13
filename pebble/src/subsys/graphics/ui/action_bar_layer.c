@@ -6,11 +6,11 @@
 #include <pbl/kernel/time.h>
 #include <pbl/util/trig.h>
 
-#include <applib/applib_malloc.auto.h>
 #include <pebble/graphics/animation/animation.h>
 #include <pebble/graphics/animation/timing.h>
 #include <pebble/graphics/app.h>
 #include <pebble/graphics/display.h>
+#include <pebble/graphics/draw/alloc.h>
 #include <pebble/graphics/draw/graphics.h>
 #include <pebble/graphics/timer.h>
 #include <pebble/graphics/ui/action_bar_layer.h>
@@ -313,7 +313,7 @@ void action_bar_layer_init(ActionBarLayer *action_bar) {
 }
 
 ActionBarLayer *action_bar_layer_create(void) {
-  ActionBarLayer *layer = applib_type_malloc(ActionBarLayer);
+  ActionBarLayer *layer = graphics_malloc(sizeof(ActionBarLayer));
   if (layer) {
     action_bar_layer_init(layer);
   }
@@ -337,7 +337,7 @@ void action_bar_layer_destroy(ActionBarLayer *action_bar_layer) {
     return;
   }
   action_bar_layer_deinit(action_bar_layer);
-  applib_free(action_bar_layer);
+  graphics_free(action_bar_layer);
 }
 
 Layer *action_bar_layer_get_layer(ActionBarLayer *action_bar_layer) {

@@ -11,12 +11,13 @@
 #include <pbl/util/testing.h>
 #include <pbl/util/trig.h>
 
-#include <applib/applib_malloc.auto.h>
 #include <pebble/applib/legacy2/ui/menu_layer_legacy2.h>
 #include <pebble/graphics/animation/timing.h>
 #include <pebble/graphics/app.h>
+#include <pebble/graphics/draw/alloc.h>
 #include <pebble/graphics/draw/graphics.h>
 #include <pebble/graphics/timer.h>
+#include <pebble/graphics/ui/alloc.h>
 #include <pebble/graphics/ui/click.h>
 #include <pebble/graphics/ui/input.h>
 #include <pebble/graphics/ui/menu_layer.h>
@@ -898,7 +899,7 @@ void menu_layer_update_proc(Layer *scroll_content_layer, GContext *ctx) {
     graphics_fill_rect(ctx, &menu_layer->inverter.layer.frame);
   }
 
-  MenuRenderIterator *render_iter = applib_type_malloc(MenuRenderIterator);
+  MenuRenderIterator *render_iter = graphics_malloc(sizeof(MenuRenderIterator));
   if (render_iter == nullptr) {
     PBL_LOG_WRN("No memory to draw the menu");
     return;
@@ -961,7 +962,7 @@ void menu_layer_update_proc(Layer *scroll_content_layer, GContext *ctx) {
   // Assign the new cache:
   menu_layer->cache.cursor = render_iter->new_cache;
 
-  applib_free(render_iter);
+  graphics_free(render_iter);
 
   if (menu_layer->scrollbar_visible) {
     prv_scrollbar_draw(menu_layer, ctx, content_top_y);
@@ -1027,7 +1028,7 @@ void menu_layer_init(MenuLayer *menu_layer, const GRect *frame) {
 }
 
 MenuLayer *menu_layer_create(GRect frame) {
-  MenuLayer *layer = applib_type_malloc(MenuLayer);
+  MenuLayer *layer = ui_object_malloc(UIObject_MenuLayer, sizeof(MenuLayer));
   if (layer) {
     menu_layer_init(layer, &frame);
   }
@@ -1057,7 +1058,7 @@ void menu_layer_destroy(MenuLayer *menu_layer) {
     return;
   }
   menu_layer_deinit(menu_layer);
-  applib_free(menu_layer);
+  graphics_free(menu_layer);
 }
 
 Layer *menu_layer_get_layer(const MenuLayer *menu_layer) {

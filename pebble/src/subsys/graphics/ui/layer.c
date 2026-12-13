@@ -11,11 +11,12 @@
 #include <pbl/util/math.h>
 #include <pbl/util/testing.h>
 
-#include <applib/applib_malloc.auto.h>
 #include <pebble/graphics/app.h>
 #include <pebble/graphics/display.h>
+#include <pebble/graphics/draw/alloc.h>
 #include <pebble/graphics/draw/graphics.h>
 #include <pebble/graphics/state.h>
+#include <pebble/graphics/ui/alloc.h>
 #include <pebble/graphics/ui/layer.h>
 #include <pebble/graphics/ui/recognizer/list.h>
 #include <pebble/graphics/ui/recognizer/manager.h>
@@ -30,7 +31,7 @@ void layer_init(Layer *layer, const GRect *frame) {
 }
 
 Layer *layer_create(GRect frame) {
-  Layer *layer = applib_type_malloc(Layer);
+  Layer *layer = ui_object_malloc(UIObject_Layer, sizeof(Layer));
   if (layer) {
     layer_init(layer, &frame);
   }
@@ -38,7 +39,7 @@ Layer *layer_create(GRect frame) {
 }
 
 Layer *layer_create_with_data(GRect frame, size_t data_size) {
-  Layer *layer = applib_malloc(applib_type_size(Layer) + data_size);
+  Layer *layer = graphics_malloc(ui_object_size(UIObject_Layer, sizeof(Layer)) + data_size);
   if (layer) {
     layer_init(layer, &frame);
     layer->has_data = true;
@@ -99,7 +100,7 @@ void layer_destroy(Layer *layer) {
     return;
   }
   layer_deinit(layer);
-  applib_free(layer);
+  graphics_free(layer);
 }
 
 void layer_mark_dirty(Layer *layer) {
