@@ -25,6 +25,7 @@
 /** @cond INTERNAL_HIDDEN */
 struct pbl_spi_bus_state {
   struct pbl_sem lock;
+  const struct pbl_spi_dev *holder;
   const struct pbl_spi_dev *dev;
   const struct pbl_spi_xfer *xfers;
   size_t num_xfers;
