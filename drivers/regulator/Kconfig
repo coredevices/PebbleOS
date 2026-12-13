@@ -13,6 +13,7 @@ rsource "Kconfig.sf32lb57_pmuc"
 
 if REGULATOR
 
+rsource "Kconfig.max14690"
 rsource "Kconfig.npm1300"
 rsource "Kconfig.stm32h7_pwr"
 rsource "Kconfig.fixed"
