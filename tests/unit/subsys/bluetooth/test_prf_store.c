@@ -1,6 +1,7 @@
 /* SPDX-FileCopyrightText: 2024 Google LLC */
 /* SPDX-License-Identifier: Apache-2.0 */
 
+#include <errno.h>
 #include <string.h>
 
 #include <pbl/bluetooth/gap.h>
@@ -103,7 +104,7 @@ static void prv_assert_pairing(void) {
   struct ble_store_value_sec peer;
   struct ble_store_value_sec our;
 
-  pbl_test_assert(pbl_bt_prf_store_get_pairing(&peer, &our, name));
+  pbl_test_assert_eq(pbl_bt_prf_store_get_pairing(&peer, &our, name), 0);
   pbl_test_assert_str_eq(name, DEVICE_NAME);
 
   pbl_test_assert_eq(ble_addr_cmp(&peer.peer_addr, &PEER.peer_addr), 0);
@@ -145,7 +146,7 @@ static void prv_set_field(bool set) {
 static bool prv_get_field(void) {
   uint8_t key[PBL_BT_PRF_STORE_KEY_SIZE];
 
-  if (!pbl_bt_prf_store_get_root_key(PBL_BT_PRF_STORE_ROOT_KEY_IR, key)) {
+  if (pbl_bt_prf_store_get_root_key(PBL_BT_PRF_STORE_ROOT_KEY_IR, key) != 0) {
     return false;
   }
 
@@ -227,10 +228,10 @@ PBL_TEST(prf_store, find_first_valid_sector) {
 
 PBL_TEST(prf_store, wipe_all) {
   pbl_bt_prf_store_set_pairing(&PEER, &OUR, PAIRING_NAME);
-  pbl_test_assert(pbl_bt_prf_store_get_pairing(nullptr, nullptr, nullptr));
+  pbl_test_assert_eq(pbl_bt_prf_store_get_pairing(nullptr, nullptr, nullptr), 0);
   pbl_bt_prf_store_wipe();
 
-  pbl_test_assert(!pbl_bt_prf_store_get_pairing(nullptr, nullptr, nullptr));
+  pbl_test_assert_eq(pbl_bt_prf_store_get_pairing(nullptr, nullptr, nullptr), -ENOENT);
 
   // The keys are gone from the flash too.
   for (uint32_t offset = 0; offset < PART_SHARED_PRF_STORAGE_SIZE; offset++) {
@@ -289,19 +290,19 @@ PBL_TEST(prf_store, pairing_layout_of_older_firmware) {
   pbl_bt_prf_store_init();
 
   prv_assert_pairing();
-  pbl_test_assert(pbl_bt_prf_store_get_pairing(&peer, nullptr, nullptr));
+  pbl_test_assert_eq(pbl_bt_prf_store_get_pairing(&peer, nullptr, nullptr), 0);
   pbl_test_assert_eq(peer.csrk_present, 0);
 }
 
 PBL_TEST(prf_store, ble_pairing) {
   pbl_bt_prf_store_wipe();
-  pbl_test_assert(!pbl_bt_prf_store_get_pairing(nullptr, nullptr, nullptr));
+  pbl_test_assert_eq(pbl_bt_prf_store_get_pairing(nullptr, nullptr, nullptr), -ENOENT);
 
   pbl_bt_prf_store_set_pairing(&PEER, &OUR, DEVICE_NAME);
   prv_assert_pairing();
 
   pbl_bt_prf_store_erase_pairing();
-  pbl_test_assert(!pbl_bt_prf_store_get_pairing(nullptr, nullptr, nullptr));
+  pbl_test_assert_eq(pbl_bt_prf_store_get_pairing(nullptr, nullptr, nullptr), -ENOENT);
 }
 
 // A peer that distributed no LTK, and a watch that has none for it.
@@ -313,7 +314,7 @@ PBL_TEST(prf_store, ble_pairing_without_ltks) {
   peer.ltk_present = 0;
   pbl_bt_prf_store_set_pairing(&peer, nullptr, DEVICE_NAME);
 
-  pbl_test_assert(pbl_bt_prf_store_get_pairing(&peer_out, &our_out, nullptr));
+  pbl_test_assert_eq(pbl_bt_prf_store_get_pairing(&peer_out, &our_out, nullptr), 0);
   pbl_test_assert_eq(peer_out.ltk_present, 0);
   pbl_test_assert_eq(peer_out.irk_present, 1);
   pbl_test_assert_eq(our_out.ltk_present, 0);
@@ -327,14 +328,14 @@ PBL_TEST(prf_store, ble_pairing_without_keys_is_ignored) {
   peer.irk_present = 0;
   pbl_bt_prf_store_set_pairing(&peer, nullptr, DEVICE_NAME);
 
-  pbl_test_assert(!pbl_bt_prf_store_get_pairing(nullptr, nullptr, nullptr));
+  pbl_test_assert_eq(pbl_bt_prf_store_get_pairing(nullptr, nullptr, nullptr), -ENOENT);
 }
 
 PBL_TEST(prf_store, root_keys) {
   pbl_bt_prf_store_wipe();
 
-  pbl_test_assert(!pbl_bt_prf_store_get_root_key(PBL_BT_PRF_STORE_ROOT_KEY_IR, nullptr));
-  pbl_test_assert(!pbl_bt_prf_store_get_root_key(PBL_BT_PRF_STORE_ROOT_KEY_ER, nullptr));
+  pbl_test_assert_eq(pbl_bt_prf_store_get_root_key(PBL_BT_PRF_STORE_ROOT_KEY_IR, nullptr), -ENOENT);
+  pbl_test_assert_eq(pbl_bt_prf_store_get_root_key(PBL_BT_PRF_STORE_ROOT_KEY_ER, nullptr), -ENOENT);
 
   uint8_t keys[2][PBL_BT_PRF_STORE_KEY_SIZE];
   for (int i = 0; i < sizeof(keys); ++i) {
@@ -346,7 +347,7 @@ PBL_TEST(prf_store, root_keys) {
   uint8_t keys_out[2][PBL_BT_PRF_STORE_KEY_SIZE];
   for (enum pbl_bt_prf_store_root_key key_type = 0; key_type < PBL_BT_PRF_STORE_ROOT_KEY_NUM;
        ++key_type) {
-    pbl_test_assert(pbl_bt_prf_store_get_root_key(key_type, keys_out[key_type]));
+    pbl_test_assert_eq(pbl_bt_prf_store_get_root_key(key_type, keys_out[key_type]), 0);
     // It's a byte array inside, so memcmp should be OK to use:
     pbl_test_assert_eq(memcmp(&keys[key_type], &keys_out[key_type], sizeof(keys[0])), 0);
   }
@@ -475,6 +476,83 @@ PBL_TEST(prf_store, handle_corrupt_field_during_setting) {
 }
 
 // Test that when we write the ble_data and the ble_name separately, a page rewrite isn't triggered
+PBL_TEST(prf_store, read_error_is_not_missing_data) {
+  pbl_bt_prf_store_set_pairing(&PEER, &OUR, DEVICE_NAME);
+  prv_set_field(true);
+
+  fake_spi_flash_set_failure(FAKE_SPI_FLASH_OP_READ, 0U, UINT32_MAX, -EIO);
+  pbl_test_assert_eq(pbl_bt_prf_store_get_pairing(nullptr, nullptr, nullptr), -EIO);
+  pbl_test_assert_eq(pbl_bt_prf_store_get_root_key(PBL_BT_PRF_STORE_ROOT_KEY_IR, nullptr), -EIO);
+  pbl_test_assert_eq(pbl_bt_prf_store_set_pairing_name("Other"), -EIO);
+  pbl_test_assert_eq(pbl_bt_prf_store_erase_pairing(), -EIO);
+
+  // Nor does a boot take the region for an empty one
+  pbl_bt_prf_store_init();
+  pbl_test_assert_eq(pbl_bt_prf_store_get_pairing(nullptr, nullptr, nullptr), -EIO);
+  fake_spi_flash_set_failure(0U, 0U, 0U, 0);
+
+  prv_assert_pairing();
+  pbl_test_assert(prv_get_field());
+  pbl_test_assert_eq(pbl_bt_prf_store__get_page(), 0);
+}
+
+PBL_TEST(prf_store, failed_compaction_keeps_the_page) {
+  pbl_bt_prf_store_set_pairing(&PEER, &OUR, DEVICE_NAME);
+  for (bool set = true; pbl_bt_prf_store__get_page() <= SPRF_MAX_NUM_PAGES_MULT(SPRF_NUM_PAGES);
+       set = !set) {
+    prv_set_field(set);
+  }
+  const uint32_t page = pbl_bt_prf_store__get_page();
+
+  fake_spi_flash_set_failure(FAKE_SPI_FLASH_OP_ERASE, 0U, UINT32_MAX, -EIO);
+  pbl_bt_prf_store_init();
+  fake_spi_flash_set_failure(0U, 0U, 0U, 0);
+
+  pbl_test_assert_eq(pbl_bt_prf_store__get_page(), page);
+  prv_assert_pairing();
+
+  // The next boot does it
+  pbl_bt_prf_store_init();
+  pbl_test_assert_eq(pbl_bt_prf_store__get_page(), 0);
+  prv_assert_pairing();
+}
+
+PBL_TEST(prf_store, failed_erase_of_a_full_region_keeps_the_page) {
+  bool set = true;
+
+  pbl_bt_prf_store_set_pairing(&PEER, &OUR, DEVICE_NAME);
+  for (; pbl_bt_prf_store__get_page() < SPRF_NUM_PAGES - 1; set = !set) {
+    prv_set_field(set);
+  }
+
+  fake_spi_flash_set_failure(FAKE_SPI_FLASH_OP_ERASE, 0U, UINT32_MAX, -EIO);
+  pbl_test_assert_eq(pbl_bt_prf_store_erase_pairing(), -EIO);
+  fake_spi_flash_set_failure(0U, 0U, 0U, 0);
+
+  pbl_test_assert_eq(pbl_bt_prf_store__get_page(), SPRF_NUM_PAGES - 1);
+  prv_assert_pairing();
+  pbl_test_assert_eq(prv_get_field(), !set);
+
+  pbl_test_assert_eq(pbl_bt_prf_store_erase_pairing(), 0);
+  pbl_test_assert(pbl_bt_prf_store__get_page() < SPRF_NUM_PAGES - 1);
+  pbl_test_assert_eq(pbl_bt_prf_store_get_pairing(nullptr, nullptr, nullptr), -ENOENT);
+  pbl_test_assert_eq(prv_get_field(), !set);
+}
+
+PBL_TEST(prf_store, failed_wipe_keeps_the_page) {
+  pbl_bt_prf_store_set_pairing(&PEER, &OUR, DEVICE_NAME);
+  prv_set_field(true);
+  prv_set_field(false);
+  pbl_test_assert_eq(pbl_bt_prf_store__get_page(), 1);
+
+  fake_spi_flash_set_failure(FAKE_SPI_FLASH_OP_ERASE, 0U, UINT32_MAX, -EIO);
+  pbl_test_assert_eq(pbl_bt_prf_store_wipe(), -EIO);
+  fake_spi_flash_set_failure(0U, 0U, 0U, 0);
+
+  pbl_test_assert_eq(pbl_bt_prf_store__get_page(), 1);
+  prv_assert_pairing();
+}
+
 PBL_TEST(prf_store, write_ble_data_and_ble_name_separately) {
   pbl_bt_prf_store_set_pairing(&PEER, &OUR, nullptr);
   pbl_bt_prf_store_set_pairing(&PEER, &OUR, DEVICE_NAME);
@@ -493,7 +571,7 @@ PBL_TEST(prf_store, name_of_another_peer_is_dropped) {
 
   other.peer_addr.val[0] ^= 0xff;
   pbl_bt_prf_store_set_pairing(&other, nullptr, nullptr);
-  pbl_test_assert(pbl_bt_prf_store_get_pairing(nullptr, nullptr, name));
+  pbl_test_assert_eq(pbl_bt_prf_store_get_pairing(nullptr, nullptr, name), 0);
   pbl_test_assert_str_eq(name, "");
 }
 
@@ -506,7 +584,7 @@ PBL_TEST(prf_store, write_ble_data_name_delete_rewrite) {
   pbl_bt_prf_store_erase_pairing();
   pbl_test_assert_eq(pbl_bt_prf_store__get_page(), 2);
 
-  pbl_test_assert(!pbl_bt_prf_store_get_pairing(nullptr, nullptr, nullptr));
+  pbl_test_assert_eq(pbl_bt_prf_store_get_pairing(nullptr, nullptr, nullptr), -ENOENT);
 
   pbl_bt_prf_store_set_pairing(&PEER, &OUR, DEVICE_NAME);
   // It should detect the fields were already blank in the current page so the index should not

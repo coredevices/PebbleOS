@@ -78,17 +78,24 @@ static void prv_print_bond(const struct pbl_bt_bond_info *info, void *user_data)
 static int prv_cmd_bonds(const struct pbl_shell *sh, size_t argc, char **argv) {
   struct ble_store_value_sec peer;
   char name[PBL_BT_DEVICE_NAME_BUFFER_SIZE];
+  int ret;
 
   pbl_bt_foreach_bond(prv_print_bond, (void *)sh);
 
-  if (pbl_bt_prf_store_get_pairing(&peer, nullptr, name)) {
-    pbl_shell_print(sh, "PRF store: " PBL_BT_ADDR_FMT " random=%u sc=%u authenticated=%u",
-                    PBL_BT_ADDR_XPLODE(peer.peer_addr.val), peer.peer_addr.type == BLE_ADDR_RANDOM,
-                    peer.sc, peer.authenticated);
-    pbl_shell_print(sh, " Name: %s", name);
-  } else {
+  ret = pbl_bt_prf_store_get_pairing(&peer, nullptr, name);
+  if (ret == -ENOENT) {
     pbl_shell_print(sh, "PRF store: no pairing");
+    return 0;
   }
+  if (ret != 0) {
+    pbl_shell_error(sh, "PRF store: read failed (%d)", ret);
+    return ret;
+  }
+
+  pbl_shell_print(sh, "PRF store: " PBL_BT_ADDR_FMT " random=%u sc=%u authenticated=%u",
+                  PBL_BT_ADDR_XPLODE(peer.peer_addr.val), peer.peer_addr.type == BLE_ADDR_RANDOM,
+                  peer.sc, peer.authenticated);
+  pbl_shell_print(sh, " Name: %s", name);
 
   return 0;
 }

@@ -21,7 +21,7 @@
 
 PBL_LOG_MODULE_DECLARE(service_bluetooth, CONFIG_SERVICE_BLUETOOTH_LOG_LEVEL);
 
-static bool prv_get_prf_pairing(struct pbl_bt_bond_keys *keys, char *name) {
+static int prv_get_prf_pairing(struct pbl_bt_bond_keys *keys, char *name) {
   memset(keys, 0, sizeof(*keys));
 
   return pbl_bt_prf_store_get_pairing(&keys->peer, &keys->our, name);
@@ -72,8 +72,16 @@ static void prv_first_bond_cb(const struct pbl_bt_bond_info *info, void *user_da
 void bt_bonding_init(void) {
   struct first_bond first = {};
   struct pbl_bt_bond_keys keys;
+  int ret;
 
-  if (prv_get_prf_pairing(&keys, nullptr) && pbl_bt_bond_get(&keys.peer.peer_addr, nullptr) == 0) {
+  ret = prv_get_prf_pairing(&keys, nullptr);
+  if (ret != 0 && ret != -ENOENT) {
+    // Which bond to keep is not known
+    PBL_LOG_ERR("Could not read the pairing of the PRF store: %d", ret);
+    return;
+  }
+
+  if (ret == 0 && pbl_bt_bond_get(&keys.peer.peer_addr, nullptr) == 0) {
     prv_delete_others(&keys.peer.peer_addr);
     return;
   }
@@ -84,12 +92,26 @@ void bt_bonding_init(void) {
   }
 }
 
+static int prv_get_stored_root_keys(uint8_t keys[][PBL_BT_PRF_STORE_KEY_SIZE]) {
+  int ret;
+
+  for (size_t i = 0U; i < PBL_BT_PRF_STORE_ROOT_KEY_NUM; i++) {
+    ret = pbl_bt_prf_store_get_root_key(i, keys[i]);
+    if (ret != 0) {
+      return ret;
+    }
+  }
+
+  return 0;
+}
+
 int bt_bonding_get_root_keys(uint8_t keys[][PBL_BT_PRF_STORE_KEY_SIZE]) {
-  if (pbl_bt_prf_store_get_root_key(PBL_BT_PRF_STORE_ROOT_KEY_ER,
-                                    keys[PBL_BT_PRF_STORE_ROOT_KEY_ER]) &&
-      pbl_bt_prf_store_get_root_key(PBL_BT_PRF_STORE_ROOT_KEY_IR,
-                                    keys[PBL_BT_PRF_STORE_ROOT_KEY_IR])) {
-    return 0;
+  int ret;
+
+  // Keys that could not be read are not replaced: the bond is made with them
+  ret = prv_get_stored_root_keys(keys);
+  if (ret != -ENOENT) {
+    return ret;
   }
 
   for (size_t i = 0U; i < PBL_BT_PRF_STORE_ROOT_KEY_NUM; i++) {
@@ -109,15 +131,15 @@ int bt_bonding_get_root_keys(uint8_t keys[][PBL_BT_PRF_STORE_KEY_SIZE]) {
 bool bt_bonding_get_peer_name(const ble_addr_t *addr, char *name) {
   struct pbl_bt_bond_keys stored;
 
-  return prv_get_prf_pairing(&stored, name) && ble_addr_cmp(&stored.peer.peer_addr, addr) == 0 &&
-         name[0] != '\0';
+  return prv_get_prf_pairing(&stored, name) == 0 &&
+         ble_addr_cmp(&stored.peer.peer_addr, addr) == 0 && name[0] != '\0';
 }
 
 void bt_bonding_set_peer_name(const ble_addr_t *addr, const char *name) {
   char stored_name[PBL_BT_DEVICE_NAME_BUFFER_SIZE];
   struct pbl_bt_bond_keys stored;
 
-  if (!prv_get_prf_pairing(&stored, stored_name) ||
+  if (prv_get_prf_pairing(&stored, stored_name) != 0 ||
       ble_addr_cmp(&stored.peer.peer_addr, addr) != 0 ||
       strncmp(stored_name, name, sizeof(stored_name)) == 0) {
     return;

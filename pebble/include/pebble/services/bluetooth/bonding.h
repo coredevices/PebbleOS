@@ -31,7 +31,7 @@ void bt_bonding_init(void);
  *
  * @param[out] keys Array of @c PBL_BT_PRF_STORE_ROOT_KEY_NUM keys, indexed by key type.
  * @retval 0 on success.
- * @retval -EIO if they could not be generated.
+ * @return A negative errno if the stored keys could not be read, or new ones generated.
  */
 int bt_bonding_get_root_keys(uint8_t keys[][PBL_BT_PRF_STORE_KEY_SIZE]);
 

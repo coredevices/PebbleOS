@@ -206,8 +206,8 @@ int pbl_bt_prf_store_wipe(void) {
   return ret;
 }
 
-bool pbl_bt_prf_store_get_root_key(enum pbl_bt_prf_store_root_key key_type,
-                                   uint8_t key_out[PBL_BT_PRF_STORE_KEY_SIZE]) {
+int pbl_bt_prf_store_get_root_key(enum pbl_bt_prf_store_root_key key_type,
+                                  uint8_t key_out[PBL_BT_PRF_STORE_KEY_SIZE]) {
   static const uint8_t s_no_key[PRF_RECORD_KEY_SIZE];
   struct prf_record record;
 
@@ -217,14 +217,14 @@ bool pbl_bt_prf_store_get_root_key(enum pbl_bt_prf_store_root_key key_type,
 
   if ((record.flags & PRF_RECORD_FLAG_ROOT_KEYS) == 0U ||
       memcmp(record.root_keys[key_type], s_no_key, sizeof(s_no_key)) == 0) {
-    return false;
+    return -ENOENT;
   }
 
   if (key_out != nullptr) {
     memcpy(key_out, record.root_keys[key_type], PBL_BT_PRF_STORE_KEY_SIZE);
   }
 
-  return true;
+  return 0;
 }
 
 int pbl_bt_prf_store_set_root_keys(uint8_t keys_in[][PBL_BT_PRF_STORE_KEY_SIZE]) {
@@ -255,8 +255,8 @@ static void prv_fill_sec(struct ble_store_value_sec *sec, const struct prf_recor
   sec->authenticated = (record->flags & PRF_RECORD_FLAG_AUTHENTICATED) != 0U;
 }
 
-bool pbl_bt_prf_store_get_pairing(struct ble_store_value_sec *peer, struct ble_store_value_sec *our,
-                                  char *name) {
+int pbl_bt_prf_store_get_pairing(struct ble_store_value_sec *peer, struct ble_store_value_sec *our,
+                                 char *name) {
   struct prf_record record;
 
   pbl_mutex_lock(&s_lock, PBL_FOREVER);
@@ -264,7 +264,7 @@ bool pbl_bt_prf_store_get_pairing(struct ble_store_value_sec *peer, struct ble_s
   pbl_mutex_unlock(&s_lock);
 
   if ((record.flags & PRF_RECORD_FLAG_PAIRING) == 0U) {
-    return false;
+    return -ENOENT;
   }
 
   if (peer != nullptr) {
@@ -295,7 +295,7 @@ bool pbl_bt_prf_store_get_pairing(struct ble_store_value_sec *peer, struct ble_s
     memcpy(name, record.name, sizeof(record.name));
   }
 
-  return true;
+  return 0;
 }
 
 int pbl_bt_prf_store_set_pairing(const struct ble_store_value_sec *peer,
