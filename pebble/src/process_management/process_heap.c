@@ -32,7 +32,7 @@ static void prv_panic_on_heap_corruption(void *ptr) {
   pbl_panic("Error: Heap corrupt around <%p>", ptr);
 }
 
-void process_heap_set_exception_handlers(struct pbl_heap *heap, const PebbleProcessMd *app_md) {
+static void prv_set_exception_handlers(struct pbl_heap *heap, const PebbleProcessMd *app_md) {
   // prior to version 2.1 of the firmware (app sdk version 5.2), we never had
   // double free detection in our heap and we would just silently ignore someone
   // trying to free an invalid pointer.  going forward we want to let our
@@ -74,4 +74,21 @@ void process_heap_set_exception_handlers(struct pbl_heap *heap, const PebbleProc
   } else {
     pbl_heap_set_corruption_handler(heap, prv_panic_on_heap_corruption);
   }
+}
+
+//! Process heaps don't actually have to be locked because they're the sole property of the
+//! process and no other tasks should be touching them. All this function does is verify that
+//! this condition is met before continuing without locking.
+static void prv_heap_lock(void *ctx) {
+  PBL_ASSERT_TASK((PebbleTask)(uintptr_t)ctx);
+}
+
+void process_heap_init(struct pbl_heap *heap, PebbleTask task, void *start, void *end,
+                       bool enable_heap_fuzzing, const PebbleProcessMd *app_md) {
+  pbl_heap_init(heap, start, end, enable_heap_fuzzing);
+  pbl_heap_set_lock(heap, (struct pbl_heap_lock){
+                            .lock = prv_heap_lock,
+                            .ctx = (void *)(uintptr_t)task,
+                          });
+  prv_set_exception_handlers(heap, app_md);
 }

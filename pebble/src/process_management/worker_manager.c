@@ -98,14 +98,6 @@ static void prv_worker_task_main(void *entry_point) {
   sys_exit();
 }
 
-//! Heap locking function for our app heap. Our process heaps don't actually
-//! have to be locked because they're the sole property of the process and no
-//! other tasks should be touching it. All this function does is verify that
-//! this condition is met before continuing without locking.
-static void prv_heap_lock(void *unused) {
-  PBL_ASSERT_TASK(PebbleTask_Worker);
-}
-
 // Undo process_manager_init_context() for a worker that never started
 static void prv_abort_launch(void) {
   app_install_release_md(s_worker_task_context.app_md);
@@ -214,10 +206,8 @@ bool worker_manager_launch_new_worker_with_args(const PebbleProcessMd *app_md, c
   // heap as the WorkerState struct holds the worker heap.
   struct pbl_heap *worker_heap = worker_state_get_heap();
   PBL_LOG_DBG("Worker heap init %p %p", worker_segment.start, worker_segment.end);
-  pbl_heap_init(worker_heap, worker_segment.start, worker_segment.end,
-                /* enable_heap_fuzzing */ false);
-  pbl_heap_set_lock(worker_heap, (struct pbl_heap_lock){.lock = prv_heap_lock});
-  process_heap_set_exception_handlers(worker_heap, app_md);
+  process_heap_init(worker_heap, PebbleTask_Worker, worker_segment.start, worker_segment.end,
+                    /* enable_heap_fuzzing */ false, app_md);
 
   // Init services required for this process before it starts to execute
   process_manager_process_setup(PebbleTask_Worker);

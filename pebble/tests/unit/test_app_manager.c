@@ -353,7 +353,9 @@ const CompositorTransition *shell_get_close_compositor_animation(AppInstallId cu
 
 FAKE_VOID_FUNC(watchface_launch_default, const CompositorTransition *);
 
-void process_heap_set_exception_handlers(struct pbl_heap *heap, const PebbleProcessMd *app_md) {
+void process_heap_init(struct pbl_heap *heap, PebbleTask task, void *start, void *end,
+                       bool enable_heap_fuzzing, const PebbleProcessMd *app_md) {
+  pbl_heap_init(heap, start, end, enable_heap_fuzzing);
 }
 
 // Tests

@@ -173,14 +173,6 @@ static void prv_app_task_main(void *entry_point) {
   sys_exit();
 }
 
-//! Heap locking function for our app heap. Our process heaps don't actually
-//! have to be locked because they're the sole property of the process and no
-//! other tasks should be touching it. All this function does is verify that
-//! this condition is met before continuing without locking.
-static void prv_heap_lock(void *unused) {
-  PBL_ASSERT_TASK(PebbleTask_App);
-}
-
 void prv_dump_start_app_info(const PebbleProcessMd *app_md) {
   char *app_type = "";
   switch (process_metadata_get_app_sdk_type(app_md)) {
@@ -382,9 +374,8 @@ static bool prv_app_start(const PebbleProcessMd *app_md, const void *args,
   bool enable_heap_fuzzing = (sdk_type == ProcessAppSDKType_System);
   struct pbl_heap *app_heap = app_state_get_heap();
   PBL_LOG_DBG("App heap init %p %p", app_segment.start, app_segment.end);
-  pbl_heap_init(app_heap, app_segment.start, app_segment.end, enable_heap_fuzzing);
-  pbl_heap_set_lock(app_heap, (struct pbl_heap_lock){.lock = prv_heap_lock});
-  process_heap_set_exception_handlers(app_heap, app_md);
+  process_heap_init(app_heap, PebbleTask_App, app_segment.start, app_segment.end,
+                    enable_heap_fuzzing, app_md);
 
   // We're now going to start the app. We can't abort the app now without calling prv_app_cleanup.
 
