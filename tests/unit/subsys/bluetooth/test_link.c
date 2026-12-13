@@ -154,6 +154,10 @@ bool pbl_delayed_work_cancel(struct pbl_delayed_work *dwork) {
   return true;
 }
 
+bool pbl_delayed_work_is_pending(const struct pbl_delayed_work *dwork) {
+  return s_works[prv_work((struct pbl_delayed_work *)dwork)].due;
+}
+
 /* Runs the works that are due: the waits of every link are over. */
 static void prv_time_passes(void) {
   for (unsigned int i = 0U; i < s_work_count; i++) {
@@ -816,6 +820,15 @@ PBL_TEST(link, stops_being_discoverable_after_a_while) {
   pbl_test_assert_eq(pbl_bt_link_set_discoverable(false), 0);
   prv_time_passes();
   pbl_test_assert_eq(prv_count_events(PBL_BT_LINK_EVENT_DISCOVERABLE), 4);
+
+  /* A timeout already running when the time is started again does nothing */
+  pbl_test_assert_eq(pbl_bt_link_set_discoverable(true), 0);
+  pbl_test_assert(s_works[s_work_count - 1U].due);
+  pbl_test_assert_eq(pbl_bt_link_set_discoverable(true), 0);
+  s_works[s_work_count - 1U].fn(&s_works[s_work_count - 1U].work->work);
+  pbl_test_assert(pbl_bt_link_is_discoverable());
+  prv_time_passes();
+  pbl_test_assert(!pbl_bt_link_is_discoverable());
 }
 
 PBL_TEST(link, only_pairs_while_it_can_be_found) {

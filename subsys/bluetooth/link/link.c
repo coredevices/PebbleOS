@@ -267,8 +267,12 @@ static void prv_reconnect_step(struct link *link) {
 static int prv_reconnect_timeout_call(void *arg) {
   struct link *link = arg;
 
-  /* A timeout that was on its way when the wait was given up is not one to act on */
-  if (link->used && link->reconnect_waiting) {
+  /*
+   * A timeout that was on its way when the wait was given up, or when another wait started, is
+   * not one to act on
+   */
+  if (link->used && link->reconnect_waiting &&
+      !pbl_delayed_work_is_pending(&link->reconnect_work)) {
     link->reconnect_waiting = false;
     prv_reconnect_step(link);
   }
@@ -541,7 +545,7 @@ static int prv_set_discoverable_call(void *arg) {
 
 static int prv_discoverable_timeout_call(void *arg) {
   /* A timeout that was on its way when the time was started again is not one to act on */
-  if (s_discoverable_waiting) {
+  if (s_discoverable_waiting && !pbl_delayed_work_is_pending(&s_discoverable_work)) {
     (void)prv_set_discoverable(false);
   }
 
