@@ -145,6 +145,13 @@ struct pbl_thread *process_manager_thread_create(PebbleTask task, struct pbl_thr
 //! process_manager_make_process_safe_to_kill() returns true.
 void process_manager_process_cleanup(PebbleTask task);
 
+//! Clears the metadata of the process of @p task and releases it. Main only.
+void process_manager_release_md(PebbleTask task);
+
+//! Copies the UUID of the process of @p task, safe from any task.
+//! @return false if no process is running.
+bool process_manager_get_uuid(PebbleTask task, Uuid *uuid);
+
 //! Get the args for the current process
 const void *process_manager_get_current_process_args(void);
 

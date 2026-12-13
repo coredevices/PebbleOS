@@ -101,6 +101,11 @@ void process_manager_put_kill_process_event(PebbleTask task, bool gracefully) {
   app_run_state_send_update(&app_manager_get_current_app_md()->uuid, NOT_RUNNING);
 }
 
+bool process_manager_get_uuid(PebbleTask task, Uuid *uuid) {
+  *uuid = app_manager_get_current_app_md()->uuid;
+  return true;
+}
+
 struct pbl_pp_session *pbl_pp_session_get_system(void) {
   return s_session;
 }

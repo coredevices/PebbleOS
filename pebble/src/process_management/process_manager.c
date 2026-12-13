@@ -60,6 +60,9 @@ static uint8_t s_last_generation;
 static PBL_MUTEX_DEFINE(s_app_send_mutex);
 static PBL_MUTEX_DEFINE(s_worker_send_mutex);
 
+// Held while releasing a process' metadata, so other tasks can read it
+static PBL_MUTEX_DEFINE(s_md_mutex);
+
 // -------------------------------------------------------------------------------------------
 static ProcessContext *prv_get_context_for_task(PebbleTask task) {
   if (task == PebbleTask_App) {
@@ -680,11 +683,7 @@ void process_manager_process_cleanup(PebbleTask task) {
     context->task_handle = nullptr;
   }
 
-  // cleanup memory that was used to store the Md, but only if it isn't a system application
-  app_install_release_md(context->app_md);
-
-  // Clear the old app metadata
-  context->app_md = 0;
+  process_manager_release_md(task);
   context->install_id = INSTALL_ID_INVALID;
 
   struct pbl_mutex *send_mutex = prv_get_send_mutex(task);
@@ -696,6 +695,30 @@ void process_manager_process_cleanup(PebbleTask task) {
   if (queue) {
     event_queue_cleanup_and_reset(queue, task);
   }
+}
+
+void process_manager_release_md(PebbleTask task) {
+  ProcessContext *context = prv_get_context_for_task(task);
+
+  pbl_mutex_lock(&s_md_mutex, PBL_FOREVER);
+  const PebbleProcessMd *app_md = context->app_md;
+  context->app_md = nullptr;
+  pbl_mutex_unlock(&s_md_mutex);
+
+  app_install_release_md(app_md);
+}
+
+bool process_manager_get_uuid(PebbleTask task, Uuid *uuid) {
+  ProcessContext *context = prv_get_context_for_task(task);
+
+  pbl_mutex_lock(&s_md_mutex, PBL_FOREVER);
+  const bool running = (context->app_md != nullptr);
+  if (running) {
+    *uuid = context->app_md->uuid;
+  }
+  pbl_mutex_unlock(&s_md_mutex);
+
+  return running;
 }
 
 // -----------------------------------------------------------------------------------------------------------

@@ -7,17 +7,23 @@
 #include <pebble/core/event_loop.h>
 #include <pebble/popups/switch_worker_ui.h>
 #include <pebble/process_management/app_manager.h>
+#include <pebble/process_management/process_manager.h>
 #include <pebble/process_management/worker_manager.h>
 #include <pebble/ui/modals/modal_manager.h>
+
+static bool prv_worker_is_current_apps(const Uuid *worker_uuid) {
+  Uuid app_uuid;
+  return process_manager_get_uuid(PebbleTask_App, &app_uuid) && uuid_equal(worker_uuid, &app_uuid);
+}
 
 // ---------------------------------------------------------------------------------------------------------------
 // Determine if the worker for the current app is running
 PBL_SYSCALL(bool, sys_app_worker_is_running) {
-  const PebbleProcessMd *md = worker_manager_get_current_worker_md();
-  if (md == nullptr) {
+  Uuid worker_uuid;
+  if (!process_manager_get_uuid(PebbleTask_Worker, &worker_uuid)) {
     return false;
   }
-  return (uuid_equal(&md->uuid, &app_manager_get_current_app_md()->uuid));
+  return prv_worker_is_current_apps(&worker_uuid);
 }
 
 // ---------------------------------------------------------------------------------------------------------------
@@ -39,10 +45,9 @@ PBL_SYSCALL(AppWorkerResult, sys_app_worker_launch) {
   }
 
   // Is there a worker already running?
-  const PebbleProcessMd *md = worker_manager_get_current_worker_md();
-  if (md != nullptr) {
-    const PebbleProcessMd *app_process = app_manager_get_current_app_md();
-    if (uuid_equal(&md->uuid, &app_process->uuid)) {
+  Uuid worker_uuid;
+  if (process_manager_get_uuid(PebbleTask_Worker, &worker_uuid)) {
+    if (prv_worker_is_current_apps(&worker_uuid)) {
       return APP_WORKER_RESULT_ALREADY_RUNNING;
     }
 
@@ -59,11 +64,11 @@ PBL_SYSCALL(AppWorkerResult, sys_app_worker_launch) {
 // ---------------------------------------------------------------------------------------------------------------
 // Kill the worker for the current app
 PBL_SYSCALL(AppWorkerResult, sys_app_worker_kill) {
-  const PebbleProcessMd *md = worker_manager_get_current_worker_md();
-  if (md == nullptr) {
+  Uuid worker_uuid;
+  if (!process_manager_get_uuid(PebbleTask_Worker, &worker_uuid)) {
     return APP_WORKER_RESULT_NOT_RUNNING;
   }
-  if (!uuid_equal(&md->uuid, &app_manager_get_current_app_md()->uuid)) {
+  if (!prv_worker_is_current_apps(&worker_uuid)) {
     return APP_WORKER_RESULT_DIFFERENT_APP;
   }
 

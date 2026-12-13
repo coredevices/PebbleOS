@@ -9,6 +9,7 @@
 #include <pebble/core/events.h>
 #include <pebble/process_management/app_install_types.h>
 #include <pebble/process_management/app_manager.h>
+#include <pebble/process_management/process_manager.h>
 #include <pebble/services/app_session.h>
 
 #define APP_SESSION_CAPABILITIES_CACHE_FILENAME "/app_comm"
@@ -39,7 +40,10 @@ static void prv_close_and_unlock(struct pbl_settings_file *settings_file) {
 bool app_session_has_capability(enum pbl_pp_capability capability) {
   struct pbl_pp_session *app_session = app_session_get_current();
 
-  const Uuid app_uuid = app_manager_get_current_app_md()->uuid;
+  Uuid app_uuid;
+  if (!process_manager_get_uuid(PebbleTask_App, &app_uuid)) {
+    return false;
+  }
 
   struct pbl_settings_file settings_file;
   bool file_open = prv_open_locked(&settings_file) == 0;

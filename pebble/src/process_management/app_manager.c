@@ -687,9 +687,8 @@ static bool prv_app_switch(bool gracefully) {
     prv_handle_watchface_start(s_app_task_context.install_id, false);
 
     // The failed start left the md in the task context, which the next start overwrites
-    app_install_release_md(s_next_app.md);
+    process_manager_release_md(PebbleTask_App);
     s_next_app.md = nullptr;
-    s_app_task_context.app_md = nullptr;
 
     prv_app_start(system_app_state_machine_system_start(), nullptr, APP_LAUNCH_SYSTEM);
   }
