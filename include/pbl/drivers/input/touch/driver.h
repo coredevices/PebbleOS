@@ -106,7 +106,8 @@ void pbl_touch_unlock(const struct pbl_touch *touch);
 /**
  * @brief Report a sample.
  *
- * Called by the driver from thread context without the device lock held.
+ * Called by the driver from thread context without the device lock held. Samples reported while
+ * the touchscreen is disabled are dropped.
  *
  * @param touch Touchscreen.
  * @param down Whether there is a touch contact.

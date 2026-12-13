@@ -118,6 +118,7 @@ PBL_TEST(touch_class, not_ready) {
 PBL_TEST(touch_class, report) {
   struct pbl_touch_sample sample;
 
+  pbl_test_assert_eq(pbl_touch_enable(&s_plain), 0);
   pbl_touch_report(&s_plain, true, 10, 20);
 
   pbl_test_assert_eq(s_num_events, 3);
@@ -129,6 +130,18 @@ PBL_TEST(touch_class, report) {
   pbl_test_assert(sample.down);
   pbl_test_assert_eq(sample.x, 10);
   pbl_test_assert_eq(sample.y, 20);
+
+  pbl_test_assert_eq(pbl_touch_disable(&s_plain), 0);
+}
+
+PBL_TEST(touch_class, disabled_drops_samples) {
+  struct pbl_touch_sample sample;
+
+  pbl_touch_report(&s_plain, true, 10, 20);
+
+  pbl_test_assert_eq(s_num_events, 0);
+  pbl_touch_get_last(&s_plain, &sample);
+  pbl_test_assert(!sample.down);
 }
 
 PBL_TEST(touch_class, report_gesture) {
@@ -141,21 +154,27 @@ PBL_TEST(touch_class, report_gesture) {
 }
 
 PBL_TEST(touch_class, inverted) {
+  pbl_test_assert_eq(pbl_touch_enable(&s_inverted), 0);
   pbl_touch_report(&s_inverted, true, 10, 20);
+  pbl_test_assert_eq(pbl_touch_disable(&s_inverted), 0);
 
   prv_assert_event(1, PBL_INPUT_EV_ABS, PBL_INPUT_ABS_X, 189, false);
   prv_assert_event(2, PBL_INPUT_EV_ABS, PBL_INPUT_ABS_Y, 207, true);
 }
 
 PBL_TEST(touch_class, inverted_out_of_range) {
+  pbl_test_assert_eq(pbl_touch_enable(&s_inverted), 0);
   pbl_touch_report(&s_inverted, true, 300, 228);
+  pbl_test_assert_eq(pbl_touch_disable(&s_inverted), 0);
 
   prv_assert_event(1, PBL_INPUT_EV_ABS, PBL_INPUT_ABS_X, 0, false);
   prv_assert_event(2, PBL_INPUT_EV_ABS, PBL_INPUT_ABS_Y, 0, true);
 }
 
 PBL_TEST(touch_class, swapped_after_inversion) {
+  pbl_test_assert_eq(pbl_touch_enable(&s_swapped), 0);
   pbl_touch_report(&s_swapped, true, 10, 20);
+  pbl_test_assert_eq(pbl_touch_disable(&s_swapped), 0);
 
   prv_assert_event(1, PBL_INPUT_EV_ABS, PBL_INPUT_ABS_X, 20, false);
   prv_assert_event(2, PBL_INPUT_EV_ABS, PBL_INPUT_ABS_Y, 217, true);
