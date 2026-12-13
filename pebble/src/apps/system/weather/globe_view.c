@@ -27,7 +27,7 @@
 #include <pebble/graphics/animation/gdraw_command_transforms.h>
 #include <pebble/graphics/animation/interpolate.h>
 #include <pebble/graphics/draw/gdraw_command_private.h> // the art is rescaled command by command
-#include <pebble/graphics/ui/app_window_stack.h>
+#include <pebble/ui/app_window_stack.h>
 #include <uzlib.h>
 
 #define GLOBE_FRAME_INTERVAL_MS     35 // ~28.6 FPS, matching Pebble's shredder PDC cadence

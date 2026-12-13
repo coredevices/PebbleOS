@@ -11,7 +11,6 @@
 #include <pebble/graphics/ui/status_bar_layer.h>
 #include <pebble/graphics/ui/window.h>
 #include <pebble/graphics/ui/window_stack.h>
-#include <pebble/process_state/app_state/app_state.h>
 #include <pebble/shell/system_theme.h>
 
 static const int IN_OUT_ANIMATION_DURATION = 200;
@@ -423,8 +422,4 @@ ActionMenu *action_menu_open(WindowStack *window_stack, ActionMenuConfig *config
   prv_action_window_push(window_stack, &data->action_menu, true /* animated */);
 
   return &data->action_menu;
-}
-
-ActionMenu *app_action_menu_open(ActionMenuConfig *config) {
-  return action_menu_open(app_state_get_window_stack(), config);
 }

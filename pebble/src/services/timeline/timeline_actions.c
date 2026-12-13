@@ -23,7 +23,6 @@
 #include <pebble/graphics/ui/action_menu_hierarchy.h>
 #include <pebble/graphics/ui/action_menu_window_private.h>
 #include <pebble/graphics/ui/window.h>
-#include <pebble/graphics/ui/window_manager.h>
 #include <pebble/popups/notifications/notification_window.h>
 #include <pebble/process_state/app_state/app_state.h>
 #include <pebble/services/blob_db/reminder_db.h>
@@ -48,6 +47,7 @@
 #include <pebble/ui/preferred_durations.h>
 #include <pebble/ui/progress_window.h>
 #include <pebble/ui/system_ui.h>
+#include <pebble/ui/window_manager.h>
 
 PBL_LOG_MODULE_DECLARE(service_timeline, CONFIG_SERVICE_TIMELINE_LOG_LEVEL);
 

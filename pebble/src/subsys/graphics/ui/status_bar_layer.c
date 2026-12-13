@@ -18,7 +18,7 @@
 #include <pebble/graphics/ui/metrics.h>
 #include <pebble/graphics/ui/status_bar_layer.h>
 #include <pebble/graphics/ui/window_stack.h>
-#include <pebble/process_state/app_state/app_state.h>
+#include <pebble/graphics/ui/window_stack_private.h>
 #include <pebble/services/clock.h>
 #include <pebble/shell/system_theme.h>
 #include <pebble/syscall/syscall.h>
@@ -168,8 +168,10 @@ static void prv_status_bar_layer_render(Layer *layer, GContext *ctx) {
   // This is a first step towards a general purpose system for static status bars.
 
   const int16_t stored_drawing_box_x = ctx->draw_state.drawing_box.origin.x;
-  if (window_stack_is_animating_with_fixed_status_bar(app_state_get_window_stack())) {
-    ctx->draw_state.drawing_box.origin.x -= status_bar_layer->layer.window->layer.frame.origin.x;
+  Window *window = status_bar_layer->layer.window;
+  if (window && window->parent_window_stack &&
+      window_stack_is_animating_with_fixed_status_bar(window->parent_window_stack)) {
+    ctx->draw_state.drawing_box.origin.x -= window->layer.frame.origin.x;
   }
 
   prv_render(ctx, &status_bar_layer->layer.bounds, &status_bar_layer->config, status_bar_layer);

@@ -11,13 +11,13 @@
 #include <pebble/applib/app_malloc.h>
 #include <pebble/applib/app_watch_info.h>
 #include <pebble/applib/graphics/graphics.h>
-#include <pebble/graphics/ui/app_window_stack.h>
 #include <pebble/graphics/ui/path_layer.h>
 #include <pebble/graphics/ui/text_layer.h>
 #include <pebble/graphics/ui/window.h>
 #include <pebble/mfg/mfg_info.h>
 #include <pebble/process_management/pebble_process_md.h>
 #include <pebble/process_state/app_state/app_state.h>
+#include <pebble/ui/app_window_stack.h>
 
 #ifdef CONFIG_BOARD_ASTERIX
 const char *const s_model = "P2D";

@@ -5,9 +5,9 @@
 #include <pebble/applib/app_malloc.h>
 #include <pebble/applib/app_timer.h>
 #include <pebble/core/event_loop.h>
-#include <pebble/graphics/ui/app_window_stack.h>
 #include <pebble/graphics/ui/layer.h>
 #include <pebble/graphics/ui/window_private.h>
+#include <pebble/ui/app_window_stack.h>
 #include <pebble/ui/kino/layer.h>
 #include <pebble/ui/ui.h>
 #include <resource/resource_ids.auto.h>

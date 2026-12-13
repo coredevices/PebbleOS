@@ -7,11 +7,11 @@
 #include <applib/applib_malloc.auto.h>
 #include <pebble/graphics/display.h>
 #include <pebble/graphics/fonts/fonts.h>
-#include <pebble/graphics/ui/app_window_stack.h>
 #include <pebble/graphics/ui/window_private.h>
 #include <pebble/graphics/ui/window_stack.h>
 #include <pebble/services/compositor/compositor_transitions.h>
 #include <pebble/services/timeline/timeline_resources.h>
+#include <pebble/ui/app_window_stack.h>
 #include <pebble/ui/progress_window.h>
 
 #define SCROLL_OUT_MS         250

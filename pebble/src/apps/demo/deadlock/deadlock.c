@@ -6,9 +6,9 @@
 #include <pbl/logging/logging.h>
 
 #include <pebble/applib/app.h>
-#include <pebble/graphics/ui/app_window_stack.h>
 #include <pebble/graphics/ui/window.h>
 #include <pebble/syscall/syscall.h>
+#include <pebble/ui/app_window_stack.h>
 #include <profile_mutexes.h>
 
 static Window *window;

@@ -13,9 +13,9 @@
 #include <pebble/applib/graphics/graphics.h>
 #include <pebble/applib/graphics/gtypes.h>
 #include <pebble/applib/pbl_std/pbl_std.h>
-#include <pebble/graphics/ui/app_window_stack.h>
 #include <pebble/graphics/ui/window.h>
 #include <pebble/process_state/app_state/app_state.h>
+#include <pebble/ui/app_window_stack.h>
 
 #define STEP_ROTATION_ANGLE (TRIG_MAX_ANGLE / 360) // 1 degree
 #define MIN_OPS             0

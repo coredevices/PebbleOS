@@ -7,9 +7,9 @@
 #include <pebble/applib/app.h>
 #include <pebble/applib/app_malloc.h>
 #include <pebble/core/event_loop.h>
-#include <pebble/graphics/ui/app_window_stack.h>
 #include <pebble/process_management/process_manager.h>
 #include <pebble/process_state/app_state/app_state.h>
+#include <pebble/ui/app_window_stack.h>
 #include <pebble/ui/ui.h>
 
 // This demo app tests that MPU reconfiguration whilst context switching preserves the coherency of

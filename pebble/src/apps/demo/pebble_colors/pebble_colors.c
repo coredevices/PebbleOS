@@ -12,10 +12,10 @@
 #include <pebble/applib/graphics/graphics.h>
 #include <pebble/applib/graphics/gtypes.h>
 #include <pebble/graphics/text/text.h>
-#include <pebble/graphics/ui/app_window_stack.h>
 #include <pebble/graphics/ui/text_layer.h>
 #include <pebble/graphics/ui/window.h>
 #include <pebble/process_state/app_state/app_state.h>
+#include <pebble/ui/app_window_stack.h>
 
 #define ALPHA_0   0x00
 #define ALPHA_33  0x40

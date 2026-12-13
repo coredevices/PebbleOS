@@ -17,6 +17,7 @@
 #include <pebble/graphics/animation/property_animation_private.h>
 #include <pebble/graphics/draw/gtransform.h>
 #include <pebble/graphics/ui/layer.h>
+#include <pebble/services/animation_service.h>
 
 ///////////////////////////////////////////////////////////
 // Stubs
@@ -465,7 +466,7 @@ PBL_TEST_SETUP(animation) {
   fake_rtc_init(1024 * 200 /*ticks */, 200 /*seconds */);
 
   AnimationState *state = system_applib_get_animation_state();
-  animation_private_state_init(state);
+  animation_private_state_init(state, pebble_task_get_current() * ANIMATION_HANDLES_PER_TASK);
 
   // Insure that at least some time elapsed after init so that state->last_frame_time is
   // in the past.

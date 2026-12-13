@@ -11,13 +11,13 @@
 #include <pebble/core/event_loop.h>
 #include <pebble/graphics/fonts/fonts.h>
 #include <pebble/graphics/text/text.h>
-#include <pebble/graphics/ui/app_window_stack.h>
 #include <pebble/graphics/ui/window_private.h>
 #include <pebble/process_management/pebble_process_md.h>
 #include <pebble/process_state/app_state/app_state.h>
 #include <pebble/services/runlevel.h>
 #include <pebble/system/panic.h>
 #include <pebble/system/reboot_reason.h>
+#include <pebble/ui/app_window_stack.h>
 
 static const uint8_t sad_watch[] = {
   0x04, 0x00, 0x00, 0x10, 0x00, 0x00, 0x00, 0x00, 0x20, 0x00, 0x20, 0x00,

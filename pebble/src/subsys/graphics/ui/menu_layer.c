@@ -19,8 +19,9 @@
 #include <pebble/graphics/ui/menu_layer.h>
 #include <pebble/graphics/ui/menu_layer_private.h>
 #include <pebble/applib/ui/vibes_private.h>
-#include <pebble/applib/ui/window.h>
+#include <pebble/graphics/ui/window.h>
 #include <pebble/graphics/animation/timing.h>
+#include <pebble/graphics/ui/window_manager.h>
 #include <pebble/process_management/process_manager.h>
 #include <pebble/shell/prefs_syscalls.h>
 #include <pebble/shell/system_theme.h>
@@ -35,7 +36,6 @@
 #include <pebble/graphics/ui/recognizer/swipe.h>
 #include <pebble/graphics/ui/recognizer/tap.h>
 #include <pebble/graphics/ui/recognizer/touch_nav.h>
-#include <pebble/services/touch/touch_nav_service.h>
 #include <pebble/syscall/syscall.h>
 
 static void prv_menu_touch_nav_register(MenuLayer *menu_layer);
@@ -1836,7 +1836,7 @@ static_assert(sizeof(((MenuLayer *)0)->touch_nav_node) == sizeof(TouchNavWidgetN
               "MenuLayer touch_nav_node must match TouchNavWidgetNode layout");
 
 bool menu_layer_touch_is_gesture_target(const MenuLayer *menu_layer) {
-  const TouchNavState *state = touch_nav_get_current_state();
+  const TouchNavState *state = window_manager_get_touch_nav_state();
   return state && state->latched_target && state->latched_target->widget == menu_layer;
 }
 
@@ -2630,7 +2630,7 @@ void menu_layer_touch_handle_tap(MenuLayer *menu_layer, GPoint point_on_screen) 
 // Emit BACK through the bridge ops, mirroring the Tier-2 bridge: pop the window when it has no back
 // handler, otherwise synthesize the button. Guarded against a mid-transition drop.
 static void prv_menu_touch_emit_back(void) {
-  const TouchNavState *state = touch_nav_get_current_state();
+  const TouchNavState *state = window_manager_get_touch_nav_state();
   if (!state || !state->ops) {
     return;
   }
@@ -2739,7 +2739,7 @@ static void prv_menu_touch_nav_register(MenuLayer *menu_layer) {
   if (graphics_app_is_legacy2()) {
     return;
   }
-  TouchNavState *state = touch_nav_get_current_state();
+  TouchNavState *state = window_manager_get_touch_nav_state();
   if (!state || !state->manager) {
     return;
   }
@@ -2754,7 +2754,7 @@ static void prv_menu_touch_nav_register(MenuLayer *menu_layer) {
 }
 
 static void prv_menu_touch_nav_deregister(MenuLayer *menu_layer) {
-  TouchNavState *state = touch_nav_get_current_state();
+  TouchNavState *state = window_manager_get_touch_nav_state();
   if (!state) {
     return;
   }

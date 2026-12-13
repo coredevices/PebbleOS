@@ -9,7 +9,6 @@ pbl_library_sources(
   action_menu_theme.c
   action_menu_window.c
   app_window_click_glue.c
-  app_window_stack.c
   bitmap_layer.c
   click.c
   content_indicator.c
@@ -37,7 +36,6 @@ pbl_library_sources(
   text_layer.c
   text_layer_flow.c
   window.c
-  window_manager.c
   window_stack.c
   window_stack_animation.c
   window_stack_animation_rect.c

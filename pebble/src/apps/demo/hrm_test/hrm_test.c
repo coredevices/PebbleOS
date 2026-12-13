@@ -17,7 +17,6 @@
 #include <pebble/applib/persist.h>
 #include <pebble/applib/ui/vibes.h>
 #include <pebble/apps/system_app_ids.h>
-#include <pebble/graphics/ui/app_window_stack.h>
 #include <pebble/graphics/ui/simple_menu_layer.h>
 #include <pebble/graphics/ui/text_layer.h>
 #include <pebble/graphics/ui/window.h>
@@ -27,6 +26,7 @@
 #include <pebble/services/hrm/hrm_manager.h>
 #include <pebble/services/hrm/hrm_manager_private.h>
 #include <pebble/system/version.h>
+#include <pebble/ui/app_window_stack.h>
 
 #define MAX_METRICS 8
 #define NO_VALUE    0xFFFFU

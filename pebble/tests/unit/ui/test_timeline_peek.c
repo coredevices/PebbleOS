@@ -15,11 +15,11 @@
 #include <pebble/applib/graphics/graphics.h>
 #include <pebble/graphics/draw/bitblt.h>
 #include <pebble/graphics/draw/raw_image.h>
-#include <pebble/graphics/ui/app_window_stack.h>
 #include <pebble/graphics/ui/text_layer.h>
 #include <pebble/graphics/ui/window_private.h>
 #include <pebble/resource/resource.h>
 #include <pebble/services/timeline/timeline_resources.h>
+#include <pebble/ui/app_window_stack.h>
 #include <popups/timeline/peek.h>
 #include <resource/resource_ids.auto.h>
 

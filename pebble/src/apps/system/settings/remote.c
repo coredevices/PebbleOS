@@ -11,6 +11,7 @@
 #include <pbl/logging/logging.h>
 
 #include <pebble/applib/app_malloc.h>
+#include <pebble/applib/ui/action_menu_window.h>
 #include <pebble/graphics/ui/action_menu_window_private.h>
 #include <pebble/graphics/ui/text_layer.h>
 #include <pebble/ui/dialogs/dialog.h>

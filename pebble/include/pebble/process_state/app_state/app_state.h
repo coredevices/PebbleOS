@@ -29,6 +29,7 @@
 #include <pebble/applib/ui/speaker.h>
 #include <pebble/applib/unobstructed_area_service_private.h>
 #include <pebble/graphics/animation/private.h>
+#include <pebble/graphics/state.h>
 #include <pebble/graphics/text/render.h>
 #include <pebble/graphics/ui/click_internal.h>
 #include <pebble/graphics/ui/content_indicator_private.h>
@@ -52,11 +53,6 @@ typedef struct AppFocusState {
   EventServiceInfo will_focus_info;
   EventServiceInfo did_focus_info;
 } AppFocusState;
-
-typedef struct TextRenderState {
-  SpecialCodepointHandlerCb special_codepoint_handler_cb;
-  void *special_codepoint_handler_context;
-} TextRenderState;
 
 typedef struct AppStateInitParams {
   ProcessAppSDKType sdk_type;
@@ -86,6 +82,8 @@ AppInbox **app_state_get_app_message_inbox(void);
 EventServiceInfo *app_state_get_app_outbox_subscription_info(void);
 
 ApplibInternalEventsInfo *app_state_get_applib_internal_events_info(void);
+
+GraphicsState *app_state_get_graphics_state(void);
 
 AnimationState *app_state_get_animation_state(void);
 
@@ -177,8 +175,6 @@ AppGlance *app_state_get_glance(void);
 struct Layer;
 typedef struct Layer Layer;
 
-Layer **app_state_get_layer_tree_stack(void);
-
 WakeupHandler app_state_get_wakeup_handler(void);
 void app_state_set_wakeup_handler(WakeupHandler handler);
 
@@ -199,11 +195,6 @@ struct pbl_tm *app_state_get_localtime_tm(void);
 char *app_state_get_localtime_zone(void);
 
 void *app_state_get_rand_ptr(void);
-
-TextRenderState *app_state_get_text_render_state(void);
-
-bool app_state_get_text_perimeter_debugging_enabled(void);
-void app_state_set_text_perimeter_debugging_enabled(bool enabled);
 
 TimelineItemActionSource app_state_get_current_timeline_item_action_source(void);
 void app_state_set_current_timeline_item_action_source(TimelineItemActionSource current_source);

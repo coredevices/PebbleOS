@@ -8,9 +8,9 @@
 #include <pebble/graphics/ui/recognizer/manager.h>
 #include <pebble/graphics/ui/recognizer/recognizer.h>
 #include <pebble/graphics/ui/window.h>
-#include <pebble/graphics/ui/window_manager.h>
 #include <pebble/graphics/ui/window_private.h>
 #include <pebble/shell/system_theme.h>
+#include <pebble/ui/window_manager.h>
 #include <subsys/graphics/ui/recognizer/recognizer.h>
 
 // Stubs

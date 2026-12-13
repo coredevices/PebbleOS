@@ -11,7 +11,6 @@
 #include <pebble/apps/system/timeline/timeline.h>
 #include <pebble/apps/system_app_ids.h>
 #include <pebble/graphics/text/perimeter.h>
-#include <pebble/graphics/ui/app_window_stack.h>
 #include <pebble/graphics/ui/text_layer.h>
 #include <pebble/graphics/ui/window_private.h>
 #include <pebble/process_management/app_install_manager.h>
@@ -20,6 +19,7 @@
 #include <pebble/services/clock.h>
 #include <pebble/shell/sdk/shell_sdk.h>
 #include <pebble/shell/sdk/watchface.h>
+#include <pebble/ui/app_window_stack.h>
 
 typedef struct SdkAppData {
   Window window;

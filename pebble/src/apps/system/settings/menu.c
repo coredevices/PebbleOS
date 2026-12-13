@@ -17,7 +17,7 @@
 
 #include <pebble/apps/system/settings/menu.h>
 #include <pebble/apps/system/settings/quick_launch.h>
-#include <pebble/graphics/ui/app_window_stack.h>
+#include <pebble/ui/app_window_stack.h>
 
 static const SettingsModuleGetMetadata s_submodule_registry[] = {
   [SettingsMenuItemBluetooth] = settings_bluetooth_get_info,

@@ -8,7 +8,6 @@
 #include <pebble/applib/app.h>
 #include <pebble/applib/app_malloc.h>
 #include <pebble/applib/ui/status_bar_layer.h>
-#include <pebble/graphics/ui/app_window_stack.h>
 #include <pebble/graphics/ui/menu_layer.h>
 #include <pebble/graphics/ui/window.h>
 #include <pebble/process_management/app_manager.h>
@@ -18,6 +17,7 @@
 #include <pebble/shell/normal/watchface.h>
 #include <pebble/shell/prefs.h>
 #include <pebble/shell/system_theme.h>
+#include <pebble/ui/app_window_stack.h>
 #include <pebble/ui/dialogs/simple_dialog.h>
 #include <resource/resource_ids.auto.h>
 

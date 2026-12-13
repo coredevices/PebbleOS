@@ -25,10 +25,10 @@
 #include <pebble/graphics/draw/gdraw_command_list.h>
 #include <pebble/graphics/draw/gpath.h> // octagonal animated-sun body (matches static PDC)
 #include <pebble/graphics/ui/action_bar_layer_private.h>
-#include <pebble/graphics/ui/app_window_stack.h>
 #include <pebble/graphics/ui/status_bar_layer.h> // status-bar height/offset constants (top time)
 #include <pebble/services/clock.h> // clock_copy_time_string — notification-style top time
 #include <pebble/services/time.h>
+#include <pebble/ui/app_window_stack.h>
 
 // The redesigned animated 5-day forecast — today header (large animated condition icon +
 // current temp / date / phrase), the day fan, and the hi/lo dot graph — renders on the

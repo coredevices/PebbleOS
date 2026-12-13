@@ -81,12 +81,6 @@ ActionMenuLevel *action_menu_get_root_level(ActionMenu *action_menu);
 //! @return the new ActionMenu
 ActionMenu *action_menu_open(WindowStack *window_stack, ActionMenuConfig *config);
 
-//! Open a new ActionMenu.
-//! The ActionMenu acts much like a window. It fills the whole screen and handles clicks.
-//! @param config the configuration info for this new ActionMenu
-//! @return the new ActionMenu
-ActionMenu *app_action_menu_open(ActionMenuConfig *config);
-
 //! @internal
 //! Render the ActionMenu at the given content size instead of the system Text Size setting.
 //! @param action_menu the ActionMenu

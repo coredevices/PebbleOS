@@ -5,7 +5,7 @@
 #include <pbl/util/math.h>
 
 #include <pebble/applib/app_timer.h>
-#include <pebble/core/pebble_tasks.h>
+#include <pebble/graphics/state.h>
 #include <pebble/graphics/ui/menu_text_scroll.h>
 #include <pebble/syscall/syscall.h>
 
@@ -16,21 +16,8 @@
 //! render must not end the scroll early.
 #define STALL_MS 300
 
-typedef struct {
-  //! Content layer of the menu being scrolled, and the row in it
-  const Layer *layer;
-  int16_t row_y;
-  int16_t overflow;
-  AppTimer *timer;
-  uint32_t start_ms;
-  uint32_t last_draw_ms;
-} MenuTextScroll;
-
-// Only the app and kernel tasks draw menus. Third-party apps fault on access to kernel memory.
-static MenuTextScroll s_scrolls[2];
-
 static MenuTextScroll *prv_get_scroll(void) {
-  return &s_scrolls[(pebble_task_get_current() == PebbleTask_App) ? 0 : 1];
+  return &graphics_get_state()->menu_text_scroll;
 }
 
 static uint32_t prv_now_ms(void) {

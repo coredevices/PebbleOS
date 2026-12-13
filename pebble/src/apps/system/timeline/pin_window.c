@@ -6,9 +6,9 @@
 
 #include <pebble/applib/ui/status_bar_layer.h>
 #include <pebble/apps/system/timeline/pin_window.h>
-#include <pebble/graphics/ui/app_window_stack.h>
 #include <pebble/services/time.h>
 #include <pebble/ui/action_button.h>
+#include <pebble/ui/app_window_stack.h>
 #include <pebble/ui/modals/modal_manager.h>
 #include <pebble/ui/ui.h>
 

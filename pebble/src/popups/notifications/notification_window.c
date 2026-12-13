@@ -23,9 +23,7 @@
 #include <pebble/apps/system/timeline/peek_layer.h>
 #include <pebble/core/event_loop.h>
 #include <pebble/graphics/ui/action_menu_window.h>
-#include <pebble/graphics/ui/app_window_stack.h>
 #include <pebble/graphics/ui/window.h>
-#include <pebble/graphics/ui/window_manager.h>
 #include <pebble/graphics/ui/window_private.h>
 #include <pebble/graphics/ui/window_stack.h>
 #include <pebble/popups/notifications/notification_window.h>
@@ -61,12 +59,14 @@
 #include <pebble/services/vibes/vibe_score.h>
 #include <pebble/shell/system_theme.h>
 #include <pebble/ui/action_button.h>
+#include <pebble/ui/app_window_stack.h>
 #include <pebble/ui/dialogs/dialog.h>
 #include <pebble/ui/dialogs/expandable_dialog.h>
 #include <pebble/ui/dialogs/simple_dialog.h>
 #include <pebble/ui/modals/modal_manager.h>
 #include <pebble/ui/preferred_durations.h>
 #include <pebble/ui/ui.h>
+#include <pebble/ui/window_manager.h>
 #include <resource/resource_ids.auto.h>
 
 PBL_LOG_MODULE_DECLARE(service_alerts, CONFIG_SERVICE_ALERTS_LOG_LEVEL);

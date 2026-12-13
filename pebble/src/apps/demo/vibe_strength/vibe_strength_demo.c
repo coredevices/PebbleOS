@@ -6,10 +6,10 @@
 #include <pbl/drivers/haptics.h>
 
 #include <pebble/applib/app.h>
-#include <pebble/graphics/ui/app_window_stack.h>
 #include <pebble/graphics/ui/number_window.h>
 #include <pebble/process_management/pebble_process_md.h>
 #include <pebble/process_state/app_state/app_state.h>
+#include <pebble/ui/app_window_stack.h>
 
 static void selected_pwm_percentage(NumberWindow *nw, void *ctx) {
   static bool on = true;

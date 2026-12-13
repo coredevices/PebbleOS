@@ -10,9 +10,9 @@
 #include <pebble/applib/app_malloc.h>
 #include <pebble/applib/app_timer.h>
 #include <pebble/graphics/fonts/fonts.h>
-#include <pebble/graphics/ui/app_window_stack.h>
 #include <pebble/graphics/ui/text_layer.h>
 #include <pebble/process_state/app_state/app_state.h>
+#include <pebble/ui/app_window_stack.h>
 #include <pebble/ui/progress_layer.h>
 #include <pebble/ui/ui.h>
 

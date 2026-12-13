@@ -2,6 +2,7 @@
 /* SPDX-License-Identifier: Apache-2.0 */
 
 #include <pbl_test.h>
+#include <pebble/applib/ui/layer.h>
 #include <pebble/applib/unobstructed_area_service_private.h>
 #include <pebble_asserts.h>
 

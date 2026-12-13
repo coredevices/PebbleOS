@@ -11,7 +11,19 @@
 #include <pebble/graphics/ui/layer.h>
 
 //! Horizontal scrolling of overlong single line text in the highlighted cell of system menus.
-//! There is one scroll per task, following whichever highlighted cell is being drawn.
+//! There is one scroll per process, following whichever highlighted cell is being drawn.
+
+struct AppTimer;
+
+typedef struct MenuTextScroll {
+  //! Content layer of the menu being scrolled, and the row in it
+  const Layer *layer;
+  int16_t row_y;
+  int16_t overflow;
+  struct AppTimer *timer;
+  uint32_t start_ms;
+  uint32_t last_draw_ms;
+} MenuTextScroll;
 
 //! @return Whether menus drawn by the calling process may scroll their text. Third-party apps keep
 //! ellipsized text.

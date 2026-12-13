@@ -3,6 +3,7 @@
 
 #include <pbl/kernel/compiler.h>
 
+#include <pebble/applib/ui/action_menu_window.h>
 #include <pebble/graphics/ui/action_menu_hierarchy.h>
 #include <pebble/graphics/ui/action_menu_window.h>
 

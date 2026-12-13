@@ -14,7 +14,8 @@
 #include <pebble/graphics/draw/gtypes.h>
 #include <pebble/graphics/ui/content_indicator_private.h>
 #include <pebble/graphics/ui/scroll_layer.h>
-#include <pebble/applib/ui/window.h>
+#include <pebble/graphics/ui/window.h>
+#include <pebble/graphics/ui/window_manager.h>
 #include <pebble/process_management/app_manager.h>
 
 #ifdef CONFIG_TOUCH
@@ -24,7 +25,6 @@
 #include <pebble/graphics/ui/recognizer/manager.h>
 #include <pebble/graphics/ui/recognizer/swipe.h>
 #include <pebble/graphics/ui/recognizer/touch_nav.h>
-#include <pebble/services/touch/touch_nav_service.h>
 #endif
 
 PBL_T_STATIC bool prv_scroll_layer_is_paging_enabled(ScrollLayer *scroll_layer) {
@@ -119,7 +119,7 @@ static_assert(sizeof(((ScrollLayer *)0)->touch_nav_node) == sizeof(TouchNavWidge
               "ScrollLayer touch_nav_node must match TouchNavWidgetNode layout");
 
 bool scroll_layer_touch_is_gesture_target(const ScrollLayer *scroll_layer) {
-  const TouchNavState *state = touch_nav_get_current_state();
+  const TouchNavState *state = window_manager_get_touch_nav_state();
   return state && state->latched_target && state->latched_target->widget == scroll_layer;
 }
 
@@ -222,7 +222,7 @@ void scroll_layer_touch_handle_swipe(ScrollLayer *scroll_layer, SwipeDirection d
   (void)scroll_layer;
   // Horizontal swipe navigation, mirroring the Tier-2 bridge and MenuLayer: right = BACK (pop the
   // top window when it has no back handler), left = SELECT. Guarded against a mid-transition drop.
-  const TouchNavState *state = touch_nav_get_current_state();
+  const TouchNavState *state = window_manager_get_touch_nav_state();
   if (!state || !state->ops) {
     return;
   }
@@ -329,7 +329,7 @@ static const TouchNavWidgetOps s_scroll_touch_nav_ops = {
 };
 
 static void prv_scroll_touch_nav_register(ScrollLayer *scroll_layer) {
-  TouchNavState *state = touch_nav_get_current_state();
+  TouchNavState *state = window_manager_get_touch_nav_state();
   if (!state || !state->manager) {
     return;
   }
@@ -343,7 +343,7 @@ static void prv_scroll_touch_nav_register(ScrollLayer *scroll_layer) {
 }
 
 void scroll_layer_touch_nav_deregister(ScrollLayer *scroll_layer) {
-  TouchNavState *state = touch_nav_get_current_state();
+  TouchNavState *state = window_manager_get_touch_nav_state();
   if (!state) {
     return;
   }

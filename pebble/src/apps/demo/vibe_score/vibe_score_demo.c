@@ -6,11 +6,11 @@
 #include <pbl/util/size.h>
 
 #include <pebble/applib/app.h>
-#include <pebble/graphics/ui/app_window_stack.h>
 #include <pebble/graphics/ui/number_window.h>
 #include <pebble/process_management/pebble_process_md.h>
 #include <pebble/process_state/app_state/app_state.h>
 #include <pebble/services/vibes/vibe_score.h>
+#include <pebble/ui/app_window_stack.h>
 #include <resource/resource_ids.auto.h>
 
 static uint32_t s_vibe_score_resources[] = {

@@ -5,12 +5,14 @@
 
 #include <pebble/core/pebble_tasks.h>
 #include <pebble/graphics/ui/app_window_click_glue.h>
-#include <pebble/graphics/ui/app_window_stack.h>
 #include <pebble/graphics/ui/window.h>
-#include <pebble/graphics/ui/window_manager.h>
 #include <pebble/graphics/ui/window_stack_private.h>
 #include <pebble/process_state/app_state/app_state.h>
+#include <pebble/services/compositor/compositor.h>
+#include <pebble/syscall/syscall.h>
+#include <pebble/ui/app_window_stack.h>
 #include <pebble/ui/modals/modal_manager.h>
+#include <pebble/ui/window_manager.h>
 
 typedef bool (*ModalWindowPredicate)(Window *window);
 
@@ -56,4 +58,40 @@ ClickManager *window_manager_get_window_click_manager(Window *window) {
     return app_state_get_click_manager();
   }
   return modal_manager_get_click_manager();
+}
+
+RecognizerManager *window_manager_get_window_recognizer_manager(Window *window) {
+#ifdef CONFIG_TOUCH
+  if (window_manager_is_app_window(window)) {
+    return app_state_get_recognizer_manager();
+  }
+  return modal_manager_get_recognizer_manager();
+#else
+  return nullptr;
+#endif
+}
+
+struct TouchNavState *window_manager_get_touch_nav_state(void) {
+#ifdef CONFIG_TOUCH
+  if (pebble_task_get_current() == PebbleTask_App) {
+    return app_state_get_touch_nav_state();
+  }
+  return modal_manager_get_touch_nav_state();
+#else
+  return nullptr;
+#endif
+}
+
+void window_manager_window_will_push(Window *window) {
+  // Legacy2 watchfaces assume their windows are fullscreen before being pushed, while others only
+  // become so once pushed
+  if (window_manager_is_app_window(window) && sys_app_is_watchface()) {
+    window_set_fullscreen(window, true);
+  }
+}
+
+void window_manager_window_removed_in_transition(Window *window) {
+  if (!window_manager_is_app_window(window)) {
+    compositor_transition_cancel();
+  }
 }

@@ -7,12 +7,12 @@
 
 #include <pebble/applib/app.h>
 #include <pebble/core/events.h>
-#include <pebble/graphics/ui/app_window_stack.h>
 #include <pebble/graphics/ui/layer.h>
 #include <pebble/graphics/ui/window_private.h>
 #include <pebble/graphics/ui/window_stack.h>
 #include <pebble/process_state/app_state/app_state.h>
 #include <pebble/syscall/syscall.h>
+#include <pebble/ui/app_window_stack.h>
 
 PBL_PROFILER_NODE_DEFINE(render_app);
 

@@ -8,13 +8,13 @@
 #include <pebble/applib/app_launch_button.h>
 #include <pebble/applib/app_launch_reason.h>
 #include <pebble/applib/ui/vibes.h>
-#include <pebble/graphics/ui/window_manager.h>
 #include <pebble/process_state/app_state/app_state.h>
 #include <pebble/ui/action_toggle.h>
 #include <pebble/ui/dialogs/actionable_dialog.h>
 #include <pebble/ui/dialogs/dialog.h>
 #include <pebble/ui/dialogs/simple_dialog.h>
 #include <pebble/ui/modals/modal_manager.h>
+#include <pebble/ui/window_manager.h>
 #include <resource/resource_ids.auto.h>
 
 typedef struct ActionToggleDialogConfig {

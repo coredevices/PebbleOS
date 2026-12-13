@@ -11,7 +11,6 @@
 #include <pebble/applib/app.h>
 #include <pebble/apps/system/timeline/timeline.h>
 #include <pebble/apps/system_app_ids.h>
-#include <pebble/graphics/ui/app_window_stack.h>
 #include <pebble/process_management/app_manager.h>
 #include <pebble/services/activity/activity_insights.h>
 #include <pebble/services/blob_db/pin_db.h>
@@ -21,6 +20,7 @@
 #include <pebble/services/timeline/event.h>
 #include <pebble/services/timeline/health_layout.h>
 #include <pebble/services/timeline/weather_layout.h>
+#include <pebble/ui/app_window_stack.h>
 #include <pebble/ui/option_menu_window.h>
 #include <sys/cdefs.h>
 

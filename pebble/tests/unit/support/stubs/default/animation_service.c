@@ -19,3 +19,11 @@ PBL_WEAK void animation_service_pause(void) {
 
 PBL_WEAK void animation_service_resume(void) {
 }
+
+PBL_WEAK void animation_timer_schedule(uint32_t ms) {
+  animation_service_timer_schedule(ms);
+}
+
+PBL_WEAK void animation_timer_event_received(void) {
+  animation_service_timer_event_received();
+}

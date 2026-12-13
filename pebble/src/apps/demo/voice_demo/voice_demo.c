@@ -10,10 +10,10 @@
 #include <pebble/applib/app_malloc.h>
 #include <pebble/applib/voice/dictation_session.h>
 #include <pebble/graphics/fonts/fonts.h>
-#include <pebble/graphics/ui/app_window_stack.h>
 #include <pebble/graphics/ui/text_layer.h>
 #include <pebble/graphics/ui/window.h>
 #include <pebble/process_state/app_state/app_state.h>
+#include <pebble/ui/app_window_stack.h>
 
 #define TRANSCRIPTION_BUFFER_SIZE 512
 #define MARGIN                    8

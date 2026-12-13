@@ -12,13 +12,13 @@
 #include <pebble/applib/graphics/graphics.h>
 #include <pebble/apps/core/progress_ui.h>
 #include <pebble/core/event_loop.h>
-#include <pebble/graphics/ui/app_window_stack.h>
 #include <pebble/graphics/ui/layer.h>
 #include <pebble/graphics/ui/text_layer.h>
 #include <pebble/graphics/ui/window_private.h>
 #include <pebble/process_management/app_manager.h>
 #include <pebble/process_state/app_state/app_state.h>
 #include <pebble/services/firmware_update.h>
+#include <pebble/ui/app_window_stack.h>
 #include <pebble/ui/dialogs/dialog.h>
 #include <pebble/ui/dialogs/simple_dialog.h>
 #include <pebble/ui/progress_layer.h>

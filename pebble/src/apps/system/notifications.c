@@ -23,7 +23,6 @@
 #include <pebble/apps/system/notifications_history.h>
 #include <pebble/graphics/draw/gdraw_command_list.h>
 #include <pebble/graphics/fonts/fonts.h>
-#include <pebble/graphics/ui/app_window_stack.h>
 #include <pebble/graphics/ui/menu_cell_layer.h>
 #include <pebble/popups/notifications/notification_window.h>
 #include <pebble/process_state/app_state/app_state.h>
@@ -35,6 +34,7 @@
 #include <pebble/services/timeline/notification_layout.h>
 #include <pebble/shell/prefs.h>
 #include <pebble/shell/system_theme.h>
+#include <pebble/ui/app_window_stack.h>
 #include <pebble/ui/dialogs/actionable_dialog.h>
 #include <pebble/ui/dialogs/simple_dialog.h>
 #include <pebble/ui/system_icons.h>

@@ -8,6 +8,7 @@
 #include <pbl/i18n/i18n.h>
 
 #include <pebble/applib/app_malloc.h>
+#include <pebble/applib/ui/action_menu_window.h>
 #include <pebble/graphics/ui/action_menu_window.h>
 #include <pebble/graphics/ui/action_menu_window_private.h>
 #include <pebble/popups/health_tracking_ui.h>

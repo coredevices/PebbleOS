@@ -6,11 +6,11 @@
 #include <pbl/logging/logging.h>
 
 #include <pebble/core/event_loop.h>
-#include <pebble/graphics/ui/app_window_stack.h>
 #include <pebble/graphics/ui/window.h>
 #include <pebble/graphics/ui/window_stack.h>
 #include <pebble/graphics/ui/window_stack_private.h>
 #include <pebble/process_state/app_state/app_state.h>
+#include <pebble/ui/app_window_stack.h>
 
 #ifdef CONFIG_SHELL
 #include <errno.h>

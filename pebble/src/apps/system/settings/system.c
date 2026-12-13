@@ -28,7 +28,6 @@
 #include <pebble/boot/version.h>
 #include <pebble/core/event_loop.h>
 #include <pebble/graphics/fonts/fonts.h>
-#include <pebble/graphics/ui/app_window_stack.h>
 #include <pebble/mfg/mfg_info.h>
 #include <pebble/mfg/mfg_serials.h>
 #include <pebble/process_management/app_manager.h>
@@ -44,6 +43,7 @@
 #include <pebble/syscall/syscall.h>
 #include <pebble/system/die.h>
 #include <pebble/system/version.h>
+#include <pebble/ui/app_window_stack.h>
 #include <pebble/ui/dialogs/actionable_dialog.h>
 #include <pebble/ui/dialogs/confirmation_dialog.h>
 #include <pebble/ui/dialogs/dialog.h>

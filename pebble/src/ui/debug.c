@@ -5,7 +5,7 @@
 
 #include <pbl/shell/shell.h>
 
-#include <pebble/graphics/ui/app_window_stack.h>
+#include <pebble/ui/app_window_stack.h>
 #include <pebble/ui/modals/modal_manager.h>
 #include <pebble/ui/ui.h>
 
