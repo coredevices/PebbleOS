@@ -7,7 +7,9 @@
 
 #include <pebble/applib/fonts/fonts.h>
 
-void system_resource_init(void);
+//! Checks the system resources and loads the fallback font.
+//! @return 0, or -EIO if the fallback font can't be loaded.
+int system_resource_init(void);
 
 bool system_resource_is_valid(void);
 
