@@ -10,6 +10,15 @@
  * @{
  */
 
+struct TouchNavState;
+
+/**
+ * @brief Get the touch navigation state of the current task.
+ *
+ * @return The app's state on the app task, the modals' state on Main, NULL on other tasks.
+ */
+struct TouchNavState *touch_nav_get_current_state(void);
+
 /**
  * @brief Run the touch navigation enable or disable transaction.
  *

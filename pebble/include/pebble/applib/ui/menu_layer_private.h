@@ -93,9 +93,6 @@ void menu_layer_touch_handle_swipe(MenuLayer *menu_layer, SwipeDirection directi
 //! selection synchronously (no animation) so the handover leaves a stable state.
 void menu_layer_touch_handle_cancel(MenuLayer *menu_layer);
 
-//! @internal Test seam: zero the per-task Tier-1 gesture singletons for cross-test isolation.
-void menu_layer_touch_nav_reset_all(void);
-
 //! @internal Test seam: whether \a menu_layer is the current per-task gesture target.
 bool menu_layer_touch_is_gesture_target(const MenuLayer *menu_layer);
 #endif

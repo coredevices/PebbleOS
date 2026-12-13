@@ -22,7 +22,7 @@
 #include <pbl/util/testing.h>
 
 #include <pebble/applib/ui/recognizer/touch_nav.h>
-#include <pebble/core/pebble_tasks.h>
+#include <pebble/services/touch/touch_nav_service.h>
 #endif
 
 // Max pixel scroll for repeating scrolls (button is held)
@@ -840,28 +840,11 @@ bool swap_layer_attempt_layer_swap(SwapLayer *swap_layer, ScrollDirection direct
 // separate from DRAG_THRESHOLD_PX so reaching the edge without over-pulling never swaps.
 #define SWAP_OVERPULL_PX 40
 
-// Provided by the owning shells; forward-declared to avoid pulling the kernel modal header in.
-struct TouchNavState *modal_manager_get_touch_nav_state(void);
-
 static_assert(sizeof(((SwapLayer *)0)->touch_nav_node) == sizeof(TouchNavWidgetNode),
               "SwapLayer touch_nav_node must match TouchNavWidgetNode layout");
 
-static bool prv_is_app_task(void) {
-  return pebble_task_get_current() == PebbleTask_App;
-}
-
-static TouchNavState *prv_task_touch_nav_state(void) {
-  return prv_is_app_task() ? app_state_get_touch_nav_state() : modal_manager_get_touch_nav_state();
-}
-
-// Test seam (declared in swap_layer.h under CONFIG_TOUCH). The unified widget set holds no per-task
-// singleton to reset; the touch-nav state is owned by TouchNavState, so this is a no-op kept for
-// source compatibility with tests that call it in their setup.
-void swap_layer_touch_nav_reset_all(void) {
-}
-
 bool swap_layer_touch_is_gesture_target(const SwapLayer *swap_layer) {
-  const TouchNavState *state = prv_task_touch_nav_state();
+  const TouchNavState *state = touch_nav_get_current_state();
   return state && state->latched_target && state->latched_target->widget == swap_layer;
 }
 
@@ -974,7 +957,7 @@ static void prv_swap_touch_liftoff(SwapLayer *swap_layer, int16_t base_offset, i
 // Button emulation for tap / swipe, mirroring the Tier-2 bridge through the task's TouchNavOps.
 
 static void prv_swap_touch_emit(SwapLayer *swap_layer, ButtonId button) {
-  const TouchNavState *state = prv_task_touch_nav_state();
+  const TouchNavState *state = touch_nav_get_current_state();
   if (!state || !state->ops) {
     return;
   }
@@ -1092,7 +1075,7 @@ void swap_layer_touch_register(SwapLayer *swap_layer) {
   if (!swap_layer || swap_layer->touch_registered) {
     return;
   }
-  TouchNavState *state = prv_task_touch_nav_state();
+  TouchNavState *state = touch_nav_get_current_state();
   if (!state || !state->manager) {
     // Touch is not available on this task (nav disabled / no manager): stay on the button path.
     return;
@@ -1112,7 +1095,7 @@ void swap_layer_touch_deregister(SwapLayer *swap_layer) {
   if (!swap_layer || !swap_layer->touch_registered) {
     return;
   }
-  TouchNavState *state = prv_task_touch_nav_state();
+  TouchNavState *state = touch_nav_get_current_state();
   if (state) {
     // If this swap layer is the live gesture target and is about to go away under a live window,
     // cancel the gesture with NO client callbacks so a settle cannot reach freed state.

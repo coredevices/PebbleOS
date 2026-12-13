@@ -269,9 +269,6 @@ void swap_layer_touch_release(SwapLayer *swap_layer);
 
 /** @cond INTERNAL_HIDDEN */
 
-/* Test seam: zero the per-task Tier-1 gesture singletons for cross-test isolation. */
-void swap_layer_touch_nav_reset_all(void);
-
 /* Test seam: whether swap_layer is the current per-task gesture target. */
 bool swap_layer_touch_is_gesture_target(const SwapLayer *swap_layer);
 

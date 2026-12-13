@@ -121,10 +121,7 @@ bool sys_touch_app_nav_active(void) {
 }
 
 static TouchNavState s_touch_nav_state;
-struct TouchNavState *app_state_get_touch_nav_state(void) {
-  return &s_touch_nav_state;
-}
-struct TouchNavState *modal_manager_get_touch_nav_state(void) {
+struct TouchNavState *touch_nav_get_current_state(void) {
   return &s_touch_nav_state;
 }
 
@@ -221,11 +218,9 @@ PBL_TEST_SETUP(swap_layer_touch) {
   // A zeroed state has a NULL manager, so a register call is inert unless a test opts into the live
   // harness via prv_live_state_setup().
   s_touch_nav_state = (TouchNavState){};
-  swap_layer_touch_nav_reset_all();
 }
 
 PBL_TEST_TEARDOWN(swap_layer_touch) {
-  swap_layer_touch_nav_reset_all();
 }
 
 // ---------------------------------------------------------------------------------------------

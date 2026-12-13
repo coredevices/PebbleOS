@@ -17,11 +17,7 @@
 #include <pebble/syscall/syscall.h>
 #include <pebble/ui/modals/modal_manager.h>
 
-// --- Action-bar snapshot publish (applib -> current task's nav state) --------------------------
-
-//! Resolve the touch-nav state of the task that owns the calling ActionBarLayer. Apps publish into
-//! their own nav twin; kernel modals into the modal twin. Other tasks have no bar.
-static TouchNavState *prv_current_touch_nav_state(void) {
+TouchNavState *touch_nav_get_current_state(void) {
   switch (pebble_task_get_current()) {
     case PebbleTask_App:
       return app_state_get_touch_nav_state();
@@ -32,9 +28,11 @@ static TouchNavState *prv_current_touch_nav_state(void) {
   }
 }
 
+// --- Action-bar snapshot publish (applib -> current task's nav state) --------------------------
+
 PBL_SYSCALL(void, sys_touch_set_action_bar, (IN_OPT, const GRect *, frame),
             (VAL, uint8_t, icon_mask)) {
-  TouchNavState *state = prv_current_touch_nav_state();
+  TouchNavState *state = touch_nav_get_current_state();
   if (!state) {
     return;
   }

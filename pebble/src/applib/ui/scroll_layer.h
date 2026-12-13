@@ -105,9 +105,6 @@ void scroll_layer_touch_handle_swipe(ScrollLayer *scroll_layer, SwipeDirection d
 //! drivers. Idempotent: a layer that is not registered is a safe no-op.
 void scroll_layer_touch_nav_deregister(ScrollLayer *scroll_layer);
 
-//! @internal Test seam: zero the per-task Tier-1 gesture singletons for cross-test isolation.
-void scroll_layer_touch_nav_reset_all(void);
-
 //! @internal Test seam: whether \a scroll_layer is the current per-task gesture target.
 bool scroll_layer_touch_is_gesture_target(const ScrollLayer *scroll_layer);
 #endif

@@ -23,12 +23,7 @@
 #include <pebble/applib/ui/recognizer/recognizer_manager.h>
 #include <pebble/applib/ui/recognizer/swipe.h>
 #include <pebble/applib/ui/recognizer/touch_nav.h>
-#include <pebble/core/pebble_tasks.h>
-
-// Provided by the owning task; forward-declared (as in menu_layer.c) to avoid pulling kernel
-// app-state / modal-manager headers into this applib translation unit.
-struct TouchNavState *app_state_get_touch_nav_state(void);
-struct TouchNavState *modal_manager_get_touch_nav_state(void);
+#include <pebble/services/touch/touch_nav_service.h>
 #endif
 
 PBL_T_STATIC bool prv_scroll_layer_is_paging_enabled(ScrollLayer *scroll_layer) {
@@ -122,22 +117,8 @@ static void scroll_layer_property_changed_proc(Layer *layer) {
 static_assert(sizeof(((ScrollLayer *)0)->touch_nav_node) == sizeof(TouchNavWidgetNode),
               "ScrollLayer touch_nav_node must match TouchNavWidgetNode layout");
 
-static bool prv_is_app_task(void) {
-  return pebble_task_get_current() == PebbleTask_App;
-}
-
-static TouchNavState *prv_task_touch_nav_state(void) {
-  return prv_is_app_task() ? app_state_get_touch_nav_state() : modal_manager_get_touch_nav_state();
-}
-
-// Test seam (declared in scroll_layer_private.h under CONFIG_TOUCH). The unified widget set holds
-// no per-task singleton to reset; the touch-nav state is owned by TouchNavState, so this is a no-op
-// kept for source compatibility with tests that call it in their setup.
-void scroll_layer_touch_nav_reset_all(void) {
-}
-
 bool scroll_layer_touch_is_gesture_target(const ScrollLayer *scroll_layer) {
-  const TouchNavState *state = prv_task_touch_nav_state();
+  const TouchNavState *state = touch_nav_get_current_state();
   return state && state->latched_target && state->latched_target->widget == scroll_layer;
 }
 
@@ -240,7 +221,7 @@ void scroll_layer_touch_handle_swipe(ScrollLayer *scroll_layer, SwipeDirection d
   (void)scroll_layer;
   // Horizontal swipe navigation, mirroring the Tier-2 bridge and MenuLayer: right = BACK (pop the
   // top window when it has no back handler), left = SELECT. Guarded against a mid-transition drop.
-  const TouchNavState *state = prv_task_touch_nav_state();
+  const TouchNavState *state = touch_nav_get_current_state();
   if (!state || !state->ops) {
     return;
   }
@@ -347,7 +328,7 @@ static const TouchNavWidgetOps s_scroll_touch_nav_ops = {
 };
 
 static void prv_scroll_touch_nav_register(ScrollLayer *scroll_layer) {
-  TouchNavState *state = prv_task_touch_nav_state();
+  TouchNavState *state = touch_nav_get_current_state();
   if (!state || !state->manager) {
     return;
   }
@@ -361,7 +342,7 @@ static void prv_scroll_touch_nav_register(ScrollLayer *scroll_layer) {
 }
 
 void scroll_layer_touch_nav_deregister(ScrollLayer *scroll_layer) {
-  TouchNavState *state = prv_task_touch_nav_state();
+  TouchNavState *state = touch_nav_get_current_state();
   if (!state) {
     return;
   }

@@ -33,13 +33,8 @@
 #include <pebble/applib/ui/recognizer/swipe.h>
 #include <pebble/applib/ui/recognizer/tap.h>
 #include <pebble/applib/ui/recognizer/touch_nav.h>
-#include <pebble/core/pebble_tasks.h>
+#include <pebble/services/touch/touch_nav_service.h>
 #include <pebble/syscall/syscall.h>
-
-// The per-task touch-nav state lives in the app state (app task) or the modal manager (Main).
-// Forward-declared here to avoid pulling those heavy kernel/app headers into this applib module.
-struct TouchNavState *app_state_get_touch_nav_state(void);
-struct TouchNavState *modal_manager_get_touch_nav_state(void);
 
 static void prv_menu_touch_nav_register(MenuLayer *menu_layer);
 static void prv_menu_touch_nav_deregister(MenuLayer *menu_layer);
@@ -1838,22 +1833,8 @@ void menu_layer_set_scroll_vibe_on_blocked(MenuLayer *menu_layer, bool scroll_vi
 static_assert(sizeof(((MenuLayer *)0)->touch_nav_node) == sizeof(TouchNavWidgetNode),
               "MenuLayer touch_nav_node must match TouchNavWidgetNode layout");
 
-static bool prv_is_app_task(void) {
-  return pebble_task_get_current() == PebbleTask_App;
-}
-
-static TouchNavState *prv_task_touch_nav_state(void) {
-  return prv_is_app_task() ? app_state_get_touch_nav_state() : modal_manager_get_touch_nav_state();
-}
-
-// Test seam (declared in menu_layer_private.h under CONFIG_TOUCH). The unified widget set holds no
-// per-task singleton to reset; the touch-nav state is owned by TouchNavState, so this is a no-op
-// kept for source compatibility with tests that call it in their setup.
-void menu_layer_touch_nav_reset_all(void) {
-}
-
 bool menu_layer_touch_is_gesture_target(const MenuLayer *menu_layer) {
-  const TouchNavState *state = prv_task_touch_nav_state();
+  const TouchNavState *state = touch_nav_get_current_state();
   return state && state->latched_target && state->latched_target->widget == menu_layer;
 }
 
@@ -2611,7 +2592,7 @@ void menu_layer_touch_handle_tap(MenuLayer *menu_layer, GPoint point_on_screen) 
 // Emit BACK through the bridge ops, mirroring the Tier-2 bridge: pop the window when it has no back
 // handler, otherwise synthesize the button. Guarded against a mid-transition drop.
 static void prv_menu_touch_emit_back(void) {
-  const TouchNavState *state = prv_task_touch_nav_state();
+  const TouchNavState *state = touch_nav_get_current_state();
   if (!state || !state->ops) {
     return;
   }
@@ -2720,7 +2701,7 @@ static void prv_menu_touch_nav_register(MenuLayer *menu_layer) {
   if (process_manager_compiled_with_legacy2_sdk()) {
     return;
   }
-  TouchNavState *state = prv_task_touch_nav_state();
+  TouchNavState *state = touch_nav_get_current_state();
   if (!state || !state->manager) {
     return;
   }
@@ -2735,7 +2716,7 @@ static void prv_menu_touch_nav_register(MenuLayer *menu_layer) {
 }
 
 static void prv_menu_touch_nav_deregister(MenuLayer *menu_layer) {
-  TouchNavState *state = prv_task_touch_nav_state();
+  TouchNavState *state = touch_nav_get_current_state();
   if (!state) {
     return;
   }

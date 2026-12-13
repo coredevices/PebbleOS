@@ -33,10 +33,7 @@ bool sys_touch_app_nav_active(void) {
 }
 
 static TouchNavState s_touch_nav_state;
-struct TouchNavState *app_state_get_touch_nav_state(void) {
-  return &s_touch_nav_state;
-}
-struct TouchNavState *modal_manager_get_touch_nav_state(void) {
+struct TouchNavState *touch_nav_get_current_state(void) {
   return &s_touch_nav_state;
 }
 
@@ -170,7 +167,6 @@ PBL_TEST_SETUP(scroll_layer_touch) {
   // A zeroed state has a NULL manager, so scroll_layer_init() registration is inert for tests that
   // do not opt into the touch-nav harness (prv_touch_nav_setup()).
   s_touch_nav_state = (TouchNavState){};
-  scroll_layer_touch_nav_reset_all();
 }
 
 PBL_TEST_TEARDOWN(scroll_layer_touch) {

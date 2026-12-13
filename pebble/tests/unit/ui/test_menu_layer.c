@@ -44,10 +44,7 @@ bool menu_text_scroll_is_allowed(void) {
 }
 
 static TouchNavState s_touch_nav_state;
-struct TouchNavState *app_state_get_touch_nav_state(void) {
-  return &s_touch_nav_state;
-}
-struct TouchNavState *modal_manager_get_touch_nav_state(void) {
+struct TouchNavState *touch_nav_get_current_state(void) {
   return &s_touch_nav_state;
 }
 
@@ -223,7 +220,6 @@ PBL_TEST_SETUP(menu_layer) {
   // that do not opt into the touch-nav harness (prv_touch_nav_setup()).
   s_touch_nav_state = (TouchNavState){};
   process_manager_set_compiled_with_legacy2_sdk(false);
-  menu_layer_touch_nav_reset_all();
 }
 
 PBL_TEST_TEARDOWN(menu_layer) {
