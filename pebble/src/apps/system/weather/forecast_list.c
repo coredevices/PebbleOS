@@ -3402,13 +3402,6 @@ static void prv_sun_tick(void *ctx) {
   }
 }
 #else
-static uint32_t prv_now_ms32(void) {
-  time_t s = 0;
-  uint16_t ms = 0;
-  time_ms(&s, &ms);
-  return (uint32_t)s * 1000u + ms;
-}
-
 static void prv_icon_drv_stop_cb(void *ctx) { // 0ms hop: never unschedule from inside .update
   (void)ctx;
   if (s_list && s_list->icon_drv) {
@@ -3424,7 +3417,7 @@ static void prv_icon_drv_update(Animation *anim, AnimationProgress p) {
   (void)p; // INFINITE animations tick with progress 0 — time is tracked here
   if (!s_list)
     return;
-  const uint32_t now = prv_now_ms32();
+  const uint32_t now = weather_now_ms();
   uint32_t dt = now - s_list->icon_drv_last_ms;
   s_list->icon_drv_last_ms = now;
   if (dt > 500)
@@ -3461,7 +3454,7 @@ static void prv_icon_driver_start(void) {
     return;
   animation_set_duration(a, ANIMATION_DURATION_INFINITE);
   animation_set_implementation(a, &s_icon_drv_impl);
-  s_list->icon_drv_last_ms = prv_now_ms32();
+  s_list->icon_drv_last_ms = weather_now_ms();
   s_list->icon_drv_acc_ms = 0;
   s_list->icon_drv = a;
   animation_schedule(a);

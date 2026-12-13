@@ -275,13 +275,6 @@ static void prv_activate_saved_row(SavedLocationsView *view, int row) {
 }
 
 #ifdef CONFIG_TOUCH
-static uint32_t prv_now_ms(void) {
-  time_t s = 0;
-  uint16_t ms = 0;
-  time_ms(&s, &ms);
-  return (uint32_t)s * 1000u + ms;
-}
-
 static int prv_touch_max_scroll(SavedLocationsView *view) {
   if (!view || !view->menu_layer)
     return 0;
@@ -354,7 +347,7 @@ static void prv_touch_handler(const TouchEvent *event, void *context) {
     view->drag_axis_set = false;
     view->drag_is_vertical = false;
     view->last_drag_y = event->y;
-    view->last_drag_ms = prv_now_ms();
+    view->last_drag_ms = weather_now_ms();
     view->fling_velocity = 0;
     // Phone-style: don't highlight a row on touchdown. Only a deliberate tap
     // selects (decided on liftoff) — this stops the selection from jumping to
@@ -381,7 +374,7 @@ static void prv_touch_handler(const TouchEvent *event, void *context) {
       // Track finger velocity over the latest segment (px/s, down = +) for the
       // release fling. Light smoothing rejects single-sample jitter; if the finger
       // pauses before lifting, velocity decays to ~0 so there's no fling (correct).
-      uint32_t now = prv_now_ms();
+      uint32_t now = weather_now_ms();
       uint32_t seg_dt = now - view->last_drag_ms;
       if (seg_dt > 0) {
         int seg_v = ((int)(event->y - view->last_drag_y) * 1000) / (int)seg_dt;

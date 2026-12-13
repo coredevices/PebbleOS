@@ -9,7 +9,6 @@
 
 #include <time.h>
 
-#include <pbl/kernel/types.h> // PBL_TICK_HZ
 #include <pbl/util/math.h>
 #include <pbl/util/size.h>
 
@@ -19,7 +18,6 @@
 #include <pebble/applib/ui/animation_interpolate.h>
 #include <pebble/applib/ui/app_window_stack.h>
 #include <pebble/services/clock.h> // clock_is_24h_style
-#include <pebble/syscall/syscall.h>
 
 // ---- Layout ----
 #define MAX_DAYS 7
@@ -343,12 +341,6 @@ static void prv_load_bitmaps(void) {
 #define CLOCK_GLOW_WRAP_MS       (CLOCK_GLOW_WRAP_SPIN_MS + CLOCK_GLOW_WRAP_CLOSE_MS)
 #define CLOCK_GLOW_OPEN_MS       400
 
-// Milliseconds from the tick counter, which never steps back. time_ms() can step back by most
-// of a second where its seconds and sub-seconds come from different counters.
-static uint32_t prv_now_ms(void) {
-  return (uint32_t)((sys_get_ticks() * 1000 + PBL_TICK_HZ / 2) / PBL_TICK_HZ);
-}
-
 // Whether the glow should keep moving: the clock is on top and the ring has not closed.
 static bool prv_glow_should_run(void) {
   return s_cf && s_cf->window && window_stack_get_top_window() == s_cf->window &&
@@ -384,7 +376,7 @@ static int32_t prv_glow_extra_span(void) {
         PBL_MIN(s_cf->glow_idle_ms - closing_from, (uint32_t)CLOCK_GLOW_WRAP_CLOSE_MS);
     return (int32_t)((uint32_t)half * t / CLOCK_GLOW_WRAP_CLOSE_MS);
   }
-  const uint32_t t = prv_now_ms() - s_cf->glow_open_ms;
+  const uint32_t t = weather_now_ms() - s_cf->glow_open_ms;
   if (s_cf->glow_open_from <= 0 || t >= CLOCK_GLOW_OPEN_MS)
     return 0;
   // Eases out: quick to start opening, gentle into place.
@@ -399,7 +391,7 @@ static void prv_clock_glow_timer_callback(void *context) {
   if (!s_cf)
     return;
   s_cf->glow_timer = nullptr;
-  const uint32_t now = prv_now_ms();
+  const uint32_t now = weather_now_ms();
   const uint32_t dt = now - s_cf->glow_last_ms;
   s_cf->glow_last_ms = now;
   if (prv_glow_advance(dt)) {
@@ -411,7 +403,7 @@ static void prv_clock_glow_timer_callback(void *context) {
 static void prv_start_clock_glow(void) {
   if (!s_cf || s_cf->glow_timer)
     return;
-  s_cf->glow_last_ms = prv_now_ms();
+  s_cf->glow_last_ms = weather_now_ms();
   s_cf->glow_timer =
       app_timer_register(CLOCK_GLOW_TIMER_MS, prv_clock_glow_timer_callback, nullptr);
 }
@@ -436,7 +428,7 @@ static void prv_glow_drv_update(Animation *anim, AnimationProgress p) {
   (void)p;
   if (!s_cf)
     return;
-  const uint32_t now = prv_now_ms();
+  const uint32_t now = weather_now_ms();
   s_cf->glow_drv_acc_ms += now - s_cf->glow_last_ms;
   s_cf->glow_last_ms = now;
   if (s_cf->glow_drv_acc_ms < CLOCK_GLOW_TIMER_MS)
@@ -456,7 +448,7 @@ static void prv_start_clock_glow(void) {
     return;
   animation_set_duration(a, ANIMATION_DURATION_INFINITE);
   animation_set_implementation(a, &s_glow_drv_impl);
-  s_cf->glow_last_ms = prv_now_ms();
+  s_cf->glow_last_ms = weather_now_ms();
   s_cf->glow_drv_acc_ms = 0;
   s_cf->glow_drv = a;
   animation_schedule(a);
@@ -468,7 +460,7 @@ static void prv_note_clock_interaction(void) {
     return;
   // A closing or closed ring reopens from its current span
   s_cf->glow_open_from = prv_glow_extra_span();
-  s_cf->glow_open_ms = prv_now_ms();
+  s_cf->glow_open_ms = weather_now_ms();
   s_cf->glow_idle_ms = 0;
   if (s_cf->canvas)
     layer_mark_dirty(s_cf->canvas);
@@ -1399,7 +1391,7 @@ static void prv_advance_mode(void) {
   animation_set_curve(s_cf->reveal_anim, AnimationCurveLinear);
   animation_schedule(s_cf->reveal_anim);
   if (next == ClockFaceModePrecip) {
-    s_cf->fill_started_ms = prv_now_ms();
+    s_cf->fill_started_ms = weather_now_ms();
     if (s_cf->fill_anim) {
       animation_unschedule(s_cf->fill_anim);
       animation_destroy(s_cf->fill_anim);
@@ -1626,7 +1618,7 @@ static void prv_canvas_draw(Layer *layer, GContext *ctx) {
     elapsed_ms = weather_scale_i32(reveal_t, CLOCK_FLIP_MS, ANIMATION_NORMALIZED_MAX);
   }
   // Time since the latest flip into the precipitation mode began
-  const int32_t since_fill = (int32_t)PBL_MIN(prv_now_ms() - s_cf->fill_started_ms, 100000u);
+  const int32_t since_fill = (int32_t)PBL_MIN(weather_now_ms() - s_cf->fill_started_ms, 100000u);
 
   // ---- Centre ----
   // Each mode has its own centre content. On a tap the leaving one slides out to the right and

@@ -5,7 +5,10 @@
 
 #include "pebble_compat.h"
 
+#include <pbl/kernel/types.h>
 #include <pbl/util/bitops.h>
+
+#include <pebble/syscall/syscall.h>
 
 // Format-safe framebuffer row pixel access, shared by every raw-blit routine in
 // the app. Colour boards address a row one byte per pixel; the BW boards pack
@@ -26,6 +29,12 @@ static inline uint8_t weather_fb_row_get(const uint8_t *row_data, int x) {
 #else
   return row_data[x];
 #endif
+}
+
+// Milliseconds from the tick counter, which never steps back. time_ms() can step back by most
+// of a second where its seconds and sub-seconds come from different counters.
+static inline uint32_t weather_now_ms(void) {
+  return (uint32_t)((sys_get_ticks() * 1000 + PBL_TICK_HZ / 2) / PBL_TICK_HZ);
 }
 
 uint32_t weather_scale_u32(uint32_t value, uint32_t numerator, uint32_t denominator);
