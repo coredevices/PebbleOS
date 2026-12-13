@@ -3,6 +3,7 @@
 
 #include <pbl/kernel/assert.h>
 #include <pbl/util/math.h>
+#include <pbl/util/size.h>
 #include <pbl/util/string.h>
 #include <pbl/util/utf8_string.h>
 
@@ -614,7 +615,7 @@ static void prv_status_bar_layer_render_text(GContext *ctx, const StatusBarLayer
       {-1, -1}, {0, -1}, {1, -1}, {-1, 0}, {1, 0}, {-1, 1}, {0, 1}, {1, 1},
     };
     graphics_context_set_text_color(ctx, GColorBlack);
-    for (unsigned i = 0; i < sizeof(k_outline_offsets) / sizeof(k_outline_offsets[0]); ++i) {
+    for (unsigned i = 0; i < PBL_ARRAY_SIZE(k_outline_offsets); ++i) {
       const GRect box =
           GRect(x_start + k_outline_offsets[i].x, y + k_outline_offsets[i].y, width, font_height);
       graphics_draw_text(ctx, data, font, box, text_format.overflow_mode,

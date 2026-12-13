@@ -13,7 +13,6 @@
 #include <pebble/applib/ui/app_window_click_glue.h>
 #include <pebble/applib/ui/app_window_stack.h>
 #include <pebble/applib/ui/click.h>
-#include <pebble/applib/ui/layer.h>
 #include <pebble/applib/ui/recognizer/recognizer_manager.h>
 #include <pebble/applib/ui/status_bar_layer.h>
 #include <pebble/applib/ui/window_manager.h>

@@ -2,6 +2,7 @@
 /* SPDX-License-Identifier: Apache-2.0 */
 
 #include <pbl/logging/logging.h>
+#include <pbl/util/math.h>
 #include <pbl/util/size.h>
 
 #include <pebble/applib/ui/vibes.h>
@@ -61,7 +62,7 @@ void vibes_enqueue_custom_pattern_with_amplitudes(VibePatternWithAmplitudes patt
 
   for (uint32_t i = 0; i < pattern.num_segments; ++i) {
     uint32_t amp = pattern.amplitudes[i];
-    int32_t strength = (int32_t)(amp > 100 ? 100 : amp);
+    int32_t strength = (int32_t)PBL_MIN(amp, 100U);
     sys_vibe_pattern_enqueue_step_raw(pattern.durations[i], strength);
   }
 
