@@ -192,6 +192,9 @@ void pbl_net_subscribe(struct pbl_net_event_sub *sub);
 /**
  * @brief Stop getting events.
  *
+ * Returns once a call of the callback in progress on another thread has returned, after which
+ * @p sub may be freed: it may be called from the callback, but not with a lock the callback takes.
+ *
  * @param sub Subscription given to pbl_net_subscribe().
  */
 void pbl_net_unsubscribe(struct pbl_net_event_sub *sub);
