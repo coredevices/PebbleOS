@@ -118,6 +118,18 @@
 			status = "disabled";
 		};
 
+		i2s2: audio-controller@40003800 {
+			compatible = "st,stm32f4-i2s";
+			#sound-dai-cells = <0>;
+			reg = <0x40003800 0x400>;
+			interrupts = <36>;
+			clocks = <&rcc 0 STM32F4_APB1_CLOCK(SPI2)>, <&rcc 1 CLK_I2S>;
+			clock-names = "pclk", "i2sclk";
+			dmas = <&dma1 3 0 0x400 0x0>, <&dma1 4 0 0x400 0x0>;
+			dma-names = "rx", "tx";
+			status = "disabled";
+		};
+
 		usart3: serial@40004800 {
 			compatible = "st,stm32-uart";
 			reg = <0x40004800 0x400>;
