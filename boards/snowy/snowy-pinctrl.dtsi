@@ -12,6 +12,26 @@
 		};
 	};
 
+	mco1_default: mco1-0 {
+		pins {
+			pinmux = <STM32_PINMUX('A', 8, AF0)>; /* MCO1 */
+			bias-disable;
+			drive-push-pull;
+			slew-rate = <0>;
+		};
+	};
+
+	spi6_default: spi6-0 {
+		pins {
+			pinmux = <STM32_PINMUX('G', 12, AF5)>, /* SPI6_MISO */
+				 <STM32_PINMUX('G', 13, AF5)>, /* SPI6_SCK */
+				 <STM32_PINMUX('G', 14, AF5)>; /* SPI6_MOSI */
+			bias-disable;
+			drive-push-pull;
+			slew-rate = <2>;
+		};
+	};
+
 	tim12_default: tim12-0 {
 		pins {
 			pinmux = <STM32_PINMUX('B', 14, AF9)>; /* TIM12_CH1 */
