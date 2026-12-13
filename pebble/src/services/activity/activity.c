@@ -204,8 +204,10 @@ PBL_T_STATIC void prv_hrm_subscription_cb(PebbleHRMEvent *hrm_event, void *conte
       activity_metrics_prv_add_median_hr_sample(hrm_event, now_utc, now_uptime_ts);
 
       // Log it to the mobile
-      protobuf_log_hr_add_sample(s_activity_state.hr.log_session, now_utc, hrm_event->bpm.bpm,
-                                 hrm_event->bpm.confidence, hrm_event->bpm.off_wrist);
+      if (s_activity_state.hr.log_session != nullptr) {
+        protobuf_log_hr_add_sample(s_activity_state.hr.log_session, now_utc, hrm_event->bpm.bpm,
+                                   hrm_event->bpm.confidence, hrm_event->bpm.off_wrist);
+      }
     }
 
     if (valid_hr_reading || hrm_event->bpm.off_wrist) {
@@ -251,7 +253,9 @@ static void prv_heart_rate_init(void) {
   PBL_ASSERTN(s_activity_state.hr.hrm_session != HRM_INVALID_SESSION_REF);
 
   s_activity_state.hr.log_session = protobuf_log_hr_create(nullptr);
-  PBL_ASSERTN(s_activity_state.hr.log_session != nullptr);
+  if (s_activity_state.hr.log_session == nullptr) {
+    PBL_LOG_WRN("Could not create the heart rate log session");
+  }
 #endif // CONFIG_SERVICE_HRM
 }
 
@@ -1067,7 +1071,9 @@ static void prv_stop_tracking_cb(void *context) {
   prv_heart_rate_deinit();
   prv_spo2_deinit();
 
-  PBL_ASSERTN(activity_algorithm_deinit());
+  if (!activity_algorithm_deinit()) {
+    PBL_LOG_ERR("Could not deinit the activity algorithm");
+  }
   s_activity_state.started = false;
   PBL_LOG_INFO("activity tracking stopped");
 
