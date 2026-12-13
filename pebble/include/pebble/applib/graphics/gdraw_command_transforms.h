@@ -166,17 +166,4 @@ void gdraw_command_list_scale_stroke_width(GDrawCommandList *list, Fixed_S16_3 f
                                            GStrokeWidthOp from_op, GStrokeWidthOp to_op,
                                            AnimationProgress progress);
 
-//! Transforms the stroke width of an image as defined by a pair of GStrokeWidthOp.
-//! @param image GDrawCommandImage to scale stroke width of
-//! @param from Fixed_S16_3 From stroke width operator value
-//! @param to Fixed_S16_3 To stroke width operator value
-//! @param from_op GStrokeWidthOp operation to start with
-//! @param to_op GStrokeWidthOp operation to end with
-//! @param progress AnimationProgress position of the transform
-//! @see GStrokeWidthOp
-void gdraw_command_image_scale_stroke_width(GDrawCommandImage *image, Fixed_S16_3 from,
-                                            Fixed_S16_3 to, GStrokeWidthOp from_op,
-                                            GStrokeWidthOp to_op, AnimationProgress progress);
-
-void gdraw_command_frame_replace_color(GDrawCommandFrame *frame, GColor from, GColor to);
 void gdraw_command_replace_color(GDrawCommand *command, GColor from, GColor to);

@@ -147,15 +147,6 @@ void gpath_rotate(GPath *path, int32_t delta_angle);
 //! \ref gpath_draw_outline().
 void gpath_move_to(GPath *path, GPoint point);
 
-//! Applies a relative offset to the path.
-//! The offset will be added to the current translation of the path.
-//! @param path The path onto which to apply the translation
-//! @param delta The point which is used as the vector for the translation.
-//! @note Applying a translation does not affect the points in the path directly.
-//! The translation is applied on-the-fly during drawing, either using \ref gpath_draw_filled() or
-//! \ref gpath_draw_outline().
-void gpath_move(GPath *path, GPoint delta);
-
 //! Calculates the outer rectangle of the path's points,
 //! ignoring the offset and rotation that might be set.
 GRect gpath_outer_rect(GPath *path);

@@ -52,7 +52,6 @@ void graphics_fill_rect(GContext *ctx, const GRect *rect);
 //! @param rect The rectangle for which to draw the outline
 void graphics_draw_rect_by_value(GContext *ctx, GRect rect);
 void graphics_draw_rect(GContext *ctx, const GRect *rect);
-void graphics_draw_rect_precise(GContext *ctx, const GRectPrecise *rect);
 
 //! Fills a rectangle with the current fill color, optionally rounding all or a
 //! selection of its corners.

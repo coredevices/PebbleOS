@@ -68,6 +68,3 @@ Codepoint emoji_shape_pair(const Codepoint curr_cp, const Codepoint next_cp, boo
 // This is a least dirty hack to enable special rendering when a special codepoint is hit in the
 // text being rendered
 bool codepoint_is_special(const Codepoint codepoint);
-
-// Check if a codepoint is from a right-to-left script (Arabic, Hebrew)
-bool codepoint_is_rtl(const Codepoint codepoint);

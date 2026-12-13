@@ -425,13 +425,6 @@ int32_t gbitmap_sequence_get_current_frame_idx(GBitmapSequence *bitmap_sequence)
   return -1;
 }
 
-uint32_t gbitmap_sequence_get_current_frame_delay_ms(GBitmapSequence *bitmap_sequence) {
-  if (bitmap_sequence) {
-    return bitmap_sequence->current_frame_delay_ms;
-  }
-  return 0;
-}
-
 uint32_t gbitmap_sequence_get_total_num_frames(GBitmapSequence *bitmap_sequence) {
   if (bitmap_sequence) {
     return bitmap_sequence->total_frames;

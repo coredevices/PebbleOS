@@ -456,9 +456,3 @@ void render_glyph(GContext *const ctx, const uint32_t codepoint, FontInfo *const
 
   graphics_context_mark_dirty_rect(ctx, clipped_glyph_target);
 }
-
-void text_render_set_special_codepoint_cb(SpecialCodepointHandlerCb handler, void *context) {
-  TextRenderState *state = app_state_get_text_render_state();
-  state->special_codepoint_handler_cb = handler;
-  state->special_codepoint_handler_context = context;
-}

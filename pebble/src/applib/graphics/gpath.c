@@ -194,14 +194,6 @@ void gpath_move_to(GPath *path, GPoint point) {
   path->offset = point;
 }
 
-void gpath_move(GPath *path, GPoint delta) {
-  if (!path) {
-    return;
-  }
-  path->offset.x += delta.x;
-  path->offset.y += delta.y;
-}
-
 GRect gpath_outer_rect(GPath *path) {
   if (!path) {
     return GRect(0, 0, 0, 0);

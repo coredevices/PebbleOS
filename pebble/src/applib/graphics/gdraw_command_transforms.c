@@ -433,19 +433,8 @@ void gdraw_command_list_scale_stroke_width(GDrawCommandList *list, Fixed_S16_3 f
   gdraw_command_list_iterate(list, prv_gdraw_command_scale_stroke_width, &ctx);
 }
 
-void gdraw_command_image_scale_stroke_width(GDrawCommandImage *image, Fixed_S16_3 from,
-                                            Fixed_S16_3 to, GStrokeWidthOp from_op,
-                                            GStrokeWidthOp to_op, AnimationProgress progress) {
-  gdraw_command_list_scale_stroke_width(&image->command_list, from, to, from_op, to_op, progress);
-}
-
 ////////////////////
 // replace color
-
-typedef struct {
-  GColor from;
-  GColor to;
-} ReplaceColorCBContext;
 
 void gdraw_command_replace_color(GDrawCommand *command, GColor from, GColor to) {
   if (gcolor_equal(from, command->fill_color)) {
@@ -454,22 +443,4 @@ void gdraw_command_replace_color(GDrawCommand *command, GColor from, GColor to) 
   if (gcolor_equal(from, command->stroke_color)) {
     command->stroke_color = to;
   }
-}
-
-bool prv_replace_color(GDrawCommand *command, uint32_t index, void *context) {
-  ReplaceColorCBContext *cb_context = context;
-  gdraw_command_replace_color(command, cb_context->from, cb_context->to);
-  return true;
-}
-
-void gdraw_command_list_replace_color(GDrawCommandList *list, GColor from, GColor to) {
-  ReplaceColorCBContext context = {
-    .from = from,
-    .to = to,
-  };
-  gdraw_command_list_iterate(list, prv_replace_color, &context);
-}
-
-void gdraw_command_frame_replace_color(GDrawCommandFrame *frame, GColor from, GColor to) {
-  gdraw_command_list_replace_color(&frame->command_list, from, to);
 }

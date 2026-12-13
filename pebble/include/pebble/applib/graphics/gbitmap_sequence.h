@@ -102,11 +102,6 @@ bool gbitmap_sequence_update_bitmap_by_elapsed(GBitmapSequence *bitmap_sequence,
 //! @return index of current frame in the current loop of the bitmap sequence
 int32_t gbitmap_sequence_get_current_frame_idx(GBitmapSequence *bitmap_sequence);
 
-//! This function gets the current frame's delay in milliseconds
-//! @param bitmap_sequence Pointer to loaded bitmap sequence
-//! @return delay for current frame to be shown in milliseconds
-uint32_t gbitmap_sequence_get_current_frame_delay_ms(GBitmapSequence *bitmap_sequence);
-
 //! This function sets the total number of frames for the bitmap sequence
 //! @param bitmap_sequence Pointer to loaded bitmap sequence
 //! @return number of frames contained in a single loop of the bitmap sequence

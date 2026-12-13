@@ -313,21 +313,6 @@ void graphics_draw_rect_by_value(GContext *ctx, GRect rect) {
   graphics_draw_rect(ctx, &rect);
 }
 
-void graphics_draw_rect_precise(GContext *ctx, const GRectPrecise *rect) {
-  const Fixed_S16_3 right = grect_precise_get_max_x(rect);
-  const Fixed_S16_3 bottom = grect_precise_get_max_y(rect);
-
-  const GPointPrecise top_left = rect->origin;
-  const GPointPrecise top_right = {right, rect->origin.y};
-  const GPointPrecise bottom_right = {right, bottom};
-  const GPointPrecise bottom_left = {rect->origin.x, bottom};
-
-  graphics_line_draw_precise_stroked(ctx, top_left, top_right);
-  graphics_line_draw_precise_stroked(ctx, top_right, bottom_right);
-  graphics_line_draw_precise_stroked(ctx, bottom_right, bottom_left);
-  graphics_line_draw_precise_stroked(ctx, bottom_left, top_left);
-}
-
 // This takes care of all routines since it re-uses existing AA and SW functionality in draw line
 // and draw circle
 PBL_T_STATIC void prv_draw_round_rect(GContext *ctx, const GRect *rect, uint16_t radius) {
