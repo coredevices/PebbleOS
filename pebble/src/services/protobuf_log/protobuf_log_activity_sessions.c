@@ -5,7 +5,6 @@
 
 #include <event.pb.h>
 #include <pebble/services/activity/activity.h>
-#include <pebble/services/protobuf_log/protobuf_log.h>
 #include <pebble/services/protobuf_log/protobuf_log_activity_sessions.h>
 #include <pebble/services/protobuf_log/protobuf_log_private.h>
 
@@ -31,88 +30,6 @@ static ActivitySessionType prv_proto_type_to_activity_type(ProtobufLogActivityTy
       return ActivitySessionType_Open;
   }
   pbl_panic();
-}
-
-// -----------------------------------------------------------------------------------------
-// Convert ActivitySessionType to the internal protobuf representation.
-/*
-static ProtobufLogActivityType prv_activity_type_to_proto_type(ActivitySessionType type) {
-  switch (type) {
-    case ActivitySessionType_None:
-      return ProtobufLogActivityType_UnknownType;
-    case ActivitySessionType_Sleep:
-      return ProtobufLogActivityType_Sleep;
-    case ActivitySessionType_RestfulSleep:
-      return ProtobufLogActivityType_DeepSleep;
-    case ActivitySessionType_Nap:
-      return ProtobufLogActivityType_Nap;
-    case ActivitySessionType_RestfulNap:
-      return ProtobufLogActivityType_DeepNap;
-    case ActivitySessionType_Walk:
-      return ProtobufLogActivityType_Walk;
-    case ActivitySessionType_Run:
-      return ProtobufLogActivityType_Run;
-    case ActivitySessionType_Open:
-      return ProtobufLogActivityType_Open;
-    case ActivitySessionTypeCount:
-      break;
-  }
-  pbl_panic();
-}
-*/
-
-// -----------------------------------------------------------------------------------------
-// Callback used to stuff in the sender.type field of a payload
-// TODO: Don't force it to be one interval
-/*
-static bool prv_encode_intervals(pb_ostream_t *stream, const pb_field_t *field, void * const *arg) {
-  if (!pb_encode_tag(stream, PB_WT_STRING, pebble_pipeline_ActivitySession_intervals_tag)) {
-    return false;
-  }
-
-  const ActivitySession *session = *arg;
-  pebble_pipeline_ActivityInterval msg = {
-    .offset_sec = 0,
-    .duration_sec = session->length_min
-  };
-  return pb_encode_submessage(stream, pebble_pipeline_ActivityInterval_fields, &msg);
-}
-*/
-
-ProtobufLogRef protobuf_log_activity_sessions_create(void) {
-  ProtobufLogConfig log_config = {.type = ProtobufLogType_Events, .events = {}};
-
-  return protobuf_log_create(&log_config, nullptr /*transport*/, 0 /*max_encoded_msg_size*/);
-}
-
-// TODO: Actually make sense of this. It is completely wrong.
-bool protobuf_log_activity_sessions_add(ProtobufLogRef ref, time_t sample_utc,
-                                        ActivitySession *session) {
-  /*
-  pebble_pipeline_Event event = {
-    .type = pebble_pipeline_Event_Type_ActivitySessionEvent,
-    .created_time_utc = sample_utc,
-    .duration = session->length_min,
-    .time_utc = session->start_utc,
-    .activity_session = {
-      .type = {
-        // TODO: Custom types
-        .which_type = pebble_pipeline_ActivityType_internal_type_tag,
-        .type = {
-          .internal_type = prv_activity_type_to_proto_type(session->type),
-        }
-      },
-      .start_reason = (session->manual) ? pebble_pipeline_ActivitySession_StartReason_Manual
-                                        : pebble_pipeline_ActivitySession_StartReason_Automatic,
-      .intervals = {
-        .funcs.encode = prv_encode_intervals,
-        .arg = session,
-      }
-    }
-  };
-  */
-
-  return true;
 }
 
 // TODO: Also make this exactly to spec
