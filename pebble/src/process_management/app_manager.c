@@ -323,8 +323,10 @@ static bool prv_app_start(const PebbleProcessMd *app_md, const void *args,
          pbl_memory_segment_get_size(&app_ram) - stack_guard_size);
 
   struct pbl_memory_segment app_segment;
-  PBL_ASSERTN(pbl_memory_segment_split(&app_ram, &app_segment, app_segment_size));
-  PBL_ASSERTN(pbl_memory_segment_split(&app_segment, nullptr, stack_guard_size));
+  void *segment_start = pbl_memory_segment_split(&app_ram, &app_segment, app_segment_size);
+  PBL_ASSERTN(segment_start);
+  void *stack_guard = pbl_memory_segment_split(&app_segment, nullptr, stack_guard_size);
+  PBL_ASSERTN(stack_guard);
   // No (accessible) memory segments can be placed between the top of APP_RAM
   // and the end of stack. Stacks always grow towards lower memory addresses, so
   // we want a stack overflow to touch the stack guard region before it begins
@@ -713,7 +715,7 @@ void app_manager_start_first_app(void) {
   // If an install crashed partway through PutBytes, BlobDB has the entry and
   // watchface_default_install_id already points at it, but the on-flash PBL_APP is
   // truncated — process_loader_load returns NULL, prv_app_start fails, and the
-  // unconditional PBL_ASSERTN below bootloops the device. Clear the default and retry
+  // panic below bootloops the device. Clear the default and retry
   // with sdk_app (builtin) so the emulator boots into something runnable.
   // Normal shell can't hit this: its system_start always returns a builtin.
   if (!prv_app_start(app_md, 0, APP_LAUNCH_SYSTEM)) {
@@ -724,10 +726,14 @@ void app_manager_start_first_app(void) {
       app_install_release_md(app_md);
     }
     const PebbleProcessMd *fallback_md = system_app_state_machine_system_start();
-    PBL_ASSERTN(prv_app_start(fallback_md, 0, APP_LAUNCH_SYSTEM));
+    if (!prv_app_start(fallback_md, 0, APP_LAUNCH_SYSTEM)) {
+      pbl_panic("first app failed to start");
+    }
   }
 #else
-  PBL_ASSERTN(prv_app_start(app_md, 0, APP_LAUNCH_SYSTEM));
+  if (!prv_app_start(app_md, 0, APP_LAUNCH_SYSTEM)) {
+    pbl_panic("first app failed to start");
+  }
 #endif
   s_first_app_launched = true;
   compositor_transition(nullptr);

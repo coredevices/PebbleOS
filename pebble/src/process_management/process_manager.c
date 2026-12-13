@@ -582,7 +582,8 @@ struct pbl_thread *process_manager_thread_create(PebbleTask task, struct pbl_thr
   attr->work_pool = is_app ? &s_app_work_pool : nullptr;
 
   struct pbl_thread *thread = is_app ? &s_app_thread : &s_worker_thread;
-  PBL_ASSERTN(pbl_thread_create(thread, attr) == 0);
+  int rc = pbl_thread_create(thread, attr);
+  PBL_ASSERTN(rc == 0);
   pebble_task_register(task, thread);
   return thread;
 }

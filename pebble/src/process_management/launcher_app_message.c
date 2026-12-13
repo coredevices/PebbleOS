@@ -54,8 +54,9 @@ void launcher_app_message_send_app_state_deprecated(const Uuid *uuid, bool runni
 
   uint32_t size = sizeof(Dictionary) + sizeof(Tuple) + sizeof(uint32_t);
   const Tuplet tuplet = TupletInteger(RUN_STATE_KEY, (uint32_t)app_state);
-  PBL_ASSERTN(DICT_OK == dict_serialize_tuplets_to_buffer(
-                             &tuplet, 1, (uint8_t *)&push_message->dictionary, &size));
+  const DictionaryResult result =
+      dict_serialize_tuplets_to_buffer(&tuplet, 1, (uint8_t *)&push_message->dictionary, &size);
+  PBL_ASSERTN(result == DICT_OK);
 
   pbl_pp_send(pbl_pp_session_get_system(), PBL_PP_ENDPOINT_LAUNCHER_APP_MESSAGE,
               (const uint8_t *)buffer, sizeof(buffer), PBL_PP_DEFAULT_TIMEOUT_MS);

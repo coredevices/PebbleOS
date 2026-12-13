@@ -117,9 +117,11 @@ static void prv_task_init(void *data) {
 static void prv_sys_workq_init(void) {
   pebble_task_register(PebbleTask_SysWorkq, pbl_workq_get_thread(&pbl_sys_workq));
   pebble_task_register(PebbleTask_SysWorkqHigh, pbl_workq_get_thread(&pbl_sys_workq_high));
-  app_throttle_init();
-  int ret =
-      pbl_task_wdt_add_workq(&pbl_sys_workq_high, CONFIG_TASK_WDT_TIMEOUT_MS, nullptr, nullptr);
+  int ret = app_throttle_init();
+  if (ret < 0) {
+    pbl_panic("sys workq watchdog failed %d", ret);
+  }
+  ret = pbl_task_wdt_add_workq(&pbl_sys_workq_high, CONFIG_TASK_WDT_TIMEOUT_MS, nullptr, nullptr);
   if (ret < 0) {
     pbl_panic("sys workq high watchdog failed %d", ret);
   }
