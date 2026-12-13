@@ -34,8 +34,7 @@ so source coordinates must sit on the half-pixel grid: multiples of
 0.5 px for paths and circles, 0.125 px (1/8) for precise paths. Off-grid
 points are snapped to the nearest supported coordinate and flagged
 (`convert_to_pebble_coordinates` in
-`pebble/tools/generate_pdcs/pebble_commands.py` and the annotation emitted by
-`pebble/tools/libs/pblconvert/pblconvert/svg2pdc/pdc.py`).
+`pebble/tools/generate_pdcs/pebble_commands.py`).
 
 ## File containers
 
