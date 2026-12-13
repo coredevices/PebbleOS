@@ -370,8 +370,8 @@ static void prv_handle_set_time_msg(time_t new_time) {
   prv_update_time_info_and_generate_event(&new_time, nullptr);
 }
 
-void clock_protocol_msg_callback(struct pbl_pp_session *session, const uint8_t *data,
-                                 size_t length) {
+[[maybe_unused]] static void clock_protocol_msg_callback(struct pbl_pp_session *session,
+                                                         const uint8_t *data, size_t length) {
   char sub_command = *data++;
 
   switch (sub_command) {

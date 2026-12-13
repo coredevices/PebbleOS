@@ -196,8 +196,8 @@ void timeline_action_endpoint_send_displayed_item(const Uuid *id) {
               PBL_PP_DEFAULT_TIMEOUT_MS);
 }
 
-void timeline_action_endpoint_protocol_msg_callback(struct pbl_pp_session *session,
-                                                    const uint8_t *data, size_t length) {
+static void timeline_action_endpoint_protocol_msg_callback(struct pbl_pp_session *session,
+                                                           const uint8_t *data, size_t length) {
   if (length < sizeof(ResponseHeader)) {
     PBL_LOG_WRN("Invalid phone response message length %d", (int)length);
     return;

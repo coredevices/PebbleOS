@@ -125,8 +125,9 @@ static void set_intervals(PollRemoteContext *ctx, const uint8_t min_interval_min
   ctx->max_interval_minutes = max_interval_minutes;
 }
 
-void comm_poll_remote_protocol_msg_callback(struct pbl_pp_session *session, const uint8_t *data,
-                                            size_t length) {
+[[maybe_unused]] static void comm_poll_remote_protocol_msg_callback(struct pbl_pp_session *session,
+                                                                    const uint8_t *data,
+                                                                    size_t length) {
   PollRemoteCommand cmd = data[0];
 
   switch (cmd) {

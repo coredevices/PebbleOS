@@ -63,8 +63,9 @@ bool app_log_is_bt_enabled(void) {
   return pbl_log_backend_is_enabled(PBL_LOG_BACKEND_GET(app_log));
 }
 
-void app_log_protocol_msg_callback(struct pbl_pp_session *session, const uint8_t *data,
-                                   const size_t length) {
+[[maybe_unused]] static void app_log_protocol_msg_callback(struct pbl_pp_session *session,
+                                                           const uint8_t *data,
+                                                           const size_t length) {
   typedef struct PBL_PACKED AppLogCommand {
     uint8_t commandType;
   } AppLogCommand;

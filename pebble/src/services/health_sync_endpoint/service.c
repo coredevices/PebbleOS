@@ -65,8 +65,8 @@ static void prv_handle_sync(const uint8_t *msg, size_t len) {
   pbl_sys_work_call(prv_sync_health_sys_work_cb, nullptr);
 }
 
-void health_sync_protocol_msg_callback(struct pbl_pp_session *session, const uint8_t *msg,
-                                       size_t len) {
+static void health_sync_protocol_msg_callback(struct pbl_pp_session *session, const uint8_t *msg,
+                                              size_t len) {
   if (len < 1) {
     PBL_LOG_ERR("Invalid message received, length: %zu", len);
   }

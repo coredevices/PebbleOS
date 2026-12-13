@@ -115,8 +115,8 @@ static void prv_dump(struct pbl_pp_session *session, int generation, uint32_t co
   pbl_log_backend_enable(PBL_LOG_BACKEND_GET(flash));
 }
 
-void dump_log_protocol_msg_callback(struct pbl_pp_session *session, const uint8_t *data,
-                                    size_t length) {
+static void dump_log_protocol_msg_callback(struct pbl_pp_session *session, const uint8_t *data,
+                                           size_t length) {
   uint32_t cookie;
   int generation = 0;
   if (data[0] == 0x10 || data[0] == 0x11) {

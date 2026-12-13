@@ -63,8 +63,8 @@ static void prv_handle_app_order_msg(struct pbl_pp_session *session, const uint8
   prv_send_result(session, APP_ORDER_RES_SUCCESS);
 }
 
-void app_order_protocol_msg_callback(struct pbl_pp_session *session, const uint8_t *data,
-                                     size_t length) {
+static void app_order_protocol_msg_callback(struct pbl_pp_session *session, const uint8_t *data,
+                                            size_t length) {
   // header includes APP_ORDER_CMD and a num_uuids uint8_t
   const uint8_t header_len = sizeof(AppOrderCommand) + sizeof(uint8_t);
 
