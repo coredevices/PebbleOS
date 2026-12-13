@@ -39,7 +39,6 @@ serial_dump.txt
 
 a.out
 pebble/tools/font/ttf
-roundrect.h
 log.txt
 .DS_Store
 pebble/tools/bitmaps/*.h

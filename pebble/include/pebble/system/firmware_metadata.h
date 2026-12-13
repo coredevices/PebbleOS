@@ -12,9 +12,8 @@
  *
  * The firmware places a @ref FirmwareMetadata in its @c .pbl_fw_version section, linked last, so
  * a @c .bin image ends with the 20-byte GNU build ID followed by this structure. The firmware
- * reads it back from flash for the recovery and update images, and host tools
- * (@c pebble/tools/fw_binary_info.py, the GDB scripts) parse it from @c .bin and @c .elf files. All
- * fields are little-endian.
+ * reads it back from flash for the recovery and update images, and the GDB scripts parse it from
+ * @c .elf files. All fields are little-endian.
  */
 
 /** @brief Value of @ref FirmwareMetadata::metadata_version written by this firmware. */
@@ -29,9 +28,6 @@
  *
  * Values are stable: they are stored in images. Bigboards (development boards) and emulators
  * count down from 0xff.
- *
- * @note When adding a platform that uses the legacy CRC, add it to the list in
- * @c pebble/tools/fw_binary_info.py.
  */
 typedef enum FirmwareMetadataPlatform {
   /** Unknown platform. */

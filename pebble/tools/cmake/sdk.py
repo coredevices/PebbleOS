@@ -35,7 +35,6 @@ SHARED_TOOLS = (
     "generate_c_byte_array.py",
     "mkbundle.py",
     "pbpack.py",
-    "pbpack_meta_data.py",
     "pebble_image_routines.py",
     "pebble_sdk_platform.py",
     "png2pblpng.py",
