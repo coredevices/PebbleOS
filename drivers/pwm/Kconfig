@@ -13,6 +13,7 @@ rsource "Kconfig.nrf5"
 rsource "Kconfig.nrf5_rtc"
 rsource "Kconfig.sf32lb_lptim"
 rsource "Kconfig.sf32lb_gptim"
+rsource "Kconfig.stm32"
 
 config PWM_SHELL
     bool "Shell commands"
