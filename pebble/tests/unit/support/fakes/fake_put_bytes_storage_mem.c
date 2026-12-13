@@ -59,8 +59,9 @@ uint32_t fake_pb_storage_mem_get_max_size(PutBytesObjectType object_type) {
 }
 
 static void (*s_do_before_write)(void) = nullptr;
-static void fake_pb_storage_mem_write(PutBytesStorage *storage, uint32_t offset,
-                                      const uint8_t *buffer, uint32_t length) {
+static int s_write_error;
+static int fake_pb_storage_mem_write(PutBytesStorage *storage, uint32_t offset,
+                                     const uint8_t *buffer, uint32_t length) {
   PBL_ASSERTN(s_storage_data.total_size);
   PBL_ASSERTN(offset + length <= s_storage_data.total_size);
 
@@ -69,7 +70,13 @@ static void fake_pb_storage_mem_write(PutBytesStorage *storage, uint32_t offset,
     s_do_before_write = nullptr;
   }
 
+  if (s_write_error < 0) {
+    return s_write_error;
+  }
+
   memcpy(s_storage_data.buffer + offset, buffer, length);
+
+  return 0;
 }
 
 static uint32_t fake_pb_storage_mem_calculate_crc(PutBytesStorage *storage,
@@ -116,6 +123,11 @@ void fake_pb_storage_register_cb_before_write(void (*cb_before_write)(void)) {
 void fake_pb_storage_mem_reset(void) {
   prv_cleanup();
   s_storage_data = (FakePutBytesStorageData){};
+  s_write_error = 0;
+}
+
+void fake_pb_storage_mem_set_write_error(int err) {
+  s_write_error = err;
 }
 
 void fake_pb_storage_mem_set_crc(uint32_t crc) {

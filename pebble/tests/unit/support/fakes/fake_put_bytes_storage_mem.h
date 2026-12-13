@@ -24,3 +24,6 @@ void fake_pb_storage_mem_assert_fw_description_written(const FirmwareDescription
 #endif
 
 void fake_pb_storage_register_cb_before_write(void (*cb_before_write)(void));
+
+//! Make the next writes fail with @p err, until the next reset.
+void fake_pb_storage_mem_set_write_error(int err);

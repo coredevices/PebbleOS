@@ -143,12 +143,12 @@ uint32_t pb_storage_raw_get_max_size(PutBytesObjectType object_type) {
   return layout->end_address - layout->start_address;
 }
 
-void pb_storage_raw_write(PutBytesStorage *storage, uint32_t offset, const uint8_t *buffer,
-                          uint32_t length) {
+int pb_storage_raw_write(PutBytesStorage *storage, uint32_t offset, const uint8_t *buffer,
+                         uint32_t length) {
   const MemoryLayout *layout = storage->impl_data;
 
   const uint32_t flash_address = layout->start_address + offset;
-  pbl_flash_write(FLASH, flash_address, buffer, length);
+  return pbl_flash_write(FLASH, flash_address, buffer, length);
 }
 
 uint32_t pb_storage_raw_calculate_crc(PutBytesStorage *storage, PutBytesCrcType crc_type) {

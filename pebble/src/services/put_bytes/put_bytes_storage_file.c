@@ -1,6 +1,7 @@
 /* SPDX-FileCopyrightText: 2024 Google LLC */
 /* SPDX-License-Identifier: Apache-2.0 */
 
+#include <errno.h>
 #include <string.h>
 
 #include <pbl/crc/crc.h>
@@ -65,15 +66,25 @@ uint32_t pb_storage_file_get_max_size(PutBytesObjectType object_type) {
   return stat.f_bfree * stat.f_frsize;
 }
 
-void pb_storage_file_write(PutBytesStorage *storage, uint32_t offset, const uint8_t *buffer,
-                           uint32_t length) {
+int pb_storage_file_write(PutBytesStorage *storage, uint32_t offset, const uint8_t *buffer,
+                          uint32_t length) {
   // We don't support writing to arbitrary offsets in this implementation.
   PBL_ASSERTN(offset == storage->current_offset);
 
   PutBytesFile *pb_file = storage->impl_data;
-  if (pb_file != nullptr) {
-    pbl_fs_write(&pb_file->file, buffer, length);
+  if (pb_file == nullptr) {
+    return 0;
   }
+
+  ssize_t ret = pbl_fs_write(&pb_file->file, buffer, length);
+  if (ret < 0) {
+    return (int)ret;
+  }
+  if ((size_t)ret != length) {
+    return -ENOSPC;
+  }
+
+  return 0;
 }
 
 uint32_t pb_storage_file_calculate_crc(PutBytesStorage *storage, PutBytesCrcType crc_type) {

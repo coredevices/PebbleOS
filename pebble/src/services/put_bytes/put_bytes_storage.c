@@ -38,14 +38,20 @@ static const PutBytesStorageImplementation s_file_implementation = {
 #endif // CONFIG_FS
 #endif // #ifdef UNITTEST
 
-void pb_storage_write(PutBytesStorage *storage, uint32_t offset, const uint8_t *buffer,
-                      uint32_t length) {
-  storage->impl->write(storage, offset, buffer, length);
+int pb_storage_write(PutBytesStorage *storage, uint32_t offset, const uint8_t *buffer,
+                     uint32_t length) {
+  return storage->impl->write(storage, offset, buffer, length);
 }
 
-void pb_storage_append(PutBytesStorage *storage, const uint8_t *buffer, uint32_t length) {
-  pb_storage_write(storage, storage->current_offset, buffer, length);
+int pb_storage_append(PutBytesStorage *storage, const uint8_t *buffer, uint32_t length) {
+  int ret = pb_storage_write(storage, storage->current_offset, buffer, length);
+  if (ret < 0) {
+    return ret;
+  }
+
   storage->current_offset += length;
+
+  return 0;
 }
 
 uint32_t pb_storage_calculate_crc(PutBytesStorage *storage, PutBytesCrcType crc_type) {
