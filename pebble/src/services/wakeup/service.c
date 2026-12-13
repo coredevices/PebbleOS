@@ -187,11 +187,12 @@ static void prv_wakeup_timer_next_pending(void) {
     return;
   }
 
+  pbl_mutex_lock(&s_mutex, PBL_FOREVER);
+
   // If there is already a wakeup timer scheduled, cancel it. There will be a
   // new timer scheduled for the soonest wakeup that is registered.
   pbl_delayed_work_cancel(&s_current_timer);
 
-  pbl_mutex_lock(&s_mutex, PBL_FOREVER);
   {
     // Find the next event to occur
     struct pbl_settings_file wakeup_settings;
@@ -205,7 +206,6 @@ static void prv_wakeup_timer_next_pending(void) {
       PBL_LOG_ERR("Error: could not open APP_WAKEUP settings");
     }
   }
-  pbl_mutex_unlock(&s_mutex);
 
   // Create a timer for the found wakeup id, given it's valid
   if (s_wakeup_state.current_wakeup_id >= 0) {
@@ -239,6 +239,8 @@ static void prv_wakeup_timer_next_pending(void) {
     pbl_delayed_work_reschedule(&pbl_sys_workq_high, &s_current_timer,
                                 PBL_MSEC((uint32_t)time_difference * 1000));
   }
+
+  pbl_mutex_unlock(&s_mutex);
 }
 
 static bool prv_check_for_events(struct pbl_settings_file *file, struct pbl_settings_record *info,
