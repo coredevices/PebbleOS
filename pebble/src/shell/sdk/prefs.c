@@ -80,28 +80,12 @@ void shell_prefs_set_clock_24h_style(bool is_24h_style) {
   pbl_mutex_unlock(&s_mutex);
 }
 
-bool shell_prefs_is_timezone_source_manual(void) {
-  // Force things to automatic
-  return false;
-}
-
-void shell_prefs_set_timezone_source_manual(bool manual) {
-}
-
 bool shell_prefs_is_time_source_manual(void) {
   // Force things to automatic
   return false;
 }
 
 void shell_prefs_set_time_source_manual(bool manual) {
-}
-
-int16_t shell_prefs_get_automatic_timezone_id(void) {
-  // Invalid
-  return -1;
-}
-
-void shell_prefs_set_automatic_timezone_id(int16_t timezone_id) {
 }
 
 void prefs_private_lock(void) {
@@ -319,25 +303,6 @@ void shell_prefs_set_theme_highlight_color(GColor color) {
   // Not used in SDK shell
 }
 
-DarkMode shell_prefs_get_dark_mode(void) {
-  return DarkModeOff;
-}
-
-void shell_prefs_set_dark_mode(DarkMode mode) {
-  // Not used in SDK shell
-}
-
-void shell_prefs_get_dark_mode_schedule(DarkModeSchedule *schedule_out) {
-  if (schedule_out) {
-    *schedule_out =
-        (DarkModeSchedule){.from_hour = 19, .from_minute = 0, .to_hour = 7, .to_minute = 0};
-  }
-}
-
-void shell_prefs_set_dark_mode_schedule(const DarkModeSchedule *schedule) {
-  // Not used in SDK shell
-}
-
 #ifdef CONFIG_APP_SCALING
 LegacyAppRenderMode shell_prefs_get_legacy_app_render_mode(void) {
   return (LegacyAppRenderMode)s_legacy_app_render_mode;
@@ -381,13 +346,3 @@ bool shell_prefs_get_accel_shake_log_info_enabled(void) {
 void shell_prefs_set_accel_shake_log_info_enabled(bool enabled) {
   // Not used in SDK shell
 }
-
-#ifdef CONFIG_ORIENTATION_MANAGER
-bool display_orientation_is_left(void) {
-  return false;
-}
-
-void display_orientation_set_left(bool left) {
-  // Not used in SDK shell
-}
-#endif

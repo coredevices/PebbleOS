@@ -32,3 +32,6 @@ file(GLOB_RECURSE shell_sources CONFIGURE_DEPENDS ${shell}/*.c)
 
 pbl_library()
 pbl_library_sources(${sources} ${shell_sources})
+if(CONFIG_SHELL_PRF OR CONFIG_SHELL_SDK)
+  pbl_library_sources_glob(minimal/*.c)
+endif()

@@ -24,7 +24,6 @@
 #include <pebble/services/persist.h>
 #include <pebble/shell/prefs.h>
 #include <pebble/shell/system_theme.h>
-#include <resource/resource_ids.auto.h>
 
 void app_fetch_binaries(const Uuid *uuid, AppInstallId app_id, bool has_worker) {
 }
@@ -35,9 +34,6 @@ void crashed_ui_show_worker_crash(AppInstallId install_id) {
 void crashed_ui_show_forced_core_dump(void) {
 }
 
-void app_idle_timeout_stop(void) {
-}
-
 void wakeup_popup_window(uint8_t missed_apps_count, uint8_t *missed_apps_banks) {
 }
 
@@ -45,15 +41,6 @@ void watchface_set_default_install_id(AppInstallId id) {
 }
 
 void watchface_handle_button_event(PebbleEvent *e) {
-}
-
-void app_idle_timeout_refresh(void) {
-}
-
-void app_idle_timeout_touch_down(void) {
-}
-
-void app_idle_timeout_touch_up(void) {
 }
 
 PebblePhoneCaller *phone_call_util_create_caller(const char *number, const char *name) {
@@ -133,10 +120,6 @@ bool app_db_exists_install_id(AppInstallId app_id) {
 void timeline_item_destroy(TimelineItem *item) {
 }
 
-AppInstallId worker_preferences_get_default_worker(void) {
-  return INSTALL_ID_INVALID;
-}
-
 #include <pebble/process_management/process_loader.h>
 void *process_loader_load(const PebbleProcessMd *app_md, PebbleTask task,
                           struct pbl_memory_segment *destination) {
@@ -164,20 +147,6 @@ bool shell_prefs_get_clock_24h_style(void) {
 void shell_prefs_set_clock_24h_style(bool is_24h_style) {
 }
 
-bool shell_prefs_is_timezone_source_manual(void) {
-  return false;
-}
-
-void shell_prefs_set_timezone_source_manual(bool manual) {
-}
-
-void shell_prefs_set_automatic_timezone_id(int16_t timezone_id) {
-}
-
-int16_t shell_prefs_get_automatic_timezone_id(void) {
-  return -1;
-}
-
 bool shell_prefs_can_coredump_on_request() {
   // it would be good to have a core dump escape hatch in PRF
   return true;
@@ -199,131 +168,9 @@ bool do_not_disturb_is_active(void) {
   return true;
 }
 
-BacklightBehaviour backlight_get_behaviour(void) {
-  return BacklightBehaviour_On;
-}
-
-bool backlight_is_enabled(void) {
-  return true;
-}
-
-bool backlight_is_ambient_sensor_enabled(void) {
-  return false;
-}
-
-bool backlight_is_motion_enabled(void) {
-  return false;
-}
-
-BacklightTouchWake backlight_get_touch_wake(void) {
-  return BacklightTouchWake_Off;
-}
-
-void backlight_set_touch_wake(BacklightTouchWake wake) {
-}
-
-bool touch_is_globally_enabled(void) {
-  return true;
-}
-
-void touch_set_globally_enabled(bool enable) {
-}
-
-bool touch_navigation_menu_is_enabled(void) {
-  return false;
-}
-
-void touch_set_navigation_menu_enabled(bool enable) {
-}
-
-uint32_t backlight_get_timeout_ms(void) {
-  return DEFAULT_BACKLIGHT_TIMEOUT_MS;
-}
-
-uint8_t backlight_get_intensity(void) {
-  return 100U;
-}
-
-#ifdef CONFIG_BACKLIGHT_HAS_COLOR
-uint32_t backlight_get_default_color(void) {
-  return CONFIG_SERVICE_LIGHT_BACKLIGHT_DEFAULT_COLOR;
-}
-
-void backlight_set_default_color(uint32_t rgb_color) {
-}
-
-bool backlight_day_night_color_is_enabled(void) {
-  return false;
-}
-
-void backlight_day_night_color_set_enabled(bool enabled) {
-}
-
-uint32_t backlight_get_night_color(void) {
-  return CONFIG_SERVICE_LIGHT_BACKLIGHT_DEFAULT_COLOR;
-}
-
-void backlight_set_night_color(uint32_t rgb_color) {
-}
-
-uint16_t backlight_get_sunrise_minute(void) {
-  return 0;
-}
-
-void backlight_set_sunrise_minute(uint16_t minute) {
-}
-
-uint16_t backlight_get_sunset_minute(void) {
-  return 0;
-}
-
-void backlight_set_sunset_minute(uint16_t minute) {
-}
-#endif
-
-bool shell_prefs_get_language_english(void) {
-  return true;
-}
-void shell_prefs_set_language_english(bool english) {
-}
-ShellLanguage shell_prefs_get_language(void) {
-  return ShellLanguageEnglish;
-}
-uint32_t shell_prefs_get_language_resource_id(void) {
-  return RESOURCE_ID_INVALID;
-}
-void shell_prefs_set_language(ShellLanguage language) {
-}
-
 GColor shell_prefs_get_theme_highlight_color(void) {
   return GColorBlack;
 }
-
-DarkMode shell_prefs_get_dark_mode(void) {
-  return DarkModeOff;
-}
-
-void shell_prefs_set_dark_mode(DarkMode mode) {
-}
-
-void shell_prefs_get_dark_mode_schedule(DarkModeSchedule *schedule_out) {
-  if (schedule_out) {
-    *schedule_out =
-        (DarkModeSchedule){.from_hour = 19, .from_minute = 0, .to_hour = 7, .to_minute = 0};
-  }
-}
-
-void shell_prefs_set_dark_mode_schedule(const DarkModeSchedule *schedule) {
-}
-
-#ifdef CONFIG_ORIENTATION_MANAGER
-bool display_orientation_is_left(void) {
-  return false;
-}
-
-void display_orientation_set_left(bool left) {
-}
-#endif
 
 FontInfo *fonts_get_system_emoji_font_for_size(unsigned int font_height) {
   return nullptr;

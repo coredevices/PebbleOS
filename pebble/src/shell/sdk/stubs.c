@@ -11,117 +11,18 @@
 #include <pebble/services/activity/activity.h>
 #include <pebble/services/timeline/peek.h>
 #include <pebble/shell/prefs.h>
-#include <resource/resource_ids.auto.h>
 
 void app_idle_timeout_start(uint32_t timeout_ms) {
-}
-
-void app_idle_timeout_refresh(void) {
-}
-
-void app_idle_timeout_stop(void) {
-}
-
-void app_idle_timeout_touch_down(void) {
-}
-
-void app_idle_timeout_touch_up(void) {
 }
 
 void watchface_start_low_power(bool enable) {
 }
 
-uint32_t backlight_get_timeout_ms(void) {
-  return DEFAULT_BACKLIGHT_TIMEOUT_MS;
-}
-
-uint8_t backlight_get_intensity(void) {
-  return 100U;
-}
-
-#ifdef CONFIG_BACKLIGHT_HAS_COLOR
-uint32_t backlight_get_default_color(void) {
-  return CONFIG_SERVICE_LIGHT_BACKLIGHT_DEFAULT_COLOR;
-}
-
-void backlight_set_default_color(uint32_t rgb_color) {
-}
-
-bool backlight_day_night_color_is_enabled(void) {
-  return false;
-}
-
-void backlight_day_night_color_set_enabled(bool enabled) {
-}
-
-uint32_t backlight_get_night_color(void) {
-  return CONFIG_SERVICE_LIGHT_BACKLIGHT_DEFAULT_COLOR;
-}
-
-void backlight_set_night_color(uint32_t rgb_color) {
-}
-
-uint16_t backlight_get_sunrise_minute(void) {
-  return 0;
-}
-
-void backlight_set_sunrise_minute(uint16_t minute) {
-}
-
-uint16_t backlight_get_sunset_minute(void) {
-  return 0;
-}
-
-void backlight_set_sunset_minute(uint16_t minute) {
-}
-#endif
-
 void backlight_set_timeout_ms(uint32_t timeout_ms) {
-}
-
-BacklightBehaviour backlight_get_behaviour(void) {
-  return BacklightBehaviour_On;
-}
-
-bool backlight_is_enabled(void) {
-  return true;
-}
-
-bool backlight_is_ambient_sensor_enabled(void) {
-  return false;
-}
-
-bool backlight_is_motion_enabled(void) {
-  return false;
-}
-
-BacklightTouchWake backlight_get_touch_wake(void) {
-  return BacklightTouchWake_Off;
-}
-
-void backlight_set_touch_wake(BacklightTouchWake wake) {
-}
-
-bool touch_is_globally_enabled(void) {
-  return true;
-}
-
-void touch_set_globally_enabled(bool enable) {
-}
-
-bool touch_navigation_menu_is_enabled(void) {
-  return false;
-}
-
-void touch_set_navigation_menu_enabled(bool enable) {
 }
 
 #include <pebble/process_management/app_install_types.h>
 void worker_preferences_set_default_worker(AppInstallId id) {
-}
-
-AppInstallId worker_preferences_get_default_worker(void) {
-  return INSTALL_ID_INVALID;
 }
 
 // Used by the alarm service to add alarm pins to the timeline
@@ -143,21 +44,6 @@ const PebbleProcessMd *alarms_app_get_info(void) {
 bool shell_prefs_get_stationary_enabled(void) {
   return false;
 }
-
-bool shell_prefs_get_language_english(void) {
-  return true;
-}
-void shell_prefs_set_language_english(bool english) {
-}
-ShellLanguage shell_prefs_get_language(void) {
-  return ShellLanguageEnglish;
-}
-uint32_t shell_prefs_get_language_resource_id(void) {
-  return RESOURCE_ID_INVALID;
-}
-void shell_prefs_set_language(ShellLanguage language) {
-}
-
 void language_ui_display_changed(const char *lang_name) {
 }
 
