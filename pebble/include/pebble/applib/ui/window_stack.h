@@ -73,15 +73,6 @@ void window_stack_pop_all(WindowStack *window_stack, const bool animated);
 bool window_stack_remove(Window *window, bool animated);
 
 //! @internal
-//! Like \ref window_stack_remove() but uses the passed transition implementation.
-//! @param window \ref Window
-//! @param transition The transition to use for the removal
-//! @param user_data Data to pass to the transition context
-//! @return True if window was successfully removed, otherwise False.
-bool window_stack_remove_with_transition(Window *window,
-                                         const WindowTransitionImplementation *transition);
-
-//! @internal
 //! Returns whether a not the given window is on the passed window stack.
 //! @param window_stack The \ref WindowStack to search
 //! @param window The \ref Window to search for

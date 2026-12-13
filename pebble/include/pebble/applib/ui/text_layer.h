@@ -177,18 +177,10 @@ GSize app_text_layer_get_content_size(TextLayer *text_layer);
 //! @param max_size The new size for the TextLayer
 void text_layer_set_size(TextLayer *text_layer, const GSize max_size);
 
-//! @internal
-GSize text_layer_get_size(TextLayer *text_layer);
-
 //! Set the vertical line spacing delta for the TextLayer
 //! @param text_layer The TextLayer of which to set the line spacing delta
 //! @param delta The vertical line spacing delta in pixels
 void text_layer_set_line_spacing_delta(TextLayer *text_layer, int16_t delta);
-
-//! Get the vertical line spacing delta for the TextLayer
-//! @param text_layer The TextLayer of which to get the line spacing delta
-//! @return The vertical line spacing delta in pixels
-int16_t text_layer_get_line_spacing_delta(TextLayer *text_layer);
 
 //! Enables text flow following the boundaries of the screen and pagination that introduces
 //! extra line spacing at page breaks to avoid partially clipped lines for the TextLayer.

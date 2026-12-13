@@ -344,12 +344,6 @@ void status_bar_layer_reset_title(void *cb_data) {
   prv_status_bar_layer_update_clock(status_bar_layer);
 }
 
-void status_bar_layer_set_info_text(StatusBarLayer *status_bar_layer, const char *text) {
-  PBL_ASSERTN(status_bar_layer);
-  strncpy(status_bar_layer->config.info_text_buffer, text, INFO_TEXT_BUFFER_SIZE);
-  layer_mark_dirty(&(status_bar_layer->layer));
-}
-
 // Sets info text either ot X/Y or percentage if total is larger than MAX_INFO_TOTAL
 void status_bar_layer_set_info_progress(StatusBarLayer *status_bar_layer, uint16_t current,
                                         uint16_t total) {
@@ -374,11 +368,6 @@ void status_bar_layer_set_info_progress(StatusBarLayer *status_bar_layer, uint16
   layer_mark_dirty(&(status_bar_layer->layer));
 }
 
-const char *status_bar_layer_get_info_text(const StatusBarLayer *status_bar_layer) {
-  PBL_ASSERTN(status_bar_layer);
-  return status_bar_layer->config.info_text_buffer;
-}
-
 void status_bar_layer_reset_info(StatusBarLayer *status_bar_layer) {
   PBL_ASSERTN(status_bar_layer);
   memset(status_bar_layer->config.info_text_buffer, 0,
@@ -400,12 +389,6 @@ void status_bar_layer_set_mode(StatusBarLayer *status_bar_layer, StatusBarLayerM
   frame.size.h = prv_height(&status_bar_layer->config);
   layer_set_frame(&status_bar_layer->layer, &frame);
   layer_mark_dirty(&status_bar_layer->layer);
-}
-
-StatusBarLayerSeparatorMode status_bar_layer_get_separator_mode(
-    const StatusBarLayer *status_bar_layer) {
-  PBL_ASSERTN(status_bar_layer);
-  return status_bar_layer->config.separator.mode;
 }
 
 //*****************************************************************************

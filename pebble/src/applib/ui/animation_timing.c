@@ -70,10 +70,6 @@ static int64_t prv_uint16_getter(const void *array, size_t idx) {
   return ((uint16_t *)array)[idx];
 }
 
-static int64_t prv_int32_getter(const void *array, size_t idx) {
-  return ((int32_t *)array)[idx];
-}
-
 AnimationProgress prv_animation_timing_interpolate(AnimationProgress progress, const void *array,
                                                    ArrayAccessorInt64 getter, size_t num_entries) {
   PBL_ASSERTN(num_entries > 0);
@@ -97,11 +93,6 @@ AnimationProgress prv_animation_timing_interpolate(AnimationProgress progress, c
 AnimationProgress animation_timing_interpolate(AnimationProgress time_normalized,
                                                const uint16_t *table, size_t num_entries) {
   return prv_animation_timing_interpolate(time_normalized, table, prv_uint16_getter, num_entries);
-}
-
-AnimationProgress animation_timing_interpolate32(AnimationProgress time_normalized,
-                                                 const int32_t *table, size_t num_entries) {
-  return prv_animation_timing_interpolate(time_normalized, table, prv_int32_getter, num_entries);
 }
 
 AnimationProgress animation_timing_curve(AnimationProgress time_normalized, AnimationCurve curve) {

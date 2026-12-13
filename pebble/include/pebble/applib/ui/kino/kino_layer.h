@@ -39,9 +39,6 @@ Layer *kino_layer_get_layer(KinoLayer *kino_layer);
 void kino_layer_set_reel(KinoLayer *kino_layer, KinoReel *reel, bool take_ownership);
 void kino_layer_set_invert_colors(KinoLayer *kino_layer, bool invert);
 
-//! Sets a processor applied to draw commands of the reel. Replaces color inversion.
-void kino_layer_set_draw_command_processor(KinoLayer *kino_layer, GDrawCommandProcessor *processor);
-
 //! @internal
 void kino_layer_set_reel_with_resource(KinoLayer *kino_layer, uint32_t resource_id);
 void kino_layer_set_reel_with_resource_system(KinoLayer *kino_layer, ResAppNum app_num,

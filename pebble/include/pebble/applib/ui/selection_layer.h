@@ -61,16 +61,10 @@ typedef struct SelectionLayer {
 
 void selection_layer_init(SelectionLayer *selection_layer, const GRect *frame, unsigned num_cells);
 
-SelectionLayer *selection_layer_create(GRect frame, unsigned num_cells);
-
 void selection_layer_deinit(SelectionLayer *selection_layer);
-
-void selection_layer_destroy(SelectionLayer *selection_layer);
 
 void selection_layer_set_cell_width(SelectionLayer *selection_layer, unsigned cell_idx,
                                     unsigned width);
-
-void selection_layer_set_font(SelectionLayer *selection_layer, GFont font);
 
 void selection_layer_set_inactive_bg_color(SelectionLayer *selection_layer, GColor color);
 

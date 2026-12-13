@@ -393,21 +393,6 @@ bool window_stack_remove(Window *window, bool animated) {
   return window != nullptr;
 }
 
-bool window_stack_remove_with_transition(Window *window,
-                                         const WindowTransitionImplementation *transition) {
-  if (window == nullptr) {
-    return false;
-  }
-
-  WindowStack *stack = window->parent_window_stack;
-  WindowStackItem *item = prv_find_window_stack_item_for_window(stack, window);
-  if (item == nullptr) {
-    return false;
-  }
-  window = prv_remove_item(item, transition);
-  return window != nullptr;
-}
-
 bool window_stack_contains_window(WindowStack *window_stack, Window *window) {
   return (prv_find_window_stack_item_for_window(window_stack, window) != nullptr);
 }

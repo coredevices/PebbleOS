@@ -25,10 +25,6 @@ void path_layer_init(PathLayer *path_layer, const GPathInfo *path_info) {
   path_layer->layer.update_proc = path_layer_update_proc;
 }
 
-void path_layer_deinit(PathLayer *path_layer, const GPathInfo *path_info) {
-  layer_deinit(&path_layer->layer);
-}
-
 void path_layer_set_stroke_color(PathLayer *path_layer, GColor color) {
   if (gcolor_equal(color, path_layer->stroke_color)) {
     return;
@@ -43,8 +39,4 @@ void path_layer_set_fill_color(PathLayer *path_layer, GColor color) {
   }
   path_layer->fill_color = color;
   layer_mark_dirty(&(path_layer->layer));
-}
-
-Layer *path_layer_get_layer(const PathLayer *path_layer) {
-  return &((PathLayer *)path_layer)->layer;
 }

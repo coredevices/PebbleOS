@@ -394,11 +394,6 @@ void expandable_dialog_show_action_bar(ExpandableDialog *expandable_dialog, bool
   expandable_dialog->show_action_bar = show_action_bar;
 }
 
-void expandable_dialog_set_action_icon_animated(ExpandableDialog *expandable_dialog,
-                                                bool animated) {
-  expandable_dialog->show_action_icon_animated = animated;
-}
-
 void expandable_dialog_set_action_bar_background_color(ExpandableDialog *expandable_dialog,
                                                        GColor background_color) {
   expandable_dialog->action_bar_background_color = background_color;

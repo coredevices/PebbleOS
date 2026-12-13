@@ -36,9 +36,6 @@ void recognizer_manager_set_window(RecognizerManager *manager, struct Window *wi
 //! invalidate previous touch events (e.g. Palm detection)
 void recognizer_manager_cancel_touches(RecognizerManager *manager);
 
-//! Reset the state of the recognizer manager.
-void recognizer_manager_reset(RecognizerManager *manager);
-
 //! Cancel any ongoing gesture and reset the manager to its idle state. Does not touch the window
 //! that the manager points to.
 void recognizer_manager_cancel_and_reset(RecognizerManager *manager);

@@ -116,11 +116,6 @@ void text_layer_set_size(TextLayer *text_layer, const GSize max_size) {
   layer_mark_dirty(&text_layer->layer);
 }
 
-GSize text_layer_get_size(TextLayer *text_layer) {
-  PBL_ASSERTN(text_layer);
-  return text_layer->layer.frame.size;
-}
-
 void text_layer_set_text(TextLayer *text_layer, const char *text) {
   PBL_ASSERTN(text_layer);
   text_layer->text = text;
@@ -229,11 +224,6 @@ void text_layer_set_line_spacing_delta(TextLayer *text_layer, int16_t delta) {
   text_layer_set_should_cache_layout(text_layer, true);
   graphics_text_layout_set_line_spacing_delta(text_layer->layout_cache, delta);
   layer_mark_dirty(&(text_layer->layer));
-}
-
-int16_t text_layer_get_line_spacing_delta(TextLayer *text_layer) {
-  PBL_ASSERTN(text_layer);
-  return graphics_text_layout_get_line_spacing_delta(text_layer->layout_cache);
 }
 
 void text_layer_enable_screen_text_flow_and_paging(TextLayer *text_layer, uint8_t inset) {

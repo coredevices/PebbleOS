@@ -61,9 +61,6 @@ GSize interpolate_gsize(int32_t normalized, GSize from, GSize to);
 //! See \ref interpolate_int64() for special cases.
 GPoint interpolate_gpoint(int32_t normalized, GPoint from, GPoint to);
 
-//! linear scale a int16_t between two int16_t lengths
-int16_t scale_int16(int16_t value, int16_t from, int16_t to);
-
 //! linear scale a int32_t between two int32_t lengths
 int32_t scale_int32(int32_t value, int32_t from, int32_t to);
 
@@ -78,14 +75,6 @@ uint32_t interpolate_moook_soft_duration(int32_t num_frames_mid);
 //! @param config Custom Moook curve configuration.
 //! @return Duration of the custom Moook curve in milliseconds.
 uint32_t interpolate_moook_custom_duration(const MoookConfig *config);
-
-//! Moook ease in curve. Useful for composing larger interpolation curves.
-//! @param normalized Time of the point in the ease curve
-//! @param from Starting point in space of the animation
-//! @param to Ending point in space of the animation
-//! @param num_frames_to Remaining number of frames in the animation that do not consist of the
-//! Moook ease in curve.
-int64_t interpolate_moook_in(int32_t normalized, int64_t from, int64_t to, int32_t num_frames_to);
 
 //! Only the Moook ease in curve. Used for animations that only consist of the ease in.
 //! @param normalized Time of the point in the ease curve

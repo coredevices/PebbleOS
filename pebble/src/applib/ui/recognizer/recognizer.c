@@ -267,13 +267,6 @@ void recognizer_set_fail_after(Recognizer *recognizer, Recognizer *fail_after) {
   recognizer->fail_after = fail_after;
 }
 
-Recognizer *recognizer_get_fail_after(const Recognizer *recognizer) {
-  if (!recognizer) {
-    return nullptr;
-  }
-  return recognizer->fail_after;
-}
-
 void recognizer_set_simultaneous_with(Recognizer *recognizer,
                                       RecognizerSimultaneousWithCb simultaneous_with_cb) {
   if (!recognizer || !simultaneous_with_cb) {
@@ -304,13 +297,6 @@ bool recognizer_has_triggered(const Recognizer *recognizer) {
     return false;
   }
   return (recognizer->state > RecognizerState_Possible);
-}
-
-void recognizer_set_user_data(Recognizer *recognizer, void *data) {
-  if (!recognizer) {
-    return;
-  }
-  recognizer->subscriber.data = data;
 }
 
 void *recognizer_get_user_data(const Recognizer *recognizer) {
@@ -348,13 +334,6 @@ void recognizer_destroy(Recognizer *recognizer) {
   if (!recognizer->is_static) {
     applib_free(recognizer);
   }
-}
-
-bool recognizer_is_owned(Recognizer *recognizer) {
-  if (!recognizer) {
-    return false;
-  }
-  return recognizer->is_owned;
 }
 
 void recognizer_add_to_list(Recognizer *recognizer, RecognizerList *list) {

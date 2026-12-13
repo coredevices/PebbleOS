@@ -44,12 +44,6 @@ Recognizer *pan_recognizer_create(RecognizerEventCb event_cb, void *user_data, P
 Recognizer *pan_recognizer_init_static(void *storage, RecognizerEventCb event_cb, void *user_data,
                                        PanAxis axis);
 
-//! Get the pan recognizer data from a recognizer. Should be used in the event callback to get the
-//! data for a pan recognizer event.
-//! @param recognizer recognizer from which to get data
-//! @return \ref PanRecognizerData reference
-const PanRecognizerData *pan_recognizer_get_data(const Recognizer *recognizer);
-
 //! Get the total movement of the pan since the touchdown point. Component-wise.
 //! @param recognizer recognizer from which to get the delta
 //! @return total delta from touchdown

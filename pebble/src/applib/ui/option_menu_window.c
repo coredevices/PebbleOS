@@ -219,13 +219,6 @@ void option_menu_set_status_colors(OptionMenu *option_menu, GColor background, G
                               option_menu->status_colors.foreground);
 }
 
-void option_menu_set_normal_colors(OptionMenu *option_menu, GColor background, GColor foreground) {
-  option_menu->normal_colors.background = background;
-  option_menu->normal_colors.foreground = foreground;
-  menu_layer_set_normal_colors(&option_menu->menu_layer, option_menu->normal_colors.background,
-                               option_menu->normal_colors.foreground);
-}
-
 void option_menu_set_highlight_colors(OptionMenu *option_menu, GColor background,
                                       GColor foreground) {
   option_menu->highlight_colors.background = background;

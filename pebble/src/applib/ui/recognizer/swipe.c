@@ -169,10 +169,6 @@ Recognizer *swipe_recognizer_init_static(void *storage, RecognizerEventCb event_
                                           event_cb, user_data);
 }
 
-const SwipeRecognizerData *swipe_recognizer_get_data(const Recognizer *recognizer) {
-  return recognizer_get_impl_data((Recognizer *)recognizer, &s_swipe_recognizer_impl);
-}
-
 SwipeDirection swipe_recognizer_get_direction(const Recognizer *recognizer) {
   const SwipeRecognizerData *data =
       recognizer_get_impl_data((Recognizer *)recognizer, &s_swipe_recognizer_impl);

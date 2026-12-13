@@ -60,12 +60,6 @@ Recognizer *swipe_recognizer_create(RecognizerEventCb event_cb, void *user_data,
 Recognizer *swipe_recognizer_init_static(void *storage, RecognizerEventCb event_cb, void *user_data,
                                          uint8_t direction_mask);
 
-//! Get the swipe recognizer data from a recognizer. Should be used in the event callback to get the
-//! data for a swipe recognizer event.
-//! @param recognizer recognizer from which to get data
-//! @return \ref SwipeRecognizerData reference
-const SwipeRecognizerData *swipe_recognizer_get_data(const Recognizer *recognizer);
-
 //! Get the recognized swipe direction. Valid once the recognizer has Completed; otherwise
 //! \ref SwipeDirection_None.
 //! @param recognizer recognizer from which to get the direction

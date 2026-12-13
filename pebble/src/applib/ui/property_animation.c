@@ -443,31 +443,6 @@ PropertyAnimation *property_animation_create_bounds_origin(Layer *layer, GPoint 
 }
 
 // -----------------------------------------------------------------------------------------
-
-static void property_animation_update_mark_dirty(Animation *animation,
-                                                 const AnimationProgress normalized) {
-  PropertyAnimation *prop_anim = (PropertyAnimation *)animation;
-  Layer *subject;
-  if (property_animation_get_subject(prop_anim, (void **)&subject) && subject) {
-    layer_mark_dirty(subject);
-  }
-}
-
-static const PropertyAnimationImplementation s_dirty_layer_implementation = {
-  .base = {
-    .update = property_animation_update_mark_dirty,
-  },
-};
-
-PropertyAnimation *property_animation_create_mark_dirty(struct Layer *layer) {
-  // no legacy2 support as this was never exposed on 2.x
-  PropertyAnimation *result =
-      property_animation_create(&s_dirty_layer_implementation, layer, nullptr, nullptr);
-
-  return result;
-}
-
-// -----------------------------------------------------------------------------------------
 void property_animation_destroy(PropertyAnimation *property_animation_h) {
   if (animation_private_using_legacy_2(nullptr)) {
     // We need to enable other applib modules like sroll_layer, menu_layer, etc. which are

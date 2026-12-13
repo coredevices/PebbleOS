@@ -59,11 +59,6 @@ typedef struct {
   void *context;
 } ActionMenuLayer;
 
-ActionMenuLayer *action_menu_layer_create(GRect frame);
-
-void action_menu_layer_set_callback(ActionMenuLayer *aml, ActionMenuLayerCallback cb,
-                                    void *context);
-
 void action_menu_layer_set_callbacks(ActionMenuLayer *aml, ActionMenuLayerCallbacks callbacks,
                                      void *context);
 
@@ -75,8 +70,6 @@ void action_menu_layer_set_items(ActionMenuLayer *aml, const ActionMenuItem *ite
                                  unsigned default_selected_item, unsigned separator_index);
 
 void action_menu_layer_click_config_provider(ActionMenuLayer *aml);
-
-void action_menu_layer_destroy(ActionMenuLayer *aml);
 
 void action_menu_layer_set_short_items(ActionMenuLayer *aml, const ActionMenuItem *items,
                                        int num_items, unsigned default_selected_item);

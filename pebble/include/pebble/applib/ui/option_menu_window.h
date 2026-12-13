@@ -91,7 +91,6 @@ uint16_t option_menu_system_cell_height(OptionMenu *option_menu, const char *tit
 bool option_menu_title_wraps(const OptionMenu *option_menu, const char *title);
 
 void option_menu_set_status_colors(OptionMenu *option_menu, GColor background, GColor foreground);
-void option_menu_set_normal_colors(OptionMenu *option_menu, GColor background, GColor foreground);
 void option_menu_set_highlight_colors(OptionMenu *option_menu, GColor background,
                                       GColor foreground);
 

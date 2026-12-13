@@ -227,11 +227,6 @@ const char *status_bar_layer_get_title(const StatusBarLayer *status_bar_layer);
 //! @param cb_data The StatusBarLayer of which to reset the title to clock
 void status_bar_layer_reset_title(void *cb_data);
 
-//! Sets the info section to display arbitrary text
-//! @param status_bar_layer The StatusBarLayer of which to set the info text
-//! @param text The text to set in the information section, limited to 8 characters
-void status_bar_layer_set_info_text(StatusBarLayer *status_bar_layer, const char *text);
-
 //! Sets values for the info section to intelligently represent progress, which
 //! can be used for pagination. For a total below 99, a count will be displayed,
 //! such as 2/8. For a total greater than 99, a percentage will be displayed.
@@ -240,11 +235,6 @@ void status_bar_layer_set_info_text(StatusBarLayer *status_bar_layer, const char
 //! @param total The total value. A total over MAX_INFO_TOTAL will display as a percentage.
 void status_bar_layer_set_info_progress(StatusBarLayer *status_bar_layer, uint16_t current,
                                         uint16_t total);
-
-//! Gets info text of StatusBarLayer
-//! @param status_bar_layer The StatusBarLayer of which to get the info text
-//! @return The char pointer to current text of info text
-const char *status_bar_layer_get_info_text(const StatusBarLayer *status_bar_layer);
 
 //! Resets the text in the info section, clearing the value.
 //! @param status_bar_layer The StatusBarLayer of which to clear the info text
@@ -260,12 +250,6 @@ void status_bar_layer_set_separator_mode(StatusBarLayer *status_bar_layer,
 //! @param status_bar_layer The StatusBarLayer to configure
 //! @param mode The StatusBarLayerMode to set
 void status_bar_layer_set_mode(StatusBarLayer *status_bar_layer, StatusBarLayerMode mode);
-
-//! Gets the mode of the StatusBarLayer separator
-//! @param status_bar_layer The StatusBarLayer of which to get the separator mode
-//! @return The current mode of the separator
-StatusBarLayerSeparatorMode status_bar_layer_get_separator_mode(
-    const StatusBarLayer *status_bar_layer);
 
 //! @internal
 bool layer_is_status_bar_layer(Layer *layer);

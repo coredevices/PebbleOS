@@ -31,12 +31,6 @@ Recognizer *tap_recognizer_create(RecognizerEventCb event_cb, void *user_data);
 //! @return recognizer reference (equal to \a storage), or NULL if \a event_cb is NULL
 Recognizer *tap_recognizer_init_static(void *storage, RecognizerEventCb event_cb, void *user_data);
 
-//! Get the tap recognizer data from a recognizer. Should be used in the event callback to get the
-//! the data for a tap recognizer event
-//! @param recognizer recognizer from which to get data
-//! @return \ref TapRecognizerData reference
-const TapRecognizerData *tap_recognizer_get_data(const Recognizer *recognizer);
-
 //! Get the coordinate of the recognized tap. The coordinate is taken from the last position update,
 //! not the liftoff. Valid once the recognizer has completed.
 //! @param recognizer recognizer from which to get the tap coordinate

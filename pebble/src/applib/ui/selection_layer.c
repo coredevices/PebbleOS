@@ -597,36 +597,14 @@ void selection_layer_init(SelectionLayer *selection_layer, const GRect *frame, u
   layer_set_update_proc(&selection_layer->layer, prv_draw_selection_layer);
 }
 
-SelectionLayer *selection_layer_create(GRect frame, unsigned num_cells) {
-  // Note: Not yet exported to 3rd party apps so no padding needed
-  SelectionLayer *selection_layer = applib_malloc(sizeof(SelectionLayer));
-  if (selection_layer) {
-    selection_layer_init(selection_layer, &frame, num_cells);
-  }
-  return selection_layer;
-}
-
 void selection_layer_deinit(SelectionLayer *selection_layer) {
   animation_unschedule(selection_layer->next_cell_animation);
   animation_unschedule(selection_layer->value_change_animation);
 }
 
-void selection_layer_destroy(SelectionLayer *selection_layer) {
-  if (selection_layer) {
-    selection_layer_deinit(selection_layer);
-    applib_free(selection_layer);
-  }
-}
-
 void selection_layer_set_cell_width(SelectionLayer *selection_layer, unsigned idx, unsigned width) {
   if (selection_layer && idx < selection_layer->num_cells) {
     selection_layer->cell_widths[idx] = width;
-  }
-}
-
-void selection_layer_set_font(SelectionLayer *selection_layer, GFont font) {
-  if (selection_layer) {
-    selection_layer->font = font;
   }
 }
 

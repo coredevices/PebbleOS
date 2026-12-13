@@ -153,27 +153,12 @@ void crumbs_layer_init(CrumbsLayer *crumbs_layer, const GRect *frame, GColor bg_
   layer_set_update_proc(&crumbs_layer->layer, update_proc);
 }
 
-CrumbsLayer *crumbs_layer_create(GRect frame, GColor bg_color, GColor fg_color) {
-  // Note: Not yet exported for 3rd party applications so no padding needed
-  CrumbsLayer *cl = applib_malloc(sizeof(CrumbsLayer));
-  if (cl) {
-    crumbs_layer_init(cl, &frame, bg_color, fg_color);
-  }
-
-  return cl;
-}
-
 void crumbs_layer_deinit(CrumbsLayer *crumbs_layer) {
   if (crumbs_layer == nullptr) {
     return;
   }
 
   layer_deinit((Layer *)crumbs_layer);
-}
-
-void crumbs_layer_destroy(CrumbsLayer *crumbs_layer) {
-  crumbs_layer_deinit(crumbs_layer);
-  applib_free(crumbs_layer);
 }
 
 static int16_t prv_x_getter(void *subject) {

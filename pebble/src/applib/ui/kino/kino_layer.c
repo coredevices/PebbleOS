@@ -116,12 +116,6 @@ void kino_layer_set_invert_colors(KinoLayer *kino_layer, bool invert) {
   kino_layer->draw_command_processor = invert ? &s_invert_processor : nullptr;
 }
 
-void kino_layer_set_draw_command_processor(KinoLayer *kino_layer,
-                                           GDrawCommandProcessor *processor) {
-  kino_layer->draw_command_processor = processor;
-  layer_mark_dirty(&kino_layer->layer);
-}
-
 void kino_layer_set_reel_with_resource(KinoLayer *kino_layer, uint32_t resource_id) {
   kino_player_set_reel_with_resource(&kino_layer->player, resource_id);
 }

@@ -1219,14 +1219,6 @@ void action_menu_layer_click_config_provider(ActionMenuLayer *aml) {
   window_set_click_context(BUTTON_ID_SELECT, aml);
 }
 
-void action_menu_layer_set_callback(ActionMenuLayer *aml, ActionMenuLayerCallback cb,
-                                    void *context) {
-  aml->callbacks = (ActionMenuLayerCallbacks){
-    .select = cb,
-  };
-  aml->context = context;
-}
-
 void action_menu_layer_set_callbacks(ActionMenuLayer *aml, ActionMenuLayerCallbacks callbacks,
                                      void *context) {
   aml->callbacks = callbacks;
@@ -1304,25 +1296,6 @@ void action_menu_layer_deinit(ActionMenuLayer *aml) {
 #endif
 
   menu_layer_deinit(&aml->menu_layer);
-}
-
-ActionMenuLayer *action_menu_layer_create(GRect frame) {
-  ActionMenuLayer *aml = applib_zalloc(sizeof(ActionMenuLayer));
-  if (!aml) {
-    return nullptr;
-  }
-
-  action_menu_layer_init(aml, &frame);
-  return aml;
-}
-
-void action_menu_layer_destroy(ActionMenuLayer *aml) {
-  if (!aml) {
-    return;
-  }
-
-  action_menu_layer_deinit(aml);
-  applib_free(aml);
 }
 
 void action_menu_layer_set_align(ActionMenuLayer *aml, ActionMenuAlign align) {

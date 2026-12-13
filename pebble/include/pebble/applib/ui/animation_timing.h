@@ -31,9 +31,6 @@ AnimationProgress animation_timing_segmented(AnimationProgress time_normalized, 
 AnimationProgress animation_timing_interpolate(AnimationProgress time_normalized,
                                                const uint16_t *table, size_t num_entries);
 
-AnimationProgress animation_timing_interpolate32(AnimationProgress time_normalized,
-                                                 const int32_t *table, size_t num_entries);
-
 //! Converts normalized time to a timing based on a specified curve
 //! @param time_normalized the normalized time between 0 and ANIMATION_NORMALIZED_MAX inclusive
 //! @param curve a system animation curve to convert to. @see AnimationCurve

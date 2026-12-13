@@ -144,11 +144,6 @@ RecognizerState recognizer_get_state(const Recognizer *recognizer);
 //! @param fail_after recognizer after which the modified gesture will be evaluated
 void recognizer_set_fail_after(Recognizer *recognizer, Recognizer *fail_after);
 
-//! Get the recognizer that must fail before this recognizer is evaluated
-//! @param recognizer recognizer to check
-//! @return \ref Recognizer that recognizer is configured to fail after
-Recognizer *recognizer_get_fail_after(const Recognizer *recognizer);
-
 //! Check whether a recognizer should be evaluated simultaneously with another recognizer
 
 //! Specify a callback to determine whether a recognizer should be evaluated simultaneously with
@@ -175,11 +170,6 @@ bool recognizer_is_active(const Recognizer *recognizer);
 //! @param recognizer recognizer to query
 //! @return true if recognizer has started to recognize a gesture; false otherwise
 bool recognizer_has_triggered(const Recognizer *recognizer);
-
-//! Set the user data attached to the recognizer
-//! @param recognizer recognizer to modify
-//! @param data user data to attach
-void recognizer_set_user_data(Recognizer *recognizer, void *data);
 
 //! Get the user data attached to the recognizer
 //! @param recognizer recognizer to get the data from
@@ -215,11 +205,6 @@ void recognizer_remove_from_list(Recognizer *recognizer, RecognizerList *list);
 //! is owned, this will do nothing.
 //! @param recognizer \ref Recognizer to destroy
 void recognizer_destroy(Recognizer *recognizer);
-
-//! Return whether or not a recognizer is owned (by a layer, window or app)
-//! @param recognizer \ref Recognizer to check
-//! @return true if recognizer is owned
-bool recognizer_is_owned(Recognizer *recognizer);
 
 //!   @} // end addtogroup Recognizer
 //! @} // end addtogroup UI

@@ -96,13 +96,6 @@ void text_layer_legacy2_set_size(TextLayerLegacy2 *text_layer, const GSize max_s
   layer_mark_dirty(&text_layer->layer);
 }
 
-GSize text_layer_legacy2_get_size(TextLayerLegacy2 *text_layer) {
-  if (text_layer == nullptr) {
-    return GSizeZero;
-  }
-  return text_layer->layer.frame.size;
-}
-
 void text_layer_legacy2_set_text(TextLayerLegacy2 *text_layer, const char *text) {
   if (text_layer == nullptr) {
     return;

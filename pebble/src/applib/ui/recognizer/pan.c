@@ -179,10 +179,6 @@ Recognizer *pan_recognizer_init_static(void *storage, RecognizerEventCb event_cb
                                           event_cb, user_data);
 }
 
-const PanRecognizerData *pan_recognizer_get_data(const Recognizer *recognizer) {
-  return recognizer_get_impl_data((Recognizer *)recognizer, &s_pan_recognizer_impl);
-}
-
 GPoint pan_recognizer_get_total_delta(const Recognizer *recognizer) {
   const PanRecognizerData *data =
       recognizer_get_impl_data((Recognizer *)recognizer, &s_pan_recognizer_impl);

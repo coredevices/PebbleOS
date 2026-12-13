@@ -175,8 +175,6 @@ GSize app_text_layer_legacy2_get_content_size(TextLayerLegacy2 *text_layer);
 //! @param max_size The new size for the TextLayerLegacy2
 void text_layer_legacy2_set_size(TextLayerLegacy2 *text_layer, const GSize max_size);
 
-GSize text_layer_legacy2_get_size(TextLayerLegacy2 *text_layer);
-
 //!     @} // end addtogroup TextLayerLegacy2
 //!   @} // end addtogroup Layer
 //! @} // end addtogroup UI

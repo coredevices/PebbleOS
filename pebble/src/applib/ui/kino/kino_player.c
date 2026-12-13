@@ -194,10 +194,6 @@ void kino_player_rewind(KinoPlayer *player) {
   }
 }
 
-void kino_player_draw(KinoPlayer *player, GContext *ctx, GPoint offset) {
-  kino_player_draw_processed(player, ctx, offset, nullptr);
-}
-
 void kino_player_draw_processed(KinoPlayer *player, GContext *ctx, GPoint offset,
                                 KinoReelProcessor *processor) {
   if (player && player->reel) {

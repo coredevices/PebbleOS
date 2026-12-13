@@ -130,10 +130,6 @@ Recognizer *tap_recognizer_init_static(void *storage, RecognizerEventCb event_cb
                                           event_cb, user_data);
 }
 
-const TapRecognizerData *tap_recognizer_get_data(const Recognizer *recognizer) {
-  return recognizer_get_impl_data((Recognizer *)recognizer, &s_tap_recognizer_impl);
-}
-
 GPoint tap_recognizer_get_tap_point(const Recognizer *recognizer) {
   const TapRecognizerData *data =
       recognizer_get_impl_data((Recognizer *)recognizer, &s_tap_recognizer_impl);

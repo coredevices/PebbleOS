@@ -249,11 +249,6 @@ void recognizer_manager_cancel_touches(RecognizerManager *manager) {
   prv_cancel_all_recognizers(manager);
 }
 
-void recognizer_manager_reset(RecognizerManager *manager) {
-  PBL_ASSERTN(manager);
-  prv_reset_all_recognizers(manager);
-}
-
 void recognizer_manager_cancel_and_reset(RecognizerManager *manager) {
   PBL_ASSERTN(manager);
   prv_reset(manager);

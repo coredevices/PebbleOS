@@ -50,10 +50,6 @@ GPoint interpolate_gpoint(int32_t normalized, GPoint from, GPoint to) {
   };
 }
 
-int16_t scale_int16(int16_t value, int16_t from, int16_t to) {
-  return (int16_t)((int32_t)value * to / from);
-}
-
 int32_t scale_int32(int32_t value, int32_t from, int32_t to) {
   return (int32_t)((int64_t)value * to / from);
 }
@@ -124,11 +120,6 @@ static int64_t prv_interpolate_moook(int32_t normalized, int64_t from, int64_t t
                      ? (direction_out * frames_out[frame_idx - (num_frames_in + num_frames_mid)])
                      : 0);
   }
-}
-
-int64_t interpolate_moook_in(int32_t normalized, int64_t from, int64_t to, int32_t num_frames_to) {
-  return prv_interpolate_moook(normalized, from, to, s_delta_moook_in,
-                               PBL_ARRAY_SIZE(s_delta_moook_in), nullptr, num_frames_to, 0, true);
 }
 
 int64_t interpolate_moook_in_only(int32_t normalized, int64_t from, int64_t to) {

@@ -241,8 +241,6 @@ PropertyAnimation *property_animation_create_layer_bounds(struct Layer *layer, G
 PropertyAnimation *property_animation_create_bounds_origin(struct Layer *layer, GPoint *from,
                                                            GPoint *to);
 
-PropertyAnimation *property_animation_create_mark_dirty(struct Layer *layer);
-
 //! @internal
 //! Convenience function to re-initialize an already instantiated layer frame animation.
 //! @param layer the layer that will be animated
