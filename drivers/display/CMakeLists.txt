@@ -12,4 +12,5 @@ pbl_library_sources_ifdef(CONFIG_DISPLAY_SF32LB57_LCDC_JDI sf32lb/sf32lb57_lcdc_
 pbl_library_sources_ifdef(CONFIG_DISPLAY_SF32LB57_LCDC_QSPI sf32lb/sf32lb57_lcdc_qspi.c)
 pbl_library_sources_ifdef(CONFIG_DISPLAY_STM32_LTDC stm32/ltdc.c)
 pbl_library_sources_ifdef(CONFIG_DISPLAY_SHARP_MEMORY sharp_memory/sharp_memory.c)
+pbl_library_sources_ifdef(CONFIG_DISPLAY_SNOWY pebble/snowy.c)
 pbl_library_sources_ifdef(CONFIG_DISPLAY_SHELL shell.c)
