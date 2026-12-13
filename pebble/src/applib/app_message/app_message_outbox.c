@@ -287,11 +287,3 @@ void app_message_out_handle_ack_nack_received(const AppMessageHeader *header) {
   // phase == OUT_AWAITING_REPLY, because of !prv_is_awaiting_ack() check above.
   prv_transition_to_accepting(outbox);
 }
-
-////////////////////////////////////////////////////////////////////////////////////////////////////
-// Unit test interfaces
-
-AppTimer *app_message_outbox_get_ack_nack_timer(void) {
-  AppMessageCtxOutbox *outbox = &app_state_get_app_message_ctx()->outbox;
-  return outbox ? outbox->ack_nack_timer : nullptr;
-}

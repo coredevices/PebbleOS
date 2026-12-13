@@ -12,8 +12,6 @@
 #include <pebble/applib/app_message/app_message_internal.h>
 #include <pebble/core/events.h>
 
-extern AppTimer *app_message_outbox_get_ack_nack_timer(void);
-
 // Stubs
 ////////////////////////////////////
 #include <fake_pbl_malloc.h>
@@ -580,7 +578,7 @@ PBL_TEST(app_message, send_disconnected) {
   s_process_manager_callback(s_process_manager_callback_data);
 
   // Check that the ack/nack timer is removed:
-  pbl_test_assert_ptr_eq(app_message_outbox_get_ack_nack_timer(), nullptr);
+  pbl_test_assert_ptr_eq(app_message_ack_timer_id(), nullptr);
 
   pbl_test_assert_eq(1, s_out_failed_call_count);
   pbl_test_assert_eq(s_failure_result, APP_MSG_NOT_CONNECTED);

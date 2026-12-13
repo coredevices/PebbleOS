@@ -193,8 +193,7 @@ void app_message_close(void) {
   app_message_deregister_callbacks();
 }
 
-// -------- Testing Interface (only) ------------------------------------------------------------ //
-
+#if UNITTEST
 AppTimer *app_message_ack_timer_id(void) {
   AppMessageCtx *app_message_ctx = app_state_get_app_message_ctx();
   return app_message_ctx->outbox.ack_nack_timer;
@@ -219,3 +218,4 @@ bool app_message_is_closed_outbound(void) {
   AppMessageCtx *app_message_ctx = app_state_get_app_message_ctx();
   return (app_message_ctx->outbox.phase == OUT_CLOSED);
 }
+#endif
