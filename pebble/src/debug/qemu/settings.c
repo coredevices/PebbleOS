@@ -21,35 +21,14 @@
 // -------------------------------------------------------------------------------------
 // Read a QEMU specific register from the RTC backup register area
 static uint32_t prv_rtc_read_qemu_register(uint32_t qemu_register) {
-#if defined(CONFIG_SOC_QEMU_PEBBLE)
   return QEMU_BACKUP_REG(qemu_register);
-#else
-  __IO uint32_t tmp = 0;
-
-  // The first qemu_register (0) starts 1 past the implemented registers in the STM
-  uint32_t backup_reg = RTC_BKP_DR19 + 1 + qemu_register;
-
-  tmp = RTC_BASE + 0x50;
-  tmp += (backup_reg * 4);
-
-  // Read the specified register
-  return (*(__IO uint32_t *)tmp);
-#endif
 }
 
 // -------------------------------------------------------------------------------------
 // Return the value of a QEMU setting. QEMU communicates these by setting values into an
-// unused area of the RTC registers, what would be RTC_BKP20R on up.
+// unused area of the RTC registers.
 uint32_t qemu_setting_get(QemuSetting setting) {
   switch (setting) {
-    case QemuSetting_FirstBootLogicEnable:
-      return prv_rtc_read_qemu_register(0) & QEMU_REG_0_FIRST_BOOT_LOGIC_ENABLE;
-      break;
-
-    case QemuSetting_DefaultConnected:
-      return prv_rtc_read_qemu_register(0) & QEMU_REG_0_DEFAULT_CONNECTED;
-      break;
-
     case QemuSetting_DefaultPluggedIn:
       return prv_rtc_read_qemu_register(0) & QEMU_REG_0_DEFAULT_PLUGGED_IN;
       break;

@@ -14,10 +14,6 @@
 
 /** @brief QEMU settings. */
 typedef enum {
-  /** Run the first boot logic (bool). */
-  QemuSetting_FirstBootLogicEnable = 1,
-  /** Start with the phone connected (bool). */
-  QemuSetting_DefaultConnected = 2,
   /** Start with the charger plugged in (bool). */
   QemuSetting_DefaultPluggedIn = 3,
 } QemuSetting;
