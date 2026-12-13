@@ -9,7 +9,7 @@
 #include <pbl/drivers/flash.h>
 #include <pbl/drivers/reset_cause.h>
 #include <pbl/drivers/vibe.h>
-#include <pbl/kernel/assert.h>
+#include <pbl/kernel/fatal.h>
 #include <pbl/kernel/mpu.h>
 #include <pbl/kernel/thread.h>
 #include <pbl/kernel/work.h>
@@ -102,7 +102,10 @@ static void prv_resource_banks_region_add(void) {
 #endif
     .attr = PBL_MPU_P_RO_U_RO | PBL_MPU_NORMAL_WT | PBL_MPU_SHAREABLE,
   };
-  PBL_ASSERTN(pbl_mpu_region_add(&s_region) == 0);
+  int ret = pbl_mpu_region_add(&s_region);
+  if (ret < 0) {
+    pbl_panic("resource banks MPU region failed %d", ret);
+  }
 #endif
 }
 
@@ -115,11 +118,16 @@ static void prv_sys_workq_init(void) {
   pebble_task_register(PebbleTask_SysWorkq, pbl_workq_get_thread(&pbl_sys_workq));
   pebble_task_register(PebbleTask_SysWorkqHigh, pbl_workq_get_thread(&pbl_sys_workq_high));
   app_throttle_init();
-  PBL_ASSERTN(pbl_task_wdt_add_workq(&pbl_sys_workq_high, CONFIG_TASK_WDT_TIMEOUT_MS, nullptr,
-                                     nullptr) >= 0);
+  int ret =
+      pbl_task_wdt_add_workq(&pbl_sys_workq_high, CONFIG_TASK_WDT_TIMEOUT_MS, nullptr, nullptr);
+  if (ret < 0) {
+    pbl_panic("sys workq high watchdog failed %d", ret);
+  }
   // rand() keeps its state per thread.
   pbl_sys_work_call(prv_task_init, nullptr);
-  PBL_ASSERTN(pbl_sys_work_call_high(prv_task_init, nullptr));
+  if (!pbl_sys_work_call_high(prv_task_init, nullptr)) {
+    pbl_panic("sys workq high init failed");
+  }
 }
 
 int main(void) {
@@ -221,7 +229,10 @@ int main(void) {
 
   (void)bootbit_reset_loop_count_set(0U);
 
-  PBL_ASSERTN(pbl_task_wdt_add(nullptr, CONFIG_TASK_WDT_TIMEOUT_MS, nullptr, nullptr) >= 0);
+  ret = pbl_task_wdt_add(nullptr, CONFIG_TASK_WDT_TIMEOUT_MS, nullptr, nullptr);
+  if (ret < 0) {
+    pbl_panic("main watchdog failed %d", ret);
+  }
 
 #ifdef CONFIG_BOOT_STABILITY_BITS
   pbl_delayed_work_reschedule(&pbl_sys_workq_high, &s_uptime_timer, PBL_MSEC(15 * 60 * 1000));
