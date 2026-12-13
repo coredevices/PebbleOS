@@ -11,7 +11,8 @@
 
 The Pebble Time is a rectangular color watch from Pebble Technology, built
 around the ST STM32F439. The board describes the SoC, its clock tree, the
-debug console, the RTC, which also counts the system time, and the buttons.
+debug console, the RTC, which also counts the system time, the buttons, the
+watchdog and the RNG.
 
 ## Revisions
 
@@ -29,6 +30,8 @@ debug console, the RTC, which also counts the system time, and the buttons.
 - **RTC**: on the external 32.768 kHz clock on the LSE pins; it also counts
   the system time, at 1024 Hz, and wakes the CPU from Stop mode
 - **Buttons**: Back, Up, Select and Down on PG4, PG3, PG1 and PG2, active low
+- **Watchdog**: the IWDG, on the LSI
+- **RNG**: on the 48 MHz output of the PLL
 
 ## Flashing
 
