@@ -72,6 +72,9 @@ void bt_conn_dialog_push(BtConnDialog *bt_dialog, BtConnDialogResultHandler hand
 
 BtConnDialog *bt_conn_dialog_create(void) {
   BtConnDialog *bt_dialog = applib_malloc(sizeof(BtConnDialog));
+  if (!bt_dialog) {
+    return nullptr;
+  }
   bt_conn_dialog_init(bt_dialog, nullptr, 0);
   return bt_dialog;
 }
@@ -92,11 +95,13 @@ void bt_conn_dialog_init(BtConnDialog *bt_dialog, char *text_buffer, size_t buff
   } else {
     buffer_size = len + 1;
     bt_dialog->text_buffer = applib_malloc(buffer_size);
-    bt_dialog->owns_buffer = true;
+    bt_dialog->owns_buffer = (bt_dialog->text_buffer != nullptr);
   }
 
-  sys_i18n_get_with_buffer("Check bluetooth connection", bt_dialog->text_buffer, buffer_size);
-  dialog_set_text(dialog, bt_dialog->text_buffer);
+  if (bt_dialog->text_buffer) {
+    sys_i18n_get_with_buffer("Check bluetooth connection", bt_dialog->text_buffer, buffer_size);
+    dialog_set_text(dialog, bt_dialog->text_buffer);
+  }
   dialog_set_icon(dialog, RESOURCE_ID_WATCH_DISCONNECTED_LARGE);
   dialog_show_status_bar_layer(dialog, true);
   dialog_set_callbacks(dialog, &(DialogCallbacks){.unload = prv_bt_dialog_unload}, bt_dialog);
