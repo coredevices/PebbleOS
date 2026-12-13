@@ -1581,8 +1581,9 @@ static const PPoGATTPacket *prv_prepare_next_packet(PPoGATTClient *client,
   }
   packet->type = PPoGATTPacketTypeData;
   packet->sn = client->out.next_data_sn;
-  PBL_ASSERTN(
-      pbl_pp_session_send_queue_copy(client->session, offset, payload_size, packet->payload));
+  const size_t copied =
+      pbl_pp_session_send_queue_copy(client->session, offset, payload_size, packet->payload);
+  PBL_ASSERTN(copied == payload_size);
   *payload_size_out = payload_size;
   return packet;
 }
