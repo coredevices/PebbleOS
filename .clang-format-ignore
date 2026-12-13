@@ -1,6 +1,5 @@
 **/*.template.c
 **/*.template.h
-pebble/src/apps/samples/fps_test/src/test_bitmaps.h
 pebble/sdk/defaults/lib/lib.c
 pebble/sdk/defaults/lib/lib.h
 pebble/tests/unit/support/fixtures/**
