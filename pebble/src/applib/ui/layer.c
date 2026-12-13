@@ -178,10 +178,12 @@ static PBL_ALWAYS_INLINE Layer *prv_layer_tree_traverse_next(Layer *stack[], int
   return nullptr;
 }
 
+#if UNITTEST
 Layer *__layer_tree_traverse_next__test_accessor(Layer *stack[], int const max_depth,
                                                  uint8_t *current_depth, const bool descend) {
   return prv_layer_tree_traverse_next(stack, max_depth, current_depth, descend);
 }
+#endif
 
 void layer_render_tree(Layer *node, GContext *ctx) {
   // NOTE: make sure to restore ctx->draw_state before leaving this function
