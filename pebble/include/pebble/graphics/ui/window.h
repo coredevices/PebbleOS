@@ -6,8 +6,8 @@
 #include <pebble/applib/graphics/gtypes.h>
 #include <pebble/graphics/ui/click.h>
 #include <pebble/graphics/ui/layer.h>
+#include <pebble/graphics/ui/recognizer/manager.h>
 #include <pebble/graphics/ui/recognizer/recognizer.h>
-#include <pebble/graphics/ui/recognizer/recognizer_manager.h>
 
 struct Window;
 struct WindowStack;

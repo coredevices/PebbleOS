@@ -12,7 +12,7 @@
 #include <pebble/applib/tick_timer_service_private.h>
 #include <pebble/applib/touch_service_private.h>
 #include <pebble/graphics/ui/app_window_stack.h>
-#include <pebble/graphics/ui/recognizer/recognizer_manager.h>
+#include <pebble/graphics/ui/recognizer/manager.h>
 #include <pebble/graphics/ui/recognizer/touch_nav.h>
 #include <pebble/graphics/ui/window.h>
 #include <pebble/graphics/ui/window_manager.h>

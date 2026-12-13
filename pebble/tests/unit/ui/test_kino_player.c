@@ -2,13 +2,13 @@
 /* SPDX-License-Identifier: Apache-2.0 */
 
 #include <pbl_test.h>
-#include <pebble/graphics/ui/kino/kino_player.h>
-#include <pebble/graphics/ui/kino/kino_reel.h>
-#include <pebble/graphics/ui/kino/kino_reel_custom.h>
-#include <pebble/graphics/ui/kino/kino_reel_pdci.h>
-#include <subsys/graphics/ui/kino/kino_reel_gbitmap.h>
-#include <subsys/graphics/ui/kino/kino_reel_gbitmap_sequence.h>
-#include <subsys/graphics/ui/kino/kino_reel_pdcs.h>
+#include <pebble/graphics/ui/kino/player.h>
+#include <pebble/graphics/ui/kino/reel.h>
+#include <pebble/graphics/ui/kino/reel_custom.h>
+#include <pebble/graphics/ui/kino/reel_pdci.h>
+#include <subsys/graphics/ui/kino/reel_gbitmap.h>
+#include <subsys/graphics/ui/kino/reel_gbitmap_sequence.h>
+#include <subsys/graphics/ui/kino/reel_pdcs.h>
 
 // Fakes
 ////////////////////////////////////

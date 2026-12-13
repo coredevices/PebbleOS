@@ -29,12 +29,12 @@ add_executable(pdc2png
   ${PBL_BASE}/pebble/src/subsys/graphics/animation/gdraw_command_sequence.c
   ${PBL_BASE}/pebble/src/subsys/graphics/draw/gpath.c
   ${PBL_BASE}/pebble/src/subsys/graphics/draw/graphics.c
-  ${PBL_BASE}/pebble/src/applib/graphics/graphics_sdk.c
-  ${PBL_BASE}/pebble/src/subsys/graphics/draw/graphics_bitmap.c
-  ${PBL_BASE}/pebble/src/subsys/graphics/draw/graphics_circle.c
-  ${PBL_BASE}/pebble/src/subsys/graphics/draw/graphics_line.c
-  ${PBL_BASE}/pebble/src/subsys/graphics/draw/graphics_private.c
-  ${PBL_BASE}/pebble/src/subsys/graphics/draw/graphics_private_raw.c
+  ${PBL_BASE}/pebble/src/applib/graphics/context_sdk.c
+  ${PBL_BASE}/pebble/src/subsys/graphics/draw/bitmap.c
+  ${PBL_BASE}/pebble/src/subsys/graphics/draw/circle.c
+  ${PBL_BASE}/pebble/src/subsys/graphics/draw/line.c
+  ${PBL_BASE}/pebble/src/subsys/graphics/draw/private.c
+  ${PBL_BASE}/pebble/src/subsys/graphics/draw/private_raw.c
   ${PBL_BASE}/pebble/src/subsys/graphics/draw/gtypes.c
   ${PBL_BASE}/lib/util/gmtime.c
   ${PBL_BASE}/lib/util/keyed_circular_cache.c

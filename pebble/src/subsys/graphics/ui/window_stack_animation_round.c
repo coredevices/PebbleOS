@@ -7,7 +7,7 @@
 
 #include <pebble/applib/graphics/graphics.h>
 #include <pebble/applib/graphics/gtypes.h>
-#include <pebble/graphics/draw/graphics_private.h>
+#include <pebble/graphics/draw/private.h>
 #include <pebble/graphics/ui/window_private.h>
 #include <pebble/graphics/ui/window_stack.h>
 #include <pebble/services/compositor/compositor_transitions.h>

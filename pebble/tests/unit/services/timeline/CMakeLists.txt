@@ -77,14 +77,14 @@ pebble_unit_test(test_timeline_layouts
   MODULES resources graphics_bitdepth gdraw text_render png menu_layer time text_layer
   SOURCES
     pebble/src/subsys/graphics/draw/gtransform.c
-    pebble/src/subsys/graphics/text/text_resources.c
+    pebble/src/subsys/graphics/text/resources.c
     pebble/src/subsys/graphics/ui/action_button.c
-    pebble/src/subsys/graphics/animation/animation_interpolate.c
+    pebble/src/subsys/graphics/animation/interpolate.c
     pebble/src/subsys/graphics/ui/content_indicator.c
-    pebble/src/subsys/graphics/ui/kino/kino_layer.c
-    pebble/src/subsys/graphics/ui/kino/kino_player.c
-    pebble/src/subsys/graphics/ui/kino/kino_reel/transform.c
-    pebble/src/subsys/graphics/ui/kino/kino_reel_custom.c
+    pebble/src/subsys/graphics/ui/kino/layer.c
+    pebble/src/subsys/graphics/ui/kino/player.c
+    pebble/src/subsys/graphics/ui/kino/reel/transform.c
+    pebble/src/subsys/graphics/ui/kino/reel_custom.c
     pebble/src/subsys/graphics/ui/layer.c
     pebble/src/subsys/graphics/ui/menu_layer_system_cells.c
     pebble/src/subsys/graphics/ui/menu_text_scroll.c
@@ -131,7 +131,7 @@ pebble_unit_test(test_swap_layer_touch
   SOURCES
     pebble/src/subsys/graphics/ui/layer.c
     pebble/src/subsys/graphics/ui/recognizer/recognizer.c
-    pebble/src/subsys/graphics/ui/recognizer/recognizer_manager.c
+    pebble/src/subsys/graphics/ui/recognizer/manager.c
     pebble/src/subsys/graphics/ui/recognizer/tap.c
     pebble/src/subsys/graphics/ui/recognizer/pan.c
     pebble/src/subsys/graphics/ui/recognizer/swipe.c

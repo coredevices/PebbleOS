@@ -5,7 +5,7 @@
 #include "test_workout_app_includes.h"
 
 #include <apps/system/workout/summary.h>
-#include <pebble/applib/graphics/graphics_context.h>
+#include <pebble/applib/graphics/context.h>
 #include <pebble/apps/system/workout/utils.h>
 
 // Fakes

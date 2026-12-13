@@ -7,9 +7,9 @@
 #include <pbl/util/size.h>
 
 #include <pbl_test.h>
+#include <pebble/applib/graphics/context.h>
 #include <pebble/applib/graphics/framebuffer.h>
 #include <pebble/applib/graphics/graphics.h>
-#include <pebble/applib/graphics/graphics_context.h>
 #include <pebble/applib/ui/action_bar_layer.h>
 #include <pebble/graphics/fonts/fonts.h>
 #include <pebble/graphics/ui/window_private.h>

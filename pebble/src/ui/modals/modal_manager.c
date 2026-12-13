@@ -13,8 +13,8 @@
 #include <pebble/core/events.h>
 #include <pebble/graphics/ui/app_window_click_glue.h>
 #include <pebble/graphics/ui/click_internal.h>
-#include <pebble/graphics/ui/recognizer/recognizer_list.h>
-#include <pebble/graphics/ui/recognizer/recognizer_manager.h>
+#include <pebble/graphics/ui/recognizer/list.h>
+#include <pebble/graphics/ui/recognizer/manager.h>
 #include <pebble/graphics/ui/recognizer/touch_nav.h>
 #include <pebble/graphics/ui/window.h>
 #include <pebble/graphics/ui/window_private.h>

@@ -6,9 +6,9 @@
 #include <pebble/applib/app.h>
 #include <pebble/applib/app_malloc.h>
 #include <pebble/applib/graphics/graphics.h>
-#include <pebble/graphics/ui/kino/kino_layer.h>
-#include <pebble/graphics/ui/kino/kino_reel/morph_square.h>
-#include <pebble/graphics/ui/kino/kino_reel/transform.h>
+#include <pebble/graphics/ui/kino/layer.h>
+#include <pebble/graphics/ui/kino/reel/morph_square.h>
+#include <pebble/graphics/ui/kino/reel/transform.h>
 #include <pebble/graphics/ui/ui.h>
 #include <pebble/process_state/app_state/app_state.h>
 #include <resource/resource_ids.auto.h>

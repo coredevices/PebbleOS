@@ -11,9 +11,9 @@
 #include <pebble/graphics/ui/action_menu_layer.h>
 #include <pebble/graphics/ui/menu_layer.h>
 #include <pebble/graphics/ui/menu_layer_private.h>
+#include <pebble/graphics/ui/recognizer/list.h>
+#include <pebble/graphics/ui/recognizer/manager.h>
 #include <pebble/graphics/ui/recognizer/recognizer.h>
-#include <pebble/graphics/ui/recognizer/recognizer_list.h>
-#include <pebble/graphics/ui/recognizer/recognizer_manager.h>
 #include <pebble/graphics/ui/recognizer/touch_nav.h>
 #include <pebble/shell/prefs.h>
 #include <pebble/shell/system_theme.h>

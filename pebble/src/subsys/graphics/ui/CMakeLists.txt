@@ -20,21 +20,21 @@ pbl_library_sources(
   dialogs/actionable_dialog.c
   dialogs/confirmation_dialog.c
   dialogs/dialog.c
-  dialogs/dialog_private.c
+  dialogs/private.c
   dialogs/simple_dialog.c
   inverter_layer.c
-  kino/kino_layer.c
-  kino/kino_player.c
-  kino/kino_reel.c
-  kino/kino_reel/morph_square.c
-  kino/kino_reel/scale_segmented.c
-  kino/kino_reel/transform.c
-  kino/kino_reel/unfold.c
-  kino/kino_reel_custom.c
-  kino/kino_reel_gbitmap.c
-  kino/kino_reel_gbitmap_sequence.c
-  kino/kino_reel_pdci.c
-  kino/kino_reel_pdcs.c
+  kino/layer.c
+  kino/player.c
+  kino/reel.c
+  kino/reel/morph_square.c
+  kino/reel/scale_segmented.c
+  kino/reel/transform.c
+  kino/reel/unfold.c
+  kino/reel_custom.c
+  kino/reel_gbitmap.c
+  kino/reel_gbitmap_sequence.c
+  kino/reel_pdci.c
+  kino/reel_pdcs.c
   layer.c
   menu_layer.c
   menu_layer_system_cells.c
@@ -46,7 +46,7 @@ pbl_library_sources(
   qr_code.c
   recognizer/pan.c
   recognizer/recognizer.c
-  recognizer/recognizer_manager.c
+  recognizer/manager.c
   recognizer/swipe.c
   recognizer/tap.c
   recognizer/touch_nav.c
@@ -59,7 +59,7 @@ pbl_library_sources(
   status_bar_layer.c
   text_layer.c
   text_layer_flow.c
-  ui_debug.c
+  debug.c
   window.c
   window_manager.c
   window_stack.c

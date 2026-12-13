@@ -7,7 +7,7 @@ pbl_library_sources(
   gdraw_command_sequence.c
   gdraw_command_transforms.c
   animation.c
-  animation_interpolate.c
-  animation_timing.c
+  interpolate.c
+  timing.c
   property_animation.c
 )

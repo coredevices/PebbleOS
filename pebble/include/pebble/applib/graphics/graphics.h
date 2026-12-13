@@ -3,8 +3,8 @@
 
 #pragma once
 
-#include <pebble/applib/graphics/graphics_bitmap.h>
-#include <pebble/applib/graphics/graphics_context.h>
+#include <pebble/applib/graphics/bitmap.h>
+#include <pebble/applib/graphics/context.h>
 #include <pebble/applib/graphics/gtypes.h>
 #include <pebble/graphics/draw/graphics.h>
 

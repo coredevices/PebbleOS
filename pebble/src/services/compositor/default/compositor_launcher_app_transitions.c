@@ -9,7 +9,7 @@
 #include <pebble/applib/graphics/framebuffer.h>
 #include <pebble/apps/system/launcher/default/launcher.h>
 #include <pebble/graphics/draw/bitblt.h>
-#include <pebble/graphics/draw/graphics_private.h>
+#include <pebble/graphics/draw/private.h>
 #include <pebble/services/compositor/compositor_transitions.h>
 #include <pebble/services/compositor/default/compositor_launcher_app_transitions.h>
 

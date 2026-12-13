@@ -10,8 +10,8 @@
 #include <applib/applib_malloc.auto.h>
 #include <pebble/applib/applib_resource.h>
 #include <pebble/graphics/fonts/fonts.h>
-#include <pebble/graphics/fonts/fonts_private.h>
-#include <pebble/graphics/text/text_resources.h>
+#include <pebble/graphics/fonts/private.h>
+#include <pebble/graphics/text/resources.h>
 #include <pebble/process_management/app_manager.h>
 #include <pebble/resource/resource.h>
 #include <pebble/syscall/syscall.h>

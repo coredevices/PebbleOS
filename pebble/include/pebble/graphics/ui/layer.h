@@ -4,8 +4,8 @@
 #pragma once
 
 #include <pebble/applib/graphics/gtypes.h>
+#include <pebble/graphics/ui/recognizer/list.h>
 #include <pebble/graphics/ui/recognizer/recognizer.h>
-#include <pebble/graphics/ui/recognizer/recognizer_list.h>
 
 struct Layer;
 struct Animation;

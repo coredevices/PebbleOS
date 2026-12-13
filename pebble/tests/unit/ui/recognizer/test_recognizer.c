@@ -7,10 +7,10 @@
 #include <pbl/util/size.h>
 
 #include <pbl_test.h>
+#include <pebble/graphics/ui/recognizer/manager.h>
 #include <pebble/graphics/ui/recognizer/recognizer.h>
-#include <pebble/graphics/ui/recognizer/recognizer_manager.h>
+#include <subsys/graphics/ui/recognizer/impl.h>
 #include <subsys/graphics/ui/recognizer/recognizer.h>
-#include <subsys/graphics/ui/recognizer/recognizer_impl.h>
 
 // Stubs
 #include "test_recognizer_impl.h"

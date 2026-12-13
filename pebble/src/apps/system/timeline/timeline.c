@@ -17,9 +17,9 @@
 #include <pebble/apps/system/timeline/pin_window.h>
 #include <pebble/apps/system/timeline/timeline.h>
 #include <pebble/core/event_loop.h>
-#include <pebble/graphics/animation/animation_interpolate.h>
+#include <pebble/graphics/animation/interpolate.h>
 #include <pebble/graphics/ui/app_window_stack.h>
-#include <pebble/graphics/ui/kino/kino_reel/unfold.h>
+#include <pebble/graphics/ui/kino/reel/unfold.h>
 #include <pebble/graphics/ui/ui.h>
 #include <pebble/process_management/app_manager.h>
 #include <pebble/services/blob_db/pin_db.h>

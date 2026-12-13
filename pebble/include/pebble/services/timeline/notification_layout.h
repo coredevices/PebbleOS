@@ -8,7 +8,7 @@
 #include "timeline_layout.h"
 
 #include <pebble/applib/ui/status_bar_layer.h>
-#include <pebble/graphics/ui/kino/kino_layer.h>
+#include <pebble/graphics/ui/kino/layer.h>
 #include <pebble/services/timeline/attribute.h>
 #include <pebble/services/timeline/timeline_resources.h>
 

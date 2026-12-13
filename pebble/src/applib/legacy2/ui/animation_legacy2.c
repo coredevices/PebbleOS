@@ -10,7 +10,7 @@
 #include <pebble/applib/legacy2/ui/animation_legacy2.h>
 #include <pebble/applib/legacy2/ui/animation_private_legacy2.h>
 #include <pebble/core/system_applib_state.h>
-#include <pebble/graphics/animation/animation_timing.h>
+#include <pebble/graphics/animation/timing.h>
 #include <pebble/process_state/app_state/app_state.h>
 
 ///////////////////

@@ -4,13 +4,13 @@
 #include <pbl/util/size.h>
 
 #include <pbl_test.h>
+#include <pebble/applib/graphics/context.h>
 #include <pebble/applib/graphics/framebuffer.h>
 #include <pebble/applib/graphics/graphics.h>
-#include <pebble/applib/graphics/graphics_context.h>
 #include <pebble/applib/graphics/gtypes.h>
-#include <pebble/graphics/fonts/fonts_private.h>
+#include <pebble/graphics/fonts/private.h>
+#include <pebble/graphics/text/resources.h>
 #include <pebble/graphics/text/text.h>
-#include <pebble/graphics/text/text_resources.h>
 #include <pebble/graphics/ui/layer.h>
 #include <pebble/graphics/ui/window_private.h>
 #include <resource/resource_ids.auto.h>

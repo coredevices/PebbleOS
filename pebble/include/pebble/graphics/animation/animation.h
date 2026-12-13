@@ -6,7 +6,7 @@
 
 #include <pbl/util/list.h>
 
-#include <pebble/graphics/animation/animation_interpolate.h>
+#include <pebble/graphics/animation/interpolate.h>
 
 //! @file animation.h
 //! @addtogroup UI

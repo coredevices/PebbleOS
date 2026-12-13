@@ -9,8 +9,8 @@
 
 #include <pebble/graphics/draw/bitblt.h>
 #include <pebble/graphics/draw/graphics.h>
-#include <pebble/graphics/draw/graphics_private.h>
-#include <pebble/graphics/draw/graphics_private_raw.h>
+#include <pebble/graphics/draw/private.h>
+#include <pebble/graphics/draw/private_raw.h>
 #include <pebble/graphics/draw/raw_image.h>
 
 #if !defined(__clang__)

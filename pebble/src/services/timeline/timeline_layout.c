@@ -10,13 +10,13 @@
 #include <pbl/util/utf8_string.h>
 
 #include <applib/applib_malloc.auto.h>
-#include <pebble/applib/graphics/graphics_context.h>
+#include <pebble/applib/graphics/context.h>
 #include <pebble/applib/preferred_content_size.h>
 #include <pebble/applib/ui/status_bar_layer.h>
 #include <pebble/apps/system/timeline/layer.h>
 #include <pebble/apps/system/timeline/text_node.h>
 #include <pebble/graphics/draw/gcontext.h>
-#include <pebble/graphics/text/text_resources.h>
+#include <pebble/graphics/text/resources.h>
 #include <pebble/graphics/ui/action_button.h>
 #include <pebble/graphics/ui/ui.h>
 #include <pebble/popups/timeline/peek.h>

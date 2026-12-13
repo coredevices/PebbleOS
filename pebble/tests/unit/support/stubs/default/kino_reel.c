@@ -3,7 +3,7 @@
 
 #include <pbl/kernel/compiler.h>
 
-#include <pebble/graphics/ui/kino/kino_reel.h>
+#include <pebble/graphics/ui/kino/reel.h>
 
 PBL_WEAK KinoReel *kino_reel_create_with_resource(uint32_t resource_id) {
   return nullptr;

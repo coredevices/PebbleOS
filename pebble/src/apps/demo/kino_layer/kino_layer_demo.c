@@ -9,7 +9,7 @@
 #include <pebble/applib/app_malloc.h>
 #include <pebble/applib/graphics/graphics.h>
 #include <pebble/graphics/ui/app_window_stack.h>
-#include <pebble/graphics/ui/kino/kino_layer.h>
+#include <pebble/graphics/ui/kino/layer.h>
 #include <pebble/graphics/ui/window.h>
 #include <pebble/process_state/app_state/app_state.h>
 #include <resource/resource_ids.auto.h>

@@ -5,7 +5,7 @@
 
 #include <pebble/applib/app_timer.h>
 #include <pebble/applib/graphics/graphics.h>
-#include <pebble/graphics/ui/kino/kino_layer.h>
+#include <pebble/graphics/ui/kino/layer.h>
 #include <pebble/graphics/ui/layer.h>
 #include <pebble/graphics/ui/text_layer.h>
 #include <pebble/services/timeline/timeline_resources.h>

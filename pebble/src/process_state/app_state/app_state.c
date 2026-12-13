@@ -8,18 +8,18 @@
 
 #include <pebble/applib/app_message/app_message_internal.h>
 #include <pebble/applib/event_service_client.h>
+#include <pebble/applib/graphics/context.h>
 #include <pebble/applib/graphics/framebuffer.h>
 #include <pebble/applib/graphics/graphics.h>
-#include <pebble/applib/graphics/graphics_context.h>
 #include <pebble/applib/pbl_std/locale.h>
 #include <pebble/applib/touch_service_private.h>
-#include <pebble/graphics/animation/animation_private.h>
+#include <pebble/graphics/animation/private.h>
 #include <pebble/graphics/ui/app_window_stack.h>
 #include <pebble/graphics/ui/click.h>
 #include <pebble/graphics/ui/click_internal.h>
 #include <pebble/graphics/ui/layer.h>
-#include <pebble/graphics/ui/recognizer/recognizer_list.h>
-#include <pebble/graphics/ui/recognizer/recognizer_manager.h>
+#include <pebble/graphics/ui/recognizer/list.h>
+#include <pebble/graphics/ui/recognizer/manager.h>
 #include <pebble/graphics/ui/recognizer/touch_nav.h>
 #include <pebble/graphics/ui/window_stack.h>
 #include <pebble/process_management/app_install_types.h>

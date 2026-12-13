@@ -12,9 +12,9 @@
 #include <applib/applib_malloc.auto.h>
 #include <pebble/graphics/draw/gdraw_command_list.h>
 #include <pebble/graphics/draw/gpath.h>
-#include <pebble/graphics/ui/dialogs/dialog_private.h>
+#include <pebble/graphics/ui/dialogs/private.h>
 #include <pebble/graphics/ui/dialogs/simple_dialog.h>
-#include <pebble/graphics/ui/kino/kino_reel_custom.h>
+#include <pebble/graphics/ui/kino/reel_custom.h>
 #include <pebble/graphics/ui/ui.h>
 #include <pebble/services/battery/battery_curve.h>
 #include <pebble/services/clock.h>

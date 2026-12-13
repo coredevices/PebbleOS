@@ -6,7 +6,7 @@
 #include <pebble/applib/graphics/framebuffer.h>
 #include <pebble/applib/graphics/gtypes.h>
 #include <pebble/apps/system/timeline/common.h>
-#include <pebble/graphics/animation/animation_interpolate.h>
+#include <pebble/graphics/animation/interpolate.h>
 #include <pebble/graphics/draw/bitblt.h>
 #include <pebble/graphics/ui/action_bar_layer.h>
 #include <pebble/graphics/ui/action_bar_layer_private.h>

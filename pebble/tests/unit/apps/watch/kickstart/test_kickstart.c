@@ -6,7 +6,7 @@
 #include <apps/watch/kickstart/kickstart.h>
 #include <graphics/util.h>
 #include <pbl_test.h>
-#include <pebble/applib/graphics/graphics_context.h>
+#include <pebble/applib/graphics/context.h>
 #include <pebble/graphics/ui/window_private.h>
 #include <pebble/popups/timeline/peek.h>
 

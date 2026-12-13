@@ -7,9 +7,9 @@
 #include <pebble/applib/graphics/gdraw_command_image.h>
 #include <pebble/applib/graphics/graphics.h>
 #include <pebble/applib/unobstructed_area_service.h>
-#include <pebble/graphics/animation/animation_interpolate.h>
+#include <pebble/graphics/animation/interpolate.h>
 #include <pebble/graphics/animation/property_animation.h>
-#include <pebble/graphics/draw/graphics_circle.h>
+#include <pebble/graphics/draw/circle.h>
 #include <pebble/graphics/fonts/fonts.h>
 #include <pebble/graphics/text/text.h>
 #include <pebble/graphics/ui/window.h>

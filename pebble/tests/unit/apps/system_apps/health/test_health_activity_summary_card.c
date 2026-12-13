@@ -8,7 +8,7 @@
 #include <apps/system/health/activity_summary_card.h>
 #include <apps/system/health/data.h>
 #include <apps/system/health/detail_card.h>
-#include <pebble/applib/graphics/graphics_context.h>
+#include <pebble/applib/graphics/context.h>
 
 // Setup and Teardown
 ////////////////////////////////////

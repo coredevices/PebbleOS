@@ -6,8 +6,8 @@
 #include <pbl/util/math_fixed.h>
 
 #include <pebble/applib/graphics/gdraw_command_image.h>
-#include <pebble/graphics/animation/animation_timing.h>
 #include <pebble/graphics/animation/gdraw_command_sequence.h>
+#include <pebble/graphics/animation/timing.h>
 
 // GDraw Command Transforms is a collection of draw command transforms.
 //

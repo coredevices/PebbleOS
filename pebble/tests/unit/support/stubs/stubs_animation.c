@@ -8,7 +8,7 @@
 #include <pbl/kernel/compiler.h>
 
 #include <pebble/graphics/animation/animation.h>
-#include <pebble/graphics/animation/animation_private.h>
+#include <pebble/graphics/animation/private.h>
 #include <pebble/graphics/animation/property_animation.h>
 #include <pebble/graphics/animation/property_animation_private.h>
 #include <sys/time.h>

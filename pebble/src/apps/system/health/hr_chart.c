@@ -13,7 +13,7 @@
 
 #include <pebble/applib/app_malloc.h>
 #include <pebble/applib/graphics/graphics.h>
-#include <pebble/graphics/draw/graphics_circle.h>
+#include <pebble/graphics/draw/circle.h>
 #include <pebble/graphics/fonts/fonts.h>
 #include <pebble/graphics/text/text.h>
 #include <pebble/services/clock.h>

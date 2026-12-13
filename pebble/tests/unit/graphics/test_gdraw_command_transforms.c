@@ -11,11 +11,11 @@
 #include <pebble/applib/graphics/graphics.h>
 #include <pebble/applib/graphics/gtypes.h>
 #include <pebble/graphics/animation/animation.h>
-#include <pebble/graphics/animation/animation_interpolate.h>
-#include <pebble/graphics/animation/animation_timing.h>
 #include <pebble/graphics/animation/gdraw_command_transforms.h>
+#include <pebble/graphics/animation/interpolate.h>
+#include <pebble/graphics/animation/timing.h>
 #include <pebble/graphics/draw/gdraw_command_private.h>
-#include <pebble/graphics/draw/graphics_line.h>
+#include <pebble/graphics/draw/line.h>
 
 // Stubs
 ////////////////////////////////////

@@ -6,7 +6,7 @@
 #include <pebble/applib/graphics/framebuffer.h>
 #include <pebble/applib/graphics/graphics.h>
 #include <pebble/graphics/draw/gpath.h>
-#include <pebble/graphics/draw/graphics_private.h>
+#include <pebble/graphics/draw/private.h>
 #include <pebble/services/compositor/compositor_transitions.h>
 #include <pebble/services/compositor/default/compositor_shutter_transitions.h>
 

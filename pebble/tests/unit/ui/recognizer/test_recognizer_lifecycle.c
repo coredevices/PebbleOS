@@ -5,8 +5,8 @@
 
 #include <pbl_test.h>
 #include <pebble/graphics/ui/layer.h>
+#include <pebble/graphics/ui/recognizer/manager.h>
 #include <pebble/graphics/ui/recognizer/recognizer.h>
-#include <pebble/graphics/ui/recognizer/recognizer_manager.h>
 #include <pebble/graphics/ui/window.h>
 #include <pebble/graphics/ui/window_manager.h>
 #include <pebble/graphics/ui/window_private.h>

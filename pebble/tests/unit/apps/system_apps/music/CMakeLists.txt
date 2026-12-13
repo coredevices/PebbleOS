@@ -13,7 +13,7 @@ pebble_unit_test(test_music
     pebble/src/subsys/graphics/animation/gdraw_command_sequence.c
     pebble/src/subsys/graphics/draw/gpath.c
     pebble/src/subsys/graphics/draw/gtransform.c
-    pebble/src/subsys/graphics/text/text_resources.c
+    pebble/src/subsys/graphics/text/resources.c
     pebble/src/subsys/graphics/ui/action_bar_layer.c
     pebble/src/applib/ui/ui_metrics.c
     pebble/src/subsys/graphics/ui/status_bar_layer.c
@@ -25,7 +25,7 @@ pebble_unit_test(test_music
     pebble/tests/unit/support/fakes/fake_tz_storage.c
     pebble/tests/unit/support/stubs/stubs_animation.c
     pebble/tests/unit/support/stubs/stubs_system_theme.c
-    pebble/src/subsys/graphics/animation/animation_interpolate.c
+    pebble/src/subsys/graphics/animation/interpolate.c
     pebble/src/subsys/graphics/ui/bitmap_layer.c
     pebble/src/subsys/graphics/ui/progress_layer.c
     pebble/src/subsys/graphics/ui/window.c

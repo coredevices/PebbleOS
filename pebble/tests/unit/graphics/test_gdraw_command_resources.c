@@ -16,7 +16,7 @@
 #include <pebble/graphics/draw/gdraw_command_list.h>
 #include <pebble/graphics/draw/gdraw_command_private.h>
 #include <pebble/graphics/draw/gpath.h>
-#include <pebble/graphics/draw/graphics_line.h>
+#include <pebble/graphics/draw/line.h>
 
 // Stubs
 void graphics_draw_circle(GContext *ctx, GPoint p, uint16_t radius) {

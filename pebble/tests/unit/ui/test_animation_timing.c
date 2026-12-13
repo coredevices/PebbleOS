@@ -3,7 +3,7 @@
 
 #include <pbl_test.h>
 #include <pebble/graphics/animation/animation.h>
-#include <pebble/graphics/animation/animation_timing.h>
+#include <pebble/graphics/animation/timing.h>
 #include <pebble_asserts.h>
 
 // stubs

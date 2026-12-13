@@ -12,7 +12,7 @@
 #include <pebble/applib/graphics/graphics.h>
 #include <pebble/applib/graphics/gtypes.h>
 #include <pebble/graphics/draw/bitblt.h>
-#include <pebble/graphics/draw/graphics_private.h>
+#include <pebble/graphics/draw/private.h>
 
 // Stubs
 ////////////////////////////////////

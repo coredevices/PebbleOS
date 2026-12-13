@@ -8,9 +8,9 @@
 
 #include <applib/applib_malloc.auto.h>
 #include <pebble/graphics/animation/animation.h>
-#include <pebble/graphics/animation/animation_interpolate.h>
-#include <pebble/graphics/animation/animation_timing.h>
 #include <pebble/graphics/animation/gdraw_command_transforms.h>
+#include <pebble/graphics/animation/interpolate.h>
+#include <pebble/graphics/animation/timing.h>
 #include <pebble/graphics/draw/gdraw_command_private.h>
 
 ////////////////////

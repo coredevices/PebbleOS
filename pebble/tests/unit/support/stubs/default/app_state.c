@@ -6,7 +6,7 @@
 
 #include <pebble/applib/graphics/graphics.h>
 #include <pebble/applib/unobstructed_area_service_private.h>
-#include <pebble/graphics/animation/animation_private.h>
+#include <pebble/graphics/animation/private.h>
 #include <pebble/graphics/ui/click_internal.h>
 #include <pebble/graphics/ui/layer.h>
 #include <pebble/graphics/ui/window_stack_private.h>

@@ -12,7 +12,7 @@
 #include <pebble/applib/graphics/framebuffer.h>
 #include <pebble/applib/graphics/graphics.h>
 #include <pebble/graphics/display.h>
-#include <pebble/graphics/draw/graphics_line.h>
+#include <pebble/graphics/draw/line.h>
 #include <pebble/graphics/fonts/fonts.h>
 #include <pebble/graphics/text/text.h>
 #include <pebble/graphics/ui/metrics.h>

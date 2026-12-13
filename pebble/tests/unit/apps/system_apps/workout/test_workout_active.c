@@ -12,7 +12,7 @@
 #include <apps/system/workout/dialog.h>
 #include <apps/system/workout/hr_history.h>
 #include <apps/system/workout/workout.h>
-#include <pebble/applib/graphics/graphics_context.h>
+#include <pebble/applib/graphics/context.h>
 #include <pebble/services/activity/health_util.h>
 #include <pebble/shell/prefs.h>
 

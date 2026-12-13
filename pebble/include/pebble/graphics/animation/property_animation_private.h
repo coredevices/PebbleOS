@@ -3,7 +3,7 @@
 
 #pragma once
 
-#include <pebble/graphics/animation/animation_private.h>
+#include <pebble/graphics/animation/private.h>
 #include <pebble/graphics/animation/property_animation.h>
 
 //! The data structure of a property animation that contains all its state.

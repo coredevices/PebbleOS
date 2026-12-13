@@ -3,7 +3,7 @@
 
 #include "recognizer.h"
 
-#include "recognizer_impl.h"
+#include "impl.h"
 
 #include <stddef.h>
 #include <string.h>
@@ -13,9 +13,9 @@
 #include <pbl/util/list.h>
 
 #include <applib/applib_malloc.auto.h>
+#include <pebble/graphics/ui/recognizer/list.h>
+#include <pebble/graphics/ui/recognizer/manager.h>
 #include <pebble/graphics/ui/recognizer/recognizer.h>
-#include <pebble/graphics/ui/recognizer/recognizer_list.h>
-#include <pebble/graphics/ui/recognizer/recognizer_manager.h>
 
 static_assert(RECOGNIZER_INSTANCE_SIZE >= sizeof(Recognizer),
               "RECOGNIZER_INSTANCE_SIZE too small for Recognizer");

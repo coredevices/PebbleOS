@@ -5,7 +5,7 @@
 
 #include <stdint.h>
 
-#include <pebble/graphics/ui/recognizer/recognizer_list.h>
+#include <pebble/graphics/ui/recognizer/list.h>
 #include <pebble/services/touch/touch_event.h>
 
 //! @addtogroup UI

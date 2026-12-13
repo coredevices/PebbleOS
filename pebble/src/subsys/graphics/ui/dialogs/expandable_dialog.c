@@ -12,8 +12,8 @@
 #include <pebble/graphics/fonts/fonts.h>
 #include <pebble/graphics/text/text.h>
 #include <pebble/graphics/ui/action_bar_layer_private.h>
-#include <pebble/graphics/ui/dialogs/dialog_private.h>
 #include <pebble/graphics/ui/dialogs/expandable_dialog.h>
+#include <pebble/graphics/ui/dialogs/private.h>
 #include <pebble/graphics/ui/layer.h>
 #include <pebble/graphics/ui/metrics.h>
 #include <pebble/graphics/ui/text_layer.h>

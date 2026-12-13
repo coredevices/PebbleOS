@@ -13,7 +13,7 @@ pebble_unit_test(test_kickstart
     pebble/src/subsys/graphics/animation/gdraw_command_sequence.c
     pebble/src/subsys/graphics/draw/gpath.c
     pebble/src/subsys/graphics/draw/gtransform.c
-    pebble/src/subsys/graphics/text/text_resources.c
+    pebble/src/subsys/graphics/text/resources.c
     pebble/src/subsys/graphics/ui/status_bar_layer.c
     pebble/src/applib/ui/ui_metrics.c
     pebble/src/subsys/graphics/ui/layer.c
@@ -25,7 +25,7 @@ pebble_unit_test(test_kickstart
     pebble/tests/unit/support/stubs/stubs_animation.c
     pebble/tests/unit/support/stubs/stubs_system_theme.c
     pebble/src/subsys/graphics/draw/gpath_builder.c
-    pebble/src/subsys/graphics/animation/animation_interpolate.c
+    pebble/src/subsys/graphics/animation/interpolate.c
     pebble/src/subsys/graphics/ui/shadows.c
     pebble/src/subsys/graphics/ui/text_layer.c
     pebble/src/subsys/graphics/ui/window.c

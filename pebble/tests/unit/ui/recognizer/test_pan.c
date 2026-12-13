@@ -6,8 +6,8 @@
 #include <pbl_test.h>
 #include <pebble/graphics/ui/recognizer/pan.h>
 #include <pebble/graphics/ui/recognizer/recognizer.h>
+#include <subsys/graphics/ui/recognizer/impl.h>
 #include <subsys/graphics/ui/recognizer/recognizer.h>
-#include <subsys/graphics/ui/recognizer/recognizer_impl.h>
 
 // Fakes
 #include <fake_rtc.h>

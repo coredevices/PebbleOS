@@ -9,7 +9,7 @@
 #include <pebble/applib/connection_service_private.h>
 #include <pebble/applib/tick_timer_service_private.h>
 #include <pebble/applib/touch_service_private.h>
-#include <pebble/graphics/animation/animation_private.h>
+#include <pebble/graphics/animation/private.h>
 
 void system_applib_init(void);
 

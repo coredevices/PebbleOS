@@ -9,7 +9,7 @@
 
 #include <pebble/applib/app_timer.h>
 #include <pebble/graphics/animation/animation.h>
-#include <pebble/graphics/animation/animation_interpolate.h>
+#include <pebble/graphics/animation/interpolate.h>
 
 // "The Weather Report" — the SELECT screen.
 //
