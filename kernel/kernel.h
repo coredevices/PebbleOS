@@ -44,6 +44,9 @@ struct pbl_thread *waitq_pop(struct pbl_waitq *wq);
 
 //! Priority @p t runs at: its own, or that of the most urgent thread waiting for a mutex it holds.
 pbl_prio_t mutex_inherited_prio(const struct pbl_thread *t);
+//! Re-derives the priority of the owner of @p m, and down the chain of mutexes it waits for, once
+//! a waiter of @p m left or changed priority. Does nothing if @p m is NULL.
+void mutex_owner_update(struct pbl_mutex *m);
 
 //! C entry from the reset vector: sets up RAM, then kernel_init().
 [[noreturn]] void kernel_prep_c(void);
