@@ -560,10 +560,6 @@ void app_touch_nav_subscribe(void) {
                                s_app_state_ptr->touch_nav_opted_in);
 }
 
-void app_touch_nav_unsubscribe(void) {
-  prv_app_twin_remove_handler(nullptr);
-}
-
 void app_touch_nav_resync(void) {
   // Re-evaluate the gate for the running app after a pref flip: keeps an opted-in app subscribed
   // when only the Touch Navigation sub-pref turned off, removes it when the master pref did.

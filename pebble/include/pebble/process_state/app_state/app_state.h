@@ -142,10 +142,6 @@ struct TouchNavState *app_state_get_touch_nav_state(void);
 //! master nav pref is on). Runs on the app task.
 void app_touch_nav_subscribe(void);
 
-//! Unsubscribe the app task's nav dispatcher and cancel any in-flight gesture. Runs on the app
-//! task.
-void app_touch_nav_unsubscribe(void);
-
 //! Re-evaluate the app twin's gate for the running app after a pref flip and install or remove the
 //! nav dispatcher accordingly (keeps an opted-in app subscribed when only the Touch Navigation
 //! sub-pref turned off).
