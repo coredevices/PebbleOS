@@ -14,6 +14,7 @@
 #include <pbl/kernel/syscall.h>
 #include <pbl/logging/backend.h>
 #include <pbl/logging/logging.h>
+#include <pbl/util/bits.h>
 #include <pbl/util/byteorder.h>
 #include <pbl/util/string.h>
 
@@ -21,6 +22,8 @@ PBL_ITERABLE_SECTION_DECLARE(const struct pbl_log_backend, log_backends);
 
 #define PRV_FOREACH_BACKEND(_backend) \
   PBL_ITERABLE_SECTION_FOREACH(const struct pbl_log_backend, log_backends, _backend)
+
+#define PRV_BACKEND_BIT(_i) (((_i) < 32U) ? PBL_BIT(_i) : 0U)
 
 bool g_pbl_log_enabled = true;
 
@@ -109,7 +112,8 @@ static uint8_t s_boot_buf[CONFIG_LOG_BOOT_BUFFER_SIZE] PBL_ALIGNED(4);
 static size_t s_boot_len;
 static bool s_boot_full;
 
-static void prv_boot_record(const struct pbl_log_msg *msg, bool filtered) {
+//! @return Of @p deferred, the backends started before the record went in, which miss it.
+static uint32_t prv_boot_record(const struct pbl_log_msg *msg, bool filtered, uint32_t deferred) {
   const size_t size = (sizeof(struct prv_boot_rec) + msg->text_len + 1U + 3U) & ~3U;
 
   pbl_irq_lock();
@@ -132,7 +136,19 @@ static void prv_boot_record(const struct pbl_log_msg *msg, bool filtered) {
     rec->text[msg->text_len] = '\0';
     s_boot_len += size;
   }
+
+  uint32_t missed = 0U;
+  size_t i = 0U;
+  PRV_FOREACH_BACKEND(backend) {
+    if (((deferred & PRV_BACKEND_BIT(i)) != 0U) &&
+        atomic_load_explicit(&backend->state->enabled, memory_order_relaxed)) {
+      missed |= PRV_BACKEND_BIT(i);
+    }
+    i++;
+  }
   pbl_irq_unlock();
+
+  return missed;
 }
 
 static size_t prv_boot_replay(const struct pbl_log_backend *backend, size_t pos, size_t end) {
@@ -187,14 +203,21 @@ void pbl_log_backend_start(const struct pbl_log_backend *backend) {
 //! @param filtered The level was already checked against a runtime module level.
 static void prv_dispatch(const struct pbl_log_msg *msg, bool filtered) {
   bool record = false;
+  uint32_t deferred = 0U;
+  size_t i = 0U;
 
   PRV_FOREACH_BACKEND(backend) {
+    const size_t idx = i++;
+
     if (!prv_accepts(backend, msg, filtered)) {
       continue;
     }
 
     if (!atomic_load_explicit(&backend->state->enabled, memory_order_relaxed)) {
-      record |= backend->api->replay;
+      if (backend->api->replay) {
+        record = true;
+        deferred |= PRV_BACKEND_BIT(idx);
+      }
       continue;
     }
 
@@ -203,10 +226,18 @@ static void prv_dispatch(const struct pbl_log_msg *msg, bool filtered) {
 
 #if CONFIG_LOG_BOOT_BUFFER_SIZE > 0
   if (record && msg->app_uuid == nullptr && !(msg->flags & PBL_LOG_MSG_FAULT)) {
-    prv_boot_record(msg, filtered);
+    const uint32_t missed = prv_boot_record(msg, filtered, deferred);
+
+    i = 0U;
+    PRV_FOREACH_BACKEND(backend) {
+      if ((missed & PRV_BACKEND_BIT(i++)) != 0U) {
+        backend->api->process(backend, msg);
+      }
+    }
   }
 #else
   (void)record;
+  (void)deferred;
 #endif
 }
 
