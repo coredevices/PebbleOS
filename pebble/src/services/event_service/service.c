@@ -42,6 +42,8 @@ typedef struct {
 static const uint16_t CLAIMED_BIT = (1 << NumPebbleTask);
 
 static EventServiceBuffer *s_event_service_buffers = nullptr;
+// Guards s_event_service_buffers, used from Main and from the tasks the buffers are for
+static PBL_MUTEX_DEFINE(s_buffers_mutex);
 
 // We dynamically allocate one of these for every service UUID that either a client subscribes to or
 // a service publishes an event to.
@@ -200,8 +202,10 @@ static bool prv_steal_buffer(void *buf, EventServiceEntry *service, PebbleEvent 
     esb->type = e->type;
     esb->intents_pending = intents_pending;
     list_init(&esb->list_node);
+    pbl_mutex_lock(&s_buffers_mutex, PBL_FOREVER);
     s_event_service_buffers =
         (EventServiceBuffer *)list_prepend((ListNode *)s_event_service_buffers, (ListNode *)esb);
+    pbl_mutex_unlock(&s_buffers_mutex);
     return true; // we stole the buffer
   } else {
     return false;
@@ -324,11 +328,14 @@ bool event_service_is_known_buffer(const void *buf, PebbleEventType type) {
   if (buf == nullptr) {
     return false;
   }
+  const uint16_t task_bit = 1 << pebble_task_get_current();
+  pbl_mutex_lock(&s_buffers_mutex, PBL_FOREVER);
   // Cast away const for list_find's callback signature; prv_buffer_find only compares.
   const EventServiceBuffer *esb = (EventServiceBuffer *)list_find(
       (ListNode *)s_event_service_buffers, prv_buffer_find, (void *)buf);
-  const uint16_t task_bit = 1 << pebble_task_get_current();
-  return esb && (esb->type == type) && (esb->intents_pending & task_bit);
+  const bool known = esb && (esb->type == type) && (esb->intents_pending & task_bit);
+  pbl_mutex_unlock(&s_buffers_mutex);
+  return known;
 }
 
 static EventServiceBuffer *prv_get_esb_for_event(PebbleEvent *e) {
@@ -342,18 +349,19 @@ static EventServiceBuffer *prv_get_esb_for_event(PebbleEvent *e) {
 }
 
 void *event_service_claim_buffer(PebbleEvent *e) {
+  pbl_mutex_lock(&s_buffers_mutex, PBL_FOREVER);
   EventServiceBuffer *esb = prv_get_esb_for_event(e);
   if (esb) {
     if (esb->intents_pending & CLAIMED_BIT) {
       // For now only 1 claim at a time is needed, so lets keep things simple and just support that
       PBL_LOG_WRN("Buffer already claimed");
-      return nullptr;
+      esb = nullptr;
     } else {
       esb->intents_pending |= CLAIMED_BIT;
-      return esb;
     }
   }
-  return nullptr;
+  pbl_mutex_unlock(&s_buffers_mutex);
+  return esb;
 }
 
 void event_service_free_claimed_buffer(void *ref) {
@@ -363,6 +371,7 @@ void event_service_free_claimed_buffer(void *ref) {
 
   EventServiceBuffer *esb = ref;
 
+  pbl_mutex_lock(&s_buffers_mutex, PBL_FOREVER);
   if (esb->intents_pending & CLAIMED_BIT) {
     // If other events still need the buffer removing the claim marker will make things
     // get cleaned up as usual.
@@ -377,6 +386,7 @@ void event_service_free_claimed_buffer(void *ref) {
       pbl_free(esb);
     }
   }
+  pbl_mutex_unlock(&s_buffers_mutex);
 }
 
 // ---------------------------------------------------------------------------------------------------------------
@@ -446,6 +456,7 @@ PBL_SYSCALL(int16_t, sys_event_service_get_plugin_service_index, (IN_OPT, const 
 }
 
 PBL_SYSCALL(void, sys_event_service_cleanup, (OUT_BUF, PebbleEvent *, e, sizeof(PebbleEvent))) {
+  pbl_mutex_lock(&s_buffers_mutex, PBL_FOREVER);
   EventServiceBuffer *esb = prv_get_esb_for_event(e);
 
   if (esb) {
@@ -462,4 +473,5 @@ PBL_SYSCALL(void, sys_event_service_cleanup, (OUT_BUF, PebbleEvent *, e, sizeof(
       event_deinit(e);
     }
   }
+  pbl_mutex_unlock(&s_buffers_mutex);
 }
