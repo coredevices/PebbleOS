@@ -5,6 +5,7 @@
 
 #include <pbl_test.h>
 #include <pebble/applib/graphics/gtypes.h>
+#include <pebble/applib/ui/action_bar_layer.h>
 #include <pebble/core/pebble_tasks.h>
 #include <pebble/graphics/animation/animation.h>
 #include <pebble/graphics/animation/animation_timing.h>

@@ -17,6 +17,7 @@
 #include <applib/applib_malloc.auto.h>
 #include <pebble/applib/graphics/gdraw_command.h>
 #include <pebble/applib/graphics/gdraw_command_image.h>
+#include <pebble/applib/ui/status_bar_layer.h>
 #include <pebble/graphics/animation/animation.h>
 #include <pebble/graphics/animation/animation_interpolate.h>
 #include <pebble/graphics/animation/animation_timing.h>

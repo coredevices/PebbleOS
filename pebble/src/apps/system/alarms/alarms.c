@@ -14,6 +14,7 @@
 #include <pebble/applib/app.h>
 #include <pebble/applib/app_malloc.h>
 #include <pebble/applib/graphics/gtypes.h>
+#include <pebble/applib/ui/status_bar_layer.h>
 #include <pebble/graphics/ui/app_window_stack.h>
 #include <pebble/graphics/ui/dialogs/dialog.h>
 #include <pebble/graphics/ui/dialogs/expandable_dialog.h>

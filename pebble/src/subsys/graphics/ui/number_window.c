@@ -11,6 +11,7 @@
 #include <pebble/graphics/display.h>
 #include <pebble/graphics/fonts/fonts.h>
 #include <pebble/graphics/ui/action_bar_layer_private.h>
+#include <pebble/graphics/ui/metrics.h>
 #include <pebble/graphics/ui/number_window.h>
 #include <pebble/shell/system_theme.h>
 #include <pebble/ui/system_icons.h>
@@ -80,8 +81,9 @@ static void click_config_provider(void *context) {
 static GRect prv_get_text_frame(Layer *window_layer) {
   const int16_t x_margin = 5;
   const int16_t label_y_offset = GRAPHICS_IF_ROUND_ELSE(40, 16);
-  const GEdgeInsets insets = GRAPHICS_IF_ROUND_ELSE(GEdgeInsets(ACTION_BAR_WIDTH + x_margin),
-                                                    action_bar_layer_content_insets(x_margin));
+  const GEdgeInsets insets =
+      GRAPHICS_IF_ROUND_ELSE(GEdgeInsets(ui_metrics_get_system()->action_bar_width + x_margin),
+                             action_bar_layer_content_insets(x_margin));
   GRect frame = grect_inset(window_layer->bounds, insets);
   frame.origin.y = label_y_offset;
   return frame;

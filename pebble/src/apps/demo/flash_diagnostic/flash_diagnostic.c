@@ -14,6 +14,7 @@
 
 #include <pebble/applib/app.h>
 #include <pebble/applib/app_malloc.h>
+#include <pebble/applib/ui/action_bar_layer.h>
 #include <pebble/core/pebble_tasks.h>
 #include <pebble/graphics/ui/simple_menu_layer.h>
 #include <pebble/graphics/ui/ui.h>

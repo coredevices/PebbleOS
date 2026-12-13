@@ -18,6 +18,7 @@ pebble_unit_test(test_action_bar_layer
     pebble/tests/unit/support/fakes/fake_gbitmap_png.c
     pebble/src/subsys/graphics/ui/layer.c
     pebble/src/subsys/graphics/ui/action_bar_layer.c
+    pebble/src/applib/ui/ui_metrics.c
   PLATFORMS emery gabbro
   DEFINES CONFIG_ORIENTATION_MANAGER
 )
@@ -75,6 +76,7 @@ pebble_unit_test(test_status_bar_layer
     pebble/tests/unit/support/fakes/fake_gbitmap_png.c
     pebble/src/subsys/graphics/ui/layer.c
     pebble/src/subsys/graphics/ui/status_bar_layer.c
+    pebble/src/applib/ui/ui_metrics.c
     kernel/timezone.c
     pebble/src/services/clock/time.c
     pebble/src/applib/pbl_std/strftime.c
@@ -304,6 +306,7 @@ pebble_unit_test(test_action_menu_window
     pebble/src/subsys/graphics/ui/action_menu_layer.c
     pebble/src/subsys/graphics/ui/action_menu_theme.c
     pebble/src/subsys/graphics/ui/action_menu_window.c
+    pebble/src/applib/ui/ui_metrics.c
     pebble/src/subsys/graphics/ui/crumbs_layer.c
     pebble/src/subsys/graphics/ui/window.c
     pebble/src/subsys/graphics/ui/menu_text_scroll.c
@@ -345,6 +348,7 @@ pebble_unit_test(test_notification_window
     pebble/src/subsys/graphics/ui/scroll_layer.c
     pebble/src/subsys/graphics/ui/shadows.c
     pebble/src/subsys/graphics/ui/status_bar_layer.c
+    pebble/src/applib/ui/ui_metrics.c
     pebble/src/subsys/graphics/ui/window.c
     pebble/src/apps/system/timeline/peek_layer.c
     pebble/src/apps/system/timeline/text_node.c
@@ -387,6 +391,7 @@ pebble_unit_test(test_simple_dialog
     pebble/tests/unit/support/fixtures/screen_grid.c
     pebble/tests/unit/support/stubs/stubs_system_theme.c
     pebble/src/subsys/graphics/ui/dialogs/simple_dialog.c
+    pebble/src/applib/ui/ui_metrics.c
     pebble/src/subsys/graphics/ui/dialogs/dialog.c
     pebble/src/subsys/graphics/ui/dialogs/dialog_private.c
     pebble/src/subsys/graphics/animation/animation_interpolate.c
@@ -455,6 +460,7 @@ pebble_unit_test(test_expandable_dialog
     pebble/tests/unit/support/stubs/stubs_animation.c
     pebble/tests/unit/support/stubs/stubs_system_theme.c
     pebble/src/subsys/graphics/ui/action_bar_layer.c
+    pebble/src/applib/ui/ui_metrics.c
     pebble/src/subsys/graphics/animation/animation_interpolate.c
     pebble/src/subsys/graphics/ui/content_indicator.c
     pebble/src/subsys/graphics/ui/dialogs/dialog.c
@@ -487,6 +493,7 @@ pebble_unit_test(test_actionable_dialog
     pebble/tests/unit/support/stubs/stubs_animation.c
     pebble/tests/unit/support/stubs/stubs_system_theme.c
     pebble/src/subsys/graphics/ui/action_bar_layer.c
+    pebble/src/applib/ui/ui_metrics.c
     pebble/src/subsys/graphics/animation/animation_interpolate.c
     pebble/src/subsys/graphics/ui/dialogs/actionable_dialog.c
     pebble/src/subsys/graphics/ui/dialogs/dialog.c
@@ -608,6 +615,7 @@ pebble_unit_test(test_option_menu_window
     pebble/src/subsys/graphics/ui/content_indicator.c
     pebble/src/subsys/graphics/ui/menu_text_scroll.c
     pebble/src/subsys/graphics/ui/option_menu_window.c
+    pebble/src/applib/ui/ui_metrics.c
     pebble/src/subsys/graphics/ui/shadows.c
     pebble/src/subsys/graphics/ui/status_bar_layer.c
     pebble/src/subsys/graphics/ui/window.c

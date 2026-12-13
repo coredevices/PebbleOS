@@ -12,6 +12,7 @@
 #include <applib/applib_malloc.auto.h>
 #include <pebble/applib/graphics/graphics_context.h>
 #include <pebble/applib/preferred_content_size.h>
+#include <pebble/applib/ui/status_bar_layer.h>
 #include <pebble/apps/system/timeline/layer.h>
 #include <pebble/apps/system/timeline/text_node.h>
 #include <pebble/graphics/draw/gcontext.h>

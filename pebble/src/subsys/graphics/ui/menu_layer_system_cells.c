@@ -6,6 +6,7 @@
 #include <pbl/util/math.h>
 
 #include <pebble/core/pebble_tasks.h>
+#include <pebble/graphics/app.h>
 #include <pebble/graphics/display.h>
 #include <pebble/graphics/ui/kino/kino_reel.h>
 #include <pebble/graphics/ui/kino/kino_reel_gbitmap_private.h>
@@ -148,7 +149,7 @@ static PBL_ALWAYS_INLINE void prv_draw_icon(GContext *ctx, GBitmap *icon, const 
 static void prv_menu_cell_basic_draw_custom_rect(GContext *ctx, const Layer *cell_layer,
                                                  const MenuCellLayerConfig *config) {
   const GRect *bounds = &cell_layer->bounds;
-  const bool is_legacy2 = process_manager_compiled_with_legacy2_sdk();
+  const bool is_legacy2 = graphics_app_is_legacy2();
 
   const GFont title_font = prv_get_cell_title_font(config);
   const int16_t title_height = fonts_get_font_height(title_font);
@@ -628,7 +629,7 @@ void menu_cell_basic_draw(GContext *ctx, const Layer *cell_layer, const char *ti
 void menu_cell_title_draw(GContext *ctx, const Layer *cell_layer, const char *title) {
   // Title:
   if (title) {
-    const bool is_legacy2 = process_manager_compiled_with_legacy2_sdk();
+    const bool is_legacy2 = graphics_app_is_legacy2();
     if (is_legacy2) {
       // Update the text color to Black for legacy apps - this is to maintain existing behavior for
       // 2.x compiled apps - no need to restore original since original 2.x did not do any restore
@@ -649,7 +650,7 @@ void menu_cell_title_draw(GContext *ctx, const Layer *cell_layer, const char *ti
 void menu_cell_basic_header_draw(GContext *ctx, const Layer *cell_layer, const char *title) {
   // Title:
   if (title) {
-    const bool is_legacy2 = process_manager_compiled_with_legacy2_sdk();
+    const bool is_legacy2 = graphics_app_is_legacy2();
     if (is_legacy2) {
       // Update the text color to Black for legacy apps - this is to maintain existing behavior for
       // 2.x compiled apps - no need to restore original since original 2.x did not do any restore

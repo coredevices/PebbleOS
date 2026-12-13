@@ -7,6 +7,7 @@
 #include <pbl/util/struct.h>
 
 #include <applib/applib_malloc.auto.h>
+#include <pebble/graphics/app.h>
 #include <pebble/graphics/ui/app_window_click_glue.h>
 #include <pebble/graphics/ui/recognizer/recognizer_manager.h>
 #include <pebble/graphics/ui/window_manager.h>
@@ -105,7 +106,7 @@ static void prv_transition_to(Window *window_from, Window *window_to,
     // another transition.
     // For 2.x apps, just unschedule the animation because there is no equivalent call for
     // animation_set_elapsed (which is not available to 2.x apps)
-    if (process_manager_compiled_with_legacy2_sdk()) {
+    if (graphics_app_is_legacy2()) {
       animation_unschedule(context->animation);
       applib_free(context->animation);
     } else {
@@ -428,8 +429,7 @@ bool window_stack_is_animating_with_fixed_status_bar(WindowStack *window_stack) 
 // @note: This function prototypes exist in window_stack_private.h
 
 bool window_transition_context_has_legacy_window_to(WindowStack *stack, Window *window) {
-  return (stack->transition_context.window_to == window) &&
-         process_manager_compiled_with_legacy2_sdk();
+  return (stack->transition_context.window_to == window) && graphics_app_is_legacy2();
 }
 
 void window_transition_context_disappear(WindowTransitioningContext *context) {

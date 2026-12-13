@@ -18,6 +18,7 @@
 #include <pebble/applib/unobstructed_area_service_private.h>
 #include <pebble/core/pebble_tasks.h>
 #include <pebble/core/system_applib_state.h>
+#include <pebble/graphics/app.h>
 #include <pebble/graphics/display.h>
 #include <pebble/graphics/ui/layer.h>
 #include <pebble/graphics/ui/recognizer/recognizer.h>
@@ -275,7 +276,7 @@ void layer_set_frame(Layer *layer, const GRect *frame) {
 
   layer->frame = *frame;
 
-  if (bounds_in_sync && !process_manager_compiled_with_legacy2_sdk()) {
+  if (bounds_in_sync && !graphics_app_is_legacy2()) {
     layer->bounds = (GRect){.size = layer->frame.size};
   } else {
     // Legacy 2.x behavior needed for ScrollLayer

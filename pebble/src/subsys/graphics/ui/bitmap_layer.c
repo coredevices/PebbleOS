@@ -3,8 +3,8 @@
 
 #include <applib/applib_malloc.auto.h>
 #include <pebble/applib/graphics/graphics.h>
+#include <pebble/graphics/app.h>
 #include <pebble/graphics/ui/bitmap_layer.h>
-#include <pebble/process_management/process_manager.h>
 
 void bitmap_layer_update_proc(Layer *layer, GContext *ctx) {
   BitmapLayer *image = (BitmapLayer *)layer;
@@ -19,7 +19,7 @@ void bitmap_layer_update_proc(Layer *layer, GContext *ctx) {
     const bool clips = true; // bitmap layer not allowed to draw outside of its frame
     GRect rect = (GRect){{0, 0}, size};
     grect_align(&rect, &image->layer.bounds, image->alignment, clips);
-    if (!process_manager_compiled_with_legacy2_sdk()) {
+    if (!graphics_app_is_legacy2()) {
       // Dirty workaround for calculation of offset in graphics_draw_bitmap_in_rect
       // and preserving state of bitmap alignment in bitmap_layer
       // The previous behavior is relied on by some 2.x apps, and therefore we exclude

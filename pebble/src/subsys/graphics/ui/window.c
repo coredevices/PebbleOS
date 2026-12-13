@@ -10,6 +10,7 @@
 #include <pebble/applib/app_logging.h>
 #include <pebble/applib/graphics/graphics.h>
 #include <pebble/applib/legacy2/ui/status_bar_legacy2.h>
+#include <pebble/graphics/app.h>
 #include <pebble/graphics/ui/app_window_click_glue.h>
 #include <pebble/applib/ui/app_window_stack.h>
 #include <pebble/graphics/ui/click.h>
@@ -190,7 +191,7 @@ void window_init(Window *window, const char *debug_name) {
   (void)debug_name;
 #endif
 
-  bool fullscreen = !process_manager_compiled_with_legacy2_sdk();
+  bool fullscreen = !graphics_app_is_legacy2();
   const GRect frame = window_calc_frame(fullscreen);
   layer_init(&window->layer, &frame);
   window->is_fullscreen = fullscreen;

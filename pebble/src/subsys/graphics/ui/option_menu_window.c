@@ -7,6 +7,7 @@
 
 #include <applib/applib_malloc.auto.h>
 #include <pebble/graphics/display.h>
+#include <pebble/graphics/ui/metrics.h>
 #include <pebble/graphics/ui/option_menu_window.h>
 #include <pebble/shell/system_theme.h>
 #include <pebble/shell/system_theme_style.h>
@@ -301,11 +302,12 @@ void option_menu_init(OptionMenu *option_menu) {
   layer_add_child(&option_menu->window.layer, &status_layer->layer);
 
   MenuLayer *menu_layer = &option_menu->menu_layer;
-  GRect bounds = grect_inset(option_menu->window.layer.bounds,
-                             (GEdgeInsets){
-                               .top = STATUS_BAR_LAYER_HEIGHT,
-                               .bottom = GRAPHICS_IF_RECT_ELSE(0, STATUS_BAR_LAYER_HEIGHT),
-                             });
+  GRect bounds =
+      grect_inset(option_menu->window.layer.bounds,
+                  (GEdgeInsets){
+                    .top = ui_metrics_get_system()->status_bar_height,
+                    .bottom = GRAPHICS_IF_RECT_ELSE(0, ui_metrics_get_system()->status_bar_height),
+                  });
   menu_layer_init(menu_layer, &bounds);
 }
 

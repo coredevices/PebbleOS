@@ -15,6 +15,7 @@
 #include <pebble/graphics/ui/dialogs/dialog_private.h>
 #include <pebble/graphics/ui/dialogs/expandable_dialog.h>
 #include <pebble/graphics/ui/layer.h>
+#include <pebble/graphics/ui/metrics.h>
 #include <pebble/graphics/ui/text_layer.h>
 #include <pebble/graphics/ui/window.h>
 #include <pebble/resource/resource.h>
@@ -113,9 +114,10 @@ static void prv_expandable_dialog_load(Window *window) {
   const GFont header_font = expandable_dialog->header_font;
   int32_t header_content_height = has_header ? CONFIG_GRAPHICS_DISPLAY_HEIGHT : 0;
 
-  uint16_t status_layer_offset = dialog->show_status_layer * STATUS_BAR_LAYER_HEIGHT;
+  uint16_t status_layer_offset =
+      dialog->show_status_layer * ui_metrics_get_system()->status_bar_height;
 #if !CONFIG_GRAPHICS_DISPLAY_ROUND
-  uint16_t action_bar_offset = show_action_bar * ACTION_BAR_WIDTH;
+  uint16_t action_bar_offset = show_action_bar * ui_metrics_get_system()->action_bar_width;
   const bool action_bar_on_right = action_bar_layer_is_on_right();
   uint16_t content_x_start = (show_action_bar && !action_bar_on_right) ? action_bar_offset : 0;
   const uint16_t left_margin_px = show_action_bar ? SM_LEFT_MARGIN_PX : NM_LEFT_MARGIN_PX;
@@ -128,7 +130,7 @@ static void prv_expandable_dialog_load(Window *window) {
   uint16_t w = frame.size.w;
 #endif
   uint16_t y = 0;
-  uint16_t h = STATUS_BAR_LAYER_HEIGHT;
+  uint16_t h = ui_metrics_get_system()->status_bar_height;
 
   if (dialog->show_status_layer) {
     dialog_add_status_bar_layer(dialog, &GRect(x, y, w, h));

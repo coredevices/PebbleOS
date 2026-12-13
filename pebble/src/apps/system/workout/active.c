@@ -10,6 +10,7 @@
 
 #include <pebble/applib/app.h>
 #include <pebble/applib/app_malloc.h>
+#include <pebble/applib/ui/action_bar_layer.h>
 #include <pebble/graphics/animation/animation_interpolate.h>
 #include <pebble/graphics/ui/action_bar_layer_private.h>
 #include <pebble/graphics/ui/action_menu_window.h>

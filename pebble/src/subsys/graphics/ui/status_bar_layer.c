@@ -15,6 +15,7 @@
 #include <pebble/graphics/draw/graphics_line.h>
 #include <pebble/graphics/fonts/fonts.h>
 #include <pebble/graphics/text/text.h>
+#include <pebble/graphics/ui/metrics.h>
 #include <pebble/graphics/ui/status_bar_layer.h>
 #include <pebble/graphics/ui/window_stack.h>
 #include <pebble/process_state/app_state/app_state.h>
@@ -64,7 +65,7 @@ static PBL_ALWAYS_INLINE bool prv_mode_is_clock(StatusBarLayerMode mode) {
 
 static PBL_ALWAYS_INLINE StatusBarTextFormat prv_get_text_format(const StatusBarLayerConfig *config,
                                                                  bool is_title) {
-  const PlatformType platform = process_manager_current_platform();
+  const UIMetrics *metrics = ui_metrics_get_app();
   const StatusBarLayerMode mode = config ? config->mode : StatusBarLayerModeClock;
   StatusBarClockSize size = prv_clock_size(mode);
   // The "Huge" clock leaves no room for info text in its own font, so the info text uses the
@@ -74,55 +75,19 @@ static PBL_ALWAYS_INLINE StatusBarTextFormat prv_get_text_format(const StatusBar
   }
   const char *font_key;
   switch (size) {
-#ifndef CONFIG_SYSTEM_RESOURCES_PACK
-    // Only the pack has Gothic 36 Bold, so "Huge" uses the "Bigger & Bolder" fonts without it.
     case StatusBarClockSizeHuge:
-#else
-    case StatusBarClockSizeHuge:
-      font_key = PBL_PLATFORM_SWITCH(platform,
-                                     /*aplite*/ FONT_KEY_GOTHIC_28_BOLD,
-                                     /*basalt*/ FONT_KEY_GOTHIC_28_BOLD,
-                                     /*chalk*/ FONT_KEY_GOTHIC_28_BOLD,
-                                     /*diorite*/ FONT_KEY_GOTHIC_28_BOLD,
-                                     /*emery*/ FONT_KEY_GOTHIC_36_BOLD,
-                                     /*flint*/ FONT_KEY_GOTHIC_28_BOLD,
-                                     /*gabbro*/ FONT_KEY_GOTHIC_36_BOLD);
+      font_key = metrics->status_bar_huge_font_key;
       break;
-#endif
     case StatusBarClockSizeExtraLargeBold:
-      font_key = PBL_PLATFORM_SWITCH(platform,
-                                     /*aplite*/ FONT_KEY_GOTHIC_24_BOLD,
-                                     /*basalt*/ FONT_KEY_GOTHIC_24_BOLD,
-                                     /*chalk*/ FONT_KEY_GOTHIC_24_BOLD,
-                                     /*diorite*/ FONT_KEY_GOTHIC_24_BOLD,
-                                     /*emery*/ FONT_KEY_GOTHIC_28_BOLD,
-                                     /*flint*/ FONT_KEY_GOTHIC_24_BOLD,
-                                     /*gabbro*/ FONT_KEY_GOTHIC_28_BOLD);
+      font_key = metrics->status_bar_extra_large_bold_font_key;
       break;
     case StatusBarClockSizeLargeBold:
-      font_key = PBL_PLATFORM_SWITCH(platform,
-                                     /*aplite*/ FONT_KEY_GOTHIC_18_BOLD,
-                                     /*basalt*/ FONT_KEY_GOTHIC_18_BOLD,
-                                     /*chalk*/ FONT_KEY_GOTHIC_18_BOLD,
-                                     /*diorite*/ FONT_KEY_GOTHIC_18_BOLD,
-                                     /*emery*/ FONT_KEY_GOTHIC_24_BOLD,
-                                     /*flint*/ FONT_KEY_GOTHIC_18_BOLD,
-                                     /*gabbro*/ FONT_KEY_GOTHIC_24_BOLD);
+      font_key = metrics->status_bar_large_bold_font_key;
       break;
-    case StatusBarClockSizeDefault: {
-      const bool bold = (mode == StatusBarLayerModeClockBold);
-      const char *gothic_14 = bold ? FONT_KEY_GOTHIC_14_BOLD : FONT_KEY_GOTHIC_14;
-      const char *gothic_18 = bold ? FONT_KEY_GOTHIC_18_BOLD : FONT_KEY_GOTHIC_18;
-      font_key = PBL_PLATFORM_SWITCH(platform,
-                                     /*aplite*/ gothic_14,
-                                     /*basalt*/ gothic_14,
-                                     /*chalk*/ gothic_14,
-                                     /*diorite*/ gothic_14,
-                                     /*emery*/ gothic_18,
-                                     /*flint*/ gothic_14,
-                                     /*gabbro*/ gothic_18);
+    case StatusBarClockSizeDefault:
+      font_key = (mode == StatusBarLayerModeClockBold) ? metrics->status_bar_bold_font_key
+                                                       : metrics->status_bar_font_key;
       break;
-    }
   }
   return (StatusBarTextFormat){
     .overflow_mode = GTextOverflowModeTrailingEllipsis,
@@ -132,18 +97,18 @@ static PBL_ALWAYS_INLINE StatusBarTextFormat prv_get_text_format(const StatusBar
 }
 
 static int prv_height_for_mode(StatusBarLayerMode mode) {
-  const PlatformType platform = process_manager_current_platform();
+  const UIMetrics *metrics = ui_metrics_get_app();
   switch (prv_clock_size(mode)) {
     case StatusBarClockSizeHuge:
-      return _STATUS_BAR_LAYER_HUGE_HEIGHT(platform);
+      return metrics->status_bar_huge_height;
     case StatusBarClockSizeExtraLargeBold:
-      return _STATUS_BAR_LAYER_EXTRA_LARGE_BOLD_HEIGHT(platform);
+      return metrics->status_bar_extra_large_bold_height;
     case StatusBarClockSizeLargeBold:
-      return _STATUS_BAR_LAYER_LARGE_BOLD_HEIGHT(platform);
+      return metrics->status_bar_large_bold_height;
     case StatusBarClockSizeDefault:
       break;
   }
-  return _STATUS_BAR_LAYER_HEIGHT(platform);
+  return metrics->status_bar_height;
 }
 
 static int prv_height(const StatusBarLayerConfig *config) {
@@ -490,16 +455,7 @@ static void prv_marquee_cb(void *context) {
 // Narrows [min_x, max_x] to what a round display shows halfway down the capitals
 static void prv_round_visible_range(GContext *ctx, GFont font, int16_t text_y, int16_t text_h,
                                     int16_t *min_x, int16_t *max_x) {
-  const PlatformType platform = process_manager_current_platform();
-  const bool is_round = PBL_PLATFORM_SWITCH(platform,
-                                            /*aplite*/ false,
-                                            /*basalt*/ false,
-                                            /*chalk*/ true,
-                                            /*diorite*/ false,
-                                            /*emery*/ false,
-                                            /*flint*/ false,
-                                            /*gabbro*/ true);
-  if (!is_round) {
+  if (!ui_metrics_get_app()->status_bar_round) {
     return;
   }
 
@@ -589,17 +545,8 @@ static void prv_status_bar_layer_render_text(GContext *ctx, const StatusBarLayer
     // Gothic's top leading so the glyph looks optically centered; this can
     // produce a slightly negative y, which the draw context clips (intentional
     // — tune against QEMU screenshots if it reads high/low).
-    // gabbro's round display needs a few extra px so the time clears the curve.
-    const PlatformType platform = process_manager_current_platform();
-    const int16_t large_bold_y_nudge = PBL_PLATFORM_SWITCH(platform,
-                                                           /*aplite*/ 0,
-                                                           /*basalt*/ 0,
-                                                           /*chalk*/ 0,
-                                                           /*diorite*/ 0,
-                                                           /*emery*/ 0,
-                                                           /*flint*/ 0,
-                                                           /*gabbro*/ 3);
-    y = min_y + (max_y - min_y - font_height) / 2 - (font_height - 4) / 4 + large_bold_y_nudge;
+    y = min_y + (max_y - min_y - font_height) / 2 - (font_height - 4) / 4 +
+        ui_metrics_get_app()->status_bar_large_clock_y_offset;
   } else {
     // Default: bottom-aligned with separator-area padding.
     y = min_y + max_y - (2 * STATUS_BAR_LAYER_SEPARATOR_Y_OFFSET) - font_height;

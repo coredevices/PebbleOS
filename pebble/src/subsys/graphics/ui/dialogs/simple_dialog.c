@@ -10,6 +10,7 @@
 #include <pebble/graphics/ui/dialogs/dialog_private.h>
 #include <pebble/graphics/ui/dialogs/simple_dialog.h>
 #include <pebble/graphics/ui/layer.h>
+#include <pebble/graphics/ui/metrics.h>
 #include <pebble/graphics/ui/text_layer.h>
 #include <pebble/graphics/ui/window.h>
 #include <pebble/ui/system_ui.h>
@@ -105,7 +106,8 @@ static void prv_simple_dialog_load(Window *window) {
 
   // Status Layer
   if (dialog->show_status_layer) {
-    dialog_add_status_bar_layer(dialog, &GRect(0, 0, frame.size.w, STATUS_BAR_LAYER_HEIGHT));
+    dialog_add_status_bar_layer(
+        dialog, &GRect(0, 0, frame.size.w, ui_metrics_get_system()->status_bar_height));
   }
 
   uint16_t icon_top_margin_px =

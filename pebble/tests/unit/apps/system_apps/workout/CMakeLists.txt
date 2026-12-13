@@ -7,6 +7,7 @@ pebble_unit_test(test_workout_summary
     pebble/src/subsys/graphics/draw/gtransform.c
     pebble/src/subsys/graphics/text/text_resources.c
     pebble/src/subsys/graphics/ui/action_bar_layer.c
+    pebble/src/applib/ui/ui_metrics.c
     pebble/src/subsys/graphics/ui/status_bar_layer.c
     pebble/src/subsys/graphics/ui/layer.c
     pebble/src/subsys/graphics/ui/menu_layer_system_cells.c
@@ -58,6 +59,7 @@ set(workout_active_args
     pebble/src/subsys/graphics/text/text_resources.c
     pebble/src/subsys/graphics/ui/action_bar_layer.c
     pebble/src/subsys/graphics/ui/status_bar_layer.c
+    pebble/src/applib/ui/ui_metrics.c
     pebble/src/subsys/graphics/ui/layer.c
     pebble/src/subsys/graphics/ui/menu_layer_system_cells.c
     pebble/src/shell/system_theme_style.c
@@ -113,6 +115,7 @@ pebble_unit_test(test_workout_dialog
     pebble/src/subsys/graphics/draw/gtransform.c
     pebble/src/subsys/graphics/text/text_resources.c
     pebble/src/subsys/graphics/ui/action_bar_layer.c
+    pebble/src/applib/ui/ui_metrics.c
     pebble/src/subsys/graphics/ui/status_bar_layer.c
     pebble/src/subsys/graphics/ui/layer.c
     pebble/src/subsys/graphics/ui/menu_layer_system_cells.c

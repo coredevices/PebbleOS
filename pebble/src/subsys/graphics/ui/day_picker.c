@@ -12,6 +12,7 @@
 #include <pebble/graphics/ui/app_window_stack.h>
 #include <pebble/graphics/ui/day_picker.h>
 #include <pebble/graphics/ui/menu_layer.h>
+#include <pebble/graphics/ui/metrics.h>
 #include <pebble/shell/prefs.h>
 #include <resource/resource_ids.auto.h>
 
@@ -164,7 +165,7 @@ void day_picker_push(DayPickerConfig config, DayPickerCallback callback, void *c
 
   GRect bounds = data->window.layer.bounds;
 #if CONFIG_GRAPHICS_DISPLAY_ROUND
-  bounds = grect_inset_internal(bounds, 0, STATUS_BAR_LAYER_HEIGHT);
+  bounds = grect_inset_internal(bounds, 0, ui_metrics_get_system()->status_bar_height);
 #endif
   menu_layer_init(&data->menu_layer, &bounds);
   menu_layer_set_callbacks(&data->menu_layer, data,
@@ -336,7 +337,7 @@ void custom_day_picker_push(bool initial_days[PBL_DAY_PER_WEEK], DayPickerCallba
 
   GRect bounds = data->window.layer.bounds;
 #if CONFIG_GRAPHICS_DISPLAY_ROUND
-  bounds = grect_inset_internal(bounds, 0, STATUS_BAR_LAYER_HEIGHT);
+  bounds = grect_inset_internal(bounds, 0, ui_metrics_get_system()->status_bar_height);
 #endif
   menu_layer_init(&data->menu_layer, &bounds);
   menu_layer_set_callbacks(&data->menu_layer, data,

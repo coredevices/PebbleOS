@@ -17,6 +17,7 @@
 #include <pebble/applib/event_service_client.h>
 #include <pebble/applib/preferred_content_size.h>
 #include <pebble/applib/tick_timer_service.h>
+#include <pebble/applib/ui/action_bar_layer.h>
 #include <pebble/apps/system/music.h>
 #include <pebble/graphics/animation/property_animation.h>
 #include <pebble/graphics/fonts/fonts.h>

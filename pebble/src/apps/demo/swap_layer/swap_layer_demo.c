@@ -14,6 +14,7 @@
 #include <pebble/applib/app.h>
 #include <pebble/applib/app_malloc.h>
 #include <pebble/applib/graphics/graphics.h>
+#include <pebble/applib/ui/status_bar_layer.h>
 #include <pebble/core/event_loop.h>
 #include <pebble/graphics/text/text.h>
 #include <pebble/graphics/ui/app_window_stack.h>

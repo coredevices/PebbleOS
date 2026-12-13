@@ -30,6 +30,7 @@ pebble_unit_test(test_timeline_list_view
     pebble/src/subsys/graphics/ui/menu_text_scroll.c
     pebble/src/subsys/graphics/ui/shadows.c
     pebble/src/subsys/graphics/ui/status_bar_layer.c
+    pebble/src/applib/ui/ui_metrics.c
     pebble/src/subsys/graphics/ui/window.c
     pebble/src/apps/system/timeline/peek_layer.c
     pebble/src/apps/system/timeline/pin_window.c
@@ -90,6 +91,7 @@ pebble_unit_test(test_timeline_no_events
     pebble/src/subsys/graphics/ui/menu_text_scroll.c
     pebble/src/subsys/graphics/ui/shadows.c
     pebble/src/subsys/graphics/ui/status_bar_layer.c
+    pebble/src/applib/ui/ui_metrics.c
     pebble/src/subsys/graphics/ui/window.c
     pebble/src/apps/system/timeline/peek_layer.c
     pebble/src/apps/system/timeline/pin_window.c
