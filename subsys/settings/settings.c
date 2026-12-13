@@ -24,7 +24,8 @@ PBL_LOG_MODULE_DEFINE(settings, CONFIG_SETTINGS_LOG_LEVEL);
 static struct pbl_settings_watch *s_watches;
 
 static int bootup_check(struct pbl_settings_file *file);
-static void compute_stats(struct pbl_settings_file *file);
+static int compute_stats(struct pbl_settings_file *file);
+static int prv_recover(struct pbl_settings_file *file);
 
 static bool file_hdr_is_uninitialized(struct pbl_settings_file_hdr *file_hdr) {
   return (file_hdr->magic == 0xffffffff) && (file_hdr->version == 0xffff) &&
@@ -33,11 +34,13 @@ static bool file_hdr_is_uninitialized(struct pbl_settings_file_hdr *file_hdr) {
 
 static int prv_close_and_remove(struct pbl_settings_file *file, const char *name) {
   pbl_fs_close(&file->iter.file);
+  pbl_free(file->name);
+  file->name = nullptr;
   return pbl_fs_unlink(name);
 }
 
-static int prv_open(struct pbl_settings_file *file, const char *name, uint32_t flags,
-                    int max_used_space, int alloc_used_space, int min_alloc_used_space) {
+static int prv_open(struct pbl_settings_file *file, const char *name, int max_used_space,
+                    int alloc_used_space, int min_alloc_used_space) {
   // Making the max_space_total at least a little bit larger than the
   // alloc_used_space allows us to avoid thrashing. Without it, if
   // max_space_total == alloc_used_space, then if the file is full, changing a
@@ -50,7 +53,7 @@ static int prv_open(struct pbl_settings_file *file, const char *name, uint32_t f
   }
 
   struct pbl_fs_file fs_file;
-  int ret = pbl_fs_open(&fs_file, name, flags);
+  int ret = pbl_fs_open(&fs_file, name, PBL_FS_O_RDWR | PBL_FS_O_CREATE);
   if ((ret == 0) && (pbl_fs_size(&fs_file) == 0)) {
     ret = pbl_fs_truncate(&fs_file, max_space_total);
     if (ret < 0) {
@@ -77,14 +80,22 @@ static int prv_open(struct pbl_settings_file *file, const char *name, uint32_t f
     .max_space_total = max_space_total,
   };
 
-  pbl_settings__raw_iter_init(&file->iter, &fs_file, file->name);
+  ret = pbl_settings__raw_iter_init(&file->iter, &fs_file, file->name);
+  if (ret < 0) {
+    pbl_settings_close(file);
+    return ret;
+  }
 
   struct pbl_settings_file_hdr file_hdr = file->iter.file_hdr;
   if (file_hdr_is_uninitialized(&file_hdr)) {
     // Newly created file, create & write out header.
     memcpy(&file_hdr.magic, SETTINGS_FILE_MAGIC, sizeof(file_hdr.magic));
     file_hdr.version = SETTINGS_FILE_VERSION;
-    pbl_settings__raw_iter_write_file_header(&file->iter, &file_hdr);
+    ret = pbl_settings__raw_iter_write_file_header(&file->iter, &file_hdr);
+    if (ret < 0) {
+      pbl_settings_close(file);
+      return ret;
+    }
   }
 
   if (memcmp(&file_hdr.magic, SETTINGS_FILE_MAGIC, sizeof(file_hdr.magic)) != 0) {
@@ -94,7 +105,7 @@ static int prv_open(struct pbl_settings_file *file, const char *name, uint32_t f
       PBL_LOG_ERR("Could not remove corrupt settings file %s: %d", name, rv);
       return rv;
     }
-    return prv_open(file, name, flags, max_used_space, alloc_used_space, min_alloc_used_space);
+    return prv_open(file, name, max_used_space, alloc_used_space, min_alloc_used_space);
   }
 
   if (file_hdr.version > SETTINGS_FILE_VERSION) {
@@ -104,7 +115,7 @@ static int prv_open(struct pbl_settings_file *file, const char *name, uint32_t f
       PBL_LOG_ERR("Could not remove old-version settings file %s: %d", name, rv);
       return rv;
     }
-    return prv_open(file, name, flags, max_used_space, alloc_used_space, min_alloc_used_space);
+    return prv_open(file, name, max_used_space, alloc_used_space, min_alloc_used_space);
   }
 
   // For growable files, adopt the actual file size before bootup_check so that
@@ -122,8 +133,12 @@ static int prv_open(struct pbl_settings_file *file, const char *name, uint32_t f
         "), not good. "
         "Attempting to recover by deleting %s...",
         ret, name);
-    prv_close_and_remove(file, name);
-    return prv_open(file, name, flags, max_used_space, alloc_used_space, min_alloc_used_space);
+    int rv = prv_close_and_remove(file, name);
+    if (rv < 0) {
+      PBL_LOG_ERR("Could not remove settings file %s: %d", name, rv);
+      return rv;
+    }
+    return prv_open(file, name, max_used_space, alloc_used_space, min_alloc_used_space);
   }
 
   // There's a chance that the caller increased the desired size of the settings file since
@@ -136,26 +151,28 @@ static int prv_open(struct pbl_settings_file *file, const char *name, uint32_t f
     ret = pbl_settings_rewrite_filtered(file, nullptr, nullptr);
     if (ret < 0) {
       PBL_LOG_ERR("Could not resize file %s (error %d). Creating new one", name, ret);
-      return prv_open(file, name, flags, max_used_space, alloc_used_space, min_alloc_used_space);
+      return prv_open(file, name, max_used_space, alloc_used_space, min_alloc_used_space);
     }
   }
 
-  compute_stats(file);
+  ret = compute_stats(file);
+  if (ret < 0) {
+    pbl_settings_close(file);
+    return ret;
+  }
 
   return 0;
 }
 
 int pbl_settings_open(struct pbl_settings_file *file, const char *name, int max_used_space) {
-  return prv_open(file, name, PBL_FS_O_RDWR | PBL_FS_O_CREATE, max_used_space, max_used_space,
-                  max_used_space);
+  return prv_open(file, name, max_used_space, max_used_space, max_used_space);
 }
 
 int pbl_settings_open_growable(struct pbl_settings_file *file, const char *name, int max_used_space,
                                int initial_alloc_size) {
   // prv_grow doubles alloc_used_space; a zero seed would loop forever.
   PBL_ASSERTN(initial_alloc_size > 0);
-  return prv_open(file, name, PBL_FS_O_RDWR | PBL_FS_O_CREATE, max_used_space, initial_alloc_size,
-                  initial_alloc_size);
+  return prv_open(file, name, max_used_space, initial_alloc_size, initial_alloc_size);
 }
 
 void pbl_settings_close(struct pbl_settings_file *file) {
@@ -214,14 +231,17 @@ static bool deleted(struct pbl_settings_record_hdr *hdr) {
   return hdr->val_len == 0;
 }
 
-static void compute_stats(struct pbl_settings_file *file) {
+static int compute_stats(struct pbl_settings_file *file) {
+  int ret;
+
   file->dead_space = 0;
   file->used_space = 0;
   file->last_modified = 0;
   file->used_space += sizeof(struct pbl_settings_file_hdr);
   file->used_space += sizeof(struct pbl_settings_record_hdr); // EOF Marker
-  for (pbl_settings__raw_iter_begin(&file->iter); !pbl_settings__raw_iter_end(&file->iter);
-       pbl_settings__raw_iter_next(&file->iter)) {
+  for (ret = pbl_settings__raw_iter_begin(&file->iter);
+       (ret == 0) && !pbl_settings__raw_iter_end(&file->iter);
+       ret = pbl_settings__raw_iter_next(&file->iter)) {
     if (overwritten(&file->iter.hdr) || deleted(&file->iter.hdr)) {
       file->dead_space += record_size(&file->iter.hdr);
     } else {
@@ -231,13 +251,18 @@ static void compute_stats(struct pbl_settings_file *file) {
       file->last_modified = file->iter.hdr.last_modified;
     }
   }
+
+  return ret;
 }
 
 // Largest key+val among the records a rewrite copies.
-static size_t prv_max_live_key_val_len(struct pbl_settings_file *file) {
-  size_t max_len = 0;
-  for (pbl_settings__raw_iter_begin(&file->iter); !pbl_settings__raw_iter_end(&file->iter);
-       pbl_settings__raw_iter_next(&file->iter)) {
+static int prv_max_live_key_val_len(struct pbl_settings_file *file) {
+  int max_len = 0;
+  int ret;
+
+  for (ret = pbl_settings__raw_iter_begin(&file->iter);
+       (ret == 0) && !pbl_settings__raw_iter_end(&file->iter);
+       ret = pbl_settings__raw_iter_next(&file->iter)) {
     struct pbl_settings_record_hdr *hdr = &file->iter.hdr;
     if (partially_written(hdr)) {
       break;
@@ -245,53 +270,101 @@ static size_t prv_max_live_key_val_len(struct pbl_settings_file *file) {
     if (overwritten(hdr) || deleted(hdr)) {
       continue;
     }
-    const size_t len = (size_t)hdr->key_len + hdr->val_len;
+    const int len = hdr->key_len + hdr->val_len;
     if (len > max_len) {
       max_len = len;
     }
   }
-  return max_len;
+
+  return (ret < 0) ? ret : max_len;
 }
 
-int pbl_settings_rewrite_filtered(struct pbl_settings_file *file,
-                                  pbl_settings_filter_cb_t filter_cb, void *context) {
-  // One reusable buffer for key+val per record, sized to the largest record
-  // rather than the worst case: a ~2 KiB allocation can fail on a fragmented
-  // kernel heap, and then every write to a full file fails too.
-  const size_t kv_buf_len = PBL_MAX(prv_max_live_key_val_len(file), 1U);
-  uint8_t *kv_buf = pbl_malloc(kv_buf_len);
-  char *name = pbl_strdup(file->name);
-  if (!kv_buf || !name) {
-    PBL_LOG_ERR("Could not allocate buffers to compact settings file %s", file->name);
-    pbl_free(kv_buf);
-    pbl_free(name);
-    return -ENOMEM;
+// Opens an empty file that replaces file once prv_commit() closes it. It borrows the name of file.
+static int prv_open_replacement(struct pbl_settings_file *new_file,
+                                const struct pbl_settings_file *file) {
+  int max_space_total = pbl_fs_pfs_optimal_size(file->name, file->alloc_used_space * 12 / 10);
+  if (max_space_total < 0) {
+    return max_space_total;
   }
 
-  // A 1 MiB grow can take many seconds of pure flash erase + write time.
-  pbl_task_wdt_suspend(60 * 1000);
-
-  struct pbl_settings_file new_file;
-  int ret = prv_open(&new_file, file->name, PBL_FS_O_REPLACE | PBL_FS_O_READ, file->max_used_space,
-                     file->alloc_used_space, file->min_alloc_used_space);
+  struct pbl_fs_file fs_file;
+  int ret = pbl_fs_open(&fs_file, file->name, PBL_FS_O_REPLACE | PBL_FS_O_READ);
   if (ret < 0) {
-    PBL_LOG_ERR("Could not open temporary file to compact settings file. Error %d.", ret);
-    pbl_free(kv_buf);
-    pbl_free(name);
-    pbl_task_wdt_resume();
     return ret;
   }
 
-  pbl_settings__raw_iter_begin(&new_file.iter);
+  ret = pbl_fs_truncate(&fs_file, max_space_total);
+  if (ret < 0) {
+    pbl_fs_discard(&fs_file);
+    return ret;
+  }
 
-  for (pbl_settings__raw_iter_begin(&file->iter); !pbl_settings__raw_iter_end(&file->iter);
-       pbl_settings__raw_iter_next(&file->iter)) {
+  *new_file = (struct pbl_settings_file){
+    .name = file->name,
+    .max_used_space = file->max_used_space,
+    .alloc_used_space = file->alloc_used_space,
+    .min_alloc_used_space = file->min_alloc_used_space,
+    .max_space_total = max_space_total,
+  };
+
+  ret = pbl_settings__raw_iter_init(&new_file->iter, &fs_file, new_file->name);
+  if (ret < 0) {
+    pbl_fs_discard(&new_file->iter.file);
+    return ret;
+  }
+
+  struct pbl_settings_file_hdr file_hdr = new_file->iter.file_hdr;
+  memcpy(&file_hdr.magic, SETTINGS_FILE_MAGIC, sizeof(file_hdr.magic));
+  file_hdr.version = SETTINGS_FILE_VERSION;
+  ret = pbl_settings__raw_iter_write_file_header(&new_file->iter, &file_hdr);
+  if (ret < 0) {
+    pbl_fs_discard(&new_file->iter.file);
+    return ret;
+  }
+
+  ret = compute_stats(new_file);
+  if (ret < 0) {
+    pbl_fs_discard(&new_file->iter.file);
+    return ret;
+  }
+
+  return 0;
+}
+
+// Replaces file by new_file and reopens it. On failure the file is closed.
+static int prv_commit(struct pbl_settings_file *file, struct pbl_settings_file *new_file) {
+  const int max_used_space = new_file->max_used_space;
+  const int alloc_used_space = new_file->alloc_used_space;
+  const int min_alloc_used_space = new_file->min_alloc_used_space;
+  char *name = file->name;
+
+  file->name = nullptr;
+  pbl_settings__raw_iter_deinit(&file->iter);
+  // Closing the new file clears its temp flag: after a reboot before that we
+  // read the old file, and the new one after it.
+  pbl_settings__raw_iter_deinit(&new_file->iter);
+
+  int ret = prv_open(file, name, max_used_space, alloc_used_space, min_alloc_used_space);
+  pbl_free(name);
+
+  return ret;
+}
+
+static int prv_copy_records(struct pbl_settings_file *file, struct pbl_settings_file *new_file,
+                            uint8_t *kv_buf, pbl_settings_filter_cb_t filter_cb, void *context) {
+  int ret = pbl_settings__raw_iter_begin(&new_file->iter);
+  if (ret < 0) {
+    return ret;
+  }
+
+  for (ret = pbl_settings__raw_iter_begin(&file->iter);
+       (ret == 0) && !pbl_settings__raw_iter_end(&file->iter);
+       ret = pbl_settings__raw_iter_next(&file->iter)) {
     struct pbl_settings_record_hdr *hdr = &file->iter.hdr;
     if (partially_written(hdr)) {
-      // This should only happen if we reboot in the middle of writing a new
-      // record, and it should always be the most recently written record, so
-      // we shouldn't lose any data here (except for the partially written
-      // record, but we should ignore it's garbage data anyway).
+      // Left by a reboot or a failure in the middle of writing a new record.
+      // It is always the last record, since the file is recovered before
+      // anything is written after it, so no data is lost here.
       break;
     }
     if (overwritten(hdr) || deleted(hdr)) {
@@ -300,39 +373,89 @@ int pbl_settings_rewrite_filtered(struct pbl_settings_file *file,
     if (partially_overwritten(hdr)) {
       // The only case where we should hit this is if we are compacting a file
       // which has a record which was in the middle of being overwritten, but
-      // the write of the new record didn't finish by the time we rebooted.
-      // There should only ever be one such record, and we shouldn't ever hit
-      // this if writing the new record actually completed, since we check
-      // for this case in bootup_check().
+      // the write of the new record didn't finish. There should only ever be
+      // one such record, and we shouldn't ever hit this if writing the new
+      // record actually completed, since we check for this case in
+      // cleanup_partial_transactions().
       clear_flag(hdr, SETTINGS_FLAG_OVERWRITE_STARTED);
     }
 
     // Read key+val in a single PFS call; key occupies the first key_len bytes.
-    pbl_settings__raw_iter_read_key_val(&file->iter, kv_buf);
+    ret = pbl_settings__raw_iter_read_key_val(&file->iter, kv_buf);
+    if (ret < 0) {
+      return ret;
+    }
     uint8_t *key = kv_buf;
     uint8_t *val = kv_buf + hdr->key_len;
 
     // Include in re-written file if it passes the filter
-    if (!filter_cb || filter_cb(key, hdr->key_len, val, hdr->val_len, context)) {
-      pbl_settings__raw_iter_write_header(&new_file.iter, hdr);
-      pbl_settings__raw_iter_write_key_val(&new_file.iter, kv_buf);
-      pbl_settings__raw_iter_next(&new_file.iter);
+    if (filter_cb && !filter_cb(key, hdr->key_len, val, hdr->val_len, context)) {
+      continue;
+    }
+
+    ret = pbl_settings__raw_iter_write_header(&new_file->iter, hdr);
+    if (ret < 0) {
+      return ret;
+    }
+    ret = pbl_settings__raw_iter_write_key_val(&new_file->iter, kv_buf);
+    if (ret < 0) {
+      return ret;
+    }
+    ret = pbl_settings__raw_iter_next(&new_file->iter);
+    if (ret < 0) {
+      return ret;
     }
   }
-  pbl_free(kv_buf);
-  pbl_settings_close(file);
-  // We have to close and reopen the new_file so that it's temp flag is cleared.
-  // Before the close succeeds, if we reboot, we will just end up reading the
-  // old file. After the close succeeds, we will end up reading the new
-  // (compacted) file.
-  int alloc_used_space = new_file.alloc_used_space;
-  int min_alloc_used_space = new_file.min_alloc_used_space;
-  pbl_settings_close(&new_file);
-  ret = prv_open(file, name, PBL_FS_O_RDWR | PBL_FS_O_CREATE, file->max_used_space,
-                 alloc_used_space, min_alloc_used_space);
-  pbl_free(name);
 
+  return ret;
+}
+
+static int prv_rewrite_filtered(struct pbl_settings_file *file, uint8_t *kv_buf,
+                                pbl_settings_filter_cb_t filter_cb, void *context) {
+  struct pbl_settings_file new_file;
+  int ret = prv_open_replacement(&new_file, file);
+  if (ret < 0) {
+    PBL_LOG_ERR("Could not open the file to rewrite %s into: %d", file->name, ret);
+    return ret;
+  }
+
+  ret = prv_copy_records(file, &new_file, kv_buf, filter_cb, context);
+  if (ret < 0) {
+    PBL_LOG_ERR("Could not rewrite settings file %s: %d", file->name, ret);
+    pbl_fs_discard(&new_file.iter.file);
+    return ret;
+  }
+
+  return prv_commit(file, &new_file);
+}
+
+int pbl_settings_rewrite_filtered(struct pbl_settings_file *file,
+                                  pbl_settings_filter_cb_t filter_cb, void *context) {
+  int ret = prv_recover(file);
+  if (ret < 0) {
+    return ret;
+  }
+
+  // One reusable buffer for key+val per record, sized to the largest record
+  // rather than the worst case: a ~2 KiB allocation can fail on a fragmented
+  // kernel heap, and then every write to a full file fails too.
+  const int max_kv_len = prv_max_live_key_val_len(file);
+  if (max_kv_len < 0) {
+    return max_kv_len;
+  }
+
+  uint8_t *kv_buf = pbl_malloc(PBL_MAX(max_kv_len, 1));
+  if (!kv_buf) {
+    PBL_LOG_ERR("Could not allocate a buffer to compact settings file %s", file->name);
+    return -ENOMEM;
+  }
+
+  // A 1 MiB grow can take many seconds of pure flash erase + write time.
+  pbl_task_wdt_suspend(60 * 1000);
+  ret = prv_rewrite_filtered(file, kv_buf, filter_cb, context);
   pbl_task_wdt_resume();
+
+  pbl_free(kv_buf);
 
   return ret;
 }
@@ -343,6 +466,11 @@ void pbl_settings_watch_add(struct pbl_settings_watch *watch) {
 }
 
 int pbl_settings_compact(struct pbl_settings_file *file) {
+  int ret = prv_recover(file);
+  if (ret < 0) {
+    return ret;
+  }
+
   // For growable files, drop alloc_used_space toward the floor when live data
   // is much smaller than the current allocation. Without this, a file that
   // burst to e.g. 256 KiB and then idled would hold that flash forever even
@@ -359,70 +487,88 @@ int pbl_settings_compact(struct pbl_settings_file *file) {
       file->alloc_used_space = target;
     }
   }
-  int ret = pbl_settings_rewrite_filtered(file, nullptr, nullptr);
+  ret = pbl_settings_rewrite_filtered(file, nullptr, nullptr);
   if (ret < 0) {
-    // rewrite_filtered fails before the swap if it fails at all; the on-disk
-    // file is still at old_alloc, so put the in-memory book-keeping back.
+    // A failed rewrite keeps the on-disk file, still at old_alloc, so put the
+    // in-memory book-keeping back.
     file->alloc_used_space = old_alloc;
   }
   return ret;
 }
 
-static bool key_matches(struct pbl_settings_raw_iter *iter, const uint8_t *key, int key_len) {
+// Returns 1 on a match, 0 otherwise, or a negative errno.
+static int key_matches(struct pbl_settings_raw_iter *iter, const uint8_t *key, int key_len) {
   struct pbl_settings_record_hdr *hdr = &iter->hdr;
   if (key_len != hdr->key_len) {
-    return false;
+    return 0;
   }
   if (pbl_crc8_reversed(0, key, key_len) != hdr->key_hash) {
-    return false;
+    return 0;
   }
   if (key_len == 0) {
-    return true;
+    return 1;
   }
   uint8_t hdr_key[hdr->key_len];
-  pbl_settings__raw_iter_read_key(iter, hdr_key);
-  if (memcmp(key, hdr_key, hdr->key_len) == 0) {
-    return true;
+  int ret = pbl_settings__raw_iter_read_key(iter, hdr_key);
+  if (ret < 0) {
+    return ret;
   }
-  return false;
+
+  return (memcmp(key, hdr_key, hdr->key_len) == 0) ? 1 : 0;
 }
 
-static bool prv_is_desired_hdr(struct pbl_settings_raw_iter *iter, const uint8_t *key,
-                               int key_len) {
+static int prv_is_desired_hdr(struct pbl_settings_raw_iter *iter, const uint8_t *key, int key_len) {
   if (overwritten(&iter->hdr) || partially_written(&iter->hdr)) {
-    return false;
+    return 0;
   }
 
   return key_matches(iter, key, key_len);
 }
 
-static bool search_forward(struct pbl_settings_raw_iter *iter, const uint8_t *key, int key_len) {
+// Returns 1 if found, with the iterator on the record, 0 if not, or a negative errno.
+static int search_forward(struct pbl_settings_raw_iter *iter, const uint8_t *key, int key_len) {
+  int ret = 0;
+
+  if (pbl_settings__raw_iter_get_current_record_pos(iter) < 0) {
+    ret = pbl_settings__raw_iter_begin(iter);
+    if (ret < 0) {
+      return ret;
+    }
+  }
+
   const int resumed_pos = pbl_settings__raw_iter_get_resumed_record_pos(iter);
 
   // Resume searching at the current record
-  for (; !pbl_settings__raw_iter_end(iter); pbl_settings__raw_iter_next(iter)) {
-    if (prv_is_desired_hdr(iter, key, key_len)) {
-      return true;
+  for (; (ret == 0) && !pbl_settings__raw_iter_end(iter); ret = pbl_settings__raw_iter_next(iter)) {
+    ret = prv_is_desired_hdr(iter, key, key_len);
+    if (ret != 0) {
+      return ret;
     }
+  }
+  if (ret < 0) {
+    return ret;
   }
 
   // If we got here, we didn't find it between `resumed_pos` and the last record in the file.
   // Wrap around to the beginning and search until we get to the `resumed_pos`
-  pbl_settings__raw_iter_begin(iter);
-  for (; pbl_settings__raw_iter_get_current_record_pos(iter) < resumed_pos;
-       pbl_settings__raw_iter_next(iter)) {
-    if (prv_is_desired_hdr(iter, key, key_len)) {
-      return true;
+  for (ret = pbl_settings__raw_iter_begin(iter);
+       (ret == 0) && (pbl_settings__raw_iter_get_current_record_pos(iter) < resumed_pos);
+       ret = pbl_settings__raw_iter_next(iter)) {
+    ret = prv_is_desired_hdr(iter, key, key_len);
+    if (ret != 0) {
+      return ret;
     }
   }
 
-  // No record found
-  return false;
+  return ret;
 }
 
 static int cleanup_partial_transactions(struct pbl_settings_file *file) {
-  for (pbl_settings__raw_iter_begin(&file->iter); !pbl_settings__raw_iter_end(&file->iter);
-       pbl_settings__raw_iter_next(&file->iter)) {
+  int ret;
+
+  for (ret = pbl_settings__raw_iter_begin(&file->iter);
+       (ret == 0) && !pbl_settings__raw_iter_end(&file->iter);
+       ret = pbl_settings__raw_iter_next(&file->iter)) {
     if (partially_written(&file->iter.hdr)) {
       // Compact will remove partially written records. We could be smarter,
       // but this is something of an edge case.
@@ -441,12 +587,22 @@ static int cleanup_partial_transactions(struct pbl_settings_file *file) {
 
     int partially_overwritten_record_pos =
         pbl_settings__raw_iter_get_current_record_pos(&file->iter);
-    uint8_t key[file->iter.hdr.key_len];
-    pbl_settings__raw_iter_read_key(&file->iter, key);
-    pbl_settings__raw_iter_next(&file->iter); // Skip the current record
-    bool found_another = search_forward(&file->iter, key, file->iter.hdr.key_len);
+    const int key_len = file->iter.hdr.key_len;
+    uint8_t key[key_len];
+    ret = pbl_settings__raw_iter_read_key(&file->iter, key);
+    if (ret < 0) {
+      return ret;
+    }
+    ret = pbl_settings__raw_iter_next(&file->iter); // Skip the current record
+    if (ret < 0) {
+      return ret;
+    }
+    ret = search_forward(&file->iter, key, key_len);
+    if (ret < 0) {
+      return ret;
+    }
 
-    if (!found_another) {
+    if (ret == 0) {
       // No other file->iter.hdr found, we must have rebooted in the middle of
       // writing the new record. Compacting the file will copy over the
       // previous record while clearing the overwrite bits for us, so that we
@@ -458,24 +614,65 @@ static int cleanup_partial_transactions(struct pbl_settings_file *file) {
     // The overwrite completed, we just rebooted before getting a chance
     // to flip the completion bit on the previous record. Flip it now so
     // that we don't have to keep checking on every boot.
-    pbl_settings__raw_iter_set_current_record_pos(&file->iter, partially_overwritten_record_pos);
+    ret = pbl_settings__raw_iter_set_current_record_pos(&file->iter,
+                                                        partially_overwritten_record_pos);
+    if (ret < 0) {
+      return ret;
+    }
     set_flag(&file->iter.hdr, SETTINGS_FLAG_OVERWRITE_COMPLETE);
-    pbl_settings__raw_iter_write_header(&file->iter, &file->iter.hdr);
+    ret = pbl_settings__raw_iter_write_header(&file->iter, &file->iter.hdr);
+    if (ret < 0) {
+      return ret;
+    }
   }
-  return 0;
+
+  return ret;
 }
 
 static int bootup_check(struct pbl_settings_file *file) {
   return cleanup_partial_transactions(file);
 }
 
-size_t pbl_settings_get_len(struct pbl_settings_file *file, const void *key, size_t key_len) {
-  pbl_settings__raw_iter_resume(&file->iter);
-  if (search_forward(&file->iter, key, key_len)) {
-    return file->iter.hdr.val_len;
-  } else {
+// Brings the records back to a consistent state after a write that failed midway.
+static int prv_recover(struct pbl_settings_file *file) {
+  if (!file->needs_recovery) {
     return 0;
   }
+
+  // Cleared first: the cleanup compacts the file, which recovers it too.
+  file->needs_recovery = false;
+  int ret = cleanup_partial_transactions(file);
+  if (ret < 0) {
+    file->needs_recovery = true;
+    return ret;
+  }
+
+  ret = compute_stats(file);
+  if (ret < 0) {
+    file->needs_recovery = true;
+    return ret;
+  }
+
+  return 0;
+}
+
+// Returns 1 if found, with the iterator on the record, 0 if not, or a negative errno.
+static int prv_find(struct pbl_settings_file *file, const void *key, size_t key_len) {
+  int ret = prv_recover(file);
+  if (ret < 0) {
+    return ret;
+  }
+
+  pbl_settings__raw_iter_resume(&file->iter);
+  return search_forward(&file->iter, key, key_len);
+}
+
+size_t pbl_settings_get_len(struct pbl_settings_file *file, const void *key, size_t key_len) {
+  if (prv_find(file, key, key_len) <= 0) {
+    return 0;
+  }
+
+  return file->iter.hdr.val_len;
 }
 
 bool pbl_settings_exists(struct pbl_settings_file *file, const void *key, size_t key_len) {
@@ -484,10 +681,10 @@ bool pbl_settings_exists(struct pbl_settings_file *file, const void *key, size_t
 
 int pbl_settings_get(struct pbl_settings_file *file, const void *key, size_t key_len, void *val_out,
                      size_t val_out_len) {
-  pbl_settings__raw_iter_resume(&file->iter);
-  if (!search_forward(&file->iter, key, key_len)) {
+  int ret = prv_find(file, key, key_len);
+  if (ret <= 0) {
     memset(val_out, 0, val_out_len);
-    return -ENOENT;
+    return (ret < 0) ? ret : -ENOENT;
   }
   if (deleted(&file->iter.hdr)) {
     memset(val_out, 0, val_out_len);
@@ -498,7 +695,12 @@ int pbl_settings_get(struct pbl_settings_file *file, const void *key, size_t key
     memset(val_out, 0, val_out_len);
     return -ERANGE;
   }
-  pbl_settings__raw_iter_read_val(&file->iter, val_out, val_out_len);
+  ret = pbl_settings__raw_iter_read_val(&file->iter, val_out, val_out_len);
+  if (ret < 0) {
+    memset(val_out, 0, val_out_len);
+    return ret;
+  }
+
   return 0;
 }
 
@@ -509,8 +711,11 @@ int pbl_settings_set_byte(struct pbl_settings_file *file, const void *key, size_
   }
 
   // Find the record
-  pbl_settings__raw_iter_resume(&file->iter);
-  if (!search_forward(&file->iter, key, key_len) || file->iter.hdr.val_len == 0) {
+  int ret = prv_find(file, key, key_len);
+  if (ret < 0) {
+    return ret;
+  }
+  if ((ret == 0) || (file->iter.hdr.val_len == 0)) {
     return -ENOENT;
   }
 
@@ -518,9 +723,7 @@ int pbl_settings_set_byte(struct pbl_settings_file *file, const void *key, size_
     return -ERANGE;
   }
 
-  pbl_settings__raw_iter_write_byte(&file->iter, offset, byte);
-
-  return 0;
+  return pbl_settings__raw_iter_write_byte(&file->iter, offset, byte);
 }
 
 static int prv_grow(struct pbl_settings_file *file, int needed_used_space) {
@@ -544,15 +747,57 @@ static int prv_grow(struct pbl_settings_file *file, int needed_used_space) {
   return ret;
 }
 
+static int prv_write_new_record(struct pbl_settings_file *file, struct pbl_settings_record_hdr *hdr,
+                                const void *key, const void *val) {
+  int ret = pbl_settings__raw_iter_write_header(&file->iter, hdr);
+  if (ret < 0) {
+    return ret;
+  }
+  ret = pbl_settings__raw_iter_write_key(&file->iter, key);
+  if (ret < 0) {
+    return ret;
+  }
+  ret = pbl_settings__raw_iter_write_val(&file->iter, val);
+  if (ret < 0) {
+    return ret;
+  }
+
+  // Mark the new record as write complete, now that we have completely written
+  // out the header, key, and value.
+  set_flag(hdr, SETTINGS_FLAG_WRITE_COMPLETE);
+  return pbl_settings__raw_iter_write_header(&file->iter, hdr);
+}
+
+static int prv_mark_overwritten(struct pbl_settings_file *file, int pos) {
+  int ret = pbl_settings__raw_iter_set_current_record_pos(&file->iter, pos);
+  if (ret < 0) {
+    return ret;
+  }
+  set_flag(&file->iter.hdr, SETTINGS_FLAG_OVERWRITE_COMPLETE);
+  ret = pbl_settings__raw_iter_write_header(&file->iter, &file->iter.hdr);
+  if (ret < 0) {
+    return ret;
+  }
+  file->dead_space += record_size(&file->iter.hdr);
+  file->used_space -= record_size(&file->iter.hdr);
+
+  return 0;
+}
+
 // Internal implementation that takes a timestamp parameter
 // Note that this operation is designed to be atomic from the perspective of
 // an outside observer. That is, either the new value will be completely
 // written and returned for all future queries, or, if we reboot/loose power/
 // run into an error, then we will continue to return the previous value.
 // We should never run into a case where neither value exists.
-static int prv_settings_file_set_internal(struct pbl_settings_file *file, const void *key,
-                                          size_t key_len, const void *val, size_t val_len,
-                                          uint32_t timestamp) {
+static void prv_note_rewrite_error(struct pbl_settings_file *file, int err) {
+  if (file->rewrite_error == 0) {
+    file->rewrite_error = err;
+  }
+}
+
+static int prv_set_record(struct pbl_settings_file *file, const void *key, size_t key_len,
+                          const void *val, size_t val_len, uint32_t timestamp) {
   // Cannot set keys while iterating (Try pbl_settings_rewrite)
   PBL_ASSERTN(file->cur_record_pos == 0);
   if (key_len > PBL_SETTINGS_KEY_MAX_LEN) {
@@ -561,6 +806,11 @@ static int prv_settings_file_set_internal(struct pbl_settings_file *file, const 
   if (val_len > PBL_SETTINGS_VAL_MAX_LEN) {
     return -ERANGE;
   }
+  int ret = prv_recover(file);
+  if (ret < 0) {
+    return ret;
+  }
+
   const bool is_delete = (val_len == 0);
   const int rec_size = sizeof(struct pbl_settings_record_hdr) + key_len + val_len;
   if (!is_delete && file->used_space + rec_size > file->max_used_space) {
@@ -569,7 +819,6 @@ static int prv_settings_file_set_internal(struct pbl_settings_file *file, const 
   if (file->used_space + file->dead_space + rec_size > file->max_space_total) {
     bool needs_growth = (file->used_space + rec_size > file->max_space_total) &&
                         (file->alloc_used_space < file->max_used_space);
-    int ret;
     if (needs_growth) {
       ret = prv_grow(file, file->used_space + rec_size);
     } else {
@@ -582,15 +831,24 @@ static int prv_settings_file_set_internal(struct pbl_settings_file *file, const 
 
   int overwritten_record = -1;
   // Find an existing record, if any, and mark it as overwrite-in-progress.
-  pbl_settings__raw_iter_resume(&file->iter);
-  if (search_forward(&file->iter, key, key_len)) {
+  ret = prv_find(file, key, key_len);
+  if (ret < 0) {
+    return ret;
+  }
+  if (ret > 0) {
     set_flag(&file->iter.hdr, SETTINGS_FLAG_OVERWRITE_STARTED);
-    pbl_settings__raw_iter_write_header(&file->iter, &file->iter.hdr);
+    ret = pbl_settings__raw_iter_write_header(&file->iter, &file->iter.hdr);
+    if (ret < 0) {
+      return ret;
+    }
     overwritten_record = pbl_settings__raw_iter_get_current_record_pos(&file->iter);
   }
 
   while (!pbl_settings__raw_iter_end(&file->iter)) {
-    pbl_settings__raw_iter_next(&file->iter);
+    ret = pbl_settings__raw_iter_next(&file->iter);
+    if (ret < 0) {
+      return ret;
+    }
   }
 
   // Create and write out a new record. Writing the header transitions us into
@@ -603,23 +861,18 @@ static int prv_settings_file_set_internal(struct pbl_settings_file *file, const 
   new_hdr.key_len = key_len;
   new_hdr.val_len = val_len;
 
-  pbl_settings__raw_iter_write_header(&file->iter, &new_hdr);
-  pbl_settings__raw_iter_write_key(&file->iter, key);
-  pbl_settings__raw_iter_write_val(&file->iter, val);
-
-  // Mark the new record as write complete, now that we have completely written
-  // out the header, key, and value.
-  set_flag(&new_hdr, SETTINGS_FLAG_WRITE_COMPLETE);
-  pbl_settings__raw_iter_write_header(&file->iter, &new_hdr);
+  ret = prv_write_new_record(file, &new_hdr, key, val);
+  if (ret < 0) {
+    // Nothing can be appended after what was written of the record.
+    file->needs_recovery = true;
+    return ret;
+  }
   file->used_space += rec_size;
 
   // Finally, mark the existing record, if any, as overwritten.
-  if (overwritten_record >= 0) {
-    pbl_settings__raw_iter_set_current_record_pos(&file->iter, overwritten_record);
-    set_flag(&file->iter.hdr, SETTINGS_FLAG_OVERWRITE_COMPLETE);
-    pbl_settings__raw_iter_write_header(&file->iter, &file->iter.hdr);
-    file->dead_space += record_size(&file->iter.hdr);
-    file->used_space -= record_size(&file->iter.hdr);
+  if ((overwritten_record >= 0) && (prv_mark_overwritten(file, overwritten_record) < 0)) {
+    // The new record is stored, and both look valid until the recovery.
+    file->needs_recovery = true;
   }
 
   for (struct pbl_settings_watch *w = s_watches; w != nullptr; w = w->next) {
@@ -629,6 +882,16 @@ static int prv_settings_file_set_internal(struct pbl_settings_file *file, const 
   }
 
   return 0;
+}
+
+static int prv_settings_file_set_internal(struct pbl_settings_file *file, const void *key,
+                                          size_t key_len, const void *val, size_t val_len,
+                                          uint32_t timestamp) {
+  int ret = prv_set_record(file, key, key_len, val, val_len, timestamp);
+  if (ret < 0) {
+    prv_note_rewrite_error(file, ret);
+  }
+  return ret;
 }
 
 int pbl_settings_set(struct pbl_settings_file *file, const void *key, size_t key_len,
@@ -644,14 +907,16 @@ int pbl_settings_mark_synced(struct pbl_settings_file *file, const void *key, si
   }
 
   // Find an existing record, if any, and mark it as synced
-  pbl_settings__raw_iter_resume(&file->iter);
-  if (search_forward(&file->iter, key, key_len)) {
-    set_flag(&file->iter.hdr, SETTINGS_FLAG_SYNCED);
-    pbl_settings__raw_iter_write_header(&file->iter, &file->iter.hdr);
-    return 0;
+  int ret = prv_find(file, key, key_len);
+  if (ret < 0) {
+    return ret;
+  }
+  if (ret == 0) {
+    return -ENOENT;
   }
 
-  return -ENOENT;
+  set_flag(&file->iter.hdr, SETTINGS_FLAG_SYNCED);
+  return pbl_settings__raw_iter_write_header(&file->iter, &file->iter.hdr);
 }
 
 static void prv_mark_all_dirty_rewrite_cb(struct pbl_settings_file *old_file,
@@ -663,7 +928,8 @@ static void prv_mark_all_dirty_rewrite_cb(struct pbl_settings_file *old_file,
 
   uint8_t *val = pbl_malloc(info->val_len);
   if (!val) {
-    return; // Skip this record on OOM
+    prv_note_rewrite_error(new_file, -ENOMEM);
+    return;
   }
   pbl_settings_read_val(old_file, val, info->val_len);
 
@@ -684,21 +950,41 @@ int pbl_settings_delete(struct pbl_settings_file *file, const void *key, size_t 
 
 void pbl_settings_read_key(struct pbl_settings_file *file, void *key, size_t key_len) {
   PBL_ASSERTN(key_len <= file->iter.hdr.key_len);
-  pbl_settings__raw_iter_set_current_record_pos(&file->iter, file->cur_record_pos);
-  pbl_settings__raw_iter_read_key(&file->iter, key);
+  int ret = pbl_settings__raw_iter_set_current_record_pos(&file->iter, file->cur_record_pos);
+  if (ret == 0) {
+    ret = pbl_settings__raw_iter_read_key(&file->iter, key);
+  }
+  if (ret < 0) {
+    memset(key, 0, key_len);
+    prv_note_rewrite_error(file, ret);
+  }
 }
 void pbl_settings_read_val(struct pbl_settings_file *file, void *val, size_t val_len) {
   PBL_ASSERTN(val_len <= file->iter.hdr.val_len);
-  pbl_settings__raw_iter_set_current_record_pos(&file->iter, file->cur_record_pos);
-  pbl_settings__raw_iter_read_val(&file->iter, val, val_len);
+  int ret = pbl_settings__raw_iter_set_current_record_pos(&file->iter, file->cur_record_pos);
+  if (ret == 0) {
+    ret = pbl_settings__raw_iter_read_val(&file->iter, val, val_len);
+  }
+  if (ret < 0) {
+    memset(val, 0, val_len);
+    prv_note_rewrite_error(file, ret);
+  }
 }
-void pbl_settings_each(struct pbl_settings_file *file, pbl_settings_each_cb_t cb, void *context) {
+
+static int prv_each(struct pbl_settings_file *file, pbl_settings_each_cb_t cb, void *context) {
   // Cannot set keys while iterating
   PBL_ASSERTN(file->cur_record_pos == 0);
   struct pbl_settings_record info;
-  for (pbl_settings__raw_iter_begin(&file->iter); !pbl_settings__raw_iter_end(&file->iter);
-       pbl_settings__raw_iter_next(&file->iter)) {
-    if (overwritten(&file->iter.hdr) || deleted(&file->iter.hdr)) {
+  int ret = prv_recover(file);
+  if (ret < 0) {
+    return ret;
+  }
+
+  for (ret = pbl_settings__raw_iter_begin(&file->iter);
+       (ret == 0) && !pbl_settings__raw_iter_end(&file->iter);
+       ret = pbl_settings__raw_iter_next(&file->iter)) {
+    if (partially_written(&file->iter.hdr) || overwritten(&file->iter.hdr) ||
+        deleted(&file->iter.hdr)) {
       continue;
     }
     info = (struct pbl_settings_record){
@@ -712,10 +998,18 @@ void pbl_settings_each(struct pbl_settings_file *file, pbl_settings_each_cb_t cb
     if (!cb(file, &info, context)) {
       break;
     }
-    pbl_settings__raw_iter_set_current_record_pos(&file->iter, file->cur_record_pos);
+    ret = pbl_settings__raw_iter_set_current_record_pos(&file->iter, file->cur_record_pos);
+    if (ret < 0) {
+      break;
+    }
   }
 
   file->cur_record_pos = 0;
+  return ret;
+}
+
+void pbl_settings_each(struct pbl_settings_file *file, pbl_settings_each_cb_t cb, void *context) {
+  (void)prv_each(file, cb, context);
 }
 
 typedef struct {
@@ -731,35 +1025,36 @@ static bool prv_rewrite_cb(struct pbl_settings_file *file, struct pbl_settings_r
 }
 int pbl_settings_rewrite(struct pbl_settings_file *file, pbl_settings_rewrite_cb_t cb,
                          void *context) {
-  char *name = pbl_strdup(file->name);
-  if (!name) {
-    PBL_LOG_ERR("Could not allocate name to rewrite settings file %s", file->name);
-    return -ENOMEM;
-  }
-  struct pbl_settings_file new_file;
-  int ret = prv_open(&new_file, file->name, PBL_FS_O_REPLACE | PBL_FS_O_READ, file->max_used_space,
-                     file->alloc_used_space, file->min_alloc_used_space);
+  int ret = prv_recover(file);
   if (ret < 0) {
-    pbl_free(name);
     return ret;
   }
+
+  struct pbl_settings_file new_file;
+  ret = prv_open_replacement(&new_file, file);
+  if (ret < 0) {
+    PBL_LOG_ERR("Could not open the file to rewrite %s into: %d", file->name, ret);
+    return ret;
+  }
+
   RewriteCbContext cb_ctx = (RewriteCbContext){
     .cb = cb,
     .new_file = &new_file,
     .user_context = context,
   };
-  pbl_settings_each(file, prv_rewrite_cb, &cb_ctx);
-  pbl_settings_close(file);
-  // We have to close and reopen the new_file so that it's temp flag is cleared.
-  // Before the close succeeds, if we reboot, we will just end up reading the
-  // old file. After the close succeeds, we will end up reading the new
-  // (compacted) file.
-  int alloc_used_space = new_file.alloc_used_space;
-  int min_alloc_used_space = new_file.min_alloc_used_space;
-  pbl_settings_close(&new_file);
-  ret = prv_open(file, name, PBL_FS_O_RDWR | PBL_FS_O_CREATE, file->max_used_space,
-                 alloc_used_space, min_alloc_used_space);
-  pbl_free(name);
+  file->rewrite_error = 0;
+  ret = prv_each(file, prv_rewrite_cb, &cb_ctx);
+  if (ret == 0) {
+    ret = (file->rewrite_error != 0) ? file->rewrite_error : new_file.rewrite_error;
+  }
+  if ((ret == 0) && new_file.needs_recovery) {
+    ret = -EIO;
+  }
+  if (ret < 0) {
+    PBL_LOG_ERR("Could not rewrite settings file %s: %d", file->name, ret);
+    pbl_fs_discard(&new_file.iter.file);
+    return ret;
+  }
 
-  return ret;
+  return prv_commit(file, &new_file);
 }
