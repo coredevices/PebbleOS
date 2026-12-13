@@ -14,9 +14,9 @@
 #include <pebble/applib/graphics/gtypes.h>
 #include <pebble/apps/system/settings/menu.h>
 #include <pebble/apps/system/settings/option_menu.h>
-#include <pebble/graphics/ui/dialogs/expandable_dialog.h>
 #include <pebble/graphics/ui/menu_layer.h>
 #include <pebble/shell/prefs.h>
+#include <pebble/ui/dialogs/expandable_dialog.h>
 
 #define DEFAULT_THEME_HIGHLIGHT_COLOR GColorVividCerulean
 

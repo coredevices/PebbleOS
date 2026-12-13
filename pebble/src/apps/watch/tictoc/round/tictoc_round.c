@@ -10,8 +10,8 @@
 #include <pebble/graphics/fonts/fonts.h>
 #include <pebble/graphics/text/text.h>
 #include <pebble/graphics/ui/app_window_stack.h>
-#include <pebble/graphics/ui/ui.h>
 #include <pebble/process_state/app_state/app_state.h>
+#include <pebble/ui/ui.h>
 
 typedef struct {
   Window window;

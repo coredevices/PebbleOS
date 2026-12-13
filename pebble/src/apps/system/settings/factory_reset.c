@@ -15,10 +15,10 @@
 #include <pebble/graphics/ui/action_bar_layer.h>
 #include <pebble/graphics/ui/action_bar_layer_private.h>
 #include <pebble/graphics/ui/app_window_stack.h>
-#include <pebble/graphics/ui/ui.h>
 #include <pebble/system/factory_reset.h>
 #include <pebble/ui/system_icons.h>
 #include <pebble/ui/system_ui.h>
+#include <pebble/ui/ui.h>
 #include <resource/resource_ids.auto.h>
 
 #define MESSAGE_BUF_SIZE 96

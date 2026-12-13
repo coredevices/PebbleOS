@@ -17,13 +17,13 @@
 #include <pebble/apps/system/settings/option_menu.h>
 #include <pebble/graphics/ui/action_menu_window_private.h>
 #include <pebble/graphics/ui/app_window_stack.h>
-#include <pebble/graphics/ui/date_selection_window.h>
-#include <pebble/graphics/ui/option_menu_window.h>
-#include <pebble/graphics/ui/time_selection_window.h>
-#include <pebble/graphics/ui/ui.h>
 #include <pebble/services/clock.h>
 #include <pebble/services/timezone_database.h>
 #include <pebble/shell/prefs.h>
+#include <pebble/ui/date_selection_window.h>
+#include <pebble/ui/option_menu_window.h>
+#include <pebble/ui/time_selection_window.h>
+#include <pebble/ui/ui.h>
 
 // 9 (TZ) continents: Africa, America, Antarctica, Asia, Atlantic, Australia,
 // Europe, Indian, Pacific

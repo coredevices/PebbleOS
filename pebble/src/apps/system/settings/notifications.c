@@ -16,11 +16,11 @@
 #include <pebble/apps/system/settings/option_menu.h>
 #include <pebble/graphics/ui/action_menu_window_private.h>
 #include <pebble/graphics/ui/app_window_stack.h>
-#include <pebble/graphics/ui/option_menu_window.h>
-#include <pebble/graphics/ui/ui.h>
 #include <pebble/services/notifications/alerts_preferences_private.h>
 #include <pebble/services/notifications/alerts_private.h>
 #include <pebble/services/timeline/notification_layout.h>
+#include <pebble/ui/option_menu_window.h>
+#include <pebble/ui/ui.h>
 
 // Offset between vibe intensity menu item index and vibe intensity enum values
 #define INTENSITY_ROW_OFFSET 1

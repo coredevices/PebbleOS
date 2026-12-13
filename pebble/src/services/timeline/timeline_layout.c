@@ -17,15 +17,15 @@
 #include <pebble/apps/system/timeline/text_node.h>
 #include <pebble/graphics/draw/gcontext.h>
 #include <pebble/graphics/text/resources.h>
-#include <pebble/graphics/ui/action_button.h>
-#include <pebble/graphics/ui/ui.h>
 #include <pebble/popups/timeline/peek.h>
 #include <pebble/process_state/app_state/app_state.h>
 #include <pebble/services/time.h>
 #include <pebble/services/timeline/timeline_layout.h>
 #include <pebble/services/timeline/timeline_resources.h>
 #include <pebble/shell/system_theme.h>
+#include <pebble/ui/action_button.h>
 #include <pebble/ui/system_ui.h>
+#include <pebble/ui/ui.h>
 #include <resource/timeline_resource_ids.auto.h>
 
 #define ARROW_SIZE_PX                                                                         \

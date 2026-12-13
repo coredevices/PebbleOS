@@ -10,10 +10,10 @@
 #include <pebble/applib/app_malloc.h>
 #include <pebble/applib/tick_timer_service.h>
 #include <pebble/applib/unobstructed_area_service.h>
-#include <pebble/graphics/ui/ui.h>
 #include <pebble/process_state/app_state/app_state.h>
 #include <pebble/services/clock.h>
 #include <pebble/services/time.h>
+#include <pebble/ui/ui.h>
 
 typedef struct {
   Window window;

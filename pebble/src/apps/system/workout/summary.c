@@ -8,10 +8,10 @@
 
 #include <pebble/applib/app_malloc.h>
 #include <pebble/apps/system/workout/utils.h>
-#include <pebble/graphics/ui/kino/reel.h>
-#include <pebble/graphics/ui/kino/reel/transform.h>
-#include <pebble/graphics/ui/kino/reel/unfold.h>
-#include <pebble/graphics/ui/ui.h>
+#include <pebble/ui/kino/reel.h>
+#include <pebble/ui/kino/reel/transform.h>
+#include <pebble/ui/kino/reel/unfold.h>
+#include <pebble/ui/ui.h>
 #ifdef CONFIG_TOUCH
 #include <pebble/applib/touch_service.h>
 #endif

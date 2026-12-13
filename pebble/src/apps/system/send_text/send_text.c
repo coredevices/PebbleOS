@@ -16,7 +16,6 @@
 #include <pebble/apps/system/send_text/prefs.h>
 #include <pebble/apps/system/timeline/peek_layer.h>
 #include <pebble/graphics/ui/app_window_stack.h>
-#include <pebble/graphics/ui/ui.h>
 #include <pebble/process_state/app_state/app_state.h>
 #include <pebble/services/blob_db/ios_notif_pref_db.h>
 #include <pebble/services/blob_db/watch_app_prefs_db.h>
@@ -27,6 +26,7 @@
 #include <pebble/services/timeline/timeline_actions.h>
 #include <pebble/shell/prefs.h>
 #include <pebble/shell/system_theme.h>
+#include <pebble/ui/ui.h>
 #include <resource/resource_ids.auto.h>
 
 #define SEND_TEXT_APP_HIGHLIGHT_COLOR PBL_IF_COLOR_ELSE(SMS_REPLY_COLOR, GColorBlack)

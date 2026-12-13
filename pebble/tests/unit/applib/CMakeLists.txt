@@ -178,7 +178,7 @@ pebble_unit_test(test_qr_code
     pebble/tests/unit/support/fakes/fake_gbitmap_png.c
     pebble/src/applib/graphics/8_bit/framebuffer.c
     pebble/src/subsys/graphics/ui/layer.c
-    pebble/src/subsys/graphics/ui/qr_code.c
+    pebble/src/ui/qr_code.c
     pebble/src/subsys/graphics/draw/8_bit/bitblt_private.c
     third_party/qr_code_generator/QR-Code-generator/c/qrcodegen.c
     third_party/qr_code_generator/qrcodegen_ext.c

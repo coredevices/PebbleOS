@@ -12,9 +12,9 @@
 #include <pebble/applib/connection_service.h>
 #include <pebble/applib/ui/action_bar_layer.h>
 #include <pebble/graphics/fonts/fonts.h>
-#include <pebble/graphics/ui/ui.h>
 #include <pebble/process_management/app_manager.h>
 #include <pebble/process_state/app_state/app_state.h>
+#include <pebble/ui/ui.h>
 #include <text_layout.h>
 
 typedef struct {

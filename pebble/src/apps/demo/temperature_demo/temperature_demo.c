@@ -16,8 +16,8 @@
 #include <pebble/applib/app_malloc.h>
 #include <pebble/graphics/fonts/fonts.h>
 #include <pebble/graphics/ui/simple_menu_layer.h>
-#include <pebble/graphics/ui/ui.h>
 #include <pebble/process_state/app_state/app_state.h>
+#include <pebble/ui/ui.h>
 
 #define USE_FAKE_DATA 0
 

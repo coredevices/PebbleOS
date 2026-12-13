@@ -3,8 +3,8 @@
 
 #pragma once
 
-#include <pebble/graphics/ui/ui.h>
 #include <pebble/process_management/pebble_process_md.h>
+#include <pebble/ui/ui.h>
 
 typedef struct KickstartData {
   Window window;

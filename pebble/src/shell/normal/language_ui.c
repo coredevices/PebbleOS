@@ -4,11 +4,11 @@
 #include <stdio.h>
 
 #include <pebble/core/event_loop.h>
-#include <pebble/graphics/ui/dialogs/simple_dialog.h>
-#include <pebble/graphics/ui/preferred_durations.h>
 #include <pebble/shell/normal/language_ui.h>
 #include <pebble/shell/normal/watchface.h>
+#include <pebble/ui/dialogs/simple_dialog.h>
 #include <pebble/ui/modals/modal_manager.h>
+#include <pebble/ui/preferred_durations.h>
 #include <resource/resource_ids.auto.h>
 
 static void prv_push_language_changed_dialog(void *data) {

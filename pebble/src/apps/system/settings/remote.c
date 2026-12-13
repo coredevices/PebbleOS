@@ -12,12 +12,12 @@
 
 #include <pebble/applib/app_malloc.h>
 #include <pebble/graphics/ui/action_menu_window_private.h>
-#include <pebble/graphics/ui/dialogs/dialog.h>
-#include <pebble/graphics/ui/dialogs/expandable_dialog.h>
-#include <pebble/graphics/ui/dialogs/simple_dialog.h>
 #include <pebble/graphics/ui/text_layer.h>
-#include <pebble/graphics/ui/ui.h>
+#include <pebble/ui/dialogs/dialog.h>
+#include <pebble/ui/dialogs/expandable_dialog.h>
+#include <pebble/ui/dialogs/simple_dialog.h>
 #include <pebble/ui/system_icons.h>
+#include <pebble/ui/ui.h>
 #include <resource/resource_ids.auto.h>
 
 enum {

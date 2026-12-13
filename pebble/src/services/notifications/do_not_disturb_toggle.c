@@ -4,9 +4,9 @@
 #include <pbl/i18n/i18n.h>
 #include <pbl/logging/logging.h>
 
-#include <pebble/graphics/ui/action_toggle.h>
 #include <pebble/services/notifications/do_not_disturb.h>
 #include <pebble/services/notifications/do_not_disturb_toggle.h>
+#include <pebble/ui/action_toggle.h>
 
 PBL_LOG_MODULE_DECLARE(service_notifications, CONFIG_SERVICE_NOTIFICATIONS_LOG_LEVEL);
 

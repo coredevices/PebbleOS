@@ -14,8 +14,8 @@
 #include <pebble/graphics/animation/interpolate.h>
 #include <pebble/graphics/ui/action_bar_layer_private.h>
 #include <pebble/graphics/ui/action_menu_window.h>
-#include <pebble/graphics/ui/ui.h>
 #include <pebble/graphics/ui/window_manager.h>
+#include <pebble/ui/ui.h>
 #ifdef CONFIG_TOUCH
 #include <pebble/applib/touch_service.h>
 #endif

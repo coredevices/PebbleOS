@@ -13,8 +13,8 @@
 #include <pebble/applib/app_malloc.h>
 #include <pebble/graphics/fonts/codepoint.h>
 #include <pebble/graphics/fonts/fonts.h>
-#include <pebble/graphics/ui/ui.h>
 #include <pebble/process_state/app_state/app_state.h>
+#include <pebble/ui/ui.h>
 
 #define EMOJIS_PER_PAGE   48
 #define EMOJI_BUFFER_SIZE (EMOJIS_PER_PAGE * 5 + 1)

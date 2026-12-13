@@ -14,10 +14,10 @@
 #include <pebble/apps/system/settings/quick_launch_setup_menu.h>
 #include <pebble/apps/system/timeline/timeline.h>
 #include <pebble/graphics/ui/app_window_stack.h>
-#include <pebble/graphics/ui/option_menu_window.h>
 #include <pebble/process_management/app_install_manager.h>
 #include <pebble/process_management/app_menu_data_source.h>
 #include <pebble/shell/prefs.h>
+#include <pebble/ui/option_menu_window.h>
 
 typedef struct {
   AppMenuDataSource data_source;

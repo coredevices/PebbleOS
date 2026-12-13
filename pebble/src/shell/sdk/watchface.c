@@ -9,7 +9,6 @@
 #include <pebble/apps/system/timeline/timeline.h>
 #include <pebble/apps/system_app_ids.h>
 #include <pebble/core/event_loop.h>
-#include <pebble/graphics/ui/dialogs/expandable_dialog.h>
 #include <pebble/popups/timeline/peek.h>
 #include <pebble/process_management/app_manager.h>
 #include <pebble/process_management/pebble_process_md.h>
@@ -17,6 +16,7 @@
 #include <pebble/shell/sdk/shell_sdk.h>
 #include <pebble/shell/sdk/watchface.h>
 #include <pebble/shell/system_app_state_machine.h>
+#include <pebble/ui/dialogs/expandable_dialog.h>
 #include <pebble/ui/modals/modal_manager.h>
 
 typedef struct WatchfaceData {

@@ -1,13 +1,12 @@
 /* SPDX-FileCopyrightText: 2026 Scott Anderson */
 /* SPDX-License-Identifier: Apache-2.0 */
 
-#include "menu_text_scroll.h"
-
 #include <pbl/kernel/time.h>
 #include <pbl/util/math.h>
 
 #include <pebble/applib/app_timer.h>
 #include <pebble/core/pebble_tasks.h>
+#include <pebble/graphics/ui/menu_text_scroll.h>
 #include <pebble/syscall/syscall.h>
 
 #define FRAME_INTERVAL_MS 33

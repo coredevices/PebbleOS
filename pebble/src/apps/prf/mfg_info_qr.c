@@ -14,7 +14,6 @@
 #include <pebble/applib/app_malloc.h>
 #include <pebble/applib/app_watch_info.h>
 #include <pebble/graphics/ui/app_window_stack.h>
-#include <pebble/graphics/ui/qr_code.h>
 #include <pebble/graphics/ui/text_layer.h>
 #include <pebble/graphics/ui/window.h>
 #include <pebble/mfg/mfg_info.h>
@@ -23,6 +22,7 @@
 #include <pebble/process_state/app_state/app_state.h>
 #include <pebble/services/battery/battery_state.h>
 #include <pebble/services/bluetooth/local_id.h>
+#include <pebble/ui/qr_code.h>
 
 typedef struct {
   WatchInfoColor color;

@@ -15,11 +15,11 @@
 #include <pebble/core/pebble_tasks.h>
 #include <pebble/graphics/fonts/fonts.h>
 #include <pebble/graphics/ui/action_bar_layer_private.h>
-#include <pebble/graphics/ui/ui.h>
 #include <pebble/services/notifications/alerts_preferences.h>
 #include <pebble/services/speaker/speaker_service.h>
 #include <pebble/shell/system_theme.h>
 #include <pebble/ui/system_icons.h>
+#include <pebble/ui/ui.h>
 
 #define VOLUME_STEP               5
 #define BUTTON_REPEAT_INTERVAL_MS 100

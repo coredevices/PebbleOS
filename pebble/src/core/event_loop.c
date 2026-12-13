@@ -24,7 +24,6 @@
 #include <pebble/core/low_power.h>
 #include <pebble/core/system_applib_state.h>
 #include <pebble/debug/qemu/serial.h>
-#include <pebble/graphics/ui/ui.h>
 #include <pebble/process_management/app_install_manager.h>
 #include <pebble/process_management/app_manager.h>
 #include <pebble/process_management/app_run_state.h>
@@ -46,6 +45,7 @@
 #include <pebble/system/factory_reset.h>
 #include <pebble/system/panic.h>
 #include <pebble/ui/modals/modal_manager.h>
+#include <pebble/ui/ui.h>
 #ifdef CONFIG_SERVICE_MIC_STREAM
 #include <pebble/services/mic_stream.h>
 #endif

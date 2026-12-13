@@ -11,10 +11,10 @@
 #include <pebble/applib/app_malloc.h>
 #include <pebble/apps/system/settings/menu.h>
 #include <pebble/apps/system/settings/option_menu.h>
-#include <pebble/graphics/ui/option_menu_window.h>
 #include <pebble/process_state/app_state/app_state.h>
 #include <pebble/services/activity/activity.h>
 #include <pebble/shell/prefs.h>
+#include <pebble/ui/option_menu_window.h>
 
 typedef struct SettingsHealthData {
   SettingsCallbacks callbacks;

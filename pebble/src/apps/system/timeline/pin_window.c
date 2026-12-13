@@ -6,11 +6,11 @@
 
 #include <pebble/applib/ui/status_bar_layer.h>
 #include <pebble/apps/system/timeline/pin_window.h>
-#include <pebble/graphics/ui/action_button.h>
 #include <pebble/graphics/ui/app_window_stack.h>
-#include <pebble/graphics/ui/ui.h>
 #include <pebble/services/time.h>
+#include <pebble/ui/action_button.h>
 #include <pebble/ui/modals/modal_manager.h>
+#include <pebble/ui/ui.h>
 
 void timeline_pin_window_set_item(TimelinePinWindow *pin_window, TimelineItem *item,
                                   time_t current_day) {

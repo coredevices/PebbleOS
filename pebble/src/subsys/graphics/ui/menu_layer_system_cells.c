@@ -1,16 +1,13 @@
 /* SPDX-FileCopyrightText: 2024 Google LLC */
 /* SPDX-License-Identifier: Apache-2.0 */
 
-#include "menu_text_scroll.h"
-
 #include <pbl/util/math.h>
 
 #include <pebble/core/pebble_tasks.h>
 #include <pebble/graphics/app.h>
 #include <pebble/graphics/display.h>
-#include <pebble/graphics/ui/kino/reel.h>
-#include <pebble/graphics/ui/kino/reel_gbitmap_private.h>
 #include <pebble/graphics/ui/menu_layer.h>
+#include <pebble/graphics/ui/menu_text_scroll.h>
 #include <pebble/process_management/app_install_types.h>
 #include <pebble/process_management/process_manager.h>
 #include <pebble/shell/system_theme.h>

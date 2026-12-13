@@ -18,13 +18,13 @@
 #include <pebble/applib/app_malloc.h>
 #include <pebble/apps/system/settings/menu.h>
 #include <pebble/apps/system/settings/option_menu.h>
-#include <pebble/graphics/ui/ui.h>
 #include <pebble/process_state/app_state/app_state.h>
 #include <pebble/resource/language_pack.h>
 #include <pebble/services/language_pack.h>
 #include <pebble/services/light.h>
 #include <pebble/shell/prefs.h>
 #include <pebble/shell/system_theme.h>
+#include <pebble/ui/ui.h>
 
 // Forward decl so the parent menu can push the Backlight submenu.
 #ifdef CONFIG_BACKLIGHT

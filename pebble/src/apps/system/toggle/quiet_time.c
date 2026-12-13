@@ -5,8 +5,8 @@
 
 #include <pebble/applib/app.h>
 #include <pebble/apps/system/toggle/quiet_time.h>
-#include <pebble/graphics/ui/action_toggle.h>
 #include <pebble/services/notifications/do_not_disturb_toggle.h>
+#include <pebble/ui/action_toggle.h>
 
 static void prv_main(void) {
   do_not_disturb_toggle_push(ActionTogglePrompt_Auto, true /* set_exit_reason */);

@@ -13,9 +13,9 @@
 #include <pebble/apps/system/settings/menu.h>
 #include <pebble/core/events.h>
 #include <pebble/graphics/ui/app_window_stack.h>
-#include <pebble/graphics/ui/ui.h>
 #include <pebble/shell/normal/app_idle_timeout.h>
 #include <pebble/shell/prefs.h>
+#include <pebble/ui/ui.h>
 #include <resource/resource_ids.auto.h>
 
 #define SETTINGS_CATEGORY_MENU_CELL_UNFOCUSED_ROUND_VERTICAL_PADDING 14

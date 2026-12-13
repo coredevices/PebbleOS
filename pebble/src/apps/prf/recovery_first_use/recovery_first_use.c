@@ -21,7 +21,6 @@
 #include <pebble/graphics/fonts/fonts.h>
 #include <pebble/graphics/ui/app_window_stack.h>
 #include <pebble/graphics/ui/layer.h>
-#include <pebble/graphics/ui/qr_code.h>
 #include <pebble/graphics/ui/text_layer.h>
 #include <pebble/graphics/ui/window.h>
 #include <pebble/graphics/ui/window_private.h>
@@ -31,6 +30,7 @@
 #include <pebble/services/bluetooth/link.h>
 #include <pebble/services/bluetooth/local_id.h>
 #include <pebble/services/bluetooth/pairability.h>
+#include <pebble/ui/qr_code.h>
 
 #define QR_URL_BUFFER_SIZE 72
 #define NAME_BUFFER_SIZE   (PBL_BT_DEVICE_NAME_BUFFER_SIZE + 2)

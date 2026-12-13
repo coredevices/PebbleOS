@@ -15,15 +15,15 @@
 #include <pebble/applib/voice/transcription_dialog.h>
 #include <pebble/graphics/animation/gdraw_command_transforms.h>
 #include <pebble/graphics/ui/app_window_stack.h>
-#include <pebble/graphics/ui/dialogs/actionable_dialog.h>
-#include <pebble/graphics/ui/dialogs/dialog.h>
-#include <pebble/graphics/ui/dialogs/expandable_dialog.h>
-#include <pebble/graphics/ui/dialogs/simple_dialog.h>
-#include <pebble/graphics/ui/preferred_durations.h>
 #include <pebble/graphics/ui/window.h>
 #include <pebble/process_management/app_menu_data_source.h>
 #include <pebble/process_state/app_state/app_state.h>
 #include <pebble/shell/normal/watchface.h>
+#include <pebble/ui/dialogs/actionable_dialog.h>
+#include <pebble/ui/dialogs/dialog.h>
+#include <pebble/ui/dialogs/expandable_dialog.h>
+#include <pebble/ui/dialogs/simple_dialog.h>
+#include <pebble/ui/preferred_durations.h>
 #include <resource/resource_ids.auto.h>
 
 typedef struct DialogsData {

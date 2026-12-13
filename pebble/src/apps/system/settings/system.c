@@ -29,12 +29,6 @@
 #include <pebble/core/event_loop.h>
 #include <pebble/graphics/fonts/fonts.h>
 #include <pebble/graphics/ui/app_window_stack.h>
-#include <pebble/graphics/ui/dialogs/actionable_dialog.h>
-#include <pebble/graphics/ui/dialogs/confirmation_dialog.h>
-#include <pebble/graphics/ui/dialogs/dialog.h>
-#include <pebble/graphics/ui/dialogs/expandable_dialog.h>
-#include <pebble/graphics/ui/option_menu_window.h>
-#include <pebble/graphics/ui/ui.h>
 #include <pebble/mfg/mfg_info.h>
 #include <pebble/mfg/mfg_serials.h>
 #include <pebble/process_management/app_manager.h>
@@ -50,7 +44,13 @@
 #include <pebble/syscall/syscall.h>
 #include <pebble/system/die.h>
 #include <pebble/system/version.h>
+#include <pebble/ui/dialogs/actionable_dialog.h>
+#include <pebble/ui/dialogs/confirmation_dialog.h>
+#include <pebble/ui/dialogs/dialog.h>
+#include <pebble/ui/dialogs/expandable_dialog.h>
 #include <pebble/ui/modals/modal_manager.h>
+#include <pebble/ui/option_menu_window.h>
+#include <pebble/ui/ui.h>
 #include <resource/resource_ids.auto.h>
 #include <shell/system_app_ids.auto.h>
 

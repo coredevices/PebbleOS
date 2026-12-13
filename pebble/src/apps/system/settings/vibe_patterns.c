@@ -16,7 +16,6 @@
 
 #include <pebble/applib/app_malloc.h>
 #include <pebble/apps/system/settings/option_menu.h>
-#include <pebble/graphics/ui/ui.h>
 #include <pebble/services/notifications/alerts_preferences.h>
 #include <pebble/services/notifications/alerts_preferences_private.h>
 #include <pebble/services/speaker/speaker_service.h>
@@ -24,6 +23,7 @@
 #include <pebble/services/vibes/vibe_intensity.h>
 #include <pebble/services/vibes/vibe_score.h>
 #include <pebble/services/vibes/vibe_score_info.h>
+#include <pebble/ui/ui.h>
 
 typedef enum VibeSettingsRow {
 #ifdef CONFIG_SPEAKER

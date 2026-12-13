@@ -8,12 +8,12 @@
 
 #include <pebble/applib/app.h>
 #include <pebble/applib/app_malloc.h>
-#include <pebble/graphics/ui/dialogs/expandable_dialog.h>
 #include <pebble/popups/health_tracking_ui.h>
 #include <pebble/process_state/app_state/app_state.h>
 #include <pebble/services/activity/activity.h>
 #include <pebble/services/timeline/timeline.h>
 #include <pebble/shell/system_theme.h>
+#include <pebble/ui/dialogs/expandable_dialog.h>
 #include <resource/resource_ids.auto.h>
 
 // Health app versions

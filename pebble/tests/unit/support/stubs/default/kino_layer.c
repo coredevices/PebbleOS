@@ -3,7 +3,7 @@
 
 #include <pbl/kernel/compiler.h>
 
-#include <pebble/graphics/ui/kino/layer.h>
+#include <pebble/ui/kino/layer.h>
 
 PBL_WEAK void kino_layer_init(KinoLayer *kino_layer, const GRect *frame) {
 }

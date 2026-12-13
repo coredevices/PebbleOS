@@ -7,14 +7,14 @@
 #include <pbl/kernel/malloc.h>
 
 #include <pebble/core/event_loop.h>
-#include <pebble/graphics/ui/dialogs/actionable_dialog.h>
-#include <pebble/graphics/ui/dialogs/dialog.h>
-#include <pebble/graphics/ui/dialogs/expandable_dialog.h>
 #include <pebble/popups/crashed_ui.h>
 #include <pebble/process_management/app_install_manager.h>
 #include <pebble/process_management/app_manager.h>
 #include <pebble/process_management/worker_manager.h>
 #include <pebble/services/light.h>
+#include <pebble/ui/dialogs/actionable_dialog.h>
+#include <pebble/ui/dialogs/dialog.h>
+#include <pebble/ui/dialogs/expandable_dialog.h>
 #include <pebble/ui/modals/modal_manager.h>
 #include <resource/resource_ids.auto.h>
 

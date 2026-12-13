@@ -6,7 +6,7 @@
 #include <fff.h>
 #include <pbl_test.h>
 #include <pebble/core/event_loop.h>
-#include <pebble/graphics/ui/dialogs/simple_dialog.h>
+#include <pebble/ui/dialogs/simple_dialog.h>
 #include <pebble/ui/modals/modal_manager.h>
 
 extern void ping_protocol_msg_callback(struct pbl_pp_session *session, const uint8_t *data,

@@ -14,8 +14,8 @@
 // Helper Functions
 ////////////////////////////////////
 
-#include "../graphics/util.h"
 #include "test_graphics.h"
+#include "util.h"
 
 #if (CONFIG_SCREEN_COLOR_DEPTH_BITS == 1)
 #include "1bit/test_framebuffer.h"

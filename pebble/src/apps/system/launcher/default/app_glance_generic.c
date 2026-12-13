@@ -15,10 +15,10 @@
 #include <pebble/applib/template_string.h>
 #include <pebble/apps/system/launcher/default/app_glance_generic.h>
 #include <pebble/apps/system/timeline/text_node.h>
-#include <pebble/graphics/ui/kino/reel.h>
 #include <pebble/process_management/app_install_manager.h>
 #include <pebble/process_management/pebble_process_info.h>
 #include <pebble/services/timeline/timeline_resources.h>
+#include <pebble/ui/kino/reel.h>
 
 #define APP_GLANCE_MIN_SUPPORTED_SDK_VERSION_MAJOR (PROCESS_INFO_FIRST_4X_SDK_VERSION_MAJOR)
 #define APP_GLANCE_MIN_SUPPORTED_SDK_VERSION_MINOR (PROCESS_INFO_FIRST_4X_SDK_VERSION_MINOR)

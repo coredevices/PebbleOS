@@ -5,9 +5,9 @@
 #include <pbl/kernel/malloc.h>
 
 #include <pebble/core/event_loop.h>
-#include <pebble/graphics/ui/dialogs/expandable_dialog.h>
 #include <pebble/popups/health_tracking_ui.h>
 #include <pebble/services/light.h>
+#include <pebble/ui/dialogs/expandable_dialog.h>
 #include <pebble/ui/modals/modal_manager.h>
 #include <resource/resource_ids.auto.h>
 

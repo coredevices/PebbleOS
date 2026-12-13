@@ -9,10 +9,10 @@
 #include <pebble/apps/system/timeline/peek_layer.h>
 #include <pebble/apps/system/timeline/pin_window.h>
 #include <pebble/graphics/ui/action_menu_layer.h>
-#include <pebble/graphics/ui/ui.h>
 #include <pebble/popups/timeline/timeline_item_layer.h>
 #include <pebble/process_management/pebble_process_md.h>
 #include <pebble/process_state/app_state/app_state.h>
+#include <pebble/ui/ui.h>
 
 typedef enum {
   TimelineAppStateNone = 0,

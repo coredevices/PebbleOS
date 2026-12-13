@@ -18,15 +18,15 @@ pebble_unit_test(test_timeline_list_view
     pebble/tests/unit/support/stubs/stubs_animation.c
     pebble/src/subsys/graphics/animation/gdraw_command_transforms.c
     pebble/src/subsys/graphics/draw/gpath_builder.c
-    pebble/src/subsys/graphics/ui/action_button.c
+    pebble/src/ui/action_button.c
     pebble/src/subsys/graphics/animation/interpolate.c
     pebble/src/subsys/graphics/ui/content_indicator.c
-    pebble/src/subsys/graphics/ui/kino/layer.c
-    pebble/src/subsys/graphics/ui/kino/player.c
-    pebble/src/subsys/graphics/ui/kino/reel/scale_segmented.c
-    pebble/src/subsys/graphics/ui/kino/reel/transform.c
-    pebble/src/subsys/graphics/ui/kino/reel/unfold.c
-    pebble/src/subsys/graphics/ui/kino/reel_custom.c
+    pebble/src/ui/kino/layer.c
+    pebble/src/ui/kino/player.c
+    pebble/src/ui/kino/reel/scale_segmented.c
+    pebble/src/ui/kino/reel/transform.c
+    pebble/src/ui/kino/reel/unfold.c
+    pebble/src/ui/kino/reel_custom.c
     pebble/src/subsys/graphics/ui/menu_text_scroll.c
     pebble/src/subsys/graphics/ui/shadows.c
     pebble/src/subsys/graphics/ui/status_bar_layer.c
@@ -79,15 +79,15 @@ pebble_unit_test(test_timeline_no_events
     pebble/tests/unit/support/stubs/stubs_animation.c
     pebble/src/subsys/graphics/animation/gdraw_command_transforms.c
     pebble/src/subsys/graphics/draw/gpath_builder.c
-    pebble/src/subsys/graphics/ui/action_button.c
+    pebble/src/ui/action_button.c
     pebble/src/subsys/graphics/animation/interpolate.c
     pebble/src/subsys/graphics/ui/content_indicator.c
-    pebble/src/subsys/graphics/ui/kino/layer.c
-    pebble/src/subsys/graphics/ui/kino/player.c
-    pebble/src/subsys/graphics/ui/kino/reel/scale_segmented.c
-    pebble/src/subsys/graphics/ui/kino/reel/transform.c
-    pebble/src/subsys/graphics/ui/kino/reel/unfold.c
-    pebble/src/subsys/graphics/ui/kino/reel_custom.c
+    pebble/src/ui/kino/layer.c
+    pebble/src/ui/kino/player.c
+    pebble/src/ui/kino/reel/scale_segmented.c
+    pebble/src/ui/kino/reel/transform.c
+    pebble/src/ui/kino/reel/unfold.c
+    pebble/src/ui/kino/reel_custom.c
     pebble/src/subsys/graphics/ui/menu_text_scroll.c
     pebble/src/subsys/graphics/ui/shadows.c
     pebble/src/subsys/graphics/ui/status_bar_layer.c

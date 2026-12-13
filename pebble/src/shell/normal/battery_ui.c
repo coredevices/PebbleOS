@@ -12,15 +12,15 @@
 #include <applib/applib_malloc.auto.h>
 #include <pebble/graphics/draw/gdraw_command_list.h>
 #include <pebble/graphics/draw/gpath.h>
-#include <pebble/graphics/ui/dialogs/private.h>
-#include <pebble/graphics/ui/dialogs/simple_dialog.h>
-#include <pebble/graphics/ui/kino/reel_custom.h>
-#include <pebble/graphics/ui/ui.h>
 #include <pebble/services/battery/battery_curve.h>
 #include <pebble/services/clock.h>
 #include <pebble/shell/normal/battery_ui.h>
+#include <pebble/ui/dialogs/private.h>
+#include <pebble/ui/dialogs/simple_dialog.h>
+#include <pebble/ui/kino/reel_custom.h>
 #include <pebble/ui/modals/modal_manager.h>
 #include <pebble/ui/system_ui.h>
+#include <pebble/ui/ui.h>
 #include <resource/resource_ids.auto.h>
 
 typedef void (*DialogUpdateFn)(Dialog *, void *);

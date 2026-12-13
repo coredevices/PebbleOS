@@ -10,9 +10,9 @@
 
 #include <pebble/applib/app.h>
 #include <pebble/applib/app_malloc.h>
-#include <pebble/graphics/ui/dialogs/confirmation_dialog.h>
-#include <pebble/graphics/ui/ui.h>
 #include <pebble/process_state/app_state/app_state.h>
+#include <pebble/ui/dialogs/confirmation_dialog.h>
+#include <pebble/ui/ui.h>
 
 typedef struct {
   Window *window;

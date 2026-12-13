@@ -4,8 +4,8 @@
 #pragma once
 
 #include <pebble/graphics/ui/action_bar_layer.h>
-#include <pebble/graphics/ui/dialogs/dialog.h>
 #include <pebble/graphics/ui/window_stack.h>
+#include <pebble/ui/dialogs/dialog.h>
 
 typedef struct WorkoutDialog {
   Dialog dialog;

@@ -15,9 +15,6 @@
 #include <pebble/core/event_loop.h>
 #include <pebble/core/low_power.h>
 #include <pebble/graphics/fonts/fonts.h>
-#include <pebble/graphics/ui/dialogs/actionable_dialog.h>
-#include <pebble/graphics/ui/dialogs/dialog.h>
-#include <pebble/graphics/ui/dialogs/simple_dialog.h>
 #include <pebble/popups/alarm_popup.h>
 #include <pebble/services/alarms/alarm.h>
 #include <pebble/services/clock.h>
@@ -25,6 +22,9 @@
 #include <pebble/services/time.h>
 #include <pebble/services/vibes/vibe_client.h>
 #include <pebble/services/vibes/vibe_score.h>
+#include <pebble/ui/dialogs/actionable_dialog.h>
+#include <pebble/ui/dialogs/dialog.h>
+#include <pebble/ui/dialogs/simple_dialog.h>
 #include <pebble/ui/modals/modal_manager.h>
 #include <resource/resource_ids.auto.h>
 

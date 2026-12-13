@@ -6,10 +6,10 @@
 #include <pebble/applib/app_timer.h>
 #include <pebble/core/event_loop.h>
 #include <pebble/graphics/ui/app_window_stack.h>
-#include <pebble/graphics/ui/kino/layer.h>
 #include <pebble/graphics/ui/layer.h>
-#include <pebble/graphics/ui/ui.h>
 #include <pebble/graphics/ui/window_private.h>
+#include <pebble/ui/kino/layer.h>
+#include <pebble/ui/ui.h>
 #include <resource/resource_ids.auto.h>
 
 #define LOW_POWER_APP_STATE_UPDATE_TIME_MS 2000

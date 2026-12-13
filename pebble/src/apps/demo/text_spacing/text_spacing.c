@@ -9,10 +9,10 @@
 #include <pebble/applib/app_malloc.h>
 #include <pebble/applib/legacy2/ui/text_layer_legacy2.h>
 #include <pebble/graphics/fonts/fonts.h>
-#include <pebble/graphics/ui/ui.h>
 #include <pebble/process_management/app_manager.h>
 #include <pebble/process_management/sdk_shims.h>
 #include <pebble/process_state/app_state/app_state.h>
+#include <pebble/ui/ui.h>
 
 typedef struct AppState {
   Window window;

@@ -16,16 +16,16 @@
 #include <pebble/applib/graphics/gtypes.h>
 #include <pebble/applib/ui/status_bar_layer.h>
 #include <pebble/graphics/ui/app_window_stack.h>
-#include <pebble/graphics/ui/dialogs/dialog.h>
-#include <pebble/graphics/ui/dialogs/expandable_dialog.h>
-#include <pebble/graphics/ui/dialogs/simple_dialog.h>
-#include <pebble/graphics/ui/preferred_durations.h>
-#include <pebble/graphics/ui/ui.h>
 #include <pebble/process_state/app_state/app_state.h>
 #include <pebble/services/alarms/alarm.h>
 #include <pebble/services/clock.h>
 #include <pebble/services/timeline/timeline.h>
 #include <pebble/shell/prefs.h>
+#include <pebble/ui/dialogs/dialog.h>
+#include <pebble/ui/dialogs/expandable_dialog.h>
+#include <pebble/ui/dialogs/simple_dialog.h>
+#include <pebble/ui/preferred_durations.h>
+#include <pebble/ui/ui.h>
 #include <resource/resource_ids.auto.h>
 
 // Alarms app versions

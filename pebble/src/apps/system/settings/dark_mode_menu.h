@@ -7,7 +7,7 @@
 
 #include <pebble/applib/graphics/gtypes.h>
 #include <pebble/apps/system/settings/menu.h>
-#include <pebble/graphics/ui/time_range_selection_window.h>
+#include <pebble/ui/time_range_selection_window.h>
 
 //! Dark mode option menu and schedule window of the Themes settings page.
 typedef struct DarkModeMenu {

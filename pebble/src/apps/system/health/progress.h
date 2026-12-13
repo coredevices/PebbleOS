@@ -3,7 +3,7 @@
 
 #pragma once
 
-#include <pebble/graphics/ui/ui.h>
+#include <pebble/ui/ui.h>
 
 #define HEALTH_PROGRESS_BAR_MAX_VALUE 0xfff
 

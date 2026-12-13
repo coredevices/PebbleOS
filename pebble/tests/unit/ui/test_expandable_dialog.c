@@ -16,13 +16,13 @@
 #include <pebble/graphics/ui/app_window_stack.h>
 #include <pebble/graphics/ui/content_indicator.h>
 #include <pebble/graphics/ui/content_indicator_private.h>
-#include <pebble/graphics/ui/dialogs/expandable_dialog.h>
 #include <pebble/graphics/ui/text_layer.h>
 #include <pebble/graphics/ui/window_private.h>
 #include <pebble/resource/resource.h>
 #include <pebble/services/timeline/timeline_resources.h>
 #include <pebble/shell/prefs.h>
 #include <pebble/shell/system_theme.h>
+#include <pebble/ui/dialogs/expandable_dialog.h>
 #include <resource/resource_ids.auto.h>
 
 static GTextContext s_ctx;

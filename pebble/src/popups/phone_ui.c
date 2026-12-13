@@ -26,12 +26,6 @@
 #include <pebble/graphics/fonts/fonts.h>
 #include <pebble/graphics/ui/action_bar_layer.h>
 #include <pebble/graphics/ui/action_bar_layer_private.h>
-#include <pebble/graphics/ui/kino/layer.h>
-#include <pebble/graphics/ui/kino/reel/morph_square.h>
-#include <pebble/graphics/ui/kino/reel/transform.h>
-#include <pebble/graphics/ui/kino/reel/unfold.h>
-#include <pebble/graphics/ui/kino/reel_pdci.h>
-#include <pebble/graphics/ui/ui.h>
 #include <pebble/graphics/ui/window_private.h>
 #include <pebble/graphics/ui/window_stack.h>
 #include <pebble/popups/notifications/notifications_presented_list.h>
@@ -48,9 +42,15 @@
 #include <pebble/services/vibes/vibe_client.h>
 #include <pebble/services/vibes/vibe_score.h>
 #include <pebble/shell/system_theme.h>
+#include <pebble/ui/kino/layer.h>
+#include <pebble/ui/kino/reel/morph_square.h>
+#include <pebble/ui/kino/reel/transform.h>
+#include <pebble/ui/kino/reel/unfold.h>
+#include <pebble/ui/kino/reel_pdci.h>
 #include <pebble/ui/modals/modal_manager.h>
 #include <pebble/ui/system_icons.h>
 #include <pebble/ui/system_ui.h>
+#include <pebble/ui/ui.h>
 #include <resource/resource_ids.auto.h>
 
 #define DECLINE_DELAY_MS       2000
