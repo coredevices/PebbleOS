@@ -365,8 +365,7 @@ typedef struct MenuLayer {
   GColor normal_colors[MenuLayerColor_Count];
   GColor highlight_colors[MenuLayerColor_Count];
 
-  //! Animation used for selection. Note this is only used in 3.x+ apps, legacy2 apps don't
-  //! use this.
+  //! Animation used for selection, but by apps of the original behaviour.
   struct {
     Animation *animation;
     GRect target; //! The target frame of the animation
@@ -535,7 +534,7 @@ typedef struct MenuLayer {
   int16_t touch_follow_to;
 
   //! Add some padding to keep track of the \ref MenuLayer size budget.
-  //! As long as the size stays within this budget, 2.x apps can safely use the 3.x MenuLayer type.
+  //! As long as the size stays within this budget, apps of the original behaviour can use it.
   //! The actual size check is generated from applib_malloc.json, not asserted here.
   uint8_t padding[2];
 } MenuLayer;
@@ -557,6 +556,10 @@ typedef struct MenuLayer {
 //! @param menu_layer The \ref MenuLayer to initialize
 //! @param frame The frame with which to initialize the \ref MenuLayer
 void menu_layer_init(MenuLayer *menu_layer, const GRect *frame);
+
+//! @internal
+//! menu_layer_init() for the original behaviour: black on white, inverted when highlighted.
+void menu_layer_init_original(MenuLayer *menu_layer, const GRect *frame);
 
 //! Creates a new \ref MenuLayer on the heap and initializes it with the default values.
 //!

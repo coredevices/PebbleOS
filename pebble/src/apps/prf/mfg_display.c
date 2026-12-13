@@ -11,14 +11,14 @@
 #include <pebble/applib/graphics/fonts.h>
 #include <pebble/applib/graphics/graphics.h>
 #include <pebble/applib/tick_timer_service.h>
-#include <pebble/ui/app_window_stack.h>
-#include <pebble/graphics/ui/window.h>
 #include <pebble/core/event_loop.h>
 #include <pebble/graphics/text/text.h>
+#include <pebble/graphics/ui/window.h>
 #include <pebble/mfg/mfg_mode/mfg_factory_mode.h>
 #include <pebble/process_management/app_manager.h>
 #include <pebble/process_management/pebble_process_md.h>
 #include <pebble/process_state/app_state/app_state.h>
+#include <pebble/ui/app_window_stack.h>
 
 typedef enum {
   TestPattern_Crosshair,

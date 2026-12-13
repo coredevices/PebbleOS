@@ -101,9 +101,9 @@ static void prv_transition_to(Window *window_from, Window *window_to,
   if (context->animation) {
     // If we currently have an animation, run it to completion immediately before starting
     // another transition.
-    // For 2.x apps, just unschedule the animation because there is no equivalent call for
-    // animation_set_elapsed (which is not available to 2.x apps)
-    if (graphics_app_is_legacy2()) {
+    // For apps of the original behaviour, just unschedule the animation because there is no
+    // equivalent call for animation_set_elapsed (which the original scheduler lacks)
+    if (graphics_app_uses_original_behaviour()) {
       animation_unschedule(context->animation);
       graphics_free(context->animation);
     } else {
@@ -415,7 +415,7 @@ bool window_stack_is_animating_with_fixed_status_bar(WindowStack *window_stack) 
 // @note: This function prototypes exist in window_stack_private.h
 
 bool window_transition_context_has_legacy_window_to(WindowStack *stack, Window *window) {
-  return (stack->transition_context.window_to == window) && graphics_app_is_legacy2();
+  return (stack->transition_context.window_to == window) && graphics_app_uses_original_behaviour();
 }
 
 void window_transition_context_disappear(WindowTransitioningContext *context) {

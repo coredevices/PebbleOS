@@ -8,8 +8,7 @@
 
 // As the application's, through what tests override
 #ifdef CONFIG_TOUCH
-struct TouchNavState *app_state_get_touch_nav_state(void);
-struct TouchNavState *modal_manager_get_touch_nav_state(void);
+struct TouchNavState *touch_nav_get_current_state(void);
 RecognizerManager *app_state_get_recognizer_manager(void);
 RecognizerManager *modal_manager_get_recognizer_manager(void);
 #endif
@@ -25,8 +24,7 @@ PBL_WEAK RecognizerManager *window_manager_get_window_recognizer_manager(Window 
 
 PBL_WEAK struct TouchNavState *window_manager_get_touch_nav_state(void) {
 #ifdef CONFIG_TOUCH
-  return (pebble_task_get_current() == PebbleTask_App) ? app_state_get_touch_nav_state()
-                                                       : modal_manager_get_touch_nav_state();
+  return touch_nav_get_current_state();
 #else
   return nullptr;
 #endif

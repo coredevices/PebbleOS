@@ -68,9 +68,8 @@ typedef struct AnimationPrivate {
 #endif
 } AnimationPrivate;
 
-//! In case the 3rd party app was built for 2.0, we can't use more memory in the app state than
-//! the 2.0 legacy animation does. So, we put additional context required for 3.0 into this
-//! dynamically allocated block
+//! The AnimationState can't be larger than the state of the original scheduler, which uses the
+//! same storage. So, we put additional context into this dynamically allocated block
 typedef struct {
   //! Each created animation gets a unique integer handle ID
   uint32_t next_handle;
@@ -90,13 +89,12 @@ typedef struct {
 } AnimationAuxState;
 
 //! The currently running app task and the Main task each have their own instance of
-//! AnimationState which is stored as part of the app_state structure. In order to support
-//! legacy 2.0 applications, this structure can be no larger than the AnimationLegacy2State
-//! structure.
+//! AnimationState which is stored as part of the app_state structure. As the original scheduler
+//! keeps its state in the same storage, this structure can be no larger than its state.
 #define ANIMATION_STATE_3_X_SIGNATURE ((uint32_t)(~0))
 typedef struct {
-  //! Signature used to distinguish these globals from the legacy 2.0 globals. The legacy 2.0
-  //! globals start with a ListNode pointer. We put a value here (ANIMATION_STATE_3_X_SIGNATURE)
+  //! Signature used to distinguish these globals from the original scheduler's, which start with
+  //! a pointer. We put a value here (ANIMATION_STATE_3_X_SIGNATURE)
   //! that is guaranteed to be unique from a pointer.
   uint32_t signature;
 
@@ -141,9 +139,8 @@ AnimationPrivate *animation_private_animation_find(Animation *handle);
 //! Timer callback triggered by the animation_service system timer
 void animation_private_timer_callback(void *state);
 
-//! Return true if the legacy2 animation manager is instantiated. State can be NULL if not already
-//! known.
-bool animation_private_using_legacy_2(AnimationState *state);
+//! Return true if the original scheduler is instantiated. State can be NULL if not already known.
+bool animation_private_using_original_scheduler(AnimationState *state);
 
 //! Returns the interpolation function that overrides the built-in linear interpolation,
 //! or NULL if one was not set. Used to implement spatial easing.

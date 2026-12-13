@@ -8,11 +8,11 @@
 #include <pebble/applib/app.h>
 #include <pebble/applib/app_malloc.h>
 #include <pebble/applib/graphics/graphics.h>
-#include <pebble/ui/app_window_stack.h>
 #include <pebble/graphics/ui/window.h>
 #include <pebble/process_management/app_manager.h>
 #include <pebble/process_state/app_state/app_state.h>
 #include <pebble/services/light.h>
+#include <pebble/ui/app_window_stack.h>
 
 typedef enum {
   TestPattern_White,

@@ -12,8 +12,7 @@
 #include <pbl/logging/logging.h>
 #include <pbl/util/math.h>
 
-#include <pebble/applib/legacy2/ui/animation_legacy2.h>
-#include <pebble/applib/legacy2/ui/animation_private_legacy2.h>
+#include <pebble/graphics/animation/original.h>
 #include <pebble/graphics/animation/private.h>
 #include <pebble/graphics/animation/property_animation_private.h>
 #include <pebble/graphics/animation/timing.h>
@@ -682,7 +681,7 @@ AnimationProgress animation_private_get_animation_progress(const AnimationPrivat
 
 bool animation_get_progress(Animation *animation_h, AnimationProgress *progress_out) {
   AnimationState *state = prv_animation_state_get();
-  PBL_ASSERTN(!animation_private_using_legacy_2(state));
+  PBL_ASSERTN(!animation_private_using_original_scheduler(state));
 
   AnimationPrivate *animation = prv_find_animation_by_handle(state, animation_h, false /* quiet */);
   if (!animation || !prv_animation_is_scheduled(state, animation) || !progress_out) {
@@ -1023,18 +1022,11 @@ static Animation *prv_animation_clone(AnimationState *state, AnimationPrivate *f
 
 // -------------------------------------------------------------------------------------------
 void animation_private_state_init(AnimationState *state, uint32_t first_handle) {
-#if !UNITTEST && __SIZEOF_POINTER__ == 4
-  static_assert(sizeof(AnimationState) <= sizeof(AnimationLegacy2Scheduler),
-                "Animation state larger than allowed for 2.0 compatibility");
-#endif
-
-  // If this a legacy 2.0 application, instantiate the 2.0 legacy animation support
-#ifdef CONFIG_APP_INSTALL
-  if (graphics_app_is_legacy2()) {
-    animation_legacy2_private_init_scheduler((AnimationLegacy2Scheduler *)state);
+  const AnimationOriginalScheduler *original = animation_get_original_scheduler();
+  if (graphics_app_uses_original_behaviour() && original) {
+    original->init(state);
     return;
   }
-#endif
 
   // Allocate the auxiliary information
   AnimationAuxState *aux_state = graphics_malloc(sizeof(AnimationAuxState));
@@ -1055,15 +1047,14 @@ void animation_private_state_init(AnimationState *state, uint32_t first_handle) 
 
 // -------------------------------------------------------------------------------------------
 void animation_private_state_deinit(AnimationState *state) {
-  if (!graphics_app_is_legacy2()) {
+  if (!animation_private_using_original_scheduler(state)) {
     graphics_free(state->aux);
   }
 }
 
 // -------------------------------------------------------------------------------------------
-// Return true if the animation globals were instantiated using the legacy 2.x animation
-// manager
-bool animation_private_using_legacy_2(AnimationState *state) {
+// Return true if the animation globals were instantiated by the original scheduler
+bool animation_private_using_original_scheduler(AnimationState *state) {
   if (state == nullptr) {
     state = prv_animation_state_get();
   }
@@ -1122,10 +1113,8 @@ void animation_private_timer_callback(void *context) {
 
 // -------------------------------------------------------------------------------------------
 Animation *animation_create(void) {
-  if (animation_private_using_legacy_2(nullptr)) {
-    // We need to enable other applib modules like scroll_layer, menu_layer, etc. which are
-    // compiled to use the 3.0 animation API to work with 2.0 apps.
-    return (Animation *)animation_legacy2_create();
+  if (animation_private_using_original_scheduler(nullptr)) {
+    return animation_get_original_scheduler()->create();
   }
   AnimationPrivate *animation = graphics_malloc(sizeof(AnimationPrivate));
   if (!animation) {
@@ -1138,10 +1127,8 @@ Animation *animation_create(void) {
 // -------------------------------------------------------------------------------------------
 bool animation_destroy(Animation *animation_h) {
   AnimationState *state = prv_animation_state_get();
-  if (animation_private_using_legacy_2(state)) {
-    // We need to enable other applib modules like scroll_layer, menu_layer, etc. which are
-    // compiled to use the 3.0 animation API to work with 2.0 apps.
-    animation_legacy2_destroy((AnimationLegacy2 *)animation_h);
+  if (animation_private_using_original_scheduler(state)) {
+    animation_get_original_scheduler()->destroy(animation_h);
     return true;
   }
 
@@ -1172,9 +1159,7 @@ bool animation_destroy(Animation *animation_h) {
 // -------------------------------------------------------------------------------------------
 bool animation_set_auto_destroy(Animation *animation_h, bool auto_destroy) {
   AnimationState *state = prv_animation_state_get();
-  if (animation_private_using_legacy_2(state)) {
-    // We need to enable other applib modules like scroll_layer, menu_layer, etc. which are
-    // compiled to use the 3.0 animation API to work with 2.0 apps.
+  if (animation_private_using_original_scheduler(state)) {
     PBL_ASSERTN(!auto_destroy);
     return true;
   }
@@ -1191,10 +1176,8 @@ bool animation_set_auto_destroy(Animation *animation_h, bool auto_destroy) {
 // -------------------------------------------------------------------------------------------
 bool animation_schedule(Animation *animation_h) {
   AnimationState *state = prv_animation_state_get();
-  if (animation_private_using_legacy_2(state)) {
-    // We need to enable other applib modules like scroll_layer, menu_layer, etc. which are
-    // compiled to use the 3.0 animation API to work with 2.0 apps.
-    animation_legacy2_schedule((AnimationLegacy2 *)animation_h);
+  if (animation_private_using_original_scheduler(state)) {
+    animation_get_original_scheduler()->schedule(animation_h);
     return true;
   }
 
@@ -1225,10 +1208,8 @@ bool animation_schedule(Animation *animation_h) {
 // -------------------------------------------------------------------------------------------
 bool animation_unschedule(Animation *animation_h) {
   AnimationState *state = prv_animation_state_get();
-  if (animation_private_using_legacy_2(state)) {
-    // We need to enable other applib modules like scroll_layer, menu_layer, etc. which are
-    // compiled to use the 3.0 animation API to work with 2.0 apps.
-    animation_legacy2_unschedule((AnimationLegacy2 *)animation_h);
+  if (animation_private_using_original_scheduler(state)) {
+    animation_get_original_scheduler()->unschedule(animation_h);
     return true;
   }
 
@@ -1245,10 +1226,8 @@ bool animation_unschedule(Animation *animation_h) {
 // -------------------------------------------------------------------------------------------
 void animation_unschedule_all(void) {
   AnimationState *state = prv_animation_state_get();
-  if (animation_private_using_legacy_2(state)) {
-    // We need to enable other applib modules like scroll_layer, menu_layer, etc. which are
-    // compiled to use the 3.0 animation API to work with 2.0 apps.
-    animation_legacy2_unschedule_all();
+  if (animation_private_using_original_scheduler(state)) {
+    animation_get_original_scheduler()->unschedule_all();
     return;
   }
 
@@ -1276,10 +1255,8 @@ bool animation_is_scheduled(Animation *animation_h) {
   }
 
   AnimationState *state = prv_animation_state_get();
-  if (animation_private_using_legacy_2(state)) {
-    // We need to enable other applib modules like scroll_layer, menu_layer, etc. which are
-    // compiled to use the 3.0 animation API to work with 2.0 apps.
-    return animation_legacy2_is_scheduled((AnimationLegacy2 *)animation_h);
+  if (animation_private_using_original_scheduler(state)) {
+    return animation_get_original_scheduler()->is_scheduled(animation_h);
   }
 
   AnimationPrivate *animation = prv_find_animation_by_handle(state, animation_h, true /*quiet*/);
@@ -1293,11 +1270,8 @@ bool animation_is_scheduled(Animation *animation_h) {
 // -------------------------------------------------------------------------------------------
 bool animation_set_handlers(Animation *animation_h, AnimationHandlers handlers, void *context) {
   AnimationState *state = prv_animation_state_get();
-  if (animation_private_using_legacy_2(state)) {
-    // We need to enable other applib modules like scroll_layer, menu_layer, etc. which are
-    // compiled to use the 3.0 animation API to work with 2.0 apps.
-    AnimationLegacy2Handlers *legacy_handlers = (AnimationLegacy2Handlers *)&handlers;
-    animation_legacy2_set_handlers((AnimationLegacy2 *)animation_h, *legacy_handlers, context);
+  if (animation_private_using_original_scheduler(state)) {
+    animation_get_original_scheduler()->set_handlers(animation_h, handlers, context);
     return true;
   }
 
@@ -1313,11 +1287,8 @@ bool animation_set_handlers(Animation *animation_h, AnimationHandlers handlers, 
 
 // -------------------------------------------------------------------------------------------
 AnimationHandlers animation_get_handlers(Animation *animation_h) {
-  if (animation_private_using_legacy_2(nullptr)) {
-    // We need to enable other applib modules like scroll_layer, menu_layer, etc. which are
-    // compiled to use the 3.0 animation API to work with 2.0 apps.
-    AnimationHandlers *handlers = (AnimationHandlers *)&((AnimationLegacy2 *)animation_h)->handlers;
-    return *handlers;
+  if (animation_private_using_original_scheduler(nullptr)) {
+    return animation_get_original_scheduler()->get_handlers(animation_h);
   }
   AnimationPrivate *animation = prv_find_animation_by_handle(nullptr, animation_h, false /*quiet*/);
   if (!animation) {
@@ -1331,11 +1302,8 @@ AnimationHandlers animation_get_handlers(Animation *animation_h) {
 bool animation_set_implementation(Animation *animation_h,
                                   const AnimationImplementation *implementation) {
   AnimationState *state = prv_animation_state_get();
-  if (animation_private_using_legacy_2(state)) {
-    // We need to enable other applib modules like scroll_layer, menu_layer, etc. which are
-    // compiled to use the 3.0 animation API to work with 2.0 apps.
-    animation_legacy2_set_implementation((AnimationLegacy2 *)animation_h,
-                                         (const AnimationLegacy2Implementation *)implementation);
+  if (animation_private_using_original_scheduler(state)) {
+    animation_get_original_scheduler()->set_implementation(animation_h, implementation);
     return true;
   }
 
@@ -1350,10 +1318,8 @@ bool animation_set_implementation(Animation *animation_h,
 
 // -------------------------------------------------------------------------------------------
 const AnimationImplementation *animation_get_implementation(Animation *animation_h) {
-  if (animation_private_using_legacy_2(nullptr)) {
-    // We need to enable other applib modules like scroll_layer, menu_layer, etc. which are
-    // compiled to use the 3.0 animation API to work with 2.0 apps.
-    return (const AnimationImplementation *)((AnimationLegacy2 *)animation_h)->implementation;
+  if (animation_private_using_original_scheduler(nullptr)) {
+    return animation_get_original_scheduler()->get_implementation(animation_h);
   }
 
   AnimationPrivate *animation = prv_find_animation_by_handle(nullptr, animation_h, false /*quiet*/);
@@ -1365,10 +1331,8 @@ const AnimationImplementation *animation_get_implementation(Animation *animation
 
 // -------------------------------------------------------------------------------------------
 void *animation_get_context(Animation *animation_h) {
-  if (animation_private_using_legacy_2(nullptr)) {
-    // We need to enable other applib modules like scroll_layer, menu_layer, etc. which are
-    // compiled to use the 3.0 animation API to work with 2.0 apps.
-    return ((AnimationLegacy2 *)animation_h)->context;
+  if (animation_private_using_original_scheduler(nullptr)) {
+    return animation_get_original_scheduler()->get_context(animation_h);
   }
 
   AnimationPrivate *animation = prv_find_animation_by_handle(nullptr, animation_h, false /*quiet*/);
@@ -1381,10 +1345,8 @@ void *animation_get_context(Animation *animation_h) {
 // -------------------------------------------------------------------------------------------
 bool animation_set_delay(Animation *animation_h, uint32_t delay_ms) {
   AnimationState *state = prv_animation_state_get();
-  if (animation_private_using_legacy_2(state)) {
-    // We need to enable other applib modules like scroll_layer, menu_layer, etc. which are
-    // compiled to use the 3.0 animation API to work with 2.0 apps.
-    animation_legacy2_set_delay((AnimationLegacy2 *)animation_h, delay_ms);
+  if (animation_private_using_original_scheduler(state)) {
+    animation_get_original_scheduler()->set_delay(animation_h, delay_ms);
     return true;
   }
 
@@ -1399,10 +1361,8 @@ bool animation_set_delay(Animation *animation_h, uint32_t delay_ms) {
 
 // -------------------------------------------------------------------------------------------
 uint32_t animation_get_delay(Animation *animation_h) {
-  if (animation_private_using_legacy_2(nullptr)) {
-    // We need to enable other applib modules like scroll_layer, menu_layer, etc. which are
-    // compiled to use the 3.0 animation API to work with 2.0 apps.
-    return ((AnimationLegacy2 *)animation_h)->delay_ms;
+  if (animation_private_using_original_scheduler(nullptr)) {
+    return animation_get_original_scheduler()->get_delay(animation_h);
   }
 
   AnimationPrivate *animation = prv_find_animation_by_handle(nullptr, animation_h, false /*quiet*/);
@@ -1416,10 +1376,8 @@ uint32_t animation_get_delay(Animation *animation_h) {
 // -------------------------------------------------------------------------------------------
 bool animation_set_duration(Animation *animation_h, uint32_t duration_ms) {
   AnimationState *state = prv_animation_state_get();
-  if (animation_private_using_legacy_2(state)) {
-    // We need to enable other applib modules like scroll_layer, menu_layer, etc. which are
-    // compiled to use the 3.0 animation API to work with 2.0 apps.
-    animation_legacy2_set_duration((AnimationLegacy2 *)animation_h, duration_ms);
+  if (animation_private_using_original_scheduler(state)) {
+    animation_get_original_scheduler()->set_duration(animation_h, duration_ms);
     return true;
   }
 
@@ -1436,10 +1394,8 @@ bool animation_set_duration(Animation *animation_h, uint32_t duration_ms) {
 uint32_t animation_get_duration(Animation *animation_h, bool include_delay,
                                 bool include_play_count) {
   AnimationState *state = prv_animation_state_get();
-  if (animation_private_using_legacy_2(state)) {
-    // We need to enable other applib modules like scroll_layer, menu_layer, etc. which are
-    // compiled to use the 3.0 animation API to work with 2.0 apps.
-    return ((AnimationLegacy2 *)animation_h)->duration_ms;
+  if (animation_private_using_original_scheduler(state)) {
+    return animation_get_original_scheduler()->get_duration(animation_h);
   }
 
   AnimationPrivate *animation = prv_find_animation_by_handle(state, animation_h, false /*quiet*/);
@@ -1453,10 +1409,8 @@ uint32_t animation_get_duration(Animation *animation_h, bool include_delay,
 // -------------------------------------------------------------------------------------------
 bool animation_set_curve(Animation *animation_h, AnimationCurve curve) {
   AnimationState *state = prv_animation_state_get();
-  if (animation_private_using_legacy_2(state)) {
-    // We need to enable other applib modules like scroll_layer, menu_layer, etc. which are
-    // compiled to use the 3.0 animation API to work with 2.0 apps.
-    animation_legacy2_set_curve((AnimationLegacy2 *)animation_h, curve);
+  if (animation_private_using_original_scheduler(state)) {
+    animation_get_original_scheduler()->set_curve(animation_h, curve);
     return true;
   }
 
@@ -1472,10 +1426,8 @@ bool animation_set_curve(Animation *animation_h, AnimationCurve curve) {
 
 // -------------------------------------------------------------------------------------------
 AnimationCurve animation_get_curve(Animation *animation_h) {
-  if (animation_private_using_legacy_2(nullptr)) {
-    // We need to enable other applib modules like scroll_layer, menu_layer, etc. which are
-    // compiled to use the 3.0 animation API to work with 2.0 apps.
-    return ((AnimationLegacy2 *)animation_h)->curve;
+  if (animation_private_using_original_scheduler(nullptr)) {
+    return animation_get_original_scheduler()->get_curve(animation_h);
   }
 
   AnimationPrivate *animation = prv_find_animation_by_handle(nullptr, animation_h, false /*quiet*/);
@@ -1490,15 +1442,13 @@ AnimationCurve animation_get_curve(Animation *animation_h) {
 static bool prv_animation_set_custom_function(Animation *animation_h, AnimationCurve curve,
                                               void *function) {
   AnimationState *state = prv_animation_state_get();
-  if (animation_private_using_legacy_2(state)) {
+  if (animation_private_using_original_scheduler(state)) {
     if (curve != AnimationCurveCustomFunction) {
-      // 2.x doesn't support AnimationCurveCustomInterpolationFunction
+      // The original scheduler doesn't support AnimationCurveCustomInterpolationFunction
       return false;
     }
 
-    // We need to enable other applib modules like scroll_layer, menu_layer, etc. which are
-    // compiled to use the 3.0 animation API to work with 2.0 apps.
-    animation_legacy2_set_custom_curve((AnimationLegacy2 *)animation_h, function);
+    animation_get_original_scheduler()->set_custom_curve(animation_h, function);
     return true;
   }
 
@@ -1531,14 +1481,12 @@ bool animation_set_custom_interpolation(Animation *animation_h,
 
 // -------------------------------------------------------------------------------------------
 static void *prv_animation_get_custom_function(Animation *animation_h, AnimationCurve curve) {
-  if (animation_private_using_legacy_2(nullptr)) {
+  if (animation_private_using_original_scheduler(nullptr)) {
     if (curve != AnimationCurveCustomFunction) {
-      // 2.x doesn't support AnimationCurveCustomInterpolationFunction
+      // The original scheduler doesn't support AnimationCurveCustomInterpolationFunction
       return nullptr;
     }
-    // We need to enable other applib modules like scroll_layer, menu_layer, etc. which are
-    // compiled to use the 3.0 animation API to work with 2.0 apps.
-    return animation_legacy2_get_custom_curve((AnimationLegacy2 *)animation_h);
+    return animation_get_original_scheduler()->get_custom_curve(animation_h);
   }
 
   AnimationPrivate *animation = prv_find_animation_by_handle(nullptr, animation_h, false /*quiet*/);
@@ -1562,7 +1510,7 @@ InterpolateInt64Function animation_get_custom_interpolation(Animation *animation
 // -------------------------------------------------------------------------------------------
 bool animation_set_immutable(Animation *animation_h) {
   AnimationState *state = prv_animation_state_get();
-  PBL_ASSERTN(!animation_private_using_legacy_2(state));
+  PBL_ASSERTN(!animation_private_using_original_scheduler(state));
 
   AnimationPrivate *animation = prv_find_animation_by_handle(state, animation_h, false /*quiet*/);
   if (!animation) {
@@ -1576,7 +1524,7 @@ bool animation_set_immutable(Animation *animation_h) {
 // -------------------------------------------------------------------------------------------
 bool animation_is_immutable(Animation *animation_h) {
   AnimationState *state = prv_animation_state_get();
-  PBL_ASSERTN(!animation_private_using_legacy_2(state));
+  PBL_ASSERTN(!animation_private_using_original_scheduler(state));
   AnimationPrivate *animation = prv_find_animation_by_handle(state, animation_h, false /*quiet*/);
   if (!animation) {
     return false;
@@ -1588,9 +1536,7 @@ bool animation_is_immutable(Animation *animation_h) {
 // -------------------------------------------------------------------------------------------
 bool animation_set_reverse(Animation *animation_h, bool reverse) {
   AnimationState *state = prv_animation_state_get();
-  if (animation_private_using_legacy_2(state)) {
-    // We need to enable other applib modules like scroll_layer, menu_layer, etc. which are
-    // compiled to use the 3.0 animation API to work with 2.0 apps.
+  if (animation_private_using_original_scheduler(state)) {
     PBL_ASSERTN(!reverse);
   }
 
@@ -1607,7 +1553,7 @@ bool animation_set_reverse(Animation *animation_h, bool reverse) {
 // -------------------------------------------------------------------------------------------
 bool animation_get_reverse(Animation *animation_h) {
   AnimationState *state = prv_animation_state_get();
-  PBL_ASSERTN(!animation_private_using_legacy_2(state));
+  PBL_ASSERTN(!animation_private_using_original_scheduler(state));
   AnimationPrivate *animation = prv_find_animation_by_handle(state, animation_h, false /*quiet*/);
   if (!animation) {
     return false;
@@ -1619,7 +1565,7 @@ bool animation_get_reverse(Animation *animation_h) {
 // -------------------------------------------------------------------------------------------
 bool animation_set_play_count(Animation *animation_h, uint32_t play_count) {
   AnimationState *state = prv_animation_state_get();
-  PBL_ASSERTN(!animation_private_using_legacy_2(state));
+  PBL_ASSERTN(!animation_private_using_original_scheduler(state));
   AnimationPrivate *animation = prv_find_animation_by_handle(state, animation_h, false /*quiet*/);
   if (!prv_is_mutable(state, animation)) {
     return false;
@@ -1639,7 +1585,7 @@ bool animation_set_play_count(Animation *animation_h, uint32_t play_count) {
 // -------------------------------------------------------------------------------------------
 uint32_t animation_get_play_count(Animation *animation_h) {
   AnimationState *state = prv_animation_state_get();
-  PBL_ASSERTN(!animation_private_using_legacy_2(state));
+  PBL_ASSERTN(!animation_private_using_original_scheduler(state));
   AnimationPrivate *animation = prv_find_animation_by_handle(state, animation_h, false /*quiet*/);
   if (!animation) {
     return false;
@@ -1655,7 +1601,7 @@ uint32_t animation_get_play_count(Animation *animation_h) {
 // -------------------------------------------------------------------------------------------
 bool animation_set_elapsed(Animation *parent_h, uint32_t elapsed_ms) {
   AnimationState *state = prv_animation_state_get();
-  PBL_ASSERTN(!animation_private_using_legacy_2(state));
+  PBL_ASSERTN(!animation_private_using_original_scheduler(state));
 
   AnimationPrivate *parent = prv_find_animation_by_handle(state, parent_h, false /*quiet*/);
   if (!parent || !prv_animation_is_scheduled(state, parent) || parent->parent) {
@@ -1695,7 +1641,7 @@ bool animation_set_elapsed(Animation *parent_h, uint32_t elapsed_ms) {
 // -------------------------------------------------------------------------------------------
 bool animation_get_elapsed(Animation *animation_h, int32_t *elapsed_ms) {
   AnimationState *state = prv_animation_state_get();
-  PBL_ASSERTN(!animation_private_using_legacy_2(state));
+  PBL_ASSERTN(!animation_private_using_original_scheduler(state));
 
   AnimationPrivate *animation = prv_find_animation_by_handle(state, animation_h, false /*quiet*/);
   if (!animation || !prv_animation_is_scheduled(state, animation) || !elapsed_ms) {
@@ -1708,7 +1654,7 @@ bool animation_get_elapsed(Animation *animation_h, int32_t *elapsed_ms) {
 
 // -------------------------------------------------------------------------------------------
 Animation *animation_sequence_create_from_array(Animation **animation_array, uint32_t array_len) {
-  PBL_ASSERTN(!animation_private_using_legacy_2(nullptr));
+  PBL_ASSERTN(!animation_private_using_original_scheduler(nullptr));
   Animation *seq = prv_complex_create(animation_array, array_len, AnimationTypeSequence);
   return seq;
 }
@@ -1716,14 +1662,14 @@ Animation *animation_sequence_create_from_array(Animation **animation_array, uin
 // -------------------------------------------------------------------------------------------
 Animation *animation_sequence_init_from_array(Animation *parent, Animation **animation_array,
                                               uint32_t array_len) {
-  PBL_ASSERTN(!animation_private_using_legacy_2(nullptr));
+  PBL_ASSERTN(!animation_private_using_original_scheduler(nullptr));
   return prv_complex_init(parent, animation_array, array_len, AnimationTypeSequence);
 }
 
 // -------------------------------------------------------------------------------------------
 Animation *animation_sequence_create(Animation *animation_a, Animation *animation_b,
                                      Animation *animation_c, ...) {
-  PBL_ASSERTN(!animation_private_using_legacy_2(nullptr));
+  PBL_ASSERTN(!animation_private_using_original_scheduler(nullptr));
   va_list args;
   va_start(args, animation_c);
   Animation *animation = prv_call_using_vargs(animation_sequence_create_from_array, animation_a,
@@ -1734,7 +1680,7 @@ Animation *animation_sequence_create(Animation *animation_a, Animation *animatio
 
 // -------------------------------------------------------------------------------------------
 Animation *animation_spawn_create_from_array(Animation **animation_array, uint32_t array_len) {
-  PBL_ASSERTN(!animation_private_using_legacy_2(nullptr));
+  PBL_ASSERTN(!animation_private_using_original_scheduler(nullptr));
   Animation *spawn = prv_complex_create(animation_array, array_len, AnimationTypeSpawn);
   return spawn;
 }
@@ -1742,7 +1688,7 @@ Animation *animation_spawn_create_from_array(Animation **animation_array, uint32
 // -------------------------------------------------------------------------------------------
 Animation *animation_spawn_create(Animation *animation_a, Animation *animation_b,
                                   Animation *animation_c, ...) {
-  PBL_ASSERTN(!animation_private_using_legacy_2(nullptr));
+  PBL_ASSERTN(!animation_private_using_original_scheduler(nullptr));
   va_list args;
   va_start(args, animation_c);
   Animation *animation = prv_call_using_vargs(animation_spawn_create_from_array, animation_a,
@@ -1754,7 +1700,7 @@ Animation *animation_spawn_create(Animation *animation_a, Animation *animation_b
 // -------------------------------------------------------------------------------------------
 Animation *animation_clone(Animation *animation_h) {
   AnimationState *state = prv_animation_state_get();
-  PBL_ASSERTN(!animation_private_using_legacy_2(state));
+  PBL_ASSERTN(!animation_private_using_original_scheduler(state));
 
   AnimationPrivate *animation = prv_find_animation_by_handle(state, animation_h, false /*quiet*/);
   if (!animation) {
@@ -1792,28 +1738,30 @@ static void prv_dump_animations(const struct pbl_shell *sh, ListNode *node, bool
   }
 }
 
-static void prv_dump_legacy_animations(const struct pbl_shell *sh, ListNode *head) {
-  AnimationLegacy2 *animation = (AnimationLegacy2 *)head;
+static void prv_dump_original_animations(const struct pbl_shell *sh, AnimationState *state) {
+  const AnimationOriginalScheduler *original = animation_get_original_scheduler();
+  Animation *animation = original->get_first_scheduled(state);
 
   while (animation) {
+    const AnimationHandlers handlers = original->get_handlers(animation);
     pbl_shell_print(sh,
                     "<%p> { sch: yes, start handle = %p, stop handle = %p,"
                     "abs_start_time_ms = %" PRIu32 ", delay = %" PRIu32
                     ", "
                     "duration = %" PRIu32 ", curve = %i, run = %p }",
-                    animation, animation->handlers.started, animation->handlers.stopped,
-                    animation->abs_start_time_ms, animation->delay_ms, animation->duration_ms,
-                    animation->curve, animation->implementation->update);
+                    animation, handlers.started, handlers.stopped,
+                    original->get_abs_start_time(animation), original->get_delay(animation),
+                    original->get_duration(animation), original->get_curve(animation),
+                    original->get_implementation(animation)->update);
 
-    animation = (AnimationLegacy2 *)list_get_next(&animation->list_node);
+    animation = original->get_next_scheduled(animation);
   }
 }
 
 void animation_private_dump(const struct pbl_shell *sh, AnimationState *state) {
   pbl_irq_lock();
-  if (animation_private_using_legacy_2(state)) {
-    AnimationLegacy2Scheduler *legacy_state = (AnimationLegacy2Scheduler *)state;
-    prv_dump_legacy_animations(sh, legacy_state->head);
+  if (animation_private_using_original_scheduler(state)) {
+    prv_dump_original_animations(sh, state);
   } else {
     prv_dump_animations(sh, state->scheduled_head, true);
     prv_dump_animations(sh, state->unscheduled_head, false);

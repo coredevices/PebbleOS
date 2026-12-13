@@ -5,7 +5,7 @@
 #include <pebble/graphics/app.h>
 #include <pebble/process_management/process_manager.h>
 
-bool graphics_app_is_legacy2(void) {
+bool graphics_app_uses_original_behaviour(void) {
   return process_manager_compiled_with_legacy2_sdk();
 }
 

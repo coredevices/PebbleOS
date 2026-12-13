@@ -329,7 +329,7 @@ static int16_t prv_get_line_height(const TextBoxParams *text_box_params) {
 }
 
 static int16_t prv_layout_get_line_spacing_delta(GTextLayoutCacheRef layout) {
-  if (graphics_app_is_legacy2()) {
+  if (graphics_app_uses_original_behaviour()) {
     return 0;
   }
 
@@ -1703,7 +1703,7 @@ void graphics_draw_text(GContext *ctx, const char *text, GFont const font, GRect
 }
 
 void graphics_text_layout_cache_init(GTextLayoutCacheRef *layout) {
-  if (graphics_app_is_legacy2()) {
+  if (graphics_app_uses_original_behaviour()) {
     *layout = graphics_malloc(sizeof(TextLayout));
     *((TextLayout *)*layout) = (TextLayout){};
   } else {
@@ -1733,7 +1733,7 @@ void graphics_text_attributes_destroy(GTextAttributes *text_attributes) {
 }
 
 static TextLayoutExtended *prv_get_writable_extended_layout(GTextLayoutCacheRef layout) {
-  PBL_ASSERTN(!graphics_app_is_legacy2()); // should not get here if 2.X
+  PBL_ASSERTN(!graphics_app_uses_original_behaviour()); // not for the original behaviour
   PBL_ASSERTN(layout);
   // Invalidate the hash to ensure the layout gets updated when prv_graphics_text_layout_update is
   // called on the layout
@@ -1742,7 +1742,7 @@ static TextLayoutExtended *prv_get_writable_extended_layout(GTextLayoutCacheRef 
 }
 
 static TextLayoutExtended *prv_get_readable_extended_layout(GTextLayoutCacheRef layout) {
-  if (!layout || graphics_app_is_legacy2()) {
+  if (!layout || graphics_app_uses_original_behaviour()) {
     return nullptr;
   }
   return (TextLayoutExtended *)layout;

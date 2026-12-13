@@ -5,7 +5,7 @@
 
 #include <stdint.h>
 
-#include <pebble/applib/graphics/gtypes.h>
+#include <pebble/graphics/draw/gtypes.h>
 
 // Number of most-recent position samples retained for the velocity estimate.
 #define RECOGNIZER_VELOCITY_SAMPLE_COUNT (3)

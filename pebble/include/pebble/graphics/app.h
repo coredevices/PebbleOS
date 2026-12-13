@@ -10,8 +10,8 @@
 
 #include <pebble/graphics/draw/gtypes.h>
 
-//! Whether the running app was built with the 2.x SDK, whose behaviour the subsystem keeps.
-bool graphics_app_is_legacy2(void);
+//! Whether the running app was made for the toolkit's original behaviour, which it keeps for it.
+bool graphics_app_uses_original_behaviour(void);
 
 //! A bitmap the running app handed to a widget, in the layout the subsystem draws: @p bitmap
 //! itself, or @p copy filled in from it.

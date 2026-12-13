@@ -29,14 +29,13 @@ void graphics_draw_pixel(GContext *ctx, GPoint point) {
   graphics_private_set_pixel(ctx, point);
 }
 
-PBL_T_STATIC void prv_fill_rect_legacy2(GContext *ctx, GRect rect, uint16_t radius,
-                                        GCornerMask corner_mask, GColor fill_color) {
+PBL_T_STATIC void prv_fill_rect_small_radius(GContext *ctx, GRect rect, uint16_t radius,
+                                             GCornerMask corner_mask, GColor fill_color) {
   if (gcolor_is_transparent(fill_color)) {
     fill_color = GColorWhite;
   }
 
-  // as this function will only be called with radius 0 to or
-  // to support the legacy2 behavior (where the radius is clamped to 8) it's safe to assume 8px here
+  // Only called with radii up to 8, as the original behaviour clamps them to
   PBL_ASSERTN(radius <= 8);
   GBitmap *bitmap = graphics_context_get_bitmap(ctx);
 
@@ -148,7 +147,7 @@ void prv_fill_rect_internal(GContext *ctx, const GRect *rect, uint16_t radius,
   radius = prv_clamp_corner_radius(rect->size, corner_mask, radius);
 
   if (radius <= alt_radius) {
-    prv_fill_rect_legacy2(ctx, *rect, radius, corner_mask, fill_color);
+    prv_fill_rect_small_radius(ctx, *rect, radius, corner_mask, fill_color);
   } else {
     // These are used to optimize the rectangles that are drawn such that only three rectangles
     // are drawn always
@@ -184,26 +183,27 @@ void prv_fill_rect_internal(GContext *ctx, const GRect *rect, uint16_t radius,
     }
 
     // Top Rect
-    prv_fill_rect_legacy2(ctx, GRect(top_rect_origin_x, rect->origin.y, top_rect_size_w, radius), 0,
-                          GCornerNone, fill_color);
+    prv_fill_rect_small_radius(ctx,
+                               GRect(top_rect_origin_x, rect->origin.y, top_rect_size_w, radius), 0,
+                               GCornerNone, fill_color);
 
     // Middle Rect
-    prv_fill_rect_legacy2(
+    prv_fill_rect_small_radius(
         ctx,
         GRect(rect->origin.x, rect->origin.y + radius, rect->size.w, rect->size.h - 2 * radius), 0,
         GCornerNone, fill_color);
 
     // Bottom Rect
-    prv_fill_rect_legacy2(ctx,
-                          GRect(bottom_rect_origin_x, rect->origin.y + rect->size.h - radius,
-                                bottom_rect_size_w, radius),
-                          0, GCornerNone, fill_color);
+    prv_fill_rect_small_radius(ctx,
+                               GRect(bottom_rect_origin_x, rect->origin.y + rect->size.h - radius,
+                                     bottom_rect_size_w, radius),
+                               0, GCornerNone, fill_color);
   }
 }
 
 PBL_T_STATIC void prv_fill_rect_non_aa(GContext *ctx, const GRect *rect, uint16_t radius,
                                        GCornerMask corner_mask, GColor fill_color) {
-  // for radii <= 8 we can safely use the legacy2 behavior
+  // for radii <= 8 we can safely use the small radius fill
   const uint16_t alt_radius = 8;
   FillCircleImplFunc circle_func = graphics_circle_quadrant_fill_non_aa;
   prv_fill_rect_internal(ctx, rect, radius, corner_mask, fill_color, alt_radius, circle_func);

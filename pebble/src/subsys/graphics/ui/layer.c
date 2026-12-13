@@ -265,10 +265,10 @@ void layer_set_frame(Layer *layer, const GRect *frame) {
 
   layer->frame = *frame;
 
-  if (bounds_in_sync && !graphics_app_is_legacy2()) {
+  if (bounds_in_sync && !graphics_app_uses_original_behaviour()) {
     layer->bounds = (GRect){.size = layer->frame.size};
   } else {
-    // Legacy 2.x behavior needed for ScrollLayer
+    // Original behaviour needed for ScrollLayer
 
     // Grow the bounds if it doesn't cover the area that the frame is showing.
     // This is not a necessity, but supposedly a handy thing.

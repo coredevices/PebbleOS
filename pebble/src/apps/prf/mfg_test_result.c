@@ -8,7 +8,7 @@
 #include <pbl/board/partitions.h>
 
 #include <pebble/ui/app_window_stack.h>
-#include <pebble/applib/ui/dialogs/confirmation_dialog.h>
+#include <pebble/ui/dialogs/confirmation_dialog.h>
 
 #ifdef CONFIG_MFG_RESULTS
 #include <pbl/drivers/flash.h>

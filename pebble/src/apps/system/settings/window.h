@@ -3,9 +3,9 @@
 
 #pragma once
 
+#include <pebble/apps/system/settings/menu.h>
 #include <pebble/graphics/ui/menu_layer.h>
 #include <pebble/graphics/ui/window.h>
-#include <pebble/apps/system/settings/menu.h>
 
 Window *settings_window_create(SettingsMenuItem category, SettingsCallbacks *callbacks);
 

@@ -31,7 +31,7 @@ pebble_unit_test(test_pan
   SOURCES
     pebble/src/subsys/graphics/ui/recognizer/recognizer.c
     pebble/src/subsys/graphics/ui/recognizer/pan.c
-    pebble/src/applib/ui/recognizer/velocity.c
+    pebble/src/subsys/graphics/ui/recognizer/velocity.c
     pebble/tests/unit/ui/recognizer/test_recognizer_impl.c
     tests/unit/support/fakes/fake_rtc.c
     pebble/tests/unit/support/fakes/fake_tz_storage.c
@@ -42,7 +42,7 @@ pebble_unit_test(test_swipe
   SOURCES
     pebble/src/subsys/graphics/ui/recognizer/recognizer.c
     pebble/src/subsys/graphics/ui/recognizer/swipe.c
-    pebble/src/applib/ui/recognizer/velocity.c
+    pebble/src/subsys/graphics/ui/recognizer/velocity.c
     pebble/tests/unit/ui/recognizer/test_recognizer_impl.c
     tests/unit/support/fakes/fake_rtc.c
     pebble/tests/unit/support/fakes/fake_tz_storage.c
@@ -57,7 +57,7 @@ pebble_unit_test(test_recognizer_competition
     pebble/src/subsys/graphics/ui/recognizer/manager.c
     pebble/src/subsys/graphics/ui/recognizer/pan.c
     pebble/src/subsys/graphics/ui/recognizer/swipe.c
-    pebble/src/applib/ui/recognizer/velocity.c
+    pebble/src/subsys/graphics/ui/recognizer/velocity.c
     pebble/src/subsys/graphics/ui/recognizer/tap.c
     pebble/tests/unit/ui/recognizer/test_recognizer_impl.c
     tests/unit/support/fakes/fake_rtc.c
@@ -85,7 +85,7 @@ pebble_unit_test(test_touch_nav
     pebble/src/subsys/graphics/ui/recognizer/manager.c
     pebble/src/subsys/graphics/ui/recognizer/pan.c
     pebble/src/subsys/graphics/ui/recognizer/swipe.c
-    pebble/src/applib/ui/recognizer/velocity.c
+    pebble/src/subsys/graphics/ui/recognizer/velocity.c
     pebble/src/subsys/graphics/ui/recognizer/tap.c
     pebble/src/subsys/graphics/ui/recognizer/touch_nav.c
     tests/unit/support/fakes/fake_rtc.c

@@ -3,16 +3,15 @@
 
 #include "window_stack_animation_rect.h"
 
-#include <pebble/applib/legacy2/ui/property_animation_legacy2.h>
+#include <pebble/graphics/animation/original.h>
 #include <pebble/graphics/app.h>
 #include <pebble/graphics/draw/private.h>
 #include <pebble/graphics/ui/window_private.h>
 #include <pebble/graphics/ui/window_stack.h>
 
 static void prv_update_rect_compatible(Animation *a, const AnimationProgress progress) {
-  bool uses_legacy2_animations = animation_private_using_legacy_2(nullptr);
-  if (uses_legacy2_animations) {
-    property_animation_legacy2_update_grect((PropertyAnimationLegacy2 *)a, progress);
+  if (animation_private_using_original_scheduler(nullptr)) {
+    animation_get_original_scheduler()->property_update_grect((PropertyAnimation *)a, progress);
   } else {
     property_animation_update_grect((PropertyAnimation *)a, progress);
   }
@@ -27,7 +26,7 @@ static void prv_window_frame_setter(void *subject, GRect rect) {
   }
   Layer *const root_layer = window_get_root_layer(window);
 
-  // when transitioning a 2.x app, don't modify the window.frame for the window_to
+  // when transitioning an original-behaviour app, don't modify the window.frame for the window_to
   // but use the workaround transition_context.window_to_displacement
   if (window_transition_context_has_legacy_window_to(window->parent_window_stack, window)) {
     ctx->window_to_displacement = rect.origin;
@@ -43,8 +42,8 @@ static void prv_transition_setup_window_callbacks(Animation *animation) {
   window_transition_context_appearance_call_all(context);
 
   // make sure we don't render the to_window accidentally at a default origin
-  if (animation_private_using_legacy_2(nullptr)) {
-    // on 2.x we don't need to consider any easing
+  if (animation_private_using_original_scheduler(nullptr)) {
+    // the original scheduler doesn't ease
     animation_get_implementation(animation)->update(animation, 0);
   } else {
     animation_private_update(nullptr, animation_private_animation_find(animation), 0);
@@ -52,7 +51,7 @@ static void prv_transition_setup_window_callbacks(Animation *animation) {
 }
 
 static void prv_transition_teardown_destroy_animation(Animation *a) {
-  // needed for compatibility with 2.x apps: manually free animation + clear pointer
+  // needed for original-behaviour apps: manually free animation + clear pointer
   WindowTransitioningContext *ctx = animation_get_context(a);
   ctx->animation = nullptr;
   animation_destroy(a);
@@ -85,7 +84,7 @@ static Animation *prv_window_transition_move(WindowTransitioningContext *ctx,
   Animation *animation = property_animation_get_animation(prop_animation);
   animation_set_handlers(animation, (AnimationHandlers){}, ctx);
 
-  if (!graphics_app_is_legacy2()) {
+  if (!graphics_app_uses_original_behaviour()) {
     animation_set_custom_interpolation(animation, interpolate_moook);
     animation_set_duration(animation, interpolate_moook_duration());
   }

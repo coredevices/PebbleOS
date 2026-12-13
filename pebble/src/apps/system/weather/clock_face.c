@@ -18,8 +18,8 @@
 #include <pebble/graphics/animation/gdraw_command_transforms.h>
 #include <pebble/graphics/animation/interpolate.h>
 #include <pebble/graphics/draw/raw_image.h>
-#include <pebble/ui/app_window_stack.h>
 #include <pebble/services/clock.h> // clock_is_24h_style
+#include <pebble/ui/app_window_stack.h>
 
 // ---- Layout ----
 #define MAX_DAYS 7

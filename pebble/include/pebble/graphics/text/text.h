@@ -88,8 +88,8 @@ typedef struct {
 } TextLayoutFlowData;
 
 //! @internal
-//! Not supported in 2.X. This new structure is required to avoid breaking existing memory
-//! contract with 2.X compiled apps and maintain compatibility.
+//! Not for apps of the original behaviour, whose memory contract this extension of the layout
+//! keeps.
 typedef struct {
   //! Invalidate the cache if these parameters have changed
   uint32_t hash;

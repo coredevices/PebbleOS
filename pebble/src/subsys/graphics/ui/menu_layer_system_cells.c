@@ -63,7 +63,7 @@ void menu_text_scroll_draw_text(GContext *ctx, const char *text, GFont font, con
 }
 
 #if !CONFIG_GRAPHICS_DISPLAY_ROUND
-//! Draws non-scrolling text directly so legacy apps, whose stack is only 2 KiB, don't pay for the
+//! Draws non-scrolling text directly so apps with the smallest stacks, of 2 KiB, don't pay for the
 //! scroll helper's frame on every menu cell.
 static PBL_ALWAYS_INLINE void prv_draw_cell_text(GContext *ctx, const char *text, GFont font,
                                                  const GRect *box, GTextOverflowMode overflow_mode,
@@ -121,10 +121,10 @@ static PBL_ALWAYS_INLINE GFont prv_get_cell_value_font(const MenuCellLayerConfig
 }
 
 static PBL_ALWAYS_INLINE void prv_draw_icon(GContext *ctx, GBitmap *app_icon,
-                                            const GRect *icon_frame, bool is_legacy2) {
+                                            const GRect *icon_frame, bool is_original) {
   GBitmap copy;
   const GBitmap *icon = graphics_app_bitmap(app_icon, &copy);
-  if (!is_legacy2) {
+  if (!is_original) {
     bool tint_icon = (icon && (gbitmap_get_format_raw(icon) == GBitmapFormat1Bit));
     if (tint_icon) {
       graphics_context_set_compositing_mode(ctx, GCompOpTint);
@@ -140,7 +140,7 @@ static PBL_ALWAYS_INLINE void prv_draw_icon(GContext *ctx, GBitmap *app_icon,
 static void prv_menu_cell_basic_draw_custom_rect(GContext *ctx, const Layer *cell_layer,
                                                  const MenuCellLayerConfig *config) {
   const GRect *bounds = &cell_layer->bounds;
-  const bool is_legacy2 = graphics_app_is_legacy2();
+  const bool is_original = graphics_app_uses_original_behaviour();
 
   const GFont title_font = prv_get_cell_title_font(config);
   const int16_t title_height = fonts_get_font_height(title_font);
@@ -159,7 +159,7 @@ static void prv_menu_cell_basic_draw_custom_rect(GContext *ctx, const Layer *cel
       .origin = bounds->origin,
     };
 
-    if (is_legacy2) {
+    if (is_original) {
       static const GSize s_icon_size = {33, 44};
       if (icon_align == GAlignRight) {
         box.origin.x += bounds->size.w - (horizontal_margin + config->icon->bounds.size.w);
@@ -184,7 +184,7 @@ static void prv_menu_cell_basic_draw_custom_rect(GContext *ctx, const Layer *cel
     }
 
     left_margin = box.origin.x;
-    prv_draw_icon(ctx, config->icon, &box, is_legacy2);
+    prv_draw_icon(ctx, config->icon, &box, is_original);
   }
 
   box = *bounds;
@@ -211,9 +211,9 @@ static void prv_menu_cell_basic_draw_custom_rect(GContext *ctx, const Layer *cel
     value_box.origin.y = PBL_MIN(box.size.h - full_height, title_height) / 2;
   }
 
-  if (is_legacy2) {
-    // Update the text color to Black for legacy apps - this is to maintain existing behavior for
-    // 2.x compiled apps - no need to restore original since original 2.x did not do any restore
+  if (is_original) {
+    // Update the text color to Black for the original behaviour - this is to maintain existing
+    // behavior for Original behaviour - no need to restore as it did not do any restore
     ctx->draw_state.text_color = GColorBlack;
   }
 
@@ -408,8 +408,8 @@ static PBL_ALWAYS_INLINE GRect prv_menu_cell_basic_draw_custom_one_column_round(
   if (render_icon && !gsize_equal(&rect.size, &GSizeZero)) {
     // Only draw the icon if it fits within the cell
     if (gsize_equal(&rect.size, &icon_frame_size)) {
-      // round has never worked with legacy2 apps
-      static const bool is_legacy2 = false;
+      // round has never had the original behaviour
+      static const bool is_original = false;
       // Reuse container_rect as icon frame
       container_rect = (GRect){
         .origin = rect.origin,
@@ -418,7 +418,7 @@ static PBL_ALWAYS_INLINE GRect prv_menu_cell_basic_draw_custom_one_column_round(
       if (config->icon_box_model) {
         container_rect.origin = gpoint_add(container_rect.origin, config->icon_box_model->offset);
       }
-      prv_draw_icon(ctx, config->icon, &container_rect, is_legacy2);
+      prv_draw_icon(ctx, config->icon, &container_rect, is_original);
     }
   }
 
@@ -528,12 +528,12 @@ static PBL_ALWAYS_INLINE void prv_menu_cell_basic_draw_custom_two_columns_round(
     grect_clip(&rect, cell_layer_bounds);
     grect_align(&rect, cell_layer_bounds, GAlignRight, true);
     if (gsize_equal(&rect.size, &icon_size)) {
-      // round has never worked with legacy2 apps
-      static const bool is_legacy2 = false;
+      // round has never had the original behaviour
+      static const bool is_original = false;
       if (config->icon_box_model) {
         rect.origin = gpoint_add(rect.origin, config->icon_box_model->offset);
       }
-      prv_draw_icon(ctx, config->icon, &rect, is_legacy2);
+      prv_draw_icon(ctx, config->icon, &rect, is_original);
     }
   }
 }
@@ -620,10 +620,10 @@ void menu_cell_basic_draw(GContext *ctx, const Layer *cell_layer, const char *ti
 void menu_cell_title_draw(GContext *ctx, const Layer *cell_layer, const char *title) {
   // Title:
   if (title) {
-    const bool is_legacy2 = graphics_app_is_legacy2();
-    if (is_legacy2) {
-      // Update the text color to Black for legacy apps - this is to maintain existing behavior for
-      // 2.x compiled apps - no need to restore original since original 2.x did not do any restore
+    const bool is_original = graphics_app_uses_original_behaviour();
+    if (is_original) {
+      // Update the text color to Black for the original behaviour - this is to maintain existing
+      // behavior for Original behaviour - no need to restore as it did not do any restore
       graphics_context_set_text_color(ctx, GColorBlack);
     }
     GFont font = system_theme_get_widget_font(UIWidgetFont_MenuCellTitle);
@@ -641,10 +641,10 @@ void menu_cell_title_draw(GContext *ctx, const Layer *cell_layer, const char *ti
 void menu_cell_basic_header_draw(GContext *ctx, const Layer *cell_layer, const char *title) {
   // Title:
   if (title) {
-    const bool is_legacy2 = graphics_app_is_legacy2();
-    if (is_legacy2) {
-      // Update the text color to Black for legacy apps - this is to maintain existing behavior for
-      // 2.x compiled apps - no need to restore original since original 2.x did not do any restore
+    const bool is_original = graphics_app_uses_original_behaviour();
+    if (is_original) {
+      // Update the text color to Black for the original behaviour - this is to maintain existing
+      // behavior for Original behaviour - no need to restore as it did not do any restore
       graphics_context_set_text_color(ctx, GColorBlack);
     }
     GFont font = system_theme_get_widget_font(UIWidgetFont_MenuCellHeader);

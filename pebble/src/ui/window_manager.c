@@ -9,6 +9,7 @@
 #include <pebble/graphics/ui/window_stack_private.h>
 #include <pebble/process_state/app_state/app_state.h>
 #include <pebble/services/compositor/compositor.h>
+#include <pebble/services/touch/touch_nav_service.h>
 #include <pebble/syscall/syscall.h>
 #include <pebble/ui/app_window_stack.h>
 #include <pebble/ui/modals/modal_manager.h>
@@ -73,10 +74,7 @@ RecognizerManager *window_manager_get_window_recognizer_manager(Window *window) 
 
 struct TouchNavState *window_manager_get_touch_nav_state(void) {
 #ifdef CONFIG_TOUCH
-  if (pebble_task_get_current() == PebbleTask_App) {
-    return app_state_get_touch_nav_state();
-  }
-  return modal_manager_get_touch_nav_state();
+  return touch_nav_get_current_state();
 #else
   return nullptr;
 #endif

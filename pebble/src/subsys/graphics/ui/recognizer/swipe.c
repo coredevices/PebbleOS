@@ -173,7 +173,7 @@ SwipeDirection swipe_recognizer_get_direction(const Recognizer *recognizer) {
   const SwipeRecognizerData *data =
       recognizer_get_impl_data((Recognizer *)recognizer, &s_swipe_recognizer_impl);
   if (!data) {
-    // SDK-reachable with a NULL or non-swipe recognizer: reject, don't crash.
+    // Reachable from apps with a NULL or non-swipe recognizer: reject, don't crash.
     return SwipeDirection_None;
   }
   return data->state.direction;

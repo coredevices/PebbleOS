@@ -93,7 +93,7 @@ PreferredContentSize system_theme_get_content_size(void);
 PreferredContentSize system_theme_get_default_content_size_for_runtime_platform(void);
 
 //! @return true if the caller is system UI (a system app or a kernel task), which follows the
-//! system theme. Third-party apps keep the documented SDK defaults.
+//! system theme. Third-party apps keep the documented defaults.
 bool system_theme_is_system_ui(void);
 
 //! @return true if the current app context should render in dark mode (system apps only).

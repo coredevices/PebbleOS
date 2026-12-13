@@ -6,8 +6,6 @@
 #include <pebble/applib/graphics/gtypes.h>
 #include <pebble/graphics/ui/menu_layer.h>
 
-#define MENU_CELL_LEGACY2_BASIC_SEPARATOR_HEIGHT ((const int16_t)1)
-
 //! Data structure containing all the callbacks of a MenuLayer.
 typedef struct MenuLayerCallbacksLegacy2 {
   //! Callback that gets called to get the number of sections in the menu.
@@ -132,8 +130,6 @@ typedef struct MenuLayerCallbacksLegacy2__deprecated {
   //! `NULL`. Causes undefined behavior otherwise.
   MenuLayerDrawSeparatorCallback draw_separator;
 } MenuLayerCallbacksLegacy2__deprecated;
-
-void menu_layer_legacy2_init(MenuLayer *menu_layer, const GRect *frame);
 
 MenuLayer *menu_layer_legacy2_create(GRect frame);
 

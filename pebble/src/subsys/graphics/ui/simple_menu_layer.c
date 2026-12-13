@@ -1,7 +1,6 @@
 /* SPDX-FileCopyrightText: 2024 Google LLC */
 /* SPDX-License-Identifier: Apache-2.0 */
 
-#include <pebble/applib/legacy2/ui/menu_layer_legacy2.h>
 #include <pebble/graphics/app.h>
 #include <pebble/graphics/draw/alloc.h>
 #include <pebble/graphics/ui/alloc.h>
@@ -60,8 +59,8 @@ static void select_click(MenuLayer *menu_layer, MenuIndex *cell_index, void *cal
 void simple_menu_layer_init(SimpleMenuLayer *simple_menu, const GRect *frame, Window *window,
                             const SimpleMenuSection *sections, int num_sections,
                             void *callback_context) {
-  if (graphics_app_is_legacy2()) {
-    menu_layer_legacy2_init(&simple_menu->menu, frame);
+  if (graphics_app_uses_original_behaviour()) {
+    menu_layer_init_original(&simple_menu->menu, frame);
   } else {
     menu_layer_init(&simple_menu->menu, frame);
   }

@@ -5,8 +5,8 @@
 #include <pbl/logging/logging.h>
 #include <pbl/util/size.h>
 
-#include <pebble/applib/legacy2/ui/property_animation_legacy2.h>
 #include <pebble/graphics/animation/interpolate.h>
+#include <pebble/graphics/animation/original.h>
 #include <pebble/graphics/animation/private.h>
 #include <pebble/graphics/animation/property_animation_private.h>
 #include <pebble/graphics/animation/timing.h>
@@ -73,11 +73,9 @@ static inline PropertyAnimationPrivate *prv_find_property_animation(PropertyAnim
 // -----------------------------------------------------------------------------------------
 void property_animation_update_int16(PropertyAnimation *property_animation_h,
                                      const uint32_t distance_normalized) {
-  if (animation_private_using_legacy_2(nullptr)) {
-    // We need to enable other applib modules like sroll_layer, menu_layer, etc. which are
-    // compiled to use the 3.0 animation API to work with 2.0 apps.
-    property_animation_legacy2_update_int16((PropertyAnimationLegacy2 *)property_animation_h,
-                                            distance_normalized);
+  if (animation_private_using_original_scheduler(nullptr)) {
+    animation_get_original_scheduler()->property_update_int16(property_animation_h,
+                                                              distance_normalized);
     return;
   }
 
@@ -95,7 +93,7 @@ void property_animation_update_int16(PropertyAnimation *property_animation_h,
 // -----------------------------------------------------------------------------------------
 void property_animation_update_uint32(PropertyAnimation *property_animation_h,
                                       const uint32_t distance_normalized) {
-  PBL_ASSERTN(!animation_private_using_legacy_2(nullptr));
+  PBL_ASSERTN(!animation_private_using_original_scheduler(nullptr));
 
   PropertyAnimationPrivate *property_animation = prv_find_property_animation(property_animation_h);
   if (!property_animation) {
@@ -111,11 +109,9 @@ void property_animation_update_uint32(PropertyAnimation *property_animation_h,
 // -----------------------------------------------------------------------------------------
 void property_animation_update_gpoint(PropertyAnimation *property_animation_h,
                                       const uint32_t distance_normalized) {
-  if (animation_private_using_legacy_2(nullptr)) {
-    // We need to enable other applib modules like sroll_layer, menu_layer, etc. which are
-    // compiled to use the 3.0 animation API to work with 2.0 apps.
-    property_animation_legacy2_update_gpoint((PropertyAnimationLegacy2 *)property_animation_h,
-                                             distance_normalized);
+  if (animation_private_using_original_scheduler(nullptr)) {
+    animation_get_original_scheduler()->property_update_gpoint(property_animation_h,
+                                                               distance_normalized);
     return;
   }
 
@@ -136,11 +132,9 @@ void property_animation_update_gpoint(PropertyAnimation *property_animation_h,
 // -----------------------------------------------------------------------------------------
 void property_animation_update_grect(PropertyAnimation *property_animation_h,
                                      const uint32_t distance_normalized) {
-  if (animation_private_using_legacy_2(nullptr)) {
-    // We need to enable other applib modules like sroll_layer, menu_layer, etc. which are
-    // compiled to use the 3.0 animation API to work with 2.0 apps.
-    property_animation_legacy2_update_grect((PropertyAnimationLegacy2 *)property_animation_h,
-                                            distance_normalized);
+  if (animation_private_using_original_scheduler(nullptr)) {
+    animation_get_original_scheduler()->property_update_grect(property_animation_h,
+                                                              distance_normalized);
     return;
   }
 
@@ -169,7 +163,7 @@ void property_animation_update_grect(PropertyAnimation *property_animation_h,
 // -----------------------------------------------------------------------------------------
 void property_animation_update_gtransform(PropertyAnimation *property_animation_h,
                                           const uint32_t distance_normalized) {
-  PBL_ASSERTN(!animation_private_using_legacy_2(nullptr));
+  PBL_ASSERTN(!animation_private_using_original_scheduler(nullptr));
 
   PropertyAnimationPrivate *property_animation = prv_find_property_animation(property_animation_h);
   if (!property_animation) {
@@ -192,7 +186,7 @@ void property_animation_update_gtransform(PropertyAnimation *property_animation_
       interpolate_fixed32(distance_normalized, property_animation->values.from.gtransform.ty,
                           property_animation->values.to.gtransform.ty);
 
-  // NOTE: We are not exposing the GTransform in the public SDK, so the setter and getter
+  // NOTE: We are not exposing the GTransform to apps, so the setter and getter
   // must be typecast
   GTransformSetter setter =
       (GTransformSetter)(void *)((PropertyAnimationImplementation *)
@@ -205,7 +199,7 @@ void property_animation_update_gtransform(PropertyAnimation *property_animation_
 // -----------------------------------------------------------------------------------------
 void property_animation_update_gcolor8(PropertyAnimation *property_animation_h,
                                        const uint32_t distance_normalized) {
-  PBL_ASSERTN(!animation_private_using_legacy_2(nullptr));
+  PBL_ASSERTN(!animation_private_using_original_scheduler(nullptr));
 
   PropertyAnimationPrivate *property_animation = prv_find_property_animation(property_animation_h);
   if (!property_animation) {
@@ -229,7 +223,7 @@ void property_animation_update_gcolor8(PropertyAnimation *property_animation_h,
 // -----------------------------------------------------------------------------------------
 void property_animation_update_fixed_s32_16(PropertyAnimation *property_animation_h,
                                             const uint32_t distance_normalized) {
-  PBL_ASSERTN(!animation_private_using_legacy_2(nullptr));
+  PBL_ASSERTN(!animation_private_using_original_scheduler(nullptr));
 
   PropertyAnimationPrivate *property_animation = prv_find_property_animation(property_animation_h);
   if (!property_animation) {
@@ -240,7 +234,7 @@ void property_animation_update_fixed_s32_16(PropertyAnimation *property_animatio
       interpolate_fixed32(distance_normalized, property_animation->values.from.fixed_s32_16,
                           property_animation->values.to.fixed_s32_16);
 
-  // NOTE: We are not exposing the Fixed_S32_16 in the public SDK, so the setter and getter
+  // NOTE: We are not exposing the Fixed_S32_16 to apps, so the setter and getter
   // must be typecast
   Fixed_S32_16Setter setter =
       (Fixed_S32_16Setter)(void *)((PropertyAnimationImplementation *)
@@ -289,7 +283,7 @@ static void prv_init(PropertyAnimationPrivate *property_animation,
 
     } else if (property_animation->animation.implementation->update ==
                (AnimationUpdateImplementation)property_animation_update_gtransform) {
-      // NOTE: We are not exposing the GTransform in the public SDK, so the setter and getter
+      // NOTE: We are not exposing the GTransform to apps, so the setter and getter
       // must be typecast
       GTransformGetter getter =
           (GTransformGetter)(void *)((PropertyAnimationImplementation *)
@@ -309,7 +303,7 @@ static void prv_init(PropertyAnimationPrivate *property_animation,
 
     } else if (property_animation->animation.implementation->update ==
                (AnimationUpdateImplementation)property_animation_update_fixed_s32_16) {
-      // NOTE: We are not exposing the Fixed_S32_16 in the public SDK, so the setter and getter
+      // NOTE: We are not exposing the Fixed_S32_16 to apps, so the setter and getter
       // must be typecast
       Fixed_S32_16Getter getter =
           (Fixed_S32_16Getter)(void *)((PropertyAnimationImplementation *)
@@ -326,11 +320,9 @@ static void prv_init(PropertyAnimationPrivate *property_animation,
 // -----------------------------------------------------------------------------------------
 PropertyAnimation *property_animation_create(const PropertyAnimationImplementation *implementation,
                                              void *subject, void *from_value, void *to_value) {
-  if (animation_private_using_legacy_2(nullptr)) {
-    // We need to enable other applib modules like sroll_layer, menu_layer, etc. which are
-    // compiled to use the 3.0 animation API to work with 2.0 apps.
-    return (PropertyAnimation *)property_animation_legacy2_create(
-        (PropertyAnimationLegacy2Implementation *)implementation, subject, from_value, to_value);
+  if (animation_private_using_original_scheduler(nullptr)) {
+    return animation_get_original_scheduler()->property_create(implementation, subject, from_value,
+                                                               to_value);
   }
 
   PropertyAnimationPrivate *property_animation = graphics_malloc(sizeof(PropertyAnimationPrivate));
@@ -346,7 +338,7 @@ PropertyAnimation *property_animation_create(const PropertyAnimationImplementati
 // -----------------------------------------------------------------------------------------
 // Create a new property animation structure, copying just the property animation unique fields
 PropertyAnimationPrivate *property_animation_private_clone(PropertyAnimationPrivate *from) {
-  PBL_ASSERTN(!animation_private_using_legacy_2(nullptr));
+  PBL_ASSERTN(!animation_private_using_original_scheduler(nullptr));
 
   PropertyAnimationPrivate *property_animation = graphics_malloc(sizeof(PropertyAnimationPrivate));
   if (!property_animation) {
@@ -365,12 +357,9 @@ PropertyAnimationPrivate *property_animation_private_clone(PropertyAnimationPriv
 bool property_animation_init(PropertyAnimation *animation_h,
                              const PropertyAnimationImplementation *implementation, void *subject,
                              void *from_value, void *to_value) {
-  if (animation_private_using_legacy_2(nullptr)) {
-    // We need to enable other applib modules like sroll_layer, menu_layer, etc. which are
-    // compiled to use the 3.0 animation API to work with 2.0 apps.
-    property_animation_legacy2_init((PropertyAnimationLegacy2 *)animation_h,
-                                    (PropertyAnimationLegacy2Implementation *)implementation,
-                                    subject, from_value, to_value);
+  if (animation_private_using_original_scheduler(nullptr)) {
+    animation_get_original_scheduler()->property_init(animation_h, implementation, subject,
+                                                      from_value, to_value);
     return true;
   }
 
@@ -388,11 +377,9 @@ bool property_animation_init(PropertyAnimation *animation_h,
 // -----------------------------------------------------------------------------------------
 PropertyAnimation *property_animation_create_layer_frame(struct Layer *layer, GRect *from_frame,
                                                          GRect *to_frame) {
-  if (animation_private_using_legacy_2(nullptr)) {
-    // We need to enable other applib modules like sroll_layer, menu_layer, etc. which are
-    // compiled to use the 3.0 animation API to work with 2.0 apps.
-    return (PropertyAnimation *)property_animation_legacy2_create_layer_frame(layer, from_frame,
-                                                                              to_frame);
+  if (animation_private_using_original_scheduler(nullptr)) {
+    return animation_get_original_scheduler()->property_create_layer_frame(layer, from_frame,
+                                                                           to_frame);
   }
 
   return property_animation_create(&s_frame_layer_implementation, layer, from_frame, to_frame);
@@ -401,18 +388,16 @@ PropertyAnimation *property_animation_create_layer_frame(struct Layer *layer, GR
 // -----------------------------------------------------------------------------------------
 PropertyAnimation *property_animation_create_layer_bounds(struct Layer *layer, GRect *from_bounds,
                                                           GRect *to_bounds) {
-  // no legacy2 support as this was never exposed on 2.x
+  // not available on the original scheduler
   return property_animation_create(&s_bounds_layer_implementation, layer, from_bounds, to_bounds);
 }
 
 // -----------------------------------------------------------------------------------------
 bool property_animation_init_layer_frame(PropertyAnimation *animation_h, struct Layer *layer,
                                          GRect *from_frame, GRect *to_frame) {
-  if (animation_private_using_legacy_2(nullptr)) {
-    // We need to enable other applib modules like sroll_layer, menu_layer, etc. which are
-    // compiled to use the 3.0 animation API to work with 2.0 apps.
-    property_animation_legacy2_init_layer_frame((PropertyAnimationLegacy2 *)animation_h, layer,
-                                                from_frame, to_frame);
+  if (animation_private_using_original_scheduler(nullptr)) {
+    animation_get_original_scheduler()->property_init_layer_frame(animation_h, layer, from_frame,
+                                                                  to_frame);
     return true;
   }
   return property_animation_init(animation_h, &s_frame_layer_implementation, layer, from_frame,
@@ -422,7 +407,7 @@ bool property_animation_init_layer_frame(PropertyAnimation *animation_h, struct 
 // -----------------------------------------------------------------------------------------
 
 PropertyAnimation *property_animation_create_bounds_origin(Layer *layer, GPoint *from, GPoint *to) {
-  // no legacy2 support as this was never exposed on 2.x
+  // not available on the original scheduler
 
   PropertyAnimation *result =
       property_animation_create(&s_bounds_layer_implementation, layer, nullptr, nullptr);
@@ -444,10 +429,8 @@ PropertyAnimation *property_animation_create_bounds_origin(Layer *layer, GPoint 
 
 // -----------------------------------------------------------------------------------------
 void property_animation_destroy(PropertyAnimation *property_animation_h) {
-  if (animation_private_using_legacy_2(nullptr)) {
-    // We need to enable other applib modules like sroll_layer, menu_layer, etc. which are
-    // compiled to use the 3.0 animation API to work with 2.0 apps.
-    property_animation_legacy2_destroy((PropertyAnimationLegacy2 *)property_animation_h);
+  if (animation_private_using_original_scheduler(nullptr)) {
+    animation_get_original_scheduler()->property_destroy(property_animation_h);
     return;
   }
   animation_destroy((Animation *)property_animation_h);
@@ -464,13 +447,12 @@ bool property_animation_subject(PropertyAnimation *property_animation_h, void **
     return false;
   }
 
-  if (animation_private_using_legacy_2(nullptr)) {
-    // We need to enable other applib modules like sroll_layer, menu_layer, etc. which are
-    // compiled to use the 3.0 animation API to work with 2.0 apps.
+  if (animation_private_using_original_scheduler(nullptr)) {
+    void **subject = animation_get_original_scheduler()->property_subject(property_animation_h);
     if (set) {
-      ((PropertyAnimationLegacy2 *)property_animation_h)->subject = *value;
+      *subject = *value;
     } else {
-      *value = ((PropertyAnimationLegacy2 *)property_animation_h)->subject;
+      *value = *subject;
     }
     return true;
   }
@@ -494,14 +476,12 @@ bool property_animation_from(PropertyAnimation *property_animation_h, void *valu
     return false;
   }
 
-  if (animation_private_using_legacy_2(nullptr)) {
-    // We need to enable other applib modules like sroll_layer, menu_layer, etc. which are
-    // compiled to use the 3.0 animation API to work with 2.0 apps.
-    PropertyAnimationLegacy2 *legacy = (PropertyAnimationLegacy2 *)property_animation_h;
+  if (animation_private_using_original_scheduler(nullptr)) {
+    void *stored = animation_get_original_scheduler()->property_from(property_animation_h);
     if (set) {
-      memcpy(&legacy->values.from, value, size);
+      memcpy(stored, value, size);
     } else {
-      memcpy(value, &legacy->values.from, size);
+      memcpy(value, stored, size);
     }
     return true;
   }
@@ -530,14 +510,12 @@ bool property_animation_to(PropertyAnimation *property_animation_h, void *value,
     return false;
   }
 
-  if (animation_private_using_legacy_2(nullptr)) {
-    // We need to enable other applib modules like sroll_layer, menu_layer, etc. which are
-    // compiled to use the 3.0 animation API to work with 2.0 apps.
-    PropertyAnimationLegacy2 *legacy = (PropertyAnimationLegacy2 *)property_animation_h;
+  if (animation_private_using_original_scheduler(nullptr)) {
+    void *stored = animation_get_original_scheduler()->property_to(property_animation_h);
     if (set) {
-      memcpy(&legacy->values.to, value, size);
+      memcpy(stored, value, size);
     } else {
-      memcpy(value, &legacy->values.to, size);
+      memcpy(value, stored, size);
     }
     return true;
   }

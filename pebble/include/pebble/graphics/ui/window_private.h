@@ -3,6 +3,9 @@
 
 #pragma once
 
+//! Room the windows that are not fullscreen leave at their top, for the status bar
+#define WINDOW_STATUS_BAR_HEIGHT 16
+
 #include <pebble/graphics/ui/window.h>
 
 //! Internal interface for glayer to schedule a render for the window:
