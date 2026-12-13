@@ -44,6 +44,10 @@ struct prv_eth {
 static struct prv_eth s_eths[CONFIG_NET_IFACES];
 static bool s_started;
 static struct pbl_net_event_sub *s_subs;
+// The subscription to call next, kept valid by pbl_net_unsubscribe()
+static struct pbl_net_event_sub *s_next_sub;
+// Held by the network thread while it calls a subscription, taken under s_lock
+static PBL_MUTEX_DEFINE(s_sub_lock);
 static struct pbl_work s_event_work;
 #ifdef CONFIG_NET_LOOPBACK
 static struct pbl_work s_lo_work;
@@ -185,19 +189,20 @@ static void prv_event_work(struct pbl_work *work) {
     }
 
     pbl_mutex_lock(&s_lock, PBL_FOREVER);
-    sub = s_subs;
-    pbl_mutex_unlock(&s_lock);
+    for (sub = s_subs; sub != nullptr; sub = s_next_sub) {
+      pbl_net_event_cb_t cb = sub->cb;
+      void *arg = sub->arg;
 
-    while (sub != nullptr) {
-      struct pbl_net_event_sub *next;
-
-      sub->cb((int)i + 1, events[i], sub->arg);
-
-      pbl_mutex_lock(&s_lock, PBL_FOREVER);
-      next = sub->next;
+      s_next_sub = sub->next;
+      pbl_mutex_lock(&s_sub_lock, PBL_FOREVER);
       pbl_mutex_unlock(&s_lock);
-      sub = next;
+
+      cb((int)i + 1, events[i], arg);
+
+      pbl_mutex_unlock(&s_sub_lock);
+      pbl_mutex_lock(&s_lock, PBL_FOREVER);
     }
+    pbl_mutex_unlock(&s_lock);
   }
 }
 
@@ -216,7 +221,14 @@ void pbl_net_unsubscribe(struct pbl_net_event_sub *sub) {
       break;
     }
   }
+  if (s_next_sub == sub) {
+    s_next_sub = sub->next;
+  }
   pbl_mutex_unlock(&s_lock);
+
+  // Waits for a call in progress, unless made by it
+  pbl_mutex_lock(&s_sub_lock, PBL_FOREVER);
+  pbl_mutex_unlock(&s_sub_lock);
 }
 
 static void prv_tick(struct pbl_work *work) {
