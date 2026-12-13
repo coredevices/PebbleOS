@@ -122,6 +122,19 @@ static int prv_lse_on(const struct pbl_clk_stm32f4 *rcc) {
                           LSERDY_TIMEOUT_US);
 }
 
+// Runs only while its output is enabled
+static int prv_plli2s_on(const struct pbl_clk_stm32f4 *rcc, bool on) {
+  if (!on) {
+    pbl_modifyl(RCC_CR_PLLI2SON, 0U, rcc->base + STM32F4_RCC_CR_OFFSET);
+    return 0;
+  }
+
+  pbl_modifyl(0U, RCC_CR_PLLI2SON, rcc->base + STM32F4_RCC_CR_OFFSET);
+
+  return PBL_POLL_BUSY_US((prv_getreg(rcc, STM32F4_RCC_CR_OFFSET) & RCC_CR_PLLI2SRDY) != 0U, 1U,
+                          PLLRDY_TIMEOUT_US);
+}
+
 static int prv_rtc_on(const struct pbl_clk_stm32f4 *rcc, bool on) {
   prv_backup_unlock(rcc);
   pbl_modifyl(on ? 0U : RCC_BDCR_RTCEN, on ? RCC_BDCR_RTCEN : 0U,
@@ -130,11 +143,12 @@ static int prv_rtc_on(const struct pbl_clk_stm32f4 *rcc, bool on) {
   return 0;
 }
 
-// Always running; the clock output reaches its pin once its consumer selects it
+// Always running; the clock output reaches its pin once its consumer selects it, and the I2S
+// PLL runs with its output
 static bool prv_is_bus_clk(uint32_t id) {
   return id == ID_HSI || id == ID_SYSCLK || id == ID_HCLK || id == ID_PCLK1 || id == ID_PCLK2 ||
          id == ID_TIMCLK1 || id == ID_TIMCLK2 || (id >= ID_VCO_IN && id <= ID_PLL_Q) ||
-         id == ID_MCO1;
+         id == ID_MCO1 || id == ID_VCO_I2S;
 }
 
 static uintptr_t prv_enr(const struct pbl_clk_stm32f4 *rcc, uint32_t id) {
@@ -153,6 +167,9 @@ static int prv_enable(const struct pbl_clk_controller *ctrl, uint32_t id) {
   }
   if (id == ID_RTC) {
     return prv_rtc_on(rcc, true);
+  }
+  if (id == ID_I2S) {
+    return prv_plli2s_on(rcc, true);
   }
   if (id >= STM32F4_CLK_NUM_GATES) {
     return prv_is_bus_clk(id) ? 0 : -ENOTSUP;
@@ -175,6 +192,9 @@ static int prv_disable(const struct pbl_clk_controller *ctrl, uint32_t id) {
   }
   if (id == ID_RTC) {
     return prv_rtc_on(rcc, false);
+  }
+  if (id == ID_I2S) {
+    return prv_plli2s_on(rcc, false);
   }
   if (id >= STM32F4_CLK_NUM_GATES) {
     return prv_is_bus_clk(id) ? 0 : -ENOTSUP;
