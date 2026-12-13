@@ -9,6 +9,7 @@
 #include <pbl/util/testing.h>
 
 #include <pebble/applib/graphics/graphics.h>
+#include <pebble/applib/ui/status_bar_layer.h>
 #include <pebble/apps/system/timeline/timeline.h>
 #include <pebble/core/pebble_tasks.h>
 #include <pebble/graphics/ui/action_menu_window.h>

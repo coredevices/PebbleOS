@@ -15,6 +15,7 @@
 #include <pebble/graphics/display.h>
 #include <pebble/graphics/ui/action_bar_layer.h>
 #include <pebble/graphics/ui/action_bar_layer_private.h>
+#include <pebble/graphics/ui/metrics.h>
 #include <pebble/graphics/ui/window_private.h>
 #include <pebble/process_management/pebble_process_md.h>
 #include <pebble/process_management/process_manager.h>
@@ -38,8 +39,7 @@ const int16_t ICON_CHANGE_OFFSET[NUM_ACTION_BAR_ITEMS] = {-5, 0, 5};
 const uint32_t MILLISECONDS_PER_FRAME = 1000 / 30;
 
 static int prv_width(void) {
-  const PlatformType platform = process_manager_current_platform();
-  return _ACTION_BAR_WIDTH(platform);
+  return ui_metrics_get_app()->action_bar_width;
 }
 
 #ifdef CONFIG_ORIENTATION_MANAGER
@@ -123,27 +123,11 @@ GRect action_bar_layer_inset_bounds(const ActionBarLayer *action_bar, GRect boun
 }
 
 static int prv_vertical_icon_margin(void) {
-  const PlatformType platform = process_manager_current_platform();
-  return PBL_PLATFORM_SWITCH(platform,
-                             /*aplite*/ 24,
-                             /*basalt*/ 24,
-                             /*chalk*/ 53,
-                             /*diorite*/ 24,
-                             /*emery*/ 45,
-                             /*flint*/ 24,
-                             /*gabbro*/ 80);
+  return ui_metrics_get_app()->action_bar_vertical_icon_margin;
 }
 
 static int prv_press_animation_offset(void) {
-  const PlatformType platform = process_manager_current_platform();
-  return PBL_PLATFORM_SWITCH(platform,
-                             /*aplite*/ 5,
-                             /*basalt*/ 5,
-                             /*chalk*/ 4,
-                             /*diorite*/ 5,
-                             /*emery*/ 5,
-                             /*flint*/ 5,
-                             /*gabbro*/ 4);
+  return ui_metrics_get_app()->action_bar_press_animation_offset;
 }
 
 static int64_t prv_get_precise_time(void) {

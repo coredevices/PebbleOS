@@ -10,6 +10,7 @@
 #include <pebble/graphics/ui/dialogs/dialog.h>
 #include <pebble/graphics/ui/dialogs/dialog_private.h>
 #include <pebble/graphics/ui/layer.h>
+#include <pebble/graphics/ui/metrics.h>
 #include <pebble/graphics/ui/text_layer.h>
 #include <pebble/graphics/ui/window.h>
 #include <pebble/ui/system_ui.h>
@@ -36,13 +37,13 @@ static void prv_actionable_dialog_load(Window *window) {
 
 #if !CONFIG_GRAPHICS_DISPLAY_ROUND
   uint16_t x = content_x_start;
-  uint16_t w = bounds->size.w - ACTION_BAR_WIDTH;
+  uint16_t w = bounds->size.w - ui_metrics_get_system()->action_bar_width;
 #else
   uint16_t x = 0;
   uint16_t w = bounds->size.w;
 #endif
   uint16_t y = 0;
-  uint16_t h = STATUS_BAR_LAYER_HEIGHT;
+  uint16_t h = ui_metrics_get_system()->status_bar_height;
 
   if (dialog->show_status_layer) {
     dialog_add_status_bar_layer(dialog, &GRect(x, y, w, h));
@@ -58,7 +59,8 @@ static void prv_actionable_dialog_load(Window *window) {
 #else
   const uint16_t left_margin_px = 5;
   const uint16_t content_and_action_bar_horizontal_spacing = 5;
-  const uint16_t right_margin_px = ACTION_BAR_WIDTH + content_and_action_bar_horizontal_spacing;
+  const uint16_t right_margin_px =
+      ui_metrics_get_system()->action_bar_width + content_and_action_bar_horizontal_spacing;
   x = content_x_start +
       (action_bar_layer_is_on_right() ? left_margin_px : content_and_action_bar_horizontal_spacing);
   w = bounds->size.w - left_margin_px - right_margin_px;
@@ -82,7 +84,8 @@ static void prv_actionable_dialog_load(Window *window) {
                                    GTextOverflowModeWordWrap, text_alignment, text_attributes)
                                    .h;
 
-  const uint16_t status_bar_height = dialog->show_status_layer ? STATUS_BAR_LAYER_HEIGHT : 0;
+  const uint16_t status_bar_height =
+      dialog->show_status_layer ? ui_metrics_get_system()->status_bar_height : 0;
   const uint16_t available_height = bounds->size.h - status_bar_height;
   const uint16_t spacing = icon ? icon_text_spacing_px : 0;
   const uint16_t content_height = icon_size.h + spacing + text_height;
@@ -144,7 +147,8 @@ static void prv_actionable_dialog_load(Window *window) {
   // the left edge of the action bar. On round displays the action bar overlays the display edge,
   // so center it on the display itself.
 #if !CONFIG_GRAPHICS_DISPLAY_ROUND
-  x = content_x_start + (grect_get_max_x(bounds) - ACTION_BAR_WIDTH - icon_size.w) / 2;
+  x = content_x_start +
+      (grect_get_max_x(bounds) - ui_metrics_get_system()->action_bar_width - icon_size.w) / 2;
 #else
   x = action_bar_layer_centered_origin_x(icon_size.w);
 #endif

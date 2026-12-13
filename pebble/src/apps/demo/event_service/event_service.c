@@ -10,6 +10,7 @@
 #include <pebble/applib/app.h>
 #include <pebble/applib/app_malloc.h>
 #include <pebble/applib/connection_service.h>
+#include <pebble/applib/ui/action_bar_layer.h>
 #include <pebble/graphics/fonts/fonts.h>
 #include <pebble/graphics/ui/ui.h>
 #include <pebble/process_management/app_manager.h>

@@ -11,6 +11,7 @@
 #include <applib/applib_malloc.auto.h>
 #include <pebble/applib/graphics/graphics.h>
 #include <pebble/applib/graphics/gtypes.h>
+#include <pebble/graphics/app.h>
 #include <pebble/graphics/ui/content_indicator_private.h>
 #include <pebble/graphics/ui/scroll_layer.h>
 #include <pebble/applib/ui/window.h>
@@ -28,7 +29,7 @@
 
 PBL_T_STATIC bool prv_scroll_layer_is_paging_enabled(ScrollLayer *scroll_layer) {
   PBL_ASSERTN(scroll_layer);
-  if (process_manager_compiled_with_legacy2_sdk() || !scroll_layer->shadow_sublayer.hidden) {
+  if (graphics_app_is_legacy2() || !scroll_layer->shadow_sublayer.hidden) {
     return false;
   }
   return !scroll_layer->paging.paging_disabled;

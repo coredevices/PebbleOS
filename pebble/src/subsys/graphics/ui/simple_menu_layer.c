@@ -3,8 +3,8 @@
 
 #include <applib/applib_malloc.auto.h>
 #include <pebble/applib/legacy2/ui/menu_layer_legacy2.h>
+#include <pebble/graphics/app.h>
 #include <pebble/graphics/ui/simple_menu_layer.h>
-#include <pebble/process_management/process_manager.h>
 
 static int16_t get_header_height(struct MenuLayer *menu_layer, uint16_t section_index,
                                  void *callback_context) {
@@ -59,7 +59,7 @@ static void select_click(MenuLayer *menu_layer, MenuIndex *cell_index, void *cal
 void simple_menu_layer_init(SimpleMenuLayer *simple_menu, const GRect *frame, Window *window,
                             const SimpleMenuSection *sections, int num_sections,
                             void *callback_context) {
-  if (process_manager_compiled_with_legacy2_sdk()) {
+  if (graphics_app_is_legacy2()) {
     menu_layer_legacy2_init(&simple_menu->menu, frame);
   } else {
     menu_layer_init(&simple_menu->menu, frame);

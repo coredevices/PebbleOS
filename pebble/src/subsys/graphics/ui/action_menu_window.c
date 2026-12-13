@@ -7,6 +7,7 @@
 #include <pebble/graphics/display.h>
 #include <pebble/graphics/ui/action_menu_window.h>
 #include <pebble/graphics/ui/action_menu_window_private.h>
+#include <pebble/graphics/ui/metrics.h>
 #include <pebble/graphics/ui/status_bar_layer.h>
 #include <pebble/graphics/ui/window.h>
 #include <pebble/graphics/ui/window_stack.h>
@@ -140,9 +141,9 @@ static void prv_next_level_anim_stopped(Animation *anim, bool finished, void *co
 static GEdgeInsets prv_action_menu_insets(Window *window) {
   const int crumbs_width = crumbs_layer_width();
   return (GEdgeInsets){
-    .top = GRAPHICS_IF_RECT_ELSE(0, STATUS_BAR_LAYER_HEIGHT),
+    .top = GRAPHICS_IF_RECT_ELSE(0, ui_metrics_get_system()->status_bar_height),
     .right = GRAPHICS_IF_RECT_ELSE(0, crumbs_width),
-    .bottom = GRAPHICS_IF_RECT_ELSE(0, STATUS_BAR_LAYER_HEIGHT),
+    .bottom = GRAPHICS_IF_RECT_ELSE(0, ui_metrics_get_system()->status_bar_height),
     .left = crumbs_width,
   };
 }

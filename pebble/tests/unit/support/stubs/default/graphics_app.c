@@ -1,0 +1,12 @@
+/* SPDX-FileCopyrightText: 2026 Core Devices LLC */
+/* SPDX-License-Identifier: Apache-2.0 */
+
+#include <stdbool.h>
+
+#include <pbl/kernel/compiler.h>
+
+bool process_manager_compiled_with_legacy2_sdk(void);
+
+PBL_WEAK bool graphics_app_is_legacy2(void) {
+  return process_manager_compiled_with_legacy2_sdk();
+}

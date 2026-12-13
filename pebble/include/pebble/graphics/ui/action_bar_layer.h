@@ -2,7 +2,6 @@
 /* SPDX-License-Identifier: Apache-2.0 */
 
 #pragma once
-#include <pebble/applib/platform.h>
 #include <pebble/graphics/ui/click.h>
 #include <pebble/graphics/ui/layer.h>
 
@@ -97,14 +96,6 @@
 //! }
 //! \endcode
 //!     @{
-
-//! The width of the action bar in pixels, for all platforms.
-#define _ACTION_BAR_WIDTH(plat)                                                         \
-  PBL_PLATFORM_SWITCH(plat, /*aplite*/ 30, /*basalt*/ 30, /*chalk*/ 40, /*diorite*/ 30, \
-                      /*emery*/ 34, /*flint*/ 30, /*gabbro*/ 40)
-
-//! The width of the action bar in pixels.
-#define ACTION_BAR_WIDTH _ACTION_BAR_WIDTH(PBL_PLATFORM_TYPE_CURRENT)
 
 //! The maximum number of action bar items.
 #define NUM_ACTION_BAR_ITEMS 3

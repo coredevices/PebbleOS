@@ -4,6 +4,7 @@
 #include <pbl/kernel/malloc.h>
 #include <pbl/kernel/time.h>
 
+#include <pebble/applib/ui/status_bar_layer.h>
 #include <pebble/apps/system/timeline/pin_window.h>
 #include <pebble/graphics/ui/action_button.h>
 #include <pebble/graphics/ui/app_window_stack.h>

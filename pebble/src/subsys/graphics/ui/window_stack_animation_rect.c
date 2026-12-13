@@ -4,6 +4,7 @@
 #include "window_stack_animation_rect.h"
 
 #include <pebble/applib/legacy2/ui/property_animation_legacy2.h>
+#include <pebble/graphics/app.h>
 #include <pebble/graphics/draw/graphics_private.h>
 #include <pebble/graphics/ui/window_private.h>
 #include <pebble/graphics/ui/window_stack.h>
@@ -84,7 +85,7 @@ static Animation *prv_window_transition_move(WindowTransitioningContext *ctx,
   Animation *animation = property_animation_get_animation(prop_animation);
   animation_set_handlers(animation, (AnimationHandlers){}, ctx);
 
-  if (!process_manager_compiled_with_legacy2_sdk()) {
+  if (!graphics_app_is_legacy2()) {
     animation_set_custom_interpolation(animation, interpolate_moook);
     animation_set_duration(animation, interpolate_moook_duration());
   }

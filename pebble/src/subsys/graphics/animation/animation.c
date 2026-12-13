@@ -21,6 +21,7 @@
 #include <pebble/graphics/animation/animation_private.h>
 #include <pebble/graphics/animation/animation_timing.h>
 #include <pebble/graphics/animation/property_animation_private.h>
+#include <pebble/graphics/app.h>
 #include <pebble/process_state/app_state/app_state.h>
 #include <pebble/services/animation_service.h>
 
@@ -1043,7 +1044,7 @@ void animation_private_state_init(AnimationState *state) {
 
   // If this a legacy 2.0 application, instantiate the 2.0 legacy animation support
 #ifdef CONFIG_APP_INSTALL
-  if (process_manager_compiled_with_legacy2_sdk()) {
+  if (graphics_app_is_legacy2()) {
     animation_legacy2_private_init_scheduler((AnimationLegacy2Scheduler *)state);
     return;
   }
@@ -1071,7 +1072,7 @@ void animation_private_state_init(AnimationState *state) {
 
 // -------------------------------------------------------------------------------------------
 void animation_private_state_deinit(AnimationState *state) {
-  if (!process_manager_compiled_with_legacy2_sdk()) {
+  if (!graphics_app_is_legacy2()) {
     applib_free(state->aux);
   }
 }

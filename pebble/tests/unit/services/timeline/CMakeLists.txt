@@ -90,6 +90,7 @@ pebble_unit_test(test_timeline_layouts
     pebble/src/subsys/graphics/ui/menu_text_scroll.c
     pebble/src/subsys/graphics/ui/shadows.c
     pebble/src/subsys/graphics/ui/status_bar_layer.c
+    pebble/src/applib/ui/ui_metrics.c
     pebble/src/subsys/graphics/ui/window.c
     pebble/src/apps/system/timeline/text_node.c
     subsys/logging/hexdump.c

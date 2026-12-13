@@ -14,6 +14,7 @@
 #include <applib/applib_malloc.auto.h>
 #include <pebble/applib/graphics/graphics.h>
 #include <pebble/applib/legacy2/ui/menu_layer_legacy2.h>
+#include <pebble/graphics/app.h>
 #include <pebble/graphics/ui/click.h>
 #include <pebble/graphics/ui/menu_layer.h>
 #include <pebble/graphics/ui/menu_layer_private.h>
@@ -85,7 +86,7 @@ static void prv_scrollbar_hide_timer_cb(void *data) {
 //! Shows the scrollbar overlay and (re)arms the timer that hides it again. Called only from the
 //! touch scrolling paths: button scrolling steps the selection and doesn't need the position cue.
 static void prv_scrollbar_kick(MenuLayer *menu_layer) {
-  if (menu_layer->scrollbar_hidden || process_manager_compiled_with_legacy2_sdk()) {
+  if (menu_layer->scrollbar_hidden || graphics_app_is_legacy2()) {
     return;
   }
   const int16_t frame_h = menu_layer->scroll_layer.layer.frame.size.h;
@@ -271,7 +272,7 @@ static void prv_menu_select_click_handler(ClickRecognizerRef recognizer, void *c
   // click. We do this to make a transition animation have a consistent position to animate from.
   // Note that animation_set_elapsed isn't supported on 2.x animations. Just skip this step, as
   // no 2.x transitions interact directly with menu layer state.
-  if (!process_manager_compiled_with_legacy2_sdk() && menu_layer->scroll_layer.animation) {
+  if (!graphics_app_is_legacy2() && menu_layer->scroll_layer.animation) {
     Animation *scroll_layer_animation =
         property_animation_get_animation(menu_layer->scroll_layer.animation);
     animation_set_elapsed(scroll_layer_animation,
@@ -496,7 +497,7 @@ static inline int16_t prv_menu_layer_get_separator_height(MenuLayer *menu_layer,
   if (menu_layer->callbacks.get_separator_height) {
     return menu_layer->callbacks.get_separator_height(menu_layer, cell_index,
                                                       menu_layer->callback_context);
-  } else if (process_manager_compiled_with_legacy2_sdk()) {
+  } else if (graphics_app_is_legacy2()) {
     return MENU_CELL_LEGACY2_BASIC_SEPARATOR_HEIGHT;
   } else {
     return MENU_CELL_BASIC_SEPARATOR_HEIGHT;
@@ -564,7 +565,7 @@ static inline void prv_menu_layer_draw_separator(MenuLayer *menu_layer, Layer *c
 
 static void prv_prepare_row(GContext *ctx, MenuLayer *menu_layer, Layer *cell_layer,
                             bool highlight) {
-  if (!process_manager_compiled_with_legacy2_sdk()) {
+  if (!graphics_app_is_legacy2()) {
     GColor *colors = (highlight) ? menu_layer->highlight_colors : menu_layer->normal_colors;
     ctx->draw_state.fill_color = colors[MenuLayerColorBackground];
     ctx->draw_state.text_color = colors[MenuLayerColorForeground];
@@ -892,7 +893,7 @@ void menu_layer_update_proc(Layer *scroll_content_layer, GContext *ctx) {
   const int16_t content_top_y = -scroll_layer_get_content_offset(&menu_layer->scroll_layer).y;
   const int16_t content_bottom_y = content_top_y + frame_size.h;
 
-  if (!process_manager_compiled_with_legacy2_sdk()) {
+  if (!graphics_app_is_legacy2()) {
     prv_draw_background(menu_layer, ctx, &menu_layer->scroll_layer.layer, false);
   }
 
@@ -1266,7 +1267,7 @@ static void prv_menu_layer_update_selection_highlight(MenuLayer *menu_layer, boo
   if (change_ongoing_animation && animation_is_scheduled(scroll_animation)) {
     animation_unschedule(scroll_animation);
   }
-  if (change_ongoing_animation && animated && !process_manager_compiled_with_legacy2_sdk()) {
+  if (change_ongoing_animation && animated && !graphics_app_is_legacy2()) {
     prv_setup_selection_animation(menu_layer, up);
   } else {
     if (change_ongoing_animation) {
@@ -1883,7 +1884,7 @@ static void prv_menu_update_overscroll_stretch(MenuLayer *menu_layer) {
   };
   bool stretched = false;
   if (!menu_layer->center_focused && !menu_layer->selection_animation_disabled &&
-      !process_manager_compiled_with_legacy2_sdk()) {
+      !graphics_app_is_legacy2()) {
     const int16_t frame_h = menu_layer->scroll_layer.layer.frame.size.h;
     const int16_t content_h = scroll_layer_get_content_size(&menu_layer->scroll_layer).h;
     const int16_t min_y = PBL_MIN((int16_t)(frame_h - content_h), (int16_t)0);
@@ -2735,7 +2736,7 @@ const TouchNavWidgetOps *menu_layer_touch_get_default_ops(void) {
 
 static void prv_menu_touch_nav_register(MenuLayer *menu_layer) {
   // The legacy-2.x MenuLayer path is not a Tier-1 widget; it falls back to the Tier-2 bridge.
-  if (process_manager_compiled_with_legacy2_sdk()) {
+  if (graphics_app_is_legacy2()) {
     return;
   }
   TouchNavState *state = touch_nav_get_current_state();

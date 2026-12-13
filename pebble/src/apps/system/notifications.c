@@ -19,6 +19,7 @@
 #include <pebble/applib/app_malloc.h>
 #include <pebble/applib/graphics/gdraw_command_image.h>
 #include <pebble/applib/preferred_content_size.h>
+#include <pebble/applib/ui/status_bar_layer.h>
 #include <pebble/apps/system/notifications_history.h>
 #include <pebble/graphics/draw/gdraw_command_list.h>
 #include <pebble/graphics/fonts/fonts.h>

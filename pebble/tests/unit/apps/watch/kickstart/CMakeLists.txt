@@ -15,6 +15,7 @@ pebble_unit_test(test_kickstart
     pebble/src/subsys/graphics/draw/gtransform.c
     pebble/src/subsys/graphics/text/text_resources.c
     pebble/src/subsys/graphics/ui/status_bar_layer.c
+    pebble/src/applib/ui/ui_metrics.c
     pebble/src/subsys/graphics/ui/layer.c
     subsys/logging/hexdump.c
     pebble/tests/unit/support/fakes/fake_applib_resource.c
