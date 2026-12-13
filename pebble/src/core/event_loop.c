@@ -490,7 +490,10 @@ static PBL_NOINLINE void prv_minimal_event_handler(PebbleEvent *e) {
 
 static PBL_NOINLINE void prv_handle_app_fetch_request_event(PebbleEvent *e) {
   AppInstallEntry entry;
-  PBL_ASSERTN(app_install_get_entry_for_install_id(e->app_fetch_request.id, &entry));
+  if (!app_install_get_entry_for_install_id(e->app_fetch_request.id, &entry)) {
+    PBL_LOG_WRN("App %" PRId32 " to fetch is no longer installed", e->app_fetch_request.id);
+    return;
+  }
   bool has_worker = app_install_entry_has_worker(&entry);
   app_fetch_binaries(&entry.uuid, e->app_fetch_request.id, has_worker);
 }
