@@ -480,11 +480,11 @@ void arch_start(void) {
   }
 }
 
-void arch_idle(pbl_tick_t max_ticks) {
+void arch_idle(void) {
   // PRIMASK: an interrupt still wakes the CPU up, but only runs once the tick is back.
   arm_irq_disable();
   if (sched_idle_confirm()) {
-    idle_enter(max_ticks);
+    idle_enter(timeout_ticks_until_next());
   }
   arm_irq_enable();
 }

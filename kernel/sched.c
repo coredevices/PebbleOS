@@ -287,9 +287,8 @@ static void prv_idle_entry(void *arg) {
     if (s_ready_head[PBL_PRIO_IDLE]->backend.next) {
       sched_yield_current();
     }
-    pbl_tick_t idle_ticks = timeout_ticks_until_next();
     arch_irq_unlock(key);
-    arch_idle(idle_ticks);
+    arch_idle();
   }
 }
 
