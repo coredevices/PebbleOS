@@ -96,7 +96,10 @@ void factory_reset(bool should_shutdown) {
   // writes from the App task that would otherwise survive into a freshly-erased region.
   pbl_fs_format("/");
 #else
-  pbl_flash_partition_erase(PART_FILESYSTEM, 0U, PART_FILESYSTEM_SIZE);
+  int ret = pbl_flash_partition_erase(PART_FILESYSTEM, 0U, PART_FILESYSTEM_SIZE);
+  if (ret != 0) {
+    PBL_LOG_ERR("Filesystem erase failed (%d)", ret);
+  }
 #endif
 
   prv_factory_reset_post(should_shutdown);
