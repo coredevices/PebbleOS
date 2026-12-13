@@ -26,7 +26,9 @@ static struct pbl_settings_file *prv_lock_and_get_store(void) {
 }
 
 static void prv_unlock(struct pbl_settings_file **store) {
-  persist_service_unlock_store(*store);
+  if (*store != nullptr) {
+    persist_service_unlock_store(*store);
+  }
 }
 
 #define LOCK_AND_GET_STORE(name) \
@@ -38,11 +40,17 @@ PBL_SYSCALL(size_t, persist_get_max_size) {
 
 PBL_SYSCALL(bool, persist_exists, (VAL, const uint32_t, key)) {
   LOCK_AND_GET_STORE(store);
+  if (store == nullptr) {
+    return false;
+  }
   return pbl_settings_exists(store, &key, sizeof(key));
 }
 
 PBL_SYSCALL(int, persist_get_size, (VAL, const uint32_t, key)) {
   LOCK_AND_GET_STORE(store);
+  if (store == nullptr) {
+    return E_INTERNAL;
+  }
   int result = pbl_settings_get_len(store, &key, sizeof(key));
   return result ?: E_DOES_NOT_EXIST;
 }
@@ -50,6 +58,9 @@ PBL_SYSCALL(int, persist_get_size, (VAL, const uint32_t, key)) {
 PBL_SYSCALL(bool, persist_read_bool, (VAL, const uint32_t, key)) {
   bool value = false;
   LOCK_AND_GET_STORE(store);
+  if (store == nullptr) {
+    return value;
+  }
   pbl_settings_get(store, &key, sizeof(key), &value, sizeof(value));
   return value;
 }
@@ -57,6 +68,9 @@ PBL_SYSCALL(bool, persist_read_bool, (VAL, const uint32_t, key)) {
 PBL_SYSCALL(int32_t, persist_read_int, (VAL, const uint32_t, key)) {
   int32_t value = 0;
   LOCK_AND_GET_STORE(store);
+  if (store == nullptr) {
+    return value;
+  }
   pbl_settings_get(store, &key, sizeof(key), &value, sizeof(value));
   return value;
 }
@@ -64,6 +78,9 @@ PBL_SYSCALL(int32_t, persist_read_int, (VAL, const uint32_t, key)) {
 PBL_SYSCALL(int, persist_read_data, (VAL, const uint32_t, key),
             (OUT_BUF, void *, buffer, buffer_size), (VAL, const size_t, buffer_size)) {
   LOCK_AND_GET_STORE(store);
+  if (store == nullptr) {
+    return E_INTERNAL;
+  }
   const int len = pbl_settings_get_len(store, &key, sizeof(key));
   if (len == 0) {
     return E_DOES_NOT_EXIST;
@@ -99,6 +116,9 @@ int persist_read_string__deprecated(const uint32_t key, const size_t buffer_size
 
 PBL_SYSCALL(status_t, persist_write_bool, (VAL, const uint32_t, key), (VAL, const bool, value)) {
   LOCK_AND_GET_STORE(store);
+  if (store == nullptr) {
+    return E_INTERNAL;
+  }
   status_t result =
       status_from_errno(pbl_settings_set(store, &key, sizeof(key), &value, sizeof(value)));
   return (result >= 0) ? (status_t)sizeof(value) : result;
@@ -106,6 +126,9 @@ PBL_SYSCALL(status_t, persist_write_bool, (VAL, const uint32_t, key), (VAL, cons
 
 PBL_SYSCALL(status_t, persist_write_int, (VAL, const uint32_t, key), (VAL, const int32_t, value)) {
   LOCK_AND_GET_STORE(store);
+  if (store == nullptr) {
+    return E_INTERNAL;
+  }
   status_t result =
       status_from_errno(pbl_settings_set(store, &key, sizeof(key), &value, sizeof(value)));
   return (result >= 0) ? (status_t)sizeof(value) : result;
@@ -115,6 +138,9 @@ PBL_SYSCALL(int, persist_write_data, (VAL, const uint32_t, key),
             (IN_BUF, const void *, buffer, buffer_size), (VAL, const size_t, buffer_size)) {
   const size_t restricted_size = PBL_MIN(buffer_size, PERSIST_DATA_MAX_LENGTH);
   LOCK_AND_GET_STORE(store);
+  if (store == nullptr) {
+    return E_INTERNAL;
+  }
   int result =
       status_from_errno(pbl_settings_set(store, &key, sizeof(key), buffer, restricted_size));
   return (result >= 0) ? (int)restricted_size : result;
@@ -133,6 +159,9 @@ PBL_SYSCALL(int, persist_write_string, (VAL, const uint32_t, key), (STR, const c
 
 PBL_SYSCALL(status_t, persist_delete, (VAL, const uint32_t, key)) {
   LOCK_AND_GET_STORE(store);
+  if (store == nullptr) {
+    return E_INTERNAL;
+  }
   status_t result;
   if (pbl_settings_exists(store, &key, sizeof(key))) {
     result = status_from_errno(pbl_settings_delete(store, &key, sizeof(key)));

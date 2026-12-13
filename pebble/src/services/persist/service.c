@@ -204,8 +204,13 @@ struct pbl_settings_file *persist_service_lock_and_get_store(const Uuid *uuid) {
   if (!store->file_open) {
     char filename[PERSIST_FILE_NAME_MAX_LENGTH];
     prv_get_file_name(filename, sizeof(filename), uuid);
-    PBL_ASSERTN(pbl_settings_open_growable(&store->file, filename, PERSIST_STORAGE_MAX_SPACE,
-                                           PERSIST_STORAGE_INITIAL_ALLOC) == 0);
+    int ret = pbl_settings_open_growable(&store->file, filename, PERSIST_STORAGE_MAX_SPACE,
+                                         PERSIST_STORAGE_INITIAL_ALLOC);
+    if (ret < 0) {
+      PBL_LOG_ERR("Could not open the persist file (%d)", ret);
+      prv_unlock();
+      return nullptr;
+    }
     store->file_open = true;
   }
   return &store->file;

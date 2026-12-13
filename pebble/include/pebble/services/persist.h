@@ -22,6 +22,9 @@
  *
  * @code{.c}
  * struct pbl_settings_file *file = persist_service_lock_and_get_store(&app_uuid);
+ * if (file == NULL) {
+ *   return -EIO;
+ * }
  * int rv = pbl_settings_set(file, &key, sizeof(key), &value, sizeof(value));
  * persist_service_unlock_store(file);
  * @endcode
@@ -52,7 +55,7 @@ size_t persist_service_get_max_size(void);
  * persist_service_client_open(). The lock is held until persist_service_unlock_store().
  *
  * @param uuid App UUID.
- * @return Store of the app.
+ * @return Store of the app, or NULL if its file cannot be opened; the lock is then not held.
  */
 struct pbl_settings_file *persist_service_lock_and_get_store(const Uuid *uuid);
 
