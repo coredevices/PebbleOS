@@ -141,6 +141,26 @@ static BlobDBToken prv_try_read_token(const uint8_t *data, uint32_t length) {
   return *(BlobDBToken *)data;
 }
 
+//! Read the key and the value that end a message. Returns false if they don't fill it exactly.
+static bool prv_read_key_value(const uint8_t *iter, const uint8_t *end, const uint8_t **key_bytes,
+                               uint8_t *key_size, const uint8_t **value_bytes,
+                               uint16_t *value_size) {
+  *key_bytes = nullptr;
+  iter = prv_read_key_size(iter, end, key_size);
+  iter = prv_read_ptr(iter, end, key_bytes, *key_size);
+
+  // Not enough data left for a value size and data
+  if (!iter || (iter > (end - VALUE_DATA_LENGTH))) {
+    return false;
+  }
+
+  *value_bytes = nullptr;
+  iter = prv_read_value_size(iter, end, value_size);
+  iter = prv_read_ptr(iter, end, value_bytes, *value_size);
+
+  return iter && (iter == end);
+}
+
 static void prv_handle_database_insert(struct pbl_pp_session *session, const uint8_t *data,
                                        uint32_t length) {
   if (length < MIN_INSERT_LENGTH) {
@@ -155,26 +175,11 @@ static void prv_handle_database_insert(struct pbl_pp_session *session, const uin
   // Read token and db_id
   iter = endpoint_private_read_token_db_id(iter, &token, &db_id);
 
-  // read key length and key bytes ptr
   uint8_t key_size;
-  const uint8_t *key_bytes = nullptr;
-  iter = prv_read_key_size(iter, data + length, &key_size);
-  iter = prv_read_ptr(iter, data + length, &key_bytes, key_size);
-
-  // If read past end or there is not enough data left in buffer for a value size and data to exist
-  if (!iter || (iter > (data + length - VALUE_DATA_LENGTH))) {
-    prv_send_response(session, token, BLOB_DB_INVALID_DATA);
-    return;
-  }
-
-  // read value length and value bytes ptr
+  const uint8_t *key_bytes;
   uint16_t value_size;
-  const uint8_t *value_bytes = nullptr;
-  iter = prv_read_value_size(iter, data + length, &value_size);
-  iter = prv_read_ptr(iter, data + length, &value_bytes, value_size);
-
-  // If we read too many bytes or didn't read all the bytes (2nd test)
-  if (!iter || (iter != (data + length))) {
+  const uint8_t *value_bytes;
+  if (!prv_read_key_value(iter, data + length, &key_bytes, &key_size, &value_bytes, &value_size)) {
     prv_send_response(session, token, BLOB_DB_INVALID_DATA);
     return;
   }
@@ -202,26 +207,11 @@ static void prv_handle_database_insert_with_timestamp(struct pbl_pp_session *ses
   uint32_t timestamp = *(uint32_t *)iter;
   iter += sizeof(uint32_t);
 
-  // read key length and key bytes ptr
   uint8_t key_size;
-  const uint8_t *key_bytes = nullptr;
-  iter = prv_read_key_size(iter, data + length, &key_size);
-  iter = prv_read_ptr(iter, data + length, &key_bytes, key_size);
-
-  // If read past end or there is not enough data left in buffer for a value size and data to exist
-  if (!iter || (iter > (data + length - VALUE_DATA_LENGTH))) {
-    prv_send_response(session, token, BLOB_DB_INVALID_DATA);
-    return;
-  }
-
-  // read value length and value bytes ptr
+  const uint8_t *key_bytes;
   uint16_t value_size;
-  const uint8_t *value_bytes = nullptr;
-  iter = prv_read_value_size(iter, data + length, &value_size);
-  iter = prv_read_ptr(iter, data + length, &value_bytes, value_size);
-
-  // If we read too many bytes or didn't read all the bytes (2nd test)
-  if (!iter || (iter != (data + length))) {
+  const uint8_t *value_bytes;
+  if (!prv_read_key_value(iter, data + length, &key_bytes, &key_size, &value_bytes, &value_size)) {
     prv_send_response(session, token, BLOB_DB_INVALID_DATA);
     return;
   }
