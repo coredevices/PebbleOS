@@ -30,8 +30,13 @@ bool firmware_storage_check_valid_firmware_description(
   PBL_LOG_DBG("CRCing recovery...");
 
   start_address += sizeof(FirmwareDescription);
-  const uint32_t calculated_crc =
-      pbl_flash_crc32(FLASH, start_address, firmware_description->firmware_length);
+  uint32_t calculated_crc;
+  int ret =
+      pbl_flash_crc32(FLASH, start_address, firmware_description->firmware_length, &calculated_crc);
+  if (ret != 0) {
+    PBL_LOG_ERR("Firmware CRC failed (%d)", ret);
+    return false;
+  }
 
   PBL_LOG_DBG("CRCing recovery... done");
 
@@ -57,8 +62,12 @@ bool firmware_storage_check_valid_firmware_header(uint32_t address, const Firmwa
   // Log around this operation, as it can take some time (hundreds of ms)
   PBL_LOG_DBG("CRCing recovery...");
 
-  const uint32_t calculated_crc =
-      pbl_flash_crc32(FLASH, address + header->fw_start, header->fw_length);
+  uint32_t calculated_crc;
+  int ret = pbl_flash_crc32(FLASH, address + header->fw_start, header->fw_length, &calculated_crc);
+  if (ret != 0) {
+    PBL_LOG_ERR("Firmware CRC failed (%d)", ret);
+    return false;
+  }
 
   PBL_LOG_DBG("CRCing recovery... done");
 

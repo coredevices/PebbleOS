@@ -95,7 +95,10 @@ bool pb_storage_raw_get_status(PutBytesObjectType obj_type, PbInstallStatus *sta
 
         // TODO: We are perpetuating the defective crc here. Maybe this is as good an excuse as any
         // for the mobile apps to implement flash_crc32
-        uint32_t crc = pbl_flash_crc32_legacy(FLASH, stop_read_address, bytes_written);
+        uint32_t crc;
+        if (pbl_flash_crc32_legacy(FLASH, stop_read_address, bytes_written, &crc) != 0) {
+          goto cleanup;
+        }
 
         *status = (PbInstallStatus){.num_bytes_written = bytes_written, .crc_of_bytes = crc};
 
@@ -158,12 +161,10 @@ int pb_storage_raw_calculate_crc(PutBytesStorage *storage, PutBytesCrcType crc_t
   const unsigned int start_address = layout->start_address + layout->start_offset;
   const unsigned int length = storage->current_offset - layout->start_offset;
   if (crc_type == PutBytesCrcType_Legacy) {
-    *crc = pbl_flash_crc32_legacy(FLASH, start_address, length);
-  } else {
-    *crc = pbl_flash_crc32(FLASH, start_address, length);
+    return pbl_flash_crc32_legacy(FLASH, start_address, length, crc);
   }
 
-  return 0;
+  return pbl_flash_crc32(FLASH, start_address, length, crc);
 }
 
 void pb_storage_raw_deinit(PutBytesStorage *storage, bool is_success) {

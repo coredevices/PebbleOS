@@ -87,7 +87,16 @@ static uint32_t resource_storage_system_bank_metadata_size(ResourceStoreEntry *e
 static uint32_t resource_storage_system_bank_get_crc(ResourceStoreEntry *entry, uint32_t num_bytes,
                                                      uint32_t entry_offset) {
   uint32_t start_offset = resource_store_get_metadata_size(entry) + entry_offset;
-  return pbl_flash_crc32_legacy(FLASH, BANK.begin + start_offset, num_bytes);
+  uint32_t crc;
+  int ret;
+
+  ret = pbl_flash_crc32_legacy(FLASH, BANK.begin + start_offset, num_bytes, &crc);
+  if (ret != 0) {
+    PBL_LOG_ERR("Resource CRC failed (%d)", ret);
+    return 0xFFFFFFFF;
+  }
+
+  return crc;
 }
 
 static uint32_t resource_storage_system_bank_read(ResourceStoreEntry *entry, uint32_t offset,
