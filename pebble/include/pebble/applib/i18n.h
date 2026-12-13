@@ -21,13 +21,5 @@
 //! And thus, two calls to i18n_get_system_locale may return different values.
 const char *app_get_system_locale(void);
 
-//! @internal
-//! Get a translated version of a astring in a given locale
-//! @param locale the ISO locale to translate to
-//! @param string the english string to translate
-//! @param buffer the buffer to copy the translation to
-//! @param length the length of the buffer
-void app_i18n_get(const char *locale, const char *string, char *buffer, size_t length);
-
 //!   @} // end addtogroup Internationalization
 //! @} // end addtogroup Foundation

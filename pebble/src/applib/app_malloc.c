@@ -74,9 +74,3 @@ void *app_calloc_check(size_t count, size_t size) {
   }
   return mem;
 }
-
-char *app_strdup(const char *s) {
-  uintptr_t saved_lr = (uintptr_t)PBL_RETURN_ADDRESS(0);
-
-  return pbl_heap_strdup(app_state_get_heap(), s, saved_lr);
-}
