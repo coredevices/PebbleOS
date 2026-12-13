@@ -210,10 +210,6 @@ int16_t *voice_speex_get_frame_buffer(void) {
   return s_encoder.initialized ? (int16_t *)s_encoder.frame_buffer : nullptr;
 }
 
-size_t voice_speex_get_frame_buffer_size(void) {
-  return s_encoder.initialized ? s_encoder.frame_buffer_size : 0;
-}
-
 int voice_speex_encode_frame(int16_t *samples, uint8_t *encoded_data, size_t max_encoded_size) {
   if (!s_encoder.initialized) {
     PBL_LOG_ERR("encode_frame called but Speex not initialized");
