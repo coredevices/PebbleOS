@@ -34,6 +34,7 @@
 #include <pbl/util/units.h>
 
 #include <pebble/applib/app_malloc.h>
+#include <pebble/applib/event_service_client.h>
 #include <pebble/services/timeline/timeline.h> // UUID_WEATHER_DATA_SOURCE
 
 #define WX_MAX_DAYS 7

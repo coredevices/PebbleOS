@@ -7,6 +7,7 @@
 #include <pebble/applib/graphics/context.h>
 #include <pebble/applib/graphics/framebuffer.h>
 #include <pebble/graphics/draw/private.h>
+#include <pebble/graphics/ui/window_stack_animation.h>
 #include <pebble/services/compositor/compositor_transitions.h>
 #include <pebble/services/compositor/default/compositor_port_hole_transitions.h>
 #include <resource/resource_ids.auto.h>
@@ -17,16 +18,6 @@ typedef struct {
 } CompositorPortHoleTransitionData;
 
 static CompositorPortHoleTransitionData s_data;
-
-void compositor_port_hole_transition_draw_outer_ring(GContext *ctx, int16_t thickness,
-                                                     GColor ring_color) {
-  const uint16_t overdraw = 2;
-  const GRect frame =
-      (GRect){.origin = GPointZero, .size = graphics_context_get_framebuffer_size(ctx)};
-  graphics_context_set_fill_color(ctx, ring_color);
-  graphics_fill_radial(ctx, grect_inset(frame, GEdgeInsets(-overdraw)), GOvalScaleModeFitCircle,
-                       thickness + overdraw, 0, TRIG_MAX_ANGLE);
-}
 
 // piecewise interpolator between 0 and to for the first half of ANIMATION_NORMALIZED_MAX
 // and between -to and 0 for the second half
@@ -79,7 +70,7 @@ static void prv_port_hole_transition_animation_update(GContext *ctx, Animation *
     }
   }
 
-  compositor_port_hole_transition_draw_outer_ring(ctx, PBL_ABS(current_offset_px), GColorBlack);
+  window_transition_draw_outer_ring(ctx, PBL_ABS(current_offset_px), GColorBlack);
   s_data.animation_offset_px = current_offset_px;
 }
 

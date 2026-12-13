@@ -73,6 +73,8 @@
 #include <errno.h>
 
 #include <pbl/shell/shell.h>
+
+#include <pebble/process_management/process_manager.h>
 #endif
 
 #define RETURN_CRASH_TIMEOUT_TICKS (60 * PBL_TICK_HZ)

@@ -15,6 +15,7 @@
 
 #include <pebble/applib/app.h>
 #include <pebble/applib/app_malloc.h>
+#include <pebble/applib/event_service_client.h>
 #include <pebble/applib/voice/transcription_dialog.h>
 #include <pebble/applib/voice/voice_window.h>
 #include <pebble/apps/system/reminders/reminder_prefs.h>

@@ -4,9 +4,9 @@
 #pragma once
 
 #include "gesture_event.h"
-#include "touch_event.h"
 
 #include <pebble/core/pebble_tasks.h>
+#include <pebble/graphics/ui/touch_event.h>
 
 /**
  * @defgroup services_touch Touch

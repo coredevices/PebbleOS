@@ -15,6 +15,7 @@
 #include <pebble/graphics/ui/menu_layer.h>
 #include <pebble/process_management/app_manager.h>
 #include <pebble/process_management/app_menu_data_source.h>
+#include <pebble/process_management/process_manager.h>
 #include <pebble/services/process_management/app_order_storage.h>
 #include <pebble/syscall/syscall.h>
 #include <resource/resource_ids.auto.h>

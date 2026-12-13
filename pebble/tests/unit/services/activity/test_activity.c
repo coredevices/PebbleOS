@@ -18,6 +18,7 @@
 #include <pbl_test.h>
 #include <pebble/applib/accel_service.h>
 #include <pebble/applib/data_logging.h>
+#include <pebble/applib/event_service_client.h>
 #include <pebble/applib/health_service.h>
 #include <pebble/applib/health_service_private.h>
 #include <pebble/core/events.h>

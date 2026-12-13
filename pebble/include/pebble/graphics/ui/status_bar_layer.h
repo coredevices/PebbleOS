@@ -2,10 +2,10 @@
 /* SPDX-License-Identifier: Apache-2.0 */
 
 #pragma once
-#include <pebble/applib/event_service_client.h>
 #include <pebble/graphics/animation/animation.h>
 #include <pebble/graphics/draw/gtypes.h>
 #include <pebble/graphics/timer.h>
+#include <pebble/graphics/ui/clock.h>
 #include <pebble/graphics/ui/layer.h>
 
 //! @file status_bar_layer.h
@@ -96,8 +96,8 @@ void status_bar_layer_render(GContext *ctx, const GRect *bounds, StatusBarLayerC
 typedef struct StatusBarLayer {
   Layer layer;
   StatusBarLayerConfig config;
-  GraphicsTimer *title_timer_id; // timer id for title revert
-  EventServiceInfo tick_event;   // Event service to update the time
+  GraphicsTimer *title_timer_id;   // timer id for title revert
+  GraphicsClockSubscription clock; // Updates the time
   union {
     int previous_min_of_day;          // clock modes
     struct StatusBarMarquee *marquee; // title modes

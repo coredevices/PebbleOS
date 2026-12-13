@@ -13,31 +13,28 @@
 
 #include <applib/applib_malloc.auto.h>
 #include <pebble/applib/legacy2/ui/menu_layer_legacy2.h>
+#include <pebble/graphics/animation/timing.h>
 #include <pebble/graphics/app.h>
 #include <pebble/graphics/draw/graphics.h>
 #include <pebble/graphics/timer.h>
 #include <pebble/graphics/ui/click.h>
+#include <pebble/graphics/ui/input.h>
 #include <pebble/graphics/ui/menu_layer.h>
 #include <pebble/graphics/ui/menu_layer_private.h>
-#include <pebble/applib/ui/vibes_private.h>
 #include <pebble/graphics/ui/theme.h>
 #include <pebble/graphics/ui/window.h>
-#include <pebble/graphics/animation/timing.h>
 #include <pebble/graphics/ui/window_manager.h>
-#include <pebble/process_management/process_manager.h>
-#include <pebble/shell/prefs_syscalls.h>
 
 #ifdef CONFIG_TOUCH
 #include "scroll_layer.h"
 
 #include <pbl/kernel/time.h>
 
-#include <pebble/graphics/ui/recognizer/pan.h>
 #include <pebble/graphics/ui/recognizer/manager.h>
+#include <pebble/graphics/ui/recognizer/pan.h>
 #include <pebble/graphics/ui/recognizer/swipe.h>
 #include <pebble/graphics/ui/recognizer/tap.h>
 #include <pebble/graphics/ui/recognizer/touch_nav.h>
-#include <pebble/syscall/syscall.h>
 
 static void prv_menu_touch_nav_register(MenuLayer *menu_layer);
 static void prv_menu_touch_nav_deregister(MenuLayer *menu_layer);
@@ -313,10 +310,6 @@ static bool prv_menu_index_is_last_index(MenuLayer *menu_layer, const MenuIndex 
   return menu_index_compare(index, &last_index) == 0;
 }
 
-static void prv_vibe_pulse(void) {
-  vibes_play_effect(VibeEffect_Thud);
-}
-
 //! Handle the menu scroll wrap around
 //! @param menu_layer reference to the current MenuLayer
 //! @param recognizer reference to the ClickRecognizer struct
@@ -366,7 +359,7 @@ static bool prv_menu_scroll_handle_wrap_around(MenuLayer *menu_layer, ClickRecog
   const bool animated = true;
   menu_layer_set_selected_index(menu_layer, *wraparound_dest_index, MenuRowAlignCenter, animated);
   if (menu_layer->scroll_vibe_on_wrap_around) {
-    prv_vibe_pulse();
+    graphics_input_haptic(GraphicsHaptic_Thud);
   }
   return true;
 }
@@ -431,7 +424,7 @@ void menu_up_click_handler(ClickRecognizerRef recognizer, void *context) {
   if ((menu_layer->scroll_vibe_on_blocked) &&
       (menu_index_compare(&current_index, &prev_index) == 0) &&
       (prv_menu_index_is_first_index(menu_layer, &current_index))) {
-    prv_vibe_pulse();
+    graphics_input_haptic(GraphicsHaptic_Thud);
   }
 }
 
@@ -454,7 +447,7 @@ void menu_down_click_handler(ClickRecognizerRef recognizer, void *context) {
   if ((menu_layer->scroll_vibe_on_blocked) &&
       (menu_index_compare(&current_index, &prev_index) == 0) &&
       (prv_menu_index_is_last_index(menu_layer, &current_index))) {
-    prv_vibe_pulse();
+    graphics_input_haptic(GraphicsHaptic_Thud);
   }
 }
 
@@ -1982,23 +1975,6 @@ bool menu_layer_touch_find_row_at_content_y(MenuLayer *menu_layer, int16_t conte
 // ---------------------------------------------------------------------------------------------
 // Selection commit through the will_change contract
 
-// Effects answering touch gestures, never buttons, while the user has them enabled.
-#define TOUCH_HAPTICS_PULL_SCALE   18
-#define TOUCH_HAPTICS_PULL_HOLD_MS 70
-
-static void prv_menu_touch_haptics_effect(VibeEffect effect) {
-  if (sys_touch_haptics_is_enabled()) {
-    vibes_play_effect(effect);
-  }
-}
-
-// A soft vibration for as long as the finger keeps pulling the list past its end.
-static void prv_menu_touch_haptics_pull(void) {
-  if (sys_touch_haptics_is_enabled()) {
-    vibes_hold(TOUCH_HAPTICS_PULL_HOLD_MS, TOUCH_HAPTICS_PULL_SCALE);
-  }
-}
-
 static void prv_menu_activate_index(MenuLayer *menu_layer, MenuIndex *index) {
   if (menu_layer->callbacks.select_click) {
     menu_layer->callbacks.select_click(menu_layer, index, menu_layer->callback_context);
@@ -2134,7 +2110,7 @@ static void prv_menu_touch_track_center_row(MenuLayer *menu_layer) {
   const MenuIndex prev_index = menu_layer->selection.index;
   prv_menu_touch_reselect_row(menu_layer, prv_menu_run_will_change(menu_layer, candidate));
   if (menu_index_compare(&prev_index, &menu_layer->selection.index) != 0) {
-    prv_menu_touch_haptics_effect(VibeEffect_Tick);
+    graphics_input_haptic(GraphicsHaptic_TouchTick);
   }
 }
 
@@ -2284,7 +2260,7 @@ static void prv_menu_touch_follow_apply(MenuLayer *menu_layer, int32_t y) {
   prv_scrollbar_kick(menu_layer);
   if (scrollable && (raw_y < min_y || raw_y > max_y) &&
       new_y != scroll_layer_get_content_offset(&menu_layer->scroll_layer).y) {
-    prv_menu_touch_haptics_pull();
+    graphics_input_haptic(GraphicsHaptic_TouchPull);
   }
   scroll_layer_touch_set_content_offset_overscrolled(&menu_layer->scroll_layer, new_y);
 
@@ -2294,7 +2270,7 @@ static void prv_menu_touch_follow_apply(MenuLayer *menu_layer, int32_t y) {
     const MenuIndex prev_index = menu_layer->selection.index;
     prv_menu_touch_reselect_row(menu_layer, prv_menu_run_will_change(menu_layer, candidate));
     if (menu_index_compare(&prev_index, &menu_layer->selection.index) != 0) {
-      prv_menu_touch_haptics_effect(VibeEffect_Tick);
+      graphics_input_haptic(GraphicsHaptic_TouchTick);
     }
   }
 
@@ -2442,7 +2418,7 @@ void menu_layer_touch_handle_pan_update(MenuLayer *menu_layer, GPoint base,
   prv_scrollbar_kick(menu_layer);
   if (scrollable && (raw_y < min_y || raw_y > max_y) &&
       new_y != scroll_layer_get_content_offset(&menu_layer->scroll_layer).y) {
-    prv_menu_touch_haptics_pull();
+    graphics_input_haptic(GraphicsHaptic_TouchPull);
   }
   scroll_layer_touch_set_content_offset_overscrolled(&menu_layer->scroll_layer, new_y);
   if (menu_layer->center_focused) {
@@ -2605,7 +2581,7 @@ void menu_layer_touch_handle_tap(MenuLayer *menu_layer, GPoint point_on_screen) 
         menu_index_compare(&menu_layer->selection.index, &candidate) == 0) {
       prv_menu_touch_activate_selected(menu_layer);
     } else {
-      prv_menu_touch_haptics_effect(VibeEffect_Tick);
+      graphics_input_haptic(GraphicsHaptic_TouchTick);
     }
     return;
   }
@@ -2614,7 +2590,7 @@ void menu_layer_touch_handle_tap(MenuLayer *menu_layer, GPoint point_on_screen) 
   // button step (the nudge-in, half-way snap and bounce-out of
   // prv_schedule_center_focus_animation); opening is the second tap (or the double-tap window).
   menu_layer_set_selected_index(menu_layer, final, MenuRowAlignCenter, true);
-  prv_menu_touch_haptics_effect(VibeEffect_Tick);
+  graphics_input_haptic(GraphicsHaptic_TouchTick);
   // Record the committed (range-clamped) selection, not the raw will_change output: a client that
   // redirects to an out-of-range index would otherwise be handed that OOB index by a fast double
   // tap (priority 1), diverging from priority 2 which activates the clamped selection.index. The

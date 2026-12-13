@@ -30,5 +30,3 @@ typedef struct TouchEvent {
   /** Vertical position, in screen pixels. */
   int16_t y;
 } TouchEvent;
-
-static_assert(sizeof(TouchEvent) <= 9, "TouchEvent must stay small; it rides inside PebbleEvent");

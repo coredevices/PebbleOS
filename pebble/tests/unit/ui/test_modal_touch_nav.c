@@ -14,11 +14,11 @@
 #include <pebble/applib/touch_service_private.h>
 #include <pebble/graphics/ui/recognizer/manager.h>
 #include <pebble/graphics/ui/recognizer/touch_nav.h>
+#include <pebble/graphics/ui/touch_event.h>
 #include <pebble/graphics/ui/window.h>
 #include <pebble/graphics/ui/window_private.h>
 #include <pebble/graphics/ui/window_stack.h>
 #include <pebble/graphics/ui/window_stack_private.h>
-#include <pebble/services/touch/touch_event.h>
 #include <pebble/shell/system_theme.h>
 #include <pebble/ui/app_window_stack.h>
 #include <pebble/ui/modals/modal_manager.h>

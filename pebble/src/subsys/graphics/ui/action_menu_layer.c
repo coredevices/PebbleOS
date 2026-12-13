@@ -4,6 +4,8 @@
 #include "action_menu_theme.h"
 #include "scroll_layer.h"
 
+#include <string.h>
+
 #include <pbl/kernel/assert.h>
 #include <pbl/util/math.h>
 #include <pbl/util/testing.h>

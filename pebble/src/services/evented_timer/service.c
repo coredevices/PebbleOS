@@ -14,6 +14,7 @@
 #include <pebble/core/events.h>
 #include <pebble/core/pebble_tasks.h>
 #include <pebble/process_management/app_manager.h>
+#include <pebble/process_management/process_manager.h>
 #include <pebble/services/evented_timer.h>
 #include <pebble/syscall/syscall.h>
 

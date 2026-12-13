@@ -168,11 +168,7 @@ void graphics_draw_bitmap_in_rect(GContext *ctx, const GBitmap *bitmap, const GR
   s_drawn_icon_rect = *rect;
 }
 
-uint16_t time_ms(time_t *tloc, uint16_t *out_ms) {
-  (void)tloc;
-  if (out_ms) {
-    *out_ms = 0;
-  }
+uint64_t graphics_get_ticks(void) {
   return 0;
 }
 

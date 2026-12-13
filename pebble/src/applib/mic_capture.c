@@ -2,6 +2,7 @@
 /* SPDX-License-Identifier: Apache-2.0 */
 
 #include <applib/applib_malloc.auto.h>
+#include <pebble/applib/event_service_client.h>
 #include <pebble/applib/mic_capture_private.h>
 #include <pebble/core/events.h>
 #include <pebble/core/pebble_tasks.h>

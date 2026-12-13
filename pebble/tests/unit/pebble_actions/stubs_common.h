@@ -10,6 +10,7 @@
 #include <pbl/fs/fs.h>
 #include <pbl/util/size.h>
 
+#include <pebble/core/events.h>
 #include <pebble/graphics/ui/action_menu_window_private.h>
 #include <pebble/services/blob_db/ios_notif_pref_db.h>
 #include <pebble/services/blob_db/sync.h>

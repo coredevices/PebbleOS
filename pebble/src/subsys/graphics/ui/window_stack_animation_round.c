@@ -4,6 +4,7 @@
 #include "window_stack_animation_round.h"
 
 #include <pbl/util/math.h>
+#include <pbl/util/trig.h>
 
 #include <pebble/graphics/app.h>
 #include <pebble/graphics/draw/graphics.h>
@@ -11,7 +12,6 @@
 #include <pebble/graphics/draw/private.h>
 #include <pebble/graphics/ui/window_private.h>
 #include <pebble/graphics/ui/window_stack.h>
-#include <pebble/services/compositor/compositor_transitions.h>
 
 // Window transition implementations
 //////////////////////////////////////
@@ -41,7 +41,7 @@ static void prv_window_transition_render(WindowTransitioningContext *context, GC
 
     // cover whole movement with a ring that distracts from the simple movement
     uint16_t gap_to_cover = prv_window_distance_from_screen_bounds(window_to, ctx);
-    compositor_port_hole_transition_draw_outer_ring(ctx, gap_to_cover, GColorBlack);
+    window_transition_draw_outer_ring(ctx, gap_to_cover, GColorBlack);
   }
 }
 
@@ -60,23 +60,23 @@ static void prv_window_transition_animation_setup(Animation *animation) {
   }
 }
 
-static GPoint prv_displacement_from(CompositorTransitionDirection direction) {
+static GPoint prv_displacement_from(WindowTransitionDirection direction) {
   switch (direction) {
-    case CompositorTransitionDirectionUp:
+    case WindowTransitionDirectionUp:
       return GPoint(0, 1);
-    case CompositorTransitionDirectionDown:
+    case WindowTransitionDirectionDown:
       return GPoint(0, -1);
-    case CompositorTransitionDirectionLeft:
+    case WindowTransitionDirectionLeft:
       return GPoint(1, 0);
-    case CompositorTransitionDirectionRight:
+    case WindowTransitionDirectionRight:
       return GPoint(-1, 0);
-    case CompositorTransitionDirectionNone:
+    case WindowTransitionDirectionNone:
     default:
       return GPointZero;
   }
 }
 
-static CompositorTransitionDirection prv_direction_from_context(
+static WindowTransitionDirection prv_direction_from_context(
     const WindowTransitioningContext *context) {
   return ((WindowTransitionRoundImplementation *)context->implementation)->transition_direction;
 }
@@ -84,7 +84,7 @@ static CompositorTransitionDirection prv_direction_from_context(
 static void prv_window_transition_animation_update(Animation *animation,
                                                    const AnimationProgress progress) {
   const WindowTransitioningContext *context = animation_get_context(animation);
-  const CompositorTransitionDirection direction = prv_direction_from_context(context);
+  const WindowTransitionDirection direction = prv_direction_from_context(context);
   Window *window_to = context->window_to;
   if (window_to) {
     const GPoint factor = prv_displacement_from(direction);
@@ -126,7 +126,7 @@ static Animation *prv_window_transition_create_animation(WindowTransitioningCont
   animation_set_implementation(animation, &impl);
   animation_set_handlers(animation, (AnimationHandlers){}, context);
   animation_set_curve(animation, AnimationCurveEaseInOut);
-  animation_set_duration(animation, PORT_HOLE_TRANSITION_DURATION_MS);
+  animation_set_duration(animation, WINDOW_TRANSITION_ROUND_DURATION_MS);
 
   return animation;
 }
@@ -137,7 +137,7 @@ const WindowTransitionRoundImplementation g_window_transition_default_push_imple
         .create_animation = prv_window_transition_create_animation,
         .render = prv_window_transition_render,
       },
-  .transition_direction = CompositorTransitionDirectionLeft,
+  .transition_direction = WindowTransitionDirectionLeft,
 };
 
 const WindowTransitionRoundImplementation g_window_transition_default_pop_implementation_round = {
@@ -146,5 +146,14 @@ const WindowTransitionRoundImplementation g_window_transition_default_pop_implem
         .create_animation = prv_window_transition_create_animation,
         .render = prv_window_transition_render,
       },
-  .transition_direction = CompositorTransitionDirectionRight,
+  .transition_direction = WindowTransitionDirectionRight,
 };
+
+void window_transition_draw_outer_ring(GContext *ctx, int16_t thickness, GColor ring_color) {
+  const uint16_t overdraw = 2;
+  const GRect frame =
+      (GRect){.origin = GPointZero, .size = graphics_context_get_framebuffer_size(ctx)};
+  graphics_context_set_fill_color(ctx, ring_color);
+  graphics_fill_radial(ctx, grect_inset(frame, GEdgeInsets(-overdraw)), GOvalScaleModeFitCircle,
+                       thickness + overdraw, 0, TRIG_MAX_ANGLE);
+}

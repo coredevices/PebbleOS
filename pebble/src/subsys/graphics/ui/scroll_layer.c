@@ -16,7 +16,6 @@
 #include <pebble/graphics/ui/scroll_layer.h>
 #include <pebble/graphics/ui/window.h>
 #include <pebble/graphics/ui/window_manager.h>
-#include <pebble/process_management/app_manager.h>
 
 #ifdef CONFIG_TOUCH
 #include <pbl/util/testing.h>

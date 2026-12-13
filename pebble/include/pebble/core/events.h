@@ -22,6 +22,7 @@
 #include <pebble/apps/system/app_fetch_ui.h>
 #include <pebble/core/pebble_tasks.h>
 #include <pebble/graphics/ui/click.h>
+#include <pebble/graphics/ui/touch_event.h>
 #include <pebble/process_management/app_install_types.h>
 #include <pebble/services/battery/battery_monitor.h>
 #include <pebble/services/blob_db/api.h>
@@ -34,7 +35,6 @@
 #include <pebble/services/timeline/peek.h>
 #include <pebble/services/timeline/reminders.h>
 #include <pebble/services/touch/gesture_event.h>
-#include <pebble/services/touch/touch_event.h>
 #include <pebble/services/voice/voice.h>
 #include <pebble/services/voice_endpoint.h>
 #include <pebble/services/wakeup.h>
@@ -511,6 +511,8 @@ typedef struct PBL_PACKED { // 9 bytes
 typedef struct PBL_PACKED { // 6 bytes
   TouchEvent event;
 } PebbleTouchEvent;
+
+static_assert(sizeof(TouchEvent) <= 9, "TouchEvent must stay small; it rides inside PebbleEvent");
 
 typedef struct PBL_PACKED { // 6 bytes
   GestureEvent event;

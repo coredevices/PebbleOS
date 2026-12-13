@@ -2,6 +2,7 @@
 /* SPDX-License-Identifier: Apache-2.0 */
 
 #include <pebble/applib/app_outbox.h>
+#include <pebble/applib/event_service_client.h>
 #include <pebble/core/events.h>
 #include <pebble/process_state/app_state/app_state.h>
 #include <pebble/syscall/syscall.h>

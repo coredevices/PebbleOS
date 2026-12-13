@@ -12,8 +12,8 @@
 #include <pebble/graphics/ui/recognizer/list.h>
 #include <pebble/graphics/ui/recognizer/manager.h>
 #include <pebble/graphics/ui/recognizer/recognizer.h>
+#include <pebble/graphics/ui/touch_event.h>
 #include <pebble/graphics/ui/window.h>
-#include <pebble/services/touch/touch_event.h>
 
 PBL_T_STATIC bool prv_process_all_recognizers(RecognizerManager *manager,
                                               RecognizerListIteratorCb iter_cb, void *context) {

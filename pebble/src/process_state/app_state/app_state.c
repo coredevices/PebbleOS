@@ -33,6 +33,8 @@
 
 #if defined(CONFIG_MALLOC_INSTRUMENTATION) && defined(CONFIG_SHELL)
 #include <pbl/shell/shell.h>
+
+#include <pebble/process_management/process_manager.h>
 #endif
 
 typedef struct {

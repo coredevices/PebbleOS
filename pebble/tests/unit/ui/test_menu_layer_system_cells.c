@@ -15,6 +15,7 @@
 #include <pebble/graphics/draw/raw_image.h>
 #include <pebble/graphics/ui/menu_layer.h>
 #include <pebble/graphics/ui/status_bar_layer.h>
+#include <pebble/graphics/ui/window.h>
 #include <pebble/process_management/app_install_types.h>
 #include <pebble/resource/resource.h>
 #include <pebble/shell/system_theme.h>

@@ -5,6 +5,7 @@
 
 #include <pebble/process_management/pebble_process_md.h>
 #include <pebble/process_management/process_loader.h>
+#include <pebble/process_management/process_manager.h>
 
 //////////////////////
 // Md Field Accessors

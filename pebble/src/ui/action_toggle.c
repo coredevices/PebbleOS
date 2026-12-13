@@ -5,6 +5,7 @@
 #include <pbl/kernel/assert.h>
 
 #include <applib/applib_malloc.auto.h>
+#include <pebble/applib/app_exit_reason.h>
 #include <pebble/applib/app_launch_button.h>
 #include <pebble/applib/app_launch_reason.h>
 #include <pebble/applib/ui/vibes.h>

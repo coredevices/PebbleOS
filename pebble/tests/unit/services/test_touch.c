@@ -13,9 +13,9 @@
 #include <pebble/core/event_loop.h>
 #include <pebble/core/events.h>
 #include <pebble/core/pebble_tasks.h>
+#include <pebble/graphics/ui/touch_event.h>
 #include <pebble/services/event_service.h>
 #include <pebble/services/touch/touch.h>
-#include <pebble/services/touch/touch_event.h>
 #include <pebble/services/touch/touch_session.h>
 
 // Stubs
