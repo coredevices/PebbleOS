@@ -138,6 +138,18 @@ struct pbl_settings_file {
    * that other records can be read from the callback. 0 when not iterating.
    */
   int cur_record_pos;
+
+  /**
+   * A write failed midway: the records are recovered, as when the file is opened, before they
+   * are used again.
+   */
+  bool needs_recovery;
+
+  /**
+   * First error of a record read from or write to this file while pbl_settings_rewrite() runs,
+   * which then keeps the original file.
+   */
+  int rewrite_error;
 };
 
 /**
@@ -186,7 +198,7 @@ void pbl_settings_close(struct pbl_settings_file *file);
  * @param file Settings file.
  * @param key Key.
  * @param key_len Length of @p key in bytes.
- * @return true if the record exists and is not deleted.
+ * @return true if the record exists and is not deleted, false also if the file cannot be read.
  */
 bool pbl_settings_exists(struct pbl_settings_file *file, const void *key, size_t key_len);
 
@@ -208,7 +220,8 @@ int pbl_settings_delete(struct pbl_settings_file *file, const void *key, size_t 
  * @param file Settings file.
  * @param key Key.
  * @param key_len Length of @p key in bytes.
- * @return Value length in bytes, 0 if the record does not exist or is deleted.
+ * @return Value length in bytes, 0 if the record does not exist, is deleted or the file cannot
+ * be read.
  */
 size_t pbl_settings_get_len(struct pbl_settings_file *file, const void *key, size_t key_len);
 
@@ -225,6 +238,7 @@ size_t pbl_settings_get_len(struct pbl_settings_file *file, const void *key, siz
  * @retval 0 Value read.
  * @retval -ENOENT No such record, or it was deleted.
  * @retval -ERANGE @p val_out_len exceeds the stored value length.
+ * @return Other negative errno values if the file cannot be read.
  */
 int pbl_settings_get(struct pbl_settings_file *file, const void *key, size_t key_len, void *val_out,
                      size_t val_out_len);
@@ -245,7 +259,7 @@ int pbl_settings_get(struct pbl_settings_file *file, const void *key, size_t key
  * @retval 0 Value written.
  * @retval -ERANGE Key or value too long.
  * @retval -ENOSPC Not enough space for valid records.
- * @return Other negative errno values if compaction fails.
+ * @return Other negative errno values if compaction or the file access fails.
  */
 int pbl_settings_set(struct pbl_settings_file *file, const void *key, size_t key_len,
                      const void *val, size_t val_len);
@@ -261,6 +275,7 @@ int pbl_settings_set(struct pbl_settings_file *file, const void *key, size_t key
  * @retval 0 Record marked.
  * @retval -ERANGE Key too long.
  * @retval -ENOENT No such record.
+ * @return Other negative errno values if the file access fails.
  */
 int pbl_settings_mark_synced(struct pbl_settings_file *file, const void *key, size_t key_len);
 
@@ -323,6 +338,7 @@ void pbl_settings_watch_add(struct pbl_settings_watch *watch);
  * @retval 0 Byte written.
  * @retval -ERANGE Key too long, or @p offset is past the end of the value.
  * @retval -ENOENT No such record, or it was deleted.
+ * @return Other negative errno values if the file access fails.
  */
 int pbl_settings_set_byte(struct pbl_settings_file *file, const void *key, size_t key_len,
                           size_t offset, uint8_t byte);
@@ -333,7 +349,7 @@ int pbl_settings_set_byte(struct pbl_settings_file *file, const void *key, size_
  * Only valid from a pbl_settings_each() or pbl_settings_rewrite() callback.
  *
  * @param file Settings file being iterated.
- * @param[out] buf Destination buffer.
+ * @param[out] buf Destination buffer, zeroed if the file cannot be read.
  * @param buf_len Bytes to read, at most the key length.
  */
 void pbl_settings_read_key(struct pbl_settings_file *file, void *buf, size_t buf_len);
@@ -344,7 +360,7 @@ void pbl_settings_read_key(struct pbl_settings_file *file, void *buf, size_t buf
  * Only valid from a pbl_settings_each() or pbl_settings_rewrite() callback.
  *
  * @param file Settings file being iterated.
- * @param[out] buf Destination buffer.
+ * @param[out] buf Destination buffer, zeroed if the file cannot be read.
  * @param buf_len Bytes to read, at most the value length.
  */
 void pbl_settings_read_val(struct pbl_settings_file *file, void *buf, size_t buf_len);
@@ -376,7 +392,7 @@ typedef bool (*pbl_settings_each_cb_t)(struct pbl_settings_file *file,
  * @brief Call a callback for every valid record.
  *
  * The callback may read other records but must not modify the file; use
- * pbl_settings_rewrite() for that.
+ * pbl_settings_rewrite() for that. Stops early if the file cannot be read.
  *
  * @param file Settings file.
  * @param cb Callback.
@@ -401,14 +417,15 @@ typedef void (*pbl_settings_rewrite_cb_t)(struct pbl_settings_file *old_file,
  *
  * Opens a new file with the same name in overwrite mode and calls @p cb for each record of the
  * original one. Only records the callback writes to the new file are kept. The new file replaces
- * the original atomically, and @p file is reopened on it.
+ * the original atomically, and @p file is reopened on it. If the original cannot be read or the
+ * new file cannot be written, including by @p cb, the new file is dropped and @p file stays open
+ * on the original, unchanged.
  *
  * @param file Settings file.
  * @param cb Callback.
  * @param context Context passed to @p cb.
  * @retval 0 File rewritten.
- * @retval -ENOMEM Allocation failed.
- * @return Other negative errno values if opening the new file fails.
+ * @return Negative errno on failure. If the rewritten file cannot be reopened, @p file is closed.
  */
 int pbl_settings_rewrite(struct pbl_settings_file *file, pbl_settings_rewrite_cb_t cb,
                          void *context);
@@ -431,14 +448,16 @@ typedef bool (*pbl_settings_filter_cb_t)(void *key, size_t key_len, void *value,
 /**
  * @brief Rewrite a settings file, keeping only the records a filter accepts.
  *
- * Much faster than pbl_settings_rewrite() when records are only being dropped.
+ * Much faster than pbl_settings_rewrite() when records are only being dropped. Like
+ * pbl_settings_rewrite(), keeps the original file, unchanged, if a file access fails midway.
  *
  * @param file Settings file.
  * @param filter_cb Filter, or NULL to keep every valid record.
  * @param context Context passed to @p filter_cb.
  * @retval 0 File rewritten.
  * @retval -ENOMEM Allocation failed.
- * @return Other negative errno values on failure.
+ * @return Other negative errno values on failure. If the rewritten file cannot be reopened,
+ * @p file is closed.
  */
 int pbl_settings_rewrite_filtered(struct pbl_settings_file *file,
                                   pbl_settings_filter_cb_t filter_cb, void *context);
@@ -451,7 +470,7 @@ int pbl_settings_rewrite_filtered(struct pbl_settings_file *file,
  *
  * @param file Settings file.
  * @retval 0 File compacted.
- * @return Negative errno on failure.
+ * @return Same as pbl_settings_rewrite_filtered().
  */
 int pbl_settings_compact(struct pbl_settings_file *file);
 

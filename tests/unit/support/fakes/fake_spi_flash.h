@@ -4,6 +4,7 @@
 #pragma once
 
 #include <setjmp.h>
+#include <stddef.h>
 #include <stdint.h>
 
 /*!
@@ -35,6 +36,10 @@ void fake_spi_flash_force_future_failure(int after_n_bytes, jmp_buf *retire_to);
 //! Make the given operations (FAKE_SPI_FLASH_OP_* mask) return err when they touch
 //! [begin, end), leaving the flash contents untouched. A mask of 0 stops the failures.
 void fake_spi_flash_set_failure(uint32_t ops, uint32_t begin, uint32_t end, int err);
+
+//! Make the writes whose data contains @p pattern fail with -EIO, leaving the flash untouched.
+//! @p pattern must stay valid until this is called again; a @p len of 0 stops the failures.
+void fake_spi_flash_fail_writes_containing(const void *pattern, size_t len);
 
 void fake_flash_assert_untouched_outside(uint32_t begin, uint32_t end);
 

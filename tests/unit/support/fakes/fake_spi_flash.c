@@ -3,6 +3,7 @@
 
 #include "fake_spi_flash.h"
 
+#include <errno.h>
 #include <stdio.h>
 #include <stdlib.h>
 #include <string.h>
@@ -25,6 +26,8 @@ typedef struct FakeFlashState {
   uint32_t fail_begin;
   uint32_t fail_end;
   int fail_err;
+  const uint8_t *fail_pattern;
+  size_t fail_pattern_len;
   uint8_t *storage; //! Allocated buffer of length bytes.
   uint32_t read_count;
   uint32_t write_count;
@@ -105,6 +108,26 @@ void fake_spi_flash_set_failure(uint32_t ops, uint32_t begin, uint32_t end, int 
   s_state.fail_err = err;
 }
 
+void fake_spi_flash_fail_writes_containing(const void *pattern, size_t len) {
+  s_state.fail_pattern = pattern;
+  s_state.fail_pattern_len = len;
+}
+
+static bool prv_has_fail_pattern(const uint8_t *data, size_t len) {
+  const size_t pattern_len = s_state.fail_pattern_len;
+  if (pattern_len == 0) {
+    return false;
+  }
+
+  for (size_t i = 0; i + pattern_len <= len; i++) {
+    if (memcmp(data + i, s_state.fail_pattern, pattern_len) == 0) {
+      return true;
+    }
+  }
+
+  return false;
+}
+
 static void prv_check_range(uint32_t addr, size_t len) {
   pbl_test_assert(addr >= s_state.offset);
   pbl_test_assert(addr + len <= s_state.offset + s_state.length);
@@ -141,6 +164,10 @@ int pbl_flash_write(const struct pbl_flash *flash, uint32_t addr, const void *bu
   int err = prv_forced_error(FAKE_SPI_FLASH_OP_WRITE, addr, len);
   if (err != 0) {
     return err;
+  }
+
+  if (prv_has_fail_pattern(src, len)) {
+    return -EIO;
   }
 
   ++s_state.write_count;
