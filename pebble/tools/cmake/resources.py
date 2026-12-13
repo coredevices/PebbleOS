@@ -277,7 +277,7 @@ def bld_from_manifest(manifest):
 
 def ordered_resos(manifest):
     """Every .reso that goes into the ball: the declared resources first,
-    then the ones other build steps generate (stored apps, timezones)."""
+    then the ones other build steps generate (timezones)."""
     return [
         reso_output(d, manifest["builddir"]) for d in manifest["definitions"]
     ] + list(manifest["dynamic"])

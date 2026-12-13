@@ -33,6 +33,5 @@
       "enum": "RECOVERY_FIRST_USE",
       "md_fn": "recovery_first_use_app_get_app_info"
     }
-  ],
-  "resource_apps": []
+  ]
 }

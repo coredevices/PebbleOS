@@ -102,12 +102,7 @@ if(CONFIG_SERVICE_LANGUAGE_PACK)
   # One universal catalog, independent of board and enabled services.
   file(GLOB_RECURSE pot_sources CONFIGURE_DEPENDS *.c *.h *.def)
   pbl_firmware_pot(${PROJECT_BINARY_DIR}/pebbleos.pot ${pot_sources}
-    EXCLUDE src/apps/prf/** src/apps/stored/**)
-endif()
-
-# The stored apps are built for the watch.
-if(CONFIG_APP_INSTALL AND NOT CONFIG_SOC_POSIX)
-  add_subdirectory(src/apps/stored ${pebble_bin}/apps/stored)
+    EXCLUDE src/apps/prf/**)
 endif()
 
 # In a browser, the watch of the platform around the display.
