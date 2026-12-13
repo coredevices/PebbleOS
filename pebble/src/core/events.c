@@ -14,6 +14,7 @@
 
 #include <pebble/core/events.h>
 #include <pebble/services/app_outbox_service.h>
+#include <pebble/services/event_service.h>
 #include <pebble/syscall/syscall.h>
 #include <pebble/system/die.h>
 #include <pebble/system/reboot_reason.h>
@@ -380,14 +381,14 @@ void event_reset_from_process_queue(PebbleTask task) {
   } else {
     pbl_panic();
   }
-  event_queue_cleanup_and_reset(reset_queue);
+  event_queue_cleanup_and_reset(reset_queue, PebbleTask_Main);
 }
 
 struct pbl_msgq *event_kernel_to_kernel_event_queue(void) {
   return &s_from_kernel_event_queue;
 }
 
-void event_queue_cleanup_and_reset(struct pbl_msgq *queue) {
+void event_queue_cleanup_and_reset(struct pbl_msgq *queue, PebbleTask owner) {
   int num_events_in_queue = pbl_msgq_num_used(queue);
   PebbleEvent event;
   for (int i = 0; i < num_events_in_queue; ++i) {
@@ -396,7 +397,7 @@ void event_queue_cleanup_and_reset(struct pbl_msgq *queue) {
       break;
     }
     // event service does some book-keeping about events, notify it that we're dropping these.
-    sys_event_service_cleanup(&event);
+    event_service_cleanup(&event, owner);
 #ifdef CONFIG_SERVICE_APP_OUTBOX_SERVICE
     // app outbox service messages need to be cleaned up:
     app_outbox_service_cleanup_event(&event);

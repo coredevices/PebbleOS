@@ -107,6 +107,14 @@ void event_service_handle_subscription(PebbleSubscriptionEvent *subscription);
 void event_service_clear_process_subscriptions(PebbleTask task);
 
 /**
+ * @brief Mark an event as processed by a recipient task, freeing its buffer after the last one.
+ *
+ * @param e Event, whose buffer is cleared if other recipients still need it.
+ * @param task Recipient task, e.g. the owner of a queue being drained.
+ */
+void event_service_cleanup(PebbleEvent *e, PebbleTask task);
+
+/**
  * @brief Claim the heap buffer of an event so it is not freed with the event.
  *
  * Only one claim per buffer is supported.

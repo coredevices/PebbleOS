@@ -45,7 +45,7 @@ struct pbl_msgq *event_kernel_to_kernel_event_queue(void) {
   return nullptr;
 }
 
-void event_queue_cleanup_and_reset(struct pbl_msgq *queue) {
+void event_queue_cleanup_and_reset(struct pbl_msgq *queue, PebbleTask owner) {
 }
 
 void fake_event_init(void) {
