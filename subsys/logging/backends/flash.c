@@ -53,6 +53,10 @@ static void write_message(void) {
   uint32_t flash_addr = pbl_log__flash_storage_log_start(msg_length);
   pbl_mutex_lock(&s_buffer_mutex, PBL_FOREVER);
   if (flash_addr == PBL_LOG__FLASH_INVALID_ADDR) {
+    // Without storage the message would stay buffered forever, and the buffer fill up
+    if (!pbl_log__flash_storage_is_enabled()) {
+      (void)pbl_shared_cbuf_consume(&s_buffer, &s_buffer_client, read_length + msg_length);
+    }
     return;
   }
 
@@ -177,6 +181,11 @@ static void prv_backend_process(const struct pbl_log_backend *backend,
   // App messages are not stored, and storing needs the scheduler.
   if (msg->app_uuid || (msg->flags & PBL_LOG_MSG_FAULT) || pbl_irq_is_locked() || pbl_in_isr() ||
       pbl_sched_is_locked()) {
+    return;
+  }
+
+  // What storing a message logs would be stored from inside its own write
+  if (pbl_mutex_is_owner(&s_flash_write_mutex)) {
     return;
   }
 
