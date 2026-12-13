@@ -1,0 +1,70 @@
+# SPDX-License-Identifier: (GPL-2.0-only OR BSD-2-Clause)
+%YAML 1.2
+---
+$id: http://devicetree.org/schemas/mfd/maxim,max14690.yaml#
+$schema: http://devicetree.org/meta-schemas/core.yaml#
+
+title: Maxim MAX14690 Wearable Charge Management Solution
+
+maintainers:
+  - Gerard Marull-Paretas <gerard@teslabs.com>
+
+description:
+  The MAX14690 is a power management IC for small battery powered devices,
+  controlled over I2C. It integrates a linear battery charger, two buck
+  regulators, three LDO regulators that can also act as load switches, a
+  power switch and a monitor multiplexer for its rails.
+
+properties:
+  compatible:
+    const: maxim,max14690
+
+  reg:
+    maxItems: 1
+
+  interrupts:
+    maxItems: 1
+
+  regulators:
+    type: object
+    additionalProperties: false
+    description:
+      The buck and LDO regulators, each in a node named after it.
+
+    patternProperties:
+      "^(buck[12]|ldo[1-3])$":
+        type: object
+        $ref: /schemas/regulator/regulator.yaml#
+        unevaluatedProperties: false
+
+required:
+  - compatible
+  - reg
+
+additionalProperties: false
+
+examples:
+  - |
+    #include <dt-bindings/interrupt-controller/irq.h>
+
+    i2c {
+        #address-cells = <1>;
+        #size-cells = <0>;
+
+        pmic@28 {
+            compatible = "maxim,max14690";
+            reg = <0x28>;
+            interrupt-parent = <&gpiog>;
+            interrupts = <7 IRQ_TYPE_EDGE_FALLING>;
+
+            regulators {
+                ldo2 {
+                    regulator-name = "vdd-3v2";
+                };
+
+                ldo3 {
+                    regulator-name = "vdd-1v8";
+                };
+            };
+        };
+    };
