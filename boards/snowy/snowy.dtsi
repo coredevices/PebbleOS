@@ -24,18 +24,9 @@
 	status = "okay";
 };
 
+// The RTC, also the system timer, which keeps running in Stop mode
 &rtc {
 	status = "okay";
-};
-
-// The system timer
-&timers5 {
-	compatible = "st,stm32-timer";
-	interrupts = <50>;
-	status = "okay";
-	/delete-property/ #address-cells;
-	/delete-property/ #size-cells;
-	/delete-property/ clock-names;
 };
 
 &internal_flash {

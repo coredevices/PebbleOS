@@ -4,3 +4,10 @@
 # 1 MiB of embedded flash
 config FLASH_SIZE
     default 0x100000
+
+# The RTC is the system timer
+config RTC
+    default y
+
+config RTC_STM32_TIMER
+    default y

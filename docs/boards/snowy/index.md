@@ -11,7 +11,7 @@
 
 The Pebble Time is a rectangular color watch from Pebble Technology, built
 around the ST STM32F439. The board describes the SoC, its clock tree, the
-debug console and the system timer.
+debug console and the RTC, which also counts the system time.
 
 ## Revisions
 
@@ -26,7 +26,8 @@ debug console and the system timer.
   from the PLL on the 16 MHz HSI
 - **Debug**: USART3 on PC10 (TX) and PC11 (RX), on test pads inside the
   watch, and on channel C of the FT4232H on the bigboard
-- **System timer**: TIM5, which stops in Stop mode
+- **RTC**: on the external 32.768 kHz clock on the LSE pins; it also counts
+  the system time, at 1024 Hz, and wakes the CPU from Stop mode
 
 ## Flashing
 
