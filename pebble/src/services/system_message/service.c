@@ -21,14 +21,6 @@
 #include <pebble/services/system_message.h>
 #include <pebble/system/reboot_reason.h>
 
-void system_message_send(SystemMessageType type) {
-  uint8_t buffer[2] = {0x00, type};
-  struct pbl_pp_session *system_session = pbl_pp_session_get_system();
-  pbl_pp_send(system_session, PBL_PP_ENDPOINT_SYSTEM_MESSAGE, buffer, sizeof(buffer),
-              PBL_PP_DEFAULT_TIMEOUT_MS);
-  PBL_LOG_DBG("Sending sysmsg: %u", type);
-}
-
 static void prv_reset_kernel_bg_cb(void *unused) {
   PBL_LOG_ALWAYS("Rebooting to install firmware...");
   RebootReason reason = {RebootReasonCode_SoftwareUpdate, 0};
