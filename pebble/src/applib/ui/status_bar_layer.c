@@ -11,11 +11,11 @@
 #include <pebble/applib/app_logging.h>
 #include <pebble/applib/graphics/framebuffer.h>
 #include <pebble/applib/graphics/graphics.h>
-#include <pebble/applib/graphics/text.h>
 #include <pebble/applib/ui/status_bar_layer.h>
 #include <pebble/applib/ui/window_stack.h>
 #include <pebble/graphics/draw/graphics_line.h>
 #include <pebble/graphics/fonts/fonts.h>
+#include <pebble/graphics/text/text.h>
 #include <pebble/process_state/app_state/app_state.h>
 #include <pebble/services/clock.h>
 #include <pebble/shell/system_theme.h>

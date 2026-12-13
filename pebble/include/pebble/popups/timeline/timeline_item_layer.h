@@ -3,10 +3,10 @@
 
 #pragma once
 
-#include <pebble/applib/graphics/text.h>
 #include <pebble/applib/ui/layer.h>
 #include <pebble/applib/ui/property_animation_private.h>
 #include <pebble/core/events.h>
+#include <pebble/graphics/text/text.h>
 #include <pebble/services/timeline/item.h>
 #include <pebble/services/timeline/timeline_layout.h>
 

@@ -11,12 +11,12 @@
 #include <pebble/applib/app.h>
 #include <pebble/applib/app_malloc.h>
 #include <pebble/applib/graphics/graphics.h>
-#include <pebble/applib/graphics/text.h>
 #include <pebble/applib/tick_timer_service.h>
 #include <pebble/applib/touch_service.h>
 #include <pebble/applib/ui/app_window_stack.h>
 #include <pebble/applib/ui/text_layer.h>
 #include <pebble/applib/ui/window.h>
+#include <pebble/graphics/text/text.h>
 #include <pebble/process_management/pebble_process_md.h>
 #include <pebble/process_state/app_state/app_state.h>
 #include <pebble/services/light.h>

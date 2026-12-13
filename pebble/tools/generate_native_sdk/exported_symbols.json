@@ -76,7 +76,7 @@
     "pebble/include/pebble/graphics/draw/graphics_circle.h",
     "pebble/include/pebble/graphics/draw/graphics_line.h",
     "pebble/include/pebble/graphics/draw/gpath.h",
-    "pebble/include/pebble/applib/graphics/text.h",
+    "pebble/include/pebble/graphics/text/text.h",
     "pebble/include/pebble/services/accel_manager_types.h",
     "pebble/include/pebble/services/battery/battery_state.h",
     "pebble/include/pebble/services/clock.h",

@@ -9,10 +9,10 @@
 
 #include <applib/applib_malloc.auto.h>
 #include <pebble/applib/graphics/gtypes.h>
-#include <pebble/applib/graphics/text.h>
 #include <pebble/applib/preferred_content_size.h>
 #include <pebble/applib/ui/ui.h>
 #include <pebble/graphics/fonts/fonts.h>
+#include <pebble/graphics/text/text.h>
 #include <pebble/process_state/app_state/app_state.h>
 #include <pebble/services/clock.h>
 #include <pebble/services/timeline/calendar_layout.h>

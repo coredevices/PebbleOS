@@ -50,4 +50,11 @@ config GRAPHICS_FONTS
       Fonts: the codepoints of text and the loading of the system's and the
       apps' fonts.
 
+config GRAPHICS_TEXT
+    bool "Text"
+    depends on GRAPHICS_FONTS
+    help
+      Text: its layout over lines and along perimeters, and its rendering with
+      the glyphs of fonts.
+
 endif

@@ -17,7 +17,6 @@
 #include <pebble/applib/connection_service_private.h>
 #include <pebble/applib/dark_mode_service_private.h>
 #include <pebble/applib/graphics/gtypes.h>
-#include <pebble/applib/graphics/text_render.h>
 #include <pebble/applib/health_service_private.h>
 #include <pebble/applib/mic_capture_private.h>
 #include <pebble/applib/mic_stream_private.h>
@@ -33,6 +32,7 @@
 #include <pebble/applib/ui/speaker.h>
 #include <pebble/applib/ui/window_stack_private.h>
 #include <pebble/applib/unobstructed_area_service_private.h>
+#include <pebble/graphics/text/text_render.h>
 #include <pebble/services/app_glances/app_glance_service.h>
 #include <pebble/services/timeline/timeline_actions.h>
 

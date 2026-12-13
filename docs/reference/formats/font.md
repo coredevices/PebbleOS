@@ -2,9 +2,9 @@
 
 Fonts ship in firmware resources as binary PBF files, generated from TTF
 input by `pebble/tools/font/fontgen.py` and parsed at runtime by
-`pebble/src/applib/graphics/text_resources.c`. The on-disk structs live in
+`pebble/src/subsys/graphics/text/text_resources.c`. The on-disk structs live in
 `pebble/include/pebble/graphics/fonts/fonts_private.h` and
-`pebble/include/pebble/applib/graphics/text_resources.h`; `pebble/tools/font/` also contains
+`pebble/include/pebble/graphics/text/text_resources.h`; `pebble/tools/font/` also contains
 standalone readers (`dump_font.py`, `pbf_extract.py`, `pbf_repack.py`).
 
 A PBF file is four consecutive sections, all multi-byte fields

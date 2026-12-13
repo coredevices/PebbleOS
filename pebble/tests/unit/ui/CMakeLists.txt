@@ -68,8 +68,8 @@ pebble_unit_test(test_status_bar_layer
   SOURCES
     pebble/src/applib/graphics/8_bit/framebuffer.c
     pebble/src/subsys/graphics/draw/8_bit/bitblt_private.c
-    pebble/src/applib/graphics/text_render.c
-    pebble/src/applib/graphics/text_resources.c
+    pebble/src/subsys/graphics/text/text_render.c
+    pebble/src/subsys/graphics/text/text_resources.c
     pebble/tests/unit/support/fakes/fake_clock.c
     pebble/tests/unit/support/fakes/fake_fonts.c
     pebble/tests/unit/support/fakes/fake_gbitmap_png.c
@@ -268,7 +268,7 @@ pebble_unit_test(test_menu_layer_system_cells
   MODULES resources graphics_bitdepth gdraw text_render png
   SOURCES
     pebble/src/subsys/graphics/draw/gtransform.c
-    pebble/src/applib/graphics/text_resources.c
+    pebble/src/subsys/graphics/text/text_resources.c
     pebble/src/applib/ui/layer.c
     pebble/src/applib/ui/menu_layer_system_cells.c
     pebble/src/applib/ui/menu_text_scroll.c
@@ -291,7 +291,7 @@ pebble_unit_test(test_action_menu_window
   MODULES resources graphics_bitdepth gdraw text_render png menu_layer
   SOURCES
     pebble/src/subsys/graphics/draw/gtransform.c
-    pebble/src/applib/graphics/text_resources.c
+    pebble/src/subsys/graphics/text/text_resources.c
     pebble/src/applib/ui/layer.c
     pebble/src/applib/ui/menu_layer_system_cells.c
     subsys/logging/hexdump.c
@@ -321,7 +321,7 @@ pebble_unit_test(test_notification_window
   MODULES resources graphics_bitdepth gdraw text_render png text_layer
   SOURCES
     pebble/src/subsys/graphics/draw/gtransform.c
-    pebble/src/applib/graphics/text_resources.c
+    pebble/src/subsys/graphics/text/text_resources.c
     pebble/src/applib/ui/layer.c
     pebble/src/applib/ui/menu_layer_system_cells.c
     pebble/src/applib/ui/menu_text_scroll.c
@@ -375,7 +375,7 @@ pebble_unit_test(test_simple_dialog
   MODULES resources graphics_bitdepth gdraw text_render png menu_layer text_layer
   SOURCES
     pebble/src/subsys/graphics/draw/gtransform.c
-    pebble/src/applib/graphics/text_resources.c
+    pebble/src/subsys/graphics/text/text_resources.c
     pebble/src/applib/ui/layer.c
     pebble/src/applib/ui/menu_layer_system_cells.c
     pebble/src/shell/system_theme_style.c
@@ -406,9 +406,9 @@ pebble_unit_test(test_emoji_fonts
   MODULES resources graphics_bitdepth gdraw png text
   SOURCES
     pebble/src/subsys/graphics/draw/gtransform.c
-    pebble/src/applib/graphics/perimeter.c
-    pebble/src/applib/graphics/text_render.c
-    pebble/src/applib/graphics/text_resources.c
+    pebble/src/subsys/graphics/text/perimeter.c
+    pebble/src/subsys/graphics/text/text_render.c
+    pebble/src/subsys/graphics/text/text_resources.c
     pebble/src/applib/ui/layer.c
     pebble/src/applib/ui/menu_layer_system_cells.c
     pebble/src/applib/ui/menu_text_scroll.c
@@ -428,9 +428,9 @@ pebble_unit_test(test_emoji_glyphs
   MODULES resources graphics_bitdepth gdraw png text
   SOURCES
     pebble/src/subsys/graphics/draw/gtransform.c
-    pebble/src/applib/graphics/perimeter.c
-    pebble/src/applib/graphics/text_render.c
-    pebble/src/applib/graphics/text_resources.c
+    pebble/src/subsys/graphics/text/perimeter.c
+    pebble/src/subsys/graphics/text/text_render.c
+    pebble/src/subsys/graphics/text/text_resources.c
     pebble/tests/unit/support/fakes/fake_round_display.c
     subsys/logging/hexdump.c
     pebble/tests/unit/support/fakes/fake_gbitmap_get_data_row.c
@@ -444,7 +444,7 @@ pebble_unit_test(test_expandable_dialog
   MODULES resources graphics_bitdepth gdraw text_render png menu_layer text_layer
   SOURCES
     pebble/src/subsys/graphics/draw/gtransform.c
-    pebble/src/applib/graphics/text_resources.c
+    pebble/src/subsys/graphics/text/text_resources.c
     pebble/src/applib/ui/layer.c
     pebble/src/applib/ui/menu_layer_system_cells.c
     pebble/src/shell/system_theme_style.c
@@ -476,7 +476,7 @@ pebble_unit_test(test_actionable_dialog
   MODULES resources graphics_bitdepth gdraw text_render png text_layer
   SOURCES
     pebble/src/subsys/graphics/draw/gtransform.c
-    pebble/src/applib/graphics/text_resources.c
+    pebble/src/subsys/graphics/text/text_resources.c
     pebble/src/applib/ui/layer.c
     pebble/src/applib/ui/menu_layer_system_cells.c
     pebble/src/shell/system_theme_style.c
@@ -511,7 +511,7 @@ pebble_unit_test(test_selection_windows
   MODULES resources graphics_bitdepth gdraw text_render png
   SOURCES
     pebble/src/subsys/graphics/draw/gtransform.c
-    pebble/src/applib/graphics/text_resources.c
+    pebble/src/subsys/graphics/text/text_resources.c
     pebble/src/applib/ui/layer.c
     pebble/src/applib/ui/menu_layer_system_cells.c
     pebble/src/applib/ui/menu_text_scroll.c
@@ -554,7 +554,7 @@ pebble_unit_test(test_timeline_peek
   MODULES resources graphics_bitdepth gdraw text_render png timeline_item time text_layer
   SOURCES
     pebble/src/subsys/graphics/draw/gtransform.c
-    pebble/src/applib/graphics/text_resources.c
+    pebble/src/subsys/graphics/text/text_resources.c
     pebble/src/applib/ui/layer.c
     pebble/src/applib/ui/menu_layer_system_cells.c
     pebble/src/applib/ui/menu_text_scroll.c
@@ -594,7 +594,7 @@ pebble_unit_test(test_option_menu_window
   MODULES resources graphics_bitdepth gdraw text_render png menu_layer
   SOURCES
     pebble/src/subsys/graphics/draw/gtransform.c
-    pebble/src/applib/graphics/text_resources.c
+    pebble/src/subsys/graphics/text/text_resources.c
     pebble/src/applib/ui/layer.c
     pebble/src/applib/ui/menu_layer_system_cells.c
     subsys/logging/hexdump.c

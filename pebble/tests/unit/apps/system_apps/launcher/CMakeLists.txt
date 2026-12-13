@@ -5,8 +5,8 @@ pebble_unit_test(test_launcher_menu_layer
   MODULES resources graphics_bitdepth gdraw png text menu_layer
   SOURCES
     pebble/src/applib/graphics/gdraw_command_transforms.c
-    pebble/src/applib/graphics/text_render.c
-    pebble/src/applib/graphics/text_resources.c
+    pebble/src/subsys/graphics/text/text_render.c
+    pebble/src/subsys/graphics/text/text_resources.c
     pebble/src/applib/ui/animation_interpolate.c
     pebble/src/applib/ui/animation_timing.c
     pebble/src/applib/ui/layer.c

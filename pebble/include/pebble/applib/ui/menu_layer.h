@@ -8,11 +8,11 @@
 #include <pbl/kernel/time.h>
 
 #include <pebble/applib/app_timer.h>
-#include <pebble/applib/graphics/text.h>
 #include <pebble/applib/ui/inverter_layer.h>
 #include <pebble/applib/ui/menu_cell_layer.h>
 #include <pebble/applib/ui/scroll_layer.h>
 #include <pebble/graphics/fonts/fonts.h>
+#include <pebble/graphics/text/text.h>
 
 //! @file menu_layer.h
 //! @addtogroup UI

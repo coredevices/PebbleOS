@@ -12,8 +12,8 @@
 #include <pebble/applib/graphics/graphics_bitmap.h>
 #include <pebble/applib/graphics/graphics_context.h>
 #include <pebble/applib/graphics/gtypes.h>
-#include <pebble/applib/graphics/text_resources.h>
 #include <pebble/graphics/draw/bitblt.h>
+#include <pebble/graphics/text/text_resources.h>
 #include <pebble/process_management/process_manager.h>
 #include <pebble/process_state/app_state/app_state.h>
 

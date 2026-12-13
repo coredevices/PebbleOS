@@ -12,7 +12,6 @@
 #include <applib/applib_malloc.auto.h>
 #include <pebble/applib/graphics/graphics.h>
 #include <pebble/applib/graphics/graphics_context.h>
-#include <pebble/applib/graphics/text.h>
 #include <pebble/applib/platform.h>
 #include <pebble/applib/ui/action_menu_layer.h>
 #include <pebble/applib/ui/action_menu_window_private.h>
@@ -22,6 +21,7 @@
 #include <pebble/applib/ui/property_animation.h>
 #include <pebble/graphics/fonts/codepoint.h>
 #include <pebble/graphics/fonts/fonts.h>
+#include <pebble/graphics/text/text.h>
 #include <pebble/shell/prefs.h>
 #include <pebble/shell/system_theme.h>
 #include <pebble/ui/system_ui.h>

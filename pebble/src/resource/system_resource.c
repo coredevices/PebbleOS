@@ -12,7 +12,7 @@
 #include <pbl/fs/fs.h>
 
 #include <pebble/graphics/fonts/fonts.h>
-#include <pebble/applib/graphics/text_resources.h>
+#include <pebble/graphics/text/text_resources.h>
 #include <pebble/core/event_loop.h>
 #include <pebble/process_management/process_regions.h>
 #include <pbl/kernel/irq.h>

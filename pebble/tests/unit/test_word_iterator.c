@@ -12,7 +12,7 @@
 #include <pbl_test.h>
 #include <pebble/applib/graphics/framebuffer.h>
 #include <pebble/applib/graphics/graphics_context.h>
-#include <pebble/applib/graphics/text_layout_private.h>
+#include <pebble/graphics/text/text_layout_private.h>
 #include <stubs_text_resources.h>
 
 ///////////////////////////////////////////////////////////

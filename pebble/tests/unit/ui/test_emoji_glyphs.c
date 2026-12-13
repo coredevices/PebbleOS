@@ -23,9 +23,9 @@
 #include <pebble/applib/graphics/framebuffer.h>
 #include <pebble/applib/graphics/graphics.h>
 #include <pebble/applib/graphics/graphics_context.h>
-#include <pebble/applib/graphics/text.h>
-#include <pebble/applib/graphics/text_resources.h>
 #include <pebble/graphics/fonts/fonts_private.h>
+#include <pebble/graphics/text/text.h>
+#include <pebble/graphics/text/text_resources.h>
 #include <pebble/resource/resource.h>
 
 // Not the system app, so the fonts draw their own glyphs instead of the size-matched emoji font's

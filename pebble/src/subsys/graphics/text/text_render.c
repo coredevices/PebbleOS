@@ -6,10 +6,10 @@
 #include <pbl/util/math.h>
 #include <pbl/util/testing.h>
 
-#include <pebble/applib/graphics/graphics_context.h>
-#include <pebble/applib/graphics/text_render.h>
-#include <pebble/applib/graphics/text_resources.h>
 #include <pebble/graphics/draw/gcontext.h>
+#include <pebble/graphics/text/text_context.h>
+#include <pebble/graphics/text/text_render.h>
+#include <pebble/graphics/text/text_resources.h>
 #include <pebble/process_state/app_state/app_state.h>
 #include <pebble/syscall/syscall.h>
 

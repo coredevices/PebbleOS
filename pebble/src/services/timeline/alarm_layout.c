@@ -9,8 +9,8 @@
 #include <applib/applib_malloc.auto.h>
 #include <font_resource_keys.auto.h>
 #include <pebble/applib/graphics/gtypes.h>
-#include <pebble/applib/graphics/text.h>
 #include <pebble/applib/preferred_content_size.h>
+#include <pebble/graphics/text/text.h>
 #include <pebble/services/alarms/alarm.h>
 #include <pebble/services/clock.h>
 #include <pebble/services/timeline/alarm_layout.h>

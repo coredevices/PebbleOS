@@ -13,7 +13,6 @@
 #include <applib/applib_malloc.auto.h>
 #include <pebble/applib/app_timer.h>
 #include <pebble/applib/event_service_client.h>
-#include <pebble/applib/graphics/text_render.h>
 #include <pebble/applib/ui/action_bar_layer.h>
 #include <pebble/applib/ui/animation.h>
 #include <pebble/applib/ui/animation_interpolate.h>
@@ -37,6 +36,7 @@
 #include <pebble/applib/voice/voice_window.h>
 #include <pebble/applib/voice/voice_window_private.h>
 #include <pebble/graphics/fonts/fonts.h>
+#include <pebble/graphics/text/text_render.h>
 #include <pebble/process_state/app_state/app_state.h>
 #include <pebble/services/event_service.h>
 #include <pebble/services/voice/voice.h>

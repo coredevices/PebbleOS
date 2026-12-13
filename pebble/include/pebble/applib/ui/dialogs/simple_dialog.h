@@ -3,9 +3,9 @@
 
 #pragma once
 
-#include <pebble/applib/graphics/perimeter.h>
 #include <pebble/applib/ui/dialogs/dialog.h>
 #include <pebble/applib/ui/window_stack.h>
+#include <pebble/graphics/text/perimeter.h>
 
 //! Simple dialogs just contain a large icon and some text.
 //! @internal

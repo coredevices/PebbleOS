@@ -3,7 +3,7 @@
 
 #include <pbl/kernel/compiler.h>
 
-#include <pebble/applib/graphics/text.h>
+#include <pebble/graphics/text/text.h>
 
 #define STUBBED_CREATED_LAYOUT (GTextLayoutCacheRef)123456
 
