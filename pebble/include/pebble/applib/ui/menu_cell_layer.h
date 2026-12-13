@@ -5,10 +5,10 @@
 
 #include <stdint.h>
 
-#include <pebble/applib/fonts/fonts.h>
 #include <pebble/applib/graphics/text.h>
 #include <pebble/applib/preferred_content_size.h>
 #include <pebble/applib/ui/layer.h>
+#include <pebble/graphics/fonts/fonts.h>
 
 //! @file menu_layer.h
 //! @addtogroup UI

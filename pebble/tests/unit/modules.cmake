@@ -71,7 +71,7 @@ pbl_test_module(png
 
 pbl_test_module(text
   SOURCES
-    pebble/src/applib/fonts/codepoint.c
+    pebble/src/subsys/graphics/fonts/codepoint.c
     pebble/src/applib/graphics/text_layout.c
 )
 

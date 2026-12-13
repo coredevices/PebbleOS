@@ -7,11 +7,11 @@
 #include <pbl/util/size.h>
 
 #include <pbl_test.h>
-#include <pebble/applib/fonts/fonts.h>
 #include <pebble/applib/graphics/framebuffer.h>
 #include <pebble/applib/graphics/graphics.h>
 #include <pebble/applib/graphics/graphics_context.h>
 #include <pebble/applib/ui/window_private.h>
+#include <pebble/graphics/fonts/fonts.h>
 #include <pebble/services/imaging.h>
 #include <pebble/services/music.h>
 #include <pebble/services/vibes/vibe_score.h>

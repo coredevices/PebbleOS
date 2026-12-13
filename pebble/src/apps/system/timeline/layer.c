@@ -14,7 +14,6 @@
 #include <pbl/util/trig.h>
 
 #include <pebble/applib/app_malloc.h>
-#include <pebble/applib/fonts/fonts.h>
 #include <pebble/applib/graphics/graphics.h>
 #include <pebble/applib/preferred_content_size.h>
 #include <pebble/applib/ui/action_bar_layer.h>
@@ -26,6 +25,7 @@
 #include <pebble/apps/system/timeline/layer.h>
 #include <pebble/apps/system/timeline/model.h>
 #include <pebble/graphics/draw/gpath.h>
+#include <pebble/graphics/fonts/fonts.h>
 #include <pebble/popups/timeline/peek_animations.h>
 #include <pebble/process_state/app_state/app_state.h>
 #include <pebble/services/clock.h>

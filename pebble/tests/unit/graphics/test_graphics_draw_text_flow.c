@@ -4,7 +4,6 @@
 #include <pbl/util/size.h>
 
 #include <pbl_test.h>
-#include <pebble/applib/fonts/fonts_private.h>
 #include <pebble/applib/graphics/framebuffer.h>
 #include <pebble/applib/graphics/graphics.h>
 #include <pebble/applib/graphics/graphics_context.h>
@@ -13,6 +12,7 @@
 #include <pebble/applib/graphics/text_resources.h>
 #include <pebble/applib/ui/layer.h>
 #include <pebble/applib/ui/window_private.h>
+#include <pebble/graphics/fonts/fonts_private.h>
 #include <resource/resource_ids.auto.h>
 #include <support/fixtures/load_test_resources.h>
 

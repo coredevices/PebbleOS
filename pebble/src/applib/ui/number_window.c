@@ -7,10 +7,10 @@
 #include <pbl/util/size.h>
 
 #include <applib/applib_malloc.auto.h>
-#include <pebble/applib/fonts/fonts.h>
 #include <pebble/applib/graphics/graphics.h>
 #include <pebble/applib/ui/action_bar_layer_private.h>
 #include <pebble/applib/ui/number_window.h>
+#include <pebble/graphics/fonts/fonts.h>
 #include <pebble/shell/system_theme.h>
 #include <pebble/ui/system_icons.h>
 #include <pebble/ui/system_ui.h>

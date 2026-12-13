@@ -4,7 +4,7 @@
 #include <pbl_test.h>
 #include <support/fixtures/load_test_resources.h>
 
-#include <pebble/applib/fonts/fonts_private.h>
+#include <pebble/graphics/fonts/fonts_private.h>
 #include <pebble/applib/graphics/framebuffer.h>
 #include <pebble/applib/graphics/graphics.h>
 #include <pebble/applib/graphics/graphics_context.h>

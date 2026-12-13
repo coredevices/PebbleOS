@@ -10,8 +10,8 @@
 
 #include <font_resource_keys.auto.h>
 #include <pbl_test.h>
-#include <pebble/applib/fonts/fonts_private.h>
 #include <pebble/applib/graphics/text_resources.h>
+#include <pebble/graphics/fonts/fonts_private.h>
 #include <resource/resource_ids.auto.h>
 
 typedef struct {

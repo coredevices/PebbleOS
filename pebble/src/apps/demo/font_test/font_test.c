@@ -9,8 +9,8 @@
 
 #include <pebble/applib/app.h>
 #include <pebble/applib/app_malloc.h>
-#include <pebble/applib/fonts/fonts.h>
 #include <pebble/applib/ui/ui.h>
+#include <pebble/graphics/fonts/fonts.h>
 #include <pebble/process_state/app_state/app_state.h>
 
 #define FIRST_GLYPH 0x20 // space

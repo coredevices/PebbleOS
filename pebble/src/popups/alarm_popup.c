@@ -10,7 +10,6 @@
 #include <pbl/logging/logging.h>
 #include <pbl/util/units.h>
 
-#include <pebble/applib/fonts/fonts.h>
 #include <pebble/applib/platform.h>
 #include <pebble/applib/ui/dialogs/actionable_dialog.h>
 #include <pebble/applib/ui/dialogs/dialog.h>
@@ -18,6 +17,7 @@
 #include <pebble/applib/ui/vibes.h>
 #include <pebble/core/event_loop.h>
 #include <pebble/core/low_power.h>
+#include <pebble/graphics/fonts/fonts.h>
 #include <pebble/popups/alarm_popup.h>
 #include <pebble/services/alarms/alarm.h>
 #include <pebble/services/clock.h>

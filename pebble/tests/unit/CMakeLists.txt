@@ -305,7 +305,7 @@ pebble_unit_test(test_pebble_asserts
 
 pebble_unit_test(test_codepoint
   SOURCES
-    pebble/src/applib/fonts/codepoint.c
+    pebble/src/subsys/graphics/fonts/codepoint.c
 )
 
 pebble_unit_test(test_char_iterator

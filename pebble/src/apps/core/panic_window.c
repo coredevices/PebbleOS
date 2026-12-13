@@ -7,12 +7,12 @@
 
 #include <pebble/applib/app.h>
 #include <pebble/applib/app_malloc.h>
-#include <pebble/applib/fonts/fonts.h>
 #include <pebble/applib/graphics/graphics.h>
 #include <pebble/applib/graphics/text.h>
 #include <pebble/applib/ui/app_window_stack.h>
 #include <pebble/applib/ui/window_private.h>
 #include <pebble/core/event_loop.h>
+#include <pebble/graphics/fonts/fonts.h>
 #include <pebble/process_management/pebble_process_md.h>
 #include <pebble/process_state/app_state/app_state.h>
 #include <pebble/services/runlevel.h>

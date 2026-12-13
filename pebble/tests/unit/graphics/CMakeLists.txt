@@ -85,7 +85,7 @@ set(graphics_draw_text_sources
   pebble/src/applib/graphics/perimeter.c
   pebble/src/applib/graphics/text_resources.c
   subsys/logging/hexdump.c
-  pebble/src/applib/fonts/codepoint.c
+  pebble/src/subsys/graphics/fonts/codepoint.c
   pebble/src/resource/resource.c
   pebble/src/resource/resource_storage.c
   pebble/src/resource/resource_storage_builtin.c

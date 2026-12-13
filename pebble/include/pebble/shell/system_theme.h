@@ -3,10 +3,10 @@
 
 #pragma once
 
-#include <pebble/applib/fonts/fonts.h>
 #include <pebble/applib/graphics/gtypes.h>
 #include <pebble/applib/platform.h>
 #include <pebble/applib/preferred_content_size.h>
+#include <pebble/graphics/fonts/fonts.h>
 
 //! System Theme Text Style is a font collection used to unify text styles across the system.
 //! It contains a variety of different font sizes for use in an application, each meant for a

@@ -43,4 +43,11 @@ config GRAPHICS_DRAW_FORMAT_8BIT_CIRCULAR
 
 endif
 
+config GRAPHICS_FONTS
+    bool "Fonts"
+    depends on GRAPHICS_DRAW
+    help
+      Fonts: the codepoints of text and the loading of the system's and the
+      apps' fonts.
+
 endif

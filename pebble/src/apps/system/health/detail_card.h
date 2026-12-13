@@ -8,10 +8,10 @@
 
 #include <pebble/applib/app_timer.h>
 #include <pebble/applib/event_service_client.h>
-#include <pebble/applib/fonts/fonts.h>
 #include <pebble/applib/graphics/gdraw_command_image.h>
 #include <pebble/applib/platform.h>
 #include <pebble/applib/ui/ui.h>
+#include <pebble/graphics/fonts/fonts.h>
 
 #define MAX_NUM_HEADINGS  (2)
 #define MAX_NUM_SUBTITLES (2)

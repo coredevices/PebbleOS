@@ -3,8 +3,8 @@
 
 #pragma once
 
-#include <pebble/applib/fonts/fonts.h>
 #include <pebble/core/events.h>
+#include <pebble/graphics/fonts/fonts.h>
 #include <pebble/services/notifications/notifications.h>
 
 void notification_window_service_init(void);

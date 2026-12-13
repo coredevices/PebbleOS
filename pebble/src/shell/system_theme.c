@@ -8,7 +8,7 @@
 #include <pbl/util/size.h>
 #include <pbl/util/testing.h>
 
-#include <pebble/applib/fonts/fonts.h>
+#include <pebble/graphics/fonts/fonts.h>
 #include <pebble/process_management/pebble_process_md.h>
 #include <pebble/process_management/process_manager.h>
 #include <pebble/shell/prefs.h>

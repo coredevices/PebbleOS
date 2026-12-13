@@ -54,7 +54,7 @@
     "include/pbl/util/uuid.h",
     "pebble/include/pebble/process_management/app_manager.h",
     "pebble/include/pebble/process_management/sdk_shims.h",
-    "pebble/include/pebble/applib/fonts/fonts.h",
+    "pebble/include/pebble/graphics/fonts/fonts.h",
     "pebble/include/pebble/graphics/draw/gcontext.h",
     "pebble/include/pebble/applib/graphics/gtypes.h",
     "pebble/include/pebble/graphics/draw/gtypes.h",

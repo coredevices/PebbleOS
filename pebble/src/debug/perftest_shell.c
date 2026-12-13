@@ -16,12 +16,12 @@
 #include <pbl/util/math.h>
 #include <pbl/util/size.h>
 
-#include <pebble/applib/fonts/fonts.h>
 #include <pebble/applib/graphics/framebuffer.h>
 #include <pebble/applib/graphics/graphics.h>
 #include <pebble/applib/graphics/graphics_context.h>
 #include <pebble/applib/graphics/gtypes.h>
 #include <pebble/core/event_loop.h>
+#include <pebble/graphics/fonts/fonts.h>
 #include <pebble/services/compositor/compositor.h>
 #include <pebble/services/compositor/compositor_private.h>
 

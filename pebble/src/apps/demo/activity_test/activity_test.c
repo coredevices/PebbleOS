@@ -15,10 +15,10 @@
 #include <pebble/applib/app.h>
 #include <pebble/applib/app_logging.h>
 #include <pebble/applib/app_malloc.h>
-#include <pebble/applib/fonts/fonts.h>
 #include <pebble/applib/health_service.h>
 #include <pebble/applib/ui/simple_menu_layer.h>
 #include <pebble/applib/ui/ui.h>
+#include <pebble/graphics/fonts/fonts.h>
 #include <pebble/process_state/app_state/app_state.h>
 #include <pebble/services/activity/activity.h>
 #include <pebble/services/activity/activity_algorithm.h>

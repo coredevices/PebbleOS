@@ -8,10 +8,10 @@
 #include <pbl/logging/logging.h>
 
 #include <applib/applib_malloc.auto.h>
-#include <pebble/applib/fonts/fonts.h>
 #include <pebble/applib/graphics/graphics.h>
 #include <pebble/applib/graphics/gtypes.h>
 #include <pebble/applib/legacy2/ui/text_layer_legacy2.h>
+#include <pebble/graphics/fonts/fonts.h>
 #include <pebble/process_state/app_state/app_state.h>
 
 static GTextLayoutCacheRef prv_text_layer_legacy2_get_cache_handle(TextLayerLegacy2 *text_layer) {

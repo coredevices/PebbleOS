@@ -9,12 +9,12 @@
 
 #include <pebble/applib/app_malloc.h>
 #include <pebble/applib/app_timer.h>
-#include <pebble/applib/fonts/fonts.h>
 #include <pebble/applib/ui/action_bar_layer.h>
 #include <pebble/applib/ui/action_bar_layer_private.h>
 #include <pebble/applib/ui/app_window_stack.h>
 #include <pebble/applib/ui/ui.h>
 #include <pebble/apps/system/timeline/peek_layer.h>
+#include <pebble/graphics/fonts/fonts.h>
 #include <pebble/system/factory_reset.h>
 #include <pebble/ui/system_icons.h>
 #include <pebble/ui/system_ui.h>

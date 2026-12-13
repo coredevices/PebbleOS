@@ -11,11 +11,11 @@
 
 #include <applib/applib_malloc.auto.h>
 #include <pebble/applib/app_logging.h>
-#include <pebble/applib/fonts/fonts.h>
 #include <pebble/applib/graphics/graphics.h>
 #include <pebble/applib/graphics/gtypes.h>
 #include <pebble/applib/preferred_content_size.h>
 #include <pebble/applib/ui/text_layer.h>
+#include <pebble/graphics/fonts/fonts.h>
 #include <pebble/process_state/app_state/app_state.h>
 #include <pebble/shell/system_theme.h>
 

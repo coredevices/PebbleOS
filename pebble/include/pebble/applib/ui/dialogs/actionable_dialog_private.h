@@ -7,11 +7,11 @@
 //! into the default \ref ActionBarLayer provided by the dialog.
 #pragma once
 
-#include <pebble/applib/fonts/fonts.h>
 #include <pebble/applib/graphics/gtypes.h>
 #include <pebble/applib/ui/action_bar_layer.h>
 #include <pebble/applib/ui/click.h>
 #include <pebble/applib/ui/dialogs/dialog.h>
+#include <pebble/graphics/fonts/fonts.h>
 
 //! Different types of action bar. Two commonly used types are built in:
 //! Confirm and Decline.  Alternatively, the user can supply their own

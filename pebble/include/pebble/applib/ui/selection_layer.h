@@ -3,10 +3,10 @@
 
 #pragma once
 
-#include <pebble/applib/fonts/fonts.h>
 #include <pebble/applib/ui/click.h>
 #include <pebble/applib/ui/layer.h>
 #include <pebble/applib/ui/property_animation.h>
+#include <pebble/graphics/fonts/fonts.h>
 
 #define MAX_SELECTION_LAYER_CELLS 3
 

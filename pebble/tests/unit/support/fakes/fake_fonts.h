@@ -3,7 +3,7 @@
 
 #pragma once
 
-#include <pebble/applib/fonts/fonts.h>
+#include <pebble/graphics/fonts/fonts.h>
 
 GFont fonts_get_system_font(const char *font_key);
 

@@ -8,9 +8,9 @@
 #include <pbl/kernel/compiler.h>
 #include <pbl/util/keyed_circular_cache.h>
 
-#include <pebble/applib/fonts/codepoint.h>
-#include <pebble/applib/fonts/fonts_private.h>
 #include <pebble/applib/graphics/gtypes.h>
+#include <pebble/graphics/fonts/codepoint.h>
+#include <pebble/graphics/fonts/fonts_private.h>
 #include <pebble/resource/language_pack.h>
 
 typedef struct PBL_PACKED {
