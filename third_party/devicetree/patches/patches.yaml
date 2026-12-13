@@ -90,3 +90,6 @@
 0023-dt-bindings-clock-st-stm32-rcc-Add-st-lse-bypass.patch:
   type: temporary
   status: not-submitted
+0024-dt-bindings-arm-stm32-Add-Pebble-Time.patch:
+  type: permanent
+  reason: Upstream describes no STM32F439 part.

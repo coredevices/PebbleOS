@@ -1,0 +1,19 @@
+// SPDX-FileCopyrightText: 2026 Yusuf Sevim
+// SPDX-License-Identifier: (GPL-2.0-only OR BSD-2-Clause)
+
+&pinctrl {
+	usart3_default: usart3-0 {
+		pins1 {
+			pinmux = <STM32_PINMUX('C', 10, AF7)>; /* USART3_TX */
+			bias-disable;
+			drive-push-pull;
+			slew-rate = <2>;
+		};
+
+		pins2 {
+			pinmux = <STM32_PINMUX('C', 11, AF7)>; /* USART3_RX */
+			bias-disable;
+			slew-rate = <2>;
+		};
+	};
+};

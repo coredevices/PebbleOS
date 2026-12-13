@@ -1,0 +1,6 @@
+# SPDX-FileCopyrightText: 2026 Yusuf Sevim
+# SPDX-License-Identifier: Apache-2.0
+
+console_uart: usart3
+system_clocksource: timers5
+system_clockevent: timers5
