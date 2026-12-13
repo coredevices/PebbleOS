@@ -40,17 +40,21 @@ typedef struct {
 } MfgData;
 
 static void prv_update_struct(const MfgData *data) {
-  pbl_flash_partition_erase(PART_MFG_INFO, 0U, PART_MFG_INFO_SIZE);
-  pbl_flash_partition_write(PART_MFG_INFO, 0U, data, sizeof(*data));
+  if (pbl_flash_partition_erase(PART_MFG_INFO, 0U, PART_MFG_INFO_SIZE) != 0) {
+    return;
+  }
+  (void)pbl_flash_partition_write(PART_MFG_INFO, 0U, data, sizeof(*data));
 }
 
-static MfgData prv_fetch_struct(void) {
+// The fallback data is returned along with a read error, which must not be written back
+static int prv_read_struct(MfgData *data) {
   MfgData result;
+  int ret;
 
-  pbl_flash_partition_read(PART_MFG_INFO, 0U, &result, sizeof(result));
+  ret = pbl_flash_partition_read(PART_MFG_INFO, 0U, &result, sizeof(result));
 
   // Fallback data if not available
-  if (result.data_version != CURRENT_DATA_VERSION) {
+  if (ret != 0 || result.data_version != CURRENT_DATA_VERSION) {
     result.data_version = CURRENT_DATA_VERSION;
 #if defined(CONFIG_MFG_INFO_COLOR_PR2_BLACK_20)
     result.color = WATCH_INFO_COLOR_COREDEVICES_PR2_BLACK_20;
@@ -80,7 +84,17 @@ static MfgData prv_fetch_struct(void) {
     result.vibe_cali = MFG_INFO_VIBE_CALI_INVALID;
   }
 
-  return result;
+  *data = result;
+
+  return ret;
+}
+
+static MfgData prv_fetch_struct(void) {
+  MfgData data;
+
+  (void)prv_read_struct(&data);
+
+  return data;
 }
 
 WatchInfoColor mfg_info_get_watch_color(void) {
@@ -88,7 +102,11 @@ WatchInfoColor mfg_info_get_watch_color(void) {
 }
 
 void mfg_info_set_watch_color(WatchInfoColor color) {
-  MfgData data = prv_fetch_struct();
+  MfgData data;
+
+  if (prv_read_struct(&data) != 0) {
+    return;
+  }
   data.color = color;
   prv_update_struct(&data);
 }
@@ -99,7 +117,11 @@ void mfg_info_get_model(char *buffer) {
 }
 
 void mfg_info_set_model(const char *model) {
-  MfgData data = prv_fetch_struct();
+  MfgData data;
+
+  if (prv_read_struct(&data) != 0) {
+    return;
+  }
   strncpy(data.model, model, sizeof(data.model));
   data.model[MFG_INFO_MODEL_STRING_LENGTH - 1] = '\0';
   prv_update_struct(&data);
@@ -110,7 +132,11 @@ uint8_t mfg_info_get_vibe_cali(void) {
 }
 
 void mfg_info_set_vibe_cali(uint8_t cali) {
-  MfgData data = prv_fetch_struct();
+  MfgData data;
+
+  if (prv_read_struct(&data) != 0) {
+    return;
+  }
   data.vibe_cali = cali;
   prv_update_struct(&data);
 }
