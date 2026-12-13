@@ -3,6 +3,11 @@
 
 #pragma once
 
+#include <stdbool.h>
+#include <stddef.h>
+
+#include <pebble/services/runlevel.h>
+
 /**
  * @defgroup services_runlevel_impl Runlevel enable masks
  * @ingroup services_runlevel
@@ -53,5 +58,19 @@ struct ServiceRunLevelSetting {
   /** RunLevelBit values of the runlevels the service is enabled in. */
   RunLevelBit enable_mask;
 };
+
+/**
+ * @brief Enable or disable services for a runlevel.
+ *
+ * @param settings Runlevel control of the services.
+ * @param count Number of elements of @p settings.
+ * @param runlevel New runlevel.
+ */
+static inline void runlevel_apply(const struct ServiceRunLevelSetting *settings, size_t count,
+                                  RunLevel runlevel) {
+  for (size_t i = 0; i < count; ++i) {
+    settings[i].set_enable_fn(((1 << runlevel) & settings[i].enable_mask) != 0);
+  }
+}
 
 /** @} */

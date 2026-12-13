@@ -81,8 +81,5 @@ static struct ServiceRunLevelSetting s_runlevel_settings[] = {
 };
 
 void services_common_set_runlevel(RunLevel runlevel) {
-  for (size_t i = 0; i < PBL_ARRAY_SIZE(s_runlevel_settings); ++i) {
-    struct ServiceRunLevelSetting *service = &s_runlevel_settings[i];
-    service->set_enable_fn(((1 << runlevel) & service->enable_mask) != 0);
-  }
+  runlevel_apply(s_runlevel_settings, PBL_ARRAY_SIZE(s_runlevel_settings), runlevel);
 }
