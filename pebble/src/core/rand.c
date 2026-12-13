@@ -24,10 +24,9 @@
 #include <pbl/util/rand32.h>
 
 #include <pebble/core/pebble_tasks.h>
+#include <pebble/process_state/app_state/app_state.h>
+#include <pebble/process_state/worker_state/worker_state.h>
 #include <tinymt32.h>
-
-extern uint32_t *app_state_get_rand_ptr(void);
-extern uint32_t *worker_state_get_rand_ptr(void);
 
 // Kernel random seed
 static tinymt32_t s_kernel_rand = {};
@@ -35,9 +34,9 @@ static tinymt32_t s_kernel_rand = {};
 static tinymt32_t *prv_get_seed_ptr(void) {
   switch (pebble_task_get_current()) {
     case PebbleTask_App:
-      return (tinymt32_t *)app_state_get_rand_ptr();
+      return app_state_get_rand_ptr();
     case PebbleTask_Worker:
-      return (tinymt32_t *)worker_state_get_rand_ptr();
+      return worker_state_get_rand_ptr();
     default:
       return &s_kernel_rand;
   }
