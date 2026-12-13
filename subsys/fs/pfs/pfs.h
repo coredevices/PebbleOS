@@ -21,6 +21,9 @@
  * - The flash is NOR: once a bit is written to 0, the file must be erased or rewritten to set it
  *   back to 1. Opening with @ref OP_FLAG_OVERWRITE provides a safe way to do this.
  * - Erasing flash sectors is slow and costs power: avoid repeatedly deleting and creating files.
+ * - If a sector cannot be restored after a garbage collection, PFS stops: it leaves the flash
+ *   untouched and file operations fail with @c -EIO, until the next boot retries the recovery
+ *   or the filesystem is formatted.
  *
  * @code{.c}
  * int fd = pfs_open("myfile", OP_FLAG_WRITE | OP_FLAG_READ, FILE_TYPE_STATIC, 128);

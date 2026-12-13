@@ -6,6 +6,7 @@
 #include <stdlib.h>
 #include <string.h>
 
+#include <pbl/board/partitions.h>
 #include <pbl/drivers/flash.h>
 #include <pbl/logging/logging.h>
 #include <pbl/util/math.h>
@@ -788,6 +789,56 @@ PBL_TEST(pfs, init_fails_if_region_erase_fails) {
   fake_spi_flash_set_failure(0, 0, 0, 0);
   pbl_test_assert_eq(pfs_init(false), 0);
   pbl_test_assert(pfs_get_size() > 0);
+}
+
+PBL_TEST(pfs, gc_restore_failure_panics) {
+  const int num_files = 16;
+  char name[10];
+  uint8_t buf[PFS_SECTOR_SIZE * 2];
+  uint16_t start_page = 0;
+
+  for (int i = 0; i < num_files; i++) {
+    snprintf(name, sizeof(name), "file%d", i);
+    memset(buf, i, sizeof(buf));
+    int fd = pfs_open(name, OP_FLAG_WRITE, FILE_TYPE_STATIC, sizeof(buf));
+    pbl_test_assert(fd >= 0);
+    pbl_test_assert_eq(pfs_write(fd, buf, sizeof(buf)), sizeof(buf));
+
+    if (i == 0) {
+      start_page = test_get_file_start_page(fd);
+    }
+
+    if ((i % 2) != 0) {
+      pfs_close_and_remove(fd);
+    } else {
+      pfs_close(fd);
+    }
+  }
+
+  // Fail the writes that restore the collected sector, once it is erased
+  const uint32_t sector_addr =
+      PART_FILESYSTEM_OFFSET +
+      ((start_page * PFS_SECTOR_SIZE) / SECTOR_SIZE_BYTES) * SECTOR_SIZE_BYTES;
+  fake_spi_flash_set_failure(FAKE_SPI_FLASH_OP_WRITE, sector_addr, sector_addr + SECTOR_SIZE_BYTES,
+                             -EIO);
+  pbl_test_assert_panic(test_force_garbage_collection(start_page));
+  fake_spi_flash_set_failure(0, 0, 0, 0);
+
+  // The next boot restores the sector from the GC file
+  pfs_reset_all_state();
+  pbl_test_assert_eq(pfs_init(false), 0);
+
+  for (int i = 0; i < num_files; i += 2) {
+    uint8_t bufcmp[PFS_SECTOR_SIZE * 2];
+
+    snprintf(name, sizeof(name), "file%d", i);
+    memset(bufcmp, i, sizeof(bufcmp));
+    int fd = pfs_open(name, OP_FLAG_READ, FILE_TYPE_STATIC, 0);
+    pbl_test_assert(fd >= 0);
+    pbl_test_assert_eq(pfs_read(fd, buf, sizeof(buf)), sizeof(buf));
+    pbl_test_assert(memcmp(buf, bufcmp, sizeof(buf)) == 0);
+    pbl_test_assert_eq(pfs_close(fd), 0);
+  }
 }
 
 static bool prv_filename_filter_a_prefix_cb(const char *name) {
