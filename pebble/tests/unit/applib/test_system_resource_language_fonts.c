@@ -56,7 +56,7 @@ PBL_TEST_SETUP(system_resource_language_fonts) {
                                  false /* is_next */);
   resource_init();
   s_language = ShellLanguageEnglish;
-  system_resource_init();
+  pbl_test_assert_eq(system_resource_init(), 0);
   system_resource_language_changed();
 }
 
@@ -133,6 +133,17 @@ PBL_TEST(system_resource_language_fonts, pack_changes_drop_cached_resources) {
   pbl_test_assert(resource_size(SYSTEM_APP, prv_extension(1)) > 0);
   pbl_test_assert_eq(pbl_fs_unlink("/lang1"), 0);
   pbl_test_assert_eq(resource_size(SYSTEM_APP, prv_extension(1)), 0);
+}
+
+PBL_TEST(system_resource_language_fonts, fallback_font_stays_loaded) {
+  GFont fallback = system_resource_get_font(nullptr);
+  pbl_test_assert(fallback->loaded);
+
+  load_resource_fixture_on_pfs(RESOURCES_FIXTURE_PATH, CHINESE_FIXTURE_NAME, "/lang1");
+  s_language = ShellLanguagePack1;
+  system_resource_language_changed();
+  pbl_test_assert(system_resource_get_font(nullptr) == fallback);
+  pbl_test_assert(fallback->loaded);
 }
 
 PBL_TEST(system_resource_language_fonts, generation_is_a_plain_read) {

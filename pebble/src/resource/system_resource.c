@@ -4,6 +4,8 @@
 // clang-format off
 #include <pebble/resource/system_resource.h>
 
+#include <errno.h>
+
 #include <pbl/kernel/mutex.h>
 #include <pbl/logging/logging.h>
 #include <pbl/util/size.h>
@@ -25,18 +27,24 @@
 #include <pebble/shell/prefs.h>
 #include <font_resource_table.auto.h>
 #include <pbl/kernel/syscall.h>
-#include <pbl/kernel/assert.h>
 // clang-format on
 
 static void prv_watch_language_packs(void);
+static bool prv_load_fallback_font(void);
 
-void system_resource_init(void) {
+int system_resource_init(void) {
   prv_watch_language_packs();
   if (!resource_init_app(SYSTEM_APP, &SYSTEM_RESOURCE_VERSION)) {
     // System resources are missing!
     PBL_LOG_ERR("System resources are missing or corrupt! Going to PRF");
     fw_reset_into_prf();
   }
+
+  if (!prv_load_fallback_font()) {
+    return -EIO;
+  }
+
+  return 0;
 }
 
 bool system_resource_is_valid(void) {
@@ -79,8 +87,9 @@ static uint8_t prv_primary_font_slot(void) {
 
 static void prv_invalidate_system_fonts(void) {
   // Shared fonts reload lazily. A concurrent render may miss a glyph for one frame;
-  // the next lookup retries after initialization completes.
-  for (size_t i = 0; i < PBL_ARRAY_SIZE(s_system_fonts_info_table); ++i) {
+  // the next lookup retries after initialization completes. The fallback font has no extension,
+  // so it stays loaded.
+  for (size_t i = 0; i < NUM_SYSTEM_FONTS; ++i) {
     FontInfo info = s_system_fonts_info_table[i];
     info.loaded = false;
     pbl_mpu_user_ro_write(&s_system_fonts_info_table[i], &info, sizeof(info));
@@ -217,14 +226,13 @@ static bool prv_init_font(FontInfo *entry, ResAppNum app_num, uint32_t resource,
   return ok;
 }
 
+static bool prv_load_fallback_font(void) {
+  return prv_init_font(&s_system_fonts_info_table[NUM_SYSTEM_FONTS], SYSTEM_APP,
+                       RESOURCE_ID_FONT_FALLBACK_INTERNAL, 0);
+}
+
 static GFont prv_load_system_font(const char *font_key) {
   if (font_key == nullptr) {
-    PBL_LOG_DBG("GETTING FALLBACK FONT");
-    // load fallback font
-    if (!s_system_fonts_info_table[NUM_SYSTEM_FONTS].loaded) {
-      PBL_ASSERTN(prv_init_font(&s_system_fonts_info_table[NUM_SYSTEM_FONTS], SYSTEM_APP,
-                                RESOURCE_ID_FONT_FALLBACK_INTERNAL, 0));
-    }
     return &s_system_fonts_info_table[NUM_SYSTEM_FONTS];
   }
 

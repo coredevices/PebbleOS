@@ -202,7 +202,10 @@ int main(void) {
   // will actually install them:
   resource_init();
 
-  system_resource_init();
+  ret = system_resource_init();
+  if (ret != 0) {
+    pbl_panic("system resources init failed %d", ret);
+  }
 
   // Stop boot splash before initializing compositor
   boot_splash_stop();
