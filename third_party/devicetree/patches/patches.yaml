@@ -87,3 +87,6 @@
 0022-dt-bindings-i2c-snps-designware-i2c-Add-RP2350.patch:
   type: permanent
   reason: Upstream describes no RP2350 part.
+0023-dt-bindings-clock-st-stm32-rcc-Add-st-lse-bypass.patch:
+  type: temporary
+  status: not-submitted

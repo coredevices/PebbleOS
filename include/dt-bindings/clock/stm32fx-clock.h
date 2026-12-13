@@ -23,4 +23,16 @@
 #define CLK_SYSCLK      15
 #define END_PRIMARY_CLK 17
 
+/* Clocks of this tree past the upstream ones */
+#define CLK_HCLK    17
+#define CLK_PCLK1   18
+#define CLK_PCLK2   19
+#define CLK_TIMCLK1 20
+#define CLK_TIMCLK2 21
+/* Main PLL: input divided by M, VCO, P and Q outputs */
+#define CLK_VCO_IN 22
+#define CLK_VCO    23
+#define CLK_PLL_P  24
+#define CLK_PLL_Q  25
+
 #endif /* _DT_BINDINGS_CLK_STMFX_H */
