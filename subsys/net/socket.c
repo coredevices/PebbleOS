@@ -20,6 +20,8 @@ struct prv_sock {
   uint8_t type;
   // UDP socket or TCP connection
   int8_t id;
+  // Threads sleeping on sem: the slot is not reused until they are gone
+  uint8_t waiters;
   struct pbl_sem sem;
   struct pbl_msgq *q;
   const void *msg;
@@ -91,7 +93,7 @@ bool pbl_net__sock_missed(int fd) {
 
 static int prv_alloc(void) {
   for (int i = 0; i < CONFIG_NET_SOCKETS; i++) {
-    if (!s_socks[i].used) {
+    if (!s_socks[i].used && s_socks[i].waiters == 0U) {
       return i;
     }
   }
@@ -111,40 +113,56 @@ static void prv_init(int fd, uint8_t type, int id) {
 static int prv_wait(int s, pbl_timeout_t timeout, int (*op)(struct prv_sock *so, void *arg),
                     void *arg) {
   uint64_t deadline = pbl_uptime_ticks() + timeout.ticks;
+  int ret;
+
+  if (!pbl_net__lock()) {
+    return -EBADF;
+  }
 
   for (;;) {
-    bool locked = pbl_net__lock();
-    struct prv_sock *so;
+    struct prv_sock *so = prv_get(s);
     pbl_timeout_t wait = timeout;
     uint64_t now;
-    int ret;
+    bool timed_out;
 
-    if (!locked) {
-      return -EBADF;
-    }
-
-    so = prv_get(s);
     ret = so != nullptr ? op(so, arg) : -EBADF;
-
-    pbl_net__unlock();
-
     if (ret != -EAGAIN || pbl_timeout_is_no_wait(timeout)) {
-      return ret;
+      break;
     }
 
     if (!pbl_timeout_is_forever(timeout)) {
       now = pbl_uptime_ticks();
       if (now >= deadline) {
-        return -EAGAIN;
+        break;
       }
       wait = PBL_TICKS((pbl_tick_t)(deadline - now));
     }
 
+    so->waiters++;
+    pbl_net__unlock();
     // One may also be left from before
-    if (pbl_sem_take(&s_socks[s].sem, wait) != 0) {
-      return -EAGAIN;
+    timed_out = pbl_sem_take(&so->sem, wait) != 0;
+    (void)pbl_net__lock();
+    so->waiters--;
+
+    if (!so->used) {
+      // Closed: the next waiter wakes too
+      if (so->waiters != 0U) {
+        pbl_sem_give(&so->sem);
+      }
+      ret = -EBADF;
+      break;
+    }
+
+    if (timed_out) {
+      ret = -EAGAIN;
+      break;
     }
   }
+
+  pbl_net__unlock();
+
+  return ret;
 }
 
 int pbl_net_socket(enum pbl_net_family family, enum pbl_net_sock_type type) {
