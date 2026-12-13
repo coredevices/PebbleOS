@@ -45,9 +45,6 @@ GColor weather_type_bg_color(WeatherType weather_type);
 //! disc should draw. On the 1-bit boards this is ALWAYS GColorClear: the tone
 //! cannot carry the condition there, so the icon carries it alone.
 GColor weather_type_disc_color(WeatherType weather_type);
-//! Flip the ink of a palettized icon in place (non-transparent palette
-//! entries complement their RGB). Self-inverse.
-void weather_icon_invert_ink(GBitmap *icon);
 //! Draw a (palettized) icon bitmap; with invert_ink the ink flips for the
 //! draw and is restored after — the cached bitmaps are shared between
 //! rows/positions.

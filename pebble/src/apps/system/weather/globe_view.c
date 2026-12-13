@@ -239,6 +239,8 @@ static void show_intro_canvas(GlobeView *view);
 static void show_revealed_space_layers(GlobeView *view);
 static void mark_dynamic_globe_dirty(GlobeView *view);
 static void ensure_intro_art(GlobeView *view);
+static void globe_view_stop_animation(GlobeView *view);
+static void globe_view_slide_out_right(GlobeView *view);
 static void start_lift(GlobeView *view, int dir);
 static int32_t ease_out_quad(AnimationProgress progress);
 static void start_lock_pulse(GlobeView *view);
@@ -4387,7 +4389,7 @@ void globe_view_destroy(GlobeView *view) {
 /**
  * Start the globe animation
  */
-void globe_view_start_animation(GlobeView *view) {
+static void globe_view_start_animation(GlobeView *view) {
   if (!view || view->is_animating)
     return;
 
@@ -4434,7 +4436,7 @@ void globe_view_start_animation(GlobeView *view) {
 /**
  * Stop the globe animation
  */
-void globe_view_stop_animation(GlobeView *view) {
+static void globe_view_stop_animation(GlobeView *view) {
   if (!view)
     return;
   // BOTH shapes: round drives the card<->globe hslide pair now, so a mid-slide dismissal
@@ -4559,7 +4561,7 @@ static void prv_slide_out_right_stopped(Animation *anim, bool finished, void *co
   }
 }
 
-void globe_view_slide_out_right(GlobeView *view) {
+static void globe_view_slide_out_right(GlobeView *view) {
   if (!view || !view->canvas_layer) {
     if (view && view->back_callback)
       view->back_callback(view->back_context);

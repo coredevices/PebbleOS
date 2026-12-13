@@ -37,7 +37,6 @@ static inline uint32_t weather_now_ms(void) {
   return (uint32_t)((sys_get_ticks() * 1000 + PBL_TICK_HZ / 2) / PBL_TICK_HZ);
 }
 
-uint32_t weather_scale_u32(uint32_t value, uint32_t numerator, uint32_t denominator);
 int32_t weather_scale_i32(int32_t value, int32_t numerator, int32_t denominator);
 int32_t weather_isqrt(int32_t value);
 int32_t weather_norm_square(int32_t value);

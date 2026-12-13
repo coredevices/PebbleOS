@@ -252,7 +252,7 @@ uint8_t weather_store_hourly_precip(uint8_t hours[WEATHER_PRECIP_HOURS], const u
   return any_known ? (uint8_t)n : 0;
 }
 
-uint32_t weather_scale_u32(uint32_t value, uint32_t numerator, uint32_t denominator) {
+static uint32_t weather_scale_u32(uint32_t value, uint32_t numerator, uint32_t denominator) {
   if (denominator == 0)
     return 0;
 

@@ -80,7 +80,7 @@ GColor weather_type_disc_color(WeatherType weather_type) {
 #endif
 }
 
-void weather_icon_invert_ink(GBitmap *icon) {
+static void weather_icon_invert_ink(GBitmap *icon) {
   if (!icon)
     return;
   GColor *palette = gbitmap_get_palette(icon);

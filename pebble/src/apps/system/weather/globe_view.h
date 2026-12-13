@@ -160,18 +160,6 @@ void globe_view_set_current_location(GlobeView *view, const char *label, int16_t
  */
 void globe_view_destroy(GlobeView *view);
 
-/**
- * Start the globe animation
- * @param view Pointer to GlobeView
- */
-void globe_view_start_animation(GlobeView *view);
-
-/**
- * Stop the globe animation
- * @param view Pointer to GlobeView
- */
-void globe_view_stop_animation(GlobeView *view);
-
 void globe_view_push_animated(GlobeView *view, bool animated);
 
 //! Snap the globe's hovered pin to the saved location nearest these coords (the
@@ -207,10 +195,6 @@ int globe_view_rest_frame(GlobeView *view);
 void globe_view_push_unwrap(GlobeView *view, GPoint from_origin8, int32_t from_scale_q8,
                             GlobeBackdropDrawFn backdrop, GlobeMainCallback backdrop_gone,
                             void *backdrop_ctx);
-
-// Reverse of the slide-in-from-right: slide the intro cradle out to the RIGHT (same moook bounce),
-// then fire back_callback so weather.c can bring the card back in from the LEFT. Cradle BACK.
-void globe_view_slide_out_right(GlobeView *view);
 
 /**
  * Pop the globe view from the window stack

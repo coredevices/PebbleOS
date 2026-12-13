@@ -202,31 +202,6 @@ static void prv_overlay_v4(WxDsForecast *out, int location_id) {
   app_free(entry);
 }
 
-bool weather_ds_name_prefix(const char *name, const char *needle) {
-  if (!name || !needle || !needle[0])
-    return false;
-  for (size_t i = 0; needle[i]; i++) {
-    char a = name[i], b = needle[i];
-    if (a >= 'A' && a <= 'Z')
-      a += 'a' - 'A';
-    if (b >= 'A' && b <= 'Z')
-      b += 'a' - 'A';
-    if (a != b)
-      return false;
-  }
-  return true;
-}
-
-bool weather_ds_name_matches(const char *name, const char *needle) {
-  if (!name)
-    return false;
-  for (const char *p = name; *p; p++) {
-    if (weather_ds_name_prefix(p, needle))
-      return true;
-  }
-  return false;
-}
-
 bool weather_ds_supported(void) {
   return weather_service_supported_by_phone();
 }

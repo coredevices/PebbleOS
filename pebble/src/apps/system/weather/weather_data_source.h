@@ -82,14 +82,3 @@ int weather_ds_location_count(void);
 //! weather_service orders them; index 0 is treated as the current location).
 //! @return true on success, false if the index/location is unavailable.
 bool weather_ds_read_index(int index, WxDsForecast *out);
-
-//! Case-insensitive: does `name` start with `needle`? ("New York" prefixes
-//! "New York, United States".) Prefer this for canonical names (presets) — it
-//! can't cross-match containing names ("York" does NOT prefix "New York...").
-bool weather_ds_name_prefix(const char *name, const char *needle);
-
-//! Case-insensitive substring match. Needed for dictated names that geocode to
-//! a larger place name ("Jamaica" in "Kingston, Jamaica"). Greedier than
-//! weather_ds_name_prefix — use as a FALLBACK after prefix matching so a
-//! containing name ("New York") can't shadow an exact one ("York").
-bool weather_ds_name_matches(const char *name, const char *needle);
