@@ -1,0 +1,19 @@
+# SPDX-FileCopyrightText: 2026 Core Devices LLC
+# SPDX-License-Identifier: Apache-2.0
+
+config TIMER_STM32_TIM
+    bool "STM32 TIM timer"
+    default y
+    depends on DT_HAS_ST_STM32_TIMER_ENABLED
+    select CLK
+    help
+      Clock source and clock event device on a 32-bit general-purpose
+      timer, TIM2 or TIM5, counting its kernel clock. It stops in Stop
+      mode.
+
+config TIMER_STM32_TIM_IRQ_PRIO
+    int "Interrupt priority"
+    default 0
+    depends on TIMER_STM32_TIM
+    help
+      Priority of the timer interrupt.
