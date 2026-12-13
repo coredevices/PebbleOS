@@ -78,7 +78,10 @@ void firmware_storage_invalidate_firmware_slot(uint8_t slot) {
   const struct pbl_flash_partition part =
       (slot == 0U) ? PART_FIRMWARE_SLOT_0 : PART_FIRMWARE_SLOT_1;
 
-  pbl_flash_partition_erase(part, 0U, SUBSECTOR_SIZE_BYTES);
+  int ret = pbl_flash_partition_erase(part, 0U, SUBSECTOR_SIZE_BYTES);
+  if (ret != 0) {
+    PBL_LOG_ERR("Could not invalidate firmware slot %u (%d)", slot, ret);
+  }
 }
 
 #endif
