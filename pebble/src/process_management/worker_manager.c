@@ -100,7 +100,7 @@ static void prv_worker_task_main(void *entry_point) {
 
 // Undo process_manager_init_context() for a worker that never started
 static void prv_abort_launch(void) {
-  app_install_release_md(s_worker_task_context.app_md);
+  process_manager_release_md(PebbleTask_Worker);
   s_worker_task_context = (ProcessContext){};
 }
 

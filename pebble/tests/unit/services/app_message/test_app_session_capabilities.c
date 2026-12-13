@@ -9,6 +9,7 @@
 #include <fff.h>
 #include <pbl_test.h>
 #include <pebble/process_management/pebble_process_md.h>
+#include <pebble/process_management/process_manager.h>
 #include <pebble/services/app_session.h>
 
 static const enum pbl_pp_capability s_live_capabilities = (PBL_PP_CAP_INFINITE_LOG_DUMPING);
@@ -17,8 +18,9 @@ static const enum pbl_pp_capability s_live_capabilities = (PBL_PP_CAP_INFINITE_L
 ////////////////////////////////////////////////////////////////////////////////////////////////////
 
 static PebbleProcessMd s_app_md;
-const PebbleProcessMd *app_manager_get_current_app_md(void) {
-  return &s_app_md;
+bool process_manager_get_uuid(PebbleTask task, Uuid *uuid) {
+  *uuid = s_app_md.uuid;
+  return true;
 }
 
 uint32_t pbl_pp_session_get_capabilities(const struct pbl_pp_session *session) {

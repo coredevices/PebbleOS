@@ -73,9 +73,13 @@ void app_run_state_command(struct pbl_pp_session *session, AppRunStateCommand cm
         process_manager_put_kill_process_event(PebbleTask_App, true);
       }
       break;
-    case APP_RUN_STATE_STATUS_COMMAND:
+    case APP_RUN_STATE_STATUS_COMMAND: {
       // Determine the running application
-      uuid = &app_manager_get_current_app_md()->uuid;
+      Uuid running_uuid;
+      if (!process_manager_get_uuid(PebbleTask_App, &running_uuid)) {
+        break;
+      }
+      uuid = &running_uuid;
       if (session != nullptr) {
         // We check the session here as to be backwards compatible with the 0x31 endpoint and
         // to avoid repeating code, the endpoint makes use of this function, but since it does
@@ -88,6 +92,7 @@ void app_run_state_command(struct pbl_pp_session *session, AppRunStateCommand cm
         launcher_app_message_send_app_state_deprecated(uuid, RUNNING);
       }
       break;
+    }
     default:
       PBL_LOG_ERR("Unknown command: %d", cmd);
   }

@@ -38,6 +38,10 @@ uint8_t PBL_WEAK process_manager_get_generation(PebbleTask task) {
   return 0;
 }
 
+bool PBL_WEAK process_manager_get_uuid(PebbleTask task, Uuid *uuid) {
+  return false;
+}
+
 const void *PBL_WEAK process_manager_get_current_process_args(void) {
   return nullptr;
 }
