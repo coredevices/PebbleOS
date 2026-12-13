@@ -1253,11 +1253,17 @@ void prv_receiver_cleanup(struct pbl_pp_receiver *receiver) {
 }
 
 void prv_receiver_finish(struct pbl_pp_receiver *receiver) {
-  if (s_pb_state.receiver.should_nack) {
+  if (!prv_take_lock_with_short_timeout()) {
+    prv_add_nack_no_token_system_callback();
+    return;
+  }
+
+  // A cleanup since the last write tears down the receiver and the job queue
+  if (s_pb_state.receiver.should_nack || !prv_is_message_pending_processing()) {
     PBL_LOG_WRN("NACK'ing from ..._finish");
     prv_add_nack_no_token_system_callback();
     prv_receiver_reset();
-    return;
+    goto finally;
   }
 
   // We are still processing PB data, keep the BT connection fast
@@ -1274,6 +1280,9 @@ void prv_receiver_finish(struct pbl_pp_receiver *receiver) {
 
   // Don't clean up, the receiver.buffer will be re-used for the entire Put Bytes session.
   // The Put Bytes code will clean it up itself.
+
+finally:
+  pbl_sem_give(&s_pb_semaphore);
 }
 
 const struct pbl_pp_receiver_api g_put_bytes_receiver_impl = {
