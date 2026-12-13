@@ -561,6 +561,10 @@ PBL_TEST(settings, in_place) {
   pbl_settings_set_byte(&file, key, key_len, 3, 0x40);
   val[3] &= 0x40;
   verify(&file, key, key_len, val, val_len);
+
+  // past the end of the value
+  pbl_test_assert_eq(pbl_settings_set_byte(&file, key, key_len, val_len, 0x00), -ERANGE);
+  verify(&file, key, key_len, val, val_len);
 }
 
 // Test that we successfully detect and reallocate a settings file if it gets opened with
