@@ -7,6 +7,7 @@
 #include <pbl/kernel/fatal.h>
 #include <pbl/kernel/heap.h>
 #include <pbl/kernel/malloc.h>
+#include <pbl/kernel/mutex.h>
 #include <pbl/kernel/syscall.h>
 #include <pbl/kernel/types.h>
 #include <pbl/kernel/work.h>
@@ -54,6 +55,10 @@ static struct pbl_process_manager__deinit_timer s_worker_deinit_timer = {
 };
 
 static uint8_t s_last_generation;
+
+// Held while sending to a process, so its cleanup can't let the event reach the next process
+static PBL_MUTEX_DEFINE(s_app_send_mutex);
+static PBL_MUTEX_DEFINE(s_worker_send_mutex);
 
 // -------------------------------------------------------------------------------------------
 static ProcessContext *prv_get_context_for_task(PebbleTask task) {
@@ -109,6 +114,10 @@ static struct pbl_process_manager__deinit_timer *prv_get_deinit_timer(PebbleTask
   return (task == PebbleTask_App) ? &s_app_deinit_timer : &s_worker_deinit_timer;
 }
 
+static struct pbl_mutex *prv_get_send_mutex(PebbleTask task) {
+  return (task == PebbleTask_App) ? &s_app_send_mutex : &s_worker_send_mutex;
+}
+
 static void prv_deinit_timer_fn(struct pbl_work *work) {
   struct pbl_process_manager__deinit_timer *timer =
       PBL_CONTAINER_OF(work, struct pbl_process_manager__deinit_timer, work.work);
@@ -153,14 +162,18 @@ void process_manager_init(void) {
 }
 
 // -----------------------------------------------------------------------------------------------------------
-void process_manager_put_kill_process_event(PebbleTask task, bool gracefully) {
+static void prv_put_kill_process_event(PebbleTask task, bool gracefully, uint8_t generation) {
   ProcessContext *context = prv_get_context_for_task(task);
+  if (generation != context->generation) {
+    return;
+  }
+
   PebbleEvent event = {
     .type = PEBBLE_PROCESS_KILL_EVENT,
     .kill = {
       .gracefully = gracefully,
       .task = task,
-      .generation = context->generation,
+      .generation = generation,
     },
   };
 
@@ -177,6 +190,10 @@ void process_manager_put_kill_process_event(PebbleTask task, bool gracefully) {
   event_reset_from_process_queue(task);
 
   event_put_from_process(task, &event);
+}
+
+void process_manager_put_kill_process_event(PebbleTask task, bool gracefully) {
+  prv_put_kill_process_event(task, gracefully, prv_get_context_for_task(task)->generation);
 }
 
 // ---------------------------------------------------------------------------------------------
@@ -670,10 +687,15 @@ void process_manager_process_cleanup(PebbleTask task) {
   context->app_md = 0;
   context->install_id = INSTALL_ID_INVALID;
 
-  if (context->to_process_event_queue) {
-    event_queue_cleanup_and_reset(context->to_process_event_queue, task);
-  }
+  struct pbl_mutex *send_mutex = prv_get_send_mutex(task);
+  pbl_mutex_lock(send_mutex, PBL_FOREVER);
+  struct pbl_msgq *queue = context->to_process_event_queue;
   context->to_process_event_queue = nullptr;
+  pbl_mutex_unlock(send_mutex);
+
+  if (queue) {
+    event_queue_cleanup_and_reset(queue, task);
+  }
 }
 
 // -----------------------------------------------------------------------------------------------------------
@@ -709,18 +731,24 @@ uint8_t process_manager_get_generation(PebbleTask task) {
 // ----------------------------------------------------------------------------------------------
 bool process_manager_send_event_to_process(PebbleTask task, PebbleEvent *e) {
   ProcessContext *context = prv_get_context_for_task(task);
+  struct pbl_mutex *send_mutex = prv_get_send_mutex(task);
 
+  pbl_mutex_lock(send_mutex, PBL_FOREVER);
   if (context->to_process_event_queue == 0) {
+    pbl_mutex_unlock(send_mutex);
     PBL_LOG_WRN("Dropped app event! Type: %u", e->type);
     return false;
   }
 
   // Put on app's own queue:
-  if (pbl_msgq_put(context->to_process_event_queue, e, PBL_MSEC(1000)) != 0) {
+  const uint8_t generation = context->generation;
+  const int rc = pbl_msgq_put(context->to_process_event_queue, e, PBL_MSEC(1000));
+  pbl_mutex_unlock(send_mutex);
+  if (rc != 0) {
     PBL_LOG_ERR("Failed to send event %u to app! Closing it!", e->type);
     // We could be called from a timer task callback, so post a kill event rather than call
     //  process_manager_close_process directly.
-    process_manager_put_kill_process_event(task, false);
+    prv_put_kill_process_event(task, false, generation);
     return false;
   }
 
