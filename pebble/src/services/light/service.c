@@ -285,14 +285,6 @@ uint32_t light_get_ambient_gate_lux(void) {
   return prv_get_als_gate_level();
 }
 
-uint32_t light_get_dark_threshold(void) {
-#ifdef CONFIG_ALS
-  return s_dark_threshold;
-#else
-  return 0U;
-#endif
-}
-
 void light_set_dark_threshold(uint32_t threshold) {
 #ifdef CONFIG_ALS
   s_dark_threshold = threshold;
