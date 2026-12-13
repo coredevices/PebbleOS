@@ -13,6 +13,7 @@ rsource "Kconfig.dw"
 rsource "Kconfig.nrf5"
 rsource "Kconfig.sf32lb"
 rsource "Kconfig.stm32"
+rsource "Kconfig.stm32f4"
 
 config I2C_SHELL
     bool "Shell commands"
