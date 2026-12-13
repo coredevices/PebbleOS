@@ -21,8 +21,5 @@ PBL_WEAK void notifications_handle_notification_acted_upon(Uuid *notification_id
 PBL_WEAK void notifications_handle_notification_removed(Uuid *notification_id) {
 }
 
-PBL_WEAK void notifications_migrate_timezone(const int new_tz_offset) {
-}
-
 PBL_WEAK void notifications_add_notification(TimelineItem *notification) {
 }

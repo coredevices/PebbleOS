@@ -87,10 +87,6 @@ static void prv_set_current_time(struct pbl_tm new_time) {
 
 // Fakes
 ///////////////////////////
-void notifications_migrate_timezone(int utc_diff) {
-}
-void wakeup_migrate_timezone(int utc_diff) {
-}
 bool shell_prefs_get_clock_24h_style(void) {
   return s_prefs_24h_style;
 }

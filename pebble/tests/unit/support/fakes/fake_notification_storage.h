@@ -97,9 +97,3 @@ bool notification_storage_find_ancs_notification_by_timestamp(
   *header_out = s_existing_ancs_notification.header;
   return true;
 }
-
-void notification_storage_rewrite(void (*iter_callback)(TimelineItem *notification,
-                                                        SerializedTimelineItemHeader *header,
-                                                        void *data),
-                                  void *data) {
-}

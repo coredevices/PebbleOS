@@ -48,12 +48,6 @@ bool PBL_WEAK notification_storage_find_ancs_notification_by_timestamp(
   return false;
 }
 
-void PBL_WEAK notification_storage_rewrite(
-    void (*iter_callback)(TimelineItem *notification, SerializedTimelineItemHeader *header,
-                          void *data),
-    void *data) {
-}
-
 void PBL_WEAK notification_storage_iterate(
     bool (*iter_callback)(void *data, SerializedTimelineItemHeader *header_id), void *data) {
 }

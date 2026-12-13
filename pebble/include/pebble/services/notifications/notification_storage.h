@@ -157,21 +157,6 @@ void notification_storage_iterate_strings_after(
                           const TimelineItem *item),
     void *data);
 
-/**
- * @brief Rewrite all notifications through a callback.
- *
- * Each notification not marked deleted is deserialized, passed to @p iter_callback, and written
- * to a new file along with its header, so changes made by the callback are persisted. Deleted
- * entries are dropped.
- *
- * @param iter_callback Called with each notification, its header and @p data.
- * @param data Context for @p iter_callback.
- */
-void notification_storage_rewrite(void (*iter_callback)(TimelineItem *notification,
-                                                        SerializedTimelineItemHeader *header,
-                                                        void *data),
-                                  void *data);
-
 /** @brief Discard all notifications and reset the storage state. */
 void notification_storage_reset_and_init(void);
 

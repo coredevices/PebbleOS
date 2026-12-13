@@ -76,13 +76,6 @@ struct pbl_delayed_work *wakeup_get_current(void);
 WakeupId wakeup_get_next_scheduled(void);
 
 /**
- * @brief Convert events scheduled in local time to UTC after the timezone was set.
- *
- * @param utc_diff Local time minus UTC, in seconds.
- */
-void wakeup_migrate_timezone(int utc_diff);
-
-/**
  * @brief Handle a significant time change (over 15 s, timezone or DST).
  *
  * Deletes past events, shows missed event popups and reschedules, on SysWorkq.

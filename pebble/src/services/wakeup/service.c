@@ -241,34 +241,6 @@ static void prv_wakeup_timer_next_pending(void) {
   }
 }
 
-static void prv_migrate_events_callback(struct pbl_settings_file *old_file,
-                                        struct pbl_settings_file *new_file,
-                                        struct pbl_settings_record *info, void *utc_diff) {
-  if (!utc_diff || info->key_len != sizeof(WakeupId) || info->val_len != sizeof(WakeupEntry)) {
-    return;
-  }
-
-  WakeupId wakeup_id;
-  pbl_settings_read_val(old_file, (uint8_t *)&wakeup_id, sizeof(WakeupId));
-
-  WakeupEntry entry;
-  pbl_settings_read_val(old_file, (uint8_t *)&entry, sizeof(WakeupEntry));
-
-  // Migrate the entries to the new timezone
-  if (entry.utc == false) {
-    entry.timestamp -= *((int *)utc_diff);
-    entry.utc = true;
-    if (wakeup_id == s_wakeup_state.current_wakeup_id) {
-      s_wakeup_state.timestamp = entry.timestamp;
-    }
-  }
-
-  // Write the new entry to the settings file.  We always write as there's no
-  // chance of it being invalid.
-  pbl_settings_set(new_file, (uint8_t *)&wakeup_id, sizeof(WakeupId), (uint8_t *)&entry,
-                   sizeof(WakeupEntry));
-}
-
 static bool prv_check_for_events(struct pbl_settings_file *file, struct pbl_settings_record *info,
                                  void *context) {
   bool *event_found = (bool *)context;
@@ -656,20 +628,6 @@ struct pbl_delayed_work *wakeup_get_current(void) {
 
 WakeupId wakeup_get_next_scheduled(void) {
   return s_wakeup_state.current_wakeup_id;
-}
-
-void wakeup_migrate_timezone(int utc_diff) {
-  pbl_mutex_lock(&s_mutex, PBL_FOREVER);
-  {
-    struct pbl_settings_file wakeup_settings;
-    if (pbl_settings_open(&wakeup_settings, SETTINGS_FILE_NAME, SETTINGS_FILE_SIZE) == 0) {
-      pbl_settings_rewrite(&wakeup_settings, prv_migrate_events_callback, (void *)&utc_diff);
-      pbl_settings_close(&wakeup_settings);
-    } else {
-      PBL_LOG_ERR("Error: could not open wakeup settings");
-    }
-  }
-  pbl_mutex_unlock(&s_mutex);
 }
 
 static void prv_wakeup_rewrite_kernel_bg_cb(void *data) {

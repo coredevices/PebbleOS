@@ -132,13 +132,6 @@ void notifications_handle_notification_acted_upon(Uuid *notification_id);
 void notifications_handle_notification_removed(Uuid *notification_id);
 
 /**
- * @brief Shift the timestamps of all stored notifications after a timezone change.
- *
- * @param new_tz_offset Offset in seconds subtracted from each stored timestamp.
- */
-void notifications_migrate_timezone(const int new_tz_offset);
-
-/**
  * @brief Store a notification and announce it to the system.
  *
  * The item is serialized into storage, so the caller keeps ownership of @p notification.

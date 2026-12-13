@@ -474,33 +474,6 @@ static bool prv_iter_next(IteratorState state) {
   return true;
 }
 
-static bool prv_rewrite_iter_next(IteratorState state) {
-  NotificationIterState *iter_state = state;
-  int result = 0;
-
-  result =
-      pbl_fs_read(iter_state->file, (uint8_t *)&iter_state->header, sizeof(iter_state->header));
-
-  // Restore flags & status
-  iter_state->header.common.flags = ~iter_state->header.common.flags;
-  iter_state->header.common.status = ~iter_state->header.common.status;
-
-  if (((result >= 0) && (result != (int)sizeof(iter_state->header))) ||
-      (uuid_is_invalid(&iter_state->header.common.id))) {
-    return false;
-  } else if (result < 0) {
-    PBL_LOG_ERR("Error reading notification header while iterating %d", result);
-    return false;
-  }
-
-  if (iter_state->header.common.status & TimelineItemStatusDeleted) {
-    // Deleted entries are not read into iter_state->notification; skip the payload so the next
-    // iteration reads a record header, not payload bytes
-    return pbl_fs_seek(iter_state->file, iter_state->header.payload_length, PBL_FS_SEEK_CUR) >= 0;
-  }
-  return prv_get_notification(&iter_state->notification, &iter_state->header, iter_state->file);
-}
-
 static void prv_set_header_status(SerializedTimelineItemHeader *header, uint8_t status,
                                   struct pbl_fs_file *file) {
   // Seek to the status field
@@ -658,57 +631,6 @@ bool notification_storage_find_ancs_notification_by_timestamp(
   prv_file_close(&file);
 
   return rv;
-}
-
-void notification_storage_rewrite(void (*iter_callback)(TimelineItem *notification,
-                                                        SerializedTimelineItemHeader *header,
-                                                        void *data),
-                                  void *data) {
-  if (iter_callback == nullptr) {
-    return;
-  }
-
-  struct pbl_fs_file file;
-  if (prv_file_open(&file, PBL_FS_O_RDWR | PBL_FS_O_CREATE) < 0) {
-    return;
-  }
-
-  struct pbl_fs_file new_file;
-  if (prv_open(&new_file, PBL_FS_O_REPLACE | PBL_FS_O_READ) < 0) {
-    prv_file_close(&file);
-    return;
-  }
-
-  Iterator iter;
-  NotificationIterState iter_state = {.file = &file};
-  iter_init(&iter, prv_rewrite_iter_next, nullptr, &iter_state);
-
-  int write_offset = 0;
-  while (iter_next(&iter)) {
-    uint8_t status = iter_state.header.common.status;
-    if (status & TimelineItemStatusDeleted) {
-      // Drop deleted entries; iter_state.notification still holds the previous item, whose
-      // buffer has already been written and freed
-      continue;
-    }
-    iter_callback(&iter_state.notification, &iter_state.header, data);
-    int result = prv_write_notification(&iter_state.notification, &iter_state.header, &new_file);
-    timeline_item_free_allocated_buffer(&iter_state.notification);
-    if (result < 0) {
-      break;
-    }
-    write_offset += result;
-  }
-  s_write_offset = write_offset;
-
-  // Close the old file
-  prv_file_close(&file);
-
-  // We have to close and reopened the new file, so that it's temp flag is cleared.
-  pbl_fs_close(&new_file);
-  if (prv_file_open(&new_file, PBL_FS_O_RDWR | PBL_FS_O_CREATE) == 0) {
-    prv_file_close(&new_file);
-  }
 }
 
 void notification_storage_iterate(bool (*iter_callback)(void *data,
