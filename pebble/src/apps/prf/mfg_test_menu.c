@@ -1,15 +1,8 @@
 /* SPDX-FileCopyrightText: 2024 Google LLC */
 /* SPDX-License-Identifier: Apache-2.0 */
 
-#include "mfg_accel.h"
+#include "mfg_test_menu.h"
 
-#include <stdio.h>
-
-#include <pebble/applib/app.h>
-#include <pebble/applib/ui/ui.h>
-#ifdef CONFIG_SENSOR_MAG
-#include "mfg_mag.h"
-#endif
 #include "mfg_als.h"
 #include "mfg_backlight.h"
 #include "mfg_button.h"
@@ -20,15 +13,19 @@
 #include "mfg_mic_getafix.h"
 #include "mfg_program_color.h"
 #include "mfg_qr_results.h"
+#include "mfg_sensor.h"
 #include "mfg_speaker.h"
-#include "mfg_test_menu.h"
 #include "mfg_test_result.h"
 #include "mfg_touch.h"
 #include "mfg_vibration.h"
 
+#include <stdio.h>
+
 #include <pbl/util/size.h>
 
+#include <pebble/applib/app.h>
 #include <pebble/applib/app_malloc.h>
+#include <pebble/applib/ui/ui.h>
 #include <pebble/core/event_loop.h>
 #include <pebble/process_management/app_manager.h>
 #include <pebble/process_state/app_state/app_state.h>

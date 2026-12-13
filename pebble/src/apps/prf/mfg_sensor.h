@@ -6,3 +6,7 @@
 #include <pebble/process_management/pebble_process_md.h>
 
 const PebbleProcessMd *mfg_accel_app_get_info(void);
+
+#ifdef CONFIG_SENSOR_MAG
+const PebbleProcessMd *mfg_mag_app_get_info(void);
+#endif
