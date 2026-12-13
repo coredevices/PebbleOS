@@ -138,7 +138,8 @@ struct pbl_fs_dir {
 /**
  * @brief Callback of pbl_fs_watch_add().
  *
- * Runs on the thread that closed or removed the file. It must not add or remove watches.
+ * Runs on the thread that closed or removed the file, without file system locks held. It must
+ * not remove its own watch.
  *
  * @param user_data Data passed to pbl_fs_watch_add().
  */
@@ -347,6 +348,8 @@ struct pbl_fs_watch *pbl_fs_watch_add(const char *path, uint32_t events, pbl_fs_
 
 /**
  * @brief Stop watching a file.
+ *
+ * Waits for running callbacks of the watch to return; none runs once this returns.
  *
  * @param watch Watch returned by pbl_fs_watch_add().
  */
