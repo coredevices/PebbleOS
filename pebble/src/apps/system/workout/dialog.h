@@ -23,14 +23,10 @@ WorkoutDialog *workout_dialog_create(const char *dialog_name);
 
 Dialog *workout_dialog_get_dialog(WorkoutDialog *workout_dialog);
 
-ActionBarLayer *workout_dialog_get_action_bar(WorkoutDialog *workout_dialog);
-
 void workout_dialog_set_click_config_provider(WorkoutDialog *workout_dialog,
                                               ClickConfigProvider click_config_provider);
 
 void workout_dialog_set_click_config_context(WorkoutDialog *workout_dialog, void *context);
-
-void workout_dialog_push(WorkoutDialog *workout_dialog, WindowStack *window_stack);
 
 void app_workout_dialog_push(WorkoutDialog *workout_dialog);
 

@@ -218,10 +218,6 @@ Dialog *workout_dialog_get_dialog(WorkoutDialog *workout_dialog) {
   return &workout_dialog->dialog;
 }
 
-ActionBarLayer *workout_dialog_get_action_bar(WorkoutDialog *workout_dialog) {
-  return &workout_dialog->action_bar;
-}
-
 void workout_dialog_set_click_config_provider(WorkoutDialog *workout_dialog,
                                               ClickConfigProvider click_config_provider) {
   if (workout_dialog == nullptr) {
@@ -237,10 +233,6 @@ void workout_dialog_set_click_config_context(WorkoutDialog *workout_dialog, void
   }
   ActionBarLayer *action_bar = &workout_dialog->action_bar;
   action_bar_layer_set_context(action_bar, context);
-}
-
-void workout_dialog_push(WorkoutDialog *workout_dialog, WindowStack *window_stack) {
-  dialog_push(&workout_dialog->dialog, window_stack);
 }
 
 void app_workout_dialog_push(WorkoutDialog *workout_dialog) {
