@@ -57,6 +57,9 @@ typedef struct {
 
   /** Bytes of header and payload already sent. */
   size_t consumed_length;
+
+  /** Copy of the next payload bytes, handed out as the read pointer. */
+  uint8_t payload_peek[32];
 } AppMessageSendJob;
 
 static_assert(offsetof(AppMessageSendJob, send_queue_job) == 0,

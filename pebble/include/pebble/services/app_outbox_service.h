@@ -106,6 +106,21 @@ typedef void (*AppOutboxMessageHandler)(AppOutboxMessage *message);
 bool app_outbox_service_is_message_cancelled(AppOutboxMessage *message);
 
 /**
+ * @brief Copy data of a message, unless it was cancelled.
+ *
+ * The data is in the sender's memory, which can be reused once the message is cancelled, so it is
+ * copied under the lock that cancelling takes.
+ *
+ * @param message Message.
+ * @param offset Offset into the message's data.
+ * @param length Number of bytes to copy.
+ * @param[out] data_out Destination.
+ * @return true if copied, false if the message was cancelled or the range is out of its data.
+ */
+bool app_outbox_service_copy_message_data(AppOutboxMessage *message, size_t offset, size_t length,
+                                          uint8_t *data_out);
+
+/**
  * @brief Register the consumer of a tag.
  *
  * Only one consumer per tag is allowed.

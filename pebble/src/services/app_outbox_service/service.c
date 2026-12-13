@@ -1,6 +1,8 @@
 /* SPDX-FileCopyrightText: 2024 Google LLC */
 /* SPDX-License-Identifier: Apache-2.0 */
 
+#include <string.h>
+
 #include <pbl/kernel/assert.h>
 #include <pbl/kernel/malloc.h>
 #include <pbl/kernel/mutex.h>
@@ -264,6 +266,18 @@ bool app_outbox_service_is_message_cancelled(AppOutboxMessage *message) {
   bool cancelled = !prv_find_consumer_with_message(message);
   prv_unlock();
   return cancelled;
+}
+
+bool app_outbox_service_copy_message_data(AppOutboxMessage *message, size_t offset, size_t length,
+                                          uint8_t *data_out) {
+  prv_lock();
+  const bool valid = prv_find_consumer_with_message(message) && (offset <= message->length) &&
+                     (length <= message->length - offset);
+  if (valid) {
+    memcpy(data_out, message->data + offset, length);
+  }
+  prv_unlock();
+  return valid;
 }
 
 void app_outbox_service_consume_message(AppOutboxMessage *message, AppOutboxStatus status) {
