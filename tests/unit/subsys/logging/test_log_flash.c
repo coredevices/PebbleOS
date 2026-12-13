@@ -1,6 +1,7 @@
 /* SPDX-FileCopyrightText: 2024 Google LLC */
 /* SPDX-License-Identifier: Apache-2.0 */
 
+#include <errno.h>
 #include <stdio.h>
 #include <string.h>
 
@@ -361,6 +362,49 @@ PBL_TEST(log_flash, errors) {
   pbl_test_assert(!rv);
 
   setup_and_test_expected_msg(&msg, 0, 1, 1);
+}
+
+//! A write that fails stops the storage, what it holds can still be dumped
+PBL_TEST(log_flash, write_error_stops_logging) {
+  pbl_log__flash_storage_init();
+
+  char *msgs[] = {"Stored before the error", "And this one too"};
+  setup_and_test_expected_msg(msgs, 0, 0, 2);
+
+  fake_spi_flash_set_failure(FAKE_SPI_FLASH_OP_WRITE, 0U, UINT32_MAX, -EIO);
+  pbl_test_assert_eq(pbl_log__flash_storage_log_start(10), PBL_LOG__FLASH_INVALID_ADDR);
+  pbl_test_assert(!pbl_log__flash_storage_is_enabled());
+
+  // Not even once the flash works again
+  fake_spi_flash_set_failure(0U, 0U, 0U, 0);
+  pbl_test_assert_eq(pbl_log__flash_storage_log_start(10), PBL_LOG__FLASH_INVALID_ADDR);
+
+  setup_and_test_expected_msg(msgs, 0, 2, 2);
+}
+
+//! A boot that cannot erase a page for its logs still finds those of the boot before
+PBL_TEST(log_flash, init_error_keeps_previous_logs) {
+  pbl_log__flash_storage_init();
+
+  uint32_t tot_size, erase_size, page_size, page_hdr_size;
+  test_log_flash_get_info(&tot_size, &erase_size, &page_size, &page_hdr_size);
+
+  // fill up all the pages, so that the next boot has to erase one
+  int num_pages = tot_size / page_size;
+  int log_len = 2;
+  int num_logs;
+  char **logs = generate_unique_logs(tot_size - num_pages * page_hdr_size, log_len, &num_logs);
+  setup_and_test_expected_msg(logs, 0, 0, num_logs);
+
+  fake_spi_flash_set_failure(FAKE_SPI_FLASH_OP_ERASE, 0U, UINT32_MAX, -EIO);
+  pbl_log__flash_storage_init();
+  pbl_test_assert(!pbl_log__flash_storage_is_enabled());
+  pbl_test_assert_eq(pbl_log__flash_storage_log_start(10), PBL_LOG__FLASH_INVALID_ADDR);
+  fake_spi_flash_set_failure(0U, 0U, 0U, 0);
+
+  setup_and_test_expected_msg(logs, 1, num_logs, num_logs);
+
+  free_logs(logs, num_logs);
 }
 
 //! Make sure that when we chunk up our writes for a log message, the lines

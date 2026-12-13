@@ -5,11 +5,13 @@
 #include <string.h>
 
 #include <pbl/kernel/irq.h>
+#include <pbl/kernel/mutex.h>
 #include <pbl/kernel/sched.h>
 #include <pbl/kernel/work.h>
 #include <pbl/logging/backend.h>
 #include <pbl/logging/logging.h>
 #include <pbl/util/byteorder.h>
+#include <pbl/util/size.h>
 
 #include <logging/backends/flash.h>
 #include <logging/logging_private.h>
@@ -26,6 +28,7 @@ static uint8_t s_lens[MAX_STORED];
 static unsigned int s_stored;
 static unsigned int s_start_fails;
 static bool s_storage_init;
+static bool s_storage_disabled;
 
 static const struct pbl_log_backend *s_started;
 
@@ -38,13 +41,54 @@ static bool s_irq_locked;
 static bool s_in_isr;
 static bool s_sched_locked;
 
+static bool s_log_in_write;
+static bool s_in_write;
+
+static const struct pbl_mutex *s_held[8];
+static unsigned int s_num_held;
+
+static void prv_log(const char *text, uint16_t line, uint8_t flags, const uint8_t *app_uuid);
+
+int pbl_mutex_lock_lr(struct pbl_mutex *m, pbl_timeout_t timeout, uintptr_t lr) {
+  pbl_test_assert(s_num_held < PBL_ARRAY_SIZE(s_held));
+  s_held[s_num_held++] = m;
+  return 0;
+}
+
+void pbl_mutex_unlock(struct pbl_mutex *m) {
+  for (unsigned int i = s_num_held; i > 0U; i--) {
+    if (s_held[i - 1U] == m) {
+      memmove(&s_held[i - 1U], &s_held[i], (s_num_held - i) * sizeof(s_held[0]));
+      s_num_held--;
+      return;
+    }
+  }
+  pbl_test_assert(false);
+}
+
+bool pbl_mutex_is_owner(const struct pbl_mutex *m) {
+  for (unsigned int i = 0U; i < s_num_held; i++) {
+    if (s_held[i] == m) {
+      return true;
+    }
+  }
+  return false;
+}
+
 void pbl_log__flash_storage_init(void) {
   s_storage_init = true;
+}
+
+bool pbl_log__flash_storage_is_enabled(void) {
+  return !s_storage_disabled;
 }
 
 uint32_t pbl_log__flash_storage_log_start(uint8_t msg_length) {
   uint32_t addr = s_next_addr;
 
+  if (s_storage_disabled) {
+    return PBL_LOG__FLASH_INVALID_ADDR;
+  }
   if (s_start_fails != 0U) {
     s_start_fails--;
     return PBL_LOG__FLASH_INVALID_ADDR;
@@ -59,6 +103,12 @@ uint32_t pbl_log__flash_storage_log_start(uint8_t msg_length) {
 }
 
 bool pbl_log__flash_storage_write(const uint8_t *data, uint32_t addr, uint32_t len) {
+  // As the flash class does when a write fails
+  if (s_log_in_write && !s_in_write) {
+    s_in_write = true;
+    prv_log("logged by the write", 99U, 0U, nullptr);
+    s_in_write = false;
+  }
   pbl_test_assert(addr + len <= s_next_addr);
   memcpy(&s_storage[addr], data, len);
   return true;
@@ -140,6 +190,7 @@ PBL_TEST_SETUP(log_flash_backend) {
   s_stored = 0U;
   s_start_fails = 0U;
   s_storage_init = false;
+  s_storage_disabled = false;
   s_started = nullptr;
   s_defer = false;
   s_deferred_fn = nullptr;
@@ -147,6 +198,9 @@ PBL_TEST_SETUP(log_flash_backend) {
   s_irq_locked = false;
   s_in_isr = false;
   s_sched_locked = false;
+  s_log_in_write = false;
+  s_in_write = false;
+  s_num_held = 0U;
   pbl_log_flash_init();
 }
 
@@ -248,4 +302,41 @@ PBL_TEST(log_flash_backend, buffer_full) {
     snprintf(text, sizeof(text), "message %02u, long enough to fill the buffer", i);
     prv_assert_stored(i, text, (uint16_t)i);
   }
+}
+
+PBL_TEST(log_flash_backend, storage_disabled_drops) {
+  char text[64];
+
+  // More than the buffer holds, without ever blocking
+  s_storage_disabled = true;
+  for (unsigned int i = 0U; i < 40U; i++) {
+    snprintf(text, sizeof(text), "message %02u, long enough to fill the buffer", i);
+    prv_log(text, (uint16_t)i, 0U, nullptr);
+  }
+  pbl_test_assert_eq(s_stored, 0);
+
+  s_storage_disabled = false;
+  prv_log("after", 1U, 0U, nullptr);
+  pbl_test_assert_eq(s_stored, 1);
+  prv_assert_stored(0U, "after", 1U);
+}
+
+PBL_TEST(log_flash_backend, log_from_inside_the_write) {
+  char text[64];
+
+  // More than the buffer holds, each write logging in turn: those are dropped
+  s_defer = true;
+  s_log_in_write = true;
+  for (unsigned int i = 0U; i < 40U; i++) {
+    snprintf(text, sizeof(text), "message %02u, long enough to fill the buffer", i);
+    prv_log(text, (uint16_t)i, PBL_LOG_MSG_ASYNC, nullptr);
+  }
+
+  prv_run_deferred();
+  pbl_test_assert_eq(s_stored, 40);
+  for (unsigned int i = 0U; i < 40U; i++) {
+    snprintf(text, sizeof(text), "message %02u, long enough to fill the buffer", i);
+    prv_assert_stored(i, text, (uint16_t)i);
+  }
+  pbl_test_assert_eq(s_num_held, 0);
 }
