@@ -194,6 +194,19 @@ static void prv_select_click_handler(ClickRecognizerRef recognizer, void *contex
   workout_countdown_start(summary_window->activity_type, summary_window->start_workout_cb);
 }
 
+static void prv_update_activity_type(WorkoutSummaryWindow *summary_window,
+                                     ActivitySessionType activity_type) {
+  prv_stop_icon_animation(summary_window);
+  summary_window->activity_type = activity_type;
+  kino_reel_destroy(summary_window->icon);
+  summary_window->icon = workout_create_activity_icon(activity_type);
+  summary_window->name = workout_utils_get_name_for_activity(activity_type);
+  prv_show_type(summary_window);
+  prv_fit_icon_layer(summary_window, summary_window->icon);
+  layer_mark_dirty(&summary_window->base_layer);
+  layer_mark_dirty(&summary_window->icon_layer);
+}
+
 PBL_T_STATIC void prv_cycle_activity(WorkoutSummaryWindow *summary_window, int direction) {
   const ActivitySessionType types[] = {
     ActivitySessionType_Run, ActivitySessionType_Walk, ActivitySessionType_Open
@@ -207,7 +220,7 @@ PBL_T_STATIC void prv_cycle_activity(WorkoutSummaryWindow *summary_window, int d
   const char *old_name = summary_window->name;
   KinoReel *outgoing = summary_window->icon;
   summary_window->icon = nullptr;
-  workout_summary_update_activity_type(summary_window, type);
+  prv_update_activity_type(summary_window, type);
   // The name and dots follow the icon once it has shrunk into a dot.
   summary_window->shown_type = old_type;
   summary_window->shown_name = old_name;
@@ -315,26 +328,13 @@ WorkoutSummaryWindow *workout_summary_window_create(ActivitySessionType activity
   layer_add_child(&window->layer, &summary_window->icon_layer);
   window_set_click_config_provider_with_context(window, prv_click_config_provider, summary_window);
 
-  workout_summary_update_activity_type(summary_window, activity_type);
+  prv_update_activity_type(summary_window, activity_type);
 
   return summary_window;
 }
 
 void workout_summary_window_push(WorkoutSummaryWindow *summary_window) {
   app_window_stack_push(&summary_window->window, true);
-}
-
-void workout_summary_update_activity_type(WorkoutSummaryWindow *summary_window,
-                                          ActivitySessionType activity_type) {
-  prv_stop_icon_animation(summary_window);
-  summary_window->activity_type = activity_type;
-  kino_reel_destroy(summary_window->icon);
-  summary_window->icon = workout_create_activity_icon(activity_type);
-  summary_window->name = workout_utils_get_name_for_activity(activity_type);
-  prv_show_type(summary_window);
-  prv_fit_icon_layer(summary_window, summary_window->icon);
-  layer_mark_dirty(&summary_window->base_layer);
-  layer_mark_dirty(&summary_window->icon_layer);
 }
 
 void workout_summary_window_remove(WorkoutSummaryWindow *summary_window) {
