@@ -27,11 +27,6 @@ Uuid *notifications_presented_list_first(void) {
   return node ? &node->notif.id : nullptr;
 }
 
-Uuid *notifications_presented_list_last(void) {
-  NotifList *node = (NotifList *)list_get_tail((ListNode *)s_presented_notifs);
-  return node ? &node->notif.id : nullptr;
-}
-
 Uuid *notifications_presented_list_relative(Uuid *id, int offset) {
   NotifList *const start_node = prv_find_listnode_for_notif(id);
   NotifList *const end_node = (NotifList *)list_get_at((ListNode *)start_node, offset);

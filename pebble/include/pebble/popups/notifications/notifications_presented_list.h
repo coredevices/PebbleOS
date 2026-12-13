@@ -19,9 +19,6 @@ typedef struct {
 //! Get the first notification ID in the presented list
 Uuid *notifications_presented_list_first(void);
 
-//! Get the last notification ID in the presented list
-Uuid *notifications_presented_list_last(void);
-
 //! Get the notification ID that has the given relative offset from the given id
 Uuid *notifications_presented_list_relative(Uuid *id, int offset);
 

@@ -1978,13 +1978,3 @@ void app_notification_window_remove_notification_by_id(Uuid *id) {
 
   prv_remove_notification(data, id, true /* close am */);
 }
-
-// This function is only used by the notifications_app.
-// When it calls this function, it knows it is a valid notification already.
-void app_notification_window_handle_notification_acted_upon_by_id(Uuid *id) {
-  NotificationWindowData *data = &s_notification_window_data;
-  if (!s_in_use || data->is_modal) {
-    return;
-  }
-  prv_reload_swap_layer(data);
-}

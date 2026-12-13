@@ -27,10 +27,6 @@ void notification_window_add_notification_by_id(Uuid *id);
 
 void notification_window_focus_notification(Uuid *id, bool animated);
 
-void notification_window_mark_focused_read(void);
-
 void app_notification_window_add_new_notification_by_id(Uuid *id);
 
 void app_notification_window_remove_notification_by_id(Uuid *id);
-
-void app_notification_window_handle_notification_acted_upon_by_id(Uuid *id);
