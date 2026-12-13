@@ -277,4 +277,5 @@ const struct pbl_rtc_ops pbl_rtc_stm32_ops = {
   .cancel_alarm = prv_cancel_alarm,
 };
 
+#include PBL_DT_INSTANCES(st_stm32_rtc)
 #include PBL_DT_INSTANCES(st_stm32h7_rtc)

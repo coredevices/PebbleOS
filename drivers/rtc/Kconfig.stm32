@@ -4,10 +4,10 @@
 config RTC_STM32
     bool "STM32 RTC"
     default y
-    depends on DT_HAS_ST_STM32H7_RTC_ENABLED
+    depends on DT_HAS_ST_STM32_RTC_ENABLED || DT_HAS_ST_STM32H7_RTC_ENABLED
     select CLK
     select INTC
     help
-      STM32H7 calendar RTC in the backup domain, counting the LSE across
+      STM32F4 and STM32H7 calendar RTC in the backup domain, counting the LSE across
       resets and in Standby, with alarm A, which wakes the system from
       Standby.
