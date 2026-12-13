@@ -34,5 +34,7 @@
 #define CLK_VCO    23
 #define CLK_PLL_P  24
 #define CLK_PLL_Q  25
+/* Clock output 1, on its pin */
+#define CLK_MCO1 26
 
 #endif /* _DT_BINDINGS_CLK_STMFX_H */

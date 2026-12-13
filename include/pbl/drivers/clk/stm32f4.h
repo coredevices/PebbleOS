@@ -33,7 +33,7 @@
                 : ((_index) < 0x80 ? (uint32_t)(_index) : (uint32_t)(_index) - 0x20U))
 
 /** @cond INTERNAL_HIDDEN */
-#define PBL_CLK_STM32F4_NUM_CLKS (STM32F4_CLK_NUM_GATES + 26U)
+#define PBL_CLK_STM32F4_NUM_CLKS (STM32F4_CLK_NUM_GATES + 27U)
 /** @endcond */
 
 /** @brief STM32F4 RCC. */
