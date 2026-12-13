@@ -691,18 +691,6 @@ bool process_manager_send_event_to_process(PebbleTask task, PebbleEvent *e) {
 }
 
 // ----------------------------------------------------------------------------------------------
-uint32_t process_manager_process_events_waiting(PebbleTask task) {
-  ProcessContext *context = prv_get_context_for_task(task);
-
-  if (context->to_process_event_queue == 0) {
-    PBL_LOG_WRN("no event queue");
-    return 0;
-  }
-
-  return pbl_msgq_num_used(context->to_process_event_queue);
-}
-
-// ----------------------------------------------------------------------------------------------
 void process_manager_send_callback_event_to_process(PebbleTask task, void (*callback)(void *data),
                                                     void *data) {
   PBL_ASSERTN(callback != nullptr);

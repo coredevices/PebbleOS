@@ -142,9 +142,6 @@ const void *process_manager_get_current_process_args(void);
 //! Send an event to the process' event loop
 bool process_manager_send_event_to_process(PebbleTask task, PebbleEvent *e);
 
-//! Get the number of messages currently waiting to be processed by the process
-uint32_t process_manager_process_events_waiting(PebbleTask task);
-
 //! Wrapper for \ref process_manager_send_event_to_process to send callback events to the app
 void process_manager_send_callback_event_to_process(PebbleTask task, void (*callback)(void *),
                                                     void *data);

@@ -75,10 +75,6 @@ struct pbl_msgq *event_kernel_to_kernel_event_queue(void) {
 void event_service_subscribe_from_main(PebbleSubscriptionEvent *subscription) {
 }
 
-uint32_t process_manager_process_events_waiting(PebbleTask task) {
-  return 0;
-}
-
 ////////////////////////////////////////////////////////////////////////////////////////////////////
 // Helpers
 

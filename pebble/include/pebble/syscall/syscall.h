@@ -42,7 +42,6 @@ void sys_evented_timer_consume(uint32_t timer_id, EventedTimerCallback *out_cb, 
 
 void sys_send_pebble_event_to_kernel(PebbleEvent *event);
 void sys_current_process_schedule_callback(CallbackEventCallback async_cb, void *ctx);
-uint32_t sys_process_events_waiting(PebbleTask task);
 void sys_get_pebble_event(PebbleEvent *event);
 
 void sys_pbl_log(LogBinaryMessage *log_message, uint32_t flags);

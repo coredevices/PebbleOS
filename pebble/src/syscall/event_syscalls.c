@@ -103,17 +103,6 @@ PBL_SYSCALL(void, sys_current_process_schedule_callback, (VAL, CallbackEventCall
   process_manager_send_event_to_process(task, &event);
 }
 
-PBL_SYSCALL(uint32_t, sys_process_events_waiting, (VAL, PebbleTask, task)) {
-  // process_manager_process_events_waiting -> prv_get_context_for_task
-  // PBL_ASSERTN()s for anything other than App or Worker. Without this guard
-  // an unprivileged app can pass any other PebbleTask value and panic the
-  // kernel from a syscall. Pin the caller to its own task instead.
-  if (from_user) {
-    task = pebble_task_get_current();
-  }
-  return process_manager_process_events_waiting(task);
-}
-
 // The handler structure is supplied by the app and its embedded ListNode pointers
 // flow into kernel-mode list operations (notably list_remove on unsubscribe). Without
 // validating the prev/next pointers, an app can craft them to point into kernel
