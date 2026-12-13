@@ -30,7 +30,6 @@
 
 PBL_LOG_MODULE_DEFINE(service_data_logging, CONFIG_SERVICE_DATA_LOGGING_LOG_LEVEL);
 
-static bool s_initialized = false;
 static bool s_sends_enabled_pp = true;
 static bool s_sends_enabled_run_level = true;
 
@@ -242,17 +241,6 @@ exit:
 }
 
 // ----------------------------------------------------------------------------------------
-void dls_pause(void) {
-  pbl_wallclock_work_stop(&prv_check_all_sessions_timer_info);
-}
-
-// ----------------------------------------------------------------------------------------
-void dls_resume(void) {
-  pbl_wallclock_work_start(&pbl_sys_workq_high, &prv_check_all_sessions_timer_info, 60,
-                           DATALOGGING_DO_FLUSH_CHECK_INTERVAL_MINUTES);
-}
-
-// ----------------------------------------------------------------------------------------
 void dls_init(void) {
   dls_endpoint_init();
   dls_list_init();
@@ -262,13 +250,8 @@ void dls_init(void) {
 
   // add callbacks to empty and check logging_sessions
   pbl_wallclock_work_init(&prv_check_all_sessions_timer_info, prv_check_all_sessions_timer_cb);
-  dls_resume();
-  s_initialized = true;
-}
-
-// ----------------------------------------------------------------------------------------
-bool dls_initialized(void) {
-  return s_initialized;
+  pbl_wallclock_work_start(&pbl_sys_workq_high, &prv_check_all_sessions_timer_info, 60,
+                           DATALOGGING_DO_FLUSH_CHECK_INTERVAL_MINUTES);
 }
 
 // ----------------------------------------------------------------------------------------

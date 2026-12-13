@@ -71,21 +71,8 @@ typedef enum {
  */
 void dls_init(void);
 
-/**
- * @brief Check whether dls_init() has run.
- *
- * @return true if data logging is initialized.
- */
-bool dls_initialized(void);
-
 /** @brief Delete all sessions, both in memory and in flash. */
 void dls_clear(void);
-
-/** @brief Stop the periodic flush of sessions to the phone. */
-void dls_pause(void);
-
-/** @brief Restart the periodic flush of sessions to the phone. */
-void dls_resume(void);
 
 /**
  * @brief Inactivate all non-system sessions created by a task.
