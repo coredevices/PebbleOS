@@ -93,3 +93,6 @@
 0024-dt-bindings-arm-stm32-Add-Pebble-Time.patch:
   type: permanent
   reason: Upstream describes no STM32F439 part.
+0025-dt-bindings-sound-st-stm32-i2s-Add-STM32F4.patch:
+  type: temporary
+  status: not-submitted
