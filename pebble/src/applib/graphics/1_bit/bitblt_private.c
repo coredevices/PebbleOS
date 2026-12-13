@@ -59,10 +59,9 @@ PBL_T_STATIC void prv_calc_two_row_look_ups(TwoRowLookUp *look_up, GCompOp compo
   }
 }
 
-void bitblt_bitmap_into_bitmap_tiled_palette_to_1bit(GBitmap *dest_bitmap,
-                                                     const GBitmap *src_bitmap, GRect dest_rect,
-                                                     GPoint src_origin_offset,
-                                                     GCompOp compositing_mode, GColor tint_color) {
+static void bitblt_bitmap_into_bitmap_tiled_palette_to_1bit(
+    GBitmap *dest_bitmap, const GBitmap *src_bitmap, GRect dest_rect, GPoint src_origin_offset,
+    GCompOp compositing_mode, GColor tint_color) {
   if (!src_bitmap->palette) {
     return;
   }

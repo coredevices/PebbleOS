@@ -14,8 +14,8 @@ const int fixedpoint_base = 16;
 // Angle below which we're not going to process with recursion
 int32_t max_angle_tolerance = (TRIG_MAX_ANGLE / 360) * 10;
 
-bool recursive_bezier_fixed(GPathBuilder *builder, int32_t x1, int32_t y1, int32_t x2, int32_t y2,
-                            int32_t x3, int32_t y3, int32_t x4, int32_t y4) {
+static bool recursive_bezier_fixed(GPathBuilder *builder, int32_t x1, int32_t y1, int32_t x2,
+                                   int32_t y2, int32_t x3, int32_t y3, int32_t x4, int32_t y4) {
   // Calculate all the mid-points of the line segments
   int32_t x12 = (x1 + x2) / 2;
   int32_t y12 = (y1 + y2) / 2;
@@ -62,7 +62,7 @@ bool recursive_bezier_fixed(GPathBuilder *builder, int32_t x1, int32_t y1, int32
   return false;
 }
 
-bool bezier_fixed(GPathBuilder *builder, GPoint p1, GPoint p2, GPoint p3, GPoint p4) {
+static bool bezier_fixed(GPathBuilder *builder, GPoint p1, GPoint p2, GPoint p3, GPoint p4) {
   // Translate points to fixedpoint realms
   int32_t x1 = p1.x * fixedpoint_base;
   int32_t x2 = p2.x * fixedpoint_base;

@@ -544,8 +544,8 @@ bool word_trim_preceding_codepoint(GContext *ctx, Word *word, const Codepoint co
 }
 
 // [INTL] whitespace is more than just the space character.
-void word_trim_preceding_whitespace(GContext *ctx, Word *word,
-                                    const TextBoxParams *const text_box_params) {
+static void word_trim_preceding_whitespace(GContext *ctx, Word *word,
+                                           const TextBoxParams *const text_box_params) {
   while (word_trim_preceding_codepoint(ctx, word, SPACE_CODEPOINT, text_box_params))
     ;
 }
@@ -1119,9 +1119,9 @@ uint8_t *walk_line(GContext *ctx, Line *line, const TextBoxParams *const text_bo
 ////////////////////////////////////////////////////////////
 // Walk Lines
 
-void set_ellipsis_on_overflow_last_line_cb(GContext *ctx, Line *line,
-                                           const TextBoxParams *const text_box_params,
-                                           const bool is_text_remaining) {
+static void set_ellipsis_on_overflow_last_line_cb(GContext *ctx, Line *line,
+                                                  const TextBoxParams *const text_box_params,
+                                                  const bool is_text_remaining) {
   // Only set a trailing ellipsis if there is text remaining
   if (!is_text_remaining) {
     return;
@@ -1142,8 +1142,8 @@ void set_ellipsis_on_overflow_last_line_cb(GContext *ctx, Line *line,
   walk_line(ctx, line, text_box_params, update_dimensions_char_visitor_cb);
 }
 
-void render_all_render_line_cb(GContext *ctx, Line *line,
-                               const TextBoxParams *const text_box_params) {
+static void render_all_render_line_cb(GContext *ctx, Line *line,
+                                      const TextBoxParams *const text_box_params) {
   walk_line(ctx, line, text_box_params, (CharVisitorCallback)render_chars_char_visitor_cb);
 }
 
@@ -1171,13 +1171,6 @@ bool is_clip_box_overflow_bottom_stop_condition_cb(GContext *ctx, Line *line,
   int next_line_min_y = line->origin.y + line->height_px + text_box_params->line_spacing_delta;
   int clip_box_max_y = ctx->draw_state.clip_box.origin.y + ctx->draw_state.clip_box.size.h;
   return (next_line_min_y > clip_box_max_y);
-}
-
-//! @return is_overflow
-bool is_clip_box_overflow_stop_condition_cb(GContext *ctx, Line *line,
-                                            const TextBoxParams *const text_box_params) {
-  return (is_clip_box_overflow_bottom_stop_condition_cb(ctx, line, text_box_params) ||
-          is_clip_box_overflow_top_stop_condition_cb(ctx, line, text_box_params));
 }
 
 #define TEXT_LINE_BASE_LINE(line) ((line)->height_px)

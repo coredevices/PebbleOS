@@ -345,20 +345,6 @@ PBL_T_STATIC void graphics_circle_quadrant_draw_1px_aa(GContext *ctx, GPoint p, 
 }
 #endif // PBL_COLOR
 
-inline void prv_vline_quadrant(GCornerMask quadrant, GCornerMask desired, GContext *ctx, int16_t x,
-                               Fixed_S16_3 start, Fixed_S16_3 end) {
-  if (quadrant & desired) {
-    graphics_private_draw_vertical_line(ctx, x, start, end);
-  }
-}
-
-inline void prv_hline_quadrant(GCornerMask quadrant, GCornerMask desired, GContext *ctx, int16_t y,
-                               Fixed_S16_3 start, Fixed_S16_3 end) {
-  if (quadrant & desired) {
-    graphics_private_draw_horizontal_line(ctx, y, start, end);
-  }
-}
-
 static void prv_stroke_circle_quadrant_full(GContext *ctx, GPoint p, uint16_t radius,
                                             uint8_t stroke_width, GCornerMask quadrant) {
   // This algorithm will draw stroked circle with variable width (only odd numbers for now)
@@ -1039,52 +1025,10 @@ static void prv_fill_oval_precise(GContext *ctx, GPointPrecise center, Fixed_S16
   ctx->draw_state.stroke_color = stroke_color;
 }
 
-void prv_fill_oval_in_rect(GContext *ctx, GRect rect, uint16_t inset_x, uint16_t inset_y,
-                           int32_t angle_start, int32_t angle_end) {
-  // Cast to precision point
-  GPointPrecise center = GPointPrecise(
-      ((rect.origin.x << FIXED_S16_3_PRECISION) + (rect.size.w << FIXED_S16_3_PRECISION) / 2),
-      ((rect.origin.y << FIXED_S16_3_PRECISION) + (rect.size.h << FIXED_S16_3_PRECISION) / 2));
-
-  Fixed_S16_3 radius_outer_x =
-      (Fixed_S16_3){.raw_value = ((rect.size.w << FIXED_S16_3_PRECISION) / 2)};
-  Fixed_S16_3 radius_outer_y =
-      (Fixed_S16_3){.raw_value = ((rect.size.h << FIXED_S16_3_PRECISION) / 2)};
-  Fixed_S16_3 radius_inner_x =
-      (Fixed_S16_3){.raw_value = (((rect.size.w - inset_x * 2) << FIXED_S16_3_PRECISION) / 2)};
-  Fixed_S16_3 radius_inner_y =
-      (Fixed_S16_3){.raw_value = (((rect.size.h - inset_y * 2) << FIXED_S16_3_PRECISION) / 2)};
-
-  prv_fill_oval_precise(ctx, center, radius_outer_x, radius_outer_y, radius_inner_x, radius_inner_y,
-                        angle_start, angle_end);
-}
-
-void prv_fill_oval(GContext *ctx, GPoint center, uint16_t outer_radius_x, uint16_t outer_radius_y,
-                   uint16_t inner_radius_x, uint16_t inner_radius_y, int32_t angle_start,
-                   int32_t angle_end) {
-  const GPointPrecise center_precise = (GPointPrecise){
-    .x.integer = center.x,
-    .x.fraction = FIXED_S16_3_HALF.raw_value,
-    .y.integer = center.y,
-    .y.fraction = FIXED_S16_3_HALF.raw_value,
-  };
-
-  const Fixed_S16_3 outer_x_precise =
-      (Fixed_S16_3){.integer = outer_radius_x, .fraction = FIXED_S16_3_HALF.raw_value};
-  const Fixed_S16_3 outer_y_precise =
-      (Fixed_S16_3){.integer = outer_radius_y, .fraction = FIXED_S16_3_HALF.raw_value};
-  const Fixed_S16_3 inner_x_precise =
-      (Fixed_S16_3){.integer = inner_radius_x, .fraction = FIXED_S16_3_HALF.raw_value};
-  const Fixed_S16_3 inner_y_precise =
-      (Fixed_S16_3){.integer = inner_radius_y, .fraction = FIXED_S16_3_HALF.raw_value};
-
-  prv_fill_oval_precise(ctx, center_precise, outer_x_precise, outer_y_precise, inner_x_precise,
-                        inner_y_precise, angle_start, angle_end);
-}
-
-void prv_fill_oval_quadrant_precise(GContext *ctx, GPointPrecise point, Fixed_S16_3 outer_radius_x,
-                                    Fixed_S16_3 outer_radius_y, Fixed_S16_3 inner_radius_x,
-                                    Fixed_S16_3 inner_radius_y, GCornerMask quadrant) {
+static void prv_fill_oval_quadrant_precise(GContext *ctx, GPointPrecise point,
+                                           Fixed_S16_3 outer_radius_x, Fixed_S16_3 outer_radius_y,
+                                           Fixed_S16_3 inner_radius_x, Fixed_S16_3 inner_radius_y,
+                                           GCornerMask quadrant) {
   // Translate quadrants to angles
   if (quadrant == GCornerNone) {
     return;

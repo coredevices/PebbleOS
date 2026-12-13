@@ -29,10 +29,9 @@ const GColor8Component g_bitblt_private_blending_mask_lookup[LOOKUP_TABLE_SIZE] 
   0, 1, 1, 2, 0, 1, 2, 2, 1, 1, 2, 3, 1, 2, 2, 3, 0, 1, 2, 3, 0, 1, 2, 3, 0, 1, 2, 3, 0, 1, 2, 3,
 };
 
-void bitblt_bitmap_into_bitmap_tiled_palette_to_8bit(GBitmap *dest_bitmap,
-                                                     const GBitmap *src_bitmap, GRect dest_rect,
-                                                     GPoint src_origin_offset,
-                                                     GCompOp compositing_mode, GColor8 tint_color) {
+static void bitblt_bitmap_into_bitmap_tiled_palette_to_8bit(
+    GBitmap *dest_bitmap, const GBitmap *src_bitmap, GRect dest_rect, GPoint src_origin_offset,
+    GCompOp compositing_mode, GColor8 tint_color) {
   if (!src_bitmap->palette) {
     return;
   }

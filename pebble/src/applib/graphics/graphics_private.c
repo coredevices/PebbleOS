@@ -512,20 +512,6 @@ void graphics_private_draw_horizontal_line_delta_aa(GContext *ctx, int16_t y, Fi
 }
 #endif // PBL_COLOR
 
-void graphics_private_draw_horizontal_line_delta_non_aa(GContext *ctx, int16_t y, Fixed_S16_3 x1,
-                                                        Fixed_S16_3 x2, Fixed_S16_3 delta1,
-                                                        Fixed_S16_3 delta2) {
-  int16_t x1_rounded = (x1.raw_value + (FIXED_S16_3_ONE.raw_value / 2)) / FIXED_S16_3_ONE.raw_value;
-  int16_t x2_rounded = (x2.raw_value + (FIXED_S16_3_ONE.raw_value / 2)) / FIXED_S16_3_ONE.raw_value;
-
-  if (x1_rounded > x2_rounded) {
-    // AA algorithm will draw lines in one way only, so non-AA should reject those too
-    return;
-  }
-
-  prv_assign_line_horizontal_non_aa(ctx, y, x1_rounded, x2_rounded);
-}
-
 // This function will replicate source column in given area
 PBL_T_STATIC void prv_replicate_column_row_raw(GBitmap *framebuffer, int16_t src_x, int16_t dst_x1,
                                                int16_t dst_x2) {

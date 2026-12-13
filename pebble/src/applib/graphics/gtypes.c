@@ -52,10 +52,6 @@ GPointPrecise gpointprecise_sub(const GPointPrecise a, const GPointPrecise b) {
   return GPointPrecise(a.x.raw_value - b.x.raw_value, a.y.raw_value - b.y.raw_value);
 }
 
-bool gvector_equal(const GVector *const vector_a, const GVector *const vector_b) {
-  return (vector_a->dx == vector_b->dx && vector_a->dy == vector_b->dy);
-}
-
 bool gvectorprecise_equal(const GVectorPrecise *const vectorP_a,
                           const GVectorPrecise *const vectorP_b) {
   return ((vectorP_a->dx.raw_value == vectorP_b->dx.raw_value) &&
