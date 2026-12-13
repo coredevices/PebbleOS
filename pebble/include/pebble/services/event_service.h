@@ -71,14 +71,6 @@ void event_service_init(PebbleEventType type, EventServiceAddSubscriberCallback 
                         EventServiceRemoveSubscriberCallback stop_cb);
 
 /**
- * @brief Check whether an event type has subscribers.
- *
- * @param event_type Event type.
- * @return true if at least one task is subscribed.
- */
-bool event_service_is_running(PebbleEventType event_type);
-
-/**
  * @brief Deliver an event to its subscribers.
  *
  * Called from the Main event loop. Tasks masked out by the event's task mask are skipped.

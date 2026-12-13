@@ -179,17 +179,6 @@ void event_service_init(PebbleEventType type,
   s_event_services[type]->remove_subscriber_callback = remove_subscriber_callback;
 }
 
-bool event_service_is_running(PebbleEventType event_type) {
-  if (s_event_services[event_type] == nullptr) {
-    return (false);
-  }
-  if (s_event_services[event_type]->num_subscribers > 0) {
-    return (true);
-  }
-
-  return (false);
-}
-
 static bool prv_task_is_masked_out(PebbleEvent *e, PebbleTask task) {
   const PebbleTaskBitset task_bit = (1 << task);
   return (e->task_mask & task_bit);
