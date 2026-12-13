@@ -1,0 +1,10 @@
+# SPDX-FileCopyrightText: 2026 Core Devices LLC
+# SPDX-License-Identifier: Apache-2.0
+
+compatible: maxim,max14690
+config: MFD_MAX14690
+class: max14690
+define: PBL_MFD_MAX14690_DEFINE
+args:
+  - parent: i2c
+  - reg: 0
