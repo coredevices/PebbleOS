@@ -17,6 +17,7 @@
 #include <pebble/process_management/app_install_manager_private.h>
 #include <pebble/services/app_fetch_endpoint.h>
 #include <pebble/services/blob_db/app_db.h>
+#include <pebble/services/blob_db/util.h>
 
 #ifdef CONFIG_SERVICE_MIC_CAPTURE
 #include <pebble/services/mic_capture.h>
@@ -50,18 +51,12 @@ struct AppDBInitData {
 };
 
 static int prv_lock_mutex_and_open_file(void) {
-  pbl_mutex_lock(&s_app_db.mutex, PBL_FOREVER);
-  int rv = pbl_settings_open_growable(&s_app_db.settings_file, SETTINGS_FILE_NAME,
-                                      SETTINGS_FILE_SIZE, PBL_KIB(4));
-  if (rv != 0) {
-    pbl_mutex_unlock(&s_app_db.mutex);
-  }
-  return rv;
+  return blob_db_util_settings_open(&s_app_db.mutex, &s_app_db.settings_file, SETTINGS_FILE_NAME,
+                                    SETTINGS_FILE_SIZE, PBL_KIB(4));
 }
 
 static void prv_close_file_and_unlock_mutex(void) {
-  pbl_settings_close(&s_app_db.settings_file);
-  pbl_mutex_unlock(&s_app_db.mutex);
+  blob_db_util_settings_close(&s_app_db.mutex, &s_app_db.settings_file);
 }
 
 static bool prv_entry_len_valid(size_t len) {

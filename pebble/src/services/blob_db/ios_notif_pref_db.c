@@ -16,6 +16,7 @@
 #include <pebble/services/blob_db/ios_notif_pref_db.h>
 #include <pebble/services/blob_db/sync.h>
 #include <pebble/services/blob_db/sync_util.h>
+#include <pebble/services/blob_db/util.h>
 #include <pebble/services/timeline/attributes_actions.h>
 
 PBL_LOG_MODULE_DECLARE(service_blob_db, CONFIG_SERVICE_BLOB_DB_LOG_LEVEL);
@@ -33,20 +34,12 @@ typedef struct PBL_PACKED {
 static PBL_MUTEX_DEFINE(s_mutex);
 
 static int prv_file_open_and_lock(struct pbl_settings_file *file) {
-  pbl_mutex_lock(&s_mutex, PBL_FOREVER);
-
-  int rv = pbl_settings_open_growable(file, iOS_NOTIF_PREF_DB_FILE_NAME, iOS_NOTIF_PREF_MAX_SIZE,
-                                      PBL_KIB(4));
-  if (rv != 0) {
-    pbl_mutex_unlock(&s_mutex);
-  }
-
-  return rv;
+  return blob_db_util_settings_open(&s_mutex, file, iOS_NOTIF_PREF_DB_FILE_NAME,
+                                    iOS_NOTIF_PREF_MAX_SIZE, PBL_KIB(4));
 }
 
 static void prv_file_close_and_unlock(struct pbl_settings_file *file) {
-  pbl_settings_close(file);
-  pbl_mutex_unlock(&s_mutex);
+  blob_db_util_settings_close(&s_mutex, file);
 }
 
 //! Assumes the file is opened and locked

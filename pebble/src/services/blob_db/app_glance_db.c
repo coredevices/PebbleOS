@@ -20,6 +20,7 @@
 #include <pebble/services/app_cache.h>
 #include <pebble/services/blob_db/app_glance_db.h>
 #include <pebble/services/blob_db/app_glance_db_private.h>
+#include <pebble/services/blob_db/util.h>
 #include <pebble/services/time.h>
 #include <resource/resource_ids.auto.h>
 
@@ -608,18 +609,12 @@ int app_glance_db_delete_glance(const Uuid *uuid) {
 //////////////////////
 
 static int prv_lock_mutex_and_open_file(void) {
-  pbl_mutex_lock(&s_app_glance_db.mutex, PBL_FOREVER);
-  const int rv = pbl_settings_open_growable(&s_app_glance_db.settings_file, SETTINGS_FILE_NAME,
-                                            SETTINGS_FILE_SIZE, PBL_KIB(4));
-  if (rv != 0) {
-    pbl_mutex_unlock(&s_app_glance_db.mutex);
-  }
-  return rv;
+  return blob_db_util_settings_open(&s_app_glance_db.mutex, &s_app_glance_db.settings_file,
+                                    SETTINGS_FILE_NAME, SETTINGS_FILE_SIZE, PBL_KIB(4));
 }
 
 static void prv_close_file_and_unlock_mutex(void) {
-  pbl_settings_close(&s_app_glance_db.settings_file);
-  pbl_mutex_unlock(&s_app_glance_db.mutex);
+  blob_db_util_settings_close(&s_app_glance_db.mutex, &s_app_glance_db.settings_file);
 }
 
 /////////////////////////

@@ -11,6 +11,7 @@
 #include <pbl/settings/settings.h>
 #include <pbl/util/units.h>
 
+#include <pebble/services/blob_db/util.h>
 #include <pebble/services/blob_db/weather_db.h>
 #include <pebble/services/weather/weather_service.h>
 
@@ -46,18 +47,12 @@ typedef struct WeatherDBIteratorData {
 ///////////////////////////
 
 static int prv_lock_mutex_and_open_file(void) {
-  pbl_mutex_lock(&s_weather_db.mutex, PBL_FOREVER);
-  int rv = pbl_settings_open_growable(&s_weather_db.settings_file, SETTINGS_FILE_NAME,
-                                      SETTINGS_FILE_SIZE, PBL_KIB(4));
-  if (rv != 0) {
-    pbl_mutex_unlock(&s_weather_db.mutex);
-  }
-  return rv;
+  return blob_db_util_settings_open(&s_weather_db.mutex, &s_weather_db.settings_file,
+                                    SETTINGS_FILE_NAME, SETTINGS_FILE_SIZE, PBL_KIB(4));
 }
 
 static void prv_close_file_and_unlock_mutex(void) {
-  pbl_settings_close(&s_weather_db.settings_file);
-  pbl_mutex_unlock(&s_weather_db.mutex);
+  blob_db_util_settings_close(&s_weather_db.mutex, &s_weather_db.settings_file);
 }
 
 // Every byte past the fixed fields is phone-controlled, so the trailing string
