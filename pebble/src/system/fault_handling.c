@@ -111,7 +111,6 @@ static void setup_log_app_crash_info(CrashInfo crash_info) {
 }
 
 // TODO: Can we tell if it was the worker and not the app?
-extern void sys_app_fault(uint32_t lr);
 
 [[noreturn]] void trigger_fault(RebootReasonCode reason_code, uint32_t lr) {
   if (!pbl_is_user_context()) {
