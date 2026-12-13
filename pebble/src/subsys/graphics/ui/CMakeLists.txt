@@ -4,46 +4,23 @@
 pbl_library()
 pbl_library_sources(
   action_bar_layer.c
-  action_button.c
   action_menu_hierarchy.c
   action_menu_layer.c
   action_menu_theme.c
   action_menu_window.c
-  action_toggle.c
   app_window_click_glue.c
   app_window_stack.c
   bitmap_layer.c
   click.c
   content_indicator.c
   crumbs_layer.c
-  date_time_selection_window_private.c
-  dialogs/actionable_dialog.c
-  dialogs/confirmation_dialog.c
-  dialogs/dialog.c
-  dialogs/private.c
-  dialogs/simple_dialog.c
   inverter_layer.c
-  kino/layer.c
-  kino/player.c
-  kino/reel.c
-  kino/reel/morph_square.c
-  kino/reel/scale_segmented.c
-  kino/reel/transform.c
-  kino/reel/unfold.c
-  kino/reel_custom.c
-  kino/reel_gbitmap.c
-  kino/reel_gbitmap_sequence.c
-  kino/reel_pdci.c
-  kino/reel_pdcs.c
   layer.c
   menu_layer.c
   menu_layer_system_cells.c
   menu_text_scroll.c
   number_window.c
   path_layer.c
-  preferred_durations.c
-  progress_layer.c
-  qr_code.c
   recognizer/pan.c
   recognizer/recognizer.c
   recognizer/manager.c
@@ -59,25 +36,11 @@ pbl_library_sources(
   status_bar_layer.c
   text_layer.c
   text_layer_flow.c
-  debug.c
   window.c
   window_manager.c
   window_stack.c
   window_stack_animation.c
   window_stack_animation_rect.c
-)
-
-# Windows and dialogs of installed apps
-pbl_library_sources_ifdef(CONFIG_APP_INSTALL
-  dialogs/bt_conn_dialog.c
-  dialogs/expandable_dialog.c
-  option_menu_window.c
-  progress_window.c
-  selection_layer.c
-  date_selection_window.c
-  time_selection_window.c
-  time_range_selection_window.c
-  day_picker.c
 )
 
 pbl_library_sources_ifdef(CONFIG_GRAPHICS_DISPLAY_ROUND window_stack_animation_round.c)

@@ -1,7 +1,7 @@
 /* SPDX-FileCopyrightText: 2024 Google LLC */
 /* SPDX-License-Identifier: Apache-2.0 */
 
-#include "./blob_db/weather_data_shared.h"
+#include "blob_db/weather_data_shared.h"
 
 #include <string.h>
 

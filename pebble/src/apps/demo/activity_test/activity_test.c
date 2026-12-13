@@ -18,7 +18,6 @@
 #include <pebble/applib/health_service.h>
 #include <pebble/graphics/fonts/fonts.h>
 #include <pebble/graphics/ui/simple_menu_layer.h>
-#include <pebble/graphics/ui/ui.h>
 #include <pebble/process_state/app_state/app_state.h>
 #include <pebble/services/activity/activity.h>
 #include <pebble/services/activity/activity_algorithm.h>
@@ -27,6 +26,7 @@
 #include <pebble/services/activity/insights_settings.h>
 #include <pebble/services/activity/kraepelin/activity_algorithm_kraepelin.h>
 #include <pebble/services/time.h>
+#include <pebble/ui/ui.h>
 
 // Test the activity API
 typedef struct {

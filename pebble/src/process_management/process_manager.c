@@ -19,8 +19,6 @@
 #include <pebble/applib/platform.h>
 #include <pebble/apps/system/app_fetch_ui.h>
 #include <pebble/core/pebble_tasks.h>
-#include <pebble/graphics/ui/dialogs/dialog.h>
-#include <pebble/graphics/ui/dialogs/expandable_dialog.h>
 #include <pebble/process_management/app_install_manager.h>
 #include <pebble/process_management/app_manager.h>
 #include <pebble/process_management/pebble_process_md.h>
@@ -40,6 +38,8 @@
 #include <pebble/services/voice/voice.h>
 #include <pebble/shell/normal/watchface.h>
 #include <pebble/syscall/syscall.h>
+#include <pebble/ui/dialogs/dialog.h>
+#include <pebble/ui/dialogs/expandable_dialog.h>
 #include <pebble/ui/modals/modal_manager.h>
 #include <resource/resource_ids.auto.h>
 

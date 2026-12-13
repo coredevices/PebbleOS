@@ -21,15 +21,15 @@
 #include <pebble/core/pebble_tasks.h>
 #include <pebble/graphics/fonts/fonts.h>
 #include <pebble/graphics/ui/action_bar_layer_private.h>
-#include <pebble/graphics/ui/kino/layer.h>
-#include <pebble/graphics/ui/kino/reel.h>
-#include <pebble/graphics/ui/ui.h>
 #include <pebble/graphics/ui/window_private.h>
 #include <pebble/graphics/ui/window_stack.h>
 #include <pebble/popups/bluetooth_pairing_ui.h>
 #include <pebble/services/light.h>
+#include <pebble/ui/kino/layer.h>
+#include <pebble/ui/kino/reel.h>
 #include <pebble/ui/modals/modal_manager.h>
 #include <pebble/ui/system_icons.h>
+#include <pebble/ui/ui.h>
 #include <resource/resource_ids.auto.h>
 
 #ifdef CONFIG_SHELL

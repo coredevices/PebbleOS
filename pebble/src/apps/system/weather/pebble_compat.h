@@ -14,8 +14,8 @@
 // --- UI framework (umbrella: window, layer, text/bitmap/menu/scroll layers,
 //     animation, click, app_window_stack, vibes, ...) ---
 #include <pebble/graphics/ui/app_window_stack.h>
-#include <pebble/graphics/ui/ui.h>
 #include <pebble/graphics/ui/window_stack.h>
+#include <pebble/ui/ui.h>
 
 // --- Graphics ---
 #include <pebble/applib/graphics/gbitmap_png.h>

@@ -117,12 +117,12 @@ pebble_unit_test(test_kino_reel
   MODULES png gtypes
   SOURCES
     pebble/src/subsys/graphics/ui/layer.c
-    pebble/src/subsys/graphics/ui/kino/reel.c
-    pebble/src/subsys/graphics/ui/kino/reel_pdci.c
-    pebble/src/subsys/graphics/ui/kino/reel_pdcs.c
-    pebble/src/subsys/graphics/ui/kino/reel_gbitmap.c
-    pebble/src/subsys/graphics/ui/kino/reel_gbitmap_sequence.c
-    pebble/src/subsys/graphics/ui/kino/reel_custom.c
+    pebble/src/ui/kino/reel.c
+    pebble/src/ui/kino/reel_pdci.c
+    pebble/src/ui/kino/reel_pdcs.c
+    pebble/src/ui/kino/reel_gbitmap.c
+    pebble/src/ui/kino/reel_gbitmap_sequence.c
+    pebble/src/ui/kino/reel_custom.c
     pebble/src/subsys/graphics/draw/gbitmap.c
     pebble/src/applib/graphics/gbitmap_sdk.c
     pebble/src/subsys/graphics/animation/gbitmap_sequence.c
@@ -146,13 +146,13 @@ pebble_unit_test(test_kino_player
     pebble/src/applib/graphics/gbitmap_sdk.c
     pebble/src/subsys/graphics/ui/layer.c
     pebble/src/subsys/graphics/animation/interpolate.c
-    pebble/src/subsys/graphics/ui/kino/player.c
-    pebble/src/subsys/graphics/ui/kino/reel.c
-    pebble/src/subsys/graphics/ui/kino/reel_pdci.c
-    pebble/src/subsys/graphics/ui/kino/reel_pdcs.c
-    pebble/src/subsys/graphics/ui/kino/reel_gbitmap.c
-    pebble/src/subsys/graphics/ui/kino/reel_gbitmap_sequence.c
-    pebble/src/subsys/graphics/ui/kino/reel_custom.c
+    pebble/src/ui/kino/player.c
+    pebble/src/ui/kino/reel.c
+    pebble/src/ui/kino/reel_pdci.c
+    pebble/src/ui/kino/reel_pdcs.c
+    pebble/src/ui/kino/reel_gbitmap.c
+    pebble/src/ui/kino/reel_gbitmap_sequence.c
+    pebble/src/ui/kino/reel_custom.c
     pebble/src/subsys/graphics/animation/gbitmap_sequence.c
     pebble/src/subsys/graphics/draw/gdraw_command.c
     pebble/src/applib/graphics/gdraw_command_sdk.c
@@ -328,23 +328,23 @@ pebble_unit_test(test_notification_window
     pebble/src/subsys/graphics/ui/layer.c
     pebble/src/subsys/graphics/ui/menu_layer_system_cells.c
     pebble/src/subsys/graphics/ui/menu_text_scroll.c
-    pebble/src/subsys/graphics/ui/preferred_durations.c
+    pebble/src/ui/preferred_durations.c
     subsys/logging/hexdump.c
     pebble/tests/unit/support/fakes/fake_gbitmap_get_data_row.c
     tests/unit/support/fakes/fake_rtc.c
     pebble/tests/unit/support/fakes/fake_tz_storage.c
     pebble/tests/unit/support/stubs/stubs_animation.c
     pebble/tests/unit/support/stubs/stubs_system_theme.c
-    pebble/src/subsys/graphics/ui/action_button.c
+    pebble/src/ui/action_button.c
     pebble/src/subsys/graphics/animation/gdraw_command_transforms.c
     pebble/src/subsys/graphics/animation/interpolate.c
     pebble/src/subsys/graphics/animation/timing.c
-    pebble/src/subsys/graphics/ui/kino/layer.c
-    pebble/src/subsys/graphics/ui/kino/player.c
-    pebble/src/subsys/graphics/ui/kino/reel/scale_segmented.c
-    pebble/src/subsys/graphics/ui/kino/reel/transform.c
-    pebble/src/subsys/graphics/ui/kino/reel/unfold.c
-    pebble/src/subsys/graphics/ui/kino/reel_custom.c
+    pebble/src/ui/kino/layer.c
+    pebble/src/ui/kino/player.c
+    pebble/src/ui/kino/reel/scale_segmented.c
+    pebble/src/ui/kino/reel/transform.c
+    pebble/src/ui/kino/reel/unfold.c
+    pebble/src/ui/kino/reel_custom.c
     pebble/src/subsys/graphics/ui/scroll_layer.c
     pebble/src/subsys/graphics/ui/shadows.c
     pebble/src/subsys/graphics/ui/status_bar_layer.c
@@ -390,15 +390,15 @@ pebble_unit_test(test_simple_dialog
     pebble/tests/unit/support/stubs/stubs_animation.c
     pebble/tests/unit/support/fixtures/screen_grid.c
     pebble/tests/unit/support/stubs/stubs_system_theme.c
-    pebble/src/subsys/graphics/ui/dialogs/simple_dialog.c
+    pebble/src/ui/dialogs/simple_dialog.c
     pebble/src/applib/ui/ui_metrics.c
-    pebble/src/subsys/graphics/ui/dialogs/dialog.c
-    pebble/src/subsys/graphics/ui/dialogs/private.c
+    pebble/src/ui/dialogs/dialog.c
+    pebble/src/ui/dialogs/private.c
     pebble/src/subsys/graphics/animation/interpolate.c
-    pebble/src/subsys/graphics/ui/kino/layer.c
-    pebble/src/subsys/graphics/ui/kino/player.c
-    pebble/src/subsys/graphics/ui/kino/reel_custom.c
-    pebble/src/subsys/graphics/ui/kino/reel/transform.c
+    pebble/src/ui/kino/layer.c
+    pebble/src/ui/kino/player.c
+    pebble/src/ui/kino/reel_custom.c
+    pebble/src/ui/kino/reel/transform.c
     pebble/src/subsys/graphics/ui/window.c
     pebble/src/subsys/graphics/ui/menu_text_scroll.c
     pebble/src/subsys/graphics/ui/shadows.c
@@ -463,13 +463,13 @@ pebble_unit_test(test_expandable_dialog
     pebble/src/applib/ui/ui_metrics.c
     pebble/src/subsys/graphics/animation/interpolate.c
     pebble/src/subsys/graphics/ui/content_indicator.c
-    pebble/src/subsys/graphics/ui/dialogs/dialog.c
-    pebble/src/subsys/graphics/ui/dialogs/private.c
-    pebble/src/subsys/graphics/ui/dialogs/expandable_dialog.c
-    pebble/src/subsys/graphics/ui/kino/layer.c
-    pebble/src/subsys/graphics/ui/kino/player.c
-    pebble/src/subsys/graphics/ui/kino/reel/transform.c
-    pebble/src/subsys/graphics/ui/kino/reel_custom.c
+    pebble/src/ui/dialogs/dialog.c
+    pebble/src/ui/dialogs/private.c
+    pebble/src/ui/dialogs/expandable_dialog.c
+    pebble/src/ui/kino/layer.c
+    pebble/src/ui/kino/player.c
+    pebble/src/ui/kino/reel/transform.c
+    pebble/src/ui/kino/reel_custom.c
     pebble/src/subsys/graphics/ui/menu_text_scroll.c
     pebble/src/subsys/graphics/ui/shadows.c
     pebble/src/subsys/graphics/ui/window.c
@@ -495,12 +495,12 @@ pebble_unit_test(test_actionable_dialog
     pebble/src/subsys/graphics/ui/action_bar_layer.c
     pebble/src/applib/ui/ui_metrics.c
     pebble/src/subsys/graphics/animation/interpolate.c
-    pebble/src/subsys/graphics/ui/dialogs/actionable_dialog.c
-    pebble/src/subsys/graphics/ui/dialogs/dialog.c
-    pebble/src/subsys/graphics/ui/dialogs/private.c
-    pebble/src/subsys/graphics/ui/kino/layer.c
-    pebble/src/subsys/graphics/ui/kino/player.c
-    pebble/src/subsys/graphics/ui/kino/reel_custom.c
+    pebble/src/ui/dialogs/actionable_dialog.c
+    pebble/src/ui/dialogs/dialog.c
+    pebble/src/ui/dialogs/private.c
+    pebble/src/ui/kino/layer.c
+    pebble/src/ui/kino/player.c
+    pebble/src/ui/kino/reel_custom.c
     pebble/src/subsys/graphics/ui/window.c
   PLATFORMS gabbro
   DEFINES USE_DISPLAY_PERIMETER_ON_FONT_LAYOUT=1 CONFIG_ORIENTATION_MANAGER
@@ -528,11 +528,11 @@ pebble_unit_test(test_selection_windows
     pebble/tests/unit/support/fakes/fake_tz_storage.c
     pebble/tests/unit/support/stubs/stubs_animation.c
     pebble/tests/unit/support/stubs/stubs_system_theme.c
-    pebble/src/subsys/graphics/ui/date_time_selection_window_private.c
-    pebble/src/subsys/graphics/ui/selection_layer.c
+    pebble/src/ui/date_time_selection_window_private.c
+    pebble/src/ui/selection_layer.c
     pebble/src/subsys/graphics/ui/text_layer.c
-    pebble/src/subsys/graphics/ui/time_range_selection_window.c
-    pebble/src/subsys/graphics/ui/time_selection_window.c
+    pebble/src/ui/time_range_selection_window.c
+    pebble/src/ui/time_selection_window.c
     pebble/src/subsys/graphics/ui/window.c
     pebble/src/shell/system_theme.c
     pebble/src/shell/system_theme_style.c
@@ -573,8 +573,8 @@ pebble_unit_test(test_timeline_peek
     pebble/tests/unit/support/stubs/stubs_animation.c
     pebble/tests/unit/support/stubs/stubs_system_theme.c
     pebble/src/subsys/graphics/animation/interpolate.c
-    pebble/src/subsys/graphics/ui/kino/layer.c
-    pebble/src/subsys/graphics/ui/kino/player.c
+    pebble/src/ui/kino/layer.c
+    pebble/src/ui/kino/player.c
     pebble/src/subsys/graphics/ui/window.c
     pebble/src/apps/system/timeline/text_node.c
     pebble/src/popups/timeline/peek.c
@@ -614,7 +614,7 @@ pebble_unit_test(test_option_menu_window
     pebble/src/subsys/graphics/animation/interpolate.c
     pebble/src/subsys/graphics/ui/content_indicator.c
     pebble/src/subsys/graphics/ui/menu_text_scroll.c
-    pebble/src/subsys/graphics/ui/option_menu_window.c
+    pebble/src/ui/option_menu_window.c
     pebble/src/applib/ui/ui_metrics.c
     pebble/src/subsys/graphics/ui/shadows.c
     pebble/src/subsys/graphics/ui/status_bar_layer.c

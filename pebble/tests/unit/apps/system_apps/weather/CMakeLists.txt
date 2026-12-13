@@ -14,10 +14,10 @@ pebble_unit_test(test_weather_app_layout
     pebble/tests/unit/support/fakes/fake_tz_storage.c
     pebble/tests/unit/support/stubs/stubs_animation.c
     pebble/src/subsys/graphics/animation/interpolate.c
-    pebble/src/subsys/graphics/ui/kino/layer.c
-    pebble/src/subsys/graphics/ui/kino/player.c
-    pebble/src/subsys/graphics/ui/kino/reel_custom.c
-    pebble/src/subsys/graphics/ui/kino/reel/transform.c
+    pebble/src/ui/kino/layer.c
+    pebble/src/ui/kino/player.c
+    pebble/src/ui/kino/reel_custom.c
+    pebble/src/ui/kino/reel/transform.c
     pebble/src/subsys/graphics/ui/window.c
     pebble/src/subsys/graphics/ui/scroll_layer.c
     pebble/src/subsys/graphics/ui/inverter_layer.c

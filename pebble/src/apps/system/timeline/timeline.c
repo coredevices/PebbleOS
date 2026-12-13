@@ -19,8 +19,6 @@
 #include <pebble/core/event_loop.h>
 #include <pebble/graphics/animation/interpolate.h>
 #include <pebble/graphics/ui/app_window_stack.h>
-#include <pebble/graphics/ui/kino/reel/unfold.h>
-#include <pebble/graphics/ui/ui.h>
 #include <pebble/process_management/app_manager.h>
 #include <pebble/services/blob_db/pin_db.h>
 #include <pebble/services/compositor/compositor_transitions.h>
@@ -28,6 +26,8 @@
 #include <pebble/shell/normal/watchface.h>
 #include <pebble/shell/system_theme.h>
 #include <pebble/syscall/syscall.h>
+#include <pebble/ui/kino/reel/unfold.h>
+#include <pebble/ui/ui.h>
 #include <resource/resource_ids.auto.h>
 #include <resource/timeline_resource_ids.auto.h>
 

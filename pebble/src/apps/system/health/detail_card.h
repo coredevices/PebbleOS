@@ -11,7 +11,7 @@
 #include <pebble/applib/graphics/gdraw_command_image.h>
 #include <pebble/applib/platform.h>
 #include <pebble/graphics/fonts/fonts.h>
-#include <pebble/graphics/ui/ui.h>
+#include <pebble/ui/ui.h>
 
 #define MAX_NUM_HEADINGS  (2)
 #define MAX_NUM_SUBTITLES (2)

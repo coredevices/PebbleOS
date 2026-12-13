@@ -25,7 +25,6 @@
 #include <pebble/applib/ui/status_bar_layer.h>
 #include <pebble/apps/system/settings/menu.h>
 #include <pebble/graphics/fonts/fonts.h>
-#include <pebble/graphics/ui/ui.h>
 #include <pebble/services/bluetooth/bonding.h>
 #include <pebble/services/bluetooth/link.h>
 #include <pebble/services/bluetooth/local_id.h>
@@ -33,6 +32,7 @@
 #include <pebble/shell/system_theme.h>
 #include <pebble/ui/system_icons.h>
 #include <pebble/ui/system_ui.h>
+#include <pebble/ui/ui.h>
 #include <resource/resource_ids.auto.h>
 
 #define HEADER_BUFFER_SIZE 22

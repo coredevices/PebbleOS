@@ -16,9 +16,7 @@
 #include <pebble/apps/system/settings/menu.h>
 #include <pebble/graphics/ui/action_menu_window_private.h>
 #include <pebble/graphics/ui/app_window_stack.h>
-#include <pebble/graphics/ui/day_picker.h>
 #include <pebble/graphics/ui/menu_layer.h>
-#include <pebble/graphics/ui/time_range_selection_window.h>
 #include <pebble/services/alarms/alarm.h>
 #include <pebble/services/clock.h>
 #include <pebble/services/notifications/alerts_preferences.h>
@@ -26,6 +24,8 @@
 #include <pebble/services/notifications/do_not_disturb.h>
 #include <pebble/shell/prefs.h>
 #include <pebble/shell/system_theme.h>
+#include <pebble/ui/day_picker.h>
+#include <pebble/ui/time_range_selection_window.h>
 #include <resource/resource_ids.auto.h>
 
 typedef struct {

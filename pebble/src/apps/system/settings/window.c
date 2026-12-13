@@ -16,11 +16,11 @@
 #include <pebble/apps/system/settings/menu.h>
 #include <pebble/core/events.h>
 #include <pebble/graphics/ui/menu_layer.h>
-#include <pebble/graphics/ui/option_menu_window.h>
-#include <pebble/graphics/ui/ui.h>
 #include <pebble/process_state/app_state/app_state.h>
 #include <pebble/shell/prefs.h>
 #include <pebble/shell/system_theme.h>
+#include <pebble/ui/option_menu_window.h>
+#include <pebble/ui/ui.h>
 
 typedef struct SettingsData {
   Window window;

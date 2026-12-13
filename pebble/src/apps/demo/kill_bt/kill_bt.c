@@ -7,8 +7,8 @@
 #include <pebble/applib/app_malloc.h>
 #include <pebble/applib/tick_timer_service.h>
 #include <pebble/graphics/fonts/fonts.h>
-#include <pebble/graphics/ui/ui.h>
 #include <pebble/process_state/app_state/app_state.h>
+#include <pebble/ui/ui.h>
 #include <progress.h>
 
 static unsigned int s_progress_count = 0;

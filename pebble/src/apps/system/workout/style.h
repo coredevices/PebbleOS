@@ -6,8 +6,8 @@
 #include <pebble/applib/graphics/graphics.h>
 #include <pebble/applib/graphics/gtypes.h>
 #include <pebble/graphics/animation/animation.h>
-#include <pebble/graphics/ui/kino/reel.h>
 #include <pebble/services/activity/activity.h>
+#include <pebble/ui/kino/reel.h>
 
 static inline GColor workout_activity_color(ActivitySessionType type) {
   return PBL_IF_COLOR_ELSE(type == ActivitySessionType_Run    ? GColorChromeYellow

@@ -7,10 +7,10 @@
 #include <applib/applib_malloc.auto.h>
 #include <font_resource_keys.auto.h>
 #include <pebble/applib/graphics/gtypes.h>
-#include <pebble/graphics/ui/ui.h>
 #include <pebble/services/clock.h>
 #include <pebble/services/timeline/generic_layout.h>
 #include <pebble/services/timeline/timeline_layout.h>
+#include <pebble/ui/ui.h>
 
 //////////////////////////////////////////
 //  Card Mode

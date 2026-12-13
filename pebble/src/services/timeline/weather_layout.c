@@ -11,10 +11,10 @@
 #include <pebble/applib/graphics/gtypes.h>
 #include <pebble/applib/preferred_content_size.h>
 #include <pebble/apps/system/timeline/text_node.h>
-#include <pebble/graphics/ui/ui.h>
 #include <pebble/services/clock.h>
 #include <pebble/services/timeline/timeline_layout.h>
 #include <pebble/services/timeline/weather_layout.h>
+#include <pebble/ui/ui.h>
 
 #define WEATHER_CARD_TITLE_LENGTH 30 // We're limited to one line for this layout
 

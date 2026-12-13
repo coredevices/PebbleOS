@@ -19,11 +19,11 @@
 #include <pebble/apps/system/timeline/text_node.h>
 #include <pebble/graphics/text/text.h>
 #include <pebble/graphics/ui/app_window_stack.h>
-#include <pebble/graphics/ui/ui.h>
 #include <pebble/process_state/app_state/app_state.h>
 #include <pebble/services/activity/health_util.h>
 #include <pebble/services/clock.h>
 #include <pebble/services/time.h>
+#include <pebble/ui/ui.h>
 #include <resource/resource_ids.auto.h>
 
 // The face is laid out for four displays. Any other takes the layout of the one of its shape

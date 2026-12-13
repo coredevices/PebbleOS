@@ -7,12 +7,12 @@
 #include <applib/applib_malloc.auto.h>
 #include <pebble/applib/app_timer.h>
 #include <pebble/apps/system/timeline/peek_layer.h>
-#include <pebble/graphics/ui/kino/reel/scale_segmented.h>
-#include <pebble/graphics/ui/kino/reel/transform.h>
-#include <pebble/graphics/ui/kino/reel/unfold.h>
 #include <pebble/services/timeline/notification_layout.h>
 #include <pebble/services/timeline/timeline_resources.h>
 #include <pebble/shell/system_theme.h>
+#include <pebble/ui/kino/reel/scale_segmented.h>
+#include <pebble/ui/kino/reel/transform.h>
+#include <pebble/ui/kino/reel/unfold.h>
 #include <pebble/ui/system_ui.h>
 
 //! Title text vertically centered position

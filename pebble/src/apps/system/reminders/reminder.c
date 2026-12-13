@@ -19,15 +19,15 @@
 #include <pebble/applib/voice/voice_window.h>
 #include <pebble/apps/system/reminders/reminder_prefs.h>
 #include <pebble/core/events.h>
-#include <pebble/graphics/ui/dialogs/simple_dialog.h>
-#include <pebble/graphics/ui/preferred_durations.h>
-#include <pebble/graphics/ui/ui.h>
 #include <pebble/process_state/app_state/app_state.h>
 #include <pebble/services/app_session.h>
 #include <pebble/services/blob_db/watch_app_prefs_db.h>
 #include <pebble/services/clock.h>
 #include <pebble/services/time.h>
 #include <pebble/services/timeline/timeline.h>
+#include <pebble/ui/dialogs/simple_dialog.h>
+#include <pebble/ui/preferred_durations.h>
+#include <pebble/ui/ui.h>
 #include <resource/resource_ids.auto.h>
 #include <resource/timeline_resource_ids.auto.h>
 

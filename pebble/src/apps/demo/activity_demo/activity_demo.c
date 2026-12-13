@@ -21,13 +21,13 @@
 #include <pebble/applib/persist.h>
 #include <pebble/apps/system_app_ids.h>
 #include <pebble/graphics/fonts/fonts.h>
-#include <pebble/graphics/ui/dialogs/expandable_dialog.h>
-#include <pebble/graphics/ui/ui.h>
 #include <pebble/process_state/app_state/app_state.h>
 #include <pebble/services/activity/activity_algorithm.h>
 #include <pebble/services/activity/activity_insights.h>
 #include <pebble/services/data_logging/data_logging_service.h>
 #include <pebble/shell/prefs.h>
+#include <pebble/ui/dialogs/expandable_dialog.h>
+#include <pebble/ui/ui.h>
 
 #define CURRENT_STEP_AVG 500
 #define DAILY_STEP_AVG   1000

@@ -3,11 +3,11 @@
 
 #include <pebble/apps/system/timeline/animations.h>
 #include <pebble/graphics/animation/interpolate.h>
-#include <pebble/graphics/ui/kino/reel/scale_segmented.h>
-#include <pebble/graphics/ui/kino/reel/transform.h>
-#include <pebble/graphics/ui/ui.h>
 #include <pebble/process_state/app_state/app_state.h>
 #include <pebble/services/timeline/timeline_layout_animations.h>
+#include <pebble/ui/kino/reel/scale_segmented.h>
+#include <pebble/ui/kino/reel/transform.h>
+#include <pebble/ui/ui.h>
 
 #define CARD_TRANSITION_ICON_EXPAND 5
 

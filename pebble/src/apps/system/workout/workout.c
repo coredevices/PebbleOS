@@ -15,15 +15,15 @@
 #include <pebble/applib/app.h>
 #include <pebble/applib/app_malloc.h>
 #include <pebble/apps/system/workout/utils.h>
-#include <pebble/graphics/ui/dialogs/expandable_dialog.h>
-#include <pebble/graphics/ui/preferred_durations.h>
-#include <pebble/graphics/ui/ui.h>
 #include <pebble/popups/health_tracking_ui.h>
 #include <pebble/process_state/app_state/app_state.h>
 #include <pebble/services/activity/activity.h>
 #include <pebble/services/activity/activity_private.h>
 #include <pebble/services/activity/health_util.h>
 #include <pebble/services/activity/workout_service.h>
+#include <pebble/ui/dialogs/expandable_dialog.h>
+#include <pebble/ui/preferred_durations.h>
+#include <pebble/ui/ui.h>
 #include <resource/resource_ids.auto.h>
 
 // Workout app versions

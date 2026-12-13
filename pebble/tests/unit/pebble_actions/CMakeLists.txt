@@ -4,7 +4,7 @@
 pebble_unit_test(test_ancs_pebble_actions
   MODULES settings timeline_item time rand
   SOURCES
-    pebble/src/subsys/graphics/ui/preferred_durations.c
+    pebble/src/ui/preferred_durations.c
     pebble/src/services/blob_db/ios_notif_pref_db.c
     pebble/src/services/notifications/ancs/ancs_filtering.c
     pebble/src/services/notifications/ancs/ancs_item.c
@@ -19,7 +19,7 @@ pebble_unit_test(test_ancs_pebble_actions
 pebble_unit_test(test_timeline_actions
   MODULES timeline_item time
   SOURCES
-    pebble/src/subsys/graphics/ui/preferred_durations.c
+    pebble/src/ui/preferred_durations.c
     pebble/src/services/timeline/actions_endpoint.c
     pebble/src/services/timeline/timeline.c
     pebble/src/services/timeline/timeline_actions.c

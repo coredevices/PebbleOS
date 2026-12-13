@@ -10,11 +10,11 @@
 #include <pebble/applib/app_malloc.h>
 #include <pebble/graphics/ui/action_menu_window.h>
 #include <pebble/graphics/ui/action_menu_window_private.h>
-#include <pebble/graphics/ui/dialogs/simple_dialog.h>
-#include <pebble/graphics/ui/preferred_durations.h>
 #include <pebble/popups/health_tracking_ui.h>
 #include <pebble/services/activity/activity.h>
 #include <pebble/services/alarms/alarm.h>
+#include <pebble/ui/dialogs/simple_dialog.h>
+#include <pebble/ui/preferred_durations.h>
 #include <resource/resource_ids.auto.h>
 
 #ifdef CONFIG_SPEAKER

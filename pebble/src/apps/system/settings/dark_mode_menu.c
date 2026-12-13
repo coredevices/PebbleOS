@@ -9,9 +9,9 @@
 #include <pbl/util/size.h>
 
 #include <pebble/apps/system/settings/option_menu.h>
-#include <pebble/graphics/ui/ui.h>
 #include <pebble/services/clock.h>
 #include <pebble/shell/prefs.h>
+#include <pebble/ui/ui.h>
 
 static const char *const s_dark_mode_labels[] = {
   [DarkModeOff] = pbl_i18n_noop("Off"),

@@ -14,8 +14,8 @@
 
 #include <pebble/applib/pbl_std/pbl_std.h>
 #include <pebble/applib/platform.h>
-#include <pebble/graphics/ui/kino/reel.h>
 #include <pebble/services/clock.h>
+#include <pebble/ui/kino/reel.h>
 #include <resource/resource_ids.auto.h>
 
 // Use larger font for taller displays

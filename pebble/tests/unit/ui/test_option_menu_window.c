@@ -4,10 +4,10 @@
 #include <pbl/kernel/time.h>
 
 #include <pbl_test.h>
-#include <pebble/graphics/ui/option_menu_window.h>
 #include <pebble/resource/resource.h>
 #include <pebble/services/timeline/timeline_resources.h>
 #include <pebble/shell/system_theme.h>
+#include <pebble/ui/option_menu_window.h>
 #include <resource/resource_ids.auto.h>
 
 // Fakes

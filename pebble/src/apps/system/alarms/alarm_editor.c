@@ -14,13 +14,13 @@
 #include <pebble/applib/pbl_std/timelocal.h>
 #include <pebble/apps/system/settings/option_menu.h>
 #include <pebble/graphics/ui/app_window_stack.h>
-#include <pebble/graphics/ui/day_picker.h>
-#include <pebble/graphics/ui/time_selection_window.h>
-#include <pebble/graphics/ui/ui.h>
 #include <pebble/popups/health_tracking_ui.h>
 #include <pebble/services/activity/activity.h>
 #include <pebble/services/alarms/alarm.h>
 #include <pebble/shell/prefs.h>
+#include <pebble/ui/day_picker.h>
+#include <pebble/ui/time_selection_window.h>
+#include <pebble/ui/ui.h>
 
 typedef struct {
   OptionMenu *alarm_type_menu;

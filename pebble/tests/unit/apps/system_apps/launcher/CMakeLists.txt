@@ -17,7 +17,7 @@ pebble_unit_test(test_launcher_menu_layer
     pebble/tests/unit/support/fakes/fake_tz_storage.c
     pebble/src/applib/template_string.c
     pebble/src/subsys/graphics/ui/content_indicator.c
-    pebble/src/subsys/graphics/ui/kino/reel_custom.c
+    pebble/src/ui/kino/reel_custom.c
     pebble/src/subsys/graphics/ui/menu_layer_system_cells.c
     pebble/src/subsys/graphics/ui/menu_text_scroll.c
     pebble/src/shell/system_theme_style.c

@@ -4,9 +4,9 @@
 #pragma once
 
 #include <pebble/apps/system/launcher/default/app_glance.h>
-#include <pebble/graphics/ui/kino/reel.h>
 #include <pebble/process_management/app_menu_data_source.h>
 #include <pebble/services/timeline/timeline_resources.h>
+#include <pebble/ui/kino/reel.h>
 
 #define LAUNCHER_APP_GLANCE_GENERIC_ICON_SIZE_TYPE (TimelineResourceSizeTiny)
 

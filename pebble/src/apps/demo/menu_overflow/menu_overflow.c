@@ -5,7 +5,7 @@
 
 #include <pebble/applib/app.h>
 #include <pebble/graphics/ui/menu_layer.h>
-#include <pebble/graphics/ui/ui.h>
+#include <pebble/ui/ui.h>
 
 static Window *window;
 static MenuLayer *menu_layer;

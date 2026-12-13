@@ -1,7 +1,7 @@
 /* SPDX-FileCopyrightText: 2024 Google LLC */
 /* SPDX-License-Identifier: Apache-2.0 */
 
-#include <pebble/graphics/ui/option_menu_window.h>
+#include <pebble/ui/option_menu_window.h>
 
 typedef struct {
   OptionMenuCallbacks callbacks;

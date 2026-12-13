@@ -12,12 +12,12 @@
 #include <pebble/applib/preferred_content_size.h>
 #include <pebble/graphics/fonts/fonts.h>
 #include <pebble/graphics/text/text.h>
-#include <pebble/graphics/ui/ui.h>
 #include <pebble/process_state/app_state/app_state.h>
 #include <pebble/services/clock.h>
 #include <pebble/services/timeline/calendar_layout.h>
 #include <pebble/services/timeline/calendar_layout_resources.h>
 #include <pebble/services/timeline/timeline_layout.h>
+#include <pebble/ui/ui.h>
 
 //////////////////////////////////////////
 //  Card Mode

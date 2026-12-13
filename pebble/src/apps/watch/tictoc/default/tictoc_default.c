@@ -10,9 +10,9 @@
 #include <pebble/applib/app_malloc.h>
 #include <pebble/applib/tick_timer_service.h>
 #include <pebble/graphics/ui/app_window_stack.h>
-#include <pebble/graphics/ui/ui.h>
 #include <pebble/process_state/app_state/app_state.h>
 #include <pebble/services/clock.h>
+#include <pebble/ui/ui.h>
 
 #if PBL_ROUND
 static const int MINUTE_HAND_MARGIN = 16;

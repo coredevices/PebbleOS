@@ -3,7 +3,7 @@
 
 #pragma once
 
-#include <pebble/graphics/ui/kino/reel.h>
+#include <pebble/ui/kino/reel.h>
 
 //! Get the size of the provided reel that implements how a launcher app glance should be drawn.
 //! @param reel The reel that implements how a glance should be drawn

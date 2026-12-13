@@ -22,12 +22,6 @@
 #include <pebble/core/events.h>
 #include <pebble/graphics/ui/action_menu_hierarchy.h>
 #include <pebble/graphics/ui/action_menu_window_private.h>
-#include <pebble/graphics/ui/dialogs/dialog.h>
-#include <pebble/graphics/ui/dialogs/expandable_dialog.h>
-#include <pebble/graphics/ui/dialogs/private.h>
-#include <pebble/graphics/ui/dialogs/simple_dialog.h>
-#include <pebble/graphics/ui/preferred_durations.h>
-#include <pebble/graphics/ui/progress_window.h>
 #include <pebble/graphics/ui/window.h>
 #include <pebble/graphics/ui/window_manager.h>
 #include <pebble/popups/notifications/notification_window.h>
@@ -46,7 +40,13 @@
 #include <pebble/services/timeline/timeline.h>
 #include <pebble/services/timeline/timeline_actions.h>
 #include <pebble/services/timeline/timeline_resources.h>
+#include <pebble/ui/dialogs/dialog.h>
+#include <pebble/ui/dialogs/expandable_dialog.h>
+#include <pebble/ui/dialogs/private.h>
+#include <pebble/ui/dialogs/simple_dialog.h>
 #include <pebble/ui/modals/modal_manager.h>
+#include <pebble/ui/preferred_durations.h>
+#include <pebble/ui/progress_window.h>
 #include <pebble/ui/system_ui.h>
 
 PBL_LOG_MODULE_DECLARE(service_timeline, CONFIG_SERVICE_TIMELINE_LOG_LEVEL);

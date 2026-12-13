@@ -94,11 +94,11 @@ pbl_test_module(gdraw
     pebble/src/subsys/graphics/animation/gdraw_command_sequence.c
     pebble/src/subsys/graphics/animation/gbitmap_sequence.c
     pebble/src/subsys/graphics/draw/gpath.c
-    pebble/src/subsys/graphics/ui/kino/reel.c
-    pebble/src/subsys/graphics/ui/kino/reel_gbitmap.c
-    pebble/src/subsys/graphics/ui/kino/reel_gbitmap_sequence.c
-    pebble/src/subsys/graphics/ui/kino/reel_pdci.c
-    pebble/src/subsys/graphics/ui/kino/reel_pdcs.c
+    pebble/src/ui/kino/reel.c
+    pebble/src/ui/kino/reel_gbitmap.c
+    pebble/src/ui/kino/reel_gbitmap_sequence.c
+    pebble/src/ui/kino/reel_pdci.c
+    pebble/src/ui/kino/reel_pdcs.c
     pebble/tests/unit/support/fakes/fake_applib_resource.c
 )
 

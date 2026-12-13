@@ -11,12 +11,12 @@
 #include <font_resource_keys.auto.h>
 #include <pebble/applib/graphics/gtypes.h>
 #include <pebble/applib/preferred_content_size.h>
-#include <pebble/graphics/ui/ui.h>
 #include <pebble/process_state/app_state/app_state.h>
 #include <pebble/services/clock.h>
 #include <pebble/services/time.h>
 #include <pebble/services/timeline/sports_layout.h>
 #include <pebble/services/timeline/timeline_layout.h>
+#include <pebble/ui/ui.h>
 
 static_assert(AttributeIdRankAway + 1 == AttributeIdRankHome,
               "Sports layout requires that all Home attributes are directly after Away");

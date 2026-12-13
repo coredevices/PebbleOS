@@ -11,10 +11,10 @@
 #include <pebble/applib/app_timer.h>
 #include <pebble/graphics/fonts/fonts.h>
 #include <pebble/graphics/ui/app_window_stack.h>
-#include <pebble/graphics/ui/progress_layer.h>
 #include <pebble/graphics/ui/text_layer.h>
-#include <pebble/graphics/ui/ui.h>
 #include <pebble/process_state/app_state/app_state.h>
+#include <pebble/ui/progress_layer.h>
+#include <pebble/ui/ui.h>
 
 #define UPDATE_FREQ_MS       75
 #define COMPLETE_PAUSE_MS    1000

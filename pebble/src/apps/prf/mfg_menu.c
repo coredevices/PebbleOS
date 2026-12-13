@@ -18,14 +18,14 @@
 #include <pebble/applib/battery_state_service.h>
 #include <pebble/boot/bootbit.h>
 #include <pebble/core/event_loop.h>
-#include <pebble/graphics/ui/dialogs/confirmation_dialog.h>
-#include <pebble/graphics/ui/ui.h>
 #include <pebble/graphics/ui/window_private.h>
 #include <pebble/mfg/mfg_info.h>
 #include <pebble/mfg/mfg_serials.h>
 #include <pebble/process_management/app_manager.h>
 #include <pebble/process_state/app_state/app_state.h>
 #include <pebble/services/bluetooth/pairability.h>
+#include <pebble/ui/dialogs/confirmation_dialog.h>
+#include <pebble/ui/ui.h>
 
 // "XXXXXX - 100%"
 #define DEVICE_INFO_SUBTITLE_SIZE (MFG_SERIAL_NUMBER_SIZE + 8)

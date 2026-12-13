@@ -5,7 +5,7 @@
 
 #include <pebble/apps/system/timeline/animations.h>
 #include <pebble/graphics/animation/property_animation.h>
-#include <pebble/graphics/ui/ui.h>
+#include <pebble/ui/ui.h>
 
 int64_t timeline_animation_interpolate_moook_soft(int32_t normalized, int64_t from, int64_t to) {
   return interpolate_moook_soft(normalized, from, to, TIMELINE_NUM_MOOOK_FRAMES_MID);

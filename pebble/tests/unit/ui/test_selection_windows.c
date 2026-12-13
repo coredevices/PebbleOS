@@ -15,11 +15,11 @@
 #include <pebble/applib/graphics/graphics.h>
 #include <pebble/graphics/draw/raw_image.h>
 #include <pebble/graphics/ui/app_window_stack.h>
-#include <pebble/graphics/ui/time_range_selection_window.h>
-#include <pebble/graphics/ui/time_selection_window.h>
 #include <pebble/graphics/ui/window_private.h>
 #include <pebble/resource/resource.h>
 #include <pebble/shell/system_theme.h>
+#include <pebble/ui/time_range_selection_window.h>
+#include <pebble/ui/time_selection_window.h>
 
 // Helper Functions
 /////////////////////

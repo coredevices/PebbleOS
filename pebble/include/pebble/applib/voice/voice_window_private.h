@@ -12,14 +12,14 @@
 #include <pebble/applib/voice/transcription_dialog.h>
 #include <pebble/graphics/animation/animation.h>
 #include <pebble/graphics/animation/property_animation.h>
-#include <pebble/graphics/ui/dialogs/bt_conn_dialog.h>
-#include <pebble/graphics/ui/dialogs/expandable_dialog.h>
-#include <pebble/graphics/ui/dialogs/simple_dialog.h>
-#include <pebble/graphics/ui/kino/layer.h>
 #include <pebble/graphics/ui/layer.h>
 #include <pebble/graphics/ui/status_bar_layer.h>
 #include <pebble/graphics/ui/text_layer.h>
 #include <pebble/graphics/ui/window.h>
+#include <pebble/ui/dialogs/bt_conn_dialog.h>
+#include <pebble/ui/dialogs/expandable_dialog.h>
+#include <pebble/ui/dialogs/simple_dialog.h>
+#include <pebble/ui/kino/layer.h>
 
 typedef enum {
   StateStart,               // Start state. Nothing happens

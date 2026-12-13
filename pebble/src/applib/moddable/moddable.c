@@ -10,9 +10,9 @@
 #include <pebble/applib/app.h>
 #include <pebble/applib/app_logging.h>
 #include <pebble/applib/moddable/moddable.h>
-#include <pebble/graphics/ui/dialogs/expandable_dialog.h>
 #include <pebble/services/evented_timer.h>
 #include <pebble/syscall/syscall.h>
+#include <pebble/ui/dialogs/expandable_dialog.h>
 
 #ifdef CONFIG_MODDABLE_XS
 #include <pbl/kernel/malloc.h>

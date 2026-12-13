@@ -22,8 +22,6 @@
 #include <pebble/core/event_loop.h>
 #include <pebble/core/task_init.h>
 #include <pebble/graphics/fonts/fonts.h>
-#include <pebble/graphics/ui/dialogs/dialog.h>
-#include <pebble/graphics/ui/dialogs/simple_dialog.h>
 #include <pebble/popups/mic_banner.h>
 #include <pebble/popups/system_obstruction.h>
 #include <pebble/popups/timeline/peek.h>
@@ -37,6 +35,8 @@
 #include <pebble/services/compositor/compositor_transitions.h>
 #include <pebble/services/light.h>
 #include <pebble/services/vibe_pattern.h>
+#include <pebble/ui/dialogs/dialog.h>
+#include <pebble/ui/dialogs/simple_dialog.h>
 #include <pebble/ui/modals/modal_manager.h>
 #include <pebble/ui/system_ui.h>
 #include <resource/resource_ids.auto.h>

@@ -10,7 +10,7 @@
 #include <fake_rtc.h>
 #include <fff.h>
 #include <pbl_test.h>
-#include <subsys/graphics/ui/menu_text_scroll.h>
+#include <pebble/graphics/ui/menu_text_scroll.h>
 
 // Stubs
 ////////////////////////////////////

@@ -17,11 +17,11 @@
 #include <pebble/applib/ui/action_bar_layer.h>
 #include <pebble/core/pebble_tasks.h>
 #include <pebble/graphics/ui/simple_menu_layer.h>
-#include <pebble/graphics/ui/ui.h>
 #include <pebble/graphics/ui/window.h>
 #include <pebble/process_state/app_state/app_state.h>
 #include <pebble/resource/resource_storage_flash.h>
 #include <pebble/syscall/syscall.h>
+#include <pebble/ui/ui.h>
 #include <resource/resource_ids.auto.h>
 
 #define NUM_REGIONS PBL_ARRAY_SIZE(s_flash_regions)

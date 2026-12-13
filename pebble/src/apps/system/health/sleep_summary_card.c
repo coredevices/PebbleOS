@@ -15,9 +15,9 @@
 
 #include <pebble/applib/pbl_std/pbl_std.h>
 #include <pebble/applib/platform.h>
-#include <pebble/graphics/ui/kino/layer.h>
 #include <pebble/services/activity/health_util.h>
 #include <pebble/services/time.h>
+#include <pebble/ui/kino/layer.h>
 #include <resource/resource_ids.auto.h>
 
 typedef struct HealthSleepSummaryCardData {
