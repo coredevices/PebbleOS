@@ -567,6 +567,58 @@ PBL_TEST(settings, in_place) {
   verify(&file, key, key_len, val, val_len);
 }
 
+static struct pbl_settings_record_hdr prv_complete_hdr(int key_len, int val_len) {
+  struct pbl_settings_record_hdr hdr;
+  memset(&hdr, 0xff, sizeof(hdr));
+  hdr.last_modified = 0;
+  hdr.flags &= ~SETTINGS_FLAG_WRITE_COMPLETE;
+  hdr.key_len = key_len;
+  hdr.val_len = val_len;
+  return hdr;
+}
+
+static void prv_write_raw(struct pbl_fs_file *fs_file, int pos, const void *data, size_t len) {
+  pbl_test_assert_ok(pbl_fs_seek(fs_file, pos, PBL_FS_SEEK_SET));
+  pbl_test_assert_eq(pbl_fs_write(fs_file, data, len), (int)len);
+}
+
+static bool prv_count_cb(struct pbl_settings_file *file, struct pbl_settings_record *info,
+                         void *context) {
+  (*(int *)context)++;
+  return true;
+}
+
+static int prv_count_records(struct pbl_settings_file *file) {
+  int count = 0;
+  pbl_settings_each(file, prv_count_cb, &count);
+  return count;
+}
+
+static void prv_assert_recreated_empty(const char *name) {
+  struct pbl_settings_file file;
+  pbl_test_assert_ok(pbl_settings_open(&file, name, 4096));
+  pbl_test_assert_eq(prv_count_records(&file), 0);
+  pbl_test_assert_ok(pbl_settings_set(&file, "key", 3, "val", 3));
+  pbl_test_assert_ok(pbl_settings_compact(&file));
+  pbl_settings_close(&file);
+}
+
+PBL_TEST(settings, corrupt_val_len) {
+  static const char name[] = "/test_file_corrupt_val_len";
+  struct pbl_settings_file file;
+  pbl_test_assert_ok(pbl_settings_open(&file, name, 4096));
+  pbl_settings_close(&file);
+
+  struct pbl_settings_record_hdr hdr = prv_complete_hdr(3, PBL_SETTINGS_VAL_MAX_LEN + 1);
+  struct pbl_fs_file fs_file;
+  pbl_test_assert_ok(pbl_fs_open(&fs_file, name, PBL_FS_O_RDWR));
+  prv_write_raw(&fs_file, sizeof(struct pbl_settings_file_hdr), &hdr, sizeof(hdr));
+  prv_write_raw(&fs_file, sizeof(struct pbl_settings_file_hdr) + sizeof(hdr), "key", 3);
+  pbl_test_assert_ok(pbl_fs_close(&fs_file));
+
+  prv_assert_recreated_empty(name);
+}
+
 // Test that we successfully detect and reallocate a settings file if it gets opened with
 // a larger requested size.
 PBL_TEST(settings, reallocate_larger) {
