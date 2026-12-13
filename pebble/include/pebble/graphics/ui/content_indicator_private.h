@@ -5,7 +5,7 @@
 
 #include <pbl/util/buffer.h>
 
-#include <pebble/applib/app_timer.h>
+#include <pebble/graphics/timer.h>
 #include <pebble/graphics/ui/layer.h>
 #include <pebble/graphics/ui/scroll_layer.h>
 
@@ -17,7 +17,7 @@ typedef struct {
   bool background_follows_window : 1;
   //! The arrow uses the theme's foreground, resolved when drawing
   bool foreground_follows_theme : 1;
-  AppTimer *timeout_timer;
+  GraphicsTimer *timeout_timer;
   ContentIndicatorConfig config;
   LayerUpdateProc original_update_proc;
 } ContentIndicatorDirectionData;
@@ -73,3 +73,6 @@ void content_indicator_destroy_for_scroll_layer(ScrollLayer *scroll_layer);
 //! Initializes the given ContentIndicatorsBuffer.
 //! @param content_indicators_buffer A pointer to the ContentIndicatorsBuffer to initialize.
 void content_indicator_init_buffer(ContentIndicatorsBuffer *content_indicators_buffer);
+
+//! The content indicators of the calling process, which the application keeps.
+ContentIndicatorsBuffer *content_indicator_get_current_buffer(void);

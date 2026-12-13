@@ -12,7 +12,6 @@
 #include <pbl/util/testing.h>
 
 #include <applib/applib_malloc.auto.h>
-#include <pebble/applib/app_logging.h>
 #include <pebble/graphics/app.h>
 #include <pebble/graphics/display.h>
 #include <pebble/graphics/draw/graphics.h>
@@ -233,9 +232,9 @@ void layer_render_tree(Layer *node, GContext *ctx) {
       // if client has forgotten to release frame buffer
       if (ctx->lock) {
         graphics_release_frame_buffer_native(ctx, &ctx->dest_bitmap);
-        APP_LOG(APP_LOG_LEVEL_WARNING,
-                "Frame buffer was not released. "
-                "Make sure to call graphics_release_frame_buffer before leaving update_proc.");
+        PBL_LOG_WRN(
+            "Frame buffer was not released. "
+            "Make sure to call graphics_release_frame_buffer before leaving update_proc.");
       }
       descend = true;
     }

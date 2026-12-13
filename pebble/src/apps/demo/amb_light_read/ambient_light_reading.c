@@ -9,6 +9,7 @@
 
 #include <pebble/applib/app.h>
 #include <pebble/applib/app_malloc.h>
+#include <pebble/applib/app_timer.h>
 #include <pebble/graphics/ui/text_layer.h>
 #include <pebble/process_management/pebble_process_md.h>
 #include <pebble/process_state/app_state/app_state.h>

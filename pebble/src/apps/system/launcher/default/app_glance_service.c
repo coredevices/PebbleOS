@@ -7,6 +7,7 @@
 #include "app_glance_settings.h"
 #include "app_glance_watchfaces.h"
 
+#include <pebble/applib/app_timer.h>
 #include <pebble/apps/system/launcher/default/app_glance.h>
 #include <pebble/apps/system/launcher/default/app_glance_generic.h>
 #include <pebble/apps/system/launcher/default/app_glance_service.h>

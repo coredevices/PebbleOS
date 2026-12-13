@@ -4,6 +4,7 @@
 #include <pbl/logging/logging.h>
 
 #include <pebble/applib/app.h>
+#include <pebble/applib/app_timer.h>
 #include <pebble/applib/ui/vibes.h>
 #include <pebble/core/events.h>
 #include <pebble/graphics/ui/window_stack.h>

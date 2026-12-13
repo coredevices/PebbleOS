@@ -2,10 +2,10 @@
 /* SPDX-License-Identifier: Apache-2.0 */
 
 #include <pbl/kernel/assert.h>
+#include <pbl/logging/logging.h>
 #include <pbl/util/size.h>
 
 #include <applib/applib_malloc.auto.h>
-#include <pebble/applib/app_logging.h>
 #include <pebble/applib/legacy2/ui/property_animation_legacy2.h>
 #include <pebble/graphics/animation/interpolate.h>
 #include <pebble/graphics/animation/private.h>
@@ -511,7 +511,7 @@ bool property_animation_from(PropertyAnimation *property_animation_h, void *valu
     return false;
   }
   if (size > PBL_SIZEOF_FIELD(PropertyAnimationPrivate, values.from)) {
-    APP_LOG(APP_LOG_LEVEL_WARNING, "invalid size");
+    PBL_LOG_WRN("invalid size");
     return false;
   }
 
@@ -547,7 +547,7 @@ bool property_animation_to(PropertyAnimation *property_animation_h, void *value,
     return false;
   }
   if (size > PBL_SIZEOF_FIELD(PropertyAnimationPrivate, values.to)) {
-    APP_LOG(APP_LOG_LEVEL_WARNING, "invalid size");
+    PBL_LOG_WRN("invalid size");
     return false;
   }
 

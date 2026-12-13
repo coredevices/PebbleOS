@@ -5,6 +5,7 @@
 #include <pbl/util/utf8_string.h>
 
 #include <applib/applib_malloc.auto.h>
+#include <pebble/applib/app_timer.h>
 #include <pebble/applib/graphics/gtypes.h>
 #include <pebble/applib/voice/transcription_dialog.h>
 #include <pebble/graphics/animation/animation.h>

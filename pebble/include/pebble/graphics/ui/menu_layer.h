@@ -7,9 +7,9 @@
 
 #include <pbl/kernel/time.h>
 
-#include <pebble/applib/app_timer.h>
 #include <pebble/graphics/fonts/fonts.h>
 #include <pebble/graphics/text/text.h>
+#include <pebble/graphics/timer.h>
 #include <pebble/graphics/ui/inverter_layer.h>
 #include <pebble/graphics/ui/menu_cell_layer.h>
 #include <pebble/graphics/ui/scroll_layer.h>
@@ -418,7 +418,7 @@ typedef struct MenuLayer {
   //! Timer that hides the transient scrollbar overlay shortly after scrolling stops. Carved from
   //! \ref padding (4-byte aligned here, like \ref touch_nav_node) so \c sizeof(MenuLayer) stays
   //! within the fixed applib-malloc budget.
-  AppTimer *scrollbar_hide_timer;
+  GraphicsTimer *scrollbar_hide_timer;
 
   //! @internal
   //! If true, there will be padding after the bottom item in the menu
@@ -521,7 +521,7 @@ typedef struct MenuLayer {
 
   //! @internal
   //! Opens the row a tap selected, see \ref touch_press_pending. Carved from \ref padding.
-  AppTimer *touch_press_timer;
+  GraphicsTimer *touch_press_timer;
 
   //! @internal
   //! Takes the selection of a menu that is not center focused on to where a flick sends it, once

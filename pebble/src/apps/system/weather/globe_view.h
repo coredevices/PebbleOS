@@ -11,6 +11,8 @@
 
 #include "saved_locations.h"
 
+#include <pebble/applib/app_timer.h>
+
 //! `ds_index` identifies the phone's weather record directly — no matching.
 typedef void (*GlobeLocationSelectCallback)(int ds_index, bool force, void *context);
 typedef void (*GlobeSavedLocationsCallback)(void *context);

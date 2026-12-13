@@ -14,6 +14,7 @@
 #include <pbl/util/struct.h>
 
 #include <pebble/applib/app_malloc.h>
+#include <pebble/applib/app_timer.h>
 #include <pebble/applib/template_string.h>
 #include <pebble/apps/system/workout/utils.h>
 #include <pebble/process_management/app_install_manager.h>

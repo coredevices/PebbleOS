@@ -8,13 +8,13 @@
 #include <pbl/util/utf8_string.h>
 
 #include <applib/applib_malloc.auto.h>
-#include <pebble/applib/app_logging.h>
 #include <pebble/graphics/app.h>
 #include <pebble/graphics/display.h>
 #include <pebble/graphics/draw/graphics.h>
 #include <pebble/graphics/draw/line.h>
 #include <pebble/graphics/fonts/fonts.h>
 #include <pebble/graphics/text/text.h>
+#include <pebble/graphics/timer.h>
 #include <pebble/graphics/ui/metrics.h>
 #include <pebble/graphics/ui/status_bar_layer.h>
 #include <pebble/graphics/ui/window_stack.h>
@@ -22,7 +22,6 @@
 #include <pebble/services/clock.h>
 #include <pebble/shell/system_theme.h>
 #include <pebble/syscall/syscall.h>
-#include <pebble/ui/system_ui.h>
 
 typedef struct StatusBarTextFormat {
   GTextOverflowMode overflow_mode;
@@ -240,7 +239,7 @@ void status_bar_layer_deinit(StatusBarLayer *status_bar_layer) {
     prv_marquee_stop(status_bar_layer);
   }
   if (status_bar_layer->title_timer_id != nullptr) {
-    app_timer_cancel(status_bar_layer->title_timer_id);
+    graphics_timer_cancel(status_bar_layer->title_timer_id);
   }
   event_service_client_unsubscribe(&(status_bar_layer->tick_event));
 }
@@ -293,9 +292,9 @@ void status_bar_layer_set_title(StatusBarLayer *status_bar_layer, const char *te
                                   TITLE_TEXT_BUFFER_SIZE);
   if (revert) { // revert title text back to clock time after STATUS_BAR_LAYER_TITLE_TIMEOUT
     if (status_bar_layer->title_timer_id != nullptr) {
-      app_timer_cancel(status_bar_layer->title_timer_id);
+      graphics_timer_cancel(status_bar_layer->title_timer_id);
     }
-    status_bar_layer->title_timer_id = app_timer_register(
+    status_bar_layer->title_timer_id = graphics_timer_register(
         STATUS_BAR_LAYER_TITLE_TIMEOUT, status_bar_layer_reset_title, status_bar_layer);
   }
   prv_set_mode(status_bar_layer, StatusBarLayerModeLoading);
@@ -397,7 +396,7 @@ static void prv_tick_timer_handler_cb(PebbleEvent *e, void *cb_data) {
 #define ROUND_TITLE_EDGE_MARGIN  2
 
 typedef struct StatusBarMarquee {
-  AppTimer *timer;
+  GraphicsTimer *timer;
   uint32_t elapsed_ms;
   int16_t offset;
   int16_t span;
@@ -409,7 +408,7 @@ static void prv_marquee_stop(StatusBarLayer *status_bar_layer) {
     return;
   }
   if (marquee->timer) {
-    app_timer_cancel(marquee->timer);
+    graphics_timer_cancel(marquee->timer);
   }
   applib_free(marquee);
   status_bar_layer->marquee = nullptr;
@@ -451,7 +450,7 @@ static void prv_marquee_cb(void *context) {
     layer_mark_dirty(&status_bar_layer->layer);
   }
   marquee->elapsed_ms += sleep_ms;
-  marquee->timer = app_timer_register(sleep_ms, prv_marquee_cb, status_bar_layer);
+  marquee->timer = graphics_timer_register(sleep_ms, prv_marquee_cb, status_bar_layer);
 }
 
 // Narrows [min_x, max_x] to what a round display shows halfway down the capitals
@@ -498,7 +497,7 @@ static bool prv_render_round_title(GContext *ctx, const StatusBarTextFormat *tex
       StatusBarMarquee *marquee = applib_zalloc(sizeof(StatusBarMarquee));
       if (marquee) {
         marquee->span = span;
-        marquee->timer = app_timer_register(MARQUEE_TICK_MS, prv_marquee_cb, status_bar_layer);
+        marquee->timer = graphics_timer_register(MARQUEE_TICK_MS, prv_marquee_cb, status_bar_layer);
         status_bar_layer->marquee = marquee;
       }
     }

@@ -8,6 +8,7 @@
 
 #include <pbl/util/math.h>
 
+#include <pebble/graphics/app.h>
 #include <pebble/graphics/ui/recognizer/pan.h>
 #include <pebble/graphics/ui/recognizer/recognizer.h>
 #include <pebble/syscall/syscall.h>
@@ -74,7 +75,7 @@ static void prv_handle_touch_event(Recognizer *recognizer, const TouchEvent *tou
   switch (touch_event->type) {
     case TouchEvent_Touchdown: {
       const GPoint point = GPoint(touch_event->x, touch_event->y);
-      const uint64_t now = sys_get_ticks();
+      const uint64_t now = graphics_get_ticks();
       data->state.touch_down_point = point;
       data->state.start_point = point;
       data->state.prev_point = point;
@@ -86,7 +87,7 @@ static void prv_handle_touch_event(Recognizer *recognizer, const TouchEvent *tou
 
     case TouchEvent_PositionUpdate: {
       const GPoint point = GPoint(touch_event->x, touch_event->y);
-      const uint64_t now = sys_get_ticks();
+      const uint64_t now = graphics_get_ticks();
       recognizer_velocity_record(&data->state.velocity, point, now);
       // prev_point lags one event behind last_point so delta_since_prev is the delta between the
       // two most-recent events.

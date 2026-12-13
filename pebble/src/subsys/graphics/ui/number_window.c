@@ -15,7 +15,6 @@
 #include <pebble/graphics/ui/number_window.h>
 #include <pebble/shell/system_theme.h>
 #include <pebble/ui/system_icons.h>
-#include <pebble/ui/system_ui.h>
 
 #ifndef CONFIG_SYSTEM_RESOURCES_PACK
 #define NUMBER_FONT_KEY FONT_KEY_GOTHIC_24_BOLD

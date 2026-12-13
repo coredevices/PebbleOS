@@ -2,12 +2,12 @@
 /* SPDX-License-Identifier: Apache-2.0 */
 
 #include <pbl/kernel/fatal.h>
+#include <pbl/logging/logging.h>
 #include <pbl/util/bitops.h>
 #include <pbl/util/math.h>
 #include <pbl/util/units.h>
 
 #include <applib/applib_malloc.auto.h>
-#include <pebble/applib/app_logging.h>
 #include <pebble/graphics/animation/gbitmap_sequence.h>
 #include <pebble/graphics/draw/gbitmap_png.h>
 #include <pebble/graphics/draw/raw_image.h>
@@ -112,8 +112,11 @@ GBitmapSequence *gbitmap_sequence_create_with_resource_system(uint32_t store,
 
   upng_error upng_state = upng_decode_metadata(upng);
   if (upng_state != UPNG_EOK) {
-    APP_LOG(APP_LOG_LEVEL_ERROR,
-            (upng_state == UPNG_ENOMEM) ? APNG_MEMORY_ERROR : APNG_DECODE_ERROR);
+    if (upng_state == UPNG_ENOMEM) {
+      PBL_LOG_ERR(APNG_MEMORY_ERROR);
+    } else {
+      PBL_LOG_ERR(APNG_DECODE_ERROR);
+    }
     goto cleanup;
   }
   // Save metadata to bitmap_sequence
@@ -129,7 +132,7 @@ GBitmapSequence *gbitmap_sequence_create_with_resource_system(uint32_t store,
   bitmap_sequence->total_frames = upng_apng_num_frames(upng);
 
   if (!gbitmap_png_is_format_supported(upng)) {
-    APP_LOG(APP_LOG_LEVEL_ERROR, APNG_FORMAT_ERROR);
+    PBL_LOG_ERR(APNG_FORMAT_ERROR);
     goto cleanup;
   }
 
@@ -139,7 +142,7 @@ GBitmapSequence *gbitmap_sequence_create_with_resource_system(uint32_t store,
     bitmap_sequence->png_decoder_data.palette_entries =
         gbitmap_png_load_palette(upng, &bitmap_sequence->png_decoder_data.palette);
     if (bitmap_sequence->png_decoder_data.palette_entries == 0) {
-      APP_LOG(APP_LOG_LEVEL_ERROR, "Failed to load palette");
+      PBL_LOG_ERR("Failed to load palette");
       goto cleanup;
     }
   }
@@ -150,7 +153,7 @@ cleanup:
   applib_free(frame_data_buffer); // Free compressed image buffer
 
   if (!bitmap_sequence || !bitmap_sequence->header_loaded) {
-    APP_LOG(APP_LOG_LEVEL_ERROR, APNG_LOAD_ERROR);
+    PBL_LOG_ERR(APNG_LOAD_ERROR);
     gbitmap_sequence_destroy(bitmap_sequence);
   }
 
@@ -208,7 +211,7 @@ bool gbitmap_sequence_update_bitmap_next_frame(GBitmapSequence *bitmap_sequence,
 
   if (!((bitmap_format == GBitmapFormat1Bit) || (bitmap_format == GBitmapFormat8Bit) ||
         (bitmap_format == GBitmapFormat8BitCircular))) {
-    APP_LOG(APP_LOG_LEVEL_ERROR, "Invalid destination bitmap format for APNG");
+    PBL_LOG_ERR("Invalid destination bitmap format for APNG");
     goto cleanup;
   }
 
@@ -251,8 +254,11 @@ bool gbitmap_sequence_update_bitmap_next_frame(GBitmapSequence *bitmap_sequence,
   upng_load_bytes(upng, buffer, metadata_bytes);
   upng_error upng_state = upng_decode_image(upng);
   if (upng_state != UPNG_EOK) {
-    APP_LOG(APP_LOG_LEVEL_ERROR,
-            (upng_state == UPNG_ENOMEM) ? APNG_MEMORY_ERROR : APNG_DECODE_ERROR);
+    if (upng_state == UPNG_ENOMEM) {
+      PBL_LOG_ERR(APNG_MEMORY_ERROR);
+    } else {
+      PBL_LOG_ERR(APNG_DECODE_ERROR);
+    }
     goto cleanup;
   }
   applib_free(buffer);
@@ -294,7 +300,7 @@ bool gbitmap_sequence_update_bitmap_next_frame(GBitmapSequence *bitmap_sequence,
   } else {
     if ((fctl.dispose_op == APNG_DISPOSE_OP_PREVIOUS) &&
         !bitmap_sequence->dispose_op_previous_warned) {
-      APP_LOG(APP_LOG_LEVEL_WARNING, APNG_DISPOSE_PREVIOUS_WARNING);
+      PBL_LOG_WRN(APNG_DISPOSE_PREVIOUS_WARNING);
       bitmap_sequence->dispose_op_previous_warned = true;
     }
     png_decoder_data->last_dispose_op = fctl.dispose_op;
@@ -380,7 +386,7 @@ bool gbitmap_sequence_update_bitmap_next_frame(GBitmapSequence *bitmap_sequence,
 
 cleanup:
   if (!retval) {
-    APP_LOG(APP_LOG_LEVEL_ERROR, APNG_UPDATE_ERROR);
+    PBL_LOG_ERR(APNG_UPDATE_ERROR);
     applib_free(buffer);
   }
 
@@ -401,7 +407,7 @@ bool gbitmap_sequence_update_bitmap_by_elapsed(GBitmapSequence *bitmap_sequence,
 
   // If animation has started and specified time is in the past
   if (bitmap_sequence->current_frame_delay_ms != 0 && elapsed_ms <= bitmap_sequence->elapsed_ms) {
-    APP_LOG(APP_LOG_LEVEL_WARNING, APNG_ELAPSED_WARNING);
+    PBL_LOG_WRN(APNG_ELAPSED_WARNING);
     return false;
   }
 

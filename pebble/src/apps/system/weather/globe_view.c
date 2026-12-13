@@ -23,6 +23,7 @@
 #include <pbl/util/byteorder.h>
 
 #include <applib/applib_malloc.auto.h>
+#include <pebble/applib/app_timer.h>
 #include <pebble/applib/ui/vibes.h>
 #include <pebble/graphics/animation/gdraw_command_transforms.h>
 #include <pebble/graphics/animation/interpolate.h>

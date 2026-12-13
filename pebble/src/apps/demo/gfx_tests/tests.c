@@ -12,6 +12,7 @@
 #include <pbl/util/size.h>
 
 #include <pebble/applib/app_malloc.h>
+#include <pebble/applib/app_timer.h>
 #include <pebble/ui/app_window_stack.h>
 
 PBL_PROFILER_NODE_DEFINE(gfx_test_update_proc);

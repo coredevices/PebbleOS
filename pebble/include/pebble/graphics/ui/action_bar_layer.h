@@ -102,7 +102,7 @@
 
 struct Window;
 struct GBitmap;
-struct AppTimer;
+struct GraphicsTimer;
 
 typedef enum {
   ActionBarLayerIconPressAnimationNone = 0,
@@ -130,7 +130,7 @@ typedef struct {
   unsigned is_highlighted : NUM_ACTION_BAR_ITEMS;
   unsigned on_left : 1;
   unsigned follows_orientation : 1;
-  struct AppTimer *redraw_timer;
+  struct GraphicsTimer *redraw_timer;
   GColor8 background_color;
   ActionBarLayerIconPressAnimation animation[NUM_ACTION_BAR_ITEMS];
   int64_t state_change_times[NUM_ACTION_BAR_ITEMS];

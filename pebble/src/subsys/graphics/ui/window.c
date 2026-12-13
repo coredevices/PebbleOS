@@ -7,7 +7,6 @@
 #include <pbl/logging/logging.h>
 
 #include <applib/applib_malloc.auto.h>
-#include <pebble/applib/app_logging.h>
 #include <pebble/applib/legacy2/ui/status_bar_legacy2.h>
 #include <pebble/graphics/app.h>
 #include <pebble/graphics/draw/graphics.h>
@@ -21,7 +20,6 @@
 #include <pebble/process_management/process_manager.h>
 #include <pebble/shell/system_theme.h>
 #include <pebble/syscall/syscall.h>
-#include <pebble/ui/system_ui.h>
 
 typedef enum {
   WindowHandlerOffsetLoad = offsetof(WindowHandlers, load),
