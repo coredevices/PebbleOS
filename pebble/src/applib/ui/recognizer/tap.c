@@ -5,9 +5,8 @@
 
 #include <string.h>
 
-#include <pbl/kernel/time.h>
+#include <pbl/kernel/types.h>
 #include <pbl/util/math.h>
-#include <pbl/util/units.h>
 
 #include <pebble/applib/ui/recognizer/recognizer.h>
 #include <pebble/applib/ui/recognizer/tap.h>
@@ -56,8 +55,7 @@ static bool prv_moved_too_far(const TapRecognizerData *data, const TouchEvent *t
 }
 
 static uint32_t prv_touch_duration_ms(const TapRecognizerData *data) {
-  const uint64_t elapsed = sys_get_ticks() - data->state.touch_down_ticks;
-  return (uint32_t)((elapsed * PBL_MSEC_PER_SEC) / PBL_TICK_HZ);
+  return pbl_ticks_to_ms(sys_get_ticks() - data->state.touch_down_ticks);
 }
 
 static void prv_handle_touch_event(Recognizer *recognizer, const TouchEvent *touch_event) {

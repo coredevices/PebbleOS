@@ -134,6 +134,7 @@ pebble_unit_test(test_swap_layer_touch
     pebble/src/applib/ui/recognizer/tap.c
     pebble/src/applib/ui/recognizer/pan.c
     pebble/src/applib/ui/recognizer/swipe.c
+    pebble/src/applib/ui/recognizer/velocity.c
     pebble/src/applib/ui/recognizer/touch_nav.c
     pebble/src/services/timeline/swap_layer.c
     pebble/tests/unit/support/fakes/fake_animation.c

@@ -54,6 +54,7 @@ pebble_unit_test(test_scroll_layer_touch
     pebble/src/applib/ui/recognizer/recognizer_manager.c
     pebble/src/applib/ui/recognizer/pan.c
     pebble/src/applib/ui/recognizer/swipe.c
+    pebble/src/applib/ui/recognizer/velocity.c
     pebble/src/applib/ui/recognizer/tap.c
     pebble/src/applib/ui/recognizer/touch_nav.c
     tests/unit/support/fakes/fake_rtc.c
@@ -186,6 +187,7 @@ pebble_unit_test(test_modal_touch_nav
     pebble/src/applib/ui/recognizer/tap.c
     pebble/src/applib/ui/recognizer/pan.c
     pebble/src/applib/ui/recognizer/swipe.c
+    pebble/src/applib/ui/recognizer/velocity.c
     pebble/src/applib/ui/recognizer/touch_nav.c
     pebble/src/ui/modals/modal_manager.c
     pebble/tests/unit/support/fakes/fake_animation.c
@@ -216,6 +218,7 @@ pebble_unit_test(test_menu_layer
     pebble/src/applib/ui/recognizer/recognizer_manager.c
     pebble/src/applib/ui/recognizer/pan.c
     pebble/src/applib/ui/recognizer/swipe.c
+    pebble/src/applib/ui/recognizer/velocity.c
     pebble/src/applib/ui/recognizer/tap.c
     pebble/src/applib/ui/recognizer/touch_nav.c
     tests/unit/support/fakes/fake_rtc.c
@@ -240,6 +243,7 @@ pebble_unit_test(test_action_menu_layer
     pebble/src/applib/ui/recognizer/recognizer_manager.c
     pebble/src/applib/ui/recognizer/pan.c
     pebble/src/applib/ui/recognizer/swipe.c
+    pebble/src/applib/ui/recognizer/velocity.c
     pebble/src/applib/ui/recognizer/tap.c
     pebble/src/applib/ui/recognizer/touch_nav.c
     tests/unit/support/fakes/fake_rtc.c

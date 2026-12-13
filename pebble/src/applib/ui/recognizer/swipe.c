@@ -2,12 +2,12 @@
 /* SPDX-License-Identifier: Apache-2.0 */
 
 #include "recognizer_impl.h"
+#include "velocity.h"
 
 #include <string.h>
 
-#include <pbl/kernel/time.h>
+#include <pbl/kernel/types.h>
 #include <pbl/util/math.h>
-#include <pbl/util/units.h>
 
 #include <pebble/applib/ui/recognizer/recognizer.h>
 #include <pebble/applib/ui/recognizer/swipe.h>
@@ -21,18 +21,6 @@
 // value comes from the reference PT2 touch-nav gesture spec.
 #define SWIPE_STRAIGHTNESS_MIN_PX (10)
 
-// Number of most-recent position samples retained for the velocity estimate.
-#define SWIPE_VELOCITY_SAMPLE_COUNT (3)
-
-// Only samples no older than this (relative to the newest sample) contribute to the velocity
-// estimate. Value from the reference PT2 touch-nav gesture spec.
-#define SWIPE_VELOCITY_WINDOW_MS (100)
-
-typedef struct SwipeVelocitySample {
-  GPoint point;
-  uint64_t ticks;
-} SwipeVelocitySample;
-
 struct SwipeRecognizerData {
   // Recognizer config
   struct {
@@ -45,11 +33,7 @@ struct SwipeRecognizerData {
     GPoint last_point;         // Most recent position update point (liftoff coords are ignored)
     uint64_t touch_down_ticks; // Touchdown time, used for the duration check
     SwipeDirection direction;  // Recognized direction, valid once Completed
-    // Velocity sample ring buffer; sample_head indexes the newest, filled up to sample_count
-    // entries
-    SwipeVelocitySample samples[SWIPE_VELOCITY_SAMPLE_COUNT];
-    uint8_t sample_head;
-    uint8_t sample_count;
+    RecognizerVelocity velocity;
   } state;
 };
 
@@ -61,55 +45,8 @@ static const RecognizerImpl s_swipe_recognizer_impl = {
   .handle_touch_event = prv_handle_touch_event, .reset = prv_reset, .cancel = prv_cancel
 };
 
-static uint32_t prv_ticks_to_ms(uint64_t ticks) {
-  return (uint32_t)((ticks * PBL_MSEC_PER_SEC) / PBL_TICK_HZ);
-}
-
 static uint32_t prv_touch_duration_ms(const SwipeRecognizerData *data) {
-  return prv_ticks_to_ms(sys_get_ticks() - data->state.touch_down_ticks);
-}
-
-static void prv_record_sample(SwipeRecognizerData *data, GPoint point, uint64_t ticks) {
-  const uint8_t next = (data->state.sample_count == 0)
-                           ? 0
-                           : (uint8_t)((data->state.sample_head + 1) % SWIPE_VELOCITY_SAMPLE_COUNT);
-  data->state.samples[next] = (SwipeVelocitySample){.point = point, .ticks = ticks};
-  data->state.sample_head = next;
-  if (data->state.sample_count < SWIPE_VELOCITY_SAMPLE_COUNT) {
-    data->state.sample_count++;
-  }
-}
-
-// Compute component-wise velocity in px/s over the most-recent samples that are no older than
-// SWIPE_VELOCITY_WINDOW_MS relative to the newest sample. Returns (0, 0) when the elapsed time
-// across those samples is zero, so we never divide by zero.
-static GPoint prv_compute_velocity(const SwipeRecognizerData *data) {
-  if (data->state.sample_count < 2) {
-    return GPointZero;
-  }
-  const uint8_t head = data->state.sample_head;
-  const SwipeVelocitySample *newest = &data->state.samples[head];
-
-  const SwipeVelocitySample *oldest = newest;
-  for (uint8_t i = 1; i < data->state.sample_count; i++) {
-    const uint8_t idx =
-        (uint8_t)((head + SWIPE_VELOCITY_SAMPLE_COUNT - i) % SWIPE_VELOCITY_SAMPLE_COUNT);
-    const SwipeVelocitySample *candidate = &data->state.samples[idx];
-    if (prv_ticks_to_ms(newest->ticks - candidate->ticks) > SWIPE_VELOCITY_WINDOW_MS) {
-      break;
-    }
-    oldest = candidate;
-  }
-
-  const uint32_t dt_ms = prv_ticks_to_ms(newest->ticks - oldest->ticks);
-  if (dt_ms == 0) {
-    return GPointZero;
-  }
-  const int32_t vx =
-      ((int32_t)(newest->point.x - oldest->point.x) * PBL_MSEC_PER_SEC) / (int32_t)dt_ms;
-  const int32_t vy =
-      ((int32_t)(newest->point.y - oldest->point.y) * PBL_MSEC_PER_SEC) / (int32_t)dt_ms;
-  return GPoint((int16_t)vx, (int16_t)vy);
+  return pbl_ticks_to_ms(sys_get_ticks() - data->state.touch_down_ticks);
 }
 
 // Resolve the swipe direction from the total delta, using the dominant axis. Screen y grows
@@ -135,15 +72,14 @@ static void prv_handle_touch_event(Recognizer *recognizer, const TouchEvent *tou
       data->state.last_point = point;
       data->state.touch_down_ticks = now;
       data->state.direction = SwipeDirection_None;
-      data->state.sample_count = 0;
-      data->state.sample_head = 0;
-      prv_record_sample(data, point, now);
+      data->state.velocity = (RecognizerVelocity){0};
+      recognizer_velocity_record(&data->state.velocity, point, now);
       break;
     }
 
     case TouchEvent_PositionUpdate: {
       const GPoint point = GPoint(touch_event->x, touch_event->y);
-      prv_record_sample(data, point, sys_get_ticks());
+      recognizer_velocity_record(&data->state.velocity, point, sys_get_ticks());
       data->state.last_point = point;
 
       const GPoint total_delta = gpoint_sub(point, data->state.touch_down_point);
@@ -253,5 +189,5 @@ GPoint swipe_recognizer_get_velocity(const Recognizer *recognizer) {
   if (!data) {
     return GPointZero;
   }
-  return prv_compute_velocity(data);
+  return recognizer_velocity_compute(&data->state.velocity);
 }

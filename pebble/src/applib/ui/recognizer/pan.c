@@ -2,12 +2,11 @@
 /* SPDX-License-Identifier: Apache-2.0 */
 
 #include "recognizer_impl.h"
+#include "velocity.h"
 
 #include <string.h>
 
-#include <pbl/kernel/time.h>
 #include <pbl/util/math.h>
-#include <pbl/util/units.h>
 
 #include <pebble/applib/ui/recognizer/pan.h>
 #include <pebble/applib/ui/recognizer/recognizer.h>
@@ -24,18 +23,6 @@
 // gesture spec.
 #define PAN_AXIS_DOMINANCE (2)
 
-// Number of most-recent position samples retained for the velocity estimate.
-#define PAN_VELOCITY_SAMPLE_COUNT (3)
-
-// Only samples no older than this (relative to the newest sample) contribute to
-// the velocity estimate. Value from the reference PT2 touch-nav gesture spec.
-#define PAN_VELOCITY_WINDOW_MS (100)
-
-typedef struct PanVelocitySample {
-  GPoint point;
-  uint64_t ticks;
-} PanVelocitySample;
-
 struct PanRecognizerData {
   // Recognizer config
   struct {
@@ -50,11 +37,7 @@ struct PanRecognizerData {
     GPoint start_point;      // Point at which the pan Started; delta_since_start is measured here
     GPoint prev_point;       // Previous event point; delta_since_prev is measured from here
     GPoint last_point;       // Most recent position update point (liftoff coords are ignored)
-    // Velocity sample ring buffer; sample_head indexes the newest, filled up to sample_count
-    // entries
-    PanVelocitySample samples[PAN_VELOCITY_SAMPLE_COUNT];
-    uint8_t sample_head;
-    uint8_t sample_count;
+    RecognizerVelocity velocity;
   } state;
 };
 
@@ -65,54 +48,6 @@ static bool prv_cancel(Recognizer *recognizer);
 static const RecognizerImpl s_pan_recognizer_impl = {
   .handle_touch_event = prv_handle_touch_event, .reset = prv_reset, .cancel = prv_cancel
 };
-
-static uint32_t prv_ticks_to_ms(uint64_t ticks) {
-  return (uint32_t)((ticks * PBL_MSEC_PER_SEC) / PBL_TICK_HZ);
-}
-
-static void prv_record_sample(PanRecognizerData *data, GPoint point, uint64_t ticks) {
-  const uint8_t next = (data->state.sample_count == 0)
-                           ? 0
-                           : (uint8_t)((data->state.sample_head + 1) % PAN_VELOCITY_SAMPLE_COUNT);
-  data->state.samples[next] = (PanVelocitySample){.point = point, .ticks = ticks};
-  data->state.sample_head = next;
-  if (data->state.sample_count < PAN_VELOCITY_SAMPLE_COUNT) {
-    data->state.sample_count++;
-  }
-}
-
-// Compute component-wise velocity in px/s over the most-recent samples that are no older than
-// PAN_VELOCITY_WINDOW_MS relative to the newest sample. Returns (0, 0) when the elapsed time across
-// those samples is zero, so we never divide by zero.
-static GPoint prv_compute_velocity(const PanRecognizerData *data) {
-  if (data->state.sample_count < 2) {
-    return GPointZero;
-  }
-  const uint8_t head = data->state.sample_head;
-  const PanVelocitySample *newest = &data->state.samples[head];
-
-  // Walk back from the newest sample to find the oldest sample still inside the window.
-  const PanVelocitySample *oldest = newest;
-  for (uint8_t i = 1; i < data->state.sample_count; i++) {
-    const uint8_t idx =
-        (uint8_t)((head + PAN_VELOCITY_SAMPLE_COUNT - i) % PAN_VELOCITY_SAMPLE_COUNT);
-    const PanVelocitySample *candidate = &data->state.samples[idx];
-    if (prv_ticks_to_ms(newest->ticks - candidate->ticks) > PAN_VELOCITY_WINDOW_MS) {
-      break;
-    }
-    oldest = candidate;
-  }
-
-  const uint32_t dt_ms = prv_ticks_to_ms(newest->ticks - oldest->ticks);
-  if (dt_ms == 0) {
-    return GPointZero;
-  }
-  const int32_t vx =
-      ((int32_t)(newest->point.x - oldest->point.x) * PBL_MSEC_PER_SEC) / (int32_t)dt_ms;
-  const int32_t vy =
-      ((int32_t)(newest->point.y - oldest->point.y) * PBL_MSEC_PER_SEC) / (int32_t)dt_ms;
-  return GPoint((int16_t)vx, (int16_t)vy);
-}
 
 // Determine whether the movement is unambiguously along one axis, and if so, whether that axis is
 // horizontal. Ambiguous (diagonal) movement returns is_dominant == false.
@@ -144,16 +79,15 @@ static void prv_handle_touch_event(Recognizer *recognizer, const TouchEvent *tou
       data->state.start_point = point;
       data->state.prev_point = point;
       data->state.last_point = point;
-      data->state.sample_count = 0;
-      data->state.sample_head = 0;
-      prv_record_sample(data, point, now);
+      data->state.velocity = (RecognizerVelocity){0};
+      recognizer_velocity_record(&data->state.velocity, point, now);
       break;
     }
 
     case TouchEvent_PositionUpdate: {
       const GPoint point = GPoint(touch_event->x, touch_event->y);
       const uint64_t now = sys_get_ticks();
-      prv_record_sample(data, point, now);
+      recognizer_velocity_record(&data->state.velocity, point, now);
       // prev_point lags one event behind last_point so delta_since_prev is the delta between the
       // two most-recent events.
       data->state.prev_point = data->state.last_point;
@@ -283,5 +217,5 @@ GPoint pan_recognizer_get_velocity(const Recognizer *recognizer) {
   if (!data) {
     return GPointZero;
   }
-  return prv_compute_velocity(data);
+  return recognizer_velocity_compute(&data->state.velocity);
 }
