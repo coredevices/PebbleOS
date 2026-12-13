@@ -776,6 +776,20 @@ PBL_TEST(pfs, reboot_during_gc) {
   }
 }
 
+extern void ftl_force_version(int version_idx);
+PBL_TEST(pfs, init_fails_if_region_erase_fails) {
+  // An empty flash with no region added yet, so that pfs_init() erases and adds the region
+  ftl_force_version(0);
+  fake_spi_flash_erase();
+
+  fake_spi_flash_set_failure(FAKE_SPI_FLASH_OP_ERASE, 0, UINT32_MAX, -EIO);
+  pbl_test_assert_eq(pfs_init(false), -EIO);
+
+  fake_spi_flash_set_failure(0, 0, 0, 0);
+  pbl_test_assert_eq(pfs_init(false), 0);
+  pbl_test_assert(pfs_get_size() > 0);
+}
+
 static bool prv_filename_filter_a_prefix_cb(const char *name) {
   return (strncmp(name, "a_", 2) == 0);
 }
