@@ -8,11 +8,11 @@
 #include <pebble/applib/graphics/graphics.h>
 #include <pebble/applib/graphics/graphics_context.h>
 #include <pebble/applib/graphics/gtypes.h>
-#include <pebble/applib/graphics/text.h>
-#include <pebble/applib/graphics/text_resources.h>
 #include <pebble/applib/ui/layer.h>
 #include <pebble/applib/ui/window_private.h>
 #include <pebble/graphics/fonts/fonts_private.h>
+#include <pebble/graphics/text/text.h>
+#include <pebble/graphics/text/text_resources.h>
 #include <resource/resource_ids.auto.h>
 #include <support/fixtures/load_test_resources.h>
 

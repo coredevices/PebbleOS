@@ -5,7 +5,7 @@ pebble_unit_test(test_timeline_list_view
   MODULES resources graphics_bitdepth gdraw text_render png timeline_item menu_layer time text_layer
   SOURCES
     pebble/src/subsys/graphics/draw/gtransform.c
-    pebble/src/applib/graphics/text_resources.c
+    pebble/src/subsys/graphics/text/text_resources.c
     pebble/src/applib/ui/layer.c
     pebble/src/applib/ui/menu_layer_system_cells.c
     subsys/logging/hexdump.c
@@ -65,7 +65,7 @@ pebble_unit_test(test_timeline_no_events
   MODULES resources graphics_bitdepth gdraw text_render png timeline_item menu_layer time text_layer
   SOURCES
     pebble/src/subsys/graphics/draw/gtransform.c
-    pebble/src/applib/graphics/text_resources.c
+    pebble/src/subsys/graphics/text/text_resources.c
     pebble/src/applib/ui/layer.c
     pebble/src/applib/ui/menu_layer_system_cells.c
     subsys/logging/hexdump.c

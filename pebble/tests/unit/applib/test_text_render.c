@@ -7,9 +7,9 @@
 
 #include <pbl_test.h>
 #include <pebble/applib/graphics/gtypes.h>
-#include <pebble/applib/graphics/text_render.h>
-#include <pebble/applib/graphics/text_resources.h>
 #include <pebble/graphics/draw/gcontext.h>
+#include <pebble/graphics/text/text_render.h>
+#include <pebble/graphics/text/text_resources.h>
 
 ResAppNum app_get_resource_num(void) {
   return 0;

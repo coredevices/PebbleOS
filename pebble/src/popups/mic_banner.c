@@ -6,7 +6,6 @@
 
 #include <pebble/applib/graphics/gdraw_command_image.h>
 #include <pebble/applib/graphics/graphics.h>
-#include <pebble/applib/graphics/text.h>
 #include <pebble/applib/ui/animation_interpolate.h>
 #include <pebble/applib/ui/property_animation.h>
 #include <pebble/applib/ui/window.h>
@@ -14,6 +13,7 @@
 #include <pebble/applib/unobstructed_area_service.h>
 #include <pebble/graphics/draw/graphics_circle.h>
 #include <pebble/graphics/fonts/fonts.h>
+#include <pebble/graphics/text/text.h>
 #include <pebble/popups/mic_banner.h>
 #include <pebble/popups/system_obstruction.h>
 #include <pebble/process_management/app_manager.h>

@@ -5,8 +5,8 @@
 
 #include <applib/applib_malloc.auto.h>
 #include <pebble/applib/graphics/graphics.h>
-#include <pebble/applib/graphics/text.h>
 #include <pebble/applib/ui/selection_layer.h>
+#include <pebble/graphics/text/text.h>
 #include <pebble/process_management/process_manager.h>
 #include <pebble/shell/system_theme.h>
 

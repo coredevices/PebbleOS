@@ -5,7 +5,7 @@ pebble_unit_test(test_workout_summary
   MODULES resources graphics_bitdepth gdraw text_render png menu_layer time text_layer
   SOURCES
     pebble/src/subsys/graphics/draw/gtransform.c
-    pebble/src/applib/graphics/text_resources.c
+    pebble/src/subsys/graphics/text/text_resources.c
     pebble/src/applib/ui/action_bar_layer.c
     pebble/src/applib/ui/status_bar_layer.c
     pebble/src/applib/ui/layer.c
@@ -55,7 +55,7 @@ set(workout_active_args
   MODULES resources graphics_bitdepth gdraw text_render png menu_layer time text_layer
   SOURCES
     pebble/src/subsys/graphics/draw/gtransform.c
-    pebble/src/applib/graphics/text_resources.c
+    pebble/src/subsys/graphics/text/text_resources.c
     pebble/src/applib/ui/action_bar_layer.c
     pebble/src/applib/ui/status_bar_layer.c
     pebble/src/applib/ui/layer.c
@@ -111,7 +111,7 @@ pebble_unit_test(test_workout_dialog
   MODULES resources graphics_bitdepth gdraw text_render png menu_layer time text_layer
   SOURCES
     pebble/src/subsys/graphics/draw/gtransform.c
-    pebble/src/applib/graphics/text_resources.c
+    pebble/src/subsys/graphics/text/text_resources.c
     pebble/src/applib/ui/action_bar_layer.c
     pebble/src/applib/ui/status_bar_layer.c
     pebble/src/applib/ui/layer.c

@@ -80,10 +80,10 @@ set(graphics_draw_text_sources
   pebble/tests/unit/support/fakes/fake_gbitmap_get_data_row.c
   pebble/tests/unit/support/fakes/fake_gbitmap_png.c
   pebble/tests/unit/support/fakes/fake_display.c
-  pebble/src/applib/graphics/text_render.c
-  pebble/src/applib/graphics/text_layout.c
-  pebble/src/applib/graphics/perimeter.c
-  pebble/src/applib/graphics/text_resources.c
+  pebble/src/subsys/graphics/text/text_render.c
+  pebble/src/subsys/graphics/text/text_layout.c
+  pebble/src/subsys/graphics/text/perimeter.c
+  pebble/src/subsys/graphics/text/text_resources.c
   subsys/logging/hexdump.c
   pebble/src/subsys/graphics/fonts/codepoint.c
   pebble/src/resource/resource.c
@@ -142,7 +142,7 @@ pebble_unit_test(test_graphics_draw_text_flow
     pebble/tests/unit/support/fakes/fake_gbitmap_get_data_row.c
     pebble/tests/unit/support/fakes/fake_gbitmap_png.c
     pebble/tests/unit/support/fakes/fake_display.c
-    pebble/src/applib/graphics/text_resources.c
+    pebble/src/subsys/graphics/text/text_resources.c
     subsys/logging/hexdump.c
     tests/unit/support/fakes/fake_rtc.c
     pebble/tests/unit/support/fakes/fake_tz_storage.c
@@ -338,7 +338,7 @@ pebble_unit_test(test_graphics_text_node
 
 pebble_unit_test(test_perimeter
   SOURCES
-    pebble/src/applib/graphics/perimeter.c
+    pebble/src/subsys/graphics/text/perimeter.c
     pebble/src/subsys/graphics/draw/gtypes.c
   PLATFORMS emery gabbro
   TEST_IMAGES

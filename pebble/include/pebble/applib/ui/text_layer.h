@@ -3,8 +3,8 @@
 
 #pragma once
 
-#include <pebble/applib/graphics/text.h>
 #include <pebble/applib/ui/layer.h>
+#include <pebble/graphics/text/text.h>
 
 //! @file text_layer.h
 //! @addtogroup UI

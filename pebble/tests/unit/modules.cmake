@@ -72,14 +72,14 @@ pbl_test_module(png
 pbl_test_module(text
   SOURCES
     pebble/src/subsys/graphics/fonts/codepoint.c
-    pebble/src/applib/graphics/text_layout.c
+    pebble/src/subsys/graphics/text/text_layout.c
 )
 
 pbl_test_module(text_render
   REQUIRES text
   SOURCES
-    pebble/src/applib/graphics/text_render.c
-    pebble/src/applib/graphics/perimeter.c
+    pebble/src/subsys/graphics/text/text_render.c
+    pebble/src/subsys/graphics/text/perimeter.c
     pebble/tests/unit/support/fakes/fake_fonts.c
     pebble/tests/unit/support/fakes/fake_round_display.c
 )

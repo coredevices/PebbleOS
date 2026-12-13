@@ -3,9 +3,9 @@
 
 #pragma once
 
-#include <pebble/applib/graphics/text.h>
 #include <pebble/applib/ui/kino/kino_layer.h>
 #include <pebble/apps/system/timeline/text_node.h>
+#include <pebble/graphics/text/text.h>
 #include <pebble/services/timeline/attribute.h>
 #include <pebble/services/timeline/layout_layer.h>
 #include <pebble/services/timeline/timeline_resources.h>

@@ -3,25 +3,10 @@
 
 #pragma once
 
-#include <pbl/util/misc.h>
-
-#include <pebble/applib/graphics/text_layout_private.h>
-#include <pebble/applib/graphics/text_resources.h>
 #include <pebble/graphics/draw/gcontext.h>
+#include <pebble/graphics/text/text_context.h>
 
 typedef struct FrameBuffer FrameBuffer;
-
-//! A graphics context that also draws text.
-typedef struct GTextContext {
-  GContext gcontext;
-  TextDrawState text_draw_state;
-  FontCache font_cache;
-} GTextContext;
-
-//! The context drawing text with @p ctx, which must be the one of a GTextContext.
-static inline GTextContext *graphics_text_context_from(GContext *ctx) {
-  return PBL_CONTAINER_OF(ctx, GTextContext, gcontext);
-}
 
 //! Sets up @p ctx to draw into @p framebuffer, keeping track of what is drawn into it.
 void graphics_context_init(GContext *ctx, FrameBuffer *framebuffer,

@@ -7,7 +7,7 @@
 
 #include <pebble/graphics/fonts/fonts.h>
 #include <pebble/applib/graphics/graphics.h>
-#include <pebble/applib/graphics/text.h>
+#include <pebble/graphics/text/text.h>
 #include <font_resource_keys.auto.h>
 #include <pbl/util/math.h>
 

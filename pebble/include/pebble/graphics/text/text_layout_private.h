@@ -11,8 +11,8 @@
 #include <pbl/util/utf8_string.h>
 
 #include <pebble/applib/graphics/gtypes.h>
-#include <pebble/applib/graphics/text.h>
 #include <pebble/graphics/fonts/codepoint.h>
+#include <pebble/graphics/text/text.h>
 
 typedef struct {
   const struct pbl_utf8_bounds *utf8_bounds; //<! start and end of utf-8 codepoints
