@@ -4,7 +4,9 @@
 #include <string.h>
 
 #include <pbl/kernel/assert.h>
+#include <pbl/kernel/compiler.h>
 #include <pbl/kernel/fatal.h>
+#include <pbl/kernel/heap.h>
 #include <pbl/kernel/irq.h>
 #include <pbl/kernel/mpu.h>
 #include <pbl/kernel/time.h>
@@ -1049,7 +1051,10 @@ void animation_private_state_init(AnimationState *state) {
 
   // Allocate the auxiliary information
   AnimationAuxState *aux_state = applib_type_malloc(AnimationAuxState);
-  PBL_ASSERTN(aux_state);
+  if (aux_state == nullptr) {
+    // Only a moddable app gets here: the allocator leaves its failed allocations to the caller
+    pbl_heap_oom(app_state_get_heap(), sizeof(*aux_state), (uintptr_t)PBL_RETURN_ADDRESS(0));
+  }
   *aux_state = (AnimationAuxState){
     // To aid for debugging, let's start each task off at a different handle offset. Eventually they
     // will collide but it is not required that each task have globally unique handles

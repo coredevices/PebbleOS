@@ -174,7 +174,9 @@ static bool prv_should_prompt(const ActionToggleConfig *config) {
 
 void action_toggle_push(const ActionToggleConfig *config) {
   ActionToggleContext *context = applib_zalloc(sizeof(ActionToggleContext));
-  PBL_ASSERTN(context);
+  if (context == nullptr) {
+    return;
+  }
   *context = (ActionToggleContext){
     .config = *config,
   };
