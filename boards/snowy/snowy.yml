@@ -1,0 +1,9 @@
+# SPDX-FileCopyrightText: 2026 Brian Silvestri
+# SPDX-License-Identifier: Apache-2.0
+
+revisions:
+  - bb2
+  - dvt
+
+runners:
+  - openocd

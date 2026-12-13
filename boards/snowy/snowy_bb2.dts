@@ -1,0 +1,11 @@
+// SPDX-FileCopyrightText: 2026 Yusuf Sevim
+// SPDX-License-Identifier: (GPL-2.0-only OR BSD-2-Clause)
+
+/dts-v1/;
+
+#include "snowy.dtsi"
+
+/ {
+	model = "Pebble Time bigboard";
+	compatible = "pebble,snowy-bb2", "pebble,snowy", "st,stm32f439";
+};

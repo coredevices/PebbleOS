@@ -1,0 +1,35 @@
+# Pebble Time (snowy)
+
+## Overview
+
+:::{div} board-card
+
+:Board: `snowy`
+:Revisions: `bb2`, `dvt`
+:SoC: ST STM32F439
+:::
+
+The Pebble Time is a rectangular color watch from Pebble Technology, built
+around the ST STM32F439. The board describes the SoC, its clock tree, the
+debug console and the system timer.
+
+## Revisions
+
+- `bb2`: the bigboard, a development board with the watch's components and an
+  FTDI FT4232H for JTAG and the debug console
+- `dvt`: the watch
+
+## Hardware
+
+- **SoC**: ST STM32F439, with an Arm Cortex-M4 with single-precision FPU,
+  1 MiB flash, 192 KiB SRAM and 64 KiB core-coupled RAM, running at 96 MHz
+  from the PLL on the 16 MHz HSI
+- **Debug**: USART3 on PC10 (TX) and PC11 (RX), on test pads inside the
+  watch, and on channel C of the FT4232H on the bigboard
+- **System timer**: TIM5, which stops in Stop mode
+
+## Flashing
+
+The image starts at the beginning of the embedded flash, in place of the
+watch's own bootloader. The `openocd` runner flashes the bigboard through
+JTAG on channel A of its FT4232H. A closed watch has no debug access.

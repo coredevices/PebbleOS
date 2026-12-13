@@ -1,0 +1,45 @@
+// SPDX-FileCopyrightText: 2026 Yusuf Sevim
+// SPDX-License-Identifier: (GPL-2.0-only OR BSD-2-Clause)
+
+#include "st/stm32f439xg.dtsi"
+#include "snowy-pinctrl.dtsi"
+
+// The CPU at 96 MHz from the PLL on the HSI, APB1 at 24 MHz, APB2 at 48 MHz
+&rcc {
+	assigned-clocks = <&rcc 1 CLK_VCO_IN>, <&rcc 1 CLK_VCO>, <&rcc 1 CLK_SYSCLK>,
+			  <&rcc 1 CLK_PLL_P>, <&rcc 1 CLK_HCLK>, <&rcc 1 CLK_PCLK1>,
+			  <&rcc 1 CLK_PCLK2>;
+	assigned-clock-parents = <&rcc 1 CLK_HSI>, <0>, <&rcc 1 CLK_PLL_P>, <0>, <0>, <0>, <0>;
+	assigned-clock-rates = <1000000>, <192000000>, <0>, <96000000>, <96000000>, <24000000>,
+			       <48000000>;
+};
+
+// Debug console, on test pads
+&usart3 {
+	pinctrl-0 = <&usart3_default>;
+	pinctrl-names = "default";
+	status = "okay";
+};
+
+// The system timer
+&timers5 {
+	compatible = "st,stm32-timer";
+	interrupts = <50>;
+	status = "okay";
+	/delete-property/ #address-cells;
+	/delete-property/ #size-cells;
+	/delete-property/ clock-names;
+};
+
+&internal_flash {
+	partitions {
+		compatible = "fixed-partitions";
+		#address-cells = <1>;
+		#size-cells = <1>;
+
+		partition@0 {
+			label = "code";
+			reg = <0x0 0x100000>;
+		};
+	};
+};
