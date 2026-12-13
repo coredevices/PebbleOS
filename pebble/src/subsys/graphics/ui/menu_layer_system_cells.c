@@ -6,6 +6,7 @@
 #include <pbl/util/math.h>
 
 #include <pebble/core/pebble_tasks.h>
+#include <pebble/graphics/display.h>
 #include <pebble/graphics/ui/kino/kino_reel.h>
 #include <pebble/graphics/ui/kino/kino_reel_gbitmap_private.h>
 #include <pebble/graphics/ui/menu_layer.h>
@@ -71,7 +72,7 @@ void menu_text_scroll_draw_text(GContext *ctx, const char *text, GFont font, con
   ctx->draw_state.clip_box = saved_clip_box;
 }
 
-#if PBL_RECT
+#if !CONFIG_GRAPHICS_DISPLAY_ROUND
 //! Draws non-scrolling text directly so legacy apps, whose stack is only 2 KiB, don't pay for the
 //! scroll helper's frame on every menu cell.
 static PBL_ALWAYS_INLINE void prv_draw_cell_text(GContext *ctx, const char *text, GFont font,
@@ -106,7 +107,7 @@ int16_t menu_cell_basic_horizontal_inset_for_size(PreferredContentSize size) {
   return system_theme_get_style_for_size(size)->menu_cell.horizontal_inset;
 }
 
-#if PBL_RECT
+#if !CONFIG_GRAPHICS_DISPLAY_ROUND
 static int16_t prv_title_subtitle_left_margin(void) {
   return prv_get_cell_style()->title_subtitle_left_margin;
 }
@@ -143,7 +144,7 @@ static PBL_ALWAYS_INLINE void prv_draw_icon(GContext *ctx, GBitmap *icon, const 
   graphics_draw_bitmap_in_rect(ctx, icon, icon_frame);
 }
 
-#if PBL_RECT
+#if !CONFIG_GRAPHICS_DISPLAY_ROUND
 static void prv_menu_cell_basic_draw_custom_rect(GContext *ctx, const Layer *cell_layer,
                                                  const MenuCellLayerConfig *config) {
   const GRect *bounds = &cell_layer->bounds;
@@ -267,9 +268,9 @@ static void prv_menu_cell_basic_draw_custom_rect(GContext *ctx, const Layer *cel
                        subtitle_overflow, scroll_offset);
   }
 }
-#endif // PBL_RECT
+#endif // !CONFIG_GRAPHICS_DISPLAY_ROUND
 
-#if PBL_ROUND
+#if CONFIG_GRAPHICS_DISPLAY_ROUND
 // This function duplicates `grect_inset()` but helps us save some stack space by using pointer
 // arguments and always inlining the function
 static PBL_ALWAYS_INLINE void prv_grect_inset(GRect *rect, GEdgeInsets *insets) {
@@ -566,12 +567,12 @@ static PBL_ALWAYS_INLINE void prv_menu_cell_basic_draw_custom_round(
         ctx, &cell_layer_bounds, config, GTextAlignmentCenter, GAlignCenter, cell_is_selected);
   }
 }
-#endif // PBL_ROUND
+#endif // CONFIG_GRAPHICS_DISPLAY_ROUND
 
 static PBL_ALWAYS_INLINE void prv_draw_cell(GContext *ctx, const Layer *cell_layer,
                                             const MenuCellLayerConfig *config) {
-  PBL_IF_RECT_ELSE(prv_menu_cell_basic_draw_custom_rect, prv_menu_cell_basic_draw_custom_round)(
-      ctx, cell_layer, config);
+  GRAPHICS_IF_RECT_ELSE(prv_menu_cell_basic_draw_custom_rect,
+                        prv_menu_cell_basic_draw_custom_round)(ctx, cell_layer, config);
 }
 
 void menu_cell_layer_draw(GContext *ctx, const Layer *cell_layer,
@@ -593,9 +594,9 @@ static PBL_ALWAYS_INLINE void prv_draw_basic(GContext *ctx, const Layer *cell_la
     .subtitle = subtitle,
     .value = value,
     .icon = icon,
-    .icon_align = icon_on_right
-                      ? MenuCellLayerIconAlign_Right
-                      : PBL_IF_RECT_ELSE(MenuCellLayerIconAlign_Left, MenuCellLayerIconAlign_Top),
+    .icon_align = icon_on_right ? MenuCellLayerIconAlign_Right
+                                : GRAPHICS_IF_RECT_ELSE(MenuCellLayerIconAlign_Left,
+                                                        MenuCellLayerIconAlign_Top),
     .overflow_mode = overflow_mode,
   };
   prv_draw_cell(ctx, cell_layer, &config);

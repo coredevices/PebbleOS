@@ -12,6 +12,7 @@
 #include <pebble/core/pebble_tasks.h>
 #include <pebble/graphics/animation/animation.h>
 #include <pebble/graphics/animation/animation_timing.h>
+#include <pebble/graphics/display.h>
 #include <pebble/graphics/ui/action_bar_layer.h>
 #include <pebble/graphics/ui/action_bar_layer_private.h>
 #include <pebble/graphics/ui/window_private.h>
@@ -90,7 +91,7 @@ GRect action_bar_layer_preferred_inset_bounds(GRect bounds) {
 }
 
 GRect action_bar_layer_centered_content_bounds(GRect bounds) {
-#if PBL_ROUND
+#if CONFIG_GRAPHICS_DISPLAY_ROUND
   const int16_t width = prv_width();
   bounds.origin.x += width;
   bounds.size.w -= 2 * width;
@@ -101,8 +102,8 @@ GRect action_bar_layer_centered_content_bounds(GRect bounds) {
 }
 
 int16_t action_bar_layer_centered_origin_x(int16_t width) {
-  const int16_t x = (PBL_DISPLAY_WIDTH - width) / 2;
-  return action_bar_layer_is_on_right() ? x : (PBL_DISPLAY_WIDTH - x - width);
+  const int16_t x = (CONFIG_GRAPHICS_DISPLAY_WIDTH - width) / 2;
+  return action_bar_layer_is_on_right() ? x : (CONFIG_GRAPHICS_DISPLAY_WIDTH - x - width);
 }
 
 GEdgeInsets action_bar_layer_content_insets(int16_t other_margin) {
@@ -244,13 +245,13 @@ static GPoint prv_get_button_press_offset(ActionBarLayer *action_bar, uint8_t bu
   return offset[action_bar->animation[button_index]];
 }
 
-#if PBL_RECT
+#if !CONFIG_GRAPHICS_DISPLAY_ROUND
 static void prv_draw_background_rect(ActionBarLayer *action_bar, GContext *ctx, GColor bg_color) {
   graphics_fill_rect(ctx, &action_bar->layer.bounds);
 }
 #else
 static void prv_draw_background_round(ActionBarLayer *action_bar, GContext *ctx, GColor bg_color) {
-  const uint32_t action_bar_circle_diameter = PBL_DISPLAY_HEIGHT * 19 / 9;
+  const uint32_t action_bar_circle_diameter = CONFIG_GRAPHICS_DISPLAY_HEIGHT * 19 / 9;
   GRect action_bar_circle_frame =
       (GRect){.size = GSize(action_bar_circle_diameter, action_bar_circle_diameter)};
   const GAlign align = action_bar_layer_side_is_right(action_bar) ? GAlignLeft : GAlignRight;
@@ -264,8 +265,8 @@ void action_bar_update_proc(Layer *layer, GContext *ctx) {
   const GColor bg_color = action_bar->background_color;
   if (!gcolor_is_transparent(bg_color)) {
     graphics_context_set_fill_color(ctx, bg_color);
-    PBL_IF_RECT_ELSE(prv_draw_background_rect, prv_draw_background_round)(action_bar, ctx,
-                                                                          bg_color);
+    GRAPHICS_IF_RECT_ELSE(prv_draw_background_rect, prv_draw_background_round)(action_bar, ctx,
+                                                                               bg_color);
   }
 
   for (unsigned int index = 0; index < NUM_ACTION_BAR_ITEMS; ++index) {
@@ -308,7 +309,7 @@ void action_bar_update_proc(Layer *layer, GContext *ctx) {
       GRect icon_rect = icon->bounds;
       const bool clip = true;
       grect_align(&icon_rect, &rect, GAlignCenter, clip);
-#if PBL_ROUND
+#if CONFIG_GRAPHICS_DISPLAY_ROUND
       // Offset needed because the curvature of the action bar makes the icons look off-center
       const int32_t icon_horizontal_offset = action_bar_layer_side_is_right(action_bar) ? -2 : 2;
       icon_rect.origin.x += icon_horizontal_offset;

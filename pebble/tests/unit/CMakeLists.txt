@@ -105,8 +105,22 @@ function(_pebble_test_platform platform out_defines out_bitdepth)
     list(APPEND defines CONFIG_GRAPHICS_DRAW_FORMAT_1BIT=1)
   endif()
   if("CONFIG_PLATFORM_ROUND=1" IN_LIST defines)
-    list(APPEND defines CONFIG_GRAPHICS_DRAW_FORMAT_8BIT_CIRCULAR=1)
+    list(APPEND defines CONFIG_GRAPHICS_DRAW_FORMAT_8BIT_CIRCULAR=1 CONFIG_GRAPHICS_DISPLAY_ROUND=1)
   endif()
+  # The graphics subsystem's options, as the application defaults them from its platform
+  foreach(pair DISPLAY_WIDTH:DISPLAY_WIDTH DISPLAY_HEIGHT:DISPLAY_HEIGHT
+          MAX_FONT_GLYPH_SIZE:TEXT_MAX_GLYPH_SIZE
+          ANIMATION_FRAME_INTERVAL_MS:ANIMATION_FRAME_INTERVAL_MS
+          ANIMATION_RENDER_INTERVAL_MS:ANIMATION_RENDER_INTERVAL_MS)
+    string(REPLACE ":" ";" pair ${pair})
+    list(GET pair 0 from)
+    list(GET pair 1 to)
+    foreach(define ${defines})
+      if(define MATCHES "^CONFIG_PLATFORM_${from}=(.*)$")
+        list(APPEND defines "CONFIG_GRAPHICS_${to}=${CMAKE_MATCH_1}")
+      endif()
+    endforeach()
+  endforeach()
 
   # app_manager.c sizes app segments from these; the values are the ones
   # the old sdk_memory_limits.auto.h test override carried.

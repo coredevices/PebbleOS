@@ -4,9 +4,10 @@
 #include <pbl/util/math.h>
 #include <pbl/util/testing.h>
 
+#include <pebble/graphics/display.h>
 #include <pebble/graphics/text/perimeter.h>
 
-#if PBL_ROUND
+#if CONFIG_GRAPHICS_DISPLAY_ROUND
 static uint16_t prv_triangle_side(uint16_t hypotenuse, uint16_t side) {
   // third side of triangle based on pythagorean theorem
   return integer_sqrt(PBL_ABS(((uint32_t)hypotenuse * hypotenuse) - ((uint32_t)side * side)));
@@ -56,7 +57,7 @@ PBL_T_STATIC GRangeHorizontal perimeter_for_display_round(const GPerimeter *peri
 }
 #endif
 
-#if PBL_RECT
+#if !CONFIG_GRAPHICS_DISPLAY_ROUND
 PBL_T_STATIC GRangeHorizontal perimeter_for_display_rect(const GPerimeter *perimeter,
                                                          const GSize *ctx_size,
                                                          GRangeVertical vertical_range,
@@ -66,5 +67,5 @@ PBL_T_STATIC GRangeHorizontal perimeter_for_display_rect(const GPerimeter *perim
 #endif
 
 const GPerimeter *const g_perimeter_for_display = &(const GPerimeter){
-  .callback = PBL_IF_RECT_ELSE(perimeter_for_display_rect, perimeter_for_display_round),
+  .callback = GRAPHICS_IF_RECT_ELSE(perimeter_for_display_rect, perimeter_for_display_round),
 };

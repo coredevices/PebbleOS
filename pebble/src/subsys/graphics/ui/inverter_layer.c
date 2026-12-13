@@ -7,7 +7,7 @@
 #include <pebble/applib/graphics/graphics.h>
 #include <pebble/graphics/ui/inverter_layer.h>
 
-#if CONFIG_SCREEN_COLOR_DEPTH_BITS != 1
+#if !CONFIG_GRAPHICS_DRAW_FORMAT_1BIT
 inline static void prv_inverter_layer_update_proc_color(GContext *ctx) {
   // ctx->draw_state.drawing_box is the correct rect when this function gets
   // called through layer_render_tree(),
@@ -51,7 +51,7 @@ inline static void prv_inverter_layer_update_proc_bw(GContext *ctx) {
 
 void inverter_layer_update_proc(Layer *layer, GContext *ctx) {
   InverterLayer *inverter = (InverterLayer *)layer;
-#if CONFIG_SCREEN_COLOR_DEPTH_BITS == 1
+#if CONFIG_GRAPHICS_DRAW_FORMAT_1BIT
   prv_inverter_layer_update_proc_bw(ctx);
 #else
   prv_inverter_layer_update_proc_color(ctx);

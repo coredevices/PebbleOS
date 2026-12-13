@@ -30,7 +30,7 @@ static GRect get_glyph_rect(const GlyphData *glyph) {
   return r;
 }
 
-#if CONFIG_SCREEN_COLOR_DEPTH_BITS == 8
+#if CONFIG_GRAPHICS_DRAW_FORMAT_8BIT
 /// This function returns the x coordinate of where to write the contents of a given word (32-bits)
 /// of data from the 1-bit frame buffer into the 8-bit framebuffer
 /// @param dest_bitmap 8-bit destination frame buffer bitmap
@@ -50,7 +50,7 @@ PBL_T_STATIC int32_t prv_convert_1bit_block_to_8bit_x(GBitmap *dest_bitmap, int3
 }
 #endif
 
-#if CONFIG_SCREEN_COLOR_DEPTH_BITS == 8
+#if CONFIG_GRAPHICS_DRAW_FORMAT_8BIT
 #define COLOR_GLYPH_CHUNK_SIZE 64
 
 typedef struct {
@@ -242,7 +242,7 @@ void render_glyph(GContext *const ctx, const uint32_t codepoint, FontInfo *const
   GRect clipped_glyph_target = glyph_target;
   grect_clip(&clipped_glyph_target, &ctx->draw_state.clip_box);
 
-#if CONFIG_SCREEN_COLOR_DEPTH_BITS == 8
+#if CONFIG_GRAPHICS_DRAW_FORMAT_8BIT
   if (text_resources_glyph_is_color(&location)) {
     if (clipped_glyph_target.size.h > 0 && clipped_glyph_target.size.w > 0) {
       prv_render_color_glyph(ctx, glyph, &location, &glyph_target, &clipped_glyph_target);
@@ -258,7 +258,7 @@ void render_glyph(GContext *const ctx, const uint32_t codepoint, FontInfo *const
       PBL_MIN(glyph_target.size.w,
               PBL_MAX(0, glyph_target.size.w - clipped_glyph_target.size.w - left_clip));
 
-#if CONFIG_SCREEN_COLOR_DEPTH_BITS != 8
+#if !CONFIG_GRAPHICS_DRAW_FORMAT_8BIT
   uint32_t *const base_addr = (uint32_t *)dest_bitmap->addr;
 #endif
 
@@ -271,13 +271,13 @@ void render_glyph(GContext *const ctx, const uint32_t codepoint, FontInfo *const
     return;
   }
 
-#if CONFIG_SCREEN_COLOR_DEPTH_BITS == 8
+#if CONFIG_GRAPHICS_DRAW_FORMAT_8BIT
   // NOTE: Since all calculations are based on 1-bit calculation - use the row size from
   // the 1-bit frame buffer
   const int row_size_bytes = 4 * PBL_DIV_ROUND_UP(dest_bitmap->bounds.size.w, 32);
 #else
   const int row_size_bytes = dest_bitmap->row_size_bytes;
-#endif // CONFIG_SCREEN_COLOR_DEPTH_BITS == 8
+#endif // CONFIG_GRAPHICS_DRAW_FORMAT_8BIT
 
   // Number of blocks (i.e. 32-bit chunks)
   const int dest_row_length = row_size_bytes / 4;
@@ -374,7 +374,7 @@ void render_glyph(GContext *const ctx, const uint32_t codepoint, FontInfo *const
       // number_of_bits may be 32: shifting a 32-bit 1 that far is undefined.
       const uint32_t mask = (uint32_t)((((uint64_t)1 << number_of_bits) - 1) << dest_shift);
 
-#if CONFIG_SCREEN_COLOR_DEPTH_BITS == 8
+#if CONFIG_GRAPHICS_DRAW_FORMAT_8BIT
       // dest_block is the block if the dest image was a 1-bit buffer
       // translate this to an x coordinate in the 8-bit buffer
       const int32_t block_start_x =

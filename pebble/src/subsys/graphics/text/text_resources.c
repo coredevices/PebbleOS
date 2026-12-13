@@ -547,7 +547,7 @@ static bool prv_load_font_res(ResAppNum app_num, uint32_t resource_id, FontResou
         font_res->md.version |= VERSION_FIELD_FEATURE_RLE4;
       }
       if (header.features & FEATURE_COLOR) {
-#if CONFIG_SCREEN_COLOR_DEPTH_BITS == 8
+#if CONFIG_GRAPHICS_DRAW_FORMAT_8BIT
         if (header.features & FEATURE_RLE4) {
           PBL_LOG_ERR("Color font res %" PRId32 " can't use RLE4", resource_id);
           return false;

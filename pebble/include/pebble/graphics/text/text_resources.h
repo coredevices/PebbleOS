@@ -79,7 +79,7 @@ typedef struct PBL_PACKED {
 
 // Slightly bigger than the biggest glyph we have
 // This is the size in bytes for the glyph bitmap data.
-#define CACHE_GLYPH_SIZE CONFIG_PLATFORM_MAX_FONT_GLYPH_SIZE
+#define CACHE_GLYPH_SIZE CONFIG_GRAPHICS_TEXT_MAX_GLYPH_SIZE
 
 typedef struct {
   uint32_t resource_offset;

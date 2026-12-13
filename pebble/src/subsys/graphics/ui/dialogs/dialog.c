@@ -4,6 +4,7 @@
 #include <string.h>
 
 #include <applib/applib_malloc.auto.h>
+#include <pebble/graphics/display.h>
 #include <pebble/graphics/ui/dialogs/dialog.h>
 #include <pebble/graphics/ui/window.h>
 #include <pebble/shell/system_theme.h>
@@ -34,13 +35,14 @@ void dialog_set_text_buffer(Dialog *dialog, char *buffer, bool take_ownership) {
 }
 
 void dialog_set_text_color(Dialog *dialog, GColor text_color) {
-  dialog->text_color = PBL_IF_COLOR_ELSE(text_color, GColorBlack);
+  dialog->text_color = GRAPHICS_IF_COLOR_ELSE(text_color, GColorBlack);
   dialog->text_follows_theme = false;
   text_layer_set_text_color(&dialog->text_layer, dialog->text_color);
 }
 
 void dialog_set_background_color(Dialog *dialog, GColor background_color) {
-  window_set_background_color(&dialog->window, PBL_IF_COLOR_ELSE(background_color, GColorWhite));
+  window_set_background_color(&dialog->window,
+                              GRAPHICS_IF_COLOR_ELSE(background_color, GColorWhite));
   if (dialog->text_follows_theme) {
     // A custom background keeps the default dark text
     dialog_set_text_color(dialog, GColorBlack);

@@ -5,6 +5,7 @@
 #include <pbl/util/units.h>
 
 #include <applib/applib_malloc.auto.h>
+#include <pebble/graphics/display.h>
 #include <pebble/graphics/fonts/fonts.h>
 #include <pebble/graphics/ui/app_window_stack.h>
 #include <pebble/graphics/ui/progress_window.h>
@@ -125,7 +126,7 @@ static void prv_schedule_progress_failure_animation(ProgressWindow *data, uint32
     TimelineResourceInfo timeline_res = {
       .res_id = timeline_res_id,
     };
-#if PBL_BW
+#if CONFIG_GRAPHICS_DRAW_FORMAT_1BIT
     peek_layer_set_icon_with_invert(peek_layer, &timeline_res, system_theme_is_dark_mode());
     peek_layer_set_text_color(peek_layer, system_theme_get_fg_color());
 #else
@@ -134,8 +135,8 @@ static void prv_schedule_progress_failure_animation(ProgressWindow *data, uint32
     peek_layer_set_title(peek_layer, message);
     peek_layer_set_background_color(
         peek_layer,
-        PBL_IF_COLOR_ELSE(system_theme_is_dark_mode() ? GColorDarkGray : GColorLightGray,
-                          system_theme_get_bg_color()));
+        GRAPHICS_IF_COLOR_ELSE(system_theme_is_dark_mode() ? GColorDarkGray : GColorLightGray,
+                               system_theme_get_bg_color()));
     data->is_peek_layer_used = true;
   }
 
@@ -277,7 +278,7 @@ void progress_window_init(ProgressWindow *data) {
 
   ProgressLayer *progress_layer = &data->progress_layer;
   progress_layer_init(progress_layer, &progress_bounds);
-#if PBL_COLOR
+#if CONFIG_GRAPHICS_DRAW_FORMAT_8BIT
   progress_layer_set_foreground_color(progress_layer, GColorWhite);
   progress_layer_set_background_color(progress_layer, GColorBlack);
 #endif

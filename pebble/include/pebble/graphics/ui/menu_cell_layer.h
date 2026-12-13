@@ -25,7 +25,7 @@ typedef enum MenuCellLayerIconAlign {
   MenuCellLayerIconAlign_Left = GAlignLeft,
   MenuCellLayerIconAlign_Right = GAlignRight,
   MenuCellLayerIconAlign_TopLeft = GAlignTopLeft,
-#if PBL_ROUND
+#if CONFIG_GRAPHICS_DISPLAY_ROUND
   MenuCellLayerIconAlign_Top = GAlignTop,
 #endif
 } MenuCellLayerIconAlign;

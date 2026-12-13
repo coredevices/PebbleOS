@@ -5,6 +5,7 @@
 
 #include <pbl/util/time.h>
 
+#include <pebble/graphics/display.h>
 #include <pebble/graphics/ui/date_selection_window.h>
 #include <pebble/graphics/ui/option_menu_window.h>
 #include <pebble/services/clock.h>
@@ -29,7 +30,7 @@ static const DateSelectionSizeConfig s_date_selection_config_medium = {
   .day_cell_width = 32,
   .cell_padding = 4,
   .top_offset = 75,
-  .label_origin_y = PBL_IF_RECT_ELSE(33, 38),
+  .label_origin_y = GRAPHICS_IF_RECT_ELSE(33, 38),
 };
 
 static const DateSelectionSizeConfig s_date_selection_config_large = {
@@ -200,7 +201,7 @@ void date_selection_window_init(DateSelectionWindowData *window, const char *lab
     const int line_height = fonts_get_font_height(header_font);
     layer_set_frame(&label_layer->layer, &GRect(0, cfg->label_origin_y, w->layer.bounds.size.w,
                                                 (lines + 1) * line_height + line_height / 2));
-#if PBL_ROUND
+#if CONFIG_GRAPHICS_DISPLAY_ROUND
     text_layer_enable_screen_text_flow_and_paging(label_layer, 4 /* inset */);
 #endif
     text_layer_set_text(label_layer, label);
@@ -211,7 +212,7 @@ void date_selection_window_init(DateSelectionWindowData *window, const char *lab
   status_bar_layer_init(&window->status_layer);
   status_bar_layer_set_separator_mode(
       &window->status_layer,
-      PBL_IF_COLOR_ELSE(OPTION_MENU_STATUS_SEPARATOR_MODE, StatusBarLayerSeparatorModeNone));
+      GRAPHICS_IF_COLOR_ELSE(OPTION_MENU_STATUS_SEPARATOR_MODE, StatusBarLayerSeparatorModeNone));
   layer_add_child(&w->layer, &window->status_layer.layer);
 }
 

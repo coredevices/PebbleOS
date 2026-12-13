@@ -9,6 +9,21 @@ menuconfig GRAPHICS
 
 if GRAPHICS
 
+config GRAPHICS_DISPLAY_WIDTH
+    int "Display width"
+    help
+      Width of the display drawn for, in pixels.
+
+config GRAPHICS_DISPLAY_HEIGHT
+    int "Display height"
+    help
+      Height of the display drawn for, in pixels.
+
+config GRAPHICS_DISPLAY_ROUND
+    bool "Round display"
+    help
+      The display drawn for is round: layouts follow its edge.
+
 config GRAPHICS_DRAW
     bool "Drawing"
     select UPNG
@@ -20,7 +35,6 @@ if GRAPHICS_DRAW
 
 choice GRAPHICS_DRAW_FORMAT
     prompt "Pixel format"
-    default GRAPHICS_DRAW_FORMAT_1BIT if !PLATFORM_COLOR
     default GRAPHICS_DRAW_FORMAT_8BIT
     help
       Format of the bitmaps drawn into.
@@ -36,7 +50,6 @@ endchoice
 config GRAPHICS_DRAW_FORMAT_8BIT_CIRCULAR
     bool "Circular 8-bit bitmaps"
     depends on GRAPHICS_DRAW_FORMAT_8BIT
-    default PLATFORM_ROUND
     help
       8-bit bitmaps of which each row only covers the pixels of a round
       display.
@@ -57,12 +70,33 @@ config GRAPHICS_TEXT
       Text: its layout over lines and along perimeters, and its rendering with
       the glyphs of fonts.
 
+config GRAPHICS_TEXT_MAX_GLYPH_SIZE
+    int "Largest glyph"
+    depends on GRAPHICS_TEXT
+    default 256
+    help
+      Size in bytes of the largest glyph text is drawn with.
+
 config GRAPHICS_ANIMATION
     bool "Animation"
     depends on GRAPHICS_DRAW
     help
       Animation: animations and their scheduling, property animations,
       interpolation and timing curves, and animated images.
+
+config GRAPHICS_ANIMATION_FRAME_INTERVAL_MS
+    int "Frame interval (ms)"
+    depends on GRAPHICS_ANIMATION
+    default 33
+    help
+      Interval animations aim to advance their frames at.
+
+config GRAPHICS_ANIMATION_RENDER_INTERVAL_MS
+    int "Render interval (ms)"
+    depends on GRAPHICS_ANIMATION
+    default GRAPHICS_ANIMATION_FRAME_INTERVAL_MS
+    help
+      Interval at which animation frames are rendered.
 
 config GRAPHICS_UI
     bool "UI"
