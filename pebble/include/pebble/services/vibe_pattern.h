@@ -63,13 +63,6 @@ int32_t vibes_get_vibe_strength(void);
 uint32_t vibes_get_time_since_last_vibe_ms(void);
 
 /**
- * @brief Get the default strength, used by on/off pattern steps.
- *
- * @return Strength, -100 to 100.
- */
-int32_t vibes_get_default_vibe_strength(void);
-
-/**
  * @brief Set the default strength, from the vibration strength setting.
  *
  * @param vibe_strength_default Strength, -100 to 100.

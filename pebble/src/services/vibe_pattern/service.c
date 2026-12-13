@@ -325,10 +325,6 @@ int32_t vibes_get_vibe_strength(void) {
   return s_vibe_strength;
 }
 
-int32_t vibes_get_default_vibe_strength(void) {
-  return s_vibe_strength_default;
-}
-
 void vibes_set_default_vibe_strength(int32_t vibe_strength_default) {
   s_vibe_strength_default = vibe_strength_default;
 }
