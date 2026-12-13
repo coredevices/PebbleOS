@@ -14,10 +14,8 @@
 
 // ---------------------------------------------------------------------------------------------------------------
 // Get our state variables
-static PluginServiceState *prv_get_state(PebbleTask task) {
-  if (task == PebbleTask_Unknown) {
-    task = pebble_task_get_current();
-  }
+static PluginServiceState *prv_get_state(void) {
+  const PebbleTask task = pebble_task_get_current();
   if (task == PebbleTask_App) {
     return app_state_get_plugin_service();
   } else {
@@ -48,7 +46,7 @@ static bool prv_service_filter(ListNode *node, void *tp) {
 // corresponds to the service index stored in the event structure and then pass control to that
 // user-supplied callback.
 static void prv_handle_event_service_event(PebbleEvent *e, void *context) {
-  PluginServiceState *state = prv_get_state(PebbleTask_Unknown);
+  PluginServiceState *state = prv_get_state();
   uint16_t service_index = e->plugin_service.service_index;
 
   ListNode *found;
@@ -67,7 +65,7 @@ static void prv_handle_event_service_event(PebbleEvent *e, void *context) {
 // ---------------------------------------------------------------------------------------------------------------
 // Subscribe to a specific plug-in service by uuid.
 bool plugin_service_subscribe(Uuid *uuid, PluginServiceHandler handler) {
-  PluginServiceState *state = prv_get_state(PebbleTask_Unknown);
+  PluginServiceState *state = prv_get_state();
   int16_t service_index = prv_get_service_index(uuid);
   if (service_index < 0) {
     return false;
@@ -100,7 +98,7 @@ bool plugin_service_subscribe(Uuid *uuid, PluginServiceHandler handler) {
 // ---------------------------------------------------------------------------------------------------------------
 // Unsubscribe from a specific plug-in service by uuid.
 bool plugin_service_unsubscribe(Uuid *uuid) {
-  PluginServiceState *state = prv_get_state(PebbleTask_Unknown);
+  PluginServiceState *state = prv_get_state();
   int16_t service_index = prv_get_service_index(uuid);
   if (service_index < 0) {
     return true;

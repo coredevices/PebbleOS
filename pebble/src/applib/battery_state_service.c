@@ -13,10 +13,8 @@
 #include <pebble/syscall/syscall.h>
 
 // ----------------------------------------------------------------------------------------------------
-static BatteryStateServiceState *prv_get_state(PebbleTask task) {
-  if (task == PebbleTask_Unknown) {
-    task = pebble_task_get_current();
-  }
+static BatteryStateServiceState *prv_get_state(void) {
+  const PebbleTask task = pebble_task_get_current();
 
   if (task == PebbleTask_App) {
     return app_state_get_battery_state_service_state();
@@ -28,13 +26,13 @@ static BatteryStateServiceState *prv_get_state(PebbleTask task) {
 }
 
 static void do_handle(PebbleEvent *e, void *context) {
-  BatteryStateServiceState *state = prv_get_state(PebbleTask_Unknown);
+  BatteryStateServiceState *state = prv_get_state();
   PBL_ASSERTN(state->handler != nullptr);
   state->handler(sys_battery_get_charge_state());
 }
 
 void battery_state_service_subscribe(BatteryStateHandler handler) {
-  BatteryStateServiceState *state = prv_get_state(PebbleTask_Unknown);
+  BatteryStateServiceState *state = prv_get_state();
   state->handler = handler;
   event_service_client_subscribe(&state->bss_info);
 }
@@ -44,7 +42,7 @@ BatteryChargeState battery_state_service_peek(void) {
 }
 
 void battery_state_service_unsubscribe(void) {
-  BatteryStateServiceState *state = prv_get_state(PebbleTask_Unknown);
+  BatteryStateServiceState *state = prv_get_state();
   event_service_client_unsubscribe(&state->bss_info);
   state->handler = nullptr;
 }

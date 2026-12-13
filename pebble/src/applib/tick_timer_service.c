@@ -18,10 +18,8 @@
 #include <pebble/syscall/syscall.h>
 
 // ----------------------------------------------------------------------------------------------------
-static TickTimerServiceState *prv_get_state(PebbleTask task) {
-  if (task == PebbleTask_Unknown) {
-    task = pebble_task_get_current();
-  }
+static TickTimerServiceState *prv_get_state(void) {
+  const PebbleTask task = pebble_task_get_current();
 
   if (task == PebbleTask_App) {
     return app_state_get_tick_timer_service_state();
@@ -35,7 +33,7 @@ static TickTimerServiceState *prv_get_state(PebbleTask task) {
 }
 
 static void do_handle(PebbleEvent *e, void *context) {
-  TickTimerServiceState *state = prv_get_state(PebbleTask_Unknown);
+  TickTimerServiceState *state = prv_get_state();
   PBL_ASSERTN(state->handler != nullptr);
 
   TimeUnits units_changed = 0;
@@ -77,13 +75,13 @@ static void do_handle(PebbleEvent *e, void *context) {
 }
 
 void tick_timer_service_init(void) {
-  TickTimerServiceState *state = prv_get_state(PebbleTask_Unknown);
+  TickTimerServiceState *state = prv_get_state();
   state->handler = nullptr;
   event_service_init(PEBBLE_TICK_EVENT, &tick_timer_add_subscriber, &tick_timer_remove_subscriber);
 }
 
 void tick_timer_service_subscribe(TimeUnits tick_units, TickHandler handler) {
-  TickTimerServiceState *state = prv_get_state(PebbleTask_Unknown);
+  TickTimerServiceState *state = prv_get_state();
   state->handler = handler;
   state->tick_units = tick_units;
   state->first_tick = true;
@@ -96,7 +94,7 @@ void tick_timer_service_subscribe(TimeUnits tick_units, TickHandler handler) {
 }
 
 void tick_timer_service_unsubscribe(void) {
-  TickTimerServiceState *state = prv_get_state(PebbleTask_Unknown);
+  TickTimerServiceState *state = prv_get_state();
   sys_tick_timer_unsubscribe();
   event_service_client_unsubscribe(&state->tick_service_info);
   state->handler = nullptr;
