@@ -5,9 +5,9 @@
 
 #include <stdint.h>
 
-#include <pebble/applib/preferred_content_size.h>
 #include <pebble/graphics/fonts/fonts.h>
 #include <pebble/graphics/text/text.h>
+#include <pebble/graphics/ui/content_size.h>
 #include <pebble/graphics/ui/layer.h>
 
 //! @file menu_layer.h

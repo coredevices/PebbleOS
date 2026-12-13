@@ -6,14 +6,6 @@
 #include <pebble/shell/system_theme.h>
 
 //! Sizes of the system's menu cells
-typedef struct SystemThemeMenuCellStyle {
-  int16_t basic_cell_height;
-  //! Basic cell height for third-party apps, which keep the platform's default size
-  int16_t app_basic_cell_height;
-  int16_t small_cell_height;
-  int16_t horizontal_inset;
-  int16_t title_subtitle_left_margin;
-} SystemThemeMenuCellStyle;
 
 //! Sizes of option menus
 typedef struct SystemThemeOptionMenuStyle {

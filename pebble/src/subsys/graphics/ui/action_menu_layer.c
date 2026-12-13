@@ -23,8 +23,7 @@
 #include <pebble/graphics/ui/action_menu_window_private.h>
 #include <pebble/graphics/ui/menu_layer.h>
 #include <pebble/graphics/ui/menu_layer_private.h>
-#include <pebble/shell/prefs.h>
-#include <pebble/shell/system_theme.h>
+#include <pebble/graphics/ui/theme.h>
 #include <resource/resource_ids.auto.h>
 
 #define INDICATOR          "»"
@@ -1244,13 +1243,7 @@ void action_menu_layer_init(ActionMenuLayer *aml, const GRect *frame) {
   aml->layer.update_proc = prv_update_proc;
 
   menu_layer_init(&aml->menu_layer, &aml->layer.bounds);
-#ifdef CONFIG_SHELL_PREFS
-  // Prefs are only readable from system UI
-  if (system_theme_is_system_ui()) {
-    menu_layer_set_scroll_wrap_around(&aml->menu_layer,
-                                      shell_prefs_get_menu_scroll_wrap_around_enable());
-  }
-#endif
+  menu_layer_set_scroll_wrap_around(&aml->menu_layer, system_theme_get_menu_scroll_wrap_around());
   prv_refresh_menu_layer_colors(aml);
 #if CONFIG_GRAPHICS_DISPLAY_ROUND
   menu_layer_pad_bottom_enable(&aml->menu_layer, false);

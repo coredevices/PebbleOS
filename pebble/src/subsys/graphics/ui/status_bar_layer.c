@@ -17,10 +17,10 @@
 #include <pebble/graphics/timer.h>
 #include <pebble/graphics/ui/metrics.h>
 #include <pebble/graphics/ui/status_bar_layer.h>
+#include <pebble/graphics/ui/theme.h>
 #include <pebble/graphics/ui/window_stack.h>
 #include <pebble/graphics/ui/window_stack_private.h>
 #include <pebble/services/clock.h>
-#include <pebble/shell/system_theme.h>
 #include <pebble/syscall/syscall.h>
 
 typedef struct StatusBarTextFormat {

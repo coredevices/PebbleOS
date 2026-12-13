@@ -3,15 +3,12 @@
 
 #include <pbl/util/math.h>
 
-#include <pebble/core/pebble_tasks.h>
 #include <pebble/graphics/app.h>
 #include <pebble/graphics/display.h>
 #include <pebble/graphics/ui/menu_layer.h>
 #include <pebble/graphics/ui/menu_text_scroll.h>
-#include <pebble/process_management/app_install_types.h>
+#include <pebble/graphics/ui/theme.h>
 #include <pebble/process_management/process_manager.h>
-#include <pebble/shell/system_theme.h>
-#include <pebble/shell/system_theme_style.h>
 #include <pebble/syscall/syscall.h>
 
 /////////////////////////////////
@@ -23,18 +20,15 @@
 //////////////////////
 // Basic menu cell
 
-//! Third-party apps keep the runtime platform's default size so their layouts are unaffected by
-//! the user's preferred content size.
 static bool prv_use_platform_default_size(void) {
-  return (pebble_task_get_current() == PebbleTask_App) &&
-         !app_install_id_from_system(sys_process_manager_get_current_process_id());
+  return !system_theme_uses_preferred_content_size();
 }
 
 static const SystemThemeMenuCellStyle *prv_get_cell_style(void) {
   const PreferredContentSize size =
       prv_use_platform_default_size() ? system_theme_get_default_content_size_for_runtime_platform()
                                       : system_theme_get_content_size();
-  return &system_theme_get_style_for_size(size)->menu_cell;
+  return system_theme_get_menu_cell_style(size);
 }
 
 bool menu_text_scroll_is_allowed(void) {
@@ -94,7 +88,7 @@ int16_t menu_cell_small_cell_height(void) {
 }
 
 int16_t menu_cell_small_cell_height_for_size(PreferredContentSize size) {
-  return system_theme_get_style_for_size(size)->menu_cell.small_cell_height;
+  return system_theme_get_menu_cell_style(size)->small_cell_height;
 }
 
 int16_t menu_cell_basic_horizontal_inset(void) {
@@ -102,7 +96,7 @@ int16_t menu_cell_basic_horizontal_inset(void) {
 }
 
 int16_t menu_cell_basic_horizontal_inset_for_size(PreferredContentSize size) {
-  return system_theme_get_style_for_size(size)->menu_cell.horizontal_inset;
+  return system_theme_get_menu_cell_style(size)->horizontal_inset;
 }
 
 #if !CONFIG_GRAPHICS_DISPLAY_ROUND

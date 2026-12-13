@@ -8,7 +8,10 @@
 #include <pbl/util/size.h>
 #include <pbl/util/testing.h>
 
+#include <pebble/applib/dark_mode_service.h>
+#include <pebble/core/pebble_tasks.h>
 #include <pebble/graphics/fonts/fonts.h>
+#include <pebble/process_management/app_install_types.h>
 #include <pebble/process_management/pebble_process_md.h>
 #include <pebble/process_management/process_manager.h>
 #include <pebble/shell/prefs.h>
@@ -152,4 +155,28 @@ PreferredContentSize system_theme_convert_host_content_size_to_runtime_platform(
   const PlatformType runtime_platform = process_manager_current_platform();
   return prv_convert_content_size_between_platforms(size, PBL_PLATFORM_TYPE_CURRENT,
                                                     runtime_platform);
+}
+
+const SystemThemeMenuCellStyle *system_theme_get_menu_cell_style(PreferredContentSize size) {
+  return &system_theme_get_style_for_size(size)->menu_cell;
+}
+
+bool system_theme_uses_preferred_content_size(void) {
+  // Third-party apps keep the runtime platform's default size so their layouts are unaffected by
+  // the user's preferred content size
+  return (pebble_task_get_current() != PebbleTask_App) ||
+         app_install_id_from_system(sys_process_manager_get_current_process_id());
+}
+
+bool system_theme_is_dark_for_process(void) {
+  return system_theme_is_system_ui() ? system_theme_is_dark_mode() : dark_mode_service_peek();
+}
+
+bool system_theme_get_menu_scroll_wrap_around(void) {
+#ifdef CONFIG_SHELL_PREFS
+  // Prefs are only readable from system UI
+  return system_theme_is_system_ui() && shell_prefs_get_menu_scroll_wrap_around_enable();
+#else
+  return false;
+#endif
 }

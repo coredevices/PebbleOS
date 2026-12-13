@@ -9,9 +9,9 @@
 #include <pebble/graphics/ui/action_menu_window_private.h>
 #include <pebble/graphics/ui/metrics.h>
 #include <pebble/graphics/ui/status_bar_layer.h>
+#include <pebble/graphics/ui/theme.h>
 #include <pebble/graphics/ui/window.h>
 #include <pebble/graphics/ui/window_stack.h>
-#include <pebble/shell/system_theme.h>
 
 static const int IN_OUT_ANIMATION_DURATION = 200;
 

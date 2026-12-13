@@ -8,8 +8,8 @@
 #include <pebble/graphics/animation/property_animation.h>
 #include <pebble/graphics/display.h>
 #include <pebble/graphics/ui/crumbs_layer.h>
+#include <pebble/graphics/ui/theme.h>
 #include <pebble/process_management/process_manager.h>
-#include <pebble/shell/system_theme.h>
 
 typedef struct CrumbsLayerSizeConfig {
   int layer_width;

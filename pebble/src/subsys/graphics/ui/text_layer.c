@@ -10,12 +10,12 @@
 #include <pbl/logging/logging.h>
 
 #include <applib/applib_malloc.auto.h>
-#include <pebble/applib/preferred_content_size.h>
 #include <pebble/graphics/draw/graphics.h>
 #include <pebble/graphics/draw/gtypes.h>
 #include <pebble/graphics/fonts/fonts.h>
+#include <pebble/graphics/ui/content_size.h>
 #include <pebble/graphics/ui/text_layer.h>
-#include <pebble/shell/system_theme.h>
+#include <pebble/graphics/ui/theme.h>
 
 static GTextLayoutCacheRef prv_text_layer_get_cache_handle(TextLayer *text_layer) {
   PBL_ASSERTN(text_layer);

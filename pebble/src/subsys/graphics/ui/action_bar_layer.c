@@ -7,7 +7,6 @@
 
 #include <applib/applib_malloc.auto.h>
 #include <pebble/applib/pbl_std/pbl_std.h>
-#include <pebble/core/pebble_tasks.h>
 #include <pebble/graphics/animation/animation.h>
 #include <pebble/graphics/animation/timing.h>
 #include <pebble/graphics/app.h>
@@ -16,19 +15,9 @@
 #include <pebble/graphics/timer.h>
 #include <pebble/graphics/ui/action_bar_layer.h>
 #include <pebble/graphics/ui/action_bar_layer_private.h>
+#include <pebble/graphics/ui/input.h>
 #include <pebble/graphics/ui/metrics.h>
 #include <pebble/graphics/ui/window_private.h>
-#include <pebble/process_management/pebble_process_md.h>
-#include <pebble/process_management/process_manager.h>
-
-#ifdef CONFIG_ORIENTATION_MANAGER
-#include <pebble/shell/prefs_syscalls.h>
-#include <pebble/syscall/syscall.h>
-#endif
-
-#ifdef CONFIG_TOUCH
-#include <pebble/syscall/syscall.h>
-#endif
 
 const int16_t MAX_ICON_HEIGHT = 18;
 
@@ -43,27 +32,8 @@ static int prv_width(void) {
   return ui_metrics_get_app()->action_bar_width;
 }
 
-#ifdef CONFIG_ORIENTATION_MANAGER
-// System and kernel UI always follow orientation; third-party bars only when opted in.
-static bool prv_follows_orientation(const ActionBarLayer *action_bar) {
-  const PebbleTask task = pebble_task_get_current();
-  if (task != PebbleTask_App && task != PebbleTask_Worker) {
-    return true;
-  }
-  if (sys_process_manager_get_current_process_sdk_type() == ProcessAppSDKType_System) {
-    return true;
-  }
-  return action_bar && action_bar->follows_orientation;
-}
-#endif
-
 static bool prv_preferred_side_is_right(const ActionBarLayer *action_bar) {
-#ifdef CONFIG_ORIENTATION_MANAGER
-  if (sys_display_orientation_is_left() && prv_follows_orientation(action_bar)) {
-    return false;
-  }
-#endif
-  return true;
+  return !graphics_input_buttons_on_left(action_bar && action_bar->follows_orientation);
 }
 
 static GRect prv_inset_bounds(GRect bounds, bool bar_on_right) {
@@ -319,11 +289,8 @@ void action_bar_update_proc(Layer *layer, GContext *ctx) {
 // the bar's global frame and per-button icon-presence mask are sent so a tap can be zoned into
 // UP/SELECT/DOWN; off a window it clears the snapshot so a stale bar does not route taps.
 static void prv_publish_touch_nav_snapshot(ActionBarLayer *action_bar) {
-#ifndef CONFIG_TOUCH
-  (void)action_bar; // No touch bridge in this build: nothing to publish.
-#else
   if (!action_bar->window) {
-    sys_touch_set_action_bar(nullptr, 0);
+    graphics_input_set_action_bar(nullptr, 0);
     return;
   }
   uint8_t icon_mask = 0;
@@ -334,8 +301,7 @@ static void prv_publish_touch_nav_snapshot(ActionBarLayer *action_bar) {
   }
   GRect global_frame;
   layer_get_global_frame(&action_bar->layer, &global_frame);
-  sys_touch_set_action_bar(&global_frame, icon_mask);
-#endif
+  graphics_input_set_action_bar(&global_frame, icon_mask);
 }
 
 void action_bar_layer_init(ActionBarLayer *action_bar) {
