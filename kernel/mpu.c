@@ -9,6 +9,7 @@
 #include <string.h>
 
 #include <pbl/kernel/cache.h>
+#include <pbl/kernel/fatal.h>
 #include <pbl/kernel/mpu.h>
 #include <pbl/util/size.h>
 
@@ -90,7 +91,10 @@ static struct pbl_mpu_region s_kernel_regions[] = {
 
 static void prv_regions_add(const struct pbl_mpu_region *regions, size_t num) {
   for (size_t i = 0; i < num; i++) {
-    PBL_ASSERTN(pbl_mpu_region_add(&regions[i]) == 0);
+    const int ret = pbl_mpu_region_add(&regions[i]);
+    if (ret != 0) {
+      pbl_panic("MPU region %u: %d", (unsigned int)i, ret);
+    }
   }
 }
 

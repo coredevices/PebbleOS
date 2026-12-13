@@ -4,6 +4,7 @@
 #include "kernel.h"
 
 #include <pbl/drivers/timer/driver.h>
+#include <pbl/kernel/fatal.h>
 #include <pbl/util/math.h>
 #include <pbl/util/units.h>
 
@@ -164,9 +165,13 @@ void timekeeping_start(void) {
   s_ce = SYSTEM_CLOCKEVENT;
 
   ret = pbl_clocksource_init(s_cs);
-  PBL_ASSERTN(ret == 0);
+  if (ret != 0) {
+    pbl_panic("clocksource: %d", ret);
+  }
   ret = pbl_clockevent_init(s_ce);
-  PBL_ASSERTN(ret == 0);
+  if (ret != 0) {
+    pbl_panic("clockevent: %d", ret);
+  }
   PBL_ASSERTN(s_cs_mhz != 0U && s_ce_hz != 0U);
 
   unsigned int key = arch_irq_lock();

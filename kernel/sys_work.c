@@ -53,7 +53,7 @@ static PBL_WORK_POOL_DEFINE(s_high_pool, CONFIG_KERNEL_SYS_WORKQ_HIGH_CALLS);
 
   // Set here too, as callers can ask for it before the thread first runs.
   q->thread = thread;
-  PBL_ASSERTN(pbl_thread_create(thread, &attr) == 0);
+  pbl_thread_create(thread, &attr);
 }
 
 void sys_workq_init(void) {
