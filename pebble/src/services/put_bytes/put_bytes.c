@@ -441,7 +441,7 @@ static void prv_cleanup_and_send_response(ResponseCode code) {
   prv_cleanup_and_send_response_with_token(code, s_pb_state.token);
 }
 
-static void prv_commit_object(uint32_t crc) {
+static bool prv_commit_object(uint32_t crc) {
 #ifndef CONFIG_BOOT_PBLBOOT
   if (s_pb_state.type == ObjectFirmware || s_pb_state.type == ObjectRecovery) {
     FirmwareDescription fw_descr = {
@@ -451,7 +451,12 @@ static void prv_commit_object(uint32_t crc) {
     };
 
     fw_descr.checksum = pb_storage_calculate_crc(&s_pb_state.storage, PutBytesCrcType_CRC32);
-    pb_storage_write(&s_pb_state.storage, 0, (uint8_t *)&fw_descr, sizeof(FirmwareDescription));
+    int ret =
+        pb_storage_write(&s_pb_state.storage, 0, (uint8_t *)&fw_descr, sizeof(FirmwareDescription));
+    if (ret < 0) {
+      PBL_LOG_ERR("Could not write the firmware description (%d)", ret);
+      return false;
+    }
   }
 #endif
 
@@ -459,6 +464,8 @@ static void prv_commit_object(uint32_t crc) {
   o->token = s_pb_state.token;
   o->type = s_pb_state.type;
   o->index = s_pb_state.index;
+
+  return true;
 }
 
 static void prv_finish_fw_update_if_completed(void) {
@@ -774,7 +781,12 @@ static bool prv_do_put(const PutRequest *request, uint32_t request_size, uint32_
   PBL_LOG_DBG("PutBytes put CB. type: %" PRIu32 ", length: %" PRIu32, (uint32_t)s_pb_state.type,
               data_length);
 
-  pb_storage_append(&s_pb_state.storage, request->data, data_length);
+  int ret = pb_storage_append(&s_pb_state.storage, request->data, data_length);
+  if (ret < 0) {
+    PBL_LOG_ERR("Could not write the object data (%d)", ret);
+    prv_fail(token);
+    return false;
+  }
 
   pbl_sem_take(&s_pb_semaphore, PBL_FOREVER);
   s_pb_state.remaining_bytes -= data_length;
@@ -798,11 +810,11 @@ static void prv_do_commit(void) {
   }
 
   if (commit_succeeded) {
-    s_pb_state.is_success = true;
     PBL_LOG_DBG("PutBytes commit CB. CRC matches! Calculated CRC is 0x%" PRIx32
                 " expected 0x%" PRIx32,
                 calculated_crc, crc);
-    prv_commit_object(crc);
+    commit_succeeded = prv_commit_object(crc);
+    s_pb_state.is_success = commit_succeeded;
   } else {
     PBL_LOG_ERR("PutBytes commit CB. Calculated CRC is 0x%" PRIx32 " expected 0x%" PRIx32,
                 calculated_crc, crc);

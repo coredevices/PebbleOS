@@ -1,6 +1,7 @@
 /* SPDX-FileCopyrightText: 2024 Google LLC */
 /* SPDX-License-Identifier: Apache-2.0 */
 
+#include <errno.h>
 #include <limits.h>
 
 #include <pbl/kernel/compiler.h>
@@ -654,6 +655,25 @@ PBL_TEST(put_bytes, chunk_written_to_storage_and_progress_event_put) {
   pbl_test_assert_eq(event.put_bytes.bytes_transferred, sizeof(chunk));
   pbl_test_assert_eq(event.put_bytes.progress_percent, 100 * sizeof(chunk) / VALID_OBJECT_SIZE);
   pbl_test_assert(!event.put_bytes.failed);
+}
+
+PBL_TEST(put_bytes, chunk_write_error) {
+  prv_receive_init_fw_object();
+  prv_process_and_reset_test_counters();
+
+  fake_pb_storage_mem_set_write_error(-EIO);
+
+  const uint8_t chunk[] = {0xaa, 0xbb, 0xcc};
+  prv_receive_put(s_last_response_cookie, chunk, sizeof(chunk));
+  fake_sys_work_callbacks_invoke_pending();
+
+  if (prv_put_bytes_get_max_batched_pb_ops() > 1) {
+    // With pre-acking, the put will have already been ack'ed and then a Nack will follow
+    assert_ack_count(1);
+  } else {
+    assert_ack_count(0);
+  }
+  assert_nack_count(1);
 }
 
 static uint32_t s_next_value_to_write;
