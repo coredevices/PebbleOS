@@ -5,8 +5,8 @@
 
 #include <stdio.h>
 
-#include <pbl/kernel/assert.h>
 #include <pbl/kernel/compiler.h>
+#include <pbl/kernel/fatal.h>
 #include <pbl/kernel/thread.h>
 #include <pbl/kernel/work.h>
 #include <pbl/pp/endpoint.h>
@@ -40,7 +40,9 @@ void pbl_pp_main_call(void (*fn)(void *data), void *data) {
   /* A call from the main thread itself does not wait for a slot, and none may be lost. */
   const int rc = pbl_work_call(&s_main_q, &s_main_pool, fn, data, PBL_FOREVER);
 
-  PBL_ASSERTN(rc == 0);
+  if (rc != 0) {
+    pbl_panic("pp main call: %d", rc);
+  }
 }
 
 bool pbl_pp_main_is_current(void) {
