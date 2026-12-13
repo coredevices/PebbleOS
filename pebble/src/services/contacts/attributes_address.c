@@ -34,13 +34,3 @@ bool attributes_address_deserialize(AttributeList *attr_list, AddressList *addr_
   return attribute_group_deserialize(GROUP_TYPE, attr_list, addr_list, buffer, buf_end, payload,
                                      payload_size);
 }
-
-size_t attributes_address_get_serialized_payload_size(AttributeList *attr_list,
-                                                      AddressList *addr_list) {
-  return attribute_group_get_serialized_payload_size(GROUP_TYPE, attr_list, addr_list);
-}
-
-size_t attributes_address_serialize_payload(AttributeList *attr_list, AddressList *addr_list,
-                                            uint8_t *buffer, size_t buffer_size) {
-  return attribute_group_serialize_payload(GROUP_TYPE, attr_list, addr_list, buffer, buffer_size);
-}
