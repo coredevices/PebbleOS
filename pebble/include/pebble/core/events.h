@@ -70,11 +70,9 @@ typedef enum {
   PEBBLE_APP_LAUNCH_EVENT,
   PEBBLE_ALARM_CLOCK_EVENT,
   PEBBLE_SYSTEM_MESSAGE_EVENT,
-  PEBBLE_FIRMWARE_UPDATE_EVENT,
   PEBBLE_BT_STATE_EVENT,
   PEBBLE_BATTERY_STATE_CHANGE_EVENT,
   PEBBLE_CALLBACK_EVENT,
-  PEBBLE_NEW_APP_MESSAGE_EVENT,
   PEBBLE_SUBSCRIPTION_EVENT,
   PEBBLE_APP_WILL_CHANGE_FOCUS_EVENT,
   PEBBLE_APP_DID_CHANGE_FOCUS_EVENT,
@@ -345,10 +343,6 @@ typedef struct PBL_PACKED { // 8 bytes
   CallbackEventCallback callback;
   void *data;
 } PebbleCallbackEvent;
-
-typedef struct PBL_PACKED { // 4 bytes
-  void *data;
-} PebbleNewAppMessageEvent;
 
 typedef struct PBL_PACKED { // 7 bytes
   bool subscribe;
@@ -683,7 +677,6 @@ typedef struct PBL_PACKED PBL_ALIGNED(sizeof(void *)) {
     PebbleAncsChangedEvent ancs_changed;
     PebbleDoNotDisturbEvent do_not_disturb;
     PebbleCallbackEvent callback;
-    PebbleNewAppMessageEvent new_app_message;
     PebbleSubscriptionEvent subscription;
     PebbleKillEvent kill;
     PebbleAppFocusEvent app_focus;
