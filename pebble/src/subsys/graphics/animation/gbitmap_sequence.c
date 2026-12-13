@@ -8,10 +8,10 @@
 
 #include <applib/applib_malloc.auto.h>
 #include <pebble/applib/app_logging.h>
-#include <pebble/applib/graphics/gbitmap_png.h>
 #include <pebble/graphics/animation/gbitmap_sequence.h>
+#include <pebble/graphics/draw/gbitmap_png.h>
 #include <pebble/graphics/draw/raw_image.h>
-#include <pebble/syscall/syscall.h>
+#include <pebble/graphics/resource.h>
 
 #define APNG_DECODE_ERROR    "APNG decoding failed"
 #define APNG_MEMORY_ERROR    "APNG memory allocation failed"
@@ -29,7 +29,8 @@ static bool prv_gbitmap_sequence_restart(GBitmapSequence *bitmap_sequence, bool 
 
   // can start seeking after SIG + IHDR
   int32_t metadata_bytes =
-      png_seek_chunk_in_resource(bitmap_sequence->resource_id, PNG_HEADER_SIZE, false, nullptr);
+      gbitmap_png_seek_chunk(graphics_resource_get_app_store(), bitmap_sequence->resource_id,
+                             PNG_HEADER_SIZE, false, nullptr);
 
   if (metadata_bytes <= 0) {
     return false;
@@ -68,11 +69,11 @@ static PBL_ALWAYS_INLINE void prv_gbitmap_sequence_blend_over(GColor8 src_color,
 }
 
 GBitmapSequence *gbitmap_sequence_create_with_resource(uint32_t resource_id) {
-  ResAppNum app_num = sys_get_current_resource_num();
-  return gbitmap_sequence_create_with_resource_system(app_num, resource_id);
+  return gbitmap_sequence_create_with_resource_system(graphics_resource_get_app_store(),
+                                                      resource_id);
 }
 
-GBitmapSequence *gbitmap_sequence_create_with_resource_system(ResAppNum app_num,
+GBitmapSequence *gbitmap_sequence_create_with_resource_system(uint32_t store,
                                                               uint32_t resource_id) {
   uint8_t *frame_data_buffer = nullptr;
 
@@ -96,7 +97,7 @@ GBitmapSequence *gbitmap_sequence_create_with_resource_system(ResAppNum app_num,
   }
 
   const size_t bytes_read =
-      sys_resource_load_range(app_num, resource_id, 0, frame_data_buffer, frame_bytes);
+      graphics_resource_read(store, resource_id, 0, frame_data_buffer, frame_bytes);
   if (bytes_read != (size_t)frame_bytes) {
     goto cleanup;
   }
@@ -198,7 +199,7 @@ bool gbitmap_sequence_update_bitmap_next_frame(GBitmapSequence *bitmap_sequence,
   upng_t *upng = png_decoder_data->upng;
 
   // Check bitmap_sequence metadata is loaded, bitmap_sequence size, type & memory constraints
-  const GBitmapFormat bitmap_format = gbitmap_get_format(bitmap); // call is NULL-safe
+  const GBitmapFormat bitmap_format = gbitmap_get_format_raw(bitmap); // call is NULL-safe
   if (!bitmap_sequence->header_loaded || bitmap == nullptr || bitmap->addr == nullptr ||
       bitmap_sequence->bitmap_size.w > (bitmap->bounds.size.w) ||
       bitmap_sequence->bitmap_size.h > (bitmap->bounds.size.h)) {
@@ -224,8 +225,9 @@ bool gbitmap_sequence_update_bitmap_next_frame(GBitmapSequence *bitmap_sequence,
     }
   }
 
-  const int32_t metadata_bytes = png_seek_chunk_in_resource(
-      bitmap_sequence->resource_id, png_decoder_data->read_cursor, true, nullptr);
+  const int32_t metadata_bytes =
+      gbitmap_png_seek_chunk(graphics_resource_get_app_store(), bitmap_sequence->resource_id,
+                             png_decoder_data->read_cursor, true, nullptr);
 
   if (metadata_bytes <= 0) {
     goto cleanup;
@@ -236,9 +238,9 @@ bool gbitmap_sequence_update_bitmap_next_frame(GBitmapSequence *bitmap_sequence,
     goto cleanup;
   }
 
-  ResAppNum app_num = sys_get_current_resource_num();
-  const size_t bytes_read = sys_resource_load_range(
-      app_num, bitmap_sequence->resource_id, png_decoder_data->read_cursor, buffer, metadata_bytes);
+  const size_t bytes_read =
+      graphics_resource_read(graphics_resource_get_app_store(), bitmap_sequence->resource_id,
+                             png_decoder_data->read_cursor, buffer, metadata_bytes);
 
   if (bytes_read != (size_t)metadata_bytes) {
     goto cleanup;

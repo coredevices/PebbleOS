@@ -68,6 +68,7 @@
     "pebble/include/pebble/applib/graphics/gdraw_command_image.h",
     "pebble/include/pebble/graphics/draw/gdraw_command_image.h",
     "pebble/include/pebble/graphics/draw/gdraw_command_list.h",
+    "pebble/include/pebble/applib/graphics/gdraw_command_sequence.h",
     "pebble/include/pebble/graphics/animation/gdraw_command_sequence.h",
     "pebble/include/pebble/applib/graphics/graphics.h",
     "pebble/include/pebble/graphics/draw/graphics.h",
@@ -2165,7 +2166,7 @@
             }, {
               "type": "function",
               "name": "graphics_draw_bitmap_in_rect",
-              "implName": "graphics_draw_bitmap_in_rect_by_value",
+              "implName": "app_graphics_draw_bitmap_in_rect",
               "addedRevision": "0"
             }, {
               "type": "function",
@@ -2191,6 +2192,7 @@
             }, {
               "type": "function",
               "name": "graphics_draw_rotated_bitmap",
+              "implName": "app_graphics_draw_rotated_bitmap",
               "addedRevision": "45"
             }, {
               "type": "type",

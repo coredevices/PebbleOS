@@ -3,6 +3,7 @@
 
 #include <pbl/kernel/compiler.h>
 
+#include <pebble/applib/graphics/graphics.h>
 #include <pebble/shell/prefs.h>
 
 static bool s_clock_24h;

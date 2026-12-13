@@ -5,8 +5,9 @@
 
 #include <pbl/util/math.h>
 
-#include <pebble/applib/graphics/graphics.h>
-#include <pebble/applib/graphics/gtypes.h>
+#include <pebble/graphics/app.h>
+#include <pebble/graphics/draw/graphics.h>
+#include <pebble/graphics/draw/gtypes.h>
 #include <pebble/graphics/draw/private.h>
 #include <pebble/graphics/ui/window_private.h>
 #include <pebble/graphics/ui/window_stack.h>

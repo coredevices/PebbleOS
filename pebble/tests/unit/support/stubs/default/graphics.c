@@ -18,6 +18,11 @@ void PBL_WEAK graphics_fill_round_rect(GContext *ctx, const GRect *rect, uint16_
 void PBL_WEAK graphics_draw_circle(GContext *ctx, GPoint p, uint16_t radius) {
 }
 
+void PBL_WEAK graphics_draw_bitmap_in_rect(GContext *ctx, const GBitmap *bitmap,
+                                           const GRect *rect) {
+  graphics_draw_bitmap_in_rect_processed(ctx, bitmap, rect, nullptr);
+}
+
 void PBL_WEAK graphics_draw_bitmap_in_rect_processed(GContext *ctx, const GBitmap *src_bitmap,
                                                      const GRect *rect,
                                                      GBitmapProcessor *processor) {
@@ -44,12 +49,6 @@ bool PBL_WEAK graphics_release_frame_buffer_native(GContext *ctx, GBitmap *buffe
   return true;
 }
 
-void PBL_WEAK graphics_draw_bitmap_in_rect_processed_internal(GContext *ctx,
-                                                              const GBitmap *src_bitmap,
-                                                              const GRect *rect,
-                                                              GBitmapProcessor *processor) {
-}
-
-void PBL_WEAK graphics_draw_rotated_bitmap_internal(GContext *ctx, const GBitmap *src,
-                                                    GPoint src_ic, int rotation, GPoint dest_ic) {
+void PBL_WEAK graphics_draw_rotated_bitmap(GContext *ctx, const GBitmap *src, GPoint src_ic,
+                                           int rotation, GPoint dest_ic) {
 }

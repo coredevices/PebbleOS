@@ -13,6 +13,7 @@
 #include <pbl/util/units.h>
 
 #include <pebble/applib/app_malloc.h>
+#include <pebble/applib/graphics/gdraw_command_sequence.h>
 #include <pebble/applib/pbl_std/pbl_std.h>
 #include <pebble/applib/platform.h>
 #include <pebble/apps/system/timeline/text_node.h>

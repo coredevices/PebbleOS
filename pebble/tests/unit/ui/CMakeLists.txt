@@ -132,6 +132,7 @@ pebble_unit_test(test_kino_reel
     pebble/src/subsys/graphics/draw/gdraw_command_image.c
     pebble/src/subsys/graphics/draw/gdraw_command_frame.c
     pebble/src/subsys/graphics/animation/gdraw_command_sequence.c
+    pebble/src/applib/graphics/gdraw_command_sequence_sdk.c
     pebble/tests/unit/support/fakes/fake_resource_syscalls.c
     pebble/tests/unit/support/fakes/fake_applib_resource.c
     tests/unit/support/fakes/fake_rtc.c
@@ -160,6 +161,7 @@ pebble_unit_test(test_kino_player
     pebble/src/subsys/graphics/draw/gdraw_command_image.c
     pebble/src/subsys/graphics/draw/gdraw_command_frame.c
     pebble/src/subsys/graphics/animation/gdraw_command_sequence.c
+    pebble/src/applib/graphics/gdraw_command_sequence_sdk.c
     pebble/tests/unit/support/stubs/stubs_animation.c
     pebble/tests/unit/support/fakes/fake_resource_syscalls.c
     tests/unit/support/fakes/fake_rtc.c

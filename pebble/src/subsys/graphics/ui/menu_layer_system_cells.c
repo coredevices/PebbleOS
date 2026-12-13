@@ -128,10 +128,12 @@ static PBL_ALWAYS_INLINE GFont prv_get_cell_value_font(const MenuCellLayerConfig
   return config->value_font ?: prv_get_cell_title_font(config);
 }
 
-static PBL_ALWAYS_INLINE void prv_draw_icon(GContext *ctx, GBitmap *icon, const GRect *icon_frame,
-                                            bool is_legacy2) {
+static PBL_ALWAYS_INLINE void prv_draw_icon(GContext *ctx, GBitmap *app_icon,
+                                            const GRect *icon_frame, bool is_legacy2) {
+  GBitmap copy;
+  const GBitmap *icon = graphics_app_bitmap(app_icon, &copy);
   if (!is_legacy2) {
-    bool tint_icon = (icon && (gbitmap_get_format(icon) == GBitmapFormat1Bit));
+    bool tint_icon = (icon && (gbitmap_get_format_raw(icon) == GBitmapFormat1Bit));
     if (tint_icon) {
       graphics_context_set_compositing_mode(ctx, GCompOpTint);
     } else if (ctx->draw_state.compositing_mode == GCompOpAssign) {

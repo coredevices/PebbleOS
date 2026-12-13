@@ -3,7 +3,7 @@
 
 #pragma once
 
-#include <pebble/applib/graphics/gtypes.h>
+#include <pebble/graphics/draw/gtypes.h>
 
 GBitmap *shadow_get_top(void);
 GBitmap *shadow_get_bottom(void);

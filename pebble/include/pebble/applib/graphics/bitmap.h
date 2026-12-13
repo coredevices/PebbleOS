@@ -6,24 +6,6 @@
 #include <pebble/applib/graphics/gtypes.h>
 #include <pebble/graphics/draw/bitmap.h>
 
-//! Draws a bitmap into the graphics context, inside the specified rectangle, using the specified
-//! processor.
-//! @param ctx The destination graphics context in which to draw the bitmap
-//! @param bitmap The bitmap to draw
-//! @param rect The rectangle in which to draw the bitmap
-//! @param processor Optional processor to use in drawing the bitmap
-//! @note If the size of `rect` is smaller than the size of the bitmap,
-//! the bitmap will be clipped on right and bottom edges.
-//! If the size of `rect` is larger than the size of the bitmap,
-//! the bitmap will be tiled automatically in both horizontal and vertical
-//! directions, effectively drawing a repeating pattern.
-//! @see GBitmap
-//! @see GContext
-//! @internal
-//! @see app_get_current_graphics_context
-void graphics_draw_bitmap_in_rect_processed(GContext *ctx, const GBitmap *bitmap, const GRect *rect,
-                                            GBitmapProcessor *processor);
-
 //! Draws a bitmap into the graphics context, inside the specified rectangle
 //! @param ctx The destination graphics context in which to draw the bitmap
 //! @param bitmap The bitmap to draw
@@ -37,8 +19,7 @@ void graphics_draw_bitmap_in_rect_processed(GContext *ctx, const GBitmap *bitmap
 //! @see GContext
 //! @internal
 //! @see app_get_current_graphics_context
-void graphics_draw_bitmap_in_rect_by_value(GContext *ctx, const GBitmap *bitmap, GRect rect);
-void graphics_draw_bitmap_in_rect(GContext *ctx, const GBitmap *bitmap, const GRect *rect);
+void app_graphics_draw_bitmap_in_rect(GContext *ctx, const GBitmap *bitmap, GRect rect);
 
 //! Draws a rotated bitmap with a memory-sensitive 2x anti-aliasing technique
 //! (using ray-finding instead of super-sampling), which is thresholded into a b/w bitmap for 1-bit
@@ -51,5 +32,5 @@ void graphics_draw_bitmap_in_rect(GContext *ctx, const GBitmap *bitmap, const GR
 //! and TRIG_MAX_ANGLE (360 degree rotation). Use \ref PBL_DEG_TO_TRIGANGLE to easily convert
 //! degrees to the appropriate value.
 //! @param dest_ic Where to draw the instance center of the rotated bitmap in the context.
-void graphics_draw_rotated_bitmap(GContext *ctx, GBitmap *src, GPoint src_ic, int rotation,
-                                  GPoint dest_ic);
+void app_graphics_draw_rotated_bitmap(GContext *ctx, GBitmap *src, GPoint src_ic, int rotation,
+                                      GPoint dest_ic);

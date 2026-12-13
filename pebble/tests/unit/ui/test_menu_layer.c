@@ -6,6 +6,7 @@
 #include <fake_app_timer.h>
 #include <fake_rtc.h>
 #include <pbl_test.h>
+#include <pebble/applib/graphics/graphics.h>
 #include <pebble/graphics/animation/private.h>
 #include <pebble/graphics/animation/property_animation_private.h>
 #include <pebble/graphics/ui/content_indicator_private.h>

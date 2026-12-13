@@ -4,8 +4,8 @@
 #pragma once
 #include <pebble/applib/app_timer.h>
 #include <pebble/applib/event_service_client.h>
-#include <pebble/applib/graphics/gtypes.h>
 #include <pebble/graphics/animation/animation.h>
+#include <pebble/graphics/draw/gtypes.h>
 #include <pebble/graphics/ui/layer.h>
 
 //! @file status_bar_layer.h

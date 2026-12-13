@@ -3,7 +3,7 @@
 
 #pragma once
 
-#include <pebble/applib/graphics/gtypes.h>
+#include <pebble/graphics/draw/gtypes.h>
 #include <pebble/graphics/ui/menu_layer.h>
 #include <pebble/graphics/ui/window.h>
 

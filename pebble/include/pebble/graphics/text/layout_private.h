@@ -10,7 +10,7 @@
 #include <pbl/util/iterator.h>
 #include <pbl/util/utf8_string.h>
 
-#include <pebble/applib/graphics/gtypes.h>
+#include <pebble/graphics/draw/gtypes.h>
 #include <pebble/graphics/fonts/codepoint.h>
 #include <pebble/graphics/text/text.h>
 

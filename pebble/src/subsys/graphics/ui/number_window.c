@@ -7,8 +7,8 @@
 #include <pbl/util/size.h>
 
 #include <applib/applib_malloc.auto.h>
-#include <pebble/applib/graphics/graphics.h>
 #include <pebble/graphics/display.h>
+#include <pebble/graphics/draw/graphics.h>
 #include <pebble/graphics/fonts/fonts.h>
 #include <pebble/graphics/ui/action_bar_layer_private.h>
 #include <pebble/graphics/ui/metrics.h>

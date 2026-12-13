@@ -8,6 +8,7 @@
 #include <pbl/util/trig.h>
 
 #include <pbl_test.h>
+#include <pebble/applib/graphics/graphics.h>
 #include <pebble/graphics/text/perimeter.h>
 #ifndef M_PI
 // M_PI doesn't exist in Linux

@@ -5,7 +5,7 @@
 
 #include <stdint.h>
 
-#include <pebble/applib/graphics/gtypes.h>
+#include <pebble/graphics/draw/gtypes.h>
 #include <pebble/graphics/fonts/fonts.h>
 #include <pebble/graphics/text/perimeter.h>
 

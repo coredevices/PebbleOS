@@ -3,9 +3,9 @@
 
 #pragma once
 
-#include <pebble/applib/graphics/graphics.h>
 #include <pebble/applib/preferred_content_size.h>
 #include <pebble/graphics/animation/animation.h>
+#include <pebble/graphics/draw/graphics.h>
 #include <pebble/graphics/ui/action_menu_window.h>
 #include <pebble/graphics/ui/layer.h>
 #include <pebble/graphics/ui/menu_layer.h>

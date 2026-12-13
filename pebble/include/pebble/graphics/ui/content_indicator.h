@@ -3,7 +3,7 @@
 
 #pragma once
 
-#include <pebble/applib/graphics/gtypes.h>
+#include <pebble/graphics/draw/gtypes.h>
 #include <pebble/graphics/ui/layer.h>
 
 // Forward declare ScrollLayer to avoid cyclic header include for scroll_layer <-> content_indicator

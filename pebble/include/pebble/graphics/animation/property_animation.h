@@ -2,8 +2,8 @@
 /* SPDX-License-Identifier: Apache-2.0 */
 
 #pragma once
-#include <pebble/applib/graphics/gtypes.h>
 #include <pebble/graphics/animation/animation.h>
+#include <pebble/graphics/draw/gtypes.h>
 
 //////////////////////
 // Property Animations

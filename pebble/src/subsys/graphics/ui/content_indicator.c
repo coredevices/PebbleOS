@@ -9,8 +9,8 @@
 
 #include <applib/applib_malloc.auto.h>
 #include <pebble/applib/app_timer.h>
-#include <pebble/applib/graphics/graphics.h>
 #include <pebble/graphics/draw/gpath.h>
+#include <pebble/graphics/draw/graphics.h>
 #include <pebble/graphics/ui/content_indicator.h>
 #include <pebble/graphics/ui/content_indicator_private.h>
 #include <pebble/shell/system_theme.h>

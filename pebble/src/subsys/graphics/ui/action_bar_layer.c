@@ -7,12 +7,13 @@
 
 #include <applib/applib_malloc.auto.h>
 #include <pebble/applib/app_timer.h>
-#include <pebble/applib/graphics/graphics.h>
 #include <pebble/applib/pbl_std/pbl_std.h>
 #include <pebble/core/pebble_tasks.h>
 #include <pebble/graphics/animation/animation.h>
 #include <pebble/graphics/animation/timing.h>
+#include <pebble/graphics/app.h>
 #include <pebble/graphics/display.h>
+#include <pebble/graphics/draw/graphics.h>
 #include <pebble/graphics/ui/action_bar_layer.h>
 #include <pebble/graphics/ui/action_bar_layer_private.h>
 #include <pebble/graphics/ui/metrics.h>
@@ -302,12 +303,14 @@ void action_bar_update_proc(Layer *layer, GContext *ctx) {
       icon_rect.origin.y += offset.y;
       // We use GCompOpAssign on 1-bit images, because they still support the old operations.
       // We use GCompOpSet otherwise to ensure we support transparency.
-      if (gbitmap_get_format(icon) == GBitmapFormat1Bit) {
+      GBitmap copy;
+      const GBitmap *bitmap = graphics_app_bitmap(icon, &copy);
+      if (gbitmap_get_format_raw(bitmap) == GBitmapFormat1Bit) {
         graphics_context_set_compositing_mode(ctx, GCompOpAssign);
       } else {
         graphics_context_set_compositing_mode(ctx, GCompOpSet);
       }
-      graphics_draw_bitmap_in_rect(ctx, (GBitmap *)icon, &icon_rect);
+      graphics_draw_bitmap_in_rect(ctx, bitmap, &icon_rect);
     }
   }
 }

@@ -5,7 +5,7 @@
 
 #include <stdint.h>
 
-#include <pebble/applib/graphics/gtypes.h>
+#include <pebble/graphics/draw/gtypes.h>
 #include <pebble/graphics/ui/action_bar_layer.h>
 
 //! Firmware-only: whether the action bar sits on the right edge of the window.

@@ -190,11 +190,6 @@ bool gbitmap_init_with_resource_system(GBitmap *bitmap, ResAppNum app_num, uint3
 //! after calling gbitmap_destroy().
 void gbitmap_destroy(GBitmap *bitmap);
 
-//! Repeat Sequence or animation indefinitely.
-#define PLAY_COUNT_INFINITE UINT32_MAX
-//! Duration of Sequence or animation is infinite.
-#define PLAY_DURATION_INFINITE UINT32_MAX
-
 //!   @} // end addtogroup GraphicsTypes
 //! @} // end addtogroup Graphics
 

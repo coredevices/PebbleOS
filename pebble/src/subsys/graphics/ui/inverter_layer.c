@@ -4,7 +4,7 @@
 #include <pbl/util/math.h>
 
 #include <applib/applib_malloc.auto.h>
-#include <pebble/applib/graphics/graphics.h>
+#include <pebble/graphics/draw/graphics.h>
 #include <pebble/graphics/ui/inverter_layer.h>
 
 #if !CONFIG_GRAPHICS_DRAW_FORMAT_1BIT

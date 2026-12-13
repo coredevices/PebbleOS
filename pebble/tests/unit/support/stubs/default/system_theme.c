@@ -5,6 +5,7 @@
 
 #include <pbl/kernel/compiler.h>
 
+#include <pebble/applib/graphics/graphics.h>
 #include <pebble/process_management/pebble_process_md.h>
 #include <pebble/shell/system_theme.h>
 

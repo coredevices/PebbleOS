@@ -5,6 +5,7 @@
 
 #include <fake_rtc.h>
 #include <pbl_test.h>
+#include <pebble/applib/graphics/graphics.h>
 #include <pebble/graphics/animation/property_animation.h>
 #include <pebble/graphics/ui/layer.h>
 #include <pebble/graphics/ui/recognizer/list.h>

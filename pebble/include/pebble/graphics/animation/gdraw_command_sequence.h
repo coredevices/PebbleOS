@@ -5,8 +5,8 @@
 
 #include <stdint.h>
 
-#include <pebble/applib/graphics/gtypes.h>
 #include <pebble/graphics/draw/gdraw_command_frame.h>
+#include <pebble/graphics/draw/gtypes.h>
 
 //! @file graphics/gdraw_command_sequence.h
 //! Defines the functions to manipulate \ref GDrawCommandSequence objects
@@ -21,15 +21,6 @@ struct GDrawCommandSequence;
 //! frames that can be accessed by the elapsed duration of the animation (not maintained internally)
 //! or by index. Sequences can be loaded from PDC file data.
 typedef struct GDrawCommandSequence GDrawCommandSequence;
-
-//! Creates a \ref GDrawCommandSequence from the specified resource (PDC file)
-//! @param resource_id Resource containing data to load and create GDrawCommandSequence from.
-//! @return GDrawCommandSequence pointer if the resource was loaded, NULL otherwise
-GDrawCommandSequence *gdraw_command_sequence_create_with_resource(uint32_t resource_id);
-
-//! @internal
-GDrawCommandSequence *gdraw_command_sequence_create_with_resource_system(ResAppNum app_num,
-                                                                         uint32_t resource_id);
 
 //! Creates a \ref GDrawCommandSequence as a copy from a given sequence
 //! @param sequence Sequence to copy

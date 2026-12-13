@@ -2,8 +2,8 @@
 /* SPDX-License-Identifier: Apache-2.0 */
 
 #include <applib/applib_malloc.auto.h>
-#include <pebble/applib/graphics/graphics.h>
 #include <pebble/graphics/app.h>
+#include <pebble/graphics/draw/graphics.h>
 #include <pebble/graphics/ui/bitmap_layer.h>
 
 void bitmap_layer_update_proc(Layer *layer, GContext *ctx) {
@@ -27,7 +27,8 @@ void bitmap_layer_update_proc(Layer *layer, GContext *ctx) {
       rect.origin.x -= image->layer.bounds.origin.x;
       rect.origin.y -= image->layer.bounds.origin.y;
     }
-    graphics_draw_bitmap_in_rect(ctx, image->bitmap, &rect);
+    GBitmap copy;
+    graphics_draw_bitmap_in_rect(ctx, graphics_app_bitmap(image->bitmap, &copy), &rect);
   }
 }
 

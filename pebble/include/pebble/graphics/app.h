@@ -8,5 +8,14 @@
 
 #include <stdbool.h>
 
+#include <pebble/graphics/draw/gtypes.h>
+
 //! Whether the running app was built with the 2.x SDK, whose behaviour the subsystem keeps.
 bool graphics_app_is_legacy2(void);
+
+//! A bitmap the running app handed to a widget, in the layout the subsystem draws: @p bitmap
+//! itself, or @p copy filled in from it.
+const GBitmap *graphics_app_bitmap(const GBitmap *bitmap, GBitmap *copy);
+
+//! The size of the display @p ctx draws for.
+GSize graphics_context_get_framebuffer_size(GContext *ctx);

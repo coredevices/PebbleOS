@@ -8,6 +8,7 @@
 
 #include <apps/system/settings/content_size.h>
 #include <pbl_test.h>
+#include <pebble/applib/graphics/graphics.h>
 #include <pebble/applib/preferred_content_size.h>
 #include <pebble/apps/system/timeline/peek_layer.h>
 #include <pebble/graphics/animation/interpolate.h>

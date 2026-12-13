@@ -1040,6 +1040,11 @@ typedef enum {
 } GCompOp;
 #endif
 
+//! Repeat Sequence or animation indefinitely.
+#define PLAY_COUNT_INFINITE UINT32_MAX
+//! Duration of Sequence or animation is infinite.
+#define PLAY_DURATION_INFINITE UINT32_MAX
+
 //!   @} // end addtogroup GraphicsTypes
 
 //!   @addtogroup Drawing Drawing Primitives

@@ -9,9 +9,9 @@
 #include <pbl/util/math.h>
 
 #include <applib/applib_malloc.auto.h>
-#include <pebble/applib/graphics/graphics.h>
-#include <pebble/applib/graphics/gtypes.h>
 #include <pebble/graphics/app.h>
+#include <pebble/graphics/draw/graphics.h>
+#include <pebble/graphics/draw/gtypes.h>
 #include <pebble/graphics/ui/content_indicator_private.h>
 #include <pebble/graphics/ui/scroll_layer.h>
 #include <pebble/applib/ui/window.h>

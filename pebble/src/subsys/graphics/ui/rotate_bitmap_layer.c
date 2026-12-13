@@ -1,12 +1,15 @@
 /* SPDX-FileCopyrightText: 2024 Google LLC */
 /* SPDX-License-Identifier: Apache-2.0 */
 
+#include <stdlib.h>
+
 #include <pbl/util/math.h>
 #include <pbl/util/trig.h>
 
 #include <applib/applib_malloc.auto.h>
-#include <pebble/applib/graphics/graphics.h>
-#include <pebble/applib/graphics/gtypes.h>
+#include <pebble/graphics/app.h>
+#include <pebble/graphics/draw/graphics.h>
+#include <pebble/graphics/draw/gtypes.h>
 #include <pebble/graphics/ui/rotate_bitmap_layer.h>
 
 void rot_bitmap_layer_update_proc(Layer *layer, GContext *ctx) {
@@ -17,7 +20,9 @@ void rot_bitmap_layer_update_proc(Layer *layer, GContext *ctx) {
     graphics_fill_rect(ctx, &image->layer.bounds);
   }
   graphics_context_set_compositing_mode(ctx, image->compositing_mode);
-  graphics_draw_rotated_bitmap(ctx, image->bitmap, image->src_ic, image->rotation, image->dest_ic);
+  GBitmap copy;
+  graphics_draw_rotated_bitmap(ctx, graphics_app_bitmap(image->bitmap, &copy), image->src_ic,
+                               image->rotation, image->dest_ic);
 }
 
 void rot_bitmap_layer_init(RotBitmapLayer *image, GBitmap *bitmap) {

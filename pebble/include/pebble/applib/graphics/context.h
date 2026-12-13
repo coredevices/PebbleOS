@@ -3,6 +3,7 @@
 
 #pragma once
 
+#include <pebble/graphics/app.h>
 #include <pebble/graphics/draw/gcontext.h>
 #include <pebble/graphics/text/context.h>
 
@@ -21,7 +22,3 @@ FrameBuffer *graphics_context_get_framebuffer(GContext *ctx);
 
 //! Sets the frame buffer told what @p ctx draws, NULL for none.
 void graphics_context_set_framebuffer(GContext *ctx, FrameBuffer *framebuffer);
-
-//! Gets the size of the backing framebuffer for the graphics context or GSize(PBL_DISPLAY_WIDTH,
-//! PBL_DISPLAY_HEIGHT) if there is no backing framebuffer.
-GSize graphics_context_get_framebuffer_size(GContext *ctx);
