@@ -135,14 +135,6 @@ static void prv_handle_dec(unsigned index, void *context) {
 // Helper – text layer setup
 // ---------------------------------------------------------------------------
 
-static void prv_text_layer_init(Layer *window_layer, TextLayer *text_layer, const GFont font) {
-  text_layer_init_with_parameters(text_layer, &GRectZero, nullptr, font, GColorBlack, GColorClear,
-                                  GTextAlignmentCenter, GTextOverflowModeTrailingEllipsis);
-  text_layer_set_text_color_follows_theme(text_layer);
-  layer_add_child(window_layer, &text_layer->layer);
-  layer_set_hidden(&text_layer->layer, true);
-}
-
 // ---------------------------------------------------------------------------
 // Public API
 // ---------------------------------------------------------------------------
@@ -202,7 +194,7 @@ void date_selection_window_init(DateSelectionWindowData *window, const char *lab
   // Label setup
   const GFont header_font = system_theme_get_font_for_default_size(TextStyleFont_Header);
   TextLayer *label_layer = &window->label_text_layer;
-  prv_text_layer_init(&w->layer, label_layer, header_font);
+  date_time_selection_text_layer_init(&w->layer, label_layer, header_font);
   if (label) {
     const int lines = 1;
     const int line_height = fonts_get_font_height(header_font);

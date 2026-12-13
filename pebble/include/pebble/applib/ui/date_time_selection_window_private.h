@@ -5,6 +5,9 @@
 
 #include <stdint.h>
 
+#include <pebble/applib/ui/layer.h>
+#include <pebble/applib/ui/text_layer.h>
+
 typedef struct {
   uint8_t hour;
   uint8_t minute;
@@ -37,3 +40,5 @@ int date_time_selection_step_year(int year, int delta);
 char *date_time_selection_get_text(TimeData *data, TimeInputIndex index, char *buf);
 
 void date_time_handle_time_change(TimeData *data, TimeInputIndex index, int delta);
+
+void date_time_selection_text_layer_init(Layer *window_layer, TextLayer *text_layer, GFont font);

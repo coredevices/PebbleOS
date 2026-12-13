@@ -83,3 +83,12 @@ void date_time_handle_time_change(TimeData *data, TimeInputIndex index, int delt
       break;
   }
 }
+
+void date_time_selection_text_layer_init(Layer *window_layer, TextLayer *text_layer,
+                                         const GFont font) {
+  text_layer_init_with_parameters(text_layer, &GRectZero, nullptr, font, GColorBlack, GColorClear,
+                                  GTextAlignmentCenter, GTextOverflowModeTrailingEllipsis);
+  text_layer_set_text_color_follows_theme(text_layer);
+  layer_add_child(window_layer, &text_layer->layer);
+  layer_set_hidden(&text_layer->layer, true);
+}

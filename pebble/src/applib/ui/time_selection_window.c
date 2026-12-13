@@ -212,14 +212,6 @@ void time_selection_window_configure(TimeSelectionWindowData *time_selection_win
   prv_update_layer_placement(time_selection_window);
 }
 
-static void prv_text_layer_init(Layer *window_layer, TextLayer *text_layer, const GFont font) {
-  text_layer_init_with_parameters(text_layer, &GRectZero, nullptr, font, GColorBlack, GColorClear,
-                                  GTextAlignmentCenter, GTextOverflowModeTrailingEllipsis);
-  text_layer_set_text_color_follows_theme(text_layer);
-  layer_add_child(window_layer, &text_layer->layer);
-  layer_set_hidden(&text_layer->layer, true);
-}
-
 void time_selection_window_init(TimeSelectionWindowData *time_selection_window,
                                 const TimeSelectionWindowConfig *config) {
   *time_selection_window = (TimeSelectionWindowData){};
@@ -256,17 +248,17 @@ void time_selection_window_init(TimeSelectionWindowData *time_selection_window,
   const GFont header_font = system_theme_get_font_for_default_size(TextStyleFont_Header);
 
   TextLayer *label_text_layer = &time_selection_window->label_text_layer;
-  prv_text_layer_init(&window->layer, label_text_layer, header_font);
+  date_time_selection_text_layer_init(&window->layer, label_text_layer, header_font);
   layer_set_hidden(&label_text_layer->layer, false);
 
   // Range setup
   TextLayer *range_text_layer = &time_selection_window->range_text_layer;
-  prv_text_layer_init(&window->layer, range_text_layer, header_font);
+  date_time_selection_text_layer_init(&window->layer, range_text_layer, header_font);
 
   // Range subtitle setup
   TextLayer *range_subtitle_text_layer = &time_selection_window->range_subtitle_text_layer;
-  prv_text_layer_init(&window->layer, range_subtitle_text_layer,
-                      fonts_get_system_font(size_config->subtitle_font_key));
+  date_time_selection_text_layer_init(&window->layer, range_subtitle_text_layer,
+                                      fonts_get_system_font(size_config->subtitle_font_key));
 
   // Status setup
   status_bar_layer_init(&time_selection_window->status_layer);
