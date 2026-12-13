@@ -16,7 +16,6 @@ set(sources
   item.c
   layout_layer.c
   layout_node.c
-  metricgroup.c
   notification_layout.c
   peek.c
   reminders.c

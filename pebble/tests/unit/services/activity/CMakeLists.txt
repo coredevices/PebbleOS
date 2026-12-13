@@ -34,7 +34,6 @@ pebble_unit_test(test_activity_insights
     pebble/src/services/activity/activity_insights.c
     pebble/src/services/activity/insights_settings.c
     pebble/src/services/timeline/attribute.c
-    pebble/src/services/timeline/metricgroup.c
     pebble/tests/unit/support/fakes/fake_clock.c
     pebble/tests/unit/support/fakes/fake_settings.c
     pebble/tests/unit/support/fakes/fake_kernel_services_notifications.c
