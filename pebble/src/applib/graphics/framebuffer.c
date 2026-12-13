@@ -6,6 +6,8 @@
 //! Bitdepth dependant routines can be found in the 1_bit & 8_bit folders in their
 //! respective framebuffer.c files.
 
+#include <string.h>
+
 #include <pbl/kernel/assert.h>
 
 #include <pebble/applib/graphics/framebuffer.h>
@@ -16,6 +18,26 @@ void framebuffer_init(FrameBuffer *fb, const GSize *size) {
   framebuffer_reset_dirty(fb);
   // make sure the size is not bigger than the actual buffer size
   PBL_ASSERTN(framebuffer_get_size_bytes(fb) <= FRAMEBUFFER_SIZE_BYTES);
+}
+
+void framebuffer_clear(FrameBuffer *f) {
+  PBL_ASSERTN(!gsize_equal(&f->size, &GSizeZero));
+  memset(f->buffer, 0xff, framebuffer_get_size_bytes(f));
+  framebuffer_dirty_all(f);
+}
+
+void framebuffer_mark_dirty_rect(FrameBuffer *f, GRect rect) {
+  PBL_ASSERTN(!gsize_equal(&f->size, &GSizeZero));
+  if (!f->is_dirty) {
+    f->dirty_rect = rect;
+  } else {
+    f->dirty_rect = grect_union(&f->dirty_rect, &rect);
+  }
+
+  const GRect clip_rect = (GRect){GPointZero, f->size};
+  grect_clip(&f->dirty_rect, &clip_rect);
+
+  f->is_dirty = true;
 }
 
 GBitmap framebuffer_get_as_bitmap(FrameBuffer *fb, const GSize *size) {
