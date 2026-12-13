@@ -694,6 +694,7 @@ static int find_free_page(uint16_t *free_page, bool use_gc_allocator, bool use_p
   // if we could not find a free page in the sector we were previously using
   // we need to scan through the erase regions and either perform some garbage
   // collection or find an erased page in another erase region
+  int gc_err = 0;
   if (next_page == INVALID_PAGE) {
     int num_erase_regions = s_pfs_page_count / PFS_PAGES_PER_ERASE_SECTOR;
     uint16_t start_region = start_pg / PFS_PAGES_PER_ERASE_SECTOR;
@@ -713,7 +714,13 @@ static int find_free_page(uint16_t *free_page, bool use_gc_allocator, bool use_p
       } else if (PBL_POPCOUNT(sectors_active) < PFS_PAGES_PER_ERASE_SECTOR) {
         // we can erase this region and have at least 1 free page after
         uint16_t sector_start_pg = curr_region * PFS_PAGES_PER_ERASE_SECTOR;
-        garbage_collect_sector(&next_page, sector_start_pg, sectors_active);
+        int ret = garbage_collect_sector(&next_page, sector_start_pg, sectors_active);
+        if (ret < 0) {
+          if (gc_err == 0) {
+            gc_err = ret;
+          }
+          continue;
+        }
         if (collected != nullptr) {
           *collected = true;
         }
@@ -731,7 +738,7 @@ static int find_free_page(uint16_t *free_page, bool use_gc_allocator, bool use_p
     return 0;
   }
 
-  return -ENOSPC;
+  return (gc_err != 0) ? gc_err : -ENOSPC;
 }
 
 //! Note: expects that the caller does _not_ hold the pfs mutex
@@ -752,8 +759,11 @@ static void pfs_prepare_for_file_creation(uint32_t file_size, uint32_t max_elaps
   while ((pages_to_find > 0) && (free_page != INVALID_PAGE)) {
     bool collected;
     pbl_mutex_lock(&s_pfs_mutex, PBL_FOREVER);
-    find_free_page(&free_page, false, false, &collected);
+    int ret = find_free_page(&free_page, false, false, &collected);
     pbl_mutex_unlock(&s_pfs_mutex);
+    if (ret < 0) {
+      break;
+    }
     // Garbage collection erases a sector, which takes a while, so let other
     // tasks run after one. Pages that are already erased are found quickly.
     if (collected) {
@@ -1835,7 +1845,6 @@ static int pfs_open_gc_file(uint32_t space_needed, bool create) {
   int res =
       file_found_or_added_to_pfs(fd, GC_FILE_NAME, file->op_flags, FILE_TYPE_STATIC, space_needed);
 
-  PBL_ASSERTN(!create || res >= 0); // we are toast if we cannot create the file
   return (res >= 0) ? fd : res;
 }
 
@@ -1939,6 +1948,11 @@ static int prv_copy_sector_to_gc_file(uint16_t *free_page, uint16_t sector_start
   PBL_ASSERTN(num_entries < PFS_PAGES_PER_ERASE_SECTOR);
 
   int fd = pfs_open_gc_file(space_needed, true);
+  if (fd < 0) {
+    PBL_LOG_ERR("Failed to create the GC file: %d", fd);
+    return fd;
+  }
+
   GCData gcdata = {
     .version = 0, // Version 0 for now, bump if we change
     .flags = 0xff,
@@ -1970,6 +1984,9 @@ static PBL_NOINLINE int garbage_collect_sector(uint16_t *free_page, uint16_t sec
   }
 
   int fd = prv_copy_sector_to_gc_file(free_page, sector_start_page, sectors_active);
+  if (fd < 0) {
+    return fd;
+  }
 
   recover_region_from_file(fd);
 
