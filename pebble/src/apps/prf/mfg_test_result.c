@@ -7,6 +7,9 @@
 
 #include <pbl/board/partitions.h>
 
+#include <pebble/applib/ui/app_window_stack.h>
+#include <pebble/applib/ui/dialogs/confirmation_dialog.h>
+
 #ifdef CONFIG_MFG_RESULTS
 #include <pbl/drivers/flash.h>
 #include <pbl/kernel/compiler.h>
@@ -18,6 +21,7 @@
 static MfgTestResult s_results[NUM_MODES][MfgTestIdCount];
 static bool s_result_reported;
 static uint8_t s_mode_index;
+static MfgTestId s_confirm_test;
 
 #ifdef CONFIG_MFG_RESULTS
 // Append-only log of results in the MFG_RESULTS subsector. Each report writes
@@ -144,4 +148,31 @@ void mfg_test_result_reset(void) {
   s_record_count = 0;
   s_loaded = true;
 #endif
+}
+
+static void prv_confirm_clicked(ClickRecognizerRef recognizer, void *context) {
+  confirmation_dialog_pop((ConfirmationDialog *)context);
+
+  bool passed = (click_recognizer_get_button_id(recognizer) == BUTTON_ID_UP);
+  mfg_test_result_report(s_confirm_test, passed, 0);
+  app_window_stack_pop(false);
+}
+
+static void prv_confirm_click_config(void *context) {
+  window_single_click_subscribe(BUTTON_ID_UP, prv_confirm_clicked);
+  window_single_click_subscribe(BUTTON_ID_DOWN, prv_confirm_clicked);
+  window_single_click_subscribe(BUTTON_ID_BACK, prv_confirm_clicked);
+}
+
+void mfg_test_result_confirm_push(MfgTestId test, const char *title, const char *text) {
+  s_confirm_test = test;
+
+  ConfirmationDialog *confirmation_dialog = confirmation_dialog_create(title);
+  dialog_set_text(confirmation_dialog_get_dialog(confirmation_dialog), text);
+  confirmation_dialog_set_click_config_provider(confirmation_dialog, prv_confirm_click_config);
+
+  ActionBarLayer *action_bar = confirmation_dialog_get_action_bar(confirmation_dialog);
+  action_bar_layer_set_context(action_bar, confirmation_dialog);
+
+  app_confirmation_dialog_push(confirmation_dialog);
 }

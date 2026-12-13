@@ -64,3 +64,7 @@ bool mfg_test_result_was_reported(void);
 //! Clear all stored results. In manufacturing firmware this also erases the
 //! MFG_RESULTS flash region.
 void mfg_test_result_reset(void);
+
+//! Push a dialog asking the operator whether the test passed, report the answer
+//! and pop the test window.
+void mfg_test_result_confirm_push(MfgTestId test, const char *title, const char *text);

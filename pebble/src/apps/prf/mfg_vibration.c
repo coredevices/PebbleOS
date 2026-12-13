@@ -11,7 +11,6 @@
 #include <pebble/applib/app_malloc.h>
 #include <pebble/applib/tick_timer_service.h>
 #include <pebble/applib/ui/app_window_stack.h>
-#include <pebble/applib/ui/dialogs/confirmation_dialog.h>
 #include <pebble/applib/ui/text_layer.h>
 #include <pebble/applib/ui/vibes.h>
 #include <pebble/applib/ui/window.h>
@@ -41,35 +40,6 @@ typedef struct {
   int cali_attempts;
   VibeTestState state;
 } AppData;
-
-static void prv_result_confirmed(ClickRecognizerRef recognizer, void *context) {
-  ConfirmationDialog *confirmation_dialog = (ConfirmationDialog *)context;
-  confirmation_dialog_pop(confirmation_dialog);
-
-  bool passed = (click_recognizer_get_button_id(recognizer) == BUTTON_ID_UP);
-  mfg_test_result_report(MfgTestId_Vibration, passed, 0);
-  app_window_stack_pop(false);
-}
-
-static void prv_result_click_config(void *context) {
-  window_single_click_subscribe(BUTTON_ID_UP, prv_result_confirmed);
-  window_single_click_subscribe(BUTTON_ID_DOWN, prv_result_confirmed);
-  window_single_click_subscribe(BUTTON_ID_BACK, prv_result_confirmed);
-}
-
-static void prv_show_result_dialog(void) {
-  ConfirmationDialog *confirmation_dialog = confirmation_dialog_create("Vibration Result");
-  Dialog *dialog = confirmation_dialog_get_dialog(confirmation_dialog);
-
-  dialog_set_text(dialog, "Vibration OK?");
-
-  confirmation_dialog_set_click_config_provider(confirmation_dialog, prv_result_click_config);
-
-  ActionBarLayer *action_bar = confirmation_dialog_get_action_bar(confirmation_dialog);
-  action_bar_layer_set_context(action_bar, confirmation_dialog);
-
-  app_confirmation_dialog_push(confirmation_dialog);
-}
 
 static void prv_handle_second_tick(struct pbl_tm *tick_time, TimeUnits units_changed) {
   AppData *data = app_state_get_user_data();
@@ -107,7 +77,7 @@ static void prv_handle_second_tick(struct pbl_tm *tick_time, TimeUnits units_cha
     data->vibe_count++;
     if (data->vibe_count >= VIBE_COUNT) {
       tick_timer_service_unsubscribe();
-      prv_show_result_dialog();
+      mfg_test_result_confirm_push(MfgTestId_Vibration, "Vibration Result", "Vibration OK?");
     }
   } else if (data->state == STATE_ERROR) {
     data->wait++;

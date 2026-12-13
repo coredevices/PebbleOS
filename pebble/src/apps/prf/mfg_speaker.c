@@ -9,7 +9,6 @@
 #include <pebble/applib/app.h>
 #include <pebble/applib/app_malloc.h>
 #include <pebble/applib/ui/app_window_stack.h>
-#include <pebble/applib/ui/dialogs/confirmation_dialog.h>
 #include <pebble/applib/ui/text_layer.h>
 #include <pebble/applib/ui/window.h>
 #include <pebble/process_management/pebble_process_md.h>
@@ -37,38 +36,9 @@ static void prv_play_audio(void) {
   (void)mfg_audio_playback_start(CONFIG_MFG_SPEAKER_GAIN_MDB, prv_audio_fill);
 }
 
-static void prv_result_confirmed(ClickRecognizerRef recognizer, void *context) {
-  ConfirmationDialog *confirmation_dialog = (ConfirmationDialog *)context;
-  confirmation_dialog_pop(confirmation_dialog);
-
-  bool passed = (click_recognizer_get_button_id(recognizer) == BUTTON_ID_UP);
-  mfg_test_result_report(MfgTestId_Speaker, passed, 0);
-  app_window_stack_pop(false);
-}
-
-static void prv_result_click_config(void *context) {
-  window_single_click_subscribe(BUTTON_ID_UP, prv_result_confirmed);
-  window_single_click_subscribe(BUTTON_ID_DOWN, prv_result_confirmed);
-  window_single_click_subscribe(BUTTON_ID_BACK, prv_result_confirmed);
-}
-
-static void prv_show_result_dialog(void) {
-  ConfirmationDialog *confirmation_dialog = confirmation_dialog_create("Speaker Result");
-  Dialog *dialog = confirmation_dialog_get_dialog(confirmation_dialog);
-
-  dialog_set_text(dialog, "Speaker OK?");
-
-  confirmation_dialog_set_click_config_provider(confirmation_dialog, prv_result_click_config);
-
-  ActionBarLayer *action_bar = confirmation_dialog_get_action_bar(confirmation_dialog);
-  action_bar_layer_set_context(action_bar, confirmation_dialog);
-
-  app_confirmation_dialog_push(confirmation_dialog);
-}
-
 static void prv_timer_callback(void *cb_data) {
   mfg_audio_playback_stop();
-  prv_show_result_dialog();
+  mfg_test_result_confirm_push(MfgTestId_Speaker, "Speaker Result", "Speaker OK?");
 }
 
 static void prv_handle_init(void) {

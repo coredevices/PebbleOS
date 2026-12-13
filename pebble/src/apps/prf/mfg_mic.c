@@ -12,7 +12,6 @@
 #include <pebble/applib/app.h>
 #include <pebble/applib/app_malloc.h>
 #include <pebble/applib/ui/app_window_stack.h>
-#include <pebble/applib/ui/dialogs/confirmation_dialog.h>
 #include <pebble/applib/ui/text_layer.h>
 #include <pebble/applib/ui/window.h>
 #include <pebble/applib/ui/window_private.h>
@@ -125,35 +124,6 @@ static void prv_config_provider(void *data) {
   window_single_click_subscribe(BUTTON_ID_SELECT, prv_select_click_handler);
 }
 
-static void prv_result_confirmed(ClickRecognizerRef recognizer, void *context) {
-  ConfirmationDialog *confirmation_dialog = (ConfirmationDialog *)context;
-  confirmation_dialog_pop(confirmation_dialog);
-
-  bool passed = (click_recognizer_get_button_id(recognizer) == BUTTON_ID_UP);
-  mfg_test_result_report(MfgTestId_Mic, passed, 0);
-  app_window_stack_pop(false);
-}
-
-static void prv_result_click_config(void *context) {
-  window_single_click_subscribe(BUTTON_ID_UP, prv_result_confirmed);
-  window_single_click_subscribe(BUTTON_ID_DOWN, prv_result_confirmed);
-  window_single_click_subscribe(BUTTON_ID_BACK, prv_result_confirmed);
-}
-
-static void prv_show_result_dialog(void) {
-  ConfirmationDialog *confirmation_dialog = confirmation_dialog_create("Microphone Result");
-  Dialog *dialog = confirmation_dialog_get_dialog(confirmation_dialog);
-
-  dialog_set_text(dialog, "Microphone OK?");
-
-  confirmation_dialog_set_click_config_provider(confirmation_dialog, prv_result_click_config);
-
-  ActionBarLayer *action_bar = confirmation_dialog_get_action_bar(confirmation_dialog);
-  action_bar_layer_set_context(action_bar, confirmation_dialog);
-
-  app_confirmation_dialog_push(confirmation_dialog);
-}
-
 static void prv_timer_callback(void *cb_data) {
   AppData *data = app_state_get_user_data();
 
@@ -161,7 +131,7 @@ static void prv_timer_callback(void *cb_data) {
 
   if (data->show_result_pending) {
     data->show_result_pending = false;
-    prv_show_result_dialog();
+    mfg_test_result_confirm_push(MfgTestId_Mic, "Microphone Result", "Microphone OK?");
     return;
   }
 
