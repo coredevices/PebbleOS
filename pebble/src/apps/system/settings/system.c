@@ -254,14 +254,6 @@ static void prv_information_draw_row_callback(GContext *ctx, const Layer *cell_l
   menu_cell_basic_draw(ctx, cell_layer, title, info->subtitle_text[cell_index->row], nullptr);
 }
 
-int16_t prv_information_get_cell_height_callback(MenuLayer *menu_layer, MenuIndex *cell_index,
-                                                 void *context) {
-  return PBL_IF_RECT_ELSE(menu_cell_basic_cell_height(),
-                          (menu_layer_is_index_selected(menu_layer, cell_index)
-                               ? MENU_CELL_ROUND_FOCUSED_SHORT_CELL_HEIGHT
-                               : MENU_CELL_ROUND_UNFOCUSED_TALL_CELL_HEIGHT));
-}
-
 static uint16_t prv_information_get_num_rows_callback(MenuLayer *menu_layer, uint16_t section_index,
                                                       void *context) {
   return SystemInformationItem_Count;
@@ -284,7 +276,7 @@ static void prv_information_window_load(Window *window) {
   menu_layer_set_callbacks(menu_layer, data,
                            &(MenuLayerCallbacks){
                              .get_num_rows = prv_information_get_num_rows_callback,
-                             .get_cell_height = prv_information_get_cell_height_callback,
+                             .get_cell_height = settings_window_get_cell_height,
                              .draw_row = prv_information_draw_row_callback,
                            });
   menu_layer_set_click_config_onto_window(menu_layer, &data->window);
@@ -622,14 +614,6 @@ static void prv_debugging_draw_row_callback(GContext *ctx, const Layer *cell_lay
   menu_cell_basic_draw(ctx, cell_layer, title, subtitle_text, nullptr);
 }
 
-int16_t prv_debugging_get_cell_height_callback(MenuLayer *menu_layer, MenuIndex *cell_index,
-                                               void *context) {
-  return PBL_IF_RECT_ELSE(menu_cell_basic_cell_height(),
-                          (menu_layer_is_index_selected(menu_layer, cell_index)
-                               ? MENU_CELL_ROUND_FOCUSED_SHORT_CELL_HEIGHT
-                               : MENU_CELL_ROUND_UNFOCUSED_TALL_CELL_HEIGHT));
-}
-
 static uint16_t prv_debugging_get_num_rows_callback(MenuLayer *menu_layer, uint16_t section_index,
                                                     void *context) {
   return DebuggingItem_Count;
@@ -708,7 +692,7 @@ static void prv_debugging_window_load(Window *window) {
   menu_layer_set_callbacks(menu_layer, data,
                            &(MenuLayerCallbacks){
                              .get_num_rows = prv_debugging_get_num_rows_callback,
-                             .get_cell_height = prv_debugging_get_cell_height_callback,
+                             .get_cell_height = settings_window_get_cell_height,
                              .draw_row = prv_debugging_draw_row_callback,
                              .select_click = prv_debugging_select_callback,
                            });
@@ -779,14 +763,6 @@ static void prv_debugging_interstitial_trigger(SettingsSystemData *context) {
 
 // Certification Window
 ///////////////////////
-
-int16_t prv_certification_get_cell_height_callback(MenuLayer *menu_layer, MenuIndex *cell_index,
-                                                   void *context) {
-  return PBL_IF_RECT_ELSE(menu_cell_basic_cell_height(),
-                          (menu_layer_is_index_selected(menu_layer, cell_index)
-                               ? MENU_CELL_ROUND_FOCUSED_SHORT_CELL_HEIGHT
-                               : MENU_CELL_ROUND_UNFOCUSED_TALL_CELL_HEIGHT));
-}
 
 static void prv_draw_mark_with_inversion(GContext *ctx, GBitmap *mark, const GRect *box,
                                          bool inverted) {
@@ -1225,7 +1201,7 @@ static void prv_certification_window_load(Window *window) {
   menu_layer_set_callbacks(menu_layer, data,
                            &(MenuLayerCallbacks){
                              .get_num_rows = prv_certification_get_num_rows_callback,
-                             .get_cell_height = prv_certification_get_cell_height_callback,
+                             .get_cell_height = settings_window_get_cell_height,
                              .draw_row = prv_certification_draw_row_callback,
                              .select_click = prv_certification_select_callback,
                            });

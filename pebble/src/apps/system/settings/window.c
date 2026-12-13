@@ -145,6 +145,14 @@ static uint16_t prv_get_num_rows_callback(MenuLayer *menu_layer, uint16_t sectio
   return callbacks->num_rows ? callbacks->num_rows(callbacks) : (uint16_t)0;
 }
 
+int16_t settings_window_get_cell_height(MenuLayer *menu_layer, MenuIndex *cell_index,
+                                        void *context) {
+  return PBL_IF_RECT_ELSE(menu_cell_basic_cell_height(),
+                          (menu_layer_is_index_selected(menu_layer, cell_index)
+                               ? MENU_CELL_ROUND_FOCUSED_SHORT_CELL_HEIGHT
+                               : MENU_CELL_ROUND_UNFOCUSED_TALL_CELL_HEIGHT));
+}
+
 static int16_t prv_get_cell_height_callback(MenuLayer *menu_layer, MenuIndex *cell_index,
                                             void *context) {
   PBL_ASSERTN(cell_index->section < SettingsMenuItem_Count);
@@ -153,11 +161,8 @@ static int16_t prv_get_cell_height_callback(MenuLayer *menu_layer, MenuIndex *ce
   const uint16_t row = cell_index->row;
   SettingsCallbacks *callbacks = prv_get_current_callbacks(data);
   const bool is_selected = menu_layer_is_index_selected(menu_layer, cell_index);
-  return (callbacks->row_height)
-             ? callbacks->row_height(callbacks, row, is_selected)
-             : PBL_IF_RECT_ELSE(menu_cell_basic_cell_height(),
-                                (is_selected ? MENU_CELL_ROUND_FOCUSED_SHORT_CELL_HEIGHT
-                                             : MENU_CELL_ROUND_UNFOCUSED_TALL_CELL_HEIGHT));
+  return (callbacks->row_height) ? callbacks->row_height(callbacks, row, is_selected)
+                                 : settings_window_get_cell_height(menu_layer, cell_index, context);
 }
 
 // Settings Window:

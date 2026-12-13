@@ -3,6 +3,7 @@
 
 #pragma once
 
+#include <pebble/applib/ui/menu_layer.h>
 #include <pebble/applib/ui/window.h>
 #include <pebble/apps/system/settings/menu.h>
 
@@ -19,3 +20,6 @@ Window *settings_window_create_with_title(SettingsMenuItem category, const char 
                                           SettingsCallbacks *callbacks);
 
 void settings_window_destroy(Window *window);
+
+int16_t settings_window_get_cell_height(MenuLayer *menu_layer, MenuIndex *cell_index,
+                                        void *context);
