@@ -2,6 +2,7 @@
 /* SPDX-License-Identifier: Apache-2.0 */
 
 #include <pbl/kernel/assert.h>
+#include <pbl/logging/logging.h>
 #include <pbl/util/testing.h>
 #include <pbl/util/trig.h>
 
@@ -226,7 +227,7 @@ void graphics_draw_rotated_bitmap(GContext *ctx, GBitmap *src, GPoint src_ic, in
       background = GColorWhite;
       break;
     default:
-      PBL_ASSERT(0, "unknown compositing mode %d", compositing_mode);
+      PBL_LOG_WRN("Unknown compositing mode %d", compositing_mode);
       return;
   }
 #endif
