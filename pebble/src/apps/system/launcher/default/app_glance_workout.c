@@ -71,24 +71,6 @@ static void prv_destructor(LauncherAppGlanceStructured *structured_glance) {
   app_free(workout_glance);
 }
 
-static bool prv_set_glance_icon(LauncherAppGlanceWorkout *workout_glance,
-                                uint32_t new_icon_resource_id) {
-  if (workout_glance->icon_resource_id == new_icon_resource_id) {
-    // Nothing to do, bail out
-    return false;
-  }
-
-  // Destroy the existing icon
-  kino_reel_destroy(workout_glance->icon);
-
-  // Set the new icon and record its resource ID
-  workout_glance->icon = kino_reel_create_with_resource(new_icon_resource_id);
-  PBL_ASSERTN(workout_glance->icon);
-  workout_glance->icon_resource_id = new_icon_resource_id;
-
-  return true;
-}
-
 static uint32_t prv_get_workout_icon_resource_id_for_type(ActivitySessionType type) {
   switch (type) {
     case ActivitySessionType_Open:
@@ -136,7 +118,8 @@ static void prv_timer_callback(void *data) {
     bool glance_changed = false;
 
     // Set the icon back to default if it isn't already
-    if (prv_set_glance_icon(workout_glance, RESOURCE_ID_ACTIVITY_TINY)) {
+    if (launcher_app_glance_structured_update_icon(
+            &workout_glance->icon, &workout_glance->icon_resource_id, RESOURCE_ID_ACTIVITY_TINY)) {
       glance_changed = true;
     }
 
@@ -156,7 +139,9 @@ static void prv_timer_callback(void *data) {
   }
 
   // Set icon for the ongoing workout type
-  prv_set_glance_icon(workout_glance, prv_get_workout_icon_resource_id_for_type(workout_type));
+  launcher_app_glance_structured_update_icon(
+      &workout_glance->icon, &workout_glance->icon_resource_id,
+      prv_get_workout_icon_resource_id_for_type(workout_type));
 
   // Zero out the glance's subtitle buffer
   memset(workout_glance->subtitle, 0, sizeof(workout_glance->subtitle));

@@ -271,22 +271,6 @@ static void prv_destructor(LauncherAppGlanceStructured *structured_glance) {
   app_free(settings_glance);
 }
 
-static void prv_set_glance_icon(LauncherAppGlanceSettings *settings_glance,
-                                uint32_t new_icon_resource_id) {
-  if (settings_glance->icon_resource_id == new_icon_resource_id) {
-    // Nothing to do, bail out
-    return;
-  }
-
-  // Destroy the existing icon
-  kino_reel_destroy(settings_glance->icon);
-
-  // Set the new icon and record its resource ID
-  settings_glance->icon = kino_reel_create_with_resource(new_icon_resource_id);
-  PBL_ASSERTN(settings_glance->icon);
-  settings_glance->icon_resource_id = new_icon_resource_id;
-}
-
 static bool prv_mute_notifications_allow_calls_only(void) {
   return (alerts_get_mask() == AlertMaskPhoneCalls);
 }
@@ -317,7 +301,8 @@ static void prv_refresh_glance_content(LauncherAppGlanceSettings *settings_glanc
   // Update the icon
   const uint32_t new_icon_resource_id =
       prv_get_resource_id_for_connectivity_status(settings_glance);
-  prv_set_glance_icon(settings_glance, new_icon_resource_id);
+  launcher_app_glance_structured_update_icon(
+      &settings_glance->icon, &settings_glance->icon_resource_id, new_icon_resource_id);
 }
 
 static bool prv_is_pebble_app_connected(void) {

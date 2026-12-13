@@ -71,22 +71,6 @@ static void prv_destructor(LauncherAppGlanceStructured *structured_glance) {
   app_free(alarms_glance);
 }
 
-static void prv_set_glance_icon(LauncherAppGlanceAlarms *alarms_glance,
-                                uint32_t new_icon_resource_id) {
-  if (alarms_glance->icon_resource_id == new_icon_resource_id) {
-    // Nothing to do, bail out
-    return;
-  }
-
-  // Destroy the existing icon
-  kino_reel_destroy(alarms_glance->icon);
-
-  // Set the new icon and record its resource ID
-  alarms_glance->icon = kino_reel_create_with_resource(new_icon_resource_id);
-  PBL_ASSERTN(alarms_glance->icon);
-  alarms_glance->icon_resource_id = new_icon_resource_id;
-}
-
 //! If alarm is for today, alarm text should look like "5:43 PM" (12 hr) or "17:43" (24 hr)
 //! If alarm is not for today, text should look like "Fri, 11:30 PM" (12 hr) or "Fri, 23:30" (24 hr)
 //! If no alarms are set, the alarm text should be the empty string ""
@@ -131,7 +115,8 @@ static void prv_update_glance_for_next_alarm(LauncherAppGlanceAlarms *alarms_gla
   }
 
   // Update the icon
-  prv_set_glance_icon(alarms_glance, new_icon_resource_id);
+  launcher_app_glance_structured_update_icon(&alarms_glance->icon, &alarms_glance->icon_resource_id,
+                                             new_icon_resource_id);
 }
 
 static void prv_alarm_clock_event_handler([[maybe_unused]] PebbleEvent *event, void *context) {

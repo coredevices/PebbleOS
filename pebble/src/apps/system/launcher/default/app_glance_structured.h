@@ -126,6 +126,10 @@ void launcher_app_glance_structured_draw_icon(LauncherAppGlanceStructured *struc
 GTextNode *launcher_app_glance_structured_create_subtitle_text_node(
     LauncherAppGlanceStructured *structured_glance, GTextNodeTextDynamicUpdate update);
 
+//! Replaces an icon and its resource ID unless it already is that resource; true if it changed.
+bool launcher_app_glance_structured_update_icon(KinoReel **icon, uint32_t *icon_resource_id,
+                                                uint32_t new_icon_resource_id);
+
 //! Notify the structured launcher app glance's service that its content has changed.
 //! @param structured_glance The structured glance that has changed
 void launcher_app_glance_structured_notify_service_glance_changed(

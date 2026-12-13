@@ -556,6 +556,20 @@ void *launcher_app_glance_structured_get_data(LauncherAppGlanceStructured *struc
   return PBL_NULL_SAFE_FIELD_ACCESS(structured_glance, data, nullptr);
 }
 
+bool launcher_app_glance_structured_update_icon(KinoReel **icon, uint32_t *icon_resource_id,
+                                                uint32_t new_icon_resource_id) {
+  if (*icon_resource_id == new_icon_resource_id) {
+    return false;
+  }
+
+  kino_reel_destroy(*icon);
+  *icon = kino_reel_create_with_resource(new_icon_resource_id);
+  PBL_ASSERTN(*icon);
+  *icon_resource_id = new_icon_resource_id;
+
+  return true;
+}
+
 void launcher_app_glance_structured_notify_service_glance_changed(
     LauncherAppGlanceStructured *structured_glance) {
   if (!structured_glance) {
