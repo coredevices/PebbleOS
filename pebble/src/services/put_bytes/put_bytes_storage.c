@@ -54,8 +54,8 @@ int pb_storage_append(PutBytesStorage *storage, const uint8_t *buffer, uint32_t 
   return 0;
 }
 
-uint32_t pb_storage_calculate_crc(PutBytesStorage *storage, PutBytesCrcType crc_type) {
-  return storage->impl->calculate_crc(storage, crc_type);
+int pb_storage_calculate_crc(PutBytesStorage *storage, PutBytesCrcType crc_type, uint32_t *crc) {
+  return storage->impl->calculate_crc(storage, crc_type, crc);
 }
 
 bool pb_storage_init(PutBytesStorage *storage, PutBytesObjectType object_type, uint32_t total_size,

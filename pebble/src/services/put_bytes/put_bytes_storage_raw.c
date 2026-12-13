@@ -151,16 +151,19 @@ int pb_storage_raw_write(PutBytesStorage *storage, uint32_t offset, const uint8_
   return pbl_flash_write(FLASH, flash_address, buffer, length);
 }
 
-uint32_t pb_storage_raw_calculate_crc(PutBytesStorage *storage, PutBytesCrcType crc_type) {
+int pb_storage_raw_calculate_crc(PutBytesStorage *storage, PutBytesCrcType crc_type,
+                                 uint32_t *crc) {
   const MemoryLayout *layout = storage->impl_data;
 
   const unsigned int start_address = layout->start_address + layout->start_offset;
   const unsigned int length = storage->current_offset - layout->start_offset;
   if (crc_type == PutBytesCrcType_Legacy) {
-    return pbl_flash_crc32_legacy(FLASH, start_address, length);
+    *crc = pbl_flash_crc32_legacy(FLASH, start_address, length);
+  } else {
+    *crc = pbl_flash_crc32(FLASH, start_address, length);
   }
 
-  return pbl_flash_crc32(FLASH, start_address, length);
+  return 0;
 }
 
 void pb_storage_raw_deinit(PutBytesStorage *storage, bool is_success) {
