@@ -41,10 +41,7 @@ static GPoint prv_gpoint_interpolate(int32_t delay, int32_t normalized, const GP
                                      const GPoint to) {
   normalized = PBL_CLAMP(normalized - delay, 0, ANIMATION_NORMALIZED_MAX);
   normalized = animation_timing_curve(normalized, AnimationCurveEaseInOut);
-  GPoint result;
-  result.x = interpolate_int16(normalized, from.x, to.x);
-  result.y = interpolate_int16(normalized, from.y, to.y);
-  return result;
+  return interpolate_gpoint(normalized, from, to);
 }
 
 //! Returns a new point halfway between two provided points

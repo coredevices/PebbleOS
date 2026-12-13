@@ -184,8 +184,7 @@ static const PathDefinition s_path_defs[4] = {
 // Creates a gpoint from a PathInterpDefinition and animation progress.
 static void prv_gpoint_interpolate(GPoint *result, int32_t normalized,
                                    const PathInterpDefinition *def) {
-  result->x = interpolate_int16(normalized, def->start.x, def->end.x);
-  result->y = interpolate_int16(normalized, def->start.y, def->end.y);
+  *result = interpolate_gpoint(normalized, def->start, def->end);
 }
 
 // piecewise interpolator between 0 and to for the first half of ANIMATION_NORMALIZED_MAX
