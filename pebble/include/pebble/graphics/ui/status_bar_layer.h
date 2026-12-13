@@ -17,8 +17,6 @@
 //! \brief Layer that serves as a configurable status bar.
 //!     @{
 
-//! The min width of the status bar
-#define STATUS_BAR_LAYER_MIN_WIDTH 35
 //! The distance from info_text to right edge of the status bar
 #define STATUS_BAR_LAYER_INFO_PADDING 7
 //! The vertical offset for the status bar layer

@@ -25,10 +25,10 @@
 
 #include <pebble/applib/app.h>
 #include <pebble/applib/app_malloc.h>
-#include <pebble/applib/ui/ui.h>
 #include <pebble/core/event_loop.h>
 #include <pebble/process_management/app_manager.h>
 #include <pebble/process_state/app_state/app_state.h>
+#include <pebble/ui/ui.h>
 
 typedef const PebbleProcessMd *(*MfgTestGetInfoFn)(void);
 

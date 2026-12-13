@@ -1,8 +1,6 @@
 /* SPDX-FileCopyrightText: 2024 Google LLC */
 /* SPDX-License-Identifier: Apache-2.0 */
 
-#include "menu_text_scroll.h"
-
 #include <pbl/kernel/assert.h>
 #include <pbl/kernel/compiler.h>
 #include <pbl/logging/logging.h>
@@ -11,7 +9,6 @@
 #include <pbl/util/testing.h>
 #include <pbl/util/trig.h>
 
-#include <pebble/applib/legacy2/ui/menu_layer_legacy2.h>
 #include <pebble/graphics/animation/timing.h>
 #include <pebble/graphics/app.h>
 #include <pebble/graphics/draw/alloc.h>
@@ -22,6 +19,7 @@
 #include <pebble/graphics/ui/input.h>
 #include <pebble/graphics/ui/menu_layer.h>
 #include <pebble/graphics/ui/menu_layer_private.h>
+#include <pebble/graphics/ui/menu_text_scroll.h>
 #include <pebble/graphics/ui/theme.h>
 #include <pebble/graphics/ui/window.h>
 #include <pebble/graphics/ui/window_manager.h>
@@ -85,7 +83,7 @@ static void prv_scrollbar_hide_timer_cb(void *data) {
 //! Shows the scrollbar overlay and (re)arms the timer that hides it again. Called only from the
 //! touch scrolling paths: button scrolling steps the selection and doesn't need the position cue.
 static void prv_scrollbar_kick(MenuLayer *menu_layer) {
-  if (menu_layer->scrollbar_hidden || graphics_app_is_legacy2()) {
+  if (menu_layer->scrollbar_hidden || graphics_app_uses_original_behaviour()) {
     return;
   }
   const int16_t frame_h = menu_layer->scroll_layer.layer.frame.size.h;
@@ -260,8 +258,8 @@ static void prv_menu_touch_settle(MenuLayer *menu_layer) {
 static void prv_menu_select_click_handler(ClickRecognizerRef recognizer, void *context) {
   MenuLayer *menu_layer = context;
   prv_menu_touch_settle(menu_layer);
-  // If the selection animation is running, complete it. Note that 2.x apps don't have a selection
-  // animation.
+  // If the selection animation is running, complete it. Note that apps of the original behaviour
+  // don't have a selection animation.
   if (menu_layer->animation.animation) {
     animation_set_elapsed(menu_layer->animation.animation,
                           animation_get_duration(menu_layer->animation.animation, true, true));
@@ -269,9 +267,9 @@ static void prv_menu_select_click_handler(ClickRecognizerRef recognizer, void *c
 
   // If we're in the middle of scrolling, finish scrolling immediately before handling the select
   // click. We do this to make a transition animation have a consistent position to animate from.
-  // Note that animation_set_elapsed isn't supported on 2.x animations. Just skip this step, as
-  // no 2.x transitions interact directly with menu layer state.
-  if (!graphics_app_is_legacy2() && menu_layer->scroll_layer.animation) {
+  // Note that animation_set_elapsed isn't supported by the original scheduler. Just skip this step,
+  // as no transitions of the original behaviour interact directly with menu layer state.
+  if (!graphics_app_uses_original_behaviour() && menu_layer->scroll_layer.animation) {
     Animation *scroll_layer_animation =
         property_animation_get_animation(menu_layer->scroll_layer.animation);
     animation_set_elapsed(scroll_layer_animation,
@@ -492,8 +490,8 @@ static inline int16_t prv_menu_layer_get_separator_height(MenuLayer *menu_layer,
   if (menu_layer->callbacks.get_separator_height) {
     return menu_layer->callbacks.get_separator_height(menu_layer, cell_index,
                                                       menu_layer->callback_context);
-  } else if (graphics_app_is_legacy2()) {
-    return MENU_CELL_LEGACY2_BASIC_SEPARATOR_HEIGHT;
+  } else if (graphics_app_uses_original_behaviour()) {
+    return MENU_CELL_ORIGINAL_BASIC_SEPARATOR_HEIGHT;
   } else {
     return MENU_CELL_BASIC_SEPARATOR_HEIGHT;
   }
@@ -560,7 +558,7 @@ static inline void prv_menu_layer_draw_separator(MenuLayer *menu_layer, Layer *c
 
 static void prv_prepare_row(GContext *ctx, MenuLayer *menu_layer, Layer *cell_layer,
                             bool highlight) {
-  if (!graphics_app_is_legacy2()) {
+  if (!graphics_app_uses_original_behaviour()) {
     GColor *colors = (highlight) ? menu_layer->highlight_colors : menu_layer->normal_colors;
     ctx->draw_state.fill_color = colors[MenuLayerColorBackground];
     ctx->draw_state.text_color = colors[MenuLayerColorForeground];
@@ -888,7 +886,7 @@ void menu_layer_update_proc(Layer *scroll_content_layer, GContext *ctx) {
   const int16_t content_top_y = -scroll_layer_get_content_offset(&menu_layer->scroll_layer).y;
   const int16_t content_bottom_y = content_top_y + frame_size.h;
 
-  if (!graphics_app_is_legacy2()) {
+  if (!graphics_app_uses_original_behaviour()) {
     prv_draw_background(menu_layer, ctx, &menu_layer->scroll_layer.layer, false);
   }
 
@@ -1262,7 +1260,7 @@ static void prv_menu_layer_update_selection_highlight(MenuLayer *menu_layer, boo
   if (change_ongoing_animation && animation_is_scheduled(scroll_animation)) {
     animation_unschedule(scroll_animation);
   }
-  if (change_ongoing_animation && animated && !graphics_app_is_legacy2()) {
+  if (change_ongoing_animation && animated && !graphics_app_uses_original_behaviour()) {
     prv_setup_selection_animation(menu_layer, up);
   } else {
     if (change_ongoing_animation) {
@@ -1803,7 +1801,7 @@ void menu_layer_set_scroll_vibe_on_blocked(MenuLayer *menu_layer, bool scroll_vi
 // ---------------------------------------------------------------------------------------------
 // Tier-1 touch navigation
 //
-// A MenuLayer registers itself as a Tier-1 touch widget in menu_layer_init() (never the legacy-2.x
+// A MenuLayer registers itself as a Tier-1 touch widget in menu_layer_init() (never the original
 // path, which falls back to the Tier-2 button bridge). The recognizers and gesture state are NOT
 // owned per-widget: the unified widget (tap, pan, swipe) set, owned by TouchNavState, drives
 // whichever migrated widget the finger lands on through a per-node apply vtable. A MenuLayer
@@ -1879,7 +1877,7 @@ static void prv_menu_update_overscroll_stretch(MenuLayer *menu_layer) {
   };
   bool stretched = false;
   if (!menu_layer->center_focused && !menu_layer->selection_animation_disabled &&
-      !graphics_app_is_legacy2()) {
+      !graphics_app_uses_original_behaviour()) {
     const int16_t frame_h = menu_layer->scroll_layer.layer.frame.size.h;
     const int16_t content_h = scroll_layer_get_content_size(&menu_layer->scroll_layer).h;
     const int16_t min_y = PBL_MIN((int16_t)(frame_h - content_h), (int16_t)0);
@@ -2713,8 +2711,8 @@ const TouchNavWidgetOps *menu_layer_touch_get_default_ops(void) {
 }
 
 static void prv_menu_touch_nav_register(MenuLayer *menu_layer) {
-  // The legacy-2.x MenuLayer path is not a Tier-1 widget; it falls back to the Tier-2 bridge.
-  if (graphics_app_is_legacy2()) {
+  // The original MenuLayer path is not a Tier-1 widget; it falls back to the Tier-2 bridge.
+  if (graphics_app_uses_original_behaviour()) {
     return;
   }
   TouchNavState *state = window_manager_get_touch_nav_state();
@@ -2742,7 +2740,7 @@ static void prv_menu_touch_nav_deregister(MenuLayer *menu_layer) {
   // resulting Cancelled dispatch finds no target and re-enters nothing.
   const bool was_target = menu_layer_touch_is_gesture_target(menu_layer);
   // Idempotent: removing a node that is not in the registry (double deinit, or a never-registered
-  // legacy-2.x menu) is a safe no-op.
+  // original menu) is a safe no-op.
   touch_nav_registry_remove(state, TouchNavWidgetType_Menu,
                             (TouchNavWidgetNode *)&menu_layer->touch_nav_node);
   if (was_target && state->manager) {
@@ -2750,3 +2748,19 @@ static void prv_menu_touch_nav_deregister(MenuLayer *menu_layer) {
   }
 }
 #endif // CONFIG_TOUCH
+
+void menu_layer_init_original(MenuLayer *menu_layer, const GRect *frame) {
+  *menu_layer = (MenuLayer){};
+
+  ScrollLayer *scroll_layer = &menu_layer->scroll_layer;
+  scroll_layer_init(scroll_layer, frame);
+  menu_layer_init_scroll_layer_callbacks(menu_layer);
+  scroll_layer_set_context(scroll_layer, menu_layer);
+
+  menu_layer_set_normal_colors(menu_layer, GColorWhite, GColorBlack);
+  menu_layer_set_highlight_colors(menu_layer, GColorBlack, GColorWhite);
+
+  InverterLayer *inverter = &menu_layer->inverter;
+  inverter_layer_init(inverter, &GRectZero);
+  scroll_layer_add_child(scroll_layer, &inverter->layer);
+}

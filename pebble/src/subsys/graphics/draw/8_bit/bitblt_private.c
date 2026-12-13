@@ -406,7 +406,7 @@ void bitblt_bitmap_into_bitmap_tiled(GBitmap *dest_bitmap, const GBitmap *src_bi
 
   GBitmapFormat src_fmt = gbitmap_get_format_raw(src_bitmap);
   // Don't use gbitmap_get_format on dest_bitmap since it's always of known origin.
-  // In the case of a Legacy2 app, we have a 1-bit src going into an 8-bit dest and do not
+  // For apps of the original behaviour, we have a 1-bit src going into an 8-bit dest and do not
   // want to override the destination's format
   GBitmapFormat dest_fmt = dest_bitmap->info.format;
 

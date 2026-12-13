@@ -8,13 +8,13 @@
 
 #include <pebble/applib/app.h>
 #include <pebble/applib/app_malloc.h>
-#include <pebble/ui/app_window_stack.h>
 #include <pebble/applib/app_timer.h>
 #include <pebble/applib/graphics/fonts.h>
 #include <pebble/graphics/ui/text_layer.h>
 #include <pebble/graphics/ui/window.h>
 #include <pebble/process_management/pebble_process_md.h>
 #include <pebble/process_state/app_state/app_state.h>
+#include <pebble/ui/app_window_stack.h>
 
 typedef struct {
   Window window;

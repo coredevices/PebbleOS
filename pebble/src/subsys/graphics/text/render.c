@@ -121,7 +121,7 @@ static bool prv_decode_next(ColorGlyphDecoder *d, uint8_t *value) {
 }
 
 // Kept out of line so its decode buffers aren't on render_glyph's frame while the glyph loads,
-// which legacy apps' 2 KiB stack can't afford
+// which the smallest stacks, of 2 KiB, can't afford
 static PBL_NOINLINE void prv_render_color_glyph(GContext *ctx, const GlyphData *glyph,
                                                 const GlyphLocation *location, const GRect *target,
                                                 const GRect *clipped) {

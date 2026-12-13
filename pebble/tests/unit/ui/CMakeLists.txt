@@ -56,7 +56,7 @@ pebble_unit_test(test_scroll_layer_touch
     pebble/src/subsys/graphics/ui/recognizer/manager.c
     pebble/src/subsys/graphics/ui/recognizer/pan.c
     pebble/src/subsys/graphics/ui/recognizer/swipe.c
-    pebble/src/applib/ui/recognizer/velocity.c
+    pebble/src/subsys/graphics/ui/recognizer/velocity.c
     pebble/src/subsys/graphics/ui/recognizer/tap.c
     pebble/src/subsys/graphics/ui/recognizer/touch_nav.c
     tests/unit/support/fakes/fake_rtc.c
@@ -94,6 +94,7 @@ pebble_unit_test(test_animation
     pebble/src/subsys/graphics/animation/interpolate.c
     pebble/src/subsys/graphics/animation/timing.c
     pebble/src/subsys/graphics/animation/property_animation.c
+    pebble/src/applib/legacy2/ui/animation_original.c
     pebble/src/applib/legacy2/ui/animation_legacy2.c
     pebble/src/applib/legacy2/ui/property_animation_legacy2.c
     pebble/src/subsys/graphics/ui/layer.c
@@ -196,7 +197,7 @@ pebble_unit_test(test_modal_touch_nav
     pebble/src/subsys/graphics/ui/recognizer/tap.c
     pebble/src/subsys/graphics/ui/recognizer/pan.c
     pebble/src/subsys/graphics/ui/recognizer/swipe.c
-    pebble/src/applib/ui/recognizer/velocity.c
+    pebble/src/subsys/graphics/ui/recognizer/velocity.c
     pebble/src/subsys/graphics/ui/recognizer/touch_nav.c
     pebble/src/ui/modals/modal_manager.c
     pebble/tests/unit/support/fakes/fake_animation.c
@@ -227,7 +228,7 @@ pebble_unit_test(test_menu_layer
     pebble/src/subsys/graphics/ui/recognizer/manager.c
     pebble/src/subsys/graphics/ui/recognizer/pan.c
     pebble/src/subsys/graphics/ui/recognizer/swipe.c
-    pebble/src/applib/ui/recognizer/velocity.c
+    pebble/src/subsys/graphics/ui/recognizer/velocity.c
     pebble/src/subsys/graphics/ui/recognizer/tap.c
     pebble/src/subsys/graphics/ui/recognizer/touch_nav.c
     tests/unit/support/fakes/fake_rtc.c
@@ -252,7 +253,7 @@ pebble_unit_test(test_action_menu_layer
     pebble/src/subsys/graphics/ui/recognizer/manager.c
     pebble/src/subsys/graphics/ui/recognizer/pan.c
     pebble/src/subsys/graphics/ui/recognizer/swipe.c
-    pebble/src/applib/ui/recognizer/velocity.c
+    pebble/src/subsys/graphics/ui/recognizer/velocity.c
     pebble/src/subsys/graphics/ui/recognizer/tap.c
     pebble/src/subsys/graphics/ui/recognizer/touch_nav.c
     tests/unit/support/fakes/fake_rtc.c

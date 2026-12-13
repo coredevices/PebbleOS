@@ -21,15 +21,15 @@
 #ifdef CONFIG_TOUCH
 #include <pbl/util/testing.h>
 
-#include <pebble/graphics/ui/recognizer/pan.h>
 #include <pebble/graphics/ui/recognizer/manager.h>
+#include <pebble/graphics/ui/recognizer/pan.h>
 #include <pebble/graphics/ui/recognizer/swipe.h>
 #include <pebble/graphics/ui/recognizer/touch_nav.h>
 #endif
 
 PBL_T_STATIC bool prv_scroll_layer_is_paging_enabled(ScrollLayer *scroll_layer) {
   PBL_ASSERTN(scroll_layer);
-  if (graphics_app_is_legacy2() || !scroll_layer->shadow_sublayer.hidden) {
+  if (graphics_app_uses_original_behaviour() || !scroll_layer->shadow_sublayer.hidden) {
     return false;
   }
   return !scroll_layer->paging.paging_disabled;
@@ -717,7 +717,7 @@ void scroll_layer_scroll(ScrollLayer *scroll_layer, ScrollDirection direction, b
   GPoint offset = scroll_layer_get_content_offset(scroll_layer);
   int32_t scroll_height = 32;
 
-  // If process is 3.x and has enabled paging
+  // If the process is not of the original behaviour and has enabled paging
   if (prv_scroll_layer_is_paging_enabled(scroll_layer)) {
     uint16_t page_height = prv_scroll_layer_get_paging_height(scroll_layer);
     if (page_height) {

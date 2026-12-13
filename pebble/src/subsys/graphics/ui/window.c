@@ -6,7 +6,6 @@
 #include <pbl/kernel/assert.h>
 #include <pbl/logging/logging.h>
 
-#include <pebble/applib/legacy2/ui/status_bar_legacy2.h>
 #include <pebble/graphics/app.h>
 #include <pebble/graphics/draw/alloc.h>
 #include <pebble/graphics/draw/graphics.h>
@@ -60,22 +59,22 @@ typedef struct {
   GRect clip_box;
 } DrawingStateOrigins;
 
-static void prv_adjust_drawing_state_for_legacy2_apps(DrawingStateOrigins *saved_state,
-                                                      GContext *ctx, Window *window) {
+static void prv_adjust_drawing_state_for_original_apps(DrawingStateOrigins *saved_state,
+                                                       GContext *ctx, Window *window) {
   GDrawState *const draw_state = &ctx->draw_state;
   *saved_state = (DrawingStateOrigins){
     .drawing_box_origin = draw_state->drawing_box.origin,
     .clip_box = draw_state->clip_box,
   };
 
-  const int16_t full_screen_displacement = window->is_fullscreen ? 0 : STATUS_BAR_HEIGHT;
+  const int16_t full_screen_displacement = window->is_fullscreen ? 0 : WINDOW_STATUS_BAR_HEIGHT;
   draw_state->drawing_box.origin.y += full_screen_displacement;
   draw_state->clip_box.origin.y += full_screen_displacement;
 
   WindowStack *stack = window->parent_window_stack;
   if (window_transition_context_has_legacy_window_to(stack, window)) {
-    // for 2.x apps, we cannot animate the window frame during a transition but need to use this
-    // externalized state
+    // Apps of the original behaviour cannot have the window frame animated during a transition,
+    // they use this externalized state instead
     const GPoint displacement = stack->transition_context.window_to_displacement;
     gpoint_add_eq(&draw_state->drawing_box.origin, displacement);
     gpoint_add_eq(&draw_state->clip_box.origin, displacement);
@@ -90,7 +89,7 @@ static void prv_restore_drawing_state(DrawingStateOrigins *saved_state, GContext
   ctx->draw_state.clip_box = saved_state->clip_box;
 }
 
-static void prv_render_legacy2_system_status_bar(GContext *ctx, Window *window) {
+static void prv_render_original_status_bar(GContext *ctx, Window *window) {
   if (!window->is_fullscreen) {
     // adjust clipping rectangle so that rendering doesn't happen outside of the window
     // this prevents instant colors changes when going from one window to another
@@ -103,10 +102,10 @@ static void prv_render_legacy2_system_status_bar(GContext *ctx, Window *window) 
       .mode = StatusBarLayerModeClock,
     };
     GRect frame = window->layer.frame;
-    // window.frame.origin.y is 0 already (for 2.x compatibility reasons)
-    // see prv_adjust_drawing_state_for_legacy2_apps()
+    // window.frame.origin.y is 0 already for the original behaviour,
+    // see prv_adjust_drawing_state_for_original_apps()
     // so all we need to alter is the height of the frame
-    frame.size.h = STATUS_BAR_HEIGHT;
+    frame.size.h = WINDOW_STATUS_BAR_HEIGHT;
 
     if (window_stack_is_animating_with_fixed_status_bar(window->parent_window_stack)) {
       frame.origin.x = 0;
@@ -134,13 +133,13 @@ void window_render(Window *window, GContext *ctx) {
   // moving the GContext's draw_state before we traverse the layer hierarchy to render it.
   // Also see window_calc_frame()
   DrawingStateOrigins saved_state;
-  prv_adjust_drawing_state_for_legacy2_apps(&saved_state, ctx, window);
+  prv_adjust_drawing_state_for_original_apps(&saved_state, ctx, window);
 
   layer_render_tree(&window->layer, ctx);
 
   prv_restore_drawing_state(&saved_state, ctx);
 
-  prv_render_legacy2_system_status_bar(ctx, window);
+  prv_render_original_status_bar(ctx, window);
 
   window->is_render_scheduled = false;
 }
@@ -163,7 +162,7 @@ void window_schedule_render(Window *window) {
 GRect window_calc_frame(bool fullscreen) {
   GContext *ctx = graphics_context_get_current_context();
   GRect result = (GRect){.origin = {0, 0}, .size = graphics_context_get_framebuffer_size(ctx)};
-  result.size.h -= fullscreen ? 0 : STATUS_BAR_HEIGHT;
+  result.size.h -= fullscreen ? 0 : WINDOW_STATUS_BAR_HEIGHT;
   return result;
 }
 
@@ -171,7 +170,7 @@ GRect window_calc_frame(bool fullscreen) {
 // This function initializes the root layer to be the screen size.  So, on a
 // new window with a status bar, unless otherwise forced to with something
 // like window_set_on_screen(), the window is first rendered at position (0,0);
-// then this function shifts it to its correct position of (0, STATUS_BAR_HEIGHT).
+// then this function shifts it to its correct position of (0, WINDOW_STATUS_BAR_HEIGHT).
 // Either this function should set the window not on screen, or we should provide
 // an alternate function for initializing the window that takes a frame dimension too.
 void window_init(Window *window, const char *debug_name) {
@@ -186,7 +185,7 @@ void window_init(Window *window, const char *debug_name) {
   (void)debug_name;
 #endif
 
-  bool fullscreen = !graphics_app_is_legacy2();
+  bool fullscreen = !graphics_app_uses_original_behaviour();
   const GRect frame = window_calc_frame(fullscreen);
   layer_init(&window->layer, &frame);
   window->is_fullscreen = fullscreen;

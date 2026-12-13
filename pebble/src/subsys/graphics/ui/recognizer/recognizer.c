@@ -91,7 +91,7 @@ static void prv_send_subscriber_event(Recognizer *recognizer) {
 ////////////////////////////////////////////////////////////////////////////////////////////////////
 // Implementation interface
 
-// TODO: wrap these for SDK access so invalid data/transitions don't trigger the asserts, which
+// TODO: wrap these for app access so invalid data/transitions don't trigger the asserts, which
 // are kept to catch internal errors
 
 static void prv_init_recognizer(Recognizer *recognizer, const RecognizerImpl *impl,
@@ -152,7 +152,7 @@ Recognizer *recognizer_init_static_with_data(void *storage, const RecognizerImpl
 }
 
 void *recognizer_get_impl_data(Recognizer *recognizer, const RecognizerImpl *impl) {
-  // NULL-safe: this is reached from SDK-exported typed getters with app-supplied pointers, which
+  // NULL-safe: this is reached from typed getters with app-supplied pointers, which
   // must reject bad input rather than assert or crash.
   if (!recognizer || (recognizer->impl != impl)) {
     return nullptr;

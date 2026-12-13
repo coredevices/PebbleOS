@@ -280,8 +280,8 @@ static void prv_draw_glyph_columns(GContext *ctx, const GRect *bounds, GFont fon
   }
 }
 
-// Kept out of line so its locals don't grow prv_draw_row's frame on the item path, which legacy
-// apps' 2 KiB stack can't afford
+// Kept out of line so its locals don't grow prv_draw_row's frame on the item path, which the
+// smallest stacks, of 2 KiB, can't afford
 static PBL_NOINLINE void prv_cell_column_draw(GContext *ctx, struct Layer const *cell_layer,
                                               ActionMenuLayer *aml, ActionMenuItem *items,
                                               int num_items, int sel_idx) {

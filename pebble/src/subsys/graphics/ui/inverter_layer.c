@@ -30,7 +30,7 @@ inline static void prv_inverter_layer_update_proc_color(GContext *ctx) {
 }
 #else
 inline static void prv_inverter_layer_update_proc_bw(GContext *ctx) {
-  // For 1Bit, just revert to the 2.x code.
+  // For 1Bit, just revert to the original code.
   GBitmap sub_bitmap;
   GBitmap *context_bitmap = graphics_context_get_bitmap(ctx);
   // ctx->draw_state.drawing_box is the correct rect when this function gets called through

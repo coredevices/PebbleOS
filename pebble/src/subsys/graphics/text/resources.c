@@ -740,7 +740,7 @@ static Codepoint prv_plain_latin_codepoint(Codepoint codepoint) {
 
 // Looks codepoint up in the primary font, the language packs and the system fallback font.
 // Inlined into its single caller: every glyph load runs through here, and a frame of its own
-// would push legacy apps, whose stack is only 2 KiB, past their limit when drawing text.
+// would push the smallest stacks, of 2 KiB, past their limit when drawing text.
 static PBL_ALWAYS_INLINE const GlyphData *prv_find_glyph(FontCache *font_cache, Codepoint codepoint,
                                                          FontInfo *font_info, bool need_bitmap,
                                                          GlyphLocation *location_out) {

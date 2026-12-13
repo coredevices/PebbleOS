@@ -38,7 +38,7 @@ typedef struct WindowTransitioningContext {
   //! helper vars to patch dirty pixels in the framebuffer
   int16_t window_from_last_x;
   int16_t window_to_last_x;
-  //! provide backwards compatibility for 2.x apps that take window.frame during a transition
+  //! For apps of the original behaviour, which take window.frame during a transition
   //! to position their UI elements
   GPoint window_to_displacement;
   //! Animation attached to the transitioning context

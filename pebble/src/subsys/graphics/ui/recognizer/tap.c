@@ -134,7 +134,7 @@ GPoint tap_recognizer_get_tap_point(const Recognizer *recognizer) {
   const TapRecognizerData *data =
       recognizer_get_impl_data((Recognizer *)recognizer, &s_tap_recognizer_impl);
   if (!data) {
-    // SDK-reachable with a NULL or non-tap recognizer: reject, don't crash.
+    // Reachable from apps with a NULL or non-tap recognizer: reject, don't crash.
     return GPointZero;
   }
   return data->state.tap_point;

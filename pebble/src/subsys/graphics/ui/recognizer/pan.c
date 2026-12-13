@@ -183,7 +183,7 @@ GPoint pan_recognizer_get_total_delta(const Recognizer *recognizer) {
   const PanRecognizerData *data =
       recognizer_get_impl_data((Recognizer *)recognizer, &s_pan_recognizer_impl);
   if (!data) {
-    // SDK-reachable with a NULL or non-pan recognizer: reject, don't crash.
+    // Reachable from apps with a NULL or non-pan recognizer: reject, don't crash.
     return GPointZero;
   }
   return gpoint_sub(data->state.last_point, data->state.touch_down_point);

@@ -7,7 +7,7 @@
 
 bool process_manager_compiled_with_legacy2_sdk(void);
 
-PBL_WEAK bool graphics_app_is_legacy2(void) {
+PBL_WEAK bool graphics_app_uses_original_behaviour(void) {
   return process_manager_compiled_with_legacy2_sdk();
 }
 

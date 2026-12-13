@@ -6,26 +6,10 @@
 
 extern void menu_layer_init_scroll_layer_callbacks(MenuLayer *menu_layer);
 
-void menu_layer_legacy2_init(MenuLayer *menu_layer, const GRect *frame) {
-  *menu_layer = (MenuLayer){};
-
-  ScrollLayer *scroll_layer = &menu_layer->scroll_layer;
-  scroll_layer_init(scroll_layer, frame);
-  menu_layer_init_scroll_layer_callbacks(menu_layer);
-  scroll_layer_set_context(scroll_layer, menu_layer);
-
-  menu_layer_set_normal_colors(menu_layer, GColorWhite, GColorBlack);
-  menu_layer_set_highlight_colors(menu_layer, GColorBlack, GColorWhite);
-
-  InverterLayer *inverter = &menu_layer->inverter;
-  inverter_layer_init(inverter, &GRectZero);
-  scroll_layer_add_child(scroll_layer, &inverter->layer);
-}
-
 MenuLayer *menu_layer_legacy2_create(GRect frame) {
   MenuLayer *layer = applib_malloc(sizeof(MenuLayer));
   if (layer) {
-    menu_layer_legacy2_init(layer, &frame);
+    menu_layer_init_original(layer, &frame);
   }
   return layer;
 }

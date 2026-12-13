@@ -3,8 +3,8 @@
 
 #include <pbl/kernel/assert.h>
 #include <pbl/util/math.h>
-#include <pbl/util/size.h>
 #include <pbl/util/misc.h>
+#include <pbl/util/size.h>
 #include <pbl/util/string.h>
 #include <pbl/util/utf8_string.h>
 

@@ -3,6 +3,9 @@
 
 #pragma once
 
+//! Separator height of the menu cells of the original behaviour
+#define MENU_CELL_ORIGINAL_BASIC_SEPARATOR_HEIGHT ((const int16_t)1)
+
 #include <pebble/graphics/ui/menu_layer.h>
 
 struct MenuIterator;
