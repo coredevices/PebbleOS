@@ -33,7 +33,7 @@ void weather_report_arm_static_in(void) {
 typedef struct {
   Window *window;
   WeatherAppLayout layout;
-  const WeatherLocationForecast *days; // borrowed; owned by weather.c (app-lifetime)
+  const WeatherAppForecast *days; // borrowed; owned by weather.c (app-lifetime)
   size_t num_days;
   int current_day_index;
 #ifdef CONFIG_TOUCH
@@ -65,8 +65,8 @@ void weather_report_reset(void) {
 // today = focused day's large icon; next = the day below (small icon). fin marker shows on the
 // last day. Pointers are borrowed straight from days[] (the layout stores them without copying).
 static void prv_seed_day(int i) {
-  const WeatherLocationForecast *today = &s_report->days[i];
-  const WeatherLocationForecast *next =
+  const WeatherAppForecast *today = &s_report->days[i];
+  const WeatherAppForecast *next =
       (i + 1 < (int)s_report->num_days) ? &s_report->days[i + 1] : nullptr;
   weather_app_layout_set_fin_allowed(&s_report->layout,
                                      s_report->num_days > 1 && i + 1 >= (int)s_report->num_days);
@@ -98,8 +98,8 @@ static void prv_navigate(bool is_down) {
     i--;
   }
   s_report->current_day_index = i;
-  const WeatherLocationForecast *new_today = &s_report->days[i];
-  const WeatherLocationForecast *new_next =
+  const WeatherAppForecast *new_today = &s_report->days[i];
+  const WeatherAppForecast *new_next =
       (i + 1 < (int)s_report->num_days) ? &s_report->days[i + 1] : nullptr;
   weather_app_layout_set_fin_allowed(&s_report->layout,
                                      s_report->num_days > 1 && i + 1 >= (int)s_report->num_days);
@@ -371,8 +371,7 @@ static void prv_window_unload(Window *window) {
   }
 }
 
-void weather_report_push(const WeatherLocationForecast *days, size_t num_days,
-                         int start_day_index) {
+void weather_report_push(const WeatherAppForecast *days, size_t num_days, int start_day_index) {
   // Consume the entrance latch up front so NO early return (guard, alloc, window failure)
   // can leave it armed for an unrelated future push; re-armed below just before the push.
   // static_in also suppresses the compositor's own push animation, so the moook slide is
@@ -412,7 +411,7 @@ bool weather_report_is_showing(void) {
 // Re-point the borrowed days array after a weather-event refresh (the array is rewritten in
 // place and can SHRINK, e.g. a location change to a v3-only record) — without this the view
 // keeps navigating over the previous city's stale day slots. No-op when not showing.
-void weather_report_update_data(const WeatherLocationForecast *days, size_t num_days) {
+void weather_report_update_data(const WeatherAppForecast *days, size_t num_days) {
   if (!s_report || !days || num_days == 0)
     return;
   s_report->days = days;

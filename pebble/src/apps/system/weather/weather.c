@@ -48,7 +48,7 @@ typedef struct WeatherAppData {
   unsigned int current_day_index;
   size_t days_received;
 
-  WeatherLocationForecast days[WX_MAX_DAYS];
+  WeatherAppForecast days[WX_MAX_DAYS];
   char location_buf[64];
   char phrase_buf0[32];             // day 0: the record's real short_phrase
   char current_now_buf[32];         // day 0: current-hour phrase, translated
@@ -102,45 +102,20 @@ static void prv_sync_glance_strings(WeatherAppData *data);
 
 // ---- Data: fill days[] from the active location's BlobDB record ----
 
-// Derive a short condition phrase from the weather type. v4 records don't store
-// per-day phrases (the phone used to send them via AppMessage), so future days
-// get a derived phrase; day 0 keeps the record's real short_phrase.
-static const char *prv_phrase_for_type(uint8_t type) {
-  switch ((WeatherType)type) {
-    case WeatherType_Sun:
-      return pbl_i18n_noop("Sunny");
-    case WeatherType_PartlyCloudy:
-      return pbl_i18n_noop("Partly Cloudy");
-    case WeatherType_CloudyDay:
-      return pbl_i18n_noop("Cloudy");
-    case WeatherType_LightRain:
-      return pbl_i18n_noop("Light Rain");
-    case WeatherType_HeavyRain:
-      return pbl_i18n_noop("Rain");
-    case WeatherType_LightSnow:
-      return pbl_i18n_noop("Light Snow");
-    case WeatherType_HeavySnow:
-      return pbl_i18n_noop("Snow");
-    case WeatherType_RainAndSnow:
-      return pbl_i18n_noop("Rain & Snow");
-    case WeatherType_Generic:
-    case WeatherType_Unknown:
-    default:
-      return nullptr;
-  }
-}
-
 // The phrase for the conditions right now: a sunny type after dark is a clear sky.
 static const char *prv_current_phrase_for_type(uint8_t type, const WxDsForecast *ds) {
   if ((WeatherType)type == WeatherType_Sun &&
       weather_sun_is_down(ds->latitude_e2, ds->longitude_e2, ds->utc_offset_min)) {
     return pbl_i18n_noop("Clear");
   }
-  return prv_phrase_for_type(type);
+  return weather_type_get_phrase(type);
 }
 
+// Derive a short condition phrase from the weather type. v4 records don't store
+// per-day phrases (the phone used to send them via AppMessage), so future days
+// get a derived phrase; day 0 keeps the record's real short_phrase.
 static void prv_fill_phrase(uint8_t type, char *buf, size_t bufsize) {
-  const char *phrase = prv_phrase_for_type(type);
+  const char *phrase = weather_type_get_phrase(type);
   if (phrase) {
     pbl_i18n_get_with_buffer(phrase, buf, bufsize);
   } else {
@@ -239,7 +214,7 @@ static void prv_fill_days_from_ds(WeatherAppData *data, const WxDsForecast *ds) 
   // CURRENT-hour UV. The record's today_uv is the day's figure (peak), so a live value can
   // only come from the minor-4 hourly block; without it we fall back to the day's figure so
   // the screen shows something sane rather than "--".
-  data->days[0] = (WeatherLocationForecast){
+  data->days[0] = (WeatherAppForecast){
     .location_name = data->location_buf,
     .is_current_location = ds->is_current_location,
     .current_temp = ds->current_temp,
@@ -305,7 +280,7 @@ static void prv_fill_days_from_ds(WeatherAppData *data, const WxDsForecast *ds) 
     for (size_t i = 1; i < nd; i++) {
       prv_day_label((int)i, data->label_buf[i], sizeof(data->label_buf[i]));
       prv_fill_phrase(ds->daily[i].type, data->phrase_buf[i], sizeof(data->phrase_buf[i]));
-      data->days[i] = (WeatherLocationForecast){
+      data->days[i] = (WeatherAppForecast){
         .location_name = data->location_buf,
         .is_current_location = ds->is_current_location,
         .current_temp = WX_DS_UNKNOWN_TEMP,
@@ -335,7 +310,7 @@ static void prv_fill_days_from_ds(WeatherAppData *data, const WxDsForecast *ds) 
     if (have_tomorrow) {
       prv_day_label(1, data->label_buf[1], sizeof(data->label_buf[1]));
       prv_fill_phrase(ds->tomorrow_weather_type, data->phrase_buf[1], sizeof(data->phrase_buf[1]));
-      data->days[1] = (WeatherLocationForecast){
+      data->days[1] = (WeatherAppForecast){
         .location_name = data->location_buf,
         .is_current_location = ds->is_current_location,
         .current_temp = WX_DS_UNKNOWN_TEMP,
@@ -363,7 +338,7 @@ static void prv_fill_days_from_ds(WeatherAppData *data, const WxDsForecast *ds) 
 
 // Give the forecast the card's glance, which its hero icon-fly draws
 static void prv_sync_glance_strings(WeatherAppData *data) {
-  const WeatherLocationForecast *today = data->days_received >= 1 ? &data->days[0] : nullptr;
+  const WeatherAppForecast *today = data->days_received >= 1 ? &data->days[0] : nullptr;
   ExpandedViewGlance glance;
   expanded_view_format_glance(today, data->latitude_e2, data->longitude_e2, data->utc_offset_min,
                               &glance, data);
@@ -475,7 +450,7 @@ static void prv_push_clock(WeatherAppData *data, bool static_push) {
     hourly_types = s_hourly_type;
     have_hourly = true;
   } else if (di < data->days_received) {
-    const WeatherLocationForecast *d = &data->days[di];
+    const WeatherAppForecast *d = &data->days[di];
     int hi = (d->today_high != WX_DS_UNKNOWN_TEMP) ? d->today_high : 20;
     int lo = (d->today_low != WX_DS_UNKNOWN_TEMP) ? d->today_low : 12;
     if (hi <= lo) {
@@ -529,7 +504,7 @@ static void prv_on_clock_burst_requested(void *ctx) {
 // The expanded weather card is the middle of the vertical stack: forecast -> card -> globe.
 // It borrows today's forecast (day 0) and takes the UP/DOWN callbacks that step the stack.
 static void prv_push_expanded(WeatherAppData *data, ExpandedViewEntrance entrance) {
-  const WeatherLocationForecast *today = (data->days_received >= 1) ? &data->days[0] : nullptr;
+  const WeatherAppForecast *today = (data->days_received >= 1) ? &data->days[0] : nullptr;
   expanded_view_push(today, data->latitude_e2, data->longitude_e2, data->utc_offset_min, entrance,
                      prv_expanded_down_to_main, data, prv_expanded_select_to_globe, data,
                      prv_open_saved_locations, data, data->globe_view);

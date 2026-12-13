@@ -16,7 +16,7 @@
 //! run never reaches unload, so the next launch would read stale pointers).
 void weather_report_reset(void);
 
-void weather_report_push(const WeatherLocationForecast *days, size_t num_days, int start_day_index);
+void weather_report_push(const WeatherAppForecast *days, size_t num_days, int start_day_index);
 
 // Arm a hard-cut entrance for the NEXT push (no system slide, no slide-in) — used when a
 // transition scene (the unfold) has already delivered the entrance. Rect only.
@@ -25,7 +25,7 @@ void weather_report_arm_static_in(void);
 bool weather_report_is_showing(void);
 
 // Re-point the borrowed days array after a data refresh. No-op when the view isn't showing.
-void weather_report_update_data(const WeatherLocationForecast *days, size_t num_days);
+void weather_report_update_data(const WeatherAppForecast *days, size_t num_days);
 
 // Recolors the report for the new theme after dark mode flipped. No-op when it isn't showing.
 void weather_report_handle_dark_mode_change(void);

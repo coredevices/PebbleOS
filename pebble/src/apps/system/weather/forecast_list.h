@@ -22,7 +22,7 @@ void forecast_list_replay_location_intro(void);
 //! run never reaches unload, so the next launch would read stale pointers).
 void forecast_list_reset(void);
 
-void forecast_list_push(const WeatherLocationForecast *days, size_t num_days, int start_day_index,
+void forecast_list_push(const WeatherAppForecast *days, size_t num_days, int start_day_index,
                         bool animated, void (*on_pop)(void *ctx), void *on_pop_ctx,
                         void (*on_city_select)(void *ctx), void *on_city_select_ctx);
 
@@ -54,7 +54,7 @@ void forecast_list_start_select_exit(void (*done_cb)(void *ctx), void *ctx);
 
 // Call whenever new forecast data arrives so the list stays current.
 // No-op if the list window is not currently showing.
-void forecast_list_update_data(const WeatherLocationForecast *days, size_t num_days);
+void forecast_list_update_data(const WeatherAppForecast *days, size_t num_days);
 
 // The expanded card's glance data. The UP transition to the card slides it in from the left,
 // landing with the icon.

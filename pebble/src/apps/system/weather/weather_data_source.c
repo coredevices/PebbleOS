@@ -1,7 +1,6 @@
 /* SPDX-FileCopyrightText: 2026 Core Devices LLC */
 /* SPDX-License-Identifier: Apache-2.0 */
-//! Implementation of the weather data-source adapter. This translation unit is
-//! the only one that includes the firmware weather headers.
+//! Implementation of the weather data-source adapter.
 #include "weather_data_source.h"
 
 #include "weather_math.h"

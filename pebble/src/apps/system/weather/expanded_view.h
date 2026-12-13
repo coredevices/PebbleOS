@@ -58,7 +58,7 @@ void expanded_view_reset(void);
 
 // on_locations fires from the locations page's SAVED LOCATIONS pill. The city-select box draws
 // `globe`'s art, or a plain globe when `globe` is NULL or its art fails to load.
-void expanded_view_push(const WeatherLocationForecast *today, int16_t lat_e2, int16_t lon_e2,
+void expanded_view_push(const WeatherAppForecast *today, int16_t lat_e2, int16_t lon_e2,
                         int16_t utc_off_min, ExpandedViewEntrance entrance,
                         void (*on_down)(void *ctx), void *on_down_ctx, void (*on_select)(void *ctx),
                         void *on_select_ctx, void (*on_locations)(void *ctx),
@@ -94,9 +94,8 @@ typedef struct {
 
 // Format the glance as the card renders it. `owner` scopes the i18n lookups. The caller frees
 // them with pbl_i18n_free_all(owner).
-void expanded_view_format_glance(const WeatherLocationForecast *today, int16_t lat_e2,
-                                 int16_t lon_e2, int16_t utc_off_min, ExpandedViewGlance *out,
-                                 const void *owner);
+void expanded_view_format_glance(const WeatherAppForecast *today, int16_t lat_e2, int16_t lon_e2,
+                                 int16_t utc_off_min, ExpandedViewGlance *out, const void *owner);
 
 // Draw the card body without the icon, shifted right by `tdx`. Shared by the card and the
 // forecast's hero icon-fly. `status` is the status bar's text, the time or "Last updated ...".
@@ -118,7 +117,7 @@ void expanded_view_drop_body(void);
 void expanded_view_drop_card_mask(void);
 
 // Format "Last updated H:MM" from the forecast's time_updated_utc, exactly as the card shows it.
-void expanded_view_format_updated(const WeatherLocationForecast *today, char *out, size_t out_sz);
+void expanded_view_format_updated(const WeatherAppForecast *today, char *out, size_t out_sz);
 
 // Remove the card if it is currently on the stack.
 void expanded_view_dismiss(bool animated);
@@ -127,7 +126,7 @@ bool expanded_view_is_showing(void);
 
 // Refresh the displayed data when a new record arrives while the card is up.
 // No-op if the card is not currently showing.
-void expanded_view_update_data(const WeatherLocationForecast *today, int16_t lat_e2, int16_t lon_e2,
+void expanded_view_update_data(const WeatherAppForecast *today, int16_t lat_e2, int16_t lon_e2,
                                int16_t utc_off_min);
 
 // The locations page as globe_view_push_unwrap's backdrop, without the box's globe: the status

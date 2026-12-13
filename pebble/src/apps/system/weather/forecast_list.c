@@ -59,7 +59,7 @@
 typedef struct {
   Window *window;
   Layer *canvas;
-  WeatherLocationForecast days[MAX_ROWS];
+  WeatherAppForecast days[MAX_ROWS];
   size_t num_days;
   int scroll_offset_px;
   int scroll_from;
@@ -281,7 +281,7 @@ static WeatherType prv_header_type(void) {
 // Pre-format condition strings so the draw proc does zero formatting work.
 static void prv_format_conditions(void) {
   for (int i = 0; i < (int)s_list->num_days; i++) {
-    const WeatherLocationForecast *f = &s_list->days[i];
+    const WeatherAppForecast *f = &s_list->days[i];
     const char *phrase =
         (i == 0) ? f->current_phrase_now // current-hour phrase, both shapes (falls back to synced)
                  : f->current_weather_phrase;
@@ -1530,8 +1530,8 @@ static void prv_draw_stat_pill(GContext *ctx, const char *label, int y, int W, G
 }
 
 // One row of five per-day precip-% values, each centred under its day column.
-static void prv_draw_stat_row(GContext *ctx, const WeatherLocationForecast *fan, int n,
-                              const int *col_x, int y) {
+static void prv_draw_stat_row(GContext *ctx, const WeatherAppForecast *fan, int n, const int *col_x,
+                              int y) {
   GFont vfont = s_list->day_font; // cached at load
   const int cw = R5_COL_STEP_ICON;
   graphics_context_set_text_color(ctx, system_theme_get_fg_color());
@@ -1547,7 +1547,7 @@ static void prv_draw_stat_row(GContext *ctx, const WeatherLocationForecast *fan,
   }
 }
 
-static void prv_draw_bottom_stats(GContext *ctx, const WeatherLocationForecast *fan, int n,
+static void prv_draw_bottom_stats(GContext *ctx, const WeatherAppForecast *fan, int n,
                                   const int *col_x, int W) {
   if (s_list->header_scroll <= 0)
     return;                                                   // hidden until the gap starts opening
@@ -1963,7 +1963,7 @@ static const PrecipStyle *const kFallStyles[] = {
   [WeatherType_RainAndSnow] = &kRainSnowStyle,
 };
 
-static void prv_draw_today_anim(GContext *ctx, const WeatherLocationForecast *today, int x, int y) {
+static void prv_draw_today_anim(GContext *ctx, const WeatherAppForecast *today, int x, int y) {
   (void)today;
   // Dispatch on prv_header_type() — THE SAME FIELD today_pdc was loaded from — never on
   // today->current_weather_type. The animated families all composite today_pdc into the
@@ -2137,7 +2137,7 @@ static void prv_canvas_draw_round_5day(Layer *layer, GContext *ctx) {
     n = R5_MAX_COLS;
   if (n < 0)
     n = 0;
-  const WeatherLocationForecast *fan = &s_list->days[fan_start];
+  const WeatherAppForecast *fan = &s_list->days[fan_start];
 
   // Three column tiers, each horizontally centred, fanning inward as they descend.
   int col_icon[R5_MAX_COLS], col_high[R5_MAX_COLS], col_low[R5_MAX_COLS];
@@ -2220,7 +2220,7 @@ static void prv_canvas_draw_round_5day(Layer *layer, GContext *ctx) {
 
   // ---- Today summary header: large icon top-left, current temp top-right,
   //      condition below the temp, day + date below the icon ----
-  const WeatherLocationForecast *today = &s_list->days[0];
+  const WeatherAppForecast *today = &s_list->days[0];
   const int fade = s_list->icon_fade;
 #if !PBL_ROUND
   bool today_jellied = false;
@@ -2342,7 +2342,7 @@ static void prv_canvas_draw_round_5day(Layer *layer, GContext *ctx) {
 
   // ---- Per-day fan column: weekday, disc + icon, precip % ----
   for (int i = 0; i < n; i++) {
-    const WeatherLocationForecast *f = &fan[i];
+    const WeatherAppForecast *f = &fan[i];
     const int cx = col_icon[i];
 
     const char *weekday = s_list->weekday_cache[i]; // built in the date-cache block above
@@ -2763,7 +2763,7 @@ static void prv_canvas_draw(Layer *layer, GContext *ctx) {
     if (ry + rh <= LIST_TOP_Y || ry >= H)
       continue;
 
-    const WeatherLocationForecast *f = &s_list->days[i];
+    const WeatherAppForecast *f = &s_list->days[i];
 
     // Row separator (skip very first row)
     if (ry > LIST_TOP_Y) {
@@ -3769,7 +3769,7 @@ void forecast_list_reset(void) {
 #endif
 }
 
-static void prv_forecast_list_push(const WeatherLocationForecast *days, size_t num_days,
+static void prv_forecast_list_push(const WeatherAppForecast *days, size_t num_days,
                                    int start_day_index, bool animated, void (*on_pop)(void *ctx),
                                    void *on_pop_ctx, void (*on_city_select)(void *ctx),
                                    void *on_city_select_ctx) {
@@ -3815,7 +3815,7 @@ static void prv_forecast_list_push(const WeatherLocationForecast *days, size_t n
   window_stack_push(s_list->window, animated);
 }
 
-void forecast_list_push(const WeatherLocationForecast *days, size_t num_days, int start_day_index,
+void forecast_list_push(const WeatherAppForecast *days, size_t num_days, int start_day_index,
                         bool animated, void (*on_pop)(void *ctx), void *on_pop_ctx,
                         void (*on_city_select)(void *ctx), void *on_city_select_ctx) {
   prv_forecast_list_push(days, num_days, start_day_index, animated, on_pop, on_pop_ctx,
@@ -3861,7 +3861,7 @@ void forecast_list_arm_return_fly(void) {
 #endif
 }
 
-void forecast_list_update_data(const WeatherLocationForecast *days, size_t num_days) {
+void forecast_list_update_data(const WeatherAppForecast *days, size_t num_days) {
   if (!s_list)
     return;
 

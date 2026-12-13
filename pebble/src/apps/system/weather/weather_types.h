@@ -5,50 +5,9 @@
 
 #include "pebble_compat.h"
 
-#define WEATHER_SERVICE_LOCATION_FORECAST_UNKNOWN_TEMP (32767)
+#include <pebble/services/weather/weather_service.h>
 
-// Message keys — must match messageKeys in package.json
-#define MESSAGE_KEY_LOCATION_NAME      0
-#define MESSAGE_KEY_CURRENT_TEMP       1
-#define MESSAGE_KEY_DAY_INDEX          2
-#define MESSAGE_KEY_DAY_HIGH           3
-#define MESSAGE_KEY_DAY_LOW            4
-#define MESSAGE_KEY_DAY_WEATHER_TYPE   5
-#define MESSAGE_KEY_DAY_WEATHER_PHRASE 6
-#define MESSAGE_KEY_DAY_LABEL          7
-// Hourly weather types: byte array of 24 values, one per hour 0-23.
-#define MESSAGE_KEY_HOURLY_WEATHER 8
-// Watch → JS: request an immediate data refresh.
-#define MESSAGE_KEY_REFRESH_REQUEST 9
-// Today's UV index (0-11), rain chance (%), and max wind speed (mph).
-#define MESSAGE_KEY_DAY_UV     10
-#define MESSAGE_KEY_DAY_PRECIP 11
-// Hourly temperatures: byte array of 24 signed values (int8), one per hour 0-23.
-#define MESSAGE_KEY_HOURLY_TEMP 12
-// Watch â†’ JS: select a preset city by index. JS â†’ Watch: request id echoed
-// in every response message so stale weather responses can be ignored.
-#define MESSAGE_KEY_CITY_SELECT_INDEX  13
-#define MESSAGE_KEY_WEATHER_REQUEST_ID 14
-#define MESSAGE_KEY_CURRENT_LATITUDE   15
-#define MESSAGE_KEY_CURRENT_LONGITUDE  16
-// (key 17 retired with the watch-side dictation add flow — locations are phone-owned)
-#define MESSAGE_KEY_CURRENT_LOCATION_REQUEST 18
-#define MESSAGE_KEY_DAY_WIND                 19
-
-typedef enum {
-  WeatherType_PartlyCloudy = 0,
-  WeatherType_CloudyDay = 1,
-  WeatherType_LightSnow = 2,
-  WeatherType_LightRain = 3,
-  WeatherType_HeavyRain = 4,
-  WeatherType_HeavySnow = 5,
-  WeatherType_Generic = 6,
-  WeatherType_Sun = 7,
-  WeatherType_RainAndSnow = 8,
-  WeatherType_Unknown = 255,
-} WeatherType;
-
-typedef struct WeatherLocationForecast {
+typedef struct WeatherAppForecast {
   char *location_name;
   bool is_current_location;
   int current_temp;
@@ -79,7 +38,7 @@ typedef struct WeatherLocationForecast {
   char *current_phrase_now;
   char *label;
   time_t time_updated_utc;
-} WeatherLocationForecast;
+} WeatherAppForecast;
 
 GColor weather_type_bg_color(WeatherType weather_type);
 //! The colour to fill this condition's disc with, or GColorClear where no

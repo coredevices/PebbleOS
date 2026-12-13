@@ -45,13 +45,6 @@
 #include <pebble/applib/applib_resource.h> // app-facing ResHandle resource API
 #include <resource/resource_ids.auto.h>
 
-// NOTE: the firmware weather headers (weather_service.h / weather_types.h /
-// weather_db.h) are intentionally NOT included here — they define WeatherType
-// and WeatherLocationForecast, which COLLIDE with the app's own same-named
-// types in its weather_types.h. Only the data-source adapter
-// (weather_data_source.c) touches the firmware weather types; the views and
-// weather.c use the app's types + the neutral WxDsForecast struct.
-
 // --- Misc utils the ported code uses ---
 #include <time.h>
 

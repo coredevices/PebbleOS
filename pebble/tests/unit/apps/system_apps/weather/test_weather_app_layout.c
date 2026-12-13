@@ -147,14 +147,13 @@ PBL_TEST_TEARDOWN(weather_app_layout) {
 
 // The data source mirrors the synced current_* fields into the current-hour
 // fields when a record carries no hourly block — the layout expects both.
-static void prv_mirror_current_hour(WeatherLocationForecast *forecast) {
+static void prv_mirror_current_hour(WeatherAppForecast *forecast) {
   forecast->current_type_now = forecast->current_weather_type;
   forecast->current_temp_now = forecast->current_temp;
   forecast->current_phrase_now = forecast->current_weather_phrase;
 }
 
-static void prv_create_layout_and_render(WeatherLocationForecast *today,
-                                         WeatherLocationForecast *next) {
+static void prv_create_layout_and_render(WeatherAppForecast *today, WeatherAppForecast *next) {
   prv_mirror_current_hour(today);
   if (next) {
     prv_mirror_current_hour(next);
@@ -177,7 +176,7 @@ static void prv_create_layout_and_render(WeatherLocationForecast *today,
 //////////////////////
 
 PBL_TEST(weather_app_layout, render_palo_alto) {
-  WeatherLocationForecast today = {
+  WeatherAppForecast today = {
     .location_name = "PALO ALTO",
     .today_wmo = -1,
     .today_humidity = -1,
@@ -195,7 +194,7 @@ PBL_TEST(weather_app_layout, render_palo_alto) {
     .current_weather_type = WeatherType_Sun,
     .current_weather_phrase = "Sunny",
   };
-  WeatherLocationForecast next = {
+  WeatherAppForecast next = {
     .location_name = "PALO ALTO",
     .today_wmo = -1,
     .today_humidity = -1,
@@ -215,7 +214,7 @@ PBL_TEST(weather_app_layout, render_palo_alto) {
 PBL_TEST(weather_app_layout, render_wind_meters_per_second) {
   s_units_distance = UnitsDistance_KM;
   s_units_wind = UnitsWind_MetersPerSecond;
-  WeatherLocationForecast today = {
+  WeatherAppForecast today = {
     .location_name = "BARCELONA",
     .today_wmo = -1,
     .today_humidity = -1,
@@ -233,7 +232,7 @@ PBL_TEST(weather_app_layout, render_wind_meters_per_second) {
     .current_weather_type = WeatherType_PartlyCloudy,
     .current_weather_phrase = "Partly Cloudy",
   };
-  WeatherLocationForecast next = {
+  WeatherAppForecast next = {
     .location_name = "BARCELONA",
     .today_wmo = -1,
     .today_humidity = -1,
@@ -253,7 +252,7 @@ PBL_TEST(weather_app_layout, render_wind_meters_per_second) {
 PBL_TEST(weather_app_layout, render_celsius_with_miles) {
   s_units_distance = UnitsDistance_Miles;
   s_units_temperature = UnitsTemperature_Celsius;
-  WeatherLocationForecast today = {
+  WeatherAppForecast today = {
     .location_name = "LONDON",
     .today_wmo = -1,
     .today_humidity = -1,
@@ -271,7 +270,7 @@ PBL_TEST(weather_app_layout, render_celsius_with_miles) {
     .current_weather_type = WeatherType_PartlyCloudy,
     .current_weather_phrase = "Partly Cloudy",
   };
-  WeatherLocationForecast next = {
+  WeatherAppForecast next = {
     .location_name = "LONDON",
     .today_wmo = -1,
     .today_humidity = -1,
@@ -289,7 +288,7 @@ PBL_TEST(weather_app_layout, render_celsius_with_miles) {
 }
 
 static void prv_render_long_strings_test(bool is_current_location) {
-  WeatherLocationForecast today = {
+  WeatherAppForecast today = {
     .location_name = "QWERTYUIO ASEDDFFGHHJ",
     .today_wmo = -1,
     .today_humidity = -1,
@@ -302,7 +301,7 @@ static void prv_render_long_strings_test(bool is_current_location) {
     .current_weather_type = WeatherType_PartlyCloudy,
     .current_weather_phrase = "Cloudy with 90% chance of meatballs",
   };
-  WeatherLocationForecast next = {
+  WeatherAppForecast next = {
     .location_name = "QWERTYUIO ASEDDFFGHHJ",
     .today_wmo = -1,
     .today_humidity = -1,
@@ -332,7 +331,7 @@ PBL_TEST(weather_app_layout, render_longer_strings_for_current_location) {
 }
 
 PBL_TEST(weather_app_layout, render_large_numbers) {
-  WeatherLocationForecast today = {
+  WeatherAppForecast today = {
     .location_name = "PALO ALTO",
     .today_wmo = -1,
     .today_humidity = -1,
@@ -344,7 +343,7 @@ PBL_TEST(weather_app_layout, render_large_numbers) {
     .current_weather_type = WeatherType_Sun,
     .current_weather_phrase = "Sunny",
   };
-  WeatherLocationForecast next = {
+  WeatherAppForecast next = {
     .location_name = "PALO ALTO",
     .today_wmo = -1,
     .today_humidity = -1,
@@ -362,7 +361,7 @@ PBL_TEST(weather_app_layout, render_large_numbers) {
 }
 
 PBL_TEST(weather_app_layout, render_cloudy_light_snow) {
-  WeatherLocationForecast today = {
+  WeatherAppForecast today = {
     .location_name = "PALO ALTO",
     .today_wmo = -1,
     .today_humidity = -1,
@@ -374,7 +373,7 @@ PBL_TEST(weather_app_layout, render_cloudy_light_snow) {
     .current_weather_type = WeatherType_CloudyDay,
     .current_weather_phrase = "Cloudy",
   };
-  WeatherLocationForecast next = {
+  WeatherAppForecast next = {
     .location_name = "PALO ALTO",
     .today_wmo = -1,
     .today_humidity = -1,
@@ -392,7 +391,7 @@ PBL_TEST(weather_app_layout, render_cloudy_light_snow) {
 }
 
 PBL_TEST(weather_app_layout, render_light_rain_heavy_rain) {
-  WeatherLocationForecast today = {
+  WeatherAppForecast today = {
     .location_name = "PALO ALTO",
     .today_wmo = -1,
     .today_humidity = -1,
@@ -404,7 +403,7 @@ PBL_TEST(weather_app_layout, render_light_rain_heavy_rain) {
     .current_weather_type = WeatherType_LightRain,
     .current_weather_phrase = "Light Rain",
   };
-  WeatherLocationForecast next = {
+  WeatherAppForecast next = {
     .location_name = "PALO ALTO",
     .today_wmo = -1,
     .today_humidity = -1,
@@ -422,7 +421,7 @@ PBL_TEST(weather_app_layout, render_light_rain_heavy_rain) {
 }
 
 PBL_TEST(weather_app_layout, render_generic_generic) {
-  WeatherLocationForecast today = {
+  WeatherAppForecast today = {
     .location_name = "HOUSTON",
     .today_wmo = -1,
     .today_humidity = -1,
@@ -434,7 +433,7 @@ PBL_TEST(weather_app_layout, render_generic_generic) {
     .current_weather_type = WeatherType_Generic,
     .current_weather_phrase = "Humid AF",
   };
-  WeatherLocationForecast next = {
+  WeatherAppForecast next = {
     .location_name = "HOUSTON",
     .today_wmo = -1,
     .today_humidity = -1,
@@ -452,7 +451,7 @@ PBL_TEST(weather_app_layout, render_generic_generic) {
 }
 
 PBL_TEST(weather_app_layout, render_heavy_snow_rain_snow) {
-  WeatherLocationForecast today = {
+  WeatherAppForecast today = {
     .location_name = "PALO ALTO",
     .today_wmo = -1,
     .today_humidity = -1,
@@ -464,7 +463,7 @@ PBL_TEST(weather_app_layout, render_heavy_snow_rain_snow) {
     .current_weather_type = WeatherType_HeavySnow,
     .current_weather_phrase = "Heavy Snow",
   };
-  WeatherLocationForecast next = {
+  WeatherAppForecast next = {
     .location_name = "PALO ALTO",
     .today_wmo = -1,
     .today_humidity = -1,
@@ -486,7 +485,7 @@ PBL_TEST(weather_app_layout, render_light_rain_summary) {
   s_units_distance = UnitsDistance_KM;
   s_units_wind = UnitsWind_KmH;
   s_units_temperature = UnitsTemperature_Celsius;
-  WeatherLocationForecast today = {
+  WeatherAppForecast today = {
     .location_name = "TOKYO",
     .today_wmo = 61,
     .today_humidity = -1,
@@ -504,7 +503,7 @@ PBL_TEST(weather_app_layout, render_light_rain_summary) {
     .current_weather_type = WeatherType_LightRain,
     .current_weather_phrase = "Light Rain",
   };
-  WeatherLocationForecast next = {
+  WeatherAppForecast next = {
     .location_name = "TOKYO",
     .today_wmo = -1,
     .today_humidity = -1,
@@ -522,7 +521,7 @@ PBL_TEST(weather_app_layout, render_light_rain_summary) {
 }
 
 PBL_TEST(weather_app_layout, render_no_next_forecast) {
-  WeatherLocationForecast today = {
+  WeatherAppForecast today = {
     .location_name = "PALO ALTO",
     .today_wmo = -1,
     .today_humidity = -1,
@@ -540,7 +539,7 @@ PBL_TEST(weather_app_layout, render_no_next_forecast) {
 }
 
 PBL_TEST(weather_app_layout, render_all_unknown_values) {
-  WeatherLocationForecast today = {
+  WeatherAppForecast today = {
     .location_name = "PALO ALTO",
     .today_wmo = -1,
     .today_humidity = -1,
@@ -558,7 +557,7 @@ PBL_TEST(weather_app_layout, render_all_unknown_values) {
     .current_weather_type = WeatherType_Unknown,
     .current_weather_phrase = "",
   };
-  WeatherLocationForecast next = {
+  WeatherAppForecast next = {
     .location_name = "PALO ALTO",
     .today_wmo = -1,
     .today_humidity = -1,
@@ -576,7 +575,7 @@ PBL_TEST(weather_app_layout, render_all_unknown_values) {
 }
 
 PBL_TEST(weather_app_layout, render_some_unknown_values) {
-  WeatherLocationForecast today = {
+  WeatherAppForecast today = {
     .location_name = "PALO ALTO",
     .today_wmo = -1,
     .today_humidity = -1,
@@ -591,7 +590,7 @@ PBL_TEST(weather_app_layout, render_some_unknown_values) {
     .current_weather_type = WeatherType_Sun,
     .current_weather_phrase = "",
   };
-  WeatherLocationForecast next = {
+  WeatherAppForecast next = {
     .location_name = "PALO ALTO",
     .today_wmo = -1,
     .today_humidity = -1,
@@ -609,7 +608,7 @@ PBL_TEST(weather_app_layout, render_some_unknown_values) {
 }
 
 PBL_TEST(weather_app_layout, render_current_location) {
-  WeatherLocationForecast today = {
+  WeatherAppForecast today = {
     .location_name = "PHILADELPHIA",
     .today_wmo = -1,
     .today_humidity = -1,
@@ -622,7 +621,7 @@ PBL_TEST(weather_app_layout, render_current_location) {
     .current_weather_type = WeatherType_HeavySnow,
     .current_weather_phrase = "Heavy Snow",
   };
-  WeatherLocationForecast next = {
+  WeatherAppForecast next = {
     .location_name = "PHILADELPHIA",
     .today_wmo = -1,
     .today_humidity = -1,
@@ -641,7 +640,7 @@ PBL_TEST(weather_app_layout, render_current_location) {
 }
 
 PBL_TEST(weather_app_layout, render_long_current_location_name_pbl_38049) {
-  WeatherLocationForecast today = {
+  WeatherAppForecast today = {
     .location_name = "DA'AN DISTRICT",
     .today_wmo = -1,
     .today_humidity = -1,
@@ -654,7 +653,7 @@ PBL_TEST(weather_app_layout, render_long_current_location_name_pbl_38049) {
     .current_weather_type = WeatherType_CloudyDay,
     .current_weather_phrase = "M Cloudy",
   };
-  WeatherLocationForecast next = {
+  WeatherAppForecast next = {
     .location_name = "DA'AN DISTRICT",
     .today_wmo = -1,
     .today_humidity = -1,

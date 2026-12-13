@@ -90,7 +90,7 @@ typedef struct {
 typedef struct {
   Window *window;
   Layer *canvas;
-  WeatherLocationForecast days[MAX_DAYS];
+  WeatherAppForecast days[MAX_DAYS];
   size_t num_days;
   int day_index;                         // which day this clock represents (0 = today)
   uint8_t hourly_types[24];              // WeatherType per hour 0-23
@@ -2263,7 +2263,7 @@ bool clock_face_is_showing(void) {
   return s_cf != nullptr;
 }
 
-static void prv_clock_face_push(const WeatherLocationForecast *days, size_t num_days, int day_index,
+static void prv_clock_face_push(const WeatherAppForecast *days, size_t num_days, int day_index,
                                 const uint8_t *hourly_types, size_t hourly_count, bool animated,
                                 bool play_intro) {
   if (s_cf)
@@ -2299,12 +2299,12 @@ static void prv_clock_face_push(const WeatherLocationForecast *days, size_t num_
   window_stack_push(s_cf->window, animated);
 }
 
-void clock_face_push(const WeatherLocationForecast *days, size_t num_days, int day_index,
+void clock_face_push(const WeatherAppForecast *days, size_t num_days, int day_index,
                      const uint8_t *hourly_types, size_t hourly_count, bool animated) {
   prv_clock_face_push(days, num_days, day_index, hourly_types, hourly_count, animated, true);
 }
 
-void clock_face_push_static(const WeatherLocationForecast *days, size_t num_days, int day_index,
+void clock_face_push_static(const WeatherAppForecast *days, size_t num_days, int day_index,
                             const uint8_t *hourly_types, size_t hourly_count, bool animated) {
   prv_clock_face_push(days, num_days, day_index, hourly_types, hourly_count, animated, false);
 }

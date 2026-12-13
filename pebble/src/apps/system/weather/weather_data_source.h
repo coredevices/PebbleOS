@@ -1,9 +1,8 @@
 /* SPDX-FileCopyrightText: 2026 Core Devices LLC */
 /* SPDX-License-Identifier: Apache-2.0 */
-//! Data-source adapter: the ONE place that touches the firmware weather types
-//! (WeatherType / WeatherLocationForecast / WeatherDBEntry). It exposes a
-//! neutral snapshot struct so weather.c and the views can keep the app's own
-//! WeatherType / WeatherLocationForecast without a name collision.
+//! Data-source adapter: the ONE place that reads the firmware weather records
+//! (WeatherLocationForecast / WeatherDBEntry). It exposes a neutral snapshot
+//! struct for weather.c and the views.
 //!
 //! Milestone-1 reads the v3 fields via weather_service (temp/high/low/type/
 //! phrase/location). Milestone-2 will read the active record's v4 WeatherDBEntry

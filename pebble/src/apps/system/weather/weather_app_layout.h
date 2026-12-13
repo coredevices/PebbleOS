@@ -48,8 +48,8 @@ typedef struct WeatherAppLayout {
   Layer *fin_layer;
   Layer *city_layer; //!< round: the crown city masthead (topmost root child)
   Animation *fin_animation;
-  const WeatherLocationForecast *forecast;
-  const WeatherLocationForecast *next_forecast;
+  const WeatherAppForecast *forecast;
+  const WeatherAppForecast *next_forecast;
   GFont location_font;
   GFont temperature_font;
   GFont high_low_phrase_font;
@@ -108,9 +108,8 @@ typedef struct WeatherAppLayout {
 
 void weather_app_layout_init(WeatherAppLayout *layout, const GRect *frame);
 
-void weather_app_layout_set_data(WeatherAppLayout *layout,
-                                 const WeatherLocationForecast *today_forecast,
-                                 const WeatherLocationForecast *next_forecast);
+void weather_app_layout_set_data(WeatherAppLayout *layout, const WeatherAppForecast *today_forecast,
+                                 const WeatherAppForecast *next_forecast);
 
 //! Recolors the resources loaded once for the new theme. The icons that depend on the data are
 //! reloaded by \ref weather_app_layout_set_data.
@@ -128,8 +127,8 @@ void weather_app_layout_set_location(WeatherAppLayout *layout, const char *name)
 
 void weather_app_layout_deinit(WeatherAppLayout *layout);
 
-void weather_app_layout_animate(WeatherAppLayout *layout, const WeatherLocationForecast *new_today,
-                                const WeatherLocationForecast *new_next, bool animate_down);
+void weather_app_layout_animate(WeatherAppLayout *layout, const WeatherAppForecast *new_today,
+                                const WeatherAppForecast *new_next, bool animate_down);
 
 // "16km/h": `mph` in the user's wind unit, "--" when unknown. `owner` scopes the i18n lookups.
 void weather_app_layout_format_wind(int mph, const void *owner, char *buf, size_t buf_size);

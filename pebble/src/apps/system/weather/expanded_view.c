@@ -179,7 +179,7 @@ static void prv_fmt_minutes(char *out, size_t n, int m) {
 #endif
 
 // Feels-like is already in the user's unit, like every temperature in the record
-static void prv_build_feels(char *out, size_t n, const WeatherLocationForecast *f) {
+static void prv_build_feels(char *out, size_t n, const WeatherAppForecast *f) {
   if (!f || f->today_feels == WEATHER_SERVICE_LOCATION_FORECAST_UNKNOWN_TEMP) {
     /// The feels-like temperature when it is unknown
     pbl_i18n_get_with_buffer(pbl_i18n_noop("Feels like --"), out, n);
@@ -208,7 +208,7 @@ static void prv_build_time(char *out, size_t n) {
 #define EV_STATUS_H    (EV_SMALL_RECT ? 16 : 20)
 #define EV_STATUS_FONT (EV_SMALL_RECT ? FONT_KEY_GOTHIC_14_BOLD : FONT_KEY_GOTHIC_18_BOLD)
 
-void expanded_view_format_updated(const WeatherLocationForecast *f, char *out, size_t n) {
+void expanded_view_format_updated(const WeatherAppForecast *f, char *out, size_t n) {
   struct pbl_tm *lt = nullptr;
   if (f && f->time_updated_utc > 0) {
     time_t t = f->time_updated_utc;
@@ -221,7 +221,7 @@ void expanded_view_format_updated(const WeatherLocationForecast *f, char *out, s
   prv_fmt_labelled_time(out, n, pbl_i18n_noop("Last updated %s"), lt->tm_hour, lt->tm_min);
 }
 
-void expanded_view_format_glance(const WeatherLocationForecast *f, int16_t lat_e2, int16_t lon_e2,
+void expanded_view_format_glance(const WeatherAppForecast *f, int16_t lat_e2, int16_t lon_e2,
                                  int16_t utc_off_min, ExpandedViewGlance *g, const void *owner) {
   memset(g, 0, sizeof(*g));
 #if PBL_ROUND
@@ -277,7 +277,7 @@ void expanded_view_format_glance(const WeatherLocationForecast *f, int16_t lat_e
   snprintf(g->city, sizeof(g->city), "%s", f->location_name ? f->location_name : "--");
 }
 
-static void prv_set_from_forecast(const WeatherLocationForecast *f, int16_t lat_e2, int16_t lon_e2,
+static void prv_set_from_forecast(const WeatherAppForecast *f, int16_t lat_e2, int16_t lon_e2,
                                   int16_t utc_off_min) {
   if (!s_ev)
     return;
@@ -1884,7 +1884,7 @@ static void prv_window_unload(Window *window) {
 
 // ---- Public API -----------------------------------------------------------
 
-void expanded_view_push(const WeatherLocationForecast *today, int16_t lat_e2, int16_t lon_e2,
+void expanded_view_push(const WeatherAppForecast *today, int16_t lat_e2, int16_t lon_e2,
                         int16_t utc_off_min, ExpandedViewEntrance entrance,
                         void (*on_down)(void *ctx), void *on_down_ctx, void (*on_select)(void *ctx),
                         void *on_select_ctx, void (*on_locations)(void *ctx),
@@ -1942,7 +1942,7 @@ int expanded_view_get_page(void) {
   return s_ev ? s_ev->page : 0;
 }
 
-void expanded_view_update_data(const WeatherLocationForecast *today, int16_t lat_e2, int16_t lon_e2,
+void expanded_view_update_data(const WeatherAppForecast *today, int16_t lat_e2, int16_t lon_e2,
                                int16_t utc_off_min) {
   if (!s_ev)
     return;

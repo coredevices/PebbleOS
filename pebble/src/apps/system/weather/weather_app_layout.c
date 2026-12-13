@@ -295,8 +295,8 @@ static const GSize s_today_icon_size = {25, 25};
 static const GSize s_tomorrow_icon_size = {25, 25};
 
 static bool prv_prepare_day_transition(WeatherAppLayout *layout,
-                                       const WeatherLocationForecast *new_today,
-                                       const WeatherLocationForecast *new_next, bool animate_down);
+                                       const WeatherAppForecast *new_today,
+                                       const WeatherAppForecast *new_next, bool animate_down);
 
 [[maybe_unused]] static int prv_draw_text(GPoint offset, int max_width, GContext *context,
                                           const char *text, const GFont font, GColor font_color,
@@ -375,7 +375,7 @@ static void prv_fill_high_low_buffer(int16_t high, int16_t low, bool tight, char
 #define prv_fill_high_low_temp_buffer(h, l, b, n) \
   prv_fill_high_low_buffer((h), (l), false, (b), (n))
 
-static void prv_fill_uv_value_buffer(const WeatherLocationForecast *forecast, char *buffer,
+static void prv_fill_uv_value_buffer(const WeatherAppForecast *forecast, char *buffer,
                                      const size_t buffer_size) {
   if (!buffer || buffer_size == 0)
     return;
@@ -477,8 +477,8 @@ static int prv_temp(int celsius) {
 // wind_out: the warning already speaks of wind, so the wind sentence drops its prefix.
 // Each warning is a whole sentence, so that a translation carries its own punctuation.
 // terse: shorter wording for the tall rect description.
-static void prv_build_alert(const WeatherLocationForecast *f, char *buf, size_t buf_size,
-                            bool *wind_out, bool terse) {
+static void prv_build_alert(const WeatherAppForecast *f, char *buf, size_t buf_size, bool *wind_out,
+                            bool terse) {
   const WeatherType t = f->current_weather_type;
   const int wmo = f->today_wmo; // WMO 4677 code, -1 unknown
   const bool feels_known = f->today_feels != WEATHER_SERVICE_LOCATION_FORECAST_UNKNOWN_TEMP;
@@ -588,8 +588,8 @@ static void prv_wind_in_user_units(int mph, const void *owner, int *speed, const
 
 // Appends the wind sentence at buf[n] and returns the new length, unchanged when there is no wind
 // reading or no room. After a wind warning the sentence drops its "Winds" prefix.
-static int prv_append_wind_sentence(const WeatherLocationForecast *f, const void *owner,
-                                    bool wind_alert, char *buf, size_t buf_size, int n) {
+static int prv_append_wind_sentence(const WeatherAppForecast *f, const void *owner, bool wind_alert,
+                                    char *buf, size_t buf_size, int n) {
   if (f->today_wind_mph < 0 || n < 0 || (size_t)n >= buf_size)
     return n;
   int speed;
@@ -626,7 +626,7 @@ static int prv_append_wind_sentence(const WeatherLocationForecast *f, const void
 // The forecast description, e.g. "High UV. Winds SW 12mph. Precipitation 20%": the warning, the
 // wind and the precipitation, which ends it without a full stop. A sentence is left out when its
 // reading is missing. short_precip abbreviates "Precipitation" to "Precip."
-static void prv_build_forecast_desc(const WeatherLocationForecast *f, const void *owner, char *buf,
+static void prv_build_forecast_desc(const WeatherAppForecast *f, const void *owner, char *buf,
                                     size_t buf_size, bool short_precip) {
   char alert[64];
   bool wind_alert;
@@ -678,7 +678,7 @@ static int prv_desc_lines_h(const WeatherAppLayout *layout, int lines) {
 
 // Writes the description into buf, abbreviating "Precipitation" when the text would run past two
 // lines at width.
-static void prv_fill_report_desc(const WeatherAppLayout *layout, const WeatherLocationForecast *f,
+static void prv_fill_report_desc(const WeatherAppLayout *layout, const WeatherAppForecast *f,
                                  int width, char *buf, size_t buf_size) {
   prv_build_forecast_desc(f, layout, buf, buf_size, false);
   const GSize sz =
@@ -692,7 +692,7 @@ static void prv_fill_report_desc(const WeatherAppLayout *layout, const WeatherLo
 // The forecast description: "High UV. Winds SW 12mph. Precipitation 20%." —
 // warning first, then wind (direction when the record carries it), then precip.
 // Sentences drop out cleanly when their reading is off the wire.
-static void prv_build_forecast_desc(const WeatherLocationForecast *f, const void *owner, char *buf,
+static void prv_build_forecast_desc(const WeatherAppForecast *f, const void *owner, char *buf,
                                     size_t buf_size) {
   char alert[64];
   bool wind_alert;
@@ -923,7 +923,7 @@ static const AnimationImplementation s_fin_anim_impl = {
 // ---- Text animation snapshot helpers ----
 // Featured temperature: the current-hour temp (same as the mainscreen header and the
 // clock), or the daily high on future days.
-static void prv_fill_featured_temp_buffer(const WeatherLocationForecast *f, char *buffer,
+static void prv_fill_featured_temp_buffer(const WeatherAppForecast *f, char *buffer,
                                           size_t buffer_size) {
   if (f->current_temp == WEATHER_SERVICE_LOCATION_FORECAST_UNKNOWN_TEMP) {
     if (f->today_high != WEATHER_SERVICE_LOCATION_FORECAST_UNKNOWN_TEMP)
@@ -947,7 +947,7 @@ static void prv_fill_featured_temp_buffer(const WeatherLocationForecast *f, char
 
 // Capture current forecast strings into text_anim before the forecast pointer is updated.
 static void prv_snapshot_text(WeatherAppLayout *layout) {
-  const WeatherLocationForecast *f = layout->forecast;
+  const WeatherAppForecast *f = layout->forecast;
   if (f) {
     const char *lbl = (f->label && f->label[0]) ? f->label : pbl_i18n_get("TODAY", layout);
     strncpy(layout->text_anim.top_label, lbl, sizeof(layout->text_anim.top_label) - 1);
@@ -985,7 +985,7 @@ static void prv_snapshot_text(WeatherAppLayout *layout) {
     layout->text_anim.top_uv[0] = '\0';
   }
 
-  const WeatherLocationForecast *n = layout->next_forecast;
+  const WeatherAppForecast *n = layout->next_forecast;
   if (n) {
     const char *lbl = (n->label && n->label[0]) ? n->label : pbl_i18n_get("TOMORROW", layout);
     strncpy(layout->text_anim.bot_label, lbl, sizeof(layout->text_anim.bot_label) - 1);
@@ -1414,7 +1414,7 @@ static void prv_draw_snapshot_top(const WeatherAppLayout *layout, GPoint *off, i
 
 static void prv_draw_top_half_text(const WeatherAppLayout *layout, GPoint *current_offset,
                                    int content_width, GContext *context) {
-  const WeatherLocationForecast *forecast = layout->forecast;
+  const WeatherAppForecast *forecast = layout->forecast;
 
   char temp_buffer[15] = {};
   char highlow_buffer[WEATHER_APP_LAYOUT_HIGH_LOW_LENGTH] = {};
@@ -1536,7 +1536,7 @@ static void prv_draw_snapshot_bot(const WeatherAppLayout *layout, GPoint *off, i
 
 static void prv_draw_bottom_half_text(const WeatherAppLayout *layout, GPoint *current_offset,
                                       int content_width, GContext *context) {
-  const WeatherLocationForecast *next = layout->next_forecast;
+  const WeatherAppForecast *next = layout->next_forecast;
   if (!next)
     return;
   char text_buffer[WEATHER_APP_LAYOUT_HIGH_LOW_LENGTH] = {};
@@ -1649,8 +1649,7 @@ static void prv_draw_current_weather_pdc(const WeatherAppLayout *layout, GContex
                              layout->today_icon_rest_frame);
 }
 
-static void prv_set_current_weather_pdc(WeatherAppLayout *layout,
-                                        const WeatherLocationForecast *today) {
+static void prv_set_current_weather_pdc(WeatherAppLayout *layout, const WeatherAppForecast *today) {
   layer_set_hidden(bitmap_layer_get_layer(layout->current_weather_icon_layer),
                    today && layout->weather_icon_pdc_sequence);
 }
@@ -1796,7 +1795,7 @@ static void prv_render_layout(Layer *layer, GContext *context) {
   const int content_width = content_bounds.size.w;
 
   const WeatherAppLayout *layout = *(WeatherAppLayout **)layer_get_data(layer);
-  const WeatherLocationForecast *forecast = layout->forecast;
+  const WeatherAppForecast *forecast = layout->forecast;
 
   if (!forecast) {
     return;
@@ -2099,7 +2098,7 @@ static void prv_apply_day_transition_progress(WeatherAppLayout *layout,
 // Destroy *slot, load the day/tiny icon for f (NULL f -> no bitmap), point bl at it.
 // Unconditional: on round the CURRENT icon goes through the PDC path, but the
 // tomorrow icon is still a bitmap and reloads through here.
-static void prv_reload_icon(GBitmap **slot, BitmapLayer *bl, const WeatherLocationForecast *f,
+static void prv_reload_icon(GBitmap **slot, BitmapLayer *bl, const WeatherAppForecast *f,
                             bool tiny) {
   if (*slot) {
     gbitmap_destroy(*slot);
@@ -2682,9 +2681,8 @@ void weather_app_layout_init(WeatherAppLayout *layout, const GRect *frame) {
   }
 }
 
-void weather_app_layout_set_data(WeatherAppLayout *layout,
-                                 const WeatherLocationForecast *today_forecast,
-                                 const WeatherLocationForecast *next_forecast) {
+void weather_app_layout_set_data(WeatherAppLayout *layout, const WeatherAppForecast *today_forecast,
+                                 const WeatherAppForecast *next_forecast) {
   layout->forecast = today_forecast;
   layout->next_forecast = next_forecast;
 
@@ -2806,8 +2804,8 @@ void weather_app_layout_set_location(WeatherAppLayout *layout, const char *name)
 }
 
 static bool prv_prepare_day_transition(WeatherAppLayout *layout,
-                                       const WeatherLocationForecast *new_today,
-                                       const WeatherLocationForecast *new_next, bool animate_down) {
+                                       const WeatherAppForecast *new_today,
+                                       const WeatherAppForecast *new_next, bool animate_down) {
   // Cancel any running animation
   if (layout->icon_animation) {
     Animation *old = layout->icon_animation;
@@ -3054,8 +3052,8 @@ static bool prv_prepare_day_transition(WeatherAppLayout *layout,
   return true;
 }
 
-void weather_app_layout_animate(WeatherAppLayout *layout, const WeatherLocationForecast *new_today,
-                                const WeatherLocationForecast *new_next, bool animate_down) {
+void weather_app_layout_animate(WeatherAppLayout *layout, const WeatherAppForecast *new_today,
+                                const WeatherAppForecast *new_next, bool animate_down) {
   if (!prv_prepare_day_transition(layout, new_today, new_next, animate_down))
     return;
 
