@@ -6,6 +6,7 @@
 
 #include <pbl/kernel/assert.h>
 #include <pbl/kernel/compiler.h>
+#include <pbl/kernel/fatal.h>
 #include <pbl/kernel/malloc.h>
 #include <pbl/kernel/mutex.h>
 #include <pbl/kernel/syscall.h>
@@ -295,7 +296,7 @@ void event_service_handle_event(PebbleEvent *e) {
                      worker_manager_get_current_worker_md()->is_unprivileged) {
             worker_manager_close_current_worker(false);
           } else {
-            PBL_ASSERTN(0);
+            pbl_panic("Event queue of task %d full", (int)i);
           }
 #endif
         }
