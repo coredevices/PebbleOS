@@ -28,6 +28,7 @@
 #include <pebble/applib/graphics/graphics.h>
 #include <pebble/applib/graphics/graphics_context.h>
 #include <pebble/applib/graphics/gtypes.h>
+#include <pebble/graphics/display.h>
 #include <pebble/graphics/draw/graphics_private.h>
 #include <pebble/graphics/fonts/codepoint.h>
 #include <pebble/graphics/fonts/fonts.h>
@@ -1803,7 +1804,7 @@ void graphics_text_attributes_enable_screen_text_flow(GTextLayoutCacheRef layout
 
 #if defined(USE_DISPLAY_PERIMETER_ON_FONT_LAYOUT)
   // on rectangular screens, we can just leave the perimeter blank when we don't need an inset
-  const GPerimeter *shortcut_perimeter = PBL_IF_ROUND_ELSE(g_perimeter_for_display, nullptr);
+  const GPerimeter *shortcut_perimeter = GRAPHICS_IF_ROUND_ELSE(g_perimeter_for_display, nullptr);
   const GPerimeter *perimeter = inset > 0 ? g_perimeter_for_display : shortcut_perimeter;
 #else
   const GPerimeter *perimeter = nullptr;

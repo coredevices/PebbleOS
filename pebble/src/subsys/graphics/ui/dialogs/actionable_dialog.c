@@ -25,7 +25,7 @@ static void prv_actionable_dialog_load(Window *window) {
   const GSize icon_size = icon ? kino_reel_get_size(icon) : GSizeZero;
 
   const GRect *bounds = &window_root_layer->bounds;
-#if PBL_RECT
+#if !CONFIG_GRAPHICS_DISPLAY_ROUND
   const uint16_t content_x_start = action_bar_layer_get_content_origin_x();
 #endif
   const GFont dialog_text_font = actionable_dialog->text_font
@@ -34,7 +34,7 @@ static void prv_actionable_dialog_load(Window *window) {
   const int max_text_line_height_px = 2 * fonts_get_font_height(dialog_text_font) + 8;
   const uint16_t icon_text_spacing_px = 4;
 
-#if PBL_RECT
+#if !CONFIG_GRAPHICS_DISPLAY_ROUND
   uint16_t x = content_x_start;
   uint16_t w = bounds->size.w - ACTION_BAR_WIDTH;
 #else
@@ -48,7 +48,7 @@ static void prv_actionable_dialog_load(Window *window) {
     dialog_add_status_bar_layer(dialog, &GRect(x, y, w, h));
   }
 
-#if PBL_ROUND
+#if CONFIG_GRAPHICS_DISPLAY_ROUND
   // Centre the content on the round display. The action bar overlays the edge
   // of the display, so reserve its width on both sides to keep centred
   // content clear of it.
@@ -65,7 +65,7 @@ static void prv_actionable_dialog_load(Window *window) {
 #endif
 
   GTextAttributes *text_attributes = nullptr;
-#if PBL_ROUND
+#if CONFIG_GRAPHICS_DISPLAY_ROUND
   // Create a GTextAttributes for the TextLayer. Note that the matching
   // graphics_text_attributes_destroy() will not need to be called here, as the ownership
   // of text_attributes will be transferred to the TextLayer we assign it to.
@@ -143,7 +143,7 @@ static void prv_actionable_dialog_load(Window *window) {
   // On rectangular displays we just center it horizontally b/w the left edge of the display and
   // the left edge of the action bar. On round displays the action bar overlays the display edge,
   // so center it on the display itself.
-#if PBL_RECT
+#if !CONFIG_GRAPHICS_DISPLAY_ROUND
   x = content_x_start + (grect_get_max_x(bounds) - ACTION_BAR_WIDTH - icon_size.w) / 2;
 #else
   x = action_bar_layer_centered_origin_x(icon_size.w);

@@ -3,12 +3,13 @@
 
 #pragma once
 
+#include <pebble/graphics/display.h>
 #include <pebble/graphics/ui/ui.h>
 
 #define OPTION_MENU_CHOICE_NONE (-1)
 
 #define OPTION_MENU_STATUS_SEPARATOR_MODE \
-  PBL_IF_RECT_ELSE(StatusBarLayerSeparatorModeDotted, StatusBarLayerSeparatorModeNone)
+  GRAPHICS_IF_RECT_ELSE(StatusBarLayerSeparatorModeDotted, StatusBarLayerSeparatorModeNone)
 
 typedef struct OptionMenu OptionMenu;
 

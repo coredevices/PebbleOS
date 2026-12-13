@@ -8,6 +8,7 @@
 
 #include <applib/applib_malloc.auto.h>
 #include <pebble/applib/pbl_std/timelocal.h>
+#include <pebble/graphics/display.h>
 #include <pebble/graphics/ui/app_window_stack.h>
 #include <pebble/graphics/ui/day_picker.h>
 #include <pebble/graphics/ui/menu_layer.h>
@@ -15,7 +16,7 @@
 #include <resource/resource_ids.auto.h>
 
 #define DAY_PICKER_CELL_HEIGHT \
-  PBL_IF_RECT_ELSE(menu_cell_small_cell_height(), menu_cell_basic_cell_height())
+  GRAPHICS_IF_RECT_ELSE(menu_cell_small_cell_height(), menu_cell_basic_cell_height())
 
 typedef struct {
   Window window;
@@ -162,7 +163,7 @@ void day_picker_push(DayPickerConfig config, DayPickerCallback callback, void *c
   data->window.window_handlers.unload = prv_day_picker_window_unload;
 
   GRect bounds = data->window.layer.bounds;
-#if PBL_ROUND
+#if CONFIG_GRAPHICS_DISPLAY_ROUND
   bounds = grect_inset_internal(bounds, 0, STATUS_BAR_LAYER_HEIGHT);
 #endif
   menu_layer_init(&data->menu_layer, &bounds);
@@ -174,7 +175,7 @@ void day_picker_push(DayPickerConfig config, DayPickerCallback callback, void *c
                              .draw_row = prv_day_picker_draw_row,
                              .select_click = prv_day_picker_handle_selection,
                            });
-#if PBL_COLOR
+#if CONFIG_GRAPHICS_DRAW_FORMAT_8BIT
   menu_layer_set_highlight_colors(&data->menu_layer, config.highlight_color, GColorWhite);
 #endif
   menu_layer_set_click_config_onto_window(&data->menu_layer, &data->window);
@@ -334,7 +335,7 @@ void custom_day_picker_push(bool initial_days[PBL_DAY_PER_WEEK], DayPickerCallba
   data->window.window_handlers.unload = prv_custom_day_picker_window_unload;
 
   GRect bounds = data->window.layer.bounds;
-#if PBL_ROUND
+#if CONFIG_GRAPHICS_DISPLAY_ROUND
   bounds = grect_inset_internal(bounds, 0, STATUS_BAR_LAYER_HEIGHT);
 #endif
   menu_layer_init(&data->menu_layer, &bounds);
@@ -347,7 +348,7 @@ void custom_day_picker_push(bool initial_days[PBL_DAY_PER_WEEK], DayPickerCallba
                              .select_click = prv_custom_day_picker_handle_selection,
                              .selection_changed = prv_custom_day_picker_selection_changed,
                            });
-#if PBL_COLOR
+#if CONFIG_GRAPHICS_DRAW_FORMAT_8BIT
   menu_layer_set_highlight_colors(&data->menu_layer, highlight_color, GColorWhite);
 #endif
   menu_layer_set_click_config_onto_window(&data->menu_layer, &data->window);

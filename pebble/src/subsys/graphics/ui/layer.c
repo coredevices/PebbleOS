@@ -18,6 +18,7 @@
 #include <pebble/applib/unobstructed_area_service_private.h>
 #include <pebble/core/pebble_tasks.h>
 #include <pebble/core/system_applib_state.h>
+#include <pebble/graphics/display.h>
 #include <pebble/graphics/ui/layer.h>
 #include <pebble/graphics/ui/recognizer/recognizer.h>
 #include <pebble/graphics/ui/recognizer/recognizer_list.h>
@@ -361,7 +362,7 @@ void layer_get_safe_bounds(const Layer *layer, GRect *bounds_out) {
   }
   layer_get_unobstructed_bounds(layer, bounds_out);
   const FrameBuffer *fb = app_state_get_framebuffer();
-  if (!PBL_IF_ROUND_ELSE(true, false) || !fb) {
+  if (!GRAPHICS_IF_ROUND_ELSE(true, false) || !fb) {
     return;
   }
   // A round display cuts the corners of what is drawn to it

@@ -6,6 +6,7 @@
 
 #include <applib/applib_malloc.auto.h>
 #include <pebble/graphics/animation/property_animation.h>
+#include <pebble/graphics/display.h>
 #include <pebble/graphics/ui/crumbs_layer.h>
 #include <pebble/process_management/process_manager.h>
 #include <pebble/shell/system_theme.h>
@@ -63,7 +64,7 @@ static int prv_crumb_radius(void) {
   return prv_crumb_config()->crumb_radius;
 }
 
-#if PBL_RECT
+#if !CONFIG_GRAPHICS_DISPLAY_ROUND
 static int prv_crumb_x_position(void) {
   return prv_crumb_config()->layer_width / 2;
 }
@@ -83,11 +84,11 @@ static int prv_crumb_maximum_count(void) {
   // However that math literally doesn't add up, it would've been 20 like that.
   // I'm going to just return 16 all the time like we used to, but leave a "correct" version
   // commented out.
-  // return (PBL_DISPLAY_HEIGHT - prv_crumb_space_from_top()) / prv_crumb_spacing();
+  // return (CONFIG_GRAPHICS_DISPLAY_HEIGHT - prv_crumb_space_from_top()) / prv_crumb_spacing();
   return 16;
 }
 
-#if PBL_RECT
+#if !CONFIG_GRAPHICS_DISPLAY_ROUND
 static void prv_crumbs_layer_update_proc_rect(Layer *layer, GContext *ctx) {
   const int crumb_radius = prv_crumb_radius();
   const int crumb_spacing = prv_crumb_spacing();
@@ -107,7 +108,7 @@ static void prv_crumbs_layer_update_proc_rect(Layer *layer, GContext *ctx) {
 }
 #endif
 
-#if PBL_ROUND
+#if CONFIG_GRAPHICS_DISPLAY_ROUND
 static void prv_crumbs_layer_update_proc_round(Layer *layer, GContext *ctx) {
   CrumbsLayer *cl = (CrumbsLayer *)layer;
 
@@ -149,7 +150,7 @@ void crumbs_layer_init(CrumbsLayer *crumbs_layer, const GRect *frame, GColor bg_
   crumbs_layer->fg_color = fg_color;
   crumbs_layer->bg_color = bg_color;
   const LayerUpdateProc update_proc =
-      PBL_IF_RECT_ELSE(prv_crumbs_layer_update_proc_rect, prv_crumbs_layer_update_proc_round);
+      GRAPHICS_IF_RECT_ELSE(prv_crumbs_layer_update_proc_rect, prv_crumbs_layer_update_proc_round);
   layer_set_update_proc(&crumbs_layer->layer, update_proc);
 }
 

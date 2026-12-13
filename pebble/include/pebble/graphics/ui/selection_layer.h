@@ -4,6 +4,7 @@
 #pragma once
 
 #include <pebble/graphics/animation/property_animation.h>
+#include <pebble/graphics/display.h>
 #include <pebble/graphics/fonts/fonts.h>
 #include <pebble/graphics/ui/click.h>
 #include <pebble/graphics/ui/layer.h>

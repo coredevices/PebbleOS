@@ -4,6 +4,7 @@
 #include "action_menu_theme.h"
 
 #include <pebble/applib/dark_mode_service.h>
+#include <pebble/graphics/display.h>
 #include <pebble/shell/system_theme.h>
 
 bool action_menu_theme__is_dark_mode(void) {
@@ -22,14 +23,14 @@ GColor action_menu_theme__foreground_color(void) {
   if (!action_menu_theme__is_dark_mode()) {
     return GColorBlack;
   }
-  return PBL_IF_COLOR_ELSE(GColorLightGray, GColorWhite);
+  return GRAPHICS_IF_COLOR_ELSE(GColorLightGray, GColorWhite);
 }
 
 GColor action_menu_theme__highlight_background_color(void) {
   // The focused item is distinguished by its bold text and foreground color. Invert the
   // theme on black and white displays so the selection stays visible.
-  return PBL_IF_COLOR_ELSE(action_menu_theme__background_color(),
-                           action_menu_theme__is_dark_mode() ? GColorWhite : GColorBlack);
+  return GRAPHICS_IF_COLOR_ELSE(action_menu_theme__background_color(),
+                                action_menu_theme__is_dark_mode() ? GColorWhite : GColorBlack);
 }
 
 GColor action_menu_theme__highlight_foreground_color(void) {
@@ -39,8 +40,9 @@ GColor action_menu_theme__highlight_foreground_color(void) {
 GColor action_menu_theme__short_highlight_background_color(void) {
   // Color emoji ignore the text color, so short and glyph grids need a tile behind the
   // selection. Keep it neutral and theme-derived.
-  return PBL_IF_COLOR_ELSE(action_menu_theme__is_dark_mode() ? GColorDarkGray : GColorLightGray,
-                           action_menu_theme__is_dark_mode() ? GColorWhite : GColorBlack);
+  return GRAPHICS_IF_COLOR_ELSE(
+      action_menu_theme__is_dark_mode() ? GColorDarkGray : GColorLightGray,
+      action_menu_theme__is_dark_mode() ? GColorWhite : GColorBlack);
 }
 
 GColor action_menu_theme__short_highlight_foreground_color(void) {

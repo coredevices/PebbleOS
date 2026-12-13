@@ -13,7 +13,7 @@ void window_transition_context_appearance_call_all(WindowTransitioningContext *c
 }
 
 const WindowTransitionImplementation *window_transition_get_default_push_implementation(void) {
-#if PBL_RECT
+#if !CONFIG_GRAPHICS_DISPLAY_ROUND
   return &g_window_transition_default_push_implementation_rect;
 #else
   return &g_window_transition_default_push_implementation_round.implementation;
@@ -21,7 +21,7 @@ const WindowTransitionImplementation *window_transition_get_default_push_impleme
 }
 
 const WindowTransitionImplementation *window_transition_get_default_pop_implementation(void) {
-#if PBL_RECT
+#if !CONFIG_GRAPHICS_DISPLAY_ROUND
   return &g_window_transition_default_pop_implementation_rect;
 #else
   return &g_window_transition_default_pop_implementation_round.implementation;

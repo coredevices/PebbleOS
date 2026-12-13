@@ -116,7 +116,7 @@ static void prv_refresh_theme_colors(MenuLayer *menu_layer) {
   }
 }
 
-#if PBL_ROUND
+#if CONFIG_GRAPHICS_DISPLAY_ROUND
 //! Curved scrollbar (Wear OS style): the track is an arc hugging the bezel, spanning
 //! ±30° around the 3 o'clock position.
 #define MENU_LAYER_SCROLLBAR_TRACK_SWEEP     PBL_DEG_TO_TRIGANGLE(60)
@@ -177,10 +177,12 @@ static void prv_scrollbar_draw(MenuLayer *menu_layer, GContext *ctx, int16_t con
   // the menu's position on screen).
   GRect global_frame;
   layer_get_global_frame(&menu_layer->scroll_layer.layer, &global_frame);
-  const GPoint center = GPoint((PBL_DISPLAY_WIDTH / 2) - global_frame.origin.x,
-                               content_top_y + ((PBL_DISPLAY_HEIGHT / 2) - global_frame.origin.y));
+  const GPoint center =
+      GPoint((CONFIG_GRAPHICS_DISPLAY_WIDTH / 2) - global_frame.origin.x,
+             content_top_y + ((CONFIG_GRAPHICS_DISPLAY_HEIGHT / 2) - global_frame.origin.y));
   const uint16_t radius_outer =
-      (PBL_MIN(PBL_DISPLAY_WIDTH, PBL_DISPLAY_HEIGHT) / 2) - MENU_LAYER_SCROLLBAR_MARGIN;
+      (PBL_MIN(CONFIG_GRAPHICS_DISPLAY_WIDTH, CONFIG_GRAPHICS_DISPLAY_HEIGHT) / 2) -
+      MENU_LAYER_SCROLLBAR_MARGIN;
   // The full track first, subdued, so the thumb reads as a position within it; the track also
   // provides the contrast backing for the thumb, so no halo is needed.
   const int32_t track_start = PBL_DEG_TO_TRIGANGLE(90) - (MENU_LAYER_SCROLLBAR_TRACK_SWEEP / 2);
@@ -223,7 +225,7 @@ static void prv_scrollbar_draw(MenuLayer *menu_layer, GContext *ctx, int16_t con
   graphics_context_set_fill_color(ctx, menu_layer->normal_colors[MenuLayerColorForeground]);
   graphics_fill_round_rect(ctx, &thumb, 1, GCornersAll);
 }
-#endif // PBL_ROUND
+#endif // CONFIG_GRAPHICS_DISPLAY_ROUND
 
 static void prv_menu_scroll_offset_changed_handler(ScrollLayer *scroll_layer, void *context) {
 #ifdef CONFIG_TOUCH
@@ -1020,7 +1022,7 @@ void menu_layer_init(MenuLayer *menu_layer, const GRect *frame) {
   // Hide inverter layer by default for 3.0 apps
   layer_set_hidden(inverter_layer_get_layer(&menu_layer->inverter), true);
 
-#if PBL_ROUND
+#if CONFIG_GRAPHICS_DISPLAY_ROUND
   prv_set_center_focused(menu_layer, true);
 #endif
 

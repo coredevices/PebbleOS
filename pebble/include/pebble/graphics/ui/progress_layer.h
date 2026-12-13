@@ -4,13 +4,14 @@
 #pragma once
 #include <pebble/applib/graphics/graphics.h>
 #include <pebble/applib/graphics/gtypes.h>
+#include <pebble/graphics/display.h>
 #include <pebble/graphics/ui/layer.h>
 
 #define MIN_PROGRESS_PERCENT 0
 #define MAX_PROGRESS_PERCENT 100
 
-#define PROGRESS_SUGGESTED_HEIGHT        PBL_IF_COLOR_ELSE(6, 7)
-#define PROGRESS_SUGGESTED_CORNER_RADIUS PBL_IF_COLOR_ELSE(2, 3)
+#define PROGRESS_SUGGESTED_HEIGHT        GRAPHICS_IF_COLOR_ELSE(6, 7)
+#define PROGRESS_SUGGESTED_CORNER_RADIUS GRAPHICS_IF_COLOR_ELSE(2, 3)
 
 //! Note: Do NOT modify the first two elements of this struct since type punning
 //! is used to grab the progress_percent during the layer's update_proc

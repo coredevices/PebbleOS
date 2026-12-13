@@ -4,6 +4,7 @@
 #include "action_menu_theme.h"
 
 #include <applib/applib_malloc.auto.h>
+#include <pebble/graphics/display.h>
 #include <pebble/graphics/ui/action_menu_window.h>
 #include <pebble/graphics/ui/action_menu_window_private.h>
 #include <pebble/graphics/ui/status_bar_layer.h>
@@ -139,9 +140,9 @@ static void prv_next_level_anim_stopped(Animation *anim, bool finished, void *co
 static GEdgeInsets prv_action_menu_insets(Window *window) {
   const int crumbs_width = crumbs_layer_width();
   return (GEdgeInsets){
-    .top = PBL_IF_RECT_ELSE(0, STATUS_BAR_LAYER_HEIGHT),
-    .right = PBL_IF_RECT_ELSE(0, crumbs_width),
-    .bottom = PBL_IF_RECT_ELSE(0, STATUS_BAR_LAYER_HEIGHT),
+    .top = GRAPHICS_IF_RECT_ELSE(0, STATUS_BAR_LAYER_HEIGHT),
+    .right = GRAPHICS_IF_RECT_ELSE(0, crumbs_width),
+    .bottom = GRAPHICS_IF_RECT_ELSE(0, STATUS_BAR_LAYER_HEIGHT),
     .left = crumbs_width,
   };
 }
@@ -268,7 +269,7 @@ static void prv_action_window_load(Window *window) {
   // Init crumbs layer
   CrumbsLayer *crumbs_layer = &data->crumbs_layer;
   GRect frame = window_get_root_layer(window)->frame;
-#if PBL_RECT
+#if !CONFIG_GRAPHICS_DISPLAY_ROUND
   // on round display, the layer fills a full circle
   // here (on rect) it's just a small vertical stripe on the left
   frame.size.w = crumbs_layer_width();
@@ -392,7 +393,7 @@ ActionMenu *action_menu_open(WindowStack *window_stack, ActionMenuConfig *config
     data->config.colors.background = action_menu_theme__background_color();
   }
   const bool foreground_is_default = gcolor_is_invisible(data->config.colors.foreground);
-#if CONFIG_SCREEN_COLOR_DEPTH_BITS == 8
+#if CONFIG_GRAPHICS_DRAW_FORMAT_8BIT
   // The color palette only follows the theme for the foreground together with the background
   data->crumbs_foreground_follows_theme =
       foreground_is_default && data->crumbs_background_follows_theme;

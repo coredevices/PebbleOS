@@ -8,6 +8,7 @@
 
 #include <applib/applib_malloc.auto.h>
 #include <pebble/applib/graphics/gtypes.h>
+#include <pebble/graphics/display.h>
 #include <pebble/graphics/fonts/fonts.h>
 #include <pebble/graphics/text/text.h>
 #include <pebble/graphics/ui/action_bar_layer_private.h>
@@ -96,10 +97,10 @@ static void prv_expandable_dialog_load(Window *window) {
   GRect frame = window->layer.bounds;
   static const uint16_t ICON_TOP_MARGIN_PX = 16;
   static const uint16_t BOTTOM_MARGIN_PX = 6;
-  static const uint16_t CONTENT_DOWN_ARROW_HEIGHT = PBL_IF_RECT_ELSE(16, 10);
+  static const uint16_t CONTENT_DOWN_ARROW_HEIGHT = GRAPHICS_IF_RECT_ELSE(16, 10);
 
   // Small margin is shown when we have an action bar to fit more text on the line.
-#if PBL_RECT
+#if !CONFIG_GRAPHICS_DISPLAY_ROUND
   const uint16_t SM_LEFT_MARGIN_PX = 4;
 #endif
   // Normal margin shown when there is no action bar in the expandable dialog.
@@ -110,10 +111,10 @@ static void prv_expandable_dialog_load(Window *window) {
   bool has_header = *expandable_dialog->header ? true : false;
 
   const GFont header_font = expandable_dialog->header_font;
-  int32_t header_content_height = has_header ? PBL_DISPLAY_HEIGHT : 0;
+  int32_t header_content_height = has_header ? CONFIG_GRAPHICS_DISPLAY_HEIGHT : 0;
 
   uint16_t status_layer_offset = dialog->show_status_layer * STATUS_BAR_LAYER_HEIGHT;
-#if PBL_RECT
+#if !CONFIG_GRAPHICS_DISPLAY_ROUND
   uint16_t action_bar_offset = show_action_bar * ACTION_BAR_WIDTH;
   const bool action_bar_on_right = action_bar_layer_is_on_right();
   uint16_t content_x_start = (show_action_bar && !action_bar_on_right) ? action_bar_offset : 0;
@@ -150,7 +151,7 @@ static void prv_expandable_dialog_load(Window *window) {
   layer_add_child(&window->layer, &scroll_layer->layer);
 
   // Set up the header if this dialog is set to have one.
-#if PBL_ROUND
+#if CONFIG_GRAPHICS_DISPLAY_ROUND
   // Centre the content on the round display. The action bar overlays the edge
   // of the display, so reserve its width on both sides when present.
   const GRect content_bounds =
@@ -179,7 +180,7 @@ static void prv_expandable_dialog_load(Window *window) {
     // layer must be added immediately to scroll layer for perimeter and paging
     scroll_layer_add_child(scroll_layer, &header_layer->layer);
 
-#if PBL_ROUND
+#if CONFIG_GRAPHICS_DISPLAY_ROUND
     text_layer_enable_screen_text_flow_and_paging(header_layer, 8);
 #endif
 
@@ -208,7 +209,7 @@ static void prv_expandable_dialog_load(Window *window) {
   // layer must be added immediately to scroll layer for perimeter and paging
   scroll_layer_add_child(scroll_layer, &text_layer->layer);
 
-#if PBL_ROUND
+#if CONFIG_GRAPHICS_DISPLAY_ROUND
   text_layer_set_line_spacing_delta(text_layer, -1);
   text_layer_enable_screen_text_flow_and_paging(text_layer, 8);
 #endif
@@ -227,7 +228,7 @@ static void prv_expandable_dialog_load(Window *window) {
       (ScrollLayerCallbacks){.content_offset_changed_handler = prv_offset_changed_handler});
   scroll_layer_set_context(scroll_layer, expandable_dialog);
 
-#if PBL_ROUND
+#if CONFIG_GRAPHICS_DISPLAY_ROUND
   scroll_layer_set_paging(scroll_layer, true);
 #endif
 
@@ -260,12 +261,12 @@ static void prv_expandable_dialog_load(Window *window) {
     window_set_click_config_provider_with_context(window, prv_config_provider, expandable_dialog);
   }
 
-#if PBL_RECT
+#if !CONFIG_GRAPHICS_DISPLAY_ROUND
   x = content_x_start + left_margin_px;
 #else
   x = action_bar_layer_centered_origin_x(icon_size.w);
 #endif
-  y = icon_offset + PBL_IF_RECT_ELSE(0, 5);
+  y = icon_offset + GRAPHICS_IF_RECT_ELSE(0, 5);
   if (dialog_init_icon_layer(dialog, icon, GPoint(x, y), false /* not animated */)) {
     scroll_layer_add_child(scroll_layer, &dialog->icon_layer.layer);
   }
@@ -289,7 +290,7 @@ static void prv_expandable_dialog_load(Window *window) {
           });
       layer_init(&expandable_dialog->content_down_arrow_layer,
                  &GRect(0, frame.size.h - CONTENT_DOWN_ARROW_HEIGHT,
-                        PBL_IF_RECT_ELSE(frame.size.w - action_bar_offset, frame.size.w),
+                        GRAPHICS_IF_RECT_ELSE(frame.size.w - action_bar_offset, frame.size.w),
                         CONTENT_DOWN_ARROW_HEIGHT));
       layer_add_child(&window->layer, &expandable_dialog->content_down_arrow_layer);
       content_indicator_configure_direction(
@@ -297,7 +298,7 @@ static void prv_expandable_dialog_load(Window *window) {
           &(ContentIndicatorConfig){
             .layer = &expandable_dialog->content_down_arrow_layer,
             .times_out = false,
-            .alignment = PBL_IF_RECT_ELSE(GAlignCenter, GAlignTop),
+            .alignment = GRAPHICS_IF_RECT_ELSE(GAlignCenter, GAlignTop),
             .colors.foreground = dialog->text_color,
             .colors.background = dialog->window.background_color,
           });

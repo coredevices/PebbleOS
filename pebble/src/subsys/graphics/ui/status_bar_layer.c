@@ -11,6 +11,7 @@
 #include <pebble/applib/app_logging.h>
 #include <pebble/applib/graphics/framebuffer.h>
 #include <pebble/applib/graphics/graphics.h>
+#include <pebble/graphics/display.h>
 #include <pebble/graphics/draw/graphics_line.h>
 #include <pebble/graphics/fonts/fonts.h>
 #include <pebble/graphics/text/text.h>
@@ -243,7 +244,8 @@ void status_bar_layer_init(StatusBarLayer *status_bar_layer) {
     .background_color = GColorBlack,
     .separator.mode = StatusBarLayerSeparatorModeNone,
   };
-  status_bar_layer->layer.follows_theme = PBL_IF_COLOR_ELSE(system_theme_is_system_ui(), false);
+  status_bar_layer->layer.follows_theme =
+      GRAPHICS_IF_COLOR_ELSE(system_theme_is_system_ui(), false);
   prv_refresh_theme_colors(status_bar_layer);
 
   status_bar_layer->title_timer_id = nullptr;

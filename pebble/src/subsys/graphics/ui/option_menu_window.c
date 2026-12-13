@@ -6,13 +6,14 @@
 #include <pbl/kernel/assert.h>
 
 #include <applib/applib_malloc.auto.h>
+#include <pebble/graphics/display.h>
 #include <pebble/graphics/ui/option_menu_window.h>
 #include <pebble/shell/system_theme.h>
 #include <pebble/shell/system_theme_style.h>
 #include <pebble/ui/system_ui.h>
 #include <resource/resource_ids.auto.h>
 
-#if PBL_ROUND
+#if CONFIG_GRAPHICS_DISPLAY_ROUND
 //! Space between the text and the icon, and on the left of the text
 #define ROUND_ICON_TEXT_INSET 14
 //! Extra left inset of unselected text beside an icon, so it isn't clipped
@@ -32,7 +33,7 @@ static uint16_t prv_get_num_rows_callback(MenuLayer *menu_layer, uint16_t sectio
   return 0;
 }
 
-#if PBL_RECT
+#if !CONFIG_GRAPHICS_DISPLAY_ROUND
 static int16_t prv_get_style_cell_height(OptionMenuContentType content_type) {
   const SystemThemeOptionMenuStyle *const style = prv_get_style();
   switch (content_type) {
@@ -48,16 +49,16 @@ static int16_t prv_get_style_cell_height(OptionMenuContentType content_type) {
 
 uint16_t option_menu_default_cell_height(OptionMenuContentType content_type, bool selected) {
   const int16_t cell_height =
-      PBL_IF_ROUND_ELSE(selected ? MENU_CELL_ROUND_FOCUSED_SHORT_CELL_HEIGHT
-                                 : MENU_CELL_ROUND_UNFOCUSED_TALL_CELL_HEIGHT,
-                        prv_get_style_cell_height(content_type));
+      GRAPHICS_IF_ROUND_ELSE(selected ? MENU_CELL_ROUND_FOCUSED_SHORT_CELL_HEIGHT
+                                      : MENU_CELL_ROUND_UNFOCUSED_TALL_CELL_HEIGHT,
+                             prv_get_style_cell_height(content_type));
   return cell_height ?: menu_cell_basic_cell_height();
 }
 
 //! Width the system row draws its title in
 static int16_t prv_get_title_width(const OptionMenu *option_menu) {
   const SystemThemeOptionMenuStyle *const style = prv_get_style();
-#if PBL_ROUND
+#if CONFIG_GRAPHICS_DISPLAY_ROUND
   // Unselected rows beside an icon
   const int16_t icon_inset = gbitmap_get_bounds(&option_menu->chosen_image).size.w +
                              ROUND_ICON_TEXT_INSET + style->right_icon_spacing;
@@ -88,7 +89,7 @@ bool option_menu_title_wraps(const OptionMenu *option_menu, const char *title) {
 uint16_t option_menu_system_cell_height(OptionMenu *option_menu, const char *title, bool selected) {
   const uint16_t default_height =
       option_menu_default_cell_height(option_menu->content_type, selected);
-#if PBL_RECT
+#if !CONFIG_GRAPHICS_DISPLAY_ROUND
   // A title that fits on one line doesn't need room for a second
   const uint16_t single_line_height =
       option_menu_default_cell_height(OptionMenuContentType_SingleLine, selected);
@@ -114,7 +115,7 @@ static int16_t prv_get_cell_height_callback(MenuLayer *menu_layer, MenuIndex *ce
 
 static int32_t prv_draw_selection_icon(const OptionMenu *option_menu, GContext *ctx,
                                        const GRect *cell_layer_bounds, bool is_chosen) {
-  const int32_t left_icon_spacing = PBL_IF_RECT_ELSE(0, ROUND_ICON_TEXT_INSET);
+  const int32_t left_icon_spacing = GRAPHICS_IF_RECT_ELSE(0, ROUND_ICON_TEXT_INSET);
   const GSize not_chosen_icon_bounds = gbitmap_get_bounds(&option_menu->not_chosen_image).size;
   const GSize chosen_icon_bounds = gbitmap_get_bounds(&option_menu->chosen_image).size;
   PBL_ASSERTN(gsize_equal(&not_chosen_icon_bounds, &chosen_icon_bounds));
@@ -143,13 +144,13 @@ static void prv_draw_row_callback(GContext *ctx, const Layer *cell_layer, MenuIn
 
   if (option_menu->icons_enabled) {
     const bool is_chosen = (cell_index->row == option_menu->choice);
-    const int32_t left_inset_x = PBL_IF_RECT_ELSE(0, ROUND_ICON_TEXT_INSET);
+    const int32_t left_inset_x = GRAPHICS_IF_RECT_ELSE(0, ROUND_ICON_TEXT_INSET);
     const int32_t right_inset_x =
         prv_draw_selection_icon(option_menu, ctx, &remaining_rect, is_chosen);
     remaining_rect = grect_inset(remaining_rect, GEdgeInsets(0, right_inset_x, 0, left_inset_x));
   }
 
-#if PBL_ROUND
+#if CONFIG_GRAPHICS_DISPLAY_ROUND
   if (!is_selected && option_menu->icons_enabled) {
     remaining_rect = grect_inset(remaining_rect, GEdgeInsets(0, 0, 0, ROUND_UNSELECTED_TEXT_INSET));
   }
@@ -303,7 +304,7 @@ void option_menu_init(OptionMenu *option_menu) {
   GRect bounds = grect_inset(option_menu->window.layer.bounds,
                              (GEdgeInsets){
                                .top = STATUS_BAR_LAYER_HEIGHT,
-                               .bottom = PBL_IF_RECT_ELSE(0, STATUS_BAR_LAYER_HEIGHT),
+                               .bottom = GRAPHICS_IF_RECT_ELSE(0, STATUS_BAR_LAYER_HEIGHT),
                              });
   menu_layer_init(menu_layer, &bounds);
 }
@@ -338,10 +339,10 @@ void option_menu_system_draw_row(OptionMenu *option_menu, GContext *ctx, const L
   // On rectangular, always align to the left. On round, align to the right if we have an icon and
   // otherwise to the center. Icons on the right with text in the center looks very bad and wastes
   // text space.
-  const GTextAlignment text_alignment = PBL_IF_RECT_ELSE(
+  const GTextAlignment text_alignment = GRAPHICS_IF_RECT_ELSE(
       GTextAlignmentLeft, option_menu->icons_enabled ? GTextAlignmentRight : GTextAlignmentCenter);
   GFont const title_font = option_menu->title_font;
-#if PBL_RECT
+#if !CONFIG_GRAPHICS_DISPLAY_ROUND
   // The selected row scrolls a title too long for its single line sideways
   const int16_t min_height = fonts_get_font_height(title_font);
   if (title && selected && cell_frame->size.h < 2 * min_height) {
@@ -366,7 +367,7 @@ void option_menu_system_draw_row(OptionMenu *option_menu, GContext *ctx, const L
   const int min_text_height = fonts_get_font_height(title_font);
   text_frame.size = text_size;
   const GAlign text_frame_alignment =
-      PBL_IF_RECT_ELSE(GAlignLeft, option_menu->icons_enabled ? GAlignRight : GAlignCenter);
+      GRAPHICS_IF_RECT_ELSE(GAlignLeft, option_menu->icons_enabled ? GAlignRight : GAlignCenter);
   grect_align(&text_frame, cell_frame, text_frame_alignment, true /* clips */);
   const SystemThemeOptionMenuStyle *const style = prv_get_style();
   const int16_t text_inset =

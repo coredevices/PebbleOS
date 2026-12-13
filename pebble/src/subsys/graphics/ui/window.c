@@ -33,7 +33,7 @@ typedef enum {
 } WindowHandlerOffset;
 
 static GColor prv_get_theme_background_color(const Window *window) {
-#if PBL_COLOR
+#if CONFIG_GRAPHICS_DRAW_FORMAT_8BIT
   if (window->background_theme_dimmed) {
     return system_theme_is_dark_mode() ? GColorDarkGray : GColorLightGray;
   }

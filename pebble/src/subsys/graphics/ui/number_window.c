@@ -8,6 +8,7 @@
 
 #include <applib/applib_malloc.auto.h>
 #include <pebble/applib/graphics/graphics.h>
+#include <pebble/graphics/display.h>
 #include <pebble/graphics/fonts/fonts.h>
 #include <pebble/graphics/ui/action_bar_layer_private.h>
 #include <pebble/graphics/ui/number_window.h>
@@ -78,9 +79,9 @@ static void click_config_provider(void *context) {
 
 static GRect prv_get_text_frame(Layer *window_layer) {
   const int16_t x_margin = 5;
-  const int16_t label_y_offset = PBL_IF_ROUND_ELSE(40, 16);
-  const GEdgeInsets insets = PBL_IF_ROUND_ELSE(GEdgeInsets(ACTION_BAR_WIDTH + x_margin),
-                                               action_bar_layer_content_insets(x_margin));
+  const int16_t label_y_offset = GRAPHICS_IF_ROUND_ELSE(40, 16);
+  const GEdgeInsets insets = GRAPHICS_IF_ROUND_ELSE(GEdgeInsets(ACTION_BAR_WIDTH + x_margin),
+                                                    action_bar_layer_content_insets(x_margin));
   GRect frame = grect_inset(window_layer->bounds, insets);
   frame.origin.y = label_y_offset;
   return frame;
@@ -112,7 +113,7 @@ void prv_update_proc(Layer *layer, GContext *ctx) {
   snprintf(value_output_buffer, PBL_ARRAY_SIZE(value_output_buffer), "%" PRId32, nw->value);
 
   frame.origin.y += cached_label_layout.max_used_size.h;
-#if PBL_RECT
+#if !CONFIG_GRAPHICS_DISPLAY_ROUND
   const int16_t output_offset_from_label = 15;
   frame.origin.y += output_offset_from_label;
 #endif

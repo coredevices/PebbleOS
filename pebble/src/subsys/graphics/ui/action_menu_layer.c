@@ -12,9 +12,9 @@
 #include <applib/applib_malloc.auto.h>
 #include <pebble/applib/graphics/graphics.h>
 #include <pebble/applib/graphics/graphics_context.h>
-#include <pebble/applib/platform.h>
 #include <pebble/graphics/animation/animation.h>
 #include <pebble/graphics/animation/property_animation.h>
+#include <pebble/graphics/display.h>
 #include <pebble/graphics/fonts/codepoint.h>
 #include <pebble/graphics/fonts/fonts.h>
 #include <pebble/graphics/text/text.h>
@@ -31,7 +31,7 @@
 #define GLYPH_SCRATCH_SIZE 32
 #define GLYPH_CELL_SIZE    48
 // On color, short rows take part of their spacing so the selection has room around the label
-#define SHORT_CELL_EXTRA         PBL_IF_COLOR_ELSE(6, 0)
+#define SHORT_CELL_EXTRA         GRAPHICS_IF_COLOR_ELSE(6, 0)
 #define GLYPH_CELL_GAP           4
 #define GLYPHS_PER_ROUND_PAGE    10
 #define GLYPH_PAGE_SWIPE_MIN     24
@@ -39,22 +39,23 @@
 #define GLYPH_PAGE_SETTLE_MAX_MS 160
 
 // The enlarged glyph grid needs a color framebuffer and a large display.
-#if defined(CONFIG_SYSTEM_RESOURCES_PACK) && CONFIG_SCREEN_COLOR_DEPTH_BITS == 8 && \
-    PBL_DISPLAY_WIDTH >= 200
+#if defined(CONFIG_SYSTEM_RESOURCES_PACK) && CONFIG_GRAPHICS_DRAW_FORMAT_8BIT && \
+    CONFIG_GRAPHICS_DISPLAY_WIDTH >= 200
 #define GLYPH_GRID_SUPPORTED 1
 #else
 #define GLYPH_GRID_SUPPORTED 0
 #endif
 
-#if !PBL_ROUND || (defined(CONFIG_SYSTEM_RESOURCES_PACK) && CONFIG_SCREEN_COLOR_DEPTH_BITS == 8)
-static const int VERTICAL_PADDING = PBL_IF_COLOR_ELSE(2, 4);
+#if !CONFIG_GRAPHICS_DISPLAY_ROUND || \
+    (defined(CONFIG_SYSTEM_RESOURCES_PACK) && CONFIG_GRAPHICS_DRAW_FORMAT_8BIT)
+static const int VERTICAL_PADDING = GRAPHICS_IF_COLOR_ELSE(2, 4);
 #endif
-#if CONFIG_SCREEN_COLOR_DEPTH_BITS == 1
+#if CONFIG_GRAPHICS_DRAW_FORMAT_1BIT
 static const int EXTRA_PADDING_1_BIT = 2;
 #endif
 static const int SHORT_COL_COUNT = 3;
 static const int MAX_NUM_VISIBLE_LINES = 2;
-#if PBL_ROUND
+#if CONFIG_GRAPHICS_DISPLAY_ROUND
 static const int SHORT_ITEM_MAX_ROWS_SPALDING = 3;
 #endif
 
@@ -68,10 +69,10 @@ static GFont prv_get_item_font(const ActionMenuLayer *aml) {
   return prv_get_font(aml, TextStyleFont_MenuCellTitle);
 }
 
-#if PBL_RECT
+#if !CONFIG_GRAPHICS_DISPLAY_ROUND
 static GFont prv_get_unselected_item_font(const ActionMenuLayer *aml) {
   // Black and white displays keep the heavier weight; only color displays use the regular cut.
-  return PBL_IF_COLOR_ELSE(action_menu_theme__is_dark_mode(), true)
+  return GRAPHICS_IF_COLOR_ELSE(action_menu_theme__is_dark_mode(), true)
              ? aml->layout_cache.font
              : prv_get_font(aml, TextStyleFont_MenuCellTitleRegular);
 }
@@ -98,7 +99,7 @@ static void prv_refresh_menu_layer_colors(ActionMenuLayer *aml) {
              : menu_cell_basic_horizontal_inset();
 }
 
-#if PBL_RECT && CONFIG_SCREEN_COLOR_DEPTH_BITS == 8
+#if !CONFIG_GRAPHICS_DISPLAY_ROUND && CONFIG_GRAPHICS_DRAW_FORMAT_8BIT
 static int16_t prv_small_cell_height(const ActionMenuLayer *aml) {
   return (aml->content_size < NumPreferredContentSizes)
              ? menu_cell_small_cell_height_for_size(aml->content_size)
@@ -115,7 +116,7 @@ static bool prv_is_glyph_grid(const ActionMenuLayer *aml) {
 }
 
 static bool prv_is_honeycomb(const ActionMenuLayer *aml) {
-  return PBL_IF_ROUND_ELSE(prv_is_glyph_grid(aml), false);
+  return GRAPHICS_IF_ROUND_ELSE(prv_is_glyph_grid(aml), false);
 }
 
 static int prv_short_row_count(const ActionMenuLayer *aml) {
@@ -135,10 +136,10 @@ static int prv_short_row_start(const ActionMenuLayer *aml, int row) {
   return row * (aml->num_short_items / pages) + PBL_MIN(row, aml->num_short_items % pages);
 }
 
-#if PBL_ROUND
+#if CONFIG_GRAPHICS_DISPLAY_ROUND
 //! Only used on round displays to achieve a fish-eye effect
 static GFont prv_get_unfocused_item_font(const ActionMenuLayer *aml) {
-  return prv_get_font(aml, PBL_IF_COLOR_ELSE(action_menu_theme__is_dark_mode(), true)
+  return prv_get_font(aml, GRAPHICS_IF_COLOR_ELSE(action_menu_theme__is_dark_mode(), true)
                                ? TextStyleFont_Header
                                : TextStyleFont_HeaderRegular);
 }
@@ -146,7 +147,7 @@ static GFont prv_get_unfocused_item_font(const ActionMenuLayer *aml) {
 
 //! Textual thin cells use the same unselected font as their wide menu rows
 static GFont prv_get_thin_unselected_text_font(const ActionMenuLayer *aml) {
-#if PBL_ROUND
+#if CONFIG_GRAPHICS_DISPLAY_ROUND
   return prv_get_unfocused_item_font(aml);
 #else
   return prv_get_unselected_item_font(aml);
@@ -161,7 +162,7 @@ static uint16_t prv_get_num_rows(MenuLayer *menu_layer, uint16_t section_index,
 
 static void prv_draw_scaled_glyph(GContext *ctx, const char *label, GFont font, const GRect *cell,
                                   uint8_t *pixels, GColor text_color) {
-#if CONFIG_SCREEN_COLOR_DEPTH_BITS == 8
+#if CONFIG_GRAPHICS_DRAW_FORMAT_8BIT
   // Reuse the context's font cache while rendering into a small transparent tile.
   memset(pixels, 0, GLYPH_SCRATCH_SIZE * GLYPH_SCRATCH_SIZE);
   const GBitmap saved_bitmap = ctx->dest_bitmap;
@@ -314,7 +315,7 @@ static PBL_NOINLINE void prv_cell_column_draw(GContext *ctx, struct Layer const 
     applib_free(pixels);
     return;
   }
-#if PBL_ROUND
+#if CONFIG_GRAPHICS_DISPLAY_ROUND
   // more narrow on round
   r = grect_inset_internal(r, 25, 0);
   // center the columns horizontally if there's only one row
@@ -349,7 +350,7 @@ static PBL_NOINLINE void prv_cell_column_draw(GContext *ctx, struct Layer const 
       bg_rect.origin.y = layer_bounds->origin.y;
       bg_rect.size.h = layer_bounds->size.h;
       bg_rect = grect_inset_internal(bg_rect, padding, y_offset);
-#if PBL_COLOR
+#if CONFIG_GRAPHICS_DRAW_FORMAT_8BIT
       // Square around single glyphs, wider for longer labels
       const GSize text_size = graphics_text_layout_get_max_used_size(
           ctx, items[i].label, font, r, GTextOverflowModeTrailingEllipsis, GTextAlignmentCenter,
@@ -396,14 +397,14 @@ static int16_t prv_get_item_line_height(ActionMenuLayer *aml, int idx) {
   // standard focused cell inset since that's the horizontal inset of the cells where we show
   // the vertical scrolling animation of long text cells (where the height is crucial to be correct)
   const int inset =
-      PBL_IF_ROUND_ELSE(MENU_CELL_ROUND_FOCUSED_HORIZONTAL_INSET, prv_horizontal_inset(aml));
+      GRAPHICS_IF_ROUND_ELSE(MENU_CELL_ROUND_FOCUSED_HORIZONTAL_INSET, prv_horizontal_inset(aml));
   // Tintin has a rounded rectangle highlight
-  box = grect_inset_internal(box, PBL_IF_COLOR_ELSE(inset, 2 * inset), 0);
+  box = grect_inset_internal(box, GRAPHICS_IF_COLOR_ELSE(inset, 2 * inset), 0);
 
   GContext *ctx = graphics_context_get_current_context();
   // On rectangular displays, if the indicator is present, the indicator also will be offset,
   // so we add another nudge between the text and the indicator.
-#if PBL_RECT
+#if !CONFIG_GRAPHICS_DISPLAY_ROUND
   const int nudge = prv_horizontal_inset(aml);
   if (!item->is_leaf) {
     const GSize indicator_size = graphics_text_layout_get_max_used_size(
@@ -413,7 +414,7 @@ static int16_t prv_get_item_line_height(ActionMenuLayer *aml, int idx) {
 #endif
   return graphics_text_layout_get_text_height(
       ctx, item->label, font, box.size.w, GTextOverflowModeWordWrap,
-      PBL_IF_ROUND_ELSE(GTextAlignmentCenter, GTextAlignmentLeft));
+      GRAPHICS_IF_ROUND_ELSE(GTextAlignmentCenter, GTextAlignmentLeft));
 }
 
 // Item Scroll Animation
@@ -454,14 +455,14 @@ static void prv_animate_cell(ActionMenuLayer *aml, GRect *label_text_frame, bool
   const int16_t item_height = aml->layout_cache.item_heights[aml->selected_index];
   const int16_t line_height = fonts_get_font_height(aml->layout_cache.font);
 
-#if CONFIG_SCREEN_COLOR_DEPTH_BITS == 1
+#if CONFIG_GRAPHICS_DRAW_FORMAT_1BIT
   // We need to force it to scroll a little extra for 1 bit
   label_text_frame->origin.y -= EXTRA_PADDING_1_BIT;
 #endif
   // On rect displays, calculate the visible item height based on a desired number of visible lines
   // On round displays, use the height of the provided box since it might be inset for the indicator
   const int16_t max_visible_item_height =
-      PBL_IF_RECT_ELSE(MAX_NUM_VISIBLE_LINES * line_height, label_text_frame->size.h);
+      GRAPHICS_IF_RECT_ELSE(MAX_NUM_VISIBLE_LINES * line_height, label_text_frame->size.h);
   if (item_height > max_visible_item_height) {
     // Compute the limit at which we should bounce back to the top of the layer.  Since
     // there are at most MAX_NUM_VISIBLE_LINES shown at a given time, we want to stop
@@ -535,7 +536,7 @@ static bool prv_should_center(ActionMenuLayer *aml) {
   return false;
 }
 
-#if PBL_RECT
+#if !CONFIG_GRAPHICS_DISPLAY_ROUND
 static void prv_cell_item_content_draw_rect(GContext *ctx, const Layer *cell_layer,
                                             const ActionMenuLayer *aml, const ActionMenuItem *item,
                                             bool selected, GRect *content_box) {
@@ -558,7 +559,7 @@ static void prv_cell_item_content_draw_rect(GContext *ctx, const Layer *cell_lay
     content_box->size.w -= horizontal_padding;
   }
 
-#if CONFIG_SCREEN_COLOR_DEPTH_BITS == 1
+#if CONFIG_GRAPHICS_DRAW_FORMAT_1BIT
   // Fill in the background layer.  This effectively does nothing on watches where we have the
   // ability to draw with color, but on others, it will render a background behind the selected
   // cell.
@@ -596,7 +597,7 @@ static void prv_cell_item_content_draw_rect(GContext *ctx, const Layer *cell_lay
 }
 #endif
 
-#if PBL_ROUND
+#if CONFIG_GRAPHICS_DISPLAY_ROUND
 static void prv_cell_item_content_draw_round(GContext *ctx, const Layer *cell_layer,
                                              const ActionMenuLayer *aml, const ActionMenuItem *item,
                                              bool selected, GRect *content_box) {
@@ -647,7 +648,7 @@ static void prv_cell_item_draw(GContext *ctx, const Layer *cell_layer, ActionMen
   GRect label_text_container = cell_layer->bounds;
   // bottom_inset won't be used on black and white, using [[maybe_unused]] here quiets the linter
   [[maybe_unused]] int16_t bottom_inset = 0;
-#if PBL_ROUND
+#if CONFIG_GRAPHICS_DISPLAY_ROUND
   // On round displays, inset the box from the bottom to account for drawing the indicator at the
   // bottom center, and then draw the indicator
   const bool selected_with_indicator = (selected && !item->is_leaf);
@@ -668,7 +669,7 @@ static void prv_cell_item_draw(GContext *ctx, const Layer *cell_layer, ActionMen
   // layer box.
   if (selected) {
     prv_animate_cell(aml, &label_text_frame, &draw_top_shading, &draw_bottom_shading);
-#if defined(CONFIG_SYSTEM_RESOURCES_PACK) && CONFIG_SCREEN_COLOR_DEPTH_BITS == 8
+#if defined(CONFIG_SYSTEM_RESOURCES_PACK) && CONFIG_GRAPHICS_DRAW_FORMAT_8BIT
     // Replace the clip box with a clip box that will render the item in the right place with the
     // right size, without menu layer's selection clipping. Menu layer will responsible for cleaning
     // up the changes made to this clip box.
@@ -690,10 +691,10 @@ static void prv_cell_item_draw(GContext *ctx, const Layer *cell_layer, ActionMen
     graphics_context_set_fill_color(ctx, action_menu_theme__highlight_background_color());
   }
 
-  PBL_IF_RECT_ELSE(prv_cell_item_content_draw_rect, prv_cell_item_content_draw_round)(
+  GRAPHICS_IF_RECT_ELSE(prv_cell_item_content_draw_rect, prv_cell_item_content_draw_round)(
       ctx, cell_layer, aml, item, selected, &label_text_frame);
 
-#if defined(CONFIG_SYSTEM_RESOURCES_PACK) && CONFIG_SCREEN_COLOR_DEPTH_BITS == 8
+#if defined(CONFIG_SYSTEM_RESOURCES_PACK) && CONFIG_GRAPHICS_DRAW_FORMAT_8BIT
   const int16_t fade_height = 10;
   graphics_context_set_compositing_mode(ctx, GCompOpTint);
   graphics_context_set_tint_color(ctx, action_menu_theme__highlight_background_color());
@@ -971,10 +972,10 @@ static int16_t prv_get_cell_padding(ActionMenuLayer *aml) {
     return GLYPH_CELL_GAP;
   }
   const int16_t default_sep_height = 10;
-#if PBL_ROUND
+#if CONFIG_GRAPHICS_DISPLAY_ROUND
   // when showing columns, set cells further apart
   return prv_aml_is_short(aml) ? default_sep_height - SHORT_CELL_EXTRA : 1;
-#elif CONFIG_SCREEN_COLOR_DEPTH_BITS == 1
+#elif CONFIG_GRAPHICS_DRAW_FORMAT_1BIT
   return default_sep_height;
 #else
   const int16_t line_height = fonts_get_font_height(aml->layout_cache.font);
@@ -991,13 +992,13 @@ static int16_t prv_get_cell_height_cb(struct MenuLayer *menu_layer, MenuIndex *c
   // If we have short items, just return the line height.
   if (prv_aml_is_short(aml)) {
     if (prv_is_glyph_grid(aml)) {
-      const int rows = PBL_IF_ROUND_ELSE(3, 1);
+      const int rows = GRAPHICS_IF_ROUND_ELSE(3, 1);
       return rows * GLYPH_CELL_SIZE + (rows - 1) * GLYPH_CELL_GAP;
     }
     return line_height + SHORT_CELL_EXTRA;
   }
 
-#if PBL_ROUND
+#if CONFIG_GRAPHICS_DISPLAY_ROUND
   return menu_layer_is_index_selected(menu_layer, cell_index)
              ? MENU_CELL_ROUND_FOCUSED_SHORT_CELL_HEIGHT
              : MENU_CELL_ROUND_UNFOCUSED_TALL_CELL_HEIGHT;
@@ -1048,12 +1049,12 @@ static void prv_draw_separator_cb(GContext *ctx, const Layer *cell_layer, MenuIn
 
     // If this index is the separator index, we want to draw the separator line
     // in the vertical center of the separator
-    const int16_t nudge_down = PBL_IF_RECT_ELSE(3, 0);
+    const int16_t nudge_down = GRAPHICS_IF_RECT_ELSE(3, 0);
 
     const int16_t separator_width = config->separator.w;
     const GRect *cell_layer_bounds = &cell_layer->bounds;
-    const int16_t offset_x = PBL_IF_RECT_ELSE(prv_horizontal_inset(aml) + 1,
-                                              (cell_layer->bounds.size.w - separator_width) / 2);
+    const int16_t offset_x = GRAPHICS_IF_RECT_ELSE(
+        prv_horizontal_inset(aml) + 1, (cell_layer->bounds.size.w - separator_width) / 2);
     const int16_t offset_y = (cell_layer_bounds->size.h / 2) + nudge_down;
     GPoint separator_start_point =
         gpoint_add(cell_layer_bounds->origin, GPoint(offset_x, offset_y));
@@ -1126,7 +1127,7 @@ static void prv_changed_proc(Layer *layer) {
     menu_layer_frame.size.h = prv_get_cell_height_cb(&aml->menu_layer, &index, aml);
     grect_align(&menu_layer_frame, aml_bounds, GAlignCenter, true);
   }
-#if PBL_ROUND
+#if CONFIG_GRAPHICS_DISPLAY_ROUND
   else if (prv_aml_is_short(aml)) {
     // clip the menu layer to show exactly SHORT_ITEM_MAX_ROWS_SPALDING lines at a time
     MenuIndex index = MenuIndex(0, 0);
@@ -1145,7 +1146,7 @@ static void prv_changed_proc(Layer *layer) {
 static void prv_update_proc(Layer *layer, GContext *ctx) {
   ActionMenuLayer *aml = (ActionMenuLayer *)layer;
   prv_refresh_menu_layer_colors(aml);
-#if PBL_ROUND
+#if CONFIG_GRAPHICS_DISPLAY_ROUND
   const int num_rows = prv_get_num_rows(&aml->menu_layer, 0, aml);
   const bool paged = prv_is_honeycomb(aml);
   const int max_visible_rows = SHORT_ITEM_MAX_ROWS_SPALDING;
@@ -1195,7 +1196,7 @@ static void prv_update_aml_cache(ActionMenuLayer *aml, int selected_index) {
     }
   }
 
-#if PBL_ROUND
+#if CONFIG_GRAPHICS_DISPLAY_ROUND
   const bool center_focused = !prv_aml_is_short(aml);
   menu_layer_set_center_focused(&aml->menu_layer, center_focused);
 #endif
@@ -1251,7 +1252,7 @@ void action_menu_layer_init(ActionMenuLayer *aml, const GRect *frame) {
   }
 #endif
   prv_refresh_menu_layer_colors(aml);
-#if PBL_ROUND
+#if CONFIG_GRAPHICS_DISPLAY_ROUND
   menu_layer_pad_bottom_enable(&aml->menu_layer, false);
 #endif
   menu_layer_set_callbacks(&aml->menu_layer, aml,

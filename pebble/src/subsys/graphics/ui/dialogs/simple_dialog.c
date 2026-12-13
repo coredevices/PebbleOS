@@ -4,6 +4,7 @@
 #include <pbl/kernel/assert.h>
 
 #include <applib/applib_malloc.auto.h>
+#include <pebble/graphics/display.h>
 #include <pebble/graphics/fonts/fonts.h>
 #include <pebble/graphics/ui/dialogs/dialog.h>
 #include <pebble/graphics/ui/dialogs/dialog_private.h>
@@ -26,19 +27,19 @@
 
 // On taller round displays, inset the text box so the larger font still wraps
 // to two lines instead of running edge-to-edge against the round bezel.
-#if PBL_DISPLAY_HEIGHT >= 200
+#if CONFIG_GRAPHICS_DISPLAY_HEIGHT >= 200
 #define TEXT_ROUND_MARGIN_PX (28)
 #else
 #define TEXT_ROUND_MARGIN_PX (0)
 #endif
-#define TEXT_LEFT_MARGIN_PX  (PBL_IF_RECT_ELSE(6, TEXT_ROUND_MARGIN_PX))
-#define TEXT_RIGHT_MARGIN_PX (PBL_IF_RECT_ELSE(6, TEXT_ROUND_MARGIN_PX))
-#define TEXT_FLOW_INSET_PX   (PBL_IF_RECT_ELSE(0, 8))
+#define TEXT_LEFT_MARGIN_PX  (GRAPHICS_IF_RECT_ELSE(6, TEXT_ROUND_MARGIN_PX))
+#define TEXT_RIGHT_MARGIN_PX (GRAPHICS_IF_RECT_ELSE(6, TEXT_ROUND_MARGIN_PX))
+#define TEXT_FLOW_INSET_PX   (GRAPHICS_IF_RECT_ELSE(0, 8))
 #define TEXT_LINE_HEIGHT_PX  (fonts_get_font_height(TEXT_FONT))
-#if PBL_DISPLAY_HEIGHT >= 200
-#define ICON_TEXT_SPACING_PX (PBL_IF_ROUND_ELSE(8, 16))
+#if CONFIG_GRAPHICS_DISPLAY_HEIGHT >= 200
+#define ICON_TEXT_SPACING_PX (GRAPHICS_IF_ROUND_ELSE(8, 16))
 #else
-#define ICON_TEXT_SPACING_PX (PBL_IF_ROUND_ELSE(2, 4))
+#define ICON_TEXT_SPACING_PX (GRAPHICS_IF_ROUND_ELSE(2, 4))
 #endif
 // The lines + some space for descenders
 #define TEXT_MAX_HEIGHT_PX ((dialog_get_style()->text_max_lines * TEXT_LINE_HEIGHT_PX) + 8)
@@ -55,7 +56,7 @@ static int prv_get_rendered_text_height(const char *text, const GRect *text_box)
 
 static int prv_get_icon_top_margin(bool has_status_bar, int icon_height, int window_height) {
   const uint16_t status_layer_offset = has_status_bar ? 6 : 0;
-#if PBL_DISPLAY_HEIGHT >= 200
+#if CONFIG_GRAPHICS_DISPLAY_HEIGHT >= 200
   const uint16_t icon_top_default_margin_px = 42 + status_layer_offset;
 #else
   const uint16_t icon_top_default_margin_px = 18 + status_layer_offset;
@@ -131,7 +132,7 @@ static void prv_simple_dialog_load(Window *window) {
   dialog_apply_text_color(dialog, text_layer);
   layer_add_child(&window->layer, &text_layer->layer);
 
-#if PBL_ROUND
+#if CONFIG_GRAPHICS_DISPLAY_ROUND
   text_layer_enable_screen_text_flow_and_paging(text_layer, TEXT_FLOW_INSET_PX);
 #endif
 

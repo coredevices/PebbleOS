@@ -3,6 +3,7 @@
 
 #include <stdio.h>
 
+#include <pebble/graphics/display.h>
 #include <pebble/graphics/ui/option_menu_window.h>
 #include <pebble/graphics/ui/time_selection_window.h>
 #include <pebble/services/clock.h>
@@ -25,12 +26,12 @@ static const TimeSelectionSizeConfig s_time_selection_config_medium = {
   .subtitle_font_key = FONT_KEY_GOTHIC_14_BOLD,
 
   .cell_width = 40,
-  .ampm_cell_width = PBL_IF_RECT_ELSE(40, 50),
+  .ampm_cell_width = GRAPHICS_IF_RECT_ELSE(40, 50),
   .cell_padding = 4,
 
   .top_offset_with_label = 75,
   .top_offset_without_label = 67,
-  .label_origin_y = PBL_IF_RECT_ELSE(33, 38),
+  .label_origin_y = GRAPHICS_IF_RECT_ELSE(33, 38),
   .range_origin_y = 119,
 };
 
@@ -87,7 +88,7 @@ static void prv_vertical_align_text_layer(TimeSelectionWindowData *time_selectio
   GRect frame = GRect(0, origin_y, time_selection_window->window.layer.bounds.size.w,
                       (lines + 1) * line_height + line_height / 2); // 1/2 more for descenders
   layer_set_frame(&text_layer->layer, &frame);
-#if PBL_ROUND
+#if CONFIG_GRAPHICS_DISPLAY_ROUND
   const int inset = 4;
   text_layer_enable_screen_text_flow_and_paging(text_layer, inset);
 #endif
@@ -141,11 +142,11 @@ static void prv_update_range_text_layer(TimeSelectionWindowData *time_selection_
 
   text_layer_set_text(range_subtitle_text_layer, buffer);
 
-  TextLayer *top_layer = PBL_IF_RECT_ELSE(range_subtitle_text_layer, range_text_layer);
-  TextLayer *bottom_layer = PBL_IF_RECT_ELSE(range_text_layer, range_subtitle_text_layer);
+  TextLayer *top_layer = GRAPHICS_IF_RECT_ELSE(range_subtitle_text_layer, range_text_layer);
+  TextLayer *bottom_layer = GRAPHICS_IF_RECT_ELSE(range_text_layer, range_subtitle_text_layer);
 
   const int range_origin_y = prv_selection_config()->range_origin_y;
-  const int extra_line_offset_y = PBL_IF_RECT_ELSE(2, 4);
+  const int extra_line_offset_y = GRAPHICS_IF_RECT_ELSE(2, 4);
   prv_vertical_align_text_layer(time_selection_window, top_layer, range_origin_y, 1,
                                 extra_line_offset_y);
   const GSize top_size = app_text_layer_get_content_size(top_layer);
@@ -264,7 +265,7 @@ void time_selection_window_init(TimeSelectionWindowData *time_selection_window,
   status_bar_layer_init(&time_selection_window->status_layer);
   status_bar_layer_set_separator_mode(
       &time_selection_window->status_layer,
-      PBL_IF_COLOR_ELSE(OPTION_MENU_STATUS_SEPARATOR_MODE, StatusBarLayerSeparatorModeNone));
+      GRAPHICS_IF_COLOR_ELSE(OPTION_MENU_STATUS_SEPARATOR_MODE, StatusBarLayerSeparatorModeNone));
   layer_add_child(&time_selection_window->window.layer, &time_selection_window->status_layer.layer);
 
   time_selection_window_configure(time_selection_window, config);

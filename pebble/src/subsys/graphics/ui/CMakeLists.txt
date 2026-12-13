@@ -80,4 +80,4 @@ pbl_library_sources_ifdef(CONFIG_APP_INSTALL
   day_picker.c
 )
 
-pbl_library_sources_ifdef(CONFIG_PLATFORM_ROUND window_stack_animation_round.c)
+pbl_library_sources_ifdef(CONFIG_GRAPHICS_DISPLAY_ROUND window_stack_animation_round.c)

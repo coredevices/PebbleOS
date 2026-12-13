@@ -66,7 +66,7 @@ typedef struct ImmutableAnimation ImmutableAnimation;
 
 //! @internal
 //! aimed to duration of a single frame, from which animation durations derive
-#define ANIMATION_TARGET_FRAME_INTERVAL_MS CONFIG_PLATFORM_ANIMATION_FRAME_INTERVAL_MS
+#define ANIMATION_TARGET_FRAME_INTERVAL_MS CONFIG_GRAPHICS_ANIMATION_FRAME_INTERVAL_MS
 
 //! The type used to represent how far an animation has progressed. This is passed to the
 //! animation's update handler

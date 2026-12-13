@@ -5,6 +5,7 @@
 
 #include <applib/applib_malloc.auto.h>
 #include <pebble/applib/graphics/graphics.h>
+#include <pebble/graphics/display.h>
 #include <pebble/graphics/text/text.h>
 #include <pebble/graphics/ui/selection_layer.h>
 #include <pebble/process_management/process_manager.h>
@@ -41,7 +42,7 @@ typedef struct SelectionSizeConfig {
 static const SelectionSizeConfig s_selection_config_medium = {
   .font_key = FONT_KEY_GOTHIC_28_BOLD,
 
-  .default_cell_height = PBL_IF_RECT_ELSE(34, 40),
+  .default_cell_height = GRAPHICS_IF_RECT_ELSE(34, 40),
 };
 
 static const SelectionSizeConfig s_selection_config_large = {
@@ -114,8 +115,8 @@ typedef struct {
 
 static CellCornerInfo prv_get_cell_corner_info(int16_t cell_height) {
   return (CellCornerInfo){
-    .corner_mask = PBL_IF_RECT_ELSE(GCornerNone, GCornersAll),
-    .corner_radius = PBL_IF_RECT_ELSE(1, (cell_height / 2) - 1),
+    .corner_mask = GRAPHICS_IF_RECT_ELSE(GCornerNone, GCornersAll),
+    .corner_radius = GRAPHICS_IF_RECT_ELSE(1, (cell_height / 2) - 1),
   };
 }
 
@@ -261,7 +262,8 @@ static void prv_draw_slider_settle(SelectionLayer *selection_layer, GContext *ct
 }
 
 static void prv_draw_text(SelectionLayer *selection_layer, GContext *ctx) {
-  graphics_context_set_text_color(ctx, PBL_IF_COLOR_ELSE(GColorWhite, system_theme_get_bg_color()));
+  graphics_context_set_text_color(ctx,
+                                  GRAPHICS_IF_COLOR_ELSE(GColorWhite, system_theme_get_bg_color()));
   int16_t start_x_offset = prv_centered_offset_x(selection_layer);
   // Loop over each cell and draw the text
   for (unsigned i = 0, current_x_offset = start_x_offset; i < selection_layer->num_cells; i++) {
@@ -311,7 +313,7 @@ static void prv_draw_text(SelectionLayer *selection_layer, GContext *ctx) {
 
 static void prv_draw_selection_layer(Layer *layer, GContext *ctx) {
   SelectionLayer *selection_layer = (SelectionLayer *)layer;
-#if PBL_BW
+#if CONFIG_GRAPHICS_DRAW_FORMAT_1BIT
   if (system_theme_is_system_ui()) {
     // Highlights invert the system theme on black and white displays
     selection_layer->active_background_color = system_theme_get_fg_color();
