@@ -89,7 +89,10 @@ static int prv_load_offset_table(Codepoint codepoint, FontCache *font_cache,
     num_bytes = font_res->md.number_of_glyphs * prv_offset_table_entry_size(&font_res->md);
     num_entries = font_res->md.number_of_glyphs;
 
-    PBL_ASSERTN(num_bytes <= sizeof(font_cache->offsets_buffer_2_2));
+    if (num_bytes > sizeof(font_cache->offsets_buffer_2_2)) {
+      PBL_LOG_WRN("Font offset table too large: %zu bytes", num_bytes);
+      return 0;
+    }
   } else {
     FontHashTableEntry table_entry;
     Codepoint hash_entry_offset = s_font_md_size[version] + table_id * sizeof(FontHashTableEntry);
@@ -107,7 +110,10 @@ static int prv_load_offset_table(Codepoint codepoint, FontCache *font_cache,
     num_bytes = table_entry.count * prv_offset_table_entry_size(&font_res->md);
     num_entries = table_entry.count;
 
-    PBL_ASSERTN(num_bytes <= sizeof(font_cache->offsets_buffer_4_4));
+    if (num_bytes > sizeof(font_cache->offsets_buffer_4_4)) {
+      PBL_LOG_WRN("Font offset table too large: %zu bytes", num_bytes);
+      return 0;
+    }
   }
 
   PBL_LOG_DBG("HT read: offset: %zx, bytes: %zu", offset, num_bytes);
@@ -236,10 +242,14 @@ static GlyphData *prv_decompress_glyph_data(GlyphData *g, uint8_t *src) {
   uint16_t buf = 0;
   int8_t buf_num_bits = 0;
 
-  PBL_ASSERTN(num_rle_units <= (CACHE_GLYPH_SIZE * RLE4_UNITS_PER_BYTE));
+  if (num_rle_units > (CACHE_GLYPH_SIZE * RLE4_UNITS_PER_BYTE)) {
+    return nullptr;
+  }
 
   while (num_rle_units) {
-    PBL_ASSERTN(src < &((uint8_t *)g->data)[CACHE_GLYPH_SIZE]);
+    if (src >= &((uint8_t *)g->data)[CACHE_GLYPH_SIZE]) {
+      return nullptr;
+    }
     uint8_t rle_unit_pair = *src++;
 
     for (unsigned int i = 0; i < RLE4_UNITS_PER_BYTE; ++i) {
@@ -260,7 +270,9 @@ static GlyphData *prv_decompress_glyph_data(GlyphData *g, uint8_t *src) {
 
       // Store 8 bits worth of pixels
       if (buf_num_bits >= 8) {
-        PBL_ASSERTN(dst < src);
+        if (dst >= src) {
+          return nullptr;
+        }
         *dst++ = (buf & 0xFF);
         buf >>= 8;
         buf_num_bits -= 8;
@@ -274,7 +286,9 @@ static GlyphData *prv_decompress_glyph_data(GlyphData *g, uint8_t *src) {
 
   // Flush out any remaining pixels
   while (buf_num_bits > 0) {
-    PBL_ASSERTN(dst < &((uint8_t *)g->data)[CACHE_GLYPH_SIZE]);
+    if (dst >= &((uint8_t *)g->data)[CACHE_GLYPH_SIZE]) {
+      return nullptr;
+    }
     *dst++ = (buf & 0xFF);
     buf >>= 8;
     buf_num_bits -= 8;
@@ -314,9 +328,10 @@ static bool prv_load_glyph_bitmap(Codepoint codepoint, const FontResource *font_
     glyph_size_bytes = PBL_DIV_ROUND_UP(g->header.width_px * g->header.height_px, 8);
   }
 
-  PBL_ASSERT(glyph_size_bytes <= CACHE_GLYPH_SIZE,
-             "text codepoint %" PRIx32 " is %zu bytes, overflowing %d max size", codepoint,
-             glyph_size_bytes, CACHE_GLYPH_SIZE);
+  if (glyph_size_bytes > CACHE_GLYPH_SIZE) {
+    PBL_LOG_WRN("Glyph %" PRIx32 " too large: %zu bytes", codepoint, glyph_size_bytes);
+    return false;
+  }
 
   if (glyph_size_bytes) {
     uint8_t *target;
@@ -344,6 +359,10 @@ static bool prv_load_glyph_bitmap(Codepoint codepoint, const FontResource *font_
       PBL_PROFILER_NODE_START(text_render_compress);
       g = prv_decompress_glyph_data(g, target);
       PBL_PROFILER_NODE_STOP(text_render_compress);
+      if (!g) {
+        PBL_LOG_WRN("Corrupt glyph %" PRIx32, codepoint);
+        return false;
+      }
     }
   }
 
@@ -543,6 +562,13 @@ static bool prv_load_font_res(ResAppNum app_num, uint32_t resource_id, FontResou
     default:
       PBL_LOG_ERR("Unknown font resource version %" PRIu8, header.version);
       return false;
+  }
+
+  if (header.version != FONT_VERSION_1 &&
+      (font_res->md.hash_table_size == 0 ||
+       (font_res->md.codepoint_bytes != 2 && font_res->md.codepoint_bytes != 4))) {
+    PBL_LOG_ERR("Invalid font header in res %" PRId32, resource_id);
+    return false;
   }
 
   return true;
