@@ -104,20 +104,24 @@ static void prv_active_mode_timer_cb(struct pbl_work *work) {
   pbl_sys_work_call(prv_start_active_mode, nullptr);
 
   // pbl_sys_work_call() may wait, so the session may have stopped or restarted by now.
+  pbl_mutex_lock(&s_lock, PBL_FOREVER);
   if (s_session.active_mode_on && !pbl_delayed_work_is_pending(&s_session.active_mode_trigger)) {
     pbl_delayed_work_schedule_next(&s_session.active_mode_trigger, ACTIVE_MODE_PERIOD_TICKS);
   }
+  pbl_mutex_unlock(&s_lock);
 }
 
 AudioEndpointSessionId audio_endpoint_setup_transfer(
     AudioEndpointStopTransferCallback stop_transfer) {
+  pbl_mutex_lock(&s_lock, PBL_FOREVER);
+
   if (s_session.id != AUDIO_ENDPOINT_SESSION_INVALID_ID) {
+    pbl_mutex_unlock(&s_lock);
     return AUDIO_ENDPOINT_SESSION_INVALID_ID;
   }
 
-  pbl_mutex_lock(&s_lock, PBL_FOREVER);
-
-  s_session.id = ++s_session_id;
+  const AudioEndpointSessionId session_id = ++s_session_id;
+  s_session.id = session_id;
   s_session.stop_transfer = stop_transfer;
   s_session.active_mode_on = true;
   s_dropped_frames = 0;
@@ -130,7 +134,7 @@ AudioEndpointSessionId audio_endpoint_setup_transfer(
 
   prv_start_active_mode(nullptr);
 
-  return s_session.id;
+  return session_id;
 }
 
 void audio_endpoint_add_frame(AudioEndpointSessionId session_id, uint8_t *frame,
