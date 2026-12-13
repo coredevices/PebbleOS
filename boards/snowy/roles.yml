@@ -3,5 +3,5 @@
 
 console_uart: usart3
 rtc: rtc
-system_clocksource: timers5
-system_clockevent: timers5
+system_clocksource: rtc
+system_clockevent: rtc

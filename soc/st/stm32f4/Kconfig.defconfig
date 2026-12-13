@@ -10,4 +10,8 @@ config FLASH_BASE
 config NUM_IRQS
     default 91
 
+# Divides the 32.768 kHz RTC evenly.
+config KERNEL_TICK_HZ
+    default 1024
+
 endif # SOC_STM32F4
