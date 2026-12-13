@@ -198,6 +198,9 @@ static int prv_ftl_operation(uint8_t *buffer, uint32_t size, uint32_t offset,
 
       size -= bytes;
       offset += bytes;
+      if (buffer != nullptr) {
+        buffer += bytes;
+      }
     }
     curr_virt_offset_begin = curr_virt_offset_end;
   }
