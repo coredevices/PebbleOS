@@ -16,10 +16,8 @@
 
 static PBL_MUTEX_DEFINE(s_mutex);
 
-#define PREF_KEY_CLOCK_24H "clock24h"
 static bool s_is_24h_style;
 
-#define PREF_KEY_DEFAULT_WATCHFACE "watchface"
 static Uuid s_default_watchface = UUID_INVALID_INIT;
 
 #define PREF_KEY_CONTENT_SIZE "contentSize"
@@ -30,7 +28,6 @@ static_assert(sizeof(PreferredContentSize) == sizeof(s_content_size),
 #endif
 
 #ifdef CONFIG_APP_SCALING
-#define PREF_KEY_LEGACY_APP_RENDER_MODE "legacyAppRenderMode"
 static uint8_t s_legacy_app_render_mode = 1; // Default to scaled mode
 #endif
 

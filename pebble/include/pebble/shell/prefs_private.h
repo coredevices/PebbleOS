@@ -11,6 +11,11 @@
 // A full page would be ideal, but requesting such a size can end up using two pages
 #define SHELL_PREFS_FILE_LEN (2048)
 
+// Keys stored by both the normal and SDK shells
+#define PREF_KEY_CLOCK_24H              "clock24h"
+#define PREF_KEY_DEFAULT_WATCHFACE      "watchface"
+#define PREF_KEY_LEGACY_APP_RENDER_MODE "legacyAppRenderMode"
+
 //! Update the backing store for the given preference.
 //! @param[in] key the preference's name, as defined in prefs.c
 //! @param[in] key_len the length of key

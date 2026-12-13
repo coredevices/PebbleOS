@@ -51,7 +51,6 @@
 
 static PBL_MUTEX_DEFINE(s_mutex);
 
-#define PREF_KEY_CLOCK_24H "clock24h"
 static bool s_clock_24h = false;
 
 #define PREF_KEY_CLOCK_TIMEZONE_SOURCE_IS_MANUAL "timezoneSource"
@@ -269,7 +268,6 @@ static QuickLaunchPreference s_quick_launch_combo_up_down = {
 #define PREF_KEY_QUICK_LAUNCH_SETUP_OPENED "qlSetupOpened"
 static uint8_t s_quick_launch_setup_opened = 0;
 
-#define PREF_KEY_DEFAULT_WATCHFACE "watchface"
 static Uuid s_default_watchface = UUID_INVALID_INIT;
 
 #define PREF_KEY_WELCOME_VERSION "welcomeVersion"
@@ -343,9 +341,6 @@ static uint8_t s_timeline_peek_unsupported_face_mode = TimelinePeekUnsupportedFa
 #define PREF_KEY_SETTINGS_DBS_COMPACTED_V1 "settingsDbsCompactedV1"
 #define PREF_KEY_ALS_THRESHOLD_MIGRATED_V1 "alsThresholdMigratedV1"
 #define PREF_KEY_ALS_THRESHOLD_MIGRATED_V2 "alsThresholdMigratedV2"
-#ifdef CONFIG_APP_SCALING
-#define PREF_KEY_LEGACY_APP_RENDER_MODE "legacyAppRenderMode"
-#endif
 static bool s_coredump_on_request_enabled = false;
 static bool s_accel_shake_log_info_enabled = false;
 static bool s_vibe_log_info_enabled = false;
