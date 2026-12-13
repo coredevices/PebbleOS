@@ -8,7 +8,6 @@
 #include <pebble/graphics/state.h>
 #include <pebble/graphics/timer.h>
 #include <pebble/graphics/ui/menu_text_scroll.h>
-#include <pebble/syscall/syscall.h>
 
 #define FRAME_INTERVAL_MS 33
 #define PIXELS_PER_SECOND 60

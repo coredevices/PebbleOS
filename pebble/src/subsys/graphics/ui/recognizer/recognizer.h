@@ -11,7 +11,7 @@
 
 #include <pebble/graphics/ui/recognizer/manager.h>
 #include <pebble/graphics/ui/recognizer/recognizer.h>
-#include <pebble/services/touch/touch_event.h>
+#include <pebble/graphics/ui/touch_event.h>
 
 typedef void (*RecognizerOnRemoveCb)(Recognizer *recognizer, void *context);
 

@@ -11,6 +11,7 @@
 #include <pbl/util/size.h>
 
 #include <pebble/applib/accel_service_private.h>
+#include <pebble/applib/event_service_client.h>
 #include <pebble/core/event_loop.h>
 #include <pebble/core/pebble_tasks.h>
 #include <pebble/services/accel_manager.h>

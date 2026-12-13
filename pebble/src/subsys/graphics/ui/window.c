@@ -12,14 +12,13 @@
 #include <pebble/graphics/draw/graphics.h>
 #include <pebble/graphics/ui/app_window_click_glue.h>
 #include <pebble/graphics/ui/click.h>
+#include <pebble/graphics/ui/input.h>
 #include <pebble/graphics/ui/recognizer/manager.h>
 #include <pebble/graphics/ui/status_bar_layer.h>
 #include <pebble/graphics/ui/theme.h>
 #include <pebble/graphics/ui/window_manager.h>
 #include <pebble/graphics/ui/window_private.h>
 #include <pebble/graphics/ui/window_stack.h>
-#include <pebble/process_management/process_manager.h>
-#include <pebble/syscall/syscall.h>
 
 typedef enum {
   WindowHandlerOffsetLoad = offsetof(WindowHandlers, load),
@@ -346,11 +345,7 @@ void window_long_click_subscribe(ButtonId button_id, uint16_t delay_ms, ClickHan
                                  ClickHandler up_handler) {
   prv_check_is_in_click_config_provider(window_manager_get_top_window(), "subscribe");
   if (button_id == BUTTON_ID_BACK) {
-    // We only want system apps to be able to override the back button for long
-    // clicks. Allowing third-party apps to override the back button would make
-    // long-pressing the back button a normal interaction method, and users may
-    // unintentionally hold the button too long and force-quit the app.
-    if (app_install_id_from_app_db(sys_process_manager_get_current_process_id())) {
+    if (!graphics_input_can_handle_back_long_click()) {
       PBL_LOG_ERR("Cannot register BUTTON_ID_BACK long click handler");
       return;
     } else {

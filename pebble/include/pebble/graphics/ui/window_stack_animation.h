@@ -52,3 +52,10 @@ const WindowTransitionImplementation *window_transition_get_default_pop_implemen
 extern const WindowTransitionImplementation g_window_transition_none_implementation;
 
 void window_transition_context_appearance_call_all(WindowTransitioningContext *ctx);
+
+//! Duration of the round window transitions, which the compositor's match
+#define WINDOW_TRANSITION_ROUND_DURATION_MS (6 * ANIMATION_TARGET_FRAME_INTERVAL_MS)
+
+//! Fills a ring of @p thickness along the edge of the display @p ctx draws for, as round window
+//! transitions cover what moves past the edge with.
+void window_transition_draw_outer_ring(GContext *ctx, int16_t thickness, GColor ring_color);

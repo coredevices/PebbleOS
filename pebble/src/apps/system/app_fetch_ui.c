@@ -10,9 +10,11 @@
 
 #include <pebble/applib/app.h>
 #include <pebble/applib/app_malloc.h>
+#include <pebble/applib/event_service_client.h>
 #include <pebble/apps/system/app_fetch_ui.h>
 #include <pebble/graphics/fonts/fonts.h>
 #include <pebble/process_management/app_install_manager.h>
+#include <pebble/process_management/process_manager.h>
 #include <pebble/process_management/worker_manager.h>
 #include <pebble/process_state/app_state/app_state.h>
 #include <pebble/services/app_fetch_endpoint.h>

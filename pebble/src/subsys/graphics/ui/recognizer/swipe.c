@@ -12,7 +12,6 @@
 #include <pebble/graphics/app.h>
 #include <pebble/graphics/ui/recognizer/recognizer.h>
 #include <pebble/graphics/ui/recognizer/swipe.h>
-#include <pebble/syscall/syscall.h>
 
 // SWIPE_MIN_LENGTH_PX and SWIPE_MAX_DURATION_MS live in swipe.h: synthetic gesture generators size
 // their paths from the same limits this recognizer enforces.

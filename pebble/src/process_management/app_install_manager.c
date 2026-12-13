@@ -577,6 +577,8 @@ static GColor prv_hard_coded_color_for_3rd_party_apps(Uuid *uuid) {
 
   static const ColorMapping mappings[] = {
 #include "app_install_manager_known_apps.h"
+
+#include <pebble/process_management/process_manager.h>
   };
 
   for (size_t i = 0; i < PBL_ARRAY_SIZE(mappings); i++) {

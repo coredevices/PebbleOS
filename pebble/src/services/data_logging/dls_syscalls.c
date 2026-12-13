@@ -7,6 +7,7 @@
 #include <pbl/logging/logging.h>
 #include <pbl/util/uuid.h>
 
+#include <pebble/process_management/process_manager.h>
 #include <pebble/services/data_logging/data_logging_service.h>
 #include <pebble/services/data_logging/dls_private.h>
 #include <pebble/syscall/syscall.h>

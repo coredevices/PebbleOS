@@ -4,7 +4,6 @@
 #pragma once
 
 #include <pebble/graphics/ui/click_internal.h>
-#include <pebble/process_management/app_manager.h>
 
 ////////////////////////////////////////////////
 // App + Click Recognizer + Window = Glue code

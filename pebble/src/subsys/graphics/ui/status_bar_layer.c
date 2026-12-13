@@ -4,6 +4,7 @@
 #include <pbl/kernel/assert.h>
 #include <pbl/util/math.h>
 #include <pbl/util/size.h>
+#include <pbl/util/misc.h>
 #include <pbl/util/string.h>
 #include <pbl/util/utf8_string.h>
 
@@ -20,8 +21,6 @@
 #include <pebble/graphics/ui/theme.h>
 #include <pebble/graphics/ui/window_stack.h>
 #include <pebble/graphics/ui/window_stack_private.h>
-#include <pebble/services/clock.h>
-#include <pebble/syscall/syscall.h>
 
 typedef struct StatusBarTextFormat {
   GTextOverflowMode overflow_mode;
@@ -120,7 +119,6 @@ int16_t status_bar_layer_get_height_for_mode(StatusBarLayerMode mode) {
 
 // Function prototypes
 static void prv_status_bar_layer_update_clock(StatusBarLayer *status_bar_layer);
-static void prv_tick_timer_handler_cb(PebbleEvent *e, void *cb_data);
 static void prv_render(GContext *ctx, const GRect *bounds, StatusBarLayerConfig *config,
                        StatusBarLayer *status_bar_layer);
 static void prv_marquee_stop(StatusBarLayer *status_bar_layer);
@@ -195,13 +193,8 @@ void status_bar_layer_init(StatusBarLayer *status_bar_layer) {
   status_bar_layer->layer.update_proc = prv_status_bar_layer_render;
   status_bar_layer->layer.property_changed_proc = prv_status_bar_property_changed;
 
-  // tick event to callback which checks every second if the time is correct
-  status_bar_layer->tick_event = (EventServiceInfo){
-    .type = PEBBLE_TICK_EVENT,
-    .handler = prv_tick_timer_handler_cb,
-    .context = status_bar_layer
-  };
-  event_service_client_subscribe(&(status_bar_layer->tick_event));
+  // Checks on every tick of the clock whether the time shown is still right
+  graphics_clock_subscribe(&status_bar_layer->clock);
 
   // Third-party apps keep the documented white-on-black defaults. System UI follows the system
   // theme on color displays.
@@ -241,7 +234,7 @@ void status_bar_layer_deinit(StatusBarLayer *status_bar_layer) {
   if (status_bar_layer->title_timer_id != nullptr) {
     graphics_timer_cancel(status_bar_layer->title_timer_id);
   }
-  event_service_client_unsubscribe(&(status_bar_layer->tick_event));
+  graphics_clock_unsubscribe(&status_bar_layer->clock);
 }
 
 Layer *status_bar_layer_get_layer(StatusBarLayer *status_bar_layer) {
@@ -366,21 +359,17 @@ void status_bar_layer_set_mode(StatusBarLayer *status_bar_layer, StatusBarLayerM
 
 // Manual internal function to refresh title text clock and mark dirty
 static void prv_status_bar_layer_update_clock(StatusBarLayer *status_bar_layer) {
-  clock_copy_time_string(status_bar_layer->config.title_text_buffer,
-                         sizeof(status_bar_layer->config.title_text_buffer));
+  graphics_clock_copy_time_string(status_bar_layer->config.title_text_buffer,
+                                  sizeof(status_bar_layer->config.title_text_buffer));
   layer_mark_dirty(&(status_bar_layer->layer));
 }
 
-// Callback for updating title text clock's time
-static void prv_tick_timer_handler_cb(PebbleEvent *e, void *cb_data) {
-  StatusBarLayer *status_bar_layer = (StatusBarLayer *)cb_data;
+// The toolkit's clock subscriptions are its status bars'
+void graphics_clock_tick(GraphicsClockSubscription *subscription, int min_of_day) {
+  StatusBarLayer *status_bar_layer = PBL_CONTAINER_OF(subscription, StatusBarLayer, clock);
   if (!prv_mode_is_clock(status_bar_layer->config.mode)) {
     return;
   }
-  struct pbl_tm currtime;
-  const time_t tick_time = e->clock_tick.tick_time;
-  sys_localtime_r(&tick_time, &currtime);
-  const int min_of_day = (currtime.tm_hour * 60) + currtime.tm_min;
   if (status_bar_layer->previous_min_of_day != min_of_day) {
     prv_status_bar_layer_update_clock(status_bar_layer); // update clock text and mark dirty
     status_bar_layer->previous_min_of_day = min_of_day;
@@ -603,7 +592,7 @@ static void prv_render(GContext *ctx, const GRect *bounds, StatusBarLayerConfig 
 
   // update title buffer with time if in a clock mode
   if (prv_mode_is_clock(config->mode)) {
-    clock_copy_time_string(config->title_text_buffer, sizeof(config->title_text_buffer));
+    graphics_clock_copy_time_string(config->title_text_buffer, sizeof(config->title_text_buffer));
   }
 
   // find width of info text
@@ -668,7 +657,7 @@ int16_t status_layer_get_title_text_width(StatusBarLayer *status_bar_layer) {
   const StatusBarTextFormat text_format =
       prv_get_text_format(&status_bar_layer->config, true /* is_title */);
   char time_text_buffer[TITLE_TEXT_BUFFER_SIZE];
-  clock_copy_time_string(time_text_buffer, sizeof(time_text_buffer));
+  graphics_clock_copy_time_string(time_text_buffer, sizeof(time_text_buffer));
   GContext *ctx = graphics_context_get_current_context();
   return graphics_text_layout_get_max_used_size(
              ctx, time_text_buffer, text_format.font, status_bar_layer->layer.bounds,

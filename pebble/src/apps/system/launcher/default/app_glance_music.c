@@ -15,6 +15,7 @@
 #include <pbl/util/units.h>
 
 #include <pebble/applib/app_malloc.h>
+#include <pebble/applib/event_service_client.h>
 #include <pebble/core/events.h>
 #include <pebble/process_management/app_install_manager.h>
 #include <pebble/services/music.h>

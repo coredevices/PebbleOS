@@ -7,6 +7,7 @@
 #include <pbl/kernel/syscall.h>
 #include <pbl/logging/logging.h>
 
+#include <pebble/applib/event_service_client.h>
 #include <pebble/core/system_applib_state.h>
 #include <pebble/process_management/app_manager.h>
 #include <pebble/process_management/process_manager.h>

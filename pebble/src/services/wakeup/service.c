@@ -19,6 +19,7 @@
 #include <pebble/popups/wakeup_ui.h>
 #include <pebble/process_management/app_install_manager.h>
 #include <pebble/process_management/app_manager.h>
+#include <pebble/process_management/process_manager.h>
 #include <pebble/services/clock.h>
 #include <pebble/services/event_service.h>
 #include <pebble/services/stationary.h>

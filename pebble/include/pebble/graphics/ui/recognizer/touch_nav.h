@@ -13,7 +13,7 @@
 #include <pebble/graphics/ui/recognizer/recognizer.h>
 #include <pebble/graphics/ui/recognizer/swipe.h>
 #include <pebble/graphics/ui/recognizer/tap.h>
-#include <pebble/services/touch/touch_event.h>
+#include <pebble/graphics/ui/touch_event.h>
 
 //! Touch-nav routing bridge (per-task).
 //!

@@ -13,6 +13,7 @@
 #include <pebble/applib/app.h>
 #include <pebble/applib/app_malloc.h>
 #include <pebble/applib/app_timer.h>
+#include <pebble/applib/event_service_client.h>
 #include <pebble/apps/system/timeline/animations.h>
 #include <pebble/apps/system/timeline/model.h>
 #include <pebble/apps/system/timeline/pin_window.h>
@@ -20,6 +21,7 @@
 #include <pebble/core/event_loop.h>
 #include <pebble/graphics/animation/interpolate.h>
 #include <pebble/process_management/app_manager.h>
+#include <pebble/process_management/process_manager.h>
 #include <pebble/services/blob_db/pin_db.h>
 #include <pebble/services/compositor/compositor_transitions.h>
 #include <pebble/services/time.h>

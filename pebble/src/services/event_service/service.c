@@ -20,6 +20,7 @@
 #include <pebble/applib/event_service_client.h>
 #include <pebble/core/pebble_tasks.h>
 #include <pebble/process_management/app_manager.h>
+#include <pebble/process_management/process_manager.h>
 #include <pebble/process_management/worker_manager.h>
 #include <pebble/syscall/syscall.h>
 

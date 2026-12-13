@@ -3,10 +3,10 @@
 
 #include <pbl/kernel/assert.h>
 #include <pbl/kernel/fatal.h>
+#include <pbl/kernel/time.h>
 #include <pbl/util/trig.h>
 
 #include <applib/applib_malloc.auto.h>
-#include <pebble/applib/pbl_std/pbl_std.h>
 #include <pebble/graphics/animation/animation.h>
 #include <pebble/graphics/animation/timing.h>
 #include <pebble/graphics/app.h>
@@ -102,10 +102,7 @@ static int prv_press_animation_offset(void) {
 }
 
 static int64_t prv_get_precise_time(void) {
-  time_t seconds;
-  uint16_t milliseconds;
-  time_ms(&seconds, &milliseconds);
-  return (seconds * 1000) + milliseconds;
+  return (int64_t)(graphics_get_ticks() * 1000 / PBL_TICK_HZ);
 }
 
 inline static bool action_bar_is_highlighted(ActionBarLayer *action_bar, uint8_t index) {

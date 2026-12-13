@@ -11,7 +11,6 @@
 #include <pebble/graphics/app.h>
 #include <pebble/graphics/ui/recognizer/recognizer.h>
 #include <pebble/graphics/ui/recognizer/tap.h>
-#include <pebble/syscall/syscall.h>
 
 // Maximum touchdown-to-liftoff duration for a press to count as a tap; a longer
 // contact is treated as a hold, not a tap. Value from the reference PT2 touch-nav

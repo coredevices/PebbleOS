@@ -8,8 +8,6 @@
 #include <pebble/graphics/ui/menu_layer.h>
 #include <pebble/graphics/ui/menu_text_scroll.h>
 #include <pebble/graphics/ui/theme.h>
-#include <pebble/process_management/process_manager.h>
-#include <pebble/syscall/syscall.h>
 
 /////////////////////////////////
 // System Provided Cell Types

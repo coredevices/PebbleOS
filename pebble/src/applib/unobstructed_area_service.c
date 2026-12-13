@@ -5,6 +5,7 @@
 #include <pbl/logging/logging.h>
 
 #include <pebble/applib/app.h>
+#include <pebble/applib/event_service_client.h>
 #include <pebble/applib/graphics/framebuffer.h>
 #include <pebble/applib/unobstructed_area_service.h>
 #include <pebble/applib/unobstructed_area_service_private.h>

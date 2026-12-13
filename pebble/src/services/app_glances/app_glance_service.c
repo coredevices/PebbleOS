@@ -13,6 +13,7 @@
 #include <pebble/applib/event_service_client.h>
 #include <pebble/core/events.h>
 #include <pebble/process_management/app_install_manager.h>
+#include <pebble/process_management/process_manager.h>
 #include <pebble/services/app_glances/app_glance_service.h>
 #include <pebble/services/blob_db/app_glance_db.h>
 #include <pebble/services/time.h>

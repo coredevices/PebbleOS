@@ -46,7 +46,7 @@
     "pebble/include/pebble/applib/pressure_service.h",
     "pebble/include/pebble/applib/tick_timer_service.h",
     "pebble/include/pebble/applib/touch_service.h",
-    "pebble/include/pebble/services/touch/touch_event.h",
+    "pebble/include/pebble/graphics/ui/touch_event.h",
     "pebble/include/pebble/applib/pbl_std/pbl_std.h",
     "pebble/include/pebble/applib/pbl_std/locale.h",
     "pebble/include/pebble/applib/persist.h",

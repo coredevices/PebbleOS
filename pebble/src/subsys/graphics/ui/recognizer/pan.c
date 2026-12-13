@@ -11,7 +11,6 @@
 #include <pebble/graphics/app.h>
 #include <pebble/graphics/ui/recognizer/pan.h>
 #include <pebble/graphics/ui/recognizer/recognizer.h>
-#include <pebble/syscall/syscall.h>
 
 // Component-wise movement budget from the touchdown point that the finger must
 // exceed on the locked axis before the pan Starts. A smaller drift is treated as

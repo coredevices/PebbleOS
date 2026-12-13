@@ -4,11 +4,18 @@
 #pragma once
 
 #include <pebble/graphics/ui/window_stack_animation.h>
-#include <pebble/services/compositor/compositor.h>
+
+typedef enum {
+  WindowTransitionDirectionUp,
+  WindowTransitionDirectionDown,
+  WindowTransitionDirectionLeft,
+  WindowTransitionDirectionRight,
+  WindowTransitionDirectionNone,
+} WindowTransitionDirection;
 
 typedef struct {
   WindowTransitionImplementation implementation;
-  CompositorTransitionDirection transition_direction;
+  WindowTransitionDirection transition_direction;
 } WindowTransitionRoundImplementation;
 
 extern const WindowTransitionRoundImplementation

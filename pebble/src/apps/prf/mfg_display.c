@@ -202,6 +202,8 @@ const PebbleProcessMd *mfg_display_app_get_info(void) {
 
 #include <pbl/shell/shell.h>
 
+#include <pebble/process_management/process_manager.h>
+
 static void prv_change_pattern(void *data) {
   AppData *app_data = app_state_get_user_data();
 
