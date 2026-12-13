@@ -181,15 +181,16 @@ static void prv_free(const struct pbl_intc *intc, uint32_t hwirq) {
   prv_set(exti->state->missed, hwirq, false);
 }
 
-// A direct line passes the interrupt of its peripheral through, raised at the NVIC
+// A direct line passes the interrupt of its peripheral through, raised at the NVIC; a configurable
+// one takes a software edge
 static int prv_trigger(const struct pbl_intc *intc, uint32_t hwirq) {
   const struct pbl_intc_stm32_exti *exti = prv_exti(intc);
 
-  if ((exti->state->direct[hwirq / 32U] & PBL_BIT(hwirq % 32U)) == 0U) {
-    return -ENOTSUP;
+  if (prv_is_direct(exti, hwirq)) {
+    pbl_irq_set_pending(prv_parent(exti, hwirq));
+  } else {
+    pbl_writel(PBL_BIT(hwirq % 32U), exti->base + EXTI_SWIER(hwirq));
   }
-
-  pbl_irq_set_pending(prv_parent(exti, hwirq));
 
   return 0;
 }
