@@ -6,6 +6,7 @@
 #include "hr_detail_card.h"
 #include "hr_summary_card_segments.h"
 #include "progress.h"
+#include "ui.h"
 
 #include <pbl/i18n/i18n.h>
 #include <pbl/util/size.h>
@@ -20,10 +21,6 @@
 #include <pebble/services/clock.h>
 #include <pebble/shell/system_theme.h>
 #include <resource/resource_ids.auto.h>
-
-// Compile-time display offset calculations
-#define HEALTH_X_OFFSET ((PBL_DISPLAY_WIDTH - LEGACY_2X_DISP_COLS) / 2)
-#define HEALTH_Y_OFFSET ((PBL_DISPLAY_HEIGHT - LEGACY_2X_DISP_ROWS) / 2)
 
 typedef struct HealthHrSummaryCardData {
   HealthData *health_data;

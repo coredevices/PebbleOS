@@ -18,10 +18,6 @@
 #include <pebble/services/clock.h>
 #include <resource/resource_ids.auto.h>
 
-// Compile-time display offset calculations
-#define HEALTH_X_OFFSET ((PBL_DISPLAY_WIDTH - LEGACY_2X_DISP_COLS) / 2)
-#define HEALTH_Y_OFFSET ((PBL_DISPLAY_HEIGHT - LEGACY_2X_DISP_ROWS) / 2)
-
 // Use larger font for taller displays
 #if PBL_DISPLAY_HEIGHT > LEGACY_2X_DISP_ROWS
 #define HEALTH_STEPS_FONT FONT_KEY_LECO_32_BOLD_NUMBERS

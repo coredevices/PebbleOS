@@ -3,7 +3,11 @@
 
 #pragma once
 
+#include <pebble/applib/platform.h>
 #include <pebble/applib/ui/ui.h>
+
+#define HEALTH_X_OFFSET ((PBL_DISPLAY_WIDTH - LEGACY_2X_DISP_COLS) / 2)
+#define HEALTH_Y_OFFSET ((PBL_DISPLAY_HEIGHT - LEGACY_2X_DISP_ROWS) / 2)
 
 void health_ui_draw_text_in_box(GContext *ctx, const char *text, const GRect drawing_bounds,
                                 const int16_t y_offset, const GFont small_font, GColor box_color,

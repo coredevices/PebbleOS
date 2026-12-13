@@ -20,10 +20,6 @@
 #include <pebble/services/time.h>
 #include <resource/resource_ids.auto.h>
 
-// Compile-time display offset calculations
-#define HEALTH_X_OFFSET ((PBL_DISPLAY_WIDTH - LEGACY_2X_DISP_COLS) / 2)
-#define HEALTH_Y_OFFSET ((PBL_DISPLAY_HEIGHT - LEGACY_2X_DISP_ROWS) / 2)
-
 typedef struct HealthSleepSummaryCardData {
   HealthData *health_data;
   HealthProgressBar progress_bar;
