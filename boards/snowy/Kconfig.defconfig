@@ -11,3 +11,8 @@ config RTC
 
 config RTC_STM32_TIMER
     default y
+
+# The gain of the microphone in the original firmware
+config AUDIO_STM32F4_I2S_GAIN_DEFAULT_MDB
+    default 28000 if BOARD_SNOWY_BB2
+    default 36000

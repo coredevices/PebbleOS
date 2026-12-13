@@ -2,6 +2,16 @@
 // SPDX-License-Identifier: (GPL-2.0-only OR BSD-2-Clause)
 
 &pinctrl {
+	i2s2_default: i2s2-0 {
+		pins {
+			pinmux = <STM32_PINMUX('B', 10, AF5)>, /* I2S2_CK */
+				 <STM32_PINMUX('B', 15, AF5)>; /* I2S2_SD */
+			bias-disable;
+			drive-push-pull;
+			slew-rate = <1>;
+		};
+	};
+
 	i2c1_default: i2c1-0 {
 		pins {
 			pinmux = <STM32_PINMUX('B', 6, AF4)>, /* I2C1_SCL */
