@@ -76,5 +76,4 @@ void settings_menu_reload_data(SettingsMenuItem category);
 int16_t settings_menu_get_selected_row(SettingsMenuItem category);
 
 const SettingsModuleMetadata *settings_menu_get_submodule_info(SettingsMenuItem category);
-const char *settings_menu_get_status_name(SettingsMenuItem category);
 void settings_menu_push(SettingsMenuItem category);

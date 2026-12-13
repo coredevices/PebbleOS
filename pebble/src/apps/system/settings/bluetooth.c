@@ -88,7 +88,7 @@ static void settings_bluetooth_toggle_airplane_mode(SettingsBluetoothData *data)
   settings_menu_mark_dirty(SettingsMenuItemBluetooth);
 }
 
-bool is_remote_connected(StoredRemote *remote) {
+static bool is_remote_connected(StoredRemote *remote) {
   return remote->ble.connected;
 }
 

@@ -41,11 +41,6 @@ const SettingsModuleMetadata *settings_menu_get_submodule_info(SettingsMenuItem 
   return s_submodule_registry[category]();
 }
 
-const char *settings_menu_get_status_name(SettingsMenuItem category) {
-  const SettingsModuleMetadata *info = settings_menu_get_submodule_info(category);
-  return info->name;
-}
-
 void settings_menu_push(SettingsMenuItem category) {
   Window *window = settings_menu_get_submodule_info(category)->init();
   app_window_stack_push(window, true /* animated */);

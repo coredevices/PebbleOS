@@ -19,7 +19,5 @@ Window *settings_window_create(SettingsMenuItem category, SettingsCallbacks *cal
 Window *settings_window_create_with_title(SettingsMenuItem category, const char *title,
                                           SettingsCallbacks *callbacks);
 
-void settings_window_destroy(Window *window);
-
 int16_t settings_window_get_cell_height(MenuLayer *menu_layer, MenuIndex *cell_index,
                                         void *context);

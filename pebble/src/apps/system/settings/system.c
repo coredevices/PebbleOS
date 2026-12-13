@@ -1391,10 +1391,6 @@ static void prv_draw_row_cb(SettingsCallbacks *context, GContext *ctx, const Lay
   menu_cell_basic_draw(ctx, cell_layer, pbl_i18n_get(s_item_titles[row], data), subtitle, nullptr);
 }
 
-void factory_reset_select_callback(int index, void *context) {
-  settings_factory_reset_window_push();
-}
-
 static void prv_select_click_cb(SettingsCallbacks *context, uint16_t row) {
   SettingsSystemData *data = (SettingsSystemData *)context;
 

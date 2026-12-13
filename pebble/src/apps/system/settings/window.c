@@ -173,8 +173,7 @@ static void prv_settings_window_load(Window *window) {
 
   StatusBarLayer *status_layer = &data->status_layer;
   status_bar_layer_init(status_layer);
-  const char *title = data->title_override ? data->title_override
-                                           : settings_menu_get_status_name(data->current_category);
+  const char *title = data->title_override ? data->title_override : data->title;
   status_bar_layer_set_title(status_layer, pbl_i18n_get(title, data), false, false);
   status_bar_layer_set_colors_follow_theme(status_layer, false /* transparent_background */);
   status_bar_layer_set_separator_mode(status_layer, OPTION_MENU_STATUS_SEPARATOR_MODE);
@@ -234,6 +233,21 @@ static void prv_settings_window_appear(Window *window) {
   }
 }
 
+static void prv_destroy(Window *window) {
+  SettingsData *data = window_get_user_data(window);
+
+  SettingsCallbacks *callbacks = prv_get_current_callbacks(data);
+  if (callbacks->deinit) {
+    callbacks->deinit(data->callbacks);
+  }
+
+  // Restore whatever was in app-state user_data before we took over.
+  app_state_set_user_data(data->prev_app_user_data);
+
+  pbl_i18n_free_all(data);
+  app_free(data);
+}
+
 static void prv_settings_window_unload(Window *window) {
   SettingsData *data = window_get_user_data(window);
 
@@ -248,7 +262,7 @@ static void prv_settings_window_unload(Window *window) {
   pbl_i18n_free_all(data);
   menu_layer_deinit(&data->menu_layer);
   status_bar_layer_deinit(&data->status_layer);
-  settings_window_destroy(window);
+  prv_destroy(window);
 }
 
 static Window *prv_create(SettingsMenuItem category, const char *title_override,
@@ -286,21 +300,6 @@ Window *settings_window_create(SettingsMenuItem category, SettingsCallbacks *cal
 Window *settings_window_create_with_title(SettingsMenuItem category, const char *title,
                                           SettingsCallbacks *callbacks) {
   return prv_create(category, title, callbacks);
-}
-
-void settings_window_destroy(Window *window) {
-  SettingsData *data = window_get_user_data(window);
-
-  SettingsCallbacks *callbacks = prv_get_current_callbacks(data);
-  if (callbacks->deinit) {
-    callbacks->deinit(data->callbacks);
-  }
-
-  // Restore whatever was in app-state user_data before we took over.
-  app_state_set_user_data(data->prev_app_user_data);
-
-  pbl_i18n_free_all(data);
-  app_free(data);
 }
 
 void settings_menu_mark_dirty(SettingsMenuItem category) {
