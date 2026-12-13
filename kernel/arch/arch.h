@@ -36,7 +36,8 @@ void arch_mpu_init(void);
 //! Turns memory protection on.
 void arch_mpu_enable(void);
 
-void arch_mpu_region_set(unsigned int slot, const struct pbl_mpu_region *region);
+//! @return 0, or -EINVAL if the hardware has no region for its range.
+int arch_mpu_region_set(unsigned int slot, const struct pbl_mpu_region *region);
 
 //! Grows a range to the smallest one around it that a region can cover exactly.
 void arch_mpu_region_cover(uintptr_t *base, size_t *size);

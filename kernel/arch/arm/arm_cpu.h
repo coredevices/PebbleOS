@@ -141,6 +141,8 @@ ARM_SPECIAL_REG(psp)
 ARM_SPECIAL_REG(psplim)
 #endif
 
+#define ARM_IPSR_EXCEPTION_MSK 0x1FFU
+
 static PBL_ALWAYS_INLINE uint32_t arm_ipsr_get(void) {
   uint32_t val;
   __asm volatile("mrs %0, ipsr" : "=r"(val));

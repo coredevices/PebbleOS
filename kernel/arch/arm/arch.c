@@ -182,7 +182,8 @@ void arch_thread_regions_set(struct pbl_thread *t, const struct pbl_mpu_region *
     rbar = ARM_MPU_RBAR_VALID | (FIRST_MPU_REGION + i);
 #endif
     if (r != nullptr) {
-      arm_mpu_region_encode(FIRST_MPU_REGION + i, r, &rbar, &attr);
+      const int ret = arm_mpu_region_encode(FIRST_MPU_REGION + i, r, &rbar, &attr);
+      PBL_ASSERTN(ret == 0);
     }
     t->backend.arch.mpu[2 * i] = rbar;
     t->backend.arch.mpu[2 * i + 1] = attr;
