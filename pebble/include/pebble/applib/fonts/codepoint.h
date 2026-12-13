@@ -12,7 +12,6 @@ typedef uint32_t Codepoint;
 
 #define ELLIPSIS_CODEPOINT                  0x2026
 #define HYPHEN_CODEPOINT                    0x002D
-#define MINUS_SIGN_CODEPOINT                0x2212
 #define SPACE_CODEPOINT                     ' '
 #define NEWLINE_CODEPOINT                   '\n'
 #define NULL_CODEPOINT                      '\0'

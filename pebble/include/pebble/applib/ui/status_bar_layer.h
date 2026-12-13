@@ -55,8 +55,6 @@
 //! The "Huge" status bar height for the current platform.
 #define STATUS_BAR_LAYER_HUGE_HEIGHT _STATUS_BAR_LAYER_HUGE_HEIGHT(PBL_PLATFORM_TYPE_CURRENT)
 
-//! The min width of the status bar
-#define STATUS_BAR_LAYER_MIN_WIDTH 35
 //! The distance from info_text to right edge of the status bar
 #define STATUS_BAR_LAYER_INFO_PADDING 7
 //! The vertical offset for the status bar layer

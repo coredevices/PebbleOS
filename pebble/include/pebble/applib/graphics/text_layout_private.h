@@ -120,5 +120,3 @@ typedef struct {
   LayoutUpdateCallback layout_update_cb;
   StopConditionCallback stop_condition_cb;
 } WalkLinesCallbacks;
-
-#define WALK_LINE_CALLBACKS_EMPTY ((WalkLinesCallbacks){0, 0, 0, 0})

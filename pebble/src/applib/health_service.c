@@ -1408,12 +1408,6 @@ HealthActivityMask health_service_peek_current_activities(void) {
   return result;
 }
 
-// ----------------------------------------------------------------------------------------------
-// The number of session we choose to store is arbitrary and taken from other examples
-// today, we should store < 10 session, so the value is a trade-off between stack space and risk
-// to miss sessions.
-#define NUM_EVALUATED_SLEEP_SESSIONS 16
-
 void health_service_activities_iterate(HealthActivityMask activity_mask, pbl_time32_t time_start32,
                                        pbl_time32_t time_end32, HealthIterationDirection direction,
                                        HealthActivityIteratorCB callback, void *context) {

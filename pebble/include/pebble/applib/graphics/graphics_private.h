@@ -6,7 +6,6 @@
 
 #define MAX_PLOT_BRIGHTNESS 3
 #define MAX_PLOT_OPACITY    0
-#define MAX_RADIUS_LOOKUP   13
 
 //! Plots pixel at given coordinates
 //! Note this does not adjust to drawing_box!

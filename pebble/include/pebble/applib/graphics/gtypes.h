@@ -176,11 +176,6 @@ GColor8Component gcolor_component_multiply(GColor8Component a, GColor8Component 
 #warning "Unknown screen shape"
 #endif
 
-//! Convenience macro to switch between two expressions depending on the platform's support of
-//! masking.
-//! On platforms that support masking, the first expression will be chosen, the second otherwise.
-#define PBL_IF_MASK_ELSE(if_true, if_false) (if_false)
-
 // convenient macros to distinguish between bw and color
 #if PBL_BW
 

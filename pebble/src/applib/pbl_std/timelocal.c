@@ -31,8 +31,6 @@
 
 #include <pebble/applib/pbl_std/timelocal.h>
 
-#define LCTIME_SIZE (sizeof(struct lc_time_T) / sizeof(char *))
-
 static const struct lc_time_T _C_time_locale = {
   .mon =
       {pbl_i18n_ctx_noop("MonthAbbr", "Jan"), pbl_i18n_ctx_noop("MonthAbbr", "Feb"),

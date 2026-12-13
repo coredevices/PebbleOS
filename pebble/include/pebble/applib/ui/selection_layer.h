@@ -8,8 +8,6 @@
 #include <pebble/applib/ui/layer.h>
 #include <pebble/applib/ui/property_animation.h>
 
-#define SELECTION_LAYER_DEFAULT_CELL_HEIGHT PBL_IF_RECT_ELSE(34, 40)
-
 #define MAX_SELECTION_LAYER_CELLS 3
 
 typedef char *(*SelectionLayerGetCellText)(unsigned index, void *callback_context);

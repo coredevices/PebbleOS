@@ -45,18 +45,14 @@
 #include <pebble/ui/system_ui.h>
 #include <resource/resource_ids.auto.h>
 
-#define DICTATION_TIMEOUT        (15 * 1000) // 15s timeout for each dictation
-#define SPEECH_DETECTION_TIMEOUT (3 * 1000)
+#define DICTATION_TIMEOUT (15 * 1000) // 15s timeout for each dictation
 
 // Session must last at least 600ms before reporting an error to the user
 #define MIN_ELAPSED_DURATION (600)
 
-#define TEXT_PADDING         (4)
 #define MIC_DOT_MAX_RADIUS   (9)
 #define MIC_DOT_LAYER_RADIUS (MIC_DOT_MAX_RADIUS + 1)
 #define MIC_DOT_LAYER_SIZE   ((GSize){.w = MIC_DOT_LAYER_RADIUS * 2, .h = MIC_DOT_LAYER_RADIUS * 2})
-
-#define MAX_MESSAGE_LEN (500)
 
 #define MAX_ERROR_COUNT (4)
 
