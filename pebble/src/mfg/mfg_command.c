@@ -3,7 +3,6 @@
 
 #if defined(CONFIG_SHELL) && defined(CONFIG_MFG_MODE)
 #include <errno.h>
-#include <inttypes.h>
 #include <string.h>
 
 #include <pbl/kernel/reboot.h>
@@ -51,22 +50,6 @@ static int prv_cmd_color(const struct pbl_shell *sh, size_t argc, char **argv) {
   return 0;
 }
 
-static int prv_cmd_rtcfreq(const struct pbl_shell *sh, size_t argc, char **argv) {
-  if (argc == 1) {
-    pbl_shell_print(sh, "%" PRIu32, mfg_info_get_rtc_freq());
-    return 0;
-  }
-
-  unsigned long rtc_freq;
-  if (pbl_shell_strtoul(argv[1], &rtc_freq) != 0) {
-    pbl_shell_error(sh, "invalid rtcfreq '%s'", argv[1]);
-    return -EINVAL;
-  }
-
-  mfg_info_set_rtc_freq(rtc_freq);
-  return 0;
-}
-
 static int prv_cmd_model(const struct pbl_shell *sh, size_t argc, char **argv) {
   char model[MFG_INFO_MODEL_STRING_LENGTH];
 
@@ -94,8 +77,6 @@ PBL_SHELL_SUBCMD_ADD(sub_mfg, consumer, nullptr, "Factory reset into the consume
                      prv_cmd_consumer, 0, 0);
 PBL_SHELL_SUBCMD_ADD(sub_mfg, color, nullptr, "Read or write the watch color [color]",
                      prv_cmd_color, 1, MFG_WRITE_OPT);
-PBL_SHELL_SUBCMD_ADD(sub_mfg, rtcfreq, nullptr, "Read or write the RTC frequency [freq]",
-                     prv_cmd_rtcfreq, 1, MFG_WRITE_OPT);
 PBL_SHELL_SUBCMD_ADD(sub_mfg, model, nullptr, "Read or write the model [model]", prv_cmd_model, 1,
                      MFG_WRITE_OPT);
 #endif

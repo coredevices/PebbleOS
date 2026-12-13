@@ -69,16 +69,3 @@ void mfg_info_set_vibe_cali(uint8_t cali) {
   data.vibe_cali = cali;
   prv_update_struct(&data);
 }
-
-uint32_t mfg_info_get_rtc_freq(void) {
-  // Not implemented.
-  return 0U;
-}
-
-void mfg_info_set_rtc_freq(uint32_t rtc_freq) {
-  // Not implemented.
-}
-
-void mfg_info_update_constant_data(void) {
-  // Not implemented
-}

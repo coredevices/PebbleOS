@@ -25,8 +25,7 @@ config MFG_RESULTS
 config MFG_INFO_WRITE
     bool "Write the manufacturing info"
     help
-      Write the manufacturing info that does not change at boot, and let
-      the shell commands change the rest.
+      Let the shell commands change the manufacturing info.
 
 config MFG_DISPLAY_SHELL
     bool "Display test shell command"

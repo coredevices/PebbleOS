@@ -32,12 +32,6 @@ void mfg_info_set_watch_color(WatchInfoColor color);
 //!   @} // end addtogroup WatchInfo
 //! @} // end addtogroup Foundation
 
-//! @internal
-//! Returns the measured frequency of the LSE in mHz.
-uint32_t mfg_info_get_rtc_freq(void);
-
-void mfg_info_set_rtc_freq(uint32_t rtc_freq);
-
 //! The number of bytes in our model name, including the null-terminator.
 #define MFG_INFO_MODEL_STRING_LENGTH 16
 
@@ -49,10 +43,6 @@ void mfg_info_get_model(char *buffer);
 //! @param model A null-terminated string that's at most MFG_INFO_MODEL_STRING_LENGTH bytes in
 //!              length including the null-terminator. Longer strings will be truncated to fit.
 void mfg_info_set_model(const char *model);
-
-//! Set or update any constant data that needs to be written at manufacturing
-//! time but which is not customized to the individual unit.
-void mfg_info_update_constant_data(void);
 
 //! Value returned by mfg_info_get_vibe_cali() when the unit has not been
 //! calibrated.

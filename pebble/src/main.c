@@ -164,10 +164,6 @@ int main(void) {
 
   clock_init();
 
-#ifdef CONFIG_MFG_INFO_WRITE
-  mfg_info_update_constant_data();
-#endif
-
 #ifdef CONFIG_LOG_BACKEND_FLASH
   pbl_log_flash_init();
 #endif

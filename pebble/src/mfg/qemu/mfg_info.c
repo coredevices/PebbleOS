@@ -91,14 +91,3 @@ void mfg_info_set_vibe_cali(uint8_t cali) {
   data.vibe_cali = cali;
   prv_update_struct(&data);
 }
-
-uint32_t mfg_info_get_rtc_freq(void) {
-  return 0U;
-}
-
-void mfg_info_set_rtc_freq(uint32_t rtc_freq) {
-  (void)rtc_freq;
-}
-
-void mfg_info_update_constant_data(void) {
-}
