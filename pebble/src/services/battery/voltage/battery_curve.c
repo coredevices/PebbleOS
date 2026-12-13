@@ -52,8 +52,6 @@ static const VoltagePoint charge_curve[] = {
 static const uint8_t NUM_DISCHARGE_POINTS = PBL_ARRAY_SIZE(discharge_curve);
 static const uint8_t NUM_CHARGE_POINTS = PBL_ARRAY_SIZE(charge_curve);
 
-static int s_battery_compensation_values[BATTERY_CURVE_COMPENSATE_COUNT];
-
 // The 100% discharge voltage at boot, captured lazily before the first runtime
 // adjustment so tests can restore the curve. 0 means "not yet captured".
 static uint16_t s_discharge_full_voltage_default;
@@ -111,24 +109,9 @@ static uint32_t prv_lookup_percent_by_voltage(int battery_mv, bool is_charging,
   return charge_percent;
 }
 
-static uint32_t prv_sample_scaled_charge_percent(uint32_t battery_mv, bool is_charging,
-                                                 uint32_t scaling_factor) {
-  int compensate = 0; // We compensate 5% during rounding, so don't do here
-
-  for (int i = 0; i < BATTERY_CURVE_COMPENSATE_COUNT; ++i) {
-    compensate += s_battery_compensation_values[i];
-  }
-
-  return prv_lookup_percent_by_voltage(battery_mv + compensate, is_charging, scaling_factor);
-}
-
 uint32_t battery_curve_sample_ratio32_charge_percent(uint32_t battery_mv, bool is_charging) {
   const uint32_t scaling_factor = pbl_ratio32_from_percent(100) / 100 + 1;
-  return prv_sample_scaled_charge_percent(battery_mv, is_charging, scaling_factor);
-}
-
-void battery_curve_set_compensation(BatteryCurveVoltageCompensationKey key, int mv) {
-  s_battery_compensation_values[key] = mv;
+  return prv_lookup_percent_by_voltage(battery_mv, is_charging, scaling_factor);
 }
 
 // This is used by unit tests and QEMU
