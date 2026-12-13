@@ -14,6 +14,4 @@ AppInstallId watchface_get_default_install_id(void);
 
 void watchface_launch_default(const CompositorTransition *animation);
 
-void watchface_set_timeline_peek_enabled(bool visible);
-
 void watchface_reset_click_manager(void);
