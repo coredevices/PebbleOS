@@ -30,6 +30,27 @@
 		enable-active-high;
 	};
 
+	// The microphone, on I2S2
+	dmic: dmic {
+		compatible = "dmic-codec";
+		#sound-dai-cells = <0>;
+		vref-supply = <&vdd_1v8_sw>;
+	};
+
+	mic: sound-mic {
+		compatible = "simple-audio-card";
+		simple-audio-card,name = "mic";
+		simple-audio-card,format = "pdm";
+
+		simple-audio-card,cpu {
+			sound-dai = <&i2s2>;
+		};
+
+		simple-audio-card,codec {
+			sound-dai = <&dmic>;
+		};
+	};
+
 	buttons: gpio-keys {
 		compatible = "gpio-keys";
 
@@ -64,21 +85,30 @@
 };
 
 // The CPU at 96 MHz from the PLL on the HSI, APB1 at 24 MHz, APB2 at 48 MHz; the RTC counts the
-// external 32.768 kHz clock on the LSE pins, also given to the display on MCO1
+// external 32.768 kHz clock on the LSE pins, also given to the display on MCO1. The I2S PLL
+// gives the microphone a bit clock of 1.023 MHz.
 &rcc {
 	assigned-clocks = <&rcc 1 CLK_VCO_IN>, <&rcc 1 CLK_VCO>, <&rcc 1 CLK_SYSCLK>,
 			  <&rcc 1 CLK_PLL_P>, <&rcc 1 CLK_HCLK>, <&rcc 1 CLK_PCLK1>,
-			  <&rcc 1 CLK_PCLK2>, <&rcc 1 CLK_RTC>, <&rcc 1 CLK_MCO1>;
+			  <&rcc 1 CLK_PCLK2>, <&rcc 1 CLK_RTC>, <&rcc 1 CLK_MCO1>,
+			  <&rcc 1 PLL_VCO_I2S>, <&rcc 1 CLK_I2S>;
 	assigned-clock-parents = <&rcc 1 CLK_HSI>, <0>, <&rcc 1 CLK_PLL_P>, <0>, <0>, <0>, <0>,
-				 <&rcc 1 CLK_LSE>, <&rcc 1 CLK_LSE>;
+				 <&rcc 1 CLK_LSE>, <&rcc 1 CLK_LSE>, <0>, <&rcc 1 PLL_VCO_I2S>;
 	assigned-clock-rates = <1000000>, <192000000>, <0>, <96000000>, <96000000>, <24000000>,
-			       <48000000>, <0>, <0>;
+			       <48000000>, <0>, <0>, <262000000>, <131000000>;
 	st,lse-bypass;
 };
 
 // Debug console, on test pads
 &usart3 {
 	pinctrl-0 = <&usart3_default>;
+	pinctrl-names = "default";
+	status = "okay";
+};
+
+// The microphone
+&i2s2 {
+	pinctrl-0 = <&i2s2_default>;
 	pinctrl-names = "default";
 	status = "okay";
 };
