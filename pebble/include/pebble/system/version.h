@@ -23,13 +23,6 @@ bool version_copy_running_fw_metadata(FirmwareMetadata *out_metadata);
 //! @returns true if it successfully copied the version metadata.
 bool version_copy_recovery_fw_metadata(FirmwareMetadata *out_metadata);
 
-//! Copies the version metadata of the update firmware located in
-//! PART_FIRMWARE_DEST into the provided struct.
-//! If there is no valid metadata available, the struct will be wiped to be all zeroes.
-//! @param[out] out_metadata pointer to a FirmwareMetadata to which to copy the version metadata
-//! @returns true if it successfully copied the version metadata.
-bool version_copy_update_fw_metadata(FirmwareMetadata *out_metadata);
-
 //! Read recovery version_short from flash and copy to dest; copy at most
 //! dest_len_bytes - 1 before being null-terminated via strncpy()
 //!
@@ -37,10 +30,6 @@ bool version_copy_update_fw_metadata(FirmwareMetadata *out_metadata);
 //! @param dest_len_bytes size of dest in bytes
 //! @returns true on success, false if the recovery image fails CRC validation
 bool version_copy_recovery_fw_version(char *dest, const int dest_len_bytes);
-
-//! Checks to see if a valid PRF is installed with a correct checksum.
-//! @return true if a PRF is installed, false otherwise.
-bool version_is_prf_installed(void);
 
 //! Copies a hex C-string of the build id into the supplied buffer.
 //! Get the build id from an elf, using `readelf -n pebbleos.elf`
@@ -56,7 +45,3 @@ void version_copy_build_id_hex_string(char *buffer, size_t buffer_bytes_left,
 //! read-only
 void version_get_major_minor_patch(unsigned int *major, unsigned int *minor,
                                    char const **patch_ptr);
-
-//! Checks if the running firmware was built from a release tag (vX.Y.Z).
-//! @return true if the version tag matches a release pattern, false otherwise.
-bool version_is_release_build(void);

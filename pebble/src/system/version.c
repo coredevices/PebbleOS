@@ -1,7 +1,6 @@
 /* SPDX-FileCopyrightText: 2024 Google LLC */
 /* SPDX-License-Identifier: Apache-2.0 */
 
-#include <ctype.h>
 #include <stddef.h>
 #include <string.h>
 
@@ -63,6 +62,7 @@ bool version_copy_running_fw_metadata(FirmwareMetadata *out_metadata) {
   return true;
 }
 
+#ifndef CONFIG_BOOT_NONE
 static bool prv_version_copy_flash_fw_metadata(FirmwareMetadata *out_metadata,
                                                uint32_t flash_address, bool check_crc) {
 #ifndef CONFIG_BOOT_PBLBOOT
@@ -91,6 +91,7 @@ static bool prv_version_copy_flash_fw_metadata(FirmwareMetadata *out_metadata,
 
   return true;
 }
+#endif
 
 bool version_copy_recovery_fw_metadata(FirmwareMetadata *out_metadata) {
 #ifdef CONFIG_BOOT_NONE
@@ -105,13 +106,6 @@ bool version_copy_recovery_fw_metadata(FirmwareMetadata *out_metadata) {
 #endif
 }
 
-bool version_copy_update_fw_metadata(FirmwareMetadata *out_metadata) {
-  const bool check_crc = false;
-  uint32_t addr = PART_FIRMWARE_DEST_OFFSET;
-
-  return prv_version_copy_flash_fw_metadata(out_metadata, addr, check_crc);
-}
-
 bool version_copy_recovery_fw_version(char *dest, const int dest_len_bytes) {
   FirmwareMetadata out_metadata;
   bool success = version_copy_recovery_fw_metadata(&out_metadata);
@@ -119,19 +113,6 @@ bool version_copy_recovery_fw_version(char *dest, const int dest_len_bytes) {
     strncpy(dest, out_metadata.version_tag, dest_len_bytes);
   }
   return success;
-}
-
-bool version_is_prf_installed(void) {
-#ifndef CONFIG_BOOT_PBLBOOT
-  FirmwareDescription firmware_description =
-      firmware_storage_read_firmware_description(PART_SAFE_FIRMWARE_OFFSET);
-
-  return firmware_storage_check_valid_firmware_description(PART_SAFE_FIRMWARE_OFFSET,
-                                                           &firmware_description);
-#else
-  FirmwareHeader header = firmware_storage_read_firmware_header(PART_SAFE_FIRMWARE_OFFSET);
-  return firmware_storage_check_valid_firmware_header(PART_SAFE_FIRMWARE_OFFSET, &header);
-#endif
 }
 
 void version_copy_build_id_hex_string(char *buffer, size_t buffer_bytes_left,
@@ -150,29 +131,4 @@ void version_get_major_minor_patch(unsigned int *major, unsigned int *minor,
   *major = PBL_VERSION_MAJOR;
   *minor = PBL_VERSION_MINOR;
   *patch_ptr = PBL_VERSION_VERBOSE_STR;
-}
-
-bool version_is_release_build(void) {
-  const char *tag = PBL_VERSION_TAG;
-
-  if (*tag++ != 'v') {
-    return false;
-  }
-
-  // Expect: digits, '.', digits, '.', digits, '\0'
-  for (int i = 0; i < 3; i++) {
-    if (!isdigit((unsigned char)*tag)) {
-      return false;
-    }
-    while (isdigit((unsigned char)*tag)) {
-      tag++;
-    }
-    if (i < 2) {
-      if (*tag++ != '.') {
-        return false;
-      }
-    }
-  }
-
-  return *tag == '\0';
 }
