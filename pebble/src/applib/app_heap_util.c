@@ -6,21 +6,13 @@
 
 #include <pebble/applib/app_heap_util.h>
 #include <pebble/core/pebble_tasks.h>
-#include <pebble/process_state/app_state/app_state.h>
-#include <pebble/process_state/worker_state/worker_state.h>
+#include <pebble/process_state/process_state.h>
 
 static struct pbl_heap *get_task_heap(void) {
-  PebbleTask task = pebble_task_get_current();
-  struct pbl_heap *heap = nullptr;
-
-  if (task == PebbleTask_App) {
-    heap = app_state_get_heap();
-  } else if (task == PebbleTask_Worker) {
-    heap = worker_state_get_heap();
-  } else {
+  struct pbl_heap *heap = process_state_get_heap(pebble_task_get_current());
+  if (!heap) {
     pbl_panic();
   }
-
   return heap;
 }
 

@@ -21,8 +21,7 @@
 #include <pebble/process_management/app_manager.h>
 #include <pebble/process_management/process_manager.h>
 #include <pebble/process_management/worker_manager.h>
-#include <pebble/process_state/app_state/app_state.h>
-#include <pebble/process_state/worker_state/worker_state.h>
+#include <pebble/process_state/process_state.h>
 #include <pebble/syscall/syscall.h>
 #include <pebble/system/die.h>
 #include <pebble/system/reboot_reason.h>
@@ -129,8 +128,8 @@ static void setup_log_app_crash_info(CrashInfo crash_info) {
   // that process even when privileged (Moddable apps run privileged inside the
   // moddable_createMachine syscall). Only kernel-heap OOM reboots.
   PebbleTask task = pebble_task_get_current();
-  bool process_heap_oom = (task == PebbleTask_App && heap_ptr == app_state_get_heap()) ||
-                          (task == PebbleTask_Worker && heap_ptr == worker_state_get_heap());
+  struct pbl_heap *task_heap = process_state_get_heap(task);
+  bool process_heap_oom = task_heap != nullptr && heap_ptr == task_heap;
 
   // sys_app_fault suspends this task for Main to reap; only safe with the
   // scheduler running and outside an ISR, else reboot.

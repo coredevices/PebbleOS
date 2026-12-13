@@ -25,8 +25,7 @@
 #include <pebble/process_management/process_manager.h>
 #include <pebble/process_management/process_regions.h>
 #include <pebble/process_management/worker_manager.h>
-#include <pebble/process_state/app_state/app_state.h>
-#include <pebble/process_state/worker_state/worker_state.h>
+#include <pebble/process_state/process_state.h>
 #include <pebble/services/animation_service.h>
 #include <pebble/services/app_cache.h>
 #include <pebble/services/blob_db/app_db.h>
@@ -518,14 +517,7 @@ bool process_manager_make_process_safe_to_kill(PebbleTask task, bool gracefully)
 
   // If this is not a system app, output its heap usage stats.
   if (context->app_md->process_storage == ProcessStorageFlash) {
-    const struct pbl_heap *heap;
-    if (task == PebbleTask_App) {
-      heap = app_state_get_heap();
-    } else if (task == PebbleTask_Worker) {
-      heap = worker_state_get_heap();
-    } else {
-      pbl_panic();
-    }
+    const struct pbl_heap *heap = process_state_get_heap(task);
 
     // FIXME: We cast heap_size's size_t result to int because for some reason our printf doesn't
     // like the %zd formatter
