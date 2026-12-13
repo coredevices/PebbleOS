@@ -7,6 +7,7 @@
 
 #include <pebble/applib/app.h>
 #include <pebble/applib/app_malloc.h>
+#include <pebble/applib/graphics/fonts.h>
 #include <pebble/applib/legacy2/ui/text_layer_legacy2.h>
 #include <pebble/graphics/fonts/fonts.h>
 #include <pebble/process_management/app_manager.h>

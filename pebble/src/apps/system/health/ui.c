@@ -10,6 +10,7 @@
 #include <pbl/kernel/timezone.h>
 #include <pbl/util/string.h>
 
+#include <pebble/applib/graphics/fonts.h>
 #include <pebble/applib/graphics/text.h>
 #include <pebble/applib/pbl_std/pbl_std.h>
 #include <pebble/applib/platform.h>

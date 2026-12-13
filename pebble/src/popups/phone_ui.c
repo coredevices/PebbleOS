@@ -20,6 +20,7 @@
 #include <pbl/util/trig.h>
 #include <pbl/util/units.h>
 
+#include <pebble/applib/graphics/fonts.h>
 #include <pebble/applib/ui/action_bar_layer.h>
 #include <pebble/applib/ui/status_bar_layer.h>
 #include <pebble/core/event_loop.h>

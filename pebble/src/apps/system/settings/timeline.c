@@ -11,6 +11,7 @@
 #include <pbl/util/size.h>
 
 #include <pebble/applib/app_malloc.h>
+#include <pebble/applib/graphics/fonts.h>
 #include <pebble/apps/system/settings/option_menu.h>
 #include <pebble/graphics/ui/menu_layer.h>
 #include <pebble/shell/prefs.h>

@@ -3,6 +3,7 @@
 
 #pragma once
 
+#include <pebble/applib/graphics/fonts.h>
 #include <pebble/graphics/text/text.h>
 #include <pebble/graphics/ui/layer.h>
 

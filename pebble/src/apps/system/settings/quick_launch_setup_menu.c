@@ -12,6 +12,7 @@
 #include <pbl/kernel/assert.h>
 
 #include <pebble/applib/app.h>
+#include <pebble/applib/graphics/fonts.h>
 #include <pebble/apps/system/settings/quick_launch_setup_menu.h>
 #include <pebble/ui/dialogs/dialog.h>
 #include <pebble/ui/dialogs/expandable_dialog.h>

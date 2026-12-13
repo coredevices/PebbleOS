@@ -11,7 +11,6 @@
 #include <pebble/graphics/draw/gtypes.h>
 #include <pebble/graphics/fonts/codepoint.h>
 #include <pebble/graphics/fonts/private.h>
-#include <pebble/resource/language_pack.h>
 
 typedef struct PBL_PACKED {
   uint8_t width_px;
@@ -125,7 +124,7 @@ typedef struct FontCache {
   uint32_t language_base_id;
   uint8_t language_fetched;
   //! Other packs' fonts, one per slot so pointers into them stay valid while the base is unchanged
-  FontInfo language_fonts[LANGUAGE_PACK_COUNT];
+  FontInfo language_fonts[CONFIG_GRAPHICS_TEXT_EXTRA_FONTS];
 } FontCache;
 
 typedef struct {
@@ -166,9 +165,9 @@ int8_t text_resources_get_glyph_horiz_advance(FontCache *font_cache, Codepoint c
 //! The extension font contains additional characters required to display localized UI or
 //! notifications.
 //! @note the extension may not be installed and may be removed at any give time
-//! @param app_num the ResAppNum associated with this font (i.e. system or app?)
+//! @param app_num the resource store of this font, as the system's or an app's
 //! @param font_resource the "base" resource id
 //! @param extension_resource the "extension" resource id
 //! @param font_info a pointer to the fontinfo struct to initialize
-bool text_resources_init_font(ResAppNum app_num, uint32_t font_resource,
-                              uint32_t extension_resource, FontInfo *font_info);
+bool text_resources_init_font(uint32_t app_num, uint32_t font_resource, uint32_t extension_resource,
+                              FontInfo *font_info);

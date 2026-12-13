@@ -8,6 +8,7 @@
 
 #include <pbl_test.h>
 #include <pebble/applib/graphics/context.h>
+#include <pebble/applib/graphics/fonts.h>
 #include <pebble/applib/graphics/framebuffer.h>
 #include <pebble/applib/graphics/graphics.h>
 #include <pebble/applib/ui/action_bar_layer.h>

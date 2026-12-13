@@ -7,6 +7,7 @@
 #include <pbl/util/units.h>
 
 #include <applib/applib_malloc.auto.h>
+#include <pebble/applib/graphics/fonts.h>
 #include <pebble/applib/pbl_std/timelocal.h>
 #include <pebble/graphics/display.h>
 #include <pebble/graphics/ui/menu_layer.h>

@@ -3,9 +3,10 @@
 
 #pragma once
 
-#include <pbl/kernel/compiler.h>
+#include <stdbool.h>
+#include <stdint.h>
 
-#include <pebble/resource/resource.h>
+#include <pbl/kernel/compiler.h>
 
 //
 // Definitions only for font loading and text rendering
@@ -67,7 +68,7 @@ typedef struct PBL_PACKED {
 
 typedef struct {
   FontMetaData md;
-  ResAppNum app_num;
+  uint32_t app_num;
   uint32_t resource_id;
 } FontResource;
 
@@ -77,7 +78,8 @@ typedef struct {
   uint8_t max_height;
   FontResource base;
   FontResource extension;
-  ResourceCallbackHandle extension_changed_cb;
+  //! What the application watches the extension for changes with
+  void *extension_changed_cb;
 } FontInfo;
 
 typedef struct PBL_PACKED {

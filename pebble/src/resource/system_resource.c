@@ -2,6 +2,7 @@
 /* SPDX-License-Identifier: Apache-2.0 */
 
 // clang-format off
+#include <pebble/applib/graphics/fonts.h>
 #include <pebble/resource/system_resource.h>
 
 #include <errno.h>

@@ -3,6 +3,8 @@
 
 #include "tests.h"
 
+#include <pebble/applib/graphics/fonts.h>
+
 static void prv_setup(Window *window);
 static void prv_test(Layer *layer, GContext *ctx);
 

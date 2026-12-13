@@ -15,6 +15,7 @@
 #include <pebble/applib/app_malloc.h>
 #include <pebble/applib/app_timer.h>
 #include <pebble/applib/event_service_client.h>
+#include <pebble/applib/graphics/fonts.h>
 #include <pebble/applib/preferred_content_size.h>
 #include <pebble/applib/tick_timer_service.h>
 #include <pebble/applib/ui/action_bar_layer.h>

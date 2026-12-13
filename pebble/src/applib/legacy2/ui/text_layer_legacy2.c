@@ -8,6 +8,7 @@
 #include <pbl/logging/logging.h>
 
 #include <applib/applib_malloc.auto.h>
+#include <pebble/applib/graphics/fonts.h>
 #include <pebble/applib/graphics/graphics.h>
 #include <pebble/applib/graphics/gtypes.h>
 #include <pebble/applib/legacy2/ui/text_layer_legacy2.h>

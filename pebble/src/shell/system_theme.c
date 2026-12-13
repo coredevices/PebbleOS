@@ -9,6 +9,8 @@
 #include <pbl/util/testing.h>
 
 #include <pebble/applib/dark_mode_service.h>
+#include <pebble/applib/graphics/fonts.h>
+#include <pebble/applib/graphics/gtypes.h>
 #include <pebble/core/pebble_tasks.h>
 #include <pebble/graphics/fonts/fonts.h>
 #include <pebble/process_management/app_install_types.h>
@@ -18,6 +20,8 @@
 #include <pebble/shell/system_theme.h>
 #include <pebble/shell/system_theme_style.h>
 #include <pebble/syscall/syscall.h>
+#include <pebble/ui/system_icons.h>
+#include <resource/resource_ids.auto.h>
 
 ////////////////////
 // Helpers
@@ -179,4 +183,60 @@ bool system_theme_get_menu_scroll_wrap_around(void) {
 #else
   return false;
 #endif
+}
+
+static const char *const s_text_layer_default_fonts[NumPreferredContentSizes] = {
+  //! @note this is the same as Medium until Small is designed
+  [PreferredContentSizeSmall] = FONT_KEY_GOTHIC_14_BOLD,
+  [PreferredContentSizeMedium] = FONT_KEY_GOTHIC_14_BOLD,
+  [PreferredContentSizeLarge] = FONT_KEY_GOTHIC_18_BOLD,
+  //! @note this is the same as Large until ExtraLarge is designed
+  [PreferredContentSizeExtraLarge] = FONT_KEY_GOTHIC_18_BOLD,
+};
+
+GFont system_theme_get_widget_font(UIWidgetFont font) {
+  switch (font) {
+    case UIWidgetFont_TextLayer:
+      return fonts_get_system_font(
+          s_text_layer_default_fonts[system_theme_get_default_content_size_for_runtime_platform()]);
+    case UIWidgetFont_MenuCellTitle:
+      return fonts_get_system_font(FONT_KEY_GOTHIC_28);
+    case UIWidgetFont_MenuCellHeader:
+    case UIWidgetFont_NumberWindowLabel:
+      return fonts_get_system_font((font == UIWidgetFont_MenuCellHeader) ? FONT_KEY_GOTHIC_14_BOLD
+                                                                         : FONT_KEY_GOTHIC_24_BOLD);
+    case UIWidgetFont_NumberWindowValue:
+#ifdef CONFIG_SYSTEM_RESOURCES_PACK
+      return fonts_get_system_font(FONT_KEY_BITHAM_34_MEDIUM_NUMBERS);
+#else
+      return fonts_get_system_font(FONT_KEY_GOTHIC_24_BOLD);
+#endif
+  }
+  return fonts_get_fallback_font();
+}
+
+bool system_theme_init_widget_image(UIWidgetImage image, GBitmap *bitmap) {
+#ifdef CONFIG_SYSTEM_RESOURCES_PACK
+  switch (image) {
+    case UIWidgetImage_ActionMenuFadeTop:
+      return gbitmap_init_with_resource_system(bitmap, SYSTEM_APP,
+                                               RESOURCE_ID_ACTION_MENU_FADE_TOP);
+    case UIWidgetImage_ActionMenuFadeBottom:
+      return gbitmap_init_with_resource_system(bitmap, SYSTEM_APP,
+                                               RESOURCE_ID_ACTION_MENU_FADE_BOTTOM);
+  }
+#endif
+  return false;
+}
+
+const GBitmap *system_theme_get_widget_icon(UIWidgetIcon icon) {
+  switch (icon) {
+    case UIWidgetIcon_NumberWindowUp:
+      return &s_bar_icon_up_bitmap;
+    case UIWidgetIcon_NumberWindowDown:
+      return &s_bar_icon_down_bitmap;
+    case UIWidgetIcon_NumberWindowSelect:
+      return &s_bar_icon_check_bitmap;
+  }
+  return nullptr;
 }

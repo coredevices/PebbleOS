@@ -12,6 +12,7 @@
 
 #include <pebble/applib/app.h>
 #include <pebble/applib/app_malloc.h>
+#include <pebble/applib/graphics/fonts.h>
 #include <pebble/applib/tick_timer_service.h>
 #include <pebble/process_state/app_state/app_state.h>
 #include <pebble/ui/ui.h>

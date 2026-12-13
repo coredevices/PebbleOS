@@ -15,6 +15,7 @@
 #include <pbl/logging/logging.h>
 #include <pbl/util/size.h>
 
+#include <pebble/applib/graphics/fonts.h>
 #include <pebble/applib/ui/action_bar_layer.h>
 #include <pebble/core/event_loop.h>
 #include <pebble/core/events.h>

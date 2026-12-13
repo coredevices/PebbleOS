@@ -75,6 +75,7 @@ pebble_unit_test(test_text_resources
     subsys/logging/hexdump.c
     pebble/src/subsys/graphics/fonts/codepoint.c
     pebble/src/subsys/graphics/fonts/fonts.c
+    pebble/src/applib/graphics/fonts.c
     pebble/src/subsys/graphics/text/resources.c
     tests/unit/support/fakes/fake_rtc.c
     pebble/tests/unit/support/fakes/fake_tz_storage.c
@@ -86,6 +87,7 @@ pebble_unit_test(test_system_resource_language_fonts
     subsys/logging/hexdump.c
     pebble/src/subsys/graphics/fonts/codepoint.c
     pebble/src/subsys/graphics/fonts/fonts.c
+    pebble/src/applib/graphics/fonts.c
     pebble/src/subsys/graphics/text/resources.c
     pebble/src/resource/resource.c
     pebble/src/resource/resource_storage.c

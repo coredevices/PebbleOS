@@ -14,13 +14,6 @@
 #include <pebble/graphics/ui/metrics.h>
 #include <pebble/graphics/ui/number_window.h>
 #include <pebble/graphics/ui/theme.h>
-#include <pebble/ui/system_icons.h>
-
-#ifndef CONFIG_SYSTEM_RESOURCES_PACK
-#define NUMBER_FONT_KEY FONT_KEY_GOTHIC_24_BOLD
-#else
-#define NUMBER_FONT_KEY FONT_KEY_BITHAM_34_MEDIUM_NUMBERS
-#endif
 
 // updates the textual output value of the numberwindow to match the actual value
 static void update_output_value(NumberWindow *nf) {
@@ -106,8 +99,8 @@ void prv_update_proc(Layer *layer, GContext *ctx) {
   frame.size.h = 54;
 
   TextLayoutExtended cached_label_layout = {};
-  graphics_draw_text(ctx, nw->label, fonts_get_system_font(FONT_KEY_GOTHIC_24_BOLD), frame,
-                     GTextOverflowModeTrailingEllipsis, GTextAlignmentCenter,
+  graphics_draw_text(ctx, nw->label, system_theme_get_widget_font(UIWidgetFont_NumberWindowLabel),
+                     frame, GTextOverflowModeTrailingEllipsis, GTextAlignmentCenter,
                      (TextLayout *)&cached_label_layout);
 
   char value_output_buffer[12];
@@ -120,7 +113,8 @@ void prv_update_proc(Layer *layer, GContext *ctx) {
 #endif
   frame.size.h = 48;
 
-  graphics_draw_text(ctx, value_output_buffer, fonts_get_system_font(NUMBER_FONT_KEY), frame,
+  graphics_draw_text(ctx, value_output_buffer,
+                     system_theme_get_widget_font(UIWidgetFont_NumberWindowValue), frame,
                      GTextOverflowModeTrailingEllipsis, GTextAlignmentCenter, nullptr);
 }
 
@@ -174,9 +168,12 @@ static void number_window_load(Window *window) {
   NumberWindow *nw = (NumberWindow *)window;
   ActionBarLayer *action_bar = &nw->action_bar;
   action_bar_layer_set_context(action_bar, nw);
-  action_bar_layer_set_icon(action_bar, BUTTON_ID_UP, &s_bar_icon_up_bitmap);
-  action_bar_layer_set_icon(action_bar, BUTTON_ID_DOWN, &s_bar_icon_down_bitmap);
-  action_bar_layer_set_icon(action_bar, BUTTON_ID_SELECT, &s_bar_icon_check_bitmap);
+  action_bar_layer_set_icon(action_bar, BUTTON_ID_UP,
+                            system_theme_get_widget_icon(UIWidgetIcon_NumberWindowUp));
+  action_bar_layer_set_icon(action_bar, BUTTON_ID_DOWN,
+                            system_theme_get_widget_icon(UIWidgetIcon_NumberWindowDown));
+  action_bar_layer_set_icon(action_bar, BUTTON_ID_SELECT,
+                            system_theme_get_widget_icon(UIWidgetIcon_NumberWindowSelect));
   action_bar_layer_add_to_window(action_bar, &nw->window);
   action_bar_layer_set_click_config_provider(action_bar, click_config_provider);
 }

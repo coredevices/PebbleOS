@@ -10,6 +10,7 @@
 #include <pbl/logging/logging.h>
 #include <pbl/util/units.h>
 
+#include <pebble/applib/graphics/fonts.h>
 #include <pebble/applib/platform.h>
 #include <pebble/applib/ui/vibes.h>
 #include <pebble/core/event_loop.h>

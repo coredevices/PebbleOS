@@ -8,6 +8,7 @@
 #include <pebble/applib/app.h>
 #include <pebble/applib/app_logging.h>
 #include <pebble/applib/app_malloc.h>
+#include <pebble/applib/graphics/fonts.h>
 #include <pebble/applib/voice/dictation_session.h>
 #include <pebble/graphics/fonts/fonts.h>
 #include <pebble/graphics/ui/text_layer.h>

@@ -12,6 +12,7 @@
 #include <pbl/util/units.h>
 
 #include <pebble/applib/app_malloc.h>
+#include <pebble/applib/graphics/fonts.h>
 #include <pebble/applib/graphics/graphics.h>
 #include <pebble/graphics/draw/circle.h>
 #include <pebble/graphics/fonts/fonts.h>

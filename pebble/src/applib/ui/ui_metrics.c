@@ -3,6 +3,7 @@
 
 #include <pbl/util/size.h>
 
+#include <pebble/applib/graphics/fonts.h>
 #include <pebble/applib/platform.h>
 #include <pebble/applib/ui/action_bar_layer.h>
 #include <pebble/applib/ui/status_bar_layer.h>

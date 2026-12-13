@@ -14,6 +14,7 @@
 #include <pebble/applib/app.h>
 #include <pebble/applib/app_logging.h>
 #include <pebble/applib/app_malloc.h>
+#include <pebble/applib/graphics/fonts.h>
 #include <pebble/graphics/fonts/fonts.h>
 #include <pebble/graphics/ui/simple_menu_layer.h>
 #include <pebble/process_state/app_state/app_state.h>

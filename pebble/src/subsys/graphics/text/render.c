@@ -7,11 +7,11 @@
 #include <pbl/util/testing.h>
 
 #include <pebble/graphics/draw/gcontext.h>
+#include <pebble/graphics/resource.h>
 #include <pebble/graphics/state.h>
 #include <pebble/graphics/text/context.h>
 #include <pebble/graphics/text/render.h>
 #include <pebble/graphics/text/resources.h>
-#include <pebble/syscall/syscall.h>
 
 typedef uint32_t GlyphBlock PBL_ALIGNED(1);
 
@@ -74,7 +74,7 @@ typedef struct {
 
 static bool prv_read(ColorGlyphReader *r, uint8_t *out, size_t len) {
   const size_t n =
-      sys_resource_load_range(r->font_res->app_num, r->font_res->resource_id, r->offset, out, len);
+      graphics_resource_read(r->font_res->app_num, r->font_res->resource_id, r->offset, out, len);
   r->offset += len;
   return n == len;
 }
