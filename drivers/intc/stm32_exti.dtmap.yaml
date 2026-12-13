@@ -3,6 +3,7 @@
 
 compatible:
   - st,stm32g4-exti
+  - st,stm32-exti
   - st,stm32h7-exti
 config: INTC_STM32_EXTI
 class: intc

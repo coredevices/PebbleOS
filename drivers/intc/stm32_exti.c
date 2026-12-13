@@ -22,6 +22,7 @@
 #define EXTI_IMR(line)   STM32H7_EXTI_CORE_IMR_OFFSET(line)
 #define EXTI_PR(line)    STM32H7_EXTI_CORE_PR_OFFSET(line)
 #else
+// The STM32F4 has the first bank of the STM32G4
 #include <hardware/stm32g4_exti.h>
 
 #define EXTI_RTSR(line)  STM32G4_EXTI_RTSR_OFFSET(line)
