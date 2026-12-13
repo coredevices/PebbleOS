@@ -39,6 +39,8 @@ typedef struct PBL_PACKED {
 
 static bool s_loaded;
 static uint32_t s_record_count;
+// Results reported while the log could not be read: newer than any record in it
+static bool s_unsaved[NUM_MODES][MfgTestIdCount];
 
 static void prv_write_record(uint32_t index, MfgTestId test, uint8_t mode_index, bool passed,
                              uint32_t value) {
@@ -49,18 +51,24 @@ static void prv_write_record(uint32_t index, MfgTestId test, uint8_t mode_index,
     .rsvd = 0,
     .value = value,
   };
-  pbl_flash_partition_write(PART_MFG_RESULTS, index * sizeof(rec), &rec, sizeof(rec));
+  (void)pbl_flash_partition_write(PART_MFG_RESULTS, index * sizeof(rec), &rec, sizeof(rec));
 }
 
-static void prv_load(void) {
+static int prv_load(void) {
+  int ret;
+
   for (uint32_t i = 0; i < MFG_RESULTS_MAX_RECORDS; i++) {
     MfgResultRecord rec;
-    pbl_flash_partition_read(PART_MFG_RESULTS, i * sizeof(rec), &rec, sizeof(rec));
+    ret = pbl_flash_partition_read(PART_MFG_RESULTS, i * sizeof(rec), &rec, sizeof(rec));
+    if (ret != 0) {
+      return ret;
+    }
     if (rec.test_id == MFG_RESULT_EMPTY) {
       break;
     }
     s_record_count = i + 1;
-    if (rec.test_id < MfgTestIdCount && rec.mode_index < NUM_MODES) {
+    if (rec.test_id < MfgTestIdCount && rec.mode_index < NUM_MODES &&
+        !s_unsaved[rec.mode_index][rec.test_id]) {
       s_results[rec.mode_index][rec.test_id] = (MfgTestResult){
         .ran = true,
         .passed = (rec.passed != 0),
@@ -68,20 +76,25 @@ static void prv_load(void) {
       };
     }
   }
+
+  return 0;
 }
 
-static void prv_ensure_loaded(void) {
-  if (s_loaded) {
-    return;
+// Without the whole log read, where to append is unknown
+static bool prv_ensure_loaded(void) {
+  if (!s_loaded) {
+    s_loaded = prv_load() == 0;
   }
-  s_loaded = true;
-  prv_load();
+
+  return s_loaded;
 }
 
 static void prv_append(MfgTestId test, uint8_t mode_index, bool passed, uint32_t value) {
   if (s_record_count >= MFG_RESULTS_MAX_RECORDS) {
     // Log full: erase and rewrite the current state as a compacted log.
-    pbl_flash_partition_erase(PART_MFG_RESULTS, 0U, PART_MFG_RESULTS_SIZE);
+    if (pbl_flash_partition_erase(PART_MFG_RESULTS, 0U, PART_MFG_RESULTS_SIZE) != 0) {
+      return;
+    }
     s_record_count = 0;
     for (uint8_t m = 0; m < NUM_MODES; m++) {
       for (uint8_t t = 0; t < MfgTestIdCount; t++) {
@@ -107,8 +120,11 @@ void mfg_test_result_report(MfgTestId test, bool passed, uint32_t value) {
   }
 
 #ifdef CONFIG_MFG_RESULTS
-  prv_ensure_loaded();
-  prv_append(test, s_mode_index, passed, value);
+  if (prv_ensure_loaded()) {
+    prv_append(test, s_mode_index, passed, value);
+  } else {
+    s_unsaved[s_mode_index][test] = true;
+  }
 #endif
 
   s_results[s_mode_index][test] = (MfgTestResult){
@@ -125,7 +141,7 @@ const MfgTestResult *mfg_test_result_get(MfgTestId test) {
   }
 
 #ifdef CONFIG_MFG_RESULTS
-  prv_ensure_loaded();
+  (void)prv_ensure_loaded();
 #endif
 
   return &s_results[s_mode_index][test];
@@ -142,11 +158,14 @@ void mfg_test_result_reset(void) {
   s_result_reported = false;
 
 #ifdef CONFIG_MFG_RESULTS
-  if (!pbl_flash_partition_is_erased(PART_MFG_RESULTS, 0U, PART_MFG_RESULTS_SIZE)) {
-    pbl_flash_partition_erase(PART_MFG_RESULTS, 0U, PART_MFG_RESULTS_SIZE);
-  }
+  memset(s_unsaved, 0, sizeof(s_unsaved));
   s_record_count = 0;
   s_loaded = true;
+  if (!pbl_flash_partition_is_erased(PART_MFG_RESULTS, 0U, PART_MFG_RESULTS_SIZE) &&
+      pbl_flash_partition_erase(PART_MFG_RESULTS, 0U, PART_MFG_RESULTS_SIZE) != 0) {
+    // Read the log again before appending to it
+    s_loaded = false;
+  }
 #endif
 }
 
