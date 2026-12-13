@@ -906,7 +906,10 @@ void menu_layer_update_proc(Layer *scroll_content_layer, GContext *ctx) {
   }
 
   MenuRenderIterator *render_iter = applib_type_malloc(MenuRenderIterator);
-  PBL_ASSERTN(render_iter);
+  if (render_iter == nullptr) {
+    PBL_LOG_WRN("No memory to draw the menu");
+    return;
+  }
 
   if (menu_layer->center_focused) {
     // in this mode, the selected row is always the best candidate for the cache
