@@ -51,12 +51,19 @@ struct pbl_sensing_stream {
   uint16_t wrap;
 };
 
+// Walk of the clients that runs their callbacks, which may remove the next client
+struct prv_iter {
+  struct pbl_sensing_client *next;
+  struct prv_iter *outer;
+};
+
 struct pbl_sensing_sensor {
   const struct pbl_sensor *sensor;
   struct pbl_mutex lock;
   struct pbl_sensor_listener listener;
   struct pbl_sensing_client *clients;
   struct pbl_sensing_stream *streams;
+  struct prv_iter *iters;
   uint8_t event_users[PBL_SENSOR_EVENT_COUNT];
   bool suspended;
 };
@@ -718,8 +725,11 @@ static void prv_batch_cb(const struct pbl_sensor *sensor, const struct pbl_senso
 
     prv_store(ctx, s, batch);
 
-    for (struct pbl_sensing_client *c = ctx->clients, *next; c != nullptr; c = next) {
-      next = c->next;
+    struct prv_iter it = {.outer = ctx->iters};
+    ctx->iters = &it;
+
+    for (struct pbl_sensing_client *c = ctx->clients; c != nullptr; c = it.next) {
+      it.next = c->next;
 
       if (c->stream != s) {
         continue;
@@ -739,6 +749,8 @@ static void prv_batch_cb(const struct pbl_sensor *sensor, const struct pbl_senso
         }
       }
     }
+
+    ctx->iters = it.outer;
   }
 
   prv_unlock(ctx);
@@ -759,12 +771,17 @@ static void prv_event_cb(const struct pbl_sensor *sensor, const struct pbl_senso
     return;
   }
 
-  for (struct pbl_sensing_client *c = ctx->clients, *next; c != nullptr; c = next) {
-    next = c->next;
+  struct prv_iter it = {.outer = ctx->iters};
+  ctx->iters = &it;
+
+  for (struct pbl_sensing_client *c = ctx->clients; c != nullptr; c = it.next) {
+    it.next = c->next;
     if ((c->events & PBL_BIT(event->type)) != 0U && c->event != nullptr) {
       c->event(c, event);
     }
   }
+
+  ctx->iters = it.outer;
 
   prv_unlock(ctx);
 }
@@ -826,6 +843,11 @@ void pbl_sensing_client_remove(struct pbl_sensing_client *client) {
   for (struct pbl_sensing_client **pp = &ctx->clients; *pp != nullptr; pp = &(*pp)->next) {
     if (*pp == client) {
       *pp = client->next;
+      for (struct prv_iter *it = ctx->iters; it != nullptr; it = it->outer) {
+        if (it->next == client) {
+          it->next = client->next;
+        }
+      }
       prv_update_events(ctx, client->events, 0U);
       client->stream = nullptr;
       client->ctx = nullptr;
