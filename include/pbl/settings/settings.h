@@ -318,10 +318,10 @@ void pbl_settings_watch_add(struct pbl_settings_watch *watch);
  * @param file Settings file.
  * @param key Key, at most @ref PBL_SETTINGS_KEY_MAX_LEN bytes.
  * @param key_len Length of @p key in bytes.
- * @param offset Offset within the value, less than the value length.
+ * @param offset Offset within the value.
  * @param byte Byte to write.
  * @retval 0 Byte written.
- * @retval -ERANGE Key too long.
+ * @retval -ERANGE Key too long, or @p offset is past the end of the value.
  * @retval -ENOENT No such record, or it was deleted.
  */
 int pbl_settings_set_byte(struct pbl_settings_file *file, const void *key, size_t key_len,

@@ -508,7 +508,10 @@ int pbl_settings_set_byte(struct pbl_settings_file *file, const void *key, size_
     return -ENOENT;
   }
 
-  PBL_ASSERTN(offset < file->iter.hdr.val_len);
+  if (offset >= file->iter.hdr.val_len) {
+    return -ERANGE;
+  }
+
   pbl_settings__raw_iter_write_byte(&file->iter, offset, byte);
 
   return 0;
