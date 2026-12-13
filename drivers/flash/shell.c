@@ -121,6 +121,7 @@ static int prv_cmd_dump(const struct pbl_shell *sh, size_t argc, char **argv) {
 static int prv_cmd_crc(const struct pbl_shell *sh, size_t argc, char **argv) {
   uint32_t addr;
   uint32_t len;
+  uint32_t crc;
   int ret;
 
   ret = prv_parse_range(sh, argv[1], argv[2], &addr, &len);
@@ -128,7 +129,12 @@ static int prv_cmd_crc(const struct pbl_shell *sh, size_t argc, char **argv) {
     return ret;
   }
 
-  pbl_shell_print(sh, "CRC: %" PRIx32, pbl_flash_crc32_legacy(FLASH, addr, len));
+  ret = pbl_flash_crc32_legacy(FLASH, addr, len, &crc);
+  if (ret != 0) {
+    return ret;
+  }
+
+  pbl_shell_print(sh, "CRC: %" PRIx32, crc);
 
   return 0;
 }

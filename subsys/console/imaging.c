@@ -91,9 +91,16 @@ static void prv_handle_crc(const uint8_t *args, size_t len) {
   }
   memcpy(&range, args, sizeof(range));
 
+  uint32_t crc;
+
+  if (pbl_flash_crc32(FLASH, range.address, range.length, &crc) != 0) {
+    prv_send_opcode(RESP_ERROR);
+    return;
+  }
+
   const ImagingCrcResponse resp = {
     .opcode = RESP_CRC,
-    .crc = pbl_flash_crc32(FLASH, range.address, range.length),
+    .crc = crc,
   };
   prv_send(&resp, sizeof(resp));
 }

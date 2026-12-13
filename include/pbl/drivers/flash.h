@@ -283,9 +283,10 @@ void pbl_flash_pm_resume(const struct pbl_flash *flash);
  * @param flash Flash.
  * @param addr Address.
  * @param len Number of bytes.
- * @return CRC-32.
+ * @param[out] crc CRC-32, set on success.
+ * @return 0 or a negative errno.
  */
-uint32_t pbl_flash_crc32(const struct pbl_flash *flash, uint32_t addr, size_t len);
+int pbl_flash_crc32(const struct pbl_flash *flash, uint32_t addr, size_t len, uint32_t *crc);
 
 /**
  * @brief Legacy checksum of a range, as used by firmware images and resources.
@@ -293,9 +294,10 @@ uint32_t pbl_flash_crc32(const struct pbl_flash *flash, uint32_t addr, size_t le
  * @param flash Flash.
  * @param addr Address.
  * @param len Number of bytes.
- * @return Checksum.
+ * @param[out] crc Checksum, set on success.
+ * @return 0 or a negative errno.
  */
-uint32_t pbl_flash_crc32_legacy(const struct pbl_flash *flash, uint32_t addr, size_t len);
+int pbl_flash_crc32_legacy(const struct pbl_flash *flash, uint32_t addr, size_t len, uint32_t *crc);
 
 /**
  * @name One-time programmable area
