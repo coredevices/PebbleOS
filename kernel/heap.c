@@ -119,7 +119,7 @@ static void prv_handle_corruption(struct pbl_heap *heap, void *ptr) {
     heap->corrupt_block = ptr;
     return;
   }
-  PBL_ASSERTN(0); // Error: Heap corrupt around <ptr>
+  pbl_panic("heap corrupt around %p", ptr);
 }
 
 static HeapInfo_t *find_segment(struct pbl_heap *heap, unsigned long n_units);
@@ -290,7 +290,7 @@ void pbl_heap_free(struct pbl_heap *heap, void *ptr, uintptr_t caller) {
         return;
       }
 
-      PBL_ASSERTN(0); // heap_free on invalid pointer <ptr>
+      pbl_panic("free of unallocated %p", ptr);
     }
 
     /* Mask out the allocation bit of the segment to be freed.  */
