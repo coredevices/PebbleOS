@@ -17,5 +17,11 @@ bool graphics_app_is_legacy2(void);
 //! itself, or @p copy filled in from it.
 const GBitmap *graphics_app_bitmap(const GBitmap *bitmap, GBitmap *copy);
 
+//! The context the calling process draws with.
+GContext *graphics_context_get_current_context(void);
+
+//! The OS uptime in ticks, at PBL_TICK_HZ, whatever the privileges of the caller.
+uint64_t graphics_get_ticks(void);
+
 //! The size of the display @p ctx draws for.
 GSize graphics_context_get_framebuffer_size(GContext *ctx);

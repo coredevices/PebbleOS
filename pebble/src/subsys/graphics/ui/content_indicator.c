@@ -8,13 +8,13 @@
 #include <pbl/util/testing.h>
 
 #include <applib/applib_malloc.auto.h>
-#include <pebble/applib/app_timer.h>
 #include <pebble/graphics/draw/gpath.h>
 #include <pebble/graphics/draw/graphics.h>
+#include <pebble/graphics/timer.h>
 #include <pebble/graphics/ui/content_indicator.h>
 #include <pebble/graphics/ui/content_indicator_private.h>
+#include <pebble/graphics/ui/window.h>
 #include <pebble/shell/system_theme.h>
-#include <pebble/ui/system_ui.h>
 
 //! Signature for callbacks provided to prv_content_indicator_iterate()
 //! @param content_indicator The current ContentIndicator in the iteration.
@@ -134,7 +134,7 @@ static void prv_content_indicator_reset_direction(void *data) {
   ContentIndicatorDirectionData *direction_data = data;
   // Cancel the timeout timer, if necessary
   if (direction_data->timeout_timer) {
-    app_timer_cancel(direction_data->timeout_timer);
+    graphics_timer_cancel(direction_data->timeout_timer);
     direction_data->timeout_timer = nullptr;
   }
 
@@ -357,7 +357,7 @@ void content_indicator_set_content_available(ContentIndicator *content_indicator
     layer_mark_dirty(config->layer);
     // If the arrow should time out and a timer isn't already scheduled, register a timeout timer
     if (config->times_out && !direction_data->timeout_timer) {
-      direction_data->timeout_timer = app_timer_register(
+      direction_data->timeout_timer = graphics_timer_register(
           CONTENT_INDICATOR_TIMEOUT_MS, prv_content_indicator_reset_direction, direction_data);
     }
   }

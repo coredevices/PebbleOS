@@ -5,6 +5,7 @@
 
 #include <pbl/util/size.h>
 
+#include <pebble/graphics/timer.h>
 #include <pebble/graphics/ui/click.h>
 #include <pebble/graphics/ui/click_internal.h>
 #include <pebble/graphics/ui/window_stack_private.h>
@@ -31,9 +32,9 @@ static ClickHandler prv_get_handler(ClickRecognizer *recognizer, ClickHandlerOff
   return *((ClickHandler *)(((uint8_t *)&recognizer->config) + offset));
 }
 
-static void prv_cancel_timer(AppTimer **timer) {
+static void prv_cancel_timer(GraphicsTimer **timer) {
   if (*timer) {
-    app_timer_cancel(*timer);
+    graphics_timer_cancel(*timer);
     *timer = nullptr;
   }
 }
@@ -99,8 +100,8 @@ static void prv_auto_repeat_single_click(void *data) {
   // Start the repetition timer:
   // Note: We're not using the timer_register_repeating() here, so we have the possibility
   //       of changing the interval in the handler.
-  recognizer->hold_timer = app_timer_register(recognizer->config.click.repeat_interval_ms,
-                                              prv_auto_repeat_single_click, recognizer);
+  recognizer->hold_timer = graphics_timer_register(recognizer->config.click.repeat_interval_ms,
+                                                   prv_auto_repeat_single_click, recognizer);
   recognizer->is_repeating = true;
 
   // Fire right once:
@@ -232,13 +233,13 @@ void click_recognizer_handle_button_down(ClickRecognizer *recognizer) {
   if (prv_is_long_click_enabled(recognizer)) {
     const uint32_t long_click_delay = prv_long_click_get_delay(recognizer);
     recognizer->hold_timer =
-        app_timer_register(long_click_delay, prv_long_click_callback, recognizer);
+        graphics_timer_register(long_click_delay, prv_long_click_callback, recognizer);
   } else {
     const bool local_is_hold_to_repeat_enabled = prv_is_hold_to_repeat_enabled(recognizer);
     if (local_is_hold_to_repeat_enabled) {
       // If there's a repeat interval configured, start the repetition delay timer:
-      recognizer->hold_timer =
-          app_timer_register(CLICK_REPETITION_DELAY_MS, prv_repetition_delay_callback, recognizer);
+      recognizer->hold_timer = graphics_timer_register(CLICK_REPETITION_DELAY_MS,
+                                                       prv_repetition_delay_callback, recognizer);
     }
     if (false == prv_is_multi_click_enabled(recognizer)) {
       // No long click nor multi click, fire handler immediately on button down:
@@ -299,7 +300,7 @@ void click_recognizer_handle_button_up(ClickRecognizer *recognizer) {
     if (prv_can_more_clicks_follow(recognizer)) {
       const uint32_t timeout = prv_multi_click_get_timeout(recognizer);
       recognizer->multi_click_timer =
-          app_timer_register(timeout, prv_multi_click_timeout_callback, recognizer);
+          graphics_timer_register(timeout, prv_multi_click_timeout_callback, recognizer);
       return;
     } else {
       if (reset_using_event) {

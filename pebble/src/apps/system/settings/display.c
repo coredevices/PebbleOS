@@ -16,6 +16,7 @@
 #include <pbl/util/size.h>
 
 #include <pebble/applib/app_malloc.h>
+#include <pebble/applib/app_timer.h>
 #include <pebble/apps/system/settings/menu.h>
 #include <pebble/apps/system/settings/option_menu.h>
 #include <pebble/process_state/app_state/app_state.h>

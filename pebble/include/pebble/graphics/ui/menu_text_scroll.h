@@ -13,14 +13,14 @@
 //! Horizontal scrolling of overlong single line text in the highlighted cell of system menus.
 //! There is one scroll per process, following whichever highlighted cell is being drawn.
 
-struct AppTimer;
+struct GraphicsTimer;
 
 typedef struct MenuTextScroll {
   //! Content layer of the menu being scrolled, and the row in it
   const Layer *layer;
   int16_t row_y;
   int16_t overflow;
-  struct AppTimer *timer;
+  struct GraphicsTimer *timer;
   uint32_t start_ms;
   uint32_t last_draw_ms;
 } MenuTextScroll;

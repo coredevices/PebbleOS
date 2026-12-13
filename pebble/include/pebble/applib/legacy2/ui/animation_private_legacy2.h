@@ -3,6 +3,7 @@
 
 #pragma once
 
+#include <pebble/applib/app_timer.h>
 #include <pebble/process_management/app_manager.h>
 #include <pebble/syscall/syscall.h>
 

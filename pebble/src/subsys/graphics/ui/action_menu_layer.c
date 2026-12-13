@@ -12,6 +12,7 @@
 #include <applib/applib_malloc.auto.h>
 #include <pebble/graphics/animation/animation.h>
 #include <pebble/graphics/animation/property_animation.h>
+#include <pebble/graphics/app.h>
 #include <pebble/graphics/display.h>
 #include <pebble/graphics/draw/gcontext.h>
 #include <pebble/graphics/draw/graphics.h>
@@ -24,7 +25,6 @@
 #include <pebble/graphics/ui/menu_layer_private.h>
 #include <pebble/shell/prefs.h>
 #include <pebble/shell/system_theme.h>
-#include <pebble/ui/system_ui.h>
 #include <resource/resource_ids.auto.h>
 
 #define INDICATOR          "»"

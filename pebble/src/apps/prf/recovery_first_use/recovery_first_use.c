@@ -13,6 +13,7 @@
 
 #include <pebble/applib/app.h>
 #include <pebble/applib/app_malloc.h>
+#include <pebble/applib/app_timer.h>
 #include <pebble/applib/event_service_client.h>
 #include <pebble/applib/graphics/gtypes.h>
 #include <pebble/apps/core/spinner_ui_window.h>

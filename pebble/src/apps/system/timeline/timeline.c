@@ -12,6 +12,7 @@
 
 #include <pebble/applib/app.h>
 #include <pebble/applib/app_malloc.h>
+#include <pebble/applib/app_timer.h>
 #include <pebble/apps/system/timeline/animations.h>
 #include <pebble/apps/system/timeline/model.h>
 #include <pebble/apps/system/timeline/pin_window.h>

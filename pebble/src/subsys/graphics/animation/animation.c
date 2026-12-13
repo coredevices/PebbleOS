@@ -14,7 +14,6 @@
 #include <pbl/util/math.h>
 
 #include <applib/applib_malloc.auto.h>
-#include <pebble/applib/app_logging.h>
 #include <pebble/applib/legacy2/ui/animation_legacy2.h>
 #include <pebble/applib/legacy2/ui/animation_private_legacy2.h>
 #include <pebble/graphics/animation/private.h>
@@ -79,7 +78,7 @@ static AnimationPrivate *prv_find_animation_by_handle(AnimationState *state, Ani
   }
   if (!node) {
     if (!quiet) {
-      APP_LOG(APP_LOG_LEVEL_ERROR, "Animation %d does not exist", (int)(uintptr_t)handle);
+      PBL_LOG_ERR("Animation %d does not exist", (int)(uintptr_t)handle);
     }
     return nullptr;
   }
@@ -153,7 +152,7 @@ static int prv_scheduler_comparator(void *a, void *b) {
 
 // -------------------------------------------------------------------------------------------
 inline static uint32_t prv_get_ms_since_system_start(void) {
-  return ((sys_get_ticks() * 1000 + PBL_TICK_HZ / 2) / PBL_TICK_HZ);
+  return ((graphics_get_ticks() * 1000 + PBL_TICK_HZ / 2) / PBL_TICK_HZ);
 }
 
 // -------------------------------------------------------------------------------------------

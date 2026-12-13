@@ -5,6 +5,7 @@
 #include <pbl/util/units.h>
 
 #include <applib/applib_malloc.auto.h>
+#include <pebble/applib/app_timer.h>
 #include <pebble/graphics/display.h>
 #include <pebble/graphics/fonts/fonts.h>
 #include <pebble/graphics/ui/window_private.h>

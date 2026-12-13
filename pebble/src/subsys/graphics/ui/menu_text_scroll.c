@@ -4,8 +4,9 @@
 #include <pbl/kernel/time.h>
 #include <pbl/util/math.h>
 
-#include <pebble/applib/app_timer.h>
+#include <pebble/graphics/app.h>
 #include <pebble/graphics/state.h>
+#include <pebble/graphics/timer.h>
 #include <pebble/graphics/ui/menu_text_scroll.h>
 #include <pebble/syscall/syscall.h>
 
@@ -21,7 +22,7 @@ static MenuTextScroll *prv_get_scroll(void) {
 }
 
 static uint32_t prv_now_ms(void) {
-  return (uint32_t)((sys_get_ticks() * 1000 + PBL_TICK_HZ / 2) / PBL_TICK_HZ);
+  return (uint32_t)((graphics_get_ticks() * 1000 + PBL_TICK_HZ / 2) / PBL_TICK_HZ);
 }
 
 static void prv_timer_cb(void *data) {
@@ -31,7 +32,7 @@ static void prv_timer_cb(void *data) {
   if (prv_now_ms() - scroll->last_draw_ms > STALL_MS) {
     return;
   }
-  scroll->timer = app_timer_register(FRAME_INTERVAL_MS, prv_timer_cb, scroll);
+  scroll->timer = graphics_timer_register(FRAME_INTERVAL_MS, prv_timer_cb, scroll);
   layer_mark_dirty((Layer *)scroll->layer);
 }
 
@@ -53,7 +54,7 @@ int16_t menu_text_scroll_get_offset(const Layer *cell_layer, int16_t overflow) {
   }
   scroll->last_draw_ms = now;
   if (!scroll->timer) {
-    scroll->timer = app_timer_register(FRAME_INTERVAL_MS, prv_timer_cb, scroll);
+    scroll->timer = graphics_timer_register(FRAME_INTERVAL_MS, prv_timer_cb, scroll);
   }
 
   const uint32_t scroll_ms = ((uint32_t)overflow * 1000) / PIXELS_PER_SECOND;
@@ -74,7 +75,7 @@ void menu_text_scroll_layer_deinit(const Layer *content_layer) {
     return;
   }
   if (scroll->timer) {
-    app_timer_cancel(scroll->timer);
+    graphics_timer_cancel(scroll->timer);
   }
   *scroll = (MenuTextScroll){};
 }

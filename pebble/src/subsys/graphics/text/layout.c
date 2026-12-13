@@ -39,7 +39,6 @@
 #include <pebble/graphics/text/render.h>
 #include <pebble/graphics/text/resources.h>
 #include <pebble/graphics/text/text.h>
-#include <pebble/ui/system_ui.h>
 
 static bool prv_char_iter_next_start_of_word(Iterator *char_iter);
 

@@ -11,6 +11,7 @@
 #include <pbl/util/math.h>
 #include <pbl/util/size.h>
 
+#include <pebble/graphics/app.h>
 #include <pebble/graphics/draw/gtypes.h>
 #include <pebble/graphics/ui/layer.h>
 #include <pebble/graphics/ui/recognizer/manager.h>
@@ -275,7 +276,7 @@ static void prv_widget_recognizer_event(const Recognizer *recognizer, Recognizer
       break;
     case RecognizerEvent_Updated:
       if (!state->declined && recognizer == state->widget_pan) {
-        const uint64_t now = sys_get_ticks();
+        const uint64_t now = graphics_get_ticks();
         const uint64_t min_ticks =
             (uint64_t)TOUCH_NAV_WIDGET_PAN_UPDATE_MIN_INTERVAL_MS * PBL_TICK_HZ / 1000;
         if (now - state->last_update_ticks >= min_ticks) {

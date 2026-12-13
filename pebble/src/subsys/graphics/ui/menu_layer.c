@@ -15,6 +15,7 @@
 #include <pebble/applib/legacy2/ui/menu_layer_legacy2.h>
 #include <pebble/graphics/app.h>
 #include <pebble/graphics/draw/graphics.h>
+#include <pebble/graphics/timer.h>
 #include <pebble/graphics/ui/click.h>
 #include <pebble/graphics/ui/menu_layer.h>
 #include <pebble/graphics/ui/menu_layer_private.h>
@@ -70,7 +71,7 @@ static bool prv_cancel_selection_animation(MenuLayer *menu_layer);
 
 static void prv_scrollbar_cancel_hide_timer(MenuLayer *menu_layer) {
   if (menu_layer->scrollbar_hide_timer) {
-    app_timer_cancel(menu_layer->scrollbar_hide_timer);
+    graphics_timer_cancel(menu_layer->scrollbar_hide_timer);
     menu_layer->scrollbar_hide_timer = nullptr;
   }
 }
@@ -96,10 +97,10 @@ static void prv_scrollbar_kick(MenuLayer *menu_layer) {
   }
   menu_layer->scrollbar_visible = true;
   if (!menu_layer->scrollbar_hide_timer ||
-      !app_timer_reschedule(menu_layer->scrollbar_hide_timer,
-                            MENU_LAYER_SCROLLBAR_HIDE_TIMEOUT_MS)) {
-    menu_layer->scrollbar_hide_timer = app_timer_register(MENU_LAYER_SCROLLBAR_HIDE_TIMEOUT_MS,
-                                                          prv_scrollbar_hide_timer_cb, menu_layer);
+      !graphics_timer_reschedule(menu_layer->scrollbar_hide_timer,
+                                 MENU_LAYER_SCROLLBAR_HIDE_TIMEOUT_MS)) {
+    menu_layer->scrollbar_hide_timer = graphics_timer_register(
+        MENU_LAYER_SCROLLBAR_HIDE_TIMEOUT_MS, prv_scrollbar_hide_timer_cb, menu_layer);
   }
 }
 #endif // CONFIG_TOUCH
@@ -2016,7 +2017,7 @@ static void prv_menu_touch_press_end(MenuLayer *menu_layer, bool activate) {
   const bool pending = menu_layer->touch_press_pending;
 
   if (menu_layer->touch_press_timer) {
-    app_timer_cancel(menu_layer->touch_press_timer);
+    graphics_timer_cancel(menu_layer->touch_press_timer);
     menu_layer->touch_press_timer = nullptr;
   }
   menu_layer->touch_press_pending = false;
@@ -2043,7 +2044,7 @@ static void prv_menu_touch_activate_selected(MenuLayer *menu_layer) {
   prv_menu_touch_press_end(menu_layer, true /* activate */);
   menu_layer->touch_press_pending = true;
   menu_layer->touch_press_timer =
-      app_timer_register(MENU_LAYER_TOUCH_PRESS_MS, prv_menu_touch_press_timer_cb, menu_layer);
+      graphics_timer_register(MENU_LAYER_TOUCH_PRESS_MS, prv_menu_touch_press_timer_cb, menu_layer);
   if (!menu_layer->touch_press_timer) {
     prv_menu_touch_press_end(menu_layer, true /* activate */);
   }
@@ -2554,7 +2555,7 @@ void menu_layer_touch_handle_tap(MenuLayer *menu_layer, GPoint point_on_screen) 
     return;
   }
 
-  const uint64_t now = sys_get_ticks();
+  const uint64_t now = graphics_get_ticks();
   const uint64_t window_ticks = (uint64_t)DOUBLE_TAP_WINDOW_MS * PBL_TICK_HZ / 1000;
 
   // Priority 1 — fast double tap: a second tap within the window after a tap-select activates the

@@ -10,7 +10,6 @@
 #include <pbl/logging/logging.h>
 
 #include <applib/applib_malloc.auto.h>
-#include <pebble/applib/app_logging.h>
 #include <pebble/applib/preferred_content_size.h>
 #include <pebble/graphics/draw/graphics.h>
 #include <pebble/graphics/draw/gtypes.h>
@@ -224,8 +223,7 @@ void text_layer_enable_screen_text_flow_and_paging(TextLayer *text_layer, uint8_
     return;
   }
   if (text_layer->layer.window == nullptr) {
-    APP_LOG(APP_LOG_LEVEL_ERROR, "Before calling %s, layer must be attached to view hierarchy.",
-            __func__);
+    PBL_LOG_ERR("Before calling %s, layer must be attached to view hierarchy.", __func__);
     return;
   }
 

@@ -6,7 +6,7 @@
 
 #pragma once
 
-#include <pebble/applib/app_timer.h>
+#include <pebble/graphics/timer.h>
 #include <pebble/graphics/ui/click.h>
 
 /**
@@ -49,8 +49,8 @@ typedef struct ClickRecognizer {
 
   uint8_t number_of_clicks_counted;
 
-  AppTimer *hold_timer;
-  AppTimer *multi_click_timer;
+  GraphicsTimer *hold_timer;
+  GraphicsTimer *multi_click_timer;
 } ClickRecognizer;
 
 typedef struct ClickManager {

@@ -6,7 +6,6 @@
 #include <pbl/util/trig.h>
 
 #include <applib/applib_malloc.auto.h>
-#include <pebble/applib/app_timer.h>
 #include <pebble/applib/pbl_std/pbl_std.h>
 #include <pebble/core/pebble_tasks.h>
 #include <pebble/graphics/animation/animation.h>
@@ -14,6 +13,7 @@
 #include <pebble/graphics/app.h>
 #include <pebble/graphics/display.h>
 #include <pebble/graphics/draw/graphics.h>
+#include <pebble/graphics/timer.h>
 #include <pebble/graphics/ui/action_bar_layer.h>
 #include <pebble/graphics/ui/action_bar_layer_private.h>
 #include <pebble/graphics/ui/metrics.h>
@@ -164,7 +164,7 @@ static void prv_timed_redraw(void *context) {
 static void prv_register_redraw_timer(ActionBarLayer *action_bar) {
   if (!action_bar->redraw_timer) {
     action_bar->redraw_timer =
-        app_timer_register(MILLISECONDS_PER_FRAME, prv_timed_redraw, action_bar);
+        graphics_timer_register(MILLISECONDS_PER_FRAME, prv_timed_redraw, action_bar);
   }
 }
 
@@ -364,7 +364,7 @@ void action_bar_layer_deinit(ActionBarLayer *action_bar_layer) {
   // Safe no-op when the bar is not on a window.
   action_bar_layer_remove_from_window(action_bar_layer);
   if (action_bar_layer->redraw_timer) {
-    app_timer_cancel(action_bar_layer->redraw_timer);
+    graphics_timer_cancel(action_bar_layer->redraw_timer);
   }
   layer_deinit(&action_bar_layer->layer);
 }

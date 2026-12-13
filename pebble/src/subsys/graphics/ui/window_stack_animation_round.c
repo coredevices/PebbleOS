@@ -12,7 +12,6 @@
 #include <pebble/graphics/ui/window_private.h>
 #include <pebble/graphics/ui/window_stack.h>
 #include <pebble/services/compositor/compositor_transitions.h>
-#include <pebble/ui/system_ui.h>
 
 // Window transition implementations
 //////////////////////////////////////

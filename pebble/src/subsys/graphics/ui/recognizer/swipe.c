@@ -9,6 +9,7 @@
 #include <pbl/kernel/types.h>
 #include <pbl/util/math.h>
 
+#include <pebble/graphics/app.h>
 #include <pebble/graphics/ui/recognizer/recognizer.h>
 #include <pebble/graphics/ui/recognizer/swipe.h>
 #include <pebble/syscall/syscall.h>
@@ -46,7 +47,7 @@ static const RecognizerImpl s_swipe_recognizer_impl = {
 };
 
 static uint32_t prv_touch_duration_ms(const SwipeRecognizerData *data) {
-  return pbl_ticks_to_ms(sys_get_ticks() - data->state.touch_down_ticks);
+  return pbl_ticks_to_ms(graphics_get_ticks() - data->state.touch_down_ticks);
 }
 
 // Resolve the swipe direction from the total delta, using the dominant axis. Screen y grows
@@ -67,7 +68,7 @@ static void prv_handle_touch_event(Recognizer *recognizer, const TouchEvent *tou
   switch (touch_event->type) {
     case TouchEvent_Touchdown: {
       const GPoint point = GPoint(touch_event->x, touch_event->y);
-      const uint64_t now = sys_get_ticks();
+      const uint64_t now = graphics_get_ticks();
       data->state.touch_down_point = point;
       data->state.last_point = point;
       data->state.touch_down_ticks = now;
@@ -79,7 +80,7 @@ static void prv_handle_touch_event(Recognizer *recognizer, const TouchEvent *tou
 
     case TouchEvent_PositionUpdate: {
       const GPoint point = GPoint(touch_event->x, touch_event->y);
-      recognizer_velocity_record(&data->state.velocity, point, sys_get_ticks());
+      recognizer_velocity_record(&data->state.velocity, point, graphics_get_ticks());
       data->state.last_point = point;
 
       const GPoint total_delta = gpoint_sub(point, data->state.touch_down_point);

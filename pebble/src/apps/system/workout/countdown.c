@@ -5,6 +5,7 @@
 
 #include "style.h"
 
+#include <pebble/applib/app_timer.h>
 #include <pebble/apps/system/workout/utils.h>
 #include <pebble/graphics/animation/interpolate.h>
 #include <pebble/ui/kino/reel/transform.h>
