@@ -69,6 +69,7 @@ static void health_sync_protocol_msg_callback(struct pbl_pp_session *session, co
                                               size_t len) {
   if (len < 1) {
     PBL_LOG_ERR("Invalid message received, length: %zu", len);
+    return;
   }
 
   HealthSyncEndpointCmd cmd = *msg;
