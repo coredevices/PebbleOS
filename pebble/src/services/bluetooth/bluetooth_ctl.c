@@ -85,6 +85,8 @@ static void prv_start(void) {
 }
 
 static void prv_stop(void) {
+  int ret;
+
   if (!s_running) {
     return;
   }
@@ -99,7 +101,11 @@ static void prv_stop(void) {
   bt_advertising_deinit();
 
   // The last thing to happen that touches the controller.
-  pbl_bt_stop();
+  ret = pbl_bt_stop();
+  if (ret != 0) {
+    // Nothing can start it again, nor tell what the controller still does
+    pbl_panic("Bluetooth host stop failed (%d)", ret);
+  }
   s_running = false;
 }
 

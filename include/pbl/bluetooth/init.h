@@ -33,7 +33,7 @@
  *
  * // ...
  *
- * pbl_bt_stop();
+ * rc = pbl_bt_stop();
  * @endcode
  * @{
  */
@@ -59,8 +59,9 @@ void pbl_bt_init(void);
  * @retval -EBUSY It is starting or stopping.
  * @retval -EIO The GATT services could not be registered.
  * @retval -EADDRNOTAVAIL There is no identity address.
- * @retval -ETIMEDOUT The host did not synchronize with the controller. It is left starting, and
- *                    the stack can't be started or stopped anymore.
+ * @retval -ETIMEDOUT The host did not synchronize with the controller, or did not stop after
+ *                    finding no identity address. It is left as it is, and the stack can't be
+ *                    started or stopped anymore.
  */
 int pbl_bt_start(const uint8_t irk[16]);
 
@@ -69,7 +70,11 @@ int pbl_bt_start(const uint8_t irk[16]);
  *
  * Blocks until the host has stopped, then resets the GATT server. Bonds are kept. Does nothing if
  * the stack is not running.
+ *
+ * @retval 0 The stack is stopped.
+ * @retval -ETIMEDOUT The host did not stop. It is left stopping, and the stack can't be started
+ *                    or stopped anymore.
  */
-void pbl_bt_stop(void);
+int pbl_bt_stop(void);
 
 /** @} */
