@@ -14,9 +14,3 @@
 //! Initialize prefs sync
 //! Call this from shell_prefs_init() after prefs are loaded
 void prefs_sync_init(void);
-
-//! Deinitialize prefs sync
-void prefs_sync_deinit(void);
-
-//! Manually trigger a sync (e.g., for testing)
-void prefs_sync_trigger(void);

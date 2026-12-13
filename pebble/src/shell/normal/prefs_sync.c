@@ -84,38 +84,3 @@ void prefs_sync_init(void) {
 
   s_sync_initialized = true;
 }
-
-void prefs_sync_deinit(void) {
-  if (!s_sync_initialized) {
-    return;
-  }
-
-  // Unsubscribe from events
-  event_service_client_unsubscribe(&s_connection_event_info);
-  event_service_client_unsubscribe(&s_capabilities_event_info);
-
-  s_sync_initialized = false;
-  s_is_connected = false;
-}
-
-void prefs_sync_trigger(void) {
-  if (!s_sync_initialized) {
-    PBL_LOG_WRN("Prefs sync not initialized");
-    return;
-  }
-
-  if (!s_is_connected) {
-    PBL_LOG_WRN("Not connected to phone, cannot sync");
-    return;
-  }
-
-  // Check if the phone supports settings sync
-  if (!settings_blob_db_phone_supports_sync()) {
-    PBL_LOG_WRN("Phone doesn't support settings sync");
-    return;
-  }
-
-  PBL_LOG_DBG("Manually triggering settings sync via BlobDB");
-
-  blob_db_sync_db(BlobDBIdSettings);
-}
