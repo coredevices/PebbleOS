@@ -8,6 +8,7 @@
 #include <pbl/board/partitions.h>
 #include <pbl/drivers/flash.h>
 #include <pbl/kernel/compiler.h>
+#include <pbl/logging/logging.h>
 #include <pbl/util/build_id.h>
 #include <pbl/util/string.h>
 #include <pbl/version.h>
@@ -87,7 +88,13 @@ static bool prv_version_copy_flash_fw_metadata(FirmwareMetadata *out_metadata,
   const uint32_t metadata_offset =
       flash_address + CONFIG_FIRMWARE_OFFSET + fw_len - sizeof(FirmwareMetadata);
 
-  pbl_flash_read(FLASH, metadata_offset, (uint8_t *)out_metadata, sizeof(FirmwareMetadata));
+  int ret =
+      pbl_flash_read(FLASH, metadata_offset, (uint8_t *)out_metadata, sizeof(FirmwareMetadata));
+  if (ret < 0) {
+    PBL_LOG_ERR("Firmware metadata read failed (%d)", ret);
+    *out_metadata = (FirmwareMetadata){};
+    return false;
+  }
 
   return true;
 }

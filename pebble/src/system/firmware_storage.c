@@ -9,8 +9,12 @@
 #ifndef CONFIG_BOOT_PBLBOOT
 FirmwareDescription firmware_storage_read_firmware_description(uint32_t firmware_start_address) {
   FirmwareDescription firmware_description;
-  pbl_flash_read(FLASH, firmware_start_address, (uint8_t *)&firmware_description,
-                 sizeof(FirmwareDescription));
+  int ret = pbl_flash_read(FLASH, firmware_start_address, (uint8_t *)&firmware_description,
+                           sizeof(FirmwareDescription));
+  if (ret < 0) {
+    PBL_LOG_ERR("Firmware description read failed (%d)", ret);
+    return (FirmwareDescription){};
+  }
 
   return firmware_description;
 }
@@ -36,7 +40,11 @@ bool firmware_storage_check_valid_firmware_description(
 #else
 FirmwareHeader firmware_storage_read_firmware_header(uint32_t address) {
   FirmwareHeader header;
-  pbl_flash_read(FLASH, address, (uint8_t *)&header, sizeof(FirmwareHeader));
+  int ret = pbl_flash_read(FLASH, address, (uint8_t *)&header, sizeof(FirmwareHeader));
+  if (ret < 0) {
+    PBL_LOG_ERR("Firmware header read failed (%d)", ret);
+    return (FirmwareHeader){};
+  }
   return header;
 }
 
