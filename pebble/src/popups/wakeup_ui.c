@@ -15,18 +15,18 @@
 
 typedef void (*EachCb)(AppInstallEntry *entry, void *data);
 
-void prv_find_len_helper(AppInstallEntry *entry, void *context) {
+static void prv_find_len_helper(AppInstallEntry *entry, void *context) {
   uint32_t *len = context;
   *len += strlen(entry->name) + 1;
 }
 
-void prv_string_builder(AppInstallEntry *entry, void *context) {
+static void prv_string_builder(AppInstallEntry *entry, void *context) {
   char *str = context;
   strcat(str, entry->name);
   strcat(str, "\n");
 }
 
-void prv_each_app_ids(uint32_t num_ids, AppInstallId *ids, EachCb cb, void *context) {
+static void prv_each_app_ids(uint32_t num_ids, AppInstallId *ids, EachCb cb, void *context) {
   for (uint32_t i = 0; i < num_ids; i++) {
     // app_title +1 to add newline per line
     AppInstallId app_id = ids[i];
