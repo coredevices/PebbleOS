@@ -177,7 +177,9 @@ void timeline_model_init(time_t timestamp, TimelineModel *model) {
 
   // build the timeline
   int rv = timeline_init(&s_model_data->timeline);
-  PBL_ASSERTN(rv >= 0);
+  if (rv < 0) {
+    PBL_LOG_ERR("Failed to read the pins (%d)", rv);
+  }
 
   s_model_data->first_index = 0;
   s_model_data->last_index = TIMELINE_NUM_VISIBLE_ITEMS;
