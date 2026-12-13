@@ -4,6 +4,7 @@
 #include <errno.h>
 
 #include <pbl/kernel/malloc.h>
+#include <pbl/kernel/mutex.h>
 #include <pbl/kernel/work.h>
 #include <pbl/logging/logging.h>
 #include <pbl/pp/session.h>
@@ -19,6 +20,8 @@ PBL_LOG_MODULE_DECLARE(service_blob_db, CONFIG_SERVICE_BLOB_DB_LOG_LEVEL);
 #define SYNC_TIMEOUT_SECONDS         30
 #define SYNC_ABANDON_TIMEOUT_SECONDS (5 * 60) // 5 minutes to fully abandon
 
+//! Held across sends, so a phone response is looked up only once the token is stored.
+static PBL_MUTEX_DEFINE(s_lock);
 static BlobDBSyncSession *s_sync_sessions = nullptr;
 
 //! Ids are handed out monotonically and never reused, so a stale id can never
@@ -56,13 +59,16 @@ static bool prv_session_token_filter_callback(ListNode *node, void *data) {
 }
 
 static void prv_abandon_kernelbg_callback(void *data) {
+  pbl_mutex_lock(&s_lock, PBL_FOREVER);
   BlobDBSyncSession *session = prv_find_live_session(data);
   if (!session) {
     // Sync finished or was cancelled between the timer firing and this callback
+    pbl_mutex_unlock(&s_lock);
     return;
   }
   PBL_LOG_WRN("Blob DB Sync abandoned after extended timeout");
   blob_db_sync_cancel(session);
+  pbl_mutex_unlock(&s_lock);
 }
 
 static void prv_abandon_timer_callback(struct pbl_work *work) {
@@ -71,8 +77,10 @@ static void prv_abandon_timer_callback(struct pbl_work *work) {
 }
 
 static void prv_timeout_kernelbg_callback(void *data) {
+  pbl_mutex_lock(&s_lock, PBL_FOREVER);
   BlobDBSyncSession *session = prv_find_live_session(data);
   if (!session) {
+    pbl_mutex_unlock(&s_lock);
     return;
   }
 
@@ -86,6 +94,7 @@ static void prv_timeout_kernelbg_callback(void *data) {
   PBL_LOG_WRN("Blob DB Sync timeout, retrying (db %d)", session->db_id);
   session->state = BlobDBSyncSessionStateIdle;
   prv_send_writeback(session);
+  pbl_mutex_unlock(&s_lock);
 }
 
 static void prv_timeout_timer_callback(struct pbl_work *work) {
@@ -166,16 +175,22 @@ BlobDBSyncSession *prv_create_sync_session(BlobDBId db_id, BlobDBDirtyItem *dirt
 
 //! Will not return sessions for individual records
 BlobDBSyncSession *blob_db_sync_get_session_for_id(BlobDBId db_id) {
-  return (BlobDBSyncSession *)list_find((ListNode *)s_sync_sessions, prv_session_id_filter_callback,
-                                        (void *)(uintptr_t)db_id);
+  pbl_mutex_lock(&s_lock, PBL_FOREVER);
+  BlobDBSyncSession *session = (BlobDBSyncSession *)list_find(
+      (ListNode *)s_sync_sessions, prv_session_id_filter_callback, (void *)(uintptr_t)db_id);
+  pbl_mutex_unlock(&s_lock);
+  return session;
 }
 
 BlobDBSyncSession *blob_db_sync_get_session_for_token(uint16_t token) {
-  return (BlobDBSyncSession *)list_find(
+  pbl_mutex_lock(&s_lock, PBL_FOREVER);
+  BlobDBSyncSession *session = (BlobDBSyncSession *)list_find(
       (ListNode *)s_sync_sessions, prv_session_token_filter_callback, (void *)(uintptr_t)token);
+  pbl_mutex_unlock(&s_lock);
+  return session;
 }
 
-int blob_db_sync_db(BlobDBId db_id) {
+static int prv_sync_db(BlobDBId db_id) {
   if (db_id >= NumBlobDBs) {
     return -EINVAL;
   }
@@ -198,7 +213,14 @@ int blob_db_sync_db(BlobDBId db_id) {
   return 0;
 }
 
-int blob_db_sync_record(BlobDBId db_id, const void *key, int key_len, time_t last_updated) {
+int blob_db_sync_db(BlobDBId db_id) {
+  pbl_mutex_lock(&s_lock, PBL_FOREVER);
+  int rv = prv_sync_db(db_id);
+  pbl_mutex_unlock(&s_lock);
+  return rv;
+}
+
+static int prv_sync_record(BlobDBId db_id, const void *key, int key_len, time_t last_updated) {
   if (db_id >= NumBlobDBs) {
     return -EINVAL;
   }
@@ -227,16 +249,26 @@ int blob_db_sync_record(BlobDBId db_id, const void *key, int key_len, time_t las
   return 0;
 }
 
+int blob_db_sync_record(BlobDBId db_id, const void *key, int key_len, time_t last_updated) {
+  pbl_mutex_lock(&s_lock, PBL_FOREVER);
+  int rv = prv_sync_record(db_id, key, key_len, last_updated);
+  pbl_mutex_unlock(&s_lock);
+  return rv;
+}
+
 void blob_db_sync_cancel(BlobDBSyncSession *session) {
+  pbl_mutex_lock(&s_lock, PBL_FOREVER);
   PBL_LOG_DBG("Cancelling session %d sync", session->db_id);
   pbl_wallclock_work_stop(&session->timeout_timer);
   pbl_wallclock_work_stop(&session->abandon_timer);
   blob_db_util_free_dirty_list(session->dirty_list);
   list_remove((ListNode *)session, (ListNode **)&s_sync_sessions, nullptr);
   pbl_free(session);
+  pbl_mutex_unlock(&s_lock);
 }
 
 void blob_db_sync_next(BlobDBSyncSession *session) {
+  pbl_mutex_lock(&s_lock, PBL_FOREVER);
   PBL_LOG_DBG("blob_db_sync_next");
 
   // Cancel abandon timer - we got a successful response, so connection is working
@@ -271,4 +303,6 @@ void blob_db_sync_next(BlobDBSyncSession *session) {
       pbl_free(session);
     }
   }
+
+  pbl_mutex_unlock(&s_lock);
 }
