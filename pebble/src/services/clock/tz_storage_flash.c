@@ -36,17 +36,18 @@ void tz_storage_save(const TimezoneInfo *tz_info) {
   };
   memcpy(storage.tm_zone, tz_info->tm_zone, PBL_TZ_LEN - 1);
 
-  if (pbl_flash_needs_erase(FLASH)) {
-    pbl_flash_partition_erase(PART_TZINFO, 0U, PART_TZINFO_SIZE);
+  if (pbl_flash_needs_erase(FLASH) &&
+      pbl_flash_partition_erase(PART_TZINFO, 0U, PART_TZINFO_SIZE) != 0) {
+    return;
   }
-  pbl_flash_partition_write(PART_TZINFO, 0U, &storage, sizeof(storage));
+  (void)pbl_flash_partition_write(PART_TZINFO, 0U, &storage, sizeof(storage));
 }
 
 void tz_storage_load(TimezoneInfo *tz_info) {
   TzinfoFlashStorage storage;
 
-  pbl_flash_partition_read(PART_TZINFO, 0U, &storage, sizeof(storage));
-  if (storage.version != TZINFO_VERSION) {
+  if (pbl_flash_partition_read(PART_TZINFO, 0U, &storage, sizeof(storage)) != 0 ||
+      storage.version != TZINFO_VERSION) {
     memset(tz_info, 0, sizeof(*tz_info));
     return;
   }
@@ -62,11 +63,13 @@ void tz_storage_load(TimezoneInfo *tz_info) {
 bool tz_storage_is_set(void) {
   uint8_t version;
 
-  pbl_flash_partition_read(PART_TZINFO, 0U, &version, sizeof(version));
+  if (pbl_flash_partition_read(PART_TZINFO, 0U, &version, sizeof(version)) != 0) {
+    return false;
+  }
 
   return version == TZINFO_VERSION;
 }
 
 void tz_storage_clear(void) {
-  pbl_flash_partition_erase(PART_TZINFO, 0U, PART_TZINFO_SIZE);
+  (void)pbl_flash_partition_erase(PART_TZINFO, 0U, PART_TZINFO_SIZE);
 }
