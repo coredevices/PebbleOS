@@ -44,11 +44,15 @@ static AudioEndpointSession s_session = {
 static uint32_t s_dropped_frames;
 static PBL_MUTEX_DEFINE(s_lock);
 
-static void prv_session_deinit(bool call_stop_handler) {
+static bool prv_session_deinit(AudioEndpointSessionId session_id, bool call_stop_handler) {
   pbl_mutex_lock(&s_lock, PBL_FOREVER);
-  if (call_stop_handler && s_session.stop_transfer) {
-    s_session.stop_transfer(s_session.id);
+  if (s_session.id != session_id) {
+    pbl_mutex_unlock(&s_lock);
+    return false;
   }
+
+  AudioEndpointStopTransferCallback stop_transfer =
+      call_stop_handler ? s_session.stop_transfer : nullptr;
 
   if (s_session.active_mode_on) {
     s_session.active_mode_on = false;
@@ -62,9 +66,16 @@ static void prv_session_deinit(bool call_stop_handler) {
   s_session.stop_transfer = nullptr;
   pbl_mutex_unlock(&s_lock);
 
+  // Called unlocked: the handler may take locks held by callers of this module.
+  if (stop_transfer) {
+    stop_transfer(session_id);
+  }
+
   if (s_dropped_frames > 0) {
     PBL_LOG_WRN("Dropped %" PRIu32 " frames during audio transfer", s_dropped_frames);
   }
+
+  return true;
 }
 
 void audio_endpoint_protocol_msg_callback(struct pbl_pp_session *session, const uint8_t *data,
@@ -73,9 +84,7 @@ void audio_endpoint_protocol_msg_callback(struct pbl_pp_session *session, const 
   if (size >= sizeof(StopTransferMsg) && msg_id == MsgIdStopTransfer) {
     StopTransferMsg *msg = (StopTransferMsg *)data;
 
-    if (msg->session_id == s_session.id) {
-      prv_session_deinit(true /* call_stop_handler */);
-    } else {
+    if (!prv_session_deinit(msg->session_id, true /* call_stop_handler */)) {
       PBL_LOG_WRN("Received mismatching session id: %u vs %u", msg->session_id, s_session.id);
     }
   }
@@ -159,17 +168,13 @@ void audio_endpoint_add_frame(AudioEndpointSessionId session_id, uint8_t *frame,
 void audio_endpoint_cancel_transfer(AudioEndpointSessionId session_id) {
   PBL_ASSERTN(session_id != AUDIO_ENDPOINT_SESSION_INVALID_ID);
 
-  if (s_session.id != session_id) {
-    return;
-  }
-
-  prv_session_deinit(false /* call_stop_handler */);
+  prv_session_deinit(session_id, false /* call_stop_handler */);
 }
 
 void audio_endpoint_stop_transfer(AudioEndpointSessionId session_id) {
   PBL_ASSERTN(session_id != AUDIO_ENDPOINT_SESSION_INVALID_ID);
 
-  if (s_session.id != session_id) {
+  if (!prv_session_deinit(session_id, false /* call_stop_handler */)) {
     return;
   }
 
@@ -177,8 +182,6 @@ void audio_endpoint_stop_transfer(AudioEndpointSessionId session_id) {
     .msg_id = MsgIdStopTransfer,
     .session_id = session_id,
   };
-
-  prv_session_deinit(false /* call_stop_handler */);
 
   pbl_pp_send(pbl_pp_session_get_system(), PBL_PP_ENDPOINT_AUDIO, (const uint8_t *)&msg,
               sizeof(msg), PBL_PP_DEFAULT_TIMEOUT_MS);
