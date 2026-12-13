@@ -38,7 +38,9 @@
 // I2S PLL, on the input of the main PLL
 #define ID_VCO_I2S STM32F4_CLK_ID(1, PLL_VCO_I2S)
 #define ID_I2S     STM32F4_CLK_ID(1, CLK_I2S)
-static_assert(STM32F4_CLK_ID(1, CLK_PLL_Q + 1) == PBL_CLK_STM32F4_NUM_CLKS);
+// Clock output 1
+#define ID_MCO1 STM32F4_CLK_ID(1, CLK_MCO1)
+static_assert(STM32F4_CLK_ID(1, CLK_MCO1 + 1) == PBL_CLK_STM32F4_NUM_CLKS);
 
 // The LSE is a 32.768 kHz crystal or clock
 #define LSE_HZ 32768U
@@ -128,10 +130,11 @@ static int prv_rtc_on(const struct pbl_clk_stm32f4 *rcc, bool on) {
   return 0;
 }
 
-// Always running
+// Always running; the clock output reaches its pin once its consumer selects it
 static bool prv_is_bus_clk(uint32_t id) {
   return id == ID_HSI || id == ID_SYSCLK || id == ID_HCLK || id == ID_PCLK1 || id == ID_PCLK2 ||
-         id == ID_TIMCLK1 || id == ID_TIMCLK2 || (id >= ID_VCO_IN && id <= ID_PLL_Q);
+         id == ID_TIMCLK1 || id == ID_TIMCLK2 || (id >= ID_VCO_IN && id <= ID_PLL_Q) ||
+         id == ID_MCO1;
 }
 
 static uintptr_t prv_enr(const struct pbl_clk_stm32f4 *rcc, uint32_t id) {
@@ -195,6 +198,11 @@ static uint32_t prv_ahb_div(uint32_t cfgr) {
 
 static uint32_t prv_apb_div(uint32_t ppre) {
   return ppre < 4U ? 1U : 1U << (ppre - 3U);
+}
+
+// 1, then 2 to 5
+static uint32_t prv_mco_div(uint32_t mcopre) {
+  return mcopre < 4U ? 1U : mcopre - 2U;
 }
 
 // The HPRE field of a division, or -EINVAL
@@ -426,6 +434,9 @@ static int prv_get_rate(const struct pbl_clk_controller *ctrl, uint32_t id, uint
       dckcfgr = pbl_readl(rcc->base + STM32F4_RCC_DCKCFGR_OFFSET);
       *rate_mhz = parent_mhz * prv_tim_mul(PBL_FIELD_GET(RCC_CFGR_PPRE2_MASK, cfgr), dckcfgr);
       return 0;
+    case ID_MCO1:
+      *rate_mhz = parent_mhz / prv_mco_div(PBL_FIELD_GET(RCC_CFGR_MCO1PRE_MASK, cfgr));
+      return 0;
     default:
       return -ENOTSUP;
   }
@@ -508,6 +519,22 @@ static int prv_get_parent(const struct pbl_clk_controller *ctrl, uint32_t id,
       }
       parent_id = ID_VCO_I2S;
       break;
+    case ID_MCO1:
+      switch (PBL_FIELD_GET(RCC_CFGR_MCO1_MASK, prv_getreg(rcc, STM32F4_RCC_CFGR_OFFSET))) {
+        case RCC_CFGR_MCO1_HSI:
+          parent_id = ID_HSI;
+          break;
+        case RCC_CFGR_MCO1_LSE:
+          parent_id = ID_LSE;
+          break;
+        case RCC_CFGR_MCO1_PLL:
+          parent_id = ID_PLL_P;
+          break;
+        default:
+          // HSE not supported
+          return -ENOTSUP;
+      }
+      break;
     default:
       return -ENOENT;
   }
@@ -538,6 +565,28 @@ static int prv_set_rtc_parent(const struct pbl_clk_stm32f4 *rcc, uint32_t parent
   return 0;
 }
 
+static int prv_set_mco1_parent(const struct pbl_clk_stm32f4 *rcc, uint32_t parent_id) {
+  uint32_t mco1;
+
+  switch (parent_id) {
+    case ID_HSI:
+      mco1 = RCC_CFGR_MCO1_HSI;
+      break;
+    case ID_LSE:
+      mco1 = RCC_CFGR_MCO1_LSE;
+      break;
+    case ID_PLL_P:
+      mco1 = RCC_CFGR_MCO1_PLL;
+      break;
+    default:
+      return -EINVAL;
+  }
+
+  prv_modify(rcc, STM32F4_RCC_CFGR_OFFSET, RCC_CFGR_MCO1_MASK, mco1);
+
+  return 0;
+}
+
 static int prv_set_parent(const struct pbl_clk_controller *ctrl, uint32_t id,
                           const struct pbl_clk *parent) {
   const struct pbl_clk_stm32f4 *rcc = prv_rcc(ctrl);
@@ -563,6 +612,8 @@ static int prv_set_parent(const struct pbl_clk_controller *ctrl, uint32_t id,
       }
       prv_modify(rcc, STM32F4_RCC_CFGR_OFFSET, RCC_CFGR_I2SSRC, 0U);
       return 0;
+    case ID_MCO1:
+      return prv_set_mco1_parent(rcc, parent->id);
     default:
       return -EINVAL;
   }
