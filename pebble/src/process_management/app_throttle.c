@@ -3,7 +3,6 @@
 
 #include <string.h>
 
-#include <pbl/kernel/assert.h>
 #include <pbl/kernel/thread.h>
 #include <pbl/kernel/work.h>
 #include <pbl/logging/logging.h>
@@ -70,7 +69,6 @@ static void *prv_expired(int channel_id, void *user_data) {
   return pbl_sys_work_current_fn();
 }
 
-void app_throttle_init(void) {
-  PBL_ASSERTN(pbl_task_wdt_add_workq(&pbl_sys_workq, CONFIG_TASK_WDT_TIMEOUT_MS, prv_expired,
-                                     nullptr) >= 0);
+int app_throttle_init(void) {
+  return pbl_task_wdt_add_workq(&pbl_sys_workq, CONFIG_TASK_WDT_TIMEOUT_MS, prv_expired, nullptr);
 }

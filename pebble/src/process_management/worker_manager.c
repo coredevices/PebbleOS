@@ -173,8 +173,10 @@ bool worker_manager_launch_new_worker_with_args(const PebbleProcessMd *app_md, c
          pbl_memory_segment_get_size(&worker_ram) - stack_guard_size);
 
   struct pbl_memory_segment worker_segment;
-  PBL_ASSERTN(pbl_memory_segment_split(&worker_ram, &worker_segment, worker_segment_size));
-  PBL_ASSERTN(pbl_memory_segment_split(&worker_segment, nullptr, stack_guard_size));
+  void *segment_start = pbl_memory_segment_split(&worker_ram, &worker_segment, worker_segment_size);
+  PBL_ASSERTN(segment_start);
+  void *stack_guard = pbl_memory_segment_split(&worker_segment, nullptr, stack_guard_size);
+  PBL_ASSERTN(stack_guard);
   // No (accessible) memory segments can be placed between the top of WORKER_RAM
   // and the end of stack. Stacks always grow towards lower memory addresses, so
   // we want a stack overflow to touch the stack guard region before it begins
