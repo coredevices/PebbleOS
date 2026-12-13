@@ -7,6 +7,7 @@
 
 #include <string.h>
 
+#include <pbl/kernel/fatal.h>
 #include <pbl/kernel/time.h>
 
 #include <kernel.h>
@@ -78,7 +79,9 @@ void arch_early_init(void) {
 
 void arch_thread_init(struct pbl_thread *t, void (*entry)(void *), void *arg) {
   struct posix_thread *pt = calloc(1, sizeof(*pt));
-  PBL_ASSERTN(pt != nullptr);
+  if (pt == nullptr) {
+    pbl_panic("out of host memory for a thread");
+  }
   pthread_cond_init(&pt->wake, nullptr);
   pt->entry = entry;
   pt->arg = arg;
