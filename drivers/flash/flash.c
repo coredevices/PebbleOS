@@ -10,7 +10,6 @@
 #include <pbl/analytics/analytics.h>
 #include <pbl/drivers/flash/driver.h>
 #include <pbl/drivers/watchdog.h>
-#include <pbl/kernel/assert.h>
 #include <pbl/kernel/compiler.h>
 #include <pbl/kernel/delay.h>
 #include <pbl/kernel/idle.h>
@@ -35,6 +34,8 @@ PBL_DEVICE_CLASS_DEFINE(pbl_flash_class, "flash");
 #define ERASE_RESUME_AFTER_WRITE_MS 50U
 // A single erase unit taking longer than this stops being covered for the task watchdog
 #define ERASE_UNIT_WDT_MAX_MS 5000U
+// Time an erase that could not be suspended gets to end, with the device locked
+#define ERASE_WAIT_MAX_MS 2000U
 // Lets lower priority tasks run between erase units that do not wait
 #define ERASE_YIELD_MS   4U
 #define CD_ERASE_POLL_US 100U
@@ -54,7 +55,8 @@ static PBL_ALWAYS_INLINE bool prv_ready(const struct pbl_flash *flash) {
   return flash->state->coredump || (!flash->state->stopped && pbl_device_is_ready(&flash->dev));
 }
 
-static bool prv_is_blank(const struct pbl_flash *flash, uint32_t addr, size_t len) {
+// Returns 1 if blank, 0 if not, or a negative errno
+static int prv_is_blank(const struct pbl_flash *flash, uint32_t addr, size_t len) {
   uint8_t buf[BLANK_CHECK_CHUNK];
 
   while (len > 0U) {
@@ -62,11 +64,14 @@ static bool prv_is_blank(const struct pbl_flash *flash, uint32_t addr, size_t le
     int ret;
 
     ret = flash->ops->read(flash, addr, buf, chunk);
-    PBL_ASSERT(ret == 0, "Flash read failed: %d", ret);
+    if (ret != 0) {
+      PBL_LOG_ERR("Read of 0x%" PRIx32 " failed: %d", addr, ret);
+      return ret;
+    }
 
     for (size_t i = 0U; i < chunk; i++) {
       if (buf[i] != ERASED_BYTE) {
-        return false;
+        return 0;
       }
     }
 
@@ -74,16 +79,48 @@ static bool prv_is_blank(const struct pbl_flash *flash, uint32_t addr, size_t le
     len -= chunk;
   }
 
-  return true;
+  return 1;
 }
 
-static void prv_erase_pause(const struct pbl_flash *flash) {
+static int prv_erase_wait_locked(const struct pbl_flash *flash) {
+  struct pbl_flash_state *st = flash->state;
+  uint32_t waited_ms = 0U;
+  int ret;
+
+  while ((ret = flash->ops->erase_status(flash)) == -EBUSY) {
+    if (waited_ms >= ERASE_WAIT_MAX_MS) {
+      ret = -ETIMEDOUT;
+      break;
+    }
+
+    pbl_sleep_ms(1U);
+    waited_ms++;
+  }
+
+  if (ret == -EAGAIN) {
+    st->erase.suspended = true;
+    return 0;
+  }
+
+  if (ret != 0) {
+    PBL_LOG_ERR("Erase did not end: %d", ret);
+    st->erase.error = ret;
+    return ret;
+  }
+
+  st->erase.done = true;
+
+  return 0;
+}
+
+// Fails if the array cannot be accessed: the erase could not be suspended and did not end
+static int prv_erase_pause(const struct pbl_flash *flash) {
   struct pbl_flash_state *st = flash->state;
   int ret;
 
   if (!st->erase.in_progress || st->erase.suspended || st->erase.done ||
       flash->ops->erase_suspend == nullptr) {
-    return;
+    return 0;
   }
 
   // Without a minimum slice back-to-back accesses would starve the erase
@@ -93,12 +130,18 @@ static void prv_erase_pause(const struct pbl_flash *flash) {
 #endif
 
   ret = flash->ops->erase_suspend(flash);
-  PBL_ASSERT(ret >= 0, "Erase suspend failed: %d", ret);
+  if (ret < 0) {
+    PBL_LOG_ERR("Erase suspend failed: %d", ret);
+    return prv_erase_wait_locked(flash);
+  }
+
   if (ret > 0) {
     st->erase.done = true;
   } else {
     st->erase.suspended = true;
   }
+
+  return 0;
 }
 
 static void prv_erase_resume(const struct pbl_flash *flash) {
@@ -110,7 +153,10 @@ static void prv_erase_resume(const struct pbl_flash *flash) {
   }
 
   ret = flash->ops->erase_resume(flash);
-  PBL_ASSERT(ret == 0, "Erase resume failed: %d", ret);
+  if (ret != 0) {
+    PBL_LOG_ERR("Erase resume failed: %d", ret);
+    st->erase.error = ret;
+  }
   st->erase.suspended = false;
 }
 
@@ -159,6 +205,13 @@ static int prv_erase_step_locked(const struct pbl_flash *flash, uint32_t *wait_m
 
   *wait_ms = 0U;
 
+  if (st->erase.in_progress && st->erase.error != 0) {
+    // The part may still hold the erase suspended: retrying could never complete
+    st->erase.in_progress = false;
+    st->erase.done = false;
+    return st->erase.error;
+  }
+
   if (st->erase.in_progress) {
     ret = flash->ops->erase_status(flash);
     if (ret == -EBUSY || ret == -EAGAIN) {
@@ -195,7 +248,8 @@ static int prv_erase_step_locked(const struct pbl_flash *flash, uint32_t *wait_m
     return -EACCES;
   }
 
-  if (prv_is_blank(flash, addr, unit)) {
+  // Erasing a unit that could not be read is harmless
+  if (prv_is_blank(flash, addr, unit) > 0) {
     st->erase.next += unit;
     return -EINPROGRESS;
   }
@@ -295,6 +349,7 @@ static int prv_erase_start(const struct pbl_flash *flash, uint32_t addr, size_t 
   st->erase.in_progress = false;
   st->erase.suspended = false;
   st->erase.done = false;
+  st->erase.error = 0;
   st->erase.retries = 0U;
   st->erase.next = addr;
   st->erase.end = addr + len;
@@ -459,6 +514,7 @@ PBL_SYS_OFF_HANDLER_DEFINE(flash_power_off, PBL_SYS_OFF_POWER_OFF_PREPARE, PBL_S
 // Serializes an access that is neither a read, a write nor an erase of the array
 int pbl_flash__access_begin(const struct pbl_flash *flash, uint32_t resume_ms) {
   struct pbl_flash_state *st = flash->state;
+  int ret;
 
   if (!prv_ready(flash)) {
     return -ENODEV;
@@ -469,7 +525,12 @@ int pbl_flash__access_begin(const struct pbl_flash *flash, uint32_t resume_ms) {
   }
 
   pbl_mutex_lock(&st->lock, PBL_FOREVER);
-  prv_erase_pause(flash);
+  ret = prv_erase_pause(flash);
+  if (ret != 0) {
+    pbl_mutex_unlock(&st->lock);
+    return ret;
+  }
+
   prv_schedule_resume(flash, resume_ms);
 
   return 0;
@@ -559,10 +620,13 @@ int pbl_flash_read(const struct pbl_flash *flash, uint32_t addr, void *buf, size
   }
 
   pbl_mutex_lock(&st->lock, PBL_FOREVER);
-  if (st->erase.in_progress) {
-    prv_erase_pause(flash);
-    prv_schedule_resume(flash, ERASE_RESUME_AFTER_READ_MS);
+  ret = prv_erase_pause(flash);
+  if (ret != 0) {
+    pbl_mutex_unlock(&st->lock);
+    return ret;
   }
+
+  prv_schedule_resume(flash, ERASE_RESUME_AFTER_READ_MS);
 
   if (addr < st->map_len && len <= st->map_len - addr) {
     prv_map_copy(buf, st->map + addr, len);
@@ -572,9 +636,11 @@ int pbl_flash_read(const struct pbl_flash *flash, uint32_t addr, void *buf, size
   }
   pbl_mutex_unlock(&st->lock);
 
-  PBL_ASSERT(ret == 0, "Flash read failed: %d", ret);
+  if (ret != 0) {
+    PBL_LOG_ERR("Read of 0x%" PRIx32 " failed: %d", addr, ret);
+  }
 
-  return 0;
+  return ret;
 }
 
 int pbl_flash_write(const struct pbl_flash *flash, uint32_t addr, const void *buf, size_t len) {
@@ -609,15 +675,22 @@ int pbl_flash_write(const struct pbl_flash *flash, uint32_t addr, const void *bu
     return -EACCES;
   }
 
-  prv_erase_pause(flash);
+  ret = prv_erase_pause(flash);
+  if (ret != 0) {
+    pbl_mutex_unlock(&st->lock);
+    return ret;
+  }
+
   prv_schedule_resume(flash, ERASE_RESUME_AFTER_WRITE_MS);
   PBL_ANALYTICS_ADD(flash_spi_write_bytes, len);
   ret = flash->ops->write(flash, addr, buf, len);
   pbl_mutex_unlock(&st->lock);
 
-  PBL_ASSERT(ret == 0, "Flash write failed: %d", ret);
+  if (ret != 0) {
+    PBL_LOG_ERR("Write of 0x%" PRIx32 " failed: %d", addr, ret);
+  }
 
-  return 0;
+  return ret;
 }
 
 int pbl_flash_erase(const struct pbl_flash *flash, uint32_t addr, size_t len) {
@@ -677,9 +750,6 @@ int pbl_flash_erase(const struct pbl_flash *flash, uint32_t addr, size_t len) {
 #endif
   }
 
-  PBL_ASSERT(status == 0 || status == -EACCES || status == -ENODEV, "Flash erase failed: %d",
-             status);
-
   return status;
 }
 
@@ -720,13 +790,17 @@ bool pbl_flash_is_erased(const struct pbl_flash *flash, uint32_t addr, size_t le
   }
 
   if (st->coredump) {
-    return prv_is_blank(flash, addr, len);
+    return prv_is_blank(flash, addr, len) > 0;
   }
 
   pbl_mutex_lock(&st->lock, PBL_FOREVER);
-  prv_erase_pause(flash);
+  if (prv_erase_pause(flash) != 0) {
+    pbl_mutex_unlock(&st->lock);
+    return false;
+  }
+
   prv_schedule_resume(flash, ERASE_RESUME_AFTER_READ_MS);
-  blank = prv_is_blank(flash, addr, len);
+  blank = prv_is_blank(flash, addr, len) > 0;
   pbl_mutex_unlock(&st->lock);
 
   return blank;

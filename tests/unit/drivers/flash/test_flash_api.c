@@ -23,6 +23,7 @@ static int s_num_erases;
 static bool s_blank;
 static int s_erase_status;
 static int s_erase_errors;
+static int s_erase_busy_polls;
 static int s_suspends;
 static int s_resumes;
 static int s_writes;
@@ -31,15 +32,19 @@ static int s_pm_suspends;
 static int s_pm_resumes;
 static int s_erase_ret;
 static int s_status_calls;
+static int s_read_ret;
+static int s_write_ret;
+static int s_suspend_ret;
+static int s_resume_ret;
 
 static int prv_read(const struct pbl_flash *flash, uint32_t addr, void *buf, size_t len) {
   memset(buf, s_blank ? 0xFF : 0x00, len);
-  return 0;
+  return s_read_ret;
 }
 
 static int prv_write(const struct pbl_flash *flash, uint32_t addr, const void *buf, size_t len) {
   s_writes++;
-  return 0;
+  return s_write_ret;
 }
 
 static int prv_erase(const struct pbl_flash *flash, uint32_t addr, uint32_t size) {
@@ -54,17 +59,21 @@ static int prv_erase_status(const struct pbl_flash *flash) {
     s_erase_errors--;
     return -EIO;
   }
+  if (s_erase_busy_polls > 0) {
+    s_erase_busy_polls--;
+    return -EBUSY;
+  }
   return s_erase_status;
 }
 
 static int prv_erase_suspend(const struct pbl_flash *flash) {
   s_suspends++;
-  return 0;
+  return s_suspend_ret;
 }
 
 static int prv_erase_resume(const struct pbl_flash *flash) {
   s_resumes++;
-  return 0;
+  return s_resume_ret;
 }
 
 static const struct pbl_flash_ops s_sync_ops = {
@@ -160,6 +169,7 @@ PBL_TEST_SETUP(flash_api) {
   s_blank = false;
   s_erase_status = 0;
   s_erase_errors = 0;
+  s_erase_busy_polls = 0;
   s_suspends = 0;
   s_resumes = 0;
   s_writes = 0;
@@ -170,6 +180,10 @@ PBL_TEST_SETUP(flash_api) {
   s_stops = 0;
   s_erase_ret = 0;
   s_status_calls = 0;
+  s_read_ret = 0;
+  s_write_ret = 0;
+  s_suspend_ret = 0;
+  s_resume_ret = 0;
   s_cb_status = 1;
   s_cb_calls = 0;
   s_cb_arg = nullptr;
@@ -426,4 +440,97 @@ PBL_TEST(flash_api, erase_completed_by_driver) {
   pbl_test_assert_eq(pbl_flash_erase(&s_async, 0U, SECTOR_SIZE + SUBSECTOR_SIZE), 0);
   pbl_test_assert_eq(s_num_erases, 2);
   pbl_test_assert_eq(s_status_calls, 0);
+}
+
+PBL_TEST(flash_api, read_and_write_errors_are_returned) {
+  uint8_t buf[4] = {};
+
+  s_read_ret = -EIO;
+  s_write_ret = -ETIMEDOUT;
+
+  pbl_test_assert_eq(pbl_flash_read(&s_sync, 0U, buf, sizeof(buf)), -EIO);
+  pbl_test_assert_eq(pbl_flash_write(&s_sync, 0U, buf, sizeof(buf)), -ETIMEDOUT);
+  pbl_test_assert_eq(s_writes, 1);
+}
+
+PBL_TEST(flash_api, unreadable_unit_is_erased) {
+  s_blank = true;
+  s_read_ret = -EIO;
+
+  pbl_test_assert(!pbl_flash_is_erased(&s_sync, 0U, SUBSECTOR_SIZE));
+  pbl_test_assert_eq(pbl_flash_erase(&s_sync, 0U, SUBSECTOR_SIZE), 0);
+  pbl_test_assert_eq(s_num_erases, 1);
+}
+
+PBL_TEST(flash_api, failed_suspend_waits_for_erase) {
+  uint8_t buf[4];
+
+  s_erase_busy_polls = 3;
+  s_suspend_ret = -EIO;
+
+  pbl_test_assert_eq(pbl_flash_erase_async(&s_async, SECTOR_SIZE, SECTOR_SIZE, prv_cb, nullptr), 0);
+  pbl_test_assert_eq(pbl_flash_read(&s_async, 0U, buf, sizeof(buf)), 0);
+  pbl_test_assert_eq(s_suspends, 1);
+  pbl_test_assert_eq(s_status_calls, 4);
+  pbl_test_assert(!fake_work_is_scheduled(&s_async_flash_state.resume_timer));
+
+  prv_fire_timers(1);
+  pbl_test_assert_eq(s_cb_calls, 1);
+  pbl_test_assert_eq(s_cb_status, 0);
+  pbl_test_assert_eq(s_resumes, 0);
+}
+
+PBL_TEST(flash_api, failed_suspend_and_status_fail_access) {
+  uint8_t buf[4] = {};
+
+  s_suspend_ret = -EIO;
+
+  pbl_test_assert_eq(pbl_flash_erase_async(&s_async, SECTOR_SIZE, SECTOR_SIZE, prv_cb, nullptr), 0);
+
+  s_blank = true;
+  s_erase_errors = 1;
+  pbl_test_assert_eq(pbl_flash_read(&s_async, 0U, buf, sizeof(buf)), -EIO);
+  s_erase_errors = 1;
+  pbl_test_assert_eq(pbl_flash_write(&s_async, 0U, buf, sizeof(buf)), -EIO);
+  s_erase_errors = 1;
+  pbl_test_assert(!pbl_flash_is_erased(&s_async, 0U, SUBSECTOR_SIZE));
+  pbl_test_assert_eq(s_writes, 0);
+  pbl_test_assert(!fake_work_is_scheduled(&s_async_flash_state.resume_timer));
+
+  prv_fire_timers(5);
+  pbl_test_assert_eq(s_cb_calls, 1);
+  pbl_test_assert_eq(s_cb_status, -EIO);
+  pbl_test_assert_eq(s_num_erases, 1);
+}
+
+PBL_TEST(flash_api, failed_suspend_wait_is_bounded) {
+  uint8_t buf[4];
+
+  s_erase_status = -EBUSY;
+  s_suspend_ret = -EIO;
+
+  pbl_test_assert_eq(pbl_flash_erase_async(&s_async, SECTOR_SIZE, SECTOR_SIZE, prv_cb, nullptr), 0);
+  pbl_test_assert_eq(pbl_flash_read(&s_async, 0U, buf, sizeof(buf)), -ETIMEDOUT);
+
+  prv_fire_timers(5);
+  pbl_test_assert_eq(s_cb_calls, 1);
+  pbl_test_assert_eq(s_cb_status, -ETIMEDOUT);
+  pbl_test_assert_eq(s_num_erases, 1);
+}
+
+PBL_TEST(flash_api, failed_resume_fails_erase) {
+  uint8_t buf[4];
+
+  s_erase_status = -EBUSY;
+  s_resume_ret = -EIO;
+
+  pbl_test_assert_eq(pbl_flash_erase_async(&s_async, SECTOR_SIZE, SECTOR_SIZE, prv_cb, nullptr), 0);
+  pbl_test_assert_eq(pbl_flash_read(&s_async, 0U, buf, sizeof(buf)), 0);
+  fake_work_fire(&s_async_flash_state.resume_timer);
+  pbl_test_assert_eq(s_resumes, 1);
+
+  prv_fire_timers(5);
+  pbl_test_assert_eq(s_cb_calls, 1);
+  pbl_test_assert_eq(s_cb_status, -EIO);
+  pbl_test_assert_eq(s_num_erases, 1);
 }

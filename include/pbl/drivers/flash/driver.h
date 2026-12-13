@@ -105,6 +105,7 @@ struct pbl_flash_state {
     atomic_bool in_progress;
     bool suspended;
     bool done;
+    int error;
     uint8_t retries;
     uint32_t next;
     uint32_t end;
