@@ -30,7 +30,7 @@ typedef struct {
   {.id = identifier, .name = name_str, .alert_types = alert_types_arg, .resource_id = res_id},
 
 static const VibeScoreInfo S_VIBE_MAP[] = {
-#include "vibes.def"
+#include <pebble/services/vibes/vibes.def>
 };
 #undef VIBE_DEF
 

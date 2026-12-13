@@ -31,7 +31,7 @@ typedef enum VibeScoreId {
   /** Invalid ID, never used by a score. */
   VibeScoreId_Invalid = 0,
 /** @cond INTERNAL_HIDDEN */
-#include "vibes.def"
+#include <pebble/services/vibes/vibes.def>
   /** @endcond */
 } VibeScoreId;
 /** @cond INTERNAL_HIDDEN */
