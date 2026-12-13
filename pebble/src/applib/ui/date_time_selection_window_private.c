@@ -13,30 +13,25 @@
 static const int MIN_SELECTABLE_YEAR = 2010;
 static const int MAX_SELECTABLE_YEAR = 2037; // Work around Y2038 problem
 
-static int prv_wrap(int x, int max, int delta) {
-  x = (x + delta) % max;
-  return x < 0 ? x + max : x;
-}
-
 int date_time_selection_step_hour(int hour, int delta) {
-  return prv_wrap(hour, 24, delta);
+  return positive_modulo(hour + delta, 24);
 }
 
 int date_time_selection_step_minute(int minute, int delta) {
-  return prv_wrap(minute, 60, delta);
+  return positive_modulo(minute + delta, 60);
 }
 
 int date_time_selection_step_day(int year, int month, int day, int delta) {
   bool is_leap_year = pbl_time_is_leap_year(year);
   // This function expects Jan == 0, but pbl_time_days_in_month expects Jan == 1
   int max_days = pbl_time_days_in_month(month + 1, is_leap_year);
-  // This functions expects the first day of the month is 1, but wrap expects the first day of the
-  // month is 0 (based off the mday element of the "tm" struct)
-  return prv_wrap(day - 1, max_days, delta) + 1;
+  // This functions expects the first day of the month is 1, but the modulo expects the first day of
+  // the month is 0 (based off the mday element of the "tm" struct)
+  return positive_modulo(day - 1 + delta, max_days) + 1;
 }
 
 int date_time_selection_step_month(int month, int delta) {
-  return prv_wrap(month, 12, delta);
+  return positive_modulo(month + delta, 12);
 }
 
 int date_time_selection_truncate_date(int year, int month, int day) {
@@ -56,13 +51,7 @@ int date_time_selection_step_year(int year, int delta) {
 char *date_time_selection_get_text(TimeData *data, TimeInputIndex index, char *buf) {
   switch (index) {
     case TimeInputIndexHour: {
-      unsigned hour = data->hour % 24;
-      if (!clock_is_24h_style()) {
-        hour = hour % 12;
-        if (hour == 0) {
-          hour = 12;
-        }
-      }
+      const unsigned hour = pbl_time_display_hour(data->hour % 24, clock_is_24h_style());
       snprintf(buf, 3, "%02u", hour);
       return buf;
     }
