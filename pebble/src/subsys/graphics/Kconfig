@@ -77,6 +77,14 @@ config GRAPHICS_TEXT_MAX_GLYPH_SIZE
     help
       Size in bytes of the largest glyph text is drawn with.
 
+config GRAPHICS_TEXT_EXTRA_FONTS
+    int "Fonts extending a system font"
+    depends on GRAPHICS_TEXT
+    default 0
+    help
+      Number of fonts that can extend a system font with the glyphs it lacks,
+      as the fonts of other languages.
+
 config GRAPHICS_ANIMATION
     bool "Animation"
     depends on GRAPHICS_DRAW
@@ -104,7 +112,22 @@ config GRAPHICS_UI
     depends on GRAPHICS_ANIMATION
     help
       UI toolkit: layers, windows and their stack, clicks and touch
-      recognizers, menus, scrolling, kino players, dialogs and the other
-      widgets of the application.
+      recognizers, menus, scrolling and the other widgets.
+
+config GRAPHICS_UI_ACTION_MENU_FADES
+    bool "Fade the scrolling text of action menu items"
+    depends on GRAPHICS_UI
+    depends on GRAPHICS_DRAW_FORMAT_8BIT
+    help
+      Fade the text of action menu items at the edges it scrolls past, with
+      images of the theme.
+
+config GRAPHICS_UI_ACTION_MENU_GLYPH_GRID
+    bool "Enlarged glyph grid in action menus"
+    depends on GRAPHICS_UI
+    depends on GRAPHICS_DRAW_FORMAT_8BIT
+    help
+      Show action menus of single glyphs, as emoji, as a grid of enlarged
+      glyphs on large displays. Needs an emoji font.
 
 endif

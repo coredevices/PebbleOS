@@ -9,6 +9,7 @@
 #include <pebble/applib/app.h>
 #include <pebble/applib/app_malloc.h>
 #include <pebble/applib/app_timer.h>
+#include <pebble/applib/graphics/fonts.h>
 #include <pebble/applib/graphics/graphics.h>
 #include <pebble/apps/core/progress_ui.h>
 #include <pebble/core/event_loop.h>

@@ -4,6 +4,7 @@
 #include <pbl/i18n/i18n.h>
 #include <pbl/util/math.h>
 
+#include <pebble/applib/graphics/fonts.h>
 #include <pebble/applib/graphics/gdraw_command_image.h>
 #include <pebble/applib/graphics/graphics.h>
 #include <pebble/applib/unobstructed_area_service.h>

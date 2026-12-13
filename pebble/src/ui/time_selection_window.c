@@ -3,6 +3,7 @@
 
 #include <stdio.h>
 
+#include <pebble/applib/graphics/fonts.h>
 #include <pebble/applib/ui/text_layer.h>
 #include <pebble/graphics/display.h>
 #include <pebble/services/clock.h>

@@ -11,6 +11,7 @@
 #include <pbl/i18n/i18n.h>
 
 #include <pebble/applib/app_malloc.h>
+#include <pebble/applib/graphics/fonts.h>
 #include <pebble/apps/system/settings/menu.h>
 #include <pebble/core/pebble_tasks.h>
 #include <pebble/graphics/fonts/fonts.h>

@@ -10,6 +10,8 @@
 #include <pbl/i18n/i18n.h>
 #include <pbl/util/math.h> // integer_sqrt — the launcher's chord-inset math
 
+#include <pebble/applib/graphics/fonts.h>
+
 #define SAVED_LOCATIONS_ROW_HEIGHT              44
 #define SAVED_LOCATIONS_TOUCH_AXIS_THRESHOLD_PX 5
 #define SAVED_LOCATIONS_TOUCH_TAP_THRESHOLD_PX  10

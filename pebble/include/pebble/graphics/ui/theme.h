@@ -111,6 +111,48 @@ GColor system_theme_get_fg_color(void);
 //!         apps, GColorBlack for 3rd-party apps (their historical default).
 GColor system_theme_get_highlight_color(void);
 
+//! Fonts of the widgets
+typedef enum UIWidgetFont {
+  //! Default font of text layers
+  UIWidgetFont_TextLayer,
+  //! Title of menu cells drawn with menu_cell_title_draw()
+  UIWidgetFont_MenuCellTitle,
+  //! Header of menu sections drawn with menu_cell_basic_header_draw()
+  UIWidgetFont_MenuCellHeader,
+  //! Label of number windows
+  UIWidgetFont_NumberWindowLabel,
+  //! Value of number windows
+  UIWidgetFont_NumberWindowValue,
+} UIWidgetFont;
+
+//! The font of @p font for the calling process.
+GFont system_theme_get_widget_font(UIWidgetFont font);
+
+//! Images of the widgets
+typedef enum UIWidgetImage {
+  //! Fade over the top of the scrolling text of an action menu item
+  UIWidgetImage_ActionMenuFadeTop,
+  //! Fade over the bottom of the scrolling text of an action menu item
+  UIWidgetImage_ActionMenuFadeBottom,
+} UIWidgetImage;
+
+//! Initializes @p bitmap with @p image; deinitialize it with gbitmap_deinit().
+//! @return Whether the image is available
+bool system_theme_init_widget_image(UIWidgetImage image, GBitmap *bitmap);
+
+//! Icons of the widgets
+typedef enum UIWidgetIcon {
+  //! Up button of number windows
+  UIWidgetIcon_NumberWindowUp,
+  //! Down button of number windows
+  UIWidgetIcon_NumberWindowDown,
+  //! Select button of number windows
+  UIWidgetIcon_NumberWindowSelect,
+} UIWidgetIcon;
+
+//! The bitmap of @p icon.
+const GBitmap *system_theme_get_widget_icon(UIWidgetIcon icon);
+
 //! The sizes of menu cells at @p size.
 const SystemThemeMenuCellStyle *system_theme_get_menu_cell_style(PreferredContentSize size);
 

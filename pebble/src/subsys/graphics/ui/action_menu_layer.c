@@ -24,7 +24,6 @@
 #include <pebble/graphics/ui/menu_layer.h>
 #include <pebble/graphics/ui/menu_layer_private.h>
 #include <pebble/graphics/ui/theme.h>
-#include <resource/resource_ids.auto.h>
 
 #define INDICATOR          "»"
 #define GLYPH_SCRATCH_SIZE 32
@@ -38,15 +37,13 @@
 #define GLYPH_PAGE_SETTLE_MAX_MS 160
 
 // The enlarged glyph grid needs a color framebuffer and a large display.
-#if defined(CONFIG_SYSTEM_RESOURCES_PACK) && CONFIG_GRAPHICS_DRAW_FORMAT_8BIT && \
-    CONFIG_GRAPHICS_DISPLAY_WIDTH >= 200
+#if CONFIG_GRAPHICS_UI_ACTION_MENU_GLYPH_GRID && CONFIG_GRAPHICS_DISPLAY_WIDTH >= 200
 #define GLYPH_GRID_SUPPORTED 1
 #else
 #define GLYPH_GRID_SUPPORTED 0
 #endif
 
-#if !CONFIG_GRAPHICS_DISPLAY_ROUND || \
-    (defined(CONFIG_SYSTEM_RESOURCES_PACK) && CONFIG_GRAPHICS_DRAW_FORMAT_8BIT)
+#if !CONFIG_GRAPHICS_DISPLAY_ROUND || CONFIG_GRAPHICS_UI_ACTION_MENU_FADES
 static const int VERTICAL_PADDING = GRAPHICS_IF_COLOR_ELSE(2, 4);
 #endif
 #if CONFIG_GRAPHICS_DRAW_FORMAT_1BIT
@@ -668,7 +665,7 @@ static void prv_cell_item_draw(GContext *ctx, const Layer *cell_layer, ActionMen
   // layer box.
   if (selected) {
     prv_animate_cell(aml, &label_text_frame, &draw_top_shading, &draw_bottom_shading);
-#if defined(CONFIG_SYSTEM_RESOURCES_PACK) && CONFIG_GRAPHICS_DRAW_FORMAT_8BIT
+#if CONFIG_GRAPHICS_UI_ACTION_MENU_FADES
     // Replace the clip box with a clip box that will render the item in the right place with the
     // right size, without menu layer's selection clipping. Menu layer will responsible for cleaning
     // up the changes made to this clip box.
@@ -693,7 +690,7 @@ static void prv_cell_item_draw(GContext *ctx, const Layer *cell_layer, ActionMen
   GRAPHICS_IF_RECT_ELSE(prv_cell_item_content_draw_rect, prv_cell_item_content_draw_round)(
       ctx, cell_layer, aml, item, selected, &label_text_frame);
 
-#if defined(CONFIG_SYSTEM_RESOURCES_PACK) && CONFIG_GRAPHICS_DRAW_FORMAT_8BIT
+#if CONFIG_GRAPHICS_UI_ACTION_MENU_FADES
   const int16_t fade_height = 10;
   graphics_context_set_compositing_mode(ctx, GCompOpTint);
   graphics_context_set_tint_color(ctx, action_menu_theme__highlight_background_color());
@@ -1177,8 +1174,9 @@ static void prv_update_proc(Layer *layer, GContext *ctx) {
 static void prv_update_aml_cache(ActionMenuLayer *aml, int selected_index) {
   prv_unschedule_item_animation(aml);
 #if GLYPH_GRID_SUPPORTED
-  aml->layout_cache.font = prv_is_glyph_grid(aml) ? fonts_get_system_font(FONT_KEY_GOTHIC_28_EMOJI)
-                                                  : prv_get_item_font(aml);
+  aml->layout_cache.font =
+      prv_is_glyph_grid(aml) ? (fonts_get_system_emoji_font_for_size(28) ?: prv_get_item_font(aml))
+                             : prv_get_item_font(aml);
 #endif
 
   if (aml->layout_cache.item_heights != nullptr) {
@@ -1266,11 +1264,10 @@ void action_menu_layer_init(ActionMenuLayer *aml, const GRect *frame) {
   aml->menu_layer.touch_nav_node.layer = &aml->layer;
 #endif
 
-#ifdef CONFIG_SYSTEM_RESOURCES_PACK
-  gbitmap_init_with_resource_system(&aml->item_animation.fade_top, SYSTEM_APP,
-                                    RESOURCE_ID_ACTION_MENU_FADE_TOP);
-  gbitmap_init_with_resource_system(&aml->item_animation.fade_bottom, SYSTEM_APP,
-                                    RESOURCE_ID_ACTION_MENU_FADE_BOTTOM);
+#if CONFIG_GRAPHICS_UI_ACTION_MENU_FADES
+  system_theme_init_widget_image(UIWidgetImage_ActionMenuFadeTop, &aml->item_animation.fade_top);
+  system_theme_init_widget_image(UIWidgetImage_ActionMenuFadeBottom,
+                                 &aml->item_animation.fade_bottom);
 #endif
 
   layer_add_child(&aml->layer, menu_layer_get_layer(&aml->menu_layer));
@@ -1285,7 +1282,7 @@ void action_menu_layer_deinit(ActionMenuLayer *aml) {
 
   prv_unschedule_item_animation(aml);
 
-#ifdef CONFIG_SYSTEM_RESOURCES_PACK
+#if CONFIG_GRAPHICS_UI_ACTION_MENU_FADES
   gbitmap_deinit(&aml->item_animation.fade_top);
   gbitmap_deinit(&aml->item_animation.fade_bottom);
 #endif

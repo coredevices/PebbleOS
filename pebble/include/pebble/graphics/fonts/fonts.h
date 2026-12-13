@@ -4,11 +4,6 @@
 #pragma once
 
 #include <pebble/graphics/fonts/private.h>
-#include <pebble/resource/resource.h>
-
-#if !defined(SDK)
-#include <font_resource_keys.auto.h>
-#endif
 
 //! @addtogroup Graphics
 //! @{
@@ -43,26 +38,19 @@ GFont fonts_get_system_font(const char *font_key);
 //! @return NULL if no such font could be loaded.
 GFont fonts_get_system_emoji_font_for_size(unsigned int font_size);
 
-//! Loads a custom font.
-//! @param handle The resource handle of the font to load. See resource_ids.auto.h
-//! for a list of resource IDs, and use @c resource_get_handle() to obtain the resource handle.
-//! @return An opaque pointer to the loaded font, or a pointer to the default
-//! (fallback) font if the specified font cannot be loaded.
-//! @see Read the <a href="http://developer.getpebble.com/guides/pebble-apps/resources/">App
-//! Resources</a> guide on how to embed a font into your app.
-//! @note this may load a font from the flash peripheral into RAM.
-GFont fonts_load_custom_font(ResHandle handle);
+//! @internal
+//! Loads @p font again after the resource it lives in changed.
+void fonts_reload_font(GFont font);
 
 //! @internal
-//! firmware-only access version of fonts_load_custom_font
-GFont fonts_load_custom_font_system(ResAppNum app_num, uint32_t resource_id);
+//! Fills @p font with the font extending system font @p base_resource_id in @p slot, less than
+//! CONFIG_GRAPHICS_TEXT_EXTRA_FONTS.
+//! @return Whether there is one
+bool fonts_get_extra_font(uint32_t base_resource_id, uint8_t slot, GFont font);
 
-//! Unloads the specified custom font and frees the memory that is occupied by
-//! it.
-//! @note When an application exits, the system automatically unloads all fonts
-//! that have been loaded.
-//! @param font The font to unload.
-void fonts_unload_custom_font(GFont font);
+//! @internal
+//! Changes whenever the fonts extending system fonts change.
+uint32_t fonts_get_extra_fonts_generation(void);
 
 //! @internal
 uint8_t fonts_get_font_height(GFont font);

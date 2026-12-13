@@ -13,6 +13,7 @@
 #include <applib/applib_malloc.auto.h>
 #include <pebble/applib/app_timer.h>
 #include <pebble/applib/event_service_client.h>
+#include <pebble/applib/graphics/fonts.h>
 #include <pebble/applib/ui/vibes.h>
 #include <pebble/applib/voice/loading_layer.h>
 #include <pebble/applib/voice/transcription_dialog.h>

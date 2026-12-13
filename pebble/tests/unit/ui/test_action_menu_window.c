@@ -12,6 +12,7 @@
 #include <apps/system/settings/content_size.h>
 #include <pbl_test.h>
 #include <pebble/applib/graphics/context.h>
+#include <pebble/applib/graphics/fonts.h>
 #include <pebble/applib/graphics/framebuffer.h>
 #include <pebble/applib/graphics/graphics.h>
 #include <pebble/applib/ui/action_menu_window.h>

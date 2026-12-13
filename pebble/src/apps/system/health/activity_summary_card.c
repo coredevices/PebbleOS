@@ -12,6 +12,7 @@
 #include <pbl/util/size.h>
 #include <pbl/util/units.h>
 
+#include <pebble/applib/graphics/fonts.h>
 #include <pebble/applib/pbl_std/pbl_std.h>
 #include <pebble/applib/platform.h>
 #include <pebble/services/clock.h>

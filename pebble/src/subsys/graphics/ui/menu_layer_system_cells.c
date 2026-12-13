@@ -628,7 +628,7 @@ void menu_cell_title_draw(GContext *ctx, const Layer *cell_layer, const char *ti
       // 2.x compiled apps - no need to restore original since original 2.x did not do any restore
       graphics_context_set_text_color(ctx, GColorBlack);
     }
-    GFont font = fonts_get_system_font(FONT_KEY_GOTHIC_28);
+    GFont font = system_theme_get_widget_font(UIWidgetFont_MenuCellTitle);
     GRect box = cell_layer->bounds;
     box.origin.x = 3;
     box.origin.y -= 4;
@@ -649,7 +649,7 @@ void menu_cell_basic_header_draw(GContext *ctx, const Layer *cell_layer, const c
       // 2.x compiled apps - no need to restore original since original 2.x did not do any restore
       graphics_context_set_text_color(ctx, GColorBlack);
     }
-    GFont font = fonts_get_system_font(FONT_KEY_GOTHIC_14_BOLD);
+    GFont font = system_theme_get_widget_font(UIWidgetFont_MenuCellHeader);
     GRect box = cell_layer->bounds;
     // Pixel nudging...
     box.origin.x += 2;

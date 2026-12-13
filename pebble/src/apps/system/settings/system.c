@@ -22,6 +22,7 @@
 #include <pbl/util/time.h>
 
 #include <pebble/applib/app_malloc.h>
+#include <pebble/applib/graphics/fonts.h>
 #include <pebble/applib/ui/status_bar_layer.h>
 #include <pebble/apps/system/settings/menu.h>
 #include <pebble/apps/system/settings/option_menu.h>

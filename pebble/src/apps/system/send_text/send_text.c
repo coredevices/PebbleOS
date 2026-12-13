@@ -12,6 +12,7 @@
 #include <pebble/applib/app.h>
 #include <pebble/applib/app_exit_reason.h>
 #include <pebble/applib/app_malloc.h>
+#include <pebble/applib/graphics/fonts.h>
 #include <pebble/applib/ui/status_bar_layer.h>
 #include <pebble/apps/system/send_text/prefs.h>
 #include <pebble/apps/system/timeline/peek_layer.h>

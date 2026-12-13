@@ -40,15 +40,6 @@ void text_layer_update_proc(Layer *layer, GContext *ctx) {
   }
 }
 
-static const char *const s_text_layer_default_fonts[NumPreferredContentSizes] = {
-  //! @note this is the same as Medium until Small is designed
-  [PreferredContentSizeSmall] = FONT_KEY_GOTHIC_14_BOLD,
-  [PreferredContentSizeMedium] = FONT_KEY_GOTHIC_14_BOLD,
-  [PreferredContentSizeLarge] = FONT_KEY_GOTHIC_18_BOLD,
-  //! @note this is the same as Large until ExtraLarge is designed
-  [PreferredContentSizeExtraLarge] = FONT_KEY_GOTHIC_18_BOLD,
-};
-
 void text_layer_init_with_parameters(TextLayer *text_layer, const GRect *frame, const char *text,
                                      GFont font, GColor text_color, GColor back_color,
                                      GTextAlignment text_align, GTextOverflowMode overflow_mode) {
@@ -65,9 +56,7 @@ void text_layer_init_with_parameters(TextLayer *text_layer, const GRect *frame, 
   text_layer->text_alignment = text_align;
   // Default font
   if (font == nullptr) {
-    const PreferredContentSize runtime_platform_default_size =
-        system_theme_get_default_content_size_for_runtime_platform();
-    font = fonts_get_system_font(s_text_layer_default_fonts[runtime_platform_default_size]);
+    font = system_theme_get_widget_font(UIWidgetFont_TextLayer);
   }
   text_layer->font = font;
   text_layer->text = text;

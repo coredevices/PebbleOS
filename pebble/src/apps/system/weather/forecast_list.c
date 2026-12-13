@@ -16,6 +16,7 @@
 
 #include <applib/applib_malloc.auto.h>
 #include <pebble/applib/app_timer.h>
+#include <pebble/applib/graphics/fonts.h>
 #include <pebble/applib/graphics/gdraw_command.h>
 #include <pebble/applib/graphics/gdraw_command_image.h>
 #include <pebble/applib/ui/status_bar_layer.h>

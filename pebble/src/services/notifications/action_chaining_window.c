@@ -3,6 +3,7 @@
 
 #include <pbl/kernel/malloc.h>
 
+#include <pebble/applib/graphics/fonts.h>
 #include <pebble/applib/ui/status_bar_layer.h>
 #include <pebble/services/notifications/action_chaining_window.h>
 #include <pebble/ui/ui.h>

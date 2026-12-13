@@ -4,6 +4,7 @@
 //! The system UI's style sheet: every value that changes with the user's preferred content size.
 //! This file holds data only, so tests can link the real values without the rest of the theme.
 
+#include <pebble/applib/graphics/fonts.h>
 #include <pebble/applib/graphics/gtypes.h>
 #include <pebble/applib/platform.h>
 #include <pebble/graphics/fonts/fonts.h>

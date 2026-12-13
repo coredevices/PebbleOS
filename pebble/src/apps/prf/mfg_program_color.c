@@ -11,6 +11,7 @@
 #include <pebble/applib/app_malloc.h>
 #include <pebble/applib/app_timer.h>
 #include <pebble/applib/app_watch_info.h>
+#include <pebble/applib/graphics/fonts.h>
 #include <pebble/applib/graphics/graphics.h>
 #include <pebble/graphics/ui/path_layer.h>
 #include <pebble/graphics/ui/text_layer.h>

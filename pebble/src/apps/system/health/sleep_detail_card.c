@@ -12,6 +12,7 @@
 #include <pbl/util/units.h>
 
 #include <pebble/applib/app_malloc.h>
+#include <pebble/applib/graphics/fonts.h>
 #include <pebble/applib/pbl_std/pbl_std.h>
 #include <pebble/services/activity/health_util.h>
 #include <pebble/services/clock.h>

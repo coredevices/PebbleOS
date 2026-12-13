@@ -6,6 +6,7 @@
 
 #include <pebble/applib/app.h>
 #include <pebble/applib/app_malloc.h>
+#include <pebble/applib/graphics/fonts.h>
 #include <pebble/apps/sdk/app.h>
 #include <pebble/apps/system/launcher/launcher.h>
 #include <pebble/apps/system/timeline/timeline.h>

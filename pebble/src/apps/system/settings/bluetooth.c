@@ -20,6 +20,7 @@
 #include <pebble/applib/app_focus_service.h>
 #include <pebble/applib/app_malloc.h>
 #include <pebble/applib/event_service_client.h>
+#include <pebble/applib/graphics/fonts.h>
 #include <pebble/applib/graphics/graphics.h>
 #include <pebble/applib/graphics/gtypes.h>
 #include <pebble/applib/ui/status_bar_layer.h>

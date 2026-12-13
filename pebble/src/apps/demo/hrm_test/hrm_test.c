@@ -14,6 +14,7 @@
 #include <pebble/applib/app.h>
 #include <pebble/applib/app_malloc.h>
 #include <pebble/applib/app_timer.h>
+#include <pebble/applib/graphics/fonts.h>
 #include <pebble/applib/persist.h>
 #include <pebble/applib/ui/vibes.h>
 #include <pebble/apps/system_app_ids.h>

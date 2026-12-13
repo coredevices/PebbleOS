@@ -9,6 +9,7 @@
 
 #include <pebble/applib/app_malloc.h>
 #include <pebble/applib/app_timer.h>
+#include <pebble/applib/graphics/fonts.h>
 #include <pebble/applib/ui/action_bar_layer.h>
 #include <pebble/apps/system/timeline/peek_layer.h>
 #include <pebble/graphics/fonts/fonts.h>

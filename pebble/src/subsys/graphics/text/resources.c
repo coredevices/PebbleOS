@@ -13,11 +13,9 @@
 
 #include <pebble/graphics/fonts/fonts.h>
 #include <pebble/graphics/fonts/private.h>
+#include <pebble/graphics/resource.h>
 #include <pebble/graphics/text/resources.h>
 #include <pebble/graphics/text/text.h>
-#include <pebble/resource/system_resource.h>
-#include <pebble/syscall/syscall.h>
-#include <resource/resource_ids.auto.h>
 
 PBL_PROFILER_NODE_DEFINE(text_render_flash);
 PBL_PROFILER_NODE_DEFINE(text_render_compress);
@@ -101,8 +99,8 @@ static int prv_load_offset_table(Codepoint codepoint, FontCache *font_cache,
                 hash_entry_offset);
 
     PBL_PROFILER_NODE_START(text_render_flash);
-    sys_resource_load_range(font_res->app_num, font_res->resource_id, hash_entry_offset,
-                            (uint8_t *)&table_entry, sizeof(FontHashTableEntry));
+    graphics_resource_read(font_res->app_num, font_res->resource_id, hash_entry_offset,
+                           (uint8_t *)&table_entry, sizeof(FontHashTableEntry));
     PBL_PROFILER_NODE_STOP(text_render_flash);
 
     offset = s_font_md_size[version] + (sizeof(FontHashTableEntry) * font_res->md.hash_table_size) +
@@ -118,8 +116,8 @@ static int prv_load_offset_table(Codepoint codepoint, FontCache *font_cache,
 
   PBL_LOG_DBG("HT read: offset: %zx, bytes: %zu", offset, num_bytes);
   PBL_PROFILER_NODE_START(text_render_flash);
-  sys_resource_load_range(font_res->app_num, font_res->resource_id, offset,
-                          (uint8_t *)font_cache->offsets_buffer_4_4, num_bytes);
+  graphics_resource_read(font_res->app_num, font_res->resource_id, offset,
+                         (uint8_t *)font_cache->offsets_buffer_4_4, num_bytes);
   PBL_PROFILER_NODE_STOP(text_render_flash);
   font_cache->offset_table_id = table_id;
   font_cache->offset_table_size = num_entries;
@@ -147,7 +145,7 @@ static uint32_t prv_get_cache_key(const FontResource *font_res, Codepoint codepo
   // resource_id:14
   // codepoint:17
 
-  const bool is_app = (font_res->app_num != 0);
+  const bool is_app = (font_res->app_num != graphics_resource_get_system_store());
 
   return (is_app ? 1u << 31 : 0) | ((font_res->resource_id << 17) | (codepoint & 0x0001FFFF));
 }
@@ -346,8 +344,8 @@ static bool prv_load_glyph_bitmap(Codepoint codepoint, const FontResource *font_
       target = (uint8_t *)g->data;
     }
     PBL_PROFILER_NODE_START(text_render_flash);
-    size_t num_bytes_loaded = sys_resource_load_range(font_res->app_num, font_res->resource_id,
-                                                      bitmap_addr, target, glyph_size_bytes);
+    size_t num_bytes_loaded = graphics_resource_read(font_res->app_num, font_res->resource_id,
+                                                     bitmap_addr, target, glyph_size_bytes);
     PBL_PROFILER_NODE_STOP(text_render_flash);
     if (glyph_size_bytes && !num_bytes_loaded) {
       PBL_LOG_WRN("Failed to load glyph bitmap from resources; cp: %" PRIx32 ", addr: %" PRIx32,
@@ -436,8 +434,8 @@ static PBL_ALWAYS_INLINE const GlyphData *prv_get_glyph_metadata_from_spi(
                 sizeof(header));
     PBL_PROFILER_NODE_START(text_render_flash);
     num_bytes_loaded =
-        sys_resource_load_range(font_res->app_num, font_res->resource_id, data->resource_offset,
-                                (uint8_t *)&header, sizeof(header));
+        graphics_resource_read(font_res->app_num, font_res->resource_id, data->resource_offset,
+                               (uint8_t *)&header, sizeof(header));
     PBL_PROFILER_NODE_STOP(text_render_flash);
 
     // convert to a GlyphHeaderData struct
@@ -448,8 +446,8 @@ static PBL_ALWAYS_INLINE const GlyphData *prv_get_glyph_metadata_from_spi(
                 data->resource_offset, sizeof(GlyphHeaderData));
     PBL_PROFILER_NODE_START(text_render_flash);
     num_bytes_loaded =
-        sys_resource_load_range(font_res->app_num, font_res->resource_id, data->resource_offset,
-                                (uint8_t *)&g->header, sizeof(GlyphHeaderData));
+        graphics_resource_read(font_res->app_num, font_res->resource_id, data->resource_offset,
+                               (uint8_t *)&g->header, sizeof(GlyphHeaderData));
     PBL_PROFILER_NODE_STOP(text_render_flash);
   }
 
@@ -492,20 +490,19 @@ static void prv_check_font_cache(FontCache *font_cache, const FontResource *font
   }
 }
 
-static bool prv_load_font_res(ResAppNum app_num, uint32_t resource_id, FontResource *font_res,
+static bool prv_load_font_res(uint32_t app_num, uint32_t resource_id, FontResource *font_res,
                               bool is_extended) {
   font_res->resource_id = resource_id;
   font_res->app_num = app_num;
 
-  if (resource_id != RESOURCE_ID_FONT_FALLBACK_INTERNAL &&
-      !sys_resource_is_valid(app_num, resource_id)) {
+  if (!graphics_resource_is_valid(app_num, resource_id)) {
     if (!is_extended) {
       PBL_LOG_WRN("Invalid text resource id %" PRId32, resource_id);
     }
     return false;
   }
 
-  if (app_num == SYSTEM_APP && !sys_resource_get_and_cache(app_num, resource_id)) {
+  if (!graphics_resource_prepare(app_num, resource_id)) {
     return false;
   }
 
@@ -514,7 +511,7 @@ static bool prv_load_font_res(ResAppNum app_num, uint32_t resource_id, FontResou
   FontMetaDataV3 header;
   PBL_PROFILER_NODE_START(text_render_flash);
   uint32_t bytes_read =
-      sys_resource_load_range(app_num, resource_id, 0, (uint8_t *)&header, sizeof(FontMetaDataV3));
+      graphics_resource_read(app_num, resource_id, 0, (uint8_t *)&header, sizeof(FontMetaDataV3));
   PBL_PROFILER_NODE_STOP(text_render_flash);
   if (bytes_read != sizeof(FontMetaDataV3)) {
     PBL_LOG_ERR("Tried to load resource too small to have metadata for res %" PRId32, resource_id);
@@ -586,7 +583,8 @@ static const FontResource *prv_font_res_for_codepoint(Codepoint codepoint,
       !codepoint_is_special(codepoint) && font_info->extended) {
     // Latin & emoji codepoints are in base, others are in extension
     font_res = &font_info->extension;
-  } else if (codepoint_is_emoji(codepoint) && font_info->base.app_num == SYSTEM_APP) {
+  } else if (codepoint_is_emoji(codepoint) &&
+             font_info->base.app_num == graphics_resource_get_system_store()) {
     // Size against the base: that is the baseline emoji glyphs get aligned to when drawn
     FontInfo *emoji_font = fonts_get_system_emoji_font_for_size(font_info->base.md.max_height);
     if (emoji_font) {
@@ -603,7 +601,7 @@ static const FontResource *prv_font_res_for_codepoint(Codepoint codepoint,
 
 ///////////////////////////
 // Public API
-bool text_resources_init_font(ResAppNum app_num, uint32_t font_resource, uint32_t extended_resource,
+bool text_resources_init_font(uint32_t app_num, uint32_t font_resource, uint32_t extended_resource,
                               FontInfo *font_info) {
   // load the base of the font or bail
   if (!font_resource ||
@@ -616,7 +614,7 @@ bool text_resources_init_font(ResAppNum app_num, uint32_t font_resource, uint32_
   if (extended_resource) {
     // System fonts are invalidated when a pack file changes; 3rd party apps would need their own
     // resource watch, unwatched when they unload.
-    PBL_ASSERTN(app_num == SYSTEM_APP);
+    PBL_ASSERTN(app_num == graphics_resource_get_system_store());
     font_info->extended = prv_load_font_res(app_num, extended_resource, &font_info->extension,
                                             true /* is_extended */);
   }
@@ -701,7 +699,7 @@ static FontInfo *prv_get_language_font(FontCache *font_cache, uint32_t base_reso
     if (font_cache->cached_font == &font->base || font_cache->cached_font == &font->extension) {
       font_cache->cached_font = NULL;
     }
-    if (!sys_font_get_language_font(base_resource_id, slot, font)) {
+    if (!fonts_get_extra_font(base_resource_id, slot, font)) {
       font->loaded = false;
     }
   }
@@ -757,8 +755,8 @@ static PBL_ALWAYS_INLINE const GlyphData *prv_find_glyph(FontCache *font_cache, 
     return data;
   }
 
-  if (font_info->base.app_num == SYSTEM_APP) {
-    for (uint8_t slot = 0; slot < LANGUAGE_PACK_COUNT; ++slot) {
+  if (font_info->base.app_num == graphics_resource_get_system_store()) {
+    for (uint8_t slot = 0; slot < CONFIG_GRAPHICS_TEXT_EXTRA_FONTS; ++slot) {
       FontInfo *extra = prv_get_language_font(font_cache, font_info->base.resource_id, slot);
       if (!extra) {
         continue;
@@ -780,10 +778,10 @@ static PBL_ALWAYS_INLINE const GlyphData *prv_find_glyph(FontCache *font_cache, 
   //     keeping text_resources independent of the fonts.c config layer. prv_get_glyph_in_font does
   //     not recurse into the fallback, so at most one extra font is consulted with no loop. Skip
   //     when the primary already is the fallback font.
-  FontInfo *fallback = sys_font_get_system_font(nullptr);
+  FontInfo *fallback = fonts_get_fallback_font();
   if (fallback != nullptr && fallback != font_info) {
     if (!fallback->loaded) {
-      sys_font_reload_font(fallback);
+      fonts_reload_font(fallback);
     }
     data = prv_get_glyph_in_font(font_cache, codepoint, fallback, need_bitmap, &owner, &font_res);
     if (data) {
@@ -803,13 +801,12 @@ static const GlyphData *prv_get_glyph(FontCache *font_cache, Codepoint codepoint
     *location_out = (GlyphLocation){};
   }
 
-  if (font_cache->language_generation !=
-      atomic_load_explicit(&g_font_language_generation, memory_order_acquire)) {
+  if (font_cache->language_generation != fonts_get_extra_fonts_generation()) {
     text_resources_reset_cache(font_cache);
   }
 
   if (!font_info->loaded) {
-    sys_font_reload_font(font_info);
+    fonts_reload_font(font_info);
   }
 
   // (c) Missing styled Latin letter or digit: draw its plain form, which is still readable.
@@ -890,6 +887,5 @@ void text_resources_reset_cache(FontCache *font_cache) {
   font_cache->offset_table_id = -1;
   font_cache->cached_font = NULL;
   font_cache->language_fetched = 0;
-  font_cache->language_generation =
-      atomic_load_explicit(&g_font_language_generation, memory_order_acquire);
+  font_cache->language_generation = fonts_get_extra_fonts_generation();
 }
