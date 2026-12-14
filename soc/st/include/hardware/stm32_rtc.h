@@ -50,6 +50,9 @@
  * by 24 */
 #define RTC_ALRMAR_DU_MASK PBL_GENMASK(27, 24)
 #define RTC_ALRMAR_DT_MASK PBL_GENMASK(29, 28)
+#define RTC_ALRMAR_MSK2    PBL_BIT(15)
+#define RTC_ALRMAR_MSK3    PBL_BIT(23)
+#define RTC_ALRMAR_MSK4    PBL_BIT(31)
 
 /* The sub-second fields, of alarms A and B */
 #define RTC_ALRMSSR_SS_MASK     PBL_GENMASK(14, 0)

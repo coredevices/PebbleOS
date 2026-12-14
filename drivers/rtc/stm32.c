@@ -137,6 +137,20 @@ static void prv_clear_flags(const struct pbl_rtc_stm32 *rtc, uint32_t flags) {
  * out of the clock source. Alarm A, matching the sub-seconds too, raises the clock events.
  */
 
+// Seconds since the epoch of a time and date register, working the date out once a minute
+static time_t prv_secs(struct pbl_rtc_stm32_state *st, uint32_t tr, uint32_t dr) {
+  uint32_t min_tr = tr & ~(RTC_TR_ST_MASK | RTC_TR_SU_MASK);
+
+  if (min_tr != st->min_tr || dr != st->min_dr || st->min_secs == 0) {
+    st->min_secs = prv_tr_dr_secs(min_tr, dr);
+    st->min_tr = min_tr;
+    st->min_dr = dr;
+  }
+
+  return st->min_secs +
+         prv_bcd(PBL_FIELD_GET(RTC_TR_ST_MASK, tr), PBL_FIELD_GET(RTC_TR_SU_MASK, tr));
+}
+
 // The calendar, to the sub-second: the sub-seconds again until they did not change while the
 // time and date were read
 static void prv_read(const struct pbl_rtc_stm32 *rtc, time_t *secs, uint32_t *frac) {
@@ -151,7 +165,7 @@ static void prv_read(const struct pbl_rtc_stm32 *rtc, time_t *secs, uint32_t *fr
   } while (ssr != prv_getreg(rtc, STM32_RTC_SSR_OFFSET) ||
            tr != prv_getreg(rtc, STM32_RTC_TR_OFFSET));
 
-  *secs = prv_tr_dr_secs(tr, dr);
+  *secs = prv_secs(rtc->state, tr, dr);
   *frac = rtc->state->prediv_s - PBL_FIELD_GET(RTC_SSR_SS_MASK, ssr);
 }
 
@@ -168,28 +182,31 @@ static uint32_t prv_count(const struct pbl_rtc_stm32 *rtc) {
   return prv_count_raw(rtc) + rtc->state->cs_offset;
 }
 
-// Alarm A on the date, time and sub-seconds delta ticks on. The alarm misses a match in the tick
-// it is enabled in, so an event that close is raised by software, early at most by a tick.
+// Alarm A on the seconds and sub-seconds delta ticks on, less than a minute. The alarm misses a
+// match in the tick it is enabled in, so an event that close is raised by software, early at most
+// by a tick.
 static void prv_timer_arm(const struct pbl_rtc_stm32 *rtc, uint32_t delta) {
   struct pbl_rtc_stm32_state *st = rtc->state;
   uint32_t hz = st->prediv_s + 1U;
-  struct pbl_tm tm;
   uint32_t frac;
+  uint32_t sec;
   time_t secs;
 
   st->ev_start = prv_count(rtc);
   st->ev_delta = delta;
   prv_read(rtc, &secs, &frac);
   frac += delta;
-  secs += (time_t)(frac / hz);
+  sec = (uint32_t)((secs + (time_t)(frac / hz)) % 60);
   frac %= hz;
-  pbl_gmtime_r(&secs, &tm);
 
   prv_unlock(rtc);
   pbl_modifyl(RTC_CR_ALRAE | RTC_CR_ALRAIE, 0U, rtc->base + STM32_RTC_CR_OFFSET);
   (void)PBL_POLL_BUSY_US((prv_getreg(rtc, STM32_RTC_ISR_OFFSET) & RTC_ISR_ALRAWF) != 0U, 1U,
                          INIT_TIMEOUT_US);
-  prv_putreg(rtc, STM32_RTC_ALRMAR_OFFSET, prv_alarm_fields(&tm));
+  prv_putreg(rtc, STM32_RTC_ALRMAR_OFFSET,
+             RTC_ALRMAR_MSK4 | RTC_ALRMAR_MSK3 | RTC_ALRMAR_MSK2 |
+                 PBL_FIELD_PREP(RTC_TR_ST_MASK, sec / 10U) |
+                 PBL_FIELD_PREP(RTC_TR_SU_MASK, sec % 10U));
   prv_putreg(rtc, STM32_RTC_ALRMASSR_OFFSET,
              PBL_FIELD_PREP(RTC_ALRMSSR_MASKSS_MASK, RTC_ALRMSSR_MASKSS_ALL) |
                  PBL_FIELD_PREP(RTC_ALRMSSR_SS_MASK, st->prediv_s - frac));
