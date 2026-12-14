@@ -11,6 +11,7 @@
 
 #ifdef CONFIG_RAM
 #include <pbl/drivers/ram.h>
+#include <pbl/kernel/fatal.h>
 #endif
 
 #include <pbl/devicetree/idle_states.h>
@@ -94,9 +95,15 @@ static void prv_enter_stop(void) {
   uint32_t sw = PBL_FIELD_GET(RCC_CFGR_SW_MASK, pbl_readl(RCC(CFGR)));
   uint32_t vos = pbl_readl(PWR(D3CR)) & PWR_D3CR_VOS_MASK;
 #endif
+#ifdef CONFIG_RAM
+  int ret;
+#endif
 
 #ifdef CONFIG_RAM
-  pbl_ram_suspend(EXTRAM);
+  if (pbl_ram_suspend(EXTRAM) != 0) {
+    pbl_cpu_idle();
+    return;
+  }
 #endif
 
   // A domain goes to Standby only when every core asks for it: the Cortex-M7 asks for Stop, but
@@ -122,7 +129,10 @@ static void prv_enter_stop(void) {
 #endif
 
 #ifdef CONFIG_RAM
-  pbl_ram_resume(EXTRAM);
+  ret = pbl_ram_resume(EXTRAM);
+  if (ret != 0) {
+    pbl_panic("external RAM lost in Stop (%d)", ret);
+  }
 #endif
 }
 

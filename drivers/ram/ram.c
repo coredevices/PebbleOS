@@ -68,11 +68,12 @@ void pbl_ram_put(const struct pbl_ram *ram) {
 
 // The idle thread runs these with interrupts disabled and every other thread blocked. If one is
 // blocked while powering the memory on, it is left as it is.
-void pbl_ram_suspend(const struct pbl_ram *ram) {
+int pbl_ram_suspend(const struct pbl_ram *ram) {
   struct pbl_ram_state *st = ram->state;
+  int ret;
 
   if (!st->on || st->busy) {
-    return;
+    return 0;
   }
 
 #ifdef CONFIG_CPU_HAS_DCACHE
@@ -82,29 +83,41 @@ void pbl_ram_suspend(const struct pbl_ram *ram) {
 
   if (st->users == 0U) {
     if (ram->ops->power_off != nullptr) {
-      ram->ops->power_off(ram);
+      ret = ram->ops->power_off(ram);
+      if (ret != 0) {
+        return ret;
+      }
     }
     st->on = false;
-    return;
+    return 0;
   }
 
   if (ram->ops->retain != nullptr) {
-    ram->ops->retain(ram);
+    ret = ram->ops->retain(ram);
+    if (ret != 0) {
+      return ret;
+    }
     st->retained = true;
   }
+
+  return 0;
 }
 
-void pbl_ram_resume(const struct pbl_ram *ram) {
+int pbl_ram_resume(const struct pbl_ram *ram) {
   struct pbl_ram_state *st = ram->state;
 
-  if (st->retained) {
-    ram->ops->resume(ram);
-    st->retained = false;
+  if (!st->retained) {
+    return 0;
   }
+
+  st->retained = false;
+  return ram->ops->resume(ram);
 }
 
-void pbl_ram_quiesce(const struct pbl_ram *ram) {
-  if (ram->state->on && (ram->ops->quiesce != nullptr)) {
-    ram->ops->quiesce(ram);
+int pbl_ram_quiesce(const struct pbl_ram *ram) {
+  if (!ram->state->on || (ram->ops->quiesce == nullptr)) {
+    return 0;
   }
+
+  return ram->ops->quiesce(ram);
 }

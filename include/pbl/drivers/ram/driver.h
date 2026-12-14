@@ -32,21 +32,24 @@ struct pbl_ram_ops {
   int (*power_on)(const struct pbl_ram *ram);
   /**
    * Optional, with @c power_on. Power the memory off, losing its contents. Runs with interrupts
-   * disabled.
+   * disabled. Returns 0 or a negative errno.
    */
-  void (*power_off)(const struct pbl_ram *ram);
+  int (*power_off)(const struct pbl_ram *ram);
   /**
    * Optional. Put the memory in a state that keeps its contents with less power. Runs in deep
-   * sleep entry, with interrupts disabled.
+   * sleep entry, with interrupts disabled. Returns 0 or a negative errno.
    */
-  void (*retain)(const struct pbl_ram *ram);
-  /** With @c retain. Leave that state. Runs in deep sleep exit, with interrupts disabled. */
-  void (*resume)(const struct pbl_ram *ram);
+  int (*retain)(const struct pbl_ram *ram);
+  /**
+   * With @c retain. Leave that state. Runs in deep sleep exit, with interrupts disabled. Returns
+   * 0 or a negative errno.
+   */
+  int (*resume)(const struct pbl_ram *ram);
   /**
    * Optional. Wait until the memory has taken everything written to it. Runs before the CPU
-   * stops its clocks, with interrupts disabled.
+   * stops its clocks, with interrupts disabled. Returns 0 or a negative errno.
    */
-  void (*quiesce)(const struct pbl_ram *ram);
+  int (*quiesce)(const struct pbl_ram *ram);
 };
 
 /** @cond INTERNAL_HIDDEN */

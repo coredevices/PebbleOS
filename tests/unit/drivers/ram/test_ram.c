@@ -14,6 +14,10 @@ static unsigned int s_retain;
 static unsigned int s_resume;
 static unsigned int s_quiesce;
 static int s_on_ret;
+static int s_off_ret;
+static int s_retain_ret;
+static int s_resume_ret;
+static int s_quiesce_ret;
 
 static int prv_init(const struct pbl_ram *ram) {
   ram->state->base = 0x60000000U;
@@ -28,20 +32,28 @@ static int prv_power_on(const struct pbl_ram *ram) {
   return s_on_ret;
 }
 
-static void prv_power_off(const struct pbl_ram *ram) {
-  s_off++;
+static int prv_power_off(const struct pbl_ram *ram) {
+  if (s_off_ret == 0) {
+    s_off++;
+  }
+  return s_off_ret;
 }
 
-static void prv_retain(const struct pbl_ram *ram) {
-  s_retain++;
+static int prv_retain(const struct pbl_ram *ram) {
+  if (s_retain_ret == 0) {
+    s_retain++;
+  }
+  return s_retain_ret;
 }
 
-static void prv_resume(const struct pbl_ram *ram) {
+static int prv_resume(const struct pbl_ram *ram) {
   s_resume++;
+  return s_resume_ret;
 }
 
-static void prv_quiesce(const struct pbl_ram *ram) {
+static int prv_quiesce(const struct pbl_ram *ram) {
   s_quiesce++;
+  return s_quiesce_ret;
 }
 
 static const struct pbl_ram_ops s_ops = {
@@ -57,13 +69,13 @@ PBL_RAM_STATE_DEFINE(s_ram);
 static const struct pbl_ram s_ram = PBL_RAM_INIT(s_ram, "ram", nullptr, &s_ops);
 
 static void prv_deep_sleep(void) {
-  pbl_ram_suspend(&s_ram);
-  pbl_ram_resume(&s_ram);
+  pbl_test_assert_eq(pbl_ram_suspend(&s_ram), 0);
+  pbl_test_assert_eq(pbl_ram_resume(&s_ram), 0);
 }
 
 PBL_TEST_SETUP(ram) {
   s_on = s_off = s_retain = s_resume = s_quiesce = 0U;
-  s_on_ret = 0;
+  s_on_ret = s_off_ret = s_retain_ret = s_resume_ret = s_quiesce_ret = 0;
   s_ram_ram_state.users = 0U;
   s_ram_ram_state.on = false;
   s_ram_ram_state.retained = false;
@@ -142,12 +154,53 @@ PBL_TEST(ram, power_on_failure) {
   pbl_ram_put(&s_ram);
 }
 
+PBL_TEST(ram, power_off_failure_leaves_it_on) {
+  pbl_test_assert_eq(pbl_ram_get(&s_ram), 0);
+  pbl_ram_put(&s_ram);
+
+  s_off_ret = -EIO;
+  pbl_test_assert_eq(pbl_ram_suspend(&s_ram), -EIO);
+
+  s_off_ret = 0;
+  prv_deep_sleep();
+  pbl_test_assert_eq(s_off, 1);
+}
+
+PBL_TEST(ram, retain_failure_leaves_it_on) {
+  pbl_test_assert_eq(pbl_ram_get(&s_ram), 0);
+
+  s_retain_ret = -EIO;
+  pbl_test_assert_eq(pbl_ram_suspend(&s_ram), -EIO);
+  pbl_test_assert_eq(pbl_ram_resume(&s_ram), 0);
+  pbl_test_assert_eq(s_resume, 0);
+
+  s_retain_ret = 0;
+  prv_deep_sleep();
+  pbl_test_assert_eq(s_retain, 1);
+  pbl_test_assert_eq(s_resume, 1);
+
+  pbl_ram_put(&s_ram);
+}
+
+PBL_TEST(ram, resume_failure) {
+  pbl_test_assert_eq(pbl_ram_get(&s_ram), 0);
+
+  s_resume_ret = -EIO;
+  pbl_test_assert_eq(pbl_ram_suspend(&s_ram), 0);
+  pbl_test_assert_eq(pbl_ram_resume(&s_ram), -EIO);
+
+  pbl_ram_put(&s_ram);
+}
+
 PBL_TEST(ram, quiesced_only_while_on) {
-  pbl_ram_quiesce(&s_ram);
+  pbl_test_assert_eq(pbl_ram_quiesce(&s_ram), 0);
   pbl_test_assert_eq(s_quiesce, 0);
 
   pbl_test_assert_eq(pbl_ram_get(&s_ram), 0);
-  pbl_ram_quiesce(&s_ram);
+  pbl_test_assert_eq(pbl_ram_quiesce(&s_ram), 0);
   pbl_test_assert_eq(s_quiesce, 1);
+
+  s_quiesce_ret = -EIO;
+  pbl_test_assert_eq(pbl_ram_quiesce(&s_ram), -EIO);
   pbl_ram_put(&s_ram);
 }
