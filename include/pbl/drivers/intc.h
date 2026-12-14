@@ -79,6 +79,9 @@ struct pbl_irq_spec {
  */
 #define PBL_IRQ_SPEC(_intc, _hwirq, _type) {.intc = (_intc), .hwirq = (_hwirq), .type = (_type)}
 
+/** @brief Initializer for a struct pbl_irq_spec of a line that is not connected. */
+#define PBL_IRQ_SPEC_NONE {.intc = nullptr}
+
 /**
  * @brief Check whether an interrupt line is connected.
  *
