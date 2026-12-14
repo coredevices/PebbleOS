@@ -7,6 +7,10 @@
 #include <stdlib.h>
 #include <string.h>
 
+#ifdef CONFIG_PLATFORM_BLINIX
+#include <pebble/applib/graphics/gbitmap_pbi.h>
+#endif
+
 #include "kb_words.h"
 #include "../send_text/send_text.h"
 #include <pebble/services/send_text_service.h>
@@ -5722,6 +5726,57 @@ static void draw_message_context(GContext *ctx, Message *m, GRect rect) {
                      GTextOverflowModeTrailingEllipsis, GTextAlignmentLeft, NULL);
 }
 
+#ifdef CONFIG_PLATFORM_BLINIX
+// CoreApp serves ARGB2222 PBI. Pack it in place for the one-bit display.
+static bool prv_prepare_mono_photo(uint8_t *data, size_t size) {
+  if (size <= sizeof(BitmapData)) {
+    return false;
+  }
+  BitmapData *bitmap = (BitmapData *)data;
+  const size_t width = bitmap->width;
+  const size_t height = bitmap->height;
+  const size_t stride = bitmap->row_size_bytes;
+  const uint16_t version = GBITMAP_VERSION_1 << 12;
+  const size_t mono_stride = ((width + 31) / 32) * 4;
+  const size_t bytes = size - sizeof(*bitmap);
+  if (!width || !height || width > PBL_DISPLAY_WIDTH || height > IMAGE_TALL_MAX_H ||
+      height > bytes || stride != bytes / height || bytes % height) {
+    return false;
+  }
+  if (bitmap->info_flags == version) {
+    return stride == mono_stride;
+  }
+  if (bitmap->info_flags != (version | (GBitmapFormat8Bit << 1)) ||
+      stride < width || stride < mono_stride) {
+    return false;
+  }
+  static const uint8_t dither[4][4] = {
+    {0, 8, 2, 10}, {12, 4, 14, 6}, {3, 11, 1, 9}, {15, 7, 13, 5},
+  };
+  for (size_t y = 0; y < height; y++) {
+    const uint8_t *src = bitmap->data + y * stride;
+    uint8_t *dst = bitmap->data + y * mono_stride;
+    for (size_t start = 0; start < width; start += 8) {
+      uint8_t bits = 0;
+      for (size_t x = start; x < width && x < start + 8; x++) {
+        const uint8_t pixel = src[x];
+        const unsigned luminance = ((pixel >> 4) & 3) * 3 + ((pixel >> 2) & 3) * 4 +
+                                   (pixel & 3) * 2;
+        if (luminance * 16U > dither[y & 3][x & 3] * 27U + 13U) {
+          bits |= 1U << (x - start);
+        }
+      }
+      dst[start / 8] = bits;
+    }
+    const size_t used = (width + 7) / 8;
+    memset(dst + used, 0, mono_stride - used);
+  }
+  bitmap->row_size_bytes = mono_stride;
+  bitmap->info_flags = version;
+  return true;
+}
+#endif
+
 static void draw_message_image(GContext *ctx, Message *message, GRect image_rect) {
   if (message->image_bitmap) {
     GSize size = gbitmap_get_bounds(message->image_bitmap).size;
@@ -7991,6 +8046,9 @@ static void inbox_received_callback(DictionaryIterator *iter, void *context) {
       return;
     }
     bool transfer_complete = s_image_buffer && s_image_written == s_image_size;
+#ifdef CONFIG_PLATFORM_BLINIX
+    transfer_complete = transfer_complete && prv_prepare_mono_photo(s_image_buffer, s_image_size);
+#endif
     bool retrying_image = false;
     IMAGE_DIAG("PGIMG watch image_done msg=%s complete=%d written=%d/%d heap=%u",
                message_id, transfer_complete ? 1 : 0, s_image_written, s_image_size,
