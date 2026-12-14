@@ -1,7 +1,7 @@
 /* SPDX-FileCopyrightText: 2026 Core Devices LLC */
 /* SPDX-License-Identifier: Apache-2.0 */
 
-#include "stubs_syscall_internal.h"
+#include "stubs_kernel_syscall.h"
 
 #include <stdlib.h>
 #include <string.h>

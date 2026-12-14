@@ -15,10 +15,10 @@
 #include <pebble/shell/prefs.h>
 #include <pebble/syscall/syscall.h>
 #include <resource/resource_ids.auto.h>
+#include <stubs_kernel_syscall.h>
 #include <stubs_logging.h>
 #include <stubs_pbl_malloc.h>
 #include <stubs_process_regions.h>
-#include <stubs_syscall_internal.h>
 #include <support/fixtures/load_test_resources.h>
 
 static ShellLanguage s_language;

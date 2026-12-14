@@ -2,7 +2,7 @@
 /* SPDX-License-Identifier: Apache-2.0 */
 
 #include "fake_pebble_tasks.h"
-#include "stubs_syscall_internal.h"
+#include "stubs_kernel_syscall.h"
 
 #include <fff.h>
 #include <pbl_test.h>
