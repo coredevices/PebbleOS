@@ -99,3 +99,7 @@
 0026-dt-bindings-serial-st-stm32-uart-Add-wakeup-interrupt.patch:
   type: temporary
   status: not-submitted
+0027-dt-bindings-iio-magnetometer-fsl-mag3110-Add-mount-matrix.patch:
+  type: temporary
+  status: submitted
+  link: https://lore.kernel.org/r/20261215122948.81882-2-gerard@teslabs.com

@@ -3,6 +3,7 @@
 
 menu "Magnetometers"
 
+rsource "Kconfig.mag3110"
 rsource "Kconfig.mmc5603nj"
 rsource "Kconfig.sim"
 
