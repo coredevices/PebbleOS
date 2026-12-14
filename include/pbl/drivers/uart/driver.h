@@ -29,6 +29,9 @@ struct pbl_uart_state {
   pbl_uart_rx_callback_t rx_cb;
   void *rx_arg;
   atomic_bool rx_enabled;
+  bool rx_suspended;
+  pbl_uart_wake_callback_t wake_cb;
+  void *wake_arg;
   bool early;
   size_t tx_tail;
   size_t tx_len;
@@ -80,6 +83,16 @@ struct pbl_uart_ops {
   int (*rx_enable)(const struct pbl_uart *uart);
   /** Stop reception. May be called from the port's interrupt. */
   void (*rx_disable)(const struct pbl_uart *uart);
+  /**
+   * Optional. Deassert RTS, stop reception and arm the wake-up on CTS, on which the driver calls
+   * pbl_uart_wake(). Returns 0 or a negative errno.
+   */
+  int (*rx_suspend)(const struct pbl_uart *uart);
+  /**
+   * Disarm the wake-up, receive again and assert RTS. Returns 0 or a negative errno. Needed with
+   * rx_suspend().
+   */
+  int (*rx_resume)(const struct pbl_uart *uart);
 };
 
 /** @brief A serial port. */
@@ -150,6 +163,15 @@ int pbl_uart_dev_init(const struct pbl_device *dev);
  * @return true if reception is still enabled, false if the driver must hold further bytes back.
  */
 bool pbl_uart_receive(const struct pbl_uart *uart, uint8_t c);
+
+/**
+ * @brief Report that the peer of a suspended port asked to send, from the driver's interrupt.
+ *
+ * The driver disarms its wake-up first.
+ *
+ * @param uart Port.
+ */
+void pbl_uart_wake(const struct pbl_uart *uart);
 
 /**
  * @brief Get the bytes to send next.
