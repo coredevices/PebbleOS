@@ -166,6 +166,22 @@ PBL_TEST(prefs_db, dark_mode_schedule) {
   }
 }
 
+PBL_TEST(prefs_db, battery_saver_uses_board_cap) {
+  backlight_set_preset(BacklightPreset_Standard);
+  pbl_test_assert_eq(backlight_get_intensity(), CONFIG_BACKLIGHT_STANDARD_INTENSITY);
+
+  const uint8_t saver = BacklightPreset_BatterySaver;
+  prv_insert_from_phone("lightPreset", &saver, sizeof(saver));
+  fake_sys_work_callbacks_invoke_pending();
+  pbl_test_assert_eq(backlight_get_preset(), BacklightPreset_BatterySaver);
+  pbl_test_assert_eq(backlight_get_intensity(), CONFIG_BACKLIGHT_BATTERY_SAVER_INTENSITY);
+  pbl_test_assert_eq(backlight_get_timeout_ms(), 3000);
+
+  backlight_set_preset(BacklightPreset_Standard);
+  pbl_test_assert_eq(backlight_get_preset(), BacklightPreset_Standard);
+  pbl_test_assert_eq(backlight_get_intensity(), CONFIG_BACKLIGHT_STANDARD_INTENSITY);
+}
+
 PBL_TEST(prefs_db, backlight_preset_from_phone) {
   backlight_set_preset(BacklightPreset_Advanced);
   backlight_set_intensity(10);

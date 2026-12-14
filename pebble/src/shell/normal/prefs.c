@@ -178,7 +178,7 @@ static const BacklightPresetSettings s_backlight_preset_settings[] = {
 #ifdef CONFIG_DYNAMIC_BACKLIGHT
     .dynamic_mode = BacklightDynamicMode_Dim,
 #endif
-    .intensity = BACKLIGHT_INTENSITY_MEDIUM,
+    .intensity = CONFIG_BACKLIGHT_BATTERY_SAVER_INTENSITY,
     .timeout_ms = DEFAULT_BACKLIGHT_TIMEOUT_MS,
     .motion_enabled = true,
     .touch_wake = BacklightTouchWake_DoubleTap,
