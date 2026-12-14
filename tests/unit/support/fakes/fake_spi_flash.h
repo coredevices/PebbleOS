@@ -28,6 +28,14 @@ void fake_spi_flash_cleanup(void);
 //! the atomicity of algorithms which are purported to be so.
 void fake_spi_flash_force_future_failure(int after_n_bytes, jmp_buf *retire_to);
 
+#define FAKE_SPI_FLASH_OP_READ  (1U << 0)
+#define FAKE_SPI_FLASH_OP_WRITE (1U << 1)
+#define FAKE_SPI_FLASH_OP_ERASE (1U << 2)
+
+//! Make the given operations (FAKE_SPI_FLASH_OP_* mask) return err when they touch
+//! [begin, end), leaving the flash contents untouched. A mask of 0 stops the failures.
+void fake_spi_flash_set_failure(uint32_t ops, uint32_t begin, uint32_t end, int err);
+
 void fake_flash_assert_untouched_outside(uint32_t begin, uint32_t end);
 
 uint32_t fake_flash_read_count(void);
