@@ -119,7 +119,7 @@ extern const struct pbl_uart_ops pbl_uart_stm32_ops;
                          PBL_UART_STM32_FIRST_(__VA_OPT__(sym##_rx_buf, ) nullptr), _clk)
 
 /**
- * @brief Define an STM32F4 port, which receives through its interrupt.
+ * @brief Define an STM32F4 port.
  *
  * @param sym Symbol of the port.
  * @param _name Name.
@@ -128,10 +128,15 @@ extern const struct pbl_uart_ops pbl_uart_stm32_ops;
  * @param _clk Kernel clock, from PBL_CLK().
  * @param _baudrate Initial baud rate, in bits per second.
  * @param _pinctrl Default pin control state.
+ * @param ... Receive DMA channel, if any, which also gives the port its receive buffer. Without
+ * one the port receives through its interrupt.
  */
-#define PBL_UART_STM32F4_DEFINE(sym, _name, _base, _irq, _clk, _baudrate, _pinctrl)             \
-  PBL_UART_STM32_DEFINE_(sym, &pbl_uart_stm32_regs_f4, _name, _base, _irq, _baudrate, _pinctrl, \
-                         nullptr, nullptr, _clk)
+#define PBL_UART_STM32F4_DEFINE(sym, _name, _base, _irq, _clk, _baudrate, _pinctrl, ...)          \
+  __VA_OPT__(                                                                                     \
+      static uint8_t sym##_rx_buf[PBL_UART_STM32_RX_BUF_SIZE] PBL_ALIGNED(PBL_DCACHE_LINE_SIZE);) \
+  PBL_UART_STM32_DEFINE_(sym, &pbl_uart_stm32_regs_f4, _name, _base, _irq, _baudrate, _pinctrl,   \
+                         PBL_UART_STM32_FIRST_(__VA_ARGS__ __VA_OPT__(, ) nullptr),               \
+                         PBL_UART_STM32_FIRST_(__VA_OPT__(sym##_rx_buf, ) nullptr), _clk)
 
 /**
  * @brief USART interrupt handler, connected by the port definition.
