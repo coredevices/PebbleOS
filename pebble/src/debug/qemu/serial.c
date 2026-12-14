@@ -39,6 +39,7 @@
 #include <pebble/services/activity/activity.h>
 #include <pebble/services/activity/activity_private.h>
 #include <pebble/services/clock.h>
+#include <pebble/services/ecompass.h>
 #include <pebble/services/hrm/hrm_sim.h>
 #include <pebble/shell/system_theme.h>
 
@@ -139,6 +140,7 @@ static void prv_bluetooth_connection_msg_callback(const uint8_t *data, uint32_t 
   }
 }
 
+#ifdef CONFIG_SENSOR_MAG_SIM
 // -----------------------------------------------------------------------------------------
 // Handle incoming compass packet data (QemuProtocol_Compass)
 static void prv_compass_msg_callback(const uint8_t *data, uint32_t len) {
@@ -150,16 +152,10 @@ static void prv_compass_msg_callback(const uint8_t *data, uint32_t len) {
 
   PBL_LOG_DBG("Got compass msg: magnetic_heading: %" PRId32 ", calib_status:%u",
               pbl_be32_to_cpu(hdr->magnetic_heading), hdr->calib_status);
-  PebbleEvent e = {
-    .type = PEBBLE_COMPASS_DATA_EVENT,
-    .compass_data = {
-      .magnetic_heading = pbl_be32_to_cpu(hdr->magnetic_heading),
-      .calib_status = hdr->calib_status
-    }
-  };
-
-  event_put(&e);
+  ecompass_sim_set_heading((int32_t)pbl_be32_to_cpu(hdr->magnetic_heading),
+                           (CompassStatus)hdr->calib_status);
 }
+#endif
 
 #ifdef CONFIG_CHARGER_SIM
 // -----------------------------------------------------------------------------------------
@@ -309,7 +305,9 @@ static const QemuMessageHandler s_qemu_endpoints[] = {
   {QemuProtocol_Tap, prv_tap_msg_callback},
 #endif
   {QemuProtocol_BluetoothConnection, prv_bluetooth_connection_msg_callback},
+#ifdef CONFIG_SENSOR_MAG_SIM
   {QemuProtocol_Compass, prv_compass_msg_callback},
+#endif
 #ifdef CONFIG_CHARGER_SIM
   {QemuProtocol_Battery, prv_battery_msg_callback},
 #endif
