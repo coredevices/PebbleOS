@@ -5758,6 +5758,8 @@ static bool prv_prepare_mono_photo(uint8_t **buffer, size_t size, uint16_t *capa
       !stride || stride > bytes / height) {
     return false;
   }
+  const size_t packed = sizeof(*bitmap) + mono_stride * height;
+  if (packed > MAX_IMAGE_BYTES || packed > UINT16_MAX) return false;
   const size_t pixels = stride * height;
   if (bitmap->info_flags == version) {
     return stride == mono_stride && pixels == bytes;
@@ -5778,7 +5780,9 @@ static bool prv_prepare_mono_photo(uint8_t **buffer, size_t size, uint16_t *capa
   BitmapData *output = bitmap;
   // Narrow indexed rows may need extra padding. Never overwrite unread indices.
   if (stride < mono_stride) {
-    output = malloc_try(sizeof(*output) + mono_stride * height);
+    do {
+      output = packed <= image_heap_available() ? malloc_try(packed) : NULL;
+    } while (!output && evict_farthest_image(0));
     if (!output) return false;
     memcpy(output, bitmap, sizeof(*output));
   }
@@ -5813,7 +5817,13 @@ static bool prv_prepare_mono_photo(uint8_t **buffer, size_t size, uint16_t *capa
   if (output != bitmap) {
     free(bitmap);
     *buffer = (uint8_t *)output;
-    *capacity = (uint16_t)(sizeof(*output) + mono_stride * height);
+    *capacity = (uint16_t)packed;
+  } else if (packed < *capacity) {
+    uint8_t *smaller = app_realloc(*buffer, packed);
+    if (smaller) {
+      *buffer = smaller;
+      *capacity = (uint16_t)packed;
+    }
   }
   return true;
 }
@@ -7930,7 +7940,14 @@ static void inbox_received_callback(DictionaryIterator *iter, void *context) {
       bool png = s_avatar_size > 8 && s_avatar_buffer[0] == 0x89 && s_avatar_buffer[1] == 'P';
       if (png) {
         chat->avatar_bitmap = gbitmap_create_from_png_data(s_avatar_buffer, s_avatar_size);
+#ifdef CONFIG_PLATFORM_BLINIX
+        if (chat->avatar_bitmap && gbitmap_get_format(chat->avatar_bitmap) != GBitmapFormat1Bit) {
+          destroy_chat_avatar(chat);
+        }
+      } else if (prv_prepare_mono_photo(&s_avatar_buffer, s_avatar_size, &s_avatar_buffer_capacity)) {
+#else
       } else if (s_avatar_size > 12) {
+#endif
         // A ready-to-draw bitmap: keep the received bytes as its pixels.
         chat->avatar_bitmap = gbitmap_create_with_data(s_avatar_buffer);
         if (chat->avatar_bitmap) {
@@ -8092,20 +8109,13 @@ static void inbox_received_callback(DictionaryIterator *iter, void *context) {
     if (!message || !is_active_image) {
       return;
     }
+    unsigned retry_budget = 0;
     bool transfer_complete = s_image_buffer && s_image_written == s_image_size;
 #ifdef CONFIG_PLATFORM_BLINIX
-    transfer_complete = transfer_complete &&
-        prv_prepare_mono_photo(&s_image_buffer, s_image_size, &s_image_buffer_capacity);
-    if (transfer_complete) {
-      const BitmapData *bitmap = (const BitmapData *)s_image_buffer;
-      size_t packed = sizeof(*bitmap) + (size_t)bitmap->row_size_bytes * bitmap->height;
-      if (packed < s_image_buffer_capacity) {
-        uint8_t *smaller = app_realloc(s_image_buffer, packed);
-        if (smaller) {
-          s_image_buffer = smaller;
-          s_image_buffer_capacity = (uint16_t)packed;
-        }
-      }
+    if (transfer_complete &&
+        !prv_prepare_mono_photo(&s_image_buffer, s_image_size, &s_image_buffer_capacity)) {
+      transfer_complete = false;
+      retry_budget = (unsigned)s_image_size * 3 / 4;
     }
 #endif
     bool retrying_image = false;
@@ -8131,7 +8141,7 @@ static void inbox_received_callback(DictionaryIterator *iter, void *context) {
         }
       }
     } else {
-      retrying_image = retry_active_image_request(message, "Retrying", 0);
+      retrying_image = retry_active_image_request(message, "Retrying", retry_budget);
       if (!retrying_image) {
         message->image_failed = message_image_near_viewport(message_index_from_ptr(message), IMAGE_KEEP_MARGIN);
         set_message_image_error(message, "Photo transfer failed");
