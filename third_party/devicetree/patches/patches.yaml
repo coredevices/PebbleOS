@@ -96,3 +96,6 @@
 0025-dt-bindings-sound-st-stm32-i2s-Add-STM32F4.patch:
   type: temporary
   status: not-submitted
+0026-dt-bindings-serial-st-stm32-uart-Add-wakeup-interrupt.patch:
+  type: temporary
+  status: not-submitted

@@ -13,6 +13,10 @@ args:
   - prop: current-speed
     default: 115200
   - pinctrl: default
+  - pinctrl: sleep
+    optional: true
+  - irq: wakeup
+    default: PBL_IRQ_SPEC_NONE
   - dma: rx
     optional: true
     variadic: true

@@ -166,6 +166,17 @@ static int prv_early_init(const struct pbl_uart *uart) {
   return 0;
 }
 
+static bool prv_has_wake(const struct pbl_uart_stm32 *usart) {
+  return usart->wake != nullptr && pbl_irq_spec_is_connected(usart->wake);
+}
+
+static void prv_wake_isr(void *arg) {
+  const struct pbl_uart_stm32 *usart = arg;
+
+  (void)pbl_intc_disable(usart->wake);
+  pbl_uart_wake(&usart->uart);
+}
+
 static int prv_init(const struct pbl_uart *uart) {
   const struct pbl_uart_stm32 *usart = prv_stm32(uart);
   int ret;
@@ -193,6 +204,13 @@ static int prv_init(const struct pbl_uart *uart) {
 #else
     return -ENOTSUP;
 #endif
+  }
+
+  if (prv_has_wake(usart)) {
+    ret = pbl_intc_request(usart->wake, prv_wake_isr, (void *)usart);
+    if (ret != 0) {
+      return ret;
+    }
   }
 
   pbl_irq_enable(usart->irq);
@@ -360,15 +378,49 @@ static void prv_dma_callback(void *arg, int status) {
 }
 #endif
 
-static int prv_rx_enable(const struct pbl_uart *uart) {
+#ifdef CONFIG_DMA
+// Bytes the DMA wrote that were not handed over yet
+static bool prv_dma_pending(const struct pbl_uart_stm32 *usart) {
+  size_t residue;
+
+  if (pbl_dma_tx_status(usart->rx_dma, &residue) != 0) {
+    return false;
+  }
+
+  return (PBL_UART_STM32_RX_BUF_SIZE - residue) % PBL_UART_STM32_RX_BUF_SIZE !=
+         usart->state->rx_pos;
+}
+#endif
+
+// A received byte not handed over yet, in the data register or the DMA ring
+static bool prv_rx_pending(const struct pbl_uart_stm32 *usart) {
+  if ((prv_getreg(usart, usart->regs->isr) & USART_ISR_RXNE) != 0U) {
+    return true;
+  }
+
+#ifdef CONFIG_DMA
+  if (usart->rx_dma != nullptr) {
+    return prv_dma_pending(usart);
+  }
+#endif
+
+  return false;
+}
+
+// Starts receiving, dropping what was received before with @p discard. Without it, a byte waiting
+// in the data register is kept for receiving, as reading it to clear the flags would lose it.
+static int prv_rx_start(const struct pbl_uart *uart, bool discard) {
   const struct pbl_uart_stm32 *usart = prv_stm32(uart);
   uint32_t cr1 = USART_CR1_RXNEIE;
+  uint32_t isr;
 
-  if (usart->regs->rqr != UNDEF_REG) {
+  if (discard && usart->regs->rqr != UNDEF_REG) {
     prv_putreg(usart, usart->regs->rqr, USART_RQR_RXFRQ);
   }
-  (void)prv_getreg(usart, usart->regs->isr);
-  prv_clear(usart, ICR_ERRORS | USART_ICR_IDLECF);
+  isr = prv_getreg(usart, usart->regs->isr);
+  if (discard || usart->regs->icr != UNDEF_REG || (isr & USART_ISR_RXNE) == 0U) {
+    prv_clear(usart, ICR_ERRORS | USART_ICR_IDLECF);
+  }
 
 #ifdef CONFIG_DMA
   if (usart->rx_dma != nullptr) {
@@ -398,6 +450,10 @@ static int prv_rx_enable(const struct pbl_uart *uart) {
   return 0;
 }
 
+static int prv_rx_enable(const struct pbl_uart *uart) {
+  return prv_rx_start(uart, true);
+}
+
 static void prv_rx_disable(const struct pbl_uart *uart) {
   const struct pbl_uart_stm32 *usart = prv_stm32(uart);
 
@@ -411,6 +467,70 @@ static void prv_rx_disable(const struct pbl_uart *uart) {
 #endif
 
   pbl_idle_state_release(SOC_STM32_IDLE_STOP);
+}
+
+// RTS goes high with the sleep pins, so the peer holds what it sends and signals on CTS instead
+static int prv_rx_suspend(const struct pbl_uart *uart) {
+  const struct pbl_uart_stm32 *usart = prv_stm32(uart);
+  int ret;
+
+  if (!prv_has_wake(usart) || !pbl_pinctrl_has_state(&usart->pinctrl, PBL_PINCTRL_STATE_SLEEP)) {
+    return -ENOTSUP;
+  }
+
+  // CTS edges while the link was awake are not wake requests
+  ret = pbl_intc_clear_pending(usart->wake);
+  if (ret != 0 && ret != -ENOTSUP) {
+    return ret;
+  }
+
+  ret = pbl_intc_enable(usart->wake);
+  if (ret != 0) {
+    return ret;
+  }
+
+  ret = pbl_pinctrl_select_state(&usart->pinctrl, PBL_PINCTRL_STATE_SLEEP);
+  if (ret != 0) {
+    (void)pbl_intc_disable(usart->wake);
+    return ret;
+  }
+
+  // Bytes that came in before RTS went high are the peer's, which receiving takes first
+  if (prv_rx_pending(usart)) {
+    (void)pbl_pinctrl_select_state(&usart->pinctrl, PBL_PINCTRL_STATE_DEFAULT);
+    (void)pbl_intc_disable(usart->wake);
+    return -EBUSY;
+  }
+
+  prv_rx_disable(uart);
+
+#ifdef CONFIG_DMA
+  // The ring starts over on resume: a byte the DMA took since the check is handed over, and
+  // receiving goes on for what follows it
+  if (usart->rx_dma != nullptr && prv_dma_pending(usart)) {
+    prv_dma_drain(usart);
+    ret = prv_rx_start(uart, false);
+    (void)pbl_pinctrl_select_state(&usart->pinctrl, PBL_PINCTRL_STATE_DEFAULT);
+    (void)pbl_intc_disable(usart->wake);
+    return ret != 0 ? ret : -EBUSY;
+  }
+#endif
+
+  return 0;
+}
+
+static int prv_rx_resume(const struct pbl_uart *uart) {
+  const struct pbl_uart_stm32 *usart = prv_stm32(uart);
+  int ret;
+
+  (void)pbl_intc_disable(usart->wake);
+
+  ret = prv_rx_start(uart, false);
+  if (ret != 0) {
+    return ret;
+  }
+
+  return pbl_pinctrl_select_state(&usart->pinctrl, PBL_PINCTRL_STATE_DEFAULT);
 }
 
 void pbl_uart_stm32_irq_handler(const struct pbl_uart_stm32 *usart) {
@@ -461,6 +581,8 @@ const struct pbl_uart_ops pbl_uart_stm32_ops = {
   .tx_stop = prv_tx_stop,
   .rx_enable = prv_rx_enable,
   .rx_disable = prv_rx_disable,
+  .rx_suspend = prv_rx_suspend,
+  .rx_resume = prv_rx_resume,
 };
 
 #include PBL_DT_INSTANCES(st_stm32_uart)
