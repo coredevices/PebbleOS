@@ -344,46 +344,37 @@ PBL_TEST_TEARDOWN(put_bytes) {
 ////////////////////////////////////////////////////////////////////////////////////////////////////
 // Misc
 
-static pbl_tick_t prv_taking_too_long_yield_cb(struct pbl_sem *queue) {
-  return pbl_ms_to_ticks(1000);
+static void prv_release_lock_and_process(void) {
+  pbl_sem_give(put_bytes_get_semaphore());
+  fake_sys_work_callbacks_invoke_pending();
 }
 
 PBL_TEST(put_bytes, lock_contention_upon_prepare_message) {
-  // When the PutBytes lock is taken for a long time when a PutBytes message is prepared,
-  // expect to receive a Nack:
-
-  // Take and hold for a long time:
+  // A message received while the PutBytes lock is held waits for it instead of being Nack'ed
   pbl_sem_take(put_bytes_get_semaphore(), PBL_FOREVER);
-  fake_sem_set_yield_callback(put_bytes_get_semaphore(), prv_taking_too_long_yield_cb);
 
   prv_receive_init(4, ObjectFirmware);
+  assert_nack_count(0);
 
-  // Release it:
-  pbl_sem_give(put_bytes_get_semaphore());
-  fake_sem_set_yield_callback(put_bytes_get_semaphore(), nullptr);
-
-  assert_nack_count(1);
+  prv_release_lock_and_process();
+  assert_ack_count(1);
+  assert_nack_count(0);
 }
 
 static void prv_hold_lock_before_write(void) {
-  // Take and hold for a long time:
   pbl_sem_take(put_bytes_get_semaphore(), PBL_FOREVER);
-  fake_sem_set_yield_callback(put_bytes_get_semaphore(), prv_taking_too_long_yield_cb);
 }
 
 PBL_TEST(put_bytes, lock_contention_upon_write_message) {
-  // When the PutBytes lock is taken for a long time when a PutBytes message is written,
-  // expect to receive a Nack:
-
+  // A message written while the PutBytes lock is held waits for it instead of being Nack'ed
   s_do_before_write = prv_hold_lock_before_write;
 
   prv_receive_init(4, ObjectFirmware);
+  assert_nack_count(0);
 
-  // Release it:
-  pbl_sem_give(put_bytes_get_semaphore());
-  fake_sem_set_yield_callback(put_bytes_get_semaphore(), nullptr);
-
-  assert_nack_count(1);
+  prv_release_lock_and_process();
+  assert_ack_count(1);
+  assert_nack_count(0);
 }
 
 static void prv_cancel_before_write_second_message(void) {
