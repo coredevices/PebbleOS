@@ -1,0 +1,40 @@
+# SPDX-FileCopyrightText: 2026 Core Devices LLC
+# SPDX-License-Identifier: Apache-2.0
+
+compatible: bosch,bmi160
+config: SENSOR_IMU_BMI160
+class: sensor
+define: PBL_BMI160_DEFINE
+args:
+  - parent: spi
+  - reg: 0
+  - prop: spi-max-frequency
+  - flags:
+      spi-cpha: PBL_SPI_CPHA
+      spi-cpol: PBL_SPI_CPOL
+  - strings: mount-matrix
+    default: [1, 0, 0, 0, 1, 0, 0, 0, 1]
+    wrap: PBL_SENSOR_MOUNT_MATRIX
+  - string: interrupt-names
+    index: 0
+    values:
+      INT1: BMI160_INT1
+      INT2: BMI160_INT2
+    default: BMI160_INT1
+    field: int_pin
+  - flag: drive-open-drain
+    field: open_drain
+  - irq: 0
+    field: irq
+    optional: true
+  - irq: 0
+    as: irq-gpio
+    field: irq_in
+    optional: true
+  - irq: 1
+    field: irq2
+    optional: true
+  - irq: 1
+    as: irq-gpio
+    field: irq2_in
+    optional: true
