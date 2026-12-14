@@ -25,6 +25,10 @@
 #include <pebble/services/vibe_pattern.h>
 #include <syscall/syscall.h>
 
+#ifdef CONFIG_GETAFIX_MOTION_TRIAL
+#include "getafix_motion.h"
+#endif
+
 PBL_LOG_MODULE_DEFINE(service_accel_manager, CONFIG_SERVICE_ACCEL_MANAGER_LOG_LEVEL);
 
 // We use this as an argument to indicate a lookup of the current task
@@ -159,11 +163,15 @@ static void prv_set_event(enum pbl_sensor_event_type type, bool on) {
 //! The shake threshold, in mm/s2, from the board's range at the sensitivity in use
 static void prv_apply_shake_sensitivity(void) {
   int32_t percent = s_shake_sensitivity_high ? 100 : s_shake_sensitivity_percent;
+#ifdef CONFIG_GETAFIX_MOTION_TRIAL
+  int32_t val = getafix_motion_threshold_mm_s2(percent);
+#else
   int32_t val = CONFIG_SERVICE_ACCEL_MANAGER_SHAKE_THRESHOLD_MAX -
                 percent *
                     (CONFIG_SERVICE_ACCEL_MANAGER_SHAKE_THRESHOLD_MAX -
                      CONFIG_SERVICE_ACCEL_MANAGER_SHAKE_THRESHOLD_MIN) /
                     100;
+#endif
 
   if (!s_shake_sensitivity_high && !s_shake_sensitivity_set) {
     val = s_shake_threshold_default;

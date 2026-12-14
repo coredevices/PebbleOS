@@ -357,6 +357,15 @@ static void prv_update_intensity_analytics(uint8_t new_intensity_pct) {
     // Track total on-time when intensity is above zero
     if (s_last_sampled_intensity_pct > 0) {
       s_total_on_time_ms += time_delta_ms;
+#ifdef CONFIG_GETAFIX_MOTION_TRIAL
+      // AW9364E pulse counts 16 and 15 select the two lowest drive levels.
+      const uint8_t pulses = pbl_backlight_get_level(BACKLIGHT, s_last_sampled_intensity_pct);
+      if (pulses == 16) {
+        PBL_ANALYTICS_ADD(backlight_step1_ms, time_delta_ms);
+      } else if (pulses == 15) {
+        PBL_ANALYTICS_ADD(backlight_step2_ms, time_delta_ms);
+      }
+#endif
     }
   }
 
@@ -466,6 +475,9 @@ static void prv_change_brightness(uint8_t new_brightness) {
   prv_update_intensity_analytics(scaled_brightness);
 
   if (turning_on) {
+#ifdef CONFIG_GETAFIX_MOTION_TRIAL
+    PBL_ANALYTICS_ADD(backlight_wake_count, 1);
+#endif
     pbl_als_suspend(ALS);
   }
   int ret = pbl_backlight_set_brightness(BACKLIGHT, scaled_brightness);
@@ -709,7 +721,7 @@ void light_touch_up(void) {
   light_button_released();
 }
 
-void light_enable_interaction(void) {
+static void prv_enable_interaction([[maybe_unused]] bool motion) {
   pbl_mutex_lock(&s_mutex, PBL_FOREVER);
 
   s_touch_lit = false;
@@ -722,12 +734,37 @@ void light_enable_interaction(void) {
 
   prv_als_prime_for_interaction();
 
-  if (prv_light_allowed()) {
+  const bool allowed = prv_light_allowed();
+  [[maybe_unused]] const bool was_off = s_current_brightness == 0;
+  if (allowed) {
     prv_change_state(LIGHT_STATE_ON_TIMED);
   }
+#ifdef CONFIG_GETAFIX_MOTION_TRIAL
+  if (motion) {
+    if (!allowed) {
+      PBL_ANALYTICS_ADD(backlight_motion_blocked_count, 1);
+    } else if (s_current_brightness > 0) {
+      if (was_off) {
+        PBL_ANALYTICS_ADD(backlight_motion_wake_count, 1);
+      } else {
+        PBL_ANALYTICS_ADD(backlight_motion_extend_count, 1);
+      }
+    }
+  }
+#endif
 
   pbl_mutex_unlock(&s_mutex);
 }
+
+void light_enable_interaction(void) {
+  prv_enable_interaction(false);
+}
+
+#ifdef CONFIG_GETAFIX_MOTION_TRIAL
+void light_enable_motion(void) {
+  prv_enable_interaction(true);
+}
+#endif
 
 void light_enable(bool enable) {
   pbl_mutex_lock(&s_mutex, PBL_FOREVER);
@@ -951,7 +988,7 @@ static void prv_collect_backlight_stats(void) {
   pbl_mutex_lock(&s_mutex, PBL_FOREVER);
 
   // Capture one final sample to account for time since last brightness change
-  prv_update_intensity_analytics(s_current_brightness);
+  prv_update_intensity_analytics(s_last_sampled_intensity_pct);
 
   // Calculate time-weighted average intensity using internally tracked on-time
   uint32_t avg_intensity_pct = 0;
