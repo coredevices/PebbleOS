@@ -368,6 +368,64 @@ PBL_TEST(prf_store_records, compacts_at_start) {
   prv_assert_root_keys();
 }
 
+// A partition that could not be erased still holds the store.
+PBL_TEST(prf_store_records, failed_compaction_keeps_the_store) {
+  char name[PBL_BT_DEVICE_NAME_BUFFER_SIZE];
+
+  pbl_bt_prf_store_set_root_keys(s_root_keys);
+  pbl_bt_prf_store_set_pairing(&PEER, &OUR, NAME);
+  for (uint32_t i = 2; i < NUM_SLOTS - 1; i++) {
+    snprintf(name, sizeof(name), "Phone %u", (unsigned int)i);
+    pbl_bt_prf_store_set_pairing_name(name);
+  }
+
+  fake_spi_flash_set_failure(FAKE_SPI_FLASH_OP_ERASE, 0U, UINT32_MAX, -EIO);
+  pbl_bt_prf_store_init();
+  fake_spi_flash_set_failure(0U, 0U, 0U, 0);
+
+  pbl_test_assert_eq(prv_num_written(), NUM_SLOTS - 1);
+  prv_assert_pairing(name);
+  prv_assert_root_keys();
+
+  pbl_test_assert_eq(pbl_bt_prf_store_set_pairing_name("Other"), 0);
+  prv_assert_pairing("Other");
+  prv_assert_root_keys();
+}
+
+// What could not be read is not known, which is not the same as not stored.
+PBL_TEST(prf_store_records, read_error_is_not_missing_data) {
+  pbl_bt_prf_store_set_root_keys(s_root_keys);
+  pbl_bt_prf_store_set_pairing(&PEER, &OUR, NAME);
+
+  fake_spi_flash_set_failure(FAKE_SPI_FLASH_OP_READ, 0U, UINT32_MAX, -EIO);
+  pbl_test_assert_eq(pbl_bt_prf_store_get_pairing(nullptr, nullptr, nullptr), -EIO);
+  pbl_test_assert_eq(pbl_bt_prf_store_get_root_key(PBL_BT_PRF_STORE_ROOT_KEY_IR, nullptr), -EIO);
+  pbl_test_assert_eq(pbl_bt_prf_store_set_root_keys(nullptr), -EIO);
+  pbl_test_assert_eq(pbl_bt_prf_store_set_pairing_name("Other"), -EIO);
+  pbl_test_assert_eq(pbl_bt_prf_store_erase_pairing(), -EIO);
+
+  // Nor does a start take the partition for an empty one
+  pbl_bt_prf_store_init();
+  pbl_test_assert_eq(pbl_bt_prf_store_get_pairing(nullptr, nullptr, nullptr), -EIO);
+  fake_spi_flash_set_failure(0U, 0U, 0U, 0);
+
+  pbl_test_assert_eq(prv_num_written(), 2);
+  prv_assert_pairing(NAME);
+  prv_assert_root_keys();
+}
+
+PBL_TEST(prf_store_records, failed_wipe_keeps_the_store) {
+  pbl_bt_prf_store_set_root_keys(s_root_keys);
+  pbl_bt_prf_store_set_pairing(&PEER, &OUR, NAME);
+
+  fake_spi_flash_set_failure(FAKE_SPI_FLASH_OP_ERASE, 0U, UINT32_MAX, -EIO);
+  pbl_test_assert_eq(pbl_bt_prf_store_wipe(), -EIO);
+  fake_spi_flash_set_failure(0U, 0U, 0U, 0);
+
+  prv_assert_pairing(NAME);
+  prv_assert_root_keys();
+}
+
 // A record that was not written whole is skipped: the one before it is the store.
 PBL_TEST(prf_store_records, torn_record) {
   struct prf_record record;
