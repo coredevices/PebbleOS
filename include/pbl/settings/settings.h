@@ -156,7 +156,8 @@ struct pbl_settings_file {
  * @brief Open or create a settings file.
  *
  * Corrupt files, files with an unknown version and files whose recovery fails are removed and
- * recreated empty. A file created with a smaller size is rewritten to the requested size.
+ * recreated empty. A file created with a smaller size is rewritten to the requested size; if that
+ * fails, it keeps its size and records until a compaction rewrites it.
  *
  * Persist files need @p max_used_space of at least 5317 bytes to always fit all records in the
  * worst case (all values booleans).

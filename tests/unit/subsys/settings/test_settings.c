@@ -863,6 +863,34 @@ PBL_TEST(settings, reallocate_larger) {
   verify(&file, key, key_len, val, val_len);
 }
 
+PBL_TEST(settings, failed_reallocation_keeps_the_file) {
+  static const char name[] = "/test_file_failed_reallocation";
+  static const char bad_val[] = "unwritable";
+  const int k_initial_size = 0x1000;
+  const int k_larger_size = 0x4000;
+  struct pbl_settings_file file;
+  pbl_test_assert_ok(pbl_settings_open(&file, name, k_initial_size));
+  prv_set(&file, "k1", "v1");
+  prv_set(&file, "k2", bad_val);
+  pbl_settings_close(&file);
+
+  // Copying the second record to the larger file fails
+  fake_spi_flash_fail_writes_containing(bad_val, strlen(bad_val));
+  pbl_test_assert_ok(pbl_settings_open(&file, name, k_larger_size));
+  fake_spi_flash_fail_writes_containing(nullptr, 0);
+  prv_verify(&file, "k1", "v1");
+  prv_verify(&file, "k2", bad_val);
+
+  // The file is reallocated once it needs the space
+  uint8_t val[1000] = {};
+  for (uint8_t key = 0; key < 8; key++) {
+    set_and_verify(&file, &key, sizeof(key), val, sizeof(val));
+  }
+  prv_verify(&file, "k1", "v1");
+  prv_verify(&file, "k2", bad_val);
+  pbl_settings_close(&file);
+}
+
 // Test that a growable file automatically grows when writes exceed the initial allocation
 // but stay within the enforcement cap.
 PBL_TEST(settings, growable_auto_growth) {
