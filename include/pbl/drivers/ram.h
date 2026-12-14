@@ -60,29 +60,34 @@ void pbl_ram_put(const struct pbl_ram *ram);
  * @brief Prepare the memory for deep sleep.
  *
  * Called by the SoC on deep sleep entry, with interrupts disabled: the memory is retained if it
- * has users, and powered off otherwise.
+ * has users, and powered off otherwise. On error the memory is left on, and deep sleep must not be
+ * entered.
  *
  * @param ram Device.
+ * @return 0, or the error of the device.
  */
-void pbl_ram_suspend(const struct pbl_ram *ram);
+int pbl_ram_suspend(const struct pbl_ram *ram);
 
 /**
  * @brief Bring the memory back after deep sleep.
  *
- * Called by the SoC on deep sleep exit, with interrupts disabled.
+ * Called by the SoC on deep sleep exit, with interrupts disabled. On error the contents of a
+ * memory with users are lost.
  *
  * @param ram Device.
+ * @return 0, or the error of the device.
  */
-void pbl_ram_resume(const struct pbl_ram *ram);
+int pbl_ram_resume(const struct pbl_ram *ram);
 
 /**
  * @brief Let the memory settle before the CPU stops its clocks.
  *
  * Called by the SoC before a clock-stopping idle state other than deep sleep, with interrupts
- * disabled.
+ * disabled. On error the clocks must not be stopped.
  *
  * @param ram Device.
+ * @return 0, or the error of the device.
  */
-void pbl_ram_quiesce(const struct pbl_ram *ram);
+int pbl_ram_quiesce(const struct pbl_ram *ram);
 
 /** @} */
