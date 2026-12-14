@@ -7722,14 +7722,19 @@ static void inbox_received_callback(DictionaryIterator *iter, void *context) {
           request_next_image();
           return;
         }
-        bool selected_is_tall = s_message_h[preserved_index] > bounds.size.h - (margin * 2);
+#ifdef CONFIG_PLATFORM_BLINIX
+        const int viewport_h = visible_message_height(bounds);
+#else
+        const int viewport_h = bounds.size.h;
+#endif
+        bool selected_is_tall = s_message_h[preserved_index] > viewport_h - (margin * 2);
         bool anchor_top = s_message_scroll_direction < 0 ||
                           (s_message_scroll_direction == 0 && loading_older);
         int target = (selected_is_tall && live_anchor) ?
                      live_anchor_scroll_offset + (s_message_y[preserved_index] - live_anchor_y) :
                      (anchor_top ?
                       s_message_y[preserved_index] - margin :
-                      s_message_y[preserved_index] + s_message_h[preserved_index] + margin - bounds.size.h);
+                      s_message_y[preserved_index] + s_message_h[preserved_index] + margin - viewport_h);
         set_chat_scroll_offset(target, false);
       }
       if (!has_selected_message() && !loading_silent) {
