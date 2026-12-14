@@ -28,6 +28,7 @@ source "subsys/logging/Kconfig.template.log_level"
 
 rsource "accel/Kconfig"
 rsource "imu/Kconfig"
+rsource "light/Kconfig"
 rsource "magnetometer/Kconfig"
 rsource "ppg/Kconfig"
 rsource "pressure/Kconfig"
@@ -40,6 +41,13 @@ config SENSOR_ACCEL
     select SENSOR
     help
       The board's accelerometer, its accel role, reached as ACCEL.
+      Builds fail on boards without one.
+
+config SENSOR_ALS
+    bool "Ambient light sensor"
+    select SENSOR
+    help
+      The board's ambient light sensor, its als role, reached as ALS.
       Builds fail on boards without one.
 
 config SENSOR_GYRO

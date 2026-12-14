@@ -11,7 +11,6 @@
 #include <string.h>
 
 #include <pbl/bluetooth/addr.h>
-#include <pbl/drivers/als.h>
 #include <pbl/i18n/i18n.h>
 #include <pbl/kernel/assert.h>
 #include <pbl/kernel/fatal.h>
@@ -71,7 +70,7 @@ enum {
 enum {
   DebuggingItemCoreDumpNow = 0,
   DebuggingItemCoreDumpShortcut,
-#ifdef CONFIG_ALS
+#ifdef CONFIG_SENSOR_ALS
   DebuggingItemALSThreshold,
 #endif
 #ifdef CONFIG_ACCEL_SENSITIVITY
@@ -158,7 +157,7 @@ typedef struct SettingsSystemData {
   MenuLayer menu_layer;
   StatusBarLayer status_layer;
 
-#ifdef CONFIG_ALS
+#ifdef CONFIG_SENSOR_ALS
   // ALS threshold data
   char als_threshold_buffer[16]; // Buffer for formatted ALS threshold
   char als_status_buffer[64];    // Buffer for NumberWindow label with status
@@ -367,7 +366,7 @@ static void prv_maybe_trigger_core_dump() {
   app_confirmation_dialog_push(confirmation_dialog);
 }
 
-#ifdef CONFIG_ALS
+#ifdef CONFIG_SENSOR_ALS
 // ALS Threshold Settings
 /////////////////////////////
 
@@ -437,14 +436,15 @@ static void prv_als_threshold_menu_push(SettingsSystemData *data) {
 
   // Set reasonable min/max values for ALS threshold (lux domain)
   number_window_set_min(number_window, 0);
-  number_window_set_max(number_window, pbl_als_to_lux(ALS, PBL_ALS_LEVEL_MAX));
+  number_window_set_max(number_window,
+                        (int32_t)PBL_MIN(light_get_ambient_lux_max(), (uint32_t)INT32_MAX));
   number_window_set_step_size(number_window, 1);
   number_window_set_value(number_window, (int32_t)current_threshold);
 
   const bool animated = true;
   app_window_stack_push(&number_window->window, animated);
 }
-#endif // CONFIG_ALS
+#endif // CONFIG_SENSOR_ALS
 
 // Motion Sensitivity Settings (Asterix/Obelix only)
 /////////////////////////////
@@ -532,7 +532,7 @@ static void prv_compact_settings_dbs(void) {
 static const char *s_debugging_titles[DebuggingItem_Count] = {
   [DebuggingItemCoreDumpNow] = pbl_i18n_noop("CoreDump now"),
   [DebuggingItemCoreDumpShortcut] = pbl_i18n_noop("CoreDump shortcut"),
-#ifdef CONFIG_ALS
+#ifdef CONFIG_SENSOR_ALS
   [DebuggingItemALSThreshold] = pbl_i18n_noop("ALS Threshold"),
 #endif
 #ifdef CONFIG_ACCEL_SENSITIVITY
@@ -561,7 +561,7 @@ static void prv_debugging_draw_row_callback(GContext *ctx, const Layer *cell_lay
 
   SettingsSystemData *data = (SettingsSystemData *)context;
 
-#ifdef CONFIG_ALS
+#ifdef CONFIG_SENSOR_ALS
   // Check if user canceled out of ALS adjustment (this gets called when we return to settings menu)
   if (data->als_adjustment_active) {
     data->als_adjustment_active = false;
@@ -576,7 +576,7 @@ static void prv_debugging_draw_row_callback(GContext *ctx, const Layer *cell_lay
                         ? pbl_i18n_get("10 back-button presses", data)
                         : pbl_i18n_get("Disabled", data);
   }
-#ifdef CONFIG_ALS
+#ifdef CONFIG_SENSOR_ALS
   else if (cell_index->row == DebuggingItemALSThreshold) {
     // Show current threshold value
     uint32_t current_threshold = backlight_get_ambient_threshold();
@@ -632,7 +632,7 @@ static void prv_debugging_select_callback(MenuLayer *menu_layer, MenuIndex *cell
     case DebuggingItemCoreDumpShortcut:
       shell_prefs_set_coredump_on_request(!shell_prefs_can_coredump_on_request());
       break;
-#ifdef CONFIG_ALS
+#ifdef CONFIG_SENSOR_ALS
     case DebuggingItemALSThreshold:
       prv_als_threshold_menu_push(data);
       break;

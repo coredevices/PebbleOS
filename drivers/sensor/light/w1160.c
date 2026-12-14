@@ -4,18 +4,20 @@
 #include <errno.h>
 
 #include <pbl/devicetree.h>
-#include <pbl/drivers/als/driver.h>
-#include <pbl/drivers/als/w1160.h>
 #include <pbl/drivers/i2c.h>
 #include <pbl/drivers/regulator.h>
+#include <pbl/drivers/sensor/driver.h>
+#include <pbl/drivers/sensor/light/w1160.h>
 #include <pbl/kernel/delay.h>
 #include <pbl/kernel/time.h>
 #include <pbl/logging/logging.h>
 #include <pbl/util/bits.h>
+#include <pbl/util/byteorder.h>
+#include <pbl/util/math.h>
 #include <pbl/util/misc.h>
 #include <pbl/util/size.h>
 
-PBL_LOG_MODULE_DECLARE(driver_als, CONFIG_DRIVER_ALS_LOG_LEVEL);
+PBL_LOG_MODULE_DEFINE(driver_light_w1160, CONFIG_DRIVER_SENSOR_LIGHT_LOG_LEVEL);
 
 // Registers
 #define W1160_STATE_REG            0x00
@@ -75,9 +77,10 @@ PBL_LOG_MODULE_DECLARE(driver_als, CONFIG_DRIVER_ALS_LOG_LEVEL);
 #define W1160_ALS_POLL_DELAY_MS   (5)   /* ms between data-ready polls */
 #define W1160_ALS_POLL_TIMEOUT_MS (200) /* max wait for ALS data-ready */
 
-// DATA_ALS reads zero while SAMPLING_EN=0, so the last good level is cached. The cache is served
-// while suspended, and dropped when the primed window closes so the next unprimed read is fresh.
 #define W1160_SETTLE_AFTER_ENABLE_MS (W1160_ALS_POLL_TIMEOUT_MS)
+
+// Continuous conversions, one per W1160_SLOW_ST_CONFIG period of 200 ms
+#define W1160_SAMPLING_MHZ 5000
 
 struct w1160_reg_val {
   uint8_t reg;
@@ -99,11 +102,13 @@ static const struct w1160_reg_val s_config[] = {
   {W1160_SAMPLE_SLOW2_REG, W1160_SLOW_ST_CONFIG2},
 };
 
-static const struct pbl_als_w1160 *prv_get(const struct pbl_als *als) {
-  return PBL_CONTAINER_OF(als, const struct pbl_als_w1160, als);
+static const int32_t s_sampling_mhz[] = {W1160_SAMPLING_MHZ};
+
+static const struct pbl_w1160 *prv_get(const struct pbl_sensor *sensor) {
+  return PBL_CONTAINER_OF(sensor, const struct pbl_w1160, sensor);
 }
 
-static int prv_read_register(const struct pbl_als_w1160 *dev, uint8_t reg, uint8_t *val) {
+static int prv_read_register(const struct pbl_w1160 *dev, uint8_t reg, uint8_t *val) {
   int ret;
 
   ret = pbl_i2c_reg_read_byte(&dev->i2c, reg, val);
@@ -114,7 +119,7 @@ static int prv_read_register(const struct pbl_als_w1160 *dev, uint8_t reg, uint8
   return ret;
 }
 
-static int prv_write_register(const struct pbl_als_w1160 *dev, uint8_t reg, uint8_t val) {
+static int prv_write_register(const struct pbl_w1160 *dev, uint8_t reg, uint8_t val) {
   int ret;
 
   ret = pbl_i2c_reg_write_byte(&dev->i2c, reg, val);
@@ -125,7 +130,7 @@ static int prv_write_register(const struct pbl_als_w1160 *dev, uint8_t reg, uint
   return ret;
 }
 
-static int prv_read_data(const struct pbl_als_w1160 *dev, uint16_t *level) {
+static int prv_read_data(const struct pbl_w1160 *dev, uint16_t *level) {
   uint8_t hi;
   uint8_t lo;
   int ret;
@@ -146,7 +151,7 @@ static int prv_read_data(const struct pbl_als_w1160 *dev, uint16_t *level) {
 }
 
 // True once DATA_ALS is ready, or when the flag read fails
-static bool prv_data_ready(const struct pbl_als_w1160 *dev, int *ret) {
+static bool prv_data_ready(const struct pbl_w1160 *dev, int *ret) {
   uint8_t flag;
 
   *ret = prv_read_register(dev, W1160_FLAG1_REG, &flag);
@@ -155,7 +160,7 @@ static bool prv_data_ready(const struct pbl_als_w1160 *dev, int *ret) {
 }
 
 // Wait for FLG_ALS_DR, then read DATA_ALS. Sampling must be enabled.
-static int prv_read_data_polled(const struct pbl_als_w1160 *dev, uint16_t *level) {
+static int prv_read_data_polled(const struct pbl_w1160 *dev, uint16_t *level) {
   int read_ret;
   int ret;
 
@@ -174,30 +179,13 @@ static int prv_read_data_polled(const struct pbl_als_w1160 *dev, uint16_t *level
 }
 
 // Sampling has been on long enough for DATA_ALS to hold a real sample
-static bool prv_sampling_has_settled(const struct pbl_als_w1160 *dev) {
+static bool prv_sampling_has_settled(const struct pbl_w1160 *dev) {
   const uint64_t elapsed = pbl_uptime_ticks() - dev->state->sampling_started_ticks;
 
   return elapsed >= ((uint64_t)W1160_SETTLE_AFTER_ENABLE_MS * PBL_TICK_HZ / 1000U);
 }
 
-static int prv_read_cached(const struct pbl_als_w1160 *dev, uint32_t *level, bool polled) {
-  struct pbl_als_w1160_state *state = dev->state;
-  uint16_t val;
-  int ret;
-
-  ret = polled ? prv_read_data_polled(dev, &val) : prv_read_data(dev, &val);
-  if (ret != 0) {
-    return ret;
-  }
-
-  state->cached_level = val;
-  state->cache_valid = true;
-  *level = val;
-
-  return 0;
-}
-
-static int prv_read_oneshot(const struct pbl_als_w1160 *dev, uint32_t *level) {
+static int prv_read_oneshot(const struct pbl_w1160 *dev, uint16_t *level) {
   int ret;
   int ret_dis;
 
@@ -206,7 +194,7 @@ static int prv_read_oneshot(const struct pbl_als_w1160 *dev, uint32_t *level) {
     return ret;
   }
 
-  ret = prv_read_cached(dev, level, true);
+  ret = prv_read_data_polled(dev, level);
 
   ret_dis = prv_write_register(dev, W1160_STATE_REG, 0);
   if (ret != 0) {
@@ -216,7 +204,7 @@ static int prv_read_oneshot(const struct pbl_als_w1160 *dev, uint32_t *level) {
   return ret_dis;
 }
 
-static int prv_probe(const struct pbl_als_w1160 *dev) {
+static int prv_probe(const struct pbl_w1160 *dev) {
   uint8_t chip_id;
   int ret;
 
@@ -242,8 +230,8 @@ static int prv_probe(const struct pbl_als_w1160 *dev) {
   return 0;
 }
 
-static int prv_init(const struct pbl_als *als) {
-  const struct pbl_als_w1160 *dev = prv_get(als);
+static int prv_init(const struct pbl_sensor *sensor) {
+  const struct pbl_w1160 *dev = prv_get(sensor);
   int ret;
 
   ret = pbl_regulator_enable(dev->supply);
@@ -259,67 +247,110 @@ static int prv_init(const struct pbl_als *als) {
   return ret;
 }
 
-static int prv_read(const struct pbl_als *als, uint32_t *level) {
-  const struct pbl_als_w1160 *dev = prv_get(als);
-  struct pbl_als_w1160_state *state = dev->state;
-
-  if (!state->active) {
-    return prv_read_oneshot(dev, level);
-  }
-
-  if (state->sampling && prv_sampling_has_settled(dev)) {
-    return prv_read_cached(dev, level, false);
-  }
-
-  if (state->cache_valid) {
-    *level = state->cached_level;
-    return 0;
-  }
-
-  if (!state->sampling) {
-    return -ENODATA;
-  }
-
-  return prv_read_cached(dev, level, true);
-}
-
-static int prv_set_state(const struct pbl_als *als, bool active, bool sampling) {
-  const struct pbl_als_w1160 *dev = prv_get(als);
-  struct pbl_als_w1160_state *state = dev->state;
+static int prv_read(const struct pbl_sensor *sensor, enum pbl_sensor_type type,
+                    struct pbl_sensor_frame *frame) {
+  const struct pbl_w1160 *dev = prv_get(sensor);
+  uint16_t level;
   int ret;
 
-  // A new window must not reuse a sample from an earlier one-shot
-  if (!state->active && active) {
-    state->cache_valid = false;
+  if (!dev->state->sampling) {
+    ret = prv_read_oneshot(dev, &level);
+  } else if (prv_sampling_has_settled(dev)) {
+    ret = prv_read_data(dev, &level);
+  } else {
+    ret = prv_read_data_polled(dev, &level);
   }
 
-  if (sampling != state->sampling) {
-    ret =
-        prv_write_register(dev, W1160_STATE_REG, PBL_FIELD_PREP(W1160_STATE_SAMPLING_EN, sampling));
-    if (ret != 0) {
-      return ret;
-    }
-
-    state->sampling = sampling;
-    if (sampling) {
-      state->sampling_started_ticks = pbl_uptime_ticks();
-    }
+  if (ret != 0) {
+    return ret;
   }
 
-  // Window closed: the next unprimed read must be fresh
-  if (state->active && !active) {
-    state->cache_valid = false;
-  }
-
-  state->active = active;
+  pbl_put_le16(level, frame->data);
+  frame->chans = sensor->chans;
+  frame->num_chans = sensor->num_chans;
+  frame->timestamp_us = pbl_uptime_us();
 
   return 0;
 }
 
-const struct pbl_als_ops pbl_als_w1160_ops = {
+static int prv_set_sampling(const struct pbl_w1160 *dev, bool sampling) {
+  struct pbl_w1160_state *state = dev->state;
+  int ret;
+
+  if (sampling == state->sampling) {
+    return 0;
+  }
+
+  ret = prv_write_register(dev, W1160_STATE_REG, PBL_FIELD_PREP(W1160_STATE_SAMPLING_EN, sampling));
+  if (ret != 0) {
+    return ret;
+  }
+
+  state->sampling = sampling;
+  if (sampling) {
+    state->sampling_started_ticks = pbl_uptime_ticks();
+  }
+
+  return 0;
+}
+
+static int prv_attr_set(const struct pbl_sensor *sensor, struct pbl_sensor_chan_spec spec,
+                        enum pbl_sensor_attr attr, int32_t *val) {
+  int ret;
+
+  if (attr != PBL_SENSOR_ATTR_SAMPLING_FREQUENCY) {
+    return -ENOTSUP;
+  }
+
+  ret = prv_set_sampling(prv_get(sensor), *val > 0);
+  if (ret != 0) {
+    return ret;
+  }
+
+  *val = (*val > 0) ? W1160_SAMPLING_MHZ : 0;
+
+  return 0;
+}
+
+static int prv_attr_get(const struct pbl_sensor *sensor, struct pbl_sensor_chan_spec spec,
+                        enum pbl_sensor_attr attr, int32_t *val) {
+  const struct pbl_sensor_chan *chan = &sensor->chans[0];
+
+  switch (attr) {
+    case PBL_SENSOR_ATTR_SAMPLING_FREQUENCY:
+      *val = prv_get(sensor)->state->sampling ? W1160_SAMPLING_MHZ : 0;
+      return 0;
+    case PBL_SENSOR_ATTR_RANGE:
+      *val = (int32_t)PBL_MIN(
+          (uint64_t)UINT16_MAX * 1000U * (uint32_t)chan->scale_num / (uint32_t)chan->scale_den,
+          (uint64_t)INT32_MAX);
+      return 0;
+    default:
+      return -ENOTSUP;
+  }
+}
+
+static int prv_attr_get_avail(const struct pbl_sensor *sensor, struct pbl_sensor_chan_spec spec,
+                              enum pbl_sensor_attr attr, struct pbl_sensor_attr_avail *avail) {
+  if (attr != PBL_SENSOR_ATTR_SAMPLING_FREQUENCY) {
+    return -ENOTSUP;
+  }
+
+  *avail = (struct pbl_sensor_attr_avail){
+    .kind = PBL_SENSOR_AVAIL_LIST,
+    .num = PBL_ARRAY_SIZE(s_sampling_mhz),
+    .vals = s_sampling_mhz,
+  };
+
+  return 0;
+}
+
+const struct pbl_sensor_ops pbl_w1160_ops = {
   .init = prv_init,
   .read = prv_read,
-  .set_state = prv_set_state,
+  .attr_set = prv_attr_set,
+  .attr_get = prv_attr_get,
+  .attr_get_avail = prv_attr_get_avail,
 };
 
 #include PBL_DT_INSTANCES(sensortek_w1160)

@@ -11,9 +11,9 @@ m/s², nT for µT, Pa for kPa.
 It enables `CONFIG_SENSOR` and no role, so it gets the driver of every
 sensor the board's devicetree enables, whether the firmware uses it or not,
 and runs on boards with any mix of them. On the emulator it reads the
-simulated accelerometer, die temperature sensor and magnetometer, the last
-enabled in its `boards/qemu_pebble_m33.conf`: the emulator boards leave it off,
-having no magnetometer.
+simulated accelerometer, die temperature sensor, ambient light sensor and
+magnetometer, the last enabled in its `boards/qemu_pebble_m33.conf`: the
+emulator boards leave it off, having no magnetometer.
 On asterix and obelix, `boards/asterix.conf` and `boards/obelix.conf`
 enable the gyroscope role, `CONFIG_SENSOR_GYRO`, so the LSM6DSO measures
 angular velocity too.

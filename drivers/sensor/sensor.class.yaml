@@ -7,6 +7,7 @@ include: pbl/drivers/sensor.h
 driver-include: pbl/drivers/sensor/driver.h
 roles:
   accel: SENSOR_ACCEL
+  als: SENSOR_ALS
   die_temp: SENSOR_TEMP
   gyro: SENSOR_GYRO
   mag: SENSOR_MAG

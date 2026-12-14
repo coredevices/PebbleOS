@@ -20,7 +20,6 @@ pebble_unit_test(test_activity
     pebble/src/applib/pbl_std/timelocal.c
   DEFINES
     CAPABILITY_HAS_HEALTH_TRACKING=1
-    CONFIG_ALS_BITS=12
     CONFIG_SERVICE_HRM
     CONFIG_SERVICE_ACTIVITY
     CONFIG_SERVICE_ACTIVITY_BATCH_SAMPLES=25

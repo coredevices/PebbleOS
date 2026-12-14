@@ -6,10 +6,10 @@
 
 #include <errno.h>
 
-#include <pbl/drivers/als.h>
 #include <pbl/kernel/mutex.h>
 #include <pbl/kernel/time.h>
 #include <pbl/kernel/work.h>
+#include <pbl/util/math.h>
 #include <pbl/util/units.h>
 
 #include <pebble/applib/graphics/gtypes.h>
@@ -622,8 +622,10 @@ static bool prv_set_s_motion_sensitivity(uint8_t *sensitivity) {
 
 static bool prv_set_s_backlight_ambient_threshold(uint32_t *threshold) {
   // Validate and constrain the threshold
-  if (*threshold > PBL_ALS_LEVEL_MAX) {
-    s_backlight_ambient_threshold = PBL_ALS_LEVEL_MAX;
+  const uint32_t max = light_get_ambient_lux_max();
+
+  if (*threshold > max) {
+    s_backlight_ambient_threshold = max;
     return false;
   }
   if (*threshold < 1) {
@@ -1256,7 +1258,7 @@ void shell_prefs_init(void) {
     s_backlight_preset = BacklightPreset_Advanced;
   }
 
-#if defined(CONFIG_ALS_W1160)
+#if defined(CONFIG_SENSOR_LIGHT_W1160)
   // One-time: the W1160 scale rework left old-scale ambient thresholds far below
   // current readings (backlight stuck off). Drop any stored override so the
   // device follows the new board default.
@@ -1783,9 +1785,7 @@ uint32_t backlight_get_ambient_threshold(void) {
 
 void backlight_set_ambient_threshold(uint32_t threshold) {
   // Validate threshold is within acceptable range
-  if (threshold > PBL_ALS_LEVEL_MAX) {
-    threshold = PBL_ALS_LEVEL_MAX;
-  }
+  threshold = PBL_MIN(threshold, light_get_ambient_lux_max());
   if (threshold < 1) {
     threshold = 1;
   }

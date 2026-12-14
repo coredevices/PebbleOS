@@ -245,11 +245,10 @@ bool light_is_lit_by_touch(void);
  * @ingroup services_light
  * @brief Get the ambient light level.
  *
- * Screen-compensated and converted with the board's calibration; raw counts pass through on
- * boards without lux coefficients. Served from a short-lived cache; while the backlight is on,
- * the last value read before it turned on is returned.
+ * Screen-compensated, in lux times @c CONFIG_SERVICE_LIGHT_LUX_SCALE. Served from a short-lived
+ * cache; while the backlight is on, the last value read before it turned on is returned.
  *
- * @return Ambient light level in lux.
+ * @return Ambient light level.
  */
 uint32_t light_get_ambient_lux(void);
 
@@ -261,9 +260,18 @@ uint32_t light_get_ambient_lux(void);
  * Same sample as light_get_ambient_lux() but without screen compensation, so dark screen
  * content can't keep the backlight off in a dim room.
  *
- * @return Ambient light level in lux.
+ * @return Ambient light level.
  */
 uint32_t light_get_ambient_gate_lux(void);
+
+/**
+ * @ingroup services_light
+ * @brief Get the highest ambient light level the sensor measures.
+ *
+ * @return Ambient light level, in the units of light_get_ambient_lux(), or UINT32_MAX if
+ *         unknown.
+ */
+uint32_t light_get_ambient_lux_max(void);
 
 /**
  * @ingroup services_light

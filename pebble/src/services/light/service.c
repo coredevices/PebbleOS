@@ -1,8 +1,10 @@
 /* SPDX-FileCopyrightText: 2024 Google LLC */
 /* SPDX-License-Identifier: Apache-2.0 */
 
-#include <pbl/drivers/als.h>
+#include <errno.h>
+
 #include <pbl/drivers/backlight.h>
+#include <pbl/drivers/sensor.h>
 
 #include <pebble/services/clock.h>
 #include <pebble/services/light.h>
@@ -129,8 +131,10 @@ static uint64_t s_last_intensity_sample_ticks; // Timestamp of last sample
 static uint8_t s_last_sampled_intensity_pct;   // Last intensity percentage sampled
 static uint32_t s_total_on_time_ms;            // Total backlight on time tracked internally
 
-#ifdef CONFIG_ALS
-//! Ambient light level below which the backlight turns on, in lux
+#ifdef CONFIG_SENSOR_ALS
+#define ALS_SPEC PBL_SENSOR_SPEC(PBL_SENSOR_ILLUMINANCE)
+
+//! Ambient light level below which the backlight turns on
 static uint32_t s_dark_threshold;
 
 //! Short-lived cache so back-to-back ALS consumers in the same wake path
@@ -145,7 +149,7 @@ static uint64_t s_als_cached_ticks;       // 0 = invalid
 //! Event-gated continuous ALS:
 //!
 //! Wake-related entry points call prv_als_prime_for_interaction(), which (if
-//! not already primed) takes a single pbl_als_prime() refcount and
+//! not already primed) takes a single sampling hold and
 //! starts a release timer for ALS_PRIME_HOLDOFF_MS. Each subsequent wake-y
 //! call rearms the timer. When it eventually fires, we drop the prime so the
 //! sensor goes back to idle.
@@ -163,6 +167,14 @@ static bool s_als_primed;
 
 //! Holders of continuous sampling: the interaction window and light_ambient_sampling_hold()
 static uint8_t s_als_holds;
+#define ALS_SAMPLING_MHZ (5000)
+
+//! Sampling is stopped while the backlight shines on the sensor
+static bool s_als_suspended;
+//! Interval of the continuous sampling in effect, 0 if none
+static uint32_t s_als_interval_us;
+//! When sampling restarted after the backlight turned off
+static uint64_t s_als_resumed_ticks;
 #endif
 
 #if defined(CONFIG_DYNAMIC_BACKLIGHT) && defined(CONFIG_SHELL_PREFS)
@@ -199,11 +211,32 @@ static uint8_t prv_dynamic_mode_floor_intensity(BacklightDynamicMode mode) {
 
 static void prv_change_state(BacklightState new_state);
 
-#ifdef CONFIG_ALS
+#ifdef CONFIG_SENSOR_ALS
+//! Caller must hold s_mutex.
+static void prv_als_apply_sampling(void) {
+  int32_t mhz = (s_als_holds > 0U && !s_als_suspended) ? ALS_SAMPLING_MHZ : 0;
+  int ret;
+
+  if (!pbl_sensor_is_ready(ALS)) {
+    return;
+  }
+
+  ret = pbl_sensor_attr_set(ALS, ALS_SPEC, PBL_SENSOR_ATTR_SAMPLING_FREQUENCY, &mhz);
+  if (ret != 0) {
+    // Sensors without the attribute convert on every read
+    if (ret != -ENOTSUP) {
+      PBL_LOG_ERR("Could not set the ambient light sampling (%d)", ret);
+    }
+    mhz = 0;
+  }
+
+  s_als_interval_us = pbl_sensor_mhz_to_us(mhz);
+}
+
 //! Caller must hold s_mutex.
 static void prv_als_hold(void) {
   if (s_als_holds++ == 0U) {
-    pbl_als_prime(ALS);
+    prv_als_apply_sampling();
   }
 }
 
@@ -211,8 +244,24 @@ static void prv_als_hold(void) {
 static void prv_als_unhold(void) {
   PBL_ASSERTN(s_als_holds > 0U);
   if (--s_als_holds == 0U) {
-    pbl_als_release(ALS);
+    prv_als_apply_sampling();
   }
+}
+
+//! Caller must hold s_mutex.
+static void prv_als_suspend(bool suspend) {
+  s_als_suspended = suspend;
+  prv_als_apply_sampling();
+  if (!suspend) {
+    s_als_resumed_ticks = pbl_uptime_ticks();
+  }
+}
+
+//! The first conversion after sampling restarts is not done yet: the sensor
+//! would only return what it measured with the backlight on.
+static bool prv_als_settling(uint64_t now) {
+  return s_als_interval_us != 0U &&
+         (now - s_als_resumed_ticks) < ((uint64_t)s_als_interval_us * PBL_TICK_HZ / 1000000U);
 }
 
 //! Timer callback: holdoff expired, drop the prime so the W1160 stops
@@ -245,28 +294,35 @@ static void prv_als_sample(void) {
   uint64_t now = pbl_uptime_ticks();
   const bool cache_valid =
       s_als_cached_ticks != 0 &&
-      (s_current_brightness > 0 || (now - s_als_cached_ticks) < ALS_CACHE_TTL_TICKS);
+      (s_current_brightness > 0 || (now - s_als_cached_ticks) < ALS_CACHE_TTL_TICKS ||
+       prv_als_settling(now));
   if (cache_valid) {
     return;
   }
-  uint32_t raw = 0U;
 
-  // A failed read keeps the last good reading instead of caching 0.
-  if (pbl_als_read(ALS, &raw) != 0) {
+  // A read now would see the backlight
+  if (s_als_suspended) {
     return;
   }
-  uint32_t level = raw;
+
+  int32_t gate = 0;
+  int ret = pbl_sensor_read(ALS, ALS_SPEC, CONFIG_SERVICE_LIGHT_LUX_SCALE, &gate, nullptr);
+
+  // A failed read keeps the last good reading instead of caching 0; a
+  // saturated one is still a reading.
+  if ((ret != 0 && ret != -ERANGE) || gate < 0) {
+    return;
+  }
+  uint32_t level = (uint32_t)gate;
 #if defined(CONFIG_ALS_SCREEN_COMPENSATION) && defined(CONFIG_SHELL_PREFS)
   // The ALS sits under the display; correct the reading for the transmittance
   // of the pixels in front of the sensor. Done once at ingest so every consumer
   // but the wake gate sees a screen-corrected value, and the cache below
   // throttles the framebuffer scan to at most once per TTL.
-  level = als_compensation_correct(raw);
+  level = als_compensation_correct(level, light_get_ambient_lux_max());
 #endif
-  // Convert to lux (identity on boards without coefficients) so thresholds
-  // and the backlight ramp operate in device-independent units.
-  s_als_cached_level = pbl_als_to_lux(ALS, level);
-  s_als_cached_gate_level = pbl_als_to_lux(ALS, raw);
+  s_als_cached_level = level;
+  s_als_cached_gate_level = (uint32_t)gate;
   s_als_cached_ticks = now;
 }
 
@@ -301,7 +357,7 @@ uint32_t light_get_ambient_lux(void) {
 }
 
 void light_ambient_sampling_hold(void) {
-#ifdef CONFIG_ALS
+#ifdef CONFIG_SENSOR_ALS
   pbl_mutex_lock(&s_mutex, PBL_FOREVER);
   prv_als_hold();
   pbl_mutex_unlock(&s_mutex);
@@ -309,7 +365,7 @@ void light_ambient_sampling_hold(void) {
 }
 
 void light_ambient_sampling_release(void) {
-#ifdef CONFIG_ALS
+#ifdef CONFIG_SENSOR_ALS
   pbl_mutex_lock(&s_mutex, PBL_FOREVER);
   prv_als_unhold();
   pbl_mutex_unlock(&s_mutex);
@@ -320,17 +376,29 @@ uint32_t light_get_ambient_gate_lux(void) {
   return prv_get_als_gate_level();
 }
 
+uint32_t light_get_ambient_lux_max(void) {
+#ifdef CONFIG_SENSOR_ALS
+  int32_t range_mlx;
+
+  if (pbl_sensor_attr_get(ALS, ALS_SPEC, PBL_SENSOR_ATTR_RANGE, &range_mlx) == 0 && range_mlx > 0) {
+    return (uint32_t)PBL_MIN((uint64_t)range_mlx * CONFIG_SERVICE_LIGHT_LUX_SCALE / 1000U,
+                             (uint64_t)UINT32_MAX);
+  }
+#endif
+  return UINT32_MAX;
+}
+
 void light_set_dark_threshold(uint32_t threshold) {
-#ifdef CONFIG_ALS
+#ifdef CONFIG_SENSOR_ALS
   s_dark_threshold = threshold;
 #endif
 }
 
 AmbientLightLevel light_level_to_enum(uint32_t lux) {
-#ifdef CONFIG_ALS
+#ifdef CONFIG_SENSOR_ALS
   const uint32_t delta = CONFIG_SERVICE_LIGHT_DARK_THRESHOLD_DELTA;
 
-  if (!pbl_als_is_ready(ALS)) {
+  if (!pbl_sensor_is_ready(ALS)) {
     return AmbientLightLevelUnknown;
   }
 
@@ -349,7 +417,7 @@ AmbientLightLevel light_level_to_enum(uint32_t lux) {
 }
 
 static bool prv_als_is_light(void) {
-#ifdef CONFIG_ALS
+#ifdef CONFIG_SENSOR_ALS
   return prv_get_als_gate_level() > s_dark_threshold;
 #else
   return false;
@@ -506,13 +574,11 @@ static void prv_change_brightness(uint8_t new_brightness) {
       PBL_DIV_ROUND_UP(new_brightness * (uint16_t)CONFIG_SERVICE_LIGHT_BACKLIGHT_ON_PERCENT, 100U);
 
   // Bleed-through gate around backlight 0↔on edges: while the LED is
-  // illuminating the cover glass, the W1160 photodiode would latch
-  // contaminated readings even though our cache pins to the pre-on value.
-  // Suspending stops integration entirely, so the chip preserves the last
-  // clean DATA_ALS until we resume. No-op while not primed (driver
-  // composes suspend with the prime refcount).
+  // illuminating the cover glass, the photodiode would measure it. Sampling
+  // stops and the level read before stays cached until the first conversion
+  // after the backlight is off.
   const bool turning_on = (s_current_brightness == 0U) && (new_brightness > 0U);
-#ifdef CONFIG_ALS
+#ifdef CONFIG_SENSOR_ALS
   const bool turning_off = (s_current_brightness > 0U) && (new_brightness == 0U);
 #endif
 
@@ -524,9 +590,9 @@ static void prv_change_brightness(uint8_t new_brightness) {
 
   prv_update_intensity_analytics(scaled_brightness);
 
-#ifdef CONFIG_ALS
+#ifdef CONFIG_SENSOR_ALS
   if (turning_on) {
-    pbl_als_suspend(ALS);
+    prv_als_suspend(true);
   }
 #endif
 #ifdef CONFIG_BACKLIGHT
@@ -534,9 +600,9 @@ static void prv_change_brightness(uint8_t new_brightness) {
 #else
   int ret = 0;
 #endif
-#ifdef CONFIG_ALS
+#ifdef CONFIG_SENSOR_ALS
   if (turning_off) {
-    pbl_als_resume(ALS);
+    prv_als_suspend(false);
   }
 #endif
   s_current_brightness = new_brightness;
@@ -689,7 +755,7 @@ static bool prv_light_allowed(void) {
 }
 
 void light_init(void) {
-#ifdef CONFIG_ALS
+#ifdef CONFIG_SENSOR_ALS
   s_dark_threshold = CONFIG_SERVICE_LIGHT_DARK_THRESHOLD;
 #endif
   s_light_state = LIGHT_STATE_OFF;
@@ -707,12 +773,14 @@ void light_init(void) {
   s_last_sampled_intensity_pct = 0;
   s_total_on_time_ms = 0;
 
-#ifdef CONFIG_ALS
+#ifdef CONFIG_SENSOR_ALS
   s_als_cached_level = 0;
   s_als_cached_ticks = 0;
 
   s_als_primed = false;
   s_als_holds = 0U;
+  s_als_suspended = false;
+  s_als_interval_us = 0U;
 #endif
 }
 

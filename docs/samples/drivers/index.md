@@ -5,7 +5,6 @@ One sample per {doc}`driver class <../../drivers/index>`, in `samples/drivers`.
 ```{toctree}
 :maxdepth: 1
 
-als.md
 backlight.md
 can.md
 charger.md

@@ -5,7 +5,7 @@
 #include <stdint.h>
 #include <stdio.h>
 
-#include <pbl/drivers/als.h>
+#include <pbl/drivers/sensor.h>
 
 #include <pebble/applib/app.h>
 #include <pebble/applib/app_malloc.h>
@@ -24,10 +24,10 @@ typedef struct {
 } AmbientLightAppData;
 
 static void prv_populate_amb_read_str(char *str) {
-  uint32_t level = 0U;
+  int32_t level = 0;
 
-  (void)pbl_als_read(ALS, &level);
-  snprintf(str, AMBIENT_READING_STR_LEN, "Amb Level:\n %" PRIu32, level);
+  (void)pbl_sensor_read_raw(ALS, PBL_SENSOR_SPEC(PBL_SENSOR_ILLUMINANCE), &level, nullptr);
+  snprintf(str, AMBIENT_READING_STR_LEN, "Amb Level:\n %" PRId32, level);
 }
 
 static void timer_callback(void *cb_data) {

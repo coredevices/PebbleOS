@@ -1,0 +1,14 @@
+# SPDX-FileCopyrightText: 2026 Core Devices LLC
+# SPDX-License-Identifier: Apache-2.0
+
+menu "Ambient light sensors"
+
+rsource "Kconfig.opt3001"
+rsource "Kconfig.w1160"
+rsource "Kconfig.sim"
+
+module = DRIVER_SENSOR_LIGHT
+module-str = Ambient light sensors
+source "subsys/logging/Kconfig.template.log_level"
+
+endmenu

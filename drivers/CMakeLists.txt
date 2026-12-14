@@ -3,7 +3,6 @@
 
 add_subdirectory(base)
 pbl_add_subdirectory_ifdef(CONFIG_ADC adc)
-pbl_add_subdirectory_ifdef(CONFIG_ALS als)
 pbl_add_subdirectory_ifdef(CONFIG_AUDIO audio)
 pbl_add_subdirectory_ifdef(CONFIG_CAN can)
 pbl_add_subdirectory_ifdef(CONFIG_CLK clk)

@@ -22,3 +22,7 @@ void PBL_WEAK light_ambient_sampling_hold(void) {
 
 void PBL_WEAK light_ambient_sampling_release(void) {
 }
+
+uint32_t PBL_WEAK light_get_ambient_lux_max(void) {
+  return UINT32_MAX;
+}
