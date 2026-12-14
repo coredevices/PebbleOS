@@ -23,7 +23,7 @@ pebble_unit_test(test_ancs_notifications
     pebble/src/services/notifications/ancs/ancs_item.c
     pebble/src/services/notifications/ancs/ancs_phone_call.c
     pebble/src/services/phone_call/util.c
-    pebble/src/subsys/graphics/fonts/codepoint.c
+    pebble/subsys/graphics/fonts/codepoint.c
     pebble/tests/unit/support/fakes/fake_events.c
 )
 
