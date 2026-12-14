@@ -36,6 +36,11 @@ config SPEEX
     help
       Build the Speex audio codec.
 
+config LIBFVAD
+    bool "libfvad"
+    help
+      Build libfvad, the voice activity detector of WebRTC.
+
 config SBC
     bool "SBC"
     help

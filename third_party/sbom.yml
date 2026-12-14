@@ -254,6 +254,16 @@ components:
     purl: pkg:github/google/libsbc@6e505650145c9973d08a0bdd5e5f5e1914305e40
     url: https://github.com/google/libsbc
 
+  - name: libfvad
+    path: libfvad/libfvad
+    supplier: Daniel Pirch
+    description: Voice activity detector of WebRTC
+    version: 1.0-14-g532ab66
+    commit: 532ab666c20d3cfda38bca63abbb0f152706c369
+    license: BSD-3-Clause
+    purl: pkg:github/dpirch/libfvad@532ab666c20d3cfda38bca63abbb0f152706c369
+    url: https://github.com/dpirch/libfvad
+
   - name: speex
     path: speex/speex
     supplier: Xiph.Org Foundation

@@ -1142,6 +1142,13 @@ Tests:
   files:
     - third_party/resources/
 
+"Third-party: libfvad":
+  status: maintained
+  maintainers:
+    - jplexer
+  files:
+    - third_party/libfvad/
+
 "Third-party: LVGL":
   status: maintained
   maintainers:
