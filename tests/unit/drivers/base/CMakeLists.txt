@@ -7,3 +7,13 @@ pbl_unit_test(test_device
   DEFINES
     CONFIG_DEVICE_LOG_LEVEL=0
 )
+
+pbl_unit_test(test_pm_runtime
+  SOURCES
+    drivers/base/device.c
+    drivers/base/pm_runtime.c
+  DEFINES
+    CONFIG_DEVICE_LOG_LEVEL=0
+    CONFIG_PM=1
+    CONFIG_PM_LOG_LEVEL=0
+)

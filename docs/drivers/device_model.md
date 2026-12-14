@@ -651,6 +651,35 @@ is switched on at init and stays on; any other rail starts off. Enabling a
 rail waits its enable time, so the rail is up when the call returns; the time
 what it feeds needs after that is up to the consumer's driver.
 
+### Runtime power management
+
+With `CONFIG_PM`, a device is powered down while nobody uses it
+(`pbl/pm_runtime.h`). Each device counts its users: code about to use it
+calls `pbl_pm_runtime_resume_and_get()`, which powers it up if needed, and
+`pbl_pm_runtime_put()` once done. When the count drops to zero and no child
+of the device is active, the system work queue powers it down, after its
+autosuspend delay if it uses one. Powering a device up powers its parent up
+first, and the parent stays up while any child is active.
+
+The class does the powering, with the `runtime_suspend` and
+`runtime_resume` callbacks of its `struct pbl_dev_pm_ops`, defined with
+`PBL_DEVICE_CLASS_PM_DEFINE()`; a class usually hands them to its drivers.
+Runtime power management of a device starts disabled. Its init powers it
+up, then calls `pbl_pm_runtime_set_active()` and `pbl_pm_runtime_enable()`;
+once the init returns, the device model queues powering it down.
+
+Callbacks run from a thread and may block, so references are taken from
+threads; they may be dropped from any context. A device whose callbacks
+never block is marked with `pbl_pm_runtime_irq_safe()`: its callbacks run
+with interrupts locked and references to it may be taken from ISRs, at the
+cost of keeping a parent with blocking callbacks always up.
+
+Without `CONFIG_PM` the functions do nothing: devices are powered up by
+their init and stay up. Drivers therefore never rely on runtime power
+management to power a device up the first time. With `CONFIG_DEVICE_SHELL`,
+`device pm` lists the managed devices with their state, users and active
+children.
+
 (device-model-mfd)=
 
 ## Multi-function devices
