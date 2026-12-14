@@ -4,22 +4,22 @@
 pebble_unit_test(test_launcher_menu_layer
   MODULES resources graphics_bitdepth gdraw png text menu_layer
   SOURCES
-    pebble/src/subsys/graphics/animation/gdraw_command_transforms.c
-    pebble/src/subsys/graphics/text/render.c
-    pebble/src/subsys/graphics/text/resources.c
-    pebble/src/subsys/graphics/animation/interpolate.c
-    pebble/src/subsys/graphics/animation/timing.c
-    pebble/src/subsys/graphics/ui/layer.c
-    pebble/src/subsys/graphics/ui/shadows.c
-    pebble/src/subsys/graphics/ui/window.c
+    pebble/subsys/graphics/animation/gdraw_command_transforms.c
+    pebble/subsys/graphics/text/render.c
+    pebble/subsys/graphics/text/resources.c
+    pebble/subsys/graphics/animation/interpolate.c
+    pebble/subsys/graphics/animation/timing.c
+    pebble/subsys/graphics/ui/layer.c
+    pebble/subsys/graphics/ui/shadows.c
+    pebble/subsys/graphics/ui/window.c
     subsys/logging/hexdump.c
     tests/unit/support/fakes/fake_rtc.c
     pebble/tests/unit/support/fakes/fake_tz_storage.c
     pebble/src/applib/template_string.c
-    pebble/src/subsys/graphics/ui/content_indicator.c
+    pebble/subsys/graphics/ui/content_indicator.c
     pebble/src/ui/kino/reel_custom.c
-    pebble/src/subsys/graphics/ui/menu_layer_system_cells.c
-    pebble/src/subsys/graphics/ui/menu_text_scroll.c
+    pebble/subsys/graphics/ui/menu_layer_system_cells.c
+    pebble/subsys/graphics/ui/menu_text_scroll.c
     pebble/src/shell/system_theme_style.c
     pebble/src/apps/system/launcher/default/app_glance.c
     pebble/src/apps/system/launcher/default/app_glance_alarms.c

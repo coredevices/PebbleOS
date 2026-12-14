@@ -62,10 +62,10 @@ pebble_unit_test(test_strftime
 pebble_unit_test(test_text_render
   MODULES gtypes
   SOURCES
-    pebble/src/subsys/graphics/draw/gbitmap.c
+    pebble/subsys/graphics/draw/gbitmap.c
     pebble/src/applib/graphics/gbitmap_sdk.c
-    pebble/src/subsys/graphics/text/render.c
-    pebble/src/subsys/graphics/fonts/codepoint.c
+    pebble/subsys/graphics/text/render.c
+    pebble/subsys/graphics/fonts/codepoint.c
     pebble/tests/unit/support/fakes/fake_gbitmap_png.c
 )
 
@@ -73,10 +73,10 @@ pebble_unit_test(test_text_resources
   MODULES resources
   SOURCES
     subsys/logging/hexdump.c
-    pebble/src/subsys/graphics/fonts/codepoint.c
-    pebble/src/subsys/graphics/fonts/fonts.c
+    pebble/subsys/graphics/fonts/codepoint.c
+    pebble/subsys/graphics/fonts/fonts.c
     pebble/src/applib/graphics/fonts.c
-    pebble/src/subsys/graphics/text/resources.c
+    pebble/subsys/graphics/text/resources.c
     tests/unit/support/fakes/fake_rtc.c
     pebble/tests/unit/support/fakes/fake_tz_storage.c
     pebble/tests/unit/applib/test_text_resources_font_stub.c
@@ -85,10 +85,10 @@ pebble_unit_test(test_text_resources
 pebble_unit_test(test_system_resource_language_fonts
   SOURCES
     subsys/logging/hexdump.c
-    pebble/src/subsys/graphics/fonts/codepoint.c
-    pebble/src/subsys/graphics/fonts/fonts.c
+    pebble/subsys/graphics/fonts/codepoint.c
+    pebble/subsys/graphics/fonts/fonts.c
     pebble/src/applib/graphics/fonts.c
-    pebble/src/subsys/graphics/text/resources.c
+    pebble/subsys/graphics/text/resources.c
     pebble/src/resource/resource.c
     pebble/src/resource/resource_storage.c
     pebble/src/resource/resource_storage_builtin.c
@@ -113,15 +113,15 @@ pebble_unit_test(test_system_resource_language_fonts
 pebble_unit_test(test_bitmap_layer
   MODULES gtypes
   SOURCES
-    pebble/src/subsys/graphics/ui/bitmap_layer.c
-    pebble/src/subsys/graphics/ui/layer.c
+    pebble/subsys/graphics/ui/bitmap_layer.c
+    pebble/subsys/graphics/ui/layer.c
     pebble/tests/unit/support/fakes/fake_gbitmap_png.c
 )
 
 pebble_unit_test(test_unobstructed_area_service
   SOURCES
-    pebble/src/subsys/graphics/draw/gtypes.c
-    pebble/src/subsys/graphics/ui/layer.c
+    pebble/subsys/graphics/draw/gtypes.c
+    pebble/subsys/graphics/ui/layer.c
     pebble/src/applib/ui/layer_sdk.c
     pebble/src/applib/unobstructed_area_service.c
     pebble/tests/unit/support/fakes/fake_events.c
@@ -180,9 +180,9 @@ pebble_unit_test(test_qr_code
   SOURCES
     pebble/tests/unit/support/fakes/fake_gbitmap_png.c
     pebble/src/applib/graphics/8_bit/framebuffer.c
-    pebble/src/subsys/graphics/ui/layer.c
+    pebble/subsys/graphics/ui/layer.c
     pebble/src/ui/qr_code.c
-    pebble/src/subsys/graphics/draw/8_bit/bitblt_private.c
+    pebble/subsys/graphics/draw/8_bit/bitblt_private.c
     third_party/qr_code_generator/QR-Code-generator/c/qrcodegen.c
     third_party/qr_code_generator/qrcodegen_ext.c
   INCLUDES

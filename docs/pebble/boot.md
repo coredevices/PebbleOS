@@ -1,6 +1,6 @@
 # Boot
 
-`pebble/src/subsys/boot/` is the firmware side of the interface with the
+`pebble/subsys/boot/` is the firmware side of the interface with the
 bootloader: the boot bits, in `pebble/boot/bootbit.h`, and the bootloader
 version, in `pebble/boot/version.h`. The boot bits live where the bootloader
 keeps them, in the memory that survives a reset, the `retained` role of the
@@ -8,7 +8,7 @@ keeps them, in the memory that survives a reset, the `retained` role of the
 
 | | |
 | --- | --- |
-| Directory | `pebble/src/subsys/boot` |
+| Directory | `pebble/subsys/boot` |
 | Header | `pebble/boot/bootbit.h`, `pebble/boot/version.h` |
 | Kconfig | `CONFIG_BOOT` |
 

@@ -285,7 +285,7 @@ rsource "src/core/Kconfig"
 rsource "src/mfg/Kconfig"
 rsource "src/samsa/Kconfig"
 rsource "src/services/Kconfig"
-rsource "src/subsys/Kconfig"
+rsource "subsys/Kconfig"
 
 config REBOOT_REASON_RETAINED_OFFSET
     int "Reboot reason offset"

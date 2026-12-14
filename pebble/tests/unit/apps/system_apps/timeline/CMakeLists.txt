@@ -4,10 +4,10 @@
 pebble_unit_test(test_timeline_list_view
   MODULES resources graphics_bitdepth gdraw text_render png timeline_item menu_layer time text_layer
   SOURCES
-    pebble/src/subsys/graphics/draw/gtransform.c
-    pebble/src/subsys/graphics/text/resources.c
-    pebble/src/subsys/graphics/ui/layer.c
-    pebble/src/subsys/graphics/ui/menu_layer_system_cells.c
+    pebble/subsys/graphics/draw/gtransform.c
+    pebble/subsys/graphics/text/resources.c
+    pebble/subsys/graphics/ui/layer.c
+    pebble/subsys/graphics/ui/menu_layer_system_cells.c
     subsys/logging/hexdump.c
     pebble/tests/unit/support/fakes/fake_animation.c
     pebble/tests/unit/support/fakes/fake_gbitmap_get_data_row.c
@@ -16,22 +16,22 @@ pebble_unit_test(test_timeline_list_view
     tests/unit/support/fakes/fake_rtc.c
     pebble/tests/unit/support/fakes/fake_tz_storage.c
     pebble/tests/unit/support/stubs/stubs_animation.c
-    pebble/src/subsys/graphics/animation/gdraw_command_transforms.c
-    pebble/src/subsys/graphics/draw/gpath_builder.c
+    pebble/subsys/graphics/animation/gdraw_command_transforms.c
+    pebble/subsys/graphics/draw/gpath_builder.c
     pebble/src/ui/action_button.c
-    pebble/src/subsys/graphics/animation/interpolate.c
-    pebble/src/subsys/graphics/ui/content_indicator.c
+    pebble/subsys/graphics/animation/interpolate.c
+    pebble/subsys/graphics/ui/content_indicator.c
     pebble/src/ui/kino/layer.c
     pebble/src/ui/kino/player.c
     pebble/src/ui/kino/reel/scale_segmented.c
     pebble/src/ui/kino/reel/transform.c
     pebble/src/ui/kino/reel/unfold.c
     pebble/src/ui/kino/reel_custom.c
-    pebble/src/subsys/graphics/ui/menu_text_scroll.c
-    pebble/src/subsys/graphics/ui/shadows.c
-    pebble/src/subsys/graphics/ui/status_bar_layer.c
+    pebble/subsys/graphics/ui/menu_text_scroll.c
+    pebble/subsys/graphics/ui/shadows.c
+    pebble/subsys/graphics/ui/status_bar_layer.c
     pebble/src/applib/ui/ui_metrics.c
-    pebble/src/subsys/graphics/ui/window.c
+    pebble/subsys/graphics/ui/window.c
     pebble/src/apps/system/timeline/peek_layer.c
     pebble/src/apps/system/timeline/pin_window.c
     pebble/src/apps/system/timeline/text_node.c
@@ -65,10 +65,10 @@ pebble_unit_test(test_timeline_list_view
 pebble_unit_test(test_timeline_no_events
   MODULES resources graphics_bitdepth gdraw text_render png timeline_item menu_layer time text_layer
   SOURCES
-    pebble/src/subsys/graphics/draw/gtransform.c
-    pebble/src/subsys/graphics/text/resources.c
-    pebble/src/subsys/graphics/ui/layer.c
-    pebble/src/subsys/graphics/ui/menu_layer_system_cells.c
+    pebble/subsys/graphics/draw/gtransform.c
+    pebble/subsys/graphics/text/resources.c
+    pebble/subsys/graphics/ui/layer.c
+    pebble/subsys/graphics/ui/menu_layer_system_cells.c
     subsys/logging/hexdump.c
     pebble/tests/unit/support/fakes/fake_animation.c
     pebble/tests/unit/support/fakes/fake_gbitmap_get_data_row.c
@@ -77,22 +77,22 @@ pebble_unit_test(test_timeline_no_events
     tests/unit/support/fakes/fake_rtc.c
     pebble/tests/unit/support/fakes/fake_tz_storage.c
     pebble/tests/unit/support/stubs/stubs_animation.c
-    pebble/src/subsys/graphics/animation/gdraw_command_transforms.c
-    pebble/src/subsys/graphics/draw/gpath_builder.c
+    pebble/subsys/graphics/animation/gdraw_command_transforms.c
+    pebble/subsys/graphics/draw/gpath_builder.c
     pebble/src/ui/action_button.c
-    pebble/src/subsys/graphics/animation/interpolate.c
-    pebble/src/subsys/graphics/ui/content_indicator.c
+    pebble/subsys/graphics/animation/interpolate.c
+    pebble/subsys/graphics/ui/content_indicator.c
     pebble/src/ui/kino/layer.c
     pebble/src/ui/kino/player.c
     pebble/src/ui/kino/reel/scale_segmented.c
     pebble/src/ui/kino/reel/transform.c
     pebble/src/ui/kino/reel/unfold.c
     pebble/src/ui/kino/reel_custom.c
-    pebble/src/subsys/graphics/ui/menu_text_scroll.c
-    pebble/src/subsys/graphics/ui/shadows.c
-    pebble/src/subsys/graphics/ui/status_bar_layer.c
+    pebble/subsys/graphics/ui/menu_text_scroll.c
+    pebble/subsys/graphics/ui/shadows.c
+    pebble/subsys/graphics/ui/status_bar_layer.c
     pebble/src/applib/ui/ui_metrics.c
-    pebble/src/subsys/graphics/ui/window.c
+    pebble/subsys/graphics/ui/window.c
     pebble/src/apps/system/timeline/peek_layer.c
     pebble/src/apps/system/timeline/pin_window.c
     pebble/src/apps/system/timeline/text_node.c

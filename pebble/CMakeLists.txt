@@ -78,7 +78,6 @@ set(dirs
   process_management
   process_state
   resource
-  subsys
   syscall
   system
   ui
@@ -92,6 +91,7 @@ endif()
 foreach(dir ${dirs})
   add_subdirectory(src/${dir} ${pebble_bin}/${dir})
 endforeach()
+add_subdirectory(subsys ${pebble_bin}/subsys)
 
 file(GLOB sources CONFIGURE_DEPENDS src/*.c)
 target_sources(app PRIVATE ${sources})

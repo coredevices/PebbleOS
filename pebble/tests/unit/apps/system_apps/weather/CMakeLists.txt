@@ -4,27 +4,27 @@
 pebble_unit_test(test_weather_app_layout
   MODULES resources graphics_bitdepth gdraw text_render png text_layer
   SOURCES
-    pebble/src/subsys/graphics/draw/gtransform.c
-    pebble/src/subsys/graphics/text/resources.c
-    pebble/src/subsys/graphics/ui/layer.c
+    pebble/subsys/graphics/draw/gtransform.c
+    pebble/subsys/graphics/text/resources.c
+    pebble/subsys/graphics/ui/layer.c
     pebble/src/apps/system/timeline/text_node.c
     subsys/logging/hexdump.c
     pebble/tests/unit/support/fakes/fake_gbitmap_get_data_row.c
     tests/unit/support/fakes/fake_rtc.c
     pebble/tests/unit/support/fakes/fake_tz_storage.c
     pebble/tests/unit/support/stubs/stubs_animation.c
-    pebble/src/subsys/graphics/animation/interpolate.c
+    pebble/subsys/graphics/animation/interpolate.c
     pebble/src/ui/kino/layer.c
     pebble/src/ui/kino/player.c
     pebble/src/ui/kino/reel_custom.c
     pebble/src/ui/kino/reel/transform.c
-    pebble/src/subsys/graphics/ui/window.c
-    pebble/src/subsys/graphics/ui/scroll_layer.c
-    pebble/src/subsys/graphics/ui/inverter_layer.c
-    pebble/src/subsys/graphics/ui/content_indicator.c
-    pebble/src/subsys/graphics/ui/shadows.c
-    pebble/src/subsys/graphics/ui/bitmap_layer.c
-    pebble/src/subsys/graphics/animation/gdraw_command_transforms.c
+    pebble/subsys/graphics/ui/window.c
+    pebble/subsys/graphics/ui/scroll_layer.c
+    pebble/subsys/graphics/ui/inverter_layer.c
+    pebble/subsys/graphics/ui/content_indicator.c
+    pebble/subsys/graphics/ui/shadows.c
+    pebble/subsys/graphics/ui/bitmap_layer.c
+    pebble/subsys/graphics/animation/gdraw_command_transforms.c
     pebble/src/apps/system/weather/weather_app_layout.c
     pebble/src/apps/system/weather/weather_math.c
     pebble/src/apps/system/weather/weather_sun.c

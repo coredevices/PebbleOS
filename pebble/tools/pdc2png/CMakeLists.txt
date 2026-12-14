@@ -12,30 +12,30 @@ add_executable(pdc2png
   ${PBL_BASE}/third_party/uzlib/uzlib/src/tinflate.c
   ${PBL_BASE}/third_party/uzlib/uzlib/src/adler32.c
   ${PBL_BASE}/third_party/uzlib/uzlib/src/crc32.c
-  ${PBL_BASE}/pebble/src/subsys/graphics/draw/8_bit/bitblt_private.c
+  ${PBL_BASE}/pebble/subsys/graphics/draw/8_bit/bitblt_private.c
   ${PBL_BASE}/pebble/src/applib/graphics/8_bit/framebuffer.c
-  ${PBL_BASE}/pebble/src/subsys/graphics/draw/bitblt.c
+  ${PBL_BASE}/pebble/subsys/graphics/draw/bitblt.c
   ${PBL_BASE}/pebble/src/applib/graphics/framebuffer.c
-  ${PBL_BASE}/pebble/src/subsys/graphics/draw/gbitmap.c
+  ${PBL_BASE}/pebble/subsys/graphics/draw/gbitmap.c
   ${PBL_BASE}/pebble/src/applib/graphics/gbitmap_sdk.c
-  ${PBL_BASE}/pebble/src/subsys/graphics/draw/gbitmap_png.c
+  ${PBL_BASE}/pebble/subsys/graphics/draw/gbitmap_png.c
   ${PBL_BASE}/pebble/src/applib/graphics/gbitmap_png_sdk.c
-  ${PBL_BASE}/pebble/src/subsys/graphics/draw/gcolor_definitions.c
-  ${PBL_BASE}/pebble/src/subsys/graphics/draw/gdraw_command.c
+  ${PBL_BASE}/pebble/subsys/graphics/draw/gcolor_definitions.c
+  ${PBL_BASE}/pebble/subsys/graphics/draw/gdraw_command.c
   ${PBL_BASE}/pebble/src/applib/graphics/gdraw_command_sdk.c
-  ${PBL_BASE}/pebble/src/subsys/graphics/draw/gdraw_command_frame.c
-  ${PBL_BASE}/pebble/src/subsys/graphics/draw/gdraw_command_image.c
-  ${PBL_BASE}/pebble/src/subsys/graphics/draw/gdraw_command_list.c
-  ${PBL_BASE}/pebble/src/subsys/graphics/animation/gdraw_command_sequence.c
-  ${PBL_BASE}/pebble/src/subsys/graphics/draw/gpath.c
-  ${PBL_BASE}/pebble/src/subsys/graphics/draw/graphics.c
+  ${PBL_BASE}/pebble/subsys/graphics/draw/gdraw_command_frame.c
+  ${PBL_BASE}/pebble/subsys/graphics/draw/gdraw_command_image.c
+  ${PBL_BASE}/pebble/subsys/graphics/draw/gdraw_command_list.c
+  ${PBL_BASE}/pebble/subsys/graphics/animation/gdraw_command_sequence.c
+  ${PBL_BASE}/pebble/subsys/graphics/draw/gpath.c
+  ${PBL_BASE}/pebble/subsys/graphics/draw/graphics.c
   ${PBL_BASE}/pebble/src/applib/graphics/context_sdk.c
-  ${PBL_BASE}/pebble/src/subsys/graphics/draw/bitmap.c
-  ${PBL_BASE}/pebble/src/subsys/graphics/draw/circle.c
-  ${PBL_BASE}/pebble/src/subsys/graphics/draw/line.c
-  ${PBL_BASE}/pebble/src/subsys/graphics/draw/private.c
-  ${PBL_BASE}/pebble/src/subsys/graphics/draw/private_raw.c
-  ${PBL_BASE}/pebble/src/subsys/graphics/draw/gtypes.c
+  ${PBL_BASE}/pebble/subsys/graphics/draw/bitmap.c
+  ${PBL_BASE}/pebble/subsys/graphics/draw/circle.c
+  ${PBL_BASE}/pebble/subsys/graphics/draw/line.c
+  ${PBL_BASE}/pebble/subsys/graphics/draw/private.c
+  ${PBL_BASE}/pebble/subsys/graphics/draw/private_raw.c
+  ${PBL_BASE}/pebble/subsys/graphics/draw/gtypes.c
   ${PBL_BASE}/lib/util/gmtime.c
   ${PBL_BASE}/lib/util/keyed_circular_cache.c
   ${PBL_BASE}/lib/util/math.c
