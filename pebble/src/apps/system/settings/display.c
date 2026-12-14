@@ -9,7 +9,6 @@
 #include <stdio.h>
 #include <string.h>
 
-#include <pbl/drivers/als.h>
 #include <pbl/i18n/i18n.h>
 #include <pbl/kernel/fatal.h>
 #include <pbl/util/math.h>
@@ -49,7 +48,7 @@ typedef struct SettingsBacklightData {
   char backlight_percent_buffer[16]; // Buffer for backlight percentage display
   AppTimer *update_timer;            // Timer for live updating debug values
 #ifdef CONFIG_ALS
-  bool als_primed; // Whether we currently hold a pbl_als_prime() ref
+  bool als_held; // Whether we hold light_ambient_sampling_hold()
 #endif
 } SettingsBacklightData;
 #endif
@@ -554,9 +553,9 @@ static void prv_backlight_appear_cb(SettingsCallbacks *context) {
 #ifdef CONFIG_ALS
   // Hold the ALS in continuous mode while this submenu is visible so the
   // 500 ms refresh tick doesn't pay a full integration time per read.
-  if (!data->als_primed) {
-    pbl_als_prime(ALS);
-    data->als_primed = true;
+  if (!data->als_held) {
+    light_ambient_sampling_hold();
+    data->als_held = true;
   }
 #endif
 }
@@ -568,9 +567,9 @@ static void prv_backlight_hide_cb(SettingsCallbacks *context) {
     data->update_timer = nullptr;
   }
 #ifdef CONFIG_ALS
-  if (data->als_primed) {
-    pbl_als_release(ALS);
-    data->als_primed = false;
+  if (data->als_held) {
+    light_ambient_sampling_release();
+    data->als_held = false;
   }
 #endif
 }
@@ -582,9 +581,9 @@ static void prv_backlight_deinit_cb(SettingsCallbacks *context) {
     data->update_timer = nullptr;
   }
 #ifdef CONFIG_ALS
-  if (data->als_primed) {
-    pbl_als_release(ALS);
-    data->als_primed = false;
+  if (data->als_held) {
+    light_ambient_sampling_release();
+    data->als_held = false;
   }
 #endif
   pbl_i18n_free_all(data);

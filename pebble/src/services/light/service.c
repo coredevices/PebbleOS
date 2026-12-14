@@ -14,6 +14,7 @@
 
 #include <pbl/analytics/analytics.h>
 #include <pbl/cron/cron.h>
+#include <pbl/kernel/assert.h>
 #include <pbl/kernel/mutex.h>
 #include <pbl/kernel/syscall.h>
 #include <pbl/kernel/time.h>
@@ -159,6 +160,9 @@ static void prv_als_prime_release_callback(struct pbl_work *work);
 static PBL_DELAYED_WORK_DEFINE(s_als_prime_release_timer, prv_als_prime_release_callback);
 static bool s_als_primed;
 #define ALS_PRIME_HOLDOFF_MS (5000)
+
+//! Holders of continuous sampling: the interaction window and light_ambient_sampling_hold()
+static uint8_t s_als_holds;
 #endif
 
 #if defined(CONFIG_DYNAMIC_BACKLIGHT) && defined(CONFIG_SHELL_PREFS)
@@ -196,13 +200,28 @@ static uint8_t prv_dynamic_mode_floor_intensity(BacklightDynamicMode mode) {
 static void prv_change_state(BacklightState new_state);
 
 #ifdef CONFIG_ALS
+//! Caller must hold s_mutex.
+static void prv_als_hold(void) {
+  if (s_als_holds++ == 0U) {
+    pbl_als_prime(ALS);
+  }
+}
+
+//! Caller must hold s_mutex.
+static void prv_als_unhold(void) {
+  PBL_ASSERTN(s_als_holds > 0U);
+  if (--s_als_holds == 0U) {
+    pbl_als_release(ALS);
+  }
+}
+
 //! Timer callback: holdoff expired, drop the prime so the W1160 stops
 //! integrating in the background. Runs on the high priority work queue.
 static void prv_als_prime_release_callback(struct pbl_work *work) {
   pbl_mutex_lock(&s_mutex, PBL_FOREVER);
   if (s_als_primed) {
     s_als_primed = false;
-    pbl_als_release(ALS);
+    prv_als_unhold();
   }
   pbl_mutex_unlock(&s_mutex);
 }
@@ -216,7 +235,7 @@ static void prv_als_prime_for_interaction(void) {
       s_als_cached_ticks = 0;
     }
     s_als_primed = true;
-    pbl_als_prime(ALS);
+    prv_als_hold();
   }
   pbl_delayed_work_reschedule(&pbl_sys_workq_high, &s_als_prime_release_timer,
                               PBL_MSEC(ALS_PRIME_HOLDOFF_MS));
@@ -279,6 +298,22 @@ static uint32_t prv_get_als_gate_level(void) {
 
 uint32_t light_get_ambient_lux(void) {
   return prv_get_als_level();
+}
+
+void light_ambient_sampling_hold(void) {
+#ifdef CONFIG_ALS
+  pbl_mutex_lock(&s_mutex, PBL_FOREVER);
+  prv_als_hold();
+  pbl_mutex_unlock(&s_mutex);
+#endif
+}
+
+void light_ambient_sampling_release(void) {
+#ifdef CONFIG_ALS
+  pbl_mutex_lock(&s_mutex, PBL_FOREVER);
+  prv_als_unhold();
+  pbl_mutex_unlock(&s_mutex);
+#endif
 }
 
 uint32_t light_get_ambient_gate_lux(void) {
@@ -677,6 +712,7 @@ void light_init(void) {
   s_als_cached_ticks = 0;
 
   s_als_primed = false;
+  s_als_holds = 0U;
 #endif
 }
 

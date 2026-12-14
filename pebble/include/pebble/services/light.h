@@ -267,6 +267,20 @@ uint32_t light_get_ambient_gate_lux(void);
 
 /**
  * @ingroup services_light
+ * @brief Keep the ambient light sensor sampling, for frequent reads.
+ *
+ * Reference counted; balance with light_ambient_sampling_release().
+ */
+void light_ambient_sampling_hold(void);
+
+/**
+ * @ingroup services_light
+ * @brief Drop a hold taken with light_ambient_sampling_hold().
+ */
+void light_ambient_sampling_release(void);
+
+/**
+ * @ingroup services_light
  * @brief Set the ambient light level below which the backlight turns on.
  *
  * @param threshold Threshold, in the units of light_get_ambient_gate_lux().
