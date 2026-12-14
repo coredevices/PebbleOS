@@ -1,0 +1,16 @@
+# SPDX-FileCopyrightText: 2026 Core Devices LLC
+# SPDX-License-Identifier: Apache-2.0
+
+menuconfig BT_HCI
+    bool "Bluetooth HCI"
+    help
+      Bluetooth HCI class (pbl/drivers/bt_hci.h) and its drivers: the
+      controllers a Bluetooth host talks HCI to.
+
+if BT_HCI
+
+module = DRIVER_BT_HCI
+module-str = Bluetooth HCI
+source "subsys/logging/Kconfig.template.log_level"
+
+endif # BT_HCI
