@@ -1594,7 +1594,7 @@ static int compose_bar_h(void);
 
 static int visible_message_height(GRect bounds) {
 #if defined(CONFIG_PLATFORM_BLINIX)
-  return bounds.size.h - compose_bar_h() - 10;
+  return PG_MAX(0, bounds.size.h - compose_bar_h() - 10);
 #elif TOUCH_KEYBOARD_AVAILABLE
   return s_touch_keyboard_open ? touch_keyboard_viewport_height(bounds) : bounds.size.h;
 #else
@@ -1713,7 +1713,12 @@ static void make_room_for_message_page(void) {
 static size_t image_ideal_bytes(int index) {
   size_t w = (size_t)s_box[index].image_w;
   size_t h = (size_t)s_box[index].image_h;
+#ifdef CONFIG_PLATFORM_BLINIX
+  // The incoming ARGB2222 bitmap stays allocated while we pack it in place.
+  size_t row = w;
+#else
   size_t row = BW_UI ? ((w + 31) / 32) * 4 : (w * IMAGE_BITS_PER_PIXEL + 7) / 8;
+#endif
   return PG_MIN((size_t)MAX_IMAGE_BYTES, row * h + 32);
 }
 
