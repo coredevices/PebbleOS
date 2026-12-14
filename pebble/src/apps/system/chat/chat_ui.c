@@ -5743,7 +5743,8 @@ static void draw_message_context(GContext *ctx, Message *m, GRect rect) {
 
 #ifdef CONFIG_PLATFORM_BLINIX
 // Palette indices are MSB first. The monochrome framebuffer is LSB first.
-static bool prv_prepare_mono_photo(uint8_t **buffer, size_t size, uint16_t *capacity) {
+static bool prv_prepare_mono_photo(uint8_t **buffer, size_t size, uint16_t *capacity,
+                                    int min_distance) {
   if (size <= sizeof(BitmapData)) {
     return false;
   }
@@ -5782,7 +5783,7 @@ static bool prv_prepare_mono_photo(uint8_t **buffer, size_t size, uint16_t *capa
   if (stride < mono_stride) {
     do {
       output = packed <= image_heap_available() ? malloc_try(packed) : NULL;
-    } while (!output && evict_farthest_image(0));
+    } while (!output && evict_farthest_image(min_distance));
     if (!output) return false;
     memcpy(output, bitmap, sizeof(*output));
   }
@@ -7941,10 +7942,16 @@ static void inbox_received_callback(DictionaryIterator *iter, void *context) {
       if (png) {
         chat->avatar_bitmap = gbitmap_create_from_png_data(s_avatar_buffer, s_avatar_size);
 #ifdef CONFIG_PLATFORM_BLINIX
-        if (chat->avatar_bitmap && gbitmap_get_format(chat->avatar_bitmap) != GBitmapFormat1Bit) {
-          destroy_chat_avatar(chat);
+        if (chat->avatar_bitmap) {
+          GBitmapFormat format = gbitmap_get_format(chat->avatar_bitmap);
+          if (!gbitmap_get_data(chat->avatar_bitmap) ||
+              (format != GBitmapFormat1Bit && format != GBitmapFormat1BitPalette &&
+               format != GBitmapFormat2BitPalette)) {
+            destroy_chat_avatar(chat);
+          }
         }
-      } else if (prv_prepare_mono_photo(&s_avatar_buffer, s_avatar_size, &s_avatar_buffer_capacity)) {
+      } else if (prv_prepare_mono_photo(&s_avatar_buffer, s_avatar_size,
+                                        &s_avatar_buffer_capacity, 0)) {
 #else
       } else if (s_avatar_size > 12) {
 #endif
@@ -8110,12 +8117,15 @@ static void inbox_received_callback(DictionaryIterator *iter, void *context) {
       return;
     }
     unsigned retry_budget = 0;
+    bool can_retry = true;
     bool transfer_complete = s_image_buffer && s_image_written == s_image_size;
 #ifdef CONFIG_PLATFORM_BLINIX
     if (transfer_complete &&
-        !prv_prepare_mono_photo(&s_image_buffer, s_image_size, &s_image_buffer_capacity)) {
+        !prv_prepare_mono_photo(&s_image_buffer, s_image_size, &s_image_buffer_capacity,
+                                message_image_distance(message_index_from_ptr(message)))) {
       transfer_complete = false;
-      retry_budget = (unsigned)s_image_size * 3 / 4;
+      can_retry = s_image_size > IMAGE_MIN_BUDGET;
+      retry_budget = PG_MAX(IMAGE_MIN_BUDGET, (unsigned)s_image_size * 3 / 4);
     }
 #endif
     bool retrying_image = false;
@@ -8141,7 +8151,7 @@ static void inbox_received_callback(DictionaryIterator *iter, void *context) {
         }
       }
     } else {
-      retrying_image = retry_active_image_request(message, "Retrying", retry_budget);
+      retrying_image = can_retry && retry_active_image_request(message, "Retrying", retry_budget);
       if (!retrying_image) {
         message->image_failed = message_image_near_viewport(message_index_from_ptr(message), IMAGE_KEEP_MARGIN);
         set_message_image_error(message, "Photo transfer failed");
