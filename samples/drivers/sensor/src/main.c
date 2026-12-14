@@ -10,11 +10,9 @@
 #include <pbl/drivers/sensor.h>
 
 static const char *const s_types[PBL_SENSOR_TYPE_COUNT] = {
-  [PBL_SENSOR_ACCEL] = "accelerometer",
-  [PBL_SENSOR_ANGL_VEL] = "gyroscope",
-  [PBL_SENSOR_MAGN] = "magnetometer",
-  [PBL_SENSOR_TEMP] = "thermometer",
-  [PBL_SENSOR_PRESSURE] = "barometer"
+  [PBL_SENSOR_ACCEL] = "accelerometer", [PBL_SENSOR_ANGL_VEL] = "gyroscope",
+  [PBL_SENSOR_MAGN] = "magnetometer",   [PBL_SENSOR_TEMP] = "thermometer",
+  [PBL_SENSOR_PRESSURE] = "barometer",  [PBL_SENSOR_ILLUMINANCE] = "illuminance",
 };
 
 /* Values are asked for at 1000 times the unit printed, which gets 3 decimals. */
@@ -22,11 +20,9 @@ static const struct {
   const char *unit;
   uint32_t scale;
 } s_units[PBL_SENSOR_TYPE_COUNT] = {
-  [PBL_SENSOR_ACCEL] = {"m/s2", 1000U},
-  [PBL_SENSOR_ANGL_VEL] = {"rad/s", 1000U},
-  [PBL_SENSOR_MAGN] = {"uT", 1000000000U},
-  [PBL_SENSOR_TEMP] = {"C", 1000U},
-  [PBL_SENSOR_PRESSURE] = {"kPa", 1U}
+  [PBL_SENSOR_ACCEL] = {"m/s2", 1000U},    [PBL_SENSOR_ANGL_VEL] = {"rad/s", 1000U},
+  [PBL_SENSOR_MAGN] = {"uT", 1000000000U}, [PBL_SENSOR_TEMP] = {"C", 1000U},
+  [PBL_SENSOR_PRESSURE] = {"kPa", 1U},     [PBL_SENSOR_ILLUMINANCE] = {"lx", 1000U},
 };
 
 static const char *prv_milli(char *buf, size_t size, int32_t val) {

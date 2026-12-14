@@ -32,6 +32,7 @@ all the same.
 | `PBL_SENSOR_PRESSURE` | none | Pa |
 | `PBL_SENSOR_INTENSITY` | none, `LIGHT_GREEN`, `LIGHT_RED`, `LIGHT_IR` | A |
 | `PBL_SENSOR_PROXIMITY` | none | A |
+| `PBL_SENSOR_ILLUMINANCE` | none | lx |
 
 A channel is a type, a modifier and an index, a `struct
 pbl_sensor_chan_spec`, usually written with `PBL_SENSOR_SPEC()`. Vector
@@ -105,6 +106,8 @@ conversion when the sensor is idle, or returns the latest frame when it is
 sampling. Its `read` operation fills a single frame, of up to
 `PBL_SENSOR_FRAME_MAX` bytes, with its channel descriptors; the class decodes
 it like any other frame.
+`pbl_sensor_read_raw()` reads the same way but returns the raw values of the
+frame, for checks against limits set in the counts of the part.
 
 ## Streaming
 
