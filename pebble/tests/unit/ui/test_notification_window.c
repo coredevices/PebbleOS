@@ -681,14 +681,11 @@ PBL_TEST(notification_window, scroll_to_next_peek) {
 // Banner title marquee and incoming animation
 //////////////////////
 
-#if NOTIFICATION_LAYOUT_BANNER_TITLE
 #define STRIP_FRAME_PADDING 8
 
 void prv_start_peek(NotificationWindowData *data, bool is_first_notification);
 void prv_play_peek_layer(void *context);
-#if NOTIFICATION_LAYOUT_BANNER_TITLE
 void prv_peek_unfold_complete(void *context);
-#endif
 void prv_hide_peek_layer(void *context);
 void prv_peek_anim_stopped(Animation *animation, bool finished, void *context);
 
@@ -755,8 +752,6 @@ static NotificationLayout *prv_show_window(void) {
   return (NotificationLayout *)swap_layer_get_current_layout(
       &s_notification_window_data.swap_layer);
 }
-
-#endif
 
 static const NotificationWindowTestData s_long_banner_data = {
   .icon_id = TIMELINE_RESOURCE_NOTIFICATION_GENERIC,
@@ -1221,7 +1216,6 @@ PBL_TEST(notification_window, banner_marquee_stops) {
 }
 
 PBL_TEST(notification_window, peek_mid_swap_hides_title) {
-#if NOTIFICATION_LAYOUT_BANNER_TITLE
   NotificationWindowData *data = &s_notification_window_data;
   s_test_data = s_long_banner_data;
   NotificationLayout *layout = prv_show_window();
@@ -1241,13 +1235,13 @@ PBL_TEST(notification_window, peek_mid_swap_hides_title) {
   pbl_test_assert(layer_get_hidden(&data->peek_banner_title_layer));
   prv_peek_anim_stopped(nullptr, true /* finished */, data);
   pbl_test_assert(!data->peek_layer);
-#endif
 }
 
 PBL_TEST(notification_window, peek_unfold_title_and_vibe) {
-#if NOTIFICATION_LAYOUT_BANNER_TITLE
   NotificationWindowData *data = &s_notification_window_data;
   s_test_data = s_long_banner_data;
+  // Round glides only names that fit on one card line
+  s_test_data.app_name = PBL_IF_ROUND_ELSE("Messages", s_test_data.app_name);
   NotificationLayout *layout = prv_show_window();
   pbl_test_assert(layout);
   Uuid *id = &s_test_data.statics.timeline_item.header.id;
@@ -1282,7 +1276,6 @@ PBL_TEST(notification_window, peek_unfold_title_and_vibe) {
   prv_hide_peek_layer(data);
   prv_peek_anim_stopped(nullptr, true /* finished */, data);
   pbl_test_assert(!data->peek_layer);
-#endif
 }
 
 #define PEEK_NUM_MOOOK_SOFT_MID_FRAMES PBL_IF_RECT_ELSE(6, 4)
@@ -1367,6 +1360,84 @@ static void prv_test_peek_collapse(void) {
   pbl_test_assert(prv_strip_frames_equal(num_steps, 1 + num_steps, banner_box));
 
   prv_strip_finish();
+#else
+  NotificationWindowData *data = &s_notification_window_data;
+  NotificationLayout *layout = prv_show_window();
+  pbl_test_assert(layout);
+  Uuid *id = &s_test_data.statics.timeline_item.header.id;
+  if (!notifications_presented_list_set_current(id)) {
+    notifications_presented_list_add(id, NotificationMobile);
+    pbl_test_assert(notifications_presented_list_set_current(id));
+  }
+  prv_start_peek(data, false /* is_first_notification */);
+  PeekLayer *peek_layer = data->peek_layer;
+  pbl_test_assert(peek_layer);
+
+  static const unsigned int percents[] = {0, 25, 50, 75, 100};
+  const unsigned int num_steps = PBL_ARRAY_SIZE(percents);
+  // Unfolded splash with the name, the collapse steps, then the card alone
+  prv_strip_create(num_steps + 2);
+
+  KinoReel *unfold = kino_layer_get_reel(&peek_layer->kino_layer);
+  layer_set_hidden((Layer *)&peek_layer->kino_layer, false);
+  peek_layer->show_dot = false;
+  kino_reel_set_elapsed(unfold, PEEK_LAYER_UNFOLD_DURATION);
+  // Only a name on a single card line glides, others leave the icon alone on the splash
+  GRect name_box;
+  const bool has_name = notification_layout_get_peek_name_box(&layout->layout, &name_box);
+  if (has_name) {
+    // Without a name, landing collapses right away instead of holding
+    prv_peek_unfold_complete(data);
+  }
+  const GRect title_from = data->peek_banner_title_layer.frame;
+  pbl_test_assert_eq(layer_get_hidden(&data->peek_banner_title_layer), !has_name);
+  pbl_test_assert_eq(layout->peek_name_hidden, has_name);
+  prv_strip_render(0);
+
+  Layer *swap = (Layer *)&data->swap_layer;
+  const GRect peek_from = peek_layer->layer.frame;
+  const GRect swap_from = swap->frame;
+  prv_hide_peek_layer(data);
+  const GRect peek_to = peek_layer->layer.frame;
+  const GRect swap_to = swap->frame;
+  // The name glides into the card line naming the sender or app, which the card hides meanwhile
+
+  KinoReel *scale = kino_layer_get_reel(&peek_layer->kino_layer);
+  const uint32_t duration = kino_reel_get_duration(scale);
+  for (unsigned int i = 0; i < num_steps; i++) {
+    const int32_t normalized = (int32_t)(ANIMATION_NORMALIZED_MAX * percents[i] / 100);
+    GRect peek_frame = peek_from;
+    peek_frame.size.h = (int16_t)interpolate_moook_soft(
+        normalized, peek_from.size.h, peek_to.size.h, PEEK_NUM_MOOOK_SOFT_MID_FRAMES);
+    GRect swap_frame = swap_from;
+    swap_frame.origin.y = (int16_t)interpolate_moook_soft(
+        normalized, swap_from.origin.y, swap_to.origin.y, PEEK_NUM_MOOOK_SOFT_MID_FRAMES);
+    // The name waits on the splash until its line in the rising card picks it up
+    GRect title_frame = title_from;
+    if (has_name) {
+      title_frame.origin.y = PBL_MIN(title_from.origin.y, swap_frame.origin.y + name_box.origin.y);
+    }
+    layer_set_frame(&peek_layer->layer, &peek_frame);
+    layer_set_frame(swap, &swap_frame);
+    layer_set_frame(&data->peek_banner_title_layer, &title_frame);
+    kino_reel_set_elapsed(scale, duration * percents[i] / 100);
+    prv_strip_render(1 + i);
+  }
+
+  prv_peek_anim_stopped(nullptr, true /* finished */, data);
+  pbl_test_assert(!data->peek_layer);
+  pbl_test_assert(!layout->peek_name_hidden);
+  prv_strip_render(1 + num_steps);
+
+  // Below the collapsed peek, the card shows its own name line at the same pixels the peek drew it
+  const int16_t peek_bottom = peek_to.origin.y + peek_to.size.h;
+  const GRect below_banner = {
+    {0, peek_bottom},
+    {PBL_DISPLAY_WIDTH, PBL_DISPLAY_HEIGHT - peek_bottom},
+  };
+  pbl_test_assert(prv_strip_frames_equal(num_steps, 1 + num_steps, below_banner));
+
+  prv_strip_finish();
 #endif
 }
 
@@ -1375,17 +1446,13 @@ PBL_TEST(notification_window, peek_collapse) {
   s_test_data.app_name = "Messages";
   s_test_data.background_color = GColorPictonBlue;
   prv_test_peek_collapse();
-#if NOTIFICATION_LAYOUT_BANNER_TITLE
   FAKE_GRAPHICS_CONTEXT_CHECK_DEST_BITMAP_FILE();
-#endif
 }
 
 PBL_TEST(notification_window, peek_collapse_long_title) {
   s_test_data = s_long_banner_data;
   prv_test_peek_collapse();
-#if NOTIFICATION_LAYOUT_BANNER_TITLE
   FAKE_GRAPHICS_CONTEXT_CHECK_DEST_BITMAP_FILE();
-#endif
 }
 
 PBL_TEST(notification_window, peek_collapse_big_bold) {
@@ -1394,9 +1461,7 @@ PBL_TEST(notification_window, peek_collapse_big_bold) {
   s_test_data.app_name = "Messages";
   s_test_data.background_color = GColorPictonBlue;
   prv_test_peek_collapse();
-#if NOTIFICATION_LAYOUT_BANNER_TITLE
   FAKE_GRAPHICS_CONTEXT_CHECK_DEST_BITMAP_FILE();
-#endif
 }
 
 PBL_TEST(notification_window, bigger_bolder) {
