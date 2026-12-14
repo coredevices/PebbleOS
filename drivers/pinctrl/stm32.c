@@ -73,9 +73,12 @@ static int prv_configure_pin(const struct pbl_pinctrl_stm32 *ctrl, uint32_t pin)
     moder = GPIO_MODER_INPUT;
   }
 
-  ret = pbl_clk_enable(&ctrl->clks[port]);
-  if (ret != 0) {
-    return ret;
+  // The clock stays on, the port keeping the pin configured: it is enabled once
+  if (!pbl_clk_is_enabled(&ctrl->clks[port])) {
+    ret = pbl_clk_enable(&ctrl->clks[port]);
+    if (ret != 0) {
+      return ret;
+    }
   }
 
   base = ctrl->base + port * STM32_GPIO_PORT_SIZE;
@@ -97,7 +100,6 @@ static int prv_configure_pin(const struct pbl_pinctrl_stm32 *ctrl, uint32_t pin)
   prv_field(base + STM32_GPIO_MODER_OFFSET, GPIO_MODER_MASK(line), moder);
   prv_unlock(&ctrl->hwlock);
 
-  // The clock stays on: the port keeps the pin configured
   return 0;
 }
 
