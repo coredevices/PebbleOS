@@ -89,6 +89,45 @@
 		};
 	};
 
+	usart1_default: usart1-0 {
+		pins1 {
+			pinmux = <STM32_PINMUX('A', 9, AF7)>, /* USART1_TX */
+				 <STM32_PINMUX('A', 12, AF7)>; /* USART1_RTS */
+			bias-disable;
+			drive-push-pull;
+			slew-rate = <2>;
+		};
+
+		pins2 {
+			pinmux = <STM32_PINMUX('A', 10, AF7)>, /* USART1_RX */
+				 <STM32_PINMUX('A', 11, AF7)>; /* USART1_CTS */
+			bias-pull-up;
+		};
+	};
+
+	/* RTS held high, so the controller signals on CTS */
+	usart1_sleep: usart1-1 {
+		pins1 {
+			pinmux = <STM32_PINMUX('A', 9, AF7)>; /* USART1_TX */
+			bias-disable;
+			drive-push-pull;
+			slew-rate = <2>;
+		};
+
+		pins2 {
+			pinmux = <STM32_PINMUX('A', 12, GPIO)>; /* USART1_RTS */
+			bias-disable;
+			drive-push-pull;
+			output-high;
+		};
+
+		pins3 {
+			pinmux = <STM32_PINMUX('A', 10, AF7)>, /* USART1_RX */
+				 <STM32_PINMUX('A', 11, AF7)>; /* USART1_CTS */
+			bias-pull-up;
+		};
+	};
+
 	usart3_default: usart3-0 {
 		pins1 {
 			pinmux = <STM32_PINMUX('C', 10, AF7)>; /* USART3_TX */

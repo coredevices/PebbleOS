@@ -2,6 +2,7 @@
 # SPDX-License-Identifier: Apache-2.0
 
 backlight: backlight
+bt_hci: bluetooth
 console_uart: usart3
 display: display
 flash: extflash

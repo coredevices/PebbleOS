@@ -16,3 +16,7 @@ config RTC_STM32_TIMER
 config AUDIO_STM32F4_I2S_GAIN_DEFAULT_MDB
     default 28000 if BOARD_SNOWY_BB2
     default 36000
+
+choice NIMBLE_HCI
+    default NIMBLE_HCI_DRIVER
+endchoice

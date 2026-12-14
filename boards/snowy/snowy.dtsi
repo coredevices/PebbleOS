@@ -99,6 +99,28 @@
 	st,lse-bypass;
 };
 
+// The Bluetooth controller
+&usart1 {
+	/delete-property/ interrupts;
+	interrupts-extended = <&nvic 37>, <&gpioa 11 IRQ_TYPE_EDGE_BOTH>;
+	interrupt-names = "event", "wakeup";
+	pinctrl-0 = <&usart1_default>;
+	pinctrl-1 = <&usart1_sleep>;
+	pinctrl-names = "default", "sleep";
+	uart-has-rtscts;
+	status = "okay";
+
+	bluetooth: bluetooth {
+		compatible = "ti,cc2560";
+		enable-gpios = <&gpiob 12 GPIO_ACTIVE_HIGH>;
+		clocks = <&rcc 1 CLK_MCO1>;
+		clock-names = "ext_clock";
+		max-speed = <921600>;
+		pinctrl-0 = <&mco1_default>;
+		pinctrl-names = "default";
+	};
+};
+
 // Debug console, on test pads
 &usart3 {
 	pinctrl-0 = <&usart3_default>;
