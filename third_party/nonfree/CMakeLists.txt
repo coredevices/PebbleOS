@@ -39,8 +39,9 @@ if(CONFIG_REMOTEPROC_SF32LB)
   endif()
 endif()
 
-if(CONFIG_DISPLAY_SNOWY)
-  pbl_compile_options(--embed-dir=${CMAKE_CURRENT_SOURCE_DIR}/${nonfree}/pebble)
+# Blobs drivers request by their path here
+if(CONFIG_FIRMWARE)
+  pbl_compile_options(--embed-dir=${CMAKE_CURRENT_SOURCE_DIR}/${nonfree})
 endif()
 
 if(CONFIG_HRM_BACKEND_GOODIX)

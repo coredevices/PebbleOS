@@ -23,14 +23,14 @@
  * FPGA with its bitstream at init, then sends it whole frames of @ref PBL_DISPLAY_FORMAT_XRGB2222
  * pixels, one panel line, a column of the frame, at a time: it waits between lines while the FPGA
  * asserts its busy output, and completes updates from the SPI controller and the busy interrupt.
- * The FPGA times the panel with a clock from the host.
+ * The FPGA times the panel with a clock from the host. The bitstream comes from @ref firmware.
  *
  * @code{.c}
  * PBL_DISPLAY_SNOWY_DEFINE(s_display, "display", &s_spi6, 0, 24000000, PBL_SPI_MODE_3,
  *                          PBL_GPIO(&s_gpiog, 15, PBL_GPIO_ACTIVE_LOW | PBL_GPIO_OPEN_DRAIN),
  *                          PBL_GPIO(&s_gpiog, 9, 0), PBL_GPIO(&s_gpiog, 10, 0),
- *                          PBL_CLK(&s_rcc.ctrl, 26), s_display_pins, &s_vdd_3v2, &s_vdd_6v6,
- *                          &s_vdd_4v5);
+ *                          PBL_CLK(&s_rcc.ctrl, 26), "pebble/snowy/display.fpga",
+ *                          s_display_pins, &s_vdd_3v2, &s_vdd_6v6, &s_vdd_4v5);
  * @endcode
  * @{
  */
@@ -68,6 +68,8 @@ struct pbl_display_snowy {
   struct pbl_gpio busy;
   /** Clock of the panel timing. */
   struct pbl_clk clk;
+  /** Name of the bitstream, see @ref firmware. */
+  const char *firmware;
   /** Pins of the clock. */
   struct pbl_pinctrl pinctrl;
   /** FPGA and panel logic supply. */
@@ -95,13 +97,14 @@ extern const struct pbl_display_ops pbl_display_snowy_ops;
  * @param _cdone CDONE output, from PBL_GPIO().
  * @param _busy Busy output, from PBL_GPIO().
  * @param _clk Panel timing clock, from PBL_CLK().
+ * @param _firmware Name of the bitstream, see @ref firmware.
  * @param _pinctrl Default pin control state, of the clock pins.
  * @param _vlcd FPGA and panel logic supply.
  * @param _vddc Common electrode supply, or NULL.
  * @param _vddp Pixel supply.
  */
 #define PBL_DISPLAY_SNOWY_DEFINE(sym, _name, _bus, _cs, _max_hz, _mode, _reset, _cdone, _busy,   \
-                                 _clk, _pinctrl, _vlcd, _vddc, _vddp)                            \
+                                 _clk, _firmware, _pinctrl, _vlcd, _vddc, _vddp)                 \
   PBL_DISPLAY_STATE_DEFINE(sym);                                                                 \
   static struct pbl_display_snowy_state sym##_snowy_state;                                       \
   PBL_DEVICE_INSTANCE(sym, struct pbl_display_snowy, struct pbl_display, disp) {                 \
@@ -109,8 +112,9 @@ extern const struct pbl_display_ops pbl_display_snowy_ops;
                              SNOWY_DISPLAY_WIDTH, SNOWY_DISPLAY_HEIGHT,                          \
                              PBL_DISPLAY_FORMAT_XRGB2222, false, .max_update_rows = 0U),         \
     .state = &sym##_snowy_state, .spi = PBL_SPI_DEV(_bus, _cs, _max_hz, _mode), .reset = _reset, \
-    .cdone = _cdone, .busy = _busy, .clk = _clk, .pinctrl = PBL_PINCTRL(_pinctrl, nullptr, 0),   \
-    .vlcd = (_vlcd), .vddc = (_vddc), .vddp = (_vddp),                                           \
+    .cdone = _cdone, .busy = _busy, .clk = _clk, .firmware = (_firmware),                        \
+    .pinctrl = PBL_PINCTRL(_pinctrl, nullptr, 0), .vlcd = (_vlcd), .vddc = (_vddc),              \
+    .vddp = (_vddp),                                                                             \
   }
 
 /** @} */

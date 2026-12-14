@@ -1,0 +1,20 @@
+# SPDX-FileCopyrightText: 2026 Core Devices LLC
+# SPDX-License-Identifier: Apache-2.0
+
+menuconfig FIRMWARE
+    bool "Firmware"
+    help
+      Blobs that drivers load into their hardware, such as FPGA
+      bitstreams or controller patches, requested by name
+      (pbl/firmware). Selected by the drivers that load them.
+
+if FIRMWARE
+
+config FIRMWARE_BUILTIN
+    string "Built-in firmware"
+    help
+      Names of the blobs built into the image, separated by spaces.
+      Each is looked up as a path in the directories the build gives
+      the compiler with --embed-dir, and must be found there.
+
+endif # FIRMWARE

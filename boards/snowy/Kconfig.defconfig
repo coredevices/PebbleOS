@@ -11,3 +11,6 @@ config RTC
 
 config RTC_STM32_TIMER
     default y
+
+config FIRMWARE_BUILTIN
+    default "pebble/snowy/display.fpga"
