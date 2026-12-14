@@ -229,3 +229,35 @@ PBL_TEST(bonding, root_keys_are_generated_once) {
   bt_bonding_get_root_keys(again);
   pbl_test_assert_mem_eq(keys, again, sizeof(keys));
 }
+
+PBL_TEST(bonding, root_keys_that_cannot_be_read_are_not_replaced) {
+  uint8_t keys[PBL_BT_PRF_STORE_ROOT_KEY_NUM][PBL_BT_PRF_STORE_KEY_SIZE];
+  uint8_t again[PBL_BT_PRF_STORE_ROOT_KEY_NUM][PBL_BT_PRF_STORE_KEY_SIZE];
+
+  pbl_test_assert_eq(bt_bonding_get_root_keys(keys), 0);
+
+  fake_spi_flash_set_failure(FAKE_SPI_FLASH_OP_READ, 0U, UINT32_MAX, -EIO);
+  pbl_test_assert_eq(bt_bonding_get_root_keys(again), -EIO);
+  fake_spi_flash_set_failure(0U, 0U, 0U, 0);
+
+  pbl_test_assert_eq(bt_bonding_get_root_keys(again), 0);
+  pbl_test_assert_mem_eq(keys, again, sizeof(keys));
+}
+
+PBL_TEST(bonding, init_keeps_the_bonds_when_the_prf_store_cannot_be_read) {
+  const struct pbl_bt_bond_keys other = prv_keys(1);
+  const struct pbl_bt_bond_keys prf = prv_keys(2);
+
+  pbl_bt_bond_set_keys(&other);
+  pbl_bt_bond_set_keys(&prf);
+  pbl_bt_prf_store_set_pairing(&prf.peer, &prf.our, "Phone");
+
+  fake_spi_flash_set_failure(FAKE_SPI_FLASH_OP_READ, 0U, UINT32_MAX, -EIO);
+  bt_bonding_init();
+  fake_spi_flash_set_failure(0U, 0U, 0U, 0);
+  pbl_test_assert_eq(s_num_bonds, 2);
+
+  bt_bonding_init();
+  pbl_test_assert_eq(s_num_bonds, 1);
+  pbl_test_assert_eq(pbl_bt_bond_get(&prf.peer.peer_addr, nullptr), 0);
+}
