@@ -195,23 +195,33 @@ static void prv_datagram(int s) {
   }
 }
 
-static void prv_accept(int l) {
-  int one = 1;
-  int s = accept(l, NULL, NULL);
+static int *prv_free_conn(void) {
+  for (size_t i = 0U; i < MAX_CONNS; i++) {
+    if (s_conns[i] < 0) {
+      return &s_conns[i];
+    }
+  }
 
+  return NULL;
+}
+
+// Connections wait in the backlog while every place is taken
+static void prv_accept(int l) {
+  int *conn = prv_free_conn();
+  int one = 1;
+  int s;
+
+  if (conn == NULL) {
+    return;
+  }
+
+  s = accept(l, NULL, NULL);
   if (s < 0) {
     return;
   }
 
   (void)setsockopt(s, IPPROTO_TCP, TCP_NODELAY, &one, sizeof(one));
-  for (size_t i = 0U; i < MAX_CONNS; i++) {
-    if (s_conns[i] < 0) {
-      s_conns[i] = s;
-      return;
-    }
-  }
-
-  (void)close(s);
+  *conn = s;
 }
 
 static void prv_echo(int *conn) {
@@ -252,7 +262,8 @@ void bsd_run(void) {
 
     FD_ZERO(&rd);
     FD_SET(udp, &rd);
-    for (size_t i = 0U; i < sizeof(listeners) / sizeof(listeners[0]); i++) {
+    for (size_t i = 0U; i < sizeof(listeners) / sizeof(listeners[0]) && prv_free_conn() != NULL;
+         i++) {
       FD_SET(listeners[i], &rd);
       max = listeners[i] > max ? listeners[i] : max;
     }
