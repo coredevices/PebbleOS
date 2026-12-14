@@ -3,7 +3,15 @@
 
 #pragma once
 
+#include <stdbool.h>
 #include <stddef.h>
+
+//! Copies the full name, collapsing runs of spaces and trimming outer ones.
+//! @param full_name String containing the full name
+//! @param destination buffer to copy the name into.
+//! @param length Size of the destination buffer.
+//! @return false, with destination left empty, if the name does not fit.
+bool phone_format_caller_name_full(const char *full_name, char *destination, size_t length);
 
 //! Turns every word after the first one into an initial.
 //! e.g. Katharine Claire Berry -> Katharine C. B.

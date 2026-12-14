@@ -130,6 +130,59 @@ PBL_TEST(phone_formatting, overflowing_multibyte_initial) {
   pbl_test_assert_mem_eq(dest + buffer_length, GUARD_REFERENCE, NAME_LENGTH - buffer_length);
 }
 
+PBL_TEST(phone_formatting, full_name) {
+  char dest[NAME_LENGTH];
+
+  pbl_test_assert(phone_format_caller_name_full("Katharine Claire Berry", dest, NAME_LENGTH));
+  pbl_test_assert_str_eq(dest, "Katharine Claire Berry");
+}
+
+PBL_TEST(phone_formatting, full_name_spaces) {
+  char dest[NAME_LENGTH];
+
+  pbl_test_assert(phone_format_caller_name_full("  Katharine   Berry  ", dest, NAME_LENGTH));
+  pbl_test_assert_str_eq(dest, "Katharine Berry");
+
+  pbl_test_assert(phone_format_caller_name_full("   ", dest, NAME_LENGTH));
+  pbl_test_assert_str_eq(dest, "");
+}
+
+PBL_TEST(phone_formatting, full_name_multibyte) {
+  char dest[NAME_LENGTH];
+
+  pbl_test_assert(phone_format_caller_name_full("Donut " E_ACUTE "clair", dest, NAME_LENGTH));
+  pbl_test_assert_str_eq(dest, "Donut " E_ACUTE "clair");
+}
+
+PBL_TEST(phone_formatting, full_name_exact_fit) {
+  const size_t buffer_length = 16;
+  char dest[NAME_LENGTH];
+  memset(dest, GUARD_CHAR, NAME_LENGTH);
+
+  // 15 bytes and a null, the trailing space does not count.
+  pbl_test_assert(phone_format_caller_name_full("Katharine Berry ", dest, buffer_length));
+  pbl_test_assert_str_eq(dest, "Katharine Berry");
+  pbl_test_assert_mem_eq(dest + buffer_length, GUARD_REFERENCE, NAME_LENGTH - buffer_length);
+}
+
+PBL_TEST(phone_formatting, full_name_overflowing) {
+  const size_t buffer_length = 15;
+  char dest[NAME_LENGTH];
+  memset(dest, GUARD_CHAR, NAME_LENGTH);
+
+  pbl_test_assert(!phone_format_caller_name_full("Katharine Berry", dest, buffer_length));
+  pbl_test_assert_str_eq(dest, "");
+  pbl_test_assert_mem_eq(dest + buffer_length, GUARD_REFERENCE, NAME_LENGTH - buffer_length);
+}
+
+PBL_TEST(phone_formatting, full_name_empty_buffer) {
+  char dest[NAME_LENGTH];
+  memset(dest, GUARD_CHAR, NAME_LENGTH);
+
+  pbl_test_assert(!phone_format_caller_name_full("Katharine", dest, 0));
+  pbl_test_assert_mem_eq(dest, GUARD_REFERENCE, NAME_LENGTH);
+}
+
 PBL_TEST(phone_formatting, phone_number_intl_std) {
   char test_number[] = "+55 408-555-1212";
   int dest_len = sizeof(test_number) + 1;
