@@ -485,6 +485,35 @@ PBL_TEST(settings, each) {
   pbl_free(counts);
 }
 
+static bool prv_each_read_other_cb(struct pbl_settings_file *file, struct pbl_settings_record *info,
+                                   void *context) {
+  // Leaves the file on a record with a shorter key and value
+  pbl_test_assert(pbl_settings_exists(file, "k", 1));
+
+  uint8_t key[8];
+  uint8_t val[8];
+  pbl_test_assert_eq(info->key_len, sizeof(key));
+  pbl_test_assert_eq(info->val_len, sizeof(val));
+  pbl_settings_read_key(file, key, sizeof(key));
+  pbl_settings_read_val(file, val, sizeof(val));
+  pbl_test_assert_mem_eq(key, "long-key", sizeof(key));
+  pbl_test_assert_mem_eq(val, "long-val", sizeof(val));
+  (*(int *)context)++;
+  return false;
+}
+
+PBL_TEST(settings, each_reads_after_reading_another_record) {
+  struct pbl_settings_file file;
+  pbl_test_assert_ok(pbl_settings_open(&file, "/test_file_each_read_other", 4096));
+  pbl_test_assert_ok(pbl_settings_set(&file, "long-key", 8, "long-val", 8));
+  pbl_test_assert_ok(pbl_settings_set(&file, "k", 1, "v", 1));
+
+  int calls = 0;
+  pbl_settings_each(&file, prv_each_read_other_cb, &calls);
+  pbl_test_assert_eq(calls, 1);
+  pbl_settings_close(&file);
+}
+
 static const uint8_t STOPPING_NUM = 117;
 static bool prv_each_cb_quit_early(struct pbl_settings_file *file, struct pbl_settings_record *info,
                                    void *context) {

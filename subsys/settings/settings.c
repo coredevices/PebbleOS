@@ -948,22 +948,31 @@ int pbl_settings_delete(struct pbl_settings_file *file, const void *key, size_t 
 }
 
 void pbl_settings_read_key(struct pbl_settings_file *file, void *key, size_t key_len) {
-  PBL_ASSERTN(key_len <= file->iter.hdr.key_len);
   int ret = pbl_settings__raw_iter_set_current_record_pos(&file->iter, file->cur_record_pos);
-  if (ret == 0) {
-    ret = pbl_settings__raw_iter_read_key(&file->iter, key);
+  if (ret < 0) {
+    memset(key, 0, key_len);
+    prv_note_rewrite_error(file, ret);
+    return;
   }
+
+  PBL_ASSERTN(key_len <= file->iter.hdr.key_len);
+  ret = pbl_settings__raw_iter_read_key(&file->iter, key);
   if (ret < 0) {
     memset(key, 0, key_len);
     prv_note_rewrite_error(file, ret);
   }
 }
+
 void pbl_settings_read_val(struct pbl_settings_file *file, void *val, size_t val_len) {
-  PBL_ASSERTN(val_len <= file->iter.hdr.val_len);
   int ret = pbl_settings__raw_iter_set_current_record_pos(&file->iter, file->cur_record_pos);
-  if (ret == 0) {
-    ret = pbl_settings__raw_iter_read_val(&file->iter, val, val_len);
+  if (ret < 0) {
+    memset(val, 0, val_len);
+    prv_note_rewrite_error(file, ret);
+    return;
   }
+
+  PBL_ASSERTN(val_len <= file->iter.hdr.val_len);
+  ret = pbl_settings__raw_iter_read_val(&file->iter, val, val_len);
   if (ret < 0) {
     memset(val, 0, val_len);
     prv_note_rewrite_error(file, ret);
