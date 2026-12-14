@@ -8,6 +8,7 @@
 #include <string.h>
 
 #ifdef CONFIG_PLATFORM_BLINIX
+#include <pebble/applib/app_heap_util.h>
 #include <pebble/applib/graphics/gbitmap_pbi.h>
 #endif
 
@@ -1645,8 +1646,16 @@ static int message_image_edge_scroll_target(int index, GRect bounds, int margin,
   return align_top ? image_top - margin : image_bottom + margin - visible_message_height(bounds);
 }
 
+static uint8_t *allocate_photo(size_t bytes) {
+#ifdef CONFIG_PLATFORM_BLINIX
+  return malloc_try(bytes);
+#else
+  return malloc(bytes);
+#endif
+}
+
 static size_t image_heap_free(void) {
-#ifdef _PBL_API_EXISTS_heap_bytes_free
+#if defined(_PBL_API_EXISTS_heap_bytes_free) || defined(CONFIG_PLATFORM_BLINIX)
   return heap_bytes_free();
 #else
   return MAX_IMAGE_BYTES + IMAGE_HEAP_RESERVE;
@@ -7952,11 +7961,11 @@ static void inbox_received_callback(DictionaryIterator *iter, void *context) {
     }
     free_image_transfer_buffer();
     reset_avatar_transfer_state();
-    s_image_buffer = malloc(image_size);
+    s_image_buffer = allocate_photo(image_size);
     if (!s_image_buffer) {
       int distance = message_image_distance(image_index);
       while (!s_image_buffer && evict_farthest_image(distance)) {
-        s_image_buffer = malloc(image_size);
+        s_image_buffer = allocate_photo(image_size);
       }
     }
     if (!s_image_buffer) {
@@ -8053,6 +8062,17 @@ static void inbox_received_callback(DictionaryIterator *iter, void *context) {
     bool transfer_complete = s_image_buffer && s_image_written == s_image_size;
 #ifdef CONFIG_PLATFORM_BLINIX
     transfer_complete = transfer_complete && prv_prepare_mono_photo(s_image_buffer, s_image_size);
+    if (transfer_complete) {
+      const BitmapData *bitmap = (const BitmapData *)s_image_buffer;
+      size_t packed = sizeof(*bitmap) + (size_t)bitmap->row_size_bytes * bitmap->height;
+      if (packed < s_image_buffer_capacity) {
+        uint8_t *smaller = app_realloc(s_image_buffer, packed);
+        if (smaller) {
+          s_image_buffer = smaller;
+          s_image_buffer_capacity = (uint16_t)packed;
+        }
+      }
+    }
 #endif
     bool retrying_image = false;
     IMAGE_DIAG("PGIMG watch image_done msg=%s complete=%d written=%d/%d heap=%u",
