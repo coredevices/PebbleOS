@@ -15,7 +15,6 @@
 #include <pbl/logging/logging.h>
 #include <pbl/util/ratio.h>
 
-#include <pebble/core/events.h>
 #include <pebble/services/battery/battery_charger.h>
 #include <pebble/services/battery/battery_state.h>
 

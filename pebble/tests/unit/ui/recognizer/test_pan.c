@@ -4,6 +4,7 @@
 #include <pbl/kernel/time.h>
 
 #include <pbl_test.h>
+#include <pebble/graphics/ui/recognizer/manager.h>
 #include <pebble/graphics/ui/recognizer/pan.h>
 #include <pebble/graphics/ui/recognizer/recognizer.h>
 #include <subsys/graphics/ui/recognizer/impl.h>

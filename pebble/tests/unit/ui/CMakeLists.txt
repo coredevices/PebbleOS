@@ -98,7 +98,6 @@ pebble_unit_test(test_animation
     pebble/src/applib/legacy2/ui/animation_legacy2.c
     pebble/src/applib/legacy2/ui/property_animation_legacy2.c
     pebble/subsys/graphics/ui/layer.c
-    pebble/tests/unit/support/fakes/fake_events.c
     tests/unit/support/fakes/fake_rtc.c
     pebble/tests/unit/support/fakes/fake_tz_storage.c
     pebble/tests/unit/support/fakes/fake_gbitmap_png.c
@@ -181,7 +180,6 @@ pebble_unit_test(test_window_stack
     pebble/subsys/graphics/ui/window_stack.c
     pebble/src/ui/modals/modal_manager.c
     pebble/tests/unit/support/fakes/fake_animation.c
-    pebble/tests/unit/support/fakes/fake_events.c
 )
 
 pebble_unit_test(test_modal_touch_nav
@@ -201,7 +199,6 @@ pebble_unit_test(test_modal_touch_nav
     pebble/subsys/graphics/ui/recognizer/touch_nav.c
     pebble/src/ui/modals/modal_manager.c
     pebble/tests/unit/support/fakes/fake_animation.c
-    pebble/tests/unit/support/fakes/fake_events.c
     tests/unit/support/fakes/fake_rtc.c
     pebble/tests/unit/support/fakes/fake_tz_storage.c
   DEFINES CONFIG_TOUCH

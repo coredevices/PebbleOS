@@ -61,17 +61,21 @@ static struct {
   void *token;
 } s_posted[MAX_POSTED];
 static int s_num_posted;
+static bool s_queue_full;
 
 void plugin_service__received(void *token) {
 }
 
-void process_manager_send_callback_event_to_process(PebbleTask task, void (*callback)(void *),
-                                                    void *data) {
-  pbl_test_assert_ptr_eq(callback, plugin_service__received);
+bool process_manager_try_call(PebbleTask task, pbl_work_call_fn_t fn, void *data) {
+  pbl_test_assert_ptr_eq(fn, plugin_service__received);
+  if (s_queue_full) {
+    return false;
+  }
   pbl_test_assert(s_num_posted < MAX_POSTED);
   s_posted[s_num_posted].task = task;
   s_posted[s_num_posted].token = data;
   s_num_posted++;
+  return true;
 }
 
 // Helpers
@@ -119,6 +123,7 @@ PBL_TEST_SETUP(plugin_service) {
   s_worker_md = &s_md;
   s_from_user = true;
   s_num_posted = 0;
+  s_queue_full = false;
 }
 
 PBL_TEST_TEARDOWN(plugin_service) {
@@ -216,6 +221,24 @@ PBL_TEST(plugin_service, drops_events_of_a_process_that_takes_none) {
 
   plugin_service_clear_task(PebbleTask_App);
   fake_kernel_malloc_mark_assert_equal();
+}
+
+PBL_TEST(plugin_service, drops_events_a_full_queue_refuses) {
+  const uint16_t index = prv_subscribe(PebbleTask_App);
+  fake_kernel_malloc_mark();
+
+  s_queue_full = true;
+  for (int i = 0; i < MAX_PENDING; i++) {
+    prv_send(PebbleTask_Worker, index, 0);
+  }
+  fake_kernel_malloc_mark_assert_equal();
+
+  // None of them is left pending
+  s_queue_full = false;
+  for (int i = 0; i < MAX_PENDING; i++) {
+    prv_send(PebbleTask_Worker, index, 0);
+  }
+  pbl_test_assert_eq(s_num_posted, MAX_PENDING);
 }
 
 PBL_TEST(plugin_service, cleared_when_the_task_exits) {

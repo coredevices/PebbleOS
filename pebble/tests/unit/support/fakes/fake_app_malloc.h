@@ -3,6 +3,9 @@
 
 #pragma once
 
+#include <stddef.h>
+#include <stdlib.h>
+
 void *app_malloc(size_t bytes) {
   return malloc(bytes);
 }

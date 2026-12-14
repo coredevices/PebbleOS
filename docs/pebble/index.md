@@ -30,9 +30,10 @@ only include root in the firmware's tree, next to the build directory for
 generated headers. Headers private to a directory stay next to
 its sources and are included by relative path.
 
-Its main thread runs the event loop: services and drivers post events to
-it, and it forwards what concerns the app to the app's own thread. Only one
-app and one worker run at a time.
+Its main thread serves a work queue: services and drivers queue calls to
+it, and publish what changes on channels that the code on each thread,
+the app's included, subscribes to. Only one app and one worker run at a
+time.
 
 It builds in two variants: **normal**, the full firmware, and **recovery
 (PRF)**, a minimal one kept in its own slot, from which the phone can

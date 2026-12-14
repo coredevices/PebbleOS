@@ -13,7 +13,6 @@
 #include <pebble/boot/bootbit.h>
 #include <pebble/core/comm_session.h>
 #include <pebble/core/event_loop.h>
-#include <pebble/core/events.h>
 #include <pebble/core/input_buttons.h>
 #include <pebble/core/main_queue.h>
 #include <pebble/process_management/app_install_manager.h>
@@ -108,7 +107,6 @@ FAKE_VOID_FUNC(app_manager_start_first_app);
 FAKE_VALUE_FUNC(uint8_t, input_buttons_get_state);
 FAKE_VALUE_FUNC(AppInstallId, worker_manager_get_default_install_id);
 FAKE_VOID_FUNC(pbl_task_wdt_set_waiting, bool);
-FAKE_VOID_FUNC(event_cleanup, PebbleEvent *);
 FAKE_VOID_FUNC(modal_manager_event_loop_upkeep);
 
 #define FAKES(FAKE)                                       \
@@ -167,7 +165,6 @@ FAKE_VOID_FUNC(modal_manager_event_loop_upkeep);
   FAKE(input_buttons_get_state)                           \
   FAKE(worker_manager_get_default_install_id)             \
   FAKE(pbl_task_wdt_set_waiting)                          \
-  FAKE(event_cleanup)                                     \
   FAKE(modal_manager_event_loop_upkeep)
 
 static PebbleProcessMd s_app_md = {.uuid = {0x12, 0x34}};
@@ -212,45 +209,36 @@ static int s_num_core_dumps;
   abort();
 }
 
-// Events posted with event_put().
-#define MAX_EVENTS 16
-static PebbleEvent s_posted[MAX_EVENTS];
+// Calls queued to Main with main_queue_call().
+#define MAX_CALLS 16
+static struct pbl_task_call s_posted[MAX_CALLS];
 static size_t s_num_posted;
 
-void event_put(PebbleEvent *event) {
-  pbl_test_assert_lt(s_num_posted, MAX_EVENTS);
-  s_posted[s_num_posted++] = *event;
+void main_queue_call(pbl_work_call_fn_t fn, void *data) {
+  pbl_test_assert_lt(s_num_posted, MAX_CALLS);
+  s_posted[s_num_posted++] = (struct pbl_task_call){.fn = fn, .data = data};
 }
 
-static bool s_in_isr;
-static PebbleEvent s_posted_isr;
-static size_t s_num_posted_isr;
-
-bool pbl_in_isr(void) {
-  return s_in_isr;
-}
-
-void event_put_isr(PebbleEvent *event) {
-  s_posted_isr = *event;
-  s_num_posted_isr++;
-}
-
-// Events the loop takes. An event of type PEBBLE_NUM_EVENTS stands for a run that found no event.
-static PebbleEvent s_script[MAX_EVENTS];
+// Calls the loop runs. A call without a function stands for a run that found none.
+static struct pbl_task_call s_script[MAX_CALLS];
 static size_t s_script_len;
 static size_t s_script_pos;
 
-bool event_take(PebbleEvent *event) {
+bool main_queue_run_one(void) {
   pbl_test_assert_lt(s_script_pos, s_script_len);
-  *event = s_script[s_script_pos++];
-  return event->type != PEBBLE_NUM_EVENTS;
+  const struct pbl_task_call call = s_script[s_script_pos++];
+  if (call.fn == nullptr) {
+    return false;
+  }
+  call.fn(call.data);
+  return true;
 }
 
 bool main_queue_pending(void) {
   return s_script_pos < s_script_len;
 }
 
-// Main's work queue: the event work runs whenever it is submitted, as the queued events do.
+// Main's work queue: the call work runs whenever it is submitted, as the queued calls do.
 static const struct pbl_workq_ops *s_workq_ops;
 static struct pbl_work *s_event_work;
 static bool s_event_work_submitted;
@@ -276,7 +264,7 @@ bool pbl_work_submit(struct pbl_workq *q, struct pbl_work *work) {
 void pbl_workq_thread(void *arg) {
   struct pbl_workq *q = arg;
   pbl_test_assert_ptr_eq(q, &main_workq);
-  // Queueing the first event submits the work.
+  // Queueing the first call submits the work.
   s_event_work_submitted = main_queue_pending();
   while (s_event_work_submitted) {
     s_event_work_submitted = false;
@@ -288,7 +276,7 @@ void pbl_workq_thread(void *arg) {
   }
   // Leave the endless loop.
   pbl_test_panic();
-  pbl_test_fail("event loop ran out of events");
+  pbl_test_fail("event loop ran out of calls");
 }
 
 struct pbl_wire_channel button_chan;
@@ -321,19 +309,19 @@ static void prv_publish(struct pbl_wire_channel *chan, void *data) {
   pbl_test_assert(subscribed);
 }
 
-static void prv_run_events(const PebbleEvent *events, size_t num_events) {
-  pbl_test_assert_le(num_events, MAX_EVENTS);
-  if (num_events != 0U) {
-    memcpy(s_script, events, num_events * sizeof(*events));
+static void prv_run_calls(const struct pbl_task_call *calls, size_t num_calls) {
+  pbl_test_assert_le(num_calls, MAX_CALLS);
+  if (num_calls != 0U) {
+    memcpy(s_script, calls, num_calls * sizeof(*calls));
   }
-  s_script_len = num_events;
+  s_script_len = num_calls;
   s_script_pos = 0;
   s_num_event_work_runs = 0;
   pbl_test_assert_panic(launcher_main_loop());
 }
 
-static void prv_run(PebbleEvent event) {
-  prv_run_events(&event, 1);
+static void prv_run(struct pbl_task_call call) {
+  prv_run_calls(&call, 1);
 }
 
 // Buttons passed on to the tasks
@@ -398,7 +386,6 @@ PBL_TEST_SETUP(event_loop) {
   s_fw_fail_count = 2;
   s_num_core_dumps = 0;
   s_num_posted = 0;
-  s_num_posted_isr = 0;
   s_num_buttons_published = 0;
   s_callback_count = 0;
   s_callback_data = nullptr;
@@ -408,7 +395,7 @@ PBL_TEST(event_loop, init_starts_services_and_worker) {
   s_fw_fail_count = 0;
   worker_manager_get_default_install_id_fake.return_val = 7;
   shell_prefs_get_language_resource_id_fake.return_val = 42;
-  prv_run_events(nullptr, 0);
+  prv_run_calls(nullptr, 0);
 
   pbl_test_assert_eq(process_manager_init_fake.call_count, 1);
   pbl_test_assert_eq(services_set_runlevel_fake.arg0_val, RunLevel_Normal);
@@ -429,7 +416,7 @@ PBL_TEST(event_loop, init_launches_default_worker) {
   s_fw_fail_count = 0;
   worker_manager_get_default_install_id_fake.return_val = 7;
   process_manager_launch_process_fake.custom_fake = prv_capture_launch;
-  prv_run_events(nullptr, 0);
+  prv_run_calls(nullptr, 0);
   pbl_test_assert_eq(s_launch_config.id, 7);
   pbl_test_assert(s_launch_config.worker);
 }
@@ -438,40 +425,36 @@ PBL_TEST(event_loop, init_skips_worker) {
   s_fw_fail_count = 0;
   // Launcher panic: bare minimum services and no worker.
   launcher_panic_get_current_error_fake.return_val = 1;
-  prv_run_events(nullptr, 0);
+  prv_run_calls(nullptr, 0);
   pbl_test_assert_eq(services_set_runlevel_fake.arg0_val, RunLevel_BareMinimum);
   pbl_test_assert_eq(process_manager_launch_process_fake.call_count, 0);
   launcher_panic_get_current_error_fake.return_val = 0;
 
   // A button held at boot.
   input_buttons_get_state_fake.return_val = 1;
-  prv_run_events(nullptr, 0);
+  prv_run_calls(nullptr, 0);
   pbl_test_assert_eq(process_manager_launch_process_fake.call_count, 0);
   input_buttons_get_state_fake.return_val = 0;
 
   // Two firmware start strikes.
   s_fw_fail_count = 2;
-  prv_run_events(nullptr, 0);
+  prv_run_calls(nullptr, 0);
   pbl_test_assert_eq(process_manager_launch_process_fake.call_count, 0);
 }
 
-PBL_TEST(event_loop, events_handled_and_cleaned_up) {
-  const PebbleEvent events[] = {
-    {.type = PEBBLE_NUM_EVENTS},
-    {.type = PEBBLE_CALLBACK_EVENT, .callback.callback = prv_callback},
-    {.type = PEBBLE_CALLBACK_EVENT,
-     .callback.callback = prv_callback,
-     .task_mask = 1 << PebbleTask_Main},
+PBL_TEST(event_loop, calls_run_one_at_a_time) {
+  const struct pbl_task_call calls[] = {
+    {},
+    {.fn = prv_callback},
+    {.fn = prv_callback},
   };
-  prv_run_events(events, PBL_ARRAY_SIZE(events));
-  // One event per run. A run without an event is skipped, the masked event is not handled by
-  // Main.
+  prv_run_calls(calls, PBL_ARRAY_SIZE(calls));
+  // One call per run. A run without a call is skipped.
   pbl_test_assert_eq(s_num_event_work_runs, 3);
-  pbl_test_assert_eq(event_cleanup_fake.call_count, 2);
   pbl_test_assert_eq(modal_manager_event_loop_upkeep_fake.call_count, 3);
   pbl_test_assert_eq(pbl_task_wdt_set_waiting_fake.call_count, 6);
   pbl_test_assert(!pbl_task_wdt_set_waiting_fake.arg0_val);
-  pbl_test_assert_eq(s_callback_count, 1);
+  pbl_test_assert_eq(s_callback_count, 2);
 }
 
 PBL_TEST(event_loop, callbacks) {
@@ -482,21 +465,8 @@ PBL_TEST(event_loop, callbacks) {
   int data;
   main_work_call(prv_callback, &data);
   pbl_test_assert_eq(s_num_posted, 1);
-  pbl_test_assert_eq(s_posted[0].type, PEBBLE_CALLBACK_EVENT);
-
-  prv_run(s_posted[0]);
-  pbl_test_assert_eq(s_callback_count, 1);
-  pbl_test_assert_ptr_eq(s_callback_data, &data);
-
-  // From an interrupt
-  s_in_isr = true;
-  main_work_call(prv_callback, nullptr);
-  s_in_isr = false;
-  pbl_test_assert_eq(s_num_posted, 1);
-  pbl_test_assert_eq(s_num_posted_isr, 1);
-  prv_run(s_posted_isr);
-  pbl_test_assert_eq(s_callback_count, 2);
-  pbl_test_assert_ptr_eq(s_callback_data, nullptr);
+  pbl_test_assert_ptr_eq(s_posted[0].fn, prv_callback);
+  pbl_test_assert_ptr_eq(s_posted[0].data, &data);
 }
 
 static uint8_t s_copied[4];
@@ -630,7 +600,7 @@ PBL_TEST(event_loop, back_quickpresses_core_dump) {
 }
 
 PBL_TEST(event_loop, battery_connection) {
-  prv_run_events(nullptr, 0);
+  prv_run_calls(nullptr, 0);
 
   battery_is_usb_connected_fake.return_val = true;
   prv_publish(&battery_connection_chan, nullptr);
@@ -657,7 +627,7 @@ PBL_TEST(event_loop, popups_blocked) {
 }
 
 PBL_TEST(event_loop, shake_backlight) {
-  prv_run_events(nullptr, 0);
+  prv_run_calls(nullptr, 0);
   prv_publish(&accel_motion_backlight_chan, nullptr);
   pbl_test_assert_eq(light_enable_interaction_fake.call_count, 0);
 
@@ -675,7 +645,7 @@ PBL_TEST(event_loop, shake_backlight) {
 }
 
 PBL_TEST(event_loop, gesture_wake) {
-  prv_run_events(nullptr, 0);
+  prv_run_calls(nullptr, 0);
   prv_gesture(GestureEvent_Tap);
   pbl_test_assert_eq(light_enable_interaction_fake.call_count, 0);
 
@@ -700,7 +670,7 @@ PBL_TEST(event_loop, gesture_wake) {
 }
 
 PBL_TEST(event_loop, palm_turns_light_off) {
-  prv_run_events(nullptr, 0);
+  prv_run_calls(nullptr, 0);
   prv_gesture(GestureEvent_Palm);
   pbl_test_assert_eq(light_touch_up_fake.call_count, 1);
   pbl_test_assert_eq(light_enable_fake.call_count, 1);
@@ -717,7 +687,7 @@ static void prv_capture_stamp(TouchEvent *touch, TouchWakeGateResult gate) {
 }
 
 PBL_TEST(event_loop, touch_unarmed) {
-  prv_run_events(nullptr, 0);
+  prv_run_calls(nullptr, 0);
   touch_wake_gate_stamp_fake.custom_fake = prv_capture_stamp;
   touch_nav_enabled_fake.return_val = true;
   app_manager_is_watchface_running_fake.return_val = true;
@@ -734,7 +704,7 @@ PBL_TEST(event_loop, touch_unarmed) {
 }
 
 PBL_TEST(event_loop, touch_armed_drives_light) {
-  prv_run_events(nullptr, 0);
+  prv_run_calls(nullptr, 0);
   touch_wake_gate_stamp_fake.custom_fake = prv_capture_stamp;
   touch_session_is_active_fake.return_val = true;
   touch_nav_enabled_fake.return_val = true;
@@ -756,7 +726,7 @@ PBL_TEST(event_loop, touch_armed_drives_light) {
 }
 
 PBL_TEST(event_loop, touch_light_needs_consumer) {
-  prv_run_events(nullptr, 0);
+  prv_run_calls(nullptr, 0);
   touch_session_is_active_fake.return_val = true;
 
   // Nothing consumes the touch.
@@ -785,7 +755,7 @@ PBL_TEST(event_loop, touch_light_needs_consumer) {
 }
 
 PBL_TEST(event_loop, touch_modal_masks_app) {
-  prv_run_events(nullptr, 0);
+  prv_run_calls(nullptr, 0);
   touch_wake_gate_stamp_fake.custom_fake = prv_capture_stamp;
   touch_session_is_active_fake.return_val = true;
   touch_nav_enabled_fake.return_val = true;
@@ -805,7 +775,7 @@ PBL_TEST(event_loop, touch_modal_masks_app) {
 }
 
 PBL_TEST(event_loop, touch_mapped_to_app_framebuffer) {
-  prv_run_events(nullptr, 0);
+  prv_run_calls(nullptr, 0);
   const int16_t left = (PBL_DISPLAY_WIDTH - 144) / 2;
   const int16_t top = (PBL_DISPLAY_HEIGHT - 168) / 2;
   s_app_framebuffer_size = GSize(144, 168);
@@ -846,7 +816,7 @@ static void prv_capture_run_state(const Uuid *uuid, AppState state) {
 
 PBL_TEST(event_loop, comm_session) {
   app_run_state_send_update_fake.custom_fake = prv_capture_run_state;
-  prv_run_events(nullptr, 0);
+  prv_run_calls(nullptr, 0);
   prv_publish(&comm_session_chan,
               comm_session_event_pack((PebbleCommSessionEvent){.is_open = true}));
   pbl_test_assert_eq(debounced_connection_service_handle_event_fake.call_count, 1);
@@ -868,9 +838,4 @@ PBL_TEST(event_loop, comm_session) {
       comm_session_event_pack((PebbleCommSessionEvent){.is_open = true, .is_system = true}));
   pbl_test_assert_eq(debounced_connection_service_handle_event_fake.call_count, 2);
   pbl_test_assert_eq(app_run_state_send_update_fake.call_count, 1);
-}
-
-PBL_TEST(event_loop, unhandled_event) {
-  prv_run((PebbleEvent){.type = PEBBLE_PROCESS_DEINIT_EVENT});
-  pbl_test_assert_eq(event_cleanup_fake.call_count, 1);
 }

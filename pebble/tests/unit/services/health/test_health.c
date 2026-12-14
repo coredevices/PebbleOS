@@ -9,7 +9,6 @@
 
 #include <pbl_test.h>
 #include <pebble/applib/health_service_private.h>
-#include <pebble/core/events.h>
 #include <pebble/services/activity/activity.h>
 #include <pebble/services/activity/health_events.h>
 #include <pebble/shell/prefs_syscalls.h>

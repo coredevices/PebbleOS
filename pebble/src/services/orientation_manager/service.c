@@ -5,7 +5,6 @@
 #include <pbl/drivers/display.h>
 
 #include <pebble/applib/app.h>
-#include <pebble/core/events.h>
 #include <pebble/core/input_buttons.h>
 #include <pebble/process_management/process_manager.h>
 #include <pebble/services/accel_manager.h>
@@ -37,7 +36,7 @@ void orientation_handle_prefs_changed(void) {
   // Force the running app to re-render so the display reflects the new orientation immediately.
   // Without this, phone-originated orientation changes (via settings blob DB sync) would not
   // be visible until the next natural redraw (e.g. button press or watchface tick).
-  process_manager_send_callback_event_to_process(PebbleTask_App, app_render_request, nullptr);
+  process_manager_call(PebbleTask_App, app_render_request, nullptr);
 }
 
 void orientation_manager_enable(bool on) {

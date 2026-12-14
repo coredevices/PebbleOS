@@ -1,6 +1,8 @@
 /* SPDX-FileCopyrightText: 2024 Google LLC */
 /* SPDX-License-Identifier: Apache-2.0 */
 
+#include <errno.h>
+
 #include <pbl/analytics/analytics.h>
 #include <pbl/kernel/assert.h>
 #include <pbl/kernel/debug.h>
@@ -162,6 +164,8 @@ void pbl_kernel_syscall_exit(void) {
   }
 }
 
+static void prv_send_deinit(PebbleTask task);
+
 // ---------------------------------------------------------------------------------------------
 void process_manager_init(void) {
   pbl_delayed_work_init(&s_app_deinit_timer.work, prv_deinit_timer_fn);
@@ -184,27 +188,14 @@ static void prv_put_kill_process_event(PebbleTask task, bool gracefully, uint8_t
     return;
   }
 
-  PebbleEvent event = {
-    .type = PEBBLE_CALLBACK_EVENT,
-    .callback = {
-      .callback = prv_close,
-      .data = prv_close_pack(task, gracefully, generation),
-    },
-  };
-
-  // When we have decided to exit the app,
-  // it doesn't need to process any queued accel data
-  // or other services before exiting, so clear the to_process_event_queue
-  if (context->to_process_event_queue) {
-    event_queue_cleanup_and_reset(context->to_process_event_queue, task);
+  // The process is about to exit, it doesn't need to handle what is queued for it
+  if (context->to_process_queue) {
+    pbl_msgq_purge(context->to_process_queue);
   }
 
-  // Since the app is about to exit, make sure the next (only)
-  // message on the from app queue is the close
-  // to expedite exiting the application
-  event_reset_from_process_queue(task);
-
-  event_put_from_process(task, &event);
+  // Make the close the next (only) call from the process to expedite exiting it
+  main_queue_reset_process(task);
+  main_queue_call_after_process(task, prv_close, prv_close_pack(task, gracefully, generation));
 }
 
 void process_manager_put_kill_process_event(PebbleTask task, bool gracefully) {
@@ -218,7 +209,7 @@ void process_manager_init_context(ProcessContext *context, const PebbleProcessMd
   PBL_ASSERT_TASK(PebbleTask_Main);
 
   PBL_ASSERTN(context->task_handle == nullptr);
-  PBL_ASSERTN(context->to_process_event_queue == nullptr);
+  PBL_ASSERTN(context->to_process_queue == nullptr);
 
   context->app_md = app_md;
 
@@ -500,14 +491,10 @@ bool process_manager_make_process_safe_to_kill(PebbleTask task, bool gracefully)
 
       PBL_LOG_DBG("Attempting to gracefully deinit %s", pebble_task_get_name(task));
 
-      // Send deinit event to app:
-      PebbleEvent deinit_event = {
-        .type = PEBBLE_PROCESS_DEINIT_EVENT,
-      };
-      process_manager_send_event_to_process(task, &deinit_event);
+      prv_send_deinit(task);
 
       // Set a timer to forcefully close the app in 3 seconds if it doesn't respond by then. The app
-      // can respond within 3 seconds by posting a PEBBLE_APP_KILL_EVENT (graceful=true), which will
+      // can respond within 3 seconds by calling sys_process_exit(), which will
       // result in app_manager_close_current_app() being called, which in turn calls this method
       // with graceful = true.
       prv_start_deinit_timer(prv_graceful_close_timeout, task);
@@ -542,15 +529,12 @@ bool process_manager_make_process_safe_to_kill(PebbleTask task, bool gracefully)
       context->closing_state = ProcessRunState_ForceClosing;
       PBL_LOG_DBG("task is privileged, setting the syscall exit trap");
 
-      // Send a DEINIT event to wake up the app if it's blocked waiting for events
-      // (e.g., in sys_get_pebble_event). This allows the syscall to return and
+      // Send a deinit to wake up the process if it's blocked waiting for calls
+      // (e.g., in sys_process_get_call). This allows the syscall to return and
       // trigger pbl_kernel_syscall_exit() which will mark the process
       // as safe to kill.
-      PBL_LOG_DBG("Sending DEINIT event to wake %s from syscall", pebble_task_get_name(task));
-      PebbleEvent deinit_event = {
-        .type = PEBBLE_PROCESS_DEINIT_EVENT,
-      };
-      process_manager_send_event_to_process(task, &deinit_event);
+      PBL_LOG_DBG("Sending deinit to wake %s from syscall", pebble_task_get_name(task));
+      prv_send_deinit(task);
 
       prv_start_deinit_timer(prv_force_close_timeout, task);
     }
@@ -660,7 +644,7 @@ void process_manager_process_cleanup(PebbleTask task) {
   accel_service_cleanup_task_session(task);
   animation_service_cleanup(task);
   persist_service_client_close(&context->app_md->uuid);
-  event_reset_from_process_queue(task);
+  main_queue_reset_process(task);
   evented_timer_clear_process_timers(task);
   pbl_wire_domain_clear(pebble_task_wire_domain(task));
 #ifdef CONFIG_SERVICE_PLUGIN_SERVICE
@@ -696,12 +680,12 @@ void process_manager_process_cleanup(PebbleTask task) {
 
   struct pbl_mutex *send_mutex = prv_get_send_mutex(task);
   pbl_mutex_lock(send_mutex, PBL_FOREVER);
-  struct pbl_msgq *queue = context->to_process_event_queue;
-  context->to_process_event_queue = nullptr;
+  struct pbl_msgq *queue = context->to_process_queue;
+  context->to_process_queue = nullptr;
   pbl_mutex_unlock(send_mutex);
 
   if (queue) {
-    event_queue_cleanup_and_reset(queue, task);
+    pbl_msgq_purge(queue);
   }
 }
 
@@ -760,44 +744,58 @@ uint8_t process_manager_get_generation(PebbleTask task) {
 }
 
 // ----------------------------------------------------------------------------------------------
-bool process_manager_send_event_to_process(PebbleTask task, PebbleEvent *e) {
+// Returns -ENOENT when the process has no queue, with the generation the result is for
+static int prv_put(PebbleTask task, const struct pbl_task_call *call, pbl_timeout_t timeout,
+                   uint8_t *generation) {
   ProcessContext *context = prv_get_context_for_task(task);
   struct pbl_mutex *send_mutex = prv_get_send_mutex(task);
 
   pbl_mutex_lock(send_mutex, PBL_FOREVER);
-  if (context->to_process_event_queue == 0) {
+  *generation = context->generation;
+  if (context->to_process_queue == nullptr) {
     pbl_mutex_unlock(send_mutex);
-    PBL_LOG_WRN("Dropped app event! Type: %u", e->type);
-    return false;
+    return -ENOENT;
   }
 
-  // Put on app's own queue:
-  const uint8_t generation = context->generation;
-  const int rc = pbl_msgq_put(context->to_process_event_queue, e, PBL_MSEC(1000));
+  const int rc = pbl_msgq_put(context->to_process_queue, call, timeout);
   pbl_mutex_unlock(send_mutex);
+
+  return rc;
+}
+
+static void prv_send_deinit(PebbleTask task) {
+  const struct pbl_task_call call = {};
+  uint8_t generation;
+  if (prv_put(task, &call, PBL_MSEC(1000), &generation) != 0) {
+    prv_put_kill_process_event(task, false, generation);
+  }
+}
+
+bool process_manager_call(PebbleTask task, pbl_work_call_fn_t fn, void *data) {
+  PBL_ASSERTN(fn != nullptr);
+  const struct pbl_task_call call = {.fn = fn, .data = data};
+  uint8_t generation;
+  const int rc = prv_put(task, &call, PBL_MSEC(1000), &generation);
+  if (rc == -ENOENT) {
+    // Not running, or still loading: there is nothing to close
+    PBL_LOG_WRN("Dropped a call for %s", pebble_task_get_name(task));
+    return false;
+  }
   if (rc != 0) {
-    PBL_LOG_ERR("Failed to send event %u to app! Closing it!", e->type);
-    // We could be called from a timer task callback, so post a kill event rather than call
-    //  process_manager_close_process directly.
+    PBL_LOG_ERR("Failed to call %p on %s! Closing it!", (void *)fn, pebble_task_get_name(task));
+    // We could be called from a timer task callback, so queue the close rather than call
+    // process_manager_close_process directly.
     prv_put_kill_process_event(task, false, generation);
     return false;
   }
-
   return true;
 }
 
-// ----------------------------------------------------------------------------------------------
-void process_manager_send_callback_event_to_process(PebbleTask task, void (*callback)(void *data),
-                                                    void *data) {
-  PBL_ASSERTN(callback != nullptr);
-  PebbleEvent event = {
-    .type = PEBBLE_CALLBACK_EVENT,
-    .callback = {
-      .callback = callback,
-      .data = data,
-    },
-  };
-  process_manager_send_event_to_process(task, &event);
+bool process_manager_try_call(PebbleTask task, pbl_work_call_fn_t fn, void *data) {
+  PBL_ASSERTN(fn != nullptr);
+  const struct pbl_task_call call = {.fn = fn, .data = data};
+  uint8_t generation;
+  return prv_put(task, &call, PBL_NO_WAIT, &generation) == 0;
 }
 
 // ----------------------------------------------------------------------------------------------
@@ -861,11 +859,24 @@ PBL_SYSCALL(void, sys_process_exit) {
       prv_close, prv_close_pack(task, true, prv_get_context_for_task(task)->generation));
 }
 
-PBL_SYSCALL(void, sys_get_pebble_event, (OUT, PebbleEvent *, event)) {
+PBL_SYSCALL(void, sys_process_get_call, (OUT, struct pbl_task_call *, call)) {
   // A forced close suspends the task to read its registers. Resuming it ends this wait with
-  // -EINTR and no event, so wait again rather than hand the process an empty event.
-  while (pbl_msgq_get(prv_get_context()->to_process_event_queue, event, PBL_FOREVER) != 0) {
+  // -EINTR and no call, so wait again rather than hand the process an empty call, which would
+  // deinit it.
+  while (pbl_msgq_get(prv_get_context()->to_process_queue, call, PBL_FOREVER) != 0) {
   }
+}
+
+PBL_SYSCALL(void, sys_current_process_schedule_callback, (VAL, pbl_work_call_fn_t, fn),
+            (VAL, void *, data)) {
+  // The kernel never accesses data, so it needs no check.
+  const PebbleTask task = pebble_task_get_current();
+  PBL_ASSERTN(task == PebbleTask_App || task == PebbleTask_Worker);
+  // A call without a function asks the process to deinit
+  if (from_user && (fn == nullptr)) {
+    pbl_syscall_fail();
+  }
+  process_manager_call(task, fn, data);
 }
 
 // -------------------------------------------------------------------------------------------

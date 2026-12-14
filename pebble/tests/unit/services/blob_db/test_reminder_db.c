@@ -6,6 +6,7 @@
 
 #include <pbl_test.h>
 #include <pebble/services/blob_db/reminder_db.h>
+#include <pebble/services/timeline/reminders.h>
 
 // Fixture
 ////////////////////////////////////////////////////////////////

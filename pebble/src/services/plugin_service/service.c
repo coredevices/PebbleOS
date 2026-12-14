@@ -182,12 +182,14 @@ PBL_SYSCALL(void, sys_plugin_service_send, (VAL, uint16_t, index), (VAL, uint8_t
         .service_index = index,
         .data = *data,
       };
-      s_pending = list_prepend(s_pending, &event->list_node);
+      // Posted with the mutex held: the process takes it, or exits, once it is pending
+      if (process_manager_try_call(task, plugin_service__received, event)) {
+        s_pending = list_prepend(s_pending, &event->list_node);
+      } else {
+        pbl_free(event);
+      }
     }
     pbl_mutex_unlock(&s_mutex);
-    if (event) {
-      process_manager_send_callback_event_to_process(task, plugin_service__received, event);
-    }
   }
 }
 

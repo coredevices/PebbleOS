@@ -19,6 +19,7 @@
 #include <pebble/graphics/ui/window_private.h>
 #include <pebble/graphics/ui/window_stack.h>
 #include <pebble/graphics/ui/window_stack_private.h>
+#include <pebble/services/compositor/compositor.h>
 #include <pebble/shell/system_theme.h>
 #include <pebble/ui/app_window_stack.h>
 #include <pebble/ui/modals/modal_manager.h>
@@ -37,7 +38,6 @@
 #include <string.h>
 
 #include <fake_animation.h>
-#include <fake_events.h>
 #include <fake_pbl_malloc.h>
 #include <fake_pebble_tasks.h>
 #include <fake_rtc.h>

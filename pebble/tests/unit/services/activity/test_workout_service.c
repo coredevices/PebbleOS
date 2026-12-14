@@ -141,7 +141,7 @@ bool activity_get_metric(ActivityMetric metric, uint32_t history_len, int32_t *h
 FAKE_VOID_FUNC(workout_utils_send_abandoned_workout_notification);
 
 // The app opening and closing reaches Main later; the tests drive its timers directly
-void main_work_call(CallbackEventCallback callback, void *data) {
+void main_work_call(pbl_work_call_fn_t callback, void *data) {
 }
 
 // ---------------------------------------------------------------------------------------

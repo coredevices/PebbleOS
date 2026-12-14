@@ -16,12 +16,12 @@
 #include <pebble/applib/ui/status_bar_layer.h>
 #include <pebble/apps/system/send_text/prefs.h>
 #include <pebble/apps/system/timeline/peek_layer.h>
-#include <pebble/core/events.h>
 #include <pebble/process_state/app_state/app_state.h>
 #include <pebble/services/blob_db/ios_notif_pref_db.h>
 #include <pebble/services/blob_db/watch_app_prefs_db.h>
 #include <pebble/services/contacts/contacts.h>
 #include <pebble/services/notifications/notification_constants.h>
+#include <pebble/services/notifications/notifications.h>
 #include <pebble/services/send_text_service.h>
 #include <pebble/services/timeline/timeline.h>
 #include <pebble/services/timeline/timeline_actions.h>

@@ -1,13 +1,12 @@
 /* SPDX-FileCopyrightText: 2026 Core Devices LLC */
 /* SPDX-License-Identifier: Apache-2.0 */
 
-#include <pbl/kernel/msgq.h>
 #include <pbl/wire/wire.h>
 
 #include <pebble/core/event_loop.h>
-#include <pebble/core/events.h>
 #include <pebble/core/pebble_tasks.h>
 #include <pebble/core/task_domains.h>
+#include <pebble/process_management/process_manager.h>
 
 static bool prv_main_call(const void *config, pbl_work_call_fn_t fn, void *data) {
   main_work_call(fn, data);
@@ -15,12 +14,7 @@ static bool prv_main_call(const void *config, pbl_work_call_fn_t fn, void *data)
 }
 
 static bool prv_process_call(const void *config, pbl_work_call_fn_t fn, void *data) {
-  struct pbl_msgq *queue = pebble_task_get_to_queue((PebbleTask)(uintptr_t)config);
-  const PebbleEvent e = {
-    .type = PEBBLE_CALLBACK_EVENT,
-    .callback = {.callback = fn, .data = data},
-  };
-  return (queue != nullptr) && (pbl_msgq_put(queue, &e, PBL_NO_WAIT) == 0);
+  return process_manager_try_call((PebbleTask)(uintptr_t)config, fn, data);
 }
 
 static bool prv_is_current(const void *config) {

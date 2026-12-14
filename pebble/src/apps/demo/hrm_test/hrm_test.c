@@ -19,7 +19,6 @@
 #include <pebble/applib/persist.h>
 #include <pebble/applib/ui/vibes.h>
 #include <pebble/apps/system_app_ids.h>
-#include <pebble/core/events.h>
 #include <pebble/graphics/ui/simple_menu_layer.h>
 #include <pebble/graphics/ui/text_layer.h>
 #include <pebble/graphics/ui/window.h>

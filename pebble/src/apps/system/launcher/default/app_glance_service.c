@@ -26,7 +26,6 @@
 
 #include <pebble/applib/app_glance.h>
 #include <pebble/applib/app_malloc.h>
-#include <pebble/core/events.h>
 #include <pebble/services/app_glances/app_glance_service.h>
 #include <pebble/ui/kino/reel.h>
 

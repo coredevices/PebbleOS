@@ -110,9 +110,9 @@ branches), build the affected board and run the affected tests. Then look
 for what review rounds on this repo keep finding:
 
 - **Concurrency**: lock-order inversions (including `bt_lock`, driver
-  mutexes), `event_put()` or blocking sends while holding a lock, heavy
-  work on timer tasks, state published before it is fully set up, unlocked
-  reads of shared state.
+  mutexes), queueing a call to Main, publishing on a channel or blocking
+  sends while holding a lock, heavy work on timer tasks, state published
+  before it is fully set up, unlocked reads of shared state.
 - **Lifecycle**: every exit path (stop, app kill, disconnect, phone app
   death, failed transfer, timeout) releases what start acquired; stale
   callbacks/session IDs from a previous run are rejected.

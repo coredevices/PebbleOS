@@ -1,6 +1,8 @@
 /* SPDX-FileCopyrightText: 2024 Google LLC */
 /* SPDX-License-Identifier: Apache-2.0 */
 
+#include <inttypes.h>
+
 #include <pbl/kernel/syscall.h>
 
 #include <pebble/services/battery/battery_state.h>
@@ -21,7 +23,6 @@
 #include <pbl/util/math.h>
 #include <pbl/util/ratio.h>
 
-#include <pebble/core/events.h>
 #include <pebble/services/battery/battery_charger.h>
 #include <pebble/services/battery/battery_curve.h>
 

@@ -54,7 +54,7 @@ static void prv_timeout_expired(struct pbl_work *work) {
   PBL_LOG_INFO("Button combo timeout expired!");
 
   // Timeout expired, jump over the app thread to do the thing.
-  process_manager_send_callback_event_to_process(PebbleTask_App, s_combo_callback, nullptr);
+  process_manager_call(PebbleTask_App, s_combo_callback, nullptr);
 }
 
 static void prv_update_state(GettingStartedButtonComboState *state) {

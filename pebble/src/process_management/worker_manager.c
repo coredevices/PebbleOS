@@ -39,10 +39,10 @@
 #include <pbl/wire/wire.h>
 #endif
 
-#define MAX_TO_WORKER_EVENTS 8
+#define MAX_TO_WORKER_CALLS 8
 static ProcessContext s_worker_task_context;
 static void *s_worker_stack_top;
-static PBL_MSGQ_DEFINE(s_to_worker_event_queue, sizeof(PebbleEvent), MAX_TO_WORKER_EVENTS);
+static PBL_MSGQ_DEFINE(s_to_worker_queue, sizeof(struct pbl_task_call), MAX_TO_WORKER_CALLS);
 
 extern char __WORKER_RAM__[];
 extern char __WORKER_RAM_end__[];
@@ -160,7 +160,8 @@ bool worker_manager_launch_new_worker_with_args(const PebbleProcessMd *app_md, c
   }
 
   process_manager_init_context(&s_worker_task_context, app_md, args);
-  s_worker_task_context.to_process_event_queue = &s_to_worker_event_queue;
+  pbl_msgq_purge(&s_to_worker_queue);
+  s_worker_task_context.to_process_queue = &s_to_worker_queue;
 
   // Set up the worker's memory and load the binary into it.
   const size_t worker_segment_size = prv_get_worker_segment_size(app_md);

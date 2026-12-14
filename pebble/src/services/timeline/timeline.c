@@ -19,7 +19,6 @@
 #include <pebble/apps/system/timeline/pin_window.h>
 #include <pebble/apps/system/timeline/timeline.h>
 #include <pebble/core/event_loop.h>
-#include <pebble/core/events.h>
 #include <pebble/graphics/ui/status_bar_layer.h>
 #include <pebble/process_management/app_install_manager.h>
 #include <pebble/process_management/app_manager.h>

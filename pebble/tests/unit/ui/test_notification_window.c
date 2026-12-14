@@ -4,6 +4,7 @@
 #include <stdio.h>
 
 #include <pbl/kernel/assert.h>
+#include <pbl/util/size.h>
 #include <pbl/util/trig.h>
 
 #include <apps/system/settings/content_size.h>

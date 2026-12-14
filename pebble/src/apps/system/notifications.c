@@ -22,7 +22,6 @@
 #include <pebble/applib/preferred_content_size.h>
 #include <pebble/applib/ui/status_bar_layer.h>
 #include <pebble/apps/system/notifications_history.h>
-#include <pebble/core/events.h>
 #include <pebble/graphics/draw/gdraw_command_list.h>
 #include <pebble/graphics/fonts/fonts.h>
 #include <pebble/graphics/ui/menu_cell_layer.h>

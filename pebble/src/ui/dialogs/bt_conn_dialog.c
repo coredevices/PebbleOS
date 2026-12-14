@@ -5,7 +5,6 @@
 
 #include <applib/applib_malloc.auto.h>
 #include <pebble/core/comm_session.h>
-#include <pebble/core/events.h>
 #include <pebble/core/pebble_tasks.h>
 #include <pebble/graphics/ui/window.h>
 #include <pebble/process_state/app_state/app_state.h>

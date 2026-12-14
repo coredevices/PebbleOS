@@ -6,6 +6,7 @@
 
 #include <pbl/fs/fs.h>
 #include <pbl/kernel/compiler.h>
+#include <pbl/kernel/time.h>
 #include <pbl/logging/logging.h>
 #include <pbl/settings/settings.h>
 #include <pbl/util/size.h>
@@ -23,7 +24,6 @@
 
 // Fakes
 ////////////////////////////////////
-#include <fake_events.h>
 #include <fake_pfs.h>
 #include <fake_spi_flash.h>
 #include <fake_sys_work.h>
@@ -129,7 +129,6 @@ PBL_TEST_SETUP(app_cache) {
   s_last_removed = INSTALL_ID_INVALID;
   pbl_realtime_set(1478397600);
   fake_spi_flash_init(0, 0x1000000);
-  fake_event_init();
   fake_pfs_mount();
   app_cache_init();
   app_cache_flush();

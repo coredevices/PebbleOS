@@ -12,10 +12,7 @@
 
 #include <fff.h>
 #include <pbl_test.h>
-#include <pebble/core/events.h>
 #include <pebble/core/pebble_tasks.h>
-#include <pebble/process_management/app_manager.h>
-#include <pebble/process_management/worker_manager.h>
 #include <pebble/system/die.h>
 #include <pebble/system/reboot_reason.h>
 
@@ -107,24 +104,6 @@ void reboot_reason_set(RebootReason *reason) {
   abort();
 }
 
-static ProcessContext s_app_context;
-static ProcessContext s_worker_context;
-
-ProcessContext *app_manager_get_task_context(void) {
-  return &s_app_context;
-}
-
-ProcessContext *worker_manager_get_task_context(void) {
-  return &s_worker_context;
-}
-
-static struct pbl_msgq s_main_queue;
-static struct pbl_msgq s_kernel_queue;
-
-struct pbl_msgq *event_get_to_kernel_queue(PebbleTask task) {
-  return (task == PebbleTask_Main) ? &s_main_queue : &s_kernel_queue;
-}
-
 static void prv_register_all(void) {
   for (PebbleTask task = 0; task < NumPebbleTask; task++) {
     pebble_task_register(task, &s_threads[task]);
@@ -179,22 +158,6 @@ PBL_TEST(pebble_tasks, register_and_lookup) {
 PBL_TEST(pebble_tasks, names) {
   pbl_test_assert_str_eq(pebble_task_get_name(PebbleTask_Unknown), "Unknown");
   pbl_test_assert_panic(pebble_task_get_name(NumPebbleTask));
-}
-
-PBL_TEST(pebble_tasks, to_queue) {
-  struct pbl_msgq app_queue, worker_queue;
-  s_app_context.to_process_event_queue = &app_queue;
-  s_worker_context.to_process_event_queue = &worker_queue;
-
-  prv_register_all();
-  s_current_thread = &s_threads[PebbleTask_Main];
-  pbl_test_assert_ptr_eq(pebble_task_get_to_queue(PebbleTask_Main), &s_main_queue);
-  s_current_thread = &s_threads[PebbleTask_SysWorkq];
-  pbl_test_assert_ptr_eq(pebble_task_get_to_queue(PebbleTask_Main), &s_kernel_queue);
-  pbl_test_assert_ptr_eq(pebble_task_get_to_queue(PebbleTask_App), &app_queue);
-  pbl_test_assert_ptr_eq(pebble_task_get_to_queue(PebbleTask_Worker), &worker_queue);
-  pbl_test_assert_ptr_eq(pebble_task_get_to_queue(PebbleTask_SysWorkq), nullptr);
-  pbl_test_assert_panic(pebble_task_get_to_queue(PebbleTask_BTHost));
 }
 
 PBL_TEST(pebble_tasks, stack_overflow) {

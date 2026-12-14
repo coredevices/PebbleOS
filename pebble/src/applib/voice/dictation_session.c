@@ -9,7 +9,6 @@
 #include <pebble/applib/voice/dictation_session_private.h>
 #include <pebble/applib/voice/voice_window.h>
 #include <pebble/applib/voice/voice_window_private.h>
-#include <pebble/core/events.h>
 #include <pebble/process_management/process_manager.h>
 #include <pebble/syscall/syscall.h>
 

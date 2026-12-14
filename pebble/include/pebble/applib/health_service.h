@@ -523,7 +523,7 @@ MeasurementSystem health_service_get_measurement_system_for_display(HealthMetric
 // -------------------------------------------------------------------------------------------------
 // The following types are internally used to implement the cache for the health service.
 // They are declared here and not in health_service_private.h to avoid a cyclic dependency between
-// events.h and their declaration.
+// health_events.h and their declaration.
 
 //! @internal
 // Auxiliary data passed into HealthEventHandler along with the health event type.

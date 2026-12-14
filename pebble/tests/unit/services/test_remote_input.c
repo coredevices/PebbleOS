@@ -30,7 +30,7 @@ static int s_event_count;
 void launcher_handle_button(void *data) {
 }
 
-void main_work_call(CallbackEventCallback fn, void *data) {
+void main_work_call(pbl_work_call_fn_t fn, void *data) {
   pbl_test_assert(fn == launcher_handle_button);
   pbl_test_assert(s_event_count < MAX_RECORDED);
   s_events[s_event_count++] = button_event_unpack(data);

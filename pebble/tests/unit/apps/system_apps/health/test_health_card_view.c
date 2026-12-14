@@ -13,6 +13,7 @@
 #include <apps/system/health/sleep_detail_card.h>
 #include <apps/system/health/sleep_summary_card.h>
 #include <pebble/applib/graphics/context.h>
+#include <pebble/applib/graphics/framebuffer.h>
 
 // Fakes
 ////////////////////////////////////

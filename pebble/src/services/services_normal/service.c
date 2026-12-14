@@ -7,7 +7,6 @@
 #include <pbl/fs/pfs.h>
 #include <pbl/kernel/time.h>
 
-#include <pebble/core/events.h>
 #include <pebble/services/activity/activity.h>
 #include <pebble/services/alarms/alarm.h>
 #include <pebble/services/app_cache.h>

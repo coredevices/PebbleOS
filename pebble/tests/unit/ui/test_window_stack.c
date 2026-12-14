@@ -16,6 +16,7 @@
 // Stubs
 ////////////////////////////////////
 
+#include <pebble/services/compositor/compositor.h>
 #include <pebble/shell/system_theme.h>
 #include <stubs_app_state.h>
 
@@ -29,7 +30,6 @@
 #include <pbl/kernel/malloc.h>
 
 #include <fake_animation.h>
-#include <fake_events.h>
 #include <fake_pbl_malloc.h>
 #include <fake_pebble_tasks.h>
 

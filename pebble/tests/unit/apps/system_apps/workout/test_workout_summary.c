@@ -6,7 +6,9 @@
 
 #include <apps/system/workout/summary.h>
 #include <pebble/applib/graphics/context.h>
+#include <pebble/applib/graphics/framebuffer.h>
 #include <pebble/apps/system/workout/utils.h>
+#include <pebble/graphics/draw/gcontext.h>
 
 // Fakes
 /////////////////////

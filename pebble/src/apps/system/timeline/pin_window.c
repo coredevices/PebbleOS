@@ -6,7 +6,6 @@
 
 #include <pebble/applib/ui/status_bar_layer.h>
 #include <pebble/apps/system/timeline/pin_window.h>
-#include <pebble/core/events.h>
 #include <pebble/services/blob_db/api.h>
 #include <pebble/services/time.h>
 #include <pebble/services/timeline/timeline.h>

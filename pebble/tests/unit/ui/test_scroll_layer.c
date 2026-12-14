@@ -4,6 +4,7 @@
 #include <pbl_test.h>
 #include <pebble/applib/graphics/graphics.h>
 #include <pebble/graphics/ui/scroll_layer.h>
+#include <pebble/graphics/ui/window.h>
 
 // Stubs
 ////////////////////////////////////

@@ -4,7 +4,6 @@
 #include <fake_pbl_malloc.h>
 #include <fake_work.h>
 #include <pbl_test.h>
-#include <pebble/core/events.h>
 #include <pebble/core/pebble_tasks.h>
 #include <pebble/services/evented_timer.h>
 
@@ -20,11 +19,11 @@ const char *pebble_task_get_name(PebbleTask task) {
   return "App <Stub>";
 }
 
-static PebbleEvent s_last_event;
+static struct pbl_task_call s_last_event;
 static EventedTimerID s_cancel_while_posting;
 
-bool process_manager_send_event_to_process(PebbleTask task, PebbleEvent *e) {
-  s_last_event = *e;
+bool process_manager_call(PebbleTask task, pbl_work_call_fn_t fn, void *data) {
+  s_last_event = (struct pbl_task_call){.fn = fn, .data = data};
   if (s_cancel_while_posting != EVENTED_TIMER_INVALID_ID) {
     evented_timer_cancel(s_cancel_while_posting);
   }
@@ -57,11 +56,11 @@ int s_times_callback_executed = 0;
 
 static void stub_evented_timer_callback(void *data) {
   s_times_callback_executed++;
-  s_last_event = (PebbleEvent){};
+  s_last_event = (struct pbl_task_call){};
 }
 
 static void prv_run_event(void) {
-  s_last_event.callback.callback(s_last_event.callback.data);
+  s_last_event.fn(s_last_event.data);
 }
 
 PBL_TEST_SETUP(evented_timer) {
@@ -70,7 +69,7 @@ PBL_TEST_SETUP(evented_timer) {
   s_cancel_while_posting = EVENTED_TIMER_INVALID_ID;
   s_num_submitted = 0;
 
-  s_last_event = (PebbleEvent){};
+  s_last_event = (struct pbl_task_call){};
 }
 
 PBL_TEST_TEARDOWN(evented_timer) {
@@ -90,14 +89,14 @@ PBL_TEST(evented_timer, simple) {
   pbl_test_assert(e_timer != EVENTED_TIMER_INVALID_ID);
   struct pbl_delayed_work *dwork = fake_work_get_next();
   pbl_test_assert(fake_work_is_scheduled(dwork));
-  pbl_test_assert_eq(s_last_event.type, PEBBLE_NULL_EVENT);
+  pbl_test_assert(s_last_event.fn == nullptr);
   pbl_test_assert(!s_times_callback_executed);
 
   // Fire the timer on "the timer task"
   fake_work_fire(dwork);
 
   // We know have an event to run on "the app task"
-  pbl_test_assert_eq(s_last_event.type, PEBBLE_CALLBACK_EVENT);
+  pbl_test_assert(s_last_event.fn != nullptr);
   pbl_test_assert(!s_times_callback_executed);
 
   // Run the code on "the app task"
@@ -109,7 +108,7 @@ PBL_TEST(evented_timer, simple) {
   // Nothing is left to fire (not a repeating timer)
   pbl_test_assert(fake_work_get_next() == nullptr);
   pbl_test_assert(!evented_timer_exists(e_timer));
-  pbl_test_assert_eq(s_last_event.type, PEBBLE_NULL_EVENT);
+  pbl_test_assert(s_last_event.fn == nullptr);
 }
 
 PBL_TEST(evented_timer, repeating) {
@@ -117,7 +116,7 @@ PBL_TEST(evented_timer, repeating) {
 
   struct pbl_delayed_work *dwork = fake_work_get_next();
   pbl_test_assert(fake_work_is_scheduled(dwork));
-  pbl_test_assert_eq(s_last_event.type, PEBBLE_NULL_EVENT);
+  pbl_test_assert(s_last_event.fn == nullptr);
   pbl_test_assert(!s_times_callback_executed);
 
   for (int i = 0; i < 10; ++i) {
@@ -129,7 +128,7 @@ PBL_TEST(evented_timer, repeating) {
     pbl_test_assert_eq(fake_work_timeout_ms(dwork), 100);
 
     // We know have an event to run on "the app task"
-    pbl_test_assert_eq(s_last_event.type, PEBBLE_CALLBACK_EVENT);
+    pbl_test_assert(s_last_event.fn != nullptr);
     pbl_test_assert(s_times_callback_executed == i);
 
     // Run the code on "the app task"
@@ -161,7 +160,7 @@ PBL_TEST(evented_timer, repeating_rescheduled_while_running) {
   pbl_test_assert(evented_timer_reschedule(e_timer, 300));
   dwork->work.fn(&dwork->work);
 
-  pbl_test_assert_eq(s_last_event.type, PEBBLE_NULL_EVENT);
+  pbl_test_assert(s_last_event.fn == nullptr);
   pbl_test_assert(fake_work_is_scheduled(dwork));
   pbl_test_assert_eq(fake_work_timeout_ms(dwork), 300);
 }
@@ -224,7 +223,7 @@ PBL_TEST(evented_timer, cancel_during_work) {
   // We've started the timer, but it hasn't fired yet.
   struct pbl_delayed_work *dwork = fake_work_get_next();
   pbl_test_assert(fake_work_is_scheduled(dwork));
-  pbl_test_assert_eq(s_last_event.type, PEBBLE_NULL_EVENT);
+  pbl_test_assert(s_last_event.fn == nullptr);
   pbl_test_assert(!s_times_callback_executed);
 
   // A run was dequeued and waits for the mutex, which the cancel has. The cancel must not wait for
@@ -244,7 +243,7 @@ PBL_TEST(evented_timer, cancel_during_work) {
 
   // The stale run generates no event and leaves the new timer alone.
   stale_run(&dwork->work);
-  pbl_test_assert_eq(s_last_event.type, PEBBLE_NULL_EVENT);
+  pbl_test_assert(s_last_event.fn == nullptr);
   pbl_test_assert(!s_times_callback_executed);
   pbl_test_assert(fake_work_is_scheduled(new_dwork));
 
@@ -260,14 +259,14 @@ PBL_TEST(evented_timer, cancel_during_app_event) {
   // We've started the timer, but it hasn't fired yet.
   struct pbl_delayed_work *dwork = fake_work_get_next();
   pbl_test_assert(fake_work_is_scheduled(dwork));
-  pbl_test_assert_eq(s_last_event.type, PEBBLE_NULL_EVENT);
+  pbl_test_assert(s_last_event.fn == nullptr);
   pbl_test_assert(!s_times_callback_executed);
 
   // Fire the timer on "the timer task"
   fake_work_fire(dwork);
 
   // We know have an event to run on "the app task"
-  pbl_test_assert_eq(s_last_event.type, PEBBLE_CALLBACK_EVENT);
+  pbl_test_assert(s_last_event.fn != nullptr);
   pbl_test_assert(!s_times_callback_executed);
 
   // Now cancel the timer after the event has been run on the timer task but before it's handled on

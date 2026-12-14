@@ -5,6 +5,7 @@
 
 #include <stdint.h>
 
+#include <pebble/services/notifications/notifications.h>
 #include <pebble/services/timeline/item.h>
 
 void notifications_handle_ancs_message(TimelineItem *notification);

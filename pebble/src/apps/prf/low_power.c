@@ -7,6 +7,8 @@
 #include <pebble/core/event_loop.h>
 #include <pebble/graphics/ui/layer.h>
 #include <pebble/graphics/ui/window_private.h>
+#include <pebble/process_management/pebble_process_md.h>
+#include <pebble/services/battery/battery_state.h>
 #include <pebble/ui/app_window_stack.h>
 #include <pebble/ui/kino/layer.h>
 #include <pebble/ui/ui.h>

@@ -20,7 +20,6 @@
 #include <fake_rtc.h>
 #include <fake_sys_work.h>
 #include <fake_work.h>
-#include <pebble/core/events.h>
 #include <pebble/system/reboot_reason.h>
 
 static bool s_in_low_power;

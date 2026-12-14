@@ -5,6 +5,7 @@
 
 #include <pbl/drivers/als.h>
 #include <pbl/settings/settings.h>
+#include <pbl/util/size.h>
 #include <pbl/util/units.h>
 #include <pbl/util/uuid.h>
 
@@ -16,7 +17,6 @@
 #include <pbl_test.h>
 #include <pebble/apps/system/timeline/timeline.h>
 #include <pebble/apps/system/toggle/quiet_time.h>
-#include <pebble/core/events.h>
 #include <pebble/process_management/app_install_manager.h>
 #include <pebble/services/activity/activity.h>
 #include <pebble/services/activity/activity_insights.h>

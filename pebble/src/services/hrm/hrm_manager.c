@@ -14,7 +14,6 @@
 #include <pbl/kernel/work.h>
 #include <pbl/logging/logging.h>
 
-#include <pebble/core/events.h>
 #include <pebble/services/activity/activity.h>
 #include <pebble/services/battery/battery_state.h>
 #ifdef CONFIG_SERVICE_ACTIVITY

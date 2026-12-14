@@ -6,7 +6,6 @@
 #include <pebble/apps/system/timeline/timeline.h>
 #include <pebble/apps/system_app_ids.h>
 #include <pebble/core/event_loop.h>
-#include <pebble/core/events.h>
 #include <pebble/popups/mic_banner.h>
 #include <pebble/popups/notifications/notification_window.h>
 #include <pebble/popups/timeline/peek.h>
