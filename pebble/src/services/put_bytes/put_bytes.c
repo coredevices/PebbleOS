@@ -8,6 +8,7 @@
 #include <pbl/kernel/fatal.h>
 #include <pbl/kernel/irq.h>
 #include <pbl/kernel/malloc.h>
+#include <pbl/kernel/mutex.h>
 #include <pbl/kernel/sem.h>
 #include <pbl/kernel/time.h>
 #include <pbl/kernel/types.h>
@@ -171,6 +172,11 @@ static struct InstallableObject {
 
 static PBL_SEM_DEFINE(s_pb_semaphore, 1, 1);
 
+//! Guards the receiver and the job buffers. The receiver runs on the Bluetooth stack or Main and
+//! only ever holds it briefly, so it never waits behind the storage work done under
+//! s_pb_semaphore. Taken after s_pb_semaphore when both are needed.
+static PBL_MUTEX_DEFINE(s_receiver_lock);
+
 static void prv_timer_work(struct pbl_work *work);
 static PBL_DELAYED_WORK_DEFINE(s_timer, prv_timer_work);
 //! The timer is waiting for an Init rather than for the next message of a transfer
@@ -333,8 +339,10 @@ static void prv_add_nack_no_token_system_callback(void) {
 static void prv_cleanup(void) {
   PBL_LOG_DBG("Put bytes cleanup. Tok: %" PRIu32, s_pb_state.token);
 
+  pbl_mutex_lock(&s_receiver_lock, PBL_FOREVER);
   prv_deinit_put_job_queue();
   s_pb_state.receiver = (typeof(s_pb_state.receiver)){};
+  pbl_mutex_unlock(&s_receiver_lock);
 
   pbl_delayed_work_cancel(&s_timer);
 
@@ -365,7 +373,9 @@ static void prv_cleanup(void) {
   // NOTE: Preserve the type field because that is checked by the install handler after we
   //  cleanup (cleanup is called after a commit).
   PutBytesObjectType type = s_pb_state.type;
+  pbl_mutex_lock(&s_receiver_lock, PBL_FOREVER);
   s_pb_state = (PutBytesState){.type = type};
+  pbl_mutex_unlock(&s_receiver_lock);
 }
 
 static void prv_cleanup_from_sys_work(void *data) {
@@ -1034,7 +1044,9 @@ static void prv_process_msg_sys_work_callback(void *unused) {
   }
 
 finally:
+  pbl_mutex_lock(&s_receiver_lock, PBL_FOREVER);
   prv_receiver_reset();
+  pbl_mutex_unlock(&s_receiver_lock);
   pbl_sem_give(&s_pb_semaphore);
 }
 
@@ -1139,17 +1151,6 @@ static void prv_receiver_reset(void) {
   s_pb_state.receiver.buffer = nullptr;
 }
 
-static bool prv_take_lock_with_short_timeout(void) {
-  // This code executes on BT02, so don't stall for too long. If the lock is taken, there is
-  // probably a Put Bytes session going on already anyway.
-  const pbl_tick_t SEMAPHORE_TIMEOUT_TICKS = pbl_ms_to_ticks(25);
-  if ((pbl_sem_take(&s_pb_semaphore, PBL_TICKS(SEMAPHORE_TIMEOUT_TICKS)) != 0)) {
-    PBL_LOG_ERR("Failed to acquire the put-bytes semaphore, retry");
-    return false;
-  }
-  return true;
-}
-
 static bool prv_prepare(size_t total_payload_length) {
   if (total_payload_length > PUT_BYTES_PP_BUFFER_SIZE) {
     PBL_LOG_ERR("Put Bytes message too big");
@@ -1184,11 +1185,9 @@ struct pbl_pp_receiver *prv_receiver_prepare(struct pbl_pp_session *session,
   // directly, instead of passing around the session as a variable.
   PBL_ASSERTN(endpoint->handler == nullptr);
 
-  bool success = false;
-  if (prv_take_lock_with_short_timeout()) {
-    success = prv_prepare(total_payload_length);
-    pbl_sem_give(&s_pb_semaphore);
-  }
+  pbl_mutex_lock(&s_receiver_lock, PBL_FOREVER);
+  const bool success = prv_prepare(total_payload_length);
+  pbl_mutex_unlock(&s_receiver_lock);
 
   if (!success) {
     prv_add_nack_no_token_system_callback();
@@ -1220,10 +1219,7 @@ static void prv_validate_and_preack_request_if_needed(const uint8_t *rcvd_data, 
 }
 
 void prv_receiver_write(struct pbl_pp_receiver *receiver, const uint8_t *data, size_t length) {
-  if (!prv_take_lock_with_short_timeout()) {
-    s_pb_state.receiver.should_nack = true;
-    return;
-  }
+  pbl_mutex_lock(&s_receiver_lock, PBL_FOREVER);
   if (!prv_is_message_pending_processing()) {
     // Could happen if put_bytes_cancel() was called after "prepare"
     PBL_LOG_WRN("No message pending, PutBytes cancelled? Will NACK.");
@@ -1242,7 +1238,7 @@ void prv_receiver_write(struct pbl_pp_receiver *receiver, const uint8_t *data, s
   s_pb_state.receiver.pos += length;
 
 finally:
-  pbl_sem_give(&s_pb_semaphore);
+  pbl_mutex_unlock(&s_receiver_lock);
 }
 
 void prv_receiver_cleanup(struct pbl_pp_receiver *receiver) {
@@ -1253,36 +1249,35 @@ void prv_receiver_cleanup(struct pbl_pp_receiver *receiver) {
 }
 
 void prv_receiver_finish(struct pbl_pp_receiver *receiver) {
-  if (!prv_take_lock_with_short_timeout()) {
+  pbl_mutex_lock(&s_receiver_lock, PBL_FOREVER);
+
+  // A cleanup since the last write tears down the receiver and the job queue
+  if (s_pb_state.receiver.should_nack || !prv_is_message_pending_processing()) {
+    prv_receiver_reset();
+    pbl_mutex_unlock(&s_receiver_lock);
+    PBL_LOG_WRN("NACK'ing from ..._finish");
     prv_add_nack_no_token_system_callback();
     return;
   }
 
-  // A cleanup since the last write tears down the receiver and the job queue
-  if (s_pb_state.receiver.should_nack || !prv_is_message_pending_processing()) {
-    PBL_LOG_WRN("NACK'ing from ..._finish");
-    prv_add_nack_no_token_system_callback();
+  prv_finalize_pb_job();
+  const bool is_put = prv_receiver_contains_put_request();
+  if (is_put) {
+    // The PutRequest handler has no reliance on the receiver struct so mark processing as done
     prv_receiver_reset();
-    goto finally;
   }
+  // Don't clean up, the receiver.buffer will be re-used for the entire Put Bytes session.
+  // The Put Bytes code will clean it up itself.
+  pbl_mutex_unlock(&s_receiver_lock);
 
   // We are still processing PB data, keep the BT connection fast
   put_bytes_set_response_time(PBL_BT_RESPONSE_TIME_MIN, PUT_BYTES_FAST_LINK_TIMEOUT_S);
 
-  prv_finalize_pb_job();
-  if (prv_receiver_contains_put_request()) {
-    // The PutRequest handler has no reliance on the receiver struct so mark processing as done
-    prv_receiver_reset();
+  if (is_put) {
     prv_schedule_put_requests_processing();
   } else {
     pbl_sys_work_call(prv_process_msg_sys_work_callback, nullptr);
   }
-
-  // Don't clean up, the receiver.buffer will be re-used for the entire Put Bytes session.
-  // The Put Bytes code will clean it up itself.
-
-finally:
-  pbl_sem_give(&s_pb_semaphore);
 }
 
 const struct pbl_pp_receiver_api g_put_bytes_receiver_impl = {
