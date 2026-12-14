@@ -332,6 +332,26 @@ int pbl_fs_close(struct pbl_fs_file *file) {
   return ret;
 }
 
+int pbl_fs_discard(struct pbl_fs_file *file) {
+  if (file->mp == nullptr) {
+    return -EBADF;
+  }
+
+  if ((file->flags & PBL_FS_O_REPLACE) == 0) {
+    return -EINVAL;
+  }
+
+  if (file->mp->ops->discard == nullptr) {
+    return -ENOTSUP;
+  }
+
+  int ret = file->mp->ops->discard(file);
+
+  *file = (struct pbl_fs_file){};
+
+  return ret;
+}
+
 int pbl_fs_unlink(const char *path) {
   const char *name;
   struct pbl_fs_mount *mp = pbl_fs__mount_get(path, &name);

@@ -184,6 +184,19 @@ extern int pfs_close(int fd);
 extern int pfs_close_and_remove(int fd);
 
 /**
+ * @brief Close a file and remove its data, without committing an @ref OP_FLAG_OVERWRITE.
+ *
+ * The original of a file opened with @ref OP_FLAG_OVERWRITE is kept, open or not; any other
+ * file is removed.
+ *
+ * @param fd File descriptor.
+ * @retval 0 Success.
+ * @retval -EINVAL Invalid descriptor.
+ * @retval -EIO Corrupt page chain.
+ */
+extern int pfs_discard(int fd);
+
+/**
  * @brief Remove a file.
  *
  * @param name File name.

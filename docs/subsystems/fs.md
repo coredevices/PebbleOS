@@ -22,7 +22,7 @@ Its public API is `include/pbl/fs/fs.h`; formats plug in through
   end of a fixed-size file fail with `-EFBIG`.
 - **`PBL_FS_O_REPLACE`** writes a new, empty version of a file that replaces
   the current one on close; until then, and across a reboot, readers see the
-  current version.
+  current version. `pbl_fs_discard()` closes the file without replacing it.
 - **Watches** (`pbl_fs_watch_add()`) run a callback when a file opened for
   writing is closed or when a file is removed, whatever the format.
 
