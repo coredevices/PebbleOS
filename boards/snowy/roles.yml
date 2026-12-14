@@ -1,11 +1,13 @@
 # SPDX-FileCopyrightText: 2026 Yusuf Sevim
 # SPDX-License-Identifier: Apache-2.0
 
+accel: bmi160
 backlight: backlight
 bt_hci: bluetooth
 console_uart: usart3
 display: display
 flash: extflash
+gyro: bmi160
 mic: mic
 rng: rng
 rtc: rtc

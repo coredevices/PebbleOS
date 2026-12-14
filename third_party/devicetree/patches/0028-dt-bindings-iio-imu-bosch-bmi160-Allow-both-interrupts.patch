@@ -1,0 +1,55 @@
+From f58565ae2b897079113e599443d89b460e437c42 Mon Sep 17 00:00:00 2001
+From: Gerard Marull-Paretas <gerard@teslabs.com>
+Date: Tue, 15 Dec 2026 12:58:00 +0100
+Subject: [PATCH] dt-bindings: iio: imu: bosch,bmi160: Allow both interrupt
+ pins
+
+The BMI160 has two interrupt pins, INT1 and INT2, and boards may wire
+both to the host, e.g. to have the FIFO and the motion interrupts on
+separate lines. The binding allows only one interrupt, named after the
+pin it is on.
+
+Allow up to two interrupts, each named after its pin, as bosch,bmi088
+does. The Linux driver looks up INT1 first and falls back to INT2, so it
+keeps working when both are listed.
+
+This binding is also used by PebbleOS, which is where the need came
+from.
+
+Signed-off-by: Gerard Marull-Paretas <gerard@teslabs.com>
+---
+ bindings/iio/imu/bosch,bmi160.yaml           | 16 +++++++++-------
+ 1 file changed, 9 insertions(+), 7 deletions(-)
+
+diff --git a/iio/imu/bosch,bmi160.yaml b/iio/imu/bosch,bmi160.yaml
+index 2cf8a0c7eb4c..a4a724a2bd03 100644
+--- a/iio/imu/bosch,bmi160.yaml
++++ b/iio/imu/bosch,bmi160.yaml
+@@ -26,15 +26,17 @@ properties:
+     maxItems: 1
+ 
+   interrupts:
+-    maxItems: 1
++    minItems: 1
++    maxItems: 2
+ 
+   interrupt-names:
+-    enum:
+-      - INT1
+-      - INT2
+-    description: |
+-      set to "INT1" if INT1 pin should be used as interrupt input, set
+-      to "INT2" if INT2 pin should be used instead
++    description: Specify which interrupt pins are in use.
++    items:
++      enum:
++        - INT1
++        - INT2
++    minItems: 1
++    maxItems: 2
+ 
+   drive-open-drain:
+     type: boolean
+-- 
+2.45.2
+

@@ -9,3 +9,9 @@
 	model = "Pebble Time";
 	compatible = "pebble,snowy-dvt", "pebble,snowy", "st,stm32f439";
 };
+
+&bmi160 {
+	mount-matrix = "0", "-1", "0",
+		       "-1", "0", "0",
+		       "0", "0", "-1";
+};
