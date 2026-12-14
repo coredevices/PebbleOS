@@ -11,6 +11,7 @@
 
 #include <pbl/kernel/types.h> // PBL_TICK_HZ
 #include <pbl/util/math.h>
+#include <pbl/util/size.h>
 
 #include <pebble/applib/graphics/gdraw_command_image.h>
 #include <pebble/applib/graphics/gdraw_command_transforms.h>
@@ -84,7 +85,7 @@ typedef struct {
   int8_t ox, oy; // the mask's offset from the laid-out text's top left
   uint8_t w, h;  // the mask's size
 } TextStamp;
-#define TEXT_STAMP_SLOTS 32
+#define TEXT_STAMP_SLOTS 48
 
 typedef struct {
   Window *window;
@@ -1707,7 +1708,7 @@ static void prv_canvas_draw(Layer *layer, GContext *ctx) {
       const bool show_content = to_side ? (rp >= ANIMATION_NORMALIZED_MAX * 76 / 100)
                                         : (rp <= ANIMATION_NORMALIZED_MAX * 24 / 100);
       const bool show_icon = (face == ClockFaceModeIcons) && show_content;
-      const bool show_temp_text = (face == ClockFaceModeTemps) && show_content;
+      const bool show_number = (face != ClockFaceModeIcons) && show_content;
 
       if (rr < 1)
         continue; // fully shrunk — nothing to draw
@@ -1748,21 +1749,40 @@ static void prv_canvas_draw(Layer *layer, GContext *ctx) {
                                   CLOCK_ICON_SIZE, CLOCK_ICON_SIZE),
                             false /* no dark grounds on this screen */);
         }
-      } else if (show_temp_text) {
-        int temp;
-        if (prv_temp_for_pos(pos, &temp)) {
+      } else if (show_number) {
+        // The temperature, or the chance of precipitation over the water
+        const bool precip = (face == ClockFaceModePrecip);
+        int value = precip ? prv_precip_for_pos(pos) : 0;
+        if (precip ? (value >= 0) : prv_temp_for_pos(pos, &value)) {
           // Centre the number in the circle; the degree sign hangs off to the
           // right without shifting the number's centring.
           char nbuf[6];
-          snprintf(nbuf, sizeof(nbuf), "%d", temp);
-          static GFont tfont; // stable system handle — don't re-look-up per icon per frame
-          if (!tfont)
+          snprintf(nbuf, sizeof(nbuf), "%d", value);
+          static GFont tfont, small_font; // stable system handles: not looked up per frame
+          if (!tfont) {
             tfont = fonts_get_system_font(FONT_KEY_GOTHIC_18_BOLD);
-          const int nw = prv_text_width(ctx, nbuf, tfont);
-          prv_draw_text(ctx, nbuf, tfont, GRect(ix - nw / 2, iy - 11, nw, 18), GTextAlignmentCenter,
-                        pal.fg);
-          prv_draw_text(ctx, "\xC2\xB0", tfont, GRect(ix + nw / 2, iy - 13, 10, 18),
-                        GTextAlignmentLeft, pal.fg);
+            small_font = fonts_get_system_font(FONT_KEY_GOTHIC_14_BOLD);
+          }
+          // "100" overfills the small rectangular displays' bubbles in Gothic 18
+          const bool small = precip && CLOCK_SMALL_RECT && value >= 100;
+          const GFont font = small ? small_font : tfont;
+          const int nw = prv_text_width(ctx, nbuf, font);
+          const GRect box = GRect(ix - nw / 2, iy - (small ? 8 : 11), nw, 18);
+          if (precip) {
+            // A 1 px outline in the background, so the number reads over the water
+            static const GPoint s_outline[] = {{-1, 0}, {1, 0}, {0, -1}, {0, 1}};
+            for (size_t i = 0; i < PBL_ARRAY_SIZE(s_outline); i++) {
+              prv_draw_text(ctx, nbuf, font,
+                            GRect(box.origin.x + s_outline[i].x, box.origin.y + s_outline[i].y,
+                                  box.size.w, box.size.h),
+                            GTextAlignmentCenter, pal.bg);
+            }
+          }
+          prv_draw_text(ctx, nbuf, font, box, GTextAlignmentCenter, pal.fg);
+          if (!precip) {
+            prv_draw_text(ctx, "\xC2\xB0", tfont, GRect(ix + nw / 2, iy - 13, 10, 18),
+                          GTextAlignmentLeft, pal.fg);
+          }
         }
       }
       continue; // reveal path draws both circle and content; skip the bitmap pass
