@@ -5741,12 +5741,12 @@ static void draw_message_context(GContext *ctx, Message *m, GRect rect) {
 }
 
 #ifdef CONFIG_PLATFORM_BLINIX
-// CoreApp serves ARGB2222 PBI. Pack it in place for the one-bit display.
-static bool prv_prepare_mono_photo(uint8_t *data, size_t size) {
+// Palette indices are MSB first. The monochrome framebuffer is LSB first.
+static bool prv_prepare_mono_photo(uint8_t **buffer, size_t size, uint16_t *capacity) {
   if (size <= sizeof(BitmapData)) {
     return false;
   }
-  BitmapData *bitmap = (BitmapData *)data;
+  BitmapData *bitmap = (BitmapData *)*buffer;
   const size_t width = bitmap->width;
   const size_t height = bitmap->height;
   const size_t stride = bitmap->row_size_bytes;
@@ -5754,26 +5754,48 @@ static bool prv_prepare_mono_photo(uint8_t *data, size_t size) {
   const size_t mono_stride = ((width + 31) / 32) * 4;
   const size_t bytes = size - sizeof(*bitmap);
   if (!width || !height || width > PBL_DISPLAY_WIDTH || height > IMAGE_TALL_MAX_H ||
-      height > bytes || stride != bytes / height || bytes % height) {
+      !stride || stride > bytes / height) {
     return false;
   }
+  const size_t pixels = stride * height;
   if (bitmap->info_flags == version) {
-    return stride == mono_stride;
+    return stride == mono_stride && pixels == bytes;
   }
-  if (bitmap->info_flags != (version | (GBitmapFormat8Bit << 1)) ||
-      stride < width || stride < mono_stride) {
+  unsigned bits_per_pixel;
+  switch (bitmap->info_flags) {
+    case (GBITMAP_VERSION_1 << 12) | (GBitmapFormat8Bit << 1): bits_per_pixel = 8; break;
+    case (GBITMAP_VERSION_1 << 12) | (GBitmapFormat1BitPalette << 1): bits_per_pixel = 1; break;
+    case (GBITMAP_VERSION_1 << 12) | (GBitmapFormat2BitPalette << 1): bits_per_pixel = 2; break;
+    case (GBITMAP_VERSION_1 << 12) | (GBitmapFormat4BitPalette << 1): bits_per_pixel = 4; break;
+    default: return false;
+  }
+  const size_t colors = bits_per_pixel == 8 ? 0 : 1U << bits_per_pixel;
+  if (stride < (width * bits_per_pixel + 7) / 8 || bytes - pixels != colors) {
     return false;
+  }
+  const uint8_t *palette = bitmap->data + pixels;
+  BitmapData *output = bitmap;
+  // Narrow indexed rows may need extra padding. Never overwrite unread indices.
+  if (stride < mono_stride) {
+    output = malloc_try(sizeof(*output) + mono_stride * height);
+    if (!output) return false;
+    memcpy(output, bitmap, sizeof(*output));
   }
   static const uint8_t dither[4][4] = {
     {0, 8, 2, 10}, {12, 4, 14, 6}, {3, 11, 1, 9}, {15, 7, 13, 5},
   };
   for (size_t y = 0; y < height; y++) {
     const uint8_t *src = bitmap->data + y * stride;
-    uint8_t *dst = bitmap->data + y * mono_stride;
+    uint8_t *dst = output->data + y * mono_stride;
     for (size_t start = 0; start < width; start += 8) {
       uint8_t bits = 0;
       for (size_t x = start; x < width && x < start + 8; x++) {
-        const uint8_t pixel = src[x];
+        const size_t bit = x * bits_per_pixel;
+        uint8_t pixel = src[bit / 8];
+        if (colors) {
+          unsigned shift = 8 - bits_per_pixel - (bit % 8);
+          pixel = palette[(pixel >> shift) & (colors - 1)];
+        }
         const unsigned luminance = ((pixel >> 4) & 3) * 3 + ((pixel >> 2) & 3) * 4 +
                                    (pixel & 3) * 2;
         if (luminance * 16U > dither[y & 3][x & 3] * 27U + 13U) {
@@ -5785,8 +5807,13 @@ static bool prv_prepare_mono_photo(uint8_t *data, size_t size) {
     const size_t used = (width + 7) / 8;
     memset(dst + used, 0, mono_stride - used);
   }
-  bitmap->row_size_bytes = mono_stride;
-  bitmap->info_flags = version;
+  output->row_size_bytes = mono_stride;
+  output->info_flags = version;
+  if (output != bitmap) {
+    free(bitmap);
+    *buffer = (uint8_t *)output;
+    *capacity = (uint16_t)(sizeof(*output) + mono_stride * height);
+  }
   return true;
 }
 #endif
@@ -8066,7 +8093,8 @@ static void inbox_received_callback(DictionaryIterator *iter, void *context) {
     }
     bool transfer_complete = s_image_buffer && s_image_written == s_image_size;
 #ifdef CONFIG_PLATFORM_BLINIX
-    transfer_complete = transfer_complete && prv_prepare_mono_photo(s_image_buffer, s_image_size);
+    transfer_complete = transfer_complete &&
+        prv_prepare_mono_photo(&s_image_buffer, s_image_size, &s_image_buffer_capacity);
     if (transfer_complete) {
       const BitmapData *bitmap = (const BitmapData *)s_image_buffer;
       size_t packed = sizeof(*bitmap) + (size_t)bitmap->row_size_bytes * bitmap->height;
