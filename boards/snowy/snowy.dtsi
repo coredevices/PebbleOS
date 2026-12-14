@@ -186,6 +186,13 @@
 			};
 		};
 	};
+
+	mag3110: magnetometer@e {
+		compatible = "fsl,mag3110";
+		reg = <0x0e>;
+		interrupt-parent = <&gpiof>;
+		interrupts = <14 IRQ_TYPE_EDGE_RISING>;
+	};
 };
 
 // The RTC, also the system timer, which keeps running in Stop mode

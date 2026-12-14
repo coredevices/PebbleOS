@@ -44,6 +44,8 @@ Snowy bigboard II
 - **IMU**: Bosch BMI160 accelerometer and gyroscope on SPI1, on PA5 (SCK),
   PA6 (MISO), PA7 (MOSI) and PA4 (chip select), its INT1 on PG5 and INT2 on
   PG6
+- **Magnetometer**: NXP MAG3110 on I2C1, on PB6 (SCL) and PB9 (SDA), its
+  data ready interrupt on PF14
 
 ## Flashing
 
