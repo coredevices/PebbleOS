@@ -233,6 +233,22 @@ PBL_TEST(fs, failed_open_leaves_handle_closed) {
   pbl_test_assert_eq(pbl_fs_close(&file), -EBADF);
 }
 
+PBL_TEST(fs, discard_needs_a_replace_file) {
+  pbl_test_assert_eq(pbl_fs_mount(&s_mnt_a), 0);
+
+  struct pbl_fs_file file = {};
+  pbl_test_assert_eq(pbl_fs_discard(&file), -EBADF);
+
+  pbl_test_assert_eq(pbl_fs_open(&file, "/a/x", PBL_FS_O_RDWR), 0);
+  pbl_test_assert_eq(pbl_fs_discard(&file), -EINVAL);
+  pbl_test_assert_eq(pbl_fs_close(&file), 0);
+
+  // The backend has no discard
+  pbl_test_assert_eq(pbl_fs_open(&file, "/a/x", PBL_FS_O_REPLACE), 0);
+  pbl_test_assert_eq(pbl_fs_discard(&file), -ENOTSUP);
+  pbl_test_assert_eq(pbl_fs_close(&file), 0);
+}
+
 PBL_TEST(fs, rename_stays_on_one_mount) {
   pbl_test_assert_eq(pbl_fs_mount(&s_mnt_a), 0);
   pbl_test_assert_eq(pbl_fs_rename("/a/x", "/x"), -EXDEV);
@@ -391,6 +407,59 @@ PBL_TEST(fs, pfs_replace_survives_a_reboot_before_close) {
   fake_pfs_mount();
 
   prv_assert_content("/r", 8, 0x11);
+}
+
+PBL_TEST(fs, pfs_discard_keeps_the_current_version) {
+  prv_create("/r", 8, 0x11);
+  struct pbl_fs_watch *watch = pbl_fs_watch_add("/r", PBL_FS_WATCH_ALL, prv_watch_cb, (void *)1);
+
+  // The current version stays open and usable
+  struct pbl_fs_file current;
+  pbl_test_assert_eq(pbl_fs_open(&current, "/r", PBL_FS_O_READ), 0);
+
+  struct pbl_fs_file file;
+  pbl_test_assert_eq(pbl_fs_open(&file, "/r", PBL_FS_O_REPLACE), 0);
+  pbl_test_assert_eq(pbl_fs_truncate(&file, 12), 0);
+  uint8_t new_data[12];
+  memset(new_data, 0x22, sizeof(new_data));
+  pbl_test_assert_eq(pbl_fs_write(&file, new_data, sizeof(new_data)), sizeof(new_data));
+  pbl_test_assert_eq(pbl_fs_discard(&file), 0);
+  pbl_test_assert_eq(pbl_fs_close(&file), -EBADF);
+  pbl_test_assert_eq(s_watch_calls, 0);
+
+  uint8_t byte;
+  pbl_test_assert_eq(pbl_fs_read(&current, &byte, 1), 1);
+  pbl_test_assert_eq(byte, 0x11);
+  pbl_test_assert_eq(pbl_fs_close(&current), 0);
+  prv_assert_content("/r", 8, 0x11);
+
+  // A replacement without a size has nothing to drop
+  pbl_test_assert_eq(pbl_fs_open(&file, "/r", PBL_FS_O_REPLACE), 0);
+  pbl_test_assert_eq(pbl_fs_discard(&file), 0);
+  prv_assert_content("/r", 8, 0x11);
+
+  // Nothing is left behind: the file can be replaced, and survives a reboot
+  pbl_test_assert_eq(pbl_fs_open(&file, "/r", PBL_FS_O_REPLACE), 0);
+  pbl_test_assert_eq(pbl_fs_truncate(&file, 12), 0);
+  pbl_test_assert_eq(pbl_fs_discard(&file), 0);
+  extern void pfs_reset_all_state(void);
+  pfs_reset_all_state();
+  fake_pfs_mount();
+  prv_assert_content("/r", 8, 0x11);
+
+  pbl_fs_watch_remove(watch);
+}
+
+PBL_TEST(fs, pfs_discard_removes_a_created_file) {
+  struct pbl_fs_file file;
+  pbl_test_assert_eq(pbl_fs_open(&file, "/r", PBL_FS_O_REPLACE | PBL_FS_O_CREATE), 0);
+  pbl_test_assert_eq(pbl_fs_truncate(&file, 8), 0);
+  pbl_test_assert_eq(pbl_fs_discard(&file), 0);
+  pbl_test_assert(!prv_exists("/r"));
+
+  pbl_test_assert_eq(pbl_fs_open(&file, "/r", PBL_FS_O_REPLACE | PBL_FS_O_CREATE), 0);
+  pbl_test_assert_eq(pbl_fs_discard(&file), 0);
+  pbl_test_assert(!prv_exists("/r"));
 }
 
 PBL_TEST(fs, pfs_open_once) {

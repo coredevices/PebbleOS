@@ -1438,6 +1438,24 @@ int pfs_close_and_remove(int fd) {
   return (res);
 }
 
+int pfs_discard(int fd) {
+  pbl_mutex_lock(&s_pfs_mutex, PBL_FOREVER);
+
+  int res;
+  if (!FD_VALID(fd) || (fd == GC_FD_HANDLE_ID)) {
+    res = -EINVAL;
+    goto cleanup;
+  }
+
+  File *f = &PFS_FD(fd).file;
+  res = IS_DEFERRED(f) ? 0 : unlink_flash_file(f->start_page);
+  mark_fd_free(fd);
+
+cleanup:
+  pbl_mutex_unlock(&s_pfs_mutex);
+  return (res);
+}
+
 int pfs_remove(const char *name) {
   if (name == nullptr) {
     return -EINVAL;
