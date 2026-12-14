@@ -16,7 +16,7 @@ extern uint32_t app_outbox_service_max_message_length(AppOutboxServiceTag tag);
 
 #include <fake_kernel_malloc.h>
 #include <fake_pebble_tasks.h>
-#include <stubs_syscall_internal.h>
+#include <stubs_kernel_syscall.h>
 
 static bool s_main_drops_calls;
 void main_queue_call_from_process(pbl_work_call_fn_t fn, void *data) {
