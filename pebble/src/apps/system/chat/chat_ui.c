@@ -140,7 +140,7 @@ typedef struct {
   uint8_t version;
   uint8_t dark;
   uint8_t pattern;
-  uint8_t text_size;  // 0-3: Gothic 14, 18, 24, 28
+  uint8_t text_size;  // 0-4: Gothic 14, 18, 24, 28, 36
   uint8_t bold;
   uint8_t photos;
   uint8_t big_emoji;
@@ -3223,9 +3223,10 @@ static int message_image_frame_width(int bubble_w) {
 }
 
 static GFont bubble_text_font(uint8_t size) {
-  static const char *const keys[2][4] = {
-    {FONT_KEY_GOTHIC_14, FONT_KEY_GOTHIC_18, FONT_KEY_GOTHIC_24, FONT_KEY_GOTHIC_28},
-    {FONT_KEY_GOTHIC_14_BOLD, FONT_KEY_GOTHIC_18_BOLD, FONT_KEY_GOTHIC_24_BOLD, FONT_KEY_GOTHIC_28_BOLD}
+  static const char *const keys[][5] = {
+    {FONT_KEY_GOTHIC_14, FONT_KEY_GOTHIC_18, FONT_KEY_GOTHIC_24, FONT_KEY_GOTHIC_28, FONT_KEY_GOTHIC_36},
+    {FONT_KEY_GOTHIC_14_BOLD, FONT_KEY_GOTHIC_18_BOLD, FONT_KEY_GOTHIC_24_BOLD, FONT_KEY_GOTHIC_28_BOLD,
+     FONT_KEY_GOTHIC_36_BOLD}
   };
   // Gothic 24 is bold at Medium, as in a notification's body: plain 24 looks thin and rough
   return fonts_get_system_font(keys[(s_appearance.bold || size == 2) ? 1 : 0][size]);
@@ -6986,7 +6987,7 @@ static void leave_chat_after_action(void *data) {
 }
 
 // Message text follows the watch's notification text size (Settings > Notifications > Text Size),
-// the size a notification's body is in: Gothic 18, 24 Bold or 28 (Chat's biggest, for Extra Large too).
+// the size a notification's body is in: Gothic 18, 24 Bold, 28 or 36.
 static uint8_t system_text_size(void) {
   PreferredContentSize size = alerts_preferences_get_notification_content_size();
   if (size == NotificationContentSizeSystem) {
@@ -6997,15 +6998,21 @@ static uint8_t system_text_size(void) {
       return 1;
     case PreferredContentSizeMedium:
       return 2;
-    default:
+    case PreferredContentSizeLarge:
       return 3;
+    default:
+#ifdef CONFIG_PLATFORM_BLINIX
+      return 4;
+#else
+      return 3;
+#endif
   }
 }
 
 static void appearance_load(void) {
   Appearance saved;
   if (persist_read_data(APPEARANCE_KEY, &saved, sizeof(saved)) == (int)sizeof(saved) &&
-      saved.version == APPEARANCE_VERSION && saved.text_size < 4 && saved.pattern <= PatternLast) {
+      saved.version == APPEARANCE_VERSION && saved.text_size < 5 && saved.pattern <= PatternLast) {
     s_appearance = saved;
   } else {
     appearance_defaults(&s_appearance);
