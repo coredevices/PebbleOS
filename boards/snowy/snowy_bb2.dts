@@ -9,3 +9,9 @@
 	model = "Pebble Time bigboard";
 	compatible = "pebble,snowy-bb2", "pebble,snowy", "st,stm32f439";
 };
+
+&bmi160 {
+	mount-matrix = "-1", "0", "0",
+		       "0", "-1", "0",
+		       "0", "0", "1";
+};

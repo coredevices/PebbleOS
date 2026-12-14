@@ -212,6 +212,23 @@
 	};
 };
 
+// The IMU
+&spi1 {
+	pinctrl-0 = <&spi1_default>;
+	pinctrl-names = "default";
+	cs-gpios = <&gpioa 4 GPIO_ACTIVE_LOW>;
+	status = "okay";
+
+	bmi160: imu@0 {
+		compatible = "bosch,bmi160";
+		reg = <0>;
+		spi-max-frequency = <5000000>;
+		interrupt-parent = <&gpiog>;
+		interrupts = <5 IRQ_TYPE_EDGE_RISING>, <6 IRQ_TYPE_EDGE_RISING>;
+		interrupt-names = "INT1", "INT2";
+	};
+};
+
 // The display FPGA
 &spi6 {
 	pinctrl-0 = <&spi6_default>;

@@ -69,6 +69,17 @@
 		};
 	};
 
+	spi1_default: spi1-0 {
+		pins {
+			pinmux = <STM32_PINMUX('A', 5, AF5)>, /* SPI1_SCK */
+				 <STM32_PINMUX('A', 6, AF5)>, /* SPI1_MISO */
+				 <STM32_PINMUX('A', 7, AF5)>; /* SPI1_MOSI */
+			bias-disable;
+			drive-push-pull;
+			slew-rate = <2>;
+		};
+	};
+
 	spi6_default: spi6-0 {
 		pins {
 			pinmux = <STM32_PINMUX('G', 12, AF5)>, /* SPI6_MISO */
