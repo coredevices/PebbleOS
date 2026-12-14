@@ -41,8 +41,7 @@ enum state {
   STATE_STOPPING,
 };
 
-// Starting and stopping run to completion or stop the system, so this follows the host's own
-// state.
+// Follows the host's own state: a start or stop that times out leaves it where the host is
 static enum state s_state = STATE_STOPPED;
 // What setting the identity address up gave, when the host last synchronized.
 static int s_addr_rc;
@@ -177,8 +176,7 @@ int pbl_bt_start(const uint8_t irk[16]) {
 
   ble_hs_sched_start();
   if (pbl_sem_take(&s_host_started, PBL_MSEC(START_STOP_TIMEOUT_MS)) != 0) {
-    // core_dump wakes the LCPU itself, so its RAM is captured here too.
-    pbl_panic("NimBLE host start timed out");
+    return -ETIMEDOUT;
   }
 
   if (s_addr_rc != 0) {

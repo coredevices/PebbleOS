@@ -1,10 +1,12 @@
 /* SPDX-FileCopyrightText: 2024 Google LLC */
 /* SPDX-License-Identifier: Apache-2.0 */
 
+#include <errno.h>
 #include <string.h>
 
 #include <pbl/analytics/analytics.h>
 #include <pbl/bluetooth/init.h>
+#include <pbl/kernel/fatal.h>
 #include <pbl/kernel/mutex.h>
 #include <pbl/kernel/work.h>
 #include <pbl/logging/logging.h>
@@ -48,6 +50,7 @@ bool bt_ctl_is_bluetooth_running(void) {
 
 static void prv_start(void) {
   uint8_t root_keys[PBL_BT_PRF_STORE_ROOT_KEY_NUM][PBL_BT_PRF_STORE_KEY_SIZE];
+  int ret;
 
   if (s_running) {
     return;
@@ -55,7 +58,12 @@ static void prv_start(void) {
 
   // Without root keys the stack would run with an identity anyone can resolve.
   if (bt_bonding_get_root_keys(root_keys) == 0) {
-    s_running = (pbl_bt_start(root_keys[PBL_BT_PRF_STORE_ROOT_KEY_IR]) == 0);
+    ret = pbl_bt_start(root_keys[PBL_BT_PRF_STORE_ROOT_KEY_IR]);
+    if (ret == -ETIMEDOUT) {
+      // Only a reboot recovers the controller, and the core dump has its state
+      pbl_panic("Bluetooth host start timed out");
+    }
+    s_running = (ret == 0);
   }
 
   if (!s_running) {
@@ -207,8 +215,6 @@ void bt_ctl_reset_bluetooth(void) {
 }
 
 #ifdef CONFIG_SHELL
-#include <errno.h>
-
 #include <pbl/shell/shell.h>
 
 static int prv_cmd_airplane(const struct pbl_shell *sh, size_t argc, char **argv) {

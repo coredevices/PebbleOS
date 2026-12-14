@@ -59,6 +59,8 @@ void pbl_bt_init(void);
  * @retval -EBUSY It is starting or stopping.
  * @retval -EIO The GATT services could not be registered.
  * @retval -EADDRNOTAVAIL There is no identity address.
+ * @retval -ETIMEDOUT The host did not synchronize with the controller. It is left starting, and
+ *                    the stack can't be started or stopped anymore.
  */
 int pbl_bt_start(const uint8_t irk[16]);
 
