@@ -827,10 +827,12 @@ bool swap_layer_attempt_layer_swap(SwapLayer *swap_layer, ScrollDirection direct
 // A pan drives the content offset live and 1:1 (base captured at pan Start, throttled by the core),
 // clamped to [0, max_scroll]. On liftoff a pull past the clamped edge by more than SWAP_OVERPULL_PX
 // swaps to the neighbouring notification through the same physical-button path
-// (prv_handle_swap_attempt); a normal drag settles. A right swipe emulates BACK; taps and left
-// swipes are inert. The notification body may not be loaded when the widget registers, so the
-// can_start op gates the gesture on a non-NULL current layout (prv_get_current_notification_offset
-// dereferences it), declining the whole gesture until a notification is present.
+// (prv_handle_swap_attempt); a pan that starts resting at an edge swaps on a SWAP_EDGE_PULL_PX pull
+// or a flick; a normal drag settles (on round a flick settles on the next page in its direction). A
+// right swipe emulates BACK; taps and left swipes are inert. The notification body may not be
+// loaded when the widget registers, so the can_start op gates the gesture on a non-NULL current
+// layout (prv_get_current_notification_offset dereferences it), declining the whole gesture until a
+// notification is present.
 ///////////////////////
 
 // Finger travel, in pixels, before a pan counts as a drag. Below this a liftoff is a no-op, so a
@@ -839,6 +841,11 @@ bool swap_layer_attempt_layer_swap(SwapLayer *swap_layer, ScrollDirection direct
 // How far the finger must pull PAST the clamped edge to swap to the neighbouring notification. Kept
 // separate from DRAG_THRESHOLD_PX so reaching the edge without over-pulling never swaps.
 #define SWAP_OVERPULL_PX 40
+// A pan that starts resting at an edge needs less: the pull itself shows no motion (the drag is
+// clamped), so a short pull or a flick already means "next notification", like the Down button.
+#define SWAP_EDGE_PULL_PX 20
+// Liftoff speed (px/s) that counts as a flick; same as applib's TOUCH_FLING_MIN_VELOCITY_PX_S.
+#define SWAP_FLICK_PX_S 250
 
 static_assert(sizeof(((SwapLayer *)0)->touch_nav_node) == sizeof(TouchNavWidgetNode),
               "SwapLayer touch_nav_node must match TouchNavWidgetNode layout");
@@ -879,31 +886,48 @@ void swap_layer_touch_scroll_by(SwapLayer *swap_layer, int16_t dy) {
 }
 
 SwapTouchLiftoffAction swap_layer_touch_liftoff_action(int16_t base_offset, int16_t delta_y,
-                                                       int16_t max_dy) {
+                                                       int16_t max_dy, int16_t velocity_y) {
   if (PBL_ABS(delta_y) < DRAG_THRESHOLD_PX) {
     // Sub-threshold: not a drag, so neither scroll nor swap.
     return SwapTouchLiftoff_None;
   }
   // Content-scroll convention: finger up (delta_y < 0) scrolls into the content (offset increases).
   const int16_t requested_offset = base_offset - delta_y;
-  if (requested_offset < -SWAP_OVERPULL_PX) {
-    return SwapTouchLiftoff_SwapPrev; // over-pull at the top (finger down) -> previous notification
+  const bool flick = PBL_ABS(velocity_y) >= SWAP_FLICK_PX_S;
+  // over-pull at the top (finger down) -> previous notification
+  if (requested_offset < -SWAP_OVERPULL_PX ||
+      (base_offset <= 0 && delta_y > 0 &&
+       (requested_offset < -SWAP_EDGE_PULL_PX || (flick && velocity_y > 0)))) {
+    return SwapTouchLiftoff_SwapPrev;
   }
-  if (requested_offset > max_dy + SWAP_OVERPULL_PX) {
-    return SwapTouchLiftoff_SwapNext; // over-pull at the bottom (finger up) -> next notification
+  // over-pull at the bottom (finger up) -> next notification
+  if (requested_offset > max_dy + SWAP_OVERPULL_PX ||
+      (base_offset >= max_dy && delta_y < 0 &&
+       (requested_offset > max_dy + SWAP_EDGE_PULL_PX || (flick && velocity_y < 0)))) {
+    return SwapTouchLiftoff_SwapNext;
   }
   return SwapTouchLiftoff_Settle;
 }
 
 int16_t swap_layer_touch_settle_offset(int16_t base_offset, int16_t delta_y, int16_t max_dy,
-                                       int16_t page_h) {
+                                       int16_t page_h, int16_t velocity_y) {
   int16_t target = PBL_CLAMP(base_offset - delta_y, 0, max_dy);
   if (page_h > 0) {
-    // Land on the nearest page boundary, never past the last one (max_dy may include the
-    // next-notification peek, which is not a rest position).
+    // Never rest past the last whole page: max_dy may include the next-notification peek, which is
+    // not a rest position.
     const int16_t last_page = (int16_t)((max_dy / page_h) * page_h);
-    target = (int16_t)(((target + page_h / 2) / page_h) * page_h);
-    target = PBL_MIN(target, last_page);
+    const bool flick = PBL_ABS(velocity_y) >= SWAP_FLICK_PX_S && (velocity_y < 0) == (delta_y < 0);
+    if (flick && velocity_y < 0) {
+      // A flick moves one page in its direction.
+      target = PBL_MIN((int16_t)((base_offset / page_h + 1) * page_h), last_page);
+    } else if (flick) {
+      target = (int16_t)(((base_offset + page_h - 1) / page_h - 1) * page_h);
+    } else {
+      // Land on the nearest page boundary.
+      target = (int16_t)(((target + page_h / 2) / page_h) * page_h);
+      target = PBL_MIN(target, last_page);
+    }
+    target = PBL_MAX(target, 0);
   }
   return target;
 }
@@ -925,12 +949,13 @@ static void prv_swap_touch_apply_drag(SwapLayer *swap_layer, int16_t base_offset
 
 // Liftoff: swap to a neighbour on over-pull (same path as the physical UP/DOWN buttons), otherwise
 // settle (animated) to the clamped offset.
-static void prv_swap_touch_liftoff(SwapLayer *swap_layer, int16_t base_offset, int16_t delta_y) {
+static void prv_swap_touch_liftoff(SwapLayer *swap_layer, int16_t base_offset, int16_t delta_y,
+                                   int16_t velocity_y) {
   if (!swap_layer->current) {
     return;
   }
   const int16_t max_dy = prv_get_max_scroll_dy(swap_layer);
-  switch (swap_layer_touch_liftoff_action(base_offset, delta_y, max_dy)) {
+  switch (swap_layer_touch_liftoff_action(base_offset, delta_y, max_dy, velocity_y)) {
     case SwapTouchLiftoff_SwapPrev:
       prv_handle_swap_attempt(swap_layer, ScrollDirectionUp, false /* is_repeating */);
       break;
@@ -942,7 +967,8 @@ static void prv_swap_touch_liftoff(SwapLayer *swap_layer, int16_t base_offset, i
       // prv_walk_lines_down), so a touch settle must land on a page boundary or the line chords
       // no longer match where the content actually sits on the circle. Rect settles freely.
       const int16_t target_offset = swap_layer_touch_settle_offset(
-          base_offset, delta_y, max_dy, PBL_IF_RECT_ELSE(0, prv_get_page_height(swap_layer)));
+          base_offset, delta_y, max_dy, PBL_IF_RECT_ELSE(0, prv_get_page_height(swap_layer)),
+          velocity_y);
       const int16_t cur = prv_get_current_notification_offset(swap_layer);
       prv_scroll(swap_layer, cur - target_offset, AnimationCurveEaseOut);
       break;
@@ -1013,9 +1039,7 @@ static void prv_swap_ops_pan_update(void *w, GPoint base, GPoint delta) {
 }
 
 static void prv_swap_ops_pan_snap(void *w, GPoint base, GPoint final_delta, GPoint velocity) {
-  // The notification swap has page semantics; the liftoff decision is displacement-based.
-  (void)velocity;
-  prv_swap_touch_liftoff((SwapLayer *)w, base.y, final_delta.y);
+  prv_swap_touch_liftoff((SwapLayer *)w, base.y, final_delta.y, velocity.y);
 }
 
 static void prv_swap_ops_pan_cancel(void *w) {
@@ -1031,7 +1055,7 @@ static void prv_swap_ops_pan_cancel(void *w) {
   const int16_t max_dy = prv_get_max_scroll_dy(swap_layer);
   // Same page alignment as the liftoff settle: a cancelled pan must not rest off-grid on round.
   const int16_t target = swap_layer_touch_settle_offset(
-      cur, 0, max_dy, PBL_IF_RECT_ELSE(0, prv_get_page_height(swap_layer)));
+      cur, 0, max_dy, PBL_IF_RECT_ELSE(0, prv_get_page_height(swap_layer)), 0);
   prv_scroll(swap_layer, cur - target, AnimationCurveEaseOut);
 }
 
