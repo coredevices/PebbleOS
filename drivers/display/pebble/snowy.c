@@ -5,6 +5,7 @@
 
 #include <pbl/devicetree.h>
 #include <pbl/drivers/display/snowy.h>
+#include <pbl/firmware/firmware.h>
 #include <pbl/kernel/delay.h>
 #include <pbl/kernel/irq.h>
 #include <pbl/logging/logging.h>
@@ -23,11 +24,6 @@ PBL_LOG_MODULE_DEFINE(driver_display_snowy, CONFIG_DRIVER_DISPLAY_LOG_LEVEL);
 #define CS_SETUP_US           5U
 #define FRAME_DRAW_TIMEOUT_MS 40U
 #define RAIL_DELAY_MS         2U
-
-// The framebuffer bitstream the FPGA is configured with
-static const uint8_t s_bitstream[] = {
-#embed "snowy/display.fpga"
-};
 
 static const struct pbl_display_snowy *prv_snowy(const struct pbl_display *disp) {
   return PBL_CONTAINER_OF(disp, const struct pbl_display_snowy, disp);
@@ -128,10 +124,17 @@ static void prv_busy_isr(void *arg) {
 
 static int prv_program(const struct pbl_display_snowy *snowy) {
   static const uint8_t zeros[9] = {0};
+  struct pbl_firmware fw;
   int ret;
+
+  ret = pbl_firmware_request(snowy->firmware, &fw);
+  if (ret != 0) {
+    return ret;
+  }
 
   ret = pbl_spi_hold(&snowy->spi);
   if (ret != 0) {
+    pbl_firmware_release(&fw);
     return ret;
   }
 
@@ -148,7 +151,7 @@ static int prv_program(const struct pbl_display_snowy *snowy) {
   }
   pbl_busy_wait_us(HOUSEKEEPING_US);
 
-  ret = pbl_spi_write(&snowy->spi, s_bitstream, sizeof(s_bitstream));
+  ret = pbl_spi_write(&snowy->spi, fw.data, fw.size);
   if (ret != 0) {
     goto out;
   }
@@ -159,6 +162,7 @@ static int prv_program(const struct pbl_display_snowy *snowy) {
 
 out:
   pbl_spi_release(&snowy->spi);
+  pbl_firmware_release(&fw);
   if (ret != 0) {
     return ret;
   }

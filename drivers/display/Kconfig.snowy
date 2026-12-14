@@ -6,10 +6,11 @@ config DISPLAY_SNOWY
     default y
     depends on DT_HAS_PEBBLE_SNOWY_DISPLAY_ENABLED
     select CLK
+    select FIRMWARE
     select GPIO
     select PINCTRL
     select REGULATOR
     select SPI
     help
       Support for the display of the Pebble Time: a color memory LCD behind
-      an iCE40LP FPGA, configured with its bitstream at init.
+      an iCE40LP FPGA, configured at init with the bitstream its devicetree node names.

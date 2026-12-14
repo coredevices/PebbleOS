@@ -51,6 +51,10 @@ properties:
     maxItems: 1
     description: Clock the FPGA times the panel with.
 
+  firmware-name:
+    maxItems: 1
+    description: Name of the bitstream the FPGA is configured with.
+
   vlcd-supply:
     description: Supply of the FPGA and of the panel logic.
 
@@ -67,6 +71,7 @@ required:
   - cdone-gpios
   - busy-gpios
   - clocks
+  - firmware-name
   - vlcd-supply
   - vddp-supply
 
@@ -90,6 +95,7 @@ examples:
             cdone-gpios = <&gpiog 9 GPIO_ACTIVE_HIGH>;
             busy-gpios = <&gpiog 10 GPIO_ACTIVE_HIGH>;
             clocks = <&rcc 1 26>;
+            firmware-name = "pebble/snowy/display.fpga";
             vlcd-supply = <&vdd_3v2>;
             vddc-supply = <&vdd_6v6>;
             vddp-supply = <&vdd_4v5>;

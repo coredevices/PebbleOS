@@ -18,6 +18,7 @@ args:
   - gpio: cdone
   - gpio: busy
   - clock: 0
+  - string: firmware-name
   - pinctrl: default
   - supply: vlcd
   - supply: vddc
