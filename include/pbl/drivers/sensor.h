@@ -400,7 +400,8 @@ enum pbl_sensor_event_type {
 enum pbl_sensor_event_attr {
   /**
    * Threshold the event triggers above, in the SI unit of the measured type times 1000, e.g.
-   * mm/s² for a shake. The driver selects the nearest it supports and writes it back.
+   * mm/s² for a shake. The driver applies the lowest supported threshold not below the request,
+   * or the highest supported one if none is, and writes it back.
    */
   PBL_SENSOR_EVENT_ATTR_THRESHOLD,
 };

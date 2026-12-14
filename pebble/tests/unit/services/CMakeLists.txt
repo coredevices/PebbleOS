@@ -409,6 +409,48 @@ pebble_unit_test(test_accel_manager
     CONFIG_SERVICE_ACCEL_MANAGER_SHAKE_THRESHOLD_MAX=9000
 )
 
+# The same, with the Getafix shake thresholds and LIS2DW12 codes.
+pebble_unit_test(test_accel_manager_getafix
+  SOURCE test_accel_manager.c
+  SOURCES
+    drivers/base/device.c
+    drivers/timer/timer.c
+    drivers/sensor/sensor.c
+    pebble/src/services/accel_manager/service.c
+    subsys/sensing/sensing.c
+    pebble/tests/unit/support/fakes/fake_events.c
+  DEFINES
+    CONFIG_DEVICE_LOG_LEVEL=0
+    CONFIG_DRIVER_SENSOR_LOG_LEVEL=0
+    CONFIG_SENSING_LOG_LEVEL=0
+    CONFIG_SENSING_SENSORS=2
+    CONFIG_SENSING_BUFFER_FRAMES=200
+    CONFIG_SERVICE_ACCEL_MANAGER_SHAKE_THRESHOLD_MIN=613
+    CONFIG_SERVICE_ACCEL_MANAGER_SHAKE_THRESHOLD_MAX=17162
+    TEST_WK_THS_CODE_MAX=28
+)
+
+# The same, with the Obelix and Asterix shake thresholds and LSM6DSO codes.
+pebble_unit_test(test_accel_manager_obelix
+  SOURCE test_accel_manager.c
+  SOURCES
+    drivers/base/device.c
+    drivers/timer/timer.c
+    drivers/sensor/sensor.c
+    pebble/src/services/accel_manager/service.c
+    subsys/sensing/sensing.c
+    pebble/tests/unit/support/fakes/fake_events.c
+  DEFINES
+    CONFIG_DEVICE_LOG_LEVEL=0
+    CONFIG_DRIVER_SENSOR_LOG_LEVEL=0
+    CONFIG_SENSING_LOG_LEVEL=0
+    CONFIG_SENSING_SENSORS=2
+    CONFIG_SENSING_BUFFER_FRAMES=200
+    CONFIG_SERVICE_ACCEL_MANAGER_SHAKE_THRESHOLD_MIN=613
+    CONFIG_SERVICE_ACCEL_MANAGER_SHAKE_THRESHOLD_MAX=24517
+    TEST_WK_THS_CODE_MAX=40
+)
+
 pebble_unit_test(test_app_file
   SOURCES
     pebble/src/services/process_management/app_file.c

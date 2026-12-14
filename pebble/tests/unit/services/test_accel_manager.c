@@ -337,29 +337,51 @@ static void prv_run_accel_test(int *sample_arr, int num_items) {
 
 // enumerate through all possible sampling rate combinations and confirm
 // that the correct frequency is selected
+#define SHAKE_MIN CONFIG_SERVICE_ACCEL_MANAGER_SHAKE_THRESHOLD_MIN
+#define SHAKE_MAX CONFIG_SERVICE_ACCEL_MANAGER_SHAKE_THRESHOLD_MAX
+#define SHAKE_MID (SHAKE_MAX - (SHAKE_MAX - SHAKE_MIN) / 2)
+
 PBL_TEST(accel_manager, sensitivity_sets_the_shake_threshold) {
   accel_manager_update_sensitivity(100);
-  pbl_test_assert_eq(s_shake_threshold, 1000);
+  pbl_test_assert_eq(s_shake_threshold, SHAKE_MIN);
   accel_manager_update_sensitivity(0);
-  pbl_test_assert_eq(s_shake_threshold, 9000);
+  pbl_test_assert_eq(s_shake_threshold, SHAKE_MAX);
   accel_manager_update_sensitivity(50);
-  pbl_test_assert_eq(s_shake_threshold, 5000);
+  pbl_test_assert_eq(s_shake_threshold, SHAKE_MID);
   accel_enable_high_sensitivity(true);
-  pbl_test_assert_eq(s_shake_threshold, 1000);
+  pbl_test_assert_eq(s_shake_threshold, SHAKE_MIN);
   accel_enable_high_sensitivity(false);
-  pbl_test_assert_eq(s_shake_threshold, 5000);
+  pbl_test_assert_eq(s_shake_threshold, SHAKE_MID);
 }
 
 PBL_TEST(accel_manager, high_sensitivity_gives_back_the_drivers_threshold) {
   s_shake_threshold = 4321;
 
   accel_enable_high_sensitivity(true);
-  pbl_test_assert_eq(s_shake_threshold, 1000);
+  pbl_test_assert_eq(s_shake_threshold, SHAKE_MIN);
   accel_enable_high_sensitivity(true);
-  pbl_test_assert_eq(s_shake_threshold, 1000);
+  pbl_test_assert_eq(s_shake_threshold, SHAKE_MIN);
   accel_enable_high_sensitivity(false);
   pbl_test_assert_eq(s_shake_threshold, 4321);
 }
+
+#ifdef TEST_WK_THS_CODE_MAX
+//! Code the LIS2DW12 and LSM6DSO program at ±4 g, the lowest not below @p mm_s2
+static int64_t prv_wk_ths_code_4g(int32_t mm_s2) {
+  const int64_t num = 4000LL * 196133;
+  const int64_t den = 64 * 20000;
+
+  return mm_s2 <= 0 ? 0 : (((int64_t)mm_s2 * 2 - 1) * den + 2 * num - 1) / (2 * num);
+}
+
+PBL_TEST(accel_manager, sensitivity_keeps_the_original_wake_up_codes) {
+  for (int32_t percent = 0; percent <= 100; percent++) {
+    accel_manager_update_sensitivity(percent);
+    pbl_test_assert_eq(prv_wk_ths_code_4g(s_shake_threshold),
+                       TEST_WK_THS_CODE_MAX - percent * (TEST_WK_THS_CODE_MAX - 1) / 100);
+  }
+}
+#endif
 
 PBL_TEST(accel_manager, samples_round_to_the_nearest_mg) {
   AccelData data;
