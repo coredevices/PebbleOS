@@ -11,7 +11,6 @@
 #include <pbl/fs/fs.h>
 #include <pbl/fs/pfs.h>
 #include <pbl/kernel/assert.h>
-#include <pbl/kernel/fatal.h>
 #include <pbl/kernel/malloc.h>
 #include <pbl/kernel/time.h>
 #include <pbl/logging/logging.h>
@@ -61,14 +60,10 @@ static int prv_open(struct pbl_settings_file *file, const char *name, int max_us
     }
   }
 
+  // Someone didn't use a mutex. There could already be silent corruption.
+  PBL_ASSERT(ret != -EBUSY, "Settings file %s is already open", name);
   if (ret < 0) {
     PBL_LOG_ERR("Could not open settings file '%s', %d", name, ret);
-    if (ret == -EBUSY) {
-      // This is very bad. Someone didn't use a mutex. There could already be
-      // silent corruption, so it's better to crash now rather than let things
-      // get even more scrambled.
-      pbl_panic("Settings file is already open!");
-    }
     return ret;
   }
 
@@ -150,8 +145,12 @@ static int prv_open(struct pbl_settings_file *file, const char *name, int max_us
                 actual_size, max_space_total);
     ret = pbl_settings_rewrite_filtered(file, nullptr, nullptr);
     if (ret < 0) {
-      PBL_LOG_ERR("Could not resize file %s (error %d). Creating new one", name, ret);
-      return prv_open(file, name, max_used_space, alloc_used_space, min_alloc_used_space);
+      PBL_LOG_ERR("Could not resize file %s: %d", name, ret);
+      if (file->name == nullptr) {
+        return ret;
+      }
+      // Still open at its size: the next compaction tries to resize it again.
+      file->max_space_total = actual_size;
     }
   }
 
