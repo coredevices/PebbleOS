@@ -43,6 +43,10 @@ if(CONFIG_DISPLAY_SNOWY)
   pbl_compile_options(--embed-dir=${CMAKE_CURRENT_SOURCE_DIR}/${nonfree}/pebble)
 endif()
 
+if(CONFIG_BT_HCI_TI_CC256X)
+  pbl_compile_options(--embed-dir=${CMAKE_CURRENT_SOURCE_DIR}/${nonfree}/ti)
+endif()
+
 if(CONFIG_HRM_BACKEND_GOODIX)
   set(gh3x2x ${nonfree}/gh3x2x)
   pbl_library_import(star-mc1_arm-gcc14.2.1_softfp+Os_common_dl ${gh3x2x}/algo_lib/COMMON_DL)

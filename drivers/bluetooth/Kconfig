@@ -9,6 +9,8 @@ menuconfig BT_HCI
 
 if BT_HCI
 
+rsource "Kconfig.ti_cc256x"
+
 module = DRIVER_BT_HCI
 module-str = Bluetooth HCI
 source "subsys/logging/Kconfig.template.log_level"

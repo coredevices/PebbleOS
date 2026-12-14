@@ -1,0 +1,18 @@
+# SPDX-FileCopyrightText: 2026 Core Devices LLC
+# SPDX-License-Identifier: Apache-2.0
+
+compatible: ti,cc2560
+config: BT_HCI_TI_CC256X
+class: bt_hci
+define: PBL_BT_HCI_TI_CC256X_DEFINE
+header: pbl/drivers/bt_hci/ti_cc256x.h
+args:
+  - name: true
+  - parent: uart
+  - gpio: enable
+  - clock: ext_clock
+    optional: true
+  - prop: max-speed
+    default: 3000000
+  - pinctrl: default
+    optional: true
