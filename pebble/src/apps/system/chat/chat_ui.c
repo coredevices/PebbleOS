@@ -33,7 +33,11 @@
 #define MAX_REACTIONS 64
 #define REACTION_LINE_H 17
 #define REACTION_MAX_LINES 3
+#ifdef CONFIG_PLATFORM_BLINIX
+#define REACTION_OVERLAP 2
+#else
 #define REACTION_OVERLAP 10  // how much of a reaction pill sits on its bubble
+#endif
 #define MAX_META 48  // "time|status": the status is "Seen by Anna, Bob" at its longest
 #define MAX_CONTEXT_TEXT PBL_PLATFORM_SWITCH(PBL_PLATFORM_TYPE_CURRENT, 60, 60, 60, 56, 72, 56, 64)
 #define MAX_ID 24
@@ -55,7 +59,11 @@
 #define IMAGE_THUMB_SIZE PBL_PLATFORM_SWITCH(PBL_PLATFORM_TYPE_CURRENT, 132, 108, 108, 108, 198, 108, 144)
 #define APP_INBOX_SIZE 2048
 #define APP_OUTBOX_SIZE PBL_PLATFORM_SWITCH(PBL_PLATFORM_TYPE_CURRENT, 512, 512, 512, 512, 1024, 512, 1024)
+#ifdef CONFIG_PLATFORM_BLINIX
+#define BW_UI 1
+#else
 #define BW_UI PBL_PLATFORM_SWITCH(PBL_PLATFORM_TYPE_CURRENT, 0, 0, 0, 1, 0, 1, 0)
+#endif
 #define ROUND_UI PBL_PLATFORM_SWITCH(PBL_PLATFORM_TYPE_CURRENT, 0, 0, 0, 0, 0, 0, 1)
 #define CHAT_AVATAR_ARC 170
 #define MAX_CANNED 10
@@ -165,7 +173,7 @@ static void appearance_defaults(Appearance *a) {
   a->pattern = PatternNone;
   a->photos = 1;
   a->big_emoji = 1;
-#ifdef PBL_COLOR
+#if defined(PBL_COLOR) && !defined(CONFIG_PLATFORM_BLINIX)
   a->accent = DEFAULT_ACCENT.argb;
   a->chat_bg = DEFAULT_CHAT_BG.argb;
   a->out_bubble = DEFAULT_OUT_BUBBLE.argb;
@@ -177,7 +185,7 @@ static GColor contrast_on(GColor c) {
   return (c.r * 3 + c.g * 6 + c.b) >= 17 ? GColorBlack : GColorWhite;
 }
 
-#ifdef PBL_COLOR
+#if defined(PBL_COLOR) && !defined(CONFIG_PLATFORM_BLINIX)
 // One step brighter (+1) or darker (-1) per channel: MayGreen <-> MintGreen.
 static GColor shade(GColor c, int step) {
   GColor out = c;
@@ -190,7 +198,7 @@ static GColor shade(GColor c, int step) {
 
 static void theme_apply(void) {
   Theme *t = &s_theme;
-#ifdef PBL_COLOR
+#if defined(PBL_COLOR) && !defined(CONFIG_PLATFORM_BLINIX)
   bool dark = s_appearance.dark;
   GColor accent = (GColor){.argb = s_appearance.accent};
   GColor bg = (GColor){.argb = s_appearance.chat_bg};
@@ -264,7 +272,7 @@ static void theme_apply(void) {
 }
 
 // Telegram's seven avatar and name colours, mapped to the Pebble palette.
-#ifdef PBL_COLOR
+#if defined(PBL_COLOR) && !defined(CONFIG_PLATFORM_BLINIX)
 static const uint8_t TG_AVATAR_COLORS[7] = {
   GColorSunsetOrangeARGB8, GColorRajahARGB8, GColorLavenderIndigoARGB8, GColorMayGreenARGB8,
   GColorCadetBlueARGB8, GColorPictonBlueARGB8, GColorBrilliantRoseARGB8
@@ -1578,8 +1586,12 @@ static void set_message_image_progress(Message *message, int percent) {
   }
 }
 
+static int compose_bar_h(void);
+
 static int visible_message_height(GRect bounds) {
-#if TOUCH_KEYBOARD_AVAILABLE
+#if defined(CONFIG_PLATFORM_BLINIX)
+  return bounds.size.h - compose_bar_h() - 10;
+#elif TOUCH_KEYBOARD_AVAILABLE
   return s_touch_keyboard_open ? touch_keyboard_viewport_height(bounds) : bounds.size.h;
 #else
   return bounds.size.h;
@@ -2242,7 +2254,11 @@ static uint16_t chat_menu_get_num_rows_callback(MenuLayer *menu_layer, uint16_t 
 }
 
 // Favourites as bubbles above the inbox, three to a row
+#ifdef CONFIG_PLATFORM_BLINIX
+#define FAV_COLS 6
+#else
 #define FAV_COLS 3
+#endif
 #define FAV_ROW_H (CHAT_AVATAR_R * 2 + 24)
 
 static int fav_strip_h(void) {
@@ -2457,8 +2473,12 @@ static void chat_menu_draw_row_callback(GContext *ctx, const Layer *cell_layer, 
       // and out to the bezel: a 2px inset left a rim of the list's background around it
       round_fill(ctx, GRect(0, 0, bounds.size.w, bounds.size.h - 1), 0, GCornerNone, 0, row_bg);
     } else {
+#ifdef CONFIG_PLATFORM_BLINIX
+      graphics_fill_rect(ctx, bounds, 0, GCornerNone);
+#else
       // Leave a 1px gap above the highlight and above the separator line.
       graphics_fill_rect(ctx, GRect(0, 1, bounds.size.w, bounds.size.h - 3), 0, GCornerNone);
+#endif
     }
   }
 
@@ -2569,8 +2589,23 @@ static void chat_menu_draw_row_callback(GContext *ctx, const Layer *cell_layer, 
                      GTextOverflowModeTrailingEllipsis, GTextAlignmentLeft, NULL);
 
   if (!ROUND_UI) {
-    graphics_context_set_stroke_color(ctx, TG_SEPARATOR);
-    graphics_draw_line(ctx, GPoint(text_x, bounds.size.h - 1), GPoint(bounds.size.w, bounds.size.h - 1));
+    int divider_x = text_x;
+    GColor divider_color = TG_SEPARATOR;
+#ifdef CONFIG_PLATFORM_BLINIX
+    if (selected) {
+      return;
+    }
+    MenuIndex next = *cell_index;
+    next.row++;
+    if (!fav_focused() && next.row < s_chat_count &&
+        menu_layer_is_index_selected(s_chat_menu, &next)) {
+      divider_x = 0;
+      divider_color = TG_LIST_SELECTED;
+    }
+#endif
+    const int divider_y = bounds.size.h - 1;
+    graphics_context_set_stroke_color(ctx, divider_color);
+    graphics_draw_line(ctx, GPoint(divider_x, divider_y), GPoint(bounds.size.w, divider_y));
   }
 }
 
@@ -2615,13 +2650,7 @@ static int clamp_scroll_offset(int offset) {
     return 0;
   }
   GRect bounds = layer_get_bounds(s_messages_root);
-  int visible_h = bounds.size.h;
-#if TOUCH_KEYBOARD_AVAILABLE
-  if (s_touch_keyboard_open) {
-    visible_h = touch_keyboard_viewport_height(bounds);
-  }
-#endif
-  int max_offset = PG_MAX(0, s_chat_content_height - visible_h);
+  int max_offset = PG_MAX(0, s_chat_content_height - visible_message_height(bounds));
   return PG_MAX(0, PG_MIN(offset, max_offset));
 }
 
@@ -3103,6 +3132,14 @@ static int compose_bar_h(void) {
   GRect box = compose_draft_text_rect(field_w, max_h);
   int text_h = graphics_text_layout_get_content_size(s_bar_draft, font, GRect(0, 0, box.size.w, max_h),
                                                      GTextOverflowModeTrailingEllipsis, GTextAlignmentLeft).h;
+#ifdef CONFIG_PLATFORM_BLINIX
+  // One line needs no extra leading below it, even at large notification sizes.
+  int line_h = graphics_text_layout_get_content_size("M", font, GRect(0, 0, box.size.w, max_h),
+                                                      GTextOverflowModeTrailingEllipsis, GTextAlignmentLeft).h;
+  if (text_h <= line_h) {
+    return PG_MAX(COMPOSE_BAR_H, text_h + COMPOSE_DRAFT_PAD);
+  }
+#endif
   return PG_MAX(COMPOSE_BAR_H, PG_MIN(text_h, max_h) + 2 * COMPOSE_DRAFT_PAD);
 }
 
@@ -3114,7 +3151,7 @@ static int compose_bar_h(void) {
 #define BOX_META_ON_PILLS 0x20
 #define BOX_META_ON_PHOTO 0x40
 
-#ifdef PBL_COLOR
+#if defined(PBL_COLOR) && !defined(CONFIG_PLATFORM_BLINIX)
 #define PATTERN_TILE 32
 
 static GBitmap *s_wallpaper;
@@ -3655,6 +3692,9 @@ static void recalc_message_layout(void) {
   int bottom_pad = ROUND_UI ? 28 : 5;  // round: keeps the input bar inside the circle
   int compose_min_y = visible_h - compose_bar_h() - (ROUND_UI ? 28 : 5);
   bool reserve_compose_bubble = s_at_newest && !s_touch_keyboard_open;
+#ifdef CONFIG_PLATFORM_BLINIX
+  reserve_compose_bubble = false;
+#endif
   // Short chats sit at the bottom, just above the input bar, like Telegram.
   if (reserve_compose_bubble && s_message_count > 0 && y + BUBBLE_GAP_OTHER < compose_min_y) {
     int shift = compose_min_y - BUBBLE_GAP_OTHER - y;
@@ -5576,7 +5616,7 @@ static void draw_bubble_shape(GContext *ctx, GRect r, bool outgoing, bool tail, 
 }
 
 static void draw_bubble(GContext *ctx, GRect r, bool outgoing, bool tail, bool selected) {
-#ifdef PBL_COLOR
+#if defined(PBL_COLOR) && !defined(CONFIG_PLATFORM_BLINIX)
   // Beeper's bubbles: flat, fully rounded, no tail. The selection ring is the same shape, 2px larger.
   tail = false;
   if (selected) {
@@ -5667,7 +5707,7 @@ static void draw_message_context(GContext *ctx, Message *m, GRect rect) {
   message_context_strings(m, title, sizeof(title), body, sizeof(body));
   GColor accent = m->outgoing ? TG_OUT_ACCENT :
                   TG_ON_IN;
-#ifdef PBL_COLOR
+#if defined(PBL_COLOR) && !defined(CONFIG_PLATFORM_BLINIX)
   graphics_context_set_fill_color(ctx, m->outgoing ? TG_CTX_OUT : TG_CTX_IN);
   graphics_fill_rect(ctx, rect, 4, GCornersAll);
 #endif
@@ -5706,7 +5746,7 @@ static void draw_message_image(GContext *ctx, Message *message, GRect image_rect
                       (message->image_requested ? "Loading..." : media_name);
   const char *loading_detail = (!message->image_failed && message->image_requested && message->image_error[0]) ?
                                message->image_error : "";
-#ifdef PBL_COLOR
+#if defined(PBL_COLOR) && !defined(CONFIG_PLATFORM_BLINIX)
   graphics_context_set_fill_color(ctx, message->outgoing ? GColorMayGreen : GColorLightGray);
   graphics_fill_rect(ctx, image_rect, 6, GCornersAll);
 #else
@@ -5798,7 +5838,7 @@ static void draw_compose_bar(GContext *ctx, GRect compose, bool selected) {
   GRect mic = compose_mic_rect(compose);
   GRect field = GRect(compose.origin.x, compose.origin.y, compose.size.w - mic.size.w - 4, compose.size.h);
   int r = COMPOSE_BAR_H / 2;
-#ifdef PBL_COLOR
+#if defined(PBL_COLOR) && !defined(CONFIG_PLATFORM_BLINIX)
   graphics_context_set_fill_color(ctx, TG_BUBBLE_SHADOW);
   graphics_fill_rect(ctx, GRect(field.origin.x, field.origin.y + 1, field.size.w, field.size.h), r, GCornersAll);
 #endif
@@ -5825,7 +5865,7 @@ static void draw_compose_bar(GContext *ctx, GRect compose, bool selected) {
                        GTextOverflowModeTrailingEllipsis, GTextAlignmentLeft, NULL);
   }
   GPoint mc = GPoint(mic.origin.x + mic.size.w / 2, mic.origin.y + mic.size.h / 2);
-#ifdef PBL_COLOR
+#if defined(PBL_COLOR) && !defined(CONFIG_PLATFORM_BLINIX)
   graphics_context_set_fill_color(ctx, TG_BUBBLE_SHADOW);
   graphics_fill_circle(ctx, GPoint(mc.x, mc.y + 1), r);
 #endif
@@ -5839,6 +5879,10 @@ static void draw_compose_bar(GContext *ctx, GRect compose, bool selected) {
 }
 
 static GRect compose_rect_for_bounds(GRect bounds) {
+#ifdef CONFIG_PLATFORM_BLINIX
+  return GRect(6, visible_message_height(bounds) + 5,
+               bounds.size.w - 12, compose_bar_h());
+#else
   int compose_y = s_compose_bubble_y - s_chat_scroll_offset;
   if (s_compose_floating) {
     // Where the docked bar sits with the chat scrolled to its end, so floating meets docked seamlessly
@@ -5850,10 +5894,11 @@ static GRect compose_rect_for_bounds(GRect bounds) {
     return round_clamp(GRect((bounds.size.w - 170) / 2, compose_y, 170, compose_bar_h()), 6);
   }
   return GRect(6, compose_y, bounds.size.w - 12, compose_bar_h());
+#endif
 }
 
 static void draw_chat_background(GContext *ctx, GRect bounds) {
-#ifdef PBL_COLOR
+#if defined(PBL_COLOR) && !defined(CONFIG_PLATFORM_BLINIX)
   if (s_wallpaper) {
     graphics_draw_bitmap_in_rect(ctx, s_wallpaper, bounds);
     return;
@@ -6092,7 +6137,13 @@ static void draw_day_pill(GContext *ctx, GRect bounds) {
 static void draw_messages_overlay(GContext *ctx, GRect bounds) {
   draw_day_pill(ctx, bounds);
   GRect compose_rect = compose_rect_for_bounds(bounds);
-  if ((s_at_newest || s_compose_floating) && !s_touch_keyboard_open &&
+  bool composer_visible = s_at_newest || s_compose_floating;
+#ifdef CONFIG_PLATFORM_BLINIX
+  composer_visible = true;
+  const int visible_h = visible_message_height(bounds);
+  draw_chat_background(ctx, GRect(0, visible_h, bounds.size.w, bounds.size.h - visible_h));
+#endif
+  if (composer_visible && !s_touch_keyboard_open &&
       compose_rect.origin.y < bounds.size.h && compose_rect.origin.y + compose_rect.size.h > 0 &&
       compose_rect.size.w >= COMPOSE_BAR_H * 2) {
     draw_compose_bar(ctx, compose_rect, compose_target_is_selected());
@@ -7025,7 +7076,7 @@ static void appearance_load(void) {
 // Re-themes whatever is on screen after the settings changed.
 static void appearance_refresh(void *data) {
   theme_apply();
-#ifdef PBL_COLOR
+#if defined(PBL_COLOR) && !defined(CONFIG_PLATFORM_BLINIX)
   wallpaper_rebuild();
 #endif
   // Cached bubble sizes were measured with the old font. Measuring them again
@@ -7057,7 +7108,7 @@ static void dark_mode_changed(bool is_dark) {
   app_timer_register(0, appearance_refresh, NULL);
 }
 
-#ifdef PBL_COLOR
+#if defined(PBL_COLOR) && !defined(CONFIG_PLATFORM_BLINIX)
 static uint8_t tuple_color(DictionaryIterator *iter, uint32_t key, uint8_t fallback) {
   Tuple *tuple = dict_find(iter, key);
   return tuple ? GColorFromHEX(tuple->value->int32).argb : fallback;
@@ -7072,7 +7123,7 @@ static void appearance_receive(DictionaryIterator *iter) {
   a->bold = tuple_int(iter, MESSAGE_KEY_TextBold, a->bold) == 1;
   a->photos = tuple_int(iter, MESSAGE_KEY_ShowPhotos, a->photos) == 1;
   a->big_emoji = tuple_int(iter, MESSAGE_KEY_BigEmoji, a->big_emoji) == 1;
-#ifdef PBL_COLOR
+#if defined(PBL_COLOR) && !defined(CONFIG_PLATFORM_BLINIX)
   a->accent = tuple_color(iter, MESSAGE_KEY_AccentColor, a->accent);
   a->chat_bg = tuple_color(iter, MESSAGE_KEY_ChatBgColor, a->chat_bg);
   a->out_bubble = tuple_color(iter, MESSAGE_KEY_OutBubbleColor, a->out_bubble);
@@ -10258,7 +10309,7 @@ static void main_window_load(Window *window) {
   Layer *window_layer = window_get_root_layer(window);
   GRect bounds = layer_get_bounds(window_layer);
 
-#ifdef PBL_COLOR
+#if defined(PBL_COLOR) && !defined(CONFIG_PLATFORM_BLINIX)
   wallpaper_rebuild();
 #endif
   s_header_layer = layer_create(GRect(0, 0, bounds.size.w, HEADER_H));
@@ -10305,7 +10356,7 @@ static void main_window_unload(Window *window) {
     layer_destroy(s_header_layer);
     s_header_layer = NULL;
   }
-#ifdef PBL_COLOR
+#if defined(PBL_COLOR) && !defined(CONFIG_PLATFORM_BLINIX)
   if (s_wallpaper) {
     gbitmap_destroy(s_wallpaper);
     s_wallpaper = NULL;
