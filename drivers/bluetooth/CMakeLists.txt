@@ -3,3 +3,4 @@
 
 pbl_library()
 pbl_library_sources(bt_hci.c)
+pbl_library_sources_ifdef(CONFIG_BT_HCI_TI_CC256X ti_cc256x.c)
