@@ -28,7 +28,6 @@ PebblePhoneCaller *phone_call_util_create_caller(const char *number, const char 
 // Fakes
 ///////////////////////////////////////////////////////////
 
-#include <fake_events.h>
 #include <fake_gattc_service.h>
 #include <fake_kernel_services_notifications.h>
 #include <fake_notification_storage.h>
@@ -339,7 +338,6 @@ PBL_TEST_SETUP(ancs) {
   s_gatt_client_op_write_should_fail_unlimited = false;
   fake_kernel_services_notifications_reset();
   fake_notification_storage_reset();
-  fake_event_init();
   s_num_ancs_disconnected = 0;
   fake_gattc_service_init();
   fake_gattc_service_set_write_handler(prv_handle_write);

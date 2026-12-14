@@ -5,6 +5,7 @@
 #include <pbl/util/math.h>
 
 #include <pbl_test.h>
+#include <pebble/graphics/ui/recognizer/manager.h>
 #include <pebble/graphics/ui/recognizer/recognizer.h>
 #include <pebble/graphics/ui/recognizer/tap.h>
 #include <subsys/graphics/ui/recognizer/impl.h>

@@ -17,6 +17,7 @@
 #include <pbl/wire/wire.h>
 
 #include <pbl_test.h>
+#include <pebble/process_management/pebble_process_md.h>
 #include <pebble/services/activity/activity.h>
 #include <pebble/services/alarms/alarm.h>
 #include <pebble/services/alarms/alarm_pin.h>

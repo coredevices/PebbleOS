@@ -10,7 +10,6 @@
 #include <pebble/applib/touch_service.h>
 #include <pebble/applib/touch_service_private.h>
 #include <pebble/core/event_loop.h>
-#include <pebble/core/events.h>
 #include <pebble/graphics/ui/app_window_click_glue.h>
 #include <pebble/graphics/ui/click_internal.h>
 #include <pebble/graphics/ui/recognizer/list.h>

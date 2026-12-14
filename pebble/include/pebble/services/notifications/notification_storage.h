@@ -3,9 +3,12 @@
 
 #pragma once
 
+#include <stddef.h>
+
 #include <pbl/util/uuid.h>
 
-#include <pebble/core/events.h>
+#include <pebble/services/timeline/attribute.h>
+#include <pebble/services/timeline/item.h>
 
 /**
  * @defgroup services_notifications_notification_storage Notification storage

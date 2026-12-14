@@ -8,7 +8,6 @@
 #include <pbl/util/units.h>
 #include <pbl/wire/wire.h>
 
-#include <pebble/core/events.h>
 #include <pebble/core/pebble_tasks.h>
 #include <pebble/services/notifications/alerts_preferences.h>
 

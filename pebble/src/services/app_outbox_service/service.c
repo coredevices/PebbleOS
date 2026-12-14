@@ -181,7 +181,7 @@ static void prv_schedule_sent_handler(AppOutboxSentHandler sent_handler, void *c
     .status = status,
   };
   s_sent = list_prepend(s_sent, &sent->node);
-  process_manager_send_callback_event_to_process(PebbleTask_App, app_outbox__sent, sent);
+  process_manager_call(PebbleTask_App, app_outbox__sent, sent);
 }
 
 PBL_SYSCALL(bool, sys_app_outbox_take_sent, (VAL, void *, token),

@@ -11,7 +11,6 @@
 #include <pbl/util/units.h>
 
 #include <fake_app_manager.h>
-#include <fake_events.h>
 #include <fake_pbl_malloc.h>
 #include <fake_pebble_tasks.h>
 #include <fake_rtc.h>
@@ -215,7 +214,7 @@ PBL_TEST_SETUP(hrm_manager) {
   fake_rtc_init(100 /*initial_ticks*/, 1465243370);
 
   stub_pebble_tasks_set_current(PebbleTask_App);
-  app_manager_get_task_context()->to_process_event_queue = (void *)0x1;
+  app_manager_get_task_context()->to_process_queue = (void *)0x1;
   fake_sys_work_callbacks_cleanup();
 
   s_activity_prefs_heart_rate_is_enabled = true;
@@ -230,8 +229,6 @@ PBL_TEST_SETUP(hrm_manager) {
   s_activity_prefs_spo2_is_enabled = false;
   hrm_manager_init();
   hrm_manager_enable(true);
-
-  fake_event_init();
 }
 
 PBL_TEST(hrm_manager, subscription) {

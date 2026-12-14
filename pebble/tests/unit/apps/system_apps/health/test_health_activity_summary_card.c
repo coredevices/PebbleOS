@@ -9,6 +9,7 @@
 #include <apps/system/health/data.h>
 #include <apps/system/health/detail_card.h>
 #include <pebble/applib/graphics/context.h>
+#include <pebble/applib/graphics/framebuffer.h>
 
 // Setup and Teardown
 ////////////////////////////////////

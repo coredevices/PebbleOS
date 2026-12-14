@@ -44,7 +44,8 @@ the properties, the users and the last sample.
 `pbl_input_report()` calls every listener before it returns, in the context
 of the report: the debounce ISR for buttons, the background work queue for touch, the
 calling thread for injected input. There is no queue or thread of its own;
-the listeners that need to defer work already have the kernel event queue.
+the listeners that need to defer work queue a call to Main or submit it to
+a work queue.
 
 Listeners are registered with `PBL_INPUT_CALLBACK_DEFINE()` and must not
 block. Those that use APIs that are not ISR-safe check `pbl_in_isr()`.

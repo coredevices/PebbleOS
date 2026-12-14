@@ -13,9 +13,9 @@
 
 #include <pebble/applib/app_malloc.h>
 #include <pebble/apps/system/notifications_history.h>
-#include <pebble/core/events.h>
 #include <pebble/process_management/app_install_manager.h>
 #include <pebble/services/notifications/notification_storage.h>
+#include <pebble/services/notifications/notifications.h>
 #include <pebble/services/timeline/attribute.h>
 
 typedef struct LauncherAppGlanceNotifications {

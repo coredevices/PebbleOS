@@ -8,37 +8,17 @@
 #include <pebble/syscall/syscall.h>
 
 // -------------------------------------------------------------------------------------------------
-static bool prv_handle_event(PebbleEvent *event) {
-  PebbleEventType type = event->type;
-
-  switch (type) {
-    case PEBBLE_CALLBACK_EVENT:
-      event->callback.callback(event->callback.data);
-      return true;
-
-    default:
-      PBL_LOG_VERBOSE("Received an unhandled event (%u)", event->type);
-      return false;
-  }
-}
-
-// -------------------------------------------------------------------------------------------------
 void worker_event_loop(void) {
-  // Event loop:
   while (1) {
-    PebbleEvent event;
+    struct pbl_task_call call;
+    sys_process_get_call(&call);
 
-    sys_get_pebble_event(&event);
-
-    if (event.type == PEBBLE_PROCESS_DEINIT_EVENT) {
-      // We're done here. Return the app's main function.
-      event_cleanup(&event);
+    if (call.fn == nullptr) {
+      // We're done here. Return the worker's main function.
       return;
     }
 
-    prv_handle_event(&event);
-
-    event_cleanup(&event);
+    call.fn(call.data);
   }
 }
 

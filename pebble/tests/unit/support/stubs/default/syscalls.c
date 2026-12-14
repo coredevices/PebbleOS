@@ -75,7 +75,7 @@ bool PBL_WEAK sys_app_is_watchface(void) {
   return false;
 }
 
-PBL_WEAK void sys_current_process_schedule_callback(CallbackEventCallback async_cb, void *ctx) {
+PBL_WEAK void sys_current_process_schedule_callback(pbl_work_call_fn_t async_cb, void *ctx) {
   async_cb(ctx);
 }
 

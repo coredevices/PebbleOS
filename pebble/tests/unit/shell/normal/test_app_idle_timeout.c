@@ -14,10 +14,10 @@
 
 // When set, launcher task callbacks are held until prv_run_deferred() to model queueing
 static bool s_defer_callbacks;
-static CallbackEventCallback s_deferred_cb;
+static pbl_work_call_fn_t s_deferred_cb;
 static void *s_deferred_data;
 
-void main_work_call(CallbackEventCallback callback, void *data) {
+void main_work_call(pbl_work_call_fn_t callback, void *data) {
   if (s_defer_callbacks) {
     s_deferred_cb = callback;
     s_deferred_data = data;

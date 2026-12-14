@@ -4,6 +4,7 @@
 #include <pbl_test.h>
 #include <pebble/applib/graphics/graphics.h>
 #include <pebble/graphics/ui/layer.h>
+#include <pebble/graphics/ui/window.h>
 #include <pebble_asserts.h>
 #include <subsys/graphics/ui/layer.h>
 

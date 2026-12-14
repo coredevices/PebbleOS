@@ -7,8 +7,6 @@
 
 #include <pbl/kernel/work.h>
 
-#include <pebble/core/events.h>
-
 //! Work queue of the Main task, which also takes the events posted to it
 extern struct pbl_workq main_workq;
 

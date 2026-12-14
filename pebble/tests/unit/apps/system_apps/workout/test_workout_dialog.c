@@ -6,6 +6,7 @@
 
 #include <apps/system/workout/dialog.h>
 #include <pebble/applib/graphics/context.h>
+#include <pebble/applib/graphics/framebuffer.h>
 #include <pebble/shell/prefs.h>
 #include <resource/resource_ids.auto.h>
 

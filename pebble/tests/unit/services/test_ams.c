@@ -15,7 +15,6 @@
 // Stubs & Fakes
 ///////////////////////////////////////////////////////////
 
-#include <fake_events.h>
 #include <fake_gattc_service.h>
 #include <fake_pbl_malloc.h>
 #include <fake_pebble_tasks.h>
@@ -702,7 +701,6 @@ PBL_TEST_SETUP(ams) {
   s_write_rc = 0;
   memset(&s_last_request, 0, sizeof(s_last_request));
   fake_rtc_init(1234, 5678);
-  fake_event_init();
   fake_gattc_service_init();
   fake_gattc_service_set_write_handler(prv_handle_write);
   stub_pebble_tasks_set_current(PebbleTask_Main);

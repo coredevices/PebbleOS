@@ -100,10 +100,10 @@ void main_work_call(pbl_work_call_fn_t callback, void *data) {
   prv_queue(&s_kernel_queue, callback);
 }
 
-void process_manager_send_callback_event_to_process(PebbleTask task, void (*callback)(void *),
-                                                    void *data) {
+bool process_manager_call(PebbleTask task, pbl_work_call_fn_t fn, void *data) {
   pbl_test_assert_eq(task, PebbleTask_App);
-  prv_queue(&s_app_queue, callback);
+  prv_queue(&s_app_queue, fn);
+  return true;
 }
 
 static TouchNavState s_app_state;

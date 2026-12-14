@@ -5,7 +5,7 @@
 
 #include <pbl/util/bitops.h>
 
-#include <pebble/core/events.h>
+#include <pebble/graphics/ui/click.h>
 
 //! @file
 //!

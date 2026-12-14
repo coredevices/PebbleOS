@@ -22,7 +22,6 @@
 #include <pebble/boot/bootbit.h>
 #include <pebble/core/comm_session.h>
 #include <pebble/core/event_loop.h>
-#include <pebble/core/events.h>
 #include <pebble/core/input_buttons.h>
 #include <pebble/core/low_power.h>
 #include <pebble/core/main_queue.h>
@@ -93,18 +92,7 @@ static int s_back_quickpress_count = 0;
 PBL_WORKQ_DEFINE(main_workq);
 
 void main_work_call(pbl_work_call_fn_t callback, void *data) {
-  PebbleEvent event = {
-    .type = PEBBLE_CALLBACK_EVENT,
-    .callback = {
-      .callback = callback,
-      .data = data,
-    },
-  };
-  if (pbl_in_isr()) {
-    event_put_isr(&event);
-  } else {
-    event_put(&event);
-  }
+  main_queue_call(callback, data);
 }
 
 struct prv_copy_call {
@@ -412,28 +400,9 @@ void launcher_handle_button(void *data) {
                           button_event_pack(e));
 }
 
-// This function should handle very basic events (Button clicks, app launching, battery events,
-// crashes, etc.
-static PBL_NOINLINE void prv_minimal_event_handler(PebbleEvent *e) {
-  switch (e->type) {
-    case PEBBLE_CALLBACK_EVENT:
-      e->callback.callback(e->callback.data);
-      return;
-
-    default:
-      PBL_LOG_VERBOSE("Received an unhandled event (%u)", e->type);
-      return;
-  }
-}
-
 //! Tasks that have to be done in between each event.
 static void event_loop_upkeep(void) {
   modal_manager_event_loop_upkeep();
-}
-
-// NOTE: Marking this as PBL_NOINLINE saves us 150+ bytes on the Main stack
-static void PBL_NOINLINE prv_handle_event(PebbleEvent *e) {
-  prv_minimal_event_handler(e);
 }
 
 static void prv_battery_connection_changed(void *data, void *context) {
@@ -553,20 +522,9 @@ static PBL_NOINLINE void prv_launcher_main_loop_init(void) {
 }
 
 static void prv_event_work(struct pbl_work *work) {
-  // Static to save stack space
-  static PebbleEvent e;
+  main_queue_run_one();
 
-  if (event_take(&e)) {
-    const PebbleTaskBitset main_task_bit = (1 << PebbleTask_Main);
-    const bool is_not_masked_out_from_main = !(e.task_mask & main_task_bit);
-    if (is_not_masked_out_from_main) {
-      prv_handle_event(&e);
-    }
-
-    event_cleanup(&e);
-  }
-
-  // One event per run, so other work on the queue runs in between
+  // One call per run, so other work on the queue runs in between
   if (main_queue_pending()) {
     pbl_work_submit(&main_workq, work);
   }

@@ -4,6 +4,8 @@
 #include "ram_storage.h"
 
 #include <errno.h>
+#include <stdbool.h>
+#include <stdlib.h>
 #include <string.h>
 
 #include <pbl/kernel/malloc.h>

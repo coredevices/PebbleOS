@@ -9,7 +9,6 @@
 #include <pbl/util/units.h>
 #include <pbl/util/uuid.h>
 
-#include <pebble/core/events.h>
 #include <pebble/process_management/app_install_manager.h>
 #include <pebble/process_management/app_manager.h>
 #include <pebble/services/app_cache.h>

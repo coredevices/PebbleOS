@@ -432,15 +432,8 @@ static void prv_send_event_if_needed(AppInboxNode *inbox) {
   if (!inbox || inbox->has_pending_event) {
     return;
   }
-  PebbleEvent event = {
-    .type = PEBBLE_CALLBACK_EVENT,
-    .callback = {
-      .callback = prv_callback_event_handler,
-      .data = (void *)(uintptr_t)inbox->tag,
-    },
-  };
-  const bool is_event_enqueued =
-      process_manager_send_event_to_process(inbox->event_handler_task, &event);
+  const bool is_event_enqueued = process_manager_call(
+      inbox->event_handler_task, prv_callback_event_handler, (void *)(uintptr_t)inbox->tag);
   if (!is_event_enqueued) {
     PBL_LOG_ERR("Event queue full");
   }

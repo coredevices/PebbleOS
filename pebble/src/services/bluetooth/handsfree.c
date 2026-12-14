@@ -14,7 +14,6 @@
 #include <pbl/logging/logging.h>
 
 #include <host/ble_br_gap.h>
-#include <pebble/core/events.h>
 #include <pebble/services/bluetooth/bt_settings.h>
 #include <pebble/services/bluetooth/handsfree.h>
 #include <pebble/services/phone_call.h>

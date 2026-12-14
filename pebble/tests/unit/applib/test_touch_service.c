@@ -8,7 +8,6 @@
 #include <pbl_test.h>
 #include <pebble/applib/touch_service.h>
 #include <pebble/applib/touch_service_private.h>
-#include <pebble/core/events.h>
 #include <pebble/core/pebble_tasks.h>
 #include <pebble/services/touch/touch.h>
 

@@ -6,7 +6,6 @@
 #include <pebble/applib/app.h>
 #include <pebble/applib/app_timer.h>
 #include <pebble/applib/ui/vibes.h>
-#include <pebble/core/events.h>
 #include <pebble/graphics/ui/window_stack.h>
 #include <pebble/process_state/app_state/app_state.h>
 #include <pebble/ui/app_window_stack.h>

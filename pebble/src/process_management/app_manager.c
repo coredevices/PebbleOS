@@ -94,8 +94,8 @@ extern char __APP_RAM_end__[];
 //! Used by the "pebble gdb" command to locate the loaded app in memory.
 void *volatile g_app_load_address;
 
-#define MAX_TO_APP_EVENTS 32
-static PBL_MSGQ_DEFINE(s_to_app_event_queue, sizeof(PebbleEvent), MAX_TO_APP_EVENTS);
+#define MAX_TO_APP_CALLS 32
+static PBL_MSGQ_DEFINE(s_to_app_queue, sizeof(struct pbl_task_call), MAX_TO_APP_CALLS);
 static bool s_initialized;
 static ProcessContext s_app_task_context;
 static void *s_app_stack_top;
@@ -303,7 +303,7 @@ PBL_ANALYTICS_COLLECTOR_DEFINE(prv_collect_watchface);
 //!
 //! @note Side effects: trips assertions if:
 //!     - The app manager was not init,
-//!     - The app's task handle or event queue aren't null
+//!     - The app's task handle or queue aren't null
 //!     - The app's metadata is null
 static bool prv_app_start(const PebbleProcessMd *app_md, const void *args,
                           const AppLaunchReason launch_reason) {
@@ -401,8 +401,9 @@ static bool prv_app_start(const PebbleProcessMd *app_md, const void *args,
 
   app_manager_set_minimum_run_level(process_metadata_get_run_level(app_md));
 
-  // Use the static app event queue:
-  s_app_task_context.to_process_event_queue = &s_to_app_event_queue;
+  // Use the static app queue, without what was left for the previous app
+  pbl_msgq_purge(&s_to_app_queue);
+  s_app_task_context.to_process_queue = &s_to_app_queue;
 
   // Init services required for this process before it starts to execute
   process_manager_process_setup(PebbleTask_App);

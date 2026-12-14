@@ -11,6 +11,8 @@
 #include <fff.h>
 #include <pbl_test.h>
 #include <pebble/applib/app_glance.h>
+#include <pebble/apps/system/app_fetch_ui.h>
+#include <pebble/process_management/app_install_types.h>
 #include <pebble/services/app_glances/app_glance_service.h>
 #include <pebble/services/blob_db/app_glance_db.h>
 #include <pebble/services/blob_db/app_glance_db_private.h>
@@ -19,7 +21,6 @@
 // Fakes
 ////////////////////////////////////////////////////////////////
 
-#include <fake_events.h>
 #include <fake_settings.h>
 
 // Stubs
@@ -220,7 +221,6 @@ PBL_TEST_SETUP(app_glance_db) {
   s_app_install_id = 1;
   RESET_FAKE(app_cache_app_launched);
 
-  fake_event_init();
   s_fetch_count = 0;
   fake_settings_reset();
   app_glance_db_init();

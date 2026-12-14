@@ -13,6 +13,7 @@
 #include <pbl/kernel/time.h>
 
 #include <pebble/applib/app.h>
+#include <pebble/applib/app_launch_reason.h>
 #include <pebble/applib/app_malloc.h>
 #include <pebble/apps/system/workout/utils.h>
 #include <pebble/popups/health_tracking_ui.h>

@@ -7,11 +7,14 @@
 #include <pbl/util/size.h>
 
 #include <pbl_test.h>
+#include <pebble/applib/accel_service.h>
 #include <pebble/applib/graphics/context.h>
 #include <pebble/applib/graphics/fonts.h>
 #include <pebble/applib/graphics/framebuffer.h>
 #include <pebble/applib/graphics/graphics.h>
+#include <pebble/applib/tick_timer_service.h>
 #include <pebble/applib/ui/action_bar_layer.h>
+#include <pebble/graphics/animation/property_animation.h>
 #include <pebble/graphics/fonts/fonts.h>
 #include <pebble/graphics/ui/window_private.h>
 #include <pebble/services/imaging.h>

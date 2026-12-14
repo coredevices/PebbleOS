@@ -7,7 +7,6 @@
 #include <pbl/kernel/time.h>
 
 #include <pbl_test.h>
-#include <pebble/core/events.h>
 #include <pebble/services/blob_db/reminder_db.h>
 #include <pebble/services/timeline/reminders.h>
 
@@ -35,13 +34,13 @@ uint64_t pbl_uptime_ticks(void) {
   return 0;
 }
 
-typedef void (*CallbackEventCallback)(void *data);
+typedef void (*pbl_work_call_fn_t)(void *data);
 
-void main_work_call(CallbackEventCallback callback, void *data) {
+void main_work_call(pbl_work_call_fn_t callback, void *data) {
   callback(data);
 }
 
-void main_work_call_copy(CallbackEventCallback fn, const void *data, size_t size) {
+void main_work_call_copy(pbl_work_call_fn_t fn, const void *data, size_t size) {
   num_events_put++;
 }
 

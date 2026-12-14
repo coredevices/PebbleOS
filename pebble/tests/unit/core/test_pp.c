@@ -11,7 +11,7 @@
 #include <pebble/core/comm_session.h>
 #include <pebble/core/event_loop.h>
 
-void main_work_call(CallbackEventCallback callback, void *data) {
+void main_work_call(pbl_work_call_fn_t callback, void *data) {
   pbl_sys_work_call(callback, data);
 }
 

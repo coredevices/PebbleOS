@@ -9,7 +9,6 @@
 #include <pebble/applib/app_malloc.h>
 #include <pebble/apps/system/launcher/default/launcher.h>
 #include <pebble/apps/system/launcher/default/menu_layer.h>
-#include <pebble/core/events.h>
 #include <pebble/process_management/app_manager.h>
 #include <pebble/process_state/app_state/app_state.h>
 #include <pebble/shell/normal/app_idle_timeout.h>

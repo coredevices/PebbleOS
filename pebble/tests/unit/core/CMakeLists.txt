@@ -20,10 +20,9 @@ pebble_unit_test(test_rand
   MODULES rand
 )
 
-pebble_unit_test(test_events
+pebble_unit_test(test_main_queue
   SOURCES
-    pebble/src/core/events.c
-  DEFINES CONFIG_ARCH_POSIX
+    pebble/src/core/main_queue.c
 )
 
 pebble_unit_test(test_event_loop

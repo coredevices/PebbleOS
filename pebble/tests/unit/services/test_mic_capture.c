@@ -8,12 +8,10 @@
 #include <pbl/kernel/malloc.h>
 #include <pbl/wire/wire.h>
 
-#include <fake_events.h>
 #include <fake_mutex.h>
 #include <fake_pbl_malloc.h>
 #include <fake_settings.h>
 #include <pbl_test.h>
-#include <pebble/core/events.h>
 #include <pebble/core/pebble_tasks.h>
 #include <pebble/process_management/app_install_manager_private.h>
 #include <pebble/process_management/app_manager.h>
@@ -139,7 +137,6 @@ static void prv_stopped(uint32_t session, MicCaptureStopReason reason) {
 }
 
 PBL_TEST_SETUP(mic_capture) {
-  fake_event_init();
   s_notify_count = 0;
   s_last_datum = nullptr;
   fake_mutex_reset(false);

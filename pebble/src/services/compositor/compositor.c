@@ -412,7 +412,7 @@ static bool prv_should_render(void) {
 
 static void prv_release_app_framebuffer(void) {
   // Inform the app that the render is complete and it is safe to write into its framebuffer again.
-  process_manager_send_callback_event_to_process(PebbleTask_App, app_render_finished, nullptr);
+  process_manager_call(PebbleTask_App, app_render_finished, nullptr);
 }
 
 void compositor_app_render_ready(void) {
@@ -462,7 +462,7 @@ void compositor_app_render_ready(void) {
 }
 
 static void prv_send_app_render_request(void) {
-  process_manager_send_callback_event_to_process(PebbleTask_App, app_render_request, nullptr);
+  process_manager_call(PebbleTask_App, app_render_request, nullptr);
 }
 
 void compositor_modal_render_ready(void) {

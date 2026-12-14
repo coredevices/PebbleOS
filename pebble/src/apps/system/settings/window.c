@@ -13,7 +13,6 @@
 #include <pebble/applib/app_malloc.h>
 #include <pebble/applib/ui/status_bar_layer.h>
 #include <pebble/apps/system/settings/menu.h>
-#include <pebble/core/events.h>
 #include <pebble/graphics/ui/menu_layer.h>
 #include <pebble/process_state/app_state/app_state.h>
 #include <pebble/shell/prefs.h>

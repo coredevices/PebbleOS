@@ -29,6 +29,8 @@ Pebble App project.
 
 #include <stdlib.h>
 
+#include <pebble/applib/tick_timer_service.h>
+
 /* META DATA CODES */
 
 /* BEHAVIOR CONSTANTS */

@@ -3,7 +3,6 @@
 
 #pragma once
 
-#include <pebble/core/events.h>
 #include <pebble/graphics/fonts/fonts.h>
 #include <pebble/services/notifications/notifications.h>
 #include <pebble/services/timeline/reminders.h>

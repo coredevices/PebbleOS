@@ -15,7 +15,6 @@
 
 #include <pebble/applib/platform.h>
 #include <pebble/core/comm_session.h>
-#include <pebble/core/events.h>
 #include <pebble/core/input_buttons.h>
 #include <pebble/services/remote_input.h>
 

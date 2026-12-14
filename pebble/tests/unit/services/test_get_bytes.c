@@ -1,7 +1,6 @@
 /* SPDX-FileCopyrightText: 2026 Core Devices LLC */
 /* SPDX-License-Identifier: Apache-2.0 */
 
-#include <fake_events.h>
 #include <fake_pbl_malloc.h>
 #include <fake_rtc.h>
 #include <fake_session.h>
@@ -106,7 +105,6 @@ PBL_TEST_SETUP(get_bytes) {
   fake_rtc_auto_increment_ticks(100);
 
   fake_comm_session_init();
-  fake_event_reset_count();
 
   s_transport = fake_transport_create(PBL_PP_DESTINATION_SYSTEM, prv_sent_cb);
   s_session = fake_transport_set_connected(s_transport, true /* connected */);
@@ -115,7 +113,6 @@ PBL_TEST_SETUP(get_bytes) {
 PBL_TEST_TEARDOWN(get_bytes) {
   fake_comm_session_cleanup();
   fake_sys_work_callbacks_cleanup();
-  fake_event_clear_last();
 
   fake_pbl_malloc_check_net_allocs();
   fake_pbl_malloc_clear_tracking();

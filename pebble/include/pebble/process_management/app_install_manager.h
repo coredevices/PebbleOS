@@ -6,7 +6,6 @@
 #include <pbl/util/list.h>
 
 #include <pebble/applib/graphics/gtypes.h>
-#include <pebble/core/events.h>
 #include <pebble/process_management/app_install_types.h>
 #include <pebble/process_management/pebble_process_md.h>
 #include <pebble/resource/resource.h>

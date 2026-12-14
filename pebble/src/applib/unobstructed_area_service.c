@@ -10,7 +10,6 @@
 #include <pebble/applib/graphics/framebuffer.h>
 #include <pebble/applib/unobstructed_area_service.h>
 #include <pebble/applib/unobstructed_area_service_private.h>
-#include <pebble/core/events.h>
 #include <pebble/process_state/app_state/app_state.h>
 
 //! Events kept for the subscribers to read, enough for an obstruction animation
