@@ -35,11 +35,14 @@ typedef struct NotificationWindowData {
   Uuid notification_app_id; //!< app id for loading custom notification icons
 
   PeekLayer *peek_layer;
-#if NOTIFICATION_LAYOUT_BANNER_TITLE
   //! Banner title drawn in the peek layer while it collapses into the banner
   Layer peek_banner_title_layer;
   //! Layout the active peek was built for; cleared if swapped out mid-peek
   LayoutLayer *peek_banner_layout;
+#if PBL_ROUND
+  //! Where the name waits on the splash, and where its line is in the card
+  int16_t peek_name_splash_y;
+  int16_t peek_name_line_y;
 #endif
   TimelineResourceInfo peek_icon_info;
   EventedTimerID peek_layer_timer;

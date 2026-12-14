@@ -36,6 +36,8 @@
 
 #define LAYOUT_MAX_HEIGHT 2500
 #define CARD_MARGIN       PBL_IF_ROUND_ELSE(12, 10)
+//! Inset of the card text from the round display edge
+#define CARD_TEXT_FLOW_INSET 8
 // All paddings relate to padding above the object unless othersize noted
 #define CARD_BOTTOM_PADDING         18
 #define BOTTOM_BANNER_CIRCLE_RADIUS 8
@@ -176,7 +178,6 @@ static bool prv_is_reminder(const NotificationLayout *layout) {
   return (layout->info.item->header.type == TimelineItemTypeReminder);
 }
 
-#if NOTIFICATION_LAYOUT_BANNER_TITLE
 static bool prv_is_blank(const char *str) {
   if (!str) {
     return true;
@@ -306,6 +307,8 @@ static bool prv_is_android_count_suffix(const char *title, const char *sender) {
   const char *close = strchr(p, ')');
   return close && (close[1] == '\0');
 }
+
+#if NOTIFICATION_LAYOUT_BANNER_TITLE
 static bool prv_has_banner_title(const NotificationLayout *layout) {
   return prv_is_reminder(layout) || (prv_get_string(layout, layout->banner_attr) != nullptr);
 }
@@ -325,16 +328,23 @@ static bool prv_has_body_content(const NotificationLayout *layout) {
 #endif
   return false;
 }
+#endif
 
 static PreferredContentSize prv_content_size(void);
 
-//! True if text fits on the banner title line beside a tiny icon, without ellipsis or marquee.
+//! True if text fits on the banner title line beside a tiny icon, without ellipsis or marquee; on
+//! round, on one card header line.
 static bool prv_fits_banner_title(const char *text) {
+#if NOTIFICATION_LAYOUT_BANNER_TITLE
   const NotificationStyle *style = &s_notification_styles[prv_content_size()];
   const GFont font = fonts_get_system_font(style->banner_font_key);
   const int16_t text_x =
       CARD_ICON_LEFT_PADDING + NOTIFICATION_TINY_RESOURCE_HEIGHT + BANNER_TITLE_LEFT_GAP;
   const int16_t box_w = PBL_DISPLAY_WIDTH - text_x - BANNER_TITLE_RIGHT_MARGIN;
+#else
+  const GFont font = system_theme_get_font_for_size(prv_content_size(), TextStyleFont_Header);
+  const int16_t box_w = PBL_DISPLAY_WIDTH - 2 * (CARD_MARGIN + CARD_TEXT_FLOW_INSET);
+#endif
   const GSize used =
       graphics_text_layout_get_max_used_size(graphics_context_get_current_context(), text, font,
                                              GRect(0, 0, INT16_MAX, fonts_get_font_height(font)),
@@ -436,6 +446,7 @@ static void prv_resolve_header_fields(NotificationLayout *layout) {
   layout->card_title_attr = distinct_subtitle ? AttributeIdSubtitle : AttributeIdUnused;
 }
 
+#if NOTIFICATION_LAYOUT_BANNER_TITLE
 //! When a notification has no body, headings or image, promote the lowest text slot into the body
 //! so it renders at full body size instead of leaving the card blank or cramped in header font.
 static void prv_promote_empty_body(NotificationLayout *layout) {
@@ -459,17 +470,24 @@ static void prv_promote_empty_body(NotificationLayout *layout) {
 }
 #endif
 
-//! Picks which attributes go in the banner, card title, card subtitle and body. Messages and
-//! emails name the person or chat in the banner, other notifications name the app.
-static void prv_resolve_fields(NotificationLayout *layout) {
-  layout->banner_attr = AttributeIdUnused;
+static void prv_reset_card_fields(NotificationLayout *layout) {
   layout->card_title_attr = AttributeIdTitle;
   layout->card_title_text = nullptr;
   layout->card_subtitle_attr = AttributeIdSubtitle;
   layout->card_body_attr = AttributeIdBody;
-#if NOTIFICATION_LAYOUT_BANNER_TITLE
+}
+
+//! Picks which attributes go in the banner, card title, card subtitle and body. Messages and
+//! emails name the person or chat in the banner, other notifications name the app.
+static void prv_resolve_fields(NotificationLayout *layout) {
+  layout->banner_attr = AttributeIdUnused;
+  prv_reset_card_fields(layout);
   prv_resolve_header_fields(layout);
+#if NOTIFICATION_LAYOUT_BANNER_TITLE
   prv_promote_empty_body(layout);
+#else
+  // Round cards keep their fields; the banner name only picks the card line the peek shows
+  prv_reset_card_fields(layout);
 #endif
 }
 
@@ -1294,6 +1312,40 @@ void notification_layout_stop_banner_marquee(LayoutLayer *layout_ref) {
 #endif
 }
 
+#if PBL_ROUND
+//! The card's text node showing the banner name, with its box relative to the layout once the
+//! card has been measured.
+static GTextNodeText *prv_find_peek_name_node(const NotificationLayout *layout, GRect *box_out) {
+  const char *name = prv_get_string(layout, layout->banner_attr);
+  GTextNode *root = layout->view_node;
+  if (!name || !root || (root->type != GTextNodeType_Vertical)) {
+    return nullptr;
+  }
+  // The vertical container stacks its children by their measured size, margins included
+  const GTextNodeContainer *container = (const GTextNodeContainer *)root;
+  int16_t y = LAYOUT_TOP_BANNER_HEIGHT + root->offset.y;
+  for (size_t i = 0; i < container->num_nodes; i++) {
+    GTextNode *node = container->nodes[i];
+    GTextNodeText *text_node = (GTextNodeText *)node;
+    if ((node->type == GTextNodeType_Text) && text_node->text &&
+        (strcmp(text_node->text, name) == 0)) {
+      if (box_out) {
+        *box_out = (GRect){
+          .origin = {CARD_MARGIN + root->offset.x + node->offset.x, y + node->offset.y},
+          .size = {
+            PBL_DISPLAY_WIDTH - 2 * CARD_MARGIN - node->margin.w,
+            node->cached_size.h - node->margin.h
+          },
+        };
+      }
+      return text_node;
+    }
+    y += node->cached_size.h;
+  }
+  return nullptr;
+}
+#endif
+
 static PBL_NOINLINE void prv_card_render_internal(NotificationLayout *layout, GContext *ctx,
                                                   bool render) {
   // Both follow the selected status bar style, which can't change while a card is drawn.
@@ -1349,13 +1401,26 @@ static PBL_NOINLINE void prv_card_render_internal(NotificationLayout *layout, GC
   const GTextNodeDrawConfig config = {
     .page_frame = &page_frame_on_screen,
     .origin_on_screen = &page_frame_on_screen.origin,
-    .content_inset = 8, // text flow inset
+    .content_inset = CARD_TEXT_FLOW_INSET,
     .text_flow = PBL_IF_ROUND_ELSE(true, false),
     .paging = PBL_IF_ROUND_ELSE(true, false),
   };
   graphics_context_set_text_color(ctx, system_theme_get_fg_color());
+#if PBL_ROUND
+  // The peek draws the name line itself while it glides into place
+  GTextNodeText *hidden_node =
+      layout->peek_name_hidden ? prv_find_peek_name_node(layout, nullptr) : nullptr;
+  if (hidden_node) {
+    hidden_node->color = system_theme_get_bg_color();
+  }
+#endif
   (text_visible ? graphics_text_node_draw : graphics_text_node_get_size)(
       layout->view_node, ctx, &box, &config, &layout->view_size);
+#if PBL_ROUND
+  if (hidden_node) {
+    hidden_node->color = GColorClear;
+  }
+#endif
 
 #if PBL_ROUND
   if (render) {
@@ -1382,6 +1447,53 @@ static void prv_card_render(NotificationLayout *layout, GContext *ctx, bool rend
   }
   prv_card_render_internal(layout, ctx, render);
 }
+
+#if PBL_ROUND
+bool notification_layout_get_peek_name_box(LayoutLayer *layout_ref, GRect *box_out) {
+  NotificationLayout *layout = (NotificationLayout *)layout_ref;
+  // Measures the card, so its nodes have their sizes
+  prv_card_render(layout, graphics_context_get_current_context(), false /* render */);
+  GRect box;
+  const GTextNodeText *node = prv_find_peek_name_node(layout, &box);
+  // Only a single line glides into place
+  if (!node || (box.size.h > (fonts_get_font_height(node->font) * 3) / 2)) {
+    return false;
+  }
+  *box_out = box;
+  return true;
+}
+
+void notification_layout_draw_peek_name(LayoutLayer *layout_ref, GContext *ctx, const GRect *box,
+                                        GPoint box_on_screen, GColor color) {
+  NotificationLayout *layout = (NotificationLayout *)layout_ref;
+  const GTextNodeText *node = prv_find_peek_name_node(layout, nullptr);
+  if (!node) {
+    return;
+  }
+  // Laid out as the card lays it out, so it lands on the card's own pixels
+  TextLayoutExtended text_layout = {
+    .line_spacing_delta = node->line_spacing_delta,
+  };
+  const GRect page_frame = {
+    .origin = {0, prv_notif_status_bar_height()},
+    .size = {PBL_DISPLAY_WIDTH, prv_get_page_height()},
+  };
+  graphics_text_attributes_enable_screen_text_flow((TextLayout *)&text_layout,
+                                                   CARD_TEXT_FLOW_INSET);
+  graphics_text_attributes_enable_paging((TextLayout *)&text_layout, box_on_screen, page_frame);
+  graphics_context_set_text_color(ctx, color);
+  graphics_draw_text(ctx, node->text, node->font, *box, node->overflow, node->alignment,
+                     (TextLayout *)&text_layout);
+}
+
+void notification_layout_set_peek_name_hidden(LayoutLayer *layout_ref, bool hidden) {
+  NotificationLayout *layout = (NotificationLayout *)layout_ref;
+  if (layout->peek_name_hidden != hidden) {
+    layout->peek_name_hidden = hidden;
+    layer_mark_dirty(&layout->layout.layer);
+  }
+}
+#endif
 
 //////////////////////////////////////////
 // LayoutLayer API

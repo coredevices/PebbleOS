@@ -200,6 +200,10 @@ typedef struct {
   GSize view_size;
   /** Scroll of an overflowing banner title, allocated only while it runs. */
   NotificationBannerMarquee *banner_marquee;
+#if PBL_ROUND
+  /** Whether the card line naming the sender or app is hidden while the peek draws it. */
+  bool peek_name_hidden;
+#endif
 } NotificationLayout;
 
 /** @brief Default notification background color. */
@@ -312,6 +316,28 @@ bool notification_layout_get_banner_title_frame(const LayoutLayer *layout, GRect
  * @brief Draw the banner title at the current drawing box origin, clipped to the caller's clip box.
  */
 void notification_layout_draw_banner_title_in_box(const LayoutLayer *layout, GContext *ctx);
+
+#if PBL_ROUND
+/**
+ * @brief Get the box of the round card line showing the banner name (the chat, sender or app),
+ * relative to the layout.
+ * @return true if the card shows the name on a single line.
+ */
+bool notification_layout_get_peek_name_box(LayoutLayer *layout, GRect *box_out);
+
+/**
+ * @brief Draw the card line showing the banner name as the card does, in box relative to the
+ * drawing box, with the given text color.
+ * @param box_on_screen Where box is on the screen, which places the round text flow.
+ */
+void notification_layout_draw_peek_name(LayoutLayer *layout, GContext *ctx, const GRect *box,
+                                        GPoint box_on_screen, GColor color);
+
+/**
+ * @brief Hide or show the card's own line showing the banner name, while the peek draws it.
+ */
+void notification_layout_set_peek_name_hidden(LayoutLayer *layout, bool hidden);
+#endif
 
 /**
  * @brief Scroll a banner title that does not fit, a few times, then settle on the ellipsis.
