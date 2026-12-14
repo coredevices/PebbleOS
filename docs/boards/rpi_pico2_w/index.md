@@ -4,6 +4,9 @@
 
 :::{div} board-card
 
+```{thumbnail} images/rpi_pico2_w.webp
+```
+
 :Board: `rpi_pico2_w`
 :SoC: Raspberry Pi RP2350A
 :::
