@@ -1598,7 +1598,7 @@ static int visible_message_height(GRect bounds) {
   if (s_touch_keyboard_open) return touch_keyboard_viewport_height(bounds);
 #endif
 #ifdef CONFIG_PLATFORM_BLINIX
-  return PG_MAX(0, bounds.size.h - compose_bar_h() - 10);
+  return PG_MAX(1, bounds.size.h - compose_bar_h() - 10);
 #else
   return bounds.size.h;
 #endif
@@ -5988,7 +5988,7 @@ static void draw_compose_bar(GContext *ctx, GRect compose, bool selected) {
 static GRect compose_rect_for_bounds(GRect bounds) {
 #ifdef CONFIG_PLATFORM_BLINIX
   return GRect(6, visible_message_height(bounds) + 5,
-               bounds.size.w - 12, compose_bar_h());
+               bounds.size.w - 12, PG_MIN(compose_bar_h(), PG_MAX(0, bounds.size.h - 11)));
 #else
   int compose_y = s_compose_bubble_y - s_chat_scroll_offset;
   if (s_compose_floating) {
@@ -9281,7 +9281,7 @@ static bool chat_step(int direction, bool repeating) {
   compose_float_track(direction * COMPOSE_FLOAT_TRIGGER);  // one press shows or hides the bar
   GRect bounds = layer_get_bounds(s_messages_root);
   int view_h = visible_message_height(bounds);
-  int step = view_h / 2;
+  int step = PG_MAX(1, view_h / 2);
   int margin = 6;
   int offset = s_chat_scroll_offset;
   int sel = s_selected_message;
