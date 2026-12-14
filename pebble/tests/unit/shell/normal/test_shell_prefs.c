@@ -393,7 +393,7 @@ PBL_TEST(shell_prefs, backlight_presets) {
 
   backlight_set_preset(BacklightPreset_BatterySaver);
   pbl_test_assert_eq(backlight_get_preset(), BacklightPreset_BatterySaver);
-  pbl_test_assert_eq(backlight_get_intensity(), 25);
+  pbl_test_assert_eq(backlight_get_intensity(), CONFIG_BACKLIGHT_BATTERY_SAVER_INTENSITY);
   pbl_test_assert_eq(backlight_get_dynamic_mode(), BacklightDynamicMode_Dim);
 
   // drifting from the preset makes it Advanced

@@ -354,6 +354,14 @@ config BACKLIGHT_STANDARD_INTENSITY
       shell preferences. The light service scales it to the board hardware
       maximum. Saved brightness preferences take precedence.
 
+config BACKLIGHT_BATTERY_SAVER_INTENSITY
+    int "Battery Saver backlight preset intensity (%)"
+    range 1 100
+    default 25
+    help
+      Logical brightness cap applied when selecting Battery Saver.
+      The light service scales this to the board hardware maximum.
+
 config DYNAMIC_BACKLIGHT
     bool "Dynamic backlight"
     depends on ALS && BACKLIGHT
