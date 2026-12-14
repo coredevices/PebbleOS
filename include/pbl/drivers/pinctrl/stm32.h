@@ -35,6 +35,8 @@
 #define PBL_PINCTRL_STM32_PORT_MSK  0x0000F000U
 #define PBL_PINCTRL_STM32_PUPD_MSK  0x00030000U
 #define PBL_PINCTRL_STM32_OD        (1U << 18)
+#define PBL_PINCTRL_STM32_OUT       (1U << 19)
+#define PBL_PINCTRL_STM32_OUT_HIGH  (1U << 20)
 #define PBL_PINCTRL_STM32_SPEED_MSK 0x00600000U
 /** @endcond */
 
@@ -55,6 +57,10 @@
 #define PBL_PINCTRL_STM32_PUSH_PULL 0U
 /** Open-drain output. */
 #define PBL_PINCTRL_STM32_OPEN_DRAIN PBL_PINCTRL_STM32_OD
+/** GPIO output, driven low. */
+#define PBL_PINCTRL_STM32_OUTPUT_LOW PBL_PINCTRL_STM32_OUT
+/** GPIO output, driven high. */
+#define PBL_PINCTRL_STM32_OUTPUT_HIGH (PBL_PINCTRL_STM32_OUT | PBL_PINCTRL_STM32_OUT_HIGH)
 /** Output speed, 0 (low) to 3 (very high). */
 #define PBL_PINCTRL_STM32_SPEED(n) ((uint32_t)(n) << 21)
 /** @} */

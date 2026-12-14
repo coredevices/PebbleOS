@@ -69,6 +69,8 @@ static int prv_configure_pin(const struct pbl_pinctrl_stm32 *ctrl, uint32_t pin)
     moder = GPIO_MODER_ANALOG;
   } else if (mode >= MODE_AF0) {
     moder = GPIO_MODER_AF;
+  } else if ((pin & PBL_PINCTRL_STM32_OUT) != 0U) {
+    moder = GPIO_MODER_OUTPUT;
   } else {
     moder = GPIO_MODER_INPUT;
   }
@@ -97,6 +99,11 @@ static int prv_configure_pin(const struct pbl_pinctrl_stm32 *ctrl, uint32_t pin)
             PBL_FIELD_GET(PBL_PINCTRL_STM32_SPEED_MSK, pin));
   prv_field(base + STM32_GPIO_PUPDR_OFFSET, GPIO_PUPDR_MASK(line),
             PBL_FIELD_GET(PBL_PINCTRL_STM32_PUPD_MSK, pin));
+  if (moder == GPIO_MODER_OUTPUT) {
+    pbl_writel(
+        (pin & PBL_PINCTRL_STM32_OUT_HIGH) != 0U ? GPIO_BSRR_SET(line) : GPIO_BSRR_RESET(line),
+        base + STM32_GPIO_BSRR_OFFSET);
+  }
   prv_field(base + STM32_GPIO_MODER_OFFSET, GPIO_MODER_MASK(line), moder);
   prv_unlock(&ctrl->hwlock);
 
