@@ -38,6 +38,10 @@ struct pbl_rtc_stm32_state {
   uint32_t ev_delta;
   bool ev_forced;
   atomic_bool ev_armed;
+  /** The minute of the last calendar read, without its seconds, and its seconds since the epoch. */
+  uint32_t min_tr;
+  uint32_t min_dr;
+  time_t min_secs;
 #endif
 };
 
@@ -123,7 +127,8 @@ int pbl_rtc_stm32_cs_init(const struct pbl_device *dev);
 int pbl_rtc_stm32_ce_init(const struct pbl_device *dev);
 
 #define PBL_RTC_STM32__MIN_DELTA 2U
-#define PBL_RTC_STM32__MAX_DELTA (PBL_BIT(31) - 1U)
+// Under a minute: the alarm matches the seconds and sub-seconds alone
+#define PBL_RTC_STM32__MAX_DELTA (30U * 1024U)
 /** @endcond */
 
 /**
