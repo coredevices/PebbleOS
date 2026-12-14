@@ -32,7 +32,7 @@ config HAPTICS
 config HAPTICS_PLAYER
     default y
 
-config ALS
+config SENSOR_ALS
     default y
 
 config BACKLIGHT
@@ -356,7 +356,7 @@ config BACKLIGHT_STANDARD_INTENSITY
 
 config DYNAMIC_BACKLIGHT
     bool "Dynamic backlight"
-    depends on ALS && BACKLIGHT
+    depends on SENSOR_ALS && BACKLIGHT
     help
       Adjust backlight intensity based on ambient light readings.
       Requires an ambient light sensor.

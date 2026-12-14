@@ -11,8 +11,8 @@
 /**
  * @defgroup drivers_sensor Sensor
  * @ingroup drivers
- * @brief Sensor class: accelerometers, gyroscopes, magnetometers, temperature and pressure
- * sensors, and optical front ends.
+ * @brief Sensor class: accelerometers, gyroscopes, magnetometers, temperature, pressure and
+ * ambient light sensors, and optical front ends.
  *
  * A sensor is a struct pbl_sensor device measuring one or more channel types, e.g. an IMU
  * measuring acceleration, angular velocity and temperature. Drivers do not convert their data:
@@ -20,21 +20,26 @@
  * where each channel is in a frame, how it is encoded and how it scales to the SI unit of its
  * type.
  *
- * | Type                  | Modifiers                              | SI unit |
- * | --------------------- | -------------------------------------- | ------- |
- * | #PBL_SENSOR_ACCEL     | X, Y, Z                                | m/s²    |
- * | #PBL_SENSOR_ANGL_VEL  | X, Y, Z                                | rad/s   |
- * | #PBL_SENSOR_MAGN      | X, Y, Z                                | T       |
- * | #PBL_SENSOR_TEMP      | none, TEMP_AMBIENT, TEMP_OBJECT        | °C      |
- * | #PBL_SENSOR_PRESSURE  | none                                   | Pa      |
- * | #PBL_SENSOR_INTENSITY | none, LIGHT_GREEN, LIGHT_RED, LIGHT_IR | A       |
- * | #PBL_SENSOR_PROXIMITY | none                                   | A       |
+ * | Type                    | Modifiers                              | SI unit |
+ * | ----------------------- | -------------------------------------- | ------- |
+ * | #PBL_SENSOR_ACCEL       | X, Y, Z                                | m/s²    |
+ * | #PBL_SENSOR_ANGL_VEL    | X, Y, Z                                | rad/s   |
+ * | #PBL_SENSOR_MAGN        | X, Y, Z                                | T       |
+ * | #PBL_SENSOR_TEMP        | none, TEMP_AMBIENT, TEMP_OBJECT        | °C      |
+ * | #PBL_SENSOR_PRESSURE    | none                                   | Pa      |
+ * | #PBL_SENSOR_INTENSITY   | none, LIGHT_GREEN, LIGHT_RED, LIGHT_IR | A       |
+ * | #PBL_SENSOR_PROXIMITY   | none                                   | A       |
+ * | #PBL_SENSOR_ILLUMINANCE | none                                   | lx      |
  *
  * An optical front end lights LEDs and measures the light coming back on photodiodes, as their
  * photocurrent: an intensity channel for each LED color it lights and photodiode it samples,
  * modified by the color, or without modifier for the ambient light, measured with no LED lit,
  * and a proximity channel for the light it measures to detect what is in front of it, such as a
  * wrist. Its LED currents and receiver gains are attributes of each channel.
+ *
+ * An ambient light sensor measures illuminance, the light falling on it weighted as the eye sees
+ * it. Its scale covers the optical path in front of the part, such as a cover glass or a display,
+ * so it comes from the board when the board calibrates it, and from the datasheet otherwise.
  *
  * A channel is a type, a modifier and an index, a struct pbl_sensor_chan_spec. Vector types have
  * a channel per axis; scalar types have one without modifier, or one per modifier when a sensor
@@ -128,6 +133,8 @@ enum pbl_sensor_type {
   PBL_SENSOR_INTENSITY,
   /** Light measured to detect what is in front of the sensor, as photocurrent, in A. */
   PBL_SENSOR_PROXIMITY,
+  /** Illuminance, in lx. */
+  PBL_SENSOR_ILLUMINANCE,
   /** Number of channel types. */
   PBL_SENSOR_TYPE_COUNT,
 };
@@ -441,6 +448,9 @@ struct pbl_sensor_listener {
 /** @brief The board's accelerometer, which may also measure angular rate. */
 extern const struct pbl_sensor *const ACCEL;
 
+/** @brief The board's ambient light sensor. */
+extern const struct pbl_sensor *const ALS;
+
 /** @brief The board's magnetometer. */
 extern const struct pbl_sensor *const MAG;
 
@@ -563,6 +573,22 @@ uint64_t pbl_sensor_frame_time(const struct pbl_sensor_batch *batch, enum pbl_se
  */
 int pbl_sensor_read(const struct pbl_sensor *sensor, struct pbl_sensor_chan_spec spec,
                     uint32_t scale, int32_t *val, uint64_t *timestamp_us);
+
+/**
+ * @brief Read the latest raw values of a channel.
+ *
+ * The same as pbl_sensor_read(), but with the values the hardware produced, as
+ * pbl_sensor_decode_raw() gives them, for checks against limits set in the counts of the part.
+ *
+ * @param sensor Sensor.
+ * @param spec Channel.
+ * @param[out] val Raw values, pbl_sensor_num_values() of them, axes in the sensor frame.
+ * @param[out] timestamp_us Time of the values in microseconds of uptime, or NULL.
+ * @return 0, -ENODEV if the sensor is not ready, -ENOTSUP if it does not measure @p spec,
+ *         -ENODATA if it has no values yet, or a negative errno.
+ */
+int pbl_sensor_read_raw(const struct pbl_sensor *sensor, struct pbl_sensor_chan_spec spec,
+                        int32_t *val, uint64_t *timestamp_us);
 
 /**
  * @brief Set an attribute.

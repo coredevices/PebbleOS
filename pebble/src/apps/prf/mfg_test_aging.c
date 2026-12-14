@@ -9,7 +9,6 @@
 #include <stdio.h>
 #include <time.h>
 
-#include <pbl/drivers/als.h>
 #include <pbl/drivers/backlight.h>
 #include <pbl/drivers/power/charger.h>
 #include <pbl/drivers/sensor.h>
@@ -402,10 +401,10 @@ static void prv_run_component_display(AppData *data) {
       break;
 #endif
     case ComponentALS: {
-      uint32_t level = 0U;
-      (void)pbl_als_read(ALS, &level);
+      int32_t level = 0;
+      (void)pbl_sensor_read_raw(ALS, PBL_SENSOR_SPEC(PBL_SENSOR_ILLUMINANCE), &level, nullptr);
       comp_name = "ALS";
-      snprintf(comp_detail, sizeof(comp_detail), "Level: %" PRIu32, level);
+      snprintf(comp_detail, sizeof(comp_detail), "Level: %" PRId32, level);
       break;
     }
     case ComponentVibe: {

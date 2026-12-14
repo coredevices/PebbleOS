@@ -130,7 +130,6 @@ pebble_unit_test(test_prefs_db
     tests/unit/support/fakes/fake_rtc.c
     pebble/tests/unit/support/fakes/fake_tz_storage.c
   DEFINES
-    CONFIG_ALS_BITS=12
     CONFIG_SERVICE_LIGHT_DARK_THRESHOLD=0
     CONFIG_SERVICE_ACCEL_MANAGER_DEFAULT_SENSITIVITY=55
 )

@@ -244,6 +244,26 @@ PBL_TEST(sensor, read_scales_scalars) {
   pbl_test_assert_eq(ts, 1234);
 }
 
+PBL_TEST(sensor, raw_reads_skip_scale_and_mount) {
+  int32_t raw[3];
+  uint64_t ts;
+
+  s_temp_raw = 0x0100U;
+  s_xyz[0] = 1;
+  s_xyz[1] = 2;
+  s_xyz[2] = 3;
+  pbl_test_assert_eq(pbl_sensor_read_raw(&s_fake, PBL_SENSOR_SPEC(PBL_SENSOR_TEMP), raw, &ts), 0);
+  pbl_test_assert_eq(raw[0], 0x0100);
+  pbl_test_assert_eq(ts, 1234);
+  pbl_test_assert_eq(pbl_sensor_read_raw(&s_fake, PBL_SENSOR_SPEC(PBL_SENSOR_ACCEL), raw, nullptr),
+                     0);
+  pbl_test_assert_eq(raw[0], 1);
+  pbl_test_assert_eq(raw[1], 2);
+  pbl_test_assert_eq(raw[2], 3);
+  pbl_test_assert_eq(
+      pbl_sensor_read_raw(&s_fake, PBL_SENSOR_SPEC(PBL_SENSOR_PRESSURE), raw, nullptr), -ENOTSUP);
+}
+
 PBL_TEST(sensor, read_applies_mount) {
   int32_t xyz[3];
 

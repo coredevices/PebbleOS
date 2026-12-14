@@ -1,9 +1,0 @@
-# SPDX-FileCopyrightText: 2026 Core Devices LLC
-# SPDX-License-Identifier: Apache-2.0
-
-class: als
-type: struct pbl_als
-include: pbl/drivers/als.h
-driver-include: pbl/drivers/als/driver.h
-roles:
-  als: ALS

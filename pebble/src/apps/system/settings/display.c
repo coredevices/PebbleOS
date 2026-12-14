@@ -9,7 +9,6 @@
 #include <stdio.h>
 #include <string.h>
 
-#include <pbl/drivers/als.h>
 #include <pbl/i18n/i18n.h>
 #include <pbl/kernel/fatal.h>
 #include <pbl/util/math.h>
@@ -43,13 +42,13 @@ typedef struct SettingsDisplayData {
 #ifdef CONFIG_BACKLIGHT
 typedef struct SettingsBacklightData {
   SettingsCallbacks callbacks;
-#ifdef CONFIG_ALS
+#ifdef CONFIG_SENSOR_ALS
   char als_value_buffer[16]; // Buffer for ALS value display
 #endif
   char backlight_percent_buffer[16]; // Buffer for backlight percentage display
   AppTimer *update_timer;            // Timer for live updating debug values
-#ifdef CONFIG_ALS
-  bool als_primed; // Whether we currently hold a pbl_als_prime() ref
+#ifdef CONFIG_SENSOR_ALS
+  bool als_held; // Whether we hold light_ambient_sampling_hold()
 #endif
 } SettingsBacklightData;
 #endif
@@ -362,7 +361,7 @@ static void prv_legacy_app_mode_menu_push(SettingsDisplayData *data) {
 
 enum SettingsBacklightItem {
   SettingsBacklightMode,
-#ifdef CONFIG_ALS
+#ifdef CONFIG_SENSOR_ALS
   SettingsBacklightAmbientSensor,
 #endif
 #ifdef CONFIG_DYNAMIC_BACKLIGHT
@@ -427,7 +426,7 @@ static void prv_backlight_select_click_cb(SettingsCallbacks *context, uint16_t r
       prv_touch_wake_menu_push(data);
       break;
 #endif
-#ifdef CONFIG_ALS
+#ifdef CONFIG_SENSOR_ALS
     case SettingsBacklightAmbientSensor:
       light_toggle_ambient_sensor_enabled();
       break;
@@ -487,7 +486,7 @@ static void prv_backlight_draw_row_cb(SettingsCallbacks *context, GContext *ctx,
       subtitle = s_touch_wake_labels[backlight_get_touch_wake()];
       break;
 #endif
-#ifdef CONFIG_ALS
+#ifdef CONFIG_SENSOR_ALS
     case SettingsBacklightAmbientSensor:
       title = pbl_i18n_noop("Ambient Sensor");
       if (backlight_is_ambient_sensor_enabled()) {
@@ -551,12 +550,12 @@ static void prv_backlight_appear_cb(SettingsCallbacks *context) {
     data->update_timer =
         app_timer_register(UPDATE_INTERVAL_MS, prv_backlight_update_timer_cb, data);
   }
-#ifdef CONFIG_ALS
+#ifdef CONFIG_SENSOR_ALS
   // Hold the ALS in continuous mode while this submenu is visible so the
   // 500 ms refresh tick doesn't pay a full integration time per read.
-  if (!data->als_primed) {
-    pbl_als_prime(ALS);
-    data->als_primed = true;
+  if (!data->als_held) {
+    light_ambient_sampling_hold();
+    data->als_held = true;
   }
 #endif
 }
@@ -567,10 +566,10 @@ static void prv_backlight_hide_cb(SettingsCallbacks *context) {
     app_timer_cancel(data->update_timer);
     data->update_timer = nullptr;
   }
-#ifdef CONFIG_ALS
-  if (data->als_primed) {
-    pbl_als_release(ALS);
-    data->als_primed = false;
+#ifdef CONFIG_SENSOR_ALS
+  if (data->als_held) {
+    light_ambient_sampling_release();
+    data->als_held = false;
   }
 #endif
 }
@@ -581,10 +580,10 @@ static void prv_backlight_deinit_cb(SettingsCallbacks *context) {
     app_timer_cancel(data->update_timer);
     data->update_timer = nullptr;
   }
-#ifdef CONFIG_ALS
-  if (data->als_primed) {
-    pbl_als_release(ALS);
-    data->als_primed = false;
+#ifdef CONFIG_SENSOR_ALS
+  if (data->als_held) {
+    light_ambient_sampling_release();
+    data->als_held = false;
   }
 #endif
   pbl_i18n_free_all(data);

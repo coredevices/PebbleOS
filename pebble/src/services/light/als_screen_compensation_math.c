@@ -3,12 +3,10 @@
 
 #include "als_screen_compensation.h"
 
-#include <pbl/drivers/als.h> // PBL_ALS_LEVEL_MAX
-
 #define ALS_COMP_UNITY_Q8 (256u)
 
-uint32_t als_compensation_apply(uint32_t raw_level, uint16_t avg_luminance_q8,
-                                uint16_t black_scale_q8) {
+uint32_t als_compensation_apply(uint32_t level, uint16_t avg_luminance_q8, uint16_t black_scale_q8,
+                                uint32_t max_level) {
   // Inverse-luminance model: the under-display transmittance tracks the pixel
   // luminance, so gain(L) = L_white / L = 256 / lum_q8, clamped to
   // [1.0x, black_scale]. Measured T(L) on getafix fits this within ~4% at every
@@ -34,10 +32,10 @@ uint32_t als_compensation_apply(uint32_t raw_level, uint16_t avg_luminance_q8,
     gain_q8 = black_scale; // clamp the dark end
   }
 
-  // 64-bit intermediate: raw (up to 1<<16) * gain_q8 can exceed 32 bits.
-  const uint64_t corrected = ((uint64_t)raw_level * gain_q8) / ALS_COMP_UNITY_Q8;
-  if (corrected > PBL_ALS_LEVEL_MAX) {
-    return PBL_ALS_LEVEL_MAX;
+  // 64-bit intermediate: level * gain_q8 can exceed 32 bits.
+  const uint64_t corrected = ((uint64_t)level * gain_q8) / ALS_COMP_UNITY_Q8;
+  if (corrected > max_level) {
+    return max_level;
   }
   return (uint32_t)corrected;
 }

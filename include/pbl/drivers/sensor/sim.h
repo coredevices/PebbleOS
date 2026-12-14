@@ -133,4 +133,19 @@ extern const struct pbl_sensor pbl_ppg_sim;
 void pbl_ppg_sim_set_pulse(const struct pbl_sensor *sensor, uint16_t bpm,
                            uint16_t perfusion_permille);
 
+/** @cond INTERNAL_HIDDEN */
+extern const struct pbl_sensor pbl_als_sim;
+/** @endcond */
+
+/** @brief The simulated ambient light sensor, in complete darkness until set. */
+#define SIM_ALS (&pbl_als_sim)
+
+/**
+ * @brief Set the illuminance the simulated ambient light sensor measures.
+ *
+ * @param sensor Sensor.
+ * @param millilux Illuminance in millilux.
+ */
+void pbl_als_sim_set(const struct pbl_sensor *sensor, uint32_t millilux);
+
 /** @} */

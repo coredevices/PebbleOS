@@ -16,19 +16,29 @@ config SERVICE_LIGHT_BACKLIGHT_ON_PERCENT
       Hardware brightness that the maximum backlight intensity maps to, as a
       percentage of the driver's full scale.
 
+config SERVICE_LIGHT_LUX_SCALE
+    int "Ambient light levels per lux"
+    default 1
+    help
+      Resolution of the ambient light levels the service works in: lux
+      times this multiplier, a power of ten up to 1000000000. The dark
+      threshold, its bands and the users' overrides are levels too.
+
 config SERVICE_LIGHT_DARK_THRESHOLD
-    int "Ambient light dark threshold (lux)"
+    int "Ambient light dark threshold"
     default 150
     help
-      Ambient light level below which it is considered dark. Users can
-      override it in the backlight settings.
+      Ambient light level below which it is considered dark, in lux times
+      SERVICE_LIGHT_LUX_SCALE. Users can override it in the backlight
+      settings.
 
 config SERVICE_LIGHT_DARK_THRESHOLD_DELTA
-    int "Ambient light level band (lux)"
+    int "Ambient light level band"
     default 25
     help
       Width of the bands around the dark threshold that separate the very
-      dark, dark, light and very light levels.
+      dark, dark, light and very light levels, in lux times
+      SERVICE_LIGHT_LUX_SCALE.
 
 config SERVICE_LIGHT_BACKLIGHT_DEFAULT_COLOR
     hex "Default backlight color (0xRRGGBB)"
@@ -40,10 +50,10 @@ config SERVICE_LIGHT_BACKLIGHT_DEFAULT_COLOR
 
 config ALS_SCREEN_COMPENSATION
     bool "Compensate ALS readings for on-screen luminance"
-    depends on ALS && PLATFORM_COLOR
+    depends on SENSOR_ALS && PLATFORM_COLOR
     help
       For boards whose ambient light sensor sits under the display, correct the
-      raw ALS reading by the transmittance of the pixels in front of the sensor
+      ALS reading by the transmittance of the pixels in front of the sensor
       (black pixels block ambient light, white pixels pass it). The sensor
       region and black-scale clamp are configured below.
 

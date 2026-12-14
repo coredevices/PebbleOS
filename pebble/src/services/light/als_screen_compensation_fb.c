@@ -32,9 +32,9 @@ uint16_t als_compensation_sample_luminance(void) {
   return als_compensation_region_luminance(&fb, rx, ry, rw, rh);
 }
 
-uint32_t als_compensation_correct(uint32_t raw_level) {
-  return als_compensation_apply(raw_level, als_compensation_sample_luminance(),
-                                CONFIG_ALS_BLACK_SCALE_Q8);
+uint32_t als_compensation_correct(uint32_t level, uint32_t max_level) {
+  return als_compensation_apply(level, als_compensation_sample_luminance(),
+                                CONFIG_ALS_BLACK_SCALE_Q8, max_level);
 }
 
 #endif // CONFIG_ALS_SCREEN_COMPENSATION

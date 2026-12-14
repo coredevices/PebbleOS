@@ -337,7 +337,7 @@ class header, as `SPEAKER`:
 | `accel` | `sensor` | `SENSOR_ACCEL` |
 | `gyro` | `sensor` | `SENSOR_GYRO` |
 | `mag` | `sensor` | `SENSOR_MAG` |
-| `als` | `als` | `ALS` |
+| `als` | `sensor` | `SENSOR_ALS` |
 | `pressure` | `sensor` | `SENSOR_PRESSURE` |
 | `ppg` | `sensor` | `SENSOR_PPG` |
 | `touch` | `touch` | `TOUCH` |

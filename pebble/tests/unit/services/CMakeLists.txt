@@ -166,6 +166,7 @@ pebble_unit_test(test_light
     CONFIG_BACKLIGHT_HAS_COLOR
     CONFIG_ALS_SCREEN_COMPENSATION
     CONFIG_SERVICE_LIGHT_BACKLIGHT_ON_PERCENT=25
+    CONFIG_SERVICE_LIGHT_LUX_SCALE=1
     CONFIG_SERVICE_LIGHT_DARK_THRESHOLD=0
     CONFIG_SERVICE_LIGHT_DARK_THRESHOLD_DELTA=0
 )
@@ -174,7 +175,7 @@ pebble_unit_test(test_als_screen_compensation
   SOURCES
     pebble/src/services/light/als_screen_compensation_math.c
     pebble/src/services/light/als_screen_compensation_region.c
-  DEFINES CONFIG_ALS_SCREEN_COMPENSATION CONFIG_ALS_BITS=16
+  DEFINES CONFIG_ALS_SCREEN_COMPENSATION
 )
 
 pebble_unit_test(test_phone_pp

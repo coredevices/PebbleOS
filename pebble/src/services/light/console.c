@@ -4,7 +4,7 @@
 #ifdef CONFIG_SHELL
 #include <inttypes.h>
 
-#include <pbl/drivers/als.h>
+#include <pbl/drivers/sensor.h>
 #include <pbl/kernel/delay.h>
 #include <pbl/shell/shell.h>
 #include <pbl/util/size.h>
@@ -38,21 +38,23 @@
 #include <pebble/services/compositor/compositor_display.h>
 #endif
 
-#ifdef CONFIG_ALS
+#ifdef CONFIG_SENSOR_ALS
+#define ALS_SPEC PBL_SENSOR_SPEC(PBL_SENSOR_ILLUMINANCE)
+
 PBL_SHELL_SUBCMD_SET_CREATE(sub_als);
 PBL_SHELL_SUBCMD_ADD(sub_pebble, als, sub_als, "Ambient light sensor", nullptr, 0, 0);
 
 static int prv_cmd_als_read(const struct pbl_shell *sh, size_t argc, char **argv) {
-  uint32_t level;
+  int32_t raw;
   int ret;
 
-  ret = pbl_als_read(ALS, &level);
+  ret = pbl_sensor_read_raw(ALS, ALS_SPEC, &raw, nullptr);
   if (ret != 0) {
     pbl_shell_error(sh, "read failed (%d)", ret);
     return ret;
   }
 
-  pbl_shell_print(sh, "%" PRIu32, level);
+  pbl_shell_print(sh, "%" PRId32, raw);
   return 0;
 }
 
@@ -63,25 +65,40 @@ PBL_SHELL_SUBCMD_ADD(sub_als, read, nullptr, "Read the raw light level", prv_cmd
 // Let the sensor settle after a backlight-off transition before reading.
 #define ALS_LUX_SETTLE_MS (250)
 
+#ifdef CONFIG_SENSOR_ALS
+static uint32_t prv_als_read_raw(void) {
+  int32_t raw = 0;
+
+  (void)pbl_sensor_read_raw(ALS, ALS_SPEC, &raw, nullptr);
+
+  return (uint32_t)raw;
+}
+
+// In the units of the light service
+static uint32_t prv_als_read_level(void) {
+  int32_t level = 0;
+
+  (void)pbl_sensor_read(ALS, ALS_SPEC, CONFIG_SERVICE_LIGHT_LUX_SCALE, &level, nullptr);
+
+  return (uint32_t)level;
+}
+#endif
+
 #ifdef CONFIG_BACKLIGHT_SHELL
 PBL_SHELL_SUBCMD_SET_CREATE(sub_pebble_backlight);
 PBL_SHELL_SUBCMD_ADD(sub_pebble, backlight, sub_pebble_backlight, "Backlight", nullptr, 0, 0);
 
 static int prv_cmd_backlight_test(const struct pbl_shell *sh, size_t argc, char **argv) {
 #if defined(CONFIG_ALS_SCREEN_COMPENSATION)
-  // Print raw, region luminance, and the corrected value to sanity-check the
-  // under-display compensation.
-  uint32_t raw = 0U;
-
-  (void)pbl_als_read(ALS, &raw);
+  // Print the level, region luminance, and the corrected value to sanity-check
+  // the under-display compensation.
+  const uint32_t level = prv_als_read_level();
   const uint16_t lum_q8 = als_compensation_sample_luminance();
-  const uint32_t corr = als_compensation_apply(raw, lum_q8, CONFIG_ALS_BLACK_SCALE_Q8);
-  pbl_shell_print(sh, "als raw: %" PRIu32 " lum_q8: %" PRIu16 " corr: %" PRIu32, raw, lum_q8, corr);
-#elif defined(CONFIG_ALS)
-  uint32_t level = 0U;
-
-  (void)pbl_als_read(ALS, &level);
-  pbl_shell_print(sh, "als: %" PRIu32, level);
+  const uint32_t corr =
+      als_compensation_apply(level, lum_q8, CONFIG_ALS_BLACK_SCALE_Q8, light_get_ambient_lux_max());
+  pbl_shell_print(sh, "als: %" PRIu32 " lum_q8: %" PRIu16 " corr: %" PRIu32, level, lum_q8, corr);
+#elif defined(CONFIG_SENSOR_ALS)
+  pbl_shell_print(sh, "als: %" PRIu32, prv_als_read_level());
 #endif
   light_enable_interaction();
   pbl_shell_print(sh, "brightness: %" PRIu8 "%%", light_get_current_brightness_percent());
@@ -134,35 +151,30 @@ PBL_SHELL_SUBCMD_ADD(sub_pebble_backlight, daynight, nullptr,
                      prv_cmd_backlight_day_night, 2, 0);
 #endif
 
-#ifdef CONFIG_ALS
-// Print raw, compensated, and lux values in one shot. Forces the backlight off
+#ifdef CONFIG_SENSOR_ALS
+// Print raw, level and compensated values in one shot. Forces the backlight off
 // for the read: the light service suspends ALS sampling while the LED is on,
 // so a reading taken then would be a stale cached value.
 static int prv_cmd_als_lux(const struct pbl_shell *sh, size_t argc, char **argv) {
   light_allow(false);
   pbl_sleep_ms(ALS_LUX_SETTLE_MS);
-  uint32_t raw = 0U;
-
-  (void)pbl_als_read(ALS, &raw);
+  const uint32_t raw = prv_als_read_raw();
+  const uint32_t level = prv_als_read_level();
 #if defined(CONFIG_ALS_SCREEN_COMPENSATION)
   const uint32_t corr =
-      als_compensation_apply(raw, als_compensation_sample_luminance(), CONFIG_ALS_BLACK_SCALE_Q8);
+      als_compensation_apply(level, als_compensation_sample_luminance(), CONFIG_ALS_BLACK_SCALE_Q8,
+                             light_get_ambient_lux_max());
 #else
-  const uint32_t corr = raw;
+  const uint32_t corr = level;
 #endif
   light_allow(true);
-  if (pbl_als_has_lux(ALS)) {
-    pbl_shell_print(sh, "als raw: %" PRIu32 " corr: %" PRIu32 " lux: %" PRIu32, raw, corr,
-                    pbl_als_to_lux(ALS, corr));
-  } else {
-    pbl_shell_print(sh, "als raw: %" PRIu32 " corr: %" PRIu32 " lux: n/a", raw, corr);
-  }
+  pbl_shell_print(sh, "als raw: %" PRIu32 " level: %" PRIu32 " corr: %" PRIu32, raw, level, corr);
   return 0;
 }
 
-PBL_SHELL_SUBCMD_ADD(sub_als, lux, nullptr, "Read raw, compensated and lux values", prv_cmd_als_lux,
-                     0, 0);
-#endif // CONFIG_ALS
+PBL_SHELL_SUBCMD_ADD(sub_als, lux, nullptr, "Read raw, level and compensated values",
+                     prv_cmd_als_lux, 0, 0);
+#endif // CONFIG_SENSOR_ALS
 
 #if defined(CONFIG_ALS_SCREEN_COMPENSATION)
 
@@ -208,10 +220,7 @@ static void prv_als_fill_solid(uint8_t px) {
 static uint32_t prv_als_read_raw_avg(uint8_t n) {
   uint32_t sum = 0;
   for (uint8_t i = 0; i < n; i++) {
-    uint32_t level = 0U;
-
-    (void)pbl_als_read(ALS, &level);
-    sum += level;
+    sum += prv_als_read_raw();
 #ifdef CONFIG_WATCHDOG
     (void)pbl_watchdog_feed(WATCHDOG);
 #endif

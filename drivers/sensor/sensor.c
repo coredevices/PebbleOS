@@ -593,12 +593,7 @@ int pbl_sensor_decode(const struct pbl_sensor *sensor, const struct pbl_sensor_b
   return sat ? -ERANGE : n;
 }
 
-int pbl_sensor_read(const struct pbl_sensor *sensor, struct pbl_sensor_chan_spec spec,
-                    uint32_t scale, int32_t *val, uint64_t *timestamp_us) {
-  struct pbl_sensor_frame frame = {0};
-  struct pbl_sensor_batch batch;
-  int ret;
-
+static int prv_check_read(const struct pbl_sensor *sensor, struct pbl_sensor_chan_spec spec) {
   if (!pbl_device_is_ready(&sensor->dev)) {
     return -ENODEV;
   }
@@ -607,24 +602,76 @@ int pbl_sensor_read(const struct pbl_sensor *sensor, struct pbl_sensor_chan_spec
     return -ENOTSUP;
   }
 
+  return 0;
+}
+
+static int prv_read_frame(const struct pbl_sensor *sensor, struct pbl_sensor_chan_spec spec,
+                          struct pbl_sensor_frame *frame, struct pbl_sensor_batch *batch) {
+  int ret;
+
+  ret = sensor->ops->read(sensor, spec.type, frame);
+  if (ret != 0) {
+    return ret;
+  }
+
+  *batch = (struct pbl_sensor_batch){
+    .data = frame->data,
+    .chans = frame->chans,
+    .num_chans = frame->num_chans,
+    .num_frames = 1U,
+    .timestamp_us = frame->timestamp_us,
+  };
+
+  return 0;
+}
+
+int pbl_sensor_read(const struct pbl_sensor *sensor, struct pbl_sensor_chan_spec spec,
+                    uint32_t scale, int32_t *val, uint64_t *timestamp_us) {
+  struct pbl_sensor_frame frame = {0};
+  struct pbl_sensor_batch batch;
+  int ret;
+
+  ret = prv_check_read(sensor, spec);
+  if (ret != 0) {
+    return ret;
+  }
+
   if (prv_scale_exp(scale) < 0) {
     return -EINVAL;
   }
 
   pbl_sensor_lock(sensor);
-  ret = sensor->ops->read(sensor, spec.type, &frame);
+  ret = prv_read_frame(sensor, spec, &frame, &batch);
   if (ret == 0) {
-    batch = (struct pbl_sensor_batch){
-      .data = frame.data,
-      .chans = frame.chans,
-      .num_chans = frame.num_chans,
-      .num_frames = 1U,
-      .timestamp_us = frame.timestamp_us,
-    };
     ret = pbl_sensor_decode(sensor, &batch, spec, scale, 0U, 1U, val);
     if (ret != -ERANGE) {
       ret = (ret < 0) ? -ENOTSUP : 0;
     }
+  }
+  pbl_sensor_unlock(sensor);
+
+  if (ret == 0 && timestamp_us != nullptr) {
+    *timestamp_us = frame.timestamp_us;
+  }
+
+  return ret;
+}
+
+int pbl_sensor_read_raw(const struct pbl_sensor *sensor, struct pbl_sensor_chan_spec spec,
+                        int32_t *val, uint64_t *timestamp_us) {
+  struct pbl_sensor_frame frame = {0};
+  struct pbl_sensor_batch batch;
+  int ret;
+
+  ret = prv_check_read(sensor, spec);
+  if (ret != 0) {
+    return ret;
+  }
+
+  pbl_sensor_lock(sensor);
+  ret = prv_read_frame(sensor, spec, &frame, &batch);
+  if (ret == 0) {
+    ret = (pbl_sensor_decode_raw(&batch, spec, 0U, 1U, val) < 0) ? -ENOTSUP : 0;
   }
   pbl_sensor_unlock(sensor);
 

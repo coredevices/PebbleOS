@@ -2,9 +2,9 @@
 # SPDX-License-Identifier: Apache-2.0
 
 compatible: ti,opt3001
-config: ALS_OPT3001
-class: als
-define: PBL_ALS_OPT3001_DEFINE
+config: SENSOR_LIGHT_OPT3001
+class: sensor
+define: PBL_OPT3001_DEFINE
 args:
   - parent: i2c
   - reg: 0

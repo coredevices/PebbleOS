@@ -12,7 +12,7 @@ accel:
   include: pbl/drivers/sensor/sim.h
 als:
   symbol: SIM_ALS
-  include: pbl/drivers/als/sim.h
+  include: pbl/drivers/sensor/sim.h
 touch: touchscreen
 ppg:
   symbol: SIM_PPG

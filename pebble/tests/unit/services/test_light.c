@@ -4,9 +4,10 @@
 #include <errno.h>
 
 #include <pbl/cron/cron.h>
-#include <pbl/drivers/als.h>
 #include <pbl/drivers/backlight.h>
+#include <pbl/drivers/sensor.h>
 #include <pbl/kernel/assert.h>
+#include <pbl/kernel/time.h>
 #include <pbl/util/math.h>
 #include <pbl/util/size.h>
 #include <pbl/util/units.h>
@@ -82,20 +83,47 @@ bool backlight_is_motion_enabled(void) {
   return false;
 }
 
-static uint32_t s_als_raw;
+static int32_t s_als_lux;
 static int s_als_read_ret;
 static uint32_t s_als_compensation_gain;
+static int32_t s_als_sampling_mhz;
 
-int pbl_als_read(const struct pbl_als *als, uint32_t *level) {
+const struct pbl_sensor *const ALS = nullptr;
+
+bool pbl_sensor_is_ready(const struct pbl_sensor *sensor) {
+  return true;
+}
+
+int pbl_sensor_read(const struct pbl_sensor *sensor, struct pbl_sensor_chan_spec spec,
+                    uint32_t scale, int32_t *val, uint64_t *timestamp_us) {
+  pbl_test_assert_eq(spec.type, PBL_SENSOR_ILLUMINANCE);
+  pbl_test_assert_eq(scale, 1);
   if (s_als_read_ret != 0) {
     return s_als_read_ret;
   }
-  *level = s_als_raw;
+  *val = s_als_lux;
   return 0;
 }
 
-uint32_t als_compensation_correct(uint32_t raw_level) {
-  return raw_level * s_als_compensation_gain;
+int pbl_sensor_attr_set(const struct pbl_sensor *sensor, struct pbl_sensor_chan_spec spec,
+                        enum pbl_sensor_attr attr, int32_t *val) {
+  pbl_test_assert_eq(attr, PBL_SENSOR_ATTR_SAMPLING_FREQUENCY);
+  s_als_sampling_mhz = *val;
+  return 0;
+}
+
+int pbl_sensor_attr_get(const struct pbl_sensor *sensor, struct pbl_sensor_chan_spec spec,
+                        enum pbl_sensor_attr attr, int32_t *val) {
+  if (attr != PBL_SENSOR_ATTR_RANGE) {
+    return -ENOTSUP;
+  }
+  *val = 10000000;
+  return 0;
+}
+
+uint32_t als_compensation_correct(uint32_t level, uint32_t max_level) {
+  pbl_test_assert_eq(max_level, 10000);
+  return level * s_als_compensation_gain;
 }
 
 // From pref.h
@@ -217,9 +245,10 @@ PBL_TEST_SETUP(light) {
   s_backlight_enabled = true;
   s_backlight_color = 0;
   s_ambient_sensor_enabled = false;
-  s_als_raw = 0;
+  s_als_lux = 0;
   s_als_read_ret = 0;
   s_als_compensation_gain = 1;
+  s_als_sampling_mhz = 0;
   prv_set_schedule(false, 6, 18);
 }
 
@@ -263,7 +292,7 @@ PBL_TEST(light, ambient_gate_ignores_screen_compensation) {
   s_ambient_sensor_enabled = true;
   light_set_dark_threshold(150);
   // Dim room behind a black sensor region: compensation scales 100 up to 1200.
-  s_als_raw = 100;
+  s_als_lux = 100;
   s_als_compensation_gain = 12;
 
   pbl_test_assert_eq(light_get_ambient_lux(), 1200);
@@ -272,27 +301,66 @@ PBL_TEST(light, ambient_gate_ignores_screen_compensation) {
   check_on_timed_and_consume();
 }
 
-PBL_TEST(light, ambient_read_error_is_not_cached_while_lit) {
-  fake_rtc_set_ticks(1000);
-  light_enable(true);
-
-  // No sample available yet (e.g. the sensor's sampling is suspended)
-  s_als_raw = 500;
-  s_als_read_ret = -ENODATA;
+PBL_TEST(light, ambient_read_error_is_not_cached) {
+  s_als_lux = 500;
+  s_als_read_ret = -EIO;
   pbl_test_assert_eq(light_get_ambient_lux(), 0);
 
   // The next successful read must not be masked by a cached 0
   s_als_read_ret = 0;
   pbl_test_assert_eq(light_get_ambient_lux(), 500);
   pbl_test_assert_eq(light_get_ambient_gate_lux(), 500);
+}
+
+PBL_TEST(light, ambient_is_not_read_while_lit) {
+  light_enable(true);
+
+  // The sensor would measure the backlight
+  s_als_lux = 900;
+  pbl_test_assert_eq(light_get_ambient_lux(), 0);
 
   light_enable(false);
+  pbl_test_assert_eq(light_get_ambient_lux(), 900);
+}
+
+PBL_TEST(light, ambient_sampling_follows_holds_and_backlight) {
+  light_ambient_sampling_hold();
+  pbl_test_assert_eq(s_als_sampling_mhz, 5000);
+
+  light_enable(true);
+  pbl_test_assert_eq(s_als_sampling_mhz, 0);
+
+  light_enable(false);
+  pbl_test_assert_eq(s_als_sampling_mhz, 5000);
+
+  light_ambient_sampling_release();
+  pbl_test_assert_eq(s_als_sampling_mhz, 0);
+}
+
+PBL_TEST(light, ambient_level_is_kept_until_sampling_settles) {
+  fake_rtc_set_ticks(1000);
+  light_ambient_sampling_hold();
+  s_als_lux = 300;
+  pbl_test_assert_eq(light_get_ambient_lux(), 300);
+
+  light_enable(true);
+  s_als_lux = 900;
+  fake_rtc_set_ticks(1000 + 2 * PBL_TICK_HZ);
+  light_enable(false);
+
+  // The first conversion after the backlight turned off is a sampling interval away
+  pbl_test_assert_eq(light_get_ambient_lux(), 300);
+
+  fake_rtc_set_ticks(1000 + 2 * PBL_TICK_HZ + PBL_TICK_HZ / 4);
+  pbl_test_assert_eq(light_get_ambient_lux(), 900);
+
+  light_ambient_sampling_release();
 }
 
 PBL_TEST(light, ambient_gate_blocks_bright_room) {
   s_ambient_sensor_enabled = true;
   light_set_dark_threshold(150);
-  s_als_raw = 200;
+  s_als_lux = 200;
 
   light_enable_interaction();
   check_off();

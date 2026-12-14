@@ -9,7 +9,7 @@
 #include <stdint.h>
 #include <stdio.h>
 
-#include <pbl/drivers/als.h>
+#include <pbl/drivers/sensor.h>
 #include <pbl/kernel/time.h>
 #include <pbl/logging/logging.h>
 
@@ -67,6 +67,14 @@ typedef struct {
   uint32_t als_average;
 } AmbientLightAppData;
 
+static uint32_t prv_read_raw(void) {
+  int32_t raw = 0;
+
+  (void)pbl_sensor_read_raw(ALS, PBL_SENSOR_SPEC(PBL_SENSOR_ILLUMINANCE), &raw, nullptr);
+
+  return (uint32_t)raw;
+}
+
 static void prv_update_display(void *context) {
   AmbientLightAppData *data = context;
   uint32_t elapsed = (uint32_t)(pbl_uptime_ticks() - data->state_start_time);
@@ -93,8 +101,7 @@ static void prv_update_display(void *context) {
 
     case ALSStateSampling: {
       // Take a sample
-      uint32_t level = 0U;
-      (void)pbl_als_read(ALS, &level);
+      uint32_t level = prv_read_raw();
       data->als_sum += level;
       data->als_sample_count++;
 

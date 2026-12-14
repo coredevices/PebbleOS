@@ -1,9 +1,8 @@
 /* SPDX-FileCopyrightText: 2026 Core Devices LLC */
 /* SPDX-License-Identifier: Apache-2.0 */
 
+#include <stdint.h>
 #include <string.h>
-
-#include <pbl/drivers/als.h> // PBL_ALS_LEVEL_MAX
 
 #include <pbl_test.h>
 #include <pebble/applib/graphics/gtypes.h>
@@ -51,53 +50,56 @@ PBL_TEST_TEARDOWN(als_screen_compensation) {
 
 // --- als_compensation_apply() ----------------------------------------------
 
+#define LEVEL_MAX 65536U
+
 PBL_TEST(als_screen_compensation, apply_white_is_unity) {
   // White (L=1) -> gain 1.0x regardless of black_scale.
-  pbl_test_assert_eq(als_compensation_apply(1000, UNITY_Q8, SCALE_8X_Q8), 1000);
+  pbl_test_assert_eq(als_compensation_apply(1000, UNITY_Q8, SCALE_8X_Q8, LEVEL_MAX), 1000);
 }
 
 PBL_TEST(als_screen_compensation, apply_black_is_full_scale) {
   // Black (L=0) -> gain == black_scale.
-  pbl_test_assert_eq(als_compensation_apply(100, 0, SCALE_8X_Q8), 800);
+  pbl_test_assert_eq(als_compensation_apply(100, 0, SCALE_8X_Q8, LEVEL_MAX), 800);
 }
 
 PBL_TEST(als_screen_compensation, apply_inverse_luminance) {
   // Inverse-luminance: gain(L) = 256/lum. Use a large black_scale so the dark
   // clamp doesn't engage. raw 256 -> corrected == gain (256/lum * 256 / 256).
-  pbl_test_assert_eq(als_compensation_apply(256, UNITY_Q8 / 2, SCALE_32X_Q8), 512); // 2.00x
-  pbl_test_assert_eq(als_compensation_apply(256, 85, SCALE_32X_Q8), 771);           // ~3.01x
-  pbl_test_assert_eq(als_compensation_apply(256, 170, SCALE_32X_Q8), 385);          // ~1.51x
+  pbl_test_assert_eq(als_compensation_apply(256, UNITY_Q8 / 2, SCALE_32X_Q8, LEVEL_MAX),
+                     512);                                                            // 2.00x
+  pbl_test_assert_eq(als_compensation_apply(256, 85, SCALE_32X_Q8, LEVEL_MAX), 771);  // ~3.01x
+  pbl_test_assert_eq(als_compensation_apply(256, 170, SCALE_32X_Q8, LEVEL_MAX), 385); // ~1.51x
 }
 
 PBL_TEST(als_screen_compensation, apply_clamps_dark_end) {
   // Near-black: 256/10 == 25.6x would exceed the 8x black_scale -> clamp to 8x.
-  pbl_test_assert_eq(als_compensation_apply(256, 10, SCALE_8X_Q8), 256 * 8);
+  pbl_test_assert_eq(als_compensation_apply(256, 10, SCALE_8X_Q8, LEVEL_MAX), 256 * 8);
 }
 
 PBL_TEST(als_screen_compensation, apply_unity_scale_is_passthrough) {
   // black_scale == 1.0x disables the feature: corrected == raw for any L.
-  pbl_test_assert_eq(als_compensation_apply(1234, 0, UNITY_Q8), 1234);
-  pbl_test_assert_eq(als_compensation_apply(1234, UNITY_Q8, UNITY_Q8), 1234);
-  pbl_test_assert_eq(als_compensation_apply(1234, UNITY_Q8 / 2, UNITY_Q8), 1234);
+  pbl_test_assert_eq(als_compensation_apply(1234, 0, UNITY_Q8, LEVEL_MAX), 1234);
+  pbl_test_assert_eq(als_compensation_apply(1234, UNITY_Q8, UNITY_Q8, LEVEL_MAX), 1234);
+  pbl_test_assert_eq(als_compensation_apply(1234, UNITY_Q8 / 2, UNITY_Q8, LEVEL_MAX), 1234);
 }
 
 PBL_TEST(als_screen_compensation, apply_zero_raw) {
-  pbl_test_assert_eq(als_compensation_apply(0, 0, SCALE_8X_Q8), 0);
+  pbl_test_assert_eq(als_compensation_apply(0, 0, SCALE_8X_Q8, LEVEL_MAX), 0);
 }
 
 PBL_TEST(als_screen_compensation, apply_clamps_to_max) {
-  // 20000 * 8 == 160000 > PBL_ALS_LEVEL_MAX (65536 for 16-bit).
-  pbl_test_assert_eq(als_compensation_apply(20000, 0, SCALE_8X_Q8), PBL_ALS_LEVEL_MAX);
+  // 20000 * 8 == 160000 > LEVEL_MAX
+  pbl_test_assert_eq(als_compensation_apply(20000, 0, SCALE_8X_Q8, LEVEL_MAX), LEVEL_MAX);
 }
 
 PBL_TEST(als_screen_compensation, apply_no_overflow) {
   // Largest possible inputs must not overflow the 64-bit intermediate.
-  pbl_test_assert_eq(als_compensation_apply(65535, 0, 65535), PBL_ALS_LEVEL_MAX);
+  pbl_test_assert_eq(als_compensation_apply(UINT32_MAX, 0, 65535, UINT32_MAX), UINT32_MAX);
 }
 
 PBL_TEST(als_screen_compensation, apply_luminance_above_unity_clamped) {
   // avg_luminance_q8 > 256 is clamped to white (unity gain).
-  pbl_test_assert_eq(als_compensation_apply(1000, 1000, SCALE_8X_Q8), 1000);
+  pbl_test_assert_eq(als_compensation_apply(1000, 1000, SCALE_8X_Q8, LEVEL_MAX), 1000);
 }
 
 // --- als_compensation_region_luminance() -----------------------------------
