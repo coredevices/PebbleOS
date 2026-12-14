@@ -4,6 +4,9 @@
 
 :::{div} board-card
 
+```{thumbnail} images/snowy.webp
+```
+
 :Board: `snowy`
 :Revisions: `bb2`, `dvt`
 :SoC: ST STM32F439
@@ -19,6 +22,10 @@ watchdog and the RNG.
 - `bb2`: the bigboard, a development board with the watch's components and an
   FTDI FT4232H for JTAG and the debug console
 - `dvt`: the watch
+
+```{figure} images/snowy-bb2.webp
+Snowy bigboard II
+```
 
 ## Hardware
 
