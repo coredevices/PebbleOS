@@ -14,6 +14,7 @@ canopen.md
 coredump.md
 crc.md
 crypto.md
+firmware.md
 fs.md
 haptics.md
 i18n.md
