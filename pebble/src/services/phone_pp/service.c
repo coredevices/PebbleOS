@@ -16,7 +16,8 @@
 
 PBL_LOG_MODULE_DEFINE(service_phone_pp, CONFIG_SERVICE_PHONE_PP_LOG_LEVEL);
 
-#define CALLER_BUFFER_LENGTH 32
+#define CALLER_NUMBER_BUFFER_LENGTH 32
+#define CALLER_NAME_BUFFER_LENGTH   64
 
 static bool s_get_phone_state_enabled;
 
@@ -42,8 +43,8 @@ enum PhoneCmd {
 
 typedef struct {
   uint32_t cookie;
-  char caller_number[CALLER_BUFFER_LENGTH];
-  char caller_name[CALLER_BUFFER_LENGTH];
+  char caller_number[CALLER_NUMBER_BUFFER_LENGTH];
+  char caller_name[CALLER_NAME_BUFFER_LENGTH];
 } PebbleCallInfo;
 
 static bool get_call_info_from_msg(const uint8_t *msg, unsigned int length, PebbleCallInfo *info) {
@@ -66,8 +67,8 @@ static bool get_call_info_from_msg(const uint8_t *msg, unsigned int length, Pebb
     return false;
   }
 
-  info->caller_number[CALLER_BUFFER_LENGTH - 1] = '\0';
-  info->caller_name[CALLER_BUFFER_LENGTH - 1] = '\0';
+  info->caller_number[CALLER_NUMBER_BUFFER_LENGTH - 1] = '\0';
+  info->caller_name[CALLER_NAME_BUFFER_LENGTH - 1] = '\0';
   return true;
 }
 
