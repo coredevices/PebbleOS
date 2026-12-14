@@ -5,6 +5,8 @@ class: uart
 type: struct pbl_uart
 include: pbl/drivers/uart.h
 driver-include: pbl/drivers/uart/driver.h
+provides:
+  uart: "&{sym}"
 roles:
   console_uart:
   qemu_uart:
