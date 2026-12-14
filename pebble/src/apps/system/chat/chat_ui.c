@@ -6716,6 +6716,15 @@ static bool retry_active_image_request(Message *message, const char *detail, uns
   return true;
 }
 
+static bool retry_smaller_photo(Message *message, const char *detail, unsigned size) {
+  unsigned budget = size * 3 / 4;
+#ifdef CONFIG_PLATFORM_BLINIX
+  if (size <= IMAGE_MIN_BUDGET) return false;
+  budget = PG_MAX(IMAGE_MIN_BUDGET, budget);
+#endif
+  return retry_active_image_request(message, detail, budget);
+}
+
 // Called whenever the chat scrolls, the selection moves or a transfer ends.
 // Photos load one at a time, closest to the screen first. Loaded photos stay
 // until their memory is needed for a photo nearer the screen.
@@ -8028,7 +8037,7 @@ static void inbox_received_callback(DictionaryIterator *iter, void *context) {
     if (!s_image_buffer) {
       // The heap is too fragmented or full for this size; ask for a smaller one.
       IMAGE_DIAG("PGIMG watch alloc fail msg=%s size=%d heap=%u", message_id, image_size, image_diag_heap_free());
-      if (!retry_active_image_request(message, "Resizing", (unsigned)(image_size * 3) / 4)) {
+      if (!retry_smaller_photo(message, "Resizing", image_size)) {
         message->image_requested = false;
         message->image_failed = true;
         set_message_image_error(message, "Not enough memory");
@@ -8116,16 +8125,14 @@ static void inbox_received_callback(DictionaryIterator *iter, void *context) {
     if (!message || !is_active_image) {
       return;
     }
-    unsigned retry_budget = 0;
-    bool can_retry = true;
+    bool conversion_failed = false;
     bool transfer_complete = s_image_buffer && s_image_written == s_image_size;
 #ifdef CONFIG_PLATFORM_BLINIX
     if (transfer_complete &&
         !prv_prepare_mono_photo(&s_image_buffer, s_image_size, &s_image_buffer_capacity,
                                 message_image_distance(message_index_from_ptr(message)))) {
       transfer_complete = false;
-      can_retry = s_image_size > IMAGE_MIN_BUDGET;
-      retry_budget = PG_MAX(IMAGE_MIN_BUDGET, (unsigned)s_image_size * 3 / 4);
+      conversion_failed = true;
     }
 #endif
     bool retrying_image = false;
@@ -8144,14 +8151,16 @@ static void inbox_received_callback(DictionaryIterator *iter, void *context) {
         message->image_error[0] = '\0';
         message->image_retry_level = 0;
       } else {
-        retrying_image = retry_active_image_request(message, "Retrying", (unsigned)(s_image_size * 3) / 4);
+        retrying_image = retry_smaller_photo(message, "Retrying", s_image_size);
         if (!retrying_image) {
           message->image_failed = true;
           set_message_image_error(message, "Photo failed");
         }
       }
     } else {
-      retrying_image = can_retry && retry_active_image_request(message, "Retrying", retry_budget);
+      retrying_image = conversion_failed
+          ? retry_smaller_photo(message, "Retrying", s_image_size)
+          : retry_active_image_request(message, "Retrying", 0);
       if (!retrying_image) {
         message->image_failed = message_image_near_viewport(message_index_from_ptr(message), IMAGE_KEEP_MARGIN);
         set_message_image_error(message, "Photo transfer failed");
