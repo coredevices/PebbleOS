@@ -1555,6 +1555,12 @@ class Generator:
         if kind == "irq":
             if not (node.has("interrupts") or node.has("interrupts-extended")):
                 return None
+            # A named interrupt a node may lack, as a wake-up line
+            names = (
+                node.strings("interrupt-names") if node.has("interrupt-names") else []
+            )
+            if isinstance(key, str) and key not in names and self._may_lack(arg):
+                return None
             return self._interrupt(src, key, arg.get("as", "irq"))
         if kind == "irqs":
             if not (node.has("interrupts") or node.has("interrupts-extended")):
