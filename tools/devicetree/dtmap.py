@@ -1117,6 +1117,19 @@ class Generator:
             )
         return used
 
+    def _has_interrupt(self, dev, key):
+        if isinstance(key, str):
+            names = (
+                dev.node.strings("interrupt-names")
+                if dev.node.has("interrupt-names")
+                else []
+            )
+            if key not in names:
+                return False
+            key = names.index(key)
+        entries = self._interrupt_entries(dev)
+        return key < len(entries) and entries[key] is not None
+
     def _interrupt(self, dev, key, kind):
         index = self._index(dev, key, "interrupt-names")
         entries = self._interrupt_entries(dev)
@@ -1555,11 +1568,8 @@ class Generator:
         if kind == "irq":
             if not (node.has("interrupts") or node.has("interrupts-extended")):
                 return None
-            # A named interrupt a node may lack, as a wake-up line
-            names = (
-                node.strings("interrupt-names") if node.has("interrupt-names") else []
-            )
-            if isinstance(key, str) and key not in names and self._may_lack(arg):
+            # An interrupt a node may lack, as the second pin of a part with one wired
+            if self._may_lack(arg) and not self._has_interrupt(src, key):
                 return None
             return self._interrupt(src, key, arg.get("as", "irq"))
         if kind == "irqs":
