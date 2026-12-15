@@ -93,4 +93,22 @@ void app_glance_service_init(void);
  */
 bool app_glance_service_get_current_slice(const Uuid *app_uuid, AppGlanceSliceInternal *slice_out);
 
+/**
+ * @brief Copy a glance, terminating its subtitle template strings.
+ *
+ * @param glance Glance to copy.
+ * @return Copy to free with pbl_free(), or NULL if out of memory.
+ */
+AppGlance *app_glance_service_copy_glance(const AppGlance *glance);
+
+/**
+ * @brief Store the glance of an app and notify @ref app_glance_chan.
+ *
+ * @param uuid App UUID.
+ * @param glance Glance to store.
+ * @retval 0 Glance stored.
+ * @return Negative errno from app_glance_db_insert_glance() on failure.
+ */
+int app_glance_service_update(const Uuid *uuid, const AppGlance *glance);
+
 /** @} */
