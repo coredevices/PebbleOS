@@ -108,7 +108,7 @@ static bool s_shake_sensitivity_high;
 //! The driver's threshold, restored after high sensitivity while no sensitivity is set
 static int32_t s_shake_threshold_default;
 
-static uint32_t prv_get_max_batch(void) {
+uint32_t accel_manager_get_max_samples_per_update(void) {
   int32_t val = 0;
 
   if (pbl_sensor_attr_get(ACCEL, PBL_SENSOR_SPEC(PBL_SENSOR_ACCEL), PBL_SENSOR_ATTR_BATCH_MAX,
@@ -344,7 +344,7 @@ static void prv_make_accel_data(const int32_t mms2[3], uint64_t timestamp_ms,
   };
 }
 
-PBL_SYSCALL(int, sys_accel_manager_peek, (OUT, AccelData *, accel_data)) {
+int accel_manager_peek(AccelData *accel_data) {
   PBL_ANALYTICS_ADD(accel_peek_count, 1);
 
   int32_t mms2[3];
@@ -364,7 +364,7 @@ PBL_SYSCALL(int, sys_accel_manager_peek, (OUT, AccelData *, accel_data)) {
   return 0;
 }
 
-static bool prv_is_supported_rate(AccelSamplingRate rate) {
+bool accel_manager_is_supported_rate(AccelSamplingRate rate) {
   switch (rate) {
     case ACCEL_SAMPLING_10HZ:
     case ACCEL_SAMPLING_25HZ:
@@ -376,28 +376,10 @@ static bool prv_is_supported_rate(AccelSamplingRate rate) {
   }
 }
 
-PBL_SYSCALL(AccelManagerState *, sys_accel_manager_data_subscribe, (VAL, AccelSamplingRate, rate),
-            (VAL, AccelDataReadyCallback, data_cb), (VAL, void *, context),
-            (VAL, PebbleTask, handler_task)) {
+AccelManagerState *accel_manager_data_subscribe(AccelSamplingRate rate,
+                                                AccelDataReadyCallback data_cb, void *context,
+                                                PebbleTask handler_task) {
   AccelManagerState *state;
-
-  // `handler_task` decides where prv_call_data_callback() dispatches the
-  // user-supplied data_cb. For Main/SysWorkq/SysWorkqHigh values
-  // the callback ends up invoked directly in kernel mode (either via the
-  // Main queue, pbl_sys_work_call,
-  // or pbl_sys_work_call_high) — handing an unprivileged app arbitrary
-  // kernel-mode code execution. Force unprivileged callers onto their own
-  // task so the dispatch lands in their app/worker event loop instead.
-  if (from_user) {
-    if (data_cb == nullptr) {
-      pbl_syscall_fail();
-    }
-    handler_task = pebble_task_get_current();
-
-    if (!prv_is_supported_rate(rate)) {
-      rate = ACCEL_SAMPLING_25HZ;
-    }
-  }
 
   pbl_sensing_lock(ACCEL);
   {
@@ -415,7 +397,7 @@ PBL_SYSCALL(AccelManagerState *, sys_accel_manager_data_subscribe, (VAL, AccelSa
       .task = handler_task,
       .data_cb_handler = data_cb,
       .data_cb_context = context,
-      .samples_per_update = prv_get_max_batch(),
+      .samples_per_update = accel_manager_get_max_samples_per_update(),
     };
 
     bool no_subscribers_before = (s_data_subscribers == nullptr);
@@ -435,12 +417,8 @@ PBL_SYSCALL(AccelManagerState *, sys_accel_manager_data_subscribe, (VAL, AccelSa
   return state;
 }
 
-// Several syscalls in this file take an AccelManagerState pointer that came from
-// userspace. Without validation, an app can fabricate one and use the embedded
-// fields (timestamp_ms, raw_buffer, list_node, ...) as kernel read/write primitives.
-// Walk the authoritative kernel-side subscriber list to confirm the pointer really
-// is one we handed out. The list is short (one entry per active subscriber) so the
-// walk is cheap. Caller must hold the sensing lock of the accelerometer.
+// Walks the subscriber list, which is short, to confirm the pointer is one we handed out.
+// Caller must hold the sensing lock of the accelerometer.
 static bool prv_state_is_valid_subscriber(const AccelManagerState *state) {
   if (state == nullptr) {
     return false;
@@ -453,17 +431,15 @@ static bool prv_state_is_valid_subscriber(const AccelManagerState *state) {
   return false;
 }
 
-static void prv_assert_state_from_user(const AccelManagerState *state, bool from_user) {
-  if (!from_user) {
-    return;
-  }
+bool accel_manager_is_task_subscription(const AccelManagerState *state, PebbleTask task) {
   pbl_sensing_lock(ACCEL);
-  bool valid = prv_state_is_valid_subscriber(state) && (state->task == pebble_task_get_current());
+  bool valid = prv_state_is_valid_subscriber(state) && (state->task == task);
   pbl_sensing_unlock(ACCEL);
   if (!valid) {
-    PBL_LOG_ERR("Rejecting unknown AccelManagerState %p from unprivileged caller", state);
-    pbl_syscall_fail();
+    PBL_LOG_ERR("Rejecting unknown AccelManagerState %p", state);
   }
+
+  return valid;
 }
 
 static void prv_remove_subscriber_locked(AccelManagerState *state) {
@@ -477,8 +453,7 @@ static void prv_remove_subscriber_locked(AccelManagerState *state) {
   }
 }
 
-PBL_SYSCALL(bool, sys_accel_manager_data_unsubscribe, (VAL, AccelManagerState *, state)) {
-  prv_assert_state_from_user(state, from_user);
+bool accel_manager_data_unsubscribe(AccelManagerState *state) {
   bool event_outstanding;
   pbl_sensing_lock(ACCEL);
   {
@@ -505,13 +480,9 @@ void accel_manager_remove_task_subscriptions(PebbleTask task) {
   pbl_sensing_unlock(ACCEL);
 }
 
-PBL_SYSCALL(int, sys_accel_manager_set_sampling_rate, (VAL, AccelManagerState *, state),
-            (VAL, AccelSamplingRate, rate)) {
-  prv_assert_state_from_user(state, from_user);
-
-  // Make sure the rate is one of our externally supported fixed rates
-  if (!prv_is_supported_rate(rate)) {
-    return -1;
+int accel_manager_set_sampling_rate(AccelManagerState *state, AccelSamplingRate rate) {
+  if (!accel_manager_is_supported_rate(rate)) {
+    return -EINVAL;
   }
 
   pbl_sensing_client_set_frequency(&state->client, (uint32_t)rate * 1000U);
@@ -534,16 +505,10 @@ uint32_t accel_manager_set_jitterfree_sampling_rate(AccelManagerState *state,
   return ONLY_SUPPORTED_JITTERFREE_RATE_MILLIHZ;
 }
 
-PBL_SYSCALL(int, sys_accel_manager_set_sample_buffer, (VAL, AccelManagerState *, state),
-            (VAL, AccelRawData *, buffer), (VAL, uint32_t, samples_per_update)) {
-  prv_assert_state_from_user(state, from_user);
-  if (samples_per_update > prv_get_max_batch()) {
-    return -1;
-  }
-
-  // A batch size of 0 never writes the buffer, so it's neither checked nor kept
-  if (from_user && samples_per_update > 0) {
-    pbl_syscall_verify_user(buffer, samples_per_update * sizeof(AccelRawData));
+int accel_manager_set_sample_buffer(AccelManagerState *state, AccelRawData *buffer,
+                                    uint32_t samples_per_update) {
+  if (samples_per_update > accel_manager_get_max_samples_per_update()) {
+    return -EINVAL;
   }
 
   pbl_sensing_lock(ACCEL);
@@ -561,14 +526,8 @@ PBL_SYSCALL(int, sys_accel_manager_set_sample_buffer, (VAL, AccelManagerState *,
   return 0;
 }
 
-PBL_SYSCALL(uint32_t, sys_accel_manager_get_max_samples_per_update) {
-  return prv_get_max_batch();
-}
-
-PBL_SYSCALL(uint32_t, sys_accel_manager_get_num_samples, (VAL, AccelManagerState *, state),
-            (OUT, uint64_t *, timestamp_ms), (OUT, uint32_t *, generation)) {
-  prv_assert_state_from_user(state, from_user);
-
+uint32_t accel_manager_get_num_samples(AccelManagerState *state, uint64_t *timestamp_ms,
+                                       uint32_t *generation) {
   pbl_sensing_lock(ACCEL);
 
   uint32_t result = state->num_samples;
@@ -579,9 +538,8 @@ PBL_SYSCALL(uint32_t, sys_accel_manager_get_num_samples, (VAL, AccelManagerState
   return result;
 }
 
-PBL_SYSCALL(bool, sys_accel_manager_consume_samples, (VAL, AccelManagerState *, state),
-            (VAL, uint32_t, samples), (VAL, uint32_t, generation), (OUT, bool *, more)) {
-  prv_assert_state_from_user(state, from_user);
+bool accel_manager_consume_samples(AccelManagerState *state, uint32_t samples, uint32_t generation,
+                                   bool *more) {
   bool success = true;
   pbl_sensing_lock(ACCEL);
 
@@ -737,6 +695,84 @@ static void prv_event_work(struct pbl_work *work) {
         break;
     }
   }
+}
+
+PBL_SYSCALL(int, sys_accel_manager_peek, (OUT, AccelData *, accel_data)) {
+  return accel_manager_peek(accel_data);
+}
+
+PBL_SYSCALL(AccelManagerState *, sys_accel_manager_data_subscribe, (VAL, AccelSamplingRate, rate),
+            (VAL, AccelDataReadyCallback, data_cb), (VAL, void *, context),
+            (VAL, PebbleTask, handler_task)) {
+  // Callbacks on Main or the system work queues would run user code privileged
+  if (from_user) {
+    if (data_cb == nullptr) {
+      pbl_syscall_fail();
+    }
+    handler_task = pebble_task_get_current();
+
+    if (!accel_manager_is_supported_rate(rate)) {
+      rate = ACCEL_SAMPLING_25HZ;
+    }
+  }
+
+  return accel_manager_data_subscribe(rate, data_cb, context, handler_task);
+}
+
+PBL_SYSCALL(bool, sys_accel_manager_data_unsubscribe, (VAL, AccelManagerState *, state)) {
+  if (from_user && !accel_manager_is_task_subscription(state, pebble_task_get_current())) {
+    pbl_syscall_fail();
+  }
+
+  return accel_manager_data_unsubscribe(state);
+}
+
+PBL_SYSCALL(int, sys_accel_manager_set_sampling_rate, (VAL, AccelManagerState *, state),
+            (VAL, AccelSamplingRate, rate)) {
+  if (from_user && !accel_manager_is_task_subscription(state, pebble_task_get_current())) {
+    pbl_syscall_fail();
+  }
+
+  return (accel_manager_set_sampling_rate(state, rate) == 0) ? 0 : -1;
+}
+
+PBL_SYSCALL(int, sys_accel_manager_set_sample_buffer, (VAL, AccelManagerState *, state),
+            (VAL, AccelRawData *, buffer), (VAL, uint32_t, samples_per_update)) {
+  if (from_user) {
+    if (!accel_manager_is_task_subscription(state, pebble_task_get_current())) {
+      pbl_syscall_fail();
+    }
+
+    // A batch size of 0 never writes the buffer, so it's neither checked nor kept
+    if (samples_per_update > 0 &&
+        samples_per_update <= accel_manager_get_max_samples_per_update()) {
+      pbl_syscall_verify_user(buffer, samples_per_update * sizeof(AccelRawData));
+    }
+  }
+
+  return (accel_manager_set_sample_buffer(state, buffer, samples_per_update) == 0) ? 0 : -1;
+}
+
+PBL_SYSCALL(uint32_t, sys_accel_manager_get_max_samples_per_update) {
+  return accel_manager_get_max_samples_per_update();
+}
+
+PBL_SYSCALL(uint32_t, sys_accel_manager_get_num_samples, (VAL, AccelManagerState *, state),
+            (OUT, uint64_t *, timestamp_ms), (OUT, uint32_t *, generation)) {
+  if (from_user && !accel_manager_is_task_subscription(state, pebble_task_get_current())) {
+    pbl_syscall_fail();
+  }
+
+  return accel_manager_get_num_samples(state, timestamp_ms, generation);
+}
+
+PBL_SYSCALL(bool, sys_accel_manager_consume_samples, (VAL, AccelManagerState *, state),
+            (VAL, uint32_t, samples), (VAL, uint32_t, generation), (OUT, bool *, more)) {
+  if (from_user && !accel_manager_is_task_subscription(state, pebble_task_get_current())) {
+    pbl_syscall_fail();
+  }
+
+  return accel_manager_consume_samples(state, samples, generation, more);
 }
 
 #if UNITTEST
