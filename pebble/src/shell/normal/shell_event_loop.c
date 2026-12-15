@@ -3,7 +3,9 @@
 
 #include "dark_mode_updater.h"
 
+#include <pbl/kernel/time.h>
 #include <pbl/kernel/work.h>
+#include <pbl/util/time.h>
 #include <pbl/wire/wire.h>
 
 #include <pebble/apps/system/timeline/timeline.h>
@@ -89,7 +91,8 @@ static struct pbl_wire_subscriber s_notification_subscriber = {
 static void prv_alarm_went_off(void *data, void *context) {
   if (!launcher_popups_are_blocked()) {
     stationary_wake_up();
-    alarm_popup_push_window((time_t)(uintptr_t)data);
+    // Alarms hold the low 32 bits of the time
+    alarm_popup_push_window(pbl_time_from_low32((uint32_t)(uintptr_t)data, pbl_realtime()));
   }
 }
 

@@ -1,6 +1,7 @@
 /* SPDX-FileCopyrightText: 2026 Core Devices LLC */
 /* SPDX-License-Identifier: Apache-2.0 */
 
+#include <pbl/util/time.h>
 #include <pbl/wire/wire.h>
 
 #include <pebble/graphics/ui/clock.h>
@@ -14,7 +15,8 @@ static_assert(sizeof(struct pbl_wire_subscriber) <= sizeof(GraphicsClockSubscrip
 static void prv_tick_handler(void *data, void *context) {
   GraphicsClockSubscription *subscription = context;
   struct pbl_tm local_time;
-  const time_t tick_time = (time_t)(uintptr_t)data;
+  // Ticks hold the low 32 bits of the time
+  const time_t tick_time = pbl_time_from_low32((uint32_t)(uintptr_t)data, sys_get_time());
   sys_localtime_r(&tick_time, &local_time);
   graphics_clock_tick(subscription, (local_time.tm_hour * 60) + local_time.tm_min);
 }
