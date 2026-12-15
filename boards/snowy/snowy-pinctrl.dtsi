@@ -40,6 +40,42 @@
 		};
 	};
 
+	// NE1 stays with the FMC, which holds it high
+	fmc_sleep: fmc-1 {
+		pins {
+			pinmux = <STM32_PINMUX('B', 7, ANALOG)>, /* FMC_NL */
+				 <STM32_PINMUX('D', 0, ANALOG)>, /* FMC_D2 */
+				 <STM32_PINMUX('D', 1, ANALOG)>, /* FMC_D3 */
+				 <STM32_PINMUX('D', 3, ANALOG)>, /* FMC_CLK */
+				 <STM32_PINMUX('D', 4, ANALOG)>, /* FMC_NOE */
+				 <STM32_PINMUX('D', 5, ANALOG)>, /* FMC_NWE */
+				 <STM32_PINMUX('D', 6, ANALOG)>, /* FMC_NWAIT */
+				 <STM32_PINMUX('D', 8, ANALOG)>, /* FMC_D13 */
+				 <STM32_PINMUX('D', 9, ANALOG)>, /* FMC_D14 */
+				 <STM32_PINMUX('D', 10, ANALOG)>, /* FMC_D15 */
+				 <STM32_PINMUX('D', 11, ANALOG)>, /* FMC_A16 */
+				 <STM32_PINMUX('D', 12, ANALOG)>, /* FMC_A17 */
+				 <STM32_PINMUX('D', 13, ANALOG)>, /* FMC_A18 */
+				 <STM32_PINMUX('D', 14, ANALOG)>, /* FMC_D0 */
+				 <STM32_PINMUX('D', 15, ANALOG)>, /* FMC_D1 */
+				 <STM32_PINMUX('E', 2, ANALOG)>, /* FMC_A23 */
+				 <STM32_PINMUX('E', 3, ANALOG)>, /* FMC_A19 */
+				 <STM32_PINMUX('E', 4, ANALOG)>, /* FMC_A20 */
+				 <STM32_PINMUX('E', 5, ANALOG)>, /* FMC_A21 */
+				 <STM32_PINMUX('E', 6, ANALOG)>, /* FMC_A22 */
+				 <STM32_PINMUX('E', 7, ANALOG)>, /* FMC_D4 */
+				 <STM32_PINMUX('E', 8, ANALOG)>, /* FMC_D5 */
+				 <STM32_PINMUX('E', 9, ANALOG)>, /* FMC_D6 */
+				 <STM32_PINMUX('E', 10, ANALOG)>, /* FMC_D7 */
+				 <STM32_PINMUX('E', 11, ANALOG)>, /* FMC_D8 */
+				 <STM32_PINMUX('E', 12, ANALOG)>, /* FMC_D9 */
+				 <STM32_PINMUX('E', 13, ANALOG)>, /* FMC_D10 */
+				 <STM32_PINMUX('E', 14, ANALOG)>, /* FMC_D11 */
+				 <STM32_PINMUX('E', 15, ANALOG)>; /* FMC_D12 */
+			bias-disable;
+		};
+	};
+
 	i2s2_default: i2s2-0 {
 		pins {
 			pinmux = <STM32_PINMUX('B', 10, AF5)>, /* I2S2_CK */
