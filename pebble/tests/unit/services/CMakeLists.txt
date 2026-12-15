@@ -283,6 +283,12 @@ pebble_unit_test(test_speaker_service
   DEFINES CONFIG_SPEAKER=1 CONFIG_SERVICE_SPEAKER_STANDBY_MS=0 CONFIG_CHARGER_HIGH_LOAD=1
 )
 
+pebble_unit_test(test_speaker_syscalls
+  SOURCES
+    pebble/src/services/speaker/speaker_syscalls.c
+  DEFINES UNITTEST_WITH_SYSCALL_PRIVILEGES=1
+)
+
 pebble_unit_test(test_transcription
   SOURCES
     pebble/src/services/voice/transcription.c

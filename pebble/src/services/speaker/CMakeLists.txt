@@ -6,5 +6,6 @@ pbl_library_sources(
   note_sequence.c
   pcm_stream.c
   speaker_service.c
+  speaker_syscalls.c
   track_player.c
 )

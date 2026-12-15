@@ -11,8 +11,6 @@
 #include <pebble/services/speaker/track.h>
 #include <pebble/syscall/syscall.h>
 
-#define SPEAKER_MAX_STREAM_WRITE 8192
-
 PBL_SYSCALL(bool, sys_speaker_play_note_seq, (IN_ARRAY, const SpeakerNote *, notes, num_notes),
             (VAL, uint32_t, num_notes), (VAL, uint8_t, priority), (VAL, uint8_t, volume)) {
   if (from_user && num_notes > SPEAKER_MAX_NOTES) {
@@ -118,7 +116,7 @@ PBL_SYSCALL(bool, sys_speaker_stream_open, (VAL, uint8_t, priority), (VAL, uint8
 PBL_SYSCALL(uint32_t, sys_speaker_stream_write, (IN_BUF, const void *, data, num_bytes),
             (VAL, uint32_t, num_bytes)) {
   if (from_user) {
-    if (num_bytes > 8192) {
+    if (num_bytes > SPEAKER_MAX_STREAM_WRITE) {
       pbl_syscall_fail();
     }
     return speaker_service_stream_write_owned(pebble_task_get_current(), data, num_bytes);
