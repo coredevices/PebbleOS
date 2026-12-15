@@ -2,6 +2,7 @@
 /* SPDX-License-Identifier: Apache-2.0 */
 
 #include <errno.h>
+#include <inttypes.h>
 #include <string.h>
 
 #include <pbl/devicetree.h>
@@ -26,6 +27,7 @@ PBL_LOG_MODULE_DEFINE(driver_flash_s29vs, CONFIG_DRIVER_FLASH_LOG_LEVEL);
 #define CMD_CLEAR_STATUS      0x71U
 #define CMD_ERASE_SETUP       0x80U
 #define CMD_ERASE_SUSPEND     0xb0U
+#define CMD_CONFIG_ENTRY      0xd0U
 #define CMD_RESET             0xf0U
 #define ARG_SECTOR_ERASE      0x30U
 
@@ -39,6 +41,17 @@ PBL_LOG_MODULE_DEFINE(driver_flash_s29vs, CONFIG_DRIVER_FLASH_LOG_LEVEL);
 #define SR_ERASE_ERROR       PBL_BIT(5)
 #define SR_ERASE_SUSPENDED   PBL_BIT(6)
 #define SR_READY             PBL_BIT(7)
+
+// Configuration register
+#define CR_ASYNC            PBL_BIT(15)
+#define CR_WAIT_MASK        PBL_GENMASK(14, 11)
+#define CR_RDY_HIGH         PBL_BIT(10)
+#define CR_RDY_WITH_DATA    PBL_BIT(8)
+#define CR_DRIVE_HALF       PBL_BIT(7)
+#define CR_BURST_MASK       PBL_GENMASK(2, 0)
+#define CR_BURST_CONTINUOUS 0U
+
+#define BURST_MAX_HZ 108000000U
 
 #define CMD_CFI_QUERY  0x98U
 #define CFI_QUERY_ADDR 0x55U
@@ -170,9 +183,14 @@ static int prv_cfi(const struct pbl_flash_s29vs *s29vs) {
   return 0;
 }
 
-static int prv_init(const struct pbl_flash *flash) {
-  const struct pbl_flash_s29vs *s29vs = prv_s29vs(flash);
+// Back to asynchronous reads, as the part powers up
+static int prv_reset(const struct pbl_flash_s29vs *s29vs) {
   int ret;
+
+  ret = pbl_memc_set_burst(s29vs->memc, s29vs->mem, false);
+  if (ret != 0 && ret != -ENOTSUP) {
+    return ret;
+  }
 
   ret = pbl_gpio_configure(&s29vs->reset, PBL_GPIO_OUTPUT_ACTIVE);
   if (ret != 0) {
@@ -183,11 +201,90 @@ static int prv_init(const struct pbl_flash *flash) {
   pbl_gpio_set(&s29vs->reset, false);
   pbl_busy_wait_us(RESET_RECOVERY_US);
 
+  return 0;
+}
+
+// Initial access latency the part needs at @p hz, in clock cycles
+static uint32_t prv_min_wait(uint32_t hz) {
+  static const uint32_t max_hz[] = {
+    40000000U, 54000000U, 66000000U, 80000000U, 95000000U, 104000000U,
+  };
+  uint32_t i = 0U;
+
+  while (i < PBL_ARRAY_SIZE(max_hz) && hz >= max_hz[i]) {
+    i++;
+  }
+
+  return 4U + i;
+}
+
+static void prv_config_write(const struct pbl_flash_s29vs *s29vs, uint16_t cr) {
+  prv_cmd(s29vs, 0U, CMD_CONFIG_ENTRY);
+  prv_cmd(s29vs, 0U, CMD_WRITE_BUFFER_LOAD);
+  prv_arg(s29vs, 0U, 0U);
+  *prv_word(s29vs, 0U) = cr;
+  prv_cmd(s29vs, 0U, CMD_BUFFER_TO_FLASH);
+  prv_cmd(s29vs, 0U, CMD_RESET);
+}
+
+// Synchronous burst reads, at the clock and latency of the window when it has them
+static int prv_burst_init(const struct pbl_flash_s29vs *s29vs) {
+  struct pbl_memc_burst burst;
+  uint16_t cr;
+  uint8_t sr;
+  int ret;
+
+  ret = pbl_memc_get_burst(s29vs->memc, s29vs->mem, &burst);
+  if (ret == -ENOTSUP) {
+    return 0;
+  }
+  if (ret != 0) {
+    return ret;
+  }
+
+  // The wait-state field holds the latency of the bus, two cycles short of the part's own
+  if (burst.hz > BURST_MAX_HZ || burst.latency + 2U < prv_min_wait(burst.hz) ||
+      burst.latency > PBL_FIELD_GET(CR_WAIT_MASK, CR_WAIT_MASK)) {
+    PBL_LOG_ERR("Bad burst: %" PRIu32 " Hz, %u cycles", burst.hz, burst.latency);
+    return -EINVAL;
+  }
+
+  prv_cmd(s29vs, 0U, CMD_CONFIG_ENTRY);
+  cr = *prv_word(s29vs, 0U);
+  prv_cmd(s29vs, 0U, CMD_RESET);
+
+  cr &= ~(CR_ASYNC | CR_WAIT_MASK | CR_RDY_WITH_DATA | CR_DRIVE_HALF | CR_BURST_MASK);
+  cr |= PBL_FIELD_PREP(CR_WAIT_MASK, burst.latency) | CR_RDY_HIGH |
+        PBL_FIELD_PREP(CR_BURST_MASK, CR_BURST_CONTINUOUS);
+  prv_config_write(s29vs, cr);
+
+  ret = pbl_memc_set_burst(s29vs->memc, s29vs->mem, true);
+  if (ret != 0) {
+    return ret;
+  }
+
+  return prv_wait_ready(s29vs, 0U, &sr, RESET_RECOVERY_US);
+}
+
+static int prv_init(const struct pbl_flash *flash) {
+  const struct pbl_flash_s29vs *s29vs = prv_s29vs(flash);
+  int ret;
+
+  ret = prv_reset(s29vs);
+  if (ret != 0) {
+    return ret;
+  }
+
   prv_word(s29vs, 0U)[CFI_QUERY_ADDR] = CMD_CFI_QUERY;
   ret = prv_cfi(s29vs);
   prv_cmd(s29vs, 0U, CMD_RESET);
   if (ret != 0) {
     PBL_LOG_ERR("Bad CFI query: %d", ret);
+    return ret;
+  }
+
+  ret = prv_burst_init(s29vs);
+  if (ret != 0) {
     return ret;
   }
 
@@ -407,6 +504,11 @@ static int prv_erase_resume(const struct pbl_flash *flash) {
   return 0;
 }
 
+// The boot code reads the part asynchronously
+static void prv_stop(const struct pbl_flash *flash) {
+  (void)prv_reset(prv_s29vs(flash));
+}
+
 const struct pbl_flash_ops pbl_flash_s29vs_ops = {
   .init = prv_init,
   .read = prv_read,
@@ -415,6 +517,7 @@ const struct pbl_flash_ops pbl_flash_s29vs_ops = {
   .erase_status = prv_erase_status,
   .erase_suspend = prv_erase_suspend,
   .erase_resume = prv_erase_resume,
+  .stop = prv_stop,
 };
 
 #include PBL_DT_INSTANCES(spansion_s29vs128r)
