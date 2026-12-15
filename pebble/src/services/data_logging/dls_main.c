@@ -528,6 +528,11 @@ bool dls_is_session_valid(DataLoggingSession *logging_session) {
   return dls_list_is_session_valid(logging_session);
 }
 
+bool dls_is_session_of_current_process(DataLoggingSession *logging_session) {
+  const PebbleProcessMd *md = sys_process_manager_get_current_process_md();
+  return md != nullptr && uuid_equal(&logging_session->app_uuid, &md->uuid);
+}
+
 // ----------------------------------------------------------------------------------------
 // These methods provided for unit tests
 int dls_test_read(DataLoggingSession *logging_session, uint8_t *buffer, int num_bytes) {
