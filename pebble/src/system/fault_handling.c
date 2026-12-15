@@ -84,7 +84,7 @@ static void setup_log_app_crash_info(CrashInfo crash_info) {
   // time.
   s_current_app_crash_info = crash_info;
 
-  const PebbleProcessMd *md = sys_process_manager_get_current_process_md();
+  const PebbleProcessMd *md = process_manager_get_current_process_md();
   s_current_app_crash_info.app_uuid = md->uuid;
 
   const uint8_t *build_id = process_metadata_get_build_id(md);
@@ -181,10 +181,7 @@ static void prv_kill_user_process(uint32_t stashed_lr) {
   pbl_thread_suspend(nullptr);
 }
 
-PBL_SYSCALL_NORETURN(sys_app_fault, (VAL, uint32_t, stashed_lr)) {
-  // This is the privileged side of handling a failed assert/panic from unprivileged code.
-  // Always run on the current task.
-
+[[noreturn]] void trigger_process_fault(uint32_t stashed_lr) {
   CrashInfo crash_info = make_crash_info_pc(stashed_lr);
   setup_log_app_crash_info(crash_info);
   pbl_sys_work_call(prv_log_app_lr_and_pc_sys_work, &s_current_app_crash_info);
@@ -194,8 +191,12 @@ PBL_SYSCALL_NORETURN(sys_app_fault, (VAL, uint32_t, stashed_lr)) {
   } // Not Reached
 }
 
+PBL_SYSCALL_NORETURN(sys_app_fault, (VAL, uint32_t, stashed_lr)) {
+  trigger_process_fault(stashed_lr);
+}
+
 [[noreturn]] void pbl_kernel_syscall_fault(uintptr_t lr) {
-  sys_app_fault(lr);
+  trigger_process_fault(lr);
 }
 
 void pbl_fault_fatal_record(const struct pbl_fault_info *info) {
