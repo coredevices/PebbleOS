@@ -46,16 +46,6 @@ typedef struct AppInboxNode {
   } buffer;
 } AppInboxNode;
 
-typedef struct AppInboxConsumerInfo {
-  AppInboxServiceTag tag;
-  AppInboxMessageHandler message_handler;
-  AppInboxDroppedHandler dropped_handler;
-  uint32_t num_failed;
-  uint32_t num_success;
-  uint8_t *it;
-  uint8_t *end;
-} AppInboxConsumerInfo;
-
 static_assert(sizeof(AppInboxServiceTag) <= sizeof(void *),
               "AppInboxServiceTag should fit inside a void *");
 
@@ -79,11 +69,8 @@ extern void test_alt_message_handler(const uint8_t *data, size_t length,
 extern void test_alt_dropped_handler(uint32_t num_dropped_messages);
 #endif
 
-////////////////////////////////////////////////////////////////////////////////////////////////////
-// Syscalls
-
-static AppInboxServiceTag prv_tag_for_event_handlers(const AppInboxMessageHandler message_handler,
-                                                     const AppInboxDroppedHandler dropped_handler) {
+AppInboxServiceTag app_inbox_service_tag_for_handlers(AppInboxMessageHandler message_handler,
+                                                      AppInboxDroppedHandler dropped_handler) {
   static const struct {
     AppInboxMessageHandler message_handler;
     AppInboxDroppedHandler dropped_handler;
@@ -111,10 +98,14 @@ static AppInboxServiceTag prv_tag_for_event_handlers(const AppInboxMessageHandle
       return tag;
     }
   }
+  PBL_LOG_ERR("AppInbox event handlers not allowed <0x%" PRIx32 ", 0x%" PRIx32 ">",
+              // Ugh.. no more format signature slots free for %p %p...
+              (uint32_t)(uintptr_t)message_handler, (uint32_t)(uintptr_t)dropped_handler);
   return AppInboxServiceTagInvalid;
 }
 
-static bool prv_is_inbox_owned_by_current_task(uint8_t *storage, AppInboxServiceTag tag);
+////////////////////////////////////////////////////////////////////////////////////////////////////
+// Syscalls
 
 PBL_SYSCALL(bool, sys_app_inbox_service_register, (OUT_BUF, uint8_t *, storage, storage_size),
             (VAL, size_t, storage_size), (VAL, AppInboxMessageHandler, message_handler),
@@ -123,11 +114,8 @@ PBL_SYSCALL(bool, sys_app_inbox_service_register, (OUT_BUF, uint8_t *, storage, 
     pbl_syscall_fail();
   }
   const AppInboxServiceTag service_tag =
-      prv_tag_for_event_handlers(message_handler, dropped_handler);
+      app_inbox_service_tag_for_handlers(message_handler, dropped_handler);
   if (AppInboxServiceTagInvalid == service_tag) {
-    PBL_LOG_ERR("AppInbox event handlers not allowed <0x%" PRIx32 ", 0x%" PRIx32 ">",
-                // Ugh.. no more format signature slots free for %p %p...
-                (uint32_t)(uintptr_t)message_handler, (uint32_t)(uintptr_t)dropped_handler);
     pbl_syscall_fail();
   }
 
@@ -137,13 +125,11 @@ PBL_SYSCALL(bool, sys_app_inbox_service_register, (OUT_BUF, uint8_t *, storage, 
 
 PBL_SYSCALL(uint32_t, sys_app_inbox_service_unregister, (VAL, uint8_t *, storage)) {
   // No check is needed on the value of `storage `, we're not going to dereference it.
-  if (from_user && !prv_is_inbox_owned_by_current_task(storage, AppInboxServiceTagInvalid)) {
+  if (from_user && !app_inbox_service_is_storage_owned_by(storage, pebble_task_get_current())) {
     return 0;
   }
   return app_inbox_service_unregister_by_storage(storage);
 }
-
-static bool prv_get_consumer_info(AppInboxServiceTag tag, AppInboxConsumerInfo *info_in_out);
 
 PBL_SYSCALL(bool, sys_app_inbox_service_get_consumer_info, (VAL, AppInboxServiceTag, tag),
             (VAL, AppInboxConsumerInfo *, info_out)) {
@@ -151,23 +137,21 @@ PBL_SYSCALL(bool, sys_app_inbox_service_get_consumer_info, (VAL, AppInboxService
     if (info_out) {
       pbl_syscall_verify_user(info_out, sizeof(*info_out));
     }
-    if (!prv_is_inbox_owned_by_current_task(nullptr, tag)) {
+    if (!app_inbox_service_is_tag_owned_by(tag, pebble_task_get_current())) {
       return false;
     }
   }
-  return prv_get_consumer_info(tag, info_out);
+  return app_inbox_service_get_consumer_info(tag, info_out);
 }
-
-static void prv_consume(AppInboxConsumerInfo *consumer_info);
 
 PBL_SYSCALL(void, sys_app_inbox_service_consume,
             (OUT_BUF, AppInboxConsumerInfo *, consumer_info, sizeof(*consumer_info))) {
   if (from_user) {
-    if (!prv_is_inbox_owned_by_current_task(nullptr, consumer_info->tag)) {
+    if (!app_inbox_service_is_tag_owned_by(consumer_info->tag, pebble_task_get_current())) {
       pbl_syscall_fail();
     }
   }
-  prv_consume(consumer_info);
+  app_inbox_service_consume(consumer_info);
 }
 
 ////////////////////////////////////////////////////////////////////////////////////////////////////
@@ -200,10 +184,18 @@ static AppInboxNode *prv_find_inbox_by_tag(AppInboxServiceTag tag) {
                                    (void *)(uintptr_t)tag);
 }
 
-static bool prv_is_inbox_owned_by_current_task(uint8_t *storage, AppInboxServiceTag tag) {
+bool app_inbox_service_is_storage_owned_by(uint8_t *storage, PebbleTask task) {
   prv_lock();
-  AppInboxNode *inbox = storage ? prv_find_inbox_by_storage(storage) : prv_find_inbox_by_tag(tag);
-  const bool owned = inbox && (inbox->event_handler_task == pebble_task_get_current());
+  AppInboxNode *inbox = prv_find_inbox_by_storage(storage);
+  const bool owned = inbox && (inbox->event_handler_task == task);
+  prv_unlock();
+  return owned;
+}
+
+bool app_inbox_service_is_tag_owned_by(AppInboxServiceTag tag, PebbleTask task) {
+  prv_lock();
+  AppInboxNode *inbox = prv_find_inbox_by_tag(tag);
+  const bool owned = inbox && (inbox->event_handler_task == task);
   prv_unlock();
   return owned;
 }
@@ -221,7 +213,7 @@ static AppInboxNode *prv_find_inbox_by_tag_and_log_if_not_found(AppInboxServiceT
 //! Note that it's in theory possible for a misbehaving app to pass in a consumed_up_to_ptr that is
 //! mid-way in a message. If it does so, it won't crash the kernel, but it will result in delivery
 //! of broken messages to the app, but it won't be our fault...
-static void prv_consume(AppInboxConsumerInfo *consumer_info) {
+void app_inbox_service_consume(AppInboxConsumerInfo *consumer_info) {
   prv_lock();
   {
     AppInboxNode *inbox = prv_find_inbox_by_tag_and_log_if_not_found(consumer_info->tag);
@@ -252,7 +244,7 @@ unlock:
   prv_unlock();
 }
 
-static bool prv_get_consumer_info(AppInboxServiceTag tag, AppInboxConsumerInfo *info_out) {
+bool app_inbox_service_get_consumer_info(AppInboxServiceTag tag, AppInboxConsumerInfo *info_out) {
   if (!info_out) {
     return false;
   }
