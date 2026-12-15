@@ -3,8 +3,8 @@
 BlobDB is the key-value store the phone uses to push data to the watch
 (notifications, timeline pins, app metadata, weather, settings, …). Two
 Pebble Protocol endpoints speak it: `0xb1db` for phone-initiated writes
-(`pebble/src/services/blob_db/endpoint.c`) and `0xb2db` for watch-initiated
-sync (`pebble/src/services/blob_db/endpoint2.c`). Command opcodes and
+(`pebble/apps/common/services/blob_db/endpoint.c`) and `0xb2db` for watch-initiated
+sync (`pebble/apps/common/services/blob_db/endpoint2.c`). Command opcodes and
 response codes are in `pebble/include/pebble/services/blob_db/endpoint_private.h`,
 database ids in `pebble/include/pebble/services/blob_db/api.h`. All multi-byte
 fields are little-endian.
@@ -96,7 +96,7 @@ capability gets both lengths and has to accept both.
 | `0x06` | iOSNotifPref |        |               |
 
 New databases register a `BlobDBId` and an entry in `s_blob_dbs` in
-`pebble/src/services/blob_db/api.c`.
+`pebble/apps/common/services/blob_db/api.c`.
 
 ## App permissions
 

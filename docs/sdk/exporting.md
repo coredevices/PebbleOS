@@ -1,11 +1,11 @@
 # Exporting a function
 
 Exporting a function makes it callable from third-party apps. The function
-lives in `pebble/src/applib/`, and three things must change together; the firmware
+lives in `pebble/apps/common/applib/`, and three things must change together; the firmware
 build alone does not surface it to apps:
 
 1. **Implement the applib wrapper and syscall** — add the function to the
-   appropriate `pebble/src/applib/.../<area>.c/.h`, declare the `sys_*` syscall in
+   appropriate `pebble/apps/common/applib/.../<area>.c/.h`, declare the `sys_*` syscall in
    `pebble/include/pebble/syscalls.h`, and define it with `PBL_SYSCALL` (see
    [](#defining-the-syscall)) next to the implementation it wraps.
 2. **Register the symbol** in

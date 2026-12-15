@@ -15,7 +15,7 @@ After that `pbl` is on the `PATH` whenever the virtual environment is
 active. Run it from anywhere inside the checkout:
 
 ```shell
-pbl configure --board asterix
+pbl configure --board asterix pebble/apps/normal
 pbl build
 pbl run
 ```
@@ -56,8 +56,8 @@ name:
 Separate build directories let several boards be built side by side:
 
 ```shell
-pbl -b build-qemu configure --board qemu_pebble/m33
-pbl -b build-asterix configure --board asterix
+pbl -b build-qemu configure --board qemu_pebble/m33 pebble/apps/normal
+pbl -b build-asterix configure --board asterix pebble/apps/normal
 pbl -b build-asterix run
 ```
 
@@ -68,7 +68,7 @@ pbl -b build-asterix run
 - The **workspace** is wherever `pbl.yml` is, found by walking up from the
   current directory. That file also names the build and test directories.
 - The **build** is read back from its own byproducts: `.config` for every
-  `CONFIG_` symbol, `CMakeCache.txt` for the board, the variant and the
+  `CONFIG_` symbol, `CMakeCache.txt` for the board, the application and the
   project name the artifacts are named after. Configuring is therefore the
   only way to tell `pbl` about a build, and reconfiguring is enough to
   change its mind.

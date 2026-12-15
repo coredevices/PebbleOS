@@ -173,7 +173,7 @@ or a real one; {doc}`../boards/index` lists them. Configure a build
 directory for one and build it:
 
 ```shell
-pbl configure --board qemu_pebble/m33
+pbl configure --board qemu_pebble/m33 pebble/apps/normal
 pbl build
 ```
 

@@ -1,12 +1,12 @@
 # `pbl configure`
 
-Configure a build directory for a board. `pbl configure` runs CMake into
-the build directory (`build/` by default) and remembers the board, the
-variant and every Kconfig choice, so later commands need none of them
+Configure a build directory for an application on a board. `pbl configure`
+runs CMake into the build directory (`build/` by default) and remembers the board, the
+application and every Kconfig choice, so later commands need none of them
 again.
 
 ```shell
-pbl configure --board qemu_pebble/m33
+pbl configure --board qemu_pebble/m33 pebble/apps/normal
 ```
 
 The board names, and the revisions of each, are listed in
@@ -51,23 +51,19 @@ pbl configure --board sf32lb57_dpi_hdk --addon <addon> samples/demos/logo
 
 ## Applications
 
-Without more arguments, the build is for the watch firmware, the
-application in `pebble/`. To build another application, such as a sample,
-give its directory (see
-{doc}`../development/build_system/applications`):
+The application is always given, as its directory (see
+{doc}`../development/build_system/applications`). The watch firmware is
+`pebble/apps/normal`; a sample is built the same way:
 
 ```shell
 pbl configure --board qemu_pebble/m33 samples/hello_world
 ```
 
-## Variants
-
-`--variant` picks the image to build: `normal`, the main firmware, `prf`,
-the recovery firmware, or `mfg`, the manufacturing firmware. Each applies
-`pebble/prj_<variant>.conf` on top of the board defconfig.
+The recovery and manufacturing firmwares are applications of their own:
 
 ```shell
-pbl configure --board obelix@pvt --variant prf
+pbl configure --board obelix@pvt pebble/apps/prf
+pbl configure --board obelix@pvt pebble/apps/mfg
 ```
 
 ## Kconfig options
@@ -76,7 +72,7 @@ Anything `pbl configure` does not recognize is passed straight to CMake,
 so Kconfig symbols are set with `-D`:
 
 ```shell
-pbl configure --board asterix -DCONFIG_RELEASE=y
+pbl configure --board asterix -DCONFIG_RELEASE=y pebble/apps/normal
 ```
 
 A few that select the kind of image:

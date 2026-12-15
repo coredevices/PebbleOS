@@ -3,8 +3,8 @@
 PebbleOS is a general purpose RTOS for embedded devices. It is the kernel,
 the drivers, the subsystems and the libraries; what runs on top of it is an
 application, built against PebbleOS from its own directory into a single
-image for one board. The Pebble watch firmware under `pebble/` is one such
-application, and so are the {doc}`samples <../samples/index>`. This page gives
+image for one board. The Pebble watch firmware under `pebble/apps/` is three
+such applications, and so are the {doc}`samples <../samples/index>`. This page gives
 the overall picture; each layer has its own section with the details.
 
 ## Layers
@@ -96,6 +96,6 @@ see {ref}`application-images`.
 
 ## The Pebble firmware
 
-The watch firmware under `pebble/` is the largest application. It adds the
+The watch firmware under `pebble/` is the largest. Its applications add the
 watch's services, the application framework and SDK, and the apps on top of
 PebbleOS; see {doc}`../pebble/index`.

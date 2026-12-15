@@ -11,7 +11,7 @@ on macOS, with the same steps in other words: see
 Build the firmware for the emulator and start it:
 
 ```shell
-pbl configure --board qemu_pebble/m33
+pbl configure --board qemu_pebble/m33 pebble/apps/normal
 pbl build
 pbl run
 ```
@@ -95,7 +95,7 @@ and its arguments, and the line about to run, e.g. on
 
 ```
 Breakpoint 1, main_queue_call (fn=fn@entry=0x12098215 <prv_evented_timer_event_callback>, data=data@entry=0x3)
-    at ./pebble/src/core/main_queue.c:123
+    at ./pebble/apps/common/core/main_queue.c:123
 123	  const uintptr_t saved_lr = (uintptr_t)PBL_RETURN_ADDRESS(0);
 ```
 
@@ -106,9 +106,9 @@ frames:
 
 ```
 (gdb) bt 4
-#0  main_queue_call (fn=fn@entry=0x12098215 <prv_evented_timer_event_callback>, data=data@entry=0x3) at ./pebble/src/core/main_queue.c:123
-#1  0x12154dce in main_work_call (callback=<optimized out>, data=<optimized out>) at ./pebble/src/core/event_loop.c:94
-#2  0x120982b0 in prv_work (work=work@entry=0x2002bc60) at ./pebble/src/services/evented_timer/service.c:180
+#0  main_queue_call (fn=fn@entry=0x12098215 <prv_evented_timer_event_callback>, data=data@entry=0x3) at ./pebble/apps/common/core/main_queue.c:123
+#1  0x12154dce in main_work_call (callback=<optimized out>, data=<optimized out>) at ./pebble/apps/common/core/event_loop.c:94
+#2  0x120982b0 in prv_work (work=work@entry=0x2002bc60) at ./pebble/apps/common/services/evented_timer/service.c:180
 #3  0x1206cb86 in pbl_workq_thread (arg=<optimized out>) at ./kernel/work.c:121
 (More stack frames follow...)
 ```
@@ -203,7 +203,7 @@ only that many breakpoints can be set at a time.
 Build the native board and run it under the debugger:
 
 ```shell
-pbl configure --board native
+pbl configure --board native pebble/apps/normal
 pbl build
 pbl debug
 ```

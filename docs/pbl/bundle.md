@@ -8,7 +8,8 @@ pbl bundle
 ```
 
 The bundle is written to the build directory as
-`<variant>_<board>_<version>.pbz`, with a `_slot<n>` suffix when the board
+`<type>_<board>_<version>.pbz`, the type being `normal`, or `recovery`
+for the recovery firmware, with a `_slot<n>` suffix when the board
 has more than one firmware slot.
 
 ## Sideloading with the Pebble app
