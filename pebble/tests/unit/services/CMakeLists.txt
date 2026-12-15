@@ -708,6 +708,7 @@ pebble_unit_test(test_battery_state_store_settings
 pebble_unit_test(test_tz_storage_flash
   SOURCES
     pebble/src/services/clock/tz_storage_flash.c
+    tests/unit/support/fakes/fake_rtc.c
     tests/unit/support/fakes/fake_spi_flash.c
 )
 

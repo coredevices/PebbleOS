@@ -49,6 +49,15 @@ config SERVICE_CLOCK_TZ_STORAGE_RETAINED_OFFSET
       Offset in bytes of the 5 words holding the timezone in the retained
       memory.
 
+config SERVICE_CLOCK_TZ_STORAGE_RETAINED_DST_HI_OFFSET
+    int "Timezone DST high words offset"
+    depends on SERVICE_CLOCK_TZ_STORAGE_RETAINED
+    default 84
+    help
+      Offset in bytes of the 2 words holding the high 32 bits of the
+      timezone's DST start and end times in the retained memory. Earlier
+      firmware left them at 0.
+
 module = SERVICE_CLOCK
 module-str = Clock
 source "subsys/logging/Kconfig.template.log_level"

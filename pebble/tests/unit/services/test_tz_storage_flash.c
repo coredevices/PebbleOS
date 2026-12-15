@@ -6,6 +6,7 @@
 #include <pbl/board/partitions.h>
 #include <pbl/drivers/flash.h>
 
+#include <fake_rtc.h>
 #include <fake_spi_flash.h>
 #include <pbl_test.h>
 #include <services/clock/tz_storage.h>
@@ -21,6 +22,7 @@ static const TimezoneInfo s_tz = {
 
 PBL_TEST_SETUP(tz_storage_flash) {
   fake_spi_flash_init(0, 0x2000000);
+  fake_rtc_init(0, 1700000000);
 }
 
 PBL_TEST_TEARDOWN(tz_storage_flash) {
@@ -59,6 +61,28 @@ PBL_TEST(tz_storage_flash, save_load) {
   tz_storage_load(&tz);
   pbl_test_assert_eq(tz.tm_gmtoff, -7200);
   pbl_test_assert_eq(tz.timezone_id, 12);
+}
+
+PBL_TEST(tz_storage_flash, dst_past_2106) {
+  // Mar and Oct 2107, stored as their low 32 bits
+  TimezoneInfo later = s_tz;
+  later.dst_start = 4330717200;
+  later.dst_end = 4348861200;
+  tz_storage_save(&later);
+
+  fake_rtc_init(0, 4340000000);
+  TimezoneInfo tz = {0};
+  tz_storage_load(&tz);
+  pbl_test_assert_eq(tz.dst_start, later.dst_start);
+  pbl_test_assert_eq(tz.dst_end, later.dst_end);
+
+  // No DST stays 0
+  later.dst_start = 0;
+  later.dst_end = 0;
+  tz_storage_save(&later);
+  tz_storage_load(&tz);
+  pbl_test_assert_eq(tz.dst_start, 0);
+  pbl_test_assert_eq(tz.dst_end, 0);
 }
 
 PBL_TEST(tz_storage_flash, clear) {
