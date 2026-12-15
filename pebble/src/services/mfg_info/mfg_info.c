@@ -6,8 +6,8 @@
 #include <pbl/drivers/flash.h>
 #include <pbl/drivers/haptics.h>
 
-#include <pebble/mfg/mfg_info.h>
-#include <pebble/mfg/mfg_serials.h>
+#include <pebble/services/mfg_info.h>
+#include <pebble/services/mfg_serials.h>
 
 void mfg_info_get_serialnumber(char *serial_number, size_t serial_number_size) {
   strncpy(serial_number, mfg_get_serial_number(), serial_number_size);

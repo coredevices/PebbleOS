@@ -100,9 +100,9 @@ components:
     supplier: Moddable Tech, Inc.
     description: Moddable SDK (XS JavaScript engine) with PebbleOS changes
     version: 10.5.0
-    commit: ddd9be0957e07397062b8c7e528a8338c63185a7
+    commit: a75d1c47243f5922987a293e27e112de52e2f8b0
     license: LGPL-3.0-or-later AND Apache-2.0
-    purl: pkg:github/coredevices/moddable@ddd9be0957e07397062b8c7e528a8338c63185a7
+    purl: pkg:github/coredevices/moddable@a75d1c47243f5922987a293e27e112de52e2f8b0
     url: https://github.com/coredevices/moddable
 
   - name: nanopb

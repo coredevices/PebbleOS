@@ -10,11 +10,11 @@
 #include <pbl/util/byteorder.h>
 
 #include <pbl_test.h>
-#include <pebble/mfg/mfg_info.h>
-#include <pebble/mfg/mfg_serials.h>
 #include <pebble/process_management/pebble_process_info.h>
 #include <pebble/process_management/pebble_process_md.h>
 #include <pebble/resource/resource.h>
+#include <pebble/services/mfg_info.h>
+#include <pebble/services/mfg_serials.h>
 #include <pebble/system/firmware_metadata.h>
 
 void system_version_protocol_msg_callback(struct pbl_pp_session *session, const uint8_t *data,

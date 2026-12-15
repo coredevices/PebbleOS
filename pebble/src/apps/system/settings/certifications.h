@@ -3,7 +3,7 @@
 
 #pragma once
 
-#include <pebble/mfg/mfg_info.h>
+#include <pebble/services/mfg_info.h>
 
 //! Which regulatory marks and/or IDs a given product should display.
 typedef struct RegulatoryFlags {

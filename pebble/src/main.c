@@ -27,7 +27,6 @@
 #include <pebble/core/system_applib_state.h>
 #include <pebble/core/task_init.h>
 #include <pebble/debug/debug.h>
-#include <pebble/mfg/mfg_info.h>
 #include <pebble/process_management/app_throttle.h>
 #include <pebble/process_management/process_regions.h>
 #include <pebble/resource/resource.h>
@@ -35,6 +34,7 @@
 #include <pebble/services/boot_splash.h>
 #include <pebble/services/clock.h>
 #include <pebble/services/compositor/compositor.h>
+#include <pebble/services/mfg_info.h>
 #include <pebble/services/prf_update.h>
 #include <pebble/services/services.h>
 #include <pebble/system/firmware_storage.h>

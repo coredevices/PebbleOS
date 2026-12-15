@@ -15,10 +15,10 @@
 
 #include <host/ble_gap.h>
 #include <host/ble_hs.h>
-#include <pebble/mfg/mfg_info.h>
-#include <pebble/mfg/mfg_serials.h>
 #include <pebble/services/bluetooth/advertising.h>
 #include <pebble/services/bluetooth/local_id.h>
+#include <pebble/services/mfg_info.h>
+#include <pebble/services/mfg_serials.h>
 #include <pebble/system/version.h>
 
 PBL_LOG_MODULE_DECLARE(service_bluetooth, CONFIG_SERVICE_BLUETOOTH_LOG_LEVEL);

@@ -805,3 +805,10 @@ pebble_unit_test(test_process_commands
     CONFIG_SHELL_PRINTF_BUFF_SIZE=128
     CONFIG_SHELL_RX_BUFF_SIZE=16
 )
+
+pebble_unit_test(test_mfg_serials
+  SOURCES
+    pebble/src/services/mfg_info/mfg_serials.c
+  DEFINES CONFIG_FLASH_OTP=1
+  PLATFORMS emery
+)
