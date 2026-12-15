@@ -341,18 +341,20 @@ static uint16_t s_timeline_peek_before_time_m =
 static uint8_t s_timeline_peek_unsupported_face_mode = TimelinePeekUnsupportedFaceMode_None;
 #endif
 
-#define PREF_KEY_COREDUMP_ON_REQUEST       "coredumpOnRequest"
-#define PREF_KEY_ACCEL_SHAKE_LOG_INFO      "accelShakeLogInfo"
-#define PREF_KEY_VIBE_LOG_INFO             "vibeLogInfo"
-#define PREF_KEY_SETTINGS_DBS_COMPACTED_V1 "settingsDbsCompactedV1"
-#define PREF_KEY_ALS_THRESHOLD_MIGRATED_V1 "alsThresholdMigratedV1"
-#define PREF_KEY_ALS_THRESHOLD_MIGRATED_V2 "alsThresholdMigratedV2"
+#define PREF_KEY_COREDUMP_ON_REQUEST         "coredumpOnRequest"
+#define PREF_KEY_ACCEL_SHAKE_LOG_INFO        "accelShakeLogInfo"
+#define PREF_KEY_VIBE_LOG_INFO               "vibeLogInfo"
+#define PREF_KEY_SETTINGS_DBS_COMPACTED_V1   "settingsDbsCompactedV1"
+#define PREF_KEY_ALS_THRESHOLD_MIGRATED_V1   "alsThresholdMigratedV1"
+#define PREF_KEY_ALS_THRESHOLD_MIGRATED_V2   "alsThresholdMigratedV2"
+#define PREF_KEY_SAVER_INTENSITY_MIGRATED_V1 "lightSaverIntensityMigratedV1"
 static bool s_coredump_on_request_enabled = false;
 static bool s_accel_shake_log_info_enabled = false;
 static bool s_vibe_log_info_enabled = false;
 static bool s_settings_dbs_compacted_v1 = false;
 static bool s_als_threshold_migrated_v1 = false;
 static bool s_als_threshold_migrated_v2 = false;
+static bool s_saver_intensity_migrated_v1 = false;
 #ifdef CONFIG_APP_SCALING
 static uint8_t s_legacy_app_render_mode = 1; // Default to scaled mode
 #endif
@@ -959,6 +961,11 @@ static bool prv_set_s_als_threshold_migrated_v2(bool *done) {
   return true;
 }
 
+static bool prv_set_s_saver_intensity_migrated_v1(bool *done) {
+  s_saver_intensity_migrated_v1 = *done;
+  return true;
+}
+
 #ifdef CONFIG_APP_SCALING
 static bool prv_set_s_legacy_app_render_mode(uint8_t *mode) {
   if (*mode >= LegacyAppRenderModeCount) {
@@ -1196,6 +1203,8 @@ static void prv_migrate_activity_spo2_prefs(struct pbl_settings_file *file) {
 static void prv_pref_set(const char *key, const void *value, size_t val_len);
 
 void shell_prefs_init(void) {
+  // Loaded from /shellpref below; reset so a re-init reflects flash, not RAM.
+  s_saver_intensity_migrated_v1 = false;
 #ifdef CONFIG_SOC_QEMU_PEBBLE
   s_backlight_intensity = BACKLIGHT_INTENSITY_MAX; // Blinding
 #else
@@ -1254,6 +1263,26 @@ void shell_prefs_init(void) {
   if (s_backlight_preset >= BacklightPresetCount) {
     s_backlight_preset = BacklightPreset_Advanced;
   }
+
+#if CONFIG_BACKLIGHT_BATTERY_SAVER_INTENSITY != BACKLIGHT_INTENSITY_MEDIUM
+  // One-time: Battery Saver used to store BACKLIGHT_INTENSITY_MEDIUM on every
+  // board. Move watches still exactly on the old Saver settings to the board's
+  // Saver cap, so they keep reporting Battery Saver instead of Advanced.
+  if (!s_saver_intensity_migrated_v1) {
+    if (s_backlight_preset == BacklightPreset_BatterySaver &&
+        s_backlight_intensity == BACKLIGHT_INTENSITY_MEDIUM) {
+      s_backlight_intensity = CONFIG_BACKLIGHT_BATTERY_SAVER_INTENSITY;
+      if (backlight_get_preset() == BacklightPreset_BatterySaver) {
+        prv_pref_store(PREF_KEY_BACKLIGHT_INTENSITY, &s_backlight_intensity,
+                       sizeof(s_backlight_intensity));
+      } else {
+        s_backlight_intensity = BACKLIGHT_INTENSITY_MEDIUM;
+      }
+    }
+    const bool migrated = true;
+    prv_pref_set(PREF_KEY_SAVER_INTENSITY_MIGRATED_V1, &migrated, sizeof(migrated));
+  }
+#endif
 
 #if defined(CONFIG_ALS_W1160)
   // One-time: the W1160 scale rework left old-scale ambient thresholds far below
