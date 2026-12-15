@@ -14,6 +14,10 @@ args:
     default: 0
   - prop: charge-term-current-microamp
     default: 0
+  - prop: precharge-current-microamp
+    default: 0
+  - prop: precharge-upper-limit-microvolt
+    default: 0
   - prop: constant-charge-voltage-max-microvolt
     default: 0
   # The curve of the first temperature of ocv-capacity-celsius
