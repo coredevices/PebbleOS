@@ -76,6 +76,31 @@
 		interrupt-parent = <&nvic>;
 		ranges;
 
+		// The unique ID and the factory calibration of the analog blocks, in system memory
+		romem: efuse@1fff7800 {
+			compatible = "st,stm32f4-otp";
+			reg = <0x1fff7800 0x400>;
+			#address-cells = <1>;
+			#size-cells = <1>;
+
+			unique_id: unique-id@210 {
+				reg = <0x210 0xc>;
+			};
+
+			// VREFINT, and the temperature sensor at 30 and 110 degrees, read at 3.3 V
+			vrefint: calib@22a {
+				reg = <0x22a 0x2>;
+			};
+
+			ts_cal1: calib@22c {
+				reg = <0x22c 0x2>;
+			};
+
+			ts_cal2: calib@22e {
+				reg = <0x22e 0x2>;
+			};
+		};
+
 		timer5: timer@40000c00 {
 			compatible = "st,stm32-timer";
 			reg = <0x40000c00 0x400>;
