@@ -46,6 +46,7 @@
 #include <pebble/services/vibes/vibe_score.h>
 #endif
 
+#include <errno.h>
 #include <stdio.h>
 
 // An SDK older than SDK_VERSION, or a toolchain from PATH, can bring a libc with a 32-bit time_t
@@ -359,10 +360,30 @@ static TimezoneInfo prv_get_timezone_info_from_data(TimezoneCBData *tz_data, tim
 #endif
 }
 
+// Whether the RTC can hold t, so that the watch never runs on a time it can't keep.
+static bool prv_is_time_settable(time_t t) {
+  time_t min;
+  time_t max;
+
+  rtc_sync_get_range(&min, &max);
+  if (t >= min && t <= max) {
+    return true;
+  }
+
+  struct pbl_tm tm;
+  pbl_gmtime_r(&t, &tm);
+  PBL_LOG_WRN("Year %d out of the RTC's range, time not set", tm.tm_year + PBL_TM_YEAR_ORIGIN);
+  return false;
+}
+
 // This routine is solely responsible for setting the time and/or timezone for
 // the system RTC. After the time is changed, it generates an event for
 // consumers interested in time changes
-PBL_T_STATIC void prv_update_time_info_and_generate_event(time_t *t, TimezoneInfo *tz_info) {
+PBL_T_STATIC int prv_update_time_info_and_generate_event(time_t *t, TimezoneInfo *tz_info) {
+  if (t && !prv_is_time_settable(*t)) {
+    return -ERANGE;
+  }
+
   int orig_gmt_offset = pbl_tz_gmtoff();
   time_t orig_utc_time = pbl_realtime();
   TimezoneInfo tz_adjust_info = {};
@@ -406,9 +427,16 @@ PBL_T_STATIC void prv_update_time_info_and_generate_event(time_t *t, TimezoneInf
 
   prv_put_time_change(prv_saturate_delta(new_utc_time - orig_utc_time),
                       new_gmt_offset - orig_gmt_offset, false);
+
+  return 0;
 }
 
 static void prv_handle_set_utc_and_timezone_msg(TimezoneCBData *tz_data, time_t utc_time) {
+  // Refused before anything changes; the phone gets no reply to a set either way.
+  if (!clock_time_source_is_manual() && !prv_is_time_settable(utc_time)) {
+    return;
+  }
+
   TimezoneInfo tz_info = prv_get_timezone_info_from_data(tz_data, utc_time);
   shell_prefs_set_automatic_timezone_id(tz_info.timezone_id);
   if (clock_time_source_is_manual()) {
@@ -1190,8 +1218,6 @@ void clock_hour_and_minute_add(int *hour, int *minute, int delta_minutes) {
 }
 
 #ifdef CONFIG_SHELL
-#include <errno.h>
-
 #include <pbl/shell/shell.h>
 
 static int prv_cmd_set(const struct pbl_shell *sh, size_t argc, char **argv) {
@@ -1202,7 +1228,11 @@ static int prv_cmd_set(const struct pbl_shell *sh, size_t argc, char **argv) {
   }
 
   time_t t = val;
-  prv_update_time_info_and_generate_event(&t, nullptr);
+  const int ret = prv_update_time_info_and_generate_event(&t, nullptr);
+  if (ret != 0) {
+    pbl_shell_error(sh, "the RTC can't hold that time");
+    return ret;
+  }
 
   char time_buffer[TIME_STRING_BUFFER_SIZE];
   pbl_shell_print(sh, "Time is now <%s>", time_t_to_string(time_buffer, pbl_realtime()));

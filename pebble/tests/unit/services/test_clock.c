@@ -1,6 +1,7 @@
 /* SPDX-FileCopyrightText: 2024 Google LLC */
 /* SPDX-License-Identifier: Apache-2.0 */
 
+#include <errno.h>
 #include <stdio.h>
 #include <string.h>
 
@@ -53,7 +54,16 @@ static int s_send_count;
 
 // Setup
 /////////////////////////
+// The RTC holds times before this one, 0 for any.
+static time_t s_rtc_limit;
+
+void rtc_sync_get_range(time_t *min, time_t *max) {
+  *min = 0;
+  *max = (s_rtc_limit != 0) ? s_rtc_limit - 1 : INT64_MAX;
+}
+
 PBL_TEST_SETUP(clock) {
+  s_rtc_limit = 0;
   s_timezone_source_manual = false;
   s_time_source_manual = false;
   s_automatic_timezone_id = -1;
@@ -67,7 +77,7 @@ PBL_TEST_SETUP(clock) {
   resource_init();
 }
 
-extern void prv_update_time_info_and_generate_event(time_t *t, TimezoneInfo *tz_info);
+extern int prv_update_time_info_and_generate_event(time_t *t, TimezoneInfo *tz_info);
 extern void prv_watch_dst(struct pbl_work *work);
 extern const struct pbl_pp_endpoint pbl_pp_endpoint_0x000b;
 
@@ -2314,4 +2324,32 @@ PBL_TEST(clock, endpoint_get_time_64_bit) {
   }
   pbl_test_assert(t64 == (uint64_t)t2200);
   s_phone_has_time64 = false;
+}
+
+PBL_TEST(clock, time_the_rtc_refuses_is_not_set) {
+  fake_rtc_init(0, 1700000000);
+  tz_storage_clear();
+  clock_init();
+  prv_reset_time_changes();
+  // From 2100, as the calendar RTCs
+  s_rtc_limit = 4102444800LL;
+
+  time_t t = 4102444800LL;
+  pbl_test_assert_eq(prv_update_time_info_and_generate_event(&t, nullptr), -ERANGE);
+  pbl_test_assert(pbl_realtime() == 1700000000);
+  pbl_test_assert_eq(s_num_time_changes, 0);
+
+  // Neither from the phone, with the timezone and its automatic id untouched
+  prv_send_set_timezone(0x05, 7258118400ULL, 8, 60, "Europe/Berlin");
+  pbl_test_assert(pbl_realtime() == 1700000000);
+  pbl_test_assert(!clock_is_timezone_set());
+  pbl_test_assert_eq(s_automatic_timezone_id, -1);
+  prv_send_set_timezone(0x03, 4102444800u, 4, 60, "Europe/Berlin");
+  pbl_test_assert(pbl_realtime() == 1700000000);
+  pbl_test_assert_eq(s_automatic_timezone_id, -1);
+  pbl_test_assert_eq(s_num_time_changes, 0);
+
+  t = 4102444799LL;
+  pbl_test_assert_eq(prv_update_time_info_and_generate_event(&t, nullptr), 0);
+  pbl_test_assert(pbl_realtime() == 4102444799LL);
 }

@@ -51,6 +51,10 @@ void rtc_sync_save(void) {
   }
 }
 
+void rtc_sync_get_range(time_t *min, time_t *max) {
+  pbl_rtc_get_range(RTC, min, max);
+}
+
 static void prv_save_cb(struct pbl_work *work) {
   rtc_sync_save();
 }
