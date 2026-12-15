@@ -1,6 +1,8 @@
 /* SPDX-FileCopyrightText: 2024 Google LLC */
 /* SPDX-License-Identifier: Apache-2.0 */
 
+#include <errno.h>
+
 #include <pbl/kernel/assert.h>
 #include <pbl/kernel/fatal.h>
 #include <pbl/kernel/syscall.h>
@@ -26,18 +28,18 @@
 ////////////////////
 // Helpers
 
-static const char *prv_get_font_for_size(bool from_user, PreferredContentSize content_size,
-                                         TextStyleFont font) {
+int system_theme_lookup_font_key(PreferredContentSize content_size, TextStyleFont font,
+                                 const char **key) {
   if (content_size >= NumPreferredContentSizes) {
     PBL_LOG_ERR("Requested a content size that is out of bounds (%d)", content_size);
-    goto fail;
-  } else if (font >= TextStyleFontCount) {
-    PBL_LOG_ERR("Requested a style font that is out of bounds (%d)", font);
-    goto fail;
+    return -EINVAL;
   }
-  return system_theme_get_style_for_size(content_size)->fonts[font];
-fail:
-  from_user ? pbl_syscall_fail() : pbl_panic();
+  if (font >= TextStyleFontCount) {
+    PBL_LOG_ERR("Requested a style font that is out of bounds (%d)", font);
+    return -EINVAL;
+  }
+  *key = system_theme_get_style_for_size(content_size)->fonts[font];
+  return 0;
 }
 
 ////////////////////
@@ -51,7 +53,11 @@ fail:
 // are not allowed to read kernel RAM, so they will fault if they attempt to
 // dereference a pointer into kernel RAM.
 PBL_SYSCALL(const char *, system_theme_get_font_key, (VAL, TextStyleFont, font)) {
-  return prv_get_font_for_size(from_user, system_theme_get_content_size(), font);
+  const char *key;
+  if (system_theme_lookup_font_key(system_theme_get_content_size(), font, &key) < 0) {
+    from_user ? pbl_syscall_fail() : pbl_panic();
+  }
+  return key;
 }
 
 // *** WARNING WARNING WARNING ***
@@ -61,7 +67,11 @@ PBL_SYSCALL(const char *, system_theme_get_font_key_for_size,
             (VAL, PreferredContentSize, content_size), (VAL, TextStyleFont, font)) {
   const PreferredContentSize size_on_runtime_platform =
       system_theme_convert_host_content_size_to_runtime_platform(content_size);
-  return prv_get_font_for_size(from_user, size_on_runtime_platform, font);
+  const char *key;
+  if (system_theme_lookup_font_key(size_on_runtime_platform, font, &key) < 0) {
+    from_user ? pbl_syscall_fail() : pbl_panic();
+  }
+  return key;
 }
 
 GFont system_theme_get_font(TextStyleFont font) {
@@ -77,8 +87,7 @@ GFont system_theme_get_font_for_default_size(TextStyleFont font) {
       system_theme_get_font_key_for_size(PreferredContentSizeDefault, font));
 }
 
-//! Returns true if the current (system) app context should render in dark mode.
-static bool prv_is_system_app(void) {
+bool system_theme_process_is_system(void) {
   const PebbleTask task = pebble_task_get_current();
   if (task != PebbleTask_App && task != PebbleTask_Worker) {
     // Kernel / other tasks are always treated as system
@@ -90,7 +99,7 @@ static bool prv_is_system_app(void) {
 }
 
 PBL_SYSCALL(bool, system_theme_is_system_ui) {
-  return prv_is_system_app();
+  return system_theme_process_is_system();
 }
 
 //! Effective dark mode, kept up to date by the dark mode updater
@@ -102,12 +111,16 @@ void system_theme_set_dark_mode(bool dark_mode) {
   s_dark_mode = dark_mode;
 }
 
+bool system_theme_get_dark_mode(void) {
+  return s_dark_mode;
+}
+
 PBL_SYSCALL(bool, system_theme_is_dark_mode) {
-  return s_dark_mode && prv_is_system_app();
+  return system_theme_get_dark_mode() && system_theme_process_is_system();
 }
 
 PBL_SYSCALL(bool, sys_dark_mode_is_active) {
-  return s_dark_mode;
+  return system_theme_get_dark_mode();
 }
 
 GColor system_theme_get_bg_color(void) {
@@ -119,7 +132,7 @@ GColor system_theme_get_fg_color(void) {
 }
 
 PBL_SYSCALL(GColor, system_theme_get_highlight_color) {
-  if (!prv_is_system_app()) {
+  if (!system_theme_process_is_system()) {
     return GColorBlack;
   }
   return shell_prefs_get_theme_highlight_color();
