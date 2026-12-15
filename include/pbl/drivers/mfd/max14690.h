@@ -17,6 +17,26 @@
  * @{
  */
 
+/** @brief Input of the monitor multiplexer, given on the MON pin. */
+enum pbl_mfd_max14690_mon {
+  /** None, MON pulled down. */
+  PBL_MFD_MAX14690_MON_OFF,
+  /** The battery. */
+  PBL_MFD_MAX14690_MON_BAT,
+  /** The system rail. */
+  PBL_MFD_MAX14690_MON_SYS,
+  /** Buck 1. */
+  PBL_MFD_MAX14690_MON_BUCK1,
+  /** Buck 2. */
+  PBL_MFD_MAX14690_MON_BUCK2,
+  /** LDO1. */
+  PBL_MFD_MAX14690_MON_LDO1,
+  /** LDO2. */
+  PBL_MFD_MAX14690_MON_LDO2,
+  /** LDO3. */
+  PBL_MFD_MAX14690_MON_LDO3,
+};
+
 /** @brief MAX14690 core. */
 struct pbl_mfd_max14690 {
   /** Device, child of the I2C bus. */
@@ -79,5 +99,18 @@ int pbl_mfd_max14690_read(const struct pbl_mfd_max14690 *pmic, uint8_t reg, uint
  */
 int pbl_mfd_max14690_update(const struct pbl_mfd_max14690 *pmic, uint8_t reg, uint8_t mask,
                             uint8_t val);
+
+/**
+ * @brief Select what the monitor multiplexer gives on the MON pin.
+ *
+ * @param pmic Core.
+ * @param input Input.
+ * @param divider What the input is divided by, 1 to 4.
+ * @retval 0 Success.
+ * @retval -EINVAL Invalid divider.
+ * @return Another negative errno on a bus error.
+ */
+int pbl_mfd_max14690_mon_select(const struct pbl_mfd_max14690 *pmic,
+                                enum pbl_mfd_max14690_mon input, uint8_t divider);
 
 /** @} */
