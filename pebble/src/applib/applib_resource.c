@@ -6,7 +6,7 @@
 #include <pebble/process_state/app_state/app_state.h>
 #include <pebble/resource/resource_storage_builtin.h>
 #include <pebble/resource/resource_storage_flash.h>
-#include <pebble/syscall/syscall.h>
+#include <pebble/syscalls.h>
 
 ResHandle applib_resource_get_handle(uint32_t resource_id) {
   if (sys_resource_is_valid(sys_get_current_resource_num(), resource_id)) {

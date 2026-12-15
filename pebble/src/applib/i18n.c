@@ -5,7 +5,7 @@
 
 #include <pebble/applib/i18n.h>
 #include <pebble/process_state/app_state/app_state.h>
-#include <pebble/syscall/syscall.h>
+#include <pebble/syscalls.h>
 
 const char *app_get_system_locale(void) {
   LocaleInfo *info = app_state_get_locale_info();

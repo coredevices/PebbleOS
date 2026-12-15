@@ -52,5 +52,9 @@ bool app_timer_reschedule(AppTimer *timer_handle, uint32_t new_timeout_ms);
 //! Elapsed timers do not need to be cancelled.
 void app_timer_cancel(AppTimer *timer_handle);
 
+//! Waits for a certain amount of milliseconds
+//! @param millis The number of milliseconds to wait for
+void sys_psleep(int millis);
+
 //!   @} // group Timer
 //! @} // group Foundation

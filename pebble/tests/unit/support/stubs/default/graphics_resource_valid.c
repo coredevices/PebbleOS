@@ -4,7 +4,7 @@
 #include <pbl/kernel/compiler.h>
 
 #include <pebble/graphics/resource.h>
-#include <pebble/syscall/syscall.h>
+#include <pebble/syscalls.h>
 #include <resource/resource_ids.auto.h>
 
 // As the application's, through what tests override

@@ -217,28 +217,6 @@ void voice_handle_nlp_result(VoiceEndpointResult result, AudioEndpointSessionId 
 void voice_handle_service_retry(AudioEndpointSessionId session_id, VoiceEndpointService service);
 
 /**
- * @brief Syscall wrapper of voice_start_dictation().
- *
- * @param session_type Type of session; out of range values are rejected.
- * @return Session id, or @ref VOICE_SESSION_ID_INVALID.
- */
-VoiceSessionId sys_voice_start_dictation(VoiceEndpointSessionType session_type);
-
-/**
- * @brief Syscall wrapper of voice_stop_dictation().
- *
- * @param session_id Session returned by voice_start_dictation().
- */
-void sys_voice_stop_dictation(VoiceSessionId session_id);
-
-/**
- * @brief Syscall wrapper of voice_cancel_dictation().
- *
- * @param session_id Session returned by voice_start_dictation().
- */
-void sys_voice_cancel_dictation(VoiceSessionId session_id);
-
-/**
  * @brief Cancel the session started by an app that is exiting, and drop the result kept for it.
  *
  * @param task Exiting task; only @c PebbleTask_App sessions are cancelled, the result is dropped
@@ -264,22 +242,5 @@ size_t voice_get_transcription(PebbleTask task, char *buffer, size_t buffer_size
  * @return The timestamp, or 0 when there is none for @p task.
  */
 uint32_t voice_get_timestamp(PebbleTask task);
-
-/**
- * @brief Read the transcription of the last session, if the calling task started it.
- *
- * @param buffer Buffer for the text, truncated to fit and terminated, or nullptr.
- * @param buffer_size Size of @p buffer, or 0.
- * @return Length of the text copied, or the full length when @p buffer is nullptr; 0 when
- *         there is none for the calling task.
- */
-size_t sys_voice_get_transcription(char *buffer, size_t buffer_size);
-
-/**
- * @brief Read the timestamp of the last session's result, for NLP sessions.
- *
- * @return The timestamp, or 0 when there is none for the calling task.
- */
-uint32_t sys_voice_get_timestamp(void);
 
 /** @} */

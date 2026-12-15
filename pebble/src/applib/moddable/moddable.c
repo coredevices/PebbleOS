@@ -12,7 +12,7 @@
 #include <pebble/applib/moddable/moddable.h>
 #include <pebble/applib/moddable/moddable_private.h>
 #include <pebble/services/evented_timer.h>
-#include <pebble/syscall/syscall.h>
+#include <pebble/syscalls.h>
 #include <pebble/ui/dialogs/expandable_dialog.h>
 
 #ifdef CONFIG_MODDABLE_XS

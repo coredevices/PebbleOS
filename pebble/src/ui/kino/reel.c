@@ -10,7 +10,7 @@
 #include <pebble/applib/graphics/gbitmap_png.h>
 #include <pebble/graphics/draw/gdraw_command_private.h>
 #include <pebble/resource/resource.h>
-#include <pebble/syscall/syscall.h>
+#include <pebble/syscalls.h>
 #include <pebble/ui/kino/reel.h>
 #include <pebble/ui/kino/reel_pdci.h>
 #include <resource/resource_ids.auto.h>

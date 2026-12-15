@@ -22,7 +22,7 @@
 #include <pebble/graphics/ui/window.h>
 #include <pebble/process_state/app_state/app_state.h>
 #include <pebble/resource/resource_storage_flash.h>
-#include <pebble/syscall/syscall.h>
+#include <pebble/syscalls.h>
 #include <pebble/ui/ui.h>
 #include <resource/resource_ids.auto.h>
 

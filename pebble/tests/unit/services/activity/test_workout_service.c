@@ -14,6 +14,7 @@
 #include <pebble/services/hrm/hrm_activity_scene.h>
 #include <pebble/services/hrm/hrm_manager.h>
 #include <pebble/services/time.h>
+#include <pebble/syscalls.h>
 
 // ---------------------------------------------------------------------------------------
 #include <fake_mutex.h>

@@ -59,7 +59,7 @@
 #include <pebble/shell/normal/watchface.h>
 #include <pebble/shell/system_app_state_machine.h>
 #include <pebble/shell/system_shell.h>
-#include <pebble/syscall/syscall.h>
+#include <pebble/syscalls.h>
 #include <pebble/system/panic.h>
 #include <pebble/system/reboot_reason.h>
 

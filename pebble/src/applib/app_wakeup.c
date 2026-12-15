@@ -9,7 +9,7 @@
 #include <pebble/applib/status.h>
 #include <pebble/process_state/app_state/app_state.h>
 #include <pebble/services/wakeup.h>
-#include <pebble/syscall/syscall.h>
+#include <pebble/syscalls.h>
 
 static void do_handle(void *data, void *context) {
   WakeupHandler wakeup_handler = app_state_get_wakeup_handler();

@@ -13,6 +13,7 @@
 #include <pebble/core/pebble_tasks.h>
 #include <pebble/services/activity/health_events.h>
 #include <pebble/services/activity/health_permission.h>
+#include <pebble/syscalls.h>
 
 PBL_LOG_MODULE_DECLARE(service_activity, CONFIG_SERVICE_ACTIVITY_LOG_LEVEL);
 

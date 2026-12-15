@@ -14,7 +14,7 @@
 #include <pebble/applib/app_message/app_message_internal.h>
 #include <pebble/process_management/app_install_manager.h>
 #include <pebble/services/app_session.h>
-#include <pebble/syscall/syscall.h>
+#include <pebble/syscalls.h>
 
 DEFINE_FFF_GLOBALS;
 

@@ -9,6 +9,7 @@
 #include <pebble/applib/accel_service_private.h>
 #include <pebble/core/pebble_tasks.h>
 #include <pebble/services/accel_manager.h>
+#include <pebble/syscalls.h>
 
 // Fakes
 #include <fake_pbl_malloc.h>

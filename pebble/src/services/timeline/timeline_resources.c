@@ -10,7 +10,7 @@
 #include <pebble/graphics/draw/gdraw_command_private.h>
 #include <pebble/process_management/app_install_manager.h>
 #include <pebble/services/timeline/timeline_resources.h>
-#include <pebble/syscall/syscall.h>
+#include <pebble/syscalls.h>
 #include <pebble/ui/kino/reel.h>
 #include <resource/resource_ids.auto.h>
 

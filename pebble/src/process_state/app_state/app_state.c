@@ -26,7 +26,7 @@
 #include <pebble/process_state/app_state/app_state.h>
 #include <pebble/services/animation_service.h>
 #include <pebble/services/touch/touch.h>
-#include <pebble/syscall/syscall.h>
+#include <pebble/syscalls.h>
 #include <pebble/ui/app_window_stack.h>
 #include <tinymt32.h>
 

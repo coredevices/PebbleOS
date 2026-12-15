@@ -18,7 +18,7 @@
 #include <pebble/graphics/draw/gbitmap_pbi.h>
 #include <pebble/process_management/process_manager.h>
 #include <pebble/process_state/app_state/app_state.h>
-#include <pebble/syscall/syscall.h>
+#include <pebble/syscalls.h>
 
 static GBitmap *prv_allocate_gbitmap(void) {
   if (process_manager_compiled_with_legacy2_sdk()) {

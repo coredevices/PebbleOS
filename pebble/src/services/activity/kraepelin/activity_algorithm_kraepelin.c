@@ -32,6 +32,7 @@
 #include <pebble/services/light.h>
 #include <pebble/services/light_level.h>
 #include <pebble/services/time.h>
+#include <pebble/syscalls.h>
 
 PBL_LOG_MODULE_DECLARE(service_activity, CONFIG_SERVICE_ACTIVITY_LOG_LEVEL);
 

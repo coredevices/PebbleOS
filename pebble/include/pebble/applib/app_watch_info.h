@@ -112,7 +112,8 @@ WatchInfoModel watch_info_get_model(void);
 //! @return {@link WatchInfoVersion} representing the version of the firmware running on the watch.
 WatchInfoVersion watch_info_get_firmware_version(void);
 
-//! @internal Get the watch color from mfg info
+//! Provides the color of the watch.
+//! @return {@link WatchInfoColor} representing the color of the watch.
 WatchInfoColor sys_watch_info_get_color(void);
 
 //!   @} // end addtogroup WatchInfo

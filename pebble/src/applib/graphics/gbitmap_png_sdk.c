@@ -5,7 +5,7 @@
 
 #include <applib/applib_malloc.auto.h>
 #include <pebble/applib/graphics/gbitmap_png.h>
-#include <pebble/syscall/syscall.h>
+#include <pebble/syscalls.h>
 
 GBitmap *gbitmap_create_from_png_data(const uint8_t *png_data, size_t png_data_size) {
   GBitmap *bitmap = applib_type_malloc(GBitmap);

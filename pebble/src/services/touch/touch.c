@@ -17,7 +17,7 @@
 #include <pebble/graphics/ui/touch_event.h>
 #include <pebble/services/touch/touch.h>
 #include <pebble/services/touch/touch_session.h>
-#include <pebble/syscall/syscall.h>
+#include <pebble/syscalls.h>
 
 PBL_LOG_MODULE_DEFINE(service_touch, CONFIG_SERVICE_TOUCH_LOG_LEVEL);
 

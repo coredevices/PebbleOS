@@ -12,7 +12,7 @@
 #include <pebble/process_management/app_manager.h>
 #include <pebble/process_management/process_manager.h>
 #include <pebble/process_management/worker_manager.h>
-#include <pebble/syscall/syscall.h>
+#include <pebble/syscalls.h>
 #include <pebble/ui/modals/modal_manager.h>
 
 DEFINE_FFF_GLOBALS;

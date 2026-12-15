@@ -10,7 +10,7 @@
 #include <pebble/applib/graphics/gdraw_command.h>
 #include <pebble/applib/graphics/gdraw_command_sequence.h>
 #include <pebble/graphics/draw/gdraw_command_private.h>
-#include <pebble/syscall/syscall.h>
+#include <pebble/syscalls.h>
 
 static bool prv_load(uint32_t resource_id, size_t offset, void *data, size_t size,
                      size_t data_size) {

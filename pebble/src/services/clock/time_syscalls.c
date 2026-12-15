@@ -8,7 +8,7 @@
 #include <pbl/kernel/timezone.h>
 
 #include <pebble/process_management/process_manager.h>
-#include <pebble/syscall/syscall.h>
+#include <pebble/syscalls.h>
 
 PBL_SYSCALL(time_t, sys_get_time) {
   return pbl_realtime();

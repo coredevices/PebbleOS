@@ -11,7 +11,7 @@
 #include <pebble/process_state/app_state/app_state.h>
 #include <pebble/process_state/worker_state/worker_state.h>
 #include <pebble/services/debounced_connection_service.h>
-#include <pebble/syscall/syscall.h>
+#include <pebble/syscalls.h>
 
 static ConnectionServiceState *prv_get_state(void) {
   PebbleTask task = pebble_task_get_current();

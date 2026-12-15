@@ -5,7 +5,7 @@
 
 #include <pebble/applib/pbl_std/pbl_std.h>
 #include <pebble/services/clock.h>
-#include <pebble/syscall/syscall.h>
+#include <pebble/syscalls.h>
 
 pbl_time32_t time_start_of_today_time32(void) {
   return pbl_time_to_time32(sys_time_start_of_today());

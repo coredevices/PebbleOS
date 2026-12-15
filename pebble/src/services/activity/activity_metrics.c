@@ -24,7 +24,7 @@
 #include <pebble/services/activity/health_permission.h>
 #include <pebble/services/protobuf_log/protobuf_log.h>
 #include <pebble/services/time.h>
-#include <pebble/syscall/syscall.h>
+#include <pebble/syscalls.h>
 
 PBL_LOG_MODULE_DECLARE(service_activity, CONFIG_SERVICE_ACTIVITY_LOG_LEVEL);
 

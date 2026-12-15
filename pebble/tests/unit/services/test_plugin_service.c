@@ -14,6 +14,7 @@
 #include <pebble/process_management/process_manager.h>
 #include <pebble/process_management/worker_manager.h>
 #include <pebble/services/plugin_service.h>
+#include <pebble/syscalls.h>
 #include <stubs_kernel_syscall.h>
 
 // Events a process may leave untaken, as in the service

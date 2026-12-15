@@ -3,7 +3,7 @@
 
 #include <pebble/graphics/resource.h>
 #include <pebble/resource/resource.h>
-#include <pebble/syscall/syscall.h>
+#include <pebble/syscalls.h>
 #include <resource/resource_ids.auto.h>
 
 uint32_t graphics_resource_get_app_store(void) {

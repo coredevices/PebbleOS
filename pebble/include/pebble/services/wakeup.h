@@ -66,13 +66,6 @@ PBL_WIRE_CHANNEL_DECLARE(wakeup_chan);
 /**
  * @brief Get the last wakeup that fired for the running app.
  *
- * @param[out] info Wakeup, zeroed unless the caller is the app it fired for.
- */
-void sys_wakeup_get_fired(WakeupInfo *info);
-
-/**
- * @brief Get the last wakeup that fired for the running app.
- *
  * @param task Task asking.
  * @param[out] info Wakeup, zeroed unless @p task is the app it fired for.
  */

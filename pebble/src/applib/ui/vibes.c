@@ -7,7 +7,7 @@
 
 #include <pebble/applib/ui/vibes.h>
 #include <pebble/applib/ui/vibes_private.h>
-#include <pebble/syscall/syscall.h>
+#include <pebble/syscalls.h>
 
 #define PATTERN_FROM_DURATIONS(pat, array)                        \
   (pat) = (VibePattern) {                                         \

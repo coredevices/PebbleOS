@@ -13,7 +13,7 @@
 #include <pebble/core/pebble_tasks.h>
 #include <pebble/core/task_domains.h>
 #include <pebble/services/tick_timer.h>
-#include <pebble/syscall/syscall.h>
+#include <pebble/syscalls.h>
 
 PBL_LOG_MODULE_DEFINE(service_tick_timer, CONFIG_SERVICE_TICK_TIMER_LOG_LEVEL);
 

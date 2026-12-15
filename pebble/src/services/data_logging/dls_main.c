@@ -26,7 +26,7 @@
 #include <pebble/services/data_logging/dls_list.h>
 #include <pebble/services/data_logging/dls_storage.h>
 #include <pebble/services/time.h>
-#include <pebble/syscall/syscall.h>
+#include <pebble/syscalls.h>
 
 PBL_LOG_MODULE_DEFINE(service_data_logging, CONFIG_SERVICE_DATA_LOGGING_LOG_LEVEL);
 

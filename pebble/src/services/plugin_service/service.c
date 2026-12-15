@@ -14,7 +14,7 @@
 #include <pebble/process_management/process_manager.h>
 #include <pebble/process_management/worker_manager.h>
 #include <pebble/services/plugin_service.h>
-#include <pebble/syscall/syscall.h>
+#include <pebble/syscalls.h>
 
 PBL_LOG_MODULE_DEFINE(service_plugin_service, CONFIG_SERVICE_PLUGIN_SERVICE_LOG_LEVEL);
 

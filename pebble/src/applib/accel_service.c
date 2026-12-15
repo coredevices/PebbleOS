@@ -14,7 +14,7 @@
 #include <pebble/process_state/app_state/app_state.h>
 #include <pebble/process_state/worker_state/worker_state.h>
 #include <pebble/services/accel_manager.h>
-#include <pebble/syscall/syscall.h>
+#include <pebble/syscalls.h>
 
 static bool prv_is_session_task(void) {
   PebbleTask task = pebble_task_get_current();

@@ -17,6 +17,7 @@
 #include <pebble/core/task_domains.h>
 #include <pebble/services/battery/battery_state.h>
 #include <pebble/services/ecompass.h>
+#include <pebble/syscalls.h>
 
 #define MAG_LOW_MHZ   5000
 #define MAG_CALIB_MHZ 20000

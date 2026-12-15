@@ -30,7 +30,7 @@
 
 #include <pebble/services/imu/units.h>
 #include <pebble/services/vibe_pattern.h>
-#include <pebble/syscall/syscall.h>
+#include <pebble/syscalls.h>
 
 PBL_LOG_MODULE_DEFINE(service_accel_manager, CONFIG_SERVICE_ACCEL_MANAGER_LOG_LEVEL);
 

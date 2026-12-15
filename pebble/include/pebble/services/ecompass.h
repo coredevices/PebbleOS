@@ -155,20 +155,10 @@ void ecompass_set_rotated(bool rotated);
 bool ecompass_task_subscribed(PebbleTask task);
 
 /**
- * @brief Check whether the current task is subscribed to the compass.
- *
- * @return true if subscribed.
- */
-bool sys_ecompass_service_subscribed(void);
-
-/**
  * @brief Get the last published heading.
  *
  * @param[out] data Heading and calibration status.
  */
 void ecompass_get_last_heading(CompassHeadingData *data);
-
-/** @brief Syscall for ecompass_get_last_heading(). */
-void sys_ecompass_get_last_heading(CompassHeadingData *data);
 
 /** @} */

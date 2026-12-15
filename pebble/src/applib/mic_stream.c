@@ -6,7 +6,7 @@
 #include <pebble/core/pebble_tasks.h>
 #include <pebble/process_state/app_state/app_state.h>
 #include <pebble/services/mic_stream.h>
-#include <pebble/syscall/syscall.h>
+#include <pebble/syscalls.h>
 
 _Static_assert((int)MicStreamStartErrUnavailable == (int)MicStreamServiceStartErrUnavailable,
                "MicStreamStartResult must match the kernel");

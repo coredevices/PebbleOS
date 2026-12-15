@@ -8,7 +8,7 @@
 #include <pebble/process_management/app_install_types.h>
 #include <pebble/shell/prefs.h>
 #include <pebble/shell/system_theme.h>
-#include <pebble/syscall/syscall.h>
+#include <pebble/syscalls.h>
 
 // As the application's, through what tests override
 PBL_WEAK bool system_theme_uses_preferred_content_size(void) {

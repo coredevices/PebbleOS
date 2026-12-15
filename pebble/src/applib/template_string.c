@@ -20,7 +20,7 @@
 #include <pbl/util/units.h>
 
 #include <pebble/applib/template_string.h>
-#include <pebble/syscall/syscall.h>
+#include <pebble/syscalls.h>
 
 #define MAX_FILTER_NAME_LENGTH 16
 

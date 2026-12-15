@@ -5,7 +5,7 @@
 
 #include <applib/applib_malloc.auto.h>
 #include <pebble/graphics/draw/gdraw_command_private.h>
-#include <pebble/syscall/syscall.h>
+#include <pebble/syscalls.h>
 #include <pebble/ui/kino/reel/scale_segmented.h>
 #include <pebble/ui/kino/reel/transform.h>
 #include <pebble/ui/kino/reel/unfold.h>

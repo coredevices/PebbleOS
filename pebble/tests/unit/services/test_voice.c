@@ -16,6 +16,7 @@
 #include <pebble/services/voice/voice.h>
 #include <pebble/services/voice/voice_speex.h>
 #include <pebble/services/voice_endpoint.h>
+#include <pebble/syscalls.h>
 
 // Fakes
 ////////////////////////////////////////////////////////////////

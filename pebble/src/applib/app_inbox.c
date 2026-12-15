@@ -6,7 +6,7 @@
 #include <applib/applib_malloc.auto.h>
 #include <pebble/applib/app_inbox.h>
 #include <pebble/services/app_inbox_service.h>
-#include <pebble/syscall/syscall.h>
+#include <pebble/syscalls.h>
 
 AppInbox *app_inbox_create_and_register(size_t buffer_size, uint32_t min_num_messages,
                                         AppInboxMessageHandler message_handler,

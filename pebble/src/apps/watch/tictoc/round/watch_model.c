@@ -12,7 +12,7 @@
 #include <pebble/applib/app_watch_info.h>
 #include <pebble/applib/pbl_std/pbl_std.h>
 #include <pebble/applib/tick_timer_service.h>
-#include <pebble/syscall/syscall.h>
+#include <pebble/syscalls.h>
 #include <resource/resource_ids.auto.h>
 
 // TODO: Add seconds as an option

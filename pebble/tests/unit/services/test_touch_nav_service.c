@@ -10,7 +10,7 @@
 #include <pebble/graphics/ui/window.h>
 #include <pebble/process_management/process_manager.h>
 #include <pebble/services/touch/touch_nav_service.h>
-#include <pebble/syscall/syscall.h>
+#include <pebble/syscalls.h>
 
 void sys_touch_set_action_bar(const GRect *frame, uint8_t icon_mask);
 

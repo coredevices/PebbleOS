@@ -26,7 +26,7 @@
 #include <pebble/services/stationary.h>
 #include <pebble/services/time.h>
 #include <pebble/services/wakeup.h>
-#include <pebble/syscall/syscall.h>
+#include <pebble/syscalls.h>
 
 PBL_LOG_MODULE_DEFINE(service_wakeup, CONFIG_SERVICE_WAKEUP_LOG_LEVEL);
 

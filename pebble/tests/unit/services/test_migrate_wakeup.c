@@ -8,7 +8,7 @@
 #include <pbl_test.h>
 #include <pebble/process_management/app_install_manager.h>
 #include <pebble/services/wakeup.h>
-#include <pebble/syscall/syscall.h>
+#include <pebble/syscalls.h>
 
 // Fakes
 //////////////////////////////////////////////////////////

@@ -8,7 +8,7 @@
 #include <applib/applib_malloc.auto.h>
 #include <pebble/applib/graphics/bitmap.h>
 #include <pebble/applib/graphics/gtypes.h>
-#include <pebble/syscall/syscall.h>
+#include <pebble/syscalls.h>
 #include <pebble/ui/kino/reel_gbitmap_private.h>
 
 static void prv_destructor(KinoReel *reel) {

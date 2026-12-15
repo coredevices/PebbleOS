@@ -4,6 +4,8 @@
 #include <pbl/kernel/syscall.h>
 #include <pbl/profiler/profiler.h>
 
+#include <pebble/syscalls.h>
+
 PBL_SYSCALL(void, sys_profiler_init) {
 #ifdef CONFIG_PROFILER
   pbl_profiler_reset();

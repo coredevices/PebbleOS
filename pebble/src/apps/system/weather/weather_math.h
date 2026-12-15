@@ -8,7 +8,7 @@
 #include <pbl/kernel/types.h>
 #include <pbl/util/bitops.h>
 
-#include <pebble/syscall/syscall.h>
+#include <pebble/syscalls.h>
 
 // Format-safe framebuffer row pixel access, shared by every raw-blit routine in
 // the app. Colour boards address a row one byte per pixel; the BW boards pack

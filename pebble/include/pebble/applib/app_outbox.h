@@ -36,9 +36,3 @@ void app_outbox_send(const uint8_t *data, size_t length, AppOutboxSentHandler se
 //! @internal
 //! Runs the sent handler of a message whose result the kernel posted to the app.
 void app_outbox__sent(void *token);
-
-//! @internal
-//! Takes the result of a message from the kernel.
-//! @return false if @p token is not a pending result
-bool sys_app_outbox_take_sent(void *token, AppOutboxSentHandler *sent_handler, void **cb_ctx,
-                              AppOutboxStatus *status);

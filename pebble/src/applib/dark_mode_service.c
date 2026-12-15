@@ -5,7 +5,7 @@
 #include <pebble/applib/dark_mode_service_private.h>
 #include <pebble/process_state/app_state/app_state.h>
 #include <pebble/shell/system_theme.h>
-#include <pebble/syscall/syscall.h>
+#include <pebble/syscalls.h>
 
 static void prv_handle_dark_mode_change(void *data, void *context) {
   DarkModeServiceState *state = app_state_get_dark_mode_service_state();

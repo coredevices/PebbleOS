@@ -12,7 +12,7 @@
 #include <pebble/process_management/pebble_process_info.h>
 #include <pebble/process_management/process_manager.h>
 #include <pebble/services/blob_db/app_db.h>
-#include <pebble/syscall/syscall.h>
+#include <pebble/syscalls.h>
 
 // Fakes
 #include <fake_pebble_tasks.h>

@@ -19,6 +19,7 @@
 #include <pebble/services/runlevel.h>
 #include <pebble/services/stationary.h>
 #include <pebble/shell/prefs.h>
+#include <pebble/syscalls.h>
 #include <pebble/ui/modals/modal_manager.h>
 #include <resource/resource_ids.auto.h>
 

@@ -17,7 +17,7 @@
 #include <pebble/services/blob_db/api.h>
 #include <pebble/services/blob_db/app_glance_db.h>
 #include <pebble/services/time.h>
-#include <pebble/syscall/syscall.h>
+#include <pebble/syscalls.h>
 
 //! Return true to continue iteration and false to stop it.
 typedef bool (*SliceForEachCb)(AppGlanceSliceInternal *slice, void *context);

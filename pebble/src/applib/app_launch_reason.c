@@ -3,7 +3,7 @@
 
 #include <pebble/applib/app_launch_reason.h>
 #include <pebble/process_state/app_state/app_state.h>
-#include <pebble/syscall/syscall.h>
+#include <pebble/syscalls.h>
 
 AppLaunchReason app_launch_reason(void) {
   return sys_process_get_launch_reason();

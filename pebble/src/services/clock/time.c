@@ -11,6 +11,7 @@
 #include <pbl/util/units.h>
 
 #include <pebble/services/time.h>
+#include <pebble/syscalls.h>
 
 PBL_SYSCALL(time_t, sys_time_utc_to_local, (VAL, time_t, t)) {
   return pbl_tz_utc_to_local(t);

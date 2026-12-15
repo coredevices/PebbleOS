@@ -34,7 +34,7 @@ PebbleTask pebble_task_for_wire_domain(const struct pbl_wire_domain *domain) {
 void pbl_free(void *p) {
 }
 
-// Declared in syscall/syscall.h; in the test build PBL_SYSCALL is a plain function.
+// Declared in pebble/syscalls.h; in the test build PBL_SYSCALL is a plain function.
 void sys_touch_set_raw_subscribed(bool subscribed);
 
 // sys_touch_set_raw_subscribed marks the calling task; make it settable.

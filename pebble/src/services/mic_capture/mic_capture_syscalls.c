@@ -5,7 +5,7 @@
 
 #include <pebble/core/pebble_tasks.h>
 #include <pebble/services/mic_capture.h>
-#include <pebble/syscall/syscall.h>
+#include <pebble/syscalls.h>
 
 PBL_SYSCALL(int32_t, sys_mic_capture_start) {
 #ifdef CONFIG_SERVICE_MIC_CAPTURE

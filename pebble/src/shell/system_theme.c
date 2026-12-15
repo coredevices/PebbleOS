@@ -21,7 +21,7 @@
 #include <pebble/shell/prefs.h>
 #include <pebble/shell/system_theme.h>
 #include <pebble/shell/system_theme_style.h>
-#include <pebble/syscall/syscall.h>
+#include <pebble/syscalls.h>
 #include <pebble/ui/system_icons.h>
 #include <resource/resource_ids.auto.h>
 

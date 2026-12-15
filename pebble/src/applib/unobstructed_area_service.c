@@ -11,6 +11,7 @@
 #include <pebble/applib/unobstructed_area_service.h>
 #include <pebble/applib/unobstructed_area_service_private.h>
 #include <pebble/process_state/app_state/app_state.h>
+#include <pebble/syscalls.h>
 
 //! Events kept for the subscribers to read, enough for an obstruction animation
 #define EVENT_HISTORY 16

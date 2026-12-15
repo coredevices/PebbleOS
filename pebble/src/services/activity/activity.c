@@ -37,7 +37,7 @@
 #include <pebble/services/protobuf_log/protobuf_log_hr.h>
 #include <pebble/services/time.h>
 #include <pebble/services/vibe_pattern.h>
-#include <pebble/syscall/syscall.h>
+#include <pebble/syscalls.h>
 
 PBL_LOG_MODULE_DEFINE(service_activity, CONFIG_SERVICE_ACTIVITY_LOG_LEVEL);
 

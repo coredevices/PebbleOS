@@ -10,7 +10,7 @@
 #include <pebble/graphics/animation/gdraw_command_sequence.h>
 #include <pebble/graphics/draw/gdraw_command_frame.h>
 #include <pebble/graphics/draw/gdraw_command_private.h>
-#include <pebble/syscall/syscall.h>
+#include <pebble/syscalls.h>
 #include <resource/resource_ids.auto.h>
 
 typedef struct {

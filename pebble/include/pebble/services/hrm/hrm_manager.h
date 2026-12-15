@@ -167,16 +167,6 @@ typedef struct PBL_PACKED PebbleHRMEvent { // 5 bytes
 PBL_WIRE_CHANNEL_DECLARE(hrm_chan);
 
 /**
- * @brief Read an event of a subscription of the calling task.
- *
- * @param id Identifier the subscriber was notified with.
- * @param[out] event Event.
- * @return false if the event is for another task, was overwritten by newer ones, or the caller
- * has no health permission.
- */
-bool sys_hrm_manager_get_event(void *id, PebbleHRMEvent *event);
-
-/**
  * @brief Minimum warning before a subscription expires, in seconds.
  *
  * A @c HRMEvent_SubscriptionExpiring event is sent this long, or one update interval if longer,
@@ -200,85 +190,6 @@ void hrm_manager_handle_prefs_changed(void);
  * @return true if such a subscriber exists.
  */
 bool hrm_manager_has_continuous_green_subscriber(void);
-
-/**
- * @brief Subscribe an app or worker to sensor updates.
- *
- * SysWorkq clients subscribe with hrm_manager_subscribe_with_callback() instead. An existing
- * subscription of the calling app or worker is replaced, keeping its session reference. Events are
- * notified to @ref hrm_chan for the caller's task. Foreground apps with an interval of at most
- * @ref HRM_LOW_LATENCY_MAX_INTERVAL_S get low latency updates.
- *
- * @param app_id Caller's app install id.
- * @param update_interval_s Requested update interval, in seconds.
- * @param expire_s Seconds after which the subscription expires, 0 for never.
- * @param features Requested features.
- * @return Session reference.
- */
-HRMSessionRef sys_hrm_manager_app_subscribe(AppInstallId app_id, uint32_t update_interval_s,
-                                            uint16_t expire_s, HRMFeature features);
-
-/**
- * @brief Get the subscription of an app or worker.
- *
- * Not for SysWorkq subscriptions.
- *
- * @param app_id App install id.
- * @return Session reference, @ref HRM_INVALID_SESSION_REF if none.
- */
-HRMSessionRef sys_hrm_manager_get_app_subscription(AppInstallId app_id);
-
-/**
- * @brief Unsubscribe, turning the sensor off if no longer needed.
- *
- * @param session Session reference.
- * @return true on success, false if the subscription was not found.
- */
-bool sys_hrm_manager_unsubscribe(HRMSessionRef session);
-
-/**
- * @brief Change the features of a subscription.
- *
- * A subscription without features is kept but ignored: it never turns the sensor on and
- * receives no data.
- *
- * @param session Session reference.
- * @param features Requested features.
- * @return true on success, false if the subscription was not found.
- */
-bool sys_hrm_manager_set_features(HRMSessionRef session, HRMFeature features);
-
-/**
- * @brief Change the update interval and expiration of a subscription.
- *
- * @param session Session reference.
- * @param update_interval_s Requested update interval, in seconds.
- * @param expire_s Seconds from now after which the subscription expires, 0 for never.
- * @return true on success, false if the subscription was not found.
- */
-bool sys_hrm_manager_set_update_interval(HRMSessionRef session, uint32_t update_interval_s,
-                                         uint16_t expire_s);
-
-/**
- * @brief Get information on a subscription.
- *
- * @param session Session reference.
- * @param[out] app_id If not NULL, app install id of the subscriber.
- * @param[out] update_interval_s If not NULL, update interval, in seconds.
- * @param[out] expire_s If not NULL, seconds until expiration, 0 for never.
- * @param[out] features If not NULL, requested features.
- * @return true on success, false if the subscription was not found.
- */
-bool sys_hrm_manager_get_subscription_info(HRMSessionRef session, AppInstallId *app_id,
-                                           uint32_t *update_interval_s, uint16_t *expire_s,
-                                           HRMFeature *features);
-
-/**
- * @brief Check whether a heart rate monitor is present and accessible.
- *
- * @return true if the HRM service is built in (@c CONFIG_SERVICE_HRM).
- */
-bool sys_hrm_manager_is_hrm_present(void);
 
 /**
  * @brief Read an event of a subscription of a task.

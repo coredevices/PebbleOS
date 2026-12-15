@@ -5,7 +5,7 @@
 #include <pebble/applib/notification_service_private.h>
 #include <pebble/process_state/app_state/app_state.h>
 #include <pebble/services/notifications/notifications.h>
-#include <pebble/syscall/syscall.h>
+#include <pebble/syscalls.h>
 
 static NotificationServiceState *prv_get_state(void) {
   return app_state_get_notification_service_state();

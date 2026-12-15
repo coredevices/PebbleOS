@@ -5,7 +5,7 @@
 
 #include <pebble/applib/worker.h>
 #include <pebble/process_management/worker_manager.h>
-#include <pebble/syscall/syscall.h>
+#include <pebble/syscalls.h>
 
 // -------------------------------------------------------------------------------------------------
 void worker_event_loop(void) {

@@ -43,7 +43,7 @@
 #include <pebble/services/touch/touch.h>
 #include <pebble/services/voice/voice.h>
 #include <pebble/shell/normal/watchface.h>
-#include <pebble/syscall/syscall.h>
+#include <pebble/syscalls.h>
 #include <pebble/ui/dialogs/dialog.h>
 #include <pebble/ui/dialogs/expandable_dialog.h>
 #include <pebble/ui/modals/modal_manager.h>
