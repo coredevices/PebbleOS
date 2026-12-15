@@ -18,10 +18,11 @@ void touch_service_subscribe(TouchServiceHandler handler, void *context);
 //! Unsubscribe from touch events. The touch sensor is disabled if no other subscribers remain.
 void touch_service_unsubscribe(void);
 
-//! @return true if touch input is currently being delivered to apps.
-//! Returns false on platforms without a touchscreen, or when touch has been
-//! disabled system-wide (future feature). Apps can poll this (for example on
-//! window appear) to avoid looking broken when touch is unavailable.
+//! @return true if touch input is currently being delivered to the calling app.
+//! Returns false on platforms without a touchscreen, when touch has been
+//! disabled system-wide, and in watchfaces and background workers, which never
+//! receive touch. Apps can poll this (for example on window appear) to avoid
+//! looking broken when touch is unavailable.
 bool touch_service_is_enabled(void);
 
 //! Opt this app into (or out of) touch navigation: the system gesture bridge that maps

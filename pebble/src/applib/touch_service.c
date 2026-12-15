@@ -101,6 +101,11 @@ void touch_service_unsubscribe(void) {
 }
 
 bool touch_service_is_enabled(void) {
+  // A task that never receives touch (a watchface or a background worker) is
+  // told so, rather than seeing the system-wide state it has no part in.
+  if (!prv_get_state()) {
+    return false;
+  }
   return sys_touch_service_is_enabled();
 }
 
