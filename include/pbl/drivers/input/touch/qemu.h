@@ -50,7 +50,7 @@ extern const struct pbl_touch_ops pbl_touch_qemu_ops;
 #define PBL_TOUCH_QEMU_DEFINE(sym, _name, _base, _irq)                                          \
   PBL_TOUCH_STATE_DEFINE(sym);                                                                  \
   static struct pbl_touch_qemu_state sym##_qemu_state;                                          \
-  PBL_DEVICE_INSTANCE(sym, struct pbl_touch_qemu, struct pbl_touch, touch){                     \
+  PBL_DEVICE_INSTANCE(sym, struct pbl_touch_qemu, struct pbl_touch, touch) = {                  \
     .touch =                                                                                    \
         PBL_TOUCH_INIT(sym, _name, nullptr, &pbl_touch_qemu_ops,                                \
                        .size_x = CONFIG_TOUCH_QEMU_SIZE_X, .size_y = CONFIG_TOUCH_QEMU_SIZE_Y), \

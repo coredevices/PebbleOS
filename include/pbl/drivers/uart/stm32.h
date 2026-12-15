@@ -85,7 +85,7 @@ extern const struct pbl_uart_ops pbl_uart_stm32_ops;
                                _rx_buf, ...)                                                 \
   PBL_UART_STATE_DEFINE(sym);                                                                \
   static struct pbl_uart_stm32_state sym##_stm32_state;                                      \
-  PBL_DEVICE_INSTANCE(sym, struct pbl_uart_stm32, struct pbl_uart, uart){                    \
+  PBL_DEVICE_INSTANCE(sym, struct pbl_uart_stm32, struct pbl_uart, uart) = {                 \
     .uart = PBL_UART_INIT(sym, _name, nullptr, &pbl_uart_stm32_ops, _baudrate),              \
     .state = &sym##_stm32_state,                                                             \
     .base = (_base),                                                                         \

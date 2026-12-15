@@ -68,13 +68,15 @@ int pbl_clk_rp2350_ticks_init(const struct pbl_device *dev);
  * @param _base TICKS registers.
  * @param _ref Reference clock (clk_ref), from PBL_CLK().
  */
-#define PBL_CLK_RP2350_TICKS_DEFINE(sym, _name, _base, _ref)                               \
-  PBL_CLK_CONTROLLER_STATE_DEFINE(sym, PBL_CLK_RP2350_TICKS_NUM_CLKS);                     \
-  static struct pbl_clk_rp2350_ticks_state sym##_ticks_state;                              \
-  PBL_DEVICE_INSTANCE(sym, struct pbl_clk_rp2350_ticks, struct pbl_clk_controller, ctrl) { \
-    .ctrl = PBL_CLK_CONTROLLER_INIT(sym, _name, pbl_clk_rp2350_ticks_init, nullptr,        \
-                                    &pbl_clk_rp2350_ticks_ops),                            \
-    .state = &sym##_ticks_state, .base = (_base), .ref = _ref,                             \
+#define PBL_CLK_RP2350_TICKS_DEFINE(sym, _name, _base, _ref)                                 \
+  PBL_CLK_CONTROLLER_STATE_DEFINE(sym, PBL_CLK_RP2350_TICKS_NUM_CLKS);                       \
+  static struct pbl_clk_rp2350_ticks_state sym##_ticks_state;                                \
+  PBL_DEVICE_INSTANCE(sym, struct pbl_clk_rp2350_ticks, struct pbl_clk_controller, ctrl) = { \
+    .ctrl = PBL_CLK_CONTROLLER_INIT(sym, _name, pbl_clk_rp2350_ticks_init, nullptr,          \
+                                    &pbl_clk_rp2350_ticks_ops),                              \
+    .state = &sym##_ticks_state,                                                             \
+    .base = (_base),                                                                         \
+    .ref = _ref,                                                                             \
   }
 
 /** @} */

@@ -41,11 +41,12 @@ extern const struct pbl_watchdog_ops pbl_watchdog_pac55xx_ops;
  * @param _base Registers.
  * @param _clk Ring oscillator, from PBL_CLK().
  */
-#define PBL_WATCHDOG_PAC55XX_DEFINE(sym, _name, _base, _clk)                                   \
-  PBL_WATCHDOG_STATE_DEFINE(sym);                                                              \
-  PBL_DEVICE_INSTANCE(sym, struct pbl_watchdog_pac55xx, struct pbl_watchdog, wdt) {            \
-    .wdt = PBL_WATCHDOG_INIT(sym, _name, nullptr, &pbl_watchdog_pac55xx_ops), .base = (_base), \
-    .clk = _clk,                                                                               \
+#define PBL_WATCHDOG_PAC55XX_DEFINE(sym, _name, _base, _clk)                          \
+  PBL_WATCHDOG_STATE_DEFINE(sym);                                                     \
+  PBL_DEVICE_INSTANCE(sym, struct pbl_watchdog_pac55xx, struct pbl_watchdog, wdt) = { \
+    .wdt = PBL_WATCHDOG_INIT(sym, _name, nullptr, &pbl_watchdog_pac55xx_ops),         \
+    .base = (_base),                                                                  \
+    .clk = _clk,                                                                      \
   }
 
 /** @} */

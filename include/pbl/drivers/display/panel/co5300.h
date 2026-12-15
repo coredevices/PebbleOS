@@ -83,7 +83,7 @@ int pbl_panel_co5300_init(const struct pbl_device *dev);
     .vactive = (_height),                                                                       \
     .vback_porch = (_y),                                                                        \
   };                                                                                            \
-  PBL_DEVICE_INSTANCE(sym, struct pbl_panel_co5300, struct pbl_panel, panel){                   \
+  PBL_DEVICE_INSTANCE(sym, struct pbl_panel_co5300, struct pbl_panel, panel) = {                \
     .panel = PBL_PANEL_INIT(sym, _name, pbl_panel_co5300_init, nullptr, &pbl_panel_co5300_ops,  \
                             &sym##_timing, PBL_PANEL_BUS_FORMAT_QSPI_RGB565,                    \
                             .bus_max_hz = (_bus_max_hz), .row_multiple = 2U),                   \
@@ -93,7 +93,7 @@ int pbl_panel_co5300_init(const struct pbl_device *dev);
   };                                                                                            \
   PBL_BACKLIGHT_STATE_DEFINE(sym##_backlight);                                                  \
   PBL_DEVICE_INSTANCE(sym##_backlight, struct pbl_panel_co5300_backlight, struct pbl_backlight, \
-                      backlight) {                                                              \
+                      backlight) = {                                                            \
     .backlight = PBL_BACKLIGHT_INIT(sym##_backlight, _name "_backlight", &sym##_inst.panel.dev, \
                                     &pbl_panel_co5300_backlight_ops),                           \
     .co5300 = &sym##_inst,                                                                      \

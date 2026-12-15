@@ -60,12 +60,14 @@ int pbl_audio_da7212_init(const struct pbl_device *dev);
  * @param _micbias1_mv MICBIAS1 voltage, in mV: 1600, 2200, 2500 or 3000; 0 when the board does
  *                     not record.
  */
-#define PBL_AUDIO_DA7212_DEFINE(sym, _name, _bus, _addr, _vdd, _micbias1_mv)         \
-  PBL_DEVICE_STATE_DEFINE(sym);                                                      \
-  PBL_DEVICE_INSTANCE(sym, struct pbl_audio_da7212, struct pbl_audio_codec, codec) { \
-    .codec = PBL_AUDIO_CODEC_INIT(sym, _name, pbl_audio_da7212_init, &(_bus)->dev,   \
-                                  &pbl_audio_da7212_ops),                            \
-    .i2c = PBL_I2C_DEV(_bus, _addr), .vdd = (_vdd), .micbias1_mv = (_micbias1_mv),   \
+#define PBL_AUDIO_DA7212_DEFINE(sym, _name, _bus, _addr, _vdd, _micbias1_mv)           \
+  PBL_DEVICE_STATE_DEFINE(sym);                                                        \
+  PBL_DEVICE_INSTANCE(sym, struct pbl_audio_da7212, struct pbl_audio_codec, codec) = { \
+    .codec = PBL_AUDIO_CODEC_INIT(sym, _name, pbl_audio_da7212_init, &(_bus)->dev,     \
+                                  &pbl_audio_da7212_ops),                              \
+    .i2c = PBL_I2C_DEV(_bus, _addr),                                                   \
+    .vdd = (_vdd),                                                                     \
+    .micbias1_mv = (_micbias1_mv),                                                     \
   }
 
 /** @} */

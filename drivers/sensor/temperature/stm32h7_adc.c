@@ -108,10 +108,13 @@ static const struct pbl_sensor_ops s_ops = {
 #define PBL_TEMP_STM32H7_ADC_DEFINE(sym, _name, _adc, _vrefint, _ts_cal1, _ts_cal2)                \
   PBL_SENSOR_STATE_DEFINE(sym);                                                                    \
   static struct pbl_temp_stm32h7_adc_state sym##_adc_state;                                        \
-  PBL_DEVICE_INSTANCE(sym, struct pbl_temp_stm32h7_adc, struct pbl_sensor, sensor) {               \
+  PBL_DEVICE_INSTANCE(sym, struct pbl_temp_stm32h7_adc, struct pbl_sensor, sensor) = {             \
     .sensor =                                                                                      \
         PBL_SENSOR_INIT(sym, _name, &(_adc)->dev, &s_ops, s_chans, 0U, PBL_SENSOR_MOUNT_IDENTITY), \
-    .adc = (_adc), .vrefint = _vrefint, .ts_cal1 = _ts_cal1, .ts_cal2 = _ts_cal2,                  \
+    .adc = (_adc),                                                                                 \
+    .vrefint = _vrefint,                                                                           \
+    .ts_cal1 = _ts_cal1,                                                                           \
+    .ts_cal2 = _ts_cal2,                                                                           \
     .state = &sym##_adc_state,                                                                     \
   }
 

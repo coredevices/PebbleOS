@@ -202,7 +202,7 @@ static int prv_init(const struct pbl_device *dev) {
                                      _wwdg_clk, _auto_boot)                                        \
   PBL_RPROC_STATE_DEFINE(sym);                                                                     \
   static struct pbl_rproc_stm32h7_cm4_state sym##_cm4_state;                                       \
-  PBL_DEVICE_INSTANCE(sym, struct pbl_rproc_stm32h7_cm4, struct pbl_rproc, rproc){                 \
+  PBL_DEVICE_INSTANCE(sym, struct pbl_rproc_stm32h7_cm4, struct pbl_rproc, rproc) = {              \
     .rproc = PBL_RPROC_INIT(sym, _name, prv_init, nullptr, &s_ops),                                \
     .cl = {.tx_done = prv_tx_done},                                                                \
     .shutdown = _shutdown,                                                                         \

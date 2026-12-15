@@ -68,7 +68,7 @@ extern const struct pbl_spi_bus_ops pbl_spi_pac55xx_ops;
 #define PBL_SPI_PAC55XX_DEFINE(sym, _name, _base, _scc, _mode_bit, _irq, _clk, _pinctrl, ...)      \
   PBL_SPI_BUS_STATE_DEFINE(sym, __VA_ARGS__);                                                      \
   static struct pbl_spi_pac55xx_state sym##_pac55xx_state;                                         \
-  PBL_DEVICE_INSTANCE(sym, struct pbl_spi_pac55xx, struct pbl_spi_bus, bus){                       \
+  PBL_DEVICE_INSTANCE(sym, struct pbl_spi_pac55xx, struct pbl_spi_bus, bus) = {                    \
     .bus = PBL_SPI_BUS_INIT(sym, _name, nullptr, &pbl_spi_pac55xx_ops),                            \
     .xfer_state = &sym##_pac55xx_state,                                                            \
     .base = (_base),                                                                               \

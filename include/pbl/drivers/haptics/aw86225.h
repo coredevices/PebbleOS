@@ -119,7 +119,7 @@ extern const struct pbl_haptics_ops pbl_haptics_aw86225_ops;
                 "overdrive voltage below the rated voltage");                                      \
   PBL_HAPTICS_STATE_DEFINE(sym);                                                                   \
   static struct pbl_haptics_aw86225_state sym##_aw86225_state;                                     \
-  PBL_DEVICE_INSTANCE(sym, struct pbl_haptics_aw86225, struct pbl_haptics, haptics) {              \
+  PBL_DEVICE_INSTANCE(sym, struct pbl_haptics_aw86225, struct pbl_haptics, haptics) = {            \
     .haptics = PBL_HAPTICS_INIT(                                                                   \
         sym, "aw86225", &(_bus)->dev, &pbl_haptics_aw86225_ops,                                    \
         .actuator = PBL_HAPTICS_ACTUATOR_LRA,                                                      \
@@ -128,9 +128,13 @@ extern const struct pbl_haptics_ops pbl_haptics_aw86225_ops;
                       PBL_BIT(PBL_HAPTICS_PRIMITIVE_THUD),                                         \
         .f0_hz = (_f0_hz),                                                                         \
         .amplitude_max = PBL_HAPTICS_AW86225_AMPLITUDE_MAX(_overdrive_uv, _rated_uv)),             \
-    .state = &sym##_aw86225_state, .i2c = PBL_I2C_DEV(_bus, _addr), .reset = _reset,               \
-    .f0_tolerance_hz = (_f0_tolerance_hz), .rated_mv = (_rated_uv) / 1000U,                        \
-    .gain_percent = (_gain_percent), .supply = (_supply),                                          \
+    .state = &sym##_aw86225_state,                                                                 \
+    .i2c = PBL_I2C_DEV(_bus, _addr),                                                               \
+    .reset = _reset,                                                                               \
+    .f0_tolerance_hz = (_f0_tolerance_hz),                                                         \
+    .rated_mv = (_rated_uv) / 1000U,                                                               \
+    .gain_percent = (_gain_percent),                                                               \
+    .supply = (_supply),                                                                           \
   }
 
 /** @} */

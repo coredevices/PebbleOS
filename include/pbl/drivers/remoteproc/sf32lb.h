@@ -202,32 +202,39 @@ void pbl_rproc_sf32lb_coredump_prepare(void);
  * @param _pclk LPSYS APB clock, from PBL_CLK().
  * @param _pclk2 LPSYS second APB clock, from PBL_CLK().
  */
-#define PBL_RPROC_SF32LB_DEFINE(sym, _name, _patch_base, _tx_chan, _rx_chan, _audio_tx_chan,       \
-                                _audio_rx_chan, _mem_base, _mem_size, _sram_base, _sram_size,      \
-                                _r0_da, _r0_pa, _r0_size, _r1_da, _r1_pa, _r1_size, _hclk, _pclk,  \
-                                _pclk2, _lpclk, _rfc, _phy, _capture, _mac, _gpadc, _dmac,         \
-                                _lpsys_rcc, _hpsys_cfg, _pmuc, _cal)                               \
-  PBL_RPROC_SF32LB_COREDUMP_DEFINE(sym, _sram_base, _sram_size);                                   \
-  PBL_RPROC_STATE_DEFINE(sym);                                                                     \
-  PBL_DEVICE_INSTANCE(sym, struct pbl_rproc_sf32lb, struct pbl_rproc, rproc) {                     \
-    .rproc = PBL_RPROC_INIT(sym, _name, pbl_rproc_sf32lb_init, nullptr, &pbl_rproc_sf32lb_ops),    \
-    .patch_base = _patch_base, .tx_chan = _tx_chan, .rx_chan = _rx_chan,                           \
-    .audio_tx_chan = _audio_tx_chan, .audio_rx_chan = _audio_rx_chan,                              \
-    .mem = PBL_MEM_REGION(_mem_base, _mem_size), .sram = PBL_MEM_REGION(_sram_base, _sram_size),   \
-    .ranges = {{(_r0_da), (_r0_pa), (_r0_size)}, {(_r1_da), (_r1_pa), (_r1_size)}}, .hclk = _hclk, \
-    .pclk = _pclk, .pclk2 = _pclk2, .lpclk = _lpclk,                                               \
-    .rf = {                                                                                        \
-      .rfc = _rfc,                                                                                 \
-      .phy = _phy,                                                                                 \
-      .capture = _capture,                                                                         \
-      .mac = _mac,                                                                                 \
-      .gpadc = _gpadc,                                                                             \
-      .dmac = _dmac,                                                                               \
-      .lpsys_rcc = _lpsys_rcc,                                                                     \
-      .hpsys_cfg = _hpsys_cfg,                                                                     \
-      .pmuc = _pmuc,                                                                               \
-      .cal = _cal,                                                                                 \
-    },                                                                                             \
+#define PBL_RPROC_SF32LB_DEFINE(sym, _name, _patch_base, _tx_chan, _rx_chan, _audio_tx_chan,      \
+                                _audio_rx_chan, _mem_base, _mem_size, _sram_base, _sram_size,     \
+                                _r0_da, _r0_pa, _r0_size, _r1_da, _r1_pa, _r1_size, _hclk, _pclk, \
+                                _pclk2, _lpclk, _rfc, _phy, _capture, _mac, _gpadc, _dmac,        \
+                                _lpsys_rcc, _hpsys_cfg, _pmuc, _cal)                              \
+  PBL_RPROC_SF32LB_COREDUMP_DEFINE(sym, _sram_base, _sram_size);                                  \
+  PBL_RPROC_STATE_DEFINE(sym);                                                                    \
+  PBL_DEVICE_INSTANCE(sym, struct pbl_rproc_sf32lb, struct pbl_rproc, rproc) = {                  \
+    .rproc = PBL_RPROC_INIT(sym, _name, pbl_rproc_sf32lb_init, nullptr, &pbl_rproc_sf32lb_ops),   \
+    .patch_base = _patch_base,                                                                    \
+    .tx_chan = _tx_chan,                                                                          \
+    .rx_chan = _rx_chan,                                                                          \
+    .audio_tx_chan = _audio_tx_chan,                                                              \
+    .audio_rx_chan = _audio_rx_chan,                                                              \
+    .mem = PBL_MEM_REGION(_mem_base, _mem_size),                                                  \
+    .sram = PBL_MEM_REGION(_sram_base, _sram_size),                                               \
+    .ranges = {{(_r0_da), (_r0_pa), (_r0_size)}, {(_r1_da), (_r1_pa), (_r1_size)}},               \
+    .hclk = _hclk,                                                                                \
+    .pclk = _pclk,                                                                                \
+    .pclk2 = _pclk2,                                                                              \
+    .lpclk = _lpclk,                                                                              \
+    .rf = {                                                                                       \
+      .rfc = _rfc,                                                                                \
+      .phy = _phy,                                                                                \
+      .capture = _capture,                                                                        \
+      .mac = _mac,                                                                                \
+      .gpadc = _gpadc,                                                                            \
+      .dmac = _dmac,                                                                              \
+      .lpsys_rcc = _lpsys_rcc,                                                                    \
+      .hpsys_cfg = _hpsys_cfg,                                                                    \
+      .pmuc = _pmuc,                                                                              \
+      .cal = _cal,                                                                                \
+    },                                                                                            \
   }
 
 /** @} */

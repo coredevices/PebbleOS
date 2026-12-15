@@ -65,32 +65,32 @@ void pbl_timer_nrf_grtc_isr(const struct pbl_timer_nrf_grtc *grtc);
  * @param _irq Interrupt line of the core.
  * @param _clk Low-frequency clock, a struct pbl_clk, or PBL_CLK_NONE.
  */
-#define PBL_TIMER_NRF_GRTC_DEFINE(sym, _name, _base, _irq, _clk)                           \
-  extern const struct pbl_timer_nrf_grtc_cs sym##_cs_inst;                                 \
-  extern const struct pbl_timer_nrf_grtc_ce sym##_ce_inst;                                 \
-  static struct pbl_timer_nrf_grtc_state sym##_state;                                      \
-  static const struct pbl_timer_nrf_grtc sym##_grtc = {                                    \
-    .state = &sym##_state,                                                                 \
-    .cs = &sym##_cs_inst.cs,                                                               \
-    .ce = &sym##_ce_inst.ce,                                                               \
-    .base = (_base),                                                                       \
-    .irq = (_irq),                                                                         \
-    .domain = (_irq) - PBL_SOC_IRQN_GRTC_0,                                                \
-    .clk = _clk,                                                                           \
-  };                                                                                       \
-  PBL_DEVICE_STATE_DEFINE(sym##_cs);                                                       \
-  PBL_DEVICE_INSTANCE(sym##_cs, struct pbl_timer_nrf_grtc_cs, struct pbl_clocksource, cs){ \
-    .cs = PBL_CLOCKSOURCE_INIT(sym##_cs, _name, pbl_timer_nrf_grtc_cs_init, nullptr,       \
-                               &pbl_timer_nrf_grtc_cs_ops, 32),                            \
-    .grtc = &sym##_grtc,                                                                   \
-  };                                                                                       \
-  PBL_DEVICE_STATE_DEFINE(sym##_ce);                                                       \
-  PBL_DEVICE_INSTANCE(sym##_ce, struct pbl_timer_nrf_grtc_ce, struct pbl_clockevent, ce){  \
-    .ce = PBL_CLOCKEVENT_INIT(sym##_ce, _name, pbl_timer_nrf_grtc_ce_init, nullptr,        \
-                              &pbl_timer_nrf_grtc_ce_ops, PBL_TIMER_NRF_GRTC__MIN_DELTA,   \
-                              UINT32_MAX / 2U),                                            \
-    .grtc = &sym##_grtc,                                                                   \
-  };                                                                                       \
+#define PBL_TIMER_NRF_GRTC_DEFINE(sym, _name, _base, _irq, _clk)                              \
+  extern const struct pbl_timer_nrf_grtc_cs sym##_cs_inst;                                    \
+  extern const struct pbl_timer_nrf_grtc_ce sym##_ce_inst;                                    \
+  static struct pbl_timer_nrf_grtc_state sym##_state;                                         \
+  static const struct pbl_timer_nrf_grtc sym##_grtc = {                                       \
+    .state = &sym##_state,                                                                    \
+    .cs = &sym##_cs_inst.cs,                                                                  \
+    .ce = &sym##_ce_inst.ce,                                                                  \
+    .base = (_base),                                                                          \
+    .irq = (_irq),                                                                            \
+    .domain = (_irq) - PBL_SOC_IRQN_GRTC_0,                                                   \
+    .clk = _clk,                                                                              \
+  };                                                                                          \
+  PBL_DEVICE_STATE_DEFINE(sym##_cs);                                                          \
+  PBL_DEVICE_INSTANCE(sym##_cs, struct pbl_timer_nrf_grtc_cs, struct pbl_clocksource, cs) = { \
+    .cs = PBL_CLOCKSOURCE_INIT(sym##_cs, _name, pbl_timer_nrf_grtc_cs_init, nullptr,          \
+                               &pbl_timer_nrf_grtc_cs_ops, 32),                               \
+    .grtc = &sym##_grtc,                                                                      \
+  };                                                                                          \
+  PBL_DEVICE_STATE_DEFINE(sym##_ce);                                                          \
+  PBL_DEVICE_INSTANCE(sym##_ce, struct pbl_timer_nrf_grtc_ce, struct pbl_clockevent, ce) = {  \
+    .ce = PBL_CLOCKEVENT_INIT(sym##_ce, _name, pbl_timer_nrf_grtc_ce_init, nullptr,           \
+                              &pbl_timer_nrf_grtc_ce_ops, PBL_TIMER_NRF_GRTC__MIN_DELTA,      \
+                              UINT32_MAX / 2U),                                               \
+    .grtc = &sym##_grtc,                                                                      \
+  };                                                                                          \
   PBL_IRQ_CONNECT_NUM(_irq, CONFIG_TIMER_NRF_GRTC_IRQ_PRIO, pbl_timer_nrf_grtc_isr, &sym##_grtc, 0)
 
 /** @} */

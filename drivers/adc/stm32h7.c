@@ -187,11 +187,14 @@ static const struct pbl_adc_ops s_ops = {
   .read = prv_read,
 };
 
-#define PBL_ADC_STM32H7_DEFINE(sym, _name, _block, _offset, _clk, _vref_uv)                       \
-  PBL_ADC_STATE_DEFINE(sym);                                                                      \
-  PBL_DEVICE_INSTANCE(sym, struct pbl_adc_stm32h7, struct pbl_adc, adc) {                         \
-    .adc = PBL_ADC_INIT(sym, _name, nullptr, &s_ops, NUM_CHANNELS), .base = (_block) + (_offset), \
-    .block = (_block), .clk = _clk, .vref_uv = (_vref_uv),                                        \
+#define PBL_ADC_STM32H7_DEFINE(sym, _name, _block, _offset, _clk, _vref_uv) \
+  PBL_ADC_STATE_DEFINE(sym);                                                \
+  PBL_DEVICE_INSTANCE(sym, struct pbl_adc_stm32h7, struct pbl_adc, adc) = { \
+    .adc = PBL_ADC_INIT(sym, _name, nullptr, &s_ops, NUM_CHANNELS),         \
+    .base = (_block) + (_offset),                                           \
+    .block = (_block),                                                      \
+    .clk = _clk,                                                            \
+    .vref_uv = (_vref_uv),                                                  \
   }
 
 #include PBL_DT_INSTANCES(st_stm32h7_adc_adc)

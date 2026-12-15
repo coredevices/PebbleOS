@@ -98,14 +98,14 @@ void pbl_timer_stm32_lptim_sys_off(enum pbl_sys_off_mode mode, void *user_data);
     .rst = _rst,                                                                                  \
   };                                                                                              \
   PBL_DEVICE_STATE_DEFINE(sym##_cs);                                                              \
-  PBL_DEVICE_INSTANCE(sym##_cs, struct pbl_timer_stm32_lptim_cs, struct pbl_clocksource, cs){     \
+  PBL_DEVICE_INSTANCE(sym##_cs, struct pbl_timer_stm32_lptim_cs, struct pbl_clocksource, cs) = {  \
     .cs =                                                                                         \
         PBL_CLOCKSOURCE_INIT(sym##_cs, _name, pbl_timer_stm32_lptim_cs_init, nullptr,             \
                              &pbl_timer_stm32_lptim_cs_ops, PBL_TIMER_STM32_LPTIM__COUNTER_BITS), \
     .lptim = &sym##_lptim,                                                                        \
   };                                                                                              \
   PBL_DEVICE_STATE_DEFINE(sym##_ce);                                                              \
-  PBL_DEVICE_INSTANCE(sym##_ce, struct pbl_timer_stm32_lptim_ce, struct pbl_clockevent, ce){      \
+  PBL_DEVICE_INSTANCE(sym##_ce, struct pbl_timer_stm32_lptim_ce, struct pbl_clockevent, ce) = {   \
     .ce = PBL_CLOCKEVENT_INIT(sym##_ce, _name, pbl_timer_stm32_lptim_ce_init, nullptr,            \
                               &pbl_timer_stm32_lptim_ce_ops, PBL_TIMER_STM32_LPTIM__MIN_DELTA,    \
                               PBL_TIMER_STM32_LPTIM__MAX_DELTA),                                  \

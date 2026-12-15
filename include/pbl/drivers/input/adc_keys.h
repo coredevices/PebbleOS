@@ -80,11 +80,15 @@ int pbl_input_adc_keys_init(const struct pbl_device *dev);
   static const struct pbl_input_adc_keys_key sym##_keys[] = {__VA_ARGS__};                        \
   static struct pbl_input_adc_keys_state sym##_adc_keys_state;                                    \
   PBL_DEVICE_STATE_DEFINE(sym);                                                                   \
-  PBL_DEVICE_INSTANCE_DEV(sym, struct pbl_input_adc_keys) {                                       \
+  PBL_DEVICE_INSTANCE_DEV(sym, struct pbl_input_adc_keys) = {                                     \
     .dev = PBL_DEVICE_INIT_CLASS(sym, _name, pbl_input_adc_keys_init, nullptr, &pbl_input_class), \
-    .channel = _channel, .keyup_uv = (_keyup_uv), .irq = _irq,                                    \
-    .pinctrl = PBL_PINCTRL(_pins, nullptr, 0U), .keys = sym##_keys,                               \
-    .num_keys = PBL_ARRAY_SIZE(sym##_keys), .state = &sym##_adc_keys_state,                       \
+    .channel = _channel,                                                                          \
+    .keyup_uv = (_keyup_uv),                                                                      \
+    .irq = _irq,                                                                                  \
+    .pinctrl = PBL_PINCTRL(_pins, nullptr, 0U),                                                   \
+    .keys = sym##_keys,                                                                           \
+    .num_keys = PBL_ARRAY_SIZE(sym##_keys),                                                       \
+    .state = &sym##_adc_keys_state,                                                               \
   }
 /** @endcond */
 

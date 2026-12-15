@@ -36,7 +36,7 @@ extern const struct pbl_sensor_chan pbl_temp_nrf5_chans[1];
  */
 #define PBL_TEMP_NRF5_DEFINE(sym, _name, _base)                                                 \
   PBL_SENSOR_STATE_DEFINE(sym);                                                                 \
-  PBL_DEVICE_INSTANCE(sym, struct pbl_temp_nrf5, struct pbl_sensor, sensor) {                   \
+  PBL_DEVICE_INSTANCE(sym, struct pbl_temp_nrf5, struct pbl_sensor, sensor) = {                 \
     .sensor = PBL_SENSOR_INIT(sym, _name, nullptr, &pbl_temp_nrf5_ops, pbl_temp_nrf5_chans, 0U, \
                               PBL_SENSOR_MOUNT_IDENTITY),                                       \
     .base = (_base),                                                                            \

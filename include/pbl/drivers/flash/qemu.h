@@ -48,10 +48,11 @@ extern const struct pbl_flash_ops pbl_flash_qemu_ops;
     .sector_erase_ms = 1U,                                                                      \
     .subsector_erase_ms = 1U,                                                                   \
   };                                                                                            \
-  PBL_DEVICE_INSTANCE(sym, struct pbl_flash_qemu, struct pbl_flash, flash) {                    \
+  PBL_DEVICE_INSTANCE(sym, struct pbl_flash_qemu, struct pbl_flash, flash) = {                  \
     .flash = PBL_FLASH_INIT(sym, _name, nullptr, &pbl_flash_qemu_ops, &sym##_geometry, nullptr, \
                             nullptr),                                                           \
-    .base = (_base), .mem = (_mem),                                                             \
+    .base = (_base),                                                                            \
+    .mem = (_mem),                                                                              \
   }
 
 /** @} */

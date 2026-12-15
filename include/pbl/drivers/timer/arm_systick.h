@@ -40,7 +40,7 @@ void pbl_timer_arm_systick_isr(const struct pbl_timer_arm_systick *systick);
  */
 #define PBL_TIMER_ARM_SYSTICK_DEFINE(sym, _name, _base, _rate_hz)                           \
   PBL_DEVICE_STATE_DEFINE(sym);                                                             \
-  PBL_DEVICE_INSTANCE(sym, struct pbl_timer_arm_systick, struct pbl_clockevent, ce){        \
+  PBL_DEVICE_INSTANCE(sym, struct pbl_timer_arm_systick, struct pbl_clockevent, ce) = {     \
     .ce = PBL_CLOCKEVENT_INIT(sym, _name, pbl_timer_arm_systick_init, nullptr,              \
                               &pbl_timer_arm_systick_ops, PBL_TIMER_ARM_SYSTICK__MIN_DELTA, \
                               PBL_TIMER_ARM_SYSTICK__MAX_DELTA),                            \

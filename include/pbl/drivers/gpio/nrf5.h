@@ -56,14 +56,14 @@ int pbl_gpio_nrf5_init(const struct pbl_device *dev);
   extern const struct pbl_intc sym##_intc;                                                       \
   PBL_DEVICE_STATE_DEFINE(sym);                                                                  \
   PBL_INTC_STATE_DEFINE(sym##_intc, _num_pins);                                                  \
-  PBL_DEVICE_INSTANCE(sym, struct pbl_gpio_nrf5, struct pbl_gpio_port, port){                    \
+  PBL_DEVICE_INSTANCE(sym, struct pbl_gpio_nrf5, struct pbl_gpio_port, port) = {                 \
     .port = PBL_GPIO_PORT_INIT(sym, _name, pbl_gpio_nrf5_init, nullptr, &pbl_gpio_nrf5_port_ops, \
                                _num_pins, &sym##_intc),                                          \
     .base = (_base),                                                                             \
     .index = (_index),                                                                           \
     .gpiote = (_gpiote),                                                                         \
   };                                                                                             \
-  PBL_DEVICE_INSTANCE(sym##_intc, struct pbl_gpio_nrf5_intc, struct pbl_intc, intc) {            \
+  PBL_DEVICE_INSTANCE(sym##_intc, struct pbl_gpio_nrf5_intc, struct pbl_intc, intc) = {          \
     .intc = PBL_INTC_INIT(sym##_intc, _name "_intc", nullptr, &sym##_inst.port.dev,              \
                           &pbl_gpio_nrf5_intc_ops),                                              \
     .port = &sym##_inst,                                                                         \

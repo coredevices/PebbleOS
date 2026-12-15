@@ -68,7 +68,7 @@ int pbl_gpio_nrf54l_init(const struct pbl_device *dev);
   __VA_OPT__(extern const struct pbl_intc sym##_intc;)                                            \
   PBL_DEVICE_STATE_DEFINE(sym);                                                                   \
   static struct pbl_gpio_nrf54l_state sym##_nrf54l_state;                                         \
-  PBL_DEVICE_INSTANCE(sym, struct pbl_gpio_nrf54l, struct pbl_gpio_port, port){                   \
+  PBL_DEVICE_INSTANCE(sym, struct pbl_gpio_nrf54l, struct pbl_gpio_port, port) = {                \
     .port =                                                                                       \
         PBL_GPIO_PORT_INIT(sym, _name, pbl_gpio_nrf54l_init, nullptr, &pbl_gpio_nrf54l_port_ops,  \
                            _num_pins, PBL_GPIO_NRF54L__FIRST(__VA_OPT__(&sym##_intc, ) nullptr)), \
@@ -77,11 +77,12 @@ int pbl_gpio_nrf54l_init(const struct pbl_device *dev);
     .index = (_index),                                                                            \
     __VA_OPT__(.gpiote = (__VA_ARGS__), )                                                         \
   };                                                                                              \
-  __VA_OPT__(PBL_INTC_STATE_DEFINE(sym##_intc, _num_pins);                                        \
-             PBL_DEVICE_INSTANCE(sym##_intc, struct pbl_gpio_nrf54l_intc, struct pbl_intc, intc){ \
-               .intc = PBL_INTC_INIT(sym##_intc, _name "_intc", nullptr, &sym##_inst.port.dev,    \
-                                     &pbl_gpio_nrf54l_intc_ops),                                  \
-               .port = &sym##_inst,                                                               \
-             })
+  __VA_OPT__(                                                                                     \
+      PBL_INTC_STATE_DEFINE(sym##_intc, _num_pins);                                               \
+      PBL_DEVICE_INSTANCE(sym##_intc, struct pbl_gpio_nrf54l_intc, struct pbl_intc, intc) = {     \
+        .intc = PBL_INTC_INIT(sym##_intc, _name "_intc", nullptr, &sym##_inst.port.dev,           \
+                              &pbl_gpio_nrf54l_intc_ops),                                         \
+        .port = &sym##_inst,                                                                      \
+      })
 
 /** @} */

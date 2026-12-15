@@ -63,11 +63,12 @@ static const struct pbl_regulator_ops s_ops = {
   .disable = prv_disable,
 };
 
-#define PBL_REGULATOR_NRF54L_DEFINE(sym, _name, _base, _mode, _always_on)                    \
-  PBL_REGULATOR_STATE_DEFINE(sym);                                                           \
-  PBL_DEVICE_INSTANCE(sym, struct pbl_regulator_nrf54l, struct pbl_regulator, reg) {         \
-    .reg = PBL_REGULATOR_INIT(sym, _name, nullptr, &s_ops, 0U, _always_on), .base = (_base), \
-    .mode = (_mode),                                                                         \
+#define PBL_REGULATOR_NRF54L_DEFINE(sym, _name, _base, _mode, _always_on)              \
+  PBL_REGULATOR_STATE_DEFINE(sym);                                                     \
+  PBL_DEVICE_INSTANCE(sym, struct pbl_regulator_nrf54l, struct pbl_regulator, reg) = { \
+    .reg = PBL_REGULATOR_INIT(sym, _name, nullptr, &s_ops, 0U, _always_on),            \
+    .base = (_base),                                                                   \
+    .mode = (_mode),                                                                   \
   }
 
 #include PBL_DT_INSTANCES(nordic_nrf54l15_oscillators)

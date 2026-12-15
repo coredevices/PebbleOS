@@ -39,7 +39,7 @@ extern const struct pbl_nvmem pbl_nvmem_stm32_romem;
  */
 #define PBL_NVMEM_STM32_ROMEM_DEFINE(sym, _name, _base, _size)                                   \
   PBL_DEVICE_STATE_DEFINE(sym);                                                                  \
-  PBL_DEVICE_INSTANCE(sym, struct pbl_nvmem_stm32_romem, struct pbl_nvmem, nvmem) {              \
+  PBL_DEVICE_INSTANCE(sym, struct pbl_nvmem_stm32_romem, struct pbl_nvmem, nvmem) = {            \
     .nvmem =                                                                                     \
         PBL_NVMEM_INIT(sym, _name, nullptr, nullptr, &pbl_nvmem_stm32_romem_ops, _size, 1U, 1U), \
     .base = (_base),                                                                             \

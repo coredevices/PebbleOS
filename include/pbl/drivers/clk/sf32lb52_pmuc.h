@@ -54,11 +54,17 @@ int pbl_clk_sf32lb52_pmuc_init(const struct pbl_device *dev);
                                      _lock, _hxt48, _lxt32, ...)                               \
   PBL_CLK_CONTROLLER_STATE_DEFINE(sym, SF32LB52_PMUC_NUM_CLKS);                                \
   PBL_CLK_ASSIGNED_DEFINE(sym##_assigned, __VA_ARGS__);                                        \
-  PBL_DEVICE_INSTANCE(sym, struct pbl_clk_sf32lb52_pmuc, struct pbl_clk_controller, ctrl) {    \
+  PBL_DEVICE_INSTANCE(sym, struct pbl_clk_sf32lb52_pmuc, struct pbl_clk_controller, ctrl) = {  \
     .ctrl = PBL_CLK_CONTROLLER_INIT(sym, _name, pbl_clk_sf32lb52_pmuc_init, nullptr,           \
                                     &pbl_clk_sf32lb52_pmuc_ops),                               \
-    .base = (_base), .rcc = (_rcc), .bt_mac = (_bt_mac), .lpsys_aon = (_lpsys_aon),            \
-    .lpsys_rcc = (_lpsys_rcc), .lock = (_lock), .hxt48 = _hxt48, .lxt32 = _lxt32,              \
+    .base = (_base),                                                                           \
+    .rcc = (_rcc),                                                                             \
+    .bt_mac = (_bt_mac),                                                                       \
+    .lpsys_aon = (_lpsys_aon),                                                                 \
+    .lpsys_rcc = (_lpsys_rcc),                                                                 \
+    .lock = (_lock),                                                                           \
+    .hxt48 = _hxt48,                                                                           \
+    .lxt32 = _lxt32,                                                                           \
     .assigned = sym##_assigned,                                                                \
   }
 

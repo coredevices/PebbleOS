@@ -85,7 +85,7 @@ extern const struct pbl_spi_mem_ops pbl_spi_mem_nrf5_qspi_ops;
                                      _io2, _io3)                                                  \
   PBL_SPI_MEM_STATE_DEFINE(sym);                                                                  \
   static struct pbl_spi_mem_nrf5_qspi_data sym##_data = {.done = PBL_SEM_INITIALIZER(0, 1)};      \
-  PBL_DEVICE_INSTANCE(sym, struct pbl_spi_mem_nrf5_qspi, struct pbl_spi_mem, mem){                \
+  PBL_DEVICE_INSTANCE(sym, struct pbl_spi_mem_nrf5_qspi, struct pbl_spi_mem, mem) = {             \
     .mem = PBL_SPI_MEM_INIT(sym, _name, nullptr, &pbl_spi_mem_nrf5_qspi_ops, 0U),                 \
     .data = &sym##_data,                                                                          \
     .base = (_base),                                                                              \

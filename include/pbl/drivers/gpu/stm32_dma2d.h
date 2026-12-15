@@ -56,7 +56,7 @@ void pbl_gpu_stm32_dma2d_irq_handler(const struct pbl_gpu_stm32_dma2d *dma2d);
 #define PBL_GPU_STM32_DMA2D_DEFINE(sym, _name, _base, _irq, _clk)                             \
   PBL_GPU_STATE_DEFINE(sym);                                                                  \
   static struct pbl_gpu_stm32_dma2d_state sym##_dma2d_state;                                  \
-  PBL_DEVICE_INSTANCE(sym, struct pbl_gpu_stm32_dma2d, struct pbl_gpu, gpu){                  \
+  PBL_DEVICE_INSTANCE(sym, struct pbl_gpu_stm32_dma2d, struct pbl_gpu, gpu) = {               \
     .gpu = PBL_GPU_INIT(                                                                      \
         sym, _name, nullptr, &pbl_gpu_stm32_dma2d_ops,                                        \
         .dst_formats = PBL_BIT(PBL_GPU_FORMAT_RGB565) | PBL_BIT(PBL_GPU_FORMAT_RGB888) |      \

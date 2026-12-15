@@ -55,15 +55,15 @@ extern const struct pbl_rng_ops pbl_rng_nrf5_ops;
  * @param _base Registers.
  * @param _irq Interrupt line, a plain number.
  */
-#define PBL_RNG_NRF5_DEFINE(sym, _name, _base, _irq)                  \
-  PBL_RNG_STATE_DEFINE(sym);                                          \
-  static struct pbl_rng_nrf5_state sym##_nrf5_state;                  \
-  PBL_DEVICE_INSTANCE(sym, struct pbl_rng_nrf5, struct pbl_rng, rng){ \
-    .rng = PBL_RNG_INIT(sym, _name, nullptr, &pbl_rng_nrf5_ops),      \
-    .state = &sym##_nrf5_state,                                       \
-    .base = (_base),                                                  \
-    .irq = (_irq),                                                    \
-  };                                                                  \
+#define PBL_RNG_NRF5_DEFINE(sym, _name, _base, _irq)                     \
+  PBL_RNG_STATE_DEFINE(sym);                                             \
+  static struct pbl_rng_nrf5_state sym##_nrf5_state;                     \
+  PBL_DEVICE_INSTANCE(sym, struct pbl_rng_nrf5, struct pbl_rng, rng) = { \
+    .rng = PBL_RNG_INIT(sym, _name, nullptr, &pbl_rng_nrf5_ops),         \
+    .state = &sym##_nrf5_state,                                          \
+    .base = (_base),                                                     \
+    .irq = (_irq),                                                       \
+  };                                                                     \
   PBL_IRQ_CONNECT_NUM(_irq, CONFIG_RNG_NRF5_IRQ_PRIO, pbl_rng_nrf5_irq_handler, &sym##_inst, 0)
 
 /**

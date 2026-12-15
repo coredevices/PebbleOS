@@ -78,11 +78,16 @@ int pbl_clk_nrf54l_init(const struct pbl_device *dev);
 #define PBL_CLK_NRF54L_DEFINE(sym, _name, _base, _oscillators, _hfxo_trim, _lfxo_trim, _hfxo,   \
                               _lfxo, _hfxo_cap_ff, _lfxo_cap_ff)                                \
   PBL_CLK_CONTROLLER_STATE_DEFINE(sym, 3);                                                      \
-  PBL_DEVICE_INSTANCE(sym, struct pbl_clk_nrf54l, struct pbl_clk_controller, ctrl) {            \
+  PBL_DEVICE_INSTANCE(sym, struct pbl_clk_nrf54l, struct pbl_clk_controller, ctrl) = {          \
     .ctrl =                                                                                     \
         PBL_CLK_CONTROLLER_INIT(sym, _name, pbl_clk_nrf54l_init, nullptr, &pbl_clk_nrf54l_ops), \
-    .base = (_base), .oscillators = (_oscillators), .hfxo_trim = _hfxo_trim,                    \
-    .lfxo_trim = _lfxo_trim, .hfxo = _hfxo, .lfxo = _lfxo, .hfxo_cap_ff = (_hfxo_cap_ff),       \
+    .base = (_base),                                                                            \
+    .oscillators = (_oscillators),                                                              \
+    .hfxo_trim = _hfxo_trim,                                                                    \
+    .lfxo_trim = _lfxo_trim,                                                                    \
+    .hfxo = _hfxo,                                                                              \
+    .lfxo = _lfxo,                                                                              \
+    .hfxo_cap_ff = (_hfxo_cap_ff),                                                              \
     .lfxo_cap_ff = (_lfxo_cap_ff),                                                              \
   }
 

@@ -64,9 +64,11 @@ extern const struct pbl_als_ops pbl_als_w1160_ops;
   PBL_ALS_STATE_DEFINE(sym);                                                           \
   static struct pbl_als_w1160_state sym##_w1160_state;                                 \
   static const struct pbl_als_scale sym##_scale = {.num = (_num), .den = (_den)};      \
-  PBL_DEVICE_INSTANCE(sym, struct pbl_als_w1160, struct pbl_als, als) {                \
+  PBL_DEVICE_INSTANCE(sym, struct pbl_als_w1160, struct pbl_als, als) = {              \
     .als = PBL_ALS_INIT(sym, "w1160", &(_bus)->dev, &pbl_als_w1160_ops, &sym##_scale), \
-    .state = &sym##_w1160_state, .i2c = PBL_I2C_DEV(_bus, _addr), .supply = (_supply), \
+    .state = &sym##_w1160_state,                                                       \
+    .i2c = PBL_I2C_DEV(_bus, _addr),                                                   \
+    .supply = (_supply),                                                               \
   }
 
 /** @} */

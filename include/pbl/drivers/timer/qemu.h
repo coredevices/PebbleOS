@@ -33,7 +33,7 @@ int pbl_timer_qemu_init(const struct pbl_device *dev);
  */
 #define PBL_TIMER_QEMU_DEFINE(sym, _name, _base)                                                   \
   PBL_DEVICE_STATE_DEFINE(sym);                                                                    \
-  PBL_DEVICE_INSTANCE(sym, struct pbl_timer_qemu, struct pbl_clocksource, cs) {                    \
+  PBL_DEVICE_INSTANCE(sym, struct pbl_timer_qemu, struct pbl_clocksource, cs) = {                  \
     .cs = PBL_CLOCKSOURCE_INIT(sym, _name, pbl_timer_qemu_init, nullptr, &pbl_timer_qemu_ops, 32), \
     .base = (_base),                                                                               \
   }

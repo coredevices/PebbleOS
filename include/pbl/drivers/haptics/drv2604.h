@@ -84,7 +84,7 @@ extern const struct pbl_haptics_ops pbl_haptics_drv2604_ops;
 #define PBL_HAPTICS_DRV2604_DEFINE(sym, _bus, _addr, _enable, _mode, _rated_mv, _overdrive_mv)     \
   PBL_HAPTICS_STATE_DEFINE(sym);                                                                   \
   static struct pbl_haptics_drv2604_state sym##_drv2604_state;                                     \
-  PBL_DEVICE_INSTANCE(sym, struct pbl_haptics_drv2604, struct pbl_haptics, haptics) {              \
+  PBL_DEVICE_INSTANCE(sym, struct pbl_haptics_drv2604, struct pbl_haptics, haptics) = {            \
     .haptics = PBL_HAPTICS_INIT(                                                                   \
         sym, "drv2604", &(_bus)->dev, &pbl_haptics_drv2604_ops,                                    \
         .actuator = PBL_HAPTICS_ACTUATOR_LRA,                                                      \
@@ -93,8 +93,11 @@ extern const struct pbl_haptics_ops pbl_haptics_drv2604_ops;
         .primitives = PBL_BIT(PBL_HAPTICS_PRIMITIVE_TICK) | PBL_BIT(PBL_HAPTICS_PRIMITIVE_CLICK) | \
                       PBL_BIT(PBL_HAPTICS_PRIMITIVE_THUD),                                         \
         .amplitude_max = PBL_HAPTICS_AMPLITUDE_MAX),                                               \
-    .state = &sym##_drv2604_state, .i2c = PBL_I2C_DEV(_bus, _addr), .enable = _enable,             \
-    .mode = (_mode), .rated_voltage = DRV2604_VOLTAGE_REG(_rated_mv),                              \
+    .state = &sym##_drv2604_state,                                                                 \
+    .i2c = PBL_I2C_DEV(_bus, _addr),                                                               \
+    .enable = _enable,                                                                             \
+    .mode = (_mode),                                                                               \
+    .rated_voltage = DRV2604_VOLTAGE_REG(_rated_mv),                                               \
     .od_clamp = DRV2604_VOLTAGE_REG(_overdrive_mv),                                                \
   }
 

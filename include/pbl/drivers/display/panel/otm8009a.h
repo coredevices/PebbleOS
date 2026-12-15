@@ -79,7 +79,7 @@ int pbl_panel_otm8009a_init(const struct pbl_device *dev);
       .timing = &sym##_otm_state.timing,                                                          \
     },                                                                                            \
   };                                                                                              \
-  PBL_DEVICE_INSTANCE(sym, struct pbl_panel_otm8009a, struct pbl_panel, panel){                   \
+  PBL_DEVICE_INSTANCE(sym, struct pbl_panel_otm8009a, struct pbl_panel, panel) = {                \
     .panel = PBL_PANEL_INIT(sym, _name, pbl_panel_otm8009a_init, &(_host)->dev,                   \
                             &pbl_panel_otm8009a_ops, &sym##_otm_state.timing,                     \
                             PBL_PANEL_BUS_FORMAT_MIPI_DSI_CMD_RGB888),                            \
@@ -88,7 +88,7 @@ int pbl_panel_otm8009a_init(const struct pbl_device *dev);
   };                                                                                              \
   PBL_BACKLIGHT_STATE_DEFINE(sym##_backlight);                                                    \
   PBL_DEVICE_INSTANCE(sym##_backlight, struct pbl_panel_otm8009a_backlight, struct pbl_backlight, \
-                      backlight) {                                                                \
+                      backlight) = {                                                              \
     .backlight = PBL_BACKLIGHT_INIT(sym##_backlight, _name "_backlight", &sym##_inst.panel.dev,   \
                                     &pbl_panel_otm8009a_backlight_ops),                           \
     .otm = &sym##_inst,                                                                           \

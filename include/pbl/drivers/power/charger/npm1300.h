@@ -73,7 +73,7 @@ extern const struct pbl_charger_ops pbl_charger_npm1300_ops;
                                    _beta, _hot_celsius, _dischg_ua, _vbus_ua, _vbus_startup_ua)   \
   PBL_CHARGER_STATE_DEFINE(sym);                                                                  \
   static struct pbl_charger_npm1300_data sym##_data;                                              \
-  PBL_DEVICE_INSTANCE(sym, struct pbl_charger_npm1300, struct pbl_charger, charger) {             \
+  PBL_DEVICE_INSTANCE(sym, struct pbl_charger_npm1300, struct pbl_charger, charger) = {           \
     .charger = PBL_CHARGER_INIT(sym, "npm1300_charger", &(_pmic)->dev, &pbl_charger_npm1300_ops), \
     .cfg =                                                                                        \
         {                                                                                         \
@@ -85,7 +85,9 @@ extern const struct pbl_charger_ops pbl_charger_npm1300_ops;
           .ntc_kohm = (_ntc_ohms) / 1000,                                                         \
           .ntc_hot_celsius = (_hot_celsius),                                                      \
         },                                                                                        \
-    .battery = (_battery), .irq = _irq, .data = &sym##_data,                                      \
+    .battery = (_battery),                                                                        \
+    .irq = _irq,                                                                                  \
+    .data = &sym##_data,                                                                          \
   }
 
 /** @} */

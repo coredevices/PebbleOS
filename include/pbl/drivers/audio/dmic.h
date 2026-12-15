@@ -40,9 +40,10 @@ extern const struct pbl_audio_codec_ops pbl_audio_dmic_ops;
  */
 #define PBL_AUDIO_DMIC_DEFINE(sym, _name, _vref, _wakeup_delay_ms)                    \
   PBL_DEVICE_STATE_DEFINE(sym);                                                       \
-  PBL_DEVICE_INSTANCE(sym, struct pbl_audio_dmic, struct pbl_audio_codec, codec) {    \
+  PBL_DEVICE_INSTANCE(sym, struct pbl_audio_dmic, struct pbl_audio_codec, codec) = {  \
     .codec = PBL_AUDIO_CODEC_INIT(sym, _name, nullptr, nullptr, &pbl_audio_dmic_ops), \
-    .vref = (_vref), .wakeup_delay_ms = (_wakeup_delay_ms),                           \
+    .vref = (_vref),                                                                  \
+    .wakeup_delay_ms = (_wakeup_delay_ms),                                            \
   }
 
 /** @} */

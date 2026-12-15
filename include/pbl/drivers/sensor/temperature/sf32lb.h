@@ -43,10 +43,12 @@ extern const struct pbl_sensor_chan pbl_temp_sf32lb_chans[1];
  */
 #define PBL_TEMP_SF32LB_DEFINE(sym, _name, _base, _clk, _cfg)                                   \
   PBL_SENSOR_STATE_DEFINE(sym);                                                                 \
-  PBL_DEVICE_INSTANCE(sym, struct pbl_temp_sf32lb, struct pbl_sensor, sensor) {                 \
+  PBL_DEVICE_INSTANCE(sym, struct pbl_temp_sf32lb, struct pbl_sensor, sensor) = {               \
     .sensor = PBL_SENSOR_INIT(sym, _name, nullptr, &pbl_temp_sf32lb_ops, pbl_temp_sf32lb_chans, \
                               0U, PBL_SENSOR_MOUNT_IDENTITY),                                   \
-    .base = (_base), .clk = _clk, .cfg = (_cfg),                                                \
+    .base = (_base),                                                                            \
+    .clk = _clk,                                                                                \
+    .cfg = (_cfg),                                                                              \
   }
 
 /** @} */

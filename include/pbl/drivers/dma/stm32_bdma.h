@@ -94,13 +94,17 @@ void pbl_dma_stm32_bdma_irq_handler(const struct pbl_dma_stm32_bdma_irq *irq);
   .base = (_base), .irqs = sym##_dmac##_n##_irqs, \
   .num_channels = PBL_ARRAY_SIZE(sym##_dmac##_n##_irqs)
 
-#define PBL_DMA_STM32_BDMA_INST_(sym, _name, _mux, _num_requests, ...)                   \
-  PBL_DEVICE_INSTANCE(sym, struct pbl_dma_stm32_bdma, struct pbl_dma_controller, ctrl) { \
-    .ctrl = PBL_DMA_CONTROLLER_INIT(sym, _name, pbl_dma_stm32_bdma_init, nullptr,        \
-                                    &pbl_dma_stm32_bdma_ops),                            \
-    .mux = (_mux), .mux_clk = __VA_ARGS__, .dmacs = sym##_dmacs,                         \
-    .num_dmacs = PBL_ARRAY_SIZE(sym##_dmacs), .chans = sym##_chans,                      \
-    .num_channels = PBL_ARRAY_SIZE(sym##_chans), .num_requests = (_num_requests),        \
+#define PBL_DMA_STM32_BDMA_INST_(sym, _name, _mux, _num_requests, ...)                     \
+  PBL_DEVICE_INSTANCE(sym, struct pbl_dma_stm32_bdma, struct pbl_dma_controller, ctrl) = { \
+    .ctrl = PBL_DMA_CONTROLLER_INIT(sym, _name, pbl_dma_stm32_bdma_init, nullptr,          \
+                                    &pbl_dma_stm32_bdma_ops),                              \
+    .mux = (_mux),                                                                         \
+    .mux_clk = __VA_ARGS__,                                                                \
+    .dmacs = sym##_dmacs,                                                                  \
+    .num_dmacs = PBL_ARRAY_SIZE(sym##_dmacs),                                              \
+    .chans = sym##_chans,                                                                  \
+    .num_channels = PBL_ARRAY_SIZE(sym##_chans),                                           \
+    .num_requests = (_num_requests),                                                       \
   }
 /** @endcond */
 

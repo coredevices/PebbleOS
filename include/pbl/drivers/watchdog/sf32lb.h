@@ -56,12 +56,16 @@ extern const struct pbl_watchdog_ops pbl_watchdog_sf32lb_ops;
  * @param _pmuc PMUC.
  * @param _cfg HPSYS configuration, or NULL.
  */
-#define PBL_WATCHDOG_SF32LB_DEFINE(sym, _name, _base, _clk, _pmuc, _cfg)                        \
-  PBL_WATCHDOG_STATE_DEFINE(sym);                                                               \
-  static struct pbl_watchdog_sf32lb_state sym##_sf32lb_state;                                   \
-  PBL_DEVICE_INSTANCE(sym, struct pbl_watchdog_sf32lb, struct pbl_watchdog, wdt) {              \
-    .wdt = PBL_WATCHDOG_INIT(sym, _name, nullptr, &pbl_watchdog_sf32lb_ops),                    \
-    .state = &sym##_sf32lb_state, .base = (_base), .clk = _clk, .pmuc = (_pmuc), .cfg = (_cfg), \
+#define PBL_WATCHDOG_SF32LB_DEFINE(sym, _name, _base, _clk, _pmuc, _cfg)             \
+  PBL_WATCHDOG_STATE_DEFINE(sym);                                                    \
+  static struct pbl_watchdog_sf32lb_state sym##_sf32lb_state;                        \
+  PBL_DEVICE_INSTANCE(sym, struct pbl_watchdog_sf32lb, struct pbl_watchdog, wdt) = { \
+    .wdt = PBL_WATCHDOG_INIT(sym, _name, nullptr, &pbl_watchdog_sf32lb_ops),         \
+    .state = &sym##_sf32lb_state,                                                    \
+    .base = (_base),                                                                 \
+    .clk = _clk,                                                                     \
+    .pmuc = (_pmuc),                                                                 \
+    .cfg = (_cfg),                                                                   \
   }
 
 /** @} */

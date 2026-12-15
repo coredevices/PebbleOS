@@ -161,10 +161,14 @@ int pbl_clk_stm32g4_init(const struct pbl_device *dev);
 #define PBL_CLK_STM32G4_DEFINE(sym, _name, _base, _pwr, _hse, _lse, ...)                          \
   PBL_CLK_CONTROLLER_STATE_DEFINE(sym, PBL_CLK_STM32G4_NUM_CLKS);                                 \
   PBL_CLK_ASSIGNED_DEFINE(sym##_assigned, __VA_ARGS__);                                           \
-  PBL_DEVICE_INSTANCE(sym, struct pbl_clk_stm32g4, struct pbl_clk_controller, ctrl) {             \
+  PBL_DEVICE_INSTANCE(sym, struct pbl_clk_stm32g4, struct pbl_clk_controller, ctrl) = {           \
     .ctrl =                                                                                       \
         PBL_CLK_CONTROLLER_INIT(sym, _name, pbl_clk_stm32g4_init, nullptr, &pbl_clk_stm32g4_ops), \
-    .base = (_base), .pwr = (_pwr), .hse = _hse, .lse = _lse, .assigned = sym##_assigned,         \
+    .base = (_base),                                                                              \
+    .pwr = (_pwr),                                                                                \
+    .hse = _hse,                                                                                  \
+    .lse = _lse,                                                                                  \
+    .assigned = sym##_assigned,                                                                   \
   }
 
 /** @} */

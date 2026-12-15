@@ -641,7 +641,7 @@ static const struct pbl_udc_ops s_ops = {
 #define PBL_UDC_NRF5_DEFINE(sym, _name, _base, _irq, _clk, _power, _power_irq)                  \
   PBL_UDC_STATE_DEFINE(sym);                                                                    \
   static struct pbl_udc_nrf5_state sym##_nrf5_state;                                            \
-  PBL_DEVICE_INSTANCE(sym, struct pbl_udc_nrf5, struct pbl_udc, udc){                           \
+  PBL_DEVICE_INSTANCE(sym, struct pbl_udc_nrf5, struct pbl_udc, udc) = {                        \
     .udc = PBL_UDC_INIT(sym, _name, nullptr, &s_ops, NUM_EPS, PBL_UDC_SPEED_FULL, 0U, nullptr), \
     .base = (_base),                                                                            \
     .irq = (_irq),                                                                              \

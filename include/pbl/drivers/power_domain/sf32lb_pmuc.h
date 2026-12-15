@@ -37,10 +37,11 @@ extern const struct pbl_power_domain_provider_ops pbl_power_domain_sf32lb_pmuc_o
 #define PBL_POWER_DOMAIN_SF32LB_PMUC_DEFINE(sym, _name, _base, _cfg)                              \
   PBL_POWER_DOMAIN_PROVIDER_STATE_DEFINE(sym, PBL_POWER_DOMAIN_SF32LB_PMUC__NUM_DOMAINS);         \
   PBL_DEVICE_INSTANCE(sym, struct pbl_power_domain_sf32lb_pmuc, struct pbl_power_domain_provider, \
-                      provider) {                                                                 \
+                      provider) = {                                                               \
     .provider = PBL_POWER_DOMAIN_PROVIDER_INIT(sym, _name, nullptr, nullptr,                      \
                                                &pbl_power_domain_sf32lb_pmuc_ops),                \
-    .base = (_base), .cfg = (_cfg),                                                               \
+    .base = (_base),                                                                              \
+    .cfg = (_cfg),                                                                                \
   }
 
 /** @} */

@@ -72,7 +72,7 @@ void pbl_gpio_rp2350_irq_handler(const struct pbl_gpio_rp2350 *gpio);
   extern const struct pbl_intc sym##_intc;                                                         \
   PBL_DEVICE_STATE_DEFINE(sym);                                                                    \
   static struct pbl_gpio_rp2350_state sym##_rp2350_state;                                          \
-  PBL_DEVICE_INSTANCE(sym, struct pbl_gpio_rp2350, struct pbl_gpio_port, port){                    \
+  PBL_DEVICE_INSTANCE(sym, struct pbl_gpio_rp2350, struct pbl_gpio_port, port) = {                 \
     .port = PBL_GPIO_PORT_INIT(sym, _name, pbl_gpio_rp2350_init, &RP2350_PINCTRL->dev,             \
                                &pbl_gpio_rp2350_port_ops, _num_pins, &sym##_intc),                 \
     .state = &sym##_rp2350_state,                                                                  \
@@ -81,7 +81,7 @@ void pbl_gpio_rp2350_irq_handler(const struct pbl_gpio_rp2350 *gpio);
     .irq = (_irq),                                                                                 \
   };                                                                                               \
   PBL_INTC_STATE_DEFINE(sym##_intc, _num_pins);                                                    \
-  PBL_DEVICE_INSTANCE(sym##_intc, struct pbl_gpio_rp2350_intc, struct pbl_intc, intc){             \
+  PBL_DEVICE_INSTANCE(sym##_intc, struct pbl_gpio_rp2350_intc, struct pbl_intc, intc) = {          \
     .intc = PBL_INTC_INIT(sym##_intc, _name "_intc", nullptr, &sym##_inst.port.dev,                \
                           &pbl_gpio_rp2350_intc_ops),                                              \
     .port = &sym##_inst,                                                                           \

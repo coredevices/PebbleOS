@@ -94,11 +94,17 @@ extern const struct pbl_audio_dai_ops pbl_audio_stm32_sai_ops;
   PBL_AUDIO_DAI_STATE_DEFINE(sym);                                                             \
   static struct pbl_audio_stm32_sai_state sym##_sai_state;                                     \
   static const struct pbl_pinctrl sym##_sai_pins = PBL_PINCTRL(_pinctrl, nullptr, 0);          \
-  PBL_DEVICE_INSTANCE(sym, struct pbl_audio_stm32_sai, struct pbl_audio_dai, dai) {            \
-    .dai = PBL_AUDIO_DAI_INIT(sym, _name, nullptr, &pbl_audio_stm32_sai_ops), .dir = (_dir),   \
-    .base = (_base), .common = (_common), .clk = _clk,                                         \
-    .dma = ((_dir) == PBL_AUDIO_PLAYBACK) ? (_tx) : (_rx), .pinctrl = &sym##_sai_pins,         \
-    .ring = (_ring), .ring_size = (_ring_size), .state = &sym##_sai_state,                     \
+  PBL_DEVICE_INSTANCE(sym, struct pbl_audio_stm32_sai, struct pbl_audio_dai, dai) = {          \
+    .dai = PBL_AUDIO_DAI_INIT(sym, _name, nullptr, &pbl_audio_stm32_sai_ops),                  \
+    .dir = (_dir),                                                                             \
+    .base = (_base),                                                                           \
+    .common = (_common),                                                                       \
+    .clk = _clk,                                                                               \
+    .dma = ((_dir) == PBL_AUDIO_PLAYBACK) ? (_tx) : (_rx),                                     \
+    .pinctrl = &sym##_sai_pins,                                                                \
+    .ring = (_ring),                                                                           \
+    .ring_size = (_ring_size),                                                                 \
+    .state = &sym##_sai_state,                                                                 \
   }
 
 /** @} */

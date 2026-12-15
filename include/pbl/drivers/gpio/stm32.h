@@ -75,7 +75,7 @@ extern const struct pbl_intc *pbl_gpio_stm32_intc_owners[16];
   extern const struct pbl_gpio_stm32 sym##_inst;                                                  \
   PBL_DEVICE_STATE_DEFINE(sym);                                                                   \
   PBL_DEVICE_STATE_DEFINE(sym##_intc);                                                            \
-  PBL_DEVICE_INSTANCE(sym, struct pbl_gpio_stm32, struct pbl_gpio_port, port){                    \
+  PBL_DEVICE_INSTANCE(sym, struct pbl_gpio_stm32, struct pbl_gpio_port, port) = {                 \
     .port = PBL_GPIO_PORT_INIT(sym, _name, pbl_gpio_stm32_init, nullptr, &pbl_gpio_stm32_ops, 16, \
                                &sym##_intc),                                                      \
     .base = (_base),                                                                              \
@@ -85,7 +85,7 @@ extern const struct pbl_intc *pbl_gpio_stm32_intc_owners[16];
     .syscfg_clk = _syscfg_clk,                                                                    \
     .hwlock = _hwlock,                                                                            \
   };                                                                                              \
-  PBL_DEVICE_INSTANCE(sym##_intc, struct pbl_gpio_stm32_intc, struct pbl_intc, intc) {            \
+  PBL_DEVICE_INSTANCE(sym##_intc, struct pbl_gpio_stm32_intc, struct pbl_intc, intc) = {          \
     .intc = PBL_INTC_INIT_LINES(sym##_intc, _name "_intc", nullptr, &sym##_inst.port.dev,         \
                                 &pbl_gpio_stm32_intc_ops, pbl_gpio_stm32_intc_lines,              \
                                 pbl_gpio_stm32_intc_enabled, pbl_gpio_stm32_intc_owners),         \

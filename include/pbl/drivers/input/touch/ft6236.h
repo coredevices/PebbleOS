@@ -73,11 +73,14 @@ extern const struct pbl_touch_ops pbl_touch_ft6236_ops;
                                 _inverted_y, _swapped_x_y, _pinctrl)                               \
   PBL_TOUCH_STATE_DEFINE(sym);                                                                     \
   static struct pbl_touch_ft6236_state sym##_ft6236_state;                                         \
-  PBL_DEVICE_INSTANCE(sym, struct pbl_touch_ft6236, struct pbl_touch, touch) {                     \
+  PBL_DEVICE_INSTANCE(sym, struct pbl_touch_ft6236, struct pbl_touch, touch) = {                   \
     .touch = PBL_TOUCH_INIT(sym, "ft6236", &(_bus)->dev, &pbl_touch_ft6236_ops,                    \
                             .size_x = (_size_x), .size_y = (_size_y), .inverted_x = (_inverted_x), \
                             .inverted_y = (_inverted_y), .swapped_x_y = (_swapped_x_y)),           \
-    .state = &sym##_ft6236_state, .i2c = PBL_I2C_DEV(_bus, _addr), .irq = _irq, .reset = _reset,   \
+    .state = &sym##_ft6236_state,                                                                  \
+    .i2c = PBL_I2C_DEV(_bus, _addr),                                                               \
+    .irq = _irq,                                                                                   \
+    .reset = _reset,                                                                               \
     .pinctrl = PBL_PINCTRL(_pinctrl, nullptr, 0),                                                  \
   }
 

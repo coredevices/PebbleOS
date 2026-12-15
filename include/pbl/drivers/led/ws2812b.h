@@ -56,9 +56,10 @@ int pbl_led_ws2812b_init(const struct pbl_device *dev);
 #define PBL_LED_WS2812B_DEFINE(sym, _bus, _cs, _max_hz)                                            \
   PBL_DEVICE_STATE_DEFINE(sym);                                                                    \
   static struct pbl_led_ws2812b_state sym##_ws2812b_state;                                         \
-  PBL_DEVICE_INSTANCE(sym, struct pbl_led_ws2812b, struct pbl_led, led) {                          \
+  PBL_DEVICE_INSTANCE(sym, struct pbl_led_ws2812b, struct pbl_led, led) = {                        \
     .led = PBL_LED_INIT(sym, "ws2812b", pbl_led_ws2812b_init, &(_bus)->dev, &pbl_led_ws2812b_ops), \
-    .spi = PBL_SPI_DEV(_bus, _cs, _max_hz, PBL_SPI_MODE_0), .state = &sym##_ws2812b_state,         \
+    .spi = PBL_SPI_DEV(_bus, _cs, _max_hz, PBL_SPI_MODE_0),                                        \
+    .state = &sym##_ws2812b_state,                                                                 \
   }
 
 /** @} */

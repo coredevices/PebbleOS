@@ -62,32 +62,32 @@ void pbl_timer_rp2350_isr(const struct pbl_timer_rp2350 *timer);
  *
  * They are @c sym_cs and @c sym_ce.
  */
-#define PBL_TIMER_RP2350_DEFINE(sym, _name, _base, _irq, _clk, _rst)                      \
-  extern const struct pbl_timer_rp2350_cs sym##_cs_inst;                                  \
-  extern const struct pbl_timer_rp2350_ce sym##_ce_inst;                                  \
-  static struct pbl_timer_rp2350_state sym##_state;                                       \
-  static const struct pbl_timer_rp2350 sym##_timer = {                                    \
-    .state = &sym##_state,                                                                \
-    .cs = &sym##_cs_inst.cs,                                                              \
-    .ce = &sym##_ce_inst.ce,                                                              \
-    .base = (_base),                                                                      \
-    .irq = (_irq),                                                                        \
-    .clk = _clk,                                                                          \
-    .rst = _rst,                                                                          \
-  };                                                                                      \
-  PBL_DEVICE_STATE_DEFINE(sym##_cs);                                                      \
-  PBL_DEVICE_INSTANCE(sym##_cs, struct pbl_timer_rp2350_cs, struct pbl_clocksource, cs){  \
-    .cs = PBL_CLOCKSOURCE_INIT(sym##_cs, _name, pbl_timer_rp2350_cs_init, nullptr,        \
-                               &pbl_timer_rp2350_cs_ops, PBL_TIMER_RP2350__COUNTER_BITS), \
-    .timer = &sym##_timer,                                                                \
-  };                                                                                      \
-  PBL_DEVICE_STATE_DEFINE(sym##_ce);                                                      \
-  PBL_DEVICE_INSTANCE(sym##_ce, struct pbl_timer_rp2350_ce, struct pbl_clockevent, ce){   \
-    .ce = PBL_CLOCKEVENT_INIT(sym##_ce, _name, pbl_timer_rp2350_ce_init, nullptr,         \
-                              &pbl_timer_rp2350_ce_ops, PBL_TIMER_RP2350__MIN_DELTA,      \
-                              PBL_TIMER_RP2350__MAX_DELTA),                               \
-    .timer = &sym##_timer,                                                                \
-  };                                                                                      \
+#define PBL_TIMER_RP2350_DEFINE(sym, _name, _base, _irq, _clk, _rst)                        \
+  extern const struct pbl_timer_rp2350_cs sym##_cs_inst;                                    \
+  extern const struct pbl_timer_rp2350_ce sym##_ce_inst;                                    \
+  static struct pbl_timer_rp2350_state sym##_state;                                         \
+  static const struct pbl_timer_rp2350 sym##_timer = {                                      \
+    .state = &sym##_state,                                                                  \
+    .cs = &sym##_cs_inst.cs,                                                                \
+    .ce = &sym##_ce_inst.ce,                                                                \
+    .base = (_base),                                                                        \
+    .irq = (_irq),                                                                          \
+    .clk = _clk,                                                                            \
+    .rst = _rst,                                                                            \
+  };                                                                                        \
+  PBL_DEVICE_STATE_DEFINE(sym##_cs);                                                        \
+  PBL_DEVICE_INSTANCE(sym##_cs, struct pbl_timer_rp2350_cs, struct pbl_clocksource, cs) = { \
+    .cs = PBL_CLOCKSOURCE_INIT(sym##_cs, _name, pbl_timer_rp2350_cs_init, nullptr,          \
+                               &pbl_timer_rp2350_cs_ops, PBL_TIMER_RP2350__COUNTER_BITS),   \
+    .timer = &sym##_timer,                                                                  \
+  };                                                                                        \
+  PBL_DEVICE_STATE_DEFINE(sym##_ce);                                                        \
+  PBL_DEVICE_INSTANCE(sym##_ce, struct pbl_timer_rp2350_ce, struct pbl_clockevent, ce) = {  \
+    .ce = PBL_CLOCKEVENT_INIT(sym##_ce, _name, pbl_timer_rp2350_ce_init, nullptr,           \
+                              &pbl_timer_rp2350_ce_ops, PBL_TIMER_RP2350__MIN_DELTA,        \
+                              PBL_TIMER_RP2350__MAX_DELTA),                                 \
+    .timer = &sym##_timer,                                                                  \
+  };                                                                                        \
   PBL_IRQ_CONNECT_NUM(_irq, CONFIG_TIMER_RP2350_IRQ_PRIO, pbl_timer_rp2350_isr, &sym##_timer, 0)
 
 /** @} */

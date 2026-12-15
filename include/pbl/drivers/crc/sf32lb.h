@@ -37,10 +37,12 @@ extern const struct pbl_crc_ops pbl_crc_sf32lb_ops;
  * @param _base Registers.
  * @param _clk Clock, from PBL_CLK().
  */
-#define PBL_CRC_SF32LB_DEFINE(sym, _name, _base, _clk)                                           \
-  PBL_CRC_STATE_DEFINE(sym);                                                                     \
-  PBL_DEVICE_INSTANCE(sym, struct pbl_crc_sf32lb, struct pbl_crc, crc) {                         \
-    .crc = PBL_CRC_INIT(sym, _name, nullptr, &pbl_crc_sf32lb_ops), .base = (_base), .clk = _clk, \
+#define PBL_CRC_SF32LB_DEFINE(sym, _name, _base, _clk)                     \
+  PBL_CRC_STATE_DEFINE(sym);                                               \
+  PBL_DEVICE_INSTANCE(sym, struct pbl_crc_sf32lb, struct pbl_crc, crc) = { \
+    .crc = PBL_CRC_INIT(sym, _name, nullptr, &pbl_crc_sf32lb_ops),         \
+    .base = (_base),                                                       \
+    .clk = _clk,                                                           \
   }
 
 /** @} */

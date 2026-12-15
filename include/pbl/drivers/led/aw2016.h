@@ -47,9 +47,10 @@ int pbl_led_aw2016_init(const struct pbl_device *dev);
 #define PBL_LED_AW2016_DEFINE(sym, _bus, _addr)                                                 \
   PBL_DEVICE_STATE_DEFINE(sym);                                                                 \
   static struct pbl_led_aw2016_state sym##_aw2016_state;                                        \
-  PBL_DEVICE_INSTANCE(sym, struct pbl_led_aw2016, struct pbl_led, led) {                        \
+  PBL_DEVICE_INSTANCE(sym, struct pbl_led_aw2016, struct pbl_led, led) = {                      \
     .led = PBL_LED_INIT(sym, "aw2016", pbl_led_aw2016_init, &(_bus)->dev, &pbl_led_aw2016_ops), \
-    .state = &sym##_aw2016_state, .i2c = PBL_I2C_DEV(_bus, _addr),                              \
+    .state = &sym##_aw2016_state,                                                               \
+    .i2c = PBL_I2C_DEV(_bus, _addr),                                                            \
   }
 
 /** @} */

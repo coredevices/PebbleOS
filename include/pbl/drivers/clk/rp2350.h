@@ -83,11 +83,16 @@ int pbl_clk_rp2350_init(const struct pbl_device *dev);
   PBL_CLK_CONTROLLER_STATE_DEFINE(sym, PBL_CLK_RP2350_NUM_CLKS);                                \
   static struct pbl_clk_rp2350_state sym##_rp2350_state;                                        \
   PBL_CLK_ASSIGNED_DEFINE(sym##_assigned, __VA_ARGS__);                                         \
-  PBL_DEVICE_INSTANCE(sym, struct pbl_clk_rp2350, struct pbl_clk_controller, ctrl) {            \
+  PBL_DEVICE_INSTANCE(sym, struct pbl_clk_rp2350, struct pbl_clk_controller, ctrl) = {          \
     .ctrl =                                                                                     \
         PBL_CLK_CONTROLLER_INIT(sym, _name, pbl_clk_rp2350_init, nullptr, &pbl_clk_rp2350_ops), \
-    .state = &sym##_rp2350_state, .base = (_base), .xosc = _xosc, .rosc = _rosc,                \
-    .pll_sys = _pll_sys, .pll_usb = _pll_usb, .assigned = sym##_assigned,                       \
+    .state = &sym##_rp2350_state,                                                               \
+    .base = (_base),                                                                            \
+    .xosc = _xosc,                                                                              \
+    .rosc = _rosc,                                                                              \
+    .pll_sys = _pll_sys,                                                                        \
+    .pll_usb = _pll_usb,                                                                        \
+    .assigned = sym##_assigned,                                                                 \
   }
 
 /** @} */

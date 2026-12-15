@@ -154,10 +154,12 @@ extern const struct pbl_sensor_chan pbl_lsm6dso_chans[LSM6DSO_NUM_CHANS];
       sym, LSM6DSO_NUM_BUFS,                                                                     \
       LSM6DSO_FIFO_READ_OFFSET + LSM6DSO_FIFO_SIZE * LSM6DSO_FIFO_WORD_SIZE_BYTES);              \
   static struct pbl_lsm6dso_state sym##_lsm6dso_state;                                           \
-  PBL_DEVICE_INSTANCE(sym, struct pbl_lsm6dso, struct pbl_sensor, sensor) {                      \
+  PBL_DEVICE_INSTANCE(sym, struct pbl_lsm6dso, struct pbl_sensor, sensor) = {                    \
     .sensor = PBL_SENSOR_INIT(sym, "lsm6dso", &(_bus)->dev, &pbl_lsm6dso_ops, pbl_lsm6dso_chans, \
                               PBL_BIT(PBL_SENSOR_EVENT_SHAKE), _mount),                          \
-    .state = &sym##_lsm6dso_state, .i2c = PBL_I2C_DEV(_bus, _addr), __VA_ARGS__,                 \
+    .state = &sym##_lsm6dso_state,                                                               \
+    .i2c = PBL_I2C_DEV(_bus, _addr),                                                             \
+    __VA_ARGS__,                                                                                 \
   }
 
 /** @} */

@@ -99,7 +99,7 @@ void pbl_dma_stm32h7_irq_handler(const struct pbl_dma_stm32h7_stream_irq *irq);
                                _i4, _i5, _i6, _i7, _i8, _i9, _i10, _i11, _i12, _i13, _i14, _i15)  \
   PBL_DMA_CONTROLLER_STATE_DEFINE(sym, PBL_DMA_STM32H7_NUM_STREAMS);                              \
   static struct pbl_dma_stm32h7_stream sym##_streams[PBL_DMA_STM32H7_NUM_STREAMS];                \
-  PBL_DEVICE_INSTANCE(sym, struct pbl_dma_stm32h7, struct pbl_dma_controller, ctrl){              \
+  PBL_DEVICE_INSTANCE(sym, struct pbl_dma_stm32h7, struct pbl_dma_controller, ctrl) = {           \
     .ctrl =                                                                                       \
         PBL_DMA_CONTROLLER_INIT(sym, _name, pbl_dma_stm32h7_init, nullptr, &pbl_dma_stm32h7_ops), \
     .mux = (_mux),                                                                                \

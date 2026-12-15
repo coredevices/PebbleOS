@@ -337,9 +337,11 @@ extern const struct pbl_clk_controller_ops pbl_clk_sf32lb52_rtc_ops;
  */
 #define PBL_CLK_SF32LB52_RTC_DEFINE(sym, _name, _base, _lrc10, _lxt32)                        \
   PBL_CLK_CONTROLLER_STATE_DEFINE(sym, 1);                                                    \
-  PBL_DEVICE_INSTANCE(sym, struct pbl_clk_sf32lb52_rtc, struct pbl_clk_controller, ctrl) {    \
+  PBL_DEVICE_INSTANCE(sym, struct pbl_clk_sf32lb52_rtc, struct pbl_clk_controller, ctrl) = {  \
     .ctrl = PBL_CLK_CONTROLLER_INIT(sym, _name, nullptr, nullptr, &pbl_clk_sf32lb52_rtc_ops), \
-    .base = (_base), .lrc10 = _lrc10, .lxt32 = _lxt32,                                        \
+    .base = (_base),                                                                          \
+    .lrc10 = _lrc10,                                                                          \
+    .lxt32 = _lxt32,                                                                          \
   }
 
 /** @cond INTERNAL_HIDDEN */
@@ -382,11 +384,17 @@ extern const struct pbl_clk_sf32lb_soc pbl_clk_sf32lb57_soc;
                                 _pd_level, ...)                                                 \
   PBL_CLK_CONTROLLER_STATE_DEFINE(sym, SF32LB_HPSYS_NUM_CLKS);                                  \
   PBL_CLK_ASSIGNED_DEFINE(sym##_assigned, __VA_ARGS__);                                         \
-  PBL_DEVICE_INSTANCE(sym, struct pbl_clk_sf32lb, struct pbl_clk_controller, ctrl) {            \
+  PBL_DEVICE_INSTANCE(sym, struct pbl_clk_sf32lb, struct pbl_clk_controller, ctrl) = {          \
     .ctrl =                                                                                     \
         PBL_CLK_CONTROLLER_INIT(sym, _name, pbl_clk_sf32lb_init, nullptr, &pbl_clk_sf32lb_ops), \
-    .soc = &pbl_clk_sf32lb52_soc, .base = (_base), .cfg = (_cfg), .hrc48 = _hrc48,              \
-    .hxt48 = _hxt48, .hxt48_dll = _hxt48_dll, .pd = _pd, .pd_level = (_pd_level),               \
+    .soc = &pbl_clk_sf32lb52_soc,                                                               \
+    .base = (_base),                                                                            \
+    .cfg = (_cfg),                                                                              \
+    .hrc48 = _hrc48,                                                                            \
+    .hxt48 = _hxt48,                                                                            \
+    .hxt48_dll = _hxt48_dll,                                                                    \
+    .pd = _pd,                                                                                  \
+    .pd_level = (_pd_level),                                                                    \
     .assigned = sym##_assigned,                                                                 \
   }
 
@@ -408,11 +416,17 @@ extern const struct pbl_clk_sf32lb_soc pbl_clk_sf32lb57_soc;
                                 _pd_level, ...)                                                 \
   PBL_CLK_CONTROLLER_STATE_DEFINE(sym, SF32LB_HPSYS_NUM_CLKS);                                  \
   PBL_CLK_ASSIGNED_DEFINE(sym##_assigned, __VA_ARGS__);                                         \
-  PBL_DEVICE_INSTANCE(sym, struct pbl_clk_sf32lb, struct pbl_clk_controller, ctrl) {            \
+  PBL_DEVICE_INSTANCE(sym, struct pbl_clk_sf32lb, struct pbl_clk_controller, ctrl) = {          \
     .ctrl =                                                                                     \
         PBL_CLK_CONTROLLER_INIT(sym, _name, pbl_clk_sf32lb_init, nullptr, &pbl_clk_sf32lb_ops), \
-    .soc = &pbl_clk_sf32lb57_soc, .base = (_base), .cfg = (_cfg), .hrc48 = _hrc48,              \
-    .hxt48 = _hxt48, .hxt48_dll = _hxt48_dll, .pd = _pd, .pd_level = (_pd_level),               \
+    .soc = &pbl_clk_sf32lb57_soc,                                                               \
+    .base = (_base),                                                                            \
+    .cfg = (_cfg),                                                                              \
+    .hrc48 = _hrc48,                                                                            \
+    .hxt48 = _hxt48,                                                                            \
+    .hxt48_dll = _hxt48_dll,                                                                    \
+    .pd = _pd,                                                                                  \
+    .pd_level = (_pd_level),                                                                    \
     .assigned = sym##_assigned,                                                                 \
   }
 
