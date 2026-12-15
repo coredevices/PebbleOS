@@ -38,6 +38,23 @@ void animation_service_timer_schedule(uint32_t ms);
 void animation_service_timer_event_received(void);
 
 /**
+ * @brief Schedule the animation timer of a task.
+ *
+ * @param task Task whose timer is scheduled.
+ * @param ms Delay until the timer fires, in milliseconds.
+ * @return 0, or -EINVAL if @p task is not the Main or App task.
+ */
+int animation_service_schedule(PebbleTask task, uint32_t ms);
+
+/**
+ * @brief Acknowledge the event posted by the animation timer of a task.
+ *
+ * @param task Task that handled the event.
+ * @return 0, or -EINVAL if @p task is not the Main or App task.
+ */
+int animation_service_ack_event(PebbleTask task);
+
+/**
  * @brief Free the animation resources of a task.
  *
  * Called by the process manager on Main when a process exits.
