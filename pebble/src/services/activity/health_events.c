@@ -46,25 +46,27 @@ void health_events_notify(const struct health_event *event) {
   pbl_wire_publish(&health_event_chan, (void *)(uintptr_t)id);
 }
 
-PBL_SYSCALL(int, sys_health_events_get, (VAL, void *, id), (OUT, struct health_event *, event)) {
-  // Before anything is copied to the caller
-  if (!health_permission_allowed(pebble_task_get_current())) {
-    return -EPERM;
-  }
-
-  const uint32_t want = (uint32_t)(uintptr_t)id;
+int health_events_get(uint32_t id, struct health_event *event) {
   int rv = -ENOENT;
 
   pbl_mutex_lock(&s_lock, PBL_FOREVER);
-  const struct prv_entry *entry = &s_entries[want % HEALTH_EVENTS_NUM];
-  if (entry->id == want) {
+  const struct prv_entry *entry = &s_entries[id % HEALTH_EVENTS_NUM];
+  if (entry->id == id) {
     *event = entry->event;
     rv = 0;
   }
   pbl_mutex_unlock(&s_lock);
 
   if (rv != 0) {
-    PBL_LOG_DBG("Health event %" PRIu32 " overwritten before it was read", want);
+    PBL_LOG_DBG("Health event %" PRIu32 " overwritten before it was read", id);
   }
   return rv;
+}
+
+PBL_SYSCALL(int, sys_health_events_get, (VAL, void *, id), (OUT, struct health_event *, event)) {
+  // Before anything is copied to the caller
+  if (!health_permission_allowed(pebble_task_get_current())) {
+    return -EPERM;
+  }
+  return health_events_get((uint32_t)(uintptr_t)id, event);
 }

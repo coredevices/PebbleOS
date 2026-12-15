@@ -4,6 +4,7 @@
 #pragma once
 
 #include <stdbool.h>
+#include <stdint.h>
 
 #include <pbl/wire/wire.h>
 
@@ -41,6 +42,16 @@ PBL_WIRE_CHANNEL_DECLARE(health_event_chan);
  * @param event Event.
  */
 void health_events_notify(const struct health_event *event);
+
+/**
+ * @brief Read a health event, without checking the health permission.
+ *
+ * @param id Identifier the subscriber was notified with.
+ * @param[out] event Event, left untouched on failure.
+ * @retval 0 The event was read.
+ * @retval -ENOENT The event was overwritten by newer ones.
+ */
+int health_events_get(uint32_t id, struct health_event *event);
 
 /**
  * @brief Read a health event.
