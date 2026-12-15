@@ -275,7 +275,7 @@ declared with `FUZZ`.
 --fuzz TEST` builds it with [libFuzzer](https://llvm.org/docs/LibFuzzer.html)
 in `build-test-fuzz/` and fuzzes it, 60 seconds by default
 (`--fuzz-time`); `--fuzz` may be repeated, and `--fuzz all` fuzzes every
-test declared with `FUZZ` in turn. The other
+test declared with `FUZZ` in turn, as CI does on every change. The other
 arguments go to libFuzzer. It needs a clang with
 its fuzzer runtime, `CC` naming another one than the default. The corpus
 grows in `build-test-fuzz/corpus/TEST`, and failing inputs land in
