@@ -1024,7 +1024,7 @@ PBL_SYSCALL(ResAppNum, sys_get_current_resource_num) {
     return SYSTEM_APP;
   }
 
-  return process_metadata_get_res_bank_num(app_manager_get_current_app_md());
+  return app_manager_get_current_resource_num();
 }
 
 PBL_SYSCALL(AppInstallId, sys_app_manager_get_current_app_id) {
