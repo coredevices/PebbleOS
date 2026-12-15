@@ -60,10 +60,8 @@ static bool prv_find_current_glance(AppGlanceSliceInternal *slice, void *context
     return true;
   }
 
-  const int time_until_slice_expires = slice->expiration_time - data->current_time;
-
   // Continue iterating through the slices if this slice expires in the past
-  if (time_until_slice_expires <= 0) {
+  if (slice->expiration_time <= data->current_time) {
     return true;
   }
 
@@ -76,11 +74,8 @@ static bool prv_find_current_glance(AppGlanceSliceInternal *slice, void *context
     return true;
   }
 
-  const int time_until_current_slice_expires =
-      data->current_slice->expiration_time - data->current_time;
-
   // If this slice expires earlier than our current slice, use this slice as the new current slice
-  if (time_until_slice_expires < time_until_current_slice_expires) {
+  if (slice->expiration_time < data->current_slice->expiration_time) {
     data->current_slice = slice;
   }
 

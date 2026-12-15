@@ -189,3 +189,35 @@ PBL_TEST(app_glance_service, slice_with_no_expiration) {
   prv_check_expected_slice_data(no_expire_slice_data,
                                 expiring_slice_data->expiration_time + 9999999);
 }
+
+PBL_TEST(app_glance_service, slices_expiring_decades_ahead) {
+  const time_t now = 1464734484; // (Tue, 31 May 2016 22:41:24 GMT)
+  // 100 and 170 years ahead, past what an int difference holds
+  const AppGlance glance = (AppGlance){
+    .num_slices = 2,
+    .slices = {
+      {
+        .expiration_time = now + 170LL * 365 * PBL_SEC_PER_DAY,
+        .type = AppGlanceSliceType_IconAndSubtitle,
+        .icon_and_subtitle =
+            {
+              .icon_resource_id = RESOURCE_ID_SETTINGS_ICON_BLUETOOTH_ALT,
+              .template_string = "Test subtitle 2",
+            },
+      },
+      {
+        .expiration_time = now + 100LL * 365 * PBL_SEC_PER_DAY,
+        .type = AppGlanceSliceType_IconAndSubtitle,
+        .icon_and_subtitle = {
+          .icon_resource_id = RESOURCE_ID_SETTINGS_ICON_AIRPLANE,
+          .template_string = "Test subtitle 1",
+        },
+      },
+    },
+  };
+  pbl_test_assert_eq(app_glance_db_insert_glance(&APP_GLANCE_TEST_UUID, &glance), 0);
+
+  prv_check_expected_slice_data(&glance.slices[1], now);
+  prv_check_expected_slice_data(&glance.slices[0], glance.slices[1].expiration_time);
+  prv_check_expected_slice_data(nullptr, glance.slices[0].expiration_time);
+}
