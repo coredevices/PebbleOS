@@ -1,0 +1,9 @@
+# SPDX-FileCopyrightText: 2026 Core Devices LLC
+# SPDX-License-Identifier: Apache-2.0
+
+class: stm32_fmc
+type: struct pbl_memc_stm32_fmc
+include: pbl/drivers/memc/stm32_fmc.h
+provides:
+  stm32_fmc: "&{sym}"
+  memc: "&{sym}.dev"
