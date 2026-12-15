@@ -851,20 +851,67 @@ size_t process_manager_region_bytes_from(PebbleTask task, const void *buf,
   return end - start;
 }
 
-// -------------------------------------------------------------------------------------------
-PBL_SYSCALL(void, sys_process_exit) {
+void process_manager_exit_current_process(void) {
   const PebbleTask task = pebble_task_get_current();
 
   main_queue_call_from_process(
       prv_close, prv_close_pack(task, true, prv_get_context_for_task(task)->generation));
 }
 
-PBL_SYSCALL(void, sys_process_get_call, (OUT, struct pbl_task_call *, call)) {
+void process_manager_get_current_process_call(struct pbl_task_call *call) {
   // A forced close suspends the task to read its registers. Resuming it ends this wait with
   // -EINTR and no call, so wait again rather than hand the process an empty call, which would
   // deinit it.
   while (pbl_msgq_get(prv_get_context()->to_process_queue, call, PBL_FOREVER) != 0) {
   }
+}
+
+AppLaunchReason process_manager_get_current_process_launch_reason(void) {
+  return prv_get_context()->launch_reason;
+}
+
+ButtonId process_manager_get_current_process_launch_button(void) {
+  return prv_get_context()->launch_button;
+}
+
+AppExitReason process_manager_get_current_process_exit_reason(void) {
+  return prv_get_context()->exit_reason;
+}
+
+void process_manager_set_current_process_exit_reason(AppExitReason exit_reason) {
+  if (exit_reason >= NUM_EXIT_REASONS) {
+    return;
+  }
+  prv_get_context()->exit_reason = exit_reason;
+}
+
+void process_manager_get_current_process_wakeup_info(WakeupInfo *info) {
+  *info = prv_get_context()->wakeup_info;
+}
+
+const PebbleProcessMd *process_manager_get_current_process_md(void) {
+  return prv_get_context()->app_md;
+}
+
+ProcessAppSDKType process_manager_get_current_process_sdk_type(void) {
+  const PebbleProcessMd *app_md = prv_get_context()->app_md;
+  if (!app_md) {
+    return ProcessAppSDKType_System;
+  }
+  return process_metadata_get_app_sdk_type(app_md);
+}
+
+AppInstallId process_manager_get_current_process_id(void) {
+  return prv_get_context()->install_id;
+}
+
+// -------------------------------------------------------------------------------------------
+PBL_SYSCALL(void, sys_process_exit) {
+  process_manager_exit_current_process();
+}
+
+PBL_SYSCALL(void, sys_process_get_call, (OUT, struct pbl_task_call *, call)) {
+  process_manager_get_current_process_call(call);
 }
 
 PBL_SYSCALL(void, sys_current_process_schedule_callback, (VAL, pbl_work_call_fn_t, fn),
@@ -881,26 +928,25 @@ PBL_SYSCALL(void, sys_current_process_schedule_callback, (VAL, pbl_work_call_fn_
 
 // -------------------------------------------------------------------------------------------
 PBL_SYSCALL(AppLaunchReason, sys_process_get_launch_reason) {
-  return prv_get_context()->launch_reason;
+  return process_manager_get_current_process_launch_reason();
 }
 
 // -------------------------------------------------------------------------------------------
 PBL_SYSCALL(ButtonId, sys_process_get_launch_button) {
-  return prv_get_context()->launch_button;
+  return process_manager_get_current_process_launch_button();
 }
 
 // -------------------------------------------------------------------------------------------
 PBL_SYSCALL(uint32_t, sys_process_get_launch_args) {
-  if (sys_process_get_launch_reason() != APP_LAUNCH_TIMELINE_ACTION) {
+  if (process_manager_get_current_process_launch_reason() != APP_LAUNCH_TIMELINE_ACTION) {
     return 0;
-  } else {
-    return (uint32_t)(uintptr_t)process_manager_get_current_process_args();
   }
+  return (uint32_t)(uintptr_t)process_manager_get_current_process_args();
 }
 
 // -------------------------------------------------------------------------------------------
 PBL_SYSCALL(AppQuickLaunchAction, sys_process_get_quick_launch_action) {
-  if (sys_process_get_launch_reason() != APP_LAUNCH_QUICK_LAUNCH) {
+  if (process_manager_get_current_process_launch_reason() != APP_LAUNCH_QUICK_LAUNCH) {
     return APP_QUICK_LAUNCH_ACTION_NONE;
   }
   return (AppQuickLaunchAction)(uintptr_t)process_manager_get_current_process_args();
@@ -908,50 +954,37 @@ PBL_SYSCALL(AppQuickLaunchAction, sys_process_get_quick_launch_action) {
 
 // -------------------------------------------------------------------------------------------
 PBL_SYSCALL(AppExitReason, sys_process_get_exit_reason) {
-  return prv_get_context()->exit_reason;
+  return process_manager_get_current_process_exit_reason();
 }
 
 // -------------------------------------------------------------------------------------------
 PBL_SYSCALL(void, sys_process_set_exit_reason, (VAL, AppExitReason, exit_reason)) {
-  // Just return if exit_reason is invalid
-  if (exit_reason >= NUM_EXIT_REASONS) {
-    return;
-  }
-  prv_get_context()->exit_reason = exit_reason;
+  process_manager_set_current_process_exit_reason(exit_reason);
 }
 
 // -------------------------------------------------------------------------------------------
 PBL_SYSCALL(void, sys_process_get_wakeup_info, (OUT, WakeupInfo *, info)) {
-  *info = prv_get_context()->wakeup_info;
+  process_manager_get_current_process_wakeup_info(info);
 }
 
 // -------------------------------------------------------------------------------------------
 PBL_SYSCALL(const PebbleProcessMd *, sys_process_manager_get_current_process_md) {
-  return prv_get_context()->app_md;
+  return process_manager_get_current_process_md();
 }
 
 // -------------------------------------------------------------------------------------------
 PBL_SYSCALL(ProcessAppSDKType, sys_process_manager_get_current_process_sdk_type) {
-  const PebbleProcessMd *app_md = prv_get_context()->app_md;
-  if (!app_md) {
-    return ProcessAppSDKType_System;
-  }
-  return process_metadata_get_app_sdk_type(app_md);
+  return process_manager_get_current_process_sdk_type();
 }
 
 // -------------------------------------------------------------------------------------------
 PBL_SYSCALL(bool, sys_process_manager_get_current_process_uuid, (OUT, Uuid *, uuid_out)) {
-  const PebbleProcessMd *app_md = prv_get_context()->app_md;
-  if (!app_md) {
-    return false;
-  }
-  *uuid_out = app_md->uuid;
-  return true;
+  return process_manager_get_uuid(pebble_task_get_current(), uuid_out);
 }
 
 // -------------------------------------------------------------------------------------------
 PBL_SYSCALL(AppInstallId, sys_process_manager_get_current_process_id) {
-  return prv_get_context()->install_id;
+  return process_manager_get_current_process_id();
 }
 
 // -------------------------------------------------------------------------------------------
@@ -962,7 +995,7 @@ PBL_SYSCALL(bool, process_manager_compiled_with_legacy2_sdk) {
   }
 
   const ProcessAppSDKType sdk_type =
-      process_metadata_get_app_sdk_type(sys_process_manager_get_current_process_md());
+      process_metadata_get_app_sdk_type(process_manager_get_current_process_md());
 
   return sdk_type == ProcessAppSDKType_Legacy2x;
 }
@@ -975,7 +1008,7 @@ PBL_SYSCALL(bool, process_manager_compiled_with_legacy3_sdk) {
   }
 
   const ProcessAppSDKType sdk_type =
-      process_metadata_get_app_sdk_type(sys_process_manager_get_current_process_md());
+      process_metadata_get_app_sdk_type(process_manager_get_current_process_md());
 
   return sdk_type == ProcessAppSDKType_Legacy3x;
 }
@@ -990,7 +1023,7 @@ PBL_SYSCALL(bool, process_manager_expects_legacy_tm_gmtoff) {
   // SDK rev 89, the last frozen revision
   const Version last_legacy_version = {.major = 0x5, .minor = 0x56};
   const Version sdk_version =
-      process_metadata_get_sdk_version(sys_process_manager_get_current_process_md());
+      process_metadata_get_sdk_version(process_manager_get_current_process_md());
   return version_compare(sdk_version, last_legacy_version) <= 0;
 }
 
@@ -1000,6 +1033,6 @@ PBL_SYSCALL(PlatformType, process_manager_current_platform) {
     return PBL_PLATFORM_TYPE_CURRENT;
   }
 
-  const PebbleProcessMd *const md = sys_process_manager_get_current_process_md();
+  const PebbleProcessMd *const md = process_manager_get_current_process_md();
   return process_metadata_get_app_sdk_platform(md);
 }

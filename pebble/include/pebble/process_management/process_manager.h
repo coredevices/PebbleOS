@@ -155,6 +155,37 @@ bool process_manager_get_uuid(PebbleTask task, Uuid *uuid);
 //! Get the args for the current process
 const void *process_manager_get_current_process_args(void);
 
+//! Close the current process gracefully on Main, after the calls it queued so far. Only from a
+//! syscall of the process.
+void process_manager_exit_current_process(void);
+
+//! Wait for the next call queued for the current process.
+void process_manager_get_current_process_call(struct pbl_task_call *call);
+
+//! Get the reason the current process was launched
+AppLaunchReason process_manager_get_current_process_launch_reason(void);
+
+//! Get the button that launched the current process
+ButtonId process_manager_get_current_process_launch_button(void);
+
+//! Get the reason the current process gave for exiting
+AppExitReason process_manager_get_current_process_exit_reason(void);
+
+//! Set the reason the current process exits for. Invalid reasons are ignored.
+void process_manager_set_current_process_exit_reason(AppExitReason exit_reason);
+
+//! Get the wakeup event that launched the current process
+void process_manager_get_current_process_wakeup_info(WakeupInfo *info);
+
+//! Get the metadata of the current process, NULL if none
+const PebbleProcessMd *process_manager_get_current_process_md(void);
+
+//! Get the SDK type of the current process, ProcessAppSDKType_System if it has no metadata
+ProcessAppSDKType process_manager_get_current_process_sdk_type(void);
+
+//! Get the install id of the current process
+AppInstallId process_manager_get_current_process_id(void);
+
 //! Call @p fn on the process' task. A process whose queue stays full for a second is closed.
 //! @return false if the call was dropped.
 bool process_manager_call(PebbleTask task, pbl_work_call_fn_t fn, void *data);
