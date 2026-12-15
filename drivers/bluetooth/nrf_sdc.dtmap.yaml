@@ -1,0 +1,10 @@
+# SPDX-FileCopyrightText: 2026 Core Devices LLC
+# SPDX-License-Identifier: Apache-2.0
+
+compatible: nordic,nrf54l15-radio
+config: BT_HCI_NRF_SDC
+class: bt_hci
+define: PBL_BT_HCI_NRF_SDC_DEFINE
+header: pbl/drivers/bt_hci/nrf_sdc.h
+args:
+  - name: true
