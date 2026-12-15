@@ -14,6 +14,15 @@
 		pwms = <&pwm12 0 3906250 0>;
 	};
 
+	// The 1.8 V buck of the PMIC, which the SoC and its analog part run from
+	vdd_1v8: regulator-1v8 {
+		compatible = "regulator-fixed";
+		regulator-name = "vdd-1v8";
+		regulator-min-microvolt = <1800000>;
+		regulator-max-microvolt = <1800000>;
+		regulator-always-on;
+	};
+
 	// The display common electrode supply
 	vdd_6v6: regulator-6v6 {
 		compatible = "regulator-fixed";
@@ -207,6 +216,19 @@
 		interrupt-parent = <&gpiof>;
 		interrupts = <14 IRQ_TYPE_EDGE_RISING>;
 	};
+};
+
+// The analog part runs from 1.8 V, which limits its clock to 18 MHz
+&adc {
+	vdda-supply = <&vdd_1v8>;
+	vref-supply = <&vdd_1v8>;
+	st,max-clk-rate-hz = <18000000>;
+	status = "okay";
+};
+
+// The die temperature sensor
+&adc1 {
+	status = "okay";
 };
 
 // The RTC, also the system timer, which keeps running in Stop mode

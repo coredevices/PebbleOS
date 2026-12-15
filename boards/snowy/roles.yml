@@ -5,6 +5,7 @@ accel: bmi160
 backlight: backlight
 bt_hci: bluetooth
 console_uart: usart3
+die_temp: adc1
 display: display
 flash: extflash
 gyro: bmi160
