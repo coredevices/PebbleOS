@@ -877,7 +877,7 @@ void light_system_color_release(void) {
 #endif
 }
 
-static void prv_light_reset_to_timed_mode(void) {
+void light_reset_to_timed_mode(void) {
   pbl_mutex_lock(&s_mutex, PBL_FOREVER);
 
   if (s_user_controlled_state) {
@@ -961,7 +961,7 @@ PBL_SYSCALL(void, sys_light_enable_respect_settings, (VAL, bool, enable)) {
 }
 
 PBL_SYSCALL(void, sys_light_reset_to_timed_mode) {
-  prv_light_reset_to_timed_mode();
+  light_reset_to_timed_mode();
 }
 
 PBL_SYSCALL(void, sys_light_set_color_rgb888, (VAL, uint32_t, rgb)) {
