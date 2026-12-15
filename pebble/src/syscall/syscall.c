@@ -77,11 +77,6 @@ PBL_SYSCALL(struct pbl_tm *, sys_localtime_r, (IN, const time_t *, timep),
   return result;
 }
 
-//! System call to exit an application gracefully.
-PBL_SYSCALL_NORETURN(sys_exit) {
-  process_manager_task_exit();
-}
-
 PBL_SYSCALL(void, sys_psleep, (VAL, int, millis)) {
   pbl_thread_sleep(PBL_MSEC(millis));
 }
