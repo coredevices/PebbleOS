@@ -577,6 +577,10 @@ bool process_manager_make_process_safe_to_kill(PebbleTask task, bool gracefully)
   pbl_panic("");
 }
 
+PBL_SYSCALL_NORETURN(sys_exit) {
+  process_manager_task_exit();
+}
+
 // ---------------------------------------------------------------------------------------------
 // Get the args for the current process
 const void *process_manager_get_current_process_args(void) {

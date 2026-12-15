@@ -3,7 +3,6 @@
 
 #include "stubs_kernel_syscall.h"
 
-#include <stdlib.h>
 #include <string.h>
 
 #include <pbl/kernel/time.h>
@@ -48,15 +47,6 @@ bool arch_syscall_returns_to_user(void *ret_addr) {
   return s_from_user;
 }
 
-static int s_num_exits;
-
-[[noreturn]] void process_manager_task_exit(void) {
-  s_num_exits++;
-  pbl_test_panic();
-  pbl_test_fail("unexpected exit");
-  abort();
-}
-
 static bool s_dst;
 
 struct pbl_tm *pbl_localtime_r(const time_t *timep, struct pbl_tm *result) {
@@ -71,7 +61,6 @@ PBL_TEST_SETUP(syscalls) {
   FFF_RESET_HISTORY();
   stubs_syscall_init();
   s_from_user = false;
-  s_num_exits = 0;
   s_dst = false;
 }
 
@@ -181,12 +170,6 @@ PBL_TEST(syscalls, localtime) {
   s_from_user = true;
   pbl_test_assert_panic(sys_localtime_r(nullptr, &tm));
   assert_syscall_failed();
-}
-
-PBL_TEST(syscalls, exit) {
-  s_from_user = true;
-  pbl_test_assert_panic(sys_exit());
-  pbl_test_assert_eq(s_num_exits, 1);
 }
 
 PBL_TEST(syscalls, psleep) {

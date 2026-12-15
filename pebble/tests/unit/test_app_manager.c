@@ -300,9 +300,6 @@ void quick_launch_handle_analytics(void) {
 void reboot_set_slot_of_last_launched_app(uint32_t app_slot) {
 }
 
-void sys_exit(int status) {
-}
-
 int app_cache_app_launched(AppInstallId id) {
   return 0;
 }
