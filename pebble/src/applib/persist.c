@@ -32,10 +32,10 @@ PBL_SYSCALL(int, persist_get_size, (VAL, const uint32_t, key)) {
 }
 
 PBL_SYSCALL(bool, persist_read_bool, (VAL, const uint32_t, key)) {
-  bool value = false;
+  uint8_t value = 0;
   persist_service_get(&sys_process_manager_get_current_process_md()->uuid, key, &value,
                       sizeof(value));
-  return value;
+  return value != 0;
 }
 
 PBL_SYSCALL(int32_t, persist_read_int, (VAL, const uint32_t, key)) {
