@@ -4,6 +4,7 @@
 #include "hci_alloc.h"
 
 #include <errno.h>
+#include <stdatomic.h>
 #include <stdbool.h>
 #include <stdint.h>
 
@@ -38,6 +39,8 @@ static struct hci_h4_sm s_hci_h4sm;
 static uint8_t s_rx_ring[RX_RING_SIZE];
 static volatile uint32_t s_rx_head;
 static volatile uint32_t s_rx_tail;
+// The driver holds back what did not fit, until resumed
+static atomic_bool s_rx_stalled;
 
 static int prv_hci_frame_cb(uint8_t pkt_type, void *data) {
   switch (pkt_type) {
@@ -80,13 +83,15 @@ static void prv_rx_byte(uint8_t byte) {
 }
 #endif
 
-static void prv_rx(const struct pbl_bt_hci *hci, const uint8_t *data, size_t len, void *arg) {
-  for (size_t i = 0U; i < len; i++) {
+static size_t prv_rx(const struct pbl_bt_hci *hci, const uint8_t *data, size_t len, void *arg) {
+  size_t i;
+
+  for (i = 0U; i < len; i++) {
     uint32_t head = s_rx_head;
     uint32_t next = (head + 1U) % RX_RING_SIZE;
 
     if (next == s_rx_tail) {
-      PBL_LOG_ERR("HCI receive ring full");
+      atomic_store(&s_rx_stalled, true);
       break;
     }
 
@@ -95,6 +100,8 @@ static void prv_rx(const struct pbl_bt_hci *hci, const uint8_t *data, size_t len
   }
 
   pbl_sem_give(&s_rx_ready);
+
+  return i;
 }
 
 static void prv_hci_task_main(void *unused) {
@@ -126,6 +133,10 @@ static void prv_hci_task_main(void *unused) {
 #endif
       s_rx_tail = (tail + consumed) % RX_RING_SIZE;
     }
+
+    if (atomic_exchange(&s_rx_stalled, false)) {
+      pbl_bt_hci_rx_resume(BT_HCI);
+    }
   }
 }
 
@@ -140,14 +151,14 @@ static int prv_wait_open(void) {
 }
 
 static int prv_send(uint8_t type, const void *data, size_t len, struct os_mbuf *om) {
-  int ret;
+  int ret, end_ret;
 
   ret = prv_wait_open();
   if (ret != 0) {
     return ret;
   }
 
-  ret = pbl_bt_hci_tx_begin(BT_HCI, type);
+  ret = pbl_bt_hci_tx_begin(BT_HCI, type, len + ((om != nullptr) ? OS_MBUF_PKTLEN(om) : 0U));
   if (ret != 0) {
     return ret;
   }
@@ -158,9 +169,9 @@ static int prv_send(uint8_t type, const void *data, size_t len, struct os_mbuf *
   for (struct os_mbuf *x = om; x != NULL && ret == 0; x = SLIST_NEXT(x, om_next)) {
     ret = pbl_bt_hci_tx_write(BT_HCI, x->om_data, x->om_len);
   }
-  pbl_bt_hci_tx_end(BT_HCI);
+  end_ret = pbl_bt_hci_tx_end(BT_HCI);
 
-  return ret;
+  return (ret != 0) ? ret : end_ret;
 }
 
 void ble_transport_ll_init(void) {

@@ -50,7 +50,13 @@ int pbl_bt_hci_close(const struct pbl_bt_hci *hci) {
   return ret;
 }
 
-int pbl_bt_hci_tx_begin(const struct pbl_bt_hci *hci, uint8_t type) {
+void pbl_bt_hci_rx_resume(const struct pbl_bt_hci *hci) {
+  if (hci->ops->rx_resume != nullptr) {
+    hci->ops->rx_resume(hci);
+  }
+}
+
+int pbl_bt_hci_tx_begin(const struct pbl_bt_hci *hci, uint8_t type, size_t len) {
   struct pbl_bt_hci_state *state = hci->state;
   int ret;
 
@@ -60,7 +66,7 @@ int pbl_bt_hci_tx_begin(const struct pbl_bt_hci *hci, uint8_t type) {
     return -ENODEV;
   }
 
-  ret = hci->ops->tx_begin(hci, type);
+  ret = hci->ops->tx_begin(hci, type, len);
   if (ret != 0) {
     pbl_mutex_unlock(&state->tx_lock);
   }
@@ -72,9 +78,13 @@ int pbl_bt_hci_tx_write(const struct pbl_bt_hci *hci, const void *data, size_t l
   return hci->ops->tx_write(hci, data, len);
 }
 
-void pbl_bt_hci_tx_end(const struct pbl_bt_hci *hci) {
+int pbl_bt_hci_tx_end(const struct pbl_bt_hci *hci) {
+  int ret = 0;
+
   if (hci->ops->tx_end != nullptr) {
-    hci->ops->tx_end(hci);
+    ret = hci->ops->tx_end(hci);
   }
   pbl_mutex_unlock(&hci->state->tx_lock);
+
+  return ret;
 }

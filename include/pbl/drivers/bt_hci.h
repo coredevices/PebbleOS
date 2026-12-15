@@ -14,17 +14,18 @@
  * @brief Bluetooth controllers a host talks HCI to.
  *
  * A controller carries H4 packets: a packet type byte, then the packet. Opening it powers it up
- * and sets it up, which can take a while, and then hands what it receives to a callback. A packet
- * is sent between pbl_bt_hci_tx_begin() and pbl_bt_hci_tx_end(), so the driver can wake the
- * controller first and keep packets whole.
+ * and sets it up, which can take a while, and then hands what it receives to a callback. What the
+ * callback does not take waits in the driver, or in the controller, until pbl_bt_hci_rx_resume().
+ * A packet is sent between pbl_bt_hci_tx_begin() and pbl_bt_hci_tx_end(), so the driver can wake
+ * the controller first and keep packets whole.
  *
  * @code{.c}
  * ret = pbl_bt_hci_open(BT_HCI, prv_rx, nullptr);
  * ...
- * ret = pbl_bt_hci_tx_begin(BT_HCI, PBL_BT_HCI_H4_CMD);
+ * ret = pbl_bt_hci_tx_begin(BT_HCI, PBL_BT_HCI_H4_CMD, cmd_len);
  * if (ret == 0) {
  *   ret = pbl_bt_hci_tx_write(BT_HCI, cmd, cmd_len);
- *   pbl_bt_hci_tx_end(BT_HCI);
+ *   ret2 = pbl_bt_hci_tx_end(BT_HCI);
  * }
  * @endcode
  * @{
@@ -47,15 +48,19 @@ struct pbl_bt_hci;
 extern const struct pbl_bt_hci *const BT_HCI;
 
 /**
- * @brief Receive callback, called from an interrupt with the H4 stream: packet types and packets.
+ * @brief Receive callback, with the H4 stream: packet types and packets.
+ *
+ * Called from an interrupt or a thread, one call at a time.
  *
  * @param hci Controller.
  * @param data Bytes received.
  * @param len Number of bytes.
  * @param arg Argument given to pbl_bt_hci_open().
+ * @return Number of bytes taken. If fewer than @p len, no more is handed over until
+ *         pbl_bt_hci_rx_resume(), from the first byte not taken.
  */
-typedef void (*pbl_bt_hci_rx_cb_t)(const struct pbl_bt_hci *hci, const uint8_t *data, size_t len,
-                                   void *arg);
+typedef size_t (*pbl_bt_hci_rx_cb_t)(const struct pbl_bt_hci *hci, const uint8_t *data, size_t len,
+                                     void *arg);
 
 /**
  * @brief Power a controller up and set it up, then hand what it receives to @p cb.
@@ -81,6 +86,15 @@ int pbl_bt_hci_open(const struct pbl_bt_hci *hci, pbl_bt_hci_rx_cb_t cb, void *a
 int pbl_bt_hci_close(const struct pbl_bt_hci *hci);
 
 /**
+ * @brief Hand over again what the receive callback did not take.
+ *
+ * Called from a thread once the callback has room again.
+ *
+ * @param hci Open controller.
+ */
+void pbl_bt_hci_rx_resume(const struct pbl_bt_hci *hci);
+
+/**
  * @brief Start sending a packet, waking the controller if it sleeps.
  *
  * On success, the packet is written with pbl_bt_hci_tx_write() and ended with pbl_bt_hci_tx_end().
@@ -88,9 +102,13 @@ int pbl_bt_hci_close(const struct pbl_bt_hci *hci);
  *
  * @param hci Open controller.
  * @param type H4 packet type, @c PBL_BT_HCI_H4_*.
- * @return 0 or a negative errno, as @c -ETIMEDOUT if the controller did not wake.
+ * @param len Length of the packet, past its type.
+ * @retval 0 Success.
+ * @retval -ETIMEDOUT The controller did not wake, or had no room for the packet.
+ * @retval -EMSGSIZE The packet is longer than the controller takes.
+ * @return Another negative errno otherwise.
  */
-int pbl_bt_hci_tx_begin(const struct pbl_bt_hci *hci, uint8_t type);
+int pbl_bt_hci_tx_begin(const struct pbl_bt_hci *hci, uint8_t type, size_t len);
 
 /**
  * @brief Send part of the packet started with pbl_bt_hci_tx_begin().
@@ -106,7 +124,8 @@ int pbl_bt_hci_tx_write(const struct pbl_bt_hci *hci, const void *data, size_t l
  * @brief End the packet started with pbl_bt_hci_tx_begin().
  *
  * @param hci Controller.
+ * @return 0, or a negative errno if the packet was not sent.
  */
-void pbl_bt_hci_tx_end(const struct pbl_bt_hci *hci);
+int pbl_bt_hci_tx_end(const struct pbl_bt_hci *hci);
 
 /** @} */

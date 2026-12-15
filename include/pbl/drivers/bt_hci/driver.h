@@ -17,7 +17,8 @@
  * @brief What a Bluetooth HCI driver implements.
  *
  * A driver embeds a struct pbl_bt_hci, initialized with PBL_BT_HCI_INIT(), and implements the
- * struct pbl_bt_hci_ops the class calls. It hands received bytes to pbl_bt_hci_rx() once open.
+ * struct pbl_bt_hci_ops the class calls. It hands received bytes to pbl_bt_hci_rx() once open, and
+ * holds back what is not taken until its @c rx_resume operation, where it can.
  * @{
  */
 
@@ -27,12 +28,14 @@ struct pbl_bt_hci_ops {
   int (*open)(const struct pbl_bt_hci *hci);
   /** Power the controller down. Called with the device lock held. */
   int (*close)(const struct pbl_bt_hci *hci);
-  /** Start a packet, waking the controller. Called with the transmit lock held. */
-  int (*tx_begin)(const struct pbl_bt_hci *hci, uint8_t type);
+  /** Start a packet of @p len bytes, waking the controller. Called with the transmit lock held. */
+  int (*tx_begin)(const struct pbl_bt_hci *hci, uint8_t type, size_t len);
   /** Send part of a packet. */
   int (*tx_write)(const struct pbl_bt_hci *hci, const void *data, size_t len);
   /** Optional. End a packet. */
-  void (*tx_end)(const struct pbl_bt_hci *hci);
+  int (*tx_end)(const struct pbl_bt_hci *hci);
+  /** Optional. Hand over again what pbl_bt_hci_rx() did not take. Called from a thread. */
+  void (*rx_resume)(const struct pbl_bt_hci *hci);
 };
 
 /** @brief Bluetooth HCI runtime state. */
@@ -64,14 +67,17 @@ extern const struct pbl_device_class pbl_bt_hci_class;
 /** @endcond */
 
 /**
- * @brief Hand received bytes to the receive callback. For drivers, from any context.
+ * @brief Hand received bytes to the receive callback. For drivers, from any context, one call at a
+ * time.
  *
  * @param hci Controller.
  * @param data Bytes of the H4 stream.
  * @param len Number of bytes.
+ * @return Number of bytes taken. If fewer than @p len, the rest is handed over from the
+ *         @c rx_resume operation.
  */
-static inline void pbl_bt_hci_rx(const struct pbl_bt_hci *hci, const uint8_t *data, size_t len) {
-  hci->state->rx_cb(hci, data, len, hci->state->rx_arg);
+static inline size_t pbl_bt_hci_rx(const struct pbl_bt_hci *hci, const uint8_t *data, size_t len) {
+  return hci->state->rx_cb(hci, data, len, hci->state->rx_arg);
 }
 
 /**

@@ -6,6 +6,8 @@ config BT_HCI_TI_CC256X
     default y
     depends on DT_HAS_TI_CC2560_ENABLED
     depends on UART
+    select BT_HCI_BREDR
+    select BT_HCI_SCO
     select CLK
     select GPIO
     help

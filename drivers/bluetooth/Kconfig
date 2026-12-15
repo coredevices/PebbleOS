@@ -9,6 +9,16 @@ menuconfig BT_HCI
 
 if BT_HCI
 
+config BT_HCI_BREDR
+    bool
+    help
+      A driver enabled may drive a dual-mode controller.
+
+config BT_HCI_SCO
+    bool
+    help
+      A driver enabled carries synchronous data.
+
 rsource "Kconfig.ti_cc256x"
 
 module = DRIVER_BT_HCI

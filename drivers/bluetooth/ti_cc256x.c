@@ -286,8 +286,9 @@ static void prv_rx(const struct pbl_uart *uart, uint8_t byte, void *arg) {
     }
   }
 
+  // The UART keeps receiving: a byte not taken is lost
   if (!state->setup) {
-    pbl_bt_hci_rx(&cc->hci, &byte, 1U);
+    (void)pbl_bt_hci_rx(&cc->hci, &byte, 1U);
   }
 
   if (done) {
@@ -532,7 +533,7 @@ static int prv_close(const struct pbl_bt_hci *hci) {
   return prv_power_off(prv_get(hci));
 }
 
-static int prv_tx_begin(const struct pbl_bt_hci *hci, uint8_t type) {
+static int prv_tx_begin(const struct pbl_bt_hci *hci, uint8_t type, size_t len) {
   const struct pbl_bt_hci_ti_cc256x *cc = prv_get(hci);
   int ret;
 

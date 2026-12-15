@@ -57,8 +57,8 @@ config NIMBLE_HCI_DRIVER
     bool "Bluetooth HCI driver"
     depends on DT_HAS_TI_CC2560_ENABLED
     select BT_HCI
-    select NIMBLE_HCI_HAS_BREDR
-    select NIMBLE_HCI_HAS_SCO
+    select NIMBLE_HCI_HAS_BREDR if BT_HCI_BREDR
+    select NIMBLE_HCI_HAS_SCO if BT_HCI_SCO
     help
       Talk H4 HCI to the board's BT_HCI controller through its Bluetooth
       HCI driver (pbl/drivers/bt_hci.h), which powers it up, sets it up
