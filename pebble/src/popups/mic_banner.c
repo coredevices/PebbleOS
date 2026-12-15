@@ -2,6 +2,7 @@
 /* SPDX-License-Identifier: Apache-2.0 */
 
 #include <pbl/i18n/i18n.h>
+#include <pbl/kernel/syscall.h>
 #include <pbl/util/math.h>
 
 #include <pebble/applib/graphics/fonts.h>
@@ -21,6 +22,7 @@
 #include <pebble/services/compositor/compositor.h>
 #include <pebble/services/mic_manager.h>
 #include <pebble/shell/prefs.h>
+#include <pebble/syscall/syscall.h>
 #include <pebble/ui/modals/modal_manager.h>
 #include <resource/resource_ids.auto.h>
 
@@ -220,6 +222,10 @@ bool mic_banner_get_accessory_area(GRect *area_out) {
 #else
   return false;
 #endif
+}
+
+PBL_SYSCALL(bool, sys_mic_banner_get_accessory_area, (OUT, GRect *, area_out)) {
+  return mic_banner_get_accessory_area(area_out);
 }
 
 // Slide animation (mirrors Timeline Peek)
