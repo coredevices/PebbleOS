@@ -46,6 +46,9 @@ Snowy bigboard II
   PG6
 - **Magnetometer**: NXP MAG3110 on I2C1, on PB6 (SCL) and PB9 (SDA), its
   data ready interrupt on PF14
+- **Vibration motor**: driven in both directions through an H-bridge, from
+  the PWM of TIM10 channel 1 on PB8 at 22 kHz, 50% holding it still; PF4
+  enables the H-bridge
 
 ## Flashing
 

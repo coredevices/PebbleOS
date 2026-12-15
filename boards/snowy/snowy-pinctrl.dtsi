@@ -91,6 +91,15 @@
 		};
 	};
 
+	tim10_default: tim10-0 {
+		pins {
+			pinmux = <STM32_PINMUX('B', 8, AF3)>; /* TIM10_CH1 */
+			bias-disable;
+			drive-push-pull;
+			slew-rate = <0>;
+		};
+	};
+
 	tim12_default: tim12-0 {
 		pins {
 			pinmux = <STM32_PINMUX('B', 14, AF9)>; /* TIM12_CH1 */

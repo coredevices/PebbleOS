@@ -51,6 +51,15 @@
 		};
 	};
 
+	// The vibration motor, through an H-bridge enabled by PF4
+	vibrator: vibrator {
+		compatible = "pwm-vibrator";
+		pwms = <&pwm10 0 45454 0>;
+		pwm-names = "enable";
+		enable-gpios = <&gpiof 4 GPIO_ACTIVE_HIGH>;
+		bidirectional;
+	};
+
 	buttons: gpio-keys {
 		compatible = "gpio-keys";
 
@@ -206,6 +215,17 @@
 
 &rng {
 	status = "okay";
+};
+
+// The vibration motor, at 22 kHz
+&timers10 {
+	status = "okay";
+
+	pwm10: pwm {
+		pinctrl-0 = <&tim10_default>;
+		pinctrl-names = "default";
+		status = "okay";
+	};
 };
 
 // The backlight, at 256 Hz

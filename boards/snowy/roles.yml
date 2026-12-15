@@ -8,6 +8,7 @@ console_uart: usart3
 display: display
 flash: extflash
 gyro: bmi160
+haptics: vibrator
 mag: mag3110
 mic: mic
 rng: rng
