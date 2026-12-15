@@ -170,6 +170,28 @@ int pbl_intc_trigger(const struct pbl_irq_spec *spec) {
   return ret;
 }
 
+int pbl_intc_clear_pending(const struct pbl_irq_spec *spec) {
+  const struct pbl_intc *intc = spec->intc;
+  int ret;
+
+  if (intc->ops->clear_pending == nullptr) {
+    return -ENOTSUP;
+  }
+
+  pbl_irq_lock();
+
+  if (prv_requested_line(spec) == nullptr) {
+    pbl_irq_unlock();
+    return -EINVAL;
+  }
+
+  ret = intc->ops->clear_pending(intc, spec->hwirq);
+
+  pbl_irq_unlock();
+
+  return ret;
+}
+
 int pbl_intc_set_wake(const struct pbl_irq_spec *spec, uint32_t type) {
   const struct pbl_intc *intc = spec->intc;
   int ret;
