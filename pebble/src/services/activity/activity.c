@@ -1369,9 +1369,8 @@ PBL_SYSCALL(bool, sys_activity_get_sessions, (INOUT_OPT, uint32_t *, session_ent
   return activity_get_sessions(session_entries, sessions);
 }
 
-// Expose whether Activity has been initialized to user/applib code via a syscall.
 PBL_SYSCALL(bool, sys_activity_is_initialized) {
-  return s_activity_initialized;
+  return activity_is_initialized();
 }
 
 // ------------------------------------------------------------------------------------------------
