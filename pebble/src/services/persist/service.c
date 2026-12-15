@@ -220,6 +220,81 @@ void persist_service_unlock_store(struct pbl_settings_file *store) {
   prv_unlock();
 }
 
+bool persist_service_exists(const Uuid *uuid, uint32_t key) {
+  struct pbl_settings_file *file = persist_service_lock_and_get_store(uuid);
+  if (file == nullptr) {
+    return false;
+  }
+  bool exists = pbl_settings_exists(file, &key, sizeof(key));
+  persist_service_unlock_store(file);
+  return exists;
+}
+
+int persist_service_get_len(const Uuid *uuid, uint32_t key) {
+  struct pbl_settings_file *file = persist_service_lock_and_get_store(uuid);
+  if (file == nullptr) {
+    return -EIO;
+  }
+  size_t len = pbl_settings_get_len(file, &key, sizeof(key));
+  persist_service_unlock_store(file);
+  if (len == 0) {
+    return -ENOENT;
+  }
+  return len;
+}
+
+int persist_service_get(const Uuid *uuid, uint32_t key, void *val, size_t len) {
+  struct pbl_settings_file *file = persist_service_lock_and_get_store(uuid);
+  if (file == nullptr) {
+    return -EIO;
+  }
+  int ret = pbl_settings_get(file, &key, sizeof(key), val, len);
+  persist_service_unlock_store(file);
+  return ret;
+}
+
+int persist_service_read(const Uuid *uuid, uint32_t key, void *buf, size_t size) {
+  struct pbl_settings_file *file = persist_service_lock_and_get_store(uuid);
+  if (file == nullptr) {
+    return -EIO;
+  }
+  size_t len = pbl_settings_get_len(file, &key, sizeof(key));
+  if (len == 0) {
+    persist_service_unlock_store(file);
+    return -ENOENT;
+  }
+  len = PBL_MIN(size, len);
+  int ret = pbl_settings_get(file, &key, sizeof(key), buf, len);
+  persist_service_unlock_store(file);
+  if (ret < 0) {
+    return ret;
+  }
+  return len;
+}
+
+int persist_service_set(const Uuid *uuid, uint32_t key, const void *val, size_t len) {
+  struct pbl_settings_file *file = persist_service_lock_and_get_store(uuid);
+  if (file == nullptr) {
+    return -EIO;
+  }
+  int ret = pbl_settings_set(file, &key, sizeof(key), val, len);
+  persist_service_unlock_store(file);
+  return ret;
+}
+
+int persist_service_delete(const Uuid *uuid, uint32_t key) {
+  struct pbl_settings_file *file = persist_service_lock_and_get_store(uuid);
+  if (file == nullptr) {
+    return -EIO;
+  }
+  int ret = -ENOENT;
+  if (pbl_settings_exists(file, &key, sizeof(key))) {
+    ret = pbl_settings_delete(file, &key, sizeof(key));
+  }
+  persist_service_unlock_store(file);
+  return ret;
+}
+
 // Create a store for a client of the given UUID it doesn't already exist. If it
 // exists already (another client with the same UUID is running), then just
 // increment its usage count. This is called by the process startup code
