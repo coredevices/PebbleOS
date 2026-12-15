@@ -10,6 +10,7 @@
 #include <pbl/kernel/assert.h>
 #include <pbl/kernel/malloc.h>
 #include <pbl/kernel/mutex.h>
+#include <pbl/kernel/syscall.h>
 #include <pbl/logging/logging.h>
 #include <pbl/util/iterator.h>
 #include <pbl/util/math.h>
@@ -678,6 +679,10 @@ uint16_t notification_storage_get_count(void) {
   uint16_t count = 0;
   notification_storage_iterate(prv_count_notification, &count);
   return count;
+}
+
+PBL_SYSCALL(uint16_t, sys_notification_service_get_count) {
+  return notification_storage_get_count();
 }
 
 //! Reads the string attributes requested in attr_list from the payload following the header,

@@ -41,7 +41,11 @@ void notification_service_unsubscribe(void) {
 }
 
 uint16_t notification_service_peek_count(void) {
+#ifdef CONFIG_SERVICE_NOTIFICATIONS
   return sys_notification_service_get_count();
+#else
+  return 0;
+#endif
 }
 
 void notification_service_state_init(NotificationServiceState *state) {
