@@ -54,7 +54,7 @@ void app_session_sanitize(struct pbl_pp_session **session) {
 static struct pbl_pp_session *const s_session = (struct pbl_pp_session *)0x5e55;
 static const uint8_t s_data[] = {1, 2, 3};
 
-PBL_TEST_SETUP(app_pp_syscalls) {
+PBL_TEST_SETUP(app_session_syscalls) {
   FAKES(RESET_FAKE);
   FFF_RESET_HISTORY();
   stubs_syscall_init();
@@ -64,13 +64,13 @@ PBL_TEST_SETUP(app_pp_syscalls) {
   app_manager_get_current_app_id_fake.return_val = 17;
 }
 
-PBL_TEST(app_pp_syscalls, get_comm_session) {
+PBL_TEST(app_session_syscalls, get_comm_session) {
   pbl_test_assert_ptr_eq(sys_app_pp_get_comm_session(), s_session);
   s_app_session = nullptr;
   pbl_test_assert_ptr_eq(sys_app_pp_get_comm_session(), nullptr);
 }
 
-PBL_TEST(app_pp_syscalls, send) {
+PBL_TEST(app_session_syscalls, send) {
   pbl_test_assert(sys_app_pp_send_data(nullptr, APP_MESSAGE_ENDPOINT_ID, s_data, sizeof(s_data)));
   pbl_test_assert_eq(app_install_mark_prioritized_fake.arg0_val, 17);
   pbl_test_assert(app_install_mark_prioritized_fake.arg1_val);
@@ -85,13 +85,13 @@ PBL_TEST(app_pp_syscalls, send) {
   pbl_test_assert(!sys_app_pp_send_data(nullptr, APP_MESSAGE_ENDPOINT_ID, s_data, sizeof(s_data)));
 }
 
-PBL_TEST(app_pp_syscalls, send_without_session) {
+PBL_TEST(app_session_syscalls, send_without_session) {
   s_app_session = nullptr;
   pbl_test_assert(!sys_app_pp_send_data(s_session, APP_MESSAGE_ENDPOINT_ID, s_data, 3));
   pbl_test_assert_eq(pbl_pp_send_fake.call_count, 0);
 }
 
-PBL_TEST(app_pp_syscalls, send_rejected) {
+PBL_TEST(app_session_syscalls, send_rejected) {
   // Only to the app message endpoint.
   pbl_test_assert_panic(sys_app_pp_send_data(nullptr, 0x10, s_data, sizeof(s_data)));
   assert_syscall_failed();
@@ -119,7 +119,7 @@ PBL_TEST(app_pp_syscalls, send_rejected) {
   pbl_test_assert(sys_app_pp_send_data(nullptr, APP_MESSAGE_ENDPOINT_ID, s_data, sizeof(s_data)));
 }
 
-PBL_TEST(app_pp_syscalls, capabilities) {
+PBL_TEST(app_session_syscalls, capabilities) {
   app_session_has_capability_fake.return_val = true;
   pbl_test_assert(sys_app_pp_has_capability(PBL_PP_CAP_SMOOTH_FW_INSTALL_PROGRESS));
   pbl_test_assert_eq(app_session_has_capability_fake.arg0_val,

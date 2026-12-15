@@ -4,6 +4,9 @@
 
 #pragma once
 
+#include <stddef.h>
+#include <stdint.h>
+
 #include <pbl/pp/protocol.h>
 #include <pbl/pp/session.h>
 #include <pbl/util/uuid.h>
@@ -35,6 +38,28 @@ struct pbl_pp_session *app_session_get_current(void);
  * @param[in,out] session Session to check; set to NULL if not permitted or none is open.
  */
 void app_session_sanitize(struct pbl_pp_session **session);
+
+/**
+ * @brief Check whether the running app may send to an endpoint.
+ *
+ * @param endpoint_id Pebble protocol endpoint.
+ * @return true if the endpoint is open to apps.
+ */
+bool app_session_is_endpoint_allowed(uint16_t endpoint_id);
+
+/**
+ * @brief Send data for the running app, waiting until it is queued.
+ *
+ * Prioritizes the app in the install cache and makes the link responsive for a while.
+ *
+ * @param session Session to send on, NULL for the app's session; see app_session_sanitize().
+ * @param endpoint_id Pebble protocol endpoint.
+ * @param data Data to send.
+ * @param length Length of @p data in bytes.
+ * @return 0 on success, -ENOTCONN if no session can serve the app, or the error of the send.
+ */
+int app_session_send(struct pbl_pp_session *session, uint16_t endpoint_id, const uint8_t *data,
+                     size_t length);
 
 /**
  * @brief Check whether the running app's phone counterpart announced a capability.

@@ -20,3 +20,10 @@ pebble_unit_test(test_app_session_capabilities
   SOURCES
     pebble/src/services/app_session/capabilities.c
 )
+
+pebble_unit_test(test_app_session_syscalls
+  SOURCES
+    pebble/src/services/app_session/app_session_syscalls.c
+    pebble/src/services/app_session/send.c
+  DEFINES UNITTEST_WITH_SYSCALL_PRIVILEGES=1
+)
