@@ -4,8 +4,8 @@
 #include <pbl/util/math.h>
 #include <pbl/util/trig.h>
 
-#include <applib/applib_malloc.auto.h>
 #include <pebble/applib/app_timer.h>
+#include <pebble/applib/applib_malloc.h>
 #include <pebble/applib/graphics/fonts.h>
 #include <pebble/apps/system/timeline/peek_layer.h>
 #include <pebble/services/timeline/notification_layout.h>

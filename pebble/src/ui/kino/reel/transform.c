@@ -4,7 +4,7 @@
 #include <pbl/util/math.h>
 #include <pbl/util/struct.h>
 
-#include <applib/applib_malloc.auto.h>
+#include <pebble/applib/applib_malloc.h>
 #include <pebble/graphics/animation/animation.h>
 #include <pebble/graphics/animation/interpolate.h>
 #include <pebble/graphics/animation/timing.h>

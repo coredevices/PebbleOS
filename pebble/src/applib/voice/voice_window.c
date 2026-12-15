@@ -9,8 +9,8 @@
 #include <pbl/util/size.h>
 #include <pbl/util/utf8_string.h>
 
-#include <applib/applib_malloc.auto.h>
 #include <pebble/applib/app_timer.h>
+#include <pebble/applib/applib_malloc.h>
 #include <pebble/applib/graphics/fonts.h>
 #include <pebble/applib/ui/vibes.h>
 #include <pebble/applib/voice/loading_layer.h>
@@ -42,6 +42,8 @@
 #include <pebble/ui/modals/modal_manager.h>
 #include <pebble/ui/system_ui.h>
 #include <resource/resource_ids.auto.h>
+
+APPLIB_TYPE_SIZE(VoiceWindow, 0, 2384);
 
 #define DICTATION_TIMEOUT (15 * 1000) // 15s timeout for each dictation
 

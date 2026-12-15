@@ -1,7 +1,7 @@
 /* SPDX-FileCopyrightText: 2024 Google LLC */
 /* SPDX-License-Identifier: Apache-2.0 */
 
-#include <applib/applib_malloc.auto.h>
+#include <pebble/applib/applib_malloc.h>
 #include <pebble/applib/graphics/gtypes.h>
 #include <pebble/graphics/ui/action_bar_layer.h>
 #include <pebble/ui/dialogs/actionable_dialog.h>

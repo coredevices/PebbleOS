@@ -6,7 +6,7 @@
 #include <pbl/logging/logging.h>
 #include <pbl/util/testing.h>
 
-#include <applib/applib_malloc.auto.h>
+#include <pebble/applib/applib_malloc.h>
 #include <pebble/services/time.h>
 #include <pebble/services/timeline/attributes_actions.h>
 #include <pebble/services/timeline/item.h>

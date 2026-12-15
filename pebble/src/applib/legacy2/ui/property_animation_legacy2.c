@@ -3,7 +3,7 @@
 
 #include <pbl/logging/logging.h>
 
-#include <applib/applib_malloc.auto.h>
+#include <pebble/applib/applib_malloc.h>
 #include <pebble/applib/legacy2/ui/property_animation_legacy2.h>
 #include <pebble/graphics/animation/property_animation.h>
 #include <pebble/graphics/ui/layer.h>

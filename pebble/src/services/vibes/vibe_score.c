@@ -5,7 +5,7 @@
 #include <pbl/logging/logging.h>
 #include <pbl/util/byteorder.h>
 
-#include <applib/applib_malloc.auto.h>
+#include <pebble/applib/applib_malloc.h>
 #include <pebble/process_management/app_manager.h>
 #include <pebble/services/vibe_pattern.h>
 #include <pebble/services/vibes/vibe_score.h>

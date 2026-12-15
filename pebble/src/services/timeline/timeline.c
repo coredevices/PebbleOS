@@ -15,7 +15,7 @@
 #include <pbl/util/units.h>
 #include <pbl/util/uuid.h>
 
-#include <applib/applib_malloc.auto.h>
+#include <pebble/applib/applib_malloc.h>
 #include <pebble/apps/system/timeline/pin_window.h>
 #include <pebble/apps/system/timeline/timeline.h>
 #include <pebble/core/event_loop.h>

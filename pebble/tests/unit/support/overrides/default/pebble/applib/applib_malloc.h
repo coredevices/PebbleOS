@@ -14,6 +14,8 @@ static inline void *applib_zalloc(size_t size) {
   return result;
 }
 
+#define APPLIB_TYPE_SIZE(T, size_2x, size_3x) static_assert(true, "")
+
 #define applib_type_zalloc(Type)  applib_zalloc(sizeof(Type))
 #define applib_type_malloc(Type)  malloc(sizeof(Type))
 #define applib_type_size(Type)    sizeof(Type)

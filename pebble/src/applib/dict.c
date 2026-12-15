@@ -3,7 +3,7 @@
 
 #include <string.h>
 
-#include <applib/applib_malloc.auto.h>
+#include <pebble/applib/applib_malloc.h>
 #include <pebble/applib/dict.h>
 
 static DictionaryResult dict_init(DictionaryIterator *iter, const uint8_t *const buffer,

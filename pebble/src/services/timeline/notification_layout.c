@@ -8,8 +8,8 @@
 #include <pbl/util/testing.h>
 #include <pbl/util/utf8_string.h>
 
-#include <applib/applib_malloc.auto.h>
 #include <pebble/applib/app_timer.h>
+#include <pebble/applib/applib_malloc.h>
 #include <pebble/applib/graphics/fonts.h>
 #include <pebble/applib/graphics/gtypes.h>
 #include <pebble/services/blob_db/pin_db.h>

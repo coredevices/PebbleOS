@@ -1,6 +1,8 @@
 /* SPDX-FileCopyrightText: 2024 Google LLC */
 /* SPDX-License-Identifier: Apache-2.0 */
 
+#include "gbitmap_size.h"
+
 #include <stddef.h>
 #include <string.h>
 
@@ -10,7 +12,7 @@
 #include <pbl/util/math.h>
 #include <pbl/util/testing.h>
 
-#include <applib/applib_malloc.auto.h>
+#include <pebble/applib/applib_malloc.h>
 #include <pebble/applib/applib_resource_private.h>
 #include <pebble/applib/graphics/gbitmap_png.h>
 #include <pebble/applib/graphics/graphics.h>

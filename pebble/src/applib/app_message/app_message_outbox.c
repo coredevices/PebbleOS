@@ -6,10 +6,10 @@
 #include <pbl/logging/logging.h>
 #include <pbl/util/math.h>
 
-#include <applib/applib_malloc.auto.h>
 #include <pebble/applib/app_message/app_message_internal.h>
 #include <pebble/applib/app_outbox.h>
 #include <pebble/applib/app_timer.h>
+#include <pebble/applib/applib_malloc.h>
 #include <pebble/process_state/app_state/app_state.h>
 #include <pebble/syscalls.h>
 

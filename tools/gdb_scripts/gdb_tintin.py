@@ -12,7 +12,6 @@
 # See https://pebbleos.readthedocs.io/latest/development/debugging/index.html
 
 import collections
-import json
 import os
 import sys
 
@@ -524,27 +523,27 @@ StackStats()
 
 
 def _load_applib_types_by_size():
-    """Load applib_malloc.json and return {size_3x: [type_name, ...]}.
+    """Scan the APPLIB_TYPE_SIZE() declarations and return {size_3x: [type_name, ...]}.
 
     Used to suggest candidate types for unknown blocks of a given size.
-    Returns an empty dict if the JSON can't be located or parsed.
+    Returns an empty dict if the sources can't be located.
     """
-    json_path = os.path.join(
-        _SCRIPT_DIR, "..", "..", "pebble", "src", "applib", "applib_malloc.json"
-    )
-    try:
-        with open(json_path) as f:
-            data = json.load(f)
-    except (OSError, ValueError):
-        return {}
+    decl = re.compile(r"^APPLIB_TYPE_SIZE\((\w+),\s*\d+,\s*(\d+)\);", re.MULTILINE)
+    src_dir = os.path.join(_SCRIPT_DIR, "..", "..", "pebble", "src")
 
     by_size = {}
-    for t in data.get("types", []):
-        name = t.get("name")
-        size = t.get("size_3x")
-        if not name or not size:
-            continue
-        by_size.setdefault(size, []).append(name)
+    for root, _, files in os.walk(src_dir):
+        for name in files:
+            if not name.endswith((".c", ".h")):
+                continue
+            try:
+                with open(os.path.join(root, name)) as f:
+                    text = f.read()
+            except (OSError, UnicodeDecodeError):
+                continue
+            for type_name, size in decl.findall(text):
+                if int(size):
+                    by_size.setdefault(int(size), []).append(type_name)
     return by_size
 
 
@@ -656,7 +655,7 @@ class HeapParser(gdb.Command):
             print("Note: Most unknowns in the kernel heap are from applib_malloc.")
         if data["Unknown"]:
             print("~" * 60)
-            print("Unknown size distribution (candidates from applib_malloc.json):")
+            print("Unknown size distribution (candidates from APPLIB_TYPE_SIZE):")
             types_by_size = _load_applib_types_by_size()
             by_size = defaultdict(list)
             for block in data["Unknown"]:

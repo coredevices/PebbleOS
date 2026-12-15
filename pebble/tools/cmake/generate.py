@@ -92,17 +92,6 @@ def cmd_app_registry(args):
     write_if_changed(args.enum, "".join(out))
 
 
-# --- applib_malloc ---------------------------------------------------------
-
-
-def cmd_applib_malloc(args):
-    import applib_malloc
-
-    applib_malloc.generate_files(
-        args.input, args.header, args.impl, args.min_sdk, args.no_size_checks
-    )
-
-
 # --- App SDK ---------------------------------------------------------------
 
 
@@ -156,18 +145,6 @@ def main():
     p.add_argument("--enum", required=True)
     p.add_argument("--config", required=True)
     p.set_defaults(func=cmd_app_registry)
-
-    p = sub.add_parser("applib-malloc")
-    p.add_argument("--input", required=True)
-    p.add_argument("--header", required=True)
-    p.add_argument("--impl", required=True)
-    p.add_argument("--min-sdk", type=int, required=True)
-    p.add_argument(
-        "--no-size-checks",
-        action="store_true",
-        help="skip the 3.x app ABI size checks (host builds, whose pointers are wider)",
-    )
-    p.set_defaults(func=cmd_applib_malloc)
 
     p = sub.add_parser("sdk-fonts-header")
     p.add_argument("--input", required=True)

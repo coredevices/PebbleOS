@@ -6,13 +6,15 @@
 #include <pbl/util/math.h>
 #include <pbl/util/order.h>
 
-#include <applib/applib_malloc.auto.h>
 #include <pebble/applib/app_timer.h>
+#include <pebble/applib/applib_malloc.h>
 #include <pebble/applib/legacy2/ui/animation_legacy2.h>
 #include <pebble/applib/legacy2/ui/animation_private_legacy2.h>
 #include <pebble/core/system_applib_state.h>
 #include <pebble/graphics/animation/timing.h>
 #include <pebble/process_state/app_state/app_state.h>
+
+APPLIB_TYPE_SIZE(AnimationLegacy2, 40, 0);
 
 ///////////////////
 // Base AnimationLegacy2

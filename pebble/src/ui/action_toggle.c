@@ -4,10 +4,10 @@
 #include <pbl/i18n/i18n.h>
 #include <pbl/kernel/assert.h>
 
-#include <applib/applib_malloc.auto.h>
 #include <pebble/applib/app_exit_reason.h>
 #include <pebble/applib/app_launch_button.h>
 #include <pebble/applib/app_launch_reason.h>
+#include <pebble/applib/applib_malloc.h>
 #include <pebble/applib/ui/vibes.h>
 #include <pebble/process_state/app_state/app_state.h>
 #include <pebble/ui/action_toggle.h>

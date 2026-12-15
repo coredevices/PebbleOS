@@ -9,8 +9,8 @@
 #include <pbl/util/trig.h>
 #include <pbl/wire/wire.h>
 
-#include <applib/applib_malloc.auto.h>
 #include <pebble/applib/app_timer.h>
+#include <pebble/applib/applib_malloc.h>
 #include <pebble/applib/compass_service.h>
 #include <pebble/applib/compass_service_private.h>
 #include <pebble/core/pebble_tasks.h>

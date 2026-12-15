@@ -7,7 +7,7 @@
 #include <pbl/logging/logging.h>
 #include <pbl/util/size.h>
 
-#include <applib/applib_malloc.auto.h>
+#include <pebble/applib/applib_malloc.h>
 #include <pebble/applib/applib_resource.h>
 #include <pebble/applib/graphics/fonts.h>
 #include <pebble/graphics/fonts/private.h>
@@ -18,6 +18,8 @@
 #include <pebble/resource/system_resource.h>
 #include <pebble/syscalls.h>
 #include <resource/resource_ids.auto.h>
+
+APPLIB_TYPE_SIZE(FontInfo, 40, 56);
 
 GFont fonts_get_fallback_font(void) {
   // No font key for the fallback font

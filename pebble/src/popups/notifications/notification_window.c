@@ -20,7 +20,7 @@
 #include <pbl/util/testing.h>
 #include <pbl/util/units.h>
 
-#include <applib/applib_malloc.auto.h>
+#include <pebble/applib/applib_malloc.h>
 #include <pebble/apps/system/timeline/peek_layer.h>
 #include <pebble/core/event_loop.h>
 #include <pebble/graphics/ui/action_menu_window.h>

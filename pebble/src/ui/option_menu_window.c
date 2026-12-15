@@ -3,7 +3,7 @@
 
 #include <pbl/kernel/assert.h>
 
-#include <applib/applib_malloc.auto.h>
+#include <pebble/applib/applib_malloc.h>
 #include <pebble/graphics/display.h>
 #include <pebble/graphics/ui/menu_text_scroll.h>
 #include <pebble/graphics/ui/metrics.h>
@@ -12,6 +12,8 @@
 #include <pebble/ui/option_menu_window.h>
 #include <pebble/ui/system_ui.h>
 #include <resource/resource_ids.auto.h>
+
+APPLIB_TYPE_SIZE(OptionMenu, 708, 904);
 
 #if CONFIG_GRAPHICS_DISPLAY_ROUND
 //! Space between the text and the icon, and on the left of the text

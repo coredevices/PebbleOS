@@ -6,6 +6,8 @@
 // applib allocations go through the pbl_malloc fakes, so tests can track them.
 #include <pbl/kernel/malloc.h>
 
+#define APPLIB_TYPE_SIZE(T, size_2x, size_3x) static_assert(true, "")
+
 #define applib_type_zalloc(Type)  pbl_zalloc(sizeof(Type))
 #define applib_type_malloc(Type)  pbl_malloc(sizeof(Type))
 #define applib_type_size(Type)    sizeof(Type)

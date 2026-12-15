@@ -5,10 +5,12 @@
 
 #include <pbl/kernel/assert.h>
 
-#include <applib/applib_malloc.auto.h>
+#include <pebble/applib/applib_malloc.h>
 #include <pebble/applib/graphics/graphics.h>
 #include <pebble/ui/qr_code.h>
 #include <qrcodegen_ext.h>
+
+APPLIB_TYPE_SIZE(QRCode, 0, 72);
 
 static inline enum qrcodegen_Ecc prv_ecc_to_qrcodegen(QRCodeECC ecc) {
   switch (ecc) {

@@ -7,8 +7,8 @@
 #include <pbl/util/string.h>
 #include <pbl/util/units.h>
 
-#include <applib/applib_malloc.auto.h>
 #include <font_resource_keys.auto.h>
+#include <pebble/applib/applib_malloc.h>
 #include <pebble/applib/graphics/gtypes.h>
 #include <pebble/applib/preferred_content_size.h>
 #include <pebble/process_state/app_state/app_state.h>
