@@ -1,6 +1,8 @@
 /* SPDX-FileCopyrightText: 2024 Google LLC */
 /* SPDX-License-Identifier: Apache-2.0 */
 
+#include <errno.h>
+
 #include <pbl/kernel/syscall.h>
 #include <pbl/kernel/work.h>
 #include <pbl/util/math.h>
@@ -48,21 +50,25 @@ static void prv_timer_callback(struct pbl_work *work) {
 }
 
 // ------------------------------------------------------------------------------------------
-PBL_SYSCALL(void, animation_service_timer_event_received) {
-  PebbleTask task = pebble_task_get_current();
-
+int animation_service_ack_event(PebbleTask task) {
   if (task == PebbleTask_Main) {
     s_main_event_pending = false;
   } else if (task == PebbleTask_App) {
     s_app_event_pending = false;
-  } else if (from_user) {
+  } else {
+    return -EINVAL;
+  }
+  return 0;
+}
+
+PBL_SYSCALL(void, animation_service_timer_event_received) {
+  if ((animation_service_ack_event(pebble_task_get_current()) < 0) && from_user) {
     pbl_syscall_fail();
   }
 }
 
 // ------------------------------------------------------------------------------------------
-PBL_SYSCALL(void, animation_service_timer_schedule, (VAL, uint32_t, ms)) {
-  PebbleTask task = pebble_task_get_current();
+int animation_service_schedule(PebbleTask task, uint32_t ms) {
   struct pbl_delayed_work *timer;
 
   if (task == PebbleTask_Main) {
@@ -70,13 +76,17 @@ PBL_SYSCALL(void, animation_service_timer_schedule, (VAL, uint32_t, ms)) {
   } else if (task == PebbleTask_App) {
     timer = &s_app_timer;
   } else {
-    if (from_user) {
-      pbl_syscall_fail();
-    }
-    return;
+    return -EINVAL;
   }
 
   pbl_delayed_work_reschedule(&pbl_sys_workq_high, timer, PBL_MSEC(ms));
+  return 0;
+}
+
+PBL_SYSCALL(void, animation_service_timer_schedule, (VAL, uint32_t, ms)) {
+  if ((animation_service_schedule(pebble_task_get_current(), ms) < 0) && from_user) {
+    pbl_syscall_fail();
+  }
 }
 
 // ---------------------------------------------------------------------------
