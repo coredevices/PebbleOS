@@ -103,10 +103,6 @@ config SHELL
     default y
     depends on CONSOLE
 
-config USERSPACE
-    default y
-    depends on ARCH_HAS_USERSPACE && MPU
-
 config TOUCH
     default PLATFORM_TOUCH
 
