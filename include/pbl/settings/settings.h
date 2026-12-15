@@ -429,8 +429,10 @@ typedef bool (*pbl_settings_each_cb_t)(struct pbl_settings_file *file,
  * @param file Settings file.
  * @param cb Callback.
  * @param context Context passed to @p cb.
+ * @retval 0 Every record visited, or the callback stopped the iteration.
+ * @return A negative errno if the file could not be read; later records were not visited.
  */
-void pbl_settings_each(struct pbl_settings_file *file, pbl_settings_each_cb_t cb, void *context);
+int pbl_settings_each(struct pbl_settings_file *file, pbl_settings_each_cb_t cb, void *context);
 
 /**
  * @brief Callback for pbl_settings_rewrite().

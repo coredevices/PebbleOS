@@ -201,7 +201,7 @@ void pbl_settings_read_val(struct pbl_settings_file *file, void *val, size_t val
   memcpy(val, values[s_cur_itr], val_len);
 }
 
-void pbl_settings_each(struct pbl_settings_file *file, pbl_settings_each_cb_t cb, void *context) {
+int pbl_settings_each(struct pbl_settings_file *file, pbl_settings_each_cb_t cb, void *context) {
   for (unsigned i = 0; i < UINT8_MAX; ++i) {
     if (s_settings_file.keys[i] != nullptr && s_settings_file.values[i] != nullptr) {
       s_cur_itr = i;
@@ -217,6 +217,7 @@ void pbl_settings_each(struct pbl_settings_file *file, pbl_settings_each_cb_t cb
       }
     }
   }
+  return 0;
 }
 
 int pbl_settings_rewrite(struct pbl_settings_file *file, pbl_settings_rewrite_cb_t cb,

@@ -558,9 +558,41 @@ PBL_TEST(settings, each_quit_early) {
   }
 
   uint8_t cur_val = 0;
-  pbl_settings_each(&file, prv_each_cb_quit_early, (void *)&cur_val);
+  pbl_test_assert_eq(pbl_settings_each(&file, prv_each_cb_quit_early, (void *)&cur_val), 0);
 
   pbl_test_assert_eq(STOPPING_NUM, cur_val);
+}
+
+static bool prv_each_fail_reads_cb(struct pbl_settings_file *file, struct pbl_settings_record *info,
+                                   void *context) {
+  int *calls = context;
+  if (++*calls == 2) {
+    fake_spi_flash_set_failure(FAKE_SPI_FLASH_OP_READ, 0, UINT32_MAX, -EIO);
+  }
+  return true;
+}
+
+PBL_TEST(settings, each_reports_read_errors) {
+  struct pbl_settings_file file;
+  pbl_test_assert_ok(pbl_settings_open(&file, "/test_file_each_errors", 4096));
+  for (int i = 0; i < 3; i++) {
+    uint8_t key[] = {'k', '0' + i};
+    uint8_t val[] = {'v', '0' + i};
+    set_and_verify(&file, key, sizeof(key), val, sizeof(val));
+  }
+
+  // The read error stops the iteration and is reported
+  int calls = 0;
+  const int rv = pbl_settings_each(&file, prv_each_fail_reads_cb, &calls);
+  fake_spi_flash_set_failure(0, 0, 0, 0);
+  pbl_test_assert_eq(rv, -EIO);
+  pbl_test_assert_eq(calls, 2);
+
+  // Without errors, every record is visited
+  calls = -3;
+  pbl_test_assert_eq(pbl_settings_each(&file, prv_each_fail_reads_cb, &calls), 0);
+  pbl_test_assert_eq(calls, 0);
+  pbl_settings_close(&file);
 }
 
 PBL_TEST(settings, in_place) {
