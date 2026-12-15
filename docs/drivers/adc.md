@@ -19,3 +19,4 @@ the ADC structure and its operations.
 | Driver | Compatible | Kconfig |
 | --- | --- | --- |
 | SiFli SF32LB57 GPADC | `sifli,sf32lb57-gpadc` | `CONFIG_ADC_SF32LB57_GPADC` |
+| ST STM32F4 ADC | `st,stm32f4-adc` | `CONFIG_ADC_STM32F4` |

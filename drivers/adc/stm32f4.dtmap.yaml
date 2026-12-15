@@ -1,0 +1,27 @@
+# SPDX-FileCopyrightText: 2026 Core Devices LLC
+# SPDX-License-Identifier: Apache-2.0
+
+compatible: st,stm32f4-adc
+config: ADC_STM32F4
+class: adc
+define: PBL_ADC_STM32F4_DEFINE
+provides:
+  io-channel: "PBL_ADC_CHANNEL(&{sym}, {0})"
+  adc: "&{sym}"
+args:
+  - name: true
+  - reg: 0
+    up: true
+  - prop: reg
+  - clock: 0
+  - clock: adc
+    up: true
+  - pinctrl: default
+    up: true
+    optional: true
+  - prop: st,max-clk-rate-hz
+    default: 36000000
+    up: true
+  - prop: regulator-min-microvolt
+    of: vref-supply
+    up: true
