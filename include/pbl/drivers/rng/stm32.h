@@ -37,10 +37,12 @@ extern const struct pbl_rng_ops pbl_rng_stm32_ops;
  * @param _base Registers.
  * @param _clk Clock, from PBL_CLK().
  */
-#define PBL_RNG_STM32_DEFINE(sym, _name, _base, _clk)                                           \
-  PBL_RNG_STATE_DEFINE(sym);                                                                    \
-  PBL_DEVICE_INSTANCE(sym, struct pbl_rng_stm32, struct pbl_rng, rng) {                         \
-    .rng = PBL_RNG_INIT(sym, _name, nullptr, &pbl_rng_stm32_ops), .base = (_base), .clk = _clk, \
+#define PBL_RNG_STM32_DEFINE(sym, _name, _base, _clk)                     \
+  PBL_RNG_STATE_DEFINE(sym);                                              \
+  PBL_DEVICE_INSTANCE(sym, struct pbl_rng_stm32, struct pbl_rng, rng) = { \
+    .rng = PBL_RNG_INIT(sym, _name, nullptr, &pbl_rng_stm32_ops),         \
+    .base = (_base),                                                      \
+    .clk = _clk,                                                          \
   }
 
 /** @} */

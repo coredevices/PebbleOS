@@ -33,11 +33,11 @@ extern const struct pbl_reset_cause_ops pbl_reset_cause_nrf52_power_ops;
  * @param _name Name.
  * @param _base Registers of the block.
  */
-#define PBL_RESET_CAUSE_NRF52_POWER_DEFINE(sym, _name, _base)                                \
-  PBL_RESET_CAUSE_STATE_DEFINE(sym);                                                         \
-  PBL_DEVICE_INSTANCE(sym, struct pbl_reset_cause_nrf52_power, struct pbl_reset_cause, rc) { \
-    .rc = PBL_RESET_CAUSE_INIT(sym, _name, nullptr, &pbl_reset_cause_nrf52_power_ops),       \
-    .base = (_base),                                                                         \
+#define PBL_RESET_CAUSE_NRF52_POWER_DEFINE(sym, _name, _base)                                  \
+  PBL_RESET_CAUSE_STATE_DEFINE(sym);                                                           \
+  PBL_DEVICE_INSTANCE(sym, struct pbl_reset_cause_nrf52_power, struct pbl_reset_cause, rc) = { \
+    .rc = PBL_RESET_CAUSE_INIT(sym, _name, nullptr, &pbl_reset_cause_nrf52_power_ops),         \
+    .base = (_base),                                                                           \
   }
 
 /** @} */

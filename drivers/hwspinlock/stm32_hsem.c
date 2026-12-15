@@ -87,7 +87,7 @@ static int prv_init(const struct pbl_device *dev) {
 #define PBL_HWSPINLOCK_STM32_HSEM_DEFINE(sym, _name, _base, _clk)                                  \
   PBL_HWSPINLOCK_CONTROLLER_STATE_DEFINE(sym);                                                     \
   PBL_DEVICE_INSTANCE(sym, struct pbl_hwspinlock_stm32_hsem, struct pbl_hwspinlock_controller,     \
-                      ctrl){                                                                       \
+                      ctrl) = {                                                                    \
     .ctrl = PBL_HWSPINLOCK_CONTROLLER_INIT(sym, _name, prv_init, nullptr, &s_ops, NUM_SEMAPHORES), \
     .base = (_base),                                                                               \
     .clk = _clk,                                                                                   \

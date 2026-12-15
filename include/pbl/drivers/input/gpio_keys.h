@@ -104,9 +104,11 @@ int pbl_input_gpio_keys_init(const struct pbl_device *dev);
   static const struct pbl_input_gpio_keys_key sym##_keys[] = {__VA_ARGS__};                        \
   static struct pbl_input_gpio_keys_key_state sym##_key_state[PBL_ARRAY_SIZE(sym##_keys)];         \
   PBL_DEVICE_STATE_DEFINE(sym);                                                                    \
-  PBL_DEVICE_INSTANCE_DEV(sym, struct pbl_input_gpio_keys) {                                       \
+  PBL_DEVICE_INSTANCE_DEV(sym, struct pbl_input_gpio_keys) = {                                     \
     .dev = PBL_DEVICE_INIT_CLASS(sym, _name, pbl_input_gpio_keys_init, nullptr, &pbl_input_class), \
-    .keys = sym##_keys, .state = sym##_key_state, .num_keys = PBL_ARRAY_SIZE(sym##_keys),          \
+    .keys = sym##_keys,                                                                            \
+    .state = sym##_key_state,                                                                      \
+    .num_keys = PBL_ARRAY_SIZE(sym##_keys),                                                        \
   }
 
 /** @} */

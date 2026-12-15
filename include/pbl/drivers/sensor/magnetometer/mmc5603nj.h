@@ -65,10 +65,11 @@ extern const struct pbl_sensor_chan pbl_mmc5603nj_chans[3];
 #define PBL_MMC5603NJ_DEFINE(sym, _bus, _addr, ...)                               \
   PBL_SENSOR_STREAM_STATE_DEFINE(sym, 2, 6);                                      \
   static struct pbl_mmc5603nj_state sym##_mmc5603nj_state;                        \
-  PBL_DEVICE_INSTANCE(sym, struct pbl_mmc5603nj, struct pbl_sensor, sensor) {     \
+  PBL_DEVICE_INSTANCE(sym, struct pbl_mmc5603nj, struct pbl_sensor, sensor) = {   \
     .sensor = PBL_SENSOR_INIT(sym, "mmc5603nj", &(_bus)->dev, &pbl_mmc5603nj_ops, \
                               pbl_mmc5603nj_chans, 0U, __VA_ARGS__),              \
-    .state = &sym##_mmc5603nj_state, .i2c = PBL_I2C_DEV(_bus, _addr),             \
+    .state = &sym##_mmc5603nj_state,                                              \
+    .i2c = PBL_I2C_DEV(_bus, _addr),                                              \
   }
 
 /** @} */

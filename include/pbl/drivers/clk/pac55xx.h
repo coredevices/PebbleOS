@@ -82,14 +82,17 @@ struct pbl_clk_pac55xx {
  * @param _extclk External clock input, from PBL_CLK(), or PBL_CLK_NONE.
  * @param ... Assigned clocks, PBL_CLK_ASSIGNED() initializers.
  */
-#define PBL_CLK_PAC55XX_DEFINE(sym, _name, _base, _extclk, ...)                                    \
-  PBL_CLK_CONTROLLER_STATE_DEFINE(sym, PBL_CLK_PAC55XX_NUM_CLKS);                                  \
-  PBL_CLK_ASSIGNED_DEFINE(sym##_assigned, __VA_ARGS__);                                            \
-  static struct pbl_clk_pac55xx_state sym##_pac55xx_state;                                         \
-  PBL_DEVICE_INSTANCE(sym, struct pbl_clk_pac55xx, struct pbl_clk_controller, ctrl) {              \
-    .ctrl =                                                                                        \
-        PBL_CLK_CONTROLLER_INIT(sym, _name, pbl_clk_pac55xx_init, nullptr, &pbl_clk_pac55xx_ops),  \
-    .state = &sym##_pac55xx_state, .base = (_base), .extclk = _extclk, .assigned = sym##_assigned, \
+#define PBL_CLK_PAC55XX_DEFINE(sym, _name, _base, _extclk, ...)                                   \
+  PBL_CLK_CONTROLLER_STATE_DEFINE(sym, PBL_CLK_PAC55XX_NUM_CLKS);                                 \
+  PBL_CLK_ASSIGNED_DEFINE(sym##_assigned, __VA_ARGS__);                                           \
+  static struct pbl_clk_pac55xx_state sym##_pac55xx_state;                                        \
+  PBL_DEVICE_INSTANCE(sym, struct pbl_clk_pac55xx, struct pbl_clk_controller, ctrl) = {           \
+    .ctrl =                                                                                       \
+        PBL_CLK_CONTROLLER_INIT(sym, _name, pbl_clk_pac55xx_init, nullptr, &pbl_clk_pac55xx_ops), \
+    .state = &sym##_pac55xx_state,                                                                \
+    .base = (_base),                                                                              \
+    .extclk = _extclk,                                                                            \
+    .assigned = sym##_assigned,                                                                   \
   }
 
 /** @} */

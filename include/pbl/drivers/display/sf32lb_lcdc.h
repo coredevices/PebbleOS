@@ -96,7 +96,7 @@ extern const struct pbl_display_ops pbl_display_sf32lb_lcdc_ops;
   static_assert((_rotation) == 0 || (_rotation) == 180, "rotation of 0 or 180 degrees");         \
   PBL_DISPLAY_STATE_DEFINE(sym);                                                                 \
   static struct pbl_display_sf32lb_lcdc_state sym##_lcdc_state;                                  \
-  PBL_DEVICE_INSTANCE(sym, struct pbl_display_sf32lb_lcdc, struct pbl_display, disp){            \
+  PBL_DEVICE_INSTANCE(sym, struct pbl_display_sf32lb_lcdc, struct pbl_display, disp) = {         \
     .disp = PBL_DISPLAY_INIT(sym, _name, nullptr, &pbl_display_sf32lb_lcdc_ops, _width, _height, \
                              PBL_DISPLAY_FORMAT_XRGB2222, (_rotation) == 180,                    \
                              .round_mask = (_round_mask)),                                       \

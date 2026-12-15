@@ -58,10 +58,12 @@ int pbl_audio_amp_gpio_init(const struct pbl_device *dev);
  */
 #define PBL_AUDIO_AMP_GPIO_DEFINE(sym, _name, _enable, _supply, ...)                               \
   PBL_DEVICE_STATE_DEFINE(sym);                                                                    \
-  PBL_DEVICE_INSTANCE(sym, struct pbl_audio_amp_gpio, struct pbl_audio_amp, amp) {                 \
+  PBL_DEVICE_INSTANCE(sym, struct pbl_audio_amp_gpio, struct pbl_audio_amp, amp) = {               \
     .amp =                                                                                         \
         PBL_AUDIO_AMP_INIT(sym, _name, pbl_audio_amp_gpio_init, nullptr, &pbl_audio_amp_gpio_ops), \
-    .enable = _enable, .supply = (_supply), __VA_ARGS__                                            \
+    .enable = _enable,                                                                             \
+    .supply = (_supply),                                                                           \
+    __VA_ARGS__                                                                                    \
   }
 
 /**
@@ -74,10 +76,11 @@ int pbl_audio_amp_gpio_init(const struct pbl_device *dev);
  */
 #define PBL_AUDIO_SIMPLE_AMP_DEFINE(sym, _name, _enable, _supply)                                  \
   PBL_DEVICE_STATE_DEFINE(sym);                                                                    \
-  PBL_DEVICE_INSTANCE(sym, struct pbl_audio_amp_gpio, struct pbl_audio_amp, amp) {                 \
+  PBL_DEVICE_INSTANCE(sym, struct pbl_audio_amp_gpio, struct pbl_audio_amp, amp) = {               \
     .amp =                                                                                         \
         PBL_AUDIO_AMP_INIT(sym, _name, pbl_audio_amp_gpio_init, nullptr, &pbl_audio_amp_gpio_ops), \
-    .enable = _enable, .supply = (_supply),                                                        \
+    .enable = _enable,                                                                             \
+    .supply = (_supply),                                                                           \
   }
 
 /**
@@ -92,10 +95,13 @@ int pbl_audio_amp_gpio_init(const struct pbl_device *dev);
 #define PBL_AUDIO_AW8155_DEFINE(sym, _name, _mode_gpio, _mode, _supply)                            \
   static_assert((_mode) == 1 || (_mode) == 2 || (_mode) == 4, "mode 1, 2 or 4");                   \
   PBL_DEVICE_STATE_DEFINE(sym);                                                                    \
-  PBL_DEVICE_INSTANCE(sym, struct pbl_audio_amp_gpio, struct pbl_audio_amp, amp) {                 \
+  PBL_DEVICE_INSTANCE(sym, struct pbl_audio_amp_gpio, struct pbl_audio_amp, amp) = {               \
     .amp =                                                                                         \
         PBL_AUDIO_AMP_INIT(sym, _name, pbl_audio_amp_gpio_init, nullptr, &pbl_audio_amp_gpio_ops), \
-    .enable = _mode_gpio, .supply = (_supply), .mode_pulses = (_mode) - 1, .pulse_us = 2U,         \
+    .enable = _mode_gpio,                                                                          \
+    .supply = (_supply),                                                                           \
+    .mode_pulses = (_mode) - 1,                                                                    \
+    .pulse_us = 2U,                                                                                \
     .settle_us = 2000U,                                                                            \
   }
 

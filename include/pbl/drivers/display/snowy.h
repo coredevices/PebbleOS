@@ -100,17 +100,24 @@ extern const struct pbl_display_ops pbl_display_snowy_ops;
  * @param _vddc Common electrode supply, or NULL.
  * @param _vddp Pixel supply.
  */
-#define PBL_DISPLAY_SNOWY_DEFINE(sym, _name, _bus, _cs, _max_hz, _mode, _reset, _cdone, _busy,   \
-                                 _clk, _pinctrl, _vlcd, _vddc, _vddp)                            \
-  PBL_DISPLAY_STATE_DEFINE(sym);                                                                 \
-  static struct pbl_display_snowy_state sym##_snowy_state;                                       \
-  PBL_DEVICE_INSTANCE(sym, struct pbl_display_snowy, struct pbl_display, disp) {                 \
-    .disp = PBL_DISPLAY_INIT(sym, _name, &(_bus)->dev, &pbl_display_snowy_ops,                   \
-                             SNOWY_DISPLAY_WIDTH, SNOWY_DISPLAY_HEIGHT,                          \
-                             PBL_DISPLAY_FORMAT_XRGB2222, false, .max_update_rows = 0U),         \
-    .state = &sym##_snowy_state, .spi = PBL_SPI_DEV(_bus, _cs, _max_hz, _mode), .reset = _reset, \
-    .cdone = _cdone, .busy = _busy, .clk = _clk, .pinctrl = PBL_PINCTRL(_pinctrl, nullptr, 0),   \
-    .vlcd = (_vlcd), .vddc = (_vddc), .vddp = (_vddp),                                           \
+#define PBL_DISPLAY_SNOWY_DEFINE(sym, _name, _bus, _cs, _max_hz, _mode, _reset, _cdone, _busy, \
+                                 _clk, _pinctrl, _vlcd, _vddc, _vddp)                          \
+  PBL_DISPLAY_STATE_DEFINE(sym);                                                               \
+  static struct pbl_display_snowy_state sym##_snowy_state;                                     \
+  PBL_DEVICE_INSTANCE(sym, struct pbl_display_snowy, struct pbl_display, disp) = {             \
+    .disp = PBL_DISPLAY_INIT(sym, _name, &(_bus)->dev, &pbl_display_snowy_ops,                 \
+                             SNOWY_DISPLAY_WIDTH, SNOWY_DISPLAY_HEIGHT,                        \
+                             PBL_DISPLAY_FORMAT_XRGB2222, false, .max_update_rows = 0U),       \
+    .state = &sym##_snowy_state,                                                               \
+    .spi = PBL_SPI_DEV(_bus, _cs, _max_hz, _mode),                                             \
+    .reset = _reset,                                                                           \
+    .cdone = _cdone,                                                                           \
+    .busy = _busy,                                                                             \
+    .clk = _clk,                                                                               \
+    .pinctrl = PBL_PINCTRL(_pinctrl, nullptr, 0),                                              \
+    .vlcd = (_vlcd),                                                                           \
+    .vddc = (_vddc),                                                                           \
+    .vddp = (_vddp),                                                                           \
   }
 
 /** @} */

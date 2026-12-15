@@ -116,9 +116,13 @@ extern const struct pbl_ram_ops pbl_ram_stm32_fmc_ops;
                                  _t_wr_ps, _t_mrd_ps, _t_xsr_ps, _t_ref_ms, ...)                  \
   static const struct pbl_ram_sdram_cas_latency sym##_cas_latencies[] = {__VA_ARGS__};            \
   PBL_RAM_STATE_DEFINE(sym);                                                                      \
-  PBL_DEVICE_INSTANCE(sym, struct pbl_ram_stm32_fmc, struct pbl_ram, ram) {                       \
-    .ram = PBL_RAM_INIT(sym, _name, nullptr, &pbl_ram_stm32_fmc_ops), .base = (_base),            \
-    .clk = _clk, .pinctrl = PBL_PINCTRL(_pinctrl, nullptr, 0), .addr = (_addr), .size = (_size),  \
+  PBL_DEVICE_INSTANCE(sym, struct pbl_ram_stm32_fmc, struct pbl_ram, ram) = {                     \
+    .ram = PBL_RAM_INIT(sym, _name, nullptr, &pbl_ram_stm32_fmc_ops),                             \
+    .base = (_base),                                                                              \
+    .clk = _clk,                                                                                  \
+    .pinctrl = PBL_PINCTRL(_pinctrl, nullptr, 0),                                                 \
+    .addr = (_addr),                                                                              \
+    .size = (_size),                                                                              \
     .sdram = {                                                                                    \
       .width = (_width),                                                                          \
       .banks = (_banks),                                                                          \

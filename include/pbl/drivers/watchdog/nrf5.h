@@ -56,7 +56,7 @@ void pbl_watchdog_nrf5_irq_handler(const struct pbl_watchdog_nrf5 *wdt);
 #define PBL_WATCHDOG_NRF5_DEFINE(sym, _name, _base, _irq)                                 \
   PBL_WATCHDOG_STATE_DEFINE(sym);                                                         \
   static struct pbl_watchdog_nrf5_state sym##_nrf5_state;                                 \
-  PBL_DEVICE_INSTANCE(sym, struct pbl_watchdog_nrf5, struct pbl_watchdog, wdt){           \
+  PBL_DEVICE_INSTANCE(sym, struct pbl_watchdog_nrf5, struct pbl_watchdog, wdt) = {        \
     .wdt = PBL_WATCHDOG_INIT(sym, _name, nullptr, &pbl_watchdog_nrf5_ops),                \
     .state = &sym##_nrf5_state,                                                           \
     .base = (_base),                                                                      \

@@ -77,10 +77,12 @@ extern const struct pbl_spi_mem_ops pbl_spi_mem_sf32lb_mpi_ops;
 #define PBL_SPI_MEM_SF32LB_MPI_DEFINE(sym, _name, _mpi, _mem_base, _mem_size, _max_hz) \
   PBL_SPI_MEM_STATE_DEFINE(sym);                                                       \
   static struct pbl_spi_mem_sf32lb_mpi_data sym##_data;                                \
-  PBL_DEVICE_INSTANCE(sym, struct pbl_spi_mem_sf32lb_mpi, struct pbl_spi_mem, mem) {   \
+  PBL_DEVICE_INSTANCE(sym, struct pbl_spi_mem_sf32lb_mpi, struct pbl_spi_mem, mem) = { \
     .mem = PBL_SPI_MEM_INIT(sym, _name, &(_mpi)->dev, &pbl_spi_mem_sf32lb_mpi_ops,     \
                             PBL_SPI_MEM_SF32LB_MPI_XIP(_mem_base, _mem_size)),         \
-    .mpi = (_mpi), .data = &sym##_data, .max_hz = (_max_hz),                           \
+    .mpi = (_mpi),                                                                     \
+    .data = &sym##_data,                                                               \
+    .max_hz = (_max_hz),                                                               \
   }
 
 /** @} */

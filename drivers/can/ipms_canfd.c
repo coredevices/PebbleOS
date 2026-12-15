@@ -535,7 +535,7 @@ static const struct pbl_can_ops s_ops = {
   PBL_CAN_STATE_DEFINE(sym, 1U);                                                              \
   static struct pbl_can_ipms_canfd_state sym##_canfd_state;                                   \
   static const struct pbl_pinctrl sym##_canfd_pins = PBL_PINCTRL(_pinctrl, nullptr, 0);       \
-  PBL_DEVICE_INSTANCE(sym, struct pbl_can_ipms_canfd, struct pbl_can, can){                   \
+  PBL_DEVICE_INSTANCE(sym, struct pbl_can_ipms_canfd, struct pbl_can, can) = {                \
     .can = PBL_CAN_INIT(sym, _name, nullptr, &s_ops, &s_limits, nullptr, MODES, NUM_FILTERS), \
     .base = (_base),                                                                          \
     .irq = (_irq),                                                                            \

@@ -41,13 +41,17 @@ int pbl_clk_sf32lb57_pmuc_init(const struct pbl_device *dev);
  * @param _lxt32 LXT32 crystal, from PBL_CLK(), or {} without one.
  * @param ... Assigned clocks, from PBL_CLK_ASSIGNED().
  */
-#define PBL_CLK_SF32LB57_PMUC_DEFINE(sym, _name, _base, _rcc, _hxt48, _lxt32, ...)                \
-  PBL_CLK_CONTROLLER_STATE_DEFINE(sym, SF32LB57_PMUC_NUM_CLKS);                                   \
-  PBL_CLK_ASSIGNED_DEFINE(sym##_assigned, __VA_ARGS__);                                           \
-  PBL_DEVICE_INSTANCE(sym, struct pbl_clk_sf32lb57_pmuc, struct pbl_clk_controller, ctrl) {       \
-    .ctrl = PBL_CLK_CONTROLLER_INIT(sym, _name, pbl_clk_sf32lb57_pmuc_init, nullptr,              \
-                                    &pbl_clk_sf32lb57_pmuc_ops),                                  \
-    .base = (_base), .rcc = (_rcc), .hxt48 = _hxt48, .lxt32 = _lxt32, .assigned = sym##_assigned, \
+#define PBL_CLK_SF32LB57_PMUC_DEFINE(sym, _name, _base, _rcc, _hxt48, _lxt32, ...)            \
+  PBL_CLK_CONTROLLER_STATE_DEFINE(sym, SF32LB57_PMUC_NUM_CLKS);                               \
+  PBL_CLK_ASSIGNED_DEFINE(sym##_assigned, __VA_ARGS__);                                       \
+  PBL_DEVICE_INSTANCE(sym, struct pbl_clk_sf32lb57_pmuc, struct pbl_clk_controller, ctrl) = { \
+    .ctrl = PBL_CLK_CONTROLLER_INIT(sym, _name, pbl_clk_sf32lb57_pmuc_init, nullptr,          \
+                                    &pbl_clk_sf32lb57_pmuc_ops),                              \
+    .base = (_base),                                                                          \
+    .rcc = (_rcc),                                                                            \
+    .hxt48 = _hxt48,                                                                          \
+    .lxt32 = _lxt32,                                                                          \
+    .assigned = sym##_assigned,                                                               \
   }
 
 /** @} */

@@ -48,11 +48,12 @@ extern const struct pbl_backlight_ops pbl_backlight_pwm_ops;
  * @param _enable Enable output, from PBL_GPIO(), or unconnected.
  * @param ... PWM output, from PBL_PWM(), with the period to run it at.
  */
-#define PBL_BACKLIGHT_PWM_DEFINE(sym, _name, _enable, ...)                              \
-  PBL_BACKLIGHT_STATE_DEFINE(sym);                                                      \
-  PBL_DEVICE_INSTANCE(sym, struct pbl_backlight_pwm, struct pbl_backlight, backlight) { \
-    .backlight = PBL_BACKLIGHT_INIT(sym, _name, nullptr, &pbl_backlight_pwm_ops),       \
-    .enable = _enable, .pwm = __VA_ARGS__,                                              \
+#define PBL_BACKLIGHT_PWM_DEFINE(sym, _name, _enable, ...)                                \
+  PBL_BACKLIGHT_STATE_DEFINE(sym);                                                        \
+  PBL_DEVICE_INSTANCE(sym, struct pbl_backlight_pwm, struct pbl_backlight, backlight) = { \
+    .backlight = PBL_BACKLIGHT_INIT(sym, _name, nullptr, &pbl_backlight_pwm_ops),         \
+    .enable = _enable,                                                                    \
+    .pwm = __VA_ARGS__,                                                                   \
   }
 
 /** @} */

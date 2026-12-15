@@ -58,10 +58,12 @@ extern const struct pbl_flash_ops pbl_flash_pac55xx_ops;
     .sector_erase_ms = 2U,                                                                         \
     .subsector_erase_ms = 2U,                                                                      \
   };                                                                                               \
-  PBL_DEVICE_INSTANCE(sym, struct pbl_flash_pac55xx, struct pbl_flash, flash) {                    \
+  PBL_DEVICE_INSTANCE(sym, struct pbl_flash_pac55xx, struct pbl_flash, flash) = {                  \
     .flash = PBL_FLASH_INIT(sym, _name, nullptr, &pbl_flash_pac55xx_ops, &sym##_geometry, nullptr, \
                             nullptr),                                                              \
-    .base = (_base), .mem = (_mem), .clk = _clk,                                                   \
+    .base = (_base),                                                                               \
+    .mem = (_mem),                                                                                 \
+    .clk = _clk,                                                                                   \
   }
 
 /** @} */

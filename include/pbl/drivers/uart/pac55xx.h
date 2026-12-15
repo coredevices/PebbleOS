@@ -55,7 +55,7 @@ extern const struct pbl_uart_ops pbl_uart_pac55xx_ops;
 #define PBL_UART_PAC55XX_DEFINE(sym, _name, _base, _scc, _mode_bit, _irq, _clk, _baudrate, \
                                 _pinctrl)                                                  \
   PBL_UART_STATE_DEFINE(sym);                                                              \
-  PBL_DEVICE_INSTANCE(sym, struct pbl_uart_pac55xx, struct pbl_uart, uart){                \
+  PBL_DEVICE_INSTANCE(sym, struct pbl_uart_pac55xx, struct pbl_uart, uart) = {             \
     .uart = PBL_UART_INIT(sym, _name, nullptr, &pbl_uart_pac55xx_ops, _baudrate),          \
     .base = (_base),                                                                       \
     .scc = (_scc),                                                                         \

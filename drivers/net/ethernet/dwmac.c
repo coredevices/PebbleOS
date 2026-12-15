@@ -560,12 +560,15 @@ const struct pbl_eth_ops pbl_eth_dwmac__ops = {
   .set_filter = prv_set_filter,
 };
 
-#define PBL_MDIO_DWMAC_DEFINE(sym, _name, _base, _clk, _pinctrl)                          \
-  PBL_MDIO_STATE_DEFINE(sym);                                                             \
-  static struct pbl_mdio_dwmac_state sym##_dwmac_state;                                   \
-  PBL_DEVICE_INSTANCE(sym, struct pbl_mdio_dwmac, struct pbl_mdio, mdio) {                \
-    .mdio = PBL_MDIO_INIT(sym, _name, nullptr, &s_mdio_ops), .state = &sym##_dwmac_state, \
-    .base = (_base), .clk = _clk, .pinctrl = PBL_PINCTRL(_pinctrl, nullptr, 0),           \
+#define PBL_MDIO_DWMAC_DEFINE(sym, _name, _base, _clk, _pinctrl)             \
+  PBL_MDIO_STATE_DEFINE(sym);                                                \
+  static struct pbl_mdio_dwmac_state sym##_dwmac_state;                      \
+  PBL_DEVICE_INSTANCE(sym, struct pbl_mdio_dwmac, struct pbl_mdio, mdio) = { \
+    .mdio = PBL_MDIO_INIT(sym, _name, nullptr, &s_mdio_ops),                 \
+    .state = &sym##_dwmac_state,                                             \
+    .base = (_base),                                                         \
+    .clk = _clk,                                                             \
+    .pinctrl = PBL_PINCTRL(_pinctrl, nullptr, 0),                            \
   }
 
 #include PBL_DT_INSTANCES(snps_dwmac_mdio)

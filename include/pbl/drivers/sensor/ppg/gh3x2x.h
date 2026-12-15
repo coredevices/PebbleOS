@@ -131,10 +131,12 @@ extern const struct pbl_sensor_chan pbl_gh3x2x_chans[10];
 #define PBL_GH3X2X_DEFINE(sym, _bus, _addr, ...)                                                  \
   PBL_SENSOR_STREAM_STATE_DEFINE(sym, PBL_GH3X2X_NUM_BUFS, PBL_GH3X2X_BUF_SIZE);                  \
   static struct pbl_gh3x2x_state sym##_gh3x2x_state;                                              \
-  PBL_DEVICE_INSTANCE(sym, struct pbl_gh3x2x, struct pbl_sensor, sensor) {                        \
+  PBL_DEVICE_INSTANCE(sym, struct pbl_gh3x2x, struct pbl_sensor, sensor) = {                      \
     .sensor = PBL_SENSOR_INIT(sym, "gh3x2x", &(_bus)->dev, &pbl_gh3x2x_ops, pbl_gh3x2x_chans, 0U, \
                               PBL_SENSOR_MOUNT_IDENTITY),                                         \
-    .state = &sym##_gh3x2x_state, .i2c = PBL_I2C_DEV(_bus, _addr), __VA_ARGS__,                   \
+    .state = &sym##_gh3x2x_state,                                                                 \
+    .i2c = PBL_I2C_DEV(_bus, _addr),                                                              \
+    __VA_ARGS__,                                                                                  \
   }
 
 /**

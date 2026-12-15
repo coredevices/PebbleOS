@@ -96,7 +96,7 @@ extern const struct pbl_i2c_bus_ops pbl_i2c_sf32lb_ops;
 #define PBL_I2C_SF32LB_DEFINE(sym, _name, _base, _irq, _clk, _clock_hz, _pinctrl, _dma) \
   PBL_I2C_BUS_STATE_DEFINE(sym);                                                        \
   static struct pbl_i2c_sf32lb_state sym##_sf32lb_state;                                \
-  PBL_DEVICE_INSTANCE(sym, struct pbl_i2c_sf32lb, struct pbl_i2c_bus, bus){             \
+  PBL_DEVICE_INSTANCE(sym, struct pbl_i2c_sf32lb, struct pbl_i2c_bus, bus) = {          \
     .bus = PBL_I2C_BUS_INIT(sym, _name, nullptr, &pbl_i2c_sf32lb_ops),                  \
     .state = &sym##_sf32lb_state,                                                       \
     .pinctrl = PBL_PINCTRL(_pinctrl, nullptr, 0),                                       \

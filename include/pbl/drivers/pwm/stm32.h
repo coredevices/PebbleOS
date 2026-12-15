@@ -71,9 +71,11 @@ int pbl_pwm_stm32_init(const struct pbl_device *dev);
 #define PBL_PWM_STM32_DEFINE(sym, _name, _base, _clk, _pinctrl)                                   \
   PBL_PWM_CONTROLLER_STATE_DEFINE(sym, 4);                                                        \
   static struct pbl_pwm_stm32_state sym##_tim_state;                                              \
-  PBL_DEVICE_INSTANCE(sym, struct pbl_pwm_stm32, struct pbl_pwm_controller, ctrl) {               \
+  PBL_DEVICE_INSTANCE(sym, struct pbl_pwm_stm32, struct pbl_pwm_controller, ctrl) = {             \
     .ctrl = PBL_PWM_CONTROLLER_INIT(sym, _name, pbl_pwm_stm32_init, nullptr, &pbl_pwm_stm32_ops), \
-    .pinctrl = PBL_PINCTRL(_pinctrl, nullptr, 0), .base = (_base), .clk = _clk,                   \
+    .pinctrl = PBL_PINCTRL(_pinctrl, nullptr, 0),                                                 \
+    .base = (_base),                                                                              \
+    .clk = _clk,                                                                                  \
     .state = &sym##_tim_state,                                                                    \
   }
 

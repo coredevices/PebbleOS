@@ -140,12 +140,12 @@ extern const struct pbl_reset_controller_ops pbl_reset_sf32lb_ops;
  * @param _name Name of the RCC; the controller is named after it.
  * @param _base RCC registers.
  */
-#define PBL_RESET_SF32LB_DEFINE(sym, _name, _base)                                        \
-  PBL_RESET_CONTROLLER_STATE_DEFINE(sym);                                                 \
-  PBL_DEVICE_INSTANCE(sym, struct pbl_reset_sf32lb, struct pbl_reset_controller, ctrl) {  \
-    .ctrl = PBL_RESET_CONTROLLER_INIT(sym, _name "_reset", nullptr, nullptr,              \
-                                      &pbl_reset_sf32lb_ops, PBL_RESET_SF32LB_NUM_LINES), \
-    .base = (_base),                                                                      \
+#define PBL_RESET_SF32LB_DEFINE(sym, _name, _base)                                         \
+  PBL_RESET_CONTROLLER_STATE_DEFINE(sym);                                                  \
+  PBL_DEVICE_INSTANCE(sym, struct pbl_reset_sf32lb, struct pbl_reset_controller, ctrl) = { \
+    .ctrl = PBL_RESET_CONTROLLER_INIT(sym, _name "_reset", nullptr, nullptr,               \
+                                      &pbl_reset_sf32lb_ops, PBL_RESET_SF32LB_NUM_LINES),  \
+    .base = (_base),                                                                       \
   }
 
 /** @} */

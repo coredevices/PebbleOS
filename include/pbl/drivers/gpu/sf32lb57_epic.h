@@ -69,7 +69,7 @@ extern const struct pbl_gpu_ops pbl_gpu_sf32lb57_epic_ops;
 #define PBL_GPU_SF32LB57_EPIC_DEFINE(sym, _name, _base, _window, _irq, _clk, _rst)                \
   PBL_GPU_STATE_DEFINE(sym);                                                                      \
   static struct pbl_gpu_sf32lb57_epic_state sym##_epic_state;                                     \
-  PBL_DEVICE_INSTANCE(sym, struct pbl_gpu_sf32lb57_epic, struct pbl_gpu, gpu){                    \
+  PBL_DEVICE_INSTANCE(sym, struct pbl_gpu_sf32lb57_epic, struct pbl_gpu, gpu) = {                 \
     .gpu = PBL_GPU_INIT(                                                                          \
         sym, _name, nullptr, &pbl_gpu_sf32lb57_epic_ops,                                          \
         .dst_formats = PBL_BIT(PBL_GPU_FORMAT_RGB565) | PBL_BIT(PBL_GPU_FORMAT_RGB888),           \

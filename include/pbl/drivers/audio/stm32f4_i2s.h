@@ -78,13 +78,17 @@ extern const struct pbl_audio_dai_ops pbl_audio_stm32f4_i2s_ops;
  * @param _rx Receive DMA channel.
  * @param _pinctrl Default pin control state.
  */
-#define PBL_AUDIO_STM32F4_I2S_DEFINE(sym, _name, _base, _pclk, _i2sclk, _rx, _pinctrl)            \
-  PBL_AUDIO_DAI_STATE_DEFINE(sym);                                                                \
-  static struct pbl_audio_stm32f4_i2s_state sym##_i2s_state;                                      \
-  PBL_DEVICE_INSTANCE(sym, struct pbl_audio_stm32f4_i2s, struct pbl_audio_dai, dai) {             \
-    .dai = PBL_AUDIO_DAI_INIT(sym, _name, nullptr, &pbl_audio_stm32f4_i2s_ops), .base = (_base),  \
-    .pclk = _pclk, .i2sclk = _i2sclk, .dma = (_rx), .pinctrl = PBL_PINCTRL(_pinctrl, nullptr, 0), \
-    .state = &sym##_i2s_state,                                                                    \
+#define PBL_AUDIO_STM32F4_I2S_DEFINE(sym, _name, _base, _pclk, _i2sclk, _rx, _pinctrl)  \
+  PBL_AUDIO_DAI_STATE_DEFINE(sym);                                                      \
+  static struct pbl_audio_stm32f4_i2s_state sym##_i2s_state;                            \
+  PBL_DEVICE_INSTANCE(sym, struct pbl_audio_stm32f4_i2s, struct pbl_audio_dai, dai) = { \
+    .dai = PBL_AUDIO_DAI_INIT(sym, _name, nullptr, &pbl_audio_stm32f4_i2s_ops),         \
+    .base = (_base),                                                                    \
+    .pclk = _pclk,                                                                      \
+    .i2sclk = _i2sclk,                                                                  \
+    .dma = (_rx),                                                                       \
+    .pinctrl = PBL_PINCTRL(_pinctrl, nullptr, 0),                                       \
+    .state = &sym##_i2s_state,                                                          \
   }
 
 /** @} */

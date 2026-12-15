@@ -37,11 +37,12 @@ extern const struct pbl_crypto_ops pbl_crypto_sf32lb_ops;
  * @param _base Registers.
  * @param _clk Clock, from PBL_CLK().
  */
-#define PBL_CRYPTO_SF32LB_DEFINE(sym, _name, _base, _clk)                                    \
-  PBL_CRYPTO_STATE_DEFINE(sym);                                                              \
-  PBL_DEVICE_INSTANCE(sym, struct pbl_crypto_sf32lb, struct pbl_crypto, crypto) {            \
-    .crypto = PBL_CRYPTO_INIT(sym, _name, nullptr, &pbl_crypto_sf32lb_ops), .base = (_base), \
-    .clk = _clk,                                                                             \
+#define PBL_CRYPTO_SF32LB_DEFINE(sym, _name, _base, _clk)                           \
+  PBL_CRYPTO_STATE_DEFINE(sym);                                                     \
+  PBL_DEVICE_INSTANCE(sym, struct pbl_crypto_sf32lb, struct pbl_crypto, crypto) = { \
+    .crypto = PBL_CRYPTO_INIT(sym, _name, nullptr, &pbl_crypto_sf32lb_ops),         \
+    .base = (_base),                                                                \
+    .clk = _clk,                                                                    \
   }
 
 /** @} */

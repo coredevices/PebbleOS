@@ -101,7 +101,7 @@ void pbl_eth_dwmac__irq(const struct pbl_eth_dwmac *e);
       PBL_DCACHE_LINE_SIZE);                                                                    \
   static uint8_t sym##_rx_buf[CONFIG_ETH_DWMAC_RX_BUFS][DWMAC_BUF_SIZE] PBL_ALIGNED(            \
       PBL_DCACHE_LINE_SIZE);                                                                    \
-  PBL_DEVICE_INSTANCE(sym, struct pbl_eth_dwmac, struct pbl_eth, eth){                          \
+  PBL_DEVICE_INSTANCE(sym, struct pbl_eth_dwmac, struct pbl_eth, eth) = {                       \
     .eth = PBL_ETH_INIT(sym, _name, nullptr, &pbl_eth_dwmac__ops, _phy, nullptr),               \
     .state = &sym##_dwmac_state,                                                                \
     .base = (_base),                                                                            \

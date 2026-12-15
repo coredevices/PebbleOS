@@ -57,12 +57,14 @@ extern const struct pbl_haptics_ops pbl_haptics_aw8623x_ops;
   static struct pbl_haptics_aw8623x_state sym##_aw8623x_state = {                          \
     .amplitude = PBL_HAPTICS_AMPLITUDE_MAX,                                                \
   };                                                                                       \
-  PBL_DEVICE_INSTANCE(sym, struct pbl_haptics_aw8623x, struct pbl_haptics, haptics) {      \
+  PBL_DEVICE_INSTANCE(sym, struct pbl_haptics_aw8623x, struct pbl_haptics, haptics) = {    \
     .haptics = PBL_HAPTICS_INIT(sym, "aw8623x", &(_bus)->dev, &pbl_haptics_aw8623x_ops,    \
                                 .actuator = PBL_HAPTICS_ACTUATOR_LRA,                      \
                                 .caps = PBL_HAPTICS_CAP_AMPLITUDE | PBL_HAPTICS_CAP_BRAKE, \
                                 .f0_hz = PBL_HAPTICS_AW8623X_F0_HZ),                       \
-    .state = &sym##_aw8623x_state, .i2c = PBL_I2C_DEV(_bus, _addr), .reset = _reset,       \
+    .state = &sym##_aw8623x_state,                                                         \
+    .i2c = PBL_I2C_DEV(_bus, _addr),                                                       \
+    .reset = _reset,                                                                       \
     .supply = (_supply),                                                                   \
   }
 

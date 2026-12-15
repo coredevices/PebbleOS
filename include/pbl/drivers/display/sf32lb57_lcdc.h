@@ -198,7 +198,7 @@ extern const struct pbl_display_sf32lb57_lcdc__intf pbl_display_sf32lb57_lcdc__j
   static struct pbl_display_sf32lb57_lcdc_state sym##_lcdc_state = {                               \
     .lock = PBL_MUTEX_INITIALIZER,                                                                 \
   };                                                                                               \
-  PBL_DEVICE_INSTANCE(sym, struct pbl_display_sf32lb57_lcdc, struct pbl_display, disp){            \
+  PBL_DEVICE_INSTANCE(sym, struct pbl_display_sf32lb57_lcdc, struct pbl_display, disp) = {         \
     .disp = PBL_DISPLAY_INIT_FRAMEBUFFER(                                                          \
         sym, _name, nullptr, &pbl_display_sf32lb57_lcdc_ops, (_qspi_width) + (_jdi_width),         \
         (_qspi_height) + (_jdi_height), PBL_DISPLAY_SF32LB57_LCDC_FORMAT,                          \
@@ -214,7 +214,8 @@ extern const struct pbl_display_sf32lb57_lcdc__intf pbl_display_sf32lb57_lcdc__j
     .pinctrl = PBL_PINCTRL(_pinctrl, _pinctrl_sleep, 0),                                           \
   };                                                                                               \
   PBL_DEVICE_STATE_DEFINE(sym##_dbi);                                                              \
-  PBL_DEVICE_INSTANCE(sym##_dbi, struct pbl_display_sf32lb57_lcdc_dbi, struct pbl_mipi_dbi, dbi){  \
+  PBL_DEVICE_INSTANCE(sym##_dbi, struct pbl_display_sf32lb57_lcdc_dbi, struct pbl_mipi_dbi,        \
+                      dbi) = {                                                                     \
     .dbi = PBL_MIPI_DBI_INIT(sym##_dbi, _name "_dbi", &sym##_inst.disp.dev,                        \
                              &pbl_display_sf32lb57_lcdc_dbi_ops),                                  \
     .lcdc = &sym##_inst,                                                                           \

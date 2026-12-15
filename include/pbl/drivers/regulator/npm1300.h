@@ -58,10 +58,12 @@ extern const struct pbl_regulator_ops pbl_regulator_npm1300_ops;
 #define PBL_REGULATOR_NPM1300_DEFINE(sym, _name, _pmic, _rail, _voltage_uv, _ldo, _enable_time_us, \
                                      _always_on)                                                   \
   PBL_REGULATOR_STATE_DEFINE(sym);                                                                 \
-  PBL_DEVICE_INSTANCE(sym, struct pbl_regulator_npm1300, struct pbl_regulator, reg) {              \
+  PBL_DEVICE_INSTANCE(sym, struct pbl_regulator_npm1300, struct pbl_regulator, reg) = {            \
     .reg = PBL_REGULATOR_INIT(sym, _name, &(_pmic)->dev, &pbl_regulator_npm1300_ops,               \
                               _enable_time_us, _always_on),                                        \
-    .rail = (_rail), .voltage_mv = (_voltage_uv) / 1000, .ldo = (_ldo),                            \
+    .rail = (_rail),                                                                               \
+    .voltage_mv = (_voltage_uv) / 1000,                                                            \
+    .ldo = (_ldo),                                                                                 \
   }
 
 /** @} */

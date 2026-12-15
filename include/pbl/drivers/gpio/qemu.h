@@ -65,14 +65,14 @@ void pbl_gpio_qemu_irq_handler(const struct pbl_gpio_qemu *gpio);
   static struct pbl_gpio_qemu_state sym##_qemu_state;                                            \
   PBL_DEVICE_STATE_DEFINE(sym);                                                                  \
   PBL_INTC_STATE_DEFINE(sym##_intc, _num_pins);                                                  \
-  PBL_DEVICE_INSTANCE(sym, struct pbl_gpio_qemu, struct pbl_gpio_port, port){                    \
+  PBL_DEVICE_INSTANCE(sym, struct pbl_gpio_qemu, struct pbl_gpio_port, port) = {                 \
     .port = PBL_GPIO_PORT_INIT(sym, _name, pbl_gpio_qemu_init, nullptr, &pbl_gpio_qemu_port_ops, \
                                _num_pins, &sym##_intc),                                          \
     .base = (_base),                                                                             \
     .irq = (_irq),                                                                               \
     .state = &sym##_qemu_state,                                                                  \
   };                                                                                             \
-  PBL_DEVICE_INSTANCE(sym##_intc, struct pbl_gpio_qemu_intc, struct pbl_intc, intc){             \
+  PBL_DEVICE_INSTANCE(sym##_intc, struct pbl_gpio_qemu_intc, struct pbl_intc, intc) = {          \
     .intc = PBL_INTC_INIT(sym##_intc, _name "_intc", nullptr, &sym##_inst.port.dev,              \
                           &pbl_gpio_qemu_intc_ops),                                              \
     .port = &sym##_inst,                                                                         \

@@ -91,12 +91,13 @@ extern const struct pbl_display_ops pbl_display_qemu_ops;
 #define PBL_DISPLAY_QEMU_DEFINE(sym, _name, _base, _fb, _fb_size)                                \
   PBL_DISPLAY_STATE_DEFINE(sym);                                                                 \
   PBL_DISPLAY_QEMU_ROUND_MASK_DEFINE(sym)                                                        \
-  PBL_DEVICE_INSTANCE(sym, struct pbl_display_qemu, struct pbl_display, disp) {                  \
+  PBL_DEVICE_INSTANCE(sym, struct pbl_display_qemu, struct pbl_display, disp) = {                \
     .disp = PBL_DISPLAY_INIT_FRAMEBUFFER(sym, _name, nullptr, &pbl_display_qemu_ops,             \
                                          CONFIG_DISPLAY_QEMU_WIDTH, CONFIG_DISPLAY_QEMU_HEIGHT,  \
                                          PBL_DISPLAY_QEMU_FORMAT, false, _fb, _fb_size, nullptr, \
                                          .round_mask = PBL_DISPLAY_QEMU_ROUND_MASK(sym)),        \
-    .base = (_base), .round_mask = PBL_DISPLAY_QEMU_ROUND_MASK_COMPUTED(sym),                    \
+    .base = (_base),                                                                             \
+    .round_mask = PBL_DISPLAY_QEMU_ROUND_MASK_COMPUTED(sym),                                     \
   }
 
 /** @} */

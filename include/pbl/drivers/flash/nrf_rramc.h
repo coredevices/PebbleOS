@@ -54,10 +54,11 @@ extern const struct pbl_flash_ops pbl_flash_nrf_rramc_ops;
     .sector_size = PBL_KIB(64),                                                             \
     .subsector_size = PBL_KIB(4),                                                           \
   };                                                                                        \
-  PBL_DEVICE_INSTANCE(sym, struct pbl_flash_nrf_rramc, struct pbl_flash, flash) {           \
+  PBL_DEVICE_INSTANCE(sym, struct pbl_flash_nrf_rramc, struct pbl_flash, flash) = {         \
     .flash = PBL_FLASH_INIT(sym, _name, nullptr, &pbl_flash_nrf_rramc_ops, &sym##_geometry, \
                             nullptr, nullptr),                                              \
-    .base = (_base), .mem = (_mem),                                                         \
+    .base = (_base),                                                                        \
+    .mem = (_mem),                                                                          \
   }
 
 /** @} */

@@ -98,7 +98,7 @@ extern const struct pbl_audio_dai_ops pbl_audio_sf32lb_audcodec_adc_ops;
     .lock = PBL_MUTEX_INITIALIZER,                                                                \
   };                                                                                              \
   PBL_DEVICE_INSTANCE(sym, struct pbl_audio_sf32lb_audcodec, struct pbl_audio_dai,                \
-                      dai[PBL_AUDIO_PLAYBACK]){                                                   \
+                      dai[PBL_AUDIO_PLAYBACK]) = {                                                \
     .dai =                                                                                        \
         {                                                                                         \
           [PBL_AUDIO_PLAYBACK] =                                                                  \

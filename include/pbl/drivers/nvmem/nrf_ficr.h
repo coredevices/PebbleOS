@@ -38,7 +38,7 @@ extern const struct pbl_nvmem pbl_nvmem_nrf_ficr;
  */
 #define PBL_NVMEM_NRF_FICR_DEFINE(sym, _name, _base, _size)                                        \
   PBL_DEVICE_STATE_DEFINE(sym);                                                                    \
-  PBL_DEVICE_INSTANCE(sym, struct pbl_nvmem_nrf_ficr, struct pbl_nvmem, nvmem) {                   \
+  PBL_DEVICE_INSTANCE(sym, struct pbl_nvmem_nrf_ficr, struct pbl_nvmem, nvmem) = {                 \
     .nvmem = PBL_NVMEM_INIT(sym, _name, nullptr, nullptr, &pbl_nvmem_nrf_ficr_ops, _size, 4U, 4U), \
     .base = (_base),                                                                               \
   }

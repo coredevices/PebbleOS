@@ -78,7 +78,7 @@ extern const struct pbl_spi_bus_ops pbl_spi_sf32lb57_ops;
 #define PBL_SPI_SF32LB57_DEFINE(sym, _name, _base, _irq, _clk, _pinctrl, _dma_tx, ...)  \
   PBL_SPI_BUS_STATE_DEFINE(sym, __VA_ARGS__);                                           \
   static struct pbl_spi_sf32lb57_state sym##_sf32lb57_state;                            \
-  PBL_DEVICE_INSTANCE(sym, struct pbl_spi_sf32lb57, struct pbl_spi_bus, bus){           \
+  PBL_DEVICE_INSTANCE(sym, struct pbl_spi_sf32lb57, struct pbl_spi_bus, bus) = {        \
     .bus = PBL_SPI_BUS_INIT(sym, _name, nullptr, &pbl_spi_sf32lb57_ops),                \
     .state = &sym##_sf32lb57_state,                                                     \
     .pinctrl = PBL_PINCTRL(_pinctrl, nullptr, 0),                                       \

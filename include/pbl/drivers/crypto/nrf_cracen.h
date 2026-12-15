@@ -34,7 +34,7 @@ extern const struct pbl_crypto_ops pbl_crypto_nrf_cracen_ops;
  */
 #define PBL_CRYPTO_NRF_CRACEN_DEFINE(sym, _name, _cracen)                               \
   PBL_CRYPTO_STATE_DEFINE(sym);                                                         \
-  PBL_DEVICE_INSTANCE(sym, struct pbl_crypto_nrf_cracen, struct pbl_crypto, crypto) {   \
+  PBL_DEVICE_INSTANCE(sym, struct pbl_crypto_nrf_cracen, struct pbl_crypto, crypto) = { \
     .crypto = PBL_CRYPTO_INIT(sym, _name, &(_cracen)->dev, &pbl_crypto_nrf_cracen_ops), \
     .cracen = (_cracen),                                                                \
   }

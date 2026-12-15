@@ -50,7 +50,7 @@ extern const struct pbl_regulator_ops pbl_regulator_max14690_ops;
  */
 #define PBL_REGULATOR_MAX14690_DEFINE(sym, _name, _pmic, _rail, _enable_time_us, _always_on) \
   PBL_REGULATOR_STATE_DEFINE(sym);                                                           \
-  PBL_DEVICE_INSTANCE(sym, struct pbl_regulator_max14690, struct pbl_regulator, reg) {       \
+  PBL_DEVICE_INSTANCE(sym, struct pbl_regulator_max14690, struct pbl_regulator, reg) = {     \
     .reg = PBL_REGULATOR_INIT(sym, _name, &(_pmic)->dev, &pbl_regulator_max14690_ops,        \
                               _enable_time_us, _always_on),                                  \
     .rail = (_rail),                                                                         \

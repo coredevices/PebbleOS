@@ -208,10 +208,14 @@ int pbl_clk_stm32h7_init(const struct pbl_device *dev);
 #define PBL_CLK_STM32H7_DEFINE(sym, _name, _base, _pwr, _supply, _hse, _lse, ...)                 \
   PBL_CLK_CONTROLLER_STATE_DEFINE(sym, PBL_CLK_STM32H7_NUM_CLKS);                                 \
   PBL_CLK_ASSIGNED_DEFINE(sym##_assigned, __VA_ARGS__);                                           \
-  PBL_DEVICE_INSTANCE(sym, struct pbl_clk_stm32h7, struct pbl_clk_controller, ctrl) {             \
+  PBL_DEVICE_INSTANCE(sym, struct pbl_clk_stm32h7, struct pbl_clk_controller, ctrl) = {           \
     .ctrl =                                                                                       \
         PBL_CLK_CONTROLLER_INIT(sym, _name, pbl_clk_stm32h7_init, nullptr, &pbl_clk_stm32h7_ops), \
-    .base = (_base), .pwr = (_pwr), .supply = (_supply), .hse = _hse, .lse = _lse,                \
+    .base = (_base),                                                                              \
+    .pwr = (_pwr),                                                                                \
+    .supply = (_supply),                                                                          \
+    .hse = _hse,                                                                                  \
+    .lse = _lse,                                                                                  \
     .assigned = sym##_assigned,                                                                   \
   }
 

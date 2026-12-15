@@ -70,7 +70,7 @@ extern const struct pbl_audio_dai_ops pbl_audio_sf32lb52_pdm_ops;
   PBL_AUDIO_DAI_STATE_DEFINE(sym);                                                         \
   static struct pbl_audio_sf32lb52_pdm_state sym##_pdm_state;                              \
   static const struct pbl_pinctrl sym##_pdm_pins = PBL_PINCTRL(_pinctrl, nullptr, 0);      \
-  PBL_DEVICE_INSTANCE(sym, struct pbl_audio_sf32lb52_pdm, struct pbl_audio_dai, dai){      \
+  PBL_DEVICE_INSTANCE(sym, struct pbl_audio_sf32lb52_pdm, struct pbl_audio_dai, dai) = {   \
     .dai = PBL_AUDIO_DAI_INIT(sym, _name, nullptr, &pbl_audio_sf32lb52_pdm_ops),           \
     .base = (_base),                                                                       \
     .irq = (_irq),                                                                         \

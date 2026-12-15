@@ -75,7 +75,7 @@ void pbl_dma_stm32_irq_handler(const struct pbl_dma_stm32_stream_irq *irq);
  */
 #define PBL_DMA_STM32_DEFINE(sym, _name, _base, _clk, _i0, _i1, _i2, _i3, _i4, _i5, _i6, _i7)     \
   PBL_DMA_CONTROLLER_STATE_DEFINE(sym, PBL_DMA_STM32_NUM_STREAMS);                                \
-  PBL_DEVICE_INSTANCE(sym, struct pbl_dma_stm32, struct pbl_dma_controller, ctrl){                \
+  PBL_DEVICE_INSTANCE(sym, struct pbl_dma_stm32, struct pbl_dma_controller, ctrl) = {             \
     .ctrl = PBL_DMA_CONTROLLER_INIT(sym, _name, pbl_dma_stm32_init, nullptr, &pbl_dma_stm32_ops), \
     .base = (_base),                                                                              \
     .clk = _clk,                                                                                  \

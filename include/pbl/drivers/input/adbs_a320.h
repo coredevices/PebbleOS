@@ -72,11 +72,16 @@ int pbl_input_adbs_a320_init(const struct pbl_device *dev);
                                    _inverted_x, _inverted_y)                               \
   static struct pbl_input_adbs_a320_state sym##_adbs_a320_state;                           \
   PBL_DEVICE_STATE_DEFINE(sym);                                                            \
-  PBL_DEVICE_INSTANCE_DEV(sym, struct pbl_input_adbs_a320) {                               \
+  PBL_DEVICE_INSTANCE_DEV(sym, struct pbl_input_adbs_a320) = {                             \
     .dev = PBL_DEVICE_INIT_CLASS(sym, "adbs_a320", pbl_input_adbs_a320_init, &(_bus)->dev, \
                                  &pbl_input_class),                                        \
-    .i2c = PBL_I2C_DEV(_bus, _addr), .irq = _irq, .motion = _motion, .reset = _reset,      \
-    .shutdown = _shutdown, .inverted_x = (_inverted_x), .inverted_y = (_inverted_y),       \
+    .i2c = PBL_I2C_DEV(_bus, _addr),                                                       \
+    .irq = _irq,                                                                           \
+    .motion = _motion,                                                                     \
+    .reset = _reset,                                                                       \
+    .shutdown = _shutdown,                                                                 \
+    .inverted_x = (_inverted_x),                                                           \
+    .inverted_y = (_inverted_y),                                                           \
     .state = &sym##_adbs_a320_state,                                                       \
   }
 

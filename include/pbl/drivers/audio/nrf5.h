@@ -86,7 +86,7 @@ void pbl_audio_nrf5_pdm_irq_handler(const struct pbl_audio_nrf5_pdm *pdm);
                                   _din_psel)                                                \
   PBL_AUDIO_DAI_STATE_DEFINE(sym);                                                          \
   static struct pbl_audio_nrf5_pdm_state sym##_pdm_state;                                   \
-  PBL_DEVICE_INSTANCE(sym, struct pbl_audio_nrf5_pdm, struct pbl_audio_dai, dai){           \
+  PBL_DEVICE_INSTANCE(sym, struct pbl_audio_nrf5_pdm, struct pbl_audio_dai, dai) = {        \
     .dai = PBL_AUDIO_DAI_INIT(sym, _name, nullptr, &pbl_audio_nrf5_pdm_ops),                \
     .base = (_base),                                                                        \
     .irq = (_irq),                                                                          \
@@ -193,7 +193,7 @@ void pbl_audio_nrf5_i2s_irq_handler(const struct pbl_audio_nrf5_i2s *i2s);
                                   _sdin_psel)                                               \
   PBL_AUDIO_DAI_STATE_DEFINE(sym);                                                          \
   static struct pbl_audio_nrf5_i2s_state sym##_i2s_state;                                   \
-  PBL_DEVICE_INSTANCE(sym, struct pbl_audio_nrf5_i2s, struct pbl_audio_dai, dai){           \
+  PBL_DEVICE_INSTANCE(sym, struct pbl_audio_nrf5_i2s, struct pbl_audio_dai, dai) = {        \
     .dai = PBL_AUDIO_DAI_INIT(sym, _name, nullptr, &pbl_audio_nrf5_i2s_ops),                \
     .base = (_base),                                                                        \
     .irq = (_irq),                                                                          \

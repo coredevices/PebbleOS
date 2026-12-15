@@ -253,13 +253,15 @@ A driver implements a class for one kind of hardware. It lives in
   the device's parent:
 
   ```c
-  #define PBL_TEMP_VENDOR_DEFINE(sym, _bus, _addr, _supply, _resolution_bits)              \
-    PBL_TEMP_STATE_DEFINE(sym);                                                          \
-    static struct pbl_temp_vendor_state sym##_vendor_state;                              \
-    PBL_DEVICE_INSTANCE(sym, struct pbl_temp_vendor, struct pbl_temp, temp) {            \
-      .temp = PBL_TEMP_INIT(sym, "temp-vendor", &(_bus)->dev, &pbl_temp_vendor_ops),     \
-      .state = &sym##_vendor_state, .i2c = PBL_I2C_DEV(_bus, _addr), .supply = (_supply), \
-      .resolution_bits = (_resolution_bits),                                             \
+  #define PBL_TEMP_VENDOR_DEFINE(sym, _bus, _addr, _supply, _resolution_bits)        \
+    PBL_TEMP_STATE_DEFINE(sym);                                                      \
+    static struct pbl_temp_vendor_state sym##_vendor_state;                          \
+    PBL_DEVICE_INSTANCE(sym, struct pbl_temp_vendor, struct pbl_temp, temp) = {      \
+      .temp = PBL_TEMP_INIT(sym, "temp-vendor", &(_bus)->dev, &pbl_temp_vendor_ops), \
+      .state = &sym##_vendor_state,                                                  \
+      .i2c = PBL_I2C_DEV(_bus, _addr),                                               \
+      .supply = (_supply),                                                           \
+      .resolution_bits = (_resolution_bits),                                         \
     }
   ```
 
@@ -298,8 +300,8 @@ from Kconfig.
 
 ## Instances
 
-`PBL_DEVICE_INSTANCE(sym, type, class_type, member)` defines a device and
-registers it in the device table, the `devices` iterable section. The device
+`PBL_DEVICE_INSTANCE(sym, type, class_type, member) = {...}` defines a device
+and registers it in the device table, the `devices` iterable section. The device
 has two names: `sym`, with the type of its class, for any code, and
 `sym##_inst`, with the type of the driver, for the driver. The class member
 has to come first in the driver struct, which the macro checks.
@@ -916,12 +918,12 @@ struct pbl_humidity_vendor {
 
 extern const struct pbl_humidity_ops pbl_humidity_vendor_ops;
 
-#define PBL_HUMIDITY_VENDOR_DEFINE(sym, _bus, _addr, _supply)                            \
-  PBL_HUMIDITY_STATE_DEFINE(sym);                                                        \
-  PBL_DEVICE_INSTANCE(sym, struct pbl_humidity_vendor, struct pbl_humidity, humidity) {  \
-    .humidity = PBL_HUMIDITY_INIT(sym, "humidity-vendor", &(_bus)->dev,                  \
-                                  &pbl_humidity_vendor_ops),                             \
-    .i2c = PBL_I2C_DEV(_bus, _addr), .supply = (_supply),                                \
+#define PBL_HUMIDITY_VENDOR_DEFINE(sym, _bus, _addr, _supply)                                      \
+  PBL_HUMIDITY_STATE_DEFINE(sym);                                                                  \
+  PBL_DEVICE_INSTANCE(sym, struct pbl_humidity_vendor, struct pbl_humidity, humidity) = {          \
+    .humidity = PBL_HUMIDITY_INIT(sym, "humidity-vendor", &(_bus)->dev, &pbl_humidity_vendor_ops), \
+    .i2c = PBL_I2C_DEV(_bus, _addr),                                                               \
+    .supply = (_supply),                                                                           \
   }
 ```
 

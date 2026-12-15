@@ -40,7 +40,7 @@ extern const struct pbl_clk_controller_ops pbl_clk_fixed_ops;
  */
 #define PBL_CLK_FIXED_DEFINE(sym, _name, _rate_hz)                                     \
   PBL_CLK_CONTROLLER_STATE_DEFINE(sym, 1);                                             \
-  PBL_DEVICE_INSTANCE(sym, struct pbl_clk_fixed, struct pbl_clk_controller, ctrl) {    \
+  PBL_DEVICE_INSTANCE(sym, struct pbl_clk_fixed, struct pbl_clk_controller, ctrl) = {  \
     .ctrl = PBL_CLK_CONTROLLER_INIT(sym, _name, nullptr, nullptr, &pbl_clk_fixed_ops), \
     .rate_hz = (_rate_hz),                                                             \
   }

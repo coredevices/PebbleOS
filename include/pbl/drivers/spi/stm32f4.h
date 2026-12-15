@@ -68,7 +68,7 @@ void pbl_spi_stm32f4_irq_handler(const struct pbl_spi_stm32f4 *spi);
 #define PBL_SPI_STM32F4_DEFINE(sym, _name, _base, _irq, _clk, _pinctrl, _dma_tx, ...)              \
   PBL_SPI_BUS_STATE_DEFINE(sym, __VA_ARGS__);                                                      \
   static struct pbl_spi_stm32f4_state sym##_stm32f4_state;                                         \
-  PBL_DEVICE_INSTANCE(sym, struct pbl_spi_stm32f4, struct pbl_spi_bus, bus){                       \
+  PBL_DEVICE_INSTANCE(sym, struct pbl_spi_stm32f4, struct pbl_spi_bus, bus) = {                    \
     .bus = PBL_SPI_BUS_INIT(sym, _name, nullptr, &pbl_spi_stm32f4_ops),                            \
     .state = &sym##_stm32f4_state,                                                                 \
     .base = (_base),                                                                               \

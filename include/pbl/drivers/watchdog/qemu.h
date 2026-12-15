@@ -36,10 +36,11 @@ extern const struct pbl_watchdog_ops pbl_watchdog_qemu_ops;
  * @param _name Name.
  * @param _base Registers.
  */
-#define PBL_WATCHDOG_QEMU_DEFINE(sym, _name, _base)                                         \
-  PBL_WATCHDOG_STATE_DEFINE(sym);                                                           \
-  PBL_DEVICE_INSTANCE(sym, struct pbl_watchdog_qemu, struct pbl_watchdog, wdt) {            \
-    .wdt = PBL_WATCHDOG_INIT(sym, _name, nullptr, &pbl_watchdog_qemu_ops), .base = (_base), \
+#define PBL_WATCHDOG_QEMU_DEFINE(sym, _name, _base)                                \
+  PBL_WATCHDOG_STATE_DEFINE(sym);                                                  \
+  PBL_DEVICE_INSTANCE(sym, struct pbl_watchdog_qemu, struct pbl_watchdog, wdt) = { \
+    .wdt = PBL_WATCHDOG_INIT(sym, _name, nullptr, &pbl_watchdog_qemu_ops),         \
+    .base = (_base),                                                               \
   }
 
 /** @} */

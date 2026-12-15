@@ -55,9 +55,11 @@ extern const struct pbl_clk_controller_ops pbl_clk_nrf52_ops;
  */
 #define PBL_CLK_NRF52_DEFINE(sym, _name, _base, _hfxo, _lfxo)                          \
   PBL_CLK_CONTROLLER_STATE_DEFINE(sym, 2);                                             \
-  PBL_DEVICE_INSTANCE(sym, struct pbl_clk_nrf52, struct pbl_clk_controller, ctrl) {    \
+  PBL_DEVICE_INSTANCE(sym, struct pbl_clk_nrf52, struct pbl_clk_controller, ctrl) = {  \
     .ctrl = PBL_CLK_CONTROLLER_INIT(sym, _name, nullptr, nullptr, &pbl_clk_nrf52_ops), \
-    .base = (_base), .hfxo = _hfxo, .lfxo = _lfxo,                                     \
+    .base = (_base),                                                                   \
+    .hfxo = _hfxo,                                                                     \
+    .lfxo = _lfxo,                                                                     \
   }
 
 /** @} */

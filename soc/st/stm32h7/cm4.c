@@ -54,11 +54,13 @@ static int prv_init(const struct pbl_device *dev) {
   return ret;
 }
 
-#define PBL_STM32H7_CM4_DEFINE(sym, _name, _shutdown, _clocks)                            \
-  PBL_DEVICE_STATE_DEFINE(sym);                                                           \
-  PBL_DEVICE_INSTANCE_DEV(sym, struct pbl_stm32h7_cm4) {                                  \
-    .dev = PBL_DEVICE_INIT(sym, _name, prv_init, nullptr), .cl = {.rx_callback = prv_rx}, \
-    .shutdown = _shutdown, .clocks = _clocks,                                             \
+#define PBL_STM32H7_CM4_DEFINE(sym, _name, _shutdown, _clocks) \
+  PBL_DEVICE_STATE_DEFINE(sym);                                \
+  PBL_DEVICE_INSTANCE_DEV(sym, struct pbl_stm32h7_cm4) = {     \
+    .dev = PBL_DEVICE_INIT(sym, _name, prv_init, nullptr),     \
+    .cl = {.rx_callback = prv_rx},                             \
+    .shutdown = _shutdown,                                     \
+    .clocks = _clocks,                                         \
   }
 
 #include PBL_DT_INSTANCES(st_stm32h747_m4_device)

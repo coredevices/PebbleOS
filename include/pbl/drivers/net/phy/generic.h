@@ -50,9 +50,11 @@ extern const struct pbl_net_phy_ops pbl_net_phy_generic_ops;
 #define PBL_NET_PHY_GENERIC_DEFINE(sym, _mdio, _addr)                                 \
   PBL_NET_PHY_STATE_DEFINE(sym);                                                      \
   static struct pbl_net_phy_generic_state sym##_generic_state;                        \
-  PBL_DEVICE_INSTANCE(sym, struct pbl_net_phy_generic, struct pbl_net_phy, phy) {     \
+  PBL_DEVICE_INSTANCE(sym, struct pbl_net_phy_generic, struct pbl_net_phy, phy) = {   \
     .phy = PBL_NET_PHY_INIT(sym, "net_phy", &(_mdio)->dev, &pbl_net_phy_generic_ops), \
-    .state = &sym##_generic_state, .mdio = (_mdio), .addr = (_addr),                  \
+    .state = &sym##_generic_state,                                                    \
+    .mdio = (_mdio),                                                                  \
+    .addr = (_addr),                                                                  \
   }
 
 /** @} */

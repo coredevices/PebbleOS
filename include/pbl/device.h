@@ -256,7 +256,7 @@ struct pbl_device_depends {
 #endif
 
 /**
- * @brief Start the definition of a registered instance, followed by its initializer.
+ * @brief Start the definition of a registered instance, followed by <tt>= {...}</tt>.
  *
  * The instance is @c sym of the type of its class, for code that does not know the driver, and
  * <tt>sym ## _inst</tt> of its own type, for the driver.
@@ -270,11 +270,11 @@ struct pbl_device_depends {
   extern const type sym##_inst;                                \
   PBL_DEVICE_REGISTER(sym##_inst, &sym##_inst.member.dev);     \
   PBL_DEVICE_ALIAS(sym, sym##_inst, type, class_type, member); \
-  const type sym##_inst =
+  const type sym##_inst
 
 /**
- * @brief Start the definition of a registered instance of a device in no class, followed by its
- * initializer.
+ * @brief Start the definition of a registered instance of a device in no class, followed by
+ * <tt>= {...}</tt>.
  *
  * As PBL_DEVICE_INSTANCE(), for a driver struct whose first member is its struct pbl_device,
  * @c dev: @c sym is that struct pbl_device.
@@ -286,7 +286,7 @@ struct pbl_device_depends {
   extern const type sym##_inst;                                    \
   PBL_DEVICE_REGISTER(sym##_inst, &sym##_inst.dev);                \
   PBL_DEVICE_ALIAS(sym, sym##_inst, type, struct pbl_device, dev); \
-  const type sym##_inst =
+  const type sym##_inst
 
 /**
  * @brief Initialize a device, its parent and the devices of its PBL_DEVICE_DEPENDS() first.

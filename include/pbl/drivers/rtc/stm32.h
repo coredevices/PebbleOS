@@ -72,12 +72,16 @@ int pbl_rtc_stm32_init(const struct pbl_device *dev);
  * @param _clk Kernel clock, from PBL_CLK().
  * @param _irq Alarm interrupt, from PBL_IRQ_SPEC().
  */
-#define PBL_RTC_STM32_DEFINE(sym, _name, _base, _pclk, _clk, _irq)                       \
-  PBL_DEVICE_STATE_DEFINE(sym);                                                          \
-  static struct pbl_rtc_stm32_state sym##_rtc_state;                                     \
-  PBL_DEVICE_INSTANCE(sym, struct pbl_rtc_stm32, struct pbl_rtc, rtc) {                  \
-    .rtc = PBL_RTC_INIT(sym, _name, pbl_rtc_stm32_init, nullptr, &pbl_rtc_stm32_ops),    \
-    .base = (_base), .pclk = _pclk, .clk = _clk, .irq = _irq, .state = &sym##_rtc_state, \
+#define PBL_RTC_STM32_DEFINE(sym, _name, _base, _pclk, _clk, _irq)                    \
+  PBL_DEVICE_STATE_DEFINE(sym);                                                       \
+  static struct pbl_rtc_stm32_state sym##_rtc_state;                                  \
+  PBL_DEVICE_INSTANCE(sym, struct pbl_rtc_stm32, struct pbl_rtc, rtc) = {             \
+    .rtc = PBL_RTC_INIT(sym, _name, pbl_rtc_stm32_init, nullptr, &pbl_rtc_stm32_ops), \
+    .base = (_base),                                                                  \
+    .pclk = _pclk,                                                                    \
+    .clk = _clk,                                                                      \
+    .irq = _irq,                                                                      \
+    .state = &sym##_rtc_state,                                                        \
   }
 
 /**
@@ -89,12 +93,16 @@ int pbl_rtc_stm32_init(const struct pbl_device *dev);
  * @param _clk Kernel clock, from PBL_CLK().
  * @param _irq Alarm interrupt, from PBL_IRQ_SPEC().
  */
-#define PBL_RTC_STM32F4_DEFINE(sym, _name, _base, _clk, _irq)                                   \
-  PBL_DEVICE_STATE_DEFINE(sym);                                                                 \
-  static struct pbl_rtc_stm32_state sym##_rtc_state;                                            \
-  PBL_DEVICE_INSTANCE(sym, struct pbl_rtc_stm32, struct pbl_rtc, rtc) {                         \
-    .rtc = PBL_RTC_INIT(sym, _name, pbl_rtc_stm32_init, nullptr, &pbl_rtc_stm32_ops),           \
-    .base = (_base), .pclk = PBL_CLK_NONE, .clk = _clk, .irq = _irq, .state = &sym##_rtc_state, \
+#define PBL_RTC_STM32F4_DEFINE(sym, _name, _base, _clk, _irq)                         \
+  PBL_DEVICE_STATE_DEFINE(sym);                                                       \
+  static struct pbl_rtc_stm32_state sym##_rtc_state;                                  \
+  PBL_DEVICE_INSTANCE(sym, struct pbl_rtc_stm32, struct pbl_rtc, rtc) = {             \
+    .rtc = PBL_RTC_INIT(sym, _name, pbl_rtc_stm32_init, nullptr, &pbl_rtc_stm32_ops), \
+    .base = (_base),                                                                  \
+    .pclk = PBL_CLK_NONE,                                                             \
+    .clk = _clk,                                                                      \
+    .irq = _irq,                                                                      \
+    .state = &sym##_rtc_state,                                                        \
   }
 
 #ifdef CONFIG_RTC_STM32_TIMER
@@ -130,13 +138,13 @@ int pbl_rtc_stm32_ce_init(const struct pbl_device *dev);
  */
 #define PBL_RTC_STM32_TIMER_DEFINE(sym, _name)                                              \
   PBL_DEVICE_STATE_DEFINE(sym##_cs);                                                        \
-  PBL_DEVICE_INSTANCE(sym##_cs, struct pbl_rtc_stm32_cs, struct pbl_clocksource, cs){       \
+  PBL_DEVICE_INSTANCE(sym##_cs, struct pbl_rtc_stm32_cs, struct pbl_clocksource, cs) = {    \
     .cs = PBL_CLOCKSOURCE_INIT(sym##_cs, _name, pbl_rtc_stm32_cs_init, &sym##_inst.rtc.dev, \
                                &pbl_rtc_stm32_cs_ops, 32U),                                 \
     .rtc = &sym##_inst,                                                                     \
   };                                                                                        \
   PBL_DEVICE_STATE_DEFINE(sym##_ce);                                                        \
-  PBL_DEVICE_INSTANCE(sym##_ce, struct pbl_rtc_stm32_ce, struct pbl_clockevent, ce) {       \
+  PBL_DEVICE_INSTANCE(sym##_ce, struct pbl_rtc_stm32_ce, struct pbl_clockevent, ce) = {     \
     .ce = PBL_CLOCKEVENT_INIT(sym##_ce, _name, pbl_rtc_stm32_ce_init, &sym##_inst.rtc.dev,  \
                               &pbl_rtc_stm32_ce_ops, PBL_RTC_STM32__MIN_DELTA,              \
                               PBL_RTC_STM32__MAX_DELTA),                                    \

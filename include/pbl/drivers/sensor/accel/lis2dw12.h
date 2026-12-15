@@ -124,14 +124,15 @@ extern const struct pbl_sensor_chan pbl_lis2dw12_chans[3];
  * @param _mount Mounting, from PBL_SENSOR_MOUNT_MATRIX().
  * @param ... Designated initializers of the optional fields: @c int1 and @c int1_in.
  */
-#define PBL_LIS2DW12_DEFINE(sym, _bus, _addr, _mount, ...)                                      \
-  PBL_SENSOR_STREAM_STATE_DEFINE(sym, LIS2DW12_NUM_BUFS,                                        \
-                                 LIS2DW12_FIFO_SIZE *LIS2DW12_SAMPLE_SIZE_BYTES);               \
-  static struct pbl_lis2dw12_state sym##_lis2dw12_state;                                        \
-  PBL_DEVICE_INSTANCE(sym, struct pbl_lis2dw12, struct pbl_sensor, sensor) {                    \
-    .sensor = PBL_SENSOR_INIT(sym, "lis2dw12", &(_bus)->dev, &pbl_lis2dw12_ops,                 \
-                              pbl_lis2dw12_chans, PBL_BIT(PBL_SENSOR_EVENT_SHAKE), _mount),     \
-    .state = &sym##_lis2dw12_state, .i2c = PBL_I2C_DEV(_bus, _addr) __VA_OPT__(, ) __VA_ARGS__, \
+#define PBL_LIS2DW12_DEFINE(sym, _bus, _addr, _mount, ...)                                  \
+  PBL_SENSOR_STREAM_STATE_DEFINE(sym, LIS2DW12_NUM_BUFS,                                    \
+                                 LIS2DW12_FIFO_SIZE *LIS2DW12_SAMPLE_SIZE_BYTES);           \
+  static struct pbl_lis2dw12_state sym##_lis2dw12_state;                                    \
+  PBL_DEVICE_INSTANCE(sym, struct pbl_lis2dw12, struct pbl_sensor, sensor) = {              \
+    .sensor = PBL_SENSOR_INIT(sym, "lis2dw12", &(_bus)->dev, &pbl_lis2dw12_ops,             \
+                              pbl_lis2dw12_chans, PBL_BIT(PBL_SENSOR_EVENT_SHAKE), _mount), \
+    .state = &sym##_lis2dw12_state,                                                         \
+    .i2c = PBL_I2C_DEV(_bus, _addr) __VA_OPT__(, ) __VA_ARGS__,                             \
   }
 
 /** @} */

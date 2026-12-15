@@ -89,7 +89,7 @@ extern const struct pbl_i2c_bus_ops pbl_i2c_nrf5_ops;
 #define PBL_I2C_NRF5_DEFINE(sym, _name, _base, _irq, _clock_hz, _scl, _scl_psel, _sda, _sda_psel) \
   PBL_I2C_BUS_STATE_DEFINE(sym);                                                                  \
   static struct pbl_i2c_nrf5_state sym##_nrf5_state;                                              \
-  PBL_DEVICE_INSTANCE(sym, struct pbl_i2c_nrf5, struct pbl_i2c_bus, bus){                         \
+  PBL_DEVICE_INSTANCE(sym, struct pbl_i2c_nrf5, struct pbl_i2c_bus, bus) = {                      \
     .bus = PBL_I2C_BUS_INIT(sym, _name, nullptr, &pbl_i2c_nrf5_ops),                              \
     .state = &sym##_nrf5_state,                                                                   \
     .base = (_base),                                                                              \
