@@ -140,13 +140,17 @@
 		reset-gpios = <&gpiod 2 GPIO_ACTIVE_LOW>;
 		bank-width = <2>;
 
-		st,fmc2-ebi-cs-transaction-type = <4>;
+		st,fmc2-ebi-cs-transaction-type = <11>;
 		st,fmc2-ebi-cs-mux-enable;
 		st,fmc2-ebi-cs-buswidth = <16>;
 		st,fmc2-ebi-cs-address-setup-ns = <6>;
 		st,fmc2-ebi-cs-address-hold-ns = <4>;
 		st,fmc2-ebi-cs-data-setup-ns = <70>;
 		st,fmc2-ebi-cs-bus-turnaround-ns = <10>;
+		// Bursts at 48 MHz with a 96 MHz HCLK, first data after 7 clocks
+		st,fmc2-ebi-cs-clk-period-ns = <20>;
+		st,fmc2-ebi-cs-data-latency-ns = <145>;
+		st,fmc2-ebi-cs-wait-enable;
 	};
 };
 

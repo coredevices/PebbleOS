@@ -40,7 +40,8 @@ Snowy bigboard II
 - **Watchdog**: the IWDG, on the LSI
 - **RNG**: on the 48 MHz output of the PLL
 - **External flash**: 16 MiB Spansion S29VS128R parallel NOR on the FMC,
-  read through its window at 0x60000000, with its reset on PD2
+  read in synchronous bursts at 48 MHz through its window at 0x60000000,
+  with its reset on PD2
 - **IMU**: Bosch BMI160 accelerometer and gyroscope on SPI1, on PA5 (SCK),
   PA6 (MISO), PA7 (MOSI) and PA4 (chip select), its INT1 on PG5 and INT2 on
   PG6
