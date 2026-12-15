@@ -3,6 +3,8 @@
 
 #pragma once
 
+#include <stdbool.h>
+
 #include <pbl/wire/wire.h>
 
 #include <pebble/core/pebble_tasks.h>
@@ -40,6 +42,14 @@ void tick_timer_add_subscriber(PebbleTask task);
  * @param task Subscribing task.
  */
 void tick_timer_remove_subscriber(PebbleTask task);
+
+/**
+ * @brief Set whether a task asks for ticks every second.
+ *
+ * @param task Task asking.
+ * @param second_ticks True for ticks every second, false for every minute.
+ */
+void tick_timer_set_second_ticks(PebbleTask task, bool second_ticks);
 
 /**
  * @brief Drop the seconds request an exiting app or worker left behind.
