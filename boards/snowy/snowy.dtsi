@@ -131,7 +131,8 @@
 // The external flash
 &fmc {
 	pinctrl-0 = <&fmc_default>;
-	pinctrl-names = "default";
+	pinctrl-1 = <&fmc_sleep>;
+	pinctrl-names = "default", "sleep";
 	status = "okay";
 
 	extflash: flash@60000000 {
