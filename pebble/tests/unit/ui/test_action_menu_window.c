@@ -9,7 +9,7 @@
 #include <pbl/util/size.h>
 #include <pbl/util/testing.h>
 
-#include <apps/system/settings/content_size.h>
+#include <apps/normal/system/settings/content_size.h>
 #include <pbl_test.h>
 #include <pebble/applib/graphics/context.h>
 #include <pebble/applib/graphics/fonts.h>

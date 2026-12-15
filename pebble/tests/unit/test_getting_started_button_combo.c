@@ -12,12 +12,6 @@
 #include <pebble/graphics/ui/click.h>
 #include <pebble/graphics/ui/window.h>
 
-FAKE_VOID_FUNC(mfg_enter_mfg_mode);
-
-void mfg_enter_mfg_mode_and_launch_app(void) {
-  mfg_enter_mfg_mode();
-}
-
 FAKE_VOID_FUNC(factory_reset, bool);
 
 Window *spinner_ui_window_get(void) {
@@ -50,7 +44,6 @@ static void prv_select_callback(void *data) {
 }
 
 PBL_TEST_SETUP(getting_started_button_combo) {
-  RESET_FAKE(mfg_enter_mfg_mode);
   RESET_FAKE(factory_reset);
   s_select_cb_called = false;
 
@@ -74,117 +67,68 @@ static void prv_release_button(ButtonId id) {
   getting_started_button_combo_button_released(&s_state, id);
 }
 
-PBL_TEST(getting_started_button_combo, simple) {
-  pbl_test_assert(!prv_find_combo_timer());
-
-  prv_press_button(BUTTON_ID_UP);
-
-  pbl_test_assert(!prv_find_combo_timer());
-
-  prv_press_button(BUTTON_ID_SELECT);
-
-  // Make sure we've waited the appropriate amount of time
+static void prv_fire_combo_timer(void) {
   struct pbl_delayed_work *timer = prv_find_combo_timer();
   pbl_test_assert(timer);
   pbl_test_assert_eq(fake_work_timeout_ms(timer), 5000);
-
-  // Pretend 5000ms have elapsed
   fake_work_fire(timer);
+}
 
-  // We now should be in mfg mode
-  pbl_test_assert_eq(mfg_enter_mfg_mode_fake.call_count, 1);
+PBL_TEST(getting_started_button_combo, select) {
+  pbl_test_assert(!prv_find_combo_timer());
+
+  prv_press_button(BUTTON_ID_SELECT);
+  prv_fire_combo_timer();
+
+  pbl_test_assert(s_select_cb_called);
+  pbl_test_assert_eq(factory_reset_fake.call_count, 0);
+}
+
+PBL_TEST(getting_started_button_combo, down_factory_resets) {
+  prv_press_button(BUTTON_ID_DOWN);
+  prv_fire_combo_timer();
+
+  pbl_test_assert_eq(factory_reset_fake.call_count, 1);
+  pbl_test_assert(!s_select_cb_called);
+}
+
+PBL_TEST(getting_started_button_combo, up_is_no_combo) {
+  prv_press_button(BUTTON_ID_UP);
+
+  pbl_test_assert(!prv_find_combo_timer());
+}
+
+PBL_TEST(getting_started_button_combo, release_cancels) {
+  prv_press_button(BUTTON_ID_SELECT);
+  prv_release_button(BUTTON_ID_SELECT);
+
+  pbl_test_assert(!prv_find_combo_timer());
+  pbl_test_assert(!s_select_cb_called);
 }
 
 PBL_TEST(getting_started_button_combo, push_and_release_other_button) {
-  // Up (nothing) -> Up+Select (mfg) -> Up+Select+Down (nothing) -> Up+Select (mfg)
+  // Select (callback) -> Select+Up (nothing) -> Select (callback)
+  prv_press_button(BUTTON_ID_SELECT);
   prv_press_button(BUTTON_ID_UP);
 
-  prv_press_button(BUTTON_ID_SELECT);
-
-  prv_press_button(BUTTON_ID_DOWN);
-
-  // We should have cancelled the timer
   pbl_test_assert(!prv_find_combo_timer());
-  pbl_test_assert_eq(mfg_enter_mfg_mode_fake.call_count, 0);
-
-  prv_release_button(BUTTON_ID_DOWN);
-
-  // Make sure we've waited the appropriate amount of time
-  struct pbl_delayed_work *timer = prv_find_combo_timer();
-  pbl_test_assert(timer);
-  pbl_test_assert_eq(fake_work_timeout_ms(timer), 5000);
-
-  // Pretend 5000ms have elapsed
-  fake_work_fire(timer);
-
-  // We now should be in mfg mode
-  pbl_test_assert_eq(mfg_enter_mfg_mode_fake.call_count, 1);
-}
-
-PBL_TEST(getting_started_button_combo, push_combo_and_release_one) {
-  // Up (nothing) -> Up+Select (mfg) -> Up (nothing) -> Up+Select (mfg)
-  prv_press_button(BUTTON_ID_UP);
-
-  prv_press_button(BUTTON_ID_SELECT);
-
-  prv_release_button(BUTTON_ID_SELECT);
-
-  // We should have cancelled the timer
-  pbl_test_assert(!prv_find_combo_timer());
-  pbl_test_assert_eq(mfg_enter_mfg_mode_fake.call_count, 0);
-
-  prv_press_button(BUTTON_ID_SELECT);
-
-  // Make sure we've waited the appropriate amount of time
-  struct pbl_delayed_work *timer = prv_find_combo_timer();
-  pbl_test_assert(timer);
-  pbl_test_assert_eq(fake_work_timeout_ms(timer), 5000);
-
-  // Pretend 5000ms have elapsed
-  fake_work_fire(timer);
-
-  // We now should be in mfg mode
-  pbl_test_assert_eq(mfg_enter_mfg_mode_fake.call_count, 1);
-}
-
-PBL_TEST(getting_started_button_combo, push_complex_and_release_to_simple) {
-  // Up (nothing) -> Up+Select (mfg mode) -> Select (show version)
-
-  prv_press_button(BUTTON_ID_UP);
-
-  prv_press_button(BUTTON_ID_SELECT);
 
   prv_release_button(BUTTON_ID_UP);
+  prv_fire_combo_timer();
 
-  // Now we're just holding down, which is a different combo
-
-  struct pbl_delayed_work *timer = prv_find_combo_timer();
-  pbl_test_assert(timer);
-  pbl_test_assert_eq(fake_work_timeout_ms(timer), 5000);
-
-  fake_work_fire(timer);
-
-  pbl_test_assert_eq(mfg_enter_mfg_mode_fake.call_count, 0);
   pbl_test_assert(s_select_cb_called);
 }
 
-PBL_TEST(getting_started_button_combo, push_complex_and_release_to_simple_and_back_to_complex) {
-  // Just up (nothing) -> Up+Select (mfg mode) -> Select (show version) -> Up+Select (mfg mode)
-
-  prv_press_button(BUTTON_ID_UP);
-
+PBL_TEST(getting_started_button_combo, switch_combo) {
+  // Select (callback) -> Select+Down (nothing) -> Down (factory reset)
   prv_press_button(BUTTON_ID_SELECT);
+  prv_press_button(BUTTON_ID_DOWN);
 
-  prv_release_button(BUTTON_ID_UP);
+  pbl_test_assert(!prv_find_combo_timer());
 
-  prv_press_button(BUTTON_ID_UP);
+  prv_release_button(BUTTON_ID_SELECT);
+  prv_fire_combo_timer();
 
-  struct pbl_delayed_work *timer = prv_find_combo_timer();
-  pbl_test_assert(timer);
-  pbl_test_assert_eq(fake_work_timeout_ms(timer), 5000);
-
-  fake_work_fire(timer);
-
-  pbl_test_assert_eq(mfg_enter_mfg_mode_fake.call_count, 1);
-  pbl_test_assert_eq(factory_reset_fake.call_count, 0);
+  pbl_test_assert_eq(factory_reset_fake.call_count, 1);
+  pbl_test_assert(!s_select_cb_called);
 }

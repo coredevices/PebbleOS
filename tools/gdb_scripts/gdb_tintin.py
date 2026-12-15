@@ -529,7 +529,7 @@ def _load_applib_types_by_size():
     Returns an empty dict if the sources can't be located.
     """
     decl = re.compile(r"^APPLIB_TYPE_SIZE\((\w+),\s*\d+,\s*(\d+)\);", re.MULTILINE)
-    src_dir = os.path.join(_SCRIPT_DIR, "..", "..", "pebble", "src")
+    src_dir = os.path.join(_SCRIPT_DIR, "..", "..", "pebble", "apps")
 
     by_size = {}
     for root, _, files in os.walk(src_dir):
@@ -1202,7 +1202,7 @@ class DumpNotificationsApp(gdb.Command):
         )
 
     def invoke(self, unicode_args, from_tty):
-        symstr = "'pebble/src/apps/system_apps/notifications_app.c'::s_data"
+        symstr = "'pebble/apps/normal/system_apps/notifications_app.c'::s_data"
         app_data = gdb.parse_and_eval(symstr)
         if app_data == 0:
             print("Notifications app was not open?")

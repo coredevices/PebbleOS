@@ -11,7 +11,7 @@
 #include <pebble/services/hrm/hrm_manager.h>
 #include <pebble/system/version.h>
 
-// Generated from pebble/src/services/protobuf_log/proto
+// Generated from pebble/apps/common/services/protobuf_log/proto
 #include <event.pb.h>
 #include <measurements.pb.h>
 
@@ -21,10 +21,10 @@
  * @brief Protobuf payloads of measurements or events sent to the phone.
  *
  * Samples are accumulated into a @c pebble_pipeline_Payload (schemas in
- * @c pebble/src/services/protobuf_log/proto) until it fills a record, which is then handed to the
- * session's transport. The default transport logs each record, prefixed by a @ref PLogMessageHdr
- * and zero padded to @ref PLOG_DLS_RECORD_SIZE, to a buffered @ref services_data_logging session
- * with tag @c DlsSystemTagProtobufLogSession.
+ * @c pebble/apps/common/services/protobuf_log/proto) until it fills a record, which is then handed
+ * to the session's transport. The default transport logs each record, prefixed by a @ref
+ * PLogMessageHdr and zero padded to @ref PLOG_DLS_RECORD_SIZE, to a buffered @ref
+ * services_data_logging session with tag @c DlsSystemTagProtobufLogSession.
  *
  * Measurement sessions log samples with a fixed set of values, such as heart rate BPM and
  * quality. Event sessions log @c pebble_pipeline_Event, such as activity sessions.

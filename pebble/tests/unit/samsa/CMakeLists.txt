@@ -4,19 +4,19 @@
 pebble_unit_test(test_samsa_pbw
   MODULES pfs
   SOURCES
-    pebble/src/samsa/samsa_pbw.c
+    pebble/apps/normal/samsa/samsa_pbw.c
     third_party/uzlib/uzlib/src/adler32.c
     third_party/uzlib/uzlib/src/crc32.c
     third_party/uzlib/uzlib/src/tinflate.c
-  INCLUDES ${PBL_BASE}/pebble/src/samsa
+  INCLUDES ${PBL_BASE}/pebble/apps/normal/samsa
   DEFINES CONFIG_SAMSA_LOG_LEVEL=0
 )
 
 pebble_unit_test(test_samsa_types
   MODULES gtypes
   SOURCES
-    pebble/src/samsa/samsa_types.c
+    pebble/apps/normal/samsa/samsa_types.c
   INCLUDES
-    ${PBL_BASE}/pebble/src/samsa
+    ${PBL_BASE}/pebble/apps/normal/samsa
     ${PBL_BASE}/third_party/samsa/samsa/include
 )

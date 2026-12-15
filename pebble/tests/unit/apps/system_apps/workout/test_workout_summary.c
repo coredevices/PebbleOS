@@ -4,7 +4,7 @@
 #include "fake_pfs.h"
 #include "test_workout_app_includes.h"
 
-#include <apps/system/workout/summary.h>
+#include <apps/normal/system/workout/summary.h>
 #include <pebble/applib/graphics/context.h>
 #include <pebble/applib/graphics/framebuffer.h>
 #include <pebble/apps/system/workout/utils.h>

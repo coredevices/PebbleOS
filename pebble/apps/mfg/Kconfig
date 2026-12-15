@@ -1,0 +1,49 @@
+# SPDX-FileCopyrightText: 2026 Core Devices LLC
+# SPDX-License-Identifier: Apache-2.0
+
+mainmenu "Pebble Manufacturing Firmware Configuration"
+
+config SHELL_RECOVERY
+    default y
+
+config FIRMWARE_MFG
+    default y
+
+menu "Manufacturing"
+
+config MFG_RESULTS
+    bool "Keep the test results in flash"
+    help
+      Log the factory test results in the MFG_RESULTS partition, so they
+      outlive a reset, and offer to clear them from the utilities.
+
+config MFG_INFO_WRITE
+    bool "Write the manufacturing info"
+    help
+      Let the shell commands change the manufacturing info.
+
+config MFG_DISPLAY_SHELL
+    bool "Display test shell command"
+    depends on SHELL
+    help
+      The command showing the display test patterns.
+
+config MFG_SPEAKER_GAIN_MDB
+    int "Factory speaker test gain (mdB)"
+    depends on SPEAKER
+    default -25000
+    help
+      Gain the factory speaker test plays its tone at, the level the test
+      is qualified at on the board.
+
+config MFG_HRM_CTR_LEAKAGE
+    bool "Factory heart rate CTR and light leakage test"
+    default y
+    depends on SENSOR_PPG_GH3X2X && BOARD_OBELIX
+    help
+      The factory test of the optical stack: crosstalk (CTR) and light
+      leakage, measured with raw samples of the GH3X2X front end.
+
+endmenu
+
+rsource "../common/Kconfig"

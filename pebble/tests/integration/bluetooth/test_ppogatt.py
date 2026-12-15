@@ -18,7 +18,7 @@ from pebble_harness.ui import Ui
 from pebble_harness.voice import VoicePhone, assert_session_ends, start
 
 pytestmark = pytest.mark.integration_boards("qemu_pebble/m33", "getafix@dvt2")
-BOTH = pytest.mark.variants("normal", "prf")
+BOTH = pytest.mark.application("pebble/apps/normal", "pebble/apps/prf")
 
 SESSION_OPENED = (
     r"PPoGATT Session is opened \((\w+), Vers: (\d+) TXW: (\d+) RXW: (\d+)\)"

@@ -35,7 +35,7 @@
     "pebble/include/pebble/applib/i18n.h",
     "pebble/include/pebble/applib/app_timer.h",
     "pebble/include/pebble/applib/app_wakeup.h",
-    "pebble/src/applib/app_time32.h",
+    "pebble/apps/common/applib/app_time32.h",
     "pebble/include/pebble/applib/app_exit_reason.h",
     "pebble/include/pebble/applib/app_launch_reason.h",
     "pebble/include/pebble/applib/app_launch_button.h",

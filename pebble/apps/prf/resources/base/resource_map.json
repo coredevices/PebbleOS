@@ -1,0 +1,100 @@
+{
+  "versionDefName": "SYSTEM_RESOURCE_VERSION",
+  "comments": "This file contains resource definitions for PRF and 'common' overrides",
+  "media": [
+    {
+      "type": "pbi8",
+      "name": "ACTION_BAR_ICON_CHECK",
+      "file": "base/images/action_bar_icon_check.png"
+    },
+    {
+      "type": "pbi8",
+      "name": "ACTION_BAR_ICON_X",
+      "file": "base/images/action_bar_icon_x.png"
+    },
+    {
+      "type": "pdc",
+      "name": "BT_PAIR_SUCCESS",
+      "file": "base/images/bt_pair_success.svg"
+    },
+    {
+      "type": "pdc",
+      "name": "BT_PAIR_FAILURE",
+      "file": "base/images/bt_pair_failure.svg"
+    },
+    {
+      "type": "pdc",
+      "name": "BT_PAIR_APPROVE_ON_PHONE",
+      "file": "base/images/bt_pair_approve_on_phone.svg"
+    },
+    {
+      "type": "pdc",
+      "name": "BT_PAIR_CONFIRMATION",
+      "file": "base/images/bt_pair_confirmation.svg"
+    },
+    {
+      "type": "pdc",
+      "name": "GENERIC_WARNING_LARGE",
+      "file": "base/images/Pebble_80x80_Generic_warning.svg"
+    },
+    {
+      "type": "font",
+      "name": "FONT_FALLBACK_INTERNAL",
+      "file": "base/pbf/GOTHIC_14.pbf",
+      "builtin": true,
+      "characterRegex": null,
+      "aliases": [
+        "BITHAM_34_MEDIUM_NUMBERS",
+        "GOTHIC_14_BOLD",
+        "GOTHIC_18",
+        "GOTHIC_28",
+        "GOTHIC_28_BOLD"
+      ]
+    },
+    {
+      "type": "font",
+      "name": "GOTHIC_18_BOLD",
+      "file": "base/pbf/GOTHIC_18_BOLD.pbf",
+      "compatibility": "2.7",
+      "extended": true
+    },
+    {
+      "type": "pdc",
+      "name": "GENERIC_CONFIRMATION_LARGE",
+      "file": "base/images/Pebble_80x80_Generic_confirmation.svg"
+    },
+    {
+      "type": "pdc",
+      "name": "RECOVERY_LOW_POWER_DISCHARGING",
+      "file": "base/images/Pebble-PRF_low_power_discharging.svg"
+    },
+    {
+      "type": "pdc",
+      "name": "RECOVERY_LOW_POWER_CHARGING",
+      "file": "base/images/Pebble-PRF_low_power_charging.svg"
+    },
+    {
+      "type": "font",
+      "name": "GOTHIC_24_BOLD",
+      "file": "base/pbf/GOTHIC_24_BOLD.pbf"
+    },
+    {
+      "type": "font",
+      "name": "MINCHO_20_PAIR",
+      "file": "base/ttf/sazanami-mincho.ttf",
+      "characterRegex": "[ペアリング]"
+    },
+    {
+      "type": "font",
+      "name": "GOTHIC_14",
+      "file": "base/pbf/GOTHIC_14.pbf",
+      "characterList": "base/ttf/codepoints_including_right_single_quote.json"
+    },
+    {
+      "type": "font",
+      "name": "GOTHIC_24",
+      "file": "base/pbf/GOTHIC_24.pbf",
+      "characterList": "base/ttf/codepoints_including_right_single_quote.json"
+    }
+  ]
+}

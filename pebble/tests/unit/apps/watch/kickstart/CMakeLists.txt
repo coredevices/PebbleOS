@@ -6,7 +6,7 @@ pebble_unit_test(test_kickstart
   SOURCES
     pebble/subsys/graphics/animation/gbitmap_sequence.c
     pebble/subsys/graphics/draw/gdraw_command.c
-    pebble/src/applib/graphics/gdraw_command_sdk.c
+    pebble/apps/common/applib/graphics/gdraw_command_sdk.c
     pebble/subsys/graphics/draw/gdraw_command_frame.c
     pebble/subsys/graphics/draw/gdraw_command_image.c
     pebble/subsys/graphics/draw/gdraw_command_list.c
@@ -15,9 +15,9 @@ pebble_unit_test(test_kickstart
     pebble/subsys/graphics/draw/gtransform.c
     pebble/subsys/graphics/text/resources.c
     pebble/subsys/graphics/ui/status_bar_layer.c
-    pebble/src/applib/ui/ui_metrics.c
+    pebble/apps/common/applib/ui/ui_metrics.c
     pebble/subsys/graphics/ui/layer.c
-    pebble/src/applib/ui/layer_sdk.c
+    pebble/apps/common/applib/ui/layer_sdk.c
     subsys/logging/hexdump.c
     pebble/tests/unit/support/fakes/fake_applib_resource.c
     pebble/tests/unit/support/fakes/fake_gbitmap_get_data_row.c
@@ -30,12 +30,12 @@ pebble_unit_test(test_kickstart
     pebble/subsys/graphics/ui/shadows.c
     pebble/subsys/graphics/ui/text_layer.c
     pebble/subsys/graphics/ui/window.c
-    pebble/src/apps/system/timeline/text_node.c
-    pebble/src/services/activity/health_util.c
+    pebble/apps/normal/system/timeline/text_node.c
+    pebble/apps/common/services/activity/health_util.c
     pebble/tests/unit/support/fakes/fake_clock.c
-    pebble/src/apps/watch/kickstart/kickstart.c
-    pebble/src/applib/pbl_std/strftime.c
-    pebble/src/applib/pbl_std/timelocal.c
+    pebble/apps/normal/watch/kickstart/kickstart.c
+    pebble/apps/common/applib/pbl_std/strftime.c
+    pebble/apps/common/applib/pbl_std/timelocal.c
   PLATFORMS emery gabbro flint
   DEFINES USE_DISPLAY_PERIMETER_ON_FONT_LAYOUT=1
   TEST_IMAGES

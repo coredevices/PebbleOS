@@ -24,10 +24,9 @@ SCOPE_MARKERS = {
     "platforms": "platforms(*names): only on these platforms (emery, flint, gabbro)",
     "device_types": "device_types(*types): only on these device types (qemu, native, hardware)",
     "requires_config": "requires_config(*symbols): only when these Kconfig symbols are set",
-    "application": "application(path): only on builds of this application, as its "
-    "directory in the tree (e.g. a sample's); unmarked tests are for the firmware",
-    "variants": "variants(*names): only on these firmware variants (normal, prf); "
-    "unmarked tests are for normal",
+    "application": "application(*paths): only on builds of these applications, as "
+    "their directories in the tree (e.g. pebble/apps/prf or a sample's); unmarked "
+    "tests are for the firmware, pebble/apps/normal",
     "integration_boards": "integration_boards(*names): with --integration, only on "
     "these boards (board or board@revision); with none, never",
 }
@@ -282,9 +281,6 @@ def _applies(item, config):
         applications = _marker_args(item, "application") or {FIRMWARE}
         if build.application not in applications:
             return f"application {build.application} not in {sorted(applications)}"
-        variants = _marker_args(item, "variants") or {"normal"}
-        if build.variant not in variants:
-            return f"variant {build.variant} not in {sorted(variants)}"
     if config.getoption("integration") and item.get_closest_marker(
         "integration_boards"
     ):
@@ -333,7 +329,7 @@ def pytest_report_header(config):
         ),
     ]
     if build is not None:
-        lines.append(f"build: {build.path} ({build.variant})")
+        lines.append(f"build: {build.path} ({build.application})")
     lines.append(f"setup: {config.pbl_setup.describe()}")
     return lines
 

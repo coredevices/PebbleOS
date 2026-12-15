@@ -3,7 +3,7 @@
 
 #include <pbl/util/size.h>
 
-#include <apps/watch/kickstart/kickstart.h>
+#include <apps/normal/watch/kickstart/kickstart.h>
 #include <graphics/util.h>
 #include <pbl_test.h>
 #include <pebble/applib/graphics/context.h>

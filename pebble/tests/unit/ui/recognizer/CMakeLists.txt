@@ -70,7 +70,7 @@ pebble_unit_test(test_recognizer_lifecycle
   SOURCES
     pebble/subsys/graphics/ui/layer.c
     pebble/subsys/graphics/ui/window.c
-    pebble/src/ui/window_manager.c
+    pebble/apps/common/ui/window_manager.c
     pebble/subsys/graphics/ui/recognizer/recognizer.c
     pebble/subsys/graphics/ui/recognizer/manager.c
     pebble/tests/unit/ui/recognizer/test_recognizer_impl.c

@@ -17,14 +17,14 @@ file(CONFIGURE OUTPUT "${OVERRIDES}/resource/resource_ids.auto.h"
 
 add_executable(pebble_renderer
   renderer.c
-  "${PEBBLEOS_ROOT}/pebble/src/applib/graphics/8_bit/framebuffer.c"
-  "${PEBBLEOS_ROOT}/pebble/src/applib/graphics/framebuffer.c"
+  "${PEBBLEOS_ROOT}/pebble/apps/common/applib/graphics/8_bit/framebuffer.c"
+  "${PEBBLEOS_ROOT}/pebble/apps/common/applib/graphics/framebuffer.c"
   "${PEBBLEOS_ROOT}/pebble/subsys/graphics/draw/gcolor_definitions.c"
   "${PEBBLEOS_ROOT}/pebble/subsys/graphics/draw/gtypes.c"
   "${PEBBLEOS_ROOT}/pebble/subsys/graphics/draw/gbitmap.c"
-  "${PEBBLEOS_ROOT}/pebble/src/applib/graphics/gbitmap_sdk.c"
+  "${PEBBLEOS_ROOT}/pebble/apps/common/applib/graphics/gbitmap_sdk.c"
   "${PEBBLEOS_ROOT}/pebble/subsys/graphics/draw/graphics.c"
-  "${PEBBLEOS_ROOT}/pebble/src/applib/graphics/context_sdk.c"
+  "${PEBBLEOS_ROOT}/pebble/apps/common/applib/graphics/context_sdk.c"
   "${PEBBLEOS_ROOT}/pebble/subsys/graphics/draw/bitmap.c"
   "${PEBBLEOS_ROOT}/pebble/subsys/graphics/draw/gtransform.c"
   "${PEBBLEOS_ROOT}/pebble/subsys/graphics/draw/bitblt.c"

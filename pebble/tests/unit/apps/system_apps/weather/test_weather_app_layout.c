@@ -50,9 +50,9 @@
 // Included LAST: this drags in pebble_compat.h, whose function-like macros
 // (SDK->firmware name remaps) would otherwise rewrite the stub headers above.
 // Undo the libc remaps the harness itself needs.
-#include <apps/system/weather/weather_app_layout.h>
-#include <apps/system/weather/weather_math.h>
-#include <apps/system/weather/weather_sun.h>
+#include <apps/normal/system/weather/weather_app_layout.h>
+#include <apps/normal/system/weather/weather_math.h>
+#include <apps/normal/system/weather/weather_sun.h>
 #undef malloc
 #undef calloc
 #undef free

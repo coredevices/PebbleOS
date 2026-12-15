@@ -30,12 +30,13 @@ function(pbl_resources)
   set(ball ${PROJECT_BINARY_DIR}/system_resources.resball)
   set(pbpack ${PROJECT_BINARY_DIR}/system_resources.pbpack)
 
+  set(resources_dir ${PBL_APPLICATION_SOURCE_DIR}/resources)
   set(dynamic "")
 
   # The timezone database is built straight into a resource.
   if(NOT ARG_BUILTIN_ONLY)
-    set(tzdata ${PROJECT_BINARY_DIR}/resources/normal/base/tzdata/tzdata.bin.reso)
-    set(olson ${PBL_BASE}/pebble/resources/normal/base/tzdata/timezones_olson.txt)
+    set(tzdata ${PROJECT_BINARY_DIR}/resources/base/tzdata/tzdata.bin.reso)
+    set(olson ${resources_dir}/base/tzdata/timezones_olson.txt)
     pbl_resource_command(
       OUTPUT ${tzdata}
       ARGS tzdata --input ${olson} --output ${tzdata}
@@ -57,7 +58,7 @@ function(pbl_resources)
       --builddir ${PROJECT_BINARY_DIR}
       --platform ${PBL_PLATFORM_NAME}
       --board-name ${resources_board}
-      --variant ${VARIANT}
+      --resources-dir ${resources_dir}
       --config ${PBL_DOTCONFIG}
       --output ${manifest}
       --cmake-output ${PROJECT_BINARY_DIR}/resources/resources.cmake
@@ -161,9 +162,9 @@ function(pbl_resources)
     pbl_resource_command(
       OUTPUT ${PROJECT_BINARY_DIR}/resources/layouts.json.auto
       ARGS layouts --manifest ${manifest}
-           --template ${PBL_BASE}/pebble/resources/normal/base/layouts/layouts.json.in
+           --template ${resources_dir}/base/layouts/layouts.json.in
            --output ${PROJECT_BINARY_DIR}/resources/layouts.json.auto
-      DEPENDS ${manifest} ${PBL_BASE}/pebble/resources/normal/base/layouts/layouts.json.in
+      DEPENDS ${manifest} ${resources_dir}/base/layouts/layouts.json.in
       COMMENT "Generating layouts.json"
     )
     list(APPEND generated

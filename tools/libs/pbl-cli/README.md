@@ -5,7 +5,7 @@ result on a device or an emulator, and hosts the operational commands
 around that.
 
     pip install -e ./tools/libs/pbl-cli   # or: pip install -r requirements.txt
-    pbl configure --board asterix
+    pbl configure --board asterix pebble/apps/normal
     pbl build
 
 ## How it fits together

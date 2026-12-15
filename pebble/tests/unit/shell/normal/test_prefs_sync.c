@@ -1,13 +1,13 @@
 /* SPDX-FileCopyrightText: 2026 Core Devices LLC */
 /* SPDX-License-Identifier: Apache-2.0 */
 
+#include <apps/normal/shell/normal/prefs_sync.h>
 #include <fff.h>
 #include <pbl_test.h>
 #include <pebble/services/app_session.h>
 #include <pebble/services/blob_db/settings_blob_db.h>
 #include <pebble/services/blob_db/sync.h>
 #include <pebble/services/debounced_connection_service.h>
-#include <shell/normal/prefs_sync.h>
 
 FAKE_VALUE_FUNC(bool, settings_blob_db_phone_supports_sync);
 FAKE_VALUE_FUNC(int, blob_db_sync_db, BlobDBId);

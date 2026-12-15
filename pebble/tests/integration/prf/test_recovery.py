@@ -8,7 +8,7 @@ import pytest
 from pebble_harness.snapshot import Region
 from pebble_harness.ui import Button, Ui
 
-pytestmark = pytest.mark.variants("prf")
+pytestmark = pytest.mark.application("pebble/apps/prf")
 
 # The watch's name under the QR code: its address is random on the emulator.
 # The field is 30 px high and sits 10 px higher on round displays.

@@ -3,12 +3,12 @@
 
 pebble_unit_test(test_system_applib_state
   SOURCES
-    pebble/src/core/system_applib_state.c
+    pebble/apps/common/core/system_applib_state.c
 )
 
 pebble_unit_test(test_pp
   SOURCES
-    pebble/src/core/pp.c
+    pebble/apps/common/core/pp.c
     subsys/pp/session.c
     subsys/pp/send_queue.c
   INCLUDES subsys/pp
@@ -22,12 +22,12 @@ pebble_unit_test(test_rand
 
 pebble_unit_test(test_main_queue
   SOURCES
-    pebble/src/core/main_queue.c
+    pebble/apps/common/core/main_queue.c
 )
 
 pebble_unit_test(test_event_loop
   SOURCES
-    pebble/src/core/event_loop.c
+    pebble/apps/common/core/event_loop.c
   DEFINES
     CONFIG_APP_SCALING
     CONFIG_SENSOR_MAG
@@ -37,25 +37,32 @@ pebble_unit_test(test_event_loop
 
 pebble_unit_test(test_pebble_tasks
   SOURCES
-    pebble/src/core/pebble_tasks.c
+    pebble/apps/common/core/pebble_tasks.c
   DEFINES CONFIG_KERNEL_MAX_THREADS=12
 )
 
 pebble_unit_test(test_low_power
   SOURCES
-    pebble/src/core/low_power.c
+    pebble/apps/common/core/low_power.c
+  DEFINES CONFIG_LOW_POWER_MODE
 )
 
 pebble_unit_test(test_low_power_prf
   SOURCE test_low_power.c
   SOURCES
-    pebble/src/core/low_power.c
+    pebble/apps/common/core/low_power.c
   DEFINES
-    CONFIG_MFG_MODE
-    CONFIG_SHELL_PRF
+    CONFIG_LOW_POWER_MODE
+    CONFIG_SHELL_RECOVERY
+)
+
+pebble_unit_test(test_low_power_disabled
+  SOURCE test_low_power.c
+  SOURCES
+    pebble/apps/common/core/low_power.c
 )
 
 pebble_unit_test(test_idle_cpu_stats
   SOURCES
-    pebble/src/core/idle.c
+    pebble/apps/common/core/idle.c
 )

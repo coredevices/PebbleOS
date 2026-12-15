@@ -1,0 +1,195 @@
+/* SPDX-FileCopyrightText: 2025 Core Devices LLC */
+/* SPDX-License-Identifier: Apache-2.0 */
+
+#include "mfg_test_menu.h"
+#include "mfg_test_result.h"
+
+#include <stdio.h>
+#include <string.h>
+
+#include <pbl/bluetooth/addr.h>
+
+#include <pebble/applib/app.h>
+#include <pebble/applib/app_malloc.h>
+#include <pebble/applib/app_watch_info.h>
+#include <pebble/applib/battery_state_service.h>
+#include <pebble/graphics/ui/window.h>
+#include <pebble/process_management/pebble_process_md.h>
+#include <pebble/process_state/app_state/app_state.h>
+#include <pebble/services/bluetooth/local_id.h>
+#include <pebble/services/mfg_serials.h>
+#include <pebble/system/version.h>
+#include <pebble/ui/app_window_stack.h>
+#include <pebble/ui/qr_code.h>
+
+static const char *prv_color_short_name(WatchInfoColor color) {
+  switch (color) {
+#ifdef CONFIG_BOARD_ASTERIX
+    case WATCH_INFO_COLOR_COREDEVICES_P2D_BLACK:
+      return "BK";
+    case WATCH_INFO_COLOR_COREDEVICES_P2D_WHITE:
+      return "WH";
+#elifdef CONFIG_BOARD_OBELIX
+    case WATCH_INFO_COLOR_COREDEVICES_PT2_BLACK_GREY:
+      return "BG";
+    case WATCH_INFO_COLOR_COREDEVICES_PT2_BLACK_RED:
+      return "BR";
+    case WATCH_INFO_COLOR_COREDEVICES_PT2_SILVER_BLUE:
+      return "SB";
+    case WATCH_INFO_COLOR_COREDEVICES_PT2_SILVER_GREY:
+      return "SG";
+#elifdef CONFIG_BOARD_GETAFIX
+    case WATCH_INFO_COLOR_COREDEVICES_PR2_BLACK_20:
+      return "BK20";
+    case WATCH_INFO_COLOR_COREDEVICES_PR2_SILVER_14:
+      return "SV14";
+    case WATCH_INFO_COLOR_COREDEVICES_PR2_SILVER_20:
+      return "SV20";
+    case WATCH_INFO_COLOR_COREDEVICES_PR2_GOLD_14:
+      return "GD14";
+#endif
+    default:
+      return "??";
+  }
+}
+
+typedef struct {
+  Window window;
+  QRCode qr_code;
+  char qr_buffer[256];
+} AppData;
+
+static void prv_append_result(char *buf, size_t bufsz, MfgTestId test) {
+  // Aging is launched from the top-level mfg menu, not from the per-mode
+  // test menu, so it isn't registered in the menu's availability table.
+  if (test != MfgTestId_Aging && !mfg_test_menu_is_test_available(test)) {
+    return;
+  }
+
+  const MfgTestResult *r = mfg_test_result_get(test);
+  if (!r) {
+    return;
+  }
+
+  size_t pos = strlen(buf);
+  if (pos > 0 && pos < bufsz - 1) {
+    buf[pos++] = ';';
+    buf[pos] = '\0';
+  }
+
+  char entry[16];
+  char rc;
+  if (r->ran) {
+    rc = r->passed ? 'P' : 'F';
+  } else {
+    rc = 'N';
+  }
+
+  switch (test) {
+    case MfgTestId_Buttons:
+      snprintf(entry, sizeof(entry), "BTN:%c", rc);
+      break;
+    case MfgTestId_Display:
+      snprintf(entry, sizeof(entry), "DSP:%c", rc);
+      break;
+#ifdef CONFIG_TOUCH
+    case MfgTestId_Touch:
+      snprintf(entry, sizeof(entry), "TCH:%c", rc);
+      break;
+#endif
+    case MfgTestId_Backlight:
+      snprintf(entry, sizeof(entry), "BKL:%c", rc);
+      break;
+    case MfgTestId_Accel:
+      snprintf(entry, sizeof(entry), "ACC:%c", rc);
+      break;
+#ifdef CONFIG_SENSOR_MAG
+    case MfgTestId_Mag:
+      snprintf(entry, sizeof(entry), "MAG:%c", rc);
+      break;
+#endif
+#ifdef CONFIG_SPEAKER
+    case MfgTestId_Speaker:
+      snprintf(entry, sizeof(entry), "SPK:%c", rc);
+      break;
+#endif
+#ifdef CONFIG_MIC
+    case MfgTestId_Mic:
+      snprintf(entry, sizeof(entry), "MIC:%c", rc);
+      break;
+#endif
+    case MfgTestId_ALS:
+      snprintf(entry, sizeof(entry), "ALS:%c,%lu", rc, (unsigned long)r->value);
+      break;
+    case MfgTestId_Vibration:
+      snprintf(entry, sizeof(entry), "VIB:%c", rc);
+      break;
+#ifdef CONFIG_MFG_HRM_CTR_LEAKAGE
+    case MfgTestId_HrmCtrLeakage:
+      snprintf(entry, sizeof(entry), "HRM:%c", rc);
+      break;
+#endif
+    case MfgTestId_Charge:
+      snprintf(entry, sizeof(entry), "CHG:%c", rc);
+      break;
+    case MfgTestId_ProgramColor:
+      snprintf(entry, sizeof(entry), "CLR:%c,%s", rc,
+               prv_color_short_name((WatchInfoColor)r->value));
+      break;
+    case MfgTestId_Aging:
+      snprintf(entry, sizeof(entry), "AGE:%c", rc);
+      break;
+    default:
+      return;
+  }
+
+  strncat(buf, entry, bufsz - strlen(buf) - 1);
+}
+
+static void prv_handle_init(void) {
+  AppData *data = app_malloc_check(sizeof(AppData));
+
+  app_state_set_user_data(data);
+
+  Window *window = &data->window;
+  window_init(window, "");
+  window_set_fullscreen(window, true);
+
+  // Start with serial number, Bluetooth MAC address, firmware version,
+  // and current battery percentage.
+  char mac[PBL_BT_ADDR_FMT_BUFFER_SIZE];
+  bt_local_id_copy_address_string(mac);
+  BatteryChargeState charge = battery_state_service_peek();
+  snprintf(data->qr_buffer, sizeof(data->qr_buffer), "%s;%s;%s;%" PRIu8, mfg_get_serial_number(),
+           mac, TINTIN_METADATA.version_tag, charge.charge_percent);
+
+  for (MfgTestId id = 0; id < MfgTestIdCount; id++) {
+    prv_append_result(data->qr_buffer, sizeof(data->qr_buffer), id);
+  }
+
+  QRCode *qr_code = &data->qr_code;
+  const GRect qr_frame = qr_code_window_frame(window->layer.bounds, 10);
+  qr_code_init_with_parameters(qr_code, &qr_frame, data->qr_buffer, strlen(data->qr_buffer),
+                               QRCodeECCMedium, GColorBlack, GColorWhite);
+  layer_add_child(&window->layer, &qr_code->layer);
+
+  app_window_stack_push(window, true);
+}
+
+static void s_main(void) {
+  prv_handle_init();
+
+  app_event_loop();
+}
+
+const PebbleProcessMd *mfg_qr_results_app_get_info(void) {
+  static const PebbleProcessMdSystem s_app_info = {
+    .common.main_func = &s_main,
+    // UUID: 7b3e9f2a-5d1c-4e8b-a6f0-3c9d8e7a1b5f
+    .common.uuid =
+        {0x7b, 0x3e, 0x9f, 0x2a, 0x5d, 0x1c, 0x4e, 0x8b, 0xa6, 0xf0, 0x3c, 0x9d, 0x8e, 0x7a, 0x1b,
+         0x5f},
+    .name = "MfgQRResults",
+  };
+  return (const PebbleProcessMd *)&s_app_info;
+}

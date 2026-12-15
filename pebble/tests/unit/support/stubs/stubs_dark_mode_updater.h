@@ -3,8 +3,8 @@
 
 #pragma once
 
+#include "apps/normal/shell/normal/dark_mode_updater.h"
 #include "pbl/kernel/compiler.h"
-#include "shell/normal/dark_mode_updater.h"
 
 void PBL_WEAK dark_mode_updater_init(void) {
 }

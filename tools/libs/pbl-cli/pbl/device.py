@@ -46,15 +46,17 @@ def _flash_files(build, names):
 # this description and of the firmware, and the firmware's CRC.
 RECOVERY_DESCRIPTION = struct.Struct("<III")
 
-# The variants the bootloader can install from the recovery partition.
-RECOVERY_VARIANTS = ("prf", "mfg")
+def _is_recovery(build):
+    """Whether the build is a recovery firmware, which the bootloader can
+    install from the recovery partition."""
+    return bool(build.config.CONFIG_FIRMWARE_METADATA_RECOVERY)
 
 
 def _installs_recovery(build):
     """Whether the bootloader installs the build from the recovery partition:
     the recovery firmware, on boards whose bootloader copies the firmware into
     place rather than booting it from a slot."""
-    return build.variant in RECOVERY_VARIANTS and not build.config.CONFIG_BOOT_PBLBOOT
+    return _is_recovery(build) and not build.config.CONFIG_BOOT_PBLBOOT
 
 
 def _recovery_image(build):
@@ -114,7 +116,7 @@ def make_runner(
     # copies the recovery firmware into place on the next boot.
     flash_files = _flash_files(build, images)
     erase_code = ()
-    if provision and build.variant not in RECOVERY_VARIANTS:
+    if provision and not _is_recovery(build):
         raise CommandContextError("only a recovery firmware build is provisioned")
     if provision and _installs_recovery(build) and "app" in (images or ["app"]):
         app = dict(build.images()).get("app", [])

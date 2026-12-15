@@ -4,7 +4,10 @@
 import pytest
 from pebble_harness.ui import Ui
 
-pytestmark = [pytest.mark.variants("prf"), pytest.mark.device_types("qemu")]
+pytestmark = [
+    pytest.mark.application("pebble/apps/prf"),
+    pytest.mark.device_types("qemu"),
+]
 
 LOW_POWER_APP = "Low Power App"
 LOW_PERCENT = 3

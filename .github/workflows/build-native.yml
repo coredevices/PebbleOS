@@ -109,7 +109,7 @@ jobs:
         shell: bash
         run: |
           platform=$(tr a-z A-Z <<< "${{ matrix.platform }}")
-          pbl configure --board native -DCONFIG_PLATFORM_${platform}=y
+          pbl configure --board native -DCONFIG_PLATFORM_${platform}=y pebble/apps/normal
 
       - name: Build
         run: pbl build
@@ -182,7 +182,7 @@ jobs:
         shell: bash
         run: |
           platform=$(tr a-z A-Z <<< "${{ matrix.platform }}")
-          pbl configure --board native/wasm -DCONFIG_PLATFORM_${platform}=y -DCONFIG_DEBUG_INFO=n
+          pbl configure --board native/wasm -DCONFIG_PLATFORM_${platform}=y -DCONFIG_DEBUG_INFO=n pebble/apps/normal
 
       - name: Build
         run: pbl build

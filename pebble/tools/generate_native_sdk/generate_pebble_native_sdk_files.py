@@ -344,7 +344,7 @@ if __name__ == "__main__":
 
     # Copy unsupported function warnings header to SDK
     shutil.copy(
-        path.join(pbl_root_dir, "pebble", "src", "applib", "pebble_warn_unsupported_functions.h"),
+        path.join(pbl_root_dir, "pebble", "apps", "common", "applib", "pebble_warn_unsupported_functions.h"),
         path.join(sdk_include_dir, "pebble_warn_unsupported_functions.h"),
     )
 

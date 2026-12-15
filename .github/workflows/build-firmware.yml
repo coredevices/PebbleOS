@@ -125,7 +125,7 @@ jobs:
 
       - name: Configure
         run: >-
-          pbl configure --board '${{ matrix.board }}' -DCONFIG_FIRMWARE_SLOT=${{ matrix.slot }} -DCONFIG_RELEASE=y
+          pbl configure --board '${{ matrix.board }}' -DCONFIG_FIRMWARE_SLOT=${{ matrix.slot }} -DCONFIG_RELEASE=y pebble/apps/normal
           ${{ inputs.experimental && '-DCONFIG_EXPERIMENTAL_FEATURES=y' || '' }}
 
       - name: Build
@@ -238,7 +238,7 @@ jobs:
 
       # Builds and tests what nightly users run, the experimental features too
       - name: Configure
-        run: pbl configure --board '${{ matrix.board }}' -DCONFIG_EXPERIMENTAL_FEATURES=y
+        run: pbl configure --board '${{ matrix.board }}' -DCONFIG_EXPERIMENTAL_FEATURES=y pebble/apps/normal
 
       - name: Build
         run: pbl build

@@ -70,7 +70,7 @@ jobs:
           '
 
       - name: Configure
-        run: nix develop --command pbl configure --board asterix -DCONFIG_RELEASE=y
+        run: nix develop --command pbl configure --board asterix -DCONFIG_RELEASE=y pebble/apps/normal
 
       - name: Build
         run: nix develop --command pbl build
