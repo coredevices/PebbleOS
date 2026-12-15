@@ -247,6 +247,25 @@ void sys_voice_cancel_dictation(VoiceSessionId session_id);
 void voice_kill_app_session(PebbleTask task);
 
 /**
+ * @brief Read the transcription of the last session, if @p task started it.
+ *
+ * @param task Task asking for the transcription.
+ * @param buffer Buffer for the text, truncated to fit and terminated, or nullptr.
+ * @param buffer_size Size of @p buffer, or 0.
+ * @return Length of the text copied, or the full length when @p buffer is nullptr; 0 when
+ *         there is none for @p task.
+ */
+size_t voice_get_transcription(PebbleTask task, char *buffer, size_t buffer_size);
+
+/**
+ * @brief Read the timestamp of the last session's result, for NLP sessions.
+ *
+ * @param task Task asking for the timestamp.
+ * @return The timestamp, or 0 when there is none for @p task.
+ */
+uint32_t voice_get_timestamp(PebbleTask task);
+
+/**
  * @brief Read the transcription of the last session, if the calling task started it.
  *
  * @param buffer Buffer for the text, truncated to fit and terminated, or nullptr.

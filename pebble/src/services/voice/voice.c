@@ -829,16 +829,12 @@ void voice_kill_app_session(PebbleTask task) {
   pbl_mutex_unlock(&s_lock);
 }
 
-PBL_SYSCALL(size_t, sys_voice_get_transcription, (VAL, char *, buffer),
-            (VAL, size_t, buffer_size)) {
+size_t voice_get_transcription(PebbleTask task, char *buffer, size_t buffer_size) {
   const bool copy = (buffer != nullptr) && (buffer_size > 0);
-  if (from_user && copy) {
-    pbl_syscall_verify_user(buffer, buffer_size);
-  }
-
   size_t len = 0;
+
   pbl_mutex_lock(&s_lock, PBL_FOREVER);
-  if (s_result && (s_result_task == pebble_task_get_current())) {
+  if (s_result && (s_result_task == task)) {
     if (copy) {
       len = pbl_utf8_get_size_truncate(s_result->sentence, buffer_size);
       memcpy(buffer, s_result->sentence, len);
@@ -853,10 +849,21 @@ PBL_SYSCALL(size_t, sys_voice_get_transcription, (VAL, char *, buffer),
   return len;
 }
 
-PBL_SYSCALL(uint32_t, sys_voice_get_timestamp) {
+PBL_SYSCALL(size_t, sys_voice_get_transcription, (VAL, char *, buffer),
+            (VAL, size_t, buffer_size)) {
+  if (from_user && (buffer != nullptr) && (buffer_size > 0)) {
+    pbl_syscall_verify_user(buffer, buffer_size);
+  }
+  return voice_get_transcription(pebble_task_get_current(), buffer, buffer_size);
+}
+
+uint32_t voice_get_timestamp(PebbleTask task) {
   pbl_mutex_lock(&s_lock, PBL_FOREVER);
-  const uint32_t timestamp =
-      (s_result && (s_result_task == pebble_task_get_current())) ? s_result->timestamp : 0;
+  const uint32_t timestamp = (s_result && (s_result_task == task)) ? s_result->timestamp : 0;
   pbl_mutex_unlock(&s_lock);
   return timestamp;
+}
+
+PBL_SYSCALL(uint32_t, sys_voice_get_timestamp) {
+  return voice_get_timestamp(pebble_task_get_current());
 }
