@@ -86,6 +86,7 @@ pebble_unit_test(test_language_pack_storage
 pebble_unit_test(test_tick_timer
   SOURCES
     pebble/src/services/tick_timer/service.c
+  FUZZ
 )
 
 pebble_unit_test(test_cron
@@ -109,6 +110,7 @@ pebble_unit_test(test_contacts
 pebble_unit_test(test_evented_timer
   SOURCES
     pebble/src/services/evented_timer/service.c
+  FUZZ
 )
 
 pebble_unit_test(test_music_endpoint
@@ -130,6 +132,7 @@ pebble_unit_test(test_plugin_service
   SOURCES
     pebble/src/services/plugin_service/service.c
   DEFINES UNITTEST_WITH_SYSCALL_PRIVILEGES=1
+  FUZZ
 )
 
 pebble_unit_test(test_remote_input
@@ -173,6 +176,7 @@ pebble_unit_test(test_light
     CONFIG_SERVICE_LIGHT_BACKLIGHT_ON_PERCENT=25
     CONFIG_SERVICE_LIGHT_DARK_THRESHOLD=0
     CONFIG_SERVICE_LIGHT_DARK_THRESHOLD_DELTA=0
+  FUZZ
 )
 
 pebble_unit_test(test_als_screen_compensation
@@ -210,6 +214,7 @@ pebble_unit_test(test_debounced_connection_service
     pebble/src/services/debounced_connection_service/service.c
     kernel/timezone.c
     pebble/src/services/clock/time.c
+  FUZZ
 )
 
 pebble_unit_test(test_timeline_item
@@ -233,6 +238,7 @@ pebble_unit_test(test_clock
   DEFINES
     CONFIG_BACKLIGHT_HAS_COLOR
     CONFIG_SERVICE_SERVICES_NORMAL
+  FUZZ
 )
 
 pebble_unit_test(test_timezone_database
@@ -251,6 +257,7 @@ pebble_unit_test(test_wakeup
     pebble/tests/unit/support/fakes/fake_bootbit.c
     tests/unit/support/fakes/fake_rtc.c
     pebble/tests/unit/support/fakes/fake_tz_storage.c
+  FUZZ
 )
 
 pebble_unit_test(test_migrate_wakeup
@@ -287,6 +294,7 @@ pebble_unit_test(test_speaker_syscalls
   SOURCES
     pebble/src/services/speaker/speaker_syscalls.c
   DEFINES UNITTEST_WITH_SYSCALL_PRIVILEGES=1
+  FUZZ
 )
 
 pebble_unit_test(test_transcription
@@ -299,6 +307,7 @@ pebble_unit_test(test_voice
     pebble/src/services/voice/transcription.c
     pebble/src/services/voice/voice.c
   DEFINES CONFIG_MIC
+  FUZZ
 )
 
 pebble_unit_test(test_voice_endpoint
@@ -413,6 +422,7 @@ pebble_unit_test(test_accel_manager
     CONFIG_SENSING_BUFFER_FRAMES=200
     CONFIG_SERVICE_ACCEL_MANAGER_SHAKE_THRESHOLD_MIN=1000
     CONFIG_SERVICE_ACCEL_MANAGER_SHAKE_THRESHOLD_MAX=9000
+  FUZZ
 )
 
 # The same, with the Getafix shake thresholds and LIS2DW12 codes.
@@ -468,6 +478,7 @@ pebble_unit_test(test_do_not_disturb
     subsys/cron/cron.c
     tests/unit/support/fakes/fake_rtc.c
     pebble/tests/unit/support/fakes/fake_tz_storage.c
+  FUZZ
 )
 
 pebble_unit_test(test_weather_service
@@ -487,6 +498,7 @@ pebble_unit_test(test_vibe
     subsys/haptics/player.c
     tests/unit/support/fakes/fake_rtc.c
     pebble/tests/unit/support/fakes/fake_tz_storage.c
+  FUZZ
 )
 
 pebble_unit_test(test_vibe_intensity
@@ -507,6 +519,7 @@ pebble_unit_test(test_vibe_score_info
 pebble_unit_test(test_touch
   SOURCES
     pebble/src/services/touch/touch.c
+  FUZZ
 )
 
 pebble_unit_test(test_touch_session
@@ -523,6 +536,7 @@ pebble_unit_test(test_hrm_manager
     tests/unit/support/fakes/fake_rtc.c
     pebble/tests/unit/support/fakes/fake_tz_storage.c
     pebble/tests/unit/support/fakes/fake_accel_service.c
+  FUZZ
 )
 
 pebble_unit_test(test_hrm_agc
@@ -573,6 +587,7 @@ pebble_unit_test(test_ecompass
     pebble/src/services/ecompass/service.c
   DEFINES
     CONFIG_SERVICE_ECOMPASS_LOG_LEVEL=0
+  FUZZ
 )
 
 pebble_unit_test(test_app_glance_service
@@ -583,6 +598,7 @@ pebble_unit_test(test_app_glance_service
     tests/unit/support/fakes/fake_rtc.c
     pebble/tests/unit/support/fakes/fake_tz_storage.c
     pebble/tests/unit/support/fakes/fake_settings.c
+  FUZZ
 )
 
 pebble_unit_test(test_clock_time
@@ -754,6 +770,7 @@ pebble_unit_test(test_touch_nav_service
     tests/unit/support/fakes/fake_rtc.c
     pebble/tests/unit/support/fakes/fake_tz_storage.c
   DEFINES CONFIG_TOUCH
+  FUZZ
 )
 
 pebble_unit_test(test_mic_source

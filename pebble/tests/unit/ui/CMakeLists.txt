@@ -102,6 +102,7 @@ pebble_unit_test(test_animation
     pebble/tests/unit/support/fakes/fake_tz_storage.c
     pebble/tests/unit/support/fakes/fake_gbitmap_png.c
     pebble/src/services/animation_service/service.c
+  FUZZ
 )
 
 pebble_unit_test(test_animation_interpolate

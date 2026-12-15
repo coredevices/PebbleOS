@@ -21,6 +21,7 @@ pebble_unit_test(test_battery_state_fuel_gauge
     CONFIG_FUEL_GAUGE_THEVENIN_CURRENT_NOISE_UA=5000
     CONFIG_SERVICE_BATTERY_STATE_STORE
     CONFIG_SERVICE_BATTERY_LOG_LEVEL=0
+  FUZZ
 )
 
 # The library is not free software: the test fakes it, with a header of the interface the service

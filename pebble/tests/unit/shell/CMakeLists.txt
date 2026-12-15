@@ -5,6 +5,7 @@ pebble_unit_test(test_system_theme
   SOURCES
     pebble/src/shell/system_theme.c
     pebble/src/shell/system_theme_style.c
+  FUZZ
 )
 
 add_subdirectory(normal)

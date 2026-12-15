@@ -15,12 +15,14 @@ pebble_unit_test(test_app_inbox
   SOURCES
     pebble/src/applib/app_inbox.c
     pebble/src/services/app_inbox_service/service.c
+  FUZZ
 )
 
 pebble_unit_test(test_app_outbox
   SOURCES
     pebble/src/applib/app_outbox.c
     pebble/src/services/app_outbox_service/service.c
+  FUZZ
 )
 
 pebble_unit_test(test_cpu_cache
@@ -39,6 +41,7 @@ pebble_unit_test(test_persist
     tests/unit/support/fakes/fake_rtc.c
     pebble/tests/unit/support/fakes/fake_tz_storage.c
     pebble/tests/unit/support/fixtures/resources/builtin_resources.auto.c
+  FUZZ
 )
 
 pebble_unit_test(test_pbl_std
@@ -47,6 +50,7 @@ pebble_unit_test(test_pbl_std
     tests/unit/support/fakes/fake_rtc.c
     pebble/tests/unit/support/fakes/fake_tz_storage.c
     tests/unit/support/fakes/fake_spi_flash.c
+  FUZZ
 )
 
 pebble_unit_test(test_strftime
@@ -108,6 +112,7 @@ pebble_unit_test(test_system_resource_language_fonts
     pebble/tests/unit/support/fixtures/resources/builtin_resources.auto.c
     pebble/tests/unit/support/fixtures/resources/pfs_resource_table.c
   OVERRIDES language_fonts
+  FUZZ
 )
 
 pebble_unit_test(test_bitmap_layer
@@ -124,6 +129,7 @@ pebble_unit_test(test_unobstructed_area_service
     pebble/subsys/graphics/ui/layer.c
     pebble/src/applib/ui/layer_sdk.c
     pebble/src/applib/unobstructed_area_service.c
+  FUZZ
 )
 
 pebble_unit_test(test_touch_service

@@ -58,6 +58,7 @@ pebble_unit_test(test_timeline_resources
     pebble/src/process_management/pebble_process_info.c
     pebble/src/services/timeline/timeline_resources.c
     pebble/tests/unit/support/fixtures/resources/timeline_resource_table.auto.c
+  FUZZ
 )
 
 pebble_unit_test(test_alarm_layout
