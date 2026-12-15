@@ -80,12 +80,20 @@ void debounced_connection_service_init(void) {
   s_debounced_state_is_connected[PebbleKitDebounce] = (app_session_get_current() != nullptr);
 }
 
-PBL_SYSCALL(bool, sys_mobile_app_is_connected_debounced) {
+bool debounced_connection_service_mobile_app_is_connected(void) {
   return s_debounced_state_is_connected[MobileAppDebounce];
 }
 
-PBL_SYSCALL(bool, sys_pebblekit_is_connected_debounced) {
+PBL_SYSCALL(bool, sys_mobile_app_is_connected_debounced) {
+  return debounced_connection_service_mobile_app_is_connected();
+}
+
+bool debounced_connection_service_pebblekit_is_connected(void) {
   return s_debounced_state_is_connected[PebbleKitDebounce];
+}
+
+PBL_SYSCALL(bool, sys_pebblekit_is_connected_debounced) {
+  return debounced_connection_service_pebblekit_is_connected();
 }
 
 #define DISCONNECT_HIDE_DURATION_SECS 25

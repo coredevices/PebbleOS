@@ -35,4 +35,18 @@ void debounced_connection_service_init(void);
  */
 void debounced_connection_service_handle_event(PebbleCommSessionEvent *e);
 
+/**
+ * @brief Check whether the mobile app is connected, debounced.
+ *
+ * @return True if connected or disconnected for less than the debounce time.
+ */
+bool debounced_connection_service_mobile_app_is_connected(void);
+
+/**
+ * @brief Check whether a third-party app using PebbleKit is connected, debounced.
+ *
+ * @return True if connected or disconnected for less than the debounce time.
+ */
+bool debounced_connection_service_pebblekit_is_connected(void);
+
 /** @} */
