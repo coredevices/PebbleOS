@@ -1,32 +1,21 @@
 /* SPDX-FileCopyrightText: 2026 Core Devices LLC */
 /* SPDX-License-Identifier: Apache-2.0 */
 
-#include "hci_alloc.h"
-
 #include <errno.h>
+#include <stdatomic.h>
 #include <string.h>
 
+#include <pbl/devicetree.h>
+#include <pbl/drivers/bt_hci/nrf_sdc.h>
 #include <pbl/drivers/rng.h>
-#include <pbl/kernel/assert.h>
 #include <pbl/kernel/fatal.h>
 #include <pbl/kernel/sem.h>
 #include <pbl/kernel/thread.h>
-#include <pbl/kernel/time.h>
 #include <pbl/logging/logging.h>
 #include <pbl/util/byteorder.h>
+#include <pbl/util/math.h>
 
-// NOTE: transport.h needs os_mbuf.h to be included first
-// clang-format off
-#include <os/os_mbuf.h>
-// clang-format on
 #include <mpsl_pbl.h>
-#include <nimble/ble.h>
-#include <nimble/hci_common.h>
-#include <nimble/nimble_port_pbl.h>
-#include <nimble/transport.h>
-#include <nimble/transport_impl.h>
-
-#undef UNUSED
 #include <sdc.h>
 #include <sdc_hci.h>
 #include <sdc_hci_cmd_controller_baseband.h>
@@ -36,24 +25,52 @@
 #include <sdc_hci_cmd_status_params.h>
 #include <sdc_soc.h>
 
-PBL_LOG_MODULE_DECLARE(nimble, CONFIG_NIMBLE_LOG_LEVEL);
+PBL_LOG_MODULE_DEFINE(driver_bt_hci_nrf_sdc, CONFIG_DRIVER_BT_HCI_LOG_LEVEL);
 
 #define PACKET_SIZE 251U
 
-#define CC_HDR_LEN (sizeof(struct ble_hci_ev) + sizeof(struct ble_hci_ev_command_complete))
-#define CS_LEN     (sizeof(struct ble_hci_ev) + sizeof(struct ble_hci_ev_command_status))
+#define EVT_CMD_COMPLETE 0x0eU
+#define EVT_CMD_STATUS   0x0fU
 
-static_assert(MYNEWT_VAL(BLE_TRANSPORT_EVT_SIZE) >=
-              CC_HDR_LEN + sizeof(sdc_hci_ip_supported_commands_t));
+#define STATUS_SUCCESS     0x00U
+#define STATUS_UNKNOWN_CMD 0x01U
+
+#define CMD_HDR_LEN 3U
+// Event header, then the Command Complete parameters ahead of the return parameters
+#define CC_HDR_LEN (2U + 4U)
+#define CS_LEN     4U
+
+#define EVT_TIMEOUT_MS 1000U
+
+// Received packets, behind their H4 type, from where the controller writes them aligned
+#define RX_OFF 4U
 
 static struct pbl_thread s_thread;
-PBL_THREAD_STACK_DEFINE(s_stack, CONFIG_NIMBLE_HCI_THREAD_STACK_SIZE);
+PBL_THREAD_STACK_DEFINE(s_stack, CONFIG_BT_HCI_NRF_SDC_THREAD_STACK_SIZE);
+static bool s_initialized;
+static bool s_thread_started;
 
 static PBL_SEM_DEFINE(s_wake, 0, 1);
+// Taken while the answer to a command waits to be handed over
+static PBL_SEM_DEFINE(s_evt_free, 1, 1);
 
-static uint8_t s_mem[CONFIG_NIMBLE_HCI_NRF_SDC_MEM_SIZE] PBL_ALIGNED(8);
-static uint8_t s_rx[HCI_MSG_BUFFER_MAX_SIZE] PBL_ALIGNED(4);
-static uint8_t s_tx[HCI_DATA_PACKET_MAX_SIZE] PBL_ALIGNED(4);
+static uint8_t s_mem[CONFIG_BT_HCI_NRF_SDC_MEM_SIZE] PBL_ALIGNED(8);
+static uint8_t s_rx[RX_OFF + HCI_MSG_BUFFER_MAX_SIZE] PBL_ALIGNED(4);
+static uint8_t s_tx[PBL_MAX(HCI_DATA_PACKET_MAX_SIZE, HCI_CMD_PACKET_MAX_SIZE)] PBL_ALIGNED(4);
+static uint8_t
+    s_evt[1U + CC_HDR_LEN + sizeof(sdc_hci_cmd_ip_read_local_supported_commands_return_t)];
+
+// What is being handed over, and how far
+static const uint8_t *s_out;
+static size_t s_out_len;
+static size_t s_out_pos;
+
+static size_t s_evt_len;
+static atomic_bool s_evt_pending;
+
+static uint8_t s_tx_type;
+static size_t s_tx_len;
+static size_t s_tx_pos;
 
 // The commands the dispatcher below takes
 static const sdc_hci_cmd_ip_read_local_supported_commands_return_t s_supported = {
@@ -107,7 +124,7 @@ static const sdc_hci_cmd_ip_read_local_supported_commands_return_t s_supported =
     .hci_le_set_phy = 1,
     .hci_le_read_transmit_power = 1,
     .hci_le_set_privacy_mode = 1,
-#ifdef CONFIG_NIMBLE_HCI_NRF_SDC_MULTIROLE
+#ifdef CONFIG_BT_HCI_NRF_SDC_MULTIROLE
     .hci_le_set_scan_parameters = 1,
     .hci_le_set_scan_enable = 1,
     .hci_le_create_connection = 1,
@@ -171,7 +188,7 @@ static uint8_t prv_dispatch(uint16_t opcode, const void *params, uint8_t *rp, si
     case OP(IP_READ_LOCAL_SUPPORTED_COMMANDS):
       memcpy(rp, &s_supported, sizeof(s_supported));
       *rp_len = sizeof(s_supported);
-      status = BLE_ERR_SUCCESS;
+      status = STATUS_SUCCESS;
       break;
 
       CC_PR(SP_READ_RSSI, sp_read_rssi)
@@ -211,7 +228,7 @@ static uint8_t prv_dispatch(uint16_t opcode, const void *params, uint8_t *rp, si
       CC_R(LE_READ_TRANSMIT_POWER, le_read_transmit_power)
       CC(LE_SET_PRIVACY_MODE, le_set_privacy_mode)
 
-#ifdef CONFIG_NIMBLE_HCI_NRF_SDC_MULTIROLE
+#ifdef CONFIG_BT_HCI_NRF_SDC_MULTIROLE
       CC(LE_SET_SCAN_PARAMS, le_set_scan_params)
       CC(LE_SET_SCAN_ENABLE, le_set_scan_enable)
       CS(LE_CREATE_CONN, le_create_conn)
@@ -222,69 +239,64 @@ static uint8_t prv_dispatch(uint16_t opcode, const void *params, uint8_t *rp, si
 #endif
 
     default:
-      status = BLE_ERR_UNKNOWN_HCI_CMD;
+      status = STATUS_UNKNOWN_CMD;
       break;
   }
 
   return status;
 }
 
-static void prv_to_hs_evt(const uint8_t *ev) {
-  const bool discardable =
-      (ev[0] == BLE_HCI_EVCODE_LE_META) &&
-      (ev[2] == BLE_HCI_LE_SUBEV_ADV_RPT || ev[2] == BLE_HCI_LE_SUBEV_EXT_ADV_RPT);
-  const size_t len = sizeof(struct ble_hci_ev) + ev[1];
-  uint8_t *buf;
+// Hands over the next piece: false once the host takes no more, or there is nothing
+static bool prv_rx_next(const struct pbl_bt_hci *hci) {
+  uint8_t type;
+  int32_t ret;
 
-  if (len > MYNEWT_VAL(BLE_TRANSPORT_EVT_SIZE)) {
-    PBL_LOG_ERR("Event 0x%02x too long (%u)", ev[0], (unsigned int)len);
-    return;
+  if (s_out_pos < s_out_len) {
+    s_out_pos += pbl_bt_hci_rx(hci, &s_out[s_out_pos], s_out_len - s_out_pos);
+    if (s_out_pos < s_out_len) {
+      return false;
+    }
+    if (s_out == s_evt) {
+      pbl_sem_give(&s_evt_free);
+    }
+    s_out_len = 0U;
+    s_out_pos = 0U;
   }
 
-  buf = nimble_hci__allocs_from_ll.evt(discardable);
-  if (buf == NULL) {
-    return;
+  if (atomic_exchange(&s_evt_pending, false)) {
+    s_out = s_evt;
+    s_out_len = s_evt_len;
+    return true;
   }
 
-  memcpy(buf, ev, len);
-  (void)ble_transport_to_hs_evt(buf);
-}
-
-static void prv_to_hs_acl(const uint8_t *pkt) {
-  const size_t len = 4U + pbl_get_le16(&pkt[2]);
-  struct os_mbuf *om = nimble_hci__allocs_from_ll.acl();
-
-  if (os_mbuf_append(om, pkt, len) != 0) {
-    os_mbuf_free_chain(om);
-    PBL_LOG_ERR("ACL of %u bytes dropped", (unsigned int)len);
-    return;
+  mpsl_pbl_lock();
+  ret = sdc_hci_get(&s_rx[RX_OFF], &type);
+  mpsl_pbl_unlock();
+  if (ret != 0) {
+    return false;
   }
 
-  (void)ble_transport_to_hs_acl(om);
+  if (type == SDC_HCI_MSG_TYPE_EVT) {
+    s_rx[RX_OFF - 1U] = PBL_BT_HCI_H4_EVT;
+    s_out_len = 1U + 2U + s_rx[RX_OFF + 1U];
+  } else if (type == SDC_HCI_MSG_TYPE_DATA) {
+    s_rx[RX_OFF - 1U] = PBL_BT_HCI_H4_ACL;
+    s_out_len = 1U + 4U + pbl_get_le16(&s_rx[RX_OFF + 2U]);
+  } else {
+    return true;
+  }
+  s_out = &s_rx[RX_OFF - 1U];
+
+  return true;
 }
 
 static void prv_thread_main(void *arg) {
-  for (;;) {
-    uint8_t type;
-    int32_t ret;
+  const struct pbl_bt_hci *hci = arg;
 
+  while (true) {
     (void)pbl_sem_take(&s_wake, PBL_FOREVER);
-
-    do {
-      mpsl_pbl_lock();
-      ret = sdc_hci_get(s_rx, &type);
-      mpsl_pbl_unlock();
-
-      if (ret != 0) {
-        break;
-      }
-
-      if (type == SDC_HCI_MSG_TYPE_EVT) {
-        prv_to_hs_evt(s_rx);
-      } else if (type == SDC_HCI_MSG_TYPE_DATA) {
-        prv_to_hs_acl(s_rx);
-      }
-    } while (true);
+    while (prv_rx_next(hci)) {
+    }
   }
 }
 
@@ -297,7 +309,9 @@ static void prv_fault(const char *file, const uint32_t line) {
 }
 
 static void prv_rand(uint8_t *buf, uint8_t len) {
-  PBL_ASSERTN(pbl_rng_read(RNG, buf, len) == 0);
+  if (pbl_rng_read(RNG, buf, len) != 0) {
+    pbl_panic("Controller entropy failed");
+  }
 }
 
 static int32_t prv_cfg(uint8_t type, const sdc_cfg_t *cfg) {
@@ -313,7 +327,7 @@ static int prv_configure(void) {
   sdc_support_dle_peripheral();
   sdc_support_le_2m_phy();
   sdc_support_phy_update_peripheral();
-#ifdef CONFIG_NIMBLE_HCI_NRF_SDC_MULTIROLE
+#ifdef CONFIG_BT_HCI_NRF_SDC_MULTIROLE
   sdc_support_scan();
   sdc_support_central();
   sdc_support_dle_central();
@@ -322,7 +336,7 @@ static int prv_configure(void) {
 
   cfg = (sdc_cfg_t){.peripheral_count = {.count = 1U}};
   mem = prv_cfg(SDC_CFG_TYPE_PERIPHERAL_COUNT, &cfg);
-#ifdef CONFIG_NIMBLE_HCI_NRF_SDC_MULTIROLE
+#ifdef CONFIG_BT_HCI_NRF_SDC_MULTIROLE
   if (mem >= 0) {
     cfg = (sdc_cfg_t){.central_count = {.count = 1U}};
     mem = prv_cfg(SDC_CFG_TYPE_CENTRAL_COUNT, &cfg);
@@ -333,8 +347,8 @@ static int prv_configure(void) {
       .buffer_cfg = {
         .tx_packet_size = PACKET_SIZE,
         .rx_packet_size = PACKET_SIZE,
-        .tx_packet_count = CONFIG_NIMBLE_HCI_NRF_SDC_TX_PACKETS,
-        .rx_packet_count = CONFIG_NIMBLE_HCI_NRF_SDC_RX_PACKETS,
+        .tx_packet_count = CONFIG_BT_HCI_NRF_SDC_TX_PACKETS,
+        .rx_packet_count = CONFIG_BT_HCI_NRF_SDC_RX_PACKETS,
       }
     };
     mem = prv_cfg(SDC_CFG_TYPE_BUFFER_CFG, &cfg);
@@ -358,106 +372,182 @@ static int prv_configure(void) {
   return 0;
 }
 
-void ble_transport_ll_init(void) {
+static int prv_init(void) {
   static const sdc_rand_source_t rand = {.rand_poll = prv_rand};
-  int ret;
-
-  mpsl_pbl_lock();
+  int32_t ret;
 
   ret = sdc_init(prv_fault);
-  PBL_ASSERT(ret == 0, "Controller init failed (%d)", ret);
+  if (ret != 0) {
+    PBL_LOG_ERR("Controller init failed (%d)", (int)ret);
+    return -EIO;
+  }
 
   ret = prv_configure();
-  PBL_ASSERTN(ret == 0);
+  if (ret != 0) {
+    return (int)ret;
+  }
 
   ret = sdc_rand_source_register(&rand);
-  PBL_ASSERT(ret == 0, "Controller entropy failed (%d)", ret);
+  if (ret != 0) {
+    PBL_LOG_ERR("Controller entropy failed (%d)", (int)ret);
+    return -EIO;
+  }
 
-  ret = sdc_enable(prv_sdc_callback, s_mem);
-  PBL_ASSERT(ret == 0, "Controller enable failed (%d)", ret);
-
-  mpsl_pbl_unlock();
-
-  nimble_hci__alloc_init();
-
-  struct pbl_thread_attr attr = {
-    .name = "NimbleHCI",
-    .entry = prv_thread_main,
-    .prio = CONFIG_NIMBLE_HCI_THREAD_PRIO,
-    .privileged = true,
-    .stack = s_stack,
-    .stack_size = sizeof(s_stack),
-  };
-
-  PBL_ASSERTN(pbl_thread_create(&s_thread, &attr) == 0);
+  return 0;
 }
 
-int ble_transport_to_ll_cmd_impl(void *buf) {
-  const struct ble_hci_cmd *cmd = buf;
-  const uint16_t opcode = pbl_get_le16(&cmd->opcode);
-  uint8_t *ev = ble_transport_alloc_evt(0);
-  size_t rp_len = 0;
+static int prv_open(const struct pbl_bt_hci *hci) {
+  int32_t ret = 0;
+
+  // An answer left over from before the close
+  if ((s_out == s_evt && s_out_len != 0U) || atomic_exchange(&s_evt_pending, false)) {
+    pbl_sem_give(&s_evt_free);
+  }
+  s_out_len = 0U;
+  s_out_pos = 0U;
+
+  mpsl_pbl_lock();
+  if (!s_initialized) {
+    ret = prv_init();
+    s_initialized = (ret == 0);
+  }
+  if (ret == 0) {
+    ret = sdc_enable(prv_sdc_callback, s_mem);
+    if (ret != 0) {
+      PBL_LOG_ERR("Controller enable failed (%d)", (int)ret);
+      ret = -EIO;
+    }
+  }
+  mpsl_pbl_unlock();
+
+  if (ret != 0) {
+    return (int)ret;
+  }
+
+  if (!s_thread_started) {
+    struct pbl_thread_attr attr = {
+      .name = "SDC",
+      .entry = prv_thread_main,
+      .arg = (void *)hci,
+      .prio = CONFIG_BT_HCI_NRF_SDC_THREAD_PRIO,
+      .privileged = true,
+      .stack = s_stack,
+      .stack_size = sizeof(s_stack),
+    };
+
+    ret = pbl_thread_create(&s_thread, &attr);
+    s_thread_started = (ret == 0);
+  }
+
+  return (int)ret;
+}
+
+static int prv_close(const struct pbl_bt_hci *hci) {
+  int32_t ret;
+
+  mpsl_pbl_lock();
+  ret = sdc_disable();
+  mpsl_pbl_unlock();
+
+  return (ret == 0) ? 0 : -EIO;
+}
+
+static void prv_rx_resume(const struct pbl_bt_hci *hci) {
+  pbl_sem_give(&s_wake);
+}
+
+static int prv_tx_begin(const struct pbl_bt_hci *hci, uint8_t type, size_t len) {
+  if (type != PBL_BT_HCI_H4_CMD && type != PBL_BT_HCI_H4_ACL) {
+    return -ENOTSUP;
+  }
+  if (len > sizeof(s_tx)) {
+    return -EMSGSIZE;
+  }
+
+  s_tx_type = type;
+  s_tx_len = len;
+  s_tx_pos = 0U;
+
+  return 0;
+}
+
+static int prv_tx_write(const struct pbl_bt_hci *hci, const void *data, size_t len) {
+  if (len > s_tx_len - s_tx_pos) {
+    return -EINVAL;
+  }
+
+  memcpy(&s_tx[s_tx_pos], data, len);
+  s_tx_pos += len;
+
+  return 0;
+}
+
+// Runs the command, and queues its answer for the thread to hand over
+static int prv_command(void) {
+  const uint16_t opcode = pbl_get_le16(s_tx);
+  uint8_t *ev = &s_evt[1];
+  size_t rp_len = 0U;
   bool cs = false;
   uint8_t status;
 
-  if (ev == NULL) {
-    ble_transport_free(buf);
-    PBL_LOG_ERR("No event buffer for command 0x%04x", opcode);
-    return BLE_ERR_MEM_CAPACITY;
+  if (s_tx_len < CMD_HDR_LEN || s_tx_len != CMD_HDR_LEN + s_tx[2]) {
+    return -EINVAL;
+  }
+
+  if (pbl_sem_take(&s_evt_free, PBL_MSEC(EVT_TIMEOUT_MS)) != 0) {
+    return -ETIMEDOUT;
   }
 
   mpsl_pbl_lock();
-  status = prv_dispatch(opcode, cmd->data, &ev[CC_HDR_LEN], &rp_len, &cs);
+  status = prv_dispatch(opcode, &s_tx[CMD_HDR_LEN], &ev[CC_HDR_LEN], &rp_len, &cs);
   mpsl_pbl_unlock();
 
-  ble_transport_free(buf);
-
   // The host flow control command is answered only when it fails
-  if (opcode == OP(CB_HOST_NUMBER_OF_COMPLETED_PACKETS) && status == BLE_ERR_SUCCESS) {
-    ble_transport_free(ev);
+  if (opcode == OP(CB_HOST_NUMBER_OF_COMPLETED_PACKETS) && status == STATUS_SUCCESS) {
+    pbl_sem_give(&s_evt_free);
     return 0;
   }
 
+  s_evt[0] = PBL_BT_HCI_H4_EVT;
   if (cs) {
-    struct ble_hci_ev_command_status *st = (void *)&ev[sizeof(struct ble_hci_ev)];
-
-    ev[0] = BLE_HCI_EVCODE_COMMAND_STATUS;
-    ev[1] = sizeof(*st);
-    st->status = status;
-    st->num_packets = 1U;
-    pbl_put_le16(opcode, &st->opcode);
+    ev[0] = EVT_CMD_STATUS;
+    ev[1] = CS_LEN;
+    ev[2] = status;
+    ev[3] = 1U;
+    pbl_put_le16(opcode, &ev[4]);
   } else {
-    struct ble_hci_ev_command_complete *cc = (void *)&ev[sizeof(struct ble_hci_ev)];
-
-    ev[0] = BLE_HCI_EVCODE_COMMAND_COMPLETE;
-    ev[1] = (uint8_t)(sizeof(*cc) + rp_len);
-    cc->num_packets = 1U;
-    pbl_put_le16(opcode, &cc->opcode);
-    cc->status = status;
+    ev[0] = EVT_CMD_COMPLETE;
+    ev[1] = (uint8_t)(4U + rp_len);
+    ev[2] = 1U;
+    pbl_put_le16(opcode, &ev[3]);
+    ev[5] = status;
   }
+  s_evt_len = 1U + 2U + ev[1];
 
-  (void)ble_transport_to_hs_evt(ev);
-
+  atomic_store(&s_evt_pending, true);
   pbl_sem_give(&s_wake);
 
   return 0;
 }
 
-int ble_transport_to_ll_acl_impl(struct os_mbuf *om) {
-  const uint16_t len = OS_MBUF_PKTLEN(om);
-  int32_t ret = -1;
+static int prv_tx_end(const struct pbl_bt_hci *hci) {
+  int32_t ret;
 
-  if (len <= sizeof(s_tx) && os_mbuf_copydata(om, 0, len, s_tx) == 0) {
-    mpsl_pbl_lock();
-    ret = sdc_hci_data_put(s_tx);
-    mpsl_pbl_unlock();
+  if (s_tx_pos != s_tx_len) {
+    return -EINVAL;
   }
 
-  os_mbuf_free_chain(om);
+  if (s_tx_type == PBL_BT_HCI_H4_CMD) {
+    return prv_command();
+  }
+
+  mpsl_pbl_lock();
+  ret = sdc_hci_data_put(s_tx);
+  mpsl_pbl_unlock();
 
   if (ret != 0) {
-    PBL_LOG_ERR("ACL of %u bytes rejected (%d)", len, (int)ret);
-    return BLE_ERR_MEM_CAPACITY;
+    PBL_LOG_ERR("ACL of %u bytes rejected (%d)", (unsigned int)s_tx_len, (int)ret);
+    return -ENOBUFS;
   }
 
   pbl_sem_give(&s_wake);
@@ -465,12 +555,13 @@ int ble_transport_to_ll_acl_impl(struct os_mbuf *om) {
   return 0;
 }
 
-int ble_transport_to_ll_iso_impl(struct os_mbuf *om) {
-  os_mbuf_free_chain(om);
+const struct pbl_bt_hci_ops pbl_bt_hci_nrf_sdc_ops = {
+  .open = prv_open,
+  .close = prv_close,
+  .tx_begin = prv_tx_begin,
+  .tx_write = prv_tx_write,
+  .tx_end = prv_tx_end,
+  .rx_resume = prv_rx_resume,
+};
 
-  return BLE_ERR_UNSUPPORTED;
-}
-
-struct pbl_thread *nimble_port_pbl_hci_thread(void) {
-  return &s_thread;
-}
+#include PBL_DT_INSTANCES(nordic_nrf54l15_radio)
