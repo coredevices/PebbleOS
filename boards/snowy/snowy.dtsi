@@ -8,6 +8,22 @@
 #include <dt-bindings/input/input.h>
 
 / {
+	// The original 150 mAh cell; the curve is the old firmware's discharge curve
+	battery: battery {
+		compatible = "simple-battery";
+		charge-full-design-microamp-hours = <150000>;
+		constant-charge-current-max-microamp = <150000>;
+		constant-charge-voltage-max-microvolt = <4300000>;
+		charge-term-current-microamp = <15000>;
+		precharge-current-microamp = <15000>;
+		precharge-upper-limit-microvolt = <3000000>;
+		ocv-capacity-celsius = <25>;
+		ocv-capacity-table-0 = <4250000 100>, <4120000 90>, <4000000 80>, <3910000 70>,
+				       <3840000 60>, <3790000 50>, <3750000 40>, <3730000 30>,
+				       <3690000 20>, <3640000 10>, <3600000 5>, <3500000 2>,
+				       <3300000 0>;
+	};
+
 	// Back has a pull-up on the board
 	backlight: backlight {
 		compatible = "pwm-backlight";
@@ -194,6 +210,13 @@
 		reg = <0x28>;
 		interrupt-parent = <&gpiog>;
 		interrupts = <7 IRQ_TYPE_EDGE_FALLING>;
+		pinctrl-0 = <&pmic_default>;
+		pinctrl-names = "default";
+		monitored-battery = <&battery>;
+		// 1C, as the old firmware's 0.1C pre-charge and charge done currents imply
+		maxim,fast-charge-current-microamp = <150000>;
+		io-channels = <&adc2 1>;
+		io-channel-names = "mon";
 
 		regulators {
 			// The display FPGA and the display logic
@@ -220,6 +243,8 @@
 
 // The analog part runs from 1.8 V, which limits its clock to 18 MHz
 &adc {
+	pinctrl-0 = <&adc_default>;
+	pinctrl-names = "default";
 	vdda-supply = <&vdd_1v8>;
 	vref-supply = <&vdd_1v8>;
 	st,max-clk-rate-hz = <18000000>;
@@ -228,6 +253,11 @@
 
 // The die temperature sensor
 &adc1 {
+	status = "okay";
+};
+
+// The battery, through the monitor output of the PMIC
+&adc2 {
 	status = "okay";
 };
 

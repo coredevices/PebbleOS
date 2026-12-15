@@ -2,6 +2,12 @@
 // SPDX-License-Identifier: (GPL-2.0-only OR BSD-2-Clause)
 
 &pinctrl {
+	adc_default: adc-0 {
+		pins {
+			pinmux = <STM32_PINMUX('A', 1, ANALOG)>; /* ADC2_IN1, PMIC MON */
+		};
+	};
+
 	fmc_default: fmc-0 {
 		pins {
 			pinmux = <STM32_PINMUX('B', 7, AF12)>, /* FMC_NL */
@@ -102,6 +108,13 @@
 			bias-disable;
 			drive-push-pull;
 			slew-rate = <0>;
+		};
+	};
+
+	pmic_default: pmic-0 {
+		pins {
+			pinmux = <STM32_PINMUX('G', 7, GPIO)>; /* PMIC_INT */
+			bias-pull-up;
 		};
 	};
 
