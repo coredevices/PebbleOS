@@ -175,8 +175,8 @@ static void prv_watch_language_packs(void) {
 #endif
 }
 
-PBL_SYSCALL(bool, sys_font_get_language_font, (VAL, uint32_t, base_resource_id),
-            (VAL, uint8_t, slot), (OUT, FontInfo *, font_out)) {
+bool system_resource_get_language_font(uint32_t base_resource_id, uint8_t slot,
+                                       FontInfo *font_out) {
 #ifdef CONFIG_SERVICE_LANGUAGE_PACK
   const int index = prv_language_font_index(base_resource_id);
   if (index < 0 || slot >= LANGUAGE_PACK_COUNT || slot == prv_primary_font_slot()) {
@@ -216,6 +216,11 @@ PBL_SYSCALL(bool, sys_font_get_language_font, (VAL, uint32_t, base_resource_id),
 #else
   return false;
 #endif
+}
+
+PBL_SYSCALL(bool, sys_font_get_language_font, (VAL, uint32_t, base_resource_id),
+            (VAL, uint8_t, slot), (OUT, FontInfo *, font_out)) {
+  return system_resource_get_language_font(base_resource_id, slot, font_out);
 }
 
 // The table is read-only to apps, so fonts are loaded into a copy that is written back.
@@ -282,7 +287,7 @@ PBL_SYSCALL(GFont, sys_font_get_system_font, (VAL, const char *, font_key)) {
   return system_resource_get_font(font_key);
 }
 
-static bool prv_is_system_font_info(const FontInfo *fontinfo) {
+bool system_resource_is_system_font(const FontInfo *fontinfo) {
   for (size_t i = 0; i < PBL_ARRAY_SIZE(s_system_fonts_info_table); ++i) {
     if (fontinfo == &s_system_fonts_info_table[i]) {
       return true;
@@ -291,11 +296,7 @@ static bool prv_is_system_font_info(const FontInfo *fontinfo) {
   return false;
 }
 
-PBL_SYSCALL(void, sys_font_reload_font, (VAL, FontInfo *, fontinfo)) {
-  if (from_user && !prv_is_system_font_info(fontinfo)) {
-    pbl_syscall_fail();
-  }
-
+void system_resource_reload_font(FontInfo *fontinfo) {
   uint32_t extension = fontinfo->extension.resource_id;
 #ifdef CONFIG_SERVICE_LANGUAGE_PACK
   for (size_t i = 0; i < NUM_SYSTEM_FONTS; ++i) {
@@ -310,4 +311,12 @@ PBL_SYSCALL(void, sys_font_reload_font, (VAL, FontInfo *, fontinfo)) {
   }
 #endif
   prv_init_font(fontinfo, fontinfo->base.app_num, fontinfo->base.resource_id, extension);
+}
+
+PBL_SYSCALL(void, sys_font_reload_font, (VAL, FontInfo *, fontinfo)) {
+  if (from_user && !system_resource_is_system_font(fontinfo)) {
+    pbl_syscall_fail();
+  }
+
+  system_resource_reload_font(fontinfo);
 }
