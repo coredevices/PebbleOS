@@ -39,6 +39,8 @@ struct pbl_intc_ops {
   void (*free)(const struct pbl_intc *intc, uint32_t hwirq);
   /** Raise a line by software. Optional. Returns 0, @c -ENOTSUP or a negative errno. */
   int (*trigger)(const struct pbl_intc *intc, uint32_t hwirq);
+  /** Drop what a line latched. Optional. Returns 0, @c -ENOTSUP or a negative errno. */
+  int (*clear_pending)(const struct pbl_intc *intc, uint32_t hwirq);
 };
 
 /** @brief Runtime state of a line. */

@@ -195,12 +195,27 @@ static int prv_trigger(const struct pbl_intc *intc, uint32_t hwirq) {
   return 0;
 }
 
+// A direct line follows its peripheral, which keeps its own pending state
+static int prv_clear_pending(const struct pbl_intc *intc, uint32_t hwirq) {
+  const struct pbl_intc_stm32_exti *exti = prv_exti(intc);
+
+  if (prv_is_direct(exti, hwirq)) {
+    return -ENOTSUP;
+  }
+
+  pbl_writel(PBL_BIT(hwirq % 32U), exti->base + EXTI_PR(hwirq));
+  prv_set(exti->state->missed, hwirq, false);
+
+  return 0;
+}
+
 const struct pbl_intc_ops pbl_intc_stm32_exti_ops = {
   .configure = prv_configure,
   .enable = prv_enable,
   .disable = prv_disable,
   .free = prv_free,
   .trigger = prv_trigger,
+  .clear_pending = prv_clear_pending,
 };
 
 void pbl_intc_stm32_exti_isr(const struct pbl_intc_stm32_exti_parent *parent) {

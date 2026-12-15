@@ -180,6 +180,12 @@ static int prv_intc_disable(const struct pbl_intc *intc, uint32_t hwirq) {
   return pbl_intc_disable(&line);
 }
 
+static int prv_intc_clear_pending(const struct pbl_intc *intc, uint32_t hwirq) {
+  struct pbl_irq_spec line = prv_line(prv_intc_port(intc), hwirq, 0U);
+
+  return pbl_intc_clear_pending(&line);
+}
+
 static void prv_intc_free(const struct pbl_intc *intc, uint32_t hwirq) {
   struct pbl_irq_spec line = prv_line(prv_intc_port(intc), hwirq, 0U);
 
@@ -201,6 +207,7 @@ const struct pbl_intc_ops pbl_gpio_stm32_intc_ops = {
   .set_wake = prv_intc_set_wake,
 #endif
   .free = prv_intc_free,
+  .clear_pending = prv_intc_clear_pending,
 };
 
 int pbl_gpio_stm32_init(const struct pbl_device *dev) {

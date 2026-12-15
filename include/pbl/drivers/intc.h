@@ -155,4 +155,15 @@ int pbl_intc_set_wake(const struct pbl_irq_spec *spec, uint32_t type);
  */
 int pbl_intc_trigger(const struct pbl_irq_spec *spec);
 
+/**
+ * @brief Drop what a requested line latched, as an edge while it was disabled.
+ *
+ * A line enabled afterwards only fires for what comes next.
+ *
+ * @param spec Requested line.
+ * @return 0, @c -EINVAL if the line is not requested, @c -ENOTSUP if the controller cannot drop
+ * it, or another negative errno.
+ */
+int pbl_intc_clear_pending(const struct pbl_irq_spec *spec);
+
 /** @} */
