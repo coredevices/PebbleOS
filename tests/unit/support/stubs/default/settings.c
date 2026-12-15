@@ -24,8 +24,9 @@ PBL_WEAK int pbl_settings_set(struct pbl_settings_file *file, const void *key, s
   return 0;
 }
 
-PBL_WEAK void pbl_settings_each(struct pbl_settings_file *file, pbl_settings_each_cb_t cb,
-                                void *context) {
+PBL_WEAK int pbl_settings_each(struct pbl_settings_file *file, pbl_settings_each_cb_t cb,
+                               void *context) {
+  return 0;
 }
 
 PBL_WEAK size_t pbl_settings_get_len(struct pbl_settings_file *file, const void *key,

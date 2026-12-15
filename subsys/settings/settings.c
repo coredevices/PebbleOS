@@ -1034,8 +1034,8 @@ static int prv_each(struct pbl_settings_file *file, pbl_settings_each_cb_t cb, v
   return ret;
 }
 
-void pbl_settings_each(struct pbl_settings_file *file, pbl_settings_each_cb_t cb, void *context) {
-  (void)prv_each(file, cb, context);
+int pbl_settings_each(struct pbl_settings_file *file, pbl_settings_each_cb_t cb, void *context) {
+  return prv_each(file, cb, context);
 }
 
 typedef struct {
