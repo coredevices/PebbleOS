@@ -12,11 +12,15 @@
 #include <pbl/logging/logging.h>
 
 #include <host/ble_gap.h>
+#include <host/ble_gatt.h>
 #include <host/ble_hs.h>
+#include <host/ble_uuid.h>
 #include <pebble/services/bluetooth/advertising.h>
 #include <pebble/services/bluetooth/bonding.h>
 #include <pebble/services/bluetooth/gateway.h>
 #include <pebble/services/bluetooth/link.h>
+#include <pebble/system/reboot_reason.h>
+#include <services/gatt/ble_svc_gatt.h>
 
 PBL_LOG_MODULE_DECLARE(service_bluetooth, CONFIG_SERVICE_BLUETOOTH_LOG_LEVEL);
 
@@ -25,6 +29,11 @@ static struct ble_gap_event_listener s_listener;
 static uint16_t s_conn_handle = BLE_HS_CONN_HANDLE_NONE;
 static bool s_is_gateway;
 static char s_peer_name[PBL_BT_DEVICE_NAME_BUFFER_SIZE];
+static bool s_changed_subscribed;
+static bool s_changed_sent;
+
+static void prv_service_changed(struct pbl_work *work);
+static PBL_DELAYED_WORK_DEFINE(s_changed_work, prv_service_changed);
 
 PBL_WIRE_CHANNEL_DEFINE(bt_connection_chan);
 PBL_WIRE_CHANNEL_DEFINE(bt_peer_name_chan);
@@ -99,6 +108,55 @@ static void prv_update_gateway(void) {
   bt_gateway_connected(s_conn_handle);
 }
 
+static void prv_service_changed(struct pbl_work *work) {
+  pbl_mutex_lock(&s_lock, PBL_FOREVER);
+  const bool send =
+      s_changed_subscribed && !s_changed_sent && !pbl_delayed_work_is_pending(&s_changed_work);
+  if (send) {
+    s_changed_sent = true;
+  }
+  pbl_mutex_unlock(&s_lock);
+
+  if (send) {
+    ble_svc_gatt_changed(0x0001, 0xffff);
+  }
+}
+
+static void prv_handle_subscribe(const struct ble_gap_event *event) {
+  static const ble_uuid16_t svc = BLE_UUID16_INIT(BLE_GATT_SVC_UUID16);
+  static const ble_uuid16_t chr = BLE_UUID16_INIT(BLE_SVC_GATT_CHR_SERVICE_CHANGED_UUID16);
+  uint16_t handle;
+
+#ifndef CONFIG_FIRMWARE_METADATA_RECOVERY
+  static unsigned int remaining = 5;
+  if (reboot_reason_get_last_reboot_reason() != RebootReasonCode_SoftwareUpdate ||
+      (event->subscribe.cur_indicate && !remaining)) {
+    return;
+  }
+#endif
+
+  if (event->subscribe.cur_indicate == event->subscribe.prev_indicate ||
+      ble_gatts_find_chr(&svc.u, &chr.u, nullptr, &handle) != 0 ||
+      event->subscribe.attr_handle != handle) {
+    return;
+  }
+
+  pbl_mutex_lock(&s_lock, PBL_FOREVER);
+  if (event->subscribe.conn_handle == s_conn_handle && !s_changed_sent) {
+    s_changed_subscribed = event->subscribe.cur_indicate;
+    if (s_changed_subscribed) {
+      // Let iOS finish discovering GAP before invalidating its cached handles.
+      pbl_delayed_work_reschedule(&pbl_sys_workq, &s_changed_work, PBL_SEC(10));
+#ifndef CONFIG_FIRMWARE_METADATA_RECOVERY
+      remaining--;
+#endif
+    } else {
+      pbl_delayed_work_cancel(&s_changed_work);
+    }
+  }
+  pbl_mutex_unlock(&s_lock);
+}
+
 static void prv_handle_connect(const struct ble_gap_event *event) {
   struct ble_gap_conn_desc desc;
 
@@ -111,6 +169,8 @@ static void prv_handle_connect(const struct ble_gap_event *event) {
 
   pbl_mutex_lock(&s_lock, PBL_FOREVER);
   s_conn_handle = desc.conn_handle;
+  s_changed_sent = false;
+  s_changed_subscribed = false;
   s_is_gateway = false;
   s_peer_name[0] = '\0';
   pbl_mutex_unlock(&s_lock);
@@ -129,6 +189,8 @@ static void prv_handle_disconnect(const struct ble_gap_event *event) {
     pbl_mutex_unlock(&s_lock);
     return;
   }
+  s_changed_subscribed = false;
+  pbl_delayed_work_cancel(&s_changed_work);
   was_gateway = s_is_gateway;
   s_conn_handle = BLE_HS_CONN_HANDLE_NONE;
   s_is_gateway = false;
@@ -189,6 +251,9 @@ static int prv_gap_event(struct ble_gap_event *event, void *arg) {
     case BLE_GAP_EVENT_ENC_CHANGE:
       prv_handle_enc_change(event);
       break;
+    case BLE_GAP_EVENT_SUBSCRIBE:
+      prv_handle_subscribe(event);
+      break;
     case BLE_GAP_EVENT_CONN_UPDATE:
       prv_handle_conn_update(event);
       break;
@@ -216,6 +281,8 @@ void bt_link_deinit(void) {
 
   pbl_mutex_lock(&s_lock, PBL_FOREVER);
   conn_handle = s_conn_handle;
+  s_changed_subscribed = false;
+  pbl_delayed_work_cancel(&s_changed_work);
   was_gateway = s_is_gateway;
   s_is_gateway = false;
   pbl_mutex_unlock(&s_lock);
