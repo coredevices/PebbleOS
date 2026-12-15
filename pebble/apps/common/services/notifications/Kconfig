@@ -3,6 +3,7 @@
 
 config SERVICE_NOTIFICATIONS
     bool "Notifications"
+    select HPKE
     help
       Notifications, alerts and ANCS.
 
