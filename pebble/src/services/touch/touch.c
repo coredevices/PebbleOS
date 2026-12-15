@@ -198,8 +198,7 @@ PBL_SYSCALL(void, sys_touch_set_app_nav_active, (VAL, bool, active)) {
   touch_set_app_nav_active(active);
 }
 
-PBL_SYSCALL(void, sys_touch_set_raw_subscribed, (VAL, bool, subscribed)) {
-  const PebbleTask task = pebble_task_get_current();
+void touch_set_raw_subscribed(PebbleTask task, bool subscribed) {
   pbl_mutex_lock(&s_touch_mutex, PBL_FOREVER);
   if (subscribed) {
     s_raw_subscriber_tasks |= (uint8_t)(1u << task);
@@ -207,6 +206,10 @@ PBL_SYSCALL(void, sys_touch_set_raw_subscribed, (VAL, bool, subscribed)) {
     s_raw_subscriber_tasks &= (uint8_t)~(1u << task);
   }
   pbl_mutex_unlock(&s_touch_mutex);
+}
+
+PBL_SYSCALL(void, sys_touch_set_raw_subscribed, (VAL, bool, subscribed)) {
+  touch_set_raw_subscribed(pebble_task_get_current(), subscribed);
 }
 
 PBL_SYSCALL(void, sys_touch_reset) {

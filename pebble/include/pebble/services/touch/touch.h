@@ -189,6 +189,14 @@ bool touch_app_nav_active(void);
 void touch_set_app_nav_active(bool active);
 
 /**
+ * @brief Mark whether a task holds a raw touch subscription.
+ *
+ * @param task Task subscribing or unsubscribing.
+ * @param subscribed true when subscribed.
+ */
+void touch_set_raw_subscribed(PebbleTask task, bool subscribed);
+
+/**
  * @brief Drop the touch state an exiting app or worker left behind.
  *
  * @param task Task that exited.

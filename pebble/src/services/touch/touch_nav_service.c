@@ -32,16 +32,7 @@ TouchNavState *touch_nav_get_current_state(void) {
 
 PBL_SYSCALL(void, sys_touch_set_action_bar, (IN_OPT, const GRect *, frame),
             (VAL, uint8_t, icon_mask)) {
-  TouchNavState *state = touch_nav_get_current_state();
-  if (!state) {
-    return;
-  }
-  // Copy the caller's frame out of (possibly user) memory before storing it.
-  GRect local_frame;
-  if (frame) {
-    local_frame = *frame;
-  }
-  touch_nav_set_action_bar(state, frame ? &local_frame : nullptr, icon_mask);
+  touch_nav_set_action_bar(touch_nav_get_current_state(), frame, icon_mask);
 }
 
 // --- Main-bound effects -----------------------------------------------------------------
