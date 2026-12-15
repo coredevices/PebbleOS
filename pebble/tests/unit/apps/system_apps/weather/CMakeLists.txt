@@ -43,15 +43,15 @@ pebble_unit_test(test_weather_app_layout
 pebble_unit_test(test_weather_math
   MODULES gtypes time
   SOURCES
-    pebble/src/subsys/graphics/draw/gdraw_command.c
-    pebble/src/subsys/graphics/draw/gdraw_command_frame.c
-    pebble/src/subsys/graphics/draw/gdraw_command_image.c
-    pebble/src/subsys/graphics/draw/gdraw_command_list.c
-    pebble/src/subsys/graphics/animation/gdraw_command_sequence.c
-    pebble/src/subsys/graphics/draw/gbitmap.c
+    pebble/subsys/graphics/draw/gdraw_command.c
+    pebble/subsys/graphics/draw/gdraw_command_frame.c
+    pebble/subsys/graphics/draw/gdraw_command_image.c
+    pebble/subsys/graphics/draw/gdraw_command_list.c
+    pebble/subsys/graphics/animation/gdraw_command_sequence.c
+    pebble/subsys/graphics/draw/gbitmap.c
     pebble/src/applib/pbl_std/strftime.c
     pebble/src/applib/pbl_std/timelocal.c
-    pebble/src/subsys/graphics/animation/interpolate.c
+    pebble/subsys/graphics/animation/interpolate.c
     pebble/src/apps/system/weather/weather_math.c
     pebble/tests/unit/support/fakes/fake_gbitmap_png.c
     pebble/tests/unit/support/stubs/stubs_animation.c
