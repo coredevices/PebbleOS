@@ -150,4 +150,32 @@ void app_outbox_service_consume_message(AppOutboxMessage *message, AppOutboxStat
  */
 void app_outbox_service_unregister(AppOutboxServiceTag service_tag);
 
+/**
+ * @brief Queue a message from the app to the consumer of its sent handler.
+ *
+ * Runs on the app task. When the message cannot be queued, the sent handler is scheduled with the
+ * failure status instead.
+ *
+ * @param data Message data, in app memory.
+ * @param length Length of @p data in bytes.
+ * @param sent_handler Sent handler, which selects the consumer.
+ * @param cb_ctx Context passed to @p sent_handler.
+ * @return 0 if queued or reported to @p sent_handler, -EPERM if @p sent_handler is not permitted,
+ *         -EMSGSIZE if @p length exceeds the limit of @p sent_handler.
+ */
+int app_outbox_service_send(const uint8_t *data, size_t length, AppOutboxSentHandler sent_handler,
+                            void *cb_ctx);
+
+/**
+ * @brief Take the result of a sent message, as the app runs its sent handler.
+ *
+ * @param token Token the result was posted with.
+ * @param[out] sent_handler Sent handler of the message.
+ * @param[out] cb_ctx Context of the sent handler.
+ * @param[out] status Status of the message.
+ * @return false if @p token is not a pending result.
+ */
+bool app_outbox_service_take_sent(void *token, AppOutboxSentHandler *sent_handler, void **cb_ctx,
+                                  AppOutboxStatus *status);
+
 /** @} */
