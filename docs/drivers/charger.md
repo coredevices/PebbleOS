@@ -24,6 +24,7 @@ initializer macros and the external power report.
 
 | Driver | Compatible | Kconfig |
 | --- | --- | --- |
+| Maxim MAX14690, measuring the battery voltage alone | `maxim,max14690` | `CONFIG_CHARGER_MAX14690` |
 | Nordic nPM1300 | `nordic,npm1300` | `CONFIG_CHARGER_NPM1300` |
 | SiFli SF32LB57 PMU, external power and charge status only | `sifli,sf32lb57-pmuc` | `CONFIG_CHARGER_SF32LB57` |
 | Simulator | — | `CONFIG_CHARGER_SIM` |
