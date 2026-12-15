@@ -14,7 +14,7 @@ pbl_library_sources(service.c util.c)
 
 `pbl_library()`
 : Declare the library the following `pbl_library_*()` calls apply to,
-  named after its directory (`pebble/src/services/timeline` →
+  named after its directory (`pebble/apps/common/services/timeline` →
   `pebble__src__services__timeline`). The target is only created once it gets its
   first source, so a directory whose sources are all configured out
   contributes nothing.

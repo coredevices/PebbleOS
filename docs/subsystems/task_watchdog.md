@@ -53,11 +53,11 @@ callback, backing a single hardware watchdog (`include/pbl/drivers/watchdog.h`).
 
 ## Users
 
-- `pebble/src/main.c` suspends the task watchdog for the first 30 s of boot,
+- `pebble/apps/common/core/init.c` suspends the task watchdog for the first 30 s of boot,
   watches the high priority system work queue with
   `pbl_task_wdt_add_workq()`, and adds the main task channel, which the
   launcher event loop feeds.
-- `pebble/src/process_management/app_throttle.c` watches the background system work
+- `pebble/apps/common/process_management/app_throttle.c` watches the background system work
   queue. Its callback throttles the app thread to the idle priority for a
   short time when that queue is ready to run but starved.
 - `subsys/bluetooth/init.c` owns the NimBLE host channel, waiting while the

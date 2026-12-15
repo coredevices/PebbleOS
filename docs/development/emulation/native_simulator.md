@@ -55,11 +55,11 @@ the dependencies in the {doc}`../../getting_started/index`. Then configure,
 build and run it, here for Emery, and then for Gabbro:
 
 ```shell
-pbl configure --board native
+pbl configure --board native pebble/apps/normal
 pbl build
 pbl run
 
-pbl configure --board native -DCONFIG_PLATFORM_GABBRO=y
+pbl configure --board native -DCONFIG_PLATFORM_GABBRO=y pebble/apps/normal
 ```
 
 {doc}`../../pbl/run` starts `build/pebbleos`, which can also be run by
@@ -157,7 +157,7 @@ per SDK function, generated from the SDK's `pebble.h` by
 app's RAM are mapped to the host, firmware objects outside it are handed to
 the app as handles, structures whose layout differs are converted field by
 field, and function pointers become host trampolines that call back into
-the app. Variadic functions are converted by hand in `pebble/src/samsa`. The
+the app. Variadic functions are converted by hand in `pebble/apps/normal/samsa`. The
 firmware asks the process runtime (`pebble/process_management/process_runtime.h`)
 for a process's addresses, its SDK table and how to run it, and Samsa
 provides one in which processes not built into the firmware are
@@ -185,7 +185,7 @@ gdb build/pebbleos
 The compiler's sanitizers can be built in with Kconfig options:
 
 ```shell
-pbl configure --board=native -DCONFIG_ASAN=y -DCONFIG_UBSAN=y
+pbl configure --board=native -DCONFIG_ASAN=y -DCONFIG_UBSAN=y pebble/apps/normal
 ```
 
 - `CONFIG_ASAN`: AddressSanitizer, out-of-bounds and use-after-free accesses.
@@ -202,7 +202,7 @@ The `wasm` variant of the native board builds the same virtual watch as
 WebAssembly, with [Emscripten](https://emscripten.org):
 
 ```shell
-pbl configure --board=native/wasm
+pbl configure --board=native/wasm pebble/apps/normal
 pbl build
 pbl run
 ```
@@ -271,8 +271,8 @@ every 20 ms.
 The page a WebAssembly build is served in belongs to the application, which
 gives it with `pbl_emscripten_page(SHELL <file> FILES <files>...)`: an
 Emscripten shell file and what it loads next to it. The firmware's is
-`pebble/emscripten/shell.html`, drawing the watch of its platform from
-`pebble/emscripten/frames/<platform>`. Without one, a build gets Emscripten's
+`pebble/apps/normal/emscripten/shell.html`, drawing the watch of its platform from
+`pebble/apps/normal/emscripten/frames/<platform>`. Without one, a build gets Emscripten's
 default page: the display and the log. `pbl_emscripten_preload(<file> <path>)`
 puts a file at a path of the page's file system: the firmware preloads its
 system resource pack where the flash driver looks for it.
