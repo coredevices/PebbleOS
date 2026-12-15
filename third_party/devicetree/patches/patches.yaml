@@ -107,3 +107,6 @@
   type: temporary
   status: submitted
   link: https://lore.kernel.org/r/20261215123006.81937-1-gerard@teslabs.com
+0029-dt-bindings-input-pwm-vibrator-Add-bidirectional.patch:
+  type: temporary
+  status: not-submitted
