@@ -1,0 +1,50 @@
+# SPDX-License-Identifier: (GPL-2.0-only OR BSD-2-Clause)
+%YAML 1.2
+---
+$id: http://devicetree.org/schemas/mtd/spansion,s29vs128r.yaml#
+$schema: http://devicetree.org/meta-schemas/core.yaml#
+
+title: Spansion S29VS parallel NOR flash
+
+maintainers:
+  - Gerard Marull-Paretas <gerard@teslabs.com>
+
+description:
+  1.8 V NOR flash on a 16-bit multiplexed address and data bus, with 128 KiB
+  sectors and four 32 KiB boot sectors at the bottom, behind a memory
+  controller that maps it. Its geometry is read from its CFI query
+  structure.
+
+allOf:
+  - $ref: /schemas/mtd/mtd.yaml#
+  - $ref: /schemas/memory-controllers/mc-peripheral-props.yaml#
+
+properties:
+  compatible:
+    const: spansion,s29vs128r
+
+  reg:
+    maxItems: 1
+    description: Memory window, the size of the flash
+
+  reset-gpios:
+    maxItems: 1
+
+  bank-width:
+    const: 2
+
+required:
+  - compatible
+  - reg
+  - reset-gpios
+
+unevaluatedProperties: false
+
+examples:
+  - |
+    flash@60000000 {
+        compatible = "spansion,s29vs128r";
+        reg = <0x60000000 0x1000000>;
+        reset-gpios = <&gpiod 2 1>;
+        bank-width = <2>;
+    };

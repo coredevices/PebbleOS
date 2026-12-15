@@ -27,3 +27,4 @@ flash structure, its operations and the calls only drivers make, as
 | SPI NOR | `jedec,spi-nor` | `CONFIG_FLASH_SPI_NOR` |
 | QEMU External Flash | `qemu,pebble-extflash` | `CONFIG_FLASH_QEMU` |
 | POSIX External Flash | — | `CONFIG_FLASH_POSIX` |
+| Spansion S29VS | `spansion,s29vs128r` | `CONFIG_FLASH_S29VS` |
