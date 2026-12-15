@@ -26,6 +26,15 @@ const char *system_theme_get_font_key(TextStyleFont font);
 //! @return The font key of the given content size and font class.
 const char *system_theme_get_font_key_for_size(PreferredContentSize size, TextStyleFont font);
 
+//! Looks up the font key of a content size and font class.
+//! @param[out] key The font key.
+//! @return 0, or -EINVAL if @p content_size or @p font is out of bounds.
+int system_theme_lookup_font_key(PreferredContentSize content_size, TextStyleFont font,
+                                 const char **key);
+
+//! @return true if the current process renders the system UI: a system app or a kernel task.
+bool system_theme_process_is_system(void);
+
 //! @param content_size The user's desired content size.
 void system_theme_set_content_size(PreferredContentSize content_size);
 
@@ -39,6 +48,9 @@ PreferredContentSize system_theme_convert_host_content_size_to_runtime_platform(
 //! Sets the effective dark mode returned by \ref system_theme_is_dark_mode. Only for the dark
 //! mode updater, which also announces the change.
 void system_theme_set_dark_mode(bool dark_mode);
+
+//! @return The effective dark mode, whatever the current process.
+bool system_theme_get_dark_mode(void);
 
 //! Published when the effective dark mode flips, whether the cause is the mode pref or the
 //! schedule. Subscribers read the new state with sys_dark_mode_is_active().
