@@ -88,6 +88,7 @@ static struct {
   AppTimer *change_timer;
 
   bool chat_open;
+  bool chats_stale;  // chat_db changed while a chat was open: the list wasn't redelivered
   bool reset_asked;  // reset_db sent this launch
   uint8_t open_chat[CHAT_DB_CHAT_KEY_LEN];
   uint32_t newest_shown;
@@ -450,6 +451,9 @@ static void prv_deliver_settings(void) {
 // Answers get_favorites: every favourite, then favorites_done.
 static void prv_deliver_favorites(void) {
   RowRef *rows = prv_rows_alloc(MAX_CHATS);
+  if (!rows) {
+    return;  // low heap: keep what the UI shows, an empty list would wipe it
+  }
   const int count = prv_rows(CHAT_DB_KIND_FAVORITE, nullptr, rows, MAX_CHATS);
   // In the phone's order (storage order changes as rows are rewritten)
   for (int i = 0; i < count; i++) {
@@ -483,6 +487,9 @@ static void prv_deliver_favorites(void) {
     app_free(val);
   }
   app_free(rows);
+  if (count > 0 && delivered == 0) {
+    return;  // low heap: none could be read
+  }
   prv_deliver_done("favorites_done", delivered, 0);
 }
 
@@ -596,6 +603,10 @@ static bool prv_open_hinted_chat(bool or_list) {
 
 static void prv_deliver_chats(void) {
   RowRef *rows = prv_rows_alloc(MAX_CHATS);
+  if (!rows) {
+    s_ds.chats_stale = true;  // low heap: keep what the UI shows and try again later
+    return;
+  }
   const int count = prv_rows(CHAT_DB_KIND_CHAT, nullptr, rows, MAX_CHATS);
   uint32_t oldest_sync = UINT32_MAX;
   int delivered = 0;
@@ -637,6 +648,11 @@ static void prv_deliver_chats(void) {
     delivered++;
   }
   app_free(rows);
+  if (count > 0 && delivered == 0) {
+    s_ds.chats_stale = true;  // low heap: none could be read
+    return;
+  }
+  s_ds.chats_stale = false;
   prv_deliver_favorites();  // with the list, from storage: their bubbles show on the first paint
   prv_deliver_done("chats_done", delivered, 0);
 
@@ -906,6 +922,9 @@ static void prv_request_avatars(void) {
     return;
   }
   RowRef *rows = prv_rows_alloc(MAX_CHATS);
+  if (!rows) {
+    return;  // low heap: keep the queue
+  }
   const int count = prv_rows(CHAT_DB_KIND_CHAT, nullptr, rows, MAX_CHATS);
   s_ds.avatar_queue_len = 0;
   s_ds.avatar_queue_next = 0;
@@ -987,6 +1006,11 @@ static void prv_handle_command(const uint8_t *dict, size_t len) {
     prv_deliver_favorites();
   } else if (strcmp(cmd, "leave_chat") == 0) {
     s_ds.chat_open = false;
+    // A pending change timer delivers it once the phone's writes settle
+    if (s_ds.chats_stale && !s_ds.change_timer) {
+      prv_deliver_chats();
+      prv_request_avatars();
+    }
   } else if (strcmp(cmd, "get_image") == 0 || strcmp(cmd, "cancel_image") == 0) {
     // The phone fetches and shrinks the photo; a lost request is retried by the UI
     prv_forward(dict, len);
@@ -994,7 +1018,18 @@ static void prv_handle_command(const uint8_t *dict, size_t len) {
              strcmp(cmd, "mark_read") == 0 || strcmp(cmd, "app_open") == 0 ||
              strcmp(cmd, "search_chats") == 0 || strcmp(cmd, "view_archive") == 0) {
     // The phone does it, then syncs the chats. app_open is a heartbeat: nothing to say if it's lost
-    if (!prv_forward(dict, len) && strcmp(cmd, "app_open") != 0) {
+    const bool sent = prv_forward(dict, len);
+    if (sent && s_ds.chat_open &&
+        (strcmp(cmd, "archive_chat") == 0 || strcmp(cmd, "mark_unread") == 0)) {
+      // The UI shows it done: older chat_db changes would undo it; the phone's sync brings it
+      s_ds.chats_stale = false;
+      if (s_ds.change_timer && !s_ds.has_hint) {  // a hint still needs the timer to open its chat
+        app_timer_cancel(s_ds.change_timer);
+        s_ds.change_timer = nullptr;
+        prv_deliver_features();  // the one part of the change that isn't the list
+      }
+    }
+    if (!sent && strcmp(cmd, "app_open") != 0) {
       // A passing note: "error" in the list means the account failed to sign in
       prv_deliver_simple("status", MESSAGE_KEY_Status, "Phone not connected");
     }
@@ -1121,6 +1156,7 @@ static void prv_apply_changes(void *data) {
   }
   prv_check_tail(rows, count, true);
   app_free(rows);
+  s_ds.chats_stale = true;
 }
 
 static void prv_blob_db_event(PebbleEvent *e, void *context) {
