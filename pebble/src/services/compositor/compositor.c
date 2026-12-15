@@ -1107,9 +1107,13 @@ static void prv_app_render_ready(void *data) {
   pbl_wire_publish(&app_render_ready_chan, nullptr);
 }
 
+void compositor_queue_app_render_ready(void) {
+  main_queue_call_from_process(prv_app_render_ready, nullptr);
+}
+
 PBL_SYSCALL(void, sys_compositor_app_render_ready) {
   if (pebble_task_get_current() != PebbleTask_App) {
     pbl_syscall_fail();
   }
-  main_queue_call_from_process(prv_app_render_ready, nullptr);
+  compositor_queue_app_render_ready();
 }

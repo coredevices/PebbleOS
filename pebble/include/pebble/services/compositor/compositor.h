@@ -182,6 +182,14 @@ void compositor_modal_render_ready(void);
 void compositor_app_render_ready(void);
 
 /**
+ * @brief Report a new app frame from a syscall of the app.
+ *
+ * Calls compositor_app_render_ready() on Main once the app's earlier calls ran, then publishes
+ * app_render_ready_chan.
+ */
+void compositor_queue_app_render_ready(void);
+
+/**
  * @brief Get the system framebuffer.
  *
  * @return System framebuffer.
