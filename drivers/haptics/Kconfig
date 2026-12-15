@@ -67,6 +67,7 @@ endmenu
 rsource "Kconfig.aw86225"
 rsource "Kconfig.aw8623x"
 rsource "Kconfig.drv2604"
+rsource "Kconfig.pwm"
 rsource "Kconfig.sim"
 
 module = DRIVER_HAPTICS

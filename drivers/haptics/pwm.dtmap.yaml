@@ -1,0 +1,13 @@
+# SPDX-FileCopyrightText: 2026 Core Devices LLC
+# SPDX-License-Identifier: Apache-2.0
+
+compatible: pwm-vibrator
+config: HAPTICS_PWM
+class: haptics
+define: PBL_HAPTICS_PWM_DEFINE
+args:
+  - name: true
+  - gpio: enable
+    optional: true
+  - flag: bidirectional
+  - pwm: enable
