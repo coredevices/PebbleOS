@@ -5,6 +5,7 @@ menu "Temperature sensors"
 
 rsource "Kconfig.nrf5"
 rsource "Kconfig.sf32lb"
+rsource "Kconfig.stm32f4_adc"
 rsource "Kconfig.stm32h7_adc"
 rsource "Kconfig.sim"
 

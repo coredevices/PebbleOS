@@ -17,5 +17,6 @@ A temperature sensor reads a temperature, such as that of the die.
 | --- | --- | --- |
 | Nordic nRF5 | `nordic,nrf52832-temp` | `CONFIG_SENSOR_TEMP_NRF5` |
 | SiFli SF32LB | `sifli,sf32lb52-tsen` | `CONFIG_SENSOR_TEMP_SF32LB` |
+| STM32F4 ADC | `st,stm32f4-adc-core` | `CONFIG_SENSOR_TEMP_STM32F4_ADC` |
 | STM32H7 ADC | `st,stm32h7-adc` | `CONFIG_SENSOR_TEMP_STM32H7_ADC` |
 | Simulator | — | `CONFIG_SENSOR_TEMP_SIM` |
