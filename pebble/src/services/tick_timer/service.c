@@ -75,7 +75,7 @@ static void prv_update_timer_locked(void) {
   s_active_timer = timer;
 }
 
-static void prv_set_second_ticks(PebbleTask task, bool second_ticks) {
+void tick_timer_set_second_ticks(PebbleTask task, bool second_ticks) {
   const PebbleTaskBitset task_bit = (PebbleTaskBitset)(1u << task);
 
   pbl_mutex_lock(&s_mutex, PBL_FOREVER);
@@ -104,13 +104,13 @@ void tick_timer_remove_subscriber(PebbleTask task) {
 }
 
 void tick_timer_process_cleanup(PebbleTask task) {
-  prv_set_second_ticks(task, false);
+  tick_timer_set_second_ticks(task, false);
 }
 
 PBL_SYSCALL(void, sys_tick_timer_subscribe, (VAL, TimeUnits, units)) {
-  prv_set_second_ticks(pebble_task_get_current(), (units & SECOND_UNIT) != 0);
+  tick_timer_set_second_ticks(pebble_task_get_current(), (units & SECOND_UNIT) != 0);
 }
 
 PBL_SYSCALL(void, sys_tick_timer_unsubscribe) {
-  prv_set_second_ticks(pebble_task_get_current(), false);
+  tick_timer_set_second_ticks(pebble_task_get_current(), false);
 }
