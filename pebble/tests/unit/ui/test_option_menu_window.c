@@ -177,6 +177,26 @@ PBL_TEST(option_menu_window, short_title_special_height) {
   FAKE_GRAPHICS_CONTEXT_CHECK_DEST_BITMAP_FILE();
 }
 
+//! More rows than fit, a middle one selected: on round, rows reach the bottom edge of the
+//! display and pass under the status bar at the top
+PBL_TEST(option_menu_window, many_rows) {
+  prv_create_menu_and_render(&(MenuConfig){
+    .title = "Many Rows",
+    .num_items = 5,
+    .items = (MenuItemConfig[]){
+      {.title = "Smaller"},
+      {.title = "Default"},
+      {.title = "Larger"},
+      {.title = "Largest"},
+      {.title = "Huge"},
+    },
+  });
+  menu_layer_set_selected_index(&s_data.option_menu.menu_layer, MenuIndex(0, 1), MenuRowAlignCenter,
+                                false /* animated */);
+  window_render(&s_data.option_menu.window, fake_graphics_context_get_context());
+  FAKE_GRAPHICS_CONTEXT_CHECK_DEST_BITMAP_FILE();
+}
+
 //! Renders once per content size and checks the screens side by side, from Small
 static void prv_render_for_each_size(void (*render)(void), const char *pbi_file) {
   ScreenGrid grid;

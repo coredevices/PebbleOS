@@ -269,9 +269,9 @@ static void prv_information_window_load(Window *window) {
   // Create the menu
   MenuLayer *menu_layer = &data->menu_layer;
   GRect bounds = data->window.layer.bounds;
+  // Round: full height so rows reach the bottom edge, under the status bar at the top
   const GEdgeInsets menu_layer_insets = (GEdgeInsets){
-    .top = STATUS_BAR_LAYER_HEIGHT,
-    .bottom = PBL_IF_RECT_ELSE(0, STATUS_BAR_LAYER_HEIGHT)
+    .top = PBL_IF_RECT_ELSE(STATUS_BAR_LAYER_HEIGHT, 0),
   };
   bounds = grect_inset(bounds, menu_layer_insets);
   menu_layer_init(menu_layer, &bounds);
@@ -288,7 +288,8 @@ static void prv_information_window_load(Window *window) {
   menu_layer_set_scroll_vibe_on_blocked(
       menu_layer, shell_prefs_get_menu_scroll_vibe_behavior() == MenuScrollVibeOnLocked);
 
-  layer_add_child(&data->window.layer, menu_layer_get_layer(menu_layer));
+  layer_insert_below_sibling(menu_layer_get_layer(menu_layer),
+                             status_bar_layer_get_layer(&data->status_layer));
 }
 
 static void prv_information_window_unload(Window *window) {
@@ -685,9 +686,9 @@ static void prv_debugging_window_load(Window *window) {
   // Create the menu
   MenuLayer *menu_layer = &data->menu_layer;
   GRect bounds = data->window.layer.bounds;
+  // Round: full height so rows reach the bottom edge, under the status bar at the top
   const GEdgeInsets menu_layer_insets = (GEdgeInsets){
-    .top = STATUS_BAR_LAYER_HEIGHT,
-    .bottom = PBL_IF_RECT_ELSE(0, STATUS_BAR_LAYER_HEIGHT)
+    .top = PBL_IF_RECT_ELSE(STATUS_BAR_LAYER_HEIGHT, 0),
   };
   bounds = grect_inset(bounds, menu_layer_insets);
   menu_layer_init(menu_layer, &bounds);
@@ -705,7 +706,8 @@ static void prv_debugging_window_load(Window *window) {
   menu_layer_set_scroll_vibe_on_blocked(
       menu_layer, shell_prefs_get_menu_scroll_vibe_behavior() == MenuScrollVibeOnLocked);
 
-  layer_add_child(&data->window.layer, menu_layer_get_layer(menu_layer));
+  layer_insert_below_sibling(menu_layer_get_layer(menu_layer),
+                             status_bar_layer_get_layer(&data->status_layer));
 }
 
 static void prv_debugging_window_unload(Window *window) {
@@ -1194,9 +1196,9 @@ static void prv_certification_window_load(Window *window) {
   // Create the menu
   MenuLayer *menu_layer = &data->menu_layer;
   GRect bounds = data->window.layer.bounds;
+  // Round: full height so rows reach the bottom edge, under the status bar at the top
   const GEdgeInsets menu_layer_insets = (GEdgeInsets){
-    .top = STATUS_BAR_LAYER_HEIGHT,
-    .bottom = PBL_IF_RECT_ELSE(0, STATUS_BAR_LAYER_HEIGHT)
+    .top = PBL_IF_RECT_ELSE(STATUS_BAR_LAYER_HEIGHT, 0),
   };
   bounds = grect_inset(bounds, menu_layer_insets);
   menu_layer_init(menu_layer, &bounds);
@@ -1214,7 +1216,8 @@ static void prv_certification_window_load(Window *window) {
   menu_layer_set_scroll_vibe_on_blocked(
       menu_layer, shell_prefs_get_menu_scroll_vibe_behavior() == MenuScrollVibeOnLocked);
 
-  layer_add_child(&data->window.layer, menu_layer_get_layer(menu_layer));
+  layer_insert_below_sibling(menu_layer_get_layer(menu_layer),
+                             status_bar_layer_get_layer(&data->status_layer));
 }
 
 static void prv_certification_window_unload(Window *window) {
