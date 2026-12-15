@@ -25,6 +25,25 @@ properties:
   interrupts:
     maxItems: 1
 
+  monitored-battery:
+    $ref: /schemas/types.yaml#/definitions/phandle
+    description: The battery being charged, a simple-battery node.
+
+  maxim,fast-charge-current-microamp:
+    description:
+      The fast-charge current the board sets with the resistor on SET
+      (2000 V / RSET), which the pre-charge and charge done currents are
+      programmed as fractions of.
+    minimum: 5000
+    maximum: 500000
+
+  io-channels:
+    maxItems: 1
+    description: The ADC input the MON pin is wired to.
+
+  io-channel-names:
+    const: mon
+
   regulators:
     type: object
     additionalProperties: false
@@ -41,6 +60,9 @@ required:
   - compatible
   - reg
 
+dependentRequired:
+  monitored-battery: [ "maxim,fast-charge-current-microamp" ]
+
 additionalProperties: false
 
 examples:
@@ -56,6 +78,10 @@ examples:
             reg = <0x28>;
             interrupt-parent = <&gpiog>;
             interrupts = <7 IRQ_TYPE_EDGE_FALLING>;
+            monitored-battery = <&battery>;
+            maxim,fast-charge-current-microamp = <150000>;
+            io-channels = <&adc2 1>;
+            io-channel-names = "mon";
 
             regulators {
                 ldo2 {

@@ -22,6 +22,7 @@ config CHARGER_HIGH_LOAD
       The charger driver limits the discharge current, and lifts the
       limit on pbl_charger_high_load_request().
 
+rsource "Kconfig.max14690"
 rsource "Kconfig.npm1300"
 rsource "Kconfig.sf32lb57"
 rsource "Kconfig.sim"
