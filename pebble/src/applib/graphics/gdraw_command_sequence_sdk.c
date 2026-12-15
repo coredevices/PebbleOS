@@ -5,7 +5,7 @@
 
 #include <pbl/logging/logging.h>
 
-#include <applib/applib_malloc.auto.h>
+#include <pebble/applib/applib_malloc.h>
 #include <pebble/applib/applib_resource_private.h>
 #include <pebble/applib/graphics/gdraw_command.h>
 #include <pebble/applib/graphics/gdraw_command_sequence.h>

@@ -1,7 +1,7 @@
 /* SPDX-FileCopyrightText: 2024 Google LLC */
 /* SPDX-License-Identifier: Apache-2.0 */
 
-#include <applib/applib_malloc.auto.h>
+#include <pebble/applib/applib_malloc.h>
 #include <pebble/ui/kino/reel_custom.h>
 
 const uint32_t CUSTOM_REEL_CANARY = 0xbaebaef8;

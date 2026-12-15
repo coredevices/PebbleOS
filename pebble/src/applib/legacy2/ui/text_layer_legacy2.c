@@ -7,7 +7,7 @@
 #include <pbl/kernel/assert.h>
 #include <pbl/logging/logging.h>
 
-#include <applib/applib_malloc.auto.h>
+#include <pebble/applib/applib_malloc.h>
 #include <pebble/applib/graphics/fonts.h>
 #include <pebble/applib/graphics/graphics.h>
 #include <pebble/applib/graphics/gtypes.h>

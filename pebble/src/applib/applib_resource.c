@@ -1,7 +1,7 @@
 /* SPDX-FileCopyrightText: 2024 Google LLC */
 /* SPDX-License-Identifier: Apache-2.0 */
 
-#include <applib/applib_malloc.auto.h>
+#include <pebble/applib/applib_malloc.h>
 #include <pebble/applib/applib_resource_private.h>
 #include <pebble/process_state/app_state/app_state.h>
 #include <pebble/resource/resource_storage_builtin.h>

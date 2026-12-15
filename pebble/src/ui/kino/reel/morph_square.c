@@ -1,7 +1,7 @@
 /* SPDX-FileCopyrightText: 2024 Google LLC */
 /* SPDX-License-Identifier: Apache-2.0 */
 
-#include <applib/applib_malloc.auto.h>
+#include <pebble/applib/applib_malloc.h>
 #include <pebble/graphics/animation/gdraw_command_transforms.h>
 #include <pebble/graphics/animation/timing.h>
 #include <pebble/ui/kino/reel.h>

@@ -3,7 +3,7 @@
 
 #include <pbl/util/trig.h>
 
-#include <applib/applib_malloc.auto.h>
+#include <pebble/applib/applib_malloc.h>
 #include <pebble/graphics/draw/gdraw_command_private.h>
 #include <pebble/syscalls.h>
 #include <pebble/ui/kino/reel/scale_segmented.h>

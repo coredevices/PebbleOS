@@ -4,10 +4,22 @@
 #include <pbl/kernel/compiler.h>
 #include <pbl/kernel/heap.h>
 
-#include <applib/applib_malloc.auto.h>
+#include <pebble/applib/applib_malloc.h>
 #include <pebble/applib/applib_resource_private.h>
+#include <pebble/graphics/animation/gbitmap_sequence.h>
+#include <pebble/graphics/animation/private.h>
+#include <pebble/graphics/animation/property_animation_private.h>
 #include <pebble/graphics/draw/alloc.h>
+#include <pebble/graphics/text/text.h>
 #include <pebble/process_state/app_state/app_state.h>
+
+// Allocated at their own size, within the budget of the SDK apps
+APPLIB_TYPE_SIZE(AnimationPrivate, 60, 76);
+APPLIB_TYPE_SIZE(AnimationAuxState, 0, 32);
+APPLIB_TYPE_SIZE(PropertyAnimationPrivate, 0, 144);
+APPLIB_TYPE_SIZE(GBitmapSequence, 0, 88);
+APPLIB_TYPE_SIZE(TextLayout, 24, 0);
+APPLIB_TYPE_SIZE(TextLayoutExtended, 0, 40);
 
 void *graphics_malloc(size_t size) {
   return applib_malloc(size);

@@ -4,13 +4,15 @@
 #include <pbl/kernel/assert.h>
 #include <pbl/logging/logging.h>
 
-#include <applib/applib_malloc.auto.h>
+#include <pebble/applib/applib_malloc.h>
 #include <pebble/applib/voice/dictation_session.h>
 #include <pebble/applib/voice/dictation_session_private.h>
 #include <pebble/applib/voice/voice_window.h>
 #include <pebble/applib/voice/voice_window_private.h>
 #include <pebble/process_management/process_manager.h>
 #include <pebble/syscalls.h>
+
+APPLIB_TYPE_SIZE(DictationSession, 0, 1284);
 
 #ifdef CONFIG_MIC
 

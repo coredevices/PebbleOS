@@ -1,9 +1,11 @@
 /* SPDX-FileCopyrightText: 2024 Google LLC */
 /* SPDX-License-Identifier: Apache-2.0 */
 
-#include <applib/applib_malloc.auto.h>
+#include <pebble/applib/applib_malloc.h>
 #include <pebble/applib/graphics/graphics.h>
 #include <pebble/ui/kino/layer.h>
+
+APPLIB_TYPE_SIZE(KinoLayer, 0, 164);
 
 static void prv_invert_pdc_colors(GDrawCommandProcessor *processor, GDrawCommand *processed_command,
                                   size_t processed_command_max_size, const GDrawCommandList *list,

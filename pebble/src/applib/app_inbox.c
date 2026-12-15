@@ -3,8 +3,8 @@
 
 #include <pbl/logging/logging.h>
 
-#include <applib/applib_malloc.auto.h>
 #include <pebble/applib/app_inbox.h>
+#include <pebble/applib/applib_malloc.h>
 #include <pebble/services/app_inbox_service.h>
 #include <pebble/syscalls.h>
 

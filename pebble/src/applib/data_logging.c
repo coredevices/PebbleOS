@@ -1,8 +1,8 @@
 /* SPDX-FileCopyrightText: 2024 Google LLC */
 /* SPDX-License-Identifier: Apache-2.0 */
 
-#include <applib/applib_malloc.auto.h>
 #include <pebble/applib/app_logging.h>
+#include <pebble/applib/applib_malloc.h>
 #include <pebble/applib/data_logging.h>
 #include <pebble/services/data_logging/dls_private.h>
 #include <pebble/syscalls.h>

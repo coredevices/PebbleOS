@@ -7,9 +7,9 @@
 #include <pbl/logging/logging.h>
 #include <pbl/wire/wire.h>
 
-#include <applib/applib_malloc.auto.h>
 #include <pebble/applib/accel_service.h>
 #include <pebble/applib/accel_service_private.h>
+#include <pebble/applib/applib_malloc.h>
 #include <pebble/core/pebble_tasks.h>
 #include <pebble/process_state/app_state/app_state.h>
 #include <pebble/process_state/worker_state/worker_state.h>

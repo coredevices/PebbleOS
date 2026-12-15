@@ -4,8 +4,8 @@
 #include <pbl/util/math.h>
 #include <pbl/util/units.h>
 
-#include <applib/applib_malloc.auto.h>
 #include <pebble/applib/app_timer.h>
+#include <pebble/applib/applib_malloc.h>
 #include <pebble/applib/graphics/fonts.h>
 #include <pebble/graphics/display.h>
 #include <pebble/graphics/fonts/fonts.h>

@@ -9,7 +9,7 @@
 #include <pbl/util/math.h>
 #include <pbl/util/size.h>
 
-#include <applib/applib_malloc.auto.h>
+#include <pebble/applib/applib_malloc.h>
 #include <pebble/graphics/draw/gdraw_command_list.h>
 #include <pebble/graphics/draw/gpath.h>
 #include <pebble/services/battery/battery_curve.h>

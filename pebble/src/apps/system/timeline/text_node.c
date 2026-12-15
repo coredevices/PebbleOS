@@ -5,7 +5,7 @@
 #include <pbl/kernel/compiler.h>
 #include <pbl/util/math.h>
 
-#include <applib/applib_malloc.auto.h>
+#include <pebble/applib/applib_malloc.h>
 #include <pebble/applib/graphics/graphics.h>
 #include <pebble/apps/system/timeline/text_node.h>
 

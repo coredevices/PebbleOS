@@ -6,7 +6,7 @@
 #include <pbl/util/size.h>
 #include <pbl/util/string.h>
 
-#include <applib/applib_malloc.auto.h>
+#include <pebble/applib/applib_malloc.h>
 #include <pebble/applib/graphics/fonts.h>
 #include <pebble/services/timeline/layout_node.h>
 #include <pebble/services/timeline/timeline_layout.h>

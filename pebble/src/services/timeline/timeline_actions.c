@@ -14,7 +14,7 @@
 #include <pbl/util/testing.h>
 #include <pbl/util/units.h>
 
-#include <applib/applib_malloc.auto.h>
+#include <pebble/applib/applib_malloc.h>
 #include <pebble/applib/voice/voice_window.h>
 #include <pebble/applib/voice/voice_window_private.h>
 #include <pebble/core/event_loop.h>

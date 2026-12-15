@@ -16,8 +16,8 @@
 #include <pbl/util/units.h>
 #include <pbl/wire/wire.h>
 
-#include <applib/applib_malloc.auto.h>
 #include <pebble/applib/app.h>
+#include <pebble/applib/applib_malloc.h>
 #include <pebble/applib/health_service.h>
 #include <pebble/applib/health_service_private.h>
 #include <pebble/applib/pbl_std/pbl_std.h>
@@ -29,6 +29,8 @@
 #include <pebble/services/hrm/hrm_manager.h>
 #include <pebble/services/time.h>
 #include <pebble/syscalls.h>
+
+APPLIB_TYPE_SIZE(HealthServiceCache, 0, 2048);
 
 // Fetching minute history can take a while, so we limit the amount of data we will ever access
 // in one call to this

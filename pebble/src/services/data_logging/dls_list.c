@@ -11,7 +11,7 @@
 #include <pbl/logging/logging.h>
 #include <pbl/util/uuid.h>
 
-#include <applib/applib_malloc.auto.h>
+#include <pebble/applib/applib_malloc.h>
 #include <pebble/process_management/process_manager.h>
 #include <pebble/services/data_logging/dls_list.h>
 

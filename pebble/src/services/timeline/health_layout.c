@@ -1,7 +1,7 @@
 /* SPDX-FileCopyrightText: 2024 Google LLC */
 /* SPDX-License-Identifier: Apache-2.0 */
 
-#include <applib/applib_malloc.auto.h>
+#include <pebble/applib/applib_malloc.h>
 #include <pebble/services/activity/activity_insights.h>
 #include <pebble/services/timeline/health_layout.h>
 #include <pebble/services/timeline/timeline_layout.h>

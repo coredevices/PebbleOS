@@ -3,11 +3,13 @@
 
 #include <string.h>
 
-#include <applib/applib_malloc.auto.h>
+#include <pebble/applib/applib_malloc.h>
 #include <pebble/graphics/display.h>
 #include <pebble/graphics/ui/window.h>
 #include <pebble/shell/system_theme.h>
 #include <pebble/ui/dialogs/dialog.h>
+
+APPLIB_TYPE_SIZE(Dialog, 0, 640);
 
 void dialog_set_fullscreen(Dialog *dialog, bool is_fullscreen) {
   window_set_fullscreen(&dialog->window, is_fullscreen);

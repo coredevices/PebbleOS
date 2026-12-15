@@ -3,8 +3,8 @@
 
 #include <pbl/kernel/assert.h>
 
-#include <applib/applib_malloc.auto.h>
 #include <pebble/applib/app_timer.h>
+#include <pebble/applib/applib_malloc.h>
 #include <pebble/applib/ui/vibes.h>
 #include <pebble/graphics/ui/window_stack.h>
 #include <pebble/process_state/app_state/app_state.h>

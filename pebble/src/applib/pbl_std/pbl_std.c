@@ -9,8 +9,8 @@
 #include <pbl/kernel/timezone.h>
 #include <pbl/logging/logging.h>
 
-#include <applib/applib_malloc.auto.h>
 #include <pebble/applib/app_logging.h>
+#include <pebble/applib/applib_malloc.h>
 #include <pebble/applib/pbl_std/pbl_std.h>
 #include <pebble/applib/pbl_std/pbl_std_private.h>
 #include <pebble/process_management/process_manager.h>

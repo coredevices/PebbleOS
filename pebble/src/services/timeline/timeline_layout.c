@@ -9,7 +9,7 @@
 #include <pbl/util/units.h>
 #include <pbl/util/utf8_string.h>
 
-#include <applib/applib_malloc.auto.h>
+#include <pebble/applib/applib_malloc.h>
 #include <pebble/applib/graphics/context.h>
 #include <pebble/applib/preferred_content_size.h>
 #include <pebble/applib/ui/status_bar_layer.h>

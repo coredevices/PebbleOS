@@ -6,7 +6,7 @@
 
 #include <pbl/kernel/assert.h>
 
-#include <applib/applib_malloc.auto.h>
+#include <pebble/applib/applib_malloc.h>
 #include <pebble/applib/graphics/gtypes.h>
 #include <pebble/graphics/display.h>
 #include <pebble/graphics/fonts/fonts.h>
@@ -21,6 +21,8 @@
 #include <pebble/ui/dialogs/private.h>
 #include <pebble/ui/system_ui.h>
 #include <resource/resource_ids.auto.h>
+
+APPLIB_TYPE_SIZE(ExpandableDialog, 0, 1296);
 
 static void prv_show_action_bar_icon(ExpandableDialog *expandable_dialog, ButtonId button_id) {
   ActionBarLayer *action_bar = &expandable_dialog->action_bar;

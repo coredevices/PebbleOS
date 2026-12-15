@@ -4,8 +4,8 @@
 #include <pbl/kernel/assert.h>
 #include <pbl/util/utf8_string.h>
 
-#include <applib/applib_malloc.auto.h>
 #include <pebble/applib/app_timer.h>
+#include <pebble/applib/applib_malloc.h>
 #include <pebble/applib/graphics/gtypes.h>
 #include <pebble/applib/voice/transcription_dialog.h>
 #include <pebble/graphics/animation/animation.h>
@@ -14,6 +14,8 @@
 #include <pebble/shell/system_theme.h>
 #include <pebble/ui/system_ui.h>
 #include <resource/resource_ids.auto.h>
+
+APPLIB_TYPE_SIZE(TranscriptionDialog, 0, 1368);
 
 #define SCROLL_ANIMATION_DURATION (300)
 #define POP_WINDOW_DELAY          (400)

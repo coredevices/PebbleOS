@@ -5,7 +5,7 @@
 
 #include <pbl/util/struct.h>
 
-#include <applib/applib_malloc.auto.h>
+#include <pebble/applib/applib_malloc.h>
 #include <pebble/applib/graphics/gdraw_command_sequence.h>
 #include <pebble/graphics/animation/gdraw_command_sequence.h>
 #include <pebble/graphics/draw/gdraw_command_frame.h>

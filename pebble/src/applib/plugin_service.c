@@ -4,13 +4,15 @@
 #include <pbl/kernel/assert.h>
 #include <pbl/logging/logging.h>
 
-#include <applib/applib_malloc.auto.h>
+#include <pebble/applib/applib_malloc.h>
 #include <pebble/applib/plugin_service.h>
 #include <pebble/applib/plugin_service_private.h>
 #include <pebble/process_state/app_state/app_state.h>
 #include <pebble/process_state/worker_state/worker_state.h>
 #include <pebble/services/plugin_service.h>
 #include <pebble/syscalls.h>
+
+APPLIB_TYPE_SIZE(PluginServiceEntry, 16, 24);
 
 // ---------------------------------------------------------------------------------------------------------------
 // Get our state variables

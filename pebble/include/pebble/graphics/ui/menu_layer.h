@@ -535,7 +535,7 @@ typedef struct MenuLayer {
 
   //! Add some padding to keep track of the \ref MenuLayer size budget.
   //! As long as the size stays within this budget, apps of the original behaviour can use it.
-  //! The actual size check is generated from applib_malloc.json, not asserted here.
+  //! The actual size check is its APPLIB_TYPE_SIZE() declaration, not asserted here.
   uint8_t padding[2];
 } MenuLayer;
 

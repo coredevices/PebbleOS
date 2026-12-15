@@ -3,7 +3,7 @@
 
 #include <pbl/kernel/assert.h>
 
-#include <applib/applib_malloc.auto.h>
+#include <pebble/applib/applib_malloc.h>
 #include <pebble/applib/graphics/graphics.h>
 #include <pebble/applib/legacy2/ui/action_bar_layer_legacy2.h>
 #include <pebble/graphics/ui/window_private.h>
