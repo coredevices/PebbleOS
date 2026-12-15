@@ -52,13 +52,47 @@ static uint32_t prv_cycles(uint16_t ns, uint32_t hz) {
   return (uint32_t)PBL_DIV_ROUND_UP((uint64_t)ns * hz, 1000000000ULL);
 }
 
-static int prv_cs_init(const struct pbl_memc_stm32_fmc *fmc, const struct pbl_memc_stm32_fmc_cs *cs,
-                       uint32_t hz) {
+static bool prv_is_sync(const struct pbl_memc_stm32_fmc_cs *cs) {
+  return cs->type == PBL_MEMC_STM32_FMC_CS_NOR_SYNC ||
+         cs->type == PBL_MEMC_STM32_FMC_CS_NOR_SYNC_READ;
+}
+
+static uint32_t prv_clkdiv(const struct pbl_memc_stm32_fmc_cs *cs, uint32_t hz) {
+  if (cs->clk_period_ns == 0U) {
+    return 15U;
+  }
+
+  return PBL_CLAMP(prv_cycles(cs->clk_period_ns, hz), 2U, 16U) - 1U;
+}
+
+// In clock cycles, at least the 2 of the shortest latency
+static uint32_t prv_latency(const struct pbl_memc_stm32_fmc_cs *cs, uint32_t hz) {
+  uint32_t cycles = PBL_DIV_ROUND_UP(prv_cycles(cs->data_latency_ns, hz), prv_clkdiv(cs, hz) + 1U);
+
+  return PBL_CLAMP(cycles, 2U, 17U);
+}
+
+static const struct pbl_memc_stm32_fmc_cs *prv_cs(const struct pbl_memc_stm32_fmc *fmc,
+                                                  uintptr_t addr) {
+  for (uint8_t i = 0U; i < fmc->num_cs; i++) {
+    if (fmc->cs[i].addr == addr) {
+      return &fmc->cs[i];
+    }
+  }
+
+  return nullptr;
+}
+
+static int prv_cs_set(const struct pbl_memc_stm32_fmc *fmc, const struct pbl_memc_stm32_fmc_cs *cs,
+                      bool burst) {
+  const uint32_t hz = fmc->state->hz;
   uint32_t n = (cs->addr - BANK1_BASE) / CS_SIZE;
   uint32_t addset = prv_cycles(cs->addr_setup_ns, hz);
   uint32_t addhld = PBL_MAX(prv_cycles(cs->addr_hold_ns, hz), 1U);
   uint32_t datast = PBL_MAX(prv_cycles(cs->data_setup_ns, hz), 1U);
   uint32_t busturn = prv_cycles(cs->bus_turnaround_ns, hz);
+  uint32_t clkdiv = FMC_BTR_CLKDIV_MASK;
+  uint32_t datlat = FMC_BTR_DATLAT_MASK;
   uint32_t mtyp;
   uint32_t bcr;
 
@@ -74,6 +108,8 @@ static int prv_cs_init(const struct pbl_memc_stm32_fmc *fmc, const struct pbl_me
       mtyp = FMC_BCR_MTYP_PSRAM;
       break;
     case PBL_MEMC_STM32_FMC_CS_NOR:
+    case PBL_MEMC_STM32_FMC_CS_NOR_SYNC:
+    case PBL_MEMC_STM32_FMC_CS_NOR_SYNC_READ:
       mtyp = FMC_BCR_MTYP_NOR;
       break;
     default:
@@ -93,21 +129,75 @@ static int prv_cs_init(const struct pbl_memc_stm32_fmc *fmc, const struct pbl_me
     bcr |= FMC_BCR_FACCEN;
   }
 
+  if (burst) {
+    bcr |= FMC_BCR_BURSTEN;
+    if (cs->type == PBL_MEMC_STM32_FMC_CS_NOR_SYNC) {
+      bcr |= FMC_BCR_CBURSTRW;
+    }
+    if (cs->wait) {
+      bcr |= FMC_BCR_WAITEN;
+    }
+    if (cs->wait_high) {
+      bcr |= FMC_BCR_WAITPOL;
+    }
+    if (cs->wait_during) {
+      bcr |= FMC_BCR_WAITCFG;
+    }
+
+    clkdiv = PBL_FIELD_PREP(FMC_BTR_CLKDIV_MASK, prv_clkdiv(cs, hz));
+    datlat = PBL_FIELD_PREP(FMC_BTR_DATLAT_MASK, prv_latency(cs, hz) - 2U);
+  }
+
   pbl_writel(0U, fmc->base + STM32_FMC_BCR_OFFSET(n));
-  pbl_writel(
-      PBL_FIELD_PREP(FMC_BTR_ADDSET_MASK, addset) | PBL_FIELD_PREP(FMC_BTR_ADDHLD_MASK, addhld) |
-          PBL_FIELD_PREP(FMC_BTR_DATAST_MASK, datast) |
-          PBL_FIELD_PREP(FMC_BTR_BUSTURN_MASK, busturn) | FMC_BTR_CLKDIV_MASK | FMC_BTR_DATLAT_MASK,
-      fmc->base + STM32_FMC_BTR_OFFSET(n));
+  pbl_writel(PBL_FIELD_PREP(FMC_BTR_ADDSET_MASK, addset) |
+                 PBL_FIELD_PREP(FMC_BTR_ADDHLD_MASK, addhld) |
+                 PBL_FIELD_PREP(FMC_BTR_DATAST_MASK, datast) |
+                 PBL_FIELD_PREP(FMC_BTR_BUSTURN_MASK, busturn) | clkdiv | datlat,
+             fmc->base + STM32_FMC_BTR_OFFSET(n));
   pbl_writel(bcr, fmc->base + STM32_FMC_BCR_OFFSET(n));
 
   return 0;
 }
 
+static const struct pbl_memc_stm32_fmc *prv_fmc(const struct pbl_memc *memc) {
+  return PBL_CONTAINER_OF(memc, const struct pbl_memc_stm32_fmc, memc);
+}
+
+static int prv_get_burst(const struct pbl_memc *memc, uintptr_t addr,
+                         struct pbl_memc_burst *burst) {
+  const struct pbl_memc_stm32_fmc *fmc = prv_fmc(memc);
+  const struct pbl_memc_stm32_fmc_cs *cs = prv_cs(fmc, addr);
+  const uint32_t hz = fmc->state->hz;
+
+  if (cs == nullptr || !prv_is_sync(cs)) {
+    return -ENOTSUP;
+  }
+
+  burst->hz = hz / (prv_clkdiv(cs, hz) + 1U);
+  burst->latency = (uint8_t)prv_latency(cs, hz);
+
+  return 0;
+}
+
+static int prv_set_burst(const struct pbl_memc *memc, uintptr_t addr, bool enable) {
+  const struct pbl_memc_stm32_fmc *fmc = prv_fmc(memc);
+  const struct pbl_memc_stm32_fmc_cs *cs = prv_cs(fmc, addr);
+
+  if (cs == nullptr || !prv_is_sync(cs)) {
+    return -ENOTSUP;
+  }
+
+  return prv_cs_set(fmc, cs, enable);
+}
+
+const struct pbl_memc_ops pbl_memc_stm32_fmc_ops = {
+  .get_burst = prv_get_burst,
+  .set_burst = prv_set_burst,
+};
+
 int pbl_memc_stm32_fmc_init(const struct pbl_device *dev) {
   const struct pbl_memc_stm32_fmc *fmc =
       PBL_CONTAINER_OF(dev, const struct pbl_memc_stm32_fmc, memc.dev);
-  uint32_t hz;
   int ret;
 
   // A controller with no chip select to set up is left to the SDRAM driver
@@ -115,13 +205,13 @@ int pbl_memc_stm32_fmc_init(const struct pbl_device *dev) {
     return 0;
   }
 
-  ret = pbl_memc_stm32_fmc_prepare(fmc, &hz);
+  ret = pbl_memc_stm32_fmc_prepare(fmc, &fmc->state->hz);
   if (ret != 0) {
     return ret;
   }
 
   for (uint8_t i = 0U; i < fmc->num_cs; i++) {
-    ret = prv_cs_init(fmc, &fmc->cs[i], hz);
+    ret = prv_cs_set(fmc, &fmc->cs[i], false);
     if (ret != 0) {
       return ret;
     }
