@@ -1556,7 +1556,14 @@ class Generator:
         if kind == "string":
             if not node.has(key):
                 return None
-            value = node.string(key)
+            if "index" in arg:
+                # An entry of a string list, as the name of the first interrupt
+                values = node.strings(key)
+                if arg["index"] >= len(values):
+                    return None
+                value = values[arg["index"]]
+            else:
+                value = node.string(key)
             if "values" not in arg:
                 return f'"{value}"'
             # An enumerated string property, as C
