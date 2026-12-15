@@ -27,19 +27,19 @@
  * subscribes to them.
  *
  * The @c sys_ functions are syscalls usable from unprivileged code; subscription handles passed in
- * from userspace are validated against the subscriber list.
+ * from userspace are validated with accel_manager_is_task_subscription().
  * @{
  */
 
 /**
  * @brief Called when a subscriber's sample buffer is full.
  *
- * No further callback is posted until sys_accel_manager_consume_samples() is called, so each call
+ * No further callback is posted until accel_manager_consume_samples() is called, so each call
  * must end with one, even of 0 samples, unless the subscription has been dropped meanwhile. It
  * handles the next batch itself while the consume reports more. The buffer can hold fewer samples
  * than requested if it was changed meanwhile.
  *
- * @param context Context given to sys_accel_manager_data_subscribe().
+ * @param context Context given to accel_manager_data_subscribe().
  */
 typedef void (*AccelDataReadyCallback)(void *context);
 
@@ -89,6 +89,9 @@ typedef struct AccelManagerState AccelManagerState;
  *
  * @return Depth of the accelerometer's hardware FIFO, in samples.
  */
+uint32_t accel_manager_get_max_samples_per_update(void);
+
+/** @brief Syscall for accel_manager_get_max_samples_per_update(). */
 uint32_t sys_accel_manager_get_max_samples_per_update(void);
 
 /**
@@ -131,14 +134,24 @@ void accel_manager_set_rotated(bool rotated);
  * @param[out] accel_data Latest sample.
  * @return 0 on success, nonzero if the driver failed to read a sample.
  */
+int accel_manager_peek(AccelData *accel_data);
+
+/** @brief Syscall for accel_manager_peek(). */
 int sys_accel_manager_peek(AccelData *accel_data);
+
+/**
+ * @brief Check whether a sampling rate is one of the AccelSamplingRate values.
+ *
+ * @param rate Sampling rate.
+ * @return true if supported.
+ */
+bool accel_manager_is_supported_rate(AccelSamplingRate rate);
 
 /**
  * @brief Subscribe to accelerometer data.
  *
  * @p data_cb is called with @p context on @p handler_task whenever the buffer set with
- * sys_accel_manager_set_sample_buffer() holds the requested number of samples. Unprivileged
- * callers always get the callback on their own task (App or Worker).
+ * accel_manager_set_sample_buffer() holds the requested number of samples.
  *
  * @param rate Sampling rate.
  * @param data_cb Callback invoked when data is available.
@@ -146,11 +159,30 @@ int sys_accel_manager_peek(AccelData *accel_data);
  * @param handler_task Task on which @p data_cb runs: App, Worker, Main, SysWorkq or
  *                     SysWorkqHigh.
  * @return Subscription allocated on the kernel heap; free it with
- *         sys_accel_manager_data_unsubscribe().
+ *         accel_manager_data_unsubscribe().
+ */
+AccelManagerState *accel_manager_data_subscribe(AccelSamplingRate rate,
+                                                AccelDataReadyCallback data_cb, void *context,
+                                                PebbleTask handler_task);
+
+/**
+ * @brief Syscall for accel_manager_data_subscribe().
+ *
+ * Unprivileged callers always get the callback on their own task (App or Worker), and an
+ * unsupported @p rate is replaced with @ref ACCEL_SAMPLING_25HZ.
  */
 AccelManagerState *sys_accel_manager_data_subscribe(AccelSamplingRate rate,
                                                     AccelDataReadyCallback data_cb, void *context,
                                                     PebbleTask handler_task);
+
+/**
+ * @brief Check that a subscription exists and delivers its data to a task.
+ *
+ * @param state Subscription.
+ * @param task Task.
+ * @return true if @p state is a current subscription of @p task.
+ */
+bool accel_manager_is_task_subscription(const AccelManagerState *state, PebbleTask task);
 
 /**
  * @brief Remove a subscription and free it.
@@ -158,6 +190,9 @@ AccelManagerState *sys_accel_manager_data_subscribe(AccelSamplingRate rate,
  * @param state Subscription to remove.
  * @return true if a data callback was posted and hasn't been consumed yet, including one running.
  */
+bool accel_manager_data_unsubscribe(AccelManagerState *state);
+
+/** @brief Syscall for accel_manager_data_unsubscribe(). */
 bool sys_accel_manager_data_unsubscribe(AccelManagerState *state);
 
 /**
@@ -175,8 +210,11 @@ void accel_manager_remove_task_subscriptions(PebbleTask task);
  * @param state Subscription to reconfigure.
  * @param rate New sampling rate.
  * @retval 0 Success.
- * @retval -1 @p rate is not one of the AccelSamplingRate values.
+ * @retval -EINVAL @p rate is not one of the AccelSamplingRate values.
  */
+int accel_manager_set_sampling_rate(AccelManagerState *state, AccelSamplingRate rate);
+
+/** @brief Syscall for accel_manager_set_sampling_rate(), returning -1 on error. */
 int sys_accel_manager_set_sampling_rate(AccelManagerState *state, AccelSamplingRate rate);
 
 /**
@@ -201,10 +239,14 @@ uint32_t accel_manager_set_jitterfree_sampling_rate(AccelManagerState *state,
  * @param buffer Buffer of at least @p samples_per_update samples, owned by the caller. Can be NULL
  *               when @p samples_per_update is 0.
  * @param samples_per_update Samples to batch before calling the data callback, 0 to drop all
- *                           data. Must not exceed sys_accel_manager_get_max_samples_per_update().
+ *                           data. Must not exceed accel_manager_get_max_samples_per_update().
  * @retval 0 Success.
- * @retval -1 @p samples_per_update is too large.
+ * @retval -EINVAL @p samples_per_update is too large.
  */
+int accel_manager_set_sample_buffer(AccelManagerState *state, AccelRawData *buffer,
+                                    uint32_t samples_per_update);
+
+/** @brief Syscall for accel_manager_set_sample_buffer(), returning -1 on error. */
 int sys_accel_manager_set_sample_buffer(AccelManagerState *state, AccelRawData *buffer,
                                         uint32_t samples_per_update);
 
@@ -213,9 +255,13 @@ int sys_accel_manager_set_sample_buffer(AccelManagerState *state, AccelRawData *
  *
  * @param state Subscription.
  * @param[out] timestamp_ms Timestamp of the first buffered sample, in milliseconds.
- * @param[out] generation Buffer generation, to pass to sys_accel_manager_consume_samples().
+ * @param[out] generation Buffer generation, to pass to accel_manager_consume_samples().
  * @return Number of buffered samples.
  */
+uint32_t accel_manager_get_num_samples(AccelManagerState *state, uint64_t *timestamp_ms,
+                                       uint32_t *generation);
+
+/** @brief Syscall for accel_manager_get_num_samples(). */
 uint32_t sys_accel_manager_get_num_samples(AccelManagerState *state, uint64_t *timestamp_ms,
                                            uint32_t *generation);
 
@@ -227,12 +273,16 @@ uint32_t sys_accel_manager_get_num_samples(AccelManagerState *state, uint64_t *t
  *
  * @param state Subscription.
  * @param samples Number of samples processed by the subscriber.
- * @param generation Generation from sys_accel_manager_get_num_samples().
+ * @param generation Generation from accel_manager_get_num_samples().
  * @param[out] more true if the refilled buffer already holds the next batch. The running callback
  *                  handles it, since no new one is posted for it.
  * @return false if @p samples is from the current generation and didn't match the number of
  *         buffered samples.
  */
+bool accel_manager_consume_samples(AccelManagerState *state, uint32_t samples, uint32_t generation,
+                                   bool *more);
+
+/** @brief Syscall for accel_manager_consume_samples(). */
 bool sys_accel_manager_consume_samples(AccelManagerState *state, uint32_t samples,
                                        uint32_t generation, bool *more);
 
