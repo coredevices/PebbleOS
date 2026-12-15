@@ -1,6 +1,7 @@
 /* SPDX-FileCopyrightText: 2024 Google LLC */
 /* SPDX-License-Identifier: Apache-2.0 */
 
+#include <errno.h>
 #include <stddef.h>
 
 #include <pbl/analytics/analytics.h>
@@ -641,28 +642,31 @@ static void prv_notify_task(PebbleTask task, const PebbleHRMEvent *event) {
   pbl_wire_publish(&hrm_chan, (void *)(uintptr_t)id);
 }
 
-PBL_SYSCALL(bool, sys_hrm_manager_get_event, (VAL, void *, id), (OUT, PebbleHRMEvent *, event)) {
-  const PebbleTask task = pebble_task_get_current();
+int hrm_manager_get_event(PebbleTask task, uint32_t id, PebbleHRMEvent *event) {
 #ifdef CONFIG_SERVICE_ACTIVITY
-  // Before anything is copied to the caller
   if (!health_permission_allowed(task)) {
-    return false;
+    return -EPERM;
   }
 #endif
-  const uint32_t want = (uint32_t)(uintptr_t)id;
-  bool found = false;
+  int ret = 0;
 
   pbl_mutex_lock(&s_manager_state.lock, PBL_FOREVER);
-  const unsigned int i = want % HRM_EVENTS_NUM;
-  if ((s_events[i].id == want) && (s_events[i].task == task)) {
-    *event = s_events[i].event;
-    found = true;
-  } else if (s_events[i].id != want) {
+  const unsigned int i = id % HRM_EVENTS_NUM;
+  if (s_events[i].id != id) {
     ++s_manager_state.dropped_events;
+    ret = -ENOENT;
+  } else if (s_events[i].task != task) {
+    ret = -ENOENT;
+  } else {
+    *event = s_events[i].event;
   }
   pbl_mutex_unlock(&s_manager_state.lock);
 
-  return found;
+  return ret;
+}
+
+PBL_SYSCALL(bool, sys_hrm_manager_get_event, (VAL, void *, id), (OUT, PebbleHRMEvent *, event)) {
+  return hrm_manager_get_event(pebble_task_get_current(), (uint32_t)(uintptr_t)id, event) == 0;
 }
 
 static bool prv_event_put(HRMSubscriberState *state, PebbleHRMEvent *event) {
@@ -923,13 +927,115 @@ static bool prv_wants_low_latency(PebbleTask task, uint32_t update_interval_s) {
   return (task == PebbleTask_App) && (update_interval_s <= HRM_LOW_LATENCY_MAX_INTERVAL_S);
 }
 
-static HRMSubscriberState *prv_get_owned_subscriber_state(HRMSessionRef session,
-                                                          bool from_userspace) {
+HRMSessionRef hrm_manager_app_subscribe(AppInstallId app_id, uint32_t update_interval_s,
+                                        uint16_t expire_s, HRMFeature features) {
+  const bool low_latency = prv_wants_low_latency(pebble_task_get_current(), update_interval_s);
+  return hrm_manager_subscribe_with_callback(app_id, update_interval_s, expire_s, features,
+                                             low_latency, nullptr, nullptr);
+}
+
+PebbleTask hrm_manager_get_session_task(HRMSessionRef session) {
+  PebbleTask task = PebbleTask_Unknown;
+  pbl_mutex_lock(&s_manager_state.lock, PBL_FOREVER);
   HRMSubscriberState *state = prv_get_subscriber_state_from_ref(session);
-  if (from_userspace && state && state->task != pebble_task_get_current()) {
-    return nullptr;
+  if (state) {
+    task = state->task;
   }
-  return state;
+  pbl_mutex_unlock(&s_manager_state.lock);
+  return task;
+}
+
+int hrm_manager_unsubscribe(HRMSessionRef session) {
+  HRM_LOG("Unsubscribing");
+  pbl_mutex_lock(&s_manager_state.lock, PBL_FOREVER);
+  HRMSubscriberState *state = prv_get_subscriber_state_from_ref(session);
+  if (!state) {
+    pbl_mutex_unlock(&s_manager_state.lock);
+    return -ENOENT;
+  }
+  prv_remove_and_free_subscription(state);
+  pbl_mutex_unlock(&s_manager_state.lock);
+
+  pbl_sys_work_call(prv_update_hrm_enable_system_cb, nullptr);
+  return 0;
+}
+
+HRMSessionRef hrm_manager_get_app_subscription(PebbleTask task, AppInstallId app_id) {
+  pbl_mutex_lock(&s_manager_state.lock, PBL_FOREVER);
+  HRMSessionRef ref = HRM_INVALID_SESSION_REF;
+  HRMSubscriberState *state = prv_get_subscriber_state_from_app_id(task, app_id);
+  if (state) {
+    ref = state->session_ref;
+  }
+  pbl_mutex_unlock(&s_manager_state.lock);
+  return ref;
+}
+
+int hrm_manager_get_subscription_info(HRMSessionRef session, AppInstallId *app_id,
+                                      uint32_t *update_interval_s, uint16_t *expire_s,
+                                      HRMFeature *features) {
+  pbl_mutex_lock(&s_manager_state.lock, PBL_FOREVER);
+  HRMSubscriberState *state = prv_get_subscriber_state_from_ref(session);
+  if (!state) {
+    pbl_mutex_unlock(&s_manager_state.lock);
+    return -ENOENT;
+  }
+  if (app_id) {
+    *app_id = state->app_id;
+  }
+  if (update_interval_s) {
+    *update_interval_s = state->update_interval_s;
+  }
+  if (expire_s) {
+    int16_t expire_in_s = 0;
+    if (state->expire_utc != 0) {
+      expire_in_s = PBL_MAX(0, state->expire_utc - pbl_realtime());
+    }
+    *expire_s = PBL_MAX(0, expire_in_s);
+  }
+  if (features) {
+    *features = state->features;
+  }
+  pbl_mutex_unlock(&s_manager_state.lock);
+  return 0;
+}
+
+int hrm_manager_set_features(HRMSessionRef session, HRMFeature features) {
+  pbl_mutex_lock(&s_manager_state.lock, PBL_FOREVER);
+  HRMSubscriberState *state = prv_get_subscriber_state_from_ref(session);
+  if (!state) {
+    pbl_mutex_unlock(&s_manager_state.lock);
+    return -ENOENT;
+  }
+  state->features = features;
+  pbl_mutex_unlock(&s_manager_state.lock);
+
+  // Re-evaluate right away: a feature change can turn the sensor on, off, or onto the other
+  // optical path, and must not wait for the next sample to trigger a pass.
+  pbl_sys_work_call(prv_update_hrm_enable_system_cb, nullptr);
+  return 0;
+}
+
+int hrm_manager_set_update_interval(HRMSessionRef session, uint32_t update_interval_s,
+                                    uint16_t expire_s) {
+  pbl_mutex_lock(&s_manager_state.lock, PBL_FOREVER);
+  HRMSubscriberState *state = prv_get_subscriber_state_from_ref(session);
+  if (!state) {
+    pbl_mutex_unlock(&s_manager_state.lock);
+    return -ENOENT;
+  }
+  state->update_interval_s = update_interval_s;
+  state->expire_utc = (expire_s != 0) ? (pbl_realtime() + expire_s) : 0;
+  state->sent_expiration_event = false;
+  if (state->task == PebbleTask_App || state->task == PebbleTask_Worker) {
+    // Apps pick their cadence through the interval, so keep the two in step. Applied at the next
+    // sensor start; a running session keeps its cadence rather than pay an algorithm restart.
+    state->low_latency = prv_wants_low_latency(state->task, update_interval_s);
+  }
+  pbl_mutex_unlock(&s_manager_state.lock);
+
+  pbl_sys_work_call(prv_update_hrm_enable_system_cb, nullptr);
+  return 0;
 }
 
 PBL_SYSCALL(HRMSessionRef, sys_hrm_manager_app_subscribe, (VAL, AppInstallId, app_id),
@@ -943,111 +1049,51 @@ PBL_SYSCALL(HRMSessionRef, sys_hrm_manager_app_subscribe, (VAL, AppInstallId, ap
 #endif
     app_id = sys_process_manager_get_current_process_id();
   }
-  const bool low_latency = prv_wants_low_latency(pebble_task_get_current(), update_interval_s);
-  return hrm_manager_subscribe_with_callback(app_id, update_interval_s, expire_sec, features,
-                                             low_latency, nullptr, nullptr);
+  return hrm_manager_app_subscribe(app_id, update_interval_s, expire_sec, features);
 }
 
 PBL_SYSCALL(bool, sys_hrm_manager_unsubscribe, (VAL, HRMSessionRef, session)) {
-  HRM_LOG("Unsubscribing");
-  bool success = false;
-  pbl_mutex_lock(&s_manager_state.lock, PBL_FOREVER);
-
-  HRMSubscriberState *state = prv_get_owned_subscriber_state(session, from_user);
-  if (state) {
-    prv_remove_and_free_subscription(state);
-    success = true;
+  if (from_user && hrm_manager_get_session_task(session) != pebble_task_get_current()) {
+    return false;
   }
-
-  pbl_mutex_unlock(&s_manager_state.lock);
-  if (success) {
-    pbl_sys_work_call(prv_update_hrm_enable_system_cb, nullptr);
-  }
-  return success;
+  return hrm_manager_unsubscribe(session) == 0;
 }
 
 PBL_SYSCALL(HRMSessionRef, sys_hrm_manager_get_app_subscription, (VAL, AppInstallId, app_id)) {
   if (from_user) {
     app_id = sys_process_manager_get_current_process_id();
   }
-  pbl_mutex_lock(&s_manager_state.lock, PBL_FOREVER);
-  HRMSessionRef ref = HRM_INVALID_SESSION_REF;
-  HRMSubscriberState *state =
-      prv_get_subscriber_state_from_app_id(pebble_task_get_current(), app_id);
-  if (state) {
-    ref = state->session_ref;
-  }
-  pbl_mutex_unlock(&s_manager_state.lock);
-  return ref;
+  return hrm_manager_get_app_subscription(pebble_task_get_current(), app_id);
 }
 
 PBL_SYSCALL(bool, sys_hrm_manager_get_subscription_info, (VAL, HRMSessionRef, session),
             (OUT_OPT, AppInstallId *, app_id), (OUT_OPT, uint32_t *, update_interval_s),
             (OUT_OPT, uint16_t *, expire_s), (OUT_OPT, HRMFeature *, features)) {
-  pbl_mutex_lock(&s_manager_state.lock, PBL_FOREVER);
-  HRMSubscriberState *state = prv_get_owned_subscriber_state(session, from_user);
-  if (state) {
-    if (app_id) {
-      *app_id = state->app_id;
-    }
-    if (update_interval_s) {
-      *update_interval_s = state->update_interval_s;
-    }
-    if (expire_s) {
-      int16_t expire_in_s = 0;
-      if (state->expire_utc != 0) {
-        expire_in_s = PBL_MAX(0, state->expire_utc - pbl_realtime());
-      }
-      *expire_s = PBL_MAX(0, expire_in_s);
-    }
-    if (features) {
-      *features = state->features;
-    }
+  if (from_user && hrm_manager_get_session_task(session) != pebble_task_get_current()) {
+    return false;
   }
-  pbl_mutex_unlock(&s_manager_state.lock);
-  return (state != nullptr);
+  return hrm_manager_get_subscription_info(session, app_id, update_interval_s, expire_s,
+                                           features) == 0;
 }
 
 PBL_SYSCALL(bool, sys_hrm_manager_set_features, (VAL, HRMSessionRef, session),
             (VAL, HRMFeature, features)) {
-  bool success = false;
-  pbl_mutex_lock(&s_manager_state.lock, PBL_FOREVER);
-  HRMSubscriberState *state = prv_get_owned_subscriber_state(session, from_user);
-  if (state) {
-    state->features = features;
-    success = true;
+  if (from_user && hrm_manager_get_session_task(session) != pebble_task_get_current()) {
+    return false;
   }
-  pbl_mutex_unlock(&s_manager_state.lock);
-  // Re-evaluate right away: a feature change can turn the sensor on, off, or onto the other
-  // optical path, and must not wait for the next sample to trigger a pass.
-  if (success) {
-    pbl_sys_work_call(prv_update_hrm_enable_system_cb, nullptr);
-  }
-  return success;
+  return hrm_manager_set_features(session, features) == 0;
 }
 
 PBL_SYSCALL(bool, sys_hrm_manager_set_update_interval, (VAL, HRMSessionRef, session),
             (VAL, uint32_t, update_interval_s), (VAL, uint16_t, expire_s)) {
-  bool success = false;
-  pbl_mutex_lock(&s_manager_state.lock, PBL_FOREVER);
+  if (from_user && hrm_manager_get_session_task(session) != pebble_task_get_current()) {
+    return false;
+  }
+  return hrm_manager_set_update_interval(session, update_interval_s, expire_s) == 0;
+}
 
-  HRMSubscriberState *state = prv_get_owned_subscriber_state(session, from_user);
-  if (state) {
-    state->update_interval_s = update_interval_s;
-    state->expire_utc = (expire_s != 0) ? (pbl_realtime() + expire_s) : 0;
-    state->sent_expiration_event = false;
-    if (state->task == PebbleTask_App || state->task == PebbleTask_Worker) {
-      // Apps pick their cadence through the interval, so keep the two in step. Applied at the next
-      // sensor start; a running session keeps its cadence rather than pay an algorithm restart.
-      state->low_latency = prv_wants_low_latency(state->task, update_interval_s);
-    }
-    success = true;
-  }
-  pbl_mutex_unlock(&s_manager_state.lock);
-  if (success) {
-    pbl_sys_work_call(prv_update_hrm_enable_system_cb, nullptr);
-  }
-  return success;
+PBL_SYSCALL(bool, sys_hrm_manager_is_hrm_present) {
+  return true;
 }
 
 void hrm_manager_enable(bool on) {
@@ -1095,13 +1141,11 @@ void hrm_manager_process_cleanup(PebbleTask task, AppInstallId app_id) {
   }
 
   PBL_LOG_DBG("Setting expiration time on session for app_id %d", (int)app_id);
-  sys_hrm_manager_set_update_interval(state->session_ref, state->update_interval_s,
-                                      HRM_MANAGER_APP_EXIT_EXPIRATION_SEC);
+  hrm_manager_set_update_interval(state->session_ref, state->update_interval_s,
+                                  HRM_MANAGER_APP_EXIT_EXPIRATION_SEC);
 }
 
 #ifdef CONFIG_SHELL
-#include <errno.h>
-
 #include <pbl/shell/shell.h>
 
 #include <pebble/core/pebble_tasks.h>
@@ -1119,7 +1163,7 @@ static void prv_console_finish_cb(void *data) {
   }
 
   s_console_sh = nullptr;
-  sys_hrm_manager_unsubscribe(s_console_session);
+  hrm_manager_unsubscribe(s_console_session);
   s_console_session = HRM_INVALID_SESSION_REF;
 
   if (s_console_event.event_type == HRMEvent_BPM) {
@@ -1145,7 +1189,7 @@ static void prv_console_read_callback(PebbleHRMEvent *event, void *context) {
 
 static int prv_console_subscribe(const struct pbl_shell *sh, HRMFeature feature,
                                  HRMEventType type) {
-  sys_hrm_manager_unsubscribe(s_console_session);
+  hrm_manager_unsubscribe(s_console_session);
   s_console_sh = sh;
   s_console_session = hrm_manager_subscribe_with_callback(
       INSTALL_ID_INVALID, 1 /*update_interval_s*/, 0 /*expire_s*/, feature, false /*low_latency*/,
