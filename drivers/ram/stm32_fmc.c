@@ -12,6 +12,7 @@
 #include <pbl/util/misc.h>
 #include <pbl/util/units.h>
 
+#include <hardware/stm32_fmc.h>
 #include <hardware/stm32h7_fmc.h>
 
 #define SDCLK_MAX_HZ 100000000U
@@ -56,8 +57,9 @@ static int prv_cas_latency(const struct pbl_ram_sdram *sdram, uint32_t sd_hz) {
 
 static int prv_cmd(const struct pbl_ram_stm32_fmc *fmc, uint32_t ctb, uint32_t mode, uint32_t nrfs,
                    uint32_t mrd) {
-  int ret = PBL_POLL_BUSY_US((pbl_readl(fmc->base + STM32H7_FMC_SDSR_OFFSET) & FMC_SDSR_BUSY) == 0U,
-                             1U, CMD_TIMEOUT_US);
+  int ret =
+      PBL_POLL_BUSY_US((pbl_readl(fmc->fmc->base + STM32H7_FMC_SDSR_OFFSET) & FMC_SDSR_BUSY) == 0U,
+                       1U, CMD_TIMEOUT_US);
 
   if (ret != 0) {
     return ret;
@@ -66,7 +68,7 @@ static int prv_cmd(const struct pbl_ram_stm32_fmc *fmc, uint32_t ctb, uint32_t m
   pbl_writel(ctb | PBL_FIELD_PREP(FMC_SDCMR_MODE_MASK, mode) |
                  PBL_FIELD_PREP(FMC_SDCMR_NRFS_MASK, nrfs) |
                  PBL_FIELD_PREP(FMC_SDCMR_MRD_MASK, mrd),
-             fmc->base + STM32H7_FMC_SDCMR_OFFSET);
+             fmc->fmc->base + STM32H7_FMC_SDCMR_OFFSET);
 
   return 0;
 }
@@ -122,11 +124,11 @@ static int prv_configure(const struct pbl_ram_stm32_fmc *fmc, uint32_t bank, uin
   // The clock, read burst and read pipe are those of bank 1 for both
   pbl_writel(
       PBL_FIELD_PREP(FMC_SDCR_SDCLK_MASK, sdclk) | FMC_SDCR_RBURST | (bank == 0U ? sdcr : 0U),
-      fmc->base + STM32H7_FMC_SDCR_OFFSET(0));
-  pbl_writel(common | (bank == 0U ? sdtr : 0U), fmc->base + STM32H7_FMC_SDTR_OFFSET(0));
+      fmc->fmc->base + STM32H7_FMC_SDCR_OFFSET(0));
+  pbl_writel(common | (bank == 0U ? sdtr : 0U), fmc->fmc->base + STM32H7_FMC_SDTR_OFFSET(0));
   if (bank != 0U) {
-    pbl_writel(sdcr, fmc->base + STM32H7_FMC_SDCR_OFFSET(bank));
-    pbl_writel(common | sdtr, fmc->base + STM32H7_FMC_SDTR_OFFSET(bank));
+    pbl_writel(sdcr, fmc->fmc->base + STM32H7_FMC_SDCR_OFFSET(bank));
+    pbl_writel(common | sdtr, fmc->fmc->base + STM32H7_FMC_SDTR_OFFSET(bank));
   }
 
   return 0;
@@ -138,7 +140,6 @@ static int prv_init(const struct pbl_ram *ram) {
   uint32_t region = (uint32_t)(fmc->addr >> 28);
   bool swap = region == 0x6U || region == 0x7U;
   uint32_t bank = (region == 0x7U || region == 0xdU) ? 1U : 0U;
-  uint64_t rate_mhz;
   uint32_t ker_hz;
   uint32_t sd_hz;
   uint32_t sdclk;
@@ -152,22 +153,11 @@ static int prv_init(const struct pbl_ram *ram) {
     return -EINVAL;
   }
 
-  ret = pbl_clk_enable(&fmc->clk);
+  ret = pbl_memc_stm32_fmc_prepare(fmc->fmc, &ker_hz);
   if (ret != 0) {
     return ret;
   }
 
-  ret = pbl_clk_get_rate(&fmc->clk, &rate_mhz);
-  if (ret != 0) {
-    return ret;
-  }
-
-  ret = pbl_pinctrl_select_state(&fmc->pinctrl, PBL_PINCTRL_STATE_DEFAULT);
-  if (ret != 0) {
-    return ret;
-  }
-
-  ker_hz = (uint32_t)(rate_mhz / PBL_MILLIHZ_PER_HZ);
   sdclk = ker_hz / 2U <= SDCLK_MAX_HZ ? 2U : 3U;
   sd_hz = ker_hz / sdclk;
   if (sd_hz > SDCLK_MAX_HZ) {
@@ -186,7 +176,7 @@ static int prv_init(const struct pbl_ram *ram) {
 
   pbl_modifyl(FMC_BCR1_BMAP_MASK,
               PBL_FIELD_PREP(FMC_BCR1_BMAP_MASK, swap ? FMC_BCR1_BMAP_SWAP : 0U) | FMC_BCR1_FMCEN,
-              fmc->base + STM32H7_FMC_BCR1_OFFSET);
+              fmc->fmc->base + STM32_FMC_BCR_OFFSET(0));
 
   // The JEDEC power-up sequence
   ctb = bank == 0U ? FMC_SDCMR_CTB1 : FMC_SDCMR_CTB2;
@@ -217,7 +207,7 @@ static int prv_init(const struct pbl_ram *ram) {
       PBL_FIELD_PREP(FMC_SDRTR_COUNT_MASK,
                      (uint32_t)((uint64_t)sdram->t_ref_ms * sd_hz / 1000U >> sdram->row_bits) -
                          REFRESH_MARGIN),
-      fmc->base + STM32H7_FMC_SDRTR_OFFSET);
+      fmc->fmc->base + STM32H7_FMC_SDRTR_OFFSET);
 
   ram->state->base = fmc->addr;
   ram->state->size = fmc->size;
@@ -229,4 +219,4 @@ const struct pbl_ram_ops pbl_ram_stm32_fmc_ops = {
   .init = prv_init,
 };
 
-#include PBL_DT_INSTANCES(st_stm32h7_fmc)
+#include PBL_DT_INSTANCES(st_stm32h7_fmc_ram)

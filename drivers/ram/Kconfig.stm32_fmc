@@ -5,7 +5,6 @@ config RAM_STM32_FMC
     bool "ST STM32H7 FMC SDRAM"
     default y
     depends on DT_HAS_ST_STM32H7_FMC_ENABLED
-    select CLK
-    select PINCTRL
+    select MEMC_STM32_FMC
     help
       Support for an SDRAM on the STM32H7 flexible memory controller.
