@@ -73,6 +73,7 @@ struct prv_missed_events_s {
 };
 
 struct prv_check_app_and_wakeup_event_s {
+  const Uuid *uuid;        //!< App of the WakeupEntry
   time_t wakeup_timestamp; //!< Timestamp of the WakeupEntry
   int wakeup_count;        //!< wakeup event count for app, negative errno on error
 };
@@ -149,14 +150,18 @@ void wakeup_dispatcher_sys_work(void *data) {
   prv_wakeup_timer_next_pending();
 }
 
-PBL_SYSCALL(void, sys_wakeup_get_fired, (OUT, WakeupInfo *, info)) {
+void wakeup_get_fired(PebbleTask task, WakeupInfo *info) {
   *info = (WakeupInfo){};
   pbl_mutex_lock(&s_mutex, PBL_FOREVER);
-  if ((pebble_task_get_current() == PebbleTask_App) && (s_fired_app != INSTALL_ID_INVALID) &&
+  if ((task == PebbleTask_App) && (s_fired_app != INSTALL_ID_INVALID) &&
       (app_manager_get_current_app_id() == s_fired_app)) {
     *info = s_fired;
   }
   pbl_mutex_unlock(&s_mutex);
+}
+
+PBL_SYSCALL(void, sys_wakeup_get_fired, (OUT, WakeupInfo *, info)) {
+  wakeup_get_fired(pebble_task_get_current(), info);
 }
 
 // This callback is the system dispatcher that wakes up the application by AppInstallId
@@ -362,14 +367,13 @@ void wakeup_init(void) {
   }
 }
 
-static bool prv_compiled_without_utc_support(void) {
+static bool prv_compiled_without_utc_support(const PebbleProcessMd *md) {
   static const Version first_utc_version = {
     // See list of changes in pebble_process_info.h. Apps compiled prior to this version will
     // get local time returned from the time() call.
     0x5, 0x2f
   };
-  Version app_sdk_version =
-      process_metadata_get_sdk_version(sys_process_manager_get_current_process_md());
+  Version app_sdk_version = process_metadata_get_sdk_version(md);
 
   if (version_compare(app_sdk_version, first_utc_version) < 0) {
     return true;
@@ -377,9 +381,9 @@ static bool prv_compiled_without_utc_support(void) {
   return false;
 }
 
-PBL_SYSCALL(WakeupId, sys_wakeup_schedule, (VAL, time_t, timestamp), (VAL, int32_t, reason),
-            (VAL, bool, notify_if_missed)) {
-  if (prv_compiled_without_utc_support()) {
+WakeupId wakeup_add_event(const PebbleProcessMd *md, time_t timestamp, int32_t reason,
+                          bool notify_if_missed) {
+  if (prv_compiled_without_utc_support(md)) {
     // Legacy apps get local time returned from the time() call.
     timestamp = pbl_tz_local_to_utc(timestamp);
   }
@@ -392,10 +396,8 @@ PBL_SYSCALL(WakeupId, sys_wakeup_schedule, (VAL, time_t, timestamp), (VAL, int32
     return -EINVAL;
   }
 
-  Uuid uuid = sys_process_manager_get_current_process_md()->uuid;
-
   WakeupEntry entry = {
-    .uuid = uuid,
+    .uuid = md->uuid,
     .reason = reason,
     .notify_if_missed = notify_if_missed,
     .timestamp = timestamp,
@@ -411,6 +413,12 @@ PBL_SYSCALL(WakeupId, sys_wakeup_schedule, (VAL, time_t, timestamp), (VAL, int32
   // the current one
   prv_wakeup_timer_next_pending();
   return wakeup_id;
+}
+
+PBL_SYSCALL(WakeupId, sys_wakeup_schedule, (VAL, time_t, timestamp), (VAL, int32_t, reason),
+            (VAL, bool, notify_if_missed)) {
+  return wakeup_add_event(sys_process_manager_get_current_process_md(), timestamp, reason,
+                          notify_if_missed);
 }
 
 static void prv_wakeup_settings_delete_entry(WakeupId wakeup_id) {
@@ -441,17 +449,24 @@ static WakeupEntry prv_wakeup_settings_get_entry(WakeupId wakeup_id) {
   return entry;
 }
 
-PBL_SYSCALL(void, sys_wakeup_delete, (VAL, WakeupId, wakeup_id)) {
+int wakeup_delete_event(const Uuid *uuid, WakeupId wakeup_id) {
   WakeupEntry entry = prv_wakeup_settings_get_entry(wakeup_id);
 
   // Only allow owner to delete its own wakeup events
-  if (uuid_equal(&sys_process_manager_get_current_process_md()->uuid, &entry.uuid)) {
-    if (wakeup_id == s_wakeup_state.current_wakeup_id) {
-      pbl_delayed_work_cancel(&s_current_timer);
-    }
-    prv_wakeup_settings_delete_entry(wakeup_id);
-    prv_wakeup_timer_next_pending();
+  if (!uuid_equal(uuid, &entry.uuid)) {
+    return -ENOENT;
   }
+
+  if (wakeup_id == s_wakeup_state.current_wakeup_id) {
+    pbl_delayed_work_cancel(&s_current_timer);
+  }
+  prv_wakeup_settings_delete_entry(wakeup_id);
+  prv_wakeup_timer_next_pending();
+  return 0;
+}
+
+PBL_SYSCALL(void, sys_wakeup_delete, (VAL, WakeupId, wakeup_id)) {
+  wakeup_delete_event(&sys_process_manager_get_current_process_md()->uuid, wakeup_id);
 }
 
 static bool prv_check_count_and_availability_callback(struct pbl_settings_file *file,
@@ -476,7 +491,7 @@ static bool prv_check_count_and_availability_callback(struct pbl_settings_file *
     return true; // continue iterating
   }
 
-  if (!uuid_equal(&sys_process_manager_get_current_process_md()->uuid, &entry.uuid)) {
+  if (!uuid_equal(check->uuid, &entry.uuid)) {
     return true; // continue iterating
   }
 
@@ -511,6 +526,7 @@ static WakeupId prv_wakeup_settings_add_entry(WakeupEntry entry) {
       // Check if current app already has MAX_WAKEUP_EVENTS_PER_APP scheduled
       // or if the minute event window is already occupied
       struct prv_check_app_and_wakeup_event_s check = {
+        .uuid = &entry.uuid,
         .wakeup_count = 0,
         .wakeup_timestamp = entry.timestamp
       };
@@ -553,7 +569,8 @@ static void prv_delete_events_by_uuid_callback(struct pbl_settings_file *old_fil
   pbl_settings_read_val(old_file, (uint8_t *)&entry, sizeof(WakeupEntry));
 
   // If the UUID is equal, delete the entry
-  if (uuid_equal(&sys_process_manager_get_current_process_md()->uuid, &entry.uuid)) {
+  const Uuid *uuid = context;
+  if (uuid_equal(uuid, &entry.uuid)) {
     // if this is the current timer event, cancel it
     if (wakeup_id == s_wakeup_state.current_wakeup_id) {
       pbl_delayed_work_cancel(&s_current_timer);
@@ -566,13 +583,13 @@ static void prv_delete_events_by_uuid_callback(struct pbl_settings_file *old_fil
   }
 }
 
-PBL_SYSCALL(void, sys_wakeup_cancel_all_for_app) {
+void wakeup_delete_all_events(const Uuid *uuid) {
   pbl_mutex_lock(&s_mutex, PBL_FOREVER);
   {
     struct pbl_settings_file wakeup_settings;
     if (pbl_settings_open(&wakeup_settings, SETTINGS_FILE_NAME, SETTINGS_FILE_SIZE) == 0) {
       // Update settings file removing all events with UUID = uuid
-      pbl_settings_rewrite(&wakeup_settings, prv_delete_events_by_uuid_callback, nullptr);
+      pbl_settings_rewrite(&wakeup_settings, prv_delete_events_by_uuid_callback, (void *)uuid);
       pbl_settings_close(&wakeup_settings);
     }
   }
@@ -582,7 +599,11 @@ PBL_SYSCALL(void, sys_wakeup_cancel_all_for_app) {
   prv_wakeup_timer_next_pending();
 }
 
-PBL_SYSCALL(time_t, sys_wakeup_query, (VAL, WakeupId, wakeup_id)) {
+PBL_SYSCALL(void, sys_wakeup_cancel_all_for_app) {
+  wakeup_delete_all_events(&sys_process_manager_get_current_process_md()->uuid);
+}
+
+time_t wakeup_get_event_time(const PebbleProcessMd *md, WakeupId wakeup_id) {
   int status;
   WakeupEntry entry = {};
 
@@ -609,16 +630,20 @@ PBL_SYSCALL(time_t, sys_wakeup_query, (VAL, WakeupId, wakeup_id)) {
   }
 
   // timer doesn't belong to this app
-  if (!uuid_equal(&sys_process_manager_get_current_process_md()->uuid, &entry.uuid)) {
+  if (!uuid_equal(&md->uuid, &entry.uuid)) {
     return -ENOENT;
   }
 
   time_t return_time = entry.timestamp;
-  if (prv_compiled_without_utc_support()) {
+  if (prv_compiled_without_utc_support(md)) {
     // Legacy apps expect everything in local time.
     return_time = pbl_tz_utc_to_local(return_time);
   }
   return return_time;
+}
+
+PBL_SYSCALL(time_t, sys_wakeup_query, (VAL, WakeupId, wakeup_id)) {
+  return wakeup_get_event_time(sys_process_manager_get_current_process_md(), wakeup_id);
 }
 
 void wakeup_enable(bool enable) {
