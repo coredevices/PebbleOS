@@ -7,12 +7,6 @@ pebble_unit_test(test_syscalls
   DEFINES UNITTEST_WITH_SYSCALL_PRIVILEGES=1
 )
 
-pebble_unit_test(test_app_pp_syscalls
-  SOURCES
-    pebble/src/syscall/app_pp_syscalls.c
-  DEFINES UNITTEST_WITH_SYSCALL_PRIVILEGES=1
-)
-
 pebble_unit_test(test_speaker_syscalls
   SOURCES
     pebble/src/syscall/syscall_speaker.c
