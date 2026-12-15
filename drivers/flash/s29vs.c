@@ -74,6 +74,9 @@ PBL_LOG_MODULE_DEFINE(driver_flash_s29vs, CONFIG_DRIVER_FLASH_LOG_LEVEL);
 #define RESET_RECOVERY_US  30U
 #define SUSPEND_TIMEOUT_US 100U
 
+// Deselected, the part stands by: only the bus pins switch
+#define PM_SWITCH_US 20U
+
 static const struct pbl_flash_s29vs *prv_s29vs(const struct pbl_flash *flash) {
   return PBL_CONTAINER_OF(flash, const struct pbl_flash_s29vs, flash);
 }
@@ -504,6 +507,19 @@ static int prv_erase_resume(const struct pbl_flash *flash) {
   return 0;
 }
 
+static int prv_pm_suspend(const struct pbl_flash *flash) {
+  return pbl_memc_pm_suspend(prv_s29vs(flash)->memc);
+}
+
+static void prv_pm_resume(const struct pbl_flash *flash) {
+  pbl_memc_pm_resume(prv_s29vs(flash)->memc);
+}
+
+static void prv_pm_times(const struct pbl_flash *flash, uint32_t *enter_us, uint32_t *exit_us) {
+  *enter_us = PM_SWITCH_US;
+  *exit_us = PM_SWITCH_US;
+}
+
 // The boot code reads the part asynchronously
 static void prv_stop(const struct pbl_flash *flash) {
   (void)prv_reset(prv_s29vs(flash));
@@ -517,6 +533,9 @@ const struct pbl_flash_ops pbl_flash_s29vs_ops = {
   .erase_status = prv_erase_status,
   .erase_suspend = prv_erase_suspend,
   .erase_resume = prv_erase_resume,
+  .pm_suspend = prv_pm_suspend,
+  .pm_resume = prv_pm_resume,
+  .pm_times = prv_pm_times,
   .stop = prv_stop,
 };
 
