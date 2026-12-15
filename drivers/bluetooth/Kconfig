@@ -20,6 +20,7 @@ config BT_HCI_SCO
       A driver enabled carries synchronous data.
 
 rsource "Kconfig.ti_cc256x"
+rsource "Kconfig.uart"
 
 module = DRIVER_BT_HCI
 module-str = Bluetooth HCI

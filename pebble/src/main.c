@@ -222,7 +222,7 @@ int main(void) {
 #if NIMBLE_CFG_CONTROLLER
   pebble_task_register(PebbleTask_BTController, nimble_port_pbl_ll_thread());
 #endif
-#if defined(CONFIG_NIMBLE_HCI_SF32LB) || defined(CONFIG_NIMBLE_HCI_UART)
+#if defined(CONFIG_NIMBLE_HCI_SF32LB) || defined(CONFIG_NIMBLE_HCI_DRIVER)
   pebble_task_register(PebbleTask_BTHCI, nimble_port_pbl_hci_thread());
 #endif
 

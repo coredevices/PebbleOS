@@ -10,6 +10,9 @@ qemu_uart:
 bt_hci_uart:
   symbol: POSIX_BT_HCI_UART
   include: pbl/drivers/uart/posix.h
+bt_hci:
+  symbol: UART_BT_HCI
+  include: pbl/drivers/bt_hci/uart.h
 display:
   symbol: SDL_DISPLAY
   include: pbl/drivers/display/sdl.h

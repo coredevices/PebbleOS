@@ -20,7 +20,7 @@ flowchart TD
   sdc["SoftDevice Controller<br/>nRF54L, nonfree"]
   sifli["SiFli LCPU<br/>IPC, SF32LB52"]
   fake["Fake controller<br/>QEMU"]
-  uart["H4 controller<br/>CONFIG_NIMBLE_HCI_UART"]
+  uart["H4 controller<br/>CONFIG_BT_HCI_UART"]
   fw --> glue --> nimble
   fw --> nimble
   nimble -- HCI --> nrf

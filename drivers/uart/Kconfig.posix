@@ -12,6 +12,7 @@ config UART_POSIX_BT_HCI
     bool "Bluetooth HCI port"
     default y
     depends on UART_POSIX
+    select UART_HAS_BT_HCI
     help
       Port for a host Bluetooth controller, attached with the -b option.
 
