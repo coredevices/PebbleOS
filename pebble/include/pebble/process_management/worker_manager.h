@@ -41,6 +41,19 @@ AppInstallId worker_manager_get_default_install_id(void);
 
 void worker_manager_set_default_install_id(AppInstallId id);
 
+//! Whether the worker of the current app is running.
+bool worker_manager_is_app_worker_running(void);
+
+//! Launch the worker of the current app. Another app's worker is only replaced once the user
+//! confirms it.
+//! @return 0 if the launch was queued, -ENOENT if the app has no worker, -EALREADY if it is
+//! running, or -EINPROGRESS if the user is asked to replace another app's worker.
+int worker_manager_launch_app_worker(void);
+
+//! Close the worker of the current app.
+//! @return 0 if the close was queued, -ESRCH if no worker runs, or -EPERM if it is another app's.
+int worker_manager_kill_app_worker(void);
+
 //! Can be called to enable worker support. Used by the watch-only mode for example
 //! to re-enable workers once the battery level recovers
 void worker_manager_enable(void);

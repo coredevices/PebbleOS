@@ -464,6 +464,12 @@ pebble_unit_test(test_process_manager
     pebble/src/process_management/process_manager.c
 )
 
+pebble_unit_test(test_app_worker
+  SOURCES
+    pebble/src/process_management/app_worker.c
+  DEFINES UNITTEST_WITH_SYSCALL_PRIVILEGES=1
+)
+
 pebble_unit_test(test_syscall_define
   DEFINES UNITTEST_WITH_SYSCALL_PRIVILEGES=1
 )

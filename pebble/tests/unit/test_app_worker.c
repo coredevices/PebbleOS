@@ -48,8 +48,8 @@ ProcessContext *app_manager_get_task_context(void) {
   return &s_app_context;
 }
 
-ProcessContext *worker_manager_get_task_context(void) {
-  return &s_worker_context;
+AppInstallId worker_manager_get_current_worker_id(void) {
+  return s_worker_context.install_id;
 }
 
 static void (*s_callback)(void *data);
@@ -68,7 +68,7 @@ void app_manager_put_launch_app_event(const AppLaunchEventConfig *config) {
   s_num_launches++;
 }
 
-PBL_TEST_SETUP(app_worker_syscalls) {
+PBL_TEST_SETUP(app_worker) {
   RESET_FAKE(worker_manager_put_launch_worker_event);
   RESET_FAKE(worker_manager_set_default_install_id);
   RESET_FAKE(process_manager_put_kill_process_event);
@@ -85,7 +85,7 @@ PBL_TEST_SETUP(app_worker_syscalls) {
   s_num_launches = 0;
 }
 
-PBL_TEST(app_worker_syscalls, is_running) {
+PBL_TEST(app_worker, is_running) {
   pbl_test_assert(!sys_app_worker_is_running());
   s_current_worker_md = &s_worker_md;
   pbl_test_assert(sys_app_worker_is_running());
@@ -94,25 +94,25 @@ PBL_TEST(app_worker_syscalls, is_running) {
   pbl_test_assert(!sys_app_worker_is_running());
 }
 
-PBL_TEST(app_worker_syscalls, launch) {
+PBL_TEST(app_worker, launch) {
   pbl_test_assert_eq(sys_app_worker_launch(), APP_WORKER_RESULT_SUCCESS);
   pbl_test_assert_eq(worker_manager_put_launch_worker_event_fake.arg0_val, 11);
   pbl_test_assert_eq(worker_manager_set_default_install_id_fake.arg0_val, 11);
 }
 
-PBL_TEST(app_worker_syscalls, launch_without_worker) {
+PBL_TEST(app_worker, launch_without_worker) {
   s_app_md.has_worker = false;
   pbl_test_assert_eq(sys_app_worker_launch(), APP_WORKER_RESULT_NO_WORKER);
   pbl_test_assert_eq(worker_manager_put_launch_worker_event_fake.call_count, 0);
 }
 
-PBL_TEST(app_worker_syscalls, launch_already_running) {
+PBL_TEST(app_worker, launch_already_running) {
   s_current_worker_md = &s_worker_md;
   pbl_test_assert_eq(sys_app_worker_launch(), APP_WORKER_RESULT_ALREADY_RUNNING);
   pbl_test_assert_eq(worker_manager_put_launch_worker_event_fake.call_count, 0);
 }
 
-PBL_TEST(app_worker_syscalls, launch_asks_to_switch) {
+PBL_TEST(app_worker, launch_asks_to_switch) {
   s_worker_md.uuid = (Uuid){0xbb};
   s_current_worker_md = &s_worker_md;
   pbl_test_assert_eq(sys_app_worker_launch(), APP_WORKER_RESULT_ASKING_CONFIRMATION);
@@ -129,7 +129,7 @@ PBL_TEST(app_worker_syscalls, launch_asks_to_switch) {
   pbl_test_assert_ptr_eq(switch_worker_confirm_fake.arg2_val, &stack);
 }
 
-PBL_TEST(app_worker_syscalls, kill) {
+PBL_TEST(app_worker, kill) {
   pbl_test_assert_eq(sys_app_worker_kill(), APP_WORKER_RESULT_NOT_RUNNING);
 
   s_current_worker_md = &s_worker_md;
@@ -143,7 +143,7 @@ PBL_TEST(app_worker_syscalls, kill) {
   pbl_test_assert_eq(process_manager_put_kill_process_event_fake.call_count, 1);
 }
 
-PBL_TEST(app_worker_syscalls, launch_app_for_worker) {
+PBL_TEST(app_worker, launch_app_for_worker) {
   stub_pebble_tasks_set_current(PebbleTask_Worker);
   sys_launch_app_for_worker();
   pbl_test_assert_eq(s_num_launches, 1);
@@ -151,7 +151,7 @@ PBL_TEST(app_worker_syscalls, launch_app_for_worker) {
   pbl_test_assert_eq(s_launch.common.reason, APP_LAUNCH_WORKER);
 }
 
-PBL_TEST(app_worker_syscalls, launch_app_for_worker_only_from_worker) {
+PBL_TEST(app_worker, launch_app_for_worker_only_from_worker) {
   pbl_test_assert_panic(sys_launch_app_for_worker());
   assert_syscall_failed();
   pbl_test_assert_eq(s_num_launches, 0);
