@@ -291,9 +291,17 @@ function(pbl_test_finalize)
   message(STATUS "Unit tests: ${count}")
 
   file(MAKE_DIRECTORY ${PBL_TEST_OBJ_DIR})
+  set(fuzzers "")
   foreach(id ${ids})
     _pbl_test_add(${id})
+    get_property(fuzz GLOBAL PROPERTY PBL_TEST_${id}_FUZZ)
+    if(fuzz)
+      list(APPEND fuzzers ${id})
+    endif()
   endforeach()
+  # The tests with a fuzzer, for the tools to find them
+  list(JOIN fuzzers "\n" fuzzers)
+  file(CONFIGURE OUTPUT ${CMAKE_BINARY_DIR}/fuzzers.txt CONTENT "${fuzzers}\n")
 endfunction()
 
 function(_pbl_test_add id)
