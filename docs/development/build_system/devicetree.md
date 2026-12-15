@@ -328,7 +328,6 @@ class header, as `SPEAKER`:
 | --- | --- | --- |
 | `console_uart` | `uart` | |
 | `qemu_uart` | `uart` | |
-| `bt_controller` | `rproc` | `NIMBLE_HCI_SF32LB` |
 | `bt_hci` | `bt_hci` | `NIMBLE_HCI_DRIVER` |
 | `bt_hci_uart` | `uart` | `BT_HCI_UART` |
 | `display` | `display` | `DISPLAY` |

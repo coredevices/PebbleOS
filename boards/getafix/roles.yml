@@ -17,7 +17,7 @@ retained: rtc
 battery: battery
 charger: pmic
 extram: psram
-bt_controller: lcpu
+bt_hci: lcpu
 watchdog: wdt1
 rng: trng
 crc: crc1

@@ -33,7 +33,7 @@ struct pbl_thread *nimble_port_pbl_host_thread(void);
 struct pbl_thread *nimble_port_pbl_ll_thread(void);
 #endif
 
-#if defined(CONFIG_NIMBLE_HCI_SF32LB) || defined(CONFIG_NIMBLE_HCI_DRIVER)
+#if defined(CONFIG_NIMBLE_HCI_DRIVER)
 /** @brief The HCI transport's thread, created by nimble_port_init(). */
 struct pbl_thread *nimble_port_pbl_hci_thread(void);
 #endif

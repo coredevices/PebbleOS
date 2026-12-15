@@ -139,23 +139,6 @@ pbl_unit_test(test_nimble_port
   DEFINES CONFIG_NIMBLE_LOG_LEVEL=0
 )
 
-pbl_unit_test(test_nimble_sf32lb_sco
-  SOURCES
-    third_party/nimble/transport/sf32lb_sco.c
-    tests/unit/support/stubs/stubs_nimble_port.c
-  INCLUDES
-    third_party/nimble/transport
-    third_party/nimble/port/include
-    third_party/nimble/mynewt-nimble/nimble/include
-    third_party/nimble/mynewt-nimble/nimble/transport/include
-    third_party/nimble/mynewt-nimble/porting/nimble/include
-  DEFINES
-    CONFIG_NIMBLE_LOG_LEVEL=0
-    CONFIG_NIMBLE_BLE_BREDR=1
-    CONFIG_NIMBLE_BLE_BREDR_SCO=1
-    CONFIG_SOC_SF32LB52=1
-)
-
 pbl_unit_test(test_handsfree_msbc
   SOURCES
     subsys/bluetooth/handsfree/msbc.c

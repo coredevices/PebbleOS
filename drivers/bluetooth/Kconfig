@@ -19,6 +19,7 @@ config BT_HCI_SCO
     help
       A driver enabled carries synchronous data.
 
+rsource "Kconfig.sf32lb"
 rsource "Kconfig.ti_cc256x"
 rsource "Kconfig.uart"
 

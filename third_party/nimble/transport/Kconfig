@@ -31,19 +31,10 @@ config NIMBLE_HCI_NRF_SDC
       in the same image, on the multiprotocol service layer. The host
       reaches it through its C API, with no HCI framing.
 
-config NIMBLE_HCI_SF32LB
-    bool "SiFli LCPU over IPC"
-    depends on DT_HAS_SIFLI_SF32LB52_LCPU_ENABLED || DT_HAS_SIFLI_SF32LB57_LCPU_ENABLED
-    select REMOTEPROC
-    select NIMBLE_HCI_HAS_BREDR
-    select NIMBLE_HCI_HAS_SCO if SOC_SF32LB52
-    help
-      Talk H4 HCI to the SiFli controller running on the LCPU, over the
-      byte rings its ROM shares with the HCPU.
-
 config NIMBLE_HCI_DRIVER
     bool "Bluetooth HCI driver"
-    depends on DT_HAS_TI_CC2560_ENABLED || UART_HAS_BT_HCI
+    depends on DT_HAS_TI_CC2560_ENABLED || UART_HAS_BT_HCI || \
+               DT_HAS_SIFLI_SF32LB52_LCPU_ENABLED || DT_HAS_SIFLI_SF32LB57_LCPU_ENABLED
     select BT_HCI
     select NIMBLE_HCI_HAS_BREDR if BT_HCI_BREDR
     select NIMBLE_HCI_HAS_SCO if BT_HCI_SCO
@@ -97,21 +88,16 @@ config NIMBLE_HCI_HAS_SCO
     help
       The transport carries synchronous data.
 
-config NIMBLE_HCI_SF32LB_SCO
-    bool
-    default y
-    depends on NIMBLE_HCI_SF32LB && SOC_SF32LB52 && NIMBLE_BLE_BREDR_SCO
-
 config NIMBLE_HCI_THREAD_STACK_SIZE
     int "HCI transport thread stack size in bytes"
-    depends on NIMBLE_HCI_SF32LB || NIMBLE_HCI_DRIVER || NIMBLE_HCI_NRF_SDC
+    depends on NIMBLE_HCI_DRIVER || NIMBLE_HCI_NRF_SDC
     default 4096 if BT_HANDSFREE
-    default 2560 if NIMBLE_HCI_SF32LB
+    default 2560 if BT_HCI_SF32LB
     default 1024
 
 config NIMBLE_HCI_THREAD_PRIO
     int "HCI transport thread priority"
-    depends on NIMBLE_HCI_SF32LB || NIMBLE_HCI_DRIVER || NIMBLE_HCI_NRF_SDC
+    depends on NIMBLE_HCI_DRIVER || NIMBLE_HCI_NRF_SDC
     default 3
 
 config NIMBLE_DRIVER_NRF5X
@@ -129,14 +115,6 @@ config NIMBLE_ID_ADDR_CONTROLLER
     bool "Controller"
     help
       Use the address the controller reports, or let NimBLE pick one.
-
-config NIMBLE_ID_ADDR_SF32LB_EFUSE
-    bool "SF32LB eFUSE"
-    depends on SOC_FAMILY_SF32LB && SOC_HAS_UNIQUE_ID
-    select NIMBLE_ID_ADDR
-    select SOCINFO
-    help
-      Public address derived from the unique ID in the SoC's eFUSE.
 
 config NIMBLE_ID_ADDR_QEMU
     bool "QEMU machine"
@@ -161,4 +139,3 @@ config NIMBLE_ID_ADDR
     bool
     help
       An identity address backend is selected (pbl/bluetooth/id_addr.h).
-      The HCI transport programs a public one into its controller.
