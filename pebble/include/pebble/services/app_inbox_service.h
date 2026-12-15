@@ -9,6 +9,7 @@
 #include <pbl/kernel/compiler.h>
 
 #include <pebble/applib/app_inbox.h>
+#include <pebble/core/pebble_tasks.h>
 
 /**
  * @defgroup services_app_inbox_service App inbox service
@@ -73,6 +74,24 @@ static_assert(sizeof(AppInboxMessageHeader) == 8,
               "The size of AppInboxMessageHeader cannot grow beyond 8 bytes!");
 #endif
 
+/** @brief Messages of an inbox handed to its consumer. */
+struct AppInboxConsumerInfo {
+  /** Inbox the messages are from. */
+  AppInboxServiceTag tag;
+  /** Handler of the inbox. */
+  AppInboxMessageHandler message_handler;
+  /** Dropped handler of the inbox. */
+  AppInboxDroppedHandler dropped_handler;
+  /** Number of messages dropped. */
+  uint32_t num_failed;
+  /** Number of messages received. */
+  uint32_t num_success;
+  /** Start of the messages not consumed yet. */
+  uint8_t *it;
+  /** End of the received messages. */
+  uint8_t *end;
+};
+
 /** @brief Initialize the service, once at boot. */
 void app_inbox_service_init(void);
 
@@ -93,6 +112,55 @@ void app_inbox_service_init(void);
 bool app_inbox_service_register(uint8_t *storage, size_t storage_size,
                                 AppInboxMessageHandler message_handler,
                                 AppInboxDroppedHandler dropped_handler, AppInboxServiceTag tag);
+
+/**
+ * @brief Get the tag permitted for a pair of handlers.
+ *
+ * @param message_handler Message handler.
+ * @param dropped_handler Dropped handler.
+ * @return The tag, or @ref AppInboxServiceTagInvalid if the pair is not permitted.
+ */
+AppInboxServiceTag app_inbox_service_tag_for_handlers(AppInboxMessageHandler message_handler,
+                                                      AppInboxDroppedHandler dropped_handler);
+
+/**
+ * @brief Check whether the inbox using @p storage was registered by a task.
+ *
+ * @param storage Buffer given to app_inbox_service_register().
+ * @param task Task.
+ * @return true if the inbox exists and was registered by @p task.
+ */
+bool app_inbox_service_is_storage_owned_by(uint8_t *storage, PebbleTask task);
+
+/**
+ * @brief Check whether the inbox of a tag was registered by a task.
+ *
+ * @param tag Inbox tag.
+ * @param task Task.
+ * @return true if the inbox exists and was registered by @p task.
+ */
+bool app_inbox_service_is_tag_owned_by(AppInboxServiceTag tag, PebbleTask task);
+
+/**
+ * @brief Hand the received messages of an inbox to its consumer.
+ *
+ * Marks the inbox as having no event pending and resets its counters.
+ *
+ * @param tag Inbox tag.
+ * @param[out] info_out Messages and handlers of the inbox.
+ * @return false if @p info_out is NULL or the inbox does not exist.
+ */
+bool app_inbox_service_get_consumer_info(AppInboxServiceTag tag, AppInboxConsumerInfo *info_out);
+
+/**
+ * @brief Release the messages a consumer is done with.
+ *
+ * Messages before @c consumer_info->it are dropped and the rest moved to the start of the buffer.
+ *
+ * @param[in,out] consumer_info Info from app_inbox_service_get_consumer_info(), updated to the
+ *                              new start and end of the messages.
+ */
+void app_inbox_service_consume(AppInboxConsumerInfo *consumer_info);
 
 /**
  * @brief Unregister the inbox using @p storage.
