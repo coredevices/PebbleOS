@@ -9,6 +9,7 @@
 #include <pbl/kernel/compiler.h>
 #include <pbl/kernel/malloc.h>
 #include <pbl/kernel/mutex.h>
+#include <pbl/kernel/syscall.h>
 #include <pbl/kernel/time.h>
 #include <pbl/kernel/timezone.h>
 #include <pbl/kernel/work.h>
@@ -1045,6 +1046,10 @@ bool alarm_get_next_enabled_alarm(time_t *next_alarm_time_out) {
   pbl_mutex_unlock(&s_mutex);
 
   return alarm_is_scheduled;
+}
+
+PBL_SYSCALL(bool, sys_alarm_get_next_enabled, (OUT, time_t *, timestamp_out)) {
+  return alarm_get_next_enabled_alarm(timestamp_out);
 }
 
 // ----------------------------------------------------------------------------------------------
