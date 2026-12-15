@@ -106,7 +106,7 @@ static int prv_cs_init(const struct pbl_memc_stm32_fmc *fmc, const struct pbl_me
 
 int pbl_memc_stm32_fmc_init(const struct pbl_device *dev) {
   const struct pbl_memc_stm32_fmc *fmc =
-      PBL_CONTAINER_OF(dev, const struct pbl_memc_stm32_fmc, dev);
+      PBL_CONTAINER_OF(dev, const struct pbl_memc_stm32_fmc, memc.dev);
   uint32_t hz;
   int ret;
 

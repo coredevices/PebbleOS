@@ -9,6 +9,7 @@
 #include <pbl/device.h>
 #include <pbl/drivers/flash/driver.h>
 #include <pbl/drivers/gpio.h>
+#include <pbl/drivers/memc/driver.h>
 
 /**
  * @defgroup drivers_flash_s29vs S29VS
@@ -59,21 +60,21 @@ struct pbl_flash_s29vs {
  *
  * @param sym Symbol of the flash.
  * @param _name Name.
- * @param _parent Memory controller, which maps the flash.
+ * @param _memc Memory controller, which maps the flash.
  * @param _mem Memory window.
  * @param _size Size of the memory window, in bytes.
  * @param _reset Reset line, from PBL_GPIO().
  */
-#define PBL_FLASH_S29VS_DEFINE(sym, _name, _parent, _mem, _size, _reset)                       \
-  PBL_FLASH_STATE_DEFINE(sym);                                                                 \
-  static struct pbl_flash_s29vs_data sym##_data;                                               \
-  PBL_DEVICE_INSTANCE(sym, struct pbl_flash_s29vs, struct pbl_flash, flash) = {                \
-    .flash = PBL_FLASH_INIT(sym, _name, (_parent), &pbl_flash_s29vs_ops, &sym##_data.geometry, \
-                            nullptr, nullptr),                                                 \
-    .mem = (_mem),                                                                             \
-    .size = (_size),                                                                           \
-    .reset = _reset,                                                                           \
-    .data = &sym##_data,                                                                       \
+#define PBL_FLASH_S29VS_DEFINE(sym, _name, _memc, _mem, _size, _reset)                             \
+  PBL_FLASH_STATE_DEFINE(sym);                                                                     \
+  static struct pbl_flash_s29vs_data sym##_data;                                                   \
+  PBL_DEVICE_INSTANCE(sym, struct pbl_flash_s29vs, struct pbl_flash, flash) = {                    \
+    .flash = PBL_FLASH_INIT(sym, _name, &(_memc)->dev, &pbl_flash_s29vs_ops, &sym##_data.geometry, \
+                            nullptr, nullptr),                                                     \
+    .mem = (_mem),                                                                                 \
+    .size = (_size),                                                                               \
+    .reset = _reset,                                                                               \
+    .data = &sym##_data,                                                                           \
   }
 
 /** @} */

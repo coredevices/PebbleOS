@@ -110,7 +110,7 @@ extern const struct pbl_ram_ops pbl_ram_stm32_fmc_ops;
   static const struct pbl_ram_sdram_cas_latency sym##_cas_latencies[] = {__VA_ARGS__};          \
   PBL_RAM_STATE_DEFINE(sym);                                                                    \
   PBL_DEVICE_INSTANCE(sym, struct pbl_ram_stm32_fmc, struct pbl_ram, ram) = {                   \
-    .ram = PBL_RAM_INIT(sym, _name, &(_fmc)->dev, &pbl_ram_stm32_fmc_ops),                      \
+    .ram = PBL_RAM_INIT(sym, _name, &(_fmc)->memc.dev, &pbl_ram_stm32_fmc_ops),                 \
     .fmc = (_fmc),                                                                              \
     .addr = (_addr),                                                                            \
     .size = (_size),                                                                            \

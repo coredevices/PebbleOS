@@ -87,8 +87,8 @@ int pbl_memc_stm32_fmc_init(const struct pbl_device *dev);
 
 /** @brief STM32 FMC. */
 struct pbl_memc_stm32_fmc {
-  /** Device. */
-  struct pbl_device dev;
+  /** Memory controller. */
+  struct pbl_memc memc;
   /** Registers. */
   uintptr_t base;
   /** Clock. */
@@ -116,21 +116,21 @@ struct pbl_memc_stm32_fmc {
  * @param _fmcen Whether the controller has the global enable of the STM32H7.
  * @param ... PBL_MEMC_STM32_FMC_CS() initializers of the chip selects to set up.
  */
-#define PBL_MEMC_STM32_FMC_DEFINE(sym, _name, _base, _clk, _pinctrl, _fmcen, ...)                \
-  PBL_DEVICE_STATE_DEFINE(sym);                                                                  \
-  static struct pbl_memc_stm32_fmc_state sym##_fmc_state;                                        \
-  static const struct pbl_memc_stm32_fmc_cs sym##_cs[] = {__VA_ARGS__};                          \
-  const struct pbl_memc_stm32_fmc sym = {                                                        \
-    .dev = PBL_DEVICE_INIT_CLASS(sym, _name, pbl_memc_stm32_fmc_init, nullptr, &pbl_memc_class), \
-    .base = (_base),                                                                             \
-    .clk = _clk,                                                                                 \
-    .pinctrl = PBL_PINCTRL(_pinctrl, nullptr, 0),                                                \
-    .fmcen = (_fmcen),                                                                           \
-    .cs = sym##_cs,                                                                              \
-    .num_cs = PBL_ARRAY_SIZE(sym##_cs),                                                          \
-    .state = &sym##_fmc_state,                                                                   \
-  };                                                                                             \
-  PBL_DEVICE_REGISTER(sym, &sym.dev)
+#define PBL_MEMC_STM32_FMC_DEFINE(sym, _name, _base, _clk, _pinctrl, _fmcen, ...) \
+  PBL_DEVICE_STATE_DEFINE(sym);                                                   \
+  static struct pbl_memc_stm32_fmc_state sym##_fmc_state;                         \
+  static const struct pbl_memc_stm32_fmc_cs sym##_cs[] = {__VA_ARGS__};           \
+  const struct pbl_memc_stm32_fmc sym = {                                         \
+    .memc = PBL_MEMC_INIT(sym, _name, pbl_memc_stm32_fmc_init, nullptr),          \
+    .base = (_base),                                                              \
+    .clk = _clk,                                                                  \
+    .pinctrl = PBL_PINCTRL(_pinctrl, nullptr, 0),                                 \
+    .fmcen = (_fmcen),                                                            \
+    .cs = sym##_cs,                                                               \
+    .num_cs = PBL_ARRAY_SIZE(sym##_cs),                                           \
+    .state = &sym##_fmc_state,                                                    \
+  };                                                                              \
+  PBL_DEVICE_REGISTER(sym, &sym.memc.dev)
 
 /**
  * @brief Enable the clock and select the pins of a controller, once, and get its clock rate.
