@@ -4,6 +4,7 @@
 #include <pbl/analytics/analytics.h>
 #include <pbl/kernel/assert.h>
 #include <pbl/kernel/fatal.h>
+#include <pbl/util/time.h>
 
 #include <pebble/applib/tick_timer_service.h>
 #include <pebble/applib/tick_timer_service_private.h>
@@ -74,7 +75,8 @@ static void prv_handle_tick(time_t tick_time) {
 }
 
 static void do_handle(void *data, void *context) {
-  prv_handle_tick((time_t)(uintptr_t)data);
+  // Ticks hold the low 32 bits of the time
+  prv_handle_tick(pbl_time_from_low32((uint32_t)(uintptr_t)data, sys_get_time()));
 }
 
 static void prv_first_tick(void *data) {

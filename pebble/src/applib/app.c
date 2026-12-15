@@ -4,6 +4,7 @@
 #include <pbl/logging/logging.h>
 #include <pbl/mcu/fpu.h>
 #include <pbl/profiler/profiler.h>
+#include <pbl/util/time.h>
 
 #include <pebble/applib/app.h>
 #include <pebble/core/input_buttons.h>
@@ -149,7 +150,8 @@ static void prv_legacy2_status_bar_handler(void *data, void *context) {
     // a little logic to only force update when the minute changes
     ApplibInternalEventsInfo *events_info = app_state_get_applib_internal_events_info();
     struct pbl_tm currtime;
-    const time_t tick_time = (time_t)(uintptr_t)data;
+    // Ticks hold the low 32 bits of the time
+    const time_t tick_time = pbl_time_from_low32((uint32_t)(uintptr_t)data, sys_get_time());
     sys_localtime_r(&tick_time, &currtime);
     const int minute_of_day = (currtime.tm_hour * 60) + currtime.tm_min;
     if (events_info->minute_of_last_legacy2_statusbar_change != minute_of_day) {
