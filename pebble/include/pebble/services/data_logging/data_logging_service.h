@@ -154,6 +154,14 @@ void dls_finish(DataLoggingSession *s);
 bool dls_is_session_valid(DataLoggingSession *logging_session);
 
 /**
+ * @brief Check whether a session belongs to the current process.
+ *
+ * @param logging_session Valid session.
+ * @return true if the session was created for the UUID of the current process.
+ */
+bool dls_is_session_of_current_process(DataLoggingSession *logging_session);
+
+/**
  * @brief Send all stored data to the phone now instead of at the next periodic flush.
  *
  * Does nothing when sending is disabled.
