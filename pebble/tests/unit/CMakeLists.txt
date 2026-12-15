@@ -376,6 +376,7 @@ pebble_unit_test(test_alarm
     subsys/cron/cron.c
     pebble/src/services/blob_db/timeline_item_storage.c
   DEFINES CAPABILITY_HAS_HEALTH_TRACKING=0
+  FUZZ
 )
 
 pebble_unit_test(test_alarm_smart
@@ -404,6 +405,7 @@ pebble_unit_test(test_battery_monitor
     tests/unit/support/fakes/fake_rtc.c
     pebble/tests/unit/support/fakes/fake_tz_storage.c
   DEFINES CONFIG_SERVICE_BATTERY_LOW_POWER_PERCENT=5 CONFIG_SERVICE_BATTERY_CAPACITY_HOURS=144
+  FUZZ
 )
 
 pebble_unit_test(test_alerts
@@ -438,6 +440,7 @@ pebble_unit_test(test_data_logging
     pebble/src/applib/data_logging.c
     kernel/timezone.c
     pebble/src/services/clock/time.c
+  FUZZ
 )
 
 pebble_unit_test(test_app_manager
@@ -468,6 +471,7 @@ pebble_unit_test(test_app_worker
   SOURCES
     pebble/src/process_management/app_worker.c
   DEFINES UNITTEST_WITH_SYSCALL_PRIVILEGES=1
+  FUZZ
 )
 
 pebble_unit_test(test_syscall_define

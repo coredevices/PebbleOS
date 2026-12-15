@@ -18,6 +18,7 @@ pebble_unit_test(test_notification_storage
     pebble/src/services/notifications/notification_storage.c
     tests/unit/support/fakes/fake_rtc.c
     pebble/tests/unit/support/fakes/fake_tz_storage.c
+  FUZZ
 )
 
 pebble_unit_test(test_ancs_notifications

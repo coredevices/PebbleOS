@@ -5,6 +5,7 @@ pebble_unit_test(test_compositor
   SOURCES
     pebble/subsys/graphics/draw/gtypes.c
     pebble/src/services/compositor/compositor.c
+  FUZZ
 )
 
 pebble_unit_test(test_compositor_display

@@ -25,6 +25,7 @@ pebble_unit_test(test_activity
     CONFIG_SERVICE_ACTIVITY_BATCH_SAMPLES=25
     CONFIG_SERVICE_LIGHT_DARK_THRESHOLD=0
     CONFIG_SERVICE_ACCEL_MANAGER_DEFAULT_SENSITIVITY=55
+  FUZZ
 )
 
 pebble_unit_test(test_activity_insights
@@ -95,6 +96,7 @@ pebble_unit_test(test_workout_service
 pebble_unit_test(test_health_events
   SOURCES
     pebble/src/services/activity/health_events.c
+  FUZZ
 )
 
 pebble_unit_test(test_activity_calculators
@@ -108,4 +110,5 @@ pebble_unit_test(test_health_permission
     pebble/src/services/blob_db/app_db.c
     pebble/tests/unit/support/fakes/fake_settings.c
   DEFINES CONFIG_SERVICE_ACTIVITY
+  FUZZ
 )

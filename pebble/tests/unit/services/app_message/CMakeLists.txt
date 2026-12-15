@@ -26,4 +26,5 @@ pebble_unit_test(test_app_session_syscalls
     pebble/src/services/app_session/app_session_syscalls.c
     pebble/src/services/app_session/send.c
   DEFINES UNITTEST_WITH_SYSCALL_PRIVILEGES=1
+  FUZZ
 )
