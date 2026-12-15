@@ -806,6 +806,11 @@ code can also set by hand default to the tree when it has the node:
 - `$(dt_memory_free_addr,LABEL)` and `$(dt_memory_free_size,LABEL)`: the
   largest span of a memory node no enabled `/reserved-memory` region covers.
 
+A driver selects what an optional part of its nodes needs with
+`$(dt_compat_has_irq,COMPAT,NAME)`: `y` if an enabled node of the compatible,
+written as an identifier (`st_stm32_uart`), names the interrupt in
+`interrupt-names`.
+
 `CONFIG_SRAM_BASE` and `CONFIG_SRAM_SIZE`, the RAM the firmware lays out,
 default to the free part of the `sram0` memory node. RAM set aside for
 another use, as retained RAM or memory shared with another core, is a
