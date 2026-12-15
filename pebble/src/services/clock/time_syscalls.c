@@ -6,11 +6,8 @@
 #include <pbl/kernel/syscall.h>
 #include <pbl/kernel/time.h>
 #include <pbl/kernel/timezone.h>
-#include <pbl/kernel/types.h>
 
 #include <pebble/process_management/process_manager.h>
-#include <pebble/process_management/worker_manager.h>
-#include <pebble/services/time.h>
 #include <pebble/syscall/syscall.h>
 
 PBL_SYSCALL(time_t, sys_get_time) {
