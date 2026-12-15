@@ -56,7 +56,7 @@ static VibeHistory *s_vibe_history = nullptr;
 static bool s_vibe_history_enabled = false;
 static bool s_vibe_service_enabled = true;
 
-PBL_SYSCALL(bool, sys_vibe_history_was_vibrating, (VAL, uint64_t, time_search)) {
+bool vibe_history_was_vibrating(uint64_t time_search) {
   bool rc = false;
 
   pbl_mutex_lock(&s_vibe_history_mutex, PBL_FOREVER);
@@ -90,13 +90,13 @@ static void prv_vibe_history_clear(uint64_t cutoff) {
   }
 }
 
-PBL_SYSCALL(void, sys_vibe_history_start_collecting) {
+void vibe_history_start_collecting(void) {
   pbl_mutex_lock(&s_vibe_history_mutex, PBL_FOREVER);
   s_vibe_history_enabled = true;
   pbl_mutex_unlock(&s_vibe_history_mutex);
 }
 
-PBL_SYSCALL(void, sys_vibe_history_stop_collecting) {
+void vibe_history_stop_collecting(void) {
   pbl_mutex_lock(&s_vibe_history_mutex, PBL_FOREVER);
   s_vibe_history_enabled = false;
   prv_vibe_history_clear(HISTORY_CLEAR_ALL);
@@ -292,10 +292,6 @@ void vibes_set_default_vibe_strength(int32_t vibe_strength_default) {
   s_vibe_strength_default = PBL_CLAMP(vibe_strength_default, VIBE_STRENGTH_OFF, VIBE_STRENGTH_MAX);
 }
 
-PBL_SYSCALL(int32_t, sys_vibe_get_vibe_strength) {
-  return vibes_get_vibe_strength();
-}
-
 uint32_t vibes_get_time_since_last_vibe_ms(void) {
   if (s_last_vibe_active_tick == 0) {
     // Motor has never run this boot.
@@ -354,7 +350,7 @@ static bool prv_enqueue_step(const struct pbl_haptics_step *step) {
   return true;
 }
 
-bool prv_vibe_pattern_enqueue_step_raw(uint32_t duration_ms, int32_t strength) {
+bool vibe_pattern_enqueue_step_raw(uint32_t duration_ms, int32_t strength) {
   const uint16_t step_ms = PBL_MIN(duration_ms, MAX_VIBE_DURATION_MS);
 
   if (strength <= VIBE_STRENGTH_OFF) {
@@ -365,18 +361,12 @@ bool prv_vibe_pattern_enqueue_step_raw(uint32_t duration_ms, int32_t strength) {
       &(struct pbl_haptics_step)PBL_HAPTICS_STEP_ON(PBL_MIN(strength, VIBE_STRENGTH_MAX), step_ms));
 }
 
-PBL_SYSCALL(bool, sys_vibe_pattern_enqueue_step_raw, (VAL, uint32_t, duration_ms),
-            (VAL, int32_t, strength)) {
-  return prv_vibe_pattern_enqueue_step_raw(duration_ms, strength);
+bool vibe_pattern_enqueue_step(uint32_t duration_ms, bool on) {
+  return vibe_pattern_enqueue_step_raw(duration_ms,
+                                       on ? s_vibe_strength_default : VIBE_STRENGTH_OFF);
 }
 
-PBL_SYSCALL(bool, sys_vibe_pattern_enqueue_step, (VAL, uint32_t, duration_ms), (VAL, bool, on)) {
-  return prv_vibe_pattern_enqueue_step_raw(duration_ms,
-                                           on ? s_vibe_strength_default : VIBE_STRENGTH_OFF);
-}
-
-PBL_SYSCALL(bool, sys_vibe_pattern_enqueue_effect, (VAL, VibeEffect, effect),
-            (VAL, uint8_t, scale)) {
+bool vibe_pattern_enqueue_effect(VibeEffect effect, uint8_t scale) {
   static const uint8_t s_primitives[] = {
     [VibeEffect_Tick] = PBL_HAPTICS_PRIMITIVE_TICK,
     [VibeEffect_Click] = PBL_HAPTICS_PRIMITIVE_CLICK,
@@ -397,10 +387,7 @@ PBL_SYSCALL(bool, sys_vibe_pattern_enqueue_effect, (VAL, VibeEffect, effect),
       &(struct pbl_haptics_step)PBL_HAPTICS_STEP_PRIMITIVE(s_primitives[effect], strength));
 }
 
-// Vibrate at a strength for a time, from now. Unlike a queued pattern it takes over from the hold
-// its owner has in progress without stopping the motor, so calling it again changes the strength
-// smoothly and keeps the vibration going. It never takes over from a pattern, queued or playing.
-PBL_SYSCALL(void, sys_vibe_pattern_hold, (VAL, uint32_t, duration_ms), (VAL, uint8_t, scale)) {
+void vibe_pattern_hold(uint32_t duration_ms, uint8_t scale) {
   static struct pbl_haptics_step s_hold_steps[2];
   static unsigned int s_hold_next;
   const int32_t strength = s_vibe_strength_default * PBL_MIN(scale, 100) / 100;
@@ -441,7 +428,7 @@ PBL_SYSCALL(void, sys_vibe_pattern_hold, (VAL, uint32_t, duration_ms), (VAL, uin
   pbl_mutex_unlock(&s_vibe_pattern_mutex);
 }
 
-PBL_SYSCALL(void, sys_vibe_pattern_trigger_start) {
+void vibe_pattern_trigger_start(void) {
   pbl_mutex_lock(&s_vibe_pattern_mutex, PBL_FOREVER);
   if (s_num_steps == 0 || s_pattern_in_progress || s_pattern_clearing) {
     // either no vibes queued or I've already started
@@ -509,14 +496,7 @@ void vibe_service_set_enabled(bool enable) {
   pbl_mutex_unlock(&s_vibe_pattern_mutex);
 }
 
-PBL_SYSCALL(void, sys_vibe_pattern_clear) {
-  if (from_user) {
-    vibe_pattern_clear_for_owner((pebble_task_get_current() == PebbleTask_Worker)
-                                     ? VibePatternOwner_Worker
-                                     : VibePatternOwner_App);
-    return;
-  }
-
+void vibe_pattern_clear(void) {
   prv_clear_pattern(nullptr);
 }
 
@@ -555,3 +535,52 @@ static void prv_collect_vibe_stats(void) {
   pbl_mutex_unlock(&s_vibe_pattern_mutex);
 }
 PBL_ANALYTICS_COLLECTOR_DEFINE(prv_collect_vibe_stats);
+
+PBL_SYSCALL(bool, sys_vibe_history_was_vibrating, (VAL, uint64_t, time_search)) {
+  return vibe_history_was_vibrating(time_search);
+}
+
+PBL_SYSCALL(void, sys_vibe_history_start_collecting) {
+  vibe_history_start_collecting();
+}
+
+PBL_SYSCALL(void, sys_vibe_history_stop_collecting) {
+  vibe_history_stop_collecting();
+}
+
+PBL_SYSCALL(int32_t, sys_vibe_get_vibe_strength) {
+  return vibes_get_vibe_strength();
+}
+
+PBL_SYSCALL(bool, sys_vibe_pattern_enqueue_step_raw, (VAL, uint32_t, duration_ms),
+            (VAL, int32_t, strength)) {
+  return vibe_pattern_enqueue_step_raw(duration_ms, strength);
+}
+
+PBL_SYSCALL(bool, sys_vibe_pattern_enqueue_step, (VAL, uint32_t, duration_ms), (VAL, bool, on)) {
+  return vibe_pattern_enqueue_step(duration_ms, on);
+}
+
+PBL_SYSCALL(bool, sys_vibe_pattern_enqueue_effect, (VAL, VibeEffect, effect),
+            (VAL, uint8_t, scale)) {
+  return vibe_pattern_enqueue_effect(effect, scale);
+}
+
+PBL_SYSCALL(void, sys_vibe_pattern_hold, (VAL, uint32_t, duration_ms), (VAL, uint8_t, scale)) {
+  vibe_pattern_hold(duration_ms, scale);
+}
+
+PBL_SYSCALL(void, sys_vibe_pattern_trigger_start) {
+  vibe_pattern_trigger_start();
+}
+
+PBL_SYSCALL(void, sys_vibe_pattern_clear) {
+  if (from_user) {
+    vibe_pattern_clear_for_owner((pebble_task_get_current() == PebbleTask_Worker)
+                                     ? VibePatternOwner_Worker
+                                     : VibePatternOwner_App);
+    return;
+  }
+
+  vibe_pattern_clear();
+}

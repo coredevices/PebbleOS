@@ -3,6 +3,7 @@
 
 #pragma once
 
+#include <stdbool.h>
 #include <stdint.h>
 #include <time.h>
 
@@ -112,5 +113,64 @@ void vibe_pattern_set_owner(VibePatternOwner owner);
  * @param owner Owner whose pattern to stop.
  */
 void vibe_pattern_clear_for_owner(VibePatternOwner owner);
+
+/**
+ * @brief Queue a step of the next pattern.
+ *
+ * @param duration_ms Duration, capped to 10 s.
+ * @param strength Strength, clamped to 100; 0 or less pauses.
+ * @return True if queued, false while a pattern plays or the queue is full.
+ */
+bool vibe_pattern_enqueue_step_raw(uint32_t duration_ms, int32_t strength);
+
+/**
+ * @brief Queue a step of the next pattern at the default strength.
+ *
+ * @param duration_ms Duration, capped to 10 s.
+ * @param on True to vibrate, false to pause.
+ * @return True if queued, false while a pattern plays or the queue is full.
+ */
+bool vibe_pattern_enqueue_step(uint32_t duration_ms, bool on);
+
+/**
+ * @brief Queue an effect in the next pattern.
+ *
+ * @param effect Effect.
+ * @param scale Percentage of the default strength, capped to 100.
+ * @return True if queued, false for an unknown effect, while a pattern plays or when the queue is
+ * full.
+ */
+bool vibe_pattern_enqueue_effect(VibeEffect effect, uint8_t scale);
+
+/**
+ * @brief Vibrate at a strength for a time, from now.
+ *
+ * Takes over from the hold of the same owner without stopping the motor; never from a pattern,
+ * queued or playing.
+ *
+ * @param duration_ms Duration, capped to 10 s.
+ * @param scale Percentage of the default strength, capped to 100.
+ */
+void vibe_pattern_hold(uint32_t duration_ms, uint8_t scale);
+
+/** @brief Play the queued pattern, unless one is already playing. */
+void vibe_pattern_trigger_start(void);
+
+/** @brief Stop the current pattern and drop queued steps, whatever their owner. */
+void vibe_pattern_clear(void);
+
+/** @brief Start recording when the motor runs. */
+void vibe_history_start_collecting(void);
+
+/** @brief Stop recording when the motor runs and drop the record. */
+void vibe_history_stop_collecting(void);
+
+/**
+ * @brief Check whether the motor was running at a time.
+ *
+ * @param time_search Wall-clock time, in milliseconds.
+ * @return True if a recorded vibration covers @p time_search.
+ */
+bool vibe_history_was_vibrating(uint64_t time_search);
 
 /** @} */
