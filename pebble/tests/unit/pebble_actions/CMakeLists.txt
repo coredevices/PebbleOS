@@ -28,7 +28,7 @@ pebble_unit_test(test_timeline_actions
 pebble_unit_test(test_timeline_actions_flow
   MODULES gtypes timeline_item time
   SOURCES
-    pebble/src/subsys/graphics/ui/action_menu_hierarchy.c
+    pebble/subsys/graphics/ui/action_menu_hierarchy.c
     pebble/src/ui/preferred_durations.c
     pebble/src/services/timeline/timeline_actions.c
     tests/unit/support/fakes/fake_rtc.c
