@@ -1,0 +1,14 @@
+# SPDX-FileCopyrightText: 2026 Core Devices LLC
+# SPDX-License-Identifier: Apache-2.0
+
+config BT_HCI_UART
+    bool "H4 over UART"
+    default y
+    depends on UART_HAS_BT_HCI && UART
+    select BT_HCI_BREDR
+    select BT_HCI_SCO
+    help
+      Support for a controller that needs no setup, carrying H4 packets
+      over the board's bt_hci_uart UART, as a host controller attached to
+      the serial port of an emulated or native board. It may be a
+      dual-mode one.

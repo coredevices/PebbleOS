@@ -200,7 +200,7 @@ jobs:
       - name: Build
         shell: bash
         run: |
-          config="-DCONFIG_NIMBLE_HCI_UART=y"
+          config="-DCONFIG_NIMBLE_HCI_DRIVER=y"
           if [ -z "${{ matrix.app }}" ]; then
             platform=$(tr a-z A-Z <<< "${{ matrix.platform }}")
             config="$config -DCONFIG_PLATFORM_${platform}=y"
