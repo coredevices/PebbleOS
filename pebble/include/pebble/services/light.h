@@ -144,6 +144,12 @@ void light_enable_interaction(void);
 void light_reset_user_controlled_by_task(PebbleTask task);
 
 /**
+ * @ingroup services_light
+ * @brief Return to the normal state machine, light on timed, if light_enable() forced the light.
+ */
+void light_reset_to_timed_mode(void);
+
+/**
  * @brief Tint the backlight LED to a packed 24-bit RGB value.
  *
  * The override lasts until light_set_system_color() is called; the app manager calls it on app
