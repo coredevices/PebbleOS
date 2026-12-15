@@ -1,6 +1,8 @@
 /* SPDX-FileCopyrightText: 2024 Google LLC */
 /* SPDX-License-Identifier: Apache-2.0 */
 
+#include <stdint.h>
+
 #include <pbl/kernel/compiler.h>
 
 #include <pebble/services/time.h>
@@ -24,4 +26,9 @@ PBL_WEAK void rtc_sync_save(void) {
 }
 
 PBL_WEAK void rtc_sync_start(void) {
+}
+
+PBL_WEAK void rtc_sync_get_range(time_t *min, time_t *max) {
+  *min = 0;
+  *max = INT64_MAX;
 }

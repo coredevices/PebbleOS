@@ -25,6 +25,7 @@ const struct pbl_rtc *const RTC = (const struct pbl_rtc *)&s_rtc_dev;
 FAKE_VALUE_FUNC(int, pbl_rtc_init, const struct pbl_rtc *);
 FAKE_VALUE_FUNC(int, pbl_rtc_get_time, const struct pbl_rtc *, time_t *);
 FAKE_VALUE_FUNC(int, pbl_rtc_set_time, const struct pbl_rtc *, time_t);
+FAKE_VOID_FUNC(pbl_rtc_get_range, const struct pbl_rtc *, time_t *, time_t *);
 FAKE_VOID_FUNC(pbl_realtime_set, time_t);
 FAKE_VALUE_FUNC(uint64_t, pbl_realtime_ms);
 FAKE_VOID_FUNC(pbl_wallclock_work_init, struct pbl_wallclock_work *, pbl_work_fn_t);
@@ -38,6 +39,11 @@ static time_t s_rtc_time;
 static int prv_get_time(const struct pbl_rtc *rtc, time_t *t) {
   *t = s_rtc_time;
   return 0;
+}
+
+static void prv_get_range(const struct pbl_rtc *rtc, time_t *min, time_t *max) {
+  *min = 946684800;
+  *max = 4102444799LL;
 }
 
 PBL_ITERABLE_SECTION_DECLARE(const struct pbl_sys_off_handler, sys_off);
@@ -57,6 +63,7 @@ PBL_TEST_SETUP(rtc_sync) {
   RESET_FAKE(pbl_rtc_init);
   RESET_FAKE(pbl_rtc_get_time);
   RESET_FAKE(pbl_rtc_set_time);
+  RESET_FAKE(pbl_rtc_get_range);
   RESET_FAKE(pbl_realtime_set);
   RESET_FAKE(pbl_realtime_ms);
   RESET_FAKE(pbl_wallclock_work_init);
@@ -114,6 +121,19 @@ PBL_TEST(rtc_sync, save_rounds_to_seconds) {
   pbl_rtc_set_time_fake.return_val = -EIO;
   rtc_sync_save();
   pbl_test_assert_eq(pbl_rtc_set_time_fake.arg1_val, 1700000001);
+}
+
+PBL_TEST(rtc_sync, range_writes_nothing) {
+  time_t min;
+  time_t max;
+
+  pbl_rtc_get_range_fake.custom_fake = prv_get_range;
+  rtc_sync_get_range(&min, &max);
+  pbl_test_assert_ptr_eq(pbl_rtc_get_range_fake.arg0_val, RTC);
+  pbl_test_assert_eq(min, 946684800);
+  pbl_test_assert_eq(max, 4102444799LL);
+  pbl_test_assert_eq(pbl_rtc_set_time_fake.call_count, 0);
+  pbl_test_assert_eq(pbl_realtime_set_fake.call_count, 0);
 }
 
 PBL_TEST(rtc_sync, periodic_save) {
