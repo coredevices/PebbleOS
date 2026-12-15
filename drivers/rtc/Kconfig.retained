@@ -16,3 +16,11 @@ config RTC_RETAINED_OFFSET
     help
       Offset in bytes of the word holding the time in the retained
       memory.
+
+config RTC_RETAINED_HI_OFFSET
+    int "Time high word offset"
+    depends on RTC_RETAINED
+    default 80
+    help
+      Offset in bytes of the word holding the high 32 bits of the time in
+      the retained memory. Earlier firmware left it at 0.
