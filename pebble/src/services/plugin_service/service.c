@@ -56,7 +56,15 @@ static bool prv_is_unheld_entry(ListNode *node, void *unused) {
   return ((PluginUUIDEntry *)node)->holders == 0;
 }
 
-static int16_t prv_get_index(const Uuid *uuid, PebbleTask task) {
+static const Uuid *prv_own_uuid(void) {
+  return &sys_process_manager_get_current_process_md()->uuid;
+}
+
+int16_t plugin_service_get_index(const Uuid *uuid, PebbleTask task) {
+  if (uuid == nullptr) {
+    uuid = prv_own_uuid();
+  }
+
   int16_t result = -1;
 
   pbl_mutex_lock(&s_mutex, PBL_FOREVER);
@@ -90,32 +98,16 @@ unlock:
   return result;
 }
 
-static const Uuid *prv_own_uuid(void) {
-  return &sys_process_manager_get_current_process_md()->uuid;
+bool plugin_service_is_own_uuid(const Uuid *uuid) {
+  return uuid_equal(uuid, prv_own_uuid());
 }
 
-//! @param uuid UUID of the plugin service, or NULL for the one of the current process; unprivileged
-//!             callers can only use their own
-PBL_SYSCALL(int16_t, sys_plugin_service_get_index, (IN_OPT, const Uuid *, uuid)) {
-  if (from_user && uuid != nullptr && !uuid_equal(uuid, prv_own_uuid())) {
-    return -1;
-  }
-  if (uuid == nullptr) {
-    uuid = prv_own_uuid();
-  }
-  return prv_get_index(uuid, pebble_task_get_current());
+bool plugin_service_owns_index(uint16_t index, PebbleTask task) {
+  return plugin_service_get_index(prv_own_uuid(), task) == index;
 }
 
-static bool prv_owns_index(uint16_t index) {
-  return prv_get_index(prv_own_uuid(), pebble_task_get_current()) == index;
-}
-
-PBL_SYSCALL(void, sys_plugin_service_subscribe, (VAL, uint16_t, index), (VAL, bool, subscribe)) {
-  if (from_user && !prv_owns_index(index)) {
-    pbl_syscall_fail();
-  }
-
-  const PebbleTaskBitset task_bit = (1 << pebble_task_get_current());
+void plugin_service_set_subscribed(uint16_t index, PebbleTask task, bool subscribe) {
+  const PebbleTaskBitset task_bit = (1 << task);
   pbl_mutex_lock(&s_mutex, PBL_FOREVER);
   PluginUUIDEntry *entry =
       (PluginUUIDEntry *)list_find(s_plugin_list.next, prv_index_filter, (void *)(uintptr_t)index);
@@ -161,12 +153,7 @@ static PluginPendingEvent *prv_pending_alloc(PebbleTask task) {
 }
 
 // App/worker messages only go to the subscribed processes of the app that sent them
-PBL_SYSCALL(void, sys_plugin_service_send, (VAL, uint16_t, index), (VAL, uint8_t, type),
-            (IN, const PluginEventData *, data)) {
-  if (from_user && !prv_owns_index(index)) {
-    pbl_syscall_fail();
-  }
-
+void plugin_service_post_event(uint16_t index, uint8_t type, const PluginEventData *data) {
   static const PebbleTask s_recipients[] = {PebbleTask_App, PebbleTask_Worker};
   for (size_t i = 0; i < sizeof(s_recipients) / sizeof(s_recipients[0]); i++) {
     const PebbleTask task = s_recipients[i];
@@ -194,16 +181,15 @@ PBL_SYSCALL(void, sys_plugin_service_send, (VAL, uint16_t, index), (VAL, uint8_t
 }
 
 static bool prv_pending_filter(ListNode *node, void *data) {
-  return (node == data) &&
-         (((PluginPendingEvent *)node)->task == (PebbleTask)pebble_task_get_current());
+  return node == data;
 }
 
-PBL_SYSCALL(bool, sys_plugin_service_take, (VAL, void *, token), (OUT, uint16_t *, index),
-            (OUT, uint8_t *, type), (OUT, PluginEventData *, data)) {
+bool plugin_service_take_event(void *token, PebbleTask task, uint16_t *index, uint8_t *type,
+                               PluginEventData *data) {
   bool found = false;
   pbl_mutex_lock(&s_mutex, PBL_FOREVER);
   ListNode *node = list_find(s_pending, prv_pending_filter, token);
-  if (node != nullptr) {
+  if (node != nullptr && ((PluginPendingEvent *)node)->task == task) {
     PluginPendingEvent *event = (PluginPendingEvent *)node;
     *index = event->service_index;
     *type = event->type;
@@ -235,4 +221,31 @@ void plugin_service_clear_task(PebbleTask task) {
     node = next;
   }
   pbl_mutex_unlock(&s_mutex);
+}
+
+PBL_SYSCALL(int16_t, sys_plugin_service_get_index, (IN_OPT, const Uuid *, uuid)) {
+  if (from_user && uuid != nullptr && !plugin_service_is_own_uuid(uuid)) {
+    return -1;
+  }
+  return plugin_service_get_index(uuid, pebble_task_get_current());
+}
+
+PBL_SYSCALL(void, sys_plugin_service_subscribe, (VAL, uint16_t, index), (VAL, bool, subscribe)) {
+  if (from_user && !plugin_service_owns_index(index, pebble_task_get_current())) {
+    pbl_syscall_fail();
+  }
+  plugin_service_set_subscribed(index, pebble_task_get_current(), subscribe);
+}
+
+PBL_SYSCALL(void, sys_plugin_service_send, (VAL, uint16_t, index), (VAL, uint8_t, type),
+            (IN, const PluginEventData *, data)) {
+  if (from_user && !plugin_service_owns_index(index, pebble_task_get_current())) {
+    pbl_syscall_fail();
+  }
+  plugin_service_post_event(index, type, data);
+}
+
+PBL_SYSCALL(bool, sys_plugin_service_take, (VAL, void *, token), (OUT, uint16_t *, index),
+            (OUT, uint8_t *, type), (OUT, PluginEventData *, data)) {
+  return plugin_service_take_event(token, pebble_task_get_current(), index, type, data);
 }
