@@ -1,6 +1,7 @@
 /* SPDX-FileCopyrightText: 2024 Google LLC */
 /* SPDX-License-Identifier: Apache-2.0 */
 
+#include <errno.h>
 #include <string.h>
 
 #include <pbl/kernel/assert.h>
@@ -65,9 +66,6 @@ static const AppOutboxSenderDef s_app_outbox_sender_defs[] = {
 #endif
 };
 
-////////////////////////////////////////////////////////////////////////////////////////////////////
-// Syscalls
-
 static const AppOutboxSenderDef *prv_find_def_and_tag_by_handler(AppOutboxSentHandler sent_handler,
                                                                  AppOutboxServiceTag *tag_out) {
   for (AppOutboxServiceTag tag = 0; tag < NumAppOutboxServiceTag; ++tag) {
@@ -84,25 +82,24 @@ static const AppOutboxSenderDef *prv_find_def_and_tag_by_handler(AppOutboxSentHa
   return nullptr;
 }
 
-static void app_outbox_service_send(const uint8_t *data, size_t length,
-                                    AppOutboxSentHandler sent_handler, void *cb_ctx);
+////////////////////////////////////////////////////////////////////////////////////////////////////
+// Syscalls
 
 PBL_SYSCALL(void, sys_app_outbox_send, (IN_BUF, const uint8_t *, data, length),
             (VAL, size_t, length), (VAL, AppOutboxSentHandler, sent_handler),
             (VAL, void *, cb_ctx)) {
-  const AppOutboxSenderDef *def = prv_find_def_and_tag_by_handler(sent_handler, nullptr);
-  if (!def) {
-    PBL_LOG_ERR("AppOutbox sent_handler not allowed <%p>", sent_handler);
+  if (app_outbox_service_send(data, length, sent_handler, cb_ctx) < 0) {
     pbl_syscall_fail();
   }
+}
 
-  const size_t max_length = def->max_length;
-  if (length > max_length) {
-    PBL_LOG_ERR("AppOutbox max_length exceeded %" PRIu32 " vs %" PRIu32, (uint32_t)length,
-                (uint32_t)max_length);
+PBL_SYSCALL(bool, sys_app_outbox_take_sent, (VAL, void *, token),
+            (OUT, AppOutboxSentHandler *, sent_handler), (OUT, void **, cb_ctx),
+            (OUT, AppOutboxStatus *, status)) {
+  if (from_user && pebble_task_get_current() != PebbleTask_App) {
     pbl_syscall_fail();
   }
-  app_outbox_service_send(data, length, sent_handler, cb_ctx);
+  return app_outbox_service_take_sent(token, sent_handler, cb_ctx, status);
 }
 
 ////////////////////////////////////////////////////////////////////////////////////////////////////
@@ -184,13 +181,8 @@ static void prv_schedule_sent_handler(AppOutboxSentHandler sent_handler, void *c
   process_manager_call(PebbleTask_App, app_outbox__sent, sent);
 }
 
-PBL_SYSCALL(bool, sys_app_outbox_take_sent, (VAL, void *, token),
-            (OUT, AppOutboxSentHandler *, sent_handler), (OUT, void **, cb_ctx),
-            (OUT, AppOutboxStatus *, status)) {
-  if (from_user && pebble_task_get_current() != PebbleTask_App) {
-    pbl_syscall_fail();
-  }
-
+bool app_outbox_service_take_sent(void *token, AppOutboxSentHandler *sent_handler, void **cb_ctx,
+                                  AppOutboxStatus *status) {
   bool found = false;
   prv_lock();
   {
@@ -294,14 +286,23 @@ void app_outbox_service_unregister(AppOutboxServiceTag service_tag) {
 }
 
 //! @note This executes on App Task
-//! Should only get called through the syscall, sys_app_outbox_send
-static void app_outbox_service_send(const uint8_t *data, size_t length,
-                                    AppOutboxSentHandler sent_handler, void *cb_ctx) {
+int app_outbox_service_send(const uint8_t *data, size_t length, AppOutboxSentHandler sent_handler,
+                            void *cb_ctx) {
+  AppOutboxServiceTag tag;
+  const AppOutboxSenderDef *def = prv_find_def_and_tag_by_handler(sent_handler, &tag);
+  if (!def) {
+    PBL_LOG_ERR("AppOutbox sent_handler not allowed <%p>", sent_handler);
+    return -EPERM;
+  }
+  if (length > def->max_length) {
+    PBL_LOG_ERR("AppOutbox max_length exceeded %" PRIu32 " vs %" PRIu32, (uint32_t)length,
+                (uint32_t)def->max_length);
+    return -EMSGSIZE;
+  }
+
   AppOutboxStatus status = AppOutboxStatusSuccess;
   prv_lock();
   {
-    AppOutboxServiceTag tag;
-    const AppOutboxSenderDef *def = prv_find_def_and_tag_by_handler(sent_handler, &tag);
     AppOutboxConsumer *consumer = prv_consumer_for_tag(tag);
     if (!consumer) {
       status = AppOutboxStatusConsumerDoesNotExist;
@@ -338,6 +339,7 @@ finally:
     prv_schedule_sent_handler(sent_handler, cb_ctx, status);
   }
   prv_unlock();
+  return 0;
 }
 
 bool app_outbox_service_is_message_cancelled(AppOutboxMessage *message) {
