@@ -249,7 +249,7 @@ function(pbl_link_firmware)
               --target pebbleos.elf
               --image ${bin}
               --board ${PBL_BOARD_NORMALIZED}
-              --variant ${VARIANT}
+              --application ${PBL_APPLICATION_NAME}
               --toolchain-root ${toolchain_root}
               --toolchain-target ${toolchain_target}
               --compiler-version ${CMAKE_C_COMPILER_VERSION}
@@ -277,7 +277,7 @@ function(pbl_link_firmware)
   endforeach()
   add_custom_target(footprint
     COMMAND ${footprint_cmd} all --output-dir ${PROJECT_BINARY_DIR}/footprint
-            --title "${PBL_BOARD_NORMALIZED} ${VARIANT}"
+            --title "${PBL_BOARD_NORMALIZED} ${PBL_APPLICATION_NAME}"
     DEPENDS pebbleos
     COMMENT "Writing the footprint reports"
     USES_TERMINAL

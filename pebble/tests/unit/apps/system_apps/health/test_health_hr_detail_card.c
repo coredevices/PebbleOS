@@ -6,9 +6,9 @@
 
 #include <pbl/util/units.h>
 
-#include <apps/system/health/data.h>
-#include <apps/system/health/detail_card.h>
-#include <apps/system/health/hr_detail_card.h>
+#include <apps/normal/system/health/data.h>
+#include <apps/normal/system/health/detail_card.h>
+#include <apps/normal/system/health/hr_detail_card.h>
 #include <pebble/applib/graphics/context.h>
 #include <pebble/applib/graphics/framebuffer.h>
 

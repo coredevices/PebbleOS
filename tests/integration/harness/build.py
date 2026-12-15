@@ -9,7 +9,8 @@ import shutil
 from harness.errors import HarnessError
 
 # The application tests are for unless they name another
-FIRMWARE = "pebble"
+FIRMWARE = "pebble/apps/normal"
+RECOVERY_FIRMWARE = "pebble/apps/prf"
 
 _TOPDIR = os.path.abspath(os.path.join(os.path.dirname(__file__), "..", "..", ".."))
 
@@ -82,10 +83,10 @@ class Build:
     @property
     def application(self):
         """The application the build is of, as its directory in the source
-        tree: ``pebble`` for the firmware, or e.g. a sample's."""
+        tree: ``pebble/apps/normal`` for the firmware, or e.g. a sample's."""
         home = self.cache.get("CMAKE_HOME_DIRECTORY")
         if not home:
-            return FIRMWARE
+            return None
         # Both are paths of the host that configured, which may be another
         cmake_dir = self.cache.get("PebbleOS_DIR")
         topdir = os.path.dirname(cmake_dir) if cmake_dir else self.topdir
@@ -112,10 +113,6 @@ class Build:
     @property
     def native(self):
         return bool(self.config.get("CONFIG_SOC_POSIX"))
-
-    @property
-    def variant(self):
-        return self.cache.get("VARIANT", "normal")
 
     # Not CMAKE_PROJECT_NAME: an application's own project() overrides it.
 

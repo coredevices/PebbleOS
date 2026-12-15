@@ -7,11 +7,11 @@
 #include <pbl/kernel/types.h>
 #include <pbl/util/units.h>
 
-#include <apps/system/workout/active.h>
-#include <apps/system/workout/data.h>
-#include <apps/system/workout/dialog.h>
-#include <apps/system/workout/hr_history.h>
-#include <apps/system/workout/workout.h>
+#include <apps/normal/system/workout/active.h>
+#include <apps/normal/system/workout/data.h>
+#include <apps/normal/system/workout/dialog.h>
+#include <apps/normal/system/workout/hr_history.h>
+#include <apps/normal/system/workout/workout.h>
 #include <pebble/applib/graphics/context.h>
 #include <pebble/applib/graphics/framebuffer.h>
 #include <pebble/services/activity/health_util.h>

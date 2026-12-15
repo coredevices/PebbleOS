@@ -4,8 +4,8 @@
 #include "fake_pfs.h"
 #include "test_health_app_includes.h"
 
-#include <apps/system/health/detail_card.h>
-#include <apps/system/health/progress.h>
+#include <apps/normal/system/health/detail_card.h>
+#include <apps/normal/system/health/progress.h>
 #include <pebble/applib/graphics/context.h>
 #include <pebble/applib/graphics/framebuffer.h>
 

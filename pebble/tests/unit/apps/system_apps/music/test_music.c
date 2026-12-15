@@ -244,7 +244,7 @@ GFont system_theme_get_font_for_default_size(TextStyleFont font) {
 // App under test
 /////////////////////
 
-#include <apps/system/music.c>
+#include <apps/normal/system/music.c>
 
 // Setup and Teardown
 ////////////////////////////////////

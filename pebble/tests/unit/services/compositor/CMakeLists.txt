@@ -4,7 +4,7 @@
 pebble_unit_test(test_compositor
   SOURCES
     pebble/subsys/graphics/draw/gtypes.c
-    pebble/src/services/compositor/compositor.c
+    pebble/apps/common/services/compositor/compositor.c
   FUZZ
 )
 
@@ -12,7 +12,7 @@ pebble_unit_test(test_compositor_display
   SOURCES
     drivers/base/device.c
     drivers/display/display.c
-    pebble/src/services/compositor/compositor_display.c
+    pebble/apps/common/services/compositor/compositor_display.c
   DEFINES
     CONFIG_DEVICE_LOG_LEVEL=0
     CONFIG_DRIVER_DISPLAY_LOG_LEVEL=0
@@ -26,7 +26,7 @@ pebble_unit_test(test_compositor_round_transitions
     pebble/subsys/graphics/animation/interpolate.c
     pebble/subsys/graphics/animation/timing.c
     pebble/tests/unit/support/stubs/stubs_animation.c
-    pebble/src/services/compositor/default/compositor_dot_transitions.c
-    pebble/src/services/compositor/default/compositor_port_hole_transitions.c
+    pebble/apps/common/services/compositor/default/compositor_dot_transitions.c
+    pebble/apps/common/services/compositor/default/compositor_port_hole_transitions.c
   PLATFORMS gabbro
 )

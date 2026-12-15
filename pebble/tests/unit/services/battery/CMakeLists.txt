@@ -3,12 +3,12 @@
 
 pebble_unit_test(test_battery_charger
   SOURCES
-    pebble/src/services/battery/battery_charger.c
+    pebble/apps/common/services/battery/battery_charger.c
 )
 
 pebble_unit_test(test_battery_state_fuel_gauge
   SOURCES
-    pebble/src/services/battery/fuel_gauge/battery_state.c
+    pebble/apps/common/services/battery/fuel_gauge/battery_state.c
     lib/fuel_gauge/fuel_gauge.c
     lib/fuel_gauge/thevenin.c
     tests/unit/support/fakes/fake_rtc.c
@@ -28,7 +28,7 @@ pebble_unit_test(test_battery_state_fuel_gauge
 # uses.
 pebble_unit_test(test_battery_state_nrf_fuel_gauge
   SOURCES
-    pebble/src/services/battery/fuel_gauge/battery_state.c
+    pebble/apps/common/services/battery/fuel_gauge/battery_state.c
     tests/unit/support/fakes/fake_rtc.c
   INCLUDES
     pebble/tests/unit/services/battery/nrf_fuel_gauge

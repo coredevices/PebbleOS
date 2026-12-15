@@ -15,7 +15,7 @@ wafshim.setup_path()
 import gitinfo
 from genutil import read_dotconfig, write_if_changed
 
-# --- System app registry (pebble/src/shell) --------------------------------
+# --- System app registry (pebble/apps/common/shell) --------------------------------
 
 
 def cmd_app_registry(args):

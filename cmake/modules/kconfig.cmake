@@ -14,7 +14,6 @@ set(kconfig_args
   --builddir ${PROJECT_BINARY_DIR}
   --appdir ${PBL_APPLICATION_SOURCE_DIR}
   --board ${BOARD}
-  --variant ${VARIANT}
   --cc ${CMAKE_C_COMPILER}
 )
 # Kept by `./pbl menuconfig`; delete it to go back to the board defaults.

@@ -5,7 +5,7 @@ import pytest
 from harness.errors import HarnessError
 from pebble_harness.firmware import install_firmware
 
-pytestmark = pytest.mark.variants("prf")
+pytestmark = pytest.mark.application("pebble/apps/prf")
 
 INSTALL_TIMEOUT_S = 60
 # The bootloader copies the firmware into place before it boots it.

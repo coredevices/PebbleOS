@@ -89,7 +89,8 @@ class Sdk(PblCommand):
             build = BuildDir(os.path.join(base, name), self.topdir)
             # The firmware the SDK's emulator runs is the SDK shell.
             extra = [f"-DCONFIG_PLATFORM_{name.upper()}=y", "-DCONFIG_SHELL_SDK=y"]
-            rc = self.cmake_configure(build, board, extra=extra)
+            app = os.path.join(self.topdir, "pebble", "apps", "normal")
+            rc = self.cmake_configure(build, board, app, extra=extra)
             if rc:
                 self.die(f"could not configure {name} on {board}", rc)
             self.cmake_build(build, "sdk")

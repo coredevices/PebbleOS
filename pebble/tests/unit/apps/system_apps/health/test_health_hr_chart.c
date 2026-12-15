@@ -1,7 +1,7 @@
 /* SPDX-FileCopyrightText: 2026 Core Devices LLC */
 /* SPDX-License-Identifier: Apache-2.0 */
 
-#include <apps/system/health/hr_chart.h>
+#include <apps/normal/system/health/hr_chart.h>
 #include <pbl_test.h>
 #include <pebble/applib/graphics/framebuffer.h>
 

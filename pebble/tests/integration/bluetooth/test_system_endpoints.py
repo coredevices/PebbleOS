@@ -9,12 +9,13 @@ import struct
 import time
 
 import pytest
+from harness.build import RECOVERY_FIRMWARE
 from pebble_harness.remote_input import RemoteInputAck, RemoteInputButton, Status
 from pebble_harness.ui import Button, Ui
 
 pytestmark = [
     pytest.mark.integration_boards("qemu_pebble/m33", "getafix@dvt2"),
-    pytest.mark.variants("normal", "prf"),
+    pytest.mark.application("pebble/apps/normal", "pebble/apps/prf"),
 ]
 
 META_ENDPOINT = 0x0000
@@ -101,7 +102,7 @@ def test_watch_version(phone, prompt, build):
     shown = _version_info(prompt)
     assert response.running.timestamp == int(shown["ts"])
     assert response.running.version_tag == shown["tag"]
-    assert phone.watch_version().is_recovery == (build.variant == "prf")
+    assert phone.watch_version().is_recovery == (build.application == RECOVERY_FIRMWARE)
     assert response.bootloader_timestamp == int(shown["Boot"], 16)
     assert response.board == shown["HW"]
     assert response.serial == shown["SN"]
@@ -174,7 +175,7 @@ def test_phone_app_version(dut, phone):
 def test_unhandled_endpoint(phone, build):
     """A message for an endpoint the firmware does not serve gets a meta
     error naming it; PRF serves none of the normal firmware's."""
-    endpoint = MUSIC_ENDPOINT if build.variant == "prf" else 0x7777
+    endpoint = MUSIC_ENDPOINT if build.application == RECOVERY_FIRMWARE else 0x7777
     since = phone.inbox.mark()
     phone.send(endpoint, b"\x08")
     response = phone.inbox.wait(META_ENDPOINT, timeout=10, since=since)
@@ -255,7 +256,7 @@ def test_remote_input(dut, phone, build):
     )
     assert ack.status == Status.INVALID
 
-    if build.variant == "prf":
+    if build.application == RECOVERY_FIRMWARE:
         ack = phone.pebble.send_and_read(
             RemoteInputButton(button=Button.UP, presses=1, hold_ms=50, gap_ms=50),
             RemoteInputAck,
@@ -322,7 +323,9 @@ def test_put_bytes_refused(phone, build):
     firmware."""
     from libpebble2.protocol import transfers
 
-    object_type = OBJECT_FILE if build.variant == "prf" else OBJECT_FIRMWARE
+    object_type = (
+        OBJECT_FILE if build.application == RECOVERY_FIRMWARE else OBJECT_FIRMWARE
+    )
     response = phone.pebble.send_and_read(
         transfers.PutBytes(
             command=PUT_BYTES_INIT,

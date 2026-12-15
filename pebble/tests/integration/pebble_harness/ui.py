@@ -8,6 +8,7 @@ import re
 import time
 import uuid
 
+from harness.build import RECOVERY_FIRMWARE
 from harness.connections import Capability
 from harness.errors import HarnessError, PromptError, Unsupported, WatchTimeout
 
@@ -181,7 +182,10 @@ class Ui:
         from PIL import Image
 
         # PRF has no screenshot endpoint.
-        if self.dut.has(Capability.PROTOCOL) and self.dut.build.variant != "prf":
+        if (
+            self.dut.has(Capability.PROTOCOL)
+            and self.dut.build.application != RECOVERY_FIRMWARE
+        ):
             rows = self._protocol_screenshot()
             width = len(rows[0]) // 3
             return Image.frombytes(

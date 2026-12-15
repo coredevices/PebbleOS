@@ -3,7 +3,7 @@
 
 pebble_unit_test(test_bonding
   SOURCES
-    pebble/src/services/bluetooth/bonding.c
+    pebble/apps/common/services/bluetooth/bonding.c
     subsys/bluetooth/prf_store/legacy.c
     tests/unit/support/fakes/fake_spi_flash.c
     tests/unit/support/stubs/stubs_nimble_port.c
@@ -21,7 +21,7 @@ pebble_unit_test(test_bonding
 pebble_unit_test(test_bonding_records
   SOURCE test_bonding.c
   SOURCES
-    pebble/src/services/bluetooth/bonding.c
+    pebble/apps/common/services/bluetooth/bonding.c
     subsys/bluetooth/prf_store/records.c
     tests/unit/support/fakes/fake_spi_flash.c
     tests/unit/support/stubs/stubs_nimble_port.c
@@ -37,7 +37,7 @@ pebble_unit_test(test_bonding_records
 
 pebble_unit_test(test_pairability
   SOURCES
-    pebble/src/services/bluetooth/pairability.c
+    pebble/apps/common/services/bluetooth/pairability.c
     tests/unit/support/fakes/fake_rtc.c
     pebble/tests/unit/support/fakes/fake_tz_storage.c
     tests/unit/support/stubs/stubs_nimble_port.c
@@ -53,8 +53,8 @@ pebble_unit_test(test_pairability
 pebble_unit_test(test_bt_settings
   MODULES settings
   SOURCES
-    pebble/src/services/blob_db/faithful.c
-    pebble/src/services/bluetooth/bt_settings.c
+    pebble/apps/common/services/blob_db/faithful.c
+    pebble/apps/common/services/bluetooth/bt_settings.c
     tests/unit/support/fakes/fake_rtc.c
     pebble/tests/unit/support/fakes/fake_tz_storage.c
     tests/unit/support/stubs/stubs_nimble_port.c
@@ -70,7 +70,7 @@ pebble_unit_test(test_bt_settings
 
 pebble_unit_test(test_bt_local_id
   SOURCES
-    pebble/src/services/bluetooth/local_id.c
+    pebble/apps/common/services/bluetooth/local_id.c
     tests/unit/support/stubs/stubs_nimble_port.c
   INCLUDES
     third_party/nimble/port/include
@@ -86,7 +86,7 @@ pebble_unit_test(test_bt_local_id
 
 pebble_unit_test(test_bt_gateway
   SOURCES
-    pebble/src/services/bluetooth/gateway.c
+    pebble/apps/common/services/bluetooth/gateway.c
     tests/unit/support/stubs/stubs_nimble_port.c
   INCLUDES
     third_party/nimble/port/include
@@ -103,7 +103,7 @@ pebble_unit_test(test_bt_gateway
 
 pebble_unit_test(test_bt_advertising
   SOURCES
-    pebble/src/services/bluetooth/advertising.c
+    pebble/apps/common/services/bluetooth/advertising.c
     tests/unit/support/stubs/stubs_nimble_port.c
   INCLUDES
     third_party/nimble/port/include
@@ -122,7 +122,7 @@ pebble_unit_test(test_bt_advertising
 pebble_unit_test(test_bt_advertising_handsfree
   SOURCE test_bt_advertising.c
   SOURCES
-    pebble/src/services/bluetooth/advertising.c
+    pebble/apps/common/services/bluetooth/advertising.c
     tests/unit/support/stubs/stubs_nimble_port.c
   INCLUDES
     third_party/nimble/port/include
@@ -139,7 +139,7 @@ pebble_unit_test(test_bt_advertising_handsfree
 
 pebble_unit_test(test_bt_ctl
   SOURCES
-    pebble/src/services/bluetooth/bluetooth_ctl.c
+    pebble/apps/common/services/bluetooth/bluetooth_ctl.c
     tests/unit/support/stubs/stubs_nimble_port.c
   INCLUDES
     third_party/nimble/port/include
@@ -156,7 +156,7 @@ pebble_unit_test(test_bt_ctl
 
 pebble_unit_test(test_bt_link
   SOURCES
-    pebble/src/services/bluetooth/link.c
+    pebble/apps/common/services/bluetooth/link.c
     tests/unit/support/stubs/stubs_nimble_port.c
   INCLUDES
     third_party/nimble/port/include
@@ -173,7 +173,7 @@ pebble_unit_test(test_bt_link
 
 pebble_unit_test(test_bt_handsfree
   SOURCES
-    pebble/src/services/bluetooth/handsfree.c
+    pebble/apps/common/services/bluetooth/handsfree.c
     tests/unit/support/stubs/stubs_nimble_port.c
   INCLUDES
     third_party/nimble/port/include

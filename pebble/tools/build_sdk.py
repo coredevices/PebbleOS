@@ -106,7 +106,7 @@ def build_sdk_for_platform(platform_name, output_dir, internal_sdk_build, autoco
         path.join(sdk_include_dir, "gcolor_definitions.h"),
     )
     shutil.copy(
-        path.join(REPO_ROOT, "pebble", "src", "applib", "pebble_warn_unsupported_functions.h"),
+        path.join(REPO_ROOT, "pebble", "apps", "common", "applib", "pebble_warn_unsupported_functions.h"),
         path.join(sdk_include_dir, "pebble_warn_unsupported_functions.h"),
     )
 

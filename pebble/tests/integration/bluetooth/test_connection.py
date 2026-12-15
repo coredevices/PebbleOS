@@ -25,7 +25,7 @@ from pebble_harness.ui import Ui
 logger = logging.getLogger(__name__)
 
 pytestmark = pytest.mark.integration_boards("qemu_pebble/m33", "getafix@dvt2")
-BOTH = pytest.mark.variants("normal", "prf")
+BOTH = pytest.mark.application("pebble/apps/normal", "pebble/apps/prf")
 
 OTHER_PHONE_ADDRESS = "F0:BB:1E:00:00:02"
 OTHER_PHONE_NAME = "pbl-itest-2"
@@ -228,7 +228,7 @@ def test_pairing_trigger_write(watch, phones):
     assert phone.watch_version() is not None
 
 
-@pytest.mark.variants("prf")
+@pytest.mark.application("pebble/apps/prf")
 def test_declined_second_phone_leaves_bond(dut, watch, phones):
     """The recovery firmware asks the user before another phone gets in:
     declining it keeps the bonded phone."""

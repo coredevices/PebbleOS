@@ -11,7 +11,7 @@ import pytest
 
 pytestmark = [
     pytest.mark.integration_boards("qemu_pebble/m33", "getafix@dvt2"),
-    pytest.mark.variants("normal", "prf"),
+    pytest.mark.application("pebble/apps/normal", "pebble/apps/prf"),
 ]
 
 GAP_SERVICE = "1800"

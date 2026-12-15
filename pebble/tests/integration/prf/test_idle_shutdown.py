@@ -5,7 +5,7 @@ import pytest
 from harness.errors import WatchTimeout
 
 pytestmark = [
-    pytest.mark.variants("prf"),
+    pytest.mark.application("pebble/apps/prf"),
     pytest.mark.integration_boards(),
 ]
 

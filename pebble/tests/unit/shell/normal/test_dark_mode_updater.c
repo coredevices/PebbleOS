@@ -4,10 +4,10 @@
 #include <pbl/kernel/time.h>
 #include <pbl/wire/wire.h>
 
+#include <apps/normal/shell/normal/dark_mode_updater.h>
 #include <pbl_test.h>
 #include <pebble/shell/prefs.h>
 #include <pebble/shell/system_theme.h>
-#include <shell/normal/dark_mode_updater.h>
 
 // Fakes
 ////////////////////////////////////////////////////////////////

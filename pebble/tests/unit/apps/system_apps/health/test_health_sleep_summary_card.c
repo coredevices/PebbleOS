@@ -6,8 +6,8 @@
 
 #include <pbl/util/units.h>
 
-#include <apps/system/health/data.h>
-#include <apps/system/health/sleep_summary_card.h>
+#include <apps/normal/system/health/data.h>
+#include <apps/normal/system/health/sleep_summary_card.h>
 #include <pebble/applib/graphics/context.h>
 #include <pebble/applib/graphics/framebuffer.h>
 #include <pebble/services/time.h>

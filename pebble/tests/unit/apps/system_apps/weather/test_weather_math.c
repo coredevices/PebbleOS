@@ -14,7 +14,7 @@
 #include <pebble/graphics/draw/gdraw_command_private.h>
 
 // Included last: pebble_compat.h remaps libc names with function-like macros.
-#include <apps/system/weather/weather_math.h>
+#include <apps/normal/system/weather/weather_math.h>
 #undef time
 #undef localtime
 
