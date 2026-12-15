@@ -17,24 +17,20 @@ flowchart TD
   glue["Bluetooth subsystem<br/>subsys/bluetooth/"]
   nimble["NimBLE host and port<br/>third_party/nimble"]
   nrf["NimBLE controller<br/>nRF52 radio"]
-  sdc["SoftDevice Controller<br/>nRF54L, nonfree"]
-  sifli["SiFli LCPU<br/>IPC, SF32LB52"]
+  drv["Bluetooth HCI drivers<br/>drivers/bluetooth/"]
   fake["Fake controller<br/>QEMU"]
-  uart["H4 controller<br/>CONFIG_BT_HCI_UART"]
   fw --> glue --> nimble
   fw --> nimble
   nimble -- HCI --> nrf
-  nimble -- HCI --> sdc
-  nimble -- HCI --> sifli
+  nimble -- HCI --> drv
   nimble -- HCI --> fake
-  nimble -- HCI --> uart
 
   classDef app fill:#fa4a36,stroke:#fa4a36,color:#ffffff
   classDef system fill:#fd8a7c,stroke:#fd8a7c,color:#171717
   classDef base fill:#525252,stroke:#525252,color:#ffffff
   class fw app
   class glue,nimble system
-  class nrf,sdc,sifli,fake,uart base
+  class nrf,drv,fake base
 ```
 
 What the subsystem has:
@@ -61,11 +57,13 @@ own, with
 `CONFIG_NIMBLE`: its port runs the host, and the link layer when the
 controller is in the image, on threads that `nimble_port_pbl_init()`
 starts, and the {doc}`NimBLE samples <../samples/index>` use its API
-directly. The HCI transport is chosen per SoC (`NIMBLE_HCI`): the
-NimBLE controller on the nRF52 radio, the Nordic SoftDevice Controller on
-the nRF54L, from the nonfree libraries and called directly with no HCI
-framing, the SiFli LCPU over IPC on SF32LB52, and a fake controller on QEMU that acknowledges every command so the host
-runs without a radio. On QEMU the phone link is the emulator's serial
+directly. The HCI transport is chosen per SoC or board (`NIMBLE_HCI`): the
+NimBLE controller in the image, on the nRF52 radio; the board's controller
+through its {doc}`Bluetooth HCI driver <../drivers/bluetooth>`
+(`NIMBLE_HCI_DRIVER`), as the SoftDevice Controller on the nRF54L, the SiFli
+LCPU, a TI CC256x or an H4 controller attached to QEMU or a native build; and
+a fake controller on QEMU that acknowledges every command so the host runs
+without a radio. On QEMU the phone link is the emulator's serial
 channel, `pebble/src/debug/qemu/`.
 
 ## NimBLE port
@@ -77,7 +75,7 @@ PebbleOS side of it is split by what it does:
 | Directory | Contents |
 | --- | --- |
 | `port/` | The NPL on the kernel, `nimble_port_pbl_init()` and the threads it starts, the nRF52 interrupts and the TRNG |
-| `transport/` | The HCI transports, chosen with `NIMBLE_HCI`, and the identity address the controller is given |
+| `transport/` | The HCI transports, chosen with `NIMBLE_HCI`, and the identity address backends |
 | `store/` | The backends NimBLE's config store persists in |
 
 An application brings NimBLE up as on its other ports: `nimble_port_init()`,
