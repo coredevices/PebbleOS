@@ -14,6 +14,7 @@ spi_mem.md
 hyperbus.md
 uart.md
 can.md
+bluetooth.md
 ethernet.md
 net_phy.md
 mdio.md
