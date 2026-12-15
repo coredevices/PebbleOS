@@ -14,6 +14,7 @@
 #include <pbl/kernel/mutex.h>
 #include <pbl/kernel/time.h>
 #include <pbl/util/math.h>
+#include <pbl/util/time.h>
 
 // clang-format off
 #include <ff.h>
@@ -736,10 +737,10 @@ void ff_mutex_give(int vol) {
 
 DWORD get_fattime(void) {
   time_t now = pbl_realtime();
-  struct tm tm;
+  struct pbl_tm tm;
 
   /* FAT dates run from 1980 to 2107 */
-  if ((gmtime_r(&now, &tm) == nullptr) || (tm.tm_year < 80)) {
+  if ((pbl_gmtime_r(&now, &tm) == nullptr) || (tm.tm_year < 80)) {
     return (1UL << 21) | (1UL << 16);
   }
 

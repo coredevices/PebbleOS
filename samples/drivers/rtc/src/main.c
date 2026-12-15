@@ -6,18 +6,18 @@
 
 #include <pbl/drivers/rtc.h>
 #include <pbl/kernel/delay.h>
+#include <pbl/util/time.h>
 
 /* 2026-01-01 00:00:00 UTC */
 #define SAMPLE_TIME ((time_t)1767225600)
 #define WAIT_S      2
 
 static void prv_log_time(const char *what, time_t t) {
-  struct tm tm;
-  char buf[32];
+  struct pbl_tm tm;
 
-  gmtime_r(&t, &tm);
-  strftime(buf, sizeof(buf), "%Y-%m-%d %H:%M:%S", &tm);
-  printf("rtc: %s %s UTC\n", what, buf);
+  pbl_gmtime_r(&t, &tm);
+  printf("rtc: %s %04d-%02d-%02d %02d:%02d:%02d UTC\n", what, tm.tm_year + 1900, tm.tm_mon + 1,
+         tm.tm_mday, tm.tm_hour, tm.tm_min, tm.tm_sec);
 }
 
 int main(void) {
