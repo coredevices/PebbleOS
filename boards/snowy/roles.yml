@@ -4,6 +4,7 @@
 backlight: backlight
 console_uart: usart3
 display: display
+flash: extflash
 mic: mic
 rng: rng
 rtc: rtc

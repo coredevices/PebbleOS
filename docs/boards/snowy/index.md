@@ -39,6 +39,8 @@ Snowy bigboard II
 - **Buttons**: Back, Up, Select and Down on PG4, PG3, PG1 and PG2, active low
 - **Watchdog**: the IWDG, on the LSI
 - **RNG**: on the 48 MHz output of the PLL
+- **External flash**: 16 MiB Spansion S29VS128R parallel NOR on the FMC,
+  read through its window at 0x60000000, with its reset on PD2
 
 ## Flashing
 

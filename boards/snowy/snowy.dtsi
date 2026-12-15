@@ -106,6 +106,28 @@
 	status = "okay";
 };
 
+// The external flash
+&fmc {
+	pinctrl-0 = <&fmc_default>;
+	pinctrl-names = "default";
+	status = "okay";
+
+	extflash: flash@60000000 {
+		compatible = "spansion,s29vs128r";
+		reg = <0x60000000 0x1000000>;
+		reset-gpios = <&gpiod 2 GPIO_ACTIVE_LOW>;
+		bank-width = <2>;
+
+		st,fmc2-ebi-cs-transaction-type = <4>;
+		st,fmc2-ebi-cs-mux-enable;
+		st,fmc2-ebi-cs-buswidth = <16>;
+		st,fmc2-ebi-cs-address-setup-ns = <6>;
+		st,fmc2-ebi-cs-address-hold-ns = <4>;
+		st,fmc2-ebi-cs-data-setup-ns = <70>;
+		st,fmc2-ebi-cs-bus-turnaround-ns = <10>;
+	};
+};
+
 // The microphone
 &i2s2 {
 	pinctrl-0 = <&i2s2_default>;
