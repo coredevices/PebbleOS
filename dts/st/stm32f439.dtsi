@@ -28,6 +28,16 @@
 			clocks = <&rcc 0 STM32F4_AHB2_CLOCK(RNG)>;
 			status = "disabled";
 		};
+
+		fmc: memory-controller@a0000000 {
+			compatible = "st,stm32f429-fmc";
+			reg = <0xa0000000 0x1000>;
+			clocks = <&rcc 0 STM32F4_AHB3_CLOCK(FMC)>;
+			#address-cells = <1>;
+			#size-cells = <1>;
+			ranges;
+			status = "disabled";
+		};
 	};
 };
 
