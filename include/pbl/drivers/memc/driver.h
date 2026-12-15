@@ -16,6 +16,8 @@
  * The drivers of the memories on a controller see a memory window. A memory that powers up
  * asynchronous and reads in synchronous bursts once switched learns the burst reads of its window
  * with pbl_memc_get_burst(), switches itself, then switches its window with pbl_memc_set_burst().
+ * A memory that powers down tells the controller with pbl_memc_pm_suspend(), so that the
+ * controller powers its bus down once all of its memories did.
  * @{
  */
 
@@ -35,6 +37,10 @@ struct pbl_memc_ops {
   int (*get_burst)(const struct pbl_memc *memc, uintptr_t addr, struct pbl_memc_burst *burst);
   /** With @c get_burst. Switch the reads of window @p addr. Returns 0 or a negative errno. */
   int (*set_burst)(const struct pbl_memc *memc, uintptr_t addr, bool enable);
+  /** Optional. A memory powers down, with interrupts disabled. Returns 0 or a negative errno. */
+  int (*pm_suspend)(const struct pbl_memc *memc);
+  /** With @c pm_suspend. A memory powers back up, with interrupts disabled. */
+  void (*pm_resume)(const struct pbl_memc *memc);
 };
 
 /** @brief Class of the devices. */
@@ -86,5 +92,26 @@ int pbl_memc_get_burst(const struct pbl_memc *memc, uintptr_t addr, struct pbl_m
  * @retval -ENOTSUP The window reads asynchronously only.
  */
 int pbl_memc_set_burst(const struct pbl_memc *memc, uintptr_t addr, bool enable);
+
+/**
+ * @brief Tell the controller that a memory on it powers down until pbl_memc_pm_resume().
+ *
+ * The controller powers its bus down once all of its memories did, so nothing accesses the
+ * memory meanwhile. Called with interrupts disabled.
+ *
+ * @param memc Controller.
+ * @retval 0 Done.
+ * @retval -ENOTSUP The controller keeps its bus up.
+ */
+int pbl_memc_pm_suspend(const struct pbl_memc *memc);
+
+/**
+ * @brief Tell the controller that a memory powers back up after pbl_memc_pm_suspend().
+ *
+ * Called with interrupts disabled.
+ *
+ * @param memc Controller.
+ */
+void pbl_memc_pm_resume(const struct pbl_memc *memc);
 
 /** @} */

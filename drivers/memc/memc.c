@@ -22,3 +22,15 @@ int pbl_memc_set_burst(const struct pbl_memc *memc, uintptr_t addr, bool enable)
 
   return memc->ops->set_burst(memc, addr, enable);
 }
+
+int pbl_memc_pm_suspend(const struct pbl_memc *memc) {
+  if (memc->ops == nullptr || memc->ops->pm_suspend == nullptr) {
+    return -ENOTSUP;
+  }
+
+  return memc->ops->pm_suspend(memc);
+}
+
+void pbl_memc_pm_resume(const struct pbl_memc *memc) {
+  memc->ops->pm_resume(memc);
+}
