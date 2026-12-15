@@ -15,8 +15,8 @@
 #include <pb.h>
 #include <pb_encode.h>
 #include <pebble/applib/data_logging.h>
-#include <pebble/mfg/mfg_serials.h>
 #include <pebble/services/data_logging/data_logging_service.h>
+#include <pebble/services/mfg_serials.h>
 #include <pebble/services/protobuf_log/protobuf_log.h>
 #include <pebble/services/protobuf_log/protobuf_log_private.h>
 #include <pebble/services/protobuf_log/protobuf_log_util.h>

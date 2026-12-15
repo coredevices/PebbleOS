@@ -29,14 +29,14 @@
 #include <pebble/boot/version.h>
 #include <pebble/core/event_loop.h>
 #include <pebble/graphics/fonts/fonts.h>
-#include <pebble/mfg/mfg_info.h>
-#include <pebble/mfg/mfg_serials.h>
 #include <pebble/process_management/app_manager.h>
 #include <pebble/services/activity/activity.h>
 #include <pebble/services/blob_db/api.h>
 #include <pebble/services/bluetooth/handsfree.h>
 #include <pebble/services/bluetooth/local_id.h>
 #include <pebble/services/light.h>
+#include <pebble/services/mfg_info.h>
+#include <pebble/services/mfg_serials.h>
 #include <pebble/services/stationary.h>
 #include <pebble/services/time.h>
 #include <pebble/shell/normal/battery_ui.h>

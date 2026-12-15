@@ -9,7 +9,7 @@
 #include <pbl/shell/shell.h>
 
 #include <pebble/boot/bootbit.h>
-#include <pebble/mfg/mfg_info.h>
+#include <pebble/services/mfg_info.h>
 #include <pebble/system/factory_reset.h>
 
 #ifdef CONFIG_MFG_INFO_WRITE

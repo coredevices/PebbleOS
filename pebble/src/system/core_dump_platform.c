@@ -7,7 +7,7 @@
 #include <pbl/util/build_id.h>
 
 #include <pebble/boot/bootbit.h>
-#include <pebble/mfg/mfg_serials.h>
+#include <pebble/services/mfg_serials.h>
 #include <pebble/system/reboot_reason.h>
 #include <pebble/system/version.h>
 

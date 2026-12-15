@@ -12,9 +12,9 @@
 
 #include <pbl_test.h>
 #include <pebble/core/event_loop.h>
-#include <pebble/mfg/mfg_serials.h>
 #include <pebble/services/bluetooth/advertising.h>
 #include <pebble/services/bluetooth/gateway.h>
+#include <pebble/services/mfg_serials.h>
 #include <pebble/services/music_ams.h>
 #include <pebble/services/notifications/ancs/ancs.h>
 

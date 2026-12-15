@@ -21,12 +21,12 @@
 #include <pbl/util/string.h>
 
 #include <pebble/applib/platform.h>
-#include <pebble/mfg/mfg_info.h>
-#include <pebble/mfg/mfg_serials.h>
 #include <pebble/process_management/pebble_process_md.h>
 #include <pebble/resource/resource.h>
 #include <pebble/resource/system_resource.h>
 #include <pebble/services/bluetooth/local_id.h>
+#include <pebble/services/mfg_info.h>
+#include <pebble/services/mfg_serials.h>
 #include <pebble/services/notifications/notification_image.h>
 #include <pebble/system/version.h>
 #include <shell/system_app_ids.auto.h>

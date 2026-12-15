@@ -22,9 +22,9 @@
 #include <pebble/applib/graphics/fonts.h>
 #include <pebble/graphics/ui/text_layer.h>
 #include <pebble/graphics/ui/window.h>
-#include <pebble/mfg/mfg_info.h>
 #include <pebble/process_management/pebble_process_md.h>
 #include <pebble/process_state/app_state/app_state.h>
+#include <pebble/services/mfg_info.h>
 #include <pebble/system/firmware_storage.h>
 #include <pebble/ui/app_window_stack.h>
 

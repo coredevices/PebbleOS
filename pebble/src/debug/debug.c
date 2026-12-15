@@ -9,8 +9,8 @@
 
 #include <pebble/core/pebble_tasks.h>
 #include <pebble/debug/debug.h>
-#include <pebble/mfg/mfg_serials.h>
 #include <pebble/process_management/app_manager.h>
+#include <pebble/services/mfg_serials.h>
 #include <pebble/services/process_management/app_storage.h>
 #include <pebble/system/reboot_reason.h>
 #include <pebble/system/version.h>

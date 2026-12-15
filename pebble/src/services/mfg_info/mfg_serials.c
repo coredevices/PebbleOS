@@ -5,7 +5,7 @@
 
 #include <pbl/drivers/flash.h>
 
-#include <pebble/mfg/mfg_serials.h>
+#include <pebble/services/mfg_serials.h>
 
 // Cells of the user OTP area of the flash, named by the board's tree
 #define CELL_HW_VERSION  "hw-version"

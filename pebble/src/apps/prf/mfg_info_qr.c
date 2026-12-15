@@ -16,12 +16,12 @@
 #include <pebble/applib/graphics/fonts.h>
 #include <pebble/graphics/ui/text_layer.h>
 #include <pebble/graphics/ui/window.h>
-#include <pebble/mfg/mfg_info.h>
-#include <pebble/mfg/mfg_serials.h>
 #include <pebble/process_management/pebble_process_md.h>
 #include <pebble/process_state/app_state/app_state.h>
 #include <pebble/services/battery/battery_state.h>
 #include <pebble/services/bluetooth/local_id.h>
+#include <pebble/services/mfg_info.h>
+#include <pebble/services/mfg_serials.h>
 #include <pebble/ui/app_window_stack.h>
 #include <pebble/ui/qr_code.h>
 

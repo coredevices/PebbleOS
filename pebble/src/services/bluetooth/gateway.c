@@ -17,7 +17,7 @@
 #endif
 
 #include <pebble/core/event_loop.h>
-#include <pebble/mfg/mfg_serials.h>
+#include <pebble/services/mfg_serials.h>
 
 PBL_LOG_MODULE_DECLARE(service_bluetooth, CONFIG_SERVICE_BLUETOOTH_LOG_LEVEL);
 

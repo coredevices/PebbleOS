@@ -19,11 +19,11 @@
 #include <pebble/boot/bootbit.h>
 #include <pebble/core/event_loop.h>
 #include <pebble/graphics/ui/window_private.h>
-#include <pebble/mfg/mfg_info.h>
-#include <pebble/mfg/mfg_serials.h>
 #include <pebble/process_management/app_manager.h>
 #include <pebble/process_state/app_state/app_state.h>
 #include <pebble/services/bluetooth/pairability.h>
+#include <pebble/services/mfg_info.h>
+#include <pebble/services/mfg_serials.h>
 #include <pebble/ui/dialogs/confirmation_dialog.h>
 #include <pebble/ui/ui.h>
 

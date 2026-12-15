@@ -11,7 +11,6 @@
 #include <pbl/cron/cron.h>
 #include <pbl/util/size.h>
 
-#include <pebble/mfg/mfg_info.h>
 #include <pebble/services/accel_manager.h>
 #include <pebble/services/app_session.h>
 #include <pebble/services/bluetooth/bluetooth_ctl.h>
@@ -19,6 +18,7 @@
 #include <pebble/services/firmware_update.h>
 #include <pebble/services/hrm/hrm_manager.h>
 #include <pebble/services/light.h>
+#include <pebble/services/mfg_info.h>
 #include <pebble/services/poll_remote.h>
 #include <pebble/services/put_bytes/put_bytes.h>
 #include <pebble/services/remote_input.h>

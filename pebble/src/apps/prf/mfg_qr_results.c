@@ -15,10 +15,10 @@
 #include <pebble/applib/app_watch_info.h>
 #include <pebble/applib/battery_state_service.h>
 #include <pebble/graphics/ui/window.h>
-#include <pebble/mfg/mfg_serials.h>
 #include <pebble/process_management/pebble_process_md.h>
 #include <pebble/process_state/app_state/app_state.h>
 #include <pebble/services/bluetooth/local_id.h>
+#include <pebble/services/mfg_serials.h>
 #include <pebble/system/version.h>
 #include <pebble/ui/app_window_stack.h>
 #include <pebble/ui/qr_code.h>

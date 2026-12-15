@@ -7,7 +7,7 @@
 #include <pbl/drivers/flash/driver.h>
 
 #include <pbl_test.h>
-#include <pebble/mfg/mfg_serials.h>
+#include <pebble/services/mfg_serials.h>
 
 #define REGION_LEN 256U
 #define CELL_LEN   32U

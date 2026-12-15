@@ -7,7 +7,7 @@
 
 #include <pebble/applib/app_watch_info.h>
 #include <pebble/applib/graphics/gtypes.h>
-#include <pebble/mfg/mfg_serials.h>
+#include <pebble/services/mfg_serials.h>
 
 static const char *expected_serial_number = "2DQ0135B3424";
 
