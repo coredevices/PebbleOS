@@ -28,6 +28,7 @@ FAKE_VOID_FUNC(pbl_tz_abbr, char *, time_t);
 FAKE_VALUE_FUNC(bool, process_manager_expects_legacy_tm_gmtoff);
 FAKE_VALUE_FUNC(int32_t, pbl_tz_dst_offset);
 FAKE_VOID_FUNC(pbl_thread_sleep, pbl_timeout_t);
+FAKE_VALUE_FUNC(size_t, pbl_stack_free);
 
 #define FAKES(FAKE)                              \
   FAKE(pbl_realtime)                             \
@@ -39,7 +40,8 @@ FAKE_VOID_FUNC(pbl_thread_sleep, pbl_timeout_t);
   FAKE(pbl_tz_abbr)                              \
   FAKE(process_manager_expects_legacy_tm_gmtoff) \
   FAKE(pbl_tz_dst_offset)                        \
-  FAKE(pbl_thread_sleep)
+  FAKE(pbl_thread_sleep)                         \
+  FAKE(pbl_stack_free)
 
 static bool s_from_user;
 
@@ -176,4 +178,10 @@ PBL_TEST(syscalls, psleep) {
   s_from_user = true;
   sys_psleep(250);
   pbl_test_assert_eq(pbl_thread_sleep_fake.arg0_val.ticks, PBL_MSEC(250).ticks);
+}
+
+PBL_TEST(syscalls, stack_free) {
+  pbl_stack_free_fake.return_val = 512;
+  s_from_user = true;
+  pbl_test_assert_eq(sys_stack_free_bytes(), 512);
 }

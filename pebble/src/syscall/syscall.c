@@ -4,7 +4,6 @@
 #include <time.h>
 
 #include <pbl/kernel/syscall.h>
-#include <pbl/kernel/thread.h>
 #include <pbl/kernel/time.h>
 #include <pbl/kernel/timezone.h>
 #include <pbl/kernel/types.h>
@@ -75,8 +74,4 @@ PBL_SYSCALL(struct pbl_tm *, sys_localtime_r, (IN, const time_t *, timep),
     result->tm_gmtoff -= pbl_tz_dst_offset();
   }
   return result;
-}
-
-PBL_SYSCALL(void, sys_psleep, (VAL, int, millis)) {
-  pbl_thread_sleep(PBL_MSEC(millis));
 }
