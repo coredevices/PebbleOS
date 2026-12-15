@@ -167,10 +167,14 @@ endfunction()
 #              a generated header
 #   LABELS     ctest labels besides its directory
 #   COMPILE_OPTIONS  extra compiler options
+#   FUZZ       also build <name>_fuzz, which fuzzes the syscalls the sources
+#              define, with the test's setup and teardown around each input
+#              (see pbl_syscall_fuzz.h): as a test, on a fixed set of inputs,
+#              or under libFuzzer with PBL_TEST_FUZZ
 #
 # and any of the root's PBL_TEST_OPTIONS.
 function(pbl_unit_test name)
-  cmake_parse_arguments(ARG "${PBL_TEST_OPTIONS}" "SOURCE"
+  cmake_parse_arguments(ARG "FUZZ;${PBL_TEST_OPTIONS}" "SOURCE"
     "MODULES;SOURCES;SUBSTITUTIONS;DEFINES;INCLUDES;OVERRIDES;LIBS;DEPENDS;LABELS;COMPILE_OPTIONS"
     ${ARGN})
   if(ARG_UNPARSED_ARGUMENTS)
@@ -198,6 +202,7 @@ function(pbl_unit_test name)
   set_property(GLOBAL PROPERTY PBL_TEST_${id}_DIR ${CMAKE_CURRENT_SOURCE_DIR})
   set_property(GLOBAL PROPERTY PBL_TEST_${id}_BINDIR ${CMAKE_CURRENT_BINARY_DIR})
   set_property(GLOBAL PROPERTY PBL_TEST_${id}_SOURCE ${ARG_SOURCE})
+  set_property(GLOBAL PROPERTY PBL_TEST_${id}_FUZZ ${ARG_FUZZ})
   foreach(field MODULES SOURCES SUBSTITUTIONS DEFINES INCLUDES OVERRIDES LIBS DEPENDS LABELS
                 COMPILE_OPTIONS)
     set_property(GLOBAL PROPERTY PBL_TEST_${id}_${field} "${ARG_${field}}")
@@ -292,7 +297,7 @@ function(pbl_test_finalize)
 endfunction()
 
 function(_pbl_test_add id)
-  foreach(field DIR BINDIR SOURCE MODULES SOURCES SUBSTITUTIONS DEFINES INCLUDES OVERRIDES LIBS
+  foreach(field DIR BINDIR SOURCE FUZZ MODULES SOURCES SUBSTITUTIONS DEFINES INCLUDES OVERRIDES LIBS
                 DEPENDS LINK_DEPENDS LABELS COMPILE_OPTIONS FIXTURES ROOT_HEAD ROOT_TAIL ROOT_DEFINES
                 ROOT_STUBS ROOT_OVERRIDES)
     get_property(${field} GLOBAL PROPERTY PBL_TEST_${id}_${field})
@@ -340,6 +345,25 @@ function(_pbl_test_add id)
 
   set(options -Wno-unused-command-line-argument ${COMPILE_OPTIONS})
 
+  _pbl_test_module_sources(module_sources ${id} ${MODULES})
+  list(APPEND module_sources ${SOURCES})
+  list(REMOVE_DUPLICATES module_sources)
+  set(sources "")
+  foreach(source ${module_sources})
+    foreach(substitution ${SUBSTITUTIONS})
+      string(REGEX REPLACE "=.*" "" from "${substitution}")
+      string(REGEX REPLACE "^[^=]*=" "" to "${substitution}")
+      string(REPLACE "@${from}@" "${to}" source "${source}")
+    endforeach()
+    if(NOT IS_ABSOLUTE ${source})
+      set(source ${PBL_BASE}/${source})
+    endif()
+    if(NOT EXISTS ${source})
+      message(FATAL_ERROR "${id}: source ${source} not found")
+    endif()
+    list(APPEND sources ${source})
+  endforeach()
+
   # Everything that changes the generated code, and nothing that does
   # not: two tests agreeing on all of it share their objects.
   set(flags ${PBL_TEST_C_FLAGS} ${options})
@@ -357,24 +381,59 @@ function(_pbl_test_add id)
   string(MD5 key "${flags};${ROOT_STUBS}")
 
   _pbl_test_stubs(stubs ${key} "${flags}" ${ROOT_STUBS})
+  set(libs ${LIBS} ${stubs} libutil libcrc)
 
-  _pbl_test_module_sources(module_sources ${id} ${MODULES})
-  list(APPEND module_sources ${SOURCES})
-  list(REMOVE_DUPLICATES module_sources)
+  _pbl_test_executable(${id} runme ${key} "${flags}" "${defines}" "${options}" "${sources}")
 
+  if(FUZZ)
+    # The same test, its syscalls registered for the fuzzer and its runner
+    # the fuzzer's; the stubs define no syscalls and are shared.
+    set(fuzz_options ${options})
+    set(fuzz_defines ${defines} PBL_SYSCALL_FUZZ)
+    if(PBL_TEST_FUZZ)
+      list(APPEND fuzz_options -fsanitize=fuzzer-no-link)
+      list(APPEND fuzz_defines PBL_TEST_LIBFUZZER)
+    endif()
+    set(fuzz_flags ${flags})
+    if(PBL_TEST_FUZZ)
+      list(APPEND fuzz_flags -fsanitize=fuzzer-no-link -DPBL_TEST_LIBFUZZER)
+    endif()
+    list(APPEND fuzz_flags -DPBL_SYSCALL_FUZZ)
+    string(MD5 fuzz_key "${fuzz_flags};${ROOT_STUBS}")
+    _pbl_test_executable(${id}_fuzz fuzz ${fuzz_key} "${fuzz_flags}" "${fuzz_defines}"
+      "${fuzz_options}" "${sources};${PBL_BASE}/tests/unit/support/framework/pbl_syscall_fuzz.c")
+    if(PBL_TEST_FUZZ)
+      target_link_options(${id}_fuzz PRIVATE -fsanitize=fuzzer)
+    endif()
+  endif()
+
+  if(PBL_TEST_FUZZ)
+    return()
+  endif()
+
+  set(tests ${id})
+  if(FUZZ)
+    list(APPEND tests ${id}_fuzz)
+  endif()
+  foreach(test ${tests})
+    add_test(NAME ${test} COMMAND $<TARGET_FILE:${test}> WORKING_DIRECTORY ${test_dir})
+    set_tests_properties(${test} PROPERTIES LABELS "${reldir};${LABELS}")
+    # Tests leave their fixtures allocated, so leaks are not checked.
+    if(PBL_TEST_SANITIZE)
+      set_tests_properties(${test} PROPERTIES ENVIRONMENT "ASAN_OPTIONS=detect_leaks=0")
+    endif()
+    if(FIXTURES)
+      set_tests_properties(${test} PROPERTIES FIXTURES_REQUIRED "${FIXTURES}")
+    endif()
+  endforeach()
+endfunction()
+
+# The executable of a test: its sources, the fatal stubs and the runner
+# compiled with flags under key, and the test's own file. Uses the
+# caller's variables for the rest.
+function(_pbl_test_executable target output key flags defines options sources)
   set(objects "")
-  foreach(source ${module_sources})
-    foreach(substitution ${SUBSTITUTIONS})
-      string(REGEX REPLACE "=.*" "" from "${substitution}")
-      string(REGEX REPLACE "^[^=]*=" "" to "${substitution}")
-      string(REPLACE "@${from}@" "${to}" source "${source}")
-    endforeach()
-    if(NOT IS_ABSOLUTE ${source})
-      set(source ${PBL_BASE}/${source})
-    endif()
-    if(NOT EXISTS ${source})
-      message(FATAL_ERROR "${id}: source ${source} not found")
-    endif()
+  foreach(source ${sources})
     _pbl_test_object(object ${source} ${key} "${flags}")
     list(APPEND objects ${object})
   endforeach()
@@ -387,30 +446,19 @@ function(_pbl_test_add id)
   list(APPEND objects ${object})
 
   set_source_files_properties(${objects} PROPERTIES EXTERNAL_OBJECT TRUE GENERATED TRUE)
-  add_executable(${id} ${SOURCE} ${objects})
-  set_target_properties(${id} PROPERTIES
-    OUTPUT_NAME runme
+  add_executable(${target} ${SOURCE} ${objects})
+  set_target_properties(${target} PROPERTIES
+    OUTPUT_NAME ${output}
     RUNTIME_OUTPUT_DIRECTORY ${test_dir})
-  target_include_directories(${id} PRIVATE ${head} ${rest})
-  target_compile_options(${id} PRIVATE ${options})
-  target_compile_definitions(${id} PRIVATE ${defines})
-  set(libs ${LIBS} ${stubs} libutil libcrc)
-  target_link_libraries(${id} PRIVATE ${libs} m)
+  target_include_directories(${target} PRIVATE ${head} ${rest})
+  target_compile_options(${target} PRIVATE ${options})
+  target_compile_definitions(${target} PRIVATE ${defines})
+  target_link_libraries(${target} PRIVATE ${libs} m)
   if(DEPENDS)
-    add_dependencies(${id} ${DEPENDS})
+    add_dependencies(${target} ${DEPENDS})
   endif()
   # Files the test needs to run but not to compile: only its link waits.
   if(LINK_DEPENDS)
-    set_property(TARGET ${id} APPEND PROPERTY LINK_DEPENDS ${LINK_DEPENDS})
-  endif()
-
-  add_test(NAME ${id} COMMAND $<TARGET_FILE:${id}> WORKING_DIRECTORY ${test_dir})
-  set_tests_properties(${id} PROPERTIES LABELS "${reldir};${LABELS}")
-  # Tests leave their fixtures allocated, so leaks are not checked.
-  if(PBL_TEST_SANITIZE)
-    set_tests_properties(${id} PROPERTIES ENVIRONMENT "ASAN_OPTIONS=detect_leaks=0")
-  endif()
-  if(FIXTURES)
-    set_tests_properties(${id} PROPERTIES FIXTURES_REQUIRED "${FIXTURES}")
+    set_property(TARGET ${target} APPEND PROPERTY LINK_DEPENDS ${LINK_DEPENDS})
   endif()
 endfunction()

@@ -21,6 +21,9 @@ static pthread_t s_main_thread;
 static jmp_buf s_test_jmp;
 static jmp_buf *s_panic_jmp;
 static bool s_failed;
+#ifdef PBL_SYSCALL_FUZZ
+static bool s_in_teardown;
+#endif
 
 void pbl_test__register(enum pbl_test__kind kind, struct pbl_test__entry *entry) {
   struct pbl_test__entry **list = kind == PBL_TEST__SETUP      ? &s_setups
@@ -47,6 +50,13 @@ void pbl_test__fail(const char *file, int line, bool fatal, const char *fmt, ...
   va_end(ap);
   fprintf(stderr, "\n");
   s_failed = true;
+
+#ifdef PBL_SYSCALL_FUZZ
+  // Under the fuzzer, a failed assertion is a finding, but in a teardown.
+  if (!s_in_teardown) {
+    abort();
+  }
+#endif
 
   if (!fatal) {
     return;
@@ -239,6 +249,35 @@ static void (*prv_find(const struct pbl_test__entry *list, const char *suite))(v
   return nullptr;
 }
 
+static bool prv_call(void (*fn)(void)) {
+  s_failed = false;
+  if (setjmp(s_test_jmp) == 0) {
+    fn();
+  }
+
+  return !s_failed;
+}
+
+// The setup and teardown of the suite of the first test, which the syscall fuzzer runs around
+// each input.
+void pbl_test__fixture(void (**setup)(void), void (**teardown)(void)) {
+  *setup = s_tests ? prv_find(s_setups, s_tests->suite) : nullptr;
+  *teardown = s_tests ? prv_find(s_teardowns, s_tests->suite) : nullptr;
+}
+
+#ifdef PBL_SYSCALL_FUZZ
+
+// Teardowns check what the tests left, which the fuzzer's calls may not: their failures end them
+// and are no findings.
+void pbl_test__teardown(void (*teardown)(void)) {
+  s_main_thread = pthread_self();
+  s_in_teardown = true;
+  prv_call(teardown);
+  s_in_teardown = false;
+}
+
+#else
+
 static bool prv_selected(const struct pbl_test__entry *test, int argc, char **argv) {
   char name[256];
 
@@ -254,15 +293,6 @@ static bool prv_selected(const struct pbl_test__entry *test, int argc, char **ar
   }
 
   return false;
-}
-
-static bool prv_call(void (*fn)(void)) {
-  s_failed = false;
-  if (setjmp(s_test_jmp) == 0) {
-    fn();
-  }
-
-  return !s_failed;
 }
 
 static void prv_usage(const char *prog) {
@@ -334,3 +364,5 @@ int main(int argc, char **argv) {
 
   return failed ? 1 : 0;
 }
+
+#endif

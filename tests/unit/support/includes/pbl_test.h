@@ -53,6 +53,9 @@ struct pbl_test__int {
 
 void pbl_test__register(enum pbl_test__kind kind, struct pbl_test__entry *entry);
 
+void pbl_test__fixture(void (**setup)(void), void (**teardown)(void));
+void pbl_test__teardown(void (*teardown)(void));
+
 [[gnu::format(printf, 4, 5)]] void pbl_test__fail(const char *file, int line, bool fatal,
                                                   const char *fmt, ...);
 
