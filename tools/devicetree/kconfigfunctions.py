@@ -11,11 +11,13 @@ no partitions and no labelled nodes.
     depends on $(has_partition,debug-db)
     default $(dt_nodelabel_reg_addr,retained_ram) if $(dt_has_nodelabel,retained_ram)
     default $(dt_memory_free_size,sram0) if $(dt_has_nodelabel,sram0)
+    select GPIO if $(dt_compat_has_irq,st_stm32_uart,wakeup)
 
 has_partition is for code using a partition: a board without a tree takes
 every partition from its C layout. Register addresses are the CPU's, through
 the ranges of the buses above. The free part of a memory node is the largest
-span of it no reserved-memory region covers.
+span of it no reserved-memory region covers. A compatible is written as an
+identifier, as Kconfig splits arguments at commas.
 """
 
 import functools
@@ -148,6 +150,27 @@ def dt_memory_free_size(kconf, _name, label):
     return hex(free[1]) if free else "0x0"
 
 
+def _ident(name):
+    return "".join(c if c.isalnum() else "_" for c in name).lower()
+
+
+def dt_compat_has_irq(kconf, _name, compat, irq):
+    tree = _tree(_dtb())
+    if tree is None:
+        return "n"
+    return (
+        "y"
+        if any(
+            node.status_okay
+            and compat.lower() in map(_ident, node.compatibles)
+            and "interrupt-names" in node.props
+            and irq in node.strings("interrupt-names")
+            for node in tree.nodes()
+        )
+        else "n"
+    )
+
+
 functions = {
     "dt_has_partition": (dt_has_partition, 1, 1),
     "has_partition": (has_partition, 1, 1),
@@ -158,4 +181,5 @@ functions = {
     "dt_nodelabel_reg_size": (dt_nodelabel_reg_size, 1, 2),
     "dt_memory_free_addr": (dt_memory_free_addr, 1, 1),
     "dt_memory_free_size": (dt_memory_free_size, 1, 1),
+    "dt_compat_has_irq": (dt_compat_has_irq, 2, 2),
 }
