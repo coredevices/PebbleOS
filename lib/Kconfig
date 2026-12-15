@@ -12,6 +12,13 @@ config AEC
       Takes what a speaker plays out of what a microphone next to it
       captures.
 
+config HPKE
+    bool
+    select MBEDTLS
+    select RNG
+    help
+      HPKE recipient operations using P-256, HKDF-SHA256 and AES-GCM.
+
 config KRAEPELIN
     bool "Kraepelin"
     help
