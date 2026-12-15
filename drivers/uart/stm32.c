@@ -123,6 +123,63 @@ static void prv_tx_done(const struct pbl_uart_stm32 *usart) {
   pbl_irq_unlock();
 }
 
+#ifdef CONFIG_DMA
+// The DMA writes the data register without reading the status first, which leaves TC set
+static void prv_clear_tc(const struct pbl_uart_stm32 *usart) {
+  if (usart->regs->icr != UNDEF_REG) {
+    prv_putreg(usart, usart->regs->icr, USART_ICR_TCCF);
+  } else {
+    prv_putreg(usart, usart->regs->isr, ~USART_ISR_TC);
+  }
+}
+
+static void prv_tx_dma_callback(void *arg, int status);
+
+// Sends the next contiguous part of the buffer; once it is empty, the transmission complete
+// interrupt ends the transfer
+static void prv_tx_dma_next(const struct pbl_uart_stm32 *usart) {
+  const uint8_t *data;
+  size_t n;
+
+  n = pbl_uart_tx_claim(&usart->uart, &data);
+  usart->state->tx_dma_len = 0U;
+  if (n == 0U) {
+    pbl_modifyl(0U, USART_CR1_TCIE, prv_reg(usart, usart->regs->cr1));
+    return;
+  }
+
+  pbl_dcache_flush_range(data, n);
+  prv_clear_tc(usart);
+  if (pbl_dma_prep_slave_single(usart->tx_dma, (void *)data, n, PBL_DMA_MEM_TO_DEV,
+                                prv_tx_dma_callback, (void *)usart) != 0) {
+    prv_tx_irq(usart, true);
+    return;
+  }
+
+  usart->state->tx_dma_len = n;
+}
+
+// Accounts for what the transfer sent, from what it has left
+static void prv_tx_dma_account(const struct pbl_uart_stm32 *usart) {
+  size_t residue = usart->state->tx_dma_len;
+
+  (void)pbl_dma_tx_status(usart->tx_dma, &residue);
+  pbl_uart_tx_done(&usart->uart, usart->state->tx_dma_len - residue);
+  usart->state->tx_dma_len = 0U;
+}
+
+static void prv_tx_dma_callback(void *arg, int status) {
+  const struct pbl_uart_stm32 *usart = arg;
+
+  pbl_irq_lock();
+  if (usart->state->tx_dma_len != 0U) {
+    prv_tx_dma_account(usart);
+    prv_tx_dma_next(usart);
+  }
+  pbl_irq_unlock();
+}
+#endif
+
 static void prv_flush(const struct pbl_uart *uart) {
   const struct pbl_uart_stm32 *usart = prv_stm32(uart);
 
@@ -185,13 +242,19 @@ static int prv_init(const struct pbl_uart *uart) {
     return -EINVAL;
   }
 
+#ifndef CONFIG_DMA
+  if (usart->rx_dma != nullptr || usart->tx_dma != nullptr) {
+    return -ENOTSUP;
+  }
+#endif
+
   ret = prv_early_init(uart);
   if (ret != 0) {
     return ret;
   }
 
-  if (usart->rx_dma != nullptr) {
 #ifdef CONFIG_DMA
+  if (usart->rx_dma != nullptr) {
     const struct pbl_dma_slave_config cfg = {
       .src_addr = prv_reg(usart, usart->regs->rdr),
       .src_addr_width = PBL_DMA_SLAVE_BUSWIDTH_1_BYTE,
@@ -201,10 +264,23 @@ static int prv_init(const struct pbl_uart *uart) {
     if (ret != 0) {
       return ret;
     }
-#else
-    return -ENOTSUP;
-#endif
   }
+
+  // Requests are only served while a transfer runs, so the request stays enabled
+  if (usart->tx_dma != nullptr) {
+    const struct pbl_dma_slave_config cfg = {
+      .dst_addr = prv_reg(usart, usart->regs->tdr),
+      .dst_addr_width = PBL_DMA_SLAVE_BUSWIDTH_1_BYTE,
+    };
+
+    ret = pbl_dma_slave_config(usart->tx_dma, &cfg);
+    if (ret != 0) {
+      return ret;
+    }
+
+    pbl_modifyl(0U, USART_CR3_DMAT, prv_reg(usart, usart->regs->cr3));
+  }
+#endif
 
   if (prv_has_wake(usart)) {
     ret = pbl_intc_request(usart->wake, prv_wake_isr, (void *)usart);
@@ -309,6 +385,16 @@ static void prv_tx_start(const struct pbl_uart *uart) {
     pbl_idle_state_block(SOC_STM32_IDLE_STOP);
   }
   pbl_modifyl(USART_CR1_TCIE, 0U, prv_reg(usart, usart->regs->cr1));
+
+#ifdef CONFIG_DMA
+  if (usart->tx_dma != nullptr) {
+    if (usart->state->tx_dma_len == 0U) {
+      prv_tx_dma_next(usart);
+    }
+    return;
+  }
+#endif
+
   prv_tx_irq(usart, true);
 }
 
@@ -316,6 +402,14 @@ static void prv_tx_stop(const struct pbl_uart *uart) {
   const struct pbl_uart_stm32 *usart = prv_stm32(uart);
 
   prv_tx_irq(usart, false);
+
+#ifdef CONFIG_DMA
+  if (usart->tx_dma != nullptr && usart->state->tx_dma_len != 0U) {
+    (void)pbl_dma_terminate(usart->tx_dma);
+    prv_tx_dma_account(usart);
+  }
+#endif
+
   if (usart->state->tx_pending) {
     pbl_modifyl(0U, USART_CR1_TCIE, prv_reg(usart, usart->regs->cr1));
   }

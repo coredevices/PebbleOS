@@ -20,3 +20,6 @@ args:
   - dma: rx
     optional: true
     variadic: true
+  - dma: tx
+    optional: true
+    variadic: true
