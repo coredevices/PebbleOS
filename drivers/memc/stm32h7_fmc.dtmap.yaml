@@ -10,6 +10,8 @@ args:
   - reg: 0
   - clock: 0
   - pinctrl: default
+  - pinctrl: sleep
+    optional: true
   - compatible: true
     values:
       st,stm32h7-fmc: "true"

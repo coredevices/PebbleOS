@@ -20,7 +20,7 @@
 #define MWID_8  0U
 #define MWID_16 1U
 
-int pbl_memc_stm32_fmc_prepare(const struct pbl_memc_stm32_fmc *fmc, uint32_t *hz) {
+static int prv_prepare(const struct pbl_memc_stm32_fmc *fmc, uint32_t *hz) {
   uint64_t rate_mhz;
   int ret;
 
@@ -46,6 +46,12 @@ int pbl_memc_stm32_fmc_prepare(const struct pbl_memc_stm32_fmc *fmc, uint32_t *h
   *hz = (uint32_t)(rate_mhz / PBL_MILLIHZ_PER_HZ);
 
   return 0;
+}
+
+int pbl_memc_stm32_fmc_prepare(const struct pbl_memc_stm32_fmc *fmc, uint32_t *hz) {
+  fmc->state->always_on = true;
+
+  return prv_prepare(fmc, hz);
 }
 
 static uint32_t prv_cycles(uint16_t ns, uint32_t hz) {
@@ -190,9 +196,44 @@ static int prv_set_burst(const struct pbl_memc *memc, uintptr_t addr, bool enabl
   return prv_cs_set(fmc, cs, enable);
 }
 
+// The pins go to their sleep state once every memory on a chip select is powered down
+static int prv_pm_suspend(const struct pbl_memc *memc) {
+  const struct pbl_memc_stm32_fmc *fmc = prv_fmc(memc);
+  struct pbl_memc_stm32_fmc_state *st = fmc->state;
+  int ret;
+
+  if (st->always_on || st->asleep >= fmc->num_cs) {
+    return -ENOTSUP;
+  }
+
+  if (st->asleep + 1U == fmc->num_cs) {
+    ret = pbl_pinctrl_select_state(&fmc->pinctrl, PBL_PINCTRL_STATE_SLEEP);
+    if (ret != 0) {
+      return ret;
+    }
+  }
+
+  st->asleep++;
+
+  return 0;
+}
+
+static void prv_pm_resume(const struct pbl_memc *memc) {
+  const struct pbl_memc_stm32_fmc *fmc = prv_fmc(memc);
+  struct pbl_memc_stm32_fmc_state *st = fmc->state;
+
+  if (st->asleep == fmc->num_cs) {
+    (void)pbl_pinctrl_select_state(&fmc->pinctrl, PBL_PINCTRL_STATE_DEFAULT);
+  }
+
+  st->asleep--;
+}
+
 const struct pbl_memc_ops pbl_memc_stm32_fmc_ops = {
   .get_burst = prv_get_burst,
   .set_burst = prv_set_burst,
+  .pm_suspend = prv_pm_suspend,
+  .pm_resume = prv_pm_resume,
 };
 
 int pbl_memc_stm32_fmc_init(const struct pbl_device *dev) {
@@ -205,7 +246,7 @@ int pbl_memc_stm32_fmc_init(const struct pbl_device *dev) {
     return 0;
   }
 
-  ret = pbl_memc_stm32_fmc_prepare(fmc, &fmc->state->hz);
+  ret = prv_prepare(fmc, &fmc->state->hz);
   if (ret != 0) {
     return ret;
   }
