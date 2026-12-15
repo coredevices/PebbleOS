@@ -50,6 +50,8 @@ Snowy bigboard II
 - **Vibration motor**: driven in both directions through an H-bridge, from
   the PWM of TIM10 channel 1 on PB8 at 22 kHz, 50% holding it still; PF4
   enables the H-bridge
+- **Die temperature**: the temperature sensor on ADC1, with its factory
+  calibration; the ADCs run from the 1.8 V rail
 
 ## Flashing
 
