@@ -240,6 +240,52 @@ OS; a root's tests see them ahead of the OS's.
   `tests/unit/support/overrides/README.md` and
   `tests/unit/support/overrides/default/README.md` before adding one — in particular, avoid adding to `default/`.
 
+## Fuzzing syscalls
+
+A test that links code defining syscalls with `PBL_SYSCALL()` can fuzz them:
+`FUZZ` in its declaration also builds `<test>_fuzz`, the same sources and
+test file with the syscalls registered for a fuzzer and the fuzzer as the
+runner:
+
+```cmake
+pebble_unit_test(test_persist
+  ...
+  FUZZ
+)
+```
+
+Each input is a run of syscalls made by one unprivileged caller, between the
+setup and the teardown of the test's suite. The fuzzer picks the syscall,
+then makes up each argument from its declared kind: values, with zero, small,
+all-ones and pointer-like words among them, and for the pointer kinds,
+pointers into the caller's memory, at its end, past it, into kernel memory,
+null or anywhere, with lengths and strings to go with them. The syscall runs
+as called from user code, so its argument checks run, and an argument failing
+them ends the run as the caller is gone. The caller's memory is a heap block,
+so that an access past it is a sanitizer error, and the kernel's a poisoned
+one, so that touching it is one too.
+
+An input fails on a sanitizer error, a panic or a failed assertion in a
+setup or a syscall. A teardown checks what the tests left, so its failures
+are not findings. The test's setup is where the caller's state comes from:
+a test whose setup has no running process to make syscalls from is not
+declared with `FUZZ`.
+
+`pbl test` runs each fuzzer as a test, on a fixed set of inputs. `pbl test
+--fuzz TEST` builds it with [libFuzzer](https://llvm.org/docs/LibFuzzer.html)
+in `build-test-fuzz/` and fuzzes it, 60 seconds by default
+(`--fuzz-time`); `--fuzz` may be repeated, and `--fuzz all` fuzzes every
+test declared with `FUZZ` in turn. The other
+arguments go to libFuzzer. It needs a clang with
+its fuzzer runtime, `CC` naming another one than the default. The corpus
+grows in `build-test-fuzz/corpus/TEST`, and failing inputs land in
+`build-test-fuzz/artifacts/TEST`. Given files, it replays them instead:
+
+```shell
+pbl test --fuzz test_persist --fuzz-time 600
+pbl test --fuzz test_persist build-test-fuzz/artifacts/test_persist/crash-…
+```
+
 ## Broken tests
 
 `pbl_test_broken()`, called by a root before it adds its tests, lists

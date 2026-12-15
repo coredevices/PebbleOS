@@ -17,7 +17,8 @@ class Test(PblCommand):
             "Build and run the unit tests",
             "The unit tests are a CMake project of their own, built for the "
             "host. Anything this command does not recognize is passed straight "
-            "to ctest, e.g. -R REGEX to select tests.",
+            "to ctest, e.g. -R REGEX to select tests, or with --fuzz to "
+            "libFuzzer.",
             accepts_unknown_args=True,
         )
 
@@ -44,6 +45,22 @@ class Test(PblCommand):
             "--build-only", action="store_true", help="Build the tests without running"
         )
         parser.add_argument(
+            "--fuzz",
+            action="append",
+            metavar="TEST",
+            help="Fuzz the syscalls of TEST, a test declared with FUZZ, or of "
+            "all of them, under libFuzzer instead of running the tests; may be "
+            "repeated. Files given replay inputs. Needs clang with its fuzzer "
+            "runtime (see CC)",
+        )
+        parser.add_argument(
+            "--fuzz-time",
+            type=int,
+            default=60,
+            metavar="SECONDS",
+            help="How long to fuzz each test (default: 60)",
+        )
+        parser.add_argument(
             "-r",
             "--root",
             action="append",
@@ -68,6 +85,9 @@ class Test(PblCommand):
                     f"(roots: {', '.join(roots)})"
                 )
             roots = selected
+
+        if args.fuzz:
+            return self._fuzz(args, unknown, roots)
 
         rc = self.run_cmd(
             [
@@ -109,6 +129,65 @@ class Test(PblCommand):
 
         if args.coverage:
             rc = self._lcov_report(build, roots) or rc
+        return rc
+
+    def _fuzz(self, args, unknown, roots):
+        """Build the fuzzers of tests with libFuzzer in a build directory of
+        their own, then fuzz each in turn, their corpora kept from run to run,
+        or replay the inputs given."""
+        build = self._build_dir(self.workspace.test_dir + "-fuzz")
+        rc = self.run_cmd(
+            [
+                "cmake",
+                "-B",
+                str(build),
+                "-S",
+                os.path.join(self.topdir, "tests", "unit"),
+                "-G",
+                args.generator,
+                "-DPBL_TEST_FUZZ=ON",
+                "-DPBL_TEST_IMAGES=OFF",
+                "-DPBL_TEST_ROOTS=" + ";".join(roots),
+            ]
+        )
+        if rc:
+            return rc
+
+        with open(build.join("fuzzers.txt")) as f:
+            fuzzers = f.read().split()
+        tests = fuzzers if args.fuzz == ["all"] else args.fuzz
+        unknown_tests = [t for t in tests if t not in fuzzers]
+        if unknown_tests:
+            self.die(f"not declared with FUZZ: {', '.join(unknown_tests)}")
+        replay = [os.path.abspath(a) for a in unknown if os.path.isfile(a)]
+        if replay and len(tests) != 1:
+            self.die("inputs replay on a single test")
+
+        rc = self.run_cmd(
+            ["cmake", "--build", str(build), "--target"] + [t + "_fuzz" for t in tests]
+        )
+        if rc or args.build_only:
+            return rc
+
+        env = dict(os.environ)
+        env.setdefault("ASAN_OPTIONS", "detect_leaks=0")
+        for test in tests:
+            fuzzer = glob.glob(build.join("**", test, "fuzz"), recursive=True)[0]
+            if replay:
+                return self.run_cmd([fuzzer] + replay, env=env)
+
+            corpus = build.join("corpus", test)
+            artifacts = build.join("artifacts", test)
+            os.makedirs(corpus, exist_ok=True)
+            os.makedirs(artifacts, exist_ok=True)
+            cmd = [
+                fuzzer,
+                f"-max_total_time={args.fuzz_time}",
+                "-print_final_stats=1",
+                "-artifact_prefix=" + artifacts + os.sep,
+            ]
+            # Every test is fuzzed, so that one failure does not hide others.
+            rc = self.run_cmd(cmd + unknown + [corpus], env=env) or rc
         return rc
 
     def _root(self, root):

@@ -9,10 +9,11 @@ ctest.
 pbl test
 pbl test -R animation
 pbl test --coverage
+pbl test --fuzz test_persist
 ```
 
 {doc}`../development/tests/unit` covers selecting, writing and debugging
-tests.
+tests, and fuzzing syscalls with `--fuzz`.
 
 ## Options
 
