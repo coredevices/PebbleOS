@@ -2,4 +2,5 @@
 # SPDX-License-Identifier: Apache-2.0
 
 pbl_library()
-pbl_library_sources(mic_stream.c)
+pbl_library_sources(mic_stream_syscalls.c)
+pbl_library_sources_ifdef(CONFIG_SERVICE_MIC_STREAM mic_stream.c)
