@@ -56,7 +56,7 @@ part of the on-flash format.
 
 With `CONFIG_FS_FAT`, FAT12, FAT16, FAT32 and, with `CONFIG_FATFS_EXFAT`,
 exFAT file systems on {doc}`disks <../drivers/disk>`, through the FatFs
-library (`third_party/fatfs`). `subsys/fs/fat/fat.c` adapts it to the
+library (`modules/fatfs`). `subsys/fs/fat/fat.c` adapts it to the
 subsystem and gives it the disks, its locks, the heap for long file names and
 the time of the files, in UTC. `include/pbl/fs/fat.h` has what is specific to
 FAT:

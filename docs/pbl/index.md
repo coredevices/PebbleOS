@@ -34,7 +34,7 @@ command's own options.
 | {doc}`test` | {doc}`emulator` | {doc}`image_recovery` |
 | {doc}`itest` | {doc}`erase` | |
 | {doc}`samples` | {doc}`lab` | |
-| | {doc}`power` | |
+| {doc}`modules` | {doc}`power` | |
 
 The Pebble application's commands are extension commands, declared in
 `pbl.yml` and kept in `pebble/tools/pbl_commands/` ({doc}`extending`).
@@ -66,7 +66,9 @@ pbl -b build-asterix run
 `pbl` holds no facts about the checkout of its own:
 
 - The **workspace** is wherever `pbl.yml` is, found by walking up from the
-  current directory. That file also names the build and test directories.
+  current directory: PebbleOS, or an application of its own repository. That
+  file lists the modules, the repositories fetched for the builds that need
+  them ({doc}`modules`), and names the build and test directories.
 - The **build** is read back from its own byproducts: `.config` for every
   `CONFIG_` symbol, `CMakeCache.txt` for the board, the variant and the
   project name the artifacts are named after. Configuring is therefore the
@@ -139,6 +141,7 @@ clean.md
 test.md
 itest.md
 samples.md
+modules.md
 ```
 
 ```{toctree}

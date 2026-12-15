@@ -1,7 +1,7 @@
 # SPDX-FileCopyrightText: 2026 Core Devices LLC
 # SPDX-License-Identifier: Apache-2.0
 #
-# Third-party code kept in the subsystem tree, see docs/third_party/sbom.md.
+# Third-party code kept in the subsystem tree, see docs/modules/sbom.md.
 
 components:
   - name: citrus-mo

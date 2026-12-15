@@ -33,7 +33,7 @@ jobs:
               - 'samples/**'
               - 'soc/**'
               - 'subsys/**'
-              - 'third_party/**'
+              - 'modules/**'
               - 'tools/**'
               - 'Kconfig*'
               - 'Cargo.lock'
@@ -101,8 +101,6 @@ jobs:
 
       - name: Rebase onto target branch
         uses: ./.github/actions/rebase
-        with:
-          submodules: true
 
       - name: Install Python dependencies
         run: |
@@ -138,8 +136,6 @@ jobs:
 
       - name: Rebase onto target branch
         uses: ./.github/actions/rebase
-        with:
-          submodules: true
 
       - name: Install Python dependencies
         run: |

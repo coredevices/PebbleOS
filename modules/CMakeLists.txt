@@ -1,0 +1,17 @@
+# SPDX-FileCopyrightText: 2026 Core Devices LLC
+# SPDX-License-Identifier: Apache-2.0
+
+pbl_add_subdirectory_ifdef(CONFIG_CMSIS_CORE cmsis_core)
+pbl_add_subdirectory_ifdef(CONFIG_NANOPB nanopb)
+pbl_add_subdirectory_ifdef(CONFIG_TINYMT tinymt)
+pbl_add_subdirectory_ifdef(CONFIG_QR_CODE_GENERATOR qr_code_generator)
+pbl_add_subdirectory_ifdef(CONFIG_UZLIB uzlib)
+pbl_add_subdirectory_ifdef(CONFIG_FATFS fatfs)
+pbl_add_subdirectory_ifdef(CONFIG_UPNG upng)
+pbl_add_subdirectory_ifdef(CONFIG_SBC sbc)
+pbl_add_subdirectory_ifdef(CONFIG_SPEEX speex)
+pbl_add_subdirectory_ifdef(CONFIG_MODULE_NONFREE nonfree)
+pbl_add_subdirectory_ifdef(CONFIG_HAL_NORDIC hal_nordic)
+pbl_add_subdirectory_ifdef(CONFIG_LVGL lvgl)
+pbl_add_subdirectory_ifdef(CONFIG_MBEDTLS mbedtls)
+pbl_add_subdirectory_ifdef(CONFIG_NIMBLE nimble)

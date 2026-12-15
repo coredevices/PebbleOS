@@ -13,16 +13,8 @@ def _git(*args):
 
 
 def _is_dirty():
-    """Whether the working tree differs from HEAD.
-
-    `git describe --dirty` answers this too, but it descends into every
-    submodule, which on this tree costs ten times as much as the rest of
-    the version lookup put together. A submodule moved to another commit
-    still counts as dirty; uncommitted edits inside one do not.
-    """
-    return subprocess.call(
-        ["git", "diff-index", "--quiet", "--ignore-submodules=dirty", "HEAD", "--"]
-    ) != 0
+    """Whether the working tree differs from HEAD."""
+    return subprocess.call(["git", "diff-index", "--quiet", "HEAD", "--"]) != 0
 
 
 def get_git_revision():

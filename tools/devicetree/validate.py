@@ -8,12 +8,13 @@ Bindings are checked as upstream checks its own: against the meta-schema, and th
 against the processed schema. Trees are checked from compiled blobs, or compiled from every board
 tree. Needs dtschema, dtc and a C preprocessor. The tools
 report problems of the upstream bindings too and exit 0 on findings, so only lines about our
-files count. The upstream bindings and headers come from the devicetree-rebasing submodule,
-with the patches in third_party/devicetree/patches applied, which extend upstream bindings in
+files count. The upstream bindings and headers come from the devicetree module,
+with the patches in modules/devicetree/patches applied, which extend upstream bindings in
 place.
 """
 
 import argparse
+import os
 import re
 import shutil
 import subprocess
@@ -290,13 +291,63 @@ def check_dtbs(args, dtbs, schema):
     return False
 
 
+def with_application(args, ours, tmp):
+    """Our bindings, vendor prefixes and patches with the ones of the other repositories of the
+    workspace added, as copies: what an application brings is checked along with what it builds
+    on. Two repositories cannot bring the same binding or a patch of the same name."""
+    merged = tmp / "ours"
+    shutil.copytree(ours, merged)
+    patches = tmp / "patches"
+    shutil.copytree(args.patches, patches)
+    index = yaml.safe_load((patches / "patches.yaml").read_text()) or {}
+    for provider in dtmap.provides.providers(args.root, args.app)[1:]:
+        for theirs in provider.bindings:
+            for path in sorted(theirs.rglob("*")) if theirs.is_dir() else []:
+                rel = path.relative_to(theirs)
+                if path.is_dir():
+                    (merged / rel).mkdir(parents=True, exist_ok=True)
+                elif rel == Path("vendor-prefixes.txt"):
+                    with open(merged / rel, "a") as f:
+                        f.write(path.read_text())
+                elif (merged / rel).exists():
+                    sys.exit(f"validate: {path} is a binding of another repository too")
+                else:
+                    shutil.copy(path, merged / rel)
+        for theirs in provider.binding_patches:
+            if not theirs.is_dir():
+                continue
+            check_patch_index(theirs)
+            for patch in sorted(theirs.glob("*.patch")):
+                if (patches / patch.name).exists():
+                    sys.exit(f"validate: {patch} has the name of another patch")
+                shutil.copy(patch, patches / patch.name)
+            index.update(yaml.safe_load((theirs / "patches.yaml").read_text()) or {})
+    (patches / "patches.yaml").write_text(yaml.safe_dump(index))
+    return merged, patches
+
+
+def moved_binding(path, args, ours, merged):
+    """Where the copy of a binding to check is."""
+    path = Path(path).resolve()
+    bases = [ours.resolve()]
+    for provider in dtmap.provides.providers(args.root, args.app)[1:]:
+        bases += provider.bindings
+    for base in bases:
+        if base in path.parents:
+            return str(merged / path.relative_to(base))
+    sys.exit(f"validate: {path} is not a binding of the workspace")
+
+
 def compile_trees(args, tmp):
     """Every board tree, compiled as the build does, then with each add-on that fits it."""
     root = args.root
-    include_dirs = [root / "boards", root / "dts", root / "include"]
+    include_dirs = dtmap.dts_include_dirs(root, args.app)
     addons = dtmap.available_addons(root)
     dtbs = []
-    for dts in sorted((root / "boards").glob("*/*.dts")):
+    trees = []
+    for boards in dtmap.provides.collect(root, args.app, "boards"):
+        trees += sorted(boards.glob("*/*.dts"))
+    for dts in trees:
         board = dts.parent.name
         try:
             outdir = tmp / "trees" / dts.stem
@@ -329,13 +380,13 @@ def compile_trees(args, tmp):
 
 def main():
     root = Path(__file__).resolve().parents[2]
-    upstream = root / "third_party" / "devicetree" / "devicetree-rebasing"
+    upstream = Path(os.environ.get("PBL_MODULES_DIR") or root / "deps") / "devicetree"
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("--upstream-bindings", type=Path, default=upstream / "Bindings")
     parser.add_argument(
         "--patches",
         type=Path,
-        default=root / "third_party" / "devicetree" / "patches",
+        default=root / "modules" / "devicetree" / "patches",
         help="our patches to the upstream bindings",
     )
     parser.add_argument(
@@ -344,6 +395,13 @@ def main():
         action="append",
         default=[upstream / "include"],
         help="more include directories for binding examples",
+    )
+    parser.add_argument(
+        "--app",
+        type=Path,
+        help="an application in a workspace of its own: the bindings, the "
+        "patches to the upstream ones, the boards and the headers its "
+        "repositories bring are checked too",
     )
     parser.add_argument("--cc", default="cc", help="C compiler, to preprocess trees")
     parser.add_argument("--dt-mk-schema", default="dt-mk-schema")
@@ -367,20 +425,29 @@ def main():
     if not (args.upstream_bindings / "vendor-prefixes.yaml").exists():
         sys.exit(
             f"validate: no bindings in {args.upstream_bindings}: run "
-            "git submodule update --init --depth 1 third_party/devicetree/devicetree-rebasing"
+            "tools/modules.py update devicetree"
         )
     if not (args.bindings or args.all_trees or args.dtb):
         parser.error("nothing to check")
 
     ours = args.root / "dts" / "bindings"
+    args.patches = args.patches.resolve()
     with tempfile.TemporaryDirectory() as tmp:
-        tmp = Path(tmp)
+        tmp = Path(tmp).resolve()
+        if args.app:
+            args.app = args.app.resolve()
+            merged, args.patches = with_application(args, ours, tmp)
+            args.bindings = [
+                moved_binding(b, args, ours, merged) for b in args.bindings
+            ]
+            args.include += dtmap.provides.collect(args.root, args.app, "dt_include")[
+                1:
+            ]
+            ours = merged
         prefixes = merged_vendor_prefixes(
             args.upstream_bindings, ours / "vendor-prefixes.txt", tmp
         )
-        args.upstream = upstream_copy(
-            args.upstream_bindings, args.patches.resolve(), ours, tmp
-        )
+        args.upstream = upstream_copy(args.upstream_bindings, args.patches, ours, tmp)
         schema = make_schema(args, ours, prefixes, tmp)
         failed = check_patched(args)
         if args.bindings:

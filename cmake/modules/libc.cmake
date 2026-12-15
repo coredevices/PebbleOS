@@ -47,15 +47,10 @@ function(pbl_arch_flags out)
   set(${out} "${arch}" PARENT_SCOPE)
 endfunction()
 
-# Build third_party/picolibc for the current architecture; returns the
+# Have the picolibc module built for the current architecture; returns the
 # specs file the compile and link lines then point at.
 function(pbl_build_picolibc out)
-  set(src ${PBL_BASE}/third_party/picolibc)
-  if(NOT EXISTS ${src}/meson.build)
-    message(FATAL_ERROR
-      "third_party/picolibc submodule missing; run "
-      "`git submodule update --init third_party/picolibc`")
-  endif()
+  set(src ${PBL_MODULES_DIR}/picolibc)
   find_program(MESON meson REQUIRED)
   find_program(NINJA ninja REQUIRED)
 
@@ -90,33 +85,30 @@ skip_sanity_check = true
   # A single architecture, no crt0 or semihosting (the firmware supplies
   # its own startup and syscalls), C99 + long long formatted I/O, and one
   # global TLS block (per-task TLS is a separate integration), and locked
-  # stdio streams.
-  if(NOT EXISTS ${build_dir}/build.ninja)
-    message(STATUS "Configuring picolibc")
-    execute_process(
-      COMMAND ${MESON} setup ${build_dir} ${src}
-        --cross-file ${out_dir}/cross.txt
-        -Dspecsdir=${install_dir}/lib
-        --prefix=${install_dir}
-        -Dmultilib=false
-        -Dpicocrt=false
-        -Dsemihost=false
-        -Dtests=false
-        -Dio-long-long=true
-        -Dformat-default=long-long
-        -Dthread-local-storage=false
-        -Dstdio-locking=true
-      COMMAND_ERROR_IS_FATAL ANY
-    )
-  endif()
-  message(STATUS "Building picolibc")
-  execute_process(COMMAND ${NINJA} -C ${build_dir} install
-                  OUTPUT_QUIET COMMAND_ERROR_IS_FATAL ANY)
-
+  # stdio streams. It is built along with the firmware, ahead of everything
+  # compiled against it.
   set(specs ${install_dir}/lib/picolibc.specs)
-  if(NOT EXISTS ${specs})
-    message(FATAL_ERROR "picolibc build did not produce picolibc.specs")
-  endif()
+  add_custom_command(
+    OUTPUT ${specs}
+    COMMAND ${MESON} setup ${build_dir} ${src}
+      --cross-file ${out_dir}/cross.txt
+      -Dspecsdir=${install_dir}/lib
+      --prefix=${install_dir}
+      -Dmultilib=false
+      -Dpicocrt=false
+      -Dsemihost=false
+      -Dtests=false
+      -Dio-long-long=true
+      -Dformat-default=long-long
+      -Dthread-local-storage=false
+      -Dstdio-locking=true
+    COMMAND ${NINJA} -C ${build_dir} install
+    DEPENDS ${out_dir}/cross.txt ${override} ${src}/meson.build
+    COMMENT "Building picolibc"
+    VERBATIM
+  )
+  add_custom_target(pbl_picolibc DEPENDS ${specs})
+
   # The firmware needs the same 32-bit time_t override picolibc built with.
   pbl_libc_add_flags("SHELL:-include ${override}")
   set(${out} ${specs} PARENT_SCOPE)
@@ -154,12 +146,14 @@ elseif(CONFIG_LIBC_PICOLIBC)
     if(NOT pbl_picolibc_specs)
       message(WARNING
         "No pre-built picolibc in the toolchain (not using the PebbleOS SDK "
-        "toolchain?); building picolibc from source (third_party/picolibc).")
+        "toolchain?); building picolibc from source.")
     endif()
   endif()
   if(pbl_picolibc_specs)
     message(STATUS "libc: picolibc (pre-built)")
   else()
+    # Not always known to Kconfig: the toolchain may just have none
+    pbl_modules_require(picolibc)
     pbl_build_picolibc(pbl_picolibc_specs)
     message(STATUS "libc: picolibc (from source)")
   endif()

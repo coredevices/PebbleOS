@@ -8,7 +8,7 @@ import argparse
 import signal
 import sys
 
-from pbl import __version__, util
+from pbl import __version__, bootstrap, util
 from pbl.command import GROUPS, global_options, normalize_wait
 from pbl.commands import builtin_commands
 from pbl.errors import CommandError
@@ -99,6 +99,7 @@ def _run(argv):
     reason = None
     try:
         workspace = Workspace.find()
+        bootstrap.fetch_pebbleos(workspace)
         workspace.activate()
     except WorkspaceError as e:
         reason = e

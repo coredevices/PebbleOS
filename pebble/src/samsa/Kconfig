@@ -6,8 +6,9 @@ config SAMSA
     depends on !CPU_CORTEX_M
     # The thunks are generated from the SDK built for apps.
     select KERNEL_SYS_WORKQ
-    select REQUIRES_ARM_TOOLCHAIN
+    select MODULE_SAMSA
     select UZLIB
+    select REQUIRES_ARM_TOOLCHAIN
     help
       Interpret the ARM code of third-party apps and workers with Samsa,
       so a native build can install and run .pbw files.

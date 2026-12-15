@@ -84,3 +84,41 @@ def test_manifest_errors(tmp_path, manifest, error):
     board(tmp_path, "kit", manifest)
     with pytest.raises(ValueError, match=error):
         boards.parse_board(tmp_path, "kit/m7")
+
+
+@pytest.fixture
+def appdir(tmp_path_factory):
+    app = tmp_path_factory.mktemp("app")
+    (app / "pbl.yml").write_text("build:\n  boards:\n    root: boards\n")
+    board(app, "mine", "variants: [debug]\n")
+    return app
+
+
+def test_board_of_the_application(srcdir, appdir):
+    spec = boards.parse_board(srcdir, "mine/debug", appdir)
+    assert spec.variant == "debug"
+    assert spec.dir == str(appdir / "boards" / "mine")
+    with pytest.raises(ValueError, match="Unknown board"):
+        boards.parse_board(srcdir, "mine")
+
+
+def test_board_brought_twice(srcdir, appdir):
+    board(appdir, "plain")
+    with pytest.raises(ValueError, match="is in both"):
+        boards.parse_board(srcdir, "plain", appdir)
+
+
+def test_available_boards_with_the_application(srcdir, appdir):
+    without = boards.available_boards(srcdir)
+    available = boards.available_boards(srcdir, appdir)
+    assert available == [*without, "mine", "mine/debug"]
+
+
+def test_application_that_brings_no_boards(srcdir, tmp_path_factory):
+    app = tmp_path_factory.mktemp("bare")
+    # Not said to be boards: the directory is the application's own business
+    board(app, "mine")
+    (app / "pbl.yml").write_text("")
+    assert boards.available_boards(srcdir, app) == boards.available_boards(srcdir)
+    with pytest.raises(ValueError, match="Unknown board"):
+        boards.parse_board(srcdir, "mine", app)

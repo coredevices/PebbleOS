@@ -5,8 +5,8 @@ pending:hw-validation:
           - kernel/**
           - soc/**
           - subsys/bluetooth/**
-          - third_party/hal_nordic/**
-          - third_party/nimble/**
+          - modules/hal_nordic/**
+          - modules/nimble/**
 
 pending:sdk-review:
   - changed-files:

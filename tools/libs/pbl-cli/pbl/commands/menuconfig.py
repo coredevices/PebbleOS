@@ -66,11 +66,13 @@ class Menuconfig(PblCommand):
             os.environ,
             srctree=self.topdir,
             BOARD=spec.name,
+            BOARD_DIR=spec.dir,
             BOARD_REVISION=spec.revision or boards.NO_REVISION,
             BOARD_CORE=spec.core or boards.NO_REVISION,
             BOARD_VARIANT=spec.variant or boards.NO_REVISION,
             KCONFIG_CONFIG=dotconfig,
             DT_BUILD_DIR=build.join("devicetree"),
+            KCONFIG_MODULES_DIR=str(build),
             PYTHONPATH=os.pathsep.join(
                 filter(
                     None,

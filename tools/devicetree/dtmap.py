@@ -34,8 +34,10 @@ from pathlib import Path
 import yaml
 
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
+sys.path.insert(0, os.path.dirname(os.path.dirname(os.path.abspath(__file__))))
 
 import fdt
+import provides
 from fdt import DtError
 
 SPEC_DIRS = ("drivers", "kernel", "soc")
@@ -330,11 +332,17 @@ class Spec:
         check_keys(self._error, ids["values"], IDS_VALUES_KEYS, what, IDS_VALUES_KEYS)
         if include_dir is None:
             raise self._error(f"{what}: no include directory")
-        binding = Path(include_dir) / ids["header"]
-        values = Path(include_dir) / ids["values"]["header"]
-        for header in (binding, values):
-            if not header.exists():
-                raise self._error(f"{what}: no {header}")
+        # One include directory, or several searched in order
+        dirs = [include_dir] if isinstance(include_dir, (str, Path)) else include_dir
+
+        def find(header):
+            for directory in dirs:
+                if (Path(directory) / header).exists():
+                    return Path(directory) / header
+            raise self._error(f"{what}: no {header} in {', '.join(map(str, dirs))}")
+
+        binding = find(ids["header"])
+        values = find(ids["values"]["header"])
         self.sources += [str(binding), str(values)]
         abstract = header_defines(binding, ids["prefix"])
         numbers = header_defines(values, ids["values"]["prefix"])
@@ -355,9 +363,13 @@ class Spec:
 
 
 def find_files(srcdir, pattern, appdir=None):
-    """Specs and classes of PebbleOS, and those of the application's own drivers."""
-    dirs = [Path(srcdir) / directory for directory in SPEC_DIRS]
-    if appdir is not None and Path(appdir).resolve() not in {d.resolve() for d in dirs}:
+    """Specs and classes: of PebbleOS and of the other repositories of the workspace, in the
+    directories each says it keeps them in. An application without a manifest of its own, as
+    the ones in PebbleOS, may also keep some anywhere in its directory."""
+    kind = "classes" if pattern == "*.class.yaml" else "dt_map"
+    dirs = provides.collect(srcdir, appdir, kind)
+    in_tree = provides.workspace_of(srcdir, appdir) == Path(srcdir).resolve()
+    if appdir is not None and in_tree and Path(appdir).resolve() not in dirs:
         dirs.append(Path(appdir))
     paths = []
     for directory in dirs:
@@ -428,7 +440,8 @@ def load_roles(classes):
 def load_specs(srcdir, appdir=None):
     classes = load_classes(srcdir, appdir)
     specs = {}
-    include_dir = Path(srcdir) / "include"
+    # The headers a spec names are among the ones the devicetrees include
+    include_dir = provides.collect(srcdir, appdir, "dt_include")
     for path in find_files(srcdir, "*.dtmap.yaml", appdir):
         with open(path) as f:
             spec = Spec(path, yaml.safe_load(f), classes, include_dir)
@@ -2061,15 +2074,24 @@ def qualifiers(core=None, variant=None):
 
 
 def role_files(
-    srcdir, board, revision, appdir=None, addons=(), core=None, variant=None
+    srcdir,
+    board,
+    revision,
+    appdir=None,
+    addons=(),
+    core=None,
+    variant=None,
+    board_dir=None,
 ):
     """The roles files of the board, its revision, its core and variant, its add-ons and the
-    application, in the order they apply."""
+    application, in the order they apply. The board is in ``board_dir``, or in the tree at
+    ``srcdir`` without one."""
     suffixes = qualifiers(core, variant)
-    paths = [Path(srcdir) / "boards" / board / ROLES_FILE]
+    directory = Path(board_dir) if board_dir else Path(srcdir) / "boards" / board
+    paths = [directory / ROLES_FILE]
     if revision:
-        paths.append(Path(srcdir) / "boards" / board / f"roles.{revision}.yml")
-    paths += [Path(srcdir) / "boards" / board / f"roles.{q}.yml" for q in suffixes]
+        paths.append(directory / f"roles.{revision}.yml")
+    paths += [directory / f"roles.{q}.yml" for q in suffixes]
     paths += [addon_dir(srcdir, addon) / ROLES_FILE for addon in addons]
     if appdir is not None:
         paths += [
@@ -2167,11 +2189,23 @@ def write_if_changed(path, content):
     path.write_bytes(content)
 
 
-def find_dts(srcdir, board, revision, core=None, variant=None):
+def dts_include_dirs(srcdir, appdir=None, board_dir=None):
+    """Where the trees find what they include: the boards, the shared devicetree files and the
+    headers of every repository of the workspace that brings some, PebbleOS's first."""
+    dirs = []
+    for kind in ("boards", "dt_roots", "dt_include"):
+        dirs += [d for d in provides.collect(srcdir, appdir, kind) if d not in dirs]
+    dirs = [d for d in dirs if d.is_dir()]
+    if board_dir and Path(board_dir).resolve().parent not in dirs:
+        dirs.append(Path(board_dir).resolve().parent)
+    return dirs
+
+
+def find_dts(srcdir, board, revision, core=None, variant=None, board_dir=None):
     """The tree of the board: the most specific of its core with its variant, its core, or its
     variant on a board without cores, each of its revision first, then of the revision, then the
-    board's."""
-    directory = Path(srcdir) / "boards" / board
+    board's. The board is in ``board_dir``, or in the tree at ``srcdir`` without one."""
+    directory = Path(board_dir) if board_dir else Path(srcdir) / "boards" / board
     if core:
         suffixes = [f"{core}_{variant}", core] if variant else [core]
     else:
@@ -2378,6 +2412,7 @@ def configure(
     addons=(),
     core=None,
     variant=None,
+    board_dir=None,
 ):
     """Prepare what Kconfig needs.
 
@@ -2392,7 +2427,7 @@ def configure(
         {src for group in specs.values() for spec in group for src in spec.sources}
     )
     tree, dtb = None, None
-    dts = find_dts(srcdir, board, revision, core, variant)
+    dts = find_dts(srcdir, board, revision, core, variant, board_dir)
     deps += [str(addon_dir(srcdir, addon) / ADDON_FILE) for addon in addons]
     overlays = [
         path
@@ -2402,8 +2437,7 @@ def configure(
         ]
         if path.exists()
     ]
-    root = Path(srcdir)
-    include_dirs = [root / "boards", root / "dts", root / "include"]
+    include_dirs = dts_include_dirs(srcdir, appdir, board_dir)
     if dts is not None and addons:
         base, _ = compile_dts(dts, cc, include_dirs, outdir / "board")
         for addon, lacking in missing_connectors(
@@ -2424,7 +2458,9 @@ def configure(
         (outdir / "board.dtb").unlink(missing_ok=True)
     kconfig = outdir / "Kconfig.dt"
     write_if_changed(kconfig, kconfig_text(tree, kconfig_compatibles(specs)).encode())
-    paths = role_files(srcdir, board, revision, appdir, addons, core, variant)
+    paths = role_files(
+        srcdir, board, revision, appdir, addons, core, variant, board_dir
+    )
     deps += [str(path) for path in paths if path.exists()]
     roles = merge_roles(paths)
     write_if_changed(

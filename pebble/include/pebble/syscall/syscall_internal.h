@@ -5,7 +5,7 @@
 
 #include <pbl/kernel/syscall.h>
 
-// What third_party/moddable still uses of the old syscall interface.
+// What modules/moddable still uses of the old syscall interface.
 
 //! Defines a syscall that checks its own arguments.
 #define DEFINE_SYSCALL(retType, funcName, ...) \

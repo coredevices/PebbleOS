@@ -53,7 +53,7 @@ function(pbl_resources)
 
   # Resolve the resource maps into per-resource build rules.
   execute_process(
-    COMMAND ${PYTHON_EXECUTABLE} ${PBL_RESOURCES_PY} manifest
+    COMMAND ${PBL_TOOLCHAIN_ENV} ${PYTHON_EXECUTABLE} ${PBL_RESOURCES_PY} manifest
       --builddir ${PROJECT_BINARY_DIR}
       --platform ${PBL_PLATFORM_NAME}
       --board-name ${resources_board}

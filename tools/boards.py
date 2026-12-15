@@ -2,8 +2,13 @@
 # SPDX-License-Identifier: Apache-2.0
 
 import os
+import sys
 
 import yaml
+
+sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
+
+import provides
 
 NO_REVISION = "_"
 
@@ -17,9 +22,12 @@ class BoardSpec:
         core=None,
         variant=None,
         runners=None,
+        directory=None,
     ):
         self.target = target
         self.name = name
+        #: The directory of the board, in PebbleOS or in the application.
+        self.dir = directory
         self.revision = revision
         self.core = core
         self.variant = variant
@@ -32,6 +40,32 @@ class BoardSpec:
 
 def _boards_dir(srcdir):
     return os.path.join(srcdir, "boards")
+
+
+def _is_board(board_dir, board):
+    return os.path.isdir(board_dir) and (
+        _revision_manifest(board_dir, board)
+        or os.path.exists(os.path.join(board_dir, "defconfig"))
+    )
+
+
+def board_roots(srcdir, appdir=None):
+    """The directories boards are kept in: PebbleOS's, then the ones the
+    other repositories of the workspace bring, the application's last."""
+    return [str(root) for root in provides.collect(srcdir, appdir, "boards")]
+
+
+def board_dir(srcdir, board, appdir=None):
+    """The directory of ``board``, None when there is no such board. Two
+    repositories cannot bring a board of the same name."""
+    found = [
+        os.path.join(root, board)
+        for root in board_roots(srcdir, appdir)
+        if _is_board(os.path.join(root, board), board)
+    ]
+    if len(found) > 1:
+        raise ValueError(f"Board '{board}' is in both {found[0]} and {found[1]}")
+    return found[0] if found else None
 
 
 def _revision_manifest(board_dir, board):
@@ -170,33 +204,34 @@ def load_runners(board_dir, board):
     return _validate_string_list(manifest, data, "runners")
 
 
-def available_boards(srcdir):
+def available_boards(srcdir, appdir=None):
     choices = []
-    for board in sorted(os.listdir(_boards_dir(srcdir))):
-        board_dir = os.path.join(_boards_dir(srcdir), board)
-        if not os.path.isdir(board_dir) or board.startswith("."):
-            continue
-        if not _revision_manifest(board_dir, board) and not os.path.exists(
-            os.path.join(board_dir, "defconfig")
-        ):
-            continue
+    seen = set()
+    for root in board_roots(srcdir, appdir):
+        for board in sorted(os.listdir(root)) if os.path.isdir(root) else []:
+            board_dir = os.path.join(root, board)
+            if board.startswith(".") or board in seen:
+                continue
+            if not _is_board(board_dir, board):
+                continue
+            seen.add(board)
 
-        revisions = load_revisions(board_dir, board)
-        cores = load_cores(board_dir, board)
-        targets = [f"{board}@{revision}" for revision in revisions] or [board]
-        for target in targets:
-            for core in cores or [None]:
-                base = f"{target}/{core}" if core else target
-                choices.append(base)
-                choices.extend(
-                    f"{base}/{variant}"
-                    for variant in load_variants(board_dir, board, core)
-                )
+            revisions = load_revisions(board_dir, board)
+            cores = load_cores(board_dir, board)
+            targets = [f"{board}@{revision}" for revision in revisions] or [board]
+            for target in targets:
+                for core in cores or [None]:
+                    base = f"{target}/{core}" if core else target
+                    choices.append(base)
+                    choices.extend(
+                        f"{base}/{variant}"
+                        for variant in load_variants(board_dir, board, core)
+                    )
 
     return choices
 
 
-def parse_board(srcdir, target):
+def parse_board(srcdir, target, appdir=None):
     """The board of ``BOARD[@REVISION][/CORE][/VARIANT]``, where a board with cores takes one."""
     board, *qualifiers = target.split("/")
     if any(not qualifier for qualifier in qualifiers) or len(qualifiers) > 2:
@@ -211,15 +246,11 @@ def parse_board(srcdir, target):
     else:
         revision = None
 
-    board_dir = os.path.join(_boards_dir(srcdir), board)
-    if not os.path.isdir(board_dir):
-        raise ValueError(f"Unknown board '{target}'")
-    if not _revision_manifest(board_dir, board) and not os.path.exists(
-        os.path.join(board_dir, "defconfig")
-    ):
+    directory = board_dir(srcdir, board, appdir)
+    if directory is None:
         raise ValueError(f"Unknown board '{target}'")
 
-    revisions = load_revisions(board_dir, board)
+    revisions = load_revisions(directory, board)
     if revisions:
         if revision is None:
             raise ValueError(
@@ -235,7 +266,7 @@ def parse_board(srcdir, target):
         raise ValueError(f"Board '{board}' does not define revisions")
 
     core = None
-    cores = load_cores(board_dir, board)
+    cores = load_cores(directory, board)
     if cores:
         if not qualifiers:
             raise ValueError(
@@ -252,7 +283,7 @@ def parse_board(srcdir, target):
 
     variant = qualifiers[0] if qualifiers else None
     if variant is not None:
-        variants = load_variants(board_dir, board, core)
+        variants = load_variants(directory, board, core)
         if variant not in variants:
             where = f"core '{core}' of board '{board}'" if core else f"board '{board}'"
             raise ValueError(
@@ -266,5 +297,30 @@ def parse_board(srcdir, target):
         revision,
         core,
         variant,
-        load_runners(board_dir, board),
+        load_runners(directory, board),
+        directory,
     )
+
+
+def main():
+    import argparse
+
+    parser = argparse.ArgumentParser(
+        description="Tell about the boards of a workspace."
+    )
+    sub = parser.add_subparsers(dest="action", required=True)
+    where = sub.add_parser(
+        "dir", help="print the directory of a board, if there is one"
+    )
+    where.add_argument("board")
+    where.add_argument("--srcdir", required=True)
+    where.add_argument("--appdir")
+    args = parser.parse_args()
+    try:
+        print(board_dir(args.srcdir, args.board, args.appdir) or "")
+    except (ValueError, provides.ProvidesError) as e:
+        sys.exit(str(e))
+
+
+if __name__ == "__main__":
+    main()
