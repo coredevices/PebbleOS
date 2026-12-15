@@ -10,6 +10,7 @@
 #include <pebble/applib/app.h>
 #include <pebble/applib/app_logging.h>
 #include <pebble/applib/moddable/moddable.h>
+#include <pebble/applib/moddable/moddable_private.h>
 #include <pebble/services/evented_timer.h>
 #include <pebble/syscall/syscall.h>
 #include <pebble/ui/dialogs/expandable_dialog.h>
@@ -103,24 +104,8 @@ static void prv_build_ffi(txMachine *the, txAPI *api) {
 #define kModdableCreationRecordFFISize \
   (offsetof(ModdableCreationRecord, fxBuildFFI) + sizeof(((ModdableCreationRecord *)0)->fxBuildFFI))
 
-static void prv_assert_userspace_creation_record(bool from_user, ModdableCreationRecord *cr,
-                                                 size_t len) {
-  if (from_user) {
-    pbl_syscall_verify_user(cr, len);
-  }
-}
-
-PBL_SYSCALL(void, moddable_createMachine, (VAL, ModdableCreationRecord *, cr)) {
+void moddable_create_machine(const ModdableCreationRecord *cr, uint32_t record_size) {
   uint32_t flags = 0;
-  uint32_t record_size = 0;
-
-  if (from_user) {
-    const PebbleProcessMd *md = app_manager_get_current_app_md();
-    if (pebble_task_get_current() != PebbleTask_App || md == nullptr || !md->is_moddable_app ||
-        app_state_get_js_memory_api_context() != nullptr) {
-      pbl_syscall_fail();
-    }
-  }
 
   ModdablePebbleAppState state = app_zalloc_check(sizeof(ModdablePebbleAppStateRecord));
   state->eventedTimer = EVENTED_TIMER_INVALID_ID;
@@ -128,14 +113,11 @@ PBL_SYSCALL(void, moddable_createMachine, (VAL, ModdableCreationRecord *, cr)) {
 
   // Read flags if the record is large enough to include them
   if (cr) {
-    prv_assert_userspace_creation_record(from_user, cr, sizeof(cr->recordSize));
-    record_size = cr->recordSize;
     if (record_size < kModdableCreationRecordMinSize) {
       APP_LOG(APP_LOG_LEVEL_ERROR, "invalid recordSize");
       return;
     }
 
-    prv_assert_userspace_creation_record(from_user, cr, record_size);
     if (record_size >= kModdableCreationRecordFlagsSize)
       flags = cr->flags;
   }
@@ -225,6 +207,30 @@ PBL_SYSCALL(void, moddable_createMachine, (VAL, ModdableCreationRecord *, cr)) {
 
     app_event_loop();
   }
+}
+
+PBL_SYSCALL(void, moddable_createMachine, (VAL, ModdableCreationRecord *, cr)) {
+  uint32_t record_size = 0;
+
+  if (from_user) {
+    const PebbleProcessMd *md = app_manager_get_current_app_md();
+    if (pebble_task_get_current() != PebbleTask_App || md == nullptr || !md->is_moddable_app ||
+        app_state_get_js_memory_api_context() != nullptr) {
+      pbl_syscall_fail();
+    }
+  }
+
+  if (cr) {
+    if (from_user) {
+      pbl_syscall_verify_user(cr, sizeof(cr->recordSize));
+    }
+    record_size = cr->recordSize;
+    if (from_user && record_size >= offsetof(ModdableCreationRecord, flags)) {
+      pbl_syscall_verify_user(cr, record_size);
+    }
+  }
+
+  moddable_create_machine(cr, record_size);
 }
 
 #else
