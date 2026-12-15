@@ -12,6 +12,7 @@
 #include <applib/applib_malloc.auto.h>
 #include <pebble/applib/app_logging.h>
 #include <pebble/applib/pbl_std/pbl_std.h>
+#include <pebble/applib/pbl_std/pbl_std_private.h>
 #include <pebble/process_management/process_manager.h>
 #include <pebble/process_management/process_regions.h>
 #include <pebble/process_state/app_state/app_state.h>
@@ -105,7 +106,7 @@ static time_t prv_mktime_with_normalized_gmtoff(const struct pbl_tm *tb, int isd
   return pbl_mktime(&normalized);
 }
 
-PBL_SYSCALL(time_t, pbl_override_mktime, (INOUT, struct pbl_tm *, tb)) {
+time_t pbl_std_mktime(struct pbl_tm *tb) {
   time_t t;
   if (tb->tm_isdst >= 0) {
     // Caller knows the DST state — trust their tm_gmtoff and pass through. Older apps hold the
@@ -132,6 +133,10 @@ PBL_SYSCALL(time_t, pbl_override_mktime, (INOUT, struct pbl_tm *, tb)) {
 
   prv_fill_localtime_result(t, tb);
   return t;
+}
+
+PBL_SYSCALL(time_t, pbl_override_mktime, (INOUT, struct pbl_tm *, tb)) {
+  return pbl_std_mktime(tb);
 }
 
 pbl_time32_t pbl_override_mktime_time32(struct pbl_tm *tb) {
@@ -178,9 +183,6 @@ uint16_t pbl_override_time_ms_legacy(pbl_time32_t *tloc, uint16_t *out_ms) {
   }
   return (t_ms);
 }
-
-extern size_t localized_strftime(char *s, size_t maxsize, const char *format,
-                                 const struct pbl_tm *tim_p, const char *locale);
 
 struct pbl_tm *pbl_override_gmtime(const time_t *timep) {
   struct pbl_tm *gmtime_tm = nullptr;
@@ -230,13 +232,9 @@ size_t pbl_strftime(char *s, size_t maxsize, const char *format, const struct pb
   return sys_strftime(s, maxsize, format, tim_p, locale);
 }
 
-// Cap on how far we'll scan for the format-string terminator before giving up
-// — well beyond any reasonable strftime format.
-#define SYS_STRFTIME_FORMAT_MAX 256
-
 PBL_SYSCALL(size_t, sys_strftime, (OUT_BUF, char *, s, maxsize), (VAL, size_t, maxsize),
-            (STRN, const char *, format, SYS_STRFTIME_FORMAT_MAX),
-            (IN, const struct pbl_tm *, tim_p), (VAL, char *, locale)) {
+            (STRN, const char *, format, STRFTIME_FORMAT_MAX), (IN, const struct pbl_tm *, tim_p),
+            (VAL, char *, locale)) {
   if (from_user) {
     // Workers pass the app's locale buffer, which is not theirs to read
     const struct pbl_mpu_region *region = (pebble_task_get_current() == PebbleTask_Worker)
