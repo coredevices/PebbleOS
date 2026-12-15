@@ -9,6 +9,7 @@
 #include <pbl/kernel/compiler.h>
 
 #include <pebble/applib/applib_resource.h>
+#include <pebble/core/pebble_tasks.h>
 
 //! @addtogroup Foundation
 //! @{
@@ -47,6 +48,10 @@ size_t resource_size(ResAppNum app_num, uint32_t resource_id);
 
 //! Check that a resource id actually exists
 bool resource_is_valid(ResAppNum app_num, uint32_t resource_id);
+
+//! @internal
+//! @return true if the process of @p task may use the resources of @p app_num.
+bool resource_task_may_access(PebbleTask task, ResAppNum app_num);
 
 //! @internal
 uint32_t resource_get_and_cache(ResAppNum app_num, uint32_t resource_id);
