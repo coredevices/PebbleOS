@@ -75,16 +75,15 @@ static void prv_update_slice_expiration_timer_if_necessary(LauncherAppGlanceServ
     return;
   }
 
-  const int time_until_slice_expires = new_slice_expire_time - pbl_realtime();
+  const time_t now = pbl_realtime();
   // On the off chance that this slice has already expired, immediately call the timer callback
-  if (time_until_slice_expires <= 0) {
+  if (new_slice_expire_time <= now) {
     prv_slice_expiration_timer_cb(service);
     return;
   }
 
-  const uint64_t time_until_slice_expires_ms =
-      (uint64_t)time_until_slice_expires * PBL_MSEC_PER_SEC;
-  if (time_until_slice_expires_ms > UINT32_MAX) {
+  const time_t time_until_slice_expires = new_slice_expire_time - now;
+  if (time_until_slice_expires > UINT32_MAX / PBL_MSEC_PER_SEC) {
     // Slice expiration time is so far in the future that its offset in milliseconds from the
     // current time would overflow the argument to AppTimer, so just ignore this slice because it's
     // not worth setting a timer for it
@@ -93,8 +92,9 @@ static void prv_update_slice_expiration_timer_if_necessary(LauncherAppGlanceServ
 
   prv_reset_slice_expiration_timer(service);
 
-  service->slice_expiration_timer = app_timer_register((uint32_t)time_until_slice_expires_ms,
-                                                       prv_slice_expiration_timer_cb, service);
+  service->slice_expiration_timer =
+      app_timer_register((uint32_t)time_until_slice_expires * PBL_MSEC_PER_SEC,
+                         prv_slice_expiration_timer_cb, service);
   service->next_slice_expiration_time = new_slice_expire_time;
 }
 

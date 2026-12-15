@@ -6,6 +6,7 @@
 
 #include <apps/system/launcher/default/menu_layer.h>
 #include <pbl_test.h>
+#include <pebble/applib/app_glance.h>
 #include <pebble/applib/graphics/context.h>
 #include <pebble/applib/ui/vibes.h>
 #include <pebble/apps/system/launcher/default/menu_layer.h>
@@ -23,6 +24,7 @@ static GTextContext s_ctx;
 
 #include <fake_content_indicator.h>
 #include <fake_pfs.h>
+#include <fake_rtc.h>
 #include <fake_settings.h>
 #include <fake_spi_flash.h>
 #include <pebble/services/timeline/timeline_resources.h>
@@ -225,6 +227,18 @@ bool process_manager_call(PebbleTask task, pbl_work_call_fn_t callback, void *da
   return true;
 }
 
+//! The last timer registered with a non-zero timeout for each callback data, 0 for none
+static const void *s_timer_data;
+static uint32_t s_timer_timeout_ms;
+
+AppTimer *app_timer_register(uint32_t timeout_ms, AppTimerCallback callback, void *callback_data) {
+  if (timeout_ms != 0) {
+    s_timer_data = callback_data;
+    s_timer_timeout_ms = timeout_ms;
+  }
+  return nullptr;
+}
+
 // Helper Functions
 /////////////////////
 
@@ -272,6 +286,9 @@ PBL_TEST_SETUP(launcher_menu_layer) {
   s_content_size = PreferredContentSizeDefault;
   s_show_settings_app = false;
   s_battery_state = (BatteryChargeState){.charge_percent = 60};
+  fake_rtc_init(0, 0);
+  s_timer_data = nullptr;
+  s_timer_timeout_ms = 0;
 }
 
 void app_glance_db_deinit(void);
@@ -554,4 +571,62 @@ PBL_TEST(launcher_menu_layer, cell_heights_at_least_minimum) {
                     SYSTEM_THEME_LAUNCHER_MIN_UNFOCUSED_CELL_HEIGHT);
 #endif
   }
+}
+
+//! Arms the launcher for a glance slice expiring at the given time, and checks the timer
+static void prv_check_slice_expiration_timer(time_t expiration_time, uint32_t timeout_ms) {
+  const AppGlance glance = (AppGlance){
+    .num_slices = 1,
+    .slices = {
+      {
+        .expiration_time = expiration_time,
+        .type = AppGlanceSliceType_IconAndSubtitle,
+        .icon_and_subtitle = {
+          .icon_resource_id = TIMELINE_RESOURCE_SCHEDULED_FLIGHT,
+          .template_string = "Expiring",
+        },
+      },
+    },
+  };
+  const Uuid *uuid = &s_fake_app_nodes[LauncherMenuLayerTestApp_NoIcon].node.uuid;
+  // Replaced, as a glance created in the same second as the last is refused
+  app_glance_db_delete_glance(uuid);
+  pbl_test_assert_eq(app_glance_db_insert_glance(uuid, &glance), 0);
+  s_timer_data = nullptr;
+  s_timer_timeout_ms = 0;
+
+  AppMenuDataSource data_source = {};
+  app_menu_data_source_init(&data_source, nullptr, nullptr);
+  LauncherMenuLayer launcher_menu_layer = {};
+  launcher_menu_layer_init(&launcher_menu_layer, &data_source);
+  prv_launcher_menu_layer_set_selection_index(&launcher_menu_layer, LauncherMenuLayerTestApp_NoIcon,
+                                              MenuRowAlignTop, false /* animated */);
+  layer_render_tree(launcher_menu_layer_get_layer(&launcher_menu_layer), &s_ctx.gcontext);
+
+  const LauncherAppGlanceService *service = &launcher_menu_layer.glance_service;
+  if (timeout_ms != 0) {
+    pbl_test_assert_ptr_eq(s_timer_data, service);
+    pbl_test_assert_eq(s_timer_timeout_ms, timeout_ms);
+    pbl_test_assert(service->next_slice_expiration_time == expiration_time);
+  } else {
+    pbl_test_assert_ptr_eq(s_timer_data, nullptr);
+    pbl_test_assert(service->next_slice_expiration_time == APP_GLANCE_SLICE_NO_EXPIRATION);
+  }
+
+  launcher_menu_layer_deinit(&launcher_menu_layer);
+  app_menu_data_source_deinit(&data_source);
+}
+
+PBL_TEST(launcher_menu_layer, slice_expiration_timer_past_2038) {
+  // Wed, 25 Dec 2041 00:00:00 GMT
+  const time_t now = 2271456000LL;
+  const time_t max_timer_s = UINT32_MAX / PBL_MSEC_PER_SEC;
+  fake_rtc_init(0, now);
+
+  prv_check_slice_expiration_timer(now + PBL_SEC_PER_HOUR, PBL_SEC_PER_HOUR * PBL_MSEC_PER_SEC);
+  prv_check_slice_expiration_timer(now + max_timer_s, max_timer_s * PBL_MSEC_PER_SEC);
+  // Too far for a timer, without wrapping into a short one
+  prv_check_slice_expiration_timer(now + max_timer_s + 1, 0);
+  prv_check_slice_expiration_timer(now + (1LL << 32) + PBL_SEC_PER_HOUR, 0);
+  prv_check_slice_expiration_timer(INT64_MAX, 0);
 }

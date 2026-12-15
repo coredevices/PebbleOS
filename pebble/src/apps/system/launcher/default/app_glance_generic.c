@@ -192,15 +192,15 @@ static void prv_update_subtitle_template_string_reeval_timer_if_necessary(
     return;
   }
 
-  const int time_until_next_reeval = new_reeval_time - pbl_realtime();
+  const time_t now = pbl_realtime();
   // On the off chance that we missed the reeval, immediately call the timer callback
-  if (time_until_next_reeval <= 0) {
+  if (new_reeval_time <= now) {
     prv_subtitle_reeval_timer_cb(structured_glance);
     return;
   }
 
-  const uint64_t time_until_next_reeval_ms = (uint64_t)time_until_next_reeval * PBL_MSEC_PER_SEC;
-  if (time_until_next_reeval_ms > UINT32_MAX) {
+  const time_t time_until_next_reeval = new_reeval_time - now;
+  if (time_until_next_reeval > UINT32_MAX / PBL_MSEC_PER_SEC) {
     // Next reeval time is so far in the future that its offset in milliseconds from the
     // current time would overflow the argument to AppTimer, so just ignore this reeval because it's
     // not worth setting a timer for it
@@ -209,8 +209,9 @@ static void prv_update_subtitle_template_string_reeval_timer_if_necessary(
 
   prv_cancel_subtitle_reeval_timer(generic_glance);
 
-  generic_glance->slice_subtitle_template_string_reeval_timer = app_timer_register(
-      (uint32_t)time_until_next_reeval_ms, prv_subtitle_reeval_timer_cb, structured_glance);
+  generic_glance->slice_subtitle_template_string_reeval_timer =
+      app_timer_register((uint32_t)time_until_next_reeval * PBL_MSEC_PER_SEC,
+                         prv_subtitle_reeval_timer_cb, structured_glance);
   generic_glance->next_slice_subtitle_template_string_reeval_time = new_reeval_time;
 }
 
