@@ -54,8 +54,7 @@ static void prv_put_area_event(UnobstructedAreaEventType type, int16_t current_y
   pbl_wire_publish(&unobstructed_area_chan, (void *)(uintptr_t)seq);
 }
 
-PBL_SYSCALL(bool, sys_unobstructed_area_get_event, (VAL, uint32_t, seq),
-            (OUT, UnobstructedAreaEvent *, event)) {
+bool unobstructed_area_service_get_event(uint32_t seq, UnobstructedAreaEvent *event) {
   pbl_irq_lock();
   // Unsigned, so a sequence number not issued yet is out of range too
   const bool kept = (s_next_seq - seq - 1) < EVENT_HISTORY;
@@ -66,6 +65,11 @@ PBL_SYSCALL(bool, sys_unobstructed_area_get_event, (VAL, uint32_t, seq),
     *event = copy;
   }
   return kept;
+}
+
+PBL_SYSCALL(bool, sys_unobstructed_area_get_event, (VAL, uint32_t, seq),
+            (OUT, UnobstructedAreaEvent *, event)) {
+  return unobstructed_area_service_get_event(seq, event);
 }
 
 static void prv_clip_area(GRect *area_out) {

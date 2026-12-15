@@ -40,6 +40,13 @@ PBL_WIRE_CHANNEL_DECLARE(unobstructed_area_chan);
 bool sys_unobstructed_area_get_event(uint32_t seq, UnobstructedAreaEvent *event);
 
 //! @internal
+//! Reads a recent unobstructed area event.
+//! @param seq Sequence number of the event, from the notification
+//! @param event Where to write the event
+//! @return false if the event is too old to be kept
+bool unobstructed_area_service_get_event(uint32_t seq, UnobstructedAreaEvent *event);
+
+//! @internal
 typedef struct UnobstructedAreaState {
   struct pbl_wire_subscriber subscriber;
   UnobstructedAreaHandlers handlers;
