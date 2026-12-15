@@ -182,7 +182,7 @@ cleanup:
   return success;
 }
 
-static AppGlance *prv_copy_user_glance(const AppGlance *glance) {
+AppGlance *app_glance_service_copy_glance(const AppGlance *glance) {
   AppGlance *copy = pbl_malloc(sizeof(*copy));
   if (!copy) {
     return nullptr;
@@ -196,27 +196,31 @@ static AppGlance *prv_copy_user_glance(const AppGlance *glance) {
   return copy;
 }
 
+int app_glance_service_update(const Uuid *uuid, const AppGlance *glance) {
+  int ret = app_glance_db_insert_glance(uuid, glance);
+  if (ret < 0) {
+    return ret;
+  }
+  pbl_wire_publish(&app_glance_chan, nullptr);
+  return 0;
+}
+
 PBL_SYSCALL(bool, sys_app_glance_update, (IN, const Uuid *, uuid),
             (IN_BUF, const AppGlance *, glance, sizeof(*glance))) {
-  AppGlance *user_glance = nullptr;
-
-  if (from_user) {
-    const PebbleProcessMd *md = sys_process_manager_get_current_process_md();
-    if (md == nullptr || !uuid_equal(uuid, &md->uuid)) {
-      pbl_syscall_fail();
-    }
-
-    user_glance = prv_copy_user_glance(glance);
-    if (!user_glance) {
-      return false;
-    }
-    glance = user_glance;
+  if (!from_user) {
+    return app_glance_service_update(uuid, glance) == 0;
   }
 
-  const bool success = (app_glance_db_insert_glance(uuid, glance) == 0);
-  pbl_free(user_glance);
-  if (success) {
-    pbl_wire_publish(&app_glance_chan, nullptr);
+  const PebbleProcessMd *md = sys_process_manager_get_current_process_md();
+  if (md == nullptr || !uuid_equal(uuid, &md->uuid)) {
+    pbl_syscall_fail();
   }
+
+  AppGlance *copy = app_glance_service_copy_glance(glance);
+  if (!copy) {
+    return false;
+  }
+  const bool success = (app_glance_service_update(uuid, copy) == 0);
+  pbl_free(copy);
   return success;
 }
