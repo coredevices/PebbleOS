@@ -285,6 +285,28 @@ int chat_db_delete(const uint8_t *key, int key_len);
 int chat_db_flush(void);
 
 /**
+ * @brief Save a chat's contact picture, replacing any older one. Deleting the chat row or
+ * flushing the database removes it.
+ *
+ * @param chat_key The chat's key, @ref CHAT_DB_CHAT_KEY_LEN bytes.
+ * @param size Picture size in pixels, a different size is a miss on read.
+ * @param now Save time in seconds, compared with @c not_before on read.
+ * @return 0 on success, a negative errno otherwise.
+ */
+int chat_db_avatar_write(const uint8_t *chat_key, uint8_t size, uint32_t now,
+                         const uint8_t *data, int len);
+
+/**
+ * @brief Read a saved contact picture.
+ *
+ * @param buf NULL to get only the length.
+ * @return Length of the picture in bytes, or a negative errno: @c -ENOENT if there is none
+ * of this size saved at or after @c not_before.
+ */
+int chat_db_avatar_read(const uint8_t *chat_key, uint8_t size, uint32_t not_before,
+                        uint8_t *buf, int buf_len);
+
+/**
  * @brief Compact the settings file backing the database.
  *
  * @return 0 on success, a negative errno otherwise.

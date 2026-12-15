@@ -30,6 +30,7 @@
 #define AVATAR_REQUESTS MAX_CHATS  // every listed chat, as the watchapp got
 #define AVATAR_FIRST_DELAY_MS 500  // after the chat a notification opened has been asked for
 #define AVATAR_GAP_MS 250
+#define AVATAR_MAX_AGE_S (7 * 24 * 60 * 60)
 #define MAX_ROWS 32
 #define WINDOW_ROWS 9
 #define OUT_SIZE 700
@@ -873,7 +874,8 @@ static void prv_send_next_avatar(void *data) {
     const uint8_t *key = s_ds.avatar_queue[s_ds.avatar_queue_next++];
     char id[CHAT_KEY_HEX_LEN + 1];
     prv_hex(id, key, CHAT_DB_CHAT_KEY_LEN);
-    if (size <= 0 || prv_avatar_asked(key) || chat_ui_has_avatar(id)) {
+    if (size <= 0 || prv_avatar_asked(key) || chat_ui_has_avatar(id) ||
+        chat_ui_load_cached_avatar(id) || !pbl_pp_session_get_system()) {
       continue;
     }
     char size_text[8];
@@ -897,10 +899,10 @@ static void prv_send_next_avatar(void *data) {
   s_ds.avatar_queue_len = 0;
 }
 
-// Chat pictures aren't kept in the chat db: the phone sends the newest chats' pictures on request,
-// as the watchapp's phone side did (avatar_start / avatar / avatar_done).
+// The phone sends the newest chats' pictures on request, as the watchapp's phone side did
+// (avatar_start / avatar / avatar_done); the watch keeps each one for AVATAR_MAX_AGE_S.
 static void prv_request_avatars(void) {
-  if (chat_ui_avatar_size() <= 0 || !pbl_pp_session_get_system()) {
+  if (chat_ui_avatar_size() <= 0) {
     return;
   }
   RowRef *rows = prv_rows_alloc(MAX_CHATS);
@@ -915,6 +917,25 @@ static void prv_request_avatars(void) {
   app_free(rows);
   if (s_ds.avatar_queue_len && !s_ds.avatar_timer) {
     s_ds.avatar_timer = app_timer_register(AVATAR_FIRST_DELAY_MS, prv_send_next_avatar, nullptr);
+  }
+}
+
+int chat_ds_cached_avatar(const char *chat_id, uint8_t *buf, int len) {
+  uint8_t key[CHAT_DB_CHAT_KEY_LEN];
+  if (!prv_unhex(key, chat_id)) {
+    return -1;
+  }
+  // Offline, an old picture beats none.
+  const time_t now = pbl_realtime();
+  const uint32_t not_before = pbl_pp_session_get_system() && now > AVATAR_MAX_AGE_S
+                                  ? now - AVATAR_MAX_AGE_S : 0;
+  return chat_db_avatar_read(key, chat_ui_avatar_size(), not_before, buf, len);
+}
+
+void chat_ds_save_avatar(const char *chat_id, const uint8_t *data, int len) {
+  uint8_t key[CHAT_DB_CHAT_KEY_LEN];
+  if (prv_unhex(key, chat_id)) {
+    chat_db_avatar_write(key, chat_ui_avatar_size(), pbl_realtime(), data, len);
   }
 }
 

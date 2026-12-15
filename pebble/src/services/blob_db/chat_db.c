@@ -5,6 +5,7 @@
 #include <string.h>
 
 #include <pbl/fs/fs.h>
+#include <pbl/kernel/compiler.h>
 #include <pbl/kernel/malloc.h>
 #include <pbl/kernel/mutex.h>
 #include <pebble/services/blob_db/chat_db.h>
@@ -13,6 +14,13 @@
 
 #define SETTINGS_FILE_NAME "/chatdb"
 #define SETTINGS_FILE_SIZE (PBL_KIB(96))
+#define AVATAR_FILE_PREFIX "chatav"
+#define AVATAR_PATH_LEN (sizeof("/" AVATAR_FILE_PREFIX) + CHAT_DB_CHAT_KEY_LEN * 2)
+
+typedef struct PBL_PACKED {
+  uint32_t saved;
+  uint8_t size;
+} AvatarHeader;
 
 static struct {
   struct pbl_settings_file settings_file;
@@ -304,6 +312,16 @@ int chat_db_read(const uint8_t *key, int key_len, uint8_t *val_out, int val_out_
   return rv;
 }
 
+static void prv_avatar_path(char *out, const uint8_t *chat_key) {
+  static const char digits[] = "0123456789abcdef";
+  char *p = out + strlen(strcpy(out, "/" AVATAR_FILE_PREFIX));
+  for (int i = 0; i < CHAT_DB_CHAT_KEY_LEN; i++) {
+    *p++ = digits[chat_key[i] >> 4];
+    *p++ = digits[chat_key[i] & 0xF];
+  }
+  *p = '\0';
+}
+
 int chat_db_delete(const uint8_t *key, int key_len) {
   if (!prv_key_valid(key, key_len)) {
     return -EINVAL;
@@ -313,15 +331,106 @@ int chat_db_delete(const uint8_t *key, int key_len) {
     return rv;
   }
   rv = pbl_settings_delete(&s_chat_db.settings_file, key, key_len);
+  if (key_len == 1 + CHAT_DB_CHAT_KEY_LEN && key[0] == CHAT_DB_KIND_CHAT) {
+    char path[AVATAR_PATH_LEN];
+    prv_avatar_path(path, &key[1]);
+    pbl_fs_unlink(path);
+  }
   prv_close_file_and_unlock_mutex();
   return rv;
+}
+
+static void prv_remove_avatars(void) {
+  struct pbl_fs_dir dir;
+  if (pbl_fs_opendir(&dir, "/") < 0) {
+    return;
+  }
+  struct pbl_fs_dirent *entry = pbl_malloc(sizeof(*entry));
+  char *path = pbl_malloc(sizeof("/") + PBL_FS_NAME_MAX);
+  while (entry && path && pbl_fs_readdir(&dir, entry) == 0 && entry->name[0] != '\0') {
+    if (strncmp(entry->name, AVATAR_FILE_PREFIX, strlen(AVATAR_FILE_PREFIX)) == 0) {
+      strcpy(path, "/");
+      strcat(path, entry->name);
+      pbl_fs_unlink(path);
+    }
+  }
+  pbl_free(path);
+  pbl_free(entry);
+  pbl_fs_closedir(&dir);
 }
 
 int chat_db_flush(void) {
   pbl_mutex_lock(&s_chat_db.mutex, PBL_FOREVER);
   int rv = pbl_fs_unlink(SETTINGS_FILE_NAME);
+  prv_remove_avatars();
   pbl_mutex_unlock(&s_chat_db.mutex);
   return rv == -ENOENT ? 0 : rv;  // nothing written yet is already empty
+}
+
+int chat_db_avatar_write(const uint8_t *chat_key, uint8_t size, uint32_t now,
+                         const uint8_t *data, int len) {
+  if (!chat_key || size == 0 || !data || len <= 0) {
+    return -EINVAL;
+  }
+  char path[AVATAR_PATH_LEN];
+  prv_avatar_path(path, chat_key);
+  const AvatarHeader header = {.saved = now, .size = size};
+  uint8_t row_key[1 + CHAT_DB_CHAT_KEY_LEN] = {CHAT_DB_KIND_CHAT};
+  memcpy(&row_key[1], chat_key, CHAT_DB_CHAT_KEY_LEN);
+  struct pbl_fs_file file;
+  pbl_mutex_lock(&s_chat_db.mutex, PBL_FOREVER);
+  // Only a chat row's delete removes the file, so none without one.
+  int rv = chat_db_get_len(row_key, sizeof(row_key)) > 0 ? 0 : -ENOENT;
+  if (rv == 0) {
+    rv = pbl_fs_open(&file, path, PBL_FS_O_REPLACE | PBL_FS_O_CREATE);
+  }
+  if (rv == 0) {
+    rv = pbl_fs_truncate(&file, sizeof(header) + len);
+    if (rv == 0 && pbl_fs_write(&file, &header, sizeof(header)) != sizeof(header)) {
+      rv = -EIO;
+    }
+    if (rv == 0 && pbl_fs_write(&file, data, len) != len) {
+      rv = -EIO;
+    }
+    const int close_rv = pbl_fs_close(&file);
+    rv = rv ? rv : close_rv;
+    if (rv != 0) {
+      pbl_fs_unlink(path);  // a part-written picture would decode as garbage
+    }
+  }
+  pbl_mutex_unlock(&s_chat_db.mutex);
+  return rv;
+}
+
+int chat_db_avatar_read(const uint8_t *chat_key, uint8_t size, uint32_t not_before,
+                        uint8_t *buf, int buf_len) {
+  if (!chat_key) {
+    return -EINVAL;
+  }
+  char path[AVATAR_PATH_LEN];
+  prv_avatar_path(path, chat_key);
+  struct pbl_fs_file file;
+  pbl_mutex_lock(&s_chat_db.mutex, PBL_FOREVER);
+  int rv = pbl_fs_open(&file, path, PBL_FS_O_READ);
+  if (rv == 0) {
+    AvatarHeader header;
+    const off_t file_size = pbl_fs_size(&file);
+    const int len = file_size - (off_t)sizeof(header);
+    if (len <= 0 || pbl_fs_read(&file, &header, sizeof(header)) != sizeof(header)) {
+      rv = -EIO;
+    } else if (header.size != size || header.saved < not_before) {
+      rv = -ENOENT;
+    } else if (!buf) {
+      rv = len;
+    } else if (buf_len < len) {
+      rv = -ENOBUFS;
+    } else {
+      rv = pbl_fs_read(&file, buf, len) == len ? len : -EIO;
+    }
+    pbl_fs_close(&file);
+  }
+  pbl_mutex_unlock(&s_chat_db.mutex);
+  return rv;
 }
 
 int chat_db_compact(void) {

@@ -251,3 +251,46 @@ PBL_TEST(chat_db, hold) {
   pbl_test_assert(!chat_db_is_held("com.tencent", 11, 999));
   pbl_test_assert(!chat_db_is_held("com.apple.MobileSMS", 19, 999));
 }
+
+PBL_TEST(chat_db, avatar_cache) {
+  const uint8_t *chat = &s_chat_key[1];
+  const uint8_t pic[] = {1, 2, 3, 4, 5};
+  uint8_t out[sizeof(pic)];
+  pbl_test_assert_eq(chat_db_avatar_write(chat, 36, 1000, pic, sizeof(pic)), -ENOENT);  // no chat row
+  pbl_test_assert_eq(chat_db_avatar_read(chat, 36, 0, NULL, 0), -ENOENT);
+  pbl_test_assert_eq(chat_db_insert(s_chat_key, sizeof(s_chat_key), s_chat, sizeof(s_chat)), 0);
+  pbl_test_assert_eq(chat_db_avatar_write(chat, 0, 1000, pic, sizeof(pic)), -EINVAL);
+  pbl_test_assert_eq(chat_db_avatar_write(chat, 36, 1000, pic, sizeof(pic)), 0);
+  pbl_test_assert_eq(chat_db_avatar_read(chat, 36, 0, NULL, 0), (int)sizeof(pic));
+  pbl_test_assert_eq(chat_db_avatar_read(chat, 36, 1000, out, sizeof(out)), (int)sizeof(pic));
+  pbl_test_assert(memcmp(out, pic, sizeof(pic)) == 0);
+  pbl_test_assert_eq(chat_db_avatar_read(chat, 36, 0, out, 2), -ENOBUFS);
+  pbl_test_assert_eq(chat_db_avatar_read(chat, 40, 0, NULL, 0), -ENOENT);  // other size
+  pbl_test_assert_eq(chat_db_avatar_read(chat, 36, 1001, NULL, 0), -ENOENT);  // too old
+
+  const uint8_t newer[] = {9, 9};
+  pbl_test_assert_eq(chat_db_avatar_write(chat, 36, 2000, newer, sizeof(newer)), 0);
+  pbl_test_assert_eq(chat_db_avatar_read(chat, 36, 2000, out, sizeof(out)), (int)sizeof(newer));
+  pbl_test_assert(memcmp(out, newer, sizeof(newer)) == 0);
+}
+
+PBL_TEST(chat_db, avatar_removed_with_chat) {
+  const uint8_t *chat = &s_chat_key[1];
+  const uint8_t pic[] = {1, 2, 3};
+  pbl_test_assert_eq(chat_db_insert(s_chat_key, sizeof(s_chat_key), s_chat, sizeof(s_chat)), 0);
+  pbl_test_assert_eq(chat_db_avatar_write(chat, 36, 1, pic, sizeof(pic)), 0);
+  chat_db_delete(s_message_key, sizeof(s_message_key));  // only a chat row takes the picture
+  pbl_test_assert_eq(chat_db_avatar_read(chat, 36, 0, NULL, 0), (int)sizeof(pic));
+  pbl_test_assert_eq(chat_db_delete(s_chat_key, sizeof(s_chat_key)), 0);
+  pbl_test_assert_eq(chat_db_avatar_read(chat, 36, 0, NULL, 0), -ENOENT);
+
+  const uint8_t other_key[] = {'C', 9, 9, 9, 9, 9, 9, 9, 9};
+  const uint8_t *other = &other_key[1];
+  pbl_test_assert_eq(chat_db_insert(s_chat_key, sizeof(s_chat_key), s_chat, sizeof(s_chat)), 0);
+  pbl_test_assert_eq(chat_db_insert(other_key, sizeof(other_key), s_chat, sizeof(s_chat)), 0);
+  pbl_test_assert_eq(chat_db_avatar_write(chat, 36, 1, pic, sizeof(pic)), 0);
+  pbl_test_assert_eq(chat_db_avatar_write(other, 36, 1, pic, sizeof(pic)), 0);
+  pbl_test_assert_eq(chat_db_flush(), 0);
+  pbl_test_assert_eq(chat_db_avatar_read(chat, 36, 0, NULL, 0), -ENOENT);
+  pbl_test_assert_eq(chat_db_avatar_read(other, 36, 0, NULL, 0), -ENOENT);
+}

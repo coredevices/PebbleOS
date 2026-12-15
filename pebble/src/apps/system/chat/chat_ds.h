@@ -37,6 +37,15 @@ int chat_ui_avatar_size(void);
 //! Whether the UI already holds chat_id's picture. Implemented by chat_ui.c.
 bool chat_ui_has_avatar(const char *chat_id);
 
+//! Shows chat_id's saved picture; false if none is saved. Implemented by chat_ui.c.
+bool chat_ui_load_cached_avatar(const char *chat_id);
+
+//! Reads chat_id's saved picture, or its length when buf is NULL; negative if none.
+int chat_ds_cached_avatar(const char *chat_id, uint8_t *buf, int len);
+
+//! Saves a picture the phone sent, for chat_ds_cached_avatar.
+void chat_ds_save_avatar(const char *chat_id, const uint8_t *data, int len);
+
 AppMessageResult chat_am_open(uint32_t size_inbound, uint32_t size_outbound);
 AppMessageResult chat_am_outbox_begin(DictionaryIterator **iterator);
 AppMessageResult chat_am_outbox_send(void);

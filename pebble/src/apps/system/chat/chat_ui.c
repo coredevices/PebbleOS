@@ -5830,6 +5830,39 @@ static bool prv_prepare_mono_photo(uint8_t **buffer, size_t size, uint16_t *capa
 }
 #endif
 
+// Takes *buffer as the bitmap's pixels when it holds a ready-to-draw bitmap.
+static void set_chat_avatar(Chat *chat, uint8_t **buffer, int size, uint16_t *capacity) {
+  destroy_chat_avatar(chat);
+  bool png = size > 8 && (*buffer)[0] == 0x89 && (*buffer)[1] == 'P';
+  if (png) {
+    chat->avatar_bitmap = gbitmap_create_from_png_data(*buffer, size);
+    if (chat->avatar_bitmap && !gbitmap_get_data(chat->avatar_bitmap)) {
+      destroy_chat_avatar(chat);  // a PNG that didn't decode
+    }
+#ifdef CONFIG_PLATFORM_BLINIX
+    if (chat->avatar_bitmap) {
+      GBitmapFormat format = gbitmap_get_format(chat->avatar_bitmap);
+      if (format != GBitmapFormat1Bit && format != GBitmapFormat1BitPalette &&
+          format != GBitmapFormat2BitPalette) {
+        destroy_chat_avatar(chat);
+      }
+    }
+  } else if (prv_prepare_mono_photo(buffer, size, capacity, 0)) {
+#else
+  } else if (size > 12) {
+#endif
+    chat->avatar_bitmap = gbitmap_create_with_data(*buffer);
+    if (chat->avatar_bitmap) {
+      chat->avatar_data = *buffer;
+      *buffer = NULL;
+      *capacity = 0;
+    }
+  }
+  if (s_chat_menu) {
+    layer_mark_dirty(menu_layer_get_layer(s_chat_menu));
+  }
+}
+
 static void draw_message_image(GContext *ctx, Message *message, GRect image_rect) {
   if (message->image_bitmap) {
     GSize size = gbitmap_get_bounds(message->image_bitmap).size;
@@ -7945,36 +7978,9 @@ static void inbox_received_callback(DictionaryIterator *iter, void *context) {
     if (chat_index >= 0 && chat_id && strcmp(chat_id, s_avatar_chat_id) == 0 &&
         transfer_id == s_avatar_transfer_id && s_avatar_received == s_avatar_size &&
         s_avatar_buffer) {
-      Chat *chat = &s_chats[chat_index];
-      destroy_chat_avatar(chat);
-      bool png = s_avatar_size > 8 && s_avatar_buffer[0] == 0x89 && s_avatar_buffer[1] == 'P';
-      if (png) {
-        chat->avatar_bitmap = gbitmap_create_from_png_data(s_avatar_buffer, s_avatar_size);
-#ifdef CONFIG_PLATFORM_BLINIX
-        if (chat->avatar_bitmap) {
-          GBitmapFormat format = gbitmap_get_format(chat->avatar_bitmap);
-          if (!gbitmap_get_data(chat->avatar_bitmap) ||
-              (format != GBitmapFormat1Bit && format != GBitmapFormat1BitPalette &&
-               format != GBitmapFormat2BitPalette)) {
-            destroy_chat_avatar(chat);
-          }
-        }
-      } else if (prv_prepare_mono_photo(&s_avatar_buffer, s_avatar_size,
-                                        &s_avatar_buffer_capacity, 0)) {
-#else
-      } else if (s_avatar_size > 12) {
-#endif
-        // A ready-to-draw bitmap: keep the received bytes as its pixels.
-        chat->avatar_bitmap = gbitmap_create_with_data(s_avatar_buffer);
-        if (chat->avatar_bitmap) {
-          chat->avatar_data = s_avatar_buffer;
-          s_avatar_buffer = NULL;
-          s_avatar_buffer_capacity = 0;
-        }
-      }
-      if (s_chat_menu) {
-        layer_mark_dirty(menu_layer_get_layer(s_chat_menu));
-      }
+      chat_ds_save_avatar(chat_id, s_avatar_buffer, s_avatar_size);
+      set_chat_avatar(&s_chats[chat_index], &s_avatar_buffer, s_avatar_size,
+                      &s_avatar_buffer_capacity);
     }
     if (chat_id && strcmp(chat_id, s_avatar_chat_id) == 0) {
       reset_avatar_transfer_state();
@@ -10594,6 +10600,27 @@ static void deinit(void) {
 bool chat_ui_has_avatar(const char *chat_id) {
   const int index = find_chat_index_by_id(chat_id);
   return index >= 0 && s_chats[index].avatar_bitmap;
+}
+
+bool chat_ui_load_cached_avatar(const char *chat_id) {
+  const int index = find_chat_index_by_id(chat_id);
+  if (index < 0) {
+    return false;
+  }
+  const int len = chat_ds_cached_avatar(chat_id, NULL, 0);
+  if (len <= 0 || len > MAX_AVATAR_BYTES || len > (int)image_heap_available()) {
+    return false;
+  }
+  uint8_t *buffer = malloc_try(len);
+  uint16_t capacity = len;
+  if (!buffer) {
+    return false;
+  }
+  if (chat_ds_cached_avatar(chat_id, buffer, capacity) == len) {
+    set_chat_avatar(&s_chats[index], &buffer, len, &capacity);
+  }
+  free(buffer);
+  return s_chats[index].avatar_bitmap != NULL;
 }
 
 int chat_ui_avatar_size(void) {
