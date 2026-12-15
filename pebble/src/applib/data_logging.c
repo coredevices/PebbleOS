@@ -5,7 +5,7 @@
 #include <pebble/applib/app_logging.h>
 #include <pebble/applib/data_logging.h>
 #include <pebble/services/data_logging/dls_private.h>
-#include <pebble/syscall/syscall.h>
+#include <pebble/syscalls.h>
 
 DataLoggingSessionRef data_logging_create(uint32_t tag, DataLoggingItemType item_type,
                                           uint16_t item_length, bool resume) {

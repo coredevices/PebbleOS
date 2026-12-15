@@ -10,7 +10,7 @@
 #include <pebble/core/system_applib_state.h>
 #include <pebble/process_state/app_state/app_state.h>
 #include <pebble/services/touch/touch.h>
-#include <pebble/syscall/syscall.h>
+#include <pebble/syscalls.h>
 
 //! @return the per-task touch service state, or NULL if the current task is
 //! not permitted to use the touch service (e.g. background workers, or

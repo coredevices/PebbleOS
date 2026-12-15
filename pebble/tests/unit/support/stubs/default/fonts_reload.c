@@ -4,7 +4,7 @@
 #include <pbl/kernel/compiler.h>
 
 #include <pebble/graphics/fonts/fonts.h>
-#include <pebble/syscall/syscall.h>
+#include <pebble/syscalls.h>
 
 // As the application's, through what tests override
 PBL_WEAK void fonts_reload_font(GFont font) {

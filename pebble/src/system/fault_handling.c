@@ -22,7 +22,7 @@
 #include <pebble/process_management/process_manager.h>
 #include <pebble/process_management/worker_manager.h>
 #include <pebble/process_state/process_state.h>
-#include <pebble/syscall/syscall.h>
+#include <pebble/syscalls.h>
 #include <pebble/system/die.h>
 #include <pebble/system/reboot_reason.h>
 

@@ -6,7 +6,7 @@
 #include <pbl/kernel/syscall.h>
 
 #include <pebble/applib/pressure_service.h>
-#include <pebble/syscall/syscall.h>
+#include <pebble/syscalls.h>
 
 #ifdef CONFIG_SENSOR_PRESSURE
 #include <pbl/drivers/sensor.h>

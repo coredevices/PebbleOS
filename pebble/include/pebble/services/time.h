@@ -91,14 +91,6 @@ time_t time_util_get_midnight_of(time_t ts);
 bool time_util_range_spans_day(time_t start, time_t end, time_t start_of_day);
 
 /**
- * @brief Syscall wrapper of pbl_tz_utc_to_local(), for unprivileged code.
- *
- * @param t UTC time.
- * @return Local time.
- */
-time_t sys_time_utc_to_local(time_t t);
-
-/**
  * @brief Get the current offset of local time from UTC, including DST.
  *
  * @return Offset in seconds.

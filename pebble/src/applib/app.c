@@ -15,7 +15,7 @@
 #include <pebble/services/compositor/compositor.h>
 #include <pebble/services/tick_timer.h>
 #include <pebble/shell/system_theme.h>
-#include <pebble/syscall/syscall.h>
+#include <pebble/syscalls.h>
 #include <pebble/ui/app_window_stack.h>
 
 PBL_PROFILER_NODE_DEFINE(render_app);

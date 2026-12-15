@@ -26,7 +26,7 @@
 #include <pebble/services/speaker/speaker_service.h>
 #include <pebble/services/vibe_pattern.h>
 #include <pebble/shell/prefs.h>
-#include <pebble/syscall/syscall.h>
+#include <pebble/syscalls.h>
 
 // FreeRTOS stuff
 

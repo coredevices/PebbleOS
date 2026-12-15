@@ -12,7 +12,7 @@
 #include <pebble/applib/status.h>
 #include <pebble/process_management/process_manager.h>
 #include <pebble/services/persist.h>
-#include <pebble/syscall/syscall.h>
+#include <pebble/syscalls.h>
 
 static_assert(PERSIST_DATA_MAX_LENGTH <= PBL_SETTINGS_VAL_MAX_LEN,
               "PERSIST_DATA_MAX_LENGTH is larger than the max length that "

@@ -6,7 +6,7 @@
 #include <pebble/applib/ui/speaker.h>
 #include <pebble/process_state/app_state/app_state.h>
 #include <pebble/services/speaker/speaker_service.h>
-#include <pebble/syscall/syscall.h>
+#include <pebble/syscalls.h>
 
 bool speaker_play_notes(const SpeakerNote *notes, uint32_t num_notes, uint8_t volume) {
   if (!notes || num_notes == 0) {

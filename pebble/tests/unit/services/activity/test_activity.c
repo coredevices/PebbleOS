@@ -31,6 +31,7 @@
 #include <pebble/services/time.h>
 #include <pebble/services/vibe_pattern.h>
 #include <pebble/shell/prefs.h>
+#include <pebble/syscalls.h>
 #include <sys/stat.h>
 
 #ifndef PATH_MAX

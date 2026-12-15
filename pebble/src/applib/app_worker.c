@@ -3,7 +3,7 @@
 
 #include <pebble/applib/app_worker.h>
 #include <pebble/applib/plugin_service.h>
-#include <pebble/syscall/syscall.h>
+#include <pebble/syscalls.h>
 
 // ---------------------------------------------------------------------------------------------------------------
 // Determine if the worker for the current app is running

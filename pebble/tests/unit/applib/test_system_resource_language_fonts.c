@@ -13,7 +13,7 @@
 #include <pebble/resource/resource.h>
 #include <pebble/resource/system_resource.h>
 #include <pebble/shell/prefs.h>
-#include <pebble/syscall/syscall.h>
+#include <pebble/syscalls.h>
 #include <resource/resource_ids.auto.h>
 #include <stubs_kernel_syscall.h>
 #include <stubs_logging.h>

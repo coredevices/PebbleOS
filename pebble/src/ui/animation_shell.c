@@ -11,7 +11,7 @@
 #include <pebble/core/system_applib_state.h>
 #include <pebble/graphics/animation/private.h>
 #include <pebble/process_state/app_state/app_state.h>
-#include <pebble/syscall/syscall.h>
+#include <pebble/syscalls.h>
 
 static int prv_cmd_anim_info(const struct pbl_shell *sh, size_t argc, char **argv) {
   const uint32_t now_ms = (sys_get_ticks() * 1000 + PBL_TICK_HZ / 2) / PBL_TICK_HZ;

@@ -29,7 +29,7 @@
 #include <pebble/graphics/ui/window_stack.h>
 #include <pebble/process_state/app_state/app_state.h>
 #include <pebble/services/voice/voice.h>
-#include <pebble/syscall/syscall.h>
+#include <pebble/syscalls.h>
 #include <pebble/ui/app_window_stack.h>
 #include <pebble/ui/dialogs/bt_conn_dialog.h>
 #include <pebble/ui/dialogs/dialog.h>

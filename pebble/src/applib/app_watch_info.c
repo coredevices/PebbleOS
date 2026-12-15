@@ -6,6 +6,7 @@
 
 #include <pebble/applib/app_watch_info.h>
 #include <pebble/mfg/mfg_info.h>
+#include <pebble/syscalls.h>
 #include <pebble/system/version.h>
 
 PBL_SYSCALL(WatchInfoColor, sys_watch_info_get_color) {

@@ -10,7 +10,7 @@
 #include <pebble/applib/unobstructed_area_service_private.h>
 #include <pebble/core/pebble_tasks.h>
 #include <pebble/process_state/app_state/app_state.h>
-#include <pebble/syscall/syscall.h>
+#include <pebble/syscalls.h>
 
 //! Converts a point from screen coordinates to layer coordinates, including the layer's own offset
 //! within its parent. A root layer is at the screen origin.

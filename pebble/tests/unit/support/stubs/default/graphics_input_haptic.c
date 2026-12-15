@@ -5,7 +5,7 @@
 
 #include <pebble/applib/ui/vibes_private.h>
 #include <pebble/graphics/ui/input.h>
-#include <pebble/shell/prefs_syscalls.h>
+#include <pebble/syscalls.h>
 
 // As the application's, through what tests override
 PBL_WEAK void graphics_input_haptic(GraphicsHaptic haptic) {

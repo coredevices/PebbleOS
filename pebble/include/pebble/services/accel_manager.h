@@ -91,9 +91,6 @@ typedef struct AccelManagerState AccelManagerState;
  */
 uint32_t accel_manager_get_max_samples_per_update(void);
 
-/** @brief Syscall for accel_manager_get_max_samples_per_update(). */
-uint32_t sys_accel_manager_get_max_samples_per_update(void);
-
 /**
  * @brief Initialize the accelerometer manager.
  *
@@ -136,9 +133,6 @@ void accel_manager_set_rotated(bool rotated);
  */
 int accel_manager_peek(AccelData *accel_data);
 
-/** @brief Syscall for accel_manager_peek(). */
-int sys_accel_manager_peek(AccelData *accel_data);
-
 /**
  * @brief Check whether a sampling rate is one of the AccelSamplingRate values.
  *
@@ -166,16 +160,6 @@ AccelManagerState *accel_manager_data_subscribe(AccelSamplingRate rate,
                                                 PebbleTask handler_task);
 
 /**
- * @brief Syscall for accel_manager_data_subscribe().
- *
- * Unprivileged callers always get the callback on their own task (App or Worker), and an
- * unsupported @p rate is replaced with @ref ACCEL_SAMPLING_25HZ.
- */
-AccelManagerState *sys_accel_manager_data_subscribe(AccelSamplingRate rate,
-                                                    AccelDataReadyCallback data_cb, void *context,
-                                                    PebbleTask handler_task);
-
-/**
  * @brief Check that a subscription exists and delivers its data to a task.
  *
  * @param state Subscription.
@@ -191,9 +175,6 @@ bool accel_manager_is_task_subscription(const AccelManagerState *state, PebbleTa
  * @return true if a data callback was posted and hasn't been consumed yet, including one running.
  */
 bool accel_manager_data_unsubscribe(AccelManagerState *state);
-
-/** @brief Syscall for accel_manager_data_unsubscribe(). */
-bool sys_accel_manager_data_unsubscribe(AccelManagerState *state);
 
 /**
  * @brief Remove every subscription that delivers its data to @p task.
@@ -213,9 +194,6 @@ void accel_manager_remove_task_subscriptions(PebbleTask task);
  * @retval -EINVAL @p rate is not one of the AccelSamplingRate values.
  */
 int accel_manager_set_sampling_rate(AccelManagerState *state, AccelSamplingRate rate);
-
-/** @brief Syscall for accel_manager_set_sampling_rate(), returning -1 on error. */
-int sys_accel_manager_set_sampling_rate(AccelManagerState *state, AccelSamplingRate rate);
 
 /**
  * @brief Use the lowest jitter-free sampling rate of at least @p min_rate_mHz.
@@ -246,10 +224,6 @@ uint32_t accel_manager_set_jitterfree_sampling_rate(AccelManagerState *state,
 int accel_manager_set_sample_buffer(AccelManagerState *state, AccelRawData *buffer,
                                     uint32_t samples_per_update);
 
-/** @brief Syscall for accel_manager_set_sample_buffer(), returning -1 on error. */
-int sys_accel_manager_set_sample_buffer(AccelManagerState *state, AccelRawData *buffer,
-                                        uint32_t samples_per_update);
-
 /**
  * @brief Get the number of samples currently in a subscription's buffer.
  *
@@ -260,10 +234,6 @@ int sys_accel_manager_set_sample_buffer(AccelManagerState *state, AccelRawData *
  */
 uint32_t accel_manager_get_num_samples(AccelManagerState *state, uint64_t *timestamp_ms,
                                        uint32_t *generation);
-
-/** @brief Syscall for accel_manager_get_num_samples(). */
-uint32_t sys_accel_manager_get_num_samples(AccelManagerState *state, uint64_t *timestamp_ms,
-                                           uint32_t *generation);
 
 /**
  * @brief Finish handling a data callback, so the next one can be posted.
@@ -281,10 +251,6 @@ uint32_t sys_accel_manager_get_num_samples(AccelManagerState *state, uint64_t *t
  */
 bool accel_manager_consume_samples(AccelManagerState *state, uint32_t samples, uint32_t generation,
                                    bool *more);
-
-/** @brief Syscall for accel_manager_consume_samples(). */
-bool sys_accel_manager_consume_samples(AccelManagerState *state, uint32_t samples,
-                                       uint32_t generation, bool *more);
 
 /**
  * @brief Make shake detection sensitive enough to trigger on small movements.

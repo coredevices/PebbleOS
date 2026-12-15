@@ -28,7 +28,7 @@
 #include <pebble/applib/pbl_std/pbl_std_private.h>
 #include <pebble/applib/pbl_std/timelocal.h>
 #include <pebble/services/time.h>
-#include <pebble/syscall/syscall.h>
+#include <pebble/syscalls.h>
 
 #define INTFMT_PADSPACE (0)
 #define INTFMT_PADZERO  (1)

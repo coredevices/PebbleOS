@@ -16,7 +16,7 @@
 #include <pebble/applib/app_timer.h>
 #include <pebble/process_management/pebble_process_md.h>
 #include <pebble/process_state/app_state/app_state.h>
-#include <pebble/syscall/syscall.h>
+#include <pebble/syscalls.h>
 #include <pebble/ui/ui.h>
 
 #define NUM_MAX_TIMERS 10

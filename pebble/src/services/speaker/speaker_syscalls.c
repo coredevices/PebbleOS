@@ -9,7 +9,7 @@
 #include <pebble/services/speaker/speaker_pcm_format.h>
 #include <pebble/services/speaker/speaker_service.h>
 #include <pebble/services/speaker/track.h>
-#include <pebble/syscall/syscall.h>
+#include <pebble/syscalls.h>
 
 PBL_SYSCALL(bool, sys_speaker_play_note_seq, (IN_ARRAY, const SpeakerNote *, notes, num_notes),
             (VAL, uint32_t, num_notes), (VAL, uint8_t, priority), (VAL, uint8_t, volume)) {

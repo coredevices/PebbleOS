@@ -27,6 +27,7 @@
 #include <pebble/services/activity/activity.h>
 #include <pebble/services/hrm/hrm_manager.h>
 #include <pebble/services/hrm/hrm_manager_private.h>
+#include <pebble/syscalls.h>
 #include <pebble/system/version.h>
 #include <pebble/ui/app_window_stack.h>
 

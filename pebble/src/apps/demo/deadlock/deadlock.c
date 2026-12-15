@@ -7,7 +7,7 @@
 
 #include <pebble/applib/app.h>
 #include <pebble/graphics/ui/window.h>
-#include <pebble/syscall/syscall.h>
+#include <pebble/syscalls.h>
 #include <pebble/ui/app_window_stack.h>
 #include <profile_mutexes.h>
 

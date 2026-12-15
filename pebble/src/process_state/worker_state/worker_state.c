@@ -7,7 +7,7 @@
 
 #include <pebble/process_management/process_manager.h>
 #include <pebble/process_state/worker_state/worker_state.h>
-#include <pebble/syscall/syscall.h>
+#include <pebble/syscalls.h>
 #include <tinymt32.h>
 
 #if defined(CONFIG_MALLOC_INSTRUMENTATION) && defined(CONFIG_SHELL)

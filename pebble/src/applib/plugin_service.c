@@ -10,7 +10,7 @@
 #include <pebble/process_state/app_state/app_state.h>
 #include <pebble/process_state/worker_state/worker_state.h>
 #include <pebble/services/plugin_service.h>
-#include <pebble/syscall/syscall.h>
+#include <pebble/syscalls.h>
 
 // ---------------------------------------------------------------------------------------------------------------
 // Get our state variables

@@ -7,8 +7,7 @@
 #include <pebble/process_management/app_install_types.h>
 #include <pebble/process_management/pebble_process_md.h>
 #include <pebble/process_management/process_manager.h>
-#include <pebble/shell/prefs_syscalls.h>
-#include <pebble/syscall/syscall.h>
+#include <pebble/syscalls.h>
 
 bool graphics_input_buttons_on_left(bool follows_orientation) {
 #ifdef CONFIG_ORIENTATION_MANAGER

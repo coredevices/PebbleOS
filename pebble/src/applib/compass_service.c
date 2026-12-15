@@ -18,6 +18,7 @@
 #include <pebble/process_state/app_state/app_state.h>
 #include <pebble/process_state/worker_state/worker_state.h>
 #include <pebble/services/ecompass.h>
+#include <pebble/syscalls.h>
 
 #define PEEK_TIMEOUT_MS 11 * 1000
 

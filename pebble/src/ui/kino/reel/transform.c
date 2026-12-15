@@ -9,7 +9,7 @@
 #include <pebble/graphics/animation/interpolate.h>
 #include <pebble/graphics/animation/timing.h>
 #include <pebble/graphics/draw/gdraw_command_private.h>
-#include <pebble/syscall/syscall.h>
+#include <pebble/syscalls.h>
 #include <pebble/ui/kino/reel.h>
 #include <pebble/ui/kino/reel/transform.h>
 #include <pebble/ui/kino/reel_custom.h>

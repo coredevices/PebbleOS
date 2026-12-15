@@ -14,7 +14,7 @@
 #include <pebble/process_management/process_manager.h>
 #include <pebble/process_state/app_state/app_state.h>
 #include <pebble/services/touch/touch.h>
-#include <pebble/syscall/syscall.h>
+#include <pebble/syscalls.h>
 #include <pebble/ui/modals/modal_manager.h>
 
 TouchNavState *touch_nav_get_current_state(void) {

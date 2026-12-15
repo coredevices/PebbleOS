@@ -3,7 +3,7 @@
 
 #include <pbl/kernel/syscall.h>
 
-#include <pebble/shell/prefs_syscalls.h>
+#include <pebble/syscalls.h>
 
 PBL_SYSCALL(UnitsDistance, sys_shell_prefs_get_units_distance) {
   return shell_prefs_get_units_distance();

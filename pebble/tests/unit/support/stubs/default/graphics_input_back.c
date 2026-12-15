@@ -5,7 +5,7 @@
 
 #include <pebble/graphics/ui/input.h>
 #include <pebble/process_management/app_install_types.h>
-#include <pebble/syscall/syscall.h>
+#include <pebble/syscalls.h>
 
 // As the application's, through what tests override
 PBL_WEAK bool graphics_input_can_handle_back_long_click(void) {

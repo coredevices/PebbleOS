@@ -9,7 +9,7 @@
 #include <pebble/process_management/process_manager.h>
 #include <pebble/services/data_logging/data_logging_service.h>
 #include <pebble/services/data_logging/dls_private.h>
-#include <pebble/syscall/syscall.h>
+#include <pebble/syscalls.h>
 
 PBL_LOG_MODULE_DECLARE(service_data_logging, CONFIG_SERVICE_DATA_LOGGING_LOG_LEVEL);
 

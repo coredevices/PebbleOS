@@ -41,7 +41,7 @@
 #include <pebble/services/time.h>
 #include <pebble/shell/normal/battery_ui.h>
 #include <pebble/shell/prefs.h>
-#include <pebble/syscall/syscall.h>
+#include <pebble/syscalls.h>
 #include <pebble/system/die.h>
 #include <pebble/system/version.h>
 #include <pebble/ui/app_window_stack.h>

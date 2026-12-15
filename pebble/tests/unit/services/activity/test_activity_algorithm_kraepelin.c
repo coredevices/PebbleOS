@@ -39,6 +39,7 @@
 #include <fake_spi_flash.h>
 #include <fake_sys_work.h>
 #include <pebble/services/time.h>
+#include <pebble/syscalls.h>
 
 #define ASSERT_EQUAL_I(i1, i2, file, line)                                              \
   do {                                                                                  \

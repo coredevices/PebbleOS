@@ -13,7 +13,7 @@
 #include <pebble/services/blob_db/app_glance_db_private.h>
 #include <pebble/services/timeline/attribute.h>
 #include <pebble/services/timeline/timeline_resources.h>
-#include <pebble/syscall/syscall.h>
+#include <pebble/syscalls.h>
 #include <resource/resource_ids.auto.h>
 
 AppGlanceResult app_glance_add_slice(AppGlanceReloadSession *session, AppGlanceSlice slice) {

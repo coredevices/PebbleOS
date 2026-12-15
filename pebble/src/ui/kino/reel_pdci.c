@@ -4,7 +4,7 @@
 #include <pbl/util/struct.h>
 
 #include <applib/applib_malloc.auto.h>
-#include <pebble/syscall/syscall.h>
+#include <pebble/syscalls.h>
 #include <pebble/ui/kino/reel_pdci.h>
 
 typedef struct {

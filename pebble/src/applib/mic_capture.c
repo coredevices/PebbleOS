@@ -6,7 +6,7 @@
 #include <pebble/core/pebble_tasks.h>
 #include <pebble/process_state/app_state/app_state.h>
 #include <pebble/services/mic_capture.h>
-#include <pebble/syscall/syscall.h>
+#include <pebble/syscalls.h>
 
 static MicCaptureState *prv_state(void) {
   return pebble_task_get_current() == PebbleTask_App ? app_state_get_mic_capture_state() : nullptr;

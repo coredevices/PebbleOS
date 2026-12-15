@@ -9,7 +9,7 @@
 #include <pebble/process_management/app_manager.h>
 #include <pebble/services/vibe_pattern.h>
 #include <pebble/services/vibes/vibe_score.h>
-#include <pebble/syscall/syscall.h>
+#include <pebble/syscalls.h>
 
 PBL_LOG_MODULE_DECLARE(service_vibes, CONFIG_SERVICE_VIBES_LOG_LEVEL);
 

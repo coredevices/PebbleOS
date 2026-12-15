@@ -53,15 +53,4 @@ void health_events_notify(const struct health_event *event);
  */
 int health_events_get(uint32_t id, struct health_event *event);
 
-/**
- * @brief Read a health event.
- *
- * @param id Identifier the subscriber was notified with.
- * @param[out] event Event, left untouched on failure.
- * @retval 0 The event was read.
- * @retval -ENOENT The event was overwritten by newer ones.
- * @retval -EPERM The calling task has no health permission.
- */
-int sys_health_events_get(void *id, struct health_event *event);
-
 /** @} */

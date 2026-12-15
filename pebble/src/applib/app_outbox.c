@@ -2,7 +2,7 @@
 /* SPDX-License-Identifier: Apache-2.0 */
 
 #include <pebble/applib/app_outbox.h>
-#include <pebble/syscall/syscall.h>
+#include <pebble/syscalls.h>
 
 void app_outbox__sent(void *token) {
   AppOutboxSentHandler sent_handler;

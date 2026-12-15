@@ -28,8 +28,7 @@
 #include <pebble/services/activity/health_events.h>
 #include <pebble/services/hrm/hrm_manager.h>
 #include <pebble/services/time.h>
-#include <pebble/shell/prefs_syscalls.h>
-#include <pebble/syscall/syscall.h>
+#include <pebble/syscalls.h>
 
 // Fetching minute history can take a while, so we limit the amount of data we will ever access
 // in one call to this

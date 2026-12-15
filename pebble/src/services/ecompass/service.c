@@ -17,7 +17,7 @@
 #include <pebble/core/task_domains.h>
 #include <pebble/services/battery/battery_state.h>
 #include <pebble/services/ecompass.h>
-#include <pebble/syscall/syscall.h>
+#include <pebble/syscalls.h>
 #include <pebble/system/panic.h>
 
 PBL_LOG_MODULE_DEFINE(service_ecompass, CONFIG_SERVICE_ECOMPASS_LOG_LEVEL);

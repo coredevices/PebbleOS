@@ -7,8 +7,7 @@
 #include <pebble/graphics/ui/input.h>
 #include <pebble/process_management/pebble_process_md.h>
 #include <pebble/process_management/process_manager.h>
-#include <pebble/shell/prefs_syscalls.h>
-#include <pebble/syscall/syscall.h>
+#include <pebble/syscalls.h>
 
 // As the application's, through what tests override
 PBL_WEAK bool graphics_input_buttons_on_left(bool follows_orientation) {

@@ -20,6 +20,7 @@
 #include <pebble/core/pebble_tasks.h>
 #include <pebble/core/task_domains.h>
 #include <pebble/services/accel_manager.h>
+#include <pebble/syscalls.h>
 
 //! Fake domains, one per task
 static struct pbl_wire_domain s_task_domains[NumPebbleTask];

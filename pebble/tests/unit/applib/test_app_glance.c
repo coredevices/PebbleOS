@@ -12,6 +12,7 @@
 #include <pebble/services/blob_db/app_glance_db.h>
 #include <pebble/services/blob_db/app_glance_db_private.h>
 #include <pebble/services/timeline/timeline_resources.h>
+#include <pebble/syscalls.h>
 #include <resource/resource_ids.auto.h>
 #include <resource/timeline_resource_ids.auto.h>
 

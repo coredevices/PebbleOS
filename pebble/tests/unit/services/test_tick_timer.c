@@ -9,7 +9,7 @@
 #include <pbl_test.h>
 #include <pebble/applib/tick_timer_service.h>
 #include <pebble/services/tick_timer.h>
-#include <pebble/syscall/syscall.h>
+#include <pebble/syscalls.h>
 
 static int s_ticks;
 static time_t s_now;

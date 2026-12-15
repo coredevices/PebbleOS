@@ -14,7 +14,7 @@
 #include <pbl_test.h>
 #include <pebble/applib/app_logging.h>
 #include <pebble/process_management/process_manager.h>
-#include <pebble/syscall/syscall.h>
+#include <pebble/syscalls.h>
 
 DEFINE_FFF_GLOBALS;
 

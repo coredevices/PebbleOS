@@ -17,7 +17,7 @@
 #include <pebble/process_management/app_menu_data_source.h>
 #include <pebble/process_management/process_manager.h>
 #include <pebble/services/process_management/app_order_storage.h>
-#include <pebble/syscall/syscall.h>
+#include <pebble/syscalls.h>
 #include <resource/resource_ids.auto.h>
 
 static void add_app_with_install_id(const AppInstallEntry *entry, AppMenuDataSource *source);

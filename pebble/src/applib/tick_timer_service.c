@@ -13,7 +13,7 @@
 #include <pebble/process_state/worker_state/worker_state.h>
 #include <pebble/services/clock.h>
 #include <pebble/services/tick_timer.h>
-#include <pebble/syscall/syscall.h>
+#include <pebble/syscalls.h>
 
 // ----------------------------------------------------------------------------------------------------
 static TickTimerServiceState *prv_get_state(void) {

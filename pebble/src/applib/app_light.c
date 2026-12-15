@@ -2,7 +2,7 @@
 /* SPDX-License-Identifier: Apache-2.0 */
 
 #include <pebble/applib/app_light.h>
-#include <pebble/syscall/syscall.h>
+#include <pebble/syscalls.h>
 
 bool app_light_is_on(void) {
   return sys_light_is_on();

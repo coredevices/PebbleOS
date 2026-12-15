@@ -222,6 +222,13 @@ void clock_set_24h_style(bool is_24h_style);
  */
 bool clock_is_timezone_set(void);
 
+//! If timezone is set, copies the current timezone long name (e.g. America/Chicago)
+//! to user-provided buffer.
+//! @param timezone A pointer to the buffer to copy the timezone long name into
+//! @param buffer_size Size of the allocated buffer to copy the timezone long name into
+//! @note timezone buffer should be at least TIMEZONE_NAME_LENGTH bytes
+void sys_clock_get_timezone(char *timezone, size_t buffer_size);
+
 /**
  * @ingroup services_clock
  * @brief Check whether the timezone is selected manually.

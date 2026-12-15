@@ -74,7 +74,6 @@ set(dirs
   process_management
   process_state
   resource
-  syscall
   system
   ui
   apps/core

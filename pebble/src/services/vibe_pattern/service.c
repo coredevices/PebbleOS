@@ -22,7 +22,7 @@
 #include <pebble/services/accel_manager.h>
 #include <pebble/services/time.h>
 #include <pebble/services/vibe_pattern.h>
-#include <pebble/syscall/syscall.h>
+#include <pebble/syscalls.h>
 
 PBL_LOG_MODULE_DEFINE(service_vibe_pattern, CONFIG_SERVICE_VIBE_PATTERN_LOG_LEVEL);
 

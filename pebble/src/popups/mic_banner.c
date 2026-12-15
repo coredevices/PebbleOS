@@ -22,7 +22,7 @@
 #include <pebble/services/compositor/compositor.h>
 #include <pebble/services/mic_manager.h>
 #include <pebble/shell/prefs.h>
-#include <pebble/syscall/syscall.h>
+#include <pebble/syscalls.h>
 #include <pebble/ui/modals/modal_manager.h>
 #include <resource/resource_ids.auto.h>
 

@@ -9,6 +9,7 @@
 #include <pbl_test.h>
 #include <pebble/core/pebble_tasks.h>
 #include <pebble/services/activity/health_events.h>
+#include <pebble/syscalls.h>
 
 // Stubs
 

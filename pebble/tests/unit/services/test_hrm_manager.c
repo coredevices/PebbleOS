@@ -21,6 +21,7 @@
 #include <pebble/services/hrm/hrm_manager.h>
 #include <pebble/services/hrm/hrm_manager_private.h>
 #include <pebble/services/hrm/hrm_ppg.h>
+#include <pebble/syscalls.h>
 
 // -----------------------------------------------------------------------------
 // PBL_T_STATIC functions

@@ -10,6 +10,7 @@
 #include <pebble/core/pebble_tasks.h>
 #include <pebble/process_management/process_manager.h>
 #include <pebble/services/app_inbox_service.h>
+#include <pebble/syscalls.h>
 
 PBL_LOG_MODULE_DEFINE(service_app_inbox_service, CONFIG_SERVICE_APP_INBOX_SERVICE_LOG_LEVEL);
 

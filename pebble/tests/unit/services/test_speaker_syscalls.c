@@ -13,7 +13,7 @@
 #include <pebble/services/speaker/speaker_pcm_format.h>
 #include <pebble/services/speaker/speaker_service.h>
 #include <pebble/services/speaker/track.h>
-#include <pebble/syscall/syscall.h>
+#include <pebble/syscalls.h>
 
 DEFINE_FFF_GLOBALS;
 

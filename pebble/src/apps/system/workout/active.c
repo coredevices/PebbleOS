@@ -35,7 +35,7 @@
 #include <pebble/services/activity/hr_util.h>
 #include <pebble/services/activity/workout_service.h>
 #include <pebble/services/clock.h>
-#include <pebble/syscall/syscall.h>
+#include <pebble/syscalls.h>
 #include <resource/resource_ids.auto.h>
 
 typedef struct WorkoutActiveWindow {

@@ -34,7 +34,7 @@
 #include <pebble/services/timezone_database.h>
 #include <pebble/services/wakeup.h>
 #include <pebble/shell/prefs.h>
-#include <pebble/syscall/syscall.h>
+#include <pebble/syscalls.h>
 #include <pebble/system/panic.h>
 
 #ifdef CONFIG_SERVICE_NOTIFICATIONS

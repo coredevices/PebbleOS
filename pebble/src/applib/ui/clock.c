@@ -6,7 +6,7 @@
 #include <pebble/graphics/ui/clock.h>
 #include <pebble/services/clock.h>
 #include <pebble/services/tick_timer.h>
-#include <pebble/syscall/syscall.h>
+#include <pebble/syscalls.h>
 
 static_assert(sizeof(struct pbl_wire_subscriber) <= sizeof(GraphicsClockSubscription),
               "A clock subscription holds a tick subscriber");

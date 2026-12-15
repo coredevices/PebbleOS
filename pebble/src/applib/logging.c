@@ -8,7 +8,7 @@
 #include <pebble/core/system_applib_state.h>
 #include <pebble/process_state/app_state/app_state.h>
 #include <pebble/process_state/worker_state/worker_state.h>
-#include <pebble/syscall/syscall.h>
+#include <pebble/syscalls.h>
 
 // Apps and workers log from unprivileged code: they format in their own buffers and reach the
 // backends through syscalls.

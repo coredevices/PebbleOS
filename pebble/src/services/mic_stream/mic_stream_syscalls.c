@@ -5,7 +5,7 @@
 
 #include <pebble/core/pebble_tasks.h>
 #include <pebble/services/mic_stream.h>
-#include <pebble/syscall/syscall.h>
+#include <pebble/syscalls.h>
 
 PBL_SYSCALL(uint8_t, sys_mic_stream_start, (OUT, uint32_t *, stream_id)) {
 #ifdef CONFIG_SERVICE_MIC_STREAM

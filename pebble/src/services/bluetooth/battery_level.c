@@ -7,7 +7,7 @@
 #include <pebble/core/pebble_tasks.h>
 #include <pebble/services/battery/battery_state.h>
 #include <pebble/services/bluetooth/battery_level.h>
-#include <pebble/syscall/syscall.h>
+#include <pebble/syscalls.h>
 
 static void prv_battery_state_changed(void *data, void *context);
 

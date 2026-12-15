@@ -17,7 +17,7 @@
 #include <fake_work.h>
 #include <pbl_test.h>
 #include <pebble/services/battery/battery_state.h>
-#include <pebble/syscall/syscall.h>
+#include <pebble/syscalls.h>
 #include <services/battery/battery_state_store.h>
 
 // ---- battery state channel --------------------------------------------------

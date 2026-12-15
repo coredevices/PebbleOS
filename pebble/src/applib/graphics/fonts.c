@@ -16,7 +16,7 @@
 #include <pebble/resource/language_pack.h>
 #include <pebble/resource/resource.h>
 #include <pebble/resource/system_resource.h>
-#include <pebble/syscall/syscall.h>
+#include <pebble/syscalls.h>
 #include <resource/resource_ids.auto.h>
 
 GFont fonts_get_fallback_font(void) {

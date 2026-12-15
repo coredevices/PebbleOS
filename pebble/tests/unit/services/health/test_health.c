@@ -11,7 +11,7 @@
 #include <pebble/applib/health_service_private.h>
 #include <pebble/services/activity/activity.h>
 #include <pebble/services/activity/health_events.h>
-#include <pebble/shell/prefs_syscalls.h>
+#include <pebble/syscalls.h>
 
 // Stubs
 
@@ -196,7 +196,8 @@ typedef struct {
 static sys_activity_get_step_averages_values s_sys_activity_get_step_averages_values_weekday;
 static sys_activity_get_step_averages_values s_sys_activity_get_step_averages_values_weekend;
 
-bool sys_activity_get_step_averages(uint16_t day_of_week, ActivityMetricAverages *averages) {
+bool sys_activity_get_step_averages(enum pbl_weekday day_of_week,
+                                    ActivityMetricAverages *averages) {
   pbl_test_assert(averages);
   if (day_of_week == PBL_SUNDAY || day_of_week == PBL_SATURDAY) {
     s_sys_activity_get_step_averages_values_weekend.in.day_of_week = day_of_week;

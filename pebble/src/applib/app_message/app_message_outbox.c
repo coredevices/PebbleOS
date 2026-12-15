@@ -11,7 +11,7 @@
 #include <pebble/applib/app_outbox.h>
 #include <pebble/applib/app_timer.h>
 #include <pebble/process_state/app_state/app_state.h>
-#include <pebble/syscall/syscall.h>
+#include <pebble/syscalls.h>
 
 static void prv_outbox_prepare(AppMessageCtxOutbox *outbox);
 

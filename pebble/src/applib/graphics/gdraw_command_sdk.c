@@ -7,7 +7,7 @@
 #include <pebble/applib/graphics/gdraw_command.h>
 #include <pebble/applib/graphics/gdraw_command_image.h>
 #include <pebble/graphics/draw/gdraw_command_private.h>
-#include <pebble/syscall/syscall.h>
+#include <pebble/syscalls.h>
 
 bool gdraw_command_resource_is_valid(ResAppNum app_num, uint32_t resource_id,
                                      uint32_t expected_signature, uint32_t *data_size) {

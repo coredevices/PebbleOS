@@ -27,7 +27,7 @@
 #include <pebble/services/time.h>
 #include <pebble/shell/normal/watchface.h>
 #include <pebble/shell/system_theme.h>
-#include <pebble/syscall/syscall.h>
+#include <pebble/syscalls.h>
 #include <pebble/ui/app_window_stack.h>
 #include <pebble/ui/kino/reel/unfold.h>
 #include <pebble/ui/ui.h>

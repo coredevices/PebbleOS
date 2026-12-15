@@ -10,7 +10,7 @@
 #include <pebble/process_state/app_state/app_state.h>
 #include <pebble/services/compositor/compositor.h>
 #include <pebble/services/touch/touch_nav_service.h>
-#include <pebble/syscall/syscall.h>
+#include <pebble/syscalls.h>
 #include <pebble/ui/app_window_stack.h>
 #include <pebble/ui/modals/modal_manager.h>
 #include <pebble/ui/window_manager.h>

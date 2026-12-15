@@ -23,43 +23,6 @@
  */
 
 /**
- * @brief Get the index of a plugin service, registering it if needed.
- *
- * @param uuid UUID of the service, or NULL for the one of the current process; unprivileged
- *             callers can only use their own.
- * @return Non-negative index, or -1 on error.
- */
-int16_t sys_plugin_service_get_index(const Uuid *uuid);
-
-/**
- * @brief Subscribe the calling process to the events of a plugin service, or unsubscribe it.
- *
- * @param index Index of the service; unprivileged callers can only use their own.
- * @param subscribe true to subscribe, false to unsubscribe.
- */
-void sys_plugin_service_subscribe(uint16_t index, bool subscribe);
-
-/**
- * @brief Send an event to the subscribed app and worker of a plugin service.
- *
- * @param index Index of the service; unprivileged callers can only use their own.
- * @param type Event type.
- * @param data Event data.
- */
-void sys_plugin_service_send(uint16_t index, uint8_t type, const PluginEventData *data);
-
-/**
- * @brief Take an event posted to the calling process.
- *
- * @param token Token the event was posted with.
- * @param[out] index Index of the service.
- * @param[out] type Event type.
- * @param[out] data Event data.
- * @return false if @p token is not an event pending for the calling process.
- */
-bool sys_plugin_service_take(void *token, uint16_t *index, uint8_t *type, PluginEventData *data);
-
-/**
  * @brief Get the index of a plugin service for a task, registering it if needed.
  *
  * @param uuid UUID of the service, or NULL for the one of the current process.
