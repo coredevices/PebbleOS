@@ -32,6 +32,7 @@
 #define USART_CR1_FIFOEN PBL_BIT(29)
 
 #define USART_CR3_DMAR         PBL_BIT(6)
+#define USART_CR3_DMAT         PBL_BIT(7)
 #define USART_CR3_RTSE         PBL_BIT(8)
 #define USART_CR3_CTSE         PBL_BIT(9)
 #define USART_CR3_TXFTIE       PBL_BIT(23)
@@ -56,6 +57,7 @@
 #define USART_ICR_NECF   PBL_BIT(2)
 #define USART_ICR_ORECF  PBL_BIT(3)
 #define USART_ICR_IDLECF PBL_BIT(4)
+#define USART_ICR_TCCF   PBL_BIT(6)
 
 #define USART_BRR_MIN 0x10U
 #define USART_BRR_MAX 0xffffU
