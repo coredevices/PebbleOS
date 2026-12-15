@@ -14,3 +14,6 @@
  * call.
  */
 #define SPEAKER_MAX_SAMPLE_BYTES_TOTAL (16 * 1024)
+
+/** Maximum number of bytes in a single speaker_stream_write() call. */
+#define SPEAKER_MAX_STREAM_WRITE 8192
