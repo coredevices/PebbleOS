@@ -147,6 +147,14 @@ extern void ecomp_corr_reset(void);
 void ecompass_set_rotated(bool rotated);
 
 /**
+ * @brief Check whether a task is subscribed to the compass.
+ *
+ * @param task Task.
+ * @return true if subscribed.
+ */
+bool ecompass_task_subscribed(PebbleTask task);
+
+/**
  * @brief Check whether the current task is subscribed to the compass.
  *
  * @return true if subscribed.
@@ -158,6 +166,9 @@ bool sys_ecompass_service_subscribed(void);
  *
  * @param[out] data Heading and calibration status.
  */
+void ecompass_get_last_heading(CompassHeadingData *data);
+
+/** @brief Syscall for ecompass_get_last_heading(). */
 void sys_ecompass_get_last_heading(CompassHeadingData *data);
 
 /** @} */

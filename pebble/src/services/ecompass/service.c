@@ -420,19 +420,26 @@ static void prv_handle_sample(struct pbl_work *work) {
                    ecompass_heading_pack(s_last_heading, (uint8_t)s_current_cal_status));
 }
 
-//////////////////////////////////////////////////////////////////////////////////
-// System call handlers
-
-PBL_SYSCALL(bool, sys_ecompass_service_subscribed) {
-  PebbleTask task = pebble_task_get_current();
+bool ecompass_task_subscribed(PebbleTask task) {
   return s_compass_subscribers[task];
 }
 
-PBL_SYSCALL(void, sys_ecompass_get_last_heading, (OUT, CompassHeadingData *, data)) {
+void ecompass_get_last_heading(CompassHeadingData *data) {
   *data = (CompassHeadingData){
     .magnetic_heading = s_last_heading,
     .true_heading = s_last_heading,
     .compass_status = s_current_cal_status,
     .is_declination_valid = false
   };
+}
+
+//////////////////////////////////////////////////////////////////////////////////
+// System call handlers
+
+PBL_SYSCALL(bool, sys_ecompass_service_subscribed) {
+  return ecompass_task_subscribed(pebble_task_get_current());
+}
+
+PBL_SYSCALL(void, sys_ecompass_get_last_heading, (OUT, CompassHeadingData *, data)) {
+  ecompass_get_last_heading(data);
 }
