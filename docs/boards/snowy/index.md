@@ -50,6 +50,11 @@ Snowy bigboard II
 - **Vibration motor**: driven in both directions through an H-bridge, from
   the PWM of TIM10 channel 1 on PB8 at 22 kHz, 50% holding it still; PF4
   enables the H-bridge
+- **PMIC**: Maxim MAX14690 on I2C1, its interrupt on PG7, with the LDOs of
+  the display and the microphone and the battery charger, charging the
+  original 150 mAh cell to 4.3 V
+- **Battery voltage**: the battery divided by 3 on the MON pin of the PMIC,
+  on PA1, ADC2 channel 1
 - **Die temperature**: the temperature sensor on ADC1, with its factory
   calibration; the ADCs run from the 1.8 V rail
 
