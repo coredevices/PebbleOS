@@ -30,4 +30,10 @@ rsource "watch/Kconfig"
 endmenu
 
 rsource "samsa/Kconfig"
+
+# Apps and workers run unprivileged.
+config USERSPACE
+    default y
+    depends on ARCH_HAS_USERSPACE && MPU
+
 rsource "../common/Kconfig"
