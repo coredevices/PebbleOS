@@ -18,7 +18,8 @@
  *
  * The flash is read through the memory window of the controller it is on, which sets up the bus
  * before the flash comes up. Its geometry comes from its CFI query structure. Small sectors, as
- * boot sectors, are erased together as one large sector.
+ * boot sectors, are erased together as one large sector. It reads in synchronous bursts when the
+ * controller has burst reads for its window, at their clock and latency.
  * @{
  */
 
@@ -45,6 +46,8 @@ extern const struct pbl_flash_ops pbl_flash_s29vs_ops;
 struct pbl_flash_s29vs {
   /** Flash. */
   struct pbl_flash flash;
+  /** Memory controller. */
+  const struct pbl_memc *memc;
   /** Memory window. */
   uintptr_t mem;
   /** Size of the memory window, in bytes. */
@@ -71,6 +74,7 @@ struct pbl_flash_s29vs {
   PBL_DEVICE_INSTANCE(sym, struct pbl_flash_s29vs, struct pbl_flash, flash) = {                    \
     .flash = PBL_FLASH_INIT(sym, _name, &(_memc)->dev, &pbl_flash_s29vs_ops, &sym##_data.geometry, \
                             nullptr, nullptr),                                                     \
+    .memc = (_memc),                                                                               \
     .mem = (_mem),                                                                                 \
     .size = (_size),                                                                               \
     .reset = _reset,                                                                               \
