@@ -42,8 +42,9 @@ PebbleTask pebble_task_get_current(void) {
   return s_current_task;
 }
 
+static bool s_is_watchface;
 bool sys_app_is_watchface(void) {
-  return false;
+  return s_is_watchface;
 }
 
 TouchServiceState *app_state_get_touch_service_state(void) {
@@ -64,8 +65,9 @@ void sys_touch_set_raw_subscribed(bool subscribed) {
   s_raw_subscribed = subscribed;
 }
 
+static bool s_touch_enabled;
 bool sys_touch_service_is_enabled(void) {
-  return true;
+  return s_touch_enabled;
 }
 
 void app_touch_nav_set_participating(bool enable) {
@@ -128,6 +130,8 @@ PBL_TEST_SETUP(touch_service) {
   s_unsubscribe_count = 0;
   s_subscriber = nullptr;
   s_current_task = PebbleTask_App;
+  s_is_watchface = false;
+  s_touch_enabled = true;
   s_touch_reset_count = 0;
   s_system_rec = (HandlerRecord){};
   s_raw_rec = (HandlerRecord){};
@@ -236,4 +240,29 @@ PBL_TEST(touch_service, unsubscribe_keeps_system_slot) {
   pbl_test_assert(s_state.system_handler == prv_system_handler);
   pbl_test_assert(s_state.subscribed);
   pbl_test_assert_eq(s_unsubscribe_count, 0);
+}
+
+// A watchapp sees the system-wide touch state.
+PBL_TEST(touch_service, is_enabled_follows_system_in_watchapp) {
+  pbl_test_assert(touch_service_is_enabled());
+
+  s_touch_enabled = false;
+  pbl_test_assert(!touch_service_is_enabled());
+}
+
+// A watchface never receives touch, so it is told touch is off even when it is
+// on system-wide.
+PBL_TEST(touch_service, is_enabled_false_in_watchface) {
+  s_is_watchface = true;
+  pbl_test_assert(!touch_service_is_enabled());
+
+  // And it indeed gets nothing.
+  touch_service_subscribe(prv_raw_handler, &s_raw_marker);
+  pbl_test_assert_eq(s_subscribe_count, 0);
+}
+
+// A background worker never receives touch either.
+PBL_TEST(touch_service, is_enabled_false_in_worker) {
+  s_current_task = PebbleTask_Worker;
+  pbl_test_assert(!touch_service_is_enabled());
 }
