@@ -120,6 +120,28 @@ bool evented_timer_exists(EventedTimerID timer);
  */
 bool evented_timer_is_current_task(EventedTimerID timer);
 
+/**
+ * @brief Take the callback of a fired timer, on the task it was registered from.
+ *
+ * Releases the timer unless it repeats.
+ *
+ * @param timer Timer.
+ * @param[out] out_cb Callback, or NULL if the timer no longer exists.
+ * @param[out] out_cb_data Callback data, left untouched if @p out_cb is NULL.
+ */
+void evented_timer_consume(EventedTimerID timer, EventedTimerCallback *out_cb, void **out_cb_data);
+
+/**
+ * @brief As evented_timer_consume(), for a timer registered by @p task only.
+ *
+ * @param timer Timer.
+ * @param task Task the timer must belong to.
+ * @param[out] out_cb Callback, or NULL if the timer no longer exists or belongs to another task.
+ * @param[out] out_cb_data Callback data, left untouched if @p out_cb is NULL.
+ */
+void evented_timer_consume_for_task(EventedTimerID timer, PebbleTask task,
+                                    EventedTimerCallback *out_cb, void **out_cb_data);
+
 /** @brief Forget all timers, without freeing them. Only for unit tests. */
 void evented_timer_reset(void);
 
