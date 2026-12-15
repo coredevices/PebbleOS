@@ -11,8 +11,8 @@
  * @brief Where the watch's identity address comes from.
  *
  * Implemented by the backend chosen with the @c NIMBLE_ID_ADDR_SOURCE Kconfig choice, available
- * when @c NIMBLE_ID_ADDR is enabled. A public address is programmed into the controller by the
- * NimBLE HCI transport, a random static one is set by pbl_bt_start().
+ * when @c NIMBLE_ID_ADDR is enabled. A public address is programmed into the controller by its
+ * driver, a random static one is set by pbl_bt_start().
  * @{
  */
 

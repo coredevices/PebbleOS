@@ -5,7 +5,7 @@ console_uart: usart1
 flash: sip_flash
 gpu: epic
 extram: psram
-bt_controller: lcpu
+bt_hci: lcpu
 udc: usbc
 charger: pmuc
 can_bus: can1

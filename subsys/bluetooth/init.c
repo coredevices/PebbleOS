@@ -62,7 +62,7 @@ static int prv_ensure_addr(void) {
     return BLE_HS_ENOADDR;
   }
 
-  // A public one is programmed into the controller by its transport.
+  // A public one is programmed into the controller by its driver.
   if (addr.type == BLE_ADDR_RANDOM) {
     rc = ble_hs_id_set_rnd(addr.val);
     if (rc != 0) {
