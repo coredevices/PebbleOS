@@ -30,3 +30,10 @@ args:
           default: "0"
         - prop: st,fmc2-ebi-cs-bus-turnaround-ns
           default: "0"
+        - prop: st,fmc2-ebi-cs-clk-period-ns
+          default: "0"
+        - prop: st,fmc2-ebi-cs-data-latency-ns
+          default: "0"
+        - flag: st,fmc2-ebi-cs-wait-enable
+        - flag: st,fmc2-ebi-cs-waitpol-high
+        - flag: st,fmc2-ebi-cs-waitcfg-enable

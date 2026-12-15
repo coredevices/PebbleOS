@@ -16,7 +16,12 @@
 #define FMC_BCR_MTYP_NOR   2U
 #define FMC_BCR_MWID_MASK  PBL_GENMASK(5, 4)
 #define FMC_BCR_FACCEN     PBL_BIT(6)
+#define FMC_BCR_BURSTEN    PBL_BIT(8)
+#define FMC_BCR_WAITPOL    PBL_BIT(9)
+#define FMC_BCR_WAITCFG    PBL_BIT(11)
 #define FMC_BCR_WREN       PBL_BIT(12)
+#define FMC_BCR_WAITEN     PBL_BIT(13)
+#define FMC_BCR_CBURSTRW   PBL_BIT(19)
 
 // STM32H7: bank 1 control register only
 #define FMC_BCR1_BMAP_MASK PBL_GENMASK(25, 24)
