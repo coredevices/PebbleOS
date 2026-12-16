@@ -19,6 +19,7 @@
 #include <pebble/resource/resource.h>
 #include <pebble/shell/system_theme.h>
 #include <pebble/ui/app_window_stack.h>
+#include <pebble/ui/date_time_selection_window_private.h>
 #include <pebble/ui/time_range_selection_window.h>
 #include <pebble/ui/time_selection_window.h>
 
@@ -43,6 +44,13 @@ void clock_get_time_tm(struct pbl_tm *time_tm) {
   time_t t = pbl_realtime();
 
   pbl_gmtime_r(&t, time_tm);
+}
+
+// End of year 9999 by default
+static time_t s_max_settable_time;
+
+time_t clock_get_max_settable_time(void) {
+  return s_max_settable_time;
 }
 
 static FrameBuffer *fb = nullptr;
@@ -92,6 +100,7 @@ GContext *graphics_context_get_current_context(void) {
 ////////////////////////////////////
 
 PBL_TEST_SETUP(selection_windows) {
+  s_max_settable_time = 253402300799LL;
   fb = malloc(sizeof(FrameBuffer));
   framebuffer_init(fb, &(GSize){PBL_DISPLAY_WIDTH, PBL_DISPLAY_HEIGHT});
   test_gcontext_init(&s_ctx, fb);
@@ -212,4 +221,28 @@ PBL_TEST(selection_windows, time_selection_window) {
 PBL_TEST(selection_windows, time_range_selection_window) {
   prv_prepare_canvas_and_render_for_each_size(prv_render_time_range_selection_window);
   pbl_test_check(gbitmap_pbi_eq(s_dest_bitmap, TEST_PBI_FILE));
+}
+
+PBL_TEST(selection_windows, date_year_up_to_max_settable_year) {
+  // Past 2037, to 9999
+  pbl_test_assert_eq(date_time_selection_step_year(2037 - 1900, 1), 2038 - 1900);
+  pbl_test_assert_eq(date_time_selection_step_year(9999 - 1900, 1), 9999 - 1900);
+  pbl_test_assert_eq(date_time_selection_step_year(2005 - 1900, 0), 2010 - 1900);
+
+  // A calendar RTC, to 2099
+  s_max_settable_time = 4102444799LL;
+  pbl_test_assert_eq(date_time_selection_step_year(2098 - 1900, 1), 2099 - 1900);
+  pbl_test_assert_eq(date_time_selection_step_year(2099 - 1900, 1), 2099 - 1900);
+  pbl_test_assert_eq(date_time_selection_step_year(2150 - 1900, 0), 2099 - 1900);
+}
+
+PBL_TEST(selection_windows, date_leap_years) {
+  // Years since 1900, months from 0
+  pbl_test_assert_eq(date_time_selection_step_day(2024 - 1900, 1, 28, 1), 29);
+  pbl_test_assert_eq(date_time_selection_step_day(2100 - 1900, 1, 28, 1), 1);
+  pbl_test_assert_eq(date_time_selection_step_day(2300 - 1900, 1, 28, 1), 1);
+  pbl_test_assert_eq(date_time_selection_step_day(2400 - 1900, 1, 28, 1), 29);
+  pbl_test_assert_eq(date_time_selection_truncate_date(2100 - 1900, 1, 29), 28);
+  pbl_test_assert_eq(date_time_selection_truncate_date(2300 - 1900, 1, 29), 28);
+  pbl_test_assert_eq(date_time_selection_truncate_date(2400 - 1900, 1, 29), 29);
 }

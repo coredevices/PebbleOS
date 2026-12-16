@@ -886,6 +886,14 @@ void clock_set_time(time_t utc_time) {
   prv_update_time_info_and_generate_event(&utc_time, nullptr);
 }
 
+time_t clock_get_max_settable_time(void) {
+  time_t min;
+  time_t max;
+
+  rtc_sync_get_range(&min, &max);
+  return PBL_MIN(max, (time_t)PBL_PP_TIME64_MAX);
+}
+
 void clock_get_friendly_date(char *buffer, int buf_size, time_t timestamp) {
   const time_t now = pbl_realtime();
 
