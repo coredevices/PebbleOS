@@ -50,7 +50,7 @@ jobs:
       fail-fast: false
       matrix:
         host: [linux, macos]
-        platform: [flint, emery, gabbro]
+        platform: [basalt, flint, emery, gabbro]
         include:
           - host: linux
             os: ubuntu-24.04
@@ -151,7 +151,7 @@ jobs:
     strategy:
       fail-fast: false
       matrix:
-        platform: [flint, emery, gabbro]
+        platform: [basalt, flint, emery, gabbro]
 
     steps:
       - name: Mark Github workspace as safe
