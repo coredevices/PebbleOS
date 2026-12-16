@@ -42,39 +42,56 @@ AppStorageGetAppInfoResult app_storage_get_process_info(PebbleProcessInfo *app_i
     pbl_fs_close(&file);
     return (GET_APP_INFO_COULD_NOT_READ_FORMAT);
   }
-  if (platform_info_out) {
-    *platform_info_out = (PebblePlatformInfo){};
-  }
-  if (build_id_out || platform_info_out) {
-    const uint8_t padding_size = sizeof(PebbleProcessInfo) % 4;
-    // The note.gnu.build-id section seems to have a hard-coded word-alignment requirement...
-    // The platform info, when there is one, follows the note.
-    uint8_t buffer[padding_size + BUILD_ID_TOTAL_EXPECTED_LEN + sizeof(PebblePlatformInfo)];
-    const ElfExternalNote *note = (const ElfExternalNote *)(buffer + padding_size);
-    const int note_end = padding_size + BUILD_ID_TOTAL_EXPECTED_LEN;
-    const int result = pbl_fs_read(&file, buffer, sizeof(buffer));
-    const bool has_build_id = (result >= note_end) && build_id_contains_gnu_build_id(note);
-    if (build_id_out) {
-      if (has_build_id) {
-        memcpy(build_id_out, note->data + note->name_length, BUILD_ID_EXPECTED_LEN);
-      } else {
-        memset(build_id_out, 0, BUILD_ID_EXPECTED_LEN);
-      }
-    }
-    if (platform_info_out && has_build_id && (result == (int)sizeof(buffer)) &&
-        (app_info->flags & PROCESS_INFO_HAS_PLATFORM_INFO)) {
-      PebblePlatformInfo platform_info;
-      memcpy(&platform_info, buffer + note_end, sizeof(platform_info));
-      if (prv_platform_info_is_valid(&platform_info)) {
-        *platform_info_out = platform_info;
-      }
-    }
-  }
+  // The note.gnu.build-id section seems to have a hard-coded word-alignment requirement...
+  // The platform info, when there is one, follows the note.
+  const uint8_t padding_size = sizeof(PebbleProcessInfo) % 4;
+  uint8_t buffer[padding_size + BUILD_ID_TOTAL_EXPECTED_LEN + sizeof(PebblePlatformInfo)];
+  const ElfExternalNote *note = (const ElfExternalNote *)(buffer + padding_size);
+  const int note_end = padding_size + BUILD_ID_TOTAL_EXPECTED_LEN;
+  const int result = pbl_fs_read(&file, buffer, sizeof(buffer));
   pbl_fs_close(&file);
+
+  const bool has_build_id = (result >= note_end) && build_id_contains_gnu_build_id(note);
+  if (build_id_out) {
+    if (has_build_id) {
+      memcpy(build_id_out, note->data + note->name_length, BUILD_ID_EXPECTED_LEN);
+    } else {
+      memset(build_id_out, 0, BUILD_ID_EXPECTED_LEN);
+    }
+  }
+
+  // A binary without a platform info is older than any ABI but the first
+  uint8_t abi = PLATFORM_ABI_ARMV7M;
+  PebblePlatformInfo platform_info = {};
+  const bool says_platform_info = app_info->flags & PROCESS_INFO_HAS_PLATFORM_INFO;
+  bool has_platform_info = false;
+  if (says_platform_info && has_build_id && (result == (int)sizeof(buffer))) {
+    memcpy(&platform_info, buffer + note_end, sizeof(platform_info));
+    if (prv_platform_info_is_valid(&platform_info)) {
+      abi = platform_info.abi;
+      has_platform_info = true;
+    } else {
+      platform_info = (PebblePlatformInfo){};
+    }
+  }
+  if (platform_info_out) {
+    *platform_info_out = platform_info;
+  }
 
   if (strncmp("PBLAPP", app_info->header, sizeof(app_info->header)) != 0) {
     // there isn't a valid app in the bank
     return GET_APP_INFO_COULD_NOT_READ_FORMAT;
+  }
+
+  // One that says it has a platform info we cannot read is of an ABI we cannot tell
+  if (says_platform_info && !has_platform_info) {
+    PBL_LOG_WRN("App has a platform info we cannot read");
+    return GET_APP_INFO_COULD_NOT_READ_FORMAT;
+  }
+
+  if (abi != PROCESS_PLATFORM_ABI) {
+    PBL_LOG_WRN("App is built for ABI %u, we run %u", abi, PROCESS_PLATFORM_ABI);
+    return GET_APP_INFO_INCOMPATIBLE_ABI;
   }
 
   const bool is_sdk_compatible =

@@ -186,7 +186,7 @@ static void prv_send_watch_versions(struct pbl_pp_session *session) {
   versions_msg.capabilities.platform_info_appended = 1;
   versions_msg.platform_info.version = PROCESS_PLATFORM_INFO_VERSION;
   versions_msg.platform_info.length = sizeof(versions_msg.platform_info);
-  versions_msg.platform_info.abi = PLATFORM_ABI_ARMV7M;
+  versions_msg.platform_info.abi = PROCESS_PLATFORM_ABI;
 #ifdef CONFIG_PLATFORM_ROUND
   versions_msg.platform_info.display_shape = PLATFORM_DISPLAY_SHAPE_ROUND;
 #else

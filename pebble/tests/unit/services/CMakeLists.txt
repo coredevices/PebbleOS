@@ -412,6 +412,14 @@ pebble_unit_test(test_process_loader_storage
     CONFIG_LOADER_LOG_LEVEL=0
 )
 
+# A firmware of each ABI
+pebble_unit_test(test_app_storage_abi
+  SOURCES
+    lib/util/build_id.c
+    pebble/apps/common/services/process_management/app_storage.c
+  DEFINES TEST_FIRMWARE_ABI=1
+)
+
 pebble_unit_test(test_app_fetch_endpoint
   MODULES rand
   SOURCES
