@@ -735,4 +735,4 @@ int pbl_clk_stm32f4_init(const struct pbl_device *dev) {
   return pbl_clk_assign(rcc->assigned);
 }
 
-#include PBL_DT_INSTANCES(st_stm32f42xx_rcc)
+#include PBL_DT_INSTANCES(st_stm32f42xx_rcc_clk)
