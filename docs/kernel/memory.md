@@ -83,6 +83,13 @@ It exists with `CONFIG_KERNEL_NOCACHE`, which only cores with a data cache
 `select KERNEL_NOCACHE if CPU_HAS_DCACHE`. Without it, `PBL_NOCACHE` places
 nothing specially, and neither the section nor its MPU slot exists.
 
+## Stacks
+
+Stacks are defined with `PBL_THREAD_STACK_DEFINE()` for a thread, or
+`PBL_KERNEL_STACK_DEFINE()` for one only privileged code switches to, such as
+the stack a thread's system calls run on (`pbl/kernel/thread.h`). Both land in
+`.kernel_stacks`, which is zeroed at boot.
+
 ## Heaps
 
 `pbl/kernel/heap.h` is a first-fit allocator over a region the caller

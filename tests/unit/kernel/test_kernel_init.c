@@ -35,12 +35,14 @@ __asm__(".data\n"
         ".ascii \"CODE\"\n"
         REGION(__ramfunc_start, __ramfunc_end, "????")
         REGION(__bss_start, __bss_end, "BBBB")
+        REGION(__stacks_start, __stacks_end, "SSSS")
         REGION(__nocache_start, __nocache_end, "NNNN")
         ".text\n");
 
 extern uint8_t __data_start[];
 extern uint8_t __ramfunc_start[];
 extern uint8_t __bss_start[];
+extern uint8_t __stacks_start[];
 extern uint8_t __nocache_start[];
 
 static char s_log[256];
@@ -154,6 +156,7 @@ PBL_TEST(kernel_init, prep_c) {
   pbl_test_assert_mem_eq(__data_start, "DATA", 4);
   pbl_test_assert_mem_eq(__ramfunc_start, "CODE", 4);
   pbl_test_assert_mem_eq(__bss_start, "\0\0\0\0", 4);
+  pbl_test_assert_mem_eq(__stacks_start, "\0\0\0\0", 4);
   pbl_test_assert_mem_eq(__nocache_start, "\0\0\0\0", 4);
   pbl_test_assert_ptr_eq(s_attr.arg, (void *)main);
 }
