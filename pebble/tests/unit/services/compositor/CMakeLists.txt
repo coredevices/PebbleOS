@@ -19,3 +19,14 @@ pebble_unit_test(test_compositor_display
     CONFIG_DISPLAY_UPDATE_TIMEOUT_MS=200
     COMPOSITOR_DISPLAY_CORNERS=3,1
 )
+
+pebble_unit_test(test_compositor_round_transitions
+  SOURCES
+    pebble/subsys/graphics/draw/gtypes.c
+    pebble/subsys/graphics/animation/interpolate.c
+    pebble/subsys/graphics/animation/timing.c
+    pebble/tests/unit/support/stubs/stubs_animation.c
+    pebble/src/services/compositor/default/compositor_dot_transitions.c
+    pebble/src/services/compositor/default/compositor_port_hole_transitions.c
+  PLATFORMS gabbro
+)
