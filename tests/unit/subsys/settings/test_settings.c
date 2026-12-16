@@ -1085,6 +1085,39 @@ PBL_TEST(settings, growable_reopen) {
   pbl_settings_close(&file);
 }
 
+// A growable file opened with a larger initial size than it was created with keeps its size, and
+// grows when needed instead of writing past its end.
+PBL_TEST(settings, growable_reopen_larger_initial_size) {
+  const int max_cap = 32768;
+  struct pbl_settings_file file;
+  pbl_test_assert_ok(pbl_settings_open_growable(&file, "/tl", max_cap, 2048));
+  const int small_size = pbl_fs_size(&file.iter.file);
+  pbl_settings_close(&file);
+
+  pbl_test_assert_ok(pbl_settings_open_growable(&file, "/tl", max_cap, 16384));
+  pbl_test_assert_eq(file.max_space_total, small_size);
+
+  uint8_t key[5];
+  uint8_t val[128];
+  memset(val, 0x5A, sizeof(val));
+  const int num_records = 65;
+  for (int i = 0; i < num_records; i++) {
+    snprintf((char *)key, sizeof(key), "k%03d", i);
+    val[0] = (uint8_t)i;
+    pbl_test_assert_ok(pbl_settings_set(&file, key, 4, val, sizeof(val)));
+  }
+  pbl_test_assert(pbl_fs_size(&file.iter.file) > small_size);
+  pbl_settings_close(&file);
+
+  pbl_test_assert_ok(pbl_settings_open_growable(&file, "/tl", max_cap, 2048));
+  for (int i = 0; i < num_records; i++) {
+    snprintf((char *)key, sizeof(key), "k%03d", i);
+    val[0] = (uint8_t)i;
+    verify(&file, key, 4, val, sizeof(val));
+  }
+  pbl_settings_close(&file);
+}
+
 PBL_TEST(settings, open_and_lookup_scale_linearly) {
   const int num_records = 400;
   struct pbl_settings_file file;
