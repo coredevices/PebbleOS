@@ -20,6 +20,9 @@ typedef struct {
   int16_t month_cell_width;
   int16_t day_cell_width;
   int16_t cell_padding;
+  // Window height the vertical offsets were laid out for; other heights shift
+  // them to stay centered
+  int16_t reference_height;
   int16_t top_offset;
   int16_t label_origin_y;
 } DateSelectionSizeConfig;
@@ -29,6 +32,7 @@ static const DateSelectionSizeConfig s_date_selection_config_medium = {
   .month_cell_width = 32,
   .day_cell_width = 32,
   .cell_padding = 4,
+  .reference_height = GRAPHICS_IF_RECT_ELSE(168, 180),
   .top_offset = 75,
   .label_origin_y = GRAPHICS_IF_RECT_ELSE(33, 38),
 };
@@ -38,6 +42,7 @@ static const DateSelectionSizeConfig s_date_selection_config_large = {
   .month_cell_width = 44,
   .day_cell_width = 44,
   .cell_padding = 6,
+  .reference_height = 228,
   .top_offset = 87,
   .label_origin_y = 33,
 };
@@ -168,6 +173,7 @@ void date_selection_window_init(DateSelectionWindowData *window, const char *lab
   // Selection layer setup
   const DateSelectionSizeConfig *const cfg = prv_config();
   const int num_cells = 3; // Year, Month, Day
+  const int shift_y = (w->layer.bounds.size.h - cfg->reference_height) / 2;
   SelectionLayer *sel = &window->selection_layer;
   selection_layer_init(sel, &GRectZero, num_cells);
   selection_layer_set_cell_width(sel, DateInputIndexYear, cfg->year_cell_width);
@@ -179,7 +185,7 @@ void date_selection_window_init(DateSelectionWindowData *window, const char *lab
     selection_layer_set_active_bg_color(sel, color);
   }
 
-  layer_set_frame(&sel->layer, &GRect(0, cfg->top_offset, w->layer.bounds.size.w,
+  layer_set_frame(&sel->layer, &GRect(0, cfg->top_offset + shift_y, w->layer.bounds.size.w,
                                       selection_layer_default_cell_height()));
 
   selection_layer_set_click_config_onto_window(sel, w);
@@ -199,8 +205,9 @@ void date_selection_window_init(DateSelectionWindowData *window, const char *lab
   if (label) {
     const int lines = 1;
     const int line_height = fonts_get_font_height(header_font);
-    layer_set_frame(&label_layer->layer, &GRect(0, cfg->label_origin_y, w->layer.bounds.size.w,
-                                                (lines + 1) * line_height + line_height / 2));
+    layer_set_frame(&label_layer->layer,
+                    &GRect(0, cfg->label_origin_y + shift_y, w->layer.bounds.size.w,
+                           (lines + 1) * line_height + line_height / 2));
 #if CONFIG_GRAPHICS_DISPLAY_ROUND
     text_layer_enable_screen_text_flow_and_paging(label_layer, 4 /* inset */);
 #endif
