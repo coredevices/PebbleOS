@@ -99,7 +99,9 @@ uint32_t platform_get_features(void);
 
 // A platform that is not one of these is the one it is most like: PlatformType only tells
 // apart what the system draws differently, and that goes by shape and colour depth.
-#ifdef CONFIG_PLATFORM_EMERY
+#ifdef CONFIG_PLATFORM_BASALT
+#define PBL_PLATFORM_TYPE_CURRENT PlatformTypeBasalt
+#elifdef CONFIG_PLATFORM_EMERY
 #define PBL_PLATFORM_TYPE_CURRENT PlatformTypeEmery
 #elifdef CONFIG_PLATFORM_FLINT
 #define PBL_PLATFORM_TYPE_CURRENT PlatformTypeFlint
