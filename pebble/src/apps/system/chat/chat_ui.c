@@ -3133,19 +3133,22 @@ static char s_bar_draft[MAX_TEXT];
 static GFont bubble_text_font(uint8_t size);
 static int bubble_text_trim(uint8_t size);
 
+// A draft is in Gothic 18, as in the keyboard, so more of it shows
+#define DRAFT_TEXT_SIZE 1
+
 // Where a draft's text goes in a bar's field of this width and height
 static GRect compose_draft_text_rect(int field_w, int h) {
-  return GRect(12, COMPOSE_DRAFT_PAD - bubble_text_trim(s_appearance.text_size), field_w - 20,
+  return GRect(12, COMPOSE_DRAFT_PAD - bubble_text_trim(DRAFT_TEXT_SIZE), field_w - 20,
                h - COMPOSE_DRAFT_PAD);
 }
 
-// A draft is in the chat's own text size, and the bar grows to show its first lines
+// The bar grows to show a draft's first lines
 // ponytail: measured at each call (a few a frame); cache it if scrolling a draft stutters
 static int compose_bar_h(void) {
   if (!s_bar_draft[0]) {
     return COMPOSE_BAR_H;
   }
-  GFont font = bubble_text_font(s_appearance.text_size);
+  GFont font = bubble_text_font(DRAFT_TEXT_SIZE);
   int max_h = COMPOSE_DRAFT_LINES * fonts_get_font_height(font);
   int field_w = (ROUND_UI ? 170 : PBL_DISPLAY_WIDTH - 12) - COMPOSE_BAR_H - 4;
   GRect box = compose_draft_text_rect(field_w, max_h);
@@ -5997,7 +6000,7 @@ static void draw_compose_bar(GContext *ctx, GRect compose, bool selected) {
     GRect text = compose_draft_text_rect(field.size.w, field.size.h);
     text.origin.x += field.origin.x;
     text.origin.y += field.origin.y;
-    graphics_draw_text(ctx, s_bar_draft, bubble_text_font(s_appearance.text_size), text,
+    graphics_draw_text(ctx, s_bar_draft, bubble_text_font(DRAFT_TEXT_SIZE), text,
                        GTextOverflowModeTrailingEllipsis, GTextAlignmentLeft, NULL);
   } else {
     graphics_draw_text(ctx, draft ? "Continue draft" : "Message", font_18(),
@@ -7036,6 +7039,16 @@ static void send_text_message(const char *text, bool as_reply) {
   if (send_command("send_message", s_current_chat_id, text, reply_to, NULL) && s_at_newest) {
     show_pending_bubble(text);
   }
+}
+
+static void edit_bar_draft(void) {
+#if TOUCH_KEYBOARD_AVAILABLE
+  if (s_kb_draft) {
+    s_kb_draft[0] = '\0'; // the keyboard starts from the bar's draft
+  }
+#endif
+  open_touch_keyboard(KeyboardModeCompose, NULL, s_bar_draft);
+  s_bar_draft[0] = '\0';
 }
 
 static void send_bar_draft(void) {
@@ -8757,13 +8770,7 @@ static void native_action_menu_did_close(ActionMenu *menu, const ActionMenuItem 
 #endif
   if (s_native_deferred_edit_draft) {
     s_native_deferred_edit_draft = false;
-#if TOUCH_KEYBOARD_AVAILABLE
-    if (s_kb_draft) {
-      s_kb_draft[0] = '\0';  // the keyboard starts from the bar's draft
-    }
-#endif
-    open_touch_keyboard(KeyboardModeCompose, NULL, s_bar_draft);
-    s_bar_draft[0] = '\0';
+    edit_bar_draft();
     return;
   }
   if (keyboard_mode >= 0) {
@@ -10021,9 +10028,11 @@ static void touch_chat_tap(GRect bounds, GPoint point) {
     if (s_bar_draft[0]) {
       if (grect_contains_point(&mic, &point)) {
         send_bar_draft();  // the arrow: one tap sends
+      } else if (touch_keyboard_supported()) {
+        edit_bar_draft();
       } else {
         s_selected_message = s_message_count;
-        show_action_window(ActionMenuMain);  // the draft: Send, Retry voice, Edit
+        show_action_window(ActionMenuMain); // the draft: Send, Retry voice
       }
       return;
     }
