@@ -703,8 +703,10 @@ static void prv_update_proc(struct Layer *layer, GContext *ctx) {
   AnimationProgress progress;
   if (timeline_layer->animating_intro_or_exit &&
       animation_get_progress(timeline_layer->animation, &progress)) {
+    // Round cuts off the corner the rect layout uses, so center the lines there
     const GPoint offset = {
-      PEEK_ANIMATIONS_SPEED_LINES_OFFSET_X,
+      PBL_IF_ROUND_ELSE(bounds->size.w / 2 - PEEK_ANIMATIONS_TIMELINE_SPEED_LINES_CENTER_X,
+                        PEEK_ANIMATIONS_SPEED_LINES_OFFSET_X),
       interpolate_int64_linear(progress, 0, -PBL_DISPLAY_HEIGHT)
     };
     graphics_context_set_fill_color(ctx, system_theme_get_fg_color());
