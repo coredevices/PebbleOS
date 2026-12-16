@@ -104,9 +104,10 @@ to use a specific one. `SDK_VERSION` is the oldest SDK the firmware builds
 with: newer ones are accepted, and configuring fails with an SDK whose
 directory name gives an older version, whichever way it was chosen. Every
 tool lookup then uses the SDK as its first search path: the toolchain, and
-`PBL_QEMU` and `PBL_SFTOOL` for the `pbl` device commands, which read them
-back from `CMakeCache.txt`. Each is an ordinary `find_program` result, so it
-is cached too and can be overridden with `-D`.
+`PBL_QEMU`, `PBL_QEMU_RISCV32` and `PBL_SFTOOL` for the `pbl` device
+commands, which read them back from `CMakeCache.txt`. Each is an ordinary
+`find_program` result, so it is cached too and can be overridden with
+`-D`.
 
 ## Toolchain
 
