@@ -161,6 +161,10 @@ static_assert(sizeof(struct FirmwareMetadata) ==
 #define FIRMWARE_METADATA_HW_PLATFORM (FirmwareMetadataPlatformPebbleGetafixDVT)
 #elifdef CONFIG_BOARD_GETAFIX_DVT2
 #define FIRMWARE_METADATA_HW_PLATFORM (FirmwareMetadataPlatformPebbleGetafixDVT2)
+#elifdef CONFIG_BOARD_SNOWY_BB2
+#define FIRMWARE_METADATA_HW_PLATFORM (FirmwareMetadataPlatformPebbleSnowyBigboard2)
+#elifdef CONFIG_BOARD_SNOWY_DVT
+#define FIRMWARE_METADATA_HW_PLATFORM (FirmwareMetadataPlatformPebbleSnowyDVT)
 #elif (defined(CONFIG_BOARD_QEMU_PEBBLE) || defined(CONFIG_BOARD_NATIVE)) && \
     defined(CONFIG_PLATFORM_BASALT)
 #define FIRMWARE_METADATA_HW_PLATFORM (FirmwareMetadataPlatformPebbleSnowyBigboard2)
