@@ -603,11 +603,10 @@ PBL_TEST(action_menu_layer, glyph_grid_touch_dispatch_reaches_bottom_row) {
 }
 
 static void prv_assert_theme_colors(bool dark_mode) {
-  const GColor background = dark_mode ? GColorBlack : GColorWhite;
+  const GColor background = GColorBlack;
   const GColor foreground =
-      dark_mode ? PBL_IF_COLOR_ELSE(GColorLightGray, GColorWhite) : GColorBlack;
-  const GColor highlight_background =
-      PBL_IF_COLOR_ELSE(background, dark_mode ? GColorWhite : GColorBlack);
+      PBL_IF_COLOR_ELSE(dark_mode ? GColorLightGray : GColorDarkGray, GColorWhite);
+  const GColor highlight_background = PBL_IF_COLOR_ELSE(GColorBlack, GColorWhite);
   // The menu layer keeps its row fill out of the way; the cell renderer draws the highlight.
   prv_assert_menu_layer_colors(background, foreground, background,
                                gcolor_legible_over(highlight_background));

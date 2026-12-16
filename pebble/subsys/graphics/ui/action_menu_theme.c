@@ -13,23 +13,18 @@ bool action_menu_theme__is_dark_mode(void) {
 }
 
 GColor action_menu_theme__background_color(void) {
-  return action_menu_theme__is_dark_mode() ? GColorBlack : GColorWhite;
+  // Action menus are drawn on black in both themes.
+  return GColorBlack;
 }
 
 GColor action_menu_theme__foreground_color(void) {
-  // Mute unselected text only in dark mode: dark gray on white is hard to read on
-  // reflective displays, so light mode relies on the bold selected font instead.
-  if (!action_menu_theme__is_dark_mode()) {
-    return GColorBlack;
-  }
-  return GRAPHICS_IF_COLOR_ELSE(GColorLightGray, GColorWhite);
+  return GRAPHICS_IF_COLOR_ELSE(
+      action_menu_theme__is_dark_mode() ? GColorLightGray : GColorDarkGray, GColorWhite);
 }
 
 GColor action_menu_theme__highlight_background_color(void) {
-  // The focused item is distinguished by its bold text and foreground color. Invert the
-  // theme on black and white displays so the selection stays visible.
-  return GRAPHICS_IF_COLOR_ELSE(action_menu_theme__background_color(),
-                                action_menu_theme__is_dark_mode() ? GColorWhite : GColorBlack);
+  // Invert the selection on black and white displays so it stays visible.
+  return GRAPHICS_IF_COLOR_ELSE(GColorBlack, GColorWhite);
 }
 
 GColor action_menu_theme__highlight_foreground_color(void) {
@@ -38,10 +33,8 @@ GColor action_menu_theme__highlight_foreground_color(void) {
 
 GColor action_menu_theme__short_highlight_background_color(void) {
   // Color emoji ignore the text color, so short and glyph grids need a tile behind the
-  // selection. Keep it neutral and theme-derived.
-  return GRAPHICS_IF_COLOR_ELSE(
-      action_menu_theme__is_dark_mode() ? GColorDarkGray : GColorLightGray,
-      action_menu_theme__is_dark_mode() ? GColorWhite : GColorBlack);
+  // selection.
+  return GRAPHICS_IF_COLOR_ELSE(GColorDarkGray, GColorWhite);
 }
 
 GColor action_menu_theme__short_highlight_foreground_color(void) {
