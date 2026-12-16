@@ -762,6 +762,7 @@ static void cancel_message_retry(void);
 static void schedule_message_timeout(void);
 static void schedule_message_send_retry(void);
 static void show_status(const char *message);
+static void mark_chat_menu_dirty(void);
 static void show_pending_bubble(const char *text);
 static void status_clear_timer_callback(void *data);
 static const char *default_status_text(void);
@@ -1884,6 +1885,15 @@ static void show_status(const char *message) {
   const char *shown = s_chats_loading ? "Chat" :
                       (message && message[0] ? message : default_status_text());
   copy_cstr(s_status_text, sizeof(s_status_text), shown);
+  mark_chat_menu_dirty();
+  if (!ROUND_UI && s_header_layer && s_chat_menu) {
+    Layer *menu = menu_layer_get_layer(s_chat_menu);
+    if (s_view_state == ViewStateChatList && strcmp(shown, "Chat") != 0) {
+      layer_insert_above_sibling(s_header_layer, menu);
+    } else {
+      layer_insert_below_sibling(s_header_layer, menu);
+    }
+  }
   if (s_header_layer) {
     layer_mark_dirty(s_header_layer);
     schedule_status_clear(shown);
@@ -2197,11 +2207,9 @@ static bool header_has_subtitle(void) {
          strcmp(s_status_text, default_status_text()) != 0;
 }
 
-static void header_update_proc(Layer *layer, GContext *ctx) {
-  GRect b = layer_get_bounds(layer);
+static void draw_header(GContext *ctx, GRect b, bool chat) {
   graphics_context_set_fill_color(ctx, TG_HEADER);
   graphics_fill_rect(ctx, b, 0, GCornerNone);
-  bool chat = s_view_state == ViewStateChat;
   GColor on_header = TG_ON_HEADER;
   GColor sub_color = PBL_IF_COLOR_ELSE(gcolor_equal(on_header, GColorWhite) ? GColorCeleste : GColorDarkGray,
                                        on_header);
@@ -2264,6 +2272,10 @@ static void header_update_proc(Layer *layer, GContext *ctx) {
   }
 }
 
+static void header_update_proc(Layer *layer, GContext *ctx) {
+  draw_header(ctx, layer_get_bounds(layer), s_view_state == ViewStateChat);
+}
+
 static uint16_t chat_menu_get_num_sections_callback(MenuLayer *menu_layer, void *data) {
   return 1;
 }
@@ -2280,6 +2292,11 @@ static uint16_t chat_menu_get_num_rows_callback(MenuLayer *menu_layer, uint16_t 
 #endif
 #define FAV_ROW_H (CHAT_AVATAR_R * 2 + 24)
 
+// On rectangular screens the list's title ("Chat", or a status) scrolls with the list and
+// waits just above it: pull the list down to see it, tap it for the list's menu
+#define LIST_TITLE_H (ROUND_UI ? 0 : HEADER_H)
+#define CHAT_ROW_H   PBL_PLATFORM_SWITCH(PBL_PLATFORM_TYPE_CURRENT, 44, 44, 44, 44, 48, 44, 46)
+
 static int fav_strip_h(void) {
   if (s_chat_count == 0 || s_search_query[0] || s_archive_view || s_favorite_count == 0) {
     return 0;
@@ -2295,12 +2312,25 @@ static bool fav_focused(void) {
   return s_fav_focus >= 0;
 }
 
+static int list_top_h(void) {
+  return LIST_TITLE_H + fav_strip_h();
+}
+
+// The list's top offset: the title stays hidden unless it names the view or the list is short
+static int list_rest_y(void) {
+  if (!LIST_TITLE_H || s_chat_count == 0 || s_search_query[0] || s_archive_view) {
+    return 0;
+  }
+  int frame_h = layer_get_frame(menu_layer_get_layer(s_chat_menu)).size.h;
+  return list_top_h() + s_chat_count * CHAT_ROW_H >= frame_h + LIST_TITLE_H ? -LIST_TITLE_H : 0;
+}
+
 // Scrolls the focused bubble's row into view (a long strip is taller than the screen)
 static void fav_reveal(void) {
   int frame_h = layer_get_frame(menu_layer_get_layer(s_chat_menu)).size.h;
-  int bottom = (s_fav_focus / FAV_COLS + 1) * FAV_ROW_H + 4;
+  int bottom = LIST_TITLE_H + (s_fav_focus / FAV_COLS + 1) * FAV_ROW_H + 4;
   scroll_layer_set_content_offset(menu_layer_get_scroll_layer(s_chat_menu),
-                                  GPoint(0, -PG_MAX(0, bottom - frame_h)), false);
+                                  GPoint(0, PG_MIN(list_rest_y(), frame_h - bottom)), false);
 }
 
 static void set_fav_focus(int focus) {
@@ -2314,14 +2344,15 @@ static void set_fav_focus(int focus) {
 }
 
 static int16_t chat_menu_get_header_height_callback(MenuLayer *menu_layer, uint16_t section_index, void *data) {
-  return fav_strip_h();
+  return list_top_h();
 }
 
 static GPoint fav_center(int i, int width) {
   int pitch = PG_MIN(width / FAV_COLS, CHAT_AVATAR_R * 2 + 26);
   int in_row = PG_MIN(FAV_COLS, s_favorite_count - (i / FAV_COLS) * FAV_COLS);
   int left = width / 2 - (in_row * pitch) / 2 + pitch / 2;
-  return GPoint(left + (i % FAV_COLS) * pitch, (i / FAV_COLS) * FAV_ROW_H + CHAT_AVATAR_R + 4);
+  return GPoint(left + (i % FAV_COLS) * pitch,
+                LIST_TITLE_H + (i / FAV_COLS) * FAV_ROW_H + CHAT_AVATAR_R + 4);
 }
 
 static void chat_menu_draw_header_callback(GContext *ctx, const Layer *cell_layer, uint16_t section_index,
@@ -2329,6 +2360,12 @@ static void chat_menu_draw_header_callback(GContext *ctx, const Layer *cell_laye
   GRect bounds = layer_get_bounds(cell_layer);
   graphics_context_set_fill_color(ctx, TG_LIST_BG);
   graphics_fill_rect(ctx, bounds, 0, GCornerNone);
+  if (LIST_TITLE_H) {
+    draw_header(ctx, GRect(0, 0, bounds.size.w, LIST_TITLE_H), false);
+  }
+  if (fav_strip_h() == 0) {
+    return;
+  }
   int pitch = PG_MIN(bounds.size.w / FAV_COLS, CHAT_AVATAR_R * 2 + 26);
   for (int i = 0; i < s_favorite_count; i++) {
     GPoint c = fav_center(i, bounds.size.w);
@@ -2628,12 +2665,11 @@ static void chat_menu_draw_row_callback(GContext *ctx, const Layer *cell_layer, 
   }
 }
 
-#define CHAT_ROW_H PBL_PLATFORM_SWITCH(PBL_PLATFORM_TYPE_CURRENT, 44, 44, 44, 44, 48, 44, 46)
 
 static int16_t chat_menu_get_cell_height_callback(struct MenuLayer *menu_layer, MenuIndex *cell_index, void *data) {
   if (s_chat_count == 0) {
     Layer *layer = menu_layer_get_layer(menu_layer);
-    return layer_get_bounds(layer).size.h;
+    return layer_get_bounds(layer).size.h - LIST_TITLE_H;
   }
   return CHAT_ROW_H;
 }
@@ -6471,12 +6507,19 @@ static void select_chat_row(int row, bool animated) {
   }
   s_selected_chat = PG_MAX(0, PG_MIN(row, s_chat_count - 1));
   copy_cstr(s_chat_list_selected_id, sizeof(s_chat_list_selected_id), s_chats[s_selected_chat].id);
-  menu_layer_set_selected_index(s_chat_menu, MenuIndex(0, s_selected_chat), MenuRowAlignCenter, animated);
-  // The top of the list, with the favourites' bubbles above the first chat, when both fit
-  if (s_selected_chat == 0 &&
-      fav_strip_h() + CHAT_ROW_H <= layer_get_frame(menu_layer_get_layer(s_chat_menu)).size.h) {
-    scroll_layer_set_content_offset(menu_layer_get_scroll_layer(s_chat_menu), GPointZero, animated);
+  menu_layer_set_selected_index(s_chat_menu, MenuIndex(0, s_selected_chat), MenuRowAlignNone,
+                                animated);
+  // Centre the row, never pulling a hidden title into view; the top of the list, with the
+  // favourites' bubbles above the first chat, when both fit
+  int frame_h = layer_get_frame(menu_layer_get_layer(s_chat_menu)).size.h;
+  int rest = list_rest_y();
+  int min_y = PG_MIN(rest, frame_h - list_top_h() - s_chat_count * CHAT_ROW_H);
+  int y = frame_h / 2 - list_top_h() - s_selected_chat * CHAT_ROW_H - CHAT_ROW_H / 2;
+  if (s_selected_chat == 0 && fav_strip_h() + CHAT_ROW_H <= frame_h) {
+    y = rest;
   }
+  scroll_layer_set_content_offset(menu_layer_get_scroll_layer(s_chat_menu),
+                                  GPoint(0, PG_MAX(min_y, PG_MIN(rest, y))), animated);
 }
 
 static void reveal_available_chat_rows(void) {
@@ -9361,6 +9404,16 @@ static bool chat_step(int direction, bool repeating) {
   return true;
 }
 
+// Scrolls a hidden list title into view; false when it already shows
+static bool reveal_list_title(void) {
+  ScrollLayer *scroll = menu_layer_get_scroll_layer(s_chat_menu);
+  if (!LIST_TITLE_H || scroll_layer_get_content_offset(scroll).y >= 0) {
+    return false;
+  }
+  scroll_layer_set_content_offset(scroll, GPointZero, true);
+  return true;
+}
+
 static void main_up_click_handler(ClickRecognizerRef recognizer, void *context) {
   bool repeating = click_is_repeating(recognizer);
   if (s_view_state == ViewStateChatList && s_chat_menu) {
@@ -9375,7 +9428,7 @@ static void main_up_click_handler(ClickRecognizerRef recognizer, void *context) 
     if (fav_focused()) {
       if (s_fav_focus > 0) {
         set_fav_focus(s_fav_focus - 1);
-      } else if (!repeating) {
+      } else if (!repeating && !reveal_list_title()) {
         show_list_menu();
       }
       return;
@@ -9385,20 +9438,19 @@ static void main_up_click_handler(ClickRecognizerRef recognizer, void *context) 
       set_fav_focus(s_favorite_count - 1);
       return;
     }
-    // Up on the first chat, twice: the list's menu, with Search
-    if (menu_layer_get_selected_index(s_chat_menu).row == 0 && !repeating) {
-      if (++s_top_presses >= 2) {
+    // Up on the first chat shows the list's title; twice: the list's menu, with Search
+    if (menu_layer_get_selected_index(s_chat_menu).row == 0) {
+      if (repeating || reveal_list_title()) {
+        return;
+      }
+      if (++s_top_presses >= 2 || LIST_TITLE_H) {
         s_top_presses = 0;
         show_list_menu();
       }
       return;
     }
     s_top_presses = 0;
-    menu_layer_set_selected_next(s_chat_menu, true, MenuRowAlignCenter, !repeating);
-    s_selected_chat = menu_layer_get_selected_index(s_chat_menu).row;
-    if (s_selected_chat >= 0 && s_selected_chat < s_chat_count) {
-      copy_cstr(s_chat_list_selected_id, sizeof(s_chat_list_selected_id), s_chats[s_selected_chat].id);
-    }
+    select_chat_row(menu_layer_get_selected_index(s_chat_menu).row - 1, !repeating);
     return;
   }
   if (s_view_state != ViewStateChat || !s_messages_root || s_message_count == 0) {
@@ -9440,11 +9492,7 @@ static void main_down_click_handler(ClickRecognizerRef recognizer, void *context
       set_fav_focus(s_fav_focus + 1 < s_favorite_count ? s_fav_focus + 1 : -1);
       return;
     }
-    menu_layer_set_selected_next(s_chat_menu, false, MenuRowAlignCenter, !repeating);
-    s_selected_chat = menu_layer_get_selected_index(s_chat_menu).row;
-    if (s_selected_chat >= 0 && s_selected_chat < s_chat_count) {
-      copy_cstr(s_chat_list_selected_id, sizeof(s_chat_list_selected_id), s_chats[s_selected_chat].id);
-    }
+    select_chat_row(menu_layer_get_selected_index(s_chat_menu).row + 1, !repeating);
     return;
   }
   if (s_view_state != ViewStateChat || !s_messages_root || s_message_count == 0) {
@@ -9831,12 +9879,15 @@ static GPoint touch_point_in_layer(const TouchEvent *event, Layer *layer) {
 // ---- Chat list ------------------------------------------------------------
 
 static int touch_chat_row_at(GPoint point) {
-  if (!s_chat_menu || s_chat_count == 0) {
-    return s_chat_menu ? 0 : -1;
+  if (!s_chat_menu) {
+    return -1;
   }
   ScrollLayer *scroll = menu_layer_get_scroll_layer(s_chat_menu);
   GPoint offset = scroll_layer_get_content_offset(scroll);
-  int content_y = point.y - offset.y - fav_strip_h();
+  if (s_chat_count == 0) {
+    return point.y - offset.y < LIST_TITLE_H ? -1 : 0;
+  }
+  int content_y = point.y - offset.y - list_top_h();
   if (content_y < 0) {
     return -1;
   }
@@ -9860,8 +9911,12 @@ static void touch_chat_list_tap(GPoint point) {
   }
   int row = touch_chat_row_at(point);
   if (row < 0) {
-    // A favourite's bubble or name
     GPoint offset = scroll_layer_get_content_offset(menu_layer_get_scroll_layer(s_chat_menu));
+    if (LIST_TITLE_H && point.y - offset.y < LIST_TITLE_H) {
+      show_list_menu();
+      return;
+    }
+    // A favourite's bubble or name
     int width = layer_get_bounds(menu_layer_get_layer(s_chat_menu)).size.w;
     for (int i = 0; s_chat_menu && i < s_favorite_count && fav_strip_h() > 0; i++) {
       GPoint c = fav_center(i, width);
@@ -9901,7 +9956,7 @@ static void touch_chat_list_follow(void) {
   ScrollLayer *scroll = menu_layer_get_scroll_layer(s_chat_menu);
   GRect frame = layer_get_frame(menu_layer_get_layer(s_chat_menu));
   GPoint offset = scroll_layer_get_content_offset(scroll);
-  int top = -offset.y - fav_strip_h();
+  int top = -offset.y - list_top_h();
   int first_full = PG_MAX(0, top + CHAT_ROW_H - 1) / CHAT_ROW_H;
   int last_full = (top + frame.size.h) / CHAT_ROW_H - 1;
   first_full = PG_MAX(0, PG_MIN(s_chat_count - 1, first_full));
@@ -9963,7 +10018,7 @@ static void touch_chat_list_drag(int dy_total) {
   }
   ScrollLayer *scroll = menu_layer_get_scroll_layer(s_chat_menu);
   GRect frame = layer_get_frame(menu_layer_get_layer(s_chat_menu));
-  int min_y = PG_MIN(0, frame.size.h - s_chat_count * CHAT_ROW_H);
+  int min_y = PG_MIN(0, frame.size.h - list_top_h() - s_chat_count * CHAT_ROW_H);
   int y = s_list_drag_base + dy_total;
   scroll_layer_set_content_offset(scroll, GPoint(0, PG_MAX(min_y, PG_MIN(0, y))), false);
   touch_chat_list_follow();
@@ -10434,7 +10489,8 @@ static void touch_handler(const TouchEvent *event, void *context) {
         main_back_click_handler(NULL, NULL);  // Header back arrow.
         return;
       }
-      if (s_view_state == ViewStateChatList && gesture.start.y < HEADER_H) {
+      if (s_view_state == ViewStateChatList && gesture.start.y < HEADER_H &&
+          (ROUND_UI || strcmp(s_status_text, "Chat") != 0)) {
         show_list_menu();  // Tap the "Chat" title.
         return;
       }
@@ -10484,7 +10540,7 @@ static void main_window_load(Window *window) {
   layer_add_child(window_layer, s_header_layer);
   copy_cstr(s_status_text, sizeof(s_status_text), "Chat");
 
-  int content_y = chat_content_y();
+  int content_y = ROUND_UI ? chat_content_y() : 0;
   s_chat_menu = menu_layer_create(GRect(0, content_y, bounds.size.w, bounds.size.h - content_y));
   if (ROUND_UI) {
     menu_layer_set_center_focused(s_chat_menu, false);
