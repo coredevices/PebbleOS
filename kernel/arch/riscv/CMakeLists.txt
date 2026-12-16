@@ -1,11 +1,9 @@
 # SPDX-FileCopyrightText: 2026 Core Devices LLC
 # SPDX-License-Identifier: Apache-2.0
 
-pbl_library_sources(
-  arch.c
-  trap.S
-)
-pbl_library_sources_ifdef(CONFIG_RISCV_CLIC clic.c)
+pbl_library_sources(arch.c)
+pbl_library_sources_ifdef(CONFIG_RISCV_CLIC clic.c trap.S)
+pbl_library_sources_ifdef(CONFIG_RISCV_PLIC plic.c trap_plic.S)
 pbl_library_sources_ifndef(CONFIG_RISCV_ISA_EXT_A atomic.c)
 
 pbl_include_directories(include)
