@@ -792,7 +792,7 @@ static void prv_draw_zones(GContext *ctx, WorkoutActiveWindow *window, GSize siz
 
 #define GAUGE_SPAN_DEG 240
 
-#define PAGE_INDICATOR_X(size) ((size).h >= 200 ? 7 : 4)
+#define PAGE_INDICATOR_X(size) PBL_IF_ROUND_ELSE(10, (size).h >= 200 ? 7 : 4)
 
 static int32_t prv_gauge_angle(int thousandths) {
   return PBL_DEG_TO_TRIGANGLE(-GAUGE_SPAN_DEG / 2) +
@@ -984,8 +984,7 @@ static void prv_draw_confetti(GContext *ctx, WorkoutActiveWindow *window, GSize 
 #endif
 }
 
-static void prv_draw_page_indicator(GContext *ctx, WorkoutActiveWindow *window, GSize size,
-                                    bool on_band) {
+static void prv_draw_page_indicator(GContext *ctx, WorkoutActiveWindow *window, GSize size) {
   // The heart rate chart behind the gauge is a page of its own.
   const int count = window->num_scrollable_metrics + (window->hr_history ? 1 : 0);
   const int current_page = window->current_scrollable_metric + (window->hr_plot_visible ? 1 : 0);
@@ -995,11 +994,9 @@ static void prv_draw_page_indicator(GContext *ctx, WorkoutActiveWindow *window, 
   for (int i = 0; i < count; i++) {
     const bool current = i == current_page;
     // Dots clear of the bezel, the current page larger.
-    const int offset = i * 12 - (count - 1) * 6;
-    const GPoint center = PBL_IF_ROUND_ELSE(GPoint(size.w / 2 + offset, size.h - 12),
-                                            GPoint(PAGE_INDICATOR_X(size), size.h / 2 + offset));
-    const GColor ink = PBL_IF_ROUND_ELSE(on_band, false) ? GColorBlack : INK_COLOR;
-    graphics_context_set_fill_color(ctx, current ? ink : GColorLightGray);
+    const GPoint center =
+        workout_page_dot_center(size, PAGE_INDICATOR_X(size), size.h / 2, 12, i, count);
+    graphics_context_set_fill_color(ctx, current ? INK_COLOR : GColorLightGray);
     graphics_fill_circle(ctx, center, current ? 3 : 2);
   }
 }
@@ -1042,7 +1039,7 @@ static void prv_dashboard_update_proc(Layer *layer, GContext *ctx) {
 #endif
   ctx->draw_state.drawing_box.origin.x -= content_x;
   if (!paused) {
-    prv_draw_page_indicator(ctx, window, size, page == DashboardPage_Main && window->has_hrm);
+    prv_draw_page_indicator(ctx, window, size);
     if (!window->finished) {
       workout_draw_select_indicator(ctx, layer);
     }
