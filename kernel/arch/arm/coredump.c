@@ -35,6 +35,9 @@ extern uint8_t __RAM_start__;
 extern uint8_t __RAM_size__;
 
 PBL_COREDUMP_REGION_DEFINE(ram, &__RAM_start__, (size_t)&__RAM_size__);
+#if CONFIG_LOCAL_RAM_SIZE
+PBL_COREDUMP_REGION_DEFINE(local_ram, (const void *)CONFIG_LOCAL_RAM_BASE, CONFIG_LOCAL_RAM_SIZE);
+#endif
 PBL_COREDUMP_REGION_DEFINE(nvic_iser, (const void *)ARCH_NVIC_ISER(0), ARCH_NVIC_WORDS * 4U);
 PBL_COREDUMP_REGION_DEFINE(nvic_ispr, (const void *)ARCH_NVIC_ISPR(0), ARCH_NVIC_WORDS * 4U);
 PBL_COREDUMP_REGION_DEFINE(nvic_iabr, (const void *)ARM_NVIC_IABR(0), ARCH_NVIC_WORDS * 4U);

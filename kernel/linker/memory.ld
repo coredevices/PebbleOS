@@ -9,6 +9,9 @@
  * The kernel's RAM runs from CONFIG_SRAM_BASE to __kernel_ram_end__, the end
  * of SRAM unless the application reserves RAM after the kernel's from a
  * memory linker snippet.
+ *
+ * RAM only the CPU reaches, if any, holds the stacks, and the kernel heap
+ * with CONFIG_KERNEL_HEAP_LOCAL_RAM.
  */
 
 MEMORY
@@ -21,6 +24,11 @@ MEMORY
 
     RAM (xrw) : ORIGIN = CONFIG_SRAM_BASE,
                 LENGTH = CONFIG_SRAM_SIZE
+
+#if CONFIG_LOCAL_RAM_SIZE
+    LOCAL_RAM (rw) : ORIGIN = CONFIG_LOCAL_RAM_BASE,
+                     LENGTH = CONFIG_LOCAL_RAM_SIZE
+#endif
 }
 
 #ifndef CONFIG_XIP
@@ -38,5 +46,16 @@ PROVIDE(__kernel_ram_end__ = ORIGIN(RAM) + LENGTH(RAM));
 __RAM_start__ = ORIGIN(RAM);
 __RAM_size__ = __kernel_ram_end__ - __RAM_start__;
 
+#if CONFIG_LOCAL_RAM_SIZE
+REGION_ALIAS("REGION_STACKS", LOCAL_RAM);
+REGION_ALIAS("REGION_ISR_STACK", LOCAL_RAM);
+#else
+REGION_ALIAS("REGION_STACKS", RAM);
 REGION_ALIAS("REGION_ISR_STACK", RAM);
+#endif
+
+#ifdef CONFIG_KERNEL_HEAP_LOCAL_RAM
+REGION_ALIAS("REGION_KERNEL_HEAP", LOCAL_RAM);
+#else
 REGION_ALIAS("REGION_KERNEL_HEAP", RAM);
+#endif

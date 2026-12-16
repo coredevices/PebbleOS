@@ -112,6 +112,14 @@ config KERNEL_SYS_WORKQ_HIGH_PRIO
 
 endif # KERNEL_SYS_WORKQ_HIGH
 
+config KERNEL_HEAP_LOCAL_RAM
+    bool "Kernel heap in local RAM"
+    depends on LOCAL_RAM_SIZE != 0x0
+    help
+      Place the kernel heap in the RAM only the CPU reaches, after the
+      stacks, instead of in the RAM left after the kernel's data. No DMA
+      reaches memory allocated from it.
+
 config KERNEL_ISR_STACK_SIZE
     int "ISR stack size in bytes"
     default 1024
