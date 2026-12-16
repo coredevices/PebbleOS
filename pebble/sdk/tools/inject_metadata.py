@@ -105,6 +105,8 @@ def inject_metadata(
     allow_js=False,
     has_worker=False,
     max_binary_size=None,
+    relocations=ABS_RELOC_TYPES,
+    relative=None,
 ):
     if max_binary_size is None:
         max_binary_size = MAX_APP_BINARY_SIZE
@@ -193,22 +195,43 @@ def inject_metadata(
         entries = []
 
         # Non-PIC libraries also embed absolute pointers in .text literal pools.
-        readelf_relocs_process = Popen([tool("readelf"), "-r", elf_file], stdout=PIPE)
+        # Wide, or the names of the relocations are cut short.
+        readelf_relocs_process = Popen([tool("readelf"), "-rW", elf_file], stdout=PIPE)
         readelf_relocs_output = readelf_relocs_process.communicate()[0].decode("utf8")
         lines = readelf_relocs_output.splitlines()
 
         reading_section = False
         for line in lines:
             if line.startswith("Relocation section '"):
+                # .rela on the ABIs whose relocations carry their addend.
                 reading_section = line.startswith(
-                    ("Relocation section '.rel.text", "Relocation section '.rel.data")
+                    (
+                        "Relocation section '.rel.text",
+                        "Relocation section '.rel.data",
+                        "Relocation section '.rela.text",
+                        "Relocation section '.rela.data",
+                    )
                 )
                 continue
             columns = line.split()
+            if not reading_section or len(columns) < 3:
+                continue
             # PC-relative relocations are already resolved by the linker. R_ARM_TARGET1 (used by
             # .init_array and .fini_array) is linked as absolute on arm-none-eabi.
-            if reading_section and len(columns) >= 3 and columns[2] in ABS_RELOC_TYPES:
+            if columns[2] in relocations:
                 entries.append(int(columns[0], 16))
+            elif (
+                relative is not None
+                and columns[2].startswith("R_")
+                and columns[2] not in relative
+            ):
+                # Neither a word to move nor known to need nothing: an
+                # address in an instruction, or a relocation nobody looked at.
+                symbol = columns[4] if len(columns) > 4 else "?"
+                raise RuntimeError(
+                    f"The app has code that only runs where it was linked ({columns[2]} "
+                    f"to {symbol}): a library that was not compiled position independent"
+                )
 
         # get any Global Offset Table (.got) entries
         readelf_relocs_process = Popen(

@@ -53,6 +53,10 @@ set(PEBBLE_PLATFORMS "" CACHE STRING
   "Build for these of the project's targetPlatforms only (all when empty)")
 set(PEBBLE_TIMESTAMP "" CACHE STRING
   "Timestamp stamped into the binaries (the configure time when empty)")
+set(PEBBLE_ABIS "$ENV{PEBBLE_ABIS}" CACHE STRING
+  "Also build a flexible project for these ABIs no firmware runs yet")
+set(PEBBLE_ABI "" CACHE STRING
+  "The ABI this build compiles for (set by the build that builds for the others)")
 option(PEBBLE_WARNINGS_AS_ERRORS "Fail the build on compiler warnings" OFF)
 
 include(${CMAKE_CURRENT_LIST_DIR}/pebble.cmake)
