@@ -1,0 +1,3 @@
+# The RV32 hart
+
+CONFIG_SOC_QEMU_PEBBLE_RV32=y
