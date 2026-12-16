@@ -23,6 +23,7 @@
 #define BACKGROUND_COLOR GColorBlack
 #define COLLAPSE_MS      200
 #define UNFOLD_MS        300
+#define PICKER_DOT_INSET PBL_IF_ROUND_ELSE(14, 8)
 
 typedef struct WorkoutSummaryWindow {
   Window window;
@@ -65,7 +66,9 @@ static void prv_render_activity_type(GContext *ctx, Layer *layer, const char *na
   };
   for (int i = 0; i < 3; i++) {
     const GColor color = workout_activity_color(types[i]);
-    const GPoint center = GPoint(w / 2 - 16 + i * 16, footer_y + 46);
+    // Centered on the screen, level with the select indicator
+    const GPoint center = workout_page_dot_center(layer->bounds.size, PICKER_DOT_INSET,
+                                                  layer->bounds.size.h / 2, 16, i, 3);
     graphics_context_set_fill_color(ctx, activity_type == types[i] ? color : GColorBlack);
     graphics_fill_circle(ctx, center, 4);
     graphics_context_set_stroke_color(ctx, color);

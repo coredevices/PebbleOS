@@ -6,6 +6,7 @@
 #include <pebble/applib/graphics/graphics.h>
 #include <pebble/applib/graphics/gtypes.h>
 #include <pebble/graphics/animation/animation.h>
+#include <pebble/graphics/ui/action_bar_layer_private.h>
 #include <pebble/graphics/ui/layer.h>
 #include <pebble/services/activity/activity.h>
 #include <pebble/ui/kino/reel.h>
@@ -23,6 +24,13 @@ static inline GColor workout_action_bar_color(ActivitySessionType type) {
                            : type == ActivitySessionType_Walk ? GColorCobaltBlue
                                                               : GColorIslamicGreen,
                            GColorBlack);
+}
+
+// Page dots run down the edge away from the buttons, as up and down step through the pages.
+static inline GPoint workout_page_dot_center(GSize size, int inset, int center_y, int spacing,
+                                             int index, int count) {
+  const int x = action_bar_layer_is_on_right() ? inset : size.w - 1 - inset;
+  return GPoint(x, center_y + index * spacing - (count - 1) * spacing / 2);
 }
 
 // Size of the dot the activity icons shrink into and unfold from.
