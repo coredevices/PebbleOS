@@ -132,9 +132,10 @@ static int prv_open(struct pbl_settings_file *file, const char *name, int max_us
   }
 
   // For growable files, adopt the actual file size before bootup_check so that
-  // any compaction during recovery uses the correct (grown) allocation size.
+  // any compaction during recovery uses the correct allocation size: larger once grown, smaller
+  // if created with a smaller initial size, whose end writes must not run past.
   int actual_size = pbl_fs_size(&file->iter.file);
-  if (alloc_used_space < max_used_space && actual_size > max_space_total) {
+  if (alloc_used_space < max_used_space && actual_size != max_space_total) {
     file->alloc_used_space = actual_size * 10 / 12;
     file->max_space_total = actual_size;
   }
