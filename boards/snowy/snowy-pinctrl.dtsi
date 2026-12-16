@@ -175,7 +175,7 @@
 	};
 
 	/* RTS held high, so the controller signals on CTS */
-	usart1_sleep: usart1-1 {
+	usart1_idle: usart1-1 {
 		pins1 {
 			pinmux = <STM32_PINMUX('A', 9, AF7)>; /* USART1_TX */
 			bias-disable;

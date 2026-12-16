@@ -563,12 +563,12 @@ static void prv_rx_disable(const struct pbl_uart *uart) {
   pbl_idle_state_release(SOC_STM32_IDLE_STOP);
 }
 
-// RTS goes high with the sleep pins, so the peer holds what it sends and signals on CTS instead
+// RTS goes high with the idle pins, so the peer holds what it sends and signals on CTS instead
 static int prv_rx_suspend(const struct pbl_uart *uart) {
   const struct pbl_uart_stm32 *usart = prv_stm32(uart);
   int ret;
 
-  if (!prv_has_wake(usart) || !pbl_pinctrl_has_state(&usart->pinctrl, PBL_PINCTRL_STATE_SLEEP)) {
+  if (!prv_has_wake(usart) || !pbl_pinctrl_has_state(&usart->pinctrl, PBL_PINCTRL_STATE_IDLE)) {
     return -ENOTSUP;
   }
 
@@ -583,7 +583,7 @@ static int prv_rx_suspend(const struct pbl_uart *uart) {
     return ret;
   }
 
-  ret = pbl_pinctrl_select_state(&usart->pinctrl, PBL_PINCTRL_STATE_SLEEP);
+  ret = pbl_pinctrl_select_state(&usart->pinctrl, PBL_PINCTRL_STATE_IDLE);
   if (ret != 0) {
     (void)pbl_intc_disable(usart->wake);
     return ret;
