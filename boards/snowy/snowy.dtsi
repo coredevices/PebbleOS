@@ -139,8 +139,8 @@
 	interrupts-extended = <&nvic 37>, <&gpioa 11 IRQ_TYPE_EDGE_BOTH>;
 	interrupt-names = "event", "wakeup";
 	pinctrl-0 = <&usart1_default>;
-	pinctrl-1 = <&usart1_sleep>;
-	pinctrl-names = "default", "sleep";
+	pinctrl-1 = <&usart1_idle>;
+	pinctrl-names = "default", "idle";
 	uart-has-rtscts;
 	status = "okay";
 

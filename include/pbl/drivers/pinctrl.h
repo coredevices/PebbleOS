@@ -73,6 +73,8 @@ struct pbl_pinctrl_state {
 enum pbl_pinctrl_state_id {
   /** Pins in use. */
   PBL_PINCTRL_STATE_DEFAULT,
+  /** Pins of a peripheral that is idle, still powered. */
+  PBL_PINCTRL_STATE_IDLE,
   /** Pins of a powered-down peripheral. */
   PBL_PINCTRL_STATE_SLEEP,
   /** @cond INTERNAL_HIDDEN */

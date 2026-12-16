@@ -89,7 +89,7 @@ extern const struct pbl_uart_ops pbl_uart_stm32_ops;
 #define PBL_UART_STM32_SECOND_(_first, _second, ...) _second
 
 // The kernel clock comes last, as a brace initializer has commas
-#define PBL_UART_STM32_DEFINE_(sym, _regs, _name, _base, _irq, _baudrate, _pinctrl, _sleep, _wake, \
+#define PBL_UART_STM32_DEFINE_(sym, _regs, _name, _base, _irq, _baudrate, _pinctrl, _idle, _wake,  \
                                _rx_dma, _rx_buf, _tx_dma, ...)                                     \
   PBL_UART_STATE_DEFINE(sym);                                                                      \
   static struct pbl_uart_stm32_state sym##_stm32_state;                                            \
@@ -100,7 +100,10 @@ extern const struct pbl_uart_ops pbl_uart_stm32_ops;
     .regs = (_regs),                                                                               \
     .irq = (_irq),                                                                                 \
     .clk = __VA_ARGS__,                                                                            \
-    .pinctrl = PBL_PINCTRL(_pinctrl, _sleep, 0),                                                   \
+    .pinctrl =                                                                                     \
+        {                                                                                          \
+          .states = {[PBL_PINCTRL_STATE_DEFAULT] = (_pinctrl), [PBL_PINCTRL_STATE_IDLE] = (_idle)} \
+        },                                                                                         \
     .wake = (_wake),                                                                               \
     .rx_dma = (_rx_dma),                                                                           \
     .rx_buf = (_rx_buf),                                                                           \
@@ -139,21 +142,21 @@ extern const struct pbl_uart_ops pbl_uart_stm32_ops;
  * @param _clk Kernel clock, from PBL_CLK().
  * @param _baudrate Initial baud rate, in bits per second.
  * @param _pinctrl Default pin control state.
- * @param _sleep Sleep pin control state, which deasserts RTS, or NULL.
+ * @param _idle Idle pin control state, which deasserts RTS while reception is suspended, or NULL.
  * @param _wake Interrupt of the CTS pin, which the peer of a suspended port wakes it with, from
  * PBL_IRQ_SPEC(), or PBL_IRQ_SPEC_NONE.
  * @param ... Receive DMA channel, if any, which also gives the port its receive buffer, then
  * transmit DMA channel, if any. Without them the port receives and sends through its interrupt.
  */
-#define PBL_UART_STM32F4_DEFINE(sym, _name, _base, _irq, _clk, _baudrate, _pinctrl, _sleep, _wake, \
-                                ...)                                                               \
-  __VA_OPT__(                                                                                      \
-      static uint8_t sym##_rx_buf[PBL_UART_STM32_RX_BUF_SIZE] PBL_ALIGNED(PBL_DCACHE_LINE_SIZE);)  \
-  static const struct pbl_irq_spec sym##_wake_irq = _wake;                                         \
-  PBL_UART_STM32_DEFINE_(                                                                          \
-      sym, &pbl_uart_stm32_regs_f4, _name, _base, _irq, _baudrate, _pinctrl, _sleep,               \
-      &sym##_wake_irq, PBL_UART_STM32_FIRST_(__VA_ARGS__ __VA_OPT__(, ) nullptr),                  \
-      PBL_UART_STM32_FIRST_(__VA_OPT__(sym##_rx_buf, ) nullptr),                                   \
+#define PBL_UART_STM32F4_DEFINE(sym, _name, _base, _irq, _clk, _baudrate, _pinctrl, _idle, _wake, \
+                                ...)                                                              \
+  __VA_OPT__(                                                                                     \
+      static uint8_t sym##_rx_buf[PBL_UART_STM32_RX_BUF_SIZE] PBL_ALIGNED(PBL_DCACHE_LINE_SIZE);) \
+  static const struct pbl_irq_spec sym##_wake_irq = _wake;                                        \
+  PBL_UART_STM32_DEFINE_(                                                                         \
+      sym, &pbl_uart_stm32_regs_f4, _name, _base, _irq, _baudrate, _pinctrl, _idle,               \
+      &sym##_wake_irq, PBL_UART_STM32_FIRST_(__VA_ARGS__ __VA_OPT__(, ) nullptr),                 \
+      PBL_UART_STM32_FIRST_(__VA_OPT__(sym##_rx_buf, ) nullptr),                                  \
       PBL_UART_STM32_SECOND_(__VA_ARGS__ __VA_OPT__(, ) nullptr, nullptr), _clk)
 
 /**

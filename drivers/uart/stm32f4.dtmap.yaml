@@ -13,7 +13,7 @@ args:
   - prop: current-speed
     default: 115200
   - pinctrl: default
-  - pinctrl: sleep
+  - pinctrl: idle
     optional: true
   - irq: wakeup
     default: PBL_IRQ_SPEC_NONE
