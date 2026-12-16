@@ -15,12 +15,12 @@ choice BOOT_BOOTLOADER
     prompt "Bootloader"
     default BOOT_NONE
 
-config BOOT_ASTERIX
-    bool "Asterix bootloader"
+config BOOT_LEGACY
+    bool "Legacy bootloader"
     help
-      The bootloader of asterix: it copies the firmware, or the recovery
-      firmware, into place, and keeps the boot bits and its version in the
-      retained memory.
+      The bootloader of the original firmware: it copies the firmware, or
+      the recovery firmware, into place, shows the boot splash, and keeps
+      the boot bits and its version in the retained memory.
 
 config BOOT_PBLBOOT
     bool "PBLBOOT"
@@ -48,7 +48,7 @@ config BOOT_BOOTBITS_OFFSET
 
 config BOOT_VERSION_OFFSET
     int "Bootloader version offset"
-    depends on BOOT_ASTERIX
+    depends on BOOT_LEGACY
     default 8
     help
       Offset in bytes of the word in the retained memory the bootloader

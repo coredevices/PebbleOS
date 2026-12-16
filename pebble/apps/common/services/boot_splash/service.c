@@ -6,7 +6,7 @@
 
 #include <pebble/services/boot_splash.h>
 
-#ifndef CONFIG_BOOT_ASTERIX
+#ifndef CONFIG_BOOT_LEGACY
 
 #include "splash.xbm"
 
@@ -232,7 +232,7 @@ void boot_splash_stop(void) {
   }
 }
 
-#else // The asterix bootloader shows the splash
+#else // The legacy bootloader shows the splash
 
 void boot_splash_start(void) {
   // No-op on platforms where the bootloader handles the splash
