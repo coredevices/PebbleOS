@@ -14,6 +14,7 @@
 /* AHB1, AHB2, AHB3, a gap, APB1 and APB2, one word each */
 #define STM32F4_RCC_ENR_OFFSET(n)     (0x30 + 4 * (n))
 #define STM32F4_RCC_BDCR_OFFSET       0x70
+#define STM32F4_RCC_CSR_OFFSET        0x74
 #define STM32F4_RCC_PLLI2SCFGR_OFFSET 0x84
 #define STM32F4_RCC_DCKCFGR_OFFSET    0x8c
 
@@ -65,6 +66,16 @@
 #define RCC_BDCR_RTCSEL_NONE 0U
 #define RCC_BDCR_RTCSEL_LSE  1U
 #define RCC_BDCR_RTCEN       PBL_BIT(15)
+
+/* CSR, reset flags */
+#define RCC_CSR_RMVF     PBL_BIT(24)
+#define RCC_CSR_BORRSTF  PBL_BIT(25)
+#define RCC_CSR_PINRSTF  PBL_BIT(26)
+#define RCC_CSR_PORRSTF  PBL_BIT(27)
+#define RCC_CSR_SFTRSTF  PBL_BIT(28)
+#define RCC_CSR_IWDGRSTF PBL_BIT(29)
+#define RCC_CSR_WWDGRSTF PBL_BIT(30)
+#define RCC_CSR_LPWRRSTF PBL_BIT(31)
 
 #define RCC_DCKCFGR_TIMPRE PBL_BIT(24)
 

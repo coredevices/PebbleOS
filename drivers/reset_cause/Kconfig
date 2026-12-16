@@ -10,6 +10,7 @@ if RESET_CAUSE
 
 rsource "Kconfig.nrf52_power"
 rsource "Kconfig.sf32lb_pmuc"
+rsource "Kconfig.stm32f4_rcc"
 rsource "Kconfig.stm32h7_rcc"
 rsource "Kconfig.qemu"
 

@@ -23,5 +23,6 @@ structure, its operations and the class state and initializer macros.
 | --- | --- | --- |
 | Nordic nRF52 POWER | `nordic,nrf52832-clock` | `CONFIG_RESET_CAUSE_NRF52_POWER` |
 | SiFli SF32LB PMUC | `sifli,sf32lb52-pmuc`, `sifli,sf32lb57-pmuc` | `CONFIG_RESET_CAUSE_SF32LB_PMUC` |
+| ST STM32F4 RCC | `st,stm32f42xx-rcc` | `CONFIG_RESET_CAUSE_STM32F4_RCC` |
 | ST STM32H7 RCC | `st,stm32h743-rcc` | `CONFIG_RESET_CAUSE_STM32H7_RCC` |
 | QEMU | `qemu,pebble-sysctrl` | `CONFIG_RESET_CAUSE_QEMU` |
