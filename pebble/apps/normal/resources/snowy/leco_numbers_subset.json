@@ -1,0 +1,37 @@
+{
+  "comment": [
+    "Glyphs kept on Basalt of the LECO fonts its system UI draws only numbers with,",
+    "or not at all, as its 512K resource bank cannot hold their full ASCII coverage:",
+    "the digits, the separators and signs of times, dates, temperatures and",
+    "percentages, and the letters of AM/PM, H, K and B."
+  ],
+  "codepoints": [
+    32,
+    37,
+    43,
+    44,
+    45,
+    46,
+    47,
+    48,
+    49,
+    50,
+    51,
+    52,
+    53,
+    54,
+    55,
+    56,
+    57,
+    58,
+    63,
+    65,
+    66,
+    72,
+    73,
+    75,
+    77,
+    80,
+    176
+  ]
+}
