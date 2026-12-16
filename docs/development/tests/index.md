@@ -21,6 +21,11 @@ CI runs the unit tests on every change to the sources, and the integration
 tests on the three emulator boards, for both the normal and the recovery
 firmware. A lab watch runs them on real hardware as well.
 
+The app SDK has tests of its own in `pebble/tests/sdk/`: they build
+fixture projects with an SDK as a developer would, check the bundle and
+the binaries, and run the binaries of the `rv32imc` ABI, which no firmware
+runs yet, in a small emulator ({doc}`../../sdk/platforms`).
+
 The network stack has {doc}`tests of its own <network>`, against a real host
 stack in a container, and so does {doc}`CANopen <canopen>`, against the
 masters of its samples on a virtual CAN bus. These conformance tests live in

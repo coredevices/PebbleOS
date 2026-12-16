@@ -196,6 +196,34 @@ A binary of any ABI has the same header and is loaded the same way
   with any other: an address in an instruction, which the watch could not
   move, as in a library that was not compiled position independent.
 
+### Testing an ABI nothing runs
+
+No firmware runs `rv32imc`, so its binaries are run on the host, by
+`pebble/tests/sdk/`:
+
+```
+pbl sdk 0.0.0 --platform emery --abi rv32imc
+python -m pytest pebble/tests/sdk --sdk build-sdk/sdk-core/pebble \
+    --api build-sdk/emery/pebble/pebble_api.json
+```
+
+The tests build the projects in `fixtures/` with the SDK, for both ABIs,
+as a developer would: an app, an app with a worker, a package and an app
+that uses it, and an app that needs the compiler's library. They check the
+bundle and what each binary says of itself, and then run the `rv32imc`
+binaries in `rv32run`, a small emulator of RV32IMC. It loads a binary with
+the loader the firmware uses (`subsys/loader`), gives it a table of
+functions that only take note of being called, and runs its code from the
+entry point. A test then says which functions the app has to call, in
+which order and with which arguments: a pointer out of the data has to
+point where the app was loaded, a 64-bit `time_t` has to arrive whole. An
+instruction that is not of the ABI, or a read or write outside the app,
+its stack and what a function returned, ends the run.
+
+That checks what is the same on any firmware: the trampolines, how
+arguments are passed, the entry point and the relocations. It does not
+check the firmware that will run these binaries, which does not exist.
+
 Only a flexible binary is built for another ABI than the first: a binary
 built for a platform is for watches that all have the first. It is named
 after the binary it is compiled from and its ABI, `any.rv32imc`, and has
