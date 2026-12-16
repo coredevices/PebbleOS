@@ -173,7 +173,8 @@ struct pbl_thread {
  *
  * A stack only privileged code runs on, other than the stack of a thread: e.g. the stack a
  * thread's system calls run on, or the stack of a fault handler. Expands to a @c static array,
- * zeroed at boot, with the guard at the bottom. Stacks are placed together.
+ * zeroed at boot, with the guard at the bottom. Stacks are placed together, in the RAM only the
+ * CPU reaches if there is one: no DMA reaches them.
  *
  * @param name Name of the stack array.
  * @param size Usable stack size in bytes.
