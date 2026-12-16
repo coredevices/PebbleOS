@@ -1,0 +1,558 @@
+/* SPDX-FileCopyrightText: 2024 Google LLC */
+/* SPDX-License-Identifier: Apache-2.0 */
+
+#pragma once
+
+#include <stdbool.h>
+#include <stddef.h>
+#include <stdint.h>
+
+#include <pebble/api/graphics_types.h>
+#include <pebble/api/layer.h>
+#include <pebble/api/scroll_layer.h>
+#include <pebble/api/window.h>
+
+//! @addtogroup UI
+//! @{
+
+//! @addtogroup Layer
+//! @{
+
+//! @addtogroup MenuLayer
+//! \brief Layer that displays a standard list menu. Data is provided using
+//! callbacks.
+//!
+//! ![](menu_layer.png)
+//! <h3>Key Points</h3>
+//! * The familiar list-style menu widget, as used throughout the Pebble user
+//! interface.
+//! * Built on top of \ref ScrollLayer, inheriting all its goodness like
+//! animated scrolling, automatic "more content" shadow indicators, etc.
+//! * All data needed to render the menu is requested on-demand via callbacks,
+//! to avoid the need to keep a lot of data in memory.
+//! * Support for "sections". A section is a group of items, visually separated
+//! by a header with the name at the top of the section.
+//! * Variable heights: each menu item cell and each section header can have
+//! its own height. The heights are provided by callbacks.
+//! * Deviation from the Layer system for cell drawing: Each menu item does
+//! _not_ have its own Layer (to minimize memory usage). Instead, a
+//! drawing callback is set onto the \ref MenuLayer that is responsible
+//! for drawing each menu item. The \ref MenuLayer will call this callback for each
+//! menu item that is visible and needs to be rendered.
+//! * Cell and header drawing can be customized by implementing a custom drawing
+//! callback.
+//! * A few "canned" menu cell drawing functions are provided for convenience,
+//! which support the default menu cell layout with a title, optional subtitle
+//! and icon.
+//!
+//! For short, static list menus, consider using \ref SimpleMenuLayer.
+//! @{
+
+//! Section drawing function to draw a basic section cell with the title, subtitle, and icon of the
+//! section. Call this function inside the `.draw_row` callback implementation, see \ref
+//! MenuLayerCallbacks. Note that if the size of `cell_layer` is too small to fit all of the cell
+//! items specified, not all of them may be drawn.
+//! @param ctx The destination graphics context
+//! @param cell_layer The layer of the cell to draw
+//! @param title If non-null, draws a title in larger text (24 points, bold
+//! Raster Gothic system font).
+//! @param subtitle If non-null, draws a subtitle in smaller text (18 points,
+//! Raster Gothic system font). If `NULL`, the title will be centered vertically
+//! inside the menu cell.
+//! @param icon If non-null, draws an icon to the left of the text. If `NULL`,
+//! the icon will be omitted and the leftover space is used for the title and
+//! subtitle.
+void menu_cell_basic_draw(GContext *ctx, const Layer *cell_layer, const char *title,
+                          const char *subtitle, GBitmap *icon);
+
+//! Cell drawing function to draw a basic menu cell layout with title, subtitle
+//! Cell drawing function to draw a menu cell layout with only one big title.
+//! Call this function inside the `.draw_row` callback implementation, see
+//! \ref MenuLayerCallbacks.
+//! @param ctx The destination graphics context
+//! @param cell_layer The layer of the cell to draw
+//! @param title If non-null, draws a title in larger text (28 points, bold
+//! Raster Gothic system font).
+void menu_cell_title_draw(GContext *ctx, const Layer *cell_layer, const char *title);
+
+//! Section header drawing function to draw a basic section header cell layout
+//! with the title of the section.
+//! Call this function inside the `.draw_header` callback implementation, see
+//! \ref MenuLayerCallbacks.
+//! @param ctx The destination graphics context
+//! @param cell_layer The layer of the cell to draw
+//! @param title If non-null, draws the title in small text (14 points, bold
+//! Raster Gothic system font).
+void menu_cell_basic_header_draw(GContext *ctx, const Layer *cell_layer, const char *title);
+
+//! Default section header height in pixels
+#define MENU_CELL_BASIC_HEADER_HEIGHT ((const int16_t)16)
+
+#if defined(PBL_SDK_HEADERS)
+
+#define MENU_INDEX_NOT_FOUND ((const uint16_t)~0)
+
+#endif // PBL_SDK_HEADERS
+
+//! Data structure to represent an menu item's position in a menu, by specifying
+//! the section index and the row index within that section.
+typedef struct MenuIndex {
+  //! The index of the section
+  uint16_t section;
+  //! The index of the row within the section with index `.section`
+  uint16_t row;
+} MenuIndex;
+
+//! Macro to create a MenuIndex
+#define MenuIndex(section, row) ((MenuIndex){(section), (row)})
+
+//! Comparator function to determine the order of two MenuIndex values.
+//! @param a Pointer to the menu index of the first item
+//! @param b Pointer to the menu index of the second item
+//! @return 0 if A and B are equal, 1 if A has a higher section & row
+//! combination than B or else -1
+int16_t menu_index_compare(const MenuIndex *a, const MenuIndex *b);
+
+#if defined(PBL_SDK_HEADERS)
+
+typedef struct MenuCellSpan {
+  int16_t y;
+  int16_t h;
+  int16_t sep;
+  MenuIndex index;
+} MenuCellSpan;
+
+#endif // PBL_SDK_HEADERS
+
+struct MenuLayer;
+typedef struct MenuLayer MenuLayer;
+
+//! Function signature for the callback to get the number of sections in a menu.
+//! @param menu_layer The \ref MenuLayer for which the data is requested
+//! @param callback_context The callback context
+//! @return The number of sections in the menu
+//! @see \ref menu_layer_set_callbacks()
+//! @see \ref MenuLayerCallbacks
+typedef uint16_t (*MenuLayerGetNumberOfSectionsCallback)(struct MenuLayer *menu_layer,
+                                                         void *callback_context);
+
+//! Function signature for the callback to get the number of rows in a
+//! given section in a menu.
+//! @param menu_layer The \ref MenuLayer for which the data is requested
+//! @param section_index The index of the section of the menu for which the
+//! number of items it contains is requested
+//! @param callback_context The callback context
+//! @return The number of rows in the given section in the menu
+//! @see \ref menu_layer_set_callbacks()
+//! @see \ref MenuLayerCallbacks
+typedef uint16_t (*MenuLayerGetNumberOfRowsInSectionsCallback)(struct MenuLayer *menu_layer,
+                                                               uint16_t section_index,
+                                                               void *callback_context);
+
+//! Function signature for the callback to get the height of the menu cell
+//! at a given index.
+//! @param menu_layer The \ref MenuLayer for which the data is requested
+//! @param cell_index The MenuIndex for which the cell height is requested
+//! @param callback_context The callback context
+//! @return The height of the cell at the given MenuIndex
+//! @see \ref menu_layer_set_callbacks()
+//! @see \ref MenuLayerCallbacks
+typedef int16_t (*MenuLayerGetCellHeightCallback)(struct MenuLayer *menu_layer,
+                                                  MenuIndex *cell_index, void *callback_context);
+
+//! Function signature for the callback to get the height of the section header
+//! at a given section index.
+//! @param menu_layer The \ref MenuLayer for which the data is requested
+//! @param section_index The index of the section for which the header height is
+//! requested
+//! @param callback_context The callback context
+//! @return The height of the section header at the given section index
+//! @see \ref menu_layer_set_callbacks()
+//! @see \ref MenuLayerCallbacks
+typedef int16_t (*MenuLayerGetHeaderHeightCallback)(struct MenuLayer *menu_layer,
+                                                    uint16_t section_index, void *callback_context);
+
+//! Function signature for the callback to get the height of the separator
+//! at a given index.
+//! @param menu_layer The \ref MenuLayer for which the data is requested
+//! @param cell_index The MenuIndex for which the cell height is requested
+//! @param callback_context The callback context
+//! @return The height of the separator at the given MenuIndex
+//! @see \ref menu_layer_set_callbacks()
+//! @see \ref MenuLayerCallbacks
+typedef int16_t (*MenuLayerGetSeparatorHeightCallback)(struct MenuLayer *menu_layer,
+                                                       MenuIndex *cell_index,
+                                                       void *callback_context);
+
+//! Function signature for the callback to render the menu cell at a given
+//! MenuIndex.
+//! @param ctx The destination graphics context to draw into
+//! @param cell_layer The cell's layer, containing the geometry of the cell
+//! @param cell_index The MenuIndex of the cell that needs to be drawn
+//! @param callback_context The callback context
+//! @note The `cell_layer` argument is provided to make it easy to re-use an
+//! `.update_proc` implementation in this callback. Only the bounds and frame
+//! of the `cell_layer` are actually valid and other properties should be
+//! ignored.
+//! @see \ref menu_layer_set_callbacks()
+//! @see \ref MenuLayerCallbacks
+typedef void (*MenuLayerDrawRowCallback)(GContext *ctx, const Layer *cell_layer,
+                                         MenuIndex *cell_index, void *callback_context);
+
+//! Function signature for the callback to render the section header at a given
+//! section index.
+//! @param ctx The destination graphics context to draw into
+//! @param cell_layer The header cell's layer, containing the geometry of the
+//! header cell
+//! @param section_index The section index of the section header that needs to
+//! be drawn
+//! @param callback_context The callback context
+//! @note The `cell_layer` argument is provided to make it easy to re-use an
+//! `.update_proc` implementation in this callback. Only the bounds and frame
+//! of the `cell_layer` are actually valid and other properties should be
+//! ignored.
+//! @see \ref menu_layer_set_callbacks()
+//! @see \ref MenuLayerCallbacks
+typedef void (*MenuLayerDrawHeaderCallback)(GContext *ctx, const Layer *cell_layer,
+                                            uint16_t section_index, void *callback_context);
+
+//! Function signature for the callback to render the separator at a given
+//! MenuIndex.
+//! @param ctx The destination graphics context to draw into
+//! @param cell_layer The cell's layer, containing the geometry of the cell
+//! @param cell_index The MenuIndex of the separator that needs to be drawn
+//! @param callback_context The callback context
+//! @note The `cell_layer` argument is provided to make it easy to re-use an
+//! `.update_proc` implementation in this callback. Only the bounds and frame
+//! of the `cell_layer` are actually valid and other properties should be
+//! ignored.
+//! @see \ref menu_layer_set_callbacks()
+//! @see \ref MenuLayerCallbacks
+typedef void (*MenuLayerDrawSeparatorCallback)(GContext *ctx, const Layer *cell_layer,
+                                               MenuIndex *cell_index, void *callback_context);
+
+//! Function signature for the callback to handle the event that a user hits
+//! the SELECT button.
+//! @param menu_layer The \ref MenuLayer for which the selection event occurred
+//! @param cell_index The MenuIndex of the cell that is selected
+//! @param callback_context The callback context
+//! @see \ref menu_layer_set_callbacks()
+//! @see \ref MenuLayerCallbacks
+typedef void (*MenuLayerSelectCallback)(struct MenuLayer *menu_layer, MenuIndex *cell_index,
+                                        void *callback_context);
+
+//! Function signature for the callback to handle a change in the current
+//! selected item in the menu.
+//! @param menu_layer The \ref MenuLayer for which the selection event occurred
+//! @param new_index The MenuIndex of the new item that is selected now
+//! @param old_index The MenuIndex of the old item that was selected before
+//! @param callback_context The callback context
+//! @see \ref menu_layer_set_callbacks()
+//! @see \ref MenuLayerCallbacks
+typedef void (*MenuLayerSelectionChangedCallback)(struct MenuLayer *menu_layer, MenuIndex new_index,
+                                                  MenuIndex old_index, void *callback_context);
+
+//! Function signature for the callback which allows or changes selection behavior of the menu.
+//! In order to change the cell that should be selected, modify the passed in new_index.
+//! Preventing the selection from changing, new_index can be assigned the value of old_index.
+//! @param menu_layer The \ref MenuLayer for which the selection event that occurred
+//! @param new_index Pointer to the index that the MenuLayer is going to change selection to.
+//! @param old_index The index that is being unselected.
+//! @param callback_context The callback context
+//! @note \ref menu_layer_set_selected_index will not trigger this callback when
+//! the selection changes, but \ref menu_layer_set_selected_next will.
+typedef void (*MenuLayerSelectionWillChangeCallback)(struct MenuLayer *menu_layer,
+                                                     MenuIndex *new_index, MenuIndex old_index,
+                                                     void *callback_context);
+
+//! Function signature for the callback which draws the menu's background.
+//! The background is underneath the cells of the menu, and is visible in the
+//! padding below the bottom cell, or if a cell's background color is set to \ref GColorClear.
+//! @param ctx The destination graphics context to draw into.
+//! @param bg_layer The background's layer, containing the geometry of the background.
+//! @param highlight Whether this should be rendered as highlighted or not. Highlight style
+//! should match the highlight style of cells, since this color can be used for animating selection.
+typedef void (*MenuLayerDrawBackgroundCallback)(GContext *ctx, const Layer *bg_layer,
+                                                bool highlight, void *callback_context);
+
+//! Data structure containing all the callbacks of a \ref MenuLayer.
+typedef struct MenuLayerCallbacks {
+  //! Callback that gets called to get the number of sections in the menu.
+  //! This can get called at various moments throughout the life of a menu.
+  //! @note When `NULL`, the number of sections defaults to 1.
+  MenuLayerGetNumberOfSectionsCallback get_num_sections;
+
+  //! Callback that gets called to get the number of rows in a section. This
+  //! can get called at various moments throughout the life of a menu.
+  //! @note Must be set to a valid callback; `NULL` causes undefined behavior.
+  MenuLayerGetNumberOfRowsInSectionsCallback get_num_rows;
+
+  //! Callback that gets called to get the height of a cell.
+  //! This can get called at various moments throughout the life of a menu.
+  //! @note When `NULL`, the default height of @c MENU_CELL_BASIC_CELL_HEIGHT pixels is used.
+  //! Developers may wish to use \ref MENU_CELL_ROUND_FOCUSED_SHORT_CELL_HEIGHT
+  //! and \ref MENU_CELL_ROUND_UNFOCUSED_SHORT_CELL_HEIGHT on a round display
+  //! to respect the system aesthetic.
+  MenuLayerGetCellHeightCallback get_cell_height;
+
+  //! Callback that gets called to get the height of a section header.
+  //! This can get called at various moments throughout the life of a menu.
+  //! @note When `NULL`, the default height of 0 pixels is used. This disables
+  //! section headers.
+  MenuLayerGetHeaderHeightCallback get_header_height;
+
+  //! Callback that gets called to render a menu item.
+  //! This gets called for each menu item, every time it needs to be
+  //! re-rendered.
+  //! @note Must be set to a valid callback; `NULL` causes undefined behavior.
+  MenuLayerDrawRowCallback draw_row;
+
+  //! Callback that gets called to render a section header.
+  //! This gets called for each section header, every time it needs to be
+  //! re-rendered.
+  //! @note Must be set to a valid callback, unless `.get_header_height` is
+  //! `NULL`. Causes undefined behavior otherwise.
+  MenuLayerDrawHeaderCallback draw_header;
+
+  //! Callback that gets called when the user triggers a click with the SELECT
+  //! button.
+  //! @note When `NULL`, click events for the SELECT button are ignored.
+  MenuLayerSelectCallback select_click;
+
+  //! Callback that gets called when the user triggers a long click with the
+  //! SELECT button.
+  //! @note When `NULL`, long click events for the SELECT button are ignored.
+  MenuLayerSelectCallback select_long_click;
+
+  //! Callback that gets called whenever the selection changes.
+  //! @note When `NULL`, selection change events are ignored.
+  MenuLayerSelectionChangedCallback selection_changed;
+
+  //! Callback that gets called to get the height of a separator
+  //! This can get called at various moments throughout the life of a menu.
+  //! @note When `NULL`, the default height of 0 is used.
+  MenuLayerGetSeparatorHeightCallback get_separator_height;
+
+  //! Callback that gets called to render a separator.
+  //! This gets called for each separator, every time it needs to be
+  //! re-rendered.
+  //! @note Must be set to a valid callback, unless `.get_separator_height` is
+  //! `NULL`. Causes undefined behavior otherwise.
+  MenuLayerDrawSeparatorCallback draw_separator;
+
+  //! Callback that gets called before the selected cell changes.
+  //! This gets called before the selected item in the MenuLayer is changed,
+  //! and will allow for the selected cell to be overridden.
+  //! This allows for skipping cells in the menu, locking selection onto a given item,
+  MenuLayerSelectionWillChangeCallback selection_will_change;
+
+  //! Callback that gets called before any cells are drawn.
+  //! This supports two states, either highlighted or not highlighted.
+  //! If highlighted is specified, it is expected to be colored in the same
+  //! style as the menu's cells are.
+  //! If this callback is not specified, it will default to the colors set with
+  //! \ref menu_layer_set_normal_colors and \ref menu_layer_set_highlight_colors.
+  MenuLayerDrawBackgroundCallback draw_background;
+} MenuLayerCallbacks;
+
+//! Creates a new \ref MenuLayer on the heap and initializes it with the default values.
+//!
+//! * Clips: `true`
+//! * Hidden: `false`
+//! * Content size: `frame.size`
+//! * Content offset: \ref GPointZero
+//! * Callbacks: None (`NULL` for each one)
+//! * Callback context: `NULL`
+//! * After the relevant callbacks are called to populate the menu, the item at MenuIndex(0, 0)
+//!   will be selected initially.
+//! @return A pointer to the \ref MenuLayer. `NULL` if the \ref MenuLayer could not
+//! be created
+MenuLayer *menu_layer_create(GRect frame);
+
+//! Destroys a \ref MenuLayer previously created by menu_layer_create.
+void menu_layer_destroy(MenuLayer *menu_layer);
+
+#if defined(PBL_SDK_HEADERS)
+
+//! Gets the "root" Layer of the \ref MenuLayer, which is the parent for the sub-
+//! layers used for its implementation.
+//! @param menu_layer Pointer to the MenuLayer for which to get the "root" Layer
+//! @return The "root" Layer of the \ref MenuLayer.
+Layer *menu_layer_get_layer(const MenuLayer *menu_layer);
+
+//! Gets the ScrollLayer of the \ref MenuLayer, which is the layer responsible for
+//! the scrolling of the \ref MenuLayer.
+//! @param menu_layer Pointer to the \ref MenuLayer for which to get the ScrollLayer
+//! @return The ScrollLayer of the \ref MenuLayer.
+ScrollLayer *menu_layer_get_scroll_layer(const MenuLayer *menu_layer);
+
+//! Sets the callbacks for the MenuLayer.
+//! @param menu_layer Pointer to the \ref MenuLayer for which to set the callbacks
+//! and callback context.
+//! @param callback_context The new callback context. This is passed into each
+//! of the callbacks and can be set to point to application provided data.
+//! @param callbacks The new callbacks for the \ref MenuLayer. The storage for this
+//! data structure must be long lived. Therefore, it cannot be stack-allocated.
+//! @see MenuLayerCallbacks
+void menu_layer_set_callbacks(MenuLayer *menu_layer, void *callback_context,
+                              MenuLayerCallbacks callbacks);
+
+#endif // PBL_SDK_HEADERS
+
+//! Convenience function to set the \ref ClickConfigProvider callback on the
+//! given window to the \ref MenuLayer internal click config provider. This internal
+//! click configuration provider, will set up the default UP & DOWN
+//! scrolling / menu item selection behavior.
+//! This function calls \ref scroll_layer_set_click_config_onto_window to
+//! accomplish this.
+//!
+//! Click and long click events for the SELECT button can be handled by
+//! installing the appropriate callbacks using \ref menu_layer_set_callbacks().
+//! This is a deviation from the usual click configuration provider pattern.
+//! @param menu_layer The \ref MenuLayer that needs to receive click events.
+//! @param window The window for which to set the click configuration.
+//! @see \ref Clicks
+//! @see \ref window_set_click_config_provider_with_context()
+//! @see \ref scroll_layer_set_click_config_onto_window()
+void menu_layer_set_click_config_onto_window(MenuLayer *menu_layer, struct Window *window);
+
+//! Values to specify how a (selected) row should be aligned relative to the
+//! visible area of the \ref MenuLayer.
+typedef enum {
+  //! Don't align or update the scroll offset of the \ref MenuLayer.
+  MenuRowAlignNone,
+
+  //! Scroll the contents of the \ref MenuLayer in such way that the selected row
+  //! is centered relative to the visible area.
+  MenuRowAlignCenter,
+
+  //! Scroll the contents of the \ref MenuLayer in such way that the selected row
+  //! is at the top of the visible area.
+  MenuRowAlignTop,
+
+  //! Scroll the contents of the \ref MenuLayer in such way that the selected row
+  //! is at the bottom of the visible area.
+  MenuRowAlignBottom,
+} MenuRowAlign;
+
+//! Selects the next or previous item, relative to the current selection.
+//! @param menu_layer The \ref MenuLayer for which to select the next item
+//! @param up Supply `false` to select the next item in the list (downwards),
+//! or `true` to select the previous item in the list (upwards).
+//! @param scroll_align The alignment of the new selection
+//! @param animated Supply `true` to animate changing the selection, or `false`
+//! to change the selection instantly.
+//! @note If there is no next/previous item, this function is a no-op.
+void menu_layer_set_selected_next(MenuLayer *menu_layer, bool up, MenuRowAlign scroll_align,
+                                  bool animated);
+
+//! Selects the item with given \ref MenuIndex.
+//! @param menu_layer The \ref MenuLayer for which to change the selection
+//! @param index The index of the item to select
+//! @param scroll_align The alignment of the new selection
+//! @param animated Supply `true` to animate changing the selection, or `false`
+//! to change the selection instantly.
+//! @note If the section and/or row index exceeds the available number of sections
+//! or resp. rows, the exceeding index/indices will be capped, effectively
+//! selecting the last section and/or row, resp.
+void menu_layer_set_selected_index(MenuLayer *menu_layer, MenuIndex index,
+                                   MenuRowAlign scroll_align, bool animated);
+
+//! Gets the MenuIndex of the currently selected menu item.
+//! @param menu_layer The \ref MenuLayer for which to get the current selected index.
+//! @see menu_cell_layer_is_highlighted
+//! @note This function should not be used to determine whether a cell should be
+//! highlighted or not. See \ref menu_cell_layer_is_highlighted for more
+//! information.
+MenuIndex menu_layer_get_selected_index(const MenuLayer *menu_layer);
+
+//! Reloads the data of the menu. This causes the menu to re-request the menu
+//! item data, by calling the relevant callbacks.
+//! The current selection and scroll position will not be changed. See the
+//! note with \ref menu_layer_set_selected_index() for the behavior if the
+//! old selection is no longer valid.
+//! @param menu_layer The \ref MenuLayer for which to reload the data.
+void menu_layer_reload_data(MenuLayer *menu_layer);
+
+//! Returns whether or not the given cell layer is highlighted.
+//! Using this for determining highlight behaviour is preferable to using
+//! \ref menu_layer_get_selected_index. Row drawing callbacks may be invoked multiple
+//! times with a different highlight status on the same cell in order to handle partially
+//! highlighted cells during animation.
+//! @param cell_layer The \ref Layer for the cell to check highlight status.
+//! @return true if the given cell layer is highlighted in the menu.
+bool menu_cell_layer_is_highlighted(const Layer *cell_layer);
+
+//! Set the default colors to be used for cells when it is in a normal state (not highlighted).
+//! The GContext's text and fill colors will be set appropriately prior to calling the `.draw_row`
+//! callback.
+//! If this function is not explicitly called on a \ref MenuLayer, it will default to white
+//! background with black foreground.
+//! @param menu_layer The \ref MenuLayer for which to set the colors.
+//! @param background The color to be used for the background of the cell.
+//! @param foreground The color to be used for the foreground and text of the cell.
+//! @see \ref menu_layer_set_highlight_colors
+void menu_layer_set_normal_colors(MenuLayer *menu_layer, GColor background, GColor foreground);
+
+//! Set the default colors to be used for cells when it is in a highlighted state.
+//! The GContext's text and fill colors will be set appropriately prior to calling the `.draw_row`
+//! callback.
+//! If this function is not explicitly called on a \ref MenuLayer, it will default to black
+//! background with white foreground.
+//! @param menu_layer The \ref MenuLayer for which to set the colors.
+//! @param background The color to be used for the background of the cell.
+//! @param foreground The color to be used for the foreground and text of the cell.
+//! @see \ref menu_layer_set_normal_colors
+void menu_layer_set_highlight_colors(MenuLayer *menu_layer, GColor background, GColor foreground);
+
+//! This enables or disables padding at the bottom of the \ref MenuLayer.
+//! Padding at the bottom of the layer keeps the bottom item from being at the very bottom of the
+//! screen.
+//! Padding is turned on by default for all MenuLayers.
+//! The color of the padded area will be the background color set using
+//! \ref menu_layer_set_normal_colors(). To color the padding a different color, use
+//! \ref MenuLayerDrawBackgroundCallback.
+//! @param menu_layer The menu layer for which to enable or disable the padding.
+//! @param enable True = enable padding, False = disable padding.
+void menu_layer_pad_bottom_enable(MenuLayer *menu_layer, bool enable);
+
+//! True, if the \ref MenuLayer generally scrolls such that the selected row is in the center.
+//! @see \ref menu_layer_set_center_focused
+bool menu_layer_get_center_focused(MenuLayer *menu_layer);
+
+//! Controls if the \ref MenuLayer generally scrolls such that the selected row is in the center.
+//! For platforms with a round display (PBL_ROUND) the default is true,
+//! otherwise false is the default
+//! @param menu_layer The menu layer for which to enable or disable the behavior.
+//! @param center_focused true = enable the mode, false = disable it.
+//! @see \ref menu_layer_get_center_focused
+void menu_layer_set_center_focused(MenuLayer *menu_layer, bool center_focused);
+
+//! Returns whether or not the specified cell index is currently selected.
+//! @param menu_layer The \ref MenuLayer to use when determining if the index is selected.
+//! @param index The \ref MenuIndex of the cell to check for selection.
+//! @note This function should not be used to determine whether a cell is highlighted or not.
+//! See \ref menu_cell_layer_is_highlighted for more information.
+bool menu_layer_is_index_selected(const MenuLayer *menu_layer, MenuIndex *index);
+
+//! Constant value representing \ref MenuLayer short cell height when this item is
+//! the selected item on a round display.
+#define MENU_CELL_ROUND_FOCUSED_SHORT_CELL_HEIGHT ((const int16_t)68)
+
+//! Constant value representing \ref MenuLayer short cell height when this item is
+//! not the selected item on a round display.
+#define MENU_CELL_ROUND_UNFOCUSED_SHORT_CELL_HEIGHT ((const int16_t)24)
+
+//! Constant value representing \ref MenuLayer tall cell height when this item is
+//! the selected item on a round display.
+#define MENU_CELL_ROUND_FOCUSED_TALL_CELL_HEIGHT ((const int16_t)84)
+
+//! Constant value representing \ref MenuLayer tall cell height when this item is
+//! not the selected item on a round display.
+#define MENU_CELL_ROUND_UNFOCUSED_TALL_CELL_HEIGHT ((const int16_t)32)
+
+//! @} // group MenuLayer
+
+//! @} // group Layer
+
+//! @} // group UI

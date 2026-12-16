@@ -3,6 +3,7 @@
 
 #pragma once
 
+#include <pebble/api/text_layer.h>
 #include <pebble/graphics/text/text.h>
 #include <pebble/graphics/ui/layer.h>
 
@@ -61,25 +62,6 @@ typedef struct TextLayer {
 //! @param frame The frame with which to initialize the TextLayer
 void text_layer_init(TextLayer *text_layer, const GRect *frame);
 
-//! Creates a new TextLayer on the heap and initializes it with the default values.
-//!
-//! * Font: Raster Gothic 14-point Boldface (system font)
-//! * Text Alignment: \ref GTextAlignmentLeft
-//! * Text color: \ref GColorBlack
-//! * Background color: \ref GColorWhite
-//! * Clips: `true`
-//! * Hidden: `false`
-//! * Caching: `false`
-//!
-//! The text layer is automatically marked dirty after this operation.
-//! @param frame The frame with which to initialize the TextLayer
-//! @return A pointer to the TextLayer. `NULL` if the TextLayer could not
-//! be created
-TextLayer *text_layer_create(GRect frame);
-
-//! Destroys a TextLayer previously created by text_layer_create.
-void text_layer_destroy(TextLayer *text_layer);
-
 //! Deinitializes the TextLayer and frees any caches.
 //! @param text_layer The TextLayer to deinitialize
 //! @internal
@@ -95,56 +77,10 @@ void text_layer_deinit(TextLayer *text_layer);
 //! @note The result is always equal to `(Layer *) text_layer`.
 Layer *text_layer_get_layer(TextLayer *text_layer);
 
-//! Sets the pointer to the string where the TextLayer is supposed to find the text
-//! at a later point in time, when it needs to draw itself.
-//! @param text_layer The TextLayer of which to set the text
-//! @param text The new text to set onto the TextLayer. This must be a null-terminated and valid
-//! UTF-8 string!
-//! @note The string is not copied, so its buffer most likely cannot be stack allocated,
-//! but is recommended to be a buffer that is long-lived, at least as long as the TextLayer
-//! is part of a visible Layer hierarchy.
-//! @see text_layer_get_text
-void text_layer_set_text(TextLayer *text_layer, const char *text);
-
-//! Gets the pointer to the string that the TextLayer is using.
-//! @param text_layer The TextLayer for which to get the text
-//! @see text_layer_set_text
-const char *text_layer_get_text(TextLayer *text_layer);
-
-//! Sets the background color of the bounding box that will be drawn behind the text
-//! @param text_layer The TextLayer of which to set the background color
-//! @param color The new \ref GColor to set the background to
-//! @see text_layer_set_text_color
-void text_layer_set_background_color(TextLayer *text_layer, GColor color);
-
-//! Sets the color of text that will be drawn
-//! @param text_layer The TextLayer of which to set the text color
-//! @param color The new \ref GColor to set the text color to
-//! @see text_layer_set_background_color
-void text_layer_set_text_color(TextLayer *text_layer, GColor color);
-
 //! @internal
 //! Draws the text in the system theme's foreground color, resolved when drawing so it follows
 //! dark mode flips. Undone by \ref text_layer_set_text_color.
 void text_layer_set_text_color_follows_theme(TextLayer *text_layer);
-
-//! Sets the line break mode of the TextLayer
-//! @param text_layer The TextLayer of which to set the overflow mode
-//! @param line_mode The new \ref GTextOverflowMode to set
-void text_layer_set_overflow_mode(TextLayer *text_layer, GTextOverflowMode line_mode);
-
-//! Sets the font of the TextLayer
-//! @param text_layer The TextLayer of which to set the font
-//! @param font The new \ref GFont for the TextLayer
-//! @see fonts_get_system_font
-//! @see fonts_load_custom_font
-void text_layer_set_font(TextLayer *text_layer, GFont font);
-
-//! Sets the alignment of the TextLayer
-//! @param text_layer The TextLayer of which to set the alignment
-//! @param text_alignment The new text alignment for the TextLayer
-//! @see GTextAlignment
-void text_layer_set_text_alignment(TextLayer *text_layer, GTextAlignment text_alignment);
 
 //! @internal
 //! Sets whether or not the text layer should cache text layout information.
@@ -166,36 +102,10 @@ void text_layer_set_should_cache_layout(TextLayer *text_layer, bool should_cache
 //! @see \ref app_get_current_graphics_context()
 GSize text_layer_get_content_size(GContext *ctx, TextLayer *text_layer);
 
-//! Update the size of the text layer
-//! This is a convenience function to update the frame of the TextLayer.
-//! @param text_layer The TextLayer of which to set the size
-//! @param max_size The new size for the TextLayer
-void text_layer_set_size(TextLayer *text_layer, const GSize max_size);
-
 //! Set the vertical line spacing delta for the TextLayer
 //! @param text_layer The TextLayer of which to set the line spacing delta
 //! @param delta The vertical line spacing delta in pixels
 void text_layer_set_line_spacing_delta(TextLayer *text_layer, int16_t delta);
-
-//! Enables text flow following the boundaries of the screen and pagination that introduces
-//! extra line spacing at page breaks to avoid partially clipped lines for the TextLayer.
-//! If the TextLayer is part of a \ref ScrollLayer the ScrollLayer's frame will be used to
-//! configure paging.
-//! @note Make sure the TextLayer is part of the view hierarchy before calling this function.
-//!   Otherwise it has no effect.
-//! @param text_layer The TextLayer for which to enable text flow and paging
-//! @param inset Additional amount of pixels to inset to the inside of the screen for text flow
-//! @see text_layer_restore_default_text_flow_and_paging
-//! @see graphics_text_attributes_enable_screen_text_flow
-//! @see graphics_text_attributes_enable_paging
-void text_layer_enable_screen_text_flow_and_paging(TextLayer *text_layer, uint8_t inset);
-
-//! Restores text flow and paging for the TextLayer to the rectangular defaults.
-//! @param text_layer The TextLayer for which to restore text flow and paging
-//! @see text_layer_enable_screen_text_flow_and_paging
-//! @see graphics_text_attributes_restore_default_text_flow
-//! @see graphics_text_attributes_restore_default_paging
-void text_layer_restore_default_text_flow_and_paging(TextLayer *text_layer);
 
 //!     @} // end addtogroup TextLayer
 //!   @} // end addtogroup Layer

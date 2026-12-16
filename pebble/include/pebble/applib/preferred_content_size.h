@@ -6,6 +6,7 @@
 #include <pebble/graphics/ui/content_size.h>
 
 #if !PUBLIC_SDK
+#include <pebble/api/preferences.h>
 #include <pebble/applib/platform.h>
 #endif
 
@@ -28,8 +29,3 @@
    : (SIZE == PreferredContentSizeLarge)      ? (LARGE)                       \
    : (SIZE == PreferredContentSizeExtraLarge) ? (EXTRALARGE)                  \
                                               : (SMALL))
-
-//! Returns the user's preferred content size representing the scale of all the app's UI components
-//! should use for display.
-//! @return The user's \ref PreferredContentSize setting.
-PreferredContentSize preferred_content_size(void);

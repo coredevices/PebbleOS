@@ -6,18 +6,12 @@
 #include <stddef.h>
 #include <stdint.h>
 
+#include <pebble/api/smartstrap.h>
+
 //! @addtogroup Smartstrap
 //! @{
+
 //!
-
-//! The default request timeout in milliseconds (see @c smartstrap_set_timeout).
-#define SMARTSTRAP_TIMEOUT_DEFAULT 250
-
-//! The service_id to specify in order to read/write raw data to the smartstrap.
-#define SMARTSTRAP_RAW_DATA_SERVICE_ID 0
-
-//! The attribute_id to specify in order to read/write raw data to the smartstrap.
-#define SMARTSTRAP_RAW_DATA_ATTRIBUTE_ID 0
 
 #if defined(PBL_SMARTSTRAP)
 
@@ -31,72 +25,6 @@
 //! On platforms with a smartstrap the first expression will be chosen, the second otherwise.
 #define PBL_IF_SMARTSTRAP_ELSE(if_true, if_false) (if_false)
 #endif
-
-//! Error values which may be returned from the smartstrap APIs.
-typedef enum {
-  //! No error occurred.
-  SmartstrapResultOk = 0,
-  //! Invalid function arguments were supplied.
-  SmartstrapResultInvalidArgs,
-  //! The smartstrap port is not present on this watch.
-  SmartstrapResultNotPresent,
-  //! A request is already pending on the specified attribute.
-  SmartstrapResultBusy,
-  //! Either a smartstrap is not connected or the connected smartstrap does not support the
-  //! specified service.
-  SmartstrapResultServiceUnavailable,
-  //! The smartstrap reported that it does not support the requested attribute.
-  SmartstrapResultAttributeUnsupported,
-  //! A time-out occurred during the request.
-  SmartstrapResultTimeOut,
-} SmartstrapResult;
-
-//! A type representing a smartstrap ServiceId.
-typedef uint16_t SmartstrapServiceId;
-
-//! A type representing a smartstrap AttributeId.
-typedef uint16_t SmartstrapAttributeId;
-
-//! A type representing an attribute of a service provided by a smartstrap. This type is used when
-//! issuing requests to the smartstrap.
-typedef struct SmartstrapAttribute SmartstrapAttribute;
-
-//! The type of function which is called after the smartstrap connection status changes.
-//! @param service_id The ServiceId for which the availability changed.
-//! @param is_available Whether or not this service is now available.
-typedef void (*SmartstrapServiceAvailabilityHandler)(SmartstrapServiceId service_id,
-                                                     bool is_available);
-
-//! The type of function which can be called when a read request is completed.
-//! @note Any write request made to the same attribute within this function will fail with
-//! SmartstrapResultBusy.
-//! @param attribute The attribute which was read.
-//! @param result The result of the read.
-//! @param data The data read from the smartstrap or NULL if the read was not successful.
-//! @param length The length of the data or 0 if the read was not successful.
-typedef void (*SmartstrapReadHandler)(SmartstrapAttribute *attribute, SmartstrapResult result,
-                                      const uint8_t *data, size_t length);
-
-//! The type of function which can be called when a write request is completed.
-//! @param attribute The attribute which was written.
-//! @param result The result of the write.
-typedef void (*SmartstrapWriteHandler)(SmartstrapAttribute *attribute, SmartstrapResult result);
-
-//! The type of function which can be called when the smartstrap sends a notification to the watch
-//! @param attribute The attribute which the notification came from.
-typedef void (*SmartstrapNotifyHandler)(SmartstrapAttribute *attribute);
-
-//! Handlers which are passed to smartstrap_subscribe.
-typedef struct {
-  //! The connection handler is called after the connection state changes.
-  SmartstrapServiceAvailabilityHandler availability_did_change;
-  //! The read handler is called whenever a read is complete or the read times-out.
-  SmartstrapReadHandler did_read;
-  //! The did_write handler is called when a write has completed.
-  SmartstrapWriteHandler did_write;
-  //! The notified handler is called whenever a notification is received for an attribute.
-  SmartstrapNotifyHandler notified;
-} SmartstrapHandlers;
 
 //! Subscribes handlers to be called after certain smartstrap events occur.
 //! @note Registering an availability_did_change handler will cause power to be applied to the

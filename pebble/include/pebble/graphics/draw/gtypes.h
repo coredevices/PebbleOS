@@ -12,6 +12,7 @@
 #include <pbl/util/math.h>
 #include <pbl/util/math_fixed.h>
 
+#include <pebble/api/animation.h>
 #include <pebble/api/drawing.h>
 #include <pebble/api/graphics_types.h>
 
@@ -132,10 +133,6 @@ GColor8 get_native_color(GColor2 color);
 GColor2 get_closest_gcolor2(GColor8 color);
 
 #include <pebble/graphics/draw/gcolor_definitions.h>
-
-//! Work-around for function pointer return type GPoint to avoid
-//! tripping the pre-processor to use the equally named GPoint define
-typedef GPoint GPointReturn;
 
 //! A GPoint Comparator returns the Order in which (a, b) occurs
 //! @return negative int for a descending value (a > b), positive for an ascending value (b > a),
@@ -350,10 +347,6 @@ static inline GSize gsize_scalar_lshift(const GSize size, int8_t s) {
 static inline GSize gsize_scalar_rshift(const GSize size, int8_t s) {
   return GSize(size.w >> s, size.h >> s);
 }
-
-//! Work-around for function pointer return type GRect to avoid
-//! tripping the pre-processor to use the equally named GRect define
-typedef GRect GRectReturn;
 
 #define GRECT_PRINTF_FORMAT            "{ %" PRId16 ", %" PRId16 " } { %" PRId16 ", %" PRId16 " }"
 #define GRECT_PRINTF_FORMAT_EXPLODE(r) (r).origin.x, (r).origin.y, (r).size.w, (r).size.h
