@@ -4,22 +4,8 @@
 #pragma once
 #include <pbl/util/testing.h>
 
+#include <pebble/api/drawing.h>
 #include <pebble/graphics/draw/gtypes.h>
-
-//! @addtogroup Graphics
-//! @{
-
-//!   @addtogroup Drawing Drawing Primitives
-//!   @{
-
-//! Draws line in the current stroke color, current stroke width and AA flag
-//! @param ctx The destination graphics context in which to draw
-//! @param p0 The starting point of the line
-//! @param p1 The ending point of the line
-void graphics_draw_line(GContext *ctx, GPoint p0, GPoint p1);
-
-//!   @} // end addtogroup Drawing
-//! @} // end addtogroup Graphics
 
 //! @internal
 //! Draws non-antialiased 1px width line between given points, will adjust to drawing_box

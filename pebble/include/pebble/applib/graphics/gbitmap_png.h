@@ -3,28 +3,9 @@
 
 #pragma once
 
+#include <pebble/api/graphics_types.h>
 #include <pebble/graphics/draw/gbitmap_png.h>
 #include <pebble/resource/resource.h>
-
-//! @addtogroup Graphics
-//! @{
-
-//! @addtogroup GraphicsTypes
-//! @{
-
-//! Create a \ref GBitmap based on raw PNG data.
-//! The resulting \ref GBitmap must be destroyed using \ref gbitmap_destroy().
-//! The developer is responsible for freeing png_data following this call.
-//! @note PNG decoding currently supports 1,2,4 and 8 bit palettized and grayscale images.
-//! @param png_data PNG image data.
-//! @param png_data_size PNG image size in bytes.
-//! @return A pointer to the \ref GBitmap. `NULL` if the \ref GBitmap could not
-//! be created
-GBitmap *gbitmap_create_from_png_data(const uint8_t *png_data, size_t png_data_size);
-
-//! @}
-
-//! @}
 
 //! @internal
 int32_t png_seek_chunk_in_resource(uint32_t resource_id, uint32_t offset, bool seek_framedata,

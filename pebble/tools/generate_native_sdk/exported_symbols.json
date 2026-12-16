@@ -180,7 +180,14 @@
     "pebble/sdk/include/pebble/api/launch_reason.h",
     "pebble/sdk/include/pebble/api/exit_reason.h",
     "pebble/sdk/include/pebble/api/app_glance.h",
-    "pebble/sdk/include/pebble/api/standard_time.h"
+    "pebble/sdk/include/pebble/api/standard_time.h",
+    "pebble/sdk/include/pebble/api/graphics_types.h",
+    "pebble/sdk/include/pebble/api/graphics_context.h",
+    "pebble/sdk/include/pebble/api/drawing.h",
+    "pebble/sdk/include/pebble/api/draw_command.h",
+    "pebble/sdk/include/pebble/api/path_drawing.h",
+    "pebble/sdk/include/pebble/api/fonts.h",
+    "pebble/sdk/include/pebble/api/text_drawing.h"
   ],
   "exports": [
     {

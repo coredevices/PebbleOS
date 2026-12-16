@@ -4,6 +4,7 @@
 #pragma once
 #include <pbl/util/testing.h>
 
+#include <pebble/api/drawing.h>
 #include <pebble/graphics/draw/gtypes.h>
 
 //! @internal
@@ -42,33 +43,6 @@ void graphics_fill_radial_precise_internal(GContext *ctx, GPointPrecise center,
 
 //!   @addtogroup Drawing Drawing Primitives
 //!   @{
-
-//! Draws the outline of a circle in the current stroke color
-//! @param ctx The destination graphics context in which to draw
-//! @param p The center point of the circle
-//! @param radius The radius in pixels
-void graphics_draw_circle(GContext *ctx, GPoint p, uint16_t radius);
-
-//! Fills a circle in the current fill color
-//! @param ctx The destination graphics context in which to draw
-//! @param p The center point of the circle
-//! @param radius The radius in pixels
-void graphics_fill_circle(GContext *ctx, GPoint p, uint16_t radius);
-
-//! Values to specify how a given rectangle should be used to derive an oval shape.
-//! @see \ref graphics_fill_radial_internal
-//! @see \ref graphics_draw_arc_internal
-//! @see \ref gpoint_from_polar_internal
-//! @see \ref grect_centered_from_polar
-typedef enum {
-  //! Places a circle at the center of the rectangle, with a diameter that matches
-  //! the rectangle's shortest side.
-  GOvalScaleModeFitCircle,
-  //! Places a circle at the center of the rectangle, with a diameter that matches
-  //! the rectangle's longest side.
-  //! The circle may overflow the bounds of the rectangle.
-  GOvalScaleModeFillCircle,
-} GOvalScaleMode;
 
 //! Draws a line arc clockwise between `angle_start` and `angle_end`, where 0° is
 //! the top of the circle. If the difference between `angle_start` and `angle_end` is greater
