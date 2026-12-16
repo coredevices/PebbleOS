@@ -6,6 +6,7 @@
 #include <pebble/applib/graphics/graphics.h>
 #include <pebble/applib/graphics/gtypes.h>
 #include <pebble/graphics/animation/animation.h>
+#include <pebble/graphics/ui/layer.h>
 #include <pebble/services/activity/activity.h>
 #include <pebble/ui/kino/reel.h>
 
@@ -43,7 +44,8 @@ static inline GRect workout_heading_rule(GSize size) {
   return GRect(inset, workout_status_height(size) - 2, size.w - 2 * inset, 2);
 }
 
-void workout_draw_select_indicator(GContext *ctx, GSize size);
+// The system action button nub, on the button side of a full window layer.
+void workout_draw_select_indicator(GContext *ctx, Layer *layer);
 
 // Animations auto destroy: unscheduling is enough.
 static inline void workout_cancel_animation(Animation **animation) {

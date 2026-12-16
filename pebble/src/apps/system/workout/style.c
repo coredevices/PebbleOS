@@ -12,6 +12,7 @@
 #include <pebble/graphics/draw/gpath.h>
 #include <pebble/graphics/fonts/fonts.h>
 #include <pebble/graphics/text/text.h>
+#include <pebble/ui/action_button.h>
 #include <pebble/ui/kino/reel_pdci.h>
 #include <resource/resource_ids.auto.h>
 
@@ -59,9 +60,8 @@ void workout_fill_heart(GContext *ctx, GRect box, GColor color) {
   gpath_draw_filled(ctx, &path);
 }
 
-void workout_draw_select_indicator(GContext *ctx, GSize size) {
-  graphics_context_set_fill_color(ctx, GColorWhite);
-  graphics_fill_oval(ctx, GRect(size.w - 5, (size.h - 26) / 2, 26, 26), GOvalScaleModeFitCircle);
+void workout_draw_select_indicator(GContext *ctx, Layer *layer) {
+  action_button_draw(ctx, layer, GColorWhite);
 }
 
 void workout_draw_picker_heading(GContext *ctx, int w, int y, const char *text) {

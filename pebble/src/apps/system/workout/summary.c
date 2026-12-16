@@ -71,7 +71,7 @@ static void prv_render_activity_type(GContext *ctx, Layer *layer, const char *na
     graphics_context_set_stroke_color(ctx, color);
     graphics_draw_circle(ctx, center, 4);
   }
-  workout_draw_select_indicator(ctx, layer->bounds.size);
+  workout_draw_select_indicator(ctx, layer);
   pbl_i18n_free_all(layer);
 }
 
