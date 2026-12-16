@@ -7,6 +7,13 @@ if SOC_STM32F4
 config FLASH_BASE
     default 0x08000000
 
+# The core coupled memory
+config LOCAL_RAM_BASE
+    default $(dt_nodelabel_reg_addr,ccm) if $(dt_has_nodelabel,ccm)
+
+config LOCAL_RAM_SIZE
+    default $(dt_nodelabel_reg_size,ccm) if $(dt_has_nodelabel,ccm)
+
 config NUM_IRQS
     default 91
 

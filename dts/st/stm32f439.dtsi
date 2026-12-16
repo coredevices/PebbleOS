@@ -9,6 +9,15 @@
 		reg = <0x20000000 0x30000>;
 	};
 
+	// Core coupled memory, on the data bus of the CPU alone: no DMA reaches it
+	ccm: sram@10000000 {
+		compatible = "mmio-sram";
+		reg = <0x10000000 0x10000>;
+		#address-cells = <1>;
+		#size-cells = <1>;
+		ranges = <0x0 0x10000000 0x10000>;
+	};
+
 	soc {
 		spi6: spi@40015400 {
 			#address-cells = <1>;
