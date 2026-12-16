@@ -362,3 +362,23 @@
 		};
 	};
 };
+
+&gpioa {
+	// The ambient light sensor, which nothing drives yet, off
+	als-enable-hog {
+		gpio-hog;
+		gpios = <3 GPIO_ACTIVE_HIGH>;
+		output-low;
+		line-name = "als-enable";
+	};
+};
+
+&gpiof {
+	// The accessory connector, unpowered
+	accessory-power-hog {
+		gpio-hog;
+		gpios = <13 GPIO_ACTIVE_HIGH>;
+		output-low;
+		line-name = "accessory-power";
+	};
+};
