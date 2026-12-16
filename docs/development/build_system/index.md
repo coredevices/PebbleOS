@@ -100,11 +100,13 @@ it as `PEBBLEOS_SDK_ROOT`. It honours `PEBBLEOS_SDK_ROOT` from the
 environment, which the SDK's `env.sh` exports, and otherwise picks the
 newest `pebbleos-sdk-<version>` under the home directory or `/opt` that
 satisfies `SDK_VERSION`. Pass `-DPEBBLEOS_SDK_ROOT=<dir>` when configuring
-to use a specific one. Every tool lookup then uses the SDK as its first
-search path: the toolchain, and `PBL_QEMU` and `PBL_SFTOOL` for the `pbl`
-device commands, which read them back from `CMakeCache.txt`. Each is an
-ordinary `find_program` result, so it is cached too and can be overridden
-with `-D`.
+to use a specific one. `SDK_VERSION` is the oldest SDK the firmware builds
+with: newer ones are accepted, and configuring fails with an SDK whose
+directory name gives an older version, whichever way it was chosen. Every
+tool lookup then uses the SDK as its first search path: the toolchain, and
+`PBL_QEMU` and `PBL_SFTOOL` for the `pbl` device commands, which read them
+back from `CMakeCache.txt`. Each is an ordinary `find_program` result, so it
+is cached too and can be overridden with `-D`.
 
 ## Toolchain
 
