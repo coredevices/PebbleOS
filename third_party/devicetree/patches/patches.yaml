@@ -110,3 +110,6 @@
 0029-dt-bindings-input-pwm-vibrator-Add-bidirectional.patch:
   type: temporary
   status: not-submitted
+0030-dt-bindings-pinctrl-st-stm32-pinctrl-Allow-pin-hogs.patch:
+  type: temporary
+  status: not-submitted

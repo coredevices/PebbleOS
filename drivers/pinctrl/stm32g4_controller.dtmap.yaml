@@ -12,6 +12,8 @@ args:
     child: gpio@0
   - hwlock: 0
     optional: true
+  - pinctrl: default
+    default: nullptr
   - clock: 0
     child: gpio@0
     optional: true
