@@ -43,7 +43,7 @@ int boot_version_get(uint32_t *version) {
 
   return 0;
 }
-#elif defined(CONFIG_BOOT_ASTERIX)
+#elif defined(CONFIG_BOOT_LEGACY)
 int boot_version_get(uint32_t *version) {
   return pbl_nvmem_device_read(RETAINED, CONFIG_BOOT_VERSION_OFFSET, sizeof(*version), version);
 }

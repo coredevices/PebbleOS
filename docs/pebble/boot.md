@@ -18,7 +18,7 @@ A board picks the bootloader its watches run:
 
 | Kconfig | Bootloader |
 | --- | --- |
-| `CONFIG_BOOT_ASTERIX` | Asterix's: copies the firmware, or the recovery firmware, into place |
+| `CONFIG_BOOT_LEGACY` | The original firmware's: copies the firmware, or the recovery firmware, into place |
 | `CONFIG_BOOT_PBLBOOT` | PBLBOOT: runs the firmware in place from one of two slots, else the recovery firmware |
 | `CONFIG_BOOT_NONE` | None, as in an emulator: the boot bits are the firmware's alone |
 
@@ -62,6 +62,6 @@ mirrored on the other.
 ## Bootloader version
 
 `boot_version_get()` reads the version PBLBOOT stores at the end of its
-flash partition, or the word the asterix bootloader writes at
+flash partition, or the word the legacy bootloader writes at
 `CONFIG_BOOT_VERSION_OFFSET` in the retained memory. Without a bootloader
 there is no version to read.
