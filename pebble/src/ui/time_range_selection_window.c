@@ -13,6 +13,9 @@ typedef struct TimeSelectionSizeConfig {
   int16_t cell_width;
   int16_t cell_padding;
 
+  // Window height the vertical offsets were laid out for; other heights shift
+  // them to stay centered
+  int16_t reference_height;
   int16_t top_origin;
   int16_t start_end_y_offset;
   int16_t selection_y_offset;
@@ -22,6 +25,7 @@ static const TimeSelectionSizeConfig s_time_selection_config_medium = {
   .cell_width = 40,
   .cell_padding = 4,
 
+  .reference_height = GRAPHICS_IF_RECT_ELSE(168, 180),
   .top_origin = 10,
   .start_end_y_offset = 69,
   .selection_y_offset = 32,
@@ -31,6 +35,7 @@ static const TimeSelectionSizeConfig s_time_selection_config_large = {
   .cell_width = 56,
   .cell_padding = 6,
 
+  .reference_height = 228,
   .top_origin = 11,
   .start_end_y_offset = 105,
   .selection_y_offset = 37,
@@ -127,7 +132,9 @@ void time_range_selection_window_init(TimeRangeSelectionWindowData *time_range_s
   const int left_offset = clock_is_24h_style() ? 29 : 8;
   const int width = window->layer.bounds.size.w - 2 * left_offset;
   const int padding = config->cell_padding;
-  const int from_top_offset = config->top_origin + config->selection_y_offset;
+  const int top_origin =
+      config->top_origin + (window->layer.bounds.size.h - config->reference_height) / 2;
+  const int from_top_offset = top_origin + config->selection_y_offset;
   const int to_top_offset = from_top_offset + config->start_end_y_offset;
 
   // FROM selection layer setup
@@ -174,7 +181,7 @@ void time_range_selection_window_init(TimeRangeSelectionWindowData *time_range_s
 
   // Label setup
   TextLayer *from_text_layer = &time_range_selection_window->from_text_layer;
-  GRect text_rect = GRect(0, config->top_origin, window->layer.bounds.size.w, 30);
+  GRect text_rect = GRect(0, top_origin, window->layer.bounds.size.w, 30);
   prv_text_layer_init(window, from_text_layer, &text_rect, pbl_i18n_noop("Start"));
 
   TextLayer *to_text_layer = &time_range_selection_window->to_text_layer;

@@ -14,6 +14,10 @@
 typedef struct TimeSelectionSizeConfig {
   const char *subtitle_font_key;
 
+  // Window height the vertical offsets were laid out for; other heights shift
+  // them to stay centered
+  int16_t reference_height;
+
   int16_t cell_width;
   int16_t ampm_cell_width;
   int16_t cell_padding;
@@ -26,6 +30,7 @@ typedef struct TimeSelectionSizeConfig {
 
 static const TimeSelectionSizeConfig s_time_selection_config_medium = {
   .subtitle_font_key = FONT_KEY_GOTHIC_14_BOLD,
+  .reference_height = GRAPHICS_IF_RECT_ELSE(168, 180),
 
   .cell_width = 40,
   .ampm_cell_width = GRAPHICS_IF_RECT_ELSE(40, 50),
@@ -39,6 +44,7 @@ static const TimeSelectionSizeConfig s_time_selection_config_medium = {
 
 static const TimeSelectionSizeConfig s_time_selection_config_large = {
   .subtitle_font_key = FONT_KEY_GOTHIC_18_BOLD,
+  .reference_height = 228,
 
   .cell_width = 56,
   .ampm_cell_width = 56,
@@ -63,6 +69,11 @@ static const TimeSelectionSizeConfig *prv_selection_config(void) {
   return s_time_selection_configs[runtime_platform_default_size];
 }
 
+static int prv_vertical_shift(const TimeSelectionWindowData *time_selection_window) {
+  const int height = time_selection_window->window.layer.bounds.size.h;
+  return (height - prv_selection_config()->reference_height) / 2;
+}
+
 static int prv_cell_width(int i, int num_cells) {
   const TimeSelectionSizeConfig *const config = prv_selection_config();
   if (!clock_is_24h_style() && (i == (num_cells - 1))) {
@@ -74,9 +85,10 @@ static int prv_cell_width(int i, int num_cells) {
 
 static void prv_update_selection_layer(TimeSelectionWindowData *time_selection_window) {
   const TimeSelectionSizeConfig *const config = prv_selection_config();
-  const int top_offset = time_selection_window->label_text_layer.text
-                             ? config->top_offset_with_label
-                             : config->top_offset_without_label;
+  const int top_offset =
+      (time_selection_window->label_text_layer.text ? config->top_offset_with_label
+                                                    : config->top_offset_without_label) +
+      prv_vertical_shift(time_selection_window);
   layer_set_frame(&time_selection_window->selection_layer.layer,
                   &GRect(0, top_offset, time_selection_window->window.layer.bounds.size.w,
                          selection_layer_default_cell_height()));
@@ -105,7 +117,8 @@ static void prv_vertical_align_text_layer(TimeSelectionWindowData *time_selectio
 static void prv_update_label_text_layer(TimeSelectionWindowData *time_selection_window) {
   TextLayer *label_text_layer = &time_selection_window->label_text_layer;
   if (label_text_layer->text) {
-    const int label_origin_y = prv_selection_config()->label_origin_y;
+    const int label_origin_y =
+        prv_selection_config()->label_origin_y + prv_vertical_shift(time_selection_window);
     const int lines = 1;
     const int extra_line_offset_y = 0;
     prv_vertical_align_text_layer(time_selection_window, label_text_layer, label_origin_y, lines,
@@ -147,7 +160,8 @@ static void prv_update_range_text_layer(TimeSelectionWindowData *time_selection_
   TextLayer *top_layer = GRAPHICS_IF_RECT_ELSE(range_subtitle_text_layer, range_text_layer);
   TextLayer *bottom_layer = GRAPHICS_IF_RECT_ELSE(range_text_layer, range_subtitle_text_layer);
 
-  const int range_origin_y = prv_selection_config()->range_origin_y;
+  const int range_origin_y =
+      prv_selection_config()->range_origin_y + prv_vertical_shift(time_selection_window);
   const int extra_line_offset_y = GRAPHICS_IF_RECT_ELSE(2, 4);
   prv_vertical_align_text_layer(time_selection_window, top_layer, range_origin_y, 1,
                                 extra_line_offset_y);
