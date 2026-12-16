@@ -36,7 +36,8 @@ config PLATFORM_ABI
     default "armv7m"
     help
       What app binaries are compiled for. armv7m is Cortex-M3 Thumb code
-      with soft float.
+      with soft float. pebble/tools/pebble_sdk_platform.py lists the ABIs
+      and what a binary of each is built with.
 
 # Display properties apps are built against. The display hardware may differ;
 # its own properties belong to its driver.
