@@ -59,8 +59,9 @@ PBL_LOG_MODULE_DEFINE(driver_imu_bmi160, CONFIG_DRIVER_SENSOR_IMU_LOG_LEVEL);
 #define BMI160_CMD_FIFO_FLUSH 0xB0U
 #define BMI160_CMD_SOFTRESET  0xB6U
 
-#define BMI160_PMU_SUSPEND 0U
-#define BMI160_PMU_NORMAL  1U
+#define BMI160_PMU_SUSPEND   0U
+#define BMI160_PMU_NORMAL    1U
+#define BMI160_PMU_LOW_POWER 2U
 
 #define BMI160_PMU_STATUS_ACC_MASK PBL_GENMASK(5, 4)
 #define BMI160_PMU_STATUS_GYR_MASK PBL_GENMASK(3, 2)
@@ -86,6 +87,9 @@ PBL_LOG_MODULE_DEFINE(driver_imu_bmi160, CONFIG_DRIVER_SENSOR_IMU_LOG_LEVEL);
 #define BMI160_ACC_CONF_BWP_NORMAL PBL_FIELD_PREP(PBL_GENMASK(6, 4), 2U)
 #define BMI160_GYR_CONF_BWP_NORMAL PBL_FIELD_PREP(PBL_GENMASK(5, 4), 2U)
 #define BMI160_CONF_ODR_MASK       PBL_GENMASK(3, 0)
+
+// Undersampling, without averaging, for the low-power mode
+#define BMI160_ACC_CONF_US PBL_BIT(7)
 
 #define BMI160_INT_EN0_ANYM_XYZ PBL_GENMASK(2, 0)
 #define BMI160_INT_EN1_FWM      PBL_BIT(6)
@@ -127,6 +131,8 @@ static const int32_t s_freqs_mhz[] = {12500,  25000,  50000,   100000, 200000,
 
 // Accelerometer rate kept for shake detection alone, 25 Hz
 #define BMI160_SHAKE_RATE 2U
+// Fastest accelerometer rate run in low-power mode, 100 Hz
+#define BMI160_ACC_LP_RATE_MAX 4U
 
 // Counts to um/s2 at a range in mg, 1 mg being 9806.65 um/s2 = 196133 / 20
 #define BMI160_UMS2_NUM(mg) (((mg) / 10) * 196133)
@@ -279,7 +285,7 @@ static int prv_set_pmu(bool gyro, uint8_t mode) {
     return ret;
   }
 
-  if (mode == BMI160_PMU_NORMAL) {
+  if (mode != BMI160_PMU_SUSPEND) {
     pbl_sleep_ms(gyro ? BMI160_GYR_STARTUP_MS : BMI160_ACC_STARTUP_MS);
   }
 
@@ -461,6 +467,7 @@ static int prv_apply(void) {
   struct pbl_bmi160_state *state = s_dev->state;
   uint8_t accel = state->accel_req;
   uint8_t gyro = state->gyro_req;
+  uint8_t acc_pmu = BMI160_PMU_SUSPEND;
   uint8_t frame_size;
   uint8_t fifo = 0U;
   int ret;
@@ -475,10 +482,23 @@ static int prv_apply(void) {
     accel = BMI160_SHAKE_RATE;
   }
 
+  // Low-power mode, undersampled, while the gyroscope is off
   if (accel != 0U) {
-    ret = prv_write(BMI160_REG_ACC_CONF,
-                    BMI160_ACC_CONF_BWP_NORMAL |
-                        PBL_FIELD_PREP(BMI160_CONF_ODR_MASK, BMI160_ODR_CODE_MIN + accel - 1U));
+    acc_pmu =
+        (gyro == 0U && accel <= BMI160_ACC_LP_RATE_MAX) ? BMI160_PMU_LOW_POWER : BMI160_PMU_NORMAL;
+
+    // Change modes through suspend, configured for the new one
+    if (state->acc_pmu != BMI160_PMU_SUSPEND && state->acc_pmu != acc_pmu) {
+      ret = prv_set_pmu(false, BMI160_PMU_SUSPEND);
+      if (ret != 0) {
+        return ret;
+      }
+    }
+
+    ret = prv_write(
+        BMI160_REG_ACC_CONF,
+        ((acc_pmu == BMI160_PMU_LOW_POWER) ? BMI160_ACC_CONF_US : BMI160_ACC_CONF_BWP_NORMAL) |
+            PBL_FIELD_PREP(BMI160_CONF_ODR_MASK, BMI160_ODR_CODE_MIN + accel - 1U));
     if (ret != 0) {
       return ret;
     }
@@ -493,7 +513,7 @@ static int prv_apply(void) {
     }
   }
 
-  ret = prv_set_pmu(false, (accel != 0U) ? BMI160_PMU_NORMAL : BMI160_PMU_SUSPEND);
+  ret = prv_set_pmu(false, acc_pmu);
   if (ret != 0) {
     return ret;
   }
@@ -1031,10 +1051,12 @@ static void prv_buf_ready(const struct pbl_sensor *sensor) {
   prv_service();
 }
 
-//! Read the data registers of a sensor, powering it up for the measurement if not sampling
-static int prv_read_type(bool gyro, uint8_t reg, uint8_t *data, uint32_t len) {
+//! Read the data registers of a sensor, powering it up for the measurement if not sampling, or
+//! up to normal mode if @p normal
+static int prv_read_type(bool gyro, uint8_t reg, uint8_t *data, uint32_t len, bool normal) {
   const uint8_t drdy = gyro ? BMI160_STATUS_DRDY_GYR : BMI160_STATUS_DRDY_ACC;
-  const bool running = (gyro ? s_dev->state->gyr_pmu : s_dev->state->acc_pmu) == BMI160_PMU_NORMAL;
+  const uint8_t prev = gyro ? s_dev->state->gyr_pmu : s_dev->state->acc_pmu;
+  const bool running = normal ? (prev == BMI160_PMU_NORMAL) : (prev != BMI160_PMU_SUSPEND);
   uint8_t status = 0U;
   int err = 0;
   int ret;
@@ -1060,7 +1082,7 @@ static int prv_read_type(bool gyro, uint8_t reg, uint8_t *data, uint32_t len) {
   }
 
   if (!running) {
-    err = prv_set_pmu(gyro, BMI160_PMU_SUSPEND);
+    err = prv_set_pmu(gyro, prev);
     if (ret == 0) {
       ret = err;
     }
@@ -1075,12 +1097,12 @@ static int prv_sensor_read(const struct pbl_sensor *sensor, enum pbl_sensor_type
 
   switch (type) {
     case PBL_SENSOR_ACCEL:
-      ret = prv_read_type(false, BMI160_REG_DATA_GYR + 6U, &frame->data[6], 6U);
+      ret = prv_read_type(false, BMI160_REG_DATA_GYR + 6U, &frame->data[6], 6U, false);
       frame->chans = &s_imu_chans[s_dev->state->range][3];
       frame->num_chans = 3U;
       break;
     case PBL_SENSOR_ANGL_VEL:
-      ret = prv_read_type(true, BMI160_REG_DATA_GYR, &frame->data[0], 6U);
+      ret = prv_read_type(true, BMI160_REG_DATA_GYR, &frame->data[0], 6U, false);
       frame->chans = s_imu_chans[0];
       frame->num_chans = 3U;
       break;
@@ -1088,7 +1110,7 @@ static int prv_sensor_read(const struct pbl_sensor *sensor, enum pbl_sensor_type
       // Only valid with a sensor powered up
       ret = (s_dev->state->gyr_pmu == BMI160_PMU_NORMAL)
                 ? prv_read(BMI160_REG_TEMPERATURE, &frame->data[12], 2U)
-                : prv_read_type(false, BMI160_REG_TEMPERATURE, &frame->data[12], 2U);
+                : prv_read_type(false, BMI160_REG_TEMPERATURE, &frame->data[12], 2U, true);
       frame->chans = s_temp_chans;
       frame->num_chans = PBL_ARRAY_SIZE(s_temp_chans);
       break;
