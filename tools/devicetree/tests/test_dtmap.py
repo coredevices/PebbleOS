@@ -908,7 +908,7 @@ def test_irqs_list_every_interrupt(tmp_path):
 
 def test_irqs_used_leave_the_others_empty(tmp_path):
     # Lines 2 and 3 are used, through a port passing its lines on and directly; the line of a
-    # disabled node is not
+    # disabled node is not, nor that of a hog of the port
     dts = DTS.replace(
         "        interrupt-parent = <&ctrl>;\n        interrupts = <7>;",
         "        interrupts-extended = <&ctrl 5>, <0>, <&ctrl 7>, <&ctrl 5>, <&ctrl 9>;\n"
@@ -917,6 +917,8 @@ def test_irqs_used_leave_the_others_empty(tmp_path):
         "    bus: bus@2000 {",
         "    port: port {\n        interrupt-parent = <&bus>;\n        interrupt-controller;\n"
         "        #interrupt-cells = <2>;\n        gpio-controller;\n        #gpio-cells = <2>;\n"
+        "        hog {\n            gpio-hog;\n            gpios = <6 0>;\n"
+        "            output-low;\n        };\n"
         "    };\n"
         "    key {\n        gpios = <&port 2 0>;\n    };\n"
         '    led {\n        gpios = <&port 4 0>;\n        status = "disabled";\n    };\n'

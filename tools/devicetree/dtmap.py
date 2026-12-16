@@ -1103,7 +1103,8 @@ class Generator:
             entries = []
             if n.has("interrupts") or n.has("interrupts-extended"):
                 entries += self._interrupt_entries(Device(n, []))
-            for prop in n.props:
+            # A hog names its pin without a phandle, and takes no interrupt
+            for prop in [] if n.has("gpio-hog") else n.props:
                 if prop == "gpios" or prop.endswith("-gpios"):
                     entries += self._phandles(
                         Device(n, []), prop, "#gpio-cells", empty=True
