@@ -3,21 +3,11 @@
  * SPDX-License-Identifier: Apache-2.0
  */
 
-    .kernel_data : ALIGN(32) {
-        __data_start = .; /* This is used by the startup in order to initialize the .data section */
-
-        *(.data)
-        *(.data.*)
-
-        . = ALIGN(8);
-        __data_end = .;
-#ifdef CONFIG_XIP
-    } >RAM AT>FLASH
-#else
-    /* Copied to RAM with the image */
-    } >RAM
+/* In place, the data comes after the code. From flash, the read-only bss
+   comes first, where kernel RAM starts aligned for its MPU region. */
+#ifndef CONFIG_XIP
+#include <sections/kernel-data.ld>
 #endif
-    __data_load_start = LOADADDR(.kernel_data);
 
     .kernel_ro_bss (NOLOAD) : {
         __bss_start = .; /* This is used by the startup in order to initialize the .bss section */
@@ -47,7 +37,12 @@
 
         __bss_end = .;
     } >RAM
-    ASSERT(__bss_end <= __kernel_ram_end__, "Kernel RAM overflows into the RAM reserved after it")
+
+#ifdef CONFIG_XIP
+#include <sections/kernel-data.ld>
+#endif
+    ASSERT(MAX(__bss_end, __data_end) <= __kernel_ram_end__,
+           "Kernel RAM overflows into the RAM reserved after it")
 
     .kernel_stacks (NOLOAD) : {
         __stacks_start = .;
