@@ -2,6 +2,7 @@
 # SPDX-License-Identifier: Apache-2.0
 
 set(sources
+  speech_end.c
   transcription.c
   voice.c
   voice_speex.c

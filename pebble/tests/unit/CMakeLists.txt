@@ -208,6 +208,7 @@ include(nanopb)
 add_subdirectory(${PBL_BASE}/third_party/nanopb ${CMAKE_BINARY_DIR}/third_party/nanopb)
 add_subdirectory(${PBL_BASE}/pebble/apps/common/services/protobuf_log/proto
                  ${CMAKE_BINARY_DIR}/pebble/services/protobuf_log/proto)
+add_subdirectory(${PBL_BASE}/third_party/libfvad ${CMAKE_BINARY_DIR}/third_party/libfvad)
 add_subdirectory(${PBL_BASE}/third_party/speex ${CMAKE_BINARY_DIR}/third_party/speex)
 add_subdirectory(${PBL_BASE}/pebble/tools/pdc2png ${CMAKE_BINARY_DIR}/tools/pdc2png)
 

@@ -1,6 +1,8 @@
 /* SPDX-FileCopyrightText: 2024 Google LLC */
 /* SPDX-License-Identifier: Apache-2.0 */
 
+#include "speech_end.h"
+
 #include <string.h>
 
 #include <pbl/bluetooth/responsiveness.h>
@@ -85,6 +87,8 @@ static void prv_free_result(void) {
 
 static void prv_send_event(VoiceEventType event_type, VoiceStatus status);
 
+static SpeechEnd s_speech_end;
+
 static void prv_audio_data_handler(int16_t *samples, size_t sample_count, void *context) {
   if (!voice_speex_is_initialized()) {
     PBL_LOG_DBG("Speex not initialized, dropping audio data");
@@ -109,6 +113,19 @@ static void prv_audio_data_handler(int16_t *samples, size_t sample_count, void *
     return;
   }
 
+  // Before the encoder, which applies its gain in place
+  switch (speech_end_process(&s_speech_end, samples, sample_count)) {
+    case SpeechEndResultSpeech:
+      prv_send_event(VoiceEventTypeSpeechDetected, VoiceStatusSuccess);
+      break;
+    case SpeechEndResultEnd:
+      // The voice UI stops the session, as it does when the user presses select
+      prv_send_event(VoiceEventTypeSilenceDetected, VoiceStatusSuccess);
+      break;
+    case SpeechEndResultNone:
+      break;
+  }
+
   // Encode the audio frame
   uint8_t encoded_buffer[MAX_ENCODED_FRAME_SIZE]; // Max encoded frame size
   int encoded_bytes = voice_speex_encode_frame(samples, encoded_buffer, sizeof(encoded_buffer));
@@ -125,6 +142,7 @@ static void prv_audio_data_handler(int16_t *samples, size_t sample_count, void *
 static bool s_has_encoder;
 
 static void prv_release_encoder(void) {
+  speech_end_deinit(&s_speech_end);
   if (s_has_encoder) {
     voice_speex_deinit();
     s_has_encoder = false;
@@ -235,6 +253,9 @@ static bool prv_start_recording(void) {
 
   if (frame_buffer && frame_size_samples > 0) {
     PBL_LOG_DBG("Starting microphone with frame buffer");
+    if (!speech_end_init(&s_speech_end)) {
+      PBL_LOG_WRN("No end-of-speech detection: out of memory");
+    }
     if (!mic_manager_acquire(MicClientVoiceDictation, &prv_audio_data_handler, nullptr,
                              frame_buffer, frame_size_samples, nullptr, nullptr)) {
       PBL_LOG_ERR("Failed to start microphone for voice session");
