@@ -45,6 +45,7 @@ function(pbl_native_sdk)
     DEPENDS ${script} ${symbols} ${headers}
             ${PBL_BASE}/pebble/tools/generate_native_sdk/generate_app_header.py
             ${PBL_BASE}/pebble/tools/generate_native_sdk/generate_app_shim.py
+            ${PBL_BASE}/pebble/tools/pebble_sdk_platform.py
             ${PBL_BASE}/pebble/sdk/libpebble/entry.c
     WORKING_DIRECTORY ${PBL_BASE}
     COMMENT "Generating native SDK shims"
