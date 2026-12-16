@@ -24,10 +24,16 @@ PBL_LOG_MODULE_DEFINE(driver_display_snowy, CONFIG_DRIVER_DISPLAY_LOG_LEVEL);
 #define FRAME_DRAW_TIMEOUT_MS 40U
 #define RAIL_DELAY_MS         2U
 
-// The framebuffer bitstream the FPGA is configured with
+// The framebuffer bitstream the FPGA is configured with, its zero runs encoded: the escape
+// byte, then bytes as they are but for the escape byte, followed by 0x00 at the end, 0x01 for
+// itself, or a run of zeros, of 2-127 in one byte or of 128 and more in two with the top bit set
 static const uint8_t s_bitstream[] = {
-#embed "snowy/display.fpga"
+#embed "snowy/display.fpga.sle"
 };
+
+#define SLE_END     0x00U
+#define SLE_LITERAL 0x01U
+#define SLE_LONG    0x80U
 
 static const struct pbl_display_snowy *prv_snowy(const struct pbl_display *disp) {
   return PBL_CONTAINER_OF(disp, const struct pbl_display_snowy, disp);
@@ -126,6 +132,61 @@ static void prv_busy_isr(void *arg) {
   prv_send_next(snowy);
 }
 
+// Decoded into a line buffer, which nothing draws from while the FPGA is not configured
+static int prv_write_bitstream(const struct pbl_display_snowy *snowy) {
+  uint8_t *buf = snowy->state->line[0];
+  const uint8_t escape = s_bitstream[0];
+  size_t pos = 1U;
+  size_t len = 0U;
+  uint32_t zeros = 0U;
+  int ret;
+
+  while (true) {
+    uint8_t byte = 0U;
+
+    if (zeros > 0U) {
+      zeros--;
+    } else {
+      if (pos + 1U >= sizeof(s_bitstream)) {
+        return -EINVAL;
+      }
+      byte = s_bitstream[pos++];
+      if (byte == escape) {
+        uint8_t code = s_bitstream[pos++];
+
+        if (code == SLE_END) {
+          break;
+        }
+
+        if (code == SLE_LITERAL) {
+          byte = escape;
+        } else {
+          zeros = code;
+          if ((code & SLE_LONG) != 0U) {
+            if (pos >= sizeof(s_bitstream)) {
+              return -EINVAL;
+            }
+            zeros = ((((uint32_t)code & ~SLE_LONG) << 8) | s_bitstream[pos++]) + SLE_LONG;
+          }
+          zeros--;
+          byte = 0U;
+        }
+      }
+    }
+
+    buf[len++] = byte;
+    if (len == sizeof(snowy->state->line[0])) {
+      ret = pbl_spi_write(&snowy->spi, buf, len);
+      if (ret != 0) {
+        return ret;
+      }
+      len = 0U;
+    }
+  }
+
+  return (len > 0U) ? pbl_spi_write(&snowy->spi, buf, len) : 0;
+}
+
 static int prv_program(const struct pbl_display_snowy *snowy) {
   static const uint8_t zeros[9] = {0};
   int ret;
@@ -148,7 +209,7 @@ static int prv_program(const struct pbl_display_snowy *snowy) {
   }
   pbl_busy_wait_us(HOUSEKEEPING_US);
 
-  ret = pbl_spi_write(&snowy->spi, s_bitstream, sizeof(s_bitstream));
+  ret = prv_write_bitstream(snowy);
   if (ret != 0) {
     goto out;
   }
