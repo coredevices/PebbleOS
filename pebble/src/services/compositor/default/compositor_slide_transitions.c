@@ -50,7 +50,7 @@ static void prv_duplicate_framebuffer_row(GBitmap *dest_bitmap, int16_t start_ro
   for (int16_t dest_row = start_row; dest_row != end_row; dest_row += delta) {
     int16_t offset_y = (dupe_row >= 0 ? dupe_row : dest_row) - dest_row;
     compositor_scaled_app_fb_copy_offset(GRect(0, dest_row, PBL_DISPLAY_WIDTH, 1),
-                                         false /* copy_relative_to_origin */, offset_y);
+                                         true /* copy_relative_to_origin */, offset_y);
   }
 }
 

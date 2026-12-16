@@ -286,7 +286,7 @@ static bool prv_render_app_dirty_rect(const AppFrameFit *fit) {
   rect = display_rect;
 #endif
   if (!grect_is_empty(&rect) && prv_narrow_to_changed_rows(&rect)) {
-    prv_scaled_app_fb_copy(rect, false /* copy_relative_to_origin */, 0 /* offset_y */, fit);
+    prv_scaled_app_fb_copy(rect, true /* copy_relative_to_origin */, 0 /* offset_y */, fit);
     framebuffer_mark_dirty_rect(&s_framebuffer, rect);
   }
 
@@ -830,10 +830,21 @@ static void prv_scaled_app_fb_copy(const GRect update_rect, bool copy_relative_t
   GBitmap dst_bitmap = compositor_get_framebuffer_as_bitmap();
 
   if (prv_app_frame_fit_is_verbatim(fit)) {
+    // Where the app framebuffer's origin lands on the display
+    GPoint app_origin = copy_relative_to_origin ? GPointZero : update_rect.origin;
+    app_origin.y -= offset_y;
+    GRect dst_rect = update_rect;
+    grect_clip(&dst_rect, &dst_bitmap.bounds);
+    GRect src_rect = dst_rect;
+    gpoint_sub_eq(&src_rect.origin, app_origin);
+    grect_clip(&src_rect, &src_bitmap.bounds);
+    if (grect_is_empty(&src_rect)) {
+      return;
+    }
     GBitmap sub_bitmap;
-    gbitmap_init_as_sub_bitmap(&sub_bitmap, &src_bitmap, update_rect);
-    bitblt_bitmap_into_bitmap(&dst_bitmap, &sub_bitmap, update_rect.origin, GCompOpAssign,
-                              GColorWhite);
+    gbitmap_init_as_sub_bitmap(&sub_bitmap, &src_bitmap, src_rect);
+    bitblt_bitmap_into_bitmap(&dst_bitmap, &sub_bitmap, gpoint_add(src_rect.origin, app_origin),
+                              GCompOpAssign, GColorWhite);
     return;
   }
 
