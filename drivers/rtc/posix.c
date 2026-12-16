@@ -29,9 +29,16 @@ static int prv_set_time(const struct pbl_rtc *rtc, time_t t) {
   return 0;
 }
 
+// Half of the range, so that the offset from the host clock can't overflow.
+static void prv_get_range(const struct pbl_rtc *rtc, time_t *min, time_t *max) {
+  *min = 0;
+  *max = INT64_MAX / 2;
+}
+
 static const struct pbl_rtc_ops s_ops = {
   .get_time = prv_get_time,
   .set_time = prv_set_time,
+  .get_range = prv_get_range,
 };
 
 PBL_DEVICE_STATE_DEFINE(pbl_rtc_posix);

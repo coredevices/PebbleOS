@@ -282,16 +282,18 @@ int pbl_rtc_stm32_ce_init(const struct pbl_device *dev) {
 }
 #endif
 
+static void prv_get_range(const struct pbl_rtc *dev, time_t *min, time_t *max) {
+  // The calendar holds years 2000 to 2099.
+  *min = 946684800LL;  // 2000-01-01 00:00:00 UTC
+  *max = 4102444799LL; // 2099-12-31 23:59:59 UTC
+}
+
 static int prv_set_time(const struct pbl_rtc *dev, time_t t) {
   const struct pbl_rtc_stm32 *rtc = prv_rtc(dev);
   struct pbl_tm tm;
   int ret;
 
   pbl_gmtime_r(&t, &tm);
-  // The calendar holds years 2000 to 2099
-  if (tm.tm_year < 100 || tm.tm_year > 199) {
-    return -EINVAL;
-  }
 
 #ifdef CONFIG_RTC_STM32_TIMER
   // The clock source carries on from where it was, and a pending event keeps its time
@@ -475,6 +477,7 @@ int pbl_rtc_stm32_init(const struct pbl_device *dev) {
 const struct pbl_rtc_ops pbl_rtc_stm32_ops = {
   .get_time = prv_get_time,
   .set_time = prv_set_time,
+  .get_range = prv_get_range,
   .set_alarm = prv_set_alarm,
   .cancel_alarm = prv_cancel_alarm,
 };
