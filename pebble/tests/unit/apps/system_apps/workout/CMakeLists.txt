@@ -44,6 +44,7 @@ pebble_unit_test(test_workout_summary
     pebble/src/apps/system/workout/dialog.c
     pebble/src/apps/system/workout/utils.c
     pebble/src/apps/system/workout/style.c
+    pebble/src/ui/action_button.c
     pebble/src/apps/system/workout/summary.c
     pebble/src/applib/pbl_std/strftime.c
     pebble/src/applib/pbl_std/timelocal.c
@@ -92,6 +93,7 @@ set(workout_active_args
     pebble/src/apps/system/workout/dialog.c
     pebble/src/apps/system/workout/active.c
     pebble/src/apps/system/workout/style.c
+    pebble/src/ui/action_button.c
     pebble/subsys/graphics/animation/gdraw_command_transforms.c
     pebble/src/applib/pbl_std/strftime.c
     pebble/src/applib/pbl_std/timelocal.c

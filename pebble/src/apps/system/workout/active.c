@@ -1044,7 +1044,7 @@ static void prv_dashboard_update_proc(Layer *layer, GContext *ctx) {
   if (!paused) {
     prv_draw_page_indicator(ctx, window, size, page == DashboardPage_Main && window->has_hrm);
     if (!window->finished) {
-      workout_draw_select_indicator(ctx, size);
+      workout_draw_select_indicator(ctx, layer);
     }
   }
   prv_draw_confetti(ctx, window, size);

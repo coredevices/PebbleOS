@@ -108,6 +108,26 @@ static void prv_workout_dialog_load(Window *window) {
     subtext_top_margin_px = text_top_margin_px + text_height + text_layer_line_spacing_delta;
   }
 
+#if PBL_ROUND
+  // The margins above suit the smallest round display: center the content vertically instead.
+  {
+    int content_bottom = text_top_margin_px + text_height;
+    if (workout_dialog->subtext_buffer) {
+      const GRect probe_rect = GRect(x, subtext_top_margin_px, w, max_text_line_height_px);
+      content_bottom = subtext_top_margin_px +
+                       graphics_text_layout_get_max_used_size(
+                           ctx, workout_dialog->subtext_buffer, dialog_subtext_font, probe_rect,
+                           GTextOverflowModeWordWrap, text_alignment, text_attributes)
+                           .h;
+    }
+    const int shift =
+        (bounds->size.h - (content_bottom - icon_top_margin_px)) / 2 - icon_top_margin_px;
+    icon_top_margin_px += shift;
+    text_top_margin_px += shift;
+    subtext_top_margin_px += shift;
+  }
+#endif
+
   y = text_top_margin_px;
   h = text_height;
 
