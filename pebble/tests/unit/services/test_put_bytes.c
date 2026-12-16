@@ -987,6 +987,26 @@ PBL_TEST(put_bytes, pending_recovery_blocks_overwriting_staging) {
   pbl_test_assert(bootbit_test(BOOTBIT_NEW_PRF_AVAILABLE));
 }
 
+PBL_TEST(put_bytes, pending_firmware_blocks_staging_recovery) {
+  prv_receive_init_put_commit_and_install(ObjectFirmware);
+  prv_process_and_reset_test_counters();
+  prv_receive_init(VALID_OBJECT_SIZE, ObjectRecovery);
+  assert_ack_count(1);
+  prv_process_and_reset_test_counters();
+  prv_receive_abort(s_last_response_cookie);
+  prv_process_and_reset_test_counters();
+
+  prv_receive_init_put_commit_and_install(ObjectFirmware);
+  prv_process_and_reset_test_counters();
+  prv_receive_init_put_commit_and_install(ObjectSysResources);
+  prv_process_and_reset_test_counters();
+  pbl_test_assert(bootbit_test(BOOTBIT_NEW_FW_AVAILABLE));
+
+  prv_receive_init(VALID_OBJECT_SIZE, ObjectRecovery);
+  assert_ack_count(0);
+  assert_nack_count(1);
+}
+
 PBL_TEST(put_bytes, install_message_prf_boot_bit_set) {
   prv_receive_init_put_commit_and_install(ObjectRecovery);
   assert_ack_count(1);

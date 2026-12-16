@@ -174,6 +174,9 @@ static struct InstallableObject {
   uint32_t index;
 } s_ready_to_install[NumObjects];
 
+//! A normal firmware waits in the slot a recovery transfer would erase.
+static bool s_fw_install_pending;
+
 static PBL_SEM_DEFINE(s_pb_semaphore, 1, 1);
 
 //! Guards the receiver and the job buffers. The receiver runs on the Bluetooth stack or Main and
@@ -524,6 +527,7 @@ static void prv_finish_fw_update_if_completed(void) {
   s_ready_to_install[ObjectSysResources - 1].type = 0;
 
   (void)bootbit_set(BOOTBIT_NEW_FW_AVAILABLE);
+  s_fw_install_pending = true;
 }
 
 static void prv_do_install(uint32_t token) {
@@ -619,6 +623,10 @@ static bool prv_is_object_allowed(PutBytesObjectType type) {
 #ifdef CONFIG_SERVICE_PRF_UPDATE_INSTALL
   if ((type == ObjectRecovery || type == ObjectFirmware) &&
       bootbit_test(BOOTBIT_NEW_PRF_AVAILABLE)) {
+    return false;
+  }
+  if (type == ObjectRecovery && s_fw_install_pending) {
+    PBL_LOG_WRN("Can't stage a recovery firmware over a pending firmware update");
     return false;
   }
 #endif
@@ -1119,6 +1127,7 @@ void put_bytes_deinit(void) {
 
   s_pb_state = (PutBytesState){};
   memset(&s_ready_to_install, 0, sizeof(s_ready_to_install));
+  s_fw_install_pending = false;
 }
 
 static void prv_expect_init_timeout(void) {
