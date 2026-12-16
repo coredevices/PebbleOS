@@ -13,11 +13,23 @@
 #include <riscv_cpu.h>
 #include <soc_irqs.h>
 
+#ifdef CONFIG_RISCV_CLIC
 // CLIC levels, the most urgent last; level 0 is the threads', which no interrupt preempts. Level 1
 // switches threads, so that a switch only ever interrupts a thread, and the others are the lines'.
 #define ARCH_IRQ_LEVELS (1U << CONFIG_RISCV_CLIC_INTCTL_BITS)
 
 #define ARCH_IRQ_PRIO_LOWEST (ARCH_IRQ_LEVELS - 3U)
+#else
+// PLIC priorities, the most urgent last; priority 0 never interrupts. Handlers run with interrupts
+// masked, so a priority only orders the lines that are pending together, and the software
+// interrupt, which switches threads, only ever interrupts a thread.
+#define ARCH_IRQ_LEVELS (CONFIG_RISCV_PLIC_PRIORITIES + 1U)
+
+#define ARCH_IRQ_PRIO_LOWEST (ARCH_IRQ_LEVELS - 2U)
+
+//! The machine timer, which is no PLIC source: source 0 means none.
+#define ARCH_IRQ_MTIMER      0
+#endif
 #define ARCH_IRQ_PRIO_KERNEL ARCH_IRQ_PRIO_LOWEST
 
 struct arch_irq_prio {
