@@ -131,12 +131,11 @@ def get_resources_dict(bld, config=frozenset()):
         if "config" not in item or item["config"] in config
     ]
 
-    # The font scripts want an absolute characterList path.
+    # The font scripts want absolute paths.
     for item in resources_dict["media"]:
-        if "characterList" in item:
-            item["characterList"] = os.path.abspath(
-                os.path.join(RESOURCES_DIR, item["characterList"])
-            )
+        for key in ("characterList", "glyphSubset"):
+            if key in item:
+                item[key] = os.path.abspath(os.path.join(RESOURCES_DIR, item[key]))
 
     if not has_pack:
         # Every media item is built into the firmware image.
@@ -156,6 +155,9 @@ def definition_deps(definition):
     # generator only reads one for the formats that need it.
     if character_list and os.path.exists(character_list):
         deps.append(character_list)
+    glyph_subset = getattr(definition, "glyph_subset", None)
+    if glyph_subset:
+        deps.append(glyph_subset)
     return deps
 
 
