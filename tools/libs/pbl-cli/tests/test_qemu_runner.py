@@ -6,6 +6,7 @@ import socket
 import sys
 import tempfile
 import unittest
+import unittest.mock
 
 sys.path.insert(0, os.path.join(os.path.dirname(__file__), ".."))
 
@@ -20,6 +21,33 @@ class FakeBuild:
 
     def join(self, *parts):
         return os.path.join(self.path, *parts)
+
+
+class FakeConfig:
+    def __init__(self, **symbols):
+        self.symbols = symbols
+
+    def __getattr__(self, name):
+        return self.symbols.get(name)
+
+
+class TestEmulator(unittest.TestCase):
+    def qemu(self, tool=None, **symbols):
+        build = FakeBuild("")
+        build.config = FakeConfig(**symbols)
+        build.tool = lambda name: tool
+        with unittest.mock.patch.dict(os.environ):
+            os.environ.pop("PEBBLE_QEMU_BIN", None)
+            return QemuRunner._qemu(build)
+
+    def test_the_build_names_it(self):
+        self.assertEqual(self.qemu(tool="/sdk/qemu-pebble"), "/sdk/qemu-pebble")
+
+    def test_arm_by_default(self):
+        self.assertEqual(self.qemu(), "qemu-pebble")
+
+    def test_riscv_has_its_own(self):
+        self.assertEqual(self.qemu(CONFIG_ARCH_RISCV=True), "qemu-pebble-riscv32")
 
 
 class TestClaimSockets(unittest.TestCase):
