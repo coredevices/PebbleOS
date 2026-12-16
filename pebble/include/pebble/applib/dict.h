@@ -178,7 +178,7 @@ typedef struct PBL_PACKED {
 //! @internal
 //! Header data structure of a serialized "dictionary" of zero or more Tuple
 //! key-value pairs.
-typedef struct PBL_PACKED {
+typedef struct PBL_PACKED Dictionary {
   uint8_t count; //!< The number of key-value pairs (Tuples) in the dictionary
   Tuple head[];  //!< The first Tuple in the dictionary
 } Dictionary;

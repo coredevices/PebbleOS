@@ -21,7 +21,7 @@ typedef struct GBitmapSequencePNGDecoderData {
   uint32_t previous_height;
 } GBitmapSequencePNGDecoderData;
 
-typedef struct {
+typedef struct GBitmapSequence {
   uint32_t resource_id;
   union {
     uint32_t flags;

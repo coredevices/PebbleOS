@@ -121,7 +121,7 @@ typedef enum {
 //! ...
 //! layer_set_hidden((Layer *)&action_bar, true);
 //! \endcode
-typedef struct {
+typedef struct ActionBarLayer {
   Layer layer;
   const struct GBitmap *icons[NUM_ACTION_BAR_ITEMS];
   struct Window *window;

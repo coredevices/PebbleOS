@@ -61,7 +61,7 @@ typedef struct {
 //! @note However there are a few caveats:
 //! * Do not try to change to bounds or frame of a simple menu layer, after
 //! initializing it.
-typedef struct {
+typedef struct SimpleMenuLayer {
   MenuLayer menu;
 
   const SimpleMenuSection *sections;

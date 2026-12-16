@@ -47,7 +47,7 @@
 //! layer_set_hidden((Layer *)&bitmap_layer, true);
 //! \endcode
 
-typedef struct {
+typedef struct RotBitmapLayer {
   Layer layer;
   GBitmap *bitmap;
 
