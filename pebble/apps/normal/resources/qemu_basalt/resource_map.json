@@ -499,6 +499,30 @@
       "name": "AGENCY_FB_60_THIN_NUMBERS_AM_PM",
       "file": "base/pbf/AGENCY_FB_60_THIN_NUMBERS_AM_PM.pbf",
       "characterRegex": "[ 0-9:/.,°APMHIK\\+\\-\\%]"
+    },
+    {
+      "type": "font",
+      "name": "GOTHIC_14_EMOJI",
+      "file": "snowy/pbf/EMOJI_14.pbf",
+      "glyphSubset": "snowy/emoji_subset.json"
+    },
+    {
+      "type": "font",
+      "name": "GOTHIC_18_EMOJI",
+      "file": "snowy/pbf/EMOJI_18.pbf",
+      "glyphSubset": "snowy/emoji_subset.json"
+    },
+    {
+      "type": "font",
+      "name": "GOTHIC_24_EMOJI",
+      "file": "snowy/pbf/EMOJI_24.pbf",
+      "glyphSubset": "snowy/emoji_subset.json"
+    },
+    {
+      "type": "font",
+      "name": "GOTHIC_28_EMOJI",
+      "file": "snowy/pbf/EMOJI_28.pbf",
+      "glyphSubset": "snowy/emoji_subset.json"
     }
   ]
 }
