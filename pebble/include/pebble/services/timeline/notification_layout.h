@@ -71,6 +71,8 @@
 /** @brief Vertical origin of the round top banner circle. */
 #define LAYOUT_TOP_BANNER_ORIGIN_Y \
   (LAYOUT_TOP_BANNER_HEIGHT_ROUND - (BANNER_CIRCLE_RADIUS + STATUS_BAR_LAYER_HEIGHT) - 1)
+/** @brief Bottom edge of the round top banner circle at rest, relative to the layout. */
+#define LAYOUT_TOP_BANNER_BOTTOM_Y (LAYOUT_TOP_BANNER_ORIGIN_Y + BANNER_CIRCLE_RADIUS)
 
 /** @brief Largest layout origin y at which its text is considered visible. */
 #define TEXT_VISIBLE_UPPER_THRESHOLD (STATUS_BAR_LAYER_HEIGHT - INTERPOLATE_MOOOK_BOUNCE_BACK - 1)
