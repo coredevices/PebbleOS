@@ -4,13 +4,20 @@
 #pragma once
 
 #define ARCH_CSR_MSTATUS       0x300
+#define ARCH_CSR_MIE           0x304
 #define ARCH_CSR_MTVT          0x307
 #define ARCH_CSR_MCOUNTINHIBIT 0x320
 #define ARCH_CSR_MCAUSE        0x342
 #define ARCH_CSR_MCYCLE        0xb00
 
-#define ARCH_MSTATUS_MIE  0x8U
-#define ARCH_MSTATUS_MPIE 0x80U
+#define ARCH_MSTATUS_MIE   0x8U
+#define ARCH_MSTATUS_MPIE  0x80U
+#define ARCH_MSTATUS_MPP_M (3U << 11)
+
+// Interrupts of the core itself, as codes of mcause and as bits of mie
+#define ARCH_IRQ_CODE_MSI 3
+#define ARCH_IRQ_CODE_MTI 7
+#define ARCH_IRQ_CODE_MEI 11
 
 #define ARCH_MCAUSE_INTERRUPT (1U << 31)
 #define ARCH_MCAUSE_MPP_M     (3U << 28)
