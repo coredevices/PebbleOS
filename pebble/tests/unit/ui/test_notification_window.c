@@ -734,9 +734,11 @@ static void prv_strip_render(unsigned int index) {
 }
 
 //! Whether two strip frames have the same pixels in rect
-static bool prv_strip_frames_equal(unsigned int a, unsigned int b, GRect rect) {
+//! Number of pixels in rect that differ between strip frames a and b.
+static unsigned int prv_strip_frames_diff_count(unsigned int a, unsigned int b, GRect rect) {
   const uint8_t bpp = gbitmap_get_bits_per_pixel(s_strip_bitmap->info.format);
   const uint16_t row_size = s_strip_bitmap->row_size_bytes;
+  unsigned int count = 0;
   for (int y = rect.origin.y; y < grect_get_max_y(&rect); y++) {
     for (int x = rect.origin.x; x < grect_get_max_x(&rect); x++) {
       const int bit = x * bpp;
@@ -744,12 +746,18 @@ static bool prv_strip_frames_equal(unsigned int a, unsigned int b, GRect rect) {
       const uint8_t pa = prv_strip_frame_addr(a)[y * row_size + bit / 8] & mask;
       const uint8_t pb = prv_strip_frame_addr(b)[y * row_size + bit / 8] & mask;
       if (pa != pb) {
-        printf("frames %u and %u differ at (%d, %d)\n", a, b, x, y);
-        return false;
+        if (!count) {
+          printf("frames %u and %u differ at (%d, %d)\n", a, b, x, y);
+        }
+        count++;
       }
     }
   }
-  return true;
+  return count;
+}
+
+static bool prv_strip_frames_equal(unsigned int a, unsigned int b, GRect rect) {
+  return prv_strip_frames_diff_count(a, b, rect) == 0;
 }
 
 static void prv_strip_finish(void) {
@@ -1411,6 +1419,11 @@ static void prv_test_peek_collapse(void) {
   prv_hide_peek_layer(data);
   const GRect peek_to = peek_layer->layer.frame;
   const GRect swap_to = swap->frame;
+  // The peek circle ends on the card's banner circle
+  const int16_t status_bar_height = data->status_layer.layer.frame.size.h;
+  pbl_test_assert_eq(swap_to.origin.y, status_bar_height);
+  pbl_test_assert_eq(peek_to.origin.y + peek_to.size.h,
+                     status_bar_height + LAYOUT_TOP_BANNER_BOTTOM_Y);
   // The name glides into the card line naming the sender or app, which the card hides meanwhile
 
   KinoReel *scale = kino_layer_get_reel(&peek_layer->kino_layer);
@@ -1447,6 +1460,11 @@ static void prv_test_peek_collapse(void) {
     {PBL_DISPLAY_WIDTH, PBL_DISPLAY_HEIGHT - peek_bottom},
   };
   pbl_test_assert(prv_strip_frames_equal(num_steps, 1 + num_steps, below_banner));
+  // The card's banner circle covers the peek's: only antialiased edge pixels may differ, at most
+  // one per side on each row
+  const GRect banner = {.size = {PBL_DISPLAY_WIDTH, peek_bottom}};
+  pbl_test_assert(prv_strip_frames_diff_count(num_steps, 1 + num_steps, banner) <=
+                  2 * (unsigned int)peek_bottom);
 
   prv_strip_finish();
 #endif

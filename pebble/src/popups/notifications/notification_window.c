@@ -481,10 +481,10 @@ PBL_T_STATIC void prv_hide_peek_layer(void *context) {
   // duration of animation of both peek layer and swap layer moving up to the top
   int16_t peek_frame_animation_dy = swap_frame_animation_dy;
 #if PBL_ROUND
-  // Needed because the peek layer's background and the screen have different sizes,
-  // so the peek layer needs to move a different number of pixels vs the swap layer
-  const int16_t peek_circle_vertical_offset = (BANNER_CIRCLE_RADIUS - (PBL_DISPLAY_HEIGHT / 2)) / 2;
-  peek_frame_animation_dy -= peek_circle_vertical_offset;
+  // The peek circle is bottom-aligned in the peek layer, so shrink the layer until the circle
+  // ends exactly on the card's banner circle
+  const int16_t peek_final_h = status_bar_height + LAYOUT_TOP_BANNER_BOTTOM_Y;
+  peek_frame_animation_dy = peek_final_h - data->peek_layer->layer.frame.size.h;
 #endif
   Animation *peek_up =
       prv_create_anim_frame((Layer *)data->peek_layer, peek_frame_animation_dy, false /* scroll */);
