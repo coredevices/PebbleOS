@@ -180,6 +180,11 @@ def pytest_addoption(parser):
         "that install it",
     )
     group.addoption(
+        "--prf-build",
+        metavar="PATH",
+        help="A bundled recovery firmware build for the QEMU PRF update test",
+    )
+    group.addoption(
         "--update-golden",
         action="store_true",
         help="Write screenshots as the new golden images instead of comparing",

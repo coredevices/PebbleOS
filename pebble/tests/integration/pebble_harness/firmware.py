@@ -138,6 +138,12 @@ def _install(pebble, cookie, what):
 def install_firmware(pebble, bundle, start_timeout=30):
     """Send ``bundle`` (a :class:`FirmwareBundle`) to the watch; it reboots
     into it a few seconds after this returns."""
+    cookies = stage_firmware(pebble, bundle, start_timeout)
+    finish_firmware_install(pebble, cookies)
+
+
+def stage_firmware(pebble, bundle, start_timeout=30):
+    """Transfer and commit the objects without requesting installation."""
     object_type = {"normal": OBJECT_FIRMWARE, "recovery": OBJECT_RECOVERY}[
         bundle.firmware_type
     ]
@@ -154,7 +160,11 @@ def install_firmware(pebble, bundle, start_timeout=30):
                 "resources",
             )
         )
-    # Installed only once both are there, so a failed transfer changes nothing.
+    return cookies
+
+
+def finish_firmware_install(pebble, cookies):
+    """Install the committed objects and ask the watch to reboot."""
     for cookie, what in cookies:
         _install(pebble, cookie, what)
     send_raw(

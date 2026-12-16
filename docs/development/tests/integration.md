@@ -496,24 +496,35 @@ display, and `dut.set_battery()` sets the emulated battery's charge and
 charger; on a watch the current is measured with a PPK2, the backlight
 timed on it, and the low battery screen shown by powering it at 3.5 V.
 
-Installing the firmware takes a normal build of the same board, bundled:
+The test that installs normal firmware from recovery needs a bundle for the same board.
 
 ```shell
-pbl -b build-main configure --board qemu_pebble/m33 pebble/apps/normal
-pbl -b build-main build bundle
+pbl -b build-main configure --board qemu_pebble/m33 -DCONFIG_NIMBLE_HCI_DRIVER=y pebble/apps/normal
+pbl -b build-main build bundle qemu_image_micro qemu_image_spi
 pbl -b build-prf configure --board qemu_pebble/m33 -DCONFIG_NIMBLE_HCI_DRIVER=y pebble/apps/prf
-pbl -b build-prf build qemu_image_micro qemu_image_spi
+pbl -b build-prf build bundle qemu_image_micro qemu_image_spi
 pbl -b build-prf itest --no-build --bt-hci virtual --main-build "$PWD/build-main"
 ```
 
-The emulator has no bootloader, so it only checks the transfer. A watch
-installs it, boots it, and goes back to PRF when the phone asks; it has to
-be running PRF to start with, as set up for a release check (the
+QEMU checks the transfer to the watch. On hardware the bootloader also
+starts the new normal firmware, which goes back to PRF when the phone
+asks. Start that test in PRF, as set up for a release check (the
 bootloader and PRF alone on the flash). `--flash-before` sets that up: on a
 watch whose bootloader boots firmware slots, it erases their headers, so
 PRF runs as the fallback; on asterix, `pbl run --provision` writes PRF to
 its partition and erases the firmware, so the bootloader copies PRF in. The idle shutdown
 tests take about 12 minutes each, so CI does not run them.
+
+The reverse direction runs only on QEMU. A simulated phone sends the PRF
+over Bluetooth to the normal firmware. The test checks that the inactive
+slot header stays erased and that a restart before the install command
+preserves the old PRF. After installation it compares the recovery
+partition with the transmitted image.
+QEMU boots its configured kernel and does not run pblboot.
+
+```shell
+pbl -b build-main itest --no-build --bt-hci virtual --prf-build "$PWD/build-prf" -k test_install_recovery
+```
 
 Left for a person: the Back+Up+Select hold that reboots into PRF,
 charging a watch, the MFG menu's tests (checked in the factory), and the

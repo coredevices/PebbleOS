@@ -142,20 +142,35 @@ def phones(dut, lab_setup, test_results_dir):
             phone.disconnect()
 
 
-@pytest.fixture(scope="session")
-def main_bundle(request):
-    """The normal firmware bundle given with --main-build."""
+def _firmware_bundle(path, kind):
     import glob
 
     from harness.build import Build
 
     from pebble_harness.firmware import FirmwareBundle
 
+    build = Build(path)
+    bundles = sorted(glob.glob(build.join(f"{kind}_*.pbz")), key=os.path.getmtime)
+    if not bundles:
+        pytest.fail(f"no {kind} bundle in {path}: run 'pbl build bundle' there")
+    bundle = FirmwareBundle(bundles[-1])
+    assert bundle.firmware_type == kind
+    return bundle
+
+
+@pytest.fixture(scope="session")
+def main_bundle(request):
+    """The normal firmware bundle given with --main-build."""
     path = request.config.getoption("main_build")
     if path is None:
         pytest.skip("no normal firmware: pass --main-build")
-    main = Build(path)
-    bundles = sorted(glob.glob(main.join("normal_*.pbz")), key=os.path.getmtime)
-    if not bundles:
-        pytest.fail(f"no firmware bundle in {path}: run 'pbl build bundle' there")
-    return FirmwareBundle(bundles[-1])
+    return _firmware_bundle(path, "normal")
+
+
+@pytest.fixture(scope="session")
+def prf_bundle(request):
+    """The recovery firmware bundle given with --prf-build."""
+    path = request.config.getoption("prf_build")
+    if path is None:
+        pytest.skip("no recovery firmware: pass --prf-build")
+    return _firmware_bundle(path, "recovery")
