@@ -16,5 +16,6 @@ properties:
     enum:
       - qemu,pebble-m4
       - qemu,pebble-m33
+      - qemu,pebble-rv32
 
 additionalProperties: true
