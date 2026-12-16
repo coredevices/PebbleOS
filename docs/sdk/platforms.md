@@ -148,6 +148,13 @@ for: one that turns out wrong is replaced by another, with a name and a
 number of its own. Until then its binaries say 255, which no firmware
 runs, and a bundle tells them apart by name.
 
+A binary says its ABI in its platform info, and a
+watch refuses one of another ABI before it runs it. A binary without
+a platform info is older than any ABI but the first, or built for a
+frozen platform, and is `armv7m`. One that says it has a platform info
+the watch cannot read, of a version it does not know or cut short, is
+refused as well: what it is compiled for is in there.
+
 ### Why `rv32imc`
 
 An app binary is built once and has to run on every watch of its ABI, so

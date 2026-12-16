@@ -408,6 +408,18 @@ PBL_TEST(process_loader_storage, reads_platform_info) {
   pbl_test_assert_eq(md_platform_info->display_height, 228);
 }
 
+PBL_TEST(process_loader_storage, refuses_another_abi) {
+  PebblePlatformInfo other = s_platform_info;
+  other.abi = PROCESS_PLATFORM_ABI + 1;
+  prv_build_image_with_platform_info(&other);
+
+  PebbleProcessInfo info;
+  PebblePlatformInfo platform_info;
+  pbl_test_assert_eq(
+      app_storage_get_process_info(&info, nullptr, &platform_info, 1, PebbleTask_App),
+      GET_APP_INFO_INCOMPATIBLE_ABI);
+}
+
 PBL_TEST(process_loader_storage, reads_longer_platform_info) {
   // A later SDK may add fields at the end
   PebblePlatformInfo longer = s_platform_info;
@@ -443,10 +455,22 @@ PBL_TEST(process_loader_storage, no_platform_info_without_flag) {
   prv_assert_no_platform_info();
 }
 
-PBL_TEST(process_loader_storage, no_platform_info_without_build_id) {
+//! A binary that says it has a platform info this firmware cannot read is not taken: what it
+//! is compiled for is in there
+static void prv_assert_refused(void) {
+  PebbleProcessInfo info;
+  PebblePlatformInfo platform_info;
+  memset(&platform_info, 0xff, sizeof(platform_info));
+  pbl_test_assert_eq(
+      app_storage_get_process_info(&info, nullptr, &platform_info, 1, PebbleTask_App),
+      GET_APP_INFO_COULD_NOT_READ_FORMAT);
+  pbl_test_assert_eq(platform_info.version, 0);
+}
+
+PBL_TEST(process_loader_storage, refuses_platform_info_without_build_id) {
   prv_build_image_with_platform_info(&s_platform_info);
   memset(&s_image[BUILD_ID_NOTE_OFFSET], 0, BUILD_ID_TOTAL_EXPECTED_LEN);
-  prv_assert_no_platform_info();
+  prv_assert_refused();
 }
 
 //! A binary for every display of a class: no display size, and the features it needs
@@ -472,21 +496,21 @@ PBL_TEST(process_loader_storage, reads_flexible_platform_info) {
   pbl_test_assert_mem_eq(&platform_info, &flexible, sizeof(platform_info));
 }
 
-PBL_TEST(process_loader_storage, ignores_platform_info_it_cannot_read) {
+PBL_TEST(process_loader_storage, refuses_platform_info_it_cannot_read) {
   PebblePlatformInfo platform_info = s_platform_info;
   platform_info.version = PROCESS_PLATFORM_INFO_VERSION + 1;
   prv_build_image_with_platform_info(&platform_info);
-  prv_assert_no_platform_info();
+  prv_assert_refused();
 
   platform_info = s_platform_info;
   platform_info.length = sizeof(PebblePlatformInfo) - 1;
   prv_build_image_with_platform_info(&platform_info);
-  prv_assert_no_platform_info();
+  prv_assert_refused();
 
   platform_info = s_platform_info;
   platform_info.display_width = 0;
   prv_build_image_with_platform_info(&platform_info);
-  prv_assert_no_platform_info();
+  prv_assert_refused();
 }
 
 PBL_TEST(process_loader_storage, platform_info_layout) {

@@ -145,6 +145,23 @@ bool app_install_entry_is_watchface(const AppInstallEntry *entry) {
   return false;
 }
 
+static int s_watchface_launch_default__callcount;
+void watchface_launch_default(const CompositorTransition *animation) {
+  s_watchface_launch_default__callcount++;
+}
+
+static AppInstallId s_default_watchface;
+static bool s_watchface_set_default_install_id__fails;
+void watchface_set_default_install_id(const AppInstallId app_id) {
+  if (!s_watchface_set_default_install_id__fails) {
+    s_default_watchface = app_id;
+  }
+}
+
+AppInstallId watchface_get_default_install_id(void) {
+  return s_default_watchface;
+}
+
 AppInstallId app_install_get_id_for_uuid(const Uuid *uuid) {
   return 1;
 }
@@ -206,6 +223,9 @@ void main_queue_reset_process(PebbleTask task) {
 
 PBL_TEST_SETUP(process_manager) {
   s_app_install_get_md__result = nullptr;
+  s_watchface_launch_default__callcount = 0;
+  s_default_watchface = 1;
+  s_watchface_set_default_install_id__fails = false;
   s_app_db_get_app_entry_for_install_id__result = -ENOENT;
   s_app_db_get_app_entry_for_install_id__entry = (AppDBEntry){};
   s_process_metadata_get_res_bank_num__result = 123;
@@ -352,4 +372,34 @@ PBL_TEST(process_manager, region_bytes_from) {
   pbl_test_assert_eq(process_manager_region_bytes_from(t, end + 1, lower), 0);
   pbl_test_assert_eq(process_manager_region_bytes_from(t, lower - 1, lower), 0);
   pbl_test_assert_eq(process_manager_region_bytes_from(t, nullptr, lower), 0);
+}
+
+//! A cached watchface the firmware refuses, as one of another ABI, has no metadata. It must not
+//! stay the default, or leaving the launcher goes nowhere.
+PBL_TEST(process_manager, watchface_that_cannot_be_read_is_not_the_default) {
+  process_manager_launch_process(&(ProcessLaunchConfig){.id = 1});
+
+  pbl_test_assert_eq(s_app_manager_launch_new_app__callcount, 0);
+  pbl_test_assert_eq(s_default_watchface, INSTALL_ID_INVALID);
+  pbl_test_assert_eq(s_watchface_launch_default__callcount, 1);
+}
+
+//! Another that cannot be read, on the way to becoming the default, leaves the one that works
+PBL_TEST(process_manager, app_that_cannot_be_read_leaves_the_default) {
+  s_default_watchface = 2;
+
+  process_manager_launch_process(&(ProcessLaunchConfig){.id = 1});
+
+  pbl_test_assert_eq(s_app_manager_launch_new_app__callcount, 0);
+  pbl_test_assert_eq(s_default_watchface, 2);
+  pbl_test_assert_eq(s_watchface_launch_default__callcount, 0);
+}
+
+//! Launching it again would not end
+PBL_TEST(process_manager, default_that_cannot_be_changed_is_not_launched_again) {
+  s_watchface_set_default_install_id__fails = true;
+
+  process_manager_launch_process(&(ProcessLaunchConfig){.id = 1});
+
+  pbl_test_assert_eq(s_watchface_launch_default__callcount, 0);
 }
