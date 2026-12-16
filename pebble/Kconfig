@@ -209,6 +209,7 @@ config DISPLAY_SDL_ROUND
 
 config RESOURCES_BOARD
     string
+    default "qemu_basalt" if (BOARD_NATIVE || BOARD_QEMU_PEBBLE) && PLATFORM_BASALT
     default "qemu_emery" if (BOARD_NATIVE || BOARD_QEMU_PEBBLE) && PLATFORM_EMERY
     default "qemu_flint" if (BOARD_NATIVE || BOARD_QEMU_PEBBLE) && PLATFORM_FLINT
     default "qemu_gabbro" if (BOARD_NATIVE || BOARD_QEMU_PEBBLE) && PLATFORM_GABBRO

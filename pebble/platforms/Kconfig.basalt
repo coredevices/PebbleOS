@@ -1,0 +1,41 @@
+# SPDX-FileCopyrightText: 2026 Core Devices LLC
+# SPDX-License-Identifier: Apache-2.0
+
+if PLATFORM_BASALT
+
+config PLATFORM_NAME
+    default "basalt"
+
+config PLATFORM_COLOR
+    default y
+
+config PLATFORM_DISPLAY_WIDTH
+    default 144
+
+config PLATFORM_DISPLAY_HEIGHT
+    default 168
+
+config PLATFORM_MICROPHONE
+    default y
+
+config PLATFORM_SMARTSTRAP
+    default y
+
+config PLATFORM_SMARTSTRAP_POWER
+    default y
+
+config PLATFORM_HEALTH
+    default y
+
+config PLATFORM_COMPASS
+    default y
+
+# RAM of an app and of its runtime.
+
+config APP_RAM_4X_SEGMENT_SIZE
+    default 67584
+
+config APP_RAM_4X_RUNTIME_SIZE
+    default 30720
+
+endif # PLATFORM_BASALT

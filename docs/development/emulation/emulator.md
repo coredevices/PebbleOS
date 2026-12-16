@@ -37,6 +37,7 @@ therefore not exercised: use a watch for those.
 
 | Platform | Same platform as | Board | Option |
 | --- | --- | --- | --- |
+| Basalt | Pebble Time | `qemu_pebble/m4` | `CONFIG_PLATFORM_BASALT` |
 | Flint | Pebble 2 Duo | `qemu_pebble/m4` | `CONFIG_PLATFORM_FLINT`, the default |
 | Emery | Pebble Time 2 | `qemu_pebble/m33` | `CONFIG_PLATFORM_EMERY`, the default |
 | Gabbro | Pebble Round 2 | `qemu_pebble/m33` | `CONFIG_PLATFORM_GABBRO` |

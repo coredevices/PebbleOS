@@ -27,9 +27,12 @@ CONFIG_PLATFORM_EMERY=y
 ```
 
 Neither a board nor these settings can describe or alter a platform, so two
-boards of one platform cannot differ. The frozen platforms (Aplite, Basalt, Chalk and Diorite),
-which no firmware is built for, are described in
-`pebble/tools/pebble_sdk_platform.py`.
+boards of one platform cannot differ. The frozen platforms (Aplite, Basalt,
+Chalk and Diorite), whose SDK no longer changes, are described in
+`pebble/tools/pebble_sdk_platform.py`. Their apps keep running on the
+firmware the SDK was frozen with. Firmware may still be built for one, from a
+`pebble/platforms/Kconfig.<name>` that describes it the same: its SDK stays
+the frozen one.
 
 ## Adding a platform
 
@@ -85,9 +88,9 @@ from the description what the builds read:
 - the size limits.
 
 What the system draws differently per platform (the status bar, the action
-bar, default text sizes) is that of the nearest of Emery, Flint and Gabbro:
-Gabbro if the display is round, Emery if it is rectangular and colour, Flint
-otherwise.
+bar, default text sizes) is known for Basalt, Emery, Flint and Gabbro. Any
+other platform gets that of the nearest of Emery, Flint and Gabbro: Gabbro if
+the display is round, Emery if it is rectangular and colour, Flint otherwise.
 
 ## In the SDK
 
