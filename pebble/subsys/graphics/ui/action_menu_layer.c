@@ -67,18 +67,11 @@ static GFont prv_get_item_font(const ActionMenuLayer *aml) {
   return prv_get_font(aml, TextStyleFont_MenuCellTitle);
 }
 
-#if !CONFIG_GRAPHICS_DISPLAY_ROUND
-static GFont prv_get_unselected_item_font(const ActionMenuLayer *aml) {
-  // Black and white displays keep the heavier weight; only color displays use the regular cut.
-  return GRAPHICS_IF_COLOR_ELSE(action_menu_theme__is_dark_mode(), true)
-             ? aml->layout_cache.font
-             : prv_get_font(aml, TextStyleFont_MenuCellTitleRegular);
-}
-#endif
-
 static GColor prv_glyph_foreground_color(bool selected) {
-  return selected ? action_menu_theme__short_highlight_foreground_color()
-                  : action_menu_theme__foreground_color();
+  // Light mode keeps every glyph white; dark mode mutes the unselected ones.
+  return (selected || !action_menu_theme__is_dark_mode())
+             ? action_menu_theme__short_highlight_foreground_color()
+             : action_menu_theme__foreground_color();
 }
 
 static void prv_refresh_menu_layer_colors(ActionMenuLayer *aml) {
@@ -137,19 +130,18 @@ static int prv_short_row_start(const ActionMenuLayer *aml, int row) {
 #if CONFIG_GRAPHICS_DISPLAY_ROUND
 //! Only used on round displays to achieve a fish-eye effect
 static GFont prv_get_unfocused_item_font(const ActionMenuLayer *aml) {
-  return prv_get_font(aml, GRAPHICS_IF_COLOR_ELSE(action_menu_theme__is_dark_mode(), true)
-                               ? TextStyleFont_Header
-                               : TextStyleFont_HeaderRegular);
+  return prv_get_font(aml, TextStyleFont_Header);
 }
 #endif
 
-//! Textual thin cells use the same unselected font as their wide menu rows
+//! Round displays draw unselected textual thin cells in the fish-eye font in dark mode
 static GFont prv_get_thin_unselected_text_font(const ActionMenuLayer *aml) {
 #if CONFIG_GRAPHICS_DISPLAY_ROUND
-  return prv_get_unfocused_item_font(aml);
-#else
-  return prv_get_unselected_item_font(aml);
+  if (action_menu_theme__is_dark_mode()) {
+    return prv_get_unfocused_item_font(aml);
+  }
 #endif
+  return aml->layout_cache.font;
 }
 
 static uint16_t prv_get_num_rows(MenuLayer *menu_layer, uint16_t section_index,
@@ -540,7 +532,7 @@ static void prv_cell_item_content_draw_rect(GContext *ctx, const Layer *cell_lay
                                             bool selected, GRect *content_box) {
   char *indicator = nullptr;
   const int16_t horizontal_padding = prv_horizontal_inset(aml);
-  const GFont font = selected ? aml->layout_cache.font : prv_get_unselected_item_font(aml);
+  const GFont font = aml->layout_cache.font;
   if (!item->is_leaf) {
     // If an item is not a leaf, then there would be an indicator when it is focused.  Either
     // we draw the indicator or we force the box to be smaller to force the text to render as

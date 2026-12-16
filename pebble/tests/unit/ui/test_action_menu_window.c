@@ -708,7 +708,8 @@ PBL_TEST(action_menu_window, crumbs_follow_theme) {
   window_set_on_screen(&action_menu->window, true, true);
 
   ActionMenuData *data = window_get_user_data(&action_menu->window);
-  pbl_test_assert_eq(data->crumbs_layer.bg_color.argb, GColorWhite.argb);
+  pbl_test_assert_eq(data->crumbs_layer.bg_color.argb,
+                     PBL_IF_COLOR_ELSE(GColorWhite, GColorLightGray).argb);
   pbl_test_assert_eq(data->crumbs_layer.fg_color.argb, GColorBlack.argb);
 
   system_theme_set_dark_mode(true);
@@ -736,7 +737,8 @@ PBL_TEST(action_menu_window, custom_crumb_colors_do_not_follow_theme) {
   window_set_on_screen(&action_menu->window, true, true);
 
   ActionMenuData *data = window_get_user_data(&action_menu->window);
-  pbl_test_assert_eq(data->crumbs_layer.bg_color.argb, GColorChromeYellow.argb);
+  pbl_test_assert_eq(data->crumbs_layer.bg_color.argb,
+                     PBL_IF_COLOR_ELSE(GColorChromeYellow, GColorLightGray).argb);
   pbl_test_assert_eq(data->crumbs_layer.fg_color.argb, GColorBlack.argb);
 
   system_theme_set_dark_mode(true);

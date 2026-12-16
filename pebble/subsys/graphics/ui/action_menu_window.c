@@ -47,13 +47,24 @@ static void prv_remove_window(Window *window) {
   window_stack_remove(window, false /* animated */);
 }
 
+static GColor prv_default_crumbs_color(void) {
+  return action_menu_theme__is_dark_mode() ? GColorBlack : GColorWhite;
+}
+
 static void prv_refresh_crumbs_colors(ActionMenuData *data) {
   if (data->crumbs_background_follows_theme) {
-    data->config.colors.background = action_menu_theme__background_color();
+    data->config.colors.background = prv_default_crumbs_color();
   }
   if (data->crumbs_foreground_follows_theme) {
     data->config.colors.foreground = gcolor_legible_over(data->config.colors.background);
   }
+#if !CONFIG_GRAPHICS_DRAW_FORMAT_8BIT
+  // Black and white displays draw light mode crumbs in light gray, whatever the client asked.
+  if (!action_menu_theme__is_dark_mode()) {
+    crumbs_layer_set_colors(&data->crumbs_layer, GColorLightGray, GColorBlack);
+    return;
+  }
+#endif
   crumbs_layer_set_colors(&data->crumbs_layer, data->config.colors.background,
                           data->config.colors.foreground);
 }
@@ -61,9 +72,6 @@ static void prv_refresh_crumbs_colors(ActionMenuData *data) {
 static void prv_action_window_update_proc(Layer *layer, GContext *ctx) {
   ActionMenuData *data = window_get_user_data((Window *)layer);
   prv_refresh_crumbs_colors(data);
-  if (!system_theme_is_system_ui()) {
-    window_set_background_color((Window *)layer, action_menu_theme__background_color());
-  }
   window_do_layer_update_proc(layer, ctx);
 }
 
@@ -276,6 +284,7 @@ static void prv_action_window_load(Window *window) {
 #endif
   crumbs_layer_init(&data->crumbs_layer, &frame, data->config.colors.background,
                     data->config.colors.foreground);
+  prv_refresh_crumbs_colors(data);
   window->layer.update_proc = prv_action_window_update_proc;
 #ifdef CONFIG_TOUCH
   // The decorative ring must not intercept touches intended for the menu.
@@ -390,7 +399,7 @@ ActionMenu *action_menu_open(WindowStack *window_stack, ActionMenuConfig *config
   // Apply theme defaults if the client didn't assign foreground/background colors
   data->crumbs_background_follows_theme = gcolor_is_invisible(data->config.colors.background);
   if (data->crumbs_background_follows_theme) {
-    data->config.colors.background = action_menu_theme__background_color();
+    data->config.colors.background = prv_default_crumbs_color();
   }
   const bool foreground_is_default = gcolor_is_invisible(data->config.colors.foreground);
 #if CONFIG_GRAPHICS_DRAW_FORMAT_8BIT
@@ -409,11 +418,7 @@ ActionMenu *action_menu_open(WindowStack *window_stack, ActionMenuConfig *config
   window_init(window, WINDOW_NAME("Action Menu"));
   window_set_user_data(window, data);
   window_set_fullscreen(window, true);
-  if (system_theme_is_system_ui()) {
-    window_set_background_color_follows_theme(window, false /* dimmed */);
-  } else {
-    window_set_background_color(window, action_menu_theme__background_color());
-  }
+  window_set_background_color(window, action_menu_theme__background_color());
   window_set_window_handlers(window, &(WindowHandlers){
                                        .load = prv_action_window_load,
                                        .unload = prv_action_window_unload,
