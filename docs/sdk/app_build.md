@@ -157,6 +157,26 @@ target_compile_options(app_aplite PRIVATE -DSMALL_FONTS)
 Platform differences in the code itself use the `PBL_*` defines, as
 before.
 
+A build compiles for one ABI ({doc}`platforms`). For each other one a
+flexible project is built for, it configures and runs a build of the same
+project in `<build>/abi/<ABI>`, with that ABI's toolchain. That one builds
+the flexible binaries alone, as `app_any.rv32imc`, and the first puts them
+into the bundle, or into `dist.zip` for a package. What the project's
+`CMakeLists.txt` sets reaches both builds, and so do the settings of the
+first (its cache): the project's own and, of CMake's, how to compile and
+where to look: the build type, the C standard, the compiler and linker
+flags and the search paths (`CMAKE_BUILD_TYPE`, `CMAKE_C_STANDARD`,
+`CMAKE_C_FLAGS`, `CMAKE_EXE_LINKER_FLAGS`, `CMAKE_PREFIX_PATH`,
+`CMAKE_MODULE_PATH` and the like). The compiler and its tools, and
+what says which build it is, do not. Nor does a path the first build
+found (`find_path()`, `find_library()`), which the second looks for
+itself, for its own ABI: a path reaches it when it is given with `-D`,
+which the SDK tells from one that was found where
+`find_package(PebbleSDK)` comes before the project's own settings, as it
+does ahead of `project()`. A setting the first build no longer
+has is removed from the second. The second runs on every build, and finds
+out for itself what is out of date.
+
 ## Functions
 
 `pebble_app(SOURCES ...)`
@@ -194,6 +214,13 @@ These are called from the top-level `CMakeLists.txt`.
 
 `PEBBLE_WARNINGS_AS_ERRORS`
 : Fail on compiler warnings. Off by default.
+
+`PEBBLE_ABIS`
+: Also build a flexible project for these ABIs no firmware runs yet
+  ({doc}`platforms`), e.g. `-DPEBBLE_ABIS=rv32imc`. The
+  environment variable of the same name is the default. It needs the
+  toolchain of each, next to the SDK or on `PATH`, and every Pebble package
+  the project uses built for it.
 
 `CMAKE_C_STANDARD`
 : Apps build as C99 unless the project sets another standard before
