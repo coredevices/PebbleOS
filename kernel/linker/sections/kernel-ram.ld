@@ -48,6 +48,12 @@
         __bss_end = .;
     } >RAM
 
+    .kernel_stacks (NOLOAD) : {
+        __stacks_start = .;
+        *(.stacks .stacks.*)
+        __stacks_end = .;
+    } >RAM
+
     .stack (NOLOAD) : {
         . = ALIGN(CONFIG_KERNEL_STACK_ALIGN);
         __isr_stack_start__ = .;

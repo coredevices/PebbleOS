@@ -202,6 +202,8 @@ pbl_unit_test(test_kernel_init
     __ramfunc_end=test__ramfunc_end
     __bss_start=test__bss_start
     __bss_end=test__bss_end
+    __stacks_start=test__stacks_start
+    __stacks_end=test__stacks_end
     __nocache_start=test__nocache_start
     __nocache_end=test__nocache_end
     CONFIG_CONSOLE=1

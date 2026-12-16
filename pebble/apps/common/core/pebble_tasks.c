@@ -27,44 +27,33 @@ static uint32_t s_dead_task_cycles[NumPebbleTask];
 // App/Worker syscalls run on these instead of the caller's small unprivileged
 // stack, so a process that exhausts its stack faults unprivileged (only that
 // process dies) instead of rebooting the system. ARMv8-M bounds them with
-// PSPLIM; ARMv7-M plants a no-access MPU guard below each. Plain .bss statics
-// land in the privileged-only .kernel_bss output.
-#define SYSCALL_STACK_WORDS       (CONFIG_PROCESS_SYSCALL_STACK_SIZE / sizeof(uint32_t))
-#define SYSCALL_STACK_GUARD_WORDS (CONFIG_KERNEL_STACK_GUARD_SIZE / sizeof(uint32_t))
+// PSPLIM; ARMv7-M plants a no-access MPU guard below each.
+PBL_KERNEL_STACK_DEFINE(s_app_syscall_stack, CONFIG_PROCESS_SYSCALL_STACK_SIZE);
+PBL_KERNEL_STACK_DEFINE(s_worker_syscall_stack, CONFIG_PROCESS_SYSCALL_STACK_SIZE);
 
-struct syscall_stack {
-#if CONFIG_KERNEL_STACK_GUARD_SIZE > 0
-  uint32_t guard[SYSCALL_STACK_GUARD_WORDS];
-#endif
-  uint32_t words[SYSCALL_STACK_WORDS];
-};
-
-static struct syscall_stack s_app_syscall_stack PBL_ALIGNED(CONFIG_KERNEL_STACK_ALIGN);
-static struct syscall_stack s_worker_syscall_stack PBL_ALIGNED(CONFIG_KERNEL_STACK_ALIGN);
-
-static struct syscall_stack *prv_syscall_stack(PebbleTask task) {
+static uint8_t *prv_syscall_stack(PebbleTask task) {
   switch (task) {
     case PebbleTask_App:
-      return &s_app_syscall_stack;
+      return s_app_syscall_stack;
     case PebbleTask_Worker:
-      return &s_worker_syscall_stack;
+      return s_worker_syscall_stack;
     default:
       pbl_panic();
   }
 }
 
 void pebble_task_attr_set_syscall_stack(PebbleTask task, struct pbl_thread_attr *attr) {
-  struct syscall_stack *stack = prv_syscall_stack(task);
-  attr->syscall_stack = stack;
-  attr->syscall_stack_size = sizeof(*stack);
+  attr->syscall_stack = prv_syscall_stack(task);
+  attr->syscall_stack_size = sizeof(s_app_syscall_stack);
 }
 
-// Peak unused bytes on a syscall stack: scan the zeroed .bss from the base to
+// Peak unused bytes on a syscall stack: scan the zeroed stack from the base to
 // the first written word (the high-water). For sizing during validation.
 static uint16_t prv_syscall_stack_free_bytes(PebbleTask task) {
-  const uint32_t *words = prv_syscall_stack(task)->words;
+  const uint32_t *words =
+      (const uint32_t *)&prv_syscall_stack(task)[CONFIG_KERNEL_STACK_GUARD_SIZE];
   uint32_t i = 0;
-  while (i < SYSCALL_STACK_WORDS && words[i] == 0) {
+  while (i < CONFIG_PROCESS_SYSCALL_STACK_SIZE / sizeof(uint32_t) && words[i] == 0) {
     i++;
   }
   return (uint16_t)(i * sizeof(uint32_t));
