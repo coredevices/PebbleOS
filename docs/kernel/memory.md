@@ -95,7 +95,8 @@ accesses, such as a core coupled memory. `CONFIG_LOCAL_RAM_BASE` and
 `CONFIG_LOCAL_RAM_SIZE` describe it, by default from the devicetree. With it,
 the stacks and the ISR stack go there, and so does the kernel heap with
 `CONFIG_KERNEL_HEAP_LOCAL_RAM`. Nothing else is placed there, so code that
-hands memory to a DMA needs no marking.
+hands memory to a DMA needs no marking; the DMA class refuses a buffer in
+local RAM.
 
 ## Heaps
 

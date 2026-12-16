@@ -28,6 +28,21 @@ static int prv_channel(const struct pbl_dma_chan *chan) {
   return channel;
 }
 
+// No DMA reaches the RAM only the CPU does
+static bool prv_reachable(const void *buf, size_t len) {
+#if CONFIG_LOCAL_RAM_SIZE
+  uintptr_t start = (uintptr_t)buf;
+
+  return start + len <= CONFIG_LOCAL_RAM_BASE ||
+         start >= CONFIG_LOCAL_RAM_BASE + CONFIG_LOCAL_RAM_SIZE;
+#else
+  (void)buf;
+  (void)len;
+
+  return true;
+#endif
+}
+
 static bool prv_valid_width(enum pbl_dma_slave_buswidth width) {
   return width == PBL_DMA_SLAVE_BUSWIDTH_1_BYTE || width == PBL_DMA_SLAVE_BUSWIDTH_2_BYTES ||
          width == PBL_DMA_SLAVE_BUSWIDTH_4_BYTES;
@@ -87,7 +102,7 @@ int pbl_dma_prep_slave_single(const struct pbl_dma_chan *chan, void *buf, size_t
   }
 
   state = &chan->ctrl->chans[channel];
-  if (prv_check_dir(state, dir) != 0 || len == 0U) {
+  if (prv_check_dir(state, dir) != 0 || len == 0U || !prv_reachable(buf, len)) {
     return -EINVAL;
   }
 
@@ -126,7 +141,7 @@ int pbl_dma_prep_dma_cyclic(const struct pbl_dma_chan *chan, void *buf, size_t b
 
   state = &chan->ctrl->chans[channel];
   if (prv_check_dir(state, dir) != 0 || period_len == 0U || buf_len < period_len ||
-      (buf_len % period_len) != 0U) {
+      (buf_len % period_len) != 0U || !prv_reachable(buf, buf_len)) {
     return -EINVAL;
   }
 
