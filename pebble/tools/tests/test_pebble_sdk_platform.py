@@ -318,15 +318,27 @@ class TestFlexible(unittest.TestCase):
 
     def test_names(self):
         parse = sdk_platform.parse_flexible_name
-        self.assertEqual(parse("rect-bw"), ("rect", False, []))
-        self.assertEqual(parse("any-color+mic"), ("any", True, ["microphone"]))
-        self.assertEqual(parse("any+mic"), ("any", "any", ["microphone"]))
-        self.assertEqual(parse("any"), ("any", "any", []))
-        self.assertEqual(parse("rect-any"), ("rect", "any", []))
+        self.assertEqual(parse("rect-bw"), ("rect", False, [], "armv7m"))
+        self.assertEqual(
+            parse("any-color+mic"), ("any", True, ["microphone"], "armv7m")
+        )
+        self.assertEqual(parse("any+mic"), ("any", "any", ["microphone"], "armv7m"))
+        self.assertEqual(parse("any"), ("any", "any", [], "armv7m"))
+        self.assertEqual(parse("rect-any"), ("rect", "any", [], "armv7m"))
         self.assertIsNone(parse("any-any"))
         self.assertEqual(
-            parse("round-color+mic+health"), ("round", True, ["microphone", "health"])
+            parse("round-color+mic+health"),
+            ("round", True, ["microphone", "health"], "armv7m"),
         )
+        # For another ABI than the first, which no name ends in.
+        self.assertEqual(parse("any.rv32imc"), ("any", "any", [], "rv32imc"))
+        self.assertEqual(
+            parse("rect-color+mic.rv32imc"),
+            ("rect", True, ["microphone"], "rv32imc"),
+        )
+        self.assertIsNone(parse("any.armv7m"))
+        self.assertIsNone(parse("any.mips"))
+        self.assertIsNone(parse("emery.rv32imc"))
         # One name for one build: features in their own order, each once.
         self.assertIsNone(parse("round-color+health+mic"))
         self.assertIsNone(parse("rect-color+mic+mic"))
@@ -335,6 +347,70 @@ class TestFlexible(unittest.TestCase):
         self.assertIsNone(parse("rect-color~mic"))
         self.assertIsNone(parse("emery"))
         self.assertIsNone(parse("rect"))
+
+    def test_abi_prefix(self):
+        # The first toolchain PATH has, ours ahead of the others'.
+        prefixes = sdk_platform.ABI_BUILDS["rv32imc"]["prefixes"]
+        self.assertEqual(prefixes[0], "riscv64-pebbleos-elf-")
+        self.assertEqual(
+            sdk_platform.abi_prefix("rv32imc", which=lambda name: True), prefixes[0]
+        )
+        self.assertEqual(
+            sdk_platform.abi_prefix(
+                "rv32imc", which=lambda name: name == prefixes[-1] + "gcc"
+            ),
+            prefixes[-1],
+        )
+        self.assertIsNone(sdk_platform.abi_prefix("rv32imc", which=lambda name: None))
+
+    def test_abis(self):
+        # A binary says its ABI by its number, so an ABI keeps the one it
+        # has, and gets one only when it is no longer experimental.
+        self.assertEqual(sdk_platform.abi_number("armv7m"), 1)
+        for abi in sdk_platform.ABIS:
+            self.assertEqual(
+                abi in sdk_platform.ABI_NUMBERS,
+                abi not in sdk_platform.EXPERIMENTAL_ABIS,
+            )
+        self.assertEqual(sdk_platform.abi_number("rv32imc"), 0xFF)
+        self.assertEqual(set(sdk_platform.ABI_BUILDS), set(sdk_platform.ABIS))
+        self.assertNotIn(sdk_platform.ABIS[0], sdk_platform.EXPERIMENTAL_ABIS)
+        self.assertLessEqual(
+            set(sdk_platform.EXPERIMENTAL_ABIS), set(sdk_platform.ABIS)
+        )
+        for build in sdk_platform.ABI_BUILDS.values():
+            self.assertEqual(
+                set(build),
+                {
+                    "toolchain",
+                    "prefixes",
+                    "flags",
+                    "app_flags",
+                    "shim_flags",
+                    "link_flags",
+                    "libraries",
+                    "relocations",
+                    "relative",
+                },
+            )
+
+    def test_flexible_build_for_another_abi(self):
+        first = sdk_platform.flexible_build("rect", True, ["microphone"])
+        build = sdk_platform.flexible_build("rect", True, ["microphone"], "rv32imc")
+        self.assertEqual(build["NAME"], "rect-color+mic.rv32imc")
+        self.assertEqual(build["ABI"], "rv32imc")
+        self.assertEqual(build["DESCRIPTOR"]["abi"], "rv32imc")
+        self.assertEqual(build["BUNDLE_BIN_DIR"], "rect-color+mic.rv32imc")
+        # The same binary otherwise, with the same resources.
+        for key in ("DEFINES", "TAGS", "REQUIRES", "MAX_APP_MEMORY_SIZE"):
+            self.assertEqual(build[key], first[key])
+        self.assertEqual(pebble_platforms["rect-color+mic.rv32imc"], build)
+        self.assertEqual(
+            sdk_platform.bundle_description("any.rv32imc")["abi"],
+            "rv32imc",
+        )
+        with self.assertRaises(PlatformError):
+            sdk_platform.flexible_build("rect", True, abi="mips")
 
     def test_looked_up_like_a_platform(self):
         build = pebble_platforms["rect-color+mic"]

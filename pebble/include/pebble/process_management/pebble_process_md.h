@@ -211,6 +211,8 @@ PlatformType process_metadata_get_app_sdk_platform(const PebbleProcessMd *md);
 //! header is also the SDK's, which has no PBL_BIT().
 typedef enum {
   PLATFORM_ABI_ARMV7M = 1, //!< Cortex-M3 Thumb, soft float
+  //! An ABI that is still experimental and has no number yet, which nothing runs
+  PLATFORM_ABI_UNASSIGNED = 0xff,
 } PebblePlatformAbi;
 
 //! A reader takes a shape it does not know as one it cannot show.
