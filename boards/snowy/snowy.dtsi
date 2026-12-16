@@ -43,7 +43,7 @@
 	vdd_6v6: regulator-6v6 {
 		compatible = "regulator-fixed";
 		regulator-name = "vdd-6v6";
-		gpio = <&gpiof 3 (GPIO_ACTIVE_HIGH | GPIO_OPEN_DRAIN)>;
+		gpios = <&gpiof 3 (GPIO_ACTIVE_HIGH | GPIO_OPEN_DRAIN)>;
 		enable-active-high;
 	};
 
@@ -51,7 +51,7 @@
 	vdd_4v5: regulator-4v5 {
 		compatible = "regulator-fixed";
 		regulator-name = "vdd-4v5";
-		gpio = <&gpiof 2 GPIO_ACTIVE_HIGH>;
+		gpios = <&gpiof 2 GPIO_ACTIVE_HIGH>;
 		enable-active-high;
 	};
 
