@@ -302,10 +302,22 @@ pebble_unit_test(test_transcription
     pebble/apps/common/services/voice/transcription.c
 )
 
+pebble_unit_test(test_speech_end
+  SOURCES pebble/apps/common/services/voice/speech_end.c
+  INCLUDES pebble/apps/common/services/voice third_party/libfvad/libfvad/include
+)
+
+pebble_unit_test(test_speech_end_fvad
+  SOURCES pebble/apps/common/services/voice/speech_end.c
+  INCLUDES pebble/apps/common/services/voice third_party/libfvad/libfvad/include
+  LIBS fvad
+)
+
 pebble_unit_test(test_voice
   SOURCES
     pebble/apps/common/services/voice/transcription.c
     pebble/apps/common/services/voice/voice.c
+  INCLUDES pebble/apps/common/services/voice
   DEFINES CONFIG_MIC
   FUZZ
 )

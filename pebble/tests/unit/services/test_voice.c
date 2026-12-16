@@ -1,6 +1,8 @@
 /* SPDX-FileCopyrightText: 2026 Core Devices LLC */
 /* SPDX-License-Identifier: Apache-2.0 */
 
+#include "speech_end.h"
+
 #include <string.h>
 
 #include <pbl/pp/session.h>
@@ -66,6 +68,9 @@ FAKE_VOID_FUNC(mic_manager_set_dictation_active, bool);
 FAKE_VOID_FUNC(voice_endpoint_setup_session, VoiceEndpointSessionType, AudioEndpointSessionId,
                AudioTransferInfoSpeex *, Uuid *);
 FAKE_VOID_FUNC(voice_endpoint_set_fast_link, bool);
+FAKE_VALUE_FUNC(bool, speech_end_init, SpeechEnd *);
+FAKE_VOID_FUNC(speech_end_deinit, SpeechEnd *);
+FAKE_VALUE_FUNC(SpeechEndResult, speech_end_process, SpeechEnd *, const int16_t *, size_t);
 
 #define FAKES(FAKE)                      \
   FAKE(audio_endpoint_add_frame)         \
@@ -75,7 +80,10 @@ FAKE_VOID_FUNC(voice_endpoint_set_fast_link, bool);
   FAKE(mic_manager_release)              \
   FAKE(mic_manager_set_dictation_active) \
   FAKE(voice_endpoint_setup_session)     \
-  FAKE(voice_endpoint_set_fast_link)
+  FAKE(voice_endpoint_set_fast_link)     \
+  FAKE(speech_end_init)                  \
+  FAKE(speech_end_deinit)                \
+  FAKE(speech_end_process)
 
 static AudioEndpointSessionId s_audio_session_id;
 static AudioEndpointStopTransferCallback s_audio_stopped_cb;
@@ -462,6 +470,41 @@ PBL_TEST(voice, audio_frames_are_encoded_and_sent) {
   voice_stop_dictation(s_session_id);
   handler(s_frame_buffer, voice_speex_get_frame_size(), context);
   pbl_test_assert_eq(audio_endpoint_add_frame_fake.call_count, 1);
+}
+
+PBL_TEST(voice, speech_is_reported) {
+  prv_start_recording();
+  MicDataHandlerCB handler = mic_manager_acquire_fake.arg1_val;
+  s_notify_count = 0;
+
+  speech_end_process_fake.return_val = SpeechEndResultSpeech;
+  handler(s_frame_buffer, voice_speex_get_frame_size(), nullptr);
+  prv_assert_event(VoiceEventTypeSpeechDetected, VoiceStatusSuccess);
+}
+
+PBL_TEST(voice, end_of_speech_is_reported) {
+  prv_start_recording();
+  pbl_test_assert_eq(speech_end_init_fake.call_count, 1);
+  MicDataHandlerCB handler = mic_manager_acquire_fake.arg1_val;
+  s_encoded_size = 42;
+  s_notify_count = 0;
+
+  handler(s_frame_buffer, voice_speex_get_frame_size(), nullptr);
+  pbl_test_assert_eq(s_notify_count, 0);
+
+  // The speech ended: the UI is told, and the frame is still sent
+  speech_end_process_fake.return_val = SpeechEndResultEnd;
+  handler(s_frame_buffer, voice_speex_get_frame_size(), nullptr);
+  prv_assert_event(VoiceEventTypeSilenceDetected, VoiceStatusSuccess);
+  pbl_test_assert_eq(audio_endpoint_add_frame_fake.call_count, 2);
+
+  // Once the recording stopped, the detector is gone and audio is not looked at
+  speech_end_deinit_fake.call_count = 0;
+  voice_stop_dictation(s_session_id);
+  pbl_test_assert_eq(speech_end_deinit_fake.call_count, 1);
+  handler(s_frame_buffer, voice_speex_get_frame_size(), nullptr);
+  pbl_test_assert_eq(speech_end_process_fake.call_count, 2);
+  pbl_test_assert_eq(s_notify_count, 1);
 }
 
 PBL_TEST(voice, phone_stops_transfer_while_recording) {
