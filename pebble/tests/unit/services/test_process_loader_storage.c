@@ -408,6 +408,18 @@ PBL_TEST(process_loader_storage, reads_platform_info) {
   pbl_test_assert_eq(md_platform_info->display_height, 228);
 }
 
+PBL_TEST(process_loader_storage, refuses_another_abi) {
+  PebblePlatformInfo other = s_platform_info;
+  other.abi = PROCESS_PLATFORM_ABI + 1;
+  prv_build_image_with_platform_info(&other);
+
+  PebbleProcessInfo info;
+  PebblePlatformInfo platform_info;
+  pbl_test_assert_eq(
+      app_storage_get_process_info(&info, nullptr, &platform_info, 1, PebbleTask_App),
+      GET_APP_INFO_INCOMPATIBLE_ABI);
+}
+
 PBL_TEST(process_loader_storage, reads_longer_platform_info) {
   // A later SDK may add fields at the end
   PebblePlatformInfo longer = s_platform_info;

@@ -215,6 +215,9 @@ typedef enum {
   PLATFORM_ABI_UNASSIGNED = 0xff,
 } PebblePlatformAbi;
 
+//! The ABI of the apps this firmware runs
+#define PROCESS_PLATFORM_ABI PLATFORM_ABI_ARMV7M
+
 //! A reader takes a shape it does not know as one it cannot show.
 typedef enum {
   PLATFORM_DISPLAY_SHAPE_RECT = 0,

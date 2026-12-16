@@ -45,6 +45,7 @@ AppStorageGetAppInfoResult app_storage_get_process_info(PebbleProcessInfo *app_i
   if (platform_info_out) {
     *platform_info_out = (PebblePlatformInfo){};
   }
+  uint8_t abi = PROCESS_PLATFORM_ABI;
   if (build_id_out || platform_info_out) {
     const uint8_t padding_size = sizeof(PebbleProcessInfo) % 4;
     // The note.gnu.build-id section seems to have a hard-coded word-alignment requirement...
@@ -67,6 +68,7 @@ AppStorageGetAppInfoResult app_storage_get_process_info(PebbleProcessInfo *app_i
       memcpy(&platform_info, buffer + note_end, sizeof(platform_info));
       if (prv_platform_info_is_valid(&platform_info)) {
         *platform_info_out = platform_info;
+        abi = platform_info.abi;
       }
     }
   }
@@ -75,6 +77,11 @@ AppStorageGetAppInfoResult app_storage_get_process_info(PebbleProcessInfo *app_i
   if (strncmp("PBLAPP", app_info->header, sizeof(app_info->header)) != 0) {
     // there isn't a valid app in the bank
     return GET_APP_INFO_COULD_NOT_READ_FORMAT;
+  }
+
+  if (abi != PROCESS_PLATFORM_ABI) {
+    PBL_LOG_WRN("App is built for ABI %u, we run %u", abi, PROCESS_PLATFORM_ABI);
+    return GET_APP_INFO_INCOMPATIBLE_ABI;
   }
 
   const bool is_sdk_compatible =
