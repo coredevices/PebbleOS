@@ -26,7 +26,8 @@ native watchapps, all under `build/`:
 
 The headers and the library are those of the ABI, `armv7m`, not of the
 platform the firmware is built for: every board of the ABI generates the
-same ones. The few defines that differ between platforms, such as
+same ones. The generator also writes `build/pebble/pebble_api.json`, the
+exported functions in the order of the table. The few defines that differ between platforms, such as
 `PBL_IF_COLOR_ELSE` and `PBL_PLATFORM_TYPE_CURRENT`, are decided in the
 header by the defines the app build passes for the platform it builds for
 (`PBL_COLOR`, `PBL_PLATFORM_EMERY`, ...), see {doc}`exporting`. The generator
@@ -101,7 +102,16 @@ tool launches each platform as the firmware describes it:
 - `audio`: whether the machine takes an `audiodev`.
 
 The headers and the library of the ABI have to come out the same from every
-platform, and the command stops if they do not. It then adds the frozen platforms, whose headers `pebble/tools/build_sdk.py`
+platform, and the command stops if they do not.
+
+No platform is of the other ABIs ({doc}`platforms`), so no firmware build
+makes their library. The command does, for each whose compiler is on
+`PATH`: `generate_app_shim.py` builds its `libpebble.a`, with the ABI's
+trampolines for the functions of `pebble_api.json`, and its headers are
+those of the first ABI. `--abi` names one the SDK has to have, and the
+command stops if its compiler is missing.
+
+It then adds the frozen platforms, whose headers `pebble/tools/build_sdk.py`
 generates at the SDK revision each was frozen at, and whose `libpebble.a`
 and emulator come from the directory given with `--frozen`, as they are the
 ones those platforms were frozen with. The result is `build-sdk/sdk-core/`:
@@ -113,6 +123,7 @@ sdk-core/
   pebble/
     cmake/, common/, waf   what the platforms share
     armv7m/                include/, lib/: what the platforms of the ABI share
+    <other ABI>/           include/, lib/: what flexible binaries of it are built with
     <platform>/            platform.json, qemu/, links to include/ and lib/
     <frozen platform>/     include/, lib/, qemu/
 ```
