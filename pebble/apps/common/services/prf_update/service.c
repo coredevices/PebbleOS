@@ -9,6 +9,7 @@
 #include <pbl/util/math.h>
 
 #include <pebble/boot/bootbit.h>
+#include <pebble/services/prf_update.h>
 #include <pebble/system/firmware_metadata.h>
 #include <pebble/system/firmware_storage.h>
 
@@ -33,11 +34,7 @@ typedef enum PrfUpdateResult {
 static bool prv_is_prf_for_this_board(uint32_t total_length) {
   FirmwareMetadata metadata;
 
-  if (total_length < sizeof(metadata)) {
-    return false;
-  }
-
-  if (pbl_flash_partition_read(PART_FIRMWARE_DEST, total_length - sizeof(metadata), &metadata,
+  if (pbl_flash_partition_read(PART_PRF_STAGING, total_length - sizeof(metadata), &metadata,
                                sizeof(metadata)) != 0) {
     return false;
   }
@@ -48,78 +45,108 @@ static bool prv_is_prf_for_this_board(uint32_t total_length) {
           metadata.hw_platform == FIRMWARE_METADATA_HW_PLATFORM);
 }
 
-static bool prv_copy(uint32_t total_length) {
+#ifdef CONFIG_BOOT_PBLBOOT
+typedef FirmwareHeader StagedHeader;
+
+static bool prv_valid_reset_vector(uint32_t start, uint32_t length) {
+  uint32_t vector;
+  if (pbl_flash_partition_read(PART_PRF_STAGING, start + sizeof(uint32_t), &vector,
+                               sizeof(vector)) != 0) {
+    return false;
+  }
+
+  const uint32_t base = CONFIG_FLASH_BASE + PART_SAFE_FIRMWARE_OFFSET + start;
+  return firmware_storage_valid_reset_vector(vector, base, length);
+}
+#else
+typedef FirmwareDescription StagedHeader;
+#endif
+
+// Check bounds before computing a CRC over lengths supplied by the sender.
+static uint32_t prv_read_staged(StagedHeader *header) {
+#ifdef CONFIG_BOOT_PBLBOOT
+  *header = firmware_storage_read_firmware_header(PART_PRF_STAGING_OFFSET);
+  const uint32_t start = header->fw_start;
+  const uint32_t length = header->fw_length;
+  if (start != CONFIG_FIRMWARE_OFFSET) {
+    return 0;
+  }
+#else
+  *header = firmware_storage_read_firmware_description(PART_PRF_STAGING_OFFSET);
+  const uint32_t start = sizeof(*header);
+  const uint32_t length = header->firmware_length;
+#endif
+
+  if (start > PART_PRF_STAGING_SIZE || length > PART_PRF_STAGING_SIZE - start ||
+      length < sizeof(FirmwareMetadata) || !prv_is_prf_for_this_board(start + length)) {
+    return 0;
+  }
+
+#ifdef CONFIG_BOOT_PBLBOOT
+  if (!prv_valid_reset_vector(start, length) ||
+      !firmware_storage_check_valid_firmware_header(PART_PRF_STAGING_OFFSET, header)) {
+    return 0;
+  }
+#else
+  if (!firmware_storage_check_valid_firmware_description(PART_PRF_STAGING_OFFSET, header)) {
+    return 0;
+  }
+#endif
+
+  return start + length;
+}
+
+bool prf_update_validate(uint32_t staged_size) {
+  StagedHeader header;
+  return staged_size != 0 && prv_read_staged(&header) == staged_size;
+}
+
+static bool prv_copy(const StagedHeader *header, uint32_t total_length) {
   uint8_t buffer[512];
 
-  PBL_LOG_DBG("Erasing previous PRF...");
   if (pbl_flash_partition_erase(PART_SAFE_FIRMWARE, 0U, total_length) != 0) {
     return false;
   }
 
-  PBL_LOG_DBG("Copying PRF from scratch to the PRF slot");
-  for (uint32_t offset = 0U; offset < total_length; offset += sizeof(buffer)) {
-    const uint32_t chunk_size = PBL_MIN(sizeof(buffer), (total_length - offset));
+  // Leave the header erased until the payload has been written and verified in place.
+  for (uint32_t offset = sizeof(*header); offset < total_length; offset += sizeof(buffer)) {
+    const uint32_t chunk_size = PBL_MIN(sizeof(buffer), total_length - offset);
 
-    if (pbl_flash_partition_read(PART_FIRMWARE_DEST, offset, buffer, chunk_size) != 0 ||
+    if (pbl_flash_partition_read(PART_PRF_STAGING, offset, buffer, chunk_size) != 0 ||
         pbl_flash_partition_write(PART_SAFE_FIRMWARE, offset, buffer, chunk_size) != 0) {
       return false;
     }
   }
 
-  return true;
-}
-
-// Copies the staged recovery firmware to the PRF slot
-static PrfUpdateResult prv_do_update(void) {
-  bool verified;
-
-#ifndef CONFIG_BOOT_PBLBOOT
-  FirmwareDescription description =
-      firmware_storage_read_firmware_description(PART_FIRMWARE_DEST_OFFSET);
-
-  if (!firmware_storage_check_valid_firmware_description(PART_FIRMWARE_DEST_OFFSET, &description)) {
-    PBL_LOG_WRN("Invalid recovery firmware CRC in SPI flash!");
-    return PrfUpdateResultRejected;
+#ifdef CONFIG_BOOT_PBLBOOT
+  if (!firmware_storage_check_valid_firmware_header(PART_SAFE_FIRMWARE_OFFSET, header)) {
+    return false;
   }
-
-  const uint32_t total_length = description.description_length + description.firmware_length;
 #else
-  FirmwareHeader header = firmware_storage_read_firmware_header(PART_FIRMWARE_DEST_OFFSET);
-  if (!firmware_storage_check_valid_firmware_header(PART_FIRMWARE_DEST_OFFSET, &header)) {
-    PBL_LOG_WRN("Invalid recovery firmware CRC in SPI flash!");
-    return PrfUpdateResultRejected;
+  if (!firmware_storage_check_valid_firmware_description(PART_SAFE_FIRMWARE_OFFSET, header)) {
+    return false;
   }
-
-  const uint32_t total_length = header.fw_start + header.fw_length;
 #endif
 
-  if (total_length > PART_SAFE_FIRMWARE_SIZE || total_length > PART_FIRMWARE_DEST_SIZE) {
-    PBL_LOG_WRN("Recovery firmware does not fit the PRF slot!");
-    return PrfUpdateResultRejected;
-  }
+  StagedHeader copied;
+  return pbl_flash_partition_write(PART_SAFE_FIRMWARE, 0U, header, sizeof(*header)) == 0 &&
+         pbl_flash_partition_read(PART_SAFE_FIRMWARE, 0U, &copied, sizeof(copied)) == 0 &&
+         memcmp(&copied, header, sizeof(copied)) == 0;
+}
 
-  if (!prv_is_prf_for_this_board(total_length)) {
-    PBL_LOG_WRN("Staged firmware is not a recovery firmware for this board!");
+static PrfUpdateResult prv_do_update(void) {
+  StagedHeader header;
+  const uint32_t total_length = prv_read_staged(&header);
+  if (!total_length) {
+    PBL_LOG_WRN("Invalid staged recovery firmware");
     return PrfUpdateResultRejected;
   }
 
   PBL_LOG_INFO("Updating PRF!");
-  (void)pbl_flash_unprotect(FLASH);
-
-  verified = prv_copy(total_length);
-
-  // Check what landed in the slot, not what was staged
-#ifndef CONFIG_BOOT_PBLBOOT
-  const FirmwareDescription copied =
-      firmware_storage_read_firmware_description(PART_SAFE_FIRMWARE_OFFSET);
-  verified = verified && memcmp(&copied, &description, sizeof(copied)) == 0 &&
-             firmware_storage_check_valid_firmware_description(PART_SAFE_FIRMWARE_OFFSET, &copied);
-#else
-  const FirmwareHeader copied = firmware_storage_read_firmware_header(PART_SAFE_FIRMWARE_OFFSET);
-  verified = verified && memcmp(&copied, &header, sizeof(copied)) == 0 &&
-             firmware_storage_check_valid_firmware_header(PART_SAFE_FIRMWARE_OFFSET, &copied);
-#endif
-
+  if (pbl_flash_unprotect(FLASH) != 0) {
+    return PrfUpdateResultCopyFailed;
+  }
+  const bool verified = prv_copy(&header, total_length);
   (void)pbl_flash_partition_protect(PART_SAFE_FIRMWARE);
 
   if (!verified) {

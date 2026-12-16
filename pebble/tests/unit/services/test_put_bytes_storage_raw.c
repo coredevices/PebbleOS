@@ -51,8 +51,10 @@ PBL_TEST_TEARDOWN(put_bytes_storage_raw) {
 }
 
 PBL_TEST(put_bytes_storage_raw, max_size) {
-  pbl_test_assert_eq(pb_storage_raw_get_max_size(ObjectFirmware), PART_FIRMWARE_DEST_SIZE);
-  pbl_test_assert_eq(pb_storage_raw_get_max_size(ObjectRecovery), PART_FIRMWARE_DEST_SIZE);
+  pbl_test_assert_eq(pb_storage_raw_get_max_size(ObjectFirmware),
+                     PART_FIRMWARE_DEST_SIZE - FW_START_OFFSET);
+  pbl_test_assert_eq(pb_storage_raw_get_max_size(ObjectRecovery),
+                     PART_SAFE_FIRMWARE_SIZE - FW_START_OFFSET);
   pbl_test_assert_eq(pb_storage_raw_get_max_size(ObjectSysResources),
                      RES_BANK_END - RES_BANK_BEGIN);
 }
@@ -83,7 +85,13 @@ PBL_TEST(put_bytes_storage_raw, firmware_write_and_crc) {
   pbl_test_assert(pb_storage_raw_init(&storage, ObjectFirmware, sizeof(s_data), nullptr, 0));
   pbl_test_assert_eq(storage.current_offset, FW_START_OFFSET);
 
-  pb_storage_raw_write(&storage, storage.current_offset, s_data, sizeof(s_data));
+#ifdef CONFIG_BOOT_PBLBOOT
+  const uint32_t vector =
+      CONFIG_FLASH_BASE + PART_FIRMWARE_DEST_OFFSET + CONFIG_FIRMWARE_OFFSET + 9U;
+  memcpy(s_data + CONFIG_FIRMWARE_OFFSET + 4U, &vector, sizeof(vector));
+#endif
+  pbl_test_assert_eq(pb_storage_raw_write(&storage, storage.current_offset, s_data, sizeof(s_data)),
+                     0);
   storage.current_offset += sizeof(s_data);
 
   uint8_t out[sizeof(s_data)];
@@ -96,6 +104,68 @@ PBL_TEST(put_bytes_storage_raw, firmware_write_and_crc) {
   pbl_test_assert_eq(crc, pbl_crc32_legacy(s_data, sizeof(s_data)));
   pbl_test_assert_eq(pb_storage_raw_calculate_crc(&storage, PutBytesCrcType_CRC32, &crc), 0);
   pbl_test_assert_eq(crc, pbl_crc32(0, s_data, sizeof(s_data)));
+}
+
+#ifdef CONFIG_BOOT_PBLBOOT
+PBL_TEST(put_bytes_storage_raw, normal_transfer_rejects_a_prf_even_across_packets) {
+  PutBytesStorage storage = {0};
+  const uint32_t vector =
+      CONFIG_FLASH_BASE + PART_SAFE_FIRMWARE_OFFSET + CONFIG_FIRMWARE_OFFSET + 9U;
+  const uint32_t position = CONFIG_FIRMWARE_OFFSET + 4U;
+  memcpy(s_data + position, &vector, sizeof(vector));
+  for (uint32_t split = position; split <= position + 3U; ++split) {
+    pbl_test_assert(pb_storage_raw_init(&storage, ObjectFirmware, sizeof(s_data), nullptr, 0));
+    pbl_test_assert_eq(pb_storage_raw_write(&storage, 0, s_data, split), 0);
+    pbl_test_assert(pb_storage_raw_write(&storage, split, s_data + split, sizeof(s_data) - split) <
+                    0);
+    pbl_test_assert(pbl_flash_is_erased(FLASH, PART_FIRMWARE_DEST_OFFSET + split, 1));
+  }
+
+  // An interrupted transfer from an older build may already contain the vector.
+  pbl_test_assert_eq(
+      pbl_flash_partition_write(PART_FIRMWARE_DEST, position, &vector, sizeof(vector)), 0);
+  pbl_test_assert(!pb_storage_raw_init(&storage, ObjectFirmware, 10, nullptr, position + 4U));
+}
+#endif
+
+PBL_TEST(put_bytes_storage_raw, prf_transfer_never_publishes_a_slot_header) {
+  PutBytesStorage storage = {0};
+  const uint32_t old_header = 0x96f3b83d;
+  pbl_test_assert_eq(
+      pbl_flash_write(FLASH, PART_FIRMWARE_DEST_OFFSET, &old_header, sizeof(old_header)), 0);
+  pbl_test_assert(!pb_storage_raw_init(&storage, ObjectRecovery, 1, nullptr, 4));
+  pbl_test_assert(pb_storage_raw_init(&storage, ObjectRecovery, sizeof(s_data), nullptr, 0));
+  pbl_test_assert_eq(pb_storage_raw_write(&storage, storage.current_offset, s_data, sizeof(s_data)),
+                     0);
+  pbl_test_assert(pbl_flash_is_erased(FLASH, PART_FIRMWARE_DEST_OFFSET, SUBSECTOR_SIZE_BYTES));
+
+  PbInstallStatus status;
+  pbl_test_assert(pb_storage_raw_get_status(ObjectRecovery, &status));
+  pbl_test_assert_eq(status.num_bytes_written, sizeof(s_data) - 1U);
+  pbl_test_assert_eq(status.crc_of_bytes, pbl_crc32_legacy(s_data, status.num_bytes_written));
+#ifdef CONFIG_BOOT_PBLBOOT
+  pbl_test_assert(!pb_storage_raw_get_status(ObjectFirmware, &status));
+#endif
+  const uint32_t offset = sizeof(s_data) - 1U;
+  pbl_test_assert(pb_storage_raw_init(&storage, ObjectRecovery, 1U, nullptr, offset));
+  pbl_test_assert_eq(pb_storage_raw_write(&storage, storage.current_offset, s_data + offset, 1), 0);
+  uint8_t out[sizeof(s_data)];
+  pbl_test_assert_eq(pbl_flash_partition_read(PART_PRF_STAGING, FW_START_OFFSET, out, sizeof(out)),
+                     0);
+  pbl_test_assert_mem_eq(out, s_data, sizeof(s_data));
+  pbl_test_assert(pbl_flash_is_erased(FLASH, PART_FIRMWARE_DEST_OFFSET, SUBSECTOR_SIZE_BYTES));
+}
+
+PBL_TEST(put_bytes_storage_raw, prf_bounds_include_resumed_prefix) {
+  PutBytesStorage storage = {0};
+  const uint32_t max = pb_storage_raw_get_max_size(ObjectRecovery);
+  pbl_test_assert(!pb_storage_raw_init(&storage, ObjectRecovery, 0, nullptr, 0));
+  pbl_test_assert(!pb_storage_raw_init(&storage, ObjectRecovery, max + 1U, nullptr, 0));
+  pbl_test_assert(!pb_storage_raw_init(&storage, ObjectRecovery, max, nullptr, 1));
+  pbl_test_assert(!pb_storage_raw_init(&storage, ObjectRecovery, 1, nullptr, UINT32_MAX));
+  pbl_test_assert_eq(fake_flash_erase_count(), 0);
+  pbl_test_assert(pb_storage_raw_init(&storage, ObjectRecovery, max, nullptr, 0));
+  pbl_test_assert(pb_storage_raw_write(&storage, PART_PRF_STAGING_SIZE, s_data, 1) < 0);
 }
 
 PBL_TEST(put_bytes_storage_raw, resume_does_not_erase) {

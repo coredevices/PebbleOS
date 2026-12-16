@@ -641,7 +641,10 @@ pebble_unit_test(test_prf_update
     pebble/apps/common/services/prf_update/service.c
     pebble/tests/unit/support/fakes/fake_bootbit.c
     tests/unit/support/fakes/fake_spi_flash.c
-  DEFINES CONFIG_SERVICE_PRF_UPDATE_LOG_LEVEL=4
+  DEFINES
+    CONFIG_SERVICE_PRF_UPDATE_LOG_LEVEL=4
+    CONFIG_FLASH_BASE=0x12000000
+    CONFIG_FIRMWARE_OFFSET=4096
 )
 
 pebble_unit_test(test_ams
@@ -691,6 +694,9 @@ pebble_unit_test(test_put_bytes_storage_raw
     drivers/flash/crc.c
     pebble/apps/common/services/put_bytes/put_bytes_storage_raw.c
     tests/unit/support/fakes/fake_spi_flash.c
+  DEFINES
+    CONFIG_FLASH_BASE=0x12000000
+    CONFIG_FIRMWARE_OFFSET=4096
 )
 
 pebble_unit_test(test_get_bytes_storage
