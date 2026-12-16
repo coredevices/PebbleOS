@@ -223,10 +223,12 @@ void compositor_dot_transitions_collapsing_ring_animation_update(GContext *ctx,
 static void prv_collapse_animation_update_round(GContext *ctx,
                                                 DotTransitionAnimationConfiguration config,
                                                 uint32_t distance_normalized) {
-  // If we're expanding, blit the app framebuffer into the system framebuffer (so below the ring)
+  // If we're expanding, blit the app framebuffer and its transparent modals into the system
+  // framebuffer (so below the ring)
   if (!config.collapse_starting_animation) {
     compositor_scaled_app_fb_copy(GRect(0, 0, PBL_DISPLAY_WIDTH, PBL_DISPLAY_HEIGHT),
                                   false /* copy_relative_to_origin */);
+    compositor_render_modal();
   }
 
   compositor_dot_transitions_collapsing_ring_animation_update(
@@ -327,12 +329,14 @@ const CompositorTransition *compositor_dot_transition_timeline_get(bool timeline
       static const CompositorTransition s_impl = {
         .init = prv_dot_transition_to_timeline_future_animation_init,
         .update = prv_static_dot_transition_animation_update,
+        .skip_modal_render_after_update = true, // This transition renders the modal itself
       };
       return &s_impl;
     } else {
       static const CompositorTransition s_impl = {
         .init = prv_dot_transition_from_timeline_future_animation_init,
         .update = prv_static_dot_transition_animation_update,
+        .skip_modal_render_after_update = true, // This transition renders the modal itself
       };
       return &s_impl;
     }
@@ -341,12 +345,14 @@ const CompositorTransition *compositor_dot_transition_timeline_get(bool timeline
       static const CompositorTransition s_impl = {
         .init = prv_dot_transition_from_timeline_past_animation_init,
         .update = prv_static_dot_transition_animation_update,
+        .skip_modal_render_after_update = true, // This transition renders the modal itself
       };
       return &s_impl;
     } else {
       static const CompositorTransition s_impl = {
         .init = prv_dot_transition_to_timeline_past_animation_init,
         .update = prv_static_dot_transition_animation_update,
+        .skip_modal_render_after_update = true, // This transition renders the modal itself
       };
       return &s_impl;
     }
@@ -361,6 +367,7 @@ const CompositorTransition *compositor_dot_transition_app_fetch_get(void) {
   static const CompositorTransition s_impl = {
     .init = prv_dot_transition_from_app_fetch_animation_init,
     .update = prv_static_dot_transition_animation_update,
+    .skip_modal_render_after_update = true, // This transition renders the modal itself
   };
   return &s_impl;
 }

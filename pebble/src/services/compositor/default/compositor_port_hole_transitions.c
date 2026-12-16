@@ -60,8 +60,14 @@ static void prv_port_hole_transition_animation_update(GContext *ctx, Animation *
                                    PBL_DISPLAY_HEIGHT);
 
     compositor_scaled_app_fb_copy(rect, false /* copy_relative_to_origin */);
+
+    // Transparent modals (e.g. the timeline peek) arrive with the app, under the ring
+    const GPoint drawing_box_origin = ctx->draw_state.drawing_box.origin;
+    gpoint_add_eq(&ctx->draw_state.drawing_box.origin, rect.origin);
+    compositor_render_modal();
+    ctx->draw_state.drawing_box.origin = drawing_box_origin;
   } else {
-    // First half of the transition
+    // First half of the transition, the outgoing frame already holds its modals
     const int16_t diff = s_data.animation_offset_px - current_offset_px;
     if (direction_vertical) {
       graphics_private_move_pixels_vertically(&ctx->dest_bitmap, diff);
@@ -85,6 +91,7 @@ const CompositorTransition *compositor_port_hole_transition_app_get(
   static const CompositorTransition s_impl = {
     .init = prv_port_hole_transition_animation_init,
     .update = prv_port_hole_transition_animation_update,
+    .skip_modal_render_after_update = true, // This transition renders the modal itself
   };
 
   return &s_impl;
