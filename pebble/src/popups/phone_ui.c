@@ -65,7 +65,7 @@
 // ~60s). Past it, assume we missed the call-ended event and stop vibing.
 #define MAX_RING_DURATION_S 90
 
-#define NAME_BUFFER_LENGTH        32
+#define NAME_BUFFER_LENGTH        64
 #define CALL_STATUS_BUFFER_LENGTH 32
 
 #define DEFAULT_COLOR PBL_IF_COLOR_ELSE(GColorLightGray, GColorWhite)
@@ -400,6 +400,40 @@ static bool prv_has_long_name(GFont font) {
          line_contains_newline;
 }
 
+// Lines taken by the caller id text wrapped in the given font, counted up to one more than
+// max_height holds.
+static int prv_get_caller_id_lines(GFont font, int16_t max_height) {
+  const int16_t font_height = fonts_get_font_height(font);
+  const GSize text_size = graphics_text_layout_get_max_used_size(
+      system_ui_get_graphics_context(), s_phone_ui_data->caller_id_text_buf, font,
+      GRect(0, 0, s_phone_ui_data->caller_id_text_layer.layer.bounds.size.w,
+            max_height + font_height),
+      GTextOverflowModeWordWrap, GTextAlignmentLeft, nullptr);
+  return PBL_MAX(PBL_DIV_ROUND_UP(text_size.h, font_height), 1);
+}
+
+// Pick a font the caller id fits in, above the call status. Without a large caller id, the
+// name font is only used for a single line, as for abbreviated names.
+static bool prv_fit_full_name(GFont *font, int *lines) {
+  const PhoneStyle *style = s_phone_ui_data->style;
+  const int16_t max_height = style->status_pos_y - style->caller_id_pos_y;
+  const GFont fonts[] = {s_phone_ui_data->name_font, s_phone_ui_data->long_name_font};
+  for (unsigned i = 0; i < PBL_ARRAY_SIZE(fonts); ++i) {
+    const bool single_line = (i == 0) && !style->large_caller_id;
+    const int font_lines = prv_get_caller_id_lines(fonts[i], max_height);
+    if (single_line && (font_lines > 1)) {
+      continue;
+    }
+    const int layout_lines = single_line ? 1 : PBL_MAX(font_lines, 2);
+    if (layout_lines * fonts_get_font_height(fonts[i]) <= max_height) {
+      *font = fonts[i];
+      *lines = layout_lines;
+      return true;
+    }
+  }
+  return false;
+}
+
 //! Text setters
 static void prv_set_caller_id_text(PebblePhoneCaller *caller) {
   if (!caller->name && !caller->number) {
@@ -414,11 +448,16 @@ static void prv_set_caller_id_text(PebblePhoneCaller *caller) {
   if (is_phone_number) {
     phone_format_phone_number(caller_text, s_phone_ui_data->caller_id_text_buf, NAME_BUFFER_LENGTH);
     text_layer_set_overflow_mode(&s_phone_ui_data->caller_id_text_layer, GTextOverflowModeWordWrap);
-  } else {
+  } else if (!phone_format_caller_name_full(caller_text, s_phone_ui_data->caller_id_text_buf,
+                                            NAME_BUFFER_LENGTH) ||
+             !prv_fit_full_name(&caller_id_font, &lines)) {
+    // Fall back to initials when the full name does not fit.
     phone_format_caller_name(caller_text, s_phone_ui_data->caller_id_text_buf, NAME_BUFFER_LENGTH);
   }
 
-  if (s_phone_ui_data->style->large_caller_id) {
+  if (caller_id_font) {
+    // Picked along with the full name.
+  } else if (s_phone_ui_data->style->large_caller_id) {
     caller_id_font = s_phone_ui_data->name_font;
     lines++;
   } else if (prv_has_long_name(s_phone_ui_data->name_font)) {

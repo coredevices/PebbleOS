@@ -10,6 +10,33 @@
 #include <pbl/util/math.h>
 #include <pbl/util/utf8_string.h>
 
+// Copy the name with runs of spaces collapsed and outer spaces trimmed.
+bool phone_format_caller_name_full(const char *full_name, char *destination, size_t length) {
+  if (length == 0) {
+    return false;
+  }
+  size_t pos = 0;
+  bool space = false;
+  for (const char *c = full_name; *c != '\0'; c++) {
+    if (*c == ' ') {
+      // Only keep a space when a word follows it.
+      space = (pos > 0);
+      continue;
+    }
+    if (pos + (space ? 2 : 1) >= length) {
+      destination[0] = '\0';
+      return false;
+    }
+    if (space) {
+      destination[pos++] = ' ';
+      space = false;
+    }
+    destination[pos++] = *c;
+  }
+  destination[pos] = '\0';
+  return true;
+}
+
 // Turn every word after the first one into an initial.
 // e.g. Katharine Claire Berry -> Katharine C. B.
 void phone_format_caller_name(const char *full_name, char *destination, size_t length) {

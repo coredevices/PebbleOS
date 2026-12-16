@@ -1,6 +1,8 @@
 /* SPDX-FileCopyrightText: 2024 Google LLC */
 /* SPDX-License-Identifier: Apache-2.0 */
 
+#include <string.h>
+
 #include <pbl/pp/session.h>
 
 #include <fake_session.h>
@@ -94,6 +96,17 @@ PBL_TEST(phone_pp, incoming) {
   fake_sys_work_callbacks_invoke_pending();
   prv_assert_last_event(PhoneEventType_Incoming, true /* check_cookie */,
                         true /* check_name_number */, "Bobby", "555-555-5555");
+}
+
+PBL_TEST(phone_pp, incoming_long_name) {
+  static const char name[] = "Bartholomew Alexander Fitzgerald-Worthington";
+  uint8_t pp_msg[64] = {0x04, 0x1a, 0xd4, 0x77, 0x08, 0x01, 0x00, sizeof(name)};
+  const size_t header_length = 8;
+  memcpy(&pp_msg[header_length], name, sizeof(name));
+  phone_protocol_msg_callback(s_session, pp_msg, header_length + sizeof(name));
+  fake_sys_work_callbacks_invoke_pending();
+  prv_assert_last_event(PhoneEventType_Incoming, true /* check_cookie */,
+                        true /* check_name_number */, name, "");
 }
 
 PBL_TEST(phone_pp, start) {
