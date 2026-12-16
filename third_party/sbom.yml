@@ -13,7 +13,7 @@ components:
     supplier: Core Devices LLC
     description: Bootloader of PR2 and PT2, flashed along with the firmware
     version: 0.9.21
-    commit: 2cb5d5330d1fb4929dccf13dfa88ac1b4b8bcc75
+    commit: 8e54098a32beec327c93a91af101ce326b201bd9
     license: Apache-2.0
     url: https://github.com/coredevices/pblboot
 
@@ -22,7 +22,16 @@ components:
     type: firmware
     supplier: Core Devices LLC
     description: Bootloader of P2D, flashed along with the firmware
-    commit: 2cb5d5330d1fb4929dccf13dfa88ac1b4b8bcc75
+    commit: 8e54098a32beec327c93a91af101ce326b201bd9
+    license: Apache-2.0
+    url: https://github.com/coredevices/PebbleOS-legacy-bootloaders
+
+  - name: snowy-bootloader
+    path: bootloaders/pebbleos-bootloaders/pt-bootloader.hex
+    type: firmware
+    supplier: Pebble Technology Corp.
+    description: Bootloader of PT, flashed along with the firmware
+    commit: 8e54098a32beec327c93a91af101ce326b201bd9
     license: Apache-2.0
     url: https://github.com/coredevices/PebbleOS-legacy-bootloaders
 
