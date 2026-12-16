@@ -186,6 +186,18 @@
 		st,fmc2-ebi-cs-clk-period-ns = <20>;
 		st,fmc2-ebi-cs-data-latency-ns = <145>;
 		st,fmc2-ebi-cs-wait-enable;
+
+		partitions {
+			compatible = "fixed-partitions";
+			#address-cells = <1>;
+			#size-cells = <1>;
+
+			/* Factory data */
+			partition@e0000 {
+				label = "mfg-info";
+				reg = <0xe0000 0x20000>;
+			};
+		};
 	};
 };
 

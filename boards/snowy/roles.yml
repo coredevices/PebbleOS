@@ -14,6 +14,8 @@ gyro: bmi160
 haptics: vibrator
 mag: mag3110
 mic: mic
+reset_cause: rcc
+retained: rtc
 rng: rng
 rtc: rtc
 system_clocksource: rtc
