@@ -53,8 +53,10 @@ jobs:
 
     strategy:
       matrix:
-        platform: [flint, emery, gabbro]
+        platform: [basalt, flint, emery, gabbro]
         include:
+          - platform: basalt
+            board: qemu_pebble/m4
           - platform: flint
             board: qemu_pebble/m4
           - platform: emery
@@ -129,9 +131,11 @@ jobs:
     strategy:
       fail-fast: false
       matrix:
-        platform: [flint, emery, gabbro]
+        platform: [basalt, flint, emery, gabbro]
         build: ["normal-itest", "prf-itest"]
         include:
+          - platform: basalt
+            board: qemu_pebble/m4
           - platform: flint
             board: qemu_pebble/m4
           - platform: emery
