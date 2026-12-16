@@ -115,12 +115,32 @@ PBL_TEST(notification_conversation, key) {
 
   // iOS calls aren't messages
   pbl_test_assert(notification_conversation_key(
-                prv_item(&t, 1, NOW, "Ana", "Ana", "Missed call", "com.apple.mobilephone"), buf,
-                sizeof(buf), &sender) == nullptr);
+                      prv_item(&t, 1, NOW, "Ana", "Ana", "Missed call", "com.apple.mobilephone"),
+                      buf, sizeof(buf), &sender) == nullptr);
 
   // Not a message
-  pbl_test_assert(notification_conversation_key(prv_item(&t, 1, NOW, nullptr, "Uber", "ride", nullptr),
-                                          buf, sizeof(buf), &sender) == nullptr);
+  pbl_test_assert(
+      notification_conversation_key(prv_item(&t, 1, NOW, nullptr, "Uber", "ride", nullptr), buf,
+                                    sizeof(buf), &sender) == nullptr);
+
+  // Android Sender whitespace is trimmed, and only whitespace isn't a conversation
+  key = notification_conversation_key(
+      prv_item(&t, 1, NOW, " Family ", "Family: Mom", "hi", nullptr), buf, sizeof(buf), &sender);
+  pbl_test_assert_str_eq(key, "Family");
+  pbl_test_assert_str_eq(sender, "Mom");
+  pbl_test_assert(notification_conversation_key(prv_item(&t, 1, NOW, "  ", "x", "hi", nullptr), buf,
+                                                sizeof(buf), &sender) == nullptr);
+}
+
+PBL_TEST(notification_conversation, name) {
+  TestItem t;
+  pbl_test_assert_str_eq(notification_conversation_name(
+                             prv_item(&t, 1, NOW, "Ana", "Ana", "hi", "com.apple.MobileSMS")),
+                         "Ana");
+  // An iOS MMS has only a Sender
+  t.attributes[0] = (Attribute){.id = AttributeIdSender, .cstring = "Ana"};
+  t.item.attr_list.num_attributes = 1;
+  pbl_test_assert_str_eq(notification_conversation_name(&t.item), "Ana");
 }
 
 PBL_TEST(notification_conversation, add_keeps_newest_in_order) {
@@ -177,7 +197,7 @@ PBL_TEST(notification_conversation, none_without_earlier_messages) {
   prv_store(1, NOW - 60, "Ana", "Ana", "someone else");
   TestItem t;
   pbl_test_assert(notification_conversation_create(
-                prv_item(&t, 9, NOW, "Brad", "Brad", "newest", nullptr)) == nullptr);
+                      prv_item(&t, 9, NOW, "Brad", "Brad", "newest", nullptr)) == nullptr);
 }
 
 PBL_TEST(notification_conversation, ios_group_and_person_of_the_same_name_differ) {

@@ -21,8 +21,13 @@
 
 #include <pbl/util/uuid.h>
 
+#include <pebble/services/notifications/ancs/ancs_notifications.h>
 #include <pebble/services/timeline/attribute.h>
 #include <pebble/services/timeline/item.h>
+
+/** @brief Room for a conversation key: "<app>|g|<group>" or "<app>|p|<person>" with ANCS's
+ * longest values. */
+#define NOTIFICATION_CONVERSATION_KEY_SIZE (ANCS_APP_ID_MAX_LENGTH + ANCS_TITLE_MAX_LENGTH + 8)
 
 /** @brief How far back earlier messages are gathered. */
 #define NOTIFICATION_CONVERSATION_WINDOW_S (10 * 60)
@@ -66,6 +71,14 @@ typedef struct {
  */
 const char *notification_conversation_key(const TimelineItem *item, char *buffer,
                                           size_t buffer_size, const char **sender_out);
+
+/**
+ * @brief Name of a notification's conversation: the group, or the person in a one-to-one chat.
+ *
+ * @param item Notification with a conversation key.
+ * @return The name, from @p item's attributes, or NULL when it has none.
+ */
+const char *notification_conversation_name(const TimelineItem *item);
 
 /**
  * @brief Gathers the earlier messages of a notification's conversation from storage.

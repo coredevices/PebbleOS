@@ -14,8 +14,7 @@
 #include <pebble/services/notifications/notification_conversation.h>
 #include <pebble/services/notifications/notification_storage.h>
 
-//! Room for "<app>|g|<group>" or "<app>|p|<person>" with ANCS's longest values.
-#define KEY_SIZE (ANCS_APP_ID_MAX_LENGTH + ANCS_TITLE_MAX_LENGTH + 8)
+#define KEY_SIZE NOTIFICATION_CONVERSATION_KEY_SIZE
 
 static const char *prv_string(const AttributeList *attrs, AttributeId id) {
   const char *str = attribute_get_string(attrs, id, "");
@@ -57,7 +56,13 @@ const char *notification_conversation_key(const TimelineItem *item, char *buffer
   } else {
     strncpy(buffer, sender, buffer_size - 1);
     buffer[buffer_size - 1] = '\0';
-    group_sender = prv_android_group_sender(title, sender);
+    string_strip_trailing_whitespace(buffer, buffer);
+    const char *start = string_strip_leading_whitespace(buffer);
+    if (PBL_IS_EMPTY_STRING(start)) {
+      return nullptr;
+    }
+    memmove(buffer, start, strlen(start) + 1);
+    group_sender = prv_android_group_sender(title, buffer);
   }
   if (sender_out) {
     *sender_out = group_sender;
@@ -128,6 +133,14 @@ static bool prv_gather_callback(void *data, const CommonTimelineItemHeader *head
   return true;
 }
 
+const char *notification_conversation_name(const TimelineItem *item) {
+  const AttributeList *attrs = &item->attr_list;
+  return timeline_item_is_ancs_notif(item)
+             ? (prv_string(attrs, AttributeIdSubtitle) ?: prv_string(attrs, AttributeIdTitle) ?:
+                prv_string(attrs, AttributeIdSender))
+             : prv_string(attrs, AttributeIdSender);
+}
+
 NotificationConversation *notification_conversation_create(const TimelineItem *newest) {
   char key[KEY_SIZE];
   const char *newest_sender;
@@ -164,11 +177,7 @@ NotificationConversation *notification_conversation_create(const TimelineItem *n
     applib_free(conversation);
     return nullptr;
   }
-  const AttributeList *attrs = &newest->attr_list;
-  const char *name =
-      timeline_item_is_ancs_notif(newest)
-          ? (prv_string(attrs, AttributeIdSubtitle) ?: prv_string(attrs, AttributeIdTitle))
-          : prv_string(attrs, AttributeIdSender);
+  const char *name = notification_conversation_name(newest);
   strncpy(conversation->name, name ?: "", sizeof(conversation->name) - 1);
   strncpy(conversation->newest_sender, newest_sender ?: "",
           sizeof(conversation->newest_sender) - 1);
