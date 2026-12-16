@@ -11,6 +11,7 @@
 #include <pbl/drivers/bt_hci.h>
 #include <pbl/kernel/assert.h>
 #include <pbl/kernel/fatal.h>
+#include <pbl/kernel/mutex.h>
 #include <pbl/kernel/sem.h>
 #include <pbl/kernel/thread.h>
 #include <pbl/logging/logging.h>
@@ -32,6 +33,7 @@ static struct pbl_thread s_hci_thread;
 PBL_THREAD_STACK_DEFINE(s_hci_task_stack, CONFIG_NIMBLE_HCI_THREAD_STACK_SIZE);
 static PBL_SEM_DEFINE(s_rx_ready, 0, 1);
 static PBL_SEM_DEFINE(s_open_done, 0, 1);
+static PBL_MUTEX_DEFINE(s_open_lock);
 static volatile int s_open_ret = -EAGAIN;
 static struct hci_h4_sm s_hci_h4sm;
 
@@ -41,6 +43,8 @@ static volatile uint32_t s_rx_head;
 static volatile uint32_t s_rx_tail;
 // The driver holds back what did not fit, until resumed
 static atomic_bool s_rx_stalled;
+// An open asked of the HCI task
+static atomic_bool s_open_pending;
 
 static int prv_hci_frame_cb(uint8_t pkt_type, void *data) {
   switch (pkt_type) {
@@ -104,15 +108,33 @@ static size_t prv_rx(const struct pbl_bt_hci *hci, const uint8_t *data, size_t l
   return i;
 }
 
-static void prv_hci_task_main(void *unused) {
-  s_open_ret = pbl_bt_hci_open(BT_HCI, prv_rx, nullptr);
-  if (s_open_ret != 0) {
-    PBL_LOG_ERR("Bluetooth controller failed to open (%d)", s_open_ret);
-  }
-  pbl_sem_give(&s_open_done);
+// On the HCI task, so nothing is left of what a previous open received
+static void prv_open(void) {
+  int ret;
 
+  s_rx_tail = s_rx_head;
+  atomic_store(&s_rx_stalled, false);
+  hci_h4_sm_init(&s_hci_h4sm, &nimble_hci__allocs_from_ll, prv_hci_frame_cb);
+#ifdef CONFIG_NIMBLE_BLE_BREDR_SCO
+  s_sco_rx = false;
+#endif
+
+  ret = pbl_bt_hci_open(BT_HCI, prv_rx, nullptr);
+  if (ret != 0) {
+    PBL_LOG_ERR("Bluetooth controller failed to open (%d)", ret);
+  }
+  s_open_ret = ret;
+  pbl_sem_give(&s_open_done);
+}
+
+static void prv_hci_task_main(void *unused) {
   while (true) {
     pbl_sem_take(&s_rx_ready, PBL_FOREVER);
+
+    if (atomic_exchange(&s_open_pending, false)) {
+      prv_open();
+      continue;
+    }
 
     while (s_rx_tail != s_rx_head) {
       uint32_t tail = s_rx_tail;
@@ -140,20 +162,11 @@ static void prv_hci_task_main(void *unused) {
   }
 }
 
-// The host sends nothing before the controller is set up
-static int prv_wait_open(void) {
-  if (s_open_ret == -EAGAIN) {
-    (void)pbl_sem_take(&s_open_done, PBL_FOREVER);
-    pbl_sem_give(&s_open_done);
-  }
-
-  return s_open_ret;
-}
-
 static int prv_send(uint8_t type, const void *data, size_t len, struct os_mbuf *om) {
   int ret, end_ret;
 
-  ret = prv_wait_open();
+  // The first packet the host sends opens the controller
+  ret = nimble_port_pbl_hci_open();
   if (ret != 0) {
     return ret;
   }
@@ -176,7 +189,6 @@ static int prv_send(uint8_t type, const void *data, size_t len, struct os_mbuf *
 
 void ble_transport_ll_init(void) {
   nimble_hci__alloc_init();
-  hci_h4_sm_init(&s_hci_h4sm, &nimble_hci__allocs_from_ll, prv_hci_frame_cb);
 
   struct pbl_thread_attr attr = {
     .name = "NimbleHCI",
@@ -220,6 +232,41 @@ int ble_transport_to_ll_iso_impl(struct os_mbuf *om) {
   os_mbuf_free_chain(om);
 
   return (ret == 0) ? 0 : BLE_ERR_HW_FAIL;
+}
+
+int nimble_port_pbl_hci_open(void) {
+  int ret;
+
+  if (s_open_ret == 0) {
+    return 0;
+  }
+
+  pbl_mutex_lock(&s_open_lock, PBL_FOREVER);
+  if (s_open_ret != 0) {
+    atomic_store(&s_open_pending, true);
+    pbl_sem_give(&s_rx_ready);
+    (void)pbl_sem_take(&s_open_done, PBL_FOREVER);
+  }
+  ret = s_open_ret;
+  pbl_mutex_unlock(&s_open_lock);
+
+  return ret;
+}
+
+int nimble_port_pbl_hci_close(void) {
+  int ret = 0;
+
+  pbl_mutex_lock(&s_open_lock, PBL_FOREVER);
+  if (s_open_ret == 0) {
+    s_open_ret = -EAGAIN;
+    ret = pbl_bt_hci_close(BT_HCI);
+    if (ret != 0) {
+      PBL_LOG_ERR("Bluetooth controller failed to close (%d)", ret);
+    }
+  }
+  pbl_mutex_unlock(&s_open_lock);
+
+  return ret;
 }
 
 struct pbl_thread *nimble_port_pbl_hci_thread(void) {

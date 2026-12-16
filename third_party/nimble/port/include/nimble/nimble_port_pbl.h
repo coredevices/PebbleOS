@@ -36,4 +36,22 @@ struct pbl_thread *nimble_port_pbl_ll_thread(void);
 #if defined(CONFIG_NIMBLE_HCI_DRIVER)
 /** @brief The HCI transport's thread, created by nimble_port_init(). */
 struct pbl_thread *nimble_port_pbl_hci_thread(void);
+
+/**
+ * @brief Power the controller up and set it up, before the host starts.
+ *
+ * The first packet the host sends otherwise does it. May take seconds.
+ *
+ * @return 0, or a negative errno if the controller did not come up.
+ */
+int nimble_port_pbl_hci_open(void);
+
+/**
+ * @brief Power the controller down, once the host has stopped.
+ *
+ * The next packet the host sends powers it up again.
+ *
+ * @return 0 or a negative errno.
+ */
+int nimble_port_pbl_hci_close(void);
 #endif

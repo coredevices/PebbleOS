@@ -148,6 +148,11 @@ static int prv_stop_host(void) {
   s_state = STATE_STOPPED;
   (void)ble_gatts_reset();
 
+#ifdef CONFIG_NIMBLE_HCI_DRIVER
+  // Off, as nothing talks to it until the next start
+  (void)nimble_port_pbl_hci_close();
+#endif
+
   return 0;
 }
 
@@ -161,6 +166,13 @@ int pbl_bt_start(const uint8_t irk[16]) {
   if (s_state != STATE_STOPPED) {
     return -EBUSY;
   }
+
+#ifdef CONFIG_NIMBLE_HCI_DRIVER
+  rc = nimble_port_pbl_hci_open();
+  if (rc != 0) {
+    return rc;
+  }
+#endif
 
   s_state = STATE_STARTING;
   // One left by a host that synchronized again on its own.
