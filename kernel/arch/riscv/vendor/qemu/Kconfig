@@ -1,0 +1,16 @@
+# SPDX-FileCopyrightText: 2026 Core Devices LLC
+# SPDX-License-Identifier: Apache-2.0
+
+config CPU_QEMU_RV32
+    bool
+    select ARCH_RISCV
+    select RISCV_ISA_EXT_M
+    select RISCV_ISA_EXT_A
+    select RISCV_ISA_EXT_C
+    select RISCV_CPU_CYCLE_COUNTER
+    select RISCV_PLIC
+    help
+      QEMU rv32 CPU, as an RV32IMAC core with a PLIC and a CLINT, whose
+      software interrupt switches threads and whose timer, which follows
+      real time, stands for the cycle counter: mcycle counts at whatever
+      rate the host runs the core.
