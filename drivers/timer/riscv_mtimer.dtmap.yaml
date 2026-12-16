@@ -1,0 +1,13 @@
+# SPDX-FileCopyrightText: 2026 Core Devices LLC
+# SPDX-License-Identifier: Apache-2.0
+
+compatible: sifive,clint0
+config: TIMER_RISCV_MTIMER
+class: clockevent
+define: PBL_TIMER_RISCV_MTIMER_DEFINE
+args:
+  - name: true
+  - reg: 0
+  # Of the cpus node, above the interrupt controller of the hart
+  - prop: timebase-frequency
+    of: [interrupts-extended, .., ..]
