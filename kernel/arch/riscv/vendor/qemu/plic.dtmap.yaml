@@ -1,0 +1,7 @@
+# SPDX-FileCopyrightText: 2026 Core Devices LLC
+# SPDX-License-Identifier: Apache-2.0
+
+compatible: sifive,plic-1.0.0
+config: RISCV_PLIC
+provides:
+  irq: "{0}"
