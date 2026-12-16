@@ -193,7 +193,10 @@ class QemuRunner(Runner):
     def _qemu(build):
         qemu = os.getenv("PEBBLE_QEMU_BIN")
         if not qemu or not (os.path.isfile(qemu) and os.access(qemu, os.X_OK)):
-            qemu = build.tool("qemu") or "qemu-pebble"
+            if build.config.CONFIG_ARCH_RISCV:
+                qemu = build.tool("qemu_riscv32") or "qemu-pebble-riscv32"
+            else:
+                qemu = build.tool("qemu") or "qemu-pebble"
         return qemu
 
     def _gdb_proxy(self, port):
