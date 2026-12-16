@@ -11,6 +11,7 @@
 #include <pbl/kernel/fatal.h>
 #include <pbl/kernel/irq.h>
 #include <pbl/logging/logging.h>
+#include <pbl/mcu/fpu.h>
 
 #include <kernel.h>
 
