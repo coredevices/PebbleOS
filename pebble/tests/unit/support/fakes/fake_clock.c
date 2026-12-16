@@ -33,6 +33,11 @@ PBL_WEAK bool clock_is_24h_style() {
   return false;
 }
 
+// End of year 9999, as with a 64-bit RTC
+PBL_WEAK time_t clock_get_max_settable_time(void) {
+  return 253402300799LL;
+}
+
 static size_t prv_format_time(char *buffer, int buf_size, const char *format, time_t timestamp) {
   struct pbl_tm time_tm;
   pbl_localtime_r(&timestamp, &time_tm);

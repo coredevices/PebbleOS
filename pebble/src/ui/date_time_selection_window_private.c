@@ -11,7 +11,6 @@
 #include <pebble/ui/date_time_selection_window_private.h>
 
 static const int MIN_SELECTABLE_YEAR = 2010;
-static const int MAX_SELECTABLE_YEAR = 2037; // Work around Y2038 problem
 
 int date_time_selection_step_hour(int hour, int delta) {
   return positive_modulo(hour + delta, 24);
@@ -22,7 +21,7 @@ int date_time_selection_step_minute(int minute, int delta) {
 }
 
 int date_time_selection_step_day(int year, int month, int day, int delta) {
-  bool is_leap_year = pbl_time_is_leap_year(year);
+  bool is_leap_year = pbl_time_is_leap_year(year + PBL_TM_YEAR_ORIGIN);
   // This function expects Jan == 0, but pbl_time_days_in_month expects Jan == 1
   int max_days = pbl_time_days_in_month(month + 1, is_leap_year);
   // This functions expects the first day of the month is 1, but the modulo expects the first day of
@@ -35,7 +34,7 @@ int date_time_selection_step_month(int month, int delta) {
 }
 
 int date_time_selection_truncate_date(int year, int month, int day) {
-  bool is_leap_year = pbl_time_is_leap_year(year);
+  bool is_leap_year = pbl_time_is_leap_year(year + PBL_TM_YEAR_ORIGIN);
 
   // pbl_time_days_in_month expects Jan == 1, but this function expects Jan == 0
   int max_days = pbl_time_days_in_month(month + 1, is_leap_year);
@@ -43,9 +42,13 @@ int date_time_selection_truncate_date(int year, int month, int day) {
 }
 
 int date_time_selection_step_year(int year, int delta) {
+  // Up to the year the clock can be set in
+  const time_t max = clock_get_max_settable_time();
+  struct pbl_tm max_tm;
+  pbl_gmtime_r(&max, &max_tm);
+
   year += delta;
-  return PBL_CLAMP(year, MIN_SELECTABLE_YEAR - PBL_TM_YEAR_ORIGIN,
-                   MAX_SELECTABLE_YEAR - PBL_TM_YEAR_ORIGIN);
+  return PBL_CLAMP(year, MIN_SELECTABLE_YEAR - PBL_TM_YEAR_ORIGIN, max_tm.tm_year);
 }
 
 char *date_time_selection_get_text(TimeData *data, TimeInputIndex index, char *buf) {
