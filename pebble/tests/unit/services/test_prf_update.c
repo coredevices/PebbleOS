@@ -156,6 +156,34 @@ PBL_TEST(prf_update, good_image_is_copied) {
   pbl_test_assert_eq(fake_bootbit_get() & PENDING_BITS, 0);
 }
 
+PBL_TEST(prf_update, installed_image_is_not_copied_again) {
+  prv_stage(TOTAL_LENGTH, true);
+  check_prf_update();
+  pbl_test_assert(prv_slot_holds_staged());
+  const uint32_t erases = fake_flash_erase_count();
+
+  // Reset after the copy, before the request was cleared
+  (void)bootbit_set(BOOTBIT_NEW_PRF_AVAILABLE);
+  check_prf_update();
+
+  pbl_test_assert_eq(fake_flash_erase_count(), erases);
+  pbl_test_assert(prv_slot_holds_staged());
+  pbl_test_assert_eq(fake_bootbit_get() & PENDING_BITS, 0);
+}
+
+PBL_TEST(prf_update, corrupt_installed_image_is_copied_again) {
+  prv_stage(TOTAL_LENGTH, true);
+  check_prf_update();
+  const uint32_t erases = fake_flash_erase_count();
+
+  (void)bootbit_set(BOOTBIT_NEW_PRF_AVAILABLE);
+  s_slot_crc_ok = false;
+  check_prf_update();
+
+  pbl_test_assert(fake_flash_erase_count() > erases);
+  pbl_test_assert(bootbit_test(BOOTBIT_NEW_PRF_AVAILABLE));
+}
+
 PBL_TEST(prf_update, bad_crc_is_dropped) {
   prv_stage(TOTAL_LENGTH, true);
   s_staged_crc_ok = false;

@@ -101,6 +101,21 @@ bool prf_update_validate(uint32_t staged_size) {
   return staged_size != 0 && prv_read_staged(&header) == staged_size;
 }
 
+static bool prv_slot_payload_valid(const StagedHeader *header) {
+#ifdef CONFIG_BOOT_PBLBOOT
+  return firmware_storage_check_valid_firmware_header(PART_SAFE_FIRMWARE_OFFSET, header);
+#else
+  return firmware_storage_check_valid_firmware_description(PART_SAFE_FIRMWARE_OFFSET, header);
+#endif
+}
+
+// A copy that finished before its request was cleared must not erase the only PRF again.
+static bool prv_slot_holds(const StagedHeader *header) {
+  StagedHeader current;
+  return pbl_flash_partition_read(PART_SAFE_FIRMWARE, 0U, &current, sizeof(current)) == 0 &&
+         memcmp(&current, header, sizeof(current)) == 0 && prv_slot_payload_valid(header);
+}
+
 static bool prv_copy(const StagedHeader *header, uint32_t total_length) {
   uint8_t buffer[512];
 
@@ -118,15 +133,9 @@ static bool prv_copy(const StagedHeader *header, uint32_t total_length) {
     }
   }
 
-#ifdef CONFIG_BOOT_PBLBOOT
-  if (!firmware_storage_check_valid_firmware_header(PART_SAFE_FIRMWARE_OFFSET, header)) {
+  if (!prv_slot_payload_valid(header)) {
     return false;
   }
-#else
-  if (!firmware_storage_check_valid_firmware_description(PART_SAFE_FIRMWARE_OFFSET, header)) {
-    return false;
-  }
-#endif
 
   StagedHeader copied;
   return pbl_flash_partition_write(PART_SAFE_FIRMWARE, 0U, header, sizeof(*header)) == 0 &&
@@ -140,6 +149,11 @@ static PrfUpdateResult prv_do_update(void) {
   if (!total_length) {
     PBL_LOG_WRN("Invalid staged recovery firmware");
     return PrfUpdateResultRejected;
+  }
+
+  if (prv_slot_holds(&header)) {
+    PBL_LOG_DBG("Recovery firmware already installed");
+    return PrfUpdateResultDone;
   }
 
   PBL_LOG_INFO("Updating PRF!");
