@@ -7,7 +7,7 @@ A platform is what apps are built against. It is a name and a description:
 | Display | width and height; rectangular or round; colour (8-bit) or black and white (1-bit) |
 | Features | `microphone`, `smartstrap`, `smartstrap_power`, `health`, `compass`, `touch`, `rgb_backlight`, `speaker`, `barometer` |
 | Limits | what an app may take: code and memory, worker memory, resources, the largest font glyph |
-| ABI | what app binaries are compiled for; `armv7m` is Cortex-M3 Thumb code with soft float |
+| ABI | what app binaries are compiled for, see [ABIs](#sdk-abis); `armv7m` is Cortex-M3 Thumb code with soft float |
 
 The name labels the platform's directory in the SDK and in a `.pbw`.
 Everything the builds need to know of a platform follows from its
@@ -118,6 +118,89 @@ platform is added to an SDK by adding a directory with this file and nothing
 else. A project picks among them by
 name, with `targetPlatforms` ({doc}`app_build`).
 
+(sdk-abis)=
+
+## ABIs
+
+The ABI of a platform is what its app binaries are compiled for: the
+instructions, how functions are called, and how a binary is moved to
+where it is loaded. `ABIS` in `pebble/tools/pebble_sdk_platform.py` lists
+them, and `ABI_BUILDS` there says what a binary of each is built with.
+
+| ABI | Number | Compiled as | Toolchain |
+| --- | --- | --- | --- |
+| `armv7m` | 1 | Cortex-M3 Thumb, soft float, position independent, short enums | `arm-none-eabi` |
+| `rv32imc` | none yet | RV32IMC, `ilp32` calls, soft float, position independent, short enums | `riscv64-pebbleos-elf`, `riscv64-unknown-elf` or `riscv-none-elf` |
+
+Every platform is of the first ABI. `rv32imc` is **experimental**: no
+firmware loads a binary of it yet, so what such a binary is compiled with
+may still change, and with it every binary built before. A project is
+only built for it when it asks (`PEBBLE_ABIS`, {doc}`app_build`), and
+nothing serves those binaries to a watch.
+
+An ABI is named after the instructions its binaries are made of and, where
+there is a choice, how they call: never after a chip, which is one of
+many that run them.
+
+A binary and a watch say their ABI by its number. An ABI is given one
+when it is no longer experimental, and then keeps it and what it stands
+for: one that turns out wrong is replaced by another, with a name and a
+number of its own. Until then its binaries say 255, which no firmware
+runs, and a bundle tells them apart by name.
+
+### Why `rv32imc`
+
+An app binary is built once and has to run on every watch of its ABI, so
+the ABI is what all of them have, not what the best of them has:
+
+- **M and C, not A:** every core we would put in a watch multiplies and
+  runs compressed instructions. Atomics are missing from the smallest,
+  and an app has no use for them: it has one thread and calls the
+  firmware for anything shared.
+- **Soft float:** a binary compiled for the F registers (`ilp32f`) does
+  not start on a core without them, and many have none (the ESP32-C3 and
+  C6, for one family). A core that has them runs soft float as it is;
+  the reverse cannot be had. Apps are also not where floats are worth
+  their registers: the SDK's API is integer and fixed point throughout,
+  an app that draws and waits spends its time in the firmware, which is
+  built for its own chip, floats included, and the calling convention
+  cannot be changed for one app. It is the choice `armv7m` made, for the
+  same reasons, on chips that mostly do have an FPU.
+- **No bit manipulation or other extensions:** the same argument, with
+  less to gain.
+- **Short enums:** an enum takes the bytes its values need, which is what
+  the ARM EABI does and RISC-V toolchains do not by default
+  (`-fshort-enums`). Structures of the SDK hold enums, so an app and the
+  firmware have to agree, and one layout for every ABI keeps them the
+  same on all watches.
+
+An ABI for cores with more can be added beside this one when a watch has
+such a core and apps that need it; a watch can run both.
+
+An ABI that several toolchains build for takes the one installed next to
+the SDK, or else the first of them on `PATH`. What a binary is compiled
+with does not depend on which: the build names the libraries of `rv32imc`
+by how the toolchains spell them (`rv32imc_zicsr_zifencei`), and gives
+`time_t` its width itself.
+
+A binary of any ABI has the same header and is loaded the same way
+({doc}`how_it_works`). What differs is
+
+- the trampolines of `libpebble.a`, which reach the firmware's table of
+  functions with the instructions of the ABI and leave the arguments of
+  the call where the ABI passes them
+  (`pebble/tools/generate_native_sdk/generate_app_shim.py`);
+- which relocations name a word that holds an address, which the watch
+  adds the load address to. For an ABI other than the first the build
+  also knows which relocations need nothing done, and refuses a binary
+  with any other: an address in an instruction, which the watch could not
+  move, as in a library that was not compiled position independent.
+
+Only a flexible binary is built for another ABI than the first: a binary
+built for a platform is for watches that all have the first. It is named
+after the binary it is compiled from and its ABI, `any.rv32imc`, and has
+the same resources.
+
 ## Flexible binaries
 
 A binary built for a platform is right for one display, and a watch with
@@ -211,7 +294,7 @@ header's flags says the record is there.
 | --- | --- | --- |
 | 0xA8 | 1 | version (1) |
 | 0xA9 | 1 | length of the record in bytes (16) |
-| 0xAA | 1 | ABI (1 is `armv7m`) |
+| 0xAA | 1 | ABI, by its number ([ABIs](#sdk-abis)) |
 | 0xAB | 1 | display shape: 0 rectangular, 1 round, 2 either (flexible binaries only) |
 | 0xAC | 2 | display width |
 | 0xAE | 2 | display height |
@@ -394,6 +477,14 @@ resources and resource packs, beside `appinfo.json` and the JS, and a
 
 `platform` is that of the directory's manifest, and a pack says what display
 it is for as it does there. A binary with a worker has `"worker": true`.
+
+A flexible binary compiled for another ABI ([ABIs](#sdk-abis)) has a directory
+of its own, `any.rv32imc`, with the binary and its manifest and no
+resources: they are those of the binary it is compiled from. Its entry
+lists them as that one's does, and says where they are with
+`"resourcesDirectory": "any"`. Its manifest says the same, and has no
+`resources` of its own. A reader skips a binary of an ABI it does not
+know, as one that fits no watch it serves.
 
 A bundle is not installed as it is. Whatever has the bundle and knows the
 watch, the app store or `pebble-tool`, picks the binary and the resource
