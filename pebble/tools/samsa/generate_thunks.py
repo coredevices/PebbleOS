@@ -28,7 +28,7 @@ sys.path.insert(0, os.path.join(os.path.dirname(os.path.abspath(__file__)), ".."
 
 import clang.cindex as ci
 from cross_compile import tool
-from generate_native_sdk import parse_c_decl
+from libclang import load_library
 from pebble_sdk_platform import pebble_platforms
 
 TK = ci.TypeKind
@@ -964,7 +964,7 @@ def main():
     args = ap.parse_args()
     args.sdk_include = os.path.abspath(args.sdk_include)
 
-    parse_c_decl.load_library()
+    load_library()
     defines = pebble_platforms[args.platform]["DEFINES"]
     # Apps on frozen platforms keep a 32-bit time_t.
     frozen = "FROZEN_AT_REVISION" in pebble_platforms[args.platform]
