@@ -29,6 +29,11 @@ static int prv_set_time(const struct pbl_rtc *rtc, time_t t) {
   return s_ret;
 }
 
+static void prv_get_range(const struct pbl_rtc *rtc, time_t *min, time_t *max) {
+  *min = 946684800;
+  *max = 4102444799;
+}
+
 static int prv_set_alarm(const struct pbl_rtc *rtc, time_t t, pbl_rtc_alarm_callback_t cb,
                          void *user_data) {
   s_alarm = t;
@@ -45,6 +50,7 @@ static int prv_cancel_alarm(const struct pbl_rtc *rtc) {
 static const struct pbl_rtc_ops s_full_ops = {
   .get_time = prv_get_time,
   .set_time = prv_set_time,
+  .get_range = prv_get_range,
   .set_alarm = prv_set_alarm,
   .cancel_alarm = prv_cancel_alarm,
 };
@@ -52,6 +58,7 @@ static const struct pbl_rtc_ops s_full_ops = {
 static const struct pbl_rtc_ops s_min_ops = {
   .get_time = prv_get_time,
   .set_time = prv_set_time,
+  .get_range = prv_get_range,
 };
 
 PBL_DEVICE_STATE_DEFINE(s_rtc);
@@ -112,7 +119,29 @@ PBL_TEST(rtc, time) {
 
   s_ret = -EIO;
   pbl_test_assert_eq(pbl_rtc_get_time(&s_rtc, &t), -EIO);
-  pbl_test_assert_eq(pbl_rtc_set_time(&s_rtc, 1), -EIO);
+  pbl_test_assert_eq(pbl_rtc_set_time(&s_rtc, 1700000001), -EIO);
+}
+
+PBL_TEST(rtc, time_out_of_range) {
+  pbl_test_assert_eq(pbl_rtc_init(&s_rtc), 0);
+  pbl_test_assert_eq(pbl_rtc_set_time(&s_rtc, 946684799), -EINVAL);
+  pbl_test_assert_eq(pbl_rtc_set_time(&s_rtc, 4102444800), -EINVAL);
+  pbl_test_assert_eq(pbl_rtc_set_time(&s_rtc, -1), -EINVAL);
+  // Not passed to the driver
+  pbl_test_assert_eq(s_time, 0);
+  pbl_test_assert_eq(pbl_rtc_set_time(&s_rtc, 4102444799), 0);
+  pbl_test_assert_eq(s_time, 4102444799);
+}
+
+PBL_TEST(rtc, range_without_init) {
+  time_t min = 0;
+  time_t max = 0;
+
+  // Not ready, and nothing written
+  pbl_rtc_get_range(&s_rtc, &min, &max);
+  pbl_test_assert_eq(min, 946684800);
+  pbl_test_assert_eq(max, 4102444799);
+  pbl_test_assert_eq(s_time, 0);
 }
 
 PBL_TEST(rtc, alarm) {

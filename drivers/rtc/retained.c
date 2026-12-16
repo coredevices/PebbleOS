@@ -55,9 +55,16 @@ static int prv_set_time(const struct pbl_rtc *rtc, time_t t) {
   return 0;
 }
 
+// The time is kept in 64 bits.
+static void prv_get_range(const struct pbl_rtc *rtc, time_t *min, time_t *max) {
+  *min = 0;
+  *max = INT64_MAX;
+}
+
 static const struct pbl_rtc_ops s_ops = {
   .get_time = prv_get_time,
   .set_time = prv_set_time,
+  .get_range = prv_get_range,
 };
 
 PBL_DEVICE_STATE_DEFINE(pbl_rtc_retained);

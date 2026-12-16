@@ -22,6 +22,9 @@
 #define POWMAN_MILLIHZ_PER_KHZ (1000ULL * PBL_MILLIHZ_PER_HZ)
 #define POWMAN_FRAC_SCALE      65536ULL
 
+// The timer counts milliseconds from the epoch in 64 bits.
+#define TIME_MAX ((time_t)(UINT64_MAX / PBL_MSEC_PER_SEC))
+
 static const struct pbl_rtc_rp2350 *prv_rtc(const struct pbl_rtc *dev) {
   return PBL_CONTAINER_OF(dev, const struct pbl_rtc_rp2350, rtc);
 }
@@ -75,14 +78,15 @@ static int prv_get_time(const struct pbl_rtc *dev, time_t *t) {
   return 0;
 }
 
+static void prv_get_range(const struct pbl_rtc *dev, time_t *min, time_t *max) {
+  *min = 0;
+  *max = TIME_MAX;
+}
+
 static int prv_set_time(const struct pbl_rtc *dev, time_t t) {
   const struct pbl_rtc_rp2350 *rtc = prv_rtc(dev);
   uint64_t ms;
   bool running;
-
-  if (t < 0) {
-    return -EINVAL;
-  }
 
   ms = (uint64_t)t * (uint64_t)PBL_MSEC_PER_SEC;
 
@@ -216,6 +220,7 @@ int pbl_rtc_rp2350_init(const struct pbl_device *dev) {
 const struct pbl_rtc_ops pbl_rtc_rp2350_ops = {
   .get_time = prv_get_time,
   .set_time = prv_set_time,
+  .get_range = prv_get_range,
   .set_alarm = prv_set_alarm,
   .cancel_alarm = prv_cancel_alarm,
 };

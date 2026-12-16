@@ -45,6 +45,12 @@ static int prv_set_time(const struct pbl_rtc *rtc, time_t t) {
   return 0;
 }
 
+// The clock counts in 64 bits.
+static void prv_get_range(const struct pbl_rtc *rtc, time_t *min, time_t *max) {
+  *min = 0;
+  *max = INT64_MAX;
+}
+
 int pbl_rtc_qemu_init(const struct pbl_device *dev) {
   uintptr_t base = prv_base(PBL_CONTAINER_OF(dev, const struct pbl_rtc, dev));
 
@@ -58,6 +64,7 @@ int pbl_rtc_qemu_init(const struct pbl_device *dev) {
 const struct pbl_rtc_ops pbl_rtc_qemu_ops = {
   .get_time = prv_get_time,
   .set_time = prv_set_time,
+  .get_range = prv_get_range,
 };
 
 #include PBL_DT_INSTANCES(qemu_pebble_rtc_rtc)
