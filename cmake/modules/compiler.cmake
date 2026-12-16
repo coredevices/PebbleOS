@@ -97,9 +97,10 @@ elseif(CONFIG_ARCH_RISCV)
     string(APPEND pbl_march c)
   endif()
   string(APPEND pbl_march _zicsr_zifencei)
-  # No gp-relative small data: the linker script has no small data sections
+  # No gp-relative small data: the linker script has no small data sections.
+  # Enums as small as the ARM EABI makes them, for the same struct layouts.
   list(APPEND pbl_arch_flags -march=${pbl_march} -mabi=${pbl_mabi} -mcmodel=medany
-    -msmall-data-limit=0)
+    -msmall-data-limit=0 -fshort-enums)
 elseif(CONFIG_CPU_STAR_MC1)
   set(pbl_cpu star-mc1)
 elseif(CONFIG_CPU_CORTEX_M33)
