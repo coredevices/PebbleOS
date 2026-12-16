@@ -23,6 +23,7 @@ and the calls only drivers make, as `pbl_clockevent_handler()`.
 | --- | --- | --- |
 | Arm SysTick | — | `CONFIG_TIMER_ARM_SYSTICK` |
 | QEMU | — | `CONFIG_TIMER_QEMU` |
+| RISC-V machine timer | `sifive,clint0` | `CONFIG_TIMER_RISCV_MTIMER` |
 | Nordic nRF5 RTC | — | `CONFIG_TIMER_NRF5_RTC` |
 | SiFli SF32LB LPTIM | — | `CONFIG_TIMER_SF32LB_LPTIM` |
 | ST STM32 LPTIM | — | `CONFIG_TIMER_STM32_LPTIM` |
