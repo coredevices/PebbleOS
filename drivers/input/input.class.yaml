@@ -5,3 +5,5 @@ class: input
 type: struct pbl_input
 include: pbl/drivers/input.h
 driver-include: pbl/drivers/input/driver.h
+roles:
+  pointer:

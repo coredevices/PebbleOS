@@ -341,6 +341,7 @@ class header, as `SPEAKER`:
 | `pressure` | `sensor` | `SENSOR_PRESSURE` |
 | `ppg` | `sensor` | `SENSOR_PPG` |
 | `touch` | `touch` | `TOUCH` |
+| `pointer` | `input` | |
 | `haptics` | `haptics` | `HAPTICS` |
 | `mic` | `audio` | `MIC` |
 | `speaker` | `audio` | `SPEAKER` |
