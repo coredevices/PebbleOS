@@ -187,7 +187,11 @@ static void prv_update_status_bar_color(SwapLayer *swap_layer) {
 #if NOTIFICATION_LAYOUT_BANNER_TITLE
     // Match whatever touches the status bar: the banner while any of it is under the bar, the
     // card or the page above it otherwise.
-    color_status_bar = PBL_IN_RANGE(cur_frame->origin.y, -LAYOUT_BANNER_HEIGHT_RECT + 1, 0);
+    // The banner stays put while the card scrolls under it
+    const int16_t banner_y =
+        cur_frame->origin.y -
+        PBL_CLAMP(cur_frame->origin.y, -(cur_frame->size.h - swap_layer->layer.frame.size.h), 0);
+    color_status_bar = PBL_IN_RANGE(banner_y, -LAYOUT_BANNER_HEIGHT_RECT + 1, 0);
 #elif PBL_RECT
     // status_bar can be off, so detect within range, updated a frame later.
     color_status_bar = PBL_IN_RANGE(cur_frame->origin.y, -(3 * LAYOUT_BANNER_HEIGHT_RECT / 2) - 1,
@@ -573,17 +577,17 @@ static int16_t prv_get_page_height(const SwapLayer *swap_layer) {
 }
 #endif
 
-//! Initial pixel scroll amount: past the banner on rect, a page on round.
-static int16_t prv_get_initial_scroll_px(const SwapLayer *swap_layer) {
-  return PBL_IF_RECT_ELSE(LAYOUT_BANNER_HEIGHT_RECT, prv_get_page_height(swap_layer));
-}
-
 //! Max pixel scroll amount: a fixed step on rect, a page on round.
 static int16_t prv_get_scroll_px(const SwapLayer *swap_layer) {
   if (swap_layer->current && swap_layer->current->scroll_free) {
     return 48;
   }
   return PBL_IF_RECT_ELSE(48, prv_get_page_height(swap_layer));
+}
+
+//! Initial pixel scroll amount: a step on rect, whose banner stays put, a page on round.
+static int16_t prv_get_initial_scroll_px(const SwapLayer *swap_layer) {
+  return PBL_IF_RECT_ELSE(prv_get_scroll_px(swap_layer), prv_get_page_height(swap_layer));
 }
 
 //! Computes the amount the current layer frame can scroll until a swap is necessary.
