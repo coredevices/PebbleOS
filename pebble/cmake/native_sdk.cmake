@@ -56,7 +56,6 @@ function(pbl_native_sdk)
     OUTPUT ${fonts_header}
     COMMAND ${PBL_TOOLCHAIN_ENV} ${PYTHON_EXECUTABLE} ${PBL_BASE}/pebble/tools/cmake/generate.py sdk-fonts-header
             --input ${symbols} --output ${fonts_header}
-            --platform ${PBL_PLATFORM_NAME}
     DEPENDS ${symbols} ${outputs}
     WORKING_DIRECTORY ${PBL_BASE}
     VERBATIM

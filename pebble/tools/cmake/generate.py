@@ -97,27 +97,12 @@ def cmd_app_registry(args):
 
 def cmd_sdk_fonts_header(args):
     """The font keys apps may use, from the whitelist in
-    exported_symbols.json. A platform frozen at an SDK revision only gets
-    the fonts that existed by then."""
-    from pebble_sdk_platform import pebble_platforms
-
-    frozen_revision = pebble_platforms[args.platform].get("FROZEN_AT_REVISION")
+    exported_symbols.json."""
     with open(args.input) as f:
         fonts = json.load(f)["fonts"]
 
     out = ["#pragma once\n", "\n"]
-    for entry in fonts:
-        if isinstance(entry, dict):
-            name = entry["name"]
-            added = entry.get("addedRevision")
-            if (
-                frozen_revision is not None
-                and added is not None
-                and added > frozen_revision
-            ):
-                continue
-        else:
-            name = entry
+    for name in fonts:
         out.append(f'#define FONT_KEY_{name} "RESOURCE_ID_{name}"\n')
     write_if_changed(args.output, "".join(out))
 
@@ -149,7 +134,6 @@ def main():
     p = sub.add_parser("sdk-fonts-header")
     p.add_argument("--input", required=True)
     p.add_argument("--output", required=True)
-    p.add_argument("--platform", required=True)
     p.set_defaults(func=cmd_sdk_fonts_header)
 
     p = sub.add_parser("pblboot-header")

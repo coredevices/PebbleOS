@@ -3,7 +3,6 @@
 # SPDX-License-Identifier: Apache-2.0
 
 
-
 import argparse
 import os
 import re
@@ -132,7 +131,6 @@ def generate_shim_files(
     sdk_lib_dir,
     platform_name,
     internal_sdk_build=False,
-    build_shim_lib=True,
     autoconf=None,
 ):
     if internal_sdk_build:
@@ -146,25 +144,13 @@ def generate_shim_files(
     except KeyError:
         raise RuntimeError(f"Unsupported platform: {platform_name}")
 
-    frozen_revision = platform_info.get("FROZEN_AT_REVISION")
-    files, exports_tree = exports.parse_export_file(
-        shim_def_path,
-        internal_sdk_build,
-        frozen_revision=frozen_revision,
-    )
+    files, exports_tree = exports.parse_export_file(shim_def_path, internal_sdk_build)
     files = [os.path.join(pbl_root_dir, f) for f in files]
 
     functions = []
-    stubbed_functions = []
-
-    def collect_functions(e):
-        if isinstance(e, exports.StubbedFunctionExport):
-            stubbed_functions.append(e)
-        elif e.type == "function":
-            functions.append(e)
-
-    exports.walk_tree(exports_tree, collect_functions)
-    all_functions = functions + stubbed_functions
+    exports.walk_tree(
+        exports_tree, lambda e: functions.append(e) if e.type == "function" else None
+    )
     types = []
     exports.walk_tree(
         exports_tree, lambda e: types.append(e) if e.type == "type" else None
@@ -228,11 +214,9 @@ Hint: Add appropriate headers to the \"files\" array in exported_symbols.json"""
     pebble_app_h_text_to_inject = PEBBLE_APP_H_TEXT + "\n".join(
         platform_info["ADDITIONAL_TEXT_LINES_FOR_PEBBLE_H"]
     )
-    # No frozen platform has Moddable.
-    if frozen_revision is None:
-        pebble_app_h_text_to_inject += (
-            '\n#if defined(PBL_MODDABLE)\n#include "xsffi.h"\n#endif\n'
-        )
+    pebble_app_h_text_to_inject += (
+        '\n#if defined(PBL_MODDABLE)\n#include "xsffi.h"\n#endif\n'
+    )
 
     # Build pebble.h and pebble_worker.h for our apps to include
     for type_name_prefix in [
@@ -246,24 +230,15 @@ Hint: Add appropriate headers to the \"files\" array in exported_symbols.json"""
             sdk_header_filename,
             type_name_prefix[0],
             type_name_prefix[2],
-            # A frozen platform has headers of its own, at its revision.
-            shared=frozen_revision is None,
         )
 
     # Ship xsffi.h alongside the SDK so apps that use the FFI bindings can
     # include it directly. The header is that of every platform of the ABI,
     # so it comes along whether or not this platform has Moddable.
-    if frozen_revision is None:
-        xsffi_src = path.join(
-            pbl_root_dir,
-            "third_party",
-            "moddable",
-            "moddable",
-            "xs",
-            "includes",
-            "xsffi.h",
-        )
-        shutil.copy(xsffi_src, path.join(sdk_include_dir, "xsffi.h"))
+    xsffi_src = path.join(
+        pbl_root_dir, "third_party", "moddable", "moddable", "xs", "includes", "xsffi.h"
+    )
+    shutil.copy(xsffi_src, path.join(sdk_include_dir, "xsffi.h"))
 
     def function_export_compare_func(x, y):
         def cmp(a, b):
@@ -277,8 +252,7 @@ Hint: Add appropriate headers to the \"files\" array in exported_symbols.json"""
     sorted_functions = sorted(functions, key=cmp_to_key(function_export_compare_func))
 
     # Build libpebble.a for our apps to compile against
-    if build_shim_lib:
-        make_app_shim_lib(sorted_functions, sdk_lib_dir)
+    make_app_shim_lib(sorted_functions, sdk_lib_dir)
 
     # Build pebble.auto.c to build into our firmware
     make_fw_shims(sorted_functions, pbl_output_dir)
@@ -287,13 +261,18 @@ Hint: Add appropriate headers to the \"files\" array in exported_symbols.json"""
     make_json_api_description(sorted_functions, pbl_output_dir)
 
     for filename, version_functions in (
-        ("pebble_sdk_version.h", (f for f in all_functions if not f.worker_only)),
-        ("pebble_worker_sdk_version.h", (f for f in all_functions if not f.app_only)),
+        ("pebble_sdk_version.h", (f for f in functions if not f.worker_only)),
+        ("pebble_worker_sdk_version.h", (f for f in functions if not f.app_only)),
     ):
         generate_app_sdk_version_header(
             path.join(sdk_include_dir, filename),
             version_functions,
         )
+
+    # A frozen platform's headers are those it was frozen with.
+    frozen = path.join(pbl_root_dir, "pebble", "sdk", "frozen", platform_name, "include")
+    if path.isdir(frozen):
+        shutil.copytree(frozen, sdk_include_dir, dirs_exist_ok=True)
 
 
 if __name__ == "__main__":
@@ -314,7 +293,9 @@ if __name__ == "__main__":
     parser.add_argument(
         "--internal-sdk-build", action="store_true", help="build internal SDK"
     )
-    parser.add_argument("--autoconf", help="Kconfig autoconf.h to predefine while parsing")
+    parser.add_argument(
+        "--autoconf", help="Kconfig autoconf.h to predefine while parsing"
+    )
 
     options = parser.parse_args()
 
@@ -333,18 +314,34 @@ if __name__ == "__main__":
             os.makedirs(d)
 
     shutil.copy(
-        path.join(pbl_root_dir, "pebble", "include", "pebble", "process_management", "pebble_process_info.h"),
+        path.join(
+            pbl_root_dir,
+            "pebble",
+            "include",
+            "pebble",
+            "process_management",
+            "pebble_process_info.h",
+        ),
         path.join(sdk_include_dir, "pebble_process_info.h"),
     )
 
     shutil.copy(
-        path.join(pbl_root_dir, "pebble/include/pebble/graphics/draw", "gcolor_definitions.h"),
+        path.join(
+            pbl_root_dir, "pebble/include/pebble/graphics/draw", "gcolor_definitions.h"
+        ),
         path.join(sdk_include_dir, "gcolor_definitions.h"),
     )
 
     # Copy unsupported function warnings header to SDK
     shutil.copy(
-        path.join(pbl_root_dir, "pebble", "apps", "common", "applib", "pebble_warn_unsupported_functions.h"),
+        path.join(
+            pbl_root_dir,
+            "pebble",
+            "apps",
+            "common",
+            "applib",
+            "pebble_warn_unsupported_functions.h",
+        ),
         path.join(sdk_include_dir, "pebble_warn_unsupported_functions.h"),
     )
 

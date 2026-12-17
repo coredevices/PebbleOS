@@ -549,18 +549,15 @@
                 }, {
                   "type": "function",
                   "name": "dark_mode_service_subscribe",
-                  "addedRevision": "113",
-                  "stubReturn": "void"
+                  "addedRevision": "113"
                 }, {
                   "type": "function",
                   "name": "dark_mode_service_unsubscribe",
-                  "addedRevision": "113",
-                  "stubReturn": "void"
+                  "addedRevision": "113"
                 }, {
                   "type": "function",
                   "name": "dark_mode_service_peek",
-                  "addedRevision": "113",
-                  "stubReturn": "false"
+                  "addedRevision": "113"
                 }
               ]
             }, {
@@ -902,13 +899,11 @@
               "name": "health_service_metric_aggregate_averaged_accessible",
               "implName": "health_service_metric_aggregate_averaged_accessible_time32",
               "addedRevision": "83",
-              "supersededRevision": "121",
-              "stubReturn": "HealthServiceAccessibilityMaskNotSupported"
+              "supersededRevision": "121"
             }, {
               "type": "function",
               "name": "health_service_metric_aggregate_averaged_accessible",
-              "addedRevision": "121",
-              "stubReturn": "HealthServiceAccessibilityMaskNotSupported"
+              "addedRevision": "121"
             }, {
               "type": "function",
               "name": "health_service_any_activity_accessible",
@@ -936,8 +931,7 @@
             }, {
               "type": "function",
               "name": "health_service_set_heart_rate_sample_period",
-              "addedRevision": "86",
-              "stubReturn": "false"
+              "addedRevision": "86"
             }, {
               "type": "function",
               "name": "health_service_get_heart_rate_sample_period_expiration_sec",
@@ -953,13 +947,11 @@
             }, {
               "type": "function",
               "name": "health_service_register_metric_alert",
-              "addedRevision": "83",
-              "stubReturn": "NULL"
+              "addedRevision": "83"
             }, {
               "type": "function",
               "name": "health_service_cancel_metric_alert",
-              "addedRevision": "83",
-              "stubReturn": "false"
+              "addedRevision": "83"
             }, {
               "type": "type",
               "name": "AmbientLightLevel"
@@ -1608,8 +1600,7 @@
             }, {
               "type": "function",
               "name": "memory_cache_flush",
-              "addedRevision": "84",
-              "stubReturn": "void"
+              "addedRevision": "84"
             }
           ]
         }, {
@@ -1635,8 +1626,7 @@
             }, {
               "type": "function",
               "name": "persist_get_max_size",
-              "addedRevision": "99",
-              "stubReturn": "4096"
+              "addedRevision": "99"
             }, {
               "type": "function",
               "name": "persist_get_size",
@@ -1797,8 +1787,7 @@
               "type": "function",
               "name": "exit_reason_set",
               "implName": "app_exit_reason_set",
-              "addedRevision": "83",
-              "stubReturn": "void"
+              "addedRevision": "83"
             }
           ]
         },
@@ -1841,13 +1830,11 @@
               "name": "app_glance_add_slice",
               "implName": "app_glance_add_slice_time32",
               "addedRevision": "83",
-              "supersededRevision": "121",
-              "stubReturn": "APP_GLANCE_RESULT_INVALID_SESSION"
+              "supersededRevision": "121"
             }, {
               "type": "function",
               "name": "app_glance_add_slice",
-              "addedRevision": "121",
-              "stubReturn": "APP_GLANCE_RESULT_INVALID_SESSION"
+              "addedRevision": "121"
             }, {
               "type": "type",
               "name": "AppGlanceReloadCallback",
@@ -1855,8 +1842,7 @@
             }, {
               "type": "function",
               "name": "app_glance_reload",
-              "addedRevision": "83",
-              "stubReturn": "void"
+              "addedRevision": "83"
             }
           ]
         }
@@ -1888,9 +1874,7 @@
             }, {
               "type": "function",
               "name": "gcolor_equal",
-              "addedRevision": "82",
-              "stubDefinition": "bool gcolor_equal(GColor8 x, GColor8 y);",
-              "apiExists": true
+              "addedRevision": "82"
             }, {
               "type": "function",
               "name": "gcolor_legible_over",
@@ -2834,8 +2818,7 @@
               "type": "function",
               "name": "layer_get_unobstructed_bounds",
               "implName": "layer_get_unobstructed_bounds_by_value",
-              "addedRevision": "83",
-              "stubDefinition": "#define layer_get_unobstructed_bounds(layer) layer_get_bounds(layer)"
+              "addedRevision": "83"
             }, {
               "type": "function",
               "name": "layer_get_safe_bounds",
@@ -3590,14 +3573,12 @@
               "type": "function",
               "name": "unobstructed_area_service_subscribe",
               "implName": "app_unobstructed_area_service_subscribe",
-              "addedRevision": "83",
-              "stubReturn": "void"
+              "addedRevision": "83"
             }, {
               "type": "function",
               "name": "unobstructed_area_service_unsubscribe",
               "implName": "app_unobstructed_area_service_unsubscribe",
-              "addedRevision": "83",
-              "stubReturn": "void"
+              "addedRevision": "83"
             }
           ]
         }, {
@@ -4713,13 +4694,11 @@
             }, {
               "type": "function",
               "name": "mic_stream_to_phone_start",
-              "addedRevision": "110",
-              "stubReturn": "MicStreamStartErrUnavailable"
+              "addedRevision": "110"
             }, {
               "type": "function",
               "name": "mic_stream_to_phone_stop",
-              "addedRevision": "110",
-              "stubReturn": "void"
+              "addedRevision": "110"
             }, {
               "type": "function",
               "name": "mic_stream_to_phone_is_active",
@@ -4745,13 +4724,11 @@
             }, {
               "type": "function",
               "name": "mic_capture_start",
-              "addedRevision": "111",
-              "stubReturn": "MicCaptureStartErrUnavailable"
+              "addedRevision": "111"
             }, {
               "type": "function",
               "name": "mic_capture_stop",
-              "addedRevision": "111",
-              "stubReturn": "void"
+              "addedRevision": "111"
             }, {
               "type": "function",
               "name": "mic_capture_is_active",
@@ -4759,8 +4736,7 @@
             }, {
               "type": "function",
               "name": "layer_get_mic_accessory_bounds",
-              "addedRevision": "112",
-              "stubReturn": "false"
+              "addedRevision": "112"
             }
           ]
         }, {
@@ -4809,8 +4785,7 @@
             {
               "type": "function",
               "name": "preferred_result_display_duration",
-              "addedRevision": "83",
-              "stubReturn": "1000"
+              "addedRevision": "83"
             }, {
               "type": "type",
               "name": "PreferredContentSize",
@@ -4818,13 +4793,11 @@
             }, {
               "type": "function",
               "name": "preferred_content_size",
-              "addedRevision": "88",
-              "stubReturn": "PreferredContentSizeMedium"
+              "addedRevision": "88"
             }, {
               "type": "function",
               "name": "quiet_time_is_active",
               "implName": "sys_do_not_disturb_is_active",
-              "stubReturn": "false",
               "addedRevision": "89"
             }
           ]
@@ -5144,8 +5117,8 @@
     "LECO_38_BOLD_NUMBERS",
     "LECO_42_NUMBERS",
     "LECO_28_LIGHT_NUMBERS",
-    {"name": "LECO_60_NUMBERS_AM_PM", "addedRevision": 91},
-    {"name": "LECO_60_BOLD_NUMBERS_AM_PM", "addedRevision": 91},
+    "LECO_60_NUMBERS_AM_PM",
+    "LECO_60_BOLD_NUMBERS_AM_PM",
     "FONT_FALLBACK"
   ]
 }

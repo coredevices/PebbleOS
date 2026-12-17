@@ -54,9 +54,6 @@ class FunctionExport(FullExport):
         self.symbol = self.name
         # The revision a newer entry of the same name took over at, if this platform reached it.
         self.superseded_revision = None
-        # The function this one is declared like in headers, see supersede_functions().
-        self.declared_as = None
-        self.declared_definition = None
 
         if v.get("removed", False):
             self.removed = True
@@ -70,24 +67,6 @@ class FunctionExport(FullExport):
         return super().complete()
 
 
-class StubbedFunctionExport(Export):
-    def __init__(self, v, app_only, worker_only, deprecated):
-        super().__init__(v, app_only, worker_only, deprecated)
-
-        self.stub_return = v.get("stubReturn", "0")
-        # The function implementing it, for declarations only: a stub has no implementation.
-        self.declared_name = v.get("implName", self.name)
-        self.stub_definition = v.get("stubDefinition", None)
-        self.added_revision = int(v["addedRevision"])
-        self.removed = v.get("removed", False)
-        self.skip_definition = v.get("skipDefinition", False)
-        self.sort_name = v.get("sortName", self.name)
-        self.api_exists = v.get("apiExists", False)
-
-    def complete(self):
-        return True
-
-
 class Group:
     def __init__(
         self,
@@ -97,7 +76,6 @@ class Group:
         worker_only,
         current_revision,
         deprecated,
-        frozen_revision=None,
     ):
         self.name = export["name"]
         self.parent_group = parent_group
@@ -111,7 +89,6 @@ class Group:
             self.app_only,
             self.worker_only,
             self.deprecated,
-            frozen_revision=frozen_revision,
         )
         self.comment = None
         self.display_name = None
@@ -201,7 +178,6 @@ def parse_exports_list(
     app_only=False,
     worker_only=False,
     deprecated=False,
-    frozen_revision=None,
 ):
     exports = []
 
@@ -216,7 +192,6 @@ def parse_exports_list(
                 )
             else:
                 e["addedRevision"] = INTERNAL_REVISION
-        future = False
         if "addedRevision" in e:
             added_revision = int(e["addedRevision"])
             if added_revision > current_revision:
@@ -228,27 +203,14 @@ def parse_exports_list(
                         added_revision,
                         current_revision,
                     )
-                if not e.get("supersedes"):
-                    continue
-                # The entry it supersedes is declared like it already, as on a frozen platform.
-                future = True
-
-        should_stub = future or (
-            frozen_revision is not None
-            and "addedRevision" in e
-            and int(e["addedRevision"]) > frozen_revision
-        )
+                continue
 
         # An entry superseded at a revision the SDK has reached keeps its jump table slot and
         # symbol for existing apps and objects but leaves the headers, like a deprecated one.
-        # Platforms frozen before that revision keep it instead of the entry that replaces it.
         superseded_revision = e.get("supersededRevision")
-        visible_revision = (
-            frozen_revision if frozen_revision is not None else current_revision
-        )
         superseded = (
             superseded_revision is not None
-            and int(superseded_revision) <= visible_revision
+            and int(superseded_revision) <= current_revision
         )
 
         if e["type"] == "group":
@@ -260,22 +222,16 @@ def parse_exports_list(
                     worker_only,
                     current_revision,
                     deprecated,
-                    frozen_revision=frozen_revision,
                 )
             )
         elif e["type"] == "forward_struct":
             exports.append(Export(e, app_only, worker_only, deprecated))
         elif e["type"] == "function":
-            if should_stub:
-                exports.append(
-                    StubbedFunctionExport(e, app_only, worker_only, deprecated)
-                )
-            else:
-                f = FunctionExport(e, app_only, worker_only, deprecated or superseded)
-                f.symbol = symbol_name(e)
-                if superseded:
-                    f.superseded_revision = int(superseded_revision)
-                exports.append(f)
+            f = FunctionExport(e, app_only, worker_only, deprecated or superseded)
+            f.symbol = symbol_name(e)
+            if superseded:
+                f.superseded_revision = int(superseded_revision)
+            exports.append(f)
         elif e["type"] == "type" or e["type"] == "define":
             exports.append(FullExport(e, app_only, worker_only, deprecated))
         else:
@@ -286,7 +242,7 @@ def parse_exports_list(
     return exports
 
 
-def parse_export_file(filename, internal_sdk_build, frozen_revision=None):
+def parse_export_file(filename, internal_sdk_build):
     with open(filename, "r") as f:
         shim_defs = json.load(f)
         file_revision = int(shim_defs["revision"])
@@ -301,44 +257,9 @@ def parse_export_file(filename, internal_sdk_build, frozen_revision=None):
         exports = parse_exports_list(
             shim_defs["exports"],
             current_revision,
-            frozen_revision=frozen_revision,
         )
-        supersede_functions(exports)
 
     return shim_defs["files"], exports
-
-
-def supersede_functions(exports_tree):
-    """Settle functions that share a name because one supersedes another.
-
-    Only one of them may be declared in a header: the one already visible on this platform wins
-    over a stub of its replacement. It is declared and documented like the replacement, so apps
-    see the same declaration on every platform; only the jump table slot differs.
-    """
-    by_name = {}
-
-    def collect(e):
-        if isinstance(e, (FunctionExport, StubbedFunctionExport)) and not e.deprecated:
-            by_name.setdefault(e.name, []).append(e)
-
-    walk_tree(exports_tree, collect)
-
-    for entries in by_name.values():
-        if len(entries) < 2:
-            continue
-        # check_superseding() made sure these supersede one another.
-        entries.sort(
-            key=lambda e: (isinstance(e, StubbedFunctionExport), e.added_revision)
-        )
-        kept = entries[0]
-        for e in entries[1:]:
-            e.skip_definition = True
-        if isinstance(kept, FunctionExport):
-            newest = max(entries, key=lambda e: e.added_revision)
-            if newest is not kept:
-                kept.declared_as = getattr(newest, "impl_name", None) or getattr(
-                    newest, "declared_name", None
-                )
 
 
 def walk_tree(exports_tree, func, include_groups=False):

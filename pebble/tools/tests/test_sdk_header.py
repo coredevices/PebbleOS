@@ -73,14 +73,14 @@ def _defined(platform):
 class TestDefineText(unittest.TestCase):
     def test_plain(self):
         e = Define("FOO", "#define FOO 1")
-        self.assertEqual(define_text(e, shared=True), "#define FOO 1")
+        self.assertEqual(define_text(e), "#define FOO 1")
 
     def test_selected(self):
         e = Define(
             "COLOR_FALLBACK", "#define COLOR_FALLBACK(color, bw)   (bw)", "PBL_COLOR"
         )
         self.assertEqual(
-            define_text(e, shared=True).splitlines(),
+            define_text(e).splitlines(),
             [
                 "#if defined(PBL_COLOR)",
                 "#define COLOR_FALLBACK(color, bw) (color)",
@@ -89,8 +89,6 @@ class TestDefineText(unittest.TestCase):
                 "#endif",
             ],
         )
-        # A header of one platform keeps the definition of that platform.
-        self.assertEqual(define_text(e, shared=False), e.full_definition)
 
     def test_feature_asked_at_run_time(self):
         e = Define(
@@ -100,7 +98,7 @@ class TestDefineText(unittest.TestCase):
             runtime_feature="PlatformFeatureMicrophone",
         )
         self.assertEqual(
-            define_text(e, shared=True).splitlines(),
+            define_text(e).splitlines(),
             [
                 "#if defined(PBL_MICROPHONE)",
                 "#define PBL_IF_MICROPHONE_ELSE(if_true, if_false) (if_true)",
@@ -122,7 +120,7 @@ class TestDefineText(unittest.TestCase):
             runtime_call="platform_display_is_round()",
         )
         self.assertEqual(
-            define_text(e, shared=True).splitlines(),
+            define_text(e).splitlines(),
             [
                 "#if defined(PBL_ROUND)",
                 "#define PBL_IF_ROUND_ELSE(if_true, if_false) (if_true)",
@@ -134,12 +132,11 @@ class TestDefineText(unittest.TestCase):
                 "#endif",
             ],
         )
-        self.assertEqual(define_text(e, shared=False), e.full_definition)
 
     def test_selected_has_to_pick_an_argument(self):
         e = Define("FOO", "#define FOO(a, b) (a + b)", "PBL_COLOR")
         with self.assertRaises(RuntimeError):
-            define_text(e, shared=True)
+            define_text(e)
 
     def test_active_lines(self):
         lines = ["#if defined(A)", "a", "#elif defined(B)", "b", "#else", "c", "#endif"]
@@ -367,30 +364,26 @@ STAMP = "__attribute__((__pure__)) time_t stamp(time_t *t)"
 STAMP_TIME32 = "__attribute__((__pure__)) pbl_time32_t stamp_time32(pbl_time32_t *t)"
 
 
-def _stamp_exports(shared):
+def _stamp_exports():
     with tempfile.NamedTemporaryFile("w", suffix=".json", delete=False) as f:
         json.dump(STAMP_EXPORTS, f)
     try:
-        _, tree = exports.parse_export_file(
-            f.name, False, frozen_revision=None if shared else 15
-        )
+        _, tree = exports.parse_export_file(f.name, False)
     finally:
         os.unlink(f.name)
 
     def define(e):
         if isinstance(e, exports.FunctionExport):
             e.full_definition = STAMP if e.added_revision == 20 else STAMP_TIME32
-            if e.declared_as is not None:
-                e.declared_definition = STAMP
 
     exports.walk_tree(tree, define)
     return tree
 
 
-def _header(shared, tree=()):
+def _header(tree=()):
     with tempfile.TemporaryDirectory() as d:
         out = os.path.join(d, "pebble.h")
-        make_app_header(list(tree), out, "app", None, shared=shared)
+        make_app_header(list(tree), out, "app", None)
         with open(out) as f:
             return f.read()
 
@@ -403,22 +396,15 @@ def _check(size):
 
 class TestTimeTSize(unittest.TestCase):
     def test_check_is_the_width_of_the_abi(self):
-        self.assertIn(_check(8), _header(shared=True))
-        self.assertIn(_check(4), _header(shared=False))
+        self.assertIn(_check(8), _header())
 
-    def test_time32_is_time_t_only_on_frozen_platforms(self):
-        self.assertEqual(collect_type_renames([], True)["pbl_time32_t"], "int32_t")
-        self.assertEqual(collect_type_renames([], False)["pbl_time32_t"], "time_t")
+    def test_time32_is_not_time_t(self):
+        self.assertEqual(collect_type_renames([])["pbl_time32_t"], "int32_t")
 
     def test_superseded_function_declarations(self):
         self.assertIn(
             '__attribute__((__pure__)) time_t stamp(time_t *t) __asm__("stamp__rev20");',
-            _header(True, _stamp_exports(True)),
-        )
-        # Declared like the new entry, for the old slot.
-        self.assertIn(
-            "\n__attribute__((__pure__)) time_t stamp(time_t *t);",
-            _header(False, _stamp_exports(False)),
+            _header(_stamp_exports()),
         )
 
 
@@ -433,11 +419,11 @@ class TestHeaderCompiles(unittest.TestCase):
             warnings.warn(f"pebble.h is not compiled: {reason}", stacklevel=1)
             raise unittest.SkipTest(reason)
 
-    def _compile(self, shared, flags):
+    def _compile(self, flags):
         """Whether an app calling stamp() compiles, and its assembly."""
         with tempfile.TemporaryDirectory() as d:
             with open(os.path.join(d, "pebble.h"), "w") as f:
-                f.write(_header(shared, _stamp_exports(shared)))
+                f.write(_header(_stamp_exports()))
             # Headers the SDK ships next to it.
             for name in ("pebble_warn_unsupported_functions.h", "pebble_sdk_version.h"):
                 open(os.path.join(d, name), "w").close()
@@ -460,19 +446,12 @@ class TestHeaderCompiles(unittest.TestCase):
                 return True, f.read()
 
     def test_sdk_time_t(self):
-        ok, out = self._compile(True, [*TIME_T_FLAGS, "-Dtime_t=__INT64_TYPE__"])
+        ok, out = self._compile([*TIME_T_FLAGS, "-Dtime_t=__INT64_TYPE__"])
         self.assertTrue(ok, out)
         self.assertRegex(out, r"\bstamp__rev20\b")
-        ok, out = self._compile(False, [*TIME_T_FLAGS, "-Dtime_t=long"])
-        self.assertTrue(ok, out)
-        self.assertRegex(out, r"\bstamp\b")
-        self.assertNotIn("__rev", out)
 
     def test_another_width_fails(self):
-        ok, out = self._compile(True, [*TIME_T_FLAGS, "-Dtime_t=long"])
-        self.assertFalse(ok)
-        self.assertIn("pbl_time_t_size_check_app", out)
-        ok, out = self._compile(False, [*TIME_T_FLAGS, "-Dtime_t=__INT64_TYPE__"])
+        ok, out = self._compile([*TIME_T_FLAGS, "-Dtime_t=long"])
         self.assertFalse(ok)
         self.assertIn("pbl_time_t_size_check_app", out)
 

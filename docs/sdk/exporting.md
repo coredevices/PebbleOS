@@ -137,17 +137,8 @@ Apps built against an older SDK, and libraries prebuilt with one, keep
 calling the plain name and the old slot; new code calls the new one. A
 library built with the new SDK does not link against an older one.
 
-Platforms frozen at an earlier revision keep the old entry, declared and
-documented like its replacement, and drop the new one, so their headers
-don't change.
-
-That is only right for a signature that changes with the width of
-`time_t`, which these platforms fix: their apps have a 32-bit one, so the
-new declaration describes the old function there. Once `pbl_time32_t` is
-read as `time_t`, and a type `Foo32` as `Foo`, the old entry's own
-declaration must be its replacement's, and the generator fails otherwise.
-Any other change, such as an argument added, takes a function of another
-name.
+Frozen platforms keep the headers and `libpebble.a` they were frozen
+with, and so the old entry.
 
 Samsa, which runs apps in the native build, has a thunk for every slot.
 It declares a superseded entry as `<name>__pre<revision>` from the
@@ -186,8 +177,7 @@ instead, by the defines an app is built with:
   `PBL_COLOR` and `PBL_BW` decide `PBL_IF_COLOR_ELSE` the same way.
 
 The generator fails if either gives the build's platform something else
-than its firmware has. Headers of the frozen platforms keep the plain
-definition.
+than its firmware has.
 
 Notes:
 

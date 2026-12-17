@@ -61,7 +61,8 @@ else of them: a platform's directory needs no headers and no library.
 The app build takes the headers and the library from the platform's own
 directory if it has them, and from the directory of its ABI otherwise. The
 frozen platforms have their own, as their headers stop at the SDK revision
-they were frozen at. For tools that only look in a platform's directory,
+they were frozen at: they are kept in `pebble/sdk/frozen/<platform>/include/`
+and never regenerated. For tools that only look in a platform's directory,
 `include` and `lib` there are links to those of the ABI.
 
 ## The whole SDK
@@ -101,10 +102,10 @@ tool launches each platform as the firmware describes it:
 - `audio`: whether the machine takes an `audiodev`.
 
 The headers and the library of the ABI have to come out the same from every
-platform, and the command stops if they do not. It then adds the frozen platforms, whose headers `pebble/tools/build_sdk.py`
-generates at the SDK revision each was frozen at, and whose `libpebble.a`
-and emulator come from the directory given with `--frozen`, as they are the
-ones those platforms were frozen with. The result is `build-sdk/sdk-core/`:
+platform, and the command stops if they do not. It then adds the frozen
+platforms, whose headers come from `pebble/sdk/frozen/`, and whose
+`libpebble.a` and emulator come from the directory given with `--frozen`, as
+they are the ones those platforms were frozen with. The result is `build-sdk/sdk-core/`:
 
 ```
 sdk-core/

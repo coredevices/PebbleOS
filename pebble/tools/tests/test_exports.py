@@ -43,43 +43,33 @@ EXPORTS = {
                     "implName": "glance_time32",
                     "addedRevision": "83",
                     "supersededRevision": "112",
-                    "stubReturn": "1",
                 },
-                {
-                    "type": "function",
-                    "name": "glance",
-                    "addedRevision": "112",
-                    "stubReturn": "1",
-                },
+                {"type": "function", "name": "glance", "addedRevision": "112"},
             ],
         }
     ],
 }
 
 
-def _parse(definitions, frozen_revision=None, internal=False):
+def _parse(definitions, internal=False):
     with tempfile.NamedTemporaryFile("w", suffix=".json", delete=False) as f:
         json.dump(definitions, f)
     try:
-        _, tree = exports.parse_export_file(
-            f.name, internal, frozen_revision=frozen_revision
-        )
+        _, tree = exports.parse_export_file(f.name, internal)
     finally:
         os.unlink(f.name)
     functions = []
     exports.walk_tree(
         tree,
         lambda e: (
-            functions.append(e)
-            if isinstance(e, (exports.FunctionExport, exports.StubbedFunctionExport))
-            else None
+            functions.append(e) if isinstance(e, exports.FunctionExport) else None
         ),
     )
     return functions
 
 
-def _functions(frozen_revision=None, internal=False):
-    return _parse(EXPORTS, frozen_revision, internal)
+def _functions(internal=False):
+    return _parse(EXPORTS, internal)
 
 
 def _with(revision, *entries):
@@ -158,19 +148,6 @@ class TestSupersede(unittest.TestCase):
             with self.assertRaisesRegex(RuntimeError, "after its parameters"):
                 function_declaration(new_time)
 
-    def test_frozen_declaration_is_the_replacement_one(self):
-        old_time = _get(_functions(frozen_revision=89), "time", 51)
-        old_time.full_definition = "pbl_time32_t time_time32(pbl_time32_t *tloc)"
-        old_time.declared_definition = "time_t time_impl(time_t * tloc)"
-        self.assertEqual(function_declaration(old_time), "time_t time(time_t * tloc);")
-
-    def test_frozen_declaration_differing_beyond_time_t(self):
-        old_time = _get(_functions(frozen_revision=89), "time", 51)
-        old_time.full_definition = "pbl_time32_t time_time32(pbl_time32_t *tloc)"
-        old_time.declared_definition = "time_t time_impl(time_t *tloc, int flags)"
-        with self.assertRaisesRegex(RuntimeError, "its own declaration"):
-            function_declaration(old_time)
-
     def test_function_list_marks_superseded(self):
         functions = _functions()
         old_time = _get(functions, "time", 51)
@@ -195,28 +172,6 @@ class TestSupersede(unittest.TestCase):
             _declared(_functions(internal=True)), ["glance", "other", "time"]
         )
 
-    def test_frozen_platform_keeps_old_entry(self):
-        functions = _functions(frozen_revision=89)
-        self.assertEqual(_declared(functions), ["glance", "other", "time"])
-        self.assertEqual(
-            _table(functions),
-            [("time", "time_time32"), ("other", "other"), ("glance", "glance_time32")],
-        )
-        old_time = _get(functions, "time", 51)
-        # Declared and documented like the replacement, under its own symbol.
-        self.assertEqual(old_time.declared_as, "time_impl")
-        self.assertIsNone(old_time.superseded_revision)
-
-    def test_frozen_before_both_keeps_one_stub(self):
-        functions = _functions(frozen_revision=81)
-        stubs = [
-            f
-            for f in functions
-            if isinstance(f, exports.StubbedFunctionExport) and not f.skip_definition
-        ]
-        self.assertEqual([(f.name, f.added_revision) for f in stubs], [("glance", 83)])
-        self.assertEqual(_declared(functions), ["glance", "other", "time"])
-
     def test_replacement_after_current_revision(self):
         functions = _parse(dict(EXPORTS, revision="111"))
         self.assertEqual(_declared(functions), ["glance", "other", "time"])
@@ -224,8 +179,6 @@ class TestSupersede(unittest.TestCase):
             _table(functions),
             [("time", "time_time32"), ("other", "other"), ("glance", "glance_time32")],
         )
-        # Declared like the replacement it does not have yet.
-        self.assertEqual(_get(functions, "time", 51).declared_as, "time_impl")
 
     def test_superseded_twice(self):
         definitions = _with(
@@ -262,21 +215,6 @@ class TestSupersede(unittest.TestCase):
         )
         self.assertEqual(_declared(functions), ["time"])
         self.assertFalse(_get(functions, "time", 130).deprecated)
-
-        between = _parse(definitions, frozen_revision=120)
-        self.assertEqual(
-            _table(between), [("time", "time_a"), ("time__rev112", "time_b")]
-        )
-        kept = [f for f in between if f.name == "time" and not f.deprecated]
-        kept = [f for f in kept if not f.skip_definition]
-        self.assertEqual(
-            [(f.added_revision, f.declared_as) for f in kept], [(112, "time_c")]
-        )
-
-        before = _parse(definitions, frozen_revision=89)
-        self.assertEqual(_table(before), [("time", "time_a")])
-        # Declared like the newest one, as on current platforms.
-        self.assertEqual(_get(before, "time", 51).declared_as, "time_c")
 
 
 OLD = {
