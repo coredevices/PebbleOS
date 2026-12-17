@@ -509,6 +509,10 @@ static void prv_update_enable_timer_cb(struct pbl_work *work) {
   pbl_sys_work_call(prv_update_hrm_enable_system_cb, nullptr);
 }
 
+static void prv_disable_work_cb(struct pbl_work *work) {
+  prv_update_hrm_enable_system_cb(nullptr);
+}
+
 //! The background work queue needs its own handler for HRM data since we can't queue up generic
 //! events.
 static void prv_sys_work_hrm_handler(void *context) {
@@ -850,6 +854,7 @@ void hrm_manager_set_activity_scene(HRMActivityScene scene) {
 void hrm_manager_init(void) {
   s_manager_state = (struct HRMManagerState){
     .update_enable_timer = PBL_DELAYED_WORK_INITIALIZER(prv_update_enable_timer_cb),
+    .disable_work = PBL_WORK_INITIALIZER(prv_disable_work_cb),
     .enabled_charging_state = !battery_is_usb_connected(),
     .charger_subscriber = {
       .chan = &battery_state_chan,
@@ -1100,7 +1105,16 @@ void hrm_manager_enable(bool on) {
   pbl_mutex_lock(&s_manager_state.lock, PBL_FOREVER);
   s_manager_state.enabled_run_level = on;
   pbl_mutex_unlock(&s_manager_state.lock);
-  pbl_sys_work_call(prv_update_hrm_enable_system_cb, nullptr);
+
+  if (on) {
+    pbl_sys_work_call(prv_update_hrm_enable_system_cb, nullptr);
+  } else if (pebble_task_get_current() == PebbleTask_SysWorkq) {
+    prv_update_hrm_enable_system_cb(nullptr);
+  } else {
+    // Wait, so the sensor is off before a lower run level proceeds, e.g. to power off
+    pbl_work_submit(&pbl_sys_workq, &s_manager_state.disable_work);
+    pbl_work_flush(&s_manager_state.disable_work);
+  }
 }
 
 HRMAccelData *hrm_manager_get_accel_data(void) {

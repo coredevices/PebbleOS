@@ -278,7 +278,8 @@ int hrm_manager_get_subscription_info(HRMSessionRef session, AppInstallId *app_i
 /**
  * @brief Enable or disable the HRM manager for the current run level.
  *
- * Subscribers are kept while disabled but get no updates.
+ * Subscribers are kept while disabled but get no updates. Disabling returns once the sensor is
+ * off.
  *
  * @param on Whether the sensor may be turned on.
  */

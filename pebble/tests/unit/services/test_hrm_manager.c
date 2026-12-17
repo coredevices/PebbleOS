@@ -71,6 +71,31 @@ void hrm_ppg_set_scene(HRMActivityScene scene) {
 }
 
 // -----------------------------------------------------------------------------
+// System work queue item fake
+// -----------------------------------------------------------------------------
+
+// Runs on flush, standing for the system work queue the caller waits for
+static struct pbl_work *s_submitted_work;
+
+bool pbl_work_submit(struct pbl_workq *q, struct pbl_work *work) {
+  pbl_test_assert_ptr_eq(q, &pbl_sys_workq);
+  s_submitted_work = work;
+  return true;
+}
+
+bool pbl_work_flush(struct pbl_work *work) {
+  if (s_submitted_work != work) {
+    return false;
+  }
+  s_submitted_work = nullptr;
+  const PebbleTask task = pebble_task_get_current();
+  stub_pebble_tasks_set_current(PebbleTask_SysWorkq);
+  work->fn(work);
+  stub_pebble_tasks_set_current(task);
+  return true;
+}
+
+// -----------------------------------------------------------------------------
 // Accel manager fake
 // -----------------------------------------------------------------------------
 
@@ -217,6 +242,7 @@ PBL_TEST_SETUP(hrm_manager) {
   stub_pebble_tasks_set_current(PebbleTask_App);
   app_manager_get_task_context()->to_process_queue = (void *)0x1;
   fake_sys_work_callbacks_cleanup();
+  s_submitted_work = nullptr;
 
   s_activity_prefs_heart_rate_is_enabled = true;
   s_event_count = 0;
@@ -926,6 +952,31 @@ PBL_TEST(hrm_manager, enable_disable) {
 
   // 4. Disabling with a Subscriber should disable the HRM
   hrm_manager_enable(false);
+  fake_sys_work_callbacks_invoke_pending();
+  pbl_test_assert(!hrm_ppg_is_running());
+
+  sys_hrm_manager_unsubscribe(session_ref);
+}
+
+// The sensor is off once disabling returns, as nothing may run after it, e.g. on power off
+PBL_TEST(hrm_manager, disable_stops_sensor) {
+  HRMSessionRef session_ref = sys_hrm_manager_app_subscribe(1, 1, PBL_SEC_PER_MIN, HRMFeature_BPM);
+  fake_sys_work_callbacks_invoke_pending();
+  pbl_test_assert(hrm_ppg_is_running());
+
+  hrm_manager_enable(false);
+  pbl_test_assert(!hrm_ppg_is_running());
+
+  hrm_manager_enable(true);
+  fake_sys_work_callbacks_invoke_pending();
+  pbl_test_assert(hrm_ppg_is_running());
+
+  stub_pebble_tasks_set_current(PebbleTask_SysWorkq);
+  hrm_manager_enable(false);
+  pbl_test_assert(!hrm_ppg_is_running());
+  pbl_test_assert_ptr_eq(s_submitted_work, nullptr);
+  stub_pebble_tasks_set_current(PebbleTask_App);
+
   fake_sys_work_callbacks_invoke_pending();
   pbl_test_assert(!hrm_ppg_is_running());
 
