@@ -331,7 +331,15 @@ static int prv_unwake(uint8_t prev) {
 }
 
 static uint8_t prv_fifo_frame_size(void) {
-  return ((s_dev->state->accel_req != 0U) ? 6U : 0U) + ((s_dev->state->gyro_req != 0U) ? 6U : 0U);
+  return ((s_dev->state->accel_req != 0U) ? BMI160_SENSOR_FRAME_SIZE : 0U) +
+         ((s_dev->state->gyro_req != 0U) ? BMI160_SENSOR_FRAME_SIZE : 0U);
+}
+
+//! Most frames a batch buffer holds
+static uint16_t prv_batch_max(void) {
+  const uint8_t frame_size = prv_fifo_frame_size();
+
+  return BMI160_BUF_SIZE / ((frame_size != 0U) ? frame_size : BMI160_SENSOR_FRAME_SIZE);
 }
 
 static bool prv_has_irq(void) {
@@ -582,7 +590,7 @@ static int prv_apply(void) {
   if (prv_has_irq() && frame_size != 0U) {
     state->fifo_frames = pbl_sensor_latency_to_frames(
         state->latency_us, prv_rate_us(PBL_MAX(state->accel_rate, state->gyro_rate)),
-        BMI160_BATCH_FRAMES);
+        prv_batch_max());
   }
 
   if (state->fifo_frames != 0U) {
@@ -983,7 +991,7 @@ static int prv_attr_get(const struct pbl_sensor *sensor, struct pbl_sensor_chan_
       *val = prv_latency_applied();
       return 0;
     case PBL_SENSOR_ATTR_BATCH_MAX:
-      *val = (int32_t)BMI160_BATCH_FRAMES;
+      *val = (int32_t)prv_batch_max();
       return 0;
     case PBL_SENSOR_ATTR_RANGE:
       if (spec.type != PBL_SENSOR_ACCEL) {

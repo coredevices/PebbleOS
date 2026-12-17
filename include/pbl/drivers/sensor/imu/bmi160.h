@@ -37,10 +37,10 @@
 /** @brief The interrupt line is on the INT2 pin. */
 #define BMI160_INT2 2U
 
-/** @brief Most frames a batch holds. */
-#define BMI160_BATCH_FRAMES 64U
-/** @brief Largest FIFO frame in bytes: angular velocity, then acceleration. */
-#define BMI160_FRAME_SIZE 12U
+/** @brief FIFO frame of one sensor, in bytes. */
+#define BMI160_SENSOR_FRAME_SIZE 6U
+/** @brief Bytes a batch buffer holds: 64 frames of both sensors, or 128 of acceleration alone. */
+#define BMI160_BUF_SIZE 768U
 /** @brief Number of batch buffers. */
 #define BMI160_NUM_BUFS 2U
 
@@ -122,15 +122,15 @@ extern const struct pbl_sensor_chan pbl_bmi160_chans[7];
  * @param ... Designated initializers of the remaining fields: @c int_pin and @c open_drain, and
  *            the optional @c irq, @c irq_in, @c irq2 and @c irq2_in.
  */
-#define PBL_BMI160_DEFINE(sym, _bus, _cs, _max_hz, _mode, _mount, ...)                          \
-  PBL_SENSOR_STREAM_STATE_DEFINE(sym, BMI160_NUM_BUFS, BMI160_BATCH_FRAMES *BMI160_FRAME_SIZE); \
-  static struct pbl_bmi160_state sym##_bmi160_state;                                            \
-  PBL_DEVICE_INSTANCE(sym, struct pbl_bmi160, struct pbl_sensor, sensor) = {                    \
-    .sensor = PBL_SENSOR_INIT(sym, "bmi160", &(_bus)->dev, &pbl_bmi160_ops, pbl_bmi160_chans,   \
-                              PBL_BIT(PBL_SENSOR_EVENT_SHAKE), _mount),                         \
-    .state = &sym##_bmi160_state,                                                               \
-    .spi = PBL_SPI_DEV(_bus, _cs, _max_hz, _mode),                                              \
-    __VA_ARGS__,                                                                                \
+#define PBL_BMI160_DEFINE(sym, _bus, _cs, _max_hz, _mode, _mount, ...)                        \
+  PBL_SENSOR_STREAM_STATE_DEFINE(sym, BMI160_NUM_BUFS, BMI160_BUF_SIZE);                      \
+  static struct pbl_bmi160_state sym##_bmi160_state;                                          \
+  PBL_DEVICE_INSTANCE(sym, struct pbl_bmi160, struct pbl_sensor, sensor) = {                  \
+    .sensor = PBL_SENSOR_INIT(sym, "bmi160", &(_bus)->dev, &pbl_bmi160_ops, pbl_bmi160_chans, \
+                              PBL_BIT(PBL_SENSOR_EVENT_SHAKE), _mount),                       \
+    .state = &sym##_bmi160_state,                                                             \
+    .spi = PBL_SPI_DEV(_bus, _cs, _max_hz, _mode),                                            \
+    __VA_ARGS__,                                                                              \
   }
 
 /** @} */
