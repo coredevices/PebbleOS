@@ -33,7 +33,7 @@ config SERVICE_ACCEL_MANAGER_SHAKE_THRESHOLD_MAX
 
 config SERVICE_ACCEL_MANAGER_BATCH_SAMPLES
     int "Max accel samples batched per callback"
-    default 125 if SENSOR_IMU_LSM6DSO
+    default 125 if SENSOR_IMU_LSM6DSO || SENSOR_IMU_BMI160
     default 25
     help
       Maximum number of accelerometer samples delivered to a subscriber per
