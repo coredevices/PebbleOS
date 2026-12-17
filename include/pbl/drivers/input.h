@@ -20,14 +20,17 @@
  * inhibited. Every call into the driver runs with the device lock held, a recursive mutex.
  *
  * @code{.c}
- * pbl_input_inhibit(input);
+ * pbl_input_inhibit(POINTER);
  * // ...
- * pbl_input_uninhibit(input);
+ * pbl_input_uninhibit(POINTER);
  * @endcode
  * @{
  */
 
 struct pbl_input;
+
+/** @brief The board's pointing device. */
+extern const struct pbl_input *const POINTER;
 
 /**
  * @brief Inhibit an input device: stop its reports and power it down.

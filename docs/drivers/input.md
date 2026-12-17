@@ -15,6 +15,7 @@ macros.
 | Directory | `drivers/input` |
 | Headers | `pbl/drivers/input.h`, `pbl/drivers/input/driver.h` |
 | Kconfig | `CONFIG_INPUT`, enabled by the application |
+| Role | `POINTER` |
 | API | {apidoc}`API reference <drivers_input>` |
 
 ## Inhibit
@@ -28,6 +29,13 @@ the device lock held.
 
 Drivers that can be inhibited implement the `inhibit` and `uninhibit`
 operations; the others return `-ENOTSUP`. A device starts uninhibited.
+
+The board's pointing device, as an optical finger navigation sensor, has the
+`pointer` role, so that code switching it off finds it as `POINTER`:
+
+```yaml
+pointer: trackpad
+```
 
 ## Drivers
 
