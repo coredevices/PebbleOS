@@ -163,9 +163,13 @@ def definition_deps(definition):
 
 def reso_output(definition, builddir):
     """Where a resource's .reso lands: next to the source it is built
-    from, under the build directory."""
-    source = os.path.join("resources", definition.sources[0])
-    return os.path.join(builddir, f"{source}.{definition.name}.reso")
+    from, under the build directory. Parent components of sources outside
+    the resources directory become plain ones, so it never leaves it."""
+    source = os.path.normpath(definition.sources[0])
+    parts = ["up" if p == os.pardir else p for p in source.split(os.sep)]
+    return os.path.join(
+        builddir, "resources", *parts[:-1], f"{parts[-1]}.{definition.name}.reso"
+    )
 
 
 def cmd_manifest(args):
