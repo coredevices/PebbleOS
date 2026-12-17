@@ -2,6 +2,7 @@
 /* SPDX-License-Identifier: Apache-2.0 */
 
 #include <errno.h>
+#include <string.h>
 
 #include <pbl/devicetree.h>
 #include <pbl/drivers/spi/stm32f4.h>
@@ -67,6 +68,22 @@ static int prv_init(const struct pbl_spi_bus *bus) {
     };
 
     ret = pbl_dma_slave_config(spi->dma_tx, &cfg);
+    if (ret != 0) {
+      return ret;
+    }
+#else
+    return -ENOTSUP;
+#endif
+  }
+
+  if (spi->dma_rx != nullptr) {
+#ifdef CONFIG_DMA
+    const struct pbl_dma_slave_config cfg = {
+      .src_addr = spi->base + STM32F4_SPI_DR_OFFSET,
+      .src_addr_width = PBL_DMA_SLAVE_BUSWIDTH_1_BYTE,
+    };
+
+    ret = pbl_dma_slave_config(spi->dma_rx, &cfg);
     if (ret != 0) {
       return ret;
     }
@@ -180,15 +197,91 @@ static int prv_start_dma(const struct pbl_spi_stm32f4 *spi, const struct pbl_spi
 
   return ret;
 }
+
+// The last frame read ends the transfer: all were written before it
+static void prv_dma_rx_done(void *arg, int status) {
+  const struct pbl_spi_stm32f4 *spi = arg;
+
+  prv_putreg(spi, STM32F4_SPI_CR2_OFFSET, 0U);
+  if (status != 0) {
+    (void)pbl_dma_terminate(spi->dma_tx);
+    prv_rx_flush(spi);
+  }
+
+  pbl_spi_bus_complete(&spi->bus, status);
+}
+
+static void prv_dma_tx_done(void *arg, int status) {
+  const struct pbl_spi_stm32f4 *spi = arg;
+
+  if (status == 0) {
+    return;
+  }
+
+  prv_putreg(spi, STM32F4_SPI_CR2_OFFSET, 0U);
+  (void)pbl_dma_terminate(spi->dma_rx);
+  prv_rx_flush(spi);
+  pbl_spi_bus_complete(&spi->bus, status);
+}
+
+// Without data to write, zeros go out from the read buffer: each frame leaves before it is read
+static int prv_start_dma_duplex(const struct pbl_spi_stm32f4 *spi,
+                                const struct pbl_spi_xfer *xfer) {
+  void *tx = (xfer->tx_buf != nullptr) ? (void *)xfer->tx_buf : xfer->rx_buf;
+  int ret;
+
+  ret = pbl_dma_prep_slave_single(spi->dma_rx, xfer->rx_buf, xfer->len, PBL_DMA_DEV_TO_MEM,
+                                  prv_dma_rx_done, (void *)spi);
+  if (ret != 0) {
+    return ret;
+  }
+
+  if (xfer->tx_buf == nullptr) {
+    memset(xfer->rx_buf, 0, xfer->len);
+  }
+
+  prv_rx_flush(spi);
+  prv_putreg(spi, STM32F4_SPI_CR2_OFFSET, SPI_CR2_RXDMAEN);
+
+  ret = pbl_dma_prep_slave_single(spi->dma_tx, tx, xfer->len, PBL_DMA_MEM_TO_DEV, prv_dma_tx_done,
+                                  (void *)spi);
+  if (ret != 0) {
+    prv_putreg(spi, STM32F4_SPI_CR2_OFFSET, 0U);
+    (void)pbl_dma_terminate(spi->dma_rx);
+    return ret;
+  }
+
+  prv_putreg(spi, STM32F4_SPI_CR2_OFFSET, SPI_CR2_RXDMAEN | SPI_CR2_TXDMAEN);
+
+  return 0;
+}
+
+// DMA for transfers long enough, in RAM the controllers reach
+static int prv_try_dma(const struct pbl_spi_stm32f4 *spi, const struct pbl_spi_xfer *xfer) {
+  if (xfer->len < DMA_MIN_BYTES || spi->dma_tx == nullptr) {
+    return -ENOTSUP;
+  }
+
+  if (xfer->rx_buf == nullptr) {
+    return prv_start_dma(spi, xfer);
+  }
+
+  if (spi->dma_rx == nullptr) {
+    return -ENOTSUP;
+  }
+
+  return prv_start_dma_duplex(spi, xfer);
+}
 #endif
 
 static int prv_start(const struct pbl_spi_bus *bus, const struct pbl_spi_xfer *xfer) {
   const struct pbl_spi_stm32f4 *spi = prv_spi(bus);
 
 #ifdef CONFIG_DMA
-  if (spi->dma_tx != nullptr && xfer->tx_buf != nullptr && xfer->rx_buf == nullptr &&
-      xfer->len >= DMA_MIN_BYTES) {
-    return prv_start_dma(spi, xfer);
+  int ret = prv_try_dma(spi, xfer);
+
+  if (ret != -ENOTSUP && ret != -EINVAL) {
+    return ret;
   }
 #endif
 
