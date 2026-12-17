@@ -33,16 +33,35 @@
 // because that block also holds glyphs the base fonts carry (the lozenge 25CA and the
 // wildcard box 25AF), which must keep resolving to the base font.
 static const Codepoint NONSTANDARD_EMOJI_CODEPOINTS[] = {
-  0x2192, // rightwards_arrow
-  0x25AA, // black_small_square
-  0x25AB, // white_small_square
-  0x25B6, // black_right_pointing_triangle
-  0x25BA, // black_right_pointing_pointer
-  0x25C0, // black_left_pointing_triangle
-  0x25FB, // white_medium_square
-  0x25FC, // black_medium_square
-  0x25FD, // white_medium_small_square
-  0x25FE, // black_medium_small_square
+  0x203C,  // double_exclamation_mark
+  0x2049,  // exclamation_question_mark
+  0x2192,  // rightwards_arrow
+  0x2194,  // left_right_arrow
+  0x2195,  // up_down_arrow
+  0x2196,  // north_west_arrow
+  0x2197,  // north_east_arrow
+  0x2198,  // south_east_arrow
+  0x2199,  // south_west_arrow
+  0x21A9,  // leftwards_arrow_with_hook
+  0x21AA,  // rightwards_arrow_with_hook
+  0x24C2,  // circled_latin_capital_letter_m
+  0x25AA,  // black_small_square
+  0x25AB,  // white_small_square
+  0x25B6,  // black_right_pointing_triangle
+  0x25BA,  // black_right_pointing_pointer
+  0x25C0,  // black_left_pointing_triangle
+  0x25FB,  // white_medium_square
+  0x25FC,  // black_medium_square
+  0x25FD,  // white_medium_small_square
+  0x25FE,  // black_medium_small_square
+  0x2934,  // arrow_pointing_rightwards_then_curving_upwards
+  0x2935,  // arrow_pointing_rightwards_then_curving_downwards
+  0x3030,  // wavy_dash
+  0x303D,  // part_alternation_mark
+  0x3297,  // circled_ideograph_congratulation
+  0x3299,  // circled_ideograph_secret
+  0x1F004, // mahjong_tile_red_dragon
+  0x1F0CF, // playing_card_black_joker
 };
 
 // Note: Please keep these sorted
