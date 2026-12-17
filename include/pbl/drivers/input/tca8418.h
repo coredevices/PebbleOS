@@ -8,8 +8,8 @@
 #include <pbl/device.h>
 #include <pbl/drivers/gpio/driver.h>
 #include <pbl/drivers/i2c.h>
+#include <pbl/drivers/input/driver.h>
 #include <pbl/drivers/intc/driver.h>
-#include <pbl/input/input.h>
 #include <pbl/kernel/mutex.h>
 #include <pbl/kernel/work.h>
 #include <pbl/util/size.h>
@@ -44,8 +44,8 @@ struct pbl_input_tca8418_state {
 
 /** @brief TCA8418. */
 struct pbl_input_tca8418 {
-  /** Device, child of the I2C bus. */
-  struct pbl_device dev;
+  /** Input device, child of the I2C bus. */
+  struct pbl_input input;
   /** I2C device. */
   struct pbl_i2c_dev i2c;
   /** Interrupt. */
@@ -96,12 +96,11 @@ int pbl_input_tca8418_init(const struct pbl_device *dev);
   extern const struct pbl_intc sym##_intc;                                                        \
   static const uint32_t sym##_keymap[] = {__VA_ARGS__ __VA_OPT__(, ) 0U};                         \
   static struct pbl_input_tca8418_state sym##_tca8418_state = {.lock = PBL_MUTEX_INITIALIZER};    \
-  PBL_DEVICE_STATE_DEFINE(sym);                                                                   \
+  PBL_INPUT_STATE_DEFINE(sym);                                                                    \
   PBL_DEVICE_STATE_DEFINE(sym##_gpio);                                                            \
   PBL_INTC_STATE_DEFINE(sym##_intc, PBL_INPUT_TCA8418_NUM_PINS);                                  \
-  PBL_DEVICE_INSTANCE_DEV(sym, struct pbl_input_tca8418) = {                                      \
-    .dev = PBL_DEVICE_INIT_CLASS(sym, "tca8418", pbl_input_tca8418_init, &(_bus)->dev,            \
-                                 &pbl_input_class),                                               \
+  PBL_DEVICE_INSTANCE(sym, struct pbl_input_tca8418, struct pbl_input, input) = {                 \
+    .input = PBL_INPUT_INIT(sym, "tca8418", pbl_input_tca8418_init, &(_bus)->dev, nullptr),       \
     .i2c = PBL_I2C_DEV(_bus, _addr),                                                              \
     .irq = _irq,                                                                                  \
     .num_rows = (_num_rows),                                                                      \
@@ -113,7 +112,7 @@ int pbl_input_tca8418_init(const struct pbl_device *dev);
   };                                                                                              \
   PBL_DEVICE_INSTANCE(sym##_gpio, struct pbl_input_tca8418_gpio, struct pbl_gpio_port, port) = {  \
     .port =                                                                                       \
-        PBL_GPIO_PORT_INIT(sym##_gpio, "tca8418_gpio", nullptr, &sym##_inst.dev,                  \
+        PBL_GPIO_PORT_INIT(sym##_gpio, "tca8418_gpio", nullptr, &sym##_inst.input.dev,            \
                            &pbl_input_tca8418_gpio_ops, PBL_INPUT_TCA8418_NUM_PINS, &sym##_intc), \
     .tca = &sym##_inst,                                                                           \
   };                                                                                              \

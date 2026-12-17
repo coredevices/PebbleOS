@@ -294,6 +294,7 @@ Documentation:
   files:
     - docs/drivers/input.md
     - drivers/input/
+    - include/pbl/drivers/input.h
     - include/pbl/drivers/input/
     - tests/unit/drivers/input/
 

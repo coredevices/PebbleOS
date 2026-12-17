@@ -5,7 +5,6 @@
 
 #include <stdint.h>
 
-#include <pbl/device.h>
 #include <pbl/kernel/compiler.h>
 #include <pbl/kernel/section.h>
 
@@ -39,9 +38,6 @@
  * @endcode
  * @{
  */
-
-/** @brief Class of the input devices. */
-extern const struct pbl_device_class pbl_input_class;
 
 /** @brief Event type. */
 enum pbl_input_type : uint8_t {

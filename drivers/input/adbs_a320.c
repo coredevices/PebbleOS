@@ -94,7 +94,7 @@ static void prv_isr(void *arg) {
 
 int pbl_input_adbs_a320_init(const struct pbl_device *dev) {
   const struct pbl_input_adbs_a320 *ofn =
-      PBL_CONTAINER_OF(dev, const struct pbl_input_adbs_a320, dev);
+      PBL_CONTAINER_OF(dev, const struct pbl_input_adbs_a320, input.dev);
   uint8_t pid;
   bool moved;
   int8_t dx;

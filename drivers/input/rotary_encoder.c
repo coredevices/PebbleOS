@@ -90,7 +90,7 @@ static int prv_line_irq(const struct pbl_input_rotary_encoder *enc, const struct
 
 int pbl_input_rotary_encoder_init(const struct pbl_device *dev) {
   const struct pbl_input_rotary_encoder *enc =
-      PBL_CONTAINER_OF(dev, const struct pbl_input_rotary_encoder, dev);
+      PBL_CONTAINER_OF(dev, const struct pbl_input_rotary_encoder, input.dev);
   int ret;
 
   if (enc->steps_per_period != 1U && enc->steps_per_period != 2U && enc->steps_per_period != 4U) {
