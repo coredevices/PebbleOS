@@ -4,6 +4,7 @@
 #include "bottom.h"
 
 #include <pbl/device.h>
+#include <pbl/drivers/input/driver.h>
 #include <pbl/input/input.h>
 
 #include <pbl_arch_posix.h>
@@ -40,7 +41,7 @@ static int prv_init(const struct pbl_device *dev) {
   return 0;
 }
 
-PBL_DEVICE_STATE_DEFINE(input_sdl);
-static const struct pbl_device input_sdl =
-    PBL_DEVICE_INIT_CLASS(input_sdl, "input_sdl", prv_init, nullptr, &pbl_input_class);
-PBL_DEVICE_REGISTER(input_sdl, &input_sdl);
+PBL_INPUT_STATE_DEFINE(input_sdl);
+static const struct pbl_input input_sdl =
+    PBL_INPUT_INIT(input_sdl, "input_sdl", prv_init, nullptr, nullptr);
+PBL_DEVICE_REGISTER(input_sdl, &input_sdl.dev);

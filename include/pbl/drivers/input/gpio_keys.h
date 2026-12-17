@@ -7,7 +7,7 @@
 
 #include <pbl/device.h>
 #include <pbl/drivers/gpio.h>
-#include <pbl/input/input.h>
+#include <pbl/drivers/input/driver.h>
 #include <pbl/kernel/timer.h>
 #include <pbl/kernel/work.h>
 #include <pbl/util/size.h>
@@ -61,8 +61,8 @@ struct pbl_input_gpio_keys_key_state {
 
 /** @brief Keys on GPIOs. */
 struct pbl_input_gpio_keys {
-  /** Device. */
-  struct pbl_device dev;
+  /** Input device. */
+  struct pbl_input input;
   /** Keys. */
   const struct pbl_input_gpio_keys_key *keys;
   /** Runtime state of each key. */
@@ -100,15 +100,15 @@ int pbl_input_gpio_keys_init(const struct pbl_device *dev);
  * @param _name Device name.
  * @param ... Keys, each a @ref PBL_INPUT_GPIO_KEYS_KEY.
  */
-#define PBL_INPUT_GPIO_KEYS_DEFINE(sym, _name, ...)                                                \
-  static const struct pbl_input_gpio_keys_key sym##_keys[] = {__VA_ARGS__};                        \
-  static struct pbl_input_gpio_keys_key_state sym##_key_state[PBL_ARRAY_SIZE(sym##_keys)];         \
-  PBL_DEVICE_STATE_DEFINE(sym);                                                                    \
-  PBL_DEVICE_INSTANCE_DEV(sym, struct pbl_input_gpio_keys) = {                                     \
-    .dev = PBL_DEVICE_INIT_CLASS(sym, _name, pbl_input_gpio_keys_init, nullptr, &pbl_input_class), \
-    .keys = sym##_keys,                                                                            \
-    .state = sym##_key_state,                                                                      \
-    .num_keys = PBL_ARRAY_SIZE(sym##_keys),                                                        \
+#define PBL_INPUT_GPIO_KEYS_DEFINE(sym, _name, ...)                                        \
+  static const struct pbl_input_gpio_keys_key sym##_keys[] = {__VA_ARGS__};                \
+  static struct pbl_input_gpio_keys_key_state sym##_key_state[PBL_ARRAY_SIZE(sym##_keys)]; \
+  PBL_INPUT_STATE_DEFINE(sym);                                                             \
+  PBL_DEVICE_INSTANCE(sym, struct pbl_input_gpio_keys, struct pbl_input, input) = {        \
+    .input = PBL_INPUT_INIT(sym, _name, pbl_input_gpio_keys_init, nullptr, nullptr),       \
+    .keys = sym##_keys,                                                                    \
+    .state = sym##_key_state,                                                              \
+    .num_keys = PBL_ARRAY_SIZE(sym##_keys),                                                \
   }
 
 /** @} */

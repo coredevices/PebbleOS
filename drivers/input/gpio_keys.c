@@ -90,7 +90,7 @@ static int prv_key_init(const struct pbl_input_gpio_keys_key *key,
 
 int pbl_input_gpio_keys_init(const struct pbl_device *dev) {
   const struct pbl_input_gpio_keys *keys =
-      PBL_CONTAINER_OF(dev, const struct pbl_input_gpio_keys, dev);
+      PBL_CONTAINER_OF(dev, const struct pbl_input_gpio_keys, input.dev);
   int ret;
 
   for (uint8_t i = 0U; i < keys->num_keys; i++) {
