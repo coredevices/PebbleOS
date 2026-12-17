@@ -27,4 +27,9 @@ config NIMBLE_BLE_TRANSPORT_EVT_SIZE
 config NIMBLE_BLE_HOST_BASED_PRIVACY
     default y if BT_HCI_TI_CC256X
 
+# The CC2564B has no LE data length extension: none of its LE ACL packets
+# exceeds 27 bytes.
+config NIMBLE_BLE_TRANSPORT_ACL_SIZE
+    default 27 if BT_HCI_TI_CC256X && !NIMBLE_BLE_BREDR
+
 endif # NIMBLE
