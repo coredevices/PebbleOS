@@ -3169,8 +3169,8 @@ static char s_bar_draft[MAX_TEXT];
 static GFont bubble_text_font(uint8_t size);
 static int bubble_text_trim(uint8_t size);
 
-// A draft is in Gothic 18, as in the keyboard, so more of it shows
-#define DRAFT_TEXT_SIZE 1
+// A draft is in the messages' font
+#define DRAFT_TEXT_SIZE (s_appearance.text_size)
 
 // Where a draft's text goes in a bar's field of this width and height
 static GRect compose_draft_text_rect(int field_w, int h) {
@@ -3185,8 +3185,11 @@ static int compose_bar_h(void) {
     return COMPOSE_BAR_H;
   }
   GFont font = bubble_text_font(DRAFT_TEXT_SIZE);
-  int max_h = COMPOSE_DRAFT_LINES * fonts_get_font_height(font);
-  int field_w = (ROUND_UI ? 170 : PBL_DISPLAY_WIDTH - 12) - COMPOSE_BAR_H - 4;
+  int font_h = fonts_get_font_height(font);
+  // At most half the screen, so the messages above stay in view at big text sizes
+  int max_h = PG_MAX(1, PG_MIN(COMPOSE_DRAFT_LINES, PBL_DISPLAY_HEIGHT / 2 / font_h)) * font_h;
+  // Round: the docked bar's width, which the circle cuts to 140
+  int field_w = (ROUND_UI ? 140 : PBL_DISPLAY_WIDTH - 12) - COMPOSE_BAR_H - 4;
   GRect box = compose_draft_text_rect(field_w, max_h);
   int text_h = graphics_text_layout_get_content_size(s_bar_draft, font, GRect(0, 0, box.size.w, max_h),
                                                      GTextOverflowModeTrailingEllipsis, GTextAlignmentLeft).h;
