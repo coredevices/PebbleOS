@@ -117,6 +117,10 @@ Main rules:
   body if necessary
 - Run `gitlint` on every commit to verify rules are followed
 - Follow the pull request and AI rules in `docs/community/contributing.md`
+- End the body with one line for the release notes, written for watch owners:
+  `Explainer: <what changes for the person wearing the watch>`, or
+  `User-facing: no` for builds, tests, refactors, tooling and internal fixes.
+  Example: `Explainer: Notification banners show the group chat and sender`
 
 Others:
 
