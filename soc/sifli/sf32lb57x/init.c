@@ -81,6 +81,20 @@ void pbl_soc_early_init(void) {
   // Waking up from hibernate leaves it requested
   pbl_modifyl(PMUC_CR_HIBER_EN, 0U, PBL_DT_REG_PMUC + SF32LB57_PMUC_CR_OFFSET);
 
+  // Lowest retention voltage in deep sleep, as the vendor sets it
+  pbl_modifyl(PMUC_VRET_CR_VBIT_MASK, PBL_FIELD_PREP(PMUC_VRET_CR_VBIT_MASK, 1U),
+              PBL_DT_REG_PMUC + SF32LB57_PMUC_VRET_CR_OFFSET);
+
+  // Buck mode transitions, each given the longest settling count, as the vendor sets them
+  pbl_modifyl(PMUC_BUCK_CR2_M2H_CNT_MASK | PMUC_BUCK_CR2_L2H_CNT_MASK | PMUC_BUCK_CR2_L2M_CNT_MASK |
+                  PMUC_BUCK_CR2_SET_VOUT_L_MASK,
+              PMUC_BUCK_CR2_H2M_EN | PMUC_BUCK_CR2_H2L_EN | PMUC_BUCK_CR2_M2L_EN |
+                  PMUC_BUCK_CR2_L2M_EN | PBL_FIELD_PREP(PMUC_BUCK_CR2_M2H_CNT_MASK, 7U) |
+                  PBL_FIELD_PREP(PMUC_BUCK_CR2_L2H_CNT_MASK, 7U) |
+                  PBL_FIELD_PREP(PMUC_BUCK_CR2_L2M_CNT_MASK, 7U) |
+                  PBL_FIELD_PREP(PMUC_BUCK_CR2_SET_VOUT_L_MASK, 6U),
+              PBL_DT_REG_PMUC + SF32LB57_PMUC_BUCK_CR2_OFFSET);
+
   soc_sf32lb_lpsys_wake();
   prv_gtimer_start();
   // Until a program runs on the LCPU, if any
