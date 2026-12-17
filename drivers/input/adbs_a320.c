@@ -13,6 +13,8 @@
 #define ADBS_A320_PID        0x00U
 #define ADBS_A320_MOTION     0x02U
 #define ADBS_A320_MOTION_MOT PBL_BIT(7)
+#define ADBS_A320_DELTA_X    0x03U
+#define ADBS_A320_DELTA_Y    0x04U
 
 // NRST pulse, then the time to come up and take its TWI address
 #define ADBS_A320_RESET_MS   1U
@@ -23,18 +25,30 @@
 
 static int prv_read_motion(const struct pbl_input_adbs_a320 *ofn, bool *moved, int8_t *dx,
                            int8_t *dy) {
-  uint8_t m[3];
+  uint8_t motion;
+  uint8_t x;
+  uint8_t y;
   int ret;
 
-  // Motion, then Delta_X and Delta_Y, latched by the read of Motion
-  ret = pbl_i2c_burst_read(&ofn->i2c, ADBS_A320_MOTION, m, sizeof(m));
+  // Motion latches Delta_X and Delta_Y; the address does not advance, so one read each
+  ret = pbl_i2c_reg_read_byte(&ofn->i2c, ADBS_A320_MOTION, &motion);
   if (ret != 0) {
     return ret;
   }
 
-  *moved = (m[0] & ADBS_A320_MOTION_MOT) != 0U;
-  *dx = (int8_t)m[1];
-  *dy = (int8_t)m[2];
+  ret = pbl_i2c_reg_read_byte(&ofn->i2c, ADBS_A320_DELTA_X, &x);
+  if (ret != 0) {
+    return ret;
+  }
+
+  ret = pbl_i2c_reg_read_byte(&ofn->i2c, ADBS_A320_DELTA_Y, &y);
+  if (ret != 0) {
+    return ret;
+  }
+
+  *moved = (motion & ADBS_A320_MOTION_MOT) != 0U;
+  *dx = (int8_t)x;
+  *dy = (int8_t)y;
 
   return 0;
 }
