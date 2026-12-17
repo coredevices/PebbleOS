@@ -13,6 +13,7 @@ mic: mic
 speaker: speaker
 watchdog: iwdt
 rng: trng
+rtc: rtc
 socinfo: efuse
 system_clocksource: lptim1_timer
 system_clockevent: lptim1_timer
