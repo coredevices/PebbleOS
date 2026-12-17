@@ -28,7 +28,9 @@ reports. Both are no-ops on a device already in that state, and run with
 the device lock held.
 
 Drivers that can be inhibited implement the `inhibit` and `uninhibit`
-operations; the others return `-ENOTSUP`. A device starts uninhibited.
+operations; the others return `-ENOTSUP`. A device starts uninhibited. Of
+the drivers below, the ADBS-A320 can be inhibited: it stops reporting and,
+with its `shutdown-gpios`, is held in shutdown, its LED off.
 
 The board's pointing device, as an optical finger navigation sensor, has the
 `pointer` role, so that code switching it off finds it as `POINTER`:

@@ -92,6 +92,66 @@ static void prv_isr(void *arg) {
   (void)pbl_delayed_work_reschedule(&pbl_sys_workq, &ofn->state->work, PBL_NO_WAIT);
 }
 
+static int prv_inhibit(const struct pbl_input *input) {
+  const struct pbl_input_adbs_a320 *ofn =
+      PBL_CONTAINER_OF(input, const struct pbl_input_adbs_a320, input);
+  int ret;
+
+  ret = pbl_intc_disable(&ofn->irq);
+  if (ret != 0) {
+    return ret;
+  }
+
+  (void)pbl_delayed_work_cancel_sync(&ofn->state->work);
+
+  // Stops the LED; registers are kept
+  ret = pbl_gpio_set(&ofn->shutdown, true);
+  if (ret != 0) {
+    (void)pbl_intc_enable(&ofn->irq);
+    return ret;
+  }
+
+  return 0;
+}
+
+static int prv_uninhibit(const struct pbl_input *input) {
+  const struct pbl_input_adbs_a320 *ofn =
+      PBL_CONTAINER_OF(input, const struct pbl_input_adbs_a320, input);
+  bool moved;
+  int8_t dx;
+  int8_t dy;
+  int ret;
+
+  if (pbl_gpio_is_connected(&ofn->shutdown)) {
+    ret = pbl_gpio_set(&ofn->shutdown, false);
+    if (ret != 0) {
+      return ret;
+    }
+
+    pbl_sleep_ms(ADBS_A320_STARTUP_MS);
+  }
+
+  // Motion from before, read once whatever MOTION says
+  ret = prv_read_motion(ofn, &moved, &dx, &dy);
+  if (ret != 0) {
+    (void)pbl_gpio_set(&ofn->shutdown, true);
+    return ret;
+  }
+
+  ret = pbl_intc_enable(&ofn->irq);
+  if (ret != 0) {
+    (void)pbl_gpio_set(&ofn->shutdown, true);
+    return ret;
+  }
+
+  return 0;
+}
+
+const struct pbl_input_ops pbl_input_adbs_a320_ops = {
+  .inhibit = prv_inhibit,
+  .uninhibit = prv_uninhibit,
+};
+
 int pbl_input_adbs_a320_init(const struct pbl_device *dev) {
   const struct pbl_input_adbs_a320 *ofn =
       PBL_CONTAINER_OF(dev, const struct pbl_input_adbs_a320, input.dev);
