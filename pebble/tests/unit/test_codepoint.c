@@ -1,6 +1,8 @@
 /* SPDX-FileCopyrightText: 2026 Core Devices LLC */
 /* SPDX-License-Identifier: Apache-2.0 */
 
+#include <pbl/util/size.h>
+
 #include <pbl_test.h>
 #include <pebble/graphics/fonts/codepoint.h>
 
@@ -186,4 +188,22 @@ PBL_TEST(codepoint, emoji_shape_pair_passthrough) {
   cp = emoji_shape_pair(0x1F600, 0x1F1E6, &consumed); // non-indicator emoji
   pbl_test_assert_eq(cp, 0x1F600);
   pbl_test_assert(!consumed);
+}
+
+// Emoji outside the emoji blocks are listed one by one, so their neighbors stay text.
+PBL_TEST(codepoint, emoji_outside_emoji_blocks) {
+  const Codepoint emoji[] = {
+    0x203C, 0x2049, 0x2192, 0x2194, 0x2199, 0x21A9, 0x21AA,  0x24C2,
+    0x2934, 0x2935, 0x3030, 0x303D, 0x3297, 0x3299, 0x1F004, 0x1F0CF,
+  };
+  for (size_t i = 0; i < PBL_ARRAY_SIZE(emoji); i++) {
+    pbl_test_assert(codepoint_is_emoji(emoji[i]));
+  }
+
+  const Codepoint text[] = {
+    0x203B, 0x2193, 0x219A, 0x21A8, 0x24C3, 0x25AF, 0x25CA, 0x2933, 0x3031, 0x1F005, 0x1F0CE,
+  };
+  for (size_t i = 0; i < PBL_ARRAY_SIZE(text); i++) {
+    pbl_test_assert(!codepoint_is_emoji(text[i]));
+  }
 }
