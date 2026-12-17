@@ -203,6 +203,11 @@
       "file": "snowy/images/system_fcc_mark.png"
     },
     {
+      "type": "pbi8",
+      "name": "MENU_ICON_TICTOC_WATCH",
+      "file": "spalding/images/menu_icon_tictoc_watch.png"
+    },
+    {
       "type": "pbi",
       "name": "SYSTEM_KCC_MARK",
       "file": "snowy/images/system_kcc_mark.png"
