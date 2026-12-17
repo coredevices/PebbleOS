@@ -13,6 +13,8 @@ args:
   - pinctrl: default
   - dma: tx
     optional: true
+  - dma: rx
+    optional: true
   - gpio: cs
     all: true
     optional: true
