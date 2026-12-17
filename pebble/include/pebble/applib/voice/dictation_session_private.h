@@ -3,9 +3,11 @@
 
 #pragma once
 
-#include <pebble/applib/event_service_client.h>
+#include <pbl/wire/wire.h>
+
 #include <pebble/applib/voice/dictation_session.h>
 #include <pebble/applib/voice/voice_window.h>
+#include <pebble/core/pebble_tasks.h>
 
 struct DictationSession {
   VoiceWindow *voice_window;
@@ -13,6 +15,6 @@ struct DictationSession {
   void *context;
   bool in_progress;
   bool destroy_pending;
-  EventServiceInfo dictation_result_sub;
-  EventServiceInfo app_focus_sub;
+  bool awaiting_result; //!< In progress and in focus
+  struct pbl_wire_subscriber app_focus_subscriber;
 };

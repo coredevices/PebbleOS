@@ -4,16 +4,18 @@
 #include <stdlib.h>
 
 #include <pbl_test.h>
+#include <pebble/applib/graphics/context.h>
 #include <pebble/applib/graphics/framebuffer.h>
 #include <pebble/applib/graphics/graphics.h>
-#include <pebble/applib/ui/dialogs/actionable_dialog.h>
-#include <pebble/applib/ui/window_private.h>
+#include <pebble/applib/ui/action_bar_layer.h>
+#include <pebble/graphics/ui/window_private.h>
 #include <pebble/resource/resource.h>
 #include <pebble/shell/prefs.h>
 #include <pebble/shell/system_theme.h>
+#include <pebble/ui/dialogs/actionable_dialog.h>
 #include <resource/resource_ids.auto.h>
 
-static GContext s_ctx;
+static GTextContext s_ctx;
 static FrameBuffer *fb = nullptr;
 
 // Fakes
@@ -25,7 +27,7 @@ static FrameBuffer *fb = nullptr;
 #include <support/fixtures/load_test_resources.h>
 
 GContext *graphics_context_get_current_context(void) {
-  return &s_ctx;
+  return &s_ctx.gcontext;
 }
 
 // Stubs
@@ -74,7 +76,7 @@ PBL_TEST_SETUP(actionable_dialog) {
   framebuffer_init(fb, &(GSize){PBL_DISPLAY_WIDTH, PBL_DISPLAY_HEIGHT});
   // Must use System init mode to enable orphan avoidance algorithm
   const GContextInitializationMode context_init_mode = GContextInitializationMode_System;
-  graphics_context_init(&s_ctx, fb, context_init_mode);
+  graphics_text_context_init(&s_ctx, fb, context_init_mode);
   framebuffer_clear(fb);
 
   fake_spi_flash_init(0 /* offset */, 0x1000000 /* length */);
@@ -103,7 +105,7 @@ static ActionableDialog *prv_create_dialog(void) {
   dialog_set_icon(dialog, RESOURCE_ID_GENERIC_QUESTION_LARGE);
 
   window_set_on_screen(&dialog->window, true, true);
-  window_render(&dialog->window, &s_ctx);
+  window_render(&dialog->window, &s_ctx.gcontext);
   return actionable_dialog;
 }
 
@@ -123,11 +125,11 @@ static void prv_assert_content_centered(ActionableDialog *actionable_dialog) {
 
 PBL_TEST(actionable_dialog, content_is_centered) {
   prv_assert_content_centered(prv_create_dialog());
-  pbl_test_check(gbitmap_pbi_eq(&s_ctx.dest_bitmap, TEST_PBI_FILE));
+  pbl_test_check(gbitmap_pbi_eq(&s_ctx.gcontext.dest_bitmap, TEST_PBI_FILE));
 }
 
 PBL_TEST(actionable_dialog, left_hand_content_is_centered) {
   display_orientation_set_left(true);
   prv_assert_content_centered(prv_create_dialog());
-  pbl_test_check(gbitmap_pbi_eq(&s_ctx.dest_bitmap, TEST_PBI_FILE));
+  pbl_test_check(gbitmap_pbi_eq(&s_ctx.gcontext.dest_bitmap, TEST_PBI_FILE));
 }

@@ -7,6 +7,7 @@ the phone shows, and either side can confirm or decline it."""
 import time
 
 import pytest
+from harness.build import RECOVERY_FIRMWARE
 from pebble_harness.pairing import (
     CONFIRM,
     FAILED,
@@ -19,7 +20,7 @@ from pebble_harness.ui import Button
 
 pytestmark = [
     pytest.mark.integration_boards("qemu_pebble/m33", "getafix@dvt2"),
-    pytest.mark.variants("normal", "prf"),
+    pytest.mark.application("pebble/apps/normal", "pebble/apps/prf"),
 ]
 
 
@@ -37,7 +38,7 @@ def _prompt_for(phone, pairing, watch):
 def test_pairs_and_opens_session(dut, build, watch, phones, ppogatt):
     since = dut.logs.mark()
     phone = phones(ppogatt=ppogatt).connect()
-    assert phone.watch_version().is_recovery == (build.variant == "prf")
+    assert phone.watch_version().is_recovery == (build.application == RECOVERY_FIRMWARE)
     dut.wait_for_log(rf"PPoGATT Session is opened \({ppogatt},", 10, since)
     watch.wait_phone_name(phone.name)
 

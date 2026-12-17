@@ -5,9 +5,9 @@
 
 #include <pebble/applib/graphics/gtypes.h>
 #include <pebble/applib/graphics/graphics.h>
-#include <pebble/applib/graphics/gpath.h>
+#include <pebble/graphics/draw/gpath.h>
 #include <pbl/util/trig.h>
-#include <pebble/applib/ui/ui.h>
+#include <pebble/ui/ui.h>
 
 #include <string.h>
 

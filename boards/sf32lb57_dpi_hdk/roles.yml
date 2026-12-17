@@ -5,7 +5,7 @@ console_uart: usart1
 flash: sip_flash
 gpu: epic
 extram: psram
-bt_controller: lcpu
+bt_hci: lcpu
 udc: usbc
 charger: pmuc
 can_bus: can1
@@ -13,6 +13,7 @@ mic: mic
 speaker: speaker
 watchdog: iwdt
 rng: trng
+rtc: rtc
 socinfo: efuse
 system_clocksource: lptim1_timer
 system_clockevent: lptim1_timer

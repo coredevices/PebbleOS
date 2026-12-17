@@ -3,12 +3,45 @@
 
 #pragma once
 
-#include <pebble/applib/event_service_client.h>
+#include <stdbool.h>
+#include <stdint.h>
+
+#include <pbl/wire/wire.h>
+
 #include <pebble/applib/unobstructed_area_service.h>
+#include <pebble/core/pebble_tasks.h>
+#include <pebble/graphics/animation/animation.h>
+
+//! @internal
+typedef enum UnobstructedAreaEventType {
+  UnobstructedAreaEventType_WillChange,
+  UnobstructedAreaEventType_Change,
+  UnobstructedAreaEventType_DidChange,
+} UnobstructedAreaEventType;
+
+//! @internal
+typedef struct UnobstructedAreaEvent {
+  int16_t current_y;
+  int16_t final_y;
+  AnimationProgress progress;
+  UnobstructedAreaEventType type;
+} UnobstructedAreaEvent;
+
+//! @internal
+//! Notified on each unobstructed area event, with its sequence number as the datum. Subscribers
+//! read the event with sys_unobstructed_area_get_event().
+PBL_WIRE_CHANNEL_DECLARE(unobstructed_area_chan);
+
+//! @internal
+//! Reads a recent unobstructed area event.
+//! @param seq Sequence number of the event, from the notification
+//! @param event Where to write the event
+//! @return false if the event is too old to be kept
+bool unobstructed_area_service_get_event(uint32_t seq, UnobstructedAreaEvent *event);
 
 //! @internal
 typedef struct UnobstructedAreaState {
-  EventServiceInfo event_info;
+  struct pbl_wire_subscriber subscriber;
   UnobstructedAreaHandlers handlers;
   GRect area;
   void *context;

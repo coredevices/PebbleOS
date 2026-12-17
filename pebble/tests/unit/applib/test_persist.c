@@ -259,6 +259,34 @@ PBL_TEST(persist, legacy2_max_usage) {
   //                    E_OUT_OF_STORAGE);
 }
 
+PBL_TEST(persist, file_cannot_be_opened) {
+  char name[16];
+  int n = 0;
+  for (size_t len = 1024 * 1024; len >= 64;) {
+    struct pbl_fs_file file;
+    snprintf(name, sizeof(name), "/fill%d", n);
+    if (fake_pfs_create(&file, name, len) == 0) {
+      pbl_fs_close(&file);
+      n++;
+    } else {
+      len /= 2;
+    }
+  }
+
+  const uint32_t key = 0;
+  const int32_t value = 1;
+  uint8_t buffer[4];
+  pbl_test_assert_eq(persist_write_int(key, value), E_INTERNAL);
+  pbl_test_assert_eq(persist_write_bool(key, true), E_INTERNAL);
+  pbl_test_assert_eq(persist_write_data(key, buffer, sizeof(buffer)), E_INTERNAL);
+  pbl_test_assert_eq(persist_read_data(key, buffer, sizeof(buffer)), E_INTERNAL);
+  pbl_test_assert_eq(persist_get_size(key), E_INTERNAL);
+  pbl_test_assert_eq(persist_delete(key), E_INTERNAL);
+  pbl_test_assert(!persist_exists(key));
+  pbl_test_assert_eq(persist_read_int(key), 0);
+  pbl_test_assert(!persist_read_bool(key));
+}
+
 // Legacy persist_map layout, used to seed a migration scenario.
 typedef struct PBL_PACKED {
   uint16_t version;

@@ -6,6 +6,7 @@
 #include <stdlib.h>
 #include <string.h>
 
+#include <pbl/crc/crc.h>
 #include <pbl/fs/fs.h>
 #include <pbl/kernel/malloc.h>
 #include <pbl/settings/settings.h>
@@ -45,7 +46,7 @@ void settings_file_dump(struct pbl_settings_file *file) {
   for (pbl_settings__raw_iter_begin(&file->iter); !pbl_settings__raw_iter_end(&file->iter);
        pbl_settings__raw_iter_next(&file->iter)) {
     struct pbl_settings_record_hdr hdr = file->iter.hdr;
-    printf("Record { last_modified: %d, ", hdr.last_modified);
+    printf("Record { last_modified: %" PRId64 ", ", hdr.last_modified);
     printf("flags: " BIN8_FMT ", ", TO_BINARY(hdr.flags));
     printf("key_hash: %" PRIu8 ", key_len: %d, val_len: %d }\n", hdr.key_hash, hdr.key_len,
            hdr.val_len);
@@ -484,6 +485,35 @@ PBL_TEST(settings, each) {
   pbl_free(counts);
 }
 
+static bool prv_each_read_other_cb(struct pbl_settings_file *file, struct pbl_settings_record *info,
+                                   void *context) {
+  // Leaves the file on a record with a shorter key and value
+  pbl_test_assert(pbl_settings_exists(file, "k", 1));
+
+  uint8_t key[8];
+  uint8_t val[8];
+  pbl_test_assert_eq(info->key_len, sizeof(key));
+  pbl_test_assert_eq(info->val_len, sizeof(val));
+  pbl_settings_read_key(file, key, sizeof(key));
+  pbl_settings_read_val(file, val, sizeof(val));
+  pbl_test_assert_mem_eq(key, "long-key", sizeof(key));
+  pbl_test_assert_mem_eq(val, "long-val", sizeof(val));
+  (*(int *)context)++;
+  return false;
+}
+
+PBL_TEST(settings, each_reads_after_reading_another_record) {
+  struct pbl_settings_file file;
+  pbl_test_assert_ok(pbl_settings_open(&file, "/test_file_each_read_other", 4096));
+  pbl_test_assert_ok(pbl_settings_set(&file, "long-key", 8, "long-val", 8));
+  pbl_test_assert_ok(pbl_settings_set(&file, "k", 1, "v", 1));
+
+  int calls = 0;
+  pbl_settings_each(&file, prv_each_read_other_cb, &calls);
+  pbl_test_assert_eq(calls, 1);
+  pbl_settings_close(&file);
+}
+
 static const uint8_t STOPPING_NUM = 117;
 static bool prv_each_cb_quit_early(struct pbl_settings_file *file, struct pbl_settings_record *info,
                                    void *context) {
@@ -528,9 +558,41 @@ PBL_TEST(settings, each_quit_early) {
   }
 
   uint8_t cur_val = 0;
-  pbl_settings_each(&file, prv_each_cb_quit_early, (void *)&cur_val);
+  pbl_test_assert_eq(pbl_settings_each(&file, prv_each_cb_quit_early, (void *)&cur_val), 0);
 
   pbl_test_assert_eq(STOPPING_NUM, cur_val);
+}
+
+static bool prv_each_fail_reads_cb(struct pbl_settings_file *file, struct pbl_settings_record *info,
+                                   void *context) {
+  int *calls = context;
+  if (++*calls == 2) {
+    fake_spi_flash_set_failure(FAKE_SPI_FLASH_OP_READ, 0, UINT32_MAX, -EIO);
+  }
+  return true;
+}
+
+PBL_TEST(settings, each_reports_read_errors) {
+  struct pbl_settings_file file;
+  pbl_test_assert_ok(pbl_settings_open(&file, "/test_file_each_errors", 4096));
+  for (int i = 0; i < 3; i++) {
+    uint8_t key[] = {'k', '0' + i};
+    uint8_t val[] = {'v', '0' + i};
+    set_and_verify(&file, key, sizeof(key), val, sizeof(val));
+  }
+
+  // The read error stops the iteration and is reported
+  int calls = 0;
+  const int rv = pbl_settings_each(&file, prv_each_fail_reads_cb, &calls);
+  fake_spi_flash_set_failure(0, 0, 0, 0);
+  pbl_test_assert_eq(rv, -EIO);
+  pbl_test_assert_eq(calls, 2);
+
+  // Without errors, every record is visited
+  calls = -3;
+  pbl_test_assert_eq(pbl_settings_each(&file, prv_each_fail_reads_cb, &calls), 0);
+  pbl_test_assert_eq(calls, 0);
+  pbl_settings_close(&file);
 }
 
 PBL_TEST(settings, in_place) {
@@ -561,6 +623,277 @@ PBL_TEST(settings, in_place) {
   pbl_settings_set_byte(&file, key, key_len, 3, 0x40);
   val[3] &= 0x40;
   verify(&file, key, key_len, val, val_len);
+
+  // past the end of the value
+  pbl_test_assert_eq(pbl_settings_set_byte(&file, key, key_len, val_len, 0x00), -ERANGE);
+  verify(&file, key, key_len, val, val_len);
+}
+
+// New files are version 1, with 32-bit record times
+static struct pbl_settings__record_hdr_time32 prv_complete_hdr(int key_len, int val_len) {
+  struct pbl_settings__record_hdr_time32 hdr;
+  memset(&hdr, 0xff, sizeof(hdr));
+  hdr.last_modified = 0;
+  hdr.flags &= ~SETTINGS_FLAG_WRITE_COMPLETE;
+  hdr.key_len = key_len;
+  hdr.val_len = val_len;
+  return hdr;
+}
+
+static void prv_write_raw(struct pbl_fs_file *fs_file, int pos, const void *data, size_t len) {
+  pbl_test_assert_ok(pbl_fs_seek(fs_file, pos, PBL_FS_SEEK_SET));
+  pbl_test_assert_eq(pbl_fs_write(fs_file, data, len), (int)len);
+}
+
+static bool prv_count_cb(struct pbl_settings_file *file, struct pbl_settings_record *info,
+                         void *context) {
+  (*(int *)context)++;
+  return true;
+}
+
+static int prv_count_records(struct pbl_settings_file *file) {
+  int count = 0;
+  pbl_settings_each(file, prv_count_cb, &count);
+  return count;
+}
+
+static void prv_assert_recreated_empty(const char *name) {
+  struct pbl_settings_file file;
+  pbl_test_assert_ok(pbl_settings_open(&file, name, 4096));
+  pbl_test_assert_eq(prv_count_records(&file), 0);
+  pbl_test_assert_ok(pbl_settings_set(&file, "key", 3, "val", 3));
+  pbl_test_assert_ok(pbl_settings_compact(&file));
+  pbl_settings_close(&file);
+}
+
+PBL_TEST(settings, corrupt_val_len) {
+  static const char name[] = "/test_file_corrupt_val_len";
+  struct pbl_settings_file file;
+  pbl_test_assert_ok(pbl_settings_open(&file, name, 4096));
+  pbl_settings_close(&file);
+
+  struct pbl_settings__record_hdr_time32 hdr = prv_complete_hdr(3, PBL_SETTINGS_VAL_MAX_LEN + 1);
+  struct pbl_fs_file fs_file;
+  pbl_test_assert_ok(pbl_fs_open(&fs_file, name, PBL_FS_O_RDWR));
+  prv_write_raw(&fs_file, sizeof(struct pbl_settings_file_hdr), &hdr, sizeof(hdr));
+  prv_write_raw(&fs_file, sizeof(struct pbl_settings_file_hdr) + sizeof(hdr), "key", 3);
+  pbl_test_assert_ok(pbl_fs_close(&fs_file));
+
+  prv_assert_recreated_empty(name);
+}
+
+PBL_TEST(settings, record_past_end_of_file) {
+  static const char name[] = "/test_file_record_past_end";
+  struct pbl_settings_file file;
+  pbl_test_assert_ok(pbl_settings_open(&file, name, 4096));
+  pbl_test_assert_ok(pbl_settings_set(&file, "key", 3, "val", 3));
+  pbl_settings_close(&file);
+
+  // Chain the largest records until the last one runs past the end of the file.
+  struct pbl_settings__record_hdr_time32 hdr =
+      prv_complete_hdr(PBL_SETTINGS_KEY_MAX_LEN, PBL_SETTINGS_VAL_MAX_LEN);
+  const int rec_size = sizeof(hdr) + PBL_SETTINGS_KEY_MAX_LEN + PBL_SETTINGS_VAL_MAX_LEN;
+  struct pbl_fs_file fs_file;
+  pbl_test_assert_ok(pbl_fs_open(&fs_file, name, PBL_FS_O_RDWR));
+  const int size = pbl_fs_size(&fs_file);
+  for (int pos = sizeof(struct pbl_settings_file_hdr) + sizeof(hdr) + 6;
+       pos + (int)sizeof(hdr) <= size; pos += rec_size) {
+    prv_write_raw(&fs_file, pos, &hdr, sizeof(hdr));
+  }
+  pbl_test_assert_ok(pbl_fs_close(&fs_file));
+
+  prv_assert_recreated_empty(name);
+}
+
+static void prv_set(struct pbl_settings_file *file, const char *key, const char *val) {
+  set_and_verify(file, (uint8_t *)key, strlen(key), (uint8_t *)val, strlen(val));
+}
+
+static void prv_verify(struct pbl_settings_file *file, const char *key, const char *val) {
+  verify(file, (uint8_t *)key, strlen(key), (uint8_t *)val, strlen(val));
+}
+
+PBL_TEST(settings, failed_set_keeps_later_records) {
+  static const char name[] = "/test_file_failed_set";
+  static const char bad_val[] = "unwritable";
+  struct pbl_settings_file file;
+  pbl_test_assert_ok(pbl_settings_open(&file, name, 4096));
+  prv_set(&file, "k1", "v1");
+
+  // The header and the key of the record reach the flash, its value does not
+  fake_spi_flash_fail_writes_containing(bad_val, strlen(bad_val));
+  pbl_test_assert_eq(pbl_settings_set(&file, "k2", 2, bad_val, strlen(bad_val)), -EIO);
+  fake_spi_flash_fail_writes_containing(nullptr, 0);
+
+  pbl_test_assert(!pbl_settings_exists(&file, "k2", 2));
+  prv_verify(&file, "k1", "v1");
+  prv_set(&file, "k3", "v3");
+  prv_set(&file, "k1", "v1b");
+  prv_set(&file, "k4", "v4");
+  pbl_test_assert_eq(prv_count_records(&file), 3);
+
+  pbl_test_assert_ok(pbl_settings_compact(&file));
+  pbl_test_assert_eq(prv_count_records(&file), 3);
+  pbl_settings_close(&file);
+
+  pbl_test_assert_ok(pbl_settings_open(&file, name, 4096));
+  pbl_test_assert_eq(prv_count_records(&file), 3);
+  prv_verify(&file, "k1", "v1b");
+  prv_verify(&file, "k3", "v3");
+  prv_verify(&file, "k4", "v4");
+  pbl_test_assert(!pbl_settings_exists(&file, "k2", 2));
+  pbl_settings_close(&file);
+}
+
+PBL_TEST(settings, failed_set_is_not_iterated) {
+  static const char bad_val[] = "unwritable";
+  struct pbl_settings_file file;
+  pbl_test_assert_ok(pbl_settings_open(&file, "/test_file_failed_set_each", 4096));
+  prv_set(&file, "k1", "v1");
+
+  fake_spi_flash_fail_writes_containing(bad_val, strlen(bad_val));
+  pbl_test_assert_eq(pbl_settings_set(&file, "k2", 2, bad_val, strlen(bad_val)), -EIO);
+  fake_spi_flash_fail_writes_containing(nullptr, 0);
+
+  pbl_test_assert_eq(prv_count_records(&file), 1);
+  pbl_settings_close(&file);
+}
+
+PBL_TEST(settings, failed_overwrite_mark_keeps_new_value) {
+  static const char name[] = "/test_file_failed_overwrite_mark";
+  struct pbl_settings_file file;
+  pbl_test_assert_ok(pbl_settings_open(&file, name, 4096));
+  prv_set(&file, "k1", "old");
+  prv_set(&file, "k2", "v2");
+
+  // Header of the "k1" record once overwritten, without its timestamp
+  struct pbl_settings__record_hdr_time32 hdr = prv_complete_hdr(2, 3);
+  hdr.key_hash = pbl_crc8_reversed(0, "k1", 2);
+  hdr.flags &= ~(SETTINGS_FLAG_OVERWRITE_STARTED | SETTINGS_FLAG_OVERWRITE_COMPLETE);
+  const size_t skip = offsetof(struct pbl_settings__record_hdr_time32, key_hash);
+  fake_spi_flash_fail_writes_containing((const uint8_t *)&hdr + skip, sizeof(hdr) - skip);
+  pbl_test_assert_ok(pbl_settings_set(&file, "k1", 2, "new", 3));
+  fake_spi_flash_fail_writes_containing(nullptr, 0);
+
+  prv_verify(&file, "k1", "new");
+  pbl_test_assert_eq(prv_count_records(&file), 2);
+  pbl_test_assert_ok(pbl_settings_compact(&file));
+  prv_verify(&file, "k1", "new");
+  prv_verify(&file, "k2", "v2");
+  pbl_test_assert_eq(prv_count_records(&file), 2);
+  pbl_settings_close(&file);
+
+  pbl_test_assert_ok(pbl_settings_open(&file, name, 4096));
+  prv_verify(&file, "k1", "new");
+  pbl_test_assert_eq(prv_count_records(&file), 2);
+  pbl_settings_close(&file);
+}
+
+static void prv_assert_rewrites_fail_and_keep(struct pbl_settings_file *file, const char *name,
+                                              const void *fail_pattern, size_t fail_pattern_len,
+                                              const char *val2) {
+  fake_spi_flash_fail_writes_containing(fail_pattern, fail_pattern_len);
+  pbl_test_assert_eq(pbl_settings_compact(file), -EIO);
+  prv_verify(file, "k1", "v1");
+  prv_verify(file, "k2", val2);
+  prv_verify(file, "k3", "v3");
+  pbl_test_assert_eq(pbl_settings_mark_all_dirty(file), -EIO);
+  fake_spi_flash_fail_writes_containing(nullptr, 0);
+
+  // The file is still open on the original
+  pbl_test_assert_eq(prv_count_records(file), 3);
+  prv_set(file, "k4", "v4");
+  pbl_test_assert_ok(pbl_settings_compact(file));
+  pbl_test_assert_ok(pbl_settings_mark_all_dirty(file));
+  pbl_settings_close(file);
+
+  pbl_test_assert_ok(pbl_settings_open(file, name, 4096));
+  pbl_test_assert_eq(prv_count_records(file), 4);
+  prv_verify(file, "k1", "v1");
+  prv_verify(file, "k2", val2);
+  prv_verify(file, "k3", "v3");
+  prv_verify(file, "k4", "v4");
+  pbl_settings_close(file);
+}
+
+PBL_TEST(settings, failed_rewrite_keeps_the_file) {
+  static const char name[] = "/test_file_failed_rewrite";
+  static const char bad_val[] = "unwritable";
+  struct pbl_settings_file file;
+  pbl_test_assert_ok(pbl_settings_open(&file, name, 4096));
+  prv_set(&file, "k1", "v1");
+  prv_set(&file, "k2", bad_val);
+  prv_set(&file, "k3", "v3");
+
+  // Copying the second record to the new file fails
+  prv_assert_rewrites_fail_and_keep(&file, name, bad_val, strlen(bad_val), bad_val);
+}
+
+PBL_TEST(settings, failed_rewrite_open_keeps_the_file) {
+  static const char name[] = "/test_file_failed_rewrite_open";
+  struct pbl_settings_file file;
+  pbl_test_assert_ok(pbl_settings_open(&file, name, 4096));
+  prv_set(&file, "k1", "v1");
+  prv_set(&file, "k2", "v2");
+  prv_set(&file, "k3", "v3");
+
+  // Writing the header of the new file, still version 1, fails
+  struct pbl_settings_file_hdr file_hdr;
+  memset(&file_hdr, 0xff, sizeof(file_hdr));
+  memcpy(&file_hdr.magic, SETTINGS_FILE_MAGIC, sizeof(file_hdr.magic));
+  file_hdr.version = SETTINGS_FILE_VERSION_TIME32;
+  prv_assert_rewrites_fail_and_keep(&file, name, &file_hdr, sizeof(file_hdr), "v2");
+}
+
+static void prv_copy_failing_read_cb(struct pbl_settings_file *old_file,
+                                     struct pbl_settings_file *new_file,
+                                     struct pbl_settings_record *info, void *context) {
+  char key[PBL_SETTINGS_KEY_MAX_LEN];
+  char val[16];
+
+  pbl_settings_read_key(old_file, key, info->key_len);
+  if (memcmp(key, "k2", 2) == 0) {
+    fake_spi_flash_set_failure(FAKE_SPI_FLASH_OP_READ, 0, UINT32_MAX, -EIO);
+  }
+  pbl_settings_read_val(old_file, val, info->val_len);
+  fake_spi_flash_set_failure(0, 0, 0, 0);
+  pbl_settings_set(new_file, key, info->key_len, val, info->val_len);
+}
+
+static void prv_copy_too_long_cb(struct pbl_settings_file *old_file,
+                                 struct pbl_settings_file *new_file,
+                                 struct pbl_settings_record *info, void *context) {
+  static const uint8_t val[PBL_SETTINGS_VAL_MAX_LEN + 1];
+  char key[PBL_SETTINGS_KEY_MAX_LEN];
+
+  pbl_settings_read_key(old_file, key, info->key_len);
+  pbl_settings_set(new_file, key, info->key_len, val, sizeof(val));
+}
+
+PBL_TEST(settings, failed_rewrite_callback_keeps_the_file) {
+  static const char name[] = "/test_file_failed_rewrite_cb";
+  struct pbl_settings_file file;
+  pbl_test_assert_ok(pbl_settings_open(&file, name, 4096));
+  prv_set(&file, "k1", "v1");
+  prv_set(&file, "k2", "v2");
+  prv_set(&file, "k3", "v3");
+
+  // A record the callback cannot read is not copied as zeros
+  pbl_test_assert_eq(pbl_settings_rewrite(&file, prv_copy_failing_read_cb, nullptr), -EIO);
+  prv_verify(&file, "k2", "v2");
+
+  // A record the callback cannot write to the new file is not dropped
+  pbl_test_assert_eq(pbl_settings_rewrite(&file, prv_copy_too_long_cb, nullptr), -ERANGE);
+  prv_verify(&file, "k1", "v1");
+  prv_verify(&file, "k3", "v3");
+  pbl_test_assert_eq(prv_count_records(&file), 3);
+  pbl_settings_close(&file);
+
+  pbl_test_assert_ok(pbl_settings_open(&file, name, 4096));
+  prv_verify(&file, "k1", "v1");
+  prv_verify(&file, "k2", "v2");
+  prv_verify(&file, "k3", "v3");
+  pbl_settings_close(&file);
 }
 
 // Test that we successfully detect and reallocate a settings file if it gets opened with
@@ -590,6 +923,34 @@ PBL_TEST(settings, reallocate_larger) {
   pbl_test_assert(new_fd_size > orig_fd_size);
 
   verify(&file, key, key_len, val, val_len);
+}
+
+PBL_TEST(settings, failed_reallocation_keeps_the_file) {
+  static const char name[] = "/test_file_failed_reallocation";
+  static const char bad_val[] = "unwritable";
+  const int k_initial_size = 0x1000;
+  const int k_larger_size = 0x4000;
+  struct pbl_settings_file file;
+  pbl_test_assert_ok(pbl_settings_open(&file, name, k_initial_size));
+  prv_set(&file, "k1", "v1");
+  prv_set(&file, "k2", bad_val);
+  pbl_settings_close(&file);
+
+  // Copying the second record to the larger file fails
+  fake_spi_flash_fail_writes_containing(bad_val, strlen(bad_val));
+  pbl_test_assert_ok(pbl_settings_open(&file, name, k_larger_size));
+  fake_spi_flash_fail_writes_containing(nullptr, 0);
+  prv_verify(&file, "k1", "v1");
+  prv_verify(&file, "k2", bad_val);
+
+  // The file is reallocated once it needs the space
+  uint8_t val[1000] = {};
+  for (uint8_t key = 0; key < 8; key++) {
+    set_and_verify(&file, &key, sizeof(key), val, sizeof(val));
+  }
+  prv_verify(&file, "k1", "v1");
+  prv_verify(&file, "k2", bad_val);
+  pbl_settings_close(&file);
 }
 
 // Test that a growable file automatically grows when writes exceed the initial allocation
@@ -721,6 +1082,39 @@ PBL_TEST(settings, growable_reopen) {
     verify(&file, key, key_len, val, val_len);
   }
 
+  pbl_settings_close(&file);
+}
+
+// A growable file opened with a larger initial size than it was created with keeps its size, and
+// grows when needed instead of writing past its end.
+PBL_TEST(settings, growable_reopen_larger_initial_size) {
+  const int max_cap = 32768;
+  struct pbl_settings_file file;
+  pbl_test_assert_ok(pbl_settings_open_growable(&file, "/tl", max_cap, 2048));
+  const int small_size = pbl_fs_size(&file.iter.file);
+  pbl_settings_close(&file);
+
+  pbl_test_assert_ok(pbl_settings_open_growable(&file, "/tl", max_cap, 16384));
+  pbl_test_assert_eq(file.max_space_total, small_size);
+
+  uint8_t key[5];
+  uint8_t val[128];
+  memset(val, 0x5A, sizeof(val));
+  const int num_records = 65;
+  for (int i = 0; i < num_records; i++) {
+    snprintf((char *)key, sizeof(key), "k%03d", i);
+    val[0] = (uint8_t)i;
+    pbl_test_assert_ok(pbl_settings_set(&file, key, 4, val, sizeof(val)));
+  }
+  pbl_test_assert(pbl_fs_size(&file.iter.file) > small_size);
+  pbl_settings_close(&file);
+
+  pbl_test_assert_ok(pbl_settings_open_growable(&file, "/tl", max_cap, 2048));
+  for (int i = 0; i < num_records; i++) {
+    snprintf((char *)key, sizeof(key), "k%03d", i);
+    val[0] = (uint8_t)i;
+    verify(&file, key, 4, val, sizeof(val));
+  }
   pbl_settings_close(&file);
 }
 
@@ -1002,7 +1396,7 @@ static int s_watch_calls;
 static uint8_t s_watch_key[8];
 static size_t s_watch_key_len;
 
-static void prv_watch_cb(const void *key, size_t key_len, uint32_t last_modified, void *user_data) {
+static void prv_watch_cb(const void *key, size_t key_len, time_t last_modified, void *user_data) {
   pbl_test_assert_ptr_eq(user_data, &s_watch_calls);
   memcpy(s_watch_key, key, key_len);
   s_watch_key_len = key_len;
@@ -1035,4 +1429,543 @@ PBL_TEST(settings, watch) {
 
   pbl_settings_close(&other);
   pbl_settings_close(&watched);
+}
+
+PBL_TEST(settings, last_modified) {
+  struct pbl_settings_file file;
+  pbl_test_assert_ok(pbl_settings_open(&file, "/LASTMOD", 4096));
+  const uint8_t key = 1;
+  const uint8_t val = 2;
+  pbl_test_assert_ok(
+      pbl_settings_set_with_timestamp(&file, &key, sizeof(key), &val, sizeof(val), 1000000000));
+  time_t t = 0;
+  pbl_test_assert_ok(pbl_settings_get_last_modified(&file, &key, sizeof(key), &t));
+  pbl_test_assert(t == 1000000000);
+
+  const uint8_t none = 3;
+  pbl_test_assert_eq(pbl_settings_get_last_modified(&file, &none, sizeof(none), &t), -ENOENT);
+  pbl_test_assert_ok(pbl_settings_delete(&file, &key, sizeof(key)));
+  pbl_test_assert_eq(pbl_settings_get_last_modified(&file, &key, sizeof(key), &t), -ENOENT);
+  pbl_settings_close(&file);
+}
+
+typedef struct {
+  int count;
+  time_t old_time;
+  time_t new_time;
+  uint8_t new_key;
+} RecordTimesContext;
+
+static bool prv_check_record_times_cb(struct pbl_settings_file *file,
+                                      struct pbl_settings_record *info, void *context) {
+  RecordTimesContext *ctx = context;
+  uint8_t key;
+  pbl_settings_read_key(file, &key, sizeof(key));
+  pbl_test_assert(info->last_modified == ((key == ctx->new_key) ? ctx->new_time : ctx->old_time));
+  ctx->count++;
+  return true;
+}
+
+PBL_TEST(settings, upgrades_for_64_bit_record_times) {
+  const time_t now = 1388563200;
+  fake_rtc_init(0, now);
+  struct pbl_settings_file file;
+  pbl_test_assert_ok(pbl_settings_open(&file, "/UPG", 4096));
+  // Readable by earlier firmware until a time needs 64 bits
+  pbl_test_assert_eq(file.iter.file_hdr.version, SETTINGS_FILE_VERSION_TIME32);
+
+  const int num_keys = 20;
+  for (uint8_t k = 0; k < num_keys; k++) {
+    uint32_t val = 1000 + k;
+    set_and_verify(&file, &k, sizeof(k), (uint8_t *)&val, sizeof(val));
+  }
+
+  // Past 2106
+  const time_t far = 5000000000LL;
+  const uint8_t new_key = 100;
+  const uint32_t new_val = 42;
+  pbl_test_assert_ok(pbl_settings_set_with_timestamp(&file, &new_key, sizeof(new_key), &new_val,
+                                                     sizeof(new_val), far));
+  pbl_test_assert_eq(file.iter.file_hdr.version, SETTINGS_FILE_VERSION);
+
+  for (int pass = 0; pass < 2; pass++) {
+    for (uint8_t k = 0; k < num_keys; k++) {
+      uint32_t val = 1000 + k;
+      verify(&file, &k, sizeof(k), (uint8_t *)&val, sizeof(val));
+    }
+    verify(&file, (uint8_t *)&new_key, sizeof(new_key), (uint8_t *)&new_val, sizeof(new_val));
+    RecordTimesContext ctx = {.old_time = now, .new_time = far, .new_key = new_key};
+    pbl_settings_each(&file, prv_check_record_times_cb, &ctx);
+    pbl_test_assert_eq(ctx.count, num_keys + 1);
+
+    // Reopened past 2106, or it heals
+    pbl_settings_close(&file);
+    pbl_realtime_set(far);
+    pbl_test_assert_ok(pbl_settings_open(&file, "/UPG", 4096));
+    pbl_realtime_set(now);
+    pbl_test_assert_eq(file.iter.file_hdr.version, SETTINGS_FILE_VERSION);
+    pbl_test_assert(file.last_modified == far);
+  }
+
+  // Compaction keeps the format
+  pbl_test_assert_ok(pbl_settings_compact(&file));
+  pbl_test_assert_eq(file.iter.file_hdr.version, SETTINGS_FILE_VERSION);
+  verify(&file, (uint8_t *)&new_key, sizeof(new_key), (uint8_t *)&new_val, sizeof(new_val));
+  pbl_settings_close(&file);
+}
+
+PBL_TEST(settings, 64_bit_files_past_2106) {
+  fake_rtc_init(0, 5000000000LL);
+  struct pbl_settings_file file;
+  pbl_test_assert_ok(pbl_settings_open(&file, "/NEW", 2048));
+  pbl_test_assert_eq(file.iter.file_hdr.version, SETTINGS_FILE_VERSION);
+  pbl_settings_close(&file);
+
+  // Compaction with 64-bit record headers
+  prv_test_settings_file_compaction(true /*manual*/);
+}
+
+PBL_TEST(settings, time32_file_upgrade_without_room) {
+  fake_rtc_init(0, 1388563200);
+  struct pbl_settings_file file;
+  const int max = 512;
+  pbl_test_assert_ok(pbl_settings_open(&file, "/FULL", max));
+  uint16_t k = 0;
+  const uint8_t val = 7;
+  const int rec_size = sizeof(struct pbl_settings__record_hdr_time32) + sizeof(k) + sizeof(val);
+  while (file.used_space + 2 * rec_size <= max) {
+    pbl_test_assert_ok(pbl_settings_set(&file, &k, sizeof(k), &val, sizeof(val)));
+    k++;
+  }
+  const uint16_t num_keys = k;
+  pbl_test_assert(num_keys > 10);
+  // Room for one more record, but not for wider headers
+  pbl_test_assert(file.used_space + rec_size <= max);
+
+  const uint16_t new_key = 0xffff;
+  pbl_test_assert_eq(pbl_settings_set_with_timestamp(&file, &new_key, sizeof(new_key), &val,
+                                                     sizeof(val), 5000000000LL),
+                     -ENOSPC);
+  pbl_test_assert_eq(file.iter.file_hdr.version, SETTINGS_FILE_VERSION_TIME32);
+  pbl_test_assert(!pbl_settings_exists(&file, &new_key, sizeof(new_key)));
+  pbl_test_assert_ok(pbl_settings_set(&file, &new_key, sizeof(new_key), &val, sizeof(val)));
+  pbl_test_assert_eq(file.iter.file_hdr.version, SETTINGS_FILE_VERSION_TIME32);
+
+  pbl_settings_close(&file);
+  pbl_test_assert_ok(pbl_settings_open(&file, "/FULL", max));
+  pbl_test_assert_eq(file.iter.file_hdr.version, SETTINGS_FILE_VERSION_TIME32);
+  for (k = 0; k < num_keys; k++) {
+    verify(&file, (uint8_t *)&k, sizeof(k), (uint8_t *)&val, sizeof(val));
+  }
+  verify(&file, (uint8_t *)&new_key, sizeof(new_key), (uint8_t *)&val, sizeof(val));
+  pbl_settings_close(&file);
+}
+
+PBL_TEST(settings, time32_full_file_delete_past_2106) {
+  fake_rtc_init(0, 1388563200);
+  struct pbl_settings_file file;
+  const int max = 512;
+  pbl_test_assert_ok(pbl_settings_open(&file, "/FULL", max));
+  uint16_t k = 0;
+  const uint8_t val = 7;
+  while (pbl_settings_set(&file, &k, sizeof(k), &val, sizeof(val)) == 0) {
+    k++;
+  }
+  const uint16_t num_keys = k;
+
+  // Past 2106 the wider headers don't fit, but deletes still free space
+  pbl_realtime_set(5000000000LL);
+  const uint16_t new_key = 0xffff;
+  pbl_test_assert_eq(pbl_settings_set(&file, &new_key, sizeof(new_key), &val, sizeof(val)),
+                     -ENOSPC);
+  k = 0;
+  pbl_test_assert_ok(pbl_settings_delete(&file, &k, sizeof(k)));
+  pbl_test_assert_eq(file.iter.file_hdr.version, SETTINGS_FILE_VERSION_TIME32);
+  pbl_test_assert(!pbl_settings_exists(&file, &k, sizeof(k)));
+
+  // The clamped delete survives a reboot
+  pbl_settings_close(&file);
+  pbl_test_assert_ok(pbl_settings_open(&file, "/FULL", max));
+  pbl_test_assert_eq(file.iter.file_hdr.version, SETTINGS_FILE_VERSION_TIME32);
+  pbl_test_assert(!pbl_settings_exists(&file, &k, sizeof(k)));
+  for (uint16_t i = 1; i < num_keys; i++) {
+    verify(&file, (uint8_t *)&i, sizeof(i), (uint8_t *)&val, sizeof(val));
+  }
+
+  // Until there is room to upgrade the file
+  int rv;
+  while ((rv = pbl_settings_set(&file, &new_key, sizeof(new_key), &val, sizeof(val))) == -ENOSPC) {
+    k++;
+    pbl_test_assert(k < num_keys);
+    pbl_test_assert_ok(pbl_settings_delete(&file, &k, sizeof(k)));
+  }
+  pbl_test_assert_ok(rv);
+  pbl_test_assert_eq(file.iter.file_hdr.version, SETTINGS_FILE_VERSION);
+  verify(&file, (uint8_t *)&new_key, sizeof(new_key), (uint8_t *)&val, sizeof(val));
+  for (uint16_t i = k + 1; i < num_keys; i++) {
+    verify(&file, (uint8_t *)&i, sizeof(i), (uint8_t *)&val, sizeof(val));
+  }
+  pbl_settings_close(&file);
+}
+
+static bool prv_check_dirty_cb(struct pbl_settings_file *file, struct pbl_settings_record *info,
+                               void *context) {
+  RecordTimesContext *ctx = context;
+  pbl_test_assert(info->dirty);
+  pbl_test_assert(info->last_modified == ctx->old_time);
+  ctx->count++;
+  return true;
+}
+
+static bool prv_mark_synced_cb(struct pbl_settings_file *file, struct pbl_settings_record *info,
+                               void *context) {
+  uint16_t key;
+  pbl_settings_read_key(file, &key, sizeof(key));
+  uint16_t *keys = context;
+  keys[(*keys)++ + 1] = key;
+  return true;
+}
+
+PBL_TEST(settings, time32_rewrite_past_2106_grows_the_file) {
+  const time_t now = 1388563200;
+  fake_rtc_init(0, now);
+  struct pbl_settings_file file;
+  const int initial_alloc = 2048;
+  pbl_test_assert_ok(pbl_settings_open_growable(&file, "/GRW", 32768, initial_alloc));
+
+  // Fill the allocation, which then has no room for wider headers
+  uint8_t val[32];
+  memset(val, 0x5a, sizeof(val));
+  const int rec_size =
+      sizeof(struct pbl_settings__record_hdr_time32) + sizeof(uint16_t) + sizeof(val);
+  uint16_t k = 0;
+  while (file.used_space + rec_size <= file.max_space_total) {
+    pbl_test_assert_ok(pbl_settings_set(&file, &k, sizeof(k), val, sizeof(val)));
+    k++;
+  }
+  const uint16_t num_keys = k;
+  pbl_test_assert_eq(file.alloc_used_space, initial_alloc);
+  uint16_t keys[num_keys + 1];
+  keys[0] = 0;
+  pbl_settings_each(&file, prv_mark_synced_cb, keys);
+  for (int i = 0; i < num_keys; i++) {
+    pbl_test_assert_ok(pbl_settings_mark_synced(&file, &keys[i + 1], sizeof(keys[i + 1])));
+  }
+
+  pbl_realtime_set(5000000000LL);
+  pbl_test_assert_ok(pbl_settings_mark_all_dirty(&file));
+  pbl_test_assert_eq(file.iter.file_hdr.version, SETTINGS_FILE_VERSION);
+  pbl_test_assert(file.alloc_used_space > initial_alloc);
+
+  pbl_settings_close(&file);
+  pbl_test_assert_ok(pbl_settings_open_growable(&file, "/GRW", 32768, initial_alloc));
+  pbl_test_assert_eq(file.iter.file_hdr.version, SETTINGS_FILE_VERSION);
+  for (k = 0; k < num_keys; k++) {
+    verify(&file, (uint8_t *)&k, sizeof(k), val, sizeof(val));
+  }
+  RecordTimesContext ctx = {.old_time = now};
+  pbl_settings_each(&file, prv_check_dirty_cb, &ctx);
+  pbl_test_assert_eq(ctx.count, num_keys);
+  pbl_settings_close(&file);
+}
+
+typedef struct {
+  time_t time;
+  int rv;
+} CopyWithTimeContext;
+
+static void prv_copy_with_time_cb(struct pbl_settings_file *old_file,
+                                  struct pbl_settings_file *new_file,
+                                  struct pbl_settings_record *info, void *context) {
+  CopyWithTimeContext *ctx = context;
+  uint8_t key[PBL_SETTINGS_KEY_MAX_LEN];
+  uint8_t val[PBL_SETTINGS_VAL_MAX_LEN];
+  pbl_settings_read_key(old_file, key, info->key_len);
+  pbl_settings_read_val(old_file, val, info->val_len);
+  const int rv = pbl_settings_set_with_timestamp(new_file, key, info->key_len, val, info->val_len,
+                                                 ctx->time ? ctx->time : info->last_modified);
+  if (ctx->rv == 0) {
+    ctx->rv = rv;
+  }
+}
+
+PBL_TEST(settings, rewrite_with_64_bit_times) {
+  fake_rtc_init(0, 1388563200);
+  struct pbl_settings_file file;
+  pbl_test_assert_ok(pbl_settings_open(&file, "/RW64", 4096));
+  const uint8_t val = 7;
+  for (uint8_t k = 0; k < 10; k++) {
+    pbl_test_assert_ok(pbl_settings_set(&file, &k, sizeof(k), &val, sizeof(val)));
+  }
+
+  // The new file of a rewrite cannot be upgraded
+  CopyWithTimeContext ctx = {.time = 5000000000LL};
+  pbl_test_assert_eq(pbl_settings_rewrite(&file, prv_copy_with_time_cb, &ctx), -ENOSPC);
+  pbl_test_assert_eq(ctx.rv, -ENOSPC);
+  pbl_test_assert_eq(file.iter.file_hdr.version, SETTINGS_FILE_VERSION_TIME32);
+  for (uint8_t k = 0; k < 10; k++) {
+    verify(&file, &k, sizeof(k), (uint8_t *)&val, sizeof(val));
+  }
+
+  // It can take them once the clock needs them
+  pbl_realtime_set(5000000000LL);
+  ctx = (CopyWithTimeContext){.time = 6000000000LL};
+  pbl_test_assert_ok(pbl_settings_rewrite(&file, prv_copy_with_time_cb, &ctx));
+  pbl_test_assert_eq(file.iter.file_hdr.version, SETTINGS_FILE_VERSION);
+  pbl_test_assert(file.last_modified == 6000000000LL);
+
+  // And keeps record times that need them
+  pbl_realtime_set(1388563200);
+  ctx = (CopyWithTimeContext){};
+  pbl_test_assert_ok(pbl_settings_rewrite(&file, prv_copy_with_time_cb, &ctx));
+  pbl_test_assert_eq(file.iter.file_hdr.version, SETTINGS_FILE_VERSION);
+  pbl_test_assert(file.last_modified == 6000000000LL);
+  for (uint8_t k = 0; k < 10; k++) {
+    verify(&file, &k, sizeof(k), (uint8_t *)&val, sizeof(val));
+  }
+  pbl_settings_close(&file);
+}
+
+PBL_TEST(settings, time64_file_returns_to_time32) {
+  const time_t now = 1388563200;
+  fake_rtc_init(0, now);
+  struct pbl_settings_file file;
+  pbl_test_assert_ok(pbl_settings_open(&file, "/HEAL", 4096));
+  const uint8_t val = 7;
+  for (uint8_t k = 0; k < 10; k++) {
+    pbl_test_assert_ok(pbl_settings_set(&file, &k, sizeof(k), &val, sizeof(val)));
+  }
+
+  // A wrong clock past 2106 upgrades the file
+  pbl_realtime_set(5000000000LL);
+  const uint8_t far_key = 100;
+  pbl_test_assert_ok(pbl_settings_set(&file, &far_key, sizeof(far_key), &val, sizeof(val)));
+  pbl_test_assert_eq(file.iter.file_hdr.version, SETTINGS_FILE_VERSION);
+
+  // A compaction keeps it while the clock is wrong, even without such record times
+  pbl_test_assert_ok(pbl_settings_delete(&file, &far_key, sizeof(far_key)));
+  pbl_test_assert_ok(pbl_settings_compact(&file));
+  pbl_test_assert_eq(file.iter.file_hdr.version, SETTINGS_FILE_VERSION);
+
+  // and while a record time needs it
+  pbl_realtime_set(now);
+  pbl_test_assert_ok(pbl_settings_set_with_timestamp(&file, &far_key, sizeof(far_key), &val,
+                                                     sizeof(val), 5000000000LL));
+  pbl_test_assert_ok(pbl_settings_compact(&file));
+  pbl_test_assert_eq(file.iter.file_hdr.version, SETTINGS_FILE_VERSION);
+  pbl_test_assert_ok(pbl_settings_mark_all_dirty(&file));
+  pbl_test_assert_eq(file.iter.file_hdr.version, SETTINGS_FILE_VERSION);
+
+  // Then a rewrite returns to 32-bit times once the clock is corrected
+  pbl_test_assert_ok(pbl_settings_delete(&file, &far_key, sizeof(far_key)));
+  pbl_test_assert_ok(pbl_settings_mark_all_dirty(&file));
+  pbl_test_assert_eq(file.iter.file_hdr.version, SETTINGS_FILE_VERSION_TIME32);
+
+  // As does a compaction
+  pbl_test_assert_ok(pbl_settings_set_with_timestamp(&file, &far_key, sizeof(far_key), &val,
+                                                     sizeof(val), 5000000000LL));
+  pbl_test_assert_eq(file.iter.file_hdr.version, SETTINGS_FILE_VERSION);
+  pbl_test_assert_ok(pbl_settings_delete(&file, &far_key, sizeof(far_key)));
+  pbl_test_assert_ok(pbl_settings_compact(&file));
+  pbl_test_assert_eq(file.iter.file_hdr.version, SETTINGS_FILE_VERSION_TIME32);
+
+  pbl_settings_close(&file);
+  pbl_test_assert_ok(pbl_settings_open(&file, "/HEAL", 4096));
+  pbl_test_assert_eq(file.iter.file_hdr.version, SETTINGS_FILE_VERSION_TIME32);
+  for (uint8_t k = 0; k < 10; k++) {
+    verify(&file, &k, sizeof(k), (uint8_t *)&val, sizeof(val));
+  }
+  pbl_test_assert(!pbl_settings_exists(&file, &far_key, sizeof(far_key)));
+  RecordTimesContext ctx = {.old_time = now, .new_key = far_key};
+  pbl_settings_each(&file, prv_check_record_times_cb, &ctx);
+  pbl_test_assert_eq(ctx.count, 10);
+  pbl_settings_close(&file);
+}
+
+PBL_TEST(settings, automatic_compaction_returns_to_time32) {
+  fake_rtc_init(0, 1388563200);
+  struct pbl_settings_file file;
+  pbl_test_assert_ok(pbl_settings_open(&file, "/AUTO", 512));
+  const uint8_t key = 1;
+  const uint8_t far_key = 2;
+  uint8_t val[32] = {};
+  pbl_test_assert_ok(pbl_settings_set_with_timestamp(&file, &far_key, sizeof(far_key), val,
+                                                     sizeof(val), 5000000000LL));
+  pbl_test_assert_eq(file.iter.file_hdr.version, SETTINGS_FILE_VERSION);
+  pbl_test_assert_ok(pbl_settings_delete(&file, &far_key, sizeof(far_key)));
+
+  // Overwrites fill the file with dead records until one compacts it
+  for (int i = 1; file.iter.file_hdr.version == SETTINGS_FILE_VERSION; i++) {
+    pbl_test_assert(i < 1000);
+    memcpy(val, &i, sizeof(i));
+    pbl_test_assert_ok(pbl_settings_set(&file, &key, sizeof(key), val, sizeof(val)));
+  }
+  verify(&file, (uint8_t *)&key, sizeof(key), val, sizeof(val));
+  const int used_space = file.used_space;
+
+  pbl_settings_close(&file);
+  pbl_test_assert_ok(pbl_settings_open(&file, "/AUTO", 512));
+  pbl_test_assert_eq(file.iter.file_hdr.version, SETTINGS_FILE_VERSION_TIME32);
+  pbl_test_assert_eq(file.used_space, used_space);
+  verify(&file, (uint8_t *)&key, sizeof(key), val, sizeof(val));
+  pbl_settings_close(&file);
+}
+
+PBL_TEST(settings, automatic_compaction_keeps_room_for_64_bit_time) {
+  fake_rtc_init(0, 1388563200);
+  struct pbl_settings_file file;
+  pbl_test_assert_ok(pbl_settings_open(&file, "/KEEP", 512));
+  const uint8_t key = 1;
+  const uint8_t far_key = 2;
+  uint8_t val[32] = {};
+  pbl_test_assert_ok(pbl_settings_set_with_timestamp(&file, &far_key, sizeof(far_key), val,
+                                                     sizeof(val), 5000000000LL));
+  pbl_test_assert_ok(pbl_settings_delete(&file, &far_key, sizeof(far_key)));
+
+  // Fill the file with dead records, then write one that compacts it
+  const int rec_size = sizeof(struct pbl_settings__record_hdr_time64) + sizeof(key) + sizeof(val);
+  for (int i = 1; file.used_space + file.dead_space + rec_size <= file.max_space_total; i++) {
+    memcpy(val, &i, sizeof(i));
+    pbl_test_assert_ok(pbl_settings_set(&file, &key, sizeof(key), val, sizeof(val)));
+  }
+  pbl_test_assert_eq(file.iter.file_hdr.version, SETTINGS_FILE_VERSION);
+  const int dead_space = file.dead_space;
+  pbl_test_assert_ok(pbl_settings_set_with_timestamp(&file, &far_key, sizeof(far_key), val,
+                                                     sizeof(val), 6000000000LL));
+  pbl_test_assert(file.dead_space < dead_space);
+  pbl_test_assert_eq(file.iter.file_hdr.version, SETTINGS_FILE_VERSION);
+
+  pbl_settings_close(&file);
+  pbl_realtime_set(6000000000LL);
+  pbl_test_assert_ok(pbl_settings_open(&file, "/KEEP", 512));
+  pbl_test_assert(file.last_modified == 6000000000LL);
+  verify(&file, (uint8_t *)&key, sizeof(key), val, sizeof(val));
+  verify(&file, (uint8_t *)&far_key, sizeof(far_key), val, sizeof(val));
+  pbl_settings_close(&file);
+}
+
+PBL_TEST(settings, time64_file_heals_at_open) {
+  const time_t now = 1388563200;
+  fake_rtc_init(0, now);
+  struct pbl_settings_file file;
+  pbl_test_assert_ok(pbl_settings_open(&file, "/OPEN", 4096));
+  const uint8_t val = 7;
+  for (uint8_t k = 0; k < 10; k++) {
+    pbl_test_assert_ok(pbl_settings_set(&file, &k, sizeof(k), &val, sizeof(val)));
+  }
+
+  // Records written while the clock was wrongly past 2106
+  pbl_realtime_set(5000000000LL);
+  const uint8_t far_key = 100;
+  pbl_test_assert_ok(pbl_settings_set(&file, &far_key, sizeof(far_key), &val, sizeof(val)));
+  pbl_test_assert_eq(file.iter.file_hdr.version, SETTINGS_FILE_VERSION);
+  pbl_settings_close(&file);
+
+  // Stay while it is
+  pbl_test_assert_ok(pbl_settings_open(&file, "/OPEN", 4096));
+  pbl_test_assert_eq(file.iter.file_hdr.version, SETTINGS_FILE_VERSION);
+  pbl_settings_close(&file);
+
+  // Once it is corrected, the next open returns the file to 32-bit times, with the times past
+  // 2106 clamped to now
+  const time_t later = now + 1000;
+  pbl_realtime_set(later);
+  pbl_test_assert_ok(pbl_settings_open(&file, "/OPEN", 4096));
+  pbl_test_assert_eq(file.iter.file_hdr.version, SETTINGS_FILE_VERSION_TIME32);
+  for (uint8_t k = 0; k < 10; k++) {
+    verify(&file, &k, sizeof(k), (uint8_t *)&val, sizeof(val));
+  }
+  verify(&file, (uint8_t *)&far_key, sizeof(far_key), (uint8_t *)&val, sizeof(val));
+  RecordTimesContext ctx = {.old_time = now, .new_time = later, .new_key = far_key};
+  pbl_settings_each(&file, prv_check_record_times_cb, &ctx);
+  pbl_test_assert_eq(ctx.count, 11);
+  pbl_test_assert(file.last_modified == later);
+  pbl_settings_close(&file);
+
+  pbl_test_assert_ok(pbl_settings_open(&file, "/OPEN", 4096));
+  pbl_test_assert_eq(file.iter.file_hdr.version, SETTINGS_FILE_VERSION_TIME32);
+  pbl_settings_close(&file);
+}
+
+static void prv_copy_now_cb(struct pbl_settings_file *old_file, struct pbl_settings_file *new_file,
+                            struct pbl_settings_record *info, void *context) {
+  uint8_t key[PBL_SETTINGS_KEY_MAX_LEN];
+  uint8_t val[PBL_SETTINGS_VAL_MAX_LEN];
+  pbl_settings_read_key(old_file, key, info->key_len);
+  pbl_settings_read_val(old_file, val, info->val_len);
+  int *rv = context;
+  if (*rv == 0) {
+    *rv = pbl_settings_set(new_file, key, info->key_len, val, info->val_len);
+  }
+}
+
+static bool prv_check_times_cb(struct pbl_settings_file *file, struct pbl_settings_record *info,
+                               void *context) {
+  RecordTimesContext *ctx = context;
+  pbl_test_assert(info->last_modified == ctx->old_time);
+  ctx->count++;
+  return true;
+}
+
+PBL_TEST(settings, time32_full_file_rewrite_past_2106) {
+  const time_t now = 1388563200;
+  fake_rtc_init(0, now);
+  struct pbl_settings_file file;
+  const int max = 512;
+  pbl_test_assert_ok(pbl_settings_open(&file, "/FULLRW", max));
+  uint16_t k = 0;
+  const uint8_t val = 7;
+  while (pbl_settings_set(&file, &k, sizeof(k), &val, sizeof(val)) == 0) {
+    k++;
+  }
+  const uint16_t num_keys = k;
+
+  // No room for wider headers: the records are copied with their times clamped
+  pbl_realtime_set(5000000000LL);
+  int rv = 0;
+  pbl_test_assert_ok(pbl_settings_rewrite(&file, prv_copy_now_cb, &rv));
+  pbl_test_assert_ok(rv);
+  pbl_test_assert_eq(file.iter.file_hdr.version, SETTINGS_FILE_VERSION_TIME32);
+  RecordTimesContext ctx = {.old_time = (time_t)UINT32_MAX - 1};
+  pbl_settings_each(&file, prv_check_times_cb, &ctx);
+  pbl_test_assert_eq(ctx.count, num_keys);
+
+  // Times kept by the callback fit as they are
+  pbl_test_assert_ok(pbl_settings_mark_all_dirty(&file));
+  pbl_test_assert_eq(file.iter.file_hdr.version, SETTINGS_FILE_VERSION_TIME32);
+
+  pbl_settings_close(&file);
+  pbl_test_assert_ok(pbl_settings_open(&file, "/FULLRW", max));
+  for (k = 0; k < num_keys; k++) {
+    verify(&file, (uint8_t *)&k, sizeof(k), (uint8_t *)&val, sizeof(val));
+  }
+  pbl_settings_close(&file);
+}
+
+PBL_TEST(settings, deletes_are_dead_space) {
+  fake_rtc_init(0, 1388563200);
+  struct pbl_settings_file file;
+  pbl_test_assert_ok(pbl_settings_open(&file, "/DEAD", 4096));
+  const uint8_t val = 7;
+  for (uint8_t k = 0; k < 20; k++) {
+    pbl_test_assert_ok(pbl_settings_set(&file, &k, sizeof(k), &val, sizeof(val)));
+  }
+  const int used_space = file.used_space;
+  for (uint8_t k = 0; k < 10; k++) {
+    pbl_test_assert_ok(pbl_settings_delete(&file, &k, sizeof(k)));
+  }
+  pbl_test_assert(file.used_space < used_space);
+  // Setting a deleted key again, then deleting it again
+  for (uint8_t k = 0; k < 5; k++) {
+    pbl_test_assert_ok(pbl_settings_set(&file, &k, sizeof(k), &val, sizeof(val)));
+    pbl_test_assert_ok(pbl_settings_delete(&file, &k, sizeof(k)));
+    pbl_test_assert_ok(pbl_settings_set(&file, &k, sizeof(k), &val, sizeof(val)));
+  }
+  const struct pbl_settings_file before = file;
+
+  pbl_settings_close(&file);
+  pbl_test_assert_ok(pbl_settings_open(&file, "/DEAD", 4096));
+  pbl_test_assert_eq(file.used_space, before.used_space);
+  pbl_test_assert_eq(file.dead_space, before.dead_space);
+  pbl_settings_close(&file);
 }

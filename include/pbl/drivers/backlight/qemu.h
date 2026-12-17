@@ -36,7 +36,7 @@ extern const struct pbl_backlight_ops pbl_backlight_qemu_ops;
  */
 #define PBL_BACKLIGHT_QEMU_DEFINE(sym, _name, _base)                                     \
   PBL_BACKLIGHT_STATE_DEFINE(sym);                                                       \
-  PBL_DEVICE_INSTANCE(sym, struct pbl_backlight_qemu, struct pbl_backlight, bl) {        \
+  PBL_DEVICE_INSTANCE(sym, struct pbl_backlight_qemu, struct pbl_backlight, bl) = {      \
     .bl = PBL_BACKLIGHT_INIT(sym, _name "_backlight", nullptr, &pbl_backlight_qemu_ops), \
     .base = (_base),                                                                     \
   }

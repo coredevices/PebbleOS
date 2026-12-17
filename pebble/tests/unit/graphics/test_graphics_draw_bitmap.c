@@ -8,14 +8,14 @@
 #include <pbl_test.h>
 #include <pebble/applib/graphics/framebuffer.h>
 #include <pebble/applib/graphics/graphics.h>
-#include <pebble/applib/ui/bitmap_layer.h>
-#include <pebble/applib/ui/window_private.h>
+#include <pebble/graphics/ui/bitmap_layer.h>
+#include <pebble/graphics/ui/window_private.h>
 
 // Helper Functions
 ////////////////////////////////////
 
-#include "../graphics/util.h"
 #include "test_graphics.h"
+#include "util.h"
 
 #if (CONFIG_SCREEN_COLOR_DEPTH_BITS == 1)
 #include "1bit/test_framebuffer.h"

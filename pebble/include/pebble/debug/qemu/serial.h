@@ -10,7 +10,7 @@
 #include <pebble/applib/accel_service.h>
 #include <pebble/applib/compass_service.h>
 #include <pebble/applib/preferred_content_size.h>
-#include <pebble/applib/ui/click.h>
+#include <pebble/graphics/ui/click.h>
 
 /**
  * @defgroup comm_qemu QEMU host channel

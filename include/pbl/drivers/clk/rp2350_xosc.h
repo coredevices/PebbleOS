@@ -37,12 +37,13 @@ int pbl_clk_rp2350_xosc_init(const struct pbl_device *dev);
  * @param _base XOSC registers.
  * @param _parent External crystal reference clock, from PBL_CLK().
  */
-#define PBL_CLK_RP2350_XOSC_DEFINE(sym, _name, _base, _parent)                            \
-  PBL_CLK_CONTROLLER_STATE_DEFINE(sym, 1U);                                               \
-  PBL_DEVICE_INSTANCE(sym, struct pbl_clk_rp2350_xosc, struct pbl_clk_controller, ctrl) { \
-    .ctrl = PBL_CLK_CONTROLLER_INIT(sym, _name, pbl_clk_rp2350_xosc_init, nullptr,        \
-                                    &pbl_clk_rp2350_xosc_ops),                            \
-    .base = (_base), .parent = _parent,                                                   \
+#define PBL_CLK_RP2350_XOSC_DEFINE(sym, _name, _base, _parent)                              \
+  PBL_CLK_CONTROLLER_STATE_DEFINE(sym, 1U);                                                 \
+  PBL_DEVICE_INSTANCE(sym, struct pbl_clk_rp2350_xosc, struct pbl_clk_controller, ctrl) = { \
+    .ctrl = PBL_CLK_CONTROLLER_INIT(sym, _name, pbl_clk_rp2350_xosc_init, nullptr,          \
+                                    &pbl_clk_rp2350_xosc_ops),                              \
+    .base = (_base),                                                                        \
+    .parent = _parent,                                                                      \
   }
 
 /** @} */

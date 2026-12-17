@@ -4,7 +4,7 @@
 #include <pbl/kernel/compiler.h>
 #include <pbl/util/time.h>
 
-#include <pebble/syscall/syscall.h>
+#include <pebble/syscalls.h>
 
 struct pbl_tm *PBL_WEAK sys_localtime_r(const time_t *timep, struct pbl_tm *result) {
   return pbl_gmtime_r(timep, result);
@@ -21,10 +21,6 @@ size_t PBL_WEAK sys_resource_size(ResAppNum app_num, uint32_t handle) {
 size_t PBL_WEAK sys_resource_load_range(ResAppNum app_num, uint32_t id, uint32_t start_bytes,
                                         uint8_t *buffer, size_t num_bytes) {
   return resource_load_byte_range_system(app_num, id, start_bytes, buffer, num_bytes);
-}
-
-bool PBL_WEAK sys_resource_bytes_are_readonly(void *bytes) {
-  return false;
 }
 
 const uint8_t *PBL_WEAK sys_resource_read_only_bytes(ResAppNum app_num, uint32_t resource_id,
@@ -73,4 +69,16 @@ bool PBL_WEAK sys_mic_banner_get_accessory_area(GRect *area_out) {
 
 bool PBL_WEAK action_bar_layer_is_on_right(void) {
   return true;
+}
+
+bool PBL_WEAK sys_app_is_watchface(void) {
+  return false;
+}
+
+PBL_WEAK void sys_current_process_schedule_callback(pbl_work_call_fn_t async_cb, void *ctx) {
+  async_cb(ctx);
+}
+
+PBL_WEAK time_t sys_get_time(void) {
+  return 0;
 }

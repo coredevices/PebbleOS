@@ -203,19 +203,14 @@ function(pbl_link_firmware)
   set(artifacts ${hex} ${bin})
 
   if(CONFIG_USERSPACE)
-    # The application lists in PBL_LEGACY_SYSCALLS those still defined with
-    # DEFINE_SYSCALL.
     set(syscalls_args --elf ${elf} --objdump ${CMAKE_OBJDUMP})
-    if(PBL_LEGACY_SYSCALLS)
-      list(APPEND syscalls_args --legacy ${PBL_LEGACY_SYSCALLS})
-    endif()
     set(syscalls_stamp ${PROJECT_BINARY_DIR}/pebbleos.syscalls)
     add_custom_command(
       OUTPUT ${syscalls_stamp}
       COMMAND ${PBL_TOOLCHAIN_ENV} ${PYTHON_EXECUTABLE} ${PBL_FIRMWARE_PY} check-syscalls
               ${syscalls_args}
       COMMAND ${CMAKE_COMMAND} -E touch ${syscalls_stamp}
-      DEPENDS pebbleos ${PBL_FIRMWARE_PY} ${PBL_LEGACY_SYSCALLS}
+      DEPENDS pebbleos ${PBL_FIRMWARE_PY}
       WORKING_DIRECTORY ${PBL_BASE}
       COMMENT "Checking syscall definitions"
       VERBATIM
@@ -254,7 +249,7 @@ function(pbl_link_firmware)
               --target pebbleos.elf
               --image ${bin}
               --board ${PBL_BOARD_NORMALIZED}
-              --variant ${VARIANT}
+              --application ${PBL_APPLICATION_NAME}
               --toolchain-root ${toolchain_root}
               --toolchain-target ${toolchain_target}
               --compiler-version ${CMAKE_C_COMPILER_VERSION}
@@ -282,7 +277,7 @@ function(pbl_link_firmware)
   endforeach()
   add_custom_target(footprint
     COMMAND ${footprint_cmd} all --output-dir ${PROJECT_BINARY_DIR}/footprint
-            --title "${PBL_BOARD_NORMALIZED} ${VARIANT}"
+            --title "${PBL_BOARD_NORMALIZED} ${PBL_APPLICATION_NAME}"
     DEPENDS pebbleos
     COMMENT "Writing the footprint reports"
     USES_TERMINAL

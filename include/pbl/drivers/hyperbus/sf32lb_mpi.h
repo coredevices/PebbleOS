@@ -50,12 +50,13 @@ extern const struct pbl_hyperbus_ops pbl_hyperbus_sf32lb_mpi_ops;
  * @param _name Name.
  * @param _mpi Core of the MPI, from PBL_MEMC_SF32LB_MPI_DEFINE().
  */
-#define PBL_HYPERBUS_SF32LB_MPI_DEFINE(sym, _name, _mpi)                               \
-  PBL_DEVICE_STATE_DEFINE(sym);                                                        \
-  static struct pbl_hyperbus_sf32lb_mpi_data sym##_data;                               \
-  PBL_DEVICE_INSTANCE(sym, struct pbl_hyperbus_sf32lb_mpi, struct pbl_hyperbus, bus) { \
-    .bus = PBL_HYPERBUS_INIT(sym, _name, &(_mpi)->dev, &pbl_hyperbus_sf32lb_mpi_ops),  \
-    .mpi = (_mpi), .data = &sym##_data,                                                \
+#define PBL_HYPERBUS_SF32LB_MPI_DEFINE(sym, _name, _mpi)                                   \
+  PBL_DEVICE_STATE_DEFINE(sym);                                                            \
+  static struct pbl_hyperbus_sf32lb_mpi_data sym##_data;                                   \
+  PBL_DEVICE_INSTANCE(sym, struct pbl_hyperbus_sf32lb_mpi, struct pbl_hyperbus, bus) = {   \
+    .bus = PBL_HYPERBUS_INIT(sym, _name, &(_mpi)->memc.dev, &pbl_hyperbus_sf32lb_mpi_ops), \
+    .mpi = (_mpi),                                                                         \
+    .data = &sym##_data,                                                                   \
   }
 
 /** @} */

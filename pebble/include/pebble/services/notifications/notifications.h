@@ -6,7 +6,9 @@
 #include <stdint.h>
 
 #include <pbl/kernel/time.h>
+#include <pbl/wire/wire.h>
 
+#include <pebble/core/pebble_tasks.h>
 #include <pebble/services/timeline/item.h>
 
 /**
@@ -18,7 +20,7 @@
  * @ref services_timeline_item). Notifications arrive from the phone through the Notifs BlobDB, from
  * ANCS on iOS (@ref services_notifications_ancs) or are created on the watch. They are kept in a
  * flash file (@ref services_notifications_notification_storage) that is wiped at boot, and every
- * change is announced to the UI with a @c PEBBLE_SYS_NOTIFICATION_EVENT.
+ * change is notified to @ref notification_chan.
  *
  * Whether and how the user is alerted is decided by the alerts service
  * (@ref services_notifications_alerts), which combines the user preferences
@@ -76,10 +78,10 @@ typedef enum {
 } ActionResultType;
 
 /**
- * @brief Result of an action, delivered in a @c PEBBLE_SYS_NOTIFICATION_EVENT.
+ * @brief Result of an action, notified to @ref notification_chan.
  *
  * Allocated on the kernel heap as a single block with the attributes and actions following the
- * struct; the event loop frees it after dispatch.
+ * struct. The notifications service frees it once its last reference is released.
  */
 typedef struct {
   /** Id of the item the action was invoked on. */
@@ -90,7 +92,82 @@ typedef struct {
   AttributeList attr_list;
   /** Follow-up actions, used with ActionResultTypeChaining. */
   TimelineItemActionGroup action_group;
+  /** @cond INTERNAL_HIDDEN */
+  uint8_t refs;
+  /** @endcond */
 } PebbleSysNotificationActionResult;
+
+/** @brief Kind of change of notifications. */
+typedef enum {
+  /** A notification was added. */
+  NotificationAdded,
+  /** A notification was acted upon or updated on the phone. */
+  NotificationActedUpon,
+  /** A notification was removed. */
+  NotificationRemoved,
+  /** An action returned its result. */
+  NotificationActionResult
+} PebbleSysNotificationType;
+
+/** @brief Change of notifications. */
+typedef struct {
+  /** Kind of change. */
+  PebbleSysNotificationType type;
+  /**
+   * Changes are no longer kept: any notification may have changed, and the notification or the
+   * result of this change is not set.
+   */
+  bool lost;
+  union {
+    /** Notification, for every kind but @ref NotificationActionResult. */
+    Uuid notification_id;
+    /** Result, possibly NULL, for @ref NotificationActionResult. */
+    PebbleSysNotificationActionResult *action_result;
+  };
+} PebbleSysNotificationEvent;
+
+/**
+ * @brief Notified when notifications change.
+ *
+ * The data identifies the change. Its kind is read with notifications_get_event_type(), and the
+ * change itself with notifications_get_event().
+ */
+PBL_WIRE_CHANNEL_DECLARE(notification_chan);
+
+/**
+ * @brief Get the kind of a change notified to @ref notification_chan.
+ *
+ * Works from any task, including unprivileged apps.
+ *
+ * @param data Data of the notification.
+ * @return Kind of change.
+ */
+static inline PebbleSysNotificationType notifications_get_event_type(void *data) {
+  return (PebbleSysNotificationType)((uintptr_t)data & 0x3);
+}
+
+/**
+ * @brief Get a change notified to @ref notification_chan.
+ *
+ * The last changes are kept, so a subscriber running late may find its change gone. It is then
+ * told once that changes were lost, see @ref PebbleSysNotificationEvent.lost, to read again what
+ * it keeps of the notifications, and gets nothing for the other changes that were made before
+ * that. An action result that is gone is always got, without its result.
+ *
+ * The action result of a change, if any, stays valid until notifications_put_event() is called.
+ *
+ * @param data Data of the notification.
+ * @param[out] event Copy of the change.
+ * @return true if @p event was set, false if there is nothing to handle.
+ */
+bool notifications_get_event(void *data, PebbleSysNotificationEvent *event);
+
+/**
+ * @brief Release a change got with notifications_get_event().
+ *
+ * @param event Change.
+ */
+void notifications_put_event(PebbleSysNotificationEvent *event);
 
 /**
  * @brief Initialize the notifications service.
@@ -103,7 +180,7 @@ void notifications_init(void);
  * @brief Post the result of an invoked action.
  *
  * @param action_result Result allocated on the kernel heap, or NULL when there is no result to
- *                      show. Ownership passes to the event loop.
+ *                      show. Ownership passes to the notifications service.
  */
 void notifications_handle_notification_action_result(
     PebbleSysNotificationActionResult *action_result);
@@ -111,32 +188,25 @@ void notifications_handle_notification_action_result(
 /**
  * @brief Announce that a notification was added to storage.
  *
- * @param notification_id Id allocated on the kernel heap. Ownership passes to the event loop.
+ * @param notification_id Id of the added notification. It is copied.
  */
 void notifications_handle_notification_added(Uuid *notification_id);
 
 /**
  * @brief Announce that a stored notification was acted upon or updated on the phone.
  *
- * @param notification_id Id allocated on the kernel heap. Ownership passes to the event loop.
+ * @param notification_id Id of the notification. It is copied.
  */
 void notifications_handle_notification_acted_upon(Uuid *notification_id);
 
 /**
  * @brief Announce that a notification was removed.
  *
- * Only posts the event; remove the notification from storage with notification_storage_remove().
+ * Only notifies; remove the notification from storage with notification_storage_remove().
  *
  * @param notification_id Id of the removed notification. It is copied.
  */
 void notifications_handle_notification_removed(Uuid *notification_id);
-
-/**
- * @brief Shift the timestamps of all stored notifications after a timezone change.
- *
- * @param new_tz_offset Offset in seconds subtracted from each stored timestamp.
- */
-void notifications_migrate_timezone(const int new_tz_offset);
 
 /**
  * @brief Store a notification and announce it to the system.

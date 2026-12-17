@@ -1,0 +1,22 @@
+# SPDX-FileCopyrightText: 2026 Core Devices LLC
+# SPDX-License-Identifier: Apache-2.0
+
+config SENSOR_IMU_BMI160
+    bool "Bosch BMI160"
+    default y
+    depends on DT_HAS_BOSCH_BMI160_ENABLED
+    select GPIO
+    select SPI
+    select KERNEL_SYS_WORKQ_HIGH
+    help
+      Support for the Bosch BMI160 accelerometer and gyroscope, on SPI.
+
+if SENSOR_IMU_BMI160
+
+config SENSOR_IMU_BMI160_GYRO_SCALE_DPS
+    int "Gyroscope full-scale range (dps)"
+    default 2000
+    help
+      Angular rate full-scale range in dps (125, 250, 500, 1000 or 2000).
+
+endif # SENSOR_IMU_BMI160

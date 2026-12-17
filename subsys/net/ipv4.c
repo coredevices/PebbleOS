@@ -48,7 +48,9 @@ bool pbl_net__ipv4_is_broadcast(const struct pbl_net__if *nif,
     host_all_ones = host_all_ones && (addr->b[i] | nif->ipv4_mask.b[i]) == 0xFFU;
   }
 
-  return limited || (nif->ipv4_set && host_all_ones && pbl_net__ipv4_on_link(nif, addr));
+  // A link to one peer has no network to broadcast to
+  return limited ||
+         (nif->ipv4_set && !nif->p2p && host_all_ones && pbl_net__ipv4_on_link(nif, addr));
 }
 
 // Options are skipped, but source routes, which would have replies go the way they name
@@ -255,6 +257,9 @@ static int prv_mcast_output(struct pbl_net__if *nif, struct pbl_net__buf *b, uin
     pbl_net__buf_free(b);
     return ret;
   }
+  if (nif->p2p) {
+    return nif->ops->send(nif, b);
+  }
   pbl_net__ipv4_mcast_mac(dst, mac);
 
   return pbl_net__eth_output(nif, b, mac, PBL_NET__ETHERTYPE_IPV4);
@@ -281,7 +286,7 @@ int pbl_net__ipv4_output_ttl(struct pbl_net__if *nif, struct pbl_net__buf *b, ui
     src = pbl_net__ipv4_src(nif, dst);
   }
 
-  if (nif->loopback) {
+  if (nif->loopback || nif->p2p) {
     ret = prv_header(nif, b, proto, src, dst, ttl, false);
     if (ret != 0) {
       nif->stats.tx_dropped++;

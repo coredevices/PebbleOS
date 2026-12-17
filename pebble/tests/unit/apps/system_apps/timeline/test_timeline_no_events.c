@@ -3,6 +3,7 @@
 
 #include "test_timeline_app_includes.h"
 
+#include <pebble/applib/app_timer.h>
 #include <pebble/apps/system/timeline/timeline.h>
 #include <pebble/resource/resource.h>
 #include <pebble/services/timeline/timeline_resources.h>

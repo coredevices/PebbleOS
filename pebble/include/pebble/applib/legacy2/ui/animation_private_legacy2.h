@@ -3,8 +3,9 @@
 
 #pragma once
 
+#include <pebble/applib/app_timer.h>
 #include <pebble/process_management/app_manager.h>
-#include <pebble/syscall/syscall.h>
+#include <pebble/syscalls.h>
 
 typedef struct {
   ListNode *head; //! Pointer to the Animation struct that is the animation that is scheduled

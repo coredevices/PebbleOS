@@ -3,41 +3,48 @@
 
 #include <stdint.h>
 
+#include <pbl/wire/wire.h>
+
 #include <pbl_test.h>
 #include <pebble/applib/touch_service.h>
 #include <pebble/applib/touch_service_private.h>
-#include <pebble/core/events.h>
 #include <pebble/core/pebble_tasks.h>
+#include <pebble/services/touch/touch.h>
 
 // Stubs
 
-// Fake event service
+struct pbl_wire_channel touch_chan;
+
+// Fake subscribers
 //////////////////////////////////////////
 static int s_subscribe_count;
 static int s_unsubscribe_count;
-static EventServiceInfo *s_subscribed_info;
+static struct pbl_wire_subscriber *s_subscriber;
 
-void event_service_client_subscribe(EventServiceInfo *info) {
+void pbl_wire_subscribe(struct pbl_wire_subscriber *subscriber) {
+  pbl_test_assert_ptr_eq(subscriber->chan, &touch_chan);
   s_subscribe_count++;
-  s_subscribed_info = info;
+  s_subscriber = subscriber;
 }
 
-void event_service_client_unsubscribe(EventServiceInfo *info) {
+void pbl_wire_unsubscribe(struct pbl_wire_subscriber *subscriber) {
   s_unsubscribe_count++;
-  pbl_test_assert_ptr_eq(info, s_subscribed_info);
-  s_subscribed_info = nullptr;
+  pbl_test_assert_ptr_eq(subscriber, s_subscriber);
+  s_subscriber = nullptr;
 }
 
 // Task / state plumbing so prv_get_state() resolves to our test state
 //////////////////////////////////////////
 static TouchServiceState s_state;
 
+static PebbleTask s_current_task = PebbleTask_App;
 PebbleTask pebble_task_get_current(void) {
-  return PebbleTask_App;
+  return s_current_task;
 }
 
+static bool s_is_watchface;
 bool sys_app_is_watchface(void) {
-  return false;
+  return s_is_watchface;
 }
 
 TouchServiceState *app_state_get_touch_service_state(void) {
@@ -58,8 +65,9 @@ void sys_touch_set_raw_subscribed(bool subscribed) {
   s_raw_subscribed = subscribed;
 }
 
+static bool s_touch_enabled;
 bool sys_touch_service_is_enabled(void) {
-  return true;
+  return s_touch_enabled;
 }
 
 void app_touch_nav_set_participating(bool enable) {
@@ -106,18 +114,13 @@ static void prv_order_raw_handler(const TouchEvent *event, void *context) {
 }
 
 static void prv_deliver_touch(TouchEventType type, int16_t x, int16_t y) {
-  pbl_test_assert(s_subscribed_info != nullptr);
-  PebbleEvent e = {
-    .type = PEBBLE_TOUCH_EVENT,
-    .touch = {
-      .event = {
-        .type = type,
-        .x = x,
-        .y = y,
-      },
-    },
+  pbl_test_assert(s_subscriber != nullptr);
+  const TouchEvent e = {
+    .type = type,
+    .x = x,
+    .y = y,
   };
-  s_subscribed_info->handler(&e, s_subscribed_info->context);
+  s_subscriber->fn(touch_event_pack(&e), s_subscriber->context);
 }
 
 // setup / teardown
@@ -125,7 +128,10 @@ static void prv_deliver_touch(TouchEventType type, int16_t x, int16_t y) {
 PBL_TEST_SETUP(touch_service) {
   s_subscribe_count = 0;
   s_unsubscribe_count = 0;
-  s_subscribed_info = nullptr;
+  s_subscriber = nullptr;
+  s_current_task = PebbleTask_App;
+  s_is_watchface = false;
+  s_touch_enabled = true;
   s_touch_reset_count = 0;
   s_system_rec = (HandlerRecord){};
   s_raw_rec = (HandlerRecord){};
@@ -194,7 +200,7 @@ PBL_TEST(touch_service, slots_are_independent) {
   pbl_test_assert_eq(s_raw_rec.calls, 1);
 }
 
-// 3. Event-service subscription is created once and the refcount doesn't leak.
+// 3. The subscriber is added once and the refcount doesn't leak.
 PBL_TEST(touch_service, subscription_created_once) {
   // First occupied slot subscribes.
   touch_service_set_system_handler(prv_system_handler, &s_system_marker);
@@ -234,4 +240,29 @@ PBL_TEST(touch_service, unsubscribe_keeps_system_slot) {
   pbl_test_assert(s_state.system_handler == prv_system_handler);
   pbl_test_assert(s_state.subscribed);
   pbl_test_assert_eq(s_unsubscribe_count, 0);
+}
+
+// A watchapp sees the system-wide touch state.
+PBL_TEST(touch_service, is_enabled_follows_system_in_watchapp) {
+  pbl_test_assert(touch_service_is_enabled());
+
+  s_touch_enabled = false;
+  pbl_test_assert(!touch_service_is_enabled());
+}
+
+// A watchface never receives touch, so it is told touch is off even when it is
+// on system-wide.
+PBL_TEST(touch_service, is_enabled_false_in_watchface) {
+  s_is_watchface = true;
+  pbl_test_assert(!touch_service_is_enabled());
+
+  // And it indeed gets nothing.
+  touch_service_subscribe(prv_raw_handler, &s_raw_marker);
+  pbl_test_assert_eq(s_subscribe_count, 0);
+}
+
+// A background worker never receives touch either.
+PBL_TEST(touch_service, is_enabled_false_in_worker) {
+  s_current_task = PebbleTask_Worker;
+  pbl_test_assert(!touch_service_is_enabled());
 }

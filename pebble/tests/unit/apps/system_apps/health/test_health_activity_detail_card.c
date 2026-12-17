@@ -4,27 +4,29 @@
 #include "fake_pfs.h"
 #include "test_health_app_includes.h"
 
-#include <apps/system/health/activity_detail_card.h>
-#include <apps/system/health/data.h>
-#include <apps/system/health/detail_card.h>
-#include <apps/system/health/progress.h>
+#include <apps/normal/system/health/activity_detail_card.h>
+#include <apps/normal/system/health/data.h>
+#include <apps/normal/system/health/detail_card.h>
+#include <apps/normal/system/health/progress.h>
+#include <pebble/applib/graphics/context.h>
+#include <pebble/applib/graphics/framebuffer.h>
 
 // Setup and Teardown
 ////////////////////////////////////
 
-static GContext s_ctx;
+static GTextContext s_ctx;
 static FrameBuffer s_fb;
 
 GContext *graphics_context_get_current_context(void) {
-  return &s_ctx;
+  return &s_ctx.gcontext;
 }
 
 PBL_TEST_SETUP(health_activity_detail_card) {
   // Setup graphics context
   framebuffer_init(&s_fb, &(GSize){PBL_DISPLAY_WIDTH, PBL_DISPLAY_HEIGHT});
   framebuffer_clear(&s_fb);
-  graphics_context_init(&s_ctx, &s_fb, GContextInitializationMode_App);
-  s_app_state_get_graphics_context = &s_ctx;
+  graphics_text_context_init(&s_ctx, &s_fb, GContextInitializationMode_App);
+  s_app_state_get_graphics_context = &s_ctx.gcontext;
 
   // Setup resources
   fake_spi_flash_init(0 /* offset */, 0x1000000 /* length */);
@@ -48,7 +50,7 @@ PBL_TEST_TEARDOWN(health_activity_detail_card) {
 static Window *prv_create_card_and_render(HealthData *health_data) {
   Window *window = health_activity_detail_card_create(health_data);
   window_set_on_screen(window, true, true);
-  window_render(window, &s_ctx);
+  window_render(window, &s_ctx.gcontext);
   return window;
 }
 
@@ -74,7 +76,7 @@ static const HealthData s_step_data = {
 
 PBL_TEST(health_activity_detail_card, render_no_data) {
   prv_create_card_and_render(&(HealthData){});
-  pbl_test_check(gbitmap_pbi_eq(&s_ctx.dest_bitmap, TEST_PBI_FILE));
+  pbl_test_check(gbitmap_pbi_eq(&s_ctx.gcontext.dest_bitmap, TEST_PBI_FILE));
 }
 
 PBL_TEST(health_activity_detail_card, render_current_calories_and_distance) {
@@ -84,7 +86,7 @@ PBL_TEST(health_activity_detail_card, render_current_calories_and_distance) {
   };
 
   prv_create_card_and_render(&health_data);
-  pbl_test_check(gbitmap_pbi_eq(&s_ctx.dest_bitmap, TEST_PBI_FILE));
+  pbl_test_check(gbitmap_pbi_eq(&s_ctx.gcontext.dest_bitmap, TEST_PBI_FILE));
 }
 
 PBL_TEST(health_activity_detail_card, render_large_calories_and_distance) {
@@ -94,7 +96,7 @@ PBL_TEST(health_activity_detail_card, render_large_calories_and_distance) {
   };
 
   prv_create_card_and_render(&health_data);
-  pbl_test_check(gbitmap_pbi_eq(&s_ctx.dest_bitmap, TEST_PBI_FILE));
+  pbl_test_check(gbitmap_pbi_eq(&s_ctx.gcontext.dest_bitmap, TEST_PBI_FILE));
 }
 
 PBL_TEST(health_activity_detail_card, render_no_calories) {
@@ -103,7 +105,7 @@ PBL_TEST(health_activity_detail_card, render_no_calories) {
   };
 
   prv_create_card_and_render(&health_data);
-  pbl_test_check(gbitmap_pbi_eq(&s_ctx.dest_bitmap, TEST_PBI_FILE));
+  pbl_test_check(gbitmap_pbi_eq(&s_ctx.gcontext.dest_bitmap, TEST_PBI_FILE));
 }
 
 PBL_TEST(health_activity_detail_card, render_no_distance) {
@@ -112,7 +114,7 @@ PBL_TEST(health_activity_detail_card, render_no_distance) {
   };
 
   prv_create_card_and_render(&health_data);
-  pbl_test_check(gbitmap_pbi_eq(&s_ctx.dest_bitmap, TEST_PBI_FILE));
+  pbl_test_check(gbitmap_pbi_eq(&s_ctx.gcontext.dest_bitmap, TEST_PBI_FILE));
 }
 
 PBL_TEST(health_activity_detail_card, render_step_data) {
@@ -120,9 +122,9 @@ PBL_TEST(health_activity_detail_card, render_step_data) {
 
   HealthDetailCard *card = (HealthDetailCard *)prv_create_card_and_render(&health_data);
 
-  window_render(&card->window, &s_ctx);
+  window_render(&card->window, &s_ctx.gcontext);
 
-  pbl_test_check(gbitmap_pbi_eq(&s_ctx.dest_bitmap, TEST_PBI_FILE));
+  pbl_test_check(gbitmap_pbi_eq(&s_ctx.gcontext.dest_bitmap, TEST_PBI_FILE));
 }
 
 PBL_TEST(health_activity_detail_card, render_day_label_no_steps) {
@@ -135,9 +137,9 @@ PBL_TEST(health_activity_detail_card, render_day_label_no_steps) {
 
   prv_show_last_page(card);
 
-  window_render(&card->window, &s_ctx);
+  window_render(&card->window, &s_ctx.gcontext);
 
-  pbl_test_check(gbitmap_pbi_eq(&s_ctx.dest_bitmap, TEST_PBI_FILE));
+  pbl_test_check(gbitmap_pbi_eq(&s_ctx.gcontext.dest_bitmap, TEST_PBI_FILE));
 }
 
 PBL_TEST(health_activity_detail_card, render_step_data_page_2) {
@@ -147,7 +149,7 @@ PBL_TEST(health_activity_detail_card, render_step_data_page_2) {
 
   prv_show_page(card, 1);
 
-  window_render(&card->window, &s_ctx);
+  window_render(&card->window, &s_ctx.gcontext);
 
-  pbl_test_check(gbitmap_pbi_eq(&s_ctx.dest_bitmap, TEST_PBI_FILE));
+  pbl_test_check(gbitmap_pbi_eq(&s_ctx.gcontext.dest_bitmap, TEST_PBI_FILE));
 }

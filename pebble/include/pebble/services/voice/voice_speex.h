@@ -59,13 +59,6 @@ int voice_speex_get_frame_size(void);
 int16_t *voice_speex_get_frame_buffer(void);
 
 /**
- * @brief Get the frame buffer size.
- *
- * @return Frame buffer size in bytes, or 0 if not initialized.
- */
-size_t voice_speex_get_frame_buffer_size(void);
-
-/**
  * @brief Encode one frame.
  *
  * @param[in,out] samples voice_speex_get_frame_size() samples, modified in place (gain and

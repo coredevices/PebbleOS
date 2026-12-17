@@ -56,7 +56,7 @@ void kernel_init(int (*entry)(void)) {
     .stack = s_main_stack,
     .stack_size = sizeof(s_main_stack),
   };
-  PBL_ASSERTN(pbl_thread_create(&s_main_thread, &attr) == 0);
+  pbl_thread_create(&s_main_thread, &attr);
   sys_workq_init();
 
   pbl_kernel_start();
@@ -68,6 +68,8 @@ extern uint8_t __data_start[];
 extern uint8_t __data_end[];
 extern uint8_t __bss_start[];
 extern uint8_t __bss_end[];
+extern uint8_t __stacks_start[];
+extern uint8_t __stacks_end[];
 #ifdef CONFIG_KERNEL_NOCACHE
 extern uint8_t __nocache_start[];
 extern uint8_t __nocache_end[];
@@ -89,6 +91,7 @@ void kernel_prep_c(void) {
 #endif
 #endif
   memset(__bss_start, 0, __bss_end - __bss_start);
+  memset(__stacks_start, 0, __stacks_end - __stacks_start);
 #ifdef CONFIG_KERNEL_NOCACHE
   memset(__nocache_start, 0, __nocache_end - __nocache_start);
 #endif

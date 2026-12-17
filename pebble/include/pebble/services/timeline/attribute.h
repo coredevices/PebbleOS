@@ -4,6 +4,7 @@
 #pragma once
 
 #include <stdint.h>
+#include <time.h>
 
 #include <pbl/util/string_list.h>
 
@@ -207,6 +208,8 @@ typedef struct {
 typedef struct {
   /** Attribute id. */
   AttributeId id;
+  /** High bits of a time value, in what would be padding; see attribute_time(). */
+  int16_t time_hi;
   /** Value; the member matching the type of @ref Attribute::id is valid. */
   union {
     /** String value. */
@@ -227,8 +230,42 @@ typedef struct {
     struct pbl_string_list *string_list;
     /** Uint32List value. */
     Uint32List *uint32_list;
+    /** Low 32 bits of a time value; see attribute_time(). */
+    uint32_t time_lo;
   };
 } Attribute;
+
+/** @brief Earliest time an attribute holds, about 4.4 million years before 1970. */
+#define ATTRIBUTE_TIME_MIN (-((int64_t)1 << 47))
+/** @brief Latest time an attribute holds. */
+#define ATTRIBUTE_TIME_MAX (((int64_t)1 << 47) - 1)
+
+/**
+ * @brief Designated initializers of a time value, between @ref ATTRIBUTE_TIME_MIN and
+ * @ref ATTRIBUTE_TIME_MAX, e.g. `(Attribute){.id = AttributeIdTimestamp, ATTRIBUTE_TIME(t)}`.
+ */
+#define ATTRIBUTE_TIME(t)                                                             \
+  .time_hi = (int16_t)(((int64_t)(t) - (uint32_t)(int64_t)(t)) / ((int64_t)1 << 32)), \
+  .time_lo = (uint32_t)(int64_t)(t)
+
+/**
+ * @brief Get the value of a time attribute (@ref AttributeIdLastUpdated,
+ * @ref AttributeIdTimestamp, ...).
+ *
+ * @param attribute Attribute.
+ * @return The time.
+ */
+time_t attribute_time(const Attribute *attribute);
+
+/**
+ * @brief Set the value of a time attribute.
+ *
+ * Split in two, so that an Attribute stays as large as a pointer and its id.
+ *
+ * @param attribute Attribute.
+ * @param time The time, clamped to @ref ATTRIBUTE_TIME_MIN and @ref ATTRIBUTE_TIME_MAX.
+ */
+void attribute_set_time(Attribute *attribute, time_t time);
 
 /** @brief List of attributes. */
 typedef struct {
@@ -309,6 +346,15 @@ void attribute_list_add_cstring(AttributeList *list, AttributeId id, const char 
 void attribute_list_add_uint32(AttributeList *list, AttributeId id, uint32_t uint32);
 
 /**
+ * @brief Add a time attribute (@ref AttributeIdLastUpdated, @ref AttributeIdTimestamp, ...).
+ *
+ * @param list List to add to.
+ * @param id Attribute id.
+ * @param time Value.
+ */
+void attribute_list_add_time(AttributeList *list, AttributeId id, time_t time);
+
+/**
  * @brief Add a resource id attribute, or replace the value of an existing one.
  *
  * @param list Attribute list.
@@ -350,16 +396,6 @@ void attribute_list_add_string_list(AttributeList *list, AttributeId id,
  * @param uint32_list Value.
  */
 void attribute_list_add_uint32_list(AttributeList *list, AttributeId id, Uint32List *uint32_list);
-
-/**
- * @brief Add an attribute, or replace an existing one with the same id.
- *
- * The attribute is copied shallowly.
- *
- * @param list Attribute list.
- * @param new_attribute Attribute to add.
- */
-void attribute_list_add_attribute(AttributeList *list, const Attribute *new_attribute);
 
 /**
  * @brief Allocate a zeroed attribute list on the kernel heap.
@@ -435,6 +471,16 @@ uint32_t attribute_get_uint32(const AttributeList *attr_list, AttributeId id,
                               uint32_t default_value);
 
 /**
+ * @brief Get the value of a time attribute.
+ *
+ * @param attr_list List to search.
+ * @param id Attribute id.
+ * @param default_value Value returned if the attribute is missing.
+ * @return The value, or @p default_value.
+ */
+time_t attribute_get_time(const AttributeList *attr_list, AttributeId id, time_t default_value);
+
+/**
  * @brief Get a Uint32List attribute.
  *
  * Asserts if @p id is not a Uint32List attribute.
@@ -475,6 +521,21 @@ size_t attribute_list_get_serialized_size(const AttributeList *attr_list);
  */
 bool attribute_check_serialized_list(const uint8_t *cursor, const uint8_t *val_end,
                                      uint8_t num_attributes, bool has_attribute[]);
+
+/**
+ * @brief Rewrite the 8-byte times of a serialized attribute list as 4 bytes.
+ *
+ * For peers without 64-bit times. Times are clamped to what 32 unsigned bits hold. The list is
+ * copied from @p src to @p dst, which may be the same buffer, as the copy is never longer.
+ *
+ * @param[in,out] src Start of the serialized attributes; advanced past those copied.
+ * @param src_end End of the data.
+ * @param[in,out] dst Where to copy the list to; advanced past what was written.
+ * @param num_attributes Number of serialized attributes.
+ * @return true if well formed. Otherwise the copy stops before the first malformed attribute.
+ */
+bool attribute_list_narrow_serialized_times(const uint8_t **src, const uint8_t *src_end,
+                                            uint8_t **dst, uint8_t num_attributes);
 
 /**
  * @brief Get the size of the buffer needed to deserialize attributes.

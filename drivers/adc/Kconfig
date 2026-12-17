@@ -18,6 +18,7 @@ config ADC_SHELL
 
 rsource "Kconfig.nrf5_saadc"
 rsource "Kconfig.sf32lb57_gpadc"
+rsource "Kconfig.stm32f4"
 rsource "Kconfig.stm32h7"
 
 module = DRIVER_ADC

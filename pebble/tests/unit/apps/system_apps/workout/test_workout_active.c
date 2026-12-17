@@ -7,11 +7,13 @@
 #include <pbl/kernel/types.h>
 #include <pbl/util/units.h>
 
-#include <apps/system/workout/active.h>
-#include <apps/system/workout/data.h>
-#include <apps/system/workout/dialog.h>
-#include <apps/system/workout/hr_history.h>
-#include <apps/system/workout/workout.h>
+#include <apps/normal/system/workout/active.h>
+#include <apps/normal/system/workout/data.h>
+#include <apps/normal/system/workout/dialog.h>
+#include <apps/normal/system/workout/hr_history.h>
+#include <apps/normal/system/workout/workout.h>
+#include <pebble/applib/graphics/context.h>
+#include <pebble/applib/graphics/framebuffer.h>
 #include <pebble/services/activity/health_util.h>
 #include <pebble/shell/prefs.h>
 
@@ -70,11 +72,11 @@ static WorkoutController s_workout_controller = {
 // Setup and Teardown
 ////////////////////////////////////
 
-static GContext s_ctx;
+static GTextContext s_ctx;
 static FrameBuffer s_fb;
 
 GContext *graphics_context_get_current_context(void) {
-  return &s_ctx;
+  return &s_ctx.gcontext;
 }
 
 PBL_TEST_SETUP(workout_active) {
@@ -92,8 +94,8 @@ PBL_TEST_SETUP(workout_active) {
   // Setup graphics context
   framebuffer_init(&s_fb, &(GSize){PBL_DISPLAY_WIDTH, PBL_DISPLAY_HEIGHT});
   framebuffer_clear(&s_fb);
-  graphics_context_init(&s_ctx, &s_fb, GContextInitializationMode_App);
-  s_app_state_get_graphics_context = &s_ctx;
+  graphics_text_context_init(&s_ctx, &s_fb, GContextInitializationMode_App);
+  s_app_state_get_graphics_context = &s_ctx.gcontext;
 
   // Setup resources
   fake_spi_flash_init(0 /* offset */, 0x1000000 /* length */);
@@ -122,7 +124,7 @@ static void prv_create_window_and_render(WorkoutActiveWindow *active_window,
 
   Window *window = (Window *)active_window;
   window_set_on_screen(window, true, true);
-  window_render(window, &s_ctx);
+  window_render(window, &s_ctx.gcontext);
 }
 
 // Workout Tests
@@ -133,7 +135,7 @@ PBL_TEST(workout_active, workout_render_no_data) {
   WorkoutActiveWindow *active_window = workout_active_create_for_activity_type(
       ActivitySessionType_Run, &s_workout_data, &s_workout_controller);
   prv_create_window_and_render(active_window, 0);
-  pbl_test_check(gbitmap_pbi_eq(&s_ctx.dest_bitmap, TEST_PBI_FILE));
+  pbl_test_check(gbitmap_pbi_eq(&s_ctx.gcontext.dest_bitmap, TEST_PBI_FILE));
 }
 
 PBL_TEST(workout_active, workout_render_walk) {
@@ -152,7 +154,7 @@ PBL_TEST(workout_active, workout_render_walk) {
   WorkoutActiveWindow *active_window = workout_active_create_for_activity_type(
       ActivitySessionType_Walk, &s_workout_data, &s_workout_controller);
   prv_create_window_and_render(active_window, 0);
-  pbl_test_check(gbitmap_pbi_eq(&s_ctx.dest_bitmap, TEST_PBI_FILE));
+  pbl_test_check(gbitmap_pbi_eq(&s_ctx.gcontext.dest_bitmap, TEST_PBI_FILE));
 }
 
 PBL_TEST(workout_active, workout_render_walk_no_hrm) {
@@ -170,7 +172,7 @@ PBL_TEST(workout_active, workout_render_walk_no_hrm) {
   WorkoutActiveWindow *active_window = workout_active_create_for_activity_type(
       ActivitySessionType_Walk, &s_workout_data, &s_workout_controller);
   prv_create_window_and_render(active_window, 0);
-  pbl_test_check(gbitmap_pbi_eq(&s_ctx.dest_bitmap, TEST_PBI_FILE));
+  pbl_test_check(gbitmap_pbi_eq(&s_ctx.gcontext.dest_bitmap, TEST_PBI_FILE));
 }
 
 PBL_TEST(workout_active, workout_render_run) {
@@ -189,7 +191,7 @@ PBL_TEST(workout_active, workout_render_run) {
   WorkoutActiveWindow *active_window = workout_active_create_for_activity_type(
       ActivitySessionType_Run, &s_workout_data, &s_workout_controller);
   prv_create_window_and_render(active_window, 0);
-  pbl_test_check(gbitmap_pbi_eq(&s_ctx.dest_bitmap, TEST_PBI_FILE));
+  pbl_test_check(gbitmap_pbi_eq(&s_ctx.gcontext.dest_bitmap, TEST_PBI_FILE));
 }
 
 PBL_TEST(workout_active, workout_render_run_no_hrm) {
@@ -207,7 +209,7 @@ PBL_TEST(workout_active, workout_render_run_no_hrm) {
   WorkoutActiveWindow *active_window = workout_active_create_for_activity_type(
       ActivitySessionType_Run, &s_workout_data, &s_workout_controller);
   prv_create_window_and_render(active_window, 0);
-  pbl_test_check(gbitmap_pbi_eq(&s_ctx.dest_bitmap, TEST_PBI_FILE));
+  pbl_test_check(gbitmap_pbi_eq(&s_ctx.gcontext.dest_bitmap, TEST_PBI_FILE));
 }
 
 PBL_TEST(workout_active, workout_render_open_workout) {
@@ -226,7 +228,7 @@ PBL_TEST(workout_active, workout_render_open_workout) {
   WorkoutActiveWindow *active_window = workout_active_create_for_activity_type(
       ActivitySessionType_Open, &s_workout_data, &s_workout_controller);
   prv_create_window_and_render(active_window, 0);
-  pbl_test_check(gbitmap_pbi_eq(&s_ctx.dest_bitmap, TEST_PBI_FILE));
+  pbl_test_check(gbitmap_pbi_eq(&s_ctx.gcontext.dest_bitmap, TEST_PBI_FILE));
 }
 
 PBL_TEST(workout_active, workout_render_open_workout_no_hrm) {
@@ -244,7 +246,7 @@ PBL_TEST(workout_active, workout_render_open_workout_no_hrm) {
   WorkoutActiveWindow *active_window = workout_active_create_for_activity_type(
       ActivitySessionType_Open, &s_workout_data, &s_workout_controller);
   prv_create_window_and_render(active_window, 0);
-  pbl_test_check(gbitmap_pbi_eq(&s_ctx.dest_bitmap, TEST_PBI_FILE));
+  pbl_test_check(gbitmap_pbi_eq(&s_ctx.gcontext.dest_bitmap, TEST_PBI_FILE));
 }
 
 // An Open workout has three pages plus the chart, so four page dots.
@@ -261,7 +263,7 @@ PBL_TEST(workout_active, workout_render_open_workout_heart_plot) {
   }
   prv_set_hr_plot(active_window, true, false);
   prv_create_window_and_render(active_window, 0);
-  pbl_test_check(gbitmap_pbi_eq(&s_ctx.dest_bitmap, TEST_PBI_FILE));
+  pbl_test_check(gbitmap_pbi_eq(&s_ctx.gcontext.dest_bitmap, TEST_PBI_FILE));
 }
 
 PBL_TEST(workout_active, workout_render_hr_zone_1) {
@@ -280,7 +282,7 @@ PBL_TEST(workout_active, workout_render_hr_zone_1) {
   WorkoutActiveWindow *active_window = workout_active_create_for_activity_type(
       ActivitySessionType_Run, &s_workout_data, &s_workout_controller);
   prv_create_window_and_render(active_window, 0);
-  pbl_test_check(gbitmap_pbi_eq(&s_ctx.dest_bitmap, TEST_PBI_FILE));
+  pbl_test_check(gbitmap_pbi_eq(&s_ctx.gcontext.dest_bitmap, TEST_PBI_FILE));
 }
 
 PBL_TEST(workout_active, workout_render_hr_zone_2) {
@@ -299,7 +301,7 @@ PBL_TEST(workout_active, workout_render_hr_zone_2) {
   WorkoutActiveWindow *active_window = workout_active_create_for_activity_type(
       ActivitySessionType_Run, &s_workout_data, &s_workout_controller);
   prv_create_window_and_render(active_window, 0);
-  pbl_test_check(gbitmap_pbi_eq(&s_ctx.dest_bitmap, TEST_PBI_FILE));
+  pbl_test_check(gbitmap_pbi_eq(&s_ctx.gcontext.dest_bitmap, TEST_PBI_FILE));
 }
 
 PBL_TEST(workout_active, workout_render_hr_zone_3) {
@@ -318,7 +320,7 @@ PBL_TEST(workout_active, workout_render_hr_zone_3) {
   WorkoutActiveWindow *active_window = workout_active_create_for_activity_type(
       ActivitySessionType_Run, &s_workout_data, &s_workout_controller);
   prv_create_window_and_render(active_window, 0);
-  pbl_test_check(gbitmap_pbi_eq(&s_ctx.dest_bitmap, TEST_PBI_FILE));
+  pbl_test_check(gbitmap_pbi_eq(&s_ctx.gcontext.dest_bitmap, TEST_PBI_FILE));
 }
 
 PBL_TEST(workout_active, workout_render_very_slow_pace) {
@@ -334,7 +336,7 @@ PBL_TEST(workout_active, workout_render_very_slow_pace) {
   WorkoutActiveWindow *active_window = workout_active_create_for_activity_type(
       ActivitySessionType_Walk, &s_workout_data, &s_workout_controller);
   prv_create_window_and_render(active_window, 0);
-  pbl_test_check(gbitmap_pbi_eq(&s_ctx.dest_bitmap, TEST_PBI_FILE));
+  pbl_test_check(gbitmap_pbi_eq(&s_ctx.gcontext.dest_bitmap, TEST_PBI_FILE));
 }
 
 PBL_TEST(workout_active, workout_render_paused) {
@@ -343,7 +345,7 @@ PBL_TEST(workout_active, workout_render_paused) {
   WorkoutActiveWindow *window = workout_active_create_for_activity_type(
       ActivitySessionType_Run, &s_workout_data, &s_workout_controller);
   prv_create_window_and_render(window, 0);
-  pbl_test_check(gbitmap_pbi_eq(&s_ctx.dest_bitmap, TEST_PBI_FILE));
+  pbl_test_check(gbitmap_pbi_eq(&s_ctx.gcontext.dest_bitmap, TEST_PBI_FILE));
 }
 
 PBL_TEST(workout_active, workout_render_completed) {
@@ -368,7 +370,7 @@ PBL_TEST(workout_active, workout_render_completed) {
   pbl_test_assert_eq(s_workout_data.duration_s, 754);
   pbl_test_assert_eq(s_workout_data.distance_m, 2400);
   prv_create_window_and_render(window, 0);
-  pbl_test_check(gbitmap_pbi_eq(&s_ctx.dest_bitmap, TEST_PBI_FILE));
+  pbl_test_check(gbitmap_pbi_eq(&s_ctx.gcontext.dest_bitmap, TEST_PBI_FILE));
 }
 
 PBL_TEST(workout_active, workout_render_long_values) {
@@ -382,7 +384,7 @@ PBL_TEST(workout_active, workout_render_long_values) {
   WorkoutActiveWindow *window = workout_active_create_for_activity_type(
       ActivitySessionType_Run, &s_workout_data, &s_workout_controller);
   prv_create_window_and_render(window, 1);
-  pbl_test_check(gbitmap_pbi_eq(&s_ctx.dest_bitmap, TEST_PBI_FILE));
+  pbl_test_check(gbitmap_pbi_eq(&s_ctx.gcontext.dest_bitmap, TEST_PBI_FILE));
 }
 
 PBL_TEST(workout_active, new_workout_clears_previous_pace) {
@@ -454,7 +456,7 @@ PBL_TEST(workout_active, workout_render_cadence) {
   WorkoutActiveWindow *window = workout_active_create_for_activity_type(
       ActivitySessionType_Run, &s_workout_data, &s_workout_controller);
   prv_create_window_and_render(window, 1);
-  pbl_test_check(gbitmap_pbi_eq(&s_ctx.dest_bitmap, TEST_PBI_FILE));
+  pbl_test_check(gbitmap_pbi_eq(&s_ctx.gcontext.dest_bitmap, TEST_PBI_FILE));
 }
 
 PBL_TEST(workout_active, workout_render_speed_and_calories) {
@@ -470,7 +472,7 @@ PBL_TEST(workout_active, workout_render_speed_and_calories) {
   WorkoutActiveWindow *window = workout_active_create_for_activity_type(
       ActivitySessionType_Run, &s_workout_data, &s_workout_controller);
   prv_create_window_and_render(window, 1);
-  pbl_test_check(gbitmap_pbi_eq(&s_ctx.dest_bitmap, TEST_PBI_FILE));
+  pbl_test_check(gbitmap_pbi_eq(&s_ctx.gcontext.dest_bitmap, TEST_PBI_FILE));
 }
 
 PBL_TEST(workout_active, workout_render_zones) {
@@ -485,7 +487,7 @@ PBL_TEST(workout_active, workout_render_zones) {
   WorkoutActiveWindow *window = workout_active_create_for_activity_type(
       ActivitySessionType_Run, &s_workout_data, &s_workout_controller);
   prv_create_window_and_render(window, 2);
-  pbl_test_check(gbitmap_pbi_eq(&s_ctx.dest_bitmap, TEST_PBI_FILE));
+  pbl_test_check(gbitmap_pbi_eq(&s_ctx.gcontext.dest_bitmap, TEST_PBI_FILE));
 }
 
 PBL_TEST(workout_active, workout_render_heart_page) {
@@ -502,7 +504,7 @@ PBL_TEST(workout_active, workout_render_heart_page) {
   WorkoutActiveWindow *window = workout_active_create_for_activity_type(
       ActivitySessionType_Run, &s_workout_data, &s_workout_controller);
   prv_create_window_and_render(window, 3);
-  pbl_test_check(gbitmap_pbi_eq(&s_ctx.dest_bitmap, TEST_PBI_FILE));
+  pbl_test_check(gbitmap_pbi_eq(&s_ctx.gcontext.dest_bitmap, TEST_PBI_FILE));
 }
 
 PBL_TEST(workout_active, workout_render_heart_page_low) {
@@ -517,7 +519,7 @@ PBL_TEST(workout_active, workout_render_heart_page_low) {
   WorkoutActiveWindow *window = workout_active_create_for_activity_type(
       ActivitySessionType_Run, &s_workout_data, &s_workout_controller);
   prv_create_window_and_render(window, 3);
-  pbl_test_check(gbitmap_pbi_eq(&s_ctx.dest_bitmap, TEST_PBI_FILE));
+  pbl_test_check(gbitmap_pbi_eq(&s_ctx.gcontext.dest_bitmap, TEST_PBI_FILE));
 }
 
 extern void prv_select_click_handler(ClickRecognizerRef recognizer, void *context);
@@ -728,7 +730,7 @@ PBL_TEST(workout_active, workout_render_heart_plot) {
     prv_record_hr_sample(window);
   }
   prv_render_history(window);
-  pbl_test_check(gbitmap_pbi_eq(&s_ctx.dest_bitmap, TEST_PBI_FILE));
+  pbl_test_check(gbitmap_pbi_eq(&s_ctx.gcontext.dest_bitmap, TEST_PBI_FILE));
 }
 
 PBL_TEST(workout_active, workout_render_heart_plot_no_data) {
@@ -739,7 +741,7 @@ PBL_TEST(workout_active, workout_render_heart_plot_no_data) {
   WorkoutActiveWindow *window = workout_active_create_for_activity_type(
       ActivitySessionType_Run, &s_workout_data, &s_workout_controller);
   prv_render_history(window);
-  pbl_test_check(gbitmap_pbi_eq(&s_ctx.dest_bitmap, TEST_PBI_FILE));
+  pbl_test_check(gbitmap_pbi_eq(&s_ctx.gcontext.dest_bitmap, TEST_PBI_FILE));
 }
 
 PBL_TEST(workout_active, left_hand_workout_render_paused) {
@@ -749,5 +751,5 @@ PBL_TEST(workout_active, left_hand_workout_render_paused) {
   WorkoutActiveWindow *window = workout_active_create_for_activity_type(
       ActivitySessionType_Run, &s_workout_data, &s_workout_controller);
   prv_create_window_and_render(window, 0);
-  pbl_test_check(gbitmap_pbi_eq(&s_ctx.dest_bitmap, TEST_PBI_FILE));
+  pbl_test_check(gbitmap_pbi_eq(&s_ctx.gcontext.dest_bitmap, TEST_PBI_FILE));
 }

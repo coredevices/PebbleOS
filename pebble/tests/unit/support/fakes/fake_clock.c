@@ -4,6 +4,7 @@
 #include <inttypes.h>
 #include <stdio.h>
 #include <stdlib.h>
+#include <string.h>
 #include <time.h>
 
 #include <pbl/i18n/i18n.h>
@@ -30,6 +31,11 @@ PBL_WEAK const char *string_strip_leading_whitespace(const char *string) {
 
 PBL_WEAK bool clock_is_24h_style() {
   return false;
+}
+
+// End of year 9999, as with a 64-bit RTC
+PBL_WEAK time_t clock_get_max_settable_time(void) {
+  return 253402300799LL;
 }
 
 static size_t prv_format_time(char *buffer, int buf_size, const char *format, time_t timestamp) {

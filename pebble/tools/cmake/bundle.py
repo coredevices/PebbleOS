@@ -23,37 +23,19 @@ def pprint(msg):
     print(f"{CYAN}{msg}{RESET}")
 
 
-def read_config(path):
-    config = {}
-    with open(path) as f:
-        for line in f:
-            line = line.strip()
-            if not line or line.startswith("#") or "=" not in line:
-                continue
-            key, value = line.split("=", 1)
-            if value.startswith('"') and value.endswith('"'):
-                value = value[1:-1]
-            config[key] = value
-    return config
-
-
-def enabled(config, key):
-    return config.get(key) == "y"
-
-
-def _flash_regions(config_path):
+def build_dir(config_path):
     pbl_cli = os.path.join(REPO_ROOT, "tools", "libs", "pbl-cli")
     if pbl_cli not in sys.path:
         sys.path.insert(0, pbl_cli)
-    from pbl import flash_layout
     from pbl.build import BuildDir
 
-    build = BuildDir(os.path.dirname(os.path.abspath(config_path)), REPO_ROOT)
-    return flash_layout.regions(build)
+    return BuildDir(os.path.dirname(os.path.abspath(config_path)), REPO_ROOT)
 
 
 def max_resources_size(config_path):
-    regions = _flash_regions(config_path)
+    from pbl import flash_layout
+
+    regions = flash_layout.regions(build_dir(config_path))
     if "SYSTEM_RESOURCES_BANK_0" not in regions:
         sys.exit("size-resources: the board has no system-resources-bank-0 partition")
     return regions["SYSTEM_RESOURCES_BANK_0"][1]
@@ -84,15 +66,13 @@ def cmd_size_resources(args):
 def cmd_bundle(args):
     import mkbundle
 
-    config = read_config(args.config)
+    config = build_dir(args.config).config
     version_string, version_ts, version_commit = version_info()
-    fw_type = (
-        "recovery" if enabled(config, "CONFIG_FIRMWARE_AREA_RECOVERY") else "normal"
-    )
+    fw_type = "recovery" if config.get("CONFIG_FIRMWARE_AREA_RECOVERY") else "normal"
     # The slot a PBLBOOT firmware runs from
     slot = None
-    if fw_type == "normal" and enabled(config, "CONFIG_BOOT_PBLBOOT"):
-        slot = int(config["CONFIG_FIRMWARE_SLOT"])
+    if fw_type == "normal" and config.get("CONFIG_BOOT_PBLBOOT"):
+        slot = config["CONFIG_FIRMWARE_SLOT"]
 
     bundle = mkbundle.PebbleBundle()
     try:
@@ -110,7 +90,7 @@ def cmd_bundle(args):
 
     if args.resources:
         bundle.add_resources(args.resources, version_ts)
-    if not enabled(config, "CONFIG_RELEASE") and enabled(config, "CONFIG_LOG_HASHED"):
+    if not config.get("CONFIG_RELEASE") and config.get("CONFIG_LOG_HASHED"):
         bundle.add_loghash(args.loghash)
     bundle.add_license(os.path.join(REPO_ROOT, "LICENSE"))
     if fw_type == "normal" and args.layouts:

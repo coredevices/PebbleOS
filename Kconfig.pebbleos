@@ -186,6 +186,20 @@ config SRAM_SIZE
       Defaults to the part of the sram0 memory node no reserved memory
       region takes; boards without one set it.
 
+config LOCAL_RAM_BASE
+    hex
+    default 0x0
+    help
+      Base address of the RAM only the CPU reaches, which no DMA or other
+      bus master accesses, such as a core coupled memory.
+
+config LOCAL_RAM_SIZE
+    hex
+    default 0x0
+    help
+      Size of the RAM only the CPU reaches, 0 if there is none. With one,
+      the thread stacks and the interrupt stack go there.
+
 config XIP
     bool "Run in place from flash"
     default y

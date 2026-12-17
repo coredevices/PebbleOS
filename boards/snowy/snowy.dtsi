@@ -1,0 +1,384 @@
+// SPDX-FileCopyrightText: 2026 Yusuf Sevim
+// SPDX-License-Identifier: (GPL-2.0-only OR BSD-2-Clause)
+
+#include "st/stm32f439xg.dtsi"
+#include "snowy-pinctrl.dtsi"
+
+#include <dt-bindings/gpio/gpio.h>
+#include <dt-bindings/input/input.h>
+
+/ {
+	// The original 150 mAh cell; the curve is the old firmware's discharge curve
+	battery: battery {
+		compatible = "simple-battery";
+		charge-full-design-microamp-hours = <150000>;
+		constant-charge-current-max-microamp = <150000>;
+		constant-charge-voltage-max-microvolt = <4300000>;
+		charge-term-current-microamp = <15000>;
+		precharge-current-microamp = <15000>;
+		precharge-upper-limit-microvolt = <3000000>;
+		ocv-capacity-celsius = <25>;
+		ocv-capacity-table-0 = <4250000 100>, <4120000 90>, <4000000 80>, <3910000 70>,
+				       <3840000 60>, <3790000 50>, <3750000 40>, <3730000 30>,
+				       <3690000 20>, <3640000 10>, <3600000 5>, <3500000 2>,
+				       <3300000 0>;
+	};
+
+	// Back has a pull-up on the board
+	backlight: backlight {
+		compatible = "pwm-backlight";
+		pwms = <&pwm12 0 3906250 0>;
+	};
+
+	// The 1.8 V buck of the PMIC, which the SoC and its analog part run from
+	vdd_1v8: regulator-1v8 {
+		compatible = "regulator-fixed";
+		regulator-name = "vdd-1v8";
+		regulator-min-microvolt = <1800000>;
+		regulator-max-microvolt = <1800000>;
+		regulator-always-on;
+	};
+
+	// The display common electrode supply
+	vdd_6v6: regulator-6v6 {
+		compatible = "regulator-fixed";
+		regulator-name = "vdd-6v6";
+		gpios = <&gpiof 3 (GPIO_ACTIVE_HIGH | GPIO_OPEN_DRAIN)>;
+		enable-active-high;
+	};
+
+	// The display pixel supply
+	vdd_4v5: regulator-4v5 {
+		compatible = "regulator-fixed";
+		regulator-name = "vdd-4v5";
+		gpios = <&gpiof 2 GPIO_ACTIVE_HIGH>;
+		enable-active-high;
+	};
+
+	// The microphone, on I2S2
+	dmic: dmic {
+		compatible = "dmic-codec";
+		#sound-dai-cells = <0>;
+		vref-supply = <&vdd_1v8_sw>;
+	};
+
+	mic: sound-mic {
+		compatible = "simple-audio-card";
+		simple-audio-card,name = "mic";
+		simple-audio-card,format = "pdm";
+
+		simple-audio-card,cpu {
+			sound-dai = <&i2s2>;
+		};
+
+		simple-audio-card,codec {
+			sound-dai = <&dmic>;
+		};
+	};
+
+	// The vibration motor, through an H-bridge enabled by PF4
+	vibrator: vibrator {
+		compatible = "pwm-vibrator";
+		pwms = <&pwm10 0 45454 0>;
+		pwm-names = "enable";
+		enable-gpios = <&gpiof 4 GPIO_ACTIVE_HIGH>;
+		bidirectional;
+	};
+
+	buttons: gpio-keys {
+		compatible = "gpio-keys";
+
+		button-back {
+			label = "Back";
+			gpios = <&gpiog 4 GPIO_ACTIVE_LOW>;
+			linux,code = <KEY_BACK>;
+			debounce-interval = <40>;
+		};
+
+		button-up {
+			label = "Up";
+			gpios = <&gpiog 3 (GPIO_ACTIVE_LOW | GPIO_PULL_UP)>;
+			linux,code = <KEY_UP>;
+			debounce-interval = <40>;
+		};
+
+		button-select {
+			label = "Select";
+			gpios = <&gpiog 1 (GPIO_ACTIVE_LOW | GPIO_PULL_UP)>;
+			linux,code = <KEY_SELECT>;
+			debounce-interval = <40>;
+		};
+
+		button-down {
+			label = "Down";
+			gpios = <&gpiog 2 (GPIO_ACTIVE_LOW | GPIO_PULL_UP)>;
+			linux,code = <KEY_DOWN>;
+			debounce-interval = <40>;
+		};
+	};
+};
+
+// The CPU at 96 MHz from the PLL on the HSI, APB1 at 24 MHz, APB2 at 48 MHz; the RTC counts the
+// external 32.768 kHz clock on the LSE pins, also given to the display on MCO1. The I2S PLL
+// gives the microphone a bit clock of 1.023 MHz.
+&rcc {
+	assigned-clocks = <&rcc 1 CLK_VCO_IN>, <&rcc 1 CLK_VCO>, <&rcc 1 CLK_SYSCLK>,
+			  <&rcc 1 CLK_PLL_P>, <&rcc 1 CLK_HCLK>, <&rcc 1 CLK_PCLK1>,
+			  <&rcc 1 CLK_PCLK2>, <&rcc 1 CLK_RTC>, <&rcc 1 CLK_MCO1>,
+			  <&rcc 1 PLL_VCO_I2S>, <&rcc 1 CLK_I2S>;
+	assigned-clock-parents = <&rcc 1 CLK_HSI>, <0>, <&rcc 1 CLK_PLL_P>, <0>, <0>, <0>, <0>,
+				 <&rcc 1 CLK_LSE>, <&rcc 1 CLK_LSE>, <0>, <&rcc 1 PLL_VCO_I2S>;
+	assigned-clock-rates = <1000000>, <192000000>, <0>, <96000000>, <96000000>, <24000000>,
+			       <48000000>, <0>, <0>, <262000000>, <131000000>;
+	st,lse-bypass;
+};
+
+// The Bluetooth controller
+&usart1 {
+	/delete-property/ interrupts;
+	interrupts-extended = <&nvic 37>, <&gpioa 11 IRQ_TYPE_EDGE_BOTH>;
+	interrupt-names = "event", "wakeup";
+	pinctrl-0 = <&usart1_default>;
+	pinctrl-1 = <&usart1_idle>;
+	pinctrl-names = "default", "idle";
+	uart-has-rtscts;
+	status = "okay";
+
+	bluetooth: bluetooth {
+		compatible = "ti,cc2560";
+		enable-gpios = <&gpiob 12 GPIO_ACTIVE_HIGH>;
+		clocks = <&rcc 1 CLK_MCO1>;
+		clock-names = "ext_clock";
+		max-speed = <921600>;
+		pinctrl-0 = <&mco1_default>;
+		pinctrl-names = "default";
+	};
+};
+
+// Debug console, on test pads
+&usart3 {
+	pinctrl-0 = <&usart3_default>;
+	pinctrl-names = "default";
+	status = "okay";
+};
+
+// The external flash
+&fmc {
+	pinctrl-0 = <&fmc_default>;
+	pinctrl-1 = <&fmc_sleep>;
+	pinctrl-names = "default", "sleep";
+	status = "okay";
+
+	extflash: flash@60000000 {
+		compatible = "spansion,s29vs128r";
+		reg = <0x60000000 0x1000000>;
+		reset-gpios = <&gpiod 2 GPIO_ACTIVE_LOW>;
+		bank-width = <2>;
+
+		st,fmc2-ebi-cs-transaction-type = <11>;
+		st,fmc2-ebi-cs-mux-enable;
+		st,fmc2-ebi-cs-buswidth = <16>;
+		st,fmc2-ebi-cs-address-setup-ns = <6>;
+		st,fmc2-ebi-cs-address-hold-ns = <4>;
+		st,fmc2-ebi-cs-data-setup-ns = <70>;
+		st,fmc2-ebi-cs-bus-turnaround-ns = <10>;
+		// Bursts at 48 MHz with a 96 MHz HCLK, first data after 7 clocks
+		st,fmc2-ebi-cs-clk-period-ns = <20>;
+		st,fmc2-ebi-cs-data-latency-ns = <145>;
+		st,fmc2-ebi-cs-wait-enable;
+
+		partitions {
+			compatible = "fixed-partitions";
+			#address-cells = <1>;
+			#size-cells = <1>;
+
+			/* Factory data */
+			partition@e0000 {
+				label = "mfg-info";
+				reg = <0xe0000 0x20000>;
+			};
+		};
+	};
+};
+
+// The microphone
+&i2s2 {
+	pinctrl-0 = <&i2s2_default>;
+	pinctrl-names = "default";
+	status = "okay";
+};
+
+// The PMIC and the magnetometer
+&i2c1 {
+	pinctrl-0 = <&i2c1_default>;
+	pinctrl-names = "default";
+	clock-frequency = <400000>;
+	scl-gpios = <&gpiob 6 (GPIO_ACTIVE_HIGH | GPIO_OPEN_DRAIN)>;
+	sda-gpios = <&gpiob 9 (GPIO_ACTIVE_HIGH | GPIO_OPEN_DRAIN)>;
+	status = "okay";
+
+	pmic: pmic@28 {
+		compatible = "maxim,max14690";
+		reg = <0x28>;
+		interrupt-parent = <&gpiog>;
+		interrupts = <7 IRQ_TYPE_EDGE_FALLING>;
+		pinctrl-0 = <&pmic_default>;
+		pinctrl-names = "default";
+		monitored-battery = <&battery>;
+		// 1C, as the old firmware's 0.1C pre-charge and charge done currents imply
+		maxim,fast-charge-current-microamp = <150000>;
+		io-channels = <&adc2 1>;
+		io-channel-names = "mon";
+
+		regulators {
+			// The display FPGA and the display logic
+			vdd_3v2: ldo2 {
+				regulator-name = "vdd-3v2";
+				regulator-enable-ramp-delay = <3000>;
+			};
+
+			// The microphone, switched from the 1.8 V buck
+			vdd_1v8_sw: ldo3 {
+				regulator-name = "vdd-1v8-sw";
+				regulator-enable-ramp-delay = <3000>;
+			};
+		};
+	};
+
+	mag3110: magnetometer@e {
+		compatible = "fsl,mag3110";
+		reg = <0x0e>;
+		interrupt-parent = <&gpiof>;
+		interrupts = <14 IRQ_TYPE_EDGE_RISING>;
+	};
+};
+
+// The analog part runs from 1.8 V, which limits its clock to 18 MHz
+&adc {
+	pinctrl-0 = <&adc_default>;
+	pinctrl-names = "default";
+	vdda-supply = <&vdd_1v8>;
+	vref-supply = <&vdd_1v8>;
+	st,max-clk-rate-hz = <18000000>;
+	status = "okay";
+};
+
+// The die temperature sensor
+&adc1 {
+	status = "okay";
+};
+
+// The battery, through the monitor output of the PMIC
+&adc2 {
+	status = "okay";
+};
+
+// The RTC, also the system timer, which keeps running in Stop mode
+&rtc {
+	status = "okay";
+};
+
+&iwdg {
+	status = "okay";
+};
+
+&rng {
+	status = "okay";
+};
+
+// The vibration motor, at 22 kHz
+&timers10 {
+	status = "okay";
+
+	pwm10: pwm {
+		pinctrl-0 = <&tim10_default>;
+		pinctrl-names = "default";
+		status = "okay";
+	};
+};
+
+// The backlight, at 256 Hz
+&timers12 {
+	status = "okay";
+
+	pwm12: pwm {
+		pinctrl-0 = <&tim12_default>;
+		pinctrl-names = "default";
+		status = "okay";
+	};
+};
+
+// The IMU
+&spi1 {
+	pinctrl-0 = <&spi1_default>;
+	pinctrl-names = "default";
+	cs-gpios = <&gpioa 4 GPIO_ACTIVE_LOW>;
+	status = "okay";
+
+	bmi160: imu@0 {
+		compatible = "bosch,bmi160";
+		reg = <0>;
+		spi-max-frequency = <5000000>;
+		interrupt-parent = <&gpiog>;
+		interrupts = <5 IRQ_TYPE_EDGE_RISING>, <6 IRQ_TYPE_EDGE_RISING>;
+		interrupt-names = "INT1", "INT2";
+	};
+};
+
+// The display FPGA
+&spi6 {
+	pinctrl-0 = <&spi6_default>;
+	pinctrl-names = "default";
+	cs-gpios = <&gpiog 8 GPIO_ACTIVE_LOW>;
+	status = "okay";
+
+	display: display@0 {
+		compatible = "pebble,snowy-display";
+		reg = <0>;
+		spi-max-frequency = <24000000>;
+		spi-cpha;
+		spi-cpol;
+		reset-gpios = <&gpiog 15 (GPIO_ACTIVE_LOW | GPIO_OPEN_DRAIN)>;
+		cdone-gpios = <&gpiog 9 GPIO_ACTIVE_HIGH>;
+		busy-gpios = <&gpiog 10 GPIO_ACTIVE_HIGH>;
+		clocks = <&rcc 1 CLK_MCO1>;
+		pinctrl-0 = <&mco1_default>;
+		pinctrl-names = "default";
+		vlcd-supply = <&vdd_3v2>;
+		vddc-supply = <&vdd_6v6>;
+		vddp-supply = <&vdd_4v5>;
+	};
+};
+
+&internal_flash {
+	partitions {
+		compatible = "fixed-partitions";
+		#address-cells = <1>;
+		#size-cells = <1>;
+
+		partition@0 {
+			label = "code";
+			reg = <0x0 0x100000>;
+		};
+	};
+};
+
+&gpioa {
+	// The ambient light sensor, which nothing drives yet, off
+	als-enable-hog {
+		gpio-hog;
+		gpios = <3 GPIO_ACTIVE_HIGH>;
+		output-low;
+		line-name = "als-enable";
+	};
+};
+
+&gpiof {
+	// The accessory connector, unpowered
+	accessory-power-hog {
+		gpio-hog;
+		gpios = <13 GPIO_ACTIVE_HIGH>;
+		output-low;
+		line-name = "accessory-power";
+	};
+};

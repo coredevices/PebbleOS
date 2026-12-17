@@ -47,11 +47,12 @@ int pbl_nvmem_rmem_init(const struct pbl_device *dev);
 #define PBL_NVMEM_RMEM_DEFINE(sym, _name, _base, _size, _crc)                                    \
   PBL_DEVICE_STATE_DEFINE(sym);                                                                  \
   static_assert(!(_crc) || (_size) >= PBL_NVMEM_RMEM_BOOTLOADER_SIZE + sizeof(uint32_t));        \
-  PBL_DEVICE_INSTANCE(sym, struct pbl_nvmem_rmem, struct pbl_nvmem, nvmem) {                     \
+  PBL_DEVICE_INSTANCE(sym, struct pbl_nvmem_rmem, struct pbl_nvmem, nvmem) = {                   \
     .nvmem = PBL_NVMEM_INIT(sym, _name, pbl_nvmem_rmem_init, nullptr, &pbl_nvmem_rmem_ops,       \
                             (_crc) ? PBL_NVMEM_RMEM_BOOTLOADER_SIZE : (_size), sizeof(uint32_t), \
                             sizeof(uint32_t)),                                                   \
-    .base = (_base), .crc = (_crc),                                                              \
+    .base = (_base),                                                                             \
+    .crc = (_crc),                                                                               \
   }
 
 /** @} */

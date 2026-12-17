@@ -41,7 +41,8 @@
 struct pbl_net__if;
 
 struct pbl_net__if_ops {
-  // Sends a frame; takes the buffer, sent or not. Returns 0 or a negative errno.
+  // Sends a frame, or an IP packet on an interface without a link layer; takes the buffer, sent or
+  // not. Returns 0 or a negative errno.
   int (*send)(struct pbl_net__if *nif, struct pbl_net__buf *b);
   // Lets the multicast frames to @p mcast through, besides unicast and broadcast ones.
   void (*set_filter)(struct pbl_net__if *nif, const uint8_t (*mcast)[PBL_NET__MAC_LEN],
@@ -203,6 +204,8 @@ struct pbl_net__if {
   bool tx_csum;
   // The loopback interface: no link layer nor neighbors, and every address of the stack is its
   bool loopback;
+  // A link to one peer: no link layer header nor neighbors, every packet goes to it as it is
+  bool p2p;
   bool link_up;
   bool ipv4_set;
   // The IPv4 address is a link-local one the stack took
@@ -290,6 +293,16 @@ struct pbl_net__if *pbl_net__lo_add(void);
 void pbl_net__lo_poll(struct pbl_net__if *nif);
 // Has pbl_net__lo_poll() run soon. Provided by the core.
 void pbl_net__lo_kick(void);
+
+// PPP
+
+// Takes the interface of the PPP link, ppp0, down until started: NULL when there is none left.
+struct pbl_net__if *pbl_net__ppp_add(void);
+// Takes in what was received, runs the timers and sends what waits: returns in how many
+// milliseconds to be called again, UINT32_MAX for never.
+uint32_t pbl_net__ppp_poll(void);
+// Has pbl_net__ppp_poll() run soon; from interrupts too. Provided by the core.
+void pbl_net__ppp_kick(void);
 // The interface packets to @p dst leave from: the one on whose network it is, the longest prefix
 // first, else one with a gateway or a router, else any, one with an address first; of those that
 // fit as well, one whose link is up, then the one of the lowest metric. A scope names the
@@ -418,6 +431,9 @@ void pbl_net__ipv6_mcast_mac(const struct pbl_net_ipv6_addr *g, uint8_t mac[PBL_
 
 // Clears the addresses and starts over with a new link-local one.
 void pbl_net__ipv6_link_up(struct pbl_net__if *nif);
+// As pbl_net__ipv6_link_up(), the link-local address made of the interface identifier @p iid that
+// the link gave.
+void pbl_net__ipv6_link_up_iid(struct pbl_net__if *nif, const uint8_t iid[8]);
 // Takes a tentative address, with lifetimes in seconds, UINT32_MAX for ever. Returns NULL when
 // all slots are taken.
 struct pbl_net__ipv6_ifaddr *pbl_net__ipv6_add_addr(struct pbl_net__if *nif,
@@ -531,6 +547,25 @@ void pbl_net__sock_event(int fd);
 // Whether the last message for socket @p fd could not be posted, its queue full.
 bool pbl_net__sock_missed(int fd);
 void pbl_net__sock_reset(void);
+// As pbl_net_recvfrom(), a datagram that does not fit cut to @p len if @p trunc.
+int pbl_net__sock_recvfrom(int s, void *buf, size_t len, struct pbl_net_sockaddr *from,
+                           pbl_timeout_t timeout, bool trunc);
+
+// What the BSD API keeps of a socket: its calls do not wait, how long they do otherwise, 0 for
+// ever, and its options as last set, a keepalive value of 0 being the default
+struct pbl_net__bsd_sock {
+  bool nonblock;
+  bool keepalive;
+  bool nodelay;
+  uint32_t rcv_ms;
+  uint32_t snd_ms;
+  struct pbl_net_keepalive ka;
+};
+
+// Locked: what the BSD API keeps of socket @p s, and its type, or nullptr if it is not open.
+struct pbl_net__bsd_sock *pbl_net__sock_bsd(int s, uint8_t *type);
+// Locked: the error the connection of socket @p s failed or ended with, or 0.
+int pbl_net__sock_error(int s);
 
 // UDP
 struct pbl_net__sock {
@@ -583,9 +618,10 @@ int pbl_net__udp_output(struct pbl_net__if *nif, const struct pbl_net_sockaddr *
 // that is down.
 int pbl_net__udp_send(struct pbl_net__sock *sk, const void *data, size_t len,
                       const struct pbl_net_sockaddr *to);
-// Takes the next datagram: its length, -EAGAIN without one, or -EMSGSIZE if it does not fit.
+// Takes the next datagram: its length, -EAGAIN without one, or -EMSGSIZE if it does not fit,
+// unless @p trunc cuts it to @p len.
 int pbl_net__udp_recv(struct pbl_net__sock *sk, void *buf, size_t len,
-                      struct pbl_net_sockaddr *from);
+                      struct pbl_net_sockaddr *from, bool trunc);
 
 // TCP
 enum pbl_net__tcp_state {
@@ -633,6 +669,8 @@ struct pbl_net__tcp_conn {
   bool wscale_ok;
   bool rtt_timing;
   bool in_recovery;
+  // Small segments go at once
+  bool nodelay;
   uint8_t snd_wscale;
   uint8_t retries;
   uint8_t dupacks;
@@ -724,10 +762,13 @@ int pbl_net__tcp_shutdown(int conn);
 // Gives the connection up: it finishes on its own, or is reset with data left unread.
 void pbl_net__tcp_close(int conn);
 int pbl_net__tcp_peer(int conn, struct pbl_net_sockaddr *addr);
+void pbl_net__tcp_local(int conn, struct pbl_net_sockaddr *addr);
 // As pbl_net_bind_to_if(), @p ifindex an interface or 0.
 int pbl_net__tcp_bind_to_if(int conn, uint8_t ifindex);
 // As pbl_net_set_keepalive(), @p ka checked.
 void pbl_net__tcp_set_keepalive(int conn, const struct pbl_net_keepalive *ka);
+// As pbl_net_set_nodelay().
+void pbl_net__tcp_set_nodelay(int conn, bool on);
 // A router could not forward a segment from @p local to @p remote, of sequence number @p seq,
 // larger than @p mtu: taken if a connection has that segment in flight.
 void pbl_net__tcp_pmtu(struct pbl_net__if *nif, const struct pbl_net_sockaddr *local,

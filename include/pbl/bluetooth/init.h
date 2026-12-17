@@ -19,10 +19,10 @@
  * PBL_BT_BOND_LISTENER_DEFINE().
  *
  * The NimBLE host reaches its controller through the HCI transport selected with the
- * @c NIMBLE_HCI_* Kconfig choice: the in-image NimBLE link layer (@c NIMBLE_HCI_NRF52), the SiFli
- * LCPU over IPC (@c NIMBLE_HCI_SF32LB), H4 over UART (@c NIMBLE_HCI_UART) or a fake controller
- * (@c NIMBLE_HCI_FAKE). The fake controller, used on QEMU, accepts every HCI command and never
- * raises an event: the host synchronizes and the GATT server runs, but no link is ever established.
+ * @c NIMBLE_HCI_* Kconfig choice: the in-image NimBLE link layer (@c NIMBLE_HCI_NRF52), a
+ * Bluetooth HCI driver (@c NIMBLE_HCI_DRIVER) or a fake controller (@c NIMBLE_HCI_FAKE). The fake
+ * controller, used on QEMU, accepts every HCI command and never raises an event: the host
+ * synchronizes and the GATT server runs, but no link is ever established.
  *
  * The watch is a peripheral only. Typical bring-up:
  *
@@ -33,7 +33,7 @@
  *
  * // ...
  *
- * pbl_bt_stop();
+ * rc = pbl_bt_stop();
  * @endcode
  * @{
  */
@@ -59,6 +59,9 @@ void pbl_bt_init(void);
  * @retval -EBUSY It is starting or stopping.
  * @retval -EIO The GATT services could not be registered.
  * @retval -EADDRNOTAVAIL There is no identity address.
+ * @retval -ETIMEDOUT The host did not synchronize with the controller, or did not stop after
+ *                    finding no identity address. It is left as it is, and the stack can't be
+ *                    started or stopped anymore.
  */
 int pbl_bt_start(const uint8_t irk[16]);
 
@@ -67,7 +70,11 @@ int pbl_bt_start(const uint8_t irk[16]);
  *
  * Blocks until the host has stopped, then resets the GATT server. Bonds are kept. Does nothing if
  * the stack is not running.
+ *
+ * @retval 0 The stack is stopped.
+ * @retval -ETIMEDOUT The host did not stop. It is left stopping, and the stack can't be started
+ *                    or stopped anymore.
  */
-void pbl_bt_stop(void);
+int pbl_bt_stop(void);
 
 /** @} */

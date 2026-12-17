@@ -46,7 +46,7 @@ extern const struct pbl_reset_controller_ops pbl_reset_rp2350_ops;
  */
 #define PBL_RESET_RP2350_DEFINE(sym, _name, _base)                                         \
   PBL_RESET_CONTROLLER_STATE_DEFINE(sym);                                                  \
-  PBL_DEVICE_INSTANCE(sym, struct pbl_reset_rp2350, struct pbl_reset_controller, ctrl) {   \
+  PBL_DEVICE_INSTANCE(sym, struct pbl_reset_rp2350, struct pbl_reset_controller, ctrl) = { \
     .ctrl = PBL_RESET_CONTROLLER_INIT(sym, _name, nullptr, nullptr, &pbl_reset_rp2350_ops, \
                                       PBL_RESET_RP2350_NUM_LINES),                         \
     .base = (_base),                                                                       \

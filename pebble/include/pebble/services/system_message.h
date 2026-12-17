@@ -41,8 +41,4 @@ typedef struct PBL_PACKED SysMsgSmoothFirmwareStartPayload {
   uint32_t bytes_to_transfer;
 } SysMsgSmoothFirmwareStartPayload;
 
-void system_message_init(void);
-
-void system_message_send(SystemMessageType type);
-
 void system_message_send_firmware_start_response(FirmwareUpdateStatus status);

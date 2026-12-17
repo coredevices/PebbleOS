@@ -44,12 +44,13 @@ extern const struct pbl_backlight_ops pbl_backlight_aw9364e_ops;
  * @param sym Symbol of the instance; the backlight is @c sym.backlight.
  * @param _enable Enable line (struct pbl_gpio).
  */
-#define PBL_BACKLIGHT_AW9364E_DEFINE(sym, _enable)                                          \
-  PBL_BACKLIGHT_STATE_DEFINE(sym);                                                          \
-  static struct pbl_backlight_aw9364e_state sym##_aw9364e_state;                            \
-  PBL_DEVICE_INSTANCE(sym, struct pbl_backlight_aw9364e, struct pbl_backlight, backlight) { \
-    .backlight = PBL_BACKLIGHT_INIT(sym, "aw9364e", nullptr, &pbl_backlight_aw9364e_ops),   \
-    .state = &sym##_aw9364e_state, .enable = _enable,                                       \
+#define PBL_BACKLIGHT_AW9364E_DEFINE(sym, _enable)                                            \
+  PBL_BACKLIGHT_STATE_DEFINE(sym);                                                            \
+  static struct pbl_backlight_aw9364e_state sym##_aw9364e_state;                              \
+  PBL_DEVICE_INSTANCE(sym, struct pbl_backlight_aw9364e, struct pbl_backlight, backlight) = { \
+    .backlight = PBL_BACKLIGHT_INIT(sym, "aw9364e", nullptr, &pbl_backlight_aw9364e_ops),     \
+    .state = &sym##_aw9364e_state,                                                            \
+    .enable = _enable,                                                                        \
   }
 
 /** @} */

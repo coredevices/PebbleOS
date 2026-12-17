@@ -23,7 +23,7 @@ function(pbl_init)
   set_property(GLOBAL PROPERTY PBL_STATIC_LIBS "")
 endfunction()
 
-# Name a library after its directory, e.g. pebble/src/services/timeline ->
+# Name a library after its directory, e.g. pebble/apps/common/services/timeline ->
 # pebble__src__services__timeline. Mirrors the waf model this replaces.
 function(pbl_library_default_name out)
   file(RELATIVE_PATH rel ${PBL_BASE} ${CMAKE_CURRENT_SOURCE_DIR})

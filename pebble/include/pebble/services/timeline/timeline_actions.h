@@ -3,7 +3,7 @@
 
 #pragma once
 
-#include <pebble/applib/ui/action_menu_window_private.h>
+#include <pebble/graphics/ui/action_menu_window_private.h>
 #include <pebble/services/notifications/notification_types.h>
 #include <pebble/services/timeline/item.h>
 

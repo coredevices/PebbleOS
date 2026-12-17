@@ -1,6 +1,7 @@
 /* SPDX-FileCopyrightText: 2024 Google LLC */
 /* SPDX-License-Identifier: Apache-2.0 */
 
+#include <errno.h>
 #include <limits.h>
 
 #include <pbl/kernel/compiler.h>
@@ -12,7 +13,6 @@
 #include <pbl/util/bits.h>
 #include <pbl/util/byteorder.h>
 
-#include <fake_events.h>
 #include <fake_pbl_malloc.h>
 #include <fake_put_bytes_storage_mem.h>
 #include <fake_rtc.h>
@@ -23,6 +23,8 @@
 #include <fake_work.h>
 #include <pbl_test.h>
 #include <pebble/boot/bootbit.h>
+#include <pebble/core/comm_session.h>
+#include <pebble/process_management/app_install_types.h>
 #include <pebble/services/put_bytes/put_bytes.h>
 #include <pebble/system/firmware_storage.h>
 
@@ -45,6 +47,17 @@ uint32_t s_boot_bits_orred;
 int bootbit_set(enum bootbit bit) {
   s_boot_bits_orred |= PBL_BIT(bit);
   return 0;
+}
+
+static struct put_bytes_report s_last_report;
+static uint32_t s_num_reports;
+
+void firmware_update_handle_put_bytes(const struct put_bytes_report *report) {
+  s_last_report = *report;
+  s_num_reports++;
+}
+
+void app_fetch_handle_put_bytes(const struct put_bytes_report *report) {
 }
 
 static bool s_firmware_update_is_in_progress;
@@ -231,14 +244,13 @@ static void prv_receive_install(uint32_t cookie) {
     pbl_test_assert_eq(s_nacks_received, c); \
   }
 
-#define assert_cleanup_event(object_type_, object_size_)                    \
-  PebbleEvent event = fake_event_get_last();                                \
-  pbl_test_assert_eq(event.type, PEBBLE_PUT_BYTES_EVENT);                   \
-  pbl_test_assert_eq(event.put_bytes.type, PebblePutBytesEventTypeCleanup); \
-  pbl_test_assert_eq(event.put_bytes.object_type, object_type_);            \
-  pbl_test_assert_eq(event.put_bytes.total_size, object_size_);             \
-  pbl_test_assert_eq(event.put_bytes.progress_percent, 0);                  \
-  pbl_test_assert(event.put_bytes.failed);
+#define assert_cleanup_event(object_type_, object_size_)    \
+  struct put_bytes_report event = s_last_report;            \
+  pbl_test_assert_eq(event.type, PUT_BYTES_REPORT_CLEANUP); \
+  pbl_test_assert_eq(event.object_type, object_type_);      \
+  pbl_test_assert_eq(event.total_size, object_size_);       \
+  pbl_test_assert_eq(event.progress_percent, 0);            \
+  pbl_test_assert(event.failed);
 
 static void prv_receive_init_fw_object(void) {
   prv_receive_init(VALID_OBJECT_SIZE, ObjectFirmware);
@@ -309,7 +321,7 @@ PBL_TEST_SETUP(put_bytes) {
   fake_pb_storage_mem_reset();
   fake_pb_storage_mem_set_crc(EXPECTED_CRC);
   fake_comm_session_init();
-  fake_event_reset_count();
+  s_num_reports = 0;
 
   struct fake_transport *transport =
       fake_transport_create(PBL_PP_DESTINATION_SYSTEM, prv_system_msg_sent_callback);
@@ -334,7 +346,7 @@ PBL_TEST_TEARDOWN(put_bytes) {
 
   fake_comm_session_cleanup();
   fake_sys_work_callbacks_cleanup();
-  fake_event_clear_last();
+  s_last_report = (struct put_bytes_report){};
 
   fake_pbl_malloc_check_net_allocs();
   fake_pbl_malloc_clear_tracking();
@@ -343,46 +355,37 @@ PBL_TEST_TEARDOWN(put_bytes) {
 ////////////////////////////////////////////////////////////////////////////////////////////////////
 // Misc
 
-static pbl_tick_t prv_taking_too_long_yield_cb(struct pbl_sem *queue) {
-  return pbl_ms_to_ticks(1000);
+static void prv_release_lock_and_process(void) {
+  pbl_sem_give(put_bytes_get_semaphore());
+  fake_sys_work_callbacks_invoke_pending();
 }
 
 PBL_TEST(put_bytes, lock_contention_upon_prepare_message) {
-  // When the PutBytes lock is taken for a long time when a PutBytes message is prepared,
-  // expect to receive a Nack:
-
-  // Take and hold for a long time:
+  // A message received while the PutBytes lock is held waits for it instead of being Nack'ed
   pbl_sem_take(put_bytes_get_semaphore(), PBL_FOREVER);
-  fake_sem_set_yield_callback(put_bytes_get_semaphore(), prv_taking_too_long_yield_cb);
 
   prv_receive_init(4, ObjectFirmware);
+  assert_nack_count(0);
 
-  // Release it:
-  pbl_sem_give(put_bytes_get_semaphore());
-  fake_sem_set_yield_callback(put_bytes_get_semaphore(), nullptr);
-
-  assert_nack_count(1);
+  prv_release_lock_and_process();
+  assert_ack_count(1);
+  assert_nack_count(0);
 }
 
 static void prv_hold_lock_before_write(void) {
-  // Take and hold for a long time:
   pbl_sem_take(put_bytes_get_semaphore(), PBL_FOREVER);
-  fake_sem_set_yield_callback(put_bytes_get_semaphore(), prv_taking_too_long_yield_cb);
 }
 
 PBL_TEST(put_bytes, lock_contention_upon_write_message) {
-  // When the PutBytes lock is taken for a long time when a PutBytes message is written,
-  // expect to receive a Nack:
-
+  // A message written while the PutBytes lock is held waits for it instead of being Nack'ed
   s_do_before_write = prv_hold_lock_before_write;
 
   prv_receive_init(4, ObjectFirmware);
+  assert_nack_count(0);
 
-  // Release it:
-  pbl_sem_give(put_bytes_get_semaphore());
-  fake_sem_set_yield_callback(put_bytes_get_semaphore(), nullptr);
-
-  assert_nack_count(1);
+  prv_release_lock_and_process();
+  assert_ack_count(1);
+  assert_nack_count(0);
 }
 
 static void prv_cancel_before_write_second_message(void) {
@@ -425,13 +428,12 @@ PBL_TEST(put_bytes, init_firmware) {
   assert_nack_count(0);
 
   // Expect "Start" event:
-  PebbleEvent event = fake_event_get_last();
-  pbl_test_assert_eq(event.type, PEBBLE_PUT_BYTES_EVENT);
-  pbl_test_assert_eq(event.put_bytes.type, PebblePutBytesEventTypeStart);
-  pbl_test_assert_eq(event.put_bytes.object_type, ObjectFirmware);
-  pbl_test_assert_eq(event.put_bytes.total_size, VALID_OBJECT_SIZE);
-  pbl_test_assert_eq(event.put_bytes.progress_percent, 0);
-  pbl_test_assert(!event.put_bytes.failed);
+  struct put_bytes_report event = s_last_report;
+  pbl_test_assert_eq(event.type, PUT_BYTES_REPORT_START);
+  pbl_test_assert_eq(event.object_type, ObjectFirmware);
+  pbl_test_assert_eq(event.total_size, VALID_OBJECT_SIZE);
+  pbl_test_assert_eq(event.progress_percent, 0);
+  pbl_test_assert(!event.failed);
 }
 
 PBL_TEST(put_bytes, init_while_already_busy) {
@@ -647,13 +649,31 @@ PBL_TEST(put_bytes, chunk_written_to_storage_and_progress_event_put) {
 
   fake_pb_storage_mem_assert_contents_written(chunk, sizeof(chunk));
 
-  PebbleEvent event = fake_event_get_last();
-  pbl_test_assert_eq(event.type, PEBBLE_PUT_BYTES_EVENT);
-  pbl_test_assert_eq(event.put_bytes.type, PebblePutBytesEventTypeProgress);
-  pbl_test_assert_eq(event.put_bytes.object_type, ObjectFirmware);
-  pbl_test_assert_eq(event.put_bytes.bytes_transferred, sizeof(chunk));
-  pbl_test_assert_eq(event.put_bytes.progress_percent, 100 * sizeof(chunk) / VALID_OBJECT_SIZE);
-  pbl_test_assert(!event.put_bytes.failed);
+  struct put_bytes_report event = s_last_report;
+  pbl_test_assert_eq(event.type, PUT_BYTES_REPORT_PROGRESS);
+  pbl_test_assert_eq(event.object_type, ObjectFirmware);
+  pbl_test_assert_eq(event.bytes_transferred, sizeof(chunk));
+  pbl_test_assert_eq(event.progress_percent, 100 * sizeof(chunk) / VALID_OBJECT_SIZE);
+  pbl_test_assert(!event.failed);
+}
+
+PBL_TEST(put_bytes, chunk_write_error) {
+  prv_receive_init_fw_object();
+  prv_process_and_reset_test_counters();
+
+  fake_pb_storage_mem_set_write_error(-EIO);
+
+  const uint8_t chunk[] = {0xaa, 0xbb, 0xcc};
+  prv_receive_put(s_last_response_cookie, chunk, sizeof(chunk));
+  fake_sys_work_callbacks_invoke_pending();
+
+  if (prv_put_bytes_get_max_batched_pb_ops() > 1) {
+    // With pre-acking, the put will have already been ack'ed and then a Nack will follow
+    assert_ack_count(1);
+  } else {
+    assert_ack_count(0);
+  }
+  assert_nack_count(1);
 }
 
 static uint32_t s_next_value_to_write;
@@ -984,12 +1004,12 @@ PBL_TEST(put_bytes, expect_init_no_event_when_init_received) {
   // The timer is overridden by the 30s Put Bytes timeout:
   pbl_test_assert_eq(fake_work_timeout_ms(put_bytes_get_timer()), PUT_BYTES_TIMEOUT_MS);
 
-  fake_event_reset_count();
+  s_num_reports = 0;
   fake_work_fire(put_bytes_get_timer());
   fake_sys_work_callbacks_invoke_pending();
 
   // Expect only "Cleanup" event:
-  pbl_test_assert_eq(fake_event_get_count(), 1);
+  pbl_test_assert_eq(s_num_reports, 1);
   assert_cleanup_event(ObjectFirmware, VALID_OBJECT_SIZE);
 }
 
@@ -998,13 +1018,12 @@ PBL_TEST(put_bytes, expect_init_event_upon_timeout) {
 
   fake_work_fire(put_bytes_get_timer());
 
-  PebbleEvent event = fake_event_get_last();
-  pbl_test_assert_eq(event.type, PEBBLE_PUT_BYTES_EVENT);
-  pbl_test_assert_eq(event.put_bytes.type, PebblePutBytesEventTypeInitTimeout);
-  pbl_test_assert_eq(event.put_bytes.object_type, ObjectUnknown);
-  pbl_test_assert_eq(event.put_bytes.total_size, 0);
-  pbl_test_assert_eq(event.put_bytes.progress_percent, 0);
-  pbl_test_assert(event.put_bytes.failed);
+  struct put_bytes_report event = s_last_report;
+  pbl_test_assert_eq(event.type, PUT_BYTES_REPORT_INIT_TIMEOUT);
+  pbl_test_assert_eq(event.object_type, ObjectUnknown);
+  pbl_test_assert_eq(event.total_size, 0);
+  pbl_test_assert_eq(event.progress_percent, 0);
+  pbl_test_assert(event.failed);
 }
 
 ////////////////////////////////////////////////////////////////////////////////////////////////////
@@ -1029,9 +1048,9 @@ PBL_TEST(put_bytes, session_opened_before_fw_init) {
 
   // The session opening is handled after the update started
   put_bytes_handle_comm_session_event(&app_event);
-  fake_event_reset_count();
+  s_num_reports = 0;
   fake_sys_work_callbacks_invoke_pending();
-  pbl_test_assert_eq(fake_event_get_count(), 0);
+  pbl_test_assert_eq(s_num_reports, 0);
 
   prv_receive_init_fw_object();
   assert_ack_count(1);

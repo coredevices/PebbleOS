@@ -2,7 +2,7 @@
 
 PebbleOS is the kernel, the drivers, the subsystems and the libraries. What
 runs on top of it is an application: the code that provides `main()`, built
-against PebbleOS from its own directory. The watch firmware under `pebble/`
+against PebbleOS from its own directory. The watch firmware in `pebble/apps/`
 is one, and so is anything else, from a driver test to a product that is
 not a watch.
 
@@ -100,9 +100,7 @@ on top of the board's defconfig (see {doc}`kconfig`):
 | File | Purpose |
 | --- | --- |
 | `prj.conf` | What the application enables on every board |
-| `prj_<variant>.conf` | What a variant (`--variant`) adds |
 | `boards/<board>.conf` | What it enables or tunes on one board |
-| `boards/<board>_<variant>.conf` | The same, for one variant only |
 | `boards/<board>_<core>.conf` | The same, for one core of the board; `<board>_<board variant>.conf` for one board variant, `<board>_<core>_<board variant>.conf` for both |
 | `Kconfig` | The application's own options |
 | `roles.yml` | The device of each role, over the board's; see {ref}`devicetree-roles` |
@@ -128,10 +126,9 @@ What an application does with the hardware, such as the firmware's
 backlight levels on `obelix`, goes in the application's
 `boards/obelix.conf`.
 
-The firmware is built the same way, from `pebble/CMakeLists.txt`, and its
-configuration follows the same layout: `pebble/prj.conf`,
-`pebble/prj_normal.conf`, `pebble/prj_prf.conf`, `pebble/boards/` and
-`pebble/Kconfig`.
+The firmware is built the same way: `pebble/apps/normal`, `pebble/apps/prf`
+and `pebble/apps/mfg` each have their own `CMakeLists.txt`, `Kconfig`,
+`prj.conf` and `boards/`.
 
 (application-images)=
 

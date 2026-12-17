@@ -8,7 +8,6 @@
 #include <string.h>
 
 #include <pbl/drivers/watchdog.h>
-#include <pbl/kernel/assert.h>
 #include <pbl/kernel/compiler.h>
 #include <pbl/kernel/debug.h>
 #include <pbl/kernel/fatal.h>
@@ -43,9 +42,13 @@ struct channel {
   bool expired;
 };
 
+// The thread may exit once the channel is deleted: what is reported of it is copied
 struct expired {
   int id;
   struct pbl_thread *thread;
+  char name[PBL_THREAD_NAME_LEN];
+  struct pbl_thread_saved_regs regs;
+  pbl_prio_t prio;
   uint32_t since_feed_ms;
   pbl_tick_t expired_for;
   pbl_task_wdt_callback_t callback;
@@ -132,18 +135,32 @@ static size_t prv_collect_expired(struct expired *expired, uint8_t *fed_mask,
       ch->expired_since = now;
     }
     pbl_tick_t overdue = now - ch->deadline;
-    expired[num_expired++] = (struct expired){
+    struct expired *e = &expired[num_expired++];
+    *e = (struct expired){
       .id = i,
       .thread = ch->thread,
+      .prio = pbl_thread_prio_get(ch->thread),
       .since_feed_ms = pbl_ticks_to_ms(ch->timeout + overdue),
       .expired_for = now - ch->expired_since,
       .callback = ch->callback,
       .user_data = ch->user_data,
     };
+    strncpy(e->name, pbl_thread_name(ch->thread), sizeof(e->name) - 1);
+    pbl_thread_saved_regs(ch->thread, &e->regs);
   }
   pbl_irq_unlock();
 
   return num_expired;
+}
+
+static bool prv_still_expired(const struct expired *e) {
+  pbl_irq_lock();
+  const struct channel *ch = &s_channels[e->id];
+  bool same = ch->active && ch->thread == e->thread && ch->callback == e->callback &&
+              ch->user_data == e->user_data;
+  pbl_irq_unlock();
+
+  return same;
 }
 
 PBL_WEAK void pbl_task_wdt_stalled(const struct pbl_task_wdt_stall *stall) {
@@ -175,23 +192,20 @@ static pbl_tick_t prv_report(const struct expired *expired, size_t num_expired, 
 
   for (size_t i = 0; i < num_expired; i++) {
     const struct expired *e = &expired[i];
-    struct pbl_thread_saved_regs regs;
 
-    pbl_thread_saved_regs(e->thread, &regs);
-    PBL_LOG_SYNC_WRN("<%s> not fed for %" PRIu32 " ms: PC %p LR %p", pbl_thread_name(e->thread),
-                     e->since_feed_ms, (void *)regs.pc, (void *)regs.lr);
+    PBL_LOG_SYNC_WRN("<%s> not fed for %" PRIu32 " ms: PC %p LR %p", e->name, e->since_feed_ms,
+                     (void *)e->regs.pc, (void *)e->regs.lr);
 
-    void *work = e->callback ? e->callback(e->id, e->user_data) : nullptr;
+    void *work = (e->callback && prv_still_expired(e)) ? e->callback(e->id, e->user_data) : nullptr;
     if (work) {
-      PBL_LOG_SYNC_WRN("<%s> running %p", pbl_thread_name(e->thread), work);
+      PBL_LOG_SYNC_WRN("<%s> running %p", e->name, work);
     }
 
-    pbl_prio_t prio = pbl_thread_prio_get(e->thread);
-    if (!have_worst || prio > worst_prio) {
+    if (!have_worst || e->prio > worst_prio) {
       have_worst = true;
-      worst_prio = prio;
-      stall.pc = regs.pc;
-      stall.lr = regs.lr;
+      worst_prio = e->prio;
+      stall.pc = e->regs.pc;
+      stall.lr = e->regs.lr;
       stall.work = work;
     }
     if (e->expired_for > max_expired_for) {
@@ -303,7 +317,7 @@ void pbl_task_wdt_init(void) {
     .stack = s_stack,
     .stack_size = sizeof(s_stack),
   };
-  PBL_ASSERTN(pbl_thread_create(&s_thread, &attr) == 0);
+  pbl_thread_create(&s_thread, &attr);
 }
 
 int pbl_task_wdt_add(struct pbl_thread *thread, uint32_t timeout_ms,

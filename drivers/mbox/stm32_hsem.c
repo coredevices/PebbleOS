@@ -126,12 +126,14 @@ static int prv_init(const struct pbl_device *dev) {
   return pbl_intc_request(&hsem->irq, prv_isr, (void *)hsem);
 }
 
-#define PBL_MBOX_STM32_HSEM_DEFINE(sym, _name, _base, _clk, _num_chans, _irq)                     \
-  static_assert((_num_chans) <= NUM_SEMAPHORES);                                                  \
-  PBL_MBOX_CONTROLLER_STATE_DEFINE(sym, _num_chans);                                              \
-  PBL_DEVICE_INSTANCE(sym, struct pbl_mbox_stm32_hsem, struct pbl_mbox_controller, ctrl) {        \
-    .ctrl = PBL_MBOX_CONTROLLER_INIT(sym, _name, prv_init, nullptr, &s_ops, 1U), .base = (_base), \
-    .irq = _irq, .clk = _clk,                                                                     \
+#define PBL_MBOX_STM32_HSEM_DEFINE(sym, _name, _base, _clk, _num_chans, _irq)                \
+  static_assert((_num_chans) <= NUM_SEMAPHORES);                                             \
+  PBL_MBOX_CONTROLLER_STATE_DEFINE(sym, _num_chans);                                         \
+  PBL_DEVICE_INSTANCE(sym, struct pbl_mbox_stm32_hsem, struct pbl_mbox_controller, ctrl) = { \
+    .ctrl = PBL_MBOX_CONTROLLER_INIT(sym, _name, prv_init, nullptr, &s_ops, 1U),             \
+    .base = (_base),                                                                         \
+    .irq = _irq,                                                                             \
+    .clk = _clk,                                                                             \
   }
 
 #include PBL_DT_INSTANCES(st_stm32_hwspinlock_mbox)

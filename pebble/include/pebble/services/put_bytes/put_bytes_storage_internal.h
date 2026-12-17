@@ -22,10 +22,10 @@ typedef struct PutBytesStorageImplementation {
   uint32_t (*get_max_size)(PutBytesObjectType object_type);
 
   /** Write data, see pb_storage_write(). */
-  void (*write)(PutBytesStorage *storage, uint32_t offset, const uint8_t *buffer, uint32_t length);
+  int (*write)(PutBytesStorage *storage, uint32_t offset, const uint8_t *buffer, uint32_t length);
 
   /** Compute the CRC, see pb_storage_calculate_crc(). */
-  uint32_t (*calculate_crc)(PutBytesStorage *storage, PutBytesCrcType crc_type);
+  int (*calculate_crc)(PutBytesStorage *storage, PutBytesCrcType crc_type, uint32_t *crc);
 
   /** Release storage, see pb_storage_deinit(). */
   void (*deinit)(PutBytesStorage *storage, bool is_success);

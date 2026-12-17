@@ -80,7 +80,7 @@ void pbl_mipi_dsi_stm32_irq_handler(const struct pbl_mipi_dsi_stm32 *dsi);
   extern const struct pbl_display_bridge sym##_bridge;                                           \
   PBL_DEVICE_STATE_DEFINE(sym);                                                                  \
   static struct pbl_mipi_dsi_stm32_state sym##_dsi_state;                                        \
-  PBL_DEVICE_INSTANCE(sym, struct pbl_mipi_dsi_stm32, struct pbl_mipi_dsi_host, host){           \
+  PBL_DEVICE_INSTANCE(sym, struct pbl_mipi_dsi_stm32, struct pbl_mipi_dsi_host, host) = {        \
     .host = PBL_MIPI_DSI_HOST_INIT(sym, _name, pbl_mipi_dsi_stm32_init, nullptr,                 \
                                    &pbl_mipi_dsi_stm32_ops),                                     \
     .state = &sym##_dsi_state,                                                                   \
@@ -94,7 +94,7 @@ void pbl_mipi_dsi_stm32_irq_handler(const struct pbl_mipi_dsi_stm32 *dsi);
                       &sym##_inst, 0);                                                           \
   PBL_DEVICE_STATE_DEFINE(sym##_bridge);                                                         \
   PBL_DEVICE_INSTANCE(sym##_bridge, struct pbl_mipi_dsi_stm32_bridge, struct pbl_display_bridge, \
-                      bridge) {                                                                  \
+                      bridge) = {                                                                \
     .bridge = PBL_DISPLAY_BRIDGE_INIT(sym##_bridge, _name "_bridge", &sym##_inst.host.dev,       \
                                       &pbl_mipi_dsi_stm32_bridge_ops),                           \
     .dsi = &sym##_inst,                                                                          \

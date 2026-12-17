@@ -30,6 +30,7 @@
 /** @cond INTERNAL_HIDDEN */
 enum pbl_display_stm32_ltdc_stage : uint8_t {
   PBL_DISPLAY_STM32_LTDC_IDLE,
+  PBL_DISPLAY_STM32_LTDC_SETUP,
   PBL_DISPLAY_STM32_LTDC_TEAR,
   PBL_DISPLAY_STM32_LTDC_FIRST,
   PBL_DISPLAY_STM32_LTDC_SECOND,
@@ -96,11 +97,15 @@ extern const struct pbl_display_ops pbl_display_stm32_ltdc_ops;
   static_assert((_rotation) % 90 == 0 && (_rotation) < 360, "rotation of 0, 90, 180 or 270");      \
   PBL_DISPLAY_STATE_DEFINE(sym);                                                                   \
   static struct pbl_display_stm32_ltdc_state sym##_ltdc_state;                                     \
-  PBL_DEVICE_INSTANCE(sym, struct pbl_display_stm32_ltdc, struct pbl_display, disp) {              \
+  PBL_DEVICE_INSTANCE(sym, struct pbl_display_stm32_ltdc, struct pbl_display, disp) = {            \
     .disp = PBL_DISPLAY_INIT_FRAMEBUFFER(sym, _name, nullptr, &pbl_display_stm32_ltdc_ops, _width, \
                                          _height, _format, false, _fb, _fb_size, _fb_ram),         \
-    .state = &sym##_ltdc_state, .base = (_base), .clk = _clk, .panel = (_panel),                   \
-    .bridge = (_bridge), .rotation = (_rotation),                                                  \
+    .state = &sym##_ltdc_state,                                                                    \
+    .base = (_base),                                                                               \
+    .clk = _clk,                                                                                   \
+    .panel = (_panel),                                                                             \
+    .bridge = (_bridge),                                                                           \
+    .rotation = (_rotation),                                                                       \
   }
 
 /** @} */

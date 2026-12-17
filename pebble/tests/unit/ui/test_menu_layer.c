@@ -3,25 +3,26 @@
 
 #include <pbl/kernel/time.h>
 
-#include <applib/ui/scroll_layer.h>
 #include <fake_app_timer.h>
 #include <fake_rtc.h>
 #include <pbl_test.h>
-#include <pebble/applib/ui/animation_private.h>
-#include <pebble/applib/ui/content_indicator_private.h>
-#include <pebble/applib/ui/menu_layer.h>
-#include <pebble/applib/ui/menu_layer_private.h>
-#include <pebble/applib/ui/property_animation_private.h>
-#include <pebble/applib/ui/recognizer/recognizer.h>
-#include <pebble/applib/ui/recognizer/recognizer_list.h>
-#include <pebble/applib/ui/recognizer/recognizer_manager.h>
-#include <pebble/applib/ui/recognizer/touch_nav.h>
-#include <pebble/applib/ui/window_private.h>
+#include <pebble/applib/graphics/graphics.h>
+#include <pebble/graphics/animation/private.h>
+#include <pebble/graphics/animation/property_animation_private.h>
+#include <pebble/graphics/ui/content_indicator_private.h>
+#include <pebble/graphics/ui/menu_layer.h>
+#include <pebble/graphics/ui/menu_layer_private.h>
+#include <pebble/graphics/ui/recognizer/list.h>
+#include <pebble/graphics/ui/recognizer/manager.h>
+#include <pebble/graphics/ui/recognizer/recognizer.h>
+#include <pebble/graphics/ui/recognizer/touch_nav.h>
+#include <pebble/graphics/ui/window_private.h>
 #include <pebble/shell/prefs.h>
 #include <pebble/shell/system_theme.h>
 #include <pebble_asserts.h>
 #include <stubs_app_state.h>
 #include <stubs_compiled_with_legacy2_sdk.h>
+#include <subsys/graphics/ui/scroll_layer.h>
 
 // Stubs
 /////////////////////
@@ -44,10 +45,7 @@ bool menu_text_scroll_is_allowed(void) {
 }
 
 static TouchNavState s_touch_nav_state;
-struct TouchNavState *app_state_get_touch_nav_state(void) {
-  return &s_touch_nav_state;
-}
-struct TouchNavState *modal_manager_get_touch_nav_state(void) {
+struct TouchNavState *touch_nav_get_current_state(void) {
   return &s_touch_nav_state;
 }
 
@@ -223,7 +221,6 @@ PBL_TEST_SETUP(menu_layer) {
   // that do not opt into the touch-nav harness (prv_touch_nav_setup()).
   s_touch_nav_state = (TouchNavState){};
   process_manager_set_compiled_with_legacy2_sdk(false);
-  menu_layer_touch_nav_reset_all();
 }
 
 PBL_TEST_TEARDOWN(menu_layer) {
@@ -739,7 +736,7 @@ static void prv_follow_coast_end(MenuLayer *l) {
 // A tap on a plain menu opens its row once the row has been drawn selected
 static void prv_open_tapped_row(MenuLayer *l) {
   pbl_test_assert(l->touch_press_pending);
-  pbl_test_assert(app_timer_trigger(l->touch_press_timer));
+  pbl_test_assert(app_timer_trigger((AppTimer *)l->touch_press_timer));
   pbl_test_assert(!l->touch_press_pending);
 }
 
@@ -1165,7 +1162,7 @@ PBL_TEST(menu_layer, touch_tap_pending_dropped_on_deinit) {
   prv_reset_touch_counters();
 
   menu_layer_touch_handle_tap(&l, GPoint(72, 2 * 44 + 22));
-  AppTimer *timer = l.touch_press_timer;
+  AppTimer *timer = (AppTimer *)l.touch_press_timer;
   pbl_test_assert(fake_app_timer_is_scheduled(timer));
   menu_layer_deinit(&l);
   pbl_test_assert(!fake_app_timer_is_scheduled(timer));
@@ -2229,9 +2226,9 @@ PBL_TEST(menu_layer, scrollbar_shows_on_touch_pan_and_times_out) {
   menu_layer_touch_handle_pan_update(&l, GPoint(0, 0), GPoint(0, -40));
   pbl_test_assert(l.scrollbar_visible);
   pbl_test_assert(l.scrollbar_hide_timer != nullptr);
-  pbl_test_assert(fake_app_timer_is_scheduled(l.scrollbar_hide_timer));
+  pbl_test_assert(fake_app_timer_is_scheduled((AppTimer *)l.scrollbar_hide_timer));
 
-  pbl_test_assert(app_timer_trigger(l.scrollbar_hide_timer));
+  pbl_test_assert(app_timer_trigger((AppTimer *)l.scrollbar_hide_timer));
   pbl_test_assert(!l.scrollbar_visible);
   pbl_test_assert(l.scrollbar_hide_timer == nullptr);
   menu_layer_deinit(&l);
@@ -2262,11 +2259,11 @@ PBL_TEST(menu_layer, scrollbar_rearms_timer_while_scrolling) {
   MenuLayer l;
   prv_init_scrollbar_menu(&l);
   menu_layer_touch_handle_pan_update(&l, GPoint(0, 0), GPoint(0, -40));
-  AppTimer *timer = l.scrollbar_hide_timer;
+  AppTimer *timer = (AppTimer *)l.scrollbar_hide_timer;
   pbl_test_assert(timer != nullptr);
   // A further pan movement reschedules the same timer instead of registering a new one
   menu_layer_touch_handle_pan_update(&l, GPoint(0, 0), GPoint(0, -60));
-  pbl_test_assert(l.scrollbar_hide_timer == timer);
+  pbl_test_assert((AppTimer *)l.scrollbar_hide_timer == timer);
   pbl_test_assert(l.scrollbar_visible);
   menu_layer_deinit(&l);
 }
@@ -2280,7 +2277,7 @@ PBL_TEST(menu_layer, scrollbar_kept_alive_by_fling_coast) {
   pbl_test_assert(l.scrollbar_visible);
 
   // Even if the hide timer fires mid-coast, the next coast frame re-shows and re-arms it
-  pbl_test_assert(app_timer_trigger(l.scrollbar_hide_timer));
+  pbl_test_assert(app_timer_trigger((AppTimer *)l.scrollbar_hide_timer));
   pbl_test_assert(!l.scrollbar_visible);
   prv_scroll_layer_set_content_offset_internal(&l.scroll_layer, GPoint(0, -120));
   pbl_test_assert(l.scrollbar_visible);
@@ -2300,7 +2297,7 @@ PBL_TEST(menu_layer, scrollbar_set_hidden) {
   menu_layer_set_scrollbar_hidden(&l, false);
   menu_layer_touch_handle_pan_update(&l, GPoint(0, -40), GPoint(0, -20));
   pbl_test_assert(l.scrollbar_visible);
-  AppTimer *timer = l.scrollbar_hide_timer;
+  AppTimer *timer = (AppTimer *)l.scrollbar_hide_timer;
   pbl_test_assert(timer != nullptr);
   menu_layer_set_scrollbar_hidden(&l, true);
   pbl_test_assert(!l.scrollbar_visible);

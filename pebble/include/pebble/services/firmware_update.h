@@ -3,7 +3,9 @@
 
 #pragma once
 
-#include <pebble/core/events.h>
+#include <stdint.h>
+
+#include <pebble/services/put_bytes/put_bytes.h>
 
 /**
  * @defgroup services_firmware_update Firmware update
@@ -27,23 +29,38 @@ void firmware_update_init(void);
  */
 unsigned int firmware_update_get_percent_progress(void);
 
+/** @brief Firmware update system message. */
+enum firmware_update_msg_type {
+  FIRMWARE_UPDATE_MSG_START_LEGACY,
+  FIRMWARE_UPDATE_MSG_START,
+  FIRMWARE_UPDATE_MSG_COMPLETE,
+  FIRMWARE_UPDATE_MSG_FAILED,
+};
+
+/** @brief Firmware update system message and its progress. */
+struct firmware_update_msg {
+  enum firmware_update_msg_type type;
+  uint32_t bytes_transferred;
+  uint32_t total_transfer_size;
+};
+
 /**
- * @brief Handle a firmware update start, failure or completion system message.
+ * @brief Handle a firmware update start, failure or completion system message, on Main.
  *
  * Replies to the start message with the resulting @ref FirmwareUpdateStatus.
  *
- * @param event System message event; other message types are ignored.
+ * @param msg Message, copied.
  */
-void firmware_update_event_handler(PebbleSystemMessageEvent *event);
+void firmware_update_handle_message(const struct firmware_update_msg *msg);
 
 /**
  * @brief Handle a put_bytes event during an update.
  *
  * Ignored if no update is running.
  *
- * @param event Put bytes event.
+ * @param event Put bytes report.
  */
-void firmware_update_pb_event_handler(PebblePutBytesEvent *event);
+void firmware_update_handle_put_bytes(const struct put_bytes_report *event);
 
 /** @brief State of the firmware update, also sent to the phone in the start response. */
 typedef enum {

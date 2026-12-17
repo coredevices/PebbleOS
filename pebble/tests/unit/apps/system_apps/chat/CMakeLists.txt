@@ -3,5 +3,5 @@
 
 pebble_unit_test(test_chat_warp
   SOURCES
-    pebble/src/services/timeline/chat_warp_map.c
+    pebble/apps/common/services/timeline/chat_warp_map.c
 )

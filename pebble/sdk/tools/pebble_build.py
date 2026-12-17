@@ -808,6 +808,7 @@ def configure(args):
 
     emit("PEBBLE_PROJECT_TYPE", project_type)
     emit("PEBBLE_PROJECT_NAME", info["name"])
+    emit("PEBBLE_FLEXIBLE", bool(info.get("flexible")))
     emit("PEBBLE_PLATFORMS", platforms)
     emit("PEBBLE_MESSAGE_KEYS", bool(message_keys))
     emit("PEBBLE_ENABLE_MULTI_JS", bool(info.get("enableMultiJS", False)))
@@ -828,8 +829,8 @@ def configure(args):
             pinfo["defines"]
             + ["PBL_SDK_2" if sdk_version <= LAST_2X_SDK_VERSION else "PBL_SDK_3"],
         )
-        # pebble.h declares the time API with a 32-bit time_t, which libc's
-        # time.h must not redefine.
+        # pebble.h declares the time API, which libc's time.h must not
+        # redefine.
         emit(f"PEBBLE_{p}_OWN_TIME_H", sdk_version > LAST_2X_SDK_VERSION)
         emit(f"PEBBLE_{p}_RESOURCE_INPUTS", pinfo["resource_inputs"])
         pebble_libs = [lib for lib in libraries if "pebble" in lib]
@@ -1447,7 +1448,7 @@ def js(args):
 
 
 def bundle(args):
-    """The pbw."""
+    """The pbw, or the app bundle (.pbb) of a flexible project."""
     import mkbundle
 
     project = _load_project(args.project)
@@ -1497,6 +1498,8 @@ def bundle(args):
             p: os.path.join(project_dir, p)
             for p in pebble_project.bundled_file_paths(project["info"])
         },
+        # A flexible project builds an app bundle.
+        index=bool(project["info"].get("flexible")),
     )
 
 

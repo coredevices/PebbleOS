@@ -5,11 +5,13 @@
 #include <pbl/kernel/heap.h>
 
 #include <pebble/applib/graphics/graphics.h>
-#include <pebble/applib/ui/animation_private.h>
-#include <pebble/applib/ui/click_internal.h>
-#include <pebble/applib/ui/layer.h>
-#include <pebble/applib/ui/window_stack_private.h>
 #include <pebble/applib/unobstructed_area_service_private.h>
+#include <pebble/core/pebble_tasks.h>
+#include <pebble/graphics/animation/private.h>
+#include <pebble/graphics/state.h>
+#include <pebble/graphics/ui/click_internal.h>
+#include <pebble/graphics/ui/layer.h>
+#include <pebble/graphics/ui/window_stack_private.h>
 #include <pebble/process_state/app_state/app_state.h>
 #include <pebble/services/app_glances/app_glance_service.h>
 
@@ -54,31 +56,25 @@ PBL_WEAK struct pbl_heap *app_state_get_heap(void) {
   return &s_app_heap;
 }
 
-static AnimationState s_stub_app_animation_state;
+static GraphicsState s_stub_app_graphics_state;
+static GraphicsState s_stub_kernel_graphics_state;
 
-PBL_WEAK AnimationState *app_state_get_animation_state(void) {
-  return &s_stub_app_animation_state;
+PBL_WEAK GraphicsState *graphics_get_state(void) {
+  return (pebble_task_get_current() == PebbleTask_App) ? &s_stub_app_graphics_state
+                                                       : &s_stub_kernel_graphics_state;
 }
 
-static AnimationState s_stub_kernel_animation_state;
+PBL_WEAK AnimationState *app_state_get_animation_state(void) {
+  return &s_stub_app_graphics_state.animation;
+}
 
 PBL_WEAK AnimationState *system_applib_get_animation_state(void) {
-  return &s_stub_kernel_animation_state;
+  return &s_stub_kernel_graphics_state.animation;
 }
 
 PBL_WEAK GBitmap *app_state_legacy2_get_2bit_framebuffer(void) {
   // Shouldn't be used, only for backwards compatibility
   return nullptr;
-}
-
-static Layer *s_layer_tree_stack[LAYER_TREE_STACK_SIZE];
-
-PBL_WEAK Layer **app_state_get_layer_tree_stack(void) {
-  return s_layer_tree_stack;
-}
-
-PBL_WEAK Layer **system_applib_get_layer_tree_stack(void) {
-  return s_layer_tree_stack;
 }
 
 static WindowStack s_window_stack;
@@ -139,21 +135,15 @@ PBL_WEAK AppGlance *app_state_get_glance(void) {
   return &s_app_glance;
 }
 
-static bool s_text_perimeter_debugging_enabled;
-PBL_WEAK bool app_state_get_text_perimeter_debugging_enabled(void) {
-  return s_text_perimeter_debugging_enabled;
-}
-
-PBL_WEAK void app_state_set_text_perimeter_debugging_enabled(bool enabled) {
-  s_text_perimeter_debugging_enabled = enabled;
-}
-
-PBL_WEAK TextRenderState *app_state_get_text_render_state(void) {
-  static TextRenderState s_state = {};
-  return &s_state;
-}
-
 PBL_WEAK FrameBuffer *s_app_state_framebuffer;
 FrameBuffer *PBL_WEAK app_state_get_framebuffer(void) {
   return s_app_state_framebuffer;
+}
+
+PBL_WEAK struct TouchNavState *app_state_get_touch_nav_state(void) {
+  return nullptr;
+}
+
+PBL_WEAK struct RecognizerManager *app_state_get_recognizer_manager(void) {
+  return nullptr;
 }

@@ -6,18 +6,22 @@
 #include <stdint.h>
 
 #include <pbl/kernel/compiler.h>
+#include <pbl/kernel/fatal.h>
 #include <pbl/kernel/irq.h>
 #include <pbl/kernel/section.h>
 #include <pbl/util/listify.h>
 
 #include <kernel.h>
+#include <pbl_arch_csr.h>
 #include <pbl_arch_mmio.h>
 
 PBL_ITERABLE_SECTION_DECLARE(const struct arch_irq_prio, irq_prio);
 
 void arch_irq_spurious(void);
 void arch_irq_spurious(void) {
-  PBL_ASSERTN(false);
+  pbl_panic("unhandled IRQ %u",
+            (unsigned int)(arch_csr_read(ARCH_CSR_MCAUSE) & ARCH_MCAUSE_CODE_MSK) -
+                CONFIG_RISCV_CLIC_IRQ_OFFSET);
 }
 
 #define ARCH_HANDLER_DECLARE(n) PBL_WEAK PBL_ALIAS("arch_irq_spurious") void pbl_isr_##n(void);

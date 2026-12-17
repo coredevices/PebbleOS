@@ -152,16 +152,4 @@ bool timeline_resources_get_id_system(TimelineResourceId timeline_id, TimelineRe
 void timeline_resources_get_id(const TimelineResourceInfo *timeline_res, TimelineResourceSize size,
                                AppResourceInfo *res_info_out);
 
-/**
- * @brief Syscall version of timeline_resources_get_id().
- *
- * Validates the buffers of unprivileged callers.
- *
- * @param timeline_res Timeline resource and the app that published it.
- * @param size Icon size.
- * @param[out] res_info_out Resolved resource; zeroed on invalid arguments.
- */
-void sys_timeline_resources_get_id(const TimelineResourceInfo *timeline_res,
-                                   TimelineResourceSize size, AppResourceInfo *res_info_out);
-
 /** @} */

@@ -5,7 +5,7 @@
 
 #include <pbl/util/uuid.h>
 
-#include <pebble/applib/ui/click.h>
+#include <pebble/graphics/ui/click.h>
 #include <pebble/process_management/app_install_types.h>
 
 bool quick_launch_is_enabled(ButtonId button);
@@ -22,10 +22,6 @@ void quick_launch_single_click_set_enabled(ButtonId button, bool enabled);
 
 bool quick_launch_combo_back_up_is_enabled(void);
 AppInstallId quick_launch_combo_back_up_get_app(void);
-void quick_launch_combo_back_up_set_app(AppInstallId app_id);
-void quick_launch_combo_back_up_set_enabled(bool enabled);
 
 bool quick_launch_combo_up_down_is_enabled(void);
 AppInstallId quick_launch_combo_up_down_get_app(void);
-void quick_launch_combo_up_down_set_app(AppInstallId app_id);
-void quick_launch_combo_up_down_set_enabled(bool enabled);

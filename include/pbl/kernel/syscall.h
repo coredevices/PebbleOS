@@ -59,10 +59,11 @@
  * @param ret Return type.
  * @param name Syscall name.
  */
-#define PBL_SYSCALL(ret, name, ...) PRV_SC_DEFINE(, return, ret, name, __VA_ARGS__)
+#define PBL_SYSCALL(ret, name, ...) PRV_SC_DEFINE(, return, PRV_SC_FUZZ, ret, name, __VA_ARGS__)
 
 /** @brief As PBL_SYSCALL(), for a syscall that never returns. */
-#define PBL_SYSCALL_NORETURN(name, ...) PRV_SC_DEFINE([[noreturn]], , void, name, __VA_ARGS__)
+#define PBL_SYSCALL_NORETURN(name, ...) \
+  PRV_SC_DEFINE([[noreturn]], , PRV_SC_EMPTY_FUZZ, void, name, __VA_ARGS__)
 
 /**
  * @brief Kill the thread whose syscall is in progress.
@@ -174,8 +175,12 @@ static inline bool pbl_is_user_context(void) {
   return false;
 }
 
-#define PRV_SC_STUB(section, ret, name, ...) ret name(__VA_ARGS__)
-#if UNITTEST_WITH_SYSCALL_PRIVILEGES
+#define PRV_SC_STUB(ret, name, ...) ret name(__VA_ARGS__)
+#ifdef PBL_SYSCALL_FUZZ
+#include <pbl_syscall_fuzz.h>
+#define PRV_SC_FROM_USER() pbl_syscall_fuzz__from_user()
+#define PRV_SC_FUZZ        PBL_SYSCALL_FUZZ_DEFINE
+#elif UNITTEST_WITH_SYSCALL_PRIVILEGES
 bool arch_syscall_returns_to_user(void *ret_addr);
 #define PRV_SC_FROM_USER() arch_syscall_returns_to_user(PBL_RETURN_ADDRESS(0))
 #else
@@ -199,21 +204,27 @@ static inline bool pbl_is_user_context(void) {
   return false;
 }
 
-#define PRV_SC_STUB(section, ret, name, ...) ret name(__VA_ARGS__)
-#define PRV_SC_FROM_USER()                   false
+#define PRV_SC_STUB(ret, name, ...) ret name(__VA_ARGS__)
+#define PRV_SC_FROM_USER()          false
 
 #endif
 
-#define PRV_SC_DEFINE(attrs, ret_kw, ret, name, ...)                                               \
+#ifndef PRV_SC_FUZZ
+#define PRV_SC_FUZZ PRV_SC_EMPTY_FUZZ
+#endif
+#define PRV_SC_EMPTY_FUZZ(name, ...)
+
+#define PRV_SC_DEFINE(attrs, ret_kw, fuzz, ret, name, ...)                                         \
   attrs static ret name##__impl(PRV_SC_IMPL_PARAMS(__VA_ARGS__));                                  \
-  PRV_SC_STUB(".syscall_checked.", ret, name, PRV_SC_PARAMS(__VA_ARGS__)) {                        \
+  PRV_SC_STUB(ret, name, PRV_SC_PARAMS(__VA_ARGS__)) {                                             \
     if (!PRV_SC_FROM_USER()) {                                                                     \
       ret_kw name##__impl(false __VA_OPT__(, PRV_SC_MAP(PRV_SC_NAME, PRV_SC_COMMA, __VA_ARGS__))); \
     }                                                                                              \
     PRV_SC_MAP(PRV_SC_CHECK, PRV_SC_EMPTY, __VA_ARGS__)                                            \
     ret_kw name##__impl(true __VA_OPT__(, PRV_SC_MAP(PRV_SC_KARG, PRV_SC_COMMA, __VA_ARGS__)));    \
   }                                                                                                \
-  attrs static ret name##__impl(PRV_SC_IMPL_PARAMS(__VA_ARGS__))
+  fuzz(name __VA_OPT__(, ) __VA_ARGS__) attrs static ret name##__impl(                             \
+      PRV_SC_IMPL_PARAMS(__VA_ARGS__))
 
 //! Copy-out record run as a cleanup once the body has returned.
 struct pbl_syscall_copy_out {

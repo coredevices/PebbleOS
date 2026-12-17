@@ -25,7 +25,7 @@ from pebble_harness.ui import Ui
 logger = logging.getLogger(__name__)
 
 pytestmark = pytest.mark.integration_boards("qemu_pebble/m33", "getafix@dvt2")
-BOTH = pytest.mark.variants("normal", "prf")
+BOTH = pytest.mark.application("pebble/apps/normal", "pebble/apps/prf")
 
 OTHER_PHONE_ADDRESS = "F0:BB:1E:00:00:02"
 OTHER_PHONE_NAME = "pbl-itest-2"
@@ -172,6 +172,17 @@ def test_session_reopens_after_app_publishes_again(dut, watch, phones):
 
 
 @BOTH
+def test_session_opens_when_app_publishes_after_connecting(dut, watch, phones):
+    """The Android app adds its PPoGATT service once the link is up, after
+    the watch looked for it, and the phone tells of it before the watch
+    listens to Service Changed: the watch looks for its services again once
+    it listens."""
+    phone = phones(ppogatt=FORWARD, forward_late=True).connect()
+    watch.close_success()
+    assert phone.watch_version() is not None
+
+
+@BOTH
 def test_connectivity_status(watch, phones):
     """The Pebble Pairing Service tells a phone whether it is bonded, the
     link encrypted, and whether the watch has a phone at all."""
@@ -217,7 +228,7 @@ def test_pairing_trigger_write(watch, phones):
     assert phone.watch_version() is not None
 
 
-@pytest.mark.variants("prf")
+@pytest.mark.application("pebble/apps/prf")
 def test_declined_second_phone_leaves_bond(dut, watch, phones):
     """The recovery firmware asks the user before another phone gets in:
     declining it keeps the bonded phone."""

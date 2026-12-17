@@ -6,7 +6,7 @@
 #include <pbl/util/units.h>
 
 #include <pebble/applib/preferred_content_size.h>
-#include <pebble/core/events.h>
+#include <pebble/services/blob_db/api.h>
 #include <pebble/services/notifications/alerts_private.h>
 #include <pebble/services/notifications/do_not_disturb.h>
 #include <pebble/services/vibes/vibe_client.h>
@@ -129,25 +129,11 @@ void alerts_preferences_set_notification_backlight(bool enable);
 bool alerts_preferences_get_notification_respect_phone_silence(void);
 
 /**
- * @brief Set whether notifications silenced on the phone are delivered quietly.
- *
- * @param enable true to enable.
- */
-void alerts_preferences_set_notification_respect_phone_silence(bool enable);
-
-/**
  * @brief Get whether acted-on and dismissed notifications are hidden from history.
  *
  * @return true if enabled, false if they stay in history (default).
  */
 bool alerts_preferences_get_notification_dismissal_sync(void);
-
-/**
- * @brief Set whether acted-on and dismissed notifications are hidden from history.
- *
- * @param enable true to enable.
- */
-void alerts_preferences_set_notification_dismissal_sync(bool enable);
 
 /** @brief Age range within which notifications from the same sender are grouped. */
 typedef enum {
@@ -231,13 +217,6 @@ void alerts_preferences_set_notification_content_size(PreferredContentSize size)
  * @return true if enabled (default).
  */
 bool alerts_preferences_get_vibrate(void);
-
-/**
- * @brief Set whether notifications vibrate.
- *
- * @param enable true to vibrate.
- */
-void alerts_preferences_set_vibrate(bool enable);
 
 /**
  * @brief Get the legacy vibration intensity.

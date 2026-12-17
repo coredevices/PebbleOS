@@ -61,7 +61,6 @@ int pbl_thread_create(struct pbl_thread *t, const struct pbl_thread_attr *attr) 
   PBL_ASSERTN(t->id == 0 || t->backend.state == PBL_THREAD_DEAD);
 
   memset(t, 0, sizeof(*t));
-  t->id = ++s_next_id;
   strncpy(t->name, attr->name, sizeof(t->name) - 1);
   t->prio = attr->prio;
   t->privileged = attr->privileged;
@@ -90,6 +89,7 @@ int pbl_thread_create(struct pbl_thread *t, const struct pbl_thread_attr *attr) 
   prv_regions_set(t, attr->regions);
 
   unsigned int key = arch_irq_lock();
+  t->id = ++s_next_id;
   sched_thread_start(t);
   arch_irq_unlock(key);
   return 0;
@@ -137,6 +137,7 @@ void pbl_thread_prio_set(struct pbl_thread *t, pbl_prio_t prio) {
   // Only the base moves: what the thread inherits stays.
   t->backend.base_prio = prio;
   sched_prio_set(t, prio, mutex_inherited_prio(t));
+  mutex_owner_update(t->backend.waiting);
   arch_irq_unlock(key);
 }
 

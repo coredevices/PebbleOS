@@ -4,7 +4,6 @@
 #pragma once
 
 #include <pebble/apps/system/timeline/common.h>
-#include <pebble/core/events.h>
 
 #define TIMELINE_NUM_ITEMS_IN_MODEL (TIMELINE_NUM_VISIBLE_ITEMS + 1)
 
@@ -26,10 +25,6 @@ typedef struct {
 //! iter_prev
 //! @return NULL if the item with that index is not contained in the model's window of items
 TimelineIterState *timeline_model_get_iter_state_with_timeline_idx(int index);
-
-//! Get the index with respect to the model of the timeline item with the given timeline index
-//! @return -1 if the item with that index is not contained in the model's window of items
-int timeline_model_get_idx_for_timeline_idx(int index);
 
 //! Get the iterator state with the index with respect to the model, i.e. the index that represents
 //! which item in the model it is

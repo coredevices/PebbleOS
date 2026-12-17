@@ -22,7 +22,7 @@ source "subsys/logging/Kconfig.template.log_level"
 
 config BT_HOST_RESET_PANIC
     bool "Panic when the host resets"
-    default y if NIMBLE_HCI_SF32LB
+    default y if BT_HCI_SF32LB
     help
       Stop the system when the NimBLE host resets, which it does when the
       controller stops answering. For controllers that only a reboot

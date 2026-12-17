@@ -9,6 +9,7 @@
 #include <string.h>
 
 #include <pbl/kernel/cache.h>
+#include <pbl/kernel/fatal.h>
 #include <pbl/kernel/mpu.h>
 #include <pbl/util/size.h>
 
@@ -25,6 +26,8 @@ static bool prv_overlaps(uintptr_t base, size_t size, uintptr_t other_base, size
 }
 
 int pbl_mpu_region_add(const struct pbl_mpu_region *region) {
+  int ret;
+
   for (unsigned int i = 0; i < s_num_static_regions; i++) {
     const struct pbl_mpu_region *other = s_static_regions[i];
     if (prv_overlaps(region->base, region->size, other->base, other->size)) {
@@ -35,12 +38,16 @@ int pbl_mpu_region_add(const struct pbl_mpu_region *region) {
     return -ENOSPC;
   }
 
+  ret = arch_mpu_region_set(s_num_static_regions, region);
+  if (ret != 0) {
+    return ret;
+  }
+
   if ((region->attr & PBL_MPU_ACCESS_MSK) == PBL_MPU_P_RW_U_RO) {
     PBL_ASSERTN(mpu_user_ro_slot < 0);
     mpu_user_ro_slot = s_num_static_regions;
   }
 
-  arch_mpu_region_set(s_num_static_regions, region);
   s_static_regions[s_num_static_regions++] = region;
   return 0;
 }
@@ -90,7 +97,10 @@ static struct pbl_mpu_region s_kernel_regions[] = {
 
 static void prv_regions_add(const struct pbl_mpu_region *regions, size_t num) {
   for (size_t i = 0; i < num; i++) {
-    PBL_ASSERTN(pbl_mpu_region_add(&regions[i]) == 0);
+    const int ret = pbl_mpu_region_add(&regions[i]);
+    if (ret != 0) {
+      pbl_panic("MPU region %u: %d", (unsigned int)i, ret);
+    }
   }
 }
 

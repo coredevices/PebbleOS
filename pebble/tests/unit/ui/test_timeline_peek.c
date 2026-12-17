@@ -10,15 +10,18 @@
 #include <pbl/util/trig.h>
 
 #include <pbl_test.h>
-#include <pebble/applib/graphics/bitblt.h>
+#include <pebble/applib/graphics/context.h>
 #include <pebble/applib/graphics/framebuffer.h>
 #include <pebble/applib/graphics/graphics.h>
-#include <pebble/applib/graphics/raw_image.h>
-#include <pebble/applib/ui/app_window_stack.h>
-#include <pebble/applib/ui/text_layer.h>
-#include <pebble/applib/ui/window_private.h>
+#include <pebble/graphics/draw/bitblt.h>
+#include <pebble/graphics/draw/raw_image.h>
+#include <pebble/graphics/ui/text_layer.h>
+#include <pebble/graphics/ui/window_private.h>
 #include <pebble/resource/resource.h>
+#include <pebble/services/timeline/attribute.h>
+#include <pebble/services/timeline/item.h>
 #include <pebble/services/timeline/timeline_resources.h>
+#include <pebble/ui/app_window_stack.h>
 #include <popups/timeline/peek.h>
 #include <resource/resource_ids.auto.h>
 
@@ -48,10 +51,10 @@ void clock_get_until_time(char *buffer, int buf_size, time_t timestamp, int max_
 #include <graphics/test_graphics.h>
 #include <graphics/util.h>
 
-static GContext s_ctx;
+static GTextContext s_ctx;
 
 GContext *graphics_context_get_current_context(void) {
-  return &s_ctx;
+  return &s_ctx.gcontext;
 }
 
 static bool s_is_watchface_running;
@@ -90,8 +93,8 @@ PBL_TEST_SETUP(timeline_peek) {
   // Setup graphics context
   framebuffer_init(&s_fb, &DISP_FRAME.size);
   framebuffer_clear(&s_fb);
-  graphics_context_init(&s_ctx, &s_fb, GContextInitializationMode_App);
-  s_app_state_get_graphics_context = &s_ctx;
+  graphics_text_context_init(&s_ctx, &s_fb, GContextInitializationMode_App);
+  s_app_state_get_graphics_context = &s_ctx.gcontext;
 
   // Setup resources
   fake_spi_flash_init(0 /* offset */, 0x1000000 /* length */);
@@ -120,11 +123,11 @@ static void prv_render_layer(Layer *layer, const GRect *box, bool use_screen) {
   const GSize bitmap_size = drawing_box->size;
   s_dest_bitmap = gbitmap_create_blank(bitmap_size, GBITMAP_NATIVE_FORMAT);
 
-  s_ctx.dest_bitmap = *s_dest_bitmap;
-  s_ctx.draw_state.clip_box.size = bitmap_size;
-  s_ctx.draw_state.drawing_box = *drawing_box;
+  s_ctx.gcontext.dest_bitmap = *s_dest_bitmap;
+  s_ctx.gcontext.draw_state.clip_box.size = bitmap_size;
+  s_ctx.gcontext.draw_state.drawing_box = *drawing_box;
 
-  layer_render_tree(layer, &s_ctx);
+  layer_render_tree(layer, &s_ctx.gcontext);
 
   if (use_screen) {
     GBitmap *screen_bitmap = s_dest_bitmap;
@@ -311,7 +314,7 @@ PBL_TEST(timeline_peek, content_sizes) {
     system_theme_set_content_size(size);
     for (size_t row = 0; row < PBL_ARRAY_SIZE(s_content_size_items); row++) {
       prv_render_timeline_peek_screen(&s_content_size_items[row]);
-      screen_grid_add(&grid, &s_ctx, size, row);
+      screen_grid_add(&grid, &s_ctx.gcontext, size, row);
     }
   }
   screen_grid_check(&grid, TEST_PBI_FILE);

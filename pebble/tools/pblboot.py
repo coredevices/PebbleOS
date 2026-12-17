@@ -1,8 +1,6 @@
-#!/usr/bin/env python3
 # Copyright (c) 2025 Core Devices LLC
 # SPDX-License-Identifier: Apache-2.0
 
-import argparse
 import datetime
 import re
 import struct
@@ -50,77 +48,24 @@ def boot_priority(tag=None, commit_timestamp=None):
     return (PRIORITY_BAND_DEV << 56) | (int(now.timestamp()) & 0xFFFFFFFF)
 
 
-def insert_header_hex(fin, fout, offset, priority):
-    # Load the hex file
-    ih = IntelHex(fin)
-
-    # Get the binary content from the hex file
-    content = ih.tobinarray().tobytes()
-    base_addr = ih.minaddr() - offset
-
-    # Prepare the header
+def _image(content, offset, priority):
     crc = zlib.crc32(content)
+    header = struct.pack("<LLQLLL", MAGIC, 28, priority, offset, len(content), crc)
+    return header + b"\xff" * (offset - len(header)) + content
 
-    fwdesc = struct.pack("<LLQLLL", MAGIC, 28, priority, offset, len(content), crc)
 
-    # Create new IntelHex object for output
+def insert_header_hex(fin, fout, offset, priority):
+    ih = IntelHex(fin)
+    content = ih.tobinarray().tobytes()
+
     out_ih = IntelHex()
-
-    # Add header at the beginning
-    for i, byte in enumerate(fwdesc):
-        out_ih[base_addr + i] = byte
-
-    # Add padding
-    pad_start = len(fwdesc)
-    pad_end = offset
-    for i in range(pad_start, pad_end):
-        out_ih[base_addr + i] = 0xFF
-
-    # Add original content at offset
-    for i, byte in enumerate(content):
-        out_ih[base_addr + offset + i] = byte
-
-    # Write output hex file
+    out_ih.frombytes(_image(content, offset, priority), offset=ih.minaddr() - offset)
     out_ih.write_hex_file(fout)
 
 
 def insert_header_bin(fin, fout, offset, priority):
-    # Read the input binary file
     with open(fin, "rb") as f:
         content = f.read()
 
-    # Prepare the header
-    crc = zlib.crc32(content)
-
-    fwdesc = struct.pack("<LLQLLL", MAGIC, 28, priority, offset, len(content), crc)
-
-    # Write output binary file
     with open(fout, "wb") as f:
-        f.write(fwdesc)
-        f.write(b"\xff" * (offset - len(fwdesc)))
-        f.write(content)
-
-
-if __name__ == "__main__":
-    parser = argparse.ArgumentParser(
-        description="Generate a firmware with pblboot header"
-    )
-    parser.add_argument("input", help="Input firmware hex file")
-    parser.add_argument("output", help="Output firmware hex file")
-    parser.add_argument(
-        "--offset", type=int, default=512, help="Offset to apply to input file"
-    )
-    parser.add_argument("--tag", help="Git tag (exact release tags encode the version)")
-    parser.add_argument(
-        "--commit-timestamp",
-        type=int,
-        help="Commit timestamp (required with a release --tag)",
-    )
-    args = parser.parse_args()
-
-    priority = boot_priority(args.tag, args.commit_timestamp)
-
-    if args.input.endswith(".bin"):
-        insert_header_bin(args.input, args.output, args.offset, priority)
-    else:
-        insert_header_hex(args.input, args.output, args.offset, priority)
+        f.write(_image(content, offset, priority))

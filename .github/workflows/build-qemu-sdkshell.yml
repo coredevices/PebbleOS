@@ -47,7 +47,7 @@ jobs:
     runs-on: ubuntu-24.04
 
     container:
-      image: ghcr.io/coredevices/pebbleos-docker:v21
+      image: ghcr.io/coredevices/pebbleos-docker:v22
 
     strategy:
       matrix:
@@ -96,7 +96,7 @@ jobs:
         shell: bash
         run: |
           platform=$(tr a-z A-Z <<< "${{ matrix.platform }}")
-          pbl configure --board ${{ matrix.board }} -DCONFIG_PLATFORM_${platform}=y -DCONFIG_SHELL_SDK=y
+          pbl configure --board ${{ matrix.board }} -DCONFIG_PLATFORM_${platform}=y -DCONFIG_SHELL_SDK=y pebble/apps/normal
 
       - name: Build
         run: pbl build qemu_image_micro qemu_image_spi

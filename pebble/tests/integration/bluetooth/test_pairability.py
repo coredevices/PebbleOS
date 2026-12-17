@@ -29,7 +29,6 @@ def _other_phone(phones, watch):
     return phones(address=OTHER_ADDRESS, name=OTHER_NAME, watch=watch.address())
 
 
-@pytest.mark.variants("normal")
 def test_bonded_watch_refuses_another_phone(watch, phones):
     from bumble.core import ProtocolError
 
@@ -48,7 +47,6 @@ def test_bonded_watch_refuses_another_phone(watch, phones):
     assert phone.watch_version() is not None
 
 
-@pytest.mark.variants("normal")
 def test_unpaired_watch_takes_another_phone(watch, phones):
     _bonded(phones, watch)
     watch.unpair()
@@ -58,7 +56,7 @@ def test_unpaired_watch_takes_another_phone(watch, phones):
     assert other.watch_version() is not None
 
 
-@pytest.mark.variants("prf")
+@pytest.mark.application("pebble/apps/prf")
 def test_recovery_takes_another_phone(watch, phones):
     _bonded(phones, watch)
 

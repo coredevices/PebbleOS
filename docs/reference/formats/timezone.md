@@ -2,10 +2,10 @@
 
 The firmware's timezone list is a binary resource
 (`RESOURCE_ID_TIMEZONE_DATABASE`) built from an IANA tzdata snapshot
-(`pebble/resources/normal/base/tzdata/timezones_olson.txt`) by
+(`pebble/apps/normal/resources/base/tzdata/timezones_olson.txt`) by
 `pebble/tools/timezones.py`, wired into the resource build by
 `pebble/tools/cmake/resources.py`. It is read by
-`pebble/src/services/timezone_database/service.c`; the DST-rule struct is
+`pebble/apps/common/services/timezone_database/service.c`; the DST-rule struct is
 `TimezoneDSTRule` in `pebble/include/pebble/services/timezone_database.h`.
 
 Layout (little-endian): a 6-byte header, then region records, DST rules

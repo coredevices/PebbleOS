@@ -91,20 +91,20 @@ static const struct pbl_charger_ops s_ops = {
   .get_status = prv_get_status,
 };
 
-#define PBL_CHARGER_SF32LB57_DEFINE(sym, _name, _base, _irq, _aon)                    \
-  PBL_CHARGER_STATE_DEFINE(sym);                                                      \
-  static struct pbl_charger_sf32lb57_data sym##_data;                                 \
-  PBL_DEVICE_INSTANCE(sym, struct pbl_charger_sf32lb57, struct pbl_charger, charger){ \
-    .charger = PBL_CHARGER_INIT(sym, _name, nullptr, &s_ops),                         \
-    .base = (_base),                                                                  \
-    .irq = (_irq),                                                                    \
-    .aon = (_aon),                                                                    \
-    .data = &sym##_data,                                                              \
-  };                                                                                  \
-  static struct pbl_charger_sf32lb57_data sym##_data = {                              \
-    .work = PBL_WORK_INITIALIZER(prv_online_changed),                                 \
-    .charger = &sym##_inst.charger,                                                   \
-  };                                                                                  \
+#define PBL_CHARGER_SF32LB57_DEFINE(sym, _name, _base, _irq, _aon)                       \
+  PBL_CHARGER_STATE_DEFINE(sym);                                                         \
+  static struct pbl_charger_sf32lb57_data sym##_data;                                    \
+  PBL_DEVICE_INSTANCE(sym, struct pbl_charger_sf32lb57, struct pbl_charger, charger) = { \
+    .charger = PBL_CHARGER_INIT(sym, _name, nullptr, &s_ops),                            \
+    .base = (_base),                                                                     \
+    .irq = (_irq),                                                                       \
+    .aon = (_aon),                                                                       \
+    .data = &sym##_data,                                                                 \
+  };                                                                                     \
+  static struct pbl_charger_sf32lb57_data sym##_data = {                                 \
+    .work = PBL_WORK_INITIALIZER(prv_online_changed),                                    \
+    .charger = &sym##_inst.charger,                                                      \
+  };                                                                                     \
   PBL_IRQ_CONNECT_NUM(_irq, CONFIG_CHARGER_SF32LB57_IRQ_PRIO, prv_isr, &sym##_inst, 0)
 
 #include PBL_DT_INSTANCES(sifli_sf32lb57_pmuc_charger)

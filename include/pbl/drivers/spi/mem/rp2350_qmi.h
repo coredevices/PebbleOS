@@ -83,11 +83,16 @@ extern const struct pbl_spi_mem_ops pbl_spi_mem_rp2350_qmi_ops;
                                       _max_hz)                                                    \
   PBL_SPI_MEM_STATE_DEFINE(sym);                                                                  \
   static struct pbl_spi_mem_rp2350_qmi_data sym##_data;                                           \
-  PBL_DEVICE_INSTANCE(sym, struct pbl_spi_mem_rp2350_qmi, struct pbl_spi_mem, mem) {              \
+  PBL_DEVICE_INSTANCE(sym, struct pbl_spi_mem_rp2350_qmi, struct pbl_spi_mem, mem) = {            \
     .mem = PBL_SPI_MEM_INIT(sym, _name, nullptr, &pbl_spi_mem_rp2350_qmi_ops,                     \
                             PBL_SPI_MEM_RP2350_QMI_XIP(_mem_base, _mem_size)),                    \
-    .base = (_base), .mem_base = (_mem_base), .mem_size = (_mem_size),                            \
-    .maint_base = (_maint_base), .clk = _clk, .max_hz = (_max_hz), .data = &sym##_data,           \
+    .base = (_base),                                                                              \
+    .mem_base = (_mem_base),                                                                      \
+    .mem_size = (_mem_size),                                                                      \
+    .maint_base = (_maint_base),                                                                  \
+    .clk = _clk,                                                                                  \
+    .max_hz = (_max_hz),                                                                          \
+    .data = &sym##_data,                                                                          \
   }
 
 /** @} */

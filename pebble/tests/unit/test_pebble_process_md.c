@@ -2,6 +2,7 @@
 /* SPDX-License-Identifier: Apache-2.0 */
 
 #include <pbl_test.h>
+#include <pebble/applib/graphics/graphics.h>
 #include <pebble/process_management/pebble_process_md.h>
 
 PBL_TEST(pebble_process_md, uninitialized) {

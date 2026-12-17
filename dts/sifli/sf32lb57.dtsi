@@ -599,6 +599,16 @@
 			};
 		};
 
+		rtc: rtc@500cb000 {
+			compatible = "sifli,sf32lb57-rtc", "sifli,sf32lb52-rtc";
+			reg = <0x500cb000 0x1000>;
+			interrupts = <49>;
+			#clock-cells = <0>;
+			clocks = <&pmuc SF32LB57_PMUC_CLK_LRC10>, <&pmuc SF32LB57_PMUC_CLK_LXT32>;
+			clock-names = "lrc10", "lxt32";
+			sifli,hpsys-cfg = <&hpsys_cfg>;
+		};
+
 		iwdt: watchdog@500cc000 {
 			compatible = "sifli,sf32lb57-iwdt";
 			reg = <0x500cc000 0x1000>;

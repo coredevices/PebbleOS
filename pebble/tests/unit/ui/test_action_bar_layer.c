@@ -6,11 +6,12 @@
 #include <pbl_test.h>
 #include <pebble/applib/graphics/gtypes.h>
 #include <pebble/applib/ui/action_bar_layer.h>
-#include <pebble/applib/ui/action_bar_layer_private.h>
-#include <pebble/applib/ui/animation.h>
-#include <pebble/applib/ui/animation_timing.h>
-#include <pebble/applib/ui/window.h>
 #include <pebble/core/pebble_tasks.h>
+#include <pebble/graphics/animation/animation.h>
+#include <pebble/graphics/animation/timing.h>
+#include <pebble/graphics/ui/action_bar_layer.h>
+#include <pebble/graphics/ui/action_bar_layer_private.h>
+#include <pebble/graphics/ui/window.h>
 #include <pebble/process_management/pebble_process_md.h>
 #include <stubs_app_state.h>
 #include <stubs_compiled_with_legacy2_sdk.h>
@@ -167,11 +168,7 @@ void graphics_draw_bitmap_in_rect(GContext *ctx, const GBitmap *bitmap, const GR
   s_drawn_icon_rect = *rect;
 }
 
-uint16_t time_ms(time_t *tloc, uint16_t *out_ms) {
-  (void)tloc;
-  if (out_ms) {
-    *out_ms = 0;
-  }
+uint64_t graphics_get_ticks(void) {
   return 0;
 }
 

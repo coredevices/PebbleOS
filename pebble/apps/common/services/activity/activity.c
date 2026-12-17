@@ -1,0 +1,1864 @@
+/* SPDX-FileCopyrightText: 2024 Google LLC */
+/* SPDX-License-Identifier: Apache-2.0 */
+
+#include <pbl/cron/cron.h>
+#include <pbl/fs/fs.h>
+#include <pbl/kernel/assert.h>
+#include <pbl/kernel/malloc.h>
+#include <pbl/kernel/mutex.h>
+#include <pbl/kernel/sem.h>
+#include <pbl/kernel/syscall.h>
+#include <pbl/kernel/time.h>
+#include <pbl/kernel/timezone.h>
+#include <pbl/kernel/work.h>
+#include <pbl/logging/logging.h>
+#include <pbl/util/base64.h>
+#include <pbl/util/math.h>
+#include <pbl/util/testing.h>
+#include <pbl/util/time.h>
+#include <pbl/util/units.h>
+
+#include <pebble/applib/data_logging.h>
+#include <pebble/applib/health_service.h>
+#include <pebble/core/pebble_tasks.h>
+#include <pebble/services/activity/activity.h>
+#include <pebble/services/activity/activity_algorithm.h>
+#include <pebble/services/activity/activity_calculators.h>
+#include <pebble/services/activity/activity_insights.h>
+#include <pebble/services/activity/activity_private.h>
+#include <pebble/services/activity/health_events.h>
+#include <pebble/services/activity/health_permission.h>
+#include <pebble/services/alarms/alarm.h>
+#include <pebble/services/battery/battery_charger.h>
+#include <pebble/services/battery/battery_state.h>
+#include <pebble/services/blob_db/health_db.h>
+#include <pebble/services/hrm/hrm_manager_private.h>
+#include <pebble/services/protobuf_log/protobuf_log.h>
+#include <pebble/services/protobuf_log/protobuf_log_hr.h>
+#include <pebble/services/time.h>
+#include <pebble/services/vibe_pattern.h>
+#include <pebble/syscalls.h>
+
+PBL_LOG_MODULE_DEFINE(service_activity, CONFIG_SERVICE_ACTIVITY_LOG_LEVEL);
+
+PBL_WIRE_CHANNEL_DEFINE(activity_tracking_chan);
+
+// Our globals
+static ActivityState s_activity_state;
+static bool s_activity_initialized = false;
+
+// ------------------------------------------------------------------------------------------------
+ActivityState *activity_private_state(void) {
+  if (!s_activity_initialized) {
+    return nullptr;
+  }
+  return &s_activity_state;
+}
+
+// ------------------------------------------------------------------------------------------------
+bool activity_is_hrm_present(void) {
+#ifdef CONFIG_SERVICE_HRM
+  if (!s_activity_initialized) {
+    return false;
+  }
+  return true;
+#else
+  return false;
+#endif
+}
+
+static bool prv_activity_allowed_to_be_enabled(void) {
+  return s_activity_state.enabled_run_level && s_activity_state.enabled_charging_state;
+}
+
+// ------------------------------------------------------------------------------------------------
+#ifdef CONFIG_SERVICE_HRM
+// Get the HRM measurement period in seconds based on the user's setting
+static uint32_t prv_get_hrm_period_sec(void) {
+  switch (activity_prefs_get_hrm_measurement_interval()) {
+    case HRMonitoringInterval_5Min:
+      return 5 * PBL_SEC_PER_MIN;
+    case HRMonitoringInterval_30Min:
+      return 30 * PBL_SEC_PER_MIN;
+    case HRMonitoringInterval_1Hour:
+      return PBL_SEC_PER_HOUR;
+    case HRMonitoringInterval_10Min:
+    default:
+      return 10 * PBL_SEC_PER_MIN;
+  }
+}
+#endif
+
+// ------------------------------------------------------------------------------------------------
+// If necessary, change the sampling period of our heart rate subscription
+// @param[in] now_ts number of seconds the system has been running (from time_get_uptime_seconds())
+static void prv_heart_rate_subscription_update(uint32_t now_ts) {
+#ifdef CONFIG_SERVICE_HRM
+  // If measurement interval is disabled, ensure we're not sampling and skip
+  if (activity_prefs_get_hrm_measurement_interval() == HRMonitoringInterval_Disabled) {
+    if (s_activity_state.hr.currently_sampling) {
+      bool success = sys_hrm_manager_set_update_interval(s_activity_state.hr.hrm_session,
+                                                         ACTIVITY_HRM_SUBSCRIPTION_OFF_PERIOD_SEC,
+                                                         0 /*expire_sec*/);
+      PBL_ASSERTN(success);
+      s_activity_state.hr.currently_sampling = false;
+      s_activity_state.hr.toggled_sampling_at_ts = now_ts;
+    }
+    return;
+  }
+
+  const uint32_t last_toggled_ts = s_activity_state.hr.toggled_sampling_at_ts;
+
+  bool should_toggle = false;
+  if (s_activity_state.hr.currently_sampling) {
+    // If we are currently sampling, turn off when:
+    // - We reach the end of our maximum time on, ACTIVITY_DEFAULT_HR_ON_TIME_SEC
+    // - We get ACTIVITY_MIN_NUM_HIGH_CONFIDENCE_SAMPLES_SHORT_CIRCUIT high-confidence samples
+    const uint32_t turn_off_at = last_toggled_ts + ACTIVITY_DEFAULT_HR_ON_TIME_SEC;
+    const bool samples_req_met = (s_activity_state.hr.num_high_confidence_samples >=
+                                  ACTIVITY_MIN_NUM_HIGH_CONFIDENCE_SAMPLES_SHORT_CIRCUIT);
+    // Doomed-case early abort: no valid reading at all by the cutoff means the signal isn't
+    // converging (off-wrist / no contact), so stop wasting green-LED time on the back half of the
+    // window. Keyed on last_sample_ts (uptime of the last valid BPM) vs the window start, NOT the
+    // sample counters: those are zeroed every minute by reset_hr_stats(), and the minute handler
+    // resets them just before calling this check, so a count-based test would false-abort a healthy
+    // window straddling a minute boundary. last_sample_ts survives the reset, so "no sample since
+    // the window opened" is the true doomed signal; any reading keeps sampling toward the
+    // short-circuit.
+    const bool early_abort = (now_ts >= last_toggled_ts + ACTIVITY_HR_EARLY_ABORT_SEC) &&
+                             (s_activity_state.hr.last_sample_ts < last_toggled_ts);
+    if ((turn_off_at <= now_ts) || samples_req_met || early_abort) {
+      should_toggle = true;
+    }
+  } else {
+    // If we are not currently sampling, turn on after the configured period
+    const uint32_t turn_on_at = last_toggled_ts + prv_get_hrm_period_sec();
+    if (turn_on_at <= now_ts) {
+      should_toggle = true;
+    }
+  }
+
+  if (should_toggle) {
+    // Don't start a measurement while SpO2 is mid-measurement: HR and SpO2 share one optical path,
+    // so overlapping windows make the manager ping-pong between them and re-pay the sensor spin-up,
+    // which stops either from converging. Defer and retry next tick (without resetting the period).
+    if (!s_activity_state.hr.currently_sampling && s_activity_state.spo2.currently_sampling) {
+      return;
+    }
+
+    // A face up or face down watch is often lying on a table, but a wrist resting flat on a desk
+    // reads the same. Only skip the measurement when the HRM also recently reported off-wrist.
+    // The z-axis is encoded in the 4 most significant bits of the orientation
+    const uint8_t z_axis = s_activity_state.last_orientation >> 4;
+    const bool watch_is_flat = z_axis == 0 || z_axis == 8;
+    const bool likely_off_wrist =
+        watch_is_flat && activity_metrics_prv_is_hrm_offwrist(pbl_realtime());
+
+    const bool should_be_sampling = !s_activity_state.hr.currently_sampling && !likely_off_wrist;
+    if (!s_activity_state.hr.currently_sampling && likely_off_wrist) {
+      PBL_LOG_DBG("Not subscribing to HRM: watch is flat and off wrist");
+    }
+
+    // Pick the subscription rate (essentially ON and OFF)
+    const uint32_t desired_interval_sec = (should_be_sampling)
+                                              ? ACTIVITY_HRM_SUBSCRIPTION_ON_PERIOD_SEC
+                                              : ACTIVITY_HRM_SUBSCRIPTION_OFF_PERIOD_SEC;
+
+    bool success = sys_hrm_manager_set_update_interval(s_activity_state.hr.hrm_session,
+                                                       desired_interval_sec, 0 /*expire_sec*/);
+    PBL_ASSERTN(success);
+    // Update history
+    s_activity_state.hr.currently_sampling = should_be_sampling;
+    s_activity_state.hr.toggled_sampling_at_ts = now_ts;
+    PBL_LOG_DBG("Changed HR sampling period to %" PRIu32 " sec", desired_interval_sec);
+  }
+#endif // CONFIG_SERVICE_HRM
+}
+
+// ------------------------------------------------------------------------------------------------
+// Kernel BG callback called by the Heart Rate Manager when new data arrives
+#ifdef CONFIG_SERVICE_HRM
+PBL_T_STATIC void prv_hrm_subscription_cb(PebbleHRMEvent *hrm_event, void *context) {
+  PBL_LOG_DBG("Got HR event: %d", (int)hrm_event->event_type);
+  if (hrm_event->event_type == HRMEvent_BPM) {
+    PBL_LOG_DBG("HR bpm: %" PRIu8 ", conf: %" PRIu8 ", off wrist: %d", hrm_event->bpm.bpm,
+                hrm_event->bpm.confidence, hrm_event->bpm.off_wrist);
+
+    // Perform a basic validity check so we only proceed with reasonable data
+    // TODO: Use off-wrist as a special case to slow down the HRM subscription
+    bool valid_hr_reading = true;
+    if (hrm_event->bpm.bpm < ACTIVITY_DEFAULT_MIN_HR ||
+        hrm_event->bpm.bpm > ACTIVITY_DEFAULT_MAX_HR) {
+      valid_hr_reading = false;
+    }
+
+    uint32_t now_uptime_ts = time_get_uptime_seconds();
+    time_t now_utc = pbl_realtime();
+
+    // Cache the worn-status from this event so sleep tracking can use it as a strong off-wrist
+    // signal (PPG off-wrist detection is far more reliable than the accel-only heuristics).
+    activity_metrics_prv_set_hrm_worn_status(now_utc, hrm_event->bpm.off_wrist);
+
+    if (hrm_event->bpm.off_wrist) {
+      activity_metrics_prv_set_raw_hr_offwrist(now_utc);
+    } else if (valid_hr_reading) {
+      // Update the heart rate metrics
+      activity_metrics_prv_add_median_hr_sample(hrm_event, now_utc, now_uptime_ts);
+
+      // Log it to the mobile
+      if (s_activity_state.hr.log_session != nullptr) {
+        protobuf_log_hr_add_sample(s_activity_state.hr.log_session, now_utc, hrm_event->bpm.bpm,
+                                   hrm_event->bpm.confidence, hrm_event->bpm.off_wrist);
+      }
+    }
+
+    if (valid_hr_reading || hrm_event->bpm.off_wrist) {
+      pbl_mutex_lock(&s_activity_state.mutex, PBL_FOREVER);
+      {
+        // Post a health service heart rate changed event
+        health_events_notify(&(struct health_event){
+          .type = HealthEventHeartRateUpdate,
+          .data.heart_rate_update = {
+            .current_bpm = hrm_event->bpm.off_wrist ? 0 : hrm_event->bpm.bpm,
+            .resting_bpm = s_activity_state.hr.metrics.resting_bpm,
+            .off_wrist = hrm_event->bpm.off_wrist,
+            .is_filtered = false,
+            .confidence = hrm_event->bpm.confidence,
+          },
+        });
+      }
+      pbl_mutex_unlock(&s_activity_state.mutex);
+    }
+
+    // Modify our sampling period now if necessary
+    // NOTE: Must be kept at the bottom of the function, or at least below
+    //   `activity_metrics_prv_add_median_hr_sample`
+    prv_heart_rate_subscription_update(now_uptime_ts);
+  }
+}
+#endif // CONFIG_SERVICE_HRM
+
+// ---------------------------------------------------------------------------------------
+// Init heart rate support
+static void prv_heart_rate_init(void) {
+#ifdef CONFIG_SERVICE_HRM
+  // Subscribe to HRM data
+  s_activity_state.hr.currently_sampling = false;
+  s_activity_state.hr.toggled_sampling_at_ts = time_get_uptime_seconds();
+  s_activity_state.hr.hrm_session = hrm_manager_subscribe_with_callback(
+      INSTALL_ID_INVALID, ACTIVITY_HRM_SUBSCRIPTION_OFF_PERIOD_SEC, 0 /*expire_s*/, HRMFeature_BPM,
+      false /*low_latency*/, prv_hrm_subscription_cb, nullptr);
+  PBL_ASSERTN(s_activity_state.hr.hrm_session != HRM_INVALID_SESSION_REF);
+
+  s_activity_state.hr.log_session = protobuf_log_hr_create(nullptr);
+  if (s_activity_state.hr.log_session == nullptr) {
+    PBL_LOG_WRN("Could not create the heart rate log session");
+  }
+#endif // CONFIG_SERVICE_HRM
+}
+
+// ---------------------------------------------------------------------------------------
+// De-init heart rate support
+static void prv_heart_rate_deinit(void) {
+#ifdef CONFIG_SERVICE_HRM
+  sys_hrm_manager_unsubscribe(s_activity_state.hr.hrm_session);
+  protobuf_log_session_delete(s_activity_state.hr.log_session);
+  activity_metrics_prv_reset_hr_stats();
+#endif // CONFIG_SERVICE_HRM
+}
+
+// ------------------------------------------------------------------------------------------------
+#ifdef CONFIG_SERVICE_HRM
+// Get the SpO2 measurement period in seconds based on the user's setting
+static uint32_t prv_get_spo2_period_sec(void) {
+  switch (activity_prefs_get_spo2_measurement_interval()) {
+    case HRMonitoringInterval_30Min:
+      return 30 * PBL_SEC_PER_MIN;
+    case HRMonitoringInterval_1Hour:
+      return PBL_SEC_PER_HOUR;
+    case HRMonitoringInterval_10Min:
+    default:
+      return 10 * PBL_SEC_PER_MIN;
+  }
+}
+#endif
+
+// ------------------------------------------------------------------------------------------------
+// Switch our SpO2 session between sampling and dormant. A dormant session asks for no features at
+// all, so the manager ignores it: it otherwise treats a never-served subscriber as due, which would
+// light the red/IR LED at boot (and again every OFF period) with no measurement window open.
+#ifdef CONFIG_SERVICE_HRM
+static void prv_spo2_set_sampling(bool sampling, uint32_t now_ts) {
+  bool success = sys_hrm_manager_set_features(s_activity_state.spo2.hrm_session,
+                                              sampling ? HRMFeature_SpO2 : (HRMFeature)0);
+  PBL_ASSERTN(success);
+  const uint32_t interval_sec =
+      sampling ? ACTIVITY_HRM_SUBSCRIPTION_ON_PERIOD_SEC : ACTIVITY_HRM_SUBSCRIPTION_OFF_PERIOD_SEC;
+  success = sys_hrm_manager_set_update_interval(s_activity_state.spo2.hrm_session, interval_sec,
+                                                0 /*expire_sec*/);
+  PBL_ASSERTN(success);
+  s_activity_state.spo2.currently_sampling = sampling;
+  s_activity_state.spo2.toggled_sampling_at_ts = now_ts;
+  if (sampling) {
+    s_activity_state.spo2.num_valid_samples = 0;
+    s_activity_state.spo2.num_high_confidence_samples = 0;
+  }
+  PBL_LOG_DBG("Changed SpO2 sampling period to %" PRIu32 " sec", interval_sec);
+}
+#endif // CONFIG_SERVICE_HRM
+
+// ------------------------------------------------------------------------------------------------
+// SpO2 needs static conditions: the wearer must not have been walking in the last minute.
+#ifdef CONFIG_SERVICE_HRM
+static bool prv_spo2_wearer_is_still(void) {
+  return s_activity_state.last_minute_steps <= ACTIVITY_SPO2_MAX_STEPS_PER_MIN;
+}
+#endif // CONFIG_SERVICE_HRM
+
+// ------------------------------------------------------------------------------------------------
+// If necessary, change the sampling period of our SpO2 subscription. Mirrors the heart rate
+// scheduler but runs on its own independent interval.
+static void prv_spo2_subscription_update(uint32_t now_ts) {
+#ifdef CONFIG_SERVICE_HRM
+  // If SpO2 monitoring is disabled (master toggle off or "Disabled" interval), make sure
+  // we're not sampling and skip.
+  if (!activity_prefs_spo2_is_enabled() ||
+      activity_prefs_get_spo2_measurement_interval() == HRMonitoringInterval_Disabled) {
+    if (s_activity_state.spo2.currently_sampling) {
+      prv_spo2_set_sampling(false, now_ts);
+    }
+    return;
+  }
+
+  const uint32_t last_toggled_ts = s_activity_state.spo2.toggled_sampling_at_ts;
+
+  bool should_toggle = false;
+  if (s_activity_state.spo2.currently_sampling) {
+    // Turn off when we hit the max on-time or collect enough high-confidence samples
+    const uint32_t turn_off_at = last_toggled_ts + ACTIVITY_DEFAULT_SPO2_ON_TIME_SEC;
+    const bool samples_req_met = (s_activity_state.spo2.num_high_confidence_samples >=
+                                  ACTIVITY_MIN_NUM_HIGH_CONFIDENCE_SPO2_SAMPLES_SHORT_CIRCUIT);
+    // Doomed-case early abort: the algorithm has accepted nothing by the cutoff, so the red/IR LED
+    // is burning for a reading that isn't going to converge. Bail instead of running to ON_TIME.
+    const bool early_abort = (now_ts >= last_toggled_ts + ACTIVITY_SPO2_EARLY_ABORT_SEC) &&
+                             (s_activity_state.spo2.num_valid_samples == 0);
+    if ((turn_off_at <= now_ts) || samples_req_met || early_abort) {
+      should_toggle = true;
+    }
+  } else {
+    // Turn on after the configured period elapses
+    const uint32_t turn_on_at = last_toggled_ts + prv_get_spo2_period_sec();
+    if (turn_on_at <= now_ts) {
+      should_toggle = true;
+    }
+  }
+
+  if (should_toggle) {
+    // Don't start while HR is mid-measurement (shared optical path - see
+    // prv_heart_rate_subscription _update). HR runs first each tick so it wins ties; SpO2 takes its
+    // turn once HR finishes. Likewise defer while a live consumer (workout HR, the BLE relay, a
+    // foreground app) keeps the green path on: the manager would hand the path to us for the whole
+    // window, blanking their live HR for a background reading. Retry on the next tick.
+    if (!s_activity_state.spo2.currently_sampling &&
+        (s_activity_state.hr.currently_sampling || hrm_manager_has_continuous_green_subscriber())) {
+      return;
+    }
+
+    // SpO2 needs the wearer to be still; wait for a minute without walking.
+    if (!s_activity_state.spo2.currently_sampling && !prv_spo2_wearer_is_still()) {
+      return;
+    }
+
+    // Skip sampling if the watch looks to be off-wrist (lying flat), same heuristic as HR
+    const uint8_t z_axis = s_activity_state.last_orientation >> 4;
+    const bool watch_is_flat = z_axis == 0 || z_axis == 8;
+
+    // Also skip if the green HR path recently reported off-wrist: that PPG signal is far more
+    // reliable than the accel "flat" heuristic, and SpO2 runs with hardware wear-detection
+    // disabled, so an off-wrist attempt would just burn the high-current red/IR LED until the
+    // algorithm rejects it. is_hrm_offwrist fails open (only true on fresh positive off-wrist
+    // evidence), so this never blocks a genuine on-wrist reading or a config where HR sampling
+    // isn't running.
+    const bool hrm_offwrist = activity_metrics_prv_is_hrm_offwrist(pbl_realtime());
+
+    const bool should_be_sampling =
+        !s_activity_state.spo2.currently_sampling && !watch_is_flat && !hrm_offwrist;
+    prv_spo2_set_sampling(should_be_sampling, now_ts);
+  }
+#endif // CONFIG_SERVICE_HRM
+}
+
+// ------------------------------------------------------------------------------------------------
+// Kernel BG callback called by the Heart Rate Manager when new SpO2 data arrives
+#ifdef CONFIG_SERVICE_HRM
+PBL_T_STATIC void prv_spo2_subscription_cb(PebbleHRMEvent *hrm_event, void *context) {
+  if (hrm_event->event_type != HRMEvent_SpO2) {
+    return;
+  }
+
+  const uint8_t pct = hrm_event->spo2.percent;
+  const uint8_t confidence = hrm_event->spo2.confidence;
+  PBL_LOG_DBG("SpO2: %" PRIu8 "%%, conf: %" PRIu8 ", off wrist: %d", pct, confidence,
+              hrm_event->spo2.off_wrist);
+
+  // A reading the algorithm accepted (not invalid), on-wrist, with a plausible percent is usable.
+  // Stash the latest one for the next minute record, so a window that never reaches high
+  // confidence still yields its last reading. Once a high-confidence reading came in, lower ones
+  // no longer replace it, and enough high-confidence readings end the window early.
+  if (!hrm_event->spo2.invalid && !hrm_event->spo2.off_wrist && pct > 0) {
+    const bool high_confidence = (confidence >= HRM_CONFIDENCE_HIGH);
+    s_activity_state.spo2.num_valid_samples++;
+    if (high_confidence || (s_activity_state.spo2.num_high_confidence_samples == 0)) {
+      s_activity_state.spo2.pending_percent = pct;
+      s_activity_state.spo2.pending_quality = protobuf_log_hr_quality(confidence, false);
+    }
+    if (high_confidence) {
+      s_activity_state.spo2.num_high_confidence_samples++;
+    }
+  }
+
+  // Modify our sampling period now if necessary
+  prv_spo2_subscription_update(time_get_uptime_seconds());
+}
+#endif // CONFIG_SERVICE_HRM
+
+// ---------------------------------------------------------------------------------------
+// Init SpO2 support
+static void prv_spo2_init(void) {
+#ifdef CONFIG_SERVICE_HRM
+  s_activity_state.spo2.currently_sampling = false;
+  s_activity_state.spo2.toggled_sampling_at_ts = time_get_uptime_seconds();
+  // Dormant until a measurement window opens (see prv_spo2_set_sampling).
+  s_activity_state.spo2.hrm_session = hrm_manager_subscribe_with_callback(
+      INSTALL_ID_INVALID, ACTIVITY_HRM_SUBSCRIPTION_OFF_PERIOD_SEC, 0 /*expire_s*/, (HRMFeature)0,
+      false /*low_latency*/, prv_spo2_subscription_cb, nullptr);
+  PBL_ASSERTN(s_activity_state.spo2.hrm_session != HRM_INVALID_SESSION_REF);
+#endif // CONFIG_SERVICE_HRM
+}
+
+// ---------------------------------------------------------------------------------------
+// De-init SpO2 support
+static void prv_spo2_deinit(void) {
+#ifdef CONFIG_SERVICE_HRM
+  sys_hrm_manager_unsubscribe(s_activity_state.spo2.hrm_session);
+#endif // CONFIG_SERVICE_HRM
+}
+
+// ----------------------------------------------------------------------------------------------
+// Open the settings file and malloc space for the file struct
+struct pbl_settings_file *activity_private_settings_open(void) {
+  struct pbl_settings_file *file = pbl_malloc_check(sizeof(struct pbl_settings_file));
+  if (pbl_settings_open(file, ACTIVITY_SETTINGS_FILE_NAME, ACTIVITY_SETTINGS_FILE_LEN) != 0) {
+    pbl_free(file);
+    PBL_LOG_ERR("No settings file");
+    return nullptr;
+  }
+  return file;
+}
+
+// ------------------------------------------------------------------------------------------------
+// Close the settings file and free the file struct
+void activity_private_settings_close(struct pbl_settings_file *file) {
+  pbl_settings_close(file);
+  pbl_free(file);
+}
+
+// ----------------------------------------------------------------------------------------------
+// Layout of an ActivitySettingsValueHistory record in settings file versions <= 2, when
+// ActivityScalarStore was uint16_t
+typedef struct {
+  uint32_t utc_sec;
+  uint16_t values[ACTIVITY_HISTORY_DAYS];
+} ActivitySettingsValueHistoryV2;
+
+static bool prv_settings_key_is_metric_history(ActivitySettingsKey key) {
+  switch (key) {
+    case ActivitySettingsKeyStepCountHistory:
+    case ActivitySettingsKeyStepMinutesHistory:
+    case ActivitySettingsKeyDistanceMetersHistory:
+    case ActivitySettingsKeySleepTotalMinutesHistory:
+    case ActivitySettingsKeySleepDeepMinutesHistory:
+    case ActivitySettingsKeySleepEntryMinutesHistory:
+    case ActivitySettingsKeySleepEnterAtHistory:
+    case ActivitySettingsKeySleepExitAtHistory:
+    case ActivitySettingsKeyRestingKCaloriesHistory:
+    case ActivitySettingsKeyActiveKCaloriesHistory:
+    case ActivitySettingsKeyRestingHeartRate:
+      return true;
+    default:
+      return false;
+  }
+}
+
+static bool prv_settings_key_is_metric_scalar(ActivitySettingsKey key) {
+  switch (key) {
+    case ActivitySettingsKeySleepState:
+    case ActivitySettingsKeySleepStateMinutes:
+    case ActivitySettingsKeyLastVMC:
+    case ActivitySettingsKeyHeartRateZone1Minutes:
+    case ActivitySettingsKeyHeartRateZone2Minutes:
+    case ActivitySettingsKeyHeartRateZone3Minutes:
+      return true;
+    default:
+      return false;
+  }
+}
+
+// ----------------------------------------------------------------------------------------------
+// Rewrite the settings file. Used when migrating from versions 1 and 2 to version 3: metric
+// records grew from uint16_t to uint32_t values, so history and scalar metric records get
+// expanded; everything else is copied verbatim. This also handles the version 1 to 2 change,
+// which only made the file bigger.
+static void prv_settings_rewrite_cb(struct pbl_settings_file *old_file,
+                                    struct pbl_settings_file *new_file,
+                                    struct pbl_settings_record *info, void *context) {
+  if (info->key_len != sizeof(ActivitySettingsKey)) {
+    PBL_LOG_WRN("Unexpected key len: %" PRIu32 " ", (uint32_t)info->key_len);
+    return;
+  }
+
+  ActivitySettingsKey key;
+  pbl_settings_read_key(old_file, &key, info->key_len);
+
+  if (prv_settings_key_is_metric_history(key) &&
+      (info->val_len == sizeof(ActivitySettingsValueHistoryV2))) {
+    ActivitySettingsValueHistoryV2 old_history;
+    pbl_settings_read_val(old_file, &old_history, sizeof(old_history));
+
+    ActivitySettingsValueHistory new_history = {
+      .utc_sec = old_history.utc_sec,
+    };
+    for (int i = 0; i < ACTIVITY_HISTORY_DAYS; i++) {
+      new_history.values[i] = old_history.values[i];
+    }
+    pbl_settings_set(new_file, &key, info->key_len, &new_history, sizeof(new_history));
+    return;
+  }
+
+  if (prv_settings_key_is_metric_scalar(key) && (info->val_len == sizeof(uint16_t))) {
+    uint16_t old_value;
+    pbl_settings_read_val(old_file, &old_value, sizeof(old_value));
+
+    const ActivityScalarStore new_value = old_value;
+    pbl_settings_set(new_file, &key, info->key_len, &new_value, sizeof(new_value));
+    return;
+  }
+
+  // rewrite this entry unmodified
+  void *data = pbl_malloc_check(info->val_len);
+  pbl_settings_read_val(old_file, data, info->val_len);
+
+  pbl_settings_set(new_file, &key, info->key_len, data, info->val_len);
+
+  pbl_free(data);
+}
+
+// ----------------------------------------------------------------------------------------------
+// Migrate settings from an earlier version now if necessary
+static struct pbl_settings_file *prv_settings_migrate(struct pbl_settings_file *file,
+                                                      uint16_t *written_version) {
+  int result;
+
+  ActivitySettingsKey key = ActivitySettingsKeyStepCountHistory;
+  if (!pbl_settings_exists(file, &key, sizeof(key))) {
+    // If this settings file is empty, no migration necessary
+    return file;
+  }
+
+  // See which version we are on
+  key = ActivitySettingsKeyVersion;
+  result = pbl_settings_get(file, &key, sizeof(key), written_version, sizeof(*written_version));
+  if (result < 0) {
+    // Version 1 had no settings key in it.
+    *written_version = 1;
+  }
+
+  const uint16_t version = *written_version;
+  if (version == ACTIVITY_SETTINGS_CURRENT_VERSION) {
+    // Current version, no migration necessary
+    return file;
+  }
+
+  PBL_LOG_INFO("Performing settings file migration from version %" PRIu16 "", version);
+
+  // Perform migration
+  if ((version == 1) || (version == 2)) {
+    // Both older versions store metric values as uint16_t, so re-create the file (at the new,
+    // bigger size in the version 1 case) while widening metric records to uint32_t.
+    result = pbl_settings_rewrite(file, prv_settings_rewrite_cb, nullptr);
+    if (result < 0) {
+      PBL_LOG_ERR("Failure %d while re-writing setting file", result);
+    }
+  } else {
+    // If the version is totally unexpected, remove the file and create a new one
+    PBL_LOG_ERR("Unknown settings file version %" PRIu16 "", version);
+  }
+
+  if (result < 0) {
+    // Delete the old file and create a new one if migration failed
+    activity_private_settings_close(file);
+    pbl_fs_unlink(ACTIVITY_SETTINGS_FILE_NAME);
+    file = activity_private_settings_open();
+    *written_version = ACTIVITY_SETTINGS_CURRENT_VERSION;
+  }
+  return file;
+}
+
+// -----------------------------------------------------------------------------------------
+// Called from the prv_minute_sys_work_cb(). Determines if we should update storage.
+static void PBL_NOINLINE prv_update_storage(time_t utc_sec) {
+  // If no reason to update storage, we can bail immediately.
+  s_activity_state.update_settings_counter -= 1;
+  if (s_activity_state.update_settings_counter > 0) {
+    return;
+  }
+
+  // The following sections of code can access the settings file and/or update globals,
+  // so we need to surround it with mutex ownership
+  pbl_mutex_lock(&s_activity_state.mutex, PBL_FOREVER);
+  {
+    struct pbl_settings_file *file = activity_private_settings_open();
+
+    if (file && (s_activity_state.update_settings_counter <= 0)) {
+      // Periodically save current stats into settings, so that if watch resets or crashes we
+      // don't lose too much info
+      PBL_LOG_DBG("updating current stats in settings");
+
+      for (ActivityMetric metric = ActivityMetricFirst; metric < ActivityMetricNumMetrics;
+           metric++) {
+        ActivityMetricInfo m_info;
+        activity_metrics_prv_get_metric_info(metric, &m_info);
+
+        if (m_info.has_history) {
+          ActivitySettingsValueHistory history;
+          pbl_settings_get(file, &m_info.settings_key, sizeof(m_info.settings_key), &history,
+                           sizeof(history));
+          history.values[0] = *m_info.value_p;
+          pbl_settings_set(file, &m_info.settings_key, sizeof(m_info.settings_key), &history,
+                           sizeof(history));
+        } else {
+          if (m_info.settings_key != ActivitySettingsKeyInvalid) {
+            pbl_settings_set(file, &m_info.settings_key, sizeof(m_info.settings_key),
+                             m_info.value_p, sizeof(*m_info.value_p));
+          }
+        }
+      }
+
+      if (s_activity_state.need_activities_saved) {
+        // Save stored activities
+        if (activity_sessions_prv_save(file) >= 0) {
+          s_activity_state.need_activities_saved = false;
+        }
+      }
+
+      s_activity_state.update_settings_counter = ACTIVITY_SETTINGS_UPDATE_MIN;
+    }
+
+    if (file) {
+      activity_private_settings_close(file);
+    }
+  }
+  pbl_mutex_unlock(&s_activity_state.mutex);
+}
+
+// ------------------------------------------------------------------------------------------------
+// Tail end of prv_process_minute_data, separated out to decrease stack requirements. This
+// portion of the logic handles activity process, saving prefs to our backing store, and
+// resetting metrics at midnight.
+// We use PBL_NOINLINE to reduce the stack requirements during the minute handler
+static void PBL_NOINLINE prv_process_minute_data_tail(time_t utc_sec) {
+  bool need_history_update_event;
+  uint32_t cur_day_index;
+  pbl_mutex_lock(&s_activity_state.mutex, PBL_FOREVER);
+  {
+    cur_day_index = time_util_get_day(utc_sec);
+    need_history_update_event = (cur_day_index != s_activity_state.cur_day_index);
+
+    // Call the activity sessions minute handler
+    activity_sessions_prv_minute_handler(utc_sec);
+
+    // Update our backing store if necessary
+    prv_update_storage(utc_sec);
+
+    // If we are starting a new day, reset all metrics
+    if (cur_day_index != s_activity_state.cur_day_index) {
+      s_activity_state.step_data = (ActivityStepData){};
+      s_activity_state.sleep_data = (ActivitySleepData){};
+      memset(&s_activity_state.hr.metrics.minutes_in_zone, 0,
+             sizeof(s_activity_state.hr.metrics.minutes_in_zone));
+      s_activity_state.steps_per_minute_last_steps = 0;
+      s_activity_state.distance_mm = 0;
+      s_activity_state.active_calories = 0;
+      s_activity_state.resting_calories = 0;
+      activity_algorithm_metrics_changed_notification();
+      s_activity_state.cur_day_index = cur_day_index;
+
+      // Remove sessions that belong to the prior day
+      activity_sessions_prv_remove_out_of_range_activity_sessions(utc_sec,
+                                                                  false /*remove_ongoing*/);
+      activity_insights_recalculate_stats();
+    }
+
+    // Update the heart rate sampling period if necessary
+    prv_heart_rate_subscription_update(time_get_uptime_seconds());
+
+    // Update the SpO2 sampling period if necessary
+    prv_spo2_subscription_update(time_get_uptime_seconds());
+  }
+  pbl_mutex_unlock(&s_activity_state.mutex);
+
+  // Send the history update event now if history has changed
+  if (need_history_update_event) {
+    PBL_LOG_DBG("Sending history update event");
+    health_events_notify(&(struct health_event){
+      .type = HealthEventSignificantUpdate,
+      .data.significant_update = {
+        .day_id = cur_day_index,
+      },
+    });
+  }
+}
+
+// ------------------------------------------------------------------------------------------------
+// Takes care of updating the history when we reach midnight as well as checking for changes in
+// sleep state. Returns true if the sleep metrics were updated
+// We use PBL_NOINLINE to reduce the stack requirements during the minute handler
+static void PBL_NOINLINE prv_process_minute_data(time_t utc_sec) {
+  // Update the metrics
+  activity_metrics_prv_minute_handler(utc_sec);
+
+  // Call the algorithm's minute handler. This gives it an opportunity to log minute data
+  // to data logging. etc. In case the user settings have changed, pass the current ones in.
+  ActivityGender gender = activity_prefs_get_gender();
+  uint16_t weight_dag = activity_prefs_get_weight_dag();
+  uint16_t height_mm = activity_prefs_get_height_mm();
+  uint8_t age_years = activity_prefs_get_age_years();
+  activity_algorithm_set_user(height_mm, weight_dag * 10, gender, age_years);
+
+  AlgMinuteRecord minute_record = {};
+  activity_algorithm_minute_handler(utc_sec, &minute_record);
+
+  s_activity_state.last_vmc = minute_record.data.base.vmc;
+  s_activity_state.last_minute_steps = minute_record.data.base.steps;
+  s_activity_state.last_orientation = minute_record.data.base.orientation;
+
+  // The rest of the minute handling is separated into another method to decrease the stack
+  // depth during the call to activity_algorithm_minute_handler() (above)
+  prv_process_minute_data_tail(utc_sec);
+}
+
+static struct pbl_cron_job s_activity_job;
+
+// ------------------------------------------------------------------------------------------------
+// This callback, triggered every minute of the wall clock, takes care of updating the history
+// when we reach midnight, checking for changes in sleep state, and updating insights
+PBL_T_STATIC void prv_minute_sys_work_cb(void *data) {
+  if (!s_activity_state.started) {
+    return;
+  }
+  // Rescheduled on SysWorkq, so it cannot race with stopping the tracking
+  pbl_cron_job_schedule(&s_activity_job);
+  PBL_LOG_DBG("running minute work");
+
+  // Get the current time
+  time_t utc_sec = pbl_realtime();
+
+  // Do our minute processing
+  prv_process_minute_data(utc_sec);
+
+  // Process insights
+  pbl_mutex_lock(&s_activity_state.mutex, PBL_FOREVER);
+  {
+    activity_insights_process_sleep_data(utc_sec);
+    activity_insights_process_minute_data(utc_sec);
+  }
+  pbl_mutex_unlock(&s_activity_state.mutex);
+}
+
+// ------------------------------------------------------------------------------------------------
+// Runs on the timer task. Simply register a callback for the background work queue from here.
+static void prv_minute_cb(struct pbl_cron_job *job, void *data) {
+  pbl_sys_work_call(prv_minute_sys_work_cb, data);
+}
+
+static struct pbl_cron_job s_activity_job = {
+  .minute = PBL_CRON_MINUTE_ANY,
+  .hour = PBL_CRON_HOUR_ANY,
+  .mday = PBL_CRON_MDAY_ANY,
+  .month = PBL_CRON_MONTH_ANY,
+  .cb = prv_minute_cb,
+};
+
+// ------------------------------------------------------------------------------------------------
+// Capture raw accel data
+// If finish is true, we will close out the current partially formed record and log it.
+static void prv_collect_raw_samples(AccelRawData *accel_data, uint32_t num_samples, bool finish) {
+  ActivitySampleCollectionData *data = s_activity_state.sample_collection_data;
+
+  // Create the data logging session now, if needed
+  if (data->dls_session == nullptr) {
+    Uuid system_uuid = UUID_SYSTEM;
+    data->dls_session = dls_create(DlsSystemTagActivityAccelSamples, DATA_LOGGING_BYTE_ARRAY,
+                                   sizeof(ActivityRawSamplesRecord), true /*buffered*/,
+                                   false /*resume*/, &system_uuid);
+    if (data->dls_session == nullptr) {
+      PBL_LOG_ERR("Unable to create DLS session");
+      return;
+    }
+  }
+
+  if (finish) {
+    PBL_ASSERTN(num_samples == 0 && accel_data == nullptr);
+  }
+
+  // Save the samples
+  for (uint32_t i = 0; finish || i < num_samples; i++, accel_data++) {
+    // Init the record header now if necessary
+    if (data->record.num_samples == 0) {
+      data->record = (ActivityRawSamplesRecord){
+        .version = ACTIVITY_RAW_SAMPLES_VERSION,
+        .session_id = s_activity_state.sample_collection_session_id,
+        .len = sizeof(ActivityRawSamplesRecord),
+        .time_local = pbl_tz_utc_to_local(pbl_realtime()),
+        .num_samples = data->run_size,
+      };
+      if (data->first_record) {
+        data->record.flags |= ACTIVITY_RAW_SAMPLE_FLAG_FIRST_RECORD;
+        data->first_record = false;
+      }
+    }
+
+    if (finish) {
+      // Finishing up an existing record?
+      if (data->run_size > 0) {
+        // We started a run, finish it up now.
+        ACTIVITY_RAW_SAMPLE_SET_RUN_SIZE(data->prev_sample, data->run_size);
+        data->record.entries[data->record.num_entries++] = data->prev_sample;
+        data->run_size = 0;
+      }
+    } else {
+      // Add a new sample
+      s_activity_state.sample_collection_num_samples++;
+      data->record.num_samples++;
+
+      // Encode this sample
+      uint32_t encoded = ACTIVITY_RAW_SAMPLE_ENCODE(0, accel_data->x, accel_data->y, accel_data->z);
+      if (data->run_size == 0) {
+        // Start a new run
+        data->run_size = 1;
+        data->prev_sample = encoded;
+      } else if (data->prev_sample == encoded) {
+        // Continue a previous run
+        data->run_size++;
+
+        // If we've maxed out this run, terminate this run and start a new one
+        if (data->run_size >= ACTIVITY_RAW_SAMPLE_MAX_RUN_SIZE) {
+          ACTIVITY_RAW_SAMPLE_SET_RUN_SIZE(data->prev_sample, data->run_size);
+          data->record.entries[data->record.num_entries++] = data->prev_sample;
+          data->run_size = 0;
+        }
+      } else {
+        // Finish the old run, start a new one
+        ACTIVITY_RAW_SAMPLE_SET_RUN_SIZE(data->prev_sample, data->run_size);
+        data->record.entries[data->record.num_entries++] = data->prev_sample;
+
+        data->run_size = 1;
+        data->prev_sample = encoded;
+      }
+    }
+
+    // Save to data logging if the record is full now
+    if (finish || data->record.num_entries >= ACTIVITY_RAW_SAMPLES_MAX_ENTRIES) {
+      // Decrement num_samples if we already started building another run with the current sample
+      data->record.num_samples -= data->run_size;
+      if (finish) {
+        data->record.flags |= ACTIVITY_RAW_SAMPLE_FLAG_LAST_RECORD;
+      }
+      DataLoggingResult result = dls_log(data->dls_session, &data->record, 1);
+      if (result != DATA_LOGGING_SUCCESS) {
+        PBL_LOG_WRN("Error %" PRIi32 " while logging raw sample data", (int32_t)result);
+      }
+
+      // Generate a log message as well. This is temporary until we have better support to
+      // send the DLS data to a server and retrieve it from there. The record itself
+      // is about 112 bytes. Base64 encoded it becomes 112 * 4/3 = 150 bytes. That is too much
+      // to fit in a single log line, so we split it into 2.
+      uint32_t chunk_size = sizeof(data->record) / 2;
+      uint8_t *binary_data = (uint8_t *)&data->record;
+      int32_t num_chars =
+          pbl_base64_encode(data->base64_buf, sizeof(data->base64_buf), binary_data, chunk_size);
+      PBL_ASSERTN(num_chars + 1 < (int)sizeof(data->base64_buf));
+      pbl_log(LOG_LEVEL_INFO, __FILE_NAME__, __LINE__, "RAW: %s", data->base64_buf);
+      num_chars = pbl_base64_encode(data->base64_buf, sizeof(data->base64_buf),
+                                    binary_data + chunk_size, sizeof(data->record) - chunk_size);
+      PBL_ASSERTN(num_chars + 1 < (int)sizeof(data->base64_buf));
+      pbl_log(LOG_LEVEL_INFO, __FILE_NAME__, __LINE__, "RAW: %s", data->base64_buf);
+
+      // Reset the stored record. 0 in num_samples causes it to be re-initialized
+      // at the top of this loop.
+      data->record.num_samples = 0;
+    }
+
+    if (finish) {
+      break;
+    }
+  }
+}
+
+// ------------------------------------------------------------------------------------------------
+// Accel callback. Called from background work queue. Feeds new samples into the algorithm, saves
+// the updated step and sleep stats into our globals, and posts a service event if the steps
+// have changed.
+static void prv_accel_cb(AccelRawData *data, uint32_t num_samples, uint64_t timestamp) {
+  // If the watch is vibrating, remove the movement
+  if (vibes_get_vibe_strength() != VIBE_STRENGTH_OFF) {
+    memset(data, 0, num_samples * sizeof(AccelRawData));
+  }
+  // Have the algorithm process the samples from SysWorkq
+  activity_algorithm_handle_accel(data, num_samples, timestamp);
+
+  // Update our copy of the steps after grabbing the mutex. We guard these globals with a
+  // mutex because activity_get_metric() provides access to the current metrics from any task.
+  // The current sleep data is only recomputed every few minutes in order to reduce overhead and
+  // is done so from prv_minute_sys_work_cb()
+  ActivityScalarStore prev_steps = s_activity_state.step_data.steps;
+  pbl_mutex_lock(&s_activity_state.mutex, PBL_FOREVER);
+  {
+    activity_algorithm_get_steps(&s_activity_state.step_data.steps);
+
+    // Are we logging raw accel samples?
+    if (s_activity_state.sample_collection_enabled) {
+      prv_collect_raw_samples(data, num_samples, false /*finish*/);
+    }
+
+    // See if we have a stepping rate update from the algorithm. If so, accumulate the distance
+    // covered.
+    uint16_t rate_steps;
+    uint32_t rate_elapsed_ms;
+    time_t rate_update_time;
+    activity_algorithm_get_step_rate(&rate_steps, &rate_elapsed_ms, &rate_update_time);
+    if (rate_update_time != s_activity_state.rate_last_update_time) {
+      s_activity_state.rate_last_update_time = rate_update_time;
+      uint32_t distance_mm = activity_private_compute_distance_mm(rate_steps, rate_elapsed_ms);
+      s_activity_state.distance_mm += distance_mm;
+      s_activity_state.active_calories +=
+          activity_private_compute_active_calories(distance_mm, rate_elapsed_ms);
+    }
+  }
+  pbl_mutex_unlock(&s_activity_state.mutex);
+
+  if (s_activity_state.step_data.steps != prev_steps) {
+    // Post a steps changed event
+    health_events_notify(&(struct health_event){
+      .type = HealthEventMovementUpdate,
+      .data.movement_update = {
+        .steps = s_activity_state.step_data.steps,
+      },
+    });
+  }
+}
+
+// ------------------------------------------------------------------------------------------------
+// Used by activity_test_feed_samples() to feed in accel samples manually for testing
+static void prv_feed_samples_system_cb(void *context_in) {
+  ActivityFeedSamples *context = (ActivityFeedSamples *)context_in;
+
+  uint64_t timestamp = pbl_realtime_ms();
+
+  // Feed samples into the algorithm
+  prv_accel_cb(context->data, context->num_samples, timestamp);
+  pbl_free(context);
+
+  s_activity_state.pending_test_cb = false;
+}
+
+// ------------------------------------------------------------------------------------------------
+// NOTE: Caller must have lock
+static void prv_stop_tracking_early(void) {
+  // Don't do anything if we are already deinited.
+  if (!s_activity_state.started) {
+    return;
+  }
+
+  // Demands the underlying activity algorithms to clean up their act(ivity sessions) and save off
+  // any new data they have (only to RAM...persisted to flash a few lines later).
+  activity_algorithm_early_deinit();
+
+  // Update storage before we close down
+  s_activity_state.update_settings_counter = -1;
+  prv_update_storage(pbl_realtime());
+
+  PBL_LOG_DBG("Updated and persisted sessions before stopping activity tracking");
+}
+
+// ------------------------------------------------------------------------------------------------
+// Start activity tracking system callback
+static void prv_start_tracking_cb(void *context) {
+  PBL_ASSERT_TASK(PebbleTask_SysWorkq);
+  bool test_mode = (bool)context;
+  activity_prefs_set_activated();
+
+  s_activity_state.should_be_started = true;
+  if (!prv_activity_allowed_to_be_enabled() || s_activity_state.started) {
+    return;
+  }
+
+  AccelSamplingRate sampling_rate;
+  if (activity_algorithm_init(&sampling_rate)) {
+    PBL_LOG_DBG("Starting activity tracking...");
+
+    // Subscribe to the accelerometer from SysWorkq
+    s_activity_state.test_mode = test_mode;
+    if (!test_mode) {
+      PBL_ASSERTN(s_activity_state.accel_session == nullptr);
+      s_activity_state.accel_session = accel_session_create();
+      accel_session_raw_data_subscribe(s_activity_state.accel_session, sampling_rate,
+                                       CONFIG_SERVICE_ACTIVITY_BATCH_SAMPLES, prv_accel_cb);
+
+      // Subscribe to get heart rate updates and create our measurement logging
+      // session if an hrm is present
+      prv_heart_rate_init();
+      prv_spo2_init();
+    }
+
+    // Set the user data
+    ActivityGender gender = activity_prefs_get_gender();
+    uint16_t weight_dag = activity_prefs_get_weight_dag();
+    uint16_t height_mm = activity_prefs_get_height_mm();
+    uint8_t age_years = activity_prefs_get_age_years();
+    activity_algorithm_set_user(height_mm, weight_dag * 10, gender, age_years);
+    activity_algorithm_metrics_changed_notification();
+
+    // Register our minutes callback
+    pbl_cron_job_schedule(&s_activity_job);
+    s_activity_state.started = true;
+    PBL_LOG_INFO("Activity tracking started");
+
+    pbl_wire_publish(&activity_tracking_chan, (void *)(uintptr_t)true);
+  }
+}
+
+// ------------------------------------------------------------------------------------------------
+// Stop activity tracking system callback
+static void prv_stop_tracking_cb(void *context) {
+  s_activity_state.should_be_started = false;
+  if (!s_activity_state.started) {
+    return;
+  }
+
+  pbl_cron_job_unschedule(&s_activity_job);
+  if (s_activity_state.accel_session) {
+    accel_session_data_unsubscribe(s_activity_state.accel_session);
+    accel_session_delete(s_activity_state.accel_session);
+    s_activity_state.accel_session = nullptr;
+  }
+
+  // Close down heart rate support
+  prv_heart_rate_deinit();
+  prv_spo2_deinit();
+
+  if (!activity_algorithm_deinit()) {
+    PBL_LOG_ERR("Could not deinit the activity algorithm");
+  }
+  s_activity_state.started = false;
+  PBL_LOG_INFO("activity tracking stopped");
+
+  pbl_wire_publish(&activity_tracking_chan, (void *)(uintptr_t)false);
+}
+
+// ------------------------------------------------------------------------------------------------
+// Enable/disable activity service SysWorkq callback. Used by activity_set_enabled().
+static void prv_set_enable_cb(void *context) {
+  PBL_ASSERT_TASK(PebbleTask_SysWorkq);
+  pbl_mutex_lock(&s_activity_state.mutex, PBL_FOREVER);
+  {
+    const bool enable = prv_activity_allowed_to_be_enabled();
+
+    if (enable == s_activity_state.started) {
+      // No change in enabled state, we're done.
+      goto cleanup;
+    }
+
+    if (enable) {
+      // We just got enabled, re-start activity tracking if it should be in the started state
+      if (s_activity_state.should_be_started) {
+        prv_start_tracking_cb(nullptr);
+      }
+
+    } else {
+      // We just got disabled. Turn off activity tracking if necessary and set should_be_started
+      // so that it gets restarted again once we get re-enabled.
+      if (s_activity_state.started) {
+        prv_stop_tracking_cb(nullptr);
+        // We want to turn tracking on again once we get re-enabled, so change the state of
+        // should_be_started to true (prv_stop_tracking_cb() sets it to false).
+        s_activity_state.should_be_started = true;
+      }
+    }
+  }
+cleanup:
+  pbl_mutex_unlock(&s_activity_state.mutex);
+}
+
+static void prv_handle_activity_enabled_change(void) {
+  // Hold the activity mutex across the started/allowed check and prv_stop_tracking_early so we
+  // can't race with prv_set_enable_cb on SysWorkq, which can call activity_algorithm_deinit() and
+  // free s_alg_state out from under an in-flight activity_algorithm_early_deinit().
+  pbl_mutex_lock(&s_activity_state.mutex, PBL_FOREVER);
+  if (s_activity_state.started && !prv_activity_allowed_to_be_enabled()) {
+    prv_stop_tracking_early();
+  }
+  pbl_mutex_unlock(&s_activity_state.mutex);
+
+  pbl_sys_work_call(prv_set_enable_cb, nullptr);
+}
+
+static void prv_charger_event_cb(void *data, void *context) {
+  pbl_mutex_lock(&s_activity_state.mutex, PBL_FOREVER);
+  {
+    s_activity_state.enabled_charging_state = !battery_get_precise_charge_state().is_plugged;
+  }
+  pbl_mutex_unlock(&s_activity_state.mutex);
+  prv_handle_activity_enabled_change();
+}
+
+// ------------------------------------------------------------------------------------------------
+// Requests executed on SysWorkq on behalf of an app or worker. They are heap allocated so that
+// SysWorkq never writes into memory owned by the caller, which may give up waiting.
+typedef struct ActivityBgRequest ActivityBgRequest;
+typedef bool (*ActivityBgRequestHandler)(ActivityBgRequest *req);
+
+struct ActivityBgRequest {
+  ActivityBgRequestHandler handler;
+  bool success;
+  bool completed;
+  bool abandoned;
+};
+
+static void prv_bg_request_system_cb(void *data) {
+  ActivityBgRequest *req = data;
+  const bool success = s_activity_state.started && req->handler(req);
+
+  pbl_mutex_lock(&s_activity_state.mutex, PBL_FOREVER);
+  const bool abandoned = req->abandoned;
+  req->success = success;
+  req->completed = true;
+  pbl_mutex_unlock(&s_activity_state.mutex);
+
+  if (abandoned) {
+    pbl_free(req);
+  } else {
+    pbl_sem_give(&s_activity_state.bg_wait_semaphore);
+  }
+}
+
+// Returns true if the request completed, in which case the caller owns and must free it.
+// Otherwise ownership is gone: it was freed here or will be freed by SysWorkq.
+static bool prv_bg_request_run(ActivityBgRequest *req, ActivityBgRequestHandler handler,
+                               uint32_t timeout_sec) {
+  // This call blocks on SysWorkq, so it should only be called from an app or worker
+  PebbleTask task = pebble_task_get_current();
+  PBL_ASSERTN(task == PebbleTask_App || task == PebbleTask_Worker);
+
+  req->handler = handler;
+  if (!pbl_sys_work_call(prv_bg_request_system_cb, req)) {
+    pbl_free(req);
+    return false;
+  }
+
+  const uint64_t end_ticks = pbl_uptime_ticks() + timeout_sec * PBL_TICK_HZ;
+  while (true) {
+    pbl_mutex_lock(&s_activity_state.mutex, PBL_FOREVER);
+    const bool completed = req->completed;
+    if (!completed && pbl_uptime_ticks() > end_ticks) {
+      req->abandoned = true;
+    }
+    pbl_mutex_unlock(&s_activity_state.mutex);
+
+    if (completed) {
+      return true;
+    }
+    if (req->abandoned) {
+      return false;
+    }
+    // Wait in 1 second chunks, the semaphore may be left set by an earlier request
+    pbl_sem_take(&s_activity_state.bg_wait_semaphore, PBL_TICKS(PBL_TICK_HZ));
+  }
+}
+
+// ------------------------------------------------------------------------------------------------
+bool activity_init(void) {
+  PBL_LOG_DBG("init");
+  s_activity_state = (ActivityState){};
+  pbl_mutex_init(&s_activity_state.mutex);
+  s_activity_initialized = true;
+
+  // This semaphore used to wake up the calling task when it is waiting for SysWorkq to
+  // handle a request
+  pbl_sem_init(&s_activity_state.bg_wait_semaphore, 0, 1);
+
+  // Open up our settings file so that we can init our state
+  struct pbl_settings_file *file = activity_private_settings_open();
+  if (!file) {
+    return false;
+  }
+
+  // Perform migration now if necessary
+  uint16_t written_version;
+  file = prv_settings_migrate(file, &written_version);
+  if (!file) {
+    return false;
+  }
+
+  // Write the new version
+  ActivitySettingsKey key = ActivitySettingsKeyVersion;
+  const uint16_t version = ACTIVITY_SETTINGS_CURRENT_VERSION;
+  if (version != written_version) {
+    pbl_settings_set(file, &key, sizeof(key), &version, sizeof(version));
+  }
+
+  // Init the current day index
+  time_t utc_now = pbl_realtime();
+  s_activity_state.cur_day_index = time_util_get_day(utc_now);
+
+  // Roll back the history if needed and init each of the metrics for today
+  activity_metrics_prv_init(file, utc_now);
+
+  // Load in the saved activities
+  activity_sessions_prv_init(file, utc_now);
+
+  // Init variables used to compute the derived metrics
+  s_activity_state.steps_per_minute_last_steps = s_activity_state.step_data.steps;
+  s_activity_state.distance_mm = s_activity_state.step_data.distance_meters * PBL_MM_PER_M;
+  s_activity_state.active_calories =
+      s_activity_state.step_data.active_kcalories * ACTIVITY_CALORIES_PER_KCAL;
+  int minute_of_day = time_util_get_minute_of_day(utc_now);
+  s_activity_state.resting_calories = activity_private_compute_resting_calories(minute_of_day);
+
+  s_activity_state.logged_sleep_activity_exit_at_utc =
+      activity_private_settings_get_time(file, ActivitySettingsKeyLastSleepActivityUTC, utc_now);
+  s_activity_state.logged_restful_sleep_activity_exit_at_utc = activity_private_settings_get_time(
+      file, ActivitySettingsKeyLastRestfulSleepActivityUTC, utc_now);
+  s_activity_state.logged_step_activity_exit_at_utc =
+      activity_private_settings_get_time(file, ActivitySettingsKeyLastStepActivityUTC, utc_now);
+
+  // Clean up
+  activity_private_settings_close(file);
+
+  // Init insights
+  activity_insights_init(utc_now);
+
+  // Set up charger subscription and check right now if charger is connected
+  s_activity_state.charger_subscriber = (struct pbl_wire_subscriber){
+    .chan = &battery_state_chan,
+    .fn = prv_charger_event_cb,
+  };
+  pbl_wire_subscribe(&s_activity_state.charger_subscriber);
+  s_activity_state.enabled_charging_state = !battery_is_usb_connected();
+
+  return true;
+}
+
+bool activity_is_initialized(void) {
+  return s_activity_initialized;
+}
+
+// ------------------------------------------------------------------------------------------------
+bool activity_start_tracking(bool test_mode) {
+  if (!s_activity_initialized) {
+    return false;
+  }
+  return pbl_sys_work_call(prv_start_tracking_cb, (void *)test_mode);
+}
+
+// ------------------------------------------------------------------------------------------------
+bool activity_stop_tracking(void) {
+  if (!s_activity_initialized) {
+    return false;
+  }
+  pbl_mutex_lock(&s_activity_state.mutex, PBL_FOREVER);
+  {
+    prv_stop_tracking_early();
+  }
+  pbl_mutex_unlock(&s_activity_state.mutex);
+  return pbl_sys_work_call(prv_stop_tracking_cb, nullptr);
+}
+
+// ------------------------------------------------------------------------------------------------
+bool activity_tracking_on(void) {
+  if (!s_activity_initialized) {
+    return false;
+  }
+  bool result;
+  pbl_mutex_lock(&s_activity_state.mutex, PBL_FOREVER);
+  result = s_activity_state.started;
+  pbl_mutex_unlock(&s_activity_state.mutex);
+  return result;
+}
+
+// ------------------------------------------------------------------------------------------------
+// Enable/disable this service. Used by the service manager's services_set_runlevel() call.
+// Note that this can be called from a timer callback so we do all the heavy lifting from a
+// kernel BG callback
+void activity_set_enabled(bool enable) {
+  if (!s_activity_initialized) {
+    return;
+  }
+  pbl_mutex_lock(&s_activity_state.mutex, PBL_FOREVER);
+  {
+    s_activity_state.enabled_run_level = enable;
+  }
+  pbl_mutex_unlock(&s_activity_state.mutex);
+  prv_handle_activity_enabled_change();
+}
+
+// ------------------------------------------------------------------------------------------------
+bool activity_get_sessions(uint32_t *session_entries, ActivitySession *sessions) {
+  if (!s_activity_initialized) {
+    return false;
+  }
+  if (sessions == nullptr) {
+    return false;
+  }
+  pbl_mutex_lock(&s_activity_state.mutex, PBL_FOREVER);
+  {
+    uint32_t num_sessions_to_return =
+        PBL_MIN(*session_entries, s_activity_state.activity_sessions_count);
+
+    memcpy(sessions, s_activity_state.activity_sessions,
+           num_sessions_to_return * sizeof(ActivitySession));
+    *session_entries = num_sessions_to_return;
+  }
+  pbl_mutex_unlock(&s_activity_state.mutex);
+  return true;
+}
+
+// ------------------------------------------------------------------------------------------------
+PBL_SYSCALL(bool, sys_activity_get_sessions, (INOUT_OPT, uint32_t *, session_entries),
+            (VAL, ActivitySession *, sessions)) {
+  if (from_user && !health_permission_allowed(pebble_task_get_current())) {
+    return false;
+  }
+  if (from_user) {
+    if (!session_entries) {
+      // The implementation dereferences session_entries unconditionally.
+      return false;
+    }
+    // session_entries is a kernel copy here, so the inner activity_get_sessions
+    // can't be raced into a larger memcpy than we validated. Reject sizes whose
+    // `requested * sizeof(*sessions)` would wrap and let a much-smaller validated
+    // buffer gate a much-larger write.
+    const uint32_t requested = *session_entries;
+    size_t num_bytes;
+    if (ckd_mul(&num_bytes, (size_t)requested, sizeof(*sessions))) {
+      PBL_LOG_ERR("session_entries=%" PRIu32 " would overflow size", requested);
+      pbl_syscall_fail();
+    }
+    if (sessions) {
+      pbl_syscall_verify_user(sessions, num_bytes);
+    }
+  }
+
+  return activity_get_sessions(session_entries, sessions);
+}
+
+PBL_SYSCALL(bool, sys_activity_is_initialized) {
+  return activity_is_initialized();
+}
+
+// ------------------------------------------------------------------------------------------------
+PBL_SYSCALL(bool, sys_activity_prefs_heart_rate_is_enabled) {
+  return activity_prefs_heart_rate_is_enabled();
+}
+
+// ------------------------------------------------------------------------------------------------
+#define ACTIVITY_MINUTE_HISTORY_CHUNK_RECORDS 60
+
+typedef struct {
+  ActivityBgRequest base;
+  uint32_t num_records;
+  time_t utc_start;
+  HealthMinuteData minute_data[];
+} ActivityMinuteHistoryRequest;
+
+static bool prv_get_minute_history_handler(ActivityBgRequest *base) {
+  ActivityMinuteHistoryRequest *req = (ActivityMinuteHistoryRequest *)base;
+  return activity_algorithm_get_minute_history(req->minute_data, &req->num_records,
+                                               &req->utc_start);
+}
+
+bool activity_get_minute_history(HealthMinuteData *minute_data, uint32_t *num_records,
+                                 time_t *utc_start) {
+  if (!s_activity_initialized) {
+    return false;
+  }
+
+  const uint32_t requested = *num_records;
+  uint32_t written = 0;
+  time_t first_utc = 0;
+  time_t next_utc = *utc_start;
+  bool success = true;
+
+  // Fetch in bounded chunks into kernel memory, padding gaps between chunks with invalid records
+  while (written < requested) {
+    const uint32_t chunk = PBL_MIN(requested - written, ACTIVITY_MINUTE_HISTORY_CHUNK_RECORDS);
+    ActivityMinuteHistoryRequest *req = pbl_zalloc(sizeof(*req) + chunk * sizeof(HealthMinuteData));
+    if (!req) {
+      success = (written > 0);
+      break;
+    }
+    req->num_records = chunk;
+    req->utc_start = next_utc;
+
+    if (!prv_bg_request_run(&req->base, prv_get_minute_history_handler, 30 /*timeout_sec*/)) {
+      success = (written > 0);
+      break;
+    }
+
+    bool done = !req->base.success || (req->num_records == 0);
+    if (!req->base.success) {
+      success = (written > 0);
+    } else if (req->num_records > 0) {
+      uint32_t gap = 0;
+      if (written == 0) {
+        first_utc = req->utc_start;
+      } else if (req->utc_start > next_utc) {
+        gap = (req->utc_start - next_utc) / PBL_SEC_PER_MIN;
+      }
+
+      if (req->utc_start < next_utc || gap >= requested - written) {
+        done = true;
+      } else {
+        memset(&minute_data[written], 0xFF, gap * sizeof(HealthMinuteData));
+        written += gap;
+        const uint32_t n = PBL_MIN(req->num_records, requested - written);
+        memcpy(&minute_data[written], req->minute_data, n * sizeof(HealthMinuteData));
+        written += n;
+        next_utc = first_utc + (time_t)written * PBL_SEC_PER_MIN;
+      }
+    }
+    pbl_free(req);
+
+    if (done) {
+      break;
+    }
+  }
+
+  if (success) {
+    *num_records = written;
+    *utc_start = first_utc;
+  } else {
+    *num_records = 0;
+    *utc_start = 0;
+  }
+  return success;
+}
+
+// ------------------------------------------------------------------------------------------------
+typedef struct {
+  ActivityBgRequest base;
+  uint32_t num_minutes;
+  time_t utc_start;
+  uint8_t heart_rate_bpm[];
+} ActivityMinuteHeartRateRequest;
+
+static bool prv_get_minute_heart_rate_handler(ActivityBgRequest *base) {
+  ActivityMinuteHeartRateRequest *req = (ActivityMinuteHeartRateRequest *)base;
+  return activity_algorithm_get_minute_heart_rate(req->heart_rate_bpm, req->num_minutes,
+                                                  req->utc_start);
+}
+
+bool activity_get_minute_heart_rate(uint8_t *heart_rate_bpm, uint32_t num_minutes,
+                                    time_t utc_start) {
+  if (!s_activity_initialized || num_minutes > ACTIVITY_MINUTE_HEART_RATE_MAX_MINUTES) {
+    return false;
+  }
+
+  ActivityMinuteHeartRateRequest *req = pbl_zalloc(sizeof(*req) + num_minutes);
+  if (!req) {
+    return false;
+  }
+  req->num_minutes = num_minutes;
+  req->utc_start = utc_start;
+
+  if (!prv_bg_request_run(&req->base, prv_get_minute_heart_rate_handler, 30 /*timeout_sec*/)) {
+    return false;
+  }
+
+  const bool success = req->base.success;
+  if (success) {
+    memcpy(heart_rate_bpm, req->heart_rate_bpm, num_minutes);
+  }
+  pbl_free(req);
+  return success;
+}
+
+// ------------------------------------------------------------------------------------------------
+PBL_SYSCALL(bool, sys_activity_get_minute_history, (VAL, HealthMinuteData *, minute_data),
+            (INOUT, uint32_t *, num_records), (INOUT, time_t *, utc_start)) {
+  if (from_user && !health_permission_allowed(pebble_task_get_current())) {
+    return false;
+  }
+  if (from_user) {
+    // num_records is a kernel copy here, so an app racing the SysWorkq callback
+    // can't swap it after it is validated (TOCTOU). An overflowing size would
+    // let a tiny validated buffer gate a much larger kernel write.
+    const uint32_t requested = *num_records;
+    size_t num_bytes;
+    if (ckd_mul(&num_bytes, (size_t)requested, sizeof(HealthMinuteData))) {
+      PBL_LOG_ERR("num_records=%" PRIu32 " would overflow size", requested);
+      pbl_syscall_fail();
+    }
+    pbl_syscall_verify_user(minute_data, num_bytes);
+  }
+
+  return activity_get_minute_history(minute_data, num_records, utc_start);
+}
+
+// ------------------------------------------------------------------------------------------------
+bool activity_get_step_averages(enum pbl_weekday day_of_week, ActivityMetricAverages *averages) {
+  if (!s_activity_initialized) {
+    return false;
+  }
+  return health_db_get_typical_step_averages(day_of_week, averages);
+}
+
+// ------------------------------------------------------------------------------------------------
+PBL_SYSCALL(bool, sys_activity_get_step_averages, (VAL, enum pbl_weekday, day_of_week),
+            (OUT_BUF, ActivityMetricAverages *, averages, sizeof(*averages))) {
+  if (from_user && !health_permission_allowed(pebble_task_get_current())) {
+    return false;
+  }
+  if (from_user && (unsigned int)day_of_week > PBL_SATURDAY) {
+    pbl_syscall_fail();
+  }
+
+  return activity_get_step_averages(day_of_week, averages);
+}
+
+// ------------------------------------------------------------------------------------------------
+bool activity_get_metric_typical(ActivityMetric metric, enum pbl_weekday day, int32_t *value_out) {
+  if (!s_activity_initialized) {
+    *value_out = 0;
+    return false;
+  }
+  *value_out = 0;
+  return health_db_get_typical_value(metric, day, value_out);
+}
+
+// ------------------------------------------------------------------------------------------------
+bool activity_get_metric_monthly_avg(ActivityMetric metric, int32_t *value_out) {
+  if (!s_activity_initialized) {
+    *value_out = 0;
+    return false;
+  }
+  *value_out = 0;
+  return health_db_get_monthly_average_value(metric, value_out);
+}
+
+// ------------------------------------------------------------------------------------------------
+bool activity_raw_sample_collection(bool enable, bool disable, bool *enabled, uint32_t *session_id,
+                                    uint32_t *num_samples, uint32_t *seconds) {
+  if (!s_activity_initialized) {
+    return false;
+  }
+  bool success = true;
+  pbl_mutex_lock(&s_activity_state.mutex, PBL_FOREVER);
+  {
+    if (enable && !s_activity_state.sample_collection_enabled) {
+      ActivitySampleCollectionData *data = pbl_zalloc_check(sizeof(ActivitySampleCollectionData));
+      s_activity_state.sample_collection_data = data;
+      data->first_record = true;
+      s_activity_state.sample_collection_session_id++;
+      s_activity_state.sample_collection_seconds = pbl_realtime();
+      s_activity_state.sample_collection_num_samples = 0;
+      s_activity_state.sample_collection_enabled = true;
+    }
+    if (disable && s_activity_state.sample_collection_enabled) {
+      // Finish up the current record
+      s_activity_state.sample_collection_enabled = false;
+      prv_collect_raw_samples(nullptr, 0, true /*finish*/);
+      ActivitySampleCollectionData *data = s_activity_state.sample_collection_data;
+      if (data->dls_session) {
+        dls_finish(data->dls_session);
+      }
+      pbl_free(data);
+      s_activity_state.sample_collection_data = nullptr;
+      s_activity_state.sample_collection_seconds =
+          pbl_realtime() - s_activity_state.sample_collection_seconds;
+    }
+    *enabled = s_activity_state.sample_collection_enabled;
+    *session_id = s_activity_state.sample_collection_session_id;
+    *num_samples = s_activity_state.sample_collection_num_samples;
+    if (*enabled) {
+      *seconds = pbl_realtime() - s_activity_state.sample_collection_seconds;
+    } else {
+      *seconds = s_activity_state.sample_collection_seconds;
+    }
+  }
+  pbl_mutex_unlock(&s_activity_state.mutex);
+  return success;
+}
+
+// ------------------------------------------------------------------------------------------------
+bool activity_test_feed_samples(AccelRawData *data, uint32_t num_samples) {
+  if (!s_activity_initialized) {
+    return false;
+  }
+  if (!s_activity_state.test_mode) {
+    PBL_LOG_ERR("not in test mode");
+    return false;
+  }
+
+  PBL_ASSERT(s_activity_state.started, "not started");
+
+  while (num_samples) {
+    while (s_activity_state.pending_test_cb) {
+      sys_psleep(1); // Wait for kernelBG to process prior data
+    }
+
+    uint32_t chunk_size = PBL_MIN(CONFIG_SERVICE_ACTIVITY_BATCH_SAMPLES, num_samples);
+
+    // Allocate space for the samples
+    uint16_t req_size = sizeof(ActivityFeedSamples) + chunk_size * sizeof(AccelRawData);
+    ActivityFeedSamples *context = pbl_malloc(req_size);
+    if (!context) {
+      PBL_LOG_ERR("Not enough memory");
+      return false;
+    }
+
+    context->num_samples = chunk_size;
+    memmove(context->data, data, chunk_size * sizeof(AccelRawData));
+    s_activity_state.pending_test_cb = true;
+    pbl_sys_work_call(prv_feed_samples_system_cb, context);
+
+    data += chunk_size;
+    num_samples -= chunk_size;
+  }
+  return true;
+}
+
+// ------------------------------------------------------------------------------------------------
+bool activity_test_run_minute_callback(void) {
+  if (!s_activity_initialized) {
+    return false;
+  }
+  return pbl_sys_work_call(prv_minute_sys_work_cb, nullptr);
+}
+
+// ------------------------------------------------------------------------------------------------
+// Writes history to settings file
+static void prv_write_metric_history(ActivitySettingsKey key,
+                                     const ActivitySettingsValueHistory *history) {
+  struct pbl_settings_file *file = activity_private_settings_open();
+  if (file) {
+    pbl_settings_set(file, &key, sizeof(key), history, sizeof(*history));
+    activity_private_settings_close(file);
+  }
+}
+
+// ------------------------------------------------------------------------------------------------
+// Used by unit tests to init state. Clears all stored data and re-initializes.
+bool activity_test_reset(bool reset_settings, bool tracking_on,
+                         const ActivitySettingsValueHistory *sleep_history,
+                         const ActivitySettingsValueHistory *step_history) {
+  if (!s_activity_initialized) {
+    return false;
+  }
+  bool tracking = s_activity_state.started || tracking_on;
+  bool test_mode = s_activity_state.test_mode;
+
+  activity_stop_tracking();
+  while (s_activity_state.started) {
+    // Wait for stop_tracking SysWorkq callback to run
+    sys_psleep(1);
+  }
+  pbl_cron_job_unschedule(&s_activity_job);
+  pbl_mutex_deinit(&s_activity_state.mutex);
+  if (reset_settings) {
+    pbl_fs_unlink(ACTIVITY_SETTINGS_FILE_NAME);
+  }
+
+  if (sleep_history) {
+    prv_write_metric_history(ActivitySettingsKeySleepTotalMinutesHistory, sleep_history);
+  }
+  if (step_history) {
+    prv_write_metric_history(ActivitySettingsKeyStepCountHistory, step_history);
+  }
+  activity_init();
+  activity_set_enabled(true);
+
+  // Restart tracking
+  if (tracking) {
+    activity_start_tracking(test_mode);
+    while (!s_activity_state.started) {
+      sys_psleep(1);
+    }
+  }
+  return true;
+}
+
+// ------------------------------------------------------------------------------------------------
+// Get info on the sleep file
+typedef struct {
+  ActivityBgRequest base;
+  bool compact_first;
+  uint32_t num_records;
+  uint32_t data_bytes;
+  uint32_t minutes;
+} ActivitySleepFileInfoRequest;
+
+static bool prv_sleep_file_info_handler(ActivityBgRequest *base) {
+  ActivitySleepFileInfoRequest *req = (ActivitySleepFileInfoRequest *)base;
+  return activity_algorithm_minute_file_info(req->compact_first, &req->num_records,
+                                             &req->data_bytes, &req->minutes);
+}
+
+bool activity_test_minute_file_info(bool compact_first, uint32_t *num_records, uint32_t *data_bytes,
+                                    uint32_t *minutes) {
+  *num_records = 0;
+  *data_bytes = 0;
+  *minutes = 0;
+  if (!s_activity_initialized) {
+    return false;
+  }
+  ActivitySleepFileInfoRequest *req = pbl_zalloc(sizeof(*req));
+  if (!req) {
+    return false;
+  }
+  req->compact_first = compact_first;
+  if (!prv_bg_request_run(&req->base, prv_sleep_file_info_handler, 30 /*timeout_sec*/)) {
+    return false;
+  }
+  const bool success = req->base.success;
+  if (success) {
+    *num_records = req->num_records;
+    *data_bytes = req->data_bytes;
+    *minutes = req->minutes;
+  }
+  pbl_free(req);
+  return success;
+}
+
+// ------------------------------------------------------------------------------------------------
+// Fill the sleep file
+static bool prv_fill_minute_file_handler(ActivityBgRequest *req) {
+  return activity_algorithm_test_fill_minute_file();
+}
+
+bool activity_test_fill_minute_file(void) {
+  if (!s_activity_initialized) {
+    return false;
+  }
+  ActivityBgRequest *req = pbl_zalloc(sizeof(*req));
+  if (!req) {
+    return false;
+  }
+  if (!prv_bg_request_run(req, prv_fill_minute_file_handler, 300 /*timeout_sec*/)) {
+    return false;
+  }
+  const bool success = req->success;
+  pbl_free(req);
+  return success;
+}
+
+// ------------------------------------------------------------------------------------------------
+// Send a fake data logging records
+static void prv_send_fake_dls_records_system_cb(void *context_param) {
+  // Send a fake legacy sleep logging record
+  time_t utc_now = pbl_realtime();
+  time_t session_start_utc = utc_now - (4 * PBL_SEC_PER_HOUR);
+
+  // Send one of each activity type
+  for (ActivitySessionType activity = ActivitySessionType_Sleep;
+       activity < ActivitySessionTypeCount; activity++) {
+    ActivitySession session = {
+      .start_utc = session_start_utc,
+      .length_min = 10,
+      .type = activity,
+    };
+    activity_sessions_prv_send_activity_session_to_data_logging(&session);
+    session_start_utc += 20 * PBL_SEC_PER_MIN;
+  }
+
+  // Send a fake minute-data record
+  activity_algorithm_test_send_fake_minute_data_dls_record();
+}
+
+bool activity_test_send_fake_dls_records(void) {
+  if (!s_activity_initialized) {
+    return false;
+  }
+  // Enqueue it for SysWorkq to process
+  return pbl_sys_work_call(prv_send_fake_dls_records_system_cb, nullptr);
+}
+
+// ------------------------------------------------------------------------------------------------
+void activity_test_set_steps_and_avg(int32_t new_steps, int32_t current_avg, int32_t daily_avg) {
+  if (!s_activity_initialized) {
+    return;
+  }
+  pbl_mutex_lock(&s_activity_state.mutex, PBL_FOREVER);
+  {
+    // set the current steps to new_steps
+    s_activity_state.step_data.steps = new_steps;
+    activity_algorithm_metrics_changed_notification();
+
+    // set all the step average values in the DB to 0 (except the first and last key)
+    // The first key is set to the current_avg so that the current step average will always be at
+    // current_avg. The last key is set to daily_avg - current_avg so that the total daily_avg will
+    // always be at daily_avg
+    const time_t now = pbl_realtime();
+    struct pbl_tm local_tm;
+    pbl_localtime_r(&now, &local_tm);
+    enum pbl_weekday day_of_week = local_tm.tm_wday;
+
+    uint16_t step_avg_array[ACTIVITY_STEP_AVERAGES_PER_KEY] = {};
+    for (int i = 0; i < ACTIVITY_STEP_AVERAGES_PER_KEY; i++) {
+      step_avg_array[i] = 0;
+    }
+
+    step_avg_array[0] = current_avg;
+    step_avg_array[ACTIVITY_STEP_AVERAGES_PER_KEY - 1] = daily_avg - current_avg;
+    health_db_set_typical_values(ActivityMetricStepCount, day_of_week, step_avg_array,
+                                 ACTIVITY_STEP_AVERAGES_PER_KEY);
+  }
+  pbl_mutex_unlock(&s_activity_state.mutex);
+}
+
+// ------------------------------------------------------------------------------------------------
+void activity_test_set_steps_history() {
+  if (!s_activity_initialized) {
+    return;
+  }
+  ActivitySettingsValueHistory step_history = {
+    .utc_sec = pbl_realtime(),
+    .values = {
+      0, // This ends up overwritten anyway by the current sleep value
+      1000, 750, 1250, 500, 2000, 3000
+    }
+  };
+
+  prv_write_metric_history(ActivitySettingsKeyStepCountHistory, &step_history);
+}
+
+// ------------------------------------------------------------------------------------------------
+void activity_test_set_sleep_history() {
+  if (!s_activity_initialized) {
+    return;
+  }
+  ActivitySettingsValueHistory sleep_history = {
+    .utc_sec = pbl_realtime(),
+    .values = {
+      0, // This ends up overwritten anyway by the current sleep value
+      400,
+      500,
+      400,
+      500,
+      400,
+      500,
+    }
+  };
+
+  prv_write_metric_history(ActivitySettingsKeySleepTotalMinutesHistory, &sleep_history);
+}

@@ -1,0 +1,21 @@
+# SPDX-FileCopyrightText: 2026 Core Devices LLC
+# SPDX-License-Identifier: Apache-2.0
+
+config SERVICE_PHONE_PP
+    bool "Phone (Pebble Protocol)"
+    depends on SERVICE_PHONE_CALL
+    help
+      Phone endpoint over Pebble Protocol.
+
+if SERVICE_PHONE_PP
+
+config SERVICE_PHONE_PP_ENDPOINT
+    bool "Endpoint"
+    help
+      The phone endpoint, for the calls of the phone.
+
+module = SERVICE_PHONE_PP
+module-str = Phone (Pebble Protocol)
+source "subsys/logging/Kconfig.template.log_level"
+
+endif

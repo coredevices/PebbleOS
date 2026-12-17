@@ -51,10 +51,11 @@ extern const struct pbl_regulator_ops pbl_regulator_fixed_ops;
 #define PBL_REGULATOR_FIXED_DEFINE(sym, _name, _enable, _active_high, _startup_delay_us,        \
                                    _always_on)                                                  \
   PBL_REGULATOR_STATE_DEFINE(sym);                                                              \
-  PBL_DEVICE_INSTANCE(sym, struct pbl_regulator_fixed, struct pbl_regulator, reg) {             \
+  PBL_DEVICE_INSTANCE(sym, struct pbl_regulator_fixed, struct pbl_regulator, reg) = {           \
     .reg = PBL_REGULATOR_INIT(sym, _name, nullptr, &pbl_regulator_fixed_ops, _startup_delay_us, \
                               _always_on),                                                      \
-    .enable = _enable, .active_high = (_active_high),                                           \
+    .enable = _enable,                                                                          \
+    .active_high = (_active_high),                                                              \
   }
 
 /** @} */

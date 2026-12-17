@@ -3,6 +3,8 @@
 
 #include "fake_work.h"
 
+#include <errno.h>
+
 #include <pbl/kernel/thread.h>
 #include <pbl/kernel/work.h>
 #include <pbl/task_wdt/task_wdt.h>
@@ -22,6 +24,7 @@ static pbl_prio_t s_app_prio;
 static enum pbl_thread_state s_workq_state;
 static void *s_current_fn;
 static pbl_task_wdt_callback_t s_expired_cb;
+static int s_wdt_add_ret;
 static struct pbl_work *s_submitted;
 
 struct pbl_thread *pebble_task_get_thread(PebbleTask task) {
@@ -48,7 +51,7 @@ void *pbl_sys_work_current_fn(void) {
 int pbl_task_wdt_add_workq(struct pbl_workq *q, uint32_t timeout_ms, pbl_task_wdt_callback_t cb,
                            void *user_data) {
   s_expired_cb = cb;
-  return 0;
+  return s_wdt_add_ret;
 }
 
 bool pbl_work_submit(struct pbl_workq *q, struct pbl_work *work) {
@@ -82,8 +85,14 @@ PBL_TEST_SETUP(app_throttle) {
   s_submitted = nullptr;
   fake_work_cleanup();
 
-  app_throttle_init();
+  s_wdt_add_ret = 0;
+  pbl_test_assert_eq(app_throttle_init(), 0);
   pbl_test_assert(s_expired_cb != nullptr);
+}
+
+PBL_TEST(app_throttle, init_returns_the_watchdog_error) {
+  s_wdt_add_ret = -ENOMEM;
+  pbl_test_assert_eq(app_throttle_init(), -ENOMEM);
 }
 
 PBL_TEST(app_throttle, idle_queue_is_left_alone) {

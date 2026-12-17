@@ -59,24 +59,24 @@ void pbl_gpio_pac55xx_irq_handler(const struct pbl_gpio_pac55xx *gpio);
  * @param _scc SCC registers.
  * @param _pinctrl Registers of the pin controller, of port A.
  */
-#define PBL_GPIO_PAC55XX_DEFINE(sym, _name, _base, _irq, _num_pins, _scc, _pinctrl)     \
-  extern const struct pbl_intc sym##_intc;                                              \
-  PBL_DEVICE_STATE_DEFINE(sym);                                                         \
-  PBL_INTC_STATE_DEFINE(sym##_intc, _num_pins);                                         \
-  PBL_DEVICE_INSTANCE(sym, struct pbl_gpio_pac55xx, struct pbl_gpio_port, port){        \
-    .port = PBL_GPIO_PORT_INIT(sym, _name, pbl_gpio_pac55xx_init, nullptr,              \
-                               &pbl_gpio_pac55xx_port_ops, _num_pins, &sym##_intc),     \
-    .base = (_base),                                                                    \
-    .scc = (_scc),                                                                      \
-    .index = (uint8_t)(((_base) - (_pinctrl)) / PBL_GPIO_PAC55XX_PORT_STRIDE),          \
-    .irq = (_irq),                                                                      \
-  };                                                                                    \
-  PBL_DEVICE_INSTANCE(sym##_intc, struct pbl_gpio_pac55xx_intc, struct pbl_intc, intc){ \
-    .intc = PBL_INTC_INIT(sym##_intc, _name "_intc", nullptr, &sym##_inst.port.dev,     \
-                          &pbl_gpio_pac55xx_intc_ops),                                  \
-    .port = &sym##_inst,                                                                \
-  };                                                                                    \
-  PBL_IRQ_CONNECT_NUM(_irq, CONFIG_GPIO_PAC55XX_IRQ_PRIO, pbl_gpio_pac55xx_irq_handler, \
+#define PBL_GPIO_PAC55XX_DEFINE(sym, _name, _base, _irq, _num_pins, _scc, _pinctrl)        \
+  extern const struct pbl_intc sym##_intc;                                                 \
+  PBL_DEVICE_STATE_DEFINE(sym);                                                            \
+  PBL_INTC_STATE_DEFINE(sym##_intc, _num_pins);                                            \
+  PBL_DEVICE_INSTANCE(sym, struct pbl_gpio_pac55xx, struct pbl_gpio_port, port) = {        \
+    .port = PBL_GPIO_PORT_INIT(sym, _name, pbl_gpio_pac55xx_init, nullptr,                 \
+                               &pbl_gpio_pac55xx_port_ops, _num_pins, &sym##_intc),        \
+    .base = (_base),                                                                       \
+    .scc = (_scc),                                                                         \
+    .index = (uint8_t)(((_base) - (_pinctrl)) / PBL_GPIO_PAC55XX_PORT_STRIDE),             \
+    .irq = (_irq),                                                                         \
+  };                                                                                       \
+  PBL_DEVICE_INSTANCE(sym##_intc, struct pbl_gpio_pac55xx_intc, struct pbl_intc, intc) = { \
+    .intc = PBL_INTC_INIT(sym##_intc, _name "_intc", nullptr, &sym##_inst.port.dev,        \
+                          &pbl_gpio_pac55xx_intc_ops),                                     \
+    .port = &sym##_inst,                                                                   \
+  };                                                                                       \
+  PBL_IRQ_CONNECT_NUM(_irq, CONFIG_GPIO_PAC55XX_IRQ_PRIO, pbl_gpio_pac55xx_irq_handler,    \
                       &sym##_inst, 0)
 
 /** @} */

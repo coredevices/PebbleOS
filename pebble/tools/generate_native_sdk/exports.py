@@ -1,6 +1,7 @@
 # SPDX-FileCopyrightText: 2024 Google LLC
 # SPDX-License-Identifier: Apache-2.0
 
+import itertools
 import json
 import logging
 
@@ -49,6 +50,13 @@ class FunctionExport(FullExport):
         self.skip_definition = v.get("skipDefinition", False)
         self.added_revision = int(v["addedRevision"])
         self.sort_name = v.get("sortName", self.name)
+        # The name of its jump table slot, and of its shim in libpebble.a, see symbol_name().
+        self.symbol = self.name
+        # The revision a newer entry of the same name took over at, if this platform reached it.
+        self.superseded_revision = None
+        # The function this one is declared like in headers, see supersede_functions().
+        self.declared_as = None
+        self.declared_definition = None
 
         if v.get("removed", False):
             self.removed = True
@@ -67,6 +75,8 @@ class StubbedFunctionExport(Export):
         super().__init__(v, app_only, worker_only, deprecated)
 
         self.stub_return = v.get("stubReturn", "0")
+        # The function implementing it, for declarations only: a stub has no implementation.
+        self.declared_name = v.get("implName", self.name)
         self.stub_definition = v.get("stubDefinition", None)
         self.added_revision = int(v["addedRevision"])
         self.removed = v.get("removed", False)
@@ -120,6 +130,70 @@ class Group:
         return self.group_stack.join("_")
 
 
+def symbol_name(e):
+    """The shim symbol of an export definition.
+
+    A function that supersedes another one takes a name of its own, which its declaration binds
+    the plain name to. The plain name stays the symbol of the oldest entry, so objects built
+    against an older SDK keep calling the slot they were built for.
+    """
+    if e.get("supersedes"):
+        return f"{e['name']}__rev{e['addedRevision']}"
+    return e["name"]
+
+
+def _revision(e):
+    return int(e.get("addedRevision", INTERNAL_REVISION))
+
+
+def check_superseding(export_definition_list):
+    """Check that functions sharing a name supersede one another in turn, and mark each one that
+    supersedes another with "supersedes"."""
+    by_name = {}
+
+    def collect(entries):
+        for e in entries:
+            if e["type"] == "group":
+                collect(e["exports"])
+            elif e["type"] == "function":
+                by_name.setdefault(e["name"], []).append(e)
+            elif "supersededRevision" in e:
+                raise RuntimeError(
+                    f"{e['type']} {e['name']}: only a function can be superseded"
+                )
+
+    collect(export_definition_list)
+
+    for name, entries in by_name.items():
+        for e in entries:
+            if "supersededRevision" not in e:
+                continue
+            if e.get("internal", False) or e.get("deprecated", False):
+                raise RuntimeError(
+                    f"{name}: an internal or deprecated function cannot be superseded"
+                )
+            if int(e["supersededRevision"]) <= _revision(e):
+                raise RuntimeError(
+                    f"{name}: superseded at revision {e['supersededRevision']}, "
+                    f"not after it was added"
+                )
+        chain = sorted(entries, key=_revision)
+        for old, new in itertools.pairwise(chain):
+            if "supersededRevision" not in old or int(
+                old["supersededRevision"]
+            ) != _revision(new):
+                raise RuntimeError(
+                    f"{name}: exported again at revision {_revision(new)}, which does not "
+                    f"supersede the entry of revision {_revision(old)}"
+                )
+            new["supersedes"] = True
+        if "supersededRevision" in chain[-1]:
+            raise RuntimeError(
+                f"{name}: superseded at revision {chain[-1]['supersededRevision']}, but no "
+                f"function of that name is added then"
+            )
+
+
 def parse_exports_list(
     export_definition_list,
     current_revision,
@@ -142,6 +216,7 @@ def parse_exports_list(
                 )
             else:
                 e["addedRevision"] = INTERNAL_REVISION
+        future = False
         if "addedRevision" in e:
             added_revision = int(e["addedRevision"])
             if added_revision > current_revision:
@@ -153,12 +228,27 @@ def parse_exports_list(
                         added_revision,
                         current_revision,
                     )
-                continue
+                if not e.get("supersedes"):
+                    continue
+                # The entry it supersedes is declared like it already, as on a frozen platform.
+                future = True
 
-        should_stub = (
+        should_stub = future or (
             frozen_revision is not None
             and "addedRevision" in e
             and int(e["addedRevision"]) > frozen_revision
+        )
+
+        # An entry superseded at a revision the SDK has reached keeps its jump table slot and
+        # symbol for existing apps and objects but leaves the headers, like a deprecated one.
+        # Platforms frozen before that revision keep it instead of the entry that replaces it.
+        superseded_revision = e.get("supersededRevision")
+        visible_revision = (
+            frozen_revision if frozen_revision is not None else current_revision
+        )
+        superseded = (
+            superseded_revision is not None
+            and int(superseded_revision) <= visible_revision
         )
 
         if e["type"] == "group":
@@ -181,7 +271,11 @@ def parse_exports_list(
                     StubbedFunctionExport(e, app_only, worker_only, deprecated)
                 )
             else:
-                exports.append(FunctionExport(e, app_only, worker_only, deprecated))
+                f = FunctionExport(e, app_only, worker_only, deprecated or superseded)
+                f.symbol = symbol_name(e)
+                if superseded:
+                    f.superseded_revision = int(superseded_revision)
+                exports.append(f)
         elif e["type"] == "type" or e["type"] == "define":
             exports.append(FullExport(e, app_only, worker_only, deprecated))
         else:
@@ -203,13 +297,48 @@ def parse_export_file(filename, internal_sdk_build, frozen_revision=None):
             )
 
         current_revision = INTERNAL_REVISION if internal_sdk_build else file_revision
+        check_superseding(shim_defs["exports"])
         exports = parse_exports_list(
             shim_defs["exports"],
             current_revision,
             frozen_revision=frozen_revision,
         )
+        supersede_functions(exports)
 
     return shim_defs["files"], exports
+
+
+def supersede_functions(exports_tree):
+    """Settle functions that share a name because one supersedes another.
+
+    Only one of them may be declared in a header: the one already visible on this platform wins
+    over a stub of its replacement. It is declared and documented like the replacement, so apps
+    see the same declaration on every platform; only the jump table slot differs.
+    """
+    by_name = {}
+
+    def collect(e):
+        if isinstance(e, (FunctionExport, StubbedFunctionExport)) and not e.deprecated:
+            by_name.setdefault(e.name, []).append(e)
+
+    walk_tree(exports_tree, collect)
+
+    for entries in by_name.values():
+        if len(entries) < 2:
+            continue
+        # check_superseding() made sure these supersede one another.
+        entries.sort(
+            key=lambda e: (isinstance(e, StubbedFunctionExport), e.added_revision)
+        )
+        kept = entries[0]
+        for e in entries[1:]:
+            e.skip_definition = True
+        if isinstance(kept, FunctionExport):
+            newest = max(entries, key=lambda e: e.added_revision)
+            if newest is not kept:
+                kept.declared_as = getattr(newest, "impl_name", None) or getattr(
+                    newest, "declared_name", None
+                )
 
 
 def walk_tree(exports_tree, func, include_groups=False):

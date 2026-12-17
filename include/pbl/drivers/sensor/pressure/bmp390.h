@@ -66,10 +66,11 @@ extern const struct pbl_sensor_chan pbl_bmp390_chans[1];
 #define PBL_BMP390_DEFINE(sym, _bus, _addr)                                                       \
   PBL_SENSOR_STATE_DEFINE(sym);                                                                   \
   static struct pbl_bmp390_calib sym##_bmp390_calib;                                              \
-  PBL_DEVICE_INSTANCE(sym, struct pbl_bmp390, struct pbl_sensor, sensor) {                        \
+  PBL_DEVICE_INSTANCE(sym, struct pbl_bmp390, struct pbl_sensor, sensor) = {                      \
     .sensor = PBL_SENSOR_INIT(sym, "bmp390", &(_bus)->dev, &pbl_bmp390_ops, pbl_bmp390_chans, 0U, \
                               PBL_SENSOR_MOUNT_IDENTITY),                                         \
-    .calib = &sym##_bmp390_calib, .i2c = PBL_I2C_DEV(_bus, _addr),                                \
+    .calib = &sym##_bmp390_calib,                                                                 \
+    .i2c = PBL_I2C_DEV(_bus, _addr),                                                              \
   }
 
 /** @} */

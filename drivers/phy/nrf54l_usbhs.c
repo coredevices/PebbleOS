@@ -157,7 +157,7 @@ static const struct pbl_phy_ops s_ops = {
 #define PBL_PHY_NRF54L_USBHS_DEFINE(sym, _name, _base, _clk, _vregusb, _vregusb_irq)   \
   PBL_PHY_STATE_DEFINE(sym);                                                           \
   static struct pbl_phy_nrf54l_usbhs_data sym##_usbhs_data;                            \
-  PBL_DEVICE_INSTANCE(sym, struct pbl_phy_nrf54l_usbhs, struct pbl_phy, phy){          \
+  PBL_DEVICE_INSTANCE(sym, struct pbl_phy_nrf54l_usbhs, struct pbl_phy, phy) = {       \
     .phy = PBL_PHY_INIT(sym, _name, nullptr, &s_ops),                                  \
     .base = (_base),                                                                   \
     .clk = _clk,                                                                       \

@@ -4,18 +4,20 @@
 pebble_unit_test(test_music
   MODULES resources graphics_bitdepth text_render png text_layer
   SOURCES
-    pebble/src/applib/graphics/gbitmap_sequence.c
-    pebble/src/applib/graphics/gdraw_command.c
-    pebble/src/applib/graphics/gdraw_command_frame.c
-    pebble/src/applib/graphics/gdraw_command_image.c
-    pebble/src/applib/graphics/gdraw_command_list.c
-    pebble/src/applib/graphics/gdraw_command_sequence.c
-    pebble/src/applib/graphics/gpath.c
-    pebble/src/applib/graphics/gtransform.c
-    pebble/src/applib/graphics/text_resources.c
-    pebble/src/applib/ui/action_bar_layer.c
-    pebble/src/applib/ui/status_bar_layer.c
-    pebble/src/applib/ui/layer.c
+    pebble/subsys/graphics/animation/gbitmap_sequence.c
+    pebble/subsys/graphics/draw/gdraw_command.c
+    pebble/apps/common/applib/graphics/gdraw_command_sdk.c
+    pebble/subsys/graphics/draw/gdraw_command_frame.c
+    pebble/subsys/graphics/draw/gdraw_command_image.c
+    pebble/subsys/graphics/draw/gdraw_command_list.c
+    pebble/subsys/graphics/animation/gdraw_command_sequence.c
+    pebble/subsys/graphics/draw/gpath.c
+    pebble/subsys/graphics/draw/gtransform.c
+    pebble/subsys/graphics/text/resources.c
+    pebble/subsys/graphics/ui/action_bar_layer.c
+    pebble/apps/common/applib/ui/ui_metrics.c
+    pebble/subsys/graphics/ui/status_bar_layer.c
+    pebble/subsys/graphics/ui/layer.c
     subsys/logging/hexdump.c
     pebble/tests/unit/support/fakes/fake_applib_resource.c
     pebble/tests/unit/support/fakes/fake_gbitmap_get_data_row.c
@@ -23,10 +25,10 @@ pebble_unit_test(test_music
     pebble/tests/unit/support/fakes/fake_tz_storage.c
     pebble/tests/unit/support/stubs/stubs_animation.c
     pebble/tests/unit/support/stubs/stubs_system_theme.c
-    pebble/src/applib/ui/animation_interpolate.c
-    pebble/src/applib/ui/bitmap_layer.c
-    pebble/src/applib/ui/progress_layer.c
-    pebble/src/applib/ui/window.c
+    pebble/subsys/graphics/animation/interpolate.c
+    pebble/subsys/graphics/ui/bitmap_layer.c
+    pebble/apps/common/ui/progress_layer.c
+    pebble/subsys/graphics/ui/window.c
   PLATFORMS flint emery gabbro
   DEFINES USE_DISPLAY_PERIMETER_ON_FONT_LAYOUT=1 CONFIG_ORIENTATION_MANAGER
   TEST_IMAGES

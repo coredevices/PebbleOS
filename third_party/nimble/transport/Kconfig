@@ -21,37 +21,18 @@ config NIMBLE_HCI_NRF52
       as that driver owns the peripheral, and drives the peripheral
       itself otherwise.
 
-config NIMBLE_HCI_NRF_SDC
-    bool "Nordic SoftDevice Controller"
-    depends on SOC_NRF54L
-    select MPSL
-    select RNG
+config NIMBLE_HCI_DRIVER
+    bool "Bluetooth HCI driver"
+    depends on DT_HAS_TI_CC2560_ENABLED || UART_HAS_BT_HCI || \
+               DT_HAS_SIFLI_SF32LB52_LCPU_ENABLED || DT_HAS_SIFLI_SF32LB57_LCPU_ENABLED || \
+               (DT_HAS_NORDIC_NRF54L15_RADIO_ENABLED && SOC_NRF54L_CPUAPP)
+    select BT_HCI
+    select NIMBLE_HCI_HAS_BREDR if BT_HCI_BREDR
+    select NIMBLE_HCI_HAS_SCO if BT_HCI_SCO
     help
-      Run the Nordic SoftDevice Controller, from the nonfree libraries,
-      in the same image, on the multiprotocol service layer. The host
-      reaches it through its C API, with no HCI framing.
-
-config NIMBLE_HCI_SF32LB
-    bool "SiFli LCPU over IPC"
-    depends on DT_HAS_SIFLI_SF32LB52_LCPU_ENABLED || DT_HAS_SIFLI_SF32LB57_LCPU_ENABLED
-    select REMOTEPROC
-    select NIMBLE_HCI_HAS_BREDR
-    select NIMBLE_HCI_HAS_SCO if SOC_SF32LB52
-    help
-      Talk H4 HCI to the SiFli controller running on the LCPU, over the
-      byte rings its ROM shares with the HCPU.
-
-config NIMBLE_HCI_UART
-    bool "H4 over UART"
-    depends on SOC_QEMU_PEBBLE || UART_POSIX_BT_HCI
-    select NIMBLE_HCI_HAS_BREDR
-    select NIMBLE_HCI_HAS_SCO
-    help
-      Talk H4 HCI to an external controller over the board's BT_HCI_UART.
-      On QEMU this is the fourth serial port, on native boards the -b
-      option; either can be attached to a host controller such as an
-      nRF52840 dongle running an H4 HCI firmware. The controller may be
-      a dual-mode one, and synchronous data goes both ways.
+      Talk H4 HCI to the board's BT_HCI controller through its Bluetooth
+      HCI driver (pbl/drivers/bt_hci.h), which powers it up, sets it up
+      and lets it sleep.
 
 config NIMBLE_HCI_FAKE
     bool "Fake controller"
@@ -61,32 +42,6 @@ config NIMBLE_HCI_FAKE
       can be established. For targets without a radio, such as QEMU.
 
 endchoice
-
-if NIMBLE_HCI_NRF_SDC
-
-config NIMBLE_HCI_NRF_SDC_MULTIROLE
-    bool "Central and observer roles"
-    help
-      Link the multirole controller, which can also scan and initiate
-      connections, instead of the peripheral-only one.
-
-config NIMBLE_HCI_NRF_SDC_TX_PACKETS
-    int "Link layer TX packets per link"
-    default 3
-
-config NIMBLE_HCI_NRF_SDC_RX_PACKETS
-    int "Link layer RX packets per link"
-    default 2
-
-config NIMBLE_HCI_NRF_SDC_MEM_SIZE
-    int "Controller memory in bytes"
-    default 8192
-    help
-      Memory handed to the controller for its links and buffers. Boot
-      fails if the configuration needs more; the debug log shows how
-      much it takes.
-
-endif # NIMBLE_HCI_NRF_SDC
 
 config NIMBLE_HCI_HAS_BREDR
     bool
@@ -98,21 +53,16 @@ config NIMBLE_HCI_HAS_SCO
     help
       The transport carries synchronous data.
 
-config NIMBLE_HCI_SF32LB_SCO
-    bool
-    default y
-    depends on NIMBLE_HCI_SF32LB && SOC_SF32LB52 && NIMBLE_BLE_BREDR_SCO
-
 config NIMBLE_HCI_THREAD_STACK_SIZE
     int "HCI transport thread stack size in bytes"
-    depends on NIMBLE_HCI_SF32LB || NIMBLE_HCI_UART || NIMBLE_HCI_NRF_SDC
+    depends on NIMBLE_HCI_DRIVER
     default 4096 if BT_HANDSFREE
-    default 2560 if NIMBLE_HCI_SF32LB
+    default 2560 if BT_HCI_SF32LB
     default 1024
 
 config NIMBLE_HCI_THREAD_PRIO
     int "HCI transport thread priority"
-    depends on NIMBLE_HCI_SF32LB || NIMBLE_HCI_UART || NIMBLE_HCI_NRF_SDC
+    depends on NIMBLE_HCI_DRIVER
     default 3
 
 config NIMBLE_DRIVER_NRF5X
@@ -130,14 +80,6 @@ config NIMBLE_ID_ADDR_CONTROLLER
     bool "Controller"
     help
       Use the address the controller reports, or let NimBLE pick one.
-
-config NIMBLE_ID_ADDR_SF32LB_EFUSE
-    bool "SF32LB eFUSE"
-    depends on SOC_FAMILY_SF32LB && SOC_HAS_UNIQUE_ID
-    select NIMBLE_ID_ADDR
-    select SOCINFO
-    help
-      Public address derived from the unique ID in the SoC's eFUSE.
 
 config NIMBLE_ID_ADDR_QEMU
     bool "QEMU machine"
@@ -162,4 +104,3 @@ config NIMBLE_ID_ADDR
     bool
     help
       An identity address backend is selected (pbl/bluetooth/id_addr.h).
-      The HCI transport programs a public one into its controller.

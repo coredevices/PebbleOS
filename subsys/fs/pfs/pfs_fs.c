@@ -155,6 +155,10 @@ static int prv_close(struct pbl_fs_file *file) {
   return pfs_close(prv_fd(file));
 }
 
+static int prv_discard(struct pbl_fs_file *file) {
+  return pfs_discard(prv_fd(file));
+}
+
 static int prv_opendir(struct pbl_fs_dir *dir, const char *name) {
   if (*name != '\0') {
     return -ENOENT;
@@ -260,6 +264,7 @@ const struct pbl_fs_ops pbl_fs_pfs_ops = {
   .size = prv_size,
   .truncate = prv_truncate,
   .close = prv_close,
+  .discard = prv_discard,
   .opendir = prv_opendir,
   .readdir = prv_readdir,
   .closedir = prv_closedir,

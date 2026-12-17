@@ -33,10 +33,11 @@ static const struct pbl_phy_ops s_ops = {
   .power_off = prv_power_off,
 };
 
-#define PBL_PHY_USB_NOP_DEFINE(sym, _name, _clk)                          \
-  PBL_PHY_STATE_DEFINE(sym);                                              \
-  PBL_DEVICE_INSTANCE(sym, struct pbl_phy_usb_nop, struct pbl_phy, phy) { \
-    .phy = PBL_PHY_INIT(sym, _name, nullptr, &s_ops), .clk = _clk,        \
+#define PBL_PHY_USB_NOP_DEFINE(sym, _name, _clk)                            \
+  PBL_PHY_STATE_DEFINE(sym);                                                \
+  PBL_DEVICE_INSTANCE(sym, struct pbl_phy_usb_nop, struct pbl_phy, phy) = { \
+    .phy = PBL_PHY_INIT(sym, _name, nullptr, &s_ops),                       \
+    .clk = _clk,                                                            \
   }
 
 #include PBL_DT_INSTANCES(usb_nop_xceiv)

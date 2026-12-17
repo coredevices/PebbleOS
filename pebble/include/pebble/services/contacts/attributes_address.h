@@ -126,25 +126,4 @@ bool attributes_address_deserialize(AttributeList *attr_list, AddressList *addr_
                                     uint8_t *buffer, uint8_t *buf_end, const uint8_t *payload,
                                     size_t payload_size);
 
-/**
- * @brief Get the serialized size of an attribute list and an address list.
- *
- * @param list Attribute list.
- * @param addr_list Address list.
- * @return Size in bytes needed by attributes_address_serialize_payload().
- */
-size_t attributes_address_get_serialized_payload_size(AttributeList *list, AddressList *addr_list);
-
-/**
- * @brief Serialize an attribute list and an address list.
- *
- * @param attr_list Attribute list.
- * @param addr_list Address list.
- * @param[out] buffer Output buffer.
- * @param buffer_size Size of @p buffer in bytes.
- * @return Number of bytes written.
- */
-size_t attributes_address_serialize_payload(AttributeList *attr_list, AddressList *addr_list,
-                                            uint8_t *buffer, size_t buffer_size);
-
 /** @} */

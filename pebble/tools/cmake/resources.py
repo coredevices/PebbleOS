@@ -4,8 +4,8 @@
 
 """Drive the resource build from CMake.
 
-``manifest`` runs at configure time: it merges the resource maps for the
-board and variant, and emits the CMake rules that turn every declared
+``manifest`` runs at configure time: it merges the resource maps of the
+application for the board, and emits the CMake rules that turn every declared
 resource into a .reso file. The remaining sub-commands are the build
 steps those rules invoke.
 """
@@ -16,14 +16,15 @@ import os
 import pickle
 
 import wafshim
-from wafshim import REPO_ROOT, Bld, Env, Node, Task
+from wafshim import Bld, Env, Node, Task
 
 wafshim.setup_path()
 
 from resources.resource_map import resource_generator
 from resources.types.resource_declaration import ResourceDeclaration
 
-RESOURCES_DIR = os.path.join(REPO_ROOT, "pebble", "resources")
+# The application's resources, set from the command line or the manifest.
+RESOURCES_DIR = None
 
 # How many resources one generator process builds. Small enough that the
 # batches still fill the cores, large enough that start-up is not the bill.
@@ -52,9 +53,11 @@ def load_generators(*types):
     when none is named)."""
     import importlib
 
-    names = set(GENERATOR_MODULES.values()) if not types else {
-        GENERATOR_MODULES[t] for t in types
-    }
+    names = (
+        set(GENERATOR_MODULES.values())
+        if not types
+        else {GENERATOR_MODULES[t] for t in types}
+    )
     for name in sorted(names):
         importlib.import_module(f"resources.resource_map.{name}")
 
@@ -69,7 +72,6 @@ def make_bld(args):
     env = Env()
     env.PLATFORM_NAME = args.platform
     env.BOARD_NAME = args.board_name
-    env.VARIANT = args.variant
     env.NODE = getattr(args, "node", None) or "node"
     return Bld(env, RESOURCES_DIR, args.builddir)
 
@@ -95,29 +97,22 @@ def _load_config(path):
 
 
 def get_resources_dict(bld, config=frozenset()):
-    """Merge common/base with the image's and the platform's overrides."""
+    """The application's resource map, with the platform's overrides."""
     resource_nodes = []
     override_dicts = []
 
-    common_node = bld.path.find_node("common/base/resource_map.json")
-    resources_dict = _load_map(common_node.abspath())
-    resource_nodes.append(common_node)
+    base_node = bld.path.find_node("base/resource_map.json")
+    resources_dict = _load_map(base_node.abspath())
+    resource_nodes.append(base_node)
 
     # Without a pack, the image only has the few resources linked into it.
     has_pack = "CONFIG_SYSTEM_RESOURCES_PACK" in config
-    root_path = "normal/" if has_pack else "prf/"
-    specific_node = bld.path.find_node(root_path + "base/resource_map.json")
-    specific_dict = _load_map(specific_node.abspath())
-    resource_nodes.append(specific_node)
-    override_dicts.append(specific_dict)
 
     # Add and override resources based on the platform
-    for path in ("common/" + bld.env.BOARD_NAME + "/resource_map.json",
-                 root_path + bld.env.BOARD_NAME + "/resource_map.json"):
-        platform_node = bld.path.find_node(path)
-        if platform_node:
-            resource_nodes.append(platform_node)
-            override_dicts.append(_load_map(platform_node.abspath()))
+    platform_node = bld.path.find_node(bld.env.BOARD_NAME + "/resource_map.json")
+    if platform_node:
+        resource_nodes.append(platform_node)
+        override_dicts.append(_load_map(platform_node.abspath()))
 
     def update_common_media_item(item_dict):
         for common_media_item in resources_dict["media"]:
@@ -131,21 +126,16 @@ def get_resources_dict(bld, config=frozenset()):
             update_common_media_item(item)
 
     resources_dict["media"] = [
-        item for item in resources_dict["media"]
+        item
+        for item in resources_dict["media"]
         if "config" not in item or item["config"] in config
     ]
 
-    # "files" and "timeline" cannot exist in the common resource map.
-    for key in ("files", "timeline"):
-        if key in specific_dict:
-            resources_dict[key] = specific_dict[key]
-
-    # The font scripts want an absolute characterList path.
+    # The font scripts want absolute paths.
     for item in resources_dict["media"]:
-        if "characterList" in item:
-            item["characterList"] = os.path.abspath(
-                os.path.join(RESOURCES_DIR, item["characterList"])
-            )
+        for key in ("characterList", "glyphSubset"):
+            if key in item:
+                item[key] = os.path.abspath(os.path.join(RESOURCES_DIR, item[key]))
 
     if not has_pack:
         # Every media item is built into the firmware image.
@@ -165,6 +155,9 @@ def definition_deps(definition):
     # generator only reads one for the formats that need it.
     if character_list and os.path.exists(character_list):
         deps.append(character_list)
+    glyph_subset = getattr(definition, "glyph_subset", None)
+    if glyph_subset:
+        deps.append(glyph_subset)
     return deps
 
 
@@ -176,11 +169,11 @@ def reso_output(definition, builddir):
 
 
 def cmd_manifest(args):
+    global RESOURCES_DIR
+    RESOURCES_DIR = os.path.abspath(args.resources_dir)
     load_generators()
     bld = make_bld(args)
-    resource_nodes, resources_dict = get_resources_dict(
-        bld, _load_config(args.config)
-    )
+    resource_nodes, resources_dict = get_resources_dict(bld, _load_config(args.config))
 
     definitions = []
     for item in resources_dict["media"]:
@@ -197,7 +190,7 @@ def cmd_manifest(args):
         "timeline": resources_dict.get("timeline", []),
         "platform": args.platform,
         "board_name": args.board_name,
-        "variant": args.variant,
+        "resources_dir": RESOURCES_DIR,
         "dynamic": args.dynamic,
         "builddir": args.builddir,
     }
@@ -260,16 +253,18 @@ def cmd_manifest(args):
 
 
 def load_manifest(path):
+    global RESOURCES_DIR
     wafshim.setup_path()
     with open(path, "rb") as f:
-        return pickle.load(f)
+        manifest = pickle.load(f)
+    RESOURCES_DIR = manifest["resources_dir"]
+    return manifest
 
 
 def bld_from_manifest(manifest):
     args = argparse.Namespace(
         platform=manifest["platform"],
         board_name=manifest["board_name"],
-        variant=manifest["variant"],
         builddir=manifest["builddir"],
     )
     return make_bld(args)
@@ -277,7 +272,7 @@ def bld_from_manifest(manifest):
 
 def ordered_resos(manifest):
     """Every .reso that goes into the ball: the declared resources first,
-    then the ones other build steps generate (stored apps, timezones)."""
+    then the ones other build steps generate (timezones)."""
     return [
         reso_output(d, manifest["builddir"]) for d in manifest["definitions"]
     ] + list(manifest["dynamic"])
@@ -379,9 +374,7 @@ def _tzdata(olson):
     zonelink_list = timezones.zonelink_parse(olson)
 
     data_file = BytesIO()
-    timezones.zoneinfo_to_bin(
-        zoneinfo_list, dstrule_list, zonelink_list, data_file
-    )
+    timezones.zoneinfo_to_bin(zoneinfo_list, dstrule_list, zonelink_list, data_file)
     return data_file.getvalue()
 
 
@@ -412,7 +405,7 @@ def main():
     p.add_argument("--builddir", required=True)
     p.add_argument("--platform", required=True)
     p.add_argument("--board-name", required=True)
-    p.add_argument("--variant", required=True)
+    p.add_argument("--resources-dir", required=True, help="the application's resources")
     p.add_argument("--config")
     p.add_argument("--dynamic", nargs="*", default=[])
     p.add_argument("--output", required=True)

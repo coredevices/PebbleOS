@@ -33,5 +33,6 @@ typedef void (*AppOutboxSentHandler)(AppOutboxStatus status, void *cb_ctx);
 void app_outbox_send(const uint8_t *data, size_t length, AppOutboxSentHandler sent_handler,
                      void *cb_ctx);
 
-//! To be called once per app launch by the system.
-void app_outbox_init(void);
+//! @internal
+//! Runs the sent handler of a message whose result the kernel posted to the app.
+void app_outbox__sent(void *token);

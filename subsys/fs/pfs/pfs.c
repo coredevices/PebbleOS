@@ -193,9 +193,14 @@ typedef struct GCBlock {
 
 static GCBlock s_gc_block;
 
+// Set when a sector could not be restored from the GC file: the flash is left untouched for the
+// next boot to retry.
+static bool s_pfs_failed;
+
 // This is used by unit tests to clear out static state and simulate a reboot.
 void pfs_reset_all_state(void) {
   s_gc_block = (GCBlock){};
+  s_pfs_failed = false;
   memset(s_pfs_avail_fd, 0, sizeof(s_pfs_avail_fd));
   time_closed_counter = 0;
 }
@@ -220,12 +225,13 @@ static uint32_t prv_page_to_flash_offset(uint16_t page) {
   return ((uint32_t)page * PFS_PAGE_SIZE);
 }
 
-static void prv_flash_read(void *buffer, uint32_t size, uint32_t offset) {
-  if ((offset + size) <= s_pfs_size) {
-    ftl_read(buffer, size, offset);
-  } else {
+static int prv_flash_read(void *buffer, uint32_t size, uint32_t offset) {
+  if ((offset + size) > s_pfs_size) {
     PBL_LOG_ERR("FS read out of bounds 0x%x", (int)offset);
+    return -EINVAL;
   }
+
+  return ftl_read(buffer, size, offset);
 }
 
 // Invalidates s_pfs_page_flags_cache for a given range of bytes. This should be called after the
@@ -250,24 +256,42 @@ static void prv_invalidate_page_flags_cache_all(void) {
   prv_invalidate_page_flags_cache(0, s_pfs_page_count * PFS_PAGE_SIZE);
 }
 
-static void prv_flash_write(const void *buffer, uint32_t size, uint32_t offset) {
-  if ((offset + size) <= s_pfs_size) {
-    ftl_write(buffer, size, offset);
-    prv_invalidate_page_flags_cache(offset, size);
-  } else {
-    PBL_LOG_ERR("FS write out of bounds 0x%x", (int)offset);
+static int prv_flash_write(const void *buffer, uint32_t size, uint32_t offset) {
+  int ret;
+
+  if (s_pfs_failed) {
+    return -EIO;
   }
+
+  if ((offset + size) > s_pfs_size) {
+    PBL_LOG_ERR("FS write out of bounds 0x%x", (int)offset);
+    return -EINVAL;
+  }
+
+  ret = ftl_write(buffer, size, offset);
+  prv_invalidate_page_flags_cache(offset, size);
+
+  return ret;
 }
 
 // Erases all pages for the sector which begins at 'start_page'
-static void prv_flash_erase_sector(uint16_t start_page) {
+static int prv_flash_erase_sector(uint16_t start_page) {
   uint32_t offset = PFS_PAGE_SIZE * start_page;
-  if (offset < s_pfs_size) {
-    ftl_erase_sector(PFS_PAGE_SIZE * PFS_PAGES_PER_ERASE_SECTOR, offset);
-    prv_invalidate_page_flags_cache(offset, PFS_PAGE_SIZE * PFS_PAGES_PER_ERASE_SECTOR);
-  } else {
-    PBL_LOG_ERR("Erase out of bounds, 0x%x", (int)start_page);
+  int ret;
+
+  if (s_pfs_failed) {
+    return -EIO;
   }
+
+  if (offset >= s_pfs_size) {
+    PBL_LOG_ERR("Erase out of bounds, 0x%x", (int)start_page);
+    return -EINVAL;
+  }
+
+  ret = ftl_erase_sector(PFS_PAGE_SIZE * PFS_PAGES_PER_ERASE_SECTOR, offset);
+  prv_invalidate_page_flags_cache(offset, PFS_PAGE_SIZE * PFS_PAGES_PER_ERASE_SECTOR);
+
+  return ret;
 }
 
 static uint32_t free_bytes_in_page(uint16_t page) {
@@ -366,7 +390,7 @@ static uint32_t compute_file_header_crc(FileHeader *hdr) {
 }
 
 // the start page is written to, the end page is not written to.
-static void prv_write_erased_header_on_page_range(uint16_t start, uint16_t end, int erase_count) {
+static int prv_write_erased_header_on_page_range(uint16_t start, uint16_t end, int erase_count) {
   // create a header representing an erase header
   PageHeader pg_hdr;
   memset(&pg_hdr, 0xff, sizeof(pg_hdr));
@@ -377,8 +401,13 @@ static void prv_write_erased_header_on_page_range(uint16_t start, uint16_t end, 
   // write that header to each region in pfs
   uint8_t erased_header_size = offsetof(PageHeader, erase_count) + sizeof(pg_hdr.erase_count);
   for (uint16_t i = start; i < end; i++) {
-    prv_flash_write((uint8_t *)&pg_hdr, erased_header_size, prv_page_to_flash_offset(i));
+    int ret = prv_flash_write((uint8_t *)&pg_hdr, erased_header_size, prv_page_to_flash_offset(i));
+    if (ret < 0) {
+      return ret;
+    }
   }
+
+  return 0;
 }
 
 typedef enum {
@@ -484,15 +513,23 @@ static int locate_flash_file(const char *name, uint16_t *page) {
 
 // Populates 'hdr' with what the new erase header for the 'page' specified
 // should look like
-static void get_updated_erase_hdr(PageHeader *hdr, uint16_t page) {
+static int get_updated_erase_hdr(PageHeader *hdr, uint16_t page) {
+  int ret;
+
   memset(hdr, 0xff, sizeof(*hdr));
 
   // before wiping a page, get its erase_count. This is not currently used but
   // enables future wear leveling improvements / analysis
-  prv_flash_read((uint8_t *)&hdr->erase_count, sizeof(hdr->erase_count),
-                 prv_page_to_flash_offset(page) + offsetof(PageHeader, erase_count));
-  prv_flash_read((uint8_t *)&hdr->last_written, sizeof(hdr->last_written),
-                 prv_page_to_flash_offset(page) + offsetof(PageHeader, last_written));
+  ret = prv_flash_read((uint8_t *)&hdr->erase_count, sizeof(hdr->erase_count),
+                       prv_page_to_flash_offset(page) + offsetof(PageHeader, erase_count));
+  if (ret < 0) {
+    return ret;
+  }
+  ret = prv_flash_read((uint8_t *)&hdr->last_written, sizeof(hdr->last_written),
+                       prv_page_to_flash_offset(page) + offsetof(PageHeader, last_written));
+  if (ret < 0) {
+    return ret;
+  }
 
   // feed watchdog since erases can take a while & give lower priority tasks
   // a little time in case we are calling this from a high priority task and
@@ -514,6 +551,8 @@ static void get_updated_erase_hdr(PageHeader *hdr, uint16_t page) {
   if (hdr->last_written != LAST_WRITTEN_TAG) {
     hdr->last_written = 0xff; // reset last written tag
   }
+
+  return 0;
 }
 
 static int s_last_page_written = 0;
@@ -694,6 +733,7 @@ static int find_free_page(uint16_t *free_page, bool use_gc_allocator, bool use_p
   // if we could not find a free page in the sector we were previously using
   // we need to scan through the erase regions and either perform some garbage
   // collection or find an erased page in another erase region
+  int gc_err = 0;
   if (next_page == INVALID_PAGE) {
     int num_erase_regions = s_pfs_page_count / PFS_PAGES_PER_ERASE_SECTOR;
     uint16_t start_region = start_pg / PFS_PAGES_PER_ERASE_SECTOR;
@@ -713,7 +753,13 @@ static int find_free_page(uint16_t *free_page, bool use_gc_allocator, bool use_p
       } else if (PBL_POPCOUNT(sectors_active) < PFS_PAGES_PER_ERASE_SECTOR) {
         // we can erase this region and have at least 1 free page after
         uint16_t sector_start_pg = curr_region * PFS_PAGES_PER_ERASE_SECTOR;
-        garbage_collect_sector(&next_page, sector_start_pg, sectors_active);
+        int ret = garbage_collect_sector(&next_page, sector_start_pg, sectors_active);
+        if (ret < 0) {
+          if (gc_err == 0) {
+            gc_err = ret;
+          }
+          continue;
+        }
         if (collected != nullptr) {
           *collected = true;
         }
@@ -731,7 +777,7 @@ static int find_free_page(uint16_t *free_page, bool use_gc_allocator, bool use_p
     return 0;
   }
 
-  return -ENOSPC;
+  return (gc_err != 0) ? gc_err : -ENOSPC;
 }
 
 //! Note: expects that the caller does _not_ hold the pfs mutex
@@ -752,8 +798,11 @@ static void pfs_prepare_for_file_creation(uint32_t file_size, uint32_t max_elaps
   while ((pages_to_find > 0) && (free_page != INVALID_PAGE)) {
     bool collected;
     pbl_mutex_lock(&s_pfs_mutex, PBL_FOREVER);
-    find_free_page(&free_page, false, false, &collected);
+    int ret = find_free_page(&free_page, false, false, &collected);
     pbl_mutex_unlock(&s_pfs_mutex);
+    if (ret < 0) {
+      break;
+    }
     // Garbage collection erases a sector, which takes a while, so let other
     // tasks run after one. Pages that are already erased are found quickly.
     if (collected) {
@@ -1060,6 +1109,11 @@ int pfs_read(int fd, void *buf_ptr, size_t size) {
   pbl_mutex_lock(&s_pfs_mutex, PBL_FOREVER);
 
   int res;
+  if (s_pfs_failed) {
+    res = -EIO;
+    goto cleanup;
+  }
+
   if (!FD_VALID(fd) || (buf == nullptr) || (size == 0)) {
     res = -EINVAL;
     goto cleanup;
@@ -1090,8 +1144,12 @@ int pfs_read(int fd, void *buf_ptr, size_t size) {
     size_t bytes_to_read =
         PBL_MIN(free_bytes_in_page(file->curr_page) - pg_offset, size - bytes_read);
 
-    prv_flash_read(buf + bytes_read, bytes_to_read,
-                   prv_page_to_flash_offset(file->curr_page) + AVAIL_BYTES_OFFSET + pg_offset);
+    res =
+        prv_flash_read(buf + bytes_read, bytes_to_read,
+                       prv_page_to_flash_offset(file->curr_page) + AVAIL_BYTES_OFFSET + pg_offset);
+    if (res != 0) {
+      goto cleanup;
+    }
 
     bytes_read += bytes_to_read;
     file->offset += bytes_to_read;
@@ -1176,8 +1234,12 @@ int pfs_write(int fd, const void *buf_ptr, size_t size) {
     size_t bytes_to_write =
         PBL_MIN(free_bytes_in_page(file->curr_page) - pg_offset, size - bytes_written);
 
-    prv_flash_write(buf + bytes_written, bytes_to_write,
-                    prv_page_to_flash_offset(file->curr_page) + AVAIL_BYTES_OFFSET + pg_offset);
+    res =
+        prv_flash_write(buf + bytes_written, bytes_to_write,
+                        prv_page_to_flash_offset(file->curr_page) + AVAIL_BYTES_OFFSET + pg_offset);
+    if (res != 0) {
+      goto cleanup;
+    }
 
     bytes_written += bytes_to_write;
     file->offset += bytes_to_write;
@@ -1216,8 +1278,11 @@ void pfs_set_size(uint32_t new_size, bool new_region_erased) {
   prv_build_page_flags_cache();
 
   if (new_region_erased) {
-    prv_write_erased_header_on_page_range((prev_size / PFS_PAGE_SIZE), (new_size / PFS_PAGE_SIZE),
-                                          1);
+    int ret = prv_write_erased_header_on_page_range((prev_size / PFS_PAGE_SIZE),
+                                                    (new_size / PFS_PAGE_SIZE), 1);
+    if (ret < 0) {
+      PBL_LOG_ERR("Could not write the erase headers: %d", ret);
+    }
   }
 
   update_last_written_page();
@@ -1290,17 +1355,21 @@ void pfs_reboot_cleanup(void) {
   update_last_written_page();
 }
 
-static void prv_handle_sector_erase(uint16_t start_page, bool update_erase_count) {
+static int prv_handle_sector_erase(uint16_t start_page, bool update_erase_count) {
+  int ret;
+
   if (!update_erase_count) {
-    prv_flash_erase_sector(start_page);
-    return;
+    return prv_flash_erase_sector(start_page);
   }
 
   uint16_t max_erase = 0;
   uint16_t last_written_pg = INVALID_PAGE;
   PageHeader hdr;
   for (int i = 0; i < PFS_PAGES_PER_ERASE_SECTOR; i++) {
-    get_updated_erase_hdr(&hdr, i + start_page);
+    ret = get_updated_erase_hdr(&hdr, i + start_page);
+    if (ret < 0) {
+      return ret;
+    }
     if (hdr.erase_count > max_erase) {
       max_erase = hdr.erase_count;
     }
@@ -1310,15 +1379,24 @@ static void prv_handle_sector_erase(uint16_t start_page, bool update_erase_count
     }
   }
 
-  prv_flash_erase_sector(start_page);
-  prv_write_erased_header_on_page_range(start_page, start_page + PFS_PAGES_PER_ERASE_SECTOR,
-                                        max_erase);
+  ret = prv_flash_erase_sector(start_page);
+  if (ret < 0) {
+    return ret;
+  }
+  ret = prv_write_erased_header_on_page_range(start_page, start_page + PFS_PAGES_PER_ERASE_SECTOR,
+                                              max_erase);
+  if (ret < 0) {
+    return ret;
+  }
 
   if (last_written_pg != INVALID_PAGE) {
     hdr.last_written = LAST_WRITTEN_TAG;
-    prv_flash_write((uint8_t *)&hdr.last_written, sizeof(hdr.last_written),
-                    prv_page_to_flash_offset(last_written_pg) + offsetof(PageHeader, last_written));
+    ret = prv_flash_write(
+        (uint8_t *)&hdr.last_written, sizeof(hdr.last_written),
+        prv_page_to_flash_offset(last_written_pg) + offsetof(PageHeader, last_written));
   }
+
+  return ret;
 }
 
 static bool prv_update_gc_reserved_region(void) {
@@ -1409,6 +1487,24 @@ int pfs_close_and_remove(int fd) {
   return (res);
 }
 
+int pfs_discard(int fd) {
+  pbl_mutex_lock(&s_pfs_mutex, PBL_FOREVER);
+
+  int res;
+  if (!FD_VALID(fd) || (fd == GC_FD_HANDLE_ID)) {
+    res = -EINVAL;
+    goto cleanup;
+  }
+
+  File *f = &PFS_FD(fd).file;
+  res = IS_DEFERRED(f) ? 0 : unlink_flash_file(f->start_page);
+  mark_fd_free(fd);
+
+cleanup:
+  pbl_mutex_unlock(&s_pfs_mutex);
+  return (res);
+}
+
 int pfs_remove(const char *name) {
   if (name == nullptr) {
     return -EINVAL;
@@ -1422,6 +1518,11 @@ int pfs_remove(const char *name) {
   uint16_t page = 0;
   int fd;
   int rv;
+  if (s_pfs_failed) {
+    rv = -EIO;
+    goto cleanup;
+  }
+
   AvailFdStatus fd_status = get_avail_fd(name, &fd, false);
   if (fd_status >= FDAlreadyLoaded) { // the file is in the cache
     if (fd_status == FDBusy) {
@@ -1756,6 +1857,11 @@ int pfs_open(const char *name, uint8_t op_flags, uint8_t file_type, size_t start
 
   pbl_mutex_lock(&s_pfs_mutex, PBL_FOREVER);
   int res;
+  if (s_pfs_failed) {
+    res = -EIO;
+    goto cleanup;
+  }
+
   // if the file is in the cache or we encountered a failure we are done
   if (file_found_in_cache(name, op_flags, &res) || (res < 0)) {
     goto cleanup;
@@ -1786,6 +1892,11 @@ int pfs_create_deferred(int fd, size_t size) {
   pbl_mutex_lock(&s_pfs_mutex, PBL_FOREVER);
 
   int res;
+  if (s_pfs_failed) {
+    res = -EIO;
+    goto cleanup;
+  }
+
   if (!FD_VALID(fd) || (fd == GC_FD_HANDLE_ID)) {
     res = -EINVAL;
     goto cleanup;
@@ -1829,99 +1940,289 @@ static int pfs_open_gc_file(uint32_t space_needed, bool create) {
   file->is_tmp = false;
 
   if (s_gc_block.block_valid && create) {
-    prv_flash_erase_sector(s_gc_block.gc_start_page);
+    s_gc_block.block_writes++;
+    int ret = prv_flash_erase_sector(s_gc_block.gc_start_page);
+    if (ret < 0) {
+      return ret;
+    }
   }
 
   int res =
       file_found_or_added_to_pfs(fd, GC_FILE_NAME, file->op_flags, FILE_TYPE_STATIC, space_needed);
 
-  PBL_ASSERTN(!create || res >= 0); // we are toast if we cannot create the file
   return (res >= 0) ? fd : res;
 }
 
-static void copy_or_recover_gc_data(int fd, GCData *gcdata, bool do_copy) {
-  //////
-  //
-  // GC File Format
-  //
-  // GCData
-  // Page 0 Header | Data Len | Data
-  // ...
-  // Page N Header | Data Len | Data
-  //
-  //////
-  uint32_t sector_start_page = gcdata->gc_start_page;
-  uint32_t sectors_active = gcdata->page_mask;
+//////
+//
+// GC File Format
+//
+// GCData
+// Page 0 Header | Data Len | Data
+// ...
+// Page N Header | Data Len | Data
+//
+//////
 
-  // copy the entire block to file (could use bss?)
-  const size_t copy_buf_size = 256;
-  uint8_t *buf = pbl_malloc_check(copy_buf_size);
+#define GC_COPY_BUF_SIZE 256
+
+static int prv_gc_read(int fd, void *buf, size_t len) {
+  int ret = pfs_read(fd, buf, len);
+  if (ret < 0) {
+    return ret;
+  }
+
+  return ((size_t)ret == len) ? 0 : -EBADMSG;
+}
+
+static int prv_gc_write(int fd, const void *buf, size_t len) {
+  int ret = pfs_write(fd, buf, len);
+  if (ret < 0) {
+    return ret;
+  }
+
+  return ((size_t)ret == len) ? 0 : -EIO;
+}
+
+static uint32_t prv_gc_page_data_len(const GCData *gcdata, uint16_t pg) {
+  // if the page is not active we only need to copy the page header info
+  return (((gcdata->page_mask >> pg) & 0x1) == 0) ? 0 : PFS_PAGE_SIZE - sizeof(PageHeader);
+}
+
+static int prv_gc_copy_page(int fd, const GCData *gcdata, uint16_t pg, uint8_t *buf) {
+  const uint16_t page = gcdata->gc_start_page + pg;
+  const uint32_t data_len = prv_gc_page_data_len(gcdata, pg);
+  const uint32_t base_addr = prv_page_to_flash_offset(page) + sizeof(PageHeader);
+  PageHeader hdr;
+  int ret;
+
+  if (data_len == 0) {
+    ret = get_updated_erase_hdr(&hdr, page);
+  } else {
+    ret = prv_flash_read((uint8_t *)&hdr, sizeof(hdr), prv_page_to_flash_offset(page));
+  }
+  if (ret < 0) {
+    return ret;
+  }
+
+  ret = prv_gc_write(fd, &hdr, sizeof(hdr));
+  if (ret < 0) {
+    return ret;
+  }
+  ret = prv_gc_write(fd, &data_len, sizeof(data_len));
+  if (ret < 0) {
+    return ret;
+  }
+
+  for (uint32_t i = 0; i < data_len; i += GC_COPY_BUF_SIZE) {
+    const size_t to_copy = PBL_MIN(data_len - i, GC_COPY_BUF_SIZE);
+    ret = prv_flash_read(buf, to_copy, base_addr + i);
+    if (ret < 0) {
+      return ret;
+    }
+    ret = prv_gc_write(fd, buf, to_copy);
+    if (ret < 0) {
+      return ret;
+    }
+  }
+
+  return 0;
+}
+
+static int prv_gc_copy(int fd, const GCData *gcdata) {
+  uint8_t *buf = pbl_malloc(GC_COPY_BUF_SIZE);
+  if (buf == nullptr) {
+    return -ENOMEM;
+  }
 
   for (uint16_t pg = 0; pg < PFS_PAGES_PER_ERASE_SECTOR; pg++) {
-    uint32_t base_addr = prv_page_to_flash_offset(sector_start_page + pg);
-
-    // Default to 0 so a failed recover-path pfs_read below skips the copy loop
-    // instead of writing an uninitialized length's worth of garbage to flash.
-    uint32_t data_len = 0;
-    PageHeader hdr;
-    if (do_copy) {
-      // if the sector is not active we only need to copy the page header info
-      data_len = (((sectors_active >> pg) & 0x1) == 0) ? 0 : PFS_PAGE_SIZE - sizeof(PageHeader);
-      if (data_len == 0) {
-        get_updated_erase_hdr(&hdr, sector_start_page + pg);
-      } else {
-        prv_flash_read((uint8_t *)&hdr, sizeof(hdr), base_addr);
-      }
-    }
-
-    // Write Page Header + DataLen
-    if (do_copy) {
-      pfs_write(fd, &hdr, sizeof(hdr));
-      pfs_write(fd, &data_len, sizeof(data_len));
-    } else { // recover
-      pfs_read(fd, &hdr, sizeof(hdr));
-      pfs_read(fd, &data_len, sizeof(data_len));
-      prv_flash_write(&hdr, sizeof(hdr), base_addr);
-    }
-
-    base_addr += sizeof(PageHeader);
-    for (int i = 0; i < (int)data_len; i += copy_buf_size) {
-      size_t to_copy = PBL_MIN(data_len - i, copy_buf_size);
-      if (do_copy) {
-        prv_flash_read(buf, to_copy, base_addr + i);
-        pfs_write(fd, buf, to_copy);
-      } else {
-        pfs_read(fd, buf, to_copy);
-        prv_flash_write(buf, to_copy, base_addr + i);
-      }
+    int ret = prv_gc_copy_page(fd, gcdata, pg, buf);
+    if (ret < 0) {
+      pbl_free(buf);
+      return ret;
     }
   }
 
   pbl_free(buf);
+  return 0;
 }
 
-static void recover_region_from_file(int fd) {
+// Reads the whole file before anything is erased: a GC file that cannot be read back in full
+// must not replace the sector. Returns -EBADMSG if the file was read, but is not a complete and
+// consistent copy of a sector.
+static int prv_gc_verify(int fd, GCData *gcdata, uint8_t *buf) {
+  // The GC file lives in a sector of its own, which must not be the one it restores.
+  const uint16_t gc_file_sector = PFS_FD(fd).file.start_page / PFS_PAGES_PER_ERASE_SECTOR;
+
+  int ret = pfs_seek(fd, 0, FSeekSet);
+  if (ret < 0) {
+    return ret;
+  }
+  ret = prv_gc_read(fd, gcdata, sizeof(*gcdata));
+  if (ret < 0) {
+    return ret;
+  }
+
+  // the copy of the sector to the file may have never completed
+  if (!GCDATA_VALID(gcdata->flags)) {
+    return -EBADMSG;
+  }
+
+  if ((gcdata->version != 0) || ((gcdata->gc_start_page % PFS_PAGES_PER_ERASE_SECTOR) != 0) ||
+      (gcdata->gc_start_page + PFS_PAGES_PER_ERASE_SECTOR > s_pfs_page_count) ||
+      ((gcdata->gc_start_page / PFS_PAGES_PER_ERASE_SECTOR) == gc_file_sector) ||
+      (((uint64_t)gcdata->page_mask >> PFS_PAGES_PER_ERASE_SECTOR) != 0) ||
+      (PBL_POPCOUNT(gcdata->page_mask) != gcdata->num_entries)) {
+    return -EBADMSG;
+  }
+
+  for (uint16_t pg = 0; pg < PFS_PAGES_PER_ERASE_SECTOR; pg++) {
+    PageHeader hdr;
+    uint32_t data_len;
+    ret = prv_gc_read(fd, &hdr, sizeof(hdr));
+    if (ret < 0) {
+      return ret;
+    }
+    ret = prv_gc_read(fd, &data_len, sizeof(data_len));
+    if (ret < 0) {
+      return ret;
+    }
+    if (data_len != prv_gc_page_data_len(gcdata, pg)) {
+      return -EBADMSG;
+    }
+
+    for (uint32_t i = 0; i < data_len; i += GC_COPY_BUF_SIZE) {
+      ret = prv_gc_read(fd, buf, PBL_MIN(data_len - i, GC_COPY_BUF_SIZE));
+      if (ret < 0) {
+        return ret;
+      }
+    }
+  }
+
+  return 0;
+}
+
+static int prv_gc_restore_page(int fd, const GCData *gcdata, uint16_t pg, uint8_t *buf) {
+  const uint32_t data_len = prv_gc_page_data_len(gcdata, pg);
+  const uint32_t base_addr = prv_page_to_flash_offset(gcdata->gc_start_page + pg);
+  PageHeader hdr;
+  uint32_t stored_len;
+  int ret;
+
+  ret = prv_gc_read(fd, &hdr, sizeof(hdr));
+  if (ret < 0) {
+    return ret;
+  }
+  ret = prv_gc_read(fd, &stored_len, sizeof(stored_len));
+  if (ret < 0) {
+    return ret;
+  }
+  if (stored_len != data_len) {
+    return -EBADMSG;
+  }
+
+  ret = prv_flash_write(&hdr, sizeof(hdr), base_addr);
+  if (ret < 0) {
+    return ret;
+  }
+
+  for (uint32_t i = 0; i < data_len; i += GC_COPY_BUF_SIZE) {
+    const size_t to_copy = PBL_MIN(data_len - i, GC_COPY_BUF_SIZE);
+    ret = prv_gc_read(fd, buf, to_copy);
+    if (ret < 0) {
+      return ret;
+    }
+    ret = prv_flash_write(buf, to_copy, base_addr + sizeof(PageHeader) + i);
+    if (ret < 0) {
+      return ret;
+    }
+  }
+
+  return 0;
+}
+
+static int prv_gc_restore(int fd, const GCData *gcdata, uint8_t *buf) {
+  int ret = pfs_seek(fd, sizeof(*gcdata), FSeekSet);
+  if (ret < 0) {
+    return ret;
+  }
+
+  for (uint16_t pg = 0; pg < PFS_PAGES_PER_ERASE_SECTOR; pg++) {
+    ret = prv_gc_restore_page(fd, gcdata, pg, buf);
+    if (ret < 0) {
+      PBL_LOG_ERR("Could not restore page %u from the GC file: %d",
+                  (unsigned int)(gcdata->gc_start_page + pg), ret);
+      return ret;
+    }
+  }
+
+  return 0;
+}
+
+// Returns -EBADMSG if the GC file was not valid: it is removed and the sector is left as it was.
+// Once the sector is erased the GC file is its only copy: at runtime a failure then panics so the
+// next boot restores it, at boot it stops the filesystem.
+static int recover_region_from_file(int fd, bool boot) {
   GCData gcdata;
+  bool erased = false;
+  int ret;
 
-  pfs_seek(fd, 0, FSeekSet);
-  pfs_read(fd, &gcdata, sizeof(gcdata));
+  uint8_t *buf = pbl_malloc(GC_COPY_BUF_SIZE);
+  if (buf == nullptr) {
+    ret = -ENOMEM;
+    goto failed;
+  }
 
-  if (!GCDATA_VALID(gcdata.flags)) {
-    // we never completed setting up the migration
-    goto done;
+  ret = prv_gc_verify(fd, &gcdata, buf);
+  if (ret == -EBADMSG) {
+    PBL_LOG_WRN("Discarding an incomplete or invalid GC file");
+    pbl_free(buf);
+    pfs_close_and_remove(fd);
+    return ret;
+  }
+  if (ret < 0) {
+    goto failed;
   }
 
   // at this point we can erase the block
-  prv_handle_sector_erase(gcdata.gc_start_page, false);
+  erased = true;
+  ret = prv_handle_sector_erase(gcdata.gc_start_page, false);
+  if (ret < 0) {
+    goto failed;
+  }
 
-  copy_or_recover_gc_data(fd, &gcdata, false);
+  ret = prv_gc_restore(fd, &gcdata, buf);
+  if (ret < 0) {
+    goto failed;
+  }
 
-done:
-  pfs_close_and_remove(fd);
+  ret = pfs_close_and_remove(fd);
+  if (ret < 0) {
+    goto failed;
+  }
+
+  pbl_free(buf);
+  return 0;
+
+failed:
+  pbl_free(buf);
+  if (!boot) {
+    if (erased) {
+      pbl_panic("GC of page %u failed after its erase: %d", (unsigned int)gcdata.gc_start_page,
+                ret);
+    }
+    PBL_LOG_ERR("Could not garbage collect from the GC file: %d", ret);
+    if (pfs_close_and_remove(fd) == 0) {
+      return ret;
+    }
+  }
+  PBL_LOG_ERR("Could not recover from the GC file, filesystem stopped: %d", ret);
+  s_pfs_failed = true;
+  mark_fd_free(fd);
+  return ret;
 }
 
-static int prv_copy_sector_to_gc_file(uint16_t *free_page, uint16_t sector_start_page,
-                                      uint32_t sectors_active) {
+static int prv_copy_sector_to_gc_file(uint16_t sector_start_page, uint32_t sectors_active) {
   size_t num_entries = PBL_POPCOUNT(sectors_active);
 
   // We need space to store all the data for active pages, the
@@ -1939,6 +2240,11 @@ static int prv_copy_sector_to_gc_file(uint16_t *free_page, uint16_t sector_start
   PBL_ASSERTN(num_entries < PFS_PAGES_PER_ERASE_SECTOR);
 
   int fd = pfs_open_gc_file(space_needed, true);
+  if (fd < 0) {
+    PBL_LOG_ERR("Failed to create the GC file: %d", fd);
+    return fd;
+  }
+
   GCData gcdata = {
     .version = 0, // Version 0 for now, bump if we change
     .flags = 0xff,
@@ -1947,34 +2253,58 @@ static int prv_copy_sector_to_gc_file(uint16_t *free_page, uint16_t sector_start
     .page_mask = sectors_active
   };
 
-  // write out the GCData to the file
-  pfs_write(fd, &gcdata, sizeof(gcdata));
-
-  // copy all the data we need to the file
-  copy_or_recover_gc_data(fd, &gcdata, true);
+  // write out the GCData and the data we need to the file
+  int ret = prv_gc_write(fd, &gcdata, sizeof(gcdata));
+  if (ret < 0) {
+    goto failed;
+  }
+  ret = prv_gc_copy(fd, &gcdata);
+  if (ret < 0) {
+    goto failed;
+  }
 
   // mark our data as valid
   gcdata.flags &= ~GC_DATA_VALID;
-  pfs_seek(fd, offsetof(GCData, flags), FSeekSet);
-  pfs_write(fd, &gcdata.flags, sizeof(gcdata.flags));
+  ret = pfs_seek(fd, offsetof(GCData, flags), FSeekSet);
+  if (ret < 0) {
+    goto failed;
+  }
+  ret = prv_gc_write(fd, &gcdata.flags, sizeof(gcdata.flags));
+  if (ret < 0) {
+    goto failed;
+  }
 
-  return (fd);
+  return fd;
+
+failed:
+  PBL_LOG_ERR("Failed to copy the sector at page %u to the GC file: %d",
+              (unsigned int)sector_start_page, ret);
+  pfs_close_and_remove(fd);
+  return ret;
 }
 
 static PBL_NOINLINE int garbage_collect_sector(uint16_t *free_page, uint16_t sector_start_page,
                                                uint32_t sectors_active) {
+  int ret;
+
   // if no sectors are active in the region, just erase it!
   if (sectors_active == 0) {
-    prv_handle_sector_erase(sector_start_page, true);
+    ret = prv_handle_sector_erase(sector_start_page, true);
+    if (ret < 0) {
+      return ret;
+    }
     goto done;
   }
 
-  int fd = prv_copy_sector_to_gc_file(free_page, sector_start_page, sectors_active);
+  int fd = prv_copy_sector_to_gc_file(sector_start_page, sectors_active);
+  if (fd < 0) {
+    return fd;
+  }
 
-  recover_region_from_file(fd);
-
-  // we used the gc block
-  s_gc_block.block_writes++;
+  ret = recover_region_from_file(fd, false);
+  if (ret < 0) {
+    return ret;
+  }
 
 done:
   for (uint16_t pg = 0; pg < PFS_PAGES_PER_ERASE_SECTOR; pg++) {
@@ -1992,7 +2322,10 @@ int pfs_init(bool run_filesystem_check) {
     PFS_FD(fd) = (FileDesc){.fd_status = FD_STATUS_FREE};
   }
 
-  ftl_populate_region_list();
+  int ret = ftl_populate_region_list();
+  if (ret < 0) {
+    return ret;
+  }
 
   if (run_filesystem_check) {
     if (!pfs_active()) {
@@ -2009,7 +2342,10 @@ int pfs_init(bool run_filesystem_check) {
   if ((fd = pfs_open_gc_file(0, false)) >= 0) {
     // we rebooted while we were in the middle of a garbage collection
     PBL_LOG_INFO("Recovering flash region from GC file");
-    recover_region_from_file(fd);
+    ret = recover_region_from_file(fd, true);
+    if ((ret < 0) && (ret != -EBADMSG)) {
+      return ret;
+    }
   }
 
   // find a free region
@@ -2034,19 +2370,28 @@ int pfs_init(bool run_filesystem_check) {
 }
 
 void pfs_format(bool write_erase_headers) {
+  int ret;
+
   PBL_LOG_INFO("FS-Format Start");
   pbl_mutex_lock(&s_pfs_mutex, PBL_FOREVER);
+
+  s_pfs_failed = false;
 
   for (int i = FD_INDEX_OFFSET; i < FD_INDEX_OFFSET + PFS_FD_SET_SIZE; i++) {
     mark_fd_free(i);
   }
 
   // clear out all pages
-  pbl_flash_partition_erase(PART_FILESYSTEM, 0U, PART_FILESYSTEM_SIZE);
+  ret = pbl_flash_partition_erase(PART_FILESYSTEM, 0U, PART_FILESYSTEM_SIZE);
   prv_invalidate_page_flags_cache_all();
 
-  if (write_erase_headers) {
-    prv_write_erased_header_on_page_range(0, s_pfs_page_count, 1);
+  if (ret != 0) {
+    PBL_LOG_ERR("FS-Format erase failed: %d", ret);
+  } else if (write_erase_headers) {
+    ret = prv_write_erased_header_on_page_range(0, s_pfs_page_count, 1);
+    if (ret < 0) {
+      PBL_LOG_ERR("FS-Format erase headers failed: %d", ret);
+    }
   }
 
   pbl_mutex_unlock(&s_pfs_mutex);
@@ -2188,10 +2533,10 @@ void test_force_reboot_during_garbage_collection(uint16_t start_page) {
   uint16_t free_page;
   uint32_t active_sectors = prv_get_sector_page_status(start_page, &free_page);
 
-  prv_copy_sector_to_gc_file(&free_page, start_page, active_sectors);
+  (void)prv_copy_sector_to_gc_file(start_page, active_sectors);
 
   // blow away the sector
-  prv_handle_sector_erase(s_gc_block.gc_start_page, false);
+  (void)prv_handle_sector_erase(s_gc_block.gc_start_page, false);
 }
 
 void test_override_last_written_page(uint16_t start_page) {

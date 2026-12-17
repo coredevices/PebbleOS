@@ -1,0 +1,538 @@
+/* SPDX-FileCopyrightText: 2024 Google LLC */
+/* SPDX-License-Identifier: Apache-2.0 */
+
+#include <pbl/kernel/assert.h>
+#include <pbl/logging/logging.h>
+#include <pbl/util/size.h>
+
+#include <pebble/graphics/animation/interpolate.h>
+#include <pebble/graphics/animation/original.h>
+#include <pebble/graphics/animation/private.h>
+#include <pebble/graphics/animation/property_animation_private.h>
+#include <pebble/graphics/animation/timing.h>
+#include <pebble/graphics/draw/alloc.h>
+#include <pebble/graphics/ui/layer.h>
+
+/////////////////////
+// Property Animation
+//
+
+static void prv_set_frame(void *subject, GRect frame) {
+  layer_set_frame_by_value(subject, frame);
+}
+
+static GRect prv_get_frame(void *subject) {
+  return layer_get_frame_by_value(subject);
+}
+
+static void prv_set_bounds(void *subject, GRect bounds) {
+  layer_set_bounds_by_value(subject, bounds);
+}
+
+static GRect prv_get_bounds(void *subject) {
+  return layer_get_bounds_by_value(subject);
+}
+
+static const PropertyAnimationImplementation s_frame_layer_implementation = {
+  .base =
+      {
+        .update = (AnimationUpdateImplementation)property_animation_update_grect,
+      },
+  .accessors = {
+    .setter =
+        {
+          .grect = prv_set_frame,
+        },
+    .getter = {
+      .grect = prv_get_frame,
+    },
+  },
+};
+
+static const PropertyAnimationImplementation s_bounds_layer_implementation = {
+  .base =
+      {
+        .update = (AnimationUpdateImplementation)property_animation_update_grect,
+      },
+  .accessors = {
+    .setter =
+        {
+          .grect = prv_set_bounds,
+        },
+    .getter = {
+      .grect = prv_get_bounds,
+    },
+  },
+};
+
+// -----------------------------------------------------------------------------------------
+static inline PropertyAnimationPrivate *prv_find_property_animation(PropertyAnimation *handle) {
+  return (PropertyAnimationPrivate *)animation_private_animation_find((Animation *)handle);
+}
+
+// -----------------------------------------------------------------------------------------
+void property_animation_update_int16(PropertyAnimation *property_animation_h,
+                                     const uint32_t distance_normalized) {
+  if (animation_private_using_original_scheduler(nullptr)) {
+    animation_get_original_scheduler()->property_update_int16(property_animation_h,
+                                                              distance_normalized);
+    return;
+  }
+
+  PropertyAnimationPrivate *property_animation = prv_find_property_animation(property_animation_h);
+  if (!property_animation) {
+    return;
+  }
+
+  int16_t result = interpolate_int16(distance_normalized, property_animation->values.from.int16,
+                                     property_animation->values.to.int16);
+  ((PropertyAnimationImplementation *)property_animation->animation.implementation)
+      ->accessors.setter.int16(property_animation->subject, result);
+}
+
+// -----------------------------------------------------------------------------------------
+void property_animation_update_uint32(PropertyAnimation *property_animation_h,
+                                      const uint32_t distance_normalized) {
+  PBL_ASSERTN(!animation_private_using_original_scheduler(nullptr));
+
+  PropertyAnimationPrivate *property_animation = prv_find_property_animation(property_animation_h);
+  if (!property_animation) {
+    return;
+  }
+
+  uint32_t result = interpolate_uint32(distance_normalized, property_animation->values.from.uint32,
+                                       property_animation->values.to.uint32);
+  ((PropertyAnimationImplementation *)property_animation->animation.implementation)
+      ->accessors.setter.uint32(property_animation->subject, result);
+}
+
+// -----------------------------------------------------------------------------------------
+void property_animation_update_gpoint(PropertyAnimation *property_animation_h,
+                                      const uint32_t distance_normalized) {
+  if (animation_private_using_original_scheduler(nullptr)) {
+    animation_get_original_scheduler()->property_update_gpoint(property_animation_h,
+                                                               distance_normalized);
+    return;
+  }
+
+  PropertyAnimationPrivate *property_animation = prv_find_property_animation(property_animation_h);
+  if (!property_animation) {
+    return;
+  }
+
+  GPoint result;
+  result.x = interpolate_int16(distance_normalized, property_animation->values.from.gpoint.x,
+                               property_animation->values.to.gpoint.x);
+  result.y = interpolate_int16(distance_normalized, property_animation->values.from.gpoint.y,
+                               property_animation->values.to.gpoint.y);
+  ((PropertyAnimationImplementation *)property_animation->animation.implementation)
+      ->accessors.setter.gpoint(property_animation->subject, result);
+}
+
+// -----------------------------------------------------------------------------------------
+void property_animation_update_grect(PropertyAnimation *property_animation_h,
+                                     const uint32_t distance_normalized) {
+  if (animation_private_using_original_scheduler(nullptr)) {
+    animation_get_original_scheduler()->property_update_grect(property_animation_h,
+                                                              distance_normalized);
+    return;
+  }
+
+  PropertyAnimationPrivate *property_animation = prv_find_property_animation(property_animation_h);
+  if (!property_animation) {
+    return;
+  }
+
+  GRect result;
+  result.origin.x =
+      interpolate_int16(distance_normalized, property_animation->values.from.grect.origin.x,
+                        property_animation->values.to.grect.origin.x);
+  result.origin.y =
+      interpolate_int16(distance_normalized, property_animation->values.from.grect.origin.y,
+                        property_animation->values.to.grect.origin.y);
+  result.size.w =
+      interpolate_int16(distance_normalized, property_animation->values.from.grect.size.w,
+                        property_animation->values.to.grect.size.w);
+  result.size.h =
+      interpolate_int16(distance_normalized, property_animation->values.from.grect.size.h,
+                        property_animation->values.to.grect.size.h);
+  ((PropertyAnimationImplementation *)property_animation->animation.implementation)
+      ->accessors.setter.grect(property_animation->subject, result);
+}
+
+// -----------------------------------------------------------------------------------------
+void property_animation_update_gtransform(PropertyAnimation *property_animation_h,
+                                          const uint32_t distance_normalized) {
+  PBL_ASSERTN(!animation_private_using_original_scheduler(nullptr));
+
+  PropertyAnimationPrivate *property_animation = prv_find_property_animation(property_animation_h);
+  if (!property_animation) {
+    return;
+  }
+
+  GTransform result;
+  result.a = interpolate_fixed32(distance_normalized, property_animation->values.from.gtransform.a,
+                                 property_animation->values.to.gtransform.a);
+  result.b = interpolate_fixed32(distance_normalized, property_animation->values.from.gtransform.b,
+                                 property_animation->values.to.gtransform.b);
+  result.c = interpolate_fixed32(distance_normalized, property_animation->values.from.gtransform.c,
+                                 property_animation->values.to.gtransform.c);
+  result.d = interpolate_fixed32(distance_normalized, property_animation->values.from.gtransform.d,
+                                 property_animation->values.to.gtransform.d);
+  result.tx =
+      interpolate_fixed32(distance_normalized, property_animation->values.from.gtransform.tx,
+                          property_animation->values.to.gtransform.tx);
+  result.ty =
+      interpolate_fixed32(distance_normalized, property_animation->values.from.gtransform.ty,
+                          property_animation->values.to.gtransform.ty);
+
+  // NOTE: We are not exposing the GTransform to apps, so the setter and getter
+  // must be typecast
+  GTransformSetter setter =
+      (GTransformSetter)(void *)((PropertyAnimationImplementation *)
+                                     property_animation->animation.implementation)
+          ->accessors.setter.int16;
+
+  setter(property_animation->subject, result);
+}
+
+// -----------------------------------------------------------------------------------------
+void property_animation_update_gcolor8(PropertyAnimation *property_animation_h,
+                                       const uint32_t distance_normalized) {
+  PBL_ASSERTN(!animation_private_using_original_scheduler(nullptr));
+
+  PropertyAnimationPrivate *property_animation = prv_find_property_animation(property_animation_h);
+  if (!property_animation) {
+    return;
+  }
+
+  GColor8 result;
+  result.a = interpolate_int16(distance_normalized, property_animation->values.from.gcolor8.a,
+                               property_animation->values.to.gcolor8.a);
+  result.r = interpolate_int16(distance_normalized, property_animation->values.from.gcolor8.r,
+                               property_animation->values.to.gcolor8.r);
+  result.g = interpolate_int16(distance_normalized, property_animation->values.from.gcolor8.g,
+                               property_animation->values.to.gcolor8.g);
+  result.b = interpolate_int16(distance_normalized, property_animation->values.from.gcolor8.b,
+                               property_animation->values.to.gcolor8.b);
+
+  ((PropertyAnimationImplementation *)property_animation->animation.implementation)
+      ->accessors.setter.gcolor8(property_animation->subject, result);
+}
+
+// -----------------------------------------------------------------------------------------
+void property_animation_update_fixed_s32_16(PropertyAnimation *property_animation_h,
+                                            const uint32_t distance_normalized) {
+  PBL_ASSERTN(!animation_private_using_original_scheduler(nullptr));
+
+  PropertyAnimationPrivate *property_animation = prv_find_property_animation(property_animation_h);
+  if (!property_animation) {
+    return;
+  }
+
+  Fixed_S32_16 result =
+      interpolate_fixed32(distance_normalized, property_animation->values.from.fixed_s32_16,
+                          property_animation->values.to.fixed_s32_16);
+
+  // NOTE: We are not exposing the Fixed_S32_16 to apps, so the setter and getter
+  // must be typecast
+  Fixed_S32_16Setter setter =
+      (Fixed_S32_16Setter)(void *)((PropertyAnimationImplementation *)
+                                       property_animation->animation.implementation)
+          ->accessors.setter.int16;
+
+  setter(property_animation->subject, result);
+}
+
+// -----------------------------------------------------------------------------------------
+static void prv_init(PropertyAnimationPrivate *property_animation,
+                     const PropertyAnimationImplementation *implementation, void *subject,
+                     void *from_value, void *to_value) {
+  property_animation->animation.is_property_animation = true;
+  memset(&property_animation->values, 0xff, sizeof(property_animation->values));
+  property_animation->animation.implementation = (AnimationImplementation *)implementation;
+  property_animation->subject = subject;
+  if (implementation->accessors.getter.int16) {
+    if (property_animation->animation.implementation->update ==
+        (AnimationUpdateImplementation)property_animation_update_int16) {
+      property_animation->values.to.int16 =
+          to_value ? *((int16_t *)to_value) : implementation->accessors.getter.int16(subject);
+      property_animation->values.from.int16 =
+          from_value ? *((int16_t *)from_value) : implementation->accessors.getter.int16(subject);
+
+    } else if (property_animation->animation.implementation->update ==
+               (AnimationUpdateImplementation)property_animation_update_uint32) {
+      property_animation->values.to.uint32 =
+          to_value ? *((uint32_t *)to_value) : implementation->accessors.getter.uint32(subject);
+      property_animation->values.from.uint32 =
+          from_value ? *((uint32_t *)from_value) : implementation->accessors.getter.uint32(subject);
+
+    } else if (property_animation->animation.implementation->update ==
+               (AnimationUpdateImplementation)property_animation_update_gpoint) {
+      property_animation->values.to.gpoint =
+          to_value ? *((GPoint *)to_value) : implementation->accessors.getter.gpoint(subject);
+      property_animation->values.from.gpoint =
+          from_value ? *((GPoint *)from_value) : implementation->accessors.getter.gpoint(subject);
+
+    } else if (property_animation->animation.implementation->update ==
+               (AnimationUpdateImplementation)property_animation_update_grect) {
+      property_animation->values.to.grect =
+          to_value ? *((GRect *)to_value) : implementation->accessors.getter.grect(subject);
+      property_animation->values.from.grect =
+          from_value ? *((GRect *)from_value) : implementation->accessors.getter.grect(subject);
+
+    } else if (property_animation->animation.implementation->update ==
+               (AnimationUpdateImplementation)property_animation_update_gtransform) {
+      // NOTE: We are not exposing the GTransform to apps, so the setter and getter
+      // must be typecast
+      GTransformGetter getter =
+          (GTransformGetter)(void *)((PropertyAnimationImplementation *)
+                                         property_animation->animation.implementation)
+              ->accessors.getter.int16;
+      property_animation->values.to.gtransform =
+          to_value ? *((GTransform *)to_value) : getter(subject);
+      property_animation->values.from.gtransform =
+          from_value ? *((GTransform *)from_value) : getter(subject);
+
+    } else if (property_animation->animation.implementation->update ==
+               (AnimationUpdateImplementation)property_animation_update_gcolor8) {
+      property_animation->values.to.gcolor8 =
+          to_value ? *((GColor8 *)to_value) : implementation->accessors.getter.gcolor8(subject);
+      property_animation->values.from.gcolor8 =
+          from_value ? *((GColor8 *)from_value) : implementation->accessors.getter.gcolor8(subject);
+
+    } else if (property_animation->animation.implementation->update ==
+               (AnimationUpdateImplementation)property_animation_update_fixed_s32_16) {
+      // NOTE: We are not exposing the Fixed_S32_16 to apps, so the setter and getter
+      // must be typecast
+      Fixed_S32_16Getter getter =
+          (Fixed_S32_16Getter)(void *)((PropertyAnimationImplementation *)
+                                           property_animation->animation.implementation)
+              ->accessors.getter.int16;
+      property_animation->values.to.fixed_s32_16 =
+          to_value ? *((Fixed_S32_16 *)to_value) : getter(subject);
+      property_animation->values.from.fixed_s32_16 =
+          from_value ? *((Fixed_S32_16 *)from_value) : getter(subject);
+    }
+  }
+}
+
+// -----------------------------------------------------------------------------------------
+PropertyAnimation *property_animation_create(const PropertyAnimationImplementation *implementation,
+                                             void *subject, void *from_value, void *to_value) {
+  if (animation_private_using_original_scheduler(nullptr)) {
+    return animation_get_original_scheduler()->property_create(implementation, subject, from_value,
+                                                               to_value);
+  }
+
+  PropertyAnimationPrivate *property_animation = graphics_malloc(sizeof(PropertyAnimationPrivate));
+  if (!property_animation) {
+    return nullptr;
+  }
+  memset(property_animation, 0, sizeof(*property_animation));
+  Animation *handle = animation_private_animation_init(&property_animation->animation);
+  prv_init(property_animation, implementation, subject, from_value, to_value);
+  return (PropertyAnimation *)handle;
+}
+
+// -----------------------------------------------------------------------------------------
+// Create a new property animation structure, copying just the property animation unique fields
+PropertyAnimationPrivate *property_animation_private_clone(PropertyAnimationPrivate *from) {
+  PBL_ASSERTN(!animation_private_using_original_scheduler(nullptr));
+
+  PropertyAnimationPrivate *property_animation = graphics_malloc(sizeof(PropertyAnimationPrivate));
+  if (!property_animation) {
+    return nullptr;
+  }
+  memset(property_animation, 0, sizeof(*property_animation));
+  uint8_t *dst = (uint8_t *)property_animation;
+  uint8_t *src = (uint8_t *)from;
+  uint32_t offset = sizeof(AnimationPrivate); // Skip the base class fields
+  uint32_t size = sizeof(PropertyAnimationPrivate) - offset;
+  memcpy(dst + offset, src + offset, size);
+  return property_animation;
+}
+
+// -----------------------------------------------------------------------------------------
+bool property_animation_init(PropertyAnimation *animation_h,
+                             const PropertyAnimationImplementation *implementation, void *subject,
+                             void *from_value, void *to_value) {
+  if (animation_private_using_original_scheduler(nullptr)) {
+    animation_get_original_scheduler()->property_init(animation_h, implementation, subject,
+                                                      from_value, to_value);
+    return true;
+  }
+
+  PropertyAnimationPrivate *property_animation = prv_find_property_animation(animation_h);
+  if (!property_animation) {
+    return false;
+  }
+
+  // It is an error to call this if the animation is scheduled
+  PBL_ASSERTN(!animation_is_scheduled((Animation *)animation_h));
+  prv_init(property_animation, implementation, subject, from_value, to_value);
+  return true;
+}
+
+// -----------------------------------------------------------------------------------------
+PropertyAnimation *property_animation_create_layer_frame(struct Layer *layer, GRect *from_frame,
+                                                         GRect *to_frame) {
+  if (animation_private_using_original_scheduler(nullptr)) {
+    return animation_get_original_scheduler()->property_create_layer_frame(layer, from_frame,
+                                                                           to_frame);
+  }
+
+  return property_animation_create(&s_frame_layer_implementation, layer, from_frame, to_frame);
+}
+
+// -----------------------------------------------------------------------------------------
+PropertyAnimation *property_animation_create_layer_bounds(struct Layer *layer, GRect *from_bounds,
+                                                          GRect *to_bounds) {
+  // not available on the original scheduler
+  return property_animation_create(&s_bounds_layer_implementation, layer, from_bounds, to_bounds);
+}
+
+// -----------------------------------------------------------------------------------------
+bool property_animation_init_layer_frame(PropertyAnimation *animation_h, struct Layer *layer,
+                                         GRect *from_frame, GRect *to_frame) {
+  if (animation_private_using_original_scheduler(nullptr)) {
+    animation_get_original_scheduler()->property_init_layer_frame(animation_h, layer, from_frame,
+                                                                  to_frame);
+    return true;
+  }
+  return property_animation_init(animation_h, &s_frame_layer_implementation, layer, from_frame,
+                                 to_frame);
+}
+
+// -----------------------------------------------------------------------------------------
+
+PropertyAnimation *property_animation_create_bounds_origin(Layer *layer, GPoint *from, GPoint *to) {
+  // not available on the original scheduler
+
+  PropertyAnimation *result =
+      property_animation_create(&s_bounds_layer_implementation, layer, nullptr, nullptr);
+
+  GRect value = layer->bounds;
+  if (from) {
+    value.origin = *from;
+  }
+  property_animation_set_from_grect(result, &value);
+
+  value = layer->bounds;
+  if (to) {
+    value.origin = *to;
+  }
+  property_animation_set_to_grect(result, &value);
+
+  return result;
+}
+
+// -----------------------------------------------------------------------------------------
+void property_animation_destroy(PropertyAnimation *property_animation_h) {
+  if (animation_private_using_original_scheduler(nullptr)) {
+    animation_get_original_scheduler()->property_destroy(property_animation_h);
+    return;
+  }
+  animation_destroy((Animation *)property_animation_h);
+}
+
+// -----------------------------------------------------------------------------------------
+Animation *property_animation_get_animation(PropertyAnimation *property_animation) {
+  return (Animation *)property_animation;
+}
+
+// -----------------------------------------------------------------------------------------
+bool property_animation_subject(PropertyAnimation *property_animation_h, void **value, bool set) {
+  if (!value) {
+    return false;
+  }
+
+  if (animation_private_using_original_scheduler(nullptr)) {
+    void **subject = animation_get_original_scheduler()->property_subject(property_animation_h);
+    if (set) {
+      *subject = *value;
+    } else {
+      *value = *subject;
+    }
+    return true;
+  }
+
+  PropertyAnimationPrivate *property_animation = prv_find_property_animation(property_animation_h);
+  if (!property_animation) {
+    return false;
+  }
+  if (set) {
+    property_animation->subject = *value;
+  } else {
+    *value = property_animation->subject;
+  }
+  return true;
+}
+
+// -----------------------------------------------------------------------------------------
+bool property_animation_from(PropertyAnimation *property_animation_h, void *value, size_t size,
+                             bool set) {
+  if (!value) {
+    return false;
+  }
+
+  if (animation_private_using_original_scheduler(nullptr)) {
+    void *stored = animation_get_original_scheduler()->property_from(property_animation_h);
+    if (set) {
+      memcpy(stored, value, size);
+    } else {
+      memcpy(value, stored, size);
+    }
+    return true;
+  }
+
+  PropertyAnimationPrivate *property_animation = prv_find_property_animation(property_animation_h);
+  if (!property_animation) {
+    return false;
+  }
+  if (size > PBL_SIZEOF_FIELD(PropertyAnimationPrivate, values.from)) {
+    PBL_LOG_WRN("invalid size");
+    return false;
+  }
+
+  if (set) {
+    memcpy(&property_animation->values.from, value, size);
+  } else {
+    memcpy(value, &property_animation->values.from, size);
+  }
+  return true;
+}
+
+// -----------------------------------------------------------------------------------------
+bool property_animation_to(PropertyAnimation *property_animation_h, void *value, size_t size,
+                           bool set) {
+  if (!value) {
+    return false;
+  }
+
+  if (animation_private_using_original_scheduler(nullptr)) {
+    void *stored = animation_get_original_scheduler()->property_to(property_animation_h);
+    if (set) {
+      memcpy(stored, value, size);
+    } else {
+      memcpy(value, stored, size);
+    }
+    return true;
+  }
+
+  PropertyAnimationPrivate *property_animation = prv_find_property_animation(property_animation_h);
+  if (!property_animation) {
+    return false;
+  }
+  if (size > PBL_SIZEOF_FIELD(PropertyAnimationPrivate, values.to)) {
+    PBL_LOG_WRN("invalid size");
+    return false;
+  }
+
+  if (set) {
+    memcpy(&property_animation->values.to, value, size);
+  } else {
+    memcpy(value, &property_animation->values.to, size);
+  }
+  return true;
+}

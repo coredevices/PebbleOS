@@ -87,10 +87,13 @@ int pbl_panel_jdi_mip_init(const struct pbl_device *dev);
     .enable_start = (_enable_start),                                                             \
     .enable_end = (_enable_end),                                                                 \
   };                                                                                             \
-  PBL_DEVICE_INSTANCE(sym, struct pbl_panel_jdi_mip, struct pbl_panel, panel) {                  \
+  PBL_DEVICE_INSTANCE(sym, struct pbl_panel_jdi_mip, struct pbl_panel, panel) = {                \
     .panel = PBL_PANEL_INIT(sym, _name, pbl_panel_jdi_mip_init, nullptr, &pbl_panel_jdi_mip_ops, \
                             &sym##_timing, PBL_PANEL_BUS_FORMAT_JDI_RGB222),                     \
-    .state = &sym##_jdi_state, .vddp = (_vddp), .vlcd = (_vlcd), .vcom = __VA_ARGS__,            \
+    .state = &sym##_jdi_state,                                                                   \
+    .vddp = (_vddp),                                                                             \
+    .vlcd = (_vlcd),                                                                             \
+    .vcom = __VA_ARGS__,                                                                         \
   }
 
 /** @} */

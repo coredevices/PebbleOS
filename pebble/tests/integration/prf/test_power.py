@@ -9,7 +9,7 @@ import pytest
 from pebble_harness.ui import Ui
 
 pytestmark = [
-    pytest.mark.variants("prf"),
+    pytest.mark.application("pebble/apps/prf"),
     pytest.mark.device_types("hardware"),
 ]
 

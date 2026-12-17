@@ -9,6 +9,7 @@
 #include <pbl/kernel/compiler.h>
 
 #include <pebble/applib/applib_resource.h>
+#include <pebble/core/pebble_tasks.h>
 
 //! @addtogroup Foundation
 //! @{
@@ -49,6 +50,10 @@ size_t resource_size(ResAppNum app_num, uint32_t resource_id);
 bool resource_is_valid(ResAppNum app_num, uint32_t resource_id);
 
 //! @internal
+//! @return true if the process of @p task may use the resources of @p app_num.
+bool resource_task_may_access(PebbleTask task, ResAppNum app_num);
+
+//! @internal
 uint32_t resource_get_and_cache(ResAppNum app_num, uint32_t resource_id);
 
 //! @internal
@@ -66,10 +71,6 @@ size_t resource_load_byte_range_system(ResAppNum app_num, uint32_t resource_id,
 //! Gets a pointer to a data of a built-in resource or memory-addressable resource if possible
 const uint8_t *resource_get_readonly_bytes(ResAppNum app_num, uint32_t resource_id,
                                            size_t *num_bytes_out);
-
-//! @internal
-//! True, if given pointer maps to a built-in resource or memory-addressable read-only resource
-bool resource_bytes_are_readonly(void *bytes);
 
 //! @internal
 //! Retrieve the version of the currently loaded system resources

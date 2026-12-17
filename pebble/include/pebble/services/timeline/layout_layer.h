@@ -8,8 +8,8 @@
 #include <pbl/util/uuid.h>
 
 #include <pebble/applib/graphics/gtypes.h>
-#include <pebble/applib/ui/animation.h>
-#include <pebble/applib/ui/layer.h>
+#include <pebble/graphics/animation/animation.h>
+#include <pebble/graphics/ui/layer.h>
 
 /**
  * @defgroup services_timeline_layout_layer Layout layers

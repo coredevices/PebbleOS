@@ -3,27 +3,11 @@
  * SPDX-License-Identifier: Apache-2.0
  */
 
-    .kernel_data : ALIGN(32) {
-        __data_start = .; /* This is used by the startup in order to initialize the .data section */
-
-        /* The Chat app's UI was an SDK app; it resets these on every launch (chat_app.c). */
-        __chat_ui_data_start = .;
-        *chat_ui.c.obj(.data .data.*)
-        __chat_ui_data_end = .;
-
-        *(.data)
-        *(.data.*)
-
-        . = ALIGN(8);
-        __data_end = .;
-#ifdef CONFIG_XIP
-    } >RAM AT>FLASH
-#else
-    /* Copied to RAM with the image */
-    } >RAM
+/* In place, the data comes after the code. From flash, the read-only bss
+   comes first, where kernel RAM starts aligned for its MPU region. */
+#ifndef CONFIG_XIP
+#include <sections/kernel-data.ld>
 #endif
-    __data_load_start = LOADADDR(.kernel_data);
-    __chat_ui_data_load = __data_load_start + (__chat_ui_data_start - __data_start);
 
     .kernel_ro_bss (NOLOAD) : {
         __bss_start = .; /* This is used by the startup in order to initialize the .bss section */
@@ -58,6 +42,18 @@
         __bss_end = .;
     } >RAM
 
+#ifdef CONFIG_XIP
+#include <sections/kernel-data.ld>
+#endif
+    ASSERT(MAX(__bss_end, __data_end) <= __kernel_ram_end__,
+           "Kernel RAM overflows into the RAM reserved after it")
+
+    .kernel_stacks (NOLOAD) : {
+        __stacks_start = .;
+        *(.stacks .stacks.*)
+        __stacks_end = .;
+    } >REGION_STACKS
+
     .stack (NOLOAD) : {
         . = ALIGN(CONFIG_KERNEL_STACK_ALIGN);
         __isr_stack_start__ = .;
@@ -72,5 +68,10 @@
     .kernel_heap (NOLOAD) : {
         _heap_start = .;
     } >REGION_KERNEL_HEAP
+#ifdef CONFIG_KERNEL_HEAP_LOCAL_RAM
+    _heap_end = ORIGIN(LOCAL_RAM) + LENGTH(LOCAL_RAM);
+    ASSERT(_heap_start <= _heap_end, "The stacks overflow the local RAM")
+#else
     _heap_end = __kernel_ram_end__;
     ASSERT(_heap_start <= _heap_end, "Kernel RAM overflows into the RAM reserved after it")
+#endif

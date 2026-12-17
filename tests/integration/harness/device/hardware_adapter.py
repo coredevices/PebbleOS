@@ -7,7 +7,7 @@ import shlex
 import subprocess
 import time
 
-from harness.build import FIRMWARE
+from harness.build import FIRMWARE, RECOVERY_FIRMWARE
 from harness.device import DeviceAdapter
 from harness.errors import HarnessError
 
@@ -47,12 +47,9 @@ class HardwareAdapter(DeviceAdapter):
         if self.config.flash_command:
             return shlex.split(self.config.flash_command)
         command = ["pbl", "-b", self.build.path, "run"]
-        if self.build.application != FIRMWARE:
-            # Another application has neither resources nor slots
-            pass
-        elif self.build.variant != "prf":
+        if self.build.application == FIRMWARE:
             command.append("--resources")
-        elif not self._has_slots:
+        elif self.build.application == RECOVERY_FIRMWARE and not self._has_slots:
             command.append("--provision")
         if self.config.serial:
             command += ["--tty", self.config.serial[0]]
@@ -145,7 +142,7 @@ class HardwareAdapter(DeviceAdapter):
         return bool(self.build.config.get("CONFIG_BOOT_PBLBOOT"))
 
     def flash(self):
-        if self.build.variant == "prf" and self._has_slots:
+        if self.build.application == RECOVERY_FIRMWARE and self._has_slots:
             self.invalidate_firmware_slots()
         self._run_repowered(self._flash_command(), "flash")
 

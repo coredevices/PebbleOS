@@ -1,0 +1,10 @@
+# snowy board configuration
+
+CONFIG_SOC_STM32F439=y
+
+CONFIG_UART=y
+# Writers wait for room: the 84K of kernel RAM is scarce
+CONFIG_UART_TX_BUF_SIZE=512
+
+# The kernel heap in the core coupled memory, with the stacks
+CONFIG_KERNEL_HEAP_LOCAL_RAM=y

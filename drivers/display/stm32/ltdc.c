@@ -109,7 +109,7 @@ static int prv_window(const struct pbl_display_stm32_ltdc *ltdc, bool right) {
 
 // Stop, which stops the clocks of the controller and the bridge, is kept off while an update runs
 static void prv_busy(struct pbl_display_stm32_ltdc_state *st) {
-  st->stage = PBL_DISPLAY_STM32_LTDC_TEAR;
+  st->stage = PBL_DISPLAY_STM32_LTDC_SETUP;
   pbl_idle_state_block(SOC_STM32_IDLE_STOP);
 }
 
@@ -140,6 +140,15 @@ static int prv_start(const struct pbl_display_stm32_ltdc *ltdc, uint8_t *frame, 
     return ret;
   }
 
+  // A tearing effect asked for by an update aborted meanwhile must not start this one mid-setup
+  pbl_irq_lock();
+  if (st->stage != PBL_DISPLAY_STM32_LTDC_SETUP) {
+    pbl_irq_unlock();
+    return 0;
+  }
+  st->stage = PBL_DISPLAY_STM32_LTDC_TEAR;
+  pbl_irq_unlock();
+
   return pbl_display_bridge_request_tear(ltdc->bridge);
 }
 
@@ -155,7 +164,7 @@ static void prv_end(const struct pbl_display_stm32_ltdc *ltdc, int status) {
     if (frame == nullptr) {
       prv_idle(st);
     } else {
-      st->stage = PBL_DISPLAY_STM32_LTDC_TEAR;
+      st->stage = PBL_DISPLAY_STM32_LTDC_SETUP;
     }
 
     if (notify) {

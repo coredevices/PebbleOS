@@ -39,12 +39,12 @@ int pbl_audio_wm8994_init(const struct pbl_device *dev);
  * @param _bus I2C bus.
  * @param _addr 7-bit I2C address.
  */
-#define PBL_AUDIO_WM8994_DEFINE(sym, _name, _bus, _addr)                             \
-  PBL_DEVICE_STATE_DEFINE(sym);                                                      \
-  PBL_DEVICE_INSTANCE(sym, struct pbl_audio_wm8994, struct pbl_audio_codec, codec) { \
-    .codec = PBL_AUDIO_CODEC_INIT(sym, _name, pbl_audio_wm8994_init, &(_bus)->dev,   \
-                                  &pbl_audio_wm8994_ops),                            \
-    .i2c = PBL_I2C_DEV(_bus, _addr),                                                 \
+#define PBL_AUDIO_WM8994_DEFINE(sym, _name, _bus, _addr)                               \
+  PBL_DEVICE_STATE_DEFINE(sym);                                                        \
+  PBL_DEVICE_INSTANCE(sym, struct pbl_audio_wm8994, struct pbl_audio_codec, codec) = { \
+    .codec = PBL_AUDIO_CODEC_INIT(sym, _name, pbl_audio_wm8994_init, &(_bus)->dev,     \
+                                  &pbl_audio_wm8994_ops),                              \
+    .i2c = PBL_I2C_DEV(_bus, _addr),                                                   \
   }
 
 /** @} */

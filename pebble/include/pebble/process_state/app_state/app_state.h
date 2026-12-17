@@ -4,6 +4,7 @@
 #pragma once
 
 #include <pbl/kernel/heap.h>
+#include <pbl/wire/wire.h>
 
 #include <logging/logging_private.h>
 #include <pebble/applib/accel_service_private.h>
@@ -16,8 +17,8 @@
 #include <pebble/applib/compass_service_private.h>
 #include <pebble/applib/connection_service_private.h>
 #include <pebble/applib/dark_mode_service_private.h>
+#include <pebble/applib/graphics/framebuffer.h>
 #include <pebble/applib/graphics/gtypes.h>
-#include <pebble/applib/graphics/text_render.h>
 #include <pebble/applib/health_service_private.h>
 #include <pebble/applib/mic_capture_private.h>
 #include <pebble/applib/mic_stream_private.h>
@@ -27,36 +28,34 @@
 #include <pebble/applib/tick_timer_service.h>
 #include <pebble/applib/tick_timer_service_private.h>
 #include <pebble/applib/touch_service_private.h>
-#include <pebble/applib/ui/animation_private.h>
-#include <pebble/applib/ui/click_internal.h>
-#include <pebble/applib/ui/content_indicator_private.h>
 #include <pebble/applib/ui/speaker.h>
-#include <pebble/applib/ui/window_stack_private.h>
 #include <pebble/applib/unobstructed_area_service_private.h>
+#include <pebble/core/pebble_tasks.h>
+#include <pebble/graphics/animation/private.h>
+#include <pebble/graphics/state.h>
+#include <pebble/graphics/text/render.h>
+#include <pebble/graphics/ui/click_internal.h>
+#include <pebble/graphics/ui/content_indicator_private.h>
+#include <pebble/graphics/ui/window_stack_private.h>
+#include <pebble/process_management/pebble_process_md.h>
 #include <pebble/services/app_glances/app_glance_service.h>
 #include <pebble/services/timeline/timeline_actions.h>
 
 struct _reent;
 
 typedef struct ApplibInternalEventsInfo {
-  EventServiceInfo will_focus_event;
-  EventServiceInfo button_down_event;
-  EventServiceInfo button_up_event;
-  EventServiceInfo dark_mode_change_event;
-  EventServiceInfo legacy2_status_bar_change_event;
+  struct pbl_wire_subscriber will_focus_subscriber;
+  struct pbl_wire_subscriber button_subscriber;
+  struct pbl_wire_subscriber legacy2_status_bar_change_subscriber;
+  struct pbl_wire_subscriber dark_mode_subscriber;
   int minute_of_last_legacy2_statusbar_change;
 } ApplibInternalEventsInfo;
 
 typedef struct AppFocusState {
   AppFocusHandlers handlers;
-  EventServiceInfo will_focus_info;
-  EventServiceInfo did_focus_info;
+  struct pbl_wire_subscriber will_focus_subscriber;
+  struct pbl_wire_subscriber did_focus_subscriber;
 } AppFocusState;
-
-typedef struct TextRenderState {
-  SpecialCodepointHandlerCb special_codepoint_handler_cb;
-  void *special_codepoint_handler_context;
-} TextRenderState;
 
 typedef struct AppStateInitParams {
   ProcessAppSDKType sdk_type;
@@ -83,9 +82,9 @@ struct pbl_heap *app_state_get_heap(void);
 
 AppInbox **app_state_get_app_message_inbox(void);
 
-EventServiceInfo *app_state_get_app_outbox_subscription_info(void);
-
 ApplibInternalEventsInfo *app_state_get_applib_internal_events_info(void);
+
+GraphicsState *app_state_get_graphics_state(void);
 
 AnimationState *app_state_get_animation_state(void);
 
@@ -98,8 +97,6 @@ WindowStack *app_state_get_window_stack(void);
 FrameBuffer *app_state_get_framebuffer(void);
 
 GContext *app_state_get_graphics_context(void);
-
-EventServiceInfo *app_state_get_event_service_state(void);
 
 AccelServiceState *app_state_get_accel_state(void);
 
@@ -142,10 +139,6 @@ struct TouchNavState *app_state_get_touch_nav_state(void);
 //! master nav pref is on). Runs on the app task.
 void app_touch_nav_subscribe(void);
 
-//! Unsubscribe the app task's nav dispatcher and cancel any in-flight gesture. Runs on the app
-//! task.
-void app_touch_nav_unsubscribe(void);
-
 //! Re-evaluate the app twin's gate for the running app after a pref flip and install or remove the
 //! nav dispatcher accordingly (keeps an opted-in app subscribed when only the Touch Navigation
 //! sub-pref turned off).
@@ -181,18 +174,16 @@ AppGlance *app_state_get_glance(void);
 struct Layer;
 typedef struct Layer Layer;
 
-Layer **app_state_get_layer_tree_stack(void);
-
 WakeupHandler app_state_get_wakeup_handler(void);
 void app_state_set_wakeup_handler(WakeupHandler handler);
 
-EventServiceInfo *app_state_get_wakeup_event_info(void);
+struct pbl_wire_subscriber *app_state_get_wakeup_subscriber(void);
 
 SpeakerFinishedCallback app_state_get_speaker_finish_handler(void);
 void app_state_set_speaker_finish_handler(SpeakerFinishedCallback handler);
 void *app_state_get_speaker_finish_ctx(void);
 void app_state_set_speaker_finish_ctx(void *ctx);
-EventServiceInfo *app_state_get_speaker_finish_event_info(void);
+struct pbl_wire_subscriber *app_state_get_speaker_finish_subscriber(void);
 
 //! Retrieve a preallocated full screen 2bit framebuffer for use with 2.x apps that want to use the
 //! capture_frame_buffer API. Note this memory is only valid when used with 2.x apps.
@@ -203,11 +194,6 @@ struct pbl_tm *app_state_get_localtime_tm(void);
 char *app_state_get_localtime_zone(void);
 
 void *app_state_get_rand_ptr(void);
-
-TextRenderState *app_state_get_text_render_state(void);
-
-bool app_state_get_text_perimeter_debugging_enabled(void);
-void app_state_set_text_perimeter_debugging_enabled(bool enabled);
 
 TimelineItemActionSource app_state_get_current_timeline_item_action_source(void);
 void app_state_set_current_timeline_item_action_source(TimelineItemActionSource current_source);

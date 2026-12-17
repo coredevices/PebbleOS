@@ -4,8 +4,11 @@
 #include "fake_pfs.h"
 #include "test_workout_app_includes.h"
 
-#include <apps/system/workout/summary.h>
+#include <apps/normal/system/workout/summary.h>
+#include <pebble/applib/graphics/context.h>
+#include <pebble/applib/graphics/framebuffer.h>
 #include <pebble/apps/system/workout/utils.h>
+#include <pebble/graphics/draw/gcontext.h>
 
 // Fakes
 /////////////////////
@@ -21,19 +24,19 @@ bool workout_service_is_workout_type_supported(ActivitySessionType type) {
 // Setup and Teardown
 ////////////////////////////////////
 
-static GContext s_ctx;
+static GTextContext s_ctx;
 static FrameBuffer s_fb;
 
 GContext *graphics_context_get_current_context(void) {
-  return &s_ctx;
+  return &s_ctx.gcontext;
 }
 
 PBL_TEST_SETUP(workout_summary) {
   // Setup graphics context
   framebuffer_init(&s_fb, &(GSize){PBL_DISPLAY_WIDTH, PBL_DISPLAY_HEIGHT});
   framebuffer_clear(&s_fb);
-  graphics_context_init(&s_ctx, &s_fb, GContextInitializationMode_App);
-  s_app_state_get_graphics_context = &s_ctx;
+  graphics_text_context_init(&s_ctx, &s_fb, GContextInitializationMode_App);
+  s_app_state_get_graphics_context = &s_ctx.gcontext;
 
   // Setup resources
   fake_spi_flash_init(0 /* offset */, 0x1000000 /* length */);
@@ -66,7 +69,7 @@ static void prv_create_window_and_render(ActivitySessionType activity_type) {
   Window *window = (Window *)workout_summary_window_create(activity_type, prv_start_workout_cb,
                                                            prv_select_workout_cb);
   window_set_on_screen(window, true, true);
-  window_render(window, &s_ctx);
+  window_render(window, &s_ctx.gcontext);
 }
 
 // Tests
@@ -74,17 +77,17 @@ static void prv_create_window_and_render(ActivitySessionType activity_type) {
 
 PBL_TEST(workout_summary, render_open_workout) {
   prv_create_window_and_render(ActivitySessionType_Open);
-  pbl_test_check(gbitmap_pbi_eq(&s_ctx.dest_bitmap, TEST_PBI_FILE));
+  pbl_test_check(gbitmap_pbi_eq(&s_ctx.gcontext.dest_bitmap, TEST_PBI_FILE));
 }
 
 PBL_TEST(workout_summary, render_walk) {
   prv_create_window_and_render(ActivitySessionType_Walk);
-  pbl_test_check(gbitmap_pbi_eq(&s_ctx.dest_bitmap, TEST_PBI_FILE));
+  pbl_test_check(gbitmap_pbi_eq(&s_ctx.gcontext.dest_bitmap, TEST_PBI_FILE));
 }
 
 PBL_TEST(workout_summary, render_run) {
   prv_create_window_and_render(ActivitySessionType_Run);
-  pbl_test_check(gbitmap_pbi_eq(&s_ctx.dest_bitmap, TEST_PBI_FILE));
+  pbl_test_check(gbitmap_pbi_eq(&s_ctx.gcontext.dest_bitmap, TEST_PBI_FILE));
 }
 
 PBL_TEST(workout_summary, cycle_activity_in_both_directions) {

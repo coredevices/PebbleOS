@@ -14,11 +14,11 @@
  * @defgroup drivers_intc_stm32_exti STM32 EXTI
  * @ingroup drivers_intc
  *
- * The extended interrupt and event controller of the STM32G4 and STM32H7: each line raises an
- * interrupt of the NVIC, given by the tree, which lines may share. Configurable lines latch their
- * edges, direct ones, given with @ref PBL_IRQ_TYPE_LEVEL_HIGH, pass a peripheral interrupt through
- * and only wake the core. On the STM32H7, shared by two cores, a line unmasked on one core is busy
- * for the other.
+ * The extended interrupt and event controller of the STM32F4, STM32G4 and STM32H7: each line raises
+ * an interrupt of the NVIC, given by the tree, which lines may share. Configurable lines latch
+ * their edges, direct ones, given with @ref PBL_IRQ_TYPE_LEVEL_HIGH, pass a peripheral interrupt
+ * through and only wake the core. On the STM32H7, shared by two cores, a line unmasked on one core
+ * is busy for the other.
  *
  * A configurable line only latches an edge while unmasked, so disabling it leaves it unmasked: an
  * edge it then takes masks it, and enabling it again raises that edge once more.
@@ -102,19 +102,22 @@ void pbl_intc_stm32_exti_isr(const struct pbl_intc_stm32_exti_parent *parent);
  * @param _slot_map PBL_INTC_STM32_EXTI_SLOTS() of the slot of each line.
  * @param ... Interrupt of the NVIC of each slot.
  */
-#define PBL_INTC_STM32_EXTI_DEFINE(sym, _name, _base, _hwlock, _connect, _slot_map, ...)      \
-  extern const struct pbl_intc_stm32_exti sym##_inst;                                         \
-  static const uint8_t sym##_slots[] = _slot_map;                                             \
-  static const uint16_t sym##_parents[] = {__VA_ARGS__};                                      \
-  static_assert(PBL_ARRAY_SIZE(sym##_slots) <= PBL_INTC_STM32_EXTI_WORDS * 32U);              \
-  static struct pbl_intc_stm32_exti_state sym##_exti_state;                                   \
-  PBL_DEVICE_STATE_DEFINE(sym);                                                               \
-  static struct pbl_intc_line sym##_intc_lines[PBL_ARRAY_SIZE(sym##_parents)];                \
-  static uint32_t sym##_intc_enabled[PBL_DIV_ROUND_UP(PBL_ARRAY_SIZE(sym##_slots), 32U)];     \
-  _connect PBL_DEVICE_INSTANCE(sym, struct pbl_intc_stm32_exti, struct pbl_intc, intc) {      \
-    .intc = PBL_INTC_INIT_SLOTS(sym, _name, nullptr, nullptr, &pbl_intc_stm32_exti_ops,       \
-                                sym##_intc_lines, sym##_intc_enabled, sym##_slots),           \
-    .base = (_base), .hwlock = _hwlock, .parents = sym##_parents, .state = &sym##_exti_state, \
+#define PBL_INTC_STM32_EXTI_DEFINE(sym, _name, _base, _hwlock, _connect, _slot_map, ...)   \
+  extern const struct pbl_intc_stm32_exti sym##_inst;                                      \
+  static const uint8_t sym##_slots[] = _slot_map;                                          \
+  static const uint16_t sym##_parents[] = {__VA_ARGS__};                                   \
+  static_assert(PBL_ARRAY_SIZE(sym##_slots) <= PBL_INTC_STM32_EXTI_WORDS * 32U);           \
+  static struct pbl_intc_stm32_exti_state sym##_exti_state;                                \
+  PBL_DEVICE_STATE_DEFINE(sym);                                                            \
+  static struct pbl_intc_line sym##_intc_lines[PBL_ARRAY_SIZE(sym##_parents)];             \
+  static uint32_t sym##_intc_enabled[PBL_DIV_ROUND_UP(PBL_ARRAY_SIZE(sym##_slots), 32U)];  \
+  _connect PBL_DEVICE_INSTANCE(sym, struct pbl_intc_stm32_exti, struct pbl_intc, intc) = { \
+    .intc = PBL_INTC_INIT_SLOTS(sym, _name, nullptr, nullptr, &pbl_intc_stm32_exti_ops,    \
+                                sym##_intc_lines, sym##_intc_enabled, sym##_slots),        \
+    .base = (_base),                                                                       \
+    .hwlock = _hwlock,                                                                     \
+    .parents = sym##_parents,                                                              \
+    .state = &sym##_exti_state,                                                            \
   }
 
 /** @} */

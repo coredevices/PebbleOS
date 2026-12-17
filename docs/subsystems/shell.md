@@ -42,7 +42,7 @@ builds with `CONFIG_SENSOR_SHELL`. Such options are off by default, as most of
 these commands are bring-up tools; only the commands the integration tests
 rely on are built with `CONFIG_SHELL` alone. `CONFIG_DRIVER_SHELL` and
 `CONFIG_SUBSYS_SHELL` turn on every driver or subsystem command group at
-once, e.g. `pbl configure --board obelix@pvt -DCONFIG_DRIVER_SHELL=y`, and
+once, e.g. `pbl configure --board obelix@pvt -DCONFIG_DRIVER_SHELL=y pebble/apps/normal`, and
 `CONFIG_KERNEL_SHELL` the kernel debugging commands.
 
 ```c

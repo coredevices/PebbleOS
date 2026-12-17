@@ -82,7 +82,7 @@ void pbl_i2c_stm32_irq_handler(const struct pbl_i2c_stm32 *i2c);
 #define PBL_I2C_STM32_DEFINE(sym, _name, _base, _irq_ev, _irq_er, _clk, _clock_hz, _pinctrl)      \
   PBL_I2C_BUS_STATE_DEFINE(sym);                                                                  \
   static struct pbl_i2c_stm32_state sym##_stm32_state;                                            \
-  PBL_DEVICE_INSTANCE(sym, struct pbl_i2c_stm32, struct pbl_i2c_bus, bus){                        \
+  PBL_DEVICE_INSTANCE(sym, struct pbl_i2c_stm32, struct pbl_i2c_bus, bus) = {                     \
     .bus = PBL_I2C_BUS_INIT(sym, _name, nullptr, &pbl_i2c_stm32_ops),                             \
     .state = &sym##_stm32_state,                                                                  \
     .pinctrl = PBL_PINCTRL(_pinctrl, nullptr, 0),                                                 \

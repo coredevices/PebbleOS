@@ -1,0 +1,23 @@
+# SPDX-FileCopyrightText: 2026 Yusuf Sevim
+# SPDX-License-Identifier: Apache-2.0
+
+accel: bmi160
+backlight: backlight
+battery: battery
+bt_hci: bluetooth
+charger: pmic
+console_uart: usart3
+die_temp: adc1
+display: display
+flash: extflash
+gyro: bmi160
+haptics: vibrator
+mag: mag3110
+mic: mic
+reset_cause: rcc
+retained: rtc
+rng: rng
+rtc: rtc
+system_clocksource: rtc
+system_clockevent: rtc
+watchdog: iwdg

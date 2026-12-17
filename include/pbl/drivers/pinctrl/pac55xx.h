@@ -107,12 +107,13 @@ extern const struct pbl_pinctrl_controller_ops pbl_pinctrl_pac55xx_ops;
  * @param _base Registers of the GPIO ports.
  * @param _scc SCC registers.
  */
-#define PBL_PINCTRL_PAC55XX_DEFINE(sym, _name, _base, _scc)                                   \
-  PBL_DEVICE_STATE_DEFINE(sym);                                                               \
-  PBL_DEVICE_INSTANCE(sym, struct pbl_pinctrl_pac55xx, struct pbl_pinctrl_controller, ctrl) { \
-    .ctrl = PBL_PINCTRL_CONTROLLER_INIT(sym, _name, nullptr, &pbl_pinctrl_pac55xx_ops,        \
-                                        PBL_PINCTRL_PAC55XX_NUM_PADS, nullptr),               \
-    .base = (_base), .scc = (_scc),                                                           \
+#define PBL_PINCTRL_PAC55XX_DEFINE(sym, _name, _base, _scc)                                     \
+  PBL_DEVICE_STATE_DEFINE(sym);                                                                 \
+  PBL_DEVICE_INSTANCE(sym, struct pbl_pinctrl_pac55xx, struct pbl_pinctrl_controller, ctrl) = { \
+    .ctrl = PBL_PINCTRL_CONTROLLER_INIT(sym, _name, nullptr, &pbl_pinctrl_pac55xx_ops,          \
+                                        PBL_PINCTRL_PAC55XX_NUM_PADS, nullptr),                 \
+    .base = (_base),                                                                            \
+    .scc = (_scc),                                                                              \
   }
 
 /** @} */

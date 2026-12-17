@@ -386,6 +386,28 @@ PBL_TEST(fuel_gauge, restores_state) {
   assert_near(pbl_fuel_gauge_soc_get(&s_fg), soc, 0.0);
 }
 
+// Without an RC pair the polarization has no variance left after a minute
+PBL_TEST(fuel_gauge, restores_state_without_rc_pair) {
+  struct pbl_fuel_gauge_estimator estimator = s_estimator;
+  struct pbl_fuel_gauge_config config = s_config;
+  Cell c = {.soc = 0.6, .t = 25.0};
+  struct pbl_fuel_gauge_meas meas = prv_meas(&c, 0.001);
+  struct pbl_fuel_gauge_state state;
+
+  estimator.r1 = 0.0f;
+  estimator.tau1 = 0.0f;
+  config.estimator = &estimator;
+
+  pbl_fuel_gauge_init(&s_fg, &config, &meas, NULL);
+  for (int m = 0; m < 60; m++) {
+    meas = prv_meas(&c, 0.001);
+    pbl_fuel_gauge_update(&s_fg, &meas, 60.0f, PBL_FUEL_GAUGE_DISCHARGING);
+  }
+  pbl_fuel_gauge_state_get(&s_fg, &state);
+
+  pbl_test_assert_eq(pbl_fuel_gauge_init(&s_fg, &config, &meas, &state), 1);
+}
+
 PBL_TEST(fuel_gauge, discards_state_of_another_battery) {
   Cell c = {.soc = 0.9, .t = 25.0};
   struct pbl_fuel_gauge_meas meas = prv_meas(&c, 0.0);

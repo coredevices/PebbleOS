@@ -50,11 +50,11 @@ jobs:
       fail-fast: false
       matrix:
         host: [linux, macos]
-        platform: [flint, emery, gabbro]
+        platform: [basalt, flint, emery, gabbro]
         include:
           - host: linux
             os: ubuntu-24.04
-            container: ghcr.io/coredevices/pebbleos-docker:v21
+            container: ghcr.io/coredevices/pebbleos-docker:v22
           - host: macos
             os: macos-15
 
@@ -109,7 +109,7 @@ jobs:
         shell: bash
         run: |
           platform=$(tr a-z A-Z <<< "${{ matrix.platform }}")
-          pbl configure --board native -DCONFIG_PLATFORM_${platform}=y
+          pbl configure --board native -DCONFIG_PLATFORM_${platform}=y pebble/apps/normal
 
       - name: Build
         run: pbl build
@@ -146,12 +146,12 @@ jobs:
     needs: changes-native
     if: needs.changes-native.outputs.should-build == 'true'
     runs-on: ubuntu-24.04
-    container: ghcr.io/coredevices/pebbleos-docker:v21
+    container: ghcr.io/coredevices/pebbleos-docker:v22
 
     strategy:
       fail-fast: false
       matrix:
-        platform: [flint, emery, gabbro]
+        platform: [basalt, flint, emery, gabbro]
 
     steps:
       - name: Mark Github workspace as safe
@@ -182,7 +182,7 @@ jobs:
         shell: bash
         run: |
           platform=$(tr a-z A-Z <<< "${{ matrix.platform }}")
-          pbl configure --board native/wasm -DCONFIG_PLATFORM_${platform}=y -DCONFIG_DEBUG_INFO=n
+          pbl configure --board native/wasm -DCONFIG_PLATFORM_${platform}=y -DCONFIG_DEBUG_INFO=n pebble/apps/normal
 
       - name: Build
         run: pbl build

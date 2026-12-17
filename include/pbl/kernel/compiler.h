@@ -172,6 +172,13 @@
 #define PBL_CLZ(x) PBL_CLZ_IMPL(x)
 
 /**
+ * @brief Count leading zero bits of a 64-bit value.
+ *
+ * @param x Unsigned long long; undefined for 0.
+ */
+#define PBL_CLZ64(x) PBL_CLZ64_IMPL(x)
+
+/**
  * @brief Count trailing zero bits.
  *
  * @param x Unsigned int; undefined for 0.

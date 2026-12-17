@@ -8,12 +8,12 @@
 
 #include <pebble/applib/app_exit_reason.h>
 #include <pebble/applib/platform.h>
-#include <pebble/core/events.h>
 #include <pebble/process_management/app_install_types.h>
 #include <pebble/process_management/launch_config.h>
 #include <pebble/process_management/pebble_process_md.h>
 #include <pebble/services/accel_manager.h>
 #include <pebble/services/compositor/compositor.h>
+#include <pebble/services/wakeup.h>
 
 // Used to identify invalid or system app when using app_bank calls
 #define INVALID_BANK_ID    ~0
@@ -42,9 +42,9 @@ typedef struct ProcessContext {
   void *load_start;
   void *load_end;
 
-  //! Queue used to send events to the process. The process will read PebbleEvents from here using
-  //! sys_get_pebble_event.
-  struct pbl_msgq *to_process_event_queue;
+  //! Calls for the process, which takes them with sys_process_get_call(). A call without a
+  //! function asks the process to deinit.
+  struct pbl_msgq *to_process_queue;
 
   //! This bool indicates that we can safely stop and delete the process without causing
   //! any instability to the rest of the system. This is set in both graceful (process closing
@@ -69,6 +69,12 @@ typedef struct ProcessContext {
 
   //! The forced close of this process was requested, so it isn't a crash
   bool kill_requested;
+
+  //! The process returned from its main, so it closed cleanly
+  bool exited;
+
+  //! Tells this process apart from earlier ones in the same context
+  uint8_t generation;
 
   //! Arguments passed to the process'. This is a pointer to a struct
   //! that is defined by the application.
@@ -110,12 +116,15 @@ bool process_manager_check_SDK_compatible(const AppInstallId id);
 //! be cached
 void process_manager_launch_process(const ProcessLaunchConfig *config);
 
-//! Close the given process. This is the highest level call which transfers control to the manager
-//! of that type of task. That manager will in turn call
-//! process_manager_make_process_safe_to_kill/process_manager_process_cleanup If it's an app, this
-//! will cause the next app in the system app state machine to automatically get launched. May only
-//! be called from the Main task
-void process_manager_close_process(PebbleTask task, bool gracefully);
+//! Close the process of @p generation, unless it has already been cleaned up. This is the
+//! highest level call which transfers control to the manager of that type of task. That manager
+//! will in turn call process_manager_make_process_safe_to_kill/process_manager_process_cleanup If
+//! it's an app, this will cause the next app in the system app state machine to automatically get
+//! launched. May only be called from the Main task
+void process_manager_close_process(PebbleTask task, bool gracefully, uint8_t generation);
+
+//! Generation of the process of @p task, which queued closes of it carry
+uint8_t process_manager_get_generation(PebbleTask task);
 
 //! Called from the task itself, as it exits and reenters privileged mode
 [[noreturn]] void process_manager_task_exit(void);
@@ -136,20 +145,55 @@ struct pbl_thread *process_manager_thread_create(PebbleTask task, struct pbl_thr
 //! process_manager_make_process_safe_to_kill() returns true.
 void process_manager_process_cleanup(PebbleTask task);
 
+//! Clears the metadata of the process of @p task and releases it. Main only.
+void process_manager_release_md(PebbleTask task);
+
+//! Copies the UUID of the process of @p task, safe from any task.
+//! @return false if no process is running.
+bool process_manager_get_uuid(PebbleTask task, Uuid *uuid);
+
 //! Get the args for the current process
 const void *process_manager_get_current_process_args(void);
 
-//! Send an event to the process' event loop
-bool process_manager_send_event_to_process(PebbleTask task, PebbleEvent *e);
+//! Close the current process gracefully on Main, after the calls it queued so far. Only from a
+//! syscall of the process.
+void process_manager_exit_current_process(void);
 
-//! Get the number of messages currently waiting to be processed by the process
-uint32_t process_manager_process_events_waiting(PebbleTask task);
+//! Wait for the next call queued for the current process.
+void process_manager_get_current_process_call(struct pbl_task_call *call);
 
-//! Wrapper for \ref process_manager_send_event_to_process to send callback events to the app
-void process_manager_send_callback_event_to_process(PebbleTask task, void (*callback)(void *),
-                                                    void *data);
+//! Get the reason the current process was launched
+AppLaunchReason process_manager_get_current_process_launch_reason(void);
 
-//! Send a kill event for the given process to Main
+//! Get the button that launched the current process
+ButtonId process_manager_get_current_process_launch_button(void);
+
+//! Get the reason the current process gave for exiting
+AppExitReason process_manager_get_current_process_exit_reason(void);
+
+//! Set the reason the current process exits for. Invalid reasons are ignored.
+void process_manager_set_current_process_exit_reason(AppExitReason exit_reason);
+
+//! Get the wakeup event that launched the current process
+void process_manager_get_current_process_wakeup_info(WakeupInfo *info);
+
+//! Get the metadata of the current process, NULL if none
+const PebbleProcessMd *process_manager_get_current_process_md(void);
+
+//! Get the SDK type of the current process, ProcessAppSDKType_System if it has no metadata
+ProcessAppSDKType process_manager_get_current_process_sdk_type(void);
+
+//! Get the install id of the current process
+AppInstallId process_manager_get_current_process_id(void);
+
+//! Call @p fn on the process' task. A process whose queue stays full for a second is closed.
+//! @return false if the call was dropped.
+bool process_manager_call(PebbleTask task, pbl_work_call_fn_t fn, void *data);
+
+//! Like process_manager_call(), but drop the call if the queue is full, without closing.
+bool process_manager_try_call(PebbleTask task, pbl_work_call_fn_t fn, void *data);
+
+//! Close the process on Main once it handled the calls it queued, dropping its pending calls.
 void process_manager_put_kill_process_event(PebbleTask task, bool gracefully);
 
 //! Return true if the current process was compiled with any 2.x SDK

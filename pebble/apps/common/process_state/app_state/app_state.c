@@ -1,0 +1,608 @@
+/* SPDX-FileCopyrightText: 2024 Google LLC */
+/* SPDX-License-Identifier: Apache-2.0 */
+
+#include <pbl/kernel/assert.h>
+#include <pbl/kernel/compiler.h>
+#include <pbl/kernel/mpu.h>
+#include <pbl/util/memory_segment.h>
+
+#include <pebble/applib/app_message/app_message_internal.h>
+#include <pebble/applib/graphics/context.h>
+#include <pebble/applib/graphics/framebuffer.h>
+#include <pebble/applib/graphics/graphics.h>
+#include <pebble/applib/pbl_std/locale.h>
+#include <pebble/applib/touch_service_private.h>
+#include <pebble/graphics/animation/private.h>
+#include <pebble/graphics/ui/click.h>
+#include <pebble/graphics/ui/click_internal.h>
+#include <pebble/graphics/ui/layer.h>
+#include <pebble/graphics/ui/recognizer/list.h>
+#include <pebble/graphics/ui/recognizer/manager.h>
+#include <pebble/graphics/ui/recognizer/touch_nav.h>
+#include <pebble/graphics/ui/window_stack.h>
+#include <pebble/process_management/app_install_types.h>
+#include <pebble/process_management/app_manager.h>
+#include <pebble/process_management/process_loader.h>
+#include <pebble/process_state/app_state/app_state.h>
+#include <pebble/services/animation_service.h>
+#include <pebble/services/touch/touch.h>
+#include <pebble/syscalls.h>
+#include <pebble/ui/app_window_stack.h>
+#include <tinymt32.h>
+
+#if defined(CONFIG_MALLOC_INSTRUMENTATION) && defined(CONFIG_SHELL)
+#include <pbl/shell/shell.h>
+
+#include <pebble/process_management/process_manager.h>
+#endif
+
+typedef struct {
+  struct pbl_heap heap;
+
+  struct pbl_tm gmtime_tm;
+  struct pbl_tm localtime_tm;
+  char localtime_zone[PBL_TZ_LEN];
+
+  tinymt32_t rand_seed;
+
+  ProcessAppSDKType sdk_type;
+  int16_t initial_obstruction_origin_y;
+
+  ClickManager click_manager;
+
+  AppInbox *app_message_inbox;
+
+  ApplibInternalEventsInfo applib_internal_events_info;
+
+  GraphicsState graphics_state;
+
+  AppMessageCtx app_message_ctx;
+
+  WindowStack window_stack;
+
+  FrameBuffer framebuffer;
+
+  GTextContext graphics_context;
+
+  AccelServiceState accel_state;
+
+  CompassServiceConfig *compass_config;
+
+  PluginServiceState plugin_service_state;
+
+  void *user_data;
+
+  LogState log_state;
+
+  BatteryStateServiceState battery_state_service_state;
+  DarkModeServiceState dark_mode_service_state;
+
+  NotificationServiceState notification_service_state;
+
+  BacklightServiceState backlight_service_state;
+
+  TickTimerServiceState tick_timer_service_state;
+
+  TouchServiceState touch_service_state;
+
+  ConnectionServiceState connection_service_state;
+
+  MicStreamState mic_stream_state;
+  MicCaptureState mic_capture_state;
+
+  HealthServiceState health_service_state;
+
+  LocaleInfo locale_info;
+
+  bool app_framebuffer_render_pending;
+
+  AppFocusState app_focus_state;
+
+  UnobstructedAreaState unobstructed_area_service_state;
+
+  WakeupHandler wakeup_handler;
+
+  struct pbl_wire_subscriber wakeup_subscriber;
+
+  SpeakerFinishedCallback speaker_finish_handler;
+  void *speaker_finish_ctx;
+  struct pbl_wire_subscriber speaker_finish_subscriber;
+
+#ifdef CONFIG_TOUCH
+  RecognizerList recognizer_list;
+  RecognizerManager recognizer_manager;
+  TouchNavState touch_nav_state;
+  //! Whether this app participates in touch navigation. Set at launch to whether the current app is
+  //! a system app; a third-party app can opt in at runtime via app_touch_navigation_enable().
+  bool touch_nav_participating;
+  //! Whether this app EXPLICITLY opted in via app_touch_navigation_enable(). An opted-in app
+  //! follows the master "Touch" pref alone; mere participation (system apps) follows the system
+  //! nav state (master AND the Touch Navigation sub-pref).
+  bool touch_nav_opted_in;
+#endif
+
+  uint8_t *js_runtime_context_buffer;
+  JsRuntimeContext *js_runtime_context;
+
+  JsMemoryAPIContext *js_memory_api_context;
+
+  AppGlance glance;
+
+  TimelineItemActionSource current_timeline_item_action_source;
+
+  GBitmap *legacy2_framebuffer;
+
+  ContentIndicatorsBuffer content_indicators_buffer;
+} AppState;
+
+PBL_KERNEL_READONLY_DATA static AppState *s_app_state_ptr;
+
+bool app_state_configure(struct pbl_memory_segment *app_state_ram, ProcessAppSDKType sdk_type,
+                         int16_t obstruction_origin_y) {
+  PBL_KERNEL_READONLY_DATA_SET(s_app_state_ptr,
+                               pbl_memory_segment_split(app_state_ram, nullptr, sizeof(AppState)));
+  if (!s_app_state_ptr) {
+    return false;
+  }
+
+  s_app_state_ptr->sdk_type = sdk_type;
+  s_app_state_ptr->initial_obstruction_origin_y = obstruction_origin_y;
+
+  if (GBITMAP_NATIVE_FORMAT != GBitmapFormat1Bit && sdk_type == ProcessAppSDKType_Legacy2x) {
+    // When running legacy2 aplite apps on basalt we actually have some space
+    // after AppState that we don't need, because legacy2 aplite apps need to
+    // support running on the smaller platform anyway. We can use this space for
+    // doing legacy2 aplite-compatibility work. Note we don't have to worry
+    // about 3.x aplite here because we don't support running 3.x aplite apps on
+    // 3.x basalt platforms.
+
+    s_app_state_ptr->legacy2_framebuffer =
+        pbl_memory_segment_split(app_state_ram, nullptr, sizeof(GBitmap));
+    if (!s_app_state_ptr->legacy2_framebuffer) {
+      return false;
+    }
+
+    uint16_t row_size = gbitmap_format_get_row_size_bytes(LEGACY_2X_DISP_COLS, GBitmapFormat1Bit);
+    void *fb_data =
+        pbl_memory_segment_split(app_state_ram, nullptr, row_size * LEGACY_2X_DISP_ROWS);
+    if (!fb_data) {
+      return false;
+    }
+
+    *s_app_state_ptr->legacy2_framebuffer = (GBitmap){
+      .addr = fb_data,
+      .row_size_bytes = row_size,
+      .info.is_bitmap_heap_allocated = false,
+      .info.format = GBitmapFormat1Bit,
+      .info.version = GBITMAP_VERSION_0,
+      .bounds = {{0, 0}, {LEGACY_2X_DISP_COLS, LEGACY_2X_DISP_ROWS}}
+    };
+  }
+  return true;
+}
+
+#ifdef CONFIG_TOUCH
+// Touch-nav bridge effects for the app task.
+static bool prv_app_touch_nav_is_animating(void *ctx) {
+  return window_stack_is_animating(app_state_get_window_stack());
+}
+
+static bool prv_app_touch_nav_top_overrides_back(void *ctx) {
+  Window *top = app_window_stack_get_top_window();
+  return top && top->overrides_back_button;
+}
+
+static bool prv_app_touch_nav_top_tap_requires_action_bar(void *ctx) {
+  Window *top = app_window_stack_get_top_window();
+  return top && top->touch_tap_requires_action_bar;
+}
+
+static bool prv_app_touch_nav_top_bridge_disabled(void *ctx) {
+  Window *top = app_window_stack_get_top_window();
+  const bool window_opt_out = top && top->touch_bridge_disabled;
+  // The raw slot reflects only a genuine app raw subscription (touch_service_subscribe): the app
+  // twin installs into the separate system slot, and the backlight / nav system-hold live in the
+  // touch service layer, not this slot. So a set raw_handler means the app owns touch and must not
+  // also receive synthesized buttons.
+  const TouchServiceState *touch_state = app_state_get_touch_service_state();
+  const bool app_has_raw_subscriber = touch_state && (touch_state->raw_handler != nullptr);
+  return touch_nav_app_bridge_disabled(window_opt_out, app_has_raw_subscriber);
+}
+
+static void prv_app_touch_nav_pop_top(void *ctx) {
+  window_stack_pop_with_transition(app_state_get_window_stack(),
+                                   nullptr /* default pop transition */);
+}
+
+static void prv_app_touch_nav_emit_button(void *ctx, ButtonId button) {
+  ClickManager *cm = app_state_get_click_manager();
+  click_recognizer_handle_button_down(&cm->recognizers[button]);
+  click_recognizer_handle_button_up(&cm->recognizers[button]);
+}
+
+static const TouchNavOps s_app_touch_nav_ops = {
+  .is_animating = prv_app_touch_nav_is_animating,
+  .top_overrides_back = prv_app_touch_nav_top_overrides_back,
+  .top_tap_requires_action_bar = prv_app_touch_nav_top_tap_requires_action_bar,
+  .top_bridge_disabled = prv_app_touch_nav_top_bridge_disabled,
+  .pop_top = prv_app_touch_nav_pop_top,
+  .emit_button = prv_app_touch_nav_emit_button,
+  .idle_refresh = nullptr, // the app task has no idle-timeout refresh; that is the kernel's job
+};
+
+// Twin subscription effects for the app task. The subscribe/reconcile state machine lives in
+// touch_nav.c; these ops bind it to the app task's touch service slot and nav state.
+static bool prv_app_twin_pref_enabled(void *ctx) {
+  return sys_touch_nav_enabled();
+}
+
+static bool prv_app_twin_master_enabled(void *ctx) {
+  // The master "Touch" switch IS the global touch kill: an opted-in app follows it alone.
+  return sys_touch_service_is_enabled();
+}
+
+static void prv_app_twin_install_handler(void *ctx) {
+  // touch_service_set_system_handler also no-ops for watchfaces, so they never receive emulation.
+  touch_service_set_system_handler(touch_nav_dispatch, &s_app_state_ptr->touch_nav_state);
+  // Mark the app twin live so the dispatch gate and touch-driven backlight treat this app as
+  // navigating even when system nav (the Touch Navigation sub-pref) is off.
+  sys_touch_set_app_nav_active(true);
+}
+
+static void prv_app_twin_remove_handler(void *ctx) {
+  sys_touch_set_app_nav_active(false);
+  recognizer_manager_cancel_and_reset(&s_app_state_ptr->recognizer_manager);
+  touch_service_set_system_handler(nullptr, nullptr);
+}
+
+static const TouchNavTwinOps s_app_twin_ops = {
+  .pref_enabled = prv_app_twin_pref_enabled,
+  .master_enabled = prv_app_twin_master_enabled,
+  .install_handler = prv_app_twin_install_handler,
+  .remove_handler = prv_app_twin_remove_handler,
+};
+#endif
+
+PBL_NOINLINE void app_state_init(void) {
+  s_app_state_ptr->rand_seed.mat1 = 0; // Uninitialized
+
+  click_manager_init(&s_app_state_ptr->click_manager);
+
+#ifdef CONFIG_TOUCH
+  recognizer_manager_init(&s_app_state_ptr->recognizer_manager);
+  s_app_state_ptr->recognizer_manager.global_list = &s_app_state_ptr->recognizer_list;
+  touch_nav_state_init(&s_app_state_ptr->touch_nav_state, &s_app_state_ptr->recognizer_manager,
+                       &s_app_touch_nav_ops);
+  // Participate only when this is positively a system/built-in app (negative install id).
+  // Third-party app-DB apps (positive id) and unresolved/INSTALL_ID_INVALID (0) are inert by
+  // default and must opt in via app_touch_navigation_enable(), so the unsafe direction (unknown ->
+  // on) cannot happen.
+  s_app_state_ptr->touch_nav_participating =
+      app_install_id_from_system(app_manager_get_current_app_id());
+  s_app_state_ptr->touch_nav_opted_in = false;
+#endif
+
+  animation_private_state_init(&s_app_state_ptr->graphics_state.animation,
+                               PebbleTask_App * ANIMATION_HANDLES_PER_TASK);
+
+  app_message_init();
+
+  // Set the correct framebuffer size depending on the SDK version
+  GSize fb_size;
+  app_manager_get_framebuffer_size(&fb_size);
+  framebuffer_init(&s_app_state_ptr->framebuffer, &fb_size);
+
+  framebuffer_clear(&s_app_state_ptr->framebuffer);
+
+  const GContextInitializationMode init_mode =
+      (s_app_state_ptr->sdk_type == ProcessAppSDKType_System) ? GContextInitializationMode_System
+                                                              : GContextInitializationMode_App;
+  graphics_text_context_init(&s_app_state_ptr->graphics_context, &s_app_state_ptr->framebuffer,
+                             init_mode);
+
+  accel_service_state_init(app_state_get_accel_state());
+
+  plugin_service_state_init(app_state_get_plugin_service());
+
+  battery_state_service_state_init(app_state_get_battery_state_service_state());
+
+  dark_mode_service_state_init(app_state_get_dark_mode_service_state());
+
+  notification_service_state_init(app_state_get_notification_service_state());
+
+  backlight_service_state_init(app_state_get_backlight_service_state());
+
+  connection_service_state_init(app_state_get_connection_service_state());
+
+  mic_stream_state_init(app_state_get_mic_stream_state());
+  mic_capture_state_init(app_state_get_mic_capture_state());
+
+  tick_timer_service_state_init(app_state_get_tick_timer_service_state());
+
+  touch_service_state_init(app_state_get_touch_service_state());
+
+#ifdef CONFIG_TOUCH
+  // Route this app's touch events through the nav bridge when the master pref is on. No-op for
+  // watchfaces (touch_service_set_system_handler declines them).
+  app_touch_nav_subscribe();
+#endif
+
+  health_service_state_init(app_state_get_health_service_state());
+
+  locale_init_app_locale(app_state_get_locale_info());
+
+  content_indicator_init_buffer(app_state_get_content_indicators_buffer());
+
+  unobstructed_area_service_init(app_state_get_unobstructed_area_state(),
+                                 s_app_state_ptr->initial_obstruction_origin_y);
+
+#ifdef CONFIG_SERVICE_APP_GLANCES
+  app_glance_service_init_glance(app_state_get_glance());
+#endif
+
+  s_app_state_ptr->current_timeline_item_action_source = TimelineItemActionSourceModalNotification;
+}
+
+PBL_NOINLINE void app_state_deinit(void) {
+  animation_private_state_deinit(&s_app_state_ptr->graphics_state.animation);
+  health_service_state_deinit(app_state_get_health_service_state());
+  unobstructed_area_service_deinit(app_state_get_unobstructed_area_state());
+}
+
+struct pbl_heap *app_state_get_heap(void) {
+  return &s_app_state_ptr->heap;
+}
+
+struct pbl_tm *app_state_get_gmtime_tm(void) {
+  return &s_app_state_ptr->gmtime_tm;
+}
+struct pbl_tm *app_state_get_localtime_tm(void) {
+  return &s_app_state_ptr->localtime_tm;
+}
+char *app_state_get_localtime_zone(void) {
+  return s_app_state_ptr->localtime_zone;
+}
+void *app_state_get_rand_ptr(void) {
+  return &s_app_state_ptr->rand_seed;
+}
+
+AppInbox **app_state_get_app_message_inbox(void) {
+  return &s_app_state_ptr->app_message_inbox;
+}
+
+GraphicsState *app_state_get_graphics_state(void) {
+  return &s_app_state_ptr->graphics_state;
+}
+
+AnimationState *app_state_get_animation_state() {
+  return &s_app_state_ptr->graphics_state.animation;
+}
+
+AppMessageCtx *app_state_get_app_message_ctx(void) {
+  return &s_app_state_ptr->app_message_ctx;
+}
+
+ClickManager *app_state_get_click_manager() {
+  return &s_app_state_ptr->click_manager;
+}
+
+WindowStack *app_state_get_window_stack() {
+  return &s_app_state_ptr->window_stack;
+}
+
+FrameBuffer *app_state_get_framebuffer() {
+  return &s_app_state_ptr->framebuffer;
+}
+
+GContext *app_state_get_graphics_context() {
+  return &s_app_state_ptr->graphics_context.gcontext;
+}
+
+void app_state_set_user_data(void *data) {
+  s_app_state_ptr->user_data = data;
+}
+
+void *app_state_get_user_data(void) {
+  return s_app_state_ptr->user_data;
+}
+
+AccelServiceState *app_state_get_accel_state(void) {
+  return &s_app_state_ptr->accel_state;
+}
+
+CompassServiceConfig **app_state_get_compass_config(void) {
+  return &s_app_state_ptr->compass_config;
+}
+
+PluginServiceState *app_state_get_plugin_service(void) {
+  return &s_app_state_ptr->plugin_service_state;
+}
+
+LogState *app_state_get_log_state(void) {
+  return &s_app_state_ptr->log_state;
+}
+
+BatteryStateServiceState *app_state_get_battery_state_service_state(void) {
+  return &s_app_state_ptr->battery_state_service_state;
+}
+
+DarkModeServiceState *app_state_get_dark_mode_service_state(void) {
+  return &s_app_state_ptr->dark_mode_service_state;
+}
+
+NotificationServiceState *app_state_get_notification_service_state(void) {
+  return &s_app_state_ptr->notification_service_state;
+}
+
+BacklightServiceState *app_state_get_backlight_service_state(void) {
+  return &s_app_state_ptr->backlight_service_state;
+}
+
+TickTimerServiceState *app_state_get_tick_timer_service_state(void) {
+  return &s_app_state_ptr->tick_timer_service_state;
+}
+
+TouchServiceState *app_state_get_touch_service_state(void) {
+  return &s_app_state_ptr->touch_service_state;
+}
+
+ConnectionServiceState *app_state_get_connection_service_state(void) {
+  return &s_app_state_ptr->connection_service_state;
+}
+
+MicCaptureState *app_state_get_mic_capture_state(void) {
+  return &s_app_state_ptr->mic_capture_state;
+}
+
+MicStreamState *app_state_get_mic_stream_state(void) {
+  return &s_app_state_ptr->mic_stream_state;
+}
+
+HealthServiceState *app_state_get_health_service_state(void) {
+  return &s_app_state_ptr->health_service_state;
+}
+
+ContentIndicatorsBuffer *app_state_get_content_indicators_buffer(void) {
+  return &s_app_state_ptr->content_indicators_buffer;
+}
+
+LocaleInfo *app_state_get_locale_info(void) {
+  return &s_app_state_ptr->locale_info;
+}
+
+bool *app_state_get_framebuffer_render_pending() {
+  return &s_app_state_ptr->app_framebuffer_render_pending;
+}
+
+AppFocusState *app_state_get_app_focus_state(void) {
+  return &s_app_state_ptr->app_focus_state;
+}
+
+UnobstructedAreaState *app_state_get_unobstructed_area_state(void) {
+  return &s_app_state_ptr->unobstructed_area_service_state;
+}
+
+AppGlance *app_state_get_glance(void) {
+  return &s_app_state_ptr->glance;
+}
+
+WakeupHandler app_state_get_wakeup_handler(void) {
+  return s_app_state_ptr->wakeup_handler;
+}
+
+void app_state_set_wakeup_handler(WakeupHandler handler) {
+  s_app_state_ptr->wakeup_handler = handler;
+}
+
+struct pbl_wire_subscriber *app_state_get_wakeup_subscriber(void) {
+  return &s_app_state_ptr->wakeup_subscriber;
+}
+
+SpeakerFinishedCallback app_state_get_speaker_finish_handler(void) {
+  return s_app_state_ptr->speaker_finish_handler;
+}
+
+void app_state_set_speaker_finish_handler(SpeakerFinishedCallback handler) {
+  s_app_state_ptr->speaker_finish_handler = handler;
+}
+
+void *app_state_get_speaker_finish_ctx(void) {
+  return s_app_state_ptr->speaker_finish_ctx;
+}
+
+void app_state_set_speaker_finish_ctx(void *ctx) {
+  s_app_state_ptr->speaker_finish_ctx = ctx;
+}
+
+struct pbl_wire_subscriber *app_state_get_speaker_finish_subscriber(void) {
+  return &s_app_state_ptr->speaker_finish_subscriber;
+}
+
+GBitmap *app_state_legacy2_get_2bit_framebuffer(void) {
+  PBL_ASSERTN(s_app_state_ptr->legacy2_framebuffer);
+  return s_app_state_ptr->legacy2_framebuffer;
+}
+
+#ifdef CONFIG_TOUCH
+RecognizerList *app_state_get_recognizer_list(void) {
+  return &s_app_state_ptr->recognizer_list;
+}
+
+RecognizerManager *app_state_get_recognizer_manager(void) {
+  return &s_app_state_ptr->recognizer_manager;
+}
+
+TouchNavState *app_state_get_touch_nav_state(void) {
+  return &s_app_state_ptr->touch_nav_state;
+}
+
+void app_touch_nav_subscribe(void) {
+  // Install the nav dispatcher into the touch service system slot only when the twin gate passes:
+  // system nav for participating (system) apps, the master pref alone for explicitly opted-in
+  // apps. The gate/decision lives in touch_nav.c (unit-testable via s_app_twin_ops).
+  touch_nav_app_twin_subscribe(&s_app_twin_ops, s_app_state_ptr->touch_nav_participating,
+                               s_app_state_ptr->touch_nav_opted_in);
+}
+
+void app_touch_nav_resync(void) {
+  // Re-evaluate the gate for the running app after a pref flip: keeps an opted-in app subscribed
+  // when only the Touch Navigation sub-pref turned off, removes it when the master pref did.
+  touch_nav_app_twin_resync(&s_app_twin_ops, s_app_state_ptr->touch_nav_participating,
+                            s_app_state_ptr->touch_nav_opted_in);
+}
+
+void app_touch_nav_set_participating(bool enable) {
+  // Reconcile the subscription with the new opt-in state: subscribe on opt-in (a no-op while the
+  // master pref is off, until the pref turns on and the app resubscribes), unsubscribe on opt-out.
+  // Idempotent when nothing changes.
+  touch_nav_app_twin_reconcile(&s_app_twin_ops, &s_app_state_ptr->touch_nav_participating,
+                               &s_app_state_ptr->touch_nav_opted_in, enable);
+}
+#endif
+
+JsRuntimeContext *app_state_get_js_runtime_context(void) {
+  return s_app_state_ptr->js_runtime_context;
+}
+
+uint8_t *app_state_get_js_runtime_context_buffer(void) {
+  return s_app_state_ptr->js_runtime_context_buffer;
+}
+
+void app_state_set_js_runtime_context(uint8_t *unaligned_buffer,
+                                      JsRuntimeContext *js_runtime_context) {
+  s_app_state_ptr->js_runtime_context_buffer = unaligned_buffer;
+  s_app_state_ptr->js_runtime_context = js_runtime_context;
+}
+
+JsMemoryAPIContext *app_state_get_js_memory_api_context(void) {
+  return s_app_state_ptr->js_memory_api_context;
+}
+
+void app_state_set_js_memory_api_context(JsMemoryAPIContext *context) {
+  s_app_state_ptr->js_memory_api_context = context;
+}
+
+ApplibInternalEventsInfo *app_state_get_applib_internal_events_info(void) {
+  return &s_app_state_ptr->applib_internal_events_info;
+}
+
+TimelineItemActionSource app_state_get_current_timeline_item_action_source(void) {
+  return s_app_state_ptr->current_timeline_item_action_source;
+}
+
+void app_state_set_current_timeline_item_action_source(TimelineItemActionSource current_source) {
+  s_app_state_ptr->current_timeline_item_action_source = current_source;
+}
+
+#if defined(CONFIG_MALLOC_INSTRUMENTATION) && defined(CONFIG_SHELL)
+static void prv_heap_dump_line(const char *line, void *arg) {
+  pbl_shell_print(arg, "%s", line);
+}
+
+static int prv_cmd_heap_app(const struct pbl_shell *sh, size_t argc, char **argv) {
+  pbl_heap_dump(app_state_get_heap(), prv_heap_dump_line, (void *)sh);
+  return 0;
+}
+
+PBL_SHELL_SUBCMD_ADD(sub_app, heap, nullptr, "Dump the app heap", prv_cmd_heap_app, 0, 0);
+#endif

@@ -5,16 +5,15 @@
 
 #include <pebble/applib/app_timer.h>
 #include <pebble/applib/graphics/graphics.h>
-#include <pebble/applib/ui/kino/kino_layer.h>
-#include <pebble/applib/ui/layer.h>
-#include <pebble/applib/ui/text_layer.h>
+#include <pebble/graphics/ui/layer.h>
+#include <pebble/graphics/ui/text_layer.h>
 #include <pebble/services/timeline/timeline_resources.h>
+#include <pebble/ui/kino/layer.h>
 
 #define PEEK_LAYER_UNFOLD_DURATION 500
 #define PEEK_LAYER_SCALE_DURATION  300
 
-#define MAX_PEEK_LAYER_TEXT_LEN   40
-#define MAX_PEEK_LAYER_NUMBER_LEN 10
+#define MAX_PEEK_LAYER_TEXT_LEN 40
 
 //! Icon position adjustment applied to user given frames
 //! Usually user frames are the window bounds, so this moves icons slightly above center
@@ -87,9 +86,6 @@ void peek_layer_set_duration(PeekLayer *peek_layer, uint32_t duration);
 //! Play the primed animation of the peek layer.
 void peek_layer_play(PeekLayer *peek_layer);
 
-//! Get the size of the primed animation reel.
-GSize peek_layer_get_size(PeekLayer *peek_layer);
-
 //! Create the primed animation of the peek layer.
 ImmutableAnimation *peek_layer_create_play_animation(PeekLayer *peek_layer);
 
@@ -116,23 +112,11 @@ void peek_layer_clear_fields(PeekLayer *peek_layer);
 //! Hides visibility of the fields while retaining the text.
 void peek_layer_set_fields_hidden(PeekLayer *peek_layer, bool hidden);
 
-//! Set the peek layer number text. The text is copied over.
-//! If the title starts with a number, such as in "5 MIN.", number should be used in conjunction
-//! with the title rather than including the number in the title text. It is positioned to the left
-//! of the title in the same line, and together they are horizontally centered. Its font size is
-//! comparable to the title and is larger than the subtitle.
-void peek_layer_set_number(PeekLayer *peek_layer, const char *number);
-
 //! Set the peek layer title text. The text is copied over.
 //! The title is suitable for most use cases, appearing as dialog text in a dialog.
 //! Its default font size is larger than the subtitle, but can also be configured to any other font
 //! with \ref peek_layer_set_title_font.
 void peek_layer_set_title(PeekLayer *peek_layer, const char *title);
-
-//! Set the peek layer subtitle text. The text is copied over.
-//! The subtitle is for providing additional context that the user may wish to have.
-//! It is positioned above the title, and has a font size smaller than the title.
-void peek_layer_set_subtitle(PeekLayer *peek_layer, const char *subtitle);
 
 //! Set the title font of the peek layer.
 void peek_layer_set_title_font(PeekLayer *peek_layer, GFont font);

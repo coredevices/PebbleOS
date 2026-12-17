@@ -3,7 +3,7 @@
 
 #include <pbl/kernel/compiler.h>
 
-#include <pebble/applib/graphics/graphics_private.h>
+#include <pebble/graphics/draw/private.h>
 
 PBL_WEAK void graphics_private_set_pixel(GContext *ctx, GPoint point) {
 }

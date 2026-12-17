@@ -10,23 +10,48 @@
 #include <pbl/util/byteorder.h>
 #include <pbl/util/math.h>
 #include <pbl/util/size.h>
+#include <pbl/wire/wire.h>
 
 #include <fake_app_manager.h>
-#include <fake_events.h>
 #include <fake_pbl_malloc.h>
 #include <fake_pebble_tasks.h>
 #include <fake_sys_work.h>
 #include <pbl_test.h>
-#include <pebble/services/event_service.h>
+#include <pebble/core/pebble_tasks.h>
+#include <pebble/core/task_domains.h>
+#include <pebble/services/accel_manager.h>
+#include <pebble/syscalls.h>
+
+//! Fake domains, one per task
+static struct pbl_wire_domain s_task_domains[NumPebbleTask];
+
+struct pbl_wire_domain *pebble_task_wire_domain(PebbleTask task) {
+  return &s_task_domains[task];
+}
+
+PebbleTask pebble_task_for_wire_domain(const struct pbl_wire_domain *domain) {
+  return (PebbleTask)(domain - s_task_domains);
+}
 
 // helpers from accel manager
 extern struct pbl_sensing_client *test_accel_manager_get_client(AccelManagerState *state);
 extern void test_accel_manager_reset(void);
 
-// stub
-void event_service_init(PebbleEventType type, EventServiceAddSubscriberCallback start_cb,
-                        EventServiceRemoveSubscriberCallback stop_cb) {
+// Last shake published to the shake subscribers
+static int s_shake_count;
+static void *s_last_shake;
+static int s_motion_backlight_count;
+
+void pbl_wire_publish(struct pbl_wire_channel *subscribers, void *data) {
+  if (subscribers == &accel_shake_chan) {
+    s_shake_count++;
+    s_last_shake = data;
+  } else if (subscribers == &accel_motion_backlight_chan) {
+    s_motion_backlight_count++;
+  }
 }
+
+// stub
 void sys_vibe_history_start_collecting(void) {
 }
 void sys_vibe_history_stop_collecting(void) {
@@ -42,9 +67,6 @@ uint32_t vibes_get_time_since_last_vibe_ms(void) {
 }
 bool shell_prefs_get_accel_shake_log_info_enabled(void) {
   return false;
-}
-struct pbl_msgq *pebble_task_get_to_queue(PebbleTask task) {
-  return nullptr;
 }
 
 // Fake accelerometer, through the real class layer
@@ -337,29 +359,51 @@ static void prv_run_accel_test(int *sample_arr, int num_items) {
 
 // enumerate through all possible sampling rate combinations and confirm
 // that the correct frequency is selected
+#define SHAKE_MIN CONFIG_SERVICE_ACCEL_MANAGER_SHAKE_THRESHOLD_MIN
+#define SHAKE_MAX CONFIG_SERVICE_ACCEL_MANAGER_SHAKE_THRESHOLD_MAX
+#define SHAKE_MID (SHAKE_MAX - (SHAKE_MAX - SHAKE_MIN) / 2)
+
 PBL_TEST(accel_manager, sensitivity_sets_the_shake_threshold) {
   accel_manager_update_sensitivity(100);
-  pbl_test_assert_eq(s_shake_threshold, 1000);
+  pbl_test_assert_eq(s_shake_threshold, SHAKE_MIN);
   accel_manager_update_sensitivity(0);
-  pbl_test_assert_eq(s_shake_threshold, 9000);
+  pbl_test_assert_eq(s_shake_threshold, SHAKE_MAX);
   accel_manager_update_sensitivity(50);
-  pbl_test_assert_eq(s_shake_threshold, 5000);
+  pbl_test_assert_eq(s_shake_threshold, SHAKE_MID);
   accel_enable_high_sensitivity(true);
-  pbl_test_assert_eq(s_shake_threshold, 1000);
+  pbl_test_assert_eq(s_shake_threshold, SHAKE_MIN);
   accel_enable_high_sensitivity(false);
-  pbl_test_assert_eq(s_shake_threshold, 5000);
+  pbl_test_assert_eq(s_shake_threshold, SHAKE_MID);
 }
 
 PBL_TEST(accel_manager, high_sensitivity_gives_back_the_drivers_threshold) {
   s_shake_threshold = 4321;
 
   accel_enable_high_sensitivity(true);
-  pbl_test_assert_eq(s_shake_threshold, 1000);
+  pbl_test_assert_eq(s_shake_threshold, SHAKE_MIN);
   accel_enable_high_sensitivity(true);
-  pbl_test_assert_eq(s_shake_threshold, 1000);
+  pbl_test_assert_eq(s_shake_threshold, SHAKE_MIN);
   accel_enable_high_sensitivity(false);
   pbl_test_assert_eq(s_shake_threshold, 4321);
 }
+
+#ifdef TEST_WK_THS_CODE_MAX
+//! Code the LIS2DW12 and LSM6DSO program at ±4 g, the lowest not below @p mm_s2
+static int64_t prv_wk_ths_code_4g(int32_t mm_s2) {
+  const int64_t num = 4000LL * 196133;
+  const int64_t den = 64 * 20000;
+
+  return mm_s2 <= 0 ? 0 : (((int64_t)mm_s2 * 2 - 1) * den + 2 * num - 1) / (2 * num);
+}
+
+PBL_TEST(accel_manager, sensitivity_keeps_the_original_wake_up_codes) {
+  for (int32_t percent = 0; percent <= 100; percent++) {
+    accel_manager_update_sensitivity(percent);
+    pbl_test_assert_eq(prv_wk_ths_code_4g(s_shake_threshold),
+                       TEST_WK_THS_CODE_MAX - percent * (TEST_WK_THS_CODE_MAX - 1) / 100);
+  }
+}
+#endif
 
 PBL_TEST(accel_manager, samples_round_to_the_nearest_mg) {
   AccelData data;
@@ -684,33 +728,55 @@ static void prv_report_shake(enum pbl_sensor_mod mod, int8_t direction) {
   pbl_sensor_report_event(ACCEL, &event);
 }
 
-PBL_TEST(accel_manager, rotation_inverts_shakes_on_x_and_y) {
-  PebbleEvent e;
+static void prv_assert_last_shake(IMUCoordinateAxis axis, int32_t direction) {
+  IMUCoordinateAxis last_axis;
+  int32_t last_direction;
 
+  accel_tap_unpack(s_last_shake, &last_axis, &last_direction);
+  pbl_test_assert_eq(last_axis, axis);
+  pbl_test_assert_eq(last_direction, direction);
+}
+
+PBL_TEST(accel_manager, rotation_inverts_shakes_on_x_and_y) {
+  s_shake_count = 0;
+  s_motion_backlight_count = 0;
   accel_manager_set_motion_backlight_enabled(true);
   pbl_test_assert(pbl_sensor_get_event(ACCEL, PBL_SENSOR_EVENT_SHAKE));
 
   prv_report_shake(PBL_SENSOR_MOD_Y, 1);
-  e = fake_event_get_last();
-  pbl_test_assert_eq(e.type, PEBBLE_ACCEL_SHAKE_EVENT);
-  pbl_test_assert_eq(e.accel_tap.axis, AXIS_Y);
-  pbl_test_assert_eq(e.accel_tap.direction, 1);
+  pbl_test_assert_eq(s_shake_count, 1);
+  pbl_test_assert_eq(s_motion_backlight_count, 1);
+  prv_assert_last_shake(AXIS_Y, 1);
 
   accel_manager_set_rotated(true);
   prv_report_shake(PBL_SENSOR_MOD_Y, 1);
-  e = fake_event_get_last();
-  pbl_test_assert_eq(e.accel_tap.axis, AXIS_Y);
-  pbl_test_assert_eq(e.accel_tap.direction, -1);
+  prv_assert_last_shake(AXIS_Y, -1);
 
   prv_report_shake(PBL_SENSOR_MOD_X, -1);
-  e = fake_event_get_last();
-  pbl_test_assert_eq(e.accel_tap.axis, AXIS_X);
-  pbl_test_assert_eq(e.accel_tap.direction, 1);
+  prv_assert_last_shake(AXIS_X, 1);
 
   prv_report_shake(PBL_SENSOR_MOD_Z, -1);
-  e = fake_event_get_last();
-  pbl_test_assert_eq(e.accel_tap.axis, AXIS_Z);
-  pbl_test_assert_eq(e.accel_tap.direction, -1);
+  prv_assert_last_shake(AXIS_Z, -1);
+}
+
+PBL_TEST(accel_manager, subscribers_enable_detection) {
+  pbl_test_assert(!pbl_sensor_get_event(ACCEL, PBL_SENSOR_EVENT_SHAKE));
+  pbl_test_assert(!pbl_sensor_get_event(ACCEL, PBL_SENSOR_EVENT_DOUBLE_TAP));
+
+  accel_shake_chan.changed(pebble_task_wire_domain(PebbleTask_App), true);
+  accel_double_tap_chan.changed(pebble_task_wire_domain(PebbleTask_Main), true);
+  pbl_test_assert(pbl_sensor_get_event(ACCEL, PBL_SENSOR_EVENT_SHAKE));
+  pbl_test_assert(pbl_sensor_get_event(ACCEL, PBL_SENSOR_EVENT_DOUBLE_TAP));
+
+  // Shakes only reach the motion backlight while it is enabled
+  s_motion_backlight_count = 0;
+  prv_report_shake(PBL_SENSOR_MOD_X, 1);
+  pbl_test_assert_eq(s_motion_backlight_count, 0);
+
+  accel_shake_chan.changed(pebble_task_wire_domain(PebbleTask_App), false);
+  accel_double_tap_chan.changed(pebble_task_wire_domain(PebbleTask_Main), false);
+  pbl_test_assert(!pbl_sensor_get_event(ACCEL, PBL_SENSOR_EVENT_SHAKE));
+  pbl_test_assert(!pbl_sensor_get_event(ACCEL, PBL_SENSOR_EVENT_DOUBLE_TAP));
 }
 
 //! Batches are stamped in uptime; subscribers get the wall clock

@@ -17,4 +17,3 @@ void *app_zalloc_check(size_t size);
 void *app_calloc(size_t count, size_t size);
 void *app_calloc_check(size_t count, size_t size);
 void app_free(void *ptr);
-char *app_strdup(const char *s);

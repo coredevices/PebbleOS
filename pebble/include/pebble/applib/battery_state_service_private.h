@@ -3,13 +3,15 @@
 
 #pragma once
 
+#include <pbl/wire/wire.h>
+
 #include <pebble/applib/battery_state_service.h>
-#include <pebble/applib/event_service_client.h>
+#include <pebble/core/pebble_tasks.h>
 
 typedef struct BatteryStateServiceState {
   BatteryStateHandler handler;
 
-  EventServiceInfo bss_info;
+  struct pbl_wire_subscriber subscriber;
 } BatteryStateServiceState;
 
 void battery_state_service_state_init(BatteryStateServiceState *state);

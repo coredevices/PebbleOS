@@ -25,10 +25,9 @@
 ////////////////////////////////////////////////////////////////
 #include <stubs_dark_mode_updater.h>
 
-void prefs_sync_init(void) {
-}
+extern void shell_prefs_init(void);
 
-void event_put(PebbleEvent *event) {
+void prefs_sync_init(void) {
 }
 
 void language_pack_enable(bool enable) {
@@ -167,6 +166,53 @@ PBL_TEST(prefs_db, dark_mode_schedule) {
     shell_prefs_get_dark_mode_schedule(&read);
     pbl_test_assert_mem_eq(&read, &expected, sizeof(expected));
   }
+}
+
+PBL_TEST(prefs_db, battery_saver_uses_board_cap) {
+  backlight_set_preset(BacklightPreset_Standard);
+  pbl_test_assert_eq(backlight_get_intensity(), CONFIG_BACKLIGHT_STANDARD_INTENSITY);
+
+  const uint8_t saver = BacklightPreset_BatterySaver;
+  prv_insert_from_phone("lightPreset", &saver, sizeof(saver));
+  fake_sys_work_callbacks_invoke_pending();
+  pbl_test_assert_eq(backlight_get_preset(), BacklightPreset_BatterySaver);
+  pbl_test_assert_eq(backlight_get_intensity(), CONFIG_BACKLIGHT_BATTERY_SAVER_INTENSITY);
+  pbl_test_assert_eq(backlight_get_timeout_ms(), 3000);
+
+  backlight_set_preset(BacklightPreset_Standard);
+  pbl_test_assert_eq(backlight_get_preset(), BacklightPreset_Standard);
+  pbl_test_assert_eq(backlight_get_intensity(), CONFIG_BACKLIGHT_STANDARD_INTENSITY);
+}
+
+PBL_TEST(prefs_db, battery_saver_old_intensity_migrates) {
+  // Old firmware stored Battery Saver with intensity 25 on every board.
+  backlight_set_preset(BacklightPreset_BatterySaver);
+  backlight_set_intensity(25);
+  pbl_test_assert_eq(backlight_get_preset(), BacklightPreset_Advanced);
+
+  shell_prefs_init();
+  pbl_test_assert_eq(backlight_get_preset(), BacklightPreset_BatterySaver);
+  pbl_test_assert_eq(backlight_get_intensity(), CONFIG_BACKLIGHT_BATTERY_SAVER_INTENSITY);
+  uint8_t stored = 0;
+  const char *key = "lightIntensity";
+  pbl_test_assert_eq(prefs_db_read((uint8_t *)key, strlen(key), &stored, sizeof(stored)), 0);
+  pbl_test_assert_eq(stored, CONFIG_BACKLIGHT_BATTERY_SAVER_INTENSITY);
+
+  // One-time: a later Saver-at-25 is the user's choice and survives a reboot.
+  backlight_set_intensity(25);
+  shell_prefs_init();
+  pbl_test_assert_eq(backlight_get_intensity(), 25);
+}
+
+PBL_TEST(prefs_db, battery_saver_customized_keeps_intensity) {
+  // Saver at 25 with another setting changed is a custom setup: leave it alone.
+  backlight_set_preset(BacklightPreset_BatterySaver);
+  backlight_set_intensity(25);
+  backlight_set_timeout_ms(5000);
+
+  shell_prefs_init();
+  pbl_test_assert_eq(backlight_get_intensity(), 25);
+  pbl_test_assert_eq(backlight_get_preset(), BacklightPreset_Advanced);
 }
 
 PBL_TEST(prefs_db, backlight_preset_from_phone) {

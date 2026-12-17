@@ -20,8 +20,9 @@ A platform is a name and a description (see docs/sdk/platforms.md):
 defines and resource tags derived from the description, and the limits.
 The platforms come from
 
-- the frozen platforms below, which no firmware is built for anymore;
-- Kconfig.platform, in a firmware checkout, which defines the others;
+- the frozen platforms below, whose SDK no longer changes;
+- Kconfig.platform, in a firmware checkout, which defines the platforms the
+  firmware is built for;
 - the `platform.json` of each platform of an SDK, when this is the SDK's
   copy.
 """
@@ -605,7 +606,11 @@ def _load_platforms():
 
     kconfig = os.path.join(os.path.dirname(here), "Kconfig.platform")
     if os.path.isfile(kconfig):
-        descriptors += kconfig_descriptors(kconfig)
+        # A frozen platform the firmware is built for keeps its frozen SDK
+        frozen = {desc["name"] for desc in FROZEN_DESCRIPTORS}
+        descriptors += [
+            desc for desc in kconfig_descriptors(kconfig) if desc["name"] not in frozen
+        ]
     else:
         # In an SDK this is <sdk>/common/tools.
         descriptors += sdk_descriptors(os.path.dirname(os.path.dirname(here)))

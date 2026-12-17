@@ -60,6 +60,7 @@
  * @brief Write a new, empty version of the file that replaces the current one on close.
  *
  * Until pbl_fs_close(), opening the path returns the current version, and a reboot keeps it.
+ * pbl_fs_discard() closes the file without replacing the current version.
  * Fails with @c -ENOENT if the file does not exist, unless @ref PBL_FS_O_CREATE is set, which
  * then creates it as usual. Implies @ref PBL_FS_O_WRITE.
  */
@@ -138,7 +139,8 @@ struct pbl_fs_dir {
 /**
  * @brief Callback of pbl_fs_watch_add().
  *
- * Runs on the thread that closed or removed the file. It must not add or remove watches.
+ * Runs on the thread that closed or removed the file, without file system locks held. It must
+ * not remove its own watch.
  *
  * @param user_data Data passed to pbl_fs_watch_add().
  */
@@ -267,6 +269,19 @@ int pbl_fs_sync(struct pbl_fs_file *file);
 int pbl_fs_close(struct pbl_fs_file *file);
 
 /**
+ * @brief Close a file opened with @ref PBL_FS_O_REPLACE without committing it.
+ *
+ * The new version is dropped and the path keeps what it had when the file was opened: the
+ * current version, or no file if @ref PBL_FS_O_CREATE created it. Watchers are not notified.
+ * The handle is invalid afterwards, unless the file cannot be discarded.
+ *
+ * @param file File opened with @ref PBL_FS_O_REPLACE.
+ * @retval -EINVAL The file was not opened with @ref PBL_FS_O_REPLACE; it stays open.
+ * @retval -ENOTSUP The format cannot discard files; the file stays open.
+ */
+int pbl_fs_discard(struct pbl_fs_file *file);
+
+/**
  * @brief Remove a file.
  *
  * @param path Absolute path.
@@ -347,6 +362,8 @@ struct pbl_fs_watch *pbl_fs_watch_add(const char *path, uint32_t events, pbl_fs_
 
 /**
  * @brief Stop watching a file.
+ *
+ * Waits for running callbacks of the watch to return; none runs once this returns.
  *
  * @param watch Watch returned by pbl_fs_watch_add().
  */

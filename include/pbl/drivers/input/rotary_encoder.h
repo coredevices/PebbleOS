@@ -63,11 +63,15 @@ int pbl_input_rotary_encoder_init(const struct pbl_device *dev);
                                         _wakeup_source)                               \
   static struct pbl_input_rotary_encoder_state sym##_rotary_encoder_state;            \
   PBL_DEVICE_STATE_DEFINE(sym);                                                       \
-  PBL_DEVICE_INSTANCE_DEV(sym, struct pbl_input_rotary_encoder) {                     \
+  PBL_DEVICE_INSTANCE_DEV(sym, struct pbl_input_rotary_encoder) = {                   \
     .dev = PBL_DEVICE_INIT_CLASS(sym, _name, pbl_input_rotary_encoder_init, nullptr,  \
                                  &pbl_input_class),                                   \
-    .a = _a, .b = _b, .code = (_code), .steps_per_period = (_steps_per_period),       \
-    .wakeup_source = (_wakeup_source), .state = &sym##_rotary_encoder_state,          \
+    .a = _a,                                                                          \
+    .b = _b,                                                                          \
+    .code = (_code),                                                                  \
+    .steps_per_period = (_steps_per_period),                                          \
+    .wakeup_source = (_wakeup_source),                                                \
+    .state = &sym##_rotary_encoder_state,                                             \
   }
 
 /** @} */

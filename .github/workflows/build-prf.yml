@@ -51,7 +51,7 @@ jobs:
     runs-on: ubuntu-24.04
 
     container:
-      image: ghcr.io/coredevices/pebbleos-docker:v21
+      image: ghcr.io/coredevices/pebbleos-docker:v22
 
     strategy:
       matrix:
@@ -61,8 +61,8 @@ jobs:
           - obelix@pvt
           - getafix@dvt
           - getafix@dvt2
-        mode:
-          - normal
+        app:
+          - prf
           - mfg
 
     steps:
@@ -85,7 +85,7 @@ jobs:
       - name: Restore the compiler cache
         uses: ./.github/actions/ccache
         with:
-          key: prf-${{ matrix.board }}-${{ matrix.mode }}
+          key: prf-${{ matrix.board }}-${{ matrix.app }}
 
       - name: Install Python dependencies
         run: |
@@ -106,9 +106,7 @@ jobs:
       - name: Configure
         shell: bash
         run: |
-          VARIANT=prf
-          if [ "${{ matrix.mode }}" == "mfg" ]; then
-            VARIANT=mfg
+          if [ "${{ matrix.app }}" == "mfg" ]; then
             OPTS="-DCONFIG_LOG_HASHED=n"
           fi
 
@@ -116,7 +114,7 @@ jobs:
             OPTS="${OPTS} -DCONFIG_RELEASE=y"
           fi
 
-          pbl configure --board '${{ matrix.board }}' --variant $VARIANT $OPTS
+          pbl configure --board '${{ matrix.board }}' $OPTS pebble/apps/${{ matrix.app }}
 
       - name: Build
         run: pbl build
@@ -124,7 +122,7 @@ jobs:
       - name: Save the compiler cache
         uses: ./.github/actions/ccache-save
         with:
-          key: prf-${{ matrix.board }}-${{ matrix.mode }}
+          key: prf-${{ matrix.board }}-${{ matrix.app }}
 
       - name: Bundle
         run: pbl bundle
@@ -136,14 +134,14 @@ jobs:
       - name: Copy artifacts
         env:
           BOARD: ${{ steps.artifact_board.outputs.NAME }}
-          MODE: ${{ matrix.mode }}
+          APP: ${{ matrix.app }}
         run: |
           # MFG images link for the main area and bundle as normal firmware.
           pbz=$(ls build/*_${BOARD}_*.pbz)
           version=$(basename "$pbz" | sed -E "s/^(recovery|normal)_${BOARD}_//; s/(_slot[01])?\.pbz$//")
 
           mkdir artifacts
-          if [ "$MODE" = "mfg" ]; then
+          if [ "$APP" = "mfg" ]; then
             prefix="prf_mfg"
           else
             prefix="prf"
@@ -161,7 +159,7 @@ jobs:
       - name: Store
         uses: actions/upload-artifact@v7
         with:
-          name: prf-${{ steps.artifact_board.outputs.NAME }}-${{ matrix.mode }}
+          name: prf-${{ steps.artifact_board.outputs.NAME }}-${{ matrix.app }}
           path: artifacts
 
       - name: Get Build ID
@@ -170,7 +168,7 @@ jobs:
           echo "BUILD_ID=$(readelf -n build/pebbleos.elf | sed -n -e 's/^.*Build ID: //p')" >> "$GITHUB_OUTPUT"
 
       - name: Upload log hash dictionary
-        if: ${{ matrix.mode != 'mfg' && github.event_name == 'push' && github.repository == 'coredevices/PebbleOS' }}
+        if: ${{ matrix.app != 'mfg' && github.event_name == 'push' && github.repository == 'coredevices/PebbleOS' }}
         env:
           AWS_ACCESS_KEY_ID: ${{ secrets.LOG_HASH_BUCKET_KEY_ID }}
           AWS_SECRET_ACCESS_KEY: ${{ secrets.LOG_HASH_BUCKET_SECRET }}

@@ -1,6 +1,8 @@
 /* SPDX-FileCopyrightText: 2024 Google LLC */
 /* SPDX-License-Identifier: Apache-2.0 */
 
+#include <string.h>
+
 #include <pbl/fs/fs.h>
 #include <pbl/settings/settings.h>
 
@@ -9,6 +11,7 @@
 #include <pebble/process_management/pebble_process_info.h>
 #include <pebble/process_management/pebble_process_md.h>
 #include <pebble/services/blob_db/app_db.h>
+#include <pebble/services/put_bytes/put_bytes.h>
 
 // Fixture
 ////////////////////////////////////////////////////////////////

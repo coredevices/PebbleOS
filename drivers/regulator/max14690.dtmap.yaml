@@ -1,0 +1,20 @@
+# SPDX-FileCopyrightText: 2026 Core Devices LLC
+# SPDX-License-Identifier: Apache-2.0
+
+compatible: maxim,max14690
+config: REGULATOR_MAX14690
+class: regulator
+define: PBL_REGULATOR_MAX14690_DEFINE
+children:
+  node: regulators
+  names:
+    ldo1: PBL_REGULATOR_MAX14690_LDO1
+    ldo2: PBL_REGULATOR_MAX14690_LDO2
+    ldo3: PBL_REGULATOR_MAX14690_LDO3
+args:
+  - string: regulator-name
+  - parent: max14690
+  - id: true
+  - prop: regulator-enable-ramp-delay
+    default: 0
+  - flag: regulator-always-on

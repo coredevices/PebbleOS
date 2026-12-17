@@ -3,11 +3,16 @@
 
 #pragma once
 
-#include <pebble/applib/event_service_client.h>
+#include <stdbool.h>
+#include <stdint.h>
+
+#include <pbl/wire/wire.h>
+
 #include <pebble/applib/mic_stream.h>
+#include <pebble/core/pebble_tasks.h>
 
 typedef struct MicStreamState {
-  EventServiceInfo event_info;
+  struct pbl_wire_subscriber subscriber;
   MicStreamHandlers handlers;
   void *context;
   bool active;

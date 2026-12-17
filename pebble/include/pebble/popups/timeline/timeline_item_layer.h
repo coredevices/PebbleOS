@@ -3,10 +3,10 @@
 
 #pragma once
 
-#include <pebble/applib/graphics/text.h>
-#include <pebble/applib/ui/layer.h>
-#include <pebble/applib/ui/property_animation_private.h>
-#include <pebble/core/events.h>
+#include <pebble/graphics/animation/property_animation_private.h>
+#include <pebble/graphics/text/text.h>
+#include <pebble/graphics/ui/click.h>
+#include <pebble/graphics/ui/layer.h>
 #include <pebble/services/timeline/item.h>
 #include <pebble/services/timeline/timeline_layout.h>
 
@@ -40,12 +40,6 @@ void timeline_item_layer_deinit(TimelineItemLayer *item_layer);
 //! @param info a pointer to the TimelineLayoutInfo to use for the item
 void timeline_item_layer_set_item(TimelineItemLayer *item_layer, TimelineItem *item,
                                   TimelineLayoutInfo *info);
-
-//! Down click handler for the TimelineItemLayer
-void timeline_item_layer_down_click_handler(ClickRecognizerRef recognizer, void *context);
-
-//! Up click handler for the TimelineItemLayer
-void timeline_item_layer_up_click_handler(ClickRecognizerRef recognizer, void *context);
 
 //! Convenience function to set the \ref ClickConfigProvider callback on the
 //! given window to menu layer's internal click config provider. This internal

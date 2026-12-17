@@ -37,7 +37,9 @@ static_assert(PRF_RECORD_KEY_SIZE == PBL_BT_PRF_STORE_KEY_SIZE);
 
 static PBL_MUTEX_DEFINE(s_lock);
 
-// Under s_lock: the slot of the last valid record, and the first one nothing was written to.
+// Under s_lock: whether the partition was scanned, which gives the slot of the last valid record
+// and the first one nothing was written to.
+static bool s_scanned;
 static uint32_t s_cur = NO_SLOT;
 static uint32_t s_free;
 
@@ -70,26 +72,83 @@ static bool prv_is_intact(const struct prf_record *record) {
 static int prv_erase(void) {
   int ret;
 
-  s_cur = NO_SLOT;
-
   ret = pbl_flash_partition_erase(PART_SHARED_PRF_STORAGE, 0U, PART_SHARED_PRF_STORAGE_SIZE);
   if (ret != 0) {
-    // What is there is not known: nothing is written before it is erased.
-    s_free = NUM_SLOTS;
+    // What is there is not known: it is scanned again before the next access.
+    s_scanned = false;
     return ret;
   }
 
+  s_scanned = true;
+  s_cur = NO_SLOT;
   s_free = 0U;
 
   return 0;
 }
 
-// The store as it is: nothing in it if there is no record.
-static void prv_load(struct prf_record *record) {
-  if (s_cur == NO_SLOT ||
-      pbl_flash_read(FLASH, prv_slot_addr(s_cur), record, sizeof(*record)) != 0) {
-    memset(record, 0, sizeof(*record));
+static int prv_scan(void) {
+  struct prf_record record;
+  int ret;
+
+  s_scanned = false;
+  s_cur = NO_SLOT;
+  s_free = 0U;
+
+  for (uint32_t slot = 0U; slot < NUM_SLOTS; slot++) {
+    ret = pbl_flash_read(FLASH, prv_slot_addr(slot), &record, sizeof(record));
+    if (ret != 0) {
+      return ret;
+    }
+
+    if (prv_is_erased(&record)) {
+      continue;
+    }
+
+    s_free = slot + 1U;
+    if (!prv_is_intact(&record)) {
+      continue;
+    }
+
+    // One of another version cannot be read, but still replaces those before it.
+    s_cur = (record.version == PRF_RECORD_VERSION) ? slot : NO_SLOT;
   }
+
+  s_scanned = true;
+
+  return 0;
+}
+
+// The store as it is: nothing in it if there is no record.
+static int prv_load(struct prf_record *record) {
+  if (s_cur == NO_SLOT) {
+    memset(record, 0, sizeof(*record));
+    return 0;
+  }
+
+  return pbl_flash_read(FLASH, prv_slot_addr(s_cur), record, sizeof(*record));
+}
+
+// Fails, without the lock, if the store could not be read
+static int prv_lock_and_load(struct prf_record *record) {
+  int ret;
+
+  pbl_mutex_lock(&s_lock, PBL_FOREVER);
+
+  if (!s_scanned) {
+    ret = prv_scan();
+    if (ret != 0) {
+      pbl_mutex_unlock(&s_lock);
+      return ret;
+    }
+  }
+
+  ret = prv_load(record);
+  if (ret != 0) {
+    pbl_mutex_unlock(&s_lock);
+    return ret;
+  }
+
+  return 0;
 }
 
 // A record is the store once it reads back as written: a slot that did not take it is skipped.
@@ -125,13 +184,18 @@ static int prv_append(const struct prf_record *record) {
 
 static int prv_save(struct prf_record *record) {
   struct prf_record current;
+  int ret;
 
   record->magic = PRF_RECORD_MAGIC;
   record->version = PRF_RECORD_VERSION;
   memset(record->rsvd, 0, sizeof(record->rsvd));
   record->crc = prv_crc(record);
 
-  prv_load(&current);
+  ret = prv_load(&current);
+  if (ret != 0) {
+    return ret;
+  }
+
   if (s_cur == NO_SLOT) {
     if (record->flags == 0U) {
       return 0;
@@ -161,39 +225,43 @@ static void prv_set_name(struct prf_record *record, const char *name) {
   strncpy(record->name, name, sizeof(record->name) - 1U);
 }
 
-void pbl_bt_prf_store_init(void) {
+static int prv_compact(void) {
+  const bool has_record = (s_cur != NO_SLOT);
   struct prf_record record;
-  bool has_record;
+  int ret;
+
+  ret = prv_load(&record);
+  if (ret != 0) {
+    return ret;
+  }
+
+  ret = prv_erase();
+  if (ret != 0) {
+    return ret;
+  }
+
+  if (!has_record) {
+    return 0;
+  }
+
+  return prv_append(&record);
+}
+
+void pbl_bt_prf_store_init(void) {
+  int ret;
 
   pbl_mutex_lock(&s_lock, PBL_FOREVER);
 
-  s_cur = NO_SLOT;
-  s_free = 0U;
-
-  for (uint32_t slot = 0U; slot < NUM_SLOTS; slot++) {
-    if (pbl_flash_read(FLASH, prv_slot_addr(slot), &record, sizeof(record)) == 0 &&
-        prv_is_erased(&record)) {
-      continue;
-    }
-
-    s_free = slot + 1U;
-    if (!prv_is_intact(&record)) {
-      continue;
-    }
-
-    // One of another version cannot be read, but still replaces those before it.
-    s_cur = (record.version == PRF_RECORD_VERSION) ? slot : NO_SLOT;
-  }
-
-  if (s_free > COMPACT_SLOTS) {
-    has_record = (s_cur != NO_SLOT);
-    prv_load(&record);
-    if (prv_erase() != 0 || (has_record && prv_append(&record) != 0)) {
-      PBL_LOG_ERR("Could not compact the PRF store");
-    }
+  ret = prv_scan();
+  if (ret == 0 && s_free > COMPACT_SLOTS) {
+    ret = prv_compact();
   }
 
   pbl_mutex_unlock(&s_lock);
+
+  if (ret != 0) {
+    PBL_LOG_ERR("Could not load the PRF store: %d", ret);
+  }
 }
 
 int pbl_bt_prf_store_wipe(void) {
@@ -206,34 +274,39 @@ int pbl_bt_prf_store_wipe(void) {
   return ret;
 }
 
-bool pbl_bt_prf_store_get_root_key(enum pbl_bt_prf_store_root_key key_type,
-                                   uint8_t key_out[PBL_BT_PRF_STORE_KEY_SIZE]) {
+int pbl_bt_prf_store_get_root_key(enum pbl_bt_prf_store_root_key key_type,
+                                  uint8_t key_out[PBL_BT_PRF_STORE_KEY_SIZE]) {
   static const uint8_t s_no_key[PRF_RECORD_KEY_SIZE];
   struct prf_record record;
+  int ret;
 
-  pbl_mutex_lock(&s_lock, PBL_FOREVER);
-  prv_load(&record);
+  ret = prv_lock_and_load(&record);
+  if (ret != 0) {
+    return ret;
+  }
   pbl_mutex_unlock(&s_lock);
 
   if ((record.flags & PRF_RECORD_FLAG_ROOT_KEYS) == 0U ||
       memcmp(record.root_keys[key_type], s_no_key, sizeof(s_no_key)) == 0) {
-    return false;
+    return -ENOENT;
   }
 
   if (key_out != nullptr) {
     memcpy(key_out, record.root_keys[key_type], PBL_BT_PRF_STORE_KEY_SIZE);
   }
 
-  return true;
+  return 0;
 }
 
 int pbl_bt_prf_store_set_root_keys(uint8_t keys_in[][PBL_BT_PRF_STORE_KEY_SIZE]) {
   struct prf_record record;
   int ret;
 
-  pbl_mutex_lock(&s_lock, PBL_FOREVER);
+  ret = prv_lock_and_load(&record);
+  if (ret != 0) {
+    return ret;
+  }
 
-  prv_load(&record);
   record.flags |= PRF_RECORD_FLAG_ROOT_KEYS;
   memset(record.root_keys, 0, sizeof(record.root_keys));
   if (keys_in != nullptr) {
@@ -255,16 +328,19 @@ static void prv_fill_sec(struct ble_store_value_sec *sec, const struct prf_recor
   sec->authenticated = (record->flags & PRF_RECORD_FLAG_AUTHENTICATED) != 0U;
 }
 
-bool pbl_bt_prf_store_get_pairing(struct ble_store_value_sec *peer, struct ble_store_value_sec *our,
-                                  char *name) {
+int pbl_bt_prf_store_get_pairing(struct ble_store_value_sec *peer, struct ble_store_value_sec *our,
+                                 char *name) {
   struct prf_record record;
+  int ret;
 
-  pbl_mutex_lock(&s_lock, PBL_FOREVER);
-  prv_load(&record);
+  ret = prv_lock_and_load(&record);
+  if (ret != 0) {
+    return ret;
+  }
   pbl_mutex_unlock(&s_lock);
 
   if ((record.flags & PRF_RECORD_FLAG_PAIRING) == 0U) {
-    return false;
+    return -ENOENT;
   }
 
   if (peer != nullptr) {
@@ -295,7 +371,7 @@ bool pbl_bt_prf_store_get_pairing(struct ble_store_value_sec *peer, struct ble_s
     memcpy(name, record.name, sizeof(record.name));
   }
 
-  return true;
+  return 0;
 }
 
 int pbl_bt_prf_store_set_pairing(const struct ble_store_value_sec *peer,
@@ -309,9 +385,10 @@ int pbl_bt_prf_store_set_pairing(const struct ble_store_value_sec *peer,
     return -EINVAL;
   }
 
-  pbl_mutex_lock(&s_lock, PBL_FOREVER);
-
-  prv_load(&record);
+  ret = prv_lock_and_load(&record);
+  if (ret != 0) {
+    return ret;
+  }
 
   // The name there is another peer's.
   if (record.peer_addr_type != peer->peer_addr.type ||
@@ -363,11 +440,13 @@ int pbl_bt_prf_store_set_pairing(const struct ble_store_value_sec *peer,
 
 int pbl_bt_prf_store_set_pairing_name(const char *name) {
   struct prf_record record;
-  int ret = 0;
+  int ret;
 
-  pbl_mutex_lock(&s_lock, PBL_FOREVER);
+  ret = prv_lock_and_load(&record);
+  if (ret != 0) {
+    return ret;
+  }
 
-  prv_load(&record);
   if ((record.flags & PRF_RECORD_FLAG_PAIRING) != 0U) {
     prv_set_name(&record, name);
     ret = prv_save(&record);
@@ -382,9 +461,11 @@ int pbl_bt_prf_store_erase_pairing(void) {
   struct prf_record record;
   int ret;
 
-  pbl_mutex_lock(&s_lock, PBL_FOREVER);
+  ret = prv_lock_and_load(&record);
+  if (ret != 0) {
+    return ret;
+  }
 
-  prv_load(&record);
   prv_clear_pairing(&record);
   memset(record.name, 0, sizeof(record.name));
   ret = prv_save(&record);

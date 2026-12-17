@@ -79,6 +79,9 @@ struct pbl_irq_spec {
  */
 #define PBL_IRQ_SPEC(_intc, _hwirq, _type) {.intc = (_intc), .hwirq = (_hwirq), .type = (_type)}
 
+/** @brief Initializer for a struct pbl_irq_spec of a line that is not connected. */
+#define PBL_IRQ_SPEC_NONE {.intc = nullptr}
+
 /**
  * @brief Check whether an interrupt line is connected.
  *
@@ -151,5 +154,16 @@ int pbl_intc_set_wake(const struct pbl_irq_spec *spec, uint32_t type);
  * it, or another negative errno.
  */
 int pbl_intc_trigger(const struct pbl_irq_spec *spec);
+
+/**
+ * @brief Drop what a requested line latched, as an edge while it was disabled.
+ *
+ * A line enabled afterwards only fires for what comes next.
+ *
+ * @param spec Requested line.
+ * @return 0, @c -EINVAL if the line is not requested, @c -ENOTSUP if the controller cannot drop
+ * it, or another negative errno.
+ */
+int pbl_intc_clear_pending(const struct pbl_irq_spec *spec);
 
 /** @} */

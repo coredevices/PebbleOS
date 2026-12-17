@@ -51,18 +51,22 @@ typedef struct {
  * @param offset Offset within the storage.
  * @param buffer Data.
  * @param length Length of @p buffer in bytes.
+ * @return 0, or a negative errno.
  */
-void pb_storage_write(PutBytesStorage *storage, uint32_t offset, const uint8_t *buffer,
-                      uint32_t length);
+int pb_storage_write(PutBytesStorage *storage, uint32_t offset, const uint8_t *buffer,
+                     uint32_t length);
 
 /**
  * @brief Append data at @ref PutBytesStorage::current_offset and advance it.
  *
+ * The offset only advances when the data is written.
+ *
  * @param storage Storage.
  * @param buffer Data.
  * @param length Length of @p buffer in bytes.
+ * @return 0, or a negative errno.
  */
-void pb_storage_append(PutBytesStorage *storage, const uint8_t *buffer, uint32_t length);
+int pb_storage_append(PutBytesStorage *storage, const uint8_t *buffer, uint32_t length);
 
 /** @brief CRC algorithms. */
 typedef enum {
@@ -79,9 +83,10 @@ typedef enum {
  *
  * @param storage Storage.
  * @param crc_type CRC algorithm.
- * @return CRC.
+ * @param[out] crc CRC.
+ * @return 0 or a negative errno.
  */
-uint32_t pb_storage_calculate_crc(PutBytesStorage *storage, PutBytesCrcType crc_type);
+int pb_storage_calculate_crc(PutBytesStorage *storage, PutBytesCrcType crc_type, uint32_t *crc);
 
 /**
  * @brief Initialize storage for a new transfer.

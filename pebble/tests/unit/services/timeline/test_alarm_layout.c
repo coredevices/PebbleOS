@@ -1,7 +1,10 @@
 /* SPDX-FileCopyrightText: 2024 Google LLC */
 /* SPDX-License-Identifier: Apache-2.0 */
 
+#include <pbl/wire/wire.h>
+
 #include <pbl_test.h>
+#include <pebble/applib/graphics/graphics.h>
 #include <pebble/services/alarms/alarm.h>
 #include <pebble/services/clock.h>
 #include <pebble/services/timeline/alarm_layout.h>
@@ -9,6 +12,8 @@
 
 // Stubs
 ////////////////////////////////////////////////////////////////
+
+PBL_WIRE_CHANNEL_DEFINE(language_pack_chan);
 
 // Functions under test
 /////////////////////////

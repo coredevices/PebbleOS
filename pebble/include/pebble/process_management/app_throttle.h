@@ -4,4 +4,5 @@
 #pragma once
 
 //! Parks the app briefly when the background system work queue starves, from its watchdog.
-void app_throttle_init(void);
+//! @return 0, or the error adding the watchdog of the queue.
+int app_throttle_init(void);

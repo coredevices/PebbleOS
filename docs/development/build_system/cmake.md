@@ -14,7 +14,7 @@ pbl_library_sources(service.c util.c)
 
 `pbl_library()`
 : Declare the library the following `pbl_library_*()` calls apply to,
-  named after its directory (`pebble/src/services/timeline` →
+  named after its directory (`pebble/apps/common/services/timeline` →
   `pebble__src__services__timeline`). The target is only created once it gets its
   first source, so a directory whose sources are all configured out
   contributes nothing.
@@ -139,10 +139,6 @@ pbl_library_ramfunc(${ramfunc_sources})
 : Compile protobuf schemas with nanopb into the current library. A
   `<name>.options` file next to a schema tunes its generated C types.
 
-`pbl_dynamic_resource(path ...)`
-: Add a resource produced by another build step to the system resource
-  pack, after the ones the board's resource maps declare.
-
 Generated headers are produced by custom commands attached to the
 `pbl_generated_headers` target, which every library waits for. The
 generators live in `tools/cmake/`:
@@ -154,7 +150,7 @@ generators live in `tools/cmake/`:
   start-ups, and builds the resource pack and its tables.
 - `generate.py`: the other source generators (version header, app
   registry, protocol endpoint table, applib allocator tables, log string
-  hashing, stored apps).
+  hashing).
 - `firmware.py`: image steps, such as size checks, bundling and QEMU flash
   images.
 

@@ -1,0 +1,55 @@
+/* SPDX-FileCopyrightText: 2024 Google LLC */
+/* SPDX-License-Identifier: Apache-2.0 */
+
+#include <pbl/kernel/assert.h>
+#include <pbl/kernel/fatal.h>
+
+#include <pebble/applib/battery_state_service.h>
+#include <pebble/process_state/app_state/app_state.h>
+#include <pebble/process_state/worker_state/worker_state.h>
+#include <pebble/services/battery/battery_state.h>
+#include <pebble/syscalls.h>
+
+// ----------------------------------------------------------------------------------------------------
+static BatteryStateServiceState *prv_get_state(void) {
+  const PebbleTask task = pebble_task_get_current();
+
+  if (task == PebbleTask_App) {
+    return app_state_get_battery_state_service_state();
+  } else if (task == PebbleTask_Worker) {
+    return worker_state_get_battery_state_service_state();
+  } else {
+    pbl_panic();
+  }
+}
+
+static void do_handle(void *data, void *context) {
+  BatteryStateServiceState *state = prv_get_state();
+  PBL_ASSERTN(state->handler != nullptr);
+  state->handler(sys_battery_get_charge_state());
+}
+
+void battery_state_service_subscribe(BatteryStateHandler handler) {
+  BatteryStateServiceState *state = prv_get_state();
+  state->handler = handler;
+  pbl_wire_subscribe(&state->subscriber);
+}
+
+BatteryChargeState battery_state_service_peek(void) {
+  return (sys_battery_get_charge_state());
+}
+
+void battery_state_service_unsubscribe(void) {
+  BatteryStateServiceState *state = prv_get_state();
+  pbl_wire_unsubscribe(&state->subscriber);
+  state->handler = nullptr;
+}
+
+void battery_state_service_state_init(BatteryStateServiceState *state) {
+  *state = (BatteryStateServiceState){
+    .subscriber = {
+      .chan = &battery_state_chan,
+      .fn = do_handle,
+    },
+  };
+}

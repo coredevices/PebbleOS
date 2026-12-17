@@ -5,6 +5,10 @@
 
 #include <stdint.h>
 
+#include <pbl/wire/wire.h>
+
+#include <pebble/core/pebble_tasks.h>
+
 /**
  * @defgroup services_bluetooth_pairability Pairability
  * @ingroup services_bluetooth
@@ -15,6 +19,9 @@
  * be taken and released from any thread; changes are applied from SysWorkq.
  * @{
  */
+
+/** @brief Published, with no data, when a pairing is requested and when it completes. */
+PBL_WIRE_CHANNEL_DECLARE(bt_pairing_chan);
 
 /** @brief Take a pairability reference. */
 void bt_pairability_use(void);

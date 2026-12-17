@@ -27,9 +27,6 @@
 
 struct pbl_rproc;
 
-/** @brief The board's processor running the Bluetooth controller. */
-extern const struct pbl_rproc *const BT_CONTROLLER;
-
 /**
  * @brief Boot a remote processor, or count one more user if it runs.
  *

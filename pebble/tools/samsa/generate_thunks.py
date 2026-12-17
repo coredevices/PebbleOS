@@ -19,6 +19,7 @@ Anything else is converted field by field.
 import argparse
 import json
 import os
+import re
 import subprocess
 import sys
 
@@ -63,16 +64,14 @@ UNSIGNED_KINDS = {
     TK.ULONGLONG,
 }
 # Typedefs that are 32 bits for the app but may be wider on the host, which
-# host code declares by the same name. The SDK makes an app's time_t a long;
-# samsa_time_t keeps its name through that.
+# host code declares by the same name. An app's time_t is samsa_time_t, as
+# wide for the app as for the host.
 HOST_WIDE_TYPEDEFS = {
-    "samsa_time_t",
     "size_t",
     "ssize_t",
     "ptrdiff_t",
     "intptr_t",
     "uintptr_t",
-    "time_t",
     "off_t",
 }
 
@@ -110,7 +109,8 @@ HANDLE_TYPES = {"struct AppTimer", "struct Animation", "struct PropertyAnimation
 CB_SLOTS = 32
 
 # Entry points pebble.h does not declare: those only pebble_worker.h does,
-# and SDK 2 ones the current SDK no longer has, for old apps.
+# and SDK 2 ones the current SDK no longer has, for old apps. Also the types
+# only superseded entries take, see superseded_declaration().
 LEGACY_DECLS = """
 void worker_event_loop(void);
 void worker_launch_app(void);
@@ -121,9 +121,15 @@ typedef struct ActionBarLayerLegacy2 ActionBarLayerLegacy2;
 typedef struct AnimationLegacy2 AnimationLegacy2;
 typedef struct PropertyAnimationLegacy2 PropertyAnimationLegacy2;
 typedef struct GBitmapLegacy2 GBitmapLegacy2;
-time_t time__deprecated(time_t *tloc);
-struct tm *localtime__deprecated(const time_t *timep);
-uint16_t time_ms_deprecated(time_t *t, uint16_t *out_ms);
+samsa_time32_t time__deprecated(samsa_time32_t *tloc);
+struct tm *localtime__deprecated(const samsa_time32_t *timep);
+uint16_t time_ms_deprecated(samsa_time32_t *t, uint16_t *out_ms);
+typedef struct AppGlanceSlice32 {
+  AppGlanceSliceLayout layout;
+  samsa_time32_t expiration_time;
+} AppGlanceSlice32;
+typedef bool (*HealthActivityIteratorCB32)(HealthActivity activity, samsa_time32_t time_start,
+                                           samsa_time32_t time_end, void *context);
 int persist_read_data__deprecated(const uint32_t key, const size_t buffer_size, void *buffer);
 int persist_read_string__deprecated(const uint32_t key, const size_t buffer_size, char *buffer);
 int persist_write_data__deprecated(const uint32_t key, const size_t size, const void *data);
@@ -901,6 +907,39 @@ class Gen:
         )
 
 
+def symbol(cur):
+    """The symbol a function declaration binds to: its asm label, else its name."""
+    for c in cur.get_children():
+        if c.kind == ci.CursorKind.ASM_LABEL_ATTR:
+            return c.spelling
+    return cur.spelling
+
+
+def declared_name(entry):
+    """The function declaring a jump table entry. pebble.h no longer declares a superseded one,
+    superseded_declaration() does, as <name>__pre<revision>."""
+    if "supersededRevision" in entry:
+        return f"{entry['name']}__pre{entry['supersededRevision']}"
+    return entry["name"]
+
+
+# Firmware spellings of types a superseded entry's implementation takes, as an app has them.
+FIRMWARE_TYPES = {"pbl_time32_t": "samsa_time32_t", "pbl_tm": "tm"}
+
+
+def superseded_declaration(entry):
+    """Declare a superseded entry as <name>__pre<revision>, like the firmware declares the
+    function it calls. The table has that declaration, which the SDK generator parsed."""
+    declaration = entry.get("declaration")
+    if declaration is None:
+        sys.exit(f"{entry['name']}: superseded, but the table has no declaration of it")
+    declaration = re.sub(
+        rf"\b{re.escape(entry['impl'])}\b", declared_name(entry), declaration, count=1
+    )
+    types = re.compile(r"\b(" + "|".join(FIRMWARE_TYPES) + r")\b")
+    return types.sub(lambda m: FIRMWARE_TYPES[m.group(1)], declaration) + ";\n"
+
+
 def toolchain_includes():
     gcc = tool("gcc")
     out = []
@@ -927,6 +966,9 @@ def main():
 
     parse_c_decl.load_library()
     defines = pebble_platforms[args.platform]["DEFINES"]
+    # Apps on frozen platforms keep a 32-bit time_t.
+    frozen = "FROZEN_AT_REVISION" in pebble_platforms[args.platform]
+    app_time_t = "long" if frozen else "long long"
     cflags = [
         "-x",
         "c",
@@ -935,6 +977,8 @@ def main():
         "-mfloat-abi=soft",
         "-fshort-enums",
         "-D_TIME_H_",
+        "-D_TIME_T_DECLARED",
+        "-D__time_t_defined",
         "-Dtime_t=samsa_time_t",
         "-include",
         os.path.join(args.sdk_include, "samsa_prelude.h"),
@@ -944,17 +988,28 @@ def main():
     cflags += [f"-D{d}" for d in defines]
     for inc in toolchain_includes():
         cflags += ["-isystem", inc]
-    # Headers an app build generates, and the app's time_t.
+    # Headers an app build generates, and the app's time_t, defined like the
+    # app build does, with the 32-bit one of apps built before it widened.
     unsaved = [
         (
             os.path.join(args.sdk_include, "samsa_prelude.h"),
-            "typedef long samsa_time_t;\n",
+            f"typedef {app_time_t} samsa_time_t;\ntypedef int samsa_time32_t;\n",
         ),
         (os.path.join(args.sdk_include, "message_keys.auto.h"), ""),
         (os.path.join(args.sdk_include, "src", "resource_ids.auto.h"), ""),
     ]
+    with open(args.table) as f:
+        table = json.load(f)
+    superseded = [e for e in table if e is not None and "supersededRevision" in e]
     main_header = os.path.join(args.sdk_include, "samsa_all.h")
-    unsaved.append((main_header, '#include "pebble.h"\n' + LEGACY_DECLS))
+    unsaved.append(
+        (
+            main_header,
+            '#include "pebble.h"\n'
+            + LEGACY_DECLS
+            + "".join(superseded_declaration(e) for e in superseded),
+        )
+    )
     tu = ci.Index.create().parse(main_header, args=cflags, unsaved_files=unsaved)
     errors = [d for d in tu.diagnostics if d.severity >= ci.Diagnostic.Error]
     if errors:
@@ -965,12 +1020,10 @@ def main():
     decls, typedefs = {}, {}
     for cur in tu.cursor.get_children():
         if cur.kind == ci.CursorKind.FUNCTION_DECL:
-            decls.setdefault(cur.spelling, cur)
+            decls.setdefault(symbol(cur), cur)
         elif cur.kind == ci.CursorKind.TYPEDEF_DECL:
             typedefs.setdefault(cur.spelling, cur)
 
-    with open(args.table) as f:
-        table = json.load(f)
     gen = Gen()
     thunks, entries = [], []
     stats = {"generated": 0, "manual": 0, "missing": 0, "unsupported": 0}
@@ -979,7 +1032,7 @@ def main():
             entries.append(("NULL", "NULL"))
             continue
         name = e["name"]
-        fn = decls.get(name)
+        fn = decls.get(declared_name(e))
         if name in MANUAL:
             thunks.append(f"void samsa_manual_{name}(SamsaCpu *c);\n")
             entries.append((f"samsa_manual_{name}", f'"{name}"'))
@@ -1031,7 +1084,8 @@ def main():
         '#include "all_sdk_headers.h"',
         '#include "samsa_runtime.h"',
         "",
-        "typedef pbl_time32_t samsa_time_t;",
+        f"typedef {'pbl_time32_t' if frozen else 'time_t'} samsa_time_t;",
+        "typedef pbl_time32_t samsa_time32_t;",
         "",
         '#pragma GCC diagnostic ignored "-Wunused-variable"',
         '#pragma GCC diagnostic ignored "-Wunused-but-set-variable"',

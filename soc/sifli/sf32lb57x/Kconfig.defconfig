@@ -4,11 +4,7 @@
 if SOC_SF32LB57
 
 choice NIMBLE_HCI
-    default NIMBLE_HCI_SF32LB
-endchoice
-
-choice NIMBLE_ID_ADDR_SOURCE
-    default NIMBLE_ID_ADDR_SF32LB_EFUSE
+    default NIMBLE_HCI_DRIVER
 endchoice
 
 # No FLASH_BASE or FLASH_SIZE default: the flash is the board's, the boot

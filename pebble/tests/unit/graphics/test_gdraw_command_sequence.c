@@ -7,13 +7,13 @@
 
 #include <pbl_test.h>
 #include <pebble/applib/graphics/gdraw_command.h>
-#include <pebble/applib/graphics/gdraw_command_frame.h>
-#include <pebble/applib/graphics/gdraw_command_list.h>
-#include <pebble/applib/graphics/gdraw_command_private.h>
-#include <pebble/applib/graphics/gdraw_command_sequence.h>
-#include <pebble/applib/graphics/gpath.h>
 #include <pebble/applib/graphics/graphics.h>
 #include <pebble/applib/graphics/gtypes.h>
+#include <pebble/graphics/animation/gdraw_command_sequence.h>
+#include <pebble/graphics/draw/gdraw_command_frame.h>
+#include <pebble/graphics/draw/gdraw_command_list.h>
+#include <pebble/graphics/draw/gdraw_command_private.h>
+#include <pebble/graphics/draw/gpath.h>
 
 // Stubs
 void graphics_context_set_stroke_color(GContext *ctx, GColor color) {

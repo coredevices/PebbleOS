@@ -9,19 +9,7 @@
 
 #include <pebble/resource/resource.h>
 
-PBL_WEAK bool applib_resource_track_mmapped(const void *bytes) {
-  return false;
-}
-
 PBL_WEAK bool applib_resource_is_mmapped(const void *bytes) {
-  return false;
-}
-
-PBL_WEAK bool applib_resource_munmap(const void *bytes) {
-  return false;
-}
-
-PBL_WEAK bool applib_resource_munmap_all() {
   return false;
 }
 

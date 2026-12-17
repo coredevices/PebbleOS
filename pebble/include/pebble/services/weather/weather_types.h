@@ -27,16 +27,8 @@
 typedef enum {
 #define WEATHER_TYPE_TUPLE(id, numeric_id, bg_color, text_color, timeline_resource_id) \
   WeatherType_##id = numeric_id,
-#include "weather_type_tuples.def"
+#include <pebble/services/weather/weather_type_tuples.def>
 } WeatherType;
-
-/**
- * @brief Get the name of a weather type.
- *
- * @param weather_type Weather type.
- * @return Identifier of the type, e.g. "PartlyCloudy".
- */
-const char *weather_type_get_name(WeatherType weather_type);
 
 /**
  * @brief Get the short condition phrase for a weather type.
@@ -54,14 +46,6 @@ const char *weather_type_get_phrase(WeatherType weather_type);
  * @return Background color, GColorClear on black and white displays.
  */
 GColor weather_type_get_bg_color(WeatherType weather_type);
-
-/**
- * @brief Get the text color to use over the weather type's background.
- *
- * @param weather_type Weather type.
- * @return Text color.
- */
-GColor weather_type_get_text_color(WeatherType weather_type);
 
 /**
  * @brief Get the timeline icon for a weather type.

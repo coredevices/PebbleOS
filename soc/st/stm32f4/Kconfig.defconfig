@@ -1,0 +1,24 @@
+# SPDX-FileCopyrightText: 2026 Brian Silvestri
+# SPDX-License-Identifier: Apache-2.0
+
+if SOC_STM32F4
+
+# The embedded flash, whose size is the part's.
+config FLASH_BASE
+    default 0x08000000
+
+# The core coupled memory
+config LOCAL_RAM_BASE
+    default $(dt_nodelabel_reg_addr,ccm) if $(dt_has_nodelabel,ccm)
+
+config LOCAL_RAM_SIZE
+    default $(dt_nodelabel_reg_size,ccm) if $(dt_has_nodelabel,ccm)
+
+config NUM_IRQS
+    default 91
+
+# Divides the 32.768 kHz RTC evenly.
+config KERNEL_TICK_HZ
+    default 1024
+
+endif # SOC_STM32F4

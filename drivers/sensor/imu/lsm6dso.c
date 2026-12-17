@@ -1237,10 +1237,13 @@ static int32_t prv_wk_ths_mm_s2(uint8_t raw, uint8_t range) {
                    LSM6DSO_WK_THS_STEP_DEN);
 }
 
-//! Program the wake-up threshold nearest to @p mm_s2 at a range
+//! Program the lowest wake-up threshold not below @p mm_s2 at a range
 static int prv_write_wk_ths(int32_t mm_s2, uint8_t range) {
   const int64_t num = prv_wk_ths_step_num(range);
-  const int64_t steps = ((int64_t)mm_s2 * LSM6DSO_WK_THS_STEP_DEN + num / 2) / num;
+  // Smallest raw with prv_wk_ths_mm_s2(raw) >= mm_s2
+  const int64_t steps =
+      mm_s2 <= 0 ? 0
+                 : (((int64_t)mm_s2 * 2 - 1) * LSM6DSO_WK_THS_STEP_DEN + 2 * num - 1) / (2 * num);
   const uint8_t raw = (uint8_t)PBL_MIN(steps, 63);
   const uint8_t val = PBL_FIELD_PREP(LSM6DSO_WAKE_UP_THS_WK_THS_MASK, raw);
 

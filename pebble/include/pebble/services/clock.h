@@ -222,6 +222,13 @@ void clock_set_24h_style(bool is_24h_style);
  */
 bool clock_is_timezone_set(void);
 
+//! If timezone is set, copies the current timezone long name (e.g. America/Chicago)
+//! to user-provided buffer.
+//! @param timezone A pointer to the buffer to copy the timezone long name into
+//! @param buffer_size Size of the allocated buffer to copy the timezone long name into
+//! @note timezone buffer should be at least TIMEZONE_NAME_LENGTH bytes
+void sys_clock_get_timezone(char *timezone, size_t buffer_size);
+
 /**
  * @ingroup services_clock
  * @brief Check whether the timezone is selected manually.
@@ -304,6 +311,14 @@ void clock_set_time(time_t utc_time);
 
 /**
  * @ingroup services_clock
+ * @brief Latest UTC time that can be set: the RTC's latest, at most the end of year 9999.
+ *
+ * @return Latest UTC time.
+ */
+time_t clock_get_max_settable_time(void);
+
+/**
+ * @ingroup services_clock
  * @brief Forget the timezone, as part of a factory reset.
  */
 void clock_timezone_clear(void);
@@ -333,9 +348,6 @@ const char *time_t_to_string(char *buffer, time_t t);
  * @param minute minute [0-59]
  * @return UTC timestamp of the next occurrence.
  */
-pbl_time32_t clock_to_timestamp_time32(WeekDay day, int hour, int minute);
-
-/** @brief clock_to_timestamp_time32() with a full-width time_t, for the firmware. */
 time_t clock_to_timestamp(WeekDay day, int hour, int minute);
 
 /**

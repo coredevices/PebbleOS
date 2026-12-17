@@ -7,7 +7,9 @@
 
 #include <pbl/kernel/compiler.h>
 #include <pbl/util/uuid.h>
+#include <pbl/wire/wire.h>
 
+#include <pebble/core/pebble_tasks.h>
 #include <pebble/services/blob_db/app_glance_db_private.h>
 #include <pebble/services/timeline/attribute.h>
 
@@ -16,11 +18,14 @@
  * @ingroup services
  * @brief App glances: per-app slices shown in the launcher.
  *
- * Glances are stored in the app glance database. The service emits a
- * @c PEBBLE_APP_GLANCE_EVENT when an app's glance changes and deletes the glance when the app is
- * removed from the app cache.
+ * Glances are stored in the app glance database. The service notifies
+ * @ref app_glance_chan when a glance changes and deletes the glance when the app is removed
+ * from the app cache.
  * @{
  */
+
+/** @brief Notified, with no data, when the glance of an app changes. */
+PBL_WIRE_CHANNEL_DECLARE(app_glance_chan);
 
 /** @brief Glance slice layout. */
 typedef enum AppGlanceSliceType {
@@ -87,5 +92,23 @@ void app_glance_service_init(void);
  * @return false if the app has no glance, all slices expired, or on error.
  */
 bool app_glance_service_get_current_slice(const Uuid *app_uuid, AppGlanceSliceInternal *slice_out);
+
+/**
+ * @brief Copy a glance, terminating its subtitle template strings.
+ *
+ * @param glance Glance to copy.
+ * @return Copy to free with pbl_free(), or NULL if out of memory.
+ */
+AppGlance *app_glance_service_copy_glance(const AppGlance *glance);
+
+/**
+ * @brief Store the glance of an app and notify @ref app_glance_chan.
+ *
+ * @param uuid App UUID.
+ * @param glance Glance to store.
+ * @retval 0 Glance stored.
+ * @return Negative errno from app_glance_db_insert_glance() on failure.
+ */
+int app_glance_service_update(const Uuid *uuid, const AppGlance *glance);
 
 /** @} */

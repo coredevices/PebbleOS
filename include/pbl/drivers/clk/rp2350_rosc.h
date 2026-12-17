@@ -35,7 +35,7 @@ extern const struct pbl_clk_controller_ops pbl_clk_rp2350_rosc_ops;
  */
 #define PBL_CLK_RP2350_ROSC_DEFINE(sym, _name, _base)                                        \
   PBL_CLK_CONTROLLER_STATE_DEFINE(sym, 1U);                                                  \
-  PBL_DEVICE_INSTANCE(sym, struct pbl_clk_rp2350_rosc, struct pbl_clk_controller, ctrl) {    \
+  PBL_DEVICE_INSTANCE(sym, struct pbl_clk_rp2350_rosc, struct pbl_clk_controller, ctrl) = {  \
     .ctrl = PBL_CLK_CONTROLLER_INIT(sym, _name, nullptr, nullptr, &pbl_clk_rp2350_rosc_ops), \
     .base = (_base),                                                                         \
   }

@@ -11,5 +11,3 @@
 //! firmwares.
 
 #define STATUS_BAR_HEIGHT 16
-
-#define STATUS_BAR_FRAME GRect(0, 0, PBL_DISPLAY_WIDTH, STATUS_BAR_HEIGHT)

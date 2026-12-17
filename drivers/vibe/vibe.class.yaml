@@ -1,9 +1,0 @@
-# SPDX-FileCopyrightText: 2026 Core Devices LLC
-# SPDX-License-Identifier: Apache-2.0
-
-class: vibe
-type: struct pbl_vibe
-include: pbl/drivers/vibe.h
-driver-include: pbl/drivers/vibe/driver.h
-roles:
-  vibe: VIBE

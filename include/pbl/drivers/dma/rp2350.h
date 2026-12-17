@@ -64,7 +64,7 @@ void pbl_dma_rp2350_irq_handler(const struct pbl_dma_rp2350 *dma);
 #define PBL_DMA_RP2350_DEFINE(sym, _name, _base, _irq, _rst, _channels)                         \
   PBL_DMA_CONTROLLER_STATE_DEFINE(sym, _channels);                                              \
   static struct pbl_dma_rp2350_cyclic sym##_cyclic[_channels];                                  \
-  PBL_DEVICE_INSTANCE(sym, struct pbl_dma_rp2350, struct pbl_dma_controller, ctrl){             \
+  PBL_DEVICE_INSTANCE(sym, struct pbl_dma_rp2350, struct pbl_dma_controller, ctrl) = {          \
     .ctrl =                                                                                     \
         PBL_DMA_CONTROLLER_INIT(sym, _name, pbl_dma_rp2350_init, nullptr, &pbl_dma_rp2350_ops), \
     .base = (_base),                                                                            \

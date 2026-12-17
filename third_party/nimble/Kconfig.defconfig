@@ -16,10 +16,20 @@ endchoice
 # Sized over the peak measured under load (22 blocks). Exhaustion blocks the
 # HCI RX task, it does not drop data.
 config NIMBLE_BLE_TRANSPORT_ACL_COUNT
-    default 36 if NIMBLE_HCI_SF32LB
+    default 36 if BT_HCI_SF32LB
 
 # BR/EDR events take up to the largest size HCI allows.
 config NIMBLE_BLE_TRANSPORT_EVT_SIZE
     default 257 if NIMBLE_BLE_BREDR
+
+# The CC256x has no resolving list: the host resolves the private addresses of
+# bonded peers, or they could not reconnect after changing address.
+config NIMBLE_BLE_HOST_BASED_PRIVACY
+    default y if BT_HCI_TI_CC256X
+
+# The CC2564B has no LE data length extension: none of its LE ACL packets
+# exceeds 27 bytes.
+config NIMBLE_BLE_TRANSPORT_ACL_SIZE
+    default 27 if BT_HCI_TI_CC256X && !NIMBLE_BLE_BREDR
 
 endif # NIMBLE

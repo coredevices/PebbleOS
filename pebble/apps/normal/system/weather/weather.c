@@ -1,0 +1,836 @@
+/* SPDX-FileCopyrightText: 2024 Google LLC */
+/* SPDX-License-Identifier: Apache-2.0 */
+
+//! Weather system app — the rich ported UI, fed by the weather BlobDB.
+//!
+//! The animated forecast is the home/base window of the carousel
+//! ring: forecast -> clock -> globe -> forecast. The forecast renders the active
+//! location's days from the BlobDB; the clock face and globe are pushed on top of
+//! it and dismissed back to it. City switching is wired from the forecast list
+//! and the globe.
+//! Multi-day data is today + tomorrow from a v3 record (the full 7-day + hourly
+//! arrive once the phone writes v4 records and we switch to the direct v4 read).
+//! No AppMessage — data comes from weather_db, re-read when the weather service
+//! publishes a change.
+
+#include "weather.h"
+
+#include "clock_face.h"
+#include "expanded_view.h"
+#include "forecast_list.h"
+#include "globe_view.h"
+#include "pebble_compat.h"
+#include "saved_locations.h"
+#include "warning_dialog.h"
+#include "weather_data_source.h"
+#include "weather_math.h"
+#include "weather_report.h"
+#include "weather_sun.h"
+#include "weather_types.h"
+
+#include <pbl/i18n/i18n.h>
+#include <pbl/kernel/time.h>
+#include <pbl/kernel/timezone.h>
+#include <pbl/util/units.h>
+
+#include <pebble/applib/app_malloc.h>
+#include <pebble/services/timeline/timeline.h> // UUID_WEATHER_DATA_SOURCE
+#include <pebble/shell/system_theme.h>
+
+#define WX_MAX_DAYS 7
+
+typedef struct WeatherAppData {
+  GlobeView *globe_view;
+  struct pbl_wire_subscriber weather_subscriber;
+  struct pbl_wire_subscriber dark_mode_subscriber;
+
+  int location_count;
+  int active_index; // which configured location is shown
+  unsigned int current_day_index;
+  size_t days_received;
+
+  WeatherAppForecast days[WX_MAX_DAYS];
+  char location_buf[64];
+  char phrase_buf0[32];             // day 0: the record's real short_phrase
+  char current_now_buf[32];         // day 0: current-hour phrase, translated
+  char phrase_buf[WX_MAX_DAYS][32]; // days 1+: derived from the type; row 0 unused (day 0 =
+                                    // phrase_buf0), kept for index parity with days[]
+  char label_buf[WX_MAX_DAYS][24];  // "Today", "Tomorrow" or a weekday name
+
+  // Today's hourly series (v4; clock dial glyphs + Select temperature reveal).
+  // The v4 record carries hourly for TODAY only, so this applies to day 0.
+  uint8_t hourly_type[24];
+  int8_t hourly_temp[24];
+  bool hourly_valid;
+  // Tomorrow's hourly series (v4 minor 5): the clock dial's next-12-hours window
+  // crosses midnight from early afternoon, and these feed those positions.
+  uint8_t tomorrow_hourly_type[24];
+  int8_t tomorrow_hourly_temp[24];
+  bool tomorrow_hourly_valid;
+  // Chance of precipitation per hour in percent, 255 if unknown: today's hours 0-23, then
+  // tomorrow's (v4 minor 6).
+  uint8_t hourly_precip[48];
+  bool hourly_precip_valid;
+  // Active location coordinates (v4; for the 3D globe).
+  int16_t latitude_e2;
+  int16_t longitude_e2;
+  // Active location's timezone, minutes east of UTC (v4.1; for city-local
+  // sunset/hourly display). INT16_MIN = unknown → fall back to the watch tz.
+  int16_t utc_offset_min;
+  bool globe_from_locations; // the globe was opened from the card's locations page
+  // The user's GPS location — ALWAYS the record flagged is_current_location,
+  // NEVER the active selection. Feeds the globe's "My Location" entry and the
+  // saved-locations Current row, so switching city on the globe can't overwrite
+  // them with a duplicate of the selected city.
+  char current_loc_buf[64];
+  int16_t current_lat_e2;
+  int16_t current_lon_e2;
+  WeatherAppWarningDialog *warning_dialog;
+} WeatherAppData;
+
+static WeatherAppData *s_data;
+
+static void prv_refresh(WeatherAppData *data);
+static void prv_on_list_transition_done(void *ctx);
+static void prv_on_city_select_requested(void *ctx);
+static void prv_open_saved_locations(void *ctx);
+static void prv_push_globe(WeatherAppData *data, bool animated);
+static void prv_push_expanded(WeatherAppData *data, ExpandedViewEntrance entrance);
+static void prv_expanded_select_to_globe(void *ctx);
+static void prv_expanded_down_to_main(void *ctx);
+static void prv_globe_back_to_expanded(void *ctx);
+static void prv_sync_glance_strings(WeatherAppData *data);
+
+// ---- Data: fill days[] from the active location's BlobDB record ----
+
+// The phrase for the conditions right now: a sunny type after dark is a clear sky.
+static const char *prv_current_phrase_for_type(uint8_t type, const WxDsForecast *ds) {
+  if ((WeatherType)type == WeatherType_Sun &&
+      weather_sun_is_down(ds->latitude_e2, ds->longitude_e2, ds->utc_offset_min)) {
+    return pbl_i18n_noop("Clear");
+  }
+  return weather_type_get_phrase(type);
+}
+
+// Derive a short condition phrase from the weather type. v4 records don't store
+// per-day phrases (the phone used to send them via AppMessage), so future days
+// get a derived phrase; day 0 keeps the record's real short_phrase.
+static void prv_fill_phrase(uint8_t type, char *buf, size_t bufsize) {
+  const char *phrase = weather_type_get_phrase(type);
+  if (phrase) {
+    pbl_i18n_get_with_buffer(phrase, buf, bufsize);
+  } else {
+    buf[0] = '\0';
+  }
+}
+
+// Derive the day label from the date: day 0 = "Today", day 1 = "Tomorrow",
+// day 2+ = weekday abbreviation (v4 records don't carry labels).
+static void prv_day_label(int day_offset, char *buf, size_t bufsize) {
+  if (bufsize == 0) {
+    return;
+  }
+  if (day_offset == 0) {
+    pbl_i18n_get_with_buffer(pbl_i18n_noop("Today"), buf, bufsize);
+  } else if (day_offset == 1) {
+    pbl_i18n_get_with_buffer(pbl_i18n_noop("Tomorrow"), buf, bufsize);
+  } else {
+    static const char *const kWday[7] = {
+      pbl_i18n_noop("Sunday"),    pbl_i18n_noop("Monday"),   pbl_i18n_noop("Tuesday"),
+      pbl_i18n_noop("Wednesday"), pbl_i18n_noop("Thursday"), pbl_i18n_noop("Friday"),
+      pbl_i18n_noop("Saturday"),
+    };
+    time_t t = pbl_realtime() + (time_t)day_offset * PBL_SEC_PER_DAY;
+    struct pbl_tm *lt = localtime(&t); // compat maps to pbl_override_localtime
+    int w = (lt && lt->tm_wday >= 0 && lt->tm_wday < 7) ? lt->tm_wday : 0;
+    pbl_i18n_get_with_buffer(kWday[w], buf, bufsize);
+  }
+}
+
+// The LOCATION's local hour (a saved city's "now" must follow that city's clock, via
+// utc_offset_min), else the watch's own. -1 when the clock is unreadable. gmtime() is not
+// linked into the firmware, so UTC is derived from localtime + the watch's own offset (the
+// same pair the sunset computation uses).
+static int prv_location_local_hour(const WxDsForecast *ds) {
+  time_t now = pbl_realtime();
+  struct pbl_tm *lt = localtime(&now);
+  if (!lt)
+    return -1;
+  int hour = lt->tm_hour;
+  if (ds && ds->utc_offset_min != INT16_MIN) {
+    // tm_gmtoff, not pbl_tz_gmtoff(): the latter excludes DST while lt does not, which
+    // would skew the location's hour by the DST adjustment for half the year.
+    int mins = lt->tm_hour * 60 + lt->tm_min - (int)(lt->tm_gmtoff / 60) + ds->utc_offset_min;
+    mins = ((mins % 1440) + 1440) % 1440;
+    hour = mins / 60;
+  }
+  return (hour >= 0 && hour < WX_DS_HOURLY) ? hour : -1;
+}
+
+static int prv_uv_for_current_hour(const WxDsForecast *ds) {
+  if (!ds || !ds->has_hourly_uv)
+    return ds ? ds->today_uv : -1;
+  const int hour = prv_location_local_hour(ds);
+  if (hour < 0)
+    return ds->today_uv;
+  const int uv = ds->hourly_uv[hour];
+  return (uv < 0) ? ds->today_uv : uv;
+}
+
+static void prv_fill_days_from_ds(WeatherAppData *data, const WxDsForecast *ds) {
+  strncpy(data->location_buf, ds->location_name, sizeof(data->location_buf) - 1);
+  data->location_buf[sizeof(data->location_buf) - 1] = '\0';
+
+  // Today's hourly series + coordinates (v4 only; otherwise left invalid).
+  data->hourly_valid = (ds->hourly_count == 24);
+  if (data->hourly_valid) {
+    memcpy(data->hourly_type, ds->hourly_type, sizeof(data->hourly_type));
+    memcpy(data->hourly_temp, ds->hourly_temp, sizeof(data->hourly_temp));
+  }
+  data->tomorrow_hourly_valid = (ds->tomorrow_hourly_count == 24);
+  if (data->tomorrow_hourly_valid) {
+    memcpy(data->tomorrow_hourly_type, ds->tomorrow_hourly_type,
+           sizeof(data->tomorrow_hourly_type));
+    memcpy(data->tomorrow_hourly_temp, ds->tomorrow_hourly_temp,
+           sizeof(data->tomorrow_hourly_temp));
+  }
+  data->hourly_precip_valid = ds->has_hourly_precip;
+  if (data->hourly_precip_valid) {
+    memcpy(data->hourly_precip, ds->hourly_precip, sizeof(data->hourly_precip));
+  }
+  data->latitude_e2 = ds->latitude_e2;
+  data->longitude_e2 = ds->longitude_e2;
+  data->utc_offset_min = ds->utc_offset_min;
+
+  // Day 0 = today (full current metrics; v4 fills UV/precip/wind, else -1).
+  // Prefer a translated phrase derived from the type (like the other days); the
+  // record's own phrase is phone text and only used when the type has no name.
+  const char *phrase0 = prv_current_phrase_for_type(ds->current_weather_type, ds);
+  if (phrase0) {
+    pbl_i18n_get_with_buffer(phrase0, data->phrase_buf0, sizeof(data->phrase_buf0));
+  } else {
+    snprintf(data->phrase_buf0, sizeof(data->phrase_buf0), "%s", ds->short_phrase);
+  }
+  prv_day_label(0, data->label_buf[0], sizeof(data->label_buf[0]));
+  // CURRENT-hour UV. The record's today_uv is the day's figure (peak), so a live value can
+  // only come from the minor-4 hourly block; without it we fall back to the day's figure so
+  // the screen shows something sane rather than "--".
+  data->days[0] = (WeatherAppForecast){
+    .location_name = data->location_buf,
+    .is_current_location = ds->is_current_location,
+    .current_temp = ds->current_temp,
+    .today_high = ds->today_high,
+    .today_low = ds->today_low,
+    .today_uv = ds->today_uv,
+    .today_uv_now = prv_uv_for_current_hour(ds),
+    .today_precip_mm = ds->today_precip,
+    .today_wind_mph = ds->today_wind,
+    .today_wind_dir_deg = ds->today_wind_dir,
+    .today_feels = ds->today_feels,
+    .today_wmo = ds->today_wmo,
+    .today_humidity = ds->today_humidity,
+    .today_visibility_m = (int)ds->today_visibility_m,
+    .today_precip_sum_mm = ds->today_precip_sum_mm,
+    .current_weather_type = (WeatherType)ds->current_weather_type,
+    .current_weather_phrase = data->phrase_buf0,
+    // Current-HOUR conditions for the round header. hourly_type entries are phone-provided:
+    // validate the enum range before trusting one; any gap falls back to the synced current.
+    .current_type_now = (WeatherType)ds->current_weather_type,
+    .current_temp_now = ds->current_temp,
+    .current_phrase_now = data->phrase_buf0,
+    .label = data->label_buf[0],
+    .time_updated_utc = ds->time_updated_utc,
+  };
+  {
+    // WATCH-local hour, deliberately NOT prv_location_local_hour: the header's spec is "what
+    // the clock screen shows", and the clock indexes the hourly arrays by the watch's own
+    // hour — using the location-shifted hour here made header and clock disagree by the tz
+    // delta on the same city. Consistency with the clock outranks the saved-city refinement
+    // (which the clock doesn't have either).
+    time_t now_t = pbl_realtime();
+    struct pbl_tm *lt_h = localtime(&now_t);
+    const int hour = lt_h ? lt_h->tm_hour : -1;
+    // A reading synced during this very hour beats the hourly forecast bucket: it is the
+    // fresher value, and it is what the launcher glance shows (it only has the record's
+    // current fields), so every view then agrees on the current temperature.
+    const bool synced_this_hour = ds->current_temp != WX_DS_UNKNOWN_TEMP &&
+                                  weather_same_local_hour(now_t, (time_t)ds->time_updated_utc);
+    if (!synced_this_hour && ds->hourly_count == WX_DS_HOURLY && hour >= 0 && hour < WX_DS_HOURLY &&
+        ds->hourly_type[hour] <= WeatherType_RainAndSnow) {
+      data->days[0].current_type_now = (WeatherType)ds->hourly_type[hour];
+      data->days[0].current_temp_now = ds->hourly_temp[hour];
+      // The hourly block has no phrase; derive and translate one from the type.
+      // Leave the record's own phrase in place when the type has no name.
+      const char *hourly_phrase = prv_current_phrase_for_type(ds->hourly_type[hour], ds);
+      if (hourly_phrase) {
+        pbl_i18n_get_with_buffer(hourly_phrase, data->current_now_buf,
+                                 sizeof(data->current_now_buf));
+        data->days[0].current_phrase_now = data->current_now_buf;
+      }
+    }
+  }
+  data->days_received = 1;
+
+  if (ds->num_daily >= 2) {
+    // v4: days 1..N-1 from the daily[] array (high/low/type; current_temp and
+    // the today-only metrics don't apply to future days).
+    size_t nd = ds->num_daily;
+    if (nd > WX_MAX_DAYS) {
+      nd = WX_MAX_DAYS;
+    }
+    for (size_t i = 1; i < nd; i++) {
+      prv_day_label((int)i, data->label_buf[i], sizeof(data->label_buf[i]));
+      prv_fill_phrase(ds->daily[i].type, data->phrase_buf[i], sizeof(data->phrase_buf[i]));
+      data->days[i] = (WeatherAppForecast){
+        .location_name = data->location_buf,
+        .is_current_location = ds->is_current_location,
+        .current_temp = WX_DS_UNKNOWN_TEMP,
+        .today_high = ds->daily[i].high,
+        .today_low = ds->daily[i].low,
+        .today_uv = ds->daily[i].uv,            // per-day UV (v4.1 daily_metrics; -1 when absent)
+        .today_uv_now = -1,                     // hourly UV is today-only
+        .today_precip_mm = ds->daily[i].precip, // per-day precip + wind (v4.1; -1 when absent)
+        .today_wind_mph = ds->daily[i].wind,
+        .today_wind_dir_deg = ds->daily[i].wind_dir,
+        .today_feels = ds->daily[i].feels, // per-day feels-like (v4.2 daily_feels_like)
+        .today_wmo = -1,                   // warning readings are today-only (v4.2)
+        .today_humidity = -1,
+        .today_visibility_m = -1,
+        .today_precip_sum_mm = -1,
+        .current_weather_type = (WeatherType)ds->daily[i].type,
+        .current_weather_phrase = data->phrase_buf[i],
+        .label = data->label_buf[i],
+        .time_updated_utc = ds->time_updated_utc,
+      };
+    }
+    data->days_received = nd;
+  } else {
+    // v3 fallback: day 1 = tomorrow from the v3 prefix fields (high/low/type).
+    const bool have_tomorrow =
+        (ds->tomorrow_high != WX_DS_UNKNOWN_TEMP) || (ds->tomorrow_low != WX_DS_UNKNOWN_TEMP);
+    if (have_tomorrow) {
+      prv_day_label(1, data->label_buf[1], sizeof(data->label_buf[1]));
+      prv_fill_phrase(ds->tomorrow_weather_type, data->phrase_buf[1], sizeof(data->phrase_buf[1]));
+      data->days[1] = (WeatherAppForecast){
+        .location_name = data->location_buf,
+        .is_current_location = ds->is_current_location,
+        .current_temp = WX_DS_UNKNOWN_TEMP,
+        .today_high = ds->tomorrow_high,
+        .today_low = ds->tomorrow_low,
+        .today_uv = -1,
+        .today_uv_now = -1,
+        .today_precip_mm = -1,
+        .today_wind_mph = -1,
+        .today_wind_dir_deg = -1,
+        .today_feels = WEATHER_SERVICE_LOCATION_FORECAST_UNKNOWN_TEMP, // zeroed = a KNOWN 0°
+        .today_wmo = -1,
+        .today_humidity = -1,
+        .today_visibility_m = -1,
+        .today_precip_sum_mm = -1,
+        .current_weather_type = (WeatherType)ds->tomorrow_weather_type,
+        .current_weather_phrase = data->phrase_buf[1],
+        .label = data->label_buf[1],
+        .time_updated_utc = ds->time_updated_utc,
+      };
+      data->days_received = 2;
+    }
+  }
+}
+
+// Give the forecast the card's glance, which its hero icon-fly draws
+static void prv_sync_glance_strings(WeatherAppData *data) {
+  const WeatherAppForecast *today = data->days_received >= 1 ? &data->days[0] : nullptr;
+  ExpandedViewGlance glance;
+  expanded_view_format_glance(today, data->latitude_e2, data->longitude_e2, data->utc_offset_min,
+                              &glance, data);
+  forecast_list_set_glance(&glance);
+}
+
+// Refresh the GPS ("My Location") identity from the record flagged is_current_location
+// (fallback: index 0 by convention). Kept SEPARATE from the active selection on purpose —
+// see the WeatherAppData fields. Reuses the caller's scratch record.
+static void prv_read_current_location(WeatherAppData *data, WxDsForecast *scratch) {
+  int idx = 0;
+  for (int i = 0; i < data->location_count; i++) {
+    if (weather_ds_read_index(i, scratch) && scratch->is_current_location) {
+      idx = i;
+      break;
+    }
+  }
+  if (!weather_ds_read_index(idx, scratch))
+    return;
+  strncpy(data->current_loc_buf, scratch->location_name, sizeof(data->current_loc_buf) - 1);
+  data->current_loc_buf[sizeof(data->current_loc_buf) - 1] = '\0';
+  data->current_lat_e2 = scratch->latitude_e2;
+  data->current_lon_e2 = scratch->longitude_e2;
+}
+
+static void prv_warning_dialog_dismiss_cb(void) {
+  if (s_data) {
+    s_data->warning_dialog = nullptr;
+  }
+}
+
+// No synced locations: warn and leave the dialog as the ONLY window, exactly like
+// the original app — dismissing it empties the stack and app_event_loop returns,
+// so the app closes. Covers launch (nothing pushed yet, the pop is a no-op) and a
+// mid-run flush alike.
+static void prv_show_no_data_warning(WeatherAppData *data) {
+  if (data->warning_dialog) {
+    return; // only show one dialog at a time
+  }
+  app_window_stack_pop_all(false /* animated */);
+  /// Shown when there are no forecasts available to show the user
+  const char *warning_text = pbl_i18n_get(
+      "No location information available. To see weather, add "
+      "locations in your Pebble mobile app.",
+      data);
+  data->warning_dialog =
+      weather_app_warning_dialog_push(warning_text, prv_warning_dialog_dismiss_cb);
+}
+
+static void prv_refresh(WeatherAppData *data) {
+  data->location_count = weather_ds_location_count();
+  if (data->location_count <= 0) {
+    data->days_received = 0;
+    forecast_list_update_data(nullptr, 0);
+    prv_show_no_data_warning(data);
+    return;
+  }
+  if (data->active_index >= data->location_count) {
+    data->active_index = 0;
+  }
+  WxDsForecast ds;
+  prv_read_current_location(data, &ds);
+  if (weather_ds_read_index(data->active_index, &ds)) {
+    prv_fill_days_from_ds(data, &ds);
+    if (data->current_day_index >= data->days_received) {
+      data->current_day_index = 0;
+    }
+    // Push the freshly-read days to the forecast base window. This safely
+    // no-ops if the forecast window isn't created yet (e.g. the initial
+    // prv_refresh in prv_init runs before the base window is pushed).
+    forecast_list_update_data(data->days, data->days_received);
+    // Keep the expanded card current too if it happens to be showing (no-op otherwise).
+    expanded_view_update_data(data->days_received >= 1 ? &data->days[0] : nullptr,
+                              data->latitude_e2, data->longitude_e2, data->utc_offset_min);
+    // And the weather report — it borrows days[] and must re-render today's edition.
+    weather_report_update_data(data->days, data->days_received);
+    prv_sync_glance_strings(data); // for the hero-fly text
+  }
+}
+
+// ---- Navigation ----
+
+// The animated forecast is the persistent base window; at most one of {clock, globe, expanded
+// card} sits on top of it, reached via buttons.
+
+// ---- Sub-view transitions ----
+
+// Push the clock face for the current day. static_push=true skips the clock's
+// spiral intro (a plain appearance — used arriving from the globe); false plays
+// the spiral intro (used after the main->clock icon shrink).
+static void prv_push_clock(WeatherAppData *data, bool static_push) {
+  unsigned int di = data->current_day_index;
+  if (di >= WX_MAX_DAYS) {
+    di = 0;
+  }
+  // Build the day's 24h hourly series so the clock dial + tap-to-reveal work for
+  // EVERY day. Day 0 uses the real record's hourly when present; every other day
+  // is synthesized from that day's high/low + type (a placeholder until the v4 struct is
+  // extended to carry per-day hourly for the phone to populate — today is the only
+  // day the record carries hourly for today).
+  uint8_t s_hourly_type[24]; // stack scratch — every consumer copies synchronously
+  int8_t s_hourly_temp[24];
+  const uint8_t *hourly_types = nullptr;
+  bool have_hourly = false;
+
+  if (di == 0 && data->hourly_valid) {
+    memcpy(s_hourly_type, data->hourly_type, sizeof(s_hourly_type));
+    memcpy(s_hourly_temp, data->hourly_temp, sizeof(s_hourly_temp));
+    hourly_types = s_hourly_type;
+    have_hourly = true;
+  } else if (di < data->days_received) {
+    const WeatherAppForecast *d = &data->days[di];
+    int hi = (d->today_high != WX_DS_UNKNOWN_TEMP) ? d->today_high : 20;
+    int lo = (d->today_low != WX_DS_UNKNOWN_TEMP) ? d->today_low : 12;
+    if (hi <= lo) {
+      hi = lo + 6;
+    }
+    // Shared diurnal curve — one shape for every day so each day's dial
+    // reads naturally.
+    const int span = hi - lo;
+    for (int h = 0; h < 24; h++) {
+      s_hourly_type[h] = d->current_weather_type;
+      s_hourly_temp[h] = (int8_t)(lo + (span * weather_diurnal_curve[h]) / 100);
+    }
+    // Not for today: its dial falls back to the day's type, and the clock treats a series
+    // passed for today as the phone's forecast.
+    if (di != 0)
+      hourly_types = s_hourly_type;
+    have_hourly = true;
+  }
+
+  if (static_push) {
+    clock_face_push_static(data->days, data->days_received, (int)di, hourly_types,
+                           hourly_types ? 24 : 0, false);
+  } else {
+    clock_face_push(data->days, data->days_received, (int)di, hourly_types, hourly_types ? 24 : 0,
+                    false);
+  }
+  if (have_hourly) {
+    clock_face_update_hourly_temps_for_day((int)di, s_hourly_temp, 24);
+  }
+  // Today's dial runs into tomorrow, so it gets both days. Later days have no hourly series, and
+  // without one the clock skips its precipitation mode.
+  if (data->hourly_precip_valid && di <= 1) {
+    clock_face_update_hourly_precip_for_day((int)di, data->hourly_precip + di * 24,
+                                            di == 0 ? 48 : 24);
+  }
+  // Day 0's dial crosses midnight from early afternoon — hand it tomorrow's
+  // hourly series (v4 minor 5) so those positions show real data.
+  if (di == 0 && data->tomorrow_hourly_valid) {
+    clock_face_set_tomorrow_hourly(data->tomorrow_hourly_type, data->tomorrow_hourly_temp, 24);
+  }
+}
+
+// The forecast list's DOWN-again clock burst (dot flies to centre + shakes) ends here: push the
+// clock face with its spiral-bloom intro ON TOP of the base list, so the centred dot blooms into
+// today's hourly weather. The list resets itself to the resting forecast beneath.
+static void prv_on_clock_burst_requested(void *ctx) {
+  WeatherAppData *data = (WeatherAppData *)ctx;
+  prv_push_clock(data, false); // static_push=false -> clock_face_push (spiral intro), no slide
+}
+
+// The expanded weather card is the middle of the vertical stack: forecast -> card -> globe.
+// It borrows today's forecast (day 0) and takes the UP/DOWN callbacks that step the stack.
+static void prv_push_expanded(WeatherAppData *data, ExpandedViewEntrance entrance) {
+  const WeatherAppForecast *today = (data->days_received >= 1) ? &data->days[0] : nullptr;
+  expanded_view_push(today, data->latitude_e2, data->longitude_e2, data->utc_offset_min, entrance,
+                     prv_expanded_down_to_main, data, prv_expanded_select_to_globe, data,
+                     prv_open_saved_locations, data, data->globe_view);
+}
+
+static void prv_on_list_up_to_expanded(void *ctx) {
+  WeatherAppData *data = (WeatherAppData *)ctx;
+  // UP at the top of the forecast: the mainscreen has squashed down off the bottom and the hero
+  // icon-fly + glance text have already animated in (drawn by the forecast, synced to the icon
+  // landing). Reveal the static card; don't replay the text slide.
+  if (expanded_view_is_showing())
+    return;
+  prv_push_expanded(data, ExpandedViewEntranceStatic);
+}
+
+// The lift has cleared the locations page. Its masks are freed while the globe is open, and
+// are captured again on the way back.
+static void prv_drop_card_body(void *ctx) {
+  (void)ctx;
+  expanded_view_drop_body();
+}
+
+static void prv_expanded_select_to_globe(void *ctx) {
+  WeatherAppData *data = (WeatherAppData *)ctx;
+  // Fired by the locations page's city-select box, or on black and white displays by SELECT on
+  // the card once it has slid out to the left.
+  if (!data->globe_view) {
+    expanded_view_dismiss(false);
+    return;
+  }
+  if (data->current_lat_e2 != INT16_MIN && data->current_lon_e2 != INT16_MIN) {
+    globe_view_set_current_location(data->globe_view, data->current_loc_buf, data->current_lat_e2,
+                                    data->current_lon_e2);
+  }
+  // Open hovering the ACTIVE location's pin — the city last selected to look at.
+  globe_view_focus_coords(data->globe_view, data->latitude_e2, data->longitude_e2);
+  GPoint origin8;
+  int32_t scale_q8;
+  if (expanded_view_get_page() == 1 &&
+      expanded_view_locations_globe_placement(&origin8, &scale_q8)) {
+    // The card stays on the stack beneath: it draws the backdrop, and BACK returns to it.
+    data->globe_from_locations = true;
+    expanded_view_drop_card_mask();
+    globe_view_push_unwrap(data->globe_view, origin8, scale_q8,
+                           expanded_view_draw_locations_backdrop, prv_drop_card_body, nullptr);
+    return;
+  }
+  // Black and white displays, or the box's globe art failed to load. BACK pushes the card again
+  // from the left.
+  data->globe_from_locations = false;
+  globe_view_push_slide_in_right(data->globe_view);
+  expanded_view_dismiss(false); // remove the card, now hidden beneath the globe
+}
+
+static void prv_expanded_down_to_main(void *ctx) {
+  (void)ctx;
+  // DOWN (or BACK) on the card: the reverse hero — the forecast rises back in
+  // while the card's icon zooms down into the today header. Dismiss the card
+  // un-animated so the fly IS the transition (no competing compositor slide).
+  forecast_list_arm_return_fly();
+  expanded_view_dismiss(false);
+}
+
+static void prv_report_after_exit(void *ctx) {
+  WeatherAppData *data = (WeatherAppData *)ctx;
+  weather_report_arm_static_in(); // the unfold scene already delivered the entrance — hard cut
+  weather_report_push(data->days, data->days_received, (int)data->current_day_index);
+}
+
+static void prv_on_report_requested(void *ctx) {
+  WeatherAppData *data = (WeatherAppData *)ctx;
+  // SELECT on the forecast main view -> slide the main screen off to the left, then hard-cut to
+  // the weather report. Falls back to a plain push where the today-icon rect isn't available.
+  if (!data || weather_report_is_showing())
+    return;
+#if PBL_ROUND
+  // Round has no hero icon-fly, but it DOES play the ball -> unfold -> paper scene, so it
+  // must not be gated on the icon rect (which is rect-only and always false here — that
+  // is why round used to hard-cut with no transition at all).
+  forecast_list_start_select_exit(prv_report_after_exit, data);
+#else
+  GRect from;
+  if (forecast_list_get_today_icon_rect(&from)) {
+    forecast_list_start_select_exit(prv_report_after_exit, data);
+  } else {
+    weather_report_push(data->days, data->days_received, (int)data->current_day_index);
+  }
+#endif
+}
+
+static void prv_on_list_transition_done(void *ctx) {
+  WeatherAppData *data = (WeatherAppData *)ctx;
+  // The animated forecast is the carousel base window — pushed once and never dismissed.
+  forecast_list_push(data->days, data->days_received, (int)data->current_day_index, false, nullptr,
+                     nullptr, prv_on_city_select_requested, data);
+  forecast_list_set_on_clock_request(prv_on_clock_burst_requested, data);
+  forecast_list_set_on_up_request(prv_on_list_up_to_expanded, data);
+  forecast_list_set_on_select_request(prv_on_report_requested, data);
+  // The base window now exists, so the initial glance strings will actually land (the prv_refresh
+  // in prv_init ran before it, when forecast_list_set_glance_strings was a no-op).
+  prv_sync_glance_strings(data);
+}
+
+// ---- Globe (3D earth) ----
+// Selecting a location on the globe makes it the active location (prv_globe_location_selected).
+
+static void prv_push_globe(WeatherAppData *data, bool animated) {
+  if (!data->globe_view) {
+    return;
+  }
+  if (data->current_lat_e2 != INT16_MIN && data->current_lon_e2 != INT16_MIN) {
+    globe_view_set_current_location(data->globe_view, data->current_loc_buf, data->current_lat_e2,
+                                    data->current_lon_e2);
+  }
+  globe_view_focus_coords(data->globe_view, data->latitude_e2, data->longitude_e2);
+  data->globe_from_locations = false; // opened from the forecast, not the locations page
+  globe_view_push_animated(data->globe_view, animated);
+}
+
+static void prv_on_city_select_requested(void *ctx) {
+  prv_push_globe((WeatherAppData *)ctx, true);
+}
+
+// (globe DOWN-to-expanded path deleted with the dead main_callback chain)
+
+static void prv_globe_back_to_expanded(void *ctx) {
+  WeatherAppData *data = (WeatherAppData *)ctx;
+  if (data->globe_from_locations) {
+    // The globe art is back in the card's box, and the card beneath shows the same picture.
+    if (data->globe_view) {
+      globe_view_dismiss(data->globe_view, false);
+    }
+    return;
+  }
+  // BACK on the globe cradle: the globe has already slid out to the RIGHT (globe_view fired us on
+  // the slide-out completion). Dismiss it (revealing the forecast base) and bring the whole card
+  // back in from the LEFT — the exact mirror of the SELECT slide-out-left that got us here.
+  if (data->globe_view) {
+    globe_view_dismiss(data->globe_view, false);
+  }
+  if (clock_face_is_showing()) {
+    clock_face_dismiss(false);
+  }
+  prv_push_expanded(data, ExpandedViewEntranceCardFromLeft);
+}
+
+// Switch the ACTIVE location to a phone-synced record. `ds_index` comes straight
+// off the pin/row, so the selection can't fail to resolve.
+static void prv_select_ds_location(WeatherAppData *data, int ds_index) {
+  if (!data || ds_index < 0 || ds_index >= weather_ds_location_count())
+    return;
+  // prv_refresh re-reads the record and pushes the chosen city into every view
+  // (forecast base, card, report, glance).
+  data->active_index = ds_index;
+  data->current_day_index = 0;
+  prv_refresh(data);
+  // The reveal that follows shows the mainscreen: replay the clock-slot intro so
+  // the NEW city's name holds the top slot, then swaps to the time.
+  forecast_list_replay_location_intro();
+}
+
+static void prv_globe_location_selected(int ds_index, bool force, void *ctx) {
+  (void)force;
+  // IMPORTANT: do NOT dismiss the globe here. The globe pops itself right after
+  // this callback returns (commit_hovered_location() → globe_view_pop() pops the
+  // top window), so dismiss only the card beneath it, and the pop lands on the forecast base.
+  prv_select_ds_location((WeatherAppData *)ctx, ds_index);
+  expanded_view_dismiss(false);
+}
+
+// ---- Saved-locations list ----
+// Reached by tapping the globe cradle's saved-locations bar. Locations are owned
+// by the PHONE app; this screen only picks between them. It dismisses itself.
+static void prv_on_saved_location_selected(int ds_index, void *ctx) {
+  WeatherAppData *data = (WeatherAppData *)ctx;
+  prv_select_ds_location(data, ds_index);
+  // Land on the MAINSCREEN, like a globe pin commit: clear every window between
+  // the saved-locations list (it dismisses itself right after this returns) and
+  // the forecast base. All unanimated — they sit hidden beneath the list.
+  if (data && data->globe_view) {
+    globe_view_dismiss(data->globe_view, false);
+  }
+  expanded_view_dismiss(false);
+  clock_face_dismiss(false);
+}
+
+static void prv_open_saved_locations(void *ctx) {
+  WeatherAppData *data = (WeatherAppData *)ctx;
+  if (!data) {
+    return;
+  }
+  SavedLocationsConfig config = {
+    // Both are weather-ds record indices now, so the active city pre-highlights.
+    .active_ds_index = data->active_index,
+    .select_callback = prv_on_saved_location_selected,
+    .select_context = data,
+  };
+  saved_locations_push(&config);
+}
+
+static void prv_on_clock_wrap_to_main(void *ctx) {
+  (void)ctx;
+  // UP on the clock returns to the forecast base with a Timeline squash-stretch: the clock has
+  // already jelly-stretched down off the bottom (clock_face.c); arm the forecast's matching
+  // drop-in-from-above BEFORE dismissing the clock so it plays on the first revealed frame. The
+  // forecast is the persistent base window — popping the clock simply reveals it. (The globe
+  // stays reachable via the carousel / swipe-left.)
+  forecast_list_arm_squash_in();
+  if (clock_face_is_showing()) {
+    clock_face_dismiss(false);
+  }
+}
+
+static void prv_handle_weather(void *event, void *context) {
+  prv_refresh(s_data);
+}
+
+static void prv_handle_dark_mode_change(void *unused, void *context) {
+  WeatherAppData *data = s_data;
+  // The icons are recolored for the theme when loaded: reload them through the data refresh
+  if (data->days_received > 0) {
+    forecast_list_update_data(data->days, data->days_received);
+    expanded_view_update_data(&data->days[0], data->latitude_e2, data->longitude_e2,
+                              data->utc_offset_min);
+  }
+  weather_report_handle_dark_mode_change();
+  clock_face_handle_dark_mode_change();
+}
+
+static PBL_NOINLINE void prv_init(void) {
+  // System-app statics survive across launches and a crashed run never reaches
+  // unload — clear every module's launch-persistent state first.
+  clock_face_reset();
+  expanded_view_reset();
+  weather_report_reset();
+  forecast_list_reset();
+  saved_locations_reset();
+
+  WeatherAppData *data = app_zalloc_check(sizeof(WeatherAppData));
+  app_state_set_user_data(data);
+  s_data = data;
+#ifdef CONFIG_TOUCH
+  // v4.32 runs a SYSTEM touch-navigation twin inside every system app by default: a system
+  // subscription slot sees each touch first and holds gestures while it classifies swipes
+  // into synthetic button events. This app carries its own complete touch navigation (every
+  // screen maps swipes itself, the globe pans on the raw stream), so the twin both delays
+  // and swallows our gestures — on-watch this read as "swipes are laggy or dead everywhere
+  // but the globe". Opt out so our raw touch_service subscriptions see the stream exactly
+  // as they did on the v4.18 base.
+  app_touch_navigation_enable(false);
+#endif
+  // zalloc leaves coords at 0 — a VALID lat/lon (0°,0°). Unknown must be INT16_MIN so the
+  // "have GPS coords?" gates don't pass before prv_refresh reads the current-location record.
+  data->current_lat_e2 = INT16_MIN;
+  data->current_lon_e2 = INT16_MIN;
+
+  prv_refresh(data);
+  if (data->warning_dialog) {
+    // No data — the warning dialog is the only window; dismissing it exits the
+    // app. Skip the rest of the UI (globe, event subscription, base window).
+    return;
+  }
+
+  // Create the globe once (held for the app's lifetime; ~31KB of cubemap +
+  // starfield + sequence resources). prv_refresh ran first, so lat/lon is set.
+  data->globe_view = globe_view_create();
+  if (data->globe_view) {
+    globe_view_set_location_select_callback(data->globe_view, prv_globe_location_selected, data);
+    globe_view_set_back_callback(data->globe_view, prv_globe_back_to_expanded, data);
+    globe_view_set_saved_locations_callback(data->globe_view, prv_open_saved_locations, data);
+    if (data->current_lat_e2 != INT16_MIN && data->current_lon_e2 != INT16_MIN) {
+      globe_view_set_current_location(data->globe_view, data->current_loc_buf, data->current_lat_e2,
+                                      data->current_lon_e2);
+    }
+  }
+  clock_face_set_wrap_callback(prv_on_clock_wrap_to_main, data);
+
+  // App-global weather event subscription: re-read the BlobDB whenever the phone
+  // writes a new weather record (there is no persistent main window to host it).
+  data->weather_subscriber = (struct pbl_wire_subscriber){
+    .chan = weather_ds_chan(),
+    .fn = prv_handle_weather,
+  };
+  pbl_wire_subscribe(&data->weather_subscriber);
+  data->dark_mode_subscriber = (struct pbl_wire_subscriber){
+    .chan = &dark_mode_chan,
+    .fn = prv_handle_dark_mode_change,
+  };
+  pbl_wire_subscribe(&data->dark_mode_subscriber);
+
+  // Push the animated forecast as the carousel base window.
+  prv_on_list_transition_done(data);
+}
+
+static void prv_deinit(void) {
+  if (s_data) {
+    pbl_wire_unsubscribe(&s_data->weather_subscriber);
+    if (s_data->dark_mode_subscriber.fn) {
+      pbl_wire_unsubscribe(&s_data->dark_mode_subscriber);
+    }
+    pbl_i18n_free_all(s_data);
+    clock_face_set_wrap_callback(nullptr, nullptr);
+    if (s_data->globe_view) {
+      globe_view_destroy(s_data->globe_view);
+      s_data->globe_view = nullptr;
+    }
+  }
+  s_data = nullptr;
+}
+
+static void prv_main(void) {
+  prv_init();
+  app_event_loop();
+  prv_deinit();
+}
+
+const PebbleProcessMd *weather_app_get_info(void) {
+  static const PebbleProcessMdSystem s_weather_app_info = {
+    .common =
+        {
+          .main_func = prv_main,
+          .uuid = UUID_WEATHER_DATA_SOURCE,
+        },
+    .name = pbl_i18n_noop("Weather"),
+    .icon_resource_id = RESOURCE_ID_GENERIC_WEATHER_TINY,
+  };
+  return weather_ds_supported() ? (const PebbleProcessMd *)&s_weather_app_info : nullptr;
+}

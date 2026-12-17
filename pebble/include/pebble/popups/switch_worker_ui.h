@@ -3,7 +3,8 @@
 
 #pragma once
 
-#include <pebble/applib/ui/window_stack.h>
+#include <pebble/graphics/ui/window_stack.h>
+#include <pebble/process_management/app_install_types.h>
 
 //! @param new_worker_id The new ID that we'd like to ask the user to switch to
 //! @param set_as_default Whether this new worker should become the default after being accepted

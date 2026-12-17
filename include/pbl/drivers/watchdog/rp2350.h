@@ -53,12 +53,15 @@ extern const struct pbl_watchdog_ops pbl_watchdog_rp2350_ops;
  * @param _clk 1 MHz tick clock, from PBL_CLK().
  * @param _psm PSM system controller.
  */
-#define PBL_WATCHDOG_RP2350_DEFINE(sym, _name, _base, _clk, _psm)                  \
-  PBL_WATCHDOG_STATE_DEFINE(sym);                                                  \
-  static struct pbl_watchdog_rp2350_state sym##_wdt_state;                         \
-  PBL_DEVICE_INSTANCE(sym, struct pbl_watchdog_rp2350, struct pbl_watchdog, wdt) { \
-    .wdt = PBL_WATCHDOG_INIT(sym, _name, nullptr, &pbl_watchdog_rp2350_ops),       \
-    .state = &sym##_wdt_state, .base = (_base), .clk = _clk, .psm = (_psm),        \
+#define PBL_WATCHDOG_RP2350_DEFINE(sym, _name, _base, _clk, _psm)                    \
+  PBL_WATCHDOG_STATE_DEFINE(sym);                                                    \
+  static struct pbl_watchdog_rp2350_state sym##_wdt_state;                           \
+  PBL_DEVICE_INSTANCE(sym, struct pbl_watchdog_rp2350, struct pbl_watchdog, wdt) = { \
+    .wdt = PBL_WATCHDOG_INIT(sym, _name, nullptr, &pbl_watchdog_rp2350_ops),         \
+    .state = &sym##_wdt_state,                                                       \
+    .base = (_base),                                                                 \
+    .clk = _clk,                                                                     \
+    .psm = (_psm),                                                                   \
   }
 
 /** @} */

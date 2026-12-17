@@ -3,9 +3,17 @@
 
 #pragma once
 
+#include <stdbool.h>
 #include <stdint.h>
+#include <time.h>
+
+#include <pbl/util/uuid.h>
+#include <pbl/wire/wire.h>
+
+#include <pebble/core/pebble_tasks.h>
 
 struct pbl_delayed_work;
+struct PebbleProcessMd;
 
 /**
  * @defgroup services_wakeup Wakeup
@@ -14,7 +22,7 @@ struct pbl_delayed_work;
  *
  * Kernel side of the app wakeup API. Events are stored in the "wakeup" settings file and the
  * next one is scheduled with delayed work. When an event fires, its app is launched with
- * @c APP_LAUNCH_WAKEUP, or receives a @c PEBBLE_WAKEUP_EVENT if already running. Events missed
+ * @c APP_LAUNCH_WAKEUP, or notifies @ref wakeup_chan if already running. Events missed
  * while the watch was off can be reported with a popup.
  * @{
  */
@@ -52,6 +60,56 @@ typedef struct {
  */
 void wakeup_init(void);
 
+/** @brief Notified, with no data, when a wakeup of the running app fires. */
+PBL_WIRE_CHANNEL_DECLARE(wakeup_chan);
+
+/**
+ * @brief Get the last wakeup that fired for the running app.
+ *
+ * @param task Task asking.
+ * @param[out] info Wakeup, zeroed unless @p task is the app it fired for.
+ */
+void wakeup_get_fired(PebbleTask task, WakeupInfo *info);
+
+/**
+ * @brief Schedule a wakeup event for a process.
+ *
+ * @param md Process scheduling the event; apps built before UTC support give local time.
+ * @param timestamp When the event fires.
+ * @param reason Value passed back to the app when the event fires.
+ * @param notify_if_missed Show a popup if the event is missed while the watch is off.
+ * @return Event identifier, -EINVAL for a past event, -ERANGE if the app has an event within
+ *         @ref WAKEUP_EVENT_WINDOW, -EDQUOT if it has @ref MAX_WAKEUP_EVENTS_PER_APP events, or
+ *         another negative errno.
+ */
+WakeupId wakeup_add_event(const struct PebbleProcessMd *md, time_t timestamp, int32_t reason,
+                          bool notify_if_missed);
+
+/**
+ * @brief Delete a wakeup event of an app.
+ *
+ * @param uuid App owning the event.
+ * @param wakeup_id Event identifier.
+ * @return 0, or -ENOENT if the app has no such event.
+ */
+int wakeup_delete_event(const Uuid *uuid, WakeupId wakeup_id);
+
+/**
+ * @brief Delete all wakeup events of an app.
+ *
+ * @param uuid App owning the events.
+ */
+void wakeup_delete_all_events(const Uuid *uuid);
+
+/**
+ * @brief Get when a wakeup event of a process fires.
+ *
+ * @param md Process owning the event; apps built before UTC support get local time.
+ * @param wakeup_id Event identifier.
+ * @return Time of the event, -ENOENT if the process has no such event, or another negative errno.
+ */
+time_t wakeup_get_event_time(const struct PebbleProcessMd *md, WakeupId wakeup_id);
+
 /**
  * @brief Enable or disable the service.
  *
@@ -74,13 +132,6 @@ struct pbl_delayed_work *wakeup_get_current(void);
  * @return Event identifier.
  */
 WakeupId wakeup_get_next_scheduled(void);
-
-/**
- * @brief Convert events scheduled in local time to UTC after the timezone was set.
- *
- * @param utc_diff Local time minus UTC, in seconds.
- */
-void wakeup_migrate_timezone(int utc_diff);
 
 /**
  * @brief Handle a significant time change (over 15 s, timezone or DST).

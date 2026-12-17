@@ -4,3 +4,4 @@
 config BOARD_QEMU_PEBBLE
     bool
     default y
+    select UART_HAS_BT_HCI

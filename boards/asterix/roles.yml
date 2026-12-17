@@ -10,7 +10,7 @@ gyro: lsm6dso
 mag: mmc5603nj
 als: opt3001
 pressure: bmp390
-vibe: drv2604
+haptics: drv2604
 mic: mic
 speaker: speaker
 die_temp: temp

@@ -14,3 +14,4 @@ integration:
   - qemu_pebble/m33
   - asterix
   - obelix@pvt
+  - snowy@bb2

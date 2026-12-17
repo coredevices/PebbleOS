@@ -3,7 +3,6 @@
 
 #include <pbl_test.h>
 #include <pebble/applib/app_outbox.h>
-#include <pebble/applib/event_service_client.h>
 #include <pebble/services/app_outbox_service.h>
 
 extern void app_outbox_service_deinit(void);
@@ -17,28 +16,31 @@ extern uint32_t app_outbox_service_max_message_length(AppOutboxServiceTag tag);
 
 #include <fake_kernel_malloc.h>
 #include <fake_pebble_tasks.h>
-#include <stubs_syscall_internal.h>
+#include <stubs_kernel_syscall.h>
 
-static EventServiceInfo s_app_state_app_outbox_subscription_info;
-EventServiceInfo *app_state_get_app_outbox_subscription_info(void) {
-  return &s_app_state_app_outbox_subscription_info;
-}
-
-void event_service_client_subscribe(EventServiceInfo *service_info) {
-}
-
-void sys_send_pebble_event_to_kernel(PebbleEvent *event) {
-  pbl_test_assert_eq(event->type, PEBBLE_APP_OUTBOX_MSG_EVENT);
-  event->callback.callback(event->callback.data);
+static bool s_main_drops_calls;
+void main_queue_call_from_process(pbl_work_call_fn_t fn, void *data) {
+  if (!s_main_drops_calls) {
+    fn(data);
+  }
 }
 
 static int s_num_app_outbox_events_sent;
-bool process_manager_send_event_to_process(PebbleTask task, PebbleEvent *e) {
-  pbl_test_assert_eq(e->type, PEBBLE_APP_OUTBOX_SENT_EVENT);
-  pbl_test_assert(e->app_outbox_sent.sent_handler);
-  e->app_outbox_sent.sent_handler(e->app_outbox_sent.status, e->app_outbox_sent.cb_ctx);
+static bool s_app_leaves_results;
+bool process_manager_call(PebbleTask task, pbl_work_call_fn_t callback, void *data) {
+  pbl_test_assert_eq(task, PebbleTask_App);
+  pbl_test_assert_ptr_eq(callback, app_outbox__sent);
+  if (!s_app_leaves_results) {
+    callback(data);
+  }
   ++s_num_app_outbox_events_sent;
   return true;
+}
+
+static int s_num_app_closes;
+void process_manager_put_kill_process_event(PebbleTask task, bool gracefully) {
+  pbl_test_assert_eq(task, PebbleTask_App);
+  ++s_num_app_closes;
 }
 
 void app_message_outbox_handle_app_outbox_message_sent(AppOutboxStatus status, void *cb_ctx) {
@@ -83,15 +85,16 @@ PBL_TEST_SETUP(app_outbox) {
   s_num_sent_handler_called = 0;
   s_num_app_outbox_events_sent = 0;
   s_num_message_handler_calls = 0;
+  s_num_app_closes = 0;
+  s_main_drops_calls = false;
+  s_app_leaves_results = false;
   s_last_message = nullptr;
 
   stubs_syscall_init();
-  s_app_state_app_outbox_subscription_info = (EventServiceInfo){};
   // set to something that is not expected anywhere in the tests:
   s_last_sent_status = AppOutboxStatusUserRangeEnd;
 
   app_outbox_service_init();
-  app_outbox_init();
 }
 
 PBL_TEST_TEARDOWN(app_outbox) {
@@ -245,6 +248,38 @@ PBL_TEST(app_outbox, cleanup_all_with_pending_message) {
   pbl_test_assert(app_outbox_service_is_message_cancelled(s_last_message));
   // the consumer must call ..._consume_message(), to free the resources:
   app_outbox_service_consume_message(s_last_message, AppOutboxStatusSuccess);
+
+  fake_kernel_malloc_mark_assert_equal();
+}
+
+PBL_TEST(app_outbox, cleanup_all_frees_message_its_consumer_never_got) {
+  fake_kernel_malloc_mark();
+
+  prv_register();
+  // The call to Main is dropped, as when the app's queue is reset
+  s_main_drops_calls = true;
+  app_outbox_send(s_test_data, s_test_data_length, test_app_outbox_sent_handler, s_expected_cb_ctx);
+  pbl_test_assert_eq(s_num_message_handler_calls, 0);
+
+  app_outbox_service_cleanup_all_pending_messages();
+
+  fake_kernel_malloc_mark_assert_equal();
+}
+
+PBL_TEST(app_outbox, app_leaving_its_results_is_closed) {
+  fake_kernel_malloc_mark();
+
+  // Without a consumer every message gets a result at once
+  s_app_leaves_results = true;
+  int num_sent = 0;
+  while (s_num_app_closes == 0 && num_sent < 100) {
+    app_outbox_send(s_test_data, s_test_data_length, test_app_outbox_sent_handler,
+                    s_expected_cb_ctx);
+    num_sent++;
+  }
+  pbl_test_assert_eq(s_num_app_closes, 1);
+  pbl_test_assert_eq(s_num_app_outbox_events_sent, num_sent - 1);
+  pbl_test_assert_eq(s_num_sent_handler_called, 0);
 
   fake_kernel_malloc_mark_assert_equal();
 }

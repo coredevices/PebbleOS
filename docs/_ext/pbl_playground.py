@@ -148,7 +148,7 @@ def build_firmware(app):
             run(
                 "cmake",
                 "-S",
-                str(ROOT / "pebble"),
+                str(ROOT / "pebble" / "apps" / "normal"),
                 "-B",
                 str(builddir),
                 "-G",

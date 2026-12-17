@@ -1,0 +1,41 @@
+# SPDX-FileCopyrightText: 2026 Core Devices LLC
+# SPDX-License-Identifier: Apache-2.0
+
+compatible: st,stm32f429-fmc
+config: MEMC_STM32_FMC
+class: stm32_fmc
+define: PBL_MEMC_STM32_FMC_DEFINE
+args:
+  - name: true
+  - reg: 0
+  - clock: 0
+  - pinctrl: default
+  - pinctrl: sleep
+    optional: true
+  - compatible: true
+    values:
+      st,stm32f429-fmc: "false"
+  - list: []
+    item:
+      define: PBL_MEMC_STM32_FMC_CS
+      args:
+        - reg: 0
+        - prop: st,fmc2-ebi-cs-transaction-type
+        - flag: st,fmc2-ebi-cs-mux-enable
+        - prop: st,fmc2-ebi-cs-buswidth
+          default: "16"
+        - prop: st,fmc2-ebi-cs-address-setup-ns
+          default: "0"
+        - prop: st,fmc2-ebi-cs-address-hold-ns
+          default: "0"
+        - prop: st,fmc2-ebi-cs-data-setup-ns
+          default: "0"
+        - prop: st,fmc2-ebi-cs-bus-turnaround-ns
+          default: "0"
+        - prop: st,fmc2-ebi-cs-clk-period-ns
+          default: "0"
+        - prop: st,fmc2-ebi-cs-data-latency-ns
+          default: "0"
+        - flag: st,fmc2-ebi-cs-wait-enable
+        - flag: st,fmc2-ebi-cs-waitpol-high
+        - flag: st,fmc2-ebi-cs-waitcfg-enable

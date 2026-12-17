@@ -6,11 +6,11 @@
 
 #include <pbl/util/size.h>
 
-#include <applib/ui/recognizer/recognizer.h>
-#include <applib/ui/recognizer/recognizer_impl.h>
 #include <pbl_test.h>
-#include <pebble/applib/ui/recognizer/recognizer.h>
-#include <pebble/applib/ui/recognizer/recognizer_manager.h>
+#include <pebble/graphics/ui/recognizer/manager.h>
+#include <pebble/graphics/ui/recognizer/recognizer.h>
+#include <subsys/graphics/ui/recognizer/impl.h>
+#include <subsys/graphics/ui/recognizer/recognizer.h>
 
 // Stubs
 #include "test_recognizer_impl.h"

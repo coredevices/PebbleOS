@@ -75,6 +75,18 @@ int pbl_rtc_get_time(const struct pbl_rtc *rtc, time_t *t);
 int pbl_rtc_set_time(const struct pbl_rtc *rtc, time_t t);
 
 /**
+ * @brief Get the range of times the RTC can hold.
+ *
+ * Has no side effect and does not need the RTC to be ready: pbl_rtc_set_time() refuses times
+ * outside of it with -EINVAL.
+ *
+ * @param rtc RTC.
+ * @param[out] min Earliest UTC time in seconds since the epoch.
+ * @param[out] max Latest UTC time in seconds since the epoch.
+ */
+void pbl_rtc_get_range(const struct pbl_rtc *rtc, time_t *min, time_t *max);
+
+/**
  * @brief Arm the alarm, replacing an armed one.
  *
  * The alarm fires once, calling @p cb, and wakes the system if it is powered off by then. Setting

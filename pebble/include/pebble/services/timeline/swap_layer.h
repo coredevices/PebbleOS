@@ -2,9 +2,9 @@
 /* SPDX-License-Identifier: Apache-2.0 */
 
 #pragma once
-#include <pebble/applib/ui/click.h>
-#include <pebble/applib/ui/layer.h>
-#include <pebble/applib/ui/property_animation.h>
+#include <pebble/graphics/animation/property_animation.h>
+#include <pebble/graphics/ui/click.h>
+#include <pebble/graphics/ui/layer.h>
 #include <pebble/services/timeline/layout_layer.h>
 
 /**
@@ -309,9 +309,6 @@ void swap_layer_touch_release(SwapLayer *swap_layer);
 
 /** @cond INTERNAL_HIDDEN */
 
-/* Test seam: zero the per-task Tier-1 gesture singletons for cross-test isolation. */
-void swap_layer_touch_nav_reset_all(void);
-
 /* Test seam: whether swap_layer is the current per-task gesture target. */
 bool swap_layer_touch_is_gesture_target(const SwapLayer *swap_layer);
 
@@ -324,8 +321,9 @@ void swap_layer_touch_deregister(SwapLayer *swap_layer);
 
 /*
  * Test seam: the liftoff decision for a pan that started at base_offset and moved delta_y (finger
- * travel; negative is up). Encodes the two-threshold logic (DRAG_THRESHOLD_PX and
- * SWAP_OVERPULL_PX) independently of the animation/swap machinery.
+ * travel; negative is up) and lifted off at velocity_y (px/s). Encodes the threshold logic
+ * (DRAG_THRESHOLD_PX, SWAP_OVERPULL_PX, and from a resting edge SWAP_EDGE_PULL_PX or a flick)
+ * independently of the animation/swap machinery.
  */
 typedef enum SwapTouchLiftoffAction {
   SwapTouchLiftoff_None,     // Sub-threshold drag: do nothing.
@@ -335,17 +333,18 @@ typedef enum SwapTouchLiftoffAction {
 } SwapTouchLiftoffAction;
 
 SwapTouchLiftoffAction swap_layer_touch_liftoff_action(int16_t base_offset, int16_t delta_y,
-                                                       int16_t max_dy);
+                                                       int16_t max_dy, int16_t velocity_y);
 
 /*
  * Test seam: the offset a Settle liftoff (or a cancelled pan) animates to. The raw target is
  * clamp(base_offset - delta_y, 0, max_dy); with page_h > 0 it is then quantized to the nearest
- * page boundary, never past the last whole page below max_dy (which may include the
+ * page boundary (on a flick of velocity_y, one page in its direction, or max_dy like the Down
+ * button), otherwise never past the last whole page below max_dy (which may include the
  * next-notification peek). Round displays pass the page height, as the circular text flow is
  * computed for page-aligned rest positions, while rect passes 0 and settles freely.
  */
 int16_t swap_layer_touch_settle_offset(int16_t base_offset, int16_t delta_y, int16_t max_dy,
-                                       int16_t page_h);
+                                       int16_t page_h, int16_t velocity_y);
 
 /** @endcond */
 #endif // CONFIG_TOUCH

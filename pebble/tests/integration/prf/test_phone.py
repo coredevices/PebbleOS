@@ -4,7 +4,7 @@
 import pytest
 from pebble_harness.pairing import WatchPairing
 
-pytestmark = pytest.mark.variants("prf")
+pytestmark = pytest.mark.application("pebble/apps/prf")
 
 OTHER_PHONE_ADDRESS = "F0:BB:1E:00:00:02"
 OTHER_PHONE_NAME = "pbl-itest-2"

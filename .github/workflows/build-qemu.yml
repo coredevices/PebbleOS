@@ -49,12 +49,14 @@ jobs:
     runs-on: ubuntu-24.04
 
     container:
-      image: ghcr.io/coredevices/pebbleos-docker:v21
+      image: ghcr.io/coredevices/pebbleos-docker:v22
 
     strategy:
       matrix:
-        platform: [flint, emery, gabbro]
+        platform: [basalt, flint, emery, gabbro]
         include:
+          - platform: basalt
+            board: qemu_pebble/m4
           - platform: flint
             board: qemu_pebble/m4
           - platform: emery
@@ -93,7 +95,7 @@ jobs:
         shell: bash
         run: |
           platform=$(tr a-z A-Z <<< "${{ matrix.platform }}")
-          pbl configure --board ${{ matrix.board }} -DCONFIG_PLATFORM_${platform}=y
+          pbl configure --board ${{ matrix.board }} -DCONFIG_PLATFORM_${platform}=y pebble/apps/normal
 
       - name: Build
         run: pbl build qemu_image_micro qemu_image_spi bundle
@@ -124,14 +126,16 @@ jobs:
     runs-on: ubuntu-24.04
 
     container:
-      image: ghcr.io/coredevices/pebbleos-docker:v21
+      image: ghcr.io/coredevices/pebbleos-docker:v22
 
     strategy:
       fail-fast: false
       matrix:
-        platform: [flint, emery, gabbro]
+        platform: [basalt, flint, emery, gabbro]
         build: ["normal-itest", "prf-itest"]
         include:
+          - platform: basalt
+            board: qemu_pebble/m4
           - platform: flint
             board: qemu_pebble/m4
           - platform: emery
@@ -139,12 +143,12 @@ jobs:
           - platform: gabbro
             board: qemu_pebble/m33
           - build: normal-itest
-            variant: normal
+            app: pebble/apps/normal
             suffix: -normal-itest
             targets: qemu_image_micro qemu_image_spi bundle
             options: --bt-hci virtual --integration
           - build: prf-itest
-            variant: prf
+            app: pebble/apps/prf
             suffix: -prf-itest
             targets: qemu_image_micro qemu_image_spi bundle
             options: --bt-hci virtual --integration --main-build "$GITHUB_WORKSPACE/build-main"
@@ -152,7 +156,6 @@ jobs:
           - platform: emery
             board: qemu_pebble/m33
             build: hfp-hf-itest
-            variant: normal
             suffix: -hfp-hf-itest
             app: samples/third_party/nimble/hfp_hf
             targets: qemu_image_micro qemu_image_spi
@@ -194,19 +197,18 @@ jobs:
         shell: bash
         run: |
           platform=$(tr a-z A-Z <<< "${{ matrix.platform }}")
-          pbl -b build-main configure --board ${{ matrix.board }} -DCONFIG_PLATFORM_${platform}=y
+          pbl -b build-main configure --board ${{ matrix.board }} -DCONFIG_PLATFORM_${platform}=y pebble/apps/normal
           pbl -b build-main build qemu_image_micro qemu_image_spi bundle
 
       - name: Build
         shell: bash
         run: |
-          config="-DCONFIG_NIMBLE_HCI_UART=y"
-          if [ -z "${{ matrix.app }}" ]; then
+          config="-DCONFIG_NIMBLE_HCI_DRIVER=y"
+          if [[ "${{ matrix.app }}" == pebble/apps/* ]]; then
             platform=$(tr a-z A-Z <<< "${{ matrix.platform }}")
             config="$config -DCONFIG_PLATFORM_${platform}=y"
           fi
-          pbl configure --board ${{ matrix.board }} --variant ${{ matrix.variant }} \
-            $config ${{ matrix.app }}
+          pbl configure --board ${{ matrix.board }} $config ${{ matrix.app }}
           pbl build ${{ matrix.targets }}
 
       - name: Save the compiler cache

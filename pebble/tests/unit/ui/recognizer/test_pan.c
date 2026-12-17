@@ -3,11 +3,12 @@
 
 #include <pbl/kernel/time.h>
 
-#include <applib/ui/recognizer/recognizer.h>
-#include <applib/ui/recognizer/recognizer_impl.h>
 #include <pbl_test.h>
-#include <pebble/applib/ui/recognizer/pan.h>
-#include <pebble/applib/ui/recognizer/recognizer.h>
+#include <pebble/graphics/ui/recognizer/manager.h>
+#include <pebble/graphics/ui/recognizer/pan.h>
+#include <pebble/graphics/ui/recognizer/recognizer.h>
+#include <subsys/graphics/ui/recognizer/impl.h>
+#include <subsys/graphics/ui/recognizer/recognizer.h>
 
 // Fakes
 #include <fake_rtc.h>

@@ -34,18 +34,24 @@ static struct ble_store_value_sec s_our;
 static int s_num_sets;
 static int s_num_erases;
 static int s_store_rc;
+static int s_load_rc;
 
 void pbl_bt_prf_store_init(void) {
 }
 
-bool pbl_bt_prf_store_get_pairing(struct ble_store_value_sec *peer, struct ble_store_value_sec *our,
-                                  char *name) {
-  if (s_has_pairing) {
-    *peer = s_peer;
-    *our = s_our;
+int pbl_bt_prf_store_get_pairing(struct ble_store_value_sec *peer, struct ble_store_value_sec *our,
+                                 char *name) {
+  if (s_load_rc != 0) {
+    return s_load_rc;
+  }
+  if (!s_has_pairing) {
+    return -ENOENT;
   }
 
-  return s_has_pairing;
+  *peer = s_peer;
+  *our = s_our;
+
+  return 0;
 }
 
 int pbl_bt_prf_store_set_pairing(const struct ble_store_value_sec *peer,
@@ -98,6 +104,14 @@ static void prv_bond(uint8_t peer, uint8_t key) {
   pbl_test_assert_eq(ble_store_config_persist_peer_secs(), 0);
 }
 
+static bool prv_load(void) {
+  bool changed;
+
+  pbl_test_assert_eq(nimble_store__prf_sync_load(&changed), 0);
+
+  return changed;
+}
+
 static void prv_assert_stored(uint8_t peer, uint8_t key) {
   pbl_test_assert(s_has_pairing);
   pbl_test_assert_eq(s_peer.peer_addr.val[0], peer);
@@ -110,6 +124,7 @@ PBL_TEST_SETUP(prf_backend) {
   s_num_sets = 0;
   s_num_erases = 0;
   s_store_rc = 0;
+  s_load_rc = 0;
   ble_store_config_num_our_secs = 0;
   ble_store_config_num_peer_secs = 0;
   ble_store_config_conf_init();
@@ -183,7 +198,7 @@ PBL_TEST(prf_backend, takes_the_stored_bond_next_to_others) {
   s_peer = prv_sec(7, 0x21);
   s_our = prv_sec(7, 0x20);
 
-  pbl_test_assert(nimble_store__prf_sync_load());
+  pbl_test_assert(prv_load());
 
   pbl_test_assert_eq(ble_store_config_num_peer_secs, 2);
   pbl_test_assert_eq(ble_store_config_peer_secs[1].peer_addr.val[0], 7);
@@ -201,21 +216,34 @@ PBL_TEST(prf_backend, takes_new_keys_of_a_bond_it_has) {
   s_peer = prv_sec(1, 0x41);
   s_our = prv_sec(1, 0x40);
 
-  pbl_test_assert(nimble_store__prf_sync_load());
+  pbl_test_assert(prv_load());
 
   pbl_test_assert_eq(ble_store_config_num_peer_secs, 1);
   pbl_test_assert_eq(ble_store_config_peer_secs[0].ltk[0], 0x41);
   pbl_test_assert_eq(ble_store_config_our_secs[0].ltk[0], 0x40);
 
-  pbl_test_assert(!nimble_store__prf_sync_load());
+  pbl_test_assert(!prv_load());
 }
 
 PBL_TEST(prf_backend, gives_its_bond_to_an_empty_store) {
   ble_store_config_our_secs[ble_store_config_num_our_secs++] = prv_sec(1, 0x10);
   ble_store_config_peer_secs[ble_store_config_num_peer_secs++] = prv_sec(1, 0x11);
 
-  pbl_test_assert(!nimble_store__prf_sync_load());
+  pbl_test_assert(!prv_load());
   pbl_test_assert_eq(nimble_store__prf_sync_save(), 0);
 
   prv_assert_stored(1, 0x10);
+}
+
+PBL_TEST(prf_backend, bond_that_cannot_be_read_is_not_loaded) {
+  bool changed = true;
+
+  prv_bond(1, 0x10);
+  s_peer = prv_sec(7, 0x21);
+  s_our = prv_sec(7, 0x20);
+  s_load_rc = -EIO;
+
+  pbl_test_assert_eq(nimble_store__prf_sync_load(&changed), -EIO);
+  pbl_test_assert(!changed);
+  pbl_test_assert_eq(ble_store_config_num_peer_secs, 1);
 }

@@ -6,6 +6,7 @@
 #define ARCH_CSR_MSTATUS       0x300
 #define ARCH_CSR_MTVT          0x307
 #define ARCH_CSR_MCOUNTINHIBIT 0x320
+#define ARCH_CSR_MCAUSE        0x342
 #define ARCH_CSR_MCYCLE        0xb00
 
 #define ARCH_MSTATUS_MIE  0x8U

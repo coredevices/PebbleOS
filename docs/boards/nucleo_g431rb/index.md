@@ -4,6 +4,9 @@
 
 :::{div} board-card
 
+```{thumbnail} images/nucleo_g431rb.webp
+```
+
 :Board: `nucleo_g431rb`
 :SoC: ST STM32G431
 :::

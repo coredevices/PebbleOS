@@ -10,7 +10,7 @@
 
 #include <fake_pebble_tasks.h>
 #include <pbl_test.h>
-#include <stubs_syscall_internal.h>
+#include <stubs_kernel_syscall.h>
 
 // Fakes
 ///////////////////////////////////////////////////////////

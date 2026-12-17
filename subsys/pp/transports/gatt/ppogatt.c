@@ -1251,6 +1251,10 @@ static void prv_forward_event_main_cb(void *data) {
         if (event->instance + 1 < FORWARD_SERVICES_MAX) {
           prv_forward_discover(event->instance + 1);
         }
+      } else if (event->status == -ENOENT || event->status == -ENOTCONN) {
+        PBL_LOG_DBG("PPoGATT service %u not there (%d)", event->instance, event->status);
+      } else {
+        PBL_LOG_WRN("Looking for PPoGATT service %u failed (%d)", event->instance, event->status);
       }
       break;
     case ForwardEventSubscribed:
@@ -1577,8 +1581,9 @@ static const PPoGATTPacket *prv_prepare_next_packet(PPoGATTClient *client,
   }
   packet->type = PPoGATTPacketTypeData;
   packet->sn = client->out.next_data_sn;
-  PBL_ASSERTN(
-      pbl_pp_session_send_queue_copy(client->session, offset, payload_size, packet->payload));
+  const size_t copied =
+      pbl_pp_session_send_queue_copy(client->session, offset, payload_size, packet->payload);
+  PBL_ASSERTN(copied == payload_size);
   *payload_size_out = payload_size;
   return packet;
 }

@@ -110,8 +110,9 @@ def main():
     parser.add_argument("--builddir", required=True)
     parser.add_argument("--appdir", required=True, help="application source directory")
     parser.add_argument("--board", required=True)
-    parser.add_argument("--variant", default="normal")
-    parser.add_argument("--cc", required=True, help="C compiler, to preprocess the devicetree")
+    parser.add_argument(
+        "--cc", required=True, help="C compiler, to preprocess the devicetree"
+    )
     parser.add_argument("--override", action="append", default=[])
     parser.add_argument("--fragment", help="extra .conf applied last")
     parser.add_argument(
@@ -188,12 +189,10 @@ def main():
             sources.append(qualifier_defconfig)
 
     # The application's settings: for every board, then for this one and its
-    # core and variant, each followed by what the variant being built adds.
+    # core and variant.
     names = [
         "prj.conf",
-        f"prj_{args.variant}.conf",
         os.path.join("boards", f"{board.name}.conf"),
-        os.path.join("boards", f"{board.name}_{args.variant}.conf"),
     ]
     names += [
         os.path.join("boards", f"{board.name}_{qualifier}.conf")
@@ -233,11 +232,17 @@ def main():
     kconf.write_config(os.path.join(builddir, ".config"))
     kconf.write_autoconf(os.path.join(builddir, "autoconf.h"))
 
-    deps = sources + dt_deps + [
-        os.path.join(srcdir, name) if not os.path.isabs(name) else name
-        for name in kconf.kconfig_filenames
-    ]
-    write_config_cmake(os.path.join(builddir, "config.cmake"), kconf, board, deps, dtb, dt_outputs)
+    deps = (
+        sources
+        + dt_deps
+        + [
+            os.path.join(srcdir, name) if not os.path.isabs(name) else name
+            for name in kconf.kconfig_filenames
+        ]
+    )
+    write_config_cmake(
+        os.path.join(builddir, "config.cmake"), kconf, board, deps, dtb, dt_outputs
+    )
 
     summary = f"{len(kconf.unique_defined_syms)} symbols for {board.target}"
     if args.override:

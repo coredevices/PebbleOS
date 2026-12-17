@@ -4,10 +4,18 @@
 config RTC_STM32
     bool "STM32 RTC"
     default y
-    depends on DT_HAS_ST_STM32H7_RTC_ENABLED
+    depends on DT_HAS_ST_STM32_RTC_ENABLED || DT_HAS_ST_STM32H7_RTC_ENABLED
     select CLK
     select INTC
     help
-      STM32H7 calendar RTC in the backup domain, counting the LSE across
-      resets and in Standby, with alarm A, which wakes the system from
+      STM32F4 and STM32H7 calendar RTC in the backup domain, counting the LSE across
+      resets and in Standby, with alarm B, which wakes the system from
       Standby.
+
+config RTC_STM32_TIMER
+    bool "Clock source and clock event device"
+    depends on RTC_STM32 && DT_HAS_ST_STM32_RTC_ENABLED
+    help
+      Count the system time with the calendar, at 1024 Hz on a 32.768 kHz
+      clock, and raise the clock events with alarm A, which keep running
+      and wake the CPU up in Stop mode. The RTC alarm takes alarm B.

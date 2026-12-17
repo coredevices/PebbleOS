@@ -1,0 +1,26 @@
+# SPDX-FileCopyrightText: 2026 Brian Silvestri
+# SPDX-License-Identifier: Apache-2.0
+
+# 1 MiB of embedded flash
+config FLASH_SIZE
+    default 0x100000
+
+# The RTC is the system timer
+config RTC
+    default y
+
+config RTC_STM32_TIMER
+    default y
+
+# The gain of the microphone in the original firmware
+config AUDIO_STM32F4_I2S_GAIN_DEFAULT_MDB
+    default 28000 if BOARD_SNOWY_BB2
+    default 36000
+
+# The hogs hold the ambient light sensor and the accessory power off
+config GPIO_HOG
+    default y if GPIO
+
+choice NIMBLE_HCI
+    default NIMBLE_HCI_DRIVER
+endchoice

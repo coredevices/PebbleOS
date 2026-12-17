@@ -1,0 +1,493 @@
+/* SPDX-FileCopyrightText: 2024 Google LLC */
+/* SPDX-License-Identifier: Apache-2.0 */
+
+#include <pbl/kernel/assert.h>
+#include <pbl/kernel/fatal.h>
+#include <pbl/kernel/time.h>
+#include <pbl/util/trig.h>
+
+#include <pebble/graphics/animation/animation.h>
+#include <pebble/graphics/animation/timing.h>
+#include <pebble/graphics/app.h>
+#include <pebble/graphics/display.h>
+#include <pebble/graphics/draw/alloc.h>
+#include <pebble/graphics/draw/graphics.h>
+#include <pebble/graphics/timer.h>
+#include <pebble/graphics/ui/action_bar_layer.h>
+#include <pebble/graphics/ui/action_bar_layer_private.h>
+#include <pebble/graphics/ui/input.h>
+#include <pebble/graphics/ui/metrics.h>
+#include <pebble/graphics/ui/window_private.h>
+
+const int16_t MAX_ICON_HEIGHT = 18;
+
+const int64_t PRESS_ANIMATION_DURATION_MS = 144;
+
+const int64_t ICON_CHANGE_ANIMATION_DURATION_MS = 144;
+const int16_t ICON_CHANGE_OFFSET[NUM_ACTION_BAR_ITEMS] = {-5, 0, 5};
+
+const uint32_t MILLISECONDS_PER_FRAME = 1000 / 30;
+
+static int prv_width(void) {
+  return ui_metrics_get_app()->action_bar_width;
+}
+
+static bool prv_preferred_side_is_right(const ActionBarLayer *action_bar) {
+  return !graphics_input_buttons_on_left(action_bar && action_bar->follows_orientation);
+}
+
+static GRect prv_inset_bounds(GRect bounds, bool bar_on_right) {
+  const int16_t width = prv_width();
+  bounds.size.w -= width;
+  if (!bar_on_right) {
+    bounds.origin.x += width;
+  }
+  return bounds;
+}
+
+bool action_bar_layer_is_on_right(void) {
+  return prv_preferred_side_is_right(nullptr);
+}
+
+bool action_bar_layer_side_is_right(const ActionBarLayer *action_bar) {
+  return action_bar->window ? !action_bar->on_left : prv_preferred_side_is_right(action_bar);
+}
+
+int16_t action_bar_layer_get_content_origin_x(void) {
+  return action_bar_layer_is_on_right() ? 0 : prv_width();
+}
+
+GRect action_bar_layer_preferred_inset_bounds(GRect bounds) {
+  return prv_inset_bounds(bounds, action_bar_layer_is_on_right());
+}
+
+GRect action_bar_layer_centered_content_bounds(GRect bounds) {
+#if CONFIG_GRAPHICS_DISPLAY_ROUND
+  const int16_t width = prv_width();
+  bounds.origin.x += width;
+  bounds.size.w -= 2 * width;
+  return bounds;
+#else
+  return action_bar_layer_preferred_inset_bounds(bounds);
+#endif
+}
+
+int16_t action_bar_layer_centered_origin_x(int16_t width) {
+  const int16_t x = (CONFIG_GRAPHICS_DISPLAY_WIDTH - width) / 2;
+  return action_bar_layer_is_on_right() ? x : (CONFIG_GRAPHICS_DISPLAY_WIDTH - x - width);
+}
+
+GEdgeInsets action_bar_layer_content_insets(int16_t other_margin) {
+  const int16_t bar_margin = prv_width() + other_margin;
+  if (action_bar_layer_is_on_right()) {
+    return GEdgeInsets(0, bar_margin, 0, other_margin);
+  }
+  return GEdgeInsets(0, other_margin, 0, bar_margin);
+}
+
+bool action_bar_layer_is_on_left(const ActionBarLayer *action_bar) {
+  return !action_bar_layer_side_is_right(action_bar);
+}
+
+GRect action_bar_layer_inset_bounds(const ActionBarLayer *action_bar, GRect bounds) {
+  return prv_inset_bounds(bounds, action_bar_layer_side_is_right(action_bar));
+}
+
+static int prv_vertical_icon_margin(void) {
+  return ui_metrics_get_app()->action_bar_vertical_icon_margin;
+}
+
+static int prv_press_animation_offset(void) {
+  return ui_metrics_get_app()->action_bar_press_animation_offset;
+}
+
+static int64_t prv_get_precise_time(void) {
+  return (int64_t)(graphics_get_ticks() * 1000 / PBL_TICK_HZ);
+}
+
+inline static bool action_bar_is_highlighted(ActionBarLayer *action_bar, uint8_t index) {
+  PBL_ASSERTN(index < NUM_ACTION_BAR_ITEMS);
+  return (bool)(action_bar->is_highlighted & (1 << index));
+}
+
+static void prv_register_redraw_timer(ActionBarLayer *layer);
+
+static void prv_timed_redraw(void *context) {
+  ActionBarLayer *action_bar = context;
+  layer_mark_dirty(&action_bar->layer);
+  action_bar->redraw_timer = nullptr;
+  int64_t now = prv_get_precise_time();
+  for (int i = 0; i < NUM_ACTION_BAR_ITEMS; ++i) {
+    if ((action_bar->state_change_times[i] != 0 &&
+         (now - action_bar->state_change_times[i]) <= PRESS_ANIMATION_DURATION_MS) ||
+        (action_bar->icon_change_times[i] != 0 &&
+         (now - action_bar->icon_change_times[i]) <= ICON_CHANGE_ANIMATION_DURATION_MS)) {
+      prv_register_redraw_timer(action_bar);
+      return;
+    }
+  }
+}
+
+static void prv_register_redraw_timer(ActionBarLayer *action_bar) {
+  if (!action_bar->redraw_timer) {
+    action_bar->redraw_timer =
+        graphics_timer_register(MILLISECONDS_PER_FRAME, prv_timed_redraw, action_bar);
+  }
+}
+
+inline static void action_bar_set_highlighted(ActionBarLayer *action_bar, uint8_t index,
+                                              bool highlighted) {
+  PBL_ASSERT(index < NUM_ACTION_BAR_ITEMS, "Index: %" PRIu8, index);
+
+  const uint8_t bit = (1 << index);
+  if (action_bar_is_highlighted(action_bar, index) == highlighted) {
+    return;
+  }
+  if (highlighted) {
+    action_bar->is_highlighted |= bit;
+  } else {
+    action_bar->is_highlighted &= ~bit;
+    prv_register_redraw_timer(action_bar);
+  }
+  action_bar->state_change_times[index] = prv_get_precise_time();
+  layer_mark_dirty(&action_bar->layer);
+}
+
+static void action_bar_changed_proc(Layer *layer) {
+  ActionBarLayer *action_bar = (ActionBarLayer *)layer;
+  if (action_bar->layer.window && action_bar->layer.window->on_screen == false) {
+    // clear first, fixes issue of returning from other page while highlighted
+    for (int i = 0; i < NUM_ACTION_BAR_ITEMS; i++) {
+      action_bar_set_highlighted(action_bar, i, false);
+    }
+  }
+}
+
+static GPoint prv_offset_since_time(int64_t time_ms, int64_t duration_ms, GPoint max_offset) {
+  if (time_ms == 0) {
+    return GPointZero;
+  }
+  const int64_t delta_ms = prv_get_precise_time() - time_ms;
+  if (delta_ms >= duration_ms) {
+    return GPointZero;
+  }
+  const uint32_t normalized_time = (delta_ms * ANIMATION_NORMALIZED_MAX) / duration_ms;
+  const uint32_t normalized_distance =
+      animation_timing_curve(normalized_time, AnimationCurveEaseOut);
+  const GPoint real_offset =
+      GPoint(max_offset.x - ((normalized_distance * max_offset.x) / ANIMATION_NORMALIZED_MAX),
+             max_offset.y - ((normalized_distance * max_offset.y) / ANIMATION_NORMALIZED_MAX));
+  return real_offset;
+}
+
+static GPoint prv_get_button_press_offset(ActionBarLayer *action_bar, uint8_t button_index) {
+  const int16_t animation_offset = prv_press_animation_offset();
+  GPoint offset[5] = {
+    GPointZero,
+    GPoint(-animation_offset, 0),
+    GPoint(0, -animation_offset),
+    GPoint(animation_offset, 0),
+    GPoint(0, animation_offset),
+  };
+  // MoveLeft is "toward content" when the bar is on the right; flip when it is on the left.
+  if (!action_bar_layer_side_is_right(action_bar)) {
+    offset[ActionBarLayerIconPressAnimationMoveLeft].x = animation_offset;
+    offset[ActionBarLayerIconPressAnimationMoveRight].x = -animation_offset;
+  }
+  return offset[action_bar->animation[button_index]];
+}
+
+#if !CONFIG_GRAPHICS_DISPLAY_ROUND
+static void prv_draw_background_rect(ActionBarLayer *action_bar, GContext *ctx, GColor bg_color) {
+  graphics_fill_rect(ctx, &action_bar->layer.bounds);
+}
+#else
+static void prv_draw_background_round(ActionBarLayer *action_bar, GContext *ctx, GColor bg_color) {
+  const uint32_t action_bar_circle_diameter = CONFIG_GRAPHICS_DISPLAY_HEIGHT * 19 / 9;
+  GRect action_bar_circle_frame =
+      (GRect){.size = GSize(action_bar_circle_diameter, action_bar_circle_diameter)};
+  const GAlign align = action_bar_layer_side_is_right(action_bar) ? GAlignLeft : GAlignRight;
+  grect_align(&action_bar_circle_frame, &action_bar->layer.bounds, align, false /* clips */);
+  graphics_fill_oval(ctx, action_bar_circle_frame, GOvalScaleModeFitCircle);
+}
+#endif
+
+void action_bar_update_proc(Layer *layer, GContext *ctx) {
+  ActionBarLayer *action_bar = (ActionBarLayer *)layer;
+  const GColor bg_color = action_bar->background_color;
+  if (!gcolor_is_transparent(bg_color)) {
+    graphics_context_set_fill_color(ctx, bg_color);
+    GRAPHICS_IF_RECT_ELSE(prv_draw_background_rect, prv_draw_background_round)(action_bar, ctx,
+                                                                               bg_color);
+  }
+
+  for (unsigned int index = 0; index < NUM_ACTION_BAR_ITEMS; ++index) {
+    const GBitmap *icon = action_bar->icons[index];
+    if (icon) {
+      GRect rect = GRect(1, 0, prv_width(), MAX_ICON_HEIGHT);
+      const int button_id = index + 1;
+      const int vertical_icon_margin = prv_vertical_icon_margin();
+      switch (button_id) {
+        case BUTTON_ID_UP:
+          rect.origin.y = vertical_icon_margin;
+          break;
+        case BUTTON_ID_SELECT:
+          rect.origin.y = (action_bar->layer.bounds.size.h / 2) - (rect.size.h / 2);
+          break;
+        case BUTTON_ID_DOWN:
+          rect.origin.y = action_bar->layer.bounds.size.h - vertical_icon_margin - rect.size.h;
+          break;
+        default:
+          pbl_panic();
+      }
+
+      // In order to avoid creating relatively heavy animations, we instead just base our drawing
+      // directly on time. The time is set when the animation should start; we convert the delta
+      // since then into an offset and apply that to our rendering.
+      GPoint offset;
+      if (action_bar_is_highlighted(action_bar, index)) {
+        offset = prv_get_button_press_offset(action_bar, index);
+      } else {
+        const int64_t state_change_time = action_bar->state_change_times[index];
+        offset = prv_offset_since_time(state_change_time, PRESS_ANIMATION_DURATION_MS,
+                                       prv_get_button_press_offset(action_bar, index));
+      }
+
+      const int64_t icon_change_time = action_bar->icon_change_times[index];
+      offset = gpoint_add(offset,
+                          prv_offset_since_time(icon_change_time, ICON_CHANGE_ANIMATION_DURATION_MS,
+                                                GPoint(0, ICON_CHANGE_OFFSET[index])));
+
+      GRect icon_rect = icon->bounds;
+      const bool clip = true;
+      grect_align(&icon_rect, &rect, GAlignCenter, clip);
+#if CONFIG_GRAPHICS_DISPLAY_ROUND
+      // Offset needed because the curvature of the action bar makes the icons look off-center
+      const int32_t icon_horizontal_offset = action_bar_layer_side_is_right(action_bar) ? -2 : 2;
+      icon_rect.origin.x += icon_horizontal_offset;
+#endif
+      icon_rect.origin.x += offset.x;
+      icon_rect.origin.y += offset.y;
+      // We use GCompOpAssign on 1-bit images, because they still support the old operations.
+      // We use GCompOpSet otherwise to ensure we support transparency.
+      GBitmap copy;
+      const GBitmap *bitmap = graphics_app_bitmap(icon, &copy);
+      if (gbitmap_get_format_raw(bitmap) == GBitmapFormat1Bit) {
+        graphics_context_set_compositing_mode(ctx, GCompOpAssign);
+      } else {
+        graphics_context_set_compositing_mode(ctx, GCompOpSet);
+      }
+      graphics_draw_bitmap_in_rect(ctx, bitmap, &icon_rect);
+    }
+  }
+}
+
+// Publish (or clear) the touch-nav action-bar snapshot for this bar. On a bar that is on a window,
+// the bar's global frame and per-button icon-presence mask are sent so a tap can be zoned into
+// UP/SELECT/DOWN; off a window it clears the snapshot so a stale bar does not route taps.
+static void prv_publish_touch_nav_snapshot(ActionBarLayer *action_bar) {
+  if (!action_bar->window) {
+    graphics_input_set_action_bar(nullptr, 0);
+    return;
+  }
+  uint8_t icon_mask = 0;
+  for (unsigned int i = 0; i < NUM_ACTION_BAR_ITEMS; ++i) {
+    if (action_bar->icons[i]) {
+      icon_mask |= (uint8_t)(1 << i);
+    }
+  }
+  GRect global_frame;
+  layer_get_global_frame(&action_bar->layer, &global_frame);
+  graphics_input_set_action_bar(&global_frame, icon_mask);
+}
+
+void action_bar_layer_init(ActionBarLayer *action_bar) {
+  *action_bar = (ActionBarLayer){};
+  layer_set_clips(&action_bar->layer, true);
+  action_bar->layer.update_proc = action_bar_update_proc;
+  action_bar->layer.property_changed_proc = action_bar_changed_proc;
+  action_bar->background_color = GColorBlack;
+  for (unsigned int i = 0; i < NUM_ACTION_BAR_ITEMS; ++i) {
+    action_bar->animation[i] = ActionBarLayerIconPressAnimationMoveLeft;
+  }
+}
+
+ActionBarLayer *action_bar_layer_create(void) {
+  ActionBarLayer *layer = graphics_malloc(sizeof(ActionBarLayer));
+  if (layer) {
+    action_bar_layer_init(layer);
+  }
+  return layer;
+}
+
+void action_bar_layer_deinit(ActionBarLayer *action_bar_layer) {
+  // Clear the touch-nav snapshot on any teardown path, not just an explicit
+  // remove_from_window: otherwise a bar torn down via deinit/destroy while still on a window (the
+  // common path for phone/alarm/dialog action bars) leaves a stale rect that mis-routes later taps.
+  // Safe no-op when the bar is not on a window.
+  action_bar_layer_remove_from_window(action_bar_layer);
+  if (action_bar_layer->redraw_timer) {
+    graphics_timer_cancel(action_bar_layer->redraw_timer);
+  }
+  layer_deinit(&action_bar_layer->layer);
+}
+
+void action_bar_layer_destroy(ActionBarLayer *action_bar_layer) {
+  if (action_bar_layer == nullptr) {
+    return;
+  }
+  action_bar_layer_deinit(action_bar_layer);
+  graphics_free(action_bar_layer);
+}
+
+Layer *action_bar_layer_get_layer(ActionBarLayer *action_bar_layer) {
+  return &action_bar_layer->layer;
+}
+
+inline static void *action_bar_get_context(ActionBarLayer *action_bar) {
+  return action_bar->context ? action_bar->context : action_bar;
+}
+
+void action_bar_layer_set_context(ActionBarLayer *action_bar, void *context) {
+  action_bar->context = context;
+}
+
+static void action_bar_raw_up_down_handler(ClickRecognizerRef recognizer,
+                                           ActionBarLayer *action_bar, bool is_highlighted) {
+  const ButtonId button_id = click_recognizer_get_button_id(recognizer);
+  const uint8_t index = button_id - 1;
+
+  // is_highlighted will cause the icon in the action bar to render normal or inverted:
+  action_bar_set_highlighted(action_bar, index, is_highlighted);
+}
+
+static void action_bar_raw_up_handler(ClickRecognizerRef recognizer, void *context) {
+  ActionBarLayer *action_bar = (ActionBarLayer *)context;
+  action_bar_raw_up_down_handler(recognizer, action_bar, false);
+}
+
+static void action_bar_raw_down_handler(ClickRecognizerRef recognizer, void *context) {
+  ActionBarLayer *action_bar = (ActionBarLayer *)context;
+  action_bar_raw_up_down_handler(recognizer, action_bar, true);
+}
+
+static void action_bar_click_config_provider(void *config_context) {
+  ActionBarLayer *action_bar = config_context;
+  void *context = action_bar_get_context(action_bar);
+  // For UP, SELECT and DOWN, setup the raw handler and assign the user specified context:
+  for (ButtonId button_id = BUTTON_ID_UP; button_id < NUM_BUTTONS; ++button_id) {
+    window_raw_click_subscribe(button_id, action_bar_raw_down_handler, action_bar_raw_up_handler,
+                               action_bar);
+    window_set_click_context(button_id, context);
+  }
+  // If back button is overridden, set context of BACK click recognizer as well:
+  if (action_bar->window && action_bar->window->overrides_back_button) {
+    window_set_click_context(BUTTON_ID_BACK, context);
+  }
+  if (action_bar->click_config_provider) {
+    action_bar->click_config_provider(context);
+  }
+}
+
+inline static void action_bar_update_click_config_provider(ActionBarLayer *action_bar) {
+  if (action_bar->window) {
+    window_set_click_config_provider_with_context(action_bar->window,
+                                                  action_bar_click_config_provider, action_bar);
+  }
+}
+
+void action_bar_layer_set_click_config_provider(ActionBarLayer *action_bar,
+                                                ClickConfigProvider click_config_provider) {
+  action_bar->click_config_provider = click_config_provider;
+  action_bar_update_click_config_provider(action_bar);
+}
+
+void action_bar_layer_set_icon_animated(ActionBarLayer *action_bar, ButtonId button_id,
+                                        const GBitmap *icon, bool animated) {
+  if (button_id < BUTTON_ID_UP || button_id >= NUM_BUTTONS) {
+    return;
+  }
+  const uint8_t index = button_id - 1;
+  if (action_bar->icons[index] == icon) {
+    return;
+  }
+  action_bar->icons[index] = icon;
+  if (animated) {
+    action_bar->icon_change_times[index] = prv_get_precise_time();
+    prv_register_redraw_timer(action_bar);
+  } else {
+    action_bar->icon_change_times[index] = 0;
+  }
+  layer_mark_dirty(&action_bar->layer);
+  // The zone icon mask changed; refresh the touch-nav snapshot.
+  prv_publish_touch_nav_snapshot(action_bar);
+}
+
+void action_bar_layer_set_icon(ActionBarLayer *action_bar, ButtonId button_id,
+                               const GBitmap *icon) {
+  action_bar_layer_set_icon_animated(action_bar, button_id, icon, false);
+}
+
+void action_bar_layer_clear_icon(ActionBarLayer *action_bar, ButtonId button_id) {
+  action_bar_layer_set_icon(action_bar, button_id, nullptr);
+}
+
+void action_bar_layer_set_icon_press_animation(ActionBarLayer *action_bar, ButtonId button_id,
+                                               ActionBarLayerIconPressAnimation animation) {
+  if (button_id < BUTTON_ID_UP || button_id >= NUM_BUTTONS) {
+    return;
+  }
+  action_bar->animation[button_id - 1] = animation;
+}
+
+static void prv_place_in_window(ActionBarLayer *action_bar) {
+  const GRect *window_bounds = &action_bar->window->layer.bounds;
+  const int16_t width = prv_width();
+  GRect rect = GRect(0, 0, width, window_bounds->size.h);
+  layer_set_bounds(&action_bar->layer, &rect);
+  action_bar->on_left = !prv_preferred_side_is_right(action_bar);
+  rect.origin.x = action_bar->on_left ? 0 : (window_bounds->size.w - width);
+  layer_set_frame(&action_bar->layer, &rect);
+}
+
+void action_bar_layer_add_to_window(ActionBarLayer *action_bar, struct Window *window) {
+  action_bar->window = window;
+  prv_place_in_window(action_bar);
+  layer_add_child(&window->layer, &action_bar->layer);
+
+  action_bar_update_click_config_provider(action_bar);
+  // Publish the bar geometry + icon mask so taps on it are zoned to UP/SELECT/DOWN.
+  prv_publish_touch_nav_snapshot(action_bar);
+}
+
+void action_bar_layer_set_follows_orientation(ActionBarLayer *action_bar, bool follow) {
+  action_bar->follows_orientation = follow;
+  if (!action_bar->window) {
+    return;
+  }
+  const bool was_on_left = action_bar->on_left;
+  prv_place_in_window(action_bar);
+  if (action_bar->on_left != was_on_left) {
+    layer_mark_dirty(&action_bar->layer);
+    prv_publish_touch_nav_snapshot(action_bar);
+  }
+}
+
+void action_bar_layer_remove_from_window(ActionBarLayer *action_bar) {
+  if (action_bar == nullptr || action_bar->window == nullptr) {
+    return;
+  }
+  layer_remove_from_parent(&action_bar->layer);
+  window_set_click_config_provider_with_context(action_bar->window, nullptr, nullptr);
+  action_bar->window = nullptr;
+  // Clear the touch-nav snapshot so a stale bar does not route taps after removal.
+  prv_publish_touch_nav_snapshot(action_bar);
+}
+
+void action_bar_layer_set_background_color(ActionBarLayer *action_bar, GColor background_color) {
+  if (gcolor_equal(background_color, action_bar->background_color)) {
+    return;
+  }
+  action_bar->background_color = background_color;
+  layer_mark_dirty(&(action_bar->layer));
+}

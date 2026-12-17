@@ -396,7 +396,7 @@ int pbl_rproc_sf32lb_init(const struct pbl_device *dev) {
 }
 
 #ifdef CONFIG_SOC_SF32LB57
-#include PBL_DT_INSTANCES(sifli_sf32lb57_lcpu)
+#include PBL_DT_INSTANCES(sifli_sf32lb57_lcpu_rproc)
 #else
-#include PBL_DT_INSTANCES(sifli_sf32lb52_lcpu)
+#include PBL_DT_INSTANCES(sifli_sf32lb52_lcpu_rproc)
 #endif

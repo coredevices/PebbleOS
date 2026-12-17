@@ -41,10 +41,11 @@ int pbl_timer_pac55xx_gptimer_init(const struct pbl_device *dev);
  */
 #define PBL_TIMER_PAC55XX_GPTIMER_DEFINE(sym, _name, _base, _clk)                                \
   PBL_DEVICE_STATE_DEFINE(sym);                                                                  \
-  PBL_DEVICE_INSTANCE(sym, struct pbl_timer_pac55xx_gptimer, struct pbl_clocksource, cs) {       \
+  PBL_DEVICE_INSTANCE(sym, struct pbl_timer_pac55xx_gptimer, struct pbl_clocksource, cs) = {     \
     .cs = PBL_CLOCKSOURCE_INIT(sym, _name, pbl_timer_pac55xx_gptimer_init, nullptr,              \
                                &pbl_timer_pac55xx_gptimer_ops, PBL_TIMER_PAC55XX_GPTIMER__BITS), \
-    .base = (_base), .clk = _clk,                                                                \
+    .base = (_base),                                                                             \
+    .clk = _clk,                                                                                 \
   }
 
 /** @} */

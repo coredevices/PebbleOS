@@ -71,21 +71,8 @@ typedef enum {
  */
 void dls_init(void);
 
-/**
- * @brief Check whether dls_init() has run.
- *
- * @return true if data logging is initialized.
- */
-bool dls_initialized(void);
-
 /** @brief Delete all sessions, both in memory and in flash. */
 void dls_clear(void);
-
-/** @brief Stop the periodic flush of sessions to the phone. */
-void dls_pause(void);
-
-/** @brief Restart the periodic flush of sessions to the phone. */
-void dls_resume(void);
 
 /**
  * @brief Inactivate all non-system sessions created by a task.
@@ -165,6 +152,14 @@ void dls_finish(DataLoggingSession *s);
  * @return true if @p logging_session is a known session.
  */
 bool dls_is_session_valid(DataLoggingSession *logging_session);
+
+/**
+ * @brief Check whether a session belongs to the current process.
+ *
+ * @param logging_session Valid session.
+ * @return true if the session was created for the UUID of the current process.
+ */
+bool dls_is_session_of_current_process(DataLoggingSession *logging_session);
 
 /**
  * @brief Send all stored data to the phone now instead of at the next periodic flush.

@@ -9,6 +9,19 @@ FUNCTION_PTR_FILE = "pebble.auto.c"
 FUNCTION_LIST_FILE = "pebble.auto.json"
 
 
+def function_list_entry(fn):
+    """A table entry: its symbol, its implementation and, for a superseded entry, the revision
+    that superseded it and the declaration of its implementation, which no header has under its
+    name."""
+    if fn.removed:
+        return None
+    entry = {"name": fn.symbol, "impl": fn.impl_name}
+    if fn.superseded_revision is not None:
+        entry["supersededRevision"] = fn.superseded_revision
+        entry["declaration"] = fn.full_definition
+    return entry
+
+
 def gen_function_pointer_array(functions):
     output = []
 
@@ -44,10 +57,7 @@ def make_fw_shims(functions, pbl_output_dir):
         fptr_c.write(gen_function_pointer_array(functions))
     with open(os.path.join(pbl_output_dir, "pebble", FUNCTION_LIST_FILE), "w") as f:
         json.dump(
-            [
-                None if fn.removed else {"name": fn.name, "impl": fn.impl_name}
-                for fn in functions
-            ],
+            [function_list_entry(fn) for fn in functions],
             f,
             indent=0,
         )

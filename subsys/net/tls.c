@@ -35,6 +35,12 @@
 
 struct prv_session {
   int s;
+  // Held by the table, until the session is closed, and by each call using it
+  uint8_t refs;
+  // Out of the table
+  bool dead;
+  // Serialises the calls using the session
+  struct pbl_mutex lock;
   bool established;
   // Until when the socket may be waited on, in ticks: UINT64_MAX for no limit
   uint64_t deadline;
@@ -243,6 +249,7 @@ static struct prv_session *prv_find(int s) {
   for (size_t i = 0U; i < PBL_ARRAY_SIZE(s_sessions); i++) {
     if (s_sessions[i] != nullptr && s_sessions[i]->s == s) {
       ss = s_sessions[i];
+      ss->refs++;
       break;
     }
   }
@@ -257,22 +264,73 @@ static void prv_free(struct prv_session *ss) {
   mbedtls_x509_crt_free(&ss->ca);
   mbedtls_x509_crt_free(&ss->cert);
   mbedtls_pk_free(&ss->key);
+  pbl_mutex_deinit(&ss->lock);
   pbl_free(ss);
 }
 
-static void prv_remove(struct prv_session *ss) {
+static void prv_put(struct prv_session *ss) {
+  bool last;
+
+  (void)pbl_mutex_lock(&s_lock, PBL_FOREVER);
+  last = --ss->refs == 0U;
+  pbl_mutex_unlock(&s_lock);
+
+  if (last) {
+    prv_free(ss);
+  }
+}
+
+// Takes the session out of the table: returns false if it already was
+static bool prv_remove(struct prv_session *ss) {
+  bool removed = false;
+
   (void)pbl_mutex_lock(&s_lock, PBL_FOREVER);
   for (size_t i = 0U; i < PBL_ARRAY_SIZE(s_sessions); i++) {
     if (s_sessions[i] == ss) {
       s_sessions[i] = nullptr;
+      ss->dead = true;
+      removed = true;
     }
   }
   pbl_mutex_unlock(&s_lock);
 
-  prv_free(ss);
+  if (removed) {
+    prv_put(ss);
+  }
+
+  return removed;
 }
 
-// A session on @p s, in the table
+// The session on @p s, locked for the caller until prv_release()
+static struct prv_session *prv_acquire(int s) {
+  struct prv_session *ss = prv_find(s);
+  bool dead;
+
+  if (ss == nullptr) {
+    return nullptr;
+  }
+
+  (void)pbl_mutex_lock(&ss->lock, PBL_FOREVER);
+
+  (void)pbl_mutex_lock(&s_lock, PBL_FOREVER);
+  dead = ss->dead;
+  pbl_mutex_unlock(&s_lock);
+
+  if (dead) {
+    pbl_mutex_unlock(&ss->lock);
+    prv_put(ss);
+    return nullptr;
+  }
+
+  return ss;
+}
+
+static void prv_release(struct prv_session *ss) {
+  pbl_mutex_unlock(&ss->lock);
+  prv_put(ss);
+}
+
+// A session on @p s, in the table, locked for the caller until prv_release()
 static int prv_new(int s, struct prv_session **out) {
   struct prv_session *ss;
   size_t slot = PBL_ARRAY_SIZE(s_sessions);
@@ -299,6 +357,10 @@ static int prv_new(int s, struct prv_session **out) {
 
   if (ret == 0) {
     ss->s = s;
+    // The table's and the caller's
+    ss->refs = 2U;
+    pbl_mutex_init(&ss->lock);
+    (void)pbl_mutex_lock(&ss->lock, PBL_FOREVER);
     mbedtls_ssl_init(&ss->ssl);
     mbedtls_ssl_config_init(&ss->conf);
     mbedtls_x509_crt_init(&ss->ca);
@@ -393,11 +455,13 @@ static int prv_handshake(int s, int endpoint, const char *host,
   }
 
   ss->established = true;
+  prv_release(ss);
 
   return 0;
 
 fail:
-  prv_remove(ss);
+  (void)prv_remove(ss);
+  prv_release(ss);
   return ret;
 }
 
@@ -420,7 +484,7 @@ int pbl_net_tls_accept(int s, const struct pbl_net_tls_creds *creds, pbl_timeout
 }
 
 int pbl_net_tls_send(int s, const void *data, size_t len, pbl_timeout_t timeout) {
-  struct prv_session *ss = prv_find(s);
+  struct prv_session *ss = prv_acquire(s);
   int ret;
 
   if (ss == nullptr) {
@@ -435,14 +499,18 @@ int pbl_net_tls_send(int s, const void *data, size_t len, pbl_timeout_t timeout)
            !prv_expired(ss));
 
   if (ret == MBEDTLS_ERR_SSL_WANT_READ || ret == MBEDTLS_ERR_SSL_WANT_WRITE) {
-    return -EAGAIN;
+    ret = -EAGAIN;
+  } else if (ret < 0) {
+    ret = prv_err(ss, ret);
   }
 
-  return ret < 0 ? prv_err(ss, ret) : ret;
+  prv_release(ss);
+
+  return ret;
 }
 
 int pbl_net_tls_recv(int s, void *buf, size_t len, pbl_timeout_t timeout) {
-  struct prv_session *ss = prv_find(s);
+  struct prv_session *ss = prv_acquire(s);
   int ret;
 
   if (ss == nullptr) {
@@ -459,27 +527,49 @@ int pbl_net_tls_recv(int s, void *buf, size_t len, pbl_timeout_t timeout) {
   switch (ret) {
     case MBEDTLS_ERR_SSL_WANT_READ:
     case MBEDTLS_ERR_SSL_WANT_WRITE:
-      return -EAGAIN;
+      ret = -EAGAIN;
+      break;
     case MBEDTLS_ERR_SSL_PEER_CLOSE_NOTIFY:
-      return 0;
+      ret = 0;
+      break;
     case 0:
       // The stream ended without close_notify: what came may be cut short
-      return len > 0U ? -ECONNRESET : 0;
+      ret = len > 0U ? -ECONNRESET : 0;
+      break;
     default:
-      return ret < 0 ? prv_err(ss, ret) : ret;
+      ret = ret < 0 ? prv_err(ss, ret) : ret;
+      break;
   }
+
+  prv_release(ss);
+
+  return ret;
 }
 
 int pbl_net_tls_close(int s) {
   struct prv_session *ss = prv_find(s);
+  int ret;
 
-  if (ss != nullptr) {
+  if (ss == nullptr) {
+    return pbl_net_close(s);
+  }
+
+  if (!prv_remove(ss)) {
+    prv_put(ss);
+    return -EBADF;
+  }
+
+  // A call in progress is not waited for: closing the socket ends it
+  if (pbl_mutex_lock(&ss->lock, PBL_NO_WAIT) == 0) {
     if (ss->established && ss->sock_err == 0) {
       prv_deadline(ss, PBL_MSEC(CLOSE_NOTIFY_MS));
       (void)mbedtls_ssl_close_notify(&ss->ssl);
     }
-    prv_remove(ss);
+    pbl_mutex_unlock(&ss->lock);
   }
 
-  return pbl_net_close(s);
+  ret = pbl_net_close(s);
+  prv_put(ss);
+
+  return ret;
 }

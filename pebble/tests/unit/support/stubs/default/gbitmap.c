@@ -16,6 +16,14 @@ PBL_WEAK GBitmapFormat gbitmap_get_format(const GBitmap *bitmap) {
   return bitmap->info.format;
 }
 
+PBL_WEAK GBitmapFormat gbitmap_get_format_raw(const GBitmap *bitmap) {
+  return bitmap->info.format;
+}
+
+PBL_WEAK const GBitmap *gbitmap_normalize(const GBitmap *bitmap, GBitmap *copy) {
+  return bitmap;
+}
+
 PBL_WEAK GBitmap *gbitmap_create_with_resource_system(ResAppNum app_num, uint32_t resource_id) {
   return nullptr;
 }
@@ -50,4 +58,20 @@ PBL_WEAK void gbitmap_init_as_sub_bitmap(GBitmap *sub_bitmap, const GBitmap *bas
   sub_bitmap->info.is_bitmap_heap_allocated = false;
   grect_clip(&sub_rect, &base_bitmap->bounds);
   sub_bitmap->bounds = sub_rect;
+}
+
+PBL_WEAK bool gbitmap_format_is_supported(GSize size, GBitmapFormat format) {
+  return true;
+}
+
+PBL_WEAK bool gbitmap_format_is_palettized(GBitmapFormat format) {
+  return format >= GBitmapFormat1BitPalette && format <= GBitmapFormat4BitPalette;
+}
+
+PBL_WEAK bool gbitmap_alloc_data(GBitmap *bitmap, GSize size, GBitmapFormat format) {
+  return false;
+}
+
+PBL_WEAK bool gbitmap_alloc_palette(GBitmap *bitmap) {
+  return false;
 }

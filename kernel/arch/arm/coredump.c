@@ -9,6 +9,7 @@
 #include <pbl/coredump/arch.h>
 #include <pbl/coredump/coredump.h>
 #include <pbl/kernel/compiler.h>
+#include <pbl/kernel/thread.h>
 
 #include <pbl_arch_irq.h>
 
@@ -34,6 +35,9 @@ extern uint8_t __RAM_start__;
 extern uint8_t __RAM_size__;
 
 PBL_COREDUMP_REGION_DEFINE(ram, &__RAM_start__, (size_t)&__RAM_size__);
+#if CONFIG_LOCAL_RAM_SIZE
+PBL_COREDUMP_REGION_DEFINE(local_ram, (const void *)CONFIG_LOCAL_RAM_BASE, CONFIG_LOCAL_RAM_SIZE);
+#endif
 PBL_COREDUMP_REGION_DEFINE(nvic_iser, (const void *)ARCH_NVIC_ISER(0), ARCH_NVIC_WORDS * 4U);
 PBL_COREDUMP_REGION_DEFINE(nvic_ispr, (const void *)ARCH_NVIC_ISPR(0), ARCH_NVIC_WORDS * 4U);
 PBL_COREDUMP_REGION_DEFINE(nvic_iabr, (const void *)ARM_NVIC_IABR(0), ARCH_NVIC_WORDS * 4U);
@@ -65,7 +69,7 @@ static bool s_in_fault_handler;
 
 // The dump runs here: what is left of the stack it preempted is unknown, and its contents are
 // part of the dump.
-static uint8_t PBL_ALIGNED(8) s_stack[CONFIG_COREDUMP_STACK_SIZE];
+PBL_KERNEL_STACK_DEFINE(s_stack, CONFIG_COREDUMP_STACK_SIZE);
 
 void arch_coredump_trigger(void) {
   arch_writel(ARM_SCB_ICSR_NMIPENDSET, ARM_SCB_ICSR);
@@ -94,7 +98,7 @@ void PBL_NAKED NMI_Handler(void) {
       "  b arch_coredump_handler_c    \n"
       :
       : [s_saved_registers] "i"(&s_saved_registers.core_reg[PBL_COREDUMP_REG_R4]),
-        [stack] "i"(s_stack), [stack_top] "i"(&s_stack[sizeof(s_stack)])
+        [stack] "i"(PBL_KERNEL_STACK_BUFFER(s_stack)), [stack_top] "i"(&s_stack[sizeof(s_stack)])
       : "r0", "r1", "r2", "r3", "cc");
 }
 

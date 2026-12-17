@@ -22,6 +22,8 @@ struct pbl_rtc_ops {
   int (*get_time)(const struct pbl_rtc *rtc, time_t *t);
   /** Set the time, UTC seconds since the epoch. */
   int (*set_time)(const struct pbl_rtc *rtc, time_t t);
+  /** Get the range of times the RTC holds, the only ones passed to set_time. */
+  void (*get_range)(const struct pbl_rtc *rtc, time_t *min, time_t *max);
   /** Optional. Arm the alarm, replacing an armed one. */
   int (*set_alarm)(const struct pbl_rtc *rtc, time_t t, pbl_rtc_alarm_callback_t cb,
                    void *user_data);

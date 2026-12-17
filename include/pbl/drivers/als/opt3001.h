@@ -46,9 +46,10 @@ extern const struct pbl_als_ops pbl_als_opt3001_ops;
  */
 #define PBL_ALS_OPT3001_DEFINE(sym, _bus, _addr, _supply)                             \
   PBL_ALS_STATE_DEFINE(sym);                                                          \
-  PBL_DEVICE_INSTANCE(sym, struct pbl_als_opt3001, struct pbl_als, als) {             \
+  PBL_DEVICE_INSTANCE(sym, struct pbl_als_opt3001, struct pbl_als, als) = {           \
     .als = PBL_ALS_INIT(sym, "opt3001", &(_bus)->dev, &pbl_als_opt3001_ops, nullptr), \
-    .i2c = PBL_I2C_DEV(_bus, _addr), .supply = (_supply),                             \
+    .i2c = PBL_I2C_DEV(_bus, _addr),                                                  \
+    .supply = (_supply),                                                              \
   }
 
 /** @} */

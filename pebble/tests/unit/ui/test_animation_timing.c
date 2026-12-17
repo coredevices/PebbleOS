@@ -2,8 +2,8 @@
 /* SPDX-License-Identifier: Apache-2.0 */
 
 #include <pbl_test.h>
-#include <pebble/applib/ui/animation.h>
-#include <pebble/applib/ui/animation_timing.h>
+#include <pebble/graphics/animation/animation.h>
+#include <pebble/graphics/animation/timing.h>
 #include <pebble_asserts.h>
 
 // stubs

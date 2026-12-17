@@ -11,15 +11,20 @@
 # (exported by the SDK's env.sh), then under the home directory and /opt
 # the newest pebbleos-sdk-<version> satisfying SDK_VERSION, then a plain
 # pebbleos-sdk directory. Without an SDK the tools come from PATH.
+#
+# SDK_VERSION is the oldest SDK the firmware builds with. An SDK whose
+# directory name gives an older version is refused, however it was chosen.
 
 include_guard(GLOBAL)
 
 set(PEBBLEOS_SDK_ROOT "" CACHE PATH
   "Installed PebbleOS SDK (located automatically when empty)")
 
+file(STRINGS ${CMAKE_CURRENT_LIST_DIR}/../../SDK_VERSION PEBBLEOS_SDK_MIN_VERSION LIMIT_COUNT 1)
+string(STRIP "${PEBBLEOS_SDK_MIN_VERSION}" PEBBLEOS_SDK_MIN_VERSION)
+
 function(_pbl_find_sdk out)
-  file(STRINGS ${CMAKE_CURRENT_LIST_DIR}/../../SDK_VERSION min_version LIMIT_COUNT 1)
-  string(STRIP "${min_version}" min_version)
+  set(min_version ${PEBBLEOS_SDK_MIN_VERSION})
   foreach(base "$ENV{HOME}" /opt)
     set(best "")
     set(best_version 0)
@@ -64,8 +69,15 @@ if(PEBBLEOS_SDK_ROOT)
     message(FATAL_ERROR "PEBBLEOS_SDK_ROOT is not a directory: ${PEBBLEOS_SDK_ROOT}")
   endif()
   get_filename_component(name ${PEBBLEOS_SDK_ROOT} NAME)
-  if(name MATCHES "^pebbleos-sdk-([0-9.]+)$")
+  if(name MATCHES "pebbleos-sdk-([0-9]+\\.[0-9]+\\.[0-9]+)$")
     set(label ${CMAKE_MATCH_1})
+    if(label VERSION_LESS PEBBLEOS_SDK_MIN_VERSION)
+      message(FATAL_ERROR
+        "PebbleOS SDK ${label} (${PEBBLEOS_SDK_ROOT}) is older than "
+        "${PEBBLEOS_SDK_MIN_VERSION}, the oldest the firmware builds with "
+        "(SDK_VERSION). Install a newer one, then configure a new build "
+        "directory or pass -DPEBBLEOS_SDK_ROOT=<dir>.")
+    endif()
   else()
     set(label unversioned)
   endif()

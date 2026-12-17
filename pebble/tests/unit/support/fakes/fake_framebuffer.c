@@ -10,6 +10,7 @@
 #include <pbl/util/bitops.h>
 
 #include <framebuffer.h>
+#include <pebble/applib/graphics/graphics.h>
 
 const int FrameBuffer_MaxX = PBL_DISPLAY_WIDTH;
 const int FrameBuffer_MaxY = PBL_DISPLAY_HEIGHT;

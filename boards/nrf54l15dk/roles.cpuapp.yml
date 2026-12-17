@@ -9,3 +9,4 @@ crypto: cracen
 socinfo: ficr
 system_clocksource: grtc
 system_clockevent: grtc
+bt_hci: radio

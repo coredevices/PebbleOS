@@ -4,7 +4,9 @@
 #include "fake_pfs.h"
 #include "test_workout_app_includes.h"
 
-#include <apps/system/workout/dialog.h>
+#include <apps/normal/system/workout/dialog.h>
+#include <pebble/applib/graphics/context.h>
+#include <pebble/applib/graphics/framebuffer.h>
 #include <pebble/shell/prefs.h>
 #include <resource/resource_ids.auto.h>
 
@@ -18,11 +20,11 @@ uint16_t time_ms(time_t *tloc, uint16_t *out_ms) {
 // Setup and Teardown
 ////////////////////////////////////
 
-static GContext s_ctx;
+static GTextContext s_ctx;
 static FrameBuffer s_fb;
 
 GContext *graphics_context_get_current_context(void) {
-  return &s_ctx;
+  return &s_ctx.gcontext;
 }
 
 PBL_TEST_SETUP(workout_dialog) {
@@ -31,8 +33,8 @@ PBL_TEST_SETUP(workout_dialog) {
   // Setup graphics context
   framebuffer_init(&s_fb, &(GSize){PBL_DISPLAY_WIDTH, PBL_DISPLAY_HEIGHT});
   framebuffer_clear(&s_fb);
-  graphics_context_init(&s_ctx, &s_fb, GContextInitializationMode_App);
-  s_app_state_get_graphics_context = &s_ctx;
+  graphics_text_context_init(&s_ctx, &s_fb, GContextInitializationMode_App);
+  s_app_state_get_graphics_context = &s_ctx.gcontext;
 
   // Setup resources
   fake_spi_flash_init(0 /* offset */, 0x1000000 /* length */);
@@ -66,12 +68,12 @@ static void prv_render_end_workout(void) {
   dialog_set_icon_animate_direction(dialog, DialogIconAnimateNone);
 
   window_set_on_screen(&dialog->window, true, true);
-  window_render(&dialog->window, &s_ctx);
+  window_render(&dialog->window, &s_ctx.gcontext);
 }
 
 PBL_TEST(workout_dialog, render_end_workout) {
   prv_render_end_workout();
-  pbl_test_check(gbitmap_pbi_eq(&s_ctx.dest_bitmap, TEST_PBI_FILE));
+  pbl_test_check(gbitmap_pbi_eq(&s_ctx.gcontext.dest_bitmap, TEST_PBI_FILE));
 }
 
 static void prv_render_detected_workout(void) {
@@ -89,12 +91,12 @@ static void prv_render_detected_workout(void) {
   workout_dialog_set_subtext(workout_dialog, "03:42");
 
   window_set_on_screen(&dialog->window, true, true);
-  window_render(&dialog->window, &s_ctx);
+  window_render(&dialog->window, &s_ctx.gcontext);
 }
 
 PBL_TEST(workout_dialog, render_detected_workout) {
   prv_render_detected_workout();
-  pbl_test_check(gbitmap_pbi_eq(&s_ctx.dest_bitmap, TEST_PBI_FILE));
+  pbl_test_check(gbitmap_pbi_eq(&s_ctx.gcontext.dest_bitmap, TEST_PBI_FILE));
 }
 
 PBL_TEST(workout_dialog, render_workout_ended) {
@@ -112,19 +114,19 @@ PBL_TEST(workout_dialog, render_workout_ended) {
   workout_dialog_set_action_bar_hidden(workout_dialog, true);
 
   window_set_on_screen(&dialog->window, true, true);
-  window_render(&dialog->window, &s_ctx);
+  window_render(&dialog->window, &s_ctx.gcontext);
 
-  pbl_test_check(gbitmap_pbi_eq(&s_ctx.dest_bitmap, TEST_PBI_FILE));
+  pbl_test_check(gbitmap_pbi_eq(&s_ctx.gcontext.dest_bitmap, TEST_PBI_FILE));
 }
 
 PBL_TEST(workout_dialog, left_hand_render_end_workout) {
   display_orientation_set_left(true);
   prv_render_end_workout();
-  pbl_test_check(gbitmap_pbi_eq(&s_ctx.dest_bitmap, TEST_PBI_FILE));
+  pbl_test_check(gbitmap_pbi_eq(&s_ctx.gcontext.dest_bitmap, TEST_PBI_FILE));
 }
 
 PBL_TEST(workout_dialog, left_hand_render_detected_workout) {
   display_orientation_set_left(true);
   prv_render_detected_workout();
-  pbl_test_check(gbitmap_pbi_eq(&s_ctx.dest_bitmap, TEST_PBI_FILE));
+  pbl_test_check(gbitmap_pbi_eq(&s_ctx.gcontext.dest_bitmap, TEST_PBI_FILE));
 }

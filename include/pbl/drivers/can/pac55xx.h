@@ -80,7 +80,7 @@ void pbl_can_pac55xx_irq_handler(const struct pbl_can_pac55xx *c);
 #define PBL_CAN_PAC55XX_DEFINE(sym, _name, _base, _clk, _irq, _pinctrl)                            \
   PBL_CAN_STATE_DEFINE(sym, 1U);                                                                   \
   static struct pbl_can_pac55xx_state sym##_pac55xx_state;                                         \
-  PBL_DEVICE_INSTANCE(sym, struct pbl_can_pac55xx, struct pbl_can, can){                           \
+  PBL_DEVICE_INSTANCE(sym, struct pbl_can_pac55xx, struct pbl_can, can) = {                        \
     .can = PBL_CAN_INIT(sym, _name, nullptr, &pbl_can_pac55xx_ops, &pbl_can_pac55xx_limits,        \
                         nullptr, PBL_CAN_PAC55XX_MODES, PBL_CAN_PAC55XX_NUM_FILTERS),              \
     .base = (_base),                                                                               \

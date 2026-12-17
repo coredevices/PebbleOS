@@ -37,8 +37,6 @@ void mic_banner_hide(void);
 //! Hides the banner at once, so the next app starts unobstructed. Must be called on Main.
 void mic_banner_handle_process_kill(void);
 
-bool mic_banner_is_visible(void);
-
 //! Y coordinate, in app framebuffer space, where the banner starts obstructing the app, or the
 //! framebuffer height when the banner is hidden or does not overlap the app.
 int16_t mic_banner_get_obstruction_origin_y(void);

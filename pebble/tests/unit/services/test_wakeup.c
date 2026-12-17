@@ -10,9 +10,8 @@
 
 #include <pbl_test.h>
 #include <pebble/process_management/app_install_manager.h>
-#include <pebble/services/event_service.h>
 #include <pebble/services/wakeup.h>
-#include <pebble/syscall/syscall.h>
+#include <pebble/syscalls.h>
 
 // Fakes
 //////////////////////////////////////////////////////////
@@ -57,10 +56,6 @@ static void prv_store_entry(WakeupId wakeup_id, Uuid uuid, time_t timestamp) {
 // {}
 bool sys_clock_is_24h_style(void) {
   return false;
-}
-
-void event_service_init(PebbleEventType type, EventServiceAddSubscriberCallback start_cb,
-                        EventServiceRemoveSubscriberCallback stop_cb) {
 }
 
 static bool s_popup_occurred;
@@ -456,4 +451,58 @@ PBL_TEST(wakeup, dispatch_leaves_stationary) {
   wakeup_dispatcher_sys_work((void *)(uintptr_t)wakeup_id);
   pbl_test_assert_eq(s_stationary_wake_up_count, 1);
   pbl_test_assert_eq(sys_wakeup_query(wakeup_id), -ENOENT);
+}
+
+PBL_TEST(wakeup, fired_wakeup_is_only_for_its_app) {
+  const time_t event_time = sys_get_time() + 31 * 60;
+  stub_app_set_install_id(1);
+
+  WakeupId wakeup_id = sys_wakeup_schedule(event_time, 42, false);
+  pbl_test_assert(wakeup_id > 0);
+  pbl_realtime_set(event_time);
+  wakeup_dispatcher_sys_work((void *)(uintptr_t)wakeup_id);
+
+  WakeupInfo info = {.wakeup_id = -1};
+  stub_pebble_tasks_set_current(PebbleTask_Worker);
+  sys_wakeup_get_fired(&info);
+  pbl_test_assert_eq(info.wakeup_id, 0);
+
+  stub_pebble_tasks_set_current(PebbleTask_App);
+  sys_wakeup_get_fired(&info);
+  pbl_test_assert_eq(info.wakeup_id, wakeup_id);
+  pbl_test_assert_eq(info.wakeup_reason, 42);
+
+  // The next app does not get it
+  stub_app_set_install_id(2);
+  sys_wakeup_get_fired(&info);
+  pbl_test_assert_eq(info.wakeup_id, 0);
+  pbl_test_assert_eq(info.wakeup_reason, 0);
+  stub_app_set_install_id(1);
+}
+
+PBL_TEST(wakeup, after_2038) {
+  // 2040-06-01T12:00:00Z
+  const time_t start_time = 2222164800LL;
+  pbl_realtime_set(start_time);
+  sys_wakeup_cancel_all_for_app();
+
+  const time_t event = start_time + WAKEUP_EVENT_WINDOW * 5;
+  const WakeupId wakeup_id = sys_wakeup_schedule(event, 0, false);
+  pbl_test_assert(wakeup_id > 0);
+  pbl_test_assert(sys_wakeup_query(wakeup_id) == event);
+  pbl_test_assert_eq(wakeup_id, wakeup_get_next_scheduled());
+
+  pbl_realtime_set(event);
+  wakeup_enable(false);
+  wakeup_enable(true);
+  fake_work_fire(wakeup_get_current());
+  wakeup_dispatcher_sys_work((void *)(uintptr_t)wakeup_id);
+  pbl_test_assert_eq(sys_wakeup_query(wakeup_id), -ENOENT);
+
+  // Past what an entry can hold
+  pbl_test_assert_eq(sys_wakeup_schedule((time_t)UINT32_MAX + 100, 0, false), -EINVAL);
+
+  // Before the epoch
+  pbl_test_assert_eq(sys_wakeup_schedule(-1, 0, false), -EINVAL);
+  pbl_test_assert_eq(sys_wakeup_schedule(INT64_MIN, 0, false), -EINVAL);
 }

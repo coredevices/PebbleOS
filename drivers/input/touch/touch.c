@@ -115,6 +115,11 @@ void pbl_touch_report(const struct pbl_touch *touch, bool down, uint16_t x, uint
   prv_apply_props(&touch->props, &x, &y);
 
   pbl_touch_lock(touch);
+  // A sample read before a disable must not leave a press behind
+  if (touch->state->users == 0U) {
+    pbl_touch_unlock(touch);
+    return;
+  }
   touch->state->last = (struct pbl_touch_sample){.down = down, .x = (int16_t)x, .y = (int16_t)y};
   pbl_touch_unlock(touch);
 

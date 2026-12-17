@@ -32,11 +32,11 @@ extern const struct pbl_backlight_ops pbl_backlight_led_ops;
  * @param _name Name.
  * @param _led LED.
  */
-#define PBL_BACKLIGHT_LED_DEFINE(sym, _name, _led)                                      \
-  PBL_BACKLIGHT_STATE_DEFINE(sym);                                                      \
-  PBL_DEVICE_INSTANCE(sym, struct pbl_backlight_led, struct pbl_backlight, backlight) { \
-    .backlight = PBL_BACKLIGHT_INIT(sym, _name, &(_led)->dev, &pbl_backlight_led_ops),  \
-    .led = (_led),                                                                      \
+#define PBL_BACKLIGHT_LED_DEFINE(sym, _name, _led)                                        \
+  PBL_BACKLIGHT_STATE_DEFINE(sym);                                                        \
+  PBL_DEVICE_INSTANCE(sym, struct pbl_backlight_led, struct pbl_backlight, backlight) = { \
+    .backlight = PBL_BACKLIGHT_INIT(sym, _name, &(_led)->dev, &pbl_backlight_led_ops),    \
+    .led = (_led),                                                                        \
   }
 
 /** @} */

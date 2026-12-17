@@ -1,12 +1,13 @@
 /* SPDX-FileCopyrightText: 2024 Google LLC */
 /* SPDX-License-Identifier: Apache-2.0 */
 
+#include <string.h>
+
 #include <fff.h>
 #include <pbl_test.h>
 #include <pebble/applib/graphics/framebuffer.h>
-#include <pebble/applib/graphics/gcontext.h>
 #include <pebble/applib/graphics/gtypes.h>
-#include <pebble/core/events.h>
+#include <pebble/graphics/draw/gcontext.h>
 #include <pebble/services/compositor/compositor.h>
 #include <pebble/services/compositor/compositor_private.h>
 #include <pebble/ui/modals/modal_manager.h>
@@ -206,18 +207,18 @@ bool compositor_display_update_in_progress(void) {
   return s_display_update_in_progress;
 }
 
-static PebbleEvent s_last_event;
-void event_put(PebbleEvent *event) {
-  s_last_event = *event;
+static bool s_render_pending;
+void app_render_request(void *data) {
 }
 
-static bool s_render_pending;
-bool process_manager_send_event_to_process(PebbleTask task, PebbleEvent *event) {
-  if (event->type == PEBBLE_RENDER_FINISHED_EVENT) {
+void app_render_finished(void *data) {
+}
+
+bool process_manager_call(PebbleTask task, pbl_work_call_fn_t callback, void *data) {
+  if (callback == app_render_finished) {
     s_render_pending = false;
     s_app_framebuffer_fetched = false;
   }
-  s_last_event = *event;
   return true;
 }
 
@@ -251,7 +252,7 @@ static const CompositorTransition s_transition_b = {
 
 static void (*s_launcher_callback)(void *data);
 static void *s_launcher_callback_data;
-void launcher_task_add_callback(void (*callback)(void *data), void *data) {
+void main_work_call(void (*callback)(void *data), void *data) {
   s_launcher_callback = callback;
   s_launcher_callback_data = data;
 }
@@ -275,8 +276,6 @@ static void prv_frozen_cb(void *data) {
 PBL_TEST_SETUP(compositor) {
   RESET_FAKE(animation_set_implementation);
   animation_set_implementation_fake.return_val = true;
-
-  s_last_event = (PebbleEvent){.type = 0};
 
   s_modal_window_present = false;
   s_modal_window_transparent = false;
@@ -809,6 +808,67 @@ PBL_TEST(compositor, freeze_waits_for_display_update) {
   prv_run_launcher_callback();
   pbl_test_assert_eq(s_count_display_update, 1);
   pbl_test_assert_eq(s_count_frozen, 1);
+}
+
+// Fills each app framebuffer column with its index
+static void prv_paint_app_framebuffer_columns(void) {
+  for (int16_t y = 0; y < PBL_DISPLAY_HEIGHT; y++) {
+    for (int16_t x = 0; x < PBL_DISPLAY_WIDTH; x++) {
+      s_app_framebuffer_data[y * PBL_DISPLAY_WIDTH + x] = (uint8_t)x;
+    }
+  }
+}
+
+static uint8_t prv_system_pixel(int16_t x, int16_t y) {
+  return s_framebuffer_data[y * PBL_DISPLAY_WIDTH + x];
+}
+
+PBL_TEST(compositor, app_fb_copy_shifts_the_app_to_the_rect) {
+  const int16_t w = PBL_DISPLAY_WIDTH;
+  const int16_t h = PBL_DISPLAY_HEIGHT;
+  prv_paint_app_framebuffer_columns();
+
+  // Shifted right, as a transition sliding the app in from the left draws it
+  memset(s_framebuffer_data, 0xee, sizeof(s_framebuffer_data));
+  compositor_scaled_app_fb_copy(GRect(40, 0, w, h), false /* copy_relative_to_origin */);
+  pbl_test_assert_eq(prv_system_pixel(39, h / 2), 0xee);
+  pbl_test_assert_eq(prv_system_pixel(40, h / 2), 0);
+  pbl_test_assert_eq(prv_system_pixel(w - 1, h / 2), (uint8_t)(w - 41));
+
+  // Shifted left
+  memset(s_framebuffer_data, 0xee, sizeof(s_framebuffer_data));
+  compositor_scaled_app_fb_copy(GRect(-40, 0, w, h), false /* copy_relative_to_origin */);
+  pbl_test_assert_eq(prv_system_pixel(0, h / 2), 40);
+  pbl_test_assert_eq(prv_system_pixel(w - 41, h / 2), (uint8_t)(w - 1));
+  pbl_test_assert_eq(prv_system_pixel(w - 40, h / 2), 0xee);
+
+  // Relative to the origin, the same region of the app is copied in place
+  memset(s_framebuffer_data, 0xee, sizeof(s_framebuffer_data));
+  compositor_scaled_app_fb_copy(GRect(40, 10, 20, 5), true /* copy_relative_to_origin */);
+  pbl_test_assert_eq(prv_system_pixel(39, 12), 0xee);
+  pbl_test_assert_eq(prv_system_pixel(40, 12), 40);
+  pbl_test_assert_eq(prv_system_pixel(59, 14), 59);
+  pbl_test_assert_eq(prv_system_pixel(60, 14), 0xee);
+  pbl_test_assert_eq(prv_system_pixel(45, 15), 0xee);
+}
+
+PBL_TEST(compositor, app_fb_copy_offset_reads_another_row) {
+  const int16_t w = PBL_DISPLAY_WIDTH;
+  for (int16_t y = 0; y < PBL_DISPLAY_HEIGHT; y++) {
+    memset(s_app_framebuffer_data + y * w, (uint8_t)y, w);
+  }
+  memset(s_framebuffer_data, 0xee, sizeof(s_framebuffer_data));
+
+  // Row 5 of the display gets row 0 of the app, as the slide transition duplicates an edge row
+  compositor_scaled_app_fb_copy_offset(GRect(0, 5, w, 1), true /* copy_relative_to_origin */,
+                                       -5 /* offset_y */);
+  pbl_test_assert_eq(prv_system_pixel(w / 2, 5), 0);
+  pbl_test_assert_eq(prv_system_pixel(w / 2, 4), 0xee);
+  pbl_test_assert_eq(prv_system_pixel(w / 2, 6), 0xee);
+
+  compositor_scaled_app_fb_copy_offset(GRect(0, 6, w, 1), true /* copy_relative_to_origin */,
+                                       10 /* offset_y */);
+  pbl_test_assert_eq(prv_system_pixel(w / 2, 6), 16);
 }
 
 static void prv_assert_scaled_app_frame(GSize app_size, GRect expected) {

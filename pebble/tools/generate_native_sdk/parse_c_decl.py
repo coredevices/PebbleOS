@@ -8,21 +8,14 @@ import re
 import subprocess
 import sys
 
-dump_tree = False
-
-
-def add_clang_compat_module_to_sys_path_if_needed():
-    try:
-        import clang.cindex  # noqa: F401
-    except ImportError:
-        sys.path.append(os.path.join(os.path.dirname(__file__), "clang_compat"))
-        logger.info("Importing clang python compatibility module")
-
-
-add_clang_compat_module_to_sys_path_if_needed()
 import clang.cindex
 
-sys.path.insert(0, os.path.join(os.path.dirname(os.path.abspath(__file__)), "..", "..", "..", "tools"))
+dump_tree = False
+
+sys.path.insert(
+    0,
+    os.path.join(os.path.dirname(os.path.abspath(__file__)), "..", "..", "..", "tools"),
+)
 from cross_compile import tool
 
 logger = logging.getLogger(__name__)

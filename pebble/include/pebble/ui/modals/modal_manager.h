@@ -4,10 +4,9 @@
 #pragma once
 
 #include <pebble/applib/graphics/graphics.h>
-#include <pebble/applib/ui/click_internal.h>
-#include <pebble/applib/ui/window.h>
-#include <pebble/applib/ui/window_stack_private.h>
-#include <pebble/core/events.h>
+#include <pebble/graphics/ui/click_internal.h>
+#include <pebble/graphics/ui/window.h>
+#include <pebble/graphics/ui/window_stack_private.h>
 
 struct ModalContext;
 typedef struct ModalContext ModalContext;
@@ -109,13 +108,6 @@ void modal_touch_nav_subscribe(void);
 void modal_touch_nav_unsubscribe(void);
 #endif
 
-//! Returns the first \ref WindowStack to pass the given filter callback.
-//! Iterates down from the highest priority to the lowest priority.
-//! @param filter_cb The \ref ModalContextFilterCallback
-//! @param ctx Context to pass to the callback
-//! @returns pointer to a \ref WindowStack
-WindowStack *modal_manager_find_window_stack(ModalContextFilterCallback filter_cb, void *ctx);
-
 //! Returns the stack with the given window priority.
 //! If the passed priority is invalid, raises an assertion.
 //! @param priority The \ref ModalPriority of the desired \ref WindowStack
@@ -130,10 +122,8 @@ Window *modal_manager_get_top_window(void);
 //! Redraws the top window of every modal stack, e.g. after the system theme changed.
 void modal_manager_mark_dirty(void);
 
-//! Handles a button press event for the Modal Window. Raises an
-//! assertion if the event is not a click event.
-//! @param event The \ref PebbleEvent to handle.
-void modal_manager_handle_button_event(PebbleEvent *event);
+//! Handles a button press or release for the focused modal window.
+void modal_manager_handle_button(ButtonId id, bool down);
 
 //! Pops all windows from all modal stacks.
 void modal_manager_pop_all(void);

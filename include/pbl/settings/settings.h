@@ -6,6 +6,7 @@
 #include <stdbool.h>
 #include <stddef.h>
 #include <stdint.h>
+#include <time.h>
 
 #include <pbl/fs/fs.h>
 #include <pbl/kernel/compiler.h>
@@ -55,10 +56,14 @@ struct PBL_PACKED pbl_settings_file_hdr {
   uint16_t flags;
 };
 
-/** @brief Record header. */
-struct PBL_PACKED pbl_settings_record_hdr {
+/**
+ * @brief Record header, independent of the file version.
+ *
+ * An all-ones header, -1 time included, marks the end of the records.
+ */
+struct pbl_settings_record_hdr {
   /** Modification time, UTC seconds. */
-  uint32_t last_modified;
+  int64_t last_modified;
   /** pbl_crc8_reversed() of the key, to skip non-matching records quickly. */
   uint8_t key_hash;
   /** Active-low flags. */
@@ -131,23 +136,48 @@ struct pbl_settings_file {
   int used_space;
 
   /** Most recent modification time of any record. */
-  uint32_t last_modified;
+  time_t last_modified;
 
   /**
    * Position of the record being visited by pbl_settings_each() or pbl_settings_rewrite(), so
    * that other records can be read from the callback. 0 when not iterating.
    */
   int cur_record_pos;
+
+  /**
+   * A write failed midway: the records are recovered, as when the file is opened, before they
+   * are used again.
+   */
+  bool needs_recovery;
+
+  /**
+   * First error of a record read from or write to this file while pbl_settings_rewrite() runs,
+   * which then keeps the original file.
+   */
+  int rewrite_error;
+
+  /**
+   * New file of pbl_settings_rewrite(). It cannot be rewritten before it replaces the original,
+   * so writes that need it to grow, be compacted or take 64-bit record times fail.
+   */
+  bool replacing;
 };
 
 /**
  * @brief Open or create a settings file.
  *
  * Corrupt files, files with an unknown version and files whose recovery fails are removed and
- * recreated empty. A file created with a smaller size is rewritten to the requested size.
+ * recreated empty. A file created with a smaller size is rewritten to the requested size; if that
+ * fails, it keeps its size and records until a compaction rewrites it.
  *
- * Persist files need @p max_used_space of at least 5317 bytes to always fit all records in the
- * worst case (all values booleans).
+ * Files keep 32-bit record times, readable by earlier firmware, until a record time needs 64
+ * bits; the file is then rewritten with 64-bit record times. Compactions and rewrites go back to
+ * 32-bit record times once the record times and the current time fit them. Opening a file with
+ * 64-bit record times while the current time fits 32 bits rewrites it with 32-bit ones, record
+ * times past 2106 clamped to the current time.
+ *
+ * Persist files need @p max_used_space of at least 6953 bytes (5317 with 32-bit record times) to
+ * always fit all records in the worst case (all values booleans).
  *
  * @param[out] file Settings file to initialize.
  * @param name Absolute path of the file, on PFS.
@@ -186,9 +216,23 @@ void pbl_settings_close(struct pbl_settings_file *file);
  * @param file Settings file.
  * @param key Key.
  * @param key_len Length of @p key in bytes.
- * @return true if the record exists and is not deleted.
+ * @return true if the record exists and is not deleted, false also if the file cannot be read.
  */
 bool pbl_settings_exists(struct pbl_settings_file *file, const void *key, size_t key_len);
+
+/**
+ * @brief Get the modification time of a record.
+ *
+ * @param file Settings file.
+ * @param key Key.
+ * @param key_len Length of @p key in bytes.
+ * @param[out] last_modified Modification time, set only on success.
+ * @retval 0 Time read.
+ * @retval -ENOENT No such record, or it was deleted.
+ * @return Other negative errno values if the file cannot be read.
+ */
+int pbl_settings_get_last_modified(struct pbl_settings_file *file, const void *key, size_t key_len,
+                                   time_t *last_modified);
 
 /**
  * @brief Delete a record.
@@ -208,7 +252,8 @@ int pbl_settings_delete(struct pbl_settings_file *file, const void *key, size_t 
  * @param file Settings file.
  * @param key Key.
  * @param key_len Length of @p key in bytes.
- * @return Value length in bytes, 0 if the record does not exist or is deleted.
+ * @return Value length in bytes, 0 if the record does not exist, is deleted or the file cannot
+ * be read.
  */
 size_t pbl_settings_get_len(struct pbl_settings_file *file, const void *key, size_t key_len);
 
@@ -225,6 +270,7 @@ size_t pbl_settings_get_len(struct pbl_settings_file *file, const void *key, siz
  * @retval 0 Value read.
  * @retval -ENOENT No such record, or it was deleted.
  * @retval -ERANGE @p val_out_len exceeds the stored value length.
+ * @return Other negative errno values if the file cannot be read.
  */
 int pbl_settings_get(struct pbl_settings_file *file, const void *key, size_t key_len, void *val_out,
                      size_t val_out_len);
@@ -244,11 +290,28 @@ int pbl_settings_get(struct pbl_settings_file *file, const void *key, size_t key
  * record.
  * @retval 0 Value written.
  * @retval -ERANGE Key or value too long.
- * @retval -ENOSPC Not enough space for valid records.
- * @return Other negative errno values if compaction fails.
+ * @retval -ENOSPC Not enough space for valid records, or for the 64-bit record times a time past
+ * 2106 needs. Deletes are then written with their time clamped to fit 32 bits instead.
+ * @return Other negative errno values if compaction or the file access fails.
  */
 int pbl_settings_set(struct pbl_settings_file *file, const void *key, size_t key_len,
                      const void *val, size_t val_len);
+
+/**
+ * @brief Write a value with a given modification timestamp.
+ *
+ * As pbl_settings_set(), for copying a record and its timestamp from another file.
+ *
+ * @param file Settings file.
+ * @param key Key, at most @ref PBL_SETTINGS_KEY_MAX_LEN bytes.
+ * @param key_len Length of @p key in bytes.
+ * @param val Value, at most @ref PBL_SETTINGS_VAL_MAX_LEN bytes.
+ * @param val_len Length of @p val in bytes.
+ * @param timestamp Modification timestamp.
+ * @return Same as pbl_settings_set().
+ */
+int pbl_settings_set_with_timestamp(struct pbl_settings_file *file, const void *key, size_t key_len,
+                                    const void *val, size_t val_len, time_t timestamp);
 
 /**
  * @brief Mark a record as synced.
@@ -261,6 +324,7 @@ int pbl_settings_set(struct pbl_settings_file *file, const void *key, size_t key
  * @retval 0 Record marked.
  * @retval -ERANGE Key too long.
  * @retval -ENOENT No such record.
+ * @return Other negative errno values if the file access fails.
  */
 int pbl_settings_mark_synced(struct pbl_settings_file *file, const void *key, size_t key_len);
 
@@ -284,7 +348,7 @@ int pbl_settings_mark_all_dirty(struct pbl_settings_file *file);
  * @param last_modified Timestamp of the change.
  * @param user_data User data of the watch.
  */
-typedef void (*pbl_settings_change_cb_t)(const void *key, size_t key_len, uint32_t last_modified,
+typedef void (*pbl_settings_change_cb_t)(const void *key, size_t key_len, time_t last_modified,
                                          void *user_data);
 
 /** @brief Watch on the changes to a settings file. */
@@ -318,11 +382,12 @@ void pbl_settings_watch_add(struct pbl_settings_watch *watch);
  * @param file Settings file.
  * @param key Key, at most @ref PBL_SETTINGS_KEY_MAX_LEN bytes.
  * @param key_len Length of @p key in bytes.
- * @param offset Offset within the value, less than the value length.
+ * @param offset Offset within the value.
  * @param byte Byte to write.
  * @retval 0 Byte written.
- * @retval -ERANGE Key too long.
+ * @retval -ERANGE Key too long, or @p offset is past the end of the value.
  * @retval -ENOENT No such record, or it was deleted.
+ * @return Other negative errno values if the file access fails.
  */
 int pbl_settings_set_byte(struct pbl_settings_file *file, const void *key, size_t key_len,
                           size_t offset, uint8_t byte);
@@ -333,7 +398,7 @@ int pbl_settings_set_byte(struct pbl_settings_file *file, const void *key, size_
  * Only valid from a pbl_settings_each() or pbl_settings_rewrite() callback.
  *
  * @param file Settings file being iterated.
- * @param[out] buf Destination buffer.
+ * @param[out] buf Destination buffer, zeroed if the file cannot be read.
  * @param buf_len Bytes to read, at most the key length.
  */
 void pbl_settings_read_key(struct pbl_settings_file *file, void *buf, size_t buf_len);
@@ -344,7 +409,7 @@ void pbl_settings_read_key(struct pbl_settings_file *file, void *buf, size_t buf
  * Only valid from a pbl_settings_each() or pbl_settings_rewrite() callback.
  *
  * @param file Settings file being iterated.
- * @param[out] buf Destination buffer.
+ * @param[out] buf Destination buffer, zeroed if the file cannot be read.
  * @param buf_len Bytes to read, at most the value length.
  */
 void pbl_settings_read_val(struct pbl_settings_file *file, void *buf, size_t buf_len);
@@ -352,7 +417,7 @@ void pbl_settings_read_val(struct pbl_settings_file *file, void *buf, size_t buf
 /** @brief Record being visited by pbl_settings_each() or pbl_settings_rewrite(). */
 struct pbl_settings_record {
   /** Modification timestamp. */
-  uint32_t last_modified;
+  time_t last_modified;
   /** Key length in bytes. */
   size_t key_len;
   /** Value length in bytes, 0 for a deleted record. */
@@ -376,13 +441,15 @@ typedef bool (*pbl_settings_each_cb_t)(struct pbl_settings_file *file,
  * @brief Call a callback for every valid record.
  *
  * The callback may read other records but must not modify the file; use
- * pbl_settings_rewrite() for that.
+ * pbl_settings_rewrite() for that. Stops early if the file cannot be read.
  *
  * @param file Settings file.
  * @param cb Callback.
  * @param context Context passed to @p cb.
+ * @retval 0 Every record visited, or the callback stopped the iteration.
+ * @return A negative errno if the file could not be read; later records were not visited.
  */
-void pbl_settings_each(struct pbl_settings_file *file, pbl_settings_each_cb_t cb, void *context);
+int pbl_settings_each(struct pbl_settings_file *file, pbl_settings_each_cb_t cb, void *context);
 
 /**
  * @brief Callback for pbl_settings_rewrite().
@@ -401,14 +468,21 @@ typedef void (*pbl_settings_rewrite_cb_t)(struct pbl_settings_file *old_file,
  *
  * Opens a new file with the same name in overwrite mode and calls @p cb for each record of the
  * original one. Only records the callback writes to the new file are kept. The new file replaces
- * the original atomically, and @p file is reopened on it.
+ * the original atomically, and @p file is reopened on it. If the original cannot be read or the
+ * new file cannot be written, including by @p cb, the new file is dropped and @p file stays open
+ * on the original, unchanged.
+ *
+ * The new file is sized for the records of the original, with 64-bit record times if one of them
+ * or the current time needs it. Writes to it that need more room, or a 64-bit record time in a
+ * file with 32-bit ones, fail with @c -ENOSPC. When the current time is past 2106 but there is no
+ * room for 64-bit record times, the new file keeps 32-bit ones and the times written to it are
+ * clamped to fit.
  *
  * @param file Settings file.
  * @param cb Callback.
  * @param context Context passed to @p cb.
  * @retval 0 File rewritten.
- * @retval -ENOMEM Allocation failed.
- * @return Other negative errno values if opening the new file fails.
+ * @return Negative errno on failure. If the rewritten file cannot be reopened, @p file is closed.
  */
 int pbl_settings_rewrite(struct pbl_settings_file *file, pbl_settings_rewrite_cb_t cb,
                          void *context);
@@ -431,14 +505,16 @@ typedef bool (*pbl_settings_filter_cb_t)(void *key, size_t key_len, void *value,
 /**
  * @brief Rewrite a settings file, keeping only the records a filter accepts.
  *
- * Much faster than pbl_settings_rewrite() when records are only being dropped.
+ * Much faster than pbl_settings_rewrite() when records are only being dropped. Like
+ * pbl_settings_rewrite(), keeps the original file, unchanged, if a file access fails midway.
  *
  * @param file Settings file.
  * @param filter_cb Filter, or NULL to keep every valid record.
  * @param context Context passed to @p filter_cb.
  * @retval 0 File rewritten.
  * @retval -ENOMEM Allocation failed.
- * @return Other negative errno values on failure.
+ * @return Other negative errno values on failure. If the rewritten file cannot be reopened,
+ * @p file is closed.
  */
 int pbl_settings_rewrite_filtered(struct pbl_settings_file *file,
                                   pbl_settings_filter_cb_t filter_cb, void *context);
@@ -451,7 +527,7 @@ int pbl_settings_rewrite_filtered(struct pbl_settings_file *file,
  *
  * @param file Settings file.
  * @retval 0 File compacted.
- * @return Negative errno on failure.
+ * @return Same as pbl_settings_rewrite_filtered().
  */
 int pbl_settings_compact(struct pbl_settings_file *file);
 

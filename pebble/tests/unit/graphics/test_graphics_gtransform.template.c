@@ -3,7 +3,7 @@
 
 #include <pebble/applib/graphics/graphics.h>
 #include <pebble/applib/graphics/framebuffer.h>
-#include <pebble/applib/graphics/gtransform.h>
+#include <pebble/graphics/draw/gtransform.h>
 #include <pbl/util/trig.h>
 
 #include <pbl/util/math_fixed.h>

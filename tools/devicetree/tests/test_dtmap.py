@@ -856,6 +856,35 @@ def test_interrupts_extended_and_names(tmp_path):
         generate(tmp_path, specs={"acme,bus": spec("acme,bus", data)}, dts=dts)
 
 
+def test_optional_named_interrupt_may_be_absent(tmp_path):
+    data = {
+        **SPECS["acme,bus"],
+        "args": [{"irq": 0}, {"irq": "wakeup", "optional": True}],
+    }
+    gen = generate(tmp_path, specs={"acme,bus": spec("acme,bus", data)})
+    assert "BUS_DT_DEFINE(dt_bus, IRQ(&acme_intc, 7));" in body(gen)
+    dts = DTS.replace(
+        "        interrupt-parent = <&ctrl>;\n        interrupts = <7>;",
+        '        interrupts-extended = <&ctrl 7>, <&ctrl 5>;\n        interrupt-names = "event", "wakeup";',
+    )
+    gen = generate(tmp_path, specs={"acme,bus": spec("acme,bus", data)}, dts=dts)
+    assert "BUS_DT_DEFINE(dt_bus, IRQ(&acme_intc, 7), IRQ(&acme_intc, 5));" in body(gen)
+
+
+def test_irq_a_node_may_lack(tmp_path):
+    args = [
+        {"irq": 0},
+        {"irq": 1, "default": "NONE"},
+        {"irq": "wake", "default": "NONE"},
+    ]
+    data = {**SPECS["acme,bus"], "args": args}
+    gen = generate(tmp_path, specs={"acme,bus": spec("acme,bus", data)})
+    assert "BUS_DT_DEFINE(dt_bus, IRQ(&acme_intc, 7), NONE, NONE);" in body(gen)
+    data = {**SPECS["acme,bus"], "args": [{"irq": 1}]}
+    with pytest.raises(DtError, match="no interrupt 1"):
+        generate(tmp_path, specs={"acme,bus": spec("acme,bus", data)})
+
+
 def test_irqs_list_every_interrupt(tmp_path):
     dts = DTS.replace(
         "        interrupt-parent = <&ctrl>;\n        interrupts = <7>;",
@@ -879,7 +908,7 @@ def test_irqs_list_every_interrupt(tmp_path):
 
 def test_irqs_used_leave_the_others_empty(tmp_path):
     # Lines 2 and 3 are used, through a port passing its lines on and directly; the line of a
-    # disabled node is not
+    # disabled node is not, nor that of a hog of the port
     dts = DTS.replace(
         "        interrupt-parent = <&ctrl>;\n        interrupts = <7>;",
         "        interrupts-extended = <&ctrl 5>, <0>, <&ctrl 7>, <&ctrl 5>, <&ctrl 9>;\n"
@@ -888,6 +917,8 @@ def test_irqs_used_leave_the_others_empty(tmp_path):
         "    bus: bus@2000 {",
         "    port: port {\n        interrupt-parent = <&bus>;\n        interrupt-controller;\n"
         "        #interrupt-cells = <2>;\n        gpio-controller;\n        #gpio-cells = <2>;\n"
+        "        hog {\n            gpio-hog;\n            gpios = <6 0>;\n"
+        "            output-low;\n        };\n"
         "    };\n"
         "    key {\n        gpios = <&port 2 0>;\n    };\n"
         '    led {\n        gpios = <&port 4 0>;\n        status = "disabled";\n    };\n'

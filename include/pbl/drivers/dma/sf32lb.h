@@ -177,7 +177,7 @@ void pbl_dma_sf32lb_irq_handler(const struct pbl_dma_sf32lb_chan_irq *irq);
 #define PBL_DMA_SF32LB_DEFINE_(sym, _gpdma, _name, _base, _window, _irq0, _irq1, _irq2, _irq3,  \
                                _irq4, _irq5, _irq6, _irq7, ...)                                 \
   PBL_DMA_CONTROLLER_STATE_DEFINE(sym, PBL_DMA_SF32LB_NUM_CHANNELS);                            \
-  PBL_DEVICE_INSTANCE(sym, struct pbl_dma_sf32lb, struct pbl_dma_controller, ctrl){             \
+  PBL_DEVICE_INSTANCE(sym, struct pbl_dma_sf32lb, struct pbl_dma_controller, ctrl) = {          \
     .ctrl =                                                                                     \
         PBL_DMA_CONTROLLER_INIT(sym, _name, pbl_dma_sf32lb_init, nullptr, &pbl_dma_sf32lb_ops), \
     .base = (_base),                                                                            \

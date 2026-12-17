@@ -9,6 +9,7 @@ menuconfig MFD
 
 if MFD
 
+rsource "Kconfig.max14690"
 rsource "Kconfig.npm1300"
 rsource "Kconfig.nrf_cracen"
 

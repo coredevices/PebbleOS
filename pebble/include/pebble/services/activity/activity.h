@@ -8,9 +8,11 @@
 #include <pbl/kernel/compiler.h>
 #include <pbl/util/time.h>
 #include <pbl/util/units.h>
+#include <pbl/wire/wire.h>
 
 #include <pebble/applib/accel_service_private.h>
 #include <pebble/applib/health_service.h>
+#include <pebble/core/pebble_tasks.h>
 
 /**
  * @defgroup services_activity Activity
@@ -391,8 +393,8 @@ typedef struct {
 
 /** @brief A detected or manual activity session. */
 typedef struct PBL_PACKED {
-  /** Start time, UTC. */
-  int32_t start_utc;
+  /** Start time, UTC. Stored on flash as unsigned 32 bits (activity_sessions_prv_save()). */
+  int64_t start_utc;
   /** Length, in minutes. */
   uint16_t length_min;
   /** Session type. */
@@ -580,6 +582,13 @@ bool activity_stop_tracking(void);
  * @return true if tracking is currently running.
  */
 bool activity_tracking_on(void);
+
+/**
+ * @brief Activity tracking starting and stopping.
+ *
+ * Data: whether tracking started (true) or stopped (false), as a @c uintptr_t.
+ */
+PBL_WIRE_CHANNEL_DECLARE(activity_tracking_chan);
 
 /**
  * @brief Enable or disable the activity service for the current run level.
@@ -1032,16 +1041,6 @@ bool activity_get_step_averages(enum pbl_weekday day_of_week, ActivityMetricAver
  */
 bool activity_raw_sample_collection(bool enable, bool disable, bool *enabled, uint32_t *session_id,
                                     uint32_t *num_samples, uint32_t *seconds);
-
-/**
- * @brief Dump the minute data used for sleep base64-encoded with PBL_LOG.
- *
- * Used to extract it through a support request. Blocks on SysWorkq, so only callable from the
- * app or worker task.
- *
- * @return true on success, false on error.
- */
-bool activity_dump_sleep_log(void);
 
 /**
  * @brief Feed accelerometer samples, bypassing the accelerometer (test apps).

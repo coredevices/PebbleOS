@@ -50,7 +50,7 @@ extern const struct pbl_gpio_port_ops pbl_gpio_npm1300_ops;
 #define PBL_GPIO_NPM1300_DEFINE(sym, _pmic)                                                        \
   PBL_DEVICE_STATE_DEFINE(sym);                                                                    \
   static struct pbl_gpio_npm1300_state sym##_npm1300_gpio_state;                                   \
-  PBL_DEVICE_INSTANCE(sym, struct pbl_gpio_npm1300, struct pbl_gpio_port, port) {                  \
+  PBL_DEVICE_INSTANCE(sym, struct pbl_gpio_npm1300, struct pbl_gpio_port, port) = {                \
     .port = PBL_GPIO_PORT_INIT(sym, "npm1300_gpio", nullptr, &(_pmic)->dev, &pbl_gpio_npm1300_ops, \
                                NPM1300_GPIO_NUM_PINS, nullptr),                                    \
     .state = &sym##_npm1300_gpio_state,                                                            \

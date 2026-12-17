@@ -3,19 +3,20 @@
 
 #include <pbl/kernel/time.h>
 
-#include <applib/ui/scroll_layer.h>
 #include <fake_rtc.h>
 #include <pbl_test.h>
-#include <pebble/applib/ui/animation_private.h>
-#include <pebble/applib/ui/property_animation_private.h>
-#include <pebble/applib/ui/recognizer/recognizer.h>
-#include <pebble/applib/ui/recognizer/recognizer_list.h>
-#include <pebble/applib/ui/recognizer/recognizer_manager.h>
-#include <pebble/applib/ui/recognizer/swipe.h>
-#include <pebble/applib/ui/recognizer/touch_nav.h>
-#include <pebble/applib/ui/scroll_layer.h>
+#include <pebble/applib/graphics/graphics.h>
+#include <pebble/graphics/animation/private.h>
+#include <pebble/graphics/animation/property_animation_private.h>
+#include <pebble/graphics/ui/recognizer/list.h>
+#include <pebble/graphics/ui/recognizer/manager.h>
+#include <pebble/graphics/ui/recognizer/recognizer.h>
+#include <pebble/graphics/ui/recognizer/swipe.h>
+#include <pebble/graphics/ui/recognizer/touch_nav.h>
+#include <pebble/graphics/ui/scroll_layer.h>
 #include <pebble_asserts.h>
 #include <stubs_app_state.h>
+#include <subsys/graphics/ui/scroll_layer.h>
 
 // Stubs
 /////////////////////
@@ -33,10 +34,7 @@ bool sys_touch_app_nav_active(void) {
 }
 
 static TouchNavState s_touch_nav_state;
-struct TouchNavState *app_state_get_touch_nav_state(void) {
-  return &s_touch_nav_state;
-}
-struct TouchNavState *modal_manager_get_touch_nav_state(void) {
+struct TouchNavState *touch_nav_get_current_state(void) {
   return &s_touch_nav_state;
 }
 
@@ -170,7 +168,6 @@ PBL_TEST_SETUP(scroll_layer_touch) {
   // A zeroed state has a NULL manager, so scroll_layer_init() registration is inert for tests that
   // do not opt into the touch-nav harness (prv_touch_nav_setup()).
   s_touch_nav_state = (TouchNavState){};
-  scroll_layer_touch_nav_reset_all();
 }
 
 PBL_TEST_TEARDOWN(scroll_layer_touch) {

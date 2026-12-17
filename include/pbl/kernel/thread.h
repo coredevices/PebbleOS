@@ -169,17 +169,44 @@ struct pbl_thread {
 };
 
 /**
- * @brief Define a thread stack, with room for its guard.
+ * @brief Define a kernel stack, with room for its guard.
  *
- * Expands to a @c static array. Pass it and its @c sizeof to pbl_thread_create() through
- * @ref pbl_thread_attr.
+ * A stack only privileged code runs on, other than the stack of a thread: e.g. the stack a
+ * thread's system calls run on, or the stack of a fault handler. Expands to a @c static array,
+ * zeroed at boot, with the guard at the bottom. Stacks are placed together, in the RAM only the
+ * CPU reaches if there is one: no DMA reaches them.
  *
  * @param name Name of the stack array.
  * @param size Usable stack size in bytes.
  */
-#define PBL_THREAD_STACK_DEFINE(name, size)                                 \
-  static uint8_t name[(size) + CONFIG_KERNEL_STACK_GUARD_SIZE] PBL_ALIGNED( \
-      CONFIG_KERNEL_STACK_ALIGN)
+#define PBL_KERNEL_STACK_DEFINE(name, size)                                           \
+  static uint8_t name[(size) + CONFIG_KERNEL_STACK_GUARD_SIZE] PBL_SECTION(".stacks") \
+      PBL_ALIGNED(CONFIG_KERNEL_STACK_ALIGN)
+
+/**
+ * @brief Usable part of a stack defined with @ref PBL_KERNEL_STACK_DEFINE, above its guard.
+ *
+ * @param name Name of the stack array.
+ */
+#define PBL_KERNEL_STACK_BUFFER(name) (&(name)[CONFIG_KERNEL_STACK_GUARD_SIZE])
+
+/**
+ * @brief Usable size of a stack defined with @ref PBL_KERNEL_STACK_DEFINE, in bytes.
+ *
+ * @param name Name of the stack array.
+ */
+#define PBL_KERNEL_STACK_SIZEOF(name) (sizeof(name) - CONFIG_KERNEL_STACK_GUARD_SIZE)
+
+/**
+ * @brief Define a thread stack, with room for its guard.
+ *
+ * Placed as a kernel stack, see @ref PBL_KERNEL_STACK_DEFINE. Pass it and its @c sizeof to
+ * pbl_thread_create() through @ref pbl_thread_attr.
+ *
+ * @param name Name of the stack array.
+ * @param size Usable stack size in bytes.
+ */
+#define PBL_THREAD_STACK_DEFINE(name, size) PBL_KERNEL_STACK_DEFINE(name, size)
 
 /**
  * @brief Create and start a thread.

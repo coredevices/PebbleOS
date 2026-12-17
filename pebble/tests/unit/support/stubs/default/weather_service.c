@@ -5,6 +5,8 @@
 
 #include <pebble/services/weather/weather_service.h>
 
+PBL_WEAK struct pbl_wire_channel weather_chan;
+
 WeatherLocationForecast *PBL_WEAK weather_service_create_default_forecast(void) {
   return nullptr;
 }

@@ -13,8 +13,10 @@
 // NEW PREFERENCES DO __NOT__ BELONG HERE WITHOUT A VERY GOOD REASON.
 
 #include <pbl/util/uuid.h>
+#include <pbl/wire/wire.h>
 
 #include <pebble/applib/graphics/gtypes.h>
+#include <pebble/core/pebble_tasks.h>
 #include <pebble/process_management/app_install_types.h>
 #include <pebble/shell/system_theme.h>
 
@@ -23,6 +25,9 @@
 #else
 #define TIMELINE_PEEK_WATCHFACE_FIT_SUPPORTED 0
 #endif
+
+// Published when a preference changes, with its key (a static null-terminated string) as data.
+PBL_WIRE_CHANNEL_DECLARE(prefs_chan);
 
 // The clock 12h/24h setting is required by services/clock.c.
 bool shell_prefs_get_clock_24h_style(void);
@@ -65,7 +70,6 @@ typedef enum UnitsWind {
 } UnitsWind;
 
 UnitsWind shell_prefs_get_units_wind(void);
-void shell_prefs_set_units_wind(UnitsWind newUnit);
 
 // Temperature has its own unit so the UK (Celsius, but miles) is expressible. FromDistance is
 // the default, so a phone that never sets this follows the distance unit.
@@ -77,7 +81,6 @@ typedef enum UnitsTemperature {
 } UnitsTemperature;
 
 UnitsTemperature shell_prefs_get_units_temperature(void);
-void shell_prefs_set_units_temperature(UnitsTemperature newUnit);
 
 // The backlight preferences are required in all shells, but the settings are
 // hardcoded when running PRF.
@@ -159,6 +162,12 @@ void touch_set_globally_enabled(bool enable);
 bool touch_navigation_menu_is_enabled(void);
 void touch_set_navigation_menu_enabled(bool enable);
 
+// Touch haptics: effects that answer touch gestures on menus (a tick as the
+// selection moves, a soft vibration while a list is pulled past its end).
+// Buttons never play them.
+bool touch_haptics_is_enabled(void);
+void touch_set_haptics_enabled(bool enable);
+
 #ifdef CONFIG_DYNAMIC_BACKLIGHT
 // Dynamic backlight: how aggressively brightness ramps with ambient light.
 // Every mode keeps the same dim floor; the mode selects the lux level at
@@ -213,7 +222,6 @@ void worker_preferences_set_default_worker(AppInstallId id);
 
 bool shell_prefs_get_language_english(void);
 void shell_prefs_set_language_english(bool english);
-void shell_prefs_toggle_language_english(void);
 
 typedef enum ShellLanguage {
   ShellLanguageInstalledPack = 0,
@@ -306,16 +314,12 @@ typedef enum MenuScrollVibeBehavior {
 } MenuScrollVibeBehavior;
 
 MenuScrollVibeBehavior shell_prefs_get_menu_scroll_vibe_behavior(void);
-void shell_prefs_set_menu_scroll_vibe_behavior(MenuScrollVibeBehavior behavior);
 
 bool shell_prefs_get_music_show_volume_controls(void);
-void shell_prefs_set_music_show_volume_controls(bool enable);
 
 bool shell_prefs_get_music_show_progress_bar(void);
-void shell_prefs_set_music_show_progress_bar(bool enable);
 
 bool shell_prefs_get_music_show_album_art(void);
-void shell_prefs_set_music_show_album_art(bool enable);
 
 typedef struct DarkModeSchedule {
   uint8_t from_hour;

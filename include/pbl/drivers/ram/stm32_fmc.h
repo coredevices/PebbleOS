@@ -6,8 +6,7 @@
 #include <stddef.h>
 #include <stdint.h>
 
-#include <pbl/drivers/clk.h>
-#include <pbl/drivers/pinctrl.h>
+#include <pbl/drivers/memc/stm32_fmc.h>
 #include <pbl/drivers/ram/driver.h>
 #include <pbl/util/size.h>
 
@@ -67,14 +66,10 @@ struct pbl_ram_sdram {
 
 /** @brief SDRAM on the FMC. */
 struct pbl_ram_stm32_fmc {
-  /** RAM device. */
+  /** RAM device, child of the FMC. */
   struct pbl_ram ram;
-  /** FMC registers. */
-  uintptr_t base;
-  /** FMC kernel clock. */
-  struct pbl_clk clk;
-  /** Pins. */
-  struct pbl_pinctrl pinctrl;
+  /** FMC. */
+  const struct pbl_memc_stm32_fmc *fmc;
   /** CPU address of the SDRAM. */
   uintptr_t addr;
   /** Size of the SDRAM, in bytes. */
@@ -92,9 +87,7 @@ extern const struct pbl_ram_ops pbl_ram_stm32_fmc_ops;
  *
  * @param sym Symbol of the device.
  * @param _name Name.
- * @param _base FMC registers.
- * @param _clk FMC kernel clock, from PBL_CLK().
- * @param _pinctrl Default pin control state.
+ * @param _fmc FMC, from PBL_MEMC_STM32H7_FMC_DEFINE().
  * @param _addr CPU address of the SDRAM.
  * @param _size Size of the SDRAM, in bytes.
  * @param _width Data bus width, in bits.
@@ -111,30 +104,32 @@ extern const struct pbl_ram_ops pbl_ram_stm32_fmc_ops;
  * @param _t_ref_ms Refresh period, in milliseconds.
  * @param ... CAS latencies, each a @ref pbl_ram_sdram_cas_latency initializer.
  */
-#define PBL_RAM_STM32_FMC_DEFINE(sym, _name, _base, _clk, _pinctrl, _addr, _size, _width, _banks, \
-                                 _row_bits, _col_bits, _t_rc_ps, _t_ras_ps, _t_rp_ps, _t_rcd_ps,  \
-                                 _t_wr_ps, _t_mrd_ps, _t_xsr_ps, _t_ref_ms, ...)                  \
-  static const struct pbl_ram_sdram_cas_latency sym##_cas_latencies[] = {__VA_ARGS__};            \
-  PBL_RAM_STATE_DEFINE(sym);                                                                      \
-  PBL_DEVICE_INSTANCE(sym, struct pbl_ram_stm32_fmc, struct pbl_ram, ram) {                       \
-    .ram = PBL_RAM_INIT(sym, _name, nullptr, &pbl_ram_stm32_fmc_ops), .base = (_base),            \
-    .clk = _clk, .pinctrl = PBL_PINCTRL(_pinctrl, nullptr, 0), .addr = (_addr), .size = (_size),  \
-    .sdram = {                                                                                    \
-      .width = (_width),                                                                          \
-      .banks = (_banks),                                                                          \
-      .row_bits = (_row_bits),                                                                    \
-      .col_bits = (_col_bits),                                                                    \
-      .t_rc_ps = (_t_rc_ps),                                                                      \
-      .t_ras_ps = (_t_ras_ps),                                                                    \
-      .t_rp_ps = (_t_rp_ps),                                                                      \
-      .t_rcd_ps = (_t_rcd_ps),                                                                    \
-      .t_wr_ps = (_t_wr_ps),                                                                      \
-      .t_mrd_ps = (_t_mrd_ps),                                                                    \
-      .t_xsr_ps = (_t_xsr_ps),                                                                    \
-      .t_ref_ms = (_t_ref_ms),                                                                    \
-      .cas_latencies = sym##_cas_latencies,                                                       \
-      .num_cas_latencies = PBL_ARRAY_SIZE(sym##_cas_latencies),                                   \
-    },                                                                                            \
+#define PBL_RAM_STM32_FMC_DEFINE(sym, _name, _fmc, _addr, _size, _width, _banks, _row_bits,     \
+                                 _col_bits, _t_rc_ps, _t_ras_ps, _t_rp_ps, _t_rcd_ps, _t_wr_ps, \
+                                 _t_mrd_ps, _t_xsr_ps, _t_ref_ms, ...)                          \
+  static const struct pbl_ram_sdram_cas_latency sym##_cas_latencies[] = {__VA_ARGS__};          \
+  PBL_RAM_STATE_DEFINE(sym);                                                                    \
+  PBL_DEVICE_INSTANCE(sym, struct pbl_ram_stm32_fmc, struct pbl_ram, ram) = {                   \
+    .ram = PBL_RAM_INIT(sym, _name, &(_fmc)->memc.dev, &pbl_ram_stm32_fmc_ops),                 \
+    .fmc = (_fmc),                                                                              \
+    .addr = (_addr),                                                                            \
+    .size = (_size),                                                                            \
+    .sdram = {                                                                                  \
+      .width = (_width),                                                                        \
+      .banks = (_banks),                                                                        \
+      .row_bits = (_row_bits),                                                                  \
+      .col_bits = (_col_bits),                                                                  \
+      .t_rc_ps = (_t_rc_ps),                                                                    \
+      .t_ras_ps = (_t_ras_ps),                                                                  \
+      .t_rp_ps = (_t_rp_ps),                                                                    \
+      .t_rcd_ps = (_t_rcd_ps),                                                                  \
+      .t_wr_ps = (_t_wr_ps),                                                                    \
+      .t_mrd_ps = (_t_mrd_ps),                                                                  \
+      .t_xsr_ps = (_t_xsr_ps),                                                                  \
+      .t_ref_ms = (_t_ref_ms),                                                                  \
+      .cas_latencies = sym##_cas_latencies,                                                     \
+      .num_cas_latencies = PBL_ARRAY_SIZE(sym##_cas_latencies),                                 \
+    },                                                                                          \
   }
 
 /** @} */

@@ -1,12 +1,14 @@
 /* SPDX-FileCopyrightText: 2026 Core Devices LLC */
 /* SPDX-License-Identifier: Apache-2.0 */
 
+#include <time.h>
+
 #include <pbl/pp/session.h>
 
 #include <fff.h>
 #include <pbl_test.h>
-#include <pebble/applib/ui/dialogs/simple_dialog.h>
 #include <pebble/core/event_loop.h>
+#include <pebble/ui/dialogs/simple_dialog.h>
 #include <pebble/ui/modals/modal_manager.h>
 
 extern void ping_protocol_msg_callback(struct pbl_pp_session *session, const uint8_t *data,
@@ -14,17 +16,17 @@ extern void ping_protocol_msg_callback(struct pbl_pp_session *session, const uin
 
 #define MAX_CALLBACKS 8
 
-static CallbackEventCallback s_callbacks[MAX_CALLBACKS];
+static pbl_work_call_fn_t s_callbacks[MAX_CALLBACKS];
 static int s_num_callbacks;
 static int s_num_dialogs;
 static SimpleDialog s_dialog;
 
-void launcher_task_add_callback(CallbackEventCallback callback, void *data) {
+void main_work_call(pbl_work_call_fn_t callback, void *data) {
   pbl_test_assert(s_num_callbacks < MAX_CALLBACKS);
   s_callbacks[s_num_callbacks++] = callback;
 }
 
-bool pbl_sys_work_call(CallbackEventCallback callback, void *data) {
+bool pbl_sys_work_call(pbl_work_call_fn_t callback, void *data) {
   return true;
 }
 

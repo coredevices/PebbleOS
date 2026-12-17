@@ -45,6 +45,12 @@ int blob_db_read(BlobDBId db_id, const uint8_t *key, int key_len, uint8_t *val_o
   return test_db_read(key, key_len, val_out, val_len);
 }
 
+// Drops the last byte, so that tests can tell a narrowed value
+int blob_db_narrow_time32(BlobDBId db_id, uint8_t *val, int val_len) {
+  pbl_test_assert(db_id == s_blobdb_id);
+  return val_len - 1;
+}
+
 int blob_db_delete(BlobDBId db_id, const uint8_t *key, int key_len) {
   pbl_test_assert(db_id == s_blobdb_id);
   return test_db_delete(key, key_len);

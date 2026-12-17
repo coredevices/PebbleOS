@@ -7,60 +7,23 @@ CMake build."""
 
 import argparse
 import json
-import os
-import sys
 
 import wafshim
-from wafshim import REPO_ROOT
 
 wafshim.setup_path()
 
 import gitinfo
+from genutil import read_dotconfig, write_if_changed
 
-
-def write_if_changed(path, content):
-    """Leave the file (and its timestamp) alone when nothing changed, so
-    dependents are not rebuilt for a no-op regeneration."""
-    if os.path.exists(path):
-        with open(path) as f:
-            if f.read() == content:
-                return False
-    os.makedirs(os.path.dirname(path) or ".", exist_ok=True)
-    with open(path, "w") as f:
-        f.write(content)
-    return True
-
-
-def read_config(path):
-    config = {}
-    with open(path) as f:
-        for line in f:
-            line = line.strip()
-            if not line or line.startswith("#") or "=" not in line:
-                continue
-            key, value = line.split("=", 1)
-            if value.startswith('"') and value.endswith('"'):
-                value = value[1:-1]
-            config[key] = value
-    return config
-
-
-# --- System app registry (pebble/src/shell) --------------------------------
-
-
-def uuid_to_byte_hex_str(uuid):
-    uuid = uuid.replace("-", "")
-    pieces = [uuid[i : i + 2] for i in range(0, len(uuid), 2)]
-    return "0x" + ", 0x".join(pieces)
+# --- System app registry (pebble/apps/common/shell) --------------------------------
 
 
 def cmd_app_registry(args):
-    config = read_config(args.config)
+    config = read_dotconfig(args.config)
     with open(args.input) as f:
         definition = json.load(f)
 
     system_apps = definition["system_apps"]
-    resource_apps = [] if args.no_resource_apps else definition["resource_apps"]
 
     def entry_enabled(entry):
         defines = entry.get("ifdefs") or []
@@ -106,26 +69,6 @@ def cmd_app_registry(args):
                 color_argb8=entry.get("color_argb8", "GColorClearARGB8"),
             )
         )
-    out.append("\n  // Resource (stored) Apps\n")
-    for entry in resource_apps:
-        out.append(
-            "  {{\n"
-            "    .id = APP_ID_{enum},\n"
-            "    .type = AppInstallStorageResources,\n"
-            '    .name = "{name}",\n'
-            "    .uuid = {{ {uuid} }},\n"
-            "    .bin_resource_id = {bin_id},\n"
-            "    .icon_resource_id = {icon_id},\n"
-            "    .color.argb = {color_argb8},\n"
-            "  }},\n".format(
-                enum=entry["enum"],
-                name=entry["name"],
-                uuid=uuid_to_byte_hex_str(entry["uuid"]),
-                bin_id=entry["bin_resource_id"],
-                icon_id=entry["icon_resource_id"],
-                color_argb8=entry.get("color_argb8", "GColorClearARGB8"),
-            )
-        )
     out.append("};\n")
     write_if_changed(args.registry, "".join(out))
 
@@ -134,7 +77,7 @@ def cmd_app_registry(args):
     out = ["// @" + "generated -- DO NOT EDIT\n\n"]
     out.append('#include "pebble/process_management/app_install_types.h"\n\n')
     built = []
-    for entry in system_apps + resource_apps:
+    for entry in system_apps:
         built.append(entry["enum"])
         out.append(
             "#define APP_ID_{enum} ((AppInstallId) {id})\n".format(
@@ -147,17 +90,6 @@ def cmd_app_registry(args):
         if enum not in built
     )
     write_if_changed(args.enum, "".join(out))
-
-
-# --- applib_malloc ---------------------------------------------------------
-
-
-def cmd_applib_malloc(args):
-    import applib_malloc
-
-    applib_malloc.generate_files(
-        args.input, args.header, args.impl, args.min_sdk, args.no_size_checks
-    )
 
 
 # --- App SDK ---------------------------------------------------------------
@@ -190,45 +122,6 @@ def cmd_sdk_fonts_header(args):
     write_if_changed(args.output, "".join(out))
 
 
-# --- Stored apps ----------------------------------------------------------
-
-
-def cmd_appinfo(args):
-    import generate_appinfo
-
-    generate_appinfo.generate_appinfo(args.input, args.output)
-
-
-def cmd_inject_metadata(args):
-    """Copy the raw app binary and stamp the app metadata header into the
-    copy, keeping the untouched original around for inspection."""
-    import shutil
-
-    sys.path.insert(0, os.path.join(REPO_ROOT, "pebble", "sdk", "tools"))
-    import inject_metadata
-
-    shutil.copy(args.input, args.output)
-    # A fixed timestamp: it only describes the resource version, and stored
-    # apps have no resources. A real one would change the app's CRC on every
-    # build, and with it the pbpack's.
-    inject_metadata.inject_metadata(
-        args.output, args.elf, None, 0, allow_js=False, has_worker=False
-    )
-
-
-def cmd_app_reso(args):
-    from resources.types.resource_definition import ResourceDefinition
-    from resources.types.resource_object import ResourceObject
-    from wafshim import Node
-
-    with open(args.input, "rb") as f:
-        data = f.read()
-    reso = ResourceObject(
-        ResourceDefinition("raw", f"STORED_APP_{args.name.upper()}", None), data
-    )
-    reso.dump(Node(args.output))
-
-
 def cmd_pblboot_header(args):
     """Prepend the PBLBOOT image header. The boot priority is derived from
     the git tag so the bootloader always picks the newest image."""
@@ -251,47 +144,13 @@ def main():
     p.add_argument("--registry", required=True)
     p.add_argument("--enum", required=True)
     p.add_argument("--config", required=True)
-    p.add_argument(
-        "--no-resource-apps",
-        action="store_true",
-        help="leave out the apps stored as resources (the stored apps are not built)",
-    )
     p.set_defaults(func=cmd_app_registry)
-
-    p = sub.add_parser("applib-malloc")
-    p.add_argument("--input", required=True)
-    p.add_argument("--header", required=True)
-    p.add_argument("--impl", required=True)
-    p.add_argument("--min-sdk", type=int, required=True)
-    p.add_argument(
-        "--no-size-checks",
-        action="store_true",
-        help="skip the 3.x app ABI size checks (host builds, whose pointers are wider)",
-    )
-    p.set_defaults(func=cmd_applib_malloc)
 
     p = sub.add_parser("sdk-fonts-header")
     p.add_argument("--input", required=True)
     p.add_argument("--output", required=True)
     p.add_argument("--platform", required=True)
     p.set_defaults(func=cmd_sdk_fonts_header)
-
-    p = sub.add_parser("appinfo")
-    p.add_argument("--input", required=True)
-    p.add_argument("--output", required=True)
-    p.set_defaults(func=cmd_appinfo)
-
-    p = sub.add_parser("inject-metadata")
-    p.add_argument("--input", required=True)
-    p.add_argument("--output", required=True)
-    p.add_argument("--elf", required=True)
-    p.set_defaults(func=cmd_inject_metadata)
-
-    p = sub.add_parser("app-reso")
-    p.add_argument("--input", required=True)
-    p.add_argument("--output", required=True)
-    p.add_argument("--name", required=True)
-    p.set_defaults(func=cmd_app_reso)
 
     p = sub.add_parser("pblboot-header")
     p.add_argument("--input", required=True)

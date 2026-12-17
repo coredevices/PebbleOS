@@ -2,7 +2,7 @@
 /* SPDX-License-Identifier: Apache-2.0 */
 
 #include <pbl_test.h>
-#include <pebble/applib/fonts/codepoint.h>
+#include <pebble/graphics/fonts/codepoint.h>
 
 ///////////////////////////////////////////////////////////
 // Stubs

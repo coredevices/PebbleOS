@@ -24,7 +24,18 @@ int pbl_rtc_set_time(const struct pbl_rtc *rtc, time_t t) {
     return -ENODEV;
   }
 
+  time_t min;
+  time_t max;
+  rtc->ops->get_range(rtc, &min, &max);
+  if (t < min || t > max) {
+    return -EINVAL;
+  }
+
   return rtc->ops->set_time(rtc, t);
+}
+
+void pbl_rtc_get_range(const struct pbl_rtc *rtc, time_t *min, time_t *max) {
+  rtc->ops->get_range(rtc, min, max);
 }
 
 int pbl_rtc_set_alarm(const struct pbl_rtc *rtc, time_t t, pbl_rtc_alarm_callback_t cb,

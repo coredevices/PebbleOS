@@ -38,7 +38,7 @@ The rest of the distribution is packaged by the firmware build's `sdk`
 target, which fills in the same `build/sdk/` tree:
 
 ```shell
-pbl configure --board $BOARD
+pbl configure --board $BOARD pebble/apps/normal
 pbl build sdk
 ```
 

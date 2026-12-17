@@ -18,9 +18,11 @@ import sys
 
 PEBBLE_TOOLS = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 REPO_ROOT = os.path.dirname(os.path.dirname(PEBBLE_TOOLS))
+sys.path.insert(0, os.path.join(REPO_ROOT, "tools"))
 sys.path.insert(0, PEBBLE_TOOLS)
 
 import kconfiglib
+from genutil import write_if_changed
 from pebble_sdk_platform import (
     PlatformError,
     descriptor_from_kconfig,
@@ -40,17 +42,6 @@ def dotconfig_symbols(path):
                 value = match.group(2)
                 symbols[match.group(1)] = "1" if value == "y" else value.strip('"')
     return symbols
-
-
-def _write_if_changed(path, content):
-    try:
-        with open(path) as f:
-            if f.read() == content:
-                return
-    except OSError:
-        pass
-    with open(path, "w") as f:
-        f.write(content)
 
 
 def main():
@@ -75,7 +66,7 @@ def main():
         sys.exit(f"Kconfig does not describe an SDK platform: {e}")
 
     if args.json:
-        _write_if_changed(args.json, json.dumps(descriptor, indent=2) + "\n")
+        write_if_changed(args.json, json.dumps(descriptor, indent=2) + "\n")
     if kconf is None:
         return
 

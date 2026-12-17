@@ -4,22 +4,27 @@
 #pragma once
 
 #include <stdint.h>
+#include <time.h>
+
+#include <pbl/wire/wire.h>
 
 #include <pebble/applib/app_timer.h>
-#include <pebble/applib/event_service_client.h>
-#include <pebble/applib/ui/animation.h>
-#include <pebble/applib/ui/dialogs/bt_conn_dialog.h>
-#include <pebble/applib/ui/dialogs/expandable_dialog.h>
-#include <pebble/applib/ui/dialogs/simple_dialog.h>
-#include <pebble/applib/ui/kino/kino_layer.h>
-#include <pebble/applib/ui/layer.h>
-#include <pebble/applib/ui/property_animation.h>
-#include <pebble/applib/ui/status_bar_layer.h>
-#include <pebble/applib/ui/text_layer.h>
-#include <pebble/applib/ui/window.h>
 #include <pebble/applib/voice/dictation_session.h>
 #include <pebble/applib/voice/loading_layer.h>
 #include <pebble/applib/voice/transcription_dialog.h>
+#include <pebble/applib/voice/voice_window.h>
+#include <pebble/core/pebble_tasks.h>
+#include <pebble/graphics/animation/animation.h>
+#include <pebble/graphics/animation/property_animation.h>
+#include <pebble/graphics/ui/layer.h>
+#include <pebble/graphics/ui/status_bar_layer.h>
+#include <pebble/graphics/ui/text_layer.h>
+#include <pebble/graphics/ui/window.h>
+#include <pebble/services/voice/voice.h>
+#include <pebble/ui/dialogs/bt_conn_dialog.h>
+#include <pebble/ui/dialogs/expandable_dialog.h>
+#include <pebble/ui/dialogs/simple_dialog.h>
+#include <pebble/ui/kino/layer.h>
 
 typedef enum {
   StateStart,               // Start state. Nothing happens
@@ -63,12 +68,16 @@ typedef struct VoiceUiData {
   bool transcription_dialog_keep_alive_on_select;
   char *message;
   size_t message_len;
-  time_t timestamp;
+  uint32_t timestamp; // 32 bits, like the dictation event; keeps the 3.x heap size
   uint8_t error_count;
   bool last_session_successful;
   uint8_t num_sessions;
   AppTimer *dictation_timeout;
-  EventServiceInfo voice_event_sub;
+  struct pbl_wire_subscriber voice_subscriber;
+  VoiceWindowResultHandler result_handler;
+  void *result_context;
+  AppTimer *result_timer; //!< Delivers the result once the exit is done
+  DictationSessionStatus result_status;
   DictationSessionStatus error_exit_status;
 
   char error_text_buffer[150];

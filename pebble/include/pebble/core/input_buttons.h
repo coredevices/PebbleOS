@@ -3,9 +3,34 @@
 
 #pragma once
 
+#include <stdbool.h>
 #include <stdint.h>
 
-#include <pebble/applib/ui/click.h>
+#include <pbl/wire/wire.h>
+
+#include <pebble/core/pebble_tasks.h>
+#include <pebble/graphics/ui/click.h>
+
+struct button_event {
+  ButtonId id;
+  bool down;
+};
+
+//! Button presses and releases once Main handled them, data packs a struct button_event. The app
+//! gets the ones no modal, watchface or compositor animation keeps.
+PBL_WIRE_CHANNEL_DECLARE(button_chan);
+
+static inline void *button_event_pack(struct button_event e) {
+  return (void *)(uintptr_t)(e.id | ((uint32_t)e.down << 8));
+}
+
+static inline struct button_event button_event_unpack(void *data) {
+  const uint32_t v = (uint32_t)(uintptr_t)data;
+  return (struct button_event){
+    .id = (ButtonId)(v & 0xff),
+    .down = (v >> 8) & 1,
+  };
+}
 
 //! Input key code that acts as a button.
 uint16_t input_buttons_code(ButtonId id);

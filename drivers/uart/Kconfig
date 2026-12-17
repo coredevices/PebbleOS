@@ -6,6 +6,12 @@ menuconfig UART
     help
       UART class (pbl/drivers/uart.h) and its drivers.
 
+config UART_HAS_BT_HCI
+    bool
+    help
+      The board has a UART for a host Bluetooth controller, its
+      bt_hci_uart role.
+
 if UART
 
 config UART_TX_BUF_SIZE

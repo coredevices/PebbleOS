@@ -161,10 +161,12 @@ void ble_hs_sched_start(void) {
 }
 
 static int s_stop_rc;
+/* Whether the host reports a stop it accepted */
+static bool s_stops;
 
 int ble_hs_stop(struct ble_hs_stop_listener *listener, ble_hs_stop_fn *fn, void *arg) {
   prv_call("hs_stop");
-  if (s_stop_rc == 0) {
+  if (s_stop_rc == 0 && s_stops) {
     fn(0, arg);
   }
   return s_stop_rc;
@@ -183,6 +185,7 @@ PBL_TEST_SETUP(bt_init) {
   s_ensure_addr_rc = 0;
   s_syncs = true;
   s_stop_rc = 0;
+  s_stops = true;
   memset(s_irk, 0, sizeof(s_irk));
 
   pbl_bt_init();
@@ -193,7 +196,8 @@ PBL_TEST_SETUP(bt_init) {
 
 PBL_TEST_TEARDOWN(bt_init) {
   s_stop_rc = 0;
-  pbl_bt_stop();
+  s_stops = true;
+  pbl_test_assert_eq(pbl_bt_stop(), 0);
 }
 
 PBL_TEST(bt_init, start_and_stop) {
@@ -208,11 +212,11 @@ PBL_TEST(bt_init, start_and_stop) {
   pbl_test_assert_eq(pbl_bt_start(s_test_irk), 0);
   prv_expect_calls("");
 
-  pbl_bt_stop();
+  pbl_test_assert_eq(pbl_bt_stop(), 0);
   prv_expect_calls("hs_stop gatts_reset ");
 
   /* Stopped already */
-  pbl_bt_stop();
+  pbl_test_assert_eq(pbl_bt_stop(), 0);
   prv_expect_calls("");
 
   /* And again */
@@ -283,15 +287,26 @@ PBL_TEST(bt_init, refused_stop) {
 
   /* Stopped already */
   s_stop_rc = BLE_HS_EALREADY;
-  pbl_bt_stop();
+  pbl_test_assert_eq(pbl_bt_stop(), 0);
   prv_expect_calls("gap_init gatt_init add_services sched_start adv_sync hs_stop gatts_reset ");
 
   pbl_test_assert_eq(pbl_bt_start(s_test_irk), 0);
   s_stop_rc = BLE_HS_EUNKNOWN;
-  pbl_bt_stop();
+  pbl_test_assert_eq(pbl_bt_stop(), 0);
   pbl_test_assert_eq(pbl_bt_start(s_test_irk), 0);
 }
 
 PBL_TEST(bt_init, host_reset_panics) {
   pbl_test_assert_panic(ble_hs_cfg.reset_cb(BLE_HS_ETIMEOUT));
+}
+
+PBL_TEST(bt_init, stop_timeout) {
+  pbl_test_assert_eq(pbl_bt_start(s_test_irk), 0);
+  prv_expect_calls("gap_init gatt_init add_services sched_start adv_sync ");
+
+  s_stops = false;
+  pbl_test_assert_eq(pbl_bt_stop(), -ETIMEDOUT);
+  prv_expect_calls("hs_stop ");
+
+  pbl_test_assert_eq(pbl_bt_start(s_test_irk), -EBUSY);
 }

@@ -1,0 +1,13 @@
+/* SPDX-FileCopyrightText: 2024 Google LLC */
+/* SPDX-License-Identifier: Apache-2.0 */
+
+#pragma once
+
+#include <pebble/ui/dialogs/expandable_dialog.h>
+
+typedef ExpandableDialog WeatherAppWarningDialog;
+
+typedef void (*WeatherAppWarningDialogDismissedCallback)(void);
+
+WeatherAppWarningDialog *weather_app_warning_dialog_push(
+    const char *localized_string, WeatherAppWarningDialogDismissedCallback dismissed_cb);

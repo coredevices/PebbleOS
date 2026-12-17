@@ -99,11 +99,14 @@ int pbl_pinctrl_rp2350_configure_pin(uint32_t pin_cfg);
 #define PBL_PINCTRL_RP2350_DEFINE(sym, _name, _io_base, _pads_base, _rst_io, _rst_pads, _num_pads) \
   PBL_DEVICE_STATE_DEFINE(sym);                                                                    \
   static struct pbl_pinctrl_rp2350_state sym##_rp2350_state;                                       \
-  PBL_DEVICE_INSTANCE(sym, struct pbl_pinctrl_rp2350, struct pbl_pinctrl_controller, ctrl) {       \
+  PBL_DEVICE_INSTANCE(sym, struct pbl_pinctrl_rp2350, struct pbl_pinctrl_controller, ctrl) = {     \
     .ctrl = PBL_PINCTRL_CONTROLLER_INIT(sym, _name, nullptr, &pbl_pinctrl_rp2350_ops, (_num_pads), \
                                         nullptr),                                                  \
-    .state = &sym##_rp2350_state, .io_base = (_io_base), .pads_base = (_pads_base),                \
-    .rst_io = _rst_io, .rst_pads = _rst_pads,                                                      \
+    .state = &sym##_rp2350_state,                                                                  \
+    .io_base = (_io_base),                                                                         \
+    .pads_base = (_pads_base),                                                                     \
+    .rst_io = _rst_io,                                                                             \
+    .rst_pads = _rst_pads,                                                                         \
   }
 
 /** @} */

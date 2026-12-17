@@ -3,9 +3,9 @@
 
 #pragma once
 
-#include <pebble/applib/fonts/fonts.h>
-#include <pebble/core/events.h>
+#include <pebble/graphics/fonts/fonts.h>
 #include <pebble/services/notifications/notifications.h>
+#include <pebble/services/timeline/reminders.h>
 
 void notification_window_service_init(void);
 
@@ -22,18 +22,14 @@ void notification_window_hide_modal(void);
 
 void notification_window_handle_notification(PebbleSysNotificationEvent *e);
 
-void notification_window_handle_reminder(PebbleReminderEvent *e);
+void notification_window_handle_reminder(ReminderEventType type, Uuid *id);
 
-void notification_window_handle_dnd_event(PebbleDoNotDisturbEvent *e);
+void notification_window_handle_dnd_event(bool is_active);
 
 void notification_window_add_notification_by_id(Uuid *id);
 
 void notification_window_focus_notification(Uuid *id, bool animated);
 
-void notification_window_mark_focused_read(void);
-
 void app_notification_window_add_new_notification_by_id(Uuid *id);
 
 void app_notification_window_remove_notification_by_id(Uuid *id);
-
-void app_notification_window_handle_notification_acted_upon_by_id(Uuid *id);

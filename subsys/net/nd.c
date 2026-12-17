@@ -143,8 +143,14 @@ static void prv_nbr_set(struct pbl_net__if *nif, struct pbl_net__nbr *e, const u
 // Learns the address a neighbor gave in a solicitation for us or an advertisement of a router
 static void prv_nbr_learn(struct pbl_net__if *nif, const struct pbl_net_ipv6_addr *ip,
                           const uint8_t *mac) {
-  struct pbl_net__nbr *e = prv_nbr_find(nif, ip);
+  struct pbl_net__nbr *e;
 
+  // No one to resolve on a link to one peer
+  if (nif->p2p) {
+    return;
+  }
+
+  e = prv_nbr_find(nif, ip);
   if (e == nullptr) {
     e = prv_nbr_alloc(nif, ip);
     if (e != nullptr) {
@@ -176,7 +182,12 @@ static void prv_send(struct pbl_net__if *nif, const struct pbl_net_ipv6_addr *sr
   (void)pbl_net__ipv6_output(nif, b, PBL_NET__IP_PROTO_ICMPV6, src, dst, ND_HOP_LIMIT, next_hop);
 }
 
+// Our link layer address as option @p type, if the link has them: returns its length
 static size_t prv_put_lladdr(uint8_t *p, uint8_t type, const struct pbl_net__if *nif) {
+  if (nif->p2p) {
+    return 0U;
+  }
+
   p[0] = type;
   p[1] = 1U;
   memcpy(&p[2], nif->mac, PBL_NET__MAC_LEN);
@@ -214,20 +225,20 @@ static void prv_send_ns(struct pbl_net__if *nif, const struct pbl_net_ipv6_addr 
 static void prv_send_na(struct pbl_net__if *nif, const struct pbl_net_ipv6_addr *target,
                         const struct pbl_net_ipv6_addr *dst, uint32_t flags) {
   uint8_t msg[NS_NA_LEN + LLADDR_LEN] = {ND_NA};
+  size_t len = NS_NA_LEN;
 
   pbl_put_be32(flags, &msg[4]);
   memcpy(&msg[8], target->b, PBL_NET__IPV6_ADDR_LEN);
-  (void)prv_put_lladdr(&msg[NS_NA_LEN], OPT_TLLAO, nif);
+  len += prv_put_lladdr(&msg[NS_NA_LEN], OPT_TLLAO, nif);
 
-  prv_send(nif, target, dst, pbl_net__ipv6_is_mcast(dst) ? nullptr : dst, msg, sizeof(msg));
+  prv_send(nif, target, dst, pbl_net__ipv6_is_mcast(dst) ? nullptr : dst, msg, len);
 }
 
 static void prv_send_rs(struct pbl_net__if *nif, const struct pbl_net_ipv6_addr *src) {
   uint8_t msg[8U + LLADDR_LEN] = {ND_RS};
+  size_t len = 8U + prv_put_lladdr(&msg[8], OPT_SLLAO, nif);
 
-  (void)prv_put_lladdr(&msg[8], OPT_SLLAO, nif);
-
-  prv_send(nif, src, &s_all_routers, nullptr, msg, sizeof(msg));
+  prv_send(nif, src, &s_all_routers, nullptr, msg, len);
 }
 
 // Walks the options. Returns false at their end, or failing @p rd on a malformed one

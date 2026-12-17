@@ -6,7 +6,7 @@
 #include <pbl/fs/fs.h>
 #include <pbl/util/size.h>
 
-#include <applib/applib_malloc.auto.h>
+#include <pebble/applib/applib_malloc.h>
 #include <pbl_test.h>
 #include <pebble/services/notifications/notification_conversation.h>
 #include <pebble/services/notifications/notification_storage.h>
@@ -27,10 +27,6 @@ typedef void (*pbl_work_call_fn_t)(void *data);
 
 bool pbl_sys_work_call(pbl_work_call_fn_t cb, void *data) {
   return true;
-}
-
-PebblePhoneCaller *phone_call_util_create_caller(const char *number, const char *name) {
-  return nullptr;
 }
 
 // Helpers

@@ -161,7 +161,6 @@ uint32_t process_info_get_virtual_size(const PebbleProcessInfo *info);
 
 const char *process_metadata_get_name(const PebbleProcessMd *md);
 uint32_t process_metadata_get_size_bytes(const PebbleProcessMd *md);
-Version process_metadata_get_process_version(const PebbleProcessMd *md);
 Version process_metadata_get_sdk_version(const PebbleProcessMd *md);
 ProcessAppRunLevel process_metadata_get_run_level(const PebbleProcessMd *md);
 int process_metadata_get_code_bank_num(const PebbleProcessMd *md);

@@ -328,8 +328,8 @@ class header, as `SPEAKER`:
 | --- | --- | --- |
 | `console_uart` | `uart` | |
 | `qemu_uart` | `uart` | |
-| `bt_hci_uart` | `uart` | `NIMBLE_HCI_UART` |
-| `bt_controller` | `rproc` | `NIMBLE_HCI_SF32LB` |
+| `bt_hci` | `bt_hci` | `NIMBLE_HCI_DRIVER` |
+| `bt_hci_uart` | `uart` | `BT_HCI_UART` |
 | `display` | `display` | `DISPLAY` |
 | `backlight` | `backlight` | `BACKLIGHT` |
 | `status_led` | `led` | |
@@ -341,7 +341,7 @@ class header, as `SPEAKER`:
 | `pressure` | `sensor` | `SENSOR_PRESSURE` |
 | `ppg` | `sensor` | `SENSOR_PPG` |
 | `touch` | `touch` | `TOUCH` |
-| `vibe` | `vibe` | `VIBE` |
+| `haptics` | `haptics` | `HAPTICS` |
 | `mic` | `audio` | `MIC` |
 | `speaker` | `audio` | `SPEAKER` |
 | `die_temp` | `sensor` | `SENSOR_TEMP` |
@@ -671,12 +671,12 @@ description gives, never an index into a table in the driver:
 
 ```c
 #define PBL_I2C_SOC_DEFINE(sym, _name, _base, _irq, _clock, _clock_hz, _pinctrl) \
-  PBL_I2C_BUS_STATE_DEFINE(sym);                                                \
-  static struct pbl_i2c_soc_state sym##_soc_state;                              \
-  PBL_DEVICE_INSTANCE(sym, struct pbl_i2c_soc, struct pbl_i2c_bus, bus){        \
-    .bus = PBL_I2C_BUS_INIT(sym, _name, nullptr, &pbl_i2c_soc_ops),             \
-    ...                                                                         \
-  };                                                                            \
+  PBL_I2C_BUS_STATE_DEFINE(sym);                                                 \
+  static struct pbl_i2c_soc_state sym##_soc_state;                               \
+  PBL_DEVICE_INSTANCE(sym, struct pbl_i2c_soc, struct pbl_i2c_bus, bus) = {      \
+    .bus = PBL_I2C_BUS_INIT(sym, _name, nullptr, &pbl_i2c_soc_ops),              \
+    ...                                                                          \
+  };                                                                             \
   PBL_IRQ_CONNECT_NUM(_irq, CONFIG_I2C_SOC_IRQ_PRIO, pbl_i2c_soc_irq_handler, &sym##_inst, 0)
 ```
 
@@ -805,6 +805,11 @@ code can also set by hand default to the tree when it has the node:
   above;
 - `$(dt_memory_free_addr,LABEL)` and `$(dt_memory_free_size,LABEL)`: the
   largest span of a memory node no enabled `/reserved-memory` region covers.
+
+A driver selects what an optional part of its nodes needs with
+`$(dt_compat_has_irq,COMPAT,NAME)`: `y` if an enabled node of the compatible,
+written as an identifier (`st_stm32_uart`), names the interrupt in
+`interrupt-names`.
 
 `CONFIG_SRAM_BASE` and `CONFIG_SRAM_SIZE`, the RAM the firmware lays out,
 default to the free part of the `sram0` memory node. RAM set aside for

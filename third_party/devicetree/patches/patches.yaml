@@ -87,3 +87,29 @@
 0022-dt-bindings-i2c-snps-designware-i2c-Add-RP2350.patch:
   type: permanent
   reason: Upstream describes no RP2350 part.
+0023-dt-bindings-clock-st-stm32-rcc-Add-st-lse-bypass.patch:
+  type: temporary
+  status: not-submitted
+0024-dt-bindings-arm-stm32-Add-Pebble-Time.patch:
+  type: permanent
+  reason: Upstream describes no STM32F439 part.
+0025-dt-bindings-sound-st-stm32-i2s-Add-STM32F4.patch:
+  type: temporary
+  status: not-submitted
+0026-dt-bindings-serial-st-stm32-uart-Add-wakeup-interrupt.patch:
+  type: temporary
+  status: not-submitted
+0027-dt-bindings-iio-magnetometer-fsl-mag3110-Add-mount-matrix.patch:
+  type: temporary
+  status: submitted
+  link: https://lore.kernel.org/r/20261215122948.81882-2-gerard@teslabs.com
+0028-dt-bindings-iio-imu-bosch-bmi160-Allow-both-interrupts.patch:
+  type: temporary
+  status: submitted
+  link: https://lore.kernel.org/r/20261215123006.81937-1-gerard@teslabs.com
+0029-dt-bindings-input-pwm-vibrator-Add-bidirectional.patch:
+  type: temporary
+  status: not-submitted
+0030-dt-bindings-pinctrl-st-stm32-pinctrl-Allow-pin-hogs.patch:
+  type: temporary
+  status: not-submitted

@@ -100,10 +100,13 @@ extern const struct pbl_flash_ops pbl_flash_spi_nor_ops;
   static const struct pbl_flash_otp_layout sym##_otp_layout = {                         \
     __VA_OPT__(.cells = sym##_otp_cells, .num_cells = PBL_ARRAY_SIZE(sym##_otp_cells))  \
   };                                                                                    \
-  PBL_DEVICE_INSTANCE(sym, struct pbl_flash_spi_nor, struct pbl_flash, flash) {         \
+  PBL_DEVICE_INSTANCE(sym, struct pbl_flash_spi_nor, struct pbl_flash, flash) = {       \
     .flash = PBL_FLASH_INIT(sym, _name, &(_bus)->dev, &pbl_flash_spi_nor_ops,           \
                             &sym##_data.geometry, &sym##_data.otp, &sym##_otp_layout),  \
-    .data = &sym##_data, .bus = (_bus), .vcc = (_vcc), .parallel = (_parallel),         \
+    .data = &sym##_data,                                                                \
+    .bus = (_bus),                                                                      \
+    .vcc = (_vcc),                                                                      \
+    .parallel = (_parallel),                                                            \
   }
 
 /** @} */

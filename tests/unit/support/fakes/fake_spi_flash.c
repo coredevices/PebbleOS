@@ -3,6 +3,7 @@
 
 #include "fake_spi_flash.h"
 
+#include <errno.h>
 #include <stdio.h>
 #include <stdlib.h>
 #include <string.h>
@@ -21,6 +22,12 @@ typedef struct FakeFlashState {
   uint32_t length;
   uint32_t bytes_left_till_write_failure;
   jmp_buf *jmp_on_failure;
+  uint32_t fail_ops;
+  uint32_t fail_begin;
+  uint32_t fail_end;
+  int fail_err;
+  const uint8_t *fail_pattern;
+  size_t fail_pattern_len;
   uint8_t *storage; //! Allocated buffer of length bytes.
   uint32_t read_count;
   uint32_t write_count;
@@ -94,13 +101,54 @@ void fake_spi_flash_force_future_failure(int after_n_bytes, jmp_buf *retire_to) 
   s_state.jmp_on_failure = retire_to;
 }
 
+void fake_spi_flash_set_failure(uint32_t ops, uint32_t begin, uint32_t end, int err) {
+  s_state.fail_ops = ops;
+  s_state.fail_begin = begin;
+  s_state.fail_end = end;
+  s_state.fail_err = err;
+}
+
+void fake_spi_flash_fail_writes_containing(const void *pattern, size_t len) {
+  s_state.fail_pattern = pattern;
+  s_state.fail_pattern_len = len;
+}
+
+static bool prv_has_fail_pattern(const uint8_t *data, size_t len) {
+  const size_t pattern_len = s_state.fail_pattern_len;
+  if (pattern_len == 0) {
+    return false;
+  }
+
+  for (size_t i = 0; i + pattern_len <= len; i++) {
+    if (memcmp(data + i, s_state.fail_pattern, pattern_len) == 0) {
+      return true;
+    }
+  }
+
+  return false;
+}
+
 static void prv_check_range(uint32_t addr, size_t len) {
   pbl_test_assert(addr >= s_state.offset);
   pbl_test_assert(addr + len <= s_state.offset + s_state.length);
 }
 
+static int prv_forced_error(uint32_t op, uint32_t addr, size_t len) {
+  if (((s_state.fail_ops & op) == 0U) || (addr >= s_state.fail_end) ||
+      (addr + len <= s_state.fail_begin)) {
+    return 0;
+  }
+
+  return s_state.fail_err;
+}
+
 int pbl_flash_read(const struct pbl_flash *flash, uint32_t addr, void *buf, size_t len) {
   prv_check_range(addr, len);
+
+  int err = prv_forced_error(FAKE_SPI_FLASH_OP_READ, addr, len);
+  if (err != 0) {
+    return err;
+  }
 
   ++s_state.read_count;
   memcpy(buf, s_state.storage + (addr - s_state.offset), len);
@@ -112,6 +160,15 @@ int pbl_flash_write(const struct pbl_flash *flash, uint32_t addr, const void *bu
   const uint8_t *src = buf;
 
   prv_check_range(addr, len);
+
+  int err = prv_forced_error(FAKE_SPI_FLASH_OP_WRITE, addr, len);
+  if (err != 0) {
+    return err;
+  }
+
+  if (prv_has_fail_pattern(src, len)) {
+    return -EIO;
+  }
 
   ++s_state.write_count;
 
@@ -139,6 +196,11 @@ static void prv_erase_block(uint32_t addr, uint32_t size) {
 int pbl_flash_erase(const struct pbl_flash *flash, uint32_t addr, size_t len) {
   pbl_test_assert((addr % SUBSECTOR_SIZE_BYTES) == 0);
   len = PBL_DIV_ROUND_UP(len, SUBSECTOR_SIZE_BYTES) * SUBSECTOR_SIZE_BYTES;
+
+  int err = prv_forced_error(FAKE_SPI_FLASH_OP_ERASE, addr, len);
+  if (err != 0) {
+    return err;
+  }
 
   while (len > 0) {
     uint32_t unit = SUBSECTOR_SIZE_BYTES;

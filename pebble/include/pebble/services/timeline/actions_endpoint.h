@@ -42,14 +42,4 @@ void timeline_action_endpoint_invoke_action(const Uuid *id, TimelineItemActionTy
  */
 void timeline_action_endpoint_send_displayed_item(const Uuid *id);
 
-/**
- * @brief Handle a message from the phone on the timeline action endpoint.
- *
- * @param session Session the message arrived on.
- * @param data Message.
- * @param length Length of @p data in bytes.
- */
-void timeline_action_endpoint_protocol_msg_callback(struct pbl_pp_session *session,
-                                                    const uint8_t *data, size_t length);
-
 /** @} */

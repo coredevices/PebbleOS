@@ -19,7 +19,7 @@ pbl run -- -d guest_errors
 On a QEMU board, the `qemu` runner launches the firmware in the emulator:
 
 ```shell
-pbl configure --board qemu_pebble/m33
+pbl configure --board qemu_pebble/m33 pebble/apps/normal
 pbl build
 pbl run
 ```
@@ -51,12 +51,12 @@ that drives the simulated hardware on `localhost:12344`. Arguments after `--`
 are the program's own options, e.g. a window scale factor:
 
 ```shell
-pbl configure --board native
+pbl configure --board native pebble/apps/normal
 pbl build
 pbl run -- -s 2
 ```
 
-`--bt-hci` connects the Bluetooth HCI UART of a `CONFIG_NIMBLE_HCI_UART` build
+`--bt-hci` connects the Bluetooth HCI UART of a `CONFIG_NIMBLE_HCI_DRIVER` build
 to a controller, and `--bt-addr` gives the watch its Bluetooth address, as in
 the emulator.
 
@@ -68,7 +68,7 @@ the page in a browser, unless `--no-browser` is given. `Ctrl-C` stops it;
 reloading the page picks up a rebuild.
 
 ```shell
-pbl configure --board native/wasm
+pbl configure --board native/wasm pebble/apps/normal
 pbl build
 pbl run
 ```

@@ -14,6 +14,7 @@ import time
 import pytest
 from harness.ble import PAIRING_SERVICE
 from harness.ble.scanner import Scanner
+from harness.build import RECOVERY_FIRMWARE
 from harness.errors import WatchTimeout
 from pebble_harness.ui import TRANSITION_S, Button
 
@@ -169,7 +170,7 @@ def watch_info(phone):
     return version, color
 
 
-@pytest.mark.variants("normal", "prf")
+@pytest.mark.application("pebble/apps/normal", "pebble/apps/prf")
 def test_discoverable_when_unpaired(dut, build, watch):
     from bumble.core import AdvertisingData
 
@@ -185,11 +186,13 @@ def test_discoverable_when_unpaired(dut, build, watch):
 
     pebble = pebble_data(advert)
     assert pebble.payload_type == 0
-    assert bool(pebble.flags & FLAG_RECOVERY) == (build.variant == "prf")
+    assert bool(pebble.flags & FLAG_RECOVERY) == (
+        build.application == RECOVERY_FIRMWARE
+    )
     assert not pebble.flags & FLAG_FIRST_USE
 
 
-@pytest.mark.variants("normal", "prf")
+@pytest.mark.application("pebble/apps/normal", "pebble/apps/prf")
 def test_manufacturer_data_describes_watch(dut, watch, phones):
     pebble = pebble_data(wait_advert(dut, discoverable))
 
@@ -216,7 +219,7 @@ def test_reconnection_advert_when_bonded(dut, watch, phones):
     assert phone.watch_version() is not None
 
 
-@pytest.mark.variants("prf")
+@pytest.mark.application("pebble/apps/prf")
 def test_recovery_stays_discoverable_when_bonded(dut, watch, phones):
     bonded(phones, watch)
     time.sleep(SETTLE_S)
@@ -225,7 +228,7 @@ def test_recovery_stays_discoverable_when_bonded(dut, watch, phones):
     assert pebble_data(advert).flags & FLAG_RECOVERY
 
 
-@pytest.mark.variants("normal", "prf")
+@pytest.mark.application("pebble/apps/normal", "pebble/apps/prf")
 def test_silent_while_connected(dut, build, watch, phones):
     phone = phones().connect()
     watch.close_success()
@@ -234,7 +237,7 @@ def test_silent_while_connected(dut, build, watch, phones):
 
     # The same scanner hears the watch once the link drops.
     phone.link.drop()
-    expected = discoverable if build.variant == "prf" else reconnectable
+    expected = discoverable if build.application == RECOVERY_FIRMWARE else reconnectable
     wait_advert(dut, expected, link=phone.link)
 
 
@@ -264,7 +267,7 @@ def test_settings_keep_bonded_watch_hidden(dut, ui, watch, phones):
         ui.go_home()
 
 
-@pytest.mark.variants("normal", "prf")
+@pytest.mark.application("pebble/apps/normal", "pebble/apps/prf")
 def test_airplane_mode_silences(dut, watch):
     wait_advert(dut, discoverable)
 

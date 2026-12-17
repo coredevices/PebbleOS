@@ -9,29 +9,10 @@
  * @ingroup services_battery
  * @brief Conversion between battery voltage, charge percentage and time remaining.
  *
- * The voltage curve backend uses per-board charge and discharge curves; with the nRF fuel gauge
- * only the time remaining conversions are functional.
+ * The voltage curve backend uses per-board charge and discharge curves; with a fuel gauge
+ * only the time remaining conversions are available.
  * @{
  */
-
-/** @brief Source of a voltage compensation. */
-typedef enum {
-  /** Load of the status LED. */
-  BATTERY_CURVE_COMPENSATE_STATUS_LED,
-  /** Number of compensation sources. */
-  BATTERY_CURVE_COMPENSATE_COUNT
-} BatteryCurveVoltageCompensationKey;
-
-/**
- * @brief Set a compensation added to the measured voltage when computing the charge.
- *
- * For example, a constantly lit LED makes the measured voltage drop due to the internal
- * resistance of the battery.
- *
- * @param key Compensation source.
- * @param mv Compensation in mV.
- */
-void battery_curve_set_compensation(BatteryCurveVoltageCompensationKey key, int mv);
 
 /**
  * @brief Move the 100 % point of the discharge curve.
@@ -52,7 +33,7 @@ void battery_curve_reset_for_tests(void);
 #endif
 
 /**
- * @brief Get the charge for a voltage, applying the compensations.
+ * @brief Get the charge for a voltage.
  *
  * @param battery_mv Battery voltage in mV.
  * @param is_charging true to use the charge curve.
@@ -61,7 +42,7 @@ void battery_curve_reset_for_tests(void);
 uint32_t battery_curve_sample_ratio32_charge_percent(uint32_t battery_mv, bool is_charging);
 
 /**
- * @brief Get the charge for a voltage, scaled by a factor, without compensations.
+ * @brief Get the charge for a voltage, scaled by a factor.
  *
  * Interpolates linearly between curve points and clamps to the curve ends.
  *

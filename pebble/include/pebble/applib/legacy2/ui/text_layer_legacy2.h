@@ -3,8 +3,9 @@
 
 #pragma once
 
-#include <pebble/applib/graphics/text.h>
-#include <pebble/applib/ui/layer.h>
+#include <pebble/applib/graphics/fonts.h>
+#include <pebble/graphics/text/text.h>
+#include <pebble/graphics/ui/layer.h>
 
 //! @file text_layer_legacy2.h
 //! @addtogroup UI
@@ -174,8 +175,6 @@ GSize app_text_layer_legacy2_get_content_size(TextLayerLegacy2 *text_layer);
 //! @param text_layer The TextLayerLegacy2 of which to set the size
 //! @param max_size The new size for the TextLayerLegacy2
 void text_layer_legacy2_set_size(TextLayerLegacy2 *text_layer, const GSize max_size);
-
-GSize text_layer_legacy2_get_size(TextLayerLegacy2 *text_layer);
 
 //!     @} // end addtogroup TextLayerLegacy2
 //!   @} // end addtogroup Layer

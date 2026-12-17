@@ -3,13 +3,14 @@
 
 #include <pbl/util/size.h>
 
-#include <applib/ui/layer.h>
-#include <pebble/applib/ui/layer.h>
 #include <pbl_test.h>
 #include <pebble/applib/graphics/framebuffer.h>
-#include <pebble/applib/ui/window.h>
+#include <pebble/applib/ui/layer.h>
 #include <pebble/applib/unobstructed_area_service_private.h>
+#include <pebble/graphics/ui/layer.h>
+#include <pebble/graphics/ui/window.h>
 #include <pebble_asserts.h>
+#include <subsys/graphics/ui/layer.h>
 
 // Stubs
 ////////////////////////////////////

@@ -5,6 +5,10 @@
 
 #include <stdint.h>
 
+#include <pbl/wire/wire.h>
+
+#include <pebble/core/pebble_tasks.h>
+
 //! @file
 //! The session with the Apple Notification Center Service of the phone: it queues
 //! the notifications the ANCS client reports, gets their attributes and hands them to the
@@ -18,6 +22,9 @@ typedef enum {
   ANCSClientStateAliveCheck,
   ANCSClientStateRetrying,
 } ANCSClientState;
+
+//! Notified, with no data, when the session ends or ANCS is found to be unusable.
+PBL_WIRE_CHANNEL_DECLARE(ancs_disconnected_chan);
 
 //! Starts a session on the connection of the phone: looks for the service, and subscribes to
 //! it when the phone has it.

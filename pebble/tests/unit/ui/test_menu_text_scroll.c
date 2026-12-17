@@ -5,12 +5,14 @@
 #include <pbl/util/math.h>
 #include <pbl/util/units.h>
 
-#include <applib/ui/menu_text_scroll.h>
 #include <fake_app_timer.h>
 #include <fake_pebble_tasks.h>
 #include <fake_rtc.h>
 #include <fff.h>
 #include <pbl_test.h>
+#include <pebble/applib/graphics/gtypes.h>
+#include <pebble/applib/ui/layer.h>
+#include <pebble/graphics/ui/menu_text_scroll.h>
 
 // Stubs
 ////////////////////////////////////

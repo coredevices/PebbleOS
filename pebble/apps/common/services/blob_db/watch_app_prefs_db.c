@@ -1,0 +1,223 @@
+/* SPDX-FileCopyrightText: 2024 Google LLC */
+/* SPDX-License-Identifier: Apache-2.0 */
+
+#include <errno.h>
+
+#include <pbl/fs/fs.h>
+#include <pbl/kernel/malloc.h>
+#include <pbl/kernel/mutex.h>
+#include <pbl/logging/logging.h>
+#include <pbl/settings/settings.h>
+#include <pbl/util/testing.h>
+#include <pbl/util/units.h>
+#include <pbl/util/uuid.h>
+
+#include <pebble/services/blob_db/util.h>
+#include <pebble/services/blob_db/watch_app_prefs_db.h>
+#include <pebble/services/weather/weather_service_private.h>
+
+PBL_LOG_MODULE_DECLARE(service_blob_db, CONFIG_SERVICE_BLOB_DB_LOG_LEVEL);
+
+static struct {
+  struct pbl_settings_file settings_file;
+  struct pbl_mutex mutex;
+  // We cache the reminder app prefs because they're read in reminder_app_get_info() which needs to
+  // be fast because it's called by analytics from the background work queue while counting timeline
+  // pins
+  bool is_cached_reminder_app_prefs_valid;
+  SerializedReminderAppPrefs cached_reminder_app_prefs;
+} s_watch_app_prefs_db;
+
+#define SETTINGS_FILE_NAME "/watch_app_prefs"
+#define SETTINGS_FILE_SIZE PBL_KIB(20)
+
+PBL_T_STATIC const char *PREF_KEY_SEND_TEXT_APP = "sendTextApp";
+
+// Settings helpers
+////////////////////////////////////////////////////////////////////////////////
+
+static int prv_lock_mutex_and_open_file(void) {
+  return blob_db_util_settings_open(&s_watch_app_prefs_db.mutex,
+                                    &s_watch_app_prefs_db.settings_file, SETTINGS_FILE_NAME,
+                                    SETTINGS_FILE_SIZE, PBL_KIB(4));
+}
+
+static void prv_close_file_and_unlock_mutex(void) {
+  blob_db_util_settings_close(&s_watch_app_prefs_db.mutex, &s_watch_app_prefs_db.settings_file);
+}
+
+// WatchAppPrefDB API
+////////////////////////////////////////////////////////////////////////////////
+
+static void *prv_get_prefs(const char *pref_key) {
+  int rv = prv_lock_mutex_and_open_file();
+  if (rv != 0) {
+    return nullptr;
+  }
+
+  const int len =
+      pbl_settings_get_len(&s_watch_app_prefs_db.settings_file, pref_key, strlen(pref_key));
+  void *prefs = pbl_zalloc(len);
+
+  if (prefs) {
+    rv = pbl_settings_get(&s_watch_app_prefs_db.settings_file, pref_key, strlen(pref_key), prefs,
+                          len);
+    if (rv != 0) {
+      pbl_free(prefs);
+      prefs = nullptr;
+    }
+  }
+
+  prv_close_file_and_unlock_mutex();
+  return prefs;
+}
+
+SerializedSendTextPrefs *watch_app_prefs_get_send_text(void) {
+  return (SerializedSendTextPrefs *)prv_get_prefs(PREF_KEY_SEND_TEXT_APP);
+}
+
+SerializedWeatherAppPrefs *watch_app_prefs_get_weather(void) {
+  return (SerializedWeatherAppPrefs *)prv_get_prefs(PREF_KEY_WEATHER_APP);
+}
+
+SerializedReminderAppPrefs *watch_app_prefs_get_reminder(void) {
+  SerializedReminderAppPrefs *result = nullptr;
+  pbl_mutex_lock(&s_watch_app_prefs_db.mutex, PBL_FOREVER);
+  if (s_watch_app_prefs_db.is_cached_reminder_app_prefs_valid) {
+    result = pbl_zalloc(sizeof(*result));
+    if (result) {
+      *result = s_watch_app_prefs_db.cached_reminder_app_prefs;
+    }
+  } else {
+    result = prv_get_prefs(PREF_KEY_REMINDER_APP);
+    s_watch_app_prefs_db.is_cached_reminder_app_prefs_valid = true;
+    s_watch_app_prefs_db.cached_reminder_app_prefs =
+        result ? *result : (SerializedReminderAppPrefs){};
+  }
+  pbl_mutex_unlock(&s_watch_app_prefs_db.mutex);
+  return result;
+}
+
+void watch_app_prefs_destroy_weather(SerializedWeatherAppPrefs *prefs) {
+  if (prefs) {
+    pbl_free(prefs);
+  }
+}
+// BlobDB APIs
+////////////////////////////////////////////////////////////////////////////////
+
+void watch_app_prefs_db_init(void) {
+  pbl_mutex_init(&s_watch_app_prefs_db.mutex);
+}
+
+// All entries in this db currently follow a structure of base data + arbitrary list of records.
+// All records in the list are the same size
+static bool prv_validate_received_pref(const size_t received_val_size, const size_t min_val_size,
+                                       const size_t num_records, const size_t record_size) {
+  if ((received_val_size % record_size) != min_val_size) {
+    return false;
+  }
+  const size_t calculated_size = min_val_size + (num_records * record_size);
+
+  return received_val_size >= calculated_size;
+}
+
+static bool prv_is_key_valid(const uint8_t *received_key, size_t received_key_len,
+                             const char *system_key) {
+  return (received_key_len == strlen(system_key)) &&
+         (memcmp(received_key, system_key, received_key_len) == 0);
+}
+
+int watch_app_prefs_db_insert(const uint8_t *key, int key_len, const uint8_t *val, int val_len) {
+  const bool is_valid_send_text_key = prv_is_key_valid(key, key_len, PREF_KEY_SEND_TEXT_APP);
+  const bool is_valid_weather_key = prv_is_key_valid(key, key_len, PREF_KEY_WEATHER_APP);
+  const bool is_valid_reminder_key = prv_is_key_valid(key, key_len, PREF_KEY_REMINDER_APP);
+
+  if (!is_valid_send_text_key && !is_valid_weather_key && !is_valid_reminder_key) {
+    PBL_LOG_ERR("Error inserting app_prefs: invalid key");
+    return -EINVAL;
+  }
+
+  if (is_valid_send_text_key &&
+      !prv_validate_received_pref(val_len, sizeof(SerializedSendTextPrefs),
+                                  ((SerializedSendTextPrefs *)val)->num_contacts,
+                                  sizeof(SerializedSendTextContact))) {
+    PBL_LOG_ERR("Error inserting app_prefs: invalid send text contact list");
+    return -EINVAL;
+  }
+
+  if (is_valid_weather_key &&
+      !prv_validate_received_pref(val_len, sizeof(SerializedWeatherAppPrefs),
+                                  ((SerializedWeatherAppPrefs *)val)->num_locations,
+                                  sizeof(Uuid))) {
+    PBL_LOG_ERR("Error inserting app_prefs: invalid weather list");
+    return -EINVAL;
+  }
+
+  int rv = prv_lock_mutex_and_open_file();
+  if (rv == 0) {
+    rv = pbl_settings_set(&s_watch_app_prefs_db.settings_file, key, key_len, val, val_len);
+
+    // Cache the data we just set if it was for the Reminders app
+    const int expected_reminder_app_prefs_size = sizeof(SerializedReminderAppPrefs);
+    if ((rv == 0) && is_valid_reminder_key && (val_len == expected_reminder_app_prefs_size)) {
+      s_watch_app_prefs_db.is_cached_reminder_app_prefs_valid = true;
+      memcpy(&s_watch_app_prefs_db.cached_reminder_app_prefs, val,
+             (size_t)expected_reminder_app_prefs_size);
+    }
+    prv_close_file_and_unlock_mutex();
+  }
+
+  return rv;
+}
+
+int watch_app_prefs_db_get_len(const uint8_t *key, int key_len) {
+  int len = 0;
+  if (prv_lock_mutex_and_open_file() == 0) {
+    len = pbl_settings_get_len(&s_watch_app_prefs_db.settings_file, key, key_len);
+    prv_close_file_and_unlock_mutex();
+  }
+
+  return len;
+}
+
+int watch_app_prefs_db_read(const uint8_t *key, int key_len, uint8_t *val_out, int val_out_len) {
+  if (!val_out) {
+    return -EINVAL;
+  }
+
+  int rv = prv_lock_mutex_and_open_file();
+  if (rv == 0) {
+    rv = pbl_settings_get(&s_watch_app_prefs_db.settings_file, key, key_len, val_out, val_out_len);
+    prv_close_file_and_unlock_mutex();
+  }
+
+  return rv;
+}
+
+int watch_app_prefs_db_delete(const uint8_t *key, int key_len) {
+  int rv = prv_lock_mutex_and_open_file();
+  if (rv == 0) {
+    rv = pbl_settings_delete(&s_watch_app_prefs_db.settings_file, key, key_len);
+    prv_close_file_and_unlock_mutex();
+  }
+
+  return rv;
+}
+
+int watch_app_prefs_db_flush(void) {
+  pbl_mutex_lock(&s_watch_app_prefs_db.mutex, PBL_FOREVER);
+  int rv = pbl_fs_unlink(SETTINGS_FILE_NAME);
+  pbl_mutex_unlock(&s_watch_app_prefs_db.mutex);
+  return rv;
+}
+
+int watch_app_prefs_db_compact(void) {
+  int rv = prv_lock_mutex_and_open_file();
+  if (rv != 0) {
+    return rv;
+  }
+  rv = pbl_settings_compact(&s_watch_app_prefs_db.settings_file);
+  prv_close_file_and_unlock_mutex();
+  return rv;
+}

@@ -4,7 +4,6 @@
 #include <errno.h>
 #include <stdio.h>
 
-#include <pbl/drivers/vibe.h>
 #include <pbl/fs/fs.h>
 #include <pbl/kernel/assert.h>
 #include <pbl/kernel/compiler.h>
@@ -21,16 +20,18 @@
 #include <pebble/applib/data_logging.h>
 #include <pebble/applib/health_service.h>
 #include <pebble/applib/health_service_private.h>
-#include <pebble/core/events.h>
 #include <pebble/services/activity/activity.h>
 #include <pebble/services/activity/activity_algorithm.h>
 #include <pebble/services/activity/activity_private.h>
+#include <pebble/services/activity/health_events.h>
 #include <pebble/services/activity/kraepelin/activity_algorithm_kraepelin.h>
 #include <pebble/services/data_logging/data_logging_service.h>
 #include <pebble/services/hrm/hrm_manager_private.h>
 #include <pebble/services/protobuf_log/protobuf_log.h>
 #include <pebble/services/time.h>
+#include <pebble/services/vibe_pattern.h>
 #include <pebble/shell/prefs.h>
+#include <pebble/syscalls.h>
 #include <sys/stat.h>
 
 #ifndef PATH_MAX
@@ -48,7 +49,6 @@ void prefs_sync_init(void) {
 // Fakes
 #include <fake_accel_service.h>
 #include <fake_cron.h>
-#include <fake_events.h>
 #include <fake_pbl_std.h>
 #include <fake_pebble_tasks.h>
 #include <fake_pfs.h>
@@ -105,12 +105,23 @@ HealthServiceState *worker_state_get_health_service_state(void) {
   return nullptr;
 }
 
-void event_service_client_subscribe(EventServiceInfo *service_info) {
-}
-void event_service_client_unsubscribe(EventServiceInfo *service_info) {
+// Health events the activity service published
+typedef void (*HealthEventCallback)(const struct health_event *event);
+static uint32_t s_num_health_events;
+static struct health_event s_last_health_event;
+static HealthEventCallback s_health_event_cb;
+
+void health_events_notify(const struct health_event *event) {
+  s_num_health_events++;
+  s_last_health_event = *event;
+  if (s_health_event_cb) {
+    s_health_event_cb(event);
+  }
 }
 
-void sys_send_pebble_event_to_kernel(PebbleEvent *event) {
+static void prv_reset_health_events(HealthEventCallback cb) {
+  s_num_health_events = 0;
+  s_health_event_cb = cb;
 }
 
 static UnitsDistance s_units_distance_result;
@@ -612,10 +623,6 @@ void activity_algorithm_minute_handler(time_t utc_sec, AlgMinuteRecord *record_o
   record_out->data.base.orientation = s_test_alg_state.orientation;
 }
 
-bool activity_algorithm_dump_minute_data_to_log(void) {
-  return false;
-}
-
 bool activity_algorithm_minute_file_info(bool compact_first, uint32_t *num_records,
                                          uint32_t *data_bytes, uint32_t *minutes) {
   *num_records = 0;
@@ -862,8 +869,8 @@ static ActivitySession *s_health_sessions;
 static time_t s_health_sessions_sleep_time;
 static time_t s_health_sessions_awake_time;
 
-static bool prv_activity_iterate_cb(HealthActivity activity, pbl_time32_t time_start,
-                                    pbl_time32_t time_end, void *context) {
+static bool prv_activity_iterate_cb(HealthActivity activity, time_t time_start, time_t time_end,
+                                    void *context) {
   if (s_health_sessions_count >= s_health_sessions_max) {
     return false;
   }
@@ -878,14 +885,12 @@ static bool prv_activity_iterate_cb(HealthActivity activity, pbl_time32_t time_s
     }
   }
 
-  const time_t start = time_start;
-  const time_t end = time_end;
   char time_start_text[64];
-  struct pbl_tm *local_tm = pbl_override_localtime(&start);
+  struct pbl_tm *local_tm = pbl_override_localtime(&time_start);
   pbl_strftime_r(time_start_text, sizeof(time_start_text), "%F %r", local_tm);
 
   char time_end_text[64];
-  local_tm = pbl_override_localtime(&end);
+  local_tm = pbl_override_localtime(&time_end);
   pbl_strftime_r(time_end_text, sizeof(time_end_text), "%F %r", local_tm);
 
   PBL_LOG_DBG("Got activity: %d %s to %s (%d min)", (int)activity, time_start_text, time_end_text,
@@ -951,6 +956,7 @@ static void prv_assert_equal_activity_and_health_sleep_sessions(int exp_num_sess
 // =============================================================================================
 // Start of unit tests
 PBL_TEST_SETUP(activity) {
+  prv_reset_health_events(nullptr);
   TimezoneInfo tz_info = {
     .tm_zone = "UTC",
     .tm_gmtoff = 0,
@@ -1745,8 +1751,8 @@ PBL_TEST(activity, get_minute_history) {
   for (int i = 0; i < ALG_MINUTES_PER_FILE_RECORD; i++) {
     // Ask for the last ALG_MINUTES_PER_RECORD minutes of data
     num_records = ALG_MINUTES_PER_FILE_RECORD;
-    pbl_time32_t start_time = oldest_to_fetch + (i * PBL_SEC_PER_MIN);
-    pbl_time32_t end_time = utc_sec;
+    time_t start_time = oldest_to_fetch + (i * PBL_SEC_PER_MIN);
+    time_t end_time = utc_sec;
     HealthMinuteData received_records[ALG_MINUTES_PER_FILE_RECORD];
     num_records =
         health_service_get_minute_history(received_records, num_records, &start_time, &end_time);
@@ -2062,8 +2068,15 @@ PBL_TEST(activity, migrate_settings_v2) {
   pbl_test_assert_eq(pbl_settings_set(&file, &key, sizeof(key), &last_vmc, sizeof(last_vmc)), 0);
 
   // Stored sessions are not metric records; the migration must copy them verbatim
-  ActivitySession sessions[ACTIVITY_MAX_ACTIVITY_SESSIONS_COUNT] = {};
-  sessions[0] = (ActivitySession){
+  typedef struct PBL_PACKED {
+    uint32_t start_utc;
+    uint16_t length_min;
+    uint8_t type;
+    uint8_t flags;
+    ActivitySessionDataStepping step_data;
+  } ActivitySessionV1;
+  ActivitySessionV1 sessions[ACTIVITY_MAX_ACTIVITY_SESSIONS_COUNT] = {};
+  sessions[0] = (ActivitySessionV1){
     .start_utc = pbl_realtime() - PBL_SEC_PER_HOUR,
     .length_min = 42,
     .type = ActivitySessionType_Walk,
@@ -2104,25 +2117,124 @@ PBL_TEST(activity, migrate_settings_v2) {
   pbl_test_assert_eq(loaded_sessions[0].step_data.distance_meters, 3000);
 }
 
+PBL_TEST(activity, load_32_bit_times) {
+  // Layout of a stored session, as earlier firmware reads it
+  typedef struct PBL_PACKED {
+    uint32_t start_utc;
+    uint16_t length_min;
+    uint8_t type;
+    uint8_t flags;
+    ActivitySessionDataStepping step_data;
+  } ActivitySessionV1;
+
+  // Layout of a history record as earlier firmware reads it
+  typedef struct {
+    uint32_t utc_sec;
+    uint32_t values[ACTIVITY_HISTORY_DAYS];
+  } ActivitySettingsValueHistoryV3;
+
+  // Build a version 3 settings file the way earlier firmware wrote it
+  pbl_fs_unlink(ACTIVITY_SETTINGS_FILE_NAME);
+  struct pbl_settings_file file;
+  pbl_test_assert_eq(
+      pbl_settings_open(&file, ACTIVITY_SETTINGS_FILE_NAME, ACTIVITY_SETTINGS_FILE_LEN), 0);
+  ActivitySettingsKey key = ActivitySettingsKeyVersion;
+  const uint16_t version = 3;
+  pbl_test_assert_eq(pbl_settings_set(&file, &key, sizeof(key), &version, sizeof(version)), 0);
+  key = ActivitySettingsKeyStepCountHistory;
+  const ActivitySettingsValueHistoryV3 history = {
+    .utc_sec = pbl_realtime(),
+    .values = {70000, 300, 200, 100},
+  };
+  pbl_test_assert_eq(pbl_settings_set(&file, &key, sizeof(key), &history, sizeof(history)), 0);
+
+  ActivitySessionV1 sessions[ACTIVITY_MAX_ACTIVITY_SESSIONS_COUNT] = {};
+  _Static_assert(sizeof(sessions) == 512, "stored sessions record size");
+  sessions[0] = (ActivitySessionV1){
+    .start_utc = pbl_realtime() - PBL_SEC_PER_HOUR,
+    .length_min = 42,
+    .type = ActivitySessionType_Walk,
+    .step_data = {.steps = 4200, .distance_meters = 3000},
+  };
+  key = ActivitySettingsKeyStoredActivities;
+  pbl_test_assert_eq(pbl_settings_set(&file, &key, sizeof(key), sessions, sizeof(sessions)), 0);
+
+  const uint32_t last_step_utc = pbl_realtime() - 2 * PBL_SEC_PER_HOUR;
+  key = ActivitySettingsKeyLastStepActivityUTC;
+  pbl_test_assert_eq(
+      pbl_settings_set(&file, &key, sizeof(key), &last_step_utc, sizeof(last_step_utc)), 0);
+  pbl_settings_close(&file);
+
+  prv_activity_init_and_set_enabled(true);
+
+  uint32_t session_entries = ACTIVITY_MAX_ACTIVITY_SESSIONS_COUNT;
+  ActivitySession loaded_sessions[ACTIVITY_MAX_ACTIVITY_SESSIONS_COUNT];
+  pbl_test_assert(activity_get_sessions(&session_entries, loaded_sessions));
+  pbl_test_assert_eq(session_entries, 1);
+  pbl_test_assert(loaded_sessions[0].start_utc == sessions[0].start_utc);
+  pbl_test_assert_eq(loaded_sessions[0].length_min, 42);
+  pbl_test_assert_eq(loaded_sessions[0].type, ActivitySessionType_Walk);
+  pbl_test_assert_eq(loaded_sessions[0].step_data.steps, 4200);
+  pbl_test_assert_eq(loaded_sessions[0].step_data.distance_meters, 3000);
+
+  ActivityState *state = activity_private_state();
+  pbl_test_assert(state->logged_step_activity_exit_at_utc == last_step_utc);
+
+  // Sessions are saved back in the same layout
+  struct pbl_settings_file *activity_file = activity_private_settings_open();
+  pbl_test_assert(activity_file);
+  pbl_test_assert_eq(activity_sessions_prv_save(activity_file), 0);
+  key = ActivitySettingsKeyStoredActivities;
+  pbl_test_assert_eq(pbl_settings_get_len(activity_file, &key, sizeof(key)), sizeof(sessions));
+  ActivitySessionV1 saved[ACTIVITY_MAX_ACTIVITY_SESSIONS_COUNT];
+  pbl_test_assert_eq(pbl_settings_get(activity_file, &key, sizeof(key), saved, sizeof(saved)), 0);
+  pbl_test_assert(memcmp(saved, sessions, sizeof(saved)) == 0);
+  activity_private_settings_close(activity_file);
+
+  // And load again
+  activity_stop_tracking();
+  fake_sys_work_callbacks_invoke_pending();
+  prv_activity_init_and_set_enabled(true);
+  session_entries = ACTIVITY_MAX_ACTIVITY_SESSIONS_COUNT;
+  pbl_test_assert(activity_get_sessions(&session_entries, loaded_sessions));
+  pbl_test_assert_eq(session_entries, 1);
+  pbl_test_assert(loaded_sessions[0].start_utc == sessions[0].start_utc);
+  pbl_test_assert_eq(loaded_sessions[0].step_data.steps, 4200);
+
+  // The history keeps the layout earlier firmware reads, in a version 3 file
+  ASSERT_EQUAL_METRIC_HISTORY(ActivityMetricStepCount,
+                              ((const uint32_t[ACTIVITY_HISTORY_DAYS]){70000, 300, 200, 100}));
+  pbl_test_assert_eq(
+      pbl_settings_open(&file, ACTIVITY_SETTINGS_FILE_NAME, ACTIVITY_SETTINGS_FILE_LEN), 0);
+  key = ActivitySettingsKeyStepCountHistory;
+  pbl_test_assert_eq(pbl_settings_get_len(&file, &key, sizeof(key)),
+                     sizeof(ActivitySettingsValueHistoryV3));
+  key = ActivitySettingsKeyVersion;
+  uint16_t stored_version = 0;
+  pbl_test_assert_eq(
+      pbl_settings_get(&file, &key, sizeof(key), &stored_version, sizeof(stored_version)), 0);
+  pbl_test_assert_eq(stored_version, 3);
+  pbl_settings_close(&file);
+}
+
 // ----------------------------------------------------------------------------
-// fake_event callback used to look for sleep events generated by the health_events test
-static PebbleEvent s_captured_sleep_event = {};
+// Health event callback used to look for sleep events generated by the health_events test
+static struct health_event s_captured_sleep_event = {};
 static int s_num_captured_sleep_events = 0;
-static void prv_fake_sleep_event_cb(PebbleEvent *event) {
-  if ((event->type == PEBBLE_HEALTH_SERVICE_EVENT) &&
-      (event->health_event.type == HealthEventSleepUpdate)) {
+static void prv_fake_sleep_event_cb(const struct health_event *event) {
+  if (event->type == HealthEventSleepUpdate) {
     s_captured_sleep_event = *event;
     s_num_captured_sleep_events++;
   }
 }
 
 // ----------------------------------------------------------------------------
-// fake_event callback used to look for history update events generated by the health_events test
-static PebbleEvent s_captured_history_event = {};
+// Health event callback used to look for history update events generated by the health_events
+// test
+static struct health_event s_captured_history_event = {};
 static int s_num_captured_history_events = 0;
-static void prv_fake_history_event_cb(PebbleEvent *event) {
-  if ((event->type == PEBBLE_HEALTH_SERVICE_EVENT) &&
-      (event->health_event.type == HealthEventSignificantUpdate)) {
+static void prv_fake_history_event_cb(const struct health_event *event) {
+  if (event->type == HealthEventSignificantUpdate) {
     s_captured_history_event = *event;
     s_num_captured_history_events++;
   }
@@ -2138,17 +2250,16 @@ PBL_TEST(activity, health_events) {
 
   // -----------------------------------
   // Test that we receive step update events
-  fake_event_reset_count();
+  prv_reset_health_events(nullptr);
   // Feed in 100 steps/minute over 1 minute. We should get some step update events
   prv_feed_canned_accel_data(1 * PBL_SEC_PER_MIN, 100, ActivitySleepStateAwake);
 
-  uint32_t event_count = fake_event_get_count();
+  uint32_t event_count = s_num_health_events;
   // Our fake algorithm generates a step update once a second
   pbl_test_assert_eq(event_count, 1 * PBL_SEC_PER_MIN);
 
-  PebbleEvent event = fake_event_get_last();
-  pbl_test_assert_eq(event.type, PEBBLE_HEALTH_SERVICE_EVENT);
-  pbl_test_assert_eq(event.health_event.type, HealthEventMovementUpdate);
+  struct health_event event = s_last_health_event;
+  pbl_test_assert_eq(event.type, HealthEventMovementUpdate);
 
   // -----------------------------------
   // Test that we receive sleep update events
@@ -2158,9 +2269,8 @@ PBL_TEST(activity, health_events) {
   prv_feed_canned_accel_data(30 * PBL_SEC_PER_MIN, 5, ActivitySleepStateAwake);
 
   // Starting at 10:31pm: 1 Cycle of light (60 min), deep (50 min)
-  fake_event_reset_count();
-  fake_event_set_callback(prv_fake_sleep_event_cb);
-  s_captured_sleep_event = (PebbleEvent){};
+  prv_reset_health_events(prv_fake_sleep_event_cb);
+  s_captured_sleep_event = (struct health_event){};
   s_num_captured_sleep_events = 0;
   prv_feed_canned_accel_data(60 * PBL_SEC_PER_MIN, 0, ActivitySleepStateLightSleep);
   prv_feed_canned_accel_data(50 * PBL_SEC_PER_MIN, 0, ActivitySleepStateRestfulSleep);
@@ -2178,14 +2288,12 @@ PBL_TEST(activity, health_events) {
   pbl_test_assert(s_num_captured_sleep_events > 0);
 
   event = s_captured_sleep_event;
-  pbl_test_assert_eq(event.type, PEBBLE_HEALTH_SERVICE_EVENT);
-  pbl_test_assert_eq(event.health_event.type, HealthEventSleepUpdate);
+  pbl_test_assert_eq(event.type, HealthEventSleepUpdate);
 
   // -----------------------------------
   // Test that we receive history update events
-  fake_event_reset_count();
-  fake_event_set_callback(prv_fake_history_event_cb);
-  s_captured_history_event = (PebbleEvent){};
+  prv_reset_health_events(prv_fake_history_event_cb);
+  s_captured_history_event = (struct health_event){};
   s_num_captured_history_events = 0;
 
   // Get the current day_id
@@ -2200,8 +2308,8 @@ PBL_TEST(activity, health_events) {
   pbl_test_assert_eq(s_num_captured_history_events, 1);
 
   event = s_captured_history_event;
-  pbl_test_assert_eq(event.type, PEBBLE_HEALTH_SERVICE_EVENT);
-  pbl_test_assert_eq(event.health_event.type, HealthEventSignificantUpdate);
+  pbl_test_assert_eq(event.type, HealthEventSignificantUpdate);
+  prv_reset_health_events(nullptr);
 }
 
 // ---------------------------------------------------------------------------------------
@@ -2625,10 +2733,10 @@ PBL_TEST(activity, hrm_median) {
 }
 
 static uint32_t s_num_hr_events;
-static PebbleHealthEvent s_last_hr_event;
-static void prv_fake_hr_event_handler(PebbleEvent *e) {
+static struct health_event s_last_hr_event;
+static void prv_fake_hr_event_handler(const struct health_event *e) {
   s_num_hr_events++;
-  s_last_hr_event = e->health_event;
+  s_last_hr_event = *e;
 }
 
 // ---------------------------------------------------------------------------------------
@@ -2641,8 +2749,7 @@ PBL_TEST(activity, hrm_ignore) {
   activity_start_tracking(false /*test_mode*/);
   fake_sys_work_callbacks_invoke_pending();
 
-  fake_event_reset_count();
-  fake_event_set_callback(prv_fake_hr_event_handler);
+  prv_reset_health_events(prv_fake_hr_event_handler);
 
   // Should not fire off an event. Bad HR reading
   prv_advance_time_hr(1 /*sec*/, 0 /*hr*/, CONF_GOOD, true /*force_continuous*/);

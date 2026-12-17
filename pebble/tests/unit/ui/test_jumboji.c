@@ -4,6 +4,7 @@
 #include <stdio.h>
 
 #include <pbl/util/size.h>
+#include <pbl/util/utf8_string.h>
 
 #include <pbl_test.h>
 #include <pebble/services/timeline/notification_jumboji_table.h>

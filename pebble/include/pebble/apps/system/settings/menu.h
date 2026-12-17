@@ -6,14 +6,14 @@
 #include <stdint.h>
 
 #include <pebble/applib/graphics/gtypes.h>
-#include <pebble/applib/ui/layer.h>
-#include <pebble/applib/ui/window.h>
+#include <pebble/graphics/ui/layer.h>
+#include <pebble/graphics/ui/window.h>
 #include <pebble/shell/prefs.h>
 
 typedef enum {
   SettingsMenuItemBluetooth = 0,
   SettingsMenuItemNotifications,
-#if defined(CONFIG_VIBE) || defined(CONFIG_SPEAKER)
+#if defined(CONFIG_HAPTICS) || defined(CONFIG_SPEAKER)
   SettingsMenuItemVibrations,
 #endif
   SettingsMenuItemQuietTime,
@@ -76,5 +76,4 @@ void settings_menu_reload_data(SettingsMenuItem category);
 int16_t settings_menu_get_selected_row(SettingsMenuItem category);
 
 const SettingsModuleMetadata *settings_menu_get_submodule_info(SettingsMenuItem category);
-const char *settings_menu_get_status_name(SettingsMenuItem category);
 void settings_menu_push(SettingsMenuItem category);

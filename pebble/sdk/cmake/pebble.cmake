@@ -22,8 +22,8 @@
 #
 # and those for one platform on its target, e.g. app_emery.
 #
-# Apps and watchfaces build into <build>/<project directory>.pbw, packages
-# into dist.zip next to package.json.
+# Apps and watchfaces build into <build>/<project directory>.pbw, or .pbb
+# where the project is flexible, packages into dist.zip next to package.json.
 
 include_guard(GLOBAL)
 
@@ -90,7 +90,11 @@ function(_pebble_platform p)
   target_compile_definitions(pebble_${p} INTERFACE
     ${PEBBLE_${p}_DEFINES}
     $<IF:$<CONFIG:Debug>,PBL_DEBUG,RELEASE>
-    $<$<BOOL:${PEBBLE_${p}_OWN_TIME_H}>:_TIME_H_;time_t=long>
+    # time_t has the width of the firmware's, whatever the C library's is: 32
+    # bits on frozen platforms, 64 on the others.
+    $<$<BOOL:${PEBBLE_${p}_OWN_TIME_H}>:_TIME_H_;_TIME_T_DECLARED;__time_t_defined>
+    $<$<AND:$<BOOL:${PEBBLE_${p}_OWN_TIME_H}>,$<BOOL:${PEBBLE_${p}_FROZEN}>>:time_t=long>
+    $<$<AND:$<BOOL:${PEBBLE_${p}_OWN_TIME_H}>,$<NOT:$<BOOL:${PEBBLE_${p}_FROZEN}>>>:time_t=__INT64_TYPE__>
   )
   target_include_directories(pebble_${p} INTERFACE
     ${PEBBLE_${p}_SDK_INCLUDE}
@@ -381,14 +385,21 @@ function(_pebble_finalize)
     CONTENT "{\"platforms\": {${manifest}}, \"js\": [${js_json}]}\n")
 
   get_filename_component(pbw_name ${CMAKE_SOURCE_DIR} NAME)
-  set(pbw ${build}/${pbw_name}.pbw)
+  # A flexible project builds an app bundle: what serves it makes the pbw for
+  # a watch out of it.
+  if(PEBBLE_FLEXIBLE)
+    string(APPEND pbw_name ".pbb")
+  else()
+    string(APPEND pbw_name ".pbw")
+  endif()
+  set(pbw ${build}/${pbw_name})
   add_custom_command(
     OUTPUT ${pbw}
     COMMAND ${PEBBLE_PYTHON} ${_PEBBLE_TOOL} bundle
             --project ${PEBBLE_PROJECT_JSON} --manifest ${build}/pebble/bundle.json
             --timestamp ${timestamp} --output ${pbw}
     DEPENDS ${bundle_depends} ${build}/pebble/bundle.json ${PEBBLE_PROJECT_JSON}
-    COMMENT "Bundling ${pbw_name}.pbw"
+    COMMENT "Bundling ${pbw_name}"
     VERBATIM
   )
   add_custom_target(pebble_pbw ALL DEPENDS ${pbw})

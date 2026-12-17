@@ -12,5 +12,13 @@ config UART_POSIX_BT_HCI
     bool "Bluetooth HCI port"
     default y
     depends on UART_POSIX
+    select UART_HAS_BT_HCI
     help
       Port for a host Bluetooth controller, attached with the -b option.
+
+config UART_POSIX_SERIAL
+    bool "General purpose port"
+    depends on UART_POSIX
+    help
+      Port for an application to talk to a peer on the host, attached
+      with the -s option.

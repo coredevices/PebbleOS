@@ -14,13 +14,15 @@
 #include <pbl/kernel/work.h>
 #include <pbl/settings/settings.h>
 #include <pbl/util/size.h>
+#include <pbl/wire/wire.h>
 
 #include <pbl_test.h>
-#include <pebble/applib/event_service_client.h>
+#include <pebble/process_management/pebble_process_md.h>
 #include <pebble/services/activity/activity.h>
 #include <pebble/services/alarms/alarm.h>
 #include <pebble/services/alarms/alarm_pin.h>
 #include <pebble/services/blob_db/pin_db.h>
+#include <pebble/services/language_pack.h>
 #include <pebble/services/timeline/item.h>
 #include <pebble/services/timeline/timeline.h>
 #include <resource/timeline_resource_ids.auto.h>
@@ -206,16 +208,27 @@ int pin_db_each(TimelineItemStorageEachCallback each, void *data) {
   return 0;
 }
 
-void event_put(PebbleEvent *event) {
-  s_num_alarm_events_put++;
+PBL_ITERABLE_SECTION_DECLARE(const struct pbl_wire__static_subscriber, wire_subs);
+
+//! Counts the alarm notifications and runs build-time subscribers at once.
+void pbl_wire_publish(struct pbl_wire_channel *chan, void *data) {
+  if ((chan == &alarm_chan) || (chan == &alarm_updated_chan)) {
+    s_num_alarm_events_put++;
+  }
+  PBL_ITERABLE_SECTION_FOREACH(const struct pbl_wire__static_subscriber, wire_subs, l) {
+    if (l->chan == chan) {
+      l->fn(data, l->context);
+    }
+  }
 }
 
-static EventServiceInfo *s_language_change_event_info;
+PBL_WIRE_CHANNEL_DEFINE(language_pack_chan);
 
-void event_service_client_subscribe(EventServiceInfo *service_info) {
-  if (service_info->type == PEBBLE_LANGUAGE_CHANGE_EVENT) {
-    s_language_change_event_info = service_info;
-  }
+static struct pbl_work *s_last_submitted_work;
+
+bool pbl_work_submit(struct pbl_workq *q, struct pbl_work *work) {
+  s_last_submitted_work = work;
+  return true;
 }
 
 ///////////////////////////////////////////////////////////////////////////////////////////////////

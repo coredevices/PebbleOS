@@ -13,24 +13,39 @@
 static uint64_t s_set_uptime_ms;
 
 static int prv_get_time(const struct pbl_rtc *rtc, time_t *t) {
-  uint32_t set_time;
+  uint32_t set_time[2];
   int ret;
 
-  ret = pbl_nvmem_device_read(RETAINED, CONFIG_RTC_RETAINED_OFFSET, sizeof(set_time), &set_time);
+  ret = pbl_nvmem_device_read(RETAINED, CONFIG_RTC_RETAINED_OFFSET, sizeof(set_time[0]),
+                              &set_time[0]);
   if (ret != 0) {
     return ret;
   }
 
-  *t = (time_t)set_time + (time_t)((pbl_uptime_ms() - s_set_uptime_ms) / 1000U);
+  ret = pbl_nvmem_device_read(RETAINED, CONFIG_RTC_RETAINED_HI_OFFSET, sizeof(set_time[1]),
+                              &set_time[1]);
+  if (ret != 0) {
+    return ret;
+  }
+
+  *t = (time_t)(((uint64_t)set_time[1] << 32) | set_time[0]) +
+       (time_t)((pbl_uptime_ms() - s_set_uptime_ms) / 1000U);
 
   return 0;
 }
 
 static int prv_set_time(const struct pbl_rtc *rtc, time_t t) {
-  const uint32_t set_time = (uint32_t)t;
+  const uint32_t set_time[2] = {(uint32_t)t, (uint32_t)((uint64_t)t >> 32)};
   int ret;
 
-  ret = pbl_nvmem_device_write(RETAINED, CONFIG_RTC_RETAINED_OFFSET, sizeof(set_time), &set_time);
+  ret = pbl_nvmem_device_write(RETAINED, CONFIG_RTC_RETAINED_OFFSET, sizeof(set_time[0]),
+                               &set_time[0]);
+  if (ret != 0) {
+    return ret;
+  }
+
+  ret = pbl_nvmem_device_write(RETAINED, CONFIG_RTC_RETAINED_HI_OFFSET, sizeof(set_time[1]),
+                               &set_time[1]);
   if (ret != 0) {
     return ret;
   }
@@ -40,9 +55,16 @@ static int prv_set_time(const struct pbl_rtc *rtc, time_t t) {
   return 0;
 }
 
+// The time is kept in 64 bits.
+static void prv_get_range(const struct pbl_rtc *rtc, time_t *min, time_t *max) {
+  *min = 0;
+  *max = INT64_MAX;
+}
+
 static const struct pbl_rtc_ops s_ops = {
   .get_time = prv_get_time,
   .set_time = prv_set_time,
+  .get_range = prv_get_range,
 };
 
 PBL_DEVICE_STATE_DEFINE(pbl_rtc_retained);

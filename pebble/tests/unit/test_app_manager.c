@@ -10,8 +10,8 @@
 #include <pbl_test.h>
 #include <pebble/applib/app_comm.h>
 #include <pebble/applib/graphics/framebuffer.h>
-#include <pebble/applib/ui/window_stack.h>
-#include <pebble/applib/ui/window_stack_private.h>
+#include <pebble/graphics/ui/window_stack.h>
+#include <pebble/graphics/ui/window_stack_private.h>
 #include <pebble/popups/crashed_ui.h>
 #include <pebble/process_management/app_install_manager.h>
 #include <pebble/process_management/app_manager.h>
@@ -94,7 +94,7 @@ static PebbleProcessMdFlash s_borked_watchface = {
   },
 };
 
-static PebbleEvent s_last_to_app_event;
+static bool s_deinit_sent;
 static bool s_borked_watchface_loads;
 
 // Fakes
@@ -176,12 +176,38 @@ void app_install_notify_app_closed(void) {
 void app_install_cleanup_registered_app_callbacks(void) {
 }
 
+static bool s_app_installed;
+
 bool app_install_get_entry_for_install_id(AppInstallId id, AppInstallEntry *entry) {
-  return true;
+  return s_app_installed;
 }
 
 bool app_install_entry_is_watchface(const AppInstallEntry *entry) {
   return true;
+}
+
+bool app_install_entry_has_worker(const AppInstallEntry *entry) {
+  return false;
+}
+
+static bool s_app_running;
+
+bool app_install_is_app_running(AppInstallId id) {
+  return s_app_running;
+}
+
+static AppInstallId s_fetched_app_id;
+static int s_num_app_fetches;
+
+void app_fetch_binaries(const Uuid *uuid, AppInstallId app_id, bool has_worker) {
+  s_fetched_app_id = app_id;
+  s_num_app_fetches++;
+}
+
+static uint32_t s_launcher_panic_error;
+
+uint32_t launcher_panic_get_current_error(void) {
+  return s_launcher_panic_error;
 }
 
 bool app_install_entry_is_hidden(const AppInstallEntry *entry) {
@@ -218,13 +244,10 @@ void app_message_close(void) {
 void dls_inactivate_sessions(PebbleTask task) {
 }
 
-void event_service_clear_process_subscriptions(void) {
-}
-
 void evented_timer_clear_process_timers(PebbleTask task) {
 }
 
-void launcher_task_add_callback(void (*callback)(void *data), void *data) {
+void main_work_call(void (*callback)(void *data), void *data) {
   callback(data);
 }
 
@@ -277,9 +300,6 @@ void quick_launch_handle_analytics(void) {
 void reboot_set_slot_of_last_launched_app(uint32_t app_slot) {
 }
 
-void sys_exit(int status) {
-}
-
 int app_cache_app_launched(AppInstallId id) {
   return 0;
 }
@@ -310,13 +330,13 @@ void pbl_msgq_init(struct pbl_msgq *q, void *buf, size_t msg_size, uint32_t max_
 }
 
 int pbl_msgq_put(struct pbl_msgq *q, const void *msg, pbl_timeout_t timeout) {
-  if (q == app_manager_get_task_context()->to_process_event_queue) {
-    s_last_to_app_event = *(PebbleEvent *)msg;
+  if (q == app_manager_get_task_context()->to_process_queue) {
+    const struct pbl_task_call *call = msg;
+    if (call->fn == nullptr) {
+      s_deinit_sent = true;
+    }
   }
   return 0;
-}
-
-void event_queue_cleanup_and_reset(struct pbl_msgq *queue) {
 }
 
 int pbl_msgq_get(struct pbl_msgq *q, void *msg, pbl_timeout_t timeout) {
@@ -353,7 +373,9 @@ const CompositorTransition *shell_get_close_compositor_animation(AppInstallId cu
 
 FAKE_VOID_FUNC(watchface_launch_default, const CompositorTransition *);
 
-void process_heap_set_exception_handlers(struct pbl_heap *heap, const PebbleProcessMd *app_md) {
+void process_heap_init(struct pbl_heap *heap, PebbleTask task, void *start, void *end,
+                       bool enable_heap_fuzzing, const PebbleProcessMd *app_md) {
+  pbl_heap_init(heap, start, end, enable_heap_fuzzing);
 }
 
 // Tests
@@ -363,11 +385,16 @@ PBL_TEST_SETUP(app_manager) {
   process_manager_init();
   app_manager_init();
 
-  s_last_to_app_event = (PebbleEvent){};
+  s_deinit_sent = false;
   RESET_FAKE(watchface_launch_default);
   RESET_FAKE(app_install_release_md);
   RESET_FAKE(watchface_set_default_install_id);
   s_borked_watchface_loads = false;
+  s_app_installed = true;
+  s_app_running = false;
+  s_fetched_app_id = INSTALL_ID_INVALID;
+  s_num_app_fetches = 0;
+  s_launcher_panic_error = 0;
 
   stub_thread_unprivileged(true);
 }
@@ -378,7 +405,7 @@ PBL_TEST(app_manager, start_first) {
   app_manager_start_first_app();
 
   pbl_test_assert(app_manager_get_current_app_md() == (PebbleProcessMd *)&s_launch_app);
-  pbl_test_assert(s_last_to_app_event.type == 0);
+  pbl_test_assert(!s_deinit_sent);
   app_manager_get_task_context()->safe_to_kill = false;
 }
 
@@ -390,9 +417,9 @@ PBL_TEST(app_manager, start_third_party) {
   });
 
   // We've sent the deinit event to the first app, but it's going to continue running.
-  pbl_test_assert_eq(s_last_to_app_event.type, PEBBLE_PROCESS_DEINIT_EVENT);
+  pbl_test_assert(s_deinit_sent);
   pbl_test_assert(app_manager_get_current_app_md() == (PebbleProcessMd *)&s_launch_app);
-  s_last_to_app_event = (PebbleEvent){};
+  s_deinit_sent = false;
 
   // Now the app sets the safe_to_kill flag to true and sends a kill event back to
   // the launcher to get the app killed again. This calls close_current_app, which ends
@@ -475,6 +502,11 @@ PBL_TEST(app_manager, default_watchface_failures_must_be_consecutive) {
     .md = &s_launch_app.common,
   });
   s_borked_watchface_loads = false;
+  s_app_installed = true;
+  s_app_running = false;
+  s_fetched_app_id = INSTALL_ID_INVALID;
+  s_num_app_fetches = 0;
+  s_launcher_panic_error = 0;
   prv_launch_borked_watchface();
   pbl_test_assert(app_manager_get_current_app_md() == (PebbleProcessMd *)&s_launch_app);
   pbl_test_assert_eq(watchface_set_default_install_id_fake.call_count, 0);
@@ -483,7 +515,7 @@ PBL_TEST(app_manager, default_watchface_failures_must_be_consecutive) {
 PBL_TEST(app_manager, start_third_party_and_force_close_back_to_first) {
   test_app_manager__start_third_party();
 
-  s_last_to_app_event = (PebbleEvent){};
+  s_deinit_sent = false;
 
   // Make the app get stuck in a syscall. This will indicate that the app is running
   // privileged.
@@ -493,7 +525,7 @@ PBL_TEST(app_manager, start_third_party_and_force_close_back_to_first) {
   app_manager_close_current_app(true /* gracefully */);
 
   pbl_test_assert(app_manager_get_current_app_md() == (PebbleProcessMd *)&s_third_party_app);
-  pbl_test_assert(s_last_to_app_event.type == PEBBLE_PROCESS_DEINIT_EVENT);
+  pbl_test_assert(s_deinit_sent);
 
   // Simulate the deinit timer timing out instead of the app actually closing.
   app_manager_close_current_app(false /* gracefully */);
@@ -513,7 +545,7 @@ PBL_TEST(app_manager, start_third_party_and_force_close_back_to_first) {
 // A requested forced close launches the new app, not the launcher and crash UI
 PBL_TEST(app_manager, requested_forced_close_launches_the_requested_app) {
   test_app_manager__start_third_party();
-  s_last_to_app_event = (PebbleEvent){};
+  s_deinit_sent = false;
 
   // The app is inside a syscall, so it can't be stopped straight away
   stub_thread_unprivileged(false);
@@ -524,7 +556,7 @@ PBL_TEST(app_manager, requested_forced_close_launches_the_requested_app) {
   });
 
   pbl_test_assert(app_manager_get_current_app_md() == (PebbleProcessMd *)&s_third_party_app);
-  pbl_test_assert_eq(s_last_to_app_event.type, PEBBLE_PROCESS_DEINIT_EVENT);
+  pbl_test_assert(s_deinit_sent);
 
   // The syscall exit trap marks it safe to kill and posts the kill
   app_manager_get_task_context()->safe_to_kill = true;
@@ -589,7 +621,7 @@ PBL_TEST(app_manager, watchface_crash_on_close) {
   });
 
   // We've sent the deinit event to the first app, but it's going to continue running.
-  pbl_test_assert_eq(s_last_to_app_event.type, PEBBLE_PROCESS_DEINIT_EVENT);
+  pbl_test_assert(s_deinit_sent);
   pbl_test_assert(app_manager_get_current_app_md() == (PebbleProcessMd *)&s_launch_app);
 
   // However, the poor app is going to crash on the way out.
@@ -629,4 +661,67 @@ PBL_TEST(app_manager, override_next_app_with_watchface_using_action_performed_ex
     .md = &s_third_party_app.common,
   }));
   pbl_test_assert_eq(app_exit_reason_get(), default_exit_reason);
+}
+
+// A kill posted for an app that has since been replaced doesn't close the new one
+PBL_TEST(app_manager, kill_for_an_earlier_app_is_dropped) {
+  test_app_manager__start_first();
+  const uint8_t first_generation = process_manager_get_generation(PebbleTask_App);
+
+  app_manager_get_task_context()->safe_to_kill = true;
+  app_manager_launch_new_app(&(AppLaunchConfig){
+    .md = &s_third_party_app.common,
+  });
+  pbl_test_assert(app_manager_get_current_app_md() == (PebbleProcessMd *)&s_third_party_app);
+
+  app_manager_get_task_context()->safe_to_kill = true;
+  process_manager_close_process(PebbleTask_App, false, first_generation);
+
+  pbl_test_assert(app_manager_get_current_app_md() == (PebbleProcessMd *)&s_third_party_app);
+  pbl_test_assert_eq(watchface_launch_default_fake.call_count, 0);
+}
+
+// A deinit timeout that replaces the kill of a clean exit doesn't turn it into a crash
+PBL_TEST(app_manager, timeout_after_a_clean_exit_is_not_a_crash) {
+  test_app_manager__start_third_party();
+
+  app_manager_get_task_context()->exited = true;
+  app_manager_get_task_context()->safe_to_kill = true;
+  process_manager_close_process(PebbleTask_App, false,
+                                process_manager_get_generation(PebbleTask_App));
+
+  pbl_test_assert(app_manager_get_current_app_md() != (PebbleProcessMd *)&s_third_party_app);
+  pbl_test_assert_eq(watchface_launch_default_fake.call_count, 0);
+}
+
+// Launches from any task run on Main, unless the app already runs
+PBL_TEST(app_manager, put_launch_app_event) {
+  test_app_manager__start_first();
+  s_deinit_sent = false;
+
+  s_app_running = true;
+  app_manager_put_launch_app_event(&(AppLaunchEventConfig){.id = 1});
+  pbl_test_assert(!s_deinit_sent);
+
+  s_app_running = false;
+  app_manager_put_launch_app_event(&(AppLaunchEventConfig){.id = 1});
+  pbl_test_assert(s_deinit_sent);
+  app_manager_get_task_context()->safe_to_kill = true;
+  app_manager_close_current_app(true /* gracefully */);
+  pbl_test_assert(app_manager_get_current_app_md() == (PebbleProcessMd *)&s_root_app);
+  app_manager_get_task_context()->safe_to_kill = false;
+}
+
+PBL_TEST(app_manager, fetch_app) {
+  app_manager_fetch_app(5, nullptr);
+  pbl_test_assert_eq(s_num_app_fetches, 1);
+  pbl_test_assert_eq(s_fetched_app_id, 5);
+
+  // Not when uninstalled meanwhile, or in launcher panic
+  s_app_installed = false;
+  app_manager_fetch_app(5, nullptr);
+  s_app_installed = true;
+  s_launcher_panic_error = 1;
+  app_manager_fetch_app(5, nullptr);
+  pbl_test_assert_eq(s_num_app_fetches, 1);
 }

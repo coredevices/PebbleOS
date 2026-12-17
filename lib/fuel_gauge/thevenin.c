@@ -53,7 +53,7 @@ void pbl_fuel_gauge__est_init(const struct pbl_fuel_gauge_config *config,
 
 bool pbl_fuel_gauge__est_state_valid(const struct pbl_fuel_gauge_estimator_state *st) {
   return (st->soc >= 0.0f) && (st->soc <= 1.0f) && isfinite(st->v1) && (st->p_soc > 0.0f) &&
-         (st->p_v1 > 0.0f) && isfinite(st->p_cross);
+         (st->p_v1 >= 0.0f) && isfinite(st->p_cross);
 }
 
 float pbl_fuel_gauge__est_rest_voltage(const struct pbl_fuel_gauge_config *config,

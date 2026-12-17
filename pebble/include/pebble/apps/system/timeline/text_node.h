@@ -3,7 +3,7 @@
 
 #pragma once
 
-#include <pebble/applib/graphics/text.h>
+#include <pebble/graphics/text/text.h>
 
 //! GTextNode implements a stacking layout primarily for displaying complex compositions of text.
 //!

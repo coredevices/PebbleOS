@@ -2,7 +2,6 @@
 # SPDX-License-Identifier: Apache-2.0
 
 
-import json
 import string
 import uuid
 
@@ -13,15 +12,6 @@ PLATFORM_FLAGS = ("aplite", "basalt", "chalk", "diorite", "emery", "flint", "gab
 # the pebble app binary.
 # See http://wiki.hq.getpebble.com/wiki/index.php/Software/Formats/AppinfoJson
 # for details on the format.
-
-
-def generate_appinfo(input_filename, output_filename):
-    with open(input_filename) as json_file:
-        try:
-            app_info = json.load(json_file)
-        except ValueError as e:
-            raise RuntimeError("Could not parse appinfo.json file: " + str(e))
-    generate_appinfo_c(app_info, output_filename)
 
 
 def platform_info_initializer(desc, app_memory=None, max_display=None):

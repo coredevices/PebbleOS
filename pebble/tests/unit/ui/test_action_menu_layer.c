@@ -7,14 +7,15 @@
 #include <fake_rtc.h>
 #include <pbl_test.h>
 #include <pebble/applib/dark_mode_service.h>
-#include <pebble/applib/ui/action_menu_layer.h>
-#include <pebble/applib/ui/menu_layer.h>
-#include <pebble/applib/ui/menu_layer_private.h>
-#include <pebble/applib/ui/property_animation.h>
-#include <pebble/applib/ui/recognizer/recognizer.h>
-#include <pebble/applib/ui/recognizer/recognizer_list.h>
-#include <pebble/applib/ui/recognizer/recognizer_manager.h>
-#include <pebble/applib/ui/recognizer/touch_nav.h>
+#include <pebble/applib/graphics/graphics.h>
+#include <pebble/graphics/animation/property_animation.h>
+#include <pebble/graphics/ui/action_menu_layer.h>
+#include <pebble/graphics/ui/menu_layer.h>
+#include <pebble/graphics/ui/menu_layer_private.h>
+#include <pebble/graphics/ui/recognizer/list.h>
+#include <pebble/graphics/ui/recognizer/manager.h>
+#include <pebble/graphics/ui/recognizer/recognizer.h>
+#include <pebble/graphics/ui/recognizer/touch_nav.h>
 #include <pebble/shell/prefs.h>
 #include <pebble/shell/system_theme.h>
 #include <pebble_asserts.h>
@@ -86,10 +87,7 @@ bool menu_text_scroll_is_allowed(void) {
 }
 
 static TouchNavState s_touch_nav_state;
-struct TouchNavState *app_state_get_touch_nav_state(void) {
-  return &s_touch_nav_state;
-}
-struct TouchNavState *modal_manager_get_touch_nav_state(void) {
+struct TouchNavState *touch_nav_get_current_state(void) {
   return &s_touch_nav_state;
 }
 
@@ -605,11 +603,10 @@ PBL_TEST(action_menu_layer, glyph_grid_touch_dispatch_reaches_bottom_row) {
 }
 
 static void prv_assert_theme_colors(bool dark_mode) {
-  const GColor background = dark_mode ? GColorBlack : GColorWhite;
+  const GColor background = GColorBlack;
   const GColor foreground =
-      dark_mode ? PBL_IF_COLOR_ELSE(GColorLightGray, GColorWhite) : GColorBlack;
-  const GColor highlight_background =
-      PBL_IF_COLOR_ELSE(background, dark_mode ? GColorWhite : GColorBlack);
+      PBL_IF_COLOR_ELSE(dark_mode ? GColorLightGray : GColorDarkGray, GColorWhite);
+  const GColor highlight_background = PBL_IF_COLOR_ELSE(GColorBlack, GColorWhite);
   // The menu layer keeps its row fill out of the way; the cell renderer draws the highlight.
   prv_assert_menu_layer_colors(background, foreground, background,
                                gcolor_legible_over(highlight_background));

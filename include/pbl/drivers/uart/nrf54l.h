@@ -85,7 +85,7 @@ extern const struct pbl_uart_ops pbl_uart_nrf54l_ops;
 #define PBL_UART_NRF54L_DEFINE(sym, _name, _base, _irq, _baudrate, _tx, _tx_psel, _rx, _rx_psel)   \
   PBL_UART_STATE_DEFINE(sym);                                                                      \
   static struct pbl_uart_nrf54l_state sym##_nrf54l_state;                                          \
-  PBL_DEVICE_INSTANCE(sym, struct pbl_uart_nrf54l, struct pbl_uart, uart){                         \
+  PBL_DEVICE_INSTANCE(sym, struct pbl_uart_nrf54l, struct pbl_uart, uart) = {                      \
     .uart = PBL_UART_INIT(sym, _name, nullptr, &pbl_uart_nrf54l_ops, _baudrate),                   \
     .state = &sym##_nrf54l_state,                                                                  \
     .base = (_base),                                                                               \

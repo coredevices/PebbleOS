@@ -5,8 +5,9 @@
 # the syscall boundary (pebble.auto.c) and the app side (libpebble.a plus
 # the SDK headers), so the firmware build depends on it as well. The app
 # side is the same for every platform of an ABI, and goes to build/sdk/<abi>.
-# The rest of the shippable SDK is packaged by the `sdk` target; see
-# pebble/cmake/sdk.cmake and docs/sdk/building.md.
+# The `sdk` target rounds that out into a complete SDK with the description
+# of the platform, the project templates, the shared tools and the waf app
+# developers build with; see docs/sdk/building.md.
 
 function(pbl_native_sdk)
   set(script ${PBL_BASE}/pebble/tools/generate_native_sdk/generate_pebble_native_sdk_files.py)
@@ -14,20 +15,14 @@ function(pbl_native_sdk)
   set(sdk_dir ${PROJECT_BINARY_DIR}/sdk/${CONFIG_PLATFORM_ABI})
 
   # The headers the generator parses, as listed in exported_symbols.json.
-  execute_process(
-    COMMAND ${PYTHON_EXECUTABLE} -c
-      "import json,os,sys
-root = os.getcwd()
-files = json.load(open(sys.argv[1]))['files']
-for f in files:
-    print(os.path.join(root, f))"
-      ${symbols}
-    WORKING_DIRECTORY ${PBL_BASE}
-    OUTPUT_VARIABLE headers
-    OUTPUT_STRIP_TRAILING_WHITESPACE
-    COMMAND_ERROR_IS_FATAL ANY
-  )
-  string(REPLACE "\n" ";" headers "${headers}")
+  file(READ ${symbols} symbols_json)
+  string(JSON count LENGTH "${symbols_json}" files)
+  math(EXPR last "${count} - 1")
+  set(headers "")
+  foreach(i RANGE ${last})
+    string(JSON header GET "${symbols_json}" files ${i})
+    list(APPEND headers ${PBL_BASE}/${header})
+  endforeach()
 
   set(PBL_PEBBLE_AUTO_C ${PROJECT_BINARY_DIR}/pebble/pebble.auto.c)
   set(outputs
@@ -68,6 +63,22 @@ for f in files:
   )
 
   add_custom_target(pbl_native_sdk DEPENDS ${outputs} ${fonts_header})
+
+  # Packaging is asked for explicitly and copies a few hundred files, so it
+  # repackages wholesale instead of tracking each one.
+  add_custom_target(sdk
+    COMMAND ${PYTHON_EXECUTABLE} ${PBL_BASE}/pebble/tools/cmake/sdk.py
+            --output ${PROJECT_BINARY_DIR}/sdk --platform ${PBL_PLATFORM_NAME}
+            --abi ${CONFIG_PLATFORM_ABI}
+            --work-dir ${PROJECT_BINARY_DIR}/sdk-waf
+    # What the app build knows the platform by.
+    COMMAND ${PYTHON_EXECUTABLE} ${PBL_BASE}/pebble/tools/cmake/platform_config.py
+            --dotconfig ${PBL_DOTCONFIG}
+            --json ${PROJECT_BINARY_DIR}/sdk/${PBL_PLATFORM_NAME}/platform.json
+    DEPENDS pbl_native_sdk
+    COMMENT "Packaging the SDK into ${PROJECT_BINARY_DIR}/sdk"
+    VERBATIM
+  )
 
   set(PBL_SDK_DIR ${sdk_dir} PARENT_SCOPE)
   set(PBL_PEBBLE_AUTO_C ${PBL_PEBBLE_AUTO_C} PARENT_SCOPE)

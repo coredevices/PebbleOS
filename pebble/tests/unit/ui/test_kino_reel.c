@@ -1,14 +1,15 @@
 /* SPDX-FileCopyrightText: 2024 Google LLC */
 /* SPDX-License-Identifier: Apache-2.0 */
 
-#include <applib/ui/kino/kino_reel_gbitmap.h>
-#include <applib/ui/kino/kino_reel_gbitmap_sequence.h>
-#include <applib/ui/kino/kino_reel_pdcs.h>
 #include <pbl_test.h>
-#include <pebble/applib/graphics/raw_image.h>
-#include <pebble/applib/ui/kino/kino_reel.h>
-#include <pebble/applib/ui/kino/kino_reel_custom.h>
-#include <pebble/applib/ui/kino/kino_reel_pdci.h>
+#include <pebble/applib/graphics/framebuffer.h>
+#include <pebble/graphics/draw/raw_image.h>
+#include <pebble/ui/kino/reel.h>
+#include <pebble/ui/kino/reel_custom.h>
+#include <pebble/ui/kino/reel_pdci.h>
+#include <ui/kino/reel_gbitmap.h>
+#include <ui/kino/reel_gbitmap_sequence.h>
+#include <ui/kino/reel_pdcs.h>
 
 // Fakes
 ////////////////////////////////////

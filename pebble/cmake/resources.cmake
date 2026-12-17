@@ -5,17 +5,8 @@
 # a .reso, the .reso files are collected into a resource ball, and the
 # firmware's resource tables, headers and pbpack are derived from it.
 
-define_property(GLOBAL PROPERTY PBL_DYNAMIC_RESOURCES
-  BRIEF_DOCS "Resources produced by the build itself (stored apps, timezones)")
-
 set(PBL_RESOURCES_PY ${PBL_BASE}/pebble/tools/cmake/resources.py)
 set(PBL_RESOURCES_GENERATORS_PY ${PBL_BASE}/pebble/tools/resources/generators.py)
-
-# A .reso another build step produces, added to the resource ball after
-# the ones the resource maps declare.
-function(pbl_dynamic_resource path)
-  set_property(GLOBAL APPEND PROPERTY PBL_DYNAMIC_RESOURCES ${path})
-endfunction()
 
 function(pbl_resource_command)
   cmake_parse_arguments(ARG "" "OUTPUT;COMMENT" "ARGS;DEPENDS" ${ARGN})
@@ -29,10 +20,9 @@ function(pbl_resource_command)
   )
 endfunction()
 
-# Called once, after every directory has been added, so the dynamic
-# resources are all registered. BUILTIN_ONLY builds only the resources linked
-# into the firmware: no system resource pack, timezone database, timeline
-# tables or layouts.
+# Called once, after every directory has been added. BUILTIN_ONLY builds
+# only the resources linked into the firmware: no system resource pack,
+# timezone database, timeline tables or layouts.
 function(pbl_resources)
   cmake_parse_arguments(ARG "BUILTIN_ONLY" "" "" ${ARGN})
   set(fw_bin ${PROJECT_BINARY_DIR}/pebble)
@@ -40,12 +30,13 @@ function(pbl_resources)
   set(ball ${PROJECT_BINARY_DIR}/system_resources.resball)
   set(pbpack ${PROJECT_BINARY_DIR}/system_resources.pbpack)
 
-  get_property(dynamic GLOBAL PROPERTY PBL_DYNAMIC_RESOURCES)
+  set(resources_dir ${PBL_APPLICATION_SOURCE_DIR}/resources)
+  set(dynamic "")
 
   # The timezone database is built straight into a resource.
   if(NOT ARG_BUILTIN_ONLY)
-    set(tzdata ${PROJECT_BINARY_DIR}/resources/normal/base/tzdata/tzdata.bin.reso)
-    set(olson ${PBL_BASE}/pebble/resources/normal/base/tzdata/timezones_olson.txt)
+    set(tzdata ${PROJECT_BINARY_DIR}/resources/base/tzdata/tzdata.bin.reso)
+    set(olson ${resources_dir}/base/tzdata/timezones_olson.txt)
     pbl_resource_command(
       OUTPUT ${tzdata}
       ARGS tzdata --input ${olson} --output ${tzdata}
@@ -67,7 +58,7 @@ function(pbl_resources)
       --builddir ${PROJECT_BINARY_DIR}
       --platform ${PBL_PLATFORM_NAME}
       --board-name ${resources_board}
-      --variant ${VARIANT}
+      --resources-dir ${resources_dir}
       --config ${PBL_DOTCONFIG}
       --output ${manifest}
       --cmake-output ${PROJECT_BINARY_DIR}/resources/resources.cmake
@@ -171,9 +162,9 @@ function(pbl_resources)
     pbl_resource_command(
       OUTPUT ${PROJECT_BINARY_DIR}/resources/layouts.json.auto
       ARGS layouts --manifest ${manifest}
-           --template ${PBL_BASE}/pebble/resources/normal/base/layouts/layouts.json.in
+           --template ${resources_dir}/base/layouts/layouts.json.in
            --output ${PROJECT_BINARY_DIR}/resources/layouts.json.auto
-      DEPENDS ${manifest} ${PBL_BASE}/pebble/resources/normal/base/layouts/layouts.json.in
+      DEPENDS ${manifest} ${resources_dir}/base/layouts/layouts.json.in
       COMMENT "Generating layouts.json"
     )
     list(APPEND generated

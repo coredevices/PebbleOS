@@ -148,16 +148,23 @@ static uint32_t prv_get_unit_base_address(uint32_t addr) {
   return addr & SUBSECTOR_ADDR_MASK;
 }
 
-static void prv_erase_unit(uint32_t addr) {
-  pbl_flash_erase(FLASH, addr, SUBSECTOR_SIZE_BYTES);
+static int prv_erase_unit(uint32_t addr) {
+  return pbl_flash_erase(FLASH, addr, SUBSECTOR_SIZE_BYTES);
 }
 
-static void prv_format_flash_logging_region(void) {
+static int prv_format_flash_logging_region(void) {
   uint32_t sector_addr;
+  int ret;
+
   for (sector_addr = PART_DEBUG_DB_OFFSET; sector_addr < PART_DEBUG_DB_OFFSET + PART_DEBUG_DB_SIZE;
        sector_addr += ERASE_UNIT_SIZE) {
-    prv_erase_unit(sector_addr);
+    ret = prv_erase_unit(sector_addr);
+    if (ret != 0) {
+      return ret;
+    }
   }
+
+  return 0;
 }
 
 static uint8_t generation_to_log_file_id(int generation) {
@@ -174,46 +181,57 @@ static uint8_t generation_to_log_file_id(int generation) {
 //! version of each log page for validity. If any header looks completely bogus,
 //! we format the log region to put us back into a known state
 //!
-//! @return addr of the first active section
-static uint32_t prv_validate_flash_log_region(uint8_t *first_log_file_id) {
-  uint32_t first_used_region = UINT32_MAX;
+//! @param[out] first_used_region offset of the first active section, or UINT32_MAX
+//! @return 0 or a negative errno
+static int prv_validate_flash_log_region(uint8_t *first_log_file_id, uint32_t *first_used_region) {
+  int ret;
+
+  *first_used_region = UINT32_MAX;
 
   for (uint32_t offset = 0; offset < LOG_REGION_SIZE; offset += LOG_PAGE_SIZE) {
     uint32_t flash_addr = PART_DEBUG_DB_OFFSET + offset;
 
     FlashLoggingHeader hdr;
-    pbl_flash_read(FLASH, flash_addr, (uint8_t *)&hdr, sizeof(hdr));
+    ret = pbl_flash_read(FLASH, flash_addr, (uint8_t *)&hdr, sizeof(hdr));
+    if (ret != 0) {
+      return ret;
+    }
 
     if (!prv_flash_log_valid(&hdr)) { // is the region erased ?
       FlashLoggingHeader erased_hdr;
       memset(&erased_hdr, 0xff, sizeof(erased_hdr));
       bool region_erased = (memcmp(&erased_hdr, &hdr, sizeof(hdr)) == 0);
       if (!region_erased) { // unrecognized format, erase everything
-        prv_format_flash_logging_region();
-        return (UINT32_MAX); // no region in use after formatting
+        *first_used_region = UINT32_MAX;
+        return prv_format_flash_logging_region();
       }
-    } else if (first_used_region == UINT32_MAX) {
-      first_used_region = offset;
+    } else if (*first_used_region == UINT32_MAX) {
+      *first_used_region = offset;
       *first_log_file_id = hdr.log_file_id;
     }
   }
-  return (first_used_region);
+
+  return 0;
 }
 
 //! @param log_file_id - the id of the log file to find
 //! @param[out] start_page_addr - the address of the page the log starts on
-//! @return the number of pages in the log file requested or 0 if no
-//!   file is found
+//! @return the number of pages in the log file requested, 0 if no
+//!   file is found, or a negative errno
 static int prv_get_start_of_log_file(uint8_t log_file_id, uint32_t *start_page_addr) {
   uint8_t num_log_pages = 0;
   uint8_t prev_chunk_id = 0;
   uint32_t log_start_addr = PBL_LOG__FLASH_INVALID_ADDR;
+  int ret;
 
   for (uint32_t offset = 0; offset < LOG_REGION_SIZE; offset += LOG_PAGE_SIZE) {
     uint32_t flash_addr = PART_DEBUG_DB_OFFSET + offset;
 
     FlashLoggingHeader hdr;
-    pbl_flash_read(FLASH, flash_addr, (uint8_t *)&hdr, sizeof(hdr));
+    ret = pbl_flash_read(FLASH, flash_addr, (uint8_t *)&hdr, sizeof(hdr));
+    if (ret != 0) {
+      return ret;
+    }
 
     bool in_use_and_valid = prv_flash_log_valid(&hdr);
 
@@ -250,7 +268,7 @@ static int prv_get_start_of_log_file(uint8_t log_file_id, uint32_t *start_page_a
 }
 
 //! Update page in flash to reflect settings of s_curr_state
-static void prv_allocate_page_for_use(void) {
+static int prv_allocate_page_for_use(void) {
   FlashLoggingHeader hdr;
 
   hdr.magic = LOG_MAGIC;
@@ -264,15 +282,23 @@ static void prv_allocate_page_for_use(void) {
   const uint8_t *build_id = pbl_build_id_get(&len);
   memcpy(hdr.build_id, build_id, sizeof(hdr.build_id));
 
-  pbl_flash_write(FLASH, s_curr_state.page_start_addr, (uint8_t *)&hdr, sizeof(hdr));
   s_curr_state.offset_in_log_page = sizeof(hdr);
+
+  return pbl_flash_write(FLASH, s_curr_state.page_start_addr, (uint8_t *)&hdr, sizeof(hdr));
 }
 
+// Logging stays off until the next boot if the region cannot be accessed
 void pbl_log__flash_storage_init(void) {
+  s_enabled = false;
   s_curr_state = (CurrentLoggingState){};
 
   uint8_t prev_log_id = 0;
-  uint32_t first_used_region = prv_validate_flash_log_region(&prev_log_id);
+  uint32_t first_used_region;
+  int pages = 0;
+
+  if (prv_validate_flash_log_region(&prev_log_id, &first_used_region) != 0) {
+    return;
+  }
 
   if (first_used_region == UINT32_MAX) { // no logs exist so start at region 0
     s_curr_state.page_start_addr = PART_DEBUG_DB_OFFSET;
@@ -286,7 +312,9 @@ void pbl_log__flash_storage_init(void) {
     uint32_t flash_addr = prv_get_page_addr(PART_DEBUG_DB_OFFSET + first_used_region, offset);
 
     FlashLoggingHeader hdr;
-    pbl_flash_read(FLASH, flash_addr, (uint8_t *)&hdr, sizeof(hdr));
+    if (pbl_flash_read(FLASH, flash_addr, (uint8_t *)&hdr, sizeof(hdr)) != 0) {
+      return;
+    }
 
     if (prv_flash_log_valid(&hdr)) {
       // we use serial distance to find the gap in the numbering
@@ -297,12 +325,16 @@ void pbl_log__flash_storage_init(void) {
         multiple_gens_found |= (dist != 0 && offset != 0);
         continue; // keep looking
       }
-
-      // we have found a page to use, but we need to erase the contents first
-      prv_erase_unit(prv_get_unit_base_address(flash_addr));
     }
 
+    // The id comes before any erase: the earlier logs are found from it
     s_curr_state.log_file_id = prv_get_next_log_file_id(prev_log_id);
+
+    // we have found a page to use, but we need to erase the contents first
+    if (prv_flash_log_valid(&hdr) && prv_erase_unit(prv_get_unit_base_address(flash_addr)) != 0) {
+      return;
+    }
+
     s_curr_state.page_start_addr = flash_addr;
     new_log_region_found = true;
     break;
@@ -311,35 +343,51 @@ void pbl_log__flash_storage_init(void) {
   // everything was in increasing order or there was only one log generation
   // if there was only one log generation, we must find the oldest part of it
   if (!new_log_region_found) {
-    if (multiple_gens_found ||
-        (prv_get_start_of_log_file(prev_log_id, &s_curr_state.page_start_addr) == 0)) {
+    // Before the erase, as above
+    s_curr_state.log_file_id = prv_get_next_log_file_id(prev_log_id);
+
+    if (!multiple_gens_found) {
+      pages = prv_get_start_of_log_file(prev_log_id, &s_curr_state.page_start_addr);
+      if (pages < 0) {
+        return;
+      }
+    }
+
+    if (multiple_gens_found || (pages == 0)) {
       s_curr_state.page_start_addr = PART_DEBUG_DB_OFFSET;
     }
 
     s_curr_state.page_start_addr = prv_get_unit_base_address(s_curr_state.page_start_addr);
-    prv_erase_unit(s_curr_state.page_start_addr);
-
-    s_curr_state.log_file_id = prv_get_next_log_file_id(prev_log_id);
+    if (prv_erase_unit(s_curr_state.page_start_addr) != 0) {
+      return;
+    }
   }
 
 done: // we have allocated a region to be used
-  prv_allocate_page_for_use();
+  if (prv_allocate_page_for_use() != 0) {
+    return;
+  }
   s_enabled = true;
+}
+
+bool pbl_log__flash_storage_is_enabled(void) {
+  return s_enabled;
 }
 
 //! Writes the log record header to flash and advances the
 //! s_curr_state.offset_in_log_page field
 //!
 //! @param msg_length - the length of the message to be written
-static void prv_write_flash_log_record_header(uint8_t msg_length) {
+static int prv_write_flash_log_record_header(uint8_t msg_length) {
   LogRecordHeader record_hdr;
   memset((uint8_t *)&record_hdr, 0xff, sizeof(record_hdr));
 
   record_hdr.length = msg_length;
 
   uint32_t addr = s_curr_state.page_start_addr + s_curr_state.offset_in_log_page;
-  pbl_flash_write(FLASH, addr, (uint8_t *)&record_hdr, sizeof(record_hdr));
   s_curr_state.offset_in_log_page += sizeof(record_hdr);
+
+  return pbl_flash_write(FLASH, addr, (uint8_t *)&record_hdr, sizeof(record_hdr));
 }
 
 uint32_t pbl_log__flash_storage_log_start(uint8_t msg_length) {
@@ -362,18 +410,28 @@ uint32_t pbl_log__flash_storage_log_start(uint8_t msg_length) {
   uint32_t curr_sector = s_curr_state.page_start_addr / ERASE_UNIT_SIZE;
   uint32_t new_sector = new_flash_addr / ERASE_UNIT_SIZE;
   if (curr_sector != new_sector) { // have we crossed into a new erase region ?
-    prv_erase_unit(prv_get_unit_base_address(new_flash_addr));
+    if (prv_erase_unit(prv_get_unit_base_address(new_flash_addr)) != 0) {
+      goto fail;
+    }
   }
 
   s_curr_state.page_start_addr = new_flash_addr;
-  prv_allocate_page_for_use();
+  if (prv_allocate_page_for_use() != 0) {
+    goto fail;
+  }
 
 done:
   s_curr_state.log_start_addr = s_curr_state.offset_in_log_page + s_curr_state.page_start_addr;
   s_curr_state.bytes_remaining = msg_length;
 
-  prv_write_flash_log_record_header(msg_length);
+  if (prv_write_flash_log_record_header(msg_length) != 0) {
+    goto fail;
+  }
   return (s_curr_state.log_start_addr);
+
+fail:
+  s_enabled = false;
+  return PBL_LOG__FLASH_INVALID_ADDR;
 }
 
 bool pbl_log__flash_storage_write(const uint8_t *data_to_write, uint32_t flash_addr,
@@ -383,7 +441,10 @@ bool pbl_log__flash_storage_write(const uint8_t *data_to_write, uint32_t flash_a
   }
 
   uint32_t addr = s_curr_state.page_start_addr + s_curr_state.offset_in_log_page;
-  pbl_flash_write(FLASH, addr, data_to_write, read_length);
+  if (pbl_flash_write(FLASH, addr, data_to_write, read_length) != 0) {
+    s_enabled = false;
+    return (false);
+  }
 
   s_curr_state.offset_in_log_page += read_length;
   s_curr_state.bytes_remaining -= read_length;
@@ -391,7 +452,11 @@ bool pbl_log__flash_storage_write(const uint8_t *data_to_write, uint32_t flash_a
   if (s_curr_state.bytes_remaining == 0) {
     // we are done with the current log record, mark it valid
     uint8_t flags = ~(LOG_FLAGS_VALID);
-    pbl_flash_write(FLASH, s_curr_state.log_start_addr, (uint8_t *)&flags, sizeof(flags));
+    if (pbl_flash_write(FLASH, s_curr_state.log_start_addr, (uint8_t *)&flags, sizeof(flags)) !=
+        0) {
+      s_enabled = false;
+      return (false);
+    }
   }
 
   return (true);
@@ -416,7 +481,9 @@ static void prv_dump_log_system_cb(void *context) {
     uint8_t build_id[PBL_SIZEOF_FIELD(FlashLoggingHeader, build_id)];
     uint32_t build_id_addr = flash_addr + offsetof(FlashLoggingHeader, build_id);
 
-    pbl_flash_read(FLASH, build_id_addr, (uint8_t *)build_id, sizeof(build_id));
+    if (pbl_flash_read(FLASH, build_id_addr, (uint8_t *)build_id, sizeof(build_id)) != 0) {
+      goto exit;
+    }
     byte_stream_to_hex_string((char *)&state->msg_buf[off], MAX_MSG_LEN - off, (uint8_t *)build_id,
                               sizeof(build_id), false);
     int len = pbl_log_get_bin_format((char *)state->msg_buf, MAX_MSG_LEN, LOG_LEVEL_INFO, "", 0,
@@ -439,7 +506,9 @@ static void prv_dump_log_system_cb(void *context) {
 
   // Read next log message and send it out
   LogRecordHeader rec;
-  pbl_flash_read(FLASH, flash_addr + state->page_offset, (uint8_t *)&rec, sizeof(rec));
+  if (pbl_flash_read(FLASH, flash_addr + state->page_offset, (uint8_t *)&rec, sizeof(rec)) != 0) {
+    goto exit;
+  }
   bool page_done = false;
   if ((rec.length > MAX_MSG_LEN) || (rec.length == 0)) {
     // The record contents indicate the end of a page
@@ -449,8 +518,10 @@ static void prv_dump_log_system_cb(void *context) {
     // This record has data, read it out
     if ((~rec.flags & LOG_FLAGS_VALID) != 0) {
       // read data and execute callback to dump data
-      pbl_flash_read(FLASH, flash_addr + state->page_offset + sizeof(rec), state->msg_buf,
-                     rec.length);
+      if (pbl_flash_read(FLASH, flash_addr + state->page_offset + sizeof(rec), state->msg_buf,
+                         rec.length) != 0) {
+        goto exit;
+      }
       if (!state->line_cb(state->msg_buf, rec.length)) {
         if (++state->retry_count >= DUMP_LOG_MAX_RETRIES) {
           goto exit;
@@ -494,7 +565,7 @@ bool pbl_log_flash_dump(int generation, pbl_log_flash_dump_line_cb_t line_cb,
   int num_log_pages = prv_get_start_of_log_file(log_file_id, &log_start_addr);
   PBL_LOG_DBG("Dumping generation %d, %d pages", generation, num_log_pages);
 
-  if (num_log_pages == 0) {
+  if (num_log_pages <= 0) {
     completed_cb(false);
     return (false); // no match found
   }

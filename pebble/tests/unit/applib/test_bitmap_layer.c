@@ -3,7 +3,7 @@
 
 #include <pbl_test.h>
 #include <pebble/applib/graphics/graphics.h>
-#include <pebble/applib/ui/bitmap_layer.h>
+#include <pebble/graphics/ui/bitmap_layer.h>
 
 // Stubs
 /////////////////////

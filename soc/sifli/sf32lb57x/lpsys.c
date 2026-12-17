@@ -55,6 +55,13 @@ static void prv_end_forced_sleep(void) {
   }
 }
 
+static void prv_wait_awake(void) {
+  pbl_busy_wait_us(WAKE_REQ_DELAY_US);
+  prv_wait_active();
+  pbl_busy_wait_us(WAKE_ACK_DELAY_US);
+  prv_wait_active();
+}
+
 void soc_sf32lb_lpsys_wake(void) {
   bool forced;
 
@@ -63,20 +70,18 @@ void soc_sf32lb_lpsys_wake(void) {
   forced = s_parked && s_wake_count == 0U;
   s_wake_count++;
   pbl_modifyl(0U, HPSYS_AON_ISSR_HP2LP_REQ, ISSR);
-  pbl_irq_unlock();
 
+  // Later wakers count on LPSYS being out of the forced sleep and isolation
   if (forced) {
     prv_end_forced_sleep();
-  }
-
-  pbl_busy_wait_us(WAKE_REQ_DELAY_US);
-  prv_wait_active();
-  pbl_busy_wait_us(WAKE_ACK_DELAY_US);
-  prv_wait_active();
-
-  if (forced) {
+    prv_wait_awake();
     pbl_modifyl(LPSYS_AON_ANACR_VLP_ISO, 0U, LPSYS_AON(ANACR));
+    pbl_irq_unlock();
+    return;
   }
+  pbl_irq_unlock();
+
+  prv_wait_awake();
 }
 
 void soc_sf32lb_lpsys_release(void) {

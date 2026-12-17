@@ -3,7 +3,7 @@
 The firmware is built by these cooperating pieces:
 
 - [Kconfig](kconfig.md) decides *what* is built: every option, driver and
-  service is a symbol, and a board's defconfig plus the project and variant
+  service is a symbol, and a board's defconfig plus the application's
   fragments resolve to one configuration per build directory.
 - [Devicetree](devicetree.md) describes the board's hardware, for boards
   that have it: which drivers its devices enable, and their instances.
@@ -18,21 +18,22 @@ The firmware is built by these cooperating pieces:
 CMake invocation cannot do:
 
 ```shell
-cmake -B build -GNinja -S pebble -DBOARD=asterix
+cmake -B build -GNinja -S pebble/apps/normal -DBOARD=asterix
 cmake --build build
 ```
 
-The firmware is an application of PebbleOS, built from `pebble/` as any
-other is from its own directory; {doc}`applications` covers how.
+The firmware is three applications of PebbleOS, built from
+`pebble/apps/normal`, `pebble/apps/prf` and `pebble/apps/mfg` as any other is
+from its own directory; {doc}`applications` covers how.
 
 ## From configuration to image
 
 ```{mermaid}
 flowchart TD
-  in["BOARD, VARIANT, -DCONFIG_*"]
+  in["BOARD, -DCONFIG_*"]
   kconfig["tools/cmake/kconfig.py"]
   cfg[".config, autoconf.h, config.cmake"]
-  cmake["pebble/CMakeLists.txt, cmake/modules/<br/>third_party, lib, kernel, soc, subsys, drivers, pebble"]
+  cmake["pebble/apps/normal/CMakeLists.txt, cmake/modules/<br/>third_party, lib, kernel, soc, subsys, drivers, pebble"]
   libs["Object and static libraries<br/>one pbl_library() per directory"]
   gen["Resource pack, generated headers<br/>pbl_resources() in pebble/cmake/, tools/cmake/ generators"]
   link["pbl_link_firmware()"]
@@ -50,9 +51,8 @@ flowchart TD
   class cfg,libs,gen base
 ```
 
-1. **Configure.** `find_package(PebbleOS)`, from the firmware's
-   `pebble/CMakeLists.txt`, takes the board and variant
-   (`-DBOARD=`, `-DVARIANT=`), and hands them with any `-DCONFIG_*`
+1. **Configure.** `find_package(PebbleOS)`, from the application's
+   `CMakeLists.txt`, takes the board (`-DBOARD=`), and hands it with any `-DCONFIG_*`
    overrides to `tools/cmake/kconfig.py`. It writes `.config`,
    `autoconf.h` and `config.cmake`, which CMake includes, so every Kconfig
    symbol becomes a CMake variable.
@@ -100,11 +100,13 @@ it as `PEBBLEOS_SDK_ROOT`. It honours `PEBBLEOS_SDK_ROOT` from the
 environment, which the SDK's `env.sh` exports, and otherwise picks the
 newest `pebbleos-sdk-<version>` under the home directory or `/opt` that
 satisfies `SDK_VERSION`. Pass `-DPEBBLEOS_SDK_ROOT=<dir>` when configuring
-to use a specific one. Every tool lookup then uses the SDK as its first
-search path: the toolchain, and `PBL_QEMU` and `PBL_SFTOOL` for the `pbl`
-device commands, which read them back from `CMakeCache.txt`. Each is an
-ordinary `find_program` result, so it is cached too and can be overridden
-with `-D`.
+to use a specific one. `SDK_VERSION` is the oldest SDK the firmware builds
+with: newer ones are accepted, and configuring fails with an SDK whose
+directory name gives an older version, whichever way it was chosen. Every
+tool lookup then uses the SDK as its first search path: the toolchain, and
+`PBL_QEMU` and `PBL_SFTOOL` for the `pbl` device commands, which read them
+back from `CMakeCache.txt`. Each is an ordinary `find_program` result, so it
+is cached too and can be overridden with `-D`.
 
 ## Toolchain
 

@@ -85,13 +85,18 @@ static int prv_init(const struct pbl_device *dev) {
   return ret == -ENOENT ? 0 : ret;
 }
 
-#define PBL_RPROC_NRF_VPR_DEFINE(sym, _name, _base, _spu, _firmware, _firmware_size, _exec,        \
-                                 _exec_size, _auto_boot)                                           \
-  PBL_RPROC_STATE_DEFINE(sym);                                                                     \
-  PBL_DEVICE_INSTANCE(sym, struct pbl_rproc_nrf_vpr, struct pbl_rproc, rproc) {                    \
-    .rproc = PBL_RPROC_INIT(sym, _name, prv_init, nullptr, &s_ops), .base = (_base),               \
-    .spu = (_spu), .firmware = CONFIG_FLASH_BASE + (_firmware), .firmware_size = (_firmware_size), \
-    .exec = (_exec), .exec_size = (_exec_size), .auto_boot = (_auto_boot),                         \
+#define PBL_RPROC_NRF_VPR_DEFINE(sym, _name, _base, _spu, _firmware, _firmware_size, _exec, \
+                                 _exec_size, _auto_boot)                                    \
+  PBL_RPROC_STATE_DEFINE(sym);                                                              \
+  PBL_DEVICE_INSTANCE(sym, struct pbl_rproc_nrf_vpr, struct pbl_rproc, rproc) = {           \
+    .rproc = PBL_RPROC_INIT(sym, _name, prv_init, nullptr, &s_ops),                         \
+    .base = (_base),                                                                        \
+    .spu = (_spu),                                                                          \
+    .firmware = CONFIG_FLASH_BASE + (_firmware),                                            \
+    .firmware_size = (_firmware_size),                                                      \
+    .exec = (_exec),                                                                        \
+    .exec_size = (_exec_size),                                                              \
+    .auto_boot = (_auto_boot),                                                              \
   }
 
 #include PBL_DT_INSTANCES(nordic_nrf54l15_vpr)

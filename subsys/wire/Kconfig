@@ -1,0 +1,24 @@
+# SPDX-FileCopyrightText: 2026 Core Devices LLC
+# SPDX-License-Identifier: Apache-2.0
+
+menuconfig WIRE
+    bool "Wire"
+    help
+      Notifications from the code that owns a state or a stream to the
+      subscribers that follow it, run in the subscriber's domain: a work
+      queue or any other context with a queue of calls.
+
+if WIRE
+
+config WIRE_USER_SUBSCRIBERS_MAX
+    int "Subscribers of an unprivileged process"
+    default 64
+    help
+      Longest list of subscribers a syscall walks for an unprivileged
+      process. A process with more is terminated.
+
+module = WIRE
+module-str = Wire
+source "subsys/logging/Kconfig.template.log_level"
+
+endif

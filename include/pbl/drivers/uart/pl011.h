@@ -52,7 +52,7 @@ extern const struct pbl_uart_ops pbl_uart_pl011_ops;
  */
 #define PBL_UART_PL011_DEFINE(sym, _name, _base, _irq, _clk, _baudrate, _pinctrl, _rst) \
   PBL_UART_STATE_DEFINE(sym);                                                           \
-  PBL_DEVICE_INSTANCE(sym, struct pbl_uart_pl011, struct pbl_uart, uart){               \
+  PBL_DEVICE_INSTANCE(sym, struct pbl_uart_pl011, struct pbl_uart, uart) = {            \
     .uart = PBL_UART_INIT(sym, _name, nullptr, &pbl_uart_pl011_ops, _baudrate),         \
     .base = (_base),                                                                    \
     .irq = (_irq),                                                                      \

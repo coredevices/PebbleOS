@@ -3,10 +3,13 @@
 
 #include <pbl/util/size.h>
 
-#include <apps/watch/kickstart/kickstart.h>
+#include <apps/normal/watch/kickstart/kickstart.h>
 #include <graphics/util.h>
 #include <pbl_test.h>
-#include <pebble/applib/ui/window_private.h>
+#include <pebble/applib/graphics/context.h>
+#include <pebble/applib/graphics/framebuffer.h>
+#include <pebble/applib/tick_timer_service.h>
+#include <pebble/graphics/ui/window_private.h>
 #include <pebble/popups/timeline/peek.h>
 
 extern void prv_window_load_handler(Window *window);
@@ -40,21 +43,21 @@ void tick_timer_service_unsubscribe(void) {
 // Setup and Teardown
 ////////////////////////////////////
 
-static GContext s_ctx;
+static GTextContext s_ctx;
 static FrameBuffer s_fb;
 
 static KickstartData s_data;
 
 GContext *graphics_context_get_current_context(void) {
-  return &s_ctx;
+  return &s_ctx.gcontext;
 }
 
 PBL_TEST_SETUP(kickstart) {
   // Setup graphics context
   framebuffer_init(&s_fb, &(GSize){PBL_DISPLAY_WIDTH, PBL_DISPLAY_HEIGHT});
   framebuffer_clear(&s_fb);
-  graphics_context_init(&s_ctx, &s_fb, GContextInitializationMode_App);
-  s_app_state_get_graphics_context = &s_ctx;
+  graphics_text_context_init(&s_ctx, &s_fb, GContextInitializationMode_App);
+  s_app_state_get_graphics_context = &s_ctx.gcontext;
 
   // Setup resources
   fake_spi_flash_init(0 /* offset */, 0x1000000 /* length */);
@@ -87,8 +90,8 @@ PBL_TEST_TEARDOWN(kickstart) {
 
 PBL_TEST(kickstart, render_no_data) {
   window_set_on_screen(&s_data.window, true, true);
-  window_render(&s_data.window, &s_ctx);
-  pbl_test_check(gbitmap_pbi_eq(&s_ctx.dest_bitmap, TEST_PBI_FILE));
+  window_render(&s_data.window, &s_ctx.gcontext);
+  pbl_test_check(gbitmap_pbi_eq(&s_ctx.gcontext.dest_bitmap, TEST_PBI_FILE));
 }
 
 PBL_TEST(kickstart, render_obstructed_area) {
@@ -97,8 +100,8 @@ PBL_TEST(kickstart, render_obstructed_area) {
   prv_set_data(&s_data, 5543, 6500, 8000, 0);
 
   window_set_on_screen(&s_data.window, true, true);
-  window_render(&s_data.window, &s_ctx);
-  pbl_test_check(gbitmap_pbi_eq(&s_ctx.dest_bitmap, TEST_PBI_FILE));
+  window_render(&s_data.window, &s_ctx.gcontext);
+  pbl_test_check(gbitmap_pbi_eq(&s_ctx.gcontext.dest_bitmap, TEST_PBI_FILE));
 #endif
 }
 
@@ -106,24 +109,24 @@ PBL_TEST(kickstart, render_steps_above_typical) {
   prv_set_data(&s_data, 3528, 2500, 8000, 0);
 
   window_set_on_screen(&s_data.window, true, true);
-  window_render(&s_data.window, &s_ctx);
-  pbl_test_check(gbitmap_pbi_eq(&s_ctx.dest_bitmap, TEST_PBI_FILE));
+  window_render(&s_data.window, &s_ctx.gcontext);
+  pbl_test_check(gbitmap_pbi_eq(&s_ctx.gcontext.dest_bitmap, TEST_PBI_FILE));
 }
 
 PBL_TEST(kickstart, render_steps_below_typical) {
   prv_set_data(&s_data, 5543, 6500, 8000, 0);
 
   window_set_on_screen(&s_data.window, true, true);
-  window_render(&s_data.window, &s_ctx);
-  pbl_test_check(gbitmap_pbi_eq(&s_ctx.dest_bitmap, TEST_PBI_FILE));
+  window_render(&s_data.window, &s_ctx.gcontext);
+  pbl_test_check(gbitmap_pbi_eq(&s_ctx.gcontext.dest_bitmap, TEST_PBI_FILE));
 }
 
 PBL_TEST(kickstart, render_steps_above_daily_avg) {
   prv_set_data(&s_data, 10323, 7500, 8000, 0);
 
   window_set_on_screen(&s_data.window, true, true);
-  window_render(&s_data.window, &s_ctx);
-  pbl_test_check(gbitmap_pbi_eq(&s_ctx.dest_bitmap, TEST_PBI_FILE));
+  window_render(&s_data.window, &s_ctx.gcontext);
+  pbl_test_check(gbitmap_pbi_eq(&s_ctx.gcontext.dest_bitmap, TEST_PBI_FILE));
 }
 
 PBL_TEST(kickstart, render_hr_bpm) {
@@ -131,8 +134,8 @@ PBL_TEST(kickstart, render_hr_bpm) {
   prv_set_data(&s_data, 10323, 7500, 13000, 82);
 
   window_set_on_screen(&s_data.window, true, true);
-  window_render(&s_data.window, &s_ctx);
-  pbl_test_check(gbitmap_pbi_eq(&s_ctx.dest_bitmap, TEST_PBI_FILE));
+  window_render(&s_data.window, &s_ctx.gcontext);
+  pbl_test_check(gbitmap_pbi_eq(&s_ctx.gcontext.dest_bitmap, TEST_PBI_FILE));
 #endif
 }
 
@@ -142,8 +145,8 @@ PBL_TEST(kickstart, render_hr_bpm_obstructed) {
   prv_set_unobstructed_area_height(TIMELINE_PEEK_HEIGHT);
 
   window_set_on_screen(&s_data.window, true, true);
-  window_render(&s_data.window, &s_ctx);
-  pbl_test_check(gbitmap_pbi_eq(&s_ctx.dest_bitmap, TEST_PBI_FILE));
+  window_render(&s_data.window, &s_ctx.gcontext);
+  pbl_test_check(gbitmap_pbi_eq(&s_ctx.gcontext.dest_bitmap, TEST_PBI_FILE));
 #endif
 }
 
@@ -152,8 +155,8 @@ PBL_TEST(kickstart, render_steps_above_daily_avg_24h) {
   prv_set_data(&s_data, 10323, 7500, 8000, 0);
 
   window_set_on_screen(&s_data.window, true, true);
-  window_render(&s_data.window, &s_ctx);
-  pbl_test_check(gbitmap_pbi_eq(&s_ctx.dest_bitmap, TEST_PBI_FILE));
+  window_render(&s_data.window, &s_ctx.gcontext);
+  pbl_test_check(gbitmap_pbi_eq(&s_ctx.gcontext.dest_bitmap, TEST_PBI_FILE));
 }
 
 PBL_TEST(kickstart, render_hr_bpm_24h) {
@@ -162,8 +165,8 @@ PBL_TEST(kickstart, render_hr_bpm_24h) {
   prv_set_data(&s_data, 10323, 7500, 13000, 82);
 
   window_set_on_screen(&s_data.window, true, true);
-  window_render(&s_data.window, &s_ctx);
-  pbl_test_check(gbitmap_pbi_eq(&s_ctx.dest_bitmap, TEST_PBI_FILE));
+  window_render(&s_data.window, &s_ctx.gcontext);
+  pbl_test_check(gbitmap_pbi_eq(&s_ctx.gcontext.dest_bitmap, TEST_PBI_FILE));
 #endif
 }
 
@@ -174,8 +177,8 @@ PBL_TEST(kickstart, render_hr_bpm_obstructed_24h) {
   prv_set_unobstructed_area_height(TIMELINE_PEEK_HEIGHT);
 
   window_set_on_screen(&s_data.window, true, true);
-  window_render(&s_data.window, &s_ctx);
-  pbl_test_check(gbitmap_pbi_eq(&s_ctx.dest_bitmap, TEST_PBI_FILE));
+  window_render(&s_data.window, &s_ctx.gcontext);
+  pbl_test_check(gbitmap_pbi_eq(&s_ctx.gcontext.dest_bitmap, TEST_PBI_FILE));
 #endif
 }
 
@@ -183,14 +186,14 @@ PBL_TEST(kickstart, render_PBL_43681) {
   prv_set_data(&s_data, 0, 1098, 8, 0);
 
   window_set_on_screen(&s_data.window, true, true);
-  window_render(&s_data.window, &s_ctx);
-  pbl_test_check(gbitmap_pbi_eq(&s_ctx.dest_bitmap, TEST_PBI_FILE));
+  window_render(&s_data.window, &s_ctx.gcontext);
+  pbl_test_check(gbitmap_pbi_eq(&s_ctx.gcontext.dest_bitmap, TEST_PBI_FILE));
 }
 
 PBL_TEST(kickstart, render_PBL_43717) {
   prv_set_data(&s_data, 7, 0, 7, 0);
 
   window_set_on_screen(&s_data.window, true, true);
-  window_render(&s_data.window, &s_ctx);
-  pbl_test_check(gbitmap_pbi_eq(&s_ctx.dest_bitmap, TEST_PBI_FILE));
+  window_render(&s_data.window, &s_ctx.gcontext);
+  pbl_test_check(gbitmap_pbi_eq(&s_ctx.gcontext.dest_bitmap, TEST_PBI_FILE));
 }

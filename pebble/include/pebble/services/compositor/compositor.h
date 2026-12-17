@@ -3,8 +3,20 @@
 
 #pragma once
 
-#include <pebble/applib/ui/property_animation.h>
-#include <pebble/applib/ui/window.h>
+#include <pbl/wire/wire.h>
+
+#include <pebble/core/pebble_tasks.h>
+#include <pebble/graphics/animation/property_animation.h>
+#include <pebble/graphics/ui/window.h>
+
+//! The app is about to gain or lose the input focus, data is whether it will have it.
+PBL_WIRE_CHANNEL_DECLARE(app_will_focus_chan);
+
+//! The app gained or lost the screen to a modal, data is whether it is in focus.
+PBL_WIRE_CHANNEL_DECLARE(app_did_focus_chan);
+
+//! The app handed a frame to the compositor.
+PBL_WIRE_CHANNEL_DECLARE(app_render_ready_chan);
 
 /**
  * @defgroup services_compositor Compositor
@@ -168,6 +180,14 @@ void compositor_modal_render_ready(void);
  * framebuffer is released back to the app once copied, or when the transition completes.
  */
 void compositor_app_render_ready(void);
+
+/**
+ * @brief Report a new app frame from a syscall of the app.
+ *
+ * Calls compositor_app_render_ready() on Main once the app's earlier calls ran, then publishes
+ * app_render_ready_chan.
+ */
+void compositor_queue_app_render_ready(void);
 
 /**
  * @brief Get the system framebuffer.

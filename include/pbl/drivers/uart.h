@@ -88,13 +88,21 @@ struct pbl_uart;
  */
 typedef void (*pbl_uart_rx_callback_t)(const struct pbl_uart *uart, uint8_t c, void *arg);
 
+/**
+ * @brief Called, from an interrupt, when the peer of a suspended port asks to send.
+ *
+ * @param uart Port.
+ * @param arg Callback argument.
+ */
+typedef void (*pbl_uart_wake_callback_t)(const struct pbl_uart *uart, void *arg);
+
 /** @brief The board's console port. */
 extern const struct pbl_uart *const CONSOLE_UART;
 
 /** @brief The board's port to the host of the QEMU serial protocol. */
 extern const struct pbl_uart *const QEMU_UART;
 
-/** @brief The board's Bluetooth HCI port, with @c CONFIG_NIMBLE_HCI_UART. */
+/** @brief The board's port to a host Bluetooth controller, with @c CONFIG_BT_HCI_UART. */
 extern const struct pbl_uart *const BT_HCI_UART;
 
 /**
@@ -185,5 +193,31 @@ int pbl_uart_rx_enable(const struct pbl_uart *uart, pbl_uart_rx_callback_t cb, v
  * @return 0 or a negative errno.
  */
 int pbl_uart_rx_disable(const struct pbl_uart *uart);
+
+/**
+ * @brief Suspend reception until the peer asks to send.
+ *
+ * The port deasserts RTS, so that its peer holds what it sends, and stops receiving, which lets
+ * the system reach the idle states receiving keeps it out of. A peer that has data to send then
+ * signals on CTS, which calls @p cb; pbl_uart_rx_resume() receives again. Reception must be
+ * enabled, with RTS/CTS flow control, and no byte on its way.
+ *
+ * @param uart Port.
+ * @param cb Wake-up callback.
+ * @param arg Callback argument.
+ * @return 0, @c -EBUSY if a byte came in meanwhile, which is then received, @c -ENOTSUP if the
+ * port cannot be woken by its peer, or another negative errno.
+ */
+int pbl_uart_rx_suspend(const struct pbl_uart *uart, pbl_uart_wake_callback_t cb, void *arg);
+
+/**
+ * @brief Resume reception suspended by pbl_uart_rx_suspend(), and assert RTS again.
+ *
+ * Does nothing on a port that is not suspended.
+ *
+ * @param uart Port.
+ * @return 0 or a negative errno.
+ */
+int pbl_uart_rx_resume(const struct pbl_uart *uart);
 
 /** @} */

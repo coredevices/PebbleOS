@@ -4,18 +4,20 @@
 #include <stdio.h>
 
 #include <pbl/kernel/assert.h>
+#include <pbl/util/size.h>
 #include <pbl/util/trig.h>
 
-#include <apps/system/settings/content_size.h>
+#include <apps/normal/system/settings/content_size.h>
 #include <pbl_test.h>
+#include <pebble/applib/graphics/graphics.h>
 #include <pebble/applib/preferred_content_size.h>
-#include <pebble/applib/ui/animation_interpolate.h>
-#include <pebble/applib/ui/window_private.h>
 #include <pebble/apps/system/timeline/peek_layer.h>
-#include <popups/notifications/notification_window.h>
+#include <pebble/graphics/animation/interpolate.h>
+#include <pebble/graphics/ui/window_private.h>
 #include <pebble/popups/notifications/notification_window.h>
 #include <pebble/popups/notifications/notifications_presented_list.h>
 #include <pebble/services/timeline/notification_layout.h>
+#include <popups/notifications/notification_window.h>
 #include <resource/timeline_resource_ids.auto.h>
 
 // Stubs
@@ -265,8 +267,17 @@ GBitmap *graphics_capture_frame_buffer(GContext *ctx) {
 bool graphics_release_frame_buffer(GContext *ctx, GBitmap *buffer) {
   PBL_ASSERTN(ctx);
   ctx->lock = false;
-  framebuffer_dirty_all(ctx->parent_framebuffer);
+  framebuffer_dirty_all(graphics_context_get_framebuffer(ctx));
   return true;
+}
+
+// The drawing code captures the frame buffer through these
+GBitmap *graphics_capture_frame_buffer_native(GContext *ctx) {
+  return graphics_capture_frame_buffer(ctx);
+}
+
+bool graphics_release_frame_buffer_native(GContext *ctx, GBitmap *buffer) {
+  return graphics_release_frame_buffer(ctx, buffer);
 }
 
 extern NotificationWindowData s_notification_window_data;
@@ -681,17 +692,15 @@ PBL_TEST(notification_window, scroll_to_next_peek) {
 // Banner title marquee and incoming animation
 //////////////////////
 
-#if NOTIFICATION_LAYOUT_BANNER_TITLE
 #define STRIP_FRAME_PADDING 8
 
 void prv_start_peek(NotificationWindowData *data, bool is_first_notification);
 void prv_play_peek_layer(void *context);
-#if NOTIFICATION_LAYOUT_BANNER_TITLE
 void prv_peek_unfold_complete(void *context);
-#endif
 void prv_hide_peek_layer(void *context);
 void prv_peek_anim_stopped(Animation *animation, bool finished, void *context);
 
+#if NOTIFICATION_LAYOUT_BANNER_TITLE
 static GBitmap *s_strip_bitmap;
 static uint8_t *s_strip_addr;
 
@@ -726,9 +735,11 @@ static void prv_strip_render(unsigned int index) {
 }
 
 //! Whether two strip frames have the same pixels in rect
-static bool prv_strip_frames_equal(unsigned int a, unsigned int b, GRect rect) {
+//! Number of pixels in rect that differ between strip frames a and b.
+static unsigned int prv_strip_frames_diff_count(unsigned int a, unsigned int b, GRect rect) {
   const uint8_t bpp = gbitmap_get_bits_per_pixel(s_strip_bitmap->info.format);
   const uint16_t row_size = s_strip_bitmap->row_size_bytes;
+  unsigned int count = 0;
   for (int y = rect.origin.y; y < grect_get_max_y(&rect); y++) {
     for (int x = rect.origin.x; x < grect_get_max_x(&rect); x++) {
       const int bit = x * bpp;
@@ -736,19 +747,25 @@ static bool prv_strip_frames_equal(unsigned int a, unsigned int b, GRect rect) {
       const uint8_t pa = prv_strip_frame_addr(a)[y * row_size + bit / 8] & mask;
       const uint8_t pb = prv_strip_frame_addr(b)[y * row_size + bit / 8] & mask;
       if (pa != pb) {
-        printf("frames %u and %u differ at (%d, %d)\n", a, b, x, y);
-        return false;
+        if (!count) {
+          printf("frames %u and %u differ at (%d, %d)\n", a, b, x, y);
+        }
+        count++;
       }
     }
   }
-  return true;
+  return count;
+}
+
+static bool prv_strip_frames_equal(unsigned int a, unsigned int b, GRect rect) {
+  return prv_strip_frames_diff_count(a, b, rect) == 0;
 }
 
 static void prv_strip_finish(void) {
   fake_graphics_context_get_context()->dest_bitmap = *s_strip_bitmap;
 }
-
 #endif
+
 
 #if NOTIFICATION_BANNER_HAS_TITLE
 static NotificationLayout *prv_show_window(void) {
@@ -1254,7 +1271,6 @@ PBL_TEST(notification_window, banner_marquee_stops) {
 }
 
 PBL_TEST(notification_window, peek_mid_swap_hides_title) {
-#if NOTIFICATION_LAYOUT_BANNER_TITLE
   NotificationWindowData *data = &s_notification_window_data;
   s_test_data = s_long_banner_data;
   NotificationLayout *layout = prv_show_window();
@@ -1274,13 +1290,15 @@ PBL_TEST(notification_window, peek_mid_swap_hides_title) {
   pbl_test_assert(layer_get_hidden(&data->peek_banner_title_layer));
   prv_peek_anim_stopped(nullptr, true /* finished */, data);
   pbl_test_assert(!data->peek_layer);
-#endif
 }
 
-PBL_TEST(notification_window, peek_unfold_title_and_vibe) {
+// Round cards name the sender in the banner cap, so the peek shows the icon alone there
 #if NOTIFICATION_LAYOUT_BANNER_TITLE
+PBL_TEST(notification_window, peek_unfold_title_and_vibe) {
   NotificationWindowData *data = &s_notification_window_data;
   s_test_data = s_long_banner_data;
+  // Round glides only names that fit on one card line
+  s_test_data.app_name = PBL_IF_ROUND_ELSE("Messages", s_test_data.app_name);
   NotificationLayout *layout = prv_show_window();
   pbl_test_assert(layout);
   Uuid *id = &s_test_data.statics.timeline_item.header.id;
@@ -1315,13 +1333,11 @@ PBL_TEST(notification_window, peek_unfold_title_and_vibe) {
   prv_hide_peek_layer(data);
   prv_peek_anim_stopped(nullptr, true /* finished */, data);
   pbl_test_assert(!data->peek_layer);
-#endif
 }
 
 #define PEEK_NUM_MOOOK_SOFT_MID_FRAMES PBL_IF_RECT_ELSE(6, 4)
 
 static void prv_test_peek_collapse(void) {
-#if NOTIFICATION_LAYOUT_BANNER_TITLE
   NotificationWindowData *data = &s_notification_window_data;
   NotificationLayout *layout = prv_show_window();
   pbl_test_assert(layout);
@@ -1400,7 +1416,6 @@ static void prv_test_peek_collapse(void) {
   pbl_test_assert(prv_strip_frames_equal(num_steps, 1 + num_steps, banner_box));
 
   prv_strip_finish();
-#endif
 }
 
 PBL_TEST(notification_window, peek_collapse) {
@@ -1408,17 +1423,13 @@ PBL_TEST(notification_window, peek_collapse) {
   s_test_data.app_name = "Messages";
   s_test_data.background_color = GColorPictonBlue;
   prv_test_peek_collapse();
-#if NOTIFICATION_LAYOUT_BANNER_TITLE
   FAKE_GRAPHICS_CONTEXT_CHECK_DEST_BITMAP_FILE();
-#endif
 }
 
 PBL_TEST(notification_window, peek_collapse_long_title) {
   s_test_data = s_long_banner_data;
   prv_test_peek_collapse();
-#if NOTIFICATION_LAYOUT_BANNER_TITLE
   FAKE_GRAPHICS_CONTEXT_CHECK_DEST_BITMAP_FILE();
-#endif
 }
 
 PBL_TEST(notification_window, peek_collapse_big_bold) {
@@ -1427,10 +1438,9 @@ PBL_TEST(notification_window, peek_collapse_big_bold) {
   s_test_data.app_name = "Messages";
   s_test_data.background_color = GColorPictonBlue;
   prv_test_peek_collapse();
-#if NOTIFICATION_LAYOUT_BANNER_TITLE
   FAKE_GRAPHICS_CONTEXT_CHECK_DEST_BITMAP_FILE();
-#endif
 }
+#endif
 
 PBL_TEST(notification_window, bigger_bolder) {
   prv_render_notification_with_status_bar_style(NotificationStatusBarStyle_ExtraLargeBold);

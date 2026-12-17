@@ -1,0 +1,401 @@
+/* SPDX-FileCopyrightText: 2024 Google LLC */
+/* SPDX-License-Identifier: Apache-2.0 */
+
+#include <string.h>
+
+#include <pbl/kernel/compiler.h>
+#include <pbl/kernel/malloc.h>
+#include <pbl/kernel/work.h>
+#include <pbl/logging/logging.h>
+#include <pbl/pp/endpoint.h>
+#include <pbl/pp/send.h>
+#include <pbl/pp/session.h>
+#include <pbl/util/math.h>
+#include <pbl/util/uuid.h>
+
+#include <pebble/core/pebble_tasks.h>
+#include <pebble/process_management/pebble_process_info.h>
+#include <pebble/services/app_cache.h>
+#include <pebble/services/app_fetch_endpoint.h>
+#include <pebble/services/blob_db/app_db.h>
+#include <pebble/services/put_bytes/put_bytes.h>
+
+PBL_LOG_MODULE_DEFINE(service_app_fetch_endpoint, CONFIG_SERVICE_APP_FETCH_ENDPOINT_LOG_LEVEL);
+
+#define FAST_LINK_TIMEOUT_S 5
+
+static struct pbl_bt_responsiveness_req s_response_time_req;
+
+//! Used for keeping track of binaries that are loaded through put_bytes
+typedef struct {
+  AppInstallId app_id;
+  uint32_t total_size;
+  AppFetchResult prev_error;
+  bool cancelling;
+  bool in_progress;
+  bool app;
+  bool worker;
+  bool resources;
+} AppFetchState;
+
+//! Command type
+enum {
+  APP_FETCH_INSTALL_COMMAND = 0x01,
+} AppFetchCommand;
+
+//! Possible results that come back from the INSTALL_COMMAND
+enum {
+  APP_FETCH_INSTALL_RESPONSE = 0x01,
+} AppFetchResponse;
+
+//! Possible results that come back from the INSTALL_COMMAND
+enum {
+  APP_FETCH_RESPONSE_STARTING = 0x01,
+  APP_FETCH_RESPONSE_BUSY = 0x02,
+  APP_FETCH_RESPONSE_UUID_INVALID = 0x03,
+  APP_FETCH_RESPONSE_NO_DATA = 0x04,
+} AppFetchInstallResult;
+
+//! Data sent to mobile phone for an INSTALL_COMMAND
+typedef struct PBL_PACKED {
+  uint8_t command;
+  Uuid uuid;
+  AppInstallId app_id;
+} AppFetchInstallRequest;
+
+//! Timeout used to determine how long we should wait before the phone starts sending the app
+//! we requested (by issuing a put_bytes request).
+#define FETCH_TIMEOUT_MS 15000
+
+//! State for the app fetch flow
+static AppFetchState s_fetch_state;
+
+//! Endpoint ID
+
+////////////////////////////
+// Internal Helper Functions
+////////////////////////////
+
+PBL_WIRE_CHANNEL_DEFINE(app_fetch_chan);
+
+static void prv_notify(AppFetchEventType type, uint8_t value) {
+  pbl_wire_publish(&app_fetch_chan, (void *)(((uintptr_t)value << 8) | type));
+}
+
+static void prv_notify_error(uint8_t error_code) {
+  s_fetch_state.prev_error = error_code;
+  prv_notify(AppFetchEventTypeError, error_code);
+}
+
+//! Recomputes and saves the progress percent for the current application fetch session
+static uint8_t prv_compute_progress_percent(PutBytesObjectType type, unsigned int type_percent) {
+  // Add 33(34) percent for each piece that has finished (or is unneeded)
+  uint8_t percent = 0;
+  if (s_fetch_state.app) {
+    percent += 30;
+  }
+  if (s_fetch_state.worker) {
+    percent += 10;
+  }
+  if (s_fetch_state.resources) {
+    percent += 60;
+  }
+
+  // add in the progress for the currently transferring piece.
+  percent += (type_percent / 3);
+
+  // store value
+  return PBL_MIN(100, percent);
+}
+
+//! Cleans up the state of the app fetch endpoint. Always called from the background work queue
+static void prv_cleanup(AppFetchResult result) {
+  if (result != AppFetchResultSuccess) {
+    put_bytes_cancel();
+    app_cache_remove_entry(s_fetch_state.app_id);
+    prv_notify_error(result);
+  }
+
+  s_fetch_state.in_progress = false;
+
+  PBL_LOG_INFO("App fetch cleanup with result %d", result);
+}
+
+//! Callback triggered by app_fetch_handle_put_bytes() when we are receiving
+//! put_bytes messages in response to a fetch request to the phone.
+void prv_put_bytes_event_sys_work_cb(void *data) {
+  struct put_bytes_report *pb_event = (struct put_bytes_report *)data;
+
+  if (!s_fetch_state.in_progress) {
+    return;
+  }
+
+  // If put_bytes has failed, let's just say fail and stop everything.
+  if (pb_event->failed == true) {
+    AppFetchResult error;
+    if (s_fetch_state.cancelling) {
+      PBL_LOG_WRN("Put bytes cancelled by user");
+      error = AppFetchResultUserCancelled;
+    } else {
+      PBL_LOG_ERR("Put bytes failure");
+      error = AppFetchResultPutBytesFailure;
+    }
+
+    prv_cleanup(error);
+    goto finally;
+  }
+
+  if (pb_event->type == PUT_BYTES_REPORT_INIT_TIMEOUT) {
+    PBL_LOG_WRN("Timed out waiting for putbytes request from phone");
+    prv_cleanup(AppFetchResultTimeoutError);
+  }
+
+  // If this is an object that doesn't have a cookie, then we won't care about it.
+  if (pb_event->has_cookie == false) {
+    PBL_LOG_DBG("Ignoring non cookie put_bytes event");
+    goto finally;
+  }
+
+  // Check for the different types of PutBytes events.
+  if (pb_event->type == PUT_BYTES_REPORT_PROGRESS) {
+    // compute and save the new progress, then show it on the progress bar
+    uint8_t percent =
+        prv_compute_progress_percent(pb_event->object_type, pb_event->progress_percent);
+    prv_notify(AppFetchEventTypeProgress, percent);
+  } else if (pb_event->type == PUT_BYTES_REPORT_CLEANUP) {
+    // Mark off each finishing put_bytes transaction in our progress struct
+
+    switch (pb_event->object_type) {
+      case ObjectWatchApp:
+        s_fetch_state.app = true;
+        break;
+      case ObjectWatchWorker:
+        s_fetch_state.worker = true;
+        break;
+      case ObjectAppResources:
+        s_fetch_state.resources = true;
+        break;
+      default:
+        PBL_LOG_ERR("Got a PutBytes Object that we shouldn't have gotten");
+        prv_cleanup(AppFetchResultGeneralFailure);
+        goto finally;
+    }
+
+    // add the size of the finished PutBytes transaction to the total size.
+    s_fetch_state.total_size += pb_event->total_size;
+  }
+
+  if (s_fetch_state.app && s_fetch_state.worker && s_fetch_state.resources) {
+    // if everything has finished being transferred
+    PBL_LOG_DBG("All pieces (%" PRIu32 " bytes) have been sent over put_bytes",
+                s_fetch_state.total_size);
+
+    // signify in the app cache that the app binaries are now loaded
+    int added = app_cache_add_entry(s_fetch_state.app_id, s_fetch_state.total_size);
+    if (added == 0) {
+      // Set prev_error as a Success.
+      s_fetch_state.prev_error = AppFetchResultSuccess;
+      prv_notify(AppFetchEventTypeFinish, 0);
+    } else {
+      PBL_LOG_ERR("Failed to insert into app cache: %d", added);
+      prv_notify_error(AppFetchResultGeneralFailure);
+    }
+    prv_cleanup(AppFetchResultSuccess);
+
+  } else if (pb_event->type == PUT_BYTES_REPORT_CLEANUP) {
+    // Start the timeout watchdog again so we can tell if things get hung up
+    // before the phone starts sending the next putbytes object.
+    // This will only trigger if we've completed a piece and are still
+    // waiting for another one.
+    put_bytes_expect_init(FETCH_TIMEOUT_MS);
+  }
+
+finally:
+  pbl_free(pb_event);
+}
+
+//! Put Bytes handler. Used for keeping track of progress and cleanup. put_bytes calls it on
+//! Main to inform clients of progress.
+void app_fetch_handle_put_bytes(const struct put_bytes_report *pb_event) {
+  // If an app fetch isn't in progress, ignore it.
+  if (!s_fetch_state.in_progress) {
+    return;
+  }
+
+  struct put_bytes_report *pb_event_copy = pbl_malloc_check(sizeof(struct put_bytes_report));
+  memcpy(pb_event_copy, pb_event, sizeof(struct put_bytes_report));
+  pbl_sys_work_call(prv_put_bytes_event_sys_work_cb, pb_event_copy);
+}
+
+//! Callback for the background work queue to fire off the fetch request. Triggered by a call to
+//! app_fetch_binaries().
+static void prv_app_fetch_binaries_sys_work_cb(void *data) {
+  AppFetchInstallRequest *request = (AppFetchInstallRequest *)data;
+
+  // check if Bluetooth is active. If so, this will send.
+  bool successful =
+      0 == pbl_pp_send(pbl_pp_session_get_system(), PBL_PP_ENDPOINT_APP_FETCH, (uint8_t *)request,
+                       sizeof(AppFetchInstallRequest), PBL_PP_DEFAULT_TIMEOUT_MS);
+
+  // log it
+  char uuid_buffer[UUID_STRING_BUFFER_LENGTH];
+  uuid_to_string(&request->uuid, uuid_buffer);
+  PBL_LOG_INFO("%s request for app with uuid: %s and app_id: %" PRIu32 "",
+               successful ? "Sent" : "Failed to send", uuid_buffer, request->app_id);
+
+  // free before error checking
+  pbl_free(request);
+
+  // If Bluetooth wasn't active, then post the error and cleanup.
+  if (!successful) {
+    prv_cleanup(AppFetchResultNoBluetooth);
+    return;
+  }
+
+  // We next expect app_fetch_handle_put_bytes() to be called when the phone
+  // gets our fetch request and issues a putbytes request.
+  // Start the timeout watchdog to catch us in case the phone never issues the putbytes request.
+  put_bytes_expect_init(FETCH_TIMEOUT_MS);
+}
+
+//! Called from the background work queue. Translates an Endpoint error to an event error and sends
+//! off the appropriate event.
+void prv_handle_app_fetch_install_response(uint8_t result_code) {
+  switch (result_code) {
+    case APP_FETCH_RESPONSE_STARTING:
+      PBL_LOG_INFO("Phone confirmed it will start sending data");
+      prv_notify(AppFetchEventTypeStart, 0);
+      put_bytes_expect_init(FETCH_TIMEOUT_MS);
+      break;
+    case APP_FETCH_RESPONSE_BUSY:
+      PBL_LOG_WRN("Error: Phone is currently busy");
+      prv_cleanup(AppFetchResultPhoneBusy);
+      break;
+    case APP_FETCH_RESPONSE_UUID_INVALID:
+      PBL_LOG_WRN("Error: UUID Invalid");
+      prv_cleanup(AppFetchResultUUIDInvalid);
+      break;
+    case APP_FETCH_RESPONSE_NO_DATA:
+      PBL_LOG_WRN("Error: No data on phone");
+      prv_cleanup(AppFetchResultNoData);
+      break;
+  }
+}
+
+/////////////////////////
+// Exported App Fetch API
+/////////////////////////
+
+//! Called by the system that triggers an app fetch install request
+void app_fetch_binaries(const Uuid *uuid, AppInstallId app_id, bool has_worker) {
+  if (s_fetch_state.in_progress) {
+    PBL_LOG_WRN("Already an app fetch in progress. Ignoring request");
+    return;
+  }
+
+  AppFetchInstallRequest *request = pbl_malloc_check(sizeof(AppFetchInstallRequest));
+
+  // reset all state
+  s_fetch_state = (AppFetchState){};
+
+  // Mark whether the worker needs to be sent over.
+  s_fetch_state.worker = !has_worker;
+  s_fetch_state.app_id = app_id;
+  s_fetch_state.in_progress = true;
+
+  // populate fields
+  request->command = APP_FETCH_INSTALL_COMMAND;
+  request->uuid = *uuid;
+  request->app_id = app_id;
+
+  // Start "warming up" the connection, this will cause the low-latency period to start ~1s sooner.
+  // Put bytes will extend the low-latency period after this:
+  pbl_pp_session_set_responsiveness(pbl_pp_session_get_system(), &s_response_time_req,
+                                    PBL_BT_RESPONSE_TIME_MIN, FAST_LINK_TIMEOUT_S);
+
+  pbl_sys_work_call(prv_app_fetch_binaries_sys_work_cb, request);
+}
+
+AppFetchError app_fetch_get_previous_error(void) {
+  AppFetchError error = {
+    .error = s_fetch_state.prev_error,
+    .id = s_fetch_state.app_id,
+  };
+
+  return error;
+}
+
+static void prv_cancel_fetch_from_sys_work(void *data) {
+  AppInstallId app_id = (AppInstallId)(intptr_t)data;
+
+  if ((!s_fetch_state.in_progress) ||
+      ((s_fetch_state.app_id != app_id) && (app_id != INSTALL_ID_INVALID))) {
+    PBL_LOG_DBG(
+        "Attempted to cancel an app that is currently not being"
+        " fetched: %" PRId32,
+        app_id);
+    return;
+  }
+
+  PBL_LOG_DBG("Cancelling app fetch from background work queue");
+  s_fetch_state.cancelling = true;
+  put_bytes_cancel();
+}
+
+void app_fetch_cancel_from_sys_work(AppInstallId app_id) {
+  PBL_ASSERT_TASK(PebbleTask_SysWorkq);
+
+  prv_cancel_fetch_from_sys_work((void *)(uintptr_t)app_id);
+}
+
+void app_fetch_cancel(AppInstallId app_id) {
+  // Everything within app fetch happens on the background task
+  pbl_sys_work_call(prv_cancel_fetch_from_sys_work, (void *)(uintptr_t)app_id);
+}
+
+bool app_fetch_in_progress(void) {
+  return s_fetch_state.in_progress;
+}
+
+////////////////////////////
+// Exported Callbacks
+////////////////////////////
+
+typedef struct PBL_PACKED {
+  uint8_t command;
+  uint8_t result_code;
+} AppFetchResponseData;
+
+//! Callback triggered by app_fetch_protocol_msg_callback().
+static void prv_app_fetch_protocol_handle_msg(AppFetchResponseData *response_data) {
+  switch (response_data->command) {
+    case APP_FETCH_INSTALL_RESPONSE:
+      prv_handle_app_fetch_install_response(response_data->result_code);
+      break;
+    default:
+      PBL_LOG_ERR("Invalid message received, command: %u result: %u", response_data->command,
+                  response_data->result_code);
+      prv_cleanup(AppFetchResultGeneralFailure);
+      break;
+  }
+}
+
+//! Callback that is placed in the endpoints table. As of now, only responses will come through this
+//! callback as all commands are originally sent to the phone.
+void app_fetch_protocol_msg_callback(struct pbl_pp_session *session, const uint8_t *data,
+                                     size_t length) {
+  if (length < sizeof(AppFetchResponseData)) {
+    PBL_LOG_ERR("Invalid message length %" PRIu32 "", (uint32_t)length);
+    prv_cleanup(AppFetchResultGeneralFailure);
+    return;
+  }
+
+  if (!s_fetch_state.in_progress) {
+    PBL_LOG_WRN("Got a message but app fetch not in progress. Ignoring");
+    return;
+  }
+
+  prv_app_fetch_protocol_handle_msg((AppFetchResponseData *)data);
+}
+
+PBL_PP_ENDPOINT_DEFINE(PBL_PP_ENDPOINT_APP_FETCH, app_fetch_protocol_msg_callback);

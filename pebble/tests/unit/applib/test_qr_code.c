@@ -6,8 +6,8 @@
 #include <pbl_test.h>
 #include <pebble/applib/graphics/framebuffer.h>
 #include <pebble/applib/graphics/graphics.h>
-#include <pebble/applib/ui/layer.h>
-#include <pebble/applib/ui/qr_code.h>
+#include <pebble/graphics/ui/layer.h>
+#include <pebble/ui/qr_code.h>
 #include <util.h>
 
 // Helper Functions

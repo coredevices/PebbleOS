@@ -42,7 +42,7 @@ jobs:
     if: needs.changes-test.outputs.should-test == 'true'
     runs-on: ubuntu-24.04
     container:
-      image: ghcr.io/coredevices/pebbleos-docker:v21
+      image: ghcr.io/coredevices/pebbleos-docker:v22
     steps:
       - name: Mark Github workspace as safe
         run: git config --system --add safe.directory "${GITHUB_WORKSPACE}" 
@@ -132,10 +132,73 @@ jobs:
           path: build-test/failed/
           if-no-files-found: ignore
 
+  fuzz-syscalls:
+    needs: changes-test
+    if: needs.changes-test.outputs.should-test == 'true'
+    runs-on: ubuntu-24.04
+    container:
+      image: ghcr.io/coredevices/pebbleos-docker:v22
+    steps:
+      - name: Mark Github workspace as safe
+        run: git config --system --add safe.directory "${GITHUB_WORKSPACE}"
+
+      - name: Checkout
+        uses: actions/checkout@v7
+        with:
+          fetch-depth: 0
+
+      - name: Rebase onto target branch
+        uses: ./.github/actions/rebase
+        with:
+          submodules: true
+
+      - name: Restore the compiler cache
+        uses: ./.github/actions/ccache
+        with:
+          key: fuzz-syscalls
+
+      - name: Install Python dependencies
+        run: |
+          pip install -U pip
+          pip install -r requirements.txt
+
+      # The corpora main grew, so that a run starts where the last one got.
+      - name: Restore the fuzzing corpora
+        uses: actions/cache/restore@v6
+        with:
+          path: build-test-fuzz/corpus
+          key: fuzz-syscalls-corpus-${{ github.sha }}
+          restore-keys: fuzz-syscalls-corpus-
+
+      - name: Fuzz the syscalls of each test
+        run: pbl test --fuzz all --fuzz-time 20
+
+      - name: Store the failing fuzz inputs
+        if: failure()
+        uses: actions/upload-artifact@v7
+        with:
+          name: fuzz-syscalls-artifacts
+          path: build-test-fuzz/artifacts
+          if-no-files-found: ignore
+
+      - name: Save the compiler cache
+        uses: ./.github/actions/ccache-save
+        with:
+          key: fuzz-syscalls
+
+      - name: Save the fuzzing corpora
+        if: github.event_name == 'push' && github.ref == 'refs/heads/main'
+        uses: actions/cache/save@v6
+        with:
+          path: build-test-fuzz/corpus
+          key: fuzz-syscalls-corpus-${{ github.sha }}
+
   test-status:
-    needs: [changes-test, build-test]
+    needs: [changes-test, build-test, fuzz-syscalls]
     if: always()
     runs-on: ubuntu-24.04
     steps:
       - if: needs.build-test.result == 'failure' || needs.build-test.result == 'cancelled'
+        run: exit 1
+      - if: needs.fuzz-syscalls.result == 'failure' || needs.fuzz-syscalls.result == 'cancelled'
         run: exit 1

@@ -28,7 +28,9 @@ static bool prv_dump_line_cb(uint8_t *msg, uint32_t total_length) {
     return false;
   }
 
-  timestamp = pbl_cpu_to_be32(message->timestamp);
+  // Messages hold the low 32 bits of the time
+  timestamp =
+      pbl_time_from_time32((pbl_time32_t)pbl_be32_to_cpu(message->timestamp), pbl_realtime());
   pbl_gmtime_r(&timestamp, &tm);
 
   message->message[message->message_length] = 0;

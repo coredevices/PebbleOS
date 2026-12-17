@@ -159,15 +159,19 @@ const struct pbl_net_ipv6_addr *pbl_net__ipv6_link_local(const struct pbl_net__i
   return prv_usable(ifa) && pbl_net__ipv6_is_link_local(&ifa->addr) ? &ifa->addr : nullptr;
 }
 
-void pbl_net__ipv6_link_up(struct pbl_net__if *nif) {
-  struct pbl_net_ipv6_addr ll;
-  uint8_t counter = 0U;
-
+static void prv_link_reset(struct pbl_net__if *nif) {
   pbl_net__nd_reset(nif);
   pbl_net__mld_reset(nif);
   memset(nif->ipv6_addrs, 0, sizeof(nif->ipv6_addrs));
   nif->ipv6_hop_limit = HOP_LIMIT;
   nif->ipv6_mtu = nif->mtu;
+}
+
+void pbl_net__ipv6_link_up(struct pbl_net__if *nif) {
+  struct pbl_net_ipv6_addr ll;
+  uint8_t counter = 0U;
+
+  prv_link_reset(nif);
 
   while (!pbl_net__ipv6_make_addr(nif, s_link_local_prefix, counter, &ll)) {
     counter++;
@@ -175,6 +179,16 @@ void pbl_net__ipv6_link_up(struct pbl_net__if *nif) {
 
   (void)pbl_net__ipv6_add_addr(nif, &ll, counter, UINT32_MAX, UINT32_MAX);
   pbl_net__mcast_rejoin(nif, PBL_NET_IPV6);
+}
+
+void pbl_net__ipv6_link_up_iid(struct pbl_net__if *nif, const uint8_t iid[8]) {
+  struct pbl_net_ipv6_addr ll;
+
+  prv_link_reset(nif);
+
+  memcpy(ll.b, s_link_local_prefix, PREFIX_LEN);
+  memcpy(&ll.b[IID_OFF], iid, 8U);
+  (void)pbl_net__ipv6_add_addr(nif, &ll, 0U, UINT32_MAX, UINT32_MAX);
 }
 
 // Simplified RFC 6724: the link-local address for link-local and multicast destinations, else a
@@ -407,7 +421,7 @@ int pbl_net__ipv6_output(struct pbl_net__if *nif, struct pbl_net__buf *b, uint8_
     goto drop;
   }
 
-  if (nif->loopback) {
+  if (nif->loopback || nif->p2p) {
     next_hop = dst;
   } else if (pbl_net__ipv6_is_mcast(dst)) {
     next_hop = nullptr;
@@ -432,7 +446,7 @@ int pbl_net__ipv6_output(struct pbl_net__if *nif, struct pbl_net__buf *b, uint8_
   memcpy(&h[8], src->b, PBL_NET__IPV6_ADDR_LEN);
   memcpy(&h[24], dst->b, PBL_NET__IPV6_ADDR_LEN);
 
-  if (nif->loopback) {
+  if (nif->loopback || nif->p2p) {
     return nif->ops->send(nif, b);
   }
 

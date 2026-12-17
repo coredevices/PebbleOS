@@ -4,6 +4,9 @@
 console_uart: uart2
 qemu_uart: uart1
 bt_hci_uart: uart3
+bt_hci:
+  symbol: UART_BT_HCI
+  include: pbl/drivers/bt_hci/uart.h
 display: display
 backlight: display
 flash: flash0
@@ -17,9 +20,9 @@ touch: touchscreen
 ppg:
   symbol: SIM_PPG
   include: pbl/drivers/sensor/sim.h
-vibe:
-  symbol: SIM_VIBE
-  include: pbl/drivers/vibe/sim.h
+haptics:
+  symbol: SIM_HAPTICS
+  include: pbl/drivers/haptics/sim.h
 mic:
   symbol: SIM_MIC
   include: pbl/drivers/audio/sim.h

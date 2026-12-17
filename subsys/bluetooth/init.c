@@ -12,7 +12,6 @@
 #include <pbl/bluetooth/gatts.h>
 #include <pbl/bluetooth/id_addr.h>
 #include <pbl/bluetooth/init.h>
-#include <pbl/kernel/assert.h>
 #include <pbl/kernel/fatal.h>
 #include <pbl/kernel/sem.h>
 #include <pbl/kernel/types.h>
@@ -41,8 +40,7 @@ enum state {
   STATE_STOPPING,
 };
 
-// Starting and stopping run to completion or stop the system, so this follows the host's own
-// state.
+// Follows the host's own state: a start or stop that times out leaves it where the host is
 static enum state s_state = STATE_STOPPED;
 // What setting the identity address up gave, when the host last synchronized.
 static int s_addr_rc;
@@ -64,7 +62,7 @@ static int prv_ensure_addr(void) {
     return BLE_HS_ENOADDR;
   }
 
-  // A public one is programmed into the controller by its transport.
+  // A public one is programmed into the controller by its driver.
   if (addr.type == BLE_ADDR_RANDOM) {
     rc = ble_hs_id_set_rnd(addr.val);
     if (rc != 0) {
@@ -113,6 +111,8 @@ static void prv_ble_hs_stop_cb(int status, void *arg) {
 
 // ----------------------------------------------------------------------------------------
 void pbl_bt_init(void) {
+  s_state = STATE_STOPPED;
+
   pbl_bt__gattc_op_queue_init();
 
   nimble_port_init();
@@ -129,8 +129,7 @@ void pbl_bt_init(void) {
 }
 
 // Stops the host and waits for it, unless it is stopped already.
-static void prv_stop_host(void) {
-  bool stopped;
+static int prv_stop_host(void) {
   int rc;
 
   s_state = STATE_STOPPING;
@@ -139,14 +138,22 @@ static void prv_stop_host(void) {
   // No callback follows a refusal.
   rc = ble_hs_stop(&s_listener, prv_ble_hs_stop_cb, nullptr);
   if (rc == 0) {
-    stopped = (pbl_sem_take(&s_host_stopped, PBL_MSEC(START_STOP_TIMEOUT_MS)) == 0);
-    PBL_ASSERT(stopped, "NimBLE host stop timed out");
+    if (pbl_sem_take(&s_host_stopped, PBL_MSEC(START_STOP_TIMEOUT_MS)) != 0) {
+      return -ETIMEDOUT;
+    }
   } else if (rc != BLE_HS_EALREADY) {
     PBL_LOG_ERR("Failed to stop the NimBLE host: 0x%04x", (uint16_t)rc);
   }
 
   s_state = STATE_STOPPED;
   (void)ble_gatts_reset();
+
+#ifdef CONFIG_NIMBLE_HCI_DRIVER
+  // Off, as nothing talks to it until the next start
+  (void)nimble_port_pbl_hci_close();
+#endif
+
+  return 0;
 }
 
 int pbl_bt_start(const uint8_t irk[16]) {
@@ -159,6 +166,13 @@ int pbl_bt_start(const uint8_t irk[16]) {
   if (s_state != STATE_STOPPED) {
     return -EBUSY;
   }
+
+#ifdef CONFIG_NIMBLE_HCI_DRIVER
+  rc = nimble_port_pbl_hci_open();
+  if (rc != 0) {
+    return rc;
+  }
+#endif
 
   s_state = STATE_STARTING;
   // One left by a host that synchronized again on its own.
@@ -177,12 +191,14 @@ int pbl_bt_start(const uint8_t irk[16]) {
 
   ble_hs_sched_start();
   if (pbl_sem_take(&s_host_started, PBL_MSEC(START_STOP_TIMEOUT_MS)) != 0) {
-    // core_dump wakes the LCPU itself, so its RAM is captured here too.
-    pbl_panic("NimBLE host start timed out");
+    return -ETIMEDOUT;
   }
 
   if (s_addr_rc != 0) {
-    prv_stop_host();
+    rc = prv_stop_host();
+    if (rc != 0) {
+      return rc;
+    }
     return -EADDRNOTAVAIL;
   }
 
@@ -191,10 +207,10 @@ int pbl_bt_start(const uint8_t irk[16]) {
   return 0;
 }
 
-void pbl_bt_stop(void) {
+int pbl_bt_stop(void) {
   if (s_state != STATE_STARTED) {
-    return;
+    return 0;
   }
 
-  prv_stop_host();
+  return prv_stop_host();
 }

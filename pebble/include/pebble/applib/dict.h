@@ -408,11 +408,6 @@ typedef void (*DictionarySerializeCallback)(const uint8_t *const data, const uin
 DictionaryResult dict_serialize_tuplets(DictionarySerializeCallback callback, void *context,
                                         const Tuplet *const tuplets, const uint8_t tuplets_count);
 
-// Legacy version to prevent previous app breakage, __deprecated preserves order
-DictionaryResult dict_serialize_tuplets__deprecated(DictionarySerializeCallback callback,
-                                                    void *context, const uint8_t tuplets_count,
-                                                    const Tuplet *const tuplets);
-
 //! Utility function that takes an array of Tuplets and serializes them into
 //! a dictionary with a given buffer and size.
 //! @param tuplets The array of tuplets
@@ -444,13 +439,6 @@ DictionaryResult dict_serialize_tuplets_to_buffer_with_iter(DictionaryIterator *
                                                             const uint8_t tuplets_count,
                                                             uint8_t *buffer, uint32_t *size_in_out);
 
-// Legacy version to prevent previous app breakage, __deprecated preserves order
-DictionaryResult dict_serialize_tuplets_to_buffer_with_iter__deprecated(const uint8_t tuplets_count,
-                                                                        const Tuplet *const tuplets,
-                                                                        DictionaryIterator *iter,
-                                                                        uint8_t *buffer,
-                                                                        uint32_t *size_in_out);
-
 //! Serializes a Tuplet and writes the resulting Tuple into a dictionary.
 //! @param iter The dictionary iterator
 //! @param tuplet The Tuplet describing the key/value pair to write
@@ -466,10 +454,6 @@ DictionaryResult dict_write_tuplet(DictionaryIterator *iter, const Tuplet *const
 //! @see Tuplet
 uint32_t dict_calc_buffer_size_from_tuplets(const Tuplet *const tuplets,
                                             const uint8_t tuplets_count);
-
-// Legacy version to prevent previous app breakage, __deprecated preserves order
-uint32_t dict_calc_buffer_size_from_tuplets__deprecated(const uint8_t tuplets_count,
-                                                        const Tuplet *const tuplets);
 
 //! Tuple that represents an empty tuple.
 //! @see DictionaryKeyUpdatedCallback

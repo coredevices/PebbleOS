@@ -56,10 +56,11 @@ int pbl_gpio_tca6408_init(const struct pbl_device *dev);
 #define PBL_GPIO_TCA6408_DEFINE(sym, _bus, _addr)                                   \
   PBL_DEVICE_STATE_DEFINE(sym);                                                     \
   static struct pbl_gpio_tca6408_state sym##_tca6408_state;                         \
-  PBL_DEVICE_INSTANCE(sym, struct pbl_gpio_tca6408, struct pbl_gpio_port, port) {   \
+  PBL_DEVICE_INSTANCE(sym, struct pbl_gpio_tca6408, struct pbl_gpio_port, port) = { \
     .port = PBL_GPIO_PORT_INIT(sym, "tca6408", pbl_gpio_tca6408_init, &(_bus)->dev, \
                                &pbl_gpio_tca6408_ops, TCA6408_NUM_PINS, nullptr),   \
-    .i2c = PBL_I2C_DEV(_bus, _addr), .state = &sym##_tca6408_state,                 \
+    .i2c = PBL_I2C_DEV(_bus, _addr),                                                \
+    .state = &sym##_tca6408_state,                                                  \
   }
 
 /** @} */

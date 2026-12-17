@@ -2,6 +2,7 @@
 /* SPDX-License-Identifier: Apache-2.0 */
 
 #include <stdio.h>
+#include <string.h>
 
 #include <pbl/kernel/compiler.h>
 #include <pbl/pp/session.h>
@@ -10,6 +11,7 @@
 #include <pebble/services/blob_db/api.h>
 #include <pebble/services/blob_db/endpoint.h>
 #include <pebble/services/blob_db/faithful.h>
+#include <pebble/services/timeline/item.h>
 
 // Fakes
 ////////////////////////////////////
@@ -481,6 +483,107 @@ PBL_TEST(blob_db_endpoint, handle_insert_command_success) {
   pbl_test_assert((resp_ptr - s_data) == s_sending_data_length);
 }
 
+/*************************************
+ * Timeline item layouts
+ *************************************/
+
+time_t pbl_tz_local_to_utc(time_t local_time) {
+  return local_time;
+}
+
+static BlobDBId s_item_db;
+static uint8_t s_item[1024];
+static int s_item_len;
+
+static int prv_capture_item(BlobDBId db_id, const uint8_t *val, int val_len) {
+  s_item_db = db_id;
+  s_item_len = val_len;
+  memcpy(s_item, val, val_len);
+  return 0;
+}
+
+int pin_db_insert(const uint8_t *key, int key_len, const uint8_t *val, int val_len) {
+  return prv_capture_item(BlobDBIdPins, val, val_len);
+}
+
+int reminder_db_insert(const uint8_t *key, int key_len, const uint8_t *val, int val_len) {
+  return prv_capture_item(BlobDBIdReminders, val, val_len);
+}
+
+int notif_db_insert(const uint8_t *key, int key_len, const uint8_t *val, int val_len) {
+  return prv_capture_item(BlobDBIdNotifs, val, val_len);
+}
+
+//! Send an insert command of a 16-byte key and @p val, and check it succeeds
+static void prv_insert_item(BlobDBCommand command, BlobDBId db_id, const uint8_t *val,
+                            size_t val_len) {
+  uint8_t msg[256];
+  size_t len = 0;
+  msg[len++] = command;
+  msg[len++] = 0x34;
+  msg[len++] = 0x12;
+  msg[len++] = db_id;
+  msg[len++] = 16;
+  memset(&msg[len], 0xab, 16);
+  len += 16;
+  msg[len++] = val_len & 0xff;
+  msg[len++] = val_len >> 8;
+  memcpy(&msg[len], val, val_len);
+  len += val_len;
+
+  s_item_len = -1;
+  uint8_t *resp = process_blob_db_command(msg, len);
+  pbl_test_assert_eq(resp[0] | (resp[1] << 8), 0x1234);
+  pbl_test_assert_eq(resp[2], BLOB_DB_SUCCESS);
+  pbl_test_assert_eq(s_item_db, db_id);
+}
+
+//! A shown reminder past 2038, as the watch stores it
+static SerializedTimelineItemHeader prv_item_header(void) {
+  TimelineItem item = {
+    .header = {
+      .id =
+          {0x6b, 0xf6, 0x21, 0x5b, 0xc9, 0x7f, 0x40, 0x9e, 0x8c, 0x31, 0x4f, 0x55, 0x65, 0x72, 0x22,
+           0xb4},
+      .timestamp = 3000000000LL,
+      .duration = 30,
+      .type = TimelineItemTypeReminder,
+      .layout = LayoutIdTest,
+      .reminded = true,
+    },
+  };
+  SerializedTimelineItemHeader hdr;
+  timeline_item_serialize_header(&item, &hdr);
+  return hdr;
+}
+
+PBL_TEST(blob_db_endpoint, insert_is_32_bit_with_time64) {
+  // The phone announces 64-bit times, yet INSERT keeps the 32-bit layout
+  pbl_test_assert(pbl_pp_session_has_capability(s_session, PBL_PP_CAP_TIME64));
+
+  const SerializedTimelineItemHeader hdr = prv_item_header();
+  uint8_t val32[sizeof(hdr)];
+  memcpy(val32, &hdr, sizeof(hdr));
+  const size_t len32 = timeline_item_serialized_narrow(val32, sizeof(hdr));
+  pbl_test_assert_eq(len32, TIMELINE_ITEM_HEADER_TIME32_SIZE);
+
+  const BlobDBId dbs[] = {BlobDBIdPins, BlobDBIdReminders, BlobDBIdNotifs};
+  for (size_t i = 0; i < sizeof(dbs) / sizeof(dbs[0]); i++) {
+    prv_insert_item(BLOB_DB_COMMAND_INSERT, dbs[i], val32, len32);
+    // Widened: the time, and the status past it, in their place
+    pbl_test_assert_eq(s_item_len, sizeof(hdr));
+    pbl_test_assert_mem_eq(s_item, &hdr, sizeof(hdr));
+    const CommonTimelineItemHeader *stored = (const CommonTimelineItemHeader *)s_item;
+    pbl_test_assert(stored->timestamp == 3000000000LL);
+    pbl_test_assert(stored->reminded);
+  }
+
+  // A timeline item shorter than the 32-bit header is rejected
+  uint8_t msg[] = {BLOB_DB_COMMAND_INSERT, 0x34, 0x12, BlobDBIdPins, 1, 0xab, 2, 0, 0, 0};
+  uint8_t *resp = process_blob_db_command(msg, sizeof(msg));
+  pbl_test_assert_eq(resp[2], BLOB_DB_INVALID_DATA);
+}
+
 /**************************************************
  * Checking for key size zero INSERT command *
  **************************************************/
@@ -695,10 +798,10 @@ PBL_TEST(blob_db_endpoint, handle_insert_command_length_data_mismatch) {
 
 static const uint8_t s_insert_cmd_smallest_length[] = {
   // Message Header
-  0x01,       // Pebble protocol message ID: INSERT
-  0x17, 0x00, // Token
-  TEST_DB_ID, // BlobDBDatabaseId: 0x01
-  0x01,       // Size primary key: 1 byte
+  0x01,         // Pebble protocol message ID: INSERT
+  0x17, 0x00,   // Token
+  BlobDBIdApps, // Its values are not timeline items, which have a header
+  0x01,         // Size primary key: 1 byte
 
   // Primary Key: 1 byte
   0x00,
@@ -940,4 +1043,146 @@ static const uint8_t s_start_sync_response[] = {
 PBL_TEST(blob_db_endpoint, handle_start_sync_request) {
   s_expected_data = s_start_sync_response;
   blob_db_protocol_msg_callback(nullptr, s_start_sync_request, sizeof(s_start_sync_request));
+}
+
+/*************************************
+ * INSERT_WITH_TIMESTAMP, 32 and 64 bit
+ *************************************/
+
+static time_t s_insert_timestamp;
+static int s_insert_with_timestamp_calls;
+
+int settings_blob_db_insert_with_timestamp(const uint8_t *key, int key_len, const uint8_t *val,
+                                           int val_len, time_t timestamp) {
+  s_insert_timestamp = timestamp;
+  s_insert_with_timestamp_calls++;
+  return 0;
+}
+
+static void prv_check_insert_with_timestamp(const uint8_t *cmd, size_t len, BlobDBResponse result) {
+  uint8_t *resp = process_blob_db_command(cmd, len);
+  pbl_test_assert_eq(resp[0] | (resp[1] << 8), 0x1234);
+  pbl_test_assert_eq(resp[2], result);
+}
+
+PBL_TEST(blob_db_endpoint, insert_with_timestamp_32_and_64_bit) {
+  // 3000000000: past 2038, unsigned
+  const uint8_t cmd32[] = {
+    BLOB_DB_COMMAND_INSERT_WITH_TIMESTAMP,
+    0x34,
+    0x12,
+    BlobDBIdSettings,
+    0x00,
+    0x5e,
+    0xd0,
+    0xb2, // timestamp
+    0x01,
+    'k', // key
+    0x01,
+    0x00,
+    'v', // value
+  };
+  s_insert_with_timestamp_calls = 0;
+  prv_check_insert_with_timestamp(cmd32, sizeof(cmd32), BLOB_DB_SUCCESS);
+  pbl_test_assert_eq(s_insert_with_timestamp_calls, 1);
+  pbl_test_assert(s_insert_timestamp == 3000000000LL);
+
+  // 7258118400: 2200-01-01
+  const uint8_t cmd64[] = {
+    BLOB_DB_COMMAND_INSERT_WITH_TIMESTAMP_64,
+    0x34,
+    0x12,
+    BlobDBIdSettings,
+    0x00,
+    0x19,
+    0x9e,
+    0xb0,
+    0x01,
+    0x00,
+    0x00,
+    0x00, // timestamp
+    0x01,
+    'k', // key
+    0x01,
+    0x00,
+    'v', // value
+  };
+  prv_check_insert_with_timestamp(cmd64, sizeof(cmd64), BLOB_DB_SUCCESS);
+  pbl_test_assert_eq(s_insert_with_timestamp_calls, 2);
+  pbl_test_assert(s_insert_timestamp == 7258118400LL);
+
+  // A 64-bit command cut short is rejected
+  prv_check_insert_with_timestamp(cmd64, sizeof(cmd64) - 1, BLOB_DB_INVALID_DATA);
+  const uint8_t short64[] = {
+    BLOB_DB_COMMAND_INSERT_WITH_TIMESTAMP_64,
+    0x34,
+    0x12,
+    BlobDBIdSettings,
+    0x00,
+    0x19,
+    0x9e,
+    0xb0,
+    0x01,
+    0x00,
+    0x00,
+    0x00,
+    0x00,
+    0x00,
+  };
+  prv_check_insert_with_timestamp(short64, sizeof(short64), BLOB_DB_INVALID_DATA);
+  pbl_test_assert_eq(s_insert_with_timestamp_calls, 2);
+}
+
+/*************************************
+ * INSERT_64
+ *************************************/
+
+//! Send INSERT_64 of a 16-byte key and @p val, and return the response code
+static BlobDBResponse prv_insert_64(BlobDBId db_id, const void *val, size_t val_len) {
+  uint8_t msg[256] = {BLOB_DB_COMMAND_INSERT_64, 0x34, 0x12, db_id, 16};
+  size_t len = 5 + 16;
+  msg[len++] = val_len & 0xff;
+  msg[len++] = val_len >> 8;
+  memcpy(&msg[len], val, val_len);
+  len += val_len;
+  s_item_len = -1;
+  uint8_t *resp = process_blob_db_command(msg, len);
+  pbl_test_assert_eq(resp[0] | (resp[1] << 8), 0x1234);
+  return resp[2];
+}
+
+PBL_TEST(blob_db_endpoint, insert_64) {
+  SerializedTimelineItemHeader hdr = prv_item_header();
+  // 2200-01-01, past 2106
+  hdr.common.timestamp = 7258118400LL;
+
+  const BlobDBId dbs[] = {BlobDBIdPins, BlobDBIdReminders, BlobDBIdNotifs};
+  for (size_t i = 0; i < sizeof(dbs) / sizeof(dbs[0]); i++) {
+    pbl_test_assert_eq(prv_insert_64(dbs[i], &hdr, sizeof(hdr)), BLOB_DB_SUCCESS);
+    // As sent, whatever the capabilities
+    pbl_test_assert_eq(s_item_db, dbs[i]);
+    pbl_test_assert_eq(s_item_len, sizeof(hdr));
+    pbl_test_assert_mem_eq(s_item, &hdr, sizeof(hdr));
+  }
+  // Also from a phone without the capability
+  fake_comm_session_set_capabilities(0);
+  pbl_test_assert_eq(prv_insert_64(BlobDBIdPins, &hdr, sizeof(hdr)), BLOB_DB_SUCCESS);
+  pbl_test_assert_mem_eq(s_item, &hdr, sizeof(hdr));
+  fake_comm_session_set_capabilities(UINT32_MAX);
+
+  // Times out of the range of protocol times are rejected
+  const int64_t invalid[] = {-1, PBL_PP_TIME64_MAX + 1, INT64_MAX};
+  for (size_t i = 0; i < sizeof(invalid) / sizeof(invalid[0]); i++) {
+    hdr.common.timestamp = invalid[i];
+    pbl_test_assert_eq(prv_insert_64(BlobDBIdPins, &hdr, sizeof(hdr)), BLOB_DB_INVALID_DATA);
+    pbl_test_assert_eq(s_item_len, -1);
+  }
+  hdr.common.timestamp = PBL_PP_TIME64_MAX;
+  pbl_test_assert_eq(prv_insert_64(BlobDBIdPins, &hdr, sizeof(hdr)), BLOB_DB_SUCCESS);
+
+  // A value shorter than the header never reaches the database
+  for (size_t i = 0; i < sizeof(dbs) / sizeof(dbs[0]); i++) {
+    pbl_test_assert_eq(prv_insert_64(dbs[i], &hdr, sizeof(hdr) - 1), BLOB_DB_INVALID_DATA);
+    pbl_test_assert_eq(s_item_len, -1);
+  }
 }

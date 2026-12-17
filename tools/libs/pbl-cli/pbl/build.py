@@ -4,8 +4,8 @@
 """What the CLI knows about a configured build directory.
 
 Everything is read back from the build's own byproducts -- ``.config`` for
-the Kconfig symbols and ``CMakeCache.txt`` for the board, the variant and
-the application -- so the CLI never has to be kept in sync with the build
+the Kconfig symbols and ``CMakeCache.txt`` for the board and the
+application -- so the CLI never has to be kept in sync with the build
 by hand.
 """
 
@@ -104,7 +104,7 @@ class BuildDir:
     def ensure_configured(self):
         if not self.configured:
             raise CommandContextError(
-                f"{self.path} is not configured -- run 'pbl configure --board BOARD' first"
+                f"{self.path} is not configured -- run 'pbl configure --board BOARD APP' first"
             )
 
     @property
@@ -158,10 +158,6 @@ class BuildDir:
         return self._board
 
     @property
-    def variant(self):
-        return self.cache.get("VARIANT", "normal")
-
-    @property
     def generator(self):
         return self.cache.get("CMAKE_GENERATOR", "Ninja")
 
@@ -170,7 +166,7 @@ class BuildDir:
     @property
     def app_dir(self):
         """The source directory of the application the build is for."""
-        return self.cache.get("PBL_APPLICATION_SOURCE_DIR") or os.path.join(self.topdir, "pebble")
+        return self.cache.get("PBL_APPLICATION_SOURCE_DIR")
 
     @property
     def project(self):

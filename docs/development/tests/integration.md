@@ -17,7 +17,7 @@ board it builds the flash images, boots QEMU headless on a private copy of
 them, and shuts it down when the tests are done:
 
 ```shell
-pbl configure --board qemu_pebble/m33
+pbl configure --board qemu_pebble/m33 pebble/apps/normal
 pbl build
 pbl itest
 ```
@@ -27,7 +27,7 @@ fresh flash file, serving its console and the QEMU serial protocol on TCP
 ports. Built with sanitizers, it runs the suite under them:
 
 ```shell
-pbl configure --board native -DCONFIG_ASAN=y -DCONFIG_UBSAN=y
+pbl configure --board native -DCONFIG_ASAN=y -DCONFIG_UBSAN=y pebble/apps/normal
 pbl itest
 ```
 
@@ -95,7 +95,7 @@ what plays the phone. The same tests run on any of:
 
 | Watch | Phone | How |
 |---|---|---|
-| Emulator or native | Bumble, software controllers | a `CONFIG_NIMBLE_HCI_UART` build, by default |
+| Emulator or native | Bumble, software controllers | a `CONFIG_NIMBLE_HCI_DRIVER` build, by default |
 | Emulator or native | Bumble, on a dongle | `--bt-hci lab`: the lab's first dongle for the watch, its second for the phone |
 | Watch, serial console | Bumble, on a dongle | the lab's watch, and its first dongle for the phone |
 | Watch, serial console | CoreApp | `--phone coreapp` (not supported yet) |
@@ -175,18 +175,18 @@ opens the link with and declines the watch's requests to change them:
 those updates stall the watch's sending for seconds, and some fail and
 drop the link.
 
-An emulator or a native build with `CONFIG_NIMBLE_HCI_UART` needs a controller
+An emulator or a native build with `CONFIG_NIMBLE_HCI_DRIVER` needs a controller
 of its own (QEMU's fourth serial port, the native program's `-b`).
 By default it gets Bumble's software controllers (`virtual`), two linked
 in memory, one for the watch and one for the harness: they cover the host
 stacks and the protocols above them, not a radio, and are what CI uses: it
 runs the normal tests on a normal build and the PRF tests on a PRF build,
-both with `CONFIG_NIMBLE_HCI_UART`, so that tests needing a phone run too.
+both with `CONFIG_NIMBLE_HCI_DRIVER`, so that tests needing a phone run too.
 With real ones it takes two dongles, one for the watch and one for the
 harness: the lab's (`--bt-hci lab`), or given on the command line:
 
 ```shell
-pbl configure --board qemu_pebble/m33 -DCONFIG_NIMBLE_HCI_UART=y
+pbl configure --board qemu_pebble/m33 -DCONFIG_NIMBLE_HCI_DRIVER=y pebble/apps/normal
 pbl itest --bt-hci /dev/cu.usbmodem1101 --ble-controller /dev/cu.usbmodem1201
 ```
 
@@ -247,12 +247,14 @@ The `iphone` fixture of `bluetooth/` is an iPhone the watch subscribed to;
 
 ### Other applications
 
-The tests are for the firmware unless they say otherwise: one for another
-application, such as a sample, names it with the `application` marker, as
-its directory in the tree, and only runs on a build of it:
+The tests are for the firmware, `pebble/apps/normal`, unless they say
+otherwise: one for other applications, such as the recovery firmware or a
+sample, names them with the `application` marker, as their directories in
+the tree, and only runs on a build of one of them:
 
 ```python
 pytestmark = pytest.mark.application("samples/third_party/nimble/hfp_hf")
+pytestmark = pytest.mark.application("pebble/apps/normal", "pebble/apps/prf")
 ```
 
 ```shell
@@ -312,8 +314,6 @@ the build under test are deselected:
 - `platforms("emery")`: the platform, covering its emulated board too
 - `device_types("hardware")`: `qemu` or `hardware`
 - `requires_config("CONFIG_TOUCH")`: Kconfig symbols that must be set
-- `variants("prf")`: the firmware variant, `normal` or `prf`; unmarked
-  tests are for `normal`
 
 The names are also keywords, so `-k obelix` selects tests declared for
 obelix. `--board` selects for another board than the build's, e.g. to see
@@ -499,9 +499,9 @@ timed on it, and the low battery screen shown by powering it at 3.5 V.
 Installing the firmware takes a normal build of the same board, bundled:
 
 ```shell
-pbl -b build-main configure --board qemu_pebble/m33
+pbl -b build-main configure --board qemu_pebble/m33 pebble/apps/normal
 pbl -b build-main build bundle
-pbl -b build-prf configure --board qemu_pebble/m33 --variant prf -DCONFIG_NIMBLE_HCI_UART=y
+pbl -b build-prf configure --board qemu_pebble/m33 -DCONFIG_NIMBLE_HCI_DRIVER=y pebble/apps/prf
 pbl -b build-prf build qemu_image_micro qemu_image_spi
 pbl -b build-prf itest --no-build --bt-hci virtual --main-build "$PWD/build-main"
 ```

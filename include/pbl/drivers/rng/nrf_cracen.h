@@ -50,9 +50,10 @@ extern const struct pbl_rng_ops pbl_rng_nrf_cracen_ops;
 #define PBL_RNG_NRF_CRACEN_DEFINE(sym, _cracen)                                \
   PBL_RNG_STATE_DEFINE(sym);                                                   \
   static struct pbl_rng_nrf_cracen_state sym##_nrf_cracen_state;               \
-  PBL_DEVICE_INSTANCE(sym, struct pbl_rng_nrf_cracen, struct pbl_rng, rng) {   \
+  PBL_DEVICE_INSTANCE(sym, struct pbl_rng_nrf_cracen, struct pbl_rng, rng) = { \
     .rng = PBL_RNG_INIT(sym, "rng", &(_cracen)->dev, &pbl_rng_nrf_cracen_ops), \
-    .state = &sym##_nrf_cracen_state, .cracen = (_cracen),                     \
+    .state = &sym##_nrf_cracen_state,                                          \
+    .cracen = (_cracen),                                                       \
   }
 
 /** @} */

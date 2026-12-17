@@ -20,7 +20,7 @@ Ninja generator, which `pbl configure` uses.
 ## What it contains
 
 The SBOM is derived from the build itself, so it lists exactly the components
-of the configured board and variant:
+of the configured board and application:
 
 1. Ninja lists every input of `pebbleos.elf` (sources, objects, prebuilt
    libraries, resources) and, from its dependency logs, every header each

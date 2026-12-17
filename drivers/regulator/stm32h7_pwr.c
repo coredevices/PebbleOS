@@ -44,10 +44,11 @@ static const struct pbl_regulator_ops s_ops = {
   .disable = prv_disable,
 };
 
-#define PBL_REGULATOR_STM32H7_PWR_DEFINE(sym, _name, _base, _id, _always_on)                 \
-  PBL_REGULATOR_STATE_DEFINE(sym);                                                           \
-  PBL_DEVICE_INSTANCE(sym, struct pbl_regulator_stm32h7_pwr, struct pbl_regulator, reg) {    \
-    .reg = PBL_REGULATOR_INIT(sym, _name, nullptr, &s_ops, 0U, _always_on), .base = (_base), \
+#define PBL_REGULATOR_STM32H7_PWR_DEFINE(sym, _name, _base, _id, _always_on)                \
+  PBL_REGULATOR_STATE_DEFINE(sym);                                                          \
+  PBL_DEVICE_INSTANCE(sym, struct pbl_regulator_stm32h7_pwr, struct pbl_regulator, reg) = { \
+    .reg = PBL_REGULATOR_INIT(sym, _name, nullptr, &s_ops, 0U, _always_on),                 \
+    .base = (_base),                                                                        \
   }
 
 #include PBL_DT_INSTANCES(st_stm32h747_pwr)

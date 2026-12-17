@@ -83,6 +83,21 @@ It exists with `CONFIG_KERNEL_NOCACHE`, which only cores with a data cache
 `select KERNEL_NOCACHE if CPU_HAS_DCACHE`. Without it, `PBL_NOCACHE` places
 nothing specially, and neither the section nor its MPU slot exists.
 
+## Stacks and local RAM
+
+Stacks are defined with `PBL_THREAD_STACK_DEFINE()` for a thread, or
+`PBL_KERNEL_STACK_DEFINE()` for one only privileged code switches to, such as
+the stack a thread's system calls run on (`pbl/kernel/thread.h`). Both land in
+`.kernel_stacks`, which is zeroed at boot.
+
+Some SoCs have RAM only the CPU reaches, which no DMA or other bus master
+accesses, such as a core coupled memory. `CONFIG_LOCAL_RAM_BASE` and
+`CONFIG_LOCAL_RAM_SIZE` describe it, by default from the devicetree. With it,
+the stacks and the ISR stack go there, and so does the kernel heap with
+`CONFIG_KERNEL_HEAP_LOCAL_RAM`. Nothing else is placed there, so code that
+hands memory to a DMA needs no marking; the DMA class refuses a buffer in
+local RAM.
+
 ## Heaps
 
 `pbl/kernel/heap.h` is a first-fit allocator over a region the caller
@@ -91,7 +106,8 @@ corruption to a handler instead of asserting, and, with
 `CONFIG_MALLOC_INSTRUMENTATION`, records the caller of every block so
 heap reports such as `pbl heapstats` can attribute it.
 
-The kernel owns one heap, between `_heap_start` and `_heap_end`.
+The kernel owns one heap, between `_heap_start` and `_heap_end`: the RAM left
+after the kernel's data, or after the stacks in local RAM.
 `pbl/kernel/malloc.h` allocates from it: `pbl_malloc()`, `pbl_zalloc()`,
 `pbl_calloc()`, `pbl_realloc()`, `pbl_strdup()` and `pbl_free()`, with
 `_check` variants that never return NULL. They use the kernel heap whatever

@@ -3,6 +3,7 @@
 
 #pragma once
 
+#include <pebble/graphics/ui/window_stack_animation.h>
 #include <pebble/services/compositor/compositor.h>
 
 /**
@@ -13,7 +14,7 @@
  */
 
 /** @brief Duration of the port hole transition, in milliseconds. */
-#define PORT_HOLE_TRANSITION_DURATION_MS (6 * ANIMATION_TARGET_FRAME_INTERVAL_MS)
+#define PORT_HOLE_TRANSITION_DURATION_MS WINDOW_TRANSITION_ROUND_DURATION_MS
 
 /**
  * @brief Get the port hole transition between apps.
@@ -23,15 +24,5 @@
  */
 const CompositorTransition *compositor_port_hole_transition_app_get(
     CompositorTransitionDirection direction);
-
-/**
- * @brief Fill a ring along the edge of the framebuffer.
- *
- * @param ctx Graphics context to draw into.
- * @param pixels Thickness of the ring, in pixels.
- * @param ring_color Color of the ring.
- */
-void compositor_port_hole_transition_draw_outer_ring(GContext *ctx, int16_t pixels,
-                                                     GColor ring_color);
 
 /** @} */

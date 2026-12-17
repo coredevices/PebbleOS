@@ -3,6 +3,8 @@
 
 #include <stdio.h>
 
+#include <pbl/util/uuid.h>
+
 #include <pbl_test.h>
 #include <pebble/services/blob_db/pin_db.h>
 #include <pebble/services/timeline/timeline.h>
@@ -192,4 +194,29 @@ PBL_TEST(pin_db, flush_keeps_watch_pins) {
   TimelineItem item;
   pbl_test_assert_ok(pin_db_read_item_header(&item, &watch_item.header.id));
   pbl_test_assert(item.header.from_watch);
+}
+
+// 64-bit times
+////////////////////////////////////////////////////////////////
+
+static int prv_insert_at(time_t timestamp) {
+  TimelineItem src = item1;
+  src.header.timestamp = timestamp;
+  SerializedTimelineItemHeader hdr;
+  timeline_item_serialize_header(&src, &hdr);
+  return pin_db_insert((uint8_t *)&item1.header.id, sizeof(TimelineItemId), (uint8_t *)&hdr,
+                       sizeof(hdr));
+}
+
+PBL_TEST(pin_db, stores_64_bit_times) {
+  // Past 2106
+  pbl_test_assert_ok(prv_insert_at((time_t)5000000000LL));
+
+  TimelineItem item;
+  pbl_test_assert_ok(pin_db_read_item_header(&item, &item1.header.id));
+  pbl_test_assert(item.header.timestamp == (time_t)5000000000LL);
+  pbl_test_assert(uuid_equal(&item.header.parent_id, &item1.header.parent_id));
+  pbl_test_assert_eq(item.header.layout, LayoutIdTest);
+  pbl_test_assert_eq(pin_db_get_len((uint8_t *)&item1.header.id, sizeof(TimelineItemId)),
+                     sizeof(SerializedTimelineItemHeader));
 }

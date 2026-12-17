@@ -1,70 +1,108 @@
 /* SPDX-FileCopyrightText: 2024 Google LLC */
 /* SPDX-License-Identifier: Apache-2.0 */
 
+#include <inttypes.h>
 #include <stdint.h>
 
 #include <pbl/crc/crc.h>
 #include <pbl/drivers/flash/driver.h>
 #include <pbl/kernel/malloc.h>
 #include <pbl/logging/logging.h>
+#include <pbl/util/math.h>
 
 PBL_LOG_MODULE_DECLARE(driver_flash, CONFIG_DRIVER_FLASH_LOG_LEVEL);
 
-static size_t prv_allocate_crc_buffer(void **buffer) {
-  // Try to allocate a big buffer for reading flash data. If we can't,
-  // use a smaller one.
-  unsigned int chunk_size = 1024;
-  *buffer = pbl_malloc(chunk_size);
-  if (!*buffer) {
+#define CRC_CHUNK       1024U
+#define CRC_SMALL_CHUNK 128U
+
+struct crc_buf {
+  uint8_t small[CRC_SMALL_CHUNK];
+  uint8_t *data;
+  size_t size;
+};
+
+static void prv_buf_alloc(struct crc_buf *buf) {
+  buf->data = pbl_malloc(CRC_CHUNK);
+  buf->size = CRC_CHUNK;
+  if (buf->data == nullptr) {
     PBL_LOG_WRN("Insufficient memory for a large CRC buffer, going slow");
-
-    chunk_size = 128;
-    *buffer = pbl_malloc_check(chunk_size);
+    buf->data = buf->small;
+    buf->size = sizeof(buf->small);
   }
-  return chunk_size;
 }
 
-uint32_t pbl_flash_crc32(const struct pbl_flash *flash, uint32_t flash_addr, size_t num_bytes) {
-  void *buffer;
-  unsigned int chunk_size = prv_allocate_crc_buffer(&buffer);
-
-  uint32_t crc = 0;
-  while (num_bytes > chunk_size) {
-    (void)pbl_flash_read(flash, flash_addr, buffer, chunk_size);
-    crc = pbl_crc32(crc, buffer, chunk_size);
-
-    num_bytes -= chunk_size;
-    flash_addr += chunk_size;
+static void prv_buf_free(struct crc_buf *buf) {
+  if (buf->data != buf->small) {
+    pbl_free(buf->data);
   }
-
-  (void)pbl_flash_read(flash, flash_addr, buffer, num_bytes);
-  crc = pbl_crc32(crc, buffer, num_bytes);
-
-  pbl_free(buffer);
-
-  return crc;
 }
 
-uint32_t pbl_flash_crc32_legacy(const struct pbl_flash *flash, uint32_t flash_addr,
-                                size_t num_bytes) {
-  void *buffer;
-  unsigned int chunk_size = prv_allocate_crc_buffer(&buffer);
+static int prv_read(const struct pbl_flash *flash, uint32_t addr, struct crc_buf *buf, size_t len) {
+  int ret;
 
+  ret = pbl_flash_read(flash, addr, buf->data, len);
+  if (ret != 0) {
+    PBL_LOG_ERR("CRC of 0x%" PRIx32 " failed: %d", addr, ret);
+  }
+
+  return ret;
+}
+
+int pbl_flash_crc32(const struct pbl_flash *flash, uint32_t flash_addr, size_t num_bytes,
+                    uint32_t *crc) {
+  struct crc_buf buf;
+  uint32_t val = 0;
+  int ret = 0;
+
+  prv_buf_alloc(&buf);
+
+  while (num_bytes > 0U) {
+    size_t chunk = PBL_MIN(buf.size, num_bytes);
+
+    ret = prv_read(flash, flash_addr, &buf, chunk);
+    if (ret != 0) {
+      goto out;
+    }
+    val = pbl_crc32(val, buf.data, chunk);
+
+    num_bytes -= chunk;
+    flash_addr += chunk;
+  }
+
+  *crc = val;
+
+out:
+  prv_buf_free(&buf);
+
+  return ret;
+}
+
+int pbl_flash_crc32_legacy(const struct pbl_flash *flash, uint32_t flash_addr, size_t num_bytes,
+                           uint32_t *crc) {
+  struct crc_buf buf;
   struct pbl_crc32_legacy checksum;
+  int ret = 0;
+
+  prv_buf_alloc(&buf);
   pbl_crc32_legacy_init(&checksum);
 
-  while (num_bytes > chunk_size) {
-    (void)pbl_flash_read(flash, flash_addr, buffer, chunk_size);
-    pbl_crc32_legacy_update(&checksum, buffer, chunk_size);
+  while (num_bytes > 0U) {
+    size_t chunk = PBL_MIN(buf.size, num_bytes);
 
-    num_bytes -= chunk_size;
-    flash_addr += chunk_size;
+    ret = prv_read(flash, flash_addr, &buf, chunk);
+    if (ret != 0) {
+      goto out;
+    }
+    pbl_crc32_legacy_update(&checksum, buf.data, chunk);
+
+    num_bytes -= chunk;
+    flash_addr += chunk;
   }
 
-  (void)pbl_flash_read(flash, flash_addr, buffer, num_bytes);
-  pbl_crc32_legacy_update(&checksum, buffer, num_bytes);
+  *crc = pbl_crc32_legacy_finish(&checksum);
 
-  pbl_free(buffer);
+out:
+  prv_buf_free(&buf);
 
-  return pbl_crc32_legacy_finish(&checksum);
+  return ret;
 }

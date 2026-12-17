@@ -1149,7 +1149,7 @@ static const struct pbl_udc_ops s_ops = {
   PBL_UDC_STATE_DEFINE(sym);                                                                       \
   static struct pbl_udc_dwc2_state sym##_dwc2_state = {.vbus_lock = PBL_MUTEX_INITIALIZER};        \
   static const struct pbl_pinctrl sym##_dwc2_pins = PBL_PINCTRL(_pinctrl, nullptr, 0);             \
-  PBL_DEVICE_INSTANCE(sym, struct pbl_udc_dwc2, struct pbl_udc, udc){                              \
+  PBL_DEVICE_INSTANCE(sym, struct pbl_udc_dwc2, struct pbl_udc, udc) = {                           \
     .udc = PBL_UDC_INIT(sym, _name, nullptr, &s_ops,                                               \
                         1U + PBL_ARRAY_SIZE(((const uint16_t[]){__VA_ARGS__})),                    \
                         (_phy) != nullptr ? PBL_UDC_SPEED_HIGH : PBL_UDC_SPEED_FULL, 0U, nullptr), \

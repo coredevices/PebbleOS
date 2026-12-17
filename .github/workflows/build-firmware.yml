@@ -56,7 +56,7 @@ jobs:
     runs-on: ubuntu-24.04
 
     container:
-      image: ghcr.io/coredevices/pebbleos-docker:v21
+      image: ghcr.io/coredevices/pebbleos-docker:v22
 
     strategy:
       matrix:
@@ -125,7 +125,7 @@ jobs:
 
       - name: Configure
         run: >-
-          pbl configure --board '${{ matrix.board }}' -DCONFIG_FIRMWARE_SLOT=${{ matrix.slot }} -DCONFIG_RELEASE=y
+          pbl configure --board '${{ matrix.board }}' -DCONFIG_FIRMWARE_SLOT=${{ matrix.slot }} -DCONFIG_RELEASE=y pebble/apps/normal
           ${{ inputs.experimental && '-DCONFIG_EXPERIMENTAL_FEATURES=y' || '' }}
 
       - name: Build
@@ -195,7 +195,7 @@ jobs:
     runs-on: ubuntu-24.04
 
     container:
-      image: ghcr.io/coredevices/pebbleos-docker:v21
+      image: ghcr.io/coredevices/pebbleos-docker:v22
 
     strategy:
       matrix:
@@ -238,7 +238,7 @@ jobs:
 
       # Builds and tests what nightly users run, the experimental features too
       - name: Configure
-        run: pbl configure --board '${{ matrix.board }}' -DCONFIG_EXPERIMENTAL_FEATURES=y
+        run: pbl configure --board '${{ matrix.board }}' -DCONFIG_EXPERIMENTAL_FEATURES=y pebble/apps/normal
 
       - name: Build
         run: pbl build

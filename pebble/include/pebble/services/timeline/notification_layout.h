@@ -7,10 +7,13 @@
 #include "layout_layer.h"
 #include "timeline_layout.h"
 
-#include <pebble/applib/ui/kino/kino_layer.h>
+#include <pebble/applib/app_timer.h>
+#include <pebble/applib/ui/status_bar_layer.h>
+#include <pebble/ui/kino/layer.h>
 #include <pebble/services/notifications/notification_conversation.h>
 #include <pebble/services/timeline/attribute.h>
 #include <pebble/services/timeline/timeline_resources.h>
+#include <pebble/ui/kino/layer.h>
 
 /**
  * @defgroup services_timeline_notification_layout Notification layout
@@ -72,6 +75,8 @@
 /** @brief Vertical origin of the round top banner circle. */
 #define LAYOUT_TOP_BANNER_ORIGIN_Y \
   (LAYOUT_TOP_BANNER_HEIGHT_ROUND - (BANNER_CIRCLE_RADIUS + STATUS_BAR_LAYER_HEIGHT) - 1)
+/** @brief Bottom edge of the round top banner circle at rest, relative to the layout. */
+#define LAYOUT_TOP_BANNER_BOTTOM_Y (LAYOUT_TOP_BANNER_ORIGIN_Y + BANNER_CIRCLE_RADIUS)
 
 /** @brief Largest layout origin y at which its text is considered visible. */
 #define TEXT_VISIBLE_UPPER_THRESHOLD (STATUS_BAR_LAYER_HEIGHT - INTERPOLATE_MOOOK_BOUNCE_BACK - 1)
@@ -225,6 +230,10 @@ typedef struct {
   GSize view_size;
   /** Scroll of an overflowing banner title, allocated only while it runs. */
   NotificationBannerMarquee *banner_marquee;
+#if PBL_ROUND
+  /** Whether the card line naming the sender or app is hidden while the peek draws it. */
+  bool peek_name_hidden;
+#endif
 
   /** Pills shown, in order. */
   NotificationPill pills[NOTIFICATION_MAX_PILLS];
@@ -435,6 +444,28 @@ bool notification_layout_get_banner_title_frame(const LayoutLayer *layout, GRect
  * @brief Draw the banner title at the current drawing box origin, clipped to the caller's clip box.
  */
 void notification_layout_draw_banner_title_in_box(const LayoutLayer *layout, GContext *ctx);
+
+#if PBL_ROUND
+/**
+ * @brief Get the box of the round card line showing the banner name (the chat, sender or app),
+ * relative to the layout.
+ * @return true if the card shows the name on a single line.
+ */
+bool notification_layout_get_peek_name_box(LayoutLayer *layout, GRect *box_out);
+
+/**
+ * @brief Draw the card line showing the banner name as the card does, in box relative to the
+ * drawing box, with the given text color.
+ * @param box_on_screen Where box is on the screen, which places the round text flow.
+ */
+void notification_layout_draw_peek_name(LayoutLayer *layout, GContext *ctx, const GRect *box,
+                                        GPoint box_on_screen, GColor color);
+
+/**
+ * @brief Hide or show the card's own line showing the banner name, while the peek draws it.
+ */
+void notification_layout_set_peek_name_hidden(LayoutLayer *layout, bool hidden);
+#endif
 
 /**
  * @brief Scroll a banner title that does not fit, a few times, then settle on the ellipsis.

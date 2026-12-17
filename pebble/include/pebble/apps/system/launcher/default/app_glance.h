@@ -5,9 +5,9 @@
 
 #include <pbl/util/uuid.h>
 
-#include <pebble/applib/ui/kino/kino_reel.h>
 #include <pebble/apps/system/launcher/default/app_glance_service.h>
 #include <pebble/services/app_glances/app_glance_service.h>
+#include <pebble/ui/kino/reel.h>
 
 //! Forward declaration
 typedef struct LauncherAppGlance LauncherAppGlance;

@@ -6,7 +6,7 @@
 #include <pbl/kernel/time.h>
 
 #include <pebble/services/time.h>
-#include <pebble/syscall/syscall.h>
+#include <pebble/syscalls.h>
 #include <services/clock/tz_storage.h>
 
 // Fakes the clock service's timezone storage and its time syscalls, over

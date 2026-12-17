@@ -105,7 +105,8 @@ struct pbl_mpu_region {
  * @param region Region to add, which must stay valid.
  * @return 0 on success.
  * @retval -ENOSPC No slot is left.
- * @retval -EINVAL The region overlaps another static region.
+ * @retval -EINVAL The region overlaps another static region, or the architecture can't protect
+ *                 its range.
  *
  * Needs @c CONFIG_MPU.
  */

@@ -5,8 +5,8 @@
 
 #include <stdint.h>
 
-#include <pebble/applib/ui/animation.h>
-#include <pebble/applib/ui/progress_layer.h>
+#include <pebble/graphics/animation/animation.h>
+#include <pebble/ui/progress_layer.h>
 
 #define LOADING_LAYER_DEFAULT_SIZE {79, PROGRESS_SUGGESTED_HEIGHT}
 

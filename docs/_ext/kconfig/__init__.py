@@ -73,7 +73,8 @@ def kconfig_load(app: Sphinx) -> tuple[kconfiglib.Kconfig, dict[str, str]]:
     os.environ.update(env)
     try:
         # The firmware's Kconfig is the root of its tree, and sources PebbleOS's.
-        return kconfiglib.Kconfig(str(PBL_BASE / "pebble" / "Kconfig"), warn=False), {}
+        root = PBL_BASE / "pebble" / "apps" / "normal" / "Kconfig"
+        return kconfiglib.Kconfig(str(root), warn=False), {}
     finally:
         for name, value in saved.items():
             if value is None:

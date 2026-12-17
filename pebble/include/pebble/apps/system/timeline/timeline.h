@@ -4,15 +4,15 @@
 #pragma once
 
 #include <pebble/applib/app_timer.h>
-#include <pebble/applib/ui/action_menu_layer.h>
-#include <pebble/applib/ui/ui.h>
 #include <pebble/apps/system/timeline/layer.h>
 #include <pebble/apps/system/timeline/model.h>
 #include <pebble/apps/system/timeline/peek_layer.h>
 #include <pebble/apps/system/timeline/pin_window.h>
+#include <pebble/graphics/ui/action_menu_layer.h>
 #include <pebble/popups/timeline/timeline_item_layer.h>
 #include <pebble/process_management/pebble_process_md.h>
 #include <pebble/process_state/app_state/app_state.h>
+#include <pebble/ui/ui.h>
 
 typedef enum {
   TimelineAppStateNone = 0,
@@ -50,8 +50,8 @@ typedef struct {
   TimelineLayer timeline_layer;
   PeekLayer peek_layer;
 
-  EventServiceInfo blobdb_event_info;
-  EventServiceInfo focus_event_info;
+  struct pbl_wire_subscriber blob_db_subscriber;
+  struct pbl_wire_subscriber focus_subscriber;
 
   AppTimer *inactive_timer_id;      //!< To go back to watchface after inactivity
   AppTimer *intro_timer_id;         //!< To perform the intro animation after a peek

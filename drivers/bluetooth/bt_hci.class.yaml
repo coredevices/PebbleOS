@@ -1,0 +1,9 @@
+# SPDX-FileCopyrightText: 2026 Core Devices LLC
+# SPDX-License-Identifier: Apache-2.0
+
+class: bt_hci
+type: struct pbl_bt_hci
+include: pbl/drivers/bt_hci.h
+driver-include: pbl/drivers/bt_hci/driver.h
+roles:
+  bt_hci: NIMBLE_HCI_DRIVER

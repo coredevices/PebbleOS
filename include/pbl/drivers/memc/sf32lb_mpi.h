@@ -31,8 +31,8 @@ struct pbl_memc_sf32lb_mpi_state {
 
 /** @brief SF32LB MPI controller. */
 struct pbl_memc_sf32lb_mpi {
-  /** Device. */
-  struct pbl_device dev;
+  /** Memory controller. */
+  struct pbl_memc memc;
   /** Registers. */
   uintptr_t base;
   /** Memory-mapped window. */
@@ -70,7 +70,7 @@ struct pbl_memc_sf32lb_mpi {
   static struct pbl_memc_sf32lb_mpi_state sym##_mpi_state;                                        \
   PBL_CLK_ASSIGNED_DEFINE(sym##_assigned, __VA_ARGS__);                                           \
   const struct pbl_memc_sf32lb_mpi sym = {                                                        \
-    .dev = PBL_DEVICE_INIT_CLASS(sym, _name, nullptr, nullptr, &pbl_memc_class),                  \
+    .memc = PBL_MEMC_INIT(sym, _name, nullptr, nullptr),                                          \
     .base = (_base),                                                                              \
     .mem_base = (_mem_base),                                                                      \
     .mem_size = (_mem_size),                                                                      \
@@ -80,7 +80,7 @@ struct pbl_memc_sf32lb_mpi {
     .assigned = sym##_assigned,                                                                   \
     .state = &sym##_mpi_state,                                                                    \
   };                                                                                              \
-  PBL_DEVICE_REGISTER(sym, &sym.dev)
+  PBL_DEVICE_REGISTER(sym, &sym.memc.dev)
 
 /**
  * @brief Set up the pins and the clock parents of a controller, once.

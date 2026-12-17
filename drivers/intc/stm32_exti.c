@@ -22,6 +22,7 @@
 #define EXTI_IMR(line)   STM32H7_EXTI_CORE_IMR_OFFSET(line)
 #define EXTI_PR(line)    STM32H7_EXTI_CORE_PR_OFFSET(line)
 #else
+// The STM32F4 has the first bank of the STM32G4
 #include <hardware/stm32g4_exti.h>
 
 #define EXTI_RTSR(line)  STM32G4_EXTI_RTSR_OFFSET(line)
@@ -180,15 +181,30 @@ static void prv_free(const struct pbl_intc *intc, uint32_t hwirq) {
   prv_set(exti->state->missed, hwirq, false);
 }
 
-// A direct line passes the interrupt of its peripheral through, raised at the NVIC
+// A direct line passes the interrupt of its peripheral through, raised at the NVIC; a configurable
+// one takes a software edge
 static int prv_trigger(const struct pbl_intc *intc, uint32_t hwirq) {
   const struct pbl_intc_stm32_exti *exti = prv_exti(intc);
 
-  if ((exti->state->direct[hwirq / 32U] & PBL_BIT(hwirq % 32U)) == 0U) {
+  if (prv_is_direct(exti, hwirq)) {
+    pbl_irq_set_pending(prv_parent(exti, hwirq));
+  } else {
+    pbl_writel(PBL_BIT(hwirq % 32U), exti->base + EXTI_SWIER(hwirq));
+  }
+
+  return 0;
+}
+
+// A direct line follows its peripheral, which keeps its own pending state
+static int prv_clear_pending(const struct pbl_intc *intc, uint32_t hwirq) {
+  const struct pbl_intc_stm32_exti *exti = prv_exti(intc);
+
+  if (prv_is_direct(exti, hwirq)) {
     return -ENOTSUP;
   }
 
-  pbl_irq_set_pending(prv_parent(exti, hwirq));
+  pbl_writel(PBL_BIT(hwirq % 32U), exti->base + EXTI_PR(hwirq));
+  prv_set(exti->state->missed, hwirq, false);
 
   return 0;
 }
@@ -199,6 +215,7 @@ const struct pbl_intc_ops pbl_intc_stm32_exti_ops = {
   .disable = prv_disable,
   .free = prv_free,
   .trigger = prv_trigger,
+  .clear_pending = prv_clear_pending,
 };
 
 void pbl_intc_stm32_exti_isr(const struct pbl_intc_stm32_exti_parent *parent) {

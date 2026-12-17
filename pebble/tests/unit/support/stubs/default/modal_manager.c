@@ -3,7 +3,7 @@
 
 #include <pbl/kernel/compiler.h>
 
-#include <pebble/applib/ui/window_stack_private.h>
+#include <pebble/graphics/ui/window_stack_private.h>
 #include <pebble/ui/modals/modal_manager.h>
 
 WindowStack *PBL_WEAK modal_manager_get_window_stack(ModalPriority priority) {
@@ -35,4 +35,12 @@ ModalProperty PBL_WEAK modal_manager_get_properties(void) {
 }
 
 PBL_WEAK void modal_window_push(Window *window, ModalPriority priority, bool animated) {
+}
+
+PBL_WEAK struct TouchNavState *modal_manager_get_touch_nav_state(void) {
+  return nullptr;
+}
+
+PBL_WEAK struct RecognizerManager *modal_manager_get_recognizer_manager(void) {
+  return nullptr;
 }

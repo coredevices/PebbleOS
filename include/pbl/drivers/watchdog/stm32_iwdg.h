@@ -41,11 +41,12 @@ extern const struct pbl_watchdog_ops pbl_watchdog_stm32_iwdg_ops;
  * @param _base Registers.
  * @param _clk LSI clock, from PBL_CLK().
  */
-#define PBL_WATCHDOG_STM32_IWDG_DEFINE(sym, _name, _base, _clk)                                   \
-  PBL_WATCHDOG_STATE_DEFINE(sym);                                                                 \
-  PBL_DEVICE_INSTANCE(sym, struct pbl_watchdog_stm32_iwdg, struct pbl_watchdog, wdt) {            \
-    .wdt = PBL_WATCHDOG_INIT(sym, _name, nullptr, &pbl_watchdog_stm32_iwdg_ops), .base = (_base), \
-    .clk = _clk,                                                                                  \
+#define PBL_WATCHDOG_STM32_IWDG_DEFINE(sym, _name, _base, _clk)                          \
+  PBL_WATCHDOG_STATE_DEFINE(sym);                                                        \
+  PBL_DEVICE_INSTANCE(sym, struct pbl_watchdog_stm32_iwdg, struct pbl_watchdog, wdt) = { \
+    .wdt = PBL_WATCHDOG_INIT(sym, _name, nullptr, &pbl_watchdog_stm32_iwdg_ops),         \
+    .base = (_base),                                                                     \
+    .clk = _clk,                                                                         \
   }
 
 /** @} */

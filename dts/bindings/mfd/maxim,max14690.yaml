@@ -1,0 +1,96 @@
+# SPDX-License-Identifier: (GPL-2.0-only OR BSD-2-Clause)
+%YAML 1.2
+---
+$id: http://devicetree.org/schemas/mfd/maxim,max14690.yaml#
+$schema: http://devicetree.org/meta-schemas/core.yaml#
+
+title: Maxim MAX14690 Wearable Charge Management Solution
+
+maintainers:
+  - Gerard Marull-Paretas <gerard@teslabs.com>
+
+description:
+  The MAX14690 is a power management IC for small battery powered devices,
+  controlled over I2C. It integrates a linear battery charger, two buck
+  regulators, three LDO regulators that can also act as load switches, a
+  power switch and a monitor multiplexer for its rails.
+
+properties:
+  compatible:
+    const: maxim,max14690
+
+  reg:
+    maxItems: 1
+
+  interrupts:
+    maxItems: 1
+
+  monitored-battery:
+    $ref: /schemas/types.yaml#/definitions/phandle
+    description: The battery being charged, a simple-battery node.
+
+  maxim,fast-charge-current-microamp:
+    description:
+      The fast-charge current the board sets with the resistor on SET
+      (2000 V / RSET), which the pre-charge and charge done currents are
+      programmed as fractions of.
+    minimum: 5000
+    maximum: 500000
+
+  io-channels:
+    maxItems: 1
+    description: The ADC input the MON pin is wired to.
+
+  io-channel-names:
+    const: mon
+
+  regulators:
+    type: object
+    additionalProperties: false
+    description:
+      The buck and LDO regulators, each in a node named after it.
+
+    patternProperties:
+      "^(buck[12]|ldo[1-3])$":
+        type: object
+        $ref: /schemas/regulator/regulator.yaml#
+        unevaluatedProperties: false
+
+required:
+  - compatible
+  - reg
+
+dependentRequired:
+  monitored-battery: [ "maxim,fast-charge-current-microamp" ]
+
+additionalProperties: false
+
+examples:
+  - |
+    #include <dt-bindings/interrupt-controller/irq.h>
+
+    i2c {
+        #address-cells = <1>;
+        #size-cells = <0>;
+
+        pmic@28 {
+            compatible = "maxim,max14690";
+            reg = <0x28>;
+            interrupt-parent = <&gpiog>;
+            interrupts = <7 IRQ_TYPE_EDGE_FALLING>;
+            monitored-battery = <&battery>;
+            maxim,fast-charge-current-microamp = <150000>;
+            io-channels = <&adc2 1>;
+            io-channel-names = "mon";
+
+            regulators {
+                ldo2 {
+                    regulator-name = "vdd-3v2";
+                };
+
+                ldo3 {
+                    regulator-name = "vdd-1v8";
+                };
+            };
+        };
+    };

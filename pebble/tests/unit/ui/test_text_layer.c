@@ -2,7 +2,7 @@
 /* SPDX-License-Identifier: Apache-2.0 */
 
 #include <pbl_test.h>
-#include <pebble/applib/ui/text_layer.h>
+#include <pebble/graphics/ui/text_layer.h>
 
 // Stubs
 /////////////////////

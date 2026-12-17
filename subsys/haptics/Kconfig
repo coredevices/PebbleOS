@@ -1,0 +1,18 @@
+# SPDX-FileCopyrightText: 2026 Core Devices LLC
+# SPDX-License-Identifier: Apache-2.0
+
+menuconfig HAPTICS_PLAYER
+    bool "Haptics player"
+    depends on HAPTICS
+    select KERNEL_SYS_WORKQ_HIGH
+    help
+      Plays patterns on a haptic actuator: times their steps, and plays
+      the primitives the actuator does not have as short pulses.
+
+if HAPTICS_PLAYER
+
+module = HAPTICS_PLAYER
+module-str = Haptics player
+source "subsys/logging/Kconfig.template.log_level"
+
+endif

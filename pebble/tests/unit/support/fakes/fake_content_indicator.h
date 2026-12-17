@@ -3,7 +3,7 @@
 
 #pragma once
 
-#include <pebble/applib/ui/content_indicator_private.h>
+#include <pebble/graphics/ui/content_indicator_private.h>
 
 static ContentIndicatorsBuffer s_content_indicators_buffer;
 

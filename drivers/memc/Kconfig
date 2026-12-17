@@ -9,3 +9,4 @@ config MEMC
       by those drivers.
 
 rsource "Kconfig.sf32lb_mpi"
+rsource "Kconfig.stm32_fmc"

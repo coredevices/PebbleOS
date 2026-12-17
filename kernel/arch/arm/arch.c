@@ -182,7 +182,8 @@ void arch_thread_regions_set(struct pbl_thread *t, const struct pbl_mpu_region *
     rbar = ARM_MPU_RBAR_VALID | (FIRST_MPU_REGION + i);
 #endif
     if (r != nullptr) {
-      arm_mpu_region_encode(FIRST_MPU_REGION + i, r, &rbar, &attr);
+      const int ret = arm_mpu_region_encode(FIRST_MPU_REGION + i, r, &rbar, &attr);
+      PBL_ASSERTN(ret == 0);
     }
     t->backend.arch.mpu[2 * i] = rbar;
     t->backend.arch.mpu[2 * i + 1] = attr;
@@ -479,11 +480,11 @@ void arch_start(void) {
   }
 }
 
-void arch_idle(pbl_tick_t max_ticks) {
+void arch_idle(void) {
   // PRIMASK: an interrupt still wakes the CPU up, but only runs once the tick is back.
   arm_irq_disable();
   if (sched_idle_confirm()) {
-    idle_enter(max_ticks);
+    idle_enter(timeout_ticks_until_next());
   }
   arm_irq_enable();
 }

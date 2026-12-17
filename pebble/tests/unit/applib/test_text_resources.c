@@ -8,7 +8,7 @@
 #include <pbl/util/math.h>
 #include <pbl/util/size.h>
 
-#include <pebble/applib/graphics/text_resources.h>
+#include <pebble/graphics/text/resources.h>
 #include <pebble/resource/language_pack.h>
 #include <pebble/resource/resource.h>
 #include <pebble/resource/system_resource.h>

@@ -4,11 +4,11 @@
 #pragma once
 
 #include <pebble/applib/app_timer.h>
-#include <pebble/applib/graphics/text.h>
-#include <pebble/applib/ui/animation.h>
-#include <pebble/applib/ui/layer.h>
 #include <pebble/apps/system/timeline/common.h>
 #include <pebble/apps/system/timeline/peek_layer.h>
+#include <pebble/graphics/animation/animation.h>
+#include <pebble/graphics/text/text.h>
+#include <pebble/graphics/ui/layer.h>
 #include <pebble/services/timeline/timeline_layout.h>
 #include <pebble/services/timeline/timeline_layout_animations.h>
 
@@ -17,7 +17,6 @@
 #define TIMELINE_LAYER_FIRST_VISIBLE_LAYOUT 1
 
 #define TIMELINE_LAYER_TEXT_ALIGNMENT PBL_IF_RECT_ELSE(GTextAlignmentLeft, GTextAlignmentRight)
-#define TIMELINE_LAYER_TEXT_VERTICAL_ALIGNMENT GVerticalAlignmentTop
 
 #define TIMELINE_LAYER_SLIDE_MS (150)
 

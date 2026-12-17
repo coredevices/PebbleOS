@@ -3,9 +3,12 @@
 
 #pragma once
 
+#include <stdbool.h>
 #include <stdint.h>
 
+#include <pbl/kernel/compiler.h>
 #include <pbl/util/units.h>
+#include <pbl/wire/wire.h>
 
 #include <pebble/core/pebble_tasks.h>
 #include <pebble/process_management/app_install_types.h>
@@ -28,8 +31,9 @@
  * preferences, foreground apps get what they ask for. The sensor stays off while charging or
  * when the run level disables it.
  *
- * Apps and workers subscribe through the syscalls and receive @c PEBBLE_HRM_EVENT events on
- * their queue. SysWorkq clients subscribe with a callback (see
+ * Apps and workers subscribe through the syscalls; each of their events is notified to
+ * @ref hrm_chan, which they read with sys_hrm_manager_get_event(). SysWorkq clients
+ * subscribe with a callback (see
  * @ref services_hrm_hrm_manager_private):
  *
  * @code{.c}
@@ -114,6 +118,54 @@ typedef uint32_t HRMSessionRef;
 /** @brief Invalid subscription handle. */
 #define HRM_INVALID_SESSION_REF 0
 
+typedef struct HRMBPMData { // 3 bytes
+  uint8_t bpm;
+  uint8_t confidence; //!< algorithm confidence, 0-100
+  bool off_wrist;
+} HRMBPMData;
+
+typedef struct HRMHRVData { // 4 bytes
+  uint16_t ppi_ms;          //!< Peak-to-peak interval (ms)
+  uint8_t confidence;       //!< algorithm confidence, 0-100
+  bool off_wrist;
+} HRMHRVData;
+
+typedef struct HRMSpO2Data { // 4 bytes
+  uint8_t percent;
+  uint8_t confidence; //!< algorithm confidence, 0-100
+  bool off_wrist;
+  uint8_t valid_level : 7; //!< raw algorithm valid level (debug)
+  uint8_t invalid : 1;     //!< raw algorithm invalid flag (debug)
+} HRMSpO2Data;
+
+typedef struct HRMSubscriptionExpiringData { // 4 bytes
+  HRMSessionRef session_ref;
+} HRMSubscriptionExpiringData;
+
+typedef enum HRMEventType {
+  HRMEvent_BPM = 0,
+  HRMEvent_HRV,
+  HRMEvent_SpO2,
+  HRMEvent_SubscriptionExpiring
+} HRMEventType;
+
+typedef struct PBL_PACKED PebbleHRMEvent { // 5 bytes
+  HRMEventType event_type;
+  union {
+    HRMBPMData bpm;
+    HRMHRVData hrv;
+    HRMSpO2Data spo2;
+    HRMSubscriptionExpiringData expiring;
+  };
+} PebbleHRMEvent;
+
+/**
+ * @brief Events of app and worker subscriptions.
+ *
+ * Data: the identifier of the event, for sys_hrm_manager_get_event().
+ */
+PBL_WIRE_CHANNEL_DECLARE(hrm_chan);
+
 /**
  * @brief Minimum warning before a subscription expires, in seconds.
  *
@@ -140,51 +192,63 @@ void hrm_manager_handle_prefs_changed(void);
 bool hrm_manager_has_continuous_green_subscriber(void);
 
 /**
- * @brief Subscribe an app or worker to sensor updates.
+ * @brief Read an event of a subscription of a task.
  *
- * Not for SysWorkq or Main clients, see hrm_manager_subscribe_with_callback(). An existing
- * subscription of the caller is replaced, keeping its session reference. Events are delivered
- * as @c PEBBLE_HRM_EVENT to the caller's task. Foreground apps with an interval of at most
- * @ref HRM_LOW_LATENCY_MAX_INTERVAL_S get low latency updates.
+ * @param task Task the event was notified to.
+ * @param id Identifier the subscriber was notified with.
+ * @param[out] event Event.
+ * @return 0, -EPERM if @p task has no health permission, or -ENOENT if the event is for another
+ * task or was overwritten by newer ones.
+ */
+int hrm_manager_get_event(PebbleTask task, uint32_t id, PebbleHRMEvent *event);
+
+/**
+ * @brief Subscribe the calling app or worker, as sys_hrm_manager_app_subscribe().
  *
- * @param app_id Caller's app install id.
+ * @param app_id App install id of the subscriber.
  * @param update_interval_s Requested update interval, in seconds.
  * @param expire_s Seconds after which the subscription expires, 0 for never.
  * @param features Requested features.
  * @return Session reference.
  */
-HRMSessionRef sys_hrm_manager_app_subscribe(AppInstallId app_id, uint32_t update_interval_s,
-                                            uint16_t expire_s, HRMFeature features);
+HRMSessionRef hrm_manager_app_subscribe(AppInstallId app_id, uint32_t update_interval_s,
+                                        uint16_t expire_s, HRMFeature features);
+
+/**
+ * @brief Get the task owning a subscription.
+ *
+ * A session reference always belongs to the same task.
+ *
+ * @param session Session reference.
+ * @return Task, @c PebbleTask_Unknown if the subscription was not found.
+ */
+PebbleTask hrm_manager_get_session_task(HRMSessionRef session);
 
 /**
  * @brief Get the subscription of an app or worker.
  *
- * Not for SysWorkq subscriptions.
- *
+ * @param task Task of the subscriber.
  * @param app_id App install id.
  * @return Session reference, @ref HRM_INVALID_SESSION_REF if none.
  */
-HRMSessionRef sys_hrm_manager_get_app_subscription(AppInstallId app_id);
+HRMSessionRef hrm_manager_get_app_subscription(PebbleTask task, AppInstallId app_id);
 
 /**
  * @brief Unsubscribe, turning the sensor off if no longer needed.
  *
  * @param session Session reference.
- * @return true on success, false if the subscription was not found.
+ * @return 0, or -ENOENT if the subscription was not found.
  */
-bool sys_hrm_manager_unsubscribe(HRMSessionRef session);
+int hrm_manager_unsubscribe(HRMSessionRef session);
 
 /**
- * @brief Change the features of a subscription.
- *
- * A subscription without features is kept but ignored: it never turns the sensor on and
- * receives no data.
+ * @brief Change the features of a subscription, as sys_hrm_manager_set_features().
  *
  * @param session Session reference.
  * @param features Requested features.
- * @return true on success, false if the subscription was not found.
+ * @return 0, or -ENOENT if the subscription was not found.
  */
-bool sys_hrm_manager_set_features(HRMSessionRef session, HRMFeature features);
+int hrm_manager_set_features(HRMSessionRef session, HRMFeature features);
 
 /**
  * @brief Change the update interval and expiration of a subscription.
@@ -192,31 +256,24 @@ bool sys_hrm_manager_set_features(HRMSessionRef session, HRMFeature features);
  * @param session Session reference.
  * @param update_interval_s Requested update interval, in seconds.
  * @param expire_s Seconds from now after which the subscription expires, 0 for never.
- * @return true on success, false if the subscription was not found.
+ * @return 0, or -ENOENT if the subscription was not found.
  */
-bool sys_hrm_manager_set_update_interval(HRMSessionRef session, uint32_t update_interval_s,
-                                         uint16_t expire_s);
+int hrm_manager_set_update_interval(HRMSessionRef session, uint32_t update_interval_s,
+                                    uint16_t expire_s);
 
 /**
- * @brief Get information on a subscription.
+ * @brief Get information on a subscription, as sys_hrm_manager_get_subscription_info().
  *
  * @param session Session reference.
  * @param[out] app_id If not NULL, app install id of the subscriber.
  * @param[out] update_interval_s If not NULL, update interval, in seconds.
  * @param[out] expire_s If not NULL, seconds until expiration, 0 for never.
  * @param[out] features If not NULL, requested features.
- * @return true on success, false if the subscription was not found.
+ * @return 0, or -ENOENT if the subscription was not found.
  */
-bool sys_hrm_manager_get_subscription_info(HRMSessionRef session, AppInstallId *app_id,
-                                           uint32_t *update_interval_s, uint16_t *expire_s,
-                                           HRMFeature *features);
-
-/**
- * @brief Check whether a heart rate monitor is present and accessible.
- *
- * @return true if the HRM service is built in (@c CONFIG_SERVICE_HRM).
- */
-bool sys_hrm_manager_is_hrm_present(void);
+int hrm_manager_get_subscription_info(HRMSessionRef session, AppInstallId *app_id,
+                                      uint32_t *update_interval_s, uint16_t *expire_s,
+                                      HRMFeature *features);
 
 /**
  * @brief Enable or disable the HRM manager for the current run level.

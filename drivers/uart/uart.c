@@ -403,6 +403,10 @@ int pbl_uart_rx_disable(const struct pbl_uart *uart) {
   }
 
   pbl_irq_lock();
+  if (state->rx_suspended) {
+    (void)uart->ops->rx_resume(uart);
+    state->rx_suspended = false;
+  }
   if (state->rx_enabled) {
     uart->ops->rx_disable(uart);
     state->rx_enabled = false;
@@ -410,4 +414,56 @@ int pbl_uart_rx_disable(const struct pbl_uart *uart) {
   pbl_irq_unlock();
 
   return 0;
+}
+
+int pbl_uart_rx_suspend(const struct pbl_uart *uart, pbl_uart_wake_callback_t cb, void *arg) {
+  struct pbl_uart_state *state = uart->state;
+  int ret = 0;
+
+  if (!pbl_device_is_ready(&uart->dev)) {
+    return -ENODEV;
+  }
+
+  if (uart->ops->rx_suspend == nullptr) {
+    return -ENOTSUP;
+  }
+
+  pbl_irq_lock();
+  if (!state->rx_enabled || state->cfg.flow_ctrl != PBL_UART_FLOW_CTRL_RTS_CTS) {
+    ret = -EINVAL;
+  } else if (!state->rx_suspended) {
+    state->wake_cb = cb;
+    state->wake_arg = arg;
+    ret = uart->ops->rx_suspend(uart);
+    state->rx_suspended = ret == 0;
+  }
+  pbl_irq_unlock();
+
+  return ret;
+}
+
+int pbl_uart_rx_resume(const struct pbl_uart *uart) {
+  struct pbl_uart_state *state = uart->state;
+  int ret = 0;
+
+  if (!pbl_device_is_ready(&uart->dev)) {
+    return -ENODEV;
+  }
+
+  pbl_irq_lock();
+  if (state->rx_suspended) {
+    ret = uart->ops->rx_resume(uart);
+    state->rx_suspended = ret != 0;
+  }
+  pbl_irq_unlock();
+
+  return ret;
+}
+
+void pbl_uart_wake(const struct pbl_uart *uart) {
+  struct pbl_uart_state *state = uart->state;
+
+  if (state->rx_suspended) {
+    state->wake_cb(uart, state->wake_arg);
+  }
 }

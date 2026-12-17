@@ -1,0 +1,127 @@
+/* SPDX-FileCopyrightText: 2026 Core Devices LLC */
+/* SPDX-License-Identifier: Apache-2.0 */
+
+#include <pebble/services/touch/touch_nav_service.h>
+
+#ifdef CONFIG_TOUCH
+
+#include <pbl/kernel/syscall.h>
+
+#include <pebble/applib/graphics/gtypes.h>
+#include <pebble/core/event_loop.h>
+#include <pebble/core/pebble_tasks.h>
+#include <pebble/graphics/ui/recognizer/touch_nav.h>
+#include <pebble/process_management/process_manager.h>
+#include <pebble/process_state/app_state/app_state.h>
+#include <pebble/services/touch/touch.h>
+#include <pebble/syscalls.h>
+#include <pebble/ui/modals/modal_manager.h>
+
+TouchNavState *touch_nav_get_current_state(void) {
+  switch (pebble_task_get_current()) {
+    case PebbleTask_App:
+      return app_state_get_touch_nav_state();
+    case PebbleTask_Main:
+      return modal_manager_get_touch_nav_state();
+    default:
+      return nullptr;
+  }
+}
+
+// --- Action-bar snapshot publish (applib -> current task's nav state) --------------------------
+
+PBL_SYSCALL(void, sys_touch_set_action_bar, (IN_OPT, const GRect *, frame),
+            (VAL, uint8_t, icon_mask)) {
+  touch_nav_set_action_bar(touch_nav_get_current_state(), frame, icon_mask);
+}
+
+// --- Main-bound effects -----------------------------------------------------------------
+
+static void prv_kernel_subscribe_cb(void *unused) {
+  modal_touch_nav_subscribe();
+  // Take the permanent sensor hold here on Main so the sensor stays powered while nav is on.
+  touch_set_system_hold(true);
+}
+
+static void prv_kernel_unsubscribe_cb(void *unused) {
+  modal_touch_nav_unsubscribe();
+}
+
+static void prv_kernel_release_hold_cb(void *unused) {
+  // Release the permanent sensor hold on Main. Queued AFTER prv_kernel_unsubscribe_cb so the
+  // hold outlives the kernel unsubscribe (disable step 5 runs after step 3, not before it).
+  touch_set_system_hold(false);
+}
+
+// --- App-task-bound effects -------------------------------------------------------------------
+
+static void prv_app_subscribe_cb(void *unused) {
+  app_touch_nav_subscribe();
+}
+
+static void prv_app_resync_cb(void *unused) {
+  // Re-evaluate rather than blindly unsubscribe: an app that explicitly opted in follows the
+  // master pref alone, so turning only the Touch Navigation sub-pref off must not cut it off.
+  app_touch_nav_resync();
+}
+
+// --- Concrete transaction ops ------------------------------------------------------------------
+
+static void prv_persist(void *ctx, bool enable) {
+  // The pref file write is done by the shell pref system before we run; flip the runtime gate.
+  touch_set_nav_enabled(enable);
+}
+
+static void prv_kernel_subscribe(void *ctx) {
+  main_work_call(prv_kernel_subscribe_cb, nullptr);
+}
+
+static void prv_take_system_hold(void *ctx) {
+  // Folded into the Main callback above; nothing to do synchronously.
+}
+
+static void prv_synthesize_liftoff(void *ctx) {
+  // Narrow contract: unwinds the backlight hold and driver state only (does not reach managers).
+  touch_release_active();
+}
+
+static void prv_kernel_cancel_reset_unsub(void *ctx) {
+  main_work_call(prv_kernel_unsubscribe_cb, nullptr);
+}
+
+static void prv_app_unsubscribe(void *ctx) {
+  process_manager_call(PebbleTask_App, prv_app_resync_cb, nullptr);
+}
+
+static void prv_release_system_hold(void *ctx) {
+  // Defer to Main instead of releasing synchronously on the calling task: steps 3 (kernel
+  // cancel_and_reset + unsubscribe) are already queued on Main, so scheduling the release
+  // after them makes the actual async order 2->3->5 rather than releasing the hold before 3-4 run.
+  main_work_call(prv_kernel_release_hold_cb, nullptr);
+}
+
+static const TouchNavTxnOps s_txn_ops = {
+  .persist = prv_persist,
+  .kernel_subscribe = prv_kernel_subscribe,
+  .take_system_hold = prv_take_system_hold,
+  .synthesize_liftoff = prv_synthesize_liftoff,
+  .kernel_cancel_reset_unsub = prv_kernel_cancel_reset_unsub,
+  .app_unsubscribe = prv_app_unsubscribe,
+  .release_system_hold = prv_release_system_hold,
+};
+
+void touch_nav_set_enabled(bool enable) {
+  touch_nav_transaction_apply(&s_txn_ops, enable);
+  if (enable) {
+    // Also pick up any already-running app so nav starts working without a relaunch.
+    process_manager_call(PebbleTask_App, prv_app_subscribe_cb, nullptr);
+  }
+}
+
+void touch_nav_master_changed(void) {
+  // The master pref flipped without changing the effective system state (the Touch Navigation
+  // sub-pref is off): only an opted-in running app is affected, so re-evaluate its twin.
+  process_manager_call(PebbleTask_App, prv_app_resync_cb, nullptr);
+}
+
+#endif // CONFIG_TOUCH

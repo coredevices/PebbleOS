@@ -118,11 +118,11 @@ void arch_start(void) {
   }
 }
 
-void arch_idle(pbl_tick_t max_ticks) {
+void arch_idle(void) {
   unsigned int key = arch_irq_lock();
 
   if (sched_idle_confirm()) {
-    idle_enter(max_ticks);
+    idle_enter(timeout_ticks_until_next());
   }
   arch_irq_unlock(key);
 }

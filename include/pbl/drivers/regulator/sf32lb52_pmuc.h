@@ -55,10 +55,12 @@ extern const struct pbl_regulator_ops pbl_regulator_sf32lb52_pmuc_ops;
 #define PBL_REGULATOR_SF32LB52_PMUC_DEFINE(sym, _name, _base, _id, _pull_down, _enable_time_us, \
                                            _always_on)                                          \
   PBL_REGULATOR_STATE_DEFINE(sym);                                                              \
-  PBL_DEVICE_INSTANCE(sym, struct pbl_regulator_sf32lb52_pmuc, struct pbl_regulator, reg) {     \
+  PBL_DEVICE_INSTANCE(sym, struct pbl_regulator_sf32lb52_pmuc, struct pbl_regulator, reg) = {   \
     .reg = PBL_REGULATOR_INIT(sym, _name, nullptr, &pbl_regulator_sf32lb52_pmuc_ops,            \
                               _enable_time_us, _always_on),                                     \
-    .base = (_base), .id = (_id), .pull_down = (_pull_down),                                    \
+    .base = (_base),                                                                            \
+    .id = (_id),                                                                                \
+    .pull_down = (_pull_down),                                                                  \
   }
 
 /** @} */

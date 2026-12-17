@@ -9,19 +9,21 @@
 #include <pbl_test.h>
 #include <pebble/applib/battery_state_service_private.h>
 #include <pebble/applib/connection_service_private.h>
+#include <pebble/applib/graphics/graphics.h>
 #include <pebble/applib/tick_timer_service_private.h>
 #include <pebble/applib/touch_service_private.h>
-#include <pebble/applib/ui/app_window_stack.h>
-#include <pebble/applib/ui/recognizer/recognizer_manager.h>
-#include <pebble/applib/ui/recognizer/touch_nav.h>
-#include <pebble/applib/ui/window.h>
-#include <pebble/applib/ui/window_manager.h>
-#include <pebble/applib/ui/window_private.h>
-#include <pebble/applib/ui/window_stack.h>
-#include <pebble/applib/ui/window_stack_private.h>
-#include <pebble/services/touch/touch_event.h>
+#include <pebble/graphics/ui/recognizer/manager.h>
+#include <pebble/graphics/ui/recognizer/touch_nav.h>
+#include <pebble/graphics/ui/touch_event.h>
+#include <pebble/graphics/ui/window.h>
+#include <pebble/graphics/ui/window_private.h>
+#include <pebble/graphics/ui/window_stack.h>
+#include <pebble/graphics/ui/window_stack_private.h>
+#include <pebble/services/compositor/compositor.h>
 #include <pebble/shell/system_theme.h>
+#include <pebble/ui/app_window_stack.h>
 #include <pebble/ui/modals/modal_manager.h>
+#include <pebble/ui/window_manager.h>
 
 // Stubs
 ////////////////////////////////////
@@ -36,7 +38,6 @@
 #include <string.h>
 
 #include <fake_animation.h>
-#include <fake_events.h>
 #include <fake_pbl_malloc.h>
 #include <fake_pebble_tasks.h>
 #include <fake_rtc.h>
@@ -62,7 +63,7 @@ void tick_timer_service_state_init(TickTimerServiceState *state) {
 void framebuffer_clear(FrameBuffer *f) {
 }
 
-void launcher_task_add_callback(void (*callback)(void *data), void *data) {
+void main_work_call(void (*callback)(void *data), void *data) {
   callback(data);
 }
 
