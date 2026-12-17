@@ -8,6 +8,16 @@
 #include <stdint.h>
 #include <time.h>
 
+//! @internal
+//! Binds a declaration to the jump table slot added at revision @p rev, which supersedes an older
+//! slot of the same name (see pebble/sdk/exports.tbl). The firmware defines the function under
+//! its name.
+#if defined(PBL_SDK_HEADERS)
+#define PBL_SDK_SYMBOL(name, rev) __asm__(#name "__rev" #rev)
+#else
+#define PBL_SDK_SYMBOL(name, rev)
+#endif
+
 #if defined(PBL_SDK_HEADERS)
 
 //! @brief Fail the build if the argument is not an array.

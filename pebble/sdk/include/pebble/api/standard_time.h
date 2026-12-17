@@ -78,26 +78,26 @@ size_t strftime(char *s, size_t maxsize, const char *format, const struct tm *tm
 //! @param timep A pointer to an object of type time_t that contains a time value
 //! @return A pointer to a struct tm containing the broken out time value adjusted
 //!   for the local timezone
-struct tm *localtime(const time_t *timep);
+struct tm *localtime(const time_t *timep) PBL_SDK_SYMBOL(localtime, 121);
 
 //! convert the time value pointed at by clock to a struct tm
 //!   which contains the time expressed in Coordinated Universal Time (UTC)
 //! @param timep A pointer to an object of type time_t that contains a time value
 //! @return A pointer to a struct tm containing Coordinated Universal Time (UTC)
-struct tm *gmtime(const time_t *timep);
+struct tm *gmtime(const time_t *timep) PBL_SDK_SYMBOL(gmtime, 121);
 
 //! convert the broken-down time structure to a timestamp
 //!   expressed in Coordinated Universal Time (UTC)
 //! @param tb A pointer to an object of type tm that contains broken-down time
 //! @return The number of seconds since epoch, January 1st 1970
-time_t mktime(struct tm *tb);
+time_t mktime(struct tm *tb) PBL_SDK_SYMBOL(mktime, 121);
 
 //! Obtain the number of seconds since epoch.
 //! Note that the epoch is not adjusted for Timezones and Daylight Savings.
 //! @param tloc Optionally points to an address of a time_t variable to store the time in.
 //!     If you only want to use the return value, you may pass NULL into tloc instead
 //! @return The number of seconds since epoch, January 1st 1970
-time_t time(time_t *tloc);
+time_t time(time_t *tloc) PBL_SDK_SYMBOL(time, 121);
 
 //! Obtain the number of seconds elapsed between beginning and end represented as a double.
 //! @param end A time_t variable representing some number of seconds since epoch, January 1st 1970
@@ -110,7 +110,7 @@ time_t time(time_t *tloc);
 //!     \code{.c}
 //!     int difference = ts1 - ts2;
 //!     \endcode
-double difftime(time_t end, time_t beginning);
+double difftime(time_t end, time_t beginning) PBL_SDK_SYMBOL(difftime, 121);
 
 #endif // PBL_SDK_HEADERS
 
@@ -119,11 +119,11 @@ double difftime(time_t end, time_t beginning);
 //! @param tloc if provided receives the current UTC Unix Time seconds portion
 //! @param out_ms if provided receives the current Unix Time milliseconds portion
 //! @return Current Unix Time milliseconds portion
-uint16_t time_ms(time_t *tloc, uint16_t *out_ms);
+uint16_t time_ms(time_t *tloc, uint16_t *out_ms) PBL_SDK_SYMBOL(time_ms, 121);
 
 #if defined(PBL_SDK_HEADERS)
 
-time_t time_start_of_today(void);
+time_t time_start_of_today(void) PBL_SDK_SYMBOL(time_start_of_today, 121);
 
 #endif // PBL_SDK_HEADERS
 

@@ -217,7 +217,6 @@ def platform_from_descriptor(desc):
         "DEFINES": defines,
         "BUILD_DIR": name,
         "BUNDLE_BIN_DIR": name,
-        "ADDITIONAL_TEXT_LINES_FOR_PEBBLE_H": [],
         "TAGS": tags,
         "DESCRIPTOR": desc,
     }
@@ -337,7 +336,6 @@ def flexible_build(shape, color, requires=()):
         "DEFINES": defines,
         "BUILD_DIR": name,
         "BUNDLE_BIN_DIR": name,
-        "ADDITIONAL_TEXT_LINES_FOR_PEBBLE_H": [],
         "TAGS": tags,
         "REQUIRES": requires,
         "FLEXIBLE": True,

@@ -8,6 +8,8 @@
 #include <stdint.h>
 #include <time.h>
 
+#include <pebble/api/base.h>
+
 //! @addtogroup Foundation
 //! @{
 
@@ -68,7 +70,8 @@ bool clock_is_24h_style(void);
  * @param minute minute [0-59]
  * @return UTC timestamp of the next occurrence.
  */
-time_t clock_to_timestamp(WeekDay day, int hour, int minute);
+time_t clock_to_timestamp(WeekDay day, int hour, int minute)
+    PBL_SDK_SYMBOL(clock_to_timestamp, 121);
 
 /**
  * @brief Checks if timezone is currently set, otherwise gmtime == localtime.

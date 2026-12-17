@@ -92,19 +92,7 @@ def cmd_app_registry(args):
     write_if_changed(args.enum, "".join(out))
 
 
-# --- App SDK ---------------------------------------------------------------
-
-
-def cmd_sdk_fonts_header(args):
-    """The font keys apps may use, from the whitelist in
-    exported_symbols.json."""
-    with open(args.input) as f:
-        fonts = json.load(f)["fonts"]
-
-    out = ["#pragma once\n", "\n"]
-    for name in fonts:
-        out.append(f'#define FONT_KEY_{name} "RESOURCE_ID_{name}"\n')
-    write_if_changed(args.output, "".join(out))
+# --- PBLBOOT image header --------------------------------------------------
 
 
 def cmd_pblboot_header(args):
@@ -130,11 +118,6 @@ def main():
     p.add_argument("--enum", required=True)
     p.add_argument("--config", required=True)
     p.set_defaults(func=cmd_app_registry)
-
-    p = sub.add_parser("sdk-fonts-header")
-    p.add_argument("--input", required=True)
-    p.add_argument("--output", required=True)
-    p.set_defaults(func=cmd_sdk_fonts_header)
 
     p = sub.add_parser("pblboot-header")
     p.add_argument("--input", required=True)

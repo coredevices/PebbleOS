@@ -13,7 +13,7 @@ sys.path.insert(
 
 import clang.cindex as ci
 import generate_thunks as gt
-from generate_native_sdk import parse_c_decl
+from libclang import load_library
 
 SOURCE = """
 typedef long long samsa_time_t;
@@ -23,11 +23,14 @@ typedef struct Slice { Layout layout; samsa_time_t expiration_time; int after; }
 typedef struct Slice32 { Layout layout; samsa_time32_t expiration_time; int after; } Slice32;
 int add_slice(Slice slice) __asm__("add_slice__rev121");
 int add_slice__pre121(Slice32 slice);
+struct tm;
+struct tm *gmtime(const samsa_time_t *timep) __asm__("gmtime__rev121");
+samsa_time_t start_of_today(void) __asm__("start_of_today__rev121");
 """
 
 
 def _parse():
-    parse_c_decl.load_library()
+    load_library()
     tu = ci.Index.create().parse(
         "t.c",
         args=["-x", "c", "--target=thumbv7m-none-eabi", "-fshort-enums"],
@@ -70,16 +73,20 @@ class TestThunks(unittest.TestCase):
             gt.declared_name({"name": "add_slice__rev121"}), "add_slice__rev121"
         )
 
-    def test_superseded_declared_like_its_implementation(self):
-        entry = {
-            "name": "gmtime",
-            "impl": "gmtime_time32",
-            "supersededRevision": 121,
-            "declaration": "struct pbl_tm *gmtime_time32(const pbl_time32_t *timep)",
-        }
+    def _superseded(self, name):
+        entry = {"name": name, "impl": f"{name}_time32", "supersededRevision": 121}
+        return gt.superseded_declaration(entry, self.cursors[name], set(self.cursors))
+
+    def test_superseded_declared_like_its_replacement(self):
+        # With the time_t of the apps built before, and the types that hold one.
+        self.assertEqual(self._superseded("add_slice"), "int add_slice__pre121(Slice32);\n")
         self.assertEqual(
-            gt.superseded_declaration(entry),
-            "struct tm *gmtime__pre121(const samsa_time32_t *timep);\n",
+            self._superseded("gmtime"),
+            "struct tm *gmtime__pre121(const samsa_time32_t *);\n",
+        )
+        self.assertEqual(
+            self._superseded("start_of_today"),
+            "samsa_time32_t start_of_today__pre121(void);\n",
         )
 
 

@@ -8,6 +8,8 @@
 #include <stdint.h>
 #include <time.h>
 
+#include <pebble/api/base.h>
+
 //! @addtogroup Foundation
 //! @{
 
@@ -47,7 +49,8 @@ void wakeup_service_subscribe(WakeupHandler handler);
 //! E_INVALID_ARGUMENT if the time requested is in the past.
 //! E_OUT_OF_RESOURCES if the application has already scheduled all 8 wakeup events.
 //! E_INTERNAL if a system error occurred during scheduling.
-WakeupId wakeup_schedule(time_t timestamp, int32_t cookie, bool notify_if_missed);
+WakeupId wakeup_schedule(time_t timestamp, int32_t cookie, bool notify_if_missed)
+    PBL_SDK_SYMBOL(wakeup_schedule, 121);
 
 //! Cancels a wakeup event.
 //! @param wakeup_id Wakeup event to cancel
@@ -73,7 +76,7 @@ bool wakeup_get_launch_event(WakeupId *wakeup_id, int32_t *cookie);
 //! You may pass NULL instead if you do not need it.
 //! @return True if WakeupId is still scheduled, false if it doesn't exist or has
 //! already occurred
-bool wakeup_query(WakeupId wakeup_id, time_t *timestamp);
+bool wakeup_query(WakeupId wakeup_id, time_t *timestamp) PBL_SDK_SYMBOL(wakeup_query, 121);
 
 #endif // PBL_SDK_HEADERS
 

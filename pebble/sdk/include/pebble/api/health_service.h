@@ -8,6 +8,7 @@
 #include <stdint.h>
 #include <time.h>
 
+#include <pebble/api/base.h>
 #include <pebble/api/platform.h>
 
 //! @addtogroup Foundation
@@ -62,7 +63,8 @@ typedef struct HealthMetricAlert HealthMetricAlert;
 //! @param time_start UTC time of the earliest data item to incorporate into the sum.
 //! @param time_end UTC time of the most recent data item to incorporate into the sum.
 //! @return The sum of that metric over the given time range, if available.
-HealthValue health_service_sum(HealthMetric metric, time_t time_start, time_t time_end);
+HealthValue health_service_sum(HealthMetric metric, time_t time_start, time_t time_end)
+    PBL_SDK_SYMBOL(health_service_sum, 121);
 
 //! Convenience wrapper for \ref health_service_sum() that returns the sum for today.
 //! @param metric The metric to query.
@@ -122,7 +124,8 @@ typedef enum {
 //! @param scope \ref HealthServiceTimeScope value describing how the average should be computed.
 //! @return The average of the sum of the given metric over the given time range, if available.
 HealthValue health_service_sum_averaged(HealthMetric metric, time_t time_start, time_t time_end,
-                                        HealthServiceTimeScope scope);
+                                        HealthServiceTimeScope scope)
+    PBL_SDK_SYMBOL(health_service_sum_averaged, 121);
 
 //! Used by \ref health_service_aggregate_averaged() to specify what type of aggregation to perform.
 //! This aggregation is applied to the metric before the average is computed.
@@ -187,7 +190,8 @@ typedef enum {
 //!  if available.
 HealthValue health_service_aggregate_averaged(HealthMetric metric, time_t time_start,
                                               time_t time_end, HealthAggregation aggregation,
-                                              HealthServiceTimeScope scope);
+                                              HealthServiceTimeScope scope)
+    PBL_SDK_SYMBOL(health_service_aggregate_averaged, 121);
 
 //! Expresses a set of \ref HealthActivity values as a bitmask.
 typedef uint32_t HealthActivityMask;
@@ -250,7 +254,8 @@ typedef enum {
 //! @param context Developer-supplied context pointer that is passed to the callback.
 void health_service_activities_iterate(HealthActivityMask activity_mask, time_t time_start,
                                        time_t time_end, HealthIterationDirection direction,
-                                       HealthActivityIteratorCB callback, void *context);
+                                       HealthActivityIteratorCB callback, void *context)
+    PBL_SDK_SYMBOL(health_service_activities_iterate, 121);
 
 //! Possible values returned by \ref health_service_metric_accessible().
 //! The values are used in combination as a bitmask.
@@ -282,7 +287,8 @@ typedef enum {
 //! @return A \ref HealthServiceAccessibilityMask representing the accessible metrics
 //! in this time range.
 HealthServiceAccessibilityMask health_service_metric_accessible(HealthMetric metric,
-                                                                time_t time_start, time_t time_end);
+                                                                time_t time_start, time_t time_end)
+    PBL_SDK_SYMBOL(health_service_metric_accessible, 121);
 
 //! Check if a certain combination of metric, time span, and scope is accessible for calculating
 //! summed, averaged data by returning a value of \ref HealthServiceAccessibilityMask. Developers
@@ -300,7 +306,8 @@ HealthServiceAccessibilityMask health_service_metric_accessible(HealthMetric met
 //! @return A \ref HealthServiceAccessibilityMask value describing whether averaged data is
 //! available.
 HealthServiceAccessibilityMask health_service_metric_averaged_accessible(
-    HealthMetric metric, time_t time_start, time_t time_end, HealthServiceTimeScope scope);
+    HealthMetric metric, time_t time_start, time_t time_end, HealthServiceTimeScope scope)
+    PBL_SDK_SYMBOL(health_service_metric_averaged_accessible, 121);
 
 //! Check if a certain combination of metric, time span, aggregation operation, and scope is
 //! accessible for calculating aggregated, averaged data by returning a value of
@@ -316,7 +323,8 @@ HealthServiceAccessibilityMask health_service_metric_averaged_accessible(
 //! available.
 HealthServiceAccessibilityMask health_service_metric_aggregate_averaged_accessible(
     HealthMetric metric, time_t time_start, time_t time_end, HealthAggregation aggregation,
-    HealthServiceTimeScope scope);
+    HealthServiceTimeScope scope)
+    PBL_SDK_SYMBOL(health_service_metric_aggregate_averaged_accessible, 121);
 
 //! Check if a certain combination of metric, \ref HealthActivityMask and time span is
 //! accessible. Developers should check if the return value is
@@ -328,7 +336,8 @@ HealthServiceAccessibilityMask health_service_metric_aggregate_averaged_accessib
 //! @return A \ref HealthServiceAccessibilityMask representing which of the
 //! passed \ref HealthActivityMask values are available under the given constraints.
 HealthServiceAccessibilityMask health_service_any_activity_accessible(
-    HealthActivityMask activity_mask, time_t time_start, time_t time_end);
+    HealthActivityMask activity_mask, time_t time_start, time_t time_end)
+    PBL_SDK_SYMBOL(health_service_any_activity_accessible, 121);
 
 //! Health event enum. Passed into the \ref HealthEventHandler.
 typedef enum {
@@ -499,7 +508,8 @@ typedef struct {
 //!      greater than zero. Check `HealthMinuteData.is_invalid` to see if a given record contains
 //!      valid data.
 uint32_t health_service_get_minute_history(HealthMinuteData *minute_data, uint32_t max_records,
-                                           time_t *time_start, time_t *time_end);
+                                           time_t *time_start, time_t *time_end)
+    PBL_SDK_SYMBOL(health_service_get_minute_history, 121);
 
 #if defined(PBL_SDK_HEADERS)
 

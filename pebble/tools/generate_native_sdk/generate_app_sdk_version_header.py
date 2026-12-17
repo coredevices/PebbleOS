@@ -17,7 +17,7 @@ def generate_app_sdk_version_header(out_file_path, functions):
         out_file.write("\n")
 
         for func in functions:
-            if not func.removed and not func.skip_definition and not func.deprecated:
+            if func.declared:
                 out_file.write(f"#define {DEFINE_PREFIX}{func.name}\n")
 
         out_file.write("\n")

@@ -8,6 +8,8 @@
 #include <stdint.h>
 #include <time.h>
 
+#include <pebble/api/base.h>
+
 //! @addtogroup Foundation
 //! @{
 
@@ -114,7 +116,8 @@ typedef struct AppGlanceReloadSession AppGlanceReloadSession;
 //! @param session The session variable provided in an \ref AppGlanceReloadCallback
 //! @param slice The slice to add to the app's glance
 //! @return The result of trying to add the slice to the app's glance
-AppGlanceResult app_glance_add_slice(AppGlanceReloadSession *session, AppGlanceSlice slice);
+AppGlanceResult app_glance_add_slice(AppGlanceReloadSession *session, AppGlanceSlice slice)
+    PBL_SDK_SYMBOL(app_glance_add_slice, 121);
 
 //! User-provided callback for reloading the slices in the app's glance.
 //! @param session A session variable that must be passed to \ref app_glance_add_slice when adding
