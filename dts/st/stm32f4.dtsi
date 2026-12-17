@@ -246,6 +246,8 @@
 			reg = <0x40013000 0x400>;
 			interrupts = <35>;
 			clocks = <&rcc 0 STM32F4_APB2_CLOCK(SPI1)>;
+			dmas = <&dma2 0 3 0x400 0x0>, <&dma2 3 3 0x400 0x0>;
+			dma-names = "rx", "tx";
 			status = "disabled";
 		};
 
