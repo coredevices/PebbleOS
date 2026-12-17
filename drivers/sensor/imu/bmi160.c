@@ -397,11 +397,25 @@ static const struct pbl_irq_spec *prv_pin_irq(uint8_t pin) {
   return (pin == s_dev->int_pin) ? &s_dev->irq : &s_dev->irq2;
 }
 
-// Output control of @p pin, driven while a source is routed to it
-static uint8_t prv_int_out(uint8_t pin, bool used) {
+// The input reading back the level of @p pin
+static const struct pbl_gpio *prv_pin_in(uint8_t pin) {
+  return (pin == s_dev->int_pin) ? &s_dev->irq_in : &s_dev->irq2_in;
+}
+
+// The pins of the FIFO watermark and of motion
+static uint8_t prv_fwm_pin(void) {
+  return prv_has_irq2() ? BMI160_INT1 : s_dev->int_pin;
+}
+
+static uint8_t prv_anym_pin(void) {
+  return prv_has_irq2() ? BMI160_INT2 : s_dev->int_pin;
+}
+
+// Output control of @p pin: driven whenever wired, so that the line never floats
+static uint8_t prv_int_out(uint8_t pin) {
   uint8_t out;
 
-  if (!used) {
+  if (!pbl_irq_spec_is_connected(prv_pin_irq(pin))) {
     return 0U;
   }
 
@@ -421,8 +435,8 @@ static uint8_t prv_int_out(uint8_t pin, bool used) {
 static int prv_configure_irq(void) {
   const struct pbl_bmi160_state *state = s_dev->state;
   const bool fwm = state->fifo_frames != 0U;
-  const uint8_t fwm_pin = prv_has_irq2() ? BMI160_INT1 : s_dev->int_pin;
-  const uint8_t anym_pin = prv_has_irq2() ? BMI160_INT2 : s_dev->int_pin;
+  const uint8_t fwm_pin = prv_fwm_pin();
+  const uint8_t anym_pin = prv_anym_pin();
   int ret;
 
   ret = prv_update(BMI160_REG_INT_EN1, BMI160_INT_EN1_FWM, fwm ? BMI160_INT_EN1_FWM : 0U);
@@ -455,11 +469,7 @@ static int prv_configure_irq(void) {
     return ret;
   }
 
-  return prv_write(BMI160_REG_INT_OUT_CTRL,
-                   prv_int_out(BMI160_INT1, (fwm && fwm_pin == BMI160_INT1) ||
-                                                (state->shake && anym_pin == BMI160_INT1)) |
-                       prv_int_out(BMI160_INT2, (fwm && fwm_pin == BMI160_INT2) ||
-                                                    (state->shake && anym_pin == BMI160_INT2)));
+  return prv_write(BMI160_REG_INT_OUT_CTRL, prv_int_out(BMI160_INT1) | prv_int_out(BMI160_INT2));
 }
 
 //! Apply the requested rates, FIFO and interrupt sources
@@ -617,8 +627,8 @@ static void prv_service(void) {
   }
 
   // Sources are level: no edge comes while one stays asserted
-  if ((state->fifo_frames != 0U || state->shake) &&
-      (pbl_gpio_get(&s_dev->irq_in) > 0 || (prv_has_irq2() && pbl_gpio_get(&s_dev->irq2_in) > 0))) {
+  if ((state->fifo_frames != 0U && pbl_gpio_get(prv_pin_in(prv_fwm_pin())) > 0) ||
+      (state->shake && pbl_gpio_get(prv_pin_in(prv_anym_pin())) > 0)) {
     const uint8_t rate = PBL_MAX(PBL_MAX(state->accel_rate, state->gyro_rate),
                                  state->shake ? BMI160_SHAKE_RATE : 0U);
 
