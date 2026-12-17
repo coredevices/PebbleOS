@@ -310,6 +310,26 @@ static uint32_t prv_rate_us(uint8_t rate) {
   return (rate == 0U) ? 0U : pbl_sensor_mhz_to_us(s_freqs_mhz[rate - 1U]);
 }
 
+//! Bring the accelerometer from low-power to normal mode, as the FIFO is only consumed and the
+//! interrupt status only updated in normal mode
+static int prv_wake(uint8_t *prev) {
+  *prev = s_dev->state->acc_pmu;
+  if (*prev != BMI160_PMU_LOW_POWER) {
+    return 0;
+  }
+
+  return prv_set_pmu(false, BMI160_PMU_NORMAL);
+}
+
+//! Return the accelerometer to the mode it was in before prv_wake()
+static int prv_unwake(uint8_t prev) {
+  if (prev != BMI160_PMU_LOW_POWER) {
+    return 0;
+  }
+
+  return prv_set_pmu(false, BMI160_PMU_LOW_POWER);
+}
+
 static uint8_t prv_fifo_frame_size(void) {
   return ((s_dev->state->accel_req != 0U) ? 6U : 0U) + ((s_dev->state->gyro_req != 0U) ? 6U : 0U);
 }
@@ -333,8 +353,8 @@ static void prv_batch_chans(const struct pbl_sensor_chan **chans, uint8_t *num) 
   }
 }
 
-//! Report what the FIFO holds
-static int prv_drain(void) {
+//! Report what the FIFO holds, read in normal mode
+static int prv_drain_fifo(void) {
   struct pbl_bmi160_state *state = s_dev->state;
   const uint8_t frame_size = prv_fifo_frame_size();
   uint16_t len;
@@ -386,6 +406,27 @@ static int prv_drain(void) {
   pbl_sensor_report(&s_dev->sensor, &batch);
 
   return 0;
+}
+
+//! Report what the FIFO holds
+static int prv_drain(void) {
+  uint8_t prev;
+  int ret;
+
+  if (s_dev->state->fifo_frames == 0U) {
+    return 0;
+  }
+
+  ret = prv_wake(&prev);
+  if (ret != 0) {
+    return ret;
+  }
+
+  ret = prv_drain_fifo();
+
+  const int err = prv_unwake(prev);
+
+  return (ret != 0) ? ret : err;
 }
 
 static bool prv_has_irq2(void) {
@@ -616,14 +657,20 @@ static void prv_check_motion(void) {
 static void prv_service(void) {
   struct pbl_bmi160_state *state = s_dev->state;
 
+  uint8_t prev;
+
   pbl_sensor_lock(&s_dev->sensor);
 
-  if (state->fifo_frames != 0U) {
-    (void)prv_drain();
-  }
+  if ((state->fifo_frames != 0U || state->shake) && prv_wake(&prev) == 0) {
+    if (state->fifo_frames != 0U) {
+      (void)prv_drain();
+    }
 
-  if (state->shake) {
-    prv_check_motion();
+    if (state->shake) {
+      prv_check_motion();
+    }
+
+    (void)prv_unwake(prev);
   }
 
   // Sources are level: no edge comes while one stays asserted
