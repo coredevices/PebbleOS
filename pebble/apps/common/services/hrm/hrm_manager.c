@@ -1099,6 +1099,9 @@ PBL_SYSCALL(bool, sys_hrm_manager_is_hrm_present) {
 void hrm_manager_enable(bool on) {
   pbl_mutex_lock(&s_manager_state.lock, PBL_FOREVER);
   s_manager_state.enabled_run_level = on;
+  if (!on && hrm_ppg_is_running()) {
+    prv_sensor_disable();
+  }
   pbl_mutex_unlock(&s_manager_state.lock);
   pbl_sys_work_call(prv_update_hrm_enable_system_cb, nullptr);
 }

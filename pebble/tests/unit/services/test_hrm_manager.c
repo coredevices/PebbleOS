@@ -924,8 +924,9 @@ PBL_TEST(hrm_manager, enable_disable) {
   fake_sys_work_callbacks_invoke_pending();
   pbl_test_assert(hrm_ppg_is_running());
 
-  // 4. Disabling with a Subscriber should disable the HRM
+  // 4. Disabling with a subscriber should disable the HRM right away
   hrm_manager_enable(false);
+  pbl_test_assert(!hrm_ppg_is_running());
   fake_sys_work_callbacks_invoke_pending();
   pbl_test_assert(!hrm_ppg_is_running());
 
