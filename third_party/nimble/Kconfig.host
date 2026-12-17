@@ -446,6 +446,21 @@ config NIMBLE_BLE_RPA_TIMEOUT
     int "Rate that new random addresses should be generated (seconds)"
     default 300
 
+config NIMBLE_BLE_HOST_BASED_PRIVACY
+    bool "BLE host based privacy"
+    help
+      Resolve peers' resolvable private addresses in the host instead of
+      the controller resolving list, for controllers without LL privacy.
+      Bonded peers' RPAs in advertising reports and connection complete
+      events are reported as their identity addresses, and connections
+      to an identity address use the peer's last RPA. Own RPAs are not
+      supported in this mode. For host-only builds; requires the
+      security manager.
+
+config NIMBLE_BLE_HOST_BASED_PRIVACY_LIST_SIZE
+    int "Number of peers the host resolving list holds"
+    default NIMBLE_BLE_STORE_MAX_BONDS
+
 endmenu
 
 menu "Store"
