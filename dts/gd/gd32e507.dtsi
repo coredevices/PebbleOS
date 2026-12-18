@@ -1,0 +1,221 @@
+// SPDX-FileCopyrightText: 2026 Core Devices LLC
+// SPDX-License-Identifier: (GPL-2.0-only OR BSD-2-Clause)
+
+#include <dt-bindings/clock/gd,gd32e507-rcu.h>
+#include <dt-bindings/gpio/gpio.h>
+#include <dt-bindings/interrupt-controller/irq.h>
+
+/ {
+	#address-cells = <1>;
+	#size-cells = <1>;
+
+	cpus {
+		#address-cells = <1>;
+		#size-cells = <0>;
+
+		cpu0: cpu@0 {
+			compatible = "arm,cortex-m33";
+			device_type = "cpu";
+			reg = <0>;
+		};
+	};
+
+	clocks {
+		clk_hxtal: clk-hxtal {
+			compatible = "fixed-clock";
+			#clock-cells = <0>;
+			clock-frequency = <0>;
+		};
+	};
+
+	nvic: interrupt-controller@e000e100 {
+		compatible = "arm,v8m-nvic";
+		reg = <0xe000e100 0xc00>;
+		interrupt-controller;
+		#interrupt-cells = <1>;
+		#address-cells = <0>;
+		arm,num-irq-priority-bits = <4>;
+	};
+
+	soc {
+		compatible = "simple-bus";
+		#address-cells = <1>;
+		#size-cells = <1>;
+		interrupt-parent = <&nvic>;
+		ranges;
+
+		info: efuse@1ffff7e0 {
+			compatible = "gd,gd32e507-info";
+			reg = <0x1ffff7e0 0x14>;
+			read-only;
+
+			nvmem-layout {
+				compatible = "fixed-layout";
+				#address-cells = <1>;
+				#size-cells = <1>;
+
+				info_unique_id: unique-id@8 {
+					reg = <0x8 0xc>;
+				};
+			};
+		};
+
+		// The only timer that counts 32 bits
+		timer1: timer@40000000 {
+			compatible = "gd,gd32e507-timer";
+			reg = <0x40000000 0x400>;
+			interrupts = <28>;
+			clocks = <&rcu GD32E507_RCU_CLK_TIMER1>;
+			status = "disabled";
+		};
+
+		usart1: serial@40004400 {
+			compatible = "gd,gd32e507-usart";
+			reg = <0x40004400 0x400>;
+			interrupts = <38>;
+			clocks = <&rcu GD32E507_RCU_CLK_USART1>;
+			status = "disabled";
+		};
+
+		usart2: serial@40004800 {
+			compatible = "gd,gd32e507-usart";
+			reg = <0x40004800 0x400>;
+			interrupts = <39>;
+			clocks = <&rcu GD32E507_RCU_CLK_USART2>;
+			status = "disabled";
+		};
+
+		uart3: serial@40004c00 {
+			compatible = "gd,gd32e507-usart";
+			reg = <0x40004c00 0x400>;
+			interrupts = <52>;
+			clocks = <&rcu GD32E507_RCU_CLK_UART3>;
+			status = "disabled";
+		};
+
+		uart4: serial@40005000 {
+			compatible = "gd,gd32e507-usart";
+			reg = <0x40005000 0x400>;
+			interrupts = <53>;
+			clocks = <&rcu GD32E507_RCU_CLK_UART4>;
+			status = "disabled";
+		};
+
+		pmu: power-management@40007000 {
+			compatible = "gd,gd32e507-pmu";
+			reg = <0x40007000 0x400>;
+			interrupts = <1>;
+			clocks = <&rcu GD32E507_RCU_CLK_PMU>;
+		};
+
+		afio: afio@40010000 {
+			compatible = "gd,gd32e507-afio";
+			reg = <0x40010000 0x400>;
+			clocks = <&rcu GD32E507_RCU_CLK_AF>;
+		};
+
+		pinctrl: pinctrl@40010800 {
+			compatible = "gd,gd32e507-pinctrl";
+			reg = <0x40010800 0x1c00>;
+			#address-cells = <1>;
+			#size-cells = <1>;
+			ranges = <0 0x40010800 0x1c00>;
+			gd,afio = <&afio>;
+
+			gpioa: gpio@0 {
+				reg = <0x0 0x400>;
+				clocks = <&rcu GD32E507_RCU_CLK_GPIOA>;
+				gpio-controller;
+				#gpio-cells = <2>;
+				status = "disabled";
+			};
+
+			gpiob: gpio@400 {
+				reg = <0x400 0x400>;
+				clocks = <&rcu GD32E507_RCU_CLK_GPIOB>;
+				gpio-controller;
+				#gpio-cells = <2>;
+				status = "disabled";
+			};
+
+			gpioc: gpio@800 {
+				reg = <0x800 0x400>;
+				clocks = <&rcu GD32E507_RCU_CLK_GPIOC>;
+				gpio-controller;
+				#gpio-cells = <2>;
+				status = "disabled";
+			};
+
+			gpiod: gpio@c00 {
+				reg = <0xc00 0x400>;
+				clocks = <&rcu GD32E507_RCU_CLK_GPIOD>;
+				gpio-controller;
+				#gpio-cells = <2>;
+				status = "disabled";
+			};
+
+			gpioe: gpio@1000 {
+				reg = <0x1000 0x400>;
+				clocks = <&rcu GD32E507_RCU_CLK_GPIOE>;
+				gpio-controller;
+				#gpio-cells = <2>;
+				status = "disabled";
+			};
+
+			gpiof: gpio@1400 {
+				reg = <0x1400 0x400>;
+				clocks = <&rcu GD32E507_RCU_CLK_GPIOF>;
+				gpio-controller;
+				#gpio-cells = <2>;
+				status = "disabled";
+			};
+
+			gpiog: gpio@1800 {
+				reg = <0x1800 0x400>;
+				clocks = <&rcu GD32E507_RCU_CLK_GPIOG>;
+				gpio-controller;
+				#gpio-cells = <2>;
+				status = "disabled";
+			};
+		};
+
+		usart0: serial@40013800 {
+			compatible = "gd,gd32e507-usart";
+			reg = <0x40013800 0x400>;
+			interrupts = <37>;
+			clocks = <&rcu GD32E507_RCU_CLK_USART0>;
+			status = "disabled";
+		};
+
+		rcu: clock-controller@40021000 {
+			compatible = "gd,gd32e507-rcu";
+			reg = <0x40021000 0x400>;
+			interrupts = <5>;
+			#clock-cells = <1>;
+			clocks = <&clk_hxtal>;
+			clock-names = "hxtal";
+			gd,pmu = <&pmu>;
+		};
+
+		fmc: flash-controller@40022000 {
+			compatible = "gd,gd32e507-fmc";
+			reg = <0x40022000 0x400>;
+			interrupts = <4>;
+			#address-cells = <1>;
+			#size-cells = <1>;
+		};
+
+		mac: ethernet@40028000 {
+			compatible = "gd,gd32e507-dwmac", "snps,dwmac-3.50a";
+			reg = <0x40028000 0x2000>;
+			interrupts = <61>, <62>;
+			interrupt-names = "macirq", "eth_wake_irq";
+			clocks = <&rcu GD32E507_RCU_CLK_ENET>, <&rcu GD32E507_RCU_CLK_ENETTX>,
+				 <&rcu GD32E507_RCU_CLK_ENETRX>;
+			clock-names = "stmmaceth", "mac-clk-tx", "mac-clk-rx";
+			snps,pbl = <32>;
+			snps,no-pbl-x8;
+			status = "disabled";
+		};
+	};
+};
