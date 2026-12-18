@@ -11,6 +11,14 @@ config ETH_DWMAC
       What the versions of the DesignWare Ethernet MAC share, selected by
       each of them.
 
+config ETH_DWMAC3
+    bool
+    select ETH_DWMAC
+    help
+      The DesignWare Ethernet MAC 10/100, version 3.x, and its MDIO bus,
+      selected by the glue of each SoC. It inserts the checksums of the
+      frames it sends.
+
 config ETH_DWMAC4
     bool
     select ETH_DWMAC
