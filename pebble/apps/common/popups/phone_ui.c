@@ -655,7 +655,7 @@ static void prv_open_reply_action_menu(void *unused) {
 //! Action bar click handlers
 static void prv_answer_click_handler(ClickRecognizerRef recognizer, void *unused) {
   prv_stop_ringing();
-  phone_call_answer();
+  s_phone_ui_data->show_ongoing_call_ui = phone_call_answer();
 
   // This must be called before prv_set_status_text, otherwise the text will not be centered
   prv_action_bar_setup(s_phone_ui_data->show_ongoing_call_ui ? PhoneCallActions_Decline

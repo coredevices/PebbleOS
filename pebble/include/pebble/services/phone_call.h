@@ -3,6 +3,7 @@
 
 #pragma once
 
+#include <stdbool.h>
 #include <stdint.h>
 
 #include <pebble/services/phone_call_util.h>
@@ -72,8 +73,9 @@ void phone_call_service_init(void);
  *
  * On iOS the call is considered over for the watch once answered, as no ongoing call UI is
  * shown. A hands-free call goes on with its audio on the watch.
+ * @return Whether the UI should stay open for the ongoing call.
  */
-void phone_call_answer(void);
+bool phone_call_answer(void);
 
 /** @brief Decline or hang up the current call. */
 void phone_call_decline(void);

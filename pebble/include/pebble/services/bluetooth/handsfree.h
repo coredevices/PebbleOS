@@ -27,8 +27,17 @@
 /** @brief Initialize the service, once the Bluetooth stack is initialized and before it starts. */
 void bt_handsfree_init(void);
 
+/** @brief Whether Classic waits for a call notification before connecting. */
+bool bt_handsfree_is_on_demand(void);
+
 /**
- * @brief Take connections over Classic, if the calls are turned on. Call it each time the
+ * @brief Request or release the on-demand Classic link.
+ * @return Whether the request is outstanding, independent of link readiness.
+ */
+bool bt_handsfree_call_request(bool active);
+
+/**
+ * @brief Apply the configured Classic connection policy. Call it each time the
  *        Bluetooth stack has started.
  */
 void bt_handsfree_handle_start(void);

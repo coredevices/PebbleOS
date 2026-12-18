@@ -40,9 +40,10 @@ static struct pbl_bt_handsfree_config s_config = {
 
 static bool s_initialized;
 static PBL_MUTEX_DEFINE(s_lock);
-/* s_lock guards the two. */
+/* s_lock guards the link policy. */
 static bool s_enabled;
 static bool s_running;
+static bool s_requested;
 static atomic_bool s_connected;
 /* Set once a call is answered here, until that call ends. */
 static atomic_bool s_audio_wanted;
@@ -268,12 +269,38 @@ void bt_handsfree_init(void) {
 }
 
 /* s_lock must be held. */
-static void prv_link_start(void) {
+static bool prv_link_start(void) {
   const int ret = pbl_bt_link_start();
 
   if (ret != 0) {
     PBL_LOG_ERR("Classic link failed to start (%d)", ret);
   }
+  return ret == 0;
+}
+
+bool bt_handsfree_is_on_demand(void) {
+#ifdef CONFIG_SERVICE_BLUETOOTH_HANDSFREE_ON_DEMAND
+  return true;
+#else
+  return false;
+#endif
+}
+
+bool bt_handsfree_call_request(bool active) {
+  if (!bt_handsfree_is_on_demand() || !s_initialized) {
+    return false;
+  }
+
+  pbl_mutex_lock(&s_lock, PBL_FOREVER);
+  if (active && !s_requested && s_running && s_enabled) {
+    s_requested = prv_link_start();
+  } else if (!active && s_requested) {
+    s_requested = false;
+    (void)pbl_bt_link_stop();
+  }
+  const bool requested = s_requested;
+  pbl_mutex_unlock(&s_lock);
+  return requested;
 }
 
 void bt_handsfree_handle_start(void) {
@@ -283,7 +310,7 @@ void bt_handsfree_handle_start(void) {
 
   pbl_mutex_lock(&s_lock, PBL_FOREVER);
   s_running = true;
-  if (s_enabled) {
+  if (s_enabled && !bt_handsfree_is_on_demand()) {
     prv_link_start();
   }
   pbl_mutex_unlock(&s_lock);
@@ -296,6 +323,7 @@ void bt_handsfree_handle_stop(void) {
 
   pbl_mutex_lock(&s_lock, PBL_FOREVER);
   s_running = false;
+  s_requested = false;
   if (s_enabled) {
     (void)pbl_bt_link_stop();
   }
@@ -321,9 +349,10 @@ void bt_handsfree_set_enabled(bool enabled) {
   if (enabled != s_enabled) {
     s_enabled = enabled;
     bt_settings_set_handsfree(enabled);
-    if (s_running && enabled) {
+    if (s_running && enabled && !bt_handsfree_is_on_demand()) {
       prv_link_start();
-    } else if (s_running) {
+    } else if (s_running && !enabled) {
+      s_requested = false;
       (void)pbl_bt_link_stop();
     }
   }
