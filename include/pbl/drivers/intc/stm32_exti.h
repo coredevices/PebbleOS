@@ -14,12 +14,12 @@
  * @defgroup drivers_intc_stm32_exti STM32 EXTI
  * @ingroup drivers_intc
  *
- * The extended interrupt and event controller of the STM32F4, STM32G4 and STM32H7, and the one of
- * the GD32E507, which has the registers of the STM32F4: each line raises an interrupt of the NVIC,
- * given by the tree, which lines may share. Configurable lines latch their edges, direct ones,
- * given with @ref PBL_IRQ_TYPE_LEVEL_HIGH, pass a peripheral interrupt through and only wake the
- * core. On an STM32H7 with two cores, which share it, a line unmasked on one core is busy for the
- * other.
+ * The extended interrupt and event controller of the STM32F4, STM32G4, STM32H7 and STM32L5, and
+ * the one of the GD32E507, which has the registers of the STM32F4: each line raises an interrupt of
+ * the NVIC, given by the tree, which lines may share. Configurable lines latch their edges, direct
+ * ones, given with @ref PBL_IRQ_TYPE_LEVEL_HIGH, pass a peripheral interrupt through and only wake
+ * the core. On an STM32H7 with two cores, which share it, a line unmasked on one core is busy for
+ * the other.
  *
  * A configurable line only latches an edge while unmasked, so disabling it leaves it unmasked: an
  * edge it then takes masks it, and enabling it again raises that edge once more.
@@ -30,7 +30,8 @@
 /** @brief The slot of each line, @ref PBL_INTC_NO_SLOT for a line without an interrupt. */
 #define PBL_INTC_STM32_EXTI_SLOTS(...) {__VA_ARGS__}
 
-/** @brief Words of the masks of the lines: 89 lines on the STM32H7, 44 on the STM32G4. */
+/** @brief Words of the masks of the lines: 89 lines on the STM32H7, 44 on the STM32G4, 43 on the
+ * STM32L5. */
 #ifdef CONFIG_DT_HAS_ST_STM32H7_EXTI_ENABLED
 #define PBL_INTC_STM32_EXTI_WORDS 3U
 #else
