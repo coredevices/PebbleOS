@@ -5,6 +5,7 @@ console_uart: usart1
 status_led: led_red
 display: panel
 flash: flash0
+bt_hci: bluetooth
 backlight: backlight
 touch: touchscreen
 accel: imu

@@ -11,3 +11,11 @@ config FLASH_SPI_NOR_MX25LM51245G
     default y
 
 endif
+
+choice NIMBLE_HCI
+    default NIMBLE_HCI_DRIVER
+endchoice
+
+# Host commands sent from main run the controller's SPI transfers there
+config KERNEL_MAIN_STACK_SIZE
+    default 2048 if BT_HCI_BLUENRG
