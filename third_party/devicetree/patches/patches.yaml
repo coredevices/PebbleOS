@@ -128,3 +128,12 @@
 0035-dt-bindings-usb-dwc2-Add-GigaDevice-GD32E507-USBHS.patch:
   type: permanent
   reason: Upstream describes no GD32 part.
+0036-dt-bindings-clock-st-stm32-rcc-Add-STM32L5.patch:
+  type: permanent
+  reason: Upstream describes no STM32L5 part.
+0037-dt-bindings-pinctrl-st-stm32-pinctrl-Add-STM32L562.patch:
+  type: permanent
+  reason: Upstream describes no STM32L5 part.
+0038-dt-bindings-interrupt-controller-st-stm32-exti-Add-STM32L5.patch:
+  type: permanent
+  reason: Upstream describes no STM32L5 part.
