@@ -4,6 +4,7 @@
 pbl_library()
 pbl_library_sources(display.c round_mask.c)
 pbl_library_sources_ifdef(CONFIG_DISPLAY_QEMU qemu.c)
+pbl_library_sources_ifdef(CONFIG_DISPLAY_ILI9320 ili9320.c)
 pbl_library_sources_ifdef(CONFIG_DISPLAY_SDL sdl/sdl.c)
 pbl_host_sources_ifdef(CONFIG_DISPLAY_SDL sdl/bottom.c)
 pbl_library_sources_ifdef(CONFIG_DISPLAY_SF32LB_LCDC sf32lb/lcdc.c)
