@@ -257,7 +257,9 @@ static void prv_handle_database_insert_with_timestamp(struct pbl_pp_session *ses
   // Use timestamped insert for Settings - will reject if watch data is newer
   int ret = settings_blob_db_insert_with_timestamp(key_bytes, key_size, value_bytes, value_size,
                                                    timestamp);
-  prv_send_response(session, token, prv_interpret_db_ret_val(ret));
+  // Unknown key: the phone keeps it for a later firmware that knows it.
+  prv_send_response(session, token,
+                    ret == -ENOTSUP ? BLOB_DB_DB_NOT_SUPPORTED : prv_interpret_db_ret_val(ret));
 }
 
 static void prv_handle_database_delete(struct pbl_pp_session *session, const uint8_t *data,

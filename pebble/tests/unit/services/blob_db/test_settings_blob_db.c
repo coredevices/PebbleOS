@@ -450,6 +450,11 @@ PBL_TEST(settings_blob_db, insert_with_timestamp) {
 
   // A new key is inserted whatever its timestamp
   pbl_test_assert_eq(settings_blob_db_insert_with_timestamp(KEY("darkMode"), &val, 1, 1), 0);
+  // It keeps the phone's timestamp, not the watch clock (5000), so another write at it isn't stale
+  val = 3;
+  pbl_test_assert_eq(settings_blob_db_insert_with_timestamp(KEY("darkMode"), &val, 1, 1), 0);
+  pbl_test_assert_eq(settings_blob_db_read(KEY("darkMode"), &out, 1), 0);
+  pbl_test_assert_eq(out, 3);
 
   // Inserted records are synced
   bool dirty = true;

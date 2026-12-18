@@ -27,10 +27,12 @@ watch echoes in its response. Keys and values are length-prefixed:
 `0x02` (READ) and `0x03` (UPDATE) are defined but not implemented.
 INSERT_WITH_TIMESTAMP is for conflict resolution: if the watch's copy is
 newer, it answers DATA_STALE and the phone should re-sync. The timestamp
-is currently only honored for the Settings database; other databases
-treat it as a plain INSERT. INSERT_WITH_TIMESTAMP_64 is the same with a
-64-bit time and treated as INSERT_64. INSERT_64 is INSERT with 64-bit
-timeline items, see below.
+is currently only honored for the Settings database, which stores it as the
+record's last modified time; other databases treat it as a plain INSERT.
+From protocol version 2, a Settings key the firmware doesn't know is
+answered DB_NOT_SUPPORTED instead of DATA_STALE. INSERT_WITH_TIMESTAMP_64
+is the same with a 64-bit time and treated as INSERT_64. INSERT_64 is
+INSERT with 64-bit timeline items, see below.
 
 The watch responds to every command with `uint16_t token` +
 `uint8_t response code`:
@@ -54,7 +56,7 @@ The watch responds to every command with `uint16_t token` +
 Opcodes `0x06`–`0x0C` (DIRTY_DBS, START_SYNC, WRITE, WRITEBACK,
 SYNC_DONE, VERSION, DIRTY_ALL) implement watch→phone writeback of dirty
 records; responses to these set bit 7 of the opcode. VERSION reports the
-protocol version (currently 1). Message layouts are the packed structs
+protocol version (currently 2). Message layouts are the packed structs
 in `endpoint2.c`. WRITE_64 (`0x0F`) and WRITEBACK_64 (`0x10`) replace
 WRITE and WRITEBACK, with an `int64_t` instead of a `uint32_t` last
 updated time, for phones with the time64 capability. The phone answers
