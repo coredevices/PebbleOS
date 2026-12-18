@@ -1,0 +1,57 @@
+# SPDX-License-Identifier: (GPL-2.0-only OR BSD-2-Clause)
+%YAML 1.2
+---
+$id: http://devicetree.org/schemas/net/bluetooth/st,bluenrg-ms.yaml#
+$schema: http://devicetree.org/meta-schemas/core.yaml#
+
+title: STMicroelectronics BlueNRG-MS Bluetooth LE network processor
+
+maintainers:
+  - Gerard Marull-Paretas <gerard@teslabs.com>
+
+description:
+  Bluetooth LE network processor on SPI, alone or in a module such as the
+  BlueNRG-M0, that raises an interrupt line while it has data for the host.
+
+allOf:
+  - $ref: /schemas/spi/spi-peripheral-props.yaml#
+
+properties:
+  compatible:
+    const: st,bluenrg-ms
+
+  reg:
+    maxItems: 1
+
+  interrupts:
+    maxItems: 1
+
+  reset-gpios:
+    maxItems: 1
+
+required:
+  - compatible
+  - reg
+  - interrupts
+  - reset-gpios
+
+unevaluatedProperties: false
+
+examples:
+  - |
+    #include <dt-bindings/gpio/gpio.h>
+    #include <dt-bindings/interrupt-controller/irq.h>
+
+    spi {
+        #address-cells = <1>;
+        #size-cells = <0>;
+
+        bluetooth@0 {
+            compatible = "st,bluenrg-ms";
+            reg = <0>;
+            spi-max-frequency = <1000000>;
+            interrupt-parent = <&gpiog>;
+            interrupts = <6 IRQ_TYPE_EDGE_RISING>;
+            reset-gpios = <&gpiog 8 GPIO_ACTIVE_LOW>;
+        };
+    };
