@@ -1,0 +1,233 @@
+# SPDX-FileCopyrightText: 2026 Core Devices LLC
+# SPDX-License-Identifier: (GPL-2.0-only OR BSD-2-Clause)
+%YAML 1.2
+---
+$id: http://devicetree.org/schemas/pinctrl/gd,gd32e507-pinctrl.yaml#
+$schema: http://devicetree.org/meta-schemas/core.yaml#
+
+title: GigaDevice GD32E507 pin controller
+
+maintainers:
+  - Gerard Marull-Paretas <gerard@teslabs.com>
+
+description: |
+  The GPIO ports of the GD32E507, A to G, sixteen pins each. A port sets the
+  mode of each of its pins: analog, input, output or alternate function. The
+  Alternate Function I/O remaps the pins of each peripheral as a whole, and
+  selects the alternate functions that some pins hold on their own.
+
+properties:
+  compatible:
+    const: gd,gd32e507-pinctrl
+
+  reg:
+    description: The registers of the GPIO ports, A to G.
+    maxItems: 1
+
+  gd,afio:
+    $ref: /schemas/types.yaml#/definitions/phandle
+    description: The Alternate Function I/O.
+
+  interrupt-parent:
+    description: The EXTI, whose lines 0 to 15 serve the pins of the ports.
+
+  '#address-cells':
+    const: 1
+
+  '#size-cells':
+    const: 1
+
+  ranges: true
+
+patternProperties:
+  '^gpio@[0-9a-f]+$':
+    type: object
+    description: A GPIO port.
+    additionalProperties: false
+
+    properties:
+      reg:
+        description: The registers of the port, from those of port A.
+        maxItems: 1
+
+      clocks:
+        maxItems: 1
+
+      gpio-controller: true
+
+      '#gpio-cells':
+        const: 2
+
+      interrupt-controller: true
+
+      '#interrupt-cells':
+        const: 2
+        description: The pin and its trigger, an IRQ_TYPE_EDGE_* value.
+
+      ngpios:
+        minimum: 1
+        maximum: 16
+
+      gpio-line-names: true
+
+    patternProperties:
+      '^.+-hog(-[0-9]+)?$':
+        type: object
+        required:
+          - gpio-hog
+
+    required:
+      - reg
+      - clocks
+      - gpio-controller
+      - '#gpio-cells'
+
+  '-state$':
+    type: object
+    description: A pin configuration state, referenced from pinctrl-N.
+    additionalProperties: false
+
+    patternProperties:
+      '^(.+-)?pins$':
+        type: object
+        description: A group of pins sharing their function and configuration.
+        additionalProperties: false
+        allOf:
+          - $ref: /schemas/pinctrl/pincfg-node.yaml#
+          - $ref: /schemas/pinctrl/pinmux-node.yaml#
+
+        properties:
+          pins:
+            items:
+              pattern: '^P[A-G]([0-9]|1[0-5])$'
+
+          function:
+            description: |
+              The signal of a peripheral the pin takes, gpio, or analog for a
+              pin with its digital input off. The pins of a state that belong
+              to one peripheral must share one of its remaps.
+            enum: [
+              adc01_in0, adc01_in1, adc01_in10, adc01_in11, adc01_in12,
+              adc01_in13, adc01_in14, adc01_in15, adc01_in2, adc01_in3,
+              adc01_in4, adc01_in5, adc01_in6, adc01_in7, adc01_in8, adc01_in9,
+              analog, can0_rx, can0_tx, can1_rx, can1_tx, can2_rx, can2_tx,
+              ck_out, cmp1_im4, cmp1_im5, cmp1_im6, cmp1_ip, cmp1_out, cmp3_im4,
+              cmp3_im5, cmp3_im7, cmp3_ip, cmp3_out, cmp5_im4, cmp5_im5,
+              cmp5_im7, cmp5_ip, cmp5_out, ctc_sync, dac_out0, dac_out1,
+              eth_mii_col, eth_mii_crs, eth_mii_mdc, eth_mii_mdio,
+              eth_mii_pps_out, eth_mii_rx_clk, eth_mii_rx_dv, eth_mii_rx_er,
+              eth_mii_rxd0, eth_mii_rxd1, eth_mii_rxd2, eth_mii_rxd3,
+              eth_mii_tx_clk, eth_mii_tx_en, eth_mii_txd0, eth_mii_txd1,
+              eth_mii_txd2, eth_mii_txd3, eth_rmii_crs_dv, eth_rmii_mdc,
+              eth_rmii_mdio, eth_rmii_pps_out, eth_rmii_ref_clk, eth_rmii_rxd0,
+              eth_rmii_rxd1, eth_rmii_tx_en, eth_rmii_txd0, eth_rmii_txd1,
+              exmc_a0, exmc_a1, exmc_a10, exmc_a11, exmc_a12, exmc_a13,
+              exmc_a14, exmc_a15, exmc_a16, exmc_a17, exmc_a18, exmc_a19,
+              exmc_a2, exmc_a20, exmc_a21, exmc_a22, exmc_a23, exmc_a24,
+              exmc_a25, exmc_a3, exmc_a4, exmc_a5, exmc_a6, exmc_a7, exmc_a8,
+              exmc_a9, exmc_cd, exmc_clk, exmc_d0, exmc_d1, exmc_d10, exmc_d11,
+              exmc_d12, exmc_d13, exmc_d14, exmc_d15, exmc_d2, exmc_d3, exmc_d4,
+              exmc_d5, exmc_d6, exmc_d7, exmc_d8, exmc_d9, exmc_int1, exmc_int2,
+              exmc_intr, exmc_nadv, exmc_nbl0, exmc_nbl1, exmc_nce1, exmc_nce2,
+              exmc_nce3_0, exmc_nce3_1, exmc_ne0, exmc_ne1, exmc_ne2, exmc_ne3,
+              exmc_niord, exmc_nios16, exmc_niowr, exmc_noe, exmc_nreg,
+              exmc_nwait, exmc_nwe, gpio, i2c0_scl, i2c0_sda, i2c0_smba,
+              i2c0_txframe, i2c1_scl, i2c1_sda, i2c1_smba, i2c1_txframe,
+              i2c2_scl, i2c2_sda, i2c2_smba, i2s1_add_sd, i2s1_ck, i2s1_mck,
+              i2s1_sd, i2s1_ws, i2s2_add_sd, i2s2_ck, i2s2_mck, i2s2_sd,
+              i2s2_ws, osc32in, osc32out, shrtimer_exev0, shrtimer_exev1,
+              shrtimer_exev2, shrtimer_exev3, shrtimer_exev4, shrtimer_exev5,
+              shrtimer_exev6, shrtimer_exev7, shrtimer_exev8, shrtimer_exev9,
+              shrtimer_flt0, shrtimer_flt1, shrtimer_flt2, shrtimer_flt3,
+              shrtimer_flt4, shrtimer_scin, shrtimer_scout, shrtimer_st0ch0,
+              shrtimer_st0ch1, shrtimer_st1ch0, shrtimer_st1ch1,
+              shrtimer_st2ch0, shrtimer_st2ch1, shrtimer_st3ch0,
+              shrtimer_st3ch1, shrtimer_st4ch0, shrtimer_st4ch1, spi0_io2,
+              spi0_io3, spi0_miso, spi0_mosi, spi0_nss, spi0_sck, spi1_miso,
+              spi1_mosi, spi1_nss, spi1_sck, spi2_miso, spi2_mosi, spi2_nss,
+              spi2_sck, sqpi_clk, sqpi_csn, sqpi_d0, sqpi_d1, sqpi_d2, sqpi_d3,
+              tamper_rtc, timer0_brkin, timer0_ch0, timer0_ch0_on, timer0_ch1,
+              timer0_ch1_on, timer0_ch2, timer0_ch2_on, timer0_ch3, timer0_eti,
+              timer10_ch0, timer11_ch0, timer11_ch1, timer12_ch0, timer13_ch0,
+              timer1_ch0, timer1_ch1, timer1_ch2, timer1_ch3, timer1_eti,
+              timer2_ch0, timer2_ch1, timer2_ch2, timer2_ch3, timer2_eti,
+              timer3_ch0, timer3_ch1, timer3_ch2, timer3_ch3, timer3_eti,
+              timer4_ch0, timer4_ch1, timer4_ch2, timer4_ch3, timer7_brkin,
+              timer7_ch0, timer7_ch0_on, timer7_ch1, timer7_ch1_on, timer7_ch2,
+              timer7_ch2_on, timer7_ch3, timer7_eti, timer8_ch0, timer8_ch1,
+              timer9_ch0, uart3_rx, uart3_tx, uart4_rx, uart4_tx, usart0_ck,
+              usart0_cts, usart0_rts, usart0_rx, usart0_tx, usart1_ck,
+              usart1_cts, usart1_rts, usart1_rx, usart1_tx, usart2_ck,
+              usart2_cts, usart2_rts, usart2_rx, usart2_tx, usart5_ck,
+              usart5_rx, usart5_tx, usbhs_dm, usbhs_dp, usbhs_id, usbhs_sof,
+              usbhs_ulpi_ck, usbhs_ulpi_d0, usbhs_ulpi_d1, usbhs_ulpi_d2,
+              usbhs_ulpi_d3, usbhs_ulpi_d4, usbhs_ulpi_d5, usbhs_ulpi_d6,
+              usbhs_ulpi_d7, usbhs_ulpi_dir, usbhs_ulpi_nxt, usbhs_ulpi_stp,
+              usbhs_vbus, wkup0, wkup1, wkup2, wkup3, wkup5, wkup6, wkup7
+            ]
+
+          bias-disable: true
+          bias-pull-up: true
+          bias-pull-down: true
+          drive-push-pull: true
+          drive-open-drain: true
+          output-low: true
+          output-high: true
+
+          input-enable:
+            description: |
+              Take as an input a signal that goes both ways, such as the data
+              line of an SPI target.
+
+          slew-rate:
+            description: |
+              Fastest edges of an output: 0 for 2 MHz, 1 for 10 MHz, 2 for
+              50 MHz and 3 for more.
+            enum: [0, 1, 2, 3]
+            default: 2
+
+        required:
+          - pins
+          - function
+
+required:
+  - compatible
+  - reg
+  - gd,afio
+
+additionalProperties: false
+
+examples:
+  - |
+    #include <dt-bindings/clock/gd,gd32e507-rcu.h>
+
+    pinctrl@40010800 {
+        compatible = "gd,gd32e507-pinctrl";
+        reg = <0x40010800 0x1c00>;
+        #address-cells = <1>;
+        #size-cells = <1>;
+        ranges = <0 0x40010800 0x1c00>;
+        gd,afio = <&afio>;
+
+        gpio@0 {
+            reg = <0x0 0x400>;
+            clocks = <&rcu GD32E507_RCU_CLK_GPIOA>;
+            gpio-controller;
+            #gpio-cells = <2>;
+        };
+
+        usart0_default: usart0-default-state {
+            tx-pins {
+                pins = "PA9";
+                function = "usart0_tx";
+                drive-push-pull;
+                bias-disable;
+            };
+
+            rx-pins {
+                pins = "PA10";
+                function = "usart0_rx";
+                bias-pull-up;
+            };
+        };
+    };

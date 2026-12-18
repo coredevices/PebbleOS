@@ -9,6 +9,7 @@ menuconfig PINCTRL
 
 if PINCTRL
 
+rsource "Kconfig.gd32_afio"
 rsource "Kconfig.sf32lb52"
 rsource "Kconfig.sf32lb57"
 rsource "Kconfig.stm32"
