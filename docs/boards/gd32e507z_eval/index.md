@@ -18,8 +18,8 @@ The GD32E507Z-EVAL is the GigaDevice evaluation board for the GD32E507.
 - **Clocks**: 25 MHz and 32.768 kHz crystals
 - **Flash**: 16 Mbit SPI/SQPI NOR flash, 1 Gbit NAND flash and a 2 Kbit I2C
   EEPROM
-- **Display**: TFT LCD with resistive touch, on the external memory
-  controller
+- **Display**: 3.2" TFT LCD of 240 by 320 pixels on an ILI9320, with resistive
+  touch, on the external memory controller
 - **Audio**: I2S DAC with a headphone jack
 - **Ethernet**: 10/100 Mbit/s, on RJ45
 - **USB**: USB high-speed, on mini-AB
@@ -61,6 +61,17 @@ The keys of the five-way switch pull their pins low: A is on PA0, B on PC13,
 C on PF13, D on PF14 and the center one on PF15. PC13 and PF13 interrupt
 through the same line of the EXTI, which serves one port at a time, so key
 C is left out.
+
+## Display
+
+The panel is on chip select NE1 of the external memory controller, with its
+16 data lines on PD0, PD1, PD8 to PD10, PD14, PD15 and PE7 to PE15, and
+address line A23, on PE2, as its register select. Its reset is the reset of
+the board and its backlight is always on, so a panel turned off is white.
+
+The display takes RGB565. A frame of it, of 150 KiB, does not fit in the RAM
+of the SoC: applications send it an area at a time, or build with
+`CONFIG_DISPLAY_ILI9320_FORMAT_XRGB2222` for frames of 75 KiB.
 
 ## Flash layout
 
