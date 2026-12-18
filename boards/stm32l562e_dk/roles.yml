@@ -6,5 +6,7 @@ status_led: led_red
 display: panel
 backlight: backlight
 touch: touchscreen
+accel: imu
+gyro: imu
 system_clocksource: lptimer1_timer
 system_clockevent: lptimer1_timer

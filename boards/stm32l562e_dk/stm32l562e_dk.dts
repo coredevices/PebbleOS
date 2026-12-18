@@ -66,7 +66,7 @@
 	status = "okay";
 };
 
-// The touch panel
+// The touch panel and the IMU
 &gpiob {
 	status = "okay";
 };
@@ -157,7 +157,7 @@
 	status = "okay";
 };
 
-// The capacitive touch panel of the display, on its supplies
+// The capacitive touch panel of the display, on its supplies, and the IMU
 &i2c1 {
 	pinctrl-0 = <&i2c1_default>;
 	pinctrl-names = "default";
@@ -177,6 +177,13 @@
 		touchscreen-size-y = <240>;
 		touchscreen-inverted-x;
 		touchscreen-swapped-x-y;
+	};
+
+	imu: imu@6a {
+		compatible = "st,lsm6dso";
+		reg = <0x6a>;
+		interrupt-parent = <&gpiof>;
+		interrupts = <3 IRQ_TYPE_EDGE_RISING>;
 	};
 };
 

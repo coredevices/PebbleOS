@@ -9,5 +9,6 @@ integration:
   - obelix@pvt
   - snowy@bb2
   - stm32h747i_disco/m7
+  - stm32l562e_dk
   - nrf52840dk
   - nrf52dk
