@@ -16,6 +16,7 @@ integration:
   - sf32lb57_dpi_hdk
   - snowy@bb2
   - stm32h747i_disco/m7
+  - stm32l562e_dk
   - nrf52840dk
   - nrf54l15dk/cpuapp
   - nrf54lm20dk/cpuapp

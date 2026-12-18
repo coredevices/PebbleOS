@@ -31,6 +31,26 @@
 		};
 	};
 
+	// The Octo-SPI flash
+	ospi1_default: ospi1-0 {
+		pins {
+			pinmux = <STM32_PINMUX('A', 3, AF10)>, /* OCTOSPI1_CLK */
+				 <STM32_PINMUX('A', 2, AF10)>, /* OCTOSPI1_NCS */
+				 <STM32_PINMUX('B', 2, AF10)>, /* OCTOSPI1_DQS */
+				 <STM32_PINMUX('B', 1, AF10)>, /* OCTOSPI1_IO0 */
+				 <STM32_PINMUX('B', 0, AF10)>, /* OCTOSPI1_IO1 */
+				 <STM32_PINMUX('A', 7, AF10)>, /* OCTOSPI1_IO2 */
+				 <STM32_PINMUX('A', 6, AF10)>, /* OCTOSPI1_IO3 */
+				 <STM32_PINMUX('C', 1, AF10)>, /* OCTOSPI1_IO4 */
+				 <STM32_PINMUX('C', 2, AF10)>, /* OCTOSPI1_IO5 */
+				 <STM32_PINMUX('C', 3, AF10)>, /* OCTOSPI1_IO6 */
+				 <STM32_PINMUX('C', 0, AF3)>; /* OCTOSPI1_IO7 */
+			bias-disable;
+			drive-push-pull;
+			slew-rate = <3>;
+		};
+	};
+
 	// The touch panel
 	i2c1_default: i2c1-0 {
 		pins {
