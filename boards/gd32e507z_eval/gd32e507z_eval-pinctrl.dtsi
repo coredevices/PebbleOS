@@ -1,0 +1,83 @@
+// SPDX-FileCopyrightText: 2026 Core Devices LLC
+// SPDX-License-Identifier: (GPL-2.0-only OR BSD-2-Clause)
+
+&pinctrl {
+	usart0_default: usart0-default-state {
+		tx-pins {
+			pins = "PA9";
+			function = "usart0_tx";
+			drive-push-pull;
+			bias-disable;
+		};
+
+		rx-pins {
+			pins = "PA10";
+			function = "usart0_rx";
+			bias-pull-up;
+		};
+	};
+
+	ethernet_rmii: ethernet-rmii-state {
+		ref-clk-pins {
+			pins = "PA1";
+			function = "eth_rmii_ref_clk";
+			bias-disable;
+		};
+
+		mdio-pins {
+			pins = "PA2";
+			function = "eth_rmii_mdio";
+			drive-push-pull;
+			bias-disable;
+		};
+
+		crs-dv-pins {
+			pins = "PA7";
+			function = "eth_rmii_crs_dv";
+			bias-disable;
+		};
+
+		tx-en-pins {
+			pins = "PB11";
+			function = "eth_rmii_tx_en";
+			drive-push-pull;
+			bias-disable;
+			slew-rate = <3>;
+		};
+
+		txd0-pins {
+			pins = "PB12";
+			function = "eth_rmii_txd0";
+			drive-push-pull;
+			bias-disable;
+			slew-rate = <3>;
+		};
+
+		txd1-pins {
+			pins = "PB13";
+			function = "eth_rmii_txd1";
+			drive-push-pull;
+			bias-disable;
+			slew-rate = <3>;
+		};
+
+		mdc-pins {
+			pins = "PC1";
+			function = "eth_rmii_mdc";
+			drive-push-pull;
+			bias-disable;
+		};
+
+		rxd0-pins {
+			pins = "PC4";
+			function = "eth_rmii_rxd0";
+			bias-disable;
+		};
+
+		rxd1-pins {
+			pins = "PC5";
+			function = "eth_rmii_rxd1";
+			bias-disable;
+		};
+	};
+};

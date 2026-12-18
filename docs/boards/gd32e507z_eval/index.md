@@ -1,0 +1,71 @@
+# GigaDevice GD32E507Z-EVAL (gd32e507z_eval)
+
+## Overview
+
+:::{div} board-card
+
+:Board: `gd32e507z_eval`
+:SoC: GigaDevice GD32E507
+:::
+
+The GD32E507Z-EVAL is the GigaDevice evaluation board for the GD32E507.
+
+## Hardware
+
+- **SoC**: GigaDevice GD32E507ZET6, with an Arm Cortex-M33 with
+  single-precision FPU running at up to 180 MHz, 512 KiB flash and 128 KiB
+  RAM
+- **Clocks**: 25 MHz and 32.768 kHz crystals
+- **Flash**: 16 Mbit SPI/SQPI NOR flash, 1 Gbit NAND flash and a 2 Kbit I2C
+  EEPROM
+- **Display**: TFT LCD with resistive touch, on the external memory
+  controller
+- **Audio**: I2S DAC with a headphone jack
+- **Ethernet**: 10/100 Mbit/s, on RJ45
+- **USB**: USB high-speed, on mini-AB
+- **CAN**: one transceiver
+- **Buttons**: a five-way switch, keys A, B, C, D and center, and a reset key
+- **LEDs**: four user LEDs, LED1 to LED4, on PG10 to PG13; LED1 is the status
+  LED
+- **Debug**: GD-Link, a CMSIS-DAP probe, on a mini-USB port that also powers
+  the board
+
+## Console
+
+The console is on USART0, PA9 (TX) and PA10 (RX), which a USB to serial
+converter takes to its own mini-USB port. JP13 gives those pins to the
+converter in position 1-2, and to the USB port in position 2-3.
+
+## Ethernet
+
+The Ethernet controller connects over RMII to a DP83848 PHY at MDIO address
+1, which a 50 MHz oscillator clocks. Four jumpers share its lines with other
+parts of the board, and give them to the PHY in position 2-3:
+
+| Jumper | Pin | Line |
+|--------|-----|------|
+| JP10 | PB15 | Interrupt |
+| JP14 | PB13 | TXD1 |
+| JP15 | PB12 | TXD0 |
+| JP16 | PA7 | CRS_DV |
+
+The reset of the PHY is the reset of the board. Nothing uses its interrupt,
+and the link is polled.
+
+The SoC has no random number generator, which the network stack needs: the
+board runs the Ethernet controller, and not the stack.
+
+## Keys
+
+The keys of the five-way switch pull their pins low: A is on PA0, B on PC13,
+C on PF13, D on PF14 and the center one on PF15. PC13 and PF13 interrupt
+through the same line of the EXTI, which serves one port at a time, so key
+C is left out.
+
+## Flash layout
+
+The image takes the whole flash, the `code` partition.
+
+## Flashing
+
+The `probe-rs` runner flashes the board through its GD-Link.
