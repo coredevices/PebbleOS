@@ -4,6 +4,7 @@
 #include <errno.h>
 #include <string.h>
 
+#include <pbl/analytics/analytics.h>
 #include <pbl/bluetooth/handsfree.h>
 #include <pbl/bluetooth/link.h>
 #include <pbl/bluetooth/phonebook.h>
@@ -286,7 +287,24 @@ static void prv_init(bool enabled) {
   prv_reset_counters();
 }
 
+static bool s_running_timer[PBL_ANALYTICS_KEY_COUNT];
+static int s_count[PBL_ANALYTICS_KEY_COUNT];
+
+void sys_pbl_analytics_timer_start(enum pbl_analytics_key key) {
+  s_running_timer[key] = true;
+}
+
+void sys_pbl_analytics_timer_stop(enum pbl_analytics_key key) {
+  s_running_timer[key] = false;
+}
+
+void sys_pbl_analytics_add(enum pbl_analytics_key key, int32_t amount) {
+  s_count[key] += amount;
+}
+
 PBL_TEST_SETUP(bt_handsfree) {
+  memset(s_count, 0, sizeof(s_count));
+  memset(s_running_timer, 0, sizeof(s_running_timer));
   s_caps_ret = 0;
   s_class_of_device_ret = 0;
   s_link_start_ret = 0;
@@ -747,4 +765,33 @@ PBL_TEST(bt_handsfree, classic_pairing_is_refused) {
   event.type = BLE_BR_GAP_EVENT_CONNECT;
   s_br_gap_fn(&event, nullptr);
   pbl_test_assert_eq(s_confirm_count, 1);
+}
+
+PBL_TEST(bt_handsfree, tracks_service_and_audio_separately) {
+  prv_init(true);
+  prv_simple(PBL_BT_HANDSFREE_EVENT_SERVICE_CONNECTED);
+  pbl_test_assert(s_running_timer[PBL_ANALYTICS_KEY(bt_hfp_connected_time_ms)]);
+  pbl_test_assert(!s_running_timer[PBL_ANALYTICS_KEY(bt_hfp_audio_time_ms)]);
+  prv_audio_connected();
+  pbl_test_assert(s_running_timer[PBL_ANALYTICS_KEY(bt_hfp_audio_time_ms)]);
+  prv_simple(PBL_BT_HANDSFREE_EVENT_AUDIO_DISCONNECTED);
+  pbl_test_assert(!s_running_timer[PBL_ANALYTICS_KEY(bt_hfp_audio_time_ms)]);
+  pbl_test_assert(s_running_timer[PBL_ANALYTICS_KEY(bt_hfp_connected_time_ms)]);
+  prv_audio_connected();
+  prv_simple(PBL_BT_HANDSFREE_EVENT_SERVICE_DISCONNECTED);
+  pbl_test_assert(!s_running_timer[PBL_ANALYTICS_KEY(bt_hfp_audio_time_ms)]);
+  pbl_test_assert(!s_running_timer[PBL_ANALYTICS_KEY(bt_hfp_connected_time_ms)]);
+}
+
+PBL_TEST(bt_handsfree, counts_command_failures) {
+  prv_init(true);
+  prv_hf_event((struct pbl_bt_handsfree_event){
+    .type = PBL_BT_HANDSFREE_EVENT_COMMAND,
+    .command = {.result = PBL_BT_HANDSFREE_RESULT_TIMED_OUT, .status = BLE_HS_ETIMEOUT},
+  });
+  prv_hf_event((struct pbl_bt_handsfree_event){
+    .type = PBL_BT_HANDSFREE_EVENT_COMMAND,
+    .command = {.result = PBL_BT_HANDSFREE_RESULT_ACCEPTED},
+  });
+  pbl_test_assert_eq(s_count[PBL_ANALYTICS_KEY(bt_hfp_failure_count)], 1);
 }

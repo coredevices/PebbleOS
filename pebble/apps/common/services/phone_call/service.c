@@ -96,6 +96,8 @@ static void prv_cancel_ring_timer(void) {
 
 static void prv_ring_timeout(void *data) {
   s_ring_timer = EVENTED_TIMER_INVALID_ID;
+  PBL_ANALYTICS_ADD(bt_hfp_ring_timeout_count, 1);
+  PBL_LOG_DBG("Classic ring deadline reached");
   prv_handle_call_end(true);
 }
 
@@ -104,6 +106,7 @@ static void prv_wake_for_ring(void) {
     s_ring_timer =
         evented_timer_register(HANDSFREE_RING_TIMEOUT_MS, false, prv_ring_timeout, nullptr);
     if (s_ring_timer == EVENTED_TIMER_INVALID_ID) {
+      PBL_LOG_ERR("Cannot schedule Classic ring timeout");
       bt_handsfree_call_request(false);
     }
   }

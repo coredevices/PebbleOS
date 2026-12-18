@@ -3,6 +3,7 @@
 
 #include <stdatomic.h>
 
+#include <pbl/analytics/analytics.h>
 #include <pbl/bluetooth/handsfree.h>
 #include <pbl/bluetooth/link.h>
 #include <pbl/bluetooth/phonebook.h>
@@ -95,7 +96,11 @@ static void prv_take_audio(struct pbl_work *work) {
     return;
   }
 
-  (void)pbl_bt_handsfree_set_audio(nullptr, true);
+  const int ret = pbl_bt_handsfree_set_audio(nullptr, true);
+  if (ret != 0) {
+    PBL_ANALYTICS_ADD(bt_hfp_failure_count, 1);
+    PBL_LOG_WRN("Call audio request failed (%d)", ret);
+  }
 }
 
 static void prv_handle_call(const struct pbl_bt_handsfree_event *event) {
@@ -162,13 +167,17 @@ static void prv_handle_audio_disconnected(void) {
 static void prv_handsfree_event(const struct pbl_bt_handsfree_event *event, void *arg) {
   switch (event->type) {
     case PBL_BT_HANDSFREE_EVENT_SERVICE_CONNECTED:
+      PBL_ANALYTICS_TIMER_START(bt_hfp_connected_time_ms);
       PBL_LOG_INFO("Hands-free connected");
       atomic_store(&s_connected, true);
       break;
     case PBL_BT_HANDSFREE_EVENT_SERVICE_FAILED:
+      PBL_ANALYTICS_ADD(bt_hfp_failure_count, 1);
       PBL_LOG_WRN("Hands-free connection failed (%d)", event->status);
       break;
     case PBL_BT_HANDSFREE_EVENT_SERVICE_DISCONNECTED:
+      PBL_ANALYTICS_TIMER_STOP(bt_hfp_audio_time_ms);
+      PBL_ANALYTICS_TIMER_STOP(bt_hfp_connected_time_ms);
       PBL_LOG_INFO("Hands-free disconnected");
       atomic_store(&s_connected, false);
       atomic_store(&s_audio_wanted, false);
@@ -176,6 +185,13 @@ static void prv_handsfree_event(const struct pbl_bt_handsfree_event *event, void
         /* The call goes on at the phone, which the event that follows does not tell. */
         s_call = PBL_BT_HANDSFREE_CALL_IDLE;
         prv_put_phone_event(PhoneEventType_Disconnect, nullptr, nullptr);
+      }
+      break;
+    case PBL_BT_HANDSFREE_EVENT_COMMAND:
+      if (event->command.result != PBL_BT_HANDSFREE_RESULT_ACCEPTED) {
+        PBL_ANALYTICS_ADD(bt_hfp_failure_count, 1);
+        PBL_LOG_WRN("HFP command failed (%d), reason %d", event->command.status,
+                    event->command.has_reason ? (int)event->command.reason : -1);
       }
       break;
     case PBL_BT_HANDSFREE_EVENT_CALL:
@@ -192,19 +208,27 @@ static void prv_handsfree_event(const struct pbl_bt_handsfree_event *event, void
       prv_put_phone_event(PhoneEventType_CallerID, event->caller.number, event->caller.name);
       break;
     case PBL_BT_HANDSFREE_EVENT_AUDIO_CONNECTED:
+      // Count the actual audio link even if we immediately give it back.
+      PBL_ANALYTICS_TIMER_START(bt_hfp_audio_time_ms);
       if (!prv_audio_wanted()) {
         PBL_LOG_DBG("Audio brought by the phone, refused");
-        (void)pbl_bt_handsfree_set_audio(event->addr, false);
+        const int ret = pbl_bt_handsfree_set_audio(event->addr, false);
+        if (ret != 0) {
+          PBL_ANALYTICS_ADD(bt_hfp_failure_count, 1);
+          PBL_LOG_WRN("Could not return call audio (%d)", ret);
+        }
         break;
       }
       PBL_LOG_INFO("Call audio connected, wideband %d", (int)event->audio.wideband);
       prv_high_load(true);
       break;
     case PBL_BT_HANDSFREE_EVENT_AUDIO_FAILED:
+      PBL_ANALYTICS_ADD(bt_hfp_failure_count, 1);
       PBL_LOG_WRN("Call audio failed (%d), streams %d", event->audio_failed.status,
                   (int)event->audio_failed.streams);
       break;
     case PBL_BT_HANDSFREE_EVENT_AUDIO_DISCONNECTED:
+      PBL_ANALYTICS_TIMER_STOP(bt_hfp_audio_time_ms);
       PBL_LOG_INFO("Call audio disconnected");
       prv_handle_audio_disconnected();
       break;
@@ -239,6 +263,20 @@ static void prv_br_gap_event(const struct ble_br_gap_event *event, void *arg) {
   }
 }
 
+static void prv_record_policy(bool enabled) {
+  const bool on_demand = bt_handsfree_is_on_demand();
+  PBL_ANALYTICS_SET_UNSIGNED(bt_hfp_mode, !enabled ? 1 : (on_demand ? 3 : 2));
+  PBL_LOG_INFO("Classic calls enabled=%d on_demand=%d", (int)enabled, (int)on_demand);
+}
+
+static void prv_collect_handsfree_stats(void) {
+  if (s_initialized) {
+    // Repeat the policy for bug reports whose log no longer covers startup.
+    prv_record_policy(bt_handsfree_is_enabled());
+  }
+}
+PBL_ANALYTICS_COLLECTOR_DEFINE(prv_collect_handsfree_stats);
+
 void bt_handsfree_init(void) {
   int ret;
 
@@ -253,6 +291,7 @@ void bt_handsfree_init(void) {
   s_config.speaker = SPEAKER;
   ret = pbl_bt_handsfree_init(&s_config, prv_handsfree_event, nullptr);
   if (ret != 0) {
+    PBL_ANALYTICS_ADD(bt_hfp_failure_count, 1);
     PBL_LOG_ERR("No hands-free calls (%d)", ret);
     return;
   }
@@ -266,6 +305,7 @@ void bt_handsfree_init(void) {
 
   s_enabled = bt_settings_get_handsfree();
   s_initialized = true;
+  prv_record_policy(s_enabled);
 }
 
 /* s_lock must be held. */
@@ -276,6 +316,13 @@ static bool prv_link_start(void) {
     PBL_LOG_ERR("Classic link failed to start (%d)", ret);
   }
   return ret == 0;
+}
+
+static void prv_link_stop(void) {
+  const int ret = pbl_bt_link_stop();
+  if (ret != 0) {
+    PBL_LOG_ERR("Classic link failed to stop (%d)", ret);
+  }
 }
 
 bool bt_handsfree_is_on_demand(void) {
@@ -296,7 +343,7 @@ bool bt_handsfree_call_request(bool active) {
     s_requested = prv_link_start();
   } else if (!active && s_requested) {
     s_requested = false;
-    (void)pbl_bt_link_stop();
+    prv_link_stop();
   }
   const bool requested = s_requested;
   pbl_mutex_unlock(&s_lock);
@@ -325,7 +372,7 @@ void bt_handsfree_handle_stop(void) {
   s_running = false;
   s_requested = false;
   if (s_enabled) {
-    (void)pbl_bt_link_stop();
+    prv_link_stop();
   }
   pbl_mutex_unlock(&s_lock);
 }
@@ -348,12 +395,13 @@ void bt_handsfree_set_enabled(bool enabled) {
   pbl_mutex_lock(&s_lock, PBL_FOREVER);
   if (enabled != s_enabled) {
     s_enabled = enabled;
+    prv_record_policy(s_enabled);
     bt_settings_set_handsfree(enabled);
     if (s_running && enabled && !bt_handsfree_is_on_demand()) {
       prv_link_start();
     } else if (s_running && !enabled) {
       s_requested = false;
-      (void)pbl_bt_link_stop();
+      prv_link_stop();
     }
   }
   pbl_mutex_unlock(&s_lock);
@@ -381,6 +429,7 @@ int bt_handsfree_answer(void) {
   ret = pbl_bt_handsfree_answer(nullptr);
   if (ret != 0) {
     atomic_store(&s_audio_wanted, false);
+    PBL_ANALYTICS_ADD(bt_hfp_failure_count, 1);
     PBL_LOG_ERR("Could not answer the call (%d)", ret);
   }
 
@@ -391,6 +440,7 @@ int bt_handsfree_hangup(void) {
   const int ret = pbl_bt_handsfree_hangup(nullptr);
 
   if (ret != 0) {
+    PBL_ANALYTICS_ADD(bt_hfp_failure_count, 1);
     PBL_LOG_ERR("Could not end the call (%d)", ret);
   }
 
@@ -415,6 +465,8 @@ static int prv_cmd_calls(const struct pbl_shell *sh, size_t argc, char **argv) {
     }
   }
 
+  pbl_shell_print(sh, "Classic policy: %s",
+                  bt_handsfree_is_on_demand() ? "on demand" : "always connected");
   pbl_shell_print(sh, "Calls %s, hands-free %s", bt_handsfree_is_enabled() ? "on" : "off",
                   bt_handsfree_is_connected() ? "connected" : "not connected");
   return 0;
