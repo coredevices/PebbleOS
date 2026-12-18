@@ -11,9 +11,9 @@
 #define RISCV_SWITCH_IRQ RISCV_CPU_SWITCH_IRQ
 
 //! CLIC registers, one word per line: pending, enable, attributes and control, a byte each.
-#define CLICINT(n)      (PBL_DT_REG_CLIC + 0x1000U + ((uint32_t)(n) * 4U))
-#define CLICINT_IP      (1U << 0)
-#define CLICINT_IE      (1U << 8)
+#define CLICINT(n)      ((uintptr_t)PBL_DT_REG_CLIC + 0x1000U + ((uintptr_t)(n) * 4U))
+#define CLICINT_IP      (1UL << 0)
+#define CLICINT_IE      (1UL << 8)
 #define CLICINT_CTL_POS 24U
 
 //! What a switched-out thread keeps below the frame the core stacked.
@@ -24,9 +24,15 @@
 
 #ifndef __ASSEMBLER__
 
+#include <stddef.h>
 #include <stdint.h>
 
 extern uint32_t arch_riscv_started;
+
+// Referenced from the trap entry
+extern void (*const arch_riscv_vectors[CONFIG_RISCV_CLIC_IRQ_OFFSET + CONFIG_NUM_IRQS])(void);
+extern void (*const arch_riscv_irq_table[CONFIG_NUM_IRQS])(void);
+[[noreturn]] void arch_riscv_fault(uint32_t mcause, uintptr_t mepc, uintptr_t mtval, uintptr_t ra);
 
 //! Frame the core stacks on an interrupt, lowest address first. Bit 0 of mepc tells that the core
 //! moved sp 4 bytes further down first, to keep the frame 8-byte aligned.
@@ -55,6 +61,6 @@ struct arch_riscv_context {
 };
 
 static_assert(sizeof(struct arch_riscv_context) - sizeof(struct arch_riscv_irq_frame) ==
-              RISCV_CALLEE_SIZE);
+              (size_t)RISCV_CALLEE_SIZE);
 
 #endif

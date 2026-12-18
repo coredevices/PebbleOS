@@ -12,9 +12,9 @@
 #define ARCH_MSTATUS_MIE  0x8U
 #define ARCH_MSTATUS_MPIE 0x80U
 
-#define ARCH_MCAUSE_INTERRUPT (1U << 31)
-#define ARCH_MCAUSE_MPP_M     (3U << 28)
-#define ARCH_MCAUSE_MPIE      (1U << 27)
+#define ARCH_MCAUSE_INTERRUPT (1UL << 31)
+#define ARCH_MCAUSE_MPP_M     (3UL << 28)
+#define ARCH_MCAUSE_MPIE      (1UL << 27)
 #define ARCH_MCAUSE_CODE_MSK  0xfffU
 
 #define ARCH_MTVEC_MODE_CLIC 3U
@@ -24,11 +24,11 @@
 #define ARCH_STR_(x) #x
 #define ARCH_STR(x)  ARCH_STR_(x)
 
-#define arch_csr_read(csr)                                           \
-  ({                                                                 \
-    unsigned long __v;                                               \
-    __asm volatile("csrr %0, " ARCH_STR(csr) : "=r"(__v)::"memory"); \
-    __v;                                                             \
+#define arch_csr_read(csr)                                          \
+  ({                                                                \
+    unsigned long v_;                                               \
+    __asm volatile("csrr %0, " ARCH_STR(csr) : "=r"(v_)::"memory"); \
+    v_;                                                             \
   })
 
 #define arch_csr_write(csr, val) \
