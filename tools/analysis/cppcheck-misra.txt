@@ -1,0 +1,45 @@
+# MISRA C:2012 rules cppcheck does not check in the kernel, and why.
+#
+# The kernel is C23, which MISRA C:2012 predates: nullptr, [[attributes]],
+# empty initializers and #elifdef are used as the standard spells them.
+
+# Checker limitations
+misra-c2012-7.3   # identifiers such as "call" read as literals; clang-tidy checks it
+misra-c2012-17.3  # inline assembly read as calls; C23 compilers reject implicit declarations
+misra-c2012-6.1   # bool bit-fields, accepted for C99 to C18 only
+misra-c2012-9.2   # C23 empty initializers
+misra-c2012-20.7  # declarators, types and operands of ## read as expressions; clang-tidy checks it
+misra-c2012-20.13 # C23 #elifdef
+misra-config      # offsetof() members and some libc macros left unresolved
+
+# Advisory rules not applied
+misra-c2012-1.2   # compiler extensions, behind pbl/kernel/compiler.h and the arch headers
+misra-c2012-2.5   # public header macros, used by other files
+misra-c2012-2.7   # callbacks and hooks with fixed signatures
+misra-c2012-5.9   # static inline functions of headers, one per source
+misra-c2012-8.7   # public APIs, called by other files
+misra-c2012-8.9   # file-scope objects grouped with the code they belong to
+misra-c2012-8.11  # linker-provided arrays have no size
+misra-c2012-12.1  # precedence beyond the compiler's -Wparentheses
+misra-c2012-12.3  # comma in loop headers and macros
+misra-c2012-13.3  # increments within full expressions
+misra-c2012-13.4  # assignments in loop conditions
+misra-c2012-15.1  # goto for cleanup paths
+misra-c2012-15.4  # several breaks in a loop
+misra-c2012-15.5  # early returns on errors
+misra-c2012-17.8  # parameters adjusted in place
+misra-c2012-20.1  # #include after configuration-dependent declarations
+misra-c2012-20.5  # #undef of local helper macros
+misra-c2012-20.10 # # and ## in registration macros
+
+# Deviations
+misra-c2012-2.2   # Kconfig values can turn an operation into a no-op
+misra-c2012-11.1  # thread entries and work callbacks stored as addresses
+misra-c2012-11.3  # allocator blocks and container_of
+misra-c2012-11.4  # memory-mapped registers and linker symbols
+misra-c2012-11.5  # generic void * arguments
+misra-c2012-11.6  # addresses as integers: alignment, MPU ranges, stacks, callers
+misra-c2012-17.1  # printf-style console and panic messages
+misra-c2012-18.4  # allocator and stack frame arithmetic
+misra-c2012-21.6  # snprintf for console and panic messages
+misra-c2012-21.10 # time_t and struct tm of the wall clock API
