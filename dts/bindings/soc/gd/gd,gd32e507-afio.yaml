@@ -1,0 +1,44 @@
+# SPDX-FileCopyrightText: 2026 Core Devices LLC
+# SPDX-License-Identifier: (GPL-2.0-only OR BSD-2-Clause)
+%YAML 1.2
+---
+$id: http://devicetree.org/schemas/soc/gd/gd,gd32e507-afio.yaml#
+$schema: http://devicetree.org/meta-schemas/core.yaml#
+
+title: GigaDevice GD32E507 Alternate Function I/O
+
+maintainers:
+  - Gerard Marull-Paretas <gerard@teslabs.com>
+
+description: |
+  The Alternate Function I/O (AFIO) of the GD32E507 remaps the pins of the
+  peripherals, selects the alternate functions that pins hold on their own, the
+  port each external interrupt line takes and the interface of the Ethernet
+  PHY.
+
+properties:
+  compatible:
+    const: gd,gd32e507-afio
+
+  reg:
+    maxItems: 1
+
+  clocks:
+    maxItems: 1
+
+required:
+  - compatible
+  - reg
+  - clocks
+
+additionalProperties: false
+
+examples:
+  - |
+    #include <dt-bindings/clock/gd,gd32e507-rcu.h>
+
+    afio@40010000 {
+        compatible = "gd,gd32e507-afio";
+        reg = <0x40010000 0x400>;
+        clocks = <&rcu GD32E507_RCU_CLK_AF>;
+    };
