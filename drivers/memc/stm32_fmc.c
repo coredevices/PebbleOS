@@ -264,5 +264,6 @@ int pbl_memc_stm32_fmc_init(const struct pbl_device *dev) {
   return 0;
 }
 
+#include PBL_DT_INSTANCES(gd_gd32e507_exmc)
 #include PBL_DT_INSTANCES(st_stm32f429_fmc)
 #include PBL_DT_INSTANCES(st_stm32h7_fmc_stm32_fmc)
