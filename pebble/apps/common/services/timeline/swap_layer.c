@@ -224,6 +224,12 @@ static void prv_update_status_bar_color(SwapLayer *swap_layer) {
 // ARROW LAYER FUNCTIONS
 /////////////////////////
 
+//! How far down a layout opens; it can't scroll past its end.
+static int16_t prv_rest_offset(const SwapLayer *swap_layer, const LayoutLayer *layout) {
+  return PBL_CLAMP(layout->scroll_start, 0,
+                   PBL_MAX(layout->layer.frame.size.h - swap_layer->layer.frame.size.h, 0));
+}
+
 //! Hides or shows the arrow (or two arrows, on S4) depending on where the layouts sit within the
 //! primary layer.
 static void prv_update_arrow(SwapLayer *swap_layer) {
@@ -246,10 +252,10 @@ static void prv_update_arrow(SwapLayer *swap_layer) {
     }
 #else
     // A conversation rests below its top, scrolled to the newest message
-    const bool at_top =
-        (cur_frame->origin.y == -PBL_CLAMP(swap_layer->current->scroll_start, 0,
-                                           PBL_MAX(cur_frame->size.h - layer_frame->size.h, 0)));
-    if (at_top && (!viewing_entire_notif || swap_layer->next)) {
+    const int16_t rest = prv_rest_offset(swap_layer, swap_layer->current);
+    const bool at_end = (rest > 0) && (rest >= cur_frame->size.h - layer_frame->size.h);
+    if ((cur_frame->origin.y == -rest) &&
+        (swap_layer->next || (!viewing_entire_notif && !at_end))) {
       hide_it = false;
     }
 #endif
@@ -375,19 +381,14 @@ static void prv_swap_up_complete(Animation *animation, bool finished, void *cont
   prv_refresh_next_layer(swap_layer);
 }
 
-//! How far down a layout opens; it can't scroll past its end.
-static int16_t prv_rest_offset(const SwapLayer *swap_layer, const LayoutLayer *layout) {
-  return PBL_CLAMP(layout->scroll_start, 0,
-                   PBL_MAX(layout->layer.frame.size.h - swap_layer->layer.frame.size.h, 0));
-}
-
 static Animation *prv_create_swap_up_animation(SwapLayer *swap_layer, bool full_swap) {
   int16_t dy;
 
   const GRect *prev_frame = &swap_layer->previous->layer.frame;
   const GRect *current_frame = &swap_layer->current->layer.frame;
 
-  if (full_swap) {
+  // A conversation opens at its newest message, under its banner
+  if (full_swap || swap_layer->previous->scroll_start > 0) {
     dy = prev_frame->size.h - current_frame->origin.y -
          prv_rest_offset(swap_layer, swap_layer->previous);
   } else {
@@ -801,8 +802,11 @@ static void prv_up_multi_click_handler(ClickRecognizerRef recognizer, void *cont
   int16_t offset = prv_get_current_notification_offset(swap_layer);
   const GRect *layer_frame = &swap_layer->layer.frame;
   const GRect *current_frame = &swap_layer->current->layer.frame;
-  if ((current_frame->size.h - layer_frame->size.h - offset) ==
-      -PBL_IF_RECT_ELSE(LAYOUT_BANNER_HEIGHT_RECT, LAYOUT_TOP_BANNER_HEIGHT_ROUND)) {
+  // A conversation it swapped to rests at its newest message
+  const int16_t rest = prv_rest_offset(swap_layer, swap_layer->current);
+  if (((current_frame->size.h - layer_frame->size.h - offset) ==
+       -PBL_IF_RECT_ELSE(LAYOUT_BANNER_HEIGHT_RECT, LAYOUT_TOP_BANNER_HEIGHT_ROUND)) ||
+      ((rest > 0) && (offset == rest))) {
     prv_scroll_to_top(swap_layer);
   } else {
     prv_attempt_swap(swap_layer, ScrollDirectionUp, true /* to_top */);

@@ -1133,6 +1133,8 @@ static GTextNode *prv_create_conversation_node(const LayoutLayer *layout_ref,
     const bool show_time = (gap >= CONV_TIME_GAP_S);
     if (layout->conv_warp) {
       prv_conv_add_mark(container, &layout->conv_marks[2 * i]);
+    } else if (layout->info.open_at && uuid_equal(&msg->id, layout->info.open_at)) {
+      prv_conv_add_mark(container, &layout->conv_open_top);
     }
     if (show_time) {
       GTextNodeText *time_node = prv_conv_text_node(container, nullptr, TIME_STRING_REQUIRED_LENGTH,
@@ -1455,8 +1457,8 @@ static void prv_init_conversation_view(NotificationLayout *layout) {
   prv_card_render(layout, graphics_context_get_current_context(), false /* render */);
   layout->conv_fitting = false;
   const int16_t end = layout->view_size.h - CARD_BOTTOM_PADDING;
-  const int16_t rest = PBL_MIN(end - prv_get_page_height(),
-                               layout->conv_newest_top - LAYOUT_TOP_BANNER_HEIGHT);
+  const int16_t top = layout->conv_open_top ?: layout->conv_newest_top;
+  const int16_t rest = PBL_MIN(end - prv_get_page_height(), top - LAYOUT_TOP_BANNER_HEIGHT);
   // Never past the card's bottom
   layout->layout.scroll_start =
       PBL_CLAMP(rest, 0, PBL_MAX(layout->view_size.h - prv_get_swap_layer_height(), 0));

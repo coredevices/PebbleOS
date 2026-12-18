@@ -29,6 +29,10 @@ typedef struct NotificationWindowData {
   // Conversation gathered to fold a new notification's earlier cards, handed to its layout
   NotificationConversation *folded_conversation;
   Uuid folded_id;
+  //! A message picked in the Notifications app that open_card shows
+  Uuid open_at;
+  Uuid open_card;
+  bool has_open_at;
 
   // Used to keep track of when a notification is modified from a different (event)
   // task, so the reload only occurs in the correct task when something changes

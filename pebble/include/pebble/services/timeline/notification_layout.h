@@ -162,6 +162,8 @@ typedef struct {
   bool is_modal;
   /** Earlier messages of its conversation or NULL; the layout takes ownership. */
   NotificationConversation *conversation;
+  /** Earlier message to open at instead of the newest, or NULL. */
+  const Uuid *open_at;
 } NotificationLayoutInfo;
 
 /** @brief Running scroll of a banner title too long for the banner. */
@@ -257,6 +259,8 @@ typedef struct {
   bool conv_fitting;
   /** Rect: where the newest message starts in the view. */
   int16_t conv_newest_top;
+  //! Top of the message the card opens at, if not the newest
+  int16_t conv_open_top;
   /** Round: the whole conversation is one column, squeezed into the circle like the chat app. */
   bool conv_warp;
   /** Where each message starts and ends in the view (the newest last), for the squeeze. */
