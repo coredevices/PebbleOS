@@ -22,7 +22,16 @@ them itself.
 | Driver | Device | Kconfig |
 | --- | --- | --- |
 | RAM disk | `pbl_disk_ram` (`pbl/drivers/disk/ram.h`) | `CONFIG_DISK_RAM` |
+| SD card | `<host>_disk` (`pbl/drivers/disk/mmc.h`) | `CONFIG_DISK_MMC` |
 
 The RAM disk has no hardware to describe, so it is not a devicetree node: the
 driver defines its one device, `CONFIG_DISK_RAM_SIZE` KiB of the
 application's RAM in 512-byte sectors, zeroed at boot.
+
+The SD card disk is the card behind an {doc}`MMC host <mmc>`, one for each
+enabled host node: `dt_sdmmc1_disk` for the host `sdmmc1`. Its init
+identifies an SD card (SDSC, SDHC or SDXC), selects it and brings it to the
+widest bus and the fastest timing both it and the host take, up to SD
+high-speed. Without a card it fails with `-ENODEV`, so the disk is absent; a
+card inserted later is not seen. Its sectors are the card's 512-byte blocks,
+and a write returns once the card has programmed it.
