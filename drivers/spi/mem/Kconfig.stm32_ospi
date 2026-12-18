@@ -1,0 +1,11 @@
+# SPDX-FileCopyrightText: 2026 Core Devices LLC
+# SPDX-License-Identifier: Apache-2.0
+
+config SPI_MEM_STM32_OSPI
+    bool "ST STM32 OCTOSPI"
+    default y
+    depends on DT_HAS_ST_STM32L5_OSPI_ENABLED
+    select CLK
+    select PINCTRL
+    help
+      Support for the ST STM32 OCTOSPI controller.

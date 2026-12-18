@@ -25,6 +25,7 @@ operations and state and the class state and initializer macros.
 | Raspberry Pi RP2350 QMI | `raspberrypi,rp2350-qmi` | `CONFIG_SPI_MEM_RP2350_QMI` |
 | Memory on a SPI bus | `nordic,nrf54l15-spim` | `CONFIG_SPI_MEM_SPI` |
 | SiFli SF32LB MPI | `sifli,sf32lb57-mpi`, `sifli,sf32lb52-mpi` | `CONFIG_SPI_MEM_SF32LB_MPI` |
+| ST STM32 OCTOSPI | `st,stm32l5-ospi` | `CONFIG_SPI_MEM_STM32_OSPI` |
 
 ## Memories on a SPI bus
 
