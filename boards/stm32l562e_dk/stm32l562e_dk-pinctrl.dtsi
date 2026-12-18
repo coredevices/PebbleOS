@@ -51,6 +51,18 @@
 		};
 	};
 
+	// The Bluetooth module
+	spi1_default: spi1-0 {
+		pins {
+			pinmux = <STM32_PINMUX('G', 2, AF5)>, /* SPI1_SCK */
+				 <STM32_PINMUX('G', 3, AF5)>, /* SPI1_MISO */
+				 <STM32_PINMUX('G', 4, AF5)>; /* SPI1_MOSI */
+			bias-disable;
+			drive-push-pull;
+			slew-rate = <1>;
+		};
+	};
+
 	// The touch panel
 	i2c1_default: i2c1-0 {
 		pins {

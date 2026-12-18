@@ -91,7 +91,7 @@
 	status = "okay";
 };
 
-// LD10, on VDDIO2, which the board ties to VDD
+// LD10 and the Bluetooth module, on VDDIO2, which the board ties to VDD
 &gpiog {
 	status = "okay";
 };
@@ -161,6 +161,23 @@
 				 <&rcc STM32L5_RCC_CLK_LSE>;
 	assigned-clock-rates = <0>, <0>, <110000000>, <0>, <110000000>, <110000000>, <110000000>,
 			       <0>;
+};
+
+// The BlueNRG-M0A module
+&spi1 {
+	pinctrl-0 = <&spi1_default>;
+	pinctrl-names = "default";
+	cs-gpios = <&gpiog 5 GPIO_ACTIVE_LOW>;
+	status = "okay";
+
+	bluetooth: bluetooth@0 {
+		compatible = "st,bluenrg-ms";
+		reg = <0>;
+		spi-max-frequency = <8000000>;
+		interrupt-parent = <&gpiog>;
+		interrupts = <6 IRQ_TYPE_EDGE_RISING>;
+		reset-gpios = <&gpiog 8 GPIO_ACTIVE_LOW>;
+	};
 };
 
 // The ST-LINK virtual COM port, on PA9 and PA10
