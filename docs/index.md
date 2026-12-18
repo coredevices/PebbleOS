@@ -136,6 +136,7 @@ development/emulation/index.md
 development/tests/index.md
 development/debugging/index.md
 development/conventions.md
+development/static_analysis.md
 ```
 
 ```{toctree}

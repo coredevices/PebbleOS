@@ -67,7 +67,7 @@ void pbl_mutex_init(struct pbl_mutex *m) {
 }
 
 void pbl_mutex_deinit(struct pbl_mutex *m) {
-  PBL_ASSERTN(m->count == 0);
+  PBL_ASSERTN(m->count == 0U);
 }
 
 int pbl_mutex_lock_lr(struct pbl_mutex *m, pbl_timeout_t timeout, uintptr_t lr) {
@@ -101,14 +101,14 @@ int pbl_mutex_lock_lr(struct pbl_mutex *m, pbl_timeout_t timeout, uintptr_t lr) 
 
 void pbl_mutex_unlock(struct pbl_mutex *m) {
   unsigned int key = arch_irq_lock();
-  PBL_ASSERTN(m->owner == pbl_cur && m->count > 0);
-  if (--m->count == 0) {
+  PBL_ASSERTN(m->owner == pbl_cur && m->count > 0U);
+  if (--m->count == 0U) {
     struct pbl_thread *prev = m->owner;
     prv_disown(m);
     m->lock_lr = 0;
 
     struct pbl_thread *next = waitq_pop(&m->backend.waitq);
-    if (next) {
+    if (next != nullptr) {
       next->backend.waiting = nullptr;
       prv_own(m, next);
       sched_wake(next, 0);
@@ -123,7 +123,7 @@ void pbl_mutex_unlock(struct pbl_mutex *m) {
 }
 
 bool pbl_mutex_is_owner(const struct pbl_mutex *m) {
-  return m->count > 0 && m->owner == pbl_cur;
+  return m->count > 0U && m->owner == pbl_cur;
 }
 
 void pbl_mutex_assert_held(const struct pbl_mutex *m, bool held) {

@@ -108,7 +108,7 @@ static inline bool pbl_timeout_is_forever(pbl_timeout_t t) {
  * @return true if @p t does not wait.
  */
 static inline bool pbl_timeout_is_no_wait(pbl_timeout_t t) {
-  return t.ticks == 0;
+  return t.ticks == 0U;
 }
 
 /** @brief Thread priority. Higher value = more urgent. */
@@ -116,7 +116,7 @@ typedef uint8_t pbl_prio_t;
 /** @brief Lowest priority, the one of the idle thread. */
 #define PBL_PRIO_IDLE ((pbl_prio_t)0)
 /** @brief Highest priority, @c CONFIG_KERNEL_NUM_PRIORITIES - 1. */
-#define PBL_PRIO_MAX ((pbl_prio_t)(CONFIG_KERNEL_NUM_PRIORITIES - 1))
+#define PBL_PRIO_MAX ((pbl_prio_t)CONFIG_KERNEL_NUM_PRIORITIES - (pbl_prio_t)1U)
 
 /** @} */
 

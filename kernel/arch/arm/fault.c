@@ -8,6 +8,7 @@
 #include <stddef.h>
 #include <stdint.h>
 
+#include <pbl/kernel/assert.h>
 #include <pbl/kernel/compiler.h>
 #include <pbl/kernel/fatal.h>
 #include <pbl/kernel/mpu.h>
@@ -62,7 +63,7 @@ static const struct fault_bit s_mmfsr_bits[] = {
 
 static void prv_dump_bits(uint32_t value, const struct fault_bit *bits, size_t num_bits) {
   for (size_t i = 0; i < num_bits; i++) {
-    if (value & (1UL << bits[i].bit)) {
+    if ((value & (1UL << bits[i].bit)) != 0U) {
       PBL_LOG_FAULT("    %s = yes", bits[i].name);
     }
   }
@@ -80,7 +81,7 @@ static void prv_dump_cfsr(uint32_t cfsr) {
   const uint32_t bfsr = (cfsr >> 8) & 0xFFU;
   if (bfsr != 0U) {
     PBL_LOG_FAULT("  Bus Fault Status Register:");
-    if (cfsr & ARM_SCB_CFSR_BFARVALID) {
+    if ((cfsr & ARM_SCB_CFSR_BFARVALID) != 0U) {
       PBL_LOG_FAULT("    BFARVALID = yes 0x%" PRIx32, arch_readl(ARM_SCB_BFAR));
     }
     prv_dump_bits(bfsr, s_bfsr_bits, PBL_ARRAY_SIZE(s_bfsr_bits));
@@ -89,7 +90,7 @@ static void prv_dump_cfsr(uint32_t cfsr) {
   const uint32_t mmfsr = cfsr & 0xFFU;
   if (mmfsr != 0U) {
     PBL_LOG_FAULT("  Memory Management Fault Status Register:");
-    if (cfsr & ARM_SCB_CFSR_MMARVALID) {
+    if ((cfsr & ARM_SCB_CFSR_MMARVALID) != 0U) {
       PBL_LOG_FAULT("    MMFARVALID = yes 0x%" PRIx32, arch_readl(ARM_SCB_MMFAR));
     }
     prv_dump_bits(mmfsr, s_mmfsr_bits, PBL_ARRAY_SIZE(s_mmfsr_bits));
@@ -132,14 +133,14 @@ static void prv_dump(const uint32_t *frame, uint32_t cfsr) {
 
 static bool prv_hit_stack_guard(const uint32_t *frame, uint32_t exc_return, uint32_t cfsr) {
 #ifdef CONFIG_MPU
-  if (cfsr & ARM_SCB_CFSR_MMARVALID) {
+  if ((cfsr & ARM_SCB_CFSR_MMARVALID) != 0U) {
     const uintptr_t addr = arch_readl(ARM_SCB_MMFAR);
     return pbl_mpu_region_is_stack_guard(addr, addr + 1U);
   }
-  if (cfsr & ARM_SCB_CFSR_MSTKERR) {
+  if ((cfsr & ARM_SCB_CFSR_MSTKERR) != 0U) {
     // Stacking faults leave MMFAR invalid, but SP already points at the frame.
     const uintptr_t start = (uintptr_t)frame;
-    const size_t words = (exc_return & EXC_RETURN_FTYPE) ? FRAME_WORDS : FP_FRAME_WORDS;
+    const size_t words = ((exc_return & EXC_RETURN_FTYPE) != 0U) ? FRAME_WORDS : FP_FRAME_WORDS;
     return pbl_mpu_region_is_stack_guard(start, start + words * sizeof(uint32_t));
   }
 #endif
@@ -149,7 +150,7 @@ static bool prv_hit_stack_guard(const uint32_t *frame, uint32_t exc_return, uint
 // Only an unprivileged thread, faulting on its own stack, can be sent to the landing function.
 static bool prv_is_recoverable(uint32_t exc_return) {
 #ifdef CONFIG_USERSPACE
-  return (exc_return & EXC_RETURN_SPSEL) && (arm_control_get() & ARM_CONTROL_NPRIV);
+  return ((exc_return & EXC_RETURN_SPSEL) != 0U) && ((arm_control_get() & ARM_CONTROL_NPRIV) != 0U);
 #else
   return false;
 #endif
@@ -162,10 +163,12 @@ static void prv_fill_info(struct pbl_fault_info *info, enum pbl_fault_reason rea
     info->pc = frame[FRAME_PC];
     info->lr = frame[FRAME_LR];
   }
-  if (cfsr & ARM_SCB_CFSR_BFARVALID) {
+  if ((cfsr & ARM_SCB_CFSR_BFARVALID) != 0U) {
     info->addr = arch_readl(ARM_SCB_BFAR);
-  } else if (cfsr & ARM_SCB_CFSR_MMARVALID) {
+  } else if ((cfsr & ARM_SCB_CFSR_MMARVALID) != 0U) {
     info->addr = arch_readl(ARM_SCB_MMFAR);
+  } else {
+    // No fault address.
   }
 }
 
@@ -184,6 +187,7 @@ static void prv_fill_info(struct pbl_fault_info *info, enum pbl_fault_reason rea
 // Return to the thread privileged, in prv_thread_fault(), which never goes back to the code that
 // faulted. The fault is passed on in the argument registers.
 static void prv_redirect(uint32_t *frame, const struct pbl_fault_info *info) {
+  PBL_ASSERTN(frame != nullptr);
   arch_writel(arch_readl(ARM_SCB_CFSR), ARM_SCB_CFSR);
 
   frame[FRAME_R0] = (uint32_t)info->reason;
@@ -212,7 +216,7 @@ static void prv_handle(const struct pbl_fault_info *info, uint32_t *frame, bool 
 static void prv_stack_overflow(uint32_t *frame, uint32_t exc_return, uint32_t cfsr,
                                bool can_recover) {
   // A stacking error leaves the frame (partly) in the guard, unreadable.
-  const bool frame_valid = !(cfsr & (ARM_SCB_CFSR_MSTKERR | ARM_SCB_CFSR_STKOF));
+  const bool frame_valid = (cfsr & (ARM_SCB_CFSR_MSTKERR | ARM_SCB_CFSR_STKOF)) == 0U;
   struct pbl_fault_info info;
   prv_fill_info(&info, PBL_FAULT_STACK_OVERFLOW, frame_valid ? frame : nullptr, cfsr);
   if (info.addr == 0U) {
@@ -287,7 +291,7 @@ static PBL_USED void prv_usage_fault(uint32_t *frame, uint32_t exc_return) {
 
   // Stack limit violation (PSPLIM/MSPLIM); nothing was stacked.
   const uint32_t cfsr = arch_readl(ARM_SCB_CFSR);
-  if (cfsr & ARM_SCB_CFSR_STKOF) {
+  if ((cfsr & ARM_SCB_CFSR_STKOF) != 0U) {
     prv_stack_overflow(frame, exc_return, cfsr, true);
     return;
   }

@@ -13,15 +13,15 @@
 
 // ARMv7-M has a 3-bit AP field, so every access attribute maps to a unique
 // encoding (0x4 is reserved; 0x6/0x7 both decode to "RO any priv").
-static const uint8_t s_access_to_ap[] = {
+static const uint8_t s_access_to_ap[PBL_MPU_P_RO_U_RO + 1U] = {
   [PBL_MPU_NO_ACCESS] = 0x0, [PBL_MPU_P_RW] = 0x1, [PBL_MPU_P_RW_U_RO] = 0x2,
   [PBL_MPU_P_RW_U_RW] = 0x3, [PBL_MPU_P_RO] = 0x5, [PBL_MPU_P_RO_U_RO] = 0x6,
 };
 
 static const uint32_t s_type_to_tex_c_b[] = {
-  [TYPE_IDX(PBL_MPU_NORMAL_NC)] = (0x1 << ARM_MPU_RASR_TEX_POS),
+  [TYPE_IDX(PBL_MPU_NORMAL_NC)] = (1UL << ARM_MPU_RASR_TEX_POS),
   [TYPE_IDX(PBL_MPU_NORMAL_WT)] = ARM_MPU_RASR_C,
-  [TYPE_IDX(PBL_MPU_NORMAL_WB)] = (0x1 << ARM_MPU_RASR_TEX_POS) | ARM_MPU_RASR_C | ARM_MPU_RASR_B,
+  [TYPE_IDX(PBL_MPU_NORMAL_WB)] = (1UL << ARM_MPU_RASR_TEX_POS) | ARM_MPU_RASR_C | ARM_MPU_RASR_B,
   [TYPE_IDX(PBL_MPU_DEVICE)] = ARM_MPU_RASR_B,
 };
 
@@ -52,9 +52,9 @@ static uint32_t prv_ap_to_access(uint32_t ap) {
 //     (subregion = block/8).
 // The 8-bit subregion-disable mask then masks off the parts of the block
 // that fall outside [base, base+size).
-#define MPU_ARMV7M_MIN_REGION_SIZE 32u
-#define MPU_ARMV7M_MAX_REGION_SIZE (4u * 1024u * 1024u)
-#define MPU_ARMV7M_NUM_SUBREGIONS  8u
+#define MPU_ARMV7M_MIN_REGION_SIZE 32U
+#define MPU_ARMV7M_MAX_REGION_SIZE (4U * 1024U * 1024U)
+#define MPU_ARMV7M_NUM_SUBREGIONS  8U
 
 typedef struct {
   uintptr_t block_base;
@@ -71,15 +71,15 @@ static int compute_block_layout(uintptr_t base, uint32_t size, BlockLayout *layo
   }
   while (block <= MPU_ARMV7M_MAX_REGION_SIZE) {
     const uint32_t subregion = block / MPU_ARMV7M_NUM_SUBREGIONS;
-    const uintptr_t start_in_block = base & (block - 1);
+    const uintptr_t start_in_block = base & (block - 1U);
     const uintptr_t end_in_block = start_in_block + size;
-    if ((start_in_block & (subregion - 1)) == 0 && (end_in_block & (subregion - 1)) == 0 &&
+    if ((start_in_block & (subregion - 1U)) == 0U && (end_in_block & (subregion - 1U)) == 0U &&
         end_in_block <= block) {
-      const unsigned start_sub = start_in_block / subregion;
-      const unsigned end_sub = end_in_block / subregion;
-      uint8_t mask = 0xFF;
-      for (unsigned i = start_sub; i < end_sub; i++) {
-        mask &= (uint8_t)~(1u << i);
+      const uintptr_t start_sub = start_in_block / subregion;
+      const uintptr_t end_sub = end_in_block / subregion;
+      uint8_t mask = 0xFFU;
+      for (uintptr_t i = start_sub; i < end_sub; i++) {
+        mask &= (uint8_t)~(1U << i);
       }
       *layout = (BlockLayout){
         .block_base = base - start_in_block,
@@ -105,10 +105,11 @@ static uint32_t get_size_field(uint32_t block_size) {
 }
 
 void arch_mpu_init(void) {
-  PBL_ASSERTN(ARM_MPU_TYPE_DREGION(arch_readl(ARM_MPU_TYPE)) >= CONFIG_KERNEL_MPU_REGIONS);
+  PBL_ASSERTN(ARM_MPU_TYPE_DREGION(arch_readl(ARM_MPU_TYPE)) >=
+              (uint32_t)CONFIG_KERNEL_MPU_REGIONS);
 
   arm_mpu_disable();
-  for (uint32_t i = 0U; i < CONFIG_KERNEL_MPU_REGIONS; i++) {
+  for (uint32_t i = 0U; i < (uint32_t)CONFIG_KERNEL_MPU_REGIONS; i++) {
     arch_writel(i, ARM_MPU_RNR);
     arch_writel(0U, ARM_MPU_RASR);
   }
@@ -124,7 +125,7 @@ void arch_mpu_enable(void) {
 
 int arm_mpu_region_encode(unsigned int slot, const struct pbl_mpu_region *region, uint32_t *rbar,
                           uint32_t *attr) {
-  PBL_ASSERTN((region->base & 0x1f) == 0);
+  PBL_ASSERTN((region->base & 0x1FU) == 0U);
   PBL_ASSERTN((region->attr & PBL_MPU_ACCESS_MSK) < PBL_ARRAY_SIZE(s_access_to_ap));
 
   BlockLayout layout;
@@ -152,9 +153,9 @@ void arch_mpu_region_cover(uintptr_t *base, size_t *size) {
        block <<= 1) {
     const uint32_t subregion = block / MPU_ARMV7M_NUM_SUBREGIONS;
 
-    if ((*base & ~(uintptr_t)(block - 1U)) == ((end - 1U) & ~(uintptr_t)(block - 1U))) {
-      *base &= ~(uintptr_t)(subregion - 1U);
-      *size = ((end + subregion - 1U) & ~(uintptr_t)(subregion - 1U)) - *base;
+    if ((*base & ~((uintptr_t)block - 1U)) == ((end - 1U) & ~((uintptr_t)block - 1U))) {
+      *base &= ~((uintptr_t)subregion - 1U);
+      *size = ((end + subregion - 1U) & ~((uintptr_t)subregion - 1U)) - *base;
       return;
     }
   }
@@ -181,7 +182,7 @@ int arch_mpu_region_set(unsigned int slot, const struct pbl_mpu_region *region) 
 
 void arch_mpu_user_ro_write(int slot, void *dst, const void *src, size_t n) {
   (void)slot;
-  memcpy(dst, src, n);
+  (void)memcpy(dst, src, n);
 }
 
 bool arch_mpu_region_get(unsigned int slot, struct pbl_mpu_region *region) {

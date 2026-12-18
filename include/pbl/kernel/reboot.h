@@ -53,7 +53,7 @@ enum pbl_sys_off_mode {
 };
 
 /** @brief Priority of handlers that must run after the others of their mode. */
-#define PBL_SYS_OFF_PRIO_LOW -128
+#define PBL_SYS_OFF_PRIO_LOW (-128)
 /** @brief Default handler priority. */
 #define PBL_SYS_OFF_PRIO_DEFAULT 0
 /** @brief Priority of handlers that must run before the others of their mode. */

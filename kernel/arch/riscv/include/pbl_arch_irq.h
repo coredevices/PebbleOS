@@ -30,6 +30,7 @@ struct arch_irq_prio {
 #define ARCH_IRQ_PRIO(_n)     ARCH_IRQ_PRIO_(_n)
 #define ARCH_IRQ_PRIO_(_n)    pbl_irq_prio_##_n
 
+// NOLINTBEGIN(bugprone-macro-parentheses): _attr is an attribute
 #define ARCH_IRQ_DECLARE(_n, _name, _prio, _flags, _attr)                                          \
   static_assert((_prio) >= 0 && (_prio) <= ARCH_IRQ_PRIO_LOWEST, _name ": priority out of range"); \
   static_assert(!((_flags) & PBL_IRQ_ZERO_LATENCY), _name ": no zero-latency interrupts");         \
@@ -39,6 +40,7 @@ struct arch_irq_prio {
         .prio = (_prio),                                                                           \
   };                                                                                               \
   _attr void ARCH_IRQ_HANDLER(_n)(void)
+// NOLINTEND(bugprone-macro-parentheses)
 
 #define ARCH_IRQ_CONNECT(_n, _name, _prio, _isr, _arg, _flags, _attr) \
   ARCH_IRQ_DECLARE(_n, _name, _prio, _flags, _attr);                  \

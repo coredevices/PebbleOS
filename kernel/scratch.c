@@ -226,7 +226,7 @@ void *pbl_scratch_zalloc(size_t size) {
   void *ptr = pbl_scratch_malloc(size);
 
   if (ptr != nullptr) {
-    memset(ptr, 0, size);
+    (void)memset(ptr, 0, size);
   }
 
   return ptr;

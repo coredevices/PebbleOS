@@ -45,6 +45,8 @@ pyusb
 
 # C formatting; the clang-format CI job installs this version
 clang-format==23.1.5
+# C static analysis, see docs/development/static_analysis.md
+clang-tidy==23.1.7
 
 -e tools/libs/pbl-cli
 -e tools/libs/pbl-console[protocol,usb]

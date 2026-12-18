@@ -25,7 +25,7 @@
 #define ARM_SCB_CCR_STKOFHFNMIGN     (1UL << 10)
 #define ARM_SCB_CCR_DC               (1UL << 16)
 #define ARM_SCB_CCR_IC               (1UL << 17)
-#define ARM_SCB_SHPR(exc)            (0xE000ED18UL + (exc) - 4U)
+#define ARM_SCB_SHPR(exc)            (0xE000ED18U + (exc) - 4U)
 #define ARM_SCB_SHCSR                0xE000ED24UL
 #define ARM_SCB_SHCSR_MEMFAULTENA    (1UL << 16)
 #define ARM_SCB_SHCSR_BUSFAULTENA    (1UL << 17)
@@ -52,8 +52,8 @@
 #define ARM_EXC_PENDSV     14U
 
 // Cache identification and set/way maintenance
-#define ARM_CCSIDR_WAYS(x)   (((x) >> 3) & 0x3FFUL)
-#define ARM_CCSIDR_SETS(x)   (((x) >> 13) & 0x7FFFUL)
+#define ARM_CCSIDR_WAYS(x)   (((x) >> 3) & 0x3FFU)
+#define ARM_CCSIDR_SETS(x)   (((x) >> 13) & 0x7FFFU)
 #define ARM_CSSELR_L1_DCACHE 0U
 #define ARM_DCSW_SET_SHIFT   5U
 #define ARM_DCSW(set, way)   (((set) << ARM_DCSW_SET_SHIFT) | ((way) << 30))
@@ -75,9 +75,9 @@
 #define ARM_DHCSR_C_DEBUGEN (1UL << 0)
 
 // NVIC
-#define ARM_NVIC_ICER(i) (0xE000E180UL + ((i) * 4U))
-#define ARM_NVIC_ICPR(i) (0xE000E280UL + ((i) * 4U))
-#define ARM_NVIC_IABR(i) (0xE000E300UL + ((i) * 4U))
+#define ARM_NVIC_ICER(i) (0xE000E180U + ((i) * 4U))
+#define ARM_NVIC_ICPR(i) (0xE000E280U + ((i) * 4U))
+#define ARM_NVIC_IABR(i) (0xE000E300U + ((i) * 4U))
 
 // MPU
 #define ARM_MPU_TYPE            0xE000ED90UL
@@ -90,7 +90,7 @@
 #define ARM_MPU_RBAR            0xE000ED9CUL
 #define ARM_MPU_RASR            0xE000EDA0UL
 #define ARM_MPU_RLAR            0xE000EDA0UL
-#define ARM_MPU_MAIR(i)         (0xE000EDC0UL + ((i) * 4U))
+#define ARM_MPU_MAIR(i)         (0xE000EDC0U + ((i) * 4U))
 // ARMv7-M
 #define ARM_MPU_RBAR_VALID    (1UL << 4)
 #define ARM_MPU_RASR_ENABLE   (1UL << 0)
@@ -176,3 +176,13 @@ static PBL_ALWAYS_INLINE void arm_irq_enable(void) {
 static PBL_ALWAYS_INLINE void arm_shpr_set(uint32_t exc, uint8_t prio) {
   arch_writeb(prio, ARM_SCB_SHPR(exc));
 }
+
+// Exception handlers of the vector table
+extern const void *const arch_vector_table[];
+[[noreturn]] void Reset_Handler(void);
+void HardFault_Handler(void);
+void MemManage_Handler(void);
+void BusFault_Handler(void);
+void UsageFault_Handler(void);
+void SVC_Handler(void);
+void PendSV_Handler(void);

@@ -8,7 +8,7 @@
 extern const ElfExternalNote TINTIN_BUILD_ID;
 
 const uint8_t *pbl_build_id_get(size_t *len) {
-  PBL_ASSERTN(TINTIN_BUILD_ID.data_length == BUILD_ID_EXPECTED_LEN);
+  PBL_ASSERTN(TINTIN_BUILD_ID.data_length == (uint32_t)BUILD_ID_EXPECTED_LEN);
 
   if (len != nullptr) {
     *len = TINTIN_BUILD_ID.data_length;

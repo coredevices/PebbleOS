@@ -10,7 +10,6 @@
 
 #include <kernel.h>
 
-extern const void *const arch_vector_table[];
 PBL_ITERABLE_SECTION_DECLARE(const struct arch_irq_prio, irq_prio);
 
 #ifdef CONFIG_ARCH_VECTOR_TABLE_RAM
@@ -47,7 +46,7 @@ void pbl_irq_init(void) {
 }
 
 #define IRQ_WORD(irq) ((uint32_t)(irq) / 32U)
-#define IRQ_BIT(irq)  (1UL << ((uint32_t)(irq) % 32U))
+#define IRQ_BIT(irq)  (1U << ((uint32_t)(irq) % 32U))
 
 void pbl_irq_enable(pbl_irq_t irq) {
   arch_writel(IRQ_BIT(irq), ARCH_NVIC_ISER(IRQ_WORD(irq)));

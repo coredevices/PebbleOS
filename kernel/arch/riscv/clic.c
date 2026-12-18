@@ -21,7 +21,7 @@ void arch_irq_spurious(void);
 void arch_irq_spurious(void) {
   pbl_panic("unhandled IRQ %u",
             (unsigned int)(arch_csr_read(ARCH_CSR_MCAUSE) & ARCH_MCAUSE_CODE_MSK) -
-                CONFIG_RISCV_CLIC_IRQ_OFFSET);
+                (unsigned int)CONFIG_RISCV_CLIC_IRQ_OFFSET);
 }
 
 #define ARCH_HANDLER_DECLARE(n) PBL_WEAK PBL_ALIAS("arch_irq_spurious") void pbl_isr_##n(void);
@@ -36,14 +36,14 @@ PBL_USED PBL_ALIGNED(
   [0 ... CONFIG_RISCV_CLIC_IRQ_OFFSET + CONFIG_NUM_IRQS - 1] = arch_riscv_trap,
 };
 
-PBL_USED void (*const arch_riscv_irq_table[])(void) = {
+PBL_USED void (*const arch_riscv_irq_table[CONFIG_NUM_IRQS])(void) = {
 #define ARCH_HANDLER_ENTRY(n) pbl_isr_##n,
   PBL_LISTIFY(CONFIG_NUM_IRQS, ARCH_HANDLER_ENTRY)
 };
 
 // The level in the bits the CLIC implements, the lower ones read as ones
 static uint8_t prv_ctl(unsigned int level) {
-  const unsigned int shift = 8U - CONFIG_RISCV_CLIC_INTCTL_BITS;
+  const unsigned int shift = 8U - (unsigned int)CONFIG_RISCV_CLIC_INTCTL_BITS;
 
   return (uint8_t)((level << shift) | ((1U << shift) - 1U));
 }
@@ -51,7 +51,7 @@ static uint8_t prv_ctl(unsigned int level) {
 static void prv_ctl_set(pbl_irq_t irq, uint8_t ctl) {
   const uintptr_t reg = CLICINT(irq);
 
-  arch_writel((arch_readl(reg) & ~(0xffU << CLICINT_CTL_POS)) | ((uint32_t)ctl << CLICINT_CTL_POS),
+  arch_writel((arch_readl(reg) & ~(0xFFUL << CLICINT_CTL_POS)) | ((uint32_t)ctl << CLICINT_CTL_POS),
               reg);
 }
 

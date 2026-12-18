@@ -34,21 +34,14 @@ typedef unsigned long Alignment_t;
 /* specified size if the alignment data.                             */
 #define ALIGNMENT_SIZE sizeof(Alignment_t)
 
-/* The following structure is used to align data fragments on a      */
-/* specified memory boundary.                                        */
-typedef union _tagAlignmentStruct_t {
-  Alignment_t AlignmentValue;
-  unsigned char ByteValue;
-} AlignmentStruct_t;
-
 /* The following defines the size in bytes of a data fragment that is*/
 /* considered a large value.  Allocations that are equal to and      */
 /* larger than this value will be allocated from the end of the      */
 /* buffer.                                                           */
-#define LARGE_SIZE (256 / ALIGNMENT_SIZE)
+#define LARGE_SIZE (256U / ALIGNMENT_SIZE)
 
 //! The maximum size of the heap as a number of ALIGNMENT_SIZE
-#define SEGMENT_SIZE_MAX (0x7FFF)
+#define SEGMENT_SIZE_MAX (0x7FFFU)
 
 /* The following defines the minimum size (in alignment units) of a  */
 /* fragment that is considered useful.  The value is used when trying*/
@@ -56,11 +49,11 @@ typedef union _tagAlignmentStruct_t {
 /* can be broken into 2 fragments leaving a fragment that is of the  */
 /* requested size and one that is at least as larger as the          */
 /* MINIMUM_MEMORY_SIZE.                                              */
-#define MINIMUM_MEMORY_SIZE 1
+#define MINIMUM_MEMORY_SIZE 1U
 
 /* The following defines the structure that describes a memory       */
 /* fragment.                                                         */
-typedef struct _tagHeapInfo_t {
+struct pbl_heap_info {
   //! Size of the preceding segment, measured in units of ALIGNMENT_SIZE, including the size of this
   //! beginner
   uint16_t PrevSize;
@@ -78,17 +71,17 @@ typedef struct _tagHeapInfo_t {
 
   //! This is the actual buffer that's returned to the caller. We use this struct to make
   //! sure the buffer we return is appropriately aligned.
-  AlignmentStruct_t Data;
-} HeapInfo_t;
+  Alignment_t Data;
+};
 
 //! The size of a block in units of Alignment_t, including the beginner and including _x words of
 //! data.
 #define HEAP_INFO_BLOCK_SIZE(_x) ((offsetof(HeapInfo_t, Data) / ALIGNMENT_SIZE) + (_x))
 
 //! Convert a pointer to the Data member to a pointer to the HeapInfo_t beginner
-#define HEAP_INFO_FOR_PTR(ptr) (HeapInfo_t *)(((Alignment_t *)ptr) - HEAP_INFO_BLOCK_SIZE(0))
+#define HEAP_INFO_FOR_PTR(ptr) ((HeapInfo_t *)(((Alignment_t *)(ptr)) - HEAP_INFO_BLOCK_SIZE(0U)))
 
-static_assert((offsetof(HeapInfo_t, Data) % ALIGNMENT_SIZE) == 0, "Heap not properly aligned.");
+static_assert((offsetof(HeapInfo_t, Data) % ALIGNMENT_SIZE) == 0U, "Heap not properly aligned.");
 
 //! Heap is assumed corrupt if expr does not evaluate true
 #define HEAP_ASSERT_SANE(heap, expr, log_addr) \
@@ -97,13 +90,13 @@ static_assert((offsetof(HeapInfo_t, Data) % ALIGNMENT_SIZE) == 0, "Heap not prop
   }
 
 static void prv_lock(struct pbl_heap *heap) {
-  if (heap->lock.lock) {
+  if (heap->lock.lock != nullptr) {
     heap->lock.lock(heap->lock.ctx);
   }
 }
 
 static void prv_unlock(struct pbl_heap *heap) {
-  if (heap->lock.unlock) {
+  if (heap->lock.unlock != nullptr) {
     heap->lock.unlock(heap->lock.ctx);
   }
 
@@ -115,7 +108,7 @@ static void prv_unlock(struct pbl_heap *heap) {
 }
 
 static void prv_handle_corruption(struct pbl_heap *heap, void *ptr) {
-  if (heap->corruption_handler) {
+  if (heap->corruption_handler != nullptr) {
     heap->corrupt_block = ptr;
     return;
   }
@@ -128,13 +121,13 @@ static HeapInfo_t *allocate_block(struct pbl_heap *heap, unsigned long n_units,
 
 //! Advance the block pointer to the next block.
 static HeapInfo_t *get_next_block(struct pbl_heap *heap, HeapInfo_t *block) {
-  HEAP_ASSERT_SANE(heap, block->Size != 0, block);
+  HEAP_ASSERT_SANE(heap, block->Size != 0U, block);
   return (HeapInfo_t *)(((Alignment_t *)block) + block->Size);
 }
 
 //! Move the block pointer back to the previous block.
 static HeapInfo_t *get_previous_block(struct pbl_heap *heap, HeapInfo_t *block) {
-  HEAP_ASSERT_SANE(heap, block->PrevSize != 0, block);
+  HEAP_ASSERT_SANE(heap, block->PrevSize != 0U, block);
   return (HeapInfo_t *)(((Alignment_t *)block) - block->PrevSize);
 }
 
@@ -187,8 +180,8 @@ void pbl_heap_init(struct pbl_heap *heap, void *start, void *end, bool fuzz_on_f
   PBL_ASSERTN(start && end);
 
   // Align the pointer by advancing it to the next boundary.
-  start = (void *)((((uintptr_t)start) + (sizeof(Alignment_t) - 1)) & ~(sizeof(Alignment_t) - 1));
-  end = (void *)(((uintptr_t)end) & ~(sizeof(Alignment_t) - 1));
+  start = (void *)((((uintptr_t)start) + (sizeof(Alignment_t) - 1U)) & ~(sizeof(Alignment_t) - 1U));
+  end = (void *)(((uintptr_t)end) & ~(sizeof(Alignment_t) - 1U));
 
   // Calculate the size of the heap in alignment units.
   uint32_t heap_size = ((uintptr_t)end - (uintptr_t)start) / ALIGNMENT_SIZE;
@@ -197,7 +190,7 @@ void pbl_heap_init(struct pbl_heap *heap, void *start, void *end, bool fuzz_on_f
   heap_size = PBL_MIN(SEGMENT_SIZE_MAX, heap_size);
   end = ((char *)start) + (heap_size * ALIGNMENT_SIZE);
 
-  memset(start, 0, heap_size * ALIGNMENT_SIZE);
+  (void)memset(start, 0, heap_size * ALIGNMENT_SIZE);
 
   *heap = (struct pbl_heap){.begin = start, .end = end, .fuzz_on_free = fuzz_on_free};
 
@@ -223,13 +216,13 @@ void *pbl_heap_alloc(struct pbl_heap *heap, size_t nbytes, uintptr_t caller) {
 
   /* Convert the requested memory allocation in bytes to alignment     */
   /* size.                                                             */
-  unsigned long allocation_size = PBL_DIV_ROUND_UP(nbytes, ALIGNMENT_SIZE);
+  unsigned long allocation_size = (nbytes + ALIGNMENT_SIZE - 1U) / ALIGNMENT_SIZE;
 
   /* Add the beginner size to the requested size.                        */
-  allocation_size += HEAP_INFO_BLOCK_SIZE(0);
+  allocation_size += HEAP_INFO_BLOCK_SIZE(0U);
 
   /* Verify that the requested size is valid                           */
-  if ((allocation_size < HEAP_INFO_BLOCK_SIZE(1)) || (allocation_size >= SEGMENT_SIZE_MAX)) {
+  if ((allocation_size < HEAP_INFO_BLOCK_SIZE(1U)) || (allocation_size >= SEGMENT_SIZE_MAX)) {
     return nullptr;
   }
 
@@ -255,9 +248,9 @@ void *pbl_heap_alloc(struct pbl_heap *heap, size_t nbytes, uintptr_t caller) {
   }
   prv_unlock(heap);
 
-  if (allocated_block) {
+  if (allocated_block != nullptr) {
     HEAP_UNPOISON(&allocated_block->Data,
-                  (allocated_block->Size - HEAP_INFO_BLOCK_SIZE(0)) * ALIGNMENT_SIZE);
+                  (allocated_block->Size - HEAP_INFO_BLOCK_SIZE(0U)) * ALIGNMENT_SIZE);
     return &allocated_block->Data;
   }
   return nullptr;
@@ -282,7 +275,7 @@ void pbl_heap_free(struct pbl_heap *heap, void *ptr, uintptr_t caller) {
     if (!heap_info_ptr->is_allocated) {
       // If not, try to the call the handler if present. If there's no handler, just explode.
       // If there is a handler, let them know this happened and then just no-op and fast return.
-      if (heap->double_free_handler) {
+      if (heap->double_free_handler != nullptr) {
         prv_unlock(heap);
 
         heap->double_free_handler(ptr);
@@ -299,10 +292,10 @@ void pbl_heap_free(struct pbl_heap *heap, void *ptr, uintptr_t caller) {
 
 #ifndef CONFIG_RELEASE
     if (heap->fuzz_on_free) {
-      memset(ptr, 0xBD, (heap_info_ptr->Size - HEAP_INFO_BLOCK_SIZE(0)) * ALIGNMENT_SIZE);
+      (void)memset(ptr, 0xBDU, (heap_info_ptr->Size - HEAP_INFO_BLOCK_SIZE(0U)) * ALIGNMENT_SIZE);
     }
 #endif
-    HEAP_POISON(ptr, (heap_info_ptr->Size - HEAP_INFO_BLOCK_SIZE(0)) * ALIGNMENT_SIZE);
+    HEAP_POISON(ptr, (heap_info_ptr->Size - HEAP_INFO_BLOCK_SIZE(0U)) * ALIGNMENT_SIZE);
 
     // Update metrics
 #ifdef CONFIG_MALLOC_INSTRUMENTATION
@@ -401,9 +394,9 @@ size_t pbl_heap_size(const struct pbl_heap *heap) {
 }
 
 static void prv_sanity_check_block(struct pbl_heap *heap, HeapInfo_t *block) {
-  HeapInfo_t *prev_block = get_previous_block(heap, block);
+  const HeapInfo_t *prev_block = get_previous_block(heap, block);
   HEAP_ASSERT_SANE(heap, prev_block <= heap->begin || prev_block->Size == block->PrevSize, block);
-  HeapInfo_t *next_block = get_next_block(heap, block);
+  const HeapInfo_t *next_block = get_next_block(heap, block);
   HEAP_ASSERT_SANE(heap, next_block >= heap->end || next_block->PrevSize == block->Size, block);
 }
 
@@ -511,7 +504,7 @@ static HeapInfo_t *allocate_block(struct pbl_heap *heap, unsigned long n_units,
     return second_block;
   }
 
-  split_block(heap, heap_info_ptr, n_units);
+  (void)split_block(heap, heap_info_ptr, n_units);
   heap_info_ptr->is_allocated = true;
   return heap_info_ptr;
 }
@@ -526,8 +519,8 @@ void *pbl_heap_realloc(struct pbl_heap *heap, void *ptr, size_t nbytes, uintptr_
   if (new_ptr && ptr) {
     // Copy over old data.
     const HeapInfo_t *heap_info_ptr = HEAP_INFO_FOR_PTR(ptr);
-    const size_t original_size = (heap_info_ptr->Size - HEAP_INFO_BLOCK_SIZE(0)) * ALIGNMENT_SIZE;
-    memcpy(new_ptr, ptr, PBL_MIN(nbytes, original_size));
+    const size_t original_size = (heap_info_ptr->Size - HEAP_INFO_BLOCK_SIZE(0U)) * ALIGNMENT_SIZE;
+    (void)memcpy(new_ptr, ptr, PBL_MIN(nbytes, original_size));
     pbl_heap_free(heap, ptr, caller);
   }
   return new_ptr;
@@ -535,8 +528,8 @@ void *pbl_heap_realloc(struct pbl_heap *heap, void *ptr, size_t nbytes, uintptr_
 
 void *pbl_heap_zalloc(struct pbl_heap *heap, size_t size, uintptr_t caller) {
   void *ptr = pbl_heap_alloc(heap, size, caller);
-  if (ptr) {
-    memset(ptr, 0, size);
+  if (ptr != nullptr) {
+    (void)memset(ptr, 0, size);
   }
   return ptr;
 }
@@ -551,15 +544,15 @@ void *pbl_heap_calloc(struct pbl_heap *heap, size_t count, size_t size, uintptr_
 }
 
 char *pbl_heap_strdup(struct pbl_heap *heap, const char *s, uintptr_t caller) {
-  const size_t size = strlen(s) + 1;
+  const size_t size = strlen(s) + 1U;
   char *dup = pbl_heap_alloc(heap, size, caller);
-  if (dup) {
-    memcpy(dup, s, size);
+  if (dup != nullptr) {
+    (void)memcpy(dup, s, size);
   }
   return dup;
 }
 
-[[noreturn]] PBL_WEAK void pbl_heap_oom_handler(struct pbl_heap *heap, size_t size,
+[[noreturn]] PBL_WEAK void pbl_heap_oom_handler(const struct pbl_heap *heap, size_t size,
                                                 uintptr_t caller) {
   pbl_fatal_error_handler(caller);
 }
@@ -615,13 +608,13 @@ void pbl_heap_dump(struct pbl_heap *heap, pbl_heap_dump_cb_t cb, void *arg) {
   HeapInfo_t *heap_iter = heap->begin;
 
   prv_lock(heap);
-  void *pc;
-  char *type;
+  const void *pc;
+  const char *type;
   while (heap_iter < heap->end) {
-    unsigned long block_size = (long)(heap_iter->Size) * ALIGNMENT_SIZE;
+    unsigned long block_size = (unsigned long)heap_iter->Size * ALIGNMENT_SIZE;
 
     if (heap_iter->is_allocated) {
-      pc = (void *)heap_iter->pc;
+      pc = (const void *)heap_iter->pc;
       type = "";
       num_alloc_blocks++;
       num_alloc_bytes += block_size;
@@ -633,36 +626,36 @@ void pbl_heap_dump(struct pbl_heap *heap, pbl_heap_dump_cb_t cb, void *arg) {
       largest_free = PBL_MAX(largest_free, block_size);
     }
 
-    snprintf(buffer, sizeof(buffer), "PC:0x%08lX Addr:0x%08lX Bytes:%-8lu %s", (long)pc,
-             (long)&heap_iter->Data, block_size, type);
+    (void)snprintf(buffer, sizeof(buffer), "PC:0x%08lX Addr:0x%08lX Bytes:%-8lu %s", (long)pc,
+                   (long)&heap_iter->Data, block_size, type);
     cb(buffer, arg);
     heap_iter = get_next_block(heap, heap_iter);
   }
 
-  snprintf(buffer, sizeof(buffer), "Heap start %p", heap->begin);
+  (void)snprintf(buffer, sizeof(buffer), "Heap start %p", heap->begin);
   cb(buffer, arg);
 
-  snprintf(buffer, sizeof(buffer), "Heap end %p", heap->end);
+  (void)snprintf(buffer, sizeof(buffer), "Heap end %p", heap->end);
   cb(buffer, arg);
 
-  snprintf(buffer, sizeof(buffer), "Heap total size %zu", pbl_heap_size(heap));
+  (void)snprintf(buffer, sizeof(buffer), "Heap total size %zu", pbl_heap_size(heap));
   cb(buffer, arg);
 
-  snprintf(buffer, sizeof(buffer), "Heap allocated %u", heap->current_size);
+  (void)snprintf(buffer, sizeof(buffer), "Heap allocated %u", heap->current_size);
   cb(buffer, arg);
 
-  snprintf(buffer, sizeof(buffer), "Heap high water mark %u", heap->high_water_mark);
+  (void)snprintf(buffer, sizeof(buffer), "Heap high water mark %u", heap->high_water_mark);
   cb(buffer, arg);
 
-  snprintf(buffer, sizeof(buffer), "Heap free blocks: %lu bytes, %lu blocks", num_free_bytes,
-           num_free_blocks);
+  (void)snprintf(buffer, sizeof(buffer), "Heap free blocks: %lu bytes, %lu blocks", num_free_bytes,
+                 num_free_blocks);
   cb(buffer, arg);
 
-  snprintf(buffer, sizeof(buffer), "Heap alloc blocks: %lu bytes, %lu blocks", num_alloc_bytes,
-           num_alloc_blocks);
+  (void)snprintf(buffer, sizeof(buffer), "Heap alloc blocks: %lu bytes, %lu blocks",
+                 num_alloc_bytes, num_alloc_blocks);
   cb(buffer, arg);
 
-  snprintf(buffer, sizeof(buffer), "Heap largest free block: %lu", largest_free);
+  (void)snprintf(buffer, sizeof(buffer), "Heap largest free block: %lu", largest_free);
   cb(buffer, arg);
 
   prv_unlock(heap);

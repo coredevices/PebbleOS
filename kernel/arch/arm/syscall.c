@@ -15,7 +15,7 @@
 #include <kernel.h>
 #include <pbl_arch_syscall.h>
 
-static_assert(sizeof(((struct arch_user_call *)0)->saved_r4_r11) == 32,
+static_assert(sizeof(((struct arch_user_call *)0)->saved_r4_r11) == 32U,
               "pbl_user_call asm assumes push {r4-r11} saves 32 bytes");
 static_assert(sizeof(uintptr_t) == sizeof(uint32_t), "pbl_user_call asm assumes 32-bit pointers");
 
@@ -59,7 +59,7 @@ static PBL_USED void arch_user_call_enter(void (*fn)(void *), void *ctx, uintptr
   };
   arm_cur_user_enter();
 
-  for (size_t i = 0; i < 8; ++i) {
+  for (size_t i = 0U; i < 8U; ++i) {
     call->saved_r4_r11[i] = saved_regs[i];
   }
 }
@@ -67,10 +67,10 @@ static PBL_USED void arch_user_call_enter(void (*fn)(void *), void *ctx, uintptr
 PBL_EXTERNALLY_VISIBLE void arch_user_call_resume(void);
 
 static uintptr_t prv_user_call_return_pc(void) {
-  extern const uint16_t __arch_user_call_svc[];
+  extern const uint16_t arch_user_call_svc[];
 
   // A 16-bit SVC returns to the next halfword.
-  return (uintptr_t)__arch_user_call_svc + sizeof(uint16_t);
+  return (uintptr_t)arch_user_call_svc + sizeof(uint16_t);
 }
 
 bool arch_user_call_return(uint32_t *frame) {
@@ -131,8 +131,8 @@ PBL_EXTERNALLY_VISIBLE PBL_NAKED PBL_USED void pbl_user_call(void (*fn)(void *),
 
       // Re-enter privileged mode. The handler accepts this exact callsite only
       // while this pbl_user_call() call is active for the thread.
-      "  .global __arch_user_call_svc \n"
-      "__arch_user_call_svc:       \n"
+      "  .global arch_user_call_svc \n"
+      "arch_user_call_svc:       \n"
       "  svc 2                            \n"
       // Deliberate fail-closed trap. If the SVC was denied or not rewritten, do
       // not keep executing in the callback's control flow.
@@ -164,13 +164,11 @@ PBL_USED uint64_t arch_syscall_stack_restore(void) {
   const uintptr_t psp = arm_psp_get();
   const uintptr_t base = (uintptr_t)t->syscall_stack;
   if (t->syscall_stack != nullptr && psp > base && psp <= base + t->syscall_stack_size) {
-    const uint32_t sp = (uint32_t)t->backend.arch.syscall_sp;
+    uint64_t packed = (uint32_t)t->backend.arch.syscall_sp;
 #ifdef CONFIG_KERNEL_STACK_GUARD
-    const uint32_t psplim = (uint32_t)t->stack;
-#else
-    const uint32_t psplim = 0;
+    packed |= (uint64_t)(uint32_t)t->stack << 32;
 #endif
-    return ((uint64_t)psplim << 32) | sp;
+    return packed;
   }
   return 0;
 }

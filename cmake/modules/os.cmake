@@ -92,6 +92,7 @@ include(firmware)
 include(images)
 include(devicetree)
 include(canopen)
+include(analysis)
 
 message(STATUS "Board: ${PBL_BOARD}, application: ${PBL_APPLICATION_NAME}")
 if(ADDONS)

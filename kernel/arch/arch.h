@@ -12,9 +12,8 @@
 
 //! What the portable kernel needs from an architecture.
 
-//! The running thread, for privileged code. The arch defines it, along with arch_cur_get() in
-//! <pbl_arch_thread.h>, which unprivileged code can call too.
-extern struct pbl_thread *pbl_cur;
+//! The running thread, pbl_cur, is for privileged code. The arch defines it, and declares it in
+//! <pbl_arch_thread.h> along with arch_cur_get(), which unprivileged code can call too.
 
 //! Sets pbl_cur outside of a context switch.
 void arch_cur_set(struct pbl_thread *t);

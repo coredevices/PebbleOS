@@ -14,6 +14,9 @@ outputs land in it; see
 `rom_report`, `ram_report` and `footprint` report where the firmware's ROM
 and RAM go; see {doc}`../development/debugging/index`.
 
+`clang-tidy`, `cppcheck` and `misra` analyze the sources; see
+{doc}`../development/static_analysis`.
+
 ## Options
 
 ```{pbl-command} build

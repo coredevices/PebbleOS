@@ -5,11 +5,12 @@
 
 #include <string.h>
 
-#define STACK_FILL 0xa5a5a5a5u
+#define STACK_FILL 0xa5a5a5a5U
 
-static_assert(CONFIG_KERNEL_STACK_GUARD_SIZE == 0 ||
-                  CONFIG_KERNEL_STACK_ALIGN % CONFIG_KERNEL_STACK_GUARD_SIZE == 0,
+#if CONFIG_KERNEL_STACK_GUARD_SIZE > 0
+static_assert(CONFIG_KERNEL_STACK_ALIGN % CONFIG_KERNEL_STACK_GUARD_SIZE == 0,
               "stacks must be aligned to their guard");
+#endif
 
 static uint32_t s_next_id;
 static const struct pbl_mpu_region *s_default_regions[PBL_THREAD_MAX_MEM_REGIONS];
@@ -17,7 +18,7 @@ static const struct pbl_mpu_region *s_default_regions[PBL_THREAD_MAX_MEM_REGIONS
 static void prv_regions_set(struct pbl_thread *t, const struct pbl_mpu_region *const *regions) {
 #ifdef CONFIG_MPU
   const struct pbl_mpu_region *merged[ARCH_THREAD_MPU_REGIONS] = {};
-  for (unsigned int i = 0; i < PBL_THREAD_MAX_MEM_REGIONS; i++) {
+  for (unsigned int i = 0U; i < PBL_THREAD_MAX_MEM_REGIONS; i++) {
     merged[i] = (regions != nullptr && regions[i] != nullptr) ? regions[i] : s_default_regions[i];
   }
 
@@ -49,19 +50,21 @@ static void prv_regions_set(struct pbl_thread *t, const struct pbl_mpu_region *c
 }
 
 int pbl_thread_create(struct pbl_thread *t, const struct pbl_thread_attr *attr) {
-  const size_t guard_size =
-      attr->user_stack ? CONFIG_KERNEL_USER_STACK_GUARD_SIZE : CONFIG_KERNEL_STACK_GUARD_SIZE;
-  PBL_ASSERTN(attr->stack != nullptr && attr->stack_size >= 128 + guard_size);
+  size_t guard_size = CONFIG_KERNEL_STACK_GUARD_SIZE;
+  if (attr->user_stack) {
+    guard_size = CONFIG_KERNEL_USER_STACK_GUARD_SIZE;
+  }
+  PBL_ASSERTN(attr->stack != nullptr && attr->stack_size >= 128U + guard_size);
 #if CONFIG_KERNEL_STACK_GUARD_SIZE > 0
   PBL_ASSERTN(((uintptr_t)attr->stack % guard_size) == 0);
 #endif
   PBL_ASSERTN(attr->prio <= PBL_PRIO_MAX);
 
   // A struct is only reusable once its previous thread is gone.
-  PBL_ASSERTN(t->id == 0 || t->backend.state == PBL_THREAD_DEAD);
+  PBL_ASSERTN(t->id == 0U || t->backend.state == (uint8_t)PBL_THREAD_DEAD);
 
-  memset(t, 0, sizeof(*t));
-  strncpy(t->name, attr->name, sizeof(t->name) - 1);
+  (void)memset(t, 0, sizeof(*t));
+  (void)strncpy(t->name, attr->name, sizeof(t->name) - 1U);
   t->prio = attr->prio;
   t->privileged = attr->privileged;
   t->work_pool = attr->work_pool;
@@ -73,7 +76,7 @@ int pbl_thread_create(struct pbl_thread *t, const struct pbl_thread_attr *attr) 
   t->user_end = attr->user_end;
   if (attr->syscall_stack != nullptr) {
     t->syscall_stack = (uint8_t *)attr->syscall_stack + CONFIG_KERNEL_STACK_GUARD_SIZE;
-    t->syscall_stack_size = attr->syscall_stack_size - CONFIG_KERNEL_STACK_GUARD_SIZE;
+    t->syscall_stack_size = attr->syscall_stack_size - (size_t)CONFIG_KERNEL_STACK_GUARD_SIZE;
   }
 #endif
 
@@ -83,8 +86,10 @@ int pbl_thread_create(struct pbl_thread *t, const struct pbl_thread_attr *attr) 
   }
 
   arch_thread_init(t, attr->entry, attr->arg);
-  for (unsigned int i = 0; i < PBL_THREAD_MAX_MEM_REGIONS; i++) {
-    t->own_regions |= attr->regions[i] != nullptr;
+  for (unsigned int i = 0U; i < PBL_THREAD_MAX_MEM_REGIONS; i++) {
+    if (attr->regions[i] != nullptr) {
+      t->own_regions = true;
+    }
   }
   prv_regions_set(t, attr->regions);
 
@@ -147,7 +152,7 @@ pbl_prio_t pbl_thread_prio_get(const struct pbl_thread *t) {
 
 enum pbl_thread_state pbl_thread_state(const struct pbl_thread *t) {
   // Running threads stay on their ready list.
-  if (t == pbl_cur && t->backend.state == PBL_THREAD_READY) {
+  if (t == pbl_cur && t->backend.state == (uint8_t)PBL_THREAD_READY) {
     return PBL_THREAD_RUNNING;
   }
   return (enum pbl_thread_state)t->backend.state;
@@ -155,7 +160,7 @@ enum pbl_thread_state pbl_thread_state(const struct pbl_thread *t) {
 
 void pbl_thread_regions_default_set(const struct pbl_mpu_region *const *regions) {
   unsigned int key = arch_irq_lock();
-  for (unsigned int i = 0; i < PBL_THREAD_MAX_MEM_REGIONS; i++) {
+  for (unsigned int i = 0U; i < PBL_THREAD_MAX_MEM_REGIONS; i++) {
     s_default_regions[i] = regions[i];
   }
   for (struct pbl_thread *t = pbl_all_threads; t != nullptr; t = t->backend.all_next) {
