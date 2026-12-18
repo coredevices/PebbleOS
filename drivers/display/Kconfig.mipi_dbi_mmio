@@ -1,0 +1,13 @@
+# SPDX-FileCopyrightText: 2026 Core Devices LLC
+# SPDX-License-Identifier: Apache-2.0
+
+config DISPLAY_MIPI_DBI_MMIO
+    bool "Memory-mapped MIPI DBI"
+    default y
+    depends on DT_HAS_SITRONIX_ST7789H2_ENABLED
+    select MIPI_DBI
+    select PANEL
+    help
+      Support for panels with frame memory on a chip select of a memory
+      controller, as MIPI DBI type B on 16 data lines: the controller
+      generates the bus, and frames are written a pixel at a time.

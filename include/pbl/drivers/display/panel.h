@@ -46,6 +46,12 @@ enum pbl_panel_bus_format {
    * the tearing effect of the panel.
    */
   PBL_PANEL_BUS_FORMAT_MIPI_DSI_CMD_RGB888,
+  /**
+   * MIPI DBI type B, on 16 data lines, to a panel with frame memory, on a @ref drivers_mipi_dbi
+   * host: commands and their parameters in the low byte of a write each, and RGB565 pixels one a
+   * write.
+   */
+  PBL_PANEL_BUS_FORMAT_MIPI_DBI_B16_RGB565,
 };
 
 /**

@@ -1,0 +1,28 @@
+# SPDX-FileCopyrightText: 2026 Core Devices LLC
+# SPDX-License-Identifier: Apache-2.0
+
+compatible: sitronix,st7789h2
+config: PANEL_ST7789
+class: panel
+define: PBL_PANEL_ST7789_DEFINE
+args:
+  - name: true
+  - self: mipi_dbi
+  - gpio: reset
+  - supply: power
+  - prop: hactive
+    child: panel-timing
+  - prop: vactive
+    child: panel-timing
+  - prop: hback-porch
+    child: panel-timing
+    default: 0
+  - prop: hfront-porch
+    child: panel-timing
+    default: 0
+  - prop: vback-porch
+    child: panel-timing
+    default: 0
+  - prop: vfront-porch
+    child: panel-timing
+    default: 0
