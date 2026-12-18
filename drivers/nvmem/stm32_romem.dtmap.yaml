@@ -1,7 +1,9 @@
 # SPDX-FileCopyrightText: 2026 Core Devices LLC
 # SPDX-License-Identifier: Apache-2.0
 
-compatible: st,stm32f4-otp
+compatible:
+  - st,stm32f4-otp
+  - gd,gd32e507-info
 config: NVMEM_STM32_ROMEM
 class: nvmem
 symbol: pbl_nvmem_stm32_romem
