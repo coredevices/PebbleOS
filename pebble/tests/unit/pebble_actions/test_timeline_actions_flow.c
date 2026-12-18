@@ -162,7 +162,7 @@ FAKE_VALUE_FUNC(bool, notification_storage_get, const Uuid *, TimelineItem *);
 FAKE_VOID_FUNC(ancs_perform_action, uint32_t, uint8_t);
 FAKE_VALUE_FUNC(bool, notification_window_is_modal);
 FAKE_VALUE_FUNC(bool, alerts_preferences_check_and_set_first_use_complete, int);
-FAKE_VALUE_FUNC(PreferredContentSize, alerts_preferences_get_notification_content_size);
+FAKE_VALUE_FUNC(PreferredContentSize, alerts_preferences_get_notification_menu_content_size);
 FAKE_VOID_FUNC(pbl_pp_session_set_responsiveness, struct pbl_pp_session *,
                struct pbl_bt_responsiveness_req *, enum pbl_bt_response_time_state, uint16_t);
 FAKE_VOID_FUNC(main_work_call, pbl_work_call_fn_t, void *);
@@ -284,58 +284,58 @@ FAKE_VALUE_FUNC(DictationSessionStatus, voice_window_push, VoiceWindow *);
 FAKE_VOID_FUNC(voice_window_transcription_dialog_keep_alive_on_select, VoiceWindow *, bool);
 FAKE_VOID_FUNC(voice_window_set_result_handler, VoiceWindow *, VoiceWindowResultHandler, void *);
 
-#define FAKES(FAKE)                                         \
-  FAKE(notifications_get_event)                             \
-  FAKE(notifications_put_event)                             \
-  FAKE(evented_timer_register)                              \
-  FAKE(evented_timer_exists)                                \
-  FAKE(evented_timer_cancel)                                \
-  FAKE(timeline_invoke_action)                              \
-  FAKE(timeline_get_originator_id)                          \
-  FAKE(timeline_enable_ancs_bulk_action_mode)               \
-  FAKE(timeline_enable_async_remote_action_mode)            \
-  FAKE(reminder_db_read_item)                               \
-  FAKE(notification_storage_get)                            \
-  FAKE(ancs_perform_action)                                 \
-  FAKE(notification_window_is_modal)                        \
-  FAKE(alerts_preferences_check_and_set_first_use_complete) \
-  FAKE(alerts_preferences_get_notification_content_size)    \
-  FAKE(pbl_pp_session_set_responsiveness)                   \
-  FAKE(main_work_call)                                      \
-  FAKE(action_menu_open)                                    \
-  FAKE(action_menu_get_context)                             \
-  FAKE(action_menu_get_root_level)                          \
-  FAKE(action_menu_close)                                   \
-  FAKE(action_menu_freeze)                                  \
-  FAKE(action_menu_unfreeze)                                \
-  FAKE(action_menu_set_result_window)                       \
-  FAKE(action_menu_set_content_size)                        \
-  FAKE(action_chaining_window_push)                         \
-  FAKE(window_stack_remove)                                 \
-  FAKE(simple_dialog_does_text_fit)                         \
-  FAKE(simple_dialog_create)                                \
-  FAKE(simple_dialog_get_dialog)                            \
-  FAKE(expandable_dialog_create)                            \
-  FAKE(expandable_dialog_create_with_params)                \
-  FAKE(expandable_dialog_get_dialog)                        \
-  FAKE(expandable_dialog_show_action_bar)                   \
-  FAKE(expandable_dialog_push)                              \
-  FAKE(dialog_set_text)                                     \
-  FAKE(dialog_set_icon)                                     \
-  FAKE(dialog_set_timeout)                                  \
-  FAKE(dialog_push)                                         \
-  FAKE(progress_window_init)                                \
-  FAKE(progress_window_set_max_fake_progress)               \
-  FAKE(progress_window_set_callbacks)                       \
-  FAKE(progress_window_set_back_disabled)                   \
-  FAKE(progress_window_push)                                \
-  FAKE(progress_window_set_result_success)                  \
-  FAKE(progress_window_set_result_failure)                  \
-  FAKE(progress_window_destroy)                             \
-  FAKE(voice_window_create)                                 \
-  FAKE(voice_window_destroy)                                \
-  FAKE(voice_window_push)                                   \
-  FAKE(voice_window_set_result_handler)                     \
+#define FAKES(FAKE)                                           \
+  FAKE(notifications_get_event)                               \
+  FAKE(notifications_put_event)                               \
+  FAKE(evented_timer_register)                                \
+  FAKE(evented_timer_exists)                                  \
+  FAKE(evented_timer_cancel)                                  \
+  FAKE(timeline_invoke_action)                                \
+  FAKE(timeline_get_originator_id)                            \
+  FAKE(timeline_enable_ancs_bulk_action_mode)                 \
+  FAKE(timeline_enable_async_remote_action_mode)              \
+  FAKE(reminder_db_read_item)                                 \
+  FAKE(notification_storage_get)                              \
+  FAKE(ancs_perform_action)                                   \
+  FAKE(notification_window_is_modal)                          \
+  FAKE(alerts_preferences_check_and_set_first_use_complete)   \
+  FAKE(alerts_preferences_get_notification_menu_content_size) \
+  FAKE(pbl_pp_session_set_responsiveness)                     \
+  FAKE(main_work_call)                                        \
+  FAKE(action_menu_open)                                      \
+  FAKE(action_menu_get_context)                               \
+  FAKE(action_menu_get_root_level)                            \
+  FAKE(action_menu_close)                                     \
+  FAKE(action_menu_freeze)                                    \
+  FAKE(action_menu_unfreeze)                                  \
+  FAKE(action_menu_set_result_window)                         \
+  FAKE(action_menu_set_content_size)                          \
+  FAKE(action_chaining_window_push)                           \
+  FAKE(window_stack_remove)                                   \
+  FAKE(simple_dialog_does_text_fit)                           \
+  FAKE(simple_dialog_create)                                  \
+  FAKE(simple_dialog_get_dialog)                              \
+  FAKE(expandable_dialog_create)                              \
+  FAKE(expandable_dialog_create_with_params)                  \
+  FAKE(expandable_dialog_get_dialog)                          \
+  FAKE(expandable_dialog_show_action_bar)                     \
+  FAKE(expandable_dialog_push)                                \
+  FAKE(dialog_set_text)                                       \
+  FAKE(dialog_set_icon)                                       \
+  FAKE(dialog_set_timeout)                                    \
+  FAKE(dialog_push)                                           \
+  FAKE(progress_window_init)                                  \
+  FAKE(progress_window_set_max_fake_progress)                 \
+  FAKE(progress_window_set_callbacks)                         \
+  FAKE(progress_window_set_back_disabled)                     \
+  FAKE(progress_window_push)                                  \
+  FAKE(progress_window_set_result_success)                    \
+  FAKE(progress_window_set_result_failure)                    \
+  FAKE(progress_window_destroy)                               \
+  FAKE(voice_window_create)                                   \
+  FAKE(voice_window_destroy)                                  \
+  FAKE(voice_window_push)                                     \
+  FAKE(voice_window_set_result_handler)                       \
   FAKE(voice_window_transcription_dialog_keep_alive_on_select)
 
 // Test data and helpers
@@ -737,7 +737,7 @@ PBL_TEST(timeline_actions_flow, chaining_result) {
 
 PBL_TEST(timeline_actions_flow, do_response_result) {
   s_action_source = TimelineItemActionSourceModalNotification;
-  alerts_preferences_get_notification_content_size_fake.return_val = PreferredContentSizeLarge;
+  alerts_preferences_get_notification_menu_content_size_fake.return_val = PreferredContentSizeLarge;
   timeline_actions_invoke_action(&s_generic_action, &s_pin, prv_complete_cb, NULL);
   prv_send_result(ActionResultTypeDoResponse, s_no_attrs);
   pbl_test_assert(s_complete_success);

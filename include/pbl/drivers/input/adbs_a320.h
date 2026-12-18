@@ -8,8 +8,8 @@
 #include <pbl/device.h>
 #include <pbl/drivers/gpio.h>
 #include <pbl/drivers/i2c.h>
+#include <pbl/drivers/input/driver.h>
 #include <pbl/drivers/intc.h>
-#include <pbl/input/input.h>
 #include <pbl/kernel/work.h>
 
 /**
@@ -18,7 +18,8 @@
  * @brief Avago ADBS-A320 optical finger navigation sensor.
  *
  * The motion of a finger over the sensor is reported as @ref PBL_INPUT_REL_X and
- * @ref PBL_INPUT_REL_Y steps, in the sensor's counts.
+ * @ref PBL_INPUT_REL_Y steps, in the sensor's counts. Inhibited, it stops reporting and, with
+ * SHTDWN connected, is held in shutdown, its LED off.
  * @{
  */
 
@@ -31,8 +32,8 @@ struct pbl_input_adbs_a320_state {
 
 /** @brief ADBS-A320. */
 struct pbl_input_adbs_a320 {
-  /** Device, child of the I2C bus. */
-  struct pbl_device dev;
+  /** Input device, child of the I2C bus. */
+  struct pbl_input input;
   /** I2C device. */
   struct pbl_i2c_dev i2c;
   /** MOTION interrupt. */
@@ -52,6 +53,7 @@ struct pbl_input_adbs_a320 {
 };
 
 /** @cond INTERNAL_HIDDEN */
+extern const struct pbl_input_ops pbl_input_adbs_a320_ops;
 int pbl_input_adbs_a320_init(const struct pbl_device *dev);
 /** @endcond */
 
@@ -68,21 +70,21 @@ int pbl_input_adbs_a320_init(const struct pbl_device *dev);
  * @param _inverted_x Whether X counts the other way round.
  * @param _inverted_y Whether Y counts the other way round.
  */
-#define PBL_INPUT_ADBS_A320_DEFINE(sym, _bus, _addr, _irq, _motion, _reset, _shutdown,     \
-                                   _inverted_x, _inverted_y)                               \
-  static struct pbl_input_adbs_a320_state sym##_adbs_a320_state;                           \
-  PBL_DEVICE_STATE_DEFINE(sym);                                                            \
-  PBL_DEVICE_INSTANCE_DEV(sym, struct pbl_input_adbs_a320) = {                             \
-    .dev = PBL_DEVICE_INIT_CLASS(sym, "adbs_a320", pbl_input_adbs_a320_init, &(_bus)->dev, \
-                                 &pbl_input_class),                                        \
-    .i2c = PBL_I2C_DEV(_bus, _addr),                                                       \
-    .irq = _irq,                                                                           \
-    .motion = _motion,                                                                     \
-    .reset = _reset,                                                                       \
-    .shutdown = _shutdown,                                                                 \
-    .inverted_x = (_inverted_x),                                                           \
-    .inverted_y = (_inverted_y),                                                           \
-    .state = &sym##_adbs_a320_state,                                                       \
+#define PBL_INPUT_ADBS_A320_DEFINE(sym, _bus, _addr, _irq, _motion, _reset, _shutdown, \
+                                   _inverted_x, _inverted_y)                           \
+  static struct pbl_input_adbs_a320_state sym##_adbs_a320_state;                       \
+  PBL_INPUT_STATE_DEFINE(sym);                                                         \
+  PBL_DEVICE_INSTANCE(sym, struct pbl_input_adbs_a320, struct pbl_input, input) = {    \
+    .input = PBL_INPUT_INIT(sym, "adbs_a320", pbl_input_adbs_a320_init, &(_bus)->dev,  \
+                            &pbl_input_adbs_a320_ops),                                 \
+    .i2c = PBL_I2C_DEV(_bus, _addr),                                                   \
+    .irq = _irq,                                                                       \
+    .motion = _motion,                                                                 \
+    .reset = _reset,                                                                   \
+    .shutdown = _shutdown,                                                             \
+    .inverted_x = (_inverted_x),                                                       \
+    .inverted_y = (_inverted_y),                                                       \
+    .state = &sym##_adbs_a320_state,                                                   \
   }
 
 /** @} */

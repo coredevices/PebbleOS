@@ -13,6 +13,8 @@
 #define ADBS_A320_PID        0x00U
 #define ADBS_A320_MOTION     0x02U
 #define ADBS_A320_MOTION_MOT PBL_BIT(7)
+#define ADBS_A320_DELTA_X    0x03U
+#define ADBS_A320_DELTA_Y    0x04U
 
 // NRST pulse, then the time to come up and take its TWI address
 #define ADBS_A320_RESET_MS   1U
@@ -23,18 +25,30 @@
 
 static int prv_read_motion(const struct pbl_input_adbs_a320 *ofn, bool *moved, int8_t *dx,
                            int8_t *dy) {
-  uint8_t m[3];
+  uint8_t motion;
+  uint8_t x;
+  uint8_t y;
   int ret;
 
-  // Motion, then Delta_X and Delta_Y, latched by the read of Motion
-  ret = pbl_i2c_burst_read(&ofn->i2c, ADBS_A320_MOTION, m, sizeof(m));
+  // Motion latches Delta_X and Delta_Y; the address does not advance, so one read each
+  ret = pbl_i2c_reg_read_byte(&ofn->i2c, ADBS_A320_MOTION, &motion);
   if (ret != 0) {
     return ret;
   }
 
-  *moved = (m[0] & ADBS_A320_MOTION_MOT) != 0U;
-  *dx = (int8_t)m[1];
-  *dy = (int8_t)m[2];
+  ret = pbl_i2c_reg_read_byte(&ofn->i2c, ADBS_A320_DELTA_X, &x);
+  if (ret != 0) {
+    return ret;
+  }
+
+  ret = pbl_i2c_reg_read_byte(&ofn->i2c, ADBS_A320_DELTA_Y, &y);
+  if (ret != 0) {
+    return ret;
+  }
+
+  *moved = (motion & ADBS_A320_MOTION_MOT) != 0U;
+  *dx = (int8_t)x;
+  *dy = (int8_t)y;
 
   return 0;
 }
@@ -78,9 +92,69 @@ static void prv_isr(void *arg) {
   (void)pbl_delayed_work_reschedule(&pbl_sys_workq, &ofn->state->work, PBL_NO_WAIT);
 }
 
+static int prv_inhibit(const struct pbl_input *input) {
+  const struct pbl_input_adbs_a320 *ofn =
+      PBL_CONTAINER_OF(input, const struct pbl_input_adbs_a320, input);
+  int ret;
+
+  ret = pbl_intc_disable(&ofn->irq);
+  if (ret != 0) {
+    return ret;
+  }
+
+  (void)pbl_delayed_work_cancel_sync(&ofn->state->work);
+
+  // Stops the LED; registers are kept
+  ret = pbl_gpio_set(&ofn->shutdown, true);
+  if (ret != 0) {
+    (void)pbl_intc_enable(&ofn->irq);
+    return ret;
+  }
+
+  return 0;
+}
+
+static int prv_uninhibit(const struct pbl_input *input) {
+  const struct pbl_input_adbs_a320 *ofn =
+      PBL_CONTAINER_OF(input, const struct pbl_input_adbs_a320, input);
+  bool moved;
+  int8_t dx;
+  int8_t dy;
+  int ret;
+
+  if (pbl_gpio_is_connected(&ofn->shutdown)) {
+    ret = pbl_gpio_set(&ofn->shutdown, false);
+    if (ret != 0) {
+      return ret;
+    }
+
+    pbl_sleep_ms(ADBS_A320_STARTUP_MS);
+  }
+
+  // Motion from before, read once whatever MOTION says
+  ret = prv_read_motion(ofn, &moved, &dx, &dy);
+  if (ret != 0) {
+    (void)pbl_gpio_set(&ofn->shutdown, true);
+    return ret;
+  }
+
+  ret = pbl_intc_enable(&ofn->irq);
+  if (ret != 0) {
+    (void)pbl_gpio_set(&ofn->shutdown, true);
+    return ret;
+  }
+
+  return 0;
+}
+
+const struct pbl_input_ops pbl_input_adbs_a320_ops = {
+  .inhibit = prv_inhibit,
+  .uninhibit = prv_uninhibit,
+};
+
 int pbl_input_adbs_a320_init(const struct pbl_device *dev) {
   const struct pbl_input_adbs_a320 *ofn =
-      PBL_CONTAINER_OF(dev, const struct pbl_input_adbs_a320, dev);
+      PBL_CONTAINER_OF(dev, const struct pbl_input_adbs_a320, input.dev);
   uint8_t pid;
   bool moved;
   int8_t dx;

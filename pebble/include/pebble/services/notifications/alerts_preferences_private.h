@@ -205,6 +205,14 @@ void alerts_preferences_set_notification_status_bar_style(NotificationStatusBarS
 PreferredContentSize alerts_preferences_get_notification_content_size(void);
 
 /**
+ * @brief Get the content size of notification action menus: the larger of the notification and
+ *        system content sizes.
+ *
+ * @return Content size, or @ref NotificationContentSizeSystem.
+ */
+PreferredContentSize alerts_preferences_get_notification_menu_content_size(void);
+
+/**
  * @brief Set the notification content size.
  *
  * @param size Content size or @ref NotificationContentSizeSystem; larger values are ignored.

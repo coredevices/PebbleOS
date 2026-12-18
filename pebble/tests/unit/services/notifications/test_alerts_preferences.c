@@ -56,11 +56,24 @@ PBL_TEST_SETUP(alerts_preferences) {
 PBL_TEST_TEARDOWN(alerts_preferences) {
 }
 
-PBL_TEST(alerts_preferences, text_size_defaults_to_platform) {
+PBL_TEST(alerts_preferences, text_size_defaults_to_system) {
+  alerts_preferences_init();
+  pbl_test_assert_eq(alerts_preferences_get_notification_content_size(),
+                     NotificationContentSizeSystem);
+  pbl_test_assert(prv_notification_text_size_stored());
+}
+
+PBL_TEST(alerts_preferences, text_size_stored_default_follows_system_once) {
+  prv_set_notification_text_size(PreferredContentSizeDefault);
+  alerts_preferences_init();
+  pbl_test_assert_eq(alerts_preferences_get_notification_content_size(),
+                     NotificationContentSizeSystem);
+
+  // Choosing Default again afterwards sticks.
+  alerts_preferences_set_notification_content_size(PreferredContentSizeDefault);
   alerts_preferences_init();
   pbl_test_assert_eq(alerts_preferences_get_notification_content_size(),
                      PreferredContentSizeDefault);
-  pbl_test_assert(prv_notification_text_size_stored());
 }
 
 PBL_TEST(alerts_preferences, text_size_migrates_from_system) {
@@ -77,9 +90,32 @@ PBL_TEST(alerts_preferences, text_size_migrates_from_system) {
 
 PBL_TEST(alerts_preferences, text_size_keeps_existing_pref) {
   prv_set_system_text_style(PreferredContentSizeSmall);
-  prv_set_notification_text_size(NotificationContentSizeSystem);
+  prv_set_notification_text_size(PreferredContentSizeExtraLarge);
   alerts_preferences_init();
   pbl_test_assert_eq(alerts_preferences_get_notification_content_size(),
+                     PreferredContentSizeExtraLarge);
+}
+
+static PreferredContentSize s_system_content_size;
+
+PreferredContentSize system_theme_get_content_size(void) {
+  return s_system_content_size;
+}
+
+PBL_TEST(alerts_preferences, menu_text_size_is_larger_of_notification_and_system) {
+  alerts_preferences_init();
+  s_system_content_size = PreferredContentSizeLarge;
+
+  alerts_preferences_set_notification_content_size(PreferredContentSizeMedium);
+  pbl_test_assert_eq(alerts_preferences_get_notification_menu_content_size(),
+                     PreferredContentSizeLarge);
+
+  alerts_preferences_set_notification_content_size(PreferredContentSizeExtraLarge);
+  pbl_test_assert_eq(alerts_preferences_get_notification_menu_content_size(),
+                     PreferredContentSizeExtraLarge);
+
+  alerts_preferences_set_notification_content_size(NotificationContentSizeSystem);
+  pbl_test_assert_eq(alerts_preferences_get_notification_menu_content_size(),
                      NotificationContentSizeSystem);
 }
 
@@ -87,7 +123,7 @@ PBL_TEST(alerts_preferences, text_size_ignores_invalid_system_value) {
   prv_set_system_text_style(0xff);
   alerts_preferences_init();
   pbl_test_assert_eq(alerts_preferences_get_notification_content_size(),
-                     PreferredContentSizeDefault);
+                     NotificationContentSizeSystem);
 }
 
 static void prv_set_notification_window_timeout(uint32_t timeout_ms) {

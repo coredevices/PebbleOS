@@ -44,3 +44,7 @@ NotificationStatusBarStyle PBL_WEAK alerts_preferences_get_notification_status_b
 PreferredContentSize PBL_WEAK alerts_preferences_get_notification_content_size(void) {
   return NotificationContentSizeSystem;
 }
+
+PreferredContentSize PBL_WEAK alerts_preferences_get_notification_menu_content_size(void) {
+  return NotificationContentSizeSystem;
+}

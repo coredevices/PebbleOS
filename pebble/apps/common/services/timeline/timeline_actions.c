@@ -420,7 +420,7 @@ static void prv_handle_do_response_response(ActionResultData *data) {
       current_item_source, data->standalone_action);
   if (current_item_source == TimelineItemActionSourceModalNotification ||
       current_item_source == TimelineItemActionSourceNotificationApp) {
-    action_menu_set_content_size(menu, alerts_preferences_get_notification_content_size());
+    action_menu_set_content_size(menu, alerts_preferences_get_notification_menu_content_size());
   }
 
   prv_cleanup_action_result(data, true /* succeeded */);

@@ -1950,4 +1950,4 @@ const struct pbl_sensor_ops pbl_lsm6dso_ops = {
   .buf_ready = prv_buf_ready,
 };
 
-#include PBL_DT_INSTANCES(st_lsm6dso)
+#include PBL_DT_INSTANCES(lsm6dso)

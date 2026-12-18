@@ -156,6 +156,8 @@ struct HRMManagerState {
 
   /** Timer checking due, expired, and unserved subscriptions. */
   struct pbl_delayed_work update_enable_timer;
+  /** Work applying a run level disable, waited for by hrm_manager_enable(). */
+  struct pbl_work disable_work;
 
   /** Driver reports since the last turn-off check, up to @ref HRM_CHECK_SENSOR_DISABLE_COUNT. */
   uint8_t check_disable_counter;

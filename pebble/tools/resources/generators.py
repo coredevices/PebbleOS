@@ -264,7 +264,7 @@ def build_timeline_table(timeline_dict, output_path):
 
 #include <stdint.h>
 
-const uint16_t g_timeline_resources[][TimelineResourceSizeCount] = {
+const uint16_t g_timeline_resources[NUM_TIMELINE_RESOURCES][TimelineResourceSizeCount] = {
 """)
         f.writelines(
             "   [{}] = {{ {}, {}, {} }},\n".format(

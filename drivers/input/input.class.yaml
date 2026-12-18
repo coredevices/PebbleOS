@@ -2,6 +2,8 @@
 # SPDX-License-Identifier: Apache-2.0
 
 class: input
-type: struct pbl_device
-include: pbl/device.h
-device: "&{sym}"
+type: struct pbl_input
+include: pbl/drivers/input.h
+driver-include: pbl/drivers/input/driver.h
+roles:
+  pointer:

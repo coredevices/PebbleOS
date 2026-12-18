@@ -151,7 +151,8 @@ static void prv_isr(void *arg) {
 }
 
 int pbl_input_tca8418_init(const struct pbl_device *dev) {
-  const struct pbl_input_tca8418 *tca = PBL_CONTAINER_OF(dev, const struct pbl_input_tca8418, dev);
+  const struct pbl_input_tca8418 *tca =
+      PBL_CONTAINER_OF(dev, const struct pbl_input_tca8418, input.dev);
   uint32_t keypad = (PBL_BIT(tca->num_rows) - 1U) | ((PBL_BIT(tca->num_cols) - 1U) << 8);
   int ret;
 
