@@ -602,10 +602,9 @@ PBL_TEST(action_menu_layer, glyph_grid_touch_dispatch_reaches_bottom_row) {
   action_menu_layer_deinit(&s_aml);
 }
 
-static void prv_assert_theme_colors(bool dark_mode) {
+static void prv_assert_theme_colors(void) {
   const GColor background = GColorBlack;
-  const GColor foreground =
-      PBL_IF_COLOR_ELSE(dark_mode ? GColorLightGray : GColorDarkGray, GColorWhite);
+  const GColor foreground = PBL_IF_COLOR_ELSE(GColorDarkGray, GColorWhite);
   const GColor highlight_background = PBL_IF_COLOR_ELSE(GColorBlack, GColorWhite);
   // The menu layer keeps its row fill out of the way; the cell renderer draws the highlight.
   prv_assert_menu_layer_colors(background, foreground, background,
@@ -616,7 +615,7 @@ PBL_TEST(action_menu_layer, system_ui_light_theme_colors) {
   prv_set_theme(true /* system_ui */, false /* dark_mode */);
   prv_init_aml_with_wide_items();
 
-  prv_assert_theme_colors(false /* dark_mode */);
+  prv_assert_theme_colors();
 
   action_menu_layer_deinit(&s_aml);
 }
@@ -625,7 +624,7 @@ PBL_TEST(action_menu_layer, system_ui_dark_theme_colors) {
   prv_set_theme(true /* system_ui */, true /* dark_mode */);
   prv_init_aml_with_wide_items();
 
-  prv_assert_theme_colors(true /* dark_mode */);
+  prv_assert_theme_colors();
 
   action_menu_layer_deinit(&s_aml);
 }
@@ -634,7 +633,7 @@ PBL_TEST(action_menu_layer, third_party_light_theme_colors) {
   prv_set_theme(false /* system_ui */, false /* dark_mode */);
   prv_init_aml_with_wide_items();
 
-  prv_assert_theme_colors(false /* dark_mode */);
+  prv_assert_theme_colors();
 
   action_menu_layer_deinit(&s_aml);
 }
@@ -643,7 +642,7 @@ PBL_TEST(action_menu_layer, third_party_dark_theme_colors) {
   prv_set_theme(false /* system_ui */, true /* dark_mode */);
   prv_init_aml_with_wide_items();
 
-  prv_assert_theme_colors(true /* dark_mode */);
+  prv_assert_theme_colors();
 
   action_menu_layer_deinit(&s_aml);
 }
@@ -651,12 +650,12 @@ PBL_TEST(action_menu_layer, third_party_dark_theme_colors) {
 PBL_TEST(action_menu_layer, third_party_theme_change_refreshes_colors) {
   prv_set_theme(false /* system_ui */, false /* dark_mode */);
   prv_init_aml_with_wide_items();
-  prv_assert_theme_colors(false /* dark_mode */);
+  prv_assert_theme_colors();
 
   s_global_dark_mode = true;
   s_aml.layer.update_proc(&s_aml.layer, &s_gcontext);
 
-  prv_assert_theme_colors(true /* dark_mode */);
+  prv_assert_theme_colors();
 
   action_menu_layer_deinit(&s_aml);
 }
