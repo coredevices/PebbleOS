@@ -4,10 +4,12 @@
 config MEMC_STM32_FMC
     bool
     default y
-    depends on DT_HAS_ST_STM32F429_FMC_ENABLED || DT_HAS_ST_STM32H7_FMC_ENABLED
+    depends on DT_HAS_GD_GD32E507_EXMC_ENABLED || DT_HAS_ST_STM32F429_FMC_ENABLED || \
+               DT_HAS_ST_STM32H7_FMC_ENABLED
     select MEMC
     select CLK
     select PINCTRL
     help
-      Core of the STM32F4 and STM32H7 FMC: what the drivers of the
+      Core of the STM32F4 and STM32H7 FMC, and of the GD32E507 EXMC, which
+      has the registers of its chip selects: what the drivers of the
       memories on it share.
