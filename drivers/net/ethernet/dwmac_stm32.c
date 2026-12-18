@@ -64,8 +64,8 @@ static const struct pbl_eth_dwmac_glue_ops s_glue_ops = {
     .syscfg_offset = (_syscfg_offset),                                                           \
     .syscfg_clk = _syscfg_clk,                                                                   \
   };                                                                                             \
-  PBL_ETH_DWMAC_DEFINE(sym, _name, _base, _irq, _interface, _pbl, _no_pbl_x8, _phy, _pinctrl,    \
-                       &s_glue_ops, &sym##_stm32, .clk_mac = _clk_mac, .clk_tx = _clk_tx,        \
-                       .clk_rx = _clk_rx)
+  PBL_ETH_DWMAC_DEFINE(sym, _name, dwmac4, _base, _irq, _interface, _pbl, _no_pbl_x8, _phy,      \
+                       _pinctrl, &s_glue_ops, &sym##_stm32, .clk_mac = _clk_mac,                 \
+                       .clk_tx = _clk_tx, .clk_rx = _clk_rx)
 
 #include PBL_DT_INSTANCES(st_stm32_dwmac)
