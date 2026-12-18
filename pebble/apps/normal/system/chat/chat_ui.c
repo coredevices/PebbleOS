@@ -790,6 +790,7 @@ static int message_image_top(int index, GRect bounds);
 static void show_action_window(ActionMenuMode mode);
 static void end_search(void);
 static void start_dictation(void);
+static void draw_mic_icon(GContext *ctx, GPoint c, GColor color);
 static bool phone_ready(void);
 static void action_click_config_provider(void *context);
 static void action_window_unload(Window *window);
@@ -804,6 +805,7 @@ static void open_touch_keyboard(KeyboardMode mode, const char *target_id, const 
 static void touch_keyboard_send_result(bool ok);
 static bool touch_keyboard_has_draft(void);
 static void touch_keyboard_draft_received(DictionaryIterator *iter);
+static void touch_keyboard_words_received(DictionaryIterator *iter);
 #if TOUCH_KEYBOARD_AVAILABLE
 static void open_emoji_grid(EmojiGridMode mode, bool as_reply);
 #endif
@@ -3994,6 +3996,7 @@ static void render_messages(void) {
 #define KB_SWIPE_SAMPLE_PX 4
 #define KB_TRAIL_POINTS 10
 #define KB_SUGGESTIONS 3
+#define KB_LETTER_SLACK 5  // px of empty strip above the letter rows that go to the letter below
 
 typedef enum {
   KeyNone,
@@ -4005,7 +4008,8 @@ typedef enum {
   KeySend,
   KeyText,
   KeySuggestion,
-  KeyGif
+  KeyGif,
+  KeyMic
 } KeyKind;
 
 typedef struct {
@@ -4065,6 +4069,11 @@ static uint8_t s_kb_swipe_x[KB_SWIPE_PTS];
 static uint8_t s_kb_swipe_y[KB_SWIPE_PTS];
 static uint8_t s_kb_swipe_pts;
 static GPoint s_kb_last_point;
+// Where each letter of the word being typed was tapped (word-engine units), for tap correction.
+static uint8_t s_kb_tap_x[KB_WORD_MAX];
+static uint8_t s_kb_tap_y[KB_WORD_MAX];
+static uint8_t s_kb_taps;
+static int s_kb_taps_end = -1;  // the cursor right after the last tapped letter; -1: not all tapped
 static GPoint s_kb_trail[KB_TRAIL_POINTS];
 static uint8_t s_kb_trail_count;
 static bool s_kb_space_drag;
@@ -4240,6 +4249,8 @@ static KeyHit kb_key_at(int row, int index) {
   } else if (row == 3) {
     if (index == 1 && kb_has_gif_key()) {
       hit.kind = KeyGif;
+    } else if (index == 3 && s_kb_gif) {
+      hit.kind = KeyMic;  // a search needs no full stop: speak it instead
     } else if (index == 1 || index == 3) {
       // Comma and period live on the bottom row: the most used punctuation.
       hit.kind = KeyChar;
@@ -4264,6 +4275,8 @@ static GRect kb_key_rect(GRect bounds, GRect keyboard_rect, int row, int index) 
   return GRect(left + 1, top + 1, PG_MAX(1, right - left - 2), KB_ROW_H - 2);
 }
 
+static KeyHit kb_hit_test_row(GRect bounds, GRect keyboard_rect, int row, GPoint point);
+
 static KeyHit kb_hit_test(GRect bounds, GPoint point) {
   KeyHit none = {KeyNone, '\0', -1, -1};
   GRect keyboard_rect = touch_keyboard_rect_for_bounds(bounds);
@@ -4277,19 +4290,35 @@ static KeyHit kb_hit_test(GRect bounds, GPoint point) {
     KeyHit text = {KeyText, '\0', -1, -1};
     return text;
   }
+  bool letters = !s_touch_keyboard_symbols;
   if (point.y < rows_top) {
     int x;
     int w;
     kb_span(bounds, strip_top, rows_top, &x, &w);
-    int slot = w > 0 ? ((point.x - x) * KB_SUGGESTIONS) / w : 0;
-    KeyHit strip = {KeySuggestion, '\0', -1, (int8_t)PG_MAX(0, PG_MIN(KB_SUGGESTIONS - 1, slot))};
-    return strip;
+    int slot = PG_MAX(0, PG_MIN(KB_SUGGESTIONS - 1, w > 0 ? ((point.x - x) * KB_SUGGESTIONS) / w : 0));
+    // Below a drawn suggestion, or in an empty slot near the keys, the finger meant a letter.
+    bool on_suggestion = s_kb_sugg[slot][0] && point.y < strip_top + KB_STRIP_H - 1;
+    if (!letters || on_suggestion || point.y < rows_top - KB_LETTER_SLACK) {
+      KeyHit strip = {KeySuggestion, '\0', -1, (int8_t)slot};
+      return strip;
+    }
   }
   // A little slack below the bottom row, where the bezel is.
   if (point.y > rows_bottom + 10) {
     return none;
   }
   int row = PG_MAX(0, PG_MIN(KB_ROWS - 1, (point.y - rows_top) / KB_ROW_H));
+  if (letters && row == 2 && point.y < kb_key_rect(bounds, keyboard_rect, 2, 0).origin.y) {
+    KeyHit below = kb_hit_test_row(bounds, keyboard_rect, 2, point);
+    if (below.kind == KeyShift || below.kind == KeyDelete) {
+      row = 1;
+    }
+  }
+  return kb_hit_test_row(bounds, keyboard_rect, row, point);
+}
+
+static KeyHit kb_hit_test_row(GRect bounds, GRect keyboard_rect, int row, GPoint point) {
+  KeyHit none = {KeyNone, '\0', -1, -1};
   int top = kb_row_top(keyboard_rect, row);
   int x;
   int w;
@@ -4491,8 +4520,13 @@ static void kb_match_case(const char *typed, char *word) {
   }
 }
 
+// Id of the phone word request the strip waits for; empty when none.
+static char s_kb_words_query[12];
+static uint16_t s_kb_words_seq;
+
 static void kb_clear_strip(void) {
   memset(s_kb_sugg, 0, sizeof(s_kb_sugg));
+  s_kb_words_query[0] = '\0';
 }
 
 // Copies the word draft[start, cursor) to `typed` and its lowercase form to `lower`.
@@ -4502,6 +4536,45 @@ static void kb_copy_word(int start, char *typed, char *lower) {
   typed[length] = '\0';
   for (int i = 0; i <= length; i++) {
     lower[i] = (typed[i] >= 'A' && typed[i] <= 'Z') ? (char)(typed[i] - 'A' + 'a') : typed[i];
+  }
+}
+
+// The phone's word engine (networks with "kb_words"): a bigger dictionary that learns from what
+// was sent. It answers in the background; its words replace the strip if nothing changed meanwhile.
+static void kb_ask_phone(const char *command, const char *text) {
+  if (!network_has_feature(s_current_chat_network, "kb_words")) {
+    return;
+  }
+  snprintf(s_kb_words_query, sizeof(s_kb_words_query), "kbq:%u", (unsigned)++s_kb_words_seq);
+  send_command_with_status(command, s_current_chat_id, text, NULL, s_kb_words_query, false);
+}
+
+// Text: up to KB_SUGGESTIONS words, one per line, best first.
+static void touch_keyboard_words_received(DictionaryIterator *iter) {
+  Tuple *id = dict_find(iter, MESSAGE_KEY_MessageId);
+  Tuple *text = dict_find(iter, MESSAGE_KEY_Text);
+  size_t query_len = strlen(s_kb_words_query);
+  if (!s_touch_keyboard_open || query_len == 0 || !id || id->type != TUPLE_CSTRING ||
+      id->length != query_len + 1 || memcmp(id->value->cstring, s_kb_words_query, query_len + 1) != 0 ||
+      !text || text->type != TUPLE_CSTRING || !memchr(text->value->cstring, '\0', text->length) ||
+      s_kb_strip_mode == KbStripUndo) {
+    return;  // stale: the text changed since it was asked
+  }
+  s_kb_words_query[0] = '\0';
+  char words[KB_SUGGESTIONS][KB_WORD_MAX] = {{0}};
+  int count = 0;
+  const char *line = text->value->cstring;
+  while (count < KB_SUGGESTIONS && *line) {
+    const char *end = strchr(line, '\n');
+    size_t len = end ? (size_t)(end - line) : strlen(line);
+    if (len > 0 && len < KB_WORD_MAX) {
+      memcpy(words[count++], line, len);
+    }
+    line += end ? len + 1 : len;
+  }
+  if (count > 0) {
+    memcpy(s_kb_sugg, words, sizeof(s_kb_sugg));
+    kb_dirty();
   }
 }
 
@@ -4521,6 +4594,7 @@ static void kb_refresh_strip(void) {
     copy_cstr(s_kb_sugg[i], KB_WORD_MAX, found[i]);
     kb_match_case(typed, s_kb_sugg[i]);
   }
+  kb_ask_phone("kb_suggest", typed);
 }
 
 // The text changed in a way that is not an autocorrect or a swipe.
@@ -4629,7 +4703,13 @@ static bool kb_autocorrect_word(int start) {
   char lower[KB_WORD_MAX];
   char fixed[KB_WORD_MAX];
   kb_copy_word(start, typed, lower);
-  if (s_kb_words_ready && kb_words_correct(lower, fixed, sizeof(fixed))) {
+  char tapped[1][KB_WORD_MAX];
+  int length_typed = s_kb_cursor - start;
+  bool all_tapped = s_kb_taps_end == s_kb_cursor && s_kb_taps == length_typed;
+  if (s_kb_words_ready && all_tapped && kb_words_taps(lower, s_kb_tap_x, s_kb_tap_y, s_kb_taps, tapped, 1) == 1) {
+    copy_cstr(fixed, sizeof(fixed), tapped[0]);
+    kb_match_case(typed, fixed);
+  } else if (s_kb_words_ready && kb_words_correct(lower, fixed, sizeof(fixed))) {
     kb_match_case(typed, fixed);
   } else {
     copy_cstr(fixed, sizeof(fixed), typed);
@@ -4725,8 +4805,13 @@ static void kb_delete(void) {
   }
   // Right after a swipe: the whole word and its space.
   int start = s_kb_strip_mode == KbStripSwipe ? s_kb_rep_start : kb_prev_char(s_kb_cursor);
+  bool tapped = s_kb_taps_end == s_kb_cursor && s_kb_taps > 0 && start == s_kb_cursor - 1;
   kb_replace(start, s_kb_cursor - start, "");
   s_kb_cursor = (uint16_t)start;
+  if (tapped) {
+    s_kb_taps--;
+    s_kb_taps_end = s_kb_cursor;
+  }
   kb_draft_changed();
 }
 
@@ -4765,6 +4850,7 @@ static void kb_commit_swipe(void) {
   for (int i = 0; i < count && i < KB_SUGGESTIONS; i++) {
     copy_cstr(s_kb_sugg[i], KB_WORD_MAX, found[i]);
   }
+  kb_ask_phone("kb_decode", s_kb_swipe_keys);
 }
 
 // Moves the cursor to the character nearest a touch in the field.
@@ -4971,6 +5057,7 @@ static void kb_enter_gif(void) {
   s_kb_compose_cursor = s_kb_cursor;
   s_kb_draft = query;
   s_kb_gif = true;
+  s_kb_taps_end = -1;
 }
 
 static void kb_leave_gif(void) {
@@ -4982,6 +5069,7 @@ static void kb_leave_gif(void) {
   s_kb_compose = NULL;
   s_kb_cursor = (uint16_t)PG_MIN((int)s_kb_compose_cursor, (int)strlen(s_kb_draft));
   s_kb_gif = false;
+  s_kb_taps_end = -1;
 }
 
 static void close_touch_keyboard(void) {
@@ -4992,6 +5080,7 @@ static void close_touch_keyboard(void) {
   }
   // The draft is kept, so reopening the keyboard picks up where you left off.
   s_touch_keyboard_open = false;
+  s_kb_words_query[0] = '\0';
   kb_save_draft(true);
   if (s_kb_words_ready) {
     kb_words_deinit();  // the word lists are only held while typing
@@ -5052,6 +5141,7 @@ static void open_touch_keyboard(KeyboardMode mode, const char *target_id, const 
   s_touch_keyboard_shift = false;
   s_kb_skip_ac_start = -1;
   s_kb_strip_mode = KbStripWords;
+  s_kb_taps_end = -1;
   kb_reset_press();
   kb_wrap();
   kb_update_cursor_view();  // sizes the field before the chat is laid out
@@ -5215,6 +5305,12 @@ static void show_pending_bubble(const char *text) {
   }
 }
 
+// Select, or the mic key, in GIF mode: the search is spoken.
+static void kb_dictate_gif(void) {
+  s_gif_dictation = true;
+  start_dictation();
+}
+
 static void kb_activate(KeyHit hit) {
   switch (hit.kind) {
     case KeyChar:
@@ -5263,6 +5359,9 @@ static void kb_activate(KeyHit hit) {
         kb_enter_gif();
       }
       kb_draft_changed();
+      return;
+    case KeyMic:
+      kb_dictate_gif();
       return;
     case KeyDelete:
     case KeyText:
@@ -5351,6 +5450,7 @@ static void kb_key_label(KeyHit key, char *buffer, size_t size) {
     case KeyGif:
       copy_cstr(buffer, size, "gif");
       return;
+    case KeyMic:
     case KeyText:
     case KeySuggestion:
     case KeyNone:
@@ -5527,6 +5627,9 @@ static void draw_touch_keyboard(GContext *ctx, GRect bounds) {
       }
       kb_key_label(key, label, sizeof(label));
       draw_touch_keyboard_key(ctx, key_rect, label, pressed, special, accent);
+      if (key.kind == KeyMic) {
+        draw_mic_icon(ctx, grect_center_point(&key_rect), pressed ? GColorWhite : GColorBlack);
+      }
     }
   }
 
@@ -5545,7 +5648,7 @@ static bool kb_is_swipe_letter(KeyHit hit) {
 
 // Records a finger position for the word engine, in its units: 8 per half key
 // across the letter rows' span (works on the round layout too), 16 per row.
-static void kb_swipe_add_point(GRect bounds, GPoint point) {
+static void kb_engine_point(GRect bounds, GPoint point, int *ex, int *ey) {
   GRect keyboard_rect = touch_keyboard_rect_for_bounds(bounds);
   int rows_top = kb_row_top(keyboard_rect, 0);
   int y = ((point.y - rows_top) * 16) / KB_ROW_H;
@@ -5555,7 +5658,37 @@ static void kb_swipe_add_point(GRect bounds, GPoint point) {
   int w;
   kb_span(bounds, row_top, row_top + KB_ROW_H, &x0, &w);
   int x = w > 0 ? ((point.x - x0) * KB_UNITS * 8) / w : 0;
-  x = PG_MAX(0, PG_MIN(KB_UNITS * 8 - 1, x));
+  *ex = PG_MAX(0, PG_MIN(KB_UNITS * 8 - 1, x));
+  *ey = y;
+}
+
+// A letter just typed by a tap at point: kept while every letter of the word is tapped.
+static void kb_note_tap(GRect bounds, GPoint point) {
+  int start;
+  if (!kb_word_before_cursor(&start)) {
+    s_kb_taps_end = -1;
+    return;
+  }
+  int len = s_kb_cursor - start;
+  if (len == 1) {
+    s_kb_taps = 0;
+  } else if (s_kb_taps_end != s_kb_cursor - 1 || s_kb_taps != len - 1) {
+    s_kb_taps_end = -1;
+    return;
+  }
+  int x;
+  int y;
+  kb_engine_point(bounds, point, &x, &y);
+  s_kb_tap_x[s_kb_taps] = (uint8_t)x;
+  s_kb_tap_y[s_kb_taps] = (uint8_t)y;
+  s_kb_taps++;
+  s_kb_taps_end = s_kb_cursor;
+}
+
+static void kb_swipe_add_point(GRect bounds, GPoint point) {
+  int x;
+  int y;
+  kb_engine_point(bounds, point, &x, &y);
   int n = s_kb_swipe_pts;
   if (n > 0) {
     int dx = x - s_kb_swipe_x[n - 1];
@@ -5715,6 +5848,9 @@ static bool kb_handle_touch(const TouchEvent *event, GRect bounds, GPoint point)
         } else if (pressed.kind == KeyChar ? hit.kind == KeyChar :
                    pressed.kind != KeyDelete && kb_hit_equal(hit, pressed)) {
           kb_activate(pressed);  // a key commits where the highlight is, not where the finger lifted
+          if (kb_is_swipe_letter(pressed)) {
+            kb_note_tap(bounds, point);
+          }
         }
       }
       kb_dirty();
@@ -5745,6 +5881,9 @@ static bool touch_keyboard_has_draft(void) {
 }
 
 static void touch_keyboard_draft_received(DictionaryIterator *iter) {
+}
+
+static void touch_keyboard_words_received(DictionaryIterator *iter) {
 }
 #endif
 
@@ -7564,6 +7703,11 @@ static void inbox_received_callback(DictionaryIterator *iter, void *context) {
     return;
   }
 
+  if (strcmp(type, "kb_words") == 0) {
+    touch_keyboard_words_received(iter);
+    return;
+  }
+
 #if TOUCH_KEYBOARD_AVAILABLE
   if (strcmp(type, "gif_results") == 0) {
     Tuple *text = dict_find(iter, MESSAGE_KEY_Text);
@@ -9374,7 +9518,8 @@ static void dictation_callback(DictationSession *session, DictationSessionStatus
       copy_cstr(s_kb_draft, TOUCH_KEYBOARD_MAX_TEXT, transcription);
       trim_dictation(s_kb_draft);
       s_kb_cursor = (uint16_t)strlen(s_kb_draft);
-      kb_draft_changed();
+      kb_edited();
+      kb_clear_strip();  // no word request: the search needs the outbox
       open_gif_picker(s_kb_draft);
     }
     return;
@@ -9515,8 +9660,7 @@ static void action_click_config_provider(void *context) {
 static void main_select_click_handler(ClickRecognizerRef recognizer, void *context) {
 #if TOUCH_KEYBOARD_AVAILABLE
   if (s_touch_keyboard_open && s_kb_gif) {
-    s_gif_dictation = true;  // Select speaks the GIF search
-    start_dictation();
+    kb_dictate_gif();
     return;
   }
 #endif

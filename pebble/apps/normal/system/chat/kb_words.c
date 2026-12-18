@@ -466,4 +466,80 @@ int kb_words_swipe(const char *keys, const uint8_t *xs, const uint8_t *ys, int n
   return np;
 }
 
+// ---- tap typing ----
+// Each tap is a noisy look at one letter: a word's score is its frequency minus, per tap, the
+// squared distance from the tap to that letter's key centre. TAP_PENALTY puts a tap one key off
+// at about 50 fq, so a neighbour wins only for a word some 20x as common.
+
+#define TAP_PENALTY 5  // squared 1/16-key units per fq point
+#define TAP_FAR 576    // a tap 1.5 keys from the letter: not this word
+#define TAP_OOV_FQ 60  // what a typed non-word is worth: names typed cleanly stay
+#define TAP_NEAR 192   // a typed word gives way only to a word the taps fit almost as well
+
+// Squared distance of the taps from the letters of w, or -1 if a tap is far from its letter.
+static int tap_cost(const char *w, const uint8_t *xs, const uint8_t *ys, int n) {
+  int cost = 0;
+  for (int i = 0; i < n; i++) {
+    if (w[i] < 'a' || w[i] > 'z') return -1;
+    int kx, ky;
+    key_center(w[i], &kx, &ky);
+    int dx = kx - xs[i], dy = ky - ys[i];
+    int d2 = dx * dx + dy * dy;
+    if (d2 > TAP_FAR) return -1;
+    cost += d2;
+  }
+  return cost;
+}
+
+// dont -> don't, im -> i'm: left to kb_words_correct.
+static bool missing_apostrophe(CorrectCtx *c, const char *typed, int n) {
+  char w[KB_WORD_MAX + 1];
+  for (int i = 1; i < n; i++) {
+    memcpy(w, typed, i);
+    w[i] = '\'';
+    memcpy(w + i + 1, typed + i, n - i + 1);
+    if (lookup(&c->rd, &c->e, w, n + 1) >= 0) return true;
+  }
+  return false;
+}
+
+int kb_words_taps(const char *typed, const uint8_t *xs, const uint8_t *ys, int n,
+                  char out[][KB_WORD_MAX], int max) {
+  if (!typed || !xs || !ys || !out || max <= 0 || n < 1 || n >= KB_WORD_MAX ||
+      (int)strlen(typed) != n || !dict_ready()) return 0;
+  if (max > MAX_RESULTS) max = MAX_RESULTS;
+  CorrectCtx *c = malloc(sizeof *c);
+  if (!c) return 0;
+  Item top[MAX_RESULTS];
+  int np = 0;
+  for (char f = 'a'; f <= 'z'; f++) {
+    int fx, fy;
+    key_center(f, &fx, &fy);
+    int dx0 = fx - xs[0], dy0 = fy - ys[0];
+    if (dx0 * dx0 + dy0 * dy0 > TAP_FAR || !open_first_letter(&c->rd, f)) continue;
+    c->e.len = 0;
+    while (rd_next(&c->rd, &c->e)) {
+      if (c->e.fq == 0 || c->e.len != n) continue;
+      int cost = tap_cost(c->e.w, xs, ys, n);
+      if (cost >= 0) {
+        list_add(top, &np, MAX_RESULTS, c->e.w, (int)c->e.fq - cost / TAP_PENALTY, c->e.fq);
+      }
+    }
+  }
+  int typed_cost = tap_cost(typed, xs, ys, n);
+  bool known = lookup(&c->rd, &c->e, typed, n) >= 0;
+  int k = 0;
+  if (typed_cost >= 0 && (known || !missing_apostrophe(c, typed, n))) {
+    for (int i = 0; i < np && k < max; i++) {
+      if (strcmp(top[i].w, typed) == 0) break;  // the keys hit fit best
+      if (known && tap_cost(top[i].w, xs, ys, n) - typed_cost >= TAP_NEAR) continue;
+      if (!known && top[i].s <= TAP_OOV_FQ - typed_cost / TAP_PENALTY) break;
+      strcpy(out[k++], top[i].w);
+    }
+  }
+  np = k;
+  free(c);
+  return np;
+}
+
 #endif  // emery || gabbro

@@ -1031,6 +1031,8 @@ static void prv_handle_command(const uint8_t *dict, size_t len) {
       // A passing note: "error" in the list means the account failed to sign in
       prv_deliver_simple("status", MESSAGE_KEY_Status, "Phone not connected");
     }
+  } else if (strcmp(cmd, "kb_suggest") == 0 || strcmp(cmd, "kb_decode") == 0) {
+    prv_forward(dict, len);  // the keyboard's own words stand if the phone isn't there
   } else if (strcmp(cmd, "send_message") == 0 || strcmp(cmd, "edit_message") == 0 ||
              strcmp(cmd, "delete_message") == 0 || strcmp(cmd, "send_reaction") == 0 ||
              strcmp(cmd, "send_gif") == 0 || strcmp(cmd, "gif_search") == 0) {

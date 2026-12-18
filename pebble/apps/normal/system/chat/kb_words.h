@@ -29,6 +29,15 @@ bool kb_words_correct(const char *word, char *out, size_t out_size);
 int kb_words_swipe(const char *keys, const uint8_t *xs, const uint8_t *ys, int npts,
                    char out[][KB_WORD_MAX], int max);
 
+// Tap typing: the word whose letters best fit n taps (finger positions in the same units as a
+// swipe's), weighing how far each tap is from its letter against how common the word is.
+// `typed` (lowercase, the keys hit) is kept when it is not a word but the taps fit it better
+// than any word, so names survive. A typed word gives way only when the taps fit the other word
+// almost as well; a non-word missing an apostrophe (im) is left to kb_words_correct.
+// Only words of n letters. Best first; 0 when typed stays.
+int kb_words_taps(const char *typed, const uint8_t *xs, const uint8_t *ys, int n,
+                  char out[][KB_WORD_MAX], int max);
+
 #else
 
 // Other platforms: no word engine (and no code; these are never emitted unless called).
@@ -36,6 +45,10 @@ static inline void kb_words_init(void) {}
 static inline void kb_words_deinit(void) {}
 static inline int kb_words_complete(const char *p, char out[][KB_WORD_MAX], int m) { (void)p; (void)out; (void)m; return 0; }
 static inline bool kb_words_correct(const char *w, char *o, size_t s) { (void)w; (void)o; (void)s; return false; }
+static inline int kb_words_taps(const char *t, const uint8_t *x, const uint8_t *y, int n,
+                                char out[][KB_WORD_MAX], int m) {
+  (void)t; (void)x; (void)y; (void)n; (void)out; (void)m; return 0;
+}
 static inline int kb_words_swipe(const char *k, const uint8_t *x, const uint8_t *y, int n,
                                  char out[][KB_WORD_MAX], int m) {
   (void)k; (void)x; (void)y; (void)n; (void)out; (void)m; return 0;
