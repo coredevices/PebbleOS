@@ -713,6 +713,20 @@ Pebble:
     - docs/sdk/
     - pebble/
 
+"Platforms: GigaDevice":
+  status: maintained
+  maintainers:
+    - gmarull
+  files:
+    - boards/gd32*/
+    - docs/boards/gd32*/
+    - drivers/**/*gd32*
+    - dts/bindings/**/gd,*
+    - dts/gd/
+    - include/dt-bindings/**/gd,*
+    - include/pbl/drivers/**/*gd32*
+    - soc/gd/
+
 "Platforms: Native":
   status: maintained
   maintainers:
