@@ -1,0 +1,5 @@
+# stm32l562e_dk board configuration
+
+CONFIG_SOC_STM32L562=y
+
+CONFIG_UART=y

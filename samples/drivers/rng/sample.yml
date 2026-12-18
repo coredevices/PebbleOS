@@ -8,6 +8,7 @@ expect:
   - 'Sample done'
 skip:
   - nucleo_g431rb
+  - stm32l562e_dk
   - stm32h747i_disco/m4
 integration:
   - qemu_pebble/m33
