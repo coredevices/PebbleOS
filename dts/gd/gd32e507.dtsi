@@ -253,5 +253,15 @@
 			snps,no-pbl-x8;
 			status = "disabled";
 		};
+
+		exmc: memory-controller@a0000000 {
+			compatible = "gd,gd32e507-exmc";
+			reg = <0xa0000000 0x1000>;
+			clocks = <&rcu GD32E507_RCU_CLK_EXMC>;
+			#address-cells = <1>;
+			#size-cells = <1>;
+			ranges;
+			status = "disabled";
+		};
 	};
 };
