@@ -1366,6 +1366,12 @@ def test_list_items_read_from_each_child(tmp_path):
             linux,code = <48>;
         };
 
+        key-d {
+            label = "D";
+            linux,code = <32>;
+            pair = <3>;
+        };
+
         key-c {
             label = "C";
             linux,code = <46>;
@@ -1407,8 +1413,8 @@ def test_list_items_read_from_each_child(tmp_path):
     )
     gen.run()
     assert (
-        'KEYS_DEFINE(dt_keys, "keys", KEY("A", 30, 40, 7), KEY("B", 48, 5, 0));'
-        in body(gen)
+        'KEYS_DEFINE(dt_keys, "keys", KEY("A", 30, 40, 7), KEY("B", 48, 5, 0), '
+        'KEY("D", 32, 5, 0));' in body(gen)
     )
 
 
