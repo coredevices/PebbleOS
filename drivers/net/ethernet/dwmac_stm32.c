@@ -56,16 +56,16 @@ static const struct pbl_eth_dwmac_glue_ops s_glue_ops = {
   .stop = prv_stop,
 };
 
-#define PBL_ETH_DWMAC_STM32_DEFINE(sym, _name, _base, _irq, _clk_mac, _clk_tx, _clk_rx, _syscfg, \
-                                   _syscfg_offset, _syscfg_clk, _interface, _pbl, _no_pbl_x8,    \
-                                   _phy, _pinctrl)                                               \
-  static const struct pbl_eth_dwmac_stm32 sym##_stm32 = {                                        \
-    .syscfg = (_syscfg),                                                                         \
-    .syscfg_offset = (_syscfg_offset),                                                           \
-    .syscfg_clk = _syscfg_clk,                                                                   \
-  };                                                                                             \
-  PBL_ETH_DWMAC_DEFINE(sym, _name, _base, _irq, _interface, _pbl, _no_pbl_x8, _phy, _pinctrl,    \
-                       &s_glue_ops, &sym##_stm32, .clk_mac = _clk_mac, .clk_tx = _clk_tx,        \
-                       .clk_rx = _clk_rx)
+#define PBL_ETH_DWMAC_STM32_DEFINE(sym, _name, _base, _irq, _clk_mac, _clk_tx, _clk_rx, _syscfg,   \
+                                   _syscfg_offset, _syscfg_clk, _interface, _pbl, _no_pbl_x8,      \
+                                   _phy, _pinctrl)                                                 \
+  static const struct pbl_eth_dwmac_stm32 sym##_stm32 = {                                          \
+    .syscfg = (_syscfg),                                                                           \
+    .syscfg_offset = (_syscfg_offset),                                                             \
+    .syscfg_clk = _syscfg_clk,                                                                     \
+  };                                                                                               \
+  PBL_ETH_DWMAC_DEFINE(sym, _name, dwmac4, &pbl_eth_dwmac4__ops, _base, _irq, _interface, _pbl,    \
+                       _no_pbl_x8, _phy, _pinctrl, &s_glue_ops, &sym##_stm32, .clk_mac = _clk_mac, \
+                       .clk_tx = _clk_tx, .clk_rx = _clk_rx)
 
 #include PBL_DT_INSTANCES(st_stm32_dwmac)
