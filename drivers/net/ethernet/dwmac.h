@@ -75,7 +75,7 @@ struct pbl_eth_dwmac {
   uint8_t interface;
   // Most beats in a DMA burst, times the multiplier of the core with pbl_mult.
   uint8_t pbl;
-  // Whether the core multiplies pbl, by 8.
+  // Whether the core multiplies pbl: by 8, or by 4 in the 3.x cores with a 4xPBL mode.
   bool pbl_mult;
   // Pin states.
   struct pbl_pinctrl pinctrl;
@@ -93,9 +93,14 @@ struct pbl_eth_dwmac {
   uint8_t (*rx_buf)[DWMAC_BUF_SIZE];
 };
 
+extern const struct pbl_eth_ops pbl_eth_dwmac3__ops;
+// For the cores without checksum insertion.
+extern const struct pbl_eth_ops pbl_eth_dwmac3_nocsum__ops;
 extern const struct pbl_eth_ops pbl_eth_dwmac4__ops;
+extern const struct pbl_mdio_ops pbl_mdio_dwmac3__ops;
 extern const struct pbl_mdio_ops pbl_mdio_dwmac4__ops;
 
+void pbl_eth_dwmac3__irq(const struct pbl_eth_dwmac *e);
 void pbl_eth_dwmac4__irq(const struct pbl_eth_dwmac *e);
 
 struct pbl_mdio_dwmac_state {
@@ -112,6 +117,10 @@ struct pbl_mdio_dwmac {
   uintptr_t base;
   // Bus clock of the MAC, whose rate sets the MDC divider.
   struct pbl_clk clk;
+  // Transmit clock of the MAC.
+  struct pbl_clk clk_tx;
+  // Receive clock of the MAC.
+  struct pbl_clk clk_rx;
   // Pin states of the MAC, MDIO pins among them.
   struct pbl_pinctrl pinctrl;
 };
@@ -132,7 +141,7 @@ uint32_t pbl_eth_dwmac__hash_bin(const uint8_t addr[PBL_ETH_ADDR_LEN]);
 // Sets the clock range from the bus clock and selects the pins.
 int pbl_mdio_dwmac__init(const struct pbl_mdio *mdio);
 
-// _core is the version of the MAC, dwmac4, and _ops its operations. The clocks come
+// _core is the version of the MAC, dwmac3 or dwmac4, and _ops its operations. The clocks come
 // last, as the .clk_mac, .clk_tx and .clk_rx initializers: theirs hold commas
 #define PBL_ETH_DWMAC_DEFINE(sym, _name, _core, _ops, _base, _irq, _interface, _pbl, _no_pbl_x8, \
                              _phy, _pinctrl, _glue, _glue_data, ...)                             \
@@ -168,13 +177,15 @@ int pbl_mdio_dwmac__init(const struct pbl_mdio *mdio);
   };                                                                                             \
   PBL_IRQ_CONNECT_NUM(_irq, CONFIG_ETH_DWMAC_IRQ_PRIO, pbl_eth_##_core##__irq, &sym##_inst, 0)
 
-#define PBL_MDIO_DWMAC_DEFINE(sym, _name, _core, _base, _clk, _pinctrl)      \
-  PBL_MDIO_STATE_DEFINE(sym);                                                \
-  static struct pbl_mdio_dwmac_state sym##_dwmac_state;                      \
-  PBL_DEVICE_INSTANCE(sym, struct pbl_mdio_dwmac, struct pbl_mdio, mdio) = { \
-    .mdio = PBL_MDIO_INIT(sym, _name, nullptr, &pbl_mdio_##_core##__ops),    \
-    .state = &sym##_dwmac_state,                                             \
-    .base = (_base),                                                         \
-    .clk = _clk,                                                             \
-    .pinctrl = PBL_PINCTRL(_pinctrl, nullptr, 0),                            \
+#define PBL_MDIO_DWMAC_DEFINE(sym, _name, _core, _base, _clk, _clk_tx, _clk_rx, _pinctrl) \
+  PBL_MDIO_STATE_DEFINE(sym);                                                             \
+  static struct pbl_mdio_dwmac_state sym##_dwmac_state;                                   \
+  PBL_DEVICE_INSTANCE(sym, struct pbl_mdio_dwmac, struct pbl_mdio, mdio) = {              \
+    .mdio = PBL_MDIO_INIT(sym, _name, nullptr, &pbl_mdio_##_core##__ops),                 \
+    .state = &sym##_dwmac_state,                                                          \
+    .base = (_base),                                                                      \
+    .clk = _clk,                                                                          \
+    .clk_tx = _clk_tx,                                                                    \
+    .clk_rx = _clk_rx,                                                                    \
+    .pinctrl = PBL_PINCTRL(_pinctrl, nullptr, 0),                                         \
   }
