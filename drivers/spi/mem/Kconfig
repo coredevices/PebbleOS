@@ -14,6 +14,7 @@ rsource "Kconfig.nrf5_qspi"
 rsource "Kconfig.rp2350_qmi"
 rsource "Kconfig.spi"
 rsource "Kconfig.sf32lb_mpi"
+rsource "Kconfig.stm32_ospi"
 rsource "Kconfig.stm32_qspi"
 
 module = DRIVER_SPI_MEM
