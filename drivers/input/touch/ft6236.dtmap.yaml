@@ -18,3 +18,5 @@ args:
   - flag: touchscreen-swapped-x-y
   - pinctrl: default
     optional: true
+  - supply: vcc
+    optional: true
