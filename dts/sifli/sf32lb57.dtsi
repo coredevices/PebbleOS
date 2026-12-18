@@ -332,6 +332,26 @@
 			status = "disabled";
 		};
 
+		sdmmc1: mmc@50045000 {
+			compatible = "sifli,sf32lb57-sdmmc";
+			reg = <0x50045000 0x1000>;
+			interrupts = <79>;
+			clocks = <&hpsys_rcc SF32LB57_HPSYS_RCC_CLK_SDMMC1>;
+			resets = <&hpsys_rcc SF32LB57_HPSYS_RCC_RST_SDMMC1>;
+			max-frequency = <48000000>;
+			status = "disabled";
+		};
+
+		sdmmc2: mmc@50046000 {
+			compatible = "sifli,sf32lb57-sdmmc";
+			reg = <0x50046000 0x1000>;
+			interrupts = <81>;
+			clocks = <&hpsys_rcc SF32LB57_HPSYS_RCC_CLK_SDMMC2>;
+			resets = <&hpsys_rcc SF32LB57_HPSYS_RCC_RST_SDMMC2>;
+			max-frequency = <48000000>;
+			status = "disabled";
+		};
+
 		gpdma1: dma-controller@50081000 {
 			compatible = "sifli,sf32lb57-gpdma";
 			reg = <0x50081000 0x1000>;

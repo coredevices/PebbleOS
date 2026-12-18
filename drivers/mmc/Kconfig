@@ -9,6 +9,8 @@ menuconfig MMC
 
 if MMC
 
+rsource "Kconfig.sf32lb57"
+
 module = DRIVER_MMC
 module-str = MMC host
 source "subsys/logging/Kconfig.template.log_level"
