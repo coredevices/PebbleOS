@@ -10,6 +10,7 @@ config REGULATOR
 rsource "Kconfig.nrf54l"
 rsource "Kconfig.sf32lb52_pmuc"
 rsource "Kconfig.sf32lb57_pmuc"
+rsource "Kconfig.stm32l5_pwr"
 
 if REGULATOR
 
