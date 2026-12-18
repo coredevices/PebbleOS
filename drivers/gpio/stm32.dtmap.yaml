@@ -5,6 +5,7 @@ compatible:
   - st,stm32g431-pinctrl
   - st,stm32h743-pinctrl
   - st,stm32f429-pinctrl
+  - st,stm32l562-pinctrl
 config: GPIO_STM32
 class: [gpio, intc]
 define: PBL_GPIO_STM32_DEFINE
