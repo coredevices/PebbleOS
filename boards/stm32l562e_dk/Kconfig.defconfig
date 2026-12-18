@@ -4,3 +4,10 @@
 # 512 KiB of embedded flash
 config FLASH_SIZE
     default 0x80000
+
+if FLASH_SPI_NOR
+
+config FLASH_SPI_NOR_MX25LM51245G
+    default y
+
+endif

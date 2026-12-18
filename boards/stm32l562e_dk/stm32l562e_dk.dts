@@ -136,6 +136,19 @@
 	};
 };
 
+// A 64 MiB Macronix MX25LM51245G, run in SPI mode
+&ospi1 {
+	pinctrl-0 = <&ospi1_default>;
+	pinctrl-names = "default";
+	status = "okay";
+
+	flash0: flash@0 {
+		compatible = "jedec,spi-nor";
+		reg = <0>;
+		spi-max-frequency = <50000000>;
+	};
+};
+
 // The CPU and the buses at 110 MHz from the PLL on the MSI, at its 4 MHz out of reset and
 // trimmed by the LSE crystal, which LPTIM1 counts; the board fits no HSE crystal
 &rcc {

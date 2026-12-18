@@ -4,6 +4,7 @@
 console_uart: usart1
 status_led: led_red
 display: panel
+flash: flash0
 backlight: backlight
 touch: touchscreen
 accel: imu

@@ -18,6 +18,8 @@ The STM32L562E-DK is the ST Discovery kit for the STM32L562.
   the PLL takes; no high-speed crystal is fitted
 - **Display**: 1.54" 240 × 240 TFT LCD on an ST7789H2, on the 16-bit parallel
   bus of the FMC, with a backlight that is on or off
+- **Flash**: 64 MiB Macronix MX25LM51245G Octo-SPI NOR, on OCTOSPI1, run in
+  SPI mode
 - **Touch**: capacitive touch panel on an FT6x06, on I2C1
 - **IMU**: LSM6DSO accelerometer and gyroscope, on I2C1
 - **Buttons**: a user button, B2, as the select button, and a reset button, B1
@@ -27,7 +29,7 @@ The STM32L562E-DK is the ST Discovery kit for the STM32L562.
   (RX), which also powers the board
 - **Connectors**: Arduino Uno V3, STMod+ and Pmod
 
-The Octo-SPI flash, the audio codec, the Bluetooth module, the microSD slot
+The audio codec, the Bluetooth module, the microSD slot
 and USB are not supported yet.
 
 ## TrustZone
