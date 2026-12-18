@@ -18,8 +18,8 @@ GColor action_menu_theme__background_color(void) {
 }
 
 GColor action_menu_theme__foreground_color(void) {
-  return GRAPHICS_IF_COLOR_ELSE(
-      action_menu_theme__is_dark_mode() ? GColorLightGray : GColorDarkGray, GColorWhite);
+  // Dark gray keeps the white selected row distinct on black in both themes.
+  return GRAPHICS_IF_COLOR_ELSE(GColorDarkGray, GColorWhite);
 }
 
 GColor action_menu_theme__highlight_background_color(void) {
