@@ -1610,6 +1610,9 @@ class Generator:
             if "index" in arg:
                 cells = node.u32s(key)
                 if arg["index"] >= len(cells):
+                    # An optional trailing cell, as the mask after a syscon offset
+                    if "default" in arg:
+                        return None
                     raise dev.error(f"no cell {arg['index']} in '{key}'")
                 return str(cells[arg["index"]])
             if "item" in arg:
