@@ -3,6 +3,7 @@
 
 pbl_library()
 pbl_library_sources(display.c round_mask.c)
+pbl_library_sources_ifdef(CONFIG_DISPLAY_MIPI_DBI_MMIO mipi_dbi_mmio.c)
 pbl_library_sources_ifdef(CONFIG_DISPLAY_QEMU qemu.c)
 pbl_library_sources_ifdef(CONFIG_DISPLAY_ILI9320 ili9320.c)
 pbl_library_sources_ifdef(CONFIG_DISPLAY_SDL sdl/sdl.c)
