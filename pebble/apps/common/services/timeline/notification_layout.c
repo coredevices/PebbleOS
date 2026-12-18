@@ -125,8 +125,7 @@ static const NotificationStyle s_notification_styles[NumPreferredContentSizes] =
         .body_line_delta = -1,
         .body_offset_after_title = -8,
         .body_offset_after_subtitle = -8,
-        // Rect: a few pixels between the banner and the body's caps
-        .body_offset_first = PBL_IF_RECT_ELSE(-7, -10),
+        .body_offset_first = -10,
 #if PBL_ROUND
         .timestamp_upper_padding = 6,
         .timestamp_lower_padding = -3,
@@ -1498,10 +1497,6 @@ static void prv_card_init(NotificationLayout *layout, AttributeList *attributes,
                                            layout->icon_res_info.res_id, false);
 #endif
   layer_add_child(&layout->layout.layer, kino_layer_get_layer(&layout->icon_layer));
-#if NOTIFICATION_LAYOUT_BANNER_TITLE
-  // Drawn by the banner, which stays put while the card scrolls
-  layer_set_hidden(kino_layer_get_layer(&layout->icon_layer), true);
-#endif
 }
 
 static bool prv_view_fits_one_page(NotificationLayout *layout) {
@@ -1773,46 +1768,10 @@ static int16_t prv_conv_max_scroll(const NotificationLayout *layout) {
 }
 
 static bool prv_banner_is_at_rest(const NotificationLayout *layout) {
-  // The text scrolls under a banner that stays put, until the next card peeks
+  // The conversation scrolls under a banner that stays put
   const int16_t y = layout->layout.layer.frame.origin.y;
-  const bool pinned = NOTIFICATION_IF_BANNER_TITLE_ELSE(true, layout->conv_warp);
-  return (y == 0) || (pinned && (y < 0) && (y >= -prv_conv_max_scroll(layout)));
+  return (y == 0) || (layout->conv_warp && (y < 0) && (y >= -prv_conv_max_scroll(layout)));
 }
-
-static void prv_marquee_stop(NotificationLayout *layout);
-
-#if PBL_RECT
-//! The banner stays at the top while the card's text scrolls under it.
-static void prv_draw_banner_rect(NotificationLayout *layout, GContext *ctx) {
-  const int16_t y = layout->layout.layer.frame.origin.y;
-  const int16_t pinned_y =
-      NOTIFICATION_IF_BANNER_TITLE_ELSE(-PBL_CLAMP(y, -prv_conv_max_scroll(layout), 0), 0);
-  graphics_context_set_fill_color(ctx, prv_layout_get_colors((LayoutLayer *)layout)->bg_color);
-  graphics_fill_rect(ctx, &GRect(0, pinned_y, PBL_DISPLAY_WIDTH, LAYOUT_BANNER_HEIGHT_RECT));
-#if NOTIFICATION_LAYOUT_BANNER_TITLE
-  // The icon layer is hidden, as it would scroll away with the card; the banner draws its reel
-  KinoLayer *icon = &layout->icon_layer;
-  if (kino_layer_get_reel(icon)) {
-    const GPoint reel_origin = kino_layer_get_reel_bounds(icon).origin;
-    const GPoint layer_origin = kino_layer_get_layer(icon)->frame.origin;
-    KinoReelProcessor processor = {
-      .draw_command_processor = icon->draw_command_processor,
-    };
-    kino_player_draw_processed(
-        &icon->player, ctx,
-        GPoint(layer_origin.x + reel_origin.x, layer_origin.y + reel_origin.y + pinned_y),
-        &processor);
-  }
-  if (layout->banner_marquee && !prv_banner_is_at_rest(layout)) {
-    // Only the card at rest at the top scrolls its title
-    prv_marquee_stop(layout);
-  }
-  const NotificationBannerMarquee *marquee = layout->banner_marquee;
-  prv_draw_banner_title(layout, ctx, pinned_y, marquee ? marquee->offset : 0,
-                        marquee ? marquee->text_w : 0, marquee && marquee->scrolling);
-#endif
-}
-#endif
 
 static void prv_marquee_stop(NotificationLayout *layout) {
   NotificationBannerMarquee *marquee = layout->banner_marquee;
@@ -2270,6 +2229,18 @@ static PBL_NOINLINE void prv_card_render_internal(NotificationLayout *layout, GC
     }
     // work around the clip box and smaller layout_height for circular text paging
     ctx->draw_state.clip_box.size.h = PBL_MIN(ctx->draw_state.clip_box.size.h, page_height);
+#else
+    static const GRect banner_box = {.size = {PBL_DISPLAY_WIDTH, LAYOUT_BANNER_HEIGHT_RECT}};
+    graphics_fill_rect(ctx, &banner_box);
+#if NOTIFICATION_LAYOUT_BANNER_TITLE
+    if (layout->banner_marquee && !prv_banner_is_at_rest(layout)) {
+      // Only the card at rest at the top scrolls its title
+      prv_marquee_stop(layout);
+    }
+    const NotificationBannerMarquee *marquee = layout->banner_marquee;
+    prv_draw_banner_title(layout, ctx, 0, marquee ? marquee->offset : 0,
+                          marquee ? marquee->text_w : 0, marquee && marquee->scrolling);
+#endif
 #endif
   }
 
@@ -2339,12 +2310,6 @@ static PBL_NOINLINE void prv_card_render_internal(NotificationLayout *layout, GC
   if (render) {
     // restore original clip box
     ctx->draw_state.clip_box.size.h = orig_clip_height;
-  }
-#endif
-
-#if PBL_RECT
-  if (render) {
-    prv_draw_banner_rect(layout, ctx);
   }
 #endif
 

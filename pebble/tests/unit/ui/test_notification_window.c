@@ -1221,15 +1221,9 @@ PBL_TEST(notification_window, banner_marquee_stops) {
   pbl_test_assert(app_timer_trigger(layout->banner_marquee->timer));
   MARQUEE_RUN_UNTIL(layout, layout->banner_marquee->offset > 0);
 
-  // Scrolling under the pinned banner keeps it going
+  // Moving the card off its rest position stops the scroll on the next step
   GRect frame = layout->layout.layer.frame;
-  frame.origin.y = -1;
-  layer_set_frame(&layout->layout.layer, &frame);
-  pbl_test_assert(app_timer_trigger(layout->banner_marquee->timer));
-  pbl_test_assert(layout->banner_marquee);
-
-  // Scrolling past it, into the next card's peek, stops the scroll on the next step
-  frame.origin.y = -frame.size.h;
+  frame.origin.y = -20;
   layer_set_frame(&layout->layout.layer, &frame);
   pbl_test_assert(app_timer_trigger(layout->banner_marquee->timer));
   pbl_test_assert(!layout->banner_marquee);
