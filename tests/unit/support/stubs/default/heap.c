@@ -17,7 +17,7 @@ PBL_WEAK bool pbl_heap_is_allocated(struct pbl_heap *heap, void *ptr) {
   return true;
 }
 
-PBL_WEAK [[noreturn]] void pbl_heap_oom_handler(struct pbl_heap *heap, size_t size,
+PBL_WEAK [[noreturn]] void pbl_heap_oom_handler(const struct pbl_heap *heap, size_t size,
                                                 uintptr_t caller) {
   abort();
 }

@@ -16,7 +16,7 @@ void pbl_poll_group_add(struct pbl_poll_group *g, struct pbl_msgq *q) {
   q->group = g;
   // Keep members in the order they were added.
   struct pbl_msgq **link = &g->members;
-  while (*link) {
+  while (*link != nullptr) {
     link = &(*link)->group_next;
   }
   *link = q;
@@ -30,13 +30,13 @@ static struct pbl_msgq *prv_ready_member(struct pbl_poll_group *g) {
   struct pbl_msgq *cursor = g->backend.cursor;
   for (struct pbl_msgq *m = cursor ? cursor->group_next : g->members; m != nullptr;
        m = m->group_next) {
-    if (m->backend.count > 0) {
+    if (m->backend.count > 0U) {
       g->backend.cursor = m;
       return m;
     }
   }
   for (struct pbl_msgq *m = g->members; m != nullptr; m = m->group_next) {
-    if (m->backend.count > 0) {
+    if (m->backend.count > 0U) {
       g->backend.cursor = m;
       return m;
     }
@@ -68,13 +68,13 @@ void pbl_poll_group_set_work(struct pbl_poll_group *g, struct pbl_workq *q, stru
   arch_irq_unlock(key);
 
   if (pending) {
-    pbl_work_submit(q, work);
+    (void)pbl_work_submit(q, work);
   }
 }
 
 bool pbl_poll_group_is_empty(const struct pbl_poll_group *g) {
-  for (struct pbl_msgq *m = g->members; m != nullptr; m = m->group_next) {
-    if (m->backend.count > 0) {
+  for (const struct pbl_msgq *m = g->members; m != nullptr; m = m->group_next) {
+    if (m->backend.count > 0U) {
       return false;
     }
   }

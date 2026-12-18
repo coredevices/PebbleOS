@@ -27,10 +27,10 @@ void timeout_remove(struct pbl_timeout *to) {
   if (!to->active) {
     return;
   }
-  while (*link && *link != to) {
+  while (*link != nullptr && *link != to) {
     link = &(*link)->next;
   }
-  if (*link) {
+  if (*link != nullptr) {
     *link = to->next;
   }
   to->active = false;
@@ -66,7 +66,7 @@ pbl_tick_t timeout_ticks_until_next(void) {
     return 0;
   }
   uint64_t delta = s_timeouts->expires - now;
-  return delta < PBL_TICK_FOREVER ? (pbl_tick_t)delta : PBL_TICK_FOREVER - 1;
+  return delta < PBL_TICK_FOREVER ? (pbl_tick_t)delta : PBL_TICK_FOREVER - 1U;
 }
 
 void timeout_reset_for_test(void) {
@@ -82,7 +82,7 @@ void pbl_timer_start(struct pbl_timer *timer, pbl_timeout_t delay) {
 
   unsigned int key = arch_irq_lock();
   timeout_remove(&timer->timeout);
-  timeout_add(&timer->timeout, delay.ticks > 0 ? delay.ticks : 1);
+  timeout_add(&timer->timeout, delay.ticks > 0U ? delay.ticks : 1U);
   arch_irq_unlock(key);
 }
 

@@ -30,11 +30,11 @@ PBL_THREAD_STACK_DEFINE(s_idle_stack, CONFIG_KERNEL_IDLE_STACK_SIZE);
 static void prv_ready_push(struct pbl_thread *t) {
   pbl_prio_t p = t->prio;
   t->backend.next = nullptr;
-  if (s_ready_tail[p]) {
+  if (s_ready_tail[p] != nullptr) {
     s_ready_tail[p]->backend.next = t;
   } else {
     s_ready_head[p] = t;
-    s_ready_mask |= 1u << p;
+    s_ready_mask |= 1U << (uint32_t)p;
   }
   s_ready_tail[p] = t;
   t->backend.state = PBL_THREAD_READY;
@@ -47,7 +47,7 @@ static void prv_ready_remove(struct pbl_thread *t) {
   pbl_prio_t p = t->prio;
   struct pbl_thread **link = &s_ready_head[p];
   struct pbl_thread *prev = nullptr;
-  while (*link && *link != t) {
+  while (*link != nullptr && *link != t) {
     prev = *link;
     link = &(*link)->backend.next;
   }
@@ -59,24 +59,24 @@ static void prv_ready_remove(struct pbl_thread *t) {
     s_ready_tail[p] = prev;
   }
   if (s_ready_head[p] == nullptr) {
-    s_ready_mask &= ~(1u << p);
+    s_ready_mask &= ~(1U << (uint32_t)p);
   }
   t->backend.next = nullptr;
   if (sched_next == t) {
-    sched_next = s_ready_mask ? s_ready_head[31 - PBL_CLZ(s_ready_mask)] : nullptr;
+    sched_next = (s_ready_mask != 0U) ? s_ready_head[31 - PBL_CLZ(s_ready_mask)] : nullptr;
   }
 }
 
 static void prv_rotate(pbl_prio_t p) {
   struct pbl_thread *t = s_ready_head[p];
-  if (t && t->backend.next) {
+  if (t != nullptr && t->backend.next != nullptr) {
     prv_ready_remove(t);
     prv_ready_push(t);
   }
 }
 
 void sched_request_switch(void) {
-  if (s_sched_lock) {
+  if (s_sched_lock != 0U) {
     s_switch_deferred = true;
     return;
   }
@@ -89,7 +89,7 @@ void sched_request_switch(void) {
 
 void waitq_insert(struct pbl_waitq *wq, struct pbl_thread *t) {
   struct pbl_thread **link = &wq->head;
-  while (*link && (*link)->prio >= t->prio) {
+  while (*link != nullptr && (*link)->prio >= t->prio) {
     link = &(*link)->backend.next;
   }
   t->backend.next = *link;
@@ -98,10 +98,10 @@ void waitq_insert(struct pbl_waitq *wq, struct pbl_thread *t) {
 
 void waitq_remove(struct pbl_waitq *wq, struct pbl_thread *t) {
   struct pbl_thread **link = &wq->head;
-  while (*link && *link != t) {
+  while (*link != nullptr && *link != t) {
     link = &(*link)->backend.next;
   }
-  if (*link) {
+  if (*link != nullptr) {
     *link = t->backend.next;
     t->backend.next = nullptr;
   }
@@ -109,7 +109,7 @@ void waitq_remove(struct pbl_waitq *wq, struct pbl_thread *t) {
 
 struct pbl_thread *waitq_pop(struct pbl_waitq *wq) {
   struct pbl_thread *t = wq->head;
-  if (t) {
+  if (t != nullptr) {
     wq->head = t->backend.next;
     t->backend.next = nullptr;
   }
@@ -121,7 +121,7 @@ struct pbl_thread *waitq_pop(struct pbl_waitq *wq) {
 int sched_block(struct pbl_waitq *wq, pbl_timeout_t timeout, unsigned int key) {
   struct pbl_thread *t = pbl_cur;
   PBL_ASSERTN(!arch_in_isr());
-  PBL_ASSERTN(s_sched_lock == 0);
+  PBL_ASSERTN(s_sched_lock == 0U);
   // Only an outermost lock lets the switch happen: nested, the lock returns the same key.
   PBL_ASSERTN(key != arch_irq_lock());
 
@@ -129,7 +129,7 @@ int sched_block(struct pbl_waitq *wq, pbl_timeout_t timeout, unsigned int key) {
   t->backend.state = PBL_THREAD_BLOCKED;
   t->backend.waitq = wq;
   t->backend.wake_rc = 0;
-  if (wq) {
+  if (wq != nullptr) {
     waitq_insert(wq, t);
   }
   if (!pbl_timeout_is_forever(timeout)) {
@@ -145,7 +145,7 @@ int sched_block(struct pbl_waitq *wq, pbl_timeout_t timeout, unsigned int key) {
 }
 
 void sched_wake(struct pbl_thread *t, int rc) {
-  PBL_ASSERTN(t->backend.state == PBL_THREAD_BLOCKED);
+  PBL_ASSERTN(t->backend.state == (uint8_t)PBL_THREAD_BLOCKED);
   timeout_remove(&t->backend.timeout);
   t->backend.waitq = nullptr;
   t->backend.wake_rc = rc;
@@ -162,11 +162,11 @@ void sched_prio_set(struct pbl_thread *t, pbl_prio_t base, pbl_prio_t effective)
   if (effective == t->prio) {
     return;
   }
-  if (t->backend.state == PBL_THREAD_READY) {
+  if (t->backend.state == (uint8_t)PBL_THREAD_READY) {
     prv_ready_remove(t);
     t->prio = effective;
     prv_ready_push(t);
-  } else if (t->backend.state == PBL_THREAD_BLOCKED && t->backend.waitq) {
+  } else if (t->backend.state == (uint8_t)PBL_THREAD_BLOCKED && t->backend.waitq != nullptr) {
     waitq_remove(t->backend.waitq, t);
     t->prio = effective;
     waitq_insert(t->backend.waitq, t);
@@ -205,7 +205,7 @@ static void prv_detach(struct pbl_thread *t) {
       break;
     case PBL_THREAD_BLOCKED:
       timeout_remove(&t->backend.timeout);
-      if (t->backend.waitq) {
+      if (t->backend.waitq != nullptr) {
         prv_waitq_leave(t);
       }
       break;
@@ -218,21 +218,22 @@ void sched_thread_remove(struct pbl_thread *t) {
   prv_detach(t);
   t->backend.state = PBL_THREAD_DEAD;
   struct pbl_thread **link = &pbl_all_threads;
-  while (*link && *link != t) {
+  while (*link != nullptr && *link != t) {
     link = &(*link)->backend.all_next;
   }
-  if (*link) {
+  if (*link != nullptr) {
     *link = t->backend.all_next;
   }
   sched_request_switch();
 }
 
 void sched_thread_suspend(struct pbl_thread *t) {
-  if (t->backend.state == PBL_THREAD_SUSPENDED || t->backend.state == PBL_THREAD_DEAD) {
+  if (t->backend.state == (uint8_t)PBL_THREAD_SUSPENDED ||
+      t->backend.state == (uint8_t)PBL_THREAD_DEAD) {
     return;
   }
   // A thread suspended while blocked sees the call fail once resumed.
-  bool was_blocked = t->backend.state == PBL_THREAD_BLOCKED;
+  bool was_blocked = t->backend.state == (uint8_t)PBL_THREAD_BLOCKED;
   prv_detach(t);
   t->backend.state = PBL_THREAD_SUSPENDED;
   t->backend.wake_rc = was_blocked ? KWAKE_INTERRUPTED : 0;
@@ -240,7 +241,7 @@ void sched_thread_suspend(struct pbl_thread *t) {
 }
 
 void sched_thread_resume(struct pbl_thread *t) {
-  if (t->backend.state != PBL_THREAD_SUSPENDED) {
+  if (t->backend.state != (uint8_t)PBL_THREAD_SUSPENDED) {
     return;
   }
   prv_ready_push(t);
@@ -261,7 +262,7 @@ void sched_announce(uint64_t ticks) {
 }
 
 void sched_timed_out(struct pbl_thread *t) {
-  if (t->backend.waitq) {
+  if (t->backend.waitq != nullptr) {
     prv_waitq_leave(t);
   }
   t->backend.wake_rc = -EAGAIN;
@@ -294,7 +295,7 @@ static void prv_idle_entry(void *arg) {
   for (;;) {
     unsigned int key = arch_irq_lock();
     // Give other threads at the idle priority their turn first.
-    if (s_ready_head[PBL_PRIO_IDLE]->backend.next) {
+    if (s_ready_head[PBL_PRIO_IDLE]->backend.next != nullptr) {
       sched_yield_current();
     }
     arch_irq_unlock(key);
@@ -313,7 +314,7 @@ void sched_start_prepare(void) {
     .stack = s_idle_stack,
     .stack_size = sizeof(s_idle_stack),
   };
-  pbl_thread_create(&s_idle_thread, &attr);
+  (void)pbl_thread_create(&s_idle_thread, &attr);
 
   (void)arch_irq_lock();
   s_started = true;
@@ -332,7 +333,7 @@ bool pbl_kernel_is_started(void) {
 }
 
 bool pbl_kernel_is_running(void) {
-  return s_started && s_sched_lock == 0;
+  return s_started && s_sched_lock == 0U;
 }
 
 void pbl_sched_lock(void) {
@@ -343,8 +344,8 @@ void pbl_sched_lock(void) {
 
 void pbl_sched_unlock(void) {
   unsigned int key = arch_irq_lock();
-  PBL_ASSERTN(s_sched_lock > 0);
-  if (--s_sched_lock == 0 && s_switch_deferred) {
+  PBL_ASSERTN(s_sched_lock > 0U);
+  if (--s_sched_lock == 0U && s_switch_deferred) {
     s_switch_deferred = false;
     sched_request_switch();
   }
@@ -352,7 +353,7 @@ void pbl_sched_unlock(void) {
 }
 
 bool pbl_sched_is_locked(void) {
-  return s_sched_lock > 0;
+  return s_sched_lock > 0U;
 }
 
 uint64_t pbl_uptime_ticks(void) {
@@ -374,21 +375,21 @@ void pbl_thread_sleep(pbl_timeout_t timeout) {
     return;
   }
   unsigned int key = arch_irq_lock();
-  sched_block(nullptr, timeout, key);
+  (void)sched_block(nullptr, timeout, key);
   arch_irq_unlock(key);
 }
 
 void sched_reset_for_test(void) {
-  memset(&s_idle_thread, 0, sizeof(s_idle_thread));
+  (void)memset(&s_idle_thread, 0, sizeof(s_idle_thread));
   arch_cur_set(nullptr);
   pbl_all_threads = nullptr;
   sched_next = nullptr;
   for (int i = 0; i < NUM_PRIO; i++) {
     s_ready_head[i] = s_ready_tail[i] = nullptr;
   }
-  s_ready_mask = 0;
-  s_ticks = 0;
-  s_sched_lock = 0;
+  s_ready_mask = 0U;
+  s_ticks = 0U;
+  s_sched_lock = 0U;
   s_switch_deferred = false;
   s_started = false;
   s_next_number = 0;

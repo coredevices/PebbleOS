@@ -37,7 +37,7 @@
  * @param array Array.
  * @return Number of elements, as a constant expression.
  */
-#define PBL_ARRAY_SIZE(array) ((size_t)(PBL_IS_ARRAY(array) + sizeof(array) / sizeof((array)[0])))
+#define PBL_ARRAY_SIZE(array) ((size_t)PBL_IS_ARRAY(array) + (sizeof(array) / sizeof((array)[0])))
 
 /**
  * @brief Get the number of elements of an array literal, as a compile-time constant.

@@ -107,7 +107,7 @@ static PBL_ALWAYS_INLINE void pbl_writel(uint32_t val, uintptr_t addr) {
  */
 static PBL_ALWAYS_INLINE void pbl_modifyb(uint8_t clear, uint8_t set, uintptr_t addr) {
   pbl_irq_lock();
-  arch_writeb((uint8_t)((arch_readb(addr) & ~clear) | set), addr);
+  arch_writeb((uint8_t)(((uint32_t)arch_readb(addr) & ~(uint32_t)clear) | (uint32_t)set), addr);
   pbl_irq_unlock();
 }
 
@@ -120,7 +120,7 @@ static PBL_ALWAYS_INLINE void pbl_modifyb(uint8_t clear, uint8_t set, uintptr_t 
  */
 static PBL_ALWAYS_INLINE void pbl_modifyw(uint16_t clear, uint16_t set, uintptr_t addr) {
   pbl_irq_lock();
-  arch_writew((uint16_t)((arch_readw(addr) & ~clear) | set), addr);
+  arch_writew((uint16_t)(((uint32_t)arch_readw(addr) & ~(uint32_t)clear) | (uint32_t)set), addr);
   pbl_irq_unlock();
 }
 

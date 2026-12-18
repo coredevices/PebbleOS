@@ -19,7 +19,7 @@ bool pbl_mpu_region_contains_buffer(const struct pbl_mpu_region *region, const v
     return false;
   }
   return pbl_mpu_region_contains(region, buf) &&
-         pbl_mpu_region_contains(region, (const void *)(buf_end - 1));
+         pbl_mpu_region_contains(region, (const void *)(buf_end - 1U));
 }
 
 bool pbl_mpu_region_contains_cstring(const struct pbl_mpu_region *region, const char *str,
@@ -29,6 +29,6 @@ bool pbl_mpu_region_contains_cstring(const struct pbl_mpu_region *region, const 
   }
 
   const size_t avail = region->base + region->size - (uintptr_t)str;
-  const size_t scan_len = (max_length < avail) ? max_length + 1 : avail;
+  const size_t scan_len = (max_length < avail) ? max_length + 1U : avail;
   return strnlen(str, scan_len) < scan_len;
 }

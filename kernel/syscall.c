@@ -55,7 +55,7 @@ int pbl_user_strnlen(const char *str, size_t max) {
     return -EFAULT;
   }
   if (max < window) {
-    window = max + 1;
+    window = max + 1U;
   }
   const size_t len = strnlen(str, window);
   if (len == window) {
@@ -73,8 +73,12 @@ bool pbl_user_access_ok(const void *buf, size_t num_bytes) {
 }
 
 int pbl_user_strnlen(const char *str, size_t max) {
-  const char *nul = memchr(str, '\0', (max == SIZE_MAX) ? SIZE_MAX : max + 1);
-  return (nul == nullptr) ? -EFAULT : (int)(nul - str);
+  const char *nul = memchr(str, '\0', (max == SIZE_MAX) ? SIZE_MAX : max + 1U);
+  if (nul == nullptr) {
+    return -EFAULT;
+  }
+  const ptrdiff_t len = nul - str;
+  return (int)len;
 }
 
 #endif
@@ -91,7 +95,7 @@ int pbl_user_copy_from(void *dst, const void *src, size_t num_bytes) {
   if (!pbl_user_access_ok(src, num_bytes)) {
     return -EFAULT;
   }
-  memcpy(dst, src, num_bytes);
+  (void)memcpy(dst, src, num_bytes);
   return 0;
 }
 
@@ -99,7 +103,7 @@ int pbl_user_copy_to(void *dst, const void *src, size_t num_bytes) {
   if (!pbl_user_access_ok(dst, num_bytes)) {
     return -EFAULT;
   }
-  memcpy(dst, src, num_bytes);
+  (void)memcpy(dst, src, num_bytes);
   return 0;
 }
 

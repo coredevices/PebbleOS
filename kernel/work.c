@@ -28,7 +28,7 @@ static void prv_barrier_init(struct pbl_work__barrier *barrier, struct pbl_workq
 }
 
 static void prv_barrier_wait(struct pbl_work__barrier *barrier) {
-  pbl_sem_take(&barrier->done, PBL_FOREVER);
+  (void)pbl_sem_take(&barrier->done, PBL_FOREVER);
   pbl_sem_deinit(&barrier->done);
 }
 
@@ -93,7 +93,7 @@ static bool prv_remove(struct pbl_work *work) {
 
 //! Returns whether a wait is needed. Call with the interrupt lock held.
 static bool prv_running_elsewhere(const struct pbl_work *work) {
-  struct pbl_workq *q = work->q;
+  const struct pbl_workq *q = work->q;
 
   return q != nullptr && q->current == work && q->thread != pbl_thread_current();
 }
@@ -135,11 +135,11 @@ void pbl_workq_thread(void *arg) {
     struct pbl_work *work = q->head;
     pbl_work_fn_t fn = nullptr;
     bool boosted = false;
-    if (work) {
+    if (work != nullptr) {
       boosted = work->boosted;
       work->boosted = false;
       q->head = work->next;
-      if (!q->head) {
+      if (q->head == nullptr) {
         q->tail = nullptr;
       }
       work->pending = false;
@@ -149,12 +149,12 @@ void pbl_workq_thread(void *arg) {
     }
     arch_irq_unlock(key);
 
-    if (!work) {
-      if (q->ops && q->ops->wait) {
+    if (work == nullptr) {
+      if (q->ops != nullptr && q->ops->wait != nullptr) {
         q->ops->wait(q, true);
       }
-      pbl_sem_take(&q->wake, PBL_FOREVER);
-      if (q->ops && q->ops->wait) {
+      (void)pbl_sem_take(&q->wake, PBL_FOREVER);
+      if (q->ops != nullptr && q->ops->wait != nullptr) {
         q->ops->wait(q, false);
       }
       continue;
@@ -311,7 +311,7 @@ void pbl_delayed_work_expired(struct pbl_timer *timer) {
   // An ISR preempting the tick may have canceled or restarted the delay since the timer expired.
   if (dwork->work.armed && !pbl_timer_is_active(timer)) {
     dwork->work.armed = false;
-    pbl_work_submit(dwork->work.q, &dwork->work);
+    (void)pbl_work_submit(dwork->work.q, &dwork->work);
   }
   arch_irq_unlock(key);
 }
@@ -322,7 +322,7 @@ void pbl_delayed_work_init(struct pbl_delayed_work *dwork, pbl_work_fn_t fn) {
 
 static void prv_arm(struct pbl_workq *q, struct pbl_delayed_work *dwork, pbl_timeout_t delay) {
   if (pbl_timeout_is_no_wait(delay)) {
-    pbl_work_submit(q, &dwork->work);
+    (void)pbl_work_submit(q, &dwork->work);
   } else {
     dwork->work.q = q;
     dwork->work.armed = true;
@@ -353,7 +353,7 @@ bool pbl_delayed_work_cancel(struct pbl_delayed_work *dwork) {
   bool was_pending = pbl_delayed_work_is_pending(dwork);
   dwork->work.armed = false;
   pbl_timer_stop(&dwork->timer);
-  prv_remove(&dwork->work);
+  (void)prv_remove(&dwork->work);
   arch_irq_unlock(key);
   return was_pending;
 }
@@ -373,8 +373,8 @@ void pbl_delayed_work_schedule_next(struct pbl_delayed_work *dwork, pbl_tick_t p
   const uint64_t now = sched_uptime_ticks();
   const uint64_t delay = next > now ? next - now : 1U;
 
-  pbl_delayed_work_reschedule(dwork->work.q, dwork,
-                              PBL_TICKS(delay < PBL_TICK_FOREVER ? delay : PBL_TICK_FOREVER - 1U));
+  (void)pbl_delayed_work_reschedule(
+      dwork->work.q, dwork, PBL_TICKS(delay < PBL_TICK_FOREVER ? delay : PBL_TICK_FOREVER - 1U));
   arch_irq_unlock(key);
 }
 
@@ -454,6 +454,6 @@ int pbl_work_call(struct pbl_workq *q, struct pbl_work_pool *pool, pbl_work_call
   call->fn = fn;
   call->data = data;
   pbl_work_init(&call->work, prv_call_fn);
-  pbl_work_submit(q, &call->work);
+  (void)pbl_work_submit(q, &call->work);
   return 0;
 }

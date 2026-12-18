@@ -8,7 +8,9 @@
 #include <pbl/util/math.h>
 #include <pbl/util/units.h>
 
-#define FRAC_BITS 32U
+#define FRAC_BITS    32U
+#define TICK_HZ      ((uint64_t)PBL_TICK_HZ)
+#define USEC_PER_SEC ((uint64_t)PBL_USEC_PER_SEC)
 
 static const struct pbl_clocksource *s_cs;
 static const struct pbl_clockevent *s_ce;
@@ -36,8 +38,8 @@ static void prv_limits_update(void) {
     return;
   }
   s_max_ticks =
-      PBL_MIN(((uint64_t)(pbl_clocksource_get_mask(s_cs) / 2U) * PBL_TICK_HZ * 1000U) / s_cs_mhz,
-              ((uint64_t)pbl_clockevent_get_max_delta(s_ce) * PBL_TICK_HZ) / s_ce_hz);
+      PBL_MIN(((uint64_t)(pbl_clocksource_get_mask(s_cs) / 2U) * TICK_HZ * 1000U) / s_cs_mhz,
+              ((uint64_t)pbl_clockevent_get_max_delta(s_ce) * TICK_HZ) / s_ce_hz);
 }
 
 // Brings the clock source time up to date.
@@ -54,13 +56,13 @@ static void prv_update(void) {
 static uint64_t prv_now_us(void) {
   prv_update();
 
-  return (s_cs_ticks * 1000000U + (((uint64_t)s_cs_frac * 1000000U) >> FRAC_BITS)) / PBL_TICK_HZ;
+  return (s_cs_ticks * 1000000U + (((uint64_t)s_cs_frac * 1000000U) >> FRAC_BITS)) / TICK_HZ;
 }
 
 // Uptime in microseconds, also before the clock source runs.
 static uint64_t prv_uptime_us(void) {
   if (!s_running) {
-    return (sched_uptime_ticks() * 1000000U) / PBL_TICK_HZ;
+    return (sched_uptime_ticks() * 1000000U) / TICK_HZ;
   }
 
   return prv_now_us();
@@ -102,7 +104,7 @@ static void prv_program(uint64_t ticks) {
   }
 
   delta = whole * s_ce_hz + (((uint64_t)frac * s_ce_hz + UINT32_MAX) >> FRAC_BITS);
-  delta = PBL_DIV_ROUND_UP(delta, PBL_TICK_HZ);
+  delta = (delta + TICK_HZ - 1U) / TICK_HZ;
   delta = PBL_CLAMP(delta, pbl_clockevent_get_min_delta(s_ce), pbl_clockevent_get_max_delta(s_ce));
 
   pbl_clockevent_set_next(s_ce, (uint32_t)delta);
@@ -120,7 +122,7 @@ void pbl_clocksource_set_mhz(const struct pbl_clocksource *cs, uint64_t mhz) {
     prv_update();
   }
   s_cs_mhz = mhz;
-  s_mult = (((uint64_t)PBL_TICK_HZ * 1000U) << FRAC_BITS) / mhz;
+  s_mult = ((TICK_HZ * 1000U) << FRAC_BITS) / mhz;
   prv_limits_update();
   arch_irq_unlock(key);
 }
@@ -186,7 +188,7 @@ void timekeeping_start(void) {
 
 void timekeeping_announce(void) {
   unsigned int key = arch_irq_lock();
-  prv_announce();
+  (void)prv_announce();
   arch_irq_unlock(key);
 }
 
@@ -211,7 +213,7 @@ uint64_t timekeeping_idle_end(void) {
 
   unsigned int key = arch_irq_lock();
   now_us = prv_now_us();
-  prv_announce();
+  (void)prv_announce();
   // Programming drops the tick that woke the CPU up, and only the ISR expires timeouts.
   now = sched_uptime_ticks();
   prv_program(timeout_ticks_until_next() == 0U ? now : now + 1U);
@@ -241,7 +243,9 @@ uint64_t pbl_realtime_ms(void) {
 }
 
 time_t pbl_realtime(void) {
-  return (time_t)(pbl_realtime_ms() / 1000U);
+  const uint64_t secs = pbl_realtime_ms() / 1000U;
+
+  return (time_t)secs;
 }
 
 void pbl_realtime_set(time_t t) {
@@ -253,11 +257,12 @@ void pbl_realtime_set(time_t t) {
 }
 
 uint64_t timekeeping_realtime_to_ticks(uint64_t realtime_ms) {
-  const int64_t uptime_us = (int64_t)(realtime_ms * 1000U) - s_realtime_offset_us;
+  const uint64_t realtime_us = realtime_ms * 1000U;
+  const int64_t uptime_us = (int64_t)realtime_us - s_realtime_offset_us;
 
   if (uptime_us <= 0) {
     return 0U;
   }
   // Rounded up, so the wall clock has reached it by then.
-  return PBL_DIV_ROUND_UP((uint64_t)uptime_us * PBL_TICK_HZ, PBL_USEC_PER_SEC);
+  return (((uint64_t)uptime_us * TICK_HZ) + USEC_PER_SEC - 1U) / USEC_PER_SEC;
 }
