@@ -1,0 +1,30 @@
+From 0000000000000000000000000000000000000000 Mon Sep 17 00:00:00 2001
+From: Gerard Marull-Paretas <gerard@teslabs.com>
+Date: Fri, 18 Dec 2026 12:00:00 +0100
+Subject: [PATCH] dt-bindings: arm: stm32: Add STM32L562E-DK
+
+Document the ST STM32L562E-DK, the discovery kit of the STM32L562.
+
+Upstream describes no STM32L5 part, so this stays a fixup.
+---
+ arm/stm32/stm32.yaml | 4 ++++
+ 1 file changed, 4 insertions(+)
+
+diff --git a/arm/stm32/stm32.yaml b/arm/stm32/stm32.yaml
+index 167f065..e2677b4 100644
+--- a/arm/stm32/stm32.yaml
++++ b/arm/stm32/stm32.yaml
+@@ -60,6 +60,10 @@ properties:
+           - enum:
+               - st,stm32h750i-art-pi
+           - const: st,stm32h750
++      - items:
++          - enum:
++              - st,stm32l562e-dk
++          - const: st,stm32l562
+       - items:
+           - enum:
+               - st,stm32mp135f-dk
+-- 
+2.45.2
+

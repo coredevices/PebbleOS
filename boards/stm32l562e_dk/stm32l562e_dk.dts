@@ -1,0 +1,95 @@
+// SPDX-FileCopyrightText: 2026 Core Devices LLC
+// SPDX-License-Identifier: (GPL-2.0-only OR BSD-2-Clause)
+
+/dts-v1/;
+
+#include "st/stm32l562xe.dtsi"
+#include "stm32l562e_dk-pinctrl.dtsi"
+
+#include <dt-bindings/gpio/gpio.h>
+#include <dt-bindings/input/input.h>
+#include <dt-bindings/leds/common.h>
+
+/ {
+	model = "STMicroelectronics STM32L562E-DK";
+	compatible = "st,stm32l562e-dk", "st,stm32l562";
+
+	leds {
+		compatible = "gpio-leds";
+
+		// LD9
+		led_red: led-red {
+			color = <LED_COLOR_ID_RED>;
+			gpios = <&gpiod 3 GPIO_ACTIVE_LOW>;
+		};
+	};
+
+	// B2, the user button, as the select button
+	buttons: gpio-keys {
+		compatible = "gpio-keys";
+
+		button-select {
+			label = "User";
+			gpios = <&gpioc 13 GPIO_ACTIVE_HIGH>;
+			linux,code = <KEY_SELECT>;
+		};
+	};
+};
+
+// The console
+&gpioa {
+	status = "okay";
+};
+
+// B2
+&gpioc {
+	status = "okay";
+};
+
+// LD9
+&gpiod {
+	status = "okay";
+};
+
+// The CPU and the buses at 110 MHz from the PLL on the MSI, at its 4 MHz out of reset and
+// trimmed by the LSE crystal, which LPTIM1 counts; the board fits no HSE crystal
+&rcc {
+	assigned-clocks = <&rcc STM32L5_RCC_CLK_MSI>, <&rcc STM32L5_RCC_CLK_PLLSRC>,
+			  <&rcc STM32L5_RCC_CLK_PLL_R>, <&rcc STM32L5_RCC_CLK_SYS>,
+			  <&rcc STM32L5_RCC_CLK_HCLK>, <&rcc STM32L5_RCC_CLK_PCLK1>,
+			  <&rcc STM32L5_RCC_CLK_PCLK2>, <&rcc STM32L5_RCC_CLK_LPTIM1>;
+	assigned-clock-parents = <&rcc STM32L5_RCC_CLK_LSE>, <&rcc STM32L5_RCC_CLK_MSI>, <0>,
+				 <&rcc STM32L5_RCC_CLK_PLL_R>, <0>, <0>, <0>,
+				 <&rcc STM32L5_RCC_CLK_LSE>;
+	assigned-clock-rates = <0>, <0>, <110000000>, <0>, <110000000>, <110000000>, <110000000>,
+			       <0>;
+};
+
+// The ST-LINK virtual COM port, on PA9 and PA10
+&usart1 {
+	pinctrl-0 = <&usart1_default>;
+	pinctrl-names = "default";
+	status = "okay";
+};
+
+// The system timer, on the LSE
+&lptimer1 {
+	status = "okay";
+};
+
+&lptimer1_timer {
+	status = "okay";
+};
+
+&internal_flash {
+	partitions {
+		compatible = "fixed-partitions";
+		#address-cells = <1>;
+		#size-cells = <1>;
+
+		partition@0 {
+			label = "code";
+			reg = <0x0 0x80000>;
+		};
+	};
+};

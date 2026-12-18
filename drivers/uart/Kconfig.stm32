@@ -11,8 +11,8 @@ config UART_STM32
     select INTC
     select PINCTRL
     help
-      Support for the ST STM32F4, STM32G4 and STM32H7 USART and UART
-      controllers.
+      Support for the ST STM32F4, STM32G4, STM32H7 and STM32L5 USART and
+      UART controllers.
 
 config UART_STM32_IRQ_PRIO
     int "Interrupt priority"

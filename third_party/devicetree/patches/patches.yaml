@@ -137,3 +137,6 @@
 0038-dt-bindings-interrupt-controller-st-stm32-exti-Add-STM32L5.patch:
   type: permanent
   reason: Upstream describes no STM32L5 part.
+0039-dt-bindings-arm-stm32-Add-STM32L562E-DK.patch:
+  type: permanent
+  reason: Upstream describes no STM32L5 part.
