@@ -1,0 +1,129 @@
+// SPDX-FileCopyrightText: 2026 Core Devices LLC
+// SPDX-License-Identifier: (GPL-2.0-only OR BSD-2-Clause)
+
+/dts-v1/;
+
+#include "gd/gd32e507xe.dtsi"
+#include "gd32e507z_eval-pinctrl.dtsi"
+
+#include <dt-bindings/gpio/gpio.h>
+#include <dt-bindings/input/input.h>
+#include <dt-bindings/leds/common.h>
+
+/ {
+	model = "GigaDevice GD32E507Z-EVAL";
+	compatible = "gd,gd32e507z-eval", "gd,gd32e507";
+
+	leds {
+		compatible = "gpio-leds";
+
+		led1: led-1 {
+			color = <LED_COLOR_ID_GREEN>;
+			gpios = <&gpiog 10 GPIO_ACTIVE_HIGH>;
+		};
+
+		led2: led-2 {
+			color = <LED_COLOR_ID_GREEN>;
+			gpios = <&gpiog 11 GPIO_ACTIVE_HIGH>;
+		};
+
+		led3: led-3 {
+			color = <LED_COLOR_ID_GREEN>;
+			gpios = <&gpiog 12 GPIO_ACTIVE_HIGH>;
+		};
+
+		led4: led-4 {
+			color = <LED_COLOR_ID_GREEN>;
+			gpios = <&gpiog 13 GPIO_ACTIVE_HIGH>;
+		};
+	};
+
+	// The five-way switch, each key with its pull-up. Key C, on PF13, is left out: its pin
+	// interrupts through the line of key B.
+	keys: gpio-keys {
+		compatible = "gpio-keys";
+
+		key-a {
+			label = "A";
+			gpios = <&gpioa 0 GPIO_ACTIVE_LOW>;
+			linux,code = <KEY_A>;
+		};
+
+		key-b {
+			label = "B";
+			gpios = <&gpioc 13 GPIO_ACTIVE_LOW>;
+			linux,code = <KEY_B>;
+		};
+
+		key-d {
+			label = "D";
+			gpios = <&gpiof 14 GPIO_ACTIVE_LOW>;
+			linux,code = <KEY_D>;
+		};
+
+		key-center {
+			label = "Center";
+			gpios = <&gpiof 15 GPIO_ACTIVE_LOW>;
+			linux,code = <KEY_ENTER>;
+		};
+	};
+};
+
+// The console, key A
+&gpioa {
+	status = "okay";
+};
+
+// Key B
+&gpioc {
+	status = "okay";
+};
+
+// The keys
+&gpiof {
+	status = "okay";
+};
+
+// LED1 to LED4
+&gpiog {
+	status = "okay";
+};
+
+&clk_hxtal {
+	clock-frequency = <25000000>;
+};
+
+// The CPU and APB2 at 180 MHz, APB1 at 90 MHz, from the PLL on the crystal divided by 5
+&rcu {
+	assigned-clocks = <&rcu GD32E507_RCU_CLK_PREDV0>, <&rcu GD32E507_RCU_CLK_PLL>,
+			  <&rcu GD32E507_RCU_CLK_SYS>, <&rcu GD32E507_RCU_CLK_AHB>,
+			  <&rcu GD32E507_RCU_CLK_APB1>, <&rcu GD32E507_RCU_CLK_APB2>;
+	assigned-clock-parents = <&rcu GD32E507_RCU_CLK_HXTAL>, <&rcu GD32E507_RCU_CLK_PREDV0>,
+				 <&rcu GD32E507_RCU_CLK_PLL>, <0>, <0>, <0>;
+	assigned-clock-rates = <5000000>, <180000000>, <0>, <180000000>, <90000000>, <180000000>;
+};
+
+// The USB to serial converter, on PA9 and PA10
+&usart0 {
+	pinctrl-0 = <&usart0_default>;
+	pinctrl-names = "default";
+	status = "okay";
+};
+
+// The system timer
+&timer1 {
+	status = "okay";
+};
+
+&internal_flash {
+	partitions {
+		compatible = "fixed-partitions";
+		#address-cells = <1>;
+		#size-cells = <1>;
+
+		partition@0 {
+			label = "code";
+			reg = <0x0 0x80000>;
+		};
+	};
+};
