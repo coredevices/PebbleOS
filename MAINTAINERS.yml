@@ -338,6 +338,16 @@ Documentation:
     - drivers/memc/
     - include/pbl/drivers/memc/
 
+"Drivers: MMC":
+  status: maintained
+  maintainers:
+    - gmarull
+  files:
+    - docs/drivers/mmc.md
+    - drivers/mmc/
+    - include/pbl/drivers/mmc.h
+    - include/pbl/drivers/mmc/
+
 "Drivers: Multi-function devices":
   status: maintained
   maintainers:
