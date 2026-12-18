@@ -631,7 +631,7 @@ with these options:
 | `used` | For `irqs`, only the interrupts of the lines enabled nodes use, the others empty: as their interrupt, or as an interrupt or a GPIO of a controller passing its lines on unchanged, one without interrupts of its own whose interrupt parent the node is, as a GPIO port its EXTI. Only those interrupts get connected, and a line no node uses gets none |
 | `slots` | For `irqs`, with `default` for the others: the rank of each line among those with an interrupt, as the slot of its state in a controller that keeps state for those lines alone |
 | `compact` | For `irqs`: the interrupts of the lines that have one alone, in order, a slot each |
-| `index` | Which cell of a `prop`, or which entry of a `gpio` list |
+| `index` | Which cell of a `prop`, one past its end taking the `default`, or which entry of a `gpio` list |
 | `cells` | The width of the rows of a `prop` table, 1 by default |
 | `all` | Every entry of a `gpio` list |
 | `of: <property>` | Read from the node this phandle property points to, e.g. `monitored-battery`, or through a list of them, each read from the node the previous one points to, e.g. `[io-channels, io-channels]` for the ADC channel behind a current sense amplifier; `..` steps to the parent, e.g. `[pwms, ..]` for the timer of a PWM. With `self`, the cells after the phandle, as many as the target's `#<property>-cells`, are the specifier of its `provides` template, e.g. the DAI of a codec in `sound-dai` |
