@@ -22,6 +22,25 @@
 			color = <LED_COLOR_ID_RED>;
 			gpios = <&gpiod 3 GPIO_ACTIVE_LOW>;
 		};
+
+		// The enable of the driver of the backlight LEDs
+		backlight_led: led-backlight {
+			function = LED_FUNCTION_BACKLIGHT;
+			gpios = <&gpioe 1 GPIO_ACTIVE_HIGH>;
+		};
+	};
+
+	backlight: backlight {
+		compatible = "led-backlight";
+		leds = <&backlight_led>;
+	};
+
+	// The two supplies of the display and of its touch panel, VDD_LCD and 3V3_LCD, which one
+	// line switches
+	vdd_lcd: regulator-vdd-lcd {
+		compatible = "regulator-fixed";
+		regulator-name = "vdd_lcd";
+		gpios = <&gpioh 0 GPIO_ACTIVE_LOW>;
 	};
 
 	// B2, the user button, as the select button
@@ -46,9 +65,59 @@
 	status = "okay";
 };
 
-// LD9
+// LD9 and the display
 &gpiod {
 	status = "okay";
+};
+
+// The display and its backlight
+&gpioe {
+	status = "okay";
+};
+
+// The display
+&gpiof {
+	status = "okay";
+};
+
+// The supplies of the display
+&gpioh {
+	status = "okay";
+};
+
+// The display, a 1.54" 240 x 240 TFT on the first 240 lines of an ST7789H2, on NE1 with A0 as its
+// data/command select
+&fmc {
+	pinctrl-0 = <&fmc_default>;
+	pinctrl-names = "default";
+	status = "okay";
+
+	panel: panel@60000000 {
+		compatible = "sitronix,st7789h2";
+		reg = <0x60000000 0x2>, <0x60000002 0x2>;
+		reg-io-width = <2>;
+		reset-gpios = <&gpiof 14 GPIO_ACTIVE_LOW>;
+		te-gpios = <&gpioa 8 GPIO_ACTIVE_HIGH>;
+		power-supply = <&vdd_lcd>;
+		backlight = <&backlight>;
+
+		st,fmc2-ebi-cs-transaction-type = <0>;
+		st,fmc2-ebi-cs-buswidth = <16>;
+		st,fmc2-ebi-cs-address-setup-ns = <45>;
+		st,fmc2-ebi-cs-data-setup-ns = <50>;
+
+		panel-timing {
+			clock-frequency = <4953600>;
+			hactive = <240>;
+			vactive = <240>;
+			hback-porch = <0>;
+			hfront-porch = <0>;
+			hsync-len = <0>;
+			vback-porch = <0>;
+			vfront-porch = <80>;
+			vsync-len = <0>;
+		};
+	};
 };
 
 // The CPU and the buses at 110 MHz from the PLL on the MSI, at its 4 MHz out of reset and

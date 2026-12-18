@@ -3,5 +3,7 @@
 
 console_uart: usart1
 status_led: led_red
+display: panel
+backlight: backlight
 system_clocksource: lptimer1_timer
 system_clockevent: lptimer1_timer
