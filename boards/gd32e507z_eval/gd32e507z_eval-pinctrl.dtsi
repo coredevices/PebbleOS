@@ -80,4 +80,166 @@
 			bias-disable;
 		};
 	};
+
+	exmc_lcd: exmc-lcd-state {
+		d0-pins {
+			pins = "PD14";
+			function = "exmc_d0";
+			drive-push-pull;
+			bias-disable;
+			slew-rate = <3>;
+		};
+
+		d1-pins {
+			pins = "PD15";
+			function = "exmc_d1";
+			drive-push-pull;
+			bias-disable;
+			slew-rate = <3>;
+		};
+
+		d2-pins {
+			pins = "PD0";
+			function = "exmc_d2";
+			drive-push-pull;
+			bias-disable;
+			slew-rate = <3>;
+		};
+
+		d3-pins {
+			pins = "PD1";
+			function = "exmc_d3";
+			drive-push-pull;
+			bias-disable;
+			slew-rate = <3>;
+		};
+
+		d4-pins {
+			pins = "PE7";
+			function = "exmc_d4";
+			drive-push-pull;
+			bias-disable;
+			slew-rate = <3>;
+		};
+
+		d5-pins {
+			pins = "PE8";
+			function = "exmc_d5";
+			drive-push-pull;
+			bias-disable;
+			slew-rate = <3>;
+		};
+
+		d6-pins {
+			pins = "PE9";
+			function = "exmc_d6";
+			drive-push-pull;
+			bias-disable;
+			slew-rate = <3>;
+		};
+
+		d7-pins {
+			pins = "PE10";
+			function = "exmc_d7";
+			drive-push-pull;
+			bias-disable;
+			slew-rate = <3>;
+		};
+
+		d8-pins {
+			pins = "PE11";
+			function = "exmc_d8";
+			drive-push-pull;
+			bias-disable;
+			slew-rate = <3>;
+		};
+
+		d9-pins {
+			pins = "PE12";
+			function = "exmc_d9";
+			drive-push-pull;
+			bias-disable;
+			slew-rate = <3>;
+		};
+
+		d10-pins {
+			pins = "PE13";
+			function = "exmc_d10";
+			drive-push-pull;
+			bias-disable;
+			slew-rate = <3>;
+		};
+
+		d11-pins {
+			pins = "PE14";
+			function = "exmc_d11";
+			drive-push-pull;
+			bias-disable;
+			slew-rate = <3>;
+		};
+
+		d12-pins {
+			pins = "PE15";
+			function = "exmc_d12";
+			drive-push-pull;
+			bias-disable;
+			slew-rate = <3>;
+		};
+
+		d13-pins {
+			pins = "PD8";
+			function = "exmc_d13";
+			drive-push-pull;
+			bias-disable;
+			slew-rate = <3>;
+		};
+
+		d14-pins {
+			pins = "PD9";
+			function = "exmc_d14";
+			drive-push-pull;
+			bias-disable;
+			slew-rate = <3>;
+		};
+
+		d15-pins {
+			pins = "PD10";
+			function = "exmc_d15";
+			drive-push-pull;
+			bias-disable;
+			slew-rate = <3>;
+		};
+
+		a23-pins {
+			pins = "PE2";
+			function = "exmc_a23";
+			drive-push-pull;
+			bias-disable;
+			slew-rate = <3>;
+		};
+
+		noe-pins {
+			pins = "PD4";
+			function = "exmc_noe";
+			drive-push-pull;
+			bias-disable;
+			slew-rate = <3>;
+		};
+
+		nwe-pins {
+			pins = "PD5";
+			function = "exmc_nwe";
+			drive-push-pull;
+			bias-disable;
+			slew-rate = <3>;
+		};
+
+		ne1-pins {
+			pins = "PG9";
+			function = "exmc_ne1";
+			drive-push-pull;
+			bias-disable;
+			slew-rate = <3>;
+		};
+	};
 };
