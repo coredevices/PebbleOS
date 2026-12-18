@@ -4,6 +4,7 @@
 #include <errno.h>
 
 #include <pbl/devicetree.h>
+#include <pbl/drivers/memc/stm32_fmc_regs.h>
 #include <pbl/drivers/ram/stm32_fmc.h>
 #include <pbl/kernel/delay.h>
 #include <pbl/kernel/mmio.h>
@@ -12,7 +13,6 @@
 #include <pbl/util/misc.h>
 #include <pbl/util/units.h>
 
-#include <hardware/stm32_fmc.h>
 #include <hardware/stm32h7_fmc.h>
 
 #define SDCLK_MAX_HZ 100000000U

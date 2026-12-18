@@ -5,13 +5,12 @@
 
 #include <pbl/devicetree.h>
 #include <pbl/drivers/memc/stm32_fmc.h>
+#include <pbl/drivers/memc/stm32_fmc_regs.h>
 #include <pbl/kernel/mmio.h>
 #include <pbl/util/bits.h>
 #include <pbl/util/math.h>
 #include <pbl/util/misc.h>
 #include <pbl/util/units.h>
-
-#include <hardware/stm32_fmc.h>
 
 #define BANK1_BASE 0x60000000U
 #define CS_SIZE    0x04000000U
