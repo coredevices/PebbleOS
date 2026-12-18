@@ -9,6 +9,7 @@
 #include <pbl/drivers/gpio/driver.h>
 #include <pbl/drivers/hwspinlock.h>
 #include <pbl/drivers/intc/driver.h>
+#include <pbl/drivers/regulator.h>
 
 /**
  * @defgroup drivers_gpio_stm32 STM32
@@ -47,6 +48,8 @@ struct pbl_gpio_stm32 {
   /** Lock of the port registers and of their routing in the SYSCFG, shared with the other cores. */
   struct pbl_hwspinlock hwlock;
 #endif
+  /** Supply of the pins of the port the SoC isolates until it is declared valid, or NULL. */
+  const struct pbl_regulator *supply;
 };
 
 /** @cond INTERNAL_HIDDEN */
@@ -86,9 +89,10 @@ extern const struct pbl_intc *pbl_gpio_stm32_intc_owners[16];
  * @param _exticr_mask Mask of the field of a line in them.
  * @param _syscfg_clk Clock of that block, from PBL_CLK(), or PBL_CLK_NONE.
  * @param _hwlock Lock of the port registers, from PBL_HWSPINLOCK(), or PBL_HWSPINLOCK_NONE.
+ * @param _supply Supply of the pins of the port the SoC isolates until declared valid, or NULL.
  */
 #define PBL_GPIO_STM32_DEFINE(sym, _name, _base, _clk, _exti, _syscfg, _exticr, _exticr_mask,     \
-                              _syscfg_clk, _hwlock)                                               \
+                              _syscfg_clk, _hwlock, _supply)                                      \
   extern const struct pbl_intc sym##_intc;                                                        \
   extern const struct pbl_gpio_stm32 sym##_inst;                                                  \
   PBL_DEVICE_STATE_DEFINE(sym);                                                                   \
@@ -103,6 +107,7 @@ extern const struct pbl_intc *pbl_gpio_stm32_intc_owners[16];
     .exticr = (_exticr),                                                                          \
     .exticr_mask = (_exticr_mask),                                                                \
     .syscfg_clk = _syscfg_clk,                                                                    \
+    .supply = (_supply),                                                                          \
     PBL_GPIO_STM32_HWLOCK(_hwlock)                                                                \
   };                                                                                              \
   PBL_DEVICE_INSTANCE(sym##_intc, struct pbl_gpio_stm32_intc, struct pbl_intc, intc) = {          \
