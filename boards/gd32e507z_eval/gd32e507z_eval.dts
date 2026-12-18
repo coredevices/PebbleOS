@@ -54,7 +54,17 @@
 	status = "okay";
 };
 
-// LED1 to LED4
+// The display
+&gpiod {
+	status = "okay";
+};
+
+// The display
+&gpioe {
+	status = "okay";
+};
+
+// LED1 to LED4, the display
 &gpiog {
 	status = "okay";
 };
@@ -102,6 +112,26 @@
 			compatible = "ethernet-phy-ieee802.3-c22";
 			reg = <1>;
 		};
+	};
+};
+
+// The display, a 3.2" 240 x 320 TFT on an ILI9320, on NE1 with A23 as its register select. Its
+// reset is the one of the board and its backlight is always on.
+&exmc {
+	pinctrl-0 = <&exmc_lcd>;
+	pinctrl-names = "default";
+	status = "okay";
+
+	lcd: display@64000000 {
+		compatible = "ilitek,ili9320";
+		reg = <0x64000000 0x2>, <0x65000000 0x2>;
+		reg-io-width = <2>;
+
+		st,fmc2-ebi-cs-transaction-type = <0>;
+		st,fmc2-ebi-cs-buswidth = <16>;
+		st,fmc2-ebi-cs-address-setup-ns = <45>;
+		st,fmc2-ebi-cs-data-setup-ns = <100>;
+		st,fmc2-ebi-cs-bus-turnaround-ns = <11>;
 	};
 };
 
