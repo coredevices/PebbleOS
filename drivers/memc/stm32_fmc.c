@@ -11,7 +11,8 @@
 #include <pbl/util/misc.h>
 #include <pbl/util/units.h>
 
-#if defined(CONFIG_DT_HAS_ST_STM32F429_FMC_ENABLED) || defined(CONFIG_DT_HAS_ST_STM32H7_FMC_ENABLED)
+#if defined(CONFIG_DT_HAS_ST_STM32F429_FMC_ENABLED) || \
+    defined(CONFIG_DT_HAS_ST_STM32H7_FMC_ENABLED) || defined(CONFIG_DT_HAS_ST_STM32L5_FMC_ENABLED)
 #include <hardware/stm32_fmc.h>
 #elif defined(CONFIG_DT_HAS_GD_GD32E507_EXMC_ENABLED)
 #include <hardware/gd32_exmc.h>
@@ -300,3 +301,4 @@ int pbl_memc_stm32_fmc_init(const struct pbl_device *dev) {
 #include PBL_DT_INSTANCES(gd_gd32e507_exmc)
 #include PBL_DT_INSTANCES(st_stm32f429_fmc)
 #include PBL_DT_INSTANCES(st_stm32h7_fmc_stm32_fmc)
+#include PBL_DT_INSTANCES(st_stm32l5_fmc)
