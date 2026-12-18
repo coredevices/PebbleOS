@@ -89,9 +89,17 @@
 		};
 
 		pwr: power-config@40007000 {
-			compatible = "st,stm32-power-config", "syscon";
+			compatible = "st,stm32l5-pwr";
 			reg = <0x40007000 0x400>;
 			clocks = <&rcc STM32L5_RCC_CLK_PWR>;
+
+			vddio2: vddio2 {
+				regulator-name = "vddio2";
+			};
+
+			vddusb: vddusb {
+				regulator-name = "vddusb";
+			};
 		};
 
 		lptimer1: timer@40007c00 {
@@ -277,6 +285,7 @@
 				reg = <0x1800 0x400>;
 				clocks = <&rcc STM32L5_RCC_CLK_GPIOG>;
 				st,bank-name = "GPIOG";
+				vddio2-supply = <&vddio2>;
 				status = "disabled";
 			};
 

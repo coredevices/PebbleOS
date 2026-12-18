@@ -1,0 +1,33 @@
+From 0000000000000000000000000000000000000000 Mon Sep 17 00:00:00 2001
+From: Gerard Marull-Paretas <gerard@teslabs.com>
+Date: Fri, 18 Dec 2026 12:00:00 +0100
+Subject: [PATCH] dt-bindings: pinctrl: st,stm32-pinctrl: Add vddio2-supply
+
+Some pins of the STM32L5 are on a supply of their own, VDDIO2, as most
+of port G: the SoC keeps them isolated until the supply is declared
+valid in its power control. Let a GPIO port name it.
+
+Upstream describes no part with such a supply, so this stays a fixup.
+---
+ pinctrl/st,stm32-pinctrl.yaml | 5 +++++
+ 1 file changed, 5 insertions(+)
+
+diff --git a/pinctrl/st,stm32-pinctrl.yaml b/pinctrl/st,stm32-pinctrl.yaml
+index 2769569..81972b2 100644
+--- a/pinctrl/st,stm32-pinctrl.yaml
++++ b/pinctrl/st,stm32-pinctrl.yaml
+@@ -80,6 +80,11 @@ patternProperties:
+       '#interrupt-cells':
+         const: 2
+ 
++      vddio2-supply:
++        description:
++          Supply of pins of the port the SoC keeps isolated until it is
++          declared valid, as VDDIO2 for the port G of the STM32L5.
++
+       reg:
+         maxItems: 1
+ 
+-- 
+2.45.2
+

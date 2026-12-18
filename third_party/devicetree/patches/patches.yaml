@@ -125,3 +125,6 @@
 0034-dt-bindings-arm-stm32-Add-STM32L562E-DK.patch:
   type: permanent
   reason: Upstream describes no STM32L5 part.
+0035-dt-bindings-pinctrl-st-stm32-pinctrl-Add-vddio2-supply.patch:
+  type: permanent
+  reason: Upstream describes no part with a VDDIO2 supply.
