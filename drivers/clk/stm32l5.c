@@ -62,6 +62,7 @@ enum kernel {
   KERNEL_USART,
   KERNEL_I2C,
   KERNEL_LPTIM,
+  KERNEL_OSPI,
 };
 
 #define BUS  0xffU
@@ -71,6 +72,7 @@ static const uint8_t s_kernel_parents[][4] = {
   [KERNEL_USART] = {BUS, STM32L5_CLK_SYS, STM32L5_CLK_HSI16, STM32L5_CLK_LSE},
   [KERNEL_I2C] = {BUS, STM32L5_CLK_SYS, STM32L5_CLK_HSI16, NONE},
   [KERNEL_LPTIM] = {BUS, STM32L5_CLK_LSI, STM32L5_CLK_HSI16, STM32L5_CLK_LSE},
+  [KERNEL_OSPI] = {STM32L5_CLK_SYS, STM32L5_CLK_MSI, STM32L5_CLK_PLL_Q, NONE},
 };
 
 // An enable bit of a peripheral clock on a bus, HCLK, PCLK1 or PCLK2, with the two-bit field of
@@ -81,7 +83,7 @@ struct gate {
   uint8_t bus : 2;
   // A timer, which runs at twice its APB clock when that one is divided
   uint8_t timer : 1;
-  uint8_t kernel : 2;
+  uint8_t kernel : 3;
   uint8_t ccipr2 : 1;
   uint8_t sel_shift : 5;
 };
@@ -127,6 +129,7 @@ static const struct gate s_gates[PBL_CLK_STM32L5_NUM_CLKS - FIRST_GATE] = {
   [STM32L5_CLK_PKA - FIRST_GATE] = GATE(AHB2ENR, 19, HCLK),
   [STM32L5_CLK_OTFDEC1 - FIRST_GATE] = GATE(AHB2ENR, 21, HCLK),
   [STM32L5_CLK_FMC - FIRST_GATE] = GATE(AHB3ENR, 0, HCLK),
+  [STM32L5_CLK_OSPI1 - FIRST_GATE] = GATE_KERNEL(AHB3ENR, 8, HCLK, OSPI, CCIPR2, OSPISEL_MASK),
   [STM32L5_CLK_TIM2 - FIRST_GATE] = GATE_TIMER(APB1ENR1, 0, PCLK1),
   [STM32L5_CLK_TIM3 - FIRST_GATE] = GATE_TIMER(APB1ENR1, 1, PCLK1),
   [STM32L5_CLK_TIM4 - FIRST_GATE] = GATE_TIMER(APB1ENR1, 2, PCLK1),
