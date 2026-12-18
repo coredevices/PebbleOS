@@ -609,7 +609,8 @@ static bool prv_can_read(const struct pbl_flash_spi_nor *nor, const struct read_
       PBL_SPI_MEM_OP_DUMMY(mode->dummy_cycles * mode->addr_width / 8U, mode->addr_width),
       PBL_SPI_MEM_OP_DATA_IN(nor->data->geometry.page_size, nullptr, mode->data_width));
 
-  return mode->opcode != 0U && pbl_spi_mem_supports_op(nor->bus, &op);
+  return mode->opcode != 0U && mode->addr_width <= nor->tx_width &&
+         mode->data_width <= nor->rx_width && pbl_spi_mem_supports_op(nor->bus, &op);
 }
 
 static bool prv_can_program(const struct pbl_flash_spi_nor *nor, uint8_t opcode, uint8_t data_width,
@@ -619,7 +620,7 @@ static bool prv_can_program(const struct pbl_flash_spi_nor *nor, uint8_t opcode,
                      PBL_SPI_MEM_OP_NO_DUMMY,
                      PBL_SPI_MEM_OP_DATA_OUT(nor->data->geometry.page_size, nullptr, data_width));
 
-  return opcode != 0U && pbl_spi_mem_supports_op(nor->bus, &op);
+  return opcode != 0U && data_width <= nor->tx_width && pbl_spi_mem_supports_op(nor->bus, &op);
 }
 
 static bool prv_can_erase(const struct pbl_flash_spi_nor *nor, uint8_t opcode,
