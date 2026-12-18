@@ -2,6 +2,7 @@
 # are processed. Remove an entry once upstream has it.
 # <prefix>	<description>
 coredevices	Core Devices LLC
+gd	GigaDevice Semiconductor Inc.
 pebble	Pebble Technology Corp.
 qorvo	Qorvo, Inc.
 sifli	SiFli Technologies (Nanjing) Co., Ltd.
