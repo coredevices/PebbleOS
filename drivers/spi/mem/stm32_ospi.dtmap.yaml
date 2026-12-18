@@ -1,0 +1,14 @@
+# SPDX-FileCopyrightText: 2026 Core Devices LLC
+# SPDX-License-Identifier: Apache-2.0
+
+compatible: st,stm32l5-ospi
+config: SPI_MEM_STM32_OSPI
+class: spi_mem
+define: PBL_SPI_MEM_STM32_OSPI_DEFINE
+args:
+  - name: true
+  - reg: 0
+  - clock: 0
+  - pinctrl: default
+  - prop: spi-max-frequency
+    child: 0
