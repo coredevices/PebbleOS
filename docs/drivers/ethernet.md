@@ -37,10 +37,11 @@ same across boots.
 | --- | --- | --- |
 | DesignWare Ethernet QoS, STM32 | `st,stm32-dwmac` | `CONFIG_ETH_DWMAC_STM32` |
 
-The DesignWare Ethernet QoS driver keeps its descriptors in memory the data
-cache does not hold, and a buffer of a whole frame per descriptor,
+The DesignWare drivers, of the versions 3.x (Ethernet MAC 10/100) and 4.x
+(Ethernet QoS) of the MAC, keep their descriptors in memory the data cache
+does not hold, and a buffer of a whole frame per descriptor,
 `CONFIG_ETH_DWMAC_RX_BUFS` to receive and `CONFIG_ETH_DWMAC_TX_BUFS` to send.
-It inserts the checksums of the frames sent with `PBL_ETH_TX_CSUM`. DMA bursts
+They insert the checksums of the frames sent with `PBL_ETH_TX_CSUM`. DMA bursts
 are as long as `snps,pbl` says, 8 by default, in units of 8 beats unless
 `snps,no-pbl-x8` is set. Each SoC adds its glue around the MAC: on the STM32 it
 selects the interface to the PHY in SYSCFG, and keeps the system out of Stop
