@@ -1,0 +1,60 @@
+# SPDX-FileCopyrightText: 2026 Core Devices LLC
+# SPDX-License-Identifier: (GPL-2.0-only OR BSD-2-Clause)
+%YAML 1.2
+---
+$id: http://devicetree.org/schemas/serial/gd,gd32e507-usart.yaml#
+$schema: http://devicetree.org/meta-schemas/core.yaml#
+
+title: GigaDevice GD32E507 USART
+
+maintainers:
+  - Gerard Marull-Paretas <gerard@teslabs.com>
+
+description: |
+  USART0 to USART2, UART3 and UART4 of the GD32E507. The UARTs, which take
+  gd,gd32e507-uart first, lack the synchronous mode and the hardware flow
+  control of the USARTs.
+
+allOf:
+  - $ref: /schemas/serial/serial.yaml#
+
+properties:
+  compatible:
+    oneOf:
+      - const: gd,gd32e507-usart
+      - items:
+          - const: gd,gd32e507-uart
+          - const: gd,gd32e507-usart
+
+  reg:
+    maxItems: 1
+
+  interrupts:
+    maxItems: 1
+
+  clocks:
+    maxItems: 1
+
+  current-speed:
+    $ref: /schemas/types.yaml#/definitions/uint32
+    description: Initial baud rate, in bits per second.
+
+required:
+  - compatible
+  - reg
+  - interrupts
+  - clocks
+
+unevaluatedProperties: false
+
+examples:
+  - |
+    #include <dt-bindings/clock/gd,gd32e507-rcu.h>
+
+    serial@40013800 {
+        compatible = "gd,gd32e507-usart";
+        reg = <0x40013800 0x400>;
+        interrupts = <37>;
+        clocks = <&rcu GD32E507_RCU_CLK_USART0>;
+        current-speed = <115200>;
+    };
