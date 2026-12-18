@@ -1,0 +1,17 @@
+# SPDX-FileCopyrightText: 2026 Core Devices LLC
+# SPDX-License-Identifier: Apache-2.0
+
+compatible: st,bluenrg-ms
+config: BT_HCI_BLUENRG
+class: bt_hci
+define: PBL_BT_HCI_BLUENRG_DEFINE
+header: pbl/drivers/bt_hci/bluenrg.h
+args:
+  - name: true
+  - parent: spi
+  - reg: 0
+  - prop: spi-max-frequency
+  - irq: 0
+  - irq: 0
+    as: irq-gpio
+  - gpio: reset
