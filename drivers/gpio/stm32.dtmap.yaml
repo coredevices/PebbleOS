@@ -23,9 +23,17 @@ args:
   - reg: 0
     of: st,syscfg
     up: true
+  - prop: st,syscfg
+    index: 1
+    up: true
+  - prop: st,syscfg
+    index: 2
+    up: true
+    default: 0xf
   - clock: 0
     of: st,syscfg
     up: true
+    optional: true
   - hwlock: 0
     up: true
     optional: true
