@@ -1,0 +1,20 @@
+# SPDX-FileCopyrightText: 2026 Core Devices LLC
+# SPDX-License-Identifier: Apache-2.0
+
+config MMC_SF32LB57
+    bool "SiFli SF32LB57 SDMMC controller"
+    default y
+    depends on DT_HAS_SIFLI_SF32LB57_SDMMC_ENABLED
+    select CLK
+    select DMA
+    select PINCTRL
+    select RESET
+    help
+      Support for the SDMMC controllers of the SiFli SF32LB57.
+
+config MMC_SF32LB57_IRQ_PRIO
+    int "Interrupt priority"
+    default 1
+    depends on MMC_SF32LB57
+    help
+      Priority of the controller interrupts.

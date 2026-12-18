@@ -12,6 +12,7 @@ i2c.md
 spi.md
 spi_mem.md
 hyperbus.md
+mmc.md
 uart.md
 can.md
 bluetooth.md
