@@ -1146,8 +1146,7 @@ static GTextNode *prv_create_conversation_node(const LayoutLayer *layout_ref,
     if (msg->sender[0] && (show_time || !prev || strcmp(prev->sender, msg->sender) != 0)) {
       prv_conv_text_node(container, msg->sender, 0, FONT_KEY_GOTHIC_14_BOLD, sender_color);
     }
-    // Rect: earlier messages a step smaller than the newest, so more of the chat fits
-    const char *font_key = layout->conv_warp ? body_font : FONT_KEY_GOTHIC_18;
+    const char *font_key = body_font;
     if (layout->conv_warp) {
       prv_conv_add_mark(container, &layout->conv_body_tops[i]);
     }
