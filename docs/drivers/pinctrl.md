@@ -28,5 +28,5 @@ structure and its operations.
 | --- | --- | --- |
 | SiFli SF32LB52 pin controller | `sifli,sf32lb52-pinctrl` | `CONFIG_PINCTRL_SF32LB52` |
 | SiFli SF32LB57 pin controller | `sifli,sf32lb57-pinctrl` | `CONFIG_PINCTRL_SF32LB57` |
-| ST STM32 pin controller | `st,stm32g431-pinctrl`, `st,stm32h743-pinctrl` | `CONFIG_PINCTRL_STM32` |
+| ST STM32 pin controller | `st,stm32g431-pinctrl`, `st,stm32h743-pinctrl`, `st,stm32l562-pinctrl` | `CONFIG_PINCTRL_STM32` |
 | GigaDevice GD32 pin controller | `gd,gd32e507-pinctrl` | `CONFIG_PINCTRL_GD32_AFIO` |
