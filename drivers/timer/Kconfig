@@ -4,6 +4,7 @@
 menu "System timer"
 
 rsource "Kconfig.arm_systick"
+rsource "Kconfig.gd32_timer"
 rsource "Kconfig.qemu"
 rsource "Kconfig.nrf5_rtc"
 rsource "Kconfig.nrf_grtc"
