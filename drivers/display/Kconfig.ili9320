@@ -1,0 +1,34 @@
+# SPDX-FileCopyrightText: 2026 Core Devices LLC
+# SPDX-License-Identifier: Apache-2.0
+
+config DISPLAY_ILI9320
+    bool "ILITEK ILI9320"
+    default y
+    depends on DT_HAS_ILITEK_ILI9320_ENABLED
+    select MEMC
+    help
+      Support for the TFT panels of 240 by 320 pixels on an ILITEK ILI9320,
+      with its 16-bit parallel interface on a chip select of a memory
+      controller. Frames are written a pixel at a time.
+
+if DISPLAY_ILI9320
+
+choice DISPLAY_ILI9320_FORMAT
+    prompt "ILI9320 framebuffer format"
+    default DISPLAY_ILI9320_FORMAT_RGB565
+    help
+      Pixel format of the framebuffer the display takes.
+
+config DISPLAY_ILI9320_FORMAT_RGB565
+    bool "RGB565"
+    help
+      What the panel takes, in 150 KiB.
+
+config DISPLAY_ILI9320_FORMAT_XRGB2222
+    bool "XRGB2222"
+    help
+      A framebuffer of 75 KiB, for 64 colors.
+
+endchoice
+
+endif # DISPLAY_ILI9320
