@@ -251,15 +251,12 @@ typedef struct {
   struct GDrawCommandImage *mic_icon;
   GBitmap *x_icon;
 
-  /** Earlier messages shown are info.conversation->earlier[conv_start..conv_end). */
-  uint8_t conv_start;
+  /** Number of earlier messages shown, all of info.conversation->earlier. */
   uint8_t conv_end;
-  /** Pages of earlier messages Up has moved through; 0 on the newest message. */
-  uint8_t conv_depth;
-  //! Set while measuring whether the conversation fits, which leaves out the pills on rect
+  //! Set while measuring the conversation without the pills under it
   bool conv_fitting;
-  /** conv_end of each page Up left, to return with Down. */
-  uint8_t conv_page_ends[NOTIFICATION_CONVERSATION_MAX_EARLIER];
+  /** Rect: where the newest message starts in the view. */
+  int16_t conv_newest_top;
   /** Round: the whole conversation is one column, squeezed into the circle like the chat app. */
   bool conv_warp;
   /** Where each message starts and ends in the view (the newest last), for the squeeze. */
@@ -483,14 +480,5 @@ void notification_layout_start_banner_marquee(LayoutLayer *layout);
  * @param layout Notification layout.
  */
 void notification_layout_stop_banner_marquee(LayoutLayer *layout);
-
-/**
- * @brief Moves a conversation card between its newest message and its pages of earlier messages.
- *
- * @param layout_ref Notification layout.
- * @param up true for the earlier page, false to come back towards the newest message.
- * @return true if the card changed page; its size may have changed.
- */
-bool notification_layout_page_conversation(LayoutLayer *layout_ref, bool up);
 
 /** @} */

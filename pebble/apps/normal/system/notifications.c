@@ -256,6 +256,7 @@ static bool prv_push_group_notification_window(const NotificationGroupWindow *gr
   for (int i = group_window->count - 1; i >= 0; i--) {
     notification_window_add_notification_by_id(&group_window->notification_ids[i]);
   }
+  notification_window_fold_conversations();
   notification_window_show();
   notification_window_focus_notification(&group_window->notification_ids[index], false);
   return true;
@@ -402,6 +403,7 @@ static bool prv_push_notification_window(NotificationsData *data) {
     row = (NotificationHistoryRow *)list_get_prev(&row->node);
   }
 
+  notification_window_fold_conversations();
   notification_window_show();
   return true;
 }

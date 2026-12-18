@@ -28,6 +28,9 @@ void notification_window_handle_dnd_event(bool is_active);
 
 void notification_window_add_notification_by_id(Uuid *id);
 
+//! Drops the cards of messages a newer card of their conversation shows.
+void notification_window_fold_conversations(void);
+
 void notification_window_focus_notification(Uuid *id, bool animated);
 
 void app_notification_window_add_new_notification_by_id(Uuid *id);

@@ -739,11 +739,6 @@ static void prv_show_peek_for_notification(NotificationWindowData *data, Uuid *i
 // SwapLayer Callbacks
 ///////////////////////
 
-static bool prv_page_handler(SwapLayer *swap_layer, LayoutLayer *layout, ScrollDirection direction,
-                             void *context) {
-  return notification_layout_page_conversation(layout, direction == ScrollDirectionUp);
-}
-
 //! Closes the action menu if it is open on this notification.
 static void prv_close_action_menu_of(NotificationWindowData *data, Uuid *notif_id) {
   // If we have an action menu and it's frozen we are waiting on an action result
@@ -771,20 +766,50 @@ static void prv_remove_notification(NotificationWindowData *data, Uuid *notif_id
   prv_reload_swap_layer(data);
 }
 
-//! A notification's card shows its conversation's earlier messages, so their own cards go.
-static void prv_remove_folded_notifications(NotificationWindowData *data, Uuid *id) {
+static NotificationConversation *prv_conversation_of(Uuid *id) {
   TimelineItem item = {};
   if (!notification_storage_get(id, &item)) {
-    return;
+    return nullptr;
   }
   NotificationConversation *conversation = notification_conversation_create(&item);
   timeline_item_free_allocated_buffer(&item);
-  if (!conversation) {
-    return;
-  }
-  for (int i = 0; i < conversation->num_earlier; i++) {
+  return conversation;
+}
+
+//! A notification's card shows its conversation's earlier messages, so their own cards go.
+static NotificationConversation *prv_fold_conversation(NotificationWindowData *data, Uuid *id) {
+  NotificationConversation *conversation = prv_conversation_of(id);
+  for (int i = 0; conversation && i < conversation->num_earlier; i++) {
     prv_close_action_menu_of(data, &conversation->earlier[i].id);
     notifications_presented_list_remove(&conversation->earlier[i].id);
+  }
+  return conversation;
+}
+
+//! The card that shows a message folded into a newer one.
+static Uuid *prv_card_folding(Uuid *id) {
+  for (Uuid *card = notifications_presented_list_first(); card;
+       card = notifications_presented_list_relative(card, 1)) {
+    if (notifications_presented_list_get_type(card) != NotificationMobile) {
+      continue;
+    }
+    NotificationConversation *conversation = prv_conversation_of(card);
+    bool found = false;
+    for (int i = 0; conversation && i < conversation->num_earlier && !found; i++) {
+      found = uuid_equal(&conversation->earlier[i].id, id);
+    }
+    applib_free(conversation);
+    if (found) {
+      return card;
+    }
+  }
+  return nullptr;
+}
+
+static void prv_remove_folded_notifications(NotificationWindowData *data, Uuid *id) {
+  NotificationConversation *conversation = prv_fold_conversation(data, id);
+  if (!conversation) {
+    return;
   }
   // The reload lays out the new card with this conversation, so it shows what was folded
   data->folded_conversation = conversation;
@@ -1866,7 +1891,6 @@ static void prv_init_notification_window(bool is_modal, bool allow_dismiss_all) 
                              .tap_handler = prv_tap_handler,
 #endif
                              .click_config_provider = prv_click_config_provider,
-                             .page_handler = prv_page_handler,
                            });
   swap_layer_set_click_config_onto_window(swap_layer, window);
   layer_add_child(root_layer, swap_layer_get_layer(swap_layer));
@@ -1939,9 +1963,25 @@ void notification_window_add_notification_by_id(Uuid *id) {
   prv_notification_window_add_notification(id, NotificationMobile);
 }
 
+void notification_window_fold_conversations(void) {
+  // Newest first, so a message goes only when a card that stays shows it
+  for (Uuid *card = notifications_presented_list_first(); card;
+       card = notifications_presented_list_relative(card, 1)) {
+    if (notifications_presented_list_get_type(card) == NotificationMobile) {
+      applib_free(prv_fold_conversation(&s_notification_window_data, card));
+    }
+  }
+}
+
 //! The animate mode slides the notification in from the top as if it was a new notification.
 void notification_window_focus_notification(Uuid *id, bool animated) {
   NotificationWindowData *data = &s_notification_window_data;
+  if (!notifications_presented_list_relative(id, 0)) {
+    id = prv_card_folding(id) ?: notifications_presented_list_first();
+    if (!id) {
+      return;
+    }
+  }
 
   if (animated) {
 #if PBL_RECT
@@ -2295,6 +2335,9 @@ void app_notification_window_add_new_notification_by_id(Uuid *id) {
 
   bool should_focus = (app_window_stack_get_top_window() == &data->window);
   notification_window_add_notification_by_id(id);
+  applib_free(prv_fold_conversation(data, id));
+  // Folding may have dropped the card shown under an action menu
+  data->notifications_modified = true;
   if (should_focus) {
     const bool animated = true;
     notification_window_focus_notification(id, animated);
