@@ -25,7 +25,7 @@ class ProbeRsRunner(Runner):
 
     @classmethod
     def capabilities(cls):
-        return RunnerCaps(commands={"debug", "debugserver"})
+        return RunnerCaps(commands={"flash", "debug", "debugserver"})
 
     @classmethod
     def supports(cls, cfg):
@@ -73,18 +73,14 @@ class ProbeRsRunner(Runner):
                 return f"{port.vid:04x}:{port.pid:04x}:{self.tty}"
         raise RunnerError(f"{self.tty} is not a USB serial port")
 
-    def _server(self, port):
+    def _target(self):
+        """The arguments that pick the chip and the probe, and the environment."""
         support = self._support()
         if support.get("serial") and not self.tty:
             raise RunnerError(
                 "the board is debugged over a serial port, use --tty or a lab file"
             )
-        argv = [
-            "probe-rs", "gdb",
-            "--chip", support["chip"],
-            "--gdb-connection-string", f"127.0.0.1:{port}",
-            "--non-interactive",
-        ]  # fmt: skip
+        argv = ["--chip", support["chip"]]
         env = None
         probe = self.cfg.probe
         if self.tty:
@@ -99,7 +95,30 @@ class ProbeRsRunner(Runner):
             argv += ["--probe", probe]
         return argv, env
 
+    def _server(self, port):
+        target, env = self._target()
+        argv = [
+            "probe-rs", "gdb", *target,
+            "--gdb-connection-string", f"127.0.0.1:{port}",
+            "--non-interactive",
+        ]  # fmt: skip
+        return argv, env
+
+    def _flash(self):
+        target, env = self._target()
+        for f in self.cfg.flash_files or (self.cfg.hex_file,):
+            argv = ["probe-rs", "download", *target, "--binary-format", "hex", f]
+            status = self.run_program(argv, env=env)
+            if status != 0:
+                raise RunnerError(f"probe-rs failed with exit status {status}")
+        status = self.run_program(["probe-rs", "reset", *target], env=env)
+        if status != 0:
+            raise RunnerError(f"probe-rs failed with exit status {status}")
+        return 0
+
     def do_run(self, command):
+        if command == "flash":
+            return self._flash()
         port = self.gdb_port(GDB_PORT)
         server, env = self._server(port)
         if command == "debug":
