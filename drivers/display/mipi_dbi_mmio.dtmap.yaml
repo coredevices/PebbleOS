@@ -1,0 +1,25 @@
+# SPDX-FileCopyrightText: 2026 Core Devices LLC
+# SPDX-License-Identifier: Apache-2.0
+
+# The panels with frame memory wired to a memory bus
+compatible:
+  - sitronix,st7789h2
+config: DISPLAY_MIPI_DBI_MMIO
+class: [display, mipi_dbi]
+define: PBL_DISPLAY_MIPI_DBI_MMIO_DEFINE
+symbol:
+  display: "{sym}_display"
+  mipi_dbi: "{sym}_dbi"
+args:
+  - name: true
+  - parent: memc
+  - reg: 0
+  - reg: 1
+  - prop: reg-io-width
+  - self: panel
+  - prop: hactive
+    child: panel-timing
+  - prop: vactive
+    child: panel-timing
+  - prop: rotation
+    default: 0

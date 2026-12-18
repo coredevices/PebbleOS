@@ -1,0 +1,14 @@
+# SPDX-FileCopyrightText: 2026 Core Devices LLC
+# SPDX-License-Identifier: Apache-2.0
+
+config PANEL_ST7789
+    bool "Sitronix ST7789 TFT panels"
+    default y
+    depends on DT_HAS_SITRONIX_ST7789H2_ENABLED
+    depends on PANEL
+    select GPIO
+    select MIPI_DBI
+    select REGULATOR
+    help
+      Support for TFT panels on the Sitronix ST7789 driver IC, on MIPI DBI
+      type B with 16 data lines.
