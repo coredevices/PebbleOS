@@ -21,6 +21,7 @@ The STM32L562E-DK is the ST Discovery kit for the STM32L562.
   the PLL takes; no high-speed crystal is fitted
 - **Display**: 1.54" 240 × 240 TFT LCD on an ST7789H2, on the 16-bit parallel
   bus of the FMC, with a backlight that is on or off
+- **Touch**: capacitive touch panel on an FT6x06, on I2C1
 - **Buttons**: a user button, B2, as the select button, and a reset button, B1
 - **LEDs**: a red user LED, LD9, the status LED, and a green one, LD10, on a
   pin VDDIO2 supplies, tied to VDD
@@ -28,8 +29,8 @@ The STM32L562E-DK is the ST Discovery kit for the STM32L562.
   (RX), which also powers the board
 - **Connectors**: Arduino Uno V3, STMod+ and Pmod
 
-The touch panel, the Octo-SPI flash, the audio codec, the
-Bluetooth module, the IMU, the microSD slot and USB are not supported yet.
+The Octo-SPI flash, the audio codec, the Bluetooth module, the IMU, the
+microSD slot and USB are not supported yet.
 
 ## TrustZone
 
