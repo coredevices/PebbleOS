@@ -1,0 +1,78 @@
+# SPDX-FileCopyrightText: 2026 Core Devices LLC
+# SPDX-License-Identifier: (GPL-2.0-only OR BSD-2-Clause)
+%YAML 1.2
+---
+$id: http://devicetree.org/schemas/clock/gd,gd32e507-rcu.yaml#
+$schema: http://devicetree.org/meta-schemas/core.yaml#
+
+title: GigaDevice GD32E507 Reset and Clock Unit
+
+maintainers:
+  - Gerard Marull-Paretas <gerard@teslabs.com>
+
+description: |
+  The Reset and Clock Unit (RCU) of the GD32E507 generates the clocks of the
+  SoC: the system clock from the internal 8 MHz oscillator, the high speed
+  crystal oscillator or the PLL, the AHB and APB clocks it divides, the gated
+  clock of each peripheral, PLL1 and PLL2 with their pre-divider, the USB PLL
+  with its own, on the high speed crystal oscillator or the internal 48 MHz
+  oscillator, and the clock of the RTC, from the low speed crystal oscillator,
+  the internal 40 kHz oscillator or the high speed one. The PLL runs the system
+  clock in the high-drive mode of the Power Management Unit. Clock specifiers
+  take one cell, an ID from <dt-bindings/clock/gd,gd32e507-rcu.h>.
+
+properties:
+  compatible:
+    const: gd,gd32e507-rcu
+
+  reg:
+    maxItems: 1
+
+  interrupts:
+    maxItems: 1
+
+  "#clock-cells":
+    const: 1
+
+  clocks:
+    minItems: 1
+    items:
+      - description: High speed crystal, or external clock, HXTAL
+      - description: Low speed crystal, or external clock, LXTAL
+
+  clock-names:
+    minItems: 1
+    items:
+      - const: hxtal
+      - const: lxtal
+
+  gd,pmu:
+    $ref: /schemas/types.yaml#/definitions/phandle
+    description: The Power Management Unit, which holds the high-drive mode.
+
+required:
+  - compatible
+  - reg
+  - "#clock-cells"
+  - gd,pmu
+
+additionalProperties: false
+
+examples:
+  - |
+    #include <dt-bindings/clock/gd,gd32e507-rcu.h>
+
+    rcu: clock-controller@40021000 {
+        compatible = "gd,gd32e507-rcu";
+        reg = <0x40021000 0x400>;
+        interrupts = <5>;
+        #clock-cells = <1>;
+        clocks = <&clk_hxtal>;
+        clock-names = "hxtal";
+        gd,pmu = <&pmu>;
+        assigned-clocks = <&rcu GD32E507_RCU_CLK_PREDV0>, <&rcu GD32E507_RCU_CLK_PLL>,
+                          <&rcu GD32E507_RCU_CLK_SYS>;
+        assigned-clock-parents = <0>, <&rcu GD32E507_RCU_CLK_PREDV0>,
+                                 <&rcu GD32E507_RCU_CLK_PLL>;
+        assigned-clock-rates = <5000000>, <180000000>, <0>;
+    };
