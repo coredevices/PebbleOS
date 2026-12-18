@@ -1,0 +1,25 @@
+# SPDX-FileCopyrightText: 2026 Core Devices LLC
+# SPDX-License-Identifier: Apache-2.0
+
+compatible: gd,gd32e507-dwmac
+config: ETH_DWMAC_GD32
+class: eth
+define: PBL_ETH_DWMAC_GD32_DEFINE
+args:
+  - name: true
+  - reg: 0
+  - irq: 0
+  - clock: stmmaceth
+  - clock: mac-clk-tx
+  - clock: mac-clk-rx
+  - string: phy-mode
+    values:
+      mii: DWMAC_MII
+      rmii: DWMAC_RMII
+  - prop: snps,pbl
+    default: 8
+  - flag: snps,no-pbl-x8
+  - phandle: phy-handle
+    as: net_phy
+  - pinctrl: default
+    optional: true

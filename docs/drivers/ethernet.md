@@ -36,6 +36,7 @@ same across boots.
 | Driver | Compatible | Kconfig |
 | --- | --- | --- |
 | DesignWare Ethernet QoS, STM32 | `st,stm32-dwmac` | `CONFIG_ETH_DWMAC_STM32` |
+| DesignWare Ethernet MAC 10/100, GD32 | `gd,gd32e507-dwmac` | `CONFIG_ETH_DWMAC_GD32` |
 
 The DesignWare drivers, of the versions 3.x (Ethernet MAC 10/100) and 4.x
 (Ethernet QoS) of the MAC, keep their descriptors in memory the data cache
@@ -45,4 +46,6 @@ They insert the checksums of the frames sent with `PBL_ETH_TX_CSUM`. DMA bursts
 are as long as `snps,pbl` says, 8 by default, in units of 8 beats unless
 `snps,no-pbl-x8` is set. Each SoC adds its glue around the MAC: on the STM32 it
 selects the interface to the PHY in SYSCFG, and keeps the system out of Stop
-while started, as the MAC clocks stop there.
+while started, as the MAC clocks stop there. On the GD32 the pins select the
+interface, and the MAC leaves its reset only with the clock of the PHY
+running.
