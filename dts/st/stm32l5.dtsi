@@ -354,5 +354,16 @@
 			ranges;
 			status = "disabled";
 		};
+
+		ospi1: spi@44021000 {
+			compatible = "st,stm32l5-ospi";
+			reg = <0x44021000 0x400>;
+			interrupts = <76>;
+			clocks = <&rcc STM32L5_RCC_CLK_OSPI1>;
+			resets = <&rcc STM32L5_RCC_RST_OSPI1>;
+			#address-cells = <1>;
+			#size-cells = <0>;
+			status = "disabled";
+		};
 	};
 };

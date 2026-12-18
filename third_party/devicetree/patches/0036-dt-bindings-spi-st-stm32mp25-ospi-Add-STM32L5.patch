@@ -1,0 +1,60 @@
+From 0000000000000000000000000000000000000000 Mon Sep 17 00:00:00 2001
+From: Gerard Marull-Paretas <gerard@teslabs.com>
+Date: Fri, 18 Dec 2026 12:00:00 +0100
+Subject: [PATCH] dt-bindings: spi: st,stm32mp25-ospi: Add STM32L5
+
+The OCTOSPI of the STM32L5 has the registers of the one of the
+STM32MP25, with a single reset and no delay block to configure through
+a system configuration controller.
+
+Upstream describes no STM32L5 part, so this stays a fixup.
+---
+ spi/st,stm32mp25-ospi.yaml | 18 ++++++++++++++++--
+ 1 file changed, 16 insertions(+), 2 deletions(-)
+
+diff --git a/spi/st,stm32mp25-ospi.yaml b/spi/st,stm32mp25-ospi.yaml
+index b6be47f..b300020 100644
+--- a/spi/st,stm32mp25-ospi.yaml
++++ b/spi/st,stm32mp25-ospi.yaml
+@@ -14,7 +14,9 @@ allOf:
+ 
+ properties:
+   compatible:
+-    const: st,stm32mp25-ospi
++    enum:
++      - st,stm32l5-ospi
++      - st,stm32mp25-ospi
+ 
+   reg:
+     maxItems: 1
+@@ -33,6 +35,7 @@ properties:
+     maxItems: 1
+ 
+   resets:
++    minItems: 1
+     items:
+       - description: phandle to OSPI block reset
+       - description: phandle to delay block reset
+@@ -71,7 +74,18 @@ required:
+   - clocks
+   - resets
+   - interrupts
+-  - st,syscfg-dlyb
++
++if:
++  properties:
++    compatible:
++      contains:
++        const: st,stm32mp25-ospi
++then:
++  properties:
++    resets:
++      minItems: 2
++  required:
++    - st,syscfg-dlyb
+ 
+ unevaluatedProperties: false
+ 
+-- 
+2.45.2
+
