@@ -66,6 +66,11 @@
 	status = "okay";
 };
 
+// The touch panel
+&gpiob {
+	status = "okay";
+};
+
 // B2
 &gpioc {
 	status = "okay";
@@ -81,7 +86,7 @@
 	status = "okay";
 };
 
-// The display
+// The display and its touch panel
 &gpiof {
 	status = "okay";
 };
@@ -150,6 +155,27 @@
 	pinctrl-0 = <&usart1_default>;
 	pinctrl-names = "default";
 	status = "okay";
+};
+
+// The capacitive touch panel of the display, on its supplies
+&i2c1 {
+	pinctrl-0 = <&i2c1_default>;
+	pinctrl-names = "default";
+	clock-frequency = <400000>;
+	status = "okay";
+
+	touchscreen: touchscreen@38 {
+		compatible = "focaltech,ft6236";
+		reg = <0x38>;
+		pinctrl-0 = <&touch_default>;
+		pinctrl-names = "default";
+		interrupt-parent = <&gpiof>;
+		interrupts = <1 IRQ_TYPE_EDGE_FALLING>;
+		reset-gpios = <&gpiof 15 GPIO_ACTIVE_LOW>;
+		vcc-supply = <&vdd_lcd>;
+		touchscreen-size-x = <240>;
+		touchscreen-size-y = <240>;
+	};
 };
 
 // The system timer, on the LSE
