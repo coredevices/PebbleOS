@@ -4,20 +4,23 @@
 $id: http://devicetree.org/schemas/memory-controllers/st,stm32f429-fmc.yaml#
 $schema: http://devicetree.org/meta-schemas/core.yaml#
 
-title: STMicroelectronics STM32F429 flexible memory controller
+title: STMicroelectronics STM32F429 and STM32L5 flexible memory controller
 
 maintainers:
   - Gerard Marull-Paretas <gerard@teslabs.com>
 
 description: |
   The FMC drives NOR flash, SRAM and PSRAM on the four chip selects of its
-  first bank, each a 64 MiB window from 0x60000000. Each memory is a child
-  node at its CPU address, which gives its chip select, with the bus
-  timings of its chip select in st,fmc2-ebi-cs-* properties.
+  first bank, each a 64 MiB window from 0x60000000, or anything else with
+  the bus of one, as a panel with frame memory. Each is a child node at its
+  CPU address, which gives its chip select, with the bus timings of its
+  chip select in st,fmc2-ebi-cs-* properties.
 
 properties:
   compatible:
-    const: st,stm32f429-fmc
+    enum:
+      - st,stm32f429-fmc
+      - st,stm32l5-fmc
 
   reg:
     maxItems: 1
@@ -34,10 +37,10 @@ properties:
   ranges: true
 
 patternProperties:
-  "^(flash|sram|psram)@6[0-9a-f]+$":
+  "^(flash|sram|psram|panel)@6[0-9a-f]+$":
     additionalProperties: true
     type: object
-    description: A memory on a chip select of the first bank.
+    description: A device on a chip select of the first bank.
     $ref: /schemas/memory-controllers/mc-peripheral-props.yaml#
     required:
       - st,fmc2-ebi-cs-transaction-type

@@ -291,5 +291,15 @@
 				status = "disabled";
 			};
 		};
+
+		fmc: memory-controller@44020000 {
+			compatible = "st,stm32l5-fmc";
+			reg = <0x44020000 0x400>;
+			clocks = <&rcc STM32L5_RCC_CLK_FMC>;
+			#address-cells = <1>;
+			#size-cells = <1>;
+			ranges;
+			status = "disabled";
+		};
 	};
 };
