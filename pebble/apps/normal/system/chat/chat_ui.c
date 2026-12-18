@@ -583,6 +583,7 @@ static bool s_native_deferred_edit_draft;  // the keyboard opens on the draft on
 // the phone then fills the chat list with the chats that match, newest message first.
 static bool s_list_menu;          // the menu being built is the list's, not a chat's
 static bool s_search_dictation;   // the dictation under way is a search, not a message
+static bool s_gif_dictation;      // the dictation under way is the GIF search's query
 static char s_search_query[40];   // what the list shows results for; "" = the inbox
 static bool s_archive_view;        // the list shows the archived chats, as a filter on the inbox
 static uint8_t s_top_presses;     // Up presses on the first chat
@@ -9356,16 +9357,34 @@ static void show_action_window(ActionMenuMode mode) {
   window_stack_push(s_action_window, true);
 }
 
+// Dictation ends a phrase with a full stop; a name or a search has none
+static void trim_dictation(char *text) {
+  for (int n = strlen(text); n > 0 && strchr(".!? ", text[n - 1]); n--) {
+    text[n - 1] = '\0';
+  }
+}
+
 static void dictation_callback(DictationSession *session, DictationSessionStatus status,
                                char *transcription, void *context) {
+#if TOUCH_KEYBOARD_AVAILABLE
+  if (s_gif_dictation) {
+    s_gif_dictation = false;
+    if (status == DictationSessionStatusSuccess && transcription && transcription[0] &&
+        s_touch_keyboard_open && s_kb_gif) {
+      copy_cstr(s_kb_draft, TOUCH_KEYBOARD_MAX_TEXT, transcription);
+      trim_dictation(s_kb_draft);
+      s_kb_cursor = (uint16_t)strlen(s_kb_draft);
+      kb_draft_changed();
+      open_gif_picker(s_kb_draft);
+    }
+    return;
+  }
+#endif
   if (s_search_dictation) {
     s_search_dictation = false;
     if (status == DictationSessionStatusSuccess && transcription && transcription[0]) {
       copy_cstr(s_search_query, sizeof(s_search_query), transcription);
-      // Dictation ends a phrase with a full stop; a name has none
-      for (int n = strlen(s_search_query); n > 0 && strchr(".!? ", s_search_query[n - 1]); n--) {
-        s_search_query[n - 1] = '\0';
-      }
+      trim_dictation(s_search_query);
       s_archive_view = false;  // a search looks at every chat
       send_command("search_chats", NULL, s_search_query, NULL, NULL);
       show_status("Searching...");
@@ -9402,9 +9421,20 @@ static void start_dictation(void) {
   if (!s_dictation_session ||
       dictation_session_start(s_dictation_session) != DictationSessionStatusSuccess) {
     s_search_dictation = false;  // no callback comes: the next dictation is a message again
+    s_gif_dictation = false;
     s_dictation_to_draft = false;
     show_status("Dictation failed");
   }
+}
+
+// Ends a dictation that won't get its callback: the recorder closes and what it was for is dropped.
+static void cancel_dictation(void) {
+  if (s_dictation_session) {
+    dictation_session_stop(s_dictation_session);
+  }
+  s_search_dictation = false;
+  s_gif_dictation = false;
+  s_dictation_to_draft = false;
 }
 
 // Archive, read state and search are done by the phone; without it, change nothing here
@@ -9483,6 +9513,13 @@ static void action_click_config_provider(void *context) {
 }
 
 static void main_select_click_handler(ClickRecognizerRef recognizer, void *context) {
+#if TOUCH_KEYBOARD_AVAILABLE
+  if (s_touch_keyboard_open && s_kb_gif) {
+    s_gif_dictation = true;  // Select speaks the GIF search
+    start_dictation();
+    return;
+  }
+#endif
   if (s_view_state == ViewStateChat) {
     show_action_window(ActionMenuMain);
   } else if (s_view_state == ViewStateChatList && s_chat_menu) {
@@ -11240,8 +11277,10 @@ static void deinit(void) {
   cancel_timer(&s_chat_retry_timer);
   destroy_chat_avatars();
   destroy_message_images();
+  cancel_dictation();
   if (s_dictation_session) {
     dictation_session_destroy(s_dictation_session);
+    s_dictation_session = NULL;
   }
   free_image_transfer_buffer();
   free_avatar_transfer_buffer();
@@ -11295,6 +11334,7 @@ int chat_ui_avatar_size(void) {
 // Opened from a notification: whatever was open (another chat, its compose or menu windows)
 // closes first, so nothing still sends to it
 static void return_to_chat_list(void) {
+  cancel_dictation();
   while (window_stack_get_top_window() && window_stack_get_top_window() != s_main_window) {
     window_stack_pop(false);
   }
