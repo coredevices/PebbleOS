@@ -2,6 +2,7 @@
 /* SPDX-License-Identifier: Apache-2.0 */
 
 #include <errno.h>
+#include <stdio.h>
 #include <string.h>
 
 #include <pbl/fs/fs.h>
@@ -274,14 +275,14 @@ PBL_TEST(chat_db, avatar_cache) {
   pbl_test_assert(memcmp(out, newer, sizeof(newer)) == 0);
 }
 
-PBL_TEST(chat_db, avatar_removed_with_chat) {
+PBL_TEST(chat_db, avatar_outlives_chat) {
   const uint8_t *chat = &s_chat_key[1];
   const uint8_t pic[] = {1, 2, 3};
   pbl_test_assert_eq(chat_db_insert(s_chat_key, sizeof(s_chat_key), s_chat, sizeof(s_chat)), 0);
   pbl_test_assert_eq(chat_db_avatar_write(chat, 36, 1, pic, sizeof(pic)), 0);
-  chat_db_delete(s_message_key, sizeof(s_message_key));  // only a chat row takes the picture
-  pbl_test_assert_eq(chat_db_avatar_read(chat, 36, 0, NULL, 0), (int)sizeof(pic));
   pbl_test_assert_eq(chat_db_delete(s_chat_key, sizeof(s_chat_key)), 0);
+  pbl_test_assert_eq(chat_db_avatar_read(chat, 36, 0, NULL, 0), (int)sizeof(pic));
+  pbl_test_assert_eq(chat_db_flush(), 0);  // an orphan goes too
   pbl_test_assert_eq(chat_db_avatar_read(chat, 36, 0, NULL, 0), -ENOENT);
 
   const uint8_t other_key[] = {'C', 9, 9, 9, 9, 9, 9, 9, 9};
@@ -293,4 +294,109 @@ PBL_TEST(chat_db, avatar_removed_with_chat) {
   pbl_test_assert_eq(chat_db_flush(), 0);
   pbl_test_assert_eq(chat_db_avatar_read(chat, 36, 0, NULL, 0), -ENOENT);
   pbl_test_assert_eq(chat_db_avatar_read(other, 36, 0, NULL, 0), -ENOENT);
+}
+
+static void prv_chat_key(uint8_t *key, int i) {
+  memset(key, 0, 1 + CHAT_DB_CHAT_KEY_LEN);
+  key[0] = CHAT_DB_KIND_CHAT;
+  key[1] = i;
+  key[2] = i >> 8;
+}
+
+static int prv_save_avatar(int i, uint32_t now) {
+  uint8_t key[1 + CHAT_DB_CHAT_KEY_LEN];
+  prv_chat_key(key, i);
+  const uint8_t pic[] = {1, 2, 3};
+  pbl_test_assert_eq(chat_db_insert(key, sizeof(key), s_chat, sizeof(s_chat)), 0);
+  return chat_db_avatar_write(&key[1], 36, now, pic, sizeof(pic));
+}
+
+static bool prv_has_avatar(int i) {
+  uint8_t key[1 + CHAT_DB_CHAT_KEY_LEN];
+  prv_chat_key(key, i);
+  return chat_db_avatar_read(&key[1], 36, 0, NULL, 0) > 0;
+}
+
+PBL_TEST(chat_db, avatar_evicts_oldest) {
+  for (int i = 0; i < 100; i++) {
+    pbl_test_assert_eq(prv_save_avatar(i, i == 50 ? 1 : 1000 + i), 0);
+  }
+  pbl_test_assert_eq(prv_save_avatar(7, 5000), 0);  // a replacement evicts nothing
+  for (int i = 0; i < 100; i++) {
+    pbl_test_assert(prv_has_avatar(i));
+  }
+  pbl_test_assert_eq(prv_save_avatar(100, 5001), 0);
+  pbl_test_assert(!prv_has_avatar(50));
+  pbl_test_assert(prv_has_avatar(100));
+  pbl_test_assert_eq(prv_save_avatar(101, 5002), 0);
+  pbl_test_assert(!prv_has_avatar(0));  // saved at 1000, now the oldest
+  pbl_test_assert(prv_has_avatar(7));
+}
+
+static void prv_avatar_file_path(char *path, int i) {
+  snprintf(path, 32, "/chatav%02x%02x000000000000", i & 0xff, (i >> 8) & 0xff);
+}
+
+// Saved the way chat_db_avatar_write does, without it, so the cache loads them afterwards.
+static void prv_put_avatar_file(int i, uint32_t saved, int len) {
+  uint8_t key[1 + CHAT_DB_CHAT_KEY_LEN];
+  prv_chat_key(key, i);
+  pbl_test_assert_eq(chat_db_insert(key, sizeof(key), s_chat, sizeof(s_chat)), 0);
+  char path[32];
+  prv_avatar_file_path(path, i);
+  uint8_t data[8] = {0};
+  memcpy(data, &saved, sizeof(saved));
+  data[4] = 36;
+  struct pbl_fs_file file;
+  pbl_test_assert_eq(pbl_fs_open(&file, path, PBL_FS_O_REPLACE | PBL_FS_O_CREATE), 0);
+  pbl_test_assert_eq(pbl_fs_truncate(&file, len), 0);
+  pbl_test_assert_eq(pbl_fs_write(&file, data, len), len);
+  pbl_test_assert_eq(pbl_fs_close(&file), 0);
+}
+
+static void prv_put_avatar_files(void) {
+  for (int i = 0; i < 100; i++) {
+    prv_put_avatar_file(i, 1000 + i, 8);
+  }
+}
+
+PBL_TEST(chat_db, avatar_corrupt_file) {
+  prv_put_avatar_files();
+  prv_put_avatar_file(42, 1042, 2);
+  uint8_t key[1 + CHAT_DB_CHAT_KEY_LEN];
+  prv_chat_key(key, 42);
+  pbl_test_assert_eq(chat_db_avatar_read(&key[1], 36, 0, NULL, 0), -EIO);
+
+  pbl_test_assert_eq(prv_save_avatar(100, 2000), 0);  // the unreadable one goes first
+  pbl_test_assert_eq(chat_db_avatar_read(&key[1], 36, 0, NULL, 0), -ENOENT);
+  pbl_test_assert(prv_has_avatar(0));
+  pbl_test_assert(prv_has_avatar(100));
+}
+
+PBL_TEST(chat_db, avatar_header_only_file) {
+  prv_put_avatar_files();
+  prv_put_avatar_file(42, 1042, 5);  // a header and no picture
+  pbl_test_assert_eq(prv_save_avatar(100, 2000), 0);
+  pbl_test_assert(!prv_has_avatar(42));
+  pbl_test_assert(prv_has_avatar(0));
+}
+
+PBL_TEST(chat_db, avatar_busy_file_kept) {
+  prv_put_avatar_files();
+  char path[32];
+  prv_avatar_file_path(path, 0);
+  struct pbl_fs_file file;
+  pbl_test_assert_eq(pbl_fs_open(&file, path, PBL_FS_O_READ), 0);  // open while the cache loads
+  pbl_test_assert_eq(prv_save_avatar(100, 2000), 0);
+  prv_avatar_file_path(path, 2);
+  struct pbl_fs_file later;
+  pbl_test_assert_eq(pbl_fs_open(&later, path, PBL_FS_O_READ), 0);  // opened after it loaded
+  pbl_test_assert_eq(prv_save_avatar(101, 2001), 0);
+  pbl_test_assert_eq(pbl_fs_close(&later), 0);
+  pbl_test_assert_eq(pbl_fs_close(&file), 0);
+  pbl_test_assert(prv_has_avatar(0));
+  pbl_test_assert(!prv_has_avatar(1));
+  pbl_test_assert(prv_has_avatar(2));
+  pbl_test_assert(!prv_has_avatar(3));
+  pbl_test_assert(prv_has_avatar(101));
 }

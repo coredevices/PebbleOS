@@ -285,8 +285,8 @@ int chat_db_delete(const uint8_t *key, int key_len);
 int chat_db_flush(void);
 
 /**
- * @brief Save a chat's contact picture, replacing any older one. Deleting the chat row or
- * flushing the database removes it.
+ * @brief Save a chat's contact picture, replacing any older one. It outlives the chat's row:
+ * past 100 pictures, a new one removes the one saved longest ago. Flushing the database removes all.
  *
  * @param chat_key The chat's key, @ref CHAT_DB_CHAT_KEY_LEN bytes.
  * @param size Picture size in pixels, a different size is a miss on read.
