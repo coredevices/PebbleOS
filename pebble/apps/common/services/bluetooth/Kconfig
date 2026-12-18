@@ -60,6 +60,7 @@ config SERVICE_BLUETOOTH_HANDSFREE
 
 config SERVICE_BLUETOOTH_HANDSFREE_ON_DEMAND
     bool "Connect hands-free only for incoming calls"
+    default y
     depends on SERVICE_BLUETOOTH_HANDSFREE
     help
       Keep Classic off until the phone reports an incoming call over
