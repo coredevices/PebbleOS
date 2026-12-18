@@ -88,6 +88,39 @@
 			status = "disabled";
 		};
 
+		i2c1: i2c@40005400 {
+			compatible = "st,stm32f7-i2c";
+			reg = <0x40005400 0x400>;
+			interrupts = <55>, <56>;
+			clocks = <&rcc STM32L5_RCC_CLK_I2C1>;
+			resets = <&rcc STM32L5_RCC_RST_I2C1>;
+			#address-cells = <1>;
+			#size-cells = <0>;
+			status = "disabled";
+		};
+
+		i2c2: i2c@40005800 {
+			compatible = "st,stm32f7-i2c";
+			reg = <0x40005800 0x400>;
+			interrupts = <57>, <58>;
+			clocks = <&rcc STM32L5_RCC_CLK_I2C2>;
+			resets = <&rcc STM32L5_RCC_RST_I2C2>;
+			#address-cells = <1>;
+			#size-cells = <0>;
+			status = "disabled";
+		};
+
+		i2c3: i2c@40005c00 {
+			compatible = "st,stm32f7-i2c";
+			reg = <0x40005c00 0x400>;
+			interrupts = <88>, <89>;
+			clocks = <&rcc STM32L5_RCC_CLK_I2C3>;
+			resets = <&rcc STM32L5_RCC_RST_I2C3>;
+			#address-cells = <1>;
+			#size-cells = <0>;
+			status = "disabled";
+		};
+
 		pwr: power-config@40007000 {
 			compatible = "st,stm32l5-pwr";
 			reg = <0x40007000 0x400>;
@@ -135,6 +168,17 @@
 				compatible = "st,stm32-lptimer-timer";
 				status = "disabled";
 			};
+		};
+
+		i2c4: i2c@40008400 {
+			compatible = "st,stm32f7-i2c";
+			reg = <0x40008400 0x400>;
+			interrupts = <101>, <100>;
+			clocks = <&rcc STM32L5_RCC_CLK_I2C4>;
+			resets = <&rcc STM32L5_RCC_RST_I2C4>;
+			#address-cells = <1>;
+			#size-cells = <0>;
+			status = "disabled";
 		};
 
 		syscfg: syscon@40010000 {
