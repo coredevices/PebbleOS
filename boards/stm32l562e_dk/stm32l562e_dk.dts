@@ -23,6 +23,12 @@
 			gpios = <&gpiod 3 GPIO_ACTIVE_LOW>;
 		};
 
+		// LD10
+		led_green: led-green {
+			color = <LED_COLOR_ID_GREEN>;
+			gpios = <&gpiog 12 GPIO_ACTIVE_LOW>;
+		};
+
 		// The enable of the driver of the backlight LEDs
 		backlight_led: led-backlight {
 			function = LED_FUNCTION_BACKLIGHT;
@@ -77,6 +83,11 @@
 
 // The display
 &gpiof {
+	status = "okay";
+};
+
+// LD10, on VDDIO2, which the board ties to VDD
+&gpiog {
 	status = "okay";
 };
 
