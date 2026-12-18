@@ -40,12 +40,12 @@ static_assert(FIRST_MPU_REGION % ARCH_THREAD_MPU_REGIONS == 0, "thread slots mus
 #define SVC_YIELD           1
 #define SVC_RAISE_PRIVILEGE 2
 
-#define INITIAL_XPSR           0x01000000u
-#define INITIAL_EXC_RETURN     0xfffffffdu
-#define CONTROL_PRIVILEGED     0x02u
-#define CONTROL_UNPRIVILEGED   0x03u
-#define EXC_RETURN_FP_INACTIVE 0x10u
-#define XPSR_STACK_PADDING     0x200u
+#define INITIAL_XPSR           0x01000000U
+#define INITIAL_EXC_RETURN     0xfffffffdU
+#define CONTROL_PRIVILEGED     0x02U
+#define CONTROL_UNPRIVILEGED   0x03U
+#define EXC_RETURN_FP_INACTIVE 0x10U
+#define XPSR_STACK_PADDING     0x200U
 
 struct pbl_thread *pbl_cur;
 
@@ -96,8 +96,8 @@ struct saved_context {
   uint32_t xpsr;
 };
 
-#define NUM_EXTRA_FP_REGS 16
-#define NUM_BASIC_FP_REGS 18
+#define NUM_EXTRA_FP_REGS 16U
+#define NUM_BASIC_FP_REGS 18U
 
 //! Read by tools/qemu/qemu_gdb_proxy.py to walk the thread list and decode
 //! saved contexts without hard-coded offsets. Little-endian 16-bit fields.
@@ -116,6 +116,7 @@ struct pbl_kernel_debug_layout {
   uint16_t ctx_fp_extra; // bytes of s16-s31 that precede it otherwise
 };
 
+extern const struct pbl_kernel_debug_layout pbl_kernel_debug_layout;
 const struct pbl_kernel_debug_layout pbl_kernel_debug_layout PBL_USED = {
   .version = 1,
   .thread_sp = offsetof(struct pbl_thread, backend.sp),
@@ -131,13 +132,24 @@ const struct pbl_kernel_debug_layout pbl_kernel_debug_layout PBL_USED = {
   .ctx_fp_extra = NUM_EXTRA_FP_REGS * sizeof(uint32_t),
 };
 
-static_assert(offsetof(struct pbl_thread, backend.sp) == 0, "saved SP must be first");
+static_assert(offsetof(struct pbl_thread, backend.sp) == 0U, "saved SP must be first");
 #ifdef CONFIG_MPU
-static_assert(offsetof(struct pbl_thread, backend.arch.mpu) == 4, "MPU words must follow the SP");
+static_assert(offsetof(struct pbl_thread, backend.arch.mpu) == 4U, "MPU words must follow the SP");
 #endif
 
 static inline bool prv_fp_active(uint32_t exc_return) {
-  return (exc_return & EXC_RETURN_FP_INACTIVE) == 0;
+  return (exc_return & EXC_RETURN_FP_INACTIVE) == 0U;
+}
+
+// The hardware frame, after s16-s31 when the FP context is active.
+static const uint32_t *prv_hw_frame(const struct saved_context *ctx) {
+  const uint32_t *words = (const uint32_t *)ctx;
+  size_t index = offsetof(struct saved_context, r0) / sizeof(uint32_t);
+
+  if (prv_fp_active(ctx->exc_return)) {
+    index += NUM_EXTRA_FP_REGS;
+  }
+  return &words[index];
 }
 
 // ---- threads ----------------------------------------------------------------
@@ -147,9 +159,9 @@ static void prv_thread_return(void) {
 }
 
 void arch_thread_init(struct pbl_thread *t, void (*entry)(void *), void *arg) {
-  uintptr_t top = ((uintptr_t)t->stack + t->stack_size) & ~7u;
+  uintptr_t top = ((uintptr_t)t->stack + t->stack_size) & ~7U;
   struct saved_context *ctx = (struct saved_context *)(top - sizeof(struct saved_context));
-  memset(ctx, 0, sizeof(*ctx));
+  (void)memset(ctx, 0, sizeof(*ctx));
 #ifdef CONFIG_USERSPACE
   ctx->control = t->privileged ? CONTROL_PRIVILEGED : CONTROL_UNPRIVILEGED;
   t->backend.arch.user = !t->privileged;
@@ -174,19 +186,21 @@ void arch_thread_init(struct pbl_thread *t, void (*entry)(void *), void *arg) {
 // an RBAR write with VALID clear lands on whatever region RNR last selected,
 // i.e. it would wipe the slot programmed just before it.
 void arch_thread_regions_set(struct pbl_thread *t, const struct pbl_mpu_region *const *regions) {
-  for (unsigned int i = 0; i < ARCH_THREAD_MPU_REGIONS; i++) {
+  const uint32_t first = FIRST_MPU_REGION;
+
+  for (uint32_t i = 0U; i < (uint32_t)ARCH_THREAD_MPU_REGIONS; i++) {
     const struct pbl_mpu_region *r = regions[i];
     uint32_t rbar = 0;
     uint32_t attr = 0;
 #ifndef CONFIG_ARMV8_M_MAINLINE
-    rbar = ARM_MPU_RBAR_VALID | (FIRST_MPU_REGION + i);
+    rbar = (uint32_t)ARM_MPU_RBAR_VALID | (first + i);
 #endif
     if (r != nullptr) {
-      const int ret = arm_mpu_region_encode(FIRST_MPU_REGION + i, r, &rbar, &attr);
+      const int ret = arm_mpu_region_encode(first + i, r, &rbar, &attr);
       PBL_ASSERTN(ret == 0);
     }
-    t->backend.arch.mpu[2 * i] = rbar;
-    t->backend.arch.mpu[2 * i + 1] = attr;
+    t->backend.arch.mpu[2U * i] = rbar;
+    t->backend.arch.mpu[(2U * i) + 1U] = attr;
   }
 #ifdef CONFIG_CPU_HAS_DCACHE
   pbl_dcache_flush_all();
@@ -332,19 +346,19 @@ PBL_NAKED static void prv_restore_first_thread(void) {
 
 #ifdef CONFIG_USERSPACE
 static uintptr_t prv_original_sp(const uint32_t *frame, uint32_t exc_return) {
-  uintptr_t sp = (uintptr_t)frame + 8 * sizeof(uint32_t);
+  uintptr_t sp = (uintptr_t)frame + (8U * sizeof(uint32_t));
   if (prv_fp_active(exc_return)) {
     sp += NUM_BASIC_FP_REGS * sizeof(uint32_t);
   }
-  if (frame[7] & XPSR_STACK_PADDING) {
-    sp += 4;
+  if ((frame[7] & XPSR_STACK_PADDING) != 0U) {
+    sp += 4U;
   }
   return sp;
 }
 
 //! Stack-argument words mirrored onto the syscall stack: syscalls with more
 //! than four arguments read the extras from the caller's stack.
-#define SYSCALL_STACK_ARG_WORDS 16u
+#define SYSCALL_STACK_ARG_WORDS 16U
 
 // Moves the exception frame onto the thread's syscall stack, if it has one,
 // so the syscall body runs there. Returns the stacked-LR slot.
@@ -357,7 +371,7 @@ static uint32_t *prv_relocate_to_syscall_stack(uint32_t *frame, uint32_t exc_ret
   const uintptr_t base = (uintptr_t)t->syscall_stack;
   const uintptr_t caller_start = t->user_start;
   const uintptr_t caller_end = t->user_end;
-  uint32_t *top = (uint32_t *)((base + t->syscall_stack_size) & ~7u);
+  uint32_t *top = (uint32_t *)((base + t->syscall_stack_size) & ~7U);
 
   uint32_t *args = top - SYSCALL_STACK_ARG_WORDS;
   size_t args_size = 0;
@@ -367,12 +381,12 @@ static uint32_t *prv_relocate_to_syscall_stack(uint32_t *frame, uint32_t exc_ret
       args_size = caller_end - orig_sp;
     }
   }
-  memset(args, 0, SYSCALL_STACK_ARG_WORDS * sizeof(uint32_t));
-  memcpy(args, (const void *)orig_sp, args_size);
+  (void)memset(args, 0, SYSCALL_STACK_ARG_WORDS * sizeof(uint32_t));
+  (void)memcpy(args, (const void *)orig_sp, args_size);
 
-  uint32_t frame_words = prv_fp_active(exc_return) ? 8u + NUM_BASIC_FP_REGS : 8u;
+  uint32_t frame_words = prv_fp_active(exc_return) ? 8U + NUM_BASIC_FP_REGS : 8U;
   uint32_t *dst = args - frame_words;
-  memcpy(dst, frame, frame_words * sizeof(uint32_t));
+  (void)memcpy(dst, frame, frame_words * sizeof(uint32_t));
   dst[7] &= ~XPSR_STACK_PADDING;
 
 #if HAS_PSPLIM && defined(CONFIG_KERNEL_STACK_GUARD)
@@ -503,10 +517,7 @@ void arch_thread_saved_regs(const struct pbl_thread *t, struct pbl_thread_saved_
     return;
   }
   const struct saved_context *ctx = t->backend.sp;
-  const uint32_t *hw = &ctx->r0;
-  if (prv_fp_active(ctx->exc_return)) {
-    hw += NUM_EXTRA_FP_REGS;
-  }
+  const uint32_t *hw = prv_hw_frame(ctx);
   *regs = (struct pbl_thread_saved_regs){
     .pc = hw[6],
     .lr = hw[5],
@@ -517,14 +528,11 @@ void arch_thread_saved_regs(const struct pbl_thread *t, struct pbl_thread_saved_
 void arch_coredump_saved_regs(const struct pbl_thread *t,
                               uint32_t regs[PBL_COREDUMP_NUM_REGISTERS]) {
   const struct saved_context *ctx = t->backend.sp;
-  for (int i = 0; i < 8; i++) {
-    regs[PBL_COREDUMP_REG_R4 + i] = ctx->r4_r11[i];
+  for (uint32_t i = 0U; i < 8U; i++) {
+    regs[(uint32_t)PBL_COREDUMP_REG_R4 + i] = ctx->r4_r11[i];
   }
-  const uint32_t *hw = &ctx->r0;
+  const uint32_t *hw = prv_hw_frame(ctx);
   bool fp = prv_fp_active(ctx->exc_return);
-  if (fp) {
-    hw += NUM_EXTRA_FP_REGS;
-  }
   regs[PBL_COREDUMP_REG_R0] = hw[0];
   regs[PBL_COREDUMP_REG_R1] = hw[1];
   regs[PBL_COREDUMP_REG_R2] = hw[2];
@@ -537,8 +545,8 @@ void arch_coredump_saved_regs(const struct pbl_thread *t,
   if (fp) {
     sp += NUM_BASIC_FP_REGS * sizeof(uint32_t);
   }
-  if (hw[7] & XPSR_STACK_PADDING) {
-    sp += 4;
+  if ((hw[7] & XPSR_STACK_PADDING) != 0U) {
+    sp += 4U;
   }
   regs[PBL_COREDUMP_REG_SP] = sp;
 }

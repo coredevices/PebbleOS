@@ -63,7 +63,7 @@ struct arch_irq_prio {
 #define ARCH_IRQ_CONNECT(_n, _name, _prio, _isr, _arg, _flags, _attr) \
   ARCH_IRQ_DECLARE(_n, _name, _prio, _flags, _attr);                  \
   void ARCH_IRQ_HANDLER(_n)(void) {                                   \
-    _isr(_arg);                                                       \
+    (_isr)(_arg);                                                     \
   }                                                                   \
   static_assert(1, "")
 
@@ -71,10 +71,10 @@ struct arch_irq_prio {
   ARCH_IRQ_DECLARE(_n, _name, _prio, _flags, _attr);     \
   void ARCH_IRQ_HANDLER(_n)(void)
 
-#define ARCH_NVIC_ISER(i) (0xE000E100UL + ((i) * 4U))
-#define ARCH_NVIC_ISPR(i) (0xE000E200UL + ((i) * 4U))
-#define ARCH_NVIC_IPR(n)  (0xE000E400UL + (n))
-#define ARCH_NVIC_WORDS   PBL_DIV_ROUND_UP(CONFIG_NUM_IRQS, 32U)
+#define ARCH_NVIC_ISER(i) (0xE000E100U + ((i) * 4U))
+#define ARCH_NVIC_ISPR(i) (0xE000E200U + ((i) * 4U))
+#define ARCH_NVIC_IPR(n)  (0xE000E400U + (n))
+#define ARCH_NVIC_WORDS   (((uint32_t)CONFIG_NUM_IRQS + 31U) / 32U)
 
 static PBL_ALWAYS_INLINE unsigned int arch_irq_disable_all(void) {
   unsigned int primask;
