@@ -9,3 +9,4 @@ integration:
   - asterix
   - obelix@pvt
   - sf32lb57_dpi_hdk
+  - stm32l562e_dk
