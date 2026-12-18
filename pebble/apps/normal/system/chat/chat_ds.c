@@ -1032,15 +1032,22 @@ static void prv_handle_command(const uint8_t *dict, size_t len) {
       prv_deliver_simple("status", MESSAGE_KEY_Status, "Phone not connected");
     }
   } else if (strcmp(cmd, "send_message") == 0 || strcmp(cmd, "edit_message") == 0 ||
-             strcmp(cmd, "delete_message") == 0 || strcmp(cmd, "send_reaction") == 0) {
+             strcmp(cmd, "delete_message") == 0 || strcmp(cmd, "send_reaction") == 0 ||
+             strcmp(cmd, "send_gif") == 0 || strcmp(cmd, "gif_search") == 0) {
     if (!prv_forward(dict, len)) {
-      const char *what = (cmd[0] == 's' && cmd[5] == 'm') ? "Send"
-                         : (cmd[0] == 'e')                ? "Edit"
-                         : (cmd[0] == 'd')                ? "Delete"
-                                                          : "Reaction";
+      const char *what = (cmd[0] == 'e')                         ? "Edit"
+                         : (cmd[0] == 'd')                       ? "Delete"
+                         : (cmd[0] == 'g')                       ? "GIF search"
+                         : (strcmp(cmd, "send_reaction") == 0)   ? "Reaction"
+                                                                 : "Send";
       char error[48];
       snprintf(error, sizeof(error), "%s failed: phone not connected", what);
-      prv_deliver_simple("error", MESSAGE_KEY_Error, error);
+      DictionaryIterator *iter = prv_begin("error");
+      dict_write_cstring(iter, MESSAGE_KEY_Error, error);
+      if (message_id) {
+        dict_write_cstring(iter, MESSAGE_KEY_MessageId, message_id);  // a GIF search's id
+      }
+      prv_deliver(iter);
     }
   }
   // Not needed without the watchapp's phone side: chat_first_paint, prefetch_*, save_draft,

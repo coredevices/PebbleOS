@@ -7,9 +7,9 @@
 #include <stdlib.h>
 #include <string.h>
 
+#include <pebble/graphics/draw/gbitmap_pbi.h>
 #ifdef CONFIG_PLATFORM_BLINIX
 #include <pebble/applib/app_heap_util.h>
-#include <pebble/graphics/draw/gbitmap_pbi.h>
 #endif
 
 #include "kb_words.h"
@@ -455,7 +455,8 @@ typedef enum {
 
 typedef enum {
   EmojiGridReact,
-  EmojiGridReply
+  EmojiGridReply,
+  EmojiGridGif
 } EmojiGridMode;
 
 typedef struct {
@@ -636,7 +637,8 @@ static uint8_t *s_image_buffer;
 static uint8_t *s_avatar_buffer;
 static uint16_t s_image_buffer_capacity;
 static uint16_t s_avatar_buffer_capacity;
-static char s_image_message_id[MAX_ID];
+#define MAX_GIF_SLUG 48
+static char s_image_message_id[4 + MAX_GIF_SLUG];  // a message's image token, or "gif:<slug>"
 static char s_selected_image_focus_id[MAX_ID];
 static char s_avatar_chat_id[MAX_ID];
 static int s_image_size;
@@ -742,6 +744,17 @@ static void request_older_messages(bool silent);
 static void request_newer_messages(bool silent);
 static void destroy_message_images(void);
 static void release_images_for_heap(void);
+#if TOUCH_KEYBOARD_AVAILABLE
+static bool gif_picker_open(void);
+static void open_gif_picker(const char *query);
+static void gif_request_next(void);
+static bool gif_send_active(void);
+static void gif_results_received(const char *query_id, const char *text);
+static void gif_search_failed(const char *query_id);
+static void gif_image_start(const char *token, int image_size, int transfer_id, const char *format);
+static void gif_image_done(const char *token, int transfer_id);
+static void gif_image_error(const char *token);
+#endif
 static int clamp_scroll_offset(int offset);
 static void main_back_click_handler(ClickRecognizerRef recognizer, void *context);
 static void open_favorite(void *data);
@@ -1286,6 +1299,38 @@ static void reset_image_transfer_state(void) {
   s_image_written = 0;
   s_pack_literal = 0;
   s_pack_repeat = 0;
+}
+
+// A received photo is a well-formed Pebble bitmap no bigger than max_w x max_h,
+// so gbitmap_create_with_data never reads past the size bytes that arrived.
+static bool image_blob_valid(const uint8_t *data, size_t size, int max_w, int max_h) {
+  if (!data || size <= sizeof(BitmapData)) {
+    return false;
+  }
+  const BitmapData *bitmap = (const BitmapData *)data;
+  const GBitmapFormat format = (GBitmapFormat)((bitmap->info_flags >> 1) & 0x7);
+  if ((bitmap->info_flags >> 12) != GBITMAP_VERSION_1 || format > GBitmapFormat4BitPalette ||
+      bitmap->width == 0 || bitmap->height == 0 || bitmap->width > max_w || bitmap->height > max_h) {
+    return false;
+  }
+  const size_t stride = bitmap->row_size_bytes;
+  const size_t min_stride = format == GBitmapFormat1Bit ? ((size_t)bitmap->width + 31) / 32 * 4 :
+                            ((size_t)bitmap->width * gbitmap_get_bits_per_pixel(format) + 7) / 8;
+  return stride >= min_stride && (format != GBitmapFormat1Bit || stride % 4 == 0) &&
+         sizeof(BitmapData) + stride * bitmap->height + gbitmap_get_palette_size(format) * sizeof(GColor) <= size;
+}
+
+// s_image_buffer holds image_size bytes for the transfer about to arrive.
+static void image_transfer_begin(int image_size, bool packed, int transfer_id) {
+  s_image_buffer_capacity = (uint16_t)image_size;
+  s_image_size = image_size;
+  s_image_received = 0;
+  s_image_expected_offset = 0;
+  s_image_written = 0;
+  s_pack_literal = 0;
+  s_pack_repeat = 0;
+  s_image_packed = packed;
+  s_image_transfer_id = transfer_id;
 }
 
 // Appends one received chunk to the photo bitmap. Packed chunks are PackBits
@@ -3912,6 +3957,7 @@ static void render_messages(void) {
 //   row 1:  9 letters x 2 units, centred (1 unit pad each side)
 //   row 2: shift 3 + 7 letters x 2 + delete 3
 //   row 3: 123 4 + comma 2 + space 8 + period 2 + send 4
+//          (on networks with GIFs: 123 4 + gif 3 + space 7; comma stays on the 123 layer)
 // Above the keys sit a 3-slot suggestion strip and the text field, which grows
 // upward (up to KB_MAX_LINES) while the keys stay put. Taps are matched to the
 // nearest key in the touched row, so there are no dead zones between keys.
@@ -3957,7 +4003,8 @@ typedef enum {
   KeySpace,
   KeySend,
   KeyText,
-  KeySuggestion
+  KeySuggestion,
+  KeyGif
 } KeyKind;
 
 typedef struct {
@@ -3989,6 +4036,9 @@ static bool s_kb_touch_checked;
 static bool s_kb_touch_ok;
 static bool s_kb_awaiting_send;
 static bool s_kb_send_keeps_draft;  // sent with no bubble shown: the draft holds the text until "sent"
+static bool s_kb_gif;  // the field is a GIF search: s_kb_draft is the query, s_kb_compose the draft
+static char *s_kb_compose;
+static uint16_t s_kb_compose_cursor;
 
 // Cursor (byte offset into the draft) and the word-wrapped view of the draft.
 static uint16_t s_kb_cursor;
@@ -4108,7 +4158,7 @@ static int touch_keyboard_viewport_height(GRect bounds) {
 static void kb_span(GRect bounds, int y_top, int y_bottom, int *x, int *w) {
   *x = 2;
   *w = bounds.size.w - 4;
-#if defined(PBL_ROUND)
+#if PBL_ROUND
   if (s_messages_root) {
     int right;
     s_round_org = layer_get_frame(s_messages_root).origin;
@@ -4128,6 +4178,11 @@ static int kb_strip_top(GRect keyboard_rect) {
 
 static int kb_row_top(GRect keyboard_rect, int row) {
   return kb_keys_top(keyboard_rect) + (row * KB_ROW_H);
+}
+
+static bool kb_has_gif_key(void) {
+  return !s_touch_keyboard_symbols && s_kb_mode != KeyboardModeEdit &&
+         network_has_feature(s_current_chat_network, "gif");
 }
 
 // Unit range [start, start + count) for a key in a row.
@@ -4154,6 +4209,11 @@ static void kb_key_units(int row, int index, int *start, int *count) {
     static const int counts[5] = {4, 2, 8, 2, 4};
     *start = starts[index];
     *count = counts[index];
+    if (kb_has_gif_key() && (index == 1 || index == 2)) {
+      // "gif" needs a unit more than the comma, taken from space
+      *start += index == 2;
+      *count += index == 1 ? 1 : -1;
+    }
   }
 }
 
@@ -4177,7 +4237,9 @@ static KeyHit kb_key_at(int row, int index) {
       hit.ch = rows[2][index - 1];
     }
   } else if (row == 3) {
-    if (index == 1 || index == 3) {
+    if (index == 1 && kb_has_gif_key()) {
+      hit.kind = KeyGif;
+    } else if (index == 1 || index == 3) {
       // Comma and period live on the bottom row: the most used punctuation.
       hit.kind = KeyChar;
       hit.ch = index == 1 ? ',' : '.';
@@ -4816,6 +4878,9 @@ static void kb_reset_press(void) {
 }
 
 static const char *kb_placeholder(void) {
+  if (s_kb_gif) {
+    return "Search KLIPY";
+  }
   switch (s_kb_mode) {
     case KeyboardModeReply:
       return "Reply...";
@@ -4828,7 +4893,7 @@ static const char *kb_placeholder(void) {
 }
 
 static const char *kb_send_label(void) {
-  return s_kb_mode == KeyboardModeEdit ? "save" : "send";
+  return s_kb_gif ? "find" : s_kb_mode == KeyboardModeEdit ? "save" : "send";
 }
 
 static const char *kb_reply_target(void) {
@@ -4877,7 +4942,7 @@ static void touch_keyboard_draft_received(DictionaryIterator *iter) {
   const char *text = tuple_cstring(iter, MESSAGE_KEY_Text);
   const char *reply_to = tuple_cstring(iter, MESSAGE_KEY_ReplyTo);
   if (!chat_id || !text || strcmp(chat_id, s_current_chat_id) != 0 || s_kb_mode == KeyboardModeEdit ||
-      kb_draft_hash(s_kb_draft, kb_reply_target()) != s_kb_synced) {
+      s_kb_gif || kb_draft_hash(s_kb_draft, kb_reply_target()) != s_kb_synced) {
     return;
   }
   reply_to = text[0] && reply_to ? reply_to : "";
@@ -4893,7 +4958,33 @@ static void touch_keyboard_draft_received(DictionaryIterator *iter) {
   }
 }
 
+// Search starts from the typed text; the draft itself is put back when the search ends.
+static void kb_enter_gif(void) {
+  char *query = malloc_try(TOUCH_KEYBOARD_MAX_TEXT);
+  if (!query) {
+    show_status("Not enough memory");
+    return;
+  }
+  copy_cstr(query, TOUCH_KEYBOARD_MAX_TEXT, s_kb_draft);
+  s_kb_compose = s_kb_draft;
+  s_kb_compose_cursor = s_kb_cursor;
+  s_kb_draft = query;
+  s_kb_gif = true;
+}
+
+static void kb_leave_gif(void) {
+  if (!s_kb_gif) {
+    return;
+  }
+  free(s_kb_draft);
+  s_kb_draft = s_kb_compose;
+  s_kb_compose = NULL;
+  s_kb_cursor = (uint16_t)PG_MIN((int)s_kb_compose_cursor, (int)strlen(s_kb_draft));
+  s_kb_gif = false;
+}
+
 static void close_touch_keyboard(void) {
+  kb_leave_gif();
   kb_reset_press();
   if (!s_touch_keyboard_open) {
     return;
@@ -4913,6 +5004,7 @@ static void close_touch_keyboard(void) {
 
 // Forget the draft entirely (after sending, or when leaving the chat, once Telegram has it).
 static void reset_touch_keyboard(void) {
+  kb_leave_gif();
   kb_save_draft(true);
   close_touch_keyboard();
   s_kb_synced = 0;
@@ -4985,7 +5077,7 @@ static void kb_mark_pending_failed(void) {
     set_message_strings(message, NULL, text, NULL, "not sent", NULL);
     copy_cstr(message->id, sizeof(message->id), "failed");
     // The failed bubble still holds the text, so it comes back as the draft.
-    if (!s_kb_draft[0]) {
+    if (!s_kb_draft[0] && !message_is_gif(message)) {
       copy_cstr(s_kb_draft, TOUCH_KEYBOARD_MAX_TEXT, text);
       s_kb_cursor = (uint16_t)strlen(s_kb_draft);
       if (s_touch_keyboard_open) {
@@ -5034,10 +5126,16 @@ static void kb_trim_trailing_spaces(char *text) {
   }
 }
 
+static void kb_sent(const char *text, bool gif);
+
 static void kb_send(void) {
   char text[TOUCH_KEYBOARD_MAX_TEXT];
   copy_cstr(text, sizeof(text), s_kb_draft);
   kb_trim_trailing_spaces(text);
+  if (s_kb_gif) {
+    open_gif_picker(text);  // empty: trending
+    return;
+  }
   if (!text[0]) {
     show_status("Type a message first");
     return;
@@ -5061,9 +5159,13 @@ static void kb_send(void) {
   if (!send_command("send_message", s_current_chat_id, text, reply_to, NULL)) {
     return;  // Busy: keep the draft and keyboard so the user can tap send again.
   }
+  kb_sent(text, false);
+}
 
+// A message (or GIF) went to the phone: the keyboard closes and its bubble shows until "sent".
+static void kb_sent(const char *text, bool gif) {
   s_kb_awaiting_send = true;
-  if (!s_at_newest) {
+  if (!s_at_newest && !gif) {
     // Sent from the floating bar on an older page: load the newest page, which brings the new
     // message with it, instead of adding it after messages that skip the ones in between. No
     // bubble holds the text meanwhile, so the draft keeps it until the phone says "sent".
@@ -5081,7 +5183,10 @@ static void kb_send(void) {
   s_kb_draft[0] = '\0';  // the phone clears the Telegram draft itself
   s_kb_synced = 0;
   reset_touch_keyboard();
-
+  if (!s_at_newest) {
+    go_to_bottom();  // a GIF from an older page: the newest page brings it
+    return;
+  }
   show_pending_bubble(text);
 }
 
@@ -5149,6 +5254,14 @@ static void kb_activate(KeyHit hit) {
       return;
     case KeySend:
       kb_send();
+      return;
+    case KeyGif:
+      if (s_kb_gif) {
+        kb_leave_gif();
+      } else {
+        kb_enter_gif();
+      }
+      kb_draft_changed();
       return;
     case KeyDelete:
     case KeyText:
@@ -5233,6 +5346,9 @@ static void kb_key_label(KeyHit key, char *buffer, size_t size) {
       return;
     case KeySend:
       copy_cstr(buffer, size, kb_send_label());
+      return;
+    case KeyGif:
+      copy_cstr(buffer, size, "gif");
       return;
     case KeyText:
     case KeySuggestion:
@@ -5398,7 +5514,7 @@ static void draw_touch_keyboard(GContext *ctx, GRect bounds) {
       KeyHit key = kb_key_at(row, i);
       bool pressed = s_kb_press_active && kb_hit_equal(key, s_kb_pressed);
       bool special = key.kind != KeyChar && key.kind != KeySpace;
-      bool accent = key.kind == KeySend ||
+      bool accent = key.kind == KeySend || (key.kind == KeyGif && s_kb_gif) ||
                     (key.kind == KeyShift && !s_touch_keyboard_symbols &&
                      (s_touch_keyboard_shift || s_kb_caps_lock));
       GRect key_rect = kb_key_rect(bounds, keyboard_rect, row, i);
@@ -6733,6 +6849,11 @@ static bool send_active_image_request(void) {
   if (!s_image_message_id[0]) {
     return false;
   }
+#if TOUCH_KEYBOARD_AVAILABLE
+  if (gif_picker_open()) {
+    return gif_send_active();
+  }
+#endif
   Message *message = find_message_by_image_token(s_image_message_id);
   int image_index = message_index_from_ptr(message);
   if (!message || message->image_bitmap || image_index < 0 ||
@@ -6811,6 +6932,12 @@ static bool retry_smaller_photo(Message *message, const char *detail, unsigned s
 // Photos load one at a time, closest to the screen first. Loaded photos stay
 // until their memory is needed for a photo nearer the screen.
 static void request_next_image(void) {
+#if TOUCH_KEYBOARD_AVAILABLE
+  if (gif_picker_open()) {
+    gif_request_next();  // the picker covers the chat: its stills come first
+    return;
+  }
+#endif
   if (!s_messages_root || s_message_count == 0) {
     return;
   }
@@ -7436,6 +7563,16 @@ static void inbox_received_callback(DictionaryIterator *iter, void *context) {
     return;
   }
 
+#if TOUCH_KEYBOARD_AVAILABLE
+  if (strcmp(type, "gif_results") == 0) {
+    Tuple *text = dict_find(iter, MESSAGE_KEY_Text);
+    bool text_ok = text && text->type == TUPLE_CSTRING && memchr(text->value->cstring, '\0', text->length);
+    gif_results_received(tuple_cstring(iter, MESSAGE_KEY_MessageId),
+                         !text ? "" : text_ok ? text->value->cstring : NULL);
+    return;
+  }
+#endif
+
   if (strcmp(type, "appearance") == 0) {
     appearance_receive(iter);
     return;
@@ -7449,6 +7586,9 @@ static void inbox_received_callback(DictionaryIterator *iter, void *context) {
     if (error && strncmp(error, "Send failed", 11) == 0) {
       touch_keyboard_send_result(false);
     }
+#if TOUCH_KEYBOARD_AVAILABLE
+    gif_search_failed(tuple_cstring(iter, MESSAGE_KEY_MessageId));
+#endif
     cancel_message_timeout();
     cancel_message_retry();
     cancel_timer(&s_chat_retry_timer);
@@ -8054,6 +8194,12 @@ static void inbox_received_callback(DictionaryIterator *iter, void *context) {
     int image_width = tuple_int(iter, MESSAGE_KEY_ImageWidth, 0);
     int image_height = tuple_int(iter, MESSAGE_KEY_ImageHeight, 0);
     char *image_format = tuple_cstring(iter, MESSAGE_KEY_Text);
+#if TOUCH_KEYBOARD_AVAILABLE
+    if (message_id && strncmp(message_id, "gif:", 4) == 0) {
+      gif_image_start(message_id, image_size, transfer_id, image_format);
+      return;
+    }
+#endif
     Message *message = find_message_by_image_token(message_id);
     bool is_active_image = message_id && strcmp(message_id, s_image_message_id) == 0;
     IMAGE_DIAG("PGIMG watch image_start msg=%s active=%d transfer=%d bytes=%d dims=%dx%d fmt=%s heap=%u",
@@ -8112,15 +8258,7 @@ static void inbox_received_callback(DictionaryIterator *iter, void *context) {
       mark_messages_dirty();
       return;
     }
-    s_image_buffer_capacity = (uint16_t)image_size;
-    s_image_size = image_size;
-    s_image_received = 0;
-    s_image_expected_offset = 0;
-    s_image_written = 0;
-    s_pack_literal = 0;
-    s_pack_repeat = 0;
-    s_image_packed = packed;
-    s_image_transfer_id = transfer_id;
+    image_transfer_begin(image_size, packed, transfer_id);
     copy_cstr(message->image_error, sizeof(message->image_error), "Receiving");
     set_message_image_progress(message, 25);
     schedule_image_transfer_timeout();
@@ -8159,6 +8297,14 @@ static void inbox_received_callback(DictionaryIterator *iter, void *context) {
         !image_write_chunk(data->value->data, data_len)) {
       APP_LOG(APP_LOG_LEVEL_WARNING, "Image transfer gap for %s at %d expected %d",
               message_id, offset, s_image_expected_offset);
+#if TOUCH_KEYBOARD_AVAILABLE
+      if (strncmp(message_id, "gif:", 4) == 0) {
+        if (!gif_send_active() && !s_image_message_id[0]) {
+          gif_request_next();  // that row gave up: the next one
+        }
+        return;
+      }
+#endif
       if (!retry_active_image_request(message, "Retrying", 0)) {
         if (message) {
           message->image_requested = false;
@@ -8184,6 +8330,12 @@ static void inbox_received_callback(DictionaryIterator *iter, void *context) {
   if (strcmp(type, "image_done") == 0) {
     char *message_id = tuple_cstring(iter, MESSAGE_KEY_MessageId);
     int transfer_id = tuple_int(iter, MESSAGE_KEY_ImageTransferId, 0);
+#if TOUCH_KEYBOARD_AVAILABLE
+    if (message_id && strncmp(message_id, "gif:", 4) == 0) {
+      gif_image_done(message_id, transfer_id);
+      return;
+    }
+#endif
     Message *message = find_message_by_image_token(message_id);
     bool is_active_image = message_id && strcmp(message_id, s_image_message_id) == 0 &&
                            transfer_id == s_image_transfer_id;
@@ -8207,7 +8359,8 @@ static void inbox_received_callback(DictionaryIterator *iter, void *context) {
     if (transfer_complete) {
       destroy_message_bitmap(message);
       // The received bytes are a complete Pebble bitmap: wrap them in place.
-      message->image_bitmap = gbitmap_create_with_data(s_image_buffer);
+      message->image_bitmap = image_blob_valid(s_image_buffer, s_image_size, PBL_DISPLAY_WIDTH, IMAGE_TALL_MAX_H)
+                              ? gbitmap_create_with_data(s_image_buffer) : NULL;
       if (message->image_bitmap) {
         message->image_data = s_image_buffer;
         s_image_buffer = NULL;
@@ -8245,6 +8398,12 @@ static void inbox_received_callback(DictionaryIterator *iter, void *context) {
 
   if (strcmp(type, "image_error") == 0) {
     char *message_id = tuple_cstring(iter, MESSAGE_KEY_MessageId);
+#if TOUCH_KEYBOARD_AVAILABLE
+    if (message_id && strncmp(message_id, "gif:", 4) == 0) {
+      gif_image_error(message_id);
+      return;
+    }
+#endif
     char *detail = tuple_cstring(iter, MESSAGE_KEY_Error);
     int transfer_id = tuple_int(iter, MESSAGE_KEY_ImageTransferId, s_image_transfer_id);
     Message *message = find_message_by_image_token(message_id);
@@ -9570,6 +9729,8 @@ static void main_back_click_handler(ClickRecognizerRef recognizer, void *context
 #define GRID_CELL_H PBL_IF_COLOR_ELSE(60, 46)
 #define GRID_RAIL_W PBL_IF_ROUND_ELSE(0, 14)
 #define GRID_PAD_TOP PBL_IF_ROUND_ELSE(40, 6)
+#define GIF_ROW_H PBL_IF_ROUND_ELSE(100, 96)
+#define GIF_CREDIT_H 18  // "Powered by KLIPY" above the GIFs
 
 static Window *s_grid_window;
 static Layer *s_grid_layer;
@@ -9578,21 +9739,38 @@ static bool s_grid_as_reply;
 static int s_grid_selected;
 static int s_grid_scroll;
 static int s_grid_pressed = -1;
+static void gif_draw(GContext *ctx, GRect bounds);
+static void gif_send(int index);
+static void gif_free_results(void);
+
+static int s_gif_count;
 
 static int emoji_grid_count(void) {
-  return s_grid_mode == EmojiGridReact ? reaction_grid_count() : emoji_reply_count();
+  return s_grid_mode == EmojiGridGif ? s_gif_count :
+         s_grid_mode == EmojiGridReact ? reaction_grid_count() : emoji_reply_count();
+}
+
+static int emoji_grid_cell_h(void) {
+  return s_grid_mode == EmojiGridGif ? GIF_ROW_H : GRID_CELL_H;
+}
+
+static int emoji_grid_pad_top(void) {
+  return GRID_PAD_TOP + (s_grid_mode == EmojiGridGif ? GIF_CREDIT_H : 0);
 }
 
 static const char *emoji_grid_label(int index) {
   return s_grid_mode == EmojiGridReact ? reaction_grid_glyph_at(index) : emoji_reply_glyph_at(index);
 }
 
-// "Remove" (last reaction) gets a full-width row of its own.
+// "Remove" (last reaction) gets a full-width row of its own, as does every GIF.
 static bool emoji_grid_is_wide(int index) {
-  return s_grid_mode == EmojiGridReact && reaction_grid_is_remove(index);
+  return s_grid_mode == EmojiGridGif || (s_grid_mode == EmojiGridReact && reaction_grid_is_remove(index));
 }
 
 static int emoji_grid_row_of(int index) {
+  if (s_grid_mode == EmojiGridGif) {
+    return index;
+  }
   if (emoji_grid_is_wide(index)) {
     return (index + GRID_COLS - 1) / GRID_COLS;
   }
@@ -9612,9 +9790,9 @@ static GRect emoji_grid_cell_rect(GRect bounds, int index) {
   width = bounds.size.w - 56;
 #endif
   int row = emoji_grid_row_of(index);
-  int y = GRID_PAD_TOP + row * GRID_CELL_H - s_grid_scroll;
+  int y = emoji_grid_pad_top() + row * emoji_grid_cell_h() - s_grid_scroll;
   if (emoji_grid_is_wide(index)) {
-    return GRect(left, y, width, GRID_CELL_H);
+    return GRect(left, y, width, emoji_grid_cell_h());
   }
   int col = index % GRID_COLS;
   int x0 = left + (width * col) / GRID_COLS;
@@ -9623,7 +9801,7 @@ static GRect emoji_grid_cell_rect(GRect bounds, int index) {
 }
 
 static int emoji_grid_max_scroll(GRect bounds) {
-  int content = GRID_PAD_TOP * 2 + emoji_grid_row_count() * GRID_CELL_H;
+  int content = emoji_grid_pad_top() + GRID_PAD_TOP + emoji_grid_row_count() * emoji_grid_cell_h();
   return PG_MAX(0, content - bounds.size.h);
 }
 
@@ -9636,12 +9814,15 @@ static void emoji_grid_reveal_selected(void) {
     return;
   }
   GRect bounds = layer_get_bounds(s_grid_layer);
-  int top = GRID_PAD_TOP + emoji_grid_row_of(s_grid_selected) * GRID_CELL_H;
+  int top = emoji_grid_pad_top() + emoji_grid_row_of(s_grid_selected) * emoji_grid_cell_h();
   int margin = PBL_IF_ROUND_ELSE(bounds.size.h / 3, 4);
+  if (s_grid_mode == EmojiGridGif) {
+    margin = PG_MAX(4, PG_MIN(margin, (bounds.size.h - GIF_ROW_H) / 2));  // a GIF row is taller
+  }
   if (top - s_grid_scroll < margin) {
     s_grid_scroll = top - margin;
-  } else if (top + GRID_CELL_H - s_grid_scroll > bounds.size.h - margin) {
-    s_grid_scroll = top + GRID_CELL_H - bounds.size.h + margin;
+  } else if (top + emoji_grid_cell_h() - s_grid_scroll > bounds.size.h - margin) {
+    s_grid_scroll = top + emoji_grid_cell_h() - bounds.size.h + margin;
   }
   emoji_grid_clamp_scroll(bounds);
 }
@@ -9670,6 +9851,10 @@ static void emoji_grid_update_proc(Layer *layer, GContext *ctx) {
     graphics_fill_rect(ctx, GRect(0, 0, GRID_RAIL_W, bounds.size.h), 0, GCornerNone);
     graphics_context_set_fill_color(ctx, GColorWhite);
     graphics_fill_circle(ctx, GPoint(GRID_RAIL_W / 2, 10), 2);
+  }
+  if (s_grid_mode == EmojiGridGif) {
+    gif_draw(ctx, bounds);
+    return;
   }
 
   int count = emoji_grid_count();
@@ -9718,6 +9903,10 @@ static void emoji_grid_commit(int index) {
   if (index < 0 || index >= emoji_grid_count()) {
     return;
   }
+  if (s_grid_mode == EmojiGridGif) {
+    gif_send(index);
+    return;
+  }
   EmojiGridMode mode = s_grid_mode;
   bool as_reply = s_grid_as_reply;
   char glyph[16];
@@ -9739,6 +9928,9 @@ static void emoji_grid_move(int delta) {
   s_grid_selected = (s_grid_selected + delta + count) % count;
   emoji_grid_reveal_selected();
   layer_mark_dirty(s_grid_layer);
+  if (s_grid_mode == EmojiGridGif) {
+    gif_request_next();
+  }
 }
 
 static void emoji_grid_up_handler(ClickRecognizerRef recognizer, void *context) {
@@ -9769,6 +9961,10 @@ static void emoji_grid_window_unload(Window *window) {
     s_grid_window = NULL;
   }
   s_grid_pressed = -1;
+  if (s_grid_mode == EmojiGridGif) {
+    gif_free_results();
+    request_next_image();  // the chat's photos again
+  }
 }
 
 static void open_emoji_grid(EmojiGridMode mode, bool as_reply) {
@@ -9781,10 +9977,12 @@ static void open_emoji_grid(EmojiGridMode mode, bool as_reply) {
   s_grid_selected = 0;
   s_grid_scroll = 0;
   s_grid_pressed = -1;
-  s_grid_window = window_create();
+  // window_create and layer_create kill a system app when the heap is full; this is optional UI.
+  s_grid_window = malloc_try(sizeof(Window));
   if (!s_grid_window) {
     return;
   }
+  window_init(s_grid_window, "");
   window_set_background_color(s_grid_window, ACTION_BG);
   window_set_click_config_provider(s_grid_window, emoji_grid_click_config);
   window_set_window_handlers(s_grid_window, (WindowHandlers) {
@@ -9792,7 +9990,14 @@ static void open_emoji_grid(EmojiGridMode mode, bool as_reply) {
   });
   window_set_touch_bridge_disabled(s_grid_window, true);
   Layer *root = window_get_root_layer(s_grid_window);
-  s_grid_layer = layer_create(layer_get_bounds(root));
+  s_grid_layer = malloc_try(sizeof(Layer));
+  if (!s_grid_layer) {
+    window_destroy(s_grid_window);
+    s_grid_window = NULL;
+    return;
+  }
+  GRect frame = layer_get_bounds(root);
+  layer_init(s_grid_layer, &frame);
   layer_set_update_proc(s_grid_layer, emoji_grid_update_proc);
   layer_add_child(root, s_grid_layer);
   window_stack_push(s_grid_window, true);
@@ -9818,6 +10023,9 @@ static void emoji_grid_touch_drag(int dy) {
   s_grid_scroll -= dy;
   emoji_grid_clamp_scroll(layer_get_bounds(s_grid_layer));
   layer_mark_dirty(s_grid_layer);
+  if (s_grid_mode == EmojiGridGif) {
+    gif_request_next();
+  }
 }
 
 static void emoji_grid_touch_tap(GPoint screen) {
@@ -9836,6 +10044,395 @@ static void emoji_grid_touch_cancel(void) {
     s_grid_pressed = -1;
     layer_mark_dirty(s_grid_layer);
   }
+}
+
+// ---------------------------------------------------------------------------
+// GIF picker: the GIF key's search results (KLIPY, via the phone) in the
+// emoji grid, one per row. Each row shows the GIF's still, fetched like a
+// chat photo ("gif:<slug>" tokens, one transfer at a time); only rows near
+// the screen keep theirs.
+// ---------------------------------------------------------------------------
+
+#define GIF_MAX 8
+#define GIF_TRIES 3
+
+typedef struct {
+  char slug[MAX_GIF_SLUG];
+  uint16_t width;
+  uint16_t height;
+  GBitmap *bitmap;
+  uint8_t *data;
+  uint8_t tries;
+  bool failed;
+} GifResult;
+
+#define GIF_SEARCH_TIMEOUT_MS 15000
+
+static GifResult *s_gifs;
+static bool s_gif_loading;
+static bool s_gif_search_error;
+// The open search's MessageId; the phone echoes it on its results or error.
+static char s_gif_query_id[12];
+static uint16_t s_gif_query_seq;
+static AppTimer *s_gif_search_timer;
+static size_t s_gif_budget;  // the bytes the active still was asked to fit in
+
+static bool gif_picker_open(void) {
+  return s_grid_window && s_grid_mode == EmojiGridGif && s_gifs;
+}
+
+static GifResult *gif_find(const char *token) {
+  for (int i = 0; s_gifs && token && i < s_gif_count; i++) {
+    if (strcmp(s_gifs[i].slug, token + 4) == 0) {
+      return &s_gifs[i];
+    }
+  }
+  return NULL;
+}
+
+static void gif_free_still(GifResult *gif) {
+  if (gif->bitmap) {
+    gbitmap_destroy(gif->bitmap);
+    gif->bitmap = NULL;
+  }
+  free(gif->data);
+  gif->data = NULL;
+}
+
+static void gif_free_results(void) {
+  cancel_timer(&s_gif_search_timer);
+  if (strncmp(s_image_message_id, "gif:", 4) == 0) {
+    cancel_timer(&s_image_retry_timer);
+    reset_image_transfer_state();
+  }
+  for (int i = 0; s_gifs && i < s_gif_count; i++) {
+    gif_free_still(&s_gifs[i]);
+  }
+  free(s_gifs);
+  s_gifs = NULL;
+  s_gif_count = 0;
+}
+
+// The still's size: the GIF's shape, as big as fits its row.
+static GSize gif_box(const GifResult *gif) {
+  GRect cell = emoji_grid_cell_rect(layer_get_bounds(s_grid_layer), 0);
+  int w = cell.size.w - 8;
+  int h = cell.size.h - 8;
+  if (gif->width * h > gif->height * w) {
+    h = PG_MAX(8, (gif->height * w) / gif->width);
+  } else {
+    w = PG_MAX(8, (gif->width * h) / gif->height);
+  }
+  return GSize(w, h);
+}
+
+// Pixels between a row and the screen; 0 when any of it shows.
+static int gif_distance(int index) {
+  GRect bounds = layer_get_bounds(s_grid_layer);
+  GRect cell = emoji_grid_cell_rect(bounds, index);
+  if (cell.origin.y + cell.size.h < 0) {
+    return -(cell.origin.y + cell.size.h);
+  }
+  return PG_MAX(0, cell.origin.y - bounds.size.h);
+}
+
+// Frees the still farthest off screen, if it is farther than min_distance.
+static bool gif_evict_farthest(int min_distance) {
+  int farthest = -1;
+  int farthest_distance = PG_MAX(0, min_distance);
+  for (int i = 0; i < s_gif_count; i++) {
+    if (s_gifs[i].bitmap && gif_distance(i) > farthest_distance) {
+      farthest_distance = gif_distance(i);
+      farthest = i;
+    }
+  }
+  if (farthest < 0) {
+    return false;
+  }
+  gif_free_still(&s_gifs[farthest]);
+  return true;
+}
+
+// Asks the phone for the still of the active token. Chat photos (all hidden
+// behind the picker) and off-screen stills make room first.
+static bool gif_send_active(void) {
+  GifResult *gif = gif_find(s_image_message_id);
+  free_image_transfer_buffer();
+  s_image_transfer_id = 0;
+  s_image_expected_offset = 0;
+  s_image_written = 0;
+  if (!gif || gif->bitmap || gif->tries >= GIF_TRIES) {
+    if (gif && !gif->bitmap) {
+      gif->failed = true;
+      layer_mark_dirty(s_grid_layer);
+    }
+    cancel_timer(&s_image_retry_timer);
+    reset_image_transfer_state();
+    return false;
+  }
+  GSize box = gif_box(gif);
+  size_t wanted = PG_MIN((size_t)MAX_IMAGE_BYTES, (size_t)box.w * box.h + 32);
+  int distance = gif_distance(gif - s_gifs);
+  while (image_heap_available() < wanted && (evict_farthest_image(-1) || gif_evict_farthest(distance))) {
+  }
+  size_t budget = PG_MIN(image_heap_available(), (size_t)MAX_IMAGE_BYTES);
+  if (budget < IMAGE_MIN_BUDGET) {
+    gif->failed = true;
+    layer_mark_dirty(s_grid_layer);
+    reset_image_transfer_state();
+    return false;
+  }
+  char request[32];
+  snprintf(request, sizeof(request), "%u:%u:%d:%d", (unsigned)gif->tries, (unsigned)budget, box.w, box.h);
+  if (send_command_with_status("get_image", s_current_chat_id, request, NULL, s_image_message_id, false)) {
+    s_gif_budget = budget;
+    gif->tries++;
+    schedule_image_prepare_timeout();
+    return true;
+  }
+  schedule_image_retry();
+  return false;
+}
+
+// Frees stills far off screen, then fetches the nearest missing one.
+static void gif_request_next(void) {
+  if (!gif_picker_open() || !s_grid_layer) {
+    return;
+  }
+  int best = -1;
+  int best_distance = GIF_ROW_H + 1;
+  for (int i = 0; i < s_gif_count; i++) {
+    int distance = gif_distance(i);
+    if (distance > GIF_ROW_H) {
+      gif_free_still(&s_gifs[i]);
+      s_gifs[i].failed = false;  // another try when it comes back
+      s_gifs[i].tries = 0;
+    } else if (!s_gifs[i].bitmap && !s_gifs[i].failed && distance < best_distance) {
+      best = i;
+      best_distance = distance;
+    }
+  }
+  if (best < 0 || s_image_message_id[0]) {
+    return;
+  }
+  snprintf(s_image_message_id, sizeof(s_image_message_id), "gif:%s", s_gifs[best].slug);
+  if (!gif_send_active() && !s_image_message_id[0]) {
+    gif_request_next();  // that row gave up: the next one
+  }
+}
+
+static void gif_show_search_failed(void) {
+  s_gif_loading = false;
+  s_gif_search_error = true;
+  layer_mark_dirty(s_grid_layer);
+}
+
+// True when this reply answers the search the picker is waiting for.
+static bool gif_search_answered(const char *query_id) {
+  if (!query_id || strcmp(query_id, s_gif_query_id) != 0 || !gif_picker_open() || !s_gif_loading) {
+    return false;
+  }
+  cancel_timer(&s_gif_search_timer);
+  s_gif_loading = false;
+  return true;
+}
+
+// Text: up to GIF_MAX lines of "<slug> <width> <height>"; empty when nothing matched.
+// NULL (a malformed reply) shows the search failed.
+static void gif_results_received(const char *query_id, const char *text) {
+  if (!gif_search_answered(query_id)) {
+    return;
+  }
+  if (!text) {
+    gif_show_search_failed();
+    return;
+  }
+  for (const char *line = text; *line && s_gif_count < GIF_MAX;) {
+    const char *end = strchr(line, '\n');
+    size_t len = end ? (size_t)(end - line) : strlen(line);
+    const char *space = memchr(line, ' ', len);
+    size_t slug_len = space ? (size_t)(space - line) : 0;
+    const char *second = space ? memchr(space + 1, ' ', len - slug_len - 1) : NULL;
+    long width = space && isdigit((unsigned char)space[1]) ? strtol(space + 1, NULL, 10) : 0;
+    long height = second && isdigit((unsigned char)second[1]) ? strtol(second + 1, NULL, 10) : 0;
+    // A slug too long for the token is dropped, not cut short.
+    if (slug_len > 0 && slug_len < MAX_GIF_SLUG && width > 0 && height > 0 && width <= 2000 &&
+        height <= 2000) {
+      GifResult *gif = &s_gifs[s_gif_count++];
+      memset(gif, 0, sizeof(*gif));
+      memcpy(gif->slug, line, slug_len);
+      gif->width = (uint16_t)width;
+      gif->height = (uint16_t)height;
+    }
+    line += end ? len + 1 : len;
+  }
+  if (s_grid_layer) {
+    layer_mark_dirty(s_grid_layer);
+  }
+  gif_request_next();
+}
+
+static void gif_search_failed(const char *query_id) {
+  if (gif_search_answered(query_id)) {
+    gif_show_search_failed();
+  }
+}
+
+// No answer: a reply that still comes is ignored, as the picker stops loading.
+static void gif_search_timeout(void *data) {
+  s_gif_search_timer = NULL;
+  if (gif_picker_open() && s_gif_loading) {
+    gif_show_search_failed();
+  }
+}
+
+static void gif_transfer_end(void) {
+  cancel_timer(&s_image_retry_timer);
+  reset_image_transfer_state();
+  if (s_grid_layer) {
+    layer_mark_dirty(s_grid_layer);
+  }
+  gif_request_next();
+}
+
+static void gif_image_start(const char *token, int image_size, int transfer_id, const char *format) {
+  GifResult *gif = gif_find(token);
+  if (!gif || strcmp(token, s_image_message_id) != 0) {
+    return;
+  }
+  bool packed = format && strcmp(format, "pbz") == 0;
+  if (transfer_id <= 0 || image_size <= 12 || image_size > MAX_IMAGE_BYTES ||
+      !(packed || (format && strcmp(format, "pbi") == 0))) {
+    gif->failed = true;
+    gif_transfer_end();
+    return;
+  }
+  free_image_transfer_buffer();
+  reset_avatar_transfer_state();
+  int distance = gif_distance(gif - s_gifs);
+  while (image_heap_available() < (size_t)image_size &&
+         (evict_farthest_image(-1) || gif_evict_farthest(distance))) {
+  }
+  s_image_buffer = (size_t)image_size <= s_gif_budget && image_heap_available() >= (size_t)image_size
+                     ? malloc_try(image_size) : NULL;
+  if (!s_image_buffer) {
+    gif->failed = true;
+    gif_transfer_end();
+    return;
+  }
+  image_transfer_begin(image_size, packed, transfer_id);
+  schedule_image_transfer_timeout();
+}
+
+static void gif_image_done(const char *token, int transfer_id) {
+  GifResult *gif = gif_find(token);
+  if (!gif || strcmp(token, s_image_message_id) != 0 || transfer_id != s_image_transfer_id) {
+    return;
+  }
+  // Incomplete or undecodable: asked again (gif_send_active counts the tries).
+  GSize box = gif_box(gif);
+  if (s_image_buffer && s_image_written == s_image_size &&
+      image_blob_valid(s_image_buffer, s_image_size, box.w, box.h)) {
+    gif_free_still(gif);
+    gif->bitmap = gbitmap_create_with_data(s_image_buffer);
+    if (gif->bitmap) {
+      gif->data = s_image_buffer;
+      s_image_buffer = NULL;
+      gif->tries = 0;
+    }
+  }
+  gif_transfer_end();
+}
+
+static void gif_image_error(const char *token) {
+  GifResult *gif = gif_find(token);
+  if (token && strcmp(token, s_image_message_id) == 0) {
+    if (gif) {
+      gif->failed = true;
+    }
+    gif_transfer_end();
+  }
+}
+
+static void gif_draw(GContext *ctx, GRect bounds) {
+  GFont small = fonts_get_system_font(FONT_KEY_GOTHIC_14);
+  GFont font = fonts_get_system_font(FONT_KEY_GOTHIC_24_BOLD);
+  int left = GRID_RAIL_W + 2;
+  graphics_context_set_text_color(ctx, ACTION_TEXT);
+  graphics_draw_text(ctx, "Powered by KLIPY", small,
+                     GRect(left, GRID_PAD_TOP - s_grid_scroll, bounds.size.w - left - 2, GIF_CREDIT_H),
+                     GTextOverflowModeTrailingEllipsis, GTextAlignmentCenter, NULL);
+  if (s_gif_count == 0) {
+    const char *label = s_gif_loading ? "Searching..." : s_gif_search_error ? "Search failed" : "No GIFs";
+    graphics_context_set_text_color(ctx, GColorWhite);
+    graphics_draw_text(ctx, label, font, GRect(left, bounds.size.h / 2 - 16, bounds.size.w - left - 2, 32),
+                       GTextOverflowModeTrailingEllipsis, GTextAlignmentCenter, NULL);
+    return;
+  }
+  for (int i = 0; i < s_gif_count; i++) {
+    GRect cell = emoji_grid_cell_rect(bounds, i);
+    if (cell.origin.y + cell.size.h < 0 || cell.origin.y > bounds.size.h) {
+      continue;
+    }
+    GRect face = grect_inset(cell, GEdgeInsets(2));
+    bool highlighted = i == s_grid_selected || i == s_grid_pressed;
+    graphics_context_set_fill_color(ctx, i == s_grid_pressed ? APP_COLOR : highlighted ? GColorWhite : GColorDarkGray);
+    graphics_fill_rect(ctx, face, 6, GCornersAll);
+    GSize size = s_gifs[i].bitmap ? gbitmap_get_bounds(s_gifs[i].bitmap).size : gif_box(&s_gifs[i]);
+    GRect still = GRect(cell.origin.x + (cell.size.w - size.w) / 2, cell.origin.y + (cell.size.h - size.h) / 2,
+                        size.w, size.h);
+    if (s_gifs[i].bitmap) {
+      graphics_draw_bitmap_in_rect(ctx, s_gifs[i].bitmap, still);
+      continue;
+    }
+    graphics_context_set_fill_color(ctx, GColorBlack);
+    graphics_fill_rect(ctx, still, 0, GCornerNone);
+    graphics_context_set_text_color(ctx, ACTION_TEXT);
+    graphics_draw_text(ctx, s_gifs[i].failed ? "GIF" : "Loading...", small,
+                       GRect(still.origin.x, still.origin.y + still.size.h / 2 - 10, still.size.w, 20),
+                       GTextOverflowModeTrailingEllipsis, GTextAlignmentCenter, NULL);
+  }
+}
+
+// Search with the field's text (empty: trending); the results open over the keyboard.
+static void open_gif_picker(const char *query) {
+  if (s_grid_window) {
+    return;
+  }
+  s_gifs = malloc_try(GIF_MAX * sizeof(GifResult));
+  if (!s_gifs) {
+    show_status("Not enough memory");
+    return;
+  }
+  s_gif_count = 0;
+  open_emoji_grid(EmojiGridGif, false);
+  if (!s_grid_window) {
+    gif_free_results();
+    show_status("Not enough memory");
+    return;
+  }
+  snprintf(s_gif_query_id, sizeof(s_gif_query_id), "gifq:%u", (unsigned)++s_gif_query_seq);
+  if (!send_command("gif_search", s_current_chat_id, query, NULL, s_gif_query_id)) {
+    emoji_grid_close();  // "Bridge busy": the keyboard is still there to try again
+    return;
+  }
+  s_gif_loading = true;
+  s_gif_search_error = false;
+  s_gif_search_timer = app_timer_register(GIF_SEARCH_TIMEOUT_MS, gif_search_timeout, NULL);
+  clear_active_image_request();  // the chat's photo transfer gives way to the stills
+}
+
+static void gif_send(int index) {
+  char slug[MAX_GIF_SLUG];
+  copy_cstr(slug, sizeof(slug), s_gifs[index].slug);
+  const char *reply_to = kb_reply_target();
+  show_status("Sending...");
+  if (!send_command("send_gif", s_current_chat_id, slug, reply_to[0] ? reply_to : NULL, NULL)) {
+    return;  // Busy: the picker stays, so the user can tap again.
+  }
+  emoji_grid_close();
+  kb_leave_gif();
+  kb_sent("[GIF]", true);  // the typed text went into the search, so the field empties
 }
 #endif
 
