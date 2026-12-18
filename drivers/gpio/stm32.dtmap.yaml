@@ -38,3 +38,5 @@ args:
   - hwlock: 0
     up: true
     optional: true
+  - supply: vddio2
+    optional: true

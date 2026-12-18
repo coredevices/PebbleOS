@@ -222,6 +222,13 @@ int pbl_gpio_stm32_init(const struct pbl_device *dev) {
   const struct pbl_gpio_stm32 *gpio = PBL_CONTAINER_OF(dev, const struct pbl_gpio_stm32, port.dev);
   int ret;
 
+#ifdef CONFIG_REGULATOR
+  ret = pbl_regulator_enable(gpio->supply);
+  if (ret != 0) {
+    return ret;
+  }
+#endif
+
   ret = pbl_clk_enable(&gpio->clk);
   if (ret != 0) {
     return ret;
