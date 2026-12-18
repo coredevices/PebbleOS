@@ -8,6 +8,7 @@ config TOUCH_FT6236
     select I2C
     select KERNEL_SYS_WORKQ
     select PINCTRL
+    select REGULATOR
     help
       Support for the FocalTech FT6x36 touch controllers, such as the
       FT6236 and the FT6146.
