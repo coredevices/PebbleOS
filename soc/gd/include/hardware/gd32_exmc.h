@@ -1,0 +1,31 @@
+/* SPDX-FileCopyrightText: 2026 Core Devices LLC */
+/* SPDX-License-Identifier: Apache-2.0 */
+
+#pragma once
+
+#include <pbl/util/bits.h>
+
+#define GD32_EXMC_SNCTL_OFFSET(r)  (0x00U + 0x8U * (r))
+#define GD32_EXMC_SNTCFG_OFFSET(r) (0x04U + 0x8U * (r))
+
+#define EXMC_SNCTL_NRBKEN     PBL_BIT(0)
+#define EXMC_SNCTL_NRMUX      PBL_BIT(1)
+#define EXMC_SNCTL_NRTP_MASK  PBL_GENMASK(3, 2)
+#define EXMC_SNCTL_NRTP_SRAM  0U
+#define EXMC_SNCTL_NRTP_PSRAM 1U
+#define EXMC_SNCTL_NRTP_NOR   2U
+#define EXMC_SNCTL_NRW_MASK   PBL_GENMASK(5, 4)
+#define EXMC_SNCTL_NREN       PBL_BIT(6)
+#define EXMC_SNCTL_SBRSTEN    PBL_BIT(8)
+#define EXMC_SNCTL_NRWTPOL    PBL_BIT(9)
+#define EXMC_SNCTL_NRWTCFG    PBL_BIT(11)
+#define EXMC_SNCTL_WREN       PBL_BIT(12)
+#define EXMC_SNCTL_NRWTEN     PBL_BIT(13)
+#define EXMC_SNCTL_SYNCWR     PBL_BIT(19)
+
+#define EXMC_SNTCFG_ASET_MASK   PBL_GENMASK(3, 0)
+#define EXMC_SNTCFG_AHLD_MASK   PBL_GENMASK(7, 4)
+#define EXMC_SNTCFG_DSET_MASK   PBL_GENMASK(15, 8)
+#define EXMC_SNTCFG_BUSLAT_MASK PBL_GENMASK(19, 16)
+#define EXMC_SNTCFG_CKDIV_MASK  PBL_GENMASK(23, 20)
+#define EXMC_SNTCFG_DLAT_MASK   PBL_GENMASK(27, 24)
