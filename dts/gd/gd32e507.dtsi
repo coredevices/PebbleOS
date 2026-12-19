@@ -121,6 +121,26 @@
 			status = "disabled";
 		};
 
+		i2c0: i2c@40005400 {
+			compatible = "gd,gd32e507-i2c";
+			reg = <0x40005400 0x400>;
+			interrupts = <31>, <32>;
+			clocks = <&rcu GD32E507_RCU_CLK_I2C0>;
+			#address-cells = <1>;
+			#size-cells = <0>;
+			status = "disabled";
+		};
+
+		i2c1: i2c@40005800 {
+			compatible = "gd,gd32e507-i2c";
+			reg = <0x40005800 0x400>;
+			interrupts = <33>, <34>;
+			clocks = <&rcu GD32E507_RCU_CLK_I2C1>;
+			#address-cells = <1>;
+			#size-cells = <0>;
+			status = "disabled";
+		};
+
 		pmu: power-management@40007000 {
 			compatible = "gd,gd32e507-pmu";
 			reg = <0x40007000 0x400>;
