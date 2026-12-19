@@ -1,0 +1,9 @@
+# SPDX-FileCopyrightText: 2026 Core Devices LLC
+# SPDX-License-Identifier: Apache-2.0
+
+class: esc
+type: struct pbl_esc
+include: pbl/drivers/esc.h
+driver-include: pbl/drivers/esc/driver.h
+roles:
+  esc: ESC

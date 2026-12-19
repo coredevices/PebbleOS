@@ -1,0 +1,16 @@
+# SPDX-FileCopyrightText: 2026 Core Devices LLC
+# SPDX-License-Identifier: Apache-2.0
+
+menuconfig ESC
+    bool "EtherCAT slave controller"
+    help
+      EtherCAT slave controller class (pbl/drivers/esc.h) and its
+      drivers.
+
+if ESC
+
+module = DRIVER_ESC
+module-str = EtherCAT slave controller
+source "subsys/logging/Kconfig.template.log_level"
+
+endif # ESC
