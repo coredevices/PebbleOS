@@ -5,6 +5,7 @@ compatible:
   - st,stm32g4-exti
   - st,stm32-exti
   - st,stm32h7-exti
+  - gd,gd32e507-exti
 config: INTC_STM32_EXTI
 class: intc
 define: PBL_INTC_STM32_EXTI_DEFINE
