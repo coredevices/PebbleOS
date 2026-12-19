@@ -10,5 +10,7 @@ backlight: backlight
 touch: touchscreen
 accel: imu
 gyro: imu
+rng: rng
+crypto: aes
 system_clocksource: lptimer1_timer
 system_clockevent: lptimer1_timer

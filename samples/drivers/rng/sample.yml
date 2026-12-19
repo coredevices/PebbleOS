@@ -8,7 +8,6 @@ expect:
   - 'Sample done'
 skip:
   - nucleo_g431rb
-  - stm32l562e_dk
   - stm32h747i_disco/m4
 integration:
   - qemu_pebble/m33
@@ -16,6 +15,7 @@ integration:
   - obelix@pvt
   - sf32lb57_dpi_hdk
   - stm32h747i_disco/m7
+  - stm32l562e_dk
   - nrf52840dk
   - nrf52dk
   - nrf54l15dk/cpuapp
