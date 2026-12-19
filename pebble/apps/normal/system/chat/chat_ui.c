@@ -4523,6 +4523,11 @@ static void kb_match_case(const char *typed, char *word) {
 // Id of the phone word request the strip waits for; empty when none.
 static char s_kb_words_query[12];
 static uint16_t s_kb_words_seq;
+// The request is a swipe decode: its best word replaces the one inserted
+static bool s_kb_words_decode;
+// Case of the swiped word, for the phone's words
+static char s_kb_swipe_style[3];
+#define KB_BEFORE_MAX 40
 
 static void kb_clear_strip(void) {
   memset(s_kb_sugg, 0, sizeof(s_kb_sugg));
@@ -4541,12 +4546,41 @@ static void kb_copy_word(int start, char *typed, char *lower) {
 
 // The phone's word engine (networks with "kb_words"): a bigger dictionary that learns from what
 // was sent. It answers in the background; its words replace the strip if nothing changed meanwhile.
-static void kb_ask_phone(const char *command, const char *text) {
+// `before` is the text in front of the word, for context.
+static void kb_ask_phone(const char *command, const char *text, int before_end) {
   if (!network_has_feature(s_current_chat_network, "kb_words")) {
     return;
   }
+  char before[KB_BEFORE_MAX + 1];
+  int start = PG_MAX(before_end - KB_BEFORE_MAX, 0);
+  while (start < before_end && ((uint8_t)s_kb_draft[start] & 0xC0) == 0x80) {
+    start++;  // from a character's first byte
+  }
+  memcpy(before, s_kb_draft + start, before_end - start);
+  before[before_end - start] = '\0';
   snprintf(s_kb_words_query, sizeof(s_kb_words_query), "kbq:%u", (unsigned)++s_kb_words_seq);
-  send_command_with_status(command, s_current_chat_id, text, NULL, s_kb_words_query, false);
+  s_kb_words_decode = strcmp(command, "kb_decode") == 0;
+  send_command_with_status(command, s_current_chat_id, text, before, s_kb_words_query, false);
+}
+
+static void kb_capitalise_i(char *word);
+static bool kb_replace(int start, int old_len, const char *text);
+static void kb_layout_changed(void);
+
+// The phone decoded the swipe differently: its word takes the inserted one's place.
+static void kb_replace_swiped(char *word) {
+  kb_match_case(s_kb_swipe_style, word);
+  kb_capitalise_i(word);
+  int len = (int)strlen(word);
+  if (s_kb_rep_start + s_kb_rep_len > (int)strlen(s_kb_draft) ||
+      (len == s_kb_rep_len && memcmp(s_kb_draft + s_kb_rep_start, word, len) == 0) ||
+      !kb_replace(s_kb_rep_start, s_kb_rep_len, word)) {
+    return;
+  }
+  s_kb_cursor = (uint16_t)(s_kb_cursor + len - s_kb_rep_len);
+  s_kb_rep_len = (uint16_t)len;
+  s_kb_auto_sp = s_kb_cursor;
+  kb_layout_changed();
 }
 
 // Text: up to KB_SUGGESTIONS words, one per line, best first.
@@ -4573,6 +4607,13 @@ static void touch_keyboard_words_received(DictionaryIterator *iter) {
     line += end ? len + 1 : len;
   }
   if (count > 0) {
+    if (s_kb_words_decode && s_kb_strip_mode == KbStripSwipe) {
+      for (int i = 0; i < count; i++) {
+        kb_match_case(s_kb_swipe_style, words[i]);
+        kb_capitalise_i(words[i]);
+      }
+      kb_replace_swiped(words[0]);
+    }
     memcpy(s_kb_sugg, words, sizeof(s_kb_sugg));
     kb_dirty();
   }
@@ -4594,7 +4635,7 @@ static void kb_refresh_strip(void) {
     copy_cstr(s_kb_sugg[i], KB_WORD_MAX, found[i]);
     kb_match_case(typed, s_kb_sugg[i]);
   }
-  kb_ask_phone("kb_suggest", typed);
+  kb_ask_phone("kb_suggest", typed, start);
 }
 
 // The text changed in a way that is not an autocorrect or a swipe.
@@ -4818,6 +4859,7 @@ static void kb_delete(void) {
 // Inserts the best swiped word (a space first when the text before it needs
 // one, and one after it) and offers the alternatives in the strip.
 static void kb_commit_swipe(void) {
+  s_kb_words_query[0] = '\0';  // an earlier swipe's answer no longer fits the text
   char found[KB_SUGGESTIONS][KB_WORD_MAX];
   int count = s_kb_words_ready ? kb_words_swipe(s_kb_swipe_keys, s_kb_swipe_x, s_kb_swipe_y, s_kb_swipe_pts,
                                                    found, KB_SUGGESTIONS) : 0;
@@ -4826,6 +4868,7 @@ static void kb_commit_swipe(void) {
     return;
   }
   const char *style = s_kb_caps_lock ? "AA" : (s_touch_keyboard_shift && !s_touch_keyboard_symbols) ? "A" : "a";
+  copy_cstr(s_kb_swipe_style, sizeof(s_kb_swipe_style), style);
   for (int i = 0; i < count && i < KB_SUGGESTIONS; i++) {
     kb_match_case(style, found[i]);
     kb_capitalise_i(found[i]);
@@ -4850,7 +4893,17 @@ static void kb_commit_swipe(void) {
   for (int i = 0; i < count && i < KB_SUGGESTIONS; i++) {
     copy_cstr(s_kb_sugg[i], KB_WORD_MAX, found[i]);
   }
-  kb_ask_phone("kb_decode", s_kb_swipe_keys);
+  // Keys, then the finger path as xxyy hex
+  static char path[KB_SWIPE_KEYS_MAX + 1 + 4 * KB_SWIPE_PTS + 1];
+  int o = snprintf(path, sizeof(path), "%s\n", s_kb_swipe_keys);
+  for (int i = 0; i < s_kb_swipe_pts && o + 4 < (int)sizeof(path); i++) {
+    o += snprintf(path + o, sizeof(path) - o, "%02x%02x", s_kb_swipe_x[i], s_kb_swipe_y[i]);
+  }
+  int before_end = s_kb_rep_start;
+  while (before_end > 0 && s_kb_draft[before_end - 1] == ' ') {
+    before_end--;
+  }
+  kb_ask_phone("kb_decode", path, before_end);
 }
 
 // Moves the cursor to the character nearest a touch in the field.
