@@ -1,0 +1,11 @@
+# SPDX-FileCopyrightText: 2026 Core Devices LLC
+# SPDX-License-Identifier: Apache-2.0
+
+config SPI_MEM_GD32_SQPI
+    bool "GigaDevice GD32 SQPI"
+    default y
+    depends on DT_HAS_GD_GD32E507_SQPI_ENABLED
+    select CLK
+    select PINCTRL
+    help
+      Support for the GigaDevice GD32 SQPI controller.
