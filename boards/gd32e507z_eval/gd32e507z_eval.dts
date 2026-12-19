@@ -75,6 +75,11 @@
 	status = "okay";
 };
 
+// The EEPROM
+&gpiob {
+	status = "okay";
+};
+
 // Key B
 &gpioc {
 	status = "okay";
@@ -119,6 +124,22 @@
 	pinctrl-0 = <&usart0_default>;
 	pinctrl-names = "default";
 	status = "okay";
+};
+
+// The EEPROM, an AT24C02, with pull-ups of 4.7 kΩ on the bus
+&i2c0 {
+	pinctrl-0 = <&i2c0_default>;
+	pinctrl-names = "default";
+	clock-frequency = <400000>;
+	scl-gpios = <&gpiob 6 (GPIO_ACTIVE_HIGH | GPIO_OPEN_DRAIN)>;
+	sda-gpios = <&gpiob 7 (GPIO_ACTIVE_HIGH | GPIO_OPEN_DRAIN)>;
+	status = "okay";
+
+	eeprom: eeprom@50 {
+		compatible = "atmel,24c02";
+		reg = <0x50>;
+		pagesize = <8>;
+	};
 };
 
 // The system timer

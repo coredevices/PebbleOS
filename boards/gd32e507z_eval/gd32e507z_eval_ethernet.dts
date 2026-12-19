@@ -5,10 +5,6 @@
 // the touch controller
 #include "gd32e507z_eval.dts"
 
-&gpiob {
-	status = "okay";
-};
-
 &spi0 {
 	status = "disabled";
 };
