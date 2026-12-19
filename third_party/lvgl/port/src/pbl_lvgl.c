@@ -52,6 +52,8 @@ static void *s_fb_raw;
 static enum pbl_display_format s_format;
 /* LVGL renders in the frame, in the format of the display */
 static bool s_direct;
+/* No frame: the areas LVGL renders go straight to the display */
+static bool s_areas;
 static int32_t s_dirty_y0;
 static int32_t s_dirty_y1;
 /* The frame being sent while the next one is rendered in the other, with two of them. */
@@ -214,6 +216,19 @@ static void prv_flush(lv_display_t *disp, const lv_area_t *area, uint8_t *px_map
   int32_t w = lv_area_get_width(area);
   uint32_t stride = lv_draw_buf_width_to_stride((uint32_t)w, lv_display_get_color_format(disp));
 
+  if (s_areas) {
+    struct pbl_display_buffer buf = {.data = px_map, .pitch = stride};
+    int ret = pbl_display_write(DISPLAY, &buf, (uint16_t)area->x1, (uint16_t)area->y1,
+                                (uint16_t)area->x2, (uint16_t)area->y2);
+
+    if (ret != 0) {
+      PBL_LOG_ERR("lvgl: display update failed (%d)", ret);
+    }
+
+    lv_display_flush_ready(disp);
+    return;
+  }
+
   /* A buffer of indexed colors starts with them. */
   if (s_format == PBL_DISPLAY_FORMAT_MONO) {
     px_map += MONO_PALETTE_SIZE;
@@ -321,11 +336,17 @@ static int prv_display_init(void) {
     s_fb_allocated = true;
   }
 
-  if (!s_direct) {
+  /* Without the memory for a frame, a display that takes areas by themselves gets them. */
+  s_areas = s_direct && s_fb.data == nullptr && pbl_display_takes_areas(DISPLAY);
+
+  if (!s_direct || s_areas) {
     buf_raw = pbl_malloc(buf_size + LV_DRAW_BUF_ALIGN - 1U);
     buf = prv_align(buf_raw, format);
+    if (buf == nullptr) {
+      goto err;
+    }
   }
-  if (s_fb.data == nullptr || (!s_direct && buf == nullptr)) {
+  if (s_fb.data == nullptr && !s_areas) {
     goto err;
   }
 
