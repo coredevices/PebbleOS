@@ -1,0 +1,78 @@
+# SPDX-License-Identifier: (GPL-2.0-only OR BSD-2-Clause)
+%YAML 1.2
+---
+$id: http://devicetree.org/schemas/net/can/st,stm32l5-fdcan.yaml#
+$schema: http://devicetree.org/meta-schemas/core.yaml#
+
+title: ST STM32L5 FDCAN controller
+
+maintainers:
+  - Gerard Marull-Paretas <gerard@teslabs.com>
+
+description:
+  CAN FD controller of the STM32L5, a Bosch M_CAN core (release 3.2.1)
+  with its own register map above 0x80 and a message RAM of fixed layout - 28 standard and 8
+  extended filters, two receive FIFOs, a transmit event FIFO and a
+  transmit FIFO of three elements each - and its clock divider in the
+  registers that follow the core's. Its time quanta are counted in the
+  kernel clock.
+
+allOf:
+  - $ref: can-controller.yaml#
+
+properties:
+  compatible:
+    const: st,stm32l5-fdcan
+
+  reg:
+    items:
+      - description: registers of the core and the clock divider
+      - description: message RAM
+
+  reg-names:
+    items:
+      - const: m_can
+      - const: message_ram
+
+  interrupts:
+    items:
+      - description: interrupt line 0
+      - description: interrupt line 1
+
+  interrupt-names:
+    items:
+      - const: int0
+      - const: int1
+
+  clocks:
+    maxItems: 1
+
+  resets:
+    maxItems: 1
+
+  pinctrl-0: true
+
+  pinctrl-names:
+    const: default
+
+required:
+  - compatible
+  - reg
+  - reg-names
+  - interrupts
+  - interrupt-names
+  - clocks
+
+unevaluatedProperties: false
+
+examples:
+  - |
+    can@4000a400 {
+        compatible = "st,stm32l5-fdcan";
+        reg = <0x4000a400 0x400>, <0x4000ac00 0x350>;
+        reg-names = "m_can", "message_ram";
+        interrupts = <39>, <40>;
+        interrupt-names = "int0", "int1";
+        clocks = <&rcc 66>;
+        resets = <&rcc 489>;
+    };
