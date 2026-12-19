@@ -1,0 +1,47 @@
+# SPDX-FileCopyrightText: 2026 Core Devices LLC
+# SPDX-License-Identifier: Apache-2.0
+
+device:
+  type: 0x00020192
+  name: PebbleOS EtherCAT drive sample
+  product_code: 3
+  revision: 1
+
+ethercat:
+  mailbox: 128
+
+errors: 4
+
+cia402:
+  modes:
+    - pv
+    - csp
+    - csv
+
+rpdos:
+  - mapping:
+      - controlword
+      - modes_of_operation
+      - target_position
+      - target_velocity
+
+tpdos:
+  - mapping:
+      - statusword
+      - modes_of_operation_display
+  - mapping:
+      - position_actual_value
+      - velocity_actual_value
+
+objects:
+  # Writing an error code makes the drive fault with it
+  - index: 0x2000
+    name: simulated_fault
+    type: u16
+    access: rw
+  - index: 0x2001
+    name: label
+    type: string
+    size: 200
+    access: rw
+    default: A simulated motor behind a CiA 402 drive, reached over EtherCAT, whose label is longer than one mailbox so that it goes in segments

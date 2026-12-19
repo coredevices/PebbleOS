@@ -941,6 +941,7 @@ Samples:
   files:
     - docs/subsystems/ethercat.md
     - include/pbl/ethercat/
+    - samples/subsys/ethercat/
     - subsys/ethercat/
     - tests/unit/subsys/ethercat/
 
