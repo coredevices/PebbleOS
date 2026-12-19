@@ -6,7 +6,8 @@ writes of its registers, moves the process data through its FMMUs and
 SyncManagers, and runs the distributed clocks. The processor reaches the ESC
 memory, registers from `0x0000` and process data RAM from `0x1000`, through
 the controller's process data interface (PDI). The EtherCAT stack drives the
-state machine, the mailbox and the process data there.
+state machine, the mailbox and the process data there (see
+{doc}`../subsystems/ethercat`).
 
 The class reads and writes the ESC memory, locking the controller, and hands
 the controller's interrupts to a callback: the PDI interrupt, raised by the

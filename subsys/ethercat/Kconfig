@@ -1,0 +1,66 @@
+# SPDX-FileCopyrightText: 2026 Core Devices LLC
+# SPDX-License-Identifier: Apache-2.0
+
+menuconfig ETHERCAT
+    bool "EtherCAT"
+    select ESC
+    help
+      EtherCAT device on an EtherCAT slave controller: state machine,
+      mailbox and process data exchange, free running, synchronous to
+      the outputs or to the distributed clocks SYNC0 signal.
+
+if ETHERCAT
+
+config ETHERCAT_THREAD_PRIO
+    int "Thread priority"
+    default 4
+    help
+      Priority of the thread every device runs on, the highest by
+      default: the process data exchange and its callbacks run on it.
+
+config ETHERCAT_THREAD_STACK_SIZE
+    int "Thread stack size in bytes"
+    default 1536
+
+config ETHERCAT_MBX_SIZE_MAX
+    int "Largest mailbox, in bytes"
+    default 128
+    range 16 1024
+    help
+      Largest mailbox SyncManager a device supports, the room of each
+      queued message.
+
+config ETHERCAT_MBX_QUEUE
+    int "Mailbox messages queued for the master per device"
+    default 4
+    range 1 255
+
+config ETHERCAT_MBX_HANDLERS
+    int "Mailbox protocols per device"
+    default 2
+    range 1 8
+
+config ETHERCAT_PD_SIZE_MAX
+    int "Largest process data, outputs or inputs, in bytes"
+    default 64
+    range 1 1024
+
+config ETHERCAT_DC_CYCLE_MIN_US
+    int "Shortest SYNC0 cycle accepted, in microseconds"
+    default 500
+    help
+      Masters asking for a shorter distributed clocks cycle are refused
+      with AL status code 0x0036.
+
+config ETHERCAT_WD_POLL_MS
+    int "Outputs watchdog poll period in milliseconds"
+    default 10
+    help
+      How often the device checks the controller's outputs watchdog in
+      Op, when the master enables it.
+
+module = ETHERCAT
+module-str = EtherCAT
+source "subsys/logging/Kconfig.template.log_level"
+
+endif

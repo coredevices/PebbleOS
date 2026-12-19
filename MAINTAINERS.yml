@@ -933,6 +933,16 @@ Samples:
     - subsys/crypto/
     - tests/unit/subsys/crypto/
 
+"Subsystems: EtherCAT":
+  status: maintained
+  maintainers:
+    - gmarull
+  files:
+    - docs/subsystems/ethercat.md
+    - include/pbl/ethercat/
+    - subsys/ethercat/
+    - tests/unit/subsys/ethercat/
+
 "Subsystems: File system":
   status: maintained
   maintainers:
