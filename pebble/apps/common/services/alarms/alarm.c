@@ -103,6 +103,9 @@ typedef struct PBL_PACKED {
       uint8_t tone : 3;
       //! Whether a just once alarm is deleted when the user dismisses it. Default 0 (kept).
       bool delete_on_dismiss : 1;
+      //! Whether the alarm ramps its vibration up instead of starting at full strength. Default 0
+      //! (off) so legacy alarms loaded from older firmware keep their current behaviour.
+      bool gentle_wake : 1;
     };
     uint8_t flags;
   };
@@ -585,6 +588,7 @@ static void prv_persist_alarm(struct pbl_settings_file *fd, Alarm *alarm) {
     .vibrate_disabled = alarm->config.vibrate_disabled,
     .tone = alarm->config.tone,
     .delete_on_dismiss = alarm->config.delete_on_dismiss,
+    .gentle_wake = alarm->config.gentle_wake,
   };
   memcpy(&config.scheduled_days, alarm->config.scheduled_days, sizeof(config.scheduled_days));
   pbl_settings_set(fd, &key, sizeof(key), &config, sizeof(config));
@@ -628,6 +632,7 @@ static bool prv_alarm_get_config(struct pbl_settings_file *file, AlarmId id,
       .vibrate_disabled = config.vibrate_disabled,
       .tone = config.tone,
       .delete_on_dismiss = config.delete_on_dismiss,
+      .gentle_wake = config.gentle_wake,
     };
     memcpy(&config_out->scheduled_days, config.scheduled_days, sizeof(config.scheduled_days));
     return true;
@@ -746,6 +751,7 @@ AlarmId alarm_create(const AlarmInfo *info) {
     .vibrate_disabled = !info->vibrate_enabled,
     .tone = info->tone,
     .delete_on_dismiss = info->delete_on_dismiss,
+    .gentle_wake = info->gentle_wake,
   };
   if (info->kind == ALARM_KIND_CUSTOM && info->scheduled_days) {
     prv_set_alarm_custom_op(id, &config, (void *)info->scheduled_days);
@@ -844,6 +850,16 @@ static bool prv_set_vibrate_enabled_op(AlarmId id, AlarmConfig *config, void *co
 
 void alarm_set_vibrate_enabled(AlarmId id, bool enabled) {
   prv_alarm_operation(id, prv_set_vibrate_enabled_op, (void *)(uintptr_t)enabled, false);
+}
+
+// ----------------------------------------------------------------------------------------------
+static bool prv_set_gentle_wake_op(AlarmId id, AlarmConfig *config, void *context) {
+  config->gentle_wake = (uintptr_t)context;
+  return true;
+}
+
+void alarm_set_gentle_wake(AlarmId id, bool enabled) {
+  prv_alarm_operation(id, prv_set_gentle_wake_op, (void *)(uintptr_t)enabled, false);
 }
 
 // ----------------------------------------------------------------------------------------------
@@ -1147,6 +1163,7 @@ bool alarm_get_info(AlarmId id, AlarmInfo *info_out) {
     .vibrate_enabled = !config.vibrate_disabled,
     .tone = config.tone,
     .delete_on_dismiss = config.delete_on_dismiss,
+    .gentle_wake = config.gentle_wake,
     .scheduled_days = nullptr,
   };
 
@@ -1257,6 +1274,7 @@ static bool alarm_for_each_itr(struct pbl_settings_file *file, struct pbl_settin
     .vibrate_enabled = !config.vibrate_disabled,
     .tone = config.tone,
     .delete_on_dismiss = config.delete_on_dismiss,
+    .gentle_wake = config.gentle_wake,
     .scheduled_days = &config.scheduled_days,
   };
   itr_data->cb(key.id, &alarm_info, itr_data->cb_data);
