@@ -23,7 +23,9 @@ void pbl_timer_stop(struct pbl_timer *timer) {
 #define MAX_UPDATES 8
 
 struct prv_update {
+  uint16_t x0;
   uint16_t y0;
+  uint16_t x1;
   uint16_t y1;
 };
 
@@ -66,12 +68,30 @@ static int prv_update(const struct pbl_display *disp, const struct pbl_display_b
   return 0;
 }
 
+static int prv_write(const struct pbl_display *disp, const struct pbl_display_buffer *buf,
+                     uint16_t x0, uint16_t y0, uint16_t x1, uint16_t y1) {
+  pbl_test_assert(pbl_display_update_in_progress(disp));
+  pbl_test_assert(s_num_updates < MAX_UPDATES);
+  s_updates[s_num_updates++] = (struct prv_update){.x0 = x0, .y0 = y0, .x1 = x1, .y1 = y1};
+
+  return (s_num_updates == s_fail_start_at) ? -EIO : 0;
+}
+
 static const struct pbl_display_ops s_ops = {
   .init = prv_init,
   .enable = prv_enable,
   .disable = prv_enable,
   .set_rotated = prv_set_rotated,
   .update = prv_update,
+};
+
+static const struct pbl_display_ops s_writing_ops = {
+  .init = prv_init,
+  .enable = prv_enable,
+  .disable = prv_enable,
+  .set_rotated = prv_set_rotated,
+  .update = prv_update,
+  .write = prv_write,
 };
 
 PBL_DISPLAY_STATE_DEFINE(s_whole);
@@ -82,6 +102,11 @@ PBL_DISPLAY_STATE_DEFINE(s_banded);
 static const struct pbl_display s_banded =
     PBL_DISPLAY_INIT(s_banded, "banded", nullptr, &s_ops, WIDTH, HEIGHT, PBL_DISPLAY_FORMAT_MONO,
                      false, .max_update_rows = PBL_DISPLAY_MAX_UPDATE_ROWS(HEIGHT));
+
+PBL_DISPLAY_STATE_DEFINE(s_writing);
+static const struct pbl_display s_writing = PBL_DISPLAY_INIT(
+    s_writing, "writing", nullptr, &s_writing_ops, WIDTH, HEIGHT, PBL_DISPLAY_FORMAT_MONO, false,
+    .max_update_rows = PBL_DISPLAY_MAX_UPDATE_ROWS(HEIGHT));
 
 static void prv_assert_update(int idx, uint16_t y0, uint16_t y1) {
   pbl_test_assert_eq(s_updates[idx].y0, y0);
@@ -104,6 +129,7 @@ PBL_TEST_SETUP(display_class) {
   s_cb_count = 0;
   pbl_test_assert_eq(pbl_device_init(&s_whole.dev), 0);
   pbl_test_assert_eq(pbl_device_init(&s_banded.dev), 0);
+  pbl_test_assert_eq(pbl_device_init(&s_writing.dev), 0);
 }
 
 PBL_TEST(display_class, max_rows_from_the_class_option) {
@@ -175,5 +201,39 @@ PBL_TEST(display_class, sync_stops_at_a_band_failing) {
 PBL_TEST(display_class, sync_rejects_invalid_range) {
   pbl_test_assert_eq(pbl_display_update_sync(&s_banded, &s_buf, 0, HEIGHT), -EINVAL);
   pbl_test_assert_eq(pbl_display_update_sync(&s_banded, &s_buf, 50, 49), -EINVAL);
+  pbl_test_assert_eq(s_num_updates, 0);
+}
+
+PBL_TEST(display_class, write_sends_an_area) {
+  pbl_test_assert_eq(pbl_display_write(&s_writing, &s_buf, 8, 10, 15, 90), 0);
+  pbl_test_assert_eq(s_num_updates, 1);
+  pbl_test_assert_eq(s_updates[0].x0, 8);
+  pbl_test_assert_eq(s_updates[0].x1, 15);
+  prv_assert_update(0, 10, 90);
+  pbl_test_assert(!pbl_display_update_in_progress(&s_writing));
+}
+
+PBL_TEST(display_class, write_reports_a_failure) {
+  s_fail_start_at = 1;
+  pbl_test_assert_eq(pbl_display_write(&s_writing, &s_buf, 0, 0, WIDTH - 1, 7), -EIO);
+  pbl_test_assert(!pbl_display_update_in_progress(&s_writing));
+}
+
+PBL_TEST(display_class, write_rejects_invalid_area) {
+  pbl_test_assert_eq(pbl_display_write(&s_writing, &s_buf, 0, 0, WIDTH - 1, HEIGHT), -EINVAL);
+  pbl_test_assert_eq(pbl_display_write(&s_writing, &s_buf, 0, 50, WIDTH - 1, 49), -EINVAL);
+  pbl_test_assert_eq(pbl_display_write(&s_writing, &s_buf, 0, 0, WIDTH, 7), -EINVAL);
+  pbl_test_assert_eq(pbl_display_write(&s_writing, &s_buf, 8, 0, 7, 7), -EINVAL);
+  pbl_test_assert_eq(s_num_updates, 0);
+}
+
+PBL_TEST(display_class, write_takes_whole_bytes_of_the_rows) {
+  pbl_test_assert_eq(pbl_display_write(&s_writing, &s_buf, 4, 0, WIDTH - 1, 7), -EINVAL);
+  pbl_test_assert_eq(pbl_display_write(&s_writing, &s_buf, 0, 0, 11, 7), -EINVAL);
+  pbl_test_assert_eq(s_num_updates, 0);
+}
+
+PBL_TEST(display_class, write_needs_a_display_that_takes_areas) {
+  pbl_test_assert_eq(pbl_display_write(&s_whole, &s_buf, 0, 0, WIDTH - 1, 7), -ENOTSUP);
   pbl_test_assert_eq(s_num_updates, 0);
 }
