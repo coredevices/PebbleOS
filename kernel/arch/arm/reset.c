@@ -10,6 +10,9 @@
 
 [[noreturn]] PBL_NAKED void Reset_Handler(void) {
   __asm volatile(
+#ifdef CONFIG_ARCH_SOC_RESET_HOOK
+      "  bl pbl_soc_reset_hook \n"
+#endif
 #ifdef CONFIG_CPU_CORTEX_M_HAS_SPLIM
 #ifdef CONFIG_KERNEL_STACK_GUARD
       "  ldr r0, =__isr_stack_start__ \n"

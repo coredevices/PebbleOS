@@ -4,9 +4,12 @@
 #include <stdint.h>
 
 #include <pbl/devicetree/regs.h>
+#include <pbl/kernel/compiler.h>
 #include <pbl/kernel/delay.h>
 #include <pbl/kernel/init.h>
+#include <pbl/kernel/irq.h>
 #include <pbl/kernel/mmio.h>
+#include <pbl/kernel/print.h>
 #include <pbl/kernel/time.h>
 #include <pbl/util/bits.h>
 
@@ -77,6 +80,51 @@ static void prv_recovery(void) {
 
 #endif // CONFIG_SOC_PAC55XX_RECOVERY
 
+#ifdef CONFIG_SOC_PAC55XX_RAM_ECC
+
+extern const uint8_t __RAM_start__[];
+extern const uint8_t __kernel_ram_end__[];
+
+// Words written with the error correction off fail it once it is on: every word is written
+// before anything reads the RAM
+PBL_NAKED void pbl_soc_reset_hook(void) {
+  __asm volatile(
+      "  ldr r0, =%[memctl]      \n"
+      "  ldr r1, =%[unlock]      \n"
+      "  str r1, [r0, %[lock]]   \n"
+      "  ldr r1, [r0, %[ctl]]    \n"
+      "  bic r1, r1, %[eccdis]   \n"
+      "  orr r1, r1, %[seie]     \n"
+      "  str r1, [r0, %[ctl]]    \n"
+      "  movs r1, #0             \n"
+      "  str r1, [r0, %[lock]]   \n"
+      "  ldr r0, =%[start]       \n"
+      "  ldr r2, =%[end]         \n"
+      "1:                        \n"
+      "  str r1, [r0], #4        \n"
+      "  cmp r0, r2              \n"
+      "  blo 1b                  \n"
+      "  bx lr                   \n"
+      "  .ltorg                  \n"
+      :
+      : [memctl] "i"(PBL_DT_REG_MEMCTL), [unlock] "i"(MEMCTL_FLASHLOCK_MEMCTL),
+        [lock] "i"(PAC55XX_MEMCTL_FLASHLOCK_OFFSET), [ctl] "i"(PAC55XX_MEMCTL_MEMCTL_OFFSET),
+        [eccdis] "i"(MEMCTL_MEMCTL_ECCDIS), [seie] "i"(MEMCTL_MEMCTL_SEIE),
+        [start] "i"(__RAM_start__), [end] "i"(__kernel_ram_end__)
+      : "r0", "r1", "r2", "cc");
+}
+
+// The word stays wrong in the RAM until it is written again: one report
+static void prv_ram_error(void) {
+  pbl_writel(MEMCTL_MEMSTATUS_SE, MEMCTL(MEMSTATUS));
+  pbl_irq_disable(PBL_IRQN(MEMCTL));
+  pbl_print("RAM: bit error corrected\n");
+}
+
+PBL_IRQ_CONNECT(MEMCTL, PBL_IRQ_PRIO_LOWEST, prv_ram_error, , 0);
+
+#endif // CONFIG_SOC_PAC55XX_RAM_ECC
+
 void pbl_soc_early_init(void) {
   // Busy waits count CPU cycles, on the ring oscillator out of reset
   pbl_cycles_per_sec_set(PAC55XX_ROSC_HZ);
@@ -91,4 +139,8 @@ void pbl_soc_early_init(void) {
   pbl_modifyl(MEMCTL_MEMCTL_WSTATE_MASK | MEMCTL_MEMCTL_CACHEDIS | MEMCTL_MEMCTL_MCLKSEL,
               PBL_FIELD_PREP(MEMCTL_MEMCTL_WSTATE_MASK, FLASH_WSTATE), MEMCTL(MEMCTL));
   pbl_writel(0U, MEMCTL(FLASHLOCK));
+
+#ifdef CONFIG_SOC_PAC55XX_RAM_ECC
+  pbl_irq_enable(PBL_IRQN(MEMCTL));
+#endif
 }

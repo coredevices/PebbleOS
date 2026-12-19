@@ -24,4 +24,14 @@
  */
 void pbl_soc_early_init(void);
 
+#ifdef CONFIG_ARCH_SOC_RESET_HOOK
+/**
+ * @brief SoC work first thing out of reset.
+ *
+ * Implemented by the SoC, with @c CONFIG_ARCH_SOC_RESET_HOOK. The RAM holds nothing yet: it
+ * has no stack, and returns to the address in the link register.
+ */
+void pbl_soc_reset_hook(void);
+#endif
+
 /** @} */
