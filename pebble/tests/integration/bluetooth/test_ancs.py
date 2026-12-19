@@ -23,6 +23,10 @@ POPUP_WAIT_S = 2
 RESPECT_PHONE_SILENCE = b"notifRespectPhoneSilence"
 # Well before any earlier session ended: the watch has seen it.
 PRE_EXISTING_AGE_S = 10 * 60
+# More than the calls Main can queue.
+CLEARED_AT_ONCE = 45
+# Takes the watch longer to lay out than the phone to clear the next one.
+LONG_MESSAGE = "Running 10 min late, " * 8
 
 
 def _wait_modal(ui, name=NOTIFICATION_WINDOW, present=True, timeout=10.0):
@@ -92,6 +96,20 @@ def test_notification_removed(ui, ancs):
     notification = ancs.post("Running 10 min late", title="Anna")
     _wait_modal(ui)
     ancs.remove(notification.uid)
+    _wait_modal(ui, present=False)
+
+
+def test_notifications_cleared_at_once(ui, ancs):
+    """Clearing the phone's notifications removes them all at once, and they
+    all go from the watch's screen."""
+    notifications = []
+    for i in range(CLEARED_AT_ONCE):
+        since = ancs.requests.mark()
+        notifications.append(ancs.post(LONG_MESSAGE, title=f"News {i}"))
+        ancs.wait_fetched(notifications[-1].uid, since=since)
+    _wait_modal(ui)
+    for notification in reversed(notifications):
+        ancs.remove(notification.uid)
     _wait_modal(ui, present=False)
 
 
