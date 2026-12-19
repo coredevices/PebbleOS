@@ -157,6 +157,31 @@
 			};
 		};
 
+		dac1: dac@40007400 {
+			compatible = "st,stm32l5-dac-core";
+			reg = <0x40007400 0x400>;
+			clocks = <&rcc STM32L5_RCC_CLK_DAC1>;
+			clock-names = "pclk";
+			resets = <&rcc STM32L5_RCC_RST_DAC1>;
+			#address-cells = <1>;
+			#size-cells = <0>;
+			status = "disabled";
+
+			dac1_out1: dac@1 {
+				compatible = "st,stm32-dac";
+				reg = <1>;
+				#io-channel-cells = <1>;
+				status = "disabled";
+			};
+
+			dac1_out2: dac@2 {
+				compatible = "st,stm32-dac";
+				reg = <2>;
+				#io-channel-cells = <1>;
+				status = "disabled";
+			};
+		};
+
 		lptimer1: timer@40007c00 {
 			compatible = "st,stm32-lptimer";
 			reg = <0x40007c00 0x400>;
@@ -374,6 +399,38 @@
 				reg = <0x1c00 0x400>;
 				clocks = <&rcc STM32L5_RCC_CLK_GPIOH>;
 				st,bank-name = "GPIOH";
+				status = "disabled";
+			};
+		};
+
+		adc12: adc@42028000 {
+			compatible = "st,stm32l5-adc-core";
+			reg = <0x42028000 0x400>;
+			interrupts = <37>;
+			clocks = <&rcc STM32L5_RCC_CLK_ADC>;
+			clock-names = "bus";
+			interrupt-controller;
+			#interrupt-cells = <1>;
+			#address-cells = <1>;
+			#size-cells = <0>;
+			status = "disabled";
+
+			// Its internal channels: VREFINT on 0, the temperature sensor on 17, VBAT/3 on 18
+			adc1: adc@0 {
+				compatible = "st,stm32l5-adc";
+				reg = <0x0>;
+				interrupt-parent = <&adc12>;
+				interrupts = <0>;
+				#io-channel-cells = <1>;
+				status = "disabled";
+			};
+
+			adc2: adc@100 {
+				compatible = "st,stm32l5-adc";
+				reg = <0x100>;
+				interrupt-parent = <&adc12>;
+				interrupts = <1>;
+				#io-channel-cells = <1>;
 				status = "disabled";
 			};
 		};
