@@ -212,6 +212,8 @@ struct pbl_bt_handsfree_event {
       bool on;
     } inband_ring;
     struct {
+      /** The command was a request to dial a number. */
+      bool dial;
       /** What became of the command. */
       enum pbl_bt_handsfree_result result;
       /** 0 if it was accepted, a code of the host otherwise. */
@@ -367,7 +369,7 @@ int pbl_bt_handsfree_hangup(const uint8_t *addr);
  *        to.
  * @param number Number to call.
  * @return 0 or a negative errno, as @ref pbl_bt_handsfree_answer; @c -EINVAL for what is not a
- *         number.
+ *         number, or @c -EBUSY if a call or command is already in progress.
  */
 int pbl_bt_handsfree_dial(const uint8_t *addr, const char *number);
 

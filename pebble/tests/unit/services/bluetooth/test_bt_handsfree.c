@@ -844,3 +844,40 @@ PBL_TEST(bt_handsfree, counts_command_failures) {
   });
   pbl_test_assert_eq(s_count[PBL_ANALYTICS_KEY(bt_hfp_failure_count)], 1);
 }
+
+static int s_dial_count;
+
+int pbl_bt_handsfree_dial(const uint8_t *addr, const char *number) {
+  pbl_test_assert_str_eq(number, "5550100");
+  pbl_test_assert(memcmp(addr, s_status.addr, sizeof(s_status.addr)) == 0);
+  s_dial_count++;
+  return 0;
+}
+
+PBL_TEST(bt_handsfree, dial_only_on_idle_service) {
+  prv_init(true);
+  s_dial_count = 0;
+  pbl_test_assert(bt_handsfree_dial("5550100") < 0);
+  s_status.service = true;
+  s_status.call = PBL_BT_HANDSFREE_CALL_ACTIVE;
+  pbl_test_assert(bt_handsfree_dial("5550100") < 0);
+  s_status.call = PBL_BT_HANDSFREE_CALL_IDLE;
+  pbl_test_assert_eq(bt_handsfree_dial("5550100"), 0);
+  pbl_test_assert_eq(s_dial_count, 1);
+  prv_call(PBL_BT_HANDSFREE_CALL_OUTGOING, nullptr);
+  prv_audio_connected();
+  pbl_test_assert_eq(s_set_audio_count, 0);
+  prv_call(PBL_BT_HANDSFREE_CALL_IDLE, nullptr);
+  ASSERT_EVENTS(PhoneEventType_Outgoing, PhoneEventType_End);
+}
+
+PBL_TEST(bt_handsfree, dial_rejection_ends_setup) {
+  prv_init(true);
+  s_status.service = true;
+  pbl_test_assert_eq(bt_handsfree_dial("5550100"), 0);
+  prv_hf_event((struct pbl_bt_handsfree_event){
+    .type = PBL_BT_HANDSFREE_EVENT_COMMAND,
+    .command = {.dial = true, .result = PBL_BT_HANDSFREE_RESULT_REJECTED},
+  });
+  ASSERT_EVENTS(PhoneEventType_Disconnect);
+}

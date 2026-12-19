@@ -689,6 +689,14 @@
       "ifdefs": [
         "CONFIG_TOUCH"
       ]
+    },
+    {
+      "id": -103,
+      "enum": "CALL",
+      "md_fn": "call_app_get_info",
+      "ifdefs": [
+        "CONFIG_SERVICE_BLUETOOTH_HANDSFREE"
+      ]
     }
   ]
 }

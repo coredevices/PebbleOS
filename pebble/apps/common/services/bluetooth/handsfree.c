@@ -1,6 +1,7 @@
 /* SPDX-FileCopyrightText: 2026 Core Devices LLC */
 /* SPDX-License-Identifier: Apache-2.0 */
 
+#include <errno.h>
 #include <stdatomic.h>
 
 #include <pbl/analytics/analytics.h>
@@ -199,6 +200,10 @@ static void prv_handsfree_event(const struct pbl_bt_handsfree_event *event, void
     case PBL_BT_HANDSFREE_EVENT_COMMAND:
       if (event->command.result != PBL_BT_HANDSFREE_RESULT_ACCEPTED) {
         PBL_ANALYTICS_ADD(bt_hfp_failure_count, 1);
+        if (event->command.dial && s_call == PBL_BT_HANDSFREE_CALL_IDLE &&
+            atomic_exchange(&s_audio_wanted, false)) {
+          prv_put_phone_event(PhoneEventType_Disconnect, nullptr, nullptr);
+        }
         PBL_LOG_WRN("HFP command failed (%d), reason %d", event->command.status,
                     event->command.has_reason ? (int)event->command.reason : -1);
       }
@@ -344,6 +349,9 @@ bool bt_handsfree_is_on_demand(void) {
 
 bool bt_handsfree_call_request(HandsfreeRequest request) {
   const bool active = request != HandsfreeRequest_Release;
+  if (!active) {
+    atomic_store(&s_audio_wanted, false);
+  }
   if (!bt_handsfree_is_on_demand() || !s_initialized) {
     return false;
   }
@@ -356,9 +364,11 @@ bool bt_handsfree_call_request(HandsfreeRequest request) {
     if (!s_requested) {
       atomic_store(&s_audio_wanted, false);
     }
+  } else if (request == HandsfreeRequest_Callback && s_requested) {
+    // A callback can take over a link opened to review a number.
+    atomic_store(&s_audio_wanted, true);
   } else if (!active && s_requested) {
     s_requested = false;
-    atomic_store(&s_audio_wanted, false);
     prv_link_stop();
   }
   const bool requested = s_requested;
@@ -438,6 +448,23 @@ void bt_handsfree_handle_bond_deleted(const uint8_t *addr) {
 
 bool bt_handsfree_is_connected(void) {
   return atomic_load(&s_connected);
+}
+
+int bt_handsfree_dial(const char *number) {
+  struct pbl_bt_handsfree_status status;
+  if (!bt_handsfree_is_enabled() || pbl_bt_handsfree_get_status(nullptr, &status) != 0 ||
+      !status.service || status.call != PBL_BT_HANDSFREE_CALL_IDLE) {
+    return -EBUSY;
+  }
+
+  atomic_store(&s_audio_wanted, true);
+  const int ret = pbl_bt_handsfree_dial(status.addr, number);
+  if (ret != 0) {
+    atomic_store(&s_audio_wanted, false);
+    PBL_ANALYTICS_ADD(bt_hfp_failure_count, 1);
+    PBL_LOG_WRN("HFP dial failed (%d)", ret);
+  }
+  return ret;
 }
 
 int bt_handsfree_answer(void) {

@@ -95,4 +95,7 @@ int bt_handsfree_answer(void);
  */
 int bt_handsfree_hangup(void);
 
+/** Place a call on an idle hands-free phone and request its audio. */
+int bt_handsfree_dial(const char *number);
+
 /** @} */

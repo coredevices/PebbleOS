@@ -59,13 +59,14 @@ config SERVICE_BLUETOOTH_HANDSFREE
       notifications or the phone app.
 
 config SERVICE_BLUETOOTH_HANDSFREE_ON_DEMAND
-    bool "Connect hands-free for incoming calls and iOS Call Back"
+    bool "Connect hands-free for incoming and outgoing calls"
     default y
     depends on SERVICE_BLUETOOTH_HANDSFREE
     help
       Keep Classic off until the phone reports an incoming call over
       ANCS or the mobile app, or the user selects Call Back on an iOS
-      missed call. Release it when the call ends or after
+      missed call or reviews a number in Call. Release it when the
+      review is dismissed, when the call ends or after
       one minute of ringing. Calls only reported over Classic will be
       missed. Answering before hands-free is ready uses the phone.
 

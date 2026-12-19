@@ -1,6 +1,8 @@
 /* SPDX-FileCopyrightText: 2024 Google LLC */
 /* SPDX-License-Identifier: Apache-2.0 */
 
+#include <stdatomic.h>
+
 #include <pbl/analytics/analytics.h>
 #include <pbl/bluetooth/ancs.h>
 #include <pbl/kernel/work.h>
@@ -85,7 +87,49 @@ static EventedTimerID s_held_timer = EVENTED_TIMER_INVALID_ID;
 static bool s_caller_from_other_source;
 // The hands-free call was answered, on the watch or on the phone
 static bool s_handsfree_call_started;
-static bool s_callback;
+static bool s_outgoing;
+// Main owns both timers. The app only reads whether confirmation is still possible.
+static atomic_bool s_preparing;
+static EventedTimerID s_preview_timer = EVENTED_TIMER_INVALID_ID;
+
+static void prv_stop_preview(bool release) {
+  if (atomic_exchange(&s_preparing, false)) {
+    evented_timer_cancel(s_preview_timer);
+    s_preview_timer = EVENTED_TIMER_INVALID_ID;
+    if (release) {
+      bt_handsfree_call_request(HandsfreeRequest_Release);
+    }
+  }
+}
+
+static void prv_preview_timeout(void *data) {
+  s_preview_timer = EVENTED_TIMER_INVALID_ID;
+  prv_stop_preview(true);
+}
+
+static void prv_prepare_dial(void *data) {
+  if (!*(bool *)data) {
+    prv_stop_preview(true);
+  } else if (!s_call_in_progress && !atomic_load(&s_preparing) &&
+             (!bt_handsfree_is_on_demand() ||
+              bt_handsfree_call_request(HandsfreeRequest_Incoming))) {
+    s_preview_timer = evented_timer_register(20000, false, prv_preview_timeout, nullptr);
+    if (s_preview_timer == EVENTED_TIMER_INVALID_ID) {
+      bt_handsfree_call_request(HandsfreeRequest_Release);
+    } else {
+      atomic_store(&s_preparing, true);
+    }
+  }
+}
+
+void phone_call_prepare_dial(bool prepare) {
+  main_work_call_copy(prv_prepare_dial, &prepare, sizeof(prepare));
+}
+
+bool phone_call_dial_ready(void) {
+  return atomic_load(&s_preparing) && bt_handsfree_is_connected();
+}
+
 static EventedTimerID s_ring_timer = EVENTED_TIMER_INVALID_ID;
 
 static void prv_cancel_ring_timer(void) {
@@ -103,6 +147,7 @@ static void prv_ring_timeout(void *data) {
 }
 
 static bool prv_wake_for_ring(HandsfreeRequest request) {
+  prv_stop_preview(false);
   if (bt_handsfree_call_request(request)) {
     s_ring_timer =
         evented_timer_register(HANDSFREE_RING_TIMEOUT_MS, false, prv_ring_timeout, nullptr);
@@ -157,12 +202,22 @@ static void prv_show_caller_from_other_source(PebblePhoneCaller *caller) {
 //! @return true if the event is dealt with, and its caller with it
 static bool prv_handle_event_beside_handsfree(const PebblePhoneEvent *event) {
   if (event->source == PhoneCallSource_Handsfree) {
-    if (s_callback && event->type == PhoneEventType_Incoming && !s_handsfree_call_started) {
+    if (s_outgoing && event->type == PhoneEventType_Incoming && !s_handsfree_call_started) {
       // A real incoming call won the race with Call Back. Keep the same Classic link.
-      s_callback = false;
+      s_outgoing = false;
       s_caller_from_other_source = false;
       phone_ui_handle_incoming_call(event->caller, true, event->source);
       PBL_ANALYTICS_ADD(phone_call_incoming_count, 1);
+      phone_call_util_destroy_caller(event->caller);
+      return true;
+    }
+    if (atomic_load(&s_preparing) && event->type == PhoneEventType_Incoming) {
+      // Classic was already up for review. A real call takes priority.
+      prv_stop_preview(false);
+      prv_handle_incoming_call(event);
+      if (bt_handsfree_is_on_demand()) {
+        prv_wake_for_ring(HandsfreeRequest_Incoming);
+      }
       phone_call_util_destroy_caller(event->caller);
       return true;
     }
@@ -192,7 +247,7 @@ static bool prv_handle_event_beside_handsfree(const PebblePhoneEvent *event) {
 
   if (s_call_in_progress && prv_call_is_handsfree()) {
     // Once the call is in course, another one told is a call that waits
-    if (event->type == PhoneEventType_Incoming && !s_handsfree_call_started && !s_callback) {
+    if (event->type == PhoneEventType_Incoming && !s_handsfree_call_started && !s_outgoing) {
       prv_show_caller_from_other_source(event->caller);
     }
     phone_call_util_destroy_caller(event->caller);
@@ -280,7 +335,7 @@ static bool prv_can_hangup(void) {
 // Handles the common things when we hide an incoming call
 static void prv_call_end_common(void) {
 #ifdef CONFIG_SERVICE_BLUETOOTH_HANDSFREE
-  s_callback = false;
+  s_outgoing = false;
   prv_cancel_ring_timer();
   bt_handsfree_call_request(HandsfreeRequest_Release);
 #endif
@@ -310,6 +365,9 @@ static void prv_handle_incoming_call(const PebblePhoneEvent *event) {
     return;
   }
 
+#ifdef CONFIG_SERVICE_BLUETOOTH_HANDSFREE
+  prv_stop_preview(false);
+#endif
   s_call_in_progress = true;
   s_call_source = event->source;
   s_call_identifier = event->call_identifier;
@@ -333,10 +391,44 @@ static void prv_handle_incoming_call(const PebblePhoneEvent *event) {
 #endif
 }
 
+#ifdef CONFIG_SERVICE_BLUETOOTH_HANDSFREE
+static void prv_track_outgoing(PebblePhoneCaller *caller) {
+  s_outgoing = true;
+  s_call_in_progress = true;
+  s_call_source = PhoneCallSource_Handsfree;
+  s_caller_from_other_source = true;
+  s_handsfree_call_started = false;
+  PBL_ANALYTICS_TIMER_START(phone_call_time_ms);
+  phone_ui_handle_outgoing_call(caller, true);
+}
+
+static void prv_dial(void *data) {
+  PebblePhoneCaller *caller = data;
+  if (s_call_in_progress || !atomic_load(&s_preparing)) {
+    phone_call_util_destroy_caller(caller);
+    return;
+  }
+
+  prv_stop_preview(false);
+  prv_track_outgoing(caller);
+  s_ring_timer =
+      evented_timer_register(HANDSFREE_RING_TIMEOUT_MS, false, prv_ring_timeout, nullptr);
+  if (s_ring_timer == EVENTED_TIMER_INVALID_ID || !caller || !caller->number ||
+      bt_handsfree_dial(caller->number) != 0) {
+    prv_handle_call_end(true);
+  }
+  phone_call_util_destroy_caller(caller);
+}
+
+void phone_call_dial(PebblePhoneCaller *caller) {
+  main_work_call(prv_dial, caller);
+}
+#endif
+
 static void prv_handle_outgoing_call(PebblePhoneEvent *event) {
   if (s_call_in_progress) {
 #ifdef CONFIG_SERVICE_BLUETOOTH_HANDSFREE
-    if (s_callback && event->source == PhoneCallSource_Handsfree && !s_handsfree_call_started) {
+    if (s_outgoing && event->source == PhoneCallSource_Handsfree && !s_handsfree_call_started) {
       phone_ui_handle_dialing();
     }
 #endif
@@ -346,13 +438,7 @@ static void prv_handle_outgoing_call(PebblePhoneEvent *event) {
 #ifdef CONFIG_SERVICE_BLUETOOTH_HANDSFREE
   if (event->source == PhoneCallSource_ANCS && prv_wake_for_ring(HandsfreeRequest_Callback)) {
     // The missed notification can disappear immediately. Only HFP reports the new call.
-    s_callback = true;
-    s_call_in_progress = true;
-    s_call_source = PhoneCallSource_Handsfree;
-    s_caller_from_other_source = true;
-    s_handsfree_call_started = false;
-    PBL_ANALYTICS_TIMER_START(phone_call_time_ms);
-    phone_ui_handle_outgoing_call(event->caller, true);
+    prv_track_outgoing(event->caller);
     return;
   }
 #endif
@@ -442,7 +528,13 @@ static void prv_handle_caller_id(PebblePhoneEvent *event) {
 PBL_T_STATIC void prv_handle_phone_event(void *data) {
   PebblePhoneEvent event = *(const PebblePhoneEvent *)data;
 
-  if (!alerts_should_notify_for_type(AlertPhoneCall)) {
+  bool notify = alerts_should_notify_for_type(AlertPhoneCall);
+#ifdef CONFIG_SERVICE_BLUETOOTH_HANDSFREE
+  // Quiet Time suppresses alerts, but the user still controls a call they placed.
+  notify |= s_outgoing &&
+            (event.source != PhoneCallSource_Handsfree || event.type != PhoneEventType_Incoming);
+#endif
+  if (!notify) {
     prv_handle_call_end(true /* disconnected */);
     phone_call_util_destroy_caller(event.caller);
     return;
