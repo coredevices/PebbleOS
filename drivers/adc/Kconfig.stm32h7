@@ -2,10 +2,10 @@
 # SPDX-License-Identifier: Apache-2.0
 
 config ADC_STM32H7
-    bool "STM32H7 ADC"
+    bool "STM32H7 and STM32L5 ADC"
     default y
-    depends on DT_HAS_ST_STM32H7_ADC_ENABLED
+    depends on DT_HAS_ST_STM32H7_ADC_ENABLED || DT_HAS_ST_STM32L5_ADC_ENABLED
     select CLK
     help
-      ADCs of the STM32H7, converting one channel at a time at 16 bits,
-      clocked from the bus in synchronous mode.
+      ADCs of the STM32H7 and of the STM32L5, converting one channel at a
+      time at 16 and 12 bits, clocked from the bus in synchronous mode.

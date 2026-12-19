@@ -20,3 +20,4 @@ the ADC structure and its operations.
 | --- | --- | --- |
 | SiFli SF32LB57 GPADC | `sifli,sf32lb57-gpadc` | `CONFIG_ADC_SF32LB57_GPADC` |
 | ST STM32F4 ADC | `st,stm32f4-adc` | `CONFIG_ADC_STM32F4` |
+| ST STM32H7 and STM32L5 ADC | `st,stm32h7-adc`, `st,stm32l5-adc` | `CONFIG_ADC_STM32H7` |
