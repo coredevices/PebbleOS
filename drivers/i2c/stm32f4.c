@@ -15,7 +15,7 @@
 #include <pbl/util/misc.h>
 #include <pbl/util/units.h>
 
-#include <hardware/stm32f4_i2c.h>
+#include "stm32f4_regs.h"
 
 #define CR2_IRQS   (I2C_CR2_ITERREN | I2C_CR2_ITEVTEN | I2C_CR2_ITBUFEN)
 #define SR1_ERRORS (I2C_SR1_BERR | I2C_SR1_ARLO | I2C_SR1_AF | I2C_SR1_OVR)
