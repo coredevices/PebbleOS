@@ -407,7 +407,7 @@ PBL_TEST(bt_handsfree, start_and_stop_with_calls_on) {
   prv_init(true);
 
   bt_handsfree_handle_start();
-  pbl_test_assert_eq(s_link_starts, 1);
+  pbl_test_assert_eq(s_link_starts, !bt_handsfree_is_on_demand());
   bt_handsfree_handle_stop();
   pbl_test_assert_eq(s_link_stops, 1);
 }
@@ -426,7 +426,7 @@ PBL_TEST(bt_handsfree, link_that_fails_to_start) {
   prv_init(true);
 
   bt_handsfree_handle_start();
-  pbl_test_assert_eq(s_link_starts, 1);
+  pbl_test_assert_eq(s_link_starts, !bt_handsfree_is_on_demand());
 }
 
 PBL_TEST(bt_handsfree, turning_calls_on_and_off_while_running) {
@@ -436,12 +436,12 @@ PBL_TEST(bt_handsfree, turning_calls_on_and_off_while_running) {
   bt_handsfree_set_enabled(true);
   pbl_test_assert(bt_handsfree_is_enabled());
   pbl_test_assert(s_saved_enabled);
-  pbl_test_assert_eq(s_link_starts, 1);
+  pbl_test_assert_eq(s_link_starts, !bt_handsfree_is_on_demand());
 
   // No change, nothing to do.
   bt_handsfree_set_enabled(true);
   pbl_test_assert_eq(s_saved_count, 1);
-  pbl_test_assert_eq(s_link_starts, 1);
+  pbl_test_assert_eq(s_link_starts, !bt_handsfree_is_on_demand());
 
   bt_handsfree_set_enabled(false);
   pbl_test_assert(!bt_handsfree_is_enabled());
@@ -462,7 +462,7 @@ PBL_TEST(bt_handsfree, turning_calls_on_while_stopped_is_saved) {
   // Started with the stack.
   bt_handsfree_set_enabled(true);
   bt_handsfree_handle_start();
-  pbl_test_assert_eq(s_link_starts, 1);
+  pbl_test_assert_eq(s_link_starts, !bt_handsfree_is_on_demand());
 }
 
 PBL_TEST(bt_handsfree, bond_deleted_forgets_the_phone) {
@@ -535,6 +535,55 @@ PBL_TEST(bt_handsfree, unanswered_call_is_hidden) {
   prv_call(PBL_BT_HANDSFREE_CALL_IDLE, nullptr);
   ASSERT_EVENTS(PhoneEventType_Incoming, PhoneEventType_Hide);
 }
+
+#ifdef CONFIG_SERVICE_BLUETOOTH_HANDSFREE_ON_DEMAND
+PBL_TEST(bt_handsfree, callback_takes_audio_and_reports_cancel) {
+  prv_init(true);
+  bt_handsfree_handle_start();
+  pbl_test_assert(bt_handsfree_call_request(HandsfreeRequest_Callback));
+  pbl_test_assert_eq(s_link_starts, 1);
+  prv_call(PBL_BT_HANDSFREE_CALL_OUTGOING, nullptr);
+  prv_audio_connected();
+  pbl_test_assert_eq(s_set_audio_count, 0);
+  prv_call(PBL_BT_HANDSFREE_CALL_IDLE, nullptr);
+  ASSERT_EVENTS(PhoneEventType_Outgoing, PhoneEventType_End);
+}
+
+PBL_TEST(bt_handsfree, callback_already_active_requests_audio) {
+  prv_init(true);
+  bt_handsfree_handle_start();
+  pbl_test_assert(bt_handsfree_call_request(HandsfreeRequest_Callback));
+  prv_call(PBL_BT_HANDSFREE_CALL_ACTIVE, nullptr);
+  struct pbl_delayed_work *work = fake_work_get_next();
+  pbl_test_assert(work != nullptr);
+  pbl_test_assert_eq(fake_work_timeout_ms(work), 1500);
+  s_status.audio = false;
+  fake_work_fire(work);
+  pbl_test_assert_eq(s_set_audio_count, 1);
+  pbl_test_assert(s_set_audio_on);
+  prv_call(PBL_BT_HANDSFREE_CALL_IDLE, nullptr);
+  ASSERT_EVENTS(PhoneEventType_Start, PhoneEventType_End);
+}
+
+PBL_TEST(bt_handsfree, callback_connection_failed) {
+  prv_init(true);
+  bt_handsfree_handle_start();
+  pbl_test_assert(bt_handsfree_call_request(HandsfreeRequest_Callback));
+  prv_simple(PBL_BT_HANDSFREE_EVENT_SERVICE_FAILED);
+  ASSERT_EVENTS(PhoneEventType_Disconnect);
+}
+
+PBL_TEST(bt_handsfree, callback_release_clears_audio_request) {
+  prv_init(true);
+  bt_handsfree_handle_start();
+  pbl_test_assert(bt_handsfree_call_request(HandsfreeRequest_Callback));
+  bt_handsfree_call_request(HandsfreeRequest_Release);
+  prv_call(PBL_BT_HANDSFREE_CALL_OUTGOING, nullptr);
+  prv_audio_connected();
+  pbl_test_assert_eq(s_set_audio_count, 1);
+  pbl_test_assert_eq(s_event_count, 0);
+}
+#endif
 
 PBL_TEST(bt_handsfree, outgoing_call_is_not_shown) {
   prv_init(true);

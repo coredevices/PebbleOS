@@ -46,7 +46,7 @@ static bool s_enabled;
 static bool s_running;
 static bool s_requested;
 static atomic_bool s_connected;
-/* Set once a call is answered here, until that call ends. */
+/* Set once a call is answered or returned here, until that call ends. */
 static atomic_bool s_audio_wanted;
 /* Only the host thread touches what follows. */
 static enum pbl_bt_handsfree_call s_call;
@@ -119,6 +119,11 @@ static void prv_handle_call(const struct pbl_bt_handsfree_event *event) {
       }
       prv_put_phone_event(PhoneEventType_Incoming, event->call.number, nullptr);
       break;
+    case PBL_BT_HANDSFREE_CALL_OUTGOING:
+      if (atomic_load(&s_audio_wanted)) {
+        prv_put_phone_event(PhoneEventType_Outgoing, nullptr, nullptr);
+      }
+      break;
     case PBL_BT_HANDSFREE_CALL_ACTIVE:
       prv_put_phone_event(PhoneEventType_Start, nullptr, nullptr);
       if (atomic_load(&s_audio_wanted)) {
@@ -126,14 +131,16 @@ static void prv_handle_call(const struct pbl_bt_handsfree_event *event) {
                                           PBL_MSEC(PHONE_AUDIO_MS));
       }
       break;
-    case PBL_BT_HANDSFREE_CALL_IDLE:
-      atomic_store(&s_audio_wanted, false);
+    case PBL_BT_HANDSFREE_CALL_IDLE: {
+      const bool wanted = atomic_exchange(&s_audio_wanted, false);
       if (previous == PBL_BT_HANDSFREE_CALL_INCOMING) {
         prv_put_phone_event(PhoneEventType_Hide, nullptr, nullptr);
-      } else if (previous == PBL_BT_HANDSFREE_CALL_ACTIVE) {
+      } else if (previous == PBL_BT_HANDSFREE_CALL_ACTIVE ||
+                 (previous == PBL_BT_HANDSFREE_CALL_OUTGOING && wanted)) {
         prv_put_phone_event(PhoneEventType_End, nullptr, nullptr);
       }
       break;
+    }
     default:
       break;
   }
@@ -174,14 +181,16 @@ static void prv_handsfree_event(const struct pbl_bt_handsfree_event *event, void
     case PBL_BT_HANDSFREE_EVENT_SERVICE_FAILED:
       PBL_ANALYTICS_ADD(bt_hfp_failure_count, 1);
       PBL_LOG_WRN("Hands-free connection failed (%d)", event->status);
+      if (s_call == PBL_BT_HANDSFREE_CALL_IDLE && atomic_exchange(&s_audio_wanted, false)) {
+        prv_put_phone_event(PhoneEventType_Disconnect, nullptr, nullptr);
+      }
       break;
     case PBL_BT_HANDSFREE_EVENT_SERVICE_DISCONNECTED:
       PBL_ANALYTICS_TIMER_STOP(bt_hfp_audio_time_ms);
       PBL_ANALYTICS_TIMER_STOP(bt_hfp_connected_time_ms);
       PBL_LOG_INFO("Hands-free disconnected");
       atomic_store(&s_connected, false);
-      atomic_store(&s_audio_wanted, false);
-      if (s_call != PBL_BT_HANDSFREE_CALL_IDLE) {
+      if (atomic_exchange(&s_audio_wanted, false) || s_call != PBL_BT_HANDSFREE_CALL_IDLE) {
         /* The call goes on at the phone, which the event that follows does not tell. */
         s_call = PBL_BT_HANDSFREE_CALL_IDLE;
         prv_put_phone_event(PhoneEventType_Disconnect, nullptr, nullptr);
@@ -333,16 +342,23 @@ bool bt_handsfree_is_on_demand(void) {
 #endif
 }
 
-bool bt_handsfree_call_request(bool active) {
+bool bt_handsfree_call_request(HandsfreeRequest request) {
+  const bool active = request != HandsfreeRequest_Release;
   if (!bt_handsfree_is_on_demand() || !s_initialized) {
     return false;
   }
 
   pbl_mutex_lock(&s_lock, PBL_FOREVER);
   if (active && !s_requested && s_running && s_enabled) {
+    // ANCS dials. Accept audio even if the call is already active when HFP connects.
+    atomic_store(&s_audio_wanted, request == HandsfreeRequest_Callback);
     s_requested = prv_link_start();
+    if (!s_requested) {
+      atomic_store(&s_audio_wanted, false);
+    }
   } else if (!active && s_requested) {
     s_requested = false;
+    atomic_store(&s_audio_wanted, false);
     prv_link_stop();
   }
   const bool requested = s_requested;
@@ -371,6 +387,7 @@ void bt_handsfree_handle_stop(void) {
   pbl_mutex_lock(&s_lock, PBL_FOREVER);
   s_running = false;
   s_requested = false;
+  atomic_store(&s_audio_wanted, false);
   if (s_enabled) {
     prv_link_stop();
   }
@@ -401,6 +418,7 @@ void bt_handsfree_set_enabled(bool enabled) {
       prv_link_start();
     } else if (s_running && !enabled) {
       s_requested = false;
+      atomic_store(&s_audio_wanted, false);
       prv_link_stop();
     }
   }

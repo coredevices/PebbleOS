@@ -16,7 +16,7 @@
  * (@ref services_phone_call) from the @c PhoneCallSource_Handsfree source, which it prefers to
  * the other sources.
  *
- * The audio of a call is only taken once the call was answered here: the audio of any other
+ * The audio of a call is only taken for calls answered or returned here: the audio of any other
  * call is given back to the phone.
  *
  * The phone can only connect while the calls are turned on, which they are not by default: the
@@ -30,11 +30,17 @@ void bt_handsfree_init(void);
 /** @brief Whether Classic waits for a call notification before connecting. */
 bool bt_handsfree_is_on_demand(void);
 
+typedef enum {
+  HandsfreeRequest_Release,
+  HandsfreeRequest_Incoming,
+  HandsfreeRequest_Callback,
+} HandsfreeRequest;
+
 /**
  * @brief Request or release the on-demand Classic link.
  * @return Whether the request is outstanding, independent of link readiness.
  */
-bool bt_handsfree_call_request(bool active);
+bool bt_handsfree_call_request(HandsfreeRequest request);
 
 /**
  * @brief Apply the configured Classic connection policy. Call it each time the
