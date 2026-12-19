@@ -64,3 +64,6 @@ can_bus:
 ethernet:
   symbol: TAP_ETH
   include: pbl/drivers/net/ethernet/tap.h
+esc:
+  symbol: POSIX_ESC
+  include: pbl/drivers/esc/posix.h

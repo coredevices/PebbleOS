@@ -210,6 +210,17 @@ Documentation:
     - include/pbl/drivers/dma/
     - tests/unit/drivers/dma/
 
+"Drivers: EtherCAT slave controllers":
+  status: maintained
+  maintainers:
+    - gmarull
+  files:
+    - docs/drivers/esc.md
+    - drivers/esc/
+    - include/pbl/drivers/esc.h
+    - include/pbl/drivers/esc/
+    - samples/drivers/esc/
+
 "Drivers: Flash":
   status: maintained
   maintainers:
@@ -922,6 +933,18 @@ Samples:
     - samples/subsys/crypto/
     - subsys/crypto/
     - tests/unit/subsys/crypto/
+
+"Subsystems: EtherCAT":
+  status: maintained
+  maintainers:
+    - gmarull
+  files:
+    - docs/subsystems/ethercat.md
+    - include/pbl/ethercat/
+    - samples/subsys/ethercat/
+    - subsys/ethercat/
+    - tests/conformance/ethercat/
+    - tests/unit/subsys/ethercat/
 
 "Subsystems: File system":
   status: maintained

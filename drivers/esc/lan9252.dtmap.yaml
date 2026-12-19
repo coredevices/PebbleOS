@@ -1,0 +1,22 @@
+# SPDX-FileCopyrightText: 2026 Core Devices LLC
+# SPDX-License-Identifier: Apache-2.0
+
+compatible: microchip,lan9252
+config: ESC_LAN9252
+class: esc
+define: PBL_ESC_LAN9252_DEFINE
+args:
+  - name: true
+  - parent: spi
+  - reg: 0
+  - prop: spi-max-frequency
+  - flags:
+      spi-cpha: PBL_SPI_CPHA
+      spi-cpol: PBL_SPI_CPOL
+  - gpio: reset
+    optional: true
+  - flag: drive-open-drain
+    field: open_drain
+  - irq: 0
+    field: irq
+    optional: true

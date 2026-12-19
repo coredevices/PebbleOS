@@ -11,6 +11,7 @@ canopen/drive.md
 crc/checksums.md
 crypto/sha256.md
 crypto/aes.md
+ethercat/drive.md
 fs/files.md
 fs/fat.md
 settings/store.md

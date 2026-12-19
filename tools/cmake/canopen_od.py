@@ -9,15 +9,22 @@ the CANopen subsystem runs on, a header with its index and sub-index
 macros, and an EDS file for the tools on the other end of the bus. The
 communication objects (0x1000-0x1fff) come from the device, heartbeat,
 SYNC, emergency and PDO sections; the application objects from the
-objects section. See docs/subsystems/canopen.md for the format.
+objects section. A device with an ethercat section runs CANopen over
+EtherCAT instead of CAN: it gets the SyncManager objects in place of the
+CAN ones, and the SII EEPROM content and the ESI file of the device. See
+docs/subsystems/canopen.md for the format.
 """
 
 import argparse
+import os
 import re
 import sys
 from dataclasses import dataclass, field
 
 import yaml
+
+sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
+import ethercat_sii
 
 # name: (CANopen data type, C type, size in bytes)
 TYPES = {
@@ -51,6 +58,24 @@ C_TYPES = {
     0x15: "INTEGER64",
     0x1B: "UNSIGNED64",
 }
+
+# ESI names of the data types
+ESI_TYPES = {
+    "bool": "BOOL",
+    "i8": "SINT",
+    "i16": "INT",
+    "i32": "DINT",
+    "u8": "USINT",
+    "u16": "UINT",
+    "u32": "UDINT",
+    "f32": "REAL",
+    "f64": "LREAL",
+    "i64": "LINT",
+    "u64": "ULINT",
+}
+
+# Objects of CANopen over CAN only
+CAN_ONLY = ("sync", "emcy", "heartbeat", "error_behavior")
 
 ACCESS = ("ro", "wo", "rw", "const")
 
@@ -307,6 +332,7 @@ class Dictionary:
                 "storage",
                 "tpdos",
                 "objects",
+                "ethercat",
             ),
             "top level",
         )
@@ -331,9 +357,91 @@ class Dictionary:
             "device",
         )
 
+        self.ethercat = None
+        if "ethercat" in doc:
+            self.ethercat = self.prv_ethercat(doc.get("ethercat") or {})
+            for key in CAN_ONLY:
+                if key in doc:
+                    raise Error(f"{key}: not with ethercat")
+
         self.prv_objects(prv_cia402(doc.get("cia402")))
         self.prv_objects(doc.get("objects") or [])
         self.prv_comm(doc)
+        if self.ethercat is not None:
+            self.prv_sync_managers()
+
+    def prv_ethercat(self, node):
+        prv_check_keys(
+            node,
+            ("mailbox", "outputs", "inputs", "dc", "eeprom", "config", "vendor"),
+            "ethercat",
+        )
+        dev = self.device
+        ec = ethercat_sii.Device(
+            name=str(dev.get("name", self.name)),
+            vendor_id=dev.get("vendor_id", 0),
+            product_code=dev.get("product_code", 0),
+            revision=dev.get("revision", 0),
+            serial=dev.get("serial", 0),
+            vendor_name=str(node.get("vendor", "")),
+        )
+        ec.mbx_size = prv_int(node.get("mailbox", ec.mbx_size), "ethercat: mailbox")
+        if not 16 <= ec.mbx_size <= 1024 or ec.mbx_size % 2:
+            raise Error("ethercat: mailbox of 16-1024 bytes, even")
+        ec.outputs_max = prv_int(
+            node.get("outputs", ec.outputs_max), "ethercat: outputs"
+        )
+        ec.inputs_max = prv_int(node.get("inputs", ec.inputs_max), "ethercat: inputs")
+        ec.dc = bool(node.get("dc", True))
+        ec.eeprom_kbit = prv_int(node.get("eeprom", ec.eeprom_kbit), "ethercat: eeprom")
+        config = node.get("config", list(ec.config))
+        if not isinstance(config, list) or not 1 <= len(config) <= 7:
+            raise Error("ethercat: config is a list of up to 7 words")
+        ec.config = tuple(prv_int(w, "ethercat: config") & 0xFFFF for w in config)
+        return ec
+
+    def prv_sync_managers(self):
+        ec = self.ethercat
+        self.prv_comm_array(
+            0x1C00,
+            "Sync manager communication type",
+            "const",
+            [
+                self.prv_sub(0, f"SM{n} type", "u8", "const", t)
+                for n, t in enumerate((1, 2, 3, 4))
+            ],
+        )
+        for index, pdos, base, param in (
+            (0x1C12, ec.rxpdos, 0x1600, "RxPDO assign"),
+            (0x1C13, ec.txpdos, 0x1A00, "TxPDO assign"),
+        ):
+            entries = [
+                self.prv_sub(0, f"PDO {n + 1}", "u16", "rw", base + n)
+                for n in range(len(pdos))
+            ]
+            if entries:
+                self.prv_comm_array(index, param, "rw", entries)
+        modes = 0x0003 | (0x0004 if ec.dc else 0)
+        for index, param in (
+            (0x1C32, "SM output parameter"),
+            (0x1C33, "SM input parameter"),
+        ):
+            self.prv_comm_record(
+                index,
+                param,
+                [
+                    self.prv_sub(1, "Synchronization type", "u16", "rw", 1),
+                    self.prv_sub(2, "Cycle time", "u32", "rw", 0),
+                    self.prv_sub(
+                        4, "Synchronization types supported", "u16", "ro", modes
+                    ),
+                    self.prv_sub(5, "Minimum cycle time", "u32", "ro", 0),
+                    self.prv_sub(6, "Calc and copy time", "u32", "ro", 0),
+                    self.prv_sub(9, "Delay time", "u32", "ro", 0),
+                    self.prv_sub(12, "Cycle time too small", "u16", "ro", 0),
+                    self.prv_sub(32, "Sync error", "bool", "ro", False),
+                ],
+            )
 
     def prv_add(self, obj):
         if obj.index in self.objects:
@@ -390,17 +498,11 @@ class Dictionary:
             )
             self.objects[0x1003].entries[0].default = 0
 
+        can = self.ethercat is None
         sync = doc.get("sync") or {}
         prv_check_keys(sync, ("cob_id", "period", "window"), "sync")
-        self.prv_comm_var(
-            0x1005, "COB-ID SYNC message", "u32", "rw", sync.get("cob_id", 0x80)
-        )
-        self.prv_comm_var(
-            0x1006, "Communication cycle period", "u32", "rw", sync.get("period", 0)
-        )
-        self.prv_comm_var(
-            0x1007, "Synchronous window length", "u32", "rw", sync.get("window", 0)
-        )
+        if can:
+            self.prv_can_sync(sync)
 
         storage = doc.get("storage", False)
         if not isinstance(storage, bool):
@@ -426,6 +528,30 @@ class Dictionary:
             if key in dev:
                 self.prv_comm_var(index, param, "string", "const", str(dev[key]))
 
+        self.num_hb_consumers = 0
+        if can:
+            self.prv_can_emcy_hb(doc)
+
+        self.prv_comm_record(
+            0x1018,
+            "Identity object",
+            [
+                self.prv_sub(1, "Vendor-ID", "u32", "ro", dev.get("vendor_id", 0)),
+                self.prv_sub(
+                    2, "Product code", "u32", "ro", dev.get("product_code", 0)
+                ),
+                self.prv_sub(3, "Revision number", "u32", "ro", dev.get("revision", 0)),
+                self.prv_sub(4, "Serial number", "u32", "ro", dev.get("serial", 0)),
+            ],
+        )
+
+        if can:
+            self.prv_can_sdo(doc)
+
+        self.rpdos = self.prv_pdos(doc.get("rpdos") or [], False)
+        self.tpdos = self.prv_pdos(doc.get("tpdos") or [], True)
+
+    def prv_can_emcy_hb(self, doc):
         emcy = doc.get("emcy") or {}
         prv_check_keys(emcy, ("cob_id", "inhibit"), "emcy")
         if "cob_id" in emcy:
@@ -462,19 +588,7 @@ class Dictionary:
             0x1017, "Producer heartbeat time", "u16", "rw", hb.get("producer", 0)
         )
 
-        self.prv_comm_record(
-            0x1018,
-            "Identity object",
-            [
-                self.prv_sub(1, "Vendor-ID", "u32", "ro", dev.get("vendor_id", 0)),
-                self.prv_sub(
-                    2, "Product code", "u32", "ro", dev.get("product_code", 0)
-                ),
-                self.prv_sub(3, "Revision number", "u32", "ro", dev.get("revision", 0)),
-                self.prv_sub(4, "Serial number", "u32", "ro", dev.get("serial", 0)),
-            ],
-        )
-
+    def prv_can_sdo(self, doc):
         self.prv_comm_record(
             0x1200,
             "SDO server parameter",
@@ -496,8 +610,16 @@ class Dictionary:
         )
         self.prv_comm_array(0x1029, "Error behavior object", "const", [entry])
 
-        self.rpdos = self.prv_pdos(doc.get("rpdos") or [], False)
-        self.tpdos = self.prv_pdos(doc.get("tpdos") or [], True)
+    def prv_can_sync(self, sync):
+        self.prv_comm_var(
+            0x1005, "COB-ID SYNC message", "u32", "rw", sync.get("cob_id", 0x80)
+        )
+        self.prv_comm_var(
+            0x1006, "Communication cycle period", "u32", "rw", sync.get("period", 0)
+        )
+        self.prv_comm_var(
+            0x1007, "Synchronous window length", "u32", "rw", sync.get("window", 0)
+        )
 
     def prv_ref(self, ref, tx, what):
         if isinstance(ref, dict):
@@ -534,6 +656,9 @@ class Dictionary:
             ]
             if len(mapping) > MAX_MAP:
                 raise Error(f"{what}: up to {MAX_MAP} mapped entries")
+            if self.ethercat is not None:
+                self.prv_ethercat_pdo(i, pdo, mapping, tx, what)
+                continue
             if sum(e.size for e in mapping) > 8:
                 raise Error(f"{what}: mapping longer than 8 bytes")
 
@@ -591,7 +716,57 @@ class Dictionary:
             )
             self.objects[map_base + i].entries[0].default = len(mapping)
 
+        if self.ethercat is not None:
+            ec = self.ethercat
+            size = ec.assigned(ec.txpdos if tx else ec.rxpdos)
+            limit = ec.inputs_max if tx else ec.outputs_max
+            if size > limit:
+                raise Error(
+                    f"{kind}s: {size} bytes mapped, past ethercat {'inputs' if tx else 'outputs'}"
+                )
+            return 0
         return len(pdos)
+
+    def prv_ethercat_pdo(self, i, pdo, mapping, tx, what):
+        for key in (
+            "cob_id",
+            "enabled",
+            "transmission",
+            "event_timer",
+            "inhibit",
+            "sync_start",
+        ):
+            if key in pdo:
+                raise Error(f"{what}: {key} is for CAN only")
+        map_base = 0x1A00 if tx else 0x1600
+        kind = "TxPDO" if tx else "RxPDO"
+        entries = []
+        for n in range(MAX_MAP):
+            val = 0
+            if n < len(mapping):
+                e = mapping[n]
+                val = (e.index << 16) | (e.sub << 8) | (e.size * 8)
+            entries.append(
+                self.prv_sub(0, f"Application object {n + 1}", "u32", "rw", val)
+            )
+        self.prv_comm_array(map_base + i, f"{kind} mapping parameter", "rw", entries)
+        self.objects[map_base + i].entries[0].default = len(mapping)
+
+        desc = ethercat_sii.Pdo(map_base + i, f"{kind} {i + 1}", 3 if tx else 2)
+        for e in mapping:
+            obj = self.objects[e.index]
+            name = obj.name if obj.kind == "var" else f"{obj.name} {e.name}"
+            desc.entries.append(
+                ethercat_sii.PdoEntry(
+                    e.index,
+                    e.sub,
+                    e.size * 8,
+                    name,
+                    ESI_TYPES[e.type],
+                    TYPES[e.type][0],
+                )
+            )
+        (self.ethercat.txpdos if tx else self.ethercat.rxpdos).append(desc)
 
     def prv_name(self, name, key, what):
         if not isinstance(name, str) or not IDENT.match(name):
@@ -762,6 +937,31 @@ def write_c(od, src):
         f'#include "{n}.h"',
         "",
     ]
+    if od.ethercat is not None:
+        ec = od.ethercat
+        sii = ethercat_sii.build_sii(ec)
+        out.insert(
+            out.index("#include <pbl/canopen/canopen.h>") + 1,
+            "#include <pbl/ethercat/ethercat.h>",
+        )
+        out.append("static const uint8_t s_sii[] = {")
+        for off in range(0, len(sii), 12):
+            out.append("  " + " ".join(f"0x{b:02x}," for b in sii[off : off + 12]))
+        out += [
+            "};",
+            "",
+            "static const struct pbl_ethercat_device s_ethercat = {",
+            "  .sii = s_sii,",
+            "  .sii_len = sizeof(s_sii),",
+            f"  .mbx_out_start = 0x{ec.mbx_out_start:04x}U,",
+            f"  .mbx_out_size = {ec.mbx_size}U,",
+            f"  .mbx_in_start = 0x{ec.mbx_in_start:04x}U,",
+            f"  .mbx_in_size = {ec.mbx_size}U,",
+            f"  .pd_out_start = 0x{ec.pd_out_start:04x}U,",
+            f"  .pd_in_start = 0x{ec.pd_in_start:04x}U,",
+            "};",
+            "",
+        ]
     for area, entries in (("comm", comm), ("app", app)):
         out.append(f"struct {n}__{area} {{")
         for e in entries:
@@ -825,6 +1025,7 @@ def write_c(od, src):
         f"  .num_tpdos = {od.tpdos},",
         f"  .num_hb_consumers = {od.num_hb_consumers},",
         f"  .num_errors = {od.num_errors},",
+        f"  .ethercat = {'&s_ethercat' if od.ethercat is not None else 'nullptr'},",
         "};",
     ]
     return "\n".join(out) + "\n"
@@ -956,6 +1157,10 @@ def main():
     parser.add_argument("--c", dest="c", help="C file to write")
     parser.add_argument("--h", dest="h", help="header to write")
     parser.add_argument("--eds", help="EDS file to write")
+    parser.add_argument(
+        "--sii", help="SII EEPROM content to write, for EtherCAT devices"
+    )
+    parser.add_argument("--esi", help="ESI file to write, for EtherCAT devices")
     args = parser.parse_args()
 
     with open(args.input) as f:
@@ -975,6 +1180,18 @@ def main():
         if path:
             with open(path, "w", newline=nl) as f:
                 f.write(fn(od, src))
+
+    if od.ethercat is not None:
+        try:
+            sii = ethercat_sii.build_sii(od.ethercat)
+        except ValueError as e:
+            sys.exit(f"{args.input}: {e}")
+        if args.sii:
+            with open(args.sii, "wb") as f:
+                f.write(sii)
+        if args.esi:
+            with open(args.esi, "w") as f:
+                f.write(ethercat_sii.write_esi(od.ethercat, sii))
 
 
 if __name__ == "__main__":
