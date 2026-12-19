@@ -18,8 +18,8 @@ config LVGL_DRAW_BUFFER_ROWS
     help
       Where LVGL does not render straight into the frame of the
       display, it renders in bands of this many rows that the port
-      copies or converts. More rows render faster and take more of the
-      kernel heap.
+      copies, converts or sends as they are. More rows render faster
+      and take more of the kernel heap.
 
 config LVGL_DRAW_GPU
     bool "Draw with the GPU"
