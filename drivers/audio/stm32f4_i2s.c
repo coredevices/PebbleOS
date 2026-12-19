@@ -6,6 +6,7 @@
 
 #include <pbl/devicetree.h>
 #include <pbl/drivers/audio/stm32f4_i2s.h>
+#include <pbl/drivers/spi/stm32f4_regs.h>
 #include <pbl/kernel/idle.h>
 #include <pbl/kernel/irq.h>
 #include <pbl/kernel/mmio.h>
@@ -16,8 +17,6 @@
 #include <pbl/util/misc.h>
 #include <pbl/util/size.h>
 #include <pbl/util/units.h>
-
-#include <hardware/stm32f4_spi.h>
 
 // PDM clock rate, in multiples of the rate, and the lowest the microphones run at
 #define PDM_DECIMATION    64U

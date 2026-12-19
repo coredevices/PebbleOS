@@ -6,6 +6,7 @@
 
 #include <pbl/devicetree.h>
 #include <pbl/drivers/spi/stm32f4.h>
+#include <pbl/drivers/spi/stm32f4_regs.h>
 #include <pbl/kernel/delay.h>
 #include <pbl/kernel/idle.h>
 #include <pbl/kernel/irq.h>
@@ -14,8 +15,6 @@
 #include <pbl/util/bits.h>
 #include <pbl/util/misc.h>
 #include <pbl/util/units.h>
-
-#include <hardware/stm32f4_spi.h>
 
 #define DMA_MIN_BYTES 16U
 #define BR_MAX        7U
