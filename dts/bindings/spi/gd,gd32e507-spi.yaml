@@ -1,0 +1,59 @@
+# SPDX-FileCopyrightText: 2026 Core Devices LLC
+# SPDX-License-Identifier: (GPL-2.0-only OR BSD-2-Clause)
+%YAML 1.2
+---
+$id: http://devicetree.org/schemas/spi/gd,gd32e507-spi.yaml#
+$schema: http://devicetree.org/meta-schemas/core.yaml#
+
+title: GigaDevice GD32E507 SPI controller
+
+maintainers:
+  - Gerard Marull-Paretas <gerard@teslabs.com>
+
+description: |
+  An SPI controller of the GD32E507, clocked at its bus clock divided by a
+  power of two, from 2 to 256. Chip selects are GPIOs, from cs-gpios.
+
+allOf:
+  - $ref: /schemas/spi/spi-controller.yaml#
+
+properties:
+  compatible:
+    const: gd,gd32e507-spi
+
+  reg:
+    maxItems: 1
+
+  interrupts:
+    maxItems: 1
+
+  clocks:
+    maxItems: 1
+
+  pinctrl-0: true
+
+  pinctrl-names:
+    const: default
+
+required:
+  - compatible
+  - reg
+  - interrupts
+  - clocks
+
+unevaluatedProperties: false
+
+examples:
+  - |
+    #include <dt-bindings/clock/gd,gd32e507-rcu.h>
+    #include <dt-bindings/gpio/gpio.h>
+
+    spi@40013000 {
+        compatible = "gd,gd32e507-spi";
+        reg = <0x40013000 0x400>;
+        interrupts = <35>;
+        clocks = <&rcu GD32E507_RCU_CLK_SPI0>;
+        cs-gpios = <&gpiog 4 GPIO_ACTIVE_LOW>;
+        #address-cells = <1>;
+        #size-cells = <0>;
+    };
