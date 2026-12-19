@@ -39,6 +39,7 @@ initializer macros.
 
 nrf_cracen.md
 sf32lb.md
+stm32l5.md
 ```
 
 The {apidoc}`API reference <drivers_crypto>` documents the interface.
