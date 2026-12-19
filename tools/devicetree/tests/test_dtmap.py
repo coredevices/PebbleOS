@@ -1675,6 +1675,34 @@ def test_flags_and_all_gpios(tmp_path, cs_gpios, expected):
     assert f"LCDC_DEFINE(dt_lcdc, CS_HIGH | LSB, {expected});" in body(gen)
 
 
+def test_singular_gpio_and_sized_prop(tmp_path):
+    specs = dict(GRAPH_SPECS)
+    specs["acme,lcdc"] = {
+        "compatible": "acme,lcdc",
+        "config": "LCDC",
+        "class": "display",
+        "define": "LCDC_DEFINE",
+        "args": [{"gpio": "pendown"}, {"prop": "acme,x-max", "bits": 16}],
+    }
+    text = GRAPH_DTS.replace(
+        'compatible = "acme,lcdc";',
+        'compatible = "acme,lcdc";\n        pendown-gpio = <&gpio 3 1>;\n'
+        "        acme,x-max = /bits/ 16 <3850>;",
+    )
+    path, dtb = tmp_path / "f.dts", tmp_path / "f.dtb"
+    path.write_text(text)
+    subprocess.run(
+        [dtc(), "-@", "-q", "-I", "dts", "-O", "dtb", "-o", str(dtb), str(path)],
+        check=True,
+    )
+    loaded = {
+        name: dtmap.Spec(name, data, GRAPH_CLASSES) for name, data in specs.items()
+    }
+    gen = dtmap.Generator(fdt.load(dtb), loaded, {s["config"] for s in specs.values()})
+    gen.run()
+    assert "LCDC_DEFINE(dt_lcdc, PIN(&dt_gpio, 3, 1), 3850);" in body(gen)
+
+
 def test_spec_provides_of_a_driver_defined_device(tmp_path):
     specs = dict(GRAPH_SPECS)
     specs["acme,osc"] = {
