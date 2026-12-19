@@ -137,6 +137,7 @@ ARG_OPTIONS = {
     "all",
     "values",
     "cells",
+    "bits",
     "variadic",
     "used",
     "slots",
@@ -214,6 +215,8 @@ def check_args(error, args):
             raise error(f"argument {arg}: 'compatible' needs 'values'")
         if "cell" in arg and "of" not in arg:
             raise error(f"argument {arg}: needs 'of'")
+        if "bits" in arg and ("prop" not in arg or arg.keys() & {"index", "item"}):
+            raise error(f"argument {arg}: 'bits' is of a 'prop' of a single value")
         item = arg.get("item")
         if isinstance(item, dict):
             check_keys(error, item, {"define", "args"}, "item", ("define", "args"))
@@ -1105,7 +1108,7 @@ class Generator:
                 entries += self._interrupt_entries(Device(n, []))
             # A hog names its pin without a phandle, and takes no interrupt
             for prop in [] if n.has("gpio-hog") else n.props:
-                if prop == "gpios" or prop.endswith("-gpios"):
+                if prop == "gpios" or prop.endswith(("-gpios", "-gpio")):
                     entries += self._phandles(
                         Device(n, []), prop, "#gpio-cells", empty=True
                     )
@@ -1620,6 +1623,12 @@ class Generator:
                     raise dev.error(f"'{key}' is not rows of {width} cells")
                 rows = [cells[i : i + width] for i in range(0, len(cells), width)]
                 return ", ".join(arg["item"].format(*row) for row in rows)
+            if "bits" in arg:
+                # A value of another width, as dtc writes after /bits/
+                data = node.data(key)
+                if len(data) * 8 != arg["bits"]:
+                    raise dev.error(f"'{key}' is not one value of {arg['bits']} bits")
+                return str(int.from_bytes(data, "big"))
             return str(node.u32(key))
         if kind == "strings":
             if not node.has(key):
@@ -1727,6 +1736,11 @@ class Generator:
             return None if count is None else str(count)
         if kind == "gpio":
             prop = f"{key}-gpios" if key else "gpios"
+            # Some bindings still name theirs with the singular suffix
+            if key and node.has(f"{key}-gpio"):
+                if node.has(prop):
+                    raise src.error(f"has both '{prop}' and '{key}-gpio'")
+                prop = f"{key}-gpio"
             if not node.has(prop):
                 return None
             # A 0 phandle is a line left unconnected, as a chip select without a GPIO
