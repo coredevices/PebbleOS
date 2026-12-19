@@ -131,3 +131,9 @@
 0036-dt-bindings-spi-st-stm32mp25-ospi-Add-STM32L5.patch:
   type: permanent
   reason: Upstream describes no STM32L5 part.
+0037-dt-bindings-iio-adc-st-stm32-adc-Add-STM32L5.patch:
+  type: permanent
+  reason: Upstream describes no STM32L5 part.
+0038-dt-bindings-iio-dac-st-stm32-dac-Add-STM32L5.patch:
+  type: permanent
+  reason: Upstream describes no STM32L5 part.
