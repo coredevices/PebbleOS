@@ -1,0 +1,61 @@
+name: EtherCAT tests
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+    branches: [main, '*-branch']
+
+jobs:
+  changes-ethercat:
+    runs-on: ubuntu-24.04
+    permissions:
+      pull-requests: read
+    outputs:
+      should-run: ${{ github.event_name == 'push' || steps.filter.outputs.src == 'true' }}
+    steps:
+      - uses: dorny/paths-filter@v4
+        if: github.event_name == 'pull_request'
+        id: filter
+        with:
+          filters: |
+            src:
+              - '.github/workflows/ethercat-tests.yml'
+              - 'boards/native/**'
+              - 'cmake/**'
+              - 'drivers/esc/**'
+              - 'include/pbl/canopen/**'
+              - 'include/pbl/drivers/esc*'
+              - 'include/pbl/ethercat/**'
+              - 'kernel/**'
+              - 'samples/subsys/ethercat/**'
+              - 'soc/native/**'
+              - 'subsys/canopen/**'
+              - 'subsys/ethercat/**'
+              - 'tests/conformance/ethercat/**'
+              - 'tools/cmake/canopen_od.py'
+              - 'tools/cmake/ethercat_sii.py'
+
+  ethercat-tests:
+    needs: changes-ethercat
+    if: needs.changes-ethercat.outputs.should-run == 'true'
+    runs-on: ubuntu-24.04
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v7
+        with:
+          fetch-depth: 0
+
+      - name: Rebase onto target branch
+        uses: ./.github/actions/rebase
+
+      - name: Run the EtherCAT tests
+        run: tests/conformance/ethercat/run.sh -v
+
+  ethercat-tests-status:
+    needs: [changes-ethercat, ethercat-tests]
+    if: always()
+    runs-on: ubuntu-24.04
+    steps:
+      - if: needs.ethercat-tests.result == 'failure' || needs.ethercat-tests.result == 'cancelled'
+        run: exit 1
