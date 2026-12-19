@@ -9,7 +9,7 @@ with the EDS file the tools on the other end of the bus read.
 | --- | --- |
 | Directory | `subsys/canopen` |
 | Headers | `pbl/canopen/canopen.h`, `pbl/canopen/cia402.h` |
-| Kconfig | `CONFIG_CANOPEN`, enabled by the application; needs `CONFIG_CAN` |
+| Kconfig | `CONFIG_CANOPEN`, enabled by the application; `CONFIG_CANOPEN_CAN`, on by default with `CONFIG_CAN` |
 | API | {apidoc}`API reference <subsys_canopen>` |
 | Samples | {doc}`Device <../samples/subsys/canopen/device>`, {doc}`Drive <../samples/subsys/canopen/drive>` |
 

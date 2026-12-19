@@ -221,25 +221,11 @@ static uint32_t prv_check(struct pbl_canopen *co, const struct pbl_canopen_od_en
     }
   }
 
-  switch (e->index) {
-    case PBL_CANOPEN__IDX_ERRORS:
-    case PBL_CANOPEN__IDX_EMCY:
-      return pbl_canopen__emcy_check(co, e, &v);
-    case PBL_CANOPEN__IDX_SYNC:
-      return (v & (PBL_CANOPEN__COB_GEN | PBL_CANOPEN__COB_INVALID)) != 0U
-                 ? PBL_CANOPEN__ABORT_VALUE
-                 : 0U;
-    case PBL_CANOPEN__IDX_HB_CONSUMER:
-      return pbl_canopen__hb_consumer_check(co, e->subindex, v);
-    default:
-      break;
+  if (e->index == PBL_CANOPEN__IDX_ERRORS) {
+    return v != 0U ? PBL_CANOPEN__ABORT_VALUE : 0U;
   }
 
-  if (e->index >= PBL_CANOPEN__IDX_RPDO_COMM && e->index < 0x1c00U) {
-    return pbl_canopen__pdo_check(co, e, &v);
-  }
-
-  return 0U;
+  return co->tp->check(co, e, v);
 }
 
 static void prv_apply(struct pbl_canopen *co, const struct pbl_canopen_od_entry *e) {
@@ -247,17 +233,8 @@ static void prv_apply(struct pbl_canopen *co, const struct pbl_canopen_od_entry 
     return;
   }
 
-  switch (e->index) {
-    case PBL_CANOPEN__IDX_HB_CONSUMER:
-    case PBL_CANOPEN__IDX_HB_PRODUCER:
-      pbl_canopen__hb_config(co);
-      return;
-    default:
-      break;
-  }
-
-  if (e->index >= PBL_CANOPEN__IDX_RPDO_COMM && e->index < 0x1c00U) {
-    pbl_canopen__pdo_written(co, e);
+  if (e->index < 0x2000U) {
+    co->tp->written(co, e);
   }
 #ifdef CONFIG_CANOPEN_CIA402
   pbl_canopen__cia402_written(co, e);
@@ -275,7 +252,7 @@ void pbl_canopen__od_store(struct pbl_canopen *co, const struct pbl_canopen_od_e
 
   prv_apply(co, e);
   if (changed && (e->attr & PBL_CANOPEN_ATTR_TPDO) != 0U) {
-    pbl_canopen__tpdo_changed(co, e);
+    co->tp->changed(co, e);
   }
 }
 

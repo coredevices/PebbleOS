@@ -6,8 +6,8 @@ pbl_library_sources(
   canopen.c
   emcy.c
   od.c
-  pdo.c
   sdo.c
 )
+pbl_library_sources_ifdef(CONFIG_CANOPEN_CAN can.c pdo.c)
 pbl_library_sources_ifdef(CONFIG_CANOPEN_CIA402 cia402.c)
 pbl_library_sources_ifdef(CONFIG_CANOPEN_STORAGE storage.c)

@@ -300,6 +300,8 @@ struct pbl_canopen__emcy {
 
 struct pbl_canopen__sdo {
   struct pbl_delayed_work timeout;
+  /* Largest message, at least 8 bytes: past 8, data rides along initiate messages. */
+  size_t max;
   const struct pbl_canopen_od_entry *entry;
   uint32_t size;
   uint32_t offset;
@@ -307,9 +309,8 @@ struct pbl_canopen__sdo {
   bool toggle;
 };
 
-struct pbl_canopen {
-  struct pbl_mutex lock;
-  struct pbl_canopen_config cfg;
+#ifdef CONFIG_CANOPEN_CAN
+struct pbl_canopen__can {
   struct pbl_msgq rxq;
   struct pbl_canopen__frame rx_buf[CONFIG_CANOPEN_RX_QUEUE_SIZE];
   struct pbl_work rx_work;
@@ -318,27 +319,39 @@ struct pbl_canopen {
   uint8_t tx_count;
   struct pbl_work tx_work;
   struct pbl_delayed_work heartbeat;
-  struct pbl_canopen__sdo sdo;
-  struct pbl_canopen__emcy emcy_active[CONFIG_CANOPEN_EMCY_ACTIVE];
-  uint8_t num_emcy_active;
   struct pbl_canopen__emcy emcy_queue[CONFIG_CANOPEN_EMCY_QUEUE];
   uint8_t emcy_head;
   uint8_t emcy_count;
   struct pbl_delayed_work emcy_inhibit;
   bool emcy_inhibited;
-  struct pbl_work can_work;
+  struct pbl_work state_work;
   enum pbl_can_bus_state bus_state;
-  enum pbl_canopen_nmt_state nmt;
   struct pbl_delayed_work sync_timeout;
   uint64_t sync_ticks;
   uint32_t sync_cycles;
   bool sync_seen;
-#ifdef CONFIG_CANOPEN_CIA402
-  struct pbl_cia402 *drive;
-#endif
   uint32_t rx_overruns;
   uint32_t tx_overruns;
   bool rx_overrun;
+};
+#endif
+
+struct pbl_canopen__transport;
+
+struct pbl_canopen {
+  struct pbl_mutex lock;
+  struct pbl_canopen_config cfg;
+  const struct pbl_canopen__transport *tp;
+  struct pbl_canopen__sdo sdo;
+  struct pbl_canopen__emcy emcy_active[CONFIG_CANOPEN_EMCY_ACTIVE];
+  uint8_t num_emcy_active;
+  enum pbl_canopen_nmt_state nmt;
+#ifdef CONFIG_CANOPEN_CIA402
+  struct pbl_cia402 *drive;
+#endif
+#ifdef CONFIG_CANOPEN_CAN
+  struct pbl_canopen__can can;
+#endif
   bool started;
 };
 /** @endcond */

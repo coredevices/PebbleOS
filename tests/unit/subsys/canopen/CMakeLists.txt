@@ -19,6 +19,7 @@ foreach(name od cia402 storage)
 endforeach()
 
 set(canopen_sources
+    subsys/canopen/can.c
     subsys/canopen/canopen.c
     subsys/canopen/emcy.c
     subsys/canopen/od.c
@@ -59,6 +60,7 @@ set(canopen_defines
     CONFIG_DEVICE_LOG_LEVEL=0
     CONFIG_KERNEL_IDLE_STACK_SIZE=1024
     CONFIG_CANOPEN=1
+    CONFIG_CANOPEN_CAN=1
     CONFIG_CANOPEN_LOG_LEVEL=0
     CONFIG_CANOPEN_THREAD_PRIO=3
     CONFIG_CANOPEN_THREAD_STACK_SIZE=65536
