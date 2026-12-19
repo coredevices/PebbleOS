@@ -9,20 +9,70 @@
 #include <pbl/kernel/idle.h>
 #include <pbl/kernel/irq.h>
 #include <pbl/kernel/mmio.h>
-#include <pbl/soc/st/idle.h>
 #include <pbl/util/bits.h>
 #include <pbl/util/math.h>
 #include <pbl/util/misc.h>
 #include <pbl/util/units.h>
 
+#if defined(CONFIG_DT_HAS_ST_STM32F4_I2C_ENABLED)
+#include <pbl/soc/st/idle.h>
+
 #include <hardware/stm32f4_i2c.h>
+
+#define FREQ_MAX_MHZ 50U
+
+// The controller clock stops in Stop mode
+#define IDLE_BLOCK()   pbl_idle_state_block(SOC_STM32_IDLE_STOP)
+#define IDLE_RELEASE() pbl_idle_state_release(SOC_STM32_IDLE_STOP)
+#elif defined(CONFIG_DT_HAS_GD_GD32E507_I2C_ENABLED)
+#include <hardware/gd32_i2c.h>
+
+#define STM32F4_I2C_CR1_OFFSET   GD32_I2C_CTL0_OFFSET
+#define STM32F4_I2C_CR2_OFFSET   GD32_I2C_CTL1_OFFSET
+#define STM32F4_I2C_DR_OFFSET    GD32_I2C_DATA_OFFSET
+#define STM32F4_I2C_SR1_OFFSET   GD32_I2C_STAT0_OFFSET
+#define STM32F4_I2C_SR2_OFFSET   GD32_I2C_STAT1_OFFSET
+#define STM32F4_I2C_CCR_OFFSET   GD32_I2C_CKCFG_OFFSET
+#define STM32F4_I2C_TRISE_OFFSET GD32_I2C_RT_OFFSET
+
+#define I2C_CR1_PE    I2C_CTL0_I2CEN
+#define I2C_CR1_START I2C_CTL0_START
+#define I2C_CR1_STOP  I2C_CTL0_STOP
+#define I2C_CR1_ACK   I2C_CTL0_ACKEN
+#define I2C_CR1_POS   I2C_CTL0_POAP
+#define I2C_CR1_SWRST I2C_CTL0_SRESET
+
+#define I2C_CR2_FREQ_MASK I2C_CTL1_I2CCLK_MASK
+#define I2C_CR2_ITERREN   I2C_CTL1_ERRIE
+#define I2C_CR2_ITEVTEN   I2C_CTL1_EVIE
+#define I2C_CR2_ITBUFEN   I2C_CTL1_BUFIE
+
+#define I2C_SR1_SB   I2C_STAT0_SBSEND
+#define I2C_SR1_ADDR I2C_STAT0_ADDSEND
+#define I2C_SR1_BTF  I2C_STAT0_BTC
+#define I2C_SR1_RXNE I2C_STAT0_RBNE
+#define I2C_SR1_TXE  I2C_STAT0_TBE
+#define I2C_SR1_BERR I2C_STAT0_BERR
+#define I2C_SR1_ARLO I2C_STAT0_LOSTARB
+#define I2C_SR1_AF   I2C_STAT0_AERR
+#define I2C_SR1_OVR  I2C_STAT0_OUERR
+
+#define I2C_SR2_BUSY I2C_STAT1_I2CBSY
+
+#define I2C_CCR_CCR_MASK I2C_CKCFG_CLKC_MASK
+#define I2C_CCR_FS       I2C_CKCFG_FAST
+
+#define FREQ_MAX_MHZ 127U
+
+#define IDLE_BLOCK()
+#define IDLE_RELEASE()
+#endif
 
 #define CR2_IRQS   (I2C_CR2_ITERREN | I2C_CR2_ITEVTEN | I2C_CR2_ITBUFEN)
 #define SR1_ERRORS (I2C_SR1_BERR | I2C_SR1_ARLO | I2C_SR1_AF | I2C_SR1_OVR)
 
-// Bus clock range, in MHz, and the lowest for fast mode
+// Lowest bus clock, in MHz, and the lowest for fast mode
 #define FREQ_MIN_MHZ    2U
-#define FREQ_MAX_MHZ    50U
 #define FREQ_FM_MIN_MHZ 4U
 
 // Shortest SCL settings of standard and fast mode
@@ -140,7 +190,7 @@ static void prv_stop_allow(const struct pbl_i2c_stm32f4 *i2c) {
   pbl_irq_unlock();
 
   if (blocked) {
-    pbl_idle_state_release(SOC_STM32_IDLE_STOP);
+    IDLE_RELEASE();
   }
 }
 
@@ -169,6 +219,12 @@ static void prv_segment_done(const struct pbl_i2c_stm32f4 *i2c) {
   }
 }
 
+// The GD32E507 clears ADDR only when nothing is written between the two reads
+static void prv_addr_clear(const struct pbl_i2c_stm32f4 *i2c) {
+  (void)prv_getreg(i2c, STM32F4_I2C_SR1_OFFSET);
+  (void)prv_getreg(i2c, STM32F4_I2C_SR2_OFFSET);
+}
+
 // The address is acknowledged: the acknowledge of the last bytes and the end condition are set
 // up before the controller receives them
 static void prv_rx_addr(const struct pbl_i2c_stm32f4 *i2c) {
@@ -177,16 +233,16 @@ static void prv_rx_addr(const struct pbl_i2c_stm32f4 *i2c) {
   switch (st->left) {
     case 1U:
       prv_modify(i2c, STM32F4_I2C_CR1_OFFSET, I2C_CR1_ACK, 0U);
-      (void)prv_getreg(i2c, STM32F4_I2C_SR2_OFFSET);
+      prv_addr_clear(i2c);
       prv_end_condition(i2c);
       break;
     case 2U:
       prv_modify(i2c, STM32F4_I2C_CR1_OFFSET, I2C_CR1_ACK, I2C_CR1_POS);
-      (void)prv_getreg(i2c, STM32F4_I2C_SR2_OFFSET);
+      prv_addr_clear(i2c);
       break;
     default:
       prv_modify(i2c, STM32F4_I2C_CR1_OFFSET, 0U, I2C_CR1_ACK);
-      (void)prv_getreg(i2c, STM32F4_I2C_SR2_OFFSET);
+      prv_addr_clear(i2c);
       break;
   }
 }
@@ -270,8 +326,9 @@ void pbl_i2c_stm32f4_irq_handler(const struct pbl_i2c_stm32f4 *i2c) {
 
   if ((sr1 & I2C_SR1_SB) != 0U) {
     prv_segment(i2c);
-    prv_modify(i2c, STM32F4_I2C_CR2_OFFSET, 0U, I2C_CR2_ITBUFEN);
+    // The GD32E507 clears SB only when nothing is written since the read of SR1
     prv_putreg(i2c, STM32F4_I2C_DR_OFFSET, ((uint32_t)st->addr << 1) | (st->read ? 1U : 0U));
+    prv_modify(i2c, STM32F4_I2C_CR2_OFFSET, 0U, I2C_CR2_ITBUFEN);
     return;
   }
 
@@ -281,7 +338,7 @@ void pbl_i2c_stm32f4_irq_handler(const struct pbl_i2c_stm32f4 *i2c) {
       return;
     }
 
-    (void)prv_getreg(i2c, STM32F4_I2C_SR2_OFFSET);
+    prv_addr_clear(i2c);
     // An empty write ends at its address
     if (st->left == 0U) {
       prv_end_condition(i2c);
@@ -315,7 +372,7 @@ static int prv_start(const struct pbl_i2c_bus *bus, uint16_t addr, struct pbl_i2
   st->moved = 0U;
   st->addr = addr;
   st->stop_blocked = true;
-  pbl_idle_state_block(SOC_STM32_IDLE_STOP);
+  IDLE_BLOCK();
 
   prv_modify(i2c, STM32F4_I2C_CR2_OFFSET, 0U, CR2_IRQS);
   prv_modify(i2c, STM32F4_I2C_CR1_OFFSET, I2C_CR1_ACK | I2C_CR1_POS, I2C_CR1_START);
@@ -416,4 +473,5 @@ const struct pbl_i2c_bus_ops pbl_i2c_stm32f4_ops = {
   .abort = prv_abort,
 };
 
+#include PBL_DT_INSTANCES(gd_gd32e507_i2c)
 #include PBL_DT_INSTANCES(st_stm32f4_i2c)
