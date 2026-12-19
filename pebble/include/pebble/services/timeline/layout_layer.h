@@ -201,6 +201,10 @@ typedef struct LayoutLayer {
   AttributeList *attributes;
   /** Methods of the layout type. */
   const LayoutLayerImpl *impl;
+  /** How far down the swap layer opens the layout, in pixels; 0 for its top. */
+  int16_t scroll_start;
+  /** Whether the layout scrolls freely; on round, layouts otherwise scroll a page at a time. */
+  bool scroll_free;
 } LayoutLayer;
 
 /** @brief Configuration of a new LayoutLayer. */

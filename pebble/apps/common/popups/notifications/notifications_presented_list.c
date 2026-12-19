@@ -85,6 +85,13 @@ void notifications_presented_list_add_sorted(Uuid *id, NotificationType type, Co
                                                     &new_entry->list_node, comparator, ascending);
 }
 
+void notifications_presented_list_replace(Uuid *id, Uuid *new_id) {
+  NotifList *node = prv_find_listnode_for_notif(id);
+  if (node) {
+    node->notif.id = *new_id;
+  }
+}
+
 NotificationType notifications_presented_list_get_type(Uuid *id) {
   NotifList *node = prv_find_listnode_for_notif(id);
   if (!node) {

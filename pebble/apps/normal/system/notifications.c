@@ -30,6 +30,7 @@
 #include <pebble/services/blob_db/pin_db.h>
 #include <pebble/services/clock.h>
 #include <pebble/services/notifications/alerts_preferences_private.h>
+#include <pebble/services/notifications/ancs/ancs_notifications.h>
 #include <pebble/services/notifications/notification_storage.h>
 #include <pebble/services/time.h>
 #include <pebble/services/timeline/notification_layout.h>
@@ -75,6 +76,7 @@ struct NotificationGroupWindow {
   Uuid *notification_ids;
   uint16_t count;
   char *sender;
+  char *key;
   char time_buffer[TIME_STRING_REQUIRED_LENGTH];
 };
 
@@ -117,19 +119,24 @@ static void prv_load_notification_storage(NotificationsData *data) {
     return;
   }
 
-  char sender[ATTRIBUTE_TITLE_MAX_LEN + 1];
-  char title[ATTRIBUTE_TITLE_MAX_LEN + 1];
+  // What a group's key reads, as long as a live notification has it; off the 4 KiB stack
+  enum {
+    STRING_SIZE = ANCS_TITLE_MAX_LENGTH + 1
+  };
+  char (*strings)[STRING_SIZE] = app_malloc_check(4 * STRING_SIZE);
   Attribute attributes[] = {
-    {.id = AttributeIdSender, .cstring = sender},
-    {.id = AttributeIdTitle, .cstring = title},
+    {.id = AttributeIdSender, .cstring = strings[0]},
+    {.id = AttributeIdTitle, .cstring = strings[1]},
+    {.id = AttributeIdSubtitle, .cstring = strings[2]},
+    {.id = AttributeIdiOSAppIdentifier, .cstring = strings[3]},
   };
   AttributeList attr_list = {
     .num_attributes = PBL_ARRAY_SIZE(attributes),
     .attributes = attributes,
   };
-  notification_storage_iterate_strings_after(data->history.grouping_cutoff, &attr_list,
-                                             sizeof(sender), prv_notif_item_iterator_callback,
-                                             data);
+  notification_storage_iterate_strings_after(data->history.grouping_cutoff, &attr_list, STRING_SIZE,
+                                             prv_notif_item_iterator_callback, data);
+  app_free(strings);
 }
 
 static void prv_unload_loaded_notification(LoadedNotificationNode *loaded_notif) {
@@ -249,6 +256,7 @@ static bool prv_push_group_notification_window(const NotificationGroupWindow *gr
   for (int i = group_window->count - 1; i >= 0; i--) {
     notification_window_add_notification_by_id(&group_window->notification_ids[i]);
   }
+  notification_window_fold_conversations();
   notification_window_show();
   notification_window_focus_notification(&group_window->notification_ids[index], false);
   return true;
@@ -346,6 +354,7 @@ static void prv_group_window_unload(Window *window) {
   group_window->notifications_data->group_window = nullptr;
   app_free(group_window->notification_ids);
   app_free(group_window->sender);
+  app_free(group_window->key);
   app_free(group_window);
 }
 
@@ -356,6 +365,9 @@ static void prv_push_group_window(NotificationsData *data, const NotificationHis
   const size_t sender_size = strlen(row->group.sender) + 1;
   group_window->sender = app_malloc_check(sender_size);
   memcpy(group_window->sender, row->group.sender, sender_size);
+  const size_t key_size = strlen(row->group.key) + 1;
+  group_window->key = app_malloc_check(key_size);
+  memcpy(group_window->key, row->group.key, key_size);
   group_window->notification_ids = app_malloc_check(sizeof(Uuid) * group_window->count);
 
   NotificationHistoryMember *member = row->group.members;
@@ -391,6 +403,7 @@ static bool prv_push_notification_window(NotificationsData *data) {
     row = (NotificationHistoryRow *)list_get_prev(&row->node);
   }
 
+  notification_window_fold_conversations();
   notification_window_show();
   return true;
 }
@@ -869,7 +882,7 @@ static void prv_group_window_add_notification(NotificationsData *data, const Uui
 
   NotificationHistoryRow *row = data->history.rows;
   while (row) {
-    if (row->is_group && strcmp(row->group.sender, group_window->sender) == 0) {
+    if (row->is_group && strcmp(row->group.key, group_window->key) == 0) {
       NotificationHistoryMember *member = row->group.members;
       uint16_t member_index = 0;
       while (member) {

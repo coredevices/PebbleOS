@@ -9,6 +9,7 @@
 
 #include <apps/normal/system/settings/content_size.h>
 #include <pbl_test.h>
+#include <pebble/applib/applib_malloc.h>
 #include <pebble/applib/graphics/graphics.h>
 #include <pebble/applib/preferred_content_size.h>
 #include <pebble/apps/system/timeline/peek_layer.h>
@@ -31,6 +32,30 @@
 // Local replacements for stubs_alerts_preferences.h so the notification status
 // bar style is settable per test (a strong override cannot share a TU with the
 // header's PBL_WEAK definition).
+// A group chat's earlier messages, for the conversation cards
+static const struct {
+  const char *sender;
+  const char *body;
+} *s_test_earlier;
+static int s_test_num_earlier;
+
+NotificationConversation *notification_conversation_create(const TimelineItem *newest) {
+  if (!s_test_num_earlier) {
+    return nullptr;
+  }
+  NotificationConversation *conversation = applib_zalloc(sizeof(*conversation));
+  strcpy(conversation->name, "Pebble- OED Discussion");
+  strcpy(conversation->newest_sender, "Wang");
+  conversation->num_earlier = s_test_num_earlier;
+  for (int i = 0; i < s_test_num_earlier; i++) {
+    NotificationConversationMessage *msg = &conversation->earlier[i];
+    msg->timestamp = newest->header.timestamp - 60 + i;
+    strcpy(msg->sender, s_test_earlier[i].sender);
+    strcpy(msg->body, s_test_earlier[i].body);
+  }
+  return conversation;
+}
+
 static NotificationStatusBarStyle s_notification_status_bar_style =
     NotificationStatusBarStyle_Default;
 
@@ -172,6 +197,7 @@ static LayoutLayer *prv_create_layout(NotificationWindowData *data,
   NotificationLayoutInfo layout_info = (NotificationLayoutInfo){
     .item = item,
     .show_notification_timestamp = test_data->show_notification_timestamp,
+    .conversation = notification_conversation_create(item),
   };
   const LayoutLayerConfig config = {
     .frame = &data->window.layer.bounds,
@@ -283,6 +309,7 @@ bool graphics_release_frame_buffer_native(GContext *ctx, GBitmap *buffer) {
 extern NotificationWindowData s_notification_window_data;
 extern bool s_in_use;
 
+
 PBL_TEST_SETUP(notification_window) {
   fake_app_state_init();
   fake_app_timer_init();
@@ -293,6 +320,7 @@ PBL_TEST_SETUP(notification_window) {
   attribute_list_destroy_list(&s_next_test_data.statics.attr_list);
   s_next_test_data = (NotificationWindowTestData){};
   s_notification_status_bar_style = NotificationStatusBarStyle_Default;
+  s_test_num_earlier = 0;
   // Reset the notification window so each test gets a fresh prv_init_notification_window
   // call with the correct status-bar style.  Without this, s_in_use=true from a previous
   // test (e.g. big_bold setting LargeBold mode) would prevent re-initialization and leave
@@ -700,6 +728,7 @@ void prv_peek_unfold_complete(void *context);
 void prv_hide_peek_layer(void *context);
 void prv_peek_anim_stopped(Animation *animation, bool finished, void *context);
 
+#if NOTIFICATION_LAYOUT_BANNER_TITLE
 static GBitmap *s_strip_bitmap;
 static uint8_t *s_strip_addr;
 
@@ -763,7 +792,10 @@ static bool prv_strip_frames_equal(unsigned int a, unsigned int b, GRect rect) {
 static void prv_strip_finish(void) {
   fake_graphics_context_get_context()->dest_bitmap = *s_strip_bitmap;
 }
+#endif
 
+
+#if NOTIFICATION_BANNER_HAS_TITLE
 static NotificationLayout *prv_show_window(void) {
   notification_window_init(false /* is_modal */);
   window_set_on_screen(&s_notification_window_data.window, true, true);
@@ -771,6 +803,7 @@ static NotificationLayout *prv_show_window(void) {
   return (NotificationLayout *)swap_layer_get_current_layout(
       &s_notification_window_data.swap_layer);
 }
+#endif
 
 static const NotificationWindowTestData s_long_banner_data = {
   .icon_id = TIMELINE_RESOURCE_NOTIFICATION_GENERIC,
@@ -850,28 +883,67 @@ PBL_TEST(notification_window, banner_marquee) {
 
   // Settles back monotonically toward 0 without recoiling positive
   int16_t prev_settle = marquee->offset;
-  while (marquee->scrolling) {
+  while (layout->banner_marquee) {
     pbl_test_assert(app_timer_trigger(marquee->timer));
-    if (marquee->scrolling) {
+    if (layout->banner_marquee) {
       pbl_test_assert(marquee->offset >= prev_settle && marquee->offset <= 0);
       prev_settle = marquee->offset;
     }
   }
-  // The second cycle starts with the ellipsis back in the start hold
-  pbl_test_assert(layout->banner_marquee);
-  pbl_test_assert_eq(marquee->offset, 0);
+  // A second cycle of a title this long would not end in time: it settles on the ellipsis
+  // without a timer
+  pbl_test_assert(!s_fake_app_timer_head);
   prv_strip_render(4);
   pbl_test_assert(prv_strip_frames_equal(0, 4, DISP_FRAME));
-
-  // Then it settles on the ellipsis without a timer
-  MARQUEE_RUN_UNTIL(layout, false);
-  pbl_test_assert(!layout->banner_marquee);
-  pbl_test_assert(!s_fake_app_timer_head);
   prv_strip_render(5);
   pbl_test_assert(prv_strip_frames_equal(0, 5, DISP_FRAME));
 
   prv_strip_finish();
   FAKE_GRAPHICS_CONTEXT_CHECK_DEST_BITMAP_FILE();
+#endif
+}
+
+#if NOTIFICATION_BANNER_HAS_TITLE
+//! Runs the marquee until it settles, returning how long it ran and how many cycles it started
+static uint32_t prv_marquee_run(NotificationLayout *layout, int *cycles) {
+  uint32_t total_ms = 0;
+  *cycles = 0;
+  for (int i = 0; layout->banner_marquee && i < 1000; i++) {
+    const uint32_t timeout_ms = fake_app_timer_get_timeout(layout->banner_marquee->timer);
+    total_ms += timeout_ms;
+    *cycles += (timeout_ms == 750);
+    pbl_test_assert(app_timer_trigger(layout->banner_marquee->timer));
+  }
+  pbl_test_assert(!layout->banner_marquee);
+  pbl_test_assert(!s_fake_app_timer_head);
+  return total_ms;
+}
+#endif
+
+PBL_TEST(notification_window, banner_marquee_time_cap) {
+#if NOTIFICATION_BANNER_HAS_TITLE
+  // A title a little too long scrolls twice
+  s_test_data = s_long_banner_data;
+  s_test_data.app_name = "A Rather Long Application";
+  NotificationLayout *layout = prv_show_window();
+  pbl_test_assert(layout);
+  pbl_test_assert(layout->banner_marquee);
+  int cycles;
+  pbl_test_assert(prv_marquee_run(layout, &cycles) <= 10100);
+  pbl_test_assert_eq(cycles, 2);
+
+  // A title too long to scroll in time is cut short
+  attribute_list_destroy_list(&s_test_data.statics.attr_list);
+  s_test_data = s_long_banner_data;
+  s_test_data.app_name = "An Application With A Name So Very Long That Scrolling All Of It "
+                         "Once Takes Far Longer Than Anyone Should Have To Wait For A Banner";
+  s_in_use = false;
+  layout = prv_show_window();
+  pbl_test_assert(layout);
+  pbl_test_assert(layout->banner_marquee);
+  const uint32_t total_ms = prv_marquee_run(layout, &cycles);
+  pbl_test_assert(total_ms > 9000 && total_ms <= 10100);
+  pbl_test_assert_eq(cycles, 1);
 #endif
 }
 
@@ -1209,20 +1281,6 @@ PBL_TEST(notification_window, banner_marquee_stops) {
   pbl_test_assert(!layout->banner_marquee);
   pbl_test_assert(!s_fake_app_timer_head);
 
-  // Very long titles run a single marquee cycle
-  attribute_list_destroy_list(&s_test_data.statics.attr_list);
-  s_test_data = s_long_banner_data;
-  s_test_data.app_name =
-      "An Exceptionally Long Application Notification Title That Exceeds Four Hundred Fifty Pixels";
-  s_in_use = false;
-  layout = prv_show_window();
-  pbl_test_assert(layout && layout->banner_marquee && layout->banner_marquee->span > 450);
-  // Advance past the start hold into scrolling, then until the end of the first cycle
-  MARQUEE_RUN_UNTIL(layout, layout->banner_marquee->scrolling);
-  MARQUEE_RUN_UNTIL(layout, !layout->banner_marquee->scrolling);
-  pbl_test_assert(!layout->banner_marquee);
-  pbl_test_assert(!s_fake_app_timer_head);
-
   // Destroying the layout cancels its timer
   frame.origin.y = 0;
   layer_set_frame(&layout->layout.layer, &frame);
@@ -1256,6 +1314,8 @@ PBL_TEST(notification_window, peek_mid_swap_hides_title) {
   pbl_test_assert(!data->peek_layer);
 }
 
+// Round cards name the sender in the banner cap, so the peek shows the icon alone there
+#if NOTIFICATION_LAYOUT_BANNER_TITLE
 PBL_TEST(notification_window, peek_unfold_title_and_vibe) {
   NotificationWindowData *data = &s_notification_window_data;
   s_test_data = s_long_banner_data;
@@ -1300,7 +1360,6 @@ PBL_TEST(notification_window, peek_unfold_title_and_vibe) {
 #define PEEK_NUM_MOOOK_SOFT_MID_FRAMES PBL_IF_RECT_ELSE(6, 4)
 
 static void prv_test_peek_collapse(void) {
-#if NOTIFICATION_LAYOUT_BANNER_TITLE
   NotificationWindowData *data = &s_notification_window_data;
   NotificationLayout *layout = prv_show_window();
   pbl_test_assert(layout);
@@ -1379,95 +1438,6 @@ static void prv_test_peek_collapse(void) {
   pbl_test_assert(prv_strip_frames_equal(num_steps, 1 + num_steps, banner_box));
 
   prv_strip_finish();
-#else
-  NotificationWindowData *data = &s_notification_window_data;
-  NotificationLayout *layout = prv_show_window();
-  pbl_test_assert(layout);
-  Uuid *id = &s_test_data.statics.timeline_item.header.id;
-  if (!notifications_presented_list_set_current(id)) {
-    notifications_presented_list_add(id, NotificationMobile);
-    pbl_test_assert(notifications_presented_list_set_current(id));
-  }
-  prv_start_peek(data, false /* is_first_notification */);
-  PeekLayer *peek_layer = data->peek_layer;
-  pbl_test_assert(peek_layer);
-
-  static const unsigned int percents[] = {0, 25, 50, 75, 100};
-  const unsigned int num_steps = PBL_ARRAY_SIZE(percents);
-  // Unfolded splash with the name, the collapse steps, then the card alone
-  prv_strip_create(num_steps + 2);
-
-  KinoReel *unfold = kino_layer_get_reel(&peek_layer->kino_layer);
-  layer_set_hidden((Layer *)&peek_layer->kino_layer, false);
-  peek_layer->show_dot = false;
-  kino_reel_set_elapsed(unfold, PEEK_LAYER_UNFOLD_DURATION);
-  // Only a name on a single card line glides, others leave the icon alone on the splash
-  GRect name_box;
-  const bool has_name = notification_layout_get_peek_name_box(&layout->layout, &name_box);
-  if (has_name) {
-    // Without a name, landing collapses right away instead of holding
-    prv_peek_unfold_complete(data);
-  }
-  const GRect title_from = data->peek_banner_title_layer.frame;
-  pbl_test_assert_eq(layer_get_hidden(&data->peek_banner_title_layer), !has_name);
-  pbl_test_assert_eq(layout->peek_name_hidden, has_name);
-  prv_strip_render(0);
-
-  Layer *swap = (Layer *)&data->swap_layer;
-  const GRect peek_from = peek_layer->layer.frame;
-  const GRect swap_from = swap->frame;
-  prv_hide_peek_layer(data);
-  const GRect peek_to = peek_layer->layer.frame;
-  const GRect swap_to = swap->frame;
-  // The peek circle ends on the card's banner circle
-  const int16_t status_bar_height = data->status_layer.layer.frame.size.h;
-  pbl_test_assert_eq(swap_to.origin.y, status_bar_height);
-  pbl_test_assert_eq(peek_to.origin.y + peek_to.size.h,
-                     status_bar_height + LAYOUT_TOP_BANNER_BOTTOM_Y);
-  // The name glides into the card line naming the sender or app, which the card hides meanwhile
-
-  KinoReel *scale = kino_layer_get_reel(&peek_layer->kino_layer);
-  const uint32_t duration = kino_reel_get_duration(scale);
-  for (unsigned int i = 0; i < num_steps; i++) {
-    const int32_t normalized = (int32_t)(ANIMATION_NORMALIZED_MAX * percents[i] / 100);
-    GRect peek_frame = peek_from;
-    peek_frame.size.h = (int16_t)interpolate_moook_soft(
-        normalized, peek_from.size.h, peek_to.size.h, PEEK_NUM_MOOOK_SOFT_MID_FRAMES);
-    GRect swap_frame = swap_from;
-    swap_frame.origin.y = (int16_t)interpolate_moook_soft(
-        normalized, swap_from.origin.y, swap_to.origin.y, PEEK_NUM_MOOOK_SOFT_MID_FRAMES);
-    // The name waits on the splash until its line in the rising card picks it up
-    GRect title_frame = title_from;
-    if (has_name) {
-      title_frame.origin.y = PBL_MIN(title_from.origin.y, swap_frame.origin.y + name_box.origin.y);
-    }
-    layer_set_frame(&peek_layer->layer, &peek_frame);
-    layer_set_frame(swap, &swap_frame);
-    layer_set_frame(&data->peek_banner_title_layer, &title_frame);
-    kino_reel_set_elapsed(scale, duration * percents[i] / 100);
-    prv_strip_render(1 + i);
-  }
-
-  prv_peek_anim_stopped(nullptr, true /* finished */, data);
-  pbl_test_assert(!data->peek_layer);
-  pbl_test_assert(!layout->peek_name_hidden);
-  prv_strip_render(1 + num_steps);
-
-  // Below the collapsed peek, the card shows its own name line at the same pixels the peek drew it
-  const int16_t peek_bottom = peek_to.origin.y + peek_to.size.h;
-  const GRect below_banner = {
-    {0, peek_bottom},
-    {PBL_DISPLAY_WIDTH, PBL_DISPLAY_HEIGHT - peek_bottom},
-  };
-  pbl_test_assert(prv_strip_frames_equal(num_steps, 1 + num_steps, below_banner));
-  // The card's banner circle covers the peek's: only antialiased edge pixels may differ, at most
-  // one per side on each row
-  const GRect banner = {.size = {PBL_DISPLAY_WIDTH, peek_bottom}};
-  pbl_test_assert(prv_strip_frames_diff_count(num_steps, 1 + num_steps, banner) <=
-                  2 * (unsigned int)peek_bottom);
-
-  prv_strip_finish();
-#endif
 }
 
 PBL_TEST(notification_window, peek_collapse) {
@@ -1492,6 +1462,7 @@ PBL_TEST(notification_window, peek_collapse_big_bold) {
   prv_test_peek_collapse();
   FAKE_GRAPHICS_CONTEXT_CHECK_DEST_BITMAP_FILE();
 }
+#endif
 
 PBL_TEST(notification_window, bigger_bolder) {
   prv_render_notification_with_status_bar_style(NotificationStatusBarStyle_ExtraLargeBold);
@@ -1519,5 +1490,30 @@ PBL_TEST(notification_window, huge_paging) {
     .background_color = GColorPictonBlue,
   };
   prv_prepare_canvas_and_render_notification_windows(2 /* num_down_scrolls */);
+  FAKE_GRAPHICS_CONTEXT_CHECK_DEST_BITMAP_FILE();
+}
+
+PBL_TEST(notification_window, conversation_opens_at_newest) {
+  // A chat card opens with its newest message where a notification's text starts, a short one too
+  static const struct {
+    const char *sender;
+    const char *body;
+  } earlier[] = {
+    {"Rachel", "It is a little bit expensive, so we suggest using the G5.5 with a FPC touch sensor."},
+    {"Li", "Need to discuss with the touch ic vendor"},
+  };
+  s_test_earlier = (void *)earlier;
+  s_test_num_earlier = sizeof(earlier) / sizeof(earlier[0]);
+  s_test_data = (NotificationWindowTestData){
+    .icon_id = TIMELINE_RESOURCE_GENERIC_SMS,
+    .app_name = "WeChat",
+    .sender = "Pebble- OED Discussion",
+    .title = "Pebble- OED Discussion",
+    .body = "10 mA is enough.",
+    .show_notification_timestamp = true,
+    .timestamp = "Now",
+    .background_color = GColorPictonBlue,
+  };
+  prv_prepare_canvas_and_render_notification_windows(1 /* num_down_scrolls */);
   FAKE_GRAPHICS_CONTEXT_CHECK_DEST_BITMAP_FILE();
 }

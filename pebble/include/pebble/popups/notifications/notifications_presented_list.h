@@ -42,6 +42,9 @@ void notifications_presented_list_add(Uuid *id, NotificationType type);
 void notifications_presented_list_add_sorted(Uuid *id, NotificationType type, Comparator comparator,
                                              bool ascending);
 
+//! Shows another notification in the given one's place
+void notifications_presented_list_replace(Uuid *id, Uuid *new_id);
+
 //! Get the type of the given notification
 NotificationType notifications_presented_list_get_type(Uuid *id);
 

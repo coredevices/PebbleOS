@@ -225,6 +225,10 @@ GTextNodeCustom *graphics_text_node_create_custom(GTextNodeDrawCallback callback
 void graphics_text_node_destroy(GTextNode *node);
 
 //! @internal
+//! Forget the sizes measured in a tree, for when it is laid out somewhere that changes them.
+void graphics_text_node_clear_cached_size(GTextNode *node);
+
+//! @internal
 //! @returns true if the child was added to the parent, false otherwise
 bool graphics_text_node_container_add_child(GTextNodeContainer *parent, GTextNode *child);
 

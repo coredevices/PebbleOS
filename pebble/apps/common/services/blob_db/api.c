@@ -9,6 +9,7 @@
 #include <pbl/kernel/irq.h>
 #include <pbl/kernel/malloc.h>
 #include <pbl/logging/logging.h>
+#include <pebble/services/blob_db/chat_db.h>
 #include <pbl/pp/protocol.h>
 #include <pbl/util/byteorder.h>
 #include <pbl/util/math.h>
@@ -113,6 +114,17 @@ static const BlobDB s_blob_dbs[NumBlobDBs] = {
         .narrow_time32 = prv_narrow_timeline_item,
         .name = "notif_db",
         .timeline_items = true,
+      },
+  [BlobDBIdChat] =
+      {
+        .init = chat_db_init,
+        .insert = chat_db_insert,
+        .get_len = chat_db_get_len,
+        .read = chat_db_read,
+        .del = chat_db_delete,
+        .flush = chat_db_flush,
+        .compact = chat_db_compact,
+        .name = "chat_db",
       },
 #ifdef CONFIG_SERVICE_WEATHER
   [BlobDBIdWeather] =

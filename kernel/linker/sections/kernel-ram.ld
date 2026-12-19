@@ -30,6 +30,10 @@
     .kernel_bss (NOLOAD) : {
         *(.freertos_privileged_data)
 
+        __chat_ui_bss_start = .;
+        *chat_ui.c.obj(.bss .bss.* COMMON)
+        __chat_ui_bss_end = .;
+
         *(.bss)
         *(.bss.*)
 
