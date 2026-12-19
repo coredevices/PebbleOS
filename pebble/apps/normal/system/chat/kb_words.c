@@ -334,16 +334,24 @@ bool kb_words_correct(const char *word, char *out, size_t out_size) {
 }
 
 // ---- swipe typing ----
-// Shape matching, made for sloppy fingers on a small screen: the trace (centres of the keys the
-// finger crossed) and each candidate word's ideal path (centres of its letters) are both resampled
-// to SW_N evenly spaced points, and the word's score is its frequency minus the average distance
-// between matching points. Missing a key, clipping a neighbour or cutting a corner costs little;
-// only the overall shape and where the finger went down and up matter.
+// Shape matching, made for sloppy fingers on a small screen: the finger path and each candidate
+// word's ideal path (centres of its letters) are both resampled to SW_N evenly spaced points.
+// Real swipes come out squashed (short of the edges, partway into the top row), so the word path
+// is first scaled and shifted per axis to fit the trace by least squares, within limits, and the
+// score adds the mean distance left, a cost for the scale and shift used, a cost for a path
+// length unlike the trace's, minus the word's frequency. Lowest wins.
+// All in 1/16 engine units (SW_Q).
 
-#define SW_N 24        // resampled points per path
-#define SW_DIST 9      // score lost per 1/16 key of average distance (about 40 fq = 10x as common)
-#define SW_END 12      // bonus each when the word starts / ends on the exact down / up key
-#define SW_EW 3        // the first and last points (finger down / up) count this many times
+#define SW_N 24         // resampled points per path
+#define SW_Q 16         // sub-units per engine unit
+#define SW_EW 3         // the first and last points (finger down / up) count this many times
+#define SW_START 28     // the word's first / last key centre must be this close to the
+#define SW_END 36       // trace's first / last point
+#define SW_SMIN 192     // scale limits, 1/256
+#define SW_SMAX 269
+#define SW_OFF 8        // shift limit
+#define SW_KEY0 128     // bonus when the word starts on the first key crossed
+#define SW_KEY1 256     // ... and when it ends on the last
 #define SW_MAXPTS 64
 
 typedef struct {
@@ -359,12 +367,16 @@ static int resample(const int *x, const int *y, int n, int *seg, int16_t *ox, in
 
 // Fills c->px/py with the centres of letters l[0..m) and resamples them into wx/wy.
 static int word_path(SwipeCtx *c, const char *l, int m) {
-  for (int i = 0; i < m; i++) key_center(l[i], &c->px[i], &c->py[i]);
+  for (int i = 0; i < m; i++) {
+    key_center(l[i], &c->px[i], &c->py[i]);
+    c->px[i] *= SW_Q;
+    c->py[i] *= SW_Q;
+  }
   return resample(c->px, c->py, m, c->seg, c->wx, c->wy);
 }
 
 static int isqrt(int v) {
-  int r = 0, b = 1 << 14;
+  int r = 0, b = 1 << 30;
   while (b > v) b >>= 2;
   while (b) {
     if (v >= r + b) { v -= r + b; r = (r >> 1) + b; }
@@ -372,6 +384,18 @@ static int isqrt(int v) {
     b >>= 2;
   }
   return r;
+}
+
+// Natural log of v > 0, in 1/256.
+static int ln_q8(int v) {
+  static const uint16_t LOG2[17] = {0, 22, 44, 63, 82, 100, 118, 134, 150, 165, 179, 193, 207,
+                                   220, 232, 244, 256};
+  int k = 0;
+  while ((v >> k) > 1) k++;
+  int m = k >= 8 ? v >> (k - 8) : v << (8 - k);  // 256..511
+  int f = m - 256, i = f >> 4;
+  int l2 = k * 256 + LOG2[i] + (LOG2[i + 1] - LOG2[i]) * (f & 15) / 16;
+  return l2 * 177 / 256;
 }
 
 // Resamples the polyline x/y[0..n) to SW_N evenly spaced points. Returns its length.
@@ -399,11 +423,32 @@ static int resample(const int *x, const int *y, int n, int *seg, int16_t *ox, in
   return total;
 }
 
-static uint32_t key_mask(char k) {
-  uint32_t m = 1u << (k - 'a');
-  for (char c = 'a'; c <= 'z'; c++)
-    if (keys_adjacent(k, c)) m |= 1u << (c - 'a');
-  return m;
+// Least-squares scale (1/256, clamped) of w about its mean to fit t; *off gets the mean shift.
+static int fit_axis(const int16_t *w, const int16_t *t, int st, int *mean, int *off) {
+  int sw = 0, sww = 0, swt = 0;
+  for (int p = 0; p < SW_N; p++) {
+    sw += w[p];
+    sww += w[p] * w[p];
+    swt += w[p] * t[p];
+  }
+  *mean = sw / SW_N;
+  int o = (st - sw) / SW_N;
+  *off = o < -SW_OFF * SW_Q ? -SW_OFF * SW_Q : o > SW_OFF * SW_Q ? SW_OFF * SW_Q : o;
+  int64_t var = (int64_t)SW_N * sww - (int64_t)sw * sw;
+  if (var < SW_N * SW_Q * SW_Q) return 256;
+  int64_t s = ((int64_t)SW_N * swt - (int64_t)sw * st) * 256 / var;
+  return s < SW_SMIN ? SW_SMIN : s > SW_SMAX ? SW_SMAX : (int)s;
+}
+
+static int dist_sq(int x0, int y0, int x1, int y1) {
+  return (x0 - x1) * (x0 - x1) + (y0 - y1) * (y0 - y1);
+}
+
+// Within a quarter key of key k (points closer than that to the last one are not recorded).
+static bool near_key(char k, int x, int y) {
+  int kx, ky;
+  key_center(k, &kx, &ky);
+  return abs(x - kx) <= 12 && abs(y - ky) <= 12;
 }
 
 int kb_words_swipe(const char *keys, const uint8_t *xs, const uint8_t *ys, int npts,
@@ -417,19 +462,31 @@ int kb_words_swipe(const char *keys, const uint8_t *xs, const uint8_t *ys, int n
   SwipeCtx *c = malloc(sizeof *c);
   if (!c) return 0;
   // The trace: the real finger path when given, else the centres of the keys crossed.
-  int tlen;
   if (xs && ys && npts >= 2) {
     if (npts > SW_MAXPTS) npts = SW_MAXPTS;
-    for (int i = 0; i < npts; i++) { c->px[i] = xs[i]; c->py[i] = ys[i]; }
-    tlen = resample(c->px, c->py, npts, c->seg, c->tx, c->ty);
+    // Drop samples from before the first key crossed or after the last, e.g. off the letter rows.
+    int a = 0, b = npts - 1;
+    while (a < b && !near_key(keys[0], xs[a], ys[a])) a++;
+    while (b > a && !near_key(keys[n - 1], xs[b], ys[b])) b--;
+    if (a == b) { a = 0; b = npts - 1; }
+    npts = b - a + 1;
+    for (int i = 0; i < npts; i++) { c->px[i] = xs[a + i]; c->py[i] = ys[a + i]; }
   } else {
+    npts = n;
     for (int i = 0; i < n; i++) key_center(keys[i], &c->px[i], &c->py[i]);
-    tlen = resample(c->px, c->py, n, c->seg, c->tx, c->ty);
   }
-  uint32_t fm = key_mask(keys[0]), lm = key_mask(keys[n - 1]);
+  for (int i = 0; i < npts; i++) { c->px[i] *= SW_Q; c->py[i] *= SW_Q; }
+  int tlen = resample(c->px, c->py, npts, c->seg, c->tx, c->ty);
+  int ln_t = ln_q8(tlen > 0 ? tlen : 1) + 27;  // + ln(1 / 0.9): traces run a little short
+  int stx = 0, sty = 0;
+  for (int p = 0; p < SW_N; p++) { stx += c->tx[p]; sty += c->ty[p]; }
+  int t0x = c->tx[0], t0y = c->ty[0], t1x = c->tx[SW_N - 1], t1y = c->ty[SW_N - 1];
   int np = 0;
   for (char f = 'a'; f <= 'z'; f++) {
-    if (!(fm & (1u << (f - 'a'))) || !open_first_letter(&c->rd, f)) continue;
+    int kx, ky;
+    key_center(f, &kx, &ky);
+    if (dist_sq(kx * SW_Q, ky * SW_Q, t0x, t0y) > SW_START * SW_START * SW_Q * SW_Q ||
+        !open_first_letter(&c->rd, f)) continue;
     c->e.len = 0;
     while (rd_next(&c->rd, &c->e)) {
       if (c->e.fq == 0) continue;
@@ -441,23 +498,44 @@ int kb_words_swipe(const char *keys, const uint8_t *xs, const uint8_t *ys, int n
         if (ch == '\'' || (m > 0 && l[m - 1] == ch)) continue;
         l[m++] = ch;
       }
-      if (m < 2 || !(lm & (1u << (l[m - 1] - 'a')))) continue;
-      int wlen = word_path(c, l, m);
-      // A path much shorter or longer than the trace is a different word; skip the point loop.
-      int dl = wlen - tlen;
-      if (dl < 0) dl = -dl;
-      if (dl > 48 + tlen / 2) continue;
+      if (m < 2) continue;
+      key_center(l[m - 1], &kx, &ky);
+      if (dist_sq(kx * SW_Q, ky * SW_Q, t1x, t1y) > SW_END * SW_END * SW_Q * SW_Q) continue;
+      // A path far shorter or longer than the trace is a different word: skip the fit.
+      int wl = 0;
+      for (int i = 1; i < m; i++) {
+        int ax, ay;
+        key_center(l[i - 1], &ax, &ay);
+        key_center(l[i], &kx, &ky);
+        int dx = abs(kx - ax), dy = abs(ky - ay);
+        wl += dx > dy ? dx + dy * 3 / 8 : dy + dx * 3 / 8;
+      }
+      wl *= SW_Q;
+      if (wl > 2 * tlen + 16 * SW_Q || 2 * wl < tlen - 96 * SW_Q) continue;
+      int lr = ln_t - ln_q8(word_path(c, l, m));
+      int mx, my, ox, oy;
+      int sx = fit_axis(c->wx, c->tx, stx, &mx, &ox);
+      int sy = fit_axis(c->wy, c->ty, sty, &my, &oy);
       int sum = 0;
       for (int p = 0; p < SW_N; p++) {
-        int dx = c->wx[p] - c->tx[p], dy = c->wy[p] - c->ty[p];
+        int dx = mx + ox + (c->wx[p] - mx) * sx / 256 - c->tx[p];
+        int dy = my + oy + (c->wy[p] - my) * sy / 256 - c->ty[p];
         if (dx < 0) dx = -dx;
         if (dy < 0) dy = -dy;
         int d = dx > dy ? dx + dy * 3 / 8 : dy + dx * 3 / 8;  // close to the true distance
         sum += (p == 0 || p == SW_N - 1) ? d * SW_EW : d;
       }
-      int score = c->e.fq - SW_DIST * sum / (SW_N + 2 * SW_EW - 2) - dl / 8 +
-                  (l[0] == keys[0] ? SW_END : 0) + (l[m - 1] == keys[n - 1] ? SW_END : 0);
-      list_add(c->top, &np, MAX_RESULTS, c->e.w, score, c->e.fq);
+      if (lr < 0) lr = -lr;
+      if (ox < 0) ox = -ox;
+      if (oy < 0) oy = -oy;
+      // In 1/16, lowest best: 12 per unit of distance, 200 per unit of squared scale change,
+      // 1 per unit of shift, 20 per unit of |ln(length ratio)|, minus fq / 2.
+      int score = 12 * sum / (SW_N + 2 * SW_EW - 2) +
+                  ((256 - sx) * (256 - sx) + (256 - sy) * (256 - sy)) * 25 / 512 + ox + oy +
+                  lr * 5 / 4 - c->e.fq * 8 - (l[0] == keys[0] ? SW_KEY0 : 0) -
+                  (l[m - 1] == keys[n - 1] ? SW_KEY1 : 0);
+      if (score > 32767) score = 32767;
+      list_add(c->top, &np, MAX_RESULTS, c->e.w, -score, c->e.fq);
     }
   }
   if (np > max) np = max;
