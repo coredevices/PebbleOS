@@ -1,0 +1,18 @@
+# SPDX-FileCopyrightText: 2026 Core Devices LLC
+# SPDX-License-Identifier: Apache-2.0
+
+config TIMER_RISCV_MTIMER
+    bool "RISC-V machine timer"
+    default y
+    depends on DT_HAS_SIFIVE_CLINT0_ENABLED
+    depends on RISCV_PLIC
+    help
+      Clock event device on the machine timer of a RISC-V hart, in a
+      CLINT, counting at the timebase of the hart.
+
+config TIMER_RISCV_MTIMER_IRQ_PRIO
+    int "Interrupt priority"
+    default 0
+    depends on TIMER_RISCV_MTIMER
+    help
+      Priority of the machine timer interrupt.

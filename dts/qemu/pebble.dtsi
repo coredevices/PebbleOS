@@ -7,25 +7,10 @@
 	#address-cells = <1>;
 	#size-cells = <1>;
 
-	nvic: interrupt-controller@e000e100 {
-		reg = <0xe000e100 0xc00>;
-		interrupt-controller;
-		#interrupt-cells = <1>;
-		#address-cells = <0>;
-		arm,num-irq-priority-bits = <3>;
-	};
-
-	systick: timer@e000e010 {
-		compatible = "arm,armv7m-systick";
-		reg = <0xe000e010 0x10>;
-		clock-frequency = <64000000>;
-	};
-
-	soc {
+	soc: soc {
 		compatible = "simple-bus";
 		#address-cells = <1>;
 		#size-cells = <1>;
-		interrupt-parent = <&nvic>;
 		ranges;
 
 		internal_flash: flash@0 {

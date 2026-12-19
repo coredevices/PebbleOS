@@ -9,8 +9,8 @@ config ARCH_RISCV
     select ARCH_HAS_ICACHE_SYNC
     help
       32-bit RISC-V core, in machine mode. Selected through the CPU the
-      SoC selects. The CPU provides the interrupt that switches threads,
-      in the riscv_cpu.h of its vendor.
+      SoC selects, which has a CLIC or a PLIC. The CPU provides the
+      interrupt that switches threads, in the riscv_cpu.h of its vendor.
 
 config RISCV_ISA_RV32E
     bool
@@ -54,6 +54,22 @@ config RISCV_CPU_CYCLE_COUNTER
     help
       mcycle does not count: the CPU provides the cycle counter, in the
       riscv_cpu.h of its vendor.
+
+config RISCV_PLIC
+    bool
+    help
+      Platform-level interrupt controller (PLIC) for the lines, next to
+      the machine timer and software interrupts of the core, all trapping
+      to mtvec, where the trap entry stacks the registers.
+
+config RISCV_PLIC_PRIORITIES
+    int
+    range 1 255
+    depends on RISCV_PLIC
+    default 7
+    help
+      Priorities the PLIC implements, the most urgent the highest; 0
+      never interrupts.
 
 config RISCV_CLIC
     bool

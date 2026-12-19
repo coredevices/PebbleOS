@@ -7,6 +7,11 @@
 #include <pbl/kernel/time.h>
 
 void pbl_soc_early_init(void) {
+#ifdef CONFIG_ARCH_RISCV
+  // The timer of the hart stands for the cycle counter
+  pbl_cycles_per_sec_set(10000000U);
+#else
   // The emulated CPU counts cycles at 64 MHz
   pbl_cycles_per_sec_set(64000000U);
+#endif
 }
