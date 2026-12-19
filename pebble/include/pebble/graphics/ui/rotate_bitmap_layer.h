@@ -3,6 +3,7 @@
 
 #pragma once
 
+#include <pebble/api/rot_bitmap_layer.h>
 #include <pebble/graphics/draw/gtypes.h>
 #include <pebble/graphics/ui/layer.h>
 
@@ -47,7 +48,7 @@
 //! layer_set_hidden((Layer *)&bitmap_layer, true);
 //! \endcode
 
-typedef struct {
+typedef struct RotBitmapLayer {
   Layer layer;
   GBitmap *bitmap;
 
@@ -71,22 +72,7 @@ with the IC's situated in the center of the bitmap and layer, respectively
 **/
 void rot_bitmap_layer_init(RotBitmapLayer *image, GBitmap *bitmap);
 
-//! Creates a new RotBitmapLayer on the heap and initializes it with the default values:
-//!  * Angle: 0
-//!  * Compositing mode: \ref GCompOpAssign
-//!  * Corner clip color: \ref GColorClear
-//!
-//! @param bitmap The bitmap to display in this RotBitmapLayer
-//! @return A pointer to the RotBitmapLayer. `NULL` if the RotBitmapLayer could not
-//! be created
-RotBitmapLayer *rot_bitmap_layer_create(GBitmap *bitmap);
-
 void rot_bitmap_layer_deinit(RotBitmapLayer *bitmap);
-
-//! Destroys a RotBitmapLayer and frees all associated memory.
-//! @note It is the developer responsibility to free the \ref GBitmap.
-//! @param bitmap The RotBitmapLayer to destroy.
-void rot_bitmap_layer_destroy(RotBitmapLayer *bitmap);
 
 //! Gets the "root" Layer of the RotBitmapLayer, which is the parent for the sub-
 //! layers used for its implementation.
@@ -96,35 +82,7 @@ void rot_bitmap_layer_destroy(RotBitmapLayer *bitmap);
 //! @note The result is always equal to `(Layer *) rot_bitmap_layer`.
 Layer *rot_bitmap_layer_get_layer(const RotBitmapLayer *rot_bitmap_layer);
 
-//! Defines what color to use in areas that are not covered by the source bitmap.
-//! By default this is \ref GColorClear.
-//! @param bitmap The RotBitmapLayer on which to change the corner clip color
-//! @param color The corner clip color
-void rot_bitmap_layer_set_corner_clip_color(RotBitmapLayer *bitmap, GColor color);
 void rot_bitmap_layer_set_corner_clip_color_2bit(RotBitmapLayer *bitmap, GColor2 color);
-
-//! Sets the rotation angle of this RotBitmapLayer
-//! @param bitmap The RotBitmapLayer on which to change the rotation
-//! @param angle Rotation is an integer between 0 (no rotation) and 0x10000 (360 degree rotation).
-//! @see sin_lookup()
-void rot_bitmap_layer_set_angle(RotBitmapLayer *bitmap, int32_t angle);
-
-//! Change the rotation angle of this RotBitmapLayer
-//! @param bitmap The RotBitmapLayer on which to change the rotation
-//! @param angle_change The rotation angle change
-void rot_bitmap_layer_increment_angle(RotBitmapLayer *bitmap, int32_t angle_change);
-
-//! Defines the only point that will not be affected by the rotation in the source bitmap.
-//!
-//! For example, if you pass GPoint(0, 0), the image will rotate around the top-left corner.
-//!
-//! This point is always projected at the center of the RotBitmapLayer. Calling this function
-//! automatically adjusts the width and height of the RotBitmapLayer so that
-//! the entire bitmap can fit inside the layer at all rotation angles.
-//!
-//! @param bitmap The RotBitmapLayer on which to change the rotation
-//! @param ic The only point in the original image that will not be affected by the rotation.
-void rot_bitmap_set_src_ic(RotBitmapLayer *bitmap, GPoint ic);
 
 //! Sets the compositing mode of how the bitmap image is composited onto what has been drawn beneath
 //! the RotBitmapLayer. By default this is \ref GCompOpAssign, i.e. transparency disabled. The

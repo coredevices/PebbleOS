@@ -5,6 +5,7 @@
 
 #include <stdint.h>
 
+#include <pebble/api/draw_command.h>
 #include <pebble/graphics/draw/gdraw_command.h>
 #include <pebble/graphics/draw/gtypes.h>
 
@@ -16,9 +17,6 @@
 //!   @{
 
 struct GDrawCommandList;
-
-//! Draw command lists contain a list of commands that can be iterated over and drawn all at once
-typedef struct GDrawCommandList GDrawCommandList;
 
 typedef struct GDrawCommandProcessor GDrawCommandProcessor;
 
@@ -40,13 +38,6 @@ typedef struct GDrawCommandProcessor {
   GDrawCommandProcessCommand command;
 } GDrawCommandProcessor;
 
-//! Callback for iterating over draw command list
-//! @param command current \ref GDrawCommand in iteration
-//! @param index index of the current command in the list
-//! @param context context pointer for the iteration operation
-//! @return true if the iteration should continue after this command is processed
-typedef bool (*GDrawCommandListIteratorCb)(GDrawCommand *command, uint32_t index, void *context);
-
 //! @internal
 //! Use to validate a command list read from flash or copied from serialized data
 //! @param size Size of the command list structure in memory, in bytes
@@ -62,36 +53,12 @@ void *gdraw_command_list_iterate_private(GDrawCommandList *command_list,
                                          GDrawCommandListIteratorCb handle_command,
                                          void *callback_context);
 
-//! Iterate over all commands in a command list
-//! @param command_list \ref GDrawCommandList over which to iterate
-//! @param handle_command iterator callback
-//! @param callback_context context pointer to be passed into the iterator callback
-void gdraw_command_list_iterate(GDrawCommandList *command_list,
-                                GDrawCommandListIteratorCb handle_command, void *callback_context);
-
-//! Draw all commands in a command list
-//! @param ctx The destination graphics context in which to draw
-//! @param command_list list of commands to draw
-void gdraw_command_list_draw(GContext *ctx, GDrawCommandList *command_list);
-
 //! Process and draw all commands in a command list
 //! @param ctx The destination graphics context in which to draw
 //! @param command_list list of commands to draw
 //! @param processor Command processor required for drawing processed commands
 void gdraw_command_list_draw_processed(GContext *ctx, GDrawCommandList *command_list,
                                        GDrawCommandProcessor *processor);
-
-//! Get the command at the specified index
-//! @note the specified index must be less than the number of commands in the list
-//! @param command_list \ref GDrawCommandList from which to get a command
-//! @param command_idx index of the command to get
-//! @return pointer to \ref GDrawCommand at the specified index
-GDrawCommand *gdraw_command_list_get_command(GDrawCommandList *command_list, uint16_t command_idx);
-
-//! Get the number of commands in the list
-//! @param command_list \ref GDrawCommandList from which to get the number of commands
-//! @return number of commands in command list
-uint32_t gdraw_command_list_get_num_commands(GDrawCommandList *command_list);
 
 //! @internal
 //! Get the total number of points in the list among all GDrawCommands

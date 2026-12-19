@@ -3,6 +3,7 @@
 
 #pragma once
 
+#include <pebble/api/recognizer.h>
 #include <pebble/graphics/draw/gtypes.h>
 #include <pebble/graphics/ui/recognizer/recognizer.h>
 
@@ -12,12 +13,6 @@ typedef struct TapRecognizerData TapRecognizerData;
 //! @{
 //!   @addtogroup Recognizer
 //!   @{
-
-//! Create a tap recognizer. The default recognizer recognizes a single tap from a single finger
-//! @param event_cb event callback
-//! @param user_data user data associated with recognizer
-//! @return recognizer reference
-Recognizer *tap_recognizer_create(RecognizerEventCb event_cb, void *user_data);
 
 //! Bytes of pointer-aligned storage required to hold a static (by-value) tap recognizer plus its
 //! implementation data. Use to declare embedded storage; a build-time assert in tap.c keeps it in
@@ -30,12 +25,6 @@ Recognizer *tap_recognizer_create(RecognizerEventCb event_cb, void *user_data);
 //! @param user_data user data associated with recognizer
 //! @return recognizer reference (equal to \a storage), or NULL if \a event_cb is NULL
 Recognizer *tap_recognizer_init_static(void *storage, RecognizerEventCb event_cb, void *user_data);
-
-//! Get the coordinate of the recognized tap. The coordinate is taken from the last position update,
-//! not the liftoff. Valid once the recognizer has completed.
-//! @param recognizer recognizer from which to get the tap coordinate
-//! @return tap coordinate
-GPoint tap_recognizer_get_tap_point(const Recognizer *recognizer);
 
 //!   @} // end addtogroup Recognizer
 //! @} // end addtogroup UI

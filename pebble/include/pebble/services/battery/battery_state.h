@@ -6,6 +6,7 @@
 
 #include <pbl/wire/wire.h>
 
+#include <pebble/api/battery_state_service.h>
 #include <pebble/core/pebble_tasks.h>
 
 struct pbl_delayed_work;
@@ -27,16 +28,6 @@ struct pbl_delayed_work;
  * accuracy.
  * @{
  */
-
-/** @brief Structure for retrieval of the battery charge state */
-typedef struct {
-  /** A percentage (0-100) of how full the battery is */
-  uint8_t charge_percent;
-  /** True if the battery is currently being charged. False if not. */
-  bool is_charging;
-  /** True if the charger cable is connected. False if not. */
-  bool is_plugged;
-} BatteryChargeState;
 
 /**
  * @ingroup services_battery

@@ -6,6 +6,8 @@
 #include <stddef.h>
 #include <stdint.h>
 
+#include <pebble/api/resources.h>
+
 //! @file applib_resource.h
 //! Wrapper functions for the resource syscalls. These functions give us a nice interface to export
 //! to 3rd party apps.
@@ -28,12 +30,6 @@
 
 //!
 //!   @{
-
-#define RESOURCE_ID_FONT_FALLBACK RESOURCE_ID_GOTHIC_14
-
-//! Opaque reference to a resource.
-//! @see @c resource_get_handle()
-typedef void *ResHandle;
 
 //! Gets the resource handle for a file identifier.
 //! @param resource_id The resource ID

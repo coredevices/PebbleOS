@@ -2,6 +2,7 @@
 /* SPDX-License-Identifier: Apache-2.0 */
 
 #pragma once
+#include <pebble/api/drawing.h>
 #include <pebble/graphics/draw/bitmap.h>
 #include <pebble/graphics/draw/circle.h>
 #include <pebble/graphics/draw/gcontext.h>
@@ -34,11 +35,6 @@
 //! * \ref GraphicsTypes
 //!   @{
 
-//! Draws a pixel at given point in the current stroke color
-//! @param ctx The destination graphics context in which to draw
-//! @param point The point at which to draw the pixel
-void graphics_draw_pixel(GContext *ctx, GPoint point);
-
 //! Fills a rectangle with the current fill color
 //! @param ctx The destination graphics context in which to draw
 //! @param rect The rectangle to fill
@@ -69,13 +65,6 @@ void graphics_fill_round_rect(GContext *ctx, const GRect *rect, uint16_t corner_
 //! @param radius The corner radius in pixels
 void graphics_draw_round_rect_by_value(GContext *ctx, GRect rect, uint16_t radius);
 void graphics_draw_round_rect(GContext *ctx, const GRect *rect, uint16_t radius);
-
-//! Whether or not the frame buffer has been captured by {@link graphics_capture_frame_buffer}.
-//! Graphics functions will not affect the frame buffer until it has been released by
-//! {@link graphics_release_frame_buffer}.
-//! @param ctx The graphics context providing the frame buffer
-//! @return True if the frame buffer has been captured
-bool graphics_frame_buffer_is_captured(GContext *ctx);
 
 //! @internal
 //! Captures the frame buffer if it is in the native format.

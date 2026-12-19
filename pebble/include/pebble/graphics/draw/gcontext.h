@@ -3,6 +3,7 @@
 
 #pragma once
 
+#include <pebble/api/graphics_context.h>
 #include <pebble/graphics/draw/gtypes.h>
 
 #if CONFIG_GRAPHICS_DRAW_FORMAT_8BIT
@@ -116,22 +117,10 @@ void graphics_context_set_drawing_state(GContext *ctx, GDrawState draw_state);
 //! Move the drawing box origin by the translation offset specified
 void graphics_context_move_draw_box(GContext *ctx, GPoint offset);
 
-//! Sets the current stroke color of the graphics context.
-//! @param ctx The graphics context onto which to set the stroke color
-//! @param color The new stroke color
-void graphics_context_set_stroke_color(GContext *ctx, GColor color);
 void graphics_context_set_stroke_color_2bit(GContext *ctx, GColor2 color);
 
-//! Sets the current fill color of the graphics context.
-//! @param ctx The graphics context onto which to set the fill color
-//! @param color The new fill color
-void graphics_context_set_fill_color(GContext *ctx, GColor color);
 void graphics_context_set_fill_color_2bit(GContext *ctx, GColor2 color);
 
-//! Sets the current text color of the graphics context.
-//! @param ctx The graphics context onto which to set the text color
-//! @param color The new text color
-void graphics_context_set_text_color(GContext *ctx, GColor color);
 void graphics_context_set_text_color_2bit(GContext *ctx, GColor2 color);
 
 //! Sets the tint color of the graphics context.  This is used when drawing under
@@ -152,28 +141,11 @@ void graphics_context_set_tint_color(GContext *ctx, GColor color);
 //! operations.
 void graphics_context_set_compositing_mode(GContext *ctx, GCompOp mode);
 
-//! Sets whether antialiasing is applied to stroke drawing
-//! @param ctx The graphics context onto which to set the antialiasing
-//! @param enable True = antialiasing enabled, False = antialiasing disabled
-//! @note Default value is true.
-void graphics_context_set_antialiased(GContext *ctx, bool enable);
-
 //! @internal
 //! Gets whether antialiasing is applied to stroke drawing
 //! @param ctx The graphics context for which to get the current state of antialiasing
 //! @return True if antialiasing is enabled, false otherwise
 bool graphics_context_get_antialiased(GContext *ctx);
-
-//! Sets the width of the stroke for drawing routines
-//! @param ctx The graphics context onto which to set the stroke width
-//! @param stroke_width Width in pixels of the stroke.
-//! @note If stroke width of zero is passed, it will be ignored and will not change the value
-//! stored in GContext. Currently, only odd stroke_width values are supported. If an even value
-//! is passed in, the value will be stored as is, but line and circle drawing (including
-//! \ref GPath outlines) rounds it up to the next odd value when drawing.
-//! \ref graphics_draw_rect() draws a stroke width of 2 as 1, and \ref graphics_draw_arc()
-//! uses the width as given. Default value is 1.
-void graphics_context_set_stroke_width(GContext *ctx, uint8_t stroke_width);
 
 //! Instantiates and initializes a mask.
 //! @param ctx The graphics context to use to initialize the new mask

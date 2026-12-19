@@ -8,6 +8,8 @@
 
 #include <stdint.h>
 
+#include <pebble/api/clicks.h>
+
 //! @addtogroup UI
 //! @{
 //!   @addtogroup Clicks
@@ -117,37 +119,6 @@
 //!
 //!   @{
 
-//! Button ID values
-//! @see \ref click_recognizer_get_button_id()
-typedef enum {
-  //! Back button
-  BUTTON_ID_BACK = 0,
-  //! Up button
-  BUTTON_ID_UP,
-  //! Select (middle) button
-  BUTTON_ID_SELECT,
-  //! Down button
-  BUTTON_ID_DOWN,
-  //! Total number of buttons
-  NUM_BUTTONS
-} ButtonId;
-
-//! Reference to opaque click recognizer
-//! When a \ref ClickHandler callback is called, the recognizer that fired the handler is passed in.
-//! @see \ref ClickHandler
-//! @see \ref click_number_of_clicks_counted()
-//! @see \ref click_recognizer_get_button_id()
-//! @see \ref click_recognizer_is_repeating()
-typedef void *ClickRecognizerRef;
-
-//! Function signature of the callback that handles a recognized click pattern
-//! @param recognizer The click recognizer that detected a "click" pattern
-//! @param context Pointer to application specified data (see \ref
-//! window_set_click_config_provider_with_context() and
-//! \ref window_set_click_context()). This defaults to the window.
-//! @see \ref ClickConfigProvider
-typedef void (*ClickHandler)(ClickRecognizerRef recognizer, void *context);
-
 //! @internal
 //! Data structure that defines the configuration for one click recognizer.
 //! An array of these configuration structures is passed into the \ref ClickConfigProvider
@@ -202,44 +173,9 @@ typedef struct ClickConfig {
 
 } ClickConfig;
 
-//! This callback is called every time the window becomes visible (and when you call \ref
-//! window_set_click_config_provider() if the window is already visible).
-//!
-//! Subscribe to click events using
-//!   \ref window_single_click_subscribe()
-//!   \ref window_single_repeating_click_subscribe()
-//!   \ref window_multi_click_subscribe()
-//!   \ref window_long_click_subscribe()
-//!   \ref window_raw_click_subscribe()
-//! These subscriptions will get used by the click recognizers of each of the 4 buttons.
-//! @param context Pointer to application specific data (see \ref
-//! window_set_click_config_provider_with_context()).
-typedef void (*ClickConfigProvider)(void *context);
-
-//! Gets the click count.
-//! You can use this inside a click handler implementation to get the click count for multi_click
-//! and (repeated) click events.
-//! @param recognizer The click recognizer for which to get the click count
-//! @return The number of consecutive clicks, and for auto-repeating the number of repetitions.
-uint8_t click_number_of_clicks_counted(ClickRecognizerRef recognizer);
-
 //! @internal
 //! Returns a pointer to the click recognizer's ClickConfig
 ClickConfig *click_recognizer_get_config(ClickRecognizerRef recognizer);
-
-//! Gets the button identifier.
-//! You can use this inside a click handler implementation to get the button id for the click event.
-//! @param recognizer The click recognizer for which to get the button id that caused the click
-//! event
-//! @return the ButtonId of the click recognizer
-ButtonId click_recognizer_get_button_id(ClickRecognizerRef recognizer);
-
-//! Is this a repeating click.
-//! You can use this inside a click handler implementation to find out whether this is a repeating
-//! click or not.
-//! @param recognizer The click recognizer for which to find out whether this is a repeating click.
-//! @return true if this is a repeating click.
-bool click_recognizer_is_repeating(ClickRecognizerRef recognizer);
 
 //! @internal
 //! Is this button being held down

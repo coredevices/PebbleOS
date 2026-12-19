@@ -5,6 +5,7 @@
 
 #include <stdint.h>
 
+#include <pebble/api/text_drawing.h>
 #include <pebble/graphics/draw/gtypes.h>
 #include <pebble/graphics/fonts/fonts.h>
 #include <pebble/graphics/text/perimeter.h>
@@ -21,35 +22,6 @@
 //! * \ref PathDrawing
 //! * \ref GraphicsTypes
 //!   @{
-
-//! Text overflow mode controls the way text overflows when the string that is drawn does not fit
-//! inside the area constraint.
-//! @see graphics_draw_text
-//! @see text_layer_set_overflow_mode
-typedef enum {
-  //! On overflow, wrap words to a new line below the current one. Once vertical space is consumed,
-  //! the last line may be clipped.
-  GTextOverflowModeWordWrap,
-  //! On overflow, wrap words to a new line below the current one.
-  //! Once vertical space is consumed, truncate as needed to fit a trailing ellipsis (...).
-  //! Clipping may occur if the vertical space cannot accommodate the first line of text.
-  GTextOverflowModeTrailingEllipsis,
-  //! Acts like \ref GTextOverflowModeTrailingEllipsis, plus trims leading and trailing newlines,
-  //! while treating all other newlines as spaces.
-  GTextOverflowModeFill
-} GTextOverflowMode;
-
-//! Text alignment controls the way the text is aligned inside the box the text is drawn into.
-//! @see graphics_draw_text
-//! @see text_layer_set_text_alignment
-typedef enum {
-  //! Aligns the text to the left of the drawing box
-  GTextAlignmentLeft,
-  //! Aligns the text centered inside the drawing box
-  GTextAlignmentCenter,
-  //! Aligns the text to the right of the drawing box
-  GTextAlignmentRight,
-} GTextAlignment;
 
 //! @internal
 typedef enum {

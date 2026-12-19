@@ -20,6 +20,7 @@ list(PREPEND PBL_TEST_INCLUDES_TAIL
 list(APPEND PBL_TEST_INCLUDES_TAIL
   pebble/subsys/graphics/draw
   pebble/include
+  pebble/sdk/include
   pebble/apps/common
   pebble
   ${CMAKE_BINARY_DIR}/pebble/services/protobuf_log/proto

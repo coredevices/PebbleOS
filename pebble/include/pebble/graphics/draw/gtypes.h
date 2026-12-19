@@ -12,6 +12,10 @@
 #include <pbl/util/math.h>
 #include <pbl/util/math_fixed.h>
 
+#include <pebble/api/animation.h>
+#include <pebble/api/drawing.h>
+#include <pebble/api/graphics_types.h>
+
 //! @addtogroup Graphics
 //! @{
 //!   @addtogroup GraphicsTypes Graphics Types
@@ -39,21 +43,6 @@ typedef uint8_t GColor8Component;
 //! The number of possible values of \ref GColor8Component
 #define GCOLOR8_COMPONENT_NUM_VALUES (4)
 
-typedef union GColor8 {
-  uint8_t argb;
-  struct {
-    uint8_t b : 2; //!< Blue
-    uint8_t g : 2; //!< Green
-    uint8_t r : 2; //!< Red
-    uint8_t a : 2; //!< Alpha. 3 = 100% opaque, 2 = 66% opaque, 1 = 33% opaque, 0 = transparent.
-  };
-} GColor8;
-
-typedef GColor8 GColor;
-
-//! True if both colors are identical or both are invisible (i.e. both have alpha values of .a=0).
-bool gcolor_equal(GColor8 x, GColor8 y);
-
 //! Deprecated, doesn't check if both colors are invisible. Kept for backwards compatibility.
 bool gcolor_equal__deprecated(GColor8 x, GColor8 y);
 
@@ -72,13 +61,6 @@ GColor8 gcolor_get_bw(GColor8 color);
 //! @internal
 //! Returns Black, Dark Gray, Light Gray, White or Clear depending on the luminance
 GColor8 gcolor_get_grayscale(GColor8 color);
-
-//! This method assists in improving the legibility of text on various background colors.
-//! It takes the background color for the region in question and computes a color for
-//! maximum legibility.
-//! @param background_color Background color for the region in question
-//! @return A legible color for the given background color
-GColor8 gcolor_legible_over(GColor8 background_color);
 
 //! This method inverts a color.
 //! @param color The color to invert
@@ -152,31 +134,10 @@ GColor2 get_closest_gcolor2(GColor8 color);
 
 #include <pebble/graphics/draw/gcolor_definitions.h>
 
-//! Represents a point in a 2-dimensional coordinate system.
-//! @note Conventionally, the origin of Pebble's 2D coordinate system is in the upper,
-//! lefthand corner
-//! its x-axis extends to the right and its y-axis extends to the bottom of the screen.
-typedef struct GPoint {
-  //! The x-coordinate.
-  int16_t x;
-  //! The y-coordinate.
-  int16_t y;
-} GPoint;
-
-//! Work-around for function pointer return type GPoint to avoid
-//! tripping the pre-processor to use the equally named GPoint define
-typedef GPoint GPointReturn;
-
 //! A GPoint Comparator returns the Order in which (a, b) occurs
 //! @return negative int for a descending value (a > b), positive for an ascending value (b > a),
 //! 0 for equal
 typedef int (*GPointComparator)(const GPoint *const a, const GPoint *const b, void *context);
-
-//! Convenience macro to make a GPoint.
-#define GPoint(x, y) ((GPoint){(x), (y)})
-
-//! Convenience macro to make a GPoint at (0, 0).
-#define GPointZero GPoint(0, 0)
 
 //! @internal
 static inline GPoint gpoint_scalar_lshift(const GPoint point, int8_t s) {
@@ -239,12 +200,6 @@ static inline uint32_t gpoint_distance_squared(GPoint a, GPoint b) {
   int32_t y = b.y - a.y;
   return x * x + y * y;
 }
-
-//! Tests whether 2 points are equal.
-//! @param point_a Pointer to the first point
-//! @param point_b Pointer to the second point
-//! @return `true` if both points are equal, `false` if not.
-bool gpoint_equal(const GPoint *const point_a, const GPoint *const point_b);
 
 //! Sorts an array of gpoints using a given GPointComparator
 //! @param points Array of points to sort
@@ -354,24 +309,10 @@ static inline Fixed_S16_3 grect_precise_get_max_y(const GRectPrecise *rect) {
 
 void grect_precise_standardize(GRectPrecise *rect);
 
-//! Represents a 2-dimensional size.
-typedef struct GSize {
-  //! The width
-  int16_t w;
-  //! The height
-  int16_t h;
-} GSize;
-
 //! @internal
 //! Work-around for function pointer return type GSize to avoid
 //! tripping the pre-processor to use the equally named GSize define
 typedef GSize GSizeReturn;
-
-//! Convenience macro to make a GSize.
-#define GSize(w, h) ((GSize){(w), (h)})
-
-//! Convenience macro to make a GSize of (0, 0).
-#define GSizeZero GSize(0, 0)
 
 //! @internal
 //! Adds two GSizes together
@@ -406,31 +347,6 @@ static inline GSize gsize_scalar_lshift(const GSize size, int8_t s) {
 static inline GSize gsize_scalar_rshift(const GSize size, int8_t s) {
   return GSize(size.w >> s, size.h >> s);
 }
-
-//! Tests whether 2 sizes are equal.
-//! @param size_a Pointer to the first size
-//! @param size_b Pointer to the second size
-//! @return `true` if both sizes are equal, `false` if not.
-bool gsize_equal(const GSize *size_a, const GSize *size_b);
-
-//! Represents a rectangle and defining it using the origin of
-//! the upper-lefthand corner and its size.
-typedef struct GRect {
-  //! The coordinate of the upper-lefthand corner point of the rectangle.
-  GPoint origin;
-  //! The size of the rectangle.
-  GSize size;
-} GRect;
-
-//! Work-around for function pointer return type GRect to avoid
-//! tripping the pre-processor to use the equally named GRect define
-typedef GRect GRectReturn;
-
-//! Convenience macro to make a GRect
-#define GRect(x, y, w, h) ((GRect){{(x), (y)}, {(w), (h)}})
-
-//! Convenience macro to make a GRect of ((0, 0), (0, 0)).
-#define GRectZero GRect(0, 0, 0, 0)
 
 #define GRECT_PRINTF_FORMAT            "{ %" PRId16 ", %" PRId16 " } { %" PRId16 ", %" PRId16 " }"
 #define GRECT_PRINTF_FORMAT_EXPLODE(r) (r).origin.x, (r).origin.y, (r).size.w, (r).size.h
@@ -468,58 +384,8 @@ static inline GRect grect_scalar_expand(GRect box, int16_t x) {
   return GRect(box.origin.x - x, box.origin.y - x, box.size.w + 2 * x, box.size.h + 2 * x);
 }
 
-//! Tests whether 2 rectangles are equal.
-//! @param rect_a Pointer to the first rectangle
-//! @param rect_b Pointer to the second rectangle
-//! @return `true` if both rectangles are equal, `false` if not.
-bool grect_equal(const GRect *const rect_a, const GRect *const rect_b);
-
-//! Tests whether the size of the rectangle is (0, 0).
-//! @param rect Pointer to the rectangle
-//! @return `true` if the rectangle its size is (0, 0), or `false` if not.
-//! @note If the width and/or height of a rectangle is negative, this
-//! function will return `true`!
-bool grect_is_empty(const GRect *const rect);
-
-//! Converts a rectangle's values so that the components of its size
-//! (width and/or height) are both positive. In the width and/or height are negative,
-//! the origin will offset, so that the final rectangle overlaps with the original.
-//! For example, a GRect with size (-10, -5) and origin (20, 20), will be standardized
-//! to size (10, 5) and origin (10, 15).
-//! @param[in,out] rect The rectangle to convert, set to the standardized rectangle.
-void grect_standardize(GRect *rect);
-
-//! Trim one rectangle using the edges of a second rectangle.
-//! @param[in,out] rect_to_clip The rectangle that needs to be clipped (in place).
-//! @param rect_clipper The rectangle of which the edges will serve as "scissors"
-//! in order to trim `rect_to_clip`.
-void grect_clip(GRect *const rect_to_clip, const GRect *const rect_clipper);
-
 //! Calculate the smallest rectangle that contains both r1 and r2.
 GRect grect_union(const GRect *r1, const GRect *r2);
-
-//! Tests whether a rectangle contains a point.
-//! @param rect The rectangle
-//! @param point The point
-//! @return `true` if the rectangle contains the point, or `false` if it does not.
-bool grect_contains_point(const GRect *rect, const GPoint *point);
-
-//! Convenience function to compute the center-point of a given rectangle.
-//! This is equal to `(rect->x + rect->width / 2, rect->y + rect->height / 2)`.
-//! @param rect The rectangle for which to calculate the center point.
-//! @return The point at the center of `rect`
-GPoint grect_center_point(const GRect *rect);
-
-//! Reduce the width and height of a rectangle by insetting each of the edges with
-//! a fixed inset. The returned rectangle will be centered relative to the input rectangle.
-//! @note The function will trip an assertion if the crop yields a rectangle with negative width or
-//! height.
-//! @param rect The rectangle that will be inset
-//! @param crop_size_px The inset by which each of the rectangle will be inset.
-//! A positive inset value results in a smaller rectangle, while negative inset value results
-//! in a larger rectangle.
-//! @return The cropped rectangle.
-GRect grect_crop(GRect rect, const int32_t crop_size_px);
 
 //! @internal
 //! Returns a rectangle that is smaller or larger than the source rectangle,
@@ -527,62 +393,6 @@ GRect grect_crop(GRect rect, const int32_t crop_size_px);
 //! @note The rectangle is standardized and then the inset parameters are applied.
 //! If the resulting rectangle would have a negative height or width, a GRectZero is returned.
 GRect grect_inset_internal(GRect rect, int16_t dx, int16_t dy);
-
-//! Represents insets for four sides. Negative values mean a side extends.
-//! @see \ref grect_inset
-typedef struct {
-  //! The inset at the top of an object.
-  int16_t top;
-  //! The inset at the right of an object.
-  int16_t right;
-  //! The inset at the bottom of an object.
-  int16_t bottom;
-  //! The inset at the left of an object.
-  int16_t left;
-} GEdgeInsets;
-
-//! helper for \ref GEdgeInsets macro
-#define GEdgeInsets4(t, r, b, l) ((GEdgeInsets){.top = t, .right = r, .bottom = b, .left = l})
-
-//! helper for \ref GEdgeInsets macro
-#define GEdgeInsets3(t, rl, b) ((GEdgeInsets){.top = t, .right = rl, .bottom = b, .left = rl})
-
-//! helper for \ref GEdgeInsets macro
-#define GEdgeInsets2(tb, rl) ((GEdgeInsets){.top = tb, .right = rl, .bottom = tb, .left = rl})
-
-//! helper for \ref GEdgeInsets macro
-#define GEdgeInsets1(trbl) ((GEdgeInsets){.top = trbl, .right = trbl, .bottom = trbl, .left = trbl})
-
-//! helper for \ref GEdgeInsets macro
-#define GEdgeInsetsN(_1, _2, _3, _4, NAME, ...) NAME
-
-//! Convenience macro to make a GEdgeInsets
-//! This macro follows the CSS shorthand notation where you can call it with
-//!  - just one value GEdgeInsets(v1) to configure all edges with v1
-//!    (GEdgeInsets){.top = v1, .right = v1, .bottom = v1, .left = v1}
-//!  - two values v1, v2 to configure a vertical and horizontal inset as
-//!    (GEdgeInsets){.top = v1, .right = v2, .bottom = v1, .left = v2}
-//!  - three values v1, v2, v3 to configure it with
-//!    (GEdgeInsets){.top = v1, .right = v2, .bottom = v3, .left = v2}
-//!  - four values v1, v2, v3, v4 to configure it with
-//!    (GEdgeInsets){.top = v1, .right = v2, .bottom = v3, .left = v4}
-//! @see \ref grect_inset
-#define GEdgeInsets(...) \
-  GEdgeInsetsN(__VA_ARGS__, GEdgeInsets4, GEdgeInsets3, GEdgeInsets2, GEdgeInsets1)(__VA_ARGS__)
-
-//! Returns a rectangle that is shrunk or expanded by the given edge insets.
-//! @note The rectangle is standardized and then the inset parameters are applied.
-//! If the resulting rectangle would have a negative height or width, a GRectZero is returned.
-//! @param rect The rectangle that will be inset
-//! @param insets The insets that will be applied
-//! @return The resulting rectangle
-//! @note Use this function in together with the \ref GEdgeInsets macro
-//! \code{.c}
-//! GRect r_inset_all_sides = grect_inset(r, GEdgeInsets(10));
-//! GRect r_inset_vertical_horizontal = grect_inset(r, GEdgeInsets(10, 20));
-//! GRect r_expand_top_right_shrink_bottom_left = grect_inset(r, GEdgeInsets(-10, -10, 10, 10));
-//! \endcode
-GRect grect_inset(GRect rect, GEdgeInsets insets);
 
 //! Convenience function to compute the max x-coordinate of a given rectangle.
 //! @param rect The rectangle for which to calculate the max x-coordinate.
@@ -626,16 +436,6 @@ typedef struct GBoxModel {
   GSize margin;
 } GBoxModel;
 
-//! The format of a GBitmap can either be 1-bit or 8-bit.
-typedef enum GBitmapFormat {
-  GBitmapFormat1Bit = 0, //<! 1-bit black and white. 0 = black, 1 = white.
-  GBitmapFormat8Bit,     //<! 6-bit color + 2 bit alpha channel. See \ref GColor8 for pixel format.
-  GBitmapFormat1BitPalette,
-  GBitmapFormat2BitPalette,
-  GBitmapFormat4BitPalette,
-  GBitmapFormat8BitCircular,
-} GBitmapFormat;
-
 //! GBitmap implementation supported up to the end of 2.x
 #define GBITMAP_VERSION_0 0
 //! GBitmap Version 1:
@@ -676,29 +476,6 @@ typedef struct PBL_PACKED GBitmapLegacy2 {
   //! data with padding on all sides.
   GRect bounds;
 } GBitmapLegacy2;
-
-//! Description of a single data row in the pixel data of a bitmap
-//! @note This data type describes the actual pixel data of a bitmap and does not respect the
-//!       bitmap's bounds.
-//! @see \ref gbitmap_get_data_row_info
-//! @see \ref gbitmap_get_data
-//! @see \ref gbitmap_get_bounds
-typedef struct {
-  //! Address of the byte at column 0 of a given data row in a bitmap. Use this to calculate the
-  //! memory address of a pixel. For GBitmapFormat8BitCircular or GBitmapFormat8Bit this would
-  //! be: `uint8_t *pixel_addr = row_info.addr + x`.
-  //! Note that this byte can be outside of the valid range for this row.
-  //! For example: The first valid pixel (`min_x=76`) of a row might start at 76 bytes after the
-  //! given data pointer (assuming that 1 pixel is represented as 1 byte as in
-  //! GBitmapFormat8BitCircular or GBitmapFormat8Bit).
-  uint8_t *data;
-  //! The absolute column of a first valid pixel for a given data row.
-  int16_t min_x;
-  //! The absolute column of the last valid pixel for a given data row.
-  //! For optimization reasons the result can be anywhere between
-  //! grect_get_max_x(bitmap_bounds) - 1 and the physical data boundary.
-  int16_t max_x;
-} GBitmapDataRowInfo;
 
 //! @internal
 //! data type that's used to store row data infos in a space-efficient manner
@@ -796,79 +573,8 @@ typedef struct GBitmapProcessor {
   GBitmapProcessorPostFunc post;
 } GBitmapProcessor;
 
-//! Provides information about a pixel data row
-//! @param bitmap A pointer to the GBitmap to get row info
-//! @param y Absolute row number in the pixel data, independent from the bitmap's bounds
-//! @return Description of the row
-//! @note This function does not respect the bitmap's bounds but purely operates on the pixel data.
-//!       This function works with every bitmap format including GBitmapFormat1Bit.
-//!       The result of the function for invalid rows is undefined.
-//! @see \ref gbitmap_get_data
-GBitmapDataRowInfo gbitmap_get_data_row_info(const GBitmap *bitmap, uint16_t y);
-
 //! @internal
 uint8_t gbitmap_get_bits_per_pixel(GBitmapFormat format);
-
-//! Get the number of bytes per row in the bitmap data for the given \ref GBitmap.
-//! On rectangular displays, this can be used as a safe way of iterating over the rows in the
-//! bitmap, since bytes per row should be set according to format. On circular displays with pixel
-//! format of \ref GBitmapFormat8BitCircular this will return 0, and should not be used for
-//! iteration over frame buffer pixels. Instead, use \ref GBitmapDataRowInfo, which provides safe
-//! minimum and maximum x values for a given row's y value.
-//! @param bitmap A pointer to the GBitmap to get the bytes per row
-//! @return The number of bytes per row of the GBitmap
-//! @see \ref gbitmap_get_data
-uint16_t gbitmap_get_bytes_per_row(const GBitmap *bitmap);
-
-//! Get a pointer to the raw image data section of the given \ref GBitmap as specified by the format
-//! of the bitmap.
-//! @param bitmap A pointer to the GBitmap to get the data
-//! @return pointer to the raw image data for the GBitmap
-//! @see \ref gbitmap_get_bytes_per_row
-//! @see \ref GBitmap
-uint8_t *gbitmap_get_data(const GBitmap *bitmap);
-
-//! Set the bitmap data for the given \ref GBitmap.
-//! @param bitmap A pointer to the GBitmap to set data to
-//! @param data A pointer to the bitmap data
-//! @param format the format of the bitmap data. If this is a palettized format, make sure that
-//! there is an accompanying call to \ref gbitmap_set_palette.
-//! @param row_size_bytes How many bytes a single row takes. For example, bitmap data of format
-//! \ref GBitmapFormat1Bit must have a row size as a multiple of 4 bytes.
-//! @param free_on_destroy Set whether the data should be freed when the GBitmap is destroyed.
-//! @see \ref gbitmap_destroy
-void gbitmap_set_data(GBitmap *bitmap, uint8_t *data, GBitmapFormat format, uint16_t row_size_bytes,
-                      bool free_on_destroy);
-
-//! Get the palette for the given \ref GBitmap.
-//! @param bitmap A pointer to the GBitmap to get the palette from.
-//! @return Pointer to a \ref GColor array containing the palette colors.
-//! @see \ref gbitmap_set_palette
-GColor *gbitmap_get_palette(const GBitmap *bitmap);
-
-//! Set the palette for the given \ref GBitmap.
-//! @param bitmap A pointer to the GBitmap to set the palette to
-//! @param palette The palette to be used. Make sure that the palette is large enough for the
-//! bitmap's format.
-//! @param free_on_destroy Set whether the palette data should be freed when the GBitmap is
-//! destroyed or when another palette is set.
-//! @see \ref gbitmap_get_format
-//! @see \ref gbitmap_destroy
-//! @see \ref gbitmap_set_palette
-void gbitmap_set_palette(GBitmap *bitmap, GColor *palette, bool free_on_destroy);
-
-//! Gets the bounds of the content for the \ref GBitmap. This is set when loading the image or
-//! if changed by \ref gbitmap_set_bounds.
-//! @param bitmap A pointer to the GBitmap to get the bounding box from.
-//! @return The bounding box for the GBitmap.
-//! @see \ref gbitmap_set_bounds
-GRect gbitmap_get_bounds(const GBitmap *bitmap);
-
-//! Set the bounds of the given \ref GBitmap.
-//! @param bitmap A pointer to the GBitmap to set the bounding box.
-//! @param bounds The bounding box to set.
-//! @see \ref gbitmap_get_bounds
-void gbitmap_set_bounds(GBitmap *bitmap, GRect bounds);
 
 //! @internal
 void gbitmap_init_with_data(GBitmap *bitmap, const uint8_t *data);
@@ -883,42 +589,6 @@ void gbitmap_init_as_sub_bitmap(GBitmap *sub_bitmap, const GBitmap *base_bitmap,
 //! Deinitialize a bitmap structure. This must be called for every bitmap that's been created with
 //! gbitmap_init_*
 void gbitmap_deinit(GBitmap *bitmap);
-
-//! Values to specify how two things should be aligned relative to each other.
-//! ![](galign.png)
-//! @see \ref bitmap_layer_set_alignment()
-typedef enum GAlign {
-  //! Align by centering
-  GAlignCenter,
-  //! Align by making the top edges overlap and left edges overlap
-  GAlignTopLeft,
-  //! Align by making the top edges overlap and left edges overlap
-  GAlignTopRight,
-  //! Align by making the top edges overlap and centered horizontally
-  GAlignTop,
-  //! Align by making the left edges overlap and centered vertically
-  GAlignLeft,
-  //! Align by making the bottom edges overlap and centered horizontally
-  GAlignBottom,
-  //! Align by making the right edges overlap and centered vertically
-  GAlignRight,
-  //! Align by making the bottom edges overlap and right edges overlap
-  GAlignBottomRight,
-  //! Align by making the bottom edges overlap and left edges overlap
-  GAlignBottomLeft
-} GAlign;
-
-//! Aligns one rectangle within another rectangle, using an alignment parameter.
-//! The relative coordinate systems of both rectangles are assumed to be the same.
-//! When clip is true, `rect` is also clipped by the constraint.
-//! @param[in,out] rect The rectangle to align (in place), set to the aligned and
-//! optionally clipped rectangle
-//! @param inside_rect The rectangle in which to align `rect`
-//! @param alignment Determines the alignment of `rect` within `inside_rect` by
-//! specifying what edges of should overlap.
-//! @param clip Determines whether `rect` should be trimmed using the edges of `inside_rect`
-//! in case `rect` extends outside of the area that `inside_rect` covers after the alignment.
-void grect_align(GRect *rect, const GRect *inside_rect, const GAlign alignment, const bool clip);
 
 #if defined(PUBLIC_SDK)
 //! Values to specify how the source image should be composited onto the destination image.
@@ -1040,44 +710,8 @@ typedef enum {
 } GCompOp;
 #endif
 
-//! Repeat Sequence or animation indefinitely.
-#define PLAY_COUNT_INFINITE UINT32_MAX
-//! Duration of Sequence or animation is infinite.
-#define PLAY_DURATION_INFINITE UINT32_MAX
-
 //!   @} // end addtogroup GraphicsTypes
 
-//!   @addtogroup Drawing Drawing Primitives
-//!   @{
-
-//! Bit mask values to specify the corners of a rectangle.
-//! The values can be combines using binary OR (`|`),
-//! For example: the mask to indicate top left and bottom right corners can:
-//! be created as follows: `(GCornerTopLeft | GCornerBottomRight)`
-typedef enum {
-  //! No corners
-  GCornerNone = 0,
-  //! Top-Left corner
-  GCornerTopLeft = 1 << 0,
-  //! Top-Right corner
-  GCornerTopRight = 1 << 1,
-  //! Bottom-Left corner
-  GCornerBottomLeft = 1 << 2,
-  //! Bottom-Right corner
-  GCornerBottomRight = 1 << 3,
-  //! All corners
-  GCornersAll = GCornerTopLeft | GCornerTopRight | GCornerBottomLeft | GCornerBottomRight,
-  //! Top corners
-  GCornersTop = GCornerTopLeft | GCornerTopRight,
-  //! Bottom corners
-  GCornersBottom = GCornerBottomLeft | GCornerBottomRight,
-  //! Left corners
-  GCornersLeft = GCornerTopLeft | GCornerBottomLeft,
-  //! Right corners
-  GCornersRight = GCornerTopRight | GCornerBottomRight,
-} GCornerMask;
-
-//!   @} // end addtogroup Drawing
 //! @} // end addtogroup Graphics
 
 typedef void (*GDrawRawAssignHorizontalLineFunc)(GContext *ctx, int16_t y, Fixed_S16_3 x1,

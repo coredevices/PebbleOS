@@ -72,7 +72,7 @@ typedef struct {
   uint32_t resource_id;
 } FontResource;
 
-typedef struct {
+typedef struct FontInfo {
   bool loaded;
   bool extended;
   uint8_t max_height;

@@ -1,0 +1,744 @@
+# SPDX-FileCopyrightText: 2024 Google LLC
+# SPDX-FileCopyrightText: 2026 Core Devices LLC
+# SPDX-License-Identifier: Apache-2.0
+#
+# The functions apps call through the jump table, one per slot, in slot
+# order. This order is the ABI of every app ever built: a slot never moves
+# and is never reused. A new function takes a new line at the end, with
+# the SDK revision it is added in (see docs/sdk/exporting.md).
+#
+# <slot> <revision> <abi> <name> [<firmware function>]
+#
+# abi is who sees the function in the SDK headers:
+#   common      apps and workers
+#   app         apps only
+#   worker      workers only
+#   undeclared  nobody: the C library declares it
+#   deprecated  nobody: only binaries built against an older SDK call it
+#   superseded  nobody: a later slot of the same name replaces it for new
+#               binaries, under the symbol <name>__rev<its revision>
+#   removed     nobody, and its slot is empty
+#
+# The firmware function is the one the slot points at when it is not the
+# function of that name.
+
+0    0    deprecated  accel_data_service_subscribe__deprecated
+1    0    common      accel_data_service_unsubscribe
+2    0    common      accel_service_peek
+3    0    common      accel_service_set_samples_per_update
+4    0    common      accel_service_set_sampling_rate
+5    0    common      accel_tap_service_subscribe
+6    0    common      accel_tap_service_unsubscribe
+7    0    deprecated  action_bar_layer_legacy2_add_to_window
+8    0    deprecated  action_bar_layer_legacy2_clear_icon
+9    0    deprecated  action_bar_layer_legacy2_create
+10   0    deprecated  action_bar_layer_legacy2_destroy
+11   0    deprecated  action_bar_layer_legacy2_get_layer
+12   0    deprecated  action_bar_layer_legacy2_remove_from_window
+13   0    deprecated  action_bar_layer_legacy2_set_background_color_2bit
+14   0    deprecated  action_bar_layer_legacy2_set_click_config_provider
+15   0    deprecated  action_bar_layer_legacy2_set_context
+16   0    deprecated  action_bar_layer_legacy2_set_icon
+17   0    deprecated  animation_legacy2_create
+18   0    deprecated  animation_legacy2_destroy
+19   0    deprecated  animation_legacy2_get_context
+20   0    deprecated  animation_legacy2_is_scheduled
+21   0    deprecated  animation_legacy2_schedule
+22   0    deprecated  animation_legacy2_set_curve
+23   0    deprecated  animation_legacy2_set_delay
+24   0    deprecated  animation_legacy2_set_duration
+25   0    deprecated  animation_legacy2_set_handlers
+26   0    deprecated  animation_legacy2_set_implementation
+27   0    deprecated  animation_legacy2_unschedule
+28   0    deprecated  animation_legacy2_unschedule_all
+29   0    app         app_comm_get_sniff_interval
+30   0    app         app_comm_set_sniff_interval
+31   0    app         app_event_loop
+32   0    removed     app_in_focus_service_subscribe
+33   0    removed     app_in_focus_service_unsubscribe
+34   0    common      app_log
+35   0    app         app_message_deregister_callbacks
+36   0    app         app_message_open
+37   0    removed     app_message_out_get
+38   0    removed     app_message_out_release
+39   0    removed     app_message_out_send
+40   0    removed     app_message_register_callbacks
+41   0    removed     app_out_of_focus_service_subscribe
+42   0    removed     app_out_of_focus_service_unsubscribe
+43   0    app         app_sync_deinit
+44   0    app         app_sync_get
+45   0    app         app_sync_init
+46   0    app         app_sync_set
+47   0    common      app_timer_cancel
+48   0    common      app_timer_register
+49   0    common      app_timer_reschedule
+50   0    common      atan2_lookup
+51   0    undeclared  atoi
+52   0    undeclared  atol
+53   0    common      battery_state_service_peek
+54   0    common      battery_state_service_subscribe
+55   0    common      battery_state_service_unsubscribe
+56   0    app         bitmap_layer_create
+57   0    app         bitmap_layer_destroy
+58   0    app         bitmap_layer_get_layer
+59   0    app         bitmap_layer_set_alignment
+60   0    deprecated  bitmap_layer_set_background_color_2bit
+61   0    app         bitmap_layer_set_bitmap
+62   0    app         bitmap_layer_set_compositing_mode
+63   0    common      bluetooth_connection_service_peek                           connection_service_peek_pebble_app_connection
+64   0    common      bluetooth_connection_service_subscribe
+65   0    common      bluetooth_connection_service_unsubscribe
+66   0    app         click_number_of_clicks_counted
+67   0    app         click_recognizer_get_button_id
+68   0    common      clock_copy_time_string
+69   0    common      clock_is_24h_style
+70   0    common      cos_lookup
+71   0    common      data_logging_create
+72   0    common      data_logging_finish
+73   0    common      data_logging_log
+74   0    common      dict_calc_buffer_size
+75   0    common      dict_calc_buffer_size_from_tuplets
+76   0    common      dict_find
+77   0    common      dict_merge
+78   0    common      dict_read_begin_from_buffer
+79   0    common      dict_read_first
+80   0    common      dict_read_next
+81   0    common      dict_serialize_tuplets
+82   0    deprecated  dict_serialize_tuplets_to_buffer__deprecated
+83   0    common      dict_serialize_tuplets_to_buffer_with_iter
+84   0    common      dict_write_begin
+85   0    common      dict_write_cstring
+86   0    common      dict_write_data
+87   0    common      dict_write_end
+88   0    common      dict_write_int
+89   0    common      dict_write_int16
+90   0    common      dict_write_int32
+91   0    common      dict_write_int8
+92   0    common      dict_write_tuplet
+93   0    common      dict_write_uint16
+94   0    common      dict_write_uint32
+95   0    common      dict_write_uint8
+96   0    app         fonts_get_system_font
+97   0    app         fonts_load_custom_font
+98   0    app         fonts_unload_custom_font
+99   0    undeclared  free                                                        applib_free
+100  0    app         gbitmap_create_as_sub_bitmap
+101  0    app         gbitmap_create_with_data
+102  0    app         gbitmap_create_with_resource
+103  0    app         gbitmap_destroy
+104  0    superseded  gmtime                                                      pbl_override_gmtime_time32
+105  0    app         gpath_create
+106  0    app         gpath_destroy
+107  0    undeclared  gpath_draw_filled_legacy                                    gpath_draw_filled
+108  0    app         gpath_draw_outline
+109  0    app         gpath_move_to
+110  0    app         gpath_rotate_to
+111  0    app         gpoint_equal
+112  0    app         graphics_context_set_compositing_mode
+113  0    deprecated  graphics_context_set_fill_color_2bit
+114  0    deprecated  graphics_context_set_stroke_color_2bit
+115  0    deprecated  graphics_context_set_text_color_2bit
+116  0    app         graphics_draw_bitmap_in_rect                                app_graphics_draw_bitmap_in_rect
+117  0    app         graphics_draw_circle
+118  0    app         graphics_draw_line
+119  0    app         graphics_draw_pixel
+120  0    app         graphics_draw_rect                                          graphics_draw_rect_by_value
+121  0    app         graphics_draw_round_rect                                    graphics_draw_round_rect_by_value
+122  0    app         graphics_fill_circle
+123  0    app         graphics_fill_rect                                          graphics_fill_round_rect_by_value
+124  0    removed     graphics_text_draw
+125  0    deprecated  graphics_text_layout_get_max_used_size
+126  0    app         grect_align
+127  0    app         grect_center_point
+128  0    app         grect_clip
+129  0    app         grect_contains_point
+130  0    app         grect_crop
+131  0    app         grect_equal
+132  0    app         grect_is_empty
+133  0    app         grect_standardize
+134  0    app         gsize_equal
+135  0    deprecated  inverter_layer_create
+136  0    deprecated  inverter_layer_destroy
+137  0    deprecated  inverter_layer_get_layer
+138  0    app         layer_add_child
+139  0    app         layer_create
+140  0    app         layer_create_with_data
+141  0    app         layer_destroy
+142  0    app         layer_get_bounds                                            layer_get_bounds_by_value
+143  0    app         layer_get_clips
+144  0    app         layer_get_data
+145  0    app         layer_get_frame                                             layer_get_frame_by_value
+146  0    app         layer_get_hidden
+147  0    app         layer_get_window
+148  0    app         layer_insert_above_sibling
+149  0    app         layer_insert_below_sibling
+150  0    app         layer_mark_dirty
+151  0    app         layer_remove_child_layers
+152  0    app         layer_remove_from_parent
+153  0    app         layer_set_bounds                                            layer_set_bounds_by_value
+154  0    app         layer_set_clips
+155  0    app         layer_set_frame                                             layer_set_frame_by_value
+156  0    app         layer_set_hidden
+157  0    app         layer_set_update_proc
+158  0    app         light_enable                                                app_light_enable
+159  0    app         light_enable_interaction                                    app_light_enable_interaction
+160  0    deprecated  localtime__deprecated                                       pbl_override_gmtime_time32
+161  0    undeclared  malloc                                                      applib_malloc
+162  0    undeclared  memcpy                                                      pbl_memcpy
+163  0    undeclared  memmove
+164  0    undeclared  memset
+165  0    app         menu_cell_basic_draw
+166  0    app         menu_cell_basic_header_draw
+167  0    app         menu_cell_title_draw
+168  0    app         menu_index_compare
+169  0    deprecated  menu_layer_legacy2_create
+170  0    app         menu_layer_destroy
+171  0    app         menu_layer_get_layer
+172  0    app         menu_layer_get_scroll_layer
+173  0    app         menu_layer_get_selected_index
+174  0    app         menu_layer_reload_data
+175  0    deprecated  menu_layer_legacy2_set_callbacks__deprecated
+176  0    app         menu_layer_set_click_config_onto_window
+177  0    app         menu_layer_set_selected_index
+178  0    app         menu_layer_set_selected_next
+179  0    app         number_window_create
+180  0    app         number_window_destroy
+181  0    app         number_window_get_value
+182  0    app         number_window_set_label
+183  0    app         number_window_set_max
+184  0    app         number_window_set_min
+185  0    app         number_window_set_step_size
+186  0    app         number_window_set_value
+187  0    common      persist_delete
+188  0    common      persist_exists
+189  0    common      persist_get_size
+190  0    common      persist_read_bool
+191  0    deprecated  persist_read_data__deprecated
+192  0    common      persist_read_int
+193  0    deprecated  persist_read_string__deprecated
+194  0    common      persist_write_bool
+195  0    deprecated  persist_write_data__deprecated
+196  0    common      persist_write_int
+197  0    common      persist_write_string
+198  0    deprecated  property_animation_legacy2_create
+199  0    deprecated  property_animation_legacy2_create_layer_frame
+200  0    deprecated  property_animation_legacy2_destroy
+201  0    deprecated  property_animation_legacy2_update_gpoint
+202  0    deprecated  property_animation_legacy2_update_grect
+203  0    deprecated  property_animation_legacy2_update_int16
+204  0    common      psleep                                                      sys_psleep
+205  0    undeclared  rand
+206  0    app         resource_get_handle                                         applib_resource_get_handle
+207  0    app         resource_load                                               applib_resource_load
+208  0    app         resource_load_byte_range                                    applib_resource_load_byte_range
+209  0    app         resource_size                                               applib_resource_size
+210  0    app         rot_bitmap_layer_create
+211  0    app         rot_bitmap_layer_destroy
+212  0    app         rot_bitmap_layer_increment_angle
+213  0    app         rot_bitmap_layer_set_angle
+214  0    deprecated  rot_bitmap_layer_set_corner_clip_color_2bit
+215  0    app         rot_bitmap_set_compositing_mode
+216  0    app         rot_bitmap_set_src_ic
+217  0    app         scroll_layer_add_child
+218  0    app         scroll_layer_create
+219  0    app         scroll_layer_destroy
+220  0    app         scroll_layer_get_content_offset
+221  0    app         scroll_layer_get_content_size
+222  0    app         scroll_layer_get_layer
+223  0    app         scroll_layer_get_shadow_hidden
+224  0    app         scroll_layer_scroll_down_click_handler
+225  0    app         scroll_layer_scroll_up_click_handler
+226  0    app         scroll_layer_set_callbacks
+227  0    app         scroll_layer_set_click_config_onto_window
+228  0    app         scroll_layer_set_content_offset
+229  0    app         scroll_layer_set_content_size
+230  0    app         scroll_layer_set_context
+231  0    app         scroll_layer_set_frame
+232  0    app         scroll_layer_set_shadow_hidden
+233  0    app         simple_menu_layer_create
+234  0    app         simple_menu_layer_destroy
+235  0    app         simple_menu_layer_get_layer
+236  0    app         simple_menu_layer_get_selected_index
+237  0    app         simple_menu_layer_set_selected_index
+238  0    common      sin_lookup
+239  0    undeclared  snprintf                                                    pbl_snprintf
+240  0    undeclared  srand
+241  0    undeclared  strcat
+242  0    undeclared  strcmp
+243  0    undeclared  strcpy
+244  0    common      strftime                                                    pbl_strftime
+245  0    undeclared  strlen
+246  0    undeclared  strncat
+247  0    undeclared  strncmp
+248  0    undeclared  strncpy
+249  0    deprecated  text_layer_legacy2_create
+250  0    deprecated  text_layer_legacy2_destroy
+251  0    deprecated  text_layer_legacy2_get_content_size                         app_text_layer_legacy2_get_content_size
+252  0    deprecated  text_layer_legacy2_get_layer
+253  0    deprecated  text_layer_legacy2_get_text
+254  0    deprecated  text_layer_legacy2_set_background_color_2bit
+255  0    deprecated  text_layer_legacy2_set_font
+256  0    deprecated  text_layer_legacy2_set_overflow_mode
+257  0    deprecated  text_layer_legacy2_set_size
+258  0    deprecated  text_layer_legacy2_set_text
+259  0    deprecated  text_layer_legacy2_set_text_alignment
+260  0    deprecated  text_layer_legacy2_set_text_color_2bit
+261  0    removed     tick_timer_service_init
+262  0    common      tick_timer_service_subscribe
+263  0    common      tick_timer_service_unsubscribe
+264  0    deprecated  time__deprecated                                            pbl_override_time_legacy
+265  0    deprecated  time_ms_deprecated                                          pbl_override_time_ms_legacy
+266  0    app         vibes_cancel
+267  0    app         vibes_double_pulse
+268  0    app         vibes_enqueue_custom_pattern
+269  0    app         vibes_long_pulse
+270  0    app         vibes_short_pulse
+271  0    app         window_create
+272  0    app         window_destroy
+273  0    app         window_get_click_config_provider
+274  0    deprecated  window_get_fullscreen
+275  0    app         window_get_root_layer
+276  0    app         window_is_loaded
+277  0    deprecated  window_set_background_color_2bit
+278  0    app         window_set_click_config_provider
+279  0    app         window_set_click_config_provider_with_context
+280  0    deprecated  window_set_fullscreen
+281  0    deprecated  window_set_status_bar_icon
+282  0    app         window_set_window_handlers                                  window_set_window_handlers_by_value
+283  0    app         window_stack_contains_window                                app_window_stack_contains_window
+284  0    app         window_stack_get_top_window                                 app_window_stack_get_top_window
+285  0    app         window_stack_pop                                            app_window_stack_pop
+286  0    app         window_stack_pop_all                                        app_window_stack_pop_all
+287  0    app         window_stack_push                                           app_window_stack_push
+288  0    app         window_stack_remove                                         app_window_stack_remove
+289  1    app         app_focus_service_subscribe
+290  1    app         app_focus_service_unsubscribe
+291  2    app         window_get_user_data
+292  2    app         window_set_user_data
+293  3    app         app_message_get_context
+294  3    app         app_message_inbox_size_maximum
+295  3    app         app_message_outbox_begin
+296  3    app         app_message_outbox_send
+297  3    app         app_message_outbox_size_maximum
+298  3    app         app_message_register_inbox_dropped
+299  3    app         app_message_register_inbox_received
+300  3    app         app_message_register_outbox_failed
+301  3    app         app_message_register_outbox_sent
+302  3    app         app_message_set_context
+303  3    app         window_long_click_subscribe
+304  3    app         window_multi_click_subscribe
+305  3    app         window_raw_click_subscribe
+306  3    app         window_set_click_context
+307  3    app         window_single_click_subscribe
+308  3    app         window_single_repeating_click_subscribe
+309  4    app         graphics_draw_text
+310  5    common      dict_serialize_tuplets_to_buffer
+311  5    common      persist_read_data
+312  5    common      persist_read_string
+313  5    common      persist_write_data
+314  6    common      dict_size
+315  7    app         graphics_text_layout_get_content_size                       app_graphics_text_layout_get_content_size
+316  8    app         simple_menu_layer_get_menu_layer
+317  9    common      accel_data_service_subscribe
+318  9    undeclared  calloc                                                      applib_calloc
+319  10   app         bitmap_layer_get_bitmap
+320  11   deprecated  menu_layer_legacy2_set_callbacks
+321  11   app         window_get_click_config_context
+322  12   app         number_window_get_window
+323  12   undeclared  realloc                                                     applib_realloc
+324  13   deprecated  gbitmap_create_blank_2bit
+325  14   app         click_recognizer_is_repeating
+326  15   common      accel_raw_data_service_subscribe
+327  16   common      app_worker_is_running
+328  16   common      app_worker_kill
+329  16   common      app_worker_launch
+330  16   common      app_worker_message_subscribe
+331  16   common      app_worker_message_unsubscribe
+332  16   common      app_worker_send_message
+333  16   worker      worker_event_loop
+334  16   worker      worker_launch_app
+335  17   common      heap_bytes_free
+336  17   common      heap_bytes_used
+337  18   common      compass_service_peek
+338  18   common      compass_service_set_heading_filter
+339  18   common      compass_service_subscribe
+340  18   common      compass_service_unsubscribe
+341  19   common      uuid_equal
+342  19   common      uuid_to_string
+343  20   app         gpath_draw_filled
+344  21   deprecated  animation_legacy2_set_custom_curve
+345  22   common      watch_info_get_color                                        sys_watch_info_get_color
+346  22   common      watch_info_get_firmware_version
+347  22   common      watch_info_get_model
+348  23   deprecated  graphics_capture_frame_buffer_2bit
+349  23   app         graphics_frame_buffer_is_captured
+350  23   app         graphics_release_frame_buffer
+351  24   superseded  clock_to_timestamp                                          clock_to_timestamp_time32
+352  24   app         launch_reason                                               app_launch_reason
+353  24   app         wakeup_cancel                                               app_wakeup_cancel
+354  24   app         wakeup_cancel_all                                           app_wakeup_cancel_all
+355  24   app         wakeup_get_launch_event                                     app_wakeup_get_launch_event
+356  24   superseded  wakeup_query                                                app_wakeup_query_time32
+357  24   superseded  wakeup_schedule                                             app_wakeup_schedule_time32
+358  24   app         wakeup_service_subscribe                                    app_wakeup_service_subscribe
+359  25   common      clock_is_timezone_set
+360  26   app         i18n_get_system_locale                                      app_get_system_locale
+361  27   undeclared  _localeconv_r                                               pbl_localeconv_r
+362  27   undeclared  setlocale                                                   pbl_setlocale
+363  29   superseded  mktime                                                      pbl_override_mktime_time32
+364  30   deprecated  gcolor_equal__deprecated
+365  30   undeclared  __profiler_init                                             sys_profiler_init
+366  30   undeclared  __profiler_print_stats                                      sys_profiler_print_stats
+367  30   undeclared  __profiler_start                                            sys_profiler_start
+368  30   undeclared  __profiler_stop                                             sys_profiler_stop
+369  30   removed     action_bar_layer_legacy2_set_background_color
+370  30   app         bitmap_layer_set_background_color
+371  30   app         graphics_context_set_fill_color
+372  30   app         graphics_context_set_stroke_color
+373  30   app         graphics_context_set_text_color
+374  30   app         rot_bitmap_layer_set_corner_clip_color
+375  30   removed     text_layer_legacy2_set_background_color
+376  30   removed     text_layer_legacy2_set_text_color
+377  30   app         window_set_background_color
+378  31   common      clock_get_timezone                                          sys_clock_get_timezone
+379  31   superseded  localtime                                                   pbl_override_localtime_time32
+380  32   app         animation_create
+381  32   app         animation_destroy
+382  32   app         animation_get_context
+383  32   app         animation_is_scheduled
+384  32   app         animation_schedule
+385  32   app         animation_set_curve
+386  32   app         animation_set_custom_curve
+387  32   app         animation_set_delay
+388  32   app         animation_set_duration
+389  32   app         animation_set_handlers
+390  32   app         animation_set_implementation
+391  32   app         animation_unschedule
+392  32   app         animation_unschedule_all
+393  32   app         gbitmap_create_blank
+394  32   app         graphics_capture_frame_buffer
+395  32   app         graphics_capture_frame_buffer_format
+396  32   app         property_animation_create
+397  32   app         property_animation_create_layer_frame
+398  32   app         property_animation_destroy
+399  32   app         property_animation_from
+400  32   app         property_animation_get_animation
+401  32   app         property_animation_subject
+402  32   app         property_animation_to
+403  32   app         property_animation_update_gpoint
+404  32   app         property_animation_update_grect
+405  32   app         property_animation_update_int16
+406  33   app         gbitmap_create_blank_with_palette
+407  33   app         gbitmap_get_bounds
+408  33   app         gbitmap_get_bytes_per_row
+409  33   app         gbitmap_get_data
+410  33   app         gbitmap_get_format
+411  33   app         gbitmap_get_palette
+412  33   app         gbitmap_set_bounds
+413  33   app         gbitmap_set_data
+414  33   app         gbitmap_set_palette
+415  34   app         gbitmap_sequence_create_with_resource
+416  34   app         gbitmap_sequence_destroy
+417  34   app         gbitmap_sequence_get_bitmap_size
+418  34   app         gbitmap_sequence_get_current_frame_idx
+419  34   app         gbitmap_sequence_get_total_num_frames
+420  34   app         gbitmap_sequence_update_bitmap_next_frame
+421  35   app         gbitmap_create_from_png_data
+422  36   app         animation_clone
+423  36   app         animation_get_delay
+424  36   app         animation_get_duration
+425  36   app         animation_get_play_count
+426  36   app         animation_get_elapsed
+427  36   app         animation_get_reverse
+428  36   app         animation_sequence_create
+429  36   app         animation_sequence_create_from_array
+430  36   app         animation_set_play_count
+431  36   app         animation_set_elapsed
+432  36   app         animation_set_reverse
+433  36   app         animation_spawn_create
+434  36   app         animation_spawn_create_from_array
+435  37   app         animation_get_curve
+436  37   app         animation_get_custom_curve
+437  37   app         animation_get_implementation
+438  38   app         launch_get_args                                             app_launch_get_args
+439  39   app         menu_layer_create
+440  39   removed     menu_layer_shadow_enable
+441  40   app         gbitmap_sequence_get_play_count
+442  40   app         gbitmap_sequence_restart
+443  40   app         gbitmap_sequence_set_play_count
+444  41   app         graphics_context_set_antialiased
+445  41   app         graphics_context_set_stroke_width
+446  42   app         action_bar_layer_add_to_window
+447  42   app         action_bar_layer_clear_icon
+448  42   app         action_bar_layer_create
+449  42   app         action_bar_layer_destroy
+450  42   app         action_bar_layer_get_layer
+451  42   app         action_bar_layer_remove_from_window
+452  42   app         action_bar_layer_set_background_color
+453  42   app         action_bar_layer_set_click_config_provider
+454  42   app         action_bar_layer_set_context
+455  42   app         action_bar_layer_set_icon
+456  42   app         action_bar_layer_set_icon_animated
+457  43   app         gbitmap_sequence_update_bitmap_by_elapsed
+458  44   app         gbitmap_create_palettized_from_1bit
+459  44   app         menu_cell_layer_is_highlighted
+460  45   app         graphics_draw_rotated_bitmap                                app_graphics_draw_rotated_bitmap
+461  46   app         action_bar_layer_set_icon_press_animation
+462  47   app         text_layer_create
+463  47   app         text_layer_destroy
+464  47   app         text_layer_get_content_size                                 app_text_layer_get_content_size
+465  47   app         text_layer_get_layer
+466  47   app         text_layer_get_text
+467  47   app         text_layer_set_background_color
+468  47   app         text_layer_set_font
+469  47   app         text_layer_set_overflow_mode
+470  47   app         text_layer_set_size
+471  47   app         text_layer_set_text
+472  47   app         text_layer_set_text_alignment
+473  47   app         text_layer_set_text_color
+474  48   app         gdraw_command_draw
+475  48   app         gdraw_command_frame_draw
+476  48   app         gdraw_command_frame_get_duration
+477  48   app         gdraw_command_frame_set_duration
+478  48   app         gdraw_command_get_fill_color
+479  48   app         gdraw_command_get_hidden
+480  48   app         gdraw_command_get_num_points
+481  48   app         gdraw_command_get_path_open
+482  48   app         gdraw_command_get_point
+483  48   app         gdraw_command_get_radius
+484  48   app         gdraw_command_get_stroke_color
+485  48   app         gdraw_command_get_stroke_width
+486  48   app         gdraw_command_get_type
+487  48   app         gdraw_command_image_clone
+488  48   app         gdraw_command_image_create_with_resource
+489  48   app         gdraw_command_image_destroy
+490  48   app         gdraw_command_image_draw
+491  48   app         gdraw_command_image_get_bounds_size
+492  48   app         gdraw_command_image_get_command_list
+493  48   app         gdraw_command_image_set_bounds_size
+494  48   app         gdraw_command_list_draw
+495  48   app         gdraw_command_list_get_command
+496  48   app         gdraw_command_list_get_num_commands
+497  48   app         gdraw_command_list_iterate
+498  48   app         gdraw_command_sequence_clone
+499  48   app         gdraw_command_sequence_create_with_resource
+500  48   app         gdraw_command_sequence_destroy
+501  48   app         gdraw_command_sequence_get_bounds_size
+502  48   app         gdraw_command_sequence_get_frame_by_elapsed
+503  48   app         gdraw_command_sequence_get_frame_by_index
+504  48   app         gdraw_command_sequence_get_num_frames
+505  48   app         gdraw_command_sequence_get_play_count
+506  48   app         gdraw_command_sequence_get_total_duration
+507  48   app         gdraw_command_sequence_set_bounds_size
+508  48   app         gdraw_command_sequence_set_play_count
+509  48   app         gdraw_command_set_fill_color
+510  48   app         gdraw_command_set_hidden
+511  48   app         gdraw_command_set_path_open
+512  48   app         gdraw_command_set_point
+513  48   app         gdraw_command_set_radius
+514  48   app         gdraw_command_set_stroke_color
+515  48   app         gdraw_command_set_stroke_width
+516  48   app         property_animation_create_bounds_origin
+517  49   app         property_animation_update_uint32
+518  50   app         gpath_draw_outline_open
+519  51   superseded  time                                                        pbl_override_time_time32
+520  53   app         menu_layer_set_highlight_colors
+521  53   app         menu_layer_set_normal_colors
+522  54   app         menu_layer_set_callbacks                                    menu_layer_set_callbacks_by_value
+523  56   app         menu_layer_pad_bottom_enable
+524  57   app         status_bar_layer_create
+525  57   app         status_bar_layer_destroy
+526  57   app         status_bar_layer_get_background_color
+527  57   app         status_bar_layer_get_foreground_color
+528  57   app         status_bar_layer_get_layer
+529  57   app         status_bar_layer_set_colors
+530  57   app         status_bar_layer_set_separator_mode
+531  58   superseded  difftime                                                    pbl_override_difftime_time32
+532  59   superseded  time_ms                                                     time_ms_time32
+533  60   app         gcolor_legible_over
+534  61   app         property_animation_update_gcolor8
+535  62   app         app_focus_service_subscribe_handlers
+536  63   app         action_menu_close
+537  63   app         action_menu_freeze
+538  63   app         action_menu_get_context
+539  63   app         action_menu_get_root_level
+540  63   app         action_menu_hierarchy_destroy
+541  63   app         action_menu_item_get_action_data
+542  63   app         action_menu_item_get_label
+543  63   app         action_menu_level_add_action
+544  63   app         action_menu_level_add_child
+545  63   app         action_menu_level_create
+546  63   app         action_menu_level_set_display_mode
+547  63   app         action_menu_open                                            app_action_menu_open
+548  63   app         action_menu_set_result_window
+549  63   app         action_menu_unfreeze
+550  63   app         dictation_session_create
+551  63   app         dictation_session_destroy
+552  63   app         dictation_session_enable_confirmation
+553  63   app         dictation_session_start
+554  63   app         dictation_session_stop
+555  64   app         smartstrap_attribute_begin_write                            app_smartstrap_attribute_begin_write
+556  64   app         smartstrap_attribute_create                                 app_smartstrap_attribute_create
+557  64   app         smartstrap_attribute_destroy                                app_smartstrap_attribute_destroy
+558  64   app         smartstrap_attribute_end_write                              app_smartstrap_attribute_end_write
+559  64   app         smartstrap_attribute_get_attribute_id                       app_smartstrap_attribute_get_attribute_id
+560  64   app         smartstrap_attribute_get_service_id                         app_smartstrap_attribute_get_service_id
+561  64   app         smartstrap_attribute_read                                   app_smartstrap_attribute_read
+562  64   app         smartstrap_service_is_available                             app_smartstrap_service_is_available
+563  64   app         smartstrap_set_timeout                                      app_smartstrap_set_timeout
+564  64   app         smartstrap_subscribe                                        app_smartstrap_subscribe
+565  64   app         smartstrap_unsubscribe                                      app_smartstrap_unsubscribe
+566  66   common      connection_service_peek_pebble_app_connection
+567  66   common      connection_service_peek_pebblekit_connection
+568  66   common      connection_service_subscribe
+569  66   common      connection_service_unsubscribe
+570  69   app         dictation_session_enable_error_dialogs
+571  70   app         gbitmap_get_data_row_info
+572  71   app         content_indicator_configure_direction
+573  71   app         content_indicator_create
+574  71   app         content_indicator_destroy
+575  71   app         content_indicator_get_content_available
+576  71   app         content_indicator_set_content_available
+577  71   app         scroll_layer_get_content_indicator
+578  72   app         menu_layer_get_center_focused
+579  72   app         menu_layer_set_center_focused
+580  73   app         grect_inset
+581  74   app         gpoint_from_polar
+582  74   app         graphics_draw_arc
+583  74   app         graphics_fill_radial
+584  74   app         grect_centered_from_polar
+585  75   app         graphics_text_attributes_create
+586  75   app         graphics_text_attributes_destroy
+587  75   app         graphics_text_attributes_enable_paging
+588  75   app         graphics_text_attributes_enable_screen_text_flow
+589  75   app         graphics_text_attributes_restore_default_paging
+590  75   app         graphics_text_attributes_restore_default_text_flow
+591  75   app         graphics_text_layout_get_content_size_with_attributes       app_graphics_text_layout_get_content_size_with_attributes
+592  75   app         layer_convert_point_to_screen
+593  75   app         layer_convert_rect_to_screen
+594  75   app         scroll_layer_get_paging
+595  75   app         scroll_layer_set_paging
+596  75   app         text_layer_enable_screen_text_flow_and_paging
+597  75   app         text_layer_restore_default_text_flow_and_paging
+598  76   app         menu_layer_is_index_selected
+599  77   superseded  health_service_activities_iterate                           health_service_activities_iterate_time32
+600  77   superseded  health_service_any_activity_accessible                      health_service_any_activity_accessible_time32
+601  77   common      health_service_events_subscribe
+602  77   common      health_service_events_unsubscribe
+603  77   superseded  health_service_get_minute_history                           health_service_get_minute_history_time32
+604  77   superseded  health_service_metric_accessible                            health_service_metric_accessible_time32
+605  77   common      health_service_peek_current_activities
+606  77   superseded  health_service_sum                                          health_service_sum_time32
+607  77   common      health_service_sum_today
+608  78   superseded  time_start_of_today                                         time_start_of_today_time32
+609  79   superseded  health_service_metric_averaged_accessible                   health_service_metric_averaged_accessible_time32
+610  79   superseded  health_service_sum_averaged                                 health_service_sum_averaged_time32
+611  80   common      health_service_get_measurement_system_for_display
+612  81   app         gdraw_command_frame_get_command_list
+613  82   app         gcolor_equal
+614  83   superseded  app_glance_add_slice                                        app_glance_add_slice_time32
+615  83   app         app_glance_reload
+616  83   app         exit_reason_set                                             app_exit_reason_set
+617  83   superseded  health_service_aggregate_averaged                           health_service_aggregate_averaged_time32
+618  83   common      health_service_cancel_metric_alert
+619  83   superseded  health_service_metric_aggregate_averaged_accessible         health_service_metric_aggregate_averaged_accessible_time32
+620  83   common      health_service_peek_current_value
+621  83   common      health_service_register_metric_alert
+622  83   app         layer_get_unobstructed_bounds                               layer_get_unobstructed_bounds_by_value
+623  83   app         preferred_result_display_duration
+624  83   app         unobstructed_area_service_subscribe                         app_unobstructed_area_service_subscribe
+625  83   app         unobstructed_area_service_unsubscribe                       app_unobstructed_area_service_unsubscribe
+626  84   common      memory_cache_flush
+627  85   deprecated  rocky_event_loop_with_resource
+628  86   common      health_service_get_heart_rate_sample_period_expiration_sec
+629  86   common      health_service_set_heart_rate_sample_period
+630  88   app         preferred_content_size
+631  89   app         quiet_time_is_active                                        sys_do_not_disturb_is_active
+632  90   app         moddable_createMachine
+633  93   app         rot_bitmap_layer_get_layer
+634  94   app         light_set_color                                             app_light_set_color
+635  94   app         light_set_system_color                                      app_light_set_system_color
+636  95   app         light_is_on                                                 app_light_is_on
+637  95   app         touch_service_is_enabled
+638  95   app         touch_service_subscribe
+639  95   app         touch_service_unsubscribe
+640  96   app         light_set_color_rgb888                                      app_light_set_color_rgb888
+641  97   app         speaker_get_status
+642  97   app         speaker_play_notes
+643  97   app         speaker_play_tone
+644  97   app         speaker_play_tracks
+645  97   app         speaker_set_finish_callback
+646  97   app         speaker_set_volume
+647  97   app         speaker_stop
+648  97   app         speaker_stream_close
+649  97   app         speaker_stream_open
+650  97   app         speaker_stream_write
+651  99   common      persist_get_max_size
+652  100  app         speaker_is_muted
+653  101  app         backlight_service_subscribe
+654  101  app         backlight_service_unsubscribe
+655  102  app         launch_button                                               app_launch_button
+656  102  app         launch_get_quick_launch_action                              app_launch_get_quick_launch_action
+657  105  superseded  alarm_service_peek_next                                     alarm_service_peek_next_time32
+658  107  app         pan_recognizer_create
+659  107  app         pan_recognizer_get_delta_since_prev
+660  107  app         pan_recognizer_get_delta_since_start
+661  107  app         pan_recognizer_get_total_delta
+662  107  app         pan_recognizer_get_velocity
+663  107  app         recognizer_destroy
+664  107  app         recognizer_set_fail_after
+665  107  app         recognizer_set_simultaneous_with
+666  107  app         swipe_recognizer_create
+667  107  app         swipe_recognizer_get_direction
+668  107  app         swipe_recognizer_get_velocity
+669  107  app         tap_recognizer_create
+670  107  app         tap_recognizer_get_tap_point
+671  107  app         window_attach_recognizer
+672  107  app         window_detach_recognizer
+673  107  app         window_set_touch_bridge_disabled
+674  108  app         app_touch_navigation_enable
+675  109  common      health_service_peek_hrv_ppi_ms
+676  109  common      health_service_set_hrv_sample_period
+677  110  app         mic_stream_to_phone_is_active
+678  110  app         mic_stream_to_phone_start
+679  110  app         mic_stream_to_phone_stop
+680  111  app         mic_capture_is_active
+681  111  app         mic_capture_start
+682  111  app         mic_capture_stop
+683  112  app         layer_get_mic_accessory_bounds
+684  113  app         dark_mode_service_peek
+685  113  app         dark_mode_service_subscribe
+686  113  app         dark_mode_service_unsubscribe
+687  114  app         action_bar_layer_inset_bounds
+688  114  app         action_bar_layer_is_on_left
+689  114  app         action_bar_layer_set_follows_orientation
+690  115  app         notification_service_peek_count
+691  115  app         notification_service_subscribe
+692  115  app         notification_service_unsubscribe
+693  116  common      platform_has_feature
+694  117  common      pressure_service_peek
+695  118  common      platform_display_is_color
+696  118  common      platform_display_is_round
+697  119  app         layer_get_safe_bounds                                       layer_get_safe_bounds_by_value
+698  120  common      platform_get_type
+699  121  common      alarm_service_peek_next
+700  121  app         app_glance_add_slice
+701  121  common      clock_to_timestamp
+702  121  common      difftime                                                    pbl_override_difftime
+703  121  common      gmtime                                                      pbl_override_gmtime
+704  121  common      health_service_activities_iterate
+705  121  common      health_service_aggregate_averaged
+706  121  common      health_service_any_activity_accessible
+707  121  common      health_service_get_minute_history
+708  121  common      health_service_metric_accessible
+709  121  common      health_service_metric_aggregate_averaged_accessible
+710  121  common      health_service_metric_averaged_accessible
+711  121  common      health_service_sum
+712  121  common      health_service_sum_averaged
+713  121  common      localtime                                                   pbl_override_localtime
+714  121  common      mktime                                                      pbl_override_mktime
+715  121  common      time                                                        pbl_override_time
+716  121  common      time_ms
+717  121  common      time_start_of_today                                         sys_time_start_of_today
+718  121  app         wakeup_query                                                app_wakeup_query
+719  121  app         wakeup_schedule                                             app_wakeup_schedule

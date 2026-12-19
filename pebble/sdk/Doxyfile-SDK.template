@@ -643,7 +643,7 @@ INPUT                  = \
 @TINTIN_ROOT@/pebble/sdk/docs/common.dox \
 @TINTIN_ROOT@/pebble/sdk/docs/external_refs \
 @PLATFORM_PATH@/include/pebble.h \
-@PLATFORM_PATH@/include/doxygen/pebble_worker.h \
+@PLATFORM_PATH@/include/pebble/api \
 @PLATFORM_PATH@/include/gcolor_definitions.h
 
 # This tag can be used to specify the character encoding of the source files
@@ -1504,7 +1504,9 @@ INCLUDE_FILE_PATTERNS  =
 # instead of the = operator.
 
 PREDEFINED             = __attribute__(x)= \
-                         __asm__(x)=
+                         __asm__(x)= \
+                         PBL_SDK_HEADERS \
+                         PBL_SDK_SYMBOL(name,rev)=
 
 # If the MACRO_EXPANSION and EXPAND_ONLY_PREDEF tags are set to YES then
 # this tag can be used to specify a list of macro names that should be expanded.

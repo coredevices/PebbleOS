@@ -4,6 +4,7 @@
 #pragma once
 #include <pbl/util/list.h>
 
+#include <pebble/api/app_message.h>
 #include <pebble/applib/dict.h>
 
 //! @addtogroup Foundation
@@ -102,6 +103,7 @@
 //!   * <a href="https://github.com/pebble-examples/pebblekit-js-quotes">
 //!     pebblekit-js-quotes</a>
 //!  @{
+
 //!
 //! AppMessage is a messaging subsystem that allows phone and watch applications
 //! to exchange arbitrary sets of key-value pairs. The key value pairs are
@@ -145,22 +147,6 @@
 
 // -------- Defines, Enumerations, and Structures
 // ------------------------------------------------------------------ //
-
-//! As long as the firmware maintains its current major version, inboxes of this size or smaller
-//! will be allowed.
-//!
-//! \sa app_message_inbox_size_maximum()
-//! \sa APP_MESSAGE_OUTBOX_SIZE_MINIMUM
-//!
-#define APP_MESSAGE_INBOX_SIZE_MINIMUM 124 /* bytes */
-
-//! As long as the firmware maintains its current major version, outboxes of this size or smaller
-//! will be allowed.
-//!
-//! \sa app_message_outbox_size_maximum()
-//! \sa APP_MESSAGE_INBOX_SIZE_MINIMUM
-//!
-#define APP_MESSAGE_OUTBOX_SIZE_MINIMUM 636 /* bytes */
 
 //! AppMessage result codes.
 typedef enum {
@@ -214,20 +200,6 @@ typedef enum {
   APP_MSG_INVALID_STATE = 1 << 15,
 } AppMessageResult;
 
-//! Called after an incoming message is received.
-//!
-//! \param[in] iterator
-//!   The dictionary iterator to the received message.  Never NULL.  Note that the iterator cannot
-//!   be modified or saved off.  The library may need to re-use the buffered space where this
-//!   message is supplied.  Returning from the callback indicates to the library that the received
-//!   message contents are no longer needed or have already been externalized outside its buffering
-//!   space and iterator.
-//!
-//! \param[in] context
-//!   Pointer to application data as specified when registering the callback.
-//!
-typedef void (*AppMessageInboxReceived)(DictionaryIterator *iterator, void *context);
-
 //! Called after an incoming message is dropped.
 //!
 //! \param[in] reason
@@ -242,18 +214,6 @@ typedef void (*AppMessageInboxReceived)(DictionaryIterator *iterator, void *cont
 //! app_message_outbox_begin().
 //!
 typedef void (*AppMessageInboxDropped)(AppMessageResult reason, void *context);
-
-//! Called after an outbound message has been sent and the reply has been received.
-//!
-//! \param[in] iterator
-//!   The dictionary iterator to the sent message.  The iterator will be in the final state that was
-//!   sent.  Note that the iterator cannot be modified or saved off as the library will re-open the
-//!   dictionary with dict_begin() after this callback returns.
-//!
-//! \param[in] context
-//!   Pointer to application data as specified when registering the callback.
-//!
-typedef void (*AppMessageOutboxSent)(DictionaryIterator *iterator, void *context);
 
 //! Called after an outbound message has not been sent successfully.
 //!
@@ -282,34 +242,6 @@ typedef void (*AppMessageOutboxFailed)(DictionaryIterator *iterator, AppMessageR
 // -------- AppMessage Callbacks
 // ----------------------------------------------------------------------------------- //
 
-//! Gets the context that will be passed to all AppMessage callbacks.
-//!
-//! \return The current context on record.
-//!
-void *app_message_get_context(void);
-
-//! Sets the context that will be passed to all AppMessage callbacks.
-//!
-//! \param[in] context The context that will be passed to all AppMessage callbacks.
-//!
-//! \return The previous context that was on record.
-//!
-void *app_message_set_context(void *context);
-
-//! Registers a function that will be called after any Inbox message is received successfully.
-//!
-//! Only one callback may be registered at a time.  Each subsequent call to this function will
-//! replace the previous callback.  The callback is optional; setting it to NULL will deregister the
-//! current callback and no function will be called anymore.
-//!
-//! \param[in] received_callback The callback that will be called going forward; NULL to not have a
-//! callback.
-//!
-//! \return The previous callback (or NULL) that was on record.
-//!
-AppMessageInboxReceived app_message_register_inbox_received(
-    AppMessageInboxReceived received_callback);
-
 //! Registers a function that will be called after any Inbox message is received but dropped by the
 //! system.
 //!
@@ -323,20 +255,6 @@ AppMessageInboxReceived app_message_register_inbox_received(
 //! \return The previous callback (or NULL) that was on record.
 //!
 AppMessageInboxDropped app_message_register_inbox_dropped(AppMessageInboxDropped dropped_callback);
-
-//! Registers a function that will be called after any Outbox message is sent and an ACK reply
-//! occurs in a timely fashion.
-//!
-//! Only one callback may be registered at a time.  Each subsequent call to this function will
-//! replace the previous callback.  The callback is optional; setting it to NULL will deregister the
-//! current callback and no function will be called anymore.
-//!
-//! \param[in] sent_callback The callback that will be called going forward; NULL to not have a
-//! callback.
-//!
-//! \return The previous callback (or NULL) that was on record.
-//!
-AppMessageOutboxSent app_message_register_outbox_sent(AppMessageOutboxSent sent_callback);
 
 //! Registers a function that will be called after any Outbox message is not sent with a timely ACK
 //! reply. The call to \ref app_message_outbox_send() must have succeeded.
@@ -352,30 +270,8 @@ AppMessageOutboxSent app_message_register_outbox_sent(AppMessageOutboxSent sent_
 //!
 AppMessageOutboxFailed app_message_register_outbox_failed(AppMessageOutboxFailed failed_callback);
 
-//! Deregisters all callbacks and their context.
-//!
-void app_message_deregister_callbacks(void);
-
 // -------- AppMessage Lifecycle
 // ----------------------------------------------------------------------------------- //
-
-//! Programmatically determine the inbox size maximum in the current configuration.
-//!
-//! \return The inbox size maximum on this firmware.
-//!
-//! \sa APP_MESSAGE_INBOX_SIZE_MINIMUM
-//! \sa app_message_outbox_size_maximum()
-//!
-uint32_t app_message_inbox_size_maximum(void);
-
-//! Programmatically determine the outbox size maximum in the current configuration.
-//!
-//! \return The outbox size maximum on this firmware.
-//!
-//! \sa APP_MESSAGE_OUTBOX_SIZE_MINIMUM
-//! \sa app_message_inbox_size_maximum()
-//!
-uint32_t app_message_outbox_size_maximum(void);
 
 //! Open AppMessage to transfers.
 //!

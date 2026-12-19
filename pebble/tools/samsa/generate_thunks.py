@@ -28,7 +28,7 @@ sys.path.insert(0, os.path.join(os.path.dirname(os.path.abspath(__file__)), ".."
 
 import clang.cindex as ci
 from cross_compile import tool
-from generate_native_sdk import parse_c_decl
+from libclang import load_library
 from pebble_sdk_platform import pebble_platforms
 
 TK = ci.TypeKind
@@ -923,21 +923,24 @@ def declared_name(entry):
     return entry["name"]
 
 
-# Firmware spellings of types a superseded entry's implementation takes, as an app has them.
-FIRMWARE_TYPES = {"pbl_time32_t": "samsa_time32_t", "pbl_tm": "tm"}
+def superseded_declaration(entry, replacement, typedef_names):
+    """Declare a superseded entry as <name>__pre<revision>, like the entry that replaced it, but
+    with the time_t apps had before: samsa_time32_t, and a type Foo that holds one as Foo32,
+    which LEGACY_DECLS declares. Only the width of time_t may tell the two apart, see
+    docs/sdk/exporting.md."""
 
+    def old(spelling):
+        spelling = re.sub(r"\bsamsa_time_t\b", "samsa_time32_t", spelling)
+        return re.sub(
+            r"\b\w+\b",
+            lambda m: m.group(0) + "32" if m.group(0) + "32" in typedef_names else m.group(0),
+            spelling,
+        )
 
-def superseded_declaration(entry):
-    """Declare a superseded entry as <name>__pre<revision>, like the firmware declares the
-    function it calls. The table has that declaration, which the SDK generator parsed."""
-    declaration = entry.get("declaration")
-    if declaration is None:
-        sys.exit(f"{entry['name']}: superseded, but the table has no declaration of it")
-    declaration = re.sub(
-        rf"\b{re.escape(entry['impl'])}\b", declared_name(entry), declaration, count=1
-    )
-    types = re.compile(r"\b(" + "|".join(FIRMWARE_TYPES) + r")\b")
-    return types.sub(lambda m: FIRMWARE_TYPES[m.group(1)], declaration) + ";\n"
+    result = old(replacement.result_type.spelling)
+    params = ", ".join(old(a.type.spelling) for a in replacement.get_arguments()) or "void"
+    sep = "" if result.endswith("*") else " "
+    return f"{result}{sep}{declared_name(entry)}({params});\n"
 
 
 def toolchain_includes():
@@ -964,7 +967,7 @@ def main():
     args = ap.parse_args()
     args.sdk_include = os.path.abspath(args.sdk_include)
 
-    parse_c_decl.load_library()
+    load_library()
     defines = pebble_platforms[args.platform]["DEFINES"]
     # Apps on frozen platforms keep a 32-bit time_t.
     frozen = "FROZEN_AT_REVISION" in pebble_platforms[args.platform]
@@ -1000,29 +1003,41 @@ def main():
     ]
     with open(args.table) as f:
         table = json.load(f)
-    superseded = [e for e in table if e is not None and "supersededRevision" in e]
     main_header = os.path.join(args.sdk_include, "samsa_all.h")
-    unsaved.append(
-        (
-            main_header,
-            '#include "pebble.h"\n'
-            + LEGACY_DECLS
-            + "".join(superseded_declaration(e) for e in superseded),
-        )
-    )
-    tu = ci.Index.create().parse(main_header, args=cflags, unsaved_files=unsaved)
-    errors = [d for d in tu.diagnostics if d.severity >= ci.Diagnostic.Error]
-    if errors:
-        for d in errors[:20]:
-            print(d, file=sys.stderr)
-        sys.exit(1)
 
-    decls, typedefs = {}, {}
-    for cur in tu.cursor.get_children():
-        if cur.kind == ci.CursorKind.FUNCTION_DECL:
-            decls.setdefault(symbol(cur), cur)
-        elif cur.kind == ci.CursorKind.TYPEDEF_DECL:
-            typedefs.setdefault(cur.spelling, cur)
+    def parse(text):
+        tu = ci.Index.create().parse(
+            main_header, args=cflags, unsaved_files=[*unsaved, (main_header, text)]
+        )
+        errors = [d for d in tu.diagnostics if d.severity >= ci.Diagnostic.Error]
+        if errors:
+            for d in errors[:20]:
+                print(d, file=sys.stderr)
+            sys.exit(1)
+        decls, typedefs = {}, {}
+        for cur in tu.cursor.get_children():
+            if cur.kind == ci.CursorKind.FUNCTION_DECL:
+                decls.setdefault(symbol(cur), cur)
+            elif cur.kind == ci.CursorKind.TYPEDEF_DECL:
+                typedefs.setdefault(cur.spelling, cur)
+        return decls, typedefs
+
+    # The superseded entries are declared like their replacements, which pebble.h binds to
+    # <name>__rev<revision>. A frozen platform's pebble.h declares the old entry like them, under
+    # its name.
+    text = '#include "pebble.h"\n' + LEGACY_DECLS
+    decls, typedefs = parse(text)
+    for e in table:
+        if e is not None and "supersededRevision" in e:
+            replaced_by = e["name"] if frozen else f"{e['name']}__rev{e['supersededRevision']}"
+            replacement = decls.get(replaced_by)
+            if replacement is None:
+                if frozen:
+                    # Added after the platform was frozen: its apps cannot call it.
+                    continue
+                sys.exit(f"{e['name']}: superseded, but pebble.h declares no replacement")
+            text += superseded_declaration(e, replacement, typedefs)
+    decls, typedefs = parse(text)
 
     gen = Gen()
     thunks, entries = [], []
@@ -1081,7 +1096,7 @@ def main():
         "#include <stddef.h>",
         "#include <stdint.h>",
         "#include <string.h>",
-        '#include "all_sdk_headers.h"',
+        '#include "samsa_api.h"',
         '#include "samsa_runtime.h"',
         "",
         f"typedef {'pbl_time32_t' if frozen else 'time_t'} samsa_time_t;",

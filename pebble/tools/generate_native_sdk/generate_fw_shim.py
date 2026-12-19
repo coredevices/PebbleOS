@@ -11,14 +11,12 @@ FUNCTION_LIST_FILE = "pebble.auto.json"
 
 def function_list_entry(fn):
     """A table entry: its symbol, its implementation and, for a superseded entry, the revision
-    that superseded it and the declaration of its implementation, which no header has under its
-    name."""
+    that superseded it."""
     if fn.removed:
         return None
     entry = {"name": fn.symbol, "impl": fn.impl_name}
     if fn.superseded_revision is not None:
         entry["supersededRevision"] = fn.superseded_revision
-        entry["declaration"] = fn.full_definition
     return entry
 
 
@@ -32,7 +30,8 @@ def gen_function_pointer_array(functions):
     output.append("")
 
     for f in functions:
-        if not f.removed and (not f.skip_definition or f.impl_name != f.name):
+        # The C library declares those of its own name.
+        if not f.removed and (f.abi != "undeclared" or f.impl_name != f.name):
             output.append(f"extern void {f.impl_name}();")
 
     output.append("")

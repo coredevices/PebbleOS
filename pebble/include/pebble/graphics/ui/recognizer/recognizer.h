@@ -5,6 +5,7 @@
 
 #include <stdint.h>
 
+#include <pebble/api/recognizer.h>
 #include <pebble/graphics/ui/recognizer/list.h>
 #include <pebble/graphics/ui/touch_event.h>
 
@@ -98,19 +99,6 @@ typedef enum RecognizerState {
   RecognizerStateCount
 } RecognizerState;
 
-typedef enum RecognizerEventType {
-  RecognizerEvent_Started,
-  RecognizerEvent_Updated,
-  RecognizerEvent_Completed,
-  RecognizerEvent_Cancelled,
-} RecognizerEvent;
-
-//! User event callback. When a recognizer changes state to any state other than the failed state
-//! the user callback of this type will be called.
-//! @param recognizer recognizer affected by the event
-//! @param event_type event that occurred
-typedef void (*RecognizerEventCb)(const Recognizer *recognizer, RecognizerEvent event_type);
-
 //! Callback called when recognizer is destroyed. Allows additional user de-initialization &
 //! destruction of data
 //! @param recognizer that will be destroyed
@@ -125,34 +113,12 @@ typedef void (*RecognizerOnDestroyCb)(const Recognizer *recognizer);
 typedef bool (*RecognizerTouchFilterCb)(const Recognizer *recognizer,
                                         const TouchEvent *touch_event);
 
-//! This function is called to determine whether \a recognizer should be evaluated simultaneously
-//! with \a simultaneous_with
-//! @param recognizer recognizer to be tested
-//! @param simultaneous_with recognizer with which \a recognizer would be evaluated simultaneously
-//! should this test pass
-//! @return true if recognizers should be evaluated simultaneously
-typedef bool (*RecognizerSimultaneousWithCb)(const Recognizer *recognizer,
-                                             const Recognizer *simultaneous_with);
-
 //! Get the current recognizer state. No restrictions on where it is called from
 //! @param recognizer recognizer to get the state from
 //! @return current recognizer state
 RecognizerState recognizer_get_state(const Recognizer *recognizer);
 
-//! Tell a recognizer to only evaluate after the another recognizer fails
-//! @param recognizer recognizer to modify
-//! @param fail_after recognizer after which the modified gesture will be evaluated
-void recognizer_set_fail_after(Recognizer *recognizer, Recognizer *fail_after);
-
 //! Check whether a recognizer should be evaluated simultaneously with another recognizer
-
-//! Specify a callback to determine whether a recognizer should be evaluated simultaneously with
-//! another recognizer
-//! @param recognizer recognizer to modify
-//! @param simultaneous_with_cb callback that determines whether this recognizer will be evaluated
-//! simultaneous with another recognizer
-void recognizer_set_simultaneous_with(Recognizer *recognizer,
-                                      RecognizerSimultaneousWithCb simultaneous_with_cb);
 
 //! Check whether a recognizer should evaluate simultaneously with \a test
 //! @param recognizer recognizer to be tested against
@@ -199,12 +165,6 @@ void recognizer_add_to_list(Recognizer *recognizer, RecognizerList *list);
 //! @param recognizer recognizer to remove from list
 //! @param list \ref RecognizerList from which to remove recognizer
 void recognizer_remove_from_list(Recognizer *recognizer, RecognizerList *list);
-
-//! Destroy an un-owned recognizer. If a recognizer is not owned, this will destroy the recognizer
-//! freeing it's data and calling the destructor (see \ref recognizer_set_on_destroy), if set. If it
-//! is owned, this will do nothing.
-//! @param recognizer \ref Recognizer to destroy
-void recognizer_destroy(Recognizer *recognizer);
 
 //!   @} // end addtogroup Recognizer
 //! @} // end addtogroup UI
