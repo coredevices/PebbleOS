@@ -1,0 +1,20 @@
+# SPDX-FileCopyrightText: 2026 Core Devices LLC
+# SPDX-License-Identifier: Apache-2.0
+
+config CAN_STM32L5_FDCAN
+    bool "STM32L5 FDCAN controller"
+    default y
+    depends on DT_HAS_ST_STM32L5_FDCAN_ENABLED
+    select CLK
+    select PINCTRL
+    select RESET
+    help
+      Support for the FDCAN controller of the STM32L5, for classic CAN
+      and CAN FD.
+
+config CAN_STM32L5_FDCAN_IRQ_PRIO
+    int "Interrupt priority"
+    default 1
+    depends on CAN_STM32L5_FDCAN
+    help
+      Priority of the controller interrupt.
