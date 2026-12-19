@@ -13,10 +13,13 @@
 #include <pbl/kernel/compiler.h>
 #include <pbl/kernel/fatal.h>
 #include <pbl/kernel/malloc.h>
+#include <pbl/kernel/mutex.h>
 #include <pbl/kernel/time.h>
 #include <pbl/kernel/work.h>
 #include <pbl/logging/logging.h>
+#include <pbl/util/misc.h>
 #include <pbl/util/size.h>
+#include <pbl/util/slist.h>
 #include <pbl/util/testing.h>
 #include <pbl/util/units.h>
 
@@ -101,6 +104,7 @@ typedef enum {
 } ClientEventType;
 
 typedef struct {
+  SingleListNode node;
   ClientEventType type;
   uint32_t session;
   int status;
@@ -949,15 +953,40 @@ void ancs_perform_action(uint32_t notification_uid, uint8_t action_id) {
 // -------------------------------------------------------------------------------------------------
 // Lifecycle
 
-//! At most this many events wait for Main; notifications past it are dropped.
-#define CLIENT_EVENTS_MAX 32
+//! At most this many events wait for Main; notifications past it are dropped. Only bounds the heap
+//! they take, see s_client_events.
+#define CLIENT_EVENTS_MAX 128
 
 //! Tells the events of a session that ended from those of the current one.
 static uint32_t s_session;
 static atomic_uint s_num_client_events;
 
+//! Events waiting for Main, oldest first. A single call handles them, one per run, so that a burst
+//! takes one slot of Main's queue. While the list has events, that call is queued or about to be.
+static SingleListNode *s_client_events;
+static PBL_MUTEX_DEFINE(s_client_events_lock);
+
+static void prv_client_event_main_cb(void *data);
+
+static void prv_next_client_event_work(struct pbl_work *work) {
+  main_work_call(prv_client_event_main_cb, nullptr);
+}
+
+static PBL_WORK_DEFINE(s_next_client_event_work, prv_next_client_event_work);
+
 static void prv_client_event_main_cb(void *data) {
-  ClientEvent *event = data;
+  pbl_mutex_lock(&s_client_events_lock, PBL_FOREVER);
+  SingleListNode *node = s_client_events;
+  s_client_events = slist_pop_head(node);
+  const bool more = (s_client_events != nullptr);
+  pbl_mutex_unlock(&s_client_events_lock);
+
+  // From the system work queue, so that Main first gets through what this event leads to
+  if (more) {
+    pbl_work_submit(&pbl_sys_workq, &s_next_client_event_work);
+  }
+
+  ClientEvent *event = PBL_CONTAINER_OF(node, ClientEvent, node);
   bool kept = false;
 
   atomic_fetch_sub(&s_num_client_events, 1);
@@ -1037,7 +1066,14 @@ static void prv_put_client_event(const ClientEvent *template,
     }
   }
 
-  main_work_call(prv_client_event_main_cb, event);
+  pbl_mutex_lock(&s_client_events_lock, PBL_FOREVER);
+  const bool first = (s_client_events == nullptr);
+  s_client_events = slist_concatenate(s_client_events, &event->node);
+  pbl_mutex_unlock(&s_client_events_lock);
+
+  if (first) {
+    main_work_call(prv_client_event_main_cb, nullptr);
+  }
 }
 
 static void prv_client_discovered(struct pbl_bt_ancs_client *client, int status) {
