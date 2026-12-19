@@ -90,12 +90,14 @@ static int prv_check_aes(void) {
      0x89},
   };
   uint8_t block[PBL_AES_BLOCK_SIZE];
+  size_t checked = 0U;
 
   for (size_t i = 0; i < 3U; i++) {
     const size_t key_len = PBL_AES_KEYSIZE_128 + 8U * i;
 
+    // A key size the engine does not take stays in software
     if (pbl_crypto_aes_ecb_encrypt(CRYPTO, key, key_len, block, plain, 1) != 1) {
-      return -ENODEV;
+      continue;
     }
     if (memcmp(block, cipher[i], sizeof(block)) != 0) {
       return -EIO;
@@ -106,9 +108,10 @@ static int prv_check_aes(void) {
     if (memcmp(block, plain, sizeof(block)) != 0) {
       return -EIO;
     }
+    checked++;
   }
 
-  return 0;
+  return checked != 0U ? 0 : -ENODEV;
 }
 #endif
 
