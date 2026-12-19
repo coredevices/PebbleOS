@@ -11,6 +11,14 @@ if ESC
 
 rsource "Kconfig.lan9252"
 
+config ESC_POSIX
+    bool "POSIX"
+    default y
+    depends on SOC_POSIX
+    help
+      EtherCAT slave controller of a native build, on a Linux network
+      interface given with the -E option (pbl/drivers/esc/posix.h).
+
 module = DRIVER_ESC
 module-str = EtherCAT slave controller
 source "subsys/logging/Kconfig.template.log_level"
