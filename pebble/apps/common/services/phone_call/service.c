@@ -1,6 +1,7 @@
 /* SPDX-FileCopyrightText: 2024 Google LLC */
 /* SPDX-License-Identifier: Apache-2.0 */
 
+#include <errno.h>
 #include <stdatomic.h>
 
 #include <pbl/analytics/analytics.h>
@@ -126,8 +127,12 @@ void phone_call_prepare_dial(bool prepare) {
   main_work_call_copy(prv_prepare_dial, &prepare, sizeof(prepare));
 }
 
+bool phone_call_is_preparing_dial(void) {
+  return atomic_load(&s_preparing);
+}
+
 bool phone_call_dial_ready(void) {
-  return atomic_load(&s_preparing) && bt_handsfree_is_connected();
+  return phone_call_is_preparing_dial() && bt_handsfree_can_dial();
 }
 
 static EventedTimerID s_ring_timer = EVENTED_TIMER_INVALID_ID;
@@ -409,13 +414,21 @@ static void prv_dial(void *data) {
     return;
   }
 
-  prv_stop_preview(false);
-  prv_track_outgoing(caller);
+  // Reserve the deadline before sending ATD. A busy peer may already have queued an
+  // incoming event, so keep the original preview and its deadline until the dial succeeds.
   s_ring_timer =
       evented_timer_register(HANDSFREE_RING_TIMEOUT_MS, false, prv_ring_timeout, nullptr);
-  if (s_ring_timer == EVENTED_TIMER_INVALID_ID || !caller || !caller->number ||
-      bt_handsfree_dial(caller->number) != 0) {
-    prv_handle_call_end(true);
+  const int ret = s_ring_timer != EVENTED_TIMER_INVALID_ID && caller && caller->number
+                      ? bt_handsfree_dial(caller->number)
+                      : -EINVAL;
+  if (ret == -EBUSY) {
+    prv_cancel_ring_timer();
+  } else {
+    prv_stop_preview(false);
+    prv_track_outgoing(caller);
+    if (ret != 0) {
+      prv_handle_call_end(true);
+    }
   }
   phone_call_util_destroy_caller(caller);
 }

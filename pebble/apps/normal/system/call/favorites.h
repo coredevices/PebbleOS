@@ -16,6 +16,9 @@ typedef struct {
 
 typedef struct {
   CallFavorite items[20];
+  // Legacy Chat has an 8-bit contact count. Keep only compact keys outside the page.
+  uint64_t seen[UINT8_MAX + 1];
+  unsigned seen_count;
   unsigned count;
   unsigned sequence;
   uint32_t cursor;

@@ -846,22 +846,37 @@ PBL_TEST(bt_handsfree, counts_command_failures) {
 }
 
 static int s_dial_count;
+static bool s_on_host;
+static int s_dial_result;
+
+int ble_br_gap_call(ble_br_gap_call_fn *fn, void *arg) {
+  s_on_host = true;
+  const int ret = fn(arg);
+  s_on_host = false;
+  return ret;
+}
 
 int pbl_bt_handsfree_dial(const uint8_t *addr, const char *number) {
   pbl_test_assert_str_eq(number, "5550100");
-  pbl_test_assert(memcmp(addr, s_status.addr, sizeof(s_status.addr)) == 0);
+  pbl_test_assert(s_on_host);
+  pbl_test_assert(addr == nullptr);
   s_dial_count++;
-  return 0;
+  if (s_dial_result) {
+    // No audio may be accepted before the host has actually sent the dial command.
+    prv_audio_connected();
+  }
+  return s_dial_result;
 }
 
 PBL_TEST(bt_handsfree, dial_only_on_idle_service) {
   prv_init(true);
   s_dial_count = 0;
-  pbl_test_assert(bt_handsfree_dial("5550100") < 0);
+  pbl_test_assert(!bt_handsfree_can_dial());
+  prv_simple(PBL_BT_HANDSFREE_EVENT_SERVICE_CONNECTED);
   s_status.service = true;
-  s_status.call = PBL_BT_HANDSFREE_CALL_ACTIVE;
-  pbl_test_assert(bt_handsfree_dial("5550100") < 0);
-  s_status.call = PBL_BT_HANDSFREE_CALL_IDLE;
+  pbl_test_assert(!bt_handsfree_can_dial());
+  s_status.can_dial = true;
+  pbl_test_assert(bt_handsfree_can_dial());
   pbl_test_assert_eq(bt_handsfree_dial("5550100"), 0);
   pbl_test_assert_eq(s_dial_count, 1);
   prv_call(PBL_BT_HANDSFREE_CALL_OUTGOING, nullptr);
@@ -880,4 +895,15 @@ PBL_TEST(bt_handsfree, dial_rejection_ends_setup) {
     .command = {.dial = true, .result = PBL_BT_HANDSFREE_RESULT_REJECTED},
   });
   ASSERT_EVENTS(PhoneEventType_Disconnect);
+}
+
+PBL_TEST(bt_handsfree, busy_dial_does_not_claim_audio) {
+  prv_init(true);
+  s_dial_result = -EBUSY;
+  pbl_test_assert_eq(bt_handsfree_dial("5550100"), -EBUSY);
+  s_dial_result = 0;
+  pbl_test_assert_eq(s_set_audio_count, 1);
+  pbl_test_assert(!s_set_audio_on);
+  prv_call(PBL_BT_HANDSFREE_CALL_OUTGOING, nullptr);
+  pbl_test_assert_eq(s_event_count, 0);
 }

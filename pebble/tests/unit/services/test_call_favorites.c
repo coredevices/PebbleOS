@@ -47,6 +47,10 @@ static void prv_load_page(CallFavorites *list) {
   for (int i = 0; i < 45; i++) {
     char number[] = {'5', '5', '5', '0' + i / 10, '0' + i % 10};
     call_favorites_add(list, "", 0, number, sizeof(number), 0);
+    if (i == 19 || i == 39) {
+      // The first record on the next page repeats the very first contact.
+      call_favorites_add(list, "Duplicate", 9, "55-500", 6, 0);
+    }
   }
 }
 

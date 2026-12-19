@@ -18,9 +18,6 @@ void call_favorites_add(CallFavorites *list, const char *name, size_t name_len, 
                         size_t len, uint8_t order) {
   // Break ties in sync order. Older Chat records have no explicit order.
   CallFavorite entry = {.rank = ((uint32_t)order << 24) | ++list->sequence};
-  if (list->backwards ? entry.rank >= list->cursor : entry.rank <= list->cursor) {
-    return;
-  }
   size_t n = 0;
   for (size_t i = 0; i < len; ++i) {
     char c = address[i];
@@ -36,6 +33,25 @@ void call_favorites_add(CallFavorites *list, const char *name, size_t name_len, 
   if (!call_number_valid(entry.number)) {
     return;
   }
+  // The first synced occurrence wins, even if it falls outside the requested page.
+  // Prefix the digits to preserve leading zeros and distinguish international numbers.
+  const bool international = entry.number[0] == '+';
+  uint64_t key = international ? 2 : 1;
+  for (size_t i = international; i < n; ++i) {
+    key = key * 10 + (entry.number[i] - '0');
+  }
+  for (unsigned i = 0; i < list->seen_count; ++i) {
+    if (list->seen[i] == key) {
+      return;
+    }
+  }
+  if (list->seen_count < sizeof(list->seen) / sizeof(list->seen[0])) {
+    list->seen[list->seen_count++] = key;
+  }
+  if (list->backwards ? entry.rank >= list->cursor : entry.rank <= list->cursor) {
+    return;
+  }
+
   if (name_len >= sizeof(entry.name)) {
     name_len = sizeof(entry.name) - 1;
     while (name_len && (name[name_len] & 0xc0) == 0x80) {
@@ -48,9 +64,6 @@ void call_favorites_add(CallFavorites *list, const char *name, size_t name_len, 
 
   unsigned pos = 0;
   for (unsigned i = 0; i < list->count; ++i) {
-    if (strcmp(list->items[i].number, entry.number) == 0) {
-      return;
-    }
     pos += list->items[i].rank < entry.rank;
   }
   if (list->count < sizeof(list->items) / sizeof(list->items[0])) {

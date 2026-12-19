@@ -1,6 +1,8 @@
 /* SPDX-FileCopyrightText: 2026 Core Devices LLC */
 /* SPDX-License-Identifier: Apache-2.0 */
 
+#include <errno.h>
+
 #include <pbl/pp/session.h>
 #include <pbl/util/testing.h>
 
@@ -38,12 +40,19 @@ void phone_call_util_destroy_caller(PebblePhoneCaller *caller) {
   }
 }
 
-// One timer, as the service has one
+// During dial submission the ring timer briefly overlaps the preview deadline.
+static EventedTimerCallback s_preview_cb;
 static EventedTimerCallback s_timer_cb;
 static uint32_t s_timeout_ms;
 
 EventedTimerID evented_timer_register(uint32_t timeout_ms, bool repeating,
                                       EventedTimerCallback callback, void *callback_data) {
+  if (timeout_ms == 20000) {
+    pbl_test_assert(!s_preview_cb);
+    s_preview_cb = callback;
+    s_timeout_ms = timeout_ms;
+    return 2;
+  }
   pbl_test_assert(s_timer_cb == nullptr);
   s_timeout_ms = timeout_ms;
   s_timer_cb = callback;
@@ -51,13 +60,16 @@ EventedTimerID evented_timer_register(uint32_t timeout_ms, bool repeating,
 }
 
 void evented_timer_cancel(EventedTimerID timer) {
-  if (timer != EVENTED_TIMER_INVALID_ID) {
+  if (timer == 2) {
+    s_preview_cb = nullptr;
+  } else if (timer != EVENTED_TIMER_INVALID_ID) {
     s_timer_cb = nullptr;
   }
 }
 
 static void prv_fire_timer(void) {
-  EventedTimerCallback cb = s_timer_cb;
+  EventedTimerCallback cb = s_timer_cb ? s_timer_cb : s_preview_cb;
+  s_preview_cb = nullptr;
 
   pbl_test_assert(cb != nullptr);
   s_timer_cb = nullptr;
@@ -67,6 +79,10 @@ static void prv_fire_timer(void) {
 static bool s_handsfree_connected;
 
 bool bt_handsfree_is_connected(void) {
+  return s_handsfree_connected;
+}
+
+bool bt_handsfree_can_dial(void) {
   return s_handsfree_connected;
 }
 
@@ -569,4 +585,32 @@ PBL_TEST(phone_call_handsfree, quiet_time_keeps_outgoing_controls) {
   pbl_test_assert_eq(phone_ui_handle_call_end_fake.call_count, 0);
   prv_put_handsfree(PhoneEventType_End, nullptr);
   pbl_test_assert_eq(phone_ui_handle_call_end_fake.call_count, 1);
+}
+
+PBL_TEST(phone_call_handsfree, busy_confirmation_preserves_queued_incoming_call) {
+  bt_handsfree_call_request_fake.return_val = true;
+  bt_handsfree_dial_fake.return_val = -EBUSY;
+  phone_call_prepare_dial(true);
+  EventedTimerCallback deadline = s_preview_cb;
+  phone_call_dial(&s_named);
+  pbl_test_assert(phone_call_is_preparing_dial());
+  pbl_test_assert(s_preview_cb == deadline);
+  pbl_test_assert_eq(phone_ui_handle_outgoing_call_fake.call_count, 0);
+  pbl_test_assert_eq(bt_handsfree_call_request_fake.call_count, 1);
+  prv_put_handsfree(PhoneEventType_Incoming, &s_number);
+  pbl_test_assert_eq(phone_ui_handle_incoming_call_fake.call_count, 1);
+  pbl_test_assert(!phone_call_is_preparing_dial());
+  prv_put_handsfree(PhoneEventType_Hide, nullptr);
+  pbl_test_assert_eq(bt_handsfree_call_request_fake.arg0_val, HandsfreeRequest_Release);
+}
+
+PBL_TEST(phone_call_handsfree, busy_dial_expires_without_retry) {
+  bt_handsfree_call_request_fake.return_val = true;
+  bt_handsfree_dial_fake.return_val = -EBUSY;
+  phone_call_prepare_dial(true);
+  phone_call_dial(&s_named);
+  prv_fire_timer();
+  pbl_test_assert_eq(bt_handsfree_dial_fake.call_count, 1);
+  pbl_test_assert(!phone_call_is_preparing_dial());
+  pbl_test_assert_eq(bt_handsfree_call_request_fake.arg0_val, HandsfreeRequest_Release);
 }

@@ -450,17 +450,28 @@ bool bt_handsfree_is_connected(void) {
   return atomic_load(&s_connected);
 }
 
-int bt_handsfree_dial(const char *number) {
+bool bt_handsfree_can_dial(void) {
   struct pbl_bt_handsfree_status status;
-  if (!bt_handsfree_is_enabled() || pbl_bt_handsfree_get_status(nullptr, &status) != 0 ||
-      !status.service || status.call != PBL_BT_HANDSFREE_CALL_IDLE) {
-    return -EBUSY;
-  }
+  return bt_handsfree_is_connected() && bt_handsfree_is_enabled() &&
+         pbl_bt_handsfree_get_status(nullptr, &status) == 0 && status.can_dial;
+}
 
-  atomic_store(&s_audio_wanted, true);
-  const int ret = pbl_bt_handsfree_dial(status.addr, number);
-  if (ret != 0) {
-    atomic_store(&s_audio_wanted, false);
+// Dial and commit audio intent in one host turn, before any call or audio event can run.
+static int prv_dial_on_host(void *arg) {
+  const char *number = arg;
+  const int ret = pbl_bt_handsfree_dial(nullptr, number);
+  if (ret == 0) {
+    atomic_store(&s_audio_wanted, true);
+  }
+  return ret;
+}
+
+int bt_handsfree_dial(const char *number) {
+  if (!bt_handsfree_is_enabled()) {
+    return -ENOTCONN;
+  }
+  const int ret = ble_br_gap_call(prv_dial_on_host, (void *)number);
+  if (ret != 0 && ret != -EBUSY) {
     PBL_ANALYTICS_ADD(bt_hfp_failure_count, 1);
     PBL_LOG_WRN("HFP dial failed (%d)", ret);
   }

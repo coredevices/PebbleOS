@@ -149,6 +149,12 @@ static void prv_review(CallApp *app) {
 static void prv_close_editor(void *context) {
   CallApp *app = context;
   app->timer = nullptr;
+  if (app->confirm && phone_call_is_preparing_dial()) {
+    // The phone was busy. Refresh the button, never automatically retry the call.
+    prv_poll(app);
+    layer_mark_dirty(&app->editor.layer);
+    return;
+  }
   window_stack_remove(&app->editor, false);
 }
 
@@ -321,12 +327,12 @@ static void prv_appear(Window *window) {
   app->pressed = -1;
   touch_service_subscribe(prv_touch, app);
 #endif
-  if (!app->manual) {
+  if (!app->manual && !app->confirm) {
     prv_review(app);
   }
 }
 
-static void prv_disappear(Window *window) {
+static void prv_unload(Window *window) {
   prv_stop(window_get_user_data(window));
 #ifdef CONFIG_TOUCH
   touch_service_unsubscribe();
@@ -419,7 +425,7 @@ static void prv_main(void) {
   window_set_background_color(&app->editor, GColorBlack);
   window_set_click_config_provider(&app->editor, prv_clicks);
   window_set_window_handlers(&app->editor,
-                             &(WindowHandlers){.appear = prv_appear, .disappear = prv_disappear});
+                             &(WindowHandlers){.appear = prv_appear, .unload = prv_unload});
 #ifdef CONFIG_TOUCH
   window_set_touch_bridge_disabled(&app->editor, true);
 #endif

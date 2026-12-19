@@ -299,6 +299,8 @@ struct pbl_bt_handsfree_status {
   uint8_t addr[PBL_BT_LINK_ADDR_LEN];
   /** Whether the hands-free service of the peer is connected. */
   bool service;
+  /** Whether this peer can accept a dial command now. */
+  bool can_dial;
   /** Whether the audio of a call of the peer is here. */
   bool audio;
   /** Whether that audio is wideband speech. */

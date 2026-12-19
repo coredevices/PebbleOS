@@ -663,6 +663,10 @@ int pbl_bt_handsfree_hangup(const uint8_t *addr) {
   return ble_br_gap_call(prv_hangup_call, &args);
 }
 
+static bool prv_can_dial(const struct peer *peer) {
+  return peer->service && peer->call == PBL_BT_HANDSFREE_CALL_IDLE && peer->commands == 0;
+}
+
 static int prv_dial_call(void *arg) {
   const struct command_args *args = arg;
   struct peer *peer = prv_target(args->addr);
@@ -675,7 +679,7 @@ static int prv_dial_call(void *arg) {
   if (!peer->service) {
     return -ENOTCONN;
   }
-  if (peer->call != PBL_BT_HANDSFREE_CALL_IDLE || peer->commands != 0) {
+  if (!prv_can_dial(peer)) {
     return -EBUSY;
   }
 
@@ -806,6 +810,7 @@ static int prv_get_status_call(void *arg) {
   if (peer != nullptr) {
     status->link = true;
     status->service = peer->service;
+    status->can_dial = prv_can_dial(peer);
     status->audio = s_audio == peer;
     status->call = peer->call;
     status->inband_ring = peer->inband_ring;
