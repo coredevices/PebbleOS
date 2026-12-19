@@ -84,6 +84,12 @@ from the Ethernet PHY.
 not the Ethernet controller. The readings it takes for the edges of the
 panel are those of one board, and differ somewhat from a panel to the next.
 
+## EEPROM
+
+The EEPROM is an AT24C02, of 256 bytes in pages of 8, at address 0x50 of
+I2C0: PB6 (SCL) and PB7 (SDA), with pull-ups on the board. The bus runs at
+400 kHz.
+
 ## Flash layout
 
 The image takes the whole flash, the `code` partition.

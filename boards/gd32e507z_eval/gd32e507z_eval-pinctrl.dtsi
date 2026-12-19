@@ -17,6 +17,20 @@
 		};
 	};
 
+	i2c0_default: i2c0-default-state {
+		scl-pins {
+			pins = "PB6";
+			function = "i2c0_scl";
+			drive-open-drain;
+		};
+
+		sda-pins {
+			pins = "PB7";
+			function = "i2c0_sda";
+			drive-open-drain;
+		};
+	};
+
 	spi0_default: spi0-default-state {
 		sck-pins {
 			pins = "PA5";
