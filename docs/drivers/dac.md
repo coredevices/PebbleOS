@@ -17,3 +17,9 @@ structure and its operations.
 
 The `dac` shell command (`CONFIG_DAC_SHELL`) lists the DACs and sets a
 channel.
+
+## Drivers
+
+| Driver | Compatible | Kconfig |
+| --- | --- | --- |
+| ST STM32L5 DAC | `st,stm32-dac`, in an `st,stm32l5-dac-core` | `CONFIG_DAC_STM32L5` |
