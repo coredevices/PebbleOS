@@ -655,7 +655,7 @@ static void prv_open_reply_action_menu(void *unused) {
 //! Action bar click handlers
 static void prv_answer_click_handler(ClickRecognizerRef recognizer, void *unused) {
   prv_stop_ringing();
-  phone_call_answer();
+  s_phone_ui_data->show_ongoing_call_ui = phone_call_answer();
 
   // This must be called before prv_set_status_text, otherwise the text will not be centered
   prv_action_bar_setup(s_phone_ui_data->show_ongoing_call_ui ? PhoneCallActions_Decline
@@ -1154,7 +1154,7 @@ void phone_ui_handle_incoming_call(PebblePhoneCaller *caller, bool show_ongoing_
   prv_start_ringing();
 }
 
-void phone_ui_handle_outgoing_call(PebblePhoneCaller *caller) {
+void phone_ui_handle_outgoing_call(PebblePhoneCaller *caller, bool tracked) {
   if (s_phone_ui_data) {
     // In this case we are waiting to pop the window and a new event has come in.
     // Pop it immediately and then set up for the new event
@@ -1170,9 +1170,20 @@ void phone_ui_handle_outgoing_call(PebblePhoneCaller *caller) {
     prv_display_caller_info(caller);
   }
 
-  prv_action_bar_setup(PhoneCallActions_None);
+  if (tracked) {
+    // Keep the bar in place for hangup once HFP confirms dialing.
+    action_bar_layer_set_click_config_provider(&s_phone_ui_data->action_bar,
+                                               prv_click_config_provider);
+  } else {
+    prv_action_bar_setup(PhoneCallActions_None);
+    prv_window_pop_with_delay(OUTGOING_CALL_DELAY_MS);
+  }
+}
 
-  prv_window_pop_with_delay(OUTGOING_CALL_DELAY_MS);
+void phone_ui_handle_dialing(void) {
+  if (s_phone_ui_data) {
+    prv_action_bar_setup(PhoneCallActions_Decline);
+  }
 }
 
 void phone_ui_handle_missed_call(void) {
