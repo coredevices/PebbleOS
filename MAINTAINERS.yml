@@ -943,6 +943,7 @@ Samples:
     - include/pbl/ethercat/
     - samples/subsys/ethercat/
     - subsys/ethercat/
+    - tests/conformance/ethercat/
     - tests/unit/subsys/ethercat/
 
 "Subsystems: File system":

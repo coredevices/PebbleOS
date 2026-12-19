@@ -32,6 +32,9 @@ sudo ./build/pebbleos -E ecat1
 sudo samples/subsys/ethercat/drive/master.py --interface ecat0
 ```
 
+The {doc}`EtherCAT tests <../../../development/tests/ethercat>` run both in a
+container.
+
 ```{pebbleos-sample}
 :path: samples/subsys/ethercat/drive
 :sources: od.yaml src/main.c master.py
