@@ -9,6 +9,7 @@
 
 #include <apps/normal/system/settings/content_size.h>
 #include <pbl_test.h>
+#include <pebble/applib/applib_malloc.h>
 #include <pebble/applib/graphics/graphics.h>
 #include <pebble/applib/preferred_content_size.h>
 #include <pebble/apps/system/timeline/peek_layer.h>
@@ -31,6 +32,30 @@
 // Local replacements for stubs_alerts_preferences.h so the notification status
 // bar style is settable per test (a strong override cannot share a TU with the
 // header's PBL_WEAK definition).
+// A group chat's earlier messages, for the conversation cards
+static const struct {
+  const char *sender;
+  const char *body;
+} *s_test_earlier;
+static int s_test_num_earlier;
+
+NotificationConversation *notification_conversation_create(const TimelineItem *newest) {
+  if (!s_test_num_earlier) {
+    return nullptr;
+  }
+  NotificationConversation *conversation = applib_zalloc(sizeof(*conversation));
+  strcpy(conversation->name, "Pebble- OED Discussion");
+  strcpy(conversation->newest_sender, "Wang");
+  conversation->num_earlier = s_test_num_earlier;
+  for (int i = 0; i < s_test_num_earlier; i++) {
+    NotificationConversationMessage *msg = &conversation->earlier[i];
+    msg->timestamp = newest->header.timestamp - 60 + i;
+    strcpy(msg->sender, s_test_earlier[i].sender);
+    strcpy(msg->body, s_test_earlier[i].body);
+  }
+  return conversation;
+}
+
 static NotificationStatusBarStyle s_notification_status_bar_style =
     NotificationStatusBarStyle_Default;
 
@@ -172,6 +197,7 @@ static LayoutLayer *prv_create_layout(NotificationWindowData *data,
   NotificationLayoutInfo layout_info = (NotificationLayoutInfo){
     .item = item,
     .show_notification_timestamp = test_data->show_notification_timestamp,
+    .conversation = notification_conversation_create(item),
   };
   const LayoutLayerConfig config = {
     .frame = &data->window.layer.bounds,
@@ -283,6 +309,7 @@ bool graphics_release_frame_buffer_native(GContext *ctx, GBitmap *buffer) {
 extern NotificationWindowData s_notification_window_data;
 extern bool s_in_use;
 
+
 PBL_TEST_SETUP(notification_window) {
   fake_app_state_init();
   fake_app_timer_init();
@@ -293,6 +320,7 @@ PBL_TEST_SETUP(notification_window) {
   attribute_list_destroy_list(&s_next_test_data.statics.attr_list);
   s_next_test_data = (NotificationWindowTestData){};
   s_notification_status_bar_style = NotificationStatusBarStyle_Default;
+  s_test_num_earlier = 0;
   // Reset the notification window so each test gets a fresh prv_init_notification_window
   // call with the correct status-bar style.  Without this, s_in_use=true from a previous
   // test (e.g. big_bold setting LargeBold mode) would prevent re-initialization and leave
@@ -1462,5 +1490,30 @@ PBL_TEST(notification_window, huge_paging) {
     .background_color = GColorPictonBlue,
   };
   prv_prepare_canvas_and_render_notification_windows(2 /* num_down_scrolls */);
+  FAKE_GRAPHICS_CONTEXT_CHECK_DEST_BITMAP_FILE();
+}
+
+PBL_TEST(notification_window, conversation_opens_at_newest) {
+  // A chat card opens with its newest message where a notification's text starts, a short one too
+  static const struct {
+    const char *sender;
+    const char *body;
+  } earlier[] = {
+    {"Rachel", "It is a little bit expensive, so we suggest using the G5.5 with a FPC touch sensor."},
+    {"Li", "Need to discuss with the touch ic vendor"},
+  };
+  s_test_earlier = (void *)earlier;
+  s_test_num_earlier = sizeof(earlier) / sizeof(earlier[0]);
+  s_test_data = (NotificationWindowTestData){
+    .icon_id = TIMELINE_RESOURCE_GENERIC_SMS,
+    .app_name = "WeChat",
+    .sender = "Pebble- OED Discussion",
+    .title = "Pebble- OED Discussion",
+    .body = "10 mA is enough.",
+    .show_notification_timestamp = true,
+    .timestamp = "Now",
+    .background_color = GColorPictonBlue,
+  };
+  prv_prepare_canvas_and_render_notification_windows(1 /* num_down_scrolls */);
   FAKE_GRAPHICS_CONTEXT_CHECK_DEST_BITMAP_FILE();
 }

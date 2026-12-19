@@ -1068,6 +1068,8 @@ static PreferredContentSize prv_content_size(void) {
 //! Gap between messages after which an earlier message shows when it arrived.
 #define CONV_TIME_GAP_S  (2 * 60)
 #define CONV_MESSAGE_GAP 4
+// On rect, enough that the message above doesn't show under the banner
+#define CONV_MESSAGE_GAP_RECT 10
 
 // A zero-height node that records where it lands in the view
 static void prv_conv_mark_callback(GContext *ctx, const GRect *box,
@@ -1126,6 +1128,13 @@ static GTextNode *prv_create_conversation_node(const LayoutLayer *layout_ref,
       system_theme_is_dark_mode() ? GColorLightGray : GColorDarkGray, GColorClear);
   const GColor sender_color = GColorClear;
   const time_t newest_time = layout->info.item->header.timestamp;
+  layout->conv_sender_lift =
+      PBL_MAX(fonts_get_font_cap_offset(fonts_get_system_font(body_font)) -
+                  fonts_get_font_cap_offset(fonts_get_system_font(FONT_KEY_GOTHIC_14_BOLD)),
+              0);
+  if (!layout->conv_warp) {
+    prv_conv_add_mark(container, &layout->conv_first_top);
+  }
   for (int i = 0; i < layout->conv_end; i++) {
     const NotificationConversationMessage *msg = &conversation->earlier[i];
     const NotificationConversationMessage *prev = (i > 0) ? (msg - 1) : nullptr;
@@ -1135,6 +1144,9 @@ static GTextNode *prv_create_conversation_node(const LayoutLayer *layout_ref,
       prv_conv_add_mark(container, &layout->conv_marks[2 * i]);
     } else if (layout->info.open_at && uuid_equal(&msg->id, layout->info.open_at)) {
       prv_conv_add_mark(container, &layout->conv_open_top);
+      // Its row starts with a small line: the time or the sender
+      layout->conv_open_sender =
+          show_time || (msg->sender[0] && (!prev || strcmp(prev->sender, msg->sender) != 0));
     }
     if (show_time) {
       GTextNodeText *time_node = prv_conv_text_node(container, nullptr, TIME_STRING_REQUIRED_LENGTH,
@@ -1155,7 +1167,8 @@ static GTextNode *prv_create_conversation_node(const LayoutLayer *layout_ref,
       layout->conv_line_h = fonts_get_font_height(body->font);
       // Lines split in the blank above the next line's capitals, below this one's descenders
       layout->conv_line_shift = fonts_get_font_cap_offset(body->font) - 1;
-      body->node.margin.h = CONV_MESSAGE_GAP;
+      body->node.margin.h =
+          layout->conv_warp ? CONV_MESSAGE_GAP : CONV_MESSAGE_GAP_RECT + layout->conv_sender_lift;
     }
     if (layout->conv_warp) {
       prv_conv_add_mark(container, &layout->conv_marks[2 * i + 1]);
@@ -1450,17 +1463,24 @@ static void prv_init_conversation_view(NotificationLayout *layout) {
   if (!layout->view_node) {
     return;
   }
-  // Opens with the newest message at the bottom of the page and the chat above it, under a banner
-  // that stays put until Down moves past the newest message
+  // Opens with the newest message (or the one picked) where a single notification's text starts,
+  // the chat above it, under a banner that stays put until Down moves past the newest message
   layout->conv_fitting = true;
   prv_card_render(layout, graphics_context_get_current_context(), false /* render */);
   layout->conv_fitting = false;
-  const int16_t end = layout->view_size.h - CARD_BOTTOM_PADDING;
   const int16_t top = layout->conv_open_top ?: layout->conv_newest_top;
-  const int16_t rest = PBL_MIN(end - prv_get_page_height(), top - LAYOUT_TOP_BANNER_HEIGHT);
-  // Never past the card's bottom
-  layout->layout.scroll_start =
-      PBL_CLAMP(rest, 0, PBL_MAX(layout->view_size.h - prv_get_swap_layer_height(), 0));
+  // In a group chat the row starts with the small sender line: down to where the body's capitals
+  // would be
+  const bool sender_first =
+      layout->conv_open_top ? layout->conv_open_sender : layout->info.conversation->newest_sender[0];
+  const int16_t lift = sender_first ? layout->conv_sender_lift : 0;
+  const int16_t rest = PBL_MAX(top - layout->conv_first_top - lift, 0);
+  // A short newest message still reaches the top: the card runs on blank below it
+  const int16_t short_by = rest + prv_get_swap_layer_height() - layout->view_size.h;
+  if (short_by > 0) {
+    layout->view_node->margin.h += short_by;
+  }
+  layout->layout.scroll_start = rest;
   layout->view_size = GSizeZero;
   graphics_text_node_clear_cached_size(layout->view_node);
   // The banner draws the icon while it stays put

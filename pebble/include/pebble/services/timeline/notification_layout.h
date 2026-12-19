@@ -257,8 +257,14 @@ typedef struct {
   uint8_t conv_end;
   //! Set while measuring the conversation without the pills under it
   bool conv_fitting;
+  /** Rect: where the card's text starts in the view. */
+  int16_t conv_first_top;
   /** Rect: where the newest message starts in the view. */
   int16_t conv_newest_top;
+  /** How much higher a sender line's capitals sit than the body's. */
+  int16_t conv_sender_lift;
+  //! The message the card opens at starts with its sender's line
+  bool conv_open_sender;
   //! Top of the message the card opens at, if not the newest
   int16_t conv_open_top;
   /** Round: the whole conversation is one column, squeezed into the circle like the chat app. */
