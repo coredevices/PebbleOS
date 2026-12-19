@@ -120,6 +120,7 @@ typedef struct {
 } PhoneStyle;
 
 typedef enum {
+  DIALING,
   ACCEPTED,
   DECLINED,
   DISCONNECTED,
@@ -279,14 +280,7 @@ static void prv_set_icon_resource(TimelineResourceId timeline_res_id) {
 
 // This will do the wrong thing if called after the action bar is removed, due to the absolute
 // coordinate scheme being offset.
-static void prv_unfold_icon_resource(TimelineResourceId timeline_res_id) {
-  TimelineResourceInfo timeline_res = {
-    .res_id = timeline_res_id,
-  };
-  AppResourceInfo icon_res_info;
-  timeline_resources_get_id(&timeline_res, s_phone_ui_data->style->icon_size, &icon_res_info);
-  const ResourceId resource = icon_res_info.res_id;
-
+static void prv_unfold_icon_resource(ResourceId resource) {
   KinoReel *image = kino_reel_create_with_resource(resource);
   GRect layer_frame = s_phone_ui_data->icon_layer.layer.frame;
   GSize size = kino_reel_get_size(image);
@@ -515,6 +509,7 @@ static void prv_stop_ringing(void) {
 
 //! Call duration related functions
 static void prv_show_call_status(void) {
+  animation_unschedule(s_phone_ui_data->call_status_animation);
   layer_set_hidden(&s_phone_ui_data->call_status_text_layer.layer, false);
   s_phone_ui_data->call_status_text_layer.layer.bounds.origin.y = DURATION_ANIMATION_START_OFFSET;
   Animation *upward = property_animation_get_animation(property_animation_create_bounds_origin(
@@ -581,7 +576,10 @@ static void prv_stop_call_duration_timer(void) {
 }
 
 static void prv_set_status_text(CallStatus status) {
-  if (status == ACCEPTED) {
+  if (status == DIALING) {
+    pbl_i18n_get_with_buffer("Dialing...", s_phone_ui_data->call_status_text_buf,
+                             CALL_STATUS_BUFFER_LENGTH);
+  } else if (status == ACCEPTED) {
     pbl_i18n_get_with_buffer("Call Accepted", s_phone_ui_data->call_status_text_buf,
                              CALL_STATUS_BUFFER_LENGTH);
   } else if (status == DISCONNECTED) {
@@ -655,7 +653,7 @@ static void prv_open_reply_action_menu(void *unused) {
 //! Action bar click handlers
 static void prv_answer_click_handler(ClickRecognizerRef recognizer, void *unused) {
   prv_stop_ringing();
-  phone_call_answer();
+  s_phone_ui_data->show_ongoing_call_ui = phone_call_answer();
 
   // This must be called before prv_set_status_text, otherwise the text will not be centered
   prv_action_bar_setup(s_phone_ui_data->show_ongoing_call_ui ? PhoneCallActions_Decline
@@ -1135,7 +1133,10 @@ void phone_ui_handle_incoming_call(PebblePhoneCaller *caller, bool show_ongoing_
   prv_phone_ui_init();
   s_phone_ui_data->show_ongoing_call_ui = show_ongoing_call_ui;
 
-  prv_unfold_icon_resource(TIMELINE_RESOURCE_INCOMING_PHONE_CALL);
+  TimelineResourceInfo timeline_res = {.res_id = TIMELINE_RESOURCE_INCOMING_PHONE_CALL};
+  AppResourceInfo icon_res_info;
+  timeline_resources_get_id(&timeline_res, s_phone_ui_data->style->icon_size, &icon_res_info);
+  prv_unfold_icon_resource(icon_res_info.res_id);
 
   bool can_reply = false;
   if (caller) {
@@ -1154,7 +1155,7 @@ void phone_ui_handle_incoming_call(PebblePhoneCaller *caller, bool show_ongoing_
   prv_start_ringing();
 }
 
-void phone_ui_handle_outgoing_call(PebblePhoneCaller *caller) {
+void phone_ui_handle_outgoing_call(PebblePhoneCaller *caller, bool tracked) {
   if (s_phone_ui_data) {
     // In this case we are waiting to pop the window and a new event has come in.
     // Pop it immediately and then set up for the new event
@@ -1163,16 +1164,28 @@ void phone_ui_handle_outgoing_call(PebblePhoneCaller *caller) {
 
   prv_phone_ui_init();
 
-  // There is no small outgoing call icon
-  prv_unfold_icon_resource(TIMELINE_RESOURCE_INCOMING_PHONE_CALL);
+  // Unfold the same handset shown in Call. It morphs when the gateway reports an active call.
+  prv_unfold_icon_resource(RESOURCE_ID_OUTGOING_CALL_LARGE);
 
   if (caller) {
     prv_display_caller_info(caller);
   }
 
-  prv_action_bar_setup(PhoneCallActions_None);
+  if (tracked) {
+    prv_set_status_text(DIALING);
+    // Keep the bar in place for hangup once HFP confirms dialing.
+    action_bar_layer_set_click_config_provider(&s_phone_ui_data->action_bar,
+                                               prv_click_config_provider);
+  } else {
+    prv_action_bar_setup(PhoneCallActions_None);
+    prv_window_pop_with_delay(OUTGOING_CALL_DELAY_MS);
+  }
+}
 
-  prv_window_pop_with_delay(OUTGOING_CALL_DELAY_MS);
+void phone_ui_handle_dialing(void) {
+  if (s_phone_ui_data) {
+    prv_action_bar_setup(PhoneCallActions_Decline);
+  }
 }
 
 void phone_ui_handle_missed_call(void) {

@@ -7,6 +7,7 @@
 #include <errno.h>
 #include <string.h>
 
+#include <pbl/analytics/analytics.h>
 #include <pbl/bluetooth/link.h>
 #include <pbl/kernel/time.h>
 #include <pbl/kernel/work.h>
@@ -46,6 +47,7 @@ struct link {
   bool ready;
   /* The application wants no link, also not the one being set up */
   bool unwanted;
+  bool paging;
   bool sniffing;
   uint8_t sniff_retries;
   /* Clients that keep the link out of sniff mode */
@@ -110,6 +112,39 @@ static unsigned int prv_links_up(void) {
   return up;
 }
 
+/* Count wall time once even when more than one peer is connected. */
+static void prv_update_radio_timers(void) {
+  bool paging = false;
+  bool connected = false;
+  bool active = false;
+  for (size_t i = 0; i < LINKS; ++i) {
+    const struct link *link = &s_links[i];
+    if (!link->used) {
+      continue;
+    }
+    paging |= link->paging;
+    if (link->handle != BLE_HS_CONN_HANDLE_NONE) {
+      connected = true;
+      active |= !link->sniffing;
+    }
+  }
+  if (paging) {
+    PBL_ANALYTICS_TIMER_START(bt_classic_page_time_ms);
+  } else {
+    PBL_ANALYTICS_TIMER_STOP(bt_classic_page_time_ms);
+  }
+  if (connected) {
+    PBL_ANALYTICS_TIMER_START(bt_classic_connected_time_ms);
+  } else {
+    PBL_ANALYTICS_TIMER_STOP(bt_classic_connected_time_ms);
+  }
+  if (connected && !active) {
+    PBL_ANALYTICS_TIMER_START(bt_classic_sniff_time_ms);
+  } else {
+    PBL_ANALYTICS_TIMER_STOP(bt_classic_sniff_time_ms);
+  }
+}
+
 /*
  * Gives the link of a peer, a new one if it has none. When all are taken, a peer the device only
  * waits to try again gives its place: the one that is there, or asked for, comes first.
@@ -139,6 +174,7 @@ static struct link *prv_get(const uint8_t *addr) {
   (void)pbl_delayed_work_cancel(&link->reconnect_work);
   link->reconnect_waiting = false;
   link->used = true;
+  link->paging = false;
   link->handle = BLE_HS_CONN_HANDLE_NONE;
   memcpy(link->peer, addr, sizeof(link->peer));
   link->encrypted = false;
@@ -176,7 +212,17 @@ static int prv_scan_update(void) {
     }
   }
 
-  return ble_br_gap_set_scan_mode(mode) == 0 ? 0 : -EIO;
+  const int rc = ble_br_gap_set_scan_mode(mode);
+  if (rc != 0) {
+    PBL_LOG_WRN("Classic scan mode %u failed (%d)", (unsigned)mode, rc);
+    return -EIO;
+  }
+  if (mode != BLE_BR_GAP_SCAN_NONE) {
+    PBL_ANALYTICS_TIMER_START(bt_classic_scan_time_ms);
+  } else {
+    PBL_ANALYTICS_TIMER_STOP(bt_classic_scan_time_ms);
+  }
+  return 0;
 }
 
 static void prv_emit(const struct pbl_bt_link_event *event) {
@@ -234,7 +280,13 @@ static int prv_connect(struct link *link) {
   link->unwanted = false;
   link->connect_services = true;
   rc = ble_br_gap_connect(link->peer);
-  if (rc != 0 && rc != BLE_HS_EALREADY) {
+  if (rc == 0) {
+    link->paging = true;
+    PBL_ANALYTICS_ADD(bt_classic_page_count, 1);
+    prv_update_radio_timers();
+  } else if (rc != BLE_HS_EALREADY) {
+    PBL_ANALYTICS_ADD(bt_classic_connect_failure_count, 1);
+    PBL_LOG_WRN("Classic page rejected (%d)", rc);
     link->connect_services = false;
     return -EIO;
   }
@@ -294,8 +346,11 @@ static int prv_sniff_call(void *arg) {
     return 0;
   }
 
-  (void)ble_br_gap_sniff(link->handle, SNIFF_INTERVAL, SNIFF_INTERVAL, SNIFF_ATTEMPT,
-                         SNIFF_TIMEOUT);
+  const int rc =
+      ble_br_gap_sniff(link->handle, SNIFF_INTERVAL, SNIFF_INTERVAL, SNIFF_ATTEMPT, SNIFF_TIMEOUT);
+  if (rc != 0 && rc != BLE_HS_EALREADY) {
+    PBL_LOG_WRN("Classic sniff request failed (%d)", rc);
+  }
 
   return 0;
 }
@@ -315,10 +370,15 @@ static void prv_link_up(const struct ble_br_gap_event *event) {
     .conn_handle = BLE_HS_CONN_HANDLE_NONE,
     .status = event->connect.status,
   };
-  struct link *link;
+  struct link *link = prv_find(event->connect.addr);
+  if (link != nullptr) {
+    link->paging = false;
+  }
 
   if (event->connect.status != 0) {
-    PBL_LOG_DBG("Connection failed (%d)", event->connect.status);
+    prv_update_radio_timers();
+    PBL_ANALYTICS_ADD(bt_classic_connect_failure_count, 1);
+    PBL_LOG_WRN("Classic connection failed (%d)", event->connect.status);
     prv_emit(&failed);
     link = prv_find(event->connect.addr);
     if (link == nullptr) {
@@ -346,6 +406,8 @@ static void prv_link_up(const struct ble_br_gap_event *event) {
   link->sniff_retries = SNIFF_RETRIES;
   prv_sniff_later(link);
   link->handle = event->connect.conn_handle;
+  PBL_ANALYTICS_ADD(bt_classic_connect_count, 1);
+  prv_update_radio_timers();
   (void)prv_scan_update();
   prv_set_last(link->peer);
   PBL_LOG_DBG("Connected");
@@ -395,6 +457,7 @@ static void prv_link_down(const struct ble_br_gap_event *event) {
   link->ready = false;
   link->sniffing = false;
   link->busy = 0U;
+  prv_update_radio_timers();
   (void)pbl_delayed_work_cancel(&link->sniff_work);
   (void)prv_scan_update();
   out.addr = link->peer;
@@ -461,6 +524,7 @@ static void prv_link_mode(const struct ble_br_gap_event *event) {
   }
 
   link->sniffing = event->mode_change.sniff;
+  prv_update_radio_timers();
   out.addr = link->peer;
   prv_emit(&out);
 

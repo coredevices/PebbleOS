@@ -546,9 +546,7 @@ PBL_TEST(handsfree, commands_for_a_peer) {
   pbl_test_assert_str_eq(s_command, "hangup");
   pbl_test_assert_eq(pbl_bt_handsfree_answer(s_a), 0);
   pbl_test_assert_eq(s_commanded, HANDLE_A);
-  pbl_test_assert_eq(pbl_bt_handsfree_dial(s_b, "112"), 0);
-  pbl_test_assert_eq(s_commanded, HANDLE_B);
-  pbl_test_assert_str_eq(s_command, "dial");
+  pbl_test_assert_eq(pbl_bt_handsfree_dial(s_b, "5550100"), -EBUSY);
   pbl_test_assert_eq(pbl_bt_handsfree_set_audio(s_b, true), 0);
   pbl_test_assert_eq(s_commanded, HANDLE_B);
   pbl_test_assert_str_eq(s_command, "audio on");
@@ -925,4 +923,26 @@ PBL_TEST(handsfree, audio_that_is_refused) {
   pbl_test_assert_eq(s_busy_count, 1);
   pbl_test_assert_eq(s_pauses, 1);
   prv_audio(HANDLE_A, false);
+}
+
+PBL_TEST(handsfree, dial_rechecks_idle_on_host) {
+  struct pbl_bt_handsfree_status status;
+  prv_serve(HANDLE_B, s_b);
+  pbl_test_assert_eq(pbl_bt_handsfree_get_status(nullptr, &status), 0);
+  pbl_test_assert_eq(status.call, PBL_BT_HANDSFREE_CALL_IDLE);
+  pbl_test_assert(status.can_dial);
+  prv_indicator(HANDLE_B, BLE_BR_HFP_HF_IND_CALLSETUP, 1);
+  pbl_test_assert_eq(pbl_bt_handsfree_get_status(nullptr, &status), 0);
+  pbl_test_assert(!status.can_dial);
+  pbl_test_assert_eq(pbl_bt_handsfree_dial(status.addr, "5550100"), -EBUSY);
+  prv_indicator(HANDLE_B, BLE_BR_HFP_HF_IND_CALLSETUP, 0);
+  pbl_test_assert_eq(pbl_bt_handsfree_dial(status.addr, "5550100"), 0);
+  pbl_test_assert_eq(s_commanded, HANDLE_B);
+  pbl_test_assert_str_eq(s_command, "dial");
+  pbl_test_assert_eq(pbl_bt_handsfree_get_status(nullptr, &status), 0);
+  pbl_test_assert(!status.can_dial);
+  pbl_test_assert_eq(pbl_bt_handsfree_dial(status.addr, "5550100"), -EBUSY);
+  prv_command_done(HANDLE_B, 0, false, 0U);
+  pbl_test_assert_eq(pbl_bt_handsfree_get_status(nullptr, &status), 0);
+  pbl_test_assert(status.can_dial);
 }

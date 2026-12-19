@@ -156,3 +156,18 @@ PBL_ANALYTICS_METRIC_DEFINE_UNSIGNED(display_flush_time_ms)
 // Time the touch controller spent in active scan, estimated from the wake
 // window following each interrupt.
 PBL_ANALYTICS_METRIC_DEFINE_UNSIGNED(touch_driver_awake_time_ms)
+
+// Classic radio activity. Sniff is the part of connected time when all links sniff.
+PBL_ANALYTICS_METRIC_DEFINE_TIMER(bt_classic_scan_time_ms)
+PBL_ANALYTICS_METRIC_DEFINE_TIMER(bt_classic_page_time_ms)
+PBL_ANALYTICS_METRIC_DEFINE_TIMER(bt_classic_connected_time_ms)
+PBL_ANALYTICS_METRIC_DEFINE_TIMER(bt_classic_sniff_time_ms)
+PBL_ANALYTICS_METRIC_DEFINE_UNSIGNED(bt_classic_page_count)
+PBL_ANALYTICS_METRIC_DEFINE_UNSIGNED(bt_classic_connect_count)
+PBL_ANALYTICS_METRIC_DEFINE_UNSIGNED(bt_classic_connect_failure_count)
+// Hands-free policy at collection: 0 unavailable, 1 off, 2 always connected, 3 on demand.
+PBL_ANALYTICS_METRIC_DEFINE_UNSIGNED(bt_hfp_mode)
+PBL_ANALYTICS_METRIC_DEFINE_TIMER(bt_hfp_connected_time_ms)
+PBL_ANALYTICS_METRIC_DEFINE_TIMER(bt_hfp_audio_time_ms)
+PBL_ANALYTICS_METRIC_DEFINE_UNSIGNED(bt_hfp_failure_count)
+PBL_ANALYTICS_METRIC_DEFINE_UNSIGNED(bt_hfp_ring_timeout_count)
