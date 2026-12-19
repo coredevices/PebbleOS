@@ -219,6 +219,7 @@ Documentation:
     - drivers/esc/
     - include/pbl/drivers/esc.h
     - include/pbl/drivers/esc/
+    - samples/drivers/esc/
 
 "Drivers: Flash":
   status: maintained

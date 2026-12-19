@@ -1,0 +1,10 @@
+description: EtherCAT slave controller given its SII, logging what the master does
+expect:
+  - 'esc: type 0x[0-9a-f]{2}, \d+ FMMUs, \d+ SyncManagers, \d+ KB of RAM'
+  - 'esc: ready'
+roles:
+  - esc
+integration:
+  - native
+# Needs an EtherCAT master
+build_only: true
