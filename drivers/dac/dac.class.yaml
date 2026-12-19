@@ -1,0 +1,9 @@
+# SPDX-FileCopyrightText: 2026 Core Devices LLC
+# SPDX-License-Identifier: Apache-2.0
+
+class: dac
+type: struct pbl_dac
+include: pbl/drivers/dac.h
+driver-include: pbl/drivers/dac/driver.h
+provides:
+  io-channel: "PBL_DAC_CHANNEL(&{sym}, {0})"
