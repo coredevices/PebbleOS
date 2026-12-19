@@ -1,0 +1,10 @@
+# SPDX-FileCopyrightText: 2026 Core Devices LLC
+# SPDX-License-Identifier: Apache-2.0
+
+config DAC_STM32L5
+    bool "STM32L5 DAC"
+    default y
+    depends on DT_HAS_ST_STM32_DAC_ENABLED
+    select CLK
+    help
+      Channels of the DAC of the STM32L5, 12 bits each, set by software.

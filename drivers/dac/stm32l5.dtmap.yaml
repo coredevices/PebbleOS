@@ -1,0 +1,17 @@
+# SPDX-FileCopyrightText: 2026 Core Devices LLC
+# SPDX-License-Identifier: Apache-2.0
+
+compatible: st,stm32-dac
+config: DAC_STM32L5
+class: dac
+define: PBL_DAC_STM32L5_DEFINE
+args:
+  - name: true
+  - reg: 0
+    up: true
+  - prop: reg
+  - clock: 0
+    up: true
+  - prop: regulator-min-microvolt
+    of: vref-supply
+    up: true

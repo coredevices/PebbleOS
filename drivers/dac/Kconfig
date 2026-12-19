@@ -16,6 +16,8 @@ config DAC_SHELL
     help
       The dac shell command, to list the DACs and set a channel.
 
+rsource "Kconfig.stm32l5"
+
 module = DRIVER_DAC
 module-str = DAC
 source "subsys/logging/Kconfig.template.log_level"
