@@ -1,0 +1,18 @@
+# SPDX-FileCopyrightText: 2026 Core Devices LLC
+# SPDX-License-Identifier: Apache-2.0
+
+config TIMER_GD32_TIMER
+    bool "GigaDevice GD32 TIMER timer"
+    default y
+    depends on DT_HAS_GD_GD32E507_TIMER_ENABLED
+    select CLK
+    help
+      Clock source and clock event device on a 32-bit general-purpose
+      timer, counting its clock. It stops in deep-sleep mode.
+
+config TIMER_GD32_TIMER_IRQ_PRIO
+    int "Interrupt priority"
+    default 0
+    depends on TIMER_GD32_TIMER
+    help
+      Priority of the timer interrupt.

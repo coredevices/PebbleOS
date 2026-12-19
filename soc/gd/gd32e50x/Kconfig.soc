@@ -1,0 +1,9 @@
+# SPDX-FileCopyrightText: 2026 Core Devices LLC
+# SPDX-License-Identifier: Apache-2.0
+
+config SOC_GD32E507
+    bool "GigaDevice GD32E507"
+    select SOC_GD32E50X
+    help
+      The GD32E507, the connectivity line with Ethernet, with a
+      Cortex-M33 running at up to 180 MHz.

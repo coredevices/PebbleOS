@@ -14,7 +14,8 @@
 /**
  * @defgroup drivers_spi_stm32f4 STM32F4 SPI
  * @ingroup drivers_spi
- * @brief @ref drivers_spi bus on an STM32F4 SPI controller.
+ * @brief @ref drivers_spi bus on an STM32F4 SPI controller, or one of the GD32E507 with the same
+ * registers.
  *
  * The controller clocks 8-bit frames at its bus clock divided by a power of two, from 2 to 256.
  * Transfers move a byte per interrupt, but those that only write go through the transmit DMA

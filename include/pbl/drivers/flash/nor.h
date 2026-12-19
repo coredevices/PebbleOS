@@ -206,6 +206,9 @@ PBL_ITERABLE_SECTION_DECLARE(const struct pbl_flash_nor_part, flash_nor_part);
 /** @brief GigaDevice GD25LQ255E. */
 extern const struct pbl_flash_nor_part pbl_flash_nor_gd25lq255e;
 
+/** @brief GigaDevice GD25Q16E. */
+extern const struct pbl_flash_nor_part pbl_flash_nor_gd25q16e;
+
 /** @brief GigaDevice GD25Q256E. */
 extern const struct pbl_flash_nor_part pbl_flash_nor_gd25q256e;
 

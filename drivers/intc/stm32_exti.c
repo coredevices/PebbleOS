@@ -21,6 +21,14 @@
 #define EXTI_SWIER(line) STM32H7_EXTI_SWIER_OFFSET(line)
 #define EXTI_IMR(line)   STM32H7_EXTI_CORE_IMR_OFFSET(line)
 #define EXTI_PR(line)    STM32H7_EXTI_CORE_PR_OFFSET(line)
+#elif defined(CONFIG_DT_HAS_GD_GD32E507_EXTI_ENABLED)
+#include <hardware/gd32_exti.h>
+
+#define EXTI_RTSR(line)  GD32_EXTI_RTEN_OFFSET
+#define EXTI_FTSR(line)  GD32_EXTI_FTEN_OFFSET
+#define EXTI_SWIER(line) GD32_EXTI_SWIEV_OFFSET
+#define EXTI_IMR(line)   GD32_EXTI_INTEN_OFFSET
+#define EXTI_PR(line)    GD32_EXTI_PD_OFFSET
 #else
 // The STM32F4 has the first bank of the STM32G4
 #include <hardware/stm32g4_exti.h>

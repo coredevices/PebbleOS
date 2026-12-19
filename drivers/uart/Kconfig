@@ -21,6 +21,7 @@ config UART_TX_BUF_SIZE
       Size of the buffer each port queues output in, for its interrupt
       to send. A writer waits only while it is full.
 
+rsource "Kconfig.gd32"
 rsource "Kconfig.nrf5"
 rsource "Kconfig.nrf54l"
 rsource "Kconfig.pac55xx"

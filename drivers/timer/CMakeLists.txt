@@ -4,6 +4,7 @@
 pbl_library()
 pbl_library_sources(timer.c)
 pbl_library_sources_ifdef(CONFIG_TIMER_ARM_SYSTICK arm_systick.c)
+pbl_library_sources_ifdef(CONFIG_TIMER_GD32_TIMER gd32_timer.c)
 pbl_library_sources_ifdef(CONFIG_TIMER_QEMU qemu.c)
 pbl_library_sources_ifdef(CONFIG_TIMER_NRF5_RTC nrf5_rtc.c)
 pbl_library_sources_ifdef(CONFIG_TIMER_NRF_GRTC nrf_grtc.c)

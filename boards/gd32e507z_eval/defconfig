@@ -1,0 +1,6 @@
+# gd32e507z_eval board configuration
+
+CONFIG_SOC_GD32E507=y
+
+CONFIG_UART=y
+CONFIG_GPIO=y

@@ -6,16 +6,18 @@
 
 #include <pbl/devicetree.h>
 #include <pbl/drivers/spi/stm32f4.h>
+#include <pbl/drivers/spi/stm32f4_regs.h>
 #include <pbl/kernel/delay.h>
 #include <pbl/kernel/idle.h>
 #include <pbl/kernel/irq.h>
 #include <pbl/kernel/mmio.h>
-#include <pbl/soc/st/idle.h>
 #include <pbl/util/bits.h>
 #include <pbl/util/misc.h>
 #include <pbl/util/units.h>
 
-#include <hardware/stm32f4_spi.h>
+#ifdef CONFIG_SOC_FAMILY_STM32
+#include <pbl/soc/st/idle.h>
+#endif
 
 #define DMA_MIN_BYTES 16U
 #define BR_MAX        7U
@@ -138,11 +140,21 @@ static int prv_configure(const struct pbl_spi_bus *bus, const struct pbl_spi_dev
   return 0;
 }
 
-// The controller clock stops in Stop mode
+// The controller clock stops in the Stop mode of the STM32
+static void prv_idle_block(bool block) {
+#ifdef CONFIG_SOC_FAMILY_STM32
+  if (block) {
+    pbl_idle_state_block(SOC_STM32_IDLE_STOP);
+  } else {
+    pbl_idle_state_release(SOC_STM32_IDLE_STOP);
+  }
+#endif
+}
+
 static void prv_enable(const struct pbl_spi_bus *bus) {
   const struct pbl_spi_stm32f4 *spi = prv_spi(bus);
 
-  pbl_idle_state_block(SOC_STM32_IDLE_STOP);
+  prv_idle_block(true);
   (void)pbl_clk_enable(&spi->clk);
 
   prv_putreg(spi, STM32F4_SPI_CR1_OFFSET, spi->state->cr1);
@@ -159,7 +171,7 @@ static void prv_disable(const struct pbl_spi_bus *bus) {
   pbl_irq_clear_pending(spi->irq);
 
   (void)pbl_clk_disable(&spi->clk);
-  pbl_idle_state_release(SOC_STM32_IDLE_STOP);
+  prv_idle_block(false);
 }
 
 static void prv_write_next(const struct pbl_spi_stm32f4 *spi) {
@@ -330,4 +342,5 @@ const struct pbl_spi_bus_ops pbl_spi_stm32f4_ops = {
   .start = prv_start,
 };
 
+#include PBL_DT_INSTANCES(gd_gd32e507_spi)
 #include PBL_DT_INSTANCES(st_stm32f4_spi)

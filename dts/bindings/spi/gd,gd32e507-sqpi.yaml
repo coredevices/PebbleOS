@@ -1,0 +1,67 @@
+# SPDX-FileCopyrightText: 2026 Core Devices LLC
+# SPDX-License-Identifier: (GPL-2.0-only OR BSD-2-Clause)
+%YAML 1.2
+---
+$id: http://devicetree.org/schemas/spi/gd,gd32e507-sqpi.yaml#
+$schema: http://devicetree.org/meta-schemas/core.yaml#
+
+title: GigaDevice GD32E507 SQPI controller
+
+maintainers:
+  - Gerard Marull-Paretas <gerard@teslabs.com>
+
+description: |
+  Serial and quad SPI controller for one external memory, which it maps in a
+  window: each access to the window is an operation on the memory, with the
+  address of the access and its 1, 2 or 4 bytes of data.
+
+  Outside its quad modes the controller drives D2 and D3 low. A memory that
+  takes them as inputs then, as a flash with its quad mode disabled does for
+  its write protection and hold, has spi-rx-bus-width and spi-tx-bus-width
+  of 2 at most, and the two lines held high by other means.
+
+allOf:
+  - $ref: /schemas/spi/spi-controller.yaml#
+
+properties:
+  compatible:
+    const: gd,gd32e507-sqpi
+
+  reg:
+    items:
+      - description: registers
+      - description: window the memory is mapped in
+
+  clocks:
+    maxItems: 1
+
+  pinctrl-0: true
+
+  pinctrl-names:
+    const: default
+
+required:
+  - compatible
+  - reg
+  - clocks
+
+unevaluatedProperties: false
+
+examples:
+  - |
+    #include <dt-bindings/clock/gd,gd32e507-rcu.h>
+
+    spi@a0001000 {
+        compatible = "gd,gd32e507-sqpi";
+        reg = <0xa0001000 0x400>, <0xb0000000 0x10000000>;
+        clocks = <&rcu GD32E507_RCU_CLK_SQPI>;
+        #address-cells = <1>;
+        #size-cells = <0>;
+
+        flash@0 {
+            compatible = "jedec,spi-nor";
+            reg = <0>;
+            spi-max-frequency = <45000000>;
+            spi-rx-bus-width = <2>;
+        };
+    };

@@ -22,6 +22,7 @@ module-str = Clock controllers
 source "subsys/logging/Kconfig.template.log_level"
 
 rsource "Kconfig.fixed"
+rsource "Kconfig.gd32e50x"
 rsource "Kconfig.sf32lb"
 rsource "Kconfig.stm32f4"
 rsource "Kconfig.stm32g4"

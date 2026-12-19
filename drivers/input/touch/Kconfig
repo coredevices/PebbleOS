@@ -18,6 +18,7 @@ config TOUCH_SHELL
       The touch shell command, to inspect the touchscreen and hold it
       powered up.
 
+rsource "Kconfig.ads7846"
 rsource "Kconfig.cst816"
 rsource "Kconfig.ft6236"
 rsource "Kconfig.qemu"

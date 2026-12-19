@@ -1,0 +1,18 @@
+// SPDX-FileCopyrightText: 2026 Core Devices LLC
+// SPDX-License-Identifier: (GPL-2.0-only OR BSD-2-Clause)
+
+#include "gd32e507.dtsi"
+
+/ {
+	sram0: memory@20000000 {
+		device_type = "memory";
+		reg = <0x20000000 0x20000>;
+	};
+};
+
+// 512 KiB
+&fmc {
+	internal_flash: flash@8000000 {
+		reg = <0x08000000 0x80000>;
+	};
+};

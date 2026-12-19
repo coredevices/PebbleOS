@@ -26,4 +26,5 @@ and the calls only drivers make, as `pbl_clockevent_handler()`.
 | Nordic nRF5 RTC | — | `CONFIG_TIMER_NRF5_RTC` |
 | SiFli SF32LB LPTIM | — | `CONFIG_TIMER_SF32LB_LPTIM` |
 | ST STM32 LPTIM | — | `CONFIG_TIMER_STM32_LPTIM` |
+| GigaDevice GD32 TIMER | `gd,gd32e507-timer` | `CONFIG_TIMER_GD32_TIMER` |
 | POSIX | — | `CONFIG_TIMER_POSIX` |

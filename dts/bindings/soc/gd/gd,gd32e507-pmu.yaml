@@ -1,0 +1,48 @@
+# SPDX-FileCopyrightText: 2026 Core Devices LLC
+# SPDX-License-Identifier: (GPL-2.0-only OR BSD-2-Clause)
+%YAML 1.2
+---
+$id: http://devicetree.org/schemas/soc/gd/gd,gd32e507-pmu.yaml#
+$schema: http://devicetree.org/meta-schemas/core.yaml#
+
+title: GigaDevice GD32E507 Power Management Unit
+
+maintainers:
+  - Gerard Marull-Paretas <gerard@teslabs.com>
+
+description: |
+  The Power Management Unit (PMU) of the GD32E507 holds the power saving modes,
+  the low voltage detector, the wakeup pins and the high-drive mode of the
+  core regulator, which the fastest system clocks need.
+
+properties:
+  compatible:
+    const: gd,gd32e507-pmu
+
+  reg:
+    maxItems: 1
+
+  interrupts:
+    description: The low voltage detector.
+    maxItems: 1
+
+  clocks:
+    maxItems: 1
+
+required:
+  - compatible
+  - reg
+  - clocks
+
+additionalProperties: false
+
+examples:
+  - |
+    #include <dt-bindings/clock/gd,gd32e507-rcu.h>
+
+    power-management@40007000 {
+        compatible = "gd,gd32e507-pmu";
+        reg = <0x40007000 0x400>;
+        interrupts = <1>;
+        clocks = <&rcu GD32E507_RCU_CLK_PMU>;
+    };
