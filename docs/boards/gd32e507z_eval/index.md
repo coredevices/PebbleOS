@@ -90,9 +90,18 @@ The EEPROM is an AT24C02, of 256 bytes in pages of 8, at address 0x50 of
 I2C0: PB6 (SCL) and PB7 (SDA), with pull-ups on the board. The bus runs at
 400 kHz.
 
+## Serial flash
+
+The serial flash is a GD25Q16, of 2 MiB, on the SQPI controller: PF8 (CLK),
+PF6 (CSN), PF0 (D0), PF4 (D1), PF2 (D2) and PF10 (D3). The controller drives
+D2 and D3 low outside its quad modes, which holds a flash that has its quad
+mode disabled, as this one comes: the board keeps the two lines high as
+GPIOs, and reads the flash on two lines, at up to 45 MHz.
+
 ## Flash layout
 
-The image takes the whole flash, the `code` partition.
+The image takes the whole flash of the SoC, the `code` partition. The serial
+flash has no partitions.
 
 ## Flashing
 

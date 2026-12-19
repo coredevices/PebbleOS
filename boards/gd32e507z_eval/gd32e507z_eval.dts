@@ -141,6 +141,22 @@
 	};
 };
 
+// The serial flash, a GD25Q16. The controller drives D2 and D3 low outside its quad modes, which
+// holds a flash that has its quad mode disabled: they stay high as GPIOs, and data goes on two
+// lines.
+&sqpi {
+	pinctrl-0 = <&sqpi_default>;
+	pinctrl-names = "default";
+	status = "okay";
+
+	flash0: flash@0 {
+		compatible = "jedec,spi-nor";
+		reg = <0>;
+		spi-max-frequency = <45000000>;
+		spi-rx-bus-width = <2>;
+	};
+};
+
 // The system timer
 &timer1 {
 	status = "okay";
