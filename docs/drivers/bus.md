@@ -22,6 +22,7 @@ mipi_dbi.md
 mipi_dsi.md
 phy.md
 adc.md
+dac.md
 pwm.md
 dma.md
 mbox.md

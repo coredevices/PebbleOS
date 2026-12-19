@@ -12,8 +12,10 @@
 
 PBL_LOG_MODULE_DECLARE(driver_touch, CONFIG_DRIVER_TOUCH_LOG_LEVEL);
 
-#define FT6236_RESET_MS     5U
-#define FT6236_POR_DELAY_MS 80U
+#define FT6236_RESET_MS        5U
+#define FT6236_POR_DELAY_MS    80U
+#define FT6236_BOOT_POLL_MS    20U
+#define FT6236_BOOT_TIMEOUT_MS 1000U
 
 #define FT6236_TD_STATUS_REG   0x02U
 #define FT6236_TD_STATUS_MASK  PBL_GENMASK(3, 0)
@@ -49,6 +51,13 @@ static int prv_write(const struct pbl_touch_ft6236 *ft, uint8_t reg, uint8_t val
   return pbl_i2c_write(&ft->i2c, buf, sizeof(buf));
 }
 
+// Until its firmware runs, the chip may acknowledge and read as zeros
+static bool prv_booted(const struct pbl_touch_ft6236 *ft) {
+  uint8_t id = 0U;
+
+  return prv_read(ft, FT6236_CHIP_ID_REG, &id, sizeof(id)) == 0 && id != 0U;
+}
+
 // Without a reset line of its own, the chip is reset with the board, and was given time then
 static int prv_hw_reset(const struct pbl_touch_ft6236 *ft) {
   int ret;
@@ -71,7 +80,7 @@ static int prv_hw_reset(const struct pbl_touch_ft6236 *ft) {
 
   pbl_sleep_ms(FT6236_POR_DELAY_MS);
 
-  return 0;
+  return PBL_POLL_SLEEP_MS(prv_booted(ft), FT6236_BOOT_POLL_MS, FT6236_BOOT_TIMEOUT_MS);
 }
 
 static int prv_wake(const struct pbl_touch_ft6236 *ft) {
@@ -172,14 +181,21 @@ static int prv_init(const struct pbl_touch *touch) {
     return ret;
   }
 
-  ret = prv_hw_reset(ft);
+  ret = pbl_regulator_enable(ft->supply);
   if (ret != 0) {
     return ret;
+  }
+
+  ret = prv_hw_reset(ft);
+  if (ret != 0) {
+    (void)pbl_regulator_disable(ft->supply);
+    return -ENODEV;
   }
 
   // Chip ID, then firmware version three registers on
   ret = prv_read(ft, FT6236_CHIP_ID_REG, id, sizeof(id));
   if (ret != 0) {
+    (void)pbl_regulator_disable(ft->supply);
     return -ENODEV;
   }
 
@@ -191,15 +207,26 @@ static int prv_init(const struct pbl_touch *touch) {
     return ret;
   }
 
-  return prv_sleep(ft);
+  ret = prv_sleep(ft);
+  if (ret != 0) {
+    return ret;
+  }
+
+  return pbl_regulator_disable(ft->supply);
 }
 
 static int prv_enable(const struct pbl_touch *touch) {
   const struct pbl_touch_ft6236 *ft = prv_from_touch(touch);
   int ret;
 
+  ret = pbl_regulator_enable(ft->supply);
+  if (ret != 0) {
+    return ret;
+  }
+
   ret = prv_wake(ft);
   if (ret != 0) {
+    (void)pbl_regulator_disable(ft->supply);
     return ret;
   }
 
@@ -209,7 +236,15 @@ static int prv_enable(const struct pbl_touch *touch) {
 }
 
 static int prv_disable(const struct pbl_touch *touch) {
-  return prv_sleep(prv_from_touch(touch));
+  const struct pbl_touch_ft6236 *ft = prv_from_touch(touch);
+  int ret;
+
+  ret = prv_sleep(ft);
+  if (ret != 0) {
+    return ret;
+  }
+
+  return pbl_regulator_disable(ft->supply);
 }
 
 const struct pbl_touch_ops pbl_touch_ft6236_ops = {

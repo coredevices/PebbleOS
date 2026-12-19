@@ -12,5 +12,6 @@ if CRYPTO_HW
 
 rsource "Kconfig.nrf_cracen"
 rsource "Kconfig.sf32lb"
+rsource "Kconfig.stm32l5"
 
 endif # CRYPTO_HW

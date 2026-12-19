@@ -113,3 +113,27 @@
 0030-dt-bindings-pinctrl-st-stm32-pinctrl-Allow-pin-hogs.patch:
   type: temporary
   status: not-submitted
+0031-dt-bindings-clock-st-stm32-rcc-Add-STM32L5.patch:
+  type: permanent
+  reason: Upstream describes no STM32L5 part.
+0032-dt-bindings-pinctrl-st-stm32-pinctrl-Add-STM32L562.patch:
+  type: permanent
+  reason: Upstream describes no STM32L5 part.
+0033-dt-bindings-interrupt-controller-st-stm32-exti-Add-STM32L5.patch:
+  type: permanent
+  reason: Upstream describes no STM32L5 part.
+0034-dt-bindings-arm-stm32-Add-STM32L562E-DK.patch:
+  type: permanent
+  reason: Upstream describes no STM32L5 part.
+0035-dt-bindings-pinctrl-st-stm32-pinctrl-Add-vddio2-supply.patch:
+  type: permanent
+  reason: Upstream describes no part with a VDDIO2 supply.
+0036-dt-bindings-spi-st-stm32mp25-ospi-Add-STM32L5.patch:
+  type: permanent
+  reason: Upstream describes no STM32L5 part.
+0037-dt-bindings-iio-adc-st-stm32-adc-Add-STM32L5.patch:
+  type: permanent
+  reason: Upstream describes no STM32L5 part.
+0038-dt-bindings-iio-dac-st-stm32-dac-Add-STM32L5.patch:
+  type: permanent
+  reason: Upstream describes no STM32L5 part.

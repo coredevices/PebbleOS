@@ -39,6 +39,7 @@ controller structure, its operations and the calls only drivers make, as
 | SocketCAN, on native builds |  | `CONFIG_CAN_SOCKETCAN` |
 | Console |  | `CONFIG_CAN_CONSOLE` |
 | Qorvo PAC55XX CAN | `qorvo,pac55723-can` | `CONFIG_CAN_PAC55XX` |
+| Bosch M_CAN (STM32L5 FDCAN) | `st,stm32l5-fdcan` | `CONFIG_CAN_M_CAN` |
 
 The IPMS CAN-CTRL controllers of the SF32LB57 support neither loopback nor CAN
 FD.
@@ -55,6 +56,10 @@ its `roles.yml`.
 The PAC55XX controller supports neither loopback nor CAN FD, and sends one
 frame at a time. Its hardware filter cannot tell standard identifiers from
 extended ones, so it takes every frame and the driver applies the filters.
+
+The M_CAN controller of the STM32L5 sends up to three frames at a time, from its
+transmit FIFO, and takes eight filters, standard or extended. Its loopback is
+internal: the frames sent are received, and the bus only sees recessive bits.
 
 ## Shell
 

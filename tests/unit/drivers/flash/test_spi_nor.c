@@ -560,11 +560,11 @@ PBL_DEVICE_REGISTER(s_xip_bus, &s_xip_bus.dev);
       PBL_FLASH_OTP_CELL("soc-config-user", 0x0800U, 256U),                                      \
       PBL_FLASH_OTP_CELL("soc-config-cust", 0x1000U, 256U)
 
-PBL_FLASH_SPI_NOR_DEFINE(s_nor_lq, "nor_lq", &s_bus, nullptr, 1, OTP_CELLS);
-PBL_FLASH_SPI_NOR_DEFINE(s_nor_q, "nor_q", &s_bus, nullptr, 1, OTP_CELLS);
-PBL_FLASH_SPI_NOR_DEFINE(s_nor_xip, "nor_xip", &s_xip_bus, nullptr, 1, OTP_CELLS);
+PBL_FLASH_SPI_NOR_DEFINE(s_nor_lq, "nor_lq", &s_bus, nullptr, 4, 4, 1, OTP_CELLS);
+PBL_FLASH_SPI_NOR_DEFINE(s_nor_q, "nor_q", &s_bus, nullptr, 4, 4, 1, OTP_CELLS);
+PBL_FLASH_SPI_NOR_DEFINE(s_nor_xip, "nor_xip", &s_xip_bus, nullptr, 4, 4, 1, OTP_CELLS);
 
-PBL_FLASH_SPI_NOR_DEFINE(s_nor_dual, "nor_dual", &s_dual_bus, nullptr, 2);
+PBL_FLASH_SPI_NOR_DEFINE(s_nor_dual, "nor_dual", &s_dual_bus, nullptr, 4, 4, 2);
 
 const struct pbl_flash *const FLASH = &s_nor_q;
 

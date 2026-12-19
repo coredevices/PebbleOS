@@ -23,7 +23,8 @@ config NIMBLE_HCI_NRF52
 
 config NIMBLE_HCI_DRIVER
     bool "Bluetooth HCI driver"
-    depends on DT_HAS_TI_CC2560_ENABLED || UART_HAS_BT_HCI || \
+    depends on DT_HAS_TI_CC2560_ENABLED || DT_HAS_ST_BLUENRG_MS_ENABLED || \
+               UART_HAS_BT_HCI || \
                DT_HAS_SIFLI_SF32LB52_LCPU_ENABLED || DT_HAS_SIFLI_SF32LB57_LCPU_ENABLED || \
                (DT_HAS_NORDIC_NRF54L15_RADIO_ENABLED && SOC_NRF54L_CPUAPP)
     select BT_HCI

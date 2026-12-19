@@ -1,0 +1,25 @@
+# SPDX-FileCopyrightText: 2026 Core Devices LLC
+# SPDX-License-Identifier: Apache-2.0
+
+menuconfig DAC
+    bool "DACs"
+    help
+      Digital-to-analog converter class (pbl/drivers/dac.h), selected by
+      the drivers that set analog outputs.
+
+if DAC
+
+config DAC_SHELL
+    bool "Shell commands"
+    default DRIVER_SHELL
+    depends on SHELL && DEVICE_NAMES
+    help
+      The dac shell command, to list the DACs and set a channel.
+
+rsource "Kconfig.stm32l5"
+
+module = DRIVER_DAC
+module-str = DAC
+source "subsys/logging/Kconfig.template.log_level"
+
+endif # DAC

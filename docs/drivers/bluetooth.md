@@ -37,6 +37,7 @@ controller structure, its operations and `pbl_bt_hci_rx()`.
 
 | Driver | Compatible | Kconfig |
 | --- | --- | --- |
+| ST BlueNRG-MS | `st,bluenrg-ms` | `CONFIG_BT_HCI_BLUENRG` |
 | Nordic SoftDevice Controller | `nordic,nrf54l15-radio` | `CONFIG_BT_HCI_NRF_SDC` |
 | SiFli SF32LB LCPU | `sifli,sf32lb52-lcpu`, `sifli,sf32lb57-lcpu` | `CONFIG_BT_HCI_SF32LB` |
 | TI CC256x | `ti,cc2560` | `CONFIG_BT_HCI_TI_CC256X` |

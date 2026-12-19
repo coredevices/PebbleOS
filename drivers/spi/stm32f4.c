@@ -35,10 +35,21 @@ static inline void prv_putreg(const struct pbl_spi_stm32f4 *spi, uint32_t offset
   pbl_writel(value, spi->base + offset);
 }
 
+// With FIFOs, 8-bit frames, each one setting RXNE, as on the controllers without
+static uint32_t prv_cr2(const struct pbl_spi_stm32f4 *spi, uint32_t cr2) {
+  return spi->fifo ? cr2 | SPI_CR2_FRXTH | PBL_FIELD_PREP(SPI_CR2_DS_MASK, SPI_CR2_DS_8BIT) : cr2;
+}
+
+static inline void prv_putcr2(const struct pbl_spi_stm32f4 *spi, uint32_t cr2) {
+  prv_putreg(spi, STM32F4_SPI_CR2_OFFSET, prv_cr2(spi, cr2));
+}
+
 // Reading the data, then the status, clears an overrun
 static void prv_rx_flush(const struct pbl_spi_stm32f4 *spi) {
-  (void)prv_getreg(spi, STM32F4_SPI_DR_OFFSET);
-  (void)prv_getreg(spi, STM32F4_SPI_SR_OFFSET);
+  (void)pbl_readb(spi->base + STM32F4_SPI_DR_OFFSET);
+  while ((prv_getreg(spi, STM32F4_SPI_SR_OFFSET) & SPI_SR_RXNE) != 0U) {
+    (void)pbl_readb(spi->base + STM32F4_SPI_DR_OFFSET);
+  }
 }
 
 static int prv_init(const struct pbl_spi_bus *bus) {
@@ -56,8 +67,10 @@ static int prv_init(const struct pbl_spi_bus *bus) {
   }
 
   prv_putreg(spi, STM32F4_SPI_CR1_OFFSET, 0U);
-  prv_putreg(spi, STM32F4_SPI_CR2_OFFSET, 0U);
-  prv_putreg(spi, STM32F4_SPI_I2SCFGR_OFFSET, 0U);
+  prv_putcr2(spi, 0U);
+  if (!spi->fifo) {
+    prv_putreg(spi, STM32F4_SPI_I2SCFGR_OFFSET, 0U);
+  }
   (void)pbl_clk_disable(&spi->clk);
 
   if (spi->dma_tx != nullptr) {
@@ -146,7 +159,7 @@ static void prv_enable(const struct pbl_spi_bus *bus) {
   (void)pbl_clk_enable(&spi->clk);
 
   prv_putreg(spi, STM32F4_SPI_CR1_OFFSET, spi->state->cr1);
-  prv_putreg(spi, STM32F4_SPI_CR2_OFFSET, 0U);
+  prv_putcr2(spi, 0U);
   prv_putreg(spi, STM32F4_SPI_CR1_OFFSET, spi->state->cr1 | SPI_CR1_SPE);
   prv_rx_flush(spi);
 }
@@ -154,7 +167,7 @@ static void prv_enable(const struct pbl_spi_bus *bus) {
 static void prv_disable(const struct pbl_spi_bus *bus) {
   const struct pbl_spi_stm32f4 *spi = prv_spi(bus);
 
-  prv_putreg(spi, STM32F4_SPI_CR2_OFFSET, 0U);
+  prv_putcr2(spi, 0U);
   prv_putreg(spi, STM32F4_SPI_CR1_OFFSET, 0U);
   pbl_irq_clear_pending(spi->irq);
 
@@ -166,7 +179,7 @@ static void prv_write_next(const struct pbl_spi_stm32f4 *spi) {
   const struct pbl_spi_xfer *xfer = spi->state->xfer;
   const uint8_t *tx = xfer->tx_buf;
 
-  prv_putreg(spi, STM32F4_SPI_DR_OFFSET, (tx != nullptr) ? tx[spi->state->pos] : 0U);
+  pbl_writeb((tx != nullptr) ? tx[spi->state->pos] : 0U, spi->base + STM32F4_SPI_DR_OFFSET);
 }
 
 #ifdef CONFIG_DMA
@@ -178,7 +191,7 @@ static void prv_dma_done(void *arg, int status) {
   ret = PBL_POLL_BUSY_US(
       (prv_getreg(spi, STM32F4_SPI_SR_OFFSET) & (SPI_SR_TXE | SPI_SR_BSY)) == SPI_SR_TXE, 1U,
       BSY_TIMEOUT_US);
-  prv_putreg(spi, STM32F4_SPI_CR2_OFFSET, 0U);
+  prv_putcr2(spi, 0U);
   prv_rx_flush(spi);
 
   pbl_spi_bus_complete(&spi->bus, status != 0 ? status : ret);
@@ -187,12 +200,12 @@ static void prv_dma_done(void *arg, int status) {
 static int prv_start_dma(const struct pbl_spi_stm32f4 *spi, const struct pbl_spi_xfer *xfer) {
   int ret;
 
-  prv_putreg(spi, STM32F4_SPI_CR2_OFFSET, SPI_CR2_TXDMAEN);
+  prv_putcr2(spi, SPI_CR2_TXDMAEN);
 
   ret = pbl_dma_prep_slave_single(spi->dma_tx, (void *)xfer->tx_buf, xfer->len, PBL_DMA_MEM_TO_DEV,
                                   prv_dma_done, (void *)spi);
   if (ret != 0) {
-    prv_putreg(spi, STM32F4_SPI_CR2_OFFSET, 0U);
+    prv_putcr2(spi, 0U);
   }
 
   return ret;
@@ -202,7 +215,7 @@ static int prv_start_dma(const struct pbl_spi_stm32f4 *spi, const struct pbl_spi
 static void prv_dma_rx_done(void *arg, int status) {
   const struct pbl_spi_stm32f4 *spi = arg;
 
-  prv_putreg(spi, STM32F4_SPI_CR2_OFFSET, 0U);
+  prv_putcr2(spi, 0U);
   if (status != 0) {
     (void)pbl_dma_terminate(spi->dma_tx);
     prv_rx_flush(spi);
@@ -218,7 +231,7 @@ static void prv_dma_tx_done(void *arg, int status) {
     return;
   }
 
-  prv_putreg(spi, STM32F4_SPI_CR2_OFFSET, 0U);
+  prv_putcr2(spi, 0U);
   (void)pbl_dma_terminate(spi->dma_rx);
   prv_rx_flush(spi);
   pbl_spi_bus_complete(&spi->bus, status);
@@ -241,17 +254,17 @@ static int prv_start_dma_duplex(const struct pbl_spi_stm32f4 *spi,
   }
 
   prv_rx_flush(spi);
-  prv_putreg(spi, STM32F4_SPI_CR2_OFFSET, SPI_CR2_RXDMAEN);
+  prv_putcr2(spi, SPI_CR2_RXDMAEN);
 
   ret = pbl_dma_prep_slave_single(spi->dma_tx, tx, xfer->len, PBL_DMA_MEM_TO_DEV, prv_dma_tx_done,
                                   (void *)spi);
   if (ret != 0) {
-    prv_putreg(spi, STM32F4_SPI_CR2_OFFSET, 0U);
+    prv_putcr2(spi, 0U);
     (void)pbl_dma_terminate(spi->dma_rx);
     return ret;
   }
 
-  prv_putreg(spi, STM32F4_SPI_CR2_OFFSET, SPI_CR2_RXDMAEN | SPI_CR2_TXDMAEN);
+  prv_putcr2(spi, SPI_CR2_RXDMAEN | SPI_CR2_TXDMAEN);
 
   return 0;
 }
@@ -289,7 +302,7 @@ static int prv_start(const struct pbl_spi_bus *bus, const struct pbl_spi_xfer *x
   spi->state->pos = 0U;
 
   prv_rx_flush(spi);
-  prv_putreg(spi, STM32F4_SPI_CR2_OFFSET, SPI_CR2_RXNEIE);
+  prv_putcr2(spi, SPI_CR2_RXNEIE);
   prv_write_next(spi);
 
   return 0;
@@ -306,7 +319,7 @@ void pbl_spi_stm32f4_irq_handler(const struct pbl_spi_stm32f4 *spi) {
     return;
   }
 
-  byte = (uint8_t)prv_getreg(spi, STM32F4_SPI_DR_OFFSET);
+  byte = pbl_readb(spi->base + STM32F4_SPI_DR_OFFSET);
   rx = xfer->rx_buf;
   if (rx != nullptr) {
     rx[state->pos] = byte;
@@ -318,7 +331,7 @@ void pbl_spi_stm32f4_irq_handler(const struct pbl_spi_stm32f4 *spi) {
     return;
   }
 
-  prv_putreg(spi, STM32F4_SPI_CR2_OFFSET, 0U);
+  prv_putcr2(spi, 0U);
   pbl_spi_bus_complete(&spi->bus, 0);
 }
 
@@ -331,3 +344,4 @@ const struct pbl_spi_bus_ops pbl_spi_stm32f4_ops = {
 };
 
 #include PBL_DT_INSTANCES(st_stm32f4_spi)
+#include PBL_DT_INSTANCES(st_stm32f7_spi)

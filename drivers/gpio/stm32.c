@@ -15,7 +15,6 @@
 #endif
 
 #include <hardware/stm32_gpio.h>
-#include <hardware/stm32_syscfg.h>
 
 // The ports follow each other at 1 KiB steps from port A
 #define PORT_INDEX(base) (((base) / STM32_GPIO_PORT_SIZE) % 16U)
@@ -110,10 +109,20 @@ const struct pbl_gpio_port_ops pbl_gpio_stm32_ops = {
   .set = prv_set,
 };
 
-static bool prv_routed(const struct pbl_gpio_stm32 *gpio, uint32_t hwirq) {
-  uint32_t exticr = pbl_readl(gpio->syscfg + STM32_SYSCFG_EXTICR_OFFSET(hwirq));
+// The register selecting the port of a line, four lines each, and the field of the line in it
+static uintptr_t prv_exticr(const struct pbl_gpio_stm32 *gpio, uint32_t hwirq) {
+  return gpio->syscfg + gpio->exticr + (hwirq / 4U) * 4U;
+}
 
-  return PBL_FIELD_GET(SYSCFG_EXTICR_MASK(hwirq), exticr) == PORT_INDEX(gpio->base);
+static uint32_t prv_exticr_mask(const struct pbl_gpio_stm32 *gpio, uint32_t hwirq) {
+  return (uint32_t)gpio->exticr_mask
+         << ((hwirq % 4U) * (uint32_t)PBL_POPCOUNT((uint32_t)gpio->exticr_mask));
+}
+
+static bool prv_routed(const struct pbl_gpio_stm32 *gpio, uint32_t hwirq) {
+  uint32_t mask = prv_exticr_mask(gpio, hwirq);
+
+  return PBL_FIELD_GET(mask, pbl_readl(prv_exticr(gpio, hwirq))) == PORT_INDEX(gpio->base);
 }
 
 // The state of the lines, shared by the ports: the class takes a line one of them holds as busy
@@ -134,10 +143,11 @@ static void prv_line_isr(void *arg) {
   pbl_intc_dispatch(*owner, (uint32_t)(owner - pbl_gpio_stm32_intc_owners));
 }
 
-// Line n of the EXTI serves pin n of the port taking it, which SYSCFG then routes to it
+// Line n of the EXTI serves pin n of the port taking it, which the routing then selects
 static int prv_intc_configure(const struct pbl_intc *intc, uint32_t hwirq, uint32_t type) {
   const struct pbl_gpio_stm32 *gpio = prv_intc_port(intc);
   struct pbl_irq_spec line = prv_line(gpio, hwirq, type);
+  uint32_t mask = prv_exticr_mask(gpio, hwirq);
   int ret;
 
   if ((type & (PBL_IRQ_TYPE_LEVEL_HIGH | PBL_IRQ_TYPE_LEVEL_LOW)) != 0U) {
@@ -154,9 +164,7 @@ static int prv_intc_configure(const struct pbl_intc *intc, uint32_t hwirq, uint3
     (void)pbl_intc_free(&line);
     return ret;
   }
-  pbl_modifyl(SYSCFG_EXTICR_MASK(hwirq),
-              PBL_FIELD_PREP(SYSCFG_EXTICR_MASK(hwirq), PORT_INDEX(gpio->base)),
-              gpio->syscfg + STM32_SYSCFG_EXTICR_OFFSET(hwirq));
+  pbl_modifyl(mask, PBL_FIELD_PREP(mask, PORT_INDEX(gpio->base)), prv_exticr(gpio, hwirq));
   prv_unlock(&gpio->hwlock);
 
   return 0;
@@ -213,6 +221,13 @@ const struct pbl_intc_ops pbl_gpio_stm32_intc_ops = {
 int pbl_gpio_stm32_init(const struct pbl_device *dev) {
   const struct pbl_gpio_stm32 *gpio = PBL_CONTAINER_OF(dev, const struct pbl_gpio_stm32, port.dev);
   int ret;
+
+#ifdef CONFIG_REGULATOR
+  ret = pbl_regulator_enable(gpio->supply);
+  if (ret != 0) {
+    return ret;
+  }
+#endif
 
   ret = pbl_clk_enable(&gpio->clk);
   if (ret != 0) {

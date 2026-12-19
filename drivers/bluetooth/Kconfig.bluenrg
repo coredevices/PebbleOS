@@ -1,0 +1,14 @@
+# SPDX-FileCopyrightText: 2026 Core Devices LLC
+# SPDX-License-Identifier: Apache-2.0
+
+config BT_HCI_BLUENRG
+    bool "ST BlueNRG-MS"
+    default y
+    depends on DT_HAS_ST_BLUENRG_MS_ENABLED
+    select GPIO
+    select INTC
+    select KERNEL_SYS_WORKQ
+    select SPI
+    help
+      Support for the ST BlueNRG-MS Bluetooth LE network processor, and the
+      modules built on it, carrying H4 packets over SPI.

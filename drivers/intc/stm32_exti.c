@@ -21,6 +21,16 @@
 #define EXTI_SWIER(line) STM32H7_EXTI_SWIER_OFFSET(line)
 #define EXTI_IMR(line)   STM32H7_EXTI_CORE_IMR_OFFSET(line)
 #define EXTI_PR(line)    STM32H7_EXTI_CORE_PR_OFFSET(line)
+#elif defined(CONFIG_DT_HAS_ST_STM32L5_EXTI_ENABLED)
+#include <hardware/stm32l5_exti.h>
+
+// Rising and falling edges are pending apart
+#define EXTI_RTSR(line)  STM32L5_EXTI_RTSR_OFFSET(line)
+#define EXTI_FTSR(line)  STM32L5_EXTI_FTSR_OFFSET(line)
+#define EXTI_SWIER(line) STM32L5_EXTI_SWIER_OFFSET(line)
+#define EXTI_IMR(line)   STM32L5_EXTI_IMR_OFFSET(line)
+#define EXTI_PR(line)    STM32L5_EXTI_RPR_OFFSET(line)
+#define EXTI_FPR(line)   STM32L5_EXTI_FPR_OFFSET(line)
 #else
 // The STM32F4 has the first bank of the STM32G4
 #include <hardware/stm32g4_exti.h>
@@ -71,6 +81,24 @@ static bool prv_other_core(const struct pbl_intc_stm32_exti *exti, uint32_t line
 }
 #endif
 
+// The pending lines of the bank of a line
+static uint32_t prv_pending(const struct pbl_intc_stm32_exti *exti, uint32_t line) {
+  uint32_t pending = pbl_readl(exti->base + EXTI_PR(line));
+
+#ifdef EXTI_FPR
+  pending |= pbl_readl(exti->base + EXTI_FPR(line));
+#endif
+
+  return pending;
+}
+
+static void prv_ack(const struct pbl_intc_stm32_exti *exti, uint32_t line, uint32_t bits) {
+  pbl_writel(bits, exti->base + EXTI_PR(line));
+#ifdef EXTI_FPR
+  pbl_writel(bits, exti->base + EXTI_FPR(line));
+#endif
+}
+
 // The interrupt of the NVIC a requested line raises, which only a line with a slot can be
 static pbl_irq_t prv_parent(const struct pbl_intc_stm32_exti *exti, uint32_t hwirq) {
   return exti->parents[exti->intc.slots[hwirq]];
@@ -111,7 +139,7 @@ static int prv_configure(const struct pbl_intc *intc, uint32_t hwirq, uint32_t t
                 exti->base + EXTI_RTSR(hwirq));
     pbl_modifyl(bit, (type & PBL_IRQ_TYPE_EDGE_FALLING) != 0U ? bit : 0U,
                 exti->base + EXTI_FTSR(hwirq));
-    pbl_writel(bit, exti->base + EXTI_PR(hwirq));
+    prv_ack(exti, hwirq, bit);
   }
   prv_unlock(&exti->hwlock);
 
@@ -203,7 +231,7 @@ static int prv_clear_pending(const struct pbl_intc *intc, uint32_t hwirq) {
     return -ENOTSUP;
   }
 
-  pbl_writel(PBL_BIT(hwirq % 32U), exti->base + EXTI_PR(hwirq));
+  prv_ack(exti, hwirq, PBL_BIT(hwirq % 32U));
   prv_set(exti->state->missed, hwirq, false);
 
   return 0;
@@ -232,10 +260,10 @@ void pbl_intc_stm32_exti_isr(const struct pbl_intc_stm32_exti_parent *parent) {
       continue;
     }
 
-    pending = pbl_readl(exti->base + EXTI_PR(line)) & pbl_readl(exti->base + EXTI_IMR(line)) &
-              lines & ~st->direct[word];
+    pending = prv_pending(exti, line) & pbl_readl(exti->base + EXTI_IMR(line)) & lines &
+              ~st->direct[word];
     if (pending != 0U) {
-      pbl_writel(pending, exti->base + EXTI_PR(line));
+      prv_ack(exti, line, pending);
     }
 
     // Kept for the line to be enabled again, masked meanwhile

@@ -24,3 +24,4 @@ the class state and initializer macros and the calls only drivers make, as
 | Nordic nRF5 SPI Controller | `nordic,nrf52832-spim` | `CONFIG_SPI_NRF5` |
 | Nordic nRF54L SPI Controller | `nordic,nrf54l15-spim` | `CONFIG_SPI_NRF54L` |
 | Qorvo PAC55XX USART | `qorvo,pac55723-spi` | `CONFIG_SPI_PAC55XX` |
+| ST STM32 SPI Controller | `st,stm32f4-spi`, `st,stm32f7-spi` | `CONFIG_SPI_STM32F4` |
