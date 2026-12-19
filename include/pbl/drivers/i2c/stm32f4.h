@@ -14,7 +14,8 @@
 /**
  * @defgroup drivers_i2c_stm32f4 STM32F4 I2C
  * @ingroup drivers_i2c
- * @brief @ref drivers_i2c bus on an STM32F4 I2C controller, in master mode.
+ * @brief @ref drivers_i2c bus on an STM32F4 I2C controller, or one alike of the GD32E507, in master
+ * mode.
  *
  * Standard mode up to 100 kHz, fast mode up to 400 kHz, from a bus clock of at least 2 MHz, or
  * 4 MHz for fast mode. A byte moves per interrupt. With the SCL and SDA pins as GPIOs too, the
