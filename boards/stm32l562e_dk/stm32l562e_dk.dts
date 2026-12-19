@@ -41,6 +41,15 @@
 		leds = <&backlight_led>;
 	};
 
+	// VDD_MCU, which also supplies VDDA and VREF+
+	vdd_mcu: regulator-vdd-mcu {
+		compatible = "regulator-fixed";
+		regulator-name = "vdd_mcu";
+		regulator-min-microvolt = <3300000>;
+		regulator-max-microvolt = <3300000>;
+		regulator-always-on;
+	};
+
 	// The two supplies of the display and of its touch panel, VDD_LCD and 3V3_LCD, which one
 	// line switches
 	vdd_lcd: regulator-vdd-lcd {
@@ -59,6 +68,17 @@
 			linux,code = <KEY_SELECT>;
 		};
 	};
+};
+
+// OUT1 on PA4, shared with the USB-C VBUS sensing, and OUT2 on PA5, A2 and A3 of the Arduino
+// connector
+&dac1 {
+	vref-supply = <&vdd_mcu>;
+	status = "okay";
+};
+
+&dac1_out2 {
+	status = "okay";
 };
 
 // The console
@@ -98,6 +118,21 @@
 
 // The supplies of the display
 &gpioh {
+	status = "okay";
+};
+
+&adc12 {
+	vdda-supply = <&vdd_mcu>;
+	vref-supply = <&vdd_mcu>;
+	status = "okay";
+};
+
+&adc1 {
+	status = "okay";
+};
+
+// Its channels 17 and 18 are the outputs of DAC1
+&adc2 {
 	status = "okay";
 };
 
