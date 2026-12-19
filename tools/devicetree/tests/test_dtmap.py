@@ -1675,6 +1675,79 @@ def test_flags_and_all_gpios(tmp_path, cs_gpios, expected):
     assert f"LCDC_DEFINE(dt_lcdc, CS_HIGH | LSB, {expected});" in body(gen)
 
 
+def generate_lcdc(tmp_path, args, props):
+    specs = dict(GRAPH_SPECS)
+    specs["acme,lcdc"] = {
+        "compatible": "acme,lcdc",
+        "config": "LCDC",
+        "class": "display",
+        "define": "LCDC_DEFINE",
+        "args": args,
+    }
+    text = GRAPH_DTS.replace(
+        'compatible = "acme,lcdc";',
+        'compatible = "acme,lcdc";\n' + "".join(f"        {p}\n" for p in props),
+    )
+    path, dtb = tmp_path / "f.dts", tmp_path / "f.dtb"
+    path.write_text(text)
+    subprocess.run(
+        [dtc(), "-@", "-q", "-I", "dts", "-O", "dtb", "-o", str(dtb), str(path)],
+        check=True,
+    )
+    loaded = {
+        name: dtmap.Spec(name, data, GRAPH_CLASSES) for name, data in specs.items()
+    }
+    gen = dtmap.Generator(fdt.load(dtb), loaded, {s["config"] for s in specs.values()})
+    gen.run()
+    return gen
+
+
+def test_singular_gpio_and_sized_prop(tmp_path):
+    gen = generate_lcdc(
+        tmp_path,
+        [{"gpio": "pendown"}, {"prop": "acme,x-max", "bits": 16}],
+        ["pendown-gpio = <&gpio 3 1>;", "acme,x-max = /bits/ 16 <3850>;"],
+    )
+    assert "LCDC_DEFINE(dt_lcdc, PIN(&dt_gpio, 3, 1), 3850);" in body(gen)
+
+
+def test_singular_and_plural_gpio_fails(tmp_path):
+    with pytest.raises(DtError, match="both 'pendown-gpios' and 'pendown-gpio'"):
+        generate_lcdc(
+            tmp_path,
+            [{"gpio": "pendown"}],
+            ["pendown-gpios = <&gpio 3 1>;", "pendown-gpio = <&gpio 4 1>;"],
+        )
+
+
+def test_sized_prop_of_another_width_fails(tmp_path):
+    for value in ("<3850>", "/bits/ 16 <300 3850>"):
+        with pytest.raises(DtError, match="is not one value of 16 bits"):
+            generate_lcdc(
+                tmp_path,
+                [{"prop": "acme,x-max", "bits": 16}],
+                [f"acme,x-max = {value};"],
+            )
+
+
+def test_sized_prop_missing_takes_its_default(tmp_path):
+    gen = generate_lcdc(
+        tmp_path, [{"prop": "acme,x-max", "bits": 16, "default": 4095}], []
+    )
+    assert "LCDC_DEFINE(dt_lcdc, 4095);" in body(gen)
+
+
+def test_sized_prop_is_a_single_value():
+    for arg in (
+        {"prop": "acme,x-max", "bits": 16, "index": 0},
+        {"prop": "acme,x-max", "bits": 16, "item": "{}"},
+        {"string": "acme,x-max", "bits": 16},
+    ):
+        data = {**SPECS["acme,bus"], "args": [arg]}
+        with pytest.raises(DtError, match="'bits' is of a 'prop' of a single value"):
+            spec("acme,bus", data)
+
+
 def test_spec_provides_of_a_driver_defined_device(tmp_path):
     specs = dict(GRAPH_SPECS)
     specs["acme,osc"] = {
