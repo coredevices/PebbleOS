@@ -9,11 +9,11 @@ pebble_unit_test(test_bonding
     tests/unit/support/stubs/stubs_nimble_port.c
   INCLUDES
     subsys/bluetooth/prf_store
-    third_party/nimble/port/include
-    third_party/nimble/mynewt-nimble/nimble/include
-    third_party/nimble/mynewt-nimble/nimble/host/include
-    third_party/nimble/mynewt-nimble/nimble/transport/include
-    third_party/nimble/mynewt-nimble/porting/nimble/include
+    modules/nimble/port/include
+    ${PBL_MODULES_DIR}/nimble/nimble/include
+    ${PBL_MODULES_DIR}/nimble/nimble/host/include
+    ${PBL_MODULES_DIR}/nimble/nimble/transport/include
+    ${PBL_MODULES_DIR}/nimble/porting/nimble/include
   PLATFORMS emery
 )
 
@@ -27,11 +27,11 @@ pebble_unit_test(test_bonding_records
     tests/unit/support/stubs/stubs_nimble_port.c
   INCLUDES
     subsys/bluetooth/prf_store
-    third_party/nimble/port/include
-    third_party/nimble/mynewt-nimble/nimble/include
-    third_party/nimble/mynewt-nimble/nimble/host/include
-    third_party/nimble/mynewt-nimble/nimble/transport/include
-    third_party/nimble/mynewt-nimble/porting/nimble/include
+    modules/nimble/port/include
+    ${PBL_MODULES_DIR}/nimble/nimble/include
+    ${PBL_MODULES_DIR}/nimble/nimble/host/include
+    ${PBL_MODULES_DIR}/nimble/nimble/transport/include
+    ${PBL_MODULES_DIR}/nimble/porting/nimble/include
   PLATFORMS emery
 )
 
@@ -42,11 +42,11 @@ pebble_unit_test(test_pairability
     pebble/tests/unit/support/fakes/fake_tz_storage.c
     tests/unit/support/stubs/stubs_nimble_port.c
   INCLUDES
-    third_party/nimble/port/include
-    third_party/nimble/mynewt-nimble/nimble/include
-    third_party/nimble/mynewt-nimble/nimble/host/include
-    third_party/nimble/mynewt-nimble/nimble/transport/include
-    third_party/nimble/mynewt-nimble/porting/nimble/include
+    modules/nimble/port/include
+    ${PBL_MODULES_DIR}/nimble/nimble/include
+    ${PBL_MODULES_DIR}/nimble/nimble/host/include
+    ${PBL_MODULES_DIR}/nimble/nimble/transport/include
+    ${PBL_MODULES_DIR}/nimble/porting/nimble/include
   PLATFORMS emery
 )
 
@@ -59,11 +59,11 @@ pebble_unit_test(test_bt_settings
     pebble/tests/unit/support/fakes/fake_tz_storage.c
     tests/unit/support/stubs/stubs_nimble_port.c
   INCLUDES
-    third_party/nimble/port/include
-    third_party/nimble/mynewt-nimble/nimble/include
-    third_party/nimble/mynewt-nimble/nimble/host/include
-    third_party/nimble/mynewt-nimble/nimble/transport/include
-    third_party/nimble/mynewt-nimble/porting/nimble/include
+    modules/nimble/port/include
+    ${PBL_MODULES_DIR}/nimble/nimble/include
+    ${PBL_MODULES_DIR}/nimble/nimble/host/include
+    ${PBL_MODULES_DIR}/nimble/nimble/transport/include
+    ${PBL_MODULES_DIR}/nimble/porting/nimble/include
   DEFINES CONFIG_SERVICE_BLOB_DB
   PLATFORMS emery
 )
@@ -73,12 +73,12 @@ pebble_unit_test(test_bt_local_id
     pebble/apps/common/services/bluetooth/local_id.c
     tests/unit/support/stubs/stubs_nimble_port.c
   INCLUDES
-    third_party/nimble/port/include
-    third_party/nimble/mynewt-nimble/nimble/include
-    third_party/nimble/mynewt-nimble/nimble/host/include
-    third_party/nimble/mynewt-nimble/nimble/host/services/gap/include
-    third_party/nimble/mynewt-nimble/nimble/transport/include
-    third_party/nimble/mynewt-nimble/porting/nimble/include
+    modules/nimble/port/include
+    ${PBL_MODULES_DIR}/nimble/nimble/include
+    ${PBL_MODULES_DIR}/nimble/nimble/host/include
+    ${PBL_MODULES_DIR}/nimble/nimble/host/services/gap/include
+    ${PBL_MODULES_DIR}/nimble/nimble/transport/include
+    ${PBL_MODULES_DIR}/nimble/porting/nimble/include
   DEFINES
     CONFIG_NIMBLE_LOG_LEVEL=0
     CONFIG_NIMBLE_BLE_BREDR=1
@@ -89,11 +89,11 @@ pebble_unit_test(test_bt_gateway
     pebble/apps/common/services/bluetooth/gateway.c
     tests/unit/support/stubs/stubs_nimble_port.c
   INCLUDES
-    third_party/nimble/port/include
-    third_party/nimble/mynewt-nimble/nimble/include
-    third_party/nimble/mynewt-nimble/nimble/host/include
-    third_party/nimble/mynewt-nimble/nimble/transport/include
-    third_party/nimble/mynewt-nimble/porting/nimble/include
+    modules/nimble/port/include
+    ${PBL_MODULES_DIR}/nimble/nimble/include
+    ${PBL_MODULES_DIR}/nimble/nimble/host/include
+    ${PBL_MODULES_DIR}/nimble/nimble/transport/include
+    ${PBL_MODULES_DIR}/nimble/porting/nimble/include
   DEFINES
     CONFIG_NIMBLE_LOG_LEVEL=0
     CONFIG_PP_TRANSPORT_GATT=1
@@ -106,11 +106,11 @@ pebble_unit_test(test_bt_advertising
     pebble/apps/common/services/bluetooth/advertising.c
     tests/unit/support/stubs/stubs_nimble_port.c
   INCLUDES
-    third_party/nimble/port/include
-    third_party/nimble/mynewt-nimble/nimble/include
-    third_party/nimble/mynewt-nimble/nimble/host/include
-    third_party/nimble/mynewt-nimble/nimble/transport/include
-    third_party/nimble/mynewt-nimble/porting/nimble/include
+    modules/nimble/port/include
+    ${PBL_MODULES_DIR}/nimble/nimble/include
+    ${PBL_MODULES_DIR}/nimble/nimble/host/include
+    ${PBL_MODULES_DIR}/nimble/nimble/transport/include
+    ${PBL_MODULES_DIR}/nimble/porting/nimble/include
   OVERRIDES version
   DEFINES
     CONFIG_NIMBLE_LOG_LEVEL=0
@@ -125,11 +125,11 @@ pebble_unit_test(test_bt_advertising_handsfree
     pebble/apps/common/services/bluetooth/advertising.c
     tests/unit/support/stubs/stubs_nimble_port.c
   INCLUDES
-    third_party/nimble/port/include
-    third_party/nimble/mynewt-nimble/nimble/include
-    third_party/nimble/mynewt-nimble/nimble/host/include
-    third_party/nimble/mynewt-nimble/nimble/transport/include
-    third_party/nimble/mynewt-nimble/porting/nimble/include
+    modules/nimble/port/include
+    ${PBL_MODULES_DIR}/nimble/nimble/include
+    ${PBL_MODULES_DIR}/nimble/nimble/host/include
+    ${PBL_MODULES_DIR}/nimble/nimble/transport/include
+    ${PBL_MODULES_DIR}/nimble/porting/nimble/include
   OVERRIDES version
   DEFINES
     CONFIG_NIMBLE_LOG_LEVEL=0
@@ -142,11 +142,11 @@ pebble_unit_test(test_bt_ctl
     pebble/apps/common/services/bluetooth/bluetooth_ctl.c
     tests/unit/support/stubs/stubs_nimble_port.c
   INCLUDES
-    third_party/nimble/port/include
-    third_party/nimble/mynewt-nimble/nimble/include
-    third_party/nimble/mynewt-nimble/nimble/host/include
-    third_party/nimble/mynewt-nimble/nimble/transport/include
-    third_party/nimble/mynewt-nimble/porting/nimble/include
+    modules/nimble/port/include
+    ${PBL_MODULES_DIR}/nimble/nimble/include
+    ${PBL_MODULES_DIR}/nimble/nimble/host/include
+    ${PBL_MODULES_DIR}/nimble/nimble/transport/include
+    ${PBL_MODULES_DIR}/nimble/porting/nimble/include
   DEFINES
     CONFIG_NIMBLE_LOG_LEVEL=0
     CONFIG_BT_SERVICE_BAS=1
@@ -159,11 +159,11 @@ pebble_unit_test(test_bt_link
     pebble/apps/common/services/bluetooth/link.c
     tests/unit/support/stubs/stubs_nimble_port.c
   INCLUDES
-    third_party/nimble/port/include
-    third_party/nimble/mynewt-nimble/nimble/include
-    third_party/nimble/mynewt-nimble/nimble/host/include
-    third_party/nimble/mynewt-nimble/nimble/transport/include
-    third_party/nimble/mynewt-nimble/porting/nimble/include
+    modules/nimble/port/include
+    ${PBL_MODULES_DIR}/nimble/nimble/include
+    ${PBL_MODULES_DIR}/nimble/nimble/host/include
+    ${PBL_MODULES_DIR}/nimble/nimble/transport/include
+    ${PBL_MODULES_DIR}/nimble/porting/nimble/include
   DEFINES
     CONFIG_NIMBLE_LOG_LEVEL=0
     CONFIG_BT_RESPONSE_TIME_MIN_INTERVAL_MS=15
@@ -176,11 +176,11 @@ pebble_unit_test(test_bt_handsfree
     pebble/apps/common/services/bluetooth/handsfree.c
     tests/unit/support/stubs/stubs_nimble_port.c
   INCLUDES
-    third_party/nimble/port/include
-    third_party/nimble/mynewt-nimble/nimble/include
-    third_party/nimble/mynewt-nimble/nimble/host/include
-    third_party/nimble/mynewt-nimble/nimble/transport/include
-    third_party/nimble/mynewt-nimble/porting/nimble/include
+    modules/nimble/port/include
+    ${PBL_MODULES_DIR}/nimble/nimble/include
+    ${PBL_MODULES_DIR}/nimble/nimble/host/include
+    ${PBL_MODULES_DIR}/nimble/nimble/transport/include
+    ${PBL_MODULES_DIR}/nimble/porting/nimble/include
   DEFINES
     CONFIG_NIMBLE_LOG_LEVEL=0
     CONFIG_NIMBLE_BLE_BREDR=1

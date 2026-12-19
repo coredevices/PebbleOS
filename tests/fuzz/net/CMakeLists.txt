@@ -8,6 +8,8 @@ cmake_minimum_required(VERSION 3.20)
 project(fuzz_net C)
 
 set(base ${CMAKE_CURRENT_SOURCE_DIR}/../../..)
+# Where tools/modules.py checks the modules out
+set(PBL_MODULES_DIR ${base}/deps)
 
 add_executable(fuzz_net_rx
   fuzz_net_rx.c
@@ -130,15 +132,15 @@ add_executable(fuzz_ppp
   fuzz_ppp.c
   ${net_sources}
   ${base}/subsys/net/ppp.c
-  ${base}/third_party/mbedtls/mbedtls/library/md5.c
-  ${base}/third_party/mbedtls/mbedtls/library/platform_util.c
+  ${PBL_MODULES_DIR}/mbedtls/library/md5.c
+  ${PBL_MODULES_DIR}/mbedtls/library/platform_util.c
 )
 target_include_directories(fuzz_ppp PRIVATE
   ${base}/subsys/net
   ${base}/include
   ${base}/kernel/arch/posix/include
-  ${base}/third_party/mbedtls/mbedtls/include
-  ${base}/third_party/mbedtls/include
+  ${PBL_MODULES_DIR}/mbedtls/include
+  ${base}/modules/mbedtls/include
 )
 target_compile_definitions(fuzz_ppp PRIVATE ${net_defines}
   MBEDTLS_CONFIG_FILE="pbl_mbedtls_config.h"

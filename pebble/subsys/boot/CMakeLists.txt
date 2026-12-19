@@ -11,7 +11,7 @@ set(bootloader_obelix pt2-bootloader.hex)
 set(bootloader_snowy pt-bootloader.hex)
 if(NOT CONFIG_BOOT_NONE AND bootloader_${PBL_BOARD_NAME})
   pbl_image(bootloader
-    HEX ${PBL_BASE}/third_party/bootloaders/pebbleos-bootloaders/${bootloader_${PBL_BOARD_NAME}}
+    HEX ${PBL_MODULES_DIR}/bootloaders/${bootloader_${PBL_BOARD_NAME}}
     PARTITION bootloader)
 endif()
 

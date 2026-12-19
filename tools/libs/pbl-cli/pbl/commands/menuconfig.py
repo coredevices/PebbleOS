@@ -71,6 +71,7 @@ class Menuconfig(PblCommand):
             BOARD_VARIANT=spec.variant or boards.NO_REVISION,
             KCONFIG_CONFIG=dotconfig,
             DT_BUILD_DIR=build.join("devicetree"),
+            KCONFIG_MODULES_DIR=str(build),
             PYTHONPATH=os.pathsep.join(
                 filter(
                     None,

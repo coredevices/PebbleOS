@@ -7,7 +7,7 @@ getting back to it."""
 import pytest
 
 pytestmark = [
-    pytest.mark.application("samples/third_party/nimble/hfp_hf"),
+    pytest.mark.application("samples/modules/nimble/hfp_hf"),
     pytest.mark.integration_boards("qemu_pebble/m33"),
 ]
 

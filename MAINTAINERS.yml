@@ -27,6 +27,9 @@ Build system:
     - lib/CMakeLists.txt
     - lib/Kconfig
     - lib/sbom.yml
+    - modules/CMakeLists.txt
+    - modules/Kconfig
+    - modules/sbom.yml
     - pbl.yml
     - requirements*.txt
     - soc/CMakeLists.txt
@@ -34,9 +37,6 @@ Build system:
     - subsys/CMakeLists.txt
     - subsys/Kconfig
     - subsys/sbom.yml
-    - third_party/CMakeLists.txt
-    - third_party/Kconfig
-    - third_party/sbom.yml
     - tools/cmake/
 
 Continuous integration:
@@ -57,7 +57,7 @@ Device tree:
     - dts/
     - include/dt-bindings/
     - include/pbl/devicetree.h
-    - third_party/devicetree/
+    - modules/devicetree/
     - tools/devicetree/
 
 Documentation:
@@ -707,8 +707,8 @@ Pebble:
     - dts/nordic/
     - include/dt-bindings/**/nordic,*
     - include/pbl/drivers/**/*nrf*
+    - modules/hal_nordic/
     - soc/nordic/
-    - third_party/hal_nordic/
 
 "Platforms: QEMU":
   status: maintained
@@ -810,7 +810,6 @@ Project:
     - .claude/
     - .gitattributes
     - .gitignore
-    - .gitmodules
     - .ruff.toml
     - AGENTS.md
     - CONTRIBUTING.md
@@ -1101,161 +1100,133 @@ Tests:
   files:
     - tests/
 
-"Third-party: Bootloaders":
-  status: maintained
-  maintainers:
-    - gmarull
-  files:
-    - third_party/bootloaders/
-
 "Third-party: CMSIS":
   status: maintained
   maintainers:
     - gmarull
   files:
-    - third_party/cmsis_core/
+    - modules/cmsis_core/
 
 "Third-party: Devicetree":
   status: maintained
   maintainers:
     - gmarull
   files:
-    - third_party/devicetree/
+    - modules/devicetree/
 
 "Third-party: FatFs":
   status: maintained
   maintainers:
     - gmarull
   files:
-    - third_party/fatfs/
-
-"Third-party: fff":
-  status: maintained
-  maintainers:
-    - gmarull
-  files:
-    - third_party/fff/
-
-"Third-party: Iconography":
-  status: maintained
-  maintainers:
-    - jplexer
-  files:
-    - third_party/resources/
+    - modules/fatfs/
 
 "Third-party: libfvad":
   status: maintained
   maintainers:
     - jplexer
   files:
-    - third_party/libfvad/
+    - modules/libfvad/
 
 "Third-party: LVGL":
   status: maintained
   maintainers:
     - gmarull
   files:
-    - docs/third_party/lvgl.md
-    - third_party/lvgl/
+    - docs/modules/lvgl.md
+    - modules/lvgl/
 
 "Third-party: Mbed TLS":
   status: maintained
   maintainers:
     - gmarull
   files:
-    - third_party/mbedtls/
+    - modules/mbedtls/
 
 "Third-party: Moddable":
   status: maintained
   maintainers:
     - jplexer
   files:
-    - docs/third_party/moddable.md
-    - third_party/moddable/
+    - docs/modules/moddable.md
+    - modules/moddable/
 
 "Third-party: nanopb":
   status: maintained
   maintainers:
     - gmarull
   files:
-    - third_party/nanopb/
+    - modules/nanopb/
 
 "Third-party: NimBLE":
   status: maintained
   maintainers:
     - gmarull
   files:
-    - third_party/nimble/
+    - modules/nimble/
 
 "Third-party: Non-free":
   status: maintained
   maintainers:
     - gmarull
   files:
-    - third_party/nonfree/
+    - modules/nonfree/
 
 "Third-party: nrfx":
   status: maintained
   maintainers:
     - gmarull
   files:
-    - third_party/hal_nordic/
-
-"Third-party: picolibc":
-  status: maintained
-  maintainers:
-    - gmarull
-  files:
-    - third_party/picolibc/
+    - modules/hal_nordic/
 
 "Third-party: QR Code generator":
   status: maintained
   maintainers:
     - gmarull
   files:
-    - third_party/qr_code_generator/
+    - modules/qr_code_generator/
 
 "Third-party: Samsa":
   status: maintained
   maintainers:
     - jplexer
   files:
-    - third_party/samsa/
+    - modules/samsa/
 
 "Third-party: SBC":
   status: maintained
   maintainers:
     - gmarull
   files:
-    - third_party/sbc/
+    - modules/sbc/
 
 "Third-party: Speex":
   status: maintained
   maintainers:
     - jplexer
   files:
-    - third_party/speex/
+    - modules/speex/
 
 "Third-party: TinyMT":
   status: maintained
   maintainers:
     - gmarull
   files:
-    - third_party/tinymt/
+    - modules/tinymt/
 
 "Third-party: upng":
   status: maintained
   maintainers:
     - gmarull
   files:
-    - third_party/upng/
+    - modules/upng/
 
 "Third-party: uzlib":
   status: maintained
   maintainers:
     - gmarull
   files:
-    - third_party/uzlib/
+    - modules/uzlib/
 
 Tools:
   status: maintained

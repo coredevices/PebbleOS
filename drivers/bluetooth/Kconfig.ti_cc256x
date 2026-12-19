@@ -10,6 +10,7 @@ config BT_HCI_TI_CC256X
     select BT_HCI_SCO
     select CLK
     select GPIO
+    select MODULE_NONFREE
     help
       Support for the TI CC256x dual-mode Bluetooth controllers on a
       UART, loaded with their init script at power-up, with their deep

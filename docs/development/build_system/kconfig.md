@@ -20,7 +20,7 @@ source `Kconfig.pebbleos`, which sources the rest of the tree:
   variant: `boards/<board>/Kconfig`, `Kconfig.<revision>`, `Kconfig.<core>`,
   `Kconfig.<board variant>`, `Kconfig.<core>_<board variant>`, then the same
   `Kconfig.defconfig` files;
-- `lib/c`, `kernel`, `subsys`, `drivers` and `third_party`, each with
+- `lib/c`, `kernel`, `subsys`, `drivers` and `modules`, each with
   a `Kconfig` that sources its own subdirectories.
 
 A symbol is defined next to the code it enables: a driver class's

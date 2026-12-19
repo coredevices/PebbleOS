@@ -198,12 +198,12 @@ pbl_unit_test(test_net_ppp
   SOURCES
     ${net_stack_sources}
     subsys/net/ppp.c
-    third_party/mbedtls/mbedtls/library/md5.c
-    third_party/mbedtls/mbedtls/library/platform_util.c
+    ${PBL_MODULES_DIR}/mbedtls/library/md5.c
+    ${PBL_MODULES_DIR}/mbedtls/library/platform_util.c
   INCLUDES
     subsys/net
-    third_party/mbedtls/mbedtls/include
-    third_party/mbedtls/include
+    ${PBL_MODULES_DIR}/mbedtls/include
+    modules/mbedtls/include
   DEFINES
     ${net_defines}
     "MBEDTLS_CONFIG_FILE=\"pbl_mbedtls_config.h\""
@@ -246,7 +246,7 @@ pbl_unit_test(test_net_mqtt
 )
 
 # TLS sessions with a peer in memory, mbedTLS on both ends
-file(GLOB mbedtls_sources CONFIGURE_DEPENDS ${PBL_BASE}/third_party/mbedtls/mbedtls/library/*.c)
+file(GLOB mbedtls_sources CONFIGURE_DEPENDS ${PBL_MODULES_DIR}/mbedtls/library/*.c)
 
 pbl_unit_test(test_net_tls
   SOURCES
@@ -254,9 +254,9 @@ pbl_unit_test(test_net_tls
     ${mbedtls_sources}
   INCLUDES
     subsys/net
-    third_party/mbedtls/mbedtls/include
-    third_party/mbedtls/mbedtls/library
-    third_party/mbedtls/include
+    ${PBL_MODULES_DIR}/mbedtls/include
+    ${PBL_MODULES_DIR}/mbedtls/library
+    modules/mbedtls/include
   DEFINES
     ${net_app_defines}
     CONFIG_NET_TLS_SESSIONS=2

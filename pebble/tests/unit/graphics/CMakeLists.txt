@@ -312,10 +312,10 @@ pebble_unit_test(test_gbitmap_sequence
 pebble_unit_test(test_pbi
   MODULES graphics
   SOURCES
-    third_party/upng/upng/upng.c
-    third_party/uzlib/uzlib/src/tinflate.c
-    third_party/uzlib/uzlib/src/adler32.c
-    third_party/uzlib/uzlib/src/crc32.c
+    ${PBL_MODULES_DIR}/upng/upng.c
+    ${PBL_MODULES_DIR}/uzlib/src/tinflate.c
+    ${PBL_MODULES_DIR}/uzlib/src/adler32.c
+    ${PBL_MODULES_DIR}/uzlib/src/crc32.c
     pebble/tests/unit/support/fakes/fake_gbitmap_png.c
     pebble/apps/common/applib/graphics/8_bit/framebuffer.c
     pebble/subsys/graphics/draw/8_bit/bitblt_private.c

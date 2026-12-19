@@ -7,6 +7,7 @@ config DISPLAY_SNOWY
     depends on DT_HAS_PEBBLE_SNOWY_DISPLAY_ENABLED
     select CLK
     select GPIO
+    select MODULE_NONFREE
     select PINCTRL
     select REGULATOR
     select SPI
