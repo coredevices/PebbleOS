@@ -20,6 +20,7 @@ operations and state and the class state and initializer macros.
 
 | Driver | Compatible | Kconfig |
 | --- | --- | --- |
+| GigaDevice GD32 SQPI | `gd,gd32e507-sqpi` | `CONFIG_SPI_MEM_GD32_SQPI` |
 | Nordic nRF5 QSPI | `nordic,nrf52840-qspi` | `CONFIG_SPI_MEM_NRF5_QSPI` |
 | Raspberry Pi RP2350 QMI | `raspberrypi,rp2350-qmi` | `CONFIG_SPI_MEM_RP2350_QMI` |
 | Memory on a SPI bus | `nordic,nrf54l15-spim` | `CONFIG_SPI_MEM_SPI` |
