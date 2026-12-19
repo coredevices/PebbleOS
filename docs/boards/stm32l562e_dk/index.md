@@ -28,6 +28,8 @@ The STM32L562E-DK is the ST Discovery kit for the STM32L562.
 - **Bluetooth**: BlueNRG-M0A Bluetooth LE module, a BlueNRG-MS, on SPI1, as
   the controller
 - **Crypto**: true random number generator and AES coprocessor
+- **Analog**: two 12-bit ADCs, and a 12-bit DAC with its output 2 on PA5, A3
+  of the Arduino connector
 - **Buttons**: a user button, B2, as the select button, and a reset button, B1
 - **LEDs**: a red user LED, LD9, the status LED, and a green one, LD10, on a
   pin VDDIO2 supplies, tied to VDD
