@@ -5,6 +5,12 @@ controller driving its panel, or a panel with its own memory on a bus. An
 update sends a range of rows; the panel's mounting rotation is part of the
 display.
 
+A caller without the memory for a whole frame draws an area at a time in a
+buffer that only holds that area, and sends each with
+`pbl_display_write()`. A display whose driver takes areas by themselves
+accepts them, as `pbl_display_takes_areas()` tells; the others return
+`-ENOTSUP`.
+
 Users include `include/pbl/drivers/display.h`, where the display is
 opaque. Display drivers include `include/pbl/drivers/display/driver.h`,
 which adds the display structure, its operations, the class state and
