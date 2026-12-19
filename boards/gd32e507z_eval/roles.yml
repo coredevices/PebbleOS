@@ -7,4 +7,5 @@ display: lcd
 touch: touch
 system_clocksource: timer1
 system_clockevent: timer1
+flash: flash0
 socinfo: info

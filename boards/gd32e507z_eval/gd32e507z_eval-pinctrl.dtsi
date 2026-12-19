@@ -31,6 +31,40 @@
 		};
 	};
 
+	sqpi_default: sqpi-default-state {
+		clk-pins {
+			pins = "PF8";
+			function = "sqpi_clk";
+			drive-push-pull;
+		};
+
+		csn-pins {
+			pins = "PF6";
+			function = "sqpi_csn";
+			drive-push-pull;
+		};
+
+		d0-pins {
+			pins = "PF0";
+			function = "sqpi_d0";
+			drive-push-pull;
+		};
+
+		d1-pins {
+			pins = "PF4";
+			function = "sqpi_d1";
+			drive-push-pull;
+		};
+
+		// WP# and HOLD# of the flash
+		wp-hold-pins {
+			pins = "PF2", "PF10";
+			function = "gpio";
+			drive-push-pull;
+			output-high;
+		};
+	};
+
 	spi0_default: spi0-default-state {
 		sck-pins {
 			pins = "PA5";
