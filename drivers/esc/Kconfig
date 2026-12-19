@@ -9,6 +9,8 @@ menuconfig ESC
 
 if ESC
 
+rsource "Kconfig.lan9252"
+
 module = DRIVER_ESC
 module-str = EtherCAT slave controller
 source "subsys/logging/Kconfig.template.log_level"

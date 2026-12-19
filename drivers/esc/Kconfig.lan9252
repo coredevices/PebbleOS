@@ -1,0 +1,13 @@
+# SPDX-FileCopyrightText: 2026 Core Devices LLC
+# SPDX-License-Identifier: Apache-2.0
+
+config ESC_LAN9252
+    bool "Microchip LAN9252"
+    default y
+    depends on DT_HAS_MICROCHIP_LAN9252_ENABLED
+    select GPIO
+    select INTC
+    select SPI
+    help
+      Support for the Microchip LAN9252 EtherCAT slave controller, on
+      SPI.

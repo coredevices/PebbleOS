@@ -29,3 +29,18 @@ controller structure, its operations and `pbl_esc_report_events()`.
 | Headers | `pbl/drivers/esc.h`, `pbl/drivers/esc/driver.h` |
 | Kconfig | `CONFIG_ESC`, selected by the EtherCAT stack |
 | API | {apidoc}`API reference <drivers_esc>` |
+
+## Drivers
+
+| Driver | Compatible | Kconfig |
+| --- | --- | --- |
+| Microchip LAN9252, on SPI | `microchip,lan9252` | `CONFIG_ESC_LAN9252` |
+
+The LAN9252 driver reaches the registers below `0x1000` in aligned accesses
+of 1, 2 or 4 bytes, through the controller's indirect register interface, and
+its 4 KiB of process data RAM through its FIFOs, any length and alignment in
+one command. The IRQ output stays asserted while an AL event of the mask is
+pending, so it takes an edge interrupt, and the stack clears every pending
+event before it waits for the next one. SYNC0 and SYNC1 reach it through the
+AL event mask, as PDI interrupts. The controller reads its SII from a real
+EEPROM.
