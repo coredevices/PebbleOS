@@ -47,6 +47,10 @@
  * A display that stages its updates in a transfer buffer may take fewer rows per update than it
  * has, pbl_display_max_update_rows(), to keep that buffer small: callers send a larger range in
  * bands of that many rows, one update after the other. pbl_display_update_sync() does so itself.
+ *
+ * A caller without the memory for a whole frame draws an area at a time in a buffer that only
+ * holds that area, and sends each with pbl_display_write(), on a display that takes them: one that
+ * keeps the image itself.
  * @{
  */
 
@@ -253,6 +257,25 @@ int pbl_display_get_framebuffer(const struct pbl_display *disp, struct pbl_displ
  */
 int pbl_display_update_sync(const struct pbl_display *disp, const struct pbl_display_buffer *buf,
                             uint16_t y0, uint16_t y1);
+
+/**
+ * @brief Send an area held in a buffer of its own to the panel and wait for it to be out.
+ *
+ * Pixels smaller than a byte: the area starts at a byte of the row, and ends at one or with the
+ * row.
+ *
+ * @param disp Display.
+ * @param buf Buffer of the area in the format of the display: it starts with the pixel at
+ * @p x0, @p y0 and its pitch is at least the bytes of a row of the area.
+ * @param x0 First column.
+ * @param y0 First row.
+ * @param x1 Last column.
+ * @param y1 Last row.
+ * @return 0, @c -ENOTSUP if the display only takes rows of a whole frame, or another negative
+ * errno.
+ */
+int pbl_display_write(const struct pbl_display *disp, const struct pbl_display_buffer *buf,
+                      uint16_t x0, uint16_t y0, uint16_t x1, uint16_t y1);
 
 /**
  * @brief Check whether an update is in progress.
