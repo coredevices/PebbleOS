@@ -1,0 +1,30 @@
+# SPDX-FileCopyrightText: 2026 Core Devices LLC
+# SPDX-License-Identifier: Apache-2.0
+
+device:
+  type: 0x00020192
+  name: CoE test device
+  vendor_id: 0x12345678
+  product_code: 0x43
+  revision: 2
+
+ethercat:
+  mailbox: 64
+  outputs: 16
+  inputs: 16
+
+errors: 4
+
+rpdos:
+  - mapping: [output, setpoint]
+
+tpdos:
+  - mapping: [status, value]
+  - mapping: [setpoint]
+
+objects:
+  - {index: 0x2000, name: status, type: u8, access: ro, pdo: true, default: 0x11}
+  - {index: 0x2001, name: value, type: u32, access: rw, pdo: true, default: 0xaabbccdd}
+  - {index: 0x2002, name: output, type: u8, access: rw, pdo: true}
+  - {index: 0x2003, name: setpoint, type: i16, access: rw, pdo: true}
+  - {index: 0x2004, name: label, type: string, size: 100, access: rw, default: "a label longer than one CoE mailbox of sixty-four bytes, so that it is segmented"}

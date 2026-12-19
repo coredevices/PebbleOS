@@ -128,6 +128,16 @@ void pbl_canopen__sdo_init(struct pbl_canopen *co);
 void pbl_canopen__sdo_reset(struct pbl_canopen *co);
 void pbl_canopen__sdo_receive(struct pbl_canopen *co, const uint8_t *req, size_t len);
 
+/* PDO mapping */
+
+/*
+ * Resolve the first @p count entries of mapping @p map_index, up to @p max_len bytes, into @p map
+ * and @p map_len if not NULL, NULL entries for dummies. Returns 0 or an SDO abort code.
+ */
+uint32_t pbl_canopen__pdo_map(struct pbl_canopen *co, uint16_t map_index, bool tx, uint8_t count,
+                              size_t max_len, const struct pbl_canopen_od_entry **map,
+                              uint8_t *map_len, size_t *len);
+
 /* Emergency */
 
 void pbl_canopen__emcy_reset(struct pbl_canopen *co);
@@ -151,6 +161,14 @@ uint32_t pbl_canopen__cia402_check(struct pbl_canopen *co, const struct pbl_cano
 void pbl_canopen__cia402_written(struct pbl_canopen *co, const struct pbl_canopen_od_entry *e);
 void pbl_canopen__cia402_nmt(struct pbl_canopen *co, enum pbl_canopen_nmt_state old);
 void pbl_canopen__cia402_reset(struct pbl_canopen *co);
+#endif
+
+/* EtherCAT */
+
+#ifdef CONFIG_CANOPEN_ETHERCAT
+extern const struct pbl_canopen__transport pbl_canopen__ethercat;
+
+int pbl_canopen__ethercat_init(struct pbl_canopen *co);
 #endif
 
 /* CAN */

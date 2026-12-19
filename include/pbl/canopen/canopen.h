@@ -8,6 +8,10 @@
 #include <stdint.h>
 
 #include <pbl/drivers/can.h>
+#include <pbl/drivers/esc.h>
+#ifdef CONFIG_CANOPEN_ETHERCAT
+#include <pbl/ethercat/ethercat.h>
+#endif
 #include <pbl/kernel/msgq.h>
 #include <pbl/kernel/mutex.h>
 #include <pbl/kernel/work.h>
@@ -16,7 +20,7 @@
 /**
  * @defgroup subsys_canopen CANopen
  * @ingroup subsys
- * @brief CANopen device (CiA 301) on a CAN controller.
+ * @brief CANopen device (CiA 301) on a CAN controller, or over EtherCAT.
  *
  * A node runs the NMT slave, heartbeat producer and consumers, SDO server, PDOs, SYNC consumer and
  * EMCY producer of one device on the bus. Its object dictionary is generated from a YAML file by
@@ -39,6 +43,12 @@
  * ret = pbl_canopen_start(&s_co);
  * ret = pbl_canopen_od_write(&s_co, OD_STATUS, 0, &status, sizeof(status));
  * @endcode
+ *
+ * A node on an EtherCAT slave controller, given as @c esc in place of @c can, runs CANopen over
+ * EtherCAT (CoE) on a dictionary with an ethercat section: SDO and emergency messages in the
+ * mailbox, the PDOs the master assigns (0x1c12, 0x1c13) in the process data. The EtherCAT state
+ * machine stands for NMT: Init is stopped, PreOp and SafeOp pre-operational, Op operational, and
+ * the SYNC callback runs on every process data cycle in SafeOp and Op.
  *
  * The node runs on a thread of its own, which also calls the callbacks. Calls return 0 or a
  * negative errno.
@@ -122,6 +132,7 @@ struct pbl_canopen_od_entry {
 
 struct pbl_canopen;
 struct pbl_cia402;
+struct pbl_ethercat_device;
 
 /** @cond INTERNAL_HIDDEN */
 #define PBL_CANOPEN_PDO_MAX_MAP 8U
@@ -207,6 +218,8 @@ struct pbl_canopen_od {
   uint8_t num_hb_consumers;
   /** Depth of the error history, object 0x1003, 0 without it. */
   uint8_t num_errors;
+  /** Layout of the EtherCAT device, for dictionaries with an ethercat section, or NULL. */
+  const struct pbl_ethercat_device *ethercat;
 };
 
 /** @brief Node callbacks, all called from the node's thread. */
@@ -245,7 +258,8 @@ struct pbl_canopen_callbacks {
   /**
    * SYNC received in operational state, after the synchronous RPDOs are applied and before the
    * synchronous TPDOs are sampled: where the application takes its new values and reports its
-   * own. It holds up the node's thread while it runs.
+   * own. Over EtherCAT, a process data cycle in SafeOp or Op, after the outputs and before the
+   * inputs. It holds up the node's thread while it runs.
    *
    * @param co Node.
    * @param counter SYNC counter, 0 without one.
@@ -269,13 +283,18 @@ struct pbl_canopen_callbacks {
 
 /** @brief Node configuration. */
 struct pbl_canopen_config {
-  /** CAN controller, configured and started by the node. */
+  /** CAN controller, configured and started by the node, or NULL. */
   const struct pbl_can *can;
+  /**
+   * EtherCAT slave controller, for a node running CANopen over EtherCAT instead of CAN, on a
+   * dictionary with an ethercat section, or NULL.
+   */
+  const struct pbl_esc *esc;
   /** Object dictionary, used by this node only. */
   const struct pbl_canopen_od *od;
-  /** Node-ID, 1 to 127. */
+  /** Node-ID, 1 to 127 on CAN, 0 to 127 on EtherCAT. */
   uint8_t node_id;
-  /** Bit rate, in bits per second. */
+  /** Bit rate on CAN, in bits per second. */
   uint32_t bitrate;
   /** Callbacks, or NULL. */
   const struct pbl_canopen_callbacks *cb;
@@ -336,6 +355,20 @@ struct pbl_canopen__can {
 };
 #endif
 
+#ifdef CONFIG_CANOPEN_ETHERCAT
+struct pbl_canopen__ethercat {
+  struct pbl_ethercat ec;
+  struct pbl_ethercat_mbx_handler coe;
+  const struct pbl_canopen_od_entry *rx_map[CONFIG_CANOPEN_ETHERCAT_PDO_ENTRIES];
+  const struct pbl_canopen_od_entry *tx_map[CONFIG_CANOPEN_ETHERCAT_PDO_ENTRIES];
+  uint8_t rx_len[CONFIG_CANOPEN_ETHERCAT_PDO_ENTRIES];
+  uint8_t tx_len[CONFIG_CANOPEN_ETHERCAT_PDO_ENTRIES];
+  uint8_t num_rx;
+  uint8_t num_tx;
+  uint8_t msg[CONFIG_ETHERCAT_MBX_SIZE_MAX];
+};
+#endif
+
 struct pbl_canopen__transport;
 
 struct pbl_canopen {
@@ -351,6 +384,9 @@ struct pbl_canopen {
 #endif
 #ifdef CONFIG_CANOPEN_CAN
   struct pbl_canopen__can can;
+#endif
+#ifdef CONFIG_CANOPEN_ETHERCAT
+  struct pbl_canopen__ethercat ecat;
 #endif
   bool started;
 };

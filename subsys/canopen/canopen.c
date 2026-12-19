@@ -95,12 +95,23 @@ int pbl_canopen_init(struct pbl_canopen *co, const struct pbl_canopen_config *cf
   if (od == nullptr || cfg->node_id > 127U) {
     return -EINVAL;
   }
+  if (cfg->can != nullptr && cfg->esc != nullptr) {
+    return -EINVAL;
+  }
 #ifdef CONFIG_CANOPEN_CAN
   if (cfg->can != nullptr) {
     if (cfg->node_id == 0U || cfg->bitrate == 0U) {
       return -EINVAL;
     }
     tp = &pbl_canopen__can;
+  }
+#endif
+#ifdef CONFIG_CANOPEN_ETHERCAT
+  if (cfg->esc != nullptr) {
+    if (od->ethercat == nullptr) {
+      return -EINVAL;
+    }
+    tp = &pbl_canopen__ethercat;
   }
 #endif
   if (tp == nullptr) {
@@ -121,6 +132,15 @@ int pbl_canopen_init(struct pbl_canopen *co, const struct pbl_canopen_config *cf
 #ifdef CONFIG_CANOPEN_CAN
   if (tp == &pbl_canopen__can) {
     pbl_canopen__can_init(co);
+  }
+#endif
+#ifdef CONFIG_CANOPEN_ETHERCAT
+  if (tp == &pbl_canopen__ethercat) {
+    int ret = pbl_canopen__ethercat_init(co);
+
+    if (ret != 0) {
+      return ret;
+    }
   }
 #endif
 

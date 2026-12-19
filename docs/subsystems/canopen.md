@@ -1,15 +1,17 @@
 # CANopen
 
 `subsys/canopen/` runs a CANopen device, as CiA 301 specifies it, on a
-{doc}`CAN controller <../drivers/can>`, with the CiA 402 drive profile on top
-for motor control. The object dictionary is generated from a YAML file, along
-with the EDS file the tools on the other end of the bus read.
+{doc}`CAN controller <../drivers/can>`, or over EtherCAT (CoE) on an
+{doc}`EtherCAT slave controller <../drivers/esc>`, with the CiA 402 drive
+profile on top for motor control. The object dictionary is generated from a
+YAML file, along with the EDS file the tools on the other end of the bus read,
+or, for EtherCAT devices, the SII content and the ESI file.
 
 | | |
 | --- | --- |
 | Directory | `subsys/canopen` |
 | Headers | `pbl/canopen/canopen.h`, `pbl/canopen/cia402.h` |
-| Kconfig | `CONFIG_CANOPEN`, enabled by the application; `CONFIG_CANOPEN_CAN`, on by default with `CONFIG_CAN` |
+| Kconfig | `CONFIG_CANOPEN`, enabled by the application; `CONFIG_CANOPEN_CAN`, on by default with `CONFIG_CAN`; `CONFIG_CANOPEN_ETHERCAT`, on by default with `CONFIG_ETHERCAT` |
 | API | {apidoc}`API reference <subsys_canopen>` |
 | Samples | {doc}`Device <../samples/subsys/canopen/device>`, {doc}`Drive <../samples/subsys/canopen/drive>` |
 
@@ -865,6 +867,64 @@ stops, or a bus that breaks, stops the motor once the heartbeat consumer time,
 or one and a half SYNC periods, have passed. A reset of the node brings the drive back to switch on
 disabled, unless it is in fault.
 
+## CANopen over EtherCAT
+
+A dictionary with an `ethercat` section describes an EtherCAT device: the
+node runs on the {doc}`EtherCAT subsystem <ethercat>`, given the controller as
+`esc` in place of `can`, and the node-ID is optional.
+
+```yaml
+device:
+  name: My drive
+  vendor_id: 0x12345678
+  product_code: 2
+  revision: 1
+
+ethercat:
+  mailbox: 128   # bytes of each mailbox SyncManager
+  outputs: 64    # most bytes of outputs and inputs the master may map
+  inputs: 64
+
+cia402:
+  modes: [csp, csv]
+
+rpdos:
+  - mapping: [controlword, target_position]
+tpdos:
+  - mapping: [statusword, position_actual_value]
+```
+
+The sections of CAN only, `sync`, `emcy`, `heartbeat` and `error_behavior`,
+and the CAN keys of the PDOs are refused. The PDOs become mapping objects
+(0x1600, 0x1a00), all assigned to the process data by default (0x1c12,
+0x1c13), with the SyncManager types (0x1c00) and parameters (0x1c32, 0x1c33).
+The master may map and assign others in PreOp; the node lays the process data
+out from them on entering SafeOp, and refuses the change with AL status code
+0x0024 or 0x0025 if they cannot be mapped, or 0x001d or 0x001e if the
+SyncManagers do not match them.
+
+SDO transfers and emergency messages go in the mailbox: data rides along the
+initiate messages, and segments are as long as the mailbox, past what CAN
+carries. Complete access and SDO information are not supported, and the SII
+says so.
+
+| EtherCAT | NMT state |
+| --- | --- |
+| Init | Stopped |
+| PreOp, SafeOp | Pre-operational |
+| Op | Operational |
+
+Each process data cycle, in SafeOp and Op, writes the outputs to the
+dictionary in Op, calls the SYNC callback, then reads the inputs from the
+dictionary. Leaving Op is losing the master for a CiA 402 drive.
+
+The generator writes, next to the EDS file, `<name>.sii.bin`, the content of
+the controller's EEPROM, and `<name>.xml`, the ESI file. Controllers whose
+EEPROM the PDI emulates load the SII from the dictionary; others read it from
+their EEPROM, which the master programs from `<name>.sii.bin`. The first words
+of the SII configure the controller: `ethercat: config` gives them, by default
+an SPI PDI with SYNC0 and SYNC1 mapped to the AL event request register.
+
 ## Configuration
 
 | Option | Default | |
@@ -879,3 +939,4 @@ disabled, unless it is in fault.
 | `CONFIG_CANOPEN_STORAGE` | n | Parameter storage, needs `CONFIG_SETTINGS` |
 | `CONFIG_CANOPEN_STORAGE_SIZE` | 4096 | Space for the parameters of a node, in bytes |
 | `CONFIG_CANOPEN_CIA402` | n | CiA 402 drive profile |
+| `CONFIG_CANOPEN_ETHERCAT_PDO_ENTRIES` | 32 | Entries mapped to the outputs, and to the inputs, over EtherCAT |

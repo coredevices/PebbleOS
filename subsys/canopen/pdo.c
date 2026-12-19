@@ -67,69 +67,25 @@ static bool prv_restricted(uint32_t id) {
          (id >= 0x701U && id <= 0x7ffU);
 }
 
-static bool prv_is_dummy(uint16_t index) {
-  return index >= PBL_CANOPEN_TYPE_BOOLEAN && index <= PBL_CANOPEN_TYPE_UNSIGNED32;
-}
-
-static uint8_t prv_dummy_size(uint16_t index) {
-  static const uint8_t sizes[] = {1U, 1U, 2U, 4U, 1U, 2U, 4U};
-
-  return sizes[index - 1U];
-}
-
 /* Resolve the first @p count entries of mapping @p map_index, into @p pdo if not NULL. */
 static uint32_t prv_resolve(struct pbl_canopen *co, uint16_t map_index, bool tx, uint8_t count,
                             struct pbl_canopen__pdo *pdo) {
-  const struct pbl_canopen_od *od = co->cfg.od;
-  uint8_t attr = tx ? PBL_CANOPEN_ATTR_TPDO : PBL_CANOPEN_ATTR_RPDO;
-  size_t total = 0U;
+  size_t len;
+  uint32_t abort;
 
   if (count > PBL_CANOPEN_PDO_MAX_MAP) {
     return PBL_CANOPEN__ABORT_VALUE;
   }
 
-  for (uint8_t i = 0U; i < count; i++) {
-    uint32_t m = pbl_canopen__od_get_u32(od, map_index, i + 1U);
-    uint16_t index = (uint16_t)(m >> 16);
-    uint8_t subindex = (uint8_t)(m >> 8);
-    uint8_t bits = (uint8_t)m;
-    const struct pbl_canopen_od_entry *e = nullptr;
-    uint8_t len;
-
-    if (bits == 0U || (bits % 8U) != 0U) {
-      return PBL_CANOPEN__ABORT_NO_MAP;
-    }
-    len = bits / 8U;
-
-    if (!tx && prv_is_dummy(index)) {
-      if (prv_dummy_size(index) != len) {
-        return PBL_CANOPEN__ABORT_NO_MAP;
-      }
-    } else {
-      e = pbl_canopen__od_find(od, index, subindex);
-      if (e == nullptr) {
-        return PBL_CANOPEN__ABORT_NO_OBJECT;
-      }
-      if ((e->attr & attr) == 0U || e->size != len) {
-        return PBL_CANOPEN__ABORT_NO_MAP;
-      }
-    }
-
-    total += len;
-    if (total > PBL_CAN_MAX_LEN) {
-      return PBL_CANOPEN__ABORT_MAP_LEN;
-    }
-
-    if (pdo != nullptr) {
-      pdo->map[i] = e;
-      pdo->map_len[i] = len;
-    }
+  abort = pbl_canopen__pdo_map(co, map_index, tx, count, PBL_CAN_MAX_LEN,
+                               pdo != nullptr ? pdo->map : nullptr,
+                               pdo != nullptr ? pdo->map_len : nullptr, &len);
+  if (abort != 0U || pdo == nullptr) {
+    return abort;
   }
 
-  if (pdo != nullptr) {
-    pdo->num_map = count;
-    pdo->len = (uint8_t)total;
-  }
+  pdo->num_map = count;
+  pdo->len = (uint8_t)len;
 
   return 0U;
 }
