@@ -575,6 +575,7 @@ static ActionResultData *prv_invoke_remote_action(ActionMenu *action_menu,
       pbl_free(response_attributes.attributes);
       break;
     }
+    case TimelineItemActionTypeAccessoryResponse:
     case TimelineItemActionTypeResponse: {
       data->response.attribute = (Attribute){
         .id = AttributeIdTitle,
@@ -656,6 +657,8 @@ PBL_T_STATIC ActionResultData *prv_invoke_action(ActionMenu *action_menu,
     case TimelineItemActionTypeOpenWatchApp:
       prv_invoke_local_action(action, pin);
       return nullptr;
+    case TimelineItemActionTypeAccessoryGeneric:
+      return prv_invoke_remote_action(action_menu, action, pin, nullptr, 0 /* postpone_time */);
     case TimelineItemActionTypeAncsResponse:
     case TimelineItemActionTypeAncsGeneric:
     case TimelineItemActionTypeAncsNegative:
@@ -664,6 +667,7 @@ PBL_T_STATIC ActionResultData *prv_invoke_action(ActionMenu *action_menu,
     case TimelineItemActionTypeAncsDial:
     case TimelineItemActionTypeGeneric:
     case TimelineItemActionTypeResponse:
+    case TimelineItemActionTypeAccessoryResponse:
     case TimelineItemActionTypeDismiss:
     case TimelineItemActionTypeHttp:
     case TimelineItemActionTypeSnooze:
@@ -1057,8 +1061,15 @@ static ActionMenuLevel *prv_create_postpone_level(TimelineItemAction *action,
 
 void timeline_actions_add_action_to_root_level(TimelineItemAction *action,
                                                ActionMenuLevel *root_level) {
-  const char *label = attribute_get_string(&action->attr_list, AttributeIdTitle, "[Action]");
-  if (action->type == TimelineItemActionTypeResponse) {
+  const char *label = attribute_get_string(&action->attr_list, AttributeIdTitle, nullptr);
+  if (!label) {
+    // A title-less dismiss (e.g. the watch-local one AccessoryNotifications adds) gets a
+    // localized label here, on Main where pbl_i18n_get is safe.
+    label =
+        timeline_item_action_is_dismiss(action) ? pbl_i18n_get("Dismiss", root_level) : "[Action]";
+  }
+  if (action->type == TimelineItemActionTypeResponse ||
+      action->type == TimelineItemActionTypeAccessoryResponse) {
     ActionMenuLevel *responses_level =
         prv_create_responses_level(action, root_level, false /* reply_prefix */);
     action_menu_level_add_child(root_level, responses_level, label);

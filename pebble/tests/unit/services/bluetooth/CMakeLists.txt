@@ -162,6 +162,7 @@ pebble_unit_test(test_bt_link
     third_party/nimble/port/include
     third_party/nimble/mynewt-nimble/nimble/include
     third_party/nimble/mynewt-nimble/nimble/host/include
+    third_party/nimble/mynewt-nimble/nimble/host/services/gatt/include
     third_party/nimble/mynewt-nimble/nimble/transport/include
     third_party/nimble/mynewt-nimble/porting/nimble/include
   DEFINES

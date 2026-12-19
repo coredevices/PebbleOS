@@ -27,6 +27,19 @@
 #endif
 #define PART_FIRMWARE_DEST PBL_FLASH_PARTITION(PART_FIRMWARE_DEST)
 
+//! A PRF also has a valid boot header. Keep it away from the slot base, where pblboot
+//! would otherwise select it as a normal firmware before we could install it.
+#define PART_PRF_STAGING_SIZE PART_SAFE_FIRMWARE_SIZE
+#ifdef PART_SCRATCH_OFFSET
+#define PART_PRF_STAGING_OFFSET PART_SCRATCH_OFFSET
+static_assert(PART_PRF_STAGING_SIZE <= PART_SCRATCH_SIZE);
+#else
+static_assert(PART_PRF_STAGING_SIZE < PART_FIRMWARE_DEST_SIZE);
+#define PART_PRF_STAGING_OFFSET \
+  (PART_FIRMWARE_DEST_OFFSET + PART_FIRMWARE_DEST_SIZE - PART_PRF_STAGING_SIZE)
+#endif
+#define PART_PRF_STAGING PBL_FLASH_PARTITION(PART_PRF_STAGING)
+
 #ifndef CONFIG_BOOT_PBLBOOT
 typedef struct PBL_PACKED FirmwareDescription {
   uint32_t description_length;
@@ -50,6 +63,12 @@ typedef struct PBL_PACKED FirmwareHeader {
   uint32_t fw_length;
   uint32_t fw_crc;
 } FirmwareHeader;
+
+//! Cortex-M reset handlers must be Thumb code linked into the destination image.
+static inline bool firmware_storage_valid_reset_vector(uint32_t vector, uint32_t base,
+                                                       uint32_t length) {
+  return (vector & 1U) && (vector & ~1U) - base < length;
+}
 
 FirmwareHeader firmware_storage_read_firmware_header(uint32_t address);
 bool firmware_storage_check_valid_firmware_header(uint32_t address, const FirmwareHeader *header);
