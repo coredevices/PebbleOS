@@ -101,6 +101,14 @@
 	status = "okay";
 };
 
+&aes {
+	status = "okay";
+};
+
+&rng {
+	status = "okay";
+};
+
 // The display, a 1.54" 240 x 240 TFT on the first 240 lines of an ST7789H2, on NE1 with A0 as its
 // data/command select
 &fmc {
