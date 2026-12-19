@@ -6,6 +6,7 @@
 
 #include <pbl/devicetree.h>
 #include <pbl/drivers/adc/driver.h>
+#include <pbl/drivers/adc/stm32h7.h>
 #include <pbl/drivers/clk.h>
 #include <pbl/kernel/delay.h>
 #include <pbl/kernel/mmio.h>
@@ -13,8 +14,6 @@
 #include <pbl/util/misc.h>
 
 #include <hardware/stm32h7_adc.h>
-
-#define NUM_CHANNELS 20U
 
 // Internal channels of ADC3, enabled in the common registers before they are converted
 #define CHANNEL_VSENSE  18U
@@ -29,16 +28,6 @@
 
 // Longest the linearity calibration and the other steps wait for the ADC
 #define TIMEOUT_US 100000U
-
-struct pbl_adc_stm32h7 {
-  struct pbl_adc adc;
-  // The ADC, and the block holding its common registers
-  uintptr_t base;
-  uintptr_t block;
-  struct pbl_clk clk;
-  // The voltage of VREF+, the full scale
-  uint32_t vref_uv;
-};
 
 static const struct pbl_adc_stm32h7 *prv_adc(const struct pbl_adc *adc) {
   return PBL_CONTAINER_OF(adc, const struct pbl_adc_stm32h7, adc);
@@ -182,19 +171,9 @@ static int prv_init(const struct pbl_adc *dev) {
   return ret;
 }
 
-static const struct pbl_adc_ops s_ops = {
+const struct pbl_adc_ops pbl_adc_stm32h7_ops = {
   .init = prv_init,
   .read = prv_read,
 };
-
-#define PBL_ADC_STM32H7_DEFINE(sym, _name, _block, _offset, _clk, _vref_uv) \
-  PBL_ADC_STATE_DEFINE(sym);                                                \
-  PBL_DEVICE_INSTANCE(sym, struct pbl_adc_stm32h7, struct pbl_adc, adc) = { \
-    .adc = PBL_ADC_INIT(sym, _name, nullptr, &s_ops, NUM_CHANNELS),         \
-    .base = (_block) + (_offset),                                           \
-    .block = (_block),                                                      \
-    .clk = _clk,                                                            \
-    .vref_uv = (_vref_uv),                                                  \
-  }
 
 #include PBL_DT_INSTANCES(st_stm32h7_adc_adc)
