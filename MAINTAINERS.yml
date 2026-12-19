@@ -179,6 +179,17 @@ Documentation:
     - include/pbl/drivers/crypto.h
     - include/pbl/drivers/crypto/
 
+"Drivers: DAC":
+  status: maintained
+  maintainers:
+    - gmarull
+  files:
+    - docs/drivers/dac.md
+    - drivers/dac/
+    - include/pbl/drivers/dac.h
+    - include/pbl/drivers/dac/
+    - tests/unit/drivers/dac/
+
 "Drivers: Device model":
   status: maintained
   maintainers:
