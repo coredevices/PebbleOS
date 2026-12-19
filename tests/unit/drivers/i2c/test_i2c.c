@@ -6,8 +6,10 @@
 #include <pbl/drivers/i2c/driver.h>
 #include <pbl/kernel/cache.h>
 #include <pbl/kernel/sem.h>
+#include <pbl/pm_runtime.h>
 #include <pbl/util/misc.h>
 
+#include <fake_pm_work.h>
 #include <pbl_test.h>
 
 /* Kernel timer: started, stopped and fired by hand. */
@@ -144,6 +146,8 @@ static int prv_queue(struct xfer *xfer, const struct pbl_i2c_dev *dev) {
 
 PBL_TEST_SETUP(i2c) {
   pbl_test_assert_eq(pbl_device_init(&s_bus.dev), 0);
+  prv_fake_pm_reset();
+  pbl_test_assert_eq(pbl_pm_runtime_status(&s_bus.dev), PBL_RPM_SUSPENDED);
   s_timer_active = false;
   s_enabled = false;
   s_enables = 0;
@@ -186,7 +190,22 @@ PBL_TEST(i2c, controller_is_powered_while_transfers_are_queued) {
   pbl_test_assert(s_enabled);
 
   pbl_i2c_bus_complete(&s_bus, 0);
+  pbl_test_assert(s_enabled);
+
+  // Powered down from the system work queue
+  prv_fake_pm_run();
   pbl_test_assert(!s_enabled);
+  pbl_test_assert_eq(s_enables, 1);
+  pbl_test_assert_eq(s_disables, 1);
+}
+
+PBL_TEST(i2c, a_transfer_queued_before_the_power_down_runs_keeps_the_controller_up) {
+  pbl_test_assert_eq(prv_queue(&s_a, &s_dev_a), 0);
+  pbl_i2c_bus_complete(&s_bus, 0);
+  pbl_test_assert_eq(prv_queue(&s_b, &s_dev_b), 0);
+  pbl_i2c_bus_complete(&s_bus, 0);
+
+  prv_fake_pm_run();
   pbl_test_assert_eq(s_enables, 1);
   pbl_test_assert_eq(s_disables, 1);
 }
@@ -204,6 +223,7 @@ PBL_TEST(i2c, a_transfer_queued_from_a_callback_goes_behind_the_pending_ones) {
   pbl_i2c_bus_complete(&s_bus, 0);
   pbl_test_assert_eq(s_c.done, 1);
   pbl_test_assert_eq(s_enables, 1);
+  prv_fake_pm_run();
   pbl_test_assert(!s_enabled);
 }
 
@@ -217,6 +237,7 @@ PBL_TEST(i2c, a_transfer_the_controller_rejects_fails_and_the_next_runs) {
   pbl_test_assert_eq(s_b.status, -ENOTSUP);
   pbl_test_assert_eq(s_c.status, -ENOTSUP);
   pbl_test_assert_eq(s_num_done, 3);
+  prv_fake_pm_run();
   pbl_test_assert(!s_enabled);
   pbl_test_assert(!s_timer_active);
 }
@@ -282,6 +303,7 @@ PBL_TEST(i2c, blocking_transfers_return_the_outcome) {
 
   pbl_test_assert_eq(pbl_i2c_write(&s_dev_a, &data, 1U), 0);
   pbl_test_assert_eq(s_addr, 0x0a);
+  prv_fake_pm_run();
   pbl_test_assert(!s_enabled);
 
   s_sync_status = -ENXIO;
@@ -290,6 +312,7 @@ PBL_TEST(i2c, blocking_transfers_return_the_outcome) {
 
   s_start_ret = -ENOTSUP;
   pbl_test_assert_eq(pbl_i2c_write(&s_dev_b, &data, 1U), -ENOTSUP);
+  prv_fake_pm_run();
   pbl_test_assert_eq(s_enables, s_disables);
 }
 

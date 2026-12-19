@@ -160,8 +160,6 @@ static int prv_configure(const struct pbl_spi_bus *bus, const struct pbl_spi_dev
 static void prv_enable(const struct pbl_spi_bus *bus) {
   const struct pbl_spi_pl022 *spi = prv_spi(bus);
 
-  (void)pbl_clk_enable(&spi->clk);
-
   spi->state->dma_draining = false;
   prv_putreg(spi, PL022_SSPCR1_OFFSET, 0U);
   prv_putreg(spi, PL022_SSPCPSR_OFFSET, spi->state->cpsr);
@@ -183,8 +181,14 @@ static void prv_disable(const struct pbl_spi_bus *bus) {
   prv_putreg(spi, PL022_SSPCR1_OFFSET, 0U);
   prv_putreg(spi, PL022_SSPICR_OFFSET, PL022_SSPICR_ALL);
   pbl_irq_clear_pending(spi->irq);
+}
 
-  (void)pbl_clk_disable(&spi->clk);
+static int prv_runtime_resume(const struct pbl_spi_bus *bus) {
+  return pbl_clk_enable(&prv_spi(bus)->clk);
+}
+
+static int prv_runtime_suspend(const struct pbl_spi_bus *bus) {
+  return pbl_clk_disable(&prv_spi(bus)->clk);
 }
 
 // Keep at most FIFO_DEPTH bytes in flight so the RX FIFO cannot overrun.
@@ -321,6 +325,8 @@ const struct pbl_spi_bus_ops pbl_spi_pl022_ops = {
   .configure = prv_configure,
   .enable = prv_enable,
   .disable = prv_disable,
+  .runtime_resume = prv_runtime_resume,
+  .runtime_suspend = prv_runtime_suspend,
   .start = prv_start,
 };
 

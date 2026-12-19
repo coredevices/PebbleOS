@@ -12,13 +12,35 @@
 #include <pbl/kernel/timer.h>
 #include <pbl/kernel/types.h>
 #include <pbl/logging/logging.h>
+#include <pbl/pm_runtime.h>
 #include <pbl/util/misc.h>
 
 PBL_LOG_MODULE_DEFINE(driver_i2c, CONFIG_DRIVER_I2C_LOG_LEVEL);
 
 #define TRANSFER_TIMEOUT_MS 1000U
 
-PBL_DEVICE_CLASS_DEFINE(pbl_i2c_bus_class, "i2c");
+static int prv_runtime_suspend(const struct pbl_device *dev) {
+  const struct pbl_i2c_bus *bus = PBL_CONTAINER_OF(dev, const struct pbl_i2c_bus, dev);
+
+  bus->ops->disable(bus);
+
+  return 0;
+}
+
+static int prv_runtime_resume(const struct pbl_device *dev) {
+  const struct pbl_i2c_bus *bus = PBL_CONTAINER_OF(dev, const struct pbl_i2c_bus, dev);
+
+  bus->ops->enable(bus);
+
+  return 0;
+}
+
+static const struct pbl_dev_pm_ops s_pm_ops = {
+  .runtime_suspend = prv_runtime_suspend,
+  .runtime_resume = prv_runtime_resume,
+};
+
+PBL_DEVICE_CLASS_PM_DEFINE(pbl_i2c_bus_class, "i2c", &s_pm_ops);
 
 struct prv_sync {
   struct pbl_i2c_async xfer;
@@ -41,20 +63,23 @@ static void prv_kick(const struct pbl_i2c_bus *bus) {
 
     xfer = state->head;
     if (xfer == nullptr) {
-      if (state->powered) {
-        bus->ops->disable(bus);
-        state->powered = false;
+      if (state->active) {
+        pbl_pm_runtime_put(&bus->dev);
+        state->active = false;
       }
       pbl_irq_unlock();
       return;
     }
 
-    if (!state->powered) {
-      bus->ops->enable(bus);
-      state->powered = true;
+    ret = 0;
+    if (!state->active) {
+      ret = pbl_pm_runtime_resume_and_get(&bus->dev);
+      state->active = (ret == 0);
     }
 
-    ret = bus->ops->start(bus, xfer->dev->addr, xfer->msgs, xfer->num_msgs);
+    if (ret == 0) {
+      ret = bus->ops->start(bus, xfer->dev->addr, xfer->msgs, xfer->num_msgs);
+    }
     if (ret == 0) {
       state->busy = true;
       pbl_timer_start(&state->timer, PBL_TICKS(pbl_ms_to_ticks(TRANSFER_TIMEOUT_MS)));
@@ -115,10 +140,22 @@ static void prv_sync_done(struct pbl_i2c_async *xfer, int status) {
 int pbl_i2c_bus_dev_init(const struct pbl_device *dev) {
   const struct pbl_i2c_bus *bus = PBL_CONTAINER_OF(dev, const struct pbl_i2c_bus, dev);
 
+  int ret;
+
   *bus->state = (struct pbl_i2c_bus_state){.bus = bus};
   pbl_timer_init(&bus->state->timer, prv_timeout);
 
-  return bus->ops->init(bus);
+  ret = bus->ops->init(bus);
+  if (ret != 0) {
+    return ret;
+  }
+
+  bus->ops->enable(bus);
+  pbl_pm_runtime_irq_safe(dev);
+  pbl_pm_runtime_set_active(dev);
+  pbl_pm_runtime_enable(dev);
+
+  return 0;
 }
 
 void pbl_i2c_bus_complete(const struct pbl_i2c_bus *bus, int status) {

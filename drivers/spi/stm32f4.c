@@ -143,7 +143,6 @@ static void prv_enable(const struct pbl_spi_bus *bus) {
   const struct pbl_spi_stm32f4 *spi = prv_spi(bus);
 
   pbl_idle_state_block(SOC_STM32_IDLE_STOP);
-  (void)pbl_clk_enable(&spi->clk);
 
   prv_putreg(spi, STM32F4_SPI_CR1_OFFSET, spi->state->cr1);
   prv_putreg(spi, STM32F4_SPI_CR2_OFFSET, 0U);
@@ -158,8 +157,15 @@ static void prv_disable(const struct pbl_spi_bus *bus) {
   prv_putreg(spi, STM32F4_SPI_CR1_OFFSET, 0U);
   pbl_irq_clear_pending(spi->irq);
 
-  (void)pbl_clk_disable(&spi->clk);
   pbl_idle_state_release(SOC_STM32_IDLE_STOP);
+}
+
+static int prv_runtime_resume(const struct pbl_spi_bus *bus) {
+  return pbl_clk_enable(&prv_spi(bus)->clk);
+}
+
+static int prv_runtime_suspend(const struct pbl_spi_bus *bus) {
+  return pbl_clk_disable(&prv_spi(bus)->clk);
 }
 
 static void prv_write_next(const struct pbl_spi_stm32f4 *spi) {
@@ -327,6 +333,8 @@ const struct pbl_spi_bus_ops pbl_spi_stm32f4_ops = {
   .configure = prv_configure,
   .enable = prv_enable,
   .disable = prv_disable,
+  .runtime_resume = prv_runtime_resume,
+  .runtime_suspend = prv_runtime_suspend,
   .start = prv_start,
 };
 

@@ -7,11 +7,29 @@
 #include <pbl/kernel/sem.h>
 #include <pbl/kernel/types.h>
 #include <pbl/logging/logging.h>
+#include <pbl/pm_runtime.h>
 #include <pbl/util/misc.h>
 
 PBL_LOG_MODULE_DEFINE(driver_spi, CONFIG_DRIVER_SPI_LOG_LEVEL);
 
-PBL_DEVICE_CLASS_DEFINE(pbl_spi_bus_class, "spi");
+static int prv_runtime_suspend(const struct pbl_device *dev) {
+  const struct pbl_spi_bus *bus = PBL_CONTAINER_OF(dev, const struct pbl_spi_bus, dev);
+
+  return (bus->ops->runtime_suspend != nullptr) ? bus->ops->runtime_suspend(bus) : 0;
+}
+
+static int prv_runtime_resume(const struct pbl_device *dev) {
+  const struct pbl_spi_bus *bus = PBL_CONTAINER_OF(dev, const struct pbl_spi_bus, dev);
+
+  return (bus->ops->runtime_resume != nullptr) ? bus->ops->runtime_resume(bus) : 0;
+}
+
+static const struct pbl_dev_pm_ops s_pm_ops = {
+  .runtime_suspend = prv_runtime_suspend,
+  .runtime_resume = prv_runtime_resume,
+};
+
+PBL_DEVICE_CLASS_PM_DEFINE(pbl_spi_bus_class, "spi", &s_pm_ops);
 
 struct prv_sync {
   struct pbl_sem done;
@@ -21,10 +39,44 @@ struct prv_sync {
 int pbl_spi_bus_dev_init(const struct pbl_device *dev) {
   const struct pbl_spi_bus *bus = PBL_CONTAINER_OF(dev, const struct pbl_spi_bus, dev);
 
+  int ret;
+
   *bus->state = (struct pbl_spi_bus_state){0};
   pbl_sem_init(&bus->state->lock, 1, 1);
 
-  return bus->ops->init(bus);
+  ret = bus->ops->init(bus);
+  if (ret != 0) {
+    return ret;
+  }
+
+  ret = prv_runtime_resume(dev);
+  if (ret != 0) {
+    return ret;
+  }
+
+  pbl_pm_runtime_set_active(dev);
+  pbl_pm_runtime_enable(dev);
+
+  return 0;
+}
+
+// Takes the bus lock and powers the bus up
+static int prv_lock(const struct pbl_spi_bus *bus) {
+  int ret;
+
+  (void)pbl_sem_take(&bus->state->lock, PBL_FOREVER);
+
+  ret = pbl_pm_runtime_resume_and_get(&bus->dev);
+  if (ret != 0) {
+    pbl_sem_give(&bus->state->lock);
+  }
+
+  return ret;
+}
+
+static void prv_unlock(const struct pbl_spi_bus *bus) {
+  pbl_pm_runtime_put(&bus->dev);
+  pbl_sem_give(&bus->state->lock);
 }
 
 // The device mode sets the polarity, not the GPIO flags, as Linux does for cs-gpios
@@ -45,7 +97,7 @@ static void prv_end(const struct pbl_spi_bus *bus) {
 
   prv_cs_set(bus->state->dev, false);
   bus->ops->disable(bus);
-  pbl_sem_give(&bus->state->lock);
+  prv_unlock(bus);
 }
 
 void pbl_spi_bus_complete(const struct pbl_spi_bus *bus, int status) {
@@ -92,9 +144,12 @@ int pbl_spi_setup(const struct pbl_spi_dev *dev) {
     return -EINVAL;
   }
 
-  (void)pbl_sem_take(&bus->state->lock, PBL_FOREVER);
+  ret = prv_lock(bus);
+  if (ret != 0) {
+    return ret;
+  }
   ret = bus->ops->configure(bus, dev);
-  pbl_sem_give(&bus->state->lock);
+  prv_unlock(bus);
   if (ret != 0) {
     return ret;
   }
@@ -122,11 +177,14 @@ int pbl_spi_hold(const struct pbl_spi_dev *dev) {
     return -EINVAL;
   }
 
-  (void)pbl_sem_take(&state->lock, PBL_FOREVER);
+  ret = prv_lock(bus);
+  if (ret != 0) {
+    return ret;
+  }
 
   ret = bus->ops->configure(bus, dev);
   if (ret != 0) {
-    pbl_sem_give(&state->lock);
+    prv_unlock(bus);
     return ret;
   }
 
@@ -146,7 +204,7 @@ void pbl_spi_release(const struct pbl_spi_dev *dev) {
   prv_cs_set(dev, false);
   bus->state->holder = nullptr;
   bus->ops->disable(bus);
-  pbl_sem_give(&bus->state->lock);
+  prv_unlock(bus);
 }
 
 int pbl_spi_transfer_async(const struct pbl_spi_dev *dev, const struct pbl_spi_xfer *xfers,
@@ -166,11 +224,14 @@ int pbl_spi_transfer_async(const struct pbl_spi_dev *dev, const struct pbl_spi_x
   }
 
   if (!held) {
-    (void)pbl_sem_take(&state->lock, PBL_FOREVER);
+    ret = prv_lock(bus);
+    if (ret != 0) {
+      return ret;
+    }
 
     ret = bus->ops->configure(bus, dev);
     if (ret != 0) {
-      pbl_sem_give(&state->lock);
+      prv_unlock(bus);
       return ret;
     }
   }
