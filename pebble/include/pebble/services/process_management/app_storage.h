@@ -38,6 +38,8 @@ typedef enum AppStorageGetAppInfoResult {
   GET_APP_INFO_COULD_NOT_READ_FORMAT,
   /** The app was built with an SDK newer than the firmware supports. */
   GET_APP_INFO_INCOMPATIBLE_SDK,
+  /** The app was built for a processor other than this firmware's. */
+  GET_APP_INFO_INCOMPATIBLE_ABI,
 } AppStorageGetAppInfoResult;
 
 /**

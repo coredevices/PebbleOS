@@ -52,6 +52,14 @@ class Sdk(PblCommand):
             "platforms, as <platform>/lib/libpebble.a and <platform>/qemu",
         )
         parser.add_argument(
+            "--abi",
+            action="append",
+            metavar="ABI",
+            help="ABI the SDK has to build flexible apps for beside that of "
+            "its platforms; repeat for more (default: those whose compiler "
+            "is on PATH)",
+        )
+        parser.add_argument(
             "--tarball",
             action="store_true",
             help=f"Also write {SDK_DIR}.tar.gz",
@@ -62,7 +70,12 @@ class Sdk(PblCommand):
         from pbl.build import BuildDir
 
         sys.path.insert(0, PEBBLE_TOOLS)
-        from pebble_sdk_platform import pebble_platforms
+        from pebble_sdk_platform import (
+            ABI_BUILDS,
+            ABIS,
+            abi_prefix,
+            pebble_platforms,
+        )
 
         base = getattr(args, "build_dir", None) or os.path.join(
             self.topdir, DEFAULT_BUILD_DIR
@@ -75,6 +88,9 @@ class Sdk(PblCommand):
             self.die(f"{', '.join(unknown)} not in {PLATFORMS_FILE}")
         if args.frozen and not os.path.isdir(args.frozen):
             self.die(f"{args.frozen} is not a directory")
+        unknown = [abi for abi in args.abi or [] if abi not in ABIS]
+        if unknown:
+            self.die(f"{', '.join(unknown)}: the ABIs are {', '.join(ABIS)}")
 
         out = os.path.join(base, SDK_DIR)
         pebble = os.path.join(out, "pebble")
@@ -83,6 +99,7 @@ class Sdk(PblCommand):
 
         # Each platform in a build directory of its own.
         packaged = {}
+        built_abis = []
         build = None
         for name in names:
             board = platforms[name]
@@ -114,7 +131,44 @@ class Sdk(PblCommand):
                 )
                 self._merge_abi(build.join("sdk", abi), os.path.join(pebble, abi), name)
             packaged[platform] = board
+            if abi not in built_abis:
+                built_abis.append(abi)
             self.inf(f"Packaged {platform} on {board}")
+
+        # The other ABIs, which no platform is built for: a flexible app is
+        # compiled for them with the same headers, and trampolines of their
+        # own into the same table of functions.
+        for abi in ABIS:
+            if abi in built_abis or self.dry_run:
+                continue
+            prefix = abi_prefix(abi)
+            if prefix is None:
+                names = ", ".join(p + "gcc" for p in ABI_BUILDS[abi]["prefixes"])
+                if abi in (args.abi or []):
+                    self.die(f"No compiler for {abi} on PATH: {names}")
+                self.wrn(f"The SDK will not build for {abi}: none of {names} on PATH")
+                continue
+            self.check_cmd(
+                [
+                    sys.executable,
+                    os.path.join(
+                        PEBBLE_TOOLS, "generate_native_sdk", "generate_app_shim.py"
+                    ),
+                    "--abi",
+                    abi,
+                    "--api",
+                    build.join("pebble", "pebble_api.json"),
+                    "--cross-compile",
+                    prefix,
+                    "--output",
+                    os.path.join(pebble, abi, "lib"),
+                ]
+            )
+            shutil.copytree(
+                os.path.join(pebble, built_abis[0], "include"),
+                os.path.join(pebble, abi, "include"),
+            )
+            self.inf(f"Packaged {abi}")
 
         # The frozen platforms: headers and shims out of this checkout, at
         # the SDK revision each was frozen at.
