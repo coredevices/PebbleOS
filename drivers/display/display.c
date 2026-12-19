@@ -144,6 +144,10 @@ uint16_t pbl_display_max_update_rows(const struct pbl_display *disp) {
   return (props->max_update_rows != 0U) ? props->max_update_rows : props->height;
 }
 
+bool pbl_display_takes_areas(const struct pbl_display *disp) {
+  return disp->ops->write != nullptr;
+}
+
 uint16_t pbl_display_round_inset(const struct pbl_display *disp, uint16_t y) {
   const struct pbl_display_props *props = &disp->props;
 
@@ -201,7 +205,7 @@ const char *pbl_display_format_name(enum pbl_display_format format) {
   return ((size_t)format < PBL_ARRAY_SIZE(names)) ? names[format] : "?";
 }
 
-uint32_t pbl_display_format_pitch(enum pbl_display_format format, uint16_t width) {
+static uint32_t prv_bits(enum pbl_display_format format) {
   uint32_t bits;
 
   switch (format) {
@@ -230,7 +234,11 @@ uint32_t pbl_display_format_pitch(enum pbl_display_format format, uint16_t width
       break;
   }
 
-  return PBL_DIV_ROUND_UP(width * bits, 8U);
+  return bits;
+}
+
+uint32_t pbl_display_format_pitch(enum pbl_display_format format, uint16_t width) {
+  return PBL_DIV_ROUND_UP(width * prv_bits(format), 8U);
 }
 
 int pbl_display_set_palette(const struct pbl_display *disp, const uint32_t *colors, size_t count) {
@@ -363,6 +371,49 @@ int pbl_display_update_sync(const struct pbl_display *disp, const struct pbl_dis
   }
 
   pbl_sem_deinit(&sync.done);
+
+  return ret;
+}
+
+int pbl_display_write(const struct pbl_display *disp, const struct pbl_display_buffer *buf,
+                      uint16_t x0, uint16_t y0, uint16_t x1, uint16_t y1) {
+  const struct pbl_display_props *props = &disp->props;
+  struct pbl_display_state *state = disp->state;
+  uint32_t bits = prv_bits(props->format);
+  int ret;
+
+  if (!pbl_device_is_ready(&disp->dev)) {
+    return -ENODEV;
+  }
+
+  if (disp->ops->write == nullptr) {
+    return -ENOTSUP;
+  }
+
+  if (x0 > x1 || x1 >= props->width || y0 > y1 || y1 >= props->height) {
+    return -EINVAL;
+  }
+
+  // Whole bytes of the rows
+  if ((x0 * bits) % 8U != 0U || (x1 != props->width - 1U && ((x1 + 1U) * bits) % 8U != 0U)) {
+    return -EINVAL;
+  }
+
+  if (buf->pitch < PBL_DIV_ROUND_UP((x1 - x0 + 1U) * bits, 8U)) {
+    return -EINVAL;
+  }
+
+  pbl_irq_lock();
+  if (state->busy) {
+    pbl_irq_unlock();
+    return -EBUSY;
+  }
+  state->busy = true;
+  pbl_irq_unlock();
+
+  ret = disp->ops->write(disp, buf, x0, y0, x1, y1);
+
+  state->busy = false;
 
   return ret;
 }

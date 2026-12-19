@@ -47,6 +47,10 @@
  * A display that stages its updates in a transfer buffer may take fewer rows per update than it
  * has, pbl_display_max_update_rows(), to keep that buffer small: callers send a larger range in
  * bands of that many rows, one update after the other. pbl_display_update_sync() does so itself.
+ *
+ * A caller without the memory for a whole frame draws an area at a time in a buffer that only
+ * holds that area, and sends each with pbl_display_write(), on a display whose driver takes areas
+ * by themselves, as pbl_display_takes_areas() tells.
  * @{
  */
 
@@ -146,6 +150,14 @@ const struct pbl_display_props *pbl_display_get_props(const struct pbl_display *
 uint16_t pbl_display_max_update_rows(const struct pbl_display *disp);
 
 /**
+ * @brief Check whether a display takes areas by themselves, with pbl_display_write().
+ *
+ * @param disp Display.
+ * @return True if its driver takes them.
+ */
+bool pbl_display_takes_areas(const struct pbl_display *disp);
+
+/**
  * @brief Get the pixels hidden at each end of a row of a round panel.
  *
  * @param disp Display, with a @ref pbl_display_props.round_mask.
@@ -201,6 +213,8 @@ int pbl_display_disable(const struct pbl_display *disp);
 /**
  * @brief Turn the image by 180 degrees, on top of the mounting rotation, from the next update.
  *
+ * The image the panel holds is undefined until all of it is sent again.
+ *
  * @param disp Display.
  * @param rotated Turn the image.
  * @return 0 or a negative errno.
@@ -253,6 +267,25 @@ int pbl_display_get_framebuffer(const struct pbl_display *disp, struct pbl_displ
  */
 int pbl_display_update_sync(const struct pbl_display *disp, const struct pbl_display_buffer *buf,
                             uint16_t y0, uint16_t y1);
+
+/**
+ * @brief Send an area held in a buffer of its own to the panel and wait for it to be out.
+ *
+ * Pixels smaller than a byte: the area starts at a byte of the row, and ends at one or with the
+ * row.
+ *
+ * @param disp Display.
+ * @param buf Buffer of the area in the format of the display: it starts with the pixel at
+ * @p x0, @p y0 and its pitch is at least the bytes of a row of the area.
+ * @param x0 First column.
+ * @param y0 First row.
+ * @param x1 Last column.
+ * @param y1 Last row.
+ * @return 0, @c -ENOTSUP if the driver of the display does not take areas by themselves,
+ * @c -EINVAL for an invalid area or pitch, or another negative errno.
+ */
+int pbl_display_write(const struct pbl_display *disp, const struct pbl_display_buffer *buf,
+                      uint16_t x0, uint16_t y0, uint16_t x1, uint16_t y1);
 
 /**
  * @brief Check whether an update is in progress.

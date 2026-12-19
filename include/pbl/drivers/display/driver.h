@@ -50,8 +50,8 @@ struct pbl_display_ops {
   /** Turn the panel off. Returns 0 or a negative errno. */
   int (*disable)(const struct pbl_display *disp);
   /**
-   * Turn the image by 180 degrees, mounting rotation included, from the next update. Returns 0
-   * or a negative errno.
+   * Turn the image by 180 degrees, mounting rotation included, from the next update. The image
+   * the panel holds may be left as it is, turned or cleared. Returns 0 or a negative errno.
    */
   int (*set_rotated)(const struct pbl_display *disp, bool rotated);
   /**
@@ -60,6 +60,12 @@ struct pbl_display_ops {
    */
   int (*update)(const struct pbl_display *disp, const struct pbl_display_buffer *buf, uint16_t y0,
                 uint16_t y1);
+  /**
+   * Send the area from @p x0, @p y0 to @p x1, @p y1, which @p buf starts with, and return once
+   * it is out. Optional. Returns 0 or a negative errno.
+   */
+  int (*write)(const struct pbl_display *disp, const struct pbl_display_buffer *buf, uint16_t x0,
+               uint16_t y0, uint16_t x1, uint16_t y1);
   /** Clear the image held by the panel. Optional. Returns 0 or a negative errno. */
   int (*clear)(const struct pbl_display *disp);
   /** Set the colors of the indexes, for @ref PBL_DISPLAY_FORMAT_I8. Optional. */
