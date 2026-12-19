@@ -19,6 +19,9 @@ if FLASH_SPI_NOR
 config FLASH_SPI_NOR_GD25LQ255E
     bool "GigaDevice GD25LQ255E"
 
+config FLASH_SPI_NOR_GD25Q16E
+    bool "GigaDevice GD25Q16E"
+
 config FLASH_SPI_NOR_GD25Q256E
     bool "GigaDevice GD25Q256E"
 
