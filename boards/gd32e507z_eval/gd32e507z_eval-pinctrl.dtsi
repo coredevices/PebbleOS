@@ -17,6 +17,26 @@
 		};
 	};
 
+	spi0_default: spi0-default-state {
+		sck-pins {
+			pins = "PA5";
+			function = "spi0_sck";
+			drive-push-pull;
+		};
+
+		miso-pins {
+			pins = "PA6";
+			function = "spi0_miso";
+			bias-disable;
+		};
+
+		mosi-pins {
+			pins = "PA7";
+			function = "spi0_mosi";
+			drive-push-pull;
+		};
+	};
+
 	ethernet_rmii: ethernet-rmii-state {
 		ref-clk-pins {
 			pins = "PA1";

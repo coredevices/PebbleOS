@@ -1,0 +1,33 @@
+// SPDX-FileCopyrightText: 2026 Core Devices LLC
+// SPDX-License-Identifier: (GPL-2.0-only OR BSD-2-Clause)
+
+// The board with JP16 on SPI0: PA7 goes to the touch controller instead of the Ethernet PHY
+#include "gd32e507z_eval.dts"
+
+#include <dt-bindings/interrupt-controller/irq.h>
+
+&mac {
+	status = "disabled";
+};
+
+&spi0 {
+	pinctrl-0 = <&spi0_default>;
+	pinctrl-names = "default";
+	cs-gpios = <&gpiog 4 GPIO_ACTIVE_LOW>;
+	status = "okay";
+
+	// The readings at the edges of the panel are those of the board at hand
+	touch: touchscreen@0 {
+		compatible = "ti,tsc2046";
+		reg = <0>;
+		spi-max-frequency = <1000000>;
+		interrupts-extended = <&gpiog 5 IRQ_TYPE_EDGE_FALLING>;
+		pendown-gpio = <&gpiog 5 GPIO_ACTIVE_LOW>;
+		touchscreen-size-x = <240>;
+		touchscreen-size-y = <320>;
+		ti,x-min = /bits/ 16 <300>;
+		ti,x-max = /bits/ 16 <3850>;
+		ti,y-min = /bits/ 16 <220>;
+		ti,y-max = /bits/ 16 <3850>;
+	};
+};

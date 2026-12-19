@@ -4,7 +4,7 @@
 
 :::{div} board-card
 
-:Board: `gd32e507z_eval`
+:Board: `gd32e507z_eval`, `gd32e507z_eval/touch`
 :SoC: GigaDevice GD32E507
 :::
 
@@ -72,6 +72,17 @@ the board and its backlight is always on, so a panel turned off is white.
 The display takes RGB565. A frame of it, of 150 KiB, does not fit in the RAM
 of the SoC: applications send it an area at a time, or build with
 `CONFIG_DISPLAY_ILI9320_FORMAT_XRGB2222` for frames of 75 KiB.
+
+## Touch
+
+The touch panel is resistive, on an XPT2046 controller on SPI0: PA5 (SCK),
+PA6 (MISO) and PA7 (MOSI), with its chip select on PG4 and its pen interrupt
+on PG5. JP16 gives PA7 to the controller in position 1-2, and so takes it
+from the Ethernet PHY.
+
+`gd32e507z_eval/touch` is the board with JP16 so: it has the touch panel, and
+not the Ethernet controller. The readings it takes for the edges of the
+panel are those of one board, and differ somewhat from a panel to the next.
 
 ## Flash layout
 
