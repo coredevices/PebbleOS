@@ -24,6 +24,7 @@ initializer macros, the device lock and the calls only drivers make, as
 | Driver | Compatible | Kconfig |
 | --- | --- | --- |
 | Hynitron CST816 | `hynitron,cst816s` | `CONFIG_TOUCH_CST816` |
+| TI ADS7846 | `ti,ads7846`, `ti,tsc2046` | `CONFIG_TOUCH_ADS7846` |
 | FocalTech FT6x36 | `focaltech,ft6236` | `CONFIG_TOUCH_FT6236` |
 | QEMU Touchscreen | `qemu,pebble-touch` | `CONFIG_TOUCH_QEMU` |
 | SDL mouse | — | `CONFIG_TOUCH_SDL` |
