@@ -1,0 +1,24 @@
+# SPDX-FileCopyrightText: 2026 Core Devices LLC
+# SPDX-License-Identifier: Apache-2.0
+
+compatible: renesas,da14535-crg
+config: CLK_DA1453X
+class: clk
+define: PBL_CLK_DA1453X_DEFINE
+args:
+  - name: true
+  - reg: 0
+  - phandle: renesas,anamisc
+    as: syscon
+  - phandle: renesas,crg-aon
+    as: syscon
+  - assigned-clocks: PBL_CLK_ASSIGNED
+    optional: true
+ids:
+  clock:
+    cell: 0
+    header: dt-bindings/clock/renesas,da14535-crg.h
+    prefix: DA14535_CRG_CLK_
+    values:
+      header: pbl/drivers/clk/da1453x.h
+      prefix: DA1453X_CLK_

@@ -1,0 +1,10 @@
+# SPDX-FileCopyrightText: 2026 Core Devices LLC
+# SPDX-License-Identifier: Apache-2.0
+
+config CLK_DA1453X
+    bool "Renesas DA1453X CRG"
+    default y
+    depends on DT_HAS_RENESAS_DA14535_CRG_ENABLED
+    select SYSCON
+    help
+      Clock controller of the Renesas DA1453X clock and reset generator.
