@@ -75,6 +75,17 @@
 			status = "disabled";
 		};
 
+		// The only timer with a channel that can capture the 40 kHz oscillator
+		timer4: timer@40000c00 {
+			compatible = "gd,gd32e507-timer-irc40k", "gd,gd32e507-timer";
+			reg = <0x40000c00 0x400>;
+			interrupts = <50>;
+			clocks = <&rcu GD32E507_RCU_CLK_TIMER4>, <&rcu GD32E507_RCU_CLK_IRC40K>;
+			clock-names = "timer", "irc40k";
+			gd,afio = <&afio>;
+			status = "disabled";
+		};
+
 		spi1: spi@40003800 {
 			compatible = "gd,gd32e507-spi";
 			reg = <0x40003800 0x400>;
