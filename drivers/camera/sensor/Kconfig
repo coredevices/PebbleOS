@@ -1,0 +1,7 @@
+# SPDX-FileCopyrightText: 2026 Core Devices LLC
+# SPDX-License-Identifier: Apache-2.0
+
+config CAMERA_SENSOR
+    bool
+    help
+      Image sensor class, selected by the cameras capturing from a sensor.

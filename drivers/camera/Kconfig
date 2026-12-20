@@ -1,0 +1,16 @@
+# SPDX-FileCopyrightText: 2026 Core Devices LLC
+# SPDX-License-Identifier: Apache-2.0
+
+menuconfig CAMERA
+    bool "Cameras"
+    help
+      Camera class (pbl/drivers/camera.h) and its drivers: devices capturing
+      frames into buffers.
+
+if CAMERA
+
+module = DRIVER_CAMERA
+module-str = Camera
+source "subsys/logging/Kconfig.template.log_level"
+
+endif # CAMERA
