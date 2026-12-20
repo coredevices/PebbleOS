@@ -21,6 +21,10 @@
  * disks are read and written on the system work queue, never from the controller's interrupt,
  * through two buffers so that the bus moves one while the disk fills or empties the other.
  *
+ * A disk whose medium can be removed, as a card in a slot, has no medium for the host while it is
+ * empty, and a medium that comes is reported to the host as a unit attention, for it to read the
+ * disk anew.
+ *
  * @code{.c}
  * PBL_USB_MSC_LUN_DEFINE(ram, &pbl_disk_ram, false);
  * PBL_USB_MSC_LUN_DEFINE_ROLE(sd, SD_CARD, false);
@@ -37,6 +41,8 @@ struct pbl_usb_msc__lun_state {
   uint8_t ascq;
   bool ejected;
   bool prevent;
+  bool changed;
+  struct pbl_disk_listener listener;
 };
 /** @endcond */
 

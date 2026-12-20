@@ -435,6 +435,11 @@ host that ejects a disk with `START STOP UNIT` sees no medium until it loads
 it again or configures the device again; `PREVENT ALLOW MEDIUM REMOVAL`
 makes the eject fail.
 
+A disk whose medium can be removed has no medium for the host while it is
+empty. When a medium comes, the next command fails with `UNIT ATTENTION`,
+not ready to ready change, so that the host reads the disk anew, and the
+medium is loaded again if the host had ejected the previous one.
+
 The transport follows the thirteen cases of the specification: when the host
 expects more data than the command has, the device moves what it has and
 reports the difference as the residue, halting the IN endpoint, or receiving
