@@ -65,24 +65,12 @@
 			#size-cells = <0>;
 			status = "disabled";
 		};
-
-		pwr: power-config@58024800 {
-			compatible = "st,stm32h747-pwr";
-			reg = <0x58024800 0x400>;
-
-			usb33: usb33 {
-				regulator-name = "usb33";
-			};
-		};
 	};
 };
 
-&rcc {
-	st,syscfg = <&pwr>;
-};
-
-&rtc {
-	st,syscfg = <&pwr 0x00 0x100>;
+// With the step-down converter and the Cortex-M4 on top of the PWR of the series
+&pwr {
+	compatible = "st,stm32h747-pwr", "st,stm32h743-pwr";
 };
 
 // The locks and the doorbells between the cores

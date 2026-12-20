@@ -156,7 +156,7 @@ extern const struct pbl_clk_controller pbl_clk_stm32h7;
 /**
  * @name Supply configurations
  *
- * The PWR CR3 supply fields of each configuration of the st,stm32h747-pwr binding.
+ * The PWR CR3 supply fields of each configuration of the st,stm32h743-pwr binding.
  * @{
  */
 #define PBL_CLK_STM32H7_SUPPLY_LDO                 0x02U

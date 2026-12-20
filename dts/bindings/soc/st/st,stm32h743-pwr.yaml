@@ -1,24 +1,29 @@
 # SPDX-License-Identifier: (GPL-2.0-only OR BSD-2-Clause)
 %YAML 1.2
 ---
-$id: http://devicetree.org/schemas/soc/st/st,stm32h747-pwr.yaml#
+$id: http://devicetree.org/schemas/soc/st/st,stm32h743-pwr.yaml#
 $schema: http://devicetree.org/meta-schemas/core.yaml#
 
-title: STMicroelectronics STM32H747 power control
+title: STMicroelectronics STM32H7 power control
 
 maintainers:
   - Gerard Marull-Paretas <gerard@teslabs.com>
 
 description:
-  Power control (PWR) of the STM32H745, STM32H747, STM32H755 and STM32H757,
-  whose core domain is supplied by an internal LDO, an internal step-down
-  converter (SMPS), both, or an external source. How the board wires VCAP,
-  VDDLDO and VFBSMPS fixes which. The setting can only be written once per
-  power-on, and one that does not match the board stalls the core supply.
+  Power control (PWR) of the STM32H7, whose core domain is supplied by an
+  internal LDO or an external source and, on the STM32H745, STM32H747,
+  STM32H755 and STM32H757, by an internal step-down converter (SMPS) too, alone
+  or ahead of the LDO. How the board wires VCAP, VDDLDO and VFBSMPS fixes
+  which. The setting can only be written once per power-on, and one that does
+  not match the board stalls the core supply.
 
 properties:
   compatible:
-    const: st,stm32h747-pwr
+    oneOf:
+      - const: st,stm32h743-pwr
+      - items:
+          - const: st,stm32h747-pwr
+          - const: st,stm32h743-pwr
 
   reg:
     maxItems: 1
@@ -59,12 +64,26 @@ required:
   - reg
   - st,supply-config
 
+allOf:
+  - if:
+      not:
+        properties:
+          compatible:
+            contains:
+              const: st,stm32h747-pwr
+    then:
+      properties:
+        st,supply-config:
+          enum:
+            - ldo
+            - bypass
+
 additionalProperties: false
 
 examples:
   - |
     power-config@58024800 {
-        compatible = "st,stm32h747-pwr";
+        compatible = "st,stm32h747-pwr", "st,stm32h743-pwr";
         reg = <0x58024800 0x400>;
         st,supply-config = "direct-smps";
 
