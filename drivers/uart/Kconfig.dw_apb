@@ -1,0 +1,17 @@
+# SPDX-FileCopyrightText: 2026 Core Devices LLC
+# SPDX-License-Identifier: Apache-2.0
+
+config UART_DW_APB
+    bool "Synopsys DesignWare APB UART"
+    default y
+    depends on DT_HAS_SNPS_DW_APB_UART_ENABLED
+    select CLK
+    help
+      Driver for the Synopsys DesignWare APB UART.
+
+config UART_DW_APB_IRQ_PRIO
+    int "Interrupt priority"
+    default 0
+    depends on UART_DW_APB
+    help
+      Priority of the port interrupts.

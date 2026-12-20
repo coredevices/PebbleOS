@@ -1,0 +1,20 @@
+# SPDX-FileCopyrightText: 2026 Core Devices LLC
+# SPDX-License-Identifier: Apache-2.0
+
+compatible: snps,dw-apb-uart
+config: UART_DW_APB
+class: uart
+define: PBL_UART_DW_APB_DEFINE
+args:
+  - name: true
+  - reg: 0
+  - prop: reg-shift
+    default: 0
+  - prop: reg-io-width
+    default: 1
+  - irq: 0
+  - clock: 0
+  - prop: current-speed
+    default: 115200
+  - pinctrl: default
+    optional: true

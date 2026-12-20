@@ -23,6 +23,7 @@ config UART_TX_BUF_SIZE
 
 rsource "Kconfig.nrf5"
 rsource "Kconfig.nrf54l"
+rsource "Kconfig.dw_apb"
 rsource "Kconfig.pac55xx"
 rsource "Kconfig.sf32lb"
 rsource "Kconfig.stm32"
