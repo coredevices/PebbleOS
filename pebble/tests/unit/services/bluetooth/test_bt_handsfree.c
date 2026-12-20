@@ -595,6 +595,23 @@ PBL_TEST(bt_handsfree, outgoing_call_is_not_shown) {
   pbl_test_assert_eq(s_event_count, 0);
 }
 
+PBL_TEST(bt_handsfree, transfer_does_not_retry_watch_audio) {
+  prv_init(true);
+  prv_call(PBL_BT_HANDSFREE_CALL_INCOMING, nullptr);
+  pbl_test_assert_eq(bt_handsfree_answer(), 0);
+  prv_call(PBL_BT_HANDSFREE_CALL_ACTIVE, nullptr);
+  prv_audio_connected();
+  pbl_test_assert(bt_handsfree_has_audio());
+  pbl_test_assert_eq(bt_handsfree_set_audio(false), 0);
+  pbl_test_assert(!s_set_audio_on);
+  prv_simple(PBL_BT_HANDSFREE_EVENT_AUDIO_DISCONNECTED);
+  pbl_test_assert(!bt_handsfree_has_audio());
+  fake_work_fire(fake_work_get_next());
+  pbl_test_assert_eq(s_set_audio_count, 1);
+  pbl_test_assert_eq(bt_handsfree_set_audio(true), 0);
+  pbl_test_assert(s_set_audio_on);
+}
+
 PBL_TEST(bt_handsfree, call_answered_here) {
   struct pbl_delayed_work *work;
 

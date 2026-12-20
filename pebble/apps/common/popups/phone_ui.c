@@ -1,6 +1,7 @@
 /* SPDX-FileCopyrightText: 2024 Google LLC */
 /* SPDX-License-Identifier: Apache-2.0 */
 
+#include "phone_audio.h"
 #include "phone_formatting.h"
 
 #include <ctype.h>
@@ -545,6 +546,9 @@ static void prv_update_call_time(void *unused) {
   if (layer_get_hidden(&s_phone_ui_data->call_status_text_layer.layer)) {
     prv_show_call_status();
   }
+#ifdef CONFIG_SERVICE_BLUETOOTH_HANDSFREE
+  phone_audio_update();
+#endif
   const time_t duration = pbl_realtime() - s_phone_ui_data->call_start_time;
   const int seconds = duration % PBL_SEC_PER_MIN;
   int minutes = (duration - seconds) / PBL_SEC_PER_MIN;
@@ -575,6 +579,9 @@ static void prv_start_call_duration_timer(void) {
 }
 
 static void prv_stop_call_duration_timer(void) {
+#ifdef CONFIG_SERVICE_BLUETOOTH_HANDSFREE
+  phone_audio_detach();
+#endif
   evented_timer_cancel(s_phone_ui_data->call_duration_timer);
   s_phone_ui_data->call_duration_timer = EVENTED_TIMER_INVALID_ID;
   s_phone_ui_data->call_start_time = 0;
@@ -922,6 +929,9 @@ static void prv_phone_ui_deinit(void) {
     return;
   }
 
+#ifdef CONFIG_SERVICE_BLUETOOTH_HANDSFREE
+  phone_audio_detach();
+#endif
   kino_layer_pause(&s_phone_ui_data->icon_layer);
   kino_layer_deinit(&s_phone_ui_data->icon_layer);
   // The reels will destroy intermediate images, but not the one currently on screen
@@ -1219,6 +1229,27 @@ void phone_ui_handle_call_start(bool can_decline) {
   prv_set_window_color(ACCEPT_COLOR, false);
 
   prv_action_bar_setup(can_decline ? PhoneCallActions_Decline : PhoneCallActions_None);
+#ifdef CONFIG_SERVICE_BLUETOOTH_HANDSFREE
+  if (can_decline && phone_call_has_audio_control() &&
+      phone_audio_attach(&s_phone_ui_data->window)) {
+    s_phone_ui_data->select_action = phone_audio_open;
+    prv_set_action_bar_icon(BUTTON_ID_SELECT, RESOURCE_ID_ACTION_BAR_ICON_MORE,
+                            &s_phone_ui_data->select_bitmap);
+    action_bar_layer_set_click_config_provider(&s_phone_ui_data->action_bar,
+                                               prv_click_config_provider);
+#ifdef CONFIG_TOUCH
+    // Leave one line between the call icon and the audio button.
+    TextLayer *name = &s_phone_ui_data->caller_id_text_layer;
+    text_layer_set_overflow_mode(name, GTextOverflowModeTrailingEllipsis);
+    name->layer.frame.origin.y = 111;
+    name->layer.bounds.origin.y = SINGLE_LINE_BOUND_OFFSET;
+    name->layer.frame.size.h = 36;
+#if PBL_ROUND
+    s_phone_ui_data->call_status_text_layer.layer.frame.origin.y = 193;
+#endif
+#endif
+  }
+#endif
 
   prv_start_call_duration_timer();
   prv_set_answer_window();

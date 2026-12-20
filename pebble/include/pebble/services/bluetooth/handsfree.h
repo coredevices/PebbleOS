@@ -88,6 +88,12 @@ bool bt_handsfree_is_connected(void);
  */
 int bt_handsfree_answer(void);
 
+/** Whether the watch is carrying call audio. */
+bool bt_handsfree_has_audio(void);
+
+/** Transfer audio of the active call to or from the watch. */
+int bt_handsfree_set_audio(bool watch);
+
 /**
  * @brief Reject the incoming call, or end the one in course.
  *
