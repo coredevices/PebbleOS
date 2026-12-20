@@ -154,9 +154,9 @@ static int prv_send(const struct pbl_can *can, const struct pbl_can_frame *frame
   return 0;
 }
 
-static void prv_abort(const struct pbl_can *can) {
+static void prv_abort(const struct pbl_can *can, pbl_can_tx_callback_t cb, void *arg) {
   s_aborts++;
-  if (s_tx_cb != nullptr) {
+  if (s_tx_cb != nullptr && s_tx_cb == cb && s_tx_arg == arg) {
     prv_complete(can, -ECANCELED);
   }
 }
