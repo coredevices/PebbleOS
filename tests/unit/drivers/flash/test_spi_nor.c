@@ -27,8 +27,13 @@
 #define OTP_PAGE        256U
 #define BUSY_READS      2U
 
-#define SR2_SUS2   PBL_BIT(2)
-#define SR2_LB_ALL (PBL_BIT(3) | PBL_BIT(4) | PBL_BIT(5))
+#define SR2_SUS2 PBL_BIT(2)
+
+#define AT25_SR1_WPP     PBL_BIT(4)
+#define AT25_SR1_SWP_ALL (PBL_BIT(2) | PBL_BIT(3))
+#define AT25_SR1_GP      PBL_GENMASK(5, 2)
+#define AT25_SR1_SPRL    PBL_BIT(7)
+#define SR2_LB_ALL       (PBL_BIT(3) | PBL_BIT(4) | PBL_BIT(5))
 
 enum chip_model {
   // 01h takes 8 or 16 bits, 8 clearing status register 2; security registers 2 and 3
@@ -37,6 +42,8 @@ enum chip_model {
   CHIP_GD25Q256E,
   // A GD25Q256E answering with an ID no supported part has
   CHIP_UNKNOWN,
+  // Sectors protected one by one, 01h writing them all at once from bits 5 to 2
+  CHIP_AT25XE021A,
 };
 
 static enum chip_model s_model;
@@ -83,6 +90,8 @@ static uint32_t prv_chip_id(void) {
       return 0x1960c8U;
     case CHIP_GD25Q256E:
       return 0x1940c8U;
+    case CHIP_AT25XE021A:
+      return 0x01431fU;
     default:
       return 0x1940efU;
   }
@@ -266,6 +275,9 @@ static int prv_exec_op(const struct pbl_spi_mem *mem, const struct pbl_spi_mem_o
       return 0;
     case PBL_FLASH_NOR_CMD_RDSR:
       in[0] = s_sr1 | ((s_busy > 0U) ? PBL_FLASH_NOR_SR_WIP : 0U);
+      if (s_model == CHIP_AT25XE021A) {
+        in[0] |= AT25_SR1_WPP;
+      }
       if (s_busy > 0U) {
         s_busy--;
         s_rdsr_polls++;
@@ -277,6 +289,16 @@ static int prv_exec_op(const struct pbl_spi_mem *mem, const struct pbl_spi_mem_o
     case PBL_FLASH_NOR_CMD_WRSR:
       prv_take_wel();
       s_wrsr_count++;
+      if (s_model == CHIP_AT25XE021A) {
+        pbl_test_assert_eq(n, 1);
+        if ((out[0] & AT25_SR1_GP) == 0U) {
+          s_sr1 &= ~AT25_SR1_SWP_ALL;
+        } else if ((out[0] & AT25_SR1_GP) == AT25_SR1_GP) {
+          s_sr1 |= AT25_SR1_SWP_ALL;
+        }
+        s_sr1 = (s_sr1 & AT25_SR1_SWP_ALL) | (out[0] & AT25_SR1_SPRL);
+        return 0;
+      }
       if (s_model == CHIP_GD25Q256E) {
         if (n == 1U) {
           s_sr1 = out[0];
@@ -788,6 +810,26 @@ PBL_TEST(spi_nor, block_protection_cleared) {
 
   pbl_test_assert_eq(s_sr1, 0x80);
   pbl_test_assert_eq(s_sr2, PBL_FLASH_NOR_SR2_QE);
+}
+
+PBL_TEST(spi_nor, sector_protection_cleared_globally) {
+  const struct pbl_flash *flash;
+  uint8_t data[16] = {1, 2, 3};
+  uint8_t back[sizeof(data)];
+
+  prv_reset(CHIP_AT25XE021A);
+  s_has_sfdp = false;
+  s_quad_controller = false;
+  s_sr1 = AT25_SR1_SWP_ALL;
+  flash = prv_init(&s_nor_q);
+
+  pbl_test_assert_eq(s_sr1, 0);
+  pbl_test_assert_eq(s_wrsr_count, 1);
+  pbl_test_assert_eq(s_nor_q_data.geometry.size, pbl_flash_nor_at25xe021a.geometry.size);
+
+  pbl_test_assert_eq(pbl_flash_write(flash, 0x100U, data, sizeof(data)), 0);
+  pbl_test_assert_eq(pbl_flash_read(flash, 0x100U, back, sizeof(back)), 0);
+  pbl_test_assert_mem_eq(back, data, sizeof(data));
 }
 
 PBL_TEST(spi_nor, quad_already_enabled) {

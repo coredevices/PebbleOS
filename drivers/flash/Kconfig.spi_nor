@@ -16,6 +16,9 @@ config FLASH_SPI_NOR
 
 if FLASH_SPI_NOR
 
+config FLASH_SPI_NOR_AT25XE021A
+    bool "Renesas AT25XE021A"
+
 config FLASH_SPI_NOR_GD25LQ255E
     bool "GigaDevice GD25LQ255E"
 

@@ -282,7 +282,8 @@ static int prv_write_sr1(const struct pbl_flash_spi_nor *nor, uint8_t sr1) {
   int ret;
 
   if (nor->data->qer == QER_SR2_BIT1_V6 || nor->data->qer == QER_SR1_BIT6 ||
-      (nor->data->part->flags & (PBL_FLASH_NOR_F_FSR | PBL_FLASH_NOR_F_SECR)) != 0U) {
+      (nor->data->part->flags &
+       (PBL_FLASH_NOR_F_FSR | PBL_FLASH_NOR_F_SECR | PBL_FLASH_NOR_F_GLOBAL_UNPROTECT)) != 0U) {
     return prv_write_reg(nor, PBL_FLASH_NOR_CMD_WRSR, sr, 1U);
   }
 
@@ -519,6 +520,10 @@ static int prv_unprotect(const struct pbl_flash_spi_nor *nor) {
   ret = prv_read_reg(nor, PBL_FLASH_NOR_CMD_RDSR, &sr, 1U);
   if (ret != 0 || (sr & mask) == 0U) {
     return ret;
+  }
+
+  if ((nor->data->part->flags & PBL_FLASH_NOR_F_GLOBAL_UNPROTECT) != 0U) {
+    sr = 0U;
   }
 
   ret = prv_write_sr1(nor, sr & ~mask);

@@ -160,6 +160,12 @@ struct pbl_flash_nor_otp {
  */
 #define PBL_FLASH_NOR_F_SECR PBL_BIT(2)
 
+/**
+ * @brief The part protects each sector on its own: status register 1 is written alone, and
+ * writing its bits 5 to 2 at 0 unprotects every sector.
+ */
+#define PBL_FLASH_NOR_F_GLOBAL_UNPROTECT PBL_BIT(3)
+
 /** @brief A NOR part. */
 struct pbl_flash_nor_part {
   /** Name. */
@@ -202,6 +208,9 @@ struct pbl_flash_nor_part {
 /** @cond INTERNAL_HIDDEN */
 PBL_ITERABLE_SECTION_DECLARE(const struct pbl_flash_nor_part, flash_nor_part);
 /** @endcond */
+
+/** @brief Renesas AT25XE021A. */
+extern const struct pbl_flash_nor_part pbl_flash_nor_at25xe021a;
 
 /** @brief GigaDevice GD25LQ255E. */
 extern const struct pbl_flash_nor_part pbl_flash_nor_gd25lq255e;

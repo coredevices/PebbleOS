@@ -14,6 +14,7 @@ pbl_unit_test(test_spi_nor
   SOURCES
     drivers/base/device.c
     drivers/flash/flash.c
+    drivers/flash/at25xe021a.c
     drivers/flash/gd25lq255e.c
     drivers/flash/gd25q256e.c
     drivers/flash/py25q128ha.c
