@@ -123,6 +123,20 @@ lcd_qspi_i2c: &i2c1 {
 	status = "okay";
 };
 
+&sdmmc2 {
+	pinctrl-0 = <&sdmmc2_default>;
+	pinctrl-names = "default";
+	dmas = <&gpdma1 2 SF32LB57_GPDMA1_REQ_SDMMC2 SF32LB57_DMA_PRIO_MEDIUM>;
+	dma-names = "rx-tx";
+	bus-width = <4>;
+	cap-sd-highspeed;
+	// TF_DET, with H17 on 1-2
+	cd-gpios = <&gpio1 11 GPIO_ACTIVE_LOW>;
+	no-sdio;
+	no-mmc;
+	status = "okay";
+};
+
 &audcodec {
 	pinctrl-0 = <&audcodec_default>;
 	pinctrl-names = "default";

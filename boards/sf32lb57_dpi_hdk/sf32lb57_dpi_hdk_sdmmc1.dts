@@ -1,0 +1,31 @@
+// SPDX-FileCopyrightText: 2026 Core Devices LLC
+// SPDX-License-Identifier: (GPL-2.0-only OR BSD-2-Clause)
+
+// The J5 microSD slot, on the pins of CAN1 (PA08, PA09) and of the U10 microphone (PA10)
+#include "sf32lb57_dpi_hdk.dts"
+
+&audcodec_default {
+	/delete-node/ adc2-pins;
+};
+
+&can1 {
+	status = "disabled";
+};
+
+// TF_DET is the card detect of both slots: J5 takes it
+&sdmmc2 {
+	/delete-property/ cd-gpios;
+};
+
+&sdmmc1 {
+	pinctrl-0 = <&sdmmc1_default>;
+	pinctrl-names = "default";
+	dmas = <&gpdma1 1 SF32LB57_GPDMA1_REQ_SDMMC1 SF32LB57_DMA_PRIO_MEDIUM>;
+	dma-names = "rx-tx";
+	bus-width = <1>;
+	cap-sd-highspeed;
+	cd-gpios = <&gpio1 11 GPIO_ACTIVE_LOW>;
+	no-sdio;
+	no-mmc;
+	status = "okay";
+};
