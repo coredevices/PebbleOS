@@ -36,6 +36,9 @@ struct pbl_disk;
 /** @brief Class of the disks. */
 extern const struct pbl_device_class pbl_disk_class;
 
+/** @brief The card in the board's SD card slot. */
+extern const struct pbl_disk *const SD_CARD;
+
 /** @brief What a disk is made of. */
 struct pbl_disk_info {
   /** Size of a sector, in bytes. */

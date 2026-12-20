@@ -334,6 +334,7 @@ class header, as `SPEAKER`:
 | `backlight` | `backlight` | `BACKLIGHT` |
 | `status_led` | `led` | |
 | `flash` | `flash` | `FLASH` |
+| `sd_card` | `disk` | |
 | `accel` | `sensor` | `SENSOR_ACCEL` |
 | `gyro` | `sensor` | `SENSOR_GYRO` |
 | `mag` | `sensor` | `SENSOR_MAG` |
