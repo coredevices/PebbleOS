@@ -299,6 +299,64 @@
 			};
 		};
 
+		dfsdm1: dfsdm@40016000 {
+			compatible = "st,stm32l5-dfsdm";
+			reg = <0x40016000 0x400>;
+			clocks = <&rcc STM32L5_RCC_CLK_DFSDM1>, <&rcc STM32L5_RCC_CLK_SAI1>;
+			clock-names = "dfsdm", "audio";
+			#address-cells = <1>;
+			#size-cells = <0>;
+			status = "disabled";
+
+			dfsdm1_filter0: filter@0 {
+				compatible = "st,stm32-dfsdm-adc";
+				reg = <0>;
+				interrupts = <102>;
+				dmas = <&dmamux1 86 0x20000 0>;
+				dma-names = "rx";
+				#io-channel-cells = <1>;
+				#address-cells = <1>;
+				#size-cells = <0>;
+				status = "disabled";
+			};
+
+			dfsdm1_filter1: filter@1 {
+				compatible = "st,stm32-dfsdm-adc";
+				reg = <1>;
+				interrupts = <103>;
+				dmas = <&dmamux1 87 0x20000 0>;
+				dma-names = "rx";
+				#io-channel-cells = <1>;
+				#address-cells = <1>;
+				#size-cells = <0>;
+				status = "disabled";
+			};
+
+			dfsdm1_filter2: filter@2 {
+				compatible = "st,stm32-dfsdm-adc";
+				reg = <2>;
+				interrupts = <104>;
+				dmas = <&dmamux1 88 0x20000 0>;
+				dma-names = "rx";
+				#io-channel-cells = <1>;
+				#address-cells = <1>;
+				#size-cells = <0>;
+				status = "disabled";
+			};
+
+			dfsdm1_filter3: filter@3 {
+				compatible = "st,stm32-dfsdm-adc";
+				reg = <3>;
+				interrupts = <105>;
+				dmas = <&dmamux1 89 0x20000 0>;
+				dma-names = "rx";
+				#io-channel-cells = <1>;
+				#address-cells = <1>;
+				#size-cells = <0>;
+				status = "disabled";
+			};
+		};
+
 		dma1: dma-controller@40020000 {
 			compatible = "st,stm32l5-dma", "st,stm32g4-dma";
 			reg = <0x40020000 0x400>;

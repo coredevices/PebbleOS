@@ -152,3 +152,9 @@
 0043-dt-bindings-iio-dac-st-stm32-dac-Add-STM32L5.patch:
   type: permanent
   reason: Upstream describes no STM32L5 part.
+0044-dt-bindings-iio-adc-st-stm32-dfsdm-adc-Add-STM32L5.patch:
+  type: permanent
+  reason: Upstream describes no STM32L5 part.
+0045-dt-bindings-iio-adc-st-stm32-dfsdm-adc-Add-sound-dai-cells.patch:
+  type: permanent
+  reason: Upstream names a child node describing no hardware as the audio interface.

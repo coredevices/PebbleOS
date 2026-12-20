@@ -1,0 +1,28 @@
+From 0000000000000000000000000000000000000000 Mon Sep 17 00:00:00 2001
+From: Gerard Marull-Paretas <gerard@teslabs.com>
+Date: Sun, 20 Dec 2026 12:00:00 +0100
+Subject: [PATCH] dt-bindings: iio: adc: st,stm32-dfsdm-adc: Add STM32L5
+
+The DFSDM of the STM32L5 has the registers of the one of the STM32H7,
+with 8 channels and 4 filters.
+
+Upstream describes no STM32L5 part, so this stays a fixup.
+---
+ iio/adc/st,stm32-dfsdm-adc.yaml | 1 +
+ 1 file changed, 1 insertion(+)
+
+diff --git a/iio/adc/st,stm32-dfsdm-adc.yaml b/iio/adc/st,stm32-dfsdm-adc.yaml
+index c24ac98..deebc3b 100644
+--- a/iio/adc/st,stm32-dfsdm-adc.yaml
++++ b/iio/adc/st,stm32-dfsdm-adc.yaml
+@@ -26,6 +26,7 @@ properties:
+   compatible:
+     enum:
+       - st,stm32h7-dfsdm
++      - st,stm32l5-dfsdm
+       - st,stm32mp1-dfsdm
+ 
+   reg:
+-- 
+2.45.2
+
