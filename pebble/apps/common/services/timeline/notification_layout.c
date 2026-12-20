@@ -1070,6 +1070,8 @@ static PreferredContentSize prv_content_size(void) {
 #define CONV_MESSAGE_GAP 4
 // On rect, enough that the message above doesn't show under the banner
 #define CONV_MESSAGE_GAP_RECT 10
+//! Rect: the strip under the banner that shows there are earlier messages
+#define CONV_MORE_ABOVE_H 8
 
 // A zero-height node that records where it lands in the view
 static void prv_conv_mark_callback(GContext *ctx, const GRect *box,
@@ -1140,9 +1142,8 @@ static GTextNode *prv_create_conversation_node(const LayoutLayer *layout_ref,
     const NotificationConversationMessage *prev = (i > 0) ? (msg - 1) : nullptr;
     const time_t gap = prev ? (msg->timestamp - prev->timestamp) : (newest_time - msg->timestamp);
     const bool show_time = (gap >= CONV_TIME_GAP_S);
-    if (layout->conv_warp) {
-      prv_conv_add_mark(container, &layout->conv_marks[2 * i]);
-    } else if (layout->info.open_at && uuid_equal(&msg->id, layout->info.open_at)) {
+    prv_conv_add_mark(container, &layout->conv_marks[2 * i]);
+    if (!layout->conv_warp && layout->info.open_at && uuid_equal(&msg->id, layout->info.open_at)) {
       prv_conv_add_mark(container, &layout->conv_open_top);
       // Its row starts with a small line: the time or the sender
       layout->conv_open_sender =
@@ -1159,9 +1160,7 @@ static GTextNode *prv_create_conversation_node(const LayoutLayer *layout_ref,
       prv_conv_text_node(container, msg->sender, 0, FONT_KEY_GOTHIC_14_BOLD, sender_color);
     }
     const char *font_key = body_font;
-    if (layout->conv_warp) {
-      prv_conv_add_mark(container, &layout->conv_body_tops[i]);
-    }
+    prv_conv_add_mark(container, &layout->conv_body_tops[i]);
     GTextNodeText *body = prv_conv_text_node(container, msg->body, 0, font_key, GColorClear);
     if (body) {
       layout->conv_line_h = fonts_get_font_height(body->font);
@@ -1454,6 +1453,31 @@ static void prv_card_init(NotificationLayout *layout, AttributeList *attributes,
   layer_add_child(&layout->layout.layer, kino_layer_get_layer(&layout->icon_layer));
 }
 
+#if PBL_RECT
+//! The first place at or below view y where a line can start the page whole: a message's top, or
+//! a body line's capital line (the line above's descenders end just above it). A message's last
+//! line alone at the top reads as noise, so that one is skipped.
+static int16_t prv_conv_clean_top(const NotificationLayout *layout, int16_t y) {
+  for (int i = 0; i < layout->conv_end; i++) {
+    const int16_t start = layout->conv_marks[2 * i];
+    const int16_t next = (i + 1 < layout->conv_end) ? layout->conv_marks[2 * i + 2]
+                                                    : layout->conv_newest_top;
+    const int16_t end = next - CONV_MESSAGE_GAP_RECT - layout->conv_sender_lift;
+    if (y <= start) {
+      return start;
+    }
+    for (int16_t line = layout->conv_body_tops[i] + layout->conv_line_shift + 1;
+         (layout->conv_line_h > 0) && (line + layout->conv_line_h < end);
+         line += layout->conv_line_h) {
+      if (y <= line) {
+        return line;
+      }
+    }
+  }
+  return layout->conv_newest_top;
+}
+#endif
+
 static void prv_init_conversation_view(NotificationLayout *layout) {
   if (layout->conv_warp) {
     layout->earlier_node = prv_create_earlier_view(layout);
@@ -1463,8 +1487,9 @@ static void prv_init_conversation_view(NotificationLayout *layout) {
   if (!layout->view_node) {
     return;
   }
-  // Opens with the newest message (or the one picked) where a single notification's text starts,
-  // the chat above it, under a banner that stays put until Down moves past the newest message
+  // Opens with the newest message at the bottom and the chat above it filling the page,
+  // under a banner that stays put until Down moves past the newest message. A picked message, or
+  // a newest one taller than the page, opens at the top instead.
   layout->conv_fitting = true;
   prv_card_render(layout, graphics_context_get_current_context(), false /* render */);
   layout->conv_fitting = false;
@@ -1474,13 +1499,29 @@ static void prv_init_conversation_view(NotificationLayout *layout) {
   const bool sender_first =
       layout->conv_open_top ? layout->conv_open_sender : layout->info.conversation->newest_sender[0];
   const int16_t lift = sender_first ? layout->conv_sender_lift : 0;
-  const int16_t rest = PBL_MAX(top - layout->conv_first_top - lift, 0);
-  // A short newest message still reaches the top: the card runs on blank below it
+  // Scrolled, the text starts below the strip that shows there is more above
+  const int16_t text_top = LAYOUT_BANNER_HEIGHT_RECT + CONV_MORE_ABOVE_H;
+  // Scrolled by fill, the newest message ends at the bottom of the page
+  const int16_t fill = layout->view_size.h - CARD_BOTTOM_PADDING - prv_get_page_height();
+  int16_t rest;
+  if (layout->conv_open_top || (fill > top - lift - text_top)) {
+    rest = (top - lift > layout->conv_first_top) ? (top - lift - text_top) : 0;
+  } else if (fill <= 0) {
+    rest = 0;
+  } else {
+    const int16_t clean = prv_conv_clean_top(layout, fill + text_top);
+    rest = clean - ((clean == top) ? lift : 0) - text_top;
+  }
+  rest = PBL_MAX(rest, 0);
+  layout->layout.scroll_start = rest;
+  // The card must reach rest: measured with what follows the chat (the pills)
+  layout->view_size = GSizeZero;
+  graphics_text_node_clear_cached_size(layout->view_node);
+  prv_card_render(layout, graphics_context_get_current_context(), false /* render */);
   const int16_t short_by = rest + prv_get_swap_layer_height() - layout->view_size.h;
-  if (short_by > 0) {
+  if ((rest > 0) && (short_by > 0)) {
     layout->view_node->margin.h += short_by;
   }
-  layout->layout.scroll_start = rest;
   layout->view_size = GSizeZero;
   graphics_text_node_clear_cached_size(layout->view_node);
   // The banner draws the icon while it stays put
@@ -1756,6 +1797,20 @@ static void prv_draw_banner_rect(NotificationLayout *layout, GContext *ctx) {
       -PBL_CLAMP(layout->layout.layer.frame.origin.y, -prv_banner_pinned_scroll(layout), 0);
   graphics_context_set_fill_color(ctx, prv_layout_get_colors((LayoutLayer *)layout)->bg_color);
   graphics_fill_rect(ctx, &GRect(0, pinned_y, PBL_DISPLAY_WIDTH, LAYOUT_BANNER_HEIGHT_RECT));
+  if ((layout->layout.scroll_start > 0) &&
+      (layout->layout.layer.frame.origin.y == -layout->layout.scroll_start)) {
+    // At rest with earlier messages above: an arrow on a strip under the banner
+    const int16_t strip_y = pinned_y + LAYOUT_BANNER_HEIGHT_RECT;
+    graphics_context_set_fill_color(ctx, system_theme_get_bg_color());
+    graphics_fill_rect(ctx, &GRect(0, strip_y, PBL_DISPLAY_WIDTH, CONV_MORE_ABOVE_H));
+    graphics_context_set_fill_color(ctx, system_theme_get_fg_color());
+    // Up against the banner: a body line's dots and accents start right under the strip
+    const int16_t y = strip_y + 1;
+    for (int16_t i = 0; i < 4; i++) {
+      graphics_fill_rect(ctx, &GRect(PBL_DISPLAY_WIDTH / 2 - i, y + i, 2 * i + 1, 1));
+    }
+    graphics_context_set_fill_color(ctx, prv_layout_get_colors((LayoutLayer *)layout)->bg_color);
+  }
   KinoLayer *icon = &layout->icon_layer;
   if (layer_get_hidden(kino_layer_get_layer(icon)) && kino_layer_get_reel(icon)) {
     const GPoint reel_origin = kino_layer_get_reel_bounds(icon).origin;
@@ -2156,12 +2211,13 @@ static void prv_conv_warp_render(NotificationLayout *layout, GContext *ctx, bool
   applib_free(map);
 }
 
-//! A small arrow under the banner while there are earlier messages above
-static void prv_draw_more_above(GContext *ctx) {
-  const int16_t y = LAYOUT_TOP_BANNER_HEIGHT_ROUND - STATUS_BAR_LAYER_HEIGHT + 3;
+//! A small arrow at the bottom of the banner, under its title, while there are earlier messages
+//! above: the squeezed chat starts right under the banner
+static void prv_draw_more_above(GContext *ctx, GColor banner_color) {
+  const int16_t y = LAYOUT_TOP_BANNER_HEIGHT_ROUND - STATUS_BAR_LAYER_HEIGHT - 6;
   const int16_t cx = PBL_DISPLAY_WIDTH / 2;
-  graphics_context_set_fill_color(ctx, system_theme_get_fg_color());
-  for (int16_t i = 0; i < 5; i++) {
+  graphics_context_set_fill_color(ctx, gcolor_legible_over(banner_color));
+  for (int16_t i = 0; i < 4; i++) {
     graphics_fill_rect(ctx, &GRect(cx - i, y + i, 2 * i + 1, 1));
   }
 }
@@ -2246,7 +2302,7 @@ static PBL_NOINLINE void prv_card_render_internal(NotificationLayout *layout, GC
       ctx->draw_state.drawing_box.origin.y -= scrolled;
       prv_draw_banner_round(layout, ctx, &pinned, *prv_layout_get_colors((LayoutLayer *)layout));
       if (scrolled < 0 && layout->conv_more_above) {
-        prv_draw_more_above(ctx);
+        prv_draw_more_above(ctx, prv_layout_get_colors((LayoutLayer *)layout)->bg_color);
       }
       ctx->draw_state.drawing_box.origin.y += scrolled;
     }

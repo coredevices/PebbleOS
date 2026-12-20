@@ -1494,7 +1494,7 @@ PBL_TEST(notification_window, huge_paging) {
 }
 
 PBL_TEST(notification_window, conversation_opens_at_newest) {
-  // A chat card opens with its newest message where a notification's text starts, a short one too
+  // A chat card opens with its newest message at the bottom and the chat above it
   static const struct {
     const char *sender;
     const char *body;
@@ -1510,6 +1510,58 @@ PBL_TEST(notification_window, conversation_opens_at_newest) {
     .sender = "Pebble- OED Discussion",
     .title = "Pebble- OED Discussion",
     .body = "10 mA is enough.",
+    .show_notification_timestamp = true,
+    .timestamp = "Now",
+    .background_color = GColorPictonBlue,
+  };
+  prv_prepare_canvas_and_render_notification_windows(1 /* num_down_scrolls */);
+  FAKE_GRAPHICS_CONTEXT_CHECK_DEST_BITMAP_FILE();
+}
+
+PBL_TEST(notification_window, conversation_overflow_descenders) {
+  // The chat above starts on a whole line under the arrow: no cut line or descenders show
+  static const struct {
+    const char *sender;
+    const char *body;
+  } earlier[] = {
+    {"Thomas", "Happy holidays, enjoy the trip!"},
+    {"Jo", "Typing quietly by the pool, jelly in hand"},
+    {"Abe", "Yep, going jogging at 9, joining?"},
+    {"Thomas", "Sorry, plenty going on: gym, yoga, piggyback jog, guitar gig"},
+  };
+  s_test_earlier = (void *)earlier;
+  s_test_num_earlier = sizeof(earlier) / sizeof(earlier[0]);
+  s_test_data = (NotificationWindowTestData){
+    .icon_id = TIMELINE_RESOURCE_GENERIC_SMS,
+    .app_name = "WeChat",
+    .sender = "Pebble- OED Discussion",
+    .title = "Pebble- OED Discussion",
+    .body = "Yup",
+    .show_notification_timestamp = true,
+    .timestamp = "Now",
+    .background_color = GColorPictonBlue,
+  };
+  prv_prepare_canvas_and_render_notification_windows(1 /* num_down_scrolls */);
+  FAKE_GRAPHICS_CONTEXT_CHECK_DEST_BITMAP_FILE();
+}
+
+PBL_TEST(notification_window, conversation_long_newest) {
+  // A newest message taller than the page opens at its top, below the arrow
+  static const struct {
+    const char *sender;
+    const char *body;
+  } earlier[] = {
+    {"Thomas", "Haha"},
+  };
+  s_test_earlier = (void *)earlier;
+  s_test_num_earlier = sizeof(earlier) / sizeof(earlier[0]);
+  s_test_data = (NotificationWindowTestData){
+    .icon_id = TIMELINE_RESOURCE_GENERIC_SMS,
+    .app_name = "WeChat",
+    .sender = "Pebble- OED Discussion",
+    .title = "Pebble- OED Discussion",
+    .body = "Also: Sam is bringing the speakers, so we don't need to rent any, and Jo will pick up "
+            "the cake from the bakery on Main Street around 6. Can you grab ice on the way?",
     .show_notification_timestamp = true,
     .timestamp = "Now",
     .background_color = GColorPictonBlue,
