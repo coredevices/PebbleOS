@@ -17,6 +17,21 @@
 		};
 	};
 
+	can0_default: can0-default-state {
+		rx-pins {
+			pins = "PD0";
+			function = "can0_rx";
+			bias-pull-up;
+		};
+
+		tx-pins {
+			pins = "PD1";
+			function = "can0_tx";
+			drive-push-pull;
+			bias-disable;
+		};
+	};
+
 	i2c0_default: i2c0-default-state {
 		scl-pins {
 			pins = "PB6";

@@ -4,7 +4,7 @@
 
 :::{div} board-card
 
-:Board: `gd32e507z_eval`, `gd32e507z_eval/ethernet`
+:Board: `gd32e507z_eval`, `gd32e507z_eval/can`, `gd32e507z_eval/ethernet`
 :SoC: GigaDevice GD32E507
 :::
 
@@ -82,6 +82,16 @@ on PG5. JP16 gives PA7 to the controller in position 1-2, as the board
 comes, and to the Ethernet PHY in position 2-3. The readings taken for the
 edges of the panel are those of one board, and differ somewhat from a panel
 to the next.
+
+## CAN
+
+The transceiver, an SN65HVD230 with a 120 Ω termination across the bus, is on
+CAN0 remapped to PD0 (RX) and PD1 (TX), which are also two data lines of the
+display. P2 and P3 give those pins to the transceiver in position 2-3, and
+so take them from the display.
+
+`gd32e507z_eval/can` is the board with P2 and P3 so: it has the CAN bus, and
+not the display.
 
 ## EEPROM
 
