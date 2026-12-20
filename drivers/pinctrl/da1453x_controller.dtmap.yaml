@@ -1,0 +1,13 @@
+# SPDX-FileCopyrightText: 2026 Core Devices LLC
+# SPDX-License-Identifier: Apache-2.0
+
+compatible: renesas,da14535-pinctrl
+config: PINCTRL_DA1453X
+class: pinctrl_controller
+define: PBL_PINCTRL_DA1453X_DEFINE
+symbol: pbl_pinctrl_da1453x
+args:
+  - name: true
+  - reg: 0
+  - phandle: renesas,crg-aon
+    as: syscon

@@ -1,0 +1,17 @@
+# SPDX-FileCopyrightText: 2026 Core Devices LLC
+# SPDX-License-Identifier: Apache-2.0
+
+compatible: renesas,da14535-pinctrl
+config: PINCTRL_DA1453X
+class: pinctrl
+pinctrl:
+  define: PBL_PINCTRL_DA1453X_DT_STATE
+  pin: "PBL_PINCTRL_DA1453X_PIN(DA1453X_{pin}, DA1453X_PID_{function})"
+  flags:
+    bias-disable: PBL_PINCTRL_DA1453X_NO_PULL
+    bias-pull-up: PBL_PINCTRL_DA1453X_PULL_UP
+    bias-pull-down: PBL_PINCTRL_DA1453X_PULL_DOWN
+    drive-push-pull: PBL_PINCTRL_DA1453X_PUSH_PULL
+    input-enable: PBL_PINCTRL_DA1453X_INPUT
+    output-low: PBL_PINCTRL_DA1453X_OUTPUT_LOW
+    output-high: PBL_PINCTRL_DA1453X_OUTPUT_HIGH
