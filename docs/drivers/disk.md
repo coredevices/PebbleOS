@@ -26,3 +26,9 @@ them itself.
 The RAM disk has no hardware to describe, so it is not a devicetree node: the
 driver defines its one device, `CONFIG_DISK_RAM_SIZE` KiB of the
 application's RAM in 512-byte sectors, zeroed at boot.
+
+A disk whose medium can be removed is there with or without it: without, its
+calls fail with `-ENXIO`, and its driver tells the listeners added with
+`pbl_disk_add_listener()` when a medium comes or goes. The FAT file system
+mounts the new medium at the next access, and files left open on the old one
+fail.
