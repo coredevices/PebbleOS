@@ -7,8 +7,8 @@
 
 #include <pbl_arch_irq.h>
 
-// The atomic operations the compiler calls out for, without the A extension: with every
-// interrupt masked, on the one core there is
+// The atomic operations the compiler calls out for, on CPUs without atomic instructions: with
+// every interrupt masked, on the one core there is
 
 #define ATOMIC_FETCH_OP(name, size, type, expr)                                           \
   PBL_USED type __atomic_fetch_##name##_##size(volatile void *ptr, type val, int order) { \

@@ -326,6 +326,12 @@ config ARCH_HAS_RESET
       arch_reset(), which the kernel uses when the SoC has no reset of
       its own.
 
+config ARCH_NEEDS_ATOMIC_CALLS
+    bool
+    help
+      The CPU has no atomic instructions: the kernel provides the atomic
+      operations the compiler calls out for, with every interrupt masked.
+
 config ARCH_HAS_THREAD_ABORTED
     bool
     help

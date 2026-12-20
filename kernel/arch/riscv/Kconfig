@@ -7,6 +7,7 @@ rsource "vendor/*/Kconfig"
 config ARCH_RISCV
     bool
     select ARCH_HAS_ICACHE_SYNC
+    select ARCH_NEEDS_ATOMIC_CALLS if !RISCV_ISA_EXT_A
     help
       32-bit RISC-V core, in machine mode. Selected through the CPU the
       SoC selects. The CPU provides the interrupt that switches threads,
@@ -25,8 +26,7 @@ config RISCV_ISA_EXT_M
 config RISCV_ISA_EXT_A
     bool
     help
-      Atomic instructions. Without them, the kernel provides the atomic
-      operations the compiler calls out for.
+      Atomic instructions.
 
 config RISCV_ISA_EXT_C
     bool
