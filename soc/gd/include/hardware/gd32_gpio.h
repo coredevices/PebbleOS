@@ -37,8 +37,9 @@
 #define GD32_AFIO_PCF_OFFSET(port) (0x003cU + 4U * (port))
 
 // Reads back undefined: all ones leaves the debug port as it is
-#define AFIO_PCF0_SWJ_CFG_MASK PBL_GENMASK(26, 24)
-#define AFIO_PCF0_ENET_PHY_SEL PBL_BIT(23)
+#define AFIO_PCF0_TIMER4CH3_IREMAP PBL_BIT(16)
+#define AFIO_PCF0_SWJ_CFG_MASK     PBL_GENMASK(26, 24)
+#define AFIO_PCF0_ENET_PHY_SEL     PBL_BIT(23)
 
 #define AFIO_PCF1_EXMC_NADV PBL_BIT(10)
 

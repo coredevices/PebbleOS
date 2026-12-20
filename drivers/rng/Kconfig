@@ -8,6 +8,7 @@ menuconfig RNG
 
 if RNG
 
+rsource "Kconfig.gd32_timer"
 rsource "Kconfig.nrf5"
 rsource "Kconfig.nrf_cracen"
 rsource "Kconfig.rp2350"
