@@ -66,6 +66,7 @@ enum kernel {
   KERNEL_CLK48,
   KERNEL_FDCAN,
   KERNEL_SDMMC,
+  KERNEL_SAI,
 };
 
 #define BUS  0xffU
@@ -73,7 +74,7 @@ enum kernel {
 // The 48 MHz clock, as the CLK48 selection of the RNG gives it
 #define CLK48 0xfdU
 
-static const uint8_t s_kernel_parents[][4] = {
+static const uint8_t s_kernel_parents[][8] = {
   [KERNEL_USART] = {BUS, STM32L5_CLK_SYS, STM32L5_CLK_HSI16, STM32L5_CLK_LSE},
   [KERNEL_I2C] = {BUS, STM32L5_CLK_SYS, STM32L5_CLK_HSI16, NONE},
   [KERNEL_LPTIM] = {BUS, STM32L5_CLK_LSI, STM32L5_CLK_HSI16, STM32L5_CLK_LSE},
@@ -82,20 +83,36 @@ static const uint8_t s_kernel_parents[][4] = {
   [KERNEL_FDCAN] = {STM32L5_CLK_HSE, STM32L5_CLK_PLL_Q, NONE, NONE},
   // A one-bit field, the bit above it reserved
   [KERNEL_SDMMC] = {CLK48, STM32L5_CLK_PLL_P, NONE, NONE},
+  [KERNEL_SAI] = {
+    STM32L5_CLK_PLLSAI1_P, NONE, STM32L5_CLK_PLL_P, NONE, STM32L5_CLK_HSI16, NONE, NONE, NONE
+  },
 };
 
-// An enable bit of a peripheral clock on a bus, HCLK, PCLK1 or PCLK2, with the two-bit field of
-// its kernel clock selection, in CCIPR1 or CCIPR2, if it has one
+// Width of the selection field of each kernel clock, two bits unless given
+static const uint8_t s_kernel_bits[] = {
+  [KERNEL_SAI] = 3U,
+};
+
+// An enable bit of a peripheral clock on a bus, HCLK, PCLK1 or PCLK2, with the field of its kernel
+// clock selection, in CCIPR1 or CCIPR2, if it has one
 struct gate {
   uint8_t reg;
   uint8_t bit : 5;
   uint8_t bus : 2;
   // A timer, which runs at twice its APB clock when that one is divided
   uint8_t timer : 1;
-  uint8_t kernel : 3;
+  uint8_t kernel : 4;
   uint8_t ccipr2 : 1;
   uint8_t sel_shift : 5;
 };
+
+static uint32_t prv_kernel_mask(const struct gate *gate) {
+  const uint32_t bits = (gate->kernel < sizeof(s_kernel_bits) && s_kernel_bits[gate->kernel] != 0U)
+                            ? s_kernel_bits[gate->kernel]
+                            : 2U;
+
+  return PBL_GENMASK(bits - 1U, 0U);
+}
 
 // The gated clocks follow the others
 #define FIRST_GATE STM32L5_CLK_DMA1
@@ -185,6 +202,7 @@ static const struct gate s_gates[PBL_CLK_STM32L5_NUM_CLKS - FIRST_GATE] = {
   [STM32L5_CLK_TIM15 - FIRST_GATE] = GATE_TIMER(APB2ENR, 16, PCLK2),
   [STM32L5_CLK_TIM16 - FIRST_GATE] = GATE_TIMER(APB2ENR, 17, PCLK2),
   [STM32L5_CLK_TIM17 - FIRST_GATE] = GATE_TIMER(APB2ENR, 18, PCLK2),
+  [STM32L5_CLK_SAI1 - FIRST_GATE] = GATE_KERNEL(APB2ENR, 21, PCLK2, SAI, CCIPR2, SAI1SEL_MASK),
 };
 
 static const struct pbl_clk_stm32l5 *prv_rcc(const struct pbl_clk_controller *ctrl) {
@@ -399,7 +417,7 @@ static int prv_disable(const struct pbl_clk_controller *ctrl, uint32_t id) {
 // The kernel clock a peripheral selects
 static int prv_get_kernel_parent(const struct pbl_clk_controller *ctrl, const struct gate *gate,
                                  struct pbl_clk *parent) {
-  uint32_t sel = (pbl_readl(prv_sel_reg(ctrl, gate)) >> gate->sel_shift) & 0x3U;
+  uint32_t sel = (pbl_readl(prv_sel_reg(ctrl, gate)) >> gate->sel_shift) & prv_kernel_mask(gate);
   uint32_t id = s_kernel_parents[gate->kernel][sel];
 
   if (id == NONE) {
@@ -453,6 +471,7 @@ static int prv_get_parent(const struct pbl_clk_controller *ctrl, uint32_t id,
     case STM32L5_CLK_PLL_P:
     case STM32L5_CLK_PLL_Q:
     case STM32L5_CLK_PLL_R:
+    case STM32L5_CLK_PLLSAI1_P:
       *parent = CLK(ctrl, STM32L5_CLK_PLLSRC);
       return 0;
     case STM32L5_CLK_SYS:
@@ -556,6 +575,22 @@ static int prv_get_rate(const struct pbl_clk_controller *ctrl, uint32_t id, uint
 
       *rate_mhz = parent_mhz / (PBL_FIELD_GET(RCC_PLLCFGR_PLLM_MASK, pllcfgr) + 1U) *
                   PBL_FIELD_GET(RCC_PLLCFGR_PLLN_MASK, pllcfgr) / div;
+      return 0;
+    }
+    case STM32L5_CLK_PLLSAI1_P: {
+      uint32_t cfg = prv_getreg(rcc, STM32L5_RCC_PLLSAI1CFGR_OFFSET);
+      uint32_t div = PBL_FIELD_GET(RCC_PLLCFGR_PLLPDIV_MASK, cfg);
+
+      if ((prv_getreg(rcc, STM32L5_RCC_CR_OFFSET) & RCC_CR_PLLSAI1ON) == 0U) {
+        *rate_mhz = 0U;
+        return 0;
+      }
+      if (div == 0U) {
+        div = (cfg & RCC_PLLCFGR_PLLP) != 0U ? 17U : 7U;
+      }
+
+      *rate_mhz = parent_mhz / (PBL_FIELD_GET(RCC_PLLCFGR_PLLM_MASK, cfg) + 1U) *
+                  PBL_FIELD_GET(RCC_PLLCFGR_PLLN_MASK, cfg) / div;
       return 0;
     }
     case STM32L5_CLK_HCLK:
@@ -806,15 +841,14 @@ static int prv_set_kernel_parent(const struct pbl_clk_controller *ctrl, const st
     return -EINVAL;
   }
 
-  for (uint32_t sel = 0U; sel < 4U; sel++) {
+  const uint32_t mask = prv_kernel_mask(gate);
+
+  for (uint32_t sel = 0U; sel <= mask; sel++) {
     uint32_t id = s_kernel_parents[gate->kernel][sel];
 
-    if (id == CLK48 && prv_set_kernel_parent(ctrl, prv_gate(STM32L5_CLK_RNG), parent) == 0) {
-      pbl_modifyl(0x3U << gate->sel_shift, sel << gate->sel_shift, prv_sel_reg(ctrl, gate));
-      return 0;
-    }
-    if ((id == BUS ? prv_bus(gate) : id) == parent->id) {
-      pbl_modifyl(0x3U << gate->sel_shift, sel << gate->sel_shift, prv_sel_reg(ctrl, gate));
+    if ((id == CLK48 && prv_set_kernel_parent(ctrl, prv_gate(STM32L5_CLK_RNG), parent) == 0) ||
+        (id != NONE && id != CLK48 && (id == BUS ? prv_bus(gate) : id) == parent->id)) {
+      pbl_modifyl(mask << gate->sel_shift, sel << gate->sel_shift, prv_sel_reg(ctrl, gate));
       return 0;
     }
   }
@@ -913,6 +947,71 @@ static int prv_pll_set_rate(const struct pbl_clk_stm32l5 *rcc, uint32_t id, uint
   return -EINVAL;
 }
 
+static void prv_write_pllsai1(const struct pbl_clk_stm32l5 *rcc, uint32_t m, uint32_t n,
+                              uint32_t p) {
+  const uint32_t src =
+      PBL_FIELD_GET(RCC_PLLCFGR_PLLSRC_MASK, prv_getreg(rcc, STM32L5_RCC_PLLCFGR_OFFSET));
+
+  pbl_writel(PBL_FIELD_PREP(RCC_PLLCFGR_PLLSRC_MASK, src) |
+                 PBL_FIELD_PREP(RCC_PLLCFGR_PLLM_MASK, m - 1U) |
+                 PBL_FIELD_PREP(RCC_PLLCFGR_PLLN_MASK, n) | RCC_PLLCFGR_PLLPEN |
+                 PBL_FIELD_PREP(RCC_PLLCFGR_PLLPDIV_MASK, p),
+             rcc->base + STM32L5_RCC_PLLSAI1CFGR_OFFSET);
+}
+
+// Configures PLLSAI1 for the rate of its P output nearest to the one asked, from the source of the
+// main PLL, as audio rates need, then starts it
+static int prv_pllsai1_set_rate(const struct pbl_clk_stm32l5 *rcc, uint64_t rate_mhz,
+                                uint64_t src_mhz) {
+  uint64_t best_err = UINT64_MAX;
+  uint32_t best_m = 0U, best_n = 0U, best_p = 0U;
+
+  if (rate_mhz == 0U || src_mhz == 0U) {
+    return -EINVAL;
+  }
+
+  for (uint32_t m = 1U; m <= PLL_DIVM_MAX; m++) {
+    uint64_t ref_mhz = src_mhz / m;
+
+    if (ref_mhz < (uint64_t)PLL_REF_MIN_HZ * PBL_MILLIHZ_PER_HZ ||
+        ref_mhz > (uint64_t)PLL_REF_MAX_HZ * PBL_MILLIHZ_PER_HZ) {
+      continue;
+    }
+    for (uint32_t n = PLL_DIVN_MIN; n <= PLL_DIVN_MAX; n++) {
+      uint64_t vco_mhz = ref_mhz * n;
+
+      if (vco_mhz < (uint64_t)PLL_VCO_MIN_HZ * PBL_MILLIHZ_PER_HZ ||
+          vco_mhz > (uint64_t)PLL_VCO_MAX_HZ * PBL_MILLIHZ_PER_HZ) {
+        continue;
+      }
+      for (uint32_t p = PLL_DIVP_MIN; p <= PLL_DIVP_MAX; p++) {
+        uint64_t out_mhz = vco_mhz / p;
+        uint64_t err = out_mhz > rate_mhz ? out_mhz - rate_mhz : rate_mhz - out_mhz;
+
+        if (err < best_err) {
+          best_err = err;
+          best_m = m;
+          best_n = n;
+          best_p = p;
+        }
+      }
+    }
+  }
+
+  if (best_p == 0U) {
+    return -EINVAL;
+  }
+
+  pbl_modifyl(RCC_CR_PLLSAI1ON, 0U, rcc->base + STM32L5_RCC_CR_OFFSET);
+  while ((prv_getreg(rcc, STM32L5_RCC_CR_OFFSET) & RCC_CR_PLLSAI1RDY) != 0U) {
+  }
+
+  prv_write_pllsai1(rcc, best_m, best_n, best_p);
+
+  return prv_osc_on(rcc, STM32L5_RCC_CR_OFFSET, RCC_CR_PLLSAI1ON, RCC_CR_PLLSAI1RDY,
+                    PLLRDY_TIMEOUT_US);
+}
+
 static int prv_set_rate(const struct pbl_clk_controller *ctrl, uint32_t id, uint64_t rate_mhz,
                         uint64_t parent_mhz) {
   const struct pbl_clk_stm32l5 *rcc = prv_rcc(ctrl);
@@ -931,6 +1030,10 @@ static int prv_set_rate(const struct pbl_clk_controller *ctrl, uint32_t id, uint
 
   if (id == STM32L5_CLK_MSI) {
     return prv_msi_set_rate(ctrl, rate_mhz);
+  }
+
+  if (id == STM32L5_CLK_PLLSAI1_P) {
+    return prv_pllsai1_set_rate(rcc, rate_mhz, parent_mhz);
   }
 
   if (rate_mhz == 0U || rate_mhz > SYS_MAX_MHZ || parent_mhz % rate_mhz != 0U) {
