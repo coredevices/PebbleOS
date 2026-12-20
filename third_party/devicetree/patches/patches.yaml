@@ -119,3 +119,6 @@
 0032-dt-bindings-arm-stm32-Add-NUCLEO-H743ZI.patch:
   type: temporary
   status: not-submitted
+0033-dt-bindings-clock-st-stm32-rcc-Add-STM32H723.patch:
+  type: permanent
+  reason: Upstream describes no STM32H723 part.

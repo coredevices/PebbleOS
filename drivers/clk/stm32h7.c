@@ -64,10 +64,28 @@ static bool s_sys_on_pll1;
 #define OSCRDY_TIMEOUT_US 1000U
 #define LSERDY_TIMEOUT_US 2000000U
 
-// Maximums at VOS1
-#define CPU_MAX_MHZ  PBL_MHZ_TO_MILLIHZ(400)
-#define HCLK_MAX_MHZ PBL_MHZ_TO_MILLIHZ(240)
-#define PCLK_MAX_MHZ PBL_MHZ_TO_MILLIHZ(120)
+// Maximums of the CPU, the AHB and the APBs, at the voltage scale a part runs at: VOS1, or VOS0
+// on the STM32H723, whose 550 MHz also take the CPU frequency boost of the option bytes
+struct limits {
+  uint64_t cpu_mhz;
+  uint64_t hclk_mhz;
+  uint64_t pclk_mhz;
+  uint32_t vos;
+};
+
+static const struct limits s_limits[] = {
+  [PBL_CLK_STM32H7_PART_H743] =
+      {.cpu_mhz = PBL_MHZ_TO_MILLIHZ(400),
+       .hclk_mhz = PBL_MHZ_TO_MILLIHZ(240),
+       .pclk_mhz = PBL_MHZ_TO_MILLIHZ(120),
+       .vos = PWR_D3CR_VOS_SCALE1},
+  [PBL_CLK_STM32H7_PART_H723] = {
+    .cpu_mhz = PBL_MHZ_TO_MILLIHZ(550),
+    .hclk_mhz = PBL_MHZ_TO_MILLIHZ(275),
+    .pclk_mhz = PBL_MILLIHZ_PER_HZ * 137500000ULL,
+    .vos = PWR_D3CR_VOS_SCALE0
+  },
+};
 
 // PLL reference and wide-range VCO limits
 #define PLL_REF_MIN_MHZ PBL_MHZ_TO_MILLIHZ(2)
@@ -698,10 +716,11 @@ static void prv_limit_buses(const struct pbl_clk_stm32h7 *rcc, uint64_t sys_mhz)
   uint32_t d1cfgr = prv_getreg(rcc, STM32H7_RCC_D1CFGR_OFFSET);
   uint64_t cpu_mhz = sys_mhz / prv_ahb_div(PBL_FIELD_GET(RCC_D1CFGR_D1CPRE_MASK, d1cfgr));
   uint64_t hclk_mhz = cpu_mhz / prv_ahb_div(PBL_FIELD_GET(RCC_D1CFGR_HPRE_MASK, d1cfgr));
+  const struct limits *max = &s_limits[rcc->part];
   uint32_t hdiv = 1U;
   uint32_t pdiv = 1U;
 
-  while (hclk_mhz > HCLK_MAX_MHZ * hdiv && hdiv < 512U) {
+  while (hclk_mhz > max->hclk_mhz * hdiv && hdiv < 512U) {
     hdiv *= 2U;
   }
   if (hdiv > 1U) {
@@ -711,7 +730,7 @@ static void prv_limit_buses(const struct pbl_clk_stm32h7 *rcc, uint64_t sys_mhz)
     hclk_mhz /= hdiv;
   }
 
-  while (hclk_mhz > PCLK_MAX_MHZ * pdiv && pdiv < 16U) {
+  while (hclk_mhz > max->pclk_mhz * pdiv && pdiv < 16U) {
     pdiv *= 2U;
   }
   if (pdiv > 1U) {
@@ -766,7 +785,7 @@ static int prv_set_sys_parent(const struct pbl_clk_controller *ctrl, const struc
   }
   if (rate_mhz / prv_ahb_div(PBL_FIELD_GET(RCC_D1CFGR_D1CPRE_MASK,
                                            prv_getreg(rcc, STM32H7_RCC_D1CFGR_OFFSET))) >
-      CPU_MAX_MHZ) {
+      s_limits[rcc->part].cpu_mhz) {
     return -EINVAL;
   }
 
@@ -933,12 +952,12 @@ static int prv_set_parent(const struct pbl_clk_controller *ctrl, uint32_t id,
 }
 
 // Configures a PLL for one of its outputs, with the first reference within limits and the other
-// outputs at the same rate, then starts it. P of PLL1 only divides by even numbers. PLL1 must not
-// run the system clock.
+// outputs at the same rate, then starts it. P of PLL1 only divides by even numbers, and by 1 on the
+// STM32H723. PLL1 must not run the system clock.
 static int prv_pll_set_rate(const struct pbl_clk_stm32h7 *rcc, uint32_t id, uint64_t rate_mhz,
                             uint64_t src_mhz) {
   uint32_t pll = prv_pll(id);
-  uint32_t step = id == STM32H7_CLK_PLL1_P ? 2U : 1U;
+  bool even = id == STM32H7_CLK_PLL1_P;
   uint32_t rge;
 
   if (src_mhz == 0U || rate_mhz == 0U) {
@@ -950,8 +969,12 @@ static int prv_pll_set_rate(const struct pbl_clk_stm32h7 *rcc, uint32_t id, uint
     return -EBUSY;
   }
 
-  for (uint32_t div = step; div <= PLL_DIVPQR_MAX; div += step) {
+  for (uint32_t div = 1U; div <= PLL_DIVPQR_MAX; div++) {
     uint64_t vco_mhz = rate_mhz * div;
+
+    if (even && div % 2U != 0U && (div != 1U || rcc->part != PBL_CLK_STM32H7_PART_H723)) {
+      continue;
+    }
 
     if (vco_mhz < PLL_VCO_MIN_MHZ || vco_mhz > PLL_VCO_MAX_MHZ) {
       continue;
@@ -1028,7 +1051,8 @@ static int prv_set_rate(const struct pbl_clk_controller *ctrl, uint32_t id, uint
     case STM32H7_CLK_SYS_D1CPRE:
     case STM32H7_CLK_HCLK:
       pre = prv_ahb_pre(div);
-      if (pre < 0 || rate_mhz > (id == STM32H7_CLK_HCLK ? HCLK_MAX_MHZ : CPU_MAX_MHZ)) {
+      if (pre < 0 || rate_mhz > (id == STM32H7_CLK_HCLK ? s_limits[rcc->part].hclk_mhz
+                                                        : s_limits[rcc->part].cpu_mhz)) {
         return -EINVAL;
       }
       prv_modify(rcc, STM32H7_RCC_D1CFGR_OFFSET,
@@ -1041,7 +1065,7 @@ static int prv_set_rate(const struct pbl_clk_controller *ctrl, uint32_t id, uint
     case STM32H7_CLK_PCLK3:
     case STM32H7_CLK_PCLK4:
       pre = prv_apb_pre(div);
-      if (pre < 0 || rate_mhz > PCLK_MAX_MHZ) {
+      if (pre < 0 || rate_mhz > s_limits[rcc->part].pclk_mhz) {
         return -EINVAL;
       }
       if (id == STM32H7_CLK_PCLK3) {
@@ -1111,8 +1135,8 @@ int pbl_clk_stm32h7_init(const struct pbl_device *dev) {
     return ret;
   }
 
-  // Any rate runs at VOS1
-  pbl_modifyl(PWR_D3CR_VOS_MASK, PBL_FIELD_PREP(PWR_D3CR_VOS_MASK, PWR_D3CR_VOS_SCALE1),
+  // Any rate runs at the highest voltage scale of the part
+  pbl_modifyl(PWR_D3CR_VOS_MASK, PBL_FIELD_PREP(PWR_D3CR_VOS_MASK, s_limits[rcc->part].vos),
               rcc->pwr + STM32H7_PWR_D3CR_OFFSET);
   ret = PBL_POLL_BUSY_US((pbl_readl(rcc->pwr + STM32H7_PWR_D3CR_OFFSET) & PWR_D3CR_VOSRDY) != 0U,
                          10U, ACTVOSRDY_TIMEOUT_US);
