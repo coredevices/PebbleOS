@@ -77,6 +77,12 @@ connector, with:
 
 RESET and PWDN of the module are strapped on the board.
 
+### GalaxyCore GC032A DVP module
+
+[`dvp_gc032a`](../../addons/dvp_gc032a/index.md), on the DVP camera
+connector, with the jumpers of the OV2640 module. The sensor has no 1.2 V
+core supply, so H23 is not needed.
+
 ## Flashing
 
 The board embeds a USB to UART converter, on the DBG USB-C connector,
