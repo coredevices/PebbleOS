@@ -1,0 +1,14 @@
+# SPDX-FileCopyrightText: 2026 Core Devices LLC
+# SPDX-License-Identifier: Apache-2.0
+
+config CAMERA_SENSOR_OV2640
+    bool "OmniVision OV2640"
+    default y
+    depends on DT_HAS_OVTI_OV2640_ENABLED
+    depends on CAMERA_SENSOR
+    select CLK
+    select GPIO
+    select I2C
+    help
+      Support for the OmniVision OV2640, a 2 megapixel image sensor on a
+      parallel bus.

@@ -5,3 +5,5 @@ config CAMERA_SENSOR
     bool
     help
       Image sensor class, selected by the cameras capturing from a sensor.
+
+rsource "Kconfig.ov2640"

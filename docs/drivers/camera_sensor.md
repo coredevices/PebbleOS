@@ -16,3 +16,15 @@ which adds the sensor structure, its operations and the initializer macro.
 | Headers | `pbl/drivers/camera/sensor.h`, `pbl/drivers/camera/sensor/driver.h` |
 | Kconfig | `CONFIG_CAMERA_SENSOR`, selected by the drivers and code that use it |
 | API | {apidoc}`API reference <drivers_camera_sensor>` |
+
+## Drivers
+
+| Driver | Compatible | Kconfig |
+| --- | --- | --- |
+| OmniVision OV2640 | `ovti,ov2640` | `CONFIG_CAMERA_SENSOR_OV2640` |
+
+The OV2640 sends 320x240 and 160x120 frames in `RGB565` or `YUYV`, and
+frames of those sizes, 640x480 and 800x600 in `JPEG`, scaled from its SVGA
+readout with a 24 MHz input clock. It is only reachable while
+that clock runs, which the driver enables to identify it and while it sends
+frames.
