@@ -4,6 +4,7 @@
 console_uart: usart0
 status_led: led1
 display: lcd
+touch: touch
 system_clocksource: timer1
 system_clockevent: timer1
 socinfo: info

@@ -53,7 +53,7 @@ The reset of the PHY is the reset of the board. Nothing uses its interrupt,
 and the link is polled.
 
 `gd32e507z_eval/ethernet` is the board with the four jumpers so: it has the
-Ethernet controller.
+Ethernet controller, and not the touch panel.
 
 ## Keys
 
@@ -73,6 +73,15 @@ ILI9320, which reads 0x9320 as its driver code.
 
 The display takes RGB565. A frame of it, of 150 KiB, does not fit in the RAM
 of the SoC.
+
+## Touch
+
+The touch panel is resistive, on an XPT2046 controller on SPI0: PA5 (SCK),
+PA6 (MISO) and PA7 (MOSI), with its chip select on PG4 and its pen interrupt
+on PG5. JP16 gives PA7 to the controller in position 1-2, as the board
+comes, and to the Ethernet PHY in position 2-3. The readings taken for the
+edges of the panel are those of one board, and differ somewhat from a panel
+to the next.
 
 ## Flash layout
 
