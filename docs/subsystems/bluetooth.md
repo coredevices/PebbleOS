@@ -44,6 +44,7 @@ What the subsystem has:
 | Advertising | `pbl/bluetooth/adv.h` | What is on air, and at which interval, see below |
 | GATT services | `pbl/bluetooth/gatts.h`, `subsys/bluetooth/services/` | What the device serves, see below |
 | GATT clients | `pbl/bluetooth/clients/` | What it uses of a peer, see below |
+| Accessories | `pbl/bluetooth/central.h` | Connections the device makes itself, see below |
 
 The first four are the subsystem proper, `CONFIG_BT`. Advertising, the GATT
 server helpers and the clients each have an option of their own and build
@@ -254,6 +255,18 @@ then at 1022.5 ms. The second one is behind
 `SERVICE_BLUETOOTH_ADV_RECONNECT`, which the recovery firmware leaves off: it
 only advertises to be discovered. A new phone, or the bonded one after it
 deleted its side of the bond, can then always find it.
+
+## Accessories
+
+The device can also be the central, and connect to Bluetooth Low Energy
+accessories itself, for apps and workers. Those connections are kept apart
+from the phone's.
+
+```{toctree}
+:maxdepth: 1
+
+bluetooth/central.md
+```
 
 ## Bluetooth Classic
 
