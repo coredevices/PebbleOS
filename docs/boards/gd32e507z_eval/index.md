@@ -89,6 +89,13 @@ The EEPROM is an AT24C02, of 256 bytes in pages of 8, at address 0x50 of
 I2C0: PB6 (SCL) and PB7 (SDA), with pull-ups on the board. The bus runs at
 400 kHz.
 
+## USB
+
+The USB connector is on the USBHS controller, a device at high speed through
+the PHY embedded in the SoC, which runs on the USB PLL: 480 MHz from the
+25 MHz crystal. VBUS is not sensed: its pin, PA9, is the console (JP13), so
+the device takes the bus as connected whenever it runs.
+
 ## Random numbers
 
 The SoC has no random number generator. The board gets its random numbers

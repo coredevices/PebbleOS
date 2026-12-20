@@ -113,10 +113,13 @@
 &rcu {
 	assigned-clocks = <&rcu GD32E507_RCU_CLK_PREDV0>, <&rcu GD32E507_RCU_CLK_PLL>,
 			  <&rcu GD32E507_RCU_CLK_SYS>, <&rcu GD32E507_RCU_CLK_AHB>,
-			  <&rcu GD32E507_RCU_CLK_APB1>, <&rcu GD32E507_RCU_CLK_APB2>;
+			  <&rcu GD32E507_RCU_CLK_APB1>, <&rcu GD32E507_RCU_CLK_APB2>,
+			  <&rcu GD32E507_RCU_CLK_USBPREDV>, <&rcu GD32E507_RCU_CLK_PLLUSB>;
 	assigned-clock-parents = <&rcu GD32E507_RCU_CLK_HXTAL>, <&rcu GD32E507_RCU_CLK_PREDV0>,
-				 <&rcu GD32E507_RCU_CLK_PLL>, <0>, <0>, <0>;
-	assigned-clock-rates = <5000000>, <180000000>, <0>, <180000000>, <90000000>, <180000000>;
+				 <&rcu GD32E507_RCU_CLK_PLL>, <0>, <0>, <0>,
+				 <&rcu GD32E507_RCU_CLK_HXTAL>, <0>;
+	assigned-clock-rates = <5000000>, <180000000>, <0>, <180000000>, <90000000>, <180000000>,
+			       <5000000>, <480000000>;
 };
 
 // The USB to serial converter, on PA9 and PA10
@@ -221,5 +224,12 @@
 };
 
 &timer4 {
+	status = "okay";
+};
+
+// No VBUS sensing: PA9 is the console
+&usbhs {
+	phys = <&usbhs_phy>;
+	phy-names = "usb2-phy";
 	status = "okay";
 };
