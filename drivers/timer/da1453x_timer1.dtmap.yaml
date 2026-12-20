@@ -1,0 +1,11 @@
+# SPDX-FileCopyrightText: 2026 Core Devices LLC
+# SPDX-License-Identifier: Apache-2.0
+
+compatible: renesas,da14535-timer1
+config: TIMER_DA1453X
+class: clocksource
+define: PBL_TIMER_DA1453X_TIMER1_DEFINE
+args:
+  - name: true
+  - reg: 0
+  - clock: 0
