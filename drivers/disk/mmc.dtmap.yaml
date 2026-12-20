@@ -1,7 +1,9 @@
 # SPDX-FileCopyrightText: 2026 Core Devices LLC
 # SPDX-License-Identifier: Apache-2.0
 
-compatible: sifli,sf32lb57-sdmmc
+compatible:
+  - sifli,sf32lb57-sdmmc
+  - arm,pl18x
 config: DISK_MMC
 class: disk
 define: PBL_DISK_MMC_DEFINE
