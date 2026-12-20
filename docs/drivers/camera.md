@@ -27,6 +27,7 @@ buffers.
 | Headers | `pbl/drivers/camera.h`, `pbl/drivers/camera/driver.h` |
 | Kconfig | `CONFIG_CAMERA`, enabled by the application |
 | Role | `CAMERA` |
+| Sample | {doc}`../samples/drivers/camera` |
 | API | {apidoc}`API reference <drivers_camera>` |
 
 ## Drivers

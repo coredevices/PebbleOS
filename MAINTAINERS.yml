@@ -129,9 +129,11 @@ Documentation:
     - docs/addons/dvp_*/
     - docs/drivers/camera.md
     - docs/drivers/camera_sensor.md
+    - docs/samples/drivers/camera.md
     - drivers/camera/
     - include/pbl/drivers/camera.h
     - include/pbl/drivers/camera/
+    - samples/drivers/camera/
 
 "Drivers: CAN":
   status: maintained
