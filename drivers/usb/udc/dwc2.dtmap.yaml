@@ -4,6 +4,7 @@
 compatible:
   - st,stm32f7-hsotg
   - nordic,nrf54lm20a-usbhs
+  - gd,gd32e507-usbhs
 config: UDC_DWC2
 class: udc
 define: PBL_UDC_DWC2_DEFINE
@@ -15,6 +16,7 @@ args:
     values:
       st,stm32f7-hsotg: DWC2_STM32
       nordic,nrf54lm20a-usbhs: DWC2_UTMI
+      gd,gd32e507-usbhs: DWC2_GD32
   - clock: otg
     optional: true
   - phandle: phys

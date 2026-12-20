@@ -79,6 +79,13 @@
 #define STM32_GCCFG_PWRDWN PBL_BIT(16)
 #define STM32_GCCFG_VBDEN  PBL_BIT(21)
 
+/*
+ * The GD32 cores: the vendor register of the STM32 ones, the embedded high-speed PHY selected in
+ * place of the UTMI+ interface, and no hardware configuration registers
+ */
+#define GD32_GUSBCFG_EMBPHY_HS PBL_BIT(5)
+#define GD32_FIFO_DEPTH        1280U
+
 /* Device registers */
 
 #define DWC2_DCFG       0x0800

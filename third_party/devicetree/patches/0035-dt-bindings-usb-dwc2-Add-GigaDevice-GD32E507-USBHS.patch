@@ -1,0 +1,28 @@
+From 0000000000000000000000000000000000000000 Mon Sep 17 00:00:00 2001
+From: Gerard Marull-Paretas <gerard@teslabs.com>
+Date: Sun, 20 Dec 2026 10:30:00 +0100
+Subject: [PATCH] dt-bindings: usb: dwc2: Add GigaDevice GD32E507 USBHS
+
+The USBHS of the GD32E507 is a DWC2 controller with a high-speed PHY
+embedded, which it selects in a vendor bit of its USB configuration
+register, and without the hardware configuration registers.
+
+Upstream describes no GD32 part, so this stays a fixup.
+---
+ usb/dwc2.yaml | 3 +++
+ 1 file changed, 3 insertions(+)
+
+diff --git a/usb/dwc2.yaml b/usb/dwc2.yaml
+index 5d45537..8b2edc8 100644
+--- a/usb/dwc2.yaml
++++ b/usb/dwc2.yaml
+@@ -70,6 +70,9 @@ properties:
+       - items:
+           - const: nordic,nrf54lm20a-usbhs
+           - const: snps,dwc2
++      - items:
++          - const: gd,gd32e507-usbhs
++          - const: snps,dwc2
+       - const: samsung,s3c6400-hsotg
+       - const: intel,socfpga-agilex-hsotg
+ 
