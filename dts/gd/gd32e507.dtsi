@@ -166,6 +166,15 @@
 			status = "disabled";
 		};
 
+		can0: can@40006400 {
+			compatible = "gd,gd32e507-can";
+			reg = <0x40006400 0x400>;
+			interrupts = <19>, <20>, <21>, <22>;
+			interrupt-names = "tx", "rx0", "rx1", "sce";
+			clocks = <&rcu GD32E507_RCU_CLK_CAN0>;
+			status = "disabled";
+		};
+
 		pmu: power-management@40007000 {
 			compatible = "gd,gd32e507-pmu";
 			reg = <0x40007000 0x400>;
