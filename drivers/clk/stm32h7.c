@@ -41,6 +41,7 @@ static_assert(STM32H7_CLK_ETH1MAC_CK == ETH1MAC_CK && STM32H7_CLK_ETH1TX_CK == E
 static_assert(STM32H7_CLK_ADC3_CK == ADC3_CK);
 static_assert(STM32H7_CLK_RTC_CK == RTC_CK && STM32H7_CLK_RTCAPB_CK == RTCAPB_CK);
 static_assert(STM32H7_CLK_USB1OTG_CK == USB1OTG_CK && STM32H7_CLK_USB1ULPI_CK == USB1ULPI_CK);
+static_assert(STM32H7_CLK_USB2OTG_CK == USB2OTG_CK);
 static_assert(STM32H7_CLK_USART3_CK == USART3_CK);
 static_assert(STM32H7_CLK_HSEM_CK == HSEM_CK && STM32H7_CLK_WWDG2_CK == WWDG2_CK);
 static_assert(STM32H7_CLK_FMC_CK == FMC_CK);
@@ -120,6 +121,7 @@ static const struct gate s_gates[PBL_CLK_STM32H7_NUM_CLKS] = {
   [STM32H7_CLK_ADC3_CK] = GATE(AHB4ENR, 24, HCLK),
   [STM32H7_CLK_USB1OTG_CK] = GATE(AHB1ENR, 25, HCLK),
   [STM32H7_CLK_USB1ULPI_CK] = GATE(AHB1ENR, 26, HCLK),
+  [STM32H7_CLK_USB2OTG_CK] = GATE(AHB1ENR, 27, HCLK),
   [STM32H7_CLK_HSEM_CK] = GATE(AHB4ENR, 25, HCLK),
   [STM32H7_CLK_WWDG2_CK] = GATE(APB1LENR, 11, PCLK1),
   [STM32H7_CLK_BDMA_CK] = GATE(AHB4ENR, 21, HCLK),
@@ -540,6 +542,7 @@ static int prv_get_parent(const struct pbl_clk_controller *ctrl, uint32_t id,
           PBL_FIELD_GET(RCC_D3CCIPR_LPTIM2SEL_MASK, prv_getreg(rcc, STM32H7_RCC_D3CCIPR_OFFSET)),
           parent);
     case STM32H7_CLK_USB1OTG_CK:
+    case STM32H7_CLK_USB2OTG_CK:
       switch (
           PBL_FIELD_GET(RCC_D2CCIP2R_USBSEL_MASK, prv_getreg(rcc, STM32H7_RCC_D2CCIP2R_OFFSET))) {
         case RCC_D2CCIP2R_USBSEL_PLL1_Q:
@@ -893,6 +896,7 @@ static int prv_set_parent(const struct pbl_clk_controller *ctrl, uint32_t id,
       return prv_set_lptim_parent(ctrl, STM32H7_RCC_D3CCIPR_OFFSET, RCC_D3CCIPR_LPTIM2SEL_MASK,
                                   STM32H7_CLK_PCLK4, parent);
     case STM32H7_CLK_USB1OTG_CK:
+    case STM32H7_CLK_USB2OTG_CK:
       return prv_set_usb_parent(ctrl, parent);
     case STM32H7_CLK_PLLSRC:
       return prv_set_pllsrc(ctrl, parent);
