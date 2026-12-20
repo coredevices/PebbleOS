@@ -49,6 +49,7 @@ static bool s_requested;
 static atomic_bool s_connected;
 /* Set once a call is answered or returned here, until that call ends. */
 static atomic_bool s_audio_wanted;
+static atomic_bool s_audio_active;
 /* Only the host thread touches what follows. */
 static enum pbl_bt_handsfree_call s_call;
 static uint64_t s_call_changed_ms;
@@ -190,6 +191,7 @@ static void prv_handsfree_event(const struct pbl_bt_handsfree_event *event, void
       PBL_ANALYTICS_TIMER_STOP(bt_hfp_audio_time_ms);
       PBL_ANALYTICS_TIMER_STOP(bt_hfp_connected_time_ms);
       PBL_LOG_INFO("Hands-free disconnected");
+      atomic_store(&s_audio_active, false);
       atomic_store(&s_connected, false);
       if (atomic_exchange(&s_audio_wanted, false) || s_call != PBL_BT_HANDSFREE_CALL_IDLE) {
         /* The call goes on at the phone, which the event that follows does not tell. */
@@ -234,6 +236,7 @@ static void prv_handsfree_event(const struct pbl_bt_handsfree_event *event, void
         break;
       }
       PBL_LOG_INFO("Call audio connected, wideband %d", (int)event->audio.wideband);
+      atomic_store(&s_audio_active, true);
       prv_high_load(true);
       break;
     case PBL_BT_HANDSFREE_EVENT_AUDIO_FAILED:
@@ -242,6 +245,7 @@ static void prv_handsfree_event(const struct pbl_bt_handsfree_event *event, void
                   (int)event->audio_failed.streams);
       break;
     case PBL_BT_HANDSFREE_EVENT_AUDIO_DISCONNECTED:
+      atomic_store(&s_audio_active, false);
       PBL_ANALYTICS_TIMER_STOP(bt_hfp_audio_time_ms);
       PBL_LOG_INFO("Call audio disconnected");
       prv_handle_audio_disconnected();
@@ -474,6 +478,24 @@ int bt_handsfree_dial(const char *number) {
   if (ret != 0 && ret != -EBUSY) {
     PBL_ANALYTICS_ADD(bt_hfp_failure_count, 1);
     PBL_LOG_WRN("HFP dial failed (%d)", ret);
+  }
+  return ret;
+}
+
+bool bt_handsfree_has_audio(void) {
+  return atomic_load(&s_audio_active);
+}
+
+int bt_handsfree_set_audio(bool watch) {
+  // An explicit transfer supersedes any delayed request made at pickup.
+  atomic_store(&s_audio_wanted, watch);
+  if (watch == bt_handsfree_has_audio()) {
+    return 0;
+  }
+  const int ret = pbl_bt_handsfree_set_audio(nullptr, watch);
+  if (ret != 0) {
+    atomic_store(&s_audio_wanted, false);
+    PBL_LOG_WRN("Call audio transfer failed (%d)", ret);
   }
   return ret;
 }

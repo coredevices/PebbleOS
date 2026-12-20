@@ -96,6 +96,11 @@ FAKE_VALUE_FUNC(int, bt_handsfree_answer);
 FAKE_VALUE_FUNC(int, bt_handsfree_hangup);
 FAKE_VOID_FUNC(ancs_perform_action, uint32_t, uint8_t);
 FAKE_VOID_FUNC(ancs_phone_call_temporarily_block_missed_calls);
+bool bt_handsfree_is_enabled(void) {
+  return true;
+}
+
+FAKE_VOID_FUNC(pp_check_headset, uint32_t);
 FAKE_VOID_FUNC(pp_answer_call, uint32_t);
 FAKE_VOID_FUNC(pp_decline_call, uint32_t);
 
@@ -141,6 +146,7 @@ static void prv_reset_fakes(void) {
   RESET_FAKE(bt_handsfree_hangup);
   RESET_FAKE(ancs_perform_action);
   RESET_FAKE(ancs_phone_call_temporarily_block_missed_calls);
+  RESET_FAKE(pp_check_headset);
   RESET_FAKE(pp_answer_call);
   RESET_FAKE(pp_decline_call);
   RESET_FAKE(phone_ui_handle_incoming_call);
@@ -388,6 +394,72 @@ static void prv_wake(PhoneCallSource source) {
   pbl_test_assert(bt_handsfree_call_request_fake.arg0_val);
   pbl_test_assert_eq(s_timeout_ms, 60000);
   pbl_test_assert_eq(phone_ui_handle_incoming_call_fake.call_count, 1);
+}
+
+PBL_TEST(phone_call_handsfree, headset_when_handsfree_rings_first) {
+  prv_put_handsfree(PhoneEventType_Incoming, &s_number);
+  pbl_test_assert_eq(pp_check_headset_fake.call_count, 0);
+  prv_put(PhoneEventType_Incoming, PhoneCallSource_PP, 42, &s_named);
+  pbl_test_assert_eq(pp_check_headset_fake.call_count, 1);
+  prv_put(PhoneEventType_HeadsetAvailable, PhoneCallSource_PP, pp_check_headset_fake.arg0_val,
+          nullptr);
+  pbl_test_assert(phone_call_answer());
+  pbl_test_assert_eq(pp_answer_call_fake.call_count, 1);
+  pbl_test_assert_eq(pp_answer_call_fake.arg0_val, 42);
+  pbl_test_assert_eq(bt_handsfree_answer_fake.call_count, 0);
+}
+
+PBL_TEST(phone_call_handsfree, removed_notification_cannot_answer) {
+  prv_wake(PhoneCallSource_ANCS);
+  prv_put_handsfree(PhoneEventType_Incoming, &s_number);
+  prv_put(PhoneEventType_HeadsetAvailable, PhoneCallSource_PP, pp_check_headset_fake.arg0_val,
+          nullptr);
+  prv_put(PhoneEventType_Hide, PhoneCallSource_ANCS, ANCS_CALL_UID, nullptr);
+  phone_call_answer();
+  pbl_test_assert_eq(ancs_perform_action_fake.call_count, 0);
+  pbl_test_assert_eq(bt_handsfree_answer_fake.call_count, 1);
+}
+
+PBL_TEST(phone_call_handsfree, headset_before_takeover) {
+  prv_wake(PhoneCallSource_PP);
+  prv_put(PhoneEventType_HeadsetAvailable, PhoneCallSource_PP, pp_check_headset_fake.arg0_val,
+          nullptr);
+  pbl_test_assert(!phone_call_has_audio_control());
+  // Keep the link for hangup and transfers, but answer through CoreApp.
+  pbl_test_assert(bt_handsfree_call_request_fake.arg0_val);
+  prv_put_handsfree(PhoneEventType_Incoming, &s_number);
+  pbl_test_assert(phone_call_answer());
+  pbl_test_assert_eq(pp_answer_call_fake.call_count, 1);
+  pbl_test_assert_eq(pp_answer_call_fake.arg0_val, 1);
+  pbl_test_assert_eq(bt_handsfree_answer_fake.call_count, 0);
+}
+
+PBL_TEST(phone_call_handsfree, headset_after_takeover) {
+  prv_wake(PhoneCallSource_ANCS);
+  prv_put_handsfree(PhoneEventType_Incoming, &s_number);
+  prv_put(PhoneEventType_HeadsetAvailable, PhoneCallSource_PP, pp_check_headset_fake.arg0_val,
+          nullptr);
+  pbl_test_assert(phone_call_answer());
+  pbl_test_assert_eq(ancs_perform_action_fake.call_count, 1);
+  pbl_test_assert_eq(ancs_perform_action_fake.arg0_val, ANCS_CALL_UID);
+  pbl_test_assert_eq(bt_handsfree_answer_fake.call_count, 0);
+  prv_put_handsfree(PhoneEventType_Start, nullptr);
+  pbl_test_assert(phone_call_has_audio_control());
+  phone_call_decline();
+  pbl_test_assert(!phone_call_has_audio_control());
+  pbl_test_assert_eq(bt_handsfree_hangup_fake.call_count, 1);
+}
+
+PBL_TEST(phone_call_handsfree, old_headset_reply_cannot_change_next_answer) {
+  prv_wake(PhoneCallSource_ANCS);
+  uint32_t token = pp_check_headset_fake.arg0_val;
+  prv_put(PhoneEventType_Hide, PhoneCallSource_ANCS, ANCS_CALL_UID, nullptr);
+  prv_reset_fakes();
+  prv_wake(PhoneCallSource_ANCS);
+  prv_put_handsfree(PhoneEventType_Incoming, &s_number);
+  prv_put(PhoneEventType_HeadsetAvailable, PhoneCallSource_PP, token, nullptr);
+  phone_call_answer();
+  pbl_test_assert_eq(bt_handsfree_answer_fake.call_count, 1);
 }
 
 PBL_TEST(phone_call_handsfree, wake_for_incoming_call) {
