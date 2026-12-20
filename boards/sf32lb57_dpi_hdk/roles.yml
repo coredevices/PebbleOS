@@ -3,6 +3,7 @@
 
 console_uart: usart1
 flash: sip_flash
+sd_card: sdmmc2
 gpu: epic
 extram: psram
 bt_hci: lcpu
