@@ -40,8 +40,11 @@ static unsigned int s_sync_count;
 // Runs in the middle of the next disk read or write
 static void (*s_disk_hook)(void);
 
+// A role
+static const struct pbl_disk *const s_role = &s_disk;
+
 PBL_USB_MSC_LUN_DEFINE(a_rw, &s_disk, false);
-PBL_USB_MSC_LUN_DEFINE(b_ro, &s_disk, true);
+PBL_USB_MSC_LUN_DEFINE_ROLE(b_ro, s_role, true);
 
 PBL_ITERABLE_SECTION_DECLARE(const struct pbl_usb_msc_lun, usb_msc_luns);
 
