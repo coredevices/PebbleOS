@@ -1,8 +1,9 @@
 /* SPDX-FileCopyrightText: 2026 Core Devices LLC */
 /* SPDX-License-Identifier: Apache-2.0 */
 
-#ifdef CONFIG_SERVICE_BLUETOOTH_HANDSFREE
 #include "phone_audio.h"
+
+#ifdef PHONE_AUDIO_PICKER
 
 #include <string.h>
 
@@ -12,6 +13,7 @@
 #include <pebble/graphics/ui/action_bar_layer_private.h>
 #include <pebble/graphics/ui/window_stack.h>
 #include <pebble/services/bluetooth/handsfree.h>
+#include <pebble/services/phone_call.h>
 #include <pebble/services/phone_pp.h>
 #include <pebble/ui/modals/modal_manager.h>
 #include <pebble/ui/option_menu_window.h>
@@ -29,6 +31,7 @@ typedef enum {
 // The call popup owns one controller on Main.
 static struct {
   bool attached;
+  bool watch;
   OptionMenu *menu;
   Route route;
   char headset[sizeof(((PhoneAudioRoutes *)0)->headset)];
@@ -49,17 +52,23 @@ static const char *prv_label(Route route) {
   }
 }
 
+// A watch without HFP can still control Android's earpiece and headset.
+static int prv_first_route(void) {
+  return s_audio.watch ? RouteWatch : RoutePhone;
+}
+
 static uint16_t prv_rows(OptionMenu *menu, void *context) {
-  return s_audio.headset[0] ? 3 : 2;
+  return (s_audio.headset[0] ? 3 : 2) - prv_first_route();
 }
 
 static uint16_t prv_height(OptionMenu *menu, uint16_t row, bool selected, void *context) {
-  return option_menu_system_cell_height(menu, prv_label(row), selected);
+  return option_menu_system_cell_height(menu, prv_label(row + prv_first_route()), selected);
 }
 
 static void prv_draw_row(OptionMenu *menu, GContext *ctx, const Layer *cell, const GRect *frame,
                          uint32_t row, bool selected, void *context) {
-  option_menu_system_draw_row(menu, ctx, cell, frame, prv_label(row), selected, context);
+  option_menu_system_draw_row(menu, ctx, cell, frame, prv_label(row + prv_first_route()), selected,
+                              context);
 }
 
 static void prv_unload(OptionMenu *menu, void *context) {
@@ -73,15 +82,25 @@ static void prv_select(OptionMenu *menu, int selection, void *context) {
   if (menu != s_audio.menu || !s_audio.attached) {
     return;
   }
-  if (selection == RouteWatch) {
-    bt_handsfree_set_audio(true);
-  } else if (selection == RoutePhone || pp_select_audio(true)) {
-    // Stop the delayed watch pickup even when the phone already has audio.
-    bt_handsfree_set_audio(false);
-    if (selection == RoutePhone) {
-      pp_select_audio(false);
+  if (s_audio.watch != phone_call_has_audio_control()) {
+    // The rows have shifted since the user highlighted this choice.
+    phone_audio_update();
+    return;
+  }
+  const Route route = selection + prv_first_route();
+  if (route != RouteWatch) {
+    const bool sent = pp_select_audio(route == RouteHeadset);
+    if (!sent && route == RouteHeadset) {
+      phone_audio_update();
+      option_menu_set_choice(menu, s_audio.route - prv_first_route());
+      return;
     }
   }
+#ifdef CONFIG_SERVICE_BLUETOOTH_HANDSFREE
+  if (s_audio.watch) {
+    bt_handsfree_set_audio(route == RouteWatch);
+  }
+#endif
   window_stack_remove(&menu->window, false);
 }
 
@@ -91,21 +110,27 @@ void phone_audio_update(void) {
   }
   const PhoneAudioRoutes *routes = pp_audio_routes();
   const char *name = routes ? routes->headset : "";
-  const Route route = bt_handsfree_has_audio()
-                          ? RouteWatch
-                          : (routes && routes->on_headset ? RouteHeadset : RoutePhone);
-  const bool changed = strcmp(name, s_audio.headset) != 0;
+  const bool watch = phone_call_has_audio_control();
+  Route route = routes && routes->on_headset ? RouteHeadset : RoutePhone;
+#ifdef CONFIG_SERVICE_BLUETOOTH_HANDSFREE
+  if (watch && bt_handsfree_has_audio()) {
+    route = RouteWatch;
+  }
+#endif
+  const bool changed = watch != s_audio.watch || strcmp(name, s_audio.headset) != 0;
   if (!changed && route == s_audio.route) {
     return;
   }
+  s_audio.watch = watch;
   s_audio.route = route;
   strncpy(s_audio.headset, name, sizeof(s_audio.headset) - 1);
   if (s_audio.menu) {
-    option_menu_set_choice(s_audio.menu, route);
+    option_menu_set_choice(s_audio.menu, route - prv_first_route());
     if (changed) {
       option_menu_reload_data(s_audio.menu);
-      menu_layer_set_selected_index(&s_audio.menu->menu_layer, MenuIndex(0, route),
-                                    MenuRowAlignCenter, false);
+      menu_layer_set_selected_index(&s_audio.menu->menu_layer,
+                                    MenuIndex(0, route - prv_first_route()), MenuRowAlignCenter,
+                                    false);
     }
   }
 #ifdef CONFIG_TOUCH
@@ -124,7 +149,7 @@ void phone_audio_open(ClickRecognizerRef recognizer, void *context) {
   }
   s_audio.menu = menu;
   option_menu_set_title(menu, pbl_i18n_get("Call audio", &s_audio));
-  option_menu_set_choice(menu, s_audio.route);
+  option_menu_set_choice(menu, s_audio.route - prv_first_route());
   option_menu_set_colors_follow_theme(menu);
   option_menu_set_callbacks(menu,
                             &(OptionMenuCallbacks){
@@ -190,12 +215,16 @@ static bool prv_no_pan(void *widget) {
 static const TouchNavWidgetOps s_button_ops = {.tap = prv_tap, .can_start = prv_no_pan};
 #endif
 
+bool phone_audio_available(void) {
+  const PhoneAudioRoutes *routes = pp_audio_routes();
+  return phone_call_has_audio_control() || (routes && routes->headset[0]);
+}
+
 bool phone_audio_attach(Window *window) {
-  if (s_audio.attached || !bt_handsfree_is_connected()) {
+  if (s_audio.attached || !phone_audio_available()) {
     return s_audio.attached;
   }
   s_audio.attached = true;
-  pp_request_audio_routes();
 #ifdef CONFIG_TOUCH
   const GRect content = action_bar_layer_centered_content_bounds(window->layer.bounds);
   const int x = content.origin.x + (content.size.w - 147) / 2;

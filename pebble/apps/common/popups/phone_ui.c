@@ -38,6 +38,7 @@
 #include <pebble/services/notifications/alerts.h>
 #include <pebble/services/notifications/notification_constants.h>
 #include <pebble/services/phone_call.h>
+#include <pebble/services/phone_pp.h>
 #include <pebble/services/timeline/timeline.h>
 #include <pebble/services/timeline/timeline_actions.h>
 #include <pebble/services/timeline/timeline_resources.h>
@@ -171,6 +172,9 @@ typedef struct {
   struct pbl_wallclock_work ring_timer;
   time_t ring_start_time;
   bool show_ongoing_call_ui;
+#ifdef PHONE_AUDIO_PICKER
+  bool check_audio;
+#endif
 
   // Incoming call reply data
   TimelineItem *call_response_item;
@@ -535,6 +539,10 @@ static void prv_show_call_status(void) {
   animation_schedule(animation);
 }
 
+#ifdef PHONE_AUDIO_PICKER
+static void prv_refresh_audio(void);
+#endif
+
 static void prv_update_call_time(void *unused) {
   if (s_phone_ui_data == nullptr) {
     return;
@@ -546,8 +554,10 @@ static void prv_update_call_time(void *unused) {
   if (layer_get_hidden(&s_phone_ui_data->call_status_text_layer.layer)) {
     prv_show_call_status();
   }
-#ifdef CONFIG_SERVICE_BLUETOOTH_HANDSFREE
-  phone_audio_update();
+#ifdef PHONE_AUDIO_PICKER
+  if (s_phone_ui_data->check_audio) {
+    prv_refresh_audio();
+  }
 #endif
   const time_t duration = pbl_realtime() - s_phone_ui_data->call_start_time;
   const int seconds = duration % PBL_SEC_PER_MIN;
@@ -579,7 +589,8 @@ static void prv_start_call_duration_timer(void) {
 }
 
 static void prv_stop_call_duration_timer(void) {
-#ifdef CONFIG_SERVICE_BLUETOOTH_HANDSFREE
+#ifdef PHONE_AUDIO_PICKER
+  s_phone_ui_data->check_audio = false;
   phone_audio_detach();
 #endif
   evented_timer_cancel(s_phone_ui_data->call_duration_timer);
@@ -929,7 +940,8 @@ static void prv_phone_ui_deinit(void) {
     return;
   }
 
-#ifdef CONFIG_SERVICE_BLUETOOTH_HANDSFREE
+#ifdef PHONE_AUDIO_PICKER
+  s_phone_ui_data->check_audio = false;
   phone_audio_detach();
 #endif
   kino_layer_pause(&s_phone_ui_data->icon_layer);
@@ -1210,6 +1222,40 @@ void phone_ui_handle_missed_call(void) {
   prv_window_pop_with_delay(MISSED_CALL_DELAY_MS);
 }
 
+#ifdef PHONE_AUDIO_PICKER
+static void prv_refresh_audio(void) {
+  if (!phone_audio_available()) {
+    if (s_phone_ui_data->select_action == phone_audio_open) {
+      phone_audio_detach();
+      prv_action_bar_setup(PhoneCallActions_Decline);
+    }
+    return;
+  }
+  if (s_phone_ui_data->select_action == phone_audio_open) {
+    phone_audio_update();
+    return;
+  }
+  if (phone_audio_attach(&s_phone_ui_data->window)) {
+    s_phone_ui_data->select_action = phone_audio_open;
+    prv_set_action_bar_icon(BUTTON_ID_SELECT, RESOURCE_ID_ACTION_BAR_ICON_MORE,
+                            &s_phone_ui_data->select_bitmap);
+    action_bar_layer_set_click_config_provider(&s_phone_ui_data->action_bar,
+                                               prv_click_config_provider);
+#ifdef CONFIG_TOUCH
+    // Leave one line between the call icon and the audio button.
+    TextLayer *name = &s_phone_ui_data->caller_id_text_layer;
+    text_layer_set_overflow_mode(name, GTextOverflowModeTrailingEllipsis);
+    name->layer.frame.origin.y = 101;
+    name->layer.bounds.origin.y = SINGLE_LINE_BOUND_OFFSET;
+    name->layer.frame.size.h = 36;
+#if PBL_ROUND
+    s_phone_ui_data->call_status_text_layer.layer.frame.origin.y = 193;
+#endif
+#endif
+  }
+}
+#endif
+
 void phone_ui_handle_call_start(bool can_decline) {
   if (!s_phone_ui_data) {
     PBL_LOG_ERR("Can't handle call start, UI isn't setup");
@@ -1229,25 +1275,10 @@ void phone_ui_handle_call_start(bool can_decline) {
   prv_set_window_color(ACCEPT_COLOR, false);
 
   prv_action_bar_setup(can_decline ? PhoneCallActions_Decline : PhoneCallActions_None);
-#ifdef CONFIG_SERVICE_BLUETOOTH_HANDSFREE
-  if (can_decline && phone_call_has_audio_control() &&
-      phone_audio_attach(&s_phone_ui_data->window)) {
-    s_phone_ui_data->select_action = phone_audio_open;
-    prv_set_action_bar_icon(BUTTON_ID_SELECT, RESOURCE_ID_ACTION_BAR_ICON_MORE,
-                            &s_phone_ui_data->select_bitmap);
-    action_bar_layer_set_click_config_provider(&s_phone_ui_data->action_bar,
-                                               prv_click_config_provider);
-#ifdef CONFIG_TOUCH
-    // Leave one line between the call icon and the audio button.
-    TextLayer *name = &s_phone_ui_data->caller_id_text_layer;
-    text_layer_set_overflow_mode(name, GTextOverflowModeTrailingEllipsis);
-    name->layer.frame.origin.y = 111;
-    name->layer.bounds.origin.y = SINGLE_LINE_BOUND_OFFSET;
-    name->layer.frame.size.h = 36;
-#if PBL_ROUND
-    s_phone_ui_data->call_status_text_layer.layer.frame.origin.y = 193;
-#endif
-#endif
+#ifdef PHONE_AUDIO_PICKER
+  s_phone_ui_data->check_audio = can_decline;
+  if (can_decline) {
+    pp_request_audio_routes();
   }
 #endif
 
