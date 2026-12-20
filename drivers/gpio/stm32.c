@@ -22,22 +22,22 @@
 
 // Other cores share the registers on some SoCs: their hardware spinlock takes them, and locks
 // interrupts, which alone protect them otherwise
-static int prv_lock(const struct pbl_hwspinlock *lock) {
+static int prv_lock(const struct pbl_gpio_stm32 *gpio) {
 #ifdef CONFIG_HWSPINLOCK
-  return pbl_hwspinlock_lock(lock);
+  return pbl_hwspinlock_lock(&gpio->hwlock);
 #else
-  (void)lock;
+  (void)gpio;
   pbl_irq_lock();
 
   return 0;
 #endif
 }
 
-static void prv_unlock(const struct pbl_hwspinlock *lock) {
+static void prv_unlock(const struct pbl_gpio_stm32 *gpio) {
 #ifdef CONFIG_HWSPINLOCK
-  pbl_hwspinlock_unlock(lock);
+  pbl_hwspinlock_unlock(&gpio->hwlock);
 #else
-  (void)lock;
+  (void)gpio;
   pbl_irq_unlock();
 #endif
 }
@@ -70,7 +70,7 @@ static int prv_configure(const struct pbl_gpio_port *port, uint8_t pin, uint32_t
     pupd = GPIO_PUPDR_DOWN;
   }
 
-  ret = prv_lock(&gpio->hwlock);
+  ret = prv_lock(gpio);
   if (ret != 0) {
     return ret;
   }
@@ -88,7 +88,7 @@ static int prv_configure(const struct pbl_gpio_port *port, uint8_t pin, uint32_t
   } else {
     prv_field(gpio, STM32_GPIO_MODER_OFFSET, GPIO_MODER_MASK(pin), GPIO_MODER_INPUT);
   }
-  prv_unlock(&gpio->hwlock);
+  prv_unlock(gpio);
 
   return 0;
 }
@@ -149,7 +149,7 @@ static int prv_intc_configure(const struct pbl_intc *intc, uint32_t hwirq, uint3
     return ret;
   }
 
-  ret = prv_lock(&gpio->hwlock);
+  ret = prv_lock(gpio);
   if (ret != 0) {
     (void)pbl_intc_free(&line);
     return ret;
@@ -157,7 +157,7 @@ static int prv_intc_configure(const struct pbl_intc *intc, uint32_t hwirq, uint3
   pbl_modifyl(SYSCFG_EXTICR_MASK(hwirq),
               PBL_FIELD_PREP(SYSCFG_EXTICR_MASK(hwirq), PORT_INDEX(gpio->base)),
               gpio->syscfg + STM32_SYSCFG_EXTICR_OFFSET(hwirq));
-  prv_unlock(&gpio->hwlock);
+  prv_unlock(gpio);
 
   return 0;
 }

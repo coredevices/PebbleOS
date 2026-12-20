@@ -34,22 +34,22 @@
 
 // Other cores share the registers on some SoCs: their hardware spinlock takes them, and locks
 // interrupts, which alone protect them otherwise
-static int prv_lock(const struct pbl_hwspinlock *lock) {
+static int prv_lock(const struct pbl_intc_stm32_exti *exti) {
 #ifdef CONFIG_HWSPINLOCK
-  return pbl_hwspinlock_lock(lock);
+  return pbl_hwspinlock_lock(&exti->hwlock);
 #else
-  (void)lock;
+  (void)exti;
   pbl_irq_lock();
 
   return 0;
 #endif
 }
 
-static void prv_unlock(const struct pbl_hwspinlock *lock) {
+static void prv_unlock(const struct pbl_intc_stm32_exti *exti) {
 #ifdef CONFIG_HWSPINLOCK
-  pbl_hwspinlock_unlock(lock);
+  pbl_hwspinlock_unlock(&exti->hwlock);
 #else
-  (void)lock;
+  (void)exti;
   pbl_irq_unlock();
 #endif
 }
@@ -103,7 +103,7 @@ static int prv_configure(const struct pbl_intc *intc, uint32_t hwirq, uint32_t t
     return -ENOTSUP;
   }
 
-  ret = prv_lock(&exti->hwlock);
+  ret = prv_lock(exti);
   if (ret != 0) {
     return ret;
   }
@@ -117,7 +117,7 @@ static int prv_configure(const struct pbl_intc *intc, uint32_t hwirq, uint32_t t
                 exti->base + EXTI_FTSR(hwirq));
     pbl_writel(bit, exti->base + EXTI_PR(hwirq));
   }
-  prv_unlock(&exti->hwlock);
+  prv_unlock(exti);
 
   if (ret != 0) {
     return ret;
@@ -137,7 +137,7 @@ static int prv_enable(const struct pbl_intc *intc, uint32_t hwirq) {
   uint32_t bit = PBL_BIT(hwirq % 32U);
   int ret;
 
-  ret = prv_lock(&exti->hwlock);
+  ret = prv_lock(exti);
   if (ret != 0) {
     return ret;
   }
@@ -147,7 +147,7 @@ static int prv_enable(const struct pbl_intc *intc, uint32_t hwirq) {
   } else {
     pbl_modifyl(0U, bit, exti->base + EXTI_IMR(hwirq));
   }
-  prv_unlock(&exti->hwlock);
+  prv_unlock(exti);
 
   if (ret != 0) {
     return ret;
