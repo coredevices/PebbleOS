@@ -1,0 +1,32 @@
+# MMC
+
+An MMC host drives the bus of a memory card, an SD card in a slot or soldered
+down: it sets the bus clock, width and power, sends commands and moves the
+blocks of their data. The card protocol is not the host's: the driver of the
+card behind it identifies the card, brings its bus up and turns reads and
+writes into commands.
+
+A command and its data are one request, which completes once the host has the
+response and every block; the card may still be programming them, which its
+driver waits for by polling its status. A driver claims the host for a
+sequence of requests that must not be interleaved with another driver's, as
+the application command that follows `APP_CMD`.
+
+A host tells whether a card is in its slot from its card detect pin,
+`cd-gpios`, which the class watches and debounces for `cd-debounce-delay-ms`,
+or from the controller itself; the driver of the card hears of the changes. A
+host with `broken-cd` cannot tell, or has a pin that is only read, as is one
+that cannot interrupt: the driver of the card then looks for one every
+second. A `non-removable` card is only looked for at boot.
+
+Users include `include/pbl/drivers/mmc.h`, where the host is opaque. Host
+drivers include `include/pbl/drivers/mmc/driver.h`, which adds the host
+structure and its operations.
+
+| | |
+| --- | --- |
+| Directory | `drivers/mmc` |
+| Headers | `pbl/drivers/mmc.h`, `pbl/drivers/mmc/driver.h` |
+| Kconfig | `CONFIG_MMC`, enabled by the application |
+| API | {apidoc}`API reference <drivers_mmc>` |
+
