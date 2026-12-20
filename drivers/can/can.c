@@ -464,7 +464,7 @@ int pbl_can_send(const struct pbl_can *can, const struct pbl_can_frame *frame,
 
   if (pbl_sem_take(&sync.done, timeout) != 0) {
     pbl_irq_lock();
-    can->ops->abort(can);
+    can->ops->abort(can, prv_sync_done, &sync);
     pbl_irq_unlock();
     (void)pbl_sem_take(&sync.done, PBL_FOREVER);
     if (sync.status == -ECANCELED) {

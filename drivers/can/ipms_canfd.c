@@ -477,11 +477,12 @@ static int prv_send(const struct pbl_can *can, const struct pbl_can_frame *frame
   return 0;
 }
 
-static void prv_abort(const struct pbl_can *can) {
+static void prv_abort(const struct pbl_can *can, pbl_can_tx_callback_t cb, void *arg) {
   const struct pbl_can_ipms_canfd *c = prv_canfd(can);
+  const struct pbl_can_ipms_canfd_state *state = c->state;
 
   // A frame that keeps failing ignores TPA: reset drops it
-  if (c->state->tx_busy) {
+  if (state->tx_busy && state->tx_cb == cb && state->tx_arg == arg) {
     prv_write(c, CANFD_CR, CANFD_CR_RESET);
     prv_leave_reset(c);
     prv_tx_complete(c, -ECANCELED);

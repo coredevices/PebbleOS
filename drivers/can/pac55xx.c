@@ -507,12 +507,12 @@ static int prv_send(const struct pbl_can *can, const struct pbl_can_frame *frame
 }
 
 // Reset mode drops the frame, sent or not: the controller rejoins after 11 recessive bits
-static void prv_abort(const struct pbl_can *can) {
+static void prv_abort(const struct pbl_can *can, pbl_can_tx_callback_t cb, void *arg) {
   const struct pbl_can_pac55xx *c = prv_c(can);
   struct pbl_can_pac55xx_state *state = c->state;
   uint32_t isr;
 
-  if (!state->tx_busy) {
+  if (!state->tx_busy || state->tx_cb != cb || state->tx_arg != arg) {
     return;
   }
 

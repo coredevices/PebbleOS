@@ -86,7 +86,7 @@ static int prv_send(const struct pbl_can *can, const struct pbl_can_frame *frame
   return 0;
 }
 
-static void prv_abort(const struct pbl_can *can) {
+static void prv_abort(const struct pbl_can *can, pbl_can_tx_callback_t cb, void *arg) {
 }
 
 static int prv_get_state(const struct pbl_can *can, enum pbl_can_bus_state *state,
