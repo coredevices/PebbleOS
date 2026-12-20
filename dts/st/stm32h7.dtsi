@@ -404,6 +404,7 @@
 			clock-names = "pclk", "rtc_ck";
 			interrupt-parent = <&exti>;
 			interrupts = <17 IRQ_TYPE_EDGE_RISING>;
+			st,syscfg = <&pwr 0x00 0x100>;
 			status = "disabled";
 		};
 
@@ -602,6 +603,16 @@
 			#clock-cells = <1>;
 			#reset-cells = <1>;
 			clocks = <&clk_hse>, <&clk_lse>, <&clk_i2s>;
+			st,syscfg = <&pwr>;
+		};
+
+		pwr: power-config@58024800 {
+			compatible = "st,stm32h743-pwr";
+			reg = <0x58024800 0x400>;
+
+			usb33: usb33 {
+				regulator-name = "usb33";
+			};
 		};
 
 		crc: crc@58024c00 {
