@@ -4,6 +4,7 @@
 #include "adv.h"
 
 #include <pbl/bluetooth/adv.h>
+#include <pbl/bluetooth/gap.h>
 #include <pbl/kernel/mutex.h>
 #include <pbl/kernel/time.h>
 #include <pbl/kernel/work.h>
@@ -169,8 +170,19 @@ static void prv_resume(void) {
   }
 }
 
+/* Whether an event is of a connection the device made: those leave the advertising alone. */
+static bool prv_is_central(const struct ble_gap_event *event) {
+  if (event->type == BLE_GAP_EVENT_DISCONNECT) {
+    return event->disconnect.conn.role == BLE_GAP_ROLE_MASTER;
+  }
+
+  /* A connection the device failed to make is only told to whoever asked for it. */
+  return event->connect.status == 0 && pbl_bt_gap_is_central(event->connect.conn_handle);
+}
+
 static int prv_gap_event(struct ble_gap_event *event, void *arg) {
-  if (event->type != BLE_GAP_EVENT_CONNECT && event->type != BLE_GAP_EVENT_DISCONNECT) {
+  if ((event->type != BLE_GAP_EVENT_CONNECT && event->type != BLE_GAP_EVENT_DISCONNECT) ||
+      prv_is_central(event)) {
     return 0;
   }
 

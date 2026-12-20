@@ -45,7 +45,7 @@ int ble_gap_terminate(uint16_t conn_handle, uint8_t hci_reason) {
 
 int ble_gap_conn_find(uint16_t handle, struct ble_gap_conn_desc *out_desc) {
   if (out_desc != nullptr) {
-    *out_desc = (struct ble_gap_conn_desc){.sec_state.encrypted = 1};
+    *out_desc = (struct ble_gap_conn_desc){.sec_state.encrypted = 1, .role = BLE_GAP_ROLE_SLAVE};
   }
   return 0;
 }

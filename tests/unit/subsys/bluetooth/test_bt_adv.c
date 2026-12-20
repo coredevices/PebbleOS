@@ -171,18 +171,31 @@ static void prv_expect_airing(const struct pbl_bt_adv *adv, bool short_interval)
   pbl_test_assert_eq(s_changed_short, short_interval);
 }
 
-static void prv_gap_event(uint8_t type, int status) {
+/* The connection the device makes to an accessory, as a central. */
+#define CENTRAL_HANDLE 2
+
+bool pbl_bt_gap_is_central(uint16_t conn_handle) {
+  return conn_handle == CENTRAL_HANDLE;
+}
+
+static void prv_conn_event(uint8_t type, int status, uint16_t handle) {
   struct ble_gap_event event = {.type = type};
 
   if (type == BLE_GAP_EVENT_CONNECT) {
     event.connect.status = status;
-    event.connect.conn_handle = 1;
+    event.connect.conn_handle = handle;
   } else if (type == BLE_GAP_EVENT_DISCONNECT) {
     event.disconnect.reason = status;
-    event.disconnect.conn.conn_handle = 1;
+    event.disconnect.conn.conn_handle = handle;
+    event.disconnect.conn.role =
+        (handle == CENTRAL_HANDLE) ? BLE_GAP_ROLE_MASTER : BLE_GAP_ROLE_SLAVE;
   }
   pbl_test_assert(s_listener_fn != nullptr);
   pbl_test_assert_eq(s_listener_fn(&event, nullptr), 0);
+}
+
+static void prv_gap_event(uint8_t type, int status) {
+  prv_conn_event(type, status, 1);
 }
 
 PBL_TEST_SETUP(bt_adv) {
@@ -296,6 +309,26 @@ PBL_TEST(bt_adv, connection_silences) {
   pbl_test_assert_eq(s_num_starts, 2);
   prv_expect_airing(&s_adv_a, true);
   pbl_test_assert_eq(fake_work_timeout_ms(prv_work()), 30000);
+}
+
+PBL_TEST(bt_adv, central_connections_are_ignored) {
+  pbl_bt_adv_enable(&s_adv_a, 0);
+  pbl_test_assert_eq(s_num_starts, 1);
+
+  /* Connecting to an accessory leaves the advertising on for the phone */
+  prv_conn_event(BLE_GAP_EVENT_CONNECT, 0, CENTRAL_HANDLE);
+  pbl_test_assert(s_adv_active);
+  pbl_test_assert_ptr_eq(s_changed_adv, &s_adv_a);
+
+  /* The phone connects meanwhile, then the accessory goes: the phone's connection still holds */
+  s_adv_active = false;
+  prv_gap_event(BLE_GAP_EVENT_CONNECT, 0);
+  prv_conn_event(BLE_GAP_EVENT_DISCONNECT, 0, CENTRAL_HANDLE);
+  pbl_test_assert(!s_adv_active);
+  pbl_test_assert_eq(s_num_starts, 1);
+
+  prv_gap_event(BLE_GAP_EVENT_DISCONNECT, 0);
+  pbl_test_assert_eq(s_num_starts, 2);
 }
 
 PBL_TEST(bt_adv, failed_connection_airs_again) {

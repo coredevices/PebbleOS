@@ -29,6 +29,17 @@ static int s_write_rc;
 static int s_delete_rc;
 static bool s_config_init;
 
+/* The peer of a connection the device made, as a central, if any */
+static const ble_addr_t *s_central_peer;
+
+int ble_gap_conn_find_by_addr(const ble_addr_t *addr, struct ble_gap_conn_desc *out_desc) {
+  if (s_central_peer == nullptr || ble_addr_cmp(addr, s_central_peer) != 0) {
+    return BLE_HS_ENOTCONN;
+  }
+  *out_desc = (struct ble_gap_conn_desc){.peer_id_addr = *addr, .role = BLE_GAP_ROLE_MASTER};
+  return 0;
+}
+
 static void prv_sec_table(int obj_type, struct ble_store_value_sec **table, size_t **num) {
   pbl_test_assert(obj_type == BLE_STORE_OBJ_TYPE_OUR_SEC ||
                   obj_type == BLE_STORE_OBJ_TYPE_PEER_SEC);
@@ -228,6 +239,7 @@ PBL_TEST_SETUP(bt_store) {
   s_write_rc = 0;
   s_delete_rc = 0;
   s_config_init = false;
+  s_central_peer = nullptr;
   s_num_added = 0;
   s_num_changed = 0;
   s_num_deleted = 0;
@@ -320,6 +332,20 @@ PBL_TEST(bt_store, unsupported_keys_are_dropped) {
 
   pbl_test_assert_eq(s_num_writes, 0);
   pbl_test_assert_eq(s_num_added, 0);
+}
+
+PBL_TEST(bt_store, accessory_does_not_bond) {
+  struct ble_store_value_sec sec = prv_sec(&s_a, 1);
+
+  s_central_peer = &s_a;
+  pbl_test_assert_eq(prv_stack_write(BLE_STORE_OBJ_TYPE_OUR_SEC, &sec), BLE_HS_EREJECT);
+  pbl_test_assert_eq(prv_stack_write(BLE_STORE_OBJ_TYPE_PEER_SEC, &sec), BLE_HS_EREJECT);
+  pbl_test_assert_eq(s_num_writes, 0);
+  pbl_test_assert_eq(s_num_added, 0);
+
+  /* Another peer still bonds meanwhile */
+  prv_pair(&s_b, 2);
+  pbl_test_assert_eq(s_num_added, 1);
 }
 
 PBL_TEST(bt_store, failed_write_reports_nothing) {

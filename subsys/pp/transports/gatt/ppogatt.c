@@ -1008,6 +1008,11 @@ void ppogatt_reversed_handle_subscribed(uint16_t conn_handle) {
     PBL_LOG_WRN("Reversed PPoG subscribed: connection not encrypted; ignoring");
     return;
   }
+  // Nor to an accessory the device connected to: only the phone connects to it.
+  if (desc.role == BLE_GAP_ROLE_MASTER) {
+    PBL_LOG_WRN("Reversed PPoG subscribed: connection made by the device; ignoring");
+    return;
+  }
 
   prv_lock();
   {

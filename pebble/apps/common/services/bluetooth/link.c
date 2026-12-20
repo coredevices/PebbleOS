@@ -106,6 +106,11 @@ static void prv_handle_connect(const struct ble_gap_event *event) {
     return;
   }
 
+  /* The phone connects to the device: what it connects to itself are accessories. */
+  if (desc.role == BLE_GAP_ROLE_MASTER) {
+    return;
+  }
+
   PBL_LOG_INFO("Connected: handle %u, interval %u, latency %u, timeout %u", desc.conn_handle,
                desc.conn_itvl, desc.conn_latency, desc.supervision_timeout);
 
@@ -168,7 +173,8 @@ static void prv_handle_conn_update(const struct ble_gap_event *event) {
     return;
   }
 
-  if (ble_gap_conn_find(event->conn_update.conn_handle, &desc) != 0) {
+  if (event->conn_update.conn_handle != bt_link_get_conn_handle() ||
+      ble_gap_conn_find(event->conn_update.conn_handle, &desc) != 0) {
     return;
   }
 
