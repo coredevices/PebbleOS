@@ -1,0 +1,10 @@
+# SPDX-FileCopyrightText: 2026 Core Devices LLC
+# SPDX-License-Identifier: Apache-2.0
+
+config GPIO_DA1453X
+    bool "Renesas DA1453X"
+    default y
+    depends on DT_HAS_RENESAS_DA14535_PINCTRL_ENABLED
+    select SYSCON
+    help
+      Support for the Renesas DA1453X GPIO port.

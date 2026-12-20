@@ -1,0 +1,14 @@
+# SPDX-FileCopyrightText: 2026 Core Devices LLC
+# SPDX-License-Identifier: Apache-2.0
+
+compatible: renesas,da14535-pinctrl
+config: GPIO_DA1453X
+class: gpio
+define: PBL_GPIO_DA1453X_DEFINE
+args:
+  - name: true
+  - reg: 0
+  - phandle: renesas,crg-aon
+    as: syscon
+  - prop: ngpios
+    default: 12
