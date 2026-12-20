@@ -1,0 +1,29 @@
+From 0000000000000000000000000000000000000000 Mon Sep 17 00:00:00 2001
+From: Gerard Marull-Paretas <gerard@teslabs.com>
+Date: Sun, 20 Dec 2026 21:30:00 +0100
+Subject: [PATCH] dt-bindings: arm: stm32: Add NUCLEO-H723ZG
+
+Document the ST NUCLEO-H723ZG, the Nucleo-144 board of the STM32H723.
+
+Upstream describes no STM32H723 part, so this stays a fixup.
+---
+ arm/stm32/stm32.yaml | 4 ++++
+ 1 file changed, 4 insertions(+)
+
+diff --git a/arm/stm32/stm32.yaml b/arm/stm32/stm32.yaml
+index baf3e08..1db9179 100644
+--- a/arm/stm32/stm32.yaml
++++ b/arm/stm32/stm32.yaml
+@@ -47,6 +47,10 @@ properties:
+           - enum:
+               - st,stm32g431rb-nucleo
+           - const: st,stm32g431
++      - items:
++          - enum:
++              - st,stm32h723zg-nucleo
++          - const: st,stm32h723
+       - items:
+           - enum:
+               - st,stm32h743i-disco
+-- 
+2.45.2

@@ -1,0 +1,442 @@
+// SPDX-FileCopyrightText: 2026 Core Devices LLC
+// SPDX-License-Identifier: (GPL-2.0-only OR BSD-2-Clause)
+
+/dts-v1/;
+
+#include "st/stm32h723xg.dtsi"
+#include "nucleo_h723zg-pinctrl.dtsi"
+
+#include <dt-bindings/connector/arduino,uno-r3-header.h>
+#include <dt-bindings/connector/st,morpho-header.h>
+#include <dt-bindings/connector/st,zio-header.h>
+#include <dt-bindings/gpio/gpio.h>
+#include <dt-bindings/input/input.h>
+#include <dt-bindings/leds/common.h>
+
+/ {
+	model = "STMicroelectronics NUCLEO-H723ZG";
+	compatible = "st,stm32h723zg-nucleo", "st,stm32h723";
+
+	leds {
+		compatible = "gpio-leds";
+
+		// LD1
+		led_green: led-green {
+			color = <LED_COLOR_ID_GREEN>;
+			gpios = <&gpiob 0 GPIO_ACTIVE_HIGH>;
+		};
+
+		// LD2
+		led_yellow: led-yellow {
+			color = <LED_COLOR_ID_YELLOW>;
+			gpios = <&gpioe 1 GPIO_ACTIVE_HIGH>;
+		};
+
+		// LD3
+		led_red: led-red {
+			color = <LED_COLOR_ID_RED>;
+			gpios = <&gpiob 14 GPIO_ACTIVE_HIGH>;
+		};
+	};
+
+	// B1, the user button, as the select button of a watch
+	buttons: gpio-keys {
+		compatible = "gpio-keys";
+
+		button-select {
+			label = "User";
+			gpios = <&gpioc 13 GPIO_ACTIVE_HIGH>;
+			linux,code = <KEY_SELECT>;
+		};
+	};
+
+	// The pins of the Zio header that shields take, on CN7 to CN10
+	arduino_header: arduino-header {
+		compatible = "arduino,uno-r3-header";
+		#gpio-cells = <2>;
+		gpio-map-mask = <0xffffffff 0x0>;
+		gpio-map-pass-thru = <0x0 0xffffffff>;
+		gpio-map = <ARDUINO_UNO_R3_A0 0 &gpioa 3 0>,
+			   <ARDUINO_UNO_R3_A1 0 &gpioc 0 0>,
+			   <ARDUINO_UNO_R3_A2 0 &gpioc 3 0>,
+			   <ARDUINO_UNO_R3_A3 0 &gpiob 1 0>,
+			   <ARDUINO_UNO_R3_A4 0 &gpioc 2 0>,
+			   <ARDUINO_UNO_R3_A5 0 &gpiof 10 0>,
+			   <ARDUINO_UNO_R3_D0 0 &gpiob 7 0>,
+			   <ARDUINO_UNO_R3_D1 0 &gpiob 6 0>,
+			   <ARDUINO_UNO_R3_D2 0 &gpiog 14 0>,
+			   <ARDUINO_UNO_R3_D3 0 &gpioe 13 0>,
+			   <ARDUINO_UNO_R3_D4 0 &gpioe 14 0>,
+			   <ARDUINO_UNO_R3_D5 0 &gpioe 11 0>,
+			   <ARDUINO_UNO_R3_D6 0 &gpioe 9 0>,
+			   <ARDUINO_UNO_R3_D7 0 &gpiog 12 0>,
+			   <ARDUINO_UNO_R3_D8 0 &gpiof 3 0>,
+			   <ARDUINO_UNO_R3_D9 0 &gpiod 15 0>,
+			   <ARDUINO_UNO_R3_D10 0 &gpiod 14 0>,
+			   <ARDUINO_UNO_R3_D11 0 &gpiob 5 0>,
+			   <ARDUINO_UNO_R3_D12 0 &gpioa 6 0>,
+			   <ARDUINO_UNO_R3_D13 0 &gpioa 5 0>,
+			   <ARDUINO_UNO_R3_D14 0 &gpiob 9 0>,
+			   <ARDUINO_UNO_R3_D15 0 &gpiob 8 0>;
+	};
+
+	// CN7 to CN10. The solder bridges leave D38, D71 and D72 unconnected. Some pins are also
+	// wired elsewhere: D18 to the Ethernet PHY, through JP6, D33 to LD1, D11 and D22 are both
+	// PB5, and D31 and D56 both PE2.
+	zio_header: zio-header {
+		compatible = "st,zio-header";
+		#gpio-cells = <2>;
+		gpio-map-mask = <0xffffffff 0x0>;
+		gpio-map-pass-thru = <0x0 0xffffffff>;
+		gpio-map = <ST_ZIO_A(0) 0 &gpioa 3 0>,
+			   <ST_ZIO_A(1) 0 &gpioc 0 0>,
+			   <ST_ZIO_A(2) 0 &gpioc 3 0>,
+			   <ST_ZIO_A(3) 0 &gpiob 1 0>,
+			   <ST_ZIO_A(4) 0 &gpioc 2 0>,
+			   <ST_ZIO_A(5) 0 &gpiof 10 0>,
+			   <ST_ZIO_A(6) 0 &gpiof 4 0>,
+			   <ST_ZIO_A(7) 0 &gpiof 5 0>,
+			   <ST_ZIO_A(8) 0 &gpiof 6 0>,
+			   <ST_ZIO_D(0) 0 &gpiob 7 0>,
+			   <ST_ZIO_D(1) 0 &gpiob 6 0>,
+			   <ST_ZIO_D(2) 0 &gpiog 14 0>,
+			   <ST_ZIO_D(3) 0 &gpioe 13 0>,
+			   <ST_ZIO_D(4) 0 &gpioe 14 0>,
+			   <ST_ZIO_D(5) 0 &gpioe 11 0>,
+			   <ST_ZIO_D(6) 0 &gpioe 9 0>,
+			   <ST_ZIO_D(7) 0 &gpiog 12 0>,
+			   <ST_ZIO_D(8) 0 &gpiof 3 0>,
+			   <ST_ZIO_D(9) 0 &gpiod 15 0>,
+			   <ST_ZIO_D(10) 0 &gpiod 14 0>,
+			   <ST_ZIO_D(11) 0 &gpiob 5 0>,
+			   <ST_ZIO_D(12) 0 &gpioa 6 0>,
+			   <ST_ZIO_D(13) 0 &gpioa 5 0>,
+			   <ST_ZIO_D(14) 0 &gpiob 9 0>,
+			   <ST_ZIO_D(15) 0 &gpiob 8 0>,
+			   <ST_ZIO_D(16) 0 &gpioc 6 0>,
+			   <ST_ZIO_D(17) 0 &gpiob 15 0>,
+			   <ST_ZIO_D(18) 0 &gpiob 13 0>,
+			   <ST_ZIO_D(19) 0 &gpiob 12 0>,
+			   <ST_ZIO_D(20) 0 &gpioa 15 0>,
+			   <ST_ZIO_D(21) 0 &gpioc 7 0>,
+			   <ST_ZIO_D(22) 0 &gpiob 5 0>,
+			   <ST_ZIO_D(23) 0 &gpiob 3 0>,
+			   <ST_ZIO_D(24) 0 &gpioa 4 0>,
+			   <ST_ZIO_D(25) 0 &gpiob 4 0>,
+			   <ST_ZIO_D(26) 0 &gpiog 6 0>,
+			   <ST_ZIO_D(27) 0 &gpiob 2 0>,
+			   <ST_ZIO_D(28) 0 &gpiod 13 0>,
+			   <ST_ZIO_D(29) 0 &gpiod 12 0>,
+			   <ST_ZIO_D(30) 0 &gpiod 11 0>,
+			   <ST_ZIO_D(31) 0 &gpioe 2 0>,
+			   <ST_ZIO_D(32) 0 &gpioa 0 0>,
+			   <ST_ZIO_D(33) 0 &gpiob 0 0>,
+			   <ST_ZIO_D(34) 0 &gpioe 0 0>,
+			   <ST_ZIO_D(35) 0 &gpiob 11 0>,
+			   <ST_ZIO_D(36) 0 &gpiob 10 0>,
+			   <ST_ZIO_D(37) 0 &gpioe 15 0>,
+			   <ST_ZIO_D(39) 0 &gpioe 12 0>,
+			   <ST_ZIO_D(40) 0 &gpioe 10 0>,
+			   <ST_ZIO_D(41) 0 &gpioe 7 0>,
+			   <ST_ZIO_D(42) 0 &gpioe 8 0>,
+			   <ST_ZIO_D(43) 0 &gpioc 8 0>,
+			   <ST_ZIO_D(44) 0 &gpioc 9 0>,
+			   <ST_ZIO_D(45) 0 &gpioc 10 0>,
+			   <ST_ZIO_D(46) 0 &gpioc 11 0>,
+			   <ST_ZIO_D(47) 0 &gpioc 12 0>,
+			   <ST_ZIO_D(48) 0 &gpiod 2 0>,
+			   <ST_ZIO_D(49) 0 &gpiog 2 0>,
+			   <ST_ZIO_D(50) 0 &gpiog 3 0>,
+			   <ST_ZIO_D(51) 0 &gpiod 7 0>,
+			   <ST_ZIO_D(52) 0 &gpiod 6 0>,
+			   <ST_ZIO_D(53) 0 &gpiod 5 0>,
+			   <ST_ZIO_D(54) 0 &gpiod 4 0>,
+			   <ST_ZIO_D(55) 0 &gpiod 3 0>,
+			   <ST_ZIO_D(56) 0 &gpioe 2 0>,
+			   <ST_ZIO_D(57) 0 &gpioe 4 0>,
+			   <ST_ZIO_D(58) 0 &gpioe 5 0>,
+			   <ST_ZIO_D(59) 0 &gpioe 6 0>,
+			   <ST_ZIO_D(60) 0 &gpioe 3 0>,
+			   <ST_ZIO_D(61) 0 &gpiof 8 0>,
+			   <ST_ZIO_D(62) 0 &gpiof 7 0>,
+			   <ST_ZIO_D(63) 0 &gpiof 9 0>,
+			   <ST_ZIO_D(64) 0 &gpiog 1 0>,
+			   <ST_ZIO_D(65) 0 &gpiog 0 0>,
+			   <ST_ZIO_D(66) 0 &gpiod 1 0>,
+			   <ST_ZIO_D(67) 0 &gpiod 0 0>,
+			   <ST_ZIO_D(68) 0 &gpiof 0 0>,
+			   <ST_ZIO_D(69) 0 &gpiof 1 0>,
+			   <ST_ZIO_D(70) 0 &gpiof 2 0>;
+	};
+
+	// CN11, on the left, and CN12, on the right. The solder bridges keep off it the pins of the
+	// LSE crystal, PC14 and PC15, of the clock from the ST-LINK, PH0 and PH1, and of USB, PA11
+	// and PA12.
+	morpho_header: morpho-header {
+		compatible = "st,morpho-header";
+		#gpio-cells = <2>;
+		gpio-map-mask = <0xffffffff 0x0>;
+		gpio-map-pass-thru = <0x0 0xffffffff>;
+		gpio-map = <ST_MORPHO_L(1) 0 &gpioc 10 0>,
+			   <ST_MORPHO_L(2) 0 &gpioc 11 0>,
+			   <ST_MORPHO_L(3) 0 &gpioc 12 0>,
+			   <ST_MORPHO_L(4) 0 &gpiod 2 0>,
+			   <ST_MORPHO_L(9) 0 &gpiof 6 0>,
+			   <ST_MORPHO_L(11) 0 &gpiof 7 0>,
+			   <ST_MORPHO_L(13) 0 &gpioa 13 0>,
+			   <ST_MORPHO_L(15) 0 &gpioa 14 0>,
+			   <ST_MORPHO_L(17) 0 &gpioa 15 0>,
+			   <ST_MORPHO_L(21) 0 &gpiob 7 0>,
+			   <ST_MORPHO_L(23) 0 &gpioc 13 0>,
+			   <ST_MORPHO_L(28) 0 &gpioa 0 0>,
+			   <ST_MORPHO_L(30) 0 &gpioa 1 0>,
+			   <ST_MORPHO_L(32) 0 &gpioa 4 0>,
+			   <ST_MORPHO_L(34) 0 &gpiob 0 0>,
+			   <ST_MORPHO_L(35) 0 &gpioc 2 0>,
+			   <ST_MORPHO_L(36) 0 &gpioc 1 0>,
+			   <ST_MORPHO_L(37) 0 &gpioc 3 0>,
+			   <ST_MORPHO_L(38) 0 &gpioc 0 0>,
+			   <ST_MORPHO_L(39) 0 &gpiod 4 0>,
+			   <ST_MORPHO_L(40) 0 &gpiod 3 0>,
+			   <ST_MORPHO_L(41) 0 &gpiod 5 0>,
+			   <ST_MORPHO_L(42) 0 &gpiog 2 0>,
+			   <ST_MORPHO_L(43) 0 &gpiod 6 0>,
+			   <ST_MORPHO_L(44) 0 &gpiog 3 0>,
+			   <ST_MORPHO_L(45) 0 &gpiod 7 0>,
+			   <ST_MORPHO_L(46) 0 &gpioe 2 0>,
+			   <ST_MORPHO_L(47) 0 &gpioe 3 0>,
+			   <ST_MORPHO_L(48) 0 &gpioe 4 0>,
+			   <ST_MORPHO_L(50) 0 &gpioe 5 0>,
+			   <ST_MORPHO_L(51) 0 &gpiof 1 0>,
+			   <ST_MORPHO_L(52) 0 &gpiof 2 0>,
+			   <ST_MORPHO_L(53) 0 &gpiof 0 0>,
+			   <ST_MORPHO_L(54) 0 &gpiof 8 0>,
+			   <ST_MORPHO_L(55) 0 &gpiod 1 0>,
+			   <ST_MORPHO_L(56) 0 &gpiof 9 0>,
+			   <ST_MORPHO_L(57) 0 &gpiod 0 0>,
+			   <ST_MORPHO_L(58) 0 &gpiog 1 0>,
+			   <ST_MORPHO_L(59) 0 &gpiog 0 0>,
+			   <ST_MORPHO_L(61) 0 &gpioe 1 0>,
+			   <ST_MORPHO_L(62) 0 &gpioe 6 0>,
+			   <ST_MORPHO_L(63) 0 &gpiog 9 0>,
+			   <ST_MORPHO_L(64) 0 &gpiog 15 0>,
+			   <ST_MORPHO_L(65) 0 &gpiog 12 0>,
+			   <ST_MORPHO_L(66) 0 &gpiog 10 0>,
+			   <ST_MORPHO_L(68) 0 &gpiog 13 0>,
+			   <ST_MORPHO_L(69) 0 &gpiod 9 0>,
+			   <ST_MORPHO_L(70) 0 &gpiog 11 0>,
+			   <ST_MORPHO_R(1) 0 &gpioc 9 0>,
+			   <ST_MORPHO_R(2) 0 &gpioc 8 0>,
+			   <ST_MORPHO_R(3) 0 &gpiob 8 0>,
+			   <ST_MORPHO_R(4) 0 &gpioc 6 0>,
+			   <ST_MORPHO_R(5) 0 &gpiob 9 0>,
+			   <ST_MORPHO_R(6) 0 &gpioc 5 0>,
+			   <ST_MORPHO_R(10) 0 &gpiod 8 0>,
+			   <ST_MORPHO_R(11) 0 &gpioa 5 0>,
+			   <ST_MORPHO_R(13) 0 &gpioa 6 0>,
+			   <ST_MORPHO_R(15) 0 &gpioa 7 0>,
+			   <ST_MORPHO_R(16) 0 &gpiob 12 0>,
+			   <ST_MORPHO_R(17) 0 &gpiob 6 0>,
+			   <ST_MORPHO_R(18) 0 &gpiob 11 0>,
+			   <ST_MORPHO_R(19) 0 &gpioc 7 0>,
+			   <ST_MORPHO_R(21) 0 &gpioa 9 0>,
+			   <ST_MORPHO_R(22) 0 &gpiob 2 0>,
+			   <ST_MORPHO_R(23) 0 &gpioa 8 0>,
+			   <ST_MORPHO_R(24) 0 &gpiob 1 0>,
+			   <ST_MORPHO_R(25) 0 &gpiob 10 0>,
+			   <ST_MORPHO_R(26) 0 &gpiob 15 0>,
+			   <ST_MORPHO_R(27) 0 &gpiob 4 0>,
+			   <ST_MORPHO_R(28) 0 &gpiob 14 0>,
+			   <ST_MORPHO_R(29) 0 &gpiob 5 0>,
+			   <ST_MORPHO_R(30) 0 &gpiob 13 0>,
+			   <ST_MORPHO_R(31) 0 &gpiob 3 0>,
+			   <ST_MORPHO_R(33) 0 &gpioa 10 0>,
+			   <ST_MORPHO_R(34) 0 &gpioc 4 0>,
+			   <ST_MORPHO_R(35) 0 &gpioa 2 0>,
+			   <ST_MORPHO_R(36) 0 &gpiof 5 0>,
+			   <ST_MORPHO_R(37) 0 &gpioa 3 0>,
+			   <ST_MORPHO_R(38) 0 &gpiof 4 0>,
+			   <ST_MORPHO_R(40) 0 &gpioe 8 0>,
+			   <ST_MORPHO_R(41) 0 &gpiod 13 0>,
+			   <ST_MORPHO_R(42) 0 &gpiof 10 0>,
+			   <ST_MORPHO_R(43) 0 &gpiod 12 0>,
+			   <ST_MORPHO_R(44) 0 &gpioe 7 0>,
+			   <ST_MORPHO_R(45) 0 &gpiod 11 0>,
+			   <ST_MORPHO_R(46) 0 &gpiod 14 0>,
+			   <ST_MORPHO_R(47) 0 &gpioe 10 0>,
+			   <ST_MORPHO_R(48) 0 &gpiod 15 0>,
+			   <ST_MORPHO_R(49) 0 &gpioe 12 0>,
+			   <ST_MORPHO_R(50) 0 &gpiof 14 0>,
+			   <ST_MORPHO_R(51) 0 &gpioe 14 0>,
+			   <ST_MORPHO_R(52) 0 &gpioe 9 0>,
+			   <ST_MORPHO_R(53) 0 &gpioe 15 0>,
+			   <ST_MORPHO_R(55) 0 &gpioe 13 0>,
+			   <ST_MORPHO_R(56) 0 &gpioe 11 0>,
+			   <ST_MORPHO_R(57) 0 &gpiof 13 0>,
+			   <ST_MORPHO_R(58) 0 &gpiof 3 0>,
+			   <ST_MORPHO_R(59) 0 &gpiof 12 0>,
+			   <ST_MORPHO_R(60) 0 &gpiof 15 0>,
+			   <ST_MORPHO_R(61) 0 &gpiog 14 0>,
+			   <ST_MORPHO_R(62) 0 &gpiof 11 0>,
+			   <ST_MORPHO_R(64) 0 &gpioe 0 0>,
+			   <ST_MORPHO_R(65) 0 &gpiod 10 0>,
+			   <ST_MORPHO_R(66) 0 &gpiog 8 0>,
+			   <ST_MORPHO_R(67) 0 &gpiog 7 0>,
+			   <ST_MORPHO_R(68) 0 &gpiog 5 0>,
+			   <ST_MORPHO_R(69) 0 &gpiog 4 0>,
+			   <ST_MORPHO_R(70) 0 &gpiog 6 0>;
+	};
+};
+
+// Every port, for the headers
+&gpioa {
+	status = "okay";
+};
+
+&gpiob {
+	status = "okay";
+};
+
+&gpioc {
+	status = "okay";
+};
+
+&gpiod {
+	status = "okay";
+};
+
+&gpioe {
+	status = "okay";
+};
+
+&gpiof {
+	status = "okay";
+};
+
+&gpiog {
+	status = "okay";
+};
+
+// 8 MHz from the ST-LINK, on its MCO, instead of a crystal
+&clk_hse {
+	clock-frequency = <8000000>;
+};
+
+// The LDO supplies VCORE
+&pwr {
+	st,supply-config = "ldo";
+};
+
+// The CPU at 550 MHz from PLL1 on HSE, AHB at 275 MHz and APB at 137.5 MHz; LPTIM1 and the RTC
+// count the LSE crystal; the USB OTG HS takes its 48 MHz from PLL3 Q, the HSI48 being too far
+// off for full speed untrimmed
+&rcc {
+	st,hse-bypass;
+	assigned-clocks = <&rcc PLLSRC>, <&rcc PLL1_P>, <&rcc SYS_CK>, <&rcc HCLK>,
+			  <&rcc PCLK1>, <&rcc PCLK2>, <&rcc PCLK3>, <&rcc PCLK4>,
+			  <&rcc LPTIM1_CK>, <&rcc RTC_CK>, <&rcc PLL3_Q>, <&rcc USB1OTG_CK>;
+	assigned-clock-parents = <&rcc HSE_CK>, <0>, <&rcc PLL1_P>, <0>, <0>, <0>, <0>, <0>,
+				 <&rcc LSE_CK>, <&rcc LSE_CK>, <0>, <&rcc PLL3_Q>;
+	assigned-clock-rates = <0>, <550000000>, <0>, <275000000>, <137500000>, <137500000>,
+			       <137500000>, <137500000>, <0>, <0>, <48000000>, <0>;
+};
+
+&dma1 {
+	status = "okay";
+};
+
+&dma2 {
+	status = "okay";
+};
+
+&dmamux1 {
+	status = "okay";
+};
+
+// The ST-LINK virtual COM port, on PD8 and PD9
+&usart3 {
+	pinctrl-0 = <&usart3_default>;
+	pinctrl-names = "default";
+	dmas = <&dmamux1 45 0x400 0x10>;
+	dma-names = "rx";
+	status = "okay";
+};
+
+// D14 (SDA) and D15 (SCL) of the Arduino header
+arduino_i2c: &i2c1 {
+	pinctrl-0 = <&i2c1_default>;
+	pinctrl-names = "default";
+};
+
+// D1 (TX) and D0 (RX) of the Arduino header
+arduino_serial: &usart1 {
+	pinctrl-0 = <&usart1_default>;
+	pinctrl-names = "default";
+};
+
+// The system timer, on the LSE, which keeps running in Stop mode
+&lptimer1 {
+	status = "okay";
+
+	timer {
+		status = "okay";
+	};
+};
+
+&iwdg {
+	status = "okay";
+};
+
+&rng {
+	status = "okay";
+};
+
+&crc {
+	status = "okay";
+};
+
+&rtc {
+	status = "okay";
+};
+
+// The USB OTG HS on its internal full-speed PHY, on its micro-AB connector, as a device
+&usbotg_hs {
+	dr_mode = "peripheral";
+	usb33d-supply = <&usb33>;
+	pinctrl-0 = <&usbotg_hs_default>;
+	pinctrl-names = "default";
+	status = "okay";
+};
+
+// The LAN8742A, which clocks the RMII from its 25 MHz crystal
+&mac {
+	pinctrl-0 = <&ethernet_rmii>;
+	pinctrl-names = "default";
+	phy-mode = "rmii";
+	phy-handle = <&phy0>;
+	status = "okay";
+
+	mdio: mdio {
+		#address-cells = <1>;
+		#size-cells = <0>;
+		compatible = "snps,dwmac-mdio";
+
+		phy0: ethernet-phy@0 {
+			compatible = "ethernet-phy-ieee802.3-c22";
+			reg = <0>;
+		};
+	};
+};
+
+&internal_flash {
+	partitions {
+		compatible = "fixed-partitions";
+		#address-cells = <1>;
+		#size-cells = <1>;
+
+		partition@0 {
+			label = "code";
+			reg = <0x0 0x100000>;
+		};
+	};
+};
