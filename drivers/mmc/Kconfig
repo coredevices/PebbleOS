@@ -10,6 +10,7 @@ menuconfig MMC
 
 if MMC
 
+rsource "Kconfig.pl18x"
 rsource "Kconfig.sf32lb57"
 
 module = DRIVER_MMC
