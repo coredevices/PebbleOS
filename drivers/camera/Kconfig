@@ -9,6 +9,8 @@ menuconfig CAMERA
 
 if CAMERA
 
+rsource "Kconfig.sf32lb57_dcmi"
+
 module = DRIVER_CAMERA
 module-str = Camera
 source "subsys/logging/Kconfig.template.log_level"

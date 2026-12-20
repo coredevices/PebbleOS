@@ -29,6 +29,20 @@ buffers.
 | Role | `CAMERA` |
 | API | {apidoc}`API reference <drivers_camera>` |
 
+## Drivers
+
+| Driver | Compatible | Kconfig |
+| --- | --- | --- |
+| SiFli SF32LB57 DCMI | `sifli,sf32lb57-dcmi` | `CONFIG_CAMERA_SF32LB57_DCMI` |
+
+The SF32LB57 DCMI captures from the image sensor on its 8-bit parallel bus,
+in the modes of the sensor whose frames are a multiple of 64 bytes, and in
+its JPEG ones, whose frames end with the vertical synchronization. Its DMA
+channel is one with a FIFO, 0 or 1 of GPDMA1. An overrun, a synchronization
+error or a JPEG frame larger than its buffer resets the interface, which then
+captures the next whole frame into the same buffer, or fails the camera if it
+does not restart.
+
 ## Pixel formats
 
 | Format | Bits per pixel | Pixels |
