@@ -1,0 +1,40 @@
+# SPDX-FileCopyrightText: 2026 Core Devices LLC
+# SPDX-License-Identifier: Apache-2.0
+
+compatible: st,stm32-dfsdm-dmic
+config: AUDIO_STM32_DFSDM
+class: dai
+define: PBL_AUDIO_STM32_DFSDM_DEFINE
+args:
+  - name: true
+  - reg: 0
+    up: true
+  - prop: reg
+  - prop: reg
+    child: channel
+  - string: st,adc-channel-type
+    child: channel
+    values:
+      SPI_R: 0
+      SPI_F: 1
+      MANCH_R: 2
+      MANCH_F: 3
+    default: 0
+  - string: st,adc-channel-clk-src
+    child: channel
+    values:
+      CLKIN: 0
+      CLKOUT: 1
+      CLKOUT_F: 2
+      CLKOUT_R: 3
+    default: 1
+  - prop: st,filter-order
+  - prop: spi-max-frequency
+    up: true
+  - clock: dfsdm
+    up: true
+  - clock: audio
+    up: true
+  - dma: rx
+  - pinctrl: default
+    up: true
