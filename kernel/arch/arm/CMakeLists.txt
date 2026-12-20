@@ -3,13 +3,13 @@
 
 pbl_library_sources(
   arch.c
-  debug.c
   fault.c
   fpu.c
   irq.c
   reset.c
   vector_table.c
 )
+pbl_library_sources_ifdef(CONFIG_ARCH_HAS_DEBUGGER_DETECT debug.c)
 pbl_library_sources_ifdef(CONFIG_COREDUMP coredump.c)
 pbl_library_sources_ifdef(CONFIG_CPU_HAS_DCACHE dcache.c)
 pbl_library_sources_ifdef(CONFIG_CPU_HAS_ICACHE icache.c)

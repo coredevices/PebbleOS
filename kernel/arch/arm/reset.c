@@ -20,7 +20,12 @@
       "  mov r0, #0 \n"
       "  msr psplim, r0 \n"
 #endif
+#ifdef CONFIG_ARMV6_M
+      "  ldr r0, =kernel_prep_c \n"
+      "  bx r0 \n"
+#else
       "  b kernel_prep_c \n"
+#endif
       "  .ltorg \n");
 }
 

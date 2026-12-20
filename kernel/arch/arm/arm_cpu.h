@@ -50,6 +50,7 @@
 #define ARM_EXC_USAGEFAULT 6U
 #define ARM_EXC_SVCALL     11U
 #define ARM_EXC_PENDSV     14U
+#define ARM_EXC_SYSTICK    15U
 
 // Cache identification and set/way maintenance
 #define ARM_CCSIDR_WAYS(x)   (((x) >> 3) & 0x3FFUL)
@@ -173,6 +174,10 @@ static PBL_ALWAYS_INLINE void arm_irq_enable(void) {
   __asm volatile("cpsie i" ::: "memory");
 }
 
+// Word accesses: ARMv6-M takes no others
 static PBL_ALWAYS_INLINE void arm_shpr_set(uint32_t exc, uint8_t prio) {
-  arch_writeb(prio, ARM_SCB_SHPR(exc));
+  const uintptr_t reg = ARM_SCB_SHPR(exc) & ~3UL;
+  const uint32_t shift = (ARM_SCB_SHPR(exc) & 3UL) * 8U;
+
+  arch_writel((arch_readl(reg) & ~(0xFFUL << shift)) | ((uint32_t)prio << shift), reg);
 }

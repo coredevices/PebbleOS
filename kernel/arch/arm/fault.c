@@ -39,6 +39,7 @@ enum {
 // How far an overflowed thread's SP is moved up, back into its stack, for the landing function.
 #define OVERFLOW_SP_SKIP_WORDS 256U
 
+#ifndef CONFIG_ARMV6_M
 struct fault_bit {
   uint8_t bit;
   const char *name;
@@ -96,6 +97,8 @@ static void prv_dump_cfsr(uint32_t cfsr) {
   }
 }
 
+#endif
+
 // The faulting registers, for the debugger's "pbl fault_wizard"; 0 when unknown.
 static PBL_USED uint32_t s_fault_saved_sp;
 static PBL_USED uint32_t s_fault_saved_lr;
@@ -126,10 +129,47 @@ static void prv_dump(const uint32_t *frame, uint32_t cfsr) {
     s_fault_saved_pc = frame[FRAME_PC];
     prv_dump_frame(frame);
   }
+#ifdef CONFIG_ARMV6_M
+  (void)cfsr;
+#else
   prv_dump_cfsr(cfsr);
+#endif
   PBL_LOG_FAULT("Thread: %s", prv_thread_name());
 }
 
+#ifdef CONFIG_ARMV6_M
+// Only the HardFault, with no status registers to tell why
+static PBL_USED void prv_hard_fault(uint32_t *frame, uint32_t exc_return) {
+  struct pbl_fault_info info = {
+    .reason = PBL_FAULT_HARD,
+    .pc = frame[FRAME_PC],
+    .lr = frame[FRAME_LR],
+  };
+
+  (void)exc_return;
+  pbl_fault_fatal_record(&info);
+  PBL_LOG_FAULT("[Hard fault handler]");
+  prv_dump(frame, 0U);
+  pbl_fault_fatal_handler(&info);
+}
+
+// r0: the exception frame, on the stack EXC_RETURN says; r1: EXC_RETURN.
+void PBL_NAKED HardFault_Handler(void) {
+  __asm(
+      "mov r1, lr\n"
+      "mov r0, #4\n"
+      "tst r0, r1\n"
+      "bne 1f\n"
+      "mrs r0, msp\n"
+      "b 2f\n"
+      "1:\n"
+      "mrs r0, psp\n"
+      "2:\n"
+      "ldr r2, =prv_hard_fault\n"
+      "bx r2\n"
+      ".ltorg\n");
+}
+#else
 static bool prv_hit_stack_guard(const uint32_t *frame, uint32_t exc_return, uint32_t cfsr) {
 #ifdef CONFIG_MPU
   if (cfsr & ARM_SCB_CFSR_MMARVALID) {
@@ -333,3 +373,4 @@ FAULT_HANDLER(HardFault_Handler, prv_hard_fault)
 FAULT_HANDLER(MemManage_Handler, prv_mem_manage)
 FAULT_HANDLER(BusFault_Handler, prv_bus_fault)
 FAULT_HANDLER(UsageFault_Handler, prv_usage_fault)
+#endif // CONFIG_ARMV6_M

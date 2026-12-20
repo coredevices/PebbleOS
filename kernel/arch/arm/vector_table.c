@@ -38,15 +38,25 @@ PBL_EXTERNALLY_VISIBLE PBL_SECTION(".isr_vector") const void *const arch_vector_
   Reset_Handler,
   NMI_Handler,
   HardFault_Handler,
+#ifdef CONFIG_ARMV6_M
+  0,
+  0,
+  0,
+#else
   MemManage_Handler,
   BusFault_Handler,
   UsageFault_Handler,
+#endif
   0,
   0,
   0,
   0,
   SVC_Handler,
+#ifdef CONFIG_ARMV6_M
+  0,
+#else
   DebugMon_Handler,
+#endif
   0,
   PendSV_Handler,
   SysTick_Handler,

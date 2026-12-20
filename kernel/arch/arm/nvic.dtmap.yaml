@@ -2,6 +2,7 @@
 # SPDX-License-Identifier: Apache-2.0
 
 compatible:
+  - arm,v6m-nvic
   - arm,v7m-nvic
   - arm,v8m-nvic
 config: CPU_CORTEX_M

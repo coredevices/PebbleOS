@@ -14,6 +14,10 @@
 #include <pbl_arch_mmio.h>
 #include <soc_irqs.h>
 
+#if defined(CONFIG_ARMV6_M) && defined(CONFIG_KERNEL_ZERO_LATENCY_IRQS)
+#error "ARMv6-M has no zero-latency interrupts: the kernel lock masks every interrupt"
+#endif
+
 #define ARCH_IRQ_PRIO_BITS  PBL_DT_PROP_NVIC_ARM_NUM_IRQ_PRIORITY_BITS
 #define ARCH_IRQ_PRIO_SHIFT (8U - ARCH_IRQ_PRIO_BITS)
 
@@ -74,6 +78,7 @@ struct arch_irq_prio {
 #define ARCH_NVIC_ISER(i) (0xE000E100UL + ((i) * 4U))
 #define ARCH_NVIC_ISPR(i) (0xE000E200UL + ((i) * 4U))
 #define ARCH_NVIC_IPR(n)  (0xE000E400UL + (n))
+#define ARCH_NVIC_IPRW(n) (0xE000E400UL + ((n) & ~3U))
 #define ARCH_NVIC_WORDS   PBL_DIV_ROUND_UP(CONFIG_NUM_IRQS, 32U)
 
 static PBL_ALWAYS_INLINE unsigned int arch_irq_disable_all(void) {
@@ -88,6 +93,25 @@ static PBL_ALWAYS_INLINE void arch_irq_restore_all(unsigned int key) {
   __asm volatile("msr primask, %0" ::"r"(key) : "memory");
 }
 
+#ifdef CONFIG_ARMV6_M
+// No BASEPRI: the kernel lock masks every interrupt
+static PBL_ALWAYS_INLINE unsigned int arch_irq_lock(void) {
+  return arch_irq_disable_all();
+}
+
+// The barrier has a pending interrupt, a context switch included, taken here.
+static PBL_ALWAYS_INLINE void arch_irq_unlock(unsigned int key) {
+  __asm volatile("msr primask, %0\n\tisb" ::"r"(key) : "memory");
+}
+
+static PBL_ALWAYS_INLINE bool arch_irq_is_locked(void) {
+  unsigned int primask;
+
+  __asm volatile("mrs %0, primask" : "=r"(primask));
+
+  return (primask & 1U) != 0U;
+}
+#else
 static PBL_ALWAYS_INLINE uint32_t arch_irq_basepri(void) {
   uint32_t basepri;
 
@@ -154,3 +178,4 @@ static PBL_ALWAYS_INLINE void arch_irq_window(void) {
                  "r"(basepri)
                  : "memory");
 }
+#endif // CONFIG_ARMV6_M

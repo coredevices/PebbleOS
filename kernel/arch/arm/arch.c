@@ -49,6 +49,16 @@ static_assert(FIRST_MPU_REGION % ARCH_THREAD_MPU_REGIONS == 0, "thread slots mus
 
 struct pbl_thread *pbl_cur;
 
+#ifdef CONFIG_ARM_SYSTICK_CYCLE_COUNTER
+volatile uint32_t arch_cycle_hi;
+
+void SysTick_Handler(void);
+
+void SysTick_Handler(void) {
+  arch_cycle_hi++;
+}
+#endif
+
 #ifdef CONFIG_USERSPACE
 struct pbl_thread *arch_cur_user PBL_KERNEL_READONLY_DATA;
 
@@ -207,24 +217,36 @@ bool arch_in_isr(void) {
   return arm_ipsr_get() != 0U;
 }
 
+#ifndef CONFIG_ARMV6_M
 // Faults and zero-latency interrupts stay enabled.
 #define HEAP_LOCK_BASEPRI ARCH_IRQ_PRIO_LOCK_HW
+#endif
 
 static bool s_heap_locked;
+#ifndef CONFIG_ARMV6_M
 static uint32_t s_heap_basepri;
+#endif
 
 void arch_heap_lock(void) {
   if ((arm_primask_get() & ARM_PRIMASK_PM) == 0U) {
+#ifdef CONFIG_ARMV6_M
+    arm_irq_disable();
+#else
     s_heap_basepri = arm_basepri_get();
     arm_basepri_set(HEAP_LOCK_BASEPRI);
+#endif
     s_heap_locked = true;
   }
 }
 
 void arch_heap_unlock(void) {
   if (s_heap_locked) {
-    arm_basepri_set(s_heap_basepri);
     s_heap_locked = false;
+#ifdef CONFIG_ARMV6_M
+    arm_irq_enable();
+#else
+    arm_basepri_set(s_heap_basepri);
+#endif
   }
 }
 
@@ -287,6 +309,70 @@ void arch_switch_request(void) {
 #define RESTORE_MPU ""
 #endif
 
+#ifdef CONFIG_ARMV6_M
+// r0 = saved context; ends in the thread.
+PBL_NAKED PBL_USED static void prv_restore_context(void) {
+  __asm volatile(
+      "  add r0, #20 \n"
+      "  ldmia r0!, {r4-r7} \n"
+      "  mov r8, r4 \n"
+      "  mov r9, r5 \n"
+      "  mov r10, r6 \n"
+      "  mov r11, r7 \n"
+      "  ldmia r0!, {r1} \n"
+      "  mov lr, r1 \n"
+      "  mov r2, r0 \n"
+      "  sub r0, #40 \n"
+      "  ldmia r0!, {r3-r7} \n"
+      "  msr control, r3 \n"
+      "  msr psp, r2 \n"
+      "  isb \n"
+      "  bx lr \n");
+}
+
+// Thumb-1: r8-r11 go through the low registers, and a frame of 10 words is stored upwards from
+// its lowest address, as the layout wants.
+PBL_NAKED void PendSV_Handler(void) {
+  __asm volatile(
+      "  mrs r0, psp \n"
+      "  sub r0, #40 \n"
+      "  ldr r3, =pbl_cur \n"
+      "  ldr r2, [r3] \n"
+      "  str r0, [r2] \n" /* pbl_cur->backend.sp */
+      "  mrs r1, control \n"
+      "  stmia r0!, {r1, r4-r7} \n"
+      "  mov r4, r8 \n"
+      "  mov r5, r9 \n"
+      "  mov r6, r10 \n"
+      "  mov r7, r11 \n"
+      "  stmia r0!, {r4-r7} \n"
+      "  mov r1, lr \n"
+      "  str r1, [r0] \n"
+      "  cpsid i \n"
+      "  ldr r4, =sched_next \n"
+      "  ldr r4, [r4] \n"
+      "  str r4, [r3] \n" /* pbl_cur = sched_next */
+      "  cpsie i \n"
+      "  ldr r0, [r4] \n" /* next->backend.sp */
+      "  ldr r1, =prv_restore_context \n"
+      "  bx r1 \n"
+      "  .ltorg \n");
+}
+
+// Loads the first thread's context. MSP is reset to the top of the ISR stack.
+PBL_NAKED static void prv_restore_first_thread(void) {
+  __asm volatile(
+      "  ldr r0, =arch_vector_table \n" /* initial MSP is the first vector */
+      "  ldr r0, [r0] \n"
+      "  msr msp, r0 \n"
+      "  ldr r3, =pbl_cur \n"
+      "  ldr r4, [r3] \n"
+      "  ldr r0, [r4] \n"
+      "  ldr r1, =prv_restore_context \n"
+      "  bx r1 \n"
+      "  .ltorg \n");
+}
+#else
 PBL_NAKED void PendSV_Handler(void) {
   __asm volatile(
       "  mrs r0, psp \n"
@@ -327,6 +413,7 @@ PBL_NAKED static void prv_restore_first_thread(void) {
       "  bx r14 \n"
       "  .ltorg \n");
 }
+#endif // CONFIG_ARMV6_M
 
 // ---- supervisor calls -------------------------------------------------------
 
@@ -421,6 +508,21 @@ PBL_NOINLINE PBL_USED static void prv_svc(uint32_t *frame, uint32_t exc_return) 
 }
 
 PBL_NAKED void SVC_Handler(void) {
+#ifdef CONFIG_ARMV6_M
+  __asm volatile(
+      "  mov r1, lr \n"
+      "  mov r0, #4 \n"
+      "  tst r0, r1 \n"
+      "  bne 1f \n"
+      "  mrs r0, msp \n"
+      "  b 2f \n"
+      "1: \n"
+      "  mrs r0, psp \n"
+      "2: \n"
+      "  ldr r2, =prv_svc \n"
+      "  bx r2 \n"
+      "  .ltorg \n");
+#else
   __asm volatile(
       "  tst lr, #4 \n"
       "  ite eq \n"
@@ -428,6 +530,7 @@ PBL_NAKED void SVC_Handler(void) {
       "  mrsne r0, psp \n"
       "  mov r1, lr \n"
       "  b prv_svc \n");
+#endif
 }
 
 // ---- start and idle ---------------------------------------------------------
@@ -444,13 +547,14 @@ void arch_early_init(void) {
 #ifdef CONFIG_CPU_HAS_DCACHE
   pbl_dcache_enable();
 #endif
-#ifndef CONFIG_MPU
+#if defined(CONFIG_ARCH_HAS_MPU) && !defined(CONFIG_MPU)
   // Whatever came before the kernel may have left it on
   arch_writel(0U, ARM_MPU_CTRL);
   arm_dsb();
   arm_isb();
 #endif
 
+#ifndef CONFIG_ARMV6_M
   // The configurable faults, rather than all escalating to a HardFault
   arm_shpr_set(ARM_EXC_MEMMANAGE, (uint8_t)ARCH_IRQ_PRIO_FAULT_HW);
   arm_shpr_set(ARM_EXC_BUSFAULT, (uint8_t)ARCH_IRQ_PRIO_FAULT_HW);
@@ -462,11 +566,16 @@ void arch_early_init(void) {
   arch_writel(arch_readl(ARM_SCB_CCR) & ~ARM_SCB_CCR_DIV_0_TRP, ARM_SCB_CCR);
   arm_dsb();
   arm_isb();
+#endif
 }
 
 void arch_start(void) {
   // PendSV at the lowest priority; SVC follows once started.
   arm_shpr_set(ARM_EXC_PENDSV, (uint8_t)PBL_IRQ_PRIO_KERNEL);
+#ifdef CONFIG_ARM_SYSTICK_CYCLE_COUNTER
+  // Nothing preempts the count of a wrap
+  arm_shpr_set(ARM_EXC_SYSTICK, 0U);
+#endif
 
 #if HAS_FPU
   arch_writel(arch_readl(ARM_FPU_FPCCR) | ARM_FPU_FPCCR_ASPEN | ARM_FPU_FPCCR_LSPEN, ARM_FPU_FPCCR);
@@ -475,6 +584,10 @@ void arch_start(void) {
   arm_control_set(arm_control_get() & ~ARM_CONTROL_FPCA);
 #endif
 
+#ifdef CONFIG_ARMV6_M
+  // An SVC taken with PRIMASK set escalates to HardFault
+  arm_irq_enable();
+#endif
   __asm volatile("  dsb \n svc %0 \n isb \n" ::"i"(SVC_START));
   for (;;) {
   }

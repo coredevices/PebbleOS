@@ -9,47 +9,79 @@ config ARCH_ARM
 config CPU_CORTEX_M
     bool
     select ARCH_ARM
-    select ARCH_HAS_COREDUMP
+    select ARCH_HAS_COREDUMP if !ARMV6_M
     select ARCH_HAS_CPU_EVENTS
     select ARCH_HAS_CPU_IDLE_DEEP
-    select ARCH_HAS_DEBUGGER_DETECT
+    select ARCH_HAS_DEBUGGER_DETECT if !ARMV6_M
     select ARCH_HAS_ICACHE_SYNC
-    select ARCH_HAS_IRQ_WINDOW
-    select ARCH_HAS_MPU
+    select ARCH_HAS_IRQ_WINDOW if !ARMV6_M
+    select ARCH_HAS_MPU if !ARMV6_M
     select ARCH_HAS_RESET
-    select ARCH_HAS_STACK_GUARD
-    select ARCH_HAS_USERSPACE
+    select ARCH_HAS_STACK_GUARD if !ARMV6_M
+    select ARCH_HAS_USERSPACE if !ARMV6_M
     help
       ARM Cortex-M core. Selected through the CPU the SoC selects.
+
+config CPU_CORTEX_M0PLUS
+    bool
+    select CPU_CORTEX_M
+    select ARMV6_M
 
 config CPU_CORTEX_M4
     bool
     select CPU_CORTEX_M
     select ARMV7_M
+    select CPU_CORTEX_M_HAS_VTOR
 
 config CPU_CORTEX_M7
     bool
     select CPU_CORTEX_M
     select ARMV7_M
+    select CPU_CORTEX_M_HAS_VTOR
 
 config CPU_CORTEX_M33
     bool
     select CPU_CORTEX_M
     select ARMV8_M_MAINLINE
+    select CPU_CORTEX_M_HAS_VTOR
 
 config CPU_STAR_MC1
     bool
     select CPU_CORTEX_M
     select ARMV8_M_MAINLINE
     select ARMV8_M_DSP
+    select CPU_CORTEX_M_HAS_VTOR
     help
       Arm China STAR-MC1, compatible with the Cortex-M33.
 
+config CPU_CORTEX_M_HAS_VTOR
+    bool
+    help
+      The vector table offset register: without it, the core takes its
+      vectors from address 0, where the SoC maps the image.
+
 config ARCH_VECTOR_TABLE_RAM
     bool
+    depends on CPU_CORTEX_M_HAS_VTOR
     help
       Point VTOR at a copy of the vector table in RAM, for SoCs whose
       vector fetches from flash bypass the cache.
+
+config ARMV6_M
+    bool
+    select ARCH_NEEDS_ATOMIC_CALLS
+    select ARM_SYSTICK_CYCLE_COUNTER
+    help
+      ARMv6-M architecture: Thumb-1 with a few Thumb-2 instructions, no
+      exclusive accesses, no BASEPRI and only the HardFault. The kernel
+      lock masks every interrupt.
+
+config ARM_SYSTICK_CYCLE_COUNTER
+    bool
+    help
+      The core has no cycle counter: SysTick counts the CPU cycles,
+      extended to 32 bits by its exception, at the most urgent priority.
+      It is left for no other use.
 
 config ARMV7_M
     bool

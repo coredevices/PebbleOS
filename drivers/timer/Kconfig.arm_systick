@@ -6,6 +6,7 @@ config TIMER_ARM_SYSTICK
     default y
     depends on DT_HAS_ARM_ARMV7M_SYSTICK_ENABLED
     depends on CPU_CORTEX_M
+    depends on !ARM_SYSTICK_CYCLE_COUNTER
     help
       Clock event device on the Arm SysTick timer, counting CPU cycles. It
       stops in deep sleep.

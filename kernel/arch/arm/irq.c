@@ -28,21 +28,28 @@ static const void *s_ram_vectors[NUM_VECTORS] PBL_ALIGNED(VECTORS_ALIGN);
 #endif
 
 void pbl_irq_init(void) {
-#ifdef CONFIG_ARCH_VECTOR_TABLE_RAM
+#if defined(CONFIG_ARCH_VECTOR_TABLE_RAM)
   memcpy(s_ram_vectors, arch_vector_table, sizeof(s_ram_vectors));
   arch_writel((uint32_t)s_ram_vectors, ARM_SCB_VTOR);
-#else
+#elif defined(CONFIG_CPU_CORTEX_M_HAS_VTOR)
   arch_writel((uint32_t)arch_vector_table, ARM_SCB_VTOR);
 #endif
 
+#ifndef CONFIG_ARMV6_M
   // All priority bits are preemption priority.
   arch_writel(
       (arch_readl(ARM_SCB_AIRCR) & ~(ARM_SCB_AIRCR_VECTKEY_MSK | ARM_SCB_AIRCR_PRIGROUP_MSK)) |
           ARM_SCB_AIRCR_VECTKEY | (3UL << ARM_SCB_AIRCR_PRIGROUP_POS),
       ARM_SCB_AIRCR);
+#endif
 
+  // Word accesses: ARMv6-M takes no others
   PBL_ITERABLE_SECTION_FOREACH(const struct arch_irq_prio, irq_prio, p) {
-    arch_writeb((uint8_t)(p->prio << ARCH_IRQ_PRIO_SHIFT), ARCH_NVIC_IPR(p->irq));
+    const uint32_t shift = (p->irq % 4U) * 8U;
+    const uint32_t prio = (uint32_t)p->prio << ARCH_IRQ_PRIO_SHIFT;
+
+    arch_writel((arch_readl(ARCH_NVIC_IPRW(p->irq)) & ~(0xFFUL << shift)) | (prio << shift),
+                ARCH_NVIC_IPRW(p->irq));
   }
 }
 
