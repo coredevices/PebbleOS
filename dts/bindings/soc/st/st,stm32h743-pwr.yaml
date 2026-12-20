@@ -22,7 +22,9 @@ properties:
     oneOf:
       - const: st,stm32h743-pwr
       - items:
-          - const: st,stm32h747-pwr
+          - enum:
+              - st,stm32h723-pwr
+              - st,stm32h747-pwr
           - const: st,stm32h743-pwr
 
   reg:

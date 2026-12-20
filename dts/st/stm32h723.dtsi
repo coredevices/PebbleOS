@@ -1,0 +1,46 @@
+// SPDX-FileCopyrightText: 2026 Core Devices LLC
+// SPDX-License-Identifier: (GPL-2.0-only OR BSD-2-Clause)
+
+// The STM32H723, with a single Cortex-M7
+#include "stm32h7.dtsi"
+
+/ {
+	cpus {
+		#address-cells = <1>;
+		#size-cells = <0>;
+
+		cpu0: cpu@0 {
+			compatible = "arm,cortex-m7";
+			device_type = "cpu";
+			reg = <0>;
+			cpu-idle-states = <&stop>;
+		};
+
+		idle-states {
+			// Stop, the time back mostly the HSE starting
+			stop: cpu-sleep-0 {
+				compatible = "arm,idle-state";
+				entry-latency-us = <50>;
+				exit-latency-us = <2000>;
+				min-residency-us = <10000>;
+			};
+		};
+	};
+
+	// AXI SRAM, which every bus master reaches: 128 KiB, and the 192 KiB the option bytes can
+	// give to the ITCM instead, and leave to it as the part ships
+	sram0: memory@24000000 {
+		device_type = "memory";
+		reg = <0x24000000 0x50000>;
+	};
+};
+
+// The RCC of the series, whose PLL1 P also divides by 1, for the highest frequencies
+&rcc {
+	compatible = "st,stm32h723-rcc", "st,stm32h743-rcc", "st,stm32-rcc";
+};
+
+// The PWR of the series, with a voltage scale of its own for the highest frequencies
+&pwr {
+	compatible = "st,stm32h723-pwr", "st,stm32h743-pwr";
+};
