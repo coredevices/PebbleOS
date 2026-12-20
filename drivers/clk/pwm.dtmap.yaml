@@ -1,0 +1,14 @@
+# SPDX-FileCopyrightText: 2026 Core Devices LLC
+# SPDX-License-Identifier: Apache-2.0
+
+compatible: pwm-clock
+config: CLK_PWM
+class: clk
+define: PBL_CLK_PWM_DEFINE
+args:
+  - name: true
+  - pwm: 0
+  - prop: clock-frequency
+    default: 0
+provides:
+  clock: PBL_CLK(&{sym}, 0)

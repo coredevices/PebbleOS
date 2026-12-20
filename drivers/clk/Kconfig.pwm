@@ -1,0 +1,11 @@
+# SPDX-FileCopyrightText: 2026 Core Devices LLC
+# SPDX-License-Identifier: Apache-2.0
+
+config CLK_PWM
+    bool "PWM clocks"
+    default y
+    depends on DT_HAS_PWM_CLOCK_ENABLED
+    select CLK
+    select PWM
+    help
+      Clocks a PWM channel outputs at half duty.
