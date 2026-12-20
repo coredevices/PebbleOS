@@ -67,6 +67,7 @@ enum kernel {
   KERNEL_FDCAN,
   KERNEL_SDMMC,
   KERNEL_SAI,
+  KERNEL_DFSDM,
 };
 
 #define BUS  0xffU
@@ -83,14 +84,15 @@ static const uint8_t s_kernel_parents[][8] = {
   [KERNEL_FDCAN] = {STM32L5_CLK_HSE, STM32L5_CLK_PLL_Q, NONE, NONE},
   // A one-bit field, the bit above it reserved
   [KERNEL_SDMMC] = {CLK48, STM32L5_CLK_PLL_P, NONE, NONE},
-  [KERNEL_SAI] = {
-    STM32L5_CLK_PLLSAI1_P, NONE, STM32L5_CLK_PLL_P, NONE, STM32L5_CLK_HSI16, NONE, NONE, NONE
-  },
+  [KERNEL_SAI] =
+      {STM32L5_CLK_PLLSAI1_P, NONE, STM32L5_CLK_PLL_P, NONE, STM32L5_CLK_HSI16, NONE, NONE, NONE},
+  [KERNEL_DFSDM] = {BUS, STM32L5_CLK_SYS},
 };
 
 // Width of the selection field of each kernel clock, two bits unless given
 static const uint8_t s_kernel_bits[] = {
   [KERNEL_SAI] = 3U,
+  [KERNEL_DFSDM] = 1U,
 };
 
 // An enable bit of a peripheral clock on a bus, HCLK, PCLK1 or PCLK2, with the field of its kernel
@@ -203,6 +205,7 @@ static const struct gate s_gates[PBL_CLK_STM32L5_NUM_CLKS - FIRST_GATE] = {
   [STM32L5_CLK_TIM16 - FIRST_GATE] = GATE_TIMER(APB2ENR, 17, PCLK2),
   [STM32L5_CLK_TIM17 - FIRST_GATE] = GATE_TIMER(APB2ENR, 18, PCLK2),
   [STM32L5_CLK_SAI1 - FIRST_GATE] = GATE_KERNEL(APB2ENR, 21, PCLK2, SAI, CCIPR2, SAI1SEL_MASK),
+  [STM32L5_CLK_DFSDM1 - FIRST_GATE] = GATE_KERNEL(APB2ENR, 24, PCLK2, DFSDM, CCIPR2, DFSDMSEL_MASK),
 };
 
 static const struct pbl_clk_stm32l5 *prv_rcc(const struct pbl_clk_controller *ctrl) {
