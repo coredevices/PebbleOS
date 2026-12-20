@@ -75,6 +75,11 @@ an app for one of the current platforms changes it in these ways:
   language, calls the 32-bit function while its `time_t` is 64 bits.
   Include `pebble.h`, or bind to the symbol it names.
 
+## Bluetooth LE accessories
+
+From SDK revision 122 (version 5.121), apps and workers can connect to
+Bluetooth Low Energy accessories themselves: {doc}`ble_central`.
+
 ```{toctree}
 :hidden:
 
@@ -85,4 +90,5 @@ how_it_works.md
 exporting.md
 building.md
 recognizers.md
+ble_central.md
 ```

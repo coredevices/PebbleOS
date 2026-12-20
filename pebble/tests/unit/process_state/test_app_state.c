@@ -54,6 +54,7 @@ FAKE_VOID_FUNC(app_message_init);
 FAKE_VOID_FUNC(backlight_service_state_init, BacklightServiceState *);
 FAKE_VOID_FUNC(battery_state_service_state_init, BatteryStateServiceState *);
 FAKE_VOID_FUNC(connection_service_state_init, ConnectionServiceState *);
+FAKE_VOID_FUNC(ble_central_state_init, BLECentralState *);
 FAKE_VOID_FUNC(dark_mode_service_state_init, DarkModeServiceState *);
 FAKE_VOID_FUNC(locale_init_app_locale, LocaleInfo *);
 FAKE_VOID_FUNC(mic_capture_state_init, MicCaptureState *);
@@ -95,6 +96,7 @@ FAKE_VOID_FUNC(touch_service_state_init, TouchServiceState *);
   FAKE(backlight_service_state_init)        \
   FAKE(battery_state_service_state_init)    \
   FAKE(connection_service_state_init)       \
+  FAKE(ble_central_state_init)              \
   FAKE(dark_mode_service_state_init)        \
   FAKE(locale_init_app_locale)              \
   FAKE(mic_capture_state_init)              \

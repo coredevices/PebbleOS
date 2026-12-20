@@ -9,6 +9,7 @@
 #include <pebble/applib/accel_service_private.h>
 #include <pebble/applib/backlight_service_private.h>
 #include <pebble/applib/battery_state_service_private.h>
+#include <pebble/applib/ble_central_private.h>
 #include <pebble/applib/compass_service_private.h>
 #include <pebble/applib/connection_service_private.h>
 #include <pebble/applib/health_service_private.h>
@@ -46,6 +47,8 @@ BacklightServiceState *worker_state_get_backlight_service_state(void);
 TickTimerServiceState *worker_state_get_tick_timer_service_state(void);
 
 ConnectionServiceState *worker_state_get_connection_service_state(void);
+
+BLECentralState *worker_state_get_ble_central_state(void);
 
 struct pbl_tm *worker_state_get_gmtime_tm(void);
 struct pbl_tm *worker_state_get_localtime_tm(void);

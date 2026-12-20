@@ -18,6 +18,7 @@ FAKE_VOID_FUNC(plugin_service_state_init, PluginServiceState *);
 FAKE_VOID_FUNC(battery_state_service_state_init, BatteryStateServiceState *);
 FAKE_VOID_FUNC(backlight_service_state_init, BacklightServiceState *);
 FAKE_VOID_FUNC(connection_service_state_init, ConnectionServiceState *);
+FAKE_VOID_FUNC(ble_central_state_init, BLECentralState *);
 FAKE_VOID_FUNC(tick_timer_service_state_init, TickTimerServiceState *);
 FAKE_VOID_FUNC(health_service_state_init, HealthServiceState *);
 FAKE_VOID_FUNC(health_service_state_deinit, HealthServiceState *);
@@ -28,6 +29,7 @@ FAKE_VOID_FUNC(health_service_state_deinit, HealthServiceState *);
   FAKE(battery_state_service_state_init) \
   FAKE(backlight_service_state_init)     \
   FAKE(connection_service_state_init)    \
+  FAKE(ble_central_state_init)           \
   FAKE(tick_timer_service_state_init)    \
   FAKE(health_service_state_init)        \
   FAKE(health_service_state_deinit)
@@ -69,6 +71,8 @@ PBL_TEST(worker_state, init_and_deinit) {
                          worker_state_get_backlight_service_state());
   pbl_test_assert_ptr_eq(connection_service_state_init_fake.arg0_val,
                          worker_state_get_connection_service_state());
+  pbl_test_assert_ptr_eq(ble_central_state_init_fake.arg0_val,
+                         worker_state_get_ble_central_state());
   pbl_test_assert_ptr_eq(tick_timer_service_state_init_fake.arg0_val,
                          worker_state_get_tick_timer_service_state());
   pbl_test_assert_ptr_eq(health_service_state_init_fake.arg0_val,

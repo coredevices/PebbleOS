@@ -14,6 +14,7 @@
 #include <pebble/applib/app_wakeup.h>
 #include <pebble/applib/backlight_service_private.h>
 #include <pebble/applib/battery_state_service_private.h>
+#include <pebble/applib/ble_central_private.h>
 #include <pebble/applib/compass_service_private.h>
 #include <pebble/applib/connection_service_private.h>
 #include <pebble/applib/dark_mode_service_private.h>
@@ -119,6 +120,8 @@ TickTimerServiceState *app_state_get_tick_timer_service_state(void);
 TouchServiceState *app_state_get_touch_service_state(void);
 
 ConnectionServiceState *app_state_get_connection_service_state(void);
+
+BLECentralState *app_state_get_ble_central_state(void);
 
 MicStreamState *app_state_get_mic_stream_state(void);
 MicCaptureState *app_state_get_mic_capture_state(void);
