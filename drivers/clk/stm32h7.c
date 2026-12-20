@@ -309,6 +309,9 @@ static int prv_enable(const struct pbl_clk_controller *ctrl, uint32_t id) {
   if (s_gates[id].autonomous) {
     pbl_modifyl(0U, PBL_BIT(s_gates[id].amen), rcc->base + STM32H7_RCC_D3AMR_OFFSET);
   }
+  if (id == STM32H7_CLK_USB1ULPI_CK) {
+    pbl_modifyl(0U, RCC_AHB1LPENR_USB1ULPILPEN, rcc->base + STM32H7_RCC_AHB1LPENR_OFFSET);
+  }
   pbl_modifyl(0U, PBL_BIT(s_gates[id].bit), rcc->base + s_gates[id].reg);
   // The clock runs two cycles after the write; the read back waits for them
   (void)prv_getreg(rcc, s_gates[id].reg);
@@ -334,6 +337,9 @@ static int prv_disable(const struct pbl_clk_controller *ctrl, uint32_t id) {
 
   if (prv_is_gate(id)) {
     pbl_modifyl(PBL_BIT(s_gates[id].bit), 0U, rcc->base + s_gates[id].reg);
+    if (id == STM32H7_CLK_USB1ULPI_CK) {
+      pbl_modifyl(RCC_AHB1LPENR_USB1ULPILPEN, 0U, rcc->base + STM32H7_RCC_AHB1LPENR_OFFSET);
+    }
     if (s_gates[id].autonomous) {
       pbl_modifyl(PBL_BIT(s_gates[id].amen), 0U, rcc->base + STM32H7_RCC_D3AMR_OFFSET);
     }
@@ -1088,6 +1094,11 @@ int pbl_clk_stm32h7_init(const struct pbl_device *dev) {
   const struct pbl_clk_stm32h7 *rcc = PBL_CONTAINER_OF(dev, const struct pbl_clk_stm32h7, ctrl.dev);
   uintptr_t cr3 = rcc->pwr + STM32H7_PWR_CR3_OFFSET;
   int ret;
+
+  // Out of reset the USB OTGs ask for their ULPI clock while the CPU sleeps, which stops one on
+  // its internal PHY then: only an enabled ULPI clock is asked for
+  pbl_modifyl(RCC_AHB1LPENR_USB1ULPILPEN | RCC_AHB1LPENR_USB2ULPILPEN, 0U,
+              rcc->base + STM32H7_RCC_AHB1LPENR_OFFSET);
 
   pbl_modifyl(PWR_CR3_SUPPLY_MASK, rcc->supply, cr3);
   if ((pbl_readl(cr3) & PWR_CR3_SUPPLY_MASK) != rcc->supply) {
