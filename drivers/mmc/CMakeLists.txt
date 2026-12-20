@@ -3,3 +3,4 @@
 
 pbl_library()
 pbl_library_sources(mmc.c)
+pbl_library_sources_ifdef(CONFIG_MMC_SF32LB57 sf32lb57.c)
