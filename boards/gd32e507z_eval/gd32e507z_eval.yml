@@ -5,4 +5,5 @@ runners:
   - probe-rs
 
 variants:
+  - can
   - ethernet
