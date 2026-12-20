@@ -8,6 +8,7 @@
 
 #include <dt-bindings/gpio/gpio.h>
 #include <dt-bindings/input/input.h>
+#include <dt-bindings/interrupt-controller/irq.h>
 #include <dt-bindings/leds/common.h>
 
 / {
@@ -69,7 +70,7 @@
 	};
 };
 
-// The console, key A
+// The console, key A, the touch panel
 &gpioa {
 	status = "okay";
 };
@@ -94,7 +95,7 @@
 	status = "okay";
 };
 
-// LED1 to LED4, the display
+// LED1 to LED4, the display, the touch panel
 &gpiog {
 	status = "okay";
 };
@@ -142,6 +143,30 @@
 		st,fmc2-ebi-cs-address-setup-ns = <45>;
 		st,fmc2-ebi-cs-data-setup-ns = <100>;
 		st,fmc2-ebi-cs-bus-turnaround-ns = <11>;
+	};
+};
+
+// The touch panel, with JP16 on SPI0
+&spi0 {
+	pinctrl-0 = <&spi0_default>;
+	pinctrl-names = "default";
+	cs-gpios = <&gpiog 4 GPIO_ACTIVE_LOW>;
+	status = "okay";
+
+	// The readings at the edges of the panel are those of the board at hand
+	touch: touchscreen@0 {
+		compatible = "ti,tsc2046";
+		reg = <0>;
+		spi-max-frequency = <1000000>;
+		interrupts-extended = <&gpiog 5 IRQ_TYPE_EDGE_FALLING>;
+		pendown-gpio = <&gpiog 5 GPIO_ACTIVE_LOW>;
+		touchscreen-size-x = <240>;
+		touchscreen-size-y = <320>;
+		touchscreen-inverted-y;
+		ti,x-min = /bits/ 16 <300>;
+		ti,x-max = /bits/ 16 <3850>;
+		ti,y-min = /bits/ 16 <220>;
+		ti,y-max = /bits/ 16 <3850>;
 	};
 };
 

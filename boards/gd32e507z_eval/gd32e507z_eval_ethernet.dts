@@ -1,11 +1,16 @@
 // SPDX-FileCopyrightText: 2026 Core Devices LLC
 // SPDX-License-Identifier: (GPL-2.0-only OR BSD-2-Clause)
 
-// The board with JP10 and JP14 to JP16 on RMII: their pins go to the Ethernet PHY
+// The board with JP10 and JP14 to JP16 on RMII: their pins go to the Ethernet PHY, and PA7 not to
+// the touch controller
 #include "gd32e507z_eval.dts"
 
 &gpiob {
 	status = "okay";
+};
+
+&spi0 {
+	status = "disabled";
 };
 
 // The PHY, a DP83848 clocked by a 50 MHz oscillator
