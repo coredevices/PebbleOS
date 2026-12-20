@@ -4,7 +4,7 @@
 
 :::{div} board-card
 
-:Board: `gd32e507z_eval`
+:Board: `gd32e507z_eval`, `gd32e507z_eval/ethernet`
 :SoC: GigaDevice GD32E507
 :::
 
@@ -35,6 +35,25 @@ The GD32E507Z-EVAL is the GigaDevice evaluation board for the GD32E507.
 The console is on USART0, PA9 (TX) and PA10 (RX), which a USB to serial
 converter takes to its own mini-USB port. JP13 gives those pins to the
 converter in position 1-2, and to the USB port in position 2-3.
+
+## Ethernet
+
+The Ethernet controller connects over RMII to a DP83848 PHY at MDIO address
+1, which a 50 MHz oscillator clocks. Four jumpers share its lines with other
+parts of the board, and give them to the PHY in position 2-3:
+
+| Jumper | Pin | Line |
+|--------|-----|------|
+| JP10 | PB15 | Interrupt |
+| JP14 | PB13 | TXD1 |
+| JP15 | PB12 | TXD0 |
+| JP16 | PA7 | CRS_DV |
+
+The reset of the PHY is the reset of the board. Nothing uses its interrupt,
+and the link is polled.
+
+`gd32e507z_eval/ethernet` is the board with the four jumpers so: it has the
+Ethernet controller.
 
 ## Keys
 
