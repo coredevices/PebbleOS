@@ -38,8 +38,10 @@ struct pbl_gpio_stm32 {
   uintptr_t syscfg;
   /** SYSCFG clock. */
   struct pbl_clk syscfg_clk;
+#ifdef CONFIG_HWSPINLOCK
   /** Lock of the port registers and of their routing in the SYSCFG, shared with the other cores. */
   struct pbl_hwspinlock hwlock;
+#endif
 };
 
 /** @cond INTERNAL_HIDDEN */
@@ -56,6 +58,14 @@ int pbl_gpio_stm32_init(const struct pbl_device *dev);
 extern struct pbl_intc_line pbl_gpio_stm32_intc_lines[16];
 extern uint32_t pbl_gpio_stm32_intc_enabled[1];
 extern const struct pbl_intc *pbl_gpio_stm32_intc_owners[16];
+/** @endcond */
+
+/** @cond INTERNAL_HIDDEN */
+#ifdef CONFIG_HWSPINLOCK
+#define PBL_GPIO_STM32_HWLOCK(...) .hwlock = __VA_ARGS__,
+#else
+#define PBL_GPIO_STM32_HWLOCK(...)
+#endif
 /** @endcond */
 
 /**
@@ -83,7 +93,7 @@ extern const struct pbl_intc *pbl_gpio_stm32_intc_owners[16];
     .exti = (_exti),                                                                              \
     .syscfg = (_syscfg),                                                                          \
     .syscfg_clk = _syscfg_clk,                                                                    \
-    .hwlock = _hwlock,                                                                            \
+    PBL_GPIO_STM32_HWLOCK(_hwlock)                                                                \
   };                                                                                              \
   PBL_DEVICE_INSTANCE(sym##_intc, struct pbl_gpio_stm32_intc, struct pbl_intc, intc) = {          \
     .intc = PBL_INTC_INIT_LINES(sym##_intc, _name "_intc", nullptr, &sym##_inst.port.dev,         \

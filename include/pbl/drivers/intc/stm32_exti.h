@@ -52,8 +52,10 @@ struct pbl_intc_stm32_exti {
   struct pbl_intc intc;
   /** Registers. */
   uintptr_t base;
+#ifdef CONFIG_HWSPINLOCK
   /** Lock of the registers shared with the other core. */
   struct pbl_hwspinlock hwlock;
+#endif
   /** Interrupt of the NVIC each slot raises. */
   const uint16_t *parents;
   /** State. */
@@ -88,6 +90,14 @@ void pbl_intc_stm32_exti_isr(const struct pbl_intc_stm32_exti_parent *parent);
   PBL_IRQ_CONNECT_NUM(_irq, CONFIG_INTC_STM32_EXTI_IRQ_PRIO, pbl_intc_stm32_exti_isr, \
                       &sym##_parent_##_irq, 0);
 
+/** @cond INTERNAL_HIDDEN */
+#ifdef CONFIG_HWSPINLOCK
+#define PBL_INTC_STM32_EXTI_HWLOCK(...) .hwlock = __VA_ARGS__,
+#else
+#define PBL_INTC_STM32_EXTI_HWLOCK(...)
+#endif
+/** @endcond */
+
 /**
  * @brief Define the EXTI.
  *
@@ -115,9 +125,9 @@ void pbl_intc_stm32_exti_isr(const struct pbl_intc_stm32_exti_parent *parent);
     .intc = PBL_INTC_INIT_SLOTS(sym, _name, nullptr, nullptr, &pbl_intc_stm32_exti_ops,    \
                                 sym##_intc_lines, sym##_intc_enabled, sym##_slots),        \
     .base = (_base),                                                                       \
-    .hwlock = _hwlock,                                                                     \
     .parents = sym##_parents,                                                              \
     .state = &sym##_exti_state,                                                            \
+    PBL_INTC_STM32_EXTI_HWLOCK(_hwlock)                                                    \
   }
 
 /** @} */
