@@ -125,6 +125,8 @@ Documentation:
   maintainers:
     - gmarull
   files:
+    - boards/addons/dvp_*/
+    - docs/addons/dvp_*/
     - docs/drivers/camera.md
     - docs/drivers/camera_sensor.md
     - drivers/camera/

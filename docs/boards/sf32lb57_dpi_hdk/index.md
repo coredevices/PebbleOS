@@ -36,8 +36,12 @@ module, which carries an SF32LB579V6EN6.
 - **Debug**: SWD header
 - **CAN**: CAN1 on header H59 (RX on PA09, TX on PA08), with 3.3 V on H60,
   for an external transceiver
-- **Connectors**: 8080, quad SPI and RGB LCD, DVP camera, PDM microphones,
-  and pin headers with the GPIOs
+- **Camera**: 24-pin DVP connector FPC4 on the digital camera interface,
+  with the 24 MHz input clock of the sensor from GPTIM2 on PA28 and its I2C
+  on I2C1 (PA22 and PA23), shared with the touchscreen of the quad SPI LCD
+  connector
+- **Connectors**: 8080, quad SPI and RGB LCD, PDM microphones, and pin
+  headers with the GPIOs
 - **Power**: from USB or a battery. Both USB-C connectors, through H49 and
   H56, feed the VBUS input of the PMU, whose charger tells the USB controller
   whether USB power is present: with the DBG connector plugged in, it always is
@@ -58,6 +62,20 @@ to PA11. It is the card detect of J4 on `sf32lb57_dpi_hdk` and of J5 on
 
 [`sifli_lcm_1p85`](../../addons/sifli_lcm_1p85/index.md), on the quad SPI LCD
 connector, with jumpers H14, H15, H16 and H20 fitted.
+
+### OmniVision OV2640 DVP module
+
+[`dvp_ov2640`](../../addons/dvp_ov2640/index.md), on the DVP camera
+connector, with:
+
+- H26 to H37 on 2-3, which wire the bus to PA26 to PA33 and PA37 to PA40.
+  The pins on 1-2 are those of the microSD slots, CAN1 and the U10
+  microphone; those on 2-3 are shared with the 8080 and RGB LCD connectors
+- H21 fitted, and H22, H23 and H25 on 1-2, for the 2.8 V analog, 1.2 V core
+  and 2.8 V I/O supplies
+- H14, H15 and H16 fitted, for the I2C bus and its pull-ups
+
+RESET and PWDN of the module are strapped on the board.
 
 ## Flashing
 
