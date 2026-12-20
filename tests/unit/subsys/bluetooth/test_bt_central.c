@@ -1165,6 +1165,39 @@ PBL_TEST(bt_central, release_drops_everything_silently) {
   pbl_test_assert(conn != 0U);
 }
 
+PBL_TEST(bt_central, stop_ends_everything_and_tells) {
+  struct pbl_bt_central_scan_params params = {0};
+  const uint32_t conn = prv_connect(HANDLE);
+  uint32_t queued;
+
+  pbl_test_assert_eq(pbl_bt_central_scan_start(&s_client, &params), 0);
+  pbl_test_assert_eq(
+      pbl_bt_central_connect(&s_client, &s_car, 0, PBL_BT_CENTRAL_CONN_PRIORITY_BALANCED, &queued),
+      0);
+  s_num_events = 0;
+
+  pbl_bt_central_client_stop(&s_client);
+  /* The scan and the connection waiting for its turn, at once */
+  prv_expect(2);
+  pbl_test_assert_eq(s_events[0].ev.type, PBL_BT_CENTRAL_EVENT_SCAN_STOPPED);
+  pbl_test_assert_eq(s_events[1].ev.type, PBL_BT_CENTRAL_EVENT_CONNECTED);
+  pbl_test_assert_eq(s_events[1].ev.conn, queued);
+  pbl_test_assert_eq(s_events[1].ev.status, -ECANCELED);
+  prv_run();
+  pbl_test_assert(!s_scanning);
+  pbl_test_assert_eq(s_num_terminates, 1);
+  pbl_test_assert_eq(s_terminated, HANDLE);
+
+  /* The connection, once down */
+  prv_disconnected(HANDLE, BLE_HS_HCI_ERR(BLE_ERR_CONN_TERM_LOCAL));
+  prv_expect(3);
+  pbl_test_assert_eq(prv_last()->ev.type, PBL_BT_CENTRAL_EVENT_DISCONNECTED);
+  pbl_test_assert_eq(prv_last()->ev.conn, conn);
+
+  /* The client goes on */
+  pbl_test_assert(prv_connect(HANDLE_2) != 0U);
+}
+
 PBL_TEST(bt_central, ad_find) {
   static const uint8_t s_data[] = {2, 0x01, 0x06, 3, 0x03, 0x0d, 0x18, 0, 9, 9};
   uint8_t len;

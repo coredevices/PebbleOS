@@ -209,6 +209,16 @@ int pbl_bt_central_client_add(struct pbl_bt_central_client *client);
 void pbl_bt_central_client_release(struct pbl_bt_central_client *client);
 
 /**
+ * @brief Stop the client's scan, and disconnect or stop making each of its connections.
+ *
+ * Unlike pbl_bt_central_client_release(), the client keeps using the subsystem and is told of
+ * each as usual.
+ *
+ * @param client Client.
+ */
+void pbl_bt_central_client_stop(struct pbl_bt_central_client *client);
+
+/**
  * @brief Scan for accessories.
  *
  * Only advertisements that pass the filters are reported, and the scan responses of accessories

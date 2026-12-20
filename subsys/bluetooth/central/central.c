@@ -1293,6 +1293,28 @@ void pbl_bt_central_client_release(struct pbl_bt_central_client *client) {
   }
 }
 
+void pbl_bt_central_client_stop(struct pbl_bt_central_client *client) {
+  uint32_t ids[MAX_CONNS] = {0};
+  size_t num = 0U;
+
+  if (client == nullptr) {
+    return;
+  }
+  (void)pbl_bt_central_scan_stop(client);
+
+  pbl_mutex_lock(&s_lock, PBL_FOREVER);
+  for (size_t i = 0; i < MAX_CONNS; i++) {
+    if (s_conns[i].state != CONN_FREE && s_conns[i].client == client && !s_conns[i].closing) {
+      ids[num++] = s_conns[i].id;
+    }
+  }
+  pbl_mutex_unlock(&s_lock);
+
+  for (size_t i = 0; i < num; i++) {
+    (void)pbl_bt_central_disconnect(client, ids[i]);
+  }
+}
+
 int pbl_bt_central_scan_start(struct pbl_bt_central_client *client,
                               const struct pbl_bt_central_scan_params *params) {
   uint32_t duration_ms;
