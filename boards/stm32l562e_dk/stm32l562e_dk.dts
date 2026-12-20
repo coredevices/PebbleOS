@@ -69,6 +69,26 @@
 		};
 	};
 
+	dmic: dmic {
+		compatible = "dmic-codec";
+		#sound-dai-cells = <0>;
+	};
+
+	// The MEMS microphone, or the one of a module on CN2 when it is there
+	mic: sound-mic {
+		compatible = "simple-audio-card";
+		simple-audio-card,name = "mic";
+		simple-audio-card,format = "pdm";
+
+		simple-audio-card,cpu {
+			sound-dai = <&dfsdm1_filter0>;
+		};
+
+		simple-audio-card,codec {
+			sound-dai = <&dmic>;
+		};
+	};
+
 	// The headphone output of the codec, on the audio jack
 	speaker: sound-speaker {
 		compatible = "simple-audio-card";
@@ -306,6 +326,28 @@
 
 &dmamux1 {
 	status = "okay";
+};
+
+// The microphone, clocked at 2.048 MHz from the audio clock
+&dfsdm1 {
+	pinctrl-0 = <&dfsdm1_default>;
+	pinctrl-names = "default";
+	spi-max-frequency = <2048000>;
+	status = "okay";
+};
+
+&dfsdm1_filter0 {
+	compatible = "st,stm32-dfsdm-dmic";
+	#sound-dai-cells = <0>;
+	st,filter-order = <3>;
+	status = "okay";
+
+	channel@1 {
+		reg = <1>;
+		label = "mic";
+		st,adc-channel-type = "SPI_R";
+		st,adc-channel-clk-src = "CLKOUT";
+	};
 };
 
 &sai1 {

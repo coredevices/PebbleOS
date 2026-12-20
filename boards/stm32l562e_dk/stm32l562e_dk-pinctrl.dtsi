@@ -125,4 +125,14 @@
 			slew-rate = <1>;
 		};
 	};
+
+	dfsdm1_default: dfsdm1-0 {
+		pins {
+			pinmux = <STM32_PINMUX('G', 7, AF6)>, /* DFSDM1_CKOUT */
+				 <STM32_PINMUX('B', 12, AF6)>; /* DFSDM1_DATIN1 */
+			bias-disable;
+			drive-push-pull;
+			slew-rate = <1>;
+		};
+	};
 };
