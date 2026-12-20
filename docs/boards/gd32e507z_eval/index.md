@@ -89,6 +89,16 @@ The EEPROM is an AT24C02, of 256 bytes in pages of 8, at address 0x50 of
 I2C0: PB6 (SCL) and PB7 (SDA), with pull-ups on the board. The bus runs at
 400 kHz.
 
+## Random numbers
+
+The SoC has no random number generator. The board gets its random numbers
+from TIMER4, which measures the periods of the internal 40 kHz oscillator:
+they vary by a few counts of the 180 MHz clock from one to the next. The
+generator hashes 1024 of them into a seed, which takes some 25 ms, and
+derives the numbers from it. The entropy of the oscillator is not
+characterized by its vendor, so the generator is not one to make
+long-lived keys with.
+
 ## Serial flash
 
 The serial flash is a GD25Q16, of 2 MiB, on the SQPI controller: PF8 (CLK),
