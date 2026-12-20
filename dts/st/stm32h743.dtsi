@@ -2,7 +2,7 @@
 // SPDX-License-Identifier: (GPL-2.0-only OR BSD-2-Clause)
 
 // The STM32H743, with a single Cortex-M7
-#include "stm32h7.dtsi"
+#include "stm32h74x.dtsi"
 
 / {
 	cpus {
