@@ -2,3 +2,4 @@
 # SPDX-License-Identifier: Apache-2.0
 
 can_bus: null
+sd_card: sdmmc1
