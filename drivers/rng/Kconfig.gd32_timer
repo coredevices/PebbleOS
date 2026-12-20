@@ -1,0 +1,20 @@
+# SPDX-FileCopyrightText: 2026 Core Devices LLC
+# SPDX-License-Identifier: Apache-2.0
+
+config RNG_GD32_TIMER
+    bool "GD32 TIMER"
+    default y
+    depends on DT_HAS_GD_GD32E507_TIMER_IRC40K_ENABLED
+    select CLK
+    select CRYPTO
+    help
+      Random number generator for the GD32 SoCs without one: seeded from
+      the periods of the internal 40 kHz oscillator, as a timer captures
+      them, and hashed on from there.
+
+config RNG_GD32_TIMER_IRQ_PRIO
+    int "Interrupt priority"
+    default 1
+    depends on RNG_GD32_TIMER
+    help
+      Priority of the timer interrupt.

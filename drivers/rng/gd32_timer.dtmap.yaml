@@ -1,0 +1,17 @@
+# SPDX-FileCopyrightText: 2026 Core Devices LLC
+# SPDX-License-Identifier: Apache-2.0
+
+compatible: gd,gd32e507-timer-irc40k
+config: RNG_GD32_TIMER
+class: rng
+define: PBL_RNG_GD32_TIMER_DEFINE
+args:
+  - name: true
+  - reg: 0
+  - irq: 0
+  - clock: timer
+  - clock: irc40k
+  - reg: 0
+    of: gd,afio
+  - clock: 0
+    of: gd,afio
