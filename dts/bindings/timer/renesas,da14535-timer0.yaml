@@ -1,0 +1,47 @@
+# SPDX-FileCopyrightText: 2026 Core Devices LLC
+# SPDX-License-Identifier: (GPL-2.0-only OR BSD-2-Clause)
+%YAML 1.2
+---
+$id: http://devicetree.org/schemas/timer/renesas,da14535-timer0.yaml#
+$schema: http://devicetree.org/meta-schemas/core.yaml#
+
+title: Renesas DA14535 Timer0
+
+maintainers:
+  - Gerard Marull-Paretas <gerard@teslabs.com>
+
+description:
+  A 16-bit timer counting down from a reload value, with a prescaler and
+  an interrupt at zero, which also generates two PWM outputs.
+
+properties:
+  compatible:
+    const: renesas,da14535-timer0
+
+  reg:
+    maxItems: 1
+
+  interrupts:
+    maxItems: 1
+
+  clocks:
+    maxItems: 1
+
+required:
+  - compatible
+  - reg
+  - interrupts
+  - clocks
+
+additionalProperties: false
+
+examples:
+  - |
+    #include <dt-bindings/clock/renesas,da14535-crg.h>
+
+    timer@50003400 {
+        compatible = "renesas,da14535-timer0";
+        reg = <0x50003400 0x8>;
+        interrupts = <15>;
+        clocks = <&crg DA14535_CRG_CLK_TMR>;
+    };

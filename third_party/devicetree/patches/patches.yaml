@@ -113,3 +113,9 @@
 0030-dt-bindings-pinctrl-st-stm32-pinctrl-Allow-pin-hogs.patch:
   type: temporary
   status: not-submitted
+0031-dt-bindings-serial-snps-dw-apb-uart-Add-Renesas-DA14535.patch:
+  type: permanent
+  reason: Upstream describes no DA14535 part.
+0033-dt-bindings-soc-renesas-renesas-soc-Allow-DA1xxxx-compatibles.patch:
+  type: permanent
+  reason: Upstream describes no DA14535 part.

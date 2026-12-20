@@ -1,0 +1,12 @@
+# SPDX-FileCopyrightText: 2026 Core Devices LLC
+# SPDX-License-Identifier: Apache-2.0
+
+config SOC_DA1453X
+    bool
+    select SOC_FAMILY_SMARTBOND
+    select CPU_CORTEX_M0PLUS
+    select PINCTRL
+    help
+      Renesas DA1453X series, selected by its SoCs. The boot ROM copies
+      the image to the system RAM, maps it at address 0 and runs it from
+      there.

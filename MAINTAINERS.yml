@@ -768,6 +768,21 @@ Pebble:
     - include/pbl/drivers/**/*rp2350*
     - soc/raspberrypi/
 
+"Platforms: Renesas":
+  status: maintained
+  maintainers:
+    - gmarull
+  files:
+    - boards/da1453*/
+    - docs/boards/da1453*/
+    - drivers/**/*da1453x*
+    - dts/bindings/**/renesas,da1453*
+    - dts/renesas/
+    - include/dt-bindings/**/renesas,da1453*
+    - include/pbl/drivers/**/*da1453x*
+    - soc/renesas/
+    - tools/cmake/da1453x_header.py
+
 "Platforms: SiFli":
   status: maintained
   maintainers:

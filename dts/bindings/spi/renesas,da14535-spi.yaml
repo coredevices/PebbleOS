@@ -1,0 +1,62 @@
+# SPDX-FileCopyrightText: 2026 Core Devices LLC
+# SPDX-License-Identifier: (GPL-2.0-only OR BSD-2-Clause)
+%YAML 1.2
+---
+$id: http://devicetree.org/schemas/spi/renesas,da14535-spi.yaml#
+$schema: http://devicetree.org/meta-schemas/core.yaml#
+
+title: Renesas DA14535 SPI controller
+
+maintainers:
+  - Gerard Marull-Paretas <gerard@teslabs.com>
+
+description:
+  The SPI controller of the DA14535, with two chip selects of its own.
+
+allOf:
+  - $ref: /schemas/spi/spi-controller.yaml#
+
+properties:
+  compatible:
+    const: renesas,da14535-spi
+
+  reg:
+    maxItems: 1
+
+  interrupts:
+    maxItems: 1
+
+  clocks:
+    maxItems: 1
+
+  pinctrl-0: true
+
+  pinctrl-names:
+    const: default
+
+required:
+  - compatible
+  - reg
+  - interrupts
+  - clocks
+
+unevaluatedProperties: false
+
+examples:
+  - |
+    #include <dt-bindings/clock/renesas,da14535-crg.h>
+
+    spi@50001200 {
+        compatible = "renesas,da14535-spi";
+        reg = <0x50001200 0x100>;
+        interrupts = <5>;
+        clocks = <&crg DA14535_CRG_CLK_SPI>;
+        #address-cells = <1>;
+        #size-cells = <0>;
+
+        flash@0 {
+            compatible = "jedec,spi-nor";
+            reg = <0>;
+            spi-max-frequency = <32000000>;
+        };
+    };

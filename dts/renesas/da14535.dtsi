@@ -1,0 +1,131 @@
+// SPDX-FileCopyrightText: 2026 Core Devices LLC
+// SPDX-License-Identifier: (GPL-2.0-only OR BSD-2-Clause)
+
+#include <dt-bindings/clock/renesas,da14535-crg.h>
+#include <dt-bindings/gpio/gpio.h>
+
+/ {
+	#address-cells = <1>;
+	#size-cells = <1>;
+
+	cpus {
+		#address-cells = <1>;
+		#size-cells = <0>;
+
+		cpu0: cpu@0 {
+			compatible = "arm,cortex-m0+";
+			device_type = "cpu";
+			reg = <0>;
+		};
+	};
+
+	// SysRAM1 and SysRAM2, where the boot ROM copies the image to
+	sram0: memory@7fc0000 {
+		device_type = "memory";
+		reg = <0x07fc0000 0x10000>;
+	};
+
+	nvic: interrupt-controller@e000e100 {
+		compatible = "arm,v6m-nvic";
+		reg = <0xe000e100 0xc00>;
+		interrupt-controller;
+		#interrupt-cells = <1>;
+		#address-cells = <0>;
+		arm,num-irq-priority-bits = <2>;
+	};
+
+	soc {
+		compatible = "simple-bus";
+		#address-cells = <1>;
+		#size-cells = <1>;
+		interrupt-parent = <&nvic>;
+		ranges;
+
+		crg: clock-controller@50000000 {
+			compatible = "renesas,da14535-crg";
+			reg = <0x50000000 0x100>;
+			#clock-cells = <1>;
+			renesas,anamisc = <&anamisc>;
+			renesas,crg-aon = <&crg_aon>;
+		};
+
+		crg_aon: syscon@50000300 {
+			compatible = "renesas,da14535-crg-aon", "syscon";
+			reg = <0x50000300 0x28>;
+			reg-io-width = <2>;
+		};
+
+		uart1: serial@50001000 {
+			compatible = "renesas,da14535-uart", "snps,dw-apb-uart";
+			reg = <0x50001000 0x100>;
+			interrupts = <2>;
+			clocks = <&crg DA14535_CRG_CLK_UART1>;
+			reg-shift = <2>;
+			reg-io-width = <2>;
+			status = "disabled";
+		};
+
+		uart2: serial@50001100 {
+			compatible = "renesas,da14535-uart", "snps,dw-apb-uart";
+			reg = <0x50001100 0x100>;
+			interrupts = <3>;
+			clocks = <&crg DA14535_CRG_CLK_UART2>;
+			reg-shift = <2>;
+			reg-io-width = <2>;
+			status = "disabled";
+		};
+
+		spi: spi@50001200 {
+			compatible = "renesas,da14535-spi";
+			reg = <0x50001200 0x100>;
+			interrupts = <5>;
+			clocks = <&crg DA14535_CRG_CLK_SPI>;
+			#address-cells = <1>;
+			#size-cells = <0>;
+			status = "disabled";
+		};
+
+		anamisc: syscon@50001600 {
+			compatible = "renesas,da14535-anamisc", "syscon";
+			reg = <0x50001600 0x8>;
+			reg-io-width = <2>;
+		};
+
+		pinctrl: pinctrl@50003000 {
+			compatible = "renesas,da14535-pinctrl";
+			reg = <0x50003000 0x20>;
+			renesas,crg-aon = <&crg_aon>;
+			gpio-controller;
+			#gpio-cells = <2>;
+			ngpios = <12>;
+		};
+
+		wdog: watchdog@50003100 {
+			compatible = "renesas,da14535-wdt";
+			reg = <0x50003100 0x4>;
+			status = "disabled";
+		};
+
+		gpreg: syscon@50003300 {
+			compatible = "renesas,da14535-gpreg", "syscon";
+			reg = <0x50003300 0x10>;
+			reg-io-width = <2>;
+		};
+
+		timer0: timer@50003400 {
+			compatible = "renesas,da14535-timer0";
+			reg = <0x50003400 0x8>;
+			interrupts = <15>;
+			clocks = <&crg DA14535_CRG_CLK_TMR>;
+			status = "disabled";
+		};
+
+		timer1: timer@50004000 {
+			compatible = "renesas,da14535-timer1";
+			reg = <0x50004000 0x18>;
+			interrupts = <17>;
+			clocks = <&crg DA14535_CRG_CLK_LP>;
+			status = "disabled";
+		};
+	};
+};

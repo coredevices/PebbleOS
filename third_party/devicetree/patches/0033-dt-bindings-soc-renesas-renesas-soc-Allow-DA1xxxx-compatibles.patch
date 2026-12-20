@@ -1,0 +1,25 @@
+From 0000000000000000000000000000000000000000 Mon Sep 17 00:00:00 2001
+From: Gerard Marull-Paretas <gerard@teslabs.com>
+Date: Sun, 20 Dec 2026 10:00:00 +0100
+Subject: [PATCH] dt-bindings: soc: renesas: renesas-soc: Allow DA1xxxx
+ compatibles
+
+The compatibles of the blocks of the DA1xxxx SoCs take the part number,
+as renesas,da14535-uart. Add them to the preferred naming style.
+---
+ soc/renesas/renesas-soc.yaml | 2 +-
+ 1 file changed, 1 insertion(+), 1 deletion(-)
+
+diff --git a/soc/renesas/renesas-soc.yaml b/soc/renesas/renesas-soc.yaml
+index 57c9d3c..08afdc5 100644
+--- a/soc/renesas/renesas-soc.yaml
++++ b/soc/renesas/renesas-soc.yaml
+@@ -36,7 +36,7 @@ properties:
+     items:
+       anyOf:
+         # Preferred naming style for compatibles of SoC components
+-        - pattern: "^renesas,(emev2|r(7s|8a|9a)[a-z0-9]+|rcar|rmobile|rz[a-z0-9]*|sh(7[a-z0-9]+)?|mobile)-[a-z0-9-]+$"
++        - pattern: "^renesas,(da1[0-9]+|emev2|r(7s|8a|9a)[a-z0-9]+|rcar|rmobile|rz[a-z0-9]*|sh(7[a-z0-9]+)?|mobile)-[a-z0-9-]+$"
+         - pattern: "^renesas,(condor|falcon|gr-peach|gray-hawk|salvator|sk-rz|smar(c(2)?)?|spider|white-hawk)(.*)?$"
+ 
+         # Legacy compatibles

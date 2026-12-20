@@ -1,0 +1,24 @@
+From 0000000000000000000000000000000000000000 Mon Sep 17 00:00:00 2001
+From: Gerard Marull-Paretas <gerard@teslabs.com>
+Date: Sun, 20 Dec 2026 10:00:00 +0100
+Subject: [PATCH] dt-bindings: serial: snps-dw-apb-uart: Add Renesas DA14535
+
+The two UARTs of the Renesas DA14535 are DesignWare APB UARTs, with
+16-bit registers on a 32-bit stride. Add its compatible to the list of
+SoC-specific ones followed by snps,dw-apb-uart.
+---
+ serial/snps-dw-apb-uart.yaml | 1 +
+ 1 file changed, 1 insertion(+)
+
+diff --git a/serial/snps-dw-apb-uart.yaml b/serial/snps-dw-apb-uart.yaml
+index 664305d..dd86b20 100644
+--- a/serial/snps-dw-apb-uart.yaml
++++ b/serial/snps-dw-apb-uart.yaml
+@@ -55,6 +55,7 @@ properties:
+               - brcm,bcm11351-dw-apb-uart
+               - brcm,bcm21664-dw-apb-uart
+               - google,lga-uart
++              - renesas,da14535-uart
+               - rockchip,px30-uart
+               - rockchip,rk1808-uart
+               - rockchip,rk3036-uart

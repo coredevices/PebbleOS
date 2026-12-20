@@ -1,0 +1,9 @@
+# SPDX-FileCopyrightText: 2026 Core Devices LLC
+# SPDX-License-Identifier: Apache-2.0
+
+config SOC_DA14535
+    bool "Renesas DA14535"
+    select SOC_DA1453X
+    help
+      The DA14535, with a Cortex-M0+ running at up to 16 MHz and 64 KiB
+      of system RAM.

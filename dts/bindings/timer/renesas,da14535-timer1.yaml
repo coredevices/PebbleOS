@@ -1,0 +1,47 @@
+# SPDX-FileCopyrightText: 2026 Core Devices LLC
+# SPDX-License-Identifier: (GPL-2.0-only OR BSD-2-Clause)
+%YAML 1.2
+---
+$id: http://devicetree.org/schemas/timer/renesas,da14535-timer1.yaml#
+$schema: http://devicetree.org/meta-schemas/core.yaml#
+
+title: Renesas DA14535 Timer1
+
+maintainers:
+  - Gerard Marull-Paretas <gerard@teslabs.com>
+
+description:
+  An 11-bit timer in the always-on domain, counting up or down on the low
+  power clock or the system clock, with capture inputs and an interrupt on
+  overflow or capture.
+
+properties:
+  compatible:
+    const: renesas,da14535-timer1
+
+  reg:
+    maxItems: 1
+
+  interrupts:
+    maxItems: 1
+
+  clocks:
+    maxItems: 1
+
+required:
+  - compatible
+  - reg
+  - clocks
+
+additionalProperties: false
+
+examples:
+  - |
+    #include <dt-bindings/clock/renesas,da14535-crg.h>
+
+    timer@50004000 {
+        compatible = "renesas,da14535-timer1";
+        reg = <0x50004000 0x18>;
+        interrupts = <17>;
+        clocks = <&crg DA14535_CRG_CLK_LP>;
+    };

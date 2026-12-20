@@ -1,0 +1,17 @@
+# SPDX-FileCopyrightText: 2026 Core Devices LLC
+# SPDX-License-Identifier: Apache-2.0
+
+if SOC_DA1453X
+
+# The boot ROM copies the image from its source to the system RAM, where it runs
+config XIP
+    default n
+
+config NUM_IRQS
+    default 21
+
+# The SPI flash boot header goes ahead of the image
+config FIRMWARE_OFFSET
+    default 8
+
+endif # SOC_DA1453X
