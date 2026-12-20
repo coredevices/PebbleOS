@@ -1,0 +1,38 @@
+# SPDX-License-Identifier: (GPL-2.0-only OR BSD-2-Clause)
+%YAML 1.2
+---
+$id: http://devicetree.org/schemas/connector/dvp-connector.yaml#
+$schema: http://devicetree.org/meta-schemas/core.yaml#
+
+title: 24-pin DVP camera connector
+
+maintainers:
+  - Gerard Marull-Paretas <gerard@teslabs.com>
+
+description: |
+  The 24-pin, 0.5 mm pitch FPC connector that camera modules with a parallel
+  (DVP) bus plug into, with the pinout the common OV2640 modules made a de
+  facto standard. It carries the 8-bit video bus of the sensor with its pixel
+  clock, HSYNC and VSYNC, the input clock of the sensor, an I2C bus, the
+  supplies, and the RESET and PWDN pins.
+
+  The board labels the camera interface the bus is wired to dvp_camera, the
+  I2C bus dvp_i2c and the input clock of the sensor dvp_mclk, so that a module
+  refers to them without knowing the board. RESET and PWDN are often strapped
+  on the board: a board that drives them gives them to the sensor in its part
+  of the module.
+
+properties:
+  compatible:
+    const: dvp-connector
+
+required:
+  - compatible
+
+additionalProperties: false
+
+examples:
+  - |
+    dvp-connector {
+        compatible = "dvp-connector";
+    };
