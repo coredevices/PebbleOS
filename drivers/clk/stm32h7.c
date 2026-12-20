@@ -203,7 +203,11 @@ static int prv_apb_pre(uint32_t div) {
   return div == 1U ? 0 : -EINVAL;
 }
 
+// The bypass can only be written with the HSE off
 static int prv_hse_on(const struct pbl_clk_stm32h7 *rcc) {
+  if (rcc->hse_bypass && (prv_getreg(rcc, STM32H7_RCC_CR_OFFSET) & RCC_CR_HSEON) == 0U) {
+    pbl_modifyl(0U, RCC_CR_HSEBYP, rcc->base + STM32H7_RCC_CR_OFFSET);
+  }
   pbl_modifyl(0U, RCC_CR_HSEON, rcc->base + STM32H7_RCC_CR_OFFSET);
 
   return PBL_POLL_BUSY_US((prv_getreg(rcc, STM32H7_RCC_CR_OFFSET) & RCC_CR_HSERDY) != 0U, 10U,

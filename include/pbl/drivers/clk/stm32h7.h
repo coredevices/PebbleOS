@@ -184,6 +184,8 @@ struct pbl_clk_stm32h7 {
   struct pbl_clk hse;
   /** LSE input. */
   struct pbl_clk lse;
+  /** Whether the HSE pins take an external clock. */
+  bool hse_bypass;
   /** Assigned clocks, ending with an empty entry. */
   const struct pbl_clk_assigned *assigned;
 };
@@ -203,9 +205,10 @@ int pbl_clk_stm32h7_init(const struct pbl_device *dev);
  * @param _supply Supply configuration, a @c PBL_CLK_STM32H7_SUPPLY_ value.
  * @param _hse HSE input, from PBL_CLK().
  * @param _lse LSE input, from PBL_CLK().
+ * @param _hse_bypass Whether the HSE pins take an external clock.
  * @param ... Assigned clocks, from PBL_CLK_ASSIGNED().
  */
-#define PBL_CLK_STM32H7_DEFINE(sym, _name, _base, _pwr, _supply, _hse, _lse, ...)                 \
+#define PBL_CLK_STM32H7_DEFINE(sym, _name, _base, _pwr, _supply, _hse, _lse, _hse_bypass, ...)    \
   PBL_CLK_CONTROLLER_STATE_DEFINE(sym, PBL_CLK_STM32H7_NUM_CLKS);                                 \
   PBL_CLK_ASSIGNED_DEFINE(sym##_assigned, __VA_ARGS__);                                           \
   PBL_DEVICE_INSTANCE(sym, struct pbl_clk_stm32h7, struct pbl_clk_controller, ctrl) = {           \
@@ -216,6 +219,7 @@ int pbl_clk_stm32h7_init(const struct pbl_device *dev);
     .supply = (_supply),                                                                          \
     .hse = _hse,                                                                                  \
     .lse = _lse,                                                                                  \
+    .hse_bypass = (_hse_bypass),                                                                  \
     .assigned = sym##_assigned,                                                                   \
   }
 

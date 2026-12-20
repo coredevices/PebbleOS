@@ -1,0 +1,32 @@
+From 0000000000000000000000000000000000000000 Mon Sep 17 00:00:00 2001
+From: Gerard Marull-Paretas <gerard@teslabs.com>
+Date: Sun, 20 Dec 2026 18:00:00 +0100
+Subject: [PATCH] dt-bindings: clock: st,stm32-rcc: Add st,hse-bypass
+
+The HSE pins of the STM32 take a crystal, or a clock from another device
+with the oscillator bypassed, which the RCC has to be told before it
+starts the HSE. Some boards feed the HSE from another chip, as the
+Nucleo boards do from their debug probe. Add a property for those.
+---
+ clock/st,stm32-rcc.yaml | 6 ++++++
+ 1 file changed, 6 insertions(+)
+
+diff --git a/clock/st,stm32-rcc.yaml b/clock/st,stm32-rcc.yaml
+index c46e9c0..c5b4430 100644
+--- a/clock/st,stm32-rcc.yaml
++++ b/clock/st,stm32-rcc.yaml
+@@ -54,6 +54,12 @@ properties:
+       Phandle to system configuration controller. It can be used to control the
+       power domain circuitry.
+ 
++  st,hse-bypass:
++    type: boolean
++    description:
++      The HSE pins take an external clock instead of a crystal, so the HSE
++      oscillator is bypassed.
++
+   st,lse-bypass:
+     type: boolean
+     description:
+-- 
+2.45.2
