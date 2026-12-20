@@ -6,7 +6,7 @@ enumerates it. Its public API is `include/pbl/usb/usbd.h`. It is built with
 
 ```{mermaid}
 flowchart TD
-  fn["Functions<br/>CDC ACM, DFU, mass storage, ..."]
+  fn["Functions<br/>CDC ACM, DFU, mass storage, video, ..."]
   usbd["Device stack<br/>subsys/usb/usbd.c"]
   udc["USB device controller<br/>pbl/drivers/usb/udc.h"]
   drv["Controller driver<br/>MUSB, ..."]
@@ -462,6 +462,65 @@ is ready.
 | `CONFIG_USB_MSC_PRODUCT` | `Disk` | Product, in the inquiry data, up to 16 characters |
 
 {doc}`../samples/subsys/usb/msc` is a RAM disk with a FAT file system.
+
+## Video
+
+`CONFIG_USB_UVC` adds a camera, USB Video Class 1.1 (`include/pbl/usb/uvc.h`):
+the host captures from a {doc}`camera <../drivers/camera>` of the device as
+from a webcam, with the driver of its operating system. The function has a
+control interface, with a camera terminal and no controls, and a streaming
+interface with one bulk IN endpoint, numbered among the other functions'. The
+application gives the camera and the size of the largest frame to offer:
+
+```c
+PBL_USB_UVC_CAMERA_DEFINE(camera, CAMERA, 320 * 240 * 2);
+```
+
+One camera is supported. The macro defines two buffers of that size, one sent
+while the camera fills the other. The host is offered the modes of the camera
+in the formats USB video has, the first `CONFIG_USB_UVC_MAX_FRAMES` of them,
+by format in the order of the camera; the function builds its descriptors
+from them when the device is enabled. A camera with no such mode, or one that
+is not ready, leaves the function without interfaces.
+
+| Camera format | Offered as | Modes |
+| --- | --- | --- |
+| `YUYV`, `UYVY`, `YVYU` | Uncompressed `YUY2`, `UYVY`, `YVYU` | Those whose frames fit the buffers |
+| `RGB565` | Uncompressed `RGBP` | Those whose frames fit the buffers |
+| `JPEG` | MJPEG | All: the camera drops the frames that do not fit |
+| `RGB565_BE`, `VYUY` | Not offered | |
+
+A JPEG frame is a fraction of an uncompressed one, so MJPEG is what gives the
+frame rate of the sensor, or frames larger than the buffers would hold
+uncompressed, on a bus that is slow.
+
+The host negotiates a frame size with the probe and commit controls, and the
+stream runs from the commit on, a bulk endpoint having no alternate setting to
+select. It stops when the host clears the halt of the endpoint, as hosts do
+when they stop capturing, commits again, suspends the bus or leaves the
+configuration; the transfer in flight is then aborted, and the next stream
+starts with a whole frame.
+
+The camera is never run from the stack's thread or the controller's
+interrupt. A thread of the function sets its mode, starts it and takes its
+frames while the host captures, and stops it otherwise, so the camera and its
+sensor only draw power during a capture. Each frame goes to the bus through a
+buffer of `CONFIG_USB_UVC_PAYLOAD_SIZE` bytes, a payload at a time with its
+2-byte header, the interrupt copying the next payload as one is sent. The
+camera drops the frames it captures while both buffers are taken, so the
+frame rate is the one of the bus when it is the slowest: a full-speed bus
+moves about 1 MB/s, 6.5 uncompressed frames of 320x240 per second. The
+descriptors announce the interval the bus needs for an uncompressed frame, no
+less than 1/30 s, and 1/30 s for a JPEG one, as the camera class does not
+tell the frame rate of a mode.
+
+| Option | Default | Purpose |
+| --- | --- | --- |
+| `CONFIG_USB_UVC_NAME` | `Camera` | Name the host shows for the camera |
+| `CONFIG_USB_UVC_MAX_FRAMES` | `8` | Frame sizes offered at most over all the formats, 30 bytes of the configuration descriptor each |
+| `CONFIG_USB_UVC_PAYLOAD_SIZE` | `4096` | Bytes of the payload buffer, a multiple of 512 |
+| `CONFIG_USB_UVC_THREAD_PRIO` | `3` | Priority of the function's thread |
+| `CONFIG_USB_UVC_THREAD_STACK_SIZE` | `2048` | Stack size of the function's thread |
 
 ## Test function
 
