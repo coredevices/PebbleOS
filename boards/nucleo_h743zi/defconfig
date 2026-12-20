@@ -1,0 +1,5 @@
+# nucleo_h743zi board configuration
+
+CONFIG_SOC_STM32H743=y
+
+CONFIG_UART=y
