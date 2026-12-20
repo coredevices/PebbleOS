@@ -67,6 +67,10 @@ static int prv_slave_config(const struct pbl_dma_controller *ctrl, const struct 
   const struct pbl_dma_stm32h7 *dmac = prv_dmac(ctrl);
   int stream;
 
+  if (cfg->src_maxburst > 1U || cfg->dst_maxburst > 1U) {
+    return -EINVAL;
+  }
+
   if (chan->request == 0U || chan->request >= PBL_DMA_STM32H7_NUM_REQUESTS) {
     return -EINVAL;
   }

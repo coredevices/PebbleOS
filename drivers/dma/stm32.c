@@ -47,6 +47,10 @@ static int prv_slave_config(const struct pbl_dma_controller *ctrl, const struct 
   const struct pbl_dma_stm32 *dmac = prv_dmac(ctrl);
   uintptr_t scr = dmac->base + STM32_DMA_SCR_OFFSET(chan->channel);
 
+  if (cfg->src_maxburst > 1U || cfg->dst_maxburst > 1U) {
+    return -EINVAL;
+  }
+
   if (chan->request > PBL_FIELD_GET(DMA_SCR_CHSEL_MASK, DMA_SCR_CHSEL_MASK)) {
     return -EINVAL;
   }
