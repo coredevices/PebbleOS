@@ -113,3 +113,6 @@
 0030-dt-bindings-pinctrl-st-stm32-pinctrl-Allow-pin-hogs.patch:
   type: temporary
   status: not-submitted
+0031-dt-bindings-clock-st-stm32-rcc-Add-st-hse-bypass.patch:
+  type: temporary
+  status: not-submitted

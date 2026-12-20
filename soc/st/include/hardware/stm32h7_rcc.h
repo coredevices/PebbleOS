@@ -48,6 +48,7 @@
 #define RCC_CR_HSI48RDY    PBL_BIT(13)
 #define RCC_CR_HSEON       PBL_BIT(16)
 #define RCC_CR_HSERDY      PBL_BIT(17)
+#define RCC_CR_HSEBYP      PBL_BIT(18)
 #define RCC_CR_PLLON(n)    PBL_BIT(24 + 2 * (n))
 #define RCC_CR_PLLRDY(n)   PBL_BIT(25 + 2 * (n))
 
