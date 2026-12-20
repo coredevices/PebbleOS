@@ -178,6 +178,18 @@ extern const struct pbl_clk_controller pbl_clk_stm32h7;
 #define PBL_CLK_STM32H7_SUPPLY_BYPASS              0x01U
 /** @} */
 
+/**
+ * @name Parts
+ *
+ * What the RCC and the supply of the part allow.
+ * @{
+ */
+/** Up to 400 MHz, at voltage scale 1. */
+#define PBL_CLK_STM32H7_PART_H743 0U
+/** Up to 550 MHz, at voltage scale 0, with PLL1 P dividing by 1 too. */
+#define PBL_CLK_STM32H7_PART_H723 1U
+/** @} */
+
 /** @brief STM32H7 RCC. */
 struct pbl_clk_stm32h7 {
   /** Clock controller. */
@@ -194,6 +206,8 @@ struct pbl_clk_stm32h7 {
   struct pbl_clk lse;
   /** Whether the HSE pins take an external clock. */
   bool hse_bypass;
+  /** Part, a @c PBL_CLK_STM32H7_PART_ value. */
+  uint8_t part;
   /** Assigned clocks, ending with an empty entry. */
   const struct pbl_clk_assigned *assigned;
 };
@@ -214,9 +228,11 @@ int pbl_clk_stm32h7_init(const struct pbl_device *dev);
  * @param _hse HSE input, from PBL_CLK().
  * @param _lse LSE input, from PBL_CLK().
  * @param _hse_bypass Whether the HSE pins take an external clock.
+ * @param _part Part, a @c PBL_CLK_STM32H7_PART_ value.
  * @param ... Assigned clocks, from PBL_CLK_ASSIGNED().
  */
-#define PBL_CLK_STM32H7_DEFINE(sym, _name, _base, _pwr, _supply, _hse, _lse, _hse_bypass, ...)    \
+#define PBL_CLK_STM32H7_DEFINE(sym, _name, _base, _pwr, _supply, _hse, _lse, _hse_bypass, _part,  \
+                               ...)                                                               \
   PBL_CLK_CONTROLLER_STATE_DEFINE(sym, PBL_CLK_STM32H7_NUM_CLKS);                                 \
   PBL_CLK_ASSIGNED_DEFINE(sym##_assigned, __VA_ARGS__);                                           \
   PBL_DEVICE_INSTANCE(sym, struct pbl_clk_stm32h7, struct pbl_clk_controller, ctrl) = {           \
@@ -228,6 +244,7 @@ int pbl_clk_stm32h7_init(const struct pbl_device *dev);
     .hse = _hse,                                                                                  \
     .lse = _lse,                                                                                  \
     .hse_bypass = (_hse_bypass),                                                                  \
+    .part = (_part),                                                                              \
     .assigned = sym##_assigned,                                                                   \
   }
 
