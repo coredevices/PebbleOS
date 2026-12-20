@@ -6,4 +6,5 @@ config CAMERA_SENSOR
     help
       Image sensor class, selected by the cameras capturing from a sensor.
 
+rsource "Kconfig.gc032a"
 rsource "Kconfig.ov2640"
