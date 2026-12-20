@@ -121,6 +121,11 @@ The descriptors stay constant: the stack fixes up the copy it sends, as the
 interface numbers and endpoint addresses of the device and the packet size of
 bulk endpoints for the bus speed.
 
+A function whose descriptors depend on the board, as the frame sizes of its
+camera, builds them instead and gives them with `get_desc(len)`, in place of
+`desc` and `desc_len`. The stack first asks for them in `pbl_usbd_enable()`,
+from a thread, and gets the same ones every time after that.
+
 (usb-numbers)=
 
 ### Interface and endpoint numbers
