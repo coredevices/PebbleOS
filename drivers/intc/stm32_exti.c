@@ -58,10 +58,14 @@ static const struct pbl_intc_stm32_exti *prv_exti(const struct pbl_intc *intc) {
   return PBL_CONTAINER_OF(intc, const struct pbl_intc_stm32_exti, intc);
 }
 
-#ifdef CONFIG_DT_HAS_ST_STM32H7_EXTI_ENABLED
+#if defined(CONFIG_DT_HAS_ST_STM32H7_EXTI_ENABLED) && defined(CONFIG_HWSPINLOCK)
 // Only meaningful for configurable lines: direct ones come out of reset unmasked, for a core that
-// may never run
+// may never run. The cores that share the lines take their lock.
 static bool prv_other_core(const struct pbl_intc_stm32_exti *exti, uint32_t line) {
+  if (exti->hwlock.ctrl == nullptr) {
+    return false;
+  }
+
   return (pbl_readl(exti->base + STM32H7_EXTI_OTHER_IMR_OFFSET(line)) & PBL_BIT(line % 32U)) != 0U;
 }
 #else
