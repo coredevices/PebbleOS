@@ -418,7 +418,10 @@ names:
 
 ```c
 PBL_USB_MSC_LUN_DEFINE(ram, &pbl_disk_ram, false);
+PBL_USB_MSC_LUN_DEFINE_ROLE(sd, SD_CARD, false);
 ```
+
+The second form takes the disk of a role (see {ref}`devicetree-roles`).
 
 The last argument gives the host the disk read-only, as does a disk that
 reports itself read-only: writes then fail with `DATA PROTECT`, and

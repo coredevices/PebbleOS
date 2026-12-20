@@ -294,7 +294,7 @@ static uint8_t prv_sense(const struct pbl_usb_msc_lun *lun, uint8_t key, uint8_t
 
 // The disk, if the host has not ejected it, else not ready
 static uint8_t prv_medium(const struct pbl_usb_msc_lun *lun, struct pbl_disk_info *info) {
-  if (lun->state->ejected || pbl_disk_get_info(lun->disk, info) != 0 || info->sector_count == 0U) {
+  if (lun->state->ejected || pbl_disk_get_info(*lun->disk, info) != 0 || info->sector_count == 0U) {
     return prv_sense(lun, SENSE_NOT_READY, ASC_MEDIUM_NOT_PRESENT, 0U);
   }
 
@@ -407,7 +407,7 @@ static uint8_t prv_start_stop(const struct pbl_usb_msc_lun *lun, const uint8_t *
     return prv_sense(lun, SENSE_ILLEGAL_REQUEST, ASC_MEDIUM_REMOVAL, ASCQ_REMOVAL_PREVENTED);
   }
 
-  (void)pbl_disk_sync(lun->disk);
+  (void)pbl_disk_sync(*lun->disk);
   lun->state->ejected = true;
 
   return CSW_PASSED;
@@ -491,7 +491,7 @@ static uint8_t prv_sync(const struct pbl_usb_msc_lun *lun) {
     return ret;
   }
 
-  if (pbl_disk_sync(lun->disk) != 0) {
+  if (pbl_disk_sync(*lun->disk) != 0) {
     return prv_sense(lun, SENSE_MEDIUM_ERROR, ASC_WRITE_ERROR, 0U);
   }
 
@@ -635,7 +635,7 @@ static void prv_disk_read(uint8_t i) {
   s_msc.buf_state[i] = BUF_DISK;
   pbl_irq_unlock();
 
-  ret = pbl_disk_read(s_msc.lun->disk, lba, n, s_msc.buf[i]);
+  ret = pbl_disk_read(*s_msc.lun->disk, lba, n, s_msc.buf[i]);
 
   pbl_irq_lock();
   if (gen != s_msc.gen) {
@@ -674,7 +674,7 @@ static void prv_disk_write(uint8_t i) {
   pbl_irq_unlock();
 
   if (!failed) {
-    ret = (len % ss == 0U) ? pbl_disk_write(s_msc.lun->disk, lba, len / ss, s_msc.buf[i]) : -EIO;
+    ret = (len % ss == 0U) ? pbl_disk_write(*s_msc.lun->disk, lba, len / ss, s_msc.buf[i]) : -EIO;
   }
 
   pbl_irq_lock();
