@@ -47,7 +47,7 @@ static_assert(STM32H7_CLK_HSEM_CK == HSEM_CK && STM32H7_CLK_WWDG2_CK == WWDG2_CK
 static_assert(STM32H7_CLK_FMC_CK == FMC_CK);
 static_assert(STM32H7_CLK_DMA2D_CK == DMA2D_CK);
 static_assert(STM32H7_CLK_DSI_CK == DSI_CK && STM32H7_CLK_LTDC_CK == LTDC_CK);
-static_assert(STM32H7_CLK_I2C4_CK == I2C4_CK);
+static_assert(STM32H7_CLK_I2C1_CK == I2C1_CK && STM32H7_CLK_I2C4_CK == I2C4_CK);
 static_assert(STM32H7_CLK_SAI1_CK == SAI1_CK);
 static_assert(STM32H7_CLK_BDMA_CK == BDMA_CK && STM32H7_CLK_SAI4A_CK == SAI4A_CK);
 static_assert(PBL_CLK_STM32H7_NUM_CLKS == LPUART1_CK + 1);
@@ -131,6 +131,7 @@ static const struct gate s_gates[PBL_CLK_STM32H7_NUM_CLKS] = {
   [STM32H7_CLK_LPTIM2_CK] = GATE_AUTONOMOUS(APB4ENR, 9, PCLK4, 9),
   [STM32H7_CLK_SYSCFG_CK] = GATE(APB4ENR, 1, PCLK4),
   [STM32H7_CLK_RTCAPB_CK] = GATE(APB4ENR, 16, PCLK4),
+  [STM32H7_CLK_I2C1_CK] = GATE(APB1LENR, 21, PCLK1),
   [STM32H7_CLK_I2C4_CK] = GATE(APB4ENR, 7, PCLK4),
   [STM32H7_CLK_RNG_CK] = GATE(AHB2ENR, 6, RC48_CK),
   [STM32H7_CLK_QUADSPI_CK] = GATE(AHB3ENR, 14, HCLK),
@@ -504,6 +505,22 @@ static int prv_get_parent(const struct pbl_clk_controller *ctrl, uint32_t id,
           return 0;
         default:
           return -ENOENT;
+      }
+    case STM32H7_CLK_I2C1_CK:
+      switch (PBL_FIELD_GET(RCC_D2CCIP2R_I2C123SEL_MASK,
+                            prv_getreg(rcc, STM32H7_RCC_D2CCIP2R_OFFSET))) {
+        case RCC_D2CCIP2R_I2C123SEL_PCLK:
+          *parent = (struct pbl_clk)PBL_CLK(ctrl, STM32H7_CLK_PCLK1);
+          return 0;
+        case RCC_D2CCIP2R_I2C123SEL_PLL3R:
+          *parent = (struct pbl_clk)PBL_CLK(ctrl, STM32H7_CLK_PLL3_R);
+          return 0;
+        case RCC_D2CCIP2R_I2C123SEL_HSI:
+          *parent = (struct pbl_clk)PBL_CLK(ctrl, STM32H7_CLK_HSI_CK);
+          return 0;
+        default:
+          *parent = (struct pbl_clk)PBL_CLK(ctrl, STM32H7_CLK_CSI_CK);
+          return 0;
       }
     case STM32H7_CLK_I2C4_CK:
       switch (
