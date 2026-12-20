@@ -41,6 +41,7 @@ static_assert(STM32H7_CLK_ETH1MAC_CK == ETH1MAC_CK && STM32H7_CLK_ETH1TX_CK == E
 static_assert(STM32H7_CLK_ADC3_CK == ADC3_CK);
 static_assert(STM32H7_CLK_RTC_CK == RTC_CK && STM32H7_CLK_RTCAPB_CK == RTCAPB_CK);
 static_assert(STM32H7_CLK_USB1OTG_CK == USB1OTG_CK && STM32H7_CLK_USB1ULPI_CK == USB1ULPI_CK);
+static_assert(STM32H7_CLK_USART3_CK == USART3_CK);
 static_assert(STM32H7_CLK_HSEM_CK == HSEM_CK && STM32H7_CLK_WWDG2_CK == WWDG2_CK);
 static_assert(STM32H7_CLK_FMC_CK == FMC_CK);
 static_assert(STM32H7_CLK_DMA2D_CK == DMA2D_CK);
@@ -137,6 +138,7 @@ static const struct gate s_gates[PBL_CLK_STM32H7_NUM_CLKS] = {
   [STM32H7_CLK_SAI1_CK] = GATE(APB2ENR, 22, PLL1_Q),
   [STM32H7_CLK_SAI4A_CK] = GATE(APB4ENR, 21, PLL1_Q),
   [STM32H7_CLK_UART8_CK] = GATE(APB1LENR, 31, PCLK1),
+  [STM32H7_CLK_USART3_CK] = GATE(APB1LENR, 18, PCLK1),
 };
 
 static const struct pbl_clk_stm32h7 *prv_rcc(const struct pbl_clk_controller *ctrl) {
@@ -440,6 +442,7 @@ static int prv_get_parent(const struct pbl_clk_controller *ctrl, uint32_t id,
       *parent = (struct pbl_clk)PBL_CLK(ctrl, STM32H7_CLK_HCLK);
       return 0;
     case STM32H7_CLK_USART1_CK:
+    case STM32H7_CLK_USART3_CK:
     case STM32H7_CLK_UART8_CK:
       // USART1 and USART6 on PCLK2, the others on PCLK1
       sel = prv_getreg(rcc, STM32H7_RCC_D2CCIP2R_OFFSET);
