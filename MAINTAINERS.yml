@@ -120,6 +120,17 @@ Documentation:
     - include/pbl/drivers/bt_hci.h
     - include/pbl/drivers/bt_hci/
 
+"Drivers: Camera":
+  status: maintained
+  maintainers:
+    - gmarull
+  files:
+    - docs/drivers/camera.md
+    - docs/drivers/camera_sensor.md
+    - drivers/camera/
+    - include/pbl/drivers/camera.h
+    - include/pbl/drivers/camera/
+
 "Drivers: CAN":
   status: maintained
   maintainers:
