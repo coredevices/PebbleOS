@@ -1,0 +1,17 @@
+# SPDX-FileCopyrightText: 2026 Core Devices LLC
+# SPDX-License-Identifier: Apache-2.0
+
+menuconfig MMC
+    bool "MMC hosts"
+    select GPIO
+    help
+      MMC host class (pbl/drivers/mmc.h) and its drivers: controllers
+      sending commands and data blocks to SD and MMC cards.
+
+if MMC
+
+module = DRIVER_MMC
+module-str = MMC host
+source "subsys/logging/Kconfig.template.log_level"
+
+endif # MMC
