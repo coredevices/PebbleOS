@@ -522,6 +522,8 @@ tell the frame rate of a mode.
 | `CONFIG_USB_UVC_THREAD_PRIO` | `3` | Priority of the function's thread |
 | `CONFIG_USB_UVC_THREAD_STACK_SIZE` | `2048` | Stack size of the function's thread |
 
+{doc}`../samples/subsys/usb/uvc` is a USB camera.
+
 ## Test function
 
 `CONFIG_USB_TEST` adds a vendor-class function for testing the stack and the
