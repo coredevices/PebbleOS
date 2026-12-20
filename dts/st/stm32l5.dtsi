@@ -265,6 +265,40 @@
 			status = "disabled";
 		};
 
+		sai1: sai@40015400 {
+			compatible = "st,stm32h7-sai";
+			#address-cells = <1>;
+			#size-cells = <1>;
+			ranges = <0 0x40015400 0x400>;
+			reg = <0x40015400 0x4>;
+			clocks = <&rcc STM32L5_RCC_CLK_SAI1>, <&rcc STM32L5_RCC_CLK_PLLSAI1_P>,
+				 <&rcc STM32L5_RCC_CLK_PLLSAI1_P>;
+			clock-names = "pclk", "x8k", "x11k";
+			interrupts = <90>;
+			resets = <&rcc STM32L5_RCC_RST_SAI1>;
+			status = "disabled";
+
+			sai1a: audio-controller@4 {
+				compatible = "st,stm32-sai-sub-a";
+				reg = <0x4 0x20>;
+				clocks = <&rcc STM32L5_RCC_CLK_SAI1>;
+				clock-names = "sai_ck";
+				dmas = <&dmamux1 37 0x20000 0>;
+				#sound-dai-cells = <0>;
+				status = "disabled";
+			};
+
+			sai1b: audio-controller@24 {
+				compatible = "st,stm32-sai-sub-b";
+				reg = <0x24 0x20>;
+				clocks = <&rcc STM32L5_RCC_CLK_SAI1>;
+				clock-names = "sai_ck";
+				dmas = <&dmamux1 38 0x20000 0>;
+				#sound-dai-cells = <0>;
+				status = "disabled";
+			};
+		};
+
 		dma1: dma-controller@40020000 {
 			compatible = "st,stm32l5-dma", "st,stm32g4-dma";
 			reg = <0x40020000 0x400>;
