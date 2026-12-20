@@ -192,6 +192,19 @@
 	};
 };
 
+// The microSD slot, which shares D2, D3 and CMD with STMod+
+&sdmmc1 {
+	pinctrl-0 = <&sdmmc1_default>;
+	pinctrl-names = "default";
+	bus-width = <4>;
+	cd-gpios = <&gpiof 2 (GPIO_ACTIVE_LOW | GPIO_PULL_UP)>;
+	max-frequency = <50000000>;
+	cap-sd-highspeed;
+	no-sdio;
+	no-mmc;
+	status = "okay";
+};
+
 // The CPU and the buses at 110 MHz from the PLL on the MSI, at its 4 MHz out of reset and
 // trimmed by the LSE crystal, which LPTIM1 counts; the board fits no HSE crystal
 &rcc {
