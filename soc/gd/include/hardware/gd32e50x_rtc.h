@@ -1,0 +1,29 @@
+/* SPDX-FileCopyrightText: 2026 Core Devices LLC */
+/* SPDX-License-Identifier: Apache-2.0 */
+
+#pragma once
+
+#include <pbl/util/bits.h>
+
+#define GD32E50X_RTC_INTEN_OFFSET 0x0000U
+#define GD32E50X_RTC_CTL_OFFSET   0x0004U
+#define GD32E50X_RTC_PSCH_OFFSET  0x0008U
+#define GD32E50X_RTC_PSCL_OFFSET  0x000cU
+#define GD32E50X_RTC_DIVH_OFFSET  0x0010U
+#define GD32E50X_RTC_DIVL_OFFSET  0x0014U
+#define GD32E50X_RTC_CNTH_OFFSET  0x0018U
+#define GD32E50X_RTC_CNTL_OFFSET  0x001cU
+#define GD32E50X_RTC_ALRMH_OFFSET 0x0020U
+#define GD32E50X_RTC_ALRML_OFFSET 0x0024U
+
+#define RTC_INTEN_ALRMIE PBL_BIT(1)
+
+#define RTC_CTL_SCIF       PBL_BIT(0)
+#define RTC_CTL_ALRMIF     PBL_BIT(1)
+#define RTC_CTL_OVIF       PBL_BIT(2)
+#define RTC_CTL_RSYNF      PBL_BIT(3)
+#define RTC_CTL_CMF        PBL_BIT(4)
+#define RTC_CTL_LWOFF      PBL_BIT(5)
+#define RTC_CTL_FLAGS_MASK PBL_GENMASK(3, 0)
+
+#define RTC_PSC_MAX 0xfffffU

@@ -1,0 +1,18 @@
+# SPDX-FileCopyrightText: 2026 Core Devices LLC
+# SPDX-License-Identifier: Apache-2.0
+
+config RTC_GD32E507
+    bool "GigaDevice GD32E507 RTC"
+    default y
+    depends on DT_HAS_GD_GD32E507_RTC_ENABLED
+    select CLK
+    help
+      32-bit counter of seconds in the backup domain of the GD32E507, with
+      an alarm.
+
+config RTC_GD32E507_IRQ_PRIO
+    int "Interrupt priority"
+    default 0
+    depends on RTC_GD32E507
+    help
+      Priority of the RTC global interrupt, which the alarm raises.
