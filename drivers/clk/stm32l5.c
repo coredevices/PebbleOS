@@ -65,10 +65,13 @@ enum kernel {
   KERNEL_OSPI,
   KERNEL_CLK48,
   KERNEL_FDCAN,
+  KERNEL_SDMMC,
 };
 
 #define BUS  0xffU
 #define NONE 0xfeU
+// The 48 MHz clock, as the CLK48 selection of the RNG gives it
+#define CLK48 0xfdU
 
 static const uint8_t s_kernel_parents[][4] = {
   [KERNEL_USART] = {BUS, STM32L5_CLK_SYS, STM32L5_CLK_HSI16, STM32L5_CLK_LSE},
@@ -77,6 +80,8 @@ static const uint8_t s_kernel_parents[][4] = {
   [KERNEL_OSPI] = {STM32L5_CLK_SYS, STM32L5_CLK_MSI, STM32L5_CLK_PLL_Q, NONE},
   [KERNEL_CLK48] = {STM32L5_CLK_HSI48, NONE, STM32L5_CLK_PLL_Q, STM32L5_CLK_MSI},
   [KERNEL_FDCAN] = {STM32L5_CLK_HSE, STM32L5_CLK_PLL_Q, NONE, NONE},
+  // A one-bit field, the bit above it reserved
+  [KERNEL_SDMMC] = {CLK48, STM32L5_CLK_PLL_P, NONE, NONE},
 };
 
 // An enable bit of a peripheral clock on a bus, HCLK, PCLK1 or PCLK2, with the two-bit field of
@@ -134,6 +139,7 @@ static const struct gate s_gates[PBL_CLK_STM32L5_NUM_CLKS - FIRST_GATE] = {
   [STM32L5_CLK_RNG - FIRST_GATE] = GATE_KERNEL(AHB2ENR, 18, HCLK, CLK48, CCIPR1, CLK48SEL_MASK),
   [STM32L5_CLK_PKA - FIRST_GATE] = GATE(AHB2ENR, 19, HCLK),
   [STM32L5_CLK_OTFDEC1 - FIRST_GATE] = GATE(AHB2ENR, 21, HCLK),
+  [STM32L5_CLK_SDMMC1 - FIRST_GATE] = GATE_KERNEL(AHB2ENR, 22, HCLK, SDMMC, CCIPR2, SDMMCSEL_MASK),
   [STM32L5_CLK_FMC - FIRST_GATE] = GATE(AHB3ENR, 0, HCLK),
   [STM32L5_CLK_OSPI1 - FIRST_GATE] = GATE_KERNEL(AHB3ENR, 8, HCLK, OSPI, CCIPR2, OSPISEL_MASK),
   [STM32L5_CLK_TIM2 - FIRST_GATE] = GATE_TIMER(APB1ENR1, 0, PCLK1),
@@ -398,6 +404,9 @@ static int prv_get_kernel_parent(const struct pbl_clk_controller *ctrl, const st
 
   if (id == NONE) {
     return -ENOTSUP;
+  }
+  if (id == CLK48) {
+    return prv_get_kernel_parent(ctrl, prv_gate(STM32L5_CLK_RNG), parent);
   }
 
   *parent = CLK(ctrl, id == BUS ? prv_bus(gate) : id);
@@ -800,6 +809,10 @@ static int prv_set_kernel_parent(const struct pbl_clk_controller *ctrl, const st
   for (uint32_t sel = 0U; sel < 4U; sel++) {
     uint32_t id = s_kernel_parents[gate->kernel][sel];
 
+    if (id == CLK48 && prv_set_kernel_parent(ctrl, prv_gate(STM32L5_CLK_RNG), parent) == 0) {
+      pbl_modifyl(0x3U << gate->sel_shift, sel << gate->sel_shift, prv_sel_reg(ctrl, gate));
+      return 0;
+    }
     if ((id == BUS ? prv_bus(gate) : id) == parent->id) {
       pbl_modifyl(0x3U << gate->sel_shift, sel << gate->sel_shift, prv_sel_reg(ctrl, gate));
       return 0;
