@@ -13,3 +13,5 @@ define: PBL_SYSCON_MMIO_DEFINE
 args:
   - name: true
   - reg: 0
+  - prop: reg-io-width
+    default: 4
