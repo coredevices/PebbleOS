@@ -347,6 +347,7 @@ Documentation:
     - drivers/mmc/
     - include/pbl/drivers/mmc.h
     - include/pbl/drivers/mmc/
+    - tests/unit/drivers/mmc/
 
 "Drivers: Multi-function devices":
   status: maintained
