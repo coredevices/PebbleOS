@@ -134,6 +134,7 @@ Documentation:
     - include/pbl/drivers/camera.h
     - include/pbl/drivers/camera/
     - samples/drivers/camera/
+    - tests/unit/drivers/camera/
 
 "Drivers: CAN":
   status: maintained
