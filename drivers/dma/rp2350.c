@@ -63,6 +63,10 @@ static int prv_slave_config(const struct pbl_dma_controller *ctrl, const struct 
     return -EBUSY;
   }
 
+  if (cfg->src_maxburst > 1U || cfg->dst_maxburst > 1U) {
+    return -EINVAL;
+  }
+
   if (chan->request > MAX_REQUEST ||
       (chan->request >= RESERVED_DREQ_FIRST && chan->request <= RESERVED_DREQ_LAST) ||
       (chan->config & ~DMA_CFG_MASK) != 0U) {
