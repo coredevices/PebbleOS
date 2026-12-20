@@ -21,6 +21,7 @@ menuconfig AUDIO
 if AUDIO
 
 rsource "Kconfig.amp_gpio"
+rsource "Kconfig.cs42l51"
 rsource "Kconfig.sf32lb_audcodec"
 rsource "Kconfig.sf32lb52_pdm"
 rsource "Kconfig.stm32_sai"
