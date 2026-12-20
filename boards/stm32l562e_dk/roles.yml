@@ -12,5 +12,6 @@ accel: imu
 gyro: imu
 rng: rng
 crypto: aes
+speaker: speaker
 system_clocksource: lptimer1_timer
 system_clockevent: lptimer1_timer
