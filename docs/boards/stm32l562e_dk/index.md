@@ -33,6 +33,7 @@ The STM32L562E-DK is the ST Discovery kit for the STM32L562.
 - **Storage**: microSD slot on SDMMC1, with card detect
 - **Audio**: CS42L51 codec on SAI1 and I2C1, with its headphone output on the
   audio jack
+- **Microphone**: MEMS microphone on DFSDM1
 - **Buttons**: a user button, B2, as the select button, and a reset button, B1
 - **LEDs**: a red user LED, LD9, the status LED, and a green one, LD10, on a
   pin VDDIO2 supplies, tied to VDD
@@ -40,7 +41,7 @@ The STM32L562E-DK is the ST Discovery kit for the STM32L562.
   (RX), which also powers the board
 - **Connectors**: Arduino Uno V3, STMod+ and Pmod
 
-The microphones and USB are not supported yet.
+The headset microphone of the codec and USB are not supported yet.
 
 ## TrustZone
 

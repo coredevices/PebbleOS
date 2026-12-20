@@ -13,5 +13,6 @@ gyro: imu
 rng: rng
 crypto: aes
 speaker: speaker
+mic: mic
 system_clocksource: lptimer1_timer
 system_clockevent: lptimer1_timer
