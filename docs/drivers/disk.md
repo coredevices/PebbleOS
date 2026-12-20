@@ -14,6 +14,7 @@ them itself.
 | Directory | `drivers/disk` |
 | Header | `pbl/drivers/disk.h` |
 | Kconfig | `CONFIG_DISK`, enabled by the application |
+| Role | `SD_CARD` |
 | Sample | {doc}`../samples/subsys/usb/msc` |
 | API | {apidoc}`API reference <drivers_disk>` |
 
@@ -45,3 +46,5 @@ programmed it. A buffer the host cannot take, not aligned to a data cache
 line, costs a copy: reads go to the aligned part of the buffer and are moved
 down, writes go through a bounce buffer of `CONFIG_DISK_MMC_BOUNCE_SECTORS`
 sectors at a time.
+
+`SD_CARD` is the disk of the board's SD card slot.
