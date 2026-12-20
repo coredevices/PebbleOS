@@ -147,6 +147,8 @@ extern const struct pbl_clk_controller pbl_clk_stm32h7;
 #define STM32H7_CLK_USART3_CK 139
 /** USB OTG HS clock, its 48 MHz kernel clock selected among PLL1 Q, PLL3 Q and HSI48. */
 #define STM32H7_CLK_USB1OTG_CK 124
+/** USB OTG FS clock, with the 48 MHz kernel clock of the USB OTG HS. */
+#define STM32H7_CLK_USB2OTG_CK 123
 /** ULPI clock of the USB OTG HS, for an external PHY. */
 #define STM32H7_CLK_USB1ULPI_CK 59
 /** @} */
