@@ -1,0 +1,110 @@
+// SPDX-FileCopyrightText: 2026 Core Devices LLC
+// SPDX-License-Identifier: (GPL-2.0-only OR BSD-2-Clause)
+
+/dts-v1/;
+
+#include "renesas/da14535.dtsi"
+#include <dt-bindings/gpio/gpio.h>
+#include <dt-bindings/input/input.h>
+#include <dt-bindings/leds/common.h>
+
+/ {
+	model = "Renesas DA14535 USB development kit";
+	compatible = "renesas,da14535-dk-usb", "renesas,da14535";
+
+	leds {
+		compatible = "gpio-leds";
+
+		led_d7: led-d7 {
+			label = "D7";
+			color = <LED_COLOR_ID_ORANGE>;
+			gpios = <&pinctrl 9 GPIO_ACTIVE_HIGH>;
+		};
+	};
+};
+
+// The 32 MHz crystal, which the serial ports and the RCX calibration want; Timer0 at 2 MHz; the
+// RCX oscillator for the low power clock, as there is no 32 kHz crystal
+&crg {
+	assigned-clocks = <&crg DA14535_CRG_CLK_SYS>, <&crg DA14535_CRG_CLK_TMR>,
+			  <&crg DA14535_CRG_CLK_LP>;
+	assigned-clock-parents = <&crg DA14535_CRG_CLK_XTAL32M>, <0>, <&crg DA14535_CRG_CLK_RCX>;
+	assigned-clock-rates = <0>, <2000000>, <0>;
+};
+
+&pinctrl {
+	spi_default: spi-default-state {
+		mosi-pins {
+			pins = "P0_0";
+			function = "spi_do";
+			drive-push-pull;
+		};
+
+		miso-pins {
+			pins = "P0_3";
+			function = "spi_di";
+			input-enable;
+		};
+
+		sck-pins {
+			pins = "P0_4";
+			function = "spi_clk";
+			drive-push-pull;
+		};
+	};
+
+	uart2_default: uart2-default-state {
+		tx-pins {
+			pins = "P0_5";
+			function = "uart2_tx";
+			drive-push-pull;
+		};
+	};
+};
+
+// The J-Link virtual serial port, over the single-wire link on P0_5
+&uart2 {
+	pinctrl-0 = <&uart2_default>;
+	pinctrl-names = "default";
+	status = "okay";
+};
+
+&timer0 {
+	status = "okay";
+};
+
+&timer1 {
+	status = "okay";
+};
+
+// U2, which the boot ROM loads the image from, on P0_0, P0_1, P0_3 and P0_4 with DIP switches
+// 1 to 5 on
+&spi {
+	pinctrl-0 = <&spi_default>;
+	pinctrl-names = "default";
+	cs-gpios = <&pinctrl 1 GPIO_ACTIVE_LOW>;
+	status = "okay";
+
+	flash0: flash@0 {
+		compatible = "jedec,spi-nor";
+		reg = <0>;
+		spi-max-frequency = <16000000>;
+
+		partitions {
+			compatible = "fixed-partitions";
+			#address-cells = <1>;
+			#size-cells = <1>;
+
+			// The boot ROM header gives the image size in 16 bits
+			partition@0 {
+				label = "code";
+				reg = <0x0 0x10000>;
+			};
+
+			partition@10000 {
+				label = "storage";
+				reg = <0x10000 0x30000>;
+			};
+		};
+	};
+};

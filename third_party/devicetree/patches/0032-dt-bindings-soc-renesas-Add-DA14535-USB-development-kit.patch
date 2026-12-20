@@ -1,0 +1,27 @@
+From 0000000000000000000000000000000000000000 Mon Sep 17 00:00:00 2001
+From: Gerard Marull-Paretas <gerard@teslabs.com>
+Date: Sun, 20 Dec 2026 10:00:00 +0100
+Subject: [PATCH] dt-bindings: soc: renesas: Add DA14535 USB development kit
+
+Add the DA14535 SoC and its USB development kit.
+---
+ soc/renesas/renesas.yaml | 6 ++++++
+ 1 file changed, 6 insertions(+)
+
+diff --git a/soc/renesas/renesas.yaml b/soc/renesas/renesas.yaml
+index eeef34e..c816000 100644
+--- a/soc/renesas/renesas.yaml
++++ b/soc/renesas/renesas.yaml
+@@ -644,6 +644,12 @@ properties:
+               - renesas,r9a09g087m44 # RZ/N2H with Quad Cortex-A55 + Dual Cortex-R52 - no security
+           - const: renesas,r9a09g087
+ 
++      - description: DA14535
++        items:
++          - enum:
++              - renesas,da14535-dk-usb # DA14535 USB development kit
++          - const: renesas,da14535
++
+ additionalProperties: true
+ 
+ ...

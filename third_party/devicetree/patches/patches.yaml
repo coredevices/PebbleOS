@@ -116,6 +116,9 @@
 0031-dt-bindings-serial-snps-dw-apb-uart-Add-Renesas-DA14535.patch:
   type: permanent
   reason: Upstream describes no DA14535 part.
+0032-dt-bindings-soc-renesas-Add-DA14535-USB-development-kit.patch:
+  type: permanent
+  reason: Upstream describes no DA14535 part.
 0033-dt-bindings-soc-renesas-renesas-soc-Allow-DA1xxxx-compatibles.patch:
   type: permanent
   reason: Upstream describes no DA14535 part.

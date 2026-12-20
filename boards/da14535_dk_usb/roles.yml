@@ -1,0 +1,8 @@
+# SPDX-FileCopyrightText: 2026 Core Devices LLC
+# SPDX-License-Identifier: Apache-2.0
+
+console_uart: uart2
+flash: flash0
+status_led: led_d7
+system_clocksource: timer1
+system_clockevent: timer0

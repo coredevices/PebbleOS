@@ -1,0 +1,19 @@
+# SPDX-FileCopyrightText: 2026 Core Devices LLC
+# SPDX-License-Identifier: Apache-2.0
+
+# Where the debugger programs the SPI flash, which is not mapped
+config FLASH_BASE
+    default 0x16000000
+
+config FLASH_SIZE
+    default 0x40000
+
+config CONSOLE_BAUDRATE
+    default 115200
+
+if FLASH_SPI_NOR
+
+config FLASH_SPI_NOR_AT25XE021A
+    default y
+
+endif

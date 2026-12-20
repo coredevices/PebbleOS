@@ -1,0 +1,5 @@
+# da14535_dk_usb board configuration
+
+CONFIG_SOC_DA14535=y
+
+CONFIG_UART=y
