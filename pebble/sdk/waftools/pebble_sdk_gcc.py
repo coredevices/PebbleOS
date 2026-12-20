@@ -186,9 +186,10 @@ def gen_inject_metadata_rule(
         tgt_path = task.outputs[0].abspath()
 
         if project_info is not None:
+            symbols = inject_metadata.elf_symbol_names(elf_path)
             error = pebble_project.undeclared_health_error(
-                project_info, inject_metadata.elf_symbol_names(elf_path)
-            )
+                project_info, symbols
+            ) or pebble_project.undeclared_bluetooth_error(project_info, symbols)
             if error:
                 Logs.error(error)
                 return 1
