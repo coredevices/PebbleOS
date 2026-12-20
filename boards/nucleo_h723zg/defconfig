@@ -1,0 +1,5 @@
+# nucleo_h723zg board configuration
+
+CONFIG_SOC_STM32H723=y
+
+CONFIG_UART=y

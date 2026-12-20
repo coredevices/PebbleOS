@@ -1,0 +1,68 @@
+// SPDX-FileCopyrightText: 2026 Core Devices LLC
+// SPDX-License-Identifier: (GPL-2.0-only OR BSD-2-Clause)
+
+&pinctrl {
+	usbotg_hs_default: usbotg-hs-0 {
+		pins {
+			pinmux = <STM32_PINMUX('A', 11, AF10)>, /* OTG_HS_DM */
+				 <STM32_PINMUX('A', 12, AF10)>; /* OTG_HS_DP */
+			bias-disable;
+			drive-push-pull;
+			slew-rate = <2>;
+		};
+	};
+
+	// ST-LINK virtual COM port
+	usart3_default: usart3-0 {
+		pins1 {
+			pinmux = <STM32_PINMUX('D', 8, AF7)>; /* USART3_TX */
+			bias-disable;
+			drive-push-pull;
+			slew-rate = <0>;
+		};
+
+		pins2 {
+			pinmux = <STM32_PINMUX('D', 9, AF7)>; /* USART3_RX */
+			bias-pull-up;
+		};
+	};
+
+	usart1_default: usart1-0 {
+		pins1 {
+			pinmux = <STM32_PINMUX('B', 6, AF7)>; /* USART1_TX */
+			bias-disable;
+			drive-push-pull;
+			slew-rate = <0>;
+		};
+
+		pins2 {
+			pinmux = <STM32_PINMUX('B', 7, AF7)>; /* USART1_RX */
+			bias-pull-up;
+		};
+	};
+
+	i2c1_default: i2c1-0 {
+		pins {
+			pinmux = <STM32_PINMUX('B', 8, AF4)>, /* I2C1_SCL */
+				 <STM32_PINMUX('B', 9, AF4)>; /* I2C1_SDA */
+			bias-disable;
+			drive-open-drain;
+			slew-rate = <0>;
+		};
+	};
+
+	ethernet_rmii: rmii-0 {
+		pins {
+			pinmux = <STM32_PINMUX('G', 11, AF11)>, /* ETH_TX_EN */
+				 <STM32_PINMUX('G', 13, AF11)>, /* ETH_TXD0 */
+				 <STM32_PINMUX('B', 13, AF11)>, /* ETH_TXD1 */
+				 <STM32_PINMUX('C', 4, AF11)>, /* ETH_RXD0 */
+				 <STM32_PINMUX('C', 5, AF11)>, /* ETH_RXD1 */
+				 <STM32_PINMUX('A', 7, AF11)>, /* ETH_CRS_DV */
+				 <STM32_PINMUX('C', 1, AF11)>, /* ETH_MDC */
+				 <STM32_PINMUX('A', 2, AF11)>, /* ETH_MDIO */
+				 <STM32_PINMUX('A', 1, AF11)>; /* ETH_REF_CLK */
+			slew-rate = <2>;
+		};
+	};
+};
