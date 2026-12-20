@@ -114,4 +114,15 @@
 			slew-rate = <2>;
 		};
 	};
+	sai1a_default: sai1a-0 {
+		pins {
+			pinmux = <STM32_PINMUX('E', 2, AF13)>, /* SAI1_MCLK_A */
+				 <STM32_PINMUX('E', 4, AF13)>, /* SAI1_FS_A */
+				 <STM32_PINMUX('E', 5, AF13)>, /* SAI1_SCK_A */
+				 <STM32_PINMUX('E', 6, AF13)>; /* SAI1_SD_A */
+			bias-disable;
+			drive-push-pull;
+			slew-rate = <1>;
+		};
+	};
 };

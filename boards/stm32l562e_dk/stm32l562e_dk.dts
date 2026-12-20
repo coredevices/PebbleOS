@@ -68,6 +68,21 @@
 			linux,code = <KEY_SELECT>;
 		};
 	};
+
+	// The headphone output of the codec, on the audio jack
+	speaker: sound-speaker {
+		compatible = "simple-audio-card";
+		simple-audio-card,name = "speaker";
+		simple-audio-card,format = "i2s";
+
+		simple-audio-card,cpu {
+			sound-dai = <&sai1a>;
+		};
+
+		simple-audio-card,codec {
+			sound-dai = <&codec>;
+		};
+	};
 };
 
 // OUT1 on PA4, shared with the USB-C VBUS sensing, and OUT2 on PA5, A2 and A3 of the Arduino
@@ -211,12 +226,13 @@
 	assigned-clocks = <&rcc STM32L5_RCC_CLK_MSI>, <&rcc STM32L5_RCC_CLK_PLLSRC>,
 			  <&rcc STM32L5_RCC_CLK_PLL_R>, <&rcc STM32L5_RCC_CLK_SYS>,
 			  <&rcc STM32L5_RCC_CLK_HCLK>, <&rcc STM32L5_RCC_CLK_PCLK1>,
-			  <&rcc STM32L5_RCC_CLK_PCLK2>, <&rcc STM32L5_RCC_CLK_LPTIM1>;
+			  <&rcc STM32L5_RCC_CLK_PCLK2>, <&rcc STM32L5_RCC_CLK_LPTIM1>,
+			  <&rcc STM32L5_RCC_CLK_PLLSAI1_P>, <&rcc STM32L5_RCC_CLK_SAI1>;
 	assigned-clock-parents = <&rcc STM32L5_RCC_CLK_LSE>, <&rcc STM32L5_RCC_CLK_MSI>, <0>,
 				 <&rcc STM32L5_RCC_CLK_PLL_R>, <0>, <0>, <0>,
-				 <&rcc STM32L5_RCC_CLK_LSE>;
+				 <&rcc STM32L5_RCC_CLK_LSE>, <0>, <&rcc STM32L5_RCC_CLK_PLLSAI1_P>;
 	assigned-clock-rates = <0>, <0>, <110000000>, <0>, <110000000>, <110000000>, <110000000>,
-			       <0>;
+			       <0>, <49152000>, <0>;
 };
 
 // The BlueNRG-M0A module
@@ -271,6 +287,37 @@
 		interrupt-parent = <&gpiof>;
 		interrupts = <3 IRQ_TYPE_EDGE_RISING>;
 	};
+
+	codec: audio-codec@4a {
+		compatible = "cirrus,cs42l51";
+		reg = <0x4a>;
+		#sound-dai-cells = <0>;
+		reset-gpios = <&gpiog 1 GPIO_ACTIVE_LOW>;
+	};
+};
+
+&dma1 {
+	status = "okay";
+};
+
+&dma2 {
+	status = "okay";
+};
+
+&dmamux1 {
+	status = "okay";
+};
+
+&sai1 {
+	status = "okay";
+};
+
+// The master of the link to the codec
+&sai1a {
+	pinctrl-0 = <&sai1a_default>;
+	pinctrl-names = "default";
+	dma-names = "tx";
+	status = "okay";
 };
 
 // The system timer, on the LSE
@@ -294,3 +341,4 @@
 		};
 	};
 };
+
