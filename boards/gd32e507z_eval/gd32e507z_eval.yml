@@ -3,3 +3,6 @@
 
 runners:
   - probe-rs
+
+variants:
+  - ethernet
