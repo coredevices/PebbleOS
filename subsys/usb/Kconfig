@@ -174,9 +174,56 @@ config USB_MSC_PRODUCT
       Product of the logical units, in their SCSI inquiry data: up to 16
       characters.
 
+config USB_UVC
+    bool "Video"
+    depends on CAMERA
+    help
+      USB video, USB Video Class 1.1 (pbl/usb/uvc.h): the host captures
+      from the camera the application gives, in its uncompressed and JPEG
+      modes, on a bulk endpoint. A thread of the function runs the camera
+      while the host captures.
+
+config USB_UVC_NAME
+    string "Name"
+    default "Camera"
+    depends on USB_UVC
+    help
+      Name the host shows for the camera: the string of the function and
+      of its control interface.
+
+config USB_UVC_MAX_FRAMES
+    int "Frame sizes"
+    default 8
+    depends on USB_UVC
+    help
+      How many frame sizes the host is offered at most, over all the
+      formats: the first modes of the camera. Each takes 30 bytes of the
+      configuration descriptor, which is of 512 bytes at most.
+
+config USB_UVC_PAYLOAD_SIZE
+    int "Payload size"
+    default 4096
+    depends on USB_UVC
+    help
+      Bytes of the buffer a frame goes through on its way to the bus, a
+      payload at a time, each with its header: a multiple of 512.
+
+config USB_UVC_THREAD_PRIO
+    int "Thread priority"
+    default 3
+    depends on USB_UVC
+    help
+      Priority of the thread that runs the camera and takes its frames
+      while the host captures.
+
+config USB_UVC_THREAD_STACK_SIZE
+    int "Thread stack size in bytes"
+    default 2048
+    depends on USB_UVC
+
 config USB_TEST
     bool "Test function"
-    depends on !USB_CDC_ACM && !USB_DFU && !USB_MSC
+    depends on !USB_CDC_ACM && !USB_DFU && !USB_MSC && !USB_UVC
     help
       A vendor-class function, to test the stack and the controller from a
       host: bulk loopback, source and sink, an interrupt endpoint, and
