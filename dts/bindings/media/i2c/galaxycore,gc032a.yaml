@@ -1,0 +1,82 @@
+# SPDX-License-Identifier: (GPL-2.0-only OR BSD-2-Clause)
+%YAML 1.2
+---
+$id: http://devicetree.org/schemas/media/i2c/galaxycore,gc032a.yaml#
+$schema: http://devicetree.org/meta-schemas/core.yaml#
+
+title: GalaxyCore GC032A image sensor
+
+maintainers:
+  - Gerard Marull-Paretas <gerard@teslabs.com>
+
+description:
+  The GalaxyCore GC032A is a 640x480 VGA sensor with an image processor,
+  programmed over I2C and connected over a parallel bus.
+
+allOf:
+  - $ref: /schemas/media/video-interface-devices.yaml#
+
+properties:
+  compatible:
+    const: galaxycore,gc032a
+
+  reg:
+    const: 0x21
+
+  clocks:
+    description: The input clock (MCLK).
+    maxItems: 1
+
+  reset-gpios:
+    description: The reset pin, active low.
+    maxItems: 1
+
+  powerdown-gpios:
+    description: The power down pin, active high.
+    maxItems: 1
+
+  vdd28-supply:
+    description: The 2.8 V analog and I/O supply.
+
+  port:
+    $ref: /schemas/graph.yaml#/$defs/port-base
+    additionalProperties: false
+    description: The video output.
+
+    properties:
+      endpoint:
+        $ref: /schemas/media/video-interfaces.yaml#
+        unevaluatedProperties: false
+
+required:
+  - compatible
+  - reg
+  - clocks
+  - port
+
+unevaluatedProperties: false
+
+examples:
+  - |
+    #include <dt-bindings/gpio/gpio.h>
+
+    i2c {
+        #address-cells = <1>;
+        #size-cells = <0>;
+
+        camera@21 {
+            compatible = "galaxycore,gc032a";
+            reg = <0x21>;
+            clocks = <&mclk>;
+            reset-gpios = <&gpio1 4 GPIO_ACTIVE_LOW>;
+            powerdown-gpios = <&gpio1 5 GPIO_ACTIVE_HIGH>;
+            vdd28-supply = <&vdd28>;
+
+            port {
+                endpoint {
+                    remote-endpoint = <&dcmi_in>;
+                    bus-width = <8>;
+                };
+            };
+        };
+    };
