@@ -106,6 +106,12 @@ the PHY embedded in the SoC, which runs on the USB PLL: 480 MHz from the
 25 MHz crystal. VBUS is not sensed: its pin, PA9, is the console (JP13), so
 the device takes the bus as connected whenever it runs.
 
+## RTC
+
+The RTC counts the 32.768 kHz crystal, in the backup domain of the SoC: it
+keeps the time through a reset, and through a power cycle with a battery in
+BT1.
+
 ## Random numbers
 
 The SoC has no random number generator. The board gets its random numbers

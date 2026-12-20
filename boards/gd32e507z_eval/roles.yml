@@ -9,5 +9,6 @@ system_clocksource: timer1
 system_clockevent: timer1
 flash: flash0
 rng: timer4
+rtc: rtc
 udc: usbhs
 socinfo: info
