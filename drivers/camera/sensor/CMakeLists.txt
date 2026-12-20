@@ -3,3 +3,4 @@
 
 pbl_library()
 pbl_library_sources(sensor.c)
+pbl_library_sources_ifdef(CONFIG_CAMERA_SENSOR_OV2640 ov2640.c)
