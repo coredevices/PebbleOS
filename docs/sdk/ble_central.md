@@ -8,6 +8,27 @@ sensors, thermometers, and anything else that offers GATT services.
 `ble_central_is_supported()` tells whether the watch can. On a watch that
 cannot, every function says so with `BLECentralResultErrorNotSupported`.
 
+## Permission
+
+The user decides, in the phone app, whether an app may use Bluetooth
+accessories. Declare it in `package.json`, with `manifestVersion` 2, and say
+why:
+
+```json
+"usesPermissions": [
+  { "name": "Bluetooth", "reason": "To show the heart rate of your strap" }
+]
+```
+
+The phone app asks when the app is installed and sends the answer to the
+watch. Without it, `ble_central_set_handlers()`, `ble_central_scan_start()`
+and `ble_central_connect()` return `BLECentralResultErrorPermissionDenied`,
+as they do with a phone app that does not know the permission. If the user
+withdraws it later, the scan stops and every connection drops, as
+`scan_stopped` and `disconnected` tell, and nothing new may start. The
+firmware's own apps need no permission. The build fails for an app that uses
+the API without declaring it.
+
 ## Use
 
 Everything is asynchronous. An app sets its handlers first, then asks: each

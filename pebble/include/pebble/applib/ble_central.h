@@ -141,6 +141,8 @@ typedef enum {
   BLECentralResultErrorCancelled,
   //! Something else failed.
   BLECentralResultErrorUnknown,
+  //! The user did not allow this app Bluetooth, in the phone app.
+  BLECentralResultErrorPermissionDenied,
   //! The accessory refused, with the ATT error code added to this value, e.g.
   //! BLECentralResultAttErrorBase + 0x03 when it may not be written.
   BLECentralResultAttErrorBase = 0x100,
@@ -257,10 +259,13 @@ typedef struct {
 bool ble_central_is_supported(void);
 
 //! Start using the API, with the handlers to call. Call it first; calling it again replaces
-//! the handlers.
+//! the handlers. An app needs the user's permission, asked by the phone app for apps that declare
+//! "Bluetooth" in usesPermissions. Withdrawn, the scan stops and the connections drop, as the
+//! handlers tell, and scanning and connecting are refused.
 //! @param handlers The handlers
 //! @param context Passed to them
-//! @return BLECentralResultOk, or BLECentralResultErrorNotSupported
+//! @return BLECentralResultOk, BLECentralResultErrorNotSupported, or
+//! BLECentralResultErrorPermissionDenied
 BLECentralResult ble_central_set_handlers(BLECentralHandlers handlers, void *context);
 
 //! Stop using the API: stop scanning, and drop every connection. No handler is called after
@@ -270,7 +275,8 @@ void ble_central_release(void);
 //! Scan for accessories. Scanning again replaces the scan.
 //! @param filter What to look for
 //! @return BLECentralResultOk, then scan_report for each accessory and scan_stopped at the end;
-//! BLECentralResultErrorBusy while another app or worker scans
+//! BLECentralResultErrorBusy while another app or worker scans, or
+//! BLECentralResultErrorPermissionDenied
 BLECentralResult ble_central_scan_start(const BLEScanFilter *filter);
 
 //! Stop scanning.
@@ -283,7 +289,7 @@ BLECentralResult ble_central_scan_stop(void);
 //! @param timeout_ms How long to try, 0 for the most, 10 s
 //! @param priority What the connection costs
 //! @param[out] conn The connection, for the handlers
-//! @return BLECentralResultOk, then connected
+//! @return BLECentralResultOk, then connected, or BLECentralResultErrorPermissionDenied
 BLECentralResult ble_central_connect(const BLEAddress *address, uint32_t timeout_ms,
                                      BLECentralPriority priority, BLEConnection *conn);
 

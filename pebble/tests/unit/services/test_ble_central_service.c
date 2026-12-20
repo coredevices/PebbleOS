@@ -9,6 +9,7 @@
 
 #include <pbl_test.h>
 #include <pebble/core/pebble_tasks.h>
+#include <pebble/process_management/pebble_process_md.h>
 #include <pebble/services/ble_central.h>
 
 // Fakes
@@ -36,6 +37,31 @@ void pbl_wire_publish(struct pbl_wire_channel *chan, void *data) {
   pbl_test_assert(chan == &ble_central_chan);
   s_num_publishes++;
   s_last_datum = data;
+}
+
+// The process and its grant
+////////////////////////////////////////////////////////////////
+
+static const Uuid s_uuid = {0x1a, 0x2b, 0x3c, 0x4d, 0x5e, 0x6f, 0x70, 0x81,
+                            0x92, 0xa3, 0xb4, 0xc5, 0xd6, 0xe7, 0xf8, 0x09};
+static PebbleProcessMd s_md;
+static bool s_granted;
+static int s_num_grant_checks;
+/* A grant withdrawn while the central connects. */
+static bool s_revoke_while_connecting;
+
+const PebbleProcessMd *app_manager_get_current_app_md(void) {
+  return &s_md;
+}
+
+const PebbleProcessMd *worker_manager_get_current_worker_md(void) {
+  return &s_md;
+}
+
+bool app_db_bluetooth_granted(const Uuid *uuid) {
+  pbl_test_assert(uuid_equal(uuid, &s_uuid));
+  s_num_grant_checks++;
+  return s_granted;
 }
 
 // The central
@@ -90,6 +116,13 @@ int pbl_bt_central_client_add(struct pbl_bt_central_client *client) {
   return -ENOMEM;
 }
 
+static int s_num_stops;
+
+void pbl_bt_central_client_stop(struct pbl_bt_central_client *client) {
+  prv_central_entered();
+  s_num_stops++;
+}
+
 void pbl_bt_central_client_release(struct pbl_bt_central_client *client) {
   prv_central_entered();
   s_num_releases++;
@@ -124,6 +157,9 @@ int pbl_bt_central_connect(struct pbl_bt_central_client *client, const ble_addr_
   s_timeout = timeout_ms;
   if (s_rc == 0) {
     *conn = ++s_next_id;
+  }
+  if (s_revoke_while_connecting) {
+    ble_central_service_handle_permission_changed(&s_uuid, false);
   }
   return s_rc;
 }
@@ -257,6 +293,11 @@ PBL_TEST_SETUP(ble_central_service) {
   s_rc = 0;
   s_next_id = 0;
   s_answer_at_once = false;
+  s_md = (PebbleProcessMd){.uuid = s_uuid, .process_storage = ProcessStorageFlash};
+  s_granted = true;
+  s_num_grant_checks = 0;
+  s_revoke_while_connecting = false;
+  s_num_stops = 0;
   fake_mutex_reset(false);
 
   pbl_test_assert_eq(prv_open(PebbleTask_App), BLECentralResultOk);
@@ -281,6 +322,82 @@ PBL_TEST(ble_central_service, opens_once_per_process) {
   pbl_test_assert_eq(prv_open(PebbleTask_Worker), BLECentralResultOk);
   pbl_test_assert(prv_client(PebbleTask_Worker) != nullptr);
   pbl_test_assert_eq(prv_open(PebbleTask_Main), BLECentralResultErrorInvalidArgs);
+}
+
+// The grant
+////////////////////////////////////////////////////////////////
+
+PBL_TEST(ble_central_service, built_in_apps_need_no_grant) {
+  BLEConnection conn;
+
+  ble_central_service_process_cleanup(PebbleTask_App);
+  s_md.process_storage = ProcessStorageBuiltin;
+  s_granted = false;
+  s_num_grant_checks = 0;
+  pbl_test_assert_eq(prv_open(PebbleTask_App), BLECentralResultOk);
+  pbl_test_assert_eq(prv_connect(PebbleTask_App, &conn), BLECentralResultOk);
+  pbl_test_assert_eq(s_num_grant_checks, 0);
+
+  ble_central_service_handle_permission_changed(&s_uuid, false);
+  pbl_test_assert_eq(s_num_stops, 0);
+}
+
+PBL_TEST(ble_central_service, apps_without_the_grant_are_refused) {
+  ble_central_service_process_cleanup(PebbleTask_App);
+  s_granted = false;
+  pbl_test_assert_eq(prv_open(PebbleTask_App), BLECentralResultErrorPermissionDenied);
+  pbl_test_assert(s_clients[0] == nullptr);
+  pbl_test_assert_eq(prv_pop(PebbleTask_App, nullptr), 0);
+
+  s_granted = true;
+  pbl_test_assert_eq(prv_open(PebbleTask_App), BLECentralResultOk);
+}
+
+PBL_TEST(ble_central_service, scanning_and_connecting_ask_again) {
+  const BLECentralScanRequest req = {0};
+  BLEConnection conn = 7;
+
+  s_granted = false;
+  pbl_test_assert_eq(ble_central_service_scan_start(PebbleTask_App, &req),
+                     BLECentralResultErrorPermissionDenied);
+  pbl_test_assert_eq(prv_connect(PebbleTask_App, &conn), BLECentralResultErrorPermissionDenied);
+  pbl_test_assert_eq(conn, 0);
+  /* What is under way goes on, until the phone says it was withdrawn */
+  pbl_test_assert_eq(ble_central_service_read(PebbleTask_App, 1, 3), BLECentralResultOk);
+
+  /* Nothing was kept for the answers that will not come */
+  s_granted = true;
+  pbl_test_assert_eq(ble_central_service_read(PebbleTask_App, 1, 3), BLECentralResultOk);
+  prv_answer(PebbleTask_App, PBL_BT_CENTRAL_EVENT_READ, 1, -ENOTCONN);
+  prv_answer(PebbleTask_App, PBL_BT_CENTRAL_EVENT_READ, 1, -ENOTCONN);
+  pbl_test_assert_eq(prv_drain(PebbleTask_App), 2);
+}
+
+PBL_TEST(ble_central_service, withdrawing_stops_what_runs) {
+  static const Uuid other = {1};
+
+  pbl_test_assert_eq(prv_open(PebbleTask_Worker), BLECentralResultOk);
+
+  ble_central_service_handle_permission_changed(&s_uuid, true);
+  ble_central_service_handle_permission_changed(&other, false);
+  pbl_test_assert_eq(s_num_stops, 0);
+
+  /* The app and its worker */
+  ble_central_service_handle_permission_changed(&s_uuid, false);
+  pbl_test_assert_eq(s_num_stops, 2);
+
+  /* Every app's, as the app DB is flushed */
+  ble_central_service_handle_permission_changed(nullptr, false);
+  pbl_test_assert_eq(s_num_stops, 4);
+}
+
+PBL_TEST(ble_central_service, withdrawing_while_connecting_stops_it) {
+  BLEConnection conn;
+
+  s_revoke_while_connecting = true;
+  pbl_test_assert_eq(prv_connect(PebbleTask_App, &conn), BLECentralResultOk);
+  /* Once as it was withdrawn, once as the connection it raced with started */
+  pbl_test_assert_eq(s_num_stops, 2);
 }
 
 PBL_TEST(ble_central_service, nothing_works_unopened) {

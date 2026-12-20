@@ -280,3 +280,21 @@ PBL_TEST(app_db, reads_legacy_stored_records_without_grant) {
   pbl_test_assert_eq(0, entry.permissions);
   app_db_enumerate_entries(prv_assert_legacy_grant_denied, NULL);
 }
+
+PBL_TEST(app_db, bluetooth_is_granted_by_its_own_bit) {
+  AppDBEntry entry = app1;
+
+  pbl_test_assert(!app_db_bluetooth_granted(&app1.uuid));
+
+  entry.permissions = APP_DB_PERMISSION_BLUETOOTH;
+  pbl_test_assert_eq(
+      0, app_db_insert((uint8_t *)&entry.uuid, UUID_SIZE, (uint8_t *)&entry, sizeof(entry)));
+  pbl_test_assert(app_db_bluetooth_granted(&app1.uuid));
+  pbl_test_assert(!app_db_microphone_granted(&app1.uuid));
+
+  entry.permissions = APP_DB_PERMISSION_MICROPHONE;
+  pbl_test_assert_eq(
+      0, app_db_insert((uint8_t *)&entry.uuid, UUID_SIZE, (uint8_t *)&entry, sizeof(entry)));
+  pbl_test_assert(!app_db_bluetooth_granted(&app1.uuid));
+  pbl_test_assert(!app_db_bluetooth_granted(nullptr));
+}

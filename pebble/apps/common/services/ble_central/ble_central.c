@@ -9,8 +9,13 @@
 #include <pbl/kernel/mutex.h>
 #include <pbl/kernel/time.h>
 #include <pbl/logging/logging.h>
+#include <pbl/util/uuid.h>
 
+#include <pebble/process_management/app_manager.h>
+#include <pebble/process_management/pebble_process_md.h>
+#include <pebble/process_management/worker_manager.h>
 #include <pebble/services/ble_central.h>
+#include <pebble/services/blob_db/app_db.h>
 
 PBL_LOG_MODULE_DEFINE(service_ble_central, CONFIG_SERVICE_BLE_CENTRAL_LOG_LEVEL);
 
@@ -43,6 +48,11 @@ struct ctx {
   bool signaled;
   uint64_t signaled_at;
   uint32_t dropped;
+  /* The process's app, which needs the phone's grant unless it is built in. */
+  Uuid uuid;
+  bool needs_grant;
+  /* Bumped as the grant is withdrawn. */
+  uint32_t revocations;
 };
 
 static PBL_MUTEX_DEFINE(s_lock);
@@ -70,6 +80,15 @@ static struct ctx *prv_open_ctx(PebbleTask task) {
   struct ctx *ctx = prv_ctx(task);
 
   return (ctx != nullptr && ctx->open) ? ctx : nullptr;
+}
+
+static struct ctx *prv_get(PebbleTask task) {
+  struct ctx *ctx;
+
+  pbl_mutex_lock(&s_lock, PBL_FOREVER);
+  ctx = prv_open_ctx(task);
+  pbl_mutex_unlock(&s_lock);
+  return ctx;
 }
 
 static BLECentralResult prv_result(int rc) {
@@ -334,15 +353,58 @@ bool ble_central_service_is_supported(void) {
   return pbl_bt_central_is_supported();
 }
 
+static bool prv_identify(PebbleTask task, Uuid *uuid, bool *needs_grant) {
+  const PebbleProcessMd *md = (task == PebbleTask_App) ? app_manager_get_current_app_md()
+                                                       : worker_manager_get_current_worker_md();
+
+  if (md == nullptr) {
+    return false;
+  }
+  *uuid = md->uuid;
+  *needs_grant = (md->process_storage != ProcessStorageBuiltin);
+  return true;
+}
+
+/* Asked as something starts; a grant withdrawn meanwhile is caught by prv_recheck(). */
+static bool prv_granted(struct ctx *ctx, uint32_t *revocations) {
+  Uuid uuid;
+  bool needs_grant;
+
+  pbl_mutex_lock(&s_lock, PBL_FOREVER);
+  uuid = ctx->uuid;
+  needs_grant = ctx->needs_grant;
+  *revocations = ctx->revocations;
+  pbl_mutex_unlock(&s_lock);
+
+  return !needs_grant || app_db_bluetooth_granted(&uuid);
+}
+
+static void prv_recheck(struct ctx *ctx, uint32_t revocations) {
+  bool revoked;
+
+  pbl_mutex_lock(&s_lock, PBL_FOREVER);
+  revoked = (ctx->revocations != revocations);
+  pbl_mutex_unlock(&s_lock);
+
+  if (revoked) {
+    pbl_bt_central_client_stop(&ctx->client);
+  }
+}
+
 BLECentralResult ble_central_service_open(PebbleTask task) {
   struct ctx *ctx = prv_ctx(task);
+  bool needs_grant;
   uint8_t *buf;
+  Uuid uuid;
 
-  if (ctx == nullptr) {
+  if (ctx == nullptr || !prv_identify(task, &uuid, &needs_grant)) {
     return BLECentralResultErrorInvalidArgs;
   }
   if (!pbl_bt_central_is_supported()) {
     return BLECentralResultErrorNotSupported;
+  }
+  if (needs_grant && !app_db_bluetooth_granted(&uuid)) {
+    return BLECentralResultErrorPermissionDenied;
   }
 
   pbl_mutex_lock(&s_lock, PBL_FOREVER);
@@ -366,6 +428,8 @@ BLECentralResult ble_central_service_open(PebbleTask task) {
   *ctx = (struct ctx){CTX_FIELDS(ctx, task)};
   ctx->open = true;
   ctx->buf = buf;
+  ctx->uuid = uuid;
+  ctx->needs_grant = needs_grant;
   pbl_mutex_unlock(&s_lock);
 
   if (pbl_bt_central_client_add(&ctx->client) != 0) {
@@ -411,6 +475,7 @@ BLECentralResult ble_central_service_scan_start(PebbleTask task, const BLECentra
     .duration_ms = req->duration_ms,
   };
   BLECentralResult result;
+  uint32_t revocations;
   struct ctx *ctx;
   size_t rsv;
   int rc;
@@ -425,6 +490,14 @@ BLECentralResult ble_central_service_scan_start(PebbleTask task, const BLECentra
   }
   static_assert(sizeof(params.name_prefix) == sizeof(req->name_prefix));
   memcpy(params.name_prefix, req->name_prefix, sizeof(params.name_prefix));
+
+  ctx = prv_get(task);
+  if (ctx == nullptr) {
+    return BLECentralResultErrorInvalidArgs;
+  }
+  if (!prv_granted(ctx, &revocations)) {
+    return BLECentralResultErrorPermissionDenied;
+  }
 
   /* A scan that replaces one stops once: its room is kept already. */
   pbl_mutex_lock(&s_lock, PBL_FOREVER);
@@ -447,6 +520,9 @@ BLECentralResult ble_central_service_scan_start(PebbleTask task, const BLECentra
     pbl_mutex_lock(&s_lock, PBL_FOREVER);
     ctx->scan_reserved = false;
     pbl_mutex_unlock(&s_lock);
+  }
+  if (rc == 0) {
+    prv_recheck(ctx, revocations);
   }
   result = prv_settle(ctx, rsv, rc);
   return (rc == -ENOTCONN) ? BLECentralResultErrorBluetoothOff : result;
@@ -473,6 +549,7 @@ BLECentralResult ble_central_service_connect(PebbleTask task, const BLEAddress *
                                              BLEConnection *conn) {
   ble_addr_t ble_addr = {.type = addr->is_random ? BLE_ADDR_RANDOM : BLE_ADDR_PUBLIC};
   BLECentralResult result;
+  uint32_t revocations;
   struct ctx *ctx;
   uint32_t id = 0U;
   int rc;
@@ -483,6 +560,14 @@ BLECentralResult ble_central_service_connect(PebbleTask task, const BLEAddress *
   }
   memcpy(ble_addr.val, addr->octets, sizeof(ble_addr.val));
 
+  ctx = prv_get(task);
+  if (ctx == nullptr) {
+    return BLECentralResultErrorInvalidArgs;
+  }
+  if (!prv_granted(ctx, &revocations)) {
+    return BLECentralResultErrorPermissionDenied;
+  }
+
   ctx = prv_reserve(task, RSV_CONNECT, &result);
   if (ctx == nullptr) {
     return result;
@@ -492,18 +577,10 @@ BLECentralResult ble_central_service_connect(PebbleTask task, const BLEAddress *
                               (enum pbl_bt_central_conn_priority)priority, &id);
   if (rc == 0) {
     *conn = id;
+    prv_recheck(ctx, revocations);
   }
   result = prv_settle(ctx, RSV_CONNECT, rc);
   return (rc == -ENOTCONN) ? BLECentralResultErrorBluetoothOff : result;
-}
-
-static struct ctx *prv_get(PebbleTask task) {
-  struct ctx *ctx;
-
-  pbl_mutex_lock(&s_lock, PBL_FOREVER);
-  ctx = prv_open_ctx(task);
-  pbl_mutex_unlock(&s_lock);
-  return ctx;
 }
 
 BLECentralResult ble_central_service_disconnect(PebbleTask task, BLEConnection conn) {
@@ -623,6 +700,32 @@ size_t ble_central_service_pop_event(PebbleTask task, void *buf, size_t size, ui
   pbl_mutex_unlock(&s_lock);
 
   return len;
+}
+
+void ble_central_service_handle_permission_changed(const Uuid *uuid, bool granted) {
+  struct ctx *revoked[sizeof(s_ctxs) / sizeof(s_ctxs[0])];
+  size_t num = 0U;
+
+  if (granted) {
+    return;
+  }
+
+  pbl_mutex_lock(&s_lock, PBL_FOREVER);
+  for (size_t i = 0; i < sizeof(s_ctxs) / sizeof(s_ctxs[0]); i++) {
+    struct ctx *ctx = &s_ctxs[i];
+
+    if (ctx->open && ctx->needs_grant && (uuid == nullptr || uuid_equal(uuid, &ctx->uuid))) {
+      ctx->revocations++;
+      revoked[num++] = ctx;
+    }
+  }
+  pbl_mutex_unlock(&s_lock);
+
+  /* The process is told as usual, then refused what it starts. */
+  for (size_t i = 0; i < num; i++) {
+    PBL_LOG_DBG("Bluetooth withdrawn from task %d", (int)revoked[i]->task);
+    pbl_bt_central_client_stop(&revoked[i]->client);
+  }
 }
 
 void ble_central_service_process_cleanup(PebbleTask task) {

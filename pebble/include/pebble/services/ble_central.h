@@ -115,4 +115,7 @@ uint16_t ble_central_service_get_mtu(PebbleTask task, BLEConnection conn);
 size_t ble_central_service_pop_event(PebbleTask task, void *buf, size_t size, uint32_t *dropped);
 
 /** @brief Drop what a process that ends had. */
+//! Stops what a process whose app lost the Bluetooth permission does: told by the app DB.
+void ble_central_service_handle_permission_changed(const Uuid *uuid, bool granted);
+
 void ble_central_service_process_cleanup(PebbleTask task);
