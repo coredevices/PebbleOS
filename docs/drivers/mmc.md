@@ -30,3 +30,11 @@ structure and its operations.
 | Kconfig | `CONFIG_MMC`, enabled by the application |
 | API | {apidoc}`API reference <drivers_mmc>` |
 
+## Drivers
+
+| Driver | Compatible | Kconfig |
+| --- | --- | --- |
+| SiFli SF32LB57 SDMMC | `sifli,sf32lb57-sdmmc` | `CONFIG_MMC_SF32LB57` |
+
+The SF32LB57 SDMMC takes up to 127 blocks per request and a 1 or 4-bit bus,
+clocked from HCLK. One DMA channel serves both directions.
