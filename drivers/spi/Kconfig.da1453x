@@ -1,0 +1,18 @@
+# SPDX-FileCopyrightText: 2026 Core Devices LLC
+# SPDX-License-Identifier: Apache-2.0
+
+config SPI_DA1453X
+    bool "Renesas DA1453X SPI controller"
+    default y
+    depends on DT_HAS_RENESAS_DA14535_SPI_ENABLED
+    select CLK
+    select GPIO
+    help
+      Support for the SPI controller of the Renesas DA1453X.
+
+config SPI_DA1453X_IRQ_PRIO
+    int "Interrupt priority"
+    default 1
+    depends on SPI_DA1453X
+    help
+      Priority of the controller interrupt.

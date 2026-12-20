@@ -1,0 +1,17 @@
+# SPDX-FileCopyrightText: 2026 Core Devices LLC
+# SPDX-License-Identifier: Apache-2.0
+
+compatible: renesas,da14535-spi
+config: SPI_DA1453X
+class: spi
+define: PBL_SPI_DA1453X_DEFINE
+args:
+  - name: true
+  - reg: 0
+  - irq: 0
+  - clock: 0
+  - pinctrl: default
+    optional: true
+  - gpio: cs
+    all: true
+    optional: true

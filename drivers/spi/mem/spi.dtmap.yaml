@@ -1,7 +1,9 @@
 # SPDX-FileCopyrightText: 2026 Core Devices LLC
 # SPDX-License-Identifier: Apache-2.0
 
-compatible: nordic,nrf54l15-spim
+compatible:
+  - nordic,nrf54l15-spim
+  - renesas,da14535-spi
 config: SPI_MEM_SPI
 class: spi_mem
 symbol: "{sym}_mem"
