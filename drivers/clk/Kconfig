@@ -42,3 +42,6 @@ rsource "Kconfig.sf32lb_lpsys_rcc"
 rsource "Kconfig.sf32lb52_rtc"
 
 endif # CLK
+
+# A consumer of the PWM class, whose controllers take clocks themselves
+rsource "Kconfig.pwm"
