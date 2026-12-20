@@ -1,0 +1,11 @@
+# SPDX-FileCopyrightText: 2026 Core Devices LLC
+# SPDX-License-Identifier: Apache-2.0
+
+config AUDIO_CS42L51
+    bool "Cirrus Logic CS42L51 codec"
+    default y
+    depends on DT_HAS_CIRRUS_CS42L51_ENABLED
+    select GPIO
+    select I2C
+    help
+      The CS42L51 codec, playing to its headphone output.

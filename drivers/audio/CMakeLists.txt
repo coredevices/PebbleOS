@@ -4,6 +4,7 @@
 pbl_library()
 pbl_library_sources(audio.c)
 pbl_library_sources_ifdef(CONFIG_AUDIO_AMP_GPIO amp_gpio.c)
+pbl_library_sources_ifdef(CONFIG_AUDIO_CS42L51 cs42l51.c)
 pbl_library_sources_ifdef(CONFIG_AUDIO_SF32LB_AUDCODEC sf32lb_audcodec.c)
 pbl_library_sources_ifdef(CONFIG_AUDIO_SF32LB52_PDM sf32lb52_pdm.c)
 pbl_library_sources_ifdef(CONFIG_AUDIO_STM32_SAI stm32_sai.c)
