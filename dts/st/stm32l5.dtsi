@@ -463,6 +463,17 @@
 			status = "disabled";
 		};
 
+		sdmmc1: mmc@420c8000 {
+			compatible = "arm,pl18x", "arm,primecell";
+			arm,primecell-periphid = <0x10153180>;
+			reg = <0x420c8000 0x400>;
+			interrupts = <78>;
+			clocks = <&rcc STM32L5_RCC_CLK_SDMMC1>;
+			clock-names = "apb_pclk";
+			resets = <&rcc STM32L5_RCC_RST_SDMMC1>;
+			status = "disabled";
+		};
+
 		fmc: memory-controller@44020000 {
 			compatible = "st,stm32l5-fmc";
 			reg = <0x44020000 0x400>;
