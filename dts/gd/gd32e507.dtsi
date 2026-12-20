@@ -94,6 +94,16 @@
 			status = "disabled";
 		};
 
+		rtc: rtc@40002800 {
+			compatible = "gd,gd32e507-rtc";
+			reg = <0x40002800 0x400>;
+			interrupts = <3>, <41>;
+			interrupt-names = "global", "alarm";
+			clocks = <&rcu GD32E507_RCU_CLK_RTC>, <&rcu GD32E507_RCU_CLK_BKPI>;
+			clock-names = "rtc", "bkp";
+			status = "disabled";
+		};
+
 		spi1: spi@40003800 {
 			compatible = "gd,gd32e507-spi";
 			reg = <0x40003800 0x400>;
