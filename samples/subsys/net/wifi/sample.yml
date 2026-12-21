@@ -1,0 +1,5 @@
+description: A Wi-Fi station on the network stack, driven from the shell with the net wifi command
+expect:
+  - 'net: started'
+roles: [wifi]
+integration: [sf32lb57_dpi_hdk/wifi_aic8800d40]
