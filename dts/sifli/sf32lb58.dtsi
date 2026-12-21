@@ -153,6 +153,36 @@
 			clocks = <&hpsys_rcc SF32LB58_HPSYS_RCC_CLK_TRNG>;
 		};
 
+		gptim1: timer@40010000 {
+			compatible = "sifli,sf32lb58-gptim", "sifli,sf32lb52-gptim";
+			reg = <0x40010000 0x1000>;
+			interrupts = <70>;
+			clocks = <&hpsys_rcc SF32LB58_HPSYS_RCC_CLK_GPTIM1>;
+			resets = <&hpsys_rcc SF32LB58_HPSYS_RCC_RST_GPTIM1>;
+			status = "disabled";
+
+			gptim1_pwm: pwm {
+				compatible = "sifli,sf32lb58-gptim-pwm", "sifli,sf32lb52-gptim-pwm";
+				#pwm-cells = <3>;
+				status = "disabled";
+			};
+		};
+
+		gptim2: timer@40011000 {
+			compatible = "sifli,sf32lb58-gptim", "sifli,sf32lb52-gptim";
+			reg = <0x40011000 0x1000>;
+			interrupts = <71>;
+			clocks = <&hpsys_rcc SF32LB58_HPSYS_RCC_CLK_GPTIM2>;
+			resets = <&hpsys_rcc SF32LB58_HPSYS_RCC_RST_GPTIM2>;
+			status = "disabled";
+
+			gptim2_pwm: pwm {
+				compatible = "sifli,sf32lb58-gptim-pwm", "sifli,sf32lb52-gptim-pwm";
+				#pwm-cells = <3>;
+				status = "disabled";
+			};
+		};
+
 		wdt1: watchdog@40014000 {
 			compatible = "sifli,sf32lb58-wdt";
 			reg = <0x40014000 0x1000>;
