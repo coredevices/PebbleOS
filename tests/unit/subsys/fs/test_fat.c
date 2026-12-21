@@ -358,11 +358,35 @@ PBL_TEST(fat, open_for_writing_is_exclusive) {
   pbl_test_assert_eq(pbl_fs_unlink("/a/busy"), 0);
 }
 
-PBL_TEST(fat, replace_not_supported) {
+PBL_TEST(fat, replace) {
   struct pbl_fs_file file;
 
-  pbl_test_assert_eq(
-      pbl_fs_open(&file, "/a/r", PBL_FS_O_WRITE | PBL_FS_O_CREATE | PBL_FS_O_REPLACE), -ENOTSUP);
+  pbl_test_assert_eq(pbl_fs_open(&file, "/a/r", PBL_FS_O_REPLACE), -ENOENT);
+
+  pbl_test_assert_eq(pbl_fs_open(&file, "/a/r", PBL_FS_O_CREATE | PBL_FS_O_REPLACE), 0);
+  pbl_test_assert_eq(pbl_fs_write(&file, "one", 3), 3);
+  pbl_test_assert_eq(pbl_fs_close(&file), 0);
+  prv_assert_file("/a/r", "one");
+
+  pbl_test_assert_eq(pbl_fs_open(&file, "/a/r", PBL_FS_O_REPLACE), 0);
+  pbl_test_assert_eq(pbl_fs_size(&file), 0);
+  pbl_test_assert_eq(pbl_fs_write(&file, "second", 6), 6);
+  prv_assert_file("/a/r", "one");
+  pbl_test_assert_eq(pbl_fs_close(&file), 0);
+  prv_assert_file("/a/r", "second");
+
+  pbl_test_assert_eq(pbl_fs_open(&file, "/a/r", PBL_FS_O_REPLACE), 0);
+  pbl_test_assert_eq(pbl_fs_write(&file, "dropped", 7), 7);
+  pbl_test_assert_eq(pbl_fs_discard(&file), 0);
+  prv_assert_file("/a/r", "second");
+  pbl_test_assert_eq(pbl_fs_stat("/a/r~", &(struct pbl_fs_dirent){}), -ENOENT);
+}
+
+PBL_TEST(fat, replace_completed_after_a_reset) {
+  // Reset after removing the file, before renaming its replacement
+  prv_write_file("/a/r~", "new");
+  prv_assert_file("/a/r", "new");
+  pbl_test_assert_eq(pbl_fs_stat("/a/r~", &(struct pbl_fs_dirent){}), -ENOENT);
 }
 
 PBL_TEST(fat, name_too_long) {

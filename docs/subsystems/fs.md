@@ -73,7 +73,10 @@ FAT:
   `pbl_fs_truncate()` or a seek past the end adds reads as zeros.
 - A file open for writing cannot be opened again, removed or renamed
   (`-EBUSY`). Renaming over a file removes it first.
-- `PBL_FS_O_REPLACE` is not supported.
+- `PBL_FS_O_REPLACE` writes the new version to the name with a `~` after
+  it, which a listing shows meanwhile, and renames it over the file on
+  close. A reset between removing the file and renaming its replacement
+  leaves the replacement, which the next open of the file takes.
 - Paths below a mount are at most 255 bytes.
 
 The `CONFIG_FATFS_*` options set how many disks can be mounted at once, how

@@ -26,6 +26,8 @@
 /* "N:/", the name and its NUL */
 #define PATH_SIZE  (3U + PBL_FS_NAME_MAX + 1U)
 #define LABEL_SIZE 32U
+// Suffix of the file that replaces another until it is closed
+#define REPLACE_SUFFIX "~"
 
 struct pbl_fs_fat__vol {
   const struct pbl_disk *disk;
@@ -38,6 +40,7 @@ struct pbl_fs_fat__vol {
 
 struct pbl_fs_fat__file {
   FIL fil;
+  bool replace;
   char name[];
 };
 
@@ -185,16 +188,38 @@ static FIL *prv_fil(struct pbl_fs_file *file) {
 }
 
 static int prv_open(struct pbl_fs_file *file, const char *name, uint32_t flags) {
+  bool replace = (flags & PBL_FS_O_REPLACE) != 0U;
   char path[PATH_SIZE];
   BYTE mode = 0U;
-
-  if ((flags & PBL_FS_O_REPLACE) != 0U) {
-    return -ENOTSUP;
-  }
 
   int ret = prv_path(file->mp, name, path);
   if (ret < 0) {
     return ret;
+  }
+  if (strlen(path) + sizeof(REPLACE_SUFFIX) <= sizeof(path)) {
+    char aside[PATH_SIZE];
+
+    // A replacement left complete by a reset between removing the file and renaming it
+    strcpy(aside, path);
+    strcat(aside, REPLACE_SUFFIX);
+    if (f_stat(path, nullptr) == FR_NO_FILE && f_stat(aside, nullptr) == FR_OK) {
+      (void)f_rename(aside, path);
+    }
+  }
+  if (replace) {
+    // Written aside, then renamed over the file when closed
+    FRESULT res = f_stat(path, nullptr);
+
+    if (res == FR_NO_FILE && (flags & PBL_FS_O_CREATE) == 0U) {
+      return -ENOENT;
+    }
+    if (res != FR_OK && res != FR_NO_FILE) {
+      return prv_errno(res);
+    }
+    if (strlen(path) + sizeof(REPLACE_SUFFIX) > sizeof(path)) {
+      return -ENAMETOOLONG;
+    }
+    strcat(path, REPLACE_SUFFIX);
   }
 
   size_t len = strlen(name);
@@ -209,7 +234,9 @@ static int prv_open(struct pbl_fs_file *file, const char *name, uint32_t flags) 
   if ((flags & PBL_FS_O_WRITE) != 0U) {
     mode |= FA_WRITE;
   }
-  if ((flags & PBL_FS_O_CREATE) != 0U) {
+  if (replace) {
+    mode |= FA_CREATE_ALWAYS;
+  } else if ((flags & PBL_FS_O_CREATE) != 0U) {
     mode |= FA_OPEN_ALWAYS;
   }
 
@@ -220,6 +247,7 @@ static int prv_open(struct pbl_fs_file *file, const char *name, uint32_t flags) 
   }
 
   memcpy(f->name, name, len + 1U);
+  f->replace = replace;
   file->filep = f;
   file->name = f->name;
 
@@ -331,12 +359,40 @@ static int prv_sync(struct pbl_fs_file *file) {
   return prv_errno(f_sync(prv_fil(file)));
 }
 
+static int prv_rename(struct pbl_fs_mount *mp, const char *from, const char *to);
+
 static int prv_close(struct pbl_fs_file *file) {
-  FRESULT res = f_close(prv_fil(file));
+  struct pbl_fs_fat__file *f = file->filep;
+  FRESULT res = f_close(&f->fil);
+  int ret = prv_errno(res);
 
-  pbl_free(file->filep);
+  if (ret == 0 && f->replace) {
+    char from[PBL_FS_NAME_MAX + 1];
 
-  return prv_errno(res);
+    strcpy(from, f->name);
+    strcat(from, REPLACE_SUFFIX);
+    ret = prv_rename(file->mp, from, f->name);
+  }
+
+  pbl_free(f);
+
+  return ret;
+}
+
+static int prv_discard(struct pbl_fs_file *file) {
+  struct pbl_fs_fat__file *f = file->filep;
+  char path[PATH_SIZE];
+  FRESULT res = f_close(&f->fil);
+  int ret = prv_path(file->mp, f->name, path);
+
+  if (ret == 0) {
+    strcat(path, REPLACE_SUFFIX);
+    ret = prv_errno(f_unlink(path));
+  }
+
+  pbl_free(f);
+
+  return (res != FR_OK) ? prv_errno(res) : ret;
 }
 
 static int prv_opendir(struct pbl_fs_dir *dir, const char *name) {
@@ -631,6 +687,7 @@ const struct pbl_fs_ops pbl_fs_fat_ops = {
   .truncate = prv_truncate,
   .sync = prv_sync,
   .close = prv_close,
+  .discard = prv_discard,
   .opendir = prv_opendir,
   .readdir = prv_readdir,
   .closedir = prv_closedir,
