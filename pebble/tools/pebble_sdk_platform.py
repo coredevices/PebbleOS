@@ -53,6 +53,11 @@ ABI_UNASSIGNED = 0xFF
 # prefixes: what the names of the compiler's tools start with, the first
 #   one found being used: our own toolchain's ahead of the others'.
 # flags: what all of it is compiled and linked with.
+# firmware_flags: those of the flags a firmware that runs the binaries is
+#   compiled with as well, or the two do not agree on a call or on the
+#   layout of a structure. The firmware build checks that it has them.
+# firmware_refused: what such a firmware must not be compiled with, where
+#   the compiler does without a flag what the ABI needs.
 # app_flags: what the code of an app is compiled and linked with besides.
 # shim_flags: what the trampolines of libpebble.a are assembled with
 #   besides.
@@ -68,6 +73,10 @@ ABI_BUILDS = {
         "toolchain": "arm-none-eabi",
         "prefixes": ("arm-none-eabi-", "arm-pebbleos-eabi-"),
         "flags": ["-mcpu=cortex-m3", "-mthumb"],
+        "firmware_flags": ["-mthumb"],
+        # Enums are short without a flag, as the EABI has them, and a
+        # double is passed in the core registers unless a flag says not.
+        "firmware_refused": ["-fno-short-enums", "-mfloat-abi=hard"],
         "app_flags": ["-fPIE"],
         "shim_flags": ["-fPIC"],
         "link_flags": [],
@@ -94,6 +103,8 @@ ABI_BUILDS = {
             "-msmall-data-limit=0",
             "-fshort-enums",
         ],
+        "firmware_flags": ["-mabi=ilp32", "-fshort-enums"],
+        "firmware_refused": [],
         "app_flags": ["-fPIE"],
         "shim_flags": ["-fPIC"],
         # A linker that relaxes turns what is near address 0, where a binary
@@ -242,6 +253,69 @@ class PlatformError(Exception):
 def abi_number(abi):
     """The number a binary of an ABI says it by."""
     return ABI_NUMBERS.get(abi, ABI_UNASSIGNED)
+
+
+def _effective(flags):
+    """What a compiler makes of flags, where the last of a kind wins: the
+    value of each -m<name>=<value> and whether each other flag is on."""
+    values = {}
+    for flag in flags:
+        if flag.startswith("-m") and "=" in flag:
+            name, value = flag.split("=", 1)
+            values[name] = value
+        elif flag.startswith("-fno-"):
+            values["-f" + flag[len("-fno-") :]] = False
+        elif flag == "-marm":
+            values["-mthumb"] = False
+        elif flag.startswith(("-f", "-m")):
+            values[flag] = True
+    return values
+
+
+def _march(march):
+    """The base and the extensions of a RISC-V -march, or None if it is
+    not spelled as one."""
+    first, *rest = march.split("_")
+    match = re.fullmatch(r"(rv\d+)([a-z]+)", first)
+    if not match:
+        return None
+    # g stands for what a general purpose processor has.
+    letters = match[2].replace("g", "imafd")
+    if "g" in match[2]:
+        rest += ["zicsr", "zifencei"]
+    if letters[0] not in "ie":
+        return None
+    return match[1] + letters[0], set(letters[1:]) | set(rest)
+
+
+def firmware_flag_errors(abi, flags):
+    """What keeps a firmware compiled with flags from running the binaries
+    of an ABI itself, one line each: none if it can."""
+    build = ABI_BUILDS[abi]
+    wanted, given = _effective(build["firmware_flags"]), _effective(flags)
+    errors = []
+    for name, value in wanted.items():
+        if given.get(name) != value:
+            flag = name if value is True else f"{name}={value}"
+            errors.append(f"{flag} is missing")
+    for flag in build["firmware_refused"]:
+        ((name, value),) = _effective([flag]).items()
+        if given.get(name) == value:
+            errors.append(f"{flag} is set")
+    march = _effective(build["flags"]).get("-march")
+    if march and march.startswith("rv"):
+        app = _march(march)
+        firmware = given.get("-march")
+        parsed = _march(firmware) if firmware else None
+        if firmware and parsed is None:
+            errors.append(f"-march={firmware} is not understood")
+        elif parsed is None or parsed[0] != app[0]:
+            errors.append(f"-march is not {app[0]}")
+        else:
+            missing = sorted(app[1] - parsed[1])
+            if missing:
+                errors.append(f"-march lacks {', '.join(missing)}")
+    return errors
 
 
 def abi_prefix(abi, which=shutil.which):

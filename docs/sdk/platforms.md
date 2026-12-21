@@ -186,6 +186,16 @@ the ABI is what all of them have, not what the best of them has:
 An ABI for cores with more can be added beside this one when a watch has
 such a core and apps that need it; a watch can run both.
 
+The table also says which of an ABI's flags the firmware that runs its
+binaries has to be compiled with too (`firmware_flags`), and which it
+must not be (`firmware_refused`): the two have to
+agree on how a call is made and how a structure is laid out. The firmware
+build is checked against them, and against the instructions of the ABI,
+when it makes `libpebble.a`, so the firmware's own flags
+(`cmake/modules/compiler.cmake`) cannot drift away from what apps are
+built with. The check reads the flags of the build as a whole, not what a
+single target adds to them.
+
 An ABI that several toolchains build for takes the one installed next to
 the SDK, or else the first of them on `PATH`. What a binary is compiled
 with does not depend on which: the build names the libraries of `rv32imc`

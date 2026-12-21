@@ -8,6 +8,7 @@ import argparse
 import os
 import re
 import shutil
+import sys
 from functools import cmp_to_key
 from os import path
 
@@ -23,10 +24,10 @@ from generate_json_api_description import make_json_api_description
 # When this file is called by waf using `python generate_pebble_native_sdk_files.py ...`, we
 # need to append the parent directory to the system PATH because relative imports won't work
 try:
-    from ..pebble_sdk_platform import pebble_platforms
+    from ..pebble_sdk_platform import firmware_flag_errors, pebble_platforms
 except ImportError:
     os.sys.path.append(path.dirname(path.dirname(__file__)))
-    from pebble_sdk_platform import pebble_platforms
+    from pebble_sdk_platform import firmware_flag_errors, pebble_platforms
 
 SRC_DIR = "src"
 INCLUDE_DIR = "include"
@@ -319,8 +320,21 @@ if __name__ == "__main__":
     parser.add_argument(
         "--abi", choices=ABIS, default=ABIS[0], help="ABI libpebble.a is built for"
     )
+    parser.add_argument(
+        "--firmware-flags",
+        help="what a firmware that runs the apps itself is compiled with, "
+        "checked against what the ABI needs of it",
+    )
 
     options = parser.parse_args()
+
+    if options.firmware_flags is not None:
+        errors = firmware_flag_errors(options.abi, options.firmware_flags.split())
+        if errors:
+            sys.exit(
+                f"The firmware cannot run {options.abi} apps as it is compiled: "
+                + "; ".join(errors)
+            )
 
     shim_config = path.normpath(path.abspath(options.config))
     pbl_root_dir = path.normpath(path.abspath(options.root_dir))
