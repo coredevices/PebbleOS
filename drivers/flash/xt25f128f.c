@@ -1,0 +1,28 @@
+/* SPDX-FileCopyrightText: 2026 Core Devices LLC */
+/* SPDX-License-Identifier: Apache-2.0 */
+
+#include <pbl/drivers/flash/nor.h>
+
+PBL_FLASH_NOR_PART_DEFINE(pbl_flash_nor_xt25f128f) = {
+  .name = "XT25F128F",
+  .id = 0x18400BU,
+  .geometry =
+      {
+        .size = 16U * 1024U * 1024U,
+        .page_size = 256U,
+        .sector_size = 64U * 1024U,
+        .subsector_size = 4U * 1024U,
+        .sector_erase_ms = 250U,
+        .subsector_erase_ms = 40U,
+      },
+  // Security registers 1 to 3, locked by LB1 to LB3 (status register 2 bits 3 to 5)
+  .otp = PBL_FLASH_NOR_OTP(1024U, 3U, 0x1000U, 0x1000U, 3U),
+  .qe = PBL_FLASH_NOR_QE_SR2_BIT1,
+  .sr1_bp_mask = 0x7CU,
+  .power_up_us = 100U,
+  .reset_ms = 12U,
+  .suspend_us = 20U,
+  .resume_us = 500U,
+  .dpd_enter_us = 3U,
+  .dpd_exit_us = 20U,
+};
