@@ -97,7 +97,7 @@ is printed and returned as a negative error number.
 | Module | Contents |
 | --- | --- |
 | `thread` | `Thread`, `Priority`, `current()`, `sleep()`, `yield_now()` |
-| `sync` | `Mutex`, `ReentrantMutex`, `Semaphore` |
+| `sync` | `Mutex`, `ReentrantMutex`, `IrqLock`, `Semaphore` |
 | `msgq`, `poll` | `MsgQueue`, `PollGroup` |
 | `timer` | `Timer` |
 | `work` | `WorkQueue`, `Work`, `DelayedWork` |
@@ -118,7 +118,9 @@ WORKER.join(Duration::from_secs(1))?;
 ```
 
 The data of a `Mutex` is only reached through the guard `lock()` returns,
-which unlocks it when dropped. A `Timer`, `Work` or `DelayedWork` holds data
+which unlocks it when dropped. Interrupts cannot wait for one: what they
+share with threads goes in an `IrqLock`, whose `with()` runs a closure on the
+data with interrupts locked. A `Timer`, `Work` or `DelayedWork` holds data
 of its own, which its function gets through it, where C embeds the object in
 a structure of its own. Calls that block take a `Duration`, or a `Timeout`
 for `NO_WAIT` and `FOREVER`.
