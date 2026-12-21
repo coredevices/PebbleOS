@@ -210,7 +210,7 @@ bool pbl_net__dns_read_name(const uint8_t *msg, size_t len, size_t *off, uint8_t
     }
 
     if ((l & 0xC0U) != 0U || l > LABEL_MAX || pos + 1U + l > len ||
-        n + 1U + l + 1U > PBL_NET__DNS_NAME_MAX) {
+        n + 1U + l + (l != 0U ? 1U : 0U) > PBL_NET__DNS_NAME_MAX) {
       return false;
     }
 
