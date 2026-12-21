@@ -8,6 +8,7 @@
 #include <pbl/kernel/cache.h>
 #include <pbl/kernel/delay.h>
 #include <pbl/kernel/idle.h>
+#include <pbl/kernel/irq.h>
 #include <pbl/kernel/mmio.h>
 #include <pbl/logging/logging.h>
 #include <pbl/soc/sifli/idle.h>
@@ -40,9 +41,14 @@ PBL_LOG_MODULE_DEFINE(driver_mmc_sf32lb57, CONFIG_DRIVER_MMC_LOG_LEVEL);
 // Waiting for the data path to go idle
 #define DATA_IDLE_TIMEOUT_US 10000U
 
+// The start bit error is not one: a card interrupt on DAT1 raises it
 #define SR_ERRORS                                                                            \
   (SDMMC_SR_CMD_RSP_CRC | SDMMC_SR_CMD_TIMEOUT | SDMMC_SR_DATA_CRC | SDMMC_SR_DATA_TIMEOUT | \
-   SDMMC_SR_STARTBIT_ERROR | SDMMC_SR_FIFO_UNDERRUN | SDMMC_SR_FIFO_OVERRUN)
+   SDMMC_SR_FIFO_UNDERRUN | SDMMC_SR_FIFO_OVERRUN)
+// Status of a request: the card interrupt is not one
+#define SR_REQUEST (SDMMC_SR_ALL & ~SDMMC_SR_SDIO)
+#define SDIO_IRQ_DETECT \
+  (SDMMC_CEATA_ENABLE_SDIO_IRQ | SDMMC_CEATA_SDIO_4WIRES_IRQ | SDMMC_CEATA_SDIO_4WIRES_MULTI_IRQ)
 
 static const struct pbl_mmc_sf32lb57 *prv_sdmmc(const struct pbl_mmc_host *host) {
   return PBL_CONTAINER_OF(host, const struct pbl_mmc_sf32lb57, host);
@@ -55,6 +61,22 @@ static inline uint32_t prv_getreg(const struct pbl_mmc_sf32lb57 *sdmmc, uint32_t
 static inline void prv_putreg(const struct pbl_mmc_sf32lb57 *sdmmc, uint32_t offset,
                               uint32_t value) {
   pbl_writel(value, sdmmc->base + offset);
+}
+
+// The request interrupts, next to the card interrupt while it is unmasked
+static void prv_set_ier(const struct pbl_mmc_sf32lb57 *sdmmc, uint32_t request) {
+  pbl_modifyl(SR_REQUEST, request, sdmmc->base + SF32LB57_SDMMC_IER_OFFSET);
+}
+
+// The detection restarts when it is enabled again, which catches a card still asking
+static void prv_sdio_irq_mask(const struct pbl_mmc_sf32lb57 *sdmmc) {
+  sdmmc->state->sdio_irq = false;
+  pbl_modifyl(SDMMC_SR_SDIO, 0U, sdmmc->base + SF32LB57_SDMMC_IER_OFFSET);
+}
+
+static void prv_sdio_irq_arm(const struct pbl_mmc_sf32lb57 *sdmmc) {
+  pbl_modifyl(0U, SDIO_IRQ_DETECT, sdmmc->base + SF32LB57_SDMMC_CEATA_OFFSET);
+  pbl_modifyl(0U, SDMMC_SR_SDIO, sdmmc->base + SF32LB57_SDMMC_IER_OFFSET);
 }
 
 static uint32_t prv_cmd_timeout(const struct pbl_mmc_sf32lb57 *sdmmc) {
@@ -172,11 +194,15 @@ static int prv_set_ios(const struct pbl_mmc_host *host, const struct pbl_mmc_ios
 static void prv_recover(const struct pbl_mmc_sf32lb57 *sdmmc) {
   uint32_t clkcr = prv_getreg(sdmmc, SF32LB57_SDMMC_CLKCR_OFFSET);
   uint32_t pcr = prv_getreg(sdmmc, SF32LB57_SDMMC_PCR_OFFSET);
+  uint32_t ceata = prv_getreg(sdmmc, SF32LB57_SDMMC_CEATA_OFFSET);
+  uint32_t ier = prv_getreg(sdmmc, SF32LB57_SDMMC_IER_OFFSET) & SDMMC_SR_SDIO;
 
   (void)pbl_reset_reset(&sdmmc->rst);
   prv_hw_setup(sdmmc);
   prv_putreg(sdmmc, SF32LB57_SDMMC_CLKCR_OFFSET, clkcr);
   prv_putreg(sdmmc, SF32LB57_SDMMC_PCR_OFFSET, pcr);
+  prv_putreg(sdmmc, SF32LB57_SDMMC_CEATA_OFFSET, ceata);
+  prv_putreg(sdmmc, SF32LB57_SDMMC_IER_OFFSET, ier);
 }
 
 static int prv_status_to_errno(uint32_t status, uint32_t flags) {
@@ -189,7 +215,7 @@ static int prv_status_to_errno(uint32_t status, uint32_t flags) {
     return -EILSEQ;
   }
 
-  if ((status & (SDMMC_SR_STARTBIT_ERROR | SDMMC_SR_FIFO_UNDERRUN | SDMMC_SR_FIFO_OVERRUN)) != 0U) {
+  if ((status & (SDMMC_SR_FIFO_UNDERRUN | SDMMC_SR_FIFO_OVERRUN)) != 0U) {
     return -EIO;
   }
 
@@ -323,14 +349,14 @@ static int prv_request_locked(const struct pbl_mmc_sf32lb57 *sdmmc, struct pbl_m
   }
 
   // Writing IER interrupts for the status already set, as the CRC error of an R3 response
-  prv_putreg(sdmmc, SF32LB57_SDMMC_SR_OFFSET, SDMMC_SR_ALL);
+  prv_putreg(sdmmc, SF32LB57_SDMMC_SR_OFFSET, SR_REQUEST);
   prv_putreg(sdmmc, SF32LB57_SDMMC_CAR_OFFSET, cmd->arg);
-  prv_putreg(sdmmc, SF32LB57_SDMMC_IER_OFFSET, ier);
+  prv_set_ier(sdmmc, ier);
   prv_putreg(sdmmc, SF32LB57_SDMMC_CCR_OFFSET, ccr);
 
   ret = pbl_sem_take(&state->done, PBL_MSEC(REQUEST_TIMEOUT_MS));
   if (ret != 0) {
-    prv_putreg(sdmmc, SF32LB57_SDMMC_IER_OFFSET, 0U);
+    prv_set_ier(sdmmc, 0U);
     ret = -ETIMEDOUT;
   } else {
     ret = prv_status_to_errno(state->status, cmd->flags);
@@ -351,8 +377,15 @@ static int prv_request_locked(const struct pbl_mmc_sf32lb57 *sdmmc, struct pbl_m
     }
     if (ret != 0) {
       (void)pbl_dma_terminate(sdmmc->dma);
+      prv_putreg(sdmmc, SF32LB57_SDMMC_DCR_OFFSET, 0U);
     }
-    prv_putreg(sdmmc, SF32LB57_SDMMC_DCR_OFFSET, 0U);
+
+    // A transfer on the data lines stops the detection of the card interrupt
+    pbl_irq_lock();
+    if (state->sdio_irq) {
+      prv_sdio_irq_arm(sdmmc);
+    }
+    pbl_irq_unlock();
   }
 
   if (ret == -ETIMEDOUT && (state->status & (SDMMC_SR_CMD_TIMEOUT | SDMMC_SR_DATA_TIMEOUT)) == 0U) {
@@ -383,9 +416,11 @@ void pbl_mmc_sf32lb57_irq_handler(const struct pbl_mmc_sf32lb57 *sdmmc) {
   bool complete;
 
   prv_putreg(sdmmc, SF32LB57_SDMMC_SR_OFFSET, pending);
-  state->status |= pending;
+  state->status |= pending & SR_REQUEST;
 
-  if ((pending & SR_ERRORS) != 0U) {
+  if ((pending & SR_REQUEST) == 0U) {
+    complete = false;
+  } else if ((pending & SR_ERRORS) != 0U) {
     complete = true;
   } else if (data == nullptr) {
     complete = (pending & SDMMC_SR_CMD_DONE) != 0U;
@@ -397,8 +432,24 @@ void pbl_mmc_sf32lb57_irq_handler(const struct pbl_mmc_sf32lb57 *sdmmc) {
   }
 
   if (complete) {
-    prv_putreg(sdmmc, SF32LB57_SDMMC_IER_OFFSET, 0U);
+    prv_set_ier(sdmmc, 0U);
     pbl_sem_give(&state->done);
+  }
+
+  if ((pending & SDMMC_SR_SDIO) != 0U) {
+    prv_sdio_irq_mask(sdmmc);
+    pbl_mmc_sdio_irq(&sdmmc->host);
+  }
+}
+
+static void prv_sdio_irq_enable(const struct pbl_mmc_host *host, bool enable) {
+  const struct pbl_mmc_sf32lb57 *sdmmc = prv_sdmmc(host);
+
+  if (enable) {
+    sdmmc->state->sdio_irq = true;
+    prv_sdio_irq_arm(sdmmc);
+  } else {
+    prv_sdio_irq_mask(sdmmc);
   }
 }
 
@@ -406,6 +457,7 @@ const struct pbl_mmc_host_ops pbl_mmc_sf32lb57_ops = {
   .init = prv_init,
   .set_ios = prv_set_ios,
   .request = prv_request,
+  .sdio_irq_enable = prv_sdio_irq_enable,
 };
 
 #include PBL_DT_INSTANCES(sifli_sf32lb57_sdmmc_mmc)
