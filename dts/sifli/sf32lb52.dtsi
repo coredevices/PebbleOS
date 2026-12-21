@@ -262,6 +262,14 @@
 				factory_calibration: calibration@20 {
 					reg = <0x20 0x20>;
 				};
+
+				gpadc_calibration: gpadc-calibration@24 {
+					reg = <0x24 0x8>;
+				};
+
+				gpadc_ldo_reference: gpadc-ldo-reference@31 {
+					reg = <0x31 0x1>;
+				};
 			};
 		};
 
@@ -359,6 +367,9 @@
 			interrupts = <65>;
 			clocks = <&hpsys_rcc SF32LB52_HPSYS_RCC_CLK_GPADC>;
 			#io-channel-cells = <1>;
+			nvmem-cells = <&gpadc_calibration>, <&gpadc_ldo_reference>;
+			nvmem-cell-names = "calibration", "ldo-reference";
+			sifli,hpsys-cfg = <&hpsys_cfg>;
 			status = "disabled";
 		};
 
