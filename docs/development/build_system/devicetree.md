@@ -328,7 +328,7 @@ class header, as `SPEAKER`:
 | --- | --- | --- |
 | `console_uart` | `uart` | |
 | `qemu_uart` | `uart` | |
-| `bt_hci` | `bt_hci` | `NIMBLE_HCI_DRIVER` |
+| `bt_hci` | `bt_hci` | `BT_HCI` |
 | `bt_hci_uart` | `uart` | `BT_HCI_UART` |
 | `display` | `display` | `DISPLAY` |
 | `backlight` | `backlight` | `BACKLIGHT` |
