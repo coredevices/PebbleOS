@@ -1198,3 +1198,37 @@ PBL_TEST(net_tcp, path_mtu_lowered_by_another) {
   pbl_test_assert_eq(prv_tx(0).len, 960U);
   pbl_test_assert_eq(prv_tx(1).len, 500U);
 }
+
+// A connection both ends finished, its socket still open
+static int prv_finished(int l) {
+  uint32_t iss;
+  int s = prv_established(l, &iss);
+
+  prv_peer(FIN | ACK, PEER_ISS + 1U, iss + 1U, 65535U, nullptr, 0U);
+  pbl_test_assert_eq(pbl_net_shutdown(s), 0);
+  prv_peer(ACK, PEER_ISS + 2U, iss + 2U, 65535U, nullptr, 0U);
+  s_num_tx = 0;
+
+  return s;
+}
+
+PBL_TEST(net_tcp, finished_socket_not_reused) {
+  const struct pbl_net_sockaddr to = {.family = PBL_NET_IPV4, .port = PEER_PORT, .ipv4 = s_peer_ip};
+  int l = prv_listener(1);
+  int s = prv_finished(l);
+
+  pbl_test_assert_eq(pbl_net_connect(s, &to, PBL_NO_WAIT), -EISCONN);
+  pbl_test_assert_eq(pbl_net_listen(s, 1), -EINVAL);
+  pbl_test_assert_eq(s_num_tx, 0);
+}
+
+PBL_TEST(net_tcp, finished_connection_leaves_port) {
+  int l = prv_listener(1);
+  int s = prv_finished(l);
+
+  // The listener starts over while the socket of a connection that is over is still open
+  pbl_test_assert_eq(pbl_net_close(l), 0);
+  l = prv_listener(1);
+  pbl_test_assert_eq(pbl_net_close(l), 0);
+  pbl_test_assert_eq(pbl_net_close(s), 0);
+}

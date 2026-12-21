@@ -1430,6 +1430,11 @@ static struct pbl_net__tcp_conn *prv_conn(int conn) {
   return &pbl_net__tcp_conns[conn];
 }
 
+// Whether a closed connection was once open or opening, rather than not connected yet
+static bool prv_over(const struct pbl_net__tcp_conn *c) {
+  return c->state == PBL_NET__TCP_CLOSED && c->remote.port != 0U;
+}
+
 int pbl_net__tcp_open(uint8_t family, int fd) {
   struct pbl_net__tcp_conn *c = prv_alloc();
 
@@ -1453,7 +1458,8 @@ static bool prv_port_bound(uint8_t family, uint16_t port) {
     const struct pbl_net__tcp_conn *c = &pbl_net__tcp_conns[i];
 
     if (c->family == family && c->local.port == port &&
-        (c->state == PBL_NET__TCP_LISTEN || (c->state == PBL_NET__TCP_CLOSED && c->fd >= 0))) {
+        (c->state == PBL_NET__TCP_LISTEN ||
+         (c->state == PBL_NET__TCP_CLOSED && c->fd >= 0 && !prv_over(c)))) {
       return true;
     }
   }
@@ -1542,7 +1548,7 @@ int pbl_net__tcp_listen(int conn, int backlog) {
     return 0;
   }
 
-  if (c->state != PBL_NET__TCP_CLOSED || c->err != 0) {
+  if (c->state != PBL_NET__TCP_CLOSED || prv_over(c)) {
     return -EINVAL;
   }
 
@@ -1585,7 +1591,7 @@ int pbl_net__tcp_connect(int conn, const struct pbl_net_sockaddr *addr) {
   if (c->state == PBL_NET__TCP_SYN_SENT || c->state == PBL_NET__TCP_SYN_RCVD) {
     return -EALREADY;
   }
-  if (c->state != PBL_NET__TCP_CLOSED || c->err != 0) {
+  if (c->state != PBL_NET__TCP_CLOSED || prv_over(c)) {
     return -EISCONN;
   }
   if (addr->family != c->family) {
@@ -1802,7 +1808,7 @@ void pbl_net__tcp_close(int conn) {
 int pbl_net__tcp_bind_to_if(int conn, uint8_t ifindex) {
   struct pbl_net__tcp_conn *c = prv_conn(conn);
 
-  if (c->state != PBL_NET__TCP_CLOSED || c->err != 0) {
+  if (c->state != PBL_NET__TCP_CLOSED || prv_over(c)) {
     return -EISCONN;
   }
 
