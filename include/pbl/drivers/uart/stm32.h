@@ -47,6 +47,8 @@
 struct pbl_uart_stm32_regs;
 
 extern const struct pbl_uart_stm32_regs pbl_uart_stm32_regs_f4;
+extern const struct pbl_uart_stm32_regs pbl_uart_stm32_regs_f7;
+extern const struct pbl_uart_stm32_regs pbl_uart_stm32_regs_lpuart;
 extern const struct pbl_uart_stm32_regs pbl_uart_stm32_regs_h7;
 
 struct pbl_uart_stm32_state {
@@ -131,6 +133,36 @@ extern const struct pbl_uart_ops pbl_uart_stm32_ops;
                          nullptr, nullptr,                                                        \
                          PBL_UART_STM32_FIRST_(__VA_ARGS__ __VA_OPT__(, ) nullptr),               \
                          PBL_UART_STM32_FIRST_(__VA_OPT__(sym##_rx_buf, ) nullptr), nullptr, _clk)
+
+/**
+ * @brief Define a serial port on a USART or UART without FIFOs, as those of the STM32L4.
+ *
+ * @param sym Symbol of the port.
+ * @param _name Name.
+ * @param _base Registers.
+ * @param _irq Interrupt line.
+ * @param _clk Kernel clock, from PBL_CLK().
+ * @param _baudrate Initial baud rate, in bits per second.
+ * @param _pinctrl Default pin control state.
+ */
+#define PBL_UART_STM32F7_DEFINE(sym, _name, _base, _irq, _clk, _baudrate, _pinctrl)             \
+  PBL_UART_STM32_DEFINE_(sym, &pbl_uart_stm32_regs_f7, _name, _base, _irq, _baudrate, _pinctrl, \
+                         nullptr, nullptr, nullptr, nullptr, nullptr, _clk)
+
+/**
+ * @brief Define a serial port on an STM32 LPUART.
+ *
+ * @param sym Symbol of the port.
+ * @param _name Name.
+ * @param _base Registers.
+ * @param _irq Interrupt line.
+ * @param _clk Kernel clock, from PBL_CLK().
+ * @param _baudrate Initial baud rate, in bits per second.
+ * @param _pinctrl Default pin control state.
+ */
+#define PBL_UART_STM32_LPUART_DEFINE(sym, _name, _base, _irq, _clk, _baudrate, _pinctrl)  \
+  PBL_UART_STM32_DEFINE_(sym, &pbl_uart_stm32_regs_lpuart, _name, _base, _irq, _baudrate, \
+                         _pinctrl, nullptr, nullptr, nullptr, nullptr, nullptr, _clk)
 
 /**
  * @brief Define an STM32F4 port.

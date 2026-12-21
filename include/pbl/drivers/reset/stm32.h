@@ -10,7 +10,7 @@
 /**
  * @defgroup reset_stm32 STM32 RCC
  * @ingroup drivers_reset
- * @brief Reset controller of the STM32G4 and STM32H7 RCC.
+ * @brief Reset controller of the STM32G4, STM32H7 and STM32L4 RCC.
  *
  * Its lines are numbered as the bindings do, as dt-bindings/mfd/stm32h7-rcc.h: the bit of a
  * peripheral in the reset registers, eight per byte of offset in the RCC.

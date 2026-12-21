@@ -9,6 +9,7 @@
 #include <pbl/drivers/gpio/driver.h>
 #include <pbl/drivers/hwspinlock.h>
 #include <pbl/drivers/intc/driver.h>
+#include <pbl/drivers/regulator.h>
 
 /**
  * @defgroup drivers_gpio_stm32 STM32
@@ -42,6 +43,10 @@ struct pbl_gpio_stm32 {
   /** Lock of the port registers and of their routing in the SYSCFG, shared with the other cores. */
   struct pbl_hwspinlock hwlock;
 #endif
+#ifdef CONFIG_REGULATOR
+  /** Supply of the pins of the port the SoC isolates until it is declared valid, or NULL. */
+  const struct pbl_regulator *supply;
+#endif
 };
 
 /** @cond INTERNAL_HIDDEN */
@@ -66,6 +71,11 @@ extern const struct pbl_intc *pbl_gpio_stm32_intc_owners[16];
 #else
 #define PBL_GPIO_STM32_HWLOCK(...)
 #endif
+#ifdef CONFIG_REGULATOR
+#define PBL_GPIO_STM32_SUPPLY(_supply) .supply = (_supply),
+#else
+#define PBL_GPIO_STM32_SUPPLY(_supply)
+#endif
 /** @endcond */
 
 /**
@@ -79,8 +89,10 @@ extern const struct pbl_intc *pbl_gpio_stm32_intc_owners[16];
  * @param _syscfg SYSCFG registers.
  * @param _syscfg_clk SYSCFG clock, from PBL_CLK().
  * @param _hwlock Lock of the port registers, from PBL_HWSPINLOCK(), or PBL_HWSPINLOCK_NONE.
+ * @param _supply Supply of the pins of the port the SoC isolates until declared valid, or NULL.
  */
-#define PBL_GPIO_STM32_DEFINE(sym, _name, _base, _clk, _exti, _syscfg, _syscfg_clk, _hwlock)      \
+#define PBL_GPIO_STM32_DEFINE(sym, _name, _base, _clk, _exti, _syscfg, _syscfg_clk, _hwlock,      \
+                              _supply)                                                            \
   extern const struct pbl_intc sym##_intc;                                                        \
   extern const struct pbl_gpio_stm32 sym##_inst;                                                  \
   PBL_DEVICE_STATE_DEFINE(sym);                                                                   \
@@ -93,7 +105,7 @@ extern const struct pbl_intc *pbl_gpio_stm32_intc_owners[16];
     .exti = (_exti),                                                                              \
     .syscfg = (_syscfg),                                                                          \
     .syscfg_clk = _syscfg_clk,                                                                    \
-    PBL_GPIO_STM32_HWLOCK(_hwlock)                                                                \
+    PBL_GPIO_STM32_HWLOCK(_hwlock) PBL_GPIO_STM32_SUPPLY(_supply)                                 \
   };                                                                                              \
   PBL_DEVICE_INSTANCE(sym##_intc, struct pbl_gpio_stm32_intc, struct pbl_intc, intc) = {          \
     .intc = PBL_INTC_INIT_LINES(sym##_intc, _name "_intc", nullptr, &sym##_inst.port.dev,         \

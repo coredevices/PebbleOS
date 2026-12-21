@@ -1,0 +1,27 @@
+From 0000000000000000000000000000000000000000 Mon Sep 17 00:00:00 2001
+From: Gerard Marull-Paretas <gerard@teslabs.com>
+Date: Mon, 21 Dec 2026 10:00:00 +0100
+Subject: [PATCH] dt-bindings: pinctrl: st,stm32-pinctrl: Add STM32L496
+
+The GPIO ports of the STM32L4 series follow those of the other STM32
+parts. Add the compatible of the pin controller of the STM32L496.
+
+Upstream describes no STM32L4 part, so this stays a fixup.
+---
+ pinctrl/st,stm32-pinctrl.yaml | 1 +
+ 1 file changed, 1 insertion(+)
+
+diff --git a/pinctrl/st,stm32-pinctrl.yaml b/pinctrl/st,stm32-pinctrl.yaml
+index f4f67d9..2f200a9 100644
+--- a/pinctrl/st,stm32-pinctrl.yaml
++++ b/pinctrl/st,stm32-pinctrl.yaml
+@@ -25,6 +25,7 @@ properties:
+       - st,stm32f769-pinctrl
+       - st,stm32g431-pinctrl
+       - st,stm32h743-pinctrl
++      - st,stm32l496-pinctrl
+       - st,stm32mp135-pinctrl
+       - st,stm32mp157-pinctrl
+       - st,stm32mp157-z-pinctrl
+-- 
+2.45.2
