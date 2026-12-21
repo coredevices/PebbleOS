@@ -102,6 +102,12 @@ properties:
           1.8 V LDO supplying the memory in the package through VDD_SIP, on
           boards that do not supply that pin themselves.
 
+      LDO2:
+        type: object
+        $ref: /schemas/regulator/regulator.yaml#
+        unevaluatedProperties: false
+        description: 3.3 V LDO supplying peripherals of the board through VDD33_VOUT1.
+
   nvmem-cells:
     description: Cells holding the factory configuration, in search order.
     minItems: 1
