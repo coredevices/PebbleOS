@@ -26,6 +26,12 @@
 #define FONT_LINE_DELTA 0
 #endif
 
+static bool s_has_glyph = true;
+
+bool text_resources_has_glyph(FontCache *font_cache, Codepoint codepoint, FontInfo *font_info) {
+  return s_has_glyph;
+}
+
 ///////////////////////////////////////////////////////////
 // Tests
 
@@ -467,4 +473,35 @@ PBL_TEST(text_layout, special_codepoints) {
                      (void *)&layout);
   pbl_test_assert_eq(layout.box.size.w, box.size.w);
   pbl_test_assert_eq(layout.max_used_size.w, 0 * HORIZ_ADVANCE_PX);
+}
+
+static int16_t prv_hebrew_width(const char *text) {
+  GTextContext gcontext;
+  FrameBuffer *fb = malloc(sizeof(FrameBuffer));
+  framebuffer_init(fb, &(GSize){PBL_DISPLAY_WIDTH, PBL_DISPLAY_HEIGHT});
+  graphics_text_context_init(&gcontext, fb, GContextInitializationMode_App);
+  framebuffer_clear(fb);
+
+  GRect box = (GRect){(GPoint){0, 0}, (GSize){20 * HORIZ_ADVANCE_PX + 1, 13}};
+  TextLayoutExtended layout = (TextLayoutExtended){.box = box};
+  graphics_draw_text(&gcontext.gcontext, text, (GFont){}, box, GTextOverflowModeWordWrap,
+                     GTextAlignmentRight, (void *)&layout);
+  free(fb);
+  return layout.max_used_size.w;
+}
+
+// A letter and its point draw as one precomposed glyph when the font has it.
+PBL_TEST(text_layout, hebrew_pointed_letter_folds) {
+  s_has_glyph = true;
+  // alef + patah, bet
+  pbl_test_assert_eq(prv_hebrew_width("\xD7\x90\xD6\xB7\xD7\x91"), 2 * HORIZ_ADVANCE_PX);
+  // bet + qamats has no precomposed form: the point keeps its own glyph
+  pbl_test_assert_eq(prv_hebrew_width("\xD7\x91\xD6\xB8\xD7\x90"), 3 * HORIZ_ADVANCE_PX);
+}
+
+// Without the precomposed glyph the letter and point stay apart, as before.
+PBL_TEST(text_layout, hebrew_pointed_letter_needs_glyph) {
+  s_has_glyph = false;
+  pbl_test_assert_eq(prv_hebrew_width("\xD7\x90\xD6\xB7\xD7\x91"), 3 * HORIZ_ADVANCE_PX);
+  s_has_glyph = true;
 }
