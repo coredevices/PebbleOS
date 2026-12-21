@@ -140,6 +140,7 @@ work from any context and do not need `CONFIG_CONSOLE_STDOUT`.
 | --- | --- |
 | `drivers::als` | `Als`, an ambient light sensor |
 | `drivers::backlight` | `Backlight` |
+| `drivers::haptics` | `Haptics` |
 | `drivers::rng` | `Rng`, a random number generator |
 
 A device is a handle, which a function such as `board()` gives for a role of

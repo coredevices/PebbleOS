@@ -27,4 +27,5 @@ macro_rules! device {
 
 pub mod als;
 pub mod backlight;
+pub mod haptics;
 pub mod rng;
