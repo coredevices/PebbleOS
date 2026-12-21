@@ -1,0 +1,12 @@
+# SPDX-FileCopyrightText: 2026 Core Devices LLC
+# SPDX-License-Identifier: Apache-2.0
+
+compatible: liteon,ltr303
+config: ALS_LTR303
+class: als
+define: PBL_ALS_LTR303_DEFINE
+args:
+  - parent: i2c
+  - reg: 0
+  - supply: vdd
+    default: nullptr

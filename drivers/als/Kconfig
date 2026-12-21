@@ -9,12 +9,14 @@ menuconfig ALS
 
 if ALS
 
+rsource "Kconfig.ltr303"
 rsource "Kconfig.opt3001"
 rsource "Kconfig.w1160"
 rsource "Kconfig.sim"
 
 config ALS_BITS
     int
+    default 16 if ALS_LTR303
     default 12 if ALS_OPT3001
     default 16 if ALS_W1160
     default 12 if ALS_SIM

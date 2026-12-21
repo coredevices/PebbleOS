@@ -158,3 +158,6 @@
 0045-dt-bindings-iio-adc-st-stm32-dfsdm-adc-Add-sound-dai-cells.patch:
   type: permanent
   reason: Upstream names a child node describing no hardware as the audio interface.
+0046-dt-bindings-iio-light-liteon-ltr501-Add-LTR-303.patch:
+  type: temporary
+  status: not-submitted

@@ -22,6 +22,7 @@ macros.
 
 | Driver | Compatible | Kconfig |
 | --- | --- | --- |
+| Lite-On LTR-303ALS | `liteon,ltr303` | `CONFIG_ALS_LTR303` |
 | TI OPT3001 | `ti,opt3001` | `CONFIG_ALS_OPT3001` |
 | Sensortek W1160 | `sensortek,w1160` | `CONFIG_ALS_W1160` |
 | Simulator | — | `CONFIG_ALS_SIM` |
