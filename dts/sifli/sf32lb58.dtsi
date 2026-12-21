@@ -4,6 +4,7 @@
 #include <dt-bindings/clock/sifli,sf32lb52-lpsys-rcc.h>
 #include <dt-bindings/clock/sifli,sf32lb58-hpsys-rcc.h>
 #include <dt-bindings/clock/sifli,sf32lb58-pmuc.h>
+#include <dt-bindings/dma/sifli,sf32lb58-dmac.h>
 #include <dt-bindings/interrupt-controller/irq.h>
 #include <dt-bindings/reset/sifli,sf32lb58-hpsys-rcc.h>
 
@@ -81,6 +82,15 @@
 					       <7500000>;
 		};
 
+		dmac1: dma-controller@40001000 {
+			compatible = "sifli,sf32lb58-dmac";
+			reg = <0x40001000 0x1000>;
+			interrupts = <50>, <51>, <52>, <53>, <54>, <55>, <56>, <57>;
+			clocks = <&hpsys_rcc SF32LB58_HPSYS_RCC_CLK_DMAC1>;
+			#dma-cells = <3>;
+			dma-channels = <8>;
+		};
+
 		pinctrl_hpsys: pinctrl@40003000 {
 			compatible = "sifli,sf32lb58-hpsys-pinctrl";
 			reg = <0x40003000 0x1000>;
@@ -121,6 +131,15 @@
 			clocks = <&pmuc SF32LB58_PMUC_CLK_LP>;
 			sifli,pmuc = <&pmuc>;
 			status = "disabled";
+		};
+
+		dmac2: dma-controller@40018000 {
+			compatible = "sifli,sf32lb58-dmac";
+			reg = <0x40018000 0x1000>;
+			interrupts = <96>, <97>, <98>, <99>, <100>, <101>, <102>, <103>;
+			clocks = <&hpsys_rcc SF32LB58_HPSYS_RCC_CLK_DMAC2>;
+			#dma-cells = <3>;
+			dma-channels = <8>;
 		};
 
 		i2c1: i2c@4001c000 {

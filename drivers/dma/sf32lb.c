@@ -128,6 +128,7 @@ static int prv_slave_config(const struct pbl_dma_controller *ctrl, const struct 
 static int prv_start(const struct pbl_dma_controller *ctrl, uint8_t channel, void *buf, size_t len,
                      enum pbl_dma_dir dir, uint32_t irqs) {
   const struct pbl_dma_chan_state *state = &ctrl->chans[channel];
+  const uintptr_t boundary = prv_dmac(ctrl)->boundary;
   uint32_t ccr = prv_getreg(ctrl, SF32LB52_DMAC_CCR_OFFSET(channel));
   uint32_t width;
   uint32_t burst;
@@ -148,6 +149,11 @@ static int prv_start(const struct pbl_dma_controller *ctrl, uint8_t channel, voi
   }
 
   if ((len % width) != 0U || len / width > prv_max_count(ctrl)) {
+    return -EINVAL;
+  }
+
+  if (boundary != 0U && len != 0U &&
+      ((uintptr_t)buf & ~(boundary - 1U)) != (((uintptr_t)buf + len - 1U) & ~(boundary - 1U))) {
     return -EINVAL;
   }
 
@@ -270,3 +276,4 @@ const struct pbl_dma_controller_ops pbl_dma_sf32lb_ops = {
 
 #include PBL_DT_INSTANCES(sifli_sf32lb52_dmac)
 #include PBL_DT_INSTANCES(sifli_sf32lb57_gpdma)
+#include PBL_DT_INSTANCES(sifli_sf32lb58_dmac)
