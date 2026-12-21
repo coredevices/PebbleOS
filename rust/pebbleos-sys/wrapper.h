@@ -8,6 +8,7 @@
 #include <pbl/drivers/haptics.h>
 #include <pbl/drivers/led.h>
 #include <pbl/drivers/rng.h>
+#include <pbl/drivers/sensor.h>
 #include <pbl/kernel/delay.h>
 #include <pbl/kernel/fatal.h>
 #include <pbl/kernel/heap.h>

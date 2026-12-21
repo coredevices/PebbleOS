@@ -30,3 +30,4 @@ pub mod backlight;
 pub mod haptics;
 pub mod led;
 pub mod rng;
+pub mod sensor;

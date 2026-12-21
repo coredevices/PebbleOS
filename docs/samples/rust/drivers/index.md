@@ -11,4 +11,5 @@ backlight.md
 haptics.md
 led.md
 rng.md
+sensor.md
 ```
