@@ -32,6 +32,7 @@ all the same.
 | `PBL_SENSOR_PRESSURE` | none | Pa |
 | `PBL_SENSOR_INTENSITY` | none, `LIGHT_GREEN`, `LIGHT_RED`, `LIGHT_IR` | A |
 | `PBL_SENSOR_PROXIMITY` | none | A |
+| `PBL_SENSOR_STEPS` | none | 1 |
 
 A channel is a type, a modifier and an index, a `struct
 pbl_sensor_chan_spec`, usually written with `PBL_SENSOR_SPEC()`. Vector
@@ -106,6 +107,24 @@ sampling. Its `read` operation fills a single frame, of up to
 `PBL_SENSOR_FRAME_MAX` bytes, with its channel descriptors; the class decodes
 it like any other frame.
 
+(sensor-steps)=
+### Steps
+
+Parts that count steps by themselves have a `PBL_SENSOR_STEPS` channel. It
+counts while its `PBL_SENSOR_ATTR_ENABLE` attribute is 1, whether the
+accelerometer streams or not, and a read returns the steps counted since
+boot. The count only grows: consumers keep the value they last read and
+work with the difference. Disabling it keeps the count.
+
+```c
+int32_t on = 1;
+int32_t steps;
+
+pbl_sensor_attr_set(ACCEL, PBL_SENSOR_SPEC(PBL_SENSOR_STEPS), PBL_SENSOR_ATTR_ENABLE, &on);
+...
+pbl_sensor_read(ACCEL, PBL_SENSOR_SPEC(PBL_SENSOR_STEPS), 1, &steps, nullptr);
+```
+
 ## Streaming
 
 A sensor has a single listener. Firmware services share sensors through the
@@ -136,10 +155,11 @@ Attributes are set and read per channel, a `struct pbl_sensor_chan_spec`.
 Those of a type, as the four above, apply to all its channels, whatever the
 modifier and index.
 
-The attributes of a channel are those of optical front ends:
+The attributes of a channel are mostly those of optical front ends:
 
 - `PBL_SENSOR_ATTR_ENABLE` samples the channel while streaming, 1, or
-  not, 0, for a sensor whose frames hold only the channels it samples.
+  not, 0, for a sensor whose frames hold only the channels it samples. It
+  also turns a {ref}`step counter <sensor-steps>` on and off.
 - `PBL_SENSOR_ATTR_LED_CURRENT` is the current of the LED lit for the
   channel, in microamperes, shared by the channels measuring that LED.
 - `PBL_SENSOR_ATTR_TIA_RESISTANCE` is the gain of the transimpedance

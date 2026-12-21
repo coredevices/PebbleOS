@@ -19,6 +19,8 @@ a report latency, and the driver picks the configuration.
 
 | Driver | Compatible | Kconfig |
 | --- | --- | --- |
+| ST LIS2DU12 | `st,lis2du12` | `CONFIG_SENSOR_ACCEL_LIS2DUX12` |
+| ST LIS2DUX12, with a {ref}`step counter <sensor-steps>` | `st,lis2dux12` | `CONFIG_SENSOR_ACCEL_LIS2DUX12` |
 | ST LIS2DW12 | `st,lis2dw12` | `CONFIG_SENSOR_ACCEL_LIS2DW12` |
 | ST LSM6DSO | `st,lsm6dso` | `CONFIG_SENSOR_IMU_LSM6DSO` |
 | Simulator | — | `CONFIG_SENSOR_ACCEL_SIM` |

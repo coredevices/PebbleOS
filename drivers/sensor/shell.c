@@ -16,7 +16,7 @@ static const char *const s_types[PBL_SENSOR_TYPE_COUNT] = {
   [PBL_SENSOR_ACCEL] = "accelerometer", [PBL_SENSOR_ANGL_VEL] = "gyroscope",
   [PBL_SENSOR_MAGN] = "magnetometer",   [PBL_SENSOR_TEMP] = "thermometer",
   [PBL_SENSOR_PRESSURE] = "barometer",  [PBL_SENSOR_INTENSITY] = "intensity",
-  [PBL_SENSOR_PROXIMITY] = "proximity",
+  [PBL_SENSOR_PROXIMITY] = "proximity", [PBL_SENSOR_STEPS] = "steps",
 };
 
 /* Printed with 3 decimals: values read at 1000 times the unit printed. */
@@ -27,7 +27,7 @@ static const struct {
   [PBL_SENSOR_ACCEL] = {"m/s2", 1000U},         [PBL_SENSOR_ANGL_VEL] = {"rad/s", 1000U},
   [PBL_SENSOR_MAGN] = {"uT", 1000000000U},      [PBL_SENSOR_TEMP] = {"C", 1000U},
   [PBL_SENSOR_PRESSURE] = {"kPa", 1U},          [PBL_SENSOR_INTENSITY] = {"uA", 1000000000U},
-  [PBL_SENSOR_PROXIMITY] = {"uA", 1000000000U},
+  [PBL_SENSOR_PROXIMITY] = {"uA", 1000000000U}, [PBL_SENSOR_STEPS] = {"steps", 1000U},
 };
 
 static const char *const s_events[PBL_SENSOR_EVENT_COUNT] = {

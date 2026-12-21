@@ -12,6 +12,20 @@ pbl_unit_test(test_accel_sim
     CONFIG_DRIVER_SENSOR_LOG_LEVEL=0
 )
 
+pbl_unit_test(test_lis2dux12
+  SOURCES
+    drivers/base/device.c
+    drivers/sensor/sensor.c
+    drivers/sensor/accel/lis2dux12.c
+  DEFINES
+    CONFIG_DEVICE_LOG_LEVEL=0
+    CONFIG_DRIVER_SENSOR_ACCEL_LOG_LEVEL=0
+    CONFIG_DRIVER_SENSOR_LOG_LEVEL=0
+    CONFIG_SENSOR_ACCEL_LIS2DUX12_SCALE_MG=2000
+    CONFIG_SENSOR_ACCEL_LIS2DUX12_WK_DUR_DEFAULT=0
+    CONFIG_SENSOR_ACCEL_LIS2DUX12_WK_THS_DEFAULT=8
+)
+
 pbl_unit_test(test_mag_sim
   SOURCES
     drivers/base/device.c
