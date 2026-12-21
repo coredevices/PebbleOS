@@ -99,6 +99,46 @@ jobs:
       ref: ${{ github.event.pull_request.head.sha || inputs.ref }}
       experimental: ${{ inputs.experimental == true && matrix.app == 'normal' }}
 
+  # A watch whose runner is down leaves its tests queued for a day, and the
+  # nightly waiting for them
+  lab:
+    needs: build
+    if: ${{ !cancelled() && needs.build.result == 'success' }}
+    runs-on: ubuntu-24.04
+    timeout-minutes: 75
+    permissions:
+      actions: write
+    steps:
+      - name: Cancel the run if a watch takes no test
+        env:
+          GH_TOKEN: ${{ github.token }}
+          REPO: ${{ github.repository }}
+          RUN: ${{ github.run_id }}
+          ATTEMPT: ${{ github.run_attempt }}
+          # A watch can be busy with another run, which takes it well under an hour
+          WAIT_MIN: 60
+        run: |
+          deadline=$(( $(date +%s) + WAIT_MIN * 60 ))
+          while :; do
+            # The watches none of whose tests has started, "none" before the tests are listed
+            waiting=$(gh api "repos/$REPO/actions/runs/$RUN/attempts/$ATTEMPT/jobs?per_page=100" --jq '
+              [.jobs[] | select(.name | test("(^|/ )test \\(")) |
+               {watch: (.name | capture("test \\((?<w>[^,]+),").w),
+                started: (.status == "in_progress" or .status == "completed")}] |
+              if length == 0 then "none" else
+                group_by(.watch) | map(select(any(.started) | not) | .[0].watch) | join(" ")
+              end')
+            if [ -z "$waiting" ]; then
+              exit 0
+            fi
+            if [ "$(date +%s)" -ge "$deadline" ]; then
+              echo "::error::No test started in $WAIT_MIN minutes on: $waiting. Is its lab runner up? Cancelling the run"
+              gh run cancel "$RUN" --repo "$REPO"
+              exit 1
+            fi
+            sleep 30
+          done
+
   test:
     needs: build
     if: ${{ !cancelled() && needs.build.result == 'success' }}
