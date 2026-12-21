@@ -43,6 +43,8 @@ jobs:
     uses: ./.github/workflows/build-firmware.yml
     with:
       experimental: true
+      # hw-itest builds its own
+      skip_itest: true
     secrets: inherit
 
   hw-itest:
