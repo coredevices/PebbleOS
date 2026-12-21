@@ -22,6 +22,7 @@ the SoC on an SF32LB58-MOD module.
   from and PebbleOS runs from
 - **PSRAM**: two of 16 MiB in the SoC package, 16 bits wide at 144 MHz, on
   MPI1, the external RAM, and MPI2
+- **Storage**: a microSD card slot on SDMMC2, with a 4-bit bus
 - **Clocks**: 48 MHz and 32.768 kHz crystals
 - **Buttons**: two user buttons, KEY1 as the select button and KEY2 as the
   down button, and a reset button

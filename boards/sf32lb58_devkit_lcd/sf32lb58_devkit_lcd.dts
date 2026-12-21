@@ -81,6 +81,17 @@
 	status = "okay";
 };
 
+&sdmmc2 {
+	pinctrl-0 = <&sdmmc2_default>;
+	pinctrl-names = "default";
+	bus-width = <4>;
+	cap-sd-highspeed;
+	cd-gpios = <&gpio2 58 (GPIO_ACTIVE_LOW | GPIO_PULL_UP)>;
+	no-sdio;
+	no-mmc;
+	status = "okay";
+};
+
 /* The touch panel connectors */
 &i2c4 {
 	pinctrl-0 = <&i2c4_default>;

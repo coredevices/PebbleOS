@@ -50,4 +50,54 @@
 			drive-strength = <4>;
 		};
 	};
+
+	sdmmc2_default: sdmmc2-default-state {
+		clk-pins {
+			pins = "PA77";
+			function = "sd2_clk";
+			input-enable;
+			bias-pull-up;
+			drive-strength = <8>;
+		};
+
+		cmd-pins {
+			pins = "PA70";
+			function = "sd2_cmd";
+			input-enable;
+			bias-pull-up;
+			drive-strength = <8>;
+		};
+
+		dio0-pins {
+			pins = "PA76";
+			function = "sd2_dio0";
+			input-enable;
+			bias-pull-up;
+			drive-strength = <8>;
+		};
+
+		dio1-pins {
+			pins = "PA75";
+			function = "sd2_dio1";
+			input-enable;
+			bias-pull-up;
+			drive-strength = <8>;
+		};
+
+		dio2-pins {
+			pins = "PA79";
+			function = "sd2_dio2";
+			input-enable;
+			bias-pull-up;
+			drive-strength = <8>;
+		};
+
+		dio3-pins {
+			pins = "PA81";
+			function = "sd2_dio3";
+			input-enable;
+			bias-pull-up;
+			drive-strength = <8>;
+		};
+	};
 };

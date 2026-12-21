@@ -6,6 +6,7 @@ flash: sip_flash
 extram: psram1
 status_led: led_green
 can_bus: can1
+sd_card: sdmmc2
 watchdog: wdt1
 rng: trng
 rtc: rtc
