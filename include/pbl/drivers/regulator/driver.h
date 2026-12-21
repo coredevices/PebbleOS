@@ -50,6 +50,8 @@ struct pbl_regulator {
   uint32_t enable_time_us;
   /** Switched on at init and never off. */
   bool always_on;
+  /** Rail that supplies this one, on as long as this one is, or NULL. */
+  const struct pbl_regulator *supply;
 };
 
 /**
@@ -76,16 +78,16 @@ extern const struct pbl_device_class pbl_regulator_class;
  * @param _ops Driver operations.
  * @param _enable_time_us Time from switching on until the rail is up, in microseconds.
  * @param _always_on Switched on at init and never off.
+ * @param ... Rail that supplies this one, if any.
  */
-#define PBL_REGULATOR_INIT(sym, _name, _parent, _ops, _enable_time_us, _always_on)                \
-  {                                                                                               \
-    .dev =                                                                                        \
-        PBL_DEVICE_INIT_CLASS(sym, _name, pbl_regulator_dev_init, _parent, &pbl_regulator_class), \
-    .ops = (_ops),                                                                                \
-    .state = &sym##_regulator_state,                                                              \
-    .enable_time_us = (_enable_time_us),                                                          \
-    .always_on = (_always_on),                                                                    \
-  }
+#define PBL_REGULATOR_INIT(sym, _name, _parent, _ops, _enable_time_us, _always_on, ...)          \
+  {.dev =                                                                                        \
+       PBL_DEVICE_INIT_CLASS(sym, _name, pbl_regulator_dev_init, _parent, &pbl_regulator_class), \
+   .ops = (_ops),                                                                                \
+   .state = &sym##_regulator_state,                                                              \
+   .enable_time_us = (_enable_time_us),                                                          \
+   .always_on = (_always_on),                                                                    \
+   __VA_OPT__(.supply = (__VA_ARGS__), )}
 
 /**
  * @brief Device init of every regulator: applies the driver's init, then switches the rail on if
