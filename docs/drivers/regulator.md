@@ -25,4 +25,5 @@ its operations and the class state and initializer macros.
 | SiFli SF32LB57 PMUC regulators | `sifli,sf32lb57-pmuc` | `CONFIG_REGULATOR_SF32LB57_PMUC` |
 | Nordic nPM1300 regulators | `nordic,npm1300` | `CONFIG_REGULATOR_NPM1300` |
 | Nordic nRF54L VREGMAIN | `nordic,nrf54l15-oscillators` | `CONFIG_REGULATOR_NRF54L` |
+| ST STM32L4 PWR supplies | `st,stm32l4-pwr` | `CONFIG_REGULATOR_STM32L4_PWR` |
 | Fixed regulators | `regulator-fixed` | `CONFIG_REGULATOR_FIXED` |
