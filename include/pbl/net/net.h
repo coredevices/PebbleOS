@@ -89,6 +89,8 @@ enum pbl_net_event {
   PBL_NET_EVENT_IPV4 = 1U << 1,
   /** An IPv6 address became usable, or one went. */
   PBL_NET_EVENT_IPV6 = 1U << 2,
+  /** The state of a Wi-Fi station changed, or it failed to join its network. */
+  PBL_NET_EVENT_WIFI = 1U << 3,
 };
 
 /**

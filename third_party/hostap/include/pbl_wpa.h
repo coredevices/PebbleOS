@@ -13,18 +13,101 @@
  * @file
  * @brief The WPA supplicant on a Wi-Fi controller.
  *
- * The supplicant picks the access point, asks the controller to join it and runs the key
- * handshake. What owns the controller's callbacks passes its events on with the pbl_wpa_report
- * functions, and the frames of the handshake with pbl_wpa_input().
+ * The supplicant picks the access point, asks the controller to join it, authenticates with
+ * WPA3 networks and runs the key handshake. What owns the controller's callbacks passes its events
+ * on with the pbl_wpa_report functions, and the frames of the handshake with pbl_wpa_input().
  */
 
 /** EtherType of the frames of the handshake. */
 #define PBL_WPA_ETHERTYPE 0x888eU
 
+/** Security a network is joined with. */
+enum pbl_wpa_auth {
+  /** The best both sides offer: with a passphrase WPA3 or WPA2, else Enhanced Open or none. */
+  PBL_WPA_AUTH_AUTO,
+  /** WPA2 with a passphrase, or WPA with CCMP. */
+  PBL_WPA_AUTH_WPA2,
+  /** WPA3 with a passphrase. */
+  PBL_WPA_AUTH_WPA3,
+  /** Enhanced Open. */
+  PBL_WPA_AUTH_OWE,
+};
+
+/** Why a network was not joined, or was left. */
+enum pbl_wpa_failure {
+  /** No access point of the network was found. */
+  PBL_WPA_FAILURE_NOT_FOUND,
+  /** The access point did not accept the passphrase. */
+  PBL_WPA_FAILURE_AUTH,
+  /** The access point refused to let the station in. */
+  PBL_WPA_FAILURE_REJECTED,
+  /** The connection was lost, or ended by the access point. */
+  PBL_WPA_FAILURE_LOST,
+};
+
+/** A network to join. */
+struct pbl_wpa_network {
+  /** Network name. */
+  const uint8_t *ssid;
+  /** Its length, in bytes. */
+  size_t ssid_len;
+  /** Passphrase, or NULL for a network without one. */
+  const char *passphrase;
+  /** Security. */
+  enum pbl_wpa_auth auth;
+  /** Address of the access point, or NULL for any of the network. */
+  const uint8_t *bssid;
+  /** Channels it may be on, in MHz, or NULL for any. */
+  const uint16_t *freqs_mhz;
+  /** Number of channels. */
+  size_t num_freqs;
+  /** Whether the network hides its name, so that it is asked for by name. */
+  bool hidden;
+};
+
+/** A scan. */
+struct pbl_wpa_scan {
+  /** Network name to ask for, or NULL for every network. */
+  const uint8_t *ssid;
+  /** Its length, in bytes. */
+  size_t ssid_len;
+  /** Channels to scan, in MHz, or NULL for every channel. */
+  const uint16_t *freqs_mhz;
+  /** Number of channels. */
+  size_t num_freqs;
+  /** Whether to only listen. */
+  bool passive;
+};
+
+/** A joined network. */
+struct pbl_wpa_link {
+  /** Network name. */
+  uint8_t ssid[PBL_WIFI_SSID_MAX];
+  /** Its length, in bytes. */
+  size_t ssid_len;
+  /** Address of the access point. */
+  uint8_t bssid[PBL_WIFI_ADDR_LEN];
+  /** Channel center frequency, in MHz. */
+  uint16_t freq_mhz;
+  /** Security. */
+  enum pbl_wifi_security security;
+  /** Whether management frames are protected. */
+  bool mfp;
+  /** ISO 3166-1 code of the country the access point announces, or zeroes for none. */
+  char country[2];
+};
+
 /** Events of the supplicant, called on its thread. */
 struct pbl_wpa_callbacks {
-  /** The network was joined and its keys are in place, or it was left. */
-  void (*link)(bool up, void *arg);
+  /** The network was joined and its keys are in place. */
+  void (*joined)(const struct pbl_wpa_link *link, void *arg);
+  /** The network was left. */
+  void (*left)(void *arg);
+  /**
+   * A network was not joined, or was lost, with the 802.11 status or reason code where there is
+   * one. The supplicant tries again.
+   */
+  void (*failed)(enum pbl_wpa_failure failure, uint16_t code, void *arg);
   /** A scan ended, could not be started or was given up on. */
   void (*scan_done)(void *arg);
 };
@@ -49,12 +132,11 @@ int pbl_wpa_stop(void);
 /**
  * @brief Join a network, and keep it joined.
  *
- * @param ssid Network name.
- * @param ssid_len Its length, in bytes.
- * @param passphrase Passphrase of a WPA2 network, or NULL for an open one.
- * @return 0 or a negative errno.
+ * @param network Network, copied.
+ * @return 0, @c -EINVAL for a name or passphrase the security does not take, or another negative
+ *         errno.
  */
-int pbl_wpa_connect(const uint8_t *ssid, size_t ssid_len, const char *passphrase);
+int pbl_wpa_connect(const struct pbl_wpa_network *network);
 
 /**
  * @brief Leave the network and forget it.
@@ -64,11 +146,12 @@ int pbl_wpa_connect(const uint8_t *ssid, size_t ssid_len, const char *passphrase
 int pbl_wpa_disconnect(void);
 
 /**
- * @brief Ask for a scan of every network.
+ * @brief Ask for a scan.
  *
+ * @param scan Scan, copied.
  * @return 0 or a negative errno.
  */
-int pbl_wpa_scan(void);
+int pbl_wpa_scan(const struct pbl_wpa_scan *scan);
 
 /** A network was found by the scan in progress. */
 void pbl_wpa_report_scan_result(const struct pbl_wifi_bss *bss);
@@ -76,8 +159,14 @@ void pbl_wpa_report_scan_result(const struct pbl_wifi_bss *bss);
 /** The scan ended. */
 void pbl_wpa_report_scan_done(int status);
 
+/** The access point has to be authenticated with. */
+void pbl_wpa_report_auth_required(const uint8_t bssid[PBL_WIFI_ADDR_LEN]);
+
+/** A management frame was received. */
+void pbl_wpa_report_mgmt(const uint8_t *frame, size_t len);
+
 /** The controller joined the access point, or failed to. */
-void pbl_wpa_report_connected(int status, const uint8_t bssid[PBL_WIFI_ADDR_LEN]);
+void pbl_wpa_report_connected(const struct pbl_wifi_connect_result *result);
 
 /** The controller left the access point. */
 void pbl_wpa_report_disconnected(uint16_t reason);
