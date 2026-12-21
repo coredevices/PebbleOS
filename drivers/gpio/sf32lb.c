@@ -11,6 +11,9 @@
 #ifdef CONFIG_PINCTRL_SF32LB57
 #include <pbl/drivers/pinctrl/sf32lb57.h>
 #endif
+#ifdef CONFIG_PINCTRL_SF32LB58
+#include <pbl/drivers/pinctrl/sf32lb58.h>
+#endif
 #include <pbl/kernel/compiler.h>
 #include <pbl/kernel/irq.h>
 #include <pbl/kernel/mmio.h>
@@ -26,7 +29,11 @@
 #include <hardware/sf32lb57_pmuc.h>
 #endif
 
-// PA pads, as the pin controller of the series takes them
+#if defined(CONFIG_PINCTRL_SF32LB52) || defined(CONFIG_PINCTRL_SF32LB57)
+#define HAS_PMU_WAKE
+#endif
+
+// Pads, as the pin controller of the series takes them
 struct pbl_gpio_sf32lb_pads {
   // GPIO function, input buffer and the pulls of the flags
   void (*configure)(uint32_t pin, uint32_t flags);
@@ -176,12 +183,91 @@ static void prv_pmu_arm(uintptr_t pmuc, uint32_t lines, uint32_t high) {
 }
 #endif
 
+#ifdef CONFIG_PINCTRL_SF32LB58
+#define SF32LB58_PAD_MSK                                                               \
+  (PBL_PINCTRL_SF32LB58_FSEL_MSK | PBL_PINCTRL_SF32LB58_PE | PBL_PINCTRL_SF32LB58_PS | \
+   PBL_PINCTRL_SF32LB58_IE)
+
+// Function 0, but on the pads that reset to their debug or boot function
+static uint32_t prv_sf32lb58_pa(uint32_t pin) {
+  uint32_t fsel = (pin == 51U || pin == 52U) ? 1U : 0U;
+
+  return PBL_PINCTRL_SF32LB58_PIN(PBL_PINCTRL_SF32LB58_PORT_PA, pin, fsel);
+}
+
+static uint32_t prv_sf32lb58_pb(uint32_t pin) {
+  uint32_t fsel = (pin == 7U || pin == 11U) ? 1U : 0U;
+
+  return PBL_PINCTRL_SF32LB58_PIN(PBL_PINCTRL_SF32LB58_PORT_PB, pin, fsel);
+}
+
+static void prv_sf32lb58_configure(uint32_t pad, uint32_t flags) {
+  uint32_t val = pad | PBL_PINCTRL_SF32LB58_INPUT;
+
+  if ((flags & PBL_GPIO_PULL_UP) != 0U) {
+    val |= PBL_PINCTRL_SF32LB58_PULL_UP;
+  } else if ((flags & PBL_GPIO_PULL_DOWN) != 0U) {
+    val |= PBL_PINCTRL_SF32LB58_PULL_DOWN;
+  }
+
+  (void)pbl_pinctrl_sf32lb58_modify(val, SF32LB58_PAD_MSK);
+}
+
+static void prv_sf32lb58_input(uint32_t pad) {
+  (void)pbl_pinctrl_sf32lb58_modify(pad | PBL_PINCTRL_SF32LB58_INPUT,
+                                    PBL_PINCTRL_SF32LB58_FSEL_MSK | PBL_PINCTRL_SF32LB58_IE);
+}
+
+static void prv_sf32lb58_pa_configure(uint32_t pin, uint32_t flags) {
+  prv_sf32lb58_configure(prv_sf32lb58_pa(pin), flags);
+}
+
+static void prv_sf32lb58_pa_input(uint32_t pin) {
+  prv_sf32lb58_input(prv_sf32lb58_pa(pin));
+}
+
+static void prv_sf32lb58_pb_configure(uint32_t pin, uint32_t flags) {
+  prv_sf32lb58_configure(prv_sf32lb58_pb(pin), flags);
+}
+
+static void prv_sf32lb58_pb_input(uint32_t pin) {
+  prv_sf32lb58_input(prv_sf32lb58_pb(pin));
+}
+
+const struct pbl_gpio_sf32lb_pads pbl_gpio_sf32lb58_hpsys_pads = {
+  .configure = prv_sf32lb58_pa_configure,
+  .input = prv_sf32lb58_pa_input,
+};
+
+const struct pbl_gpio_sf32lb_pads pbl_gpio_sf32lb58_lpsys_pads = {
+  .configure = prv_sf32lb58_pb_configure,
+  .input = prv_sf32lb58_pb_input,
+};
+
+// The LPSYS port interrupts the HCPU through registers of its own
+const struct pbl_gpio_sf32lb_irq_regs pbl_gpio_sf32lb_ext_irq_regs = {
+  .ier = SF32LB58_GPIO_IER_EXT_OFFSET,
+  .iesr = SF32LB58_GPIO_IESR_EXT_OFFSET,
+  .iecr = SF32LB58_GPIO_IECR_EXT_OFFSET,
+  .isr = SF32LB58_GPIO_ISR_EXT_OFFSET,
+};
+#endif
+
+const struct pbl_gpio_sf32lb_irq_regs pbl_gpio_sf32lb_irq_regs = {
+  .ier = SF32LB52_GPIO_IER_OFFSET,
+  .iesr = SF32LB52_GPIO_IESR_OFFSET,
+  .iecr = SF32LB52_GPIO_IECR_OFFSET,
+  .isr = SF32LB52_GPIO_ISR_OFFSET,
+};
+
+#ifdef HAS_PMU_WAKE
 // Wake lines, one bit per PMU wake line, and their port; lines wake when high, when low, or both
 // for a change
 static const struct pbl_gpio_sf32lb *s_wake_port;
 static uint32_t s_wake;
 static uint32_t s_wake_high;
 static uint32_t s_wake_low;
+#endif
 
 static const struct pbl_gpio_sf32lb *prv_port(const struct pbl_gpio_port *port) {
   return PBL_CONTAINER_OF(port, const struct pbl_gpio_sf32lb, port);
@@ -283,13 +369,15 @@ static int prv_intc_configure(const struct pbl_intc *intc, uint32_t hwirq, uint3
   prv_putpin(gpio, hwirq, edge ? SF32LB52_GPIO_ITSR_OFFSET : SF32LB52_GPIO_ITCR_OFFSET);
   prv_putpin(gpio, hwirq, high ? SF32LB52_GPIO_IPHSR_OFFSET : SF32LB52_GPIO_IPHCR_OFFSET);
   prv_putpin(gpio, hwirq, low ? SF32LB52_GPIO_IPLSR_OFFSET : SF32LB52_GPIO_IPLCR_OFFSET);
-  prv_putpin(gpio, hwirq, SF32LB52_GPIO_ISR_OFFSET);
+  prv_putpin(gpio, hwirq, gpio->irq_regs->isr);
 
   return 0;
 }
 
 static int prv_intc_enable(const struct pbl_intc *intc, uint32_t hwirq) {
-  prv_putpin(prv_intc_port(intc), hwirq, SF32LB52_GPIO_IESR_OFFSET);
+  const struct pbl_gpio_sf32lb *gpio = prv_intc_port(intc);
+
+  prv_putpin(gpio, hwirq, gpio->irq_regs->iesr);
 
   return 0;
 }
@@ -297,12 +385,13 @@ static int prv_intc_enable(const struct pbl_intc *intc, uint32_t hwirq) {
 static int prv_intc_disable(const struct pbl_intc *intc, uint32_t hwirq) {
   const struct pbl_gpio_sf32lb *gpio = prv_intc_port(intc);
 
-  prv_putpin(gpio, hwirq, SF32LB52_GPIO_IECR_OFFSET);
-  prv_putpin(gpio, hwirq, SF32LB52_GPIO_ISR_OFFSET);
+  prv_putpin(gpio, hwirq, gpio->irq_regs->iecr);
+  prv_putpin(gpio, hwirq, gpio->irq_regs->isr);
 
   return 0;
 }
 
+#ifdef HAS_PMU_WAKE
 static int prv_intc_set_wake(const struct pbl_intc *intc, uint32_t hwirq, uint32_t type) {
   const struct pbl_gpio_sf32lb *gpio = prv_intc_port(intc);
   int line = prv_pmu_line(hwirq);
@@ -335,14 +424,18 @@ static int prv_intc_set_wake(const struct pbl_intc *intc, uint32_t hwirq, uint32
 
   return 0;
 }
+#endif
 
 const struct pbl_intc_ops pbl_gpio_sf32lb_intc_ops = {
   .configure = prv_intc_configure,
   .enable = prv_intc_enable,
   .disable = prv_intc_disable,
+#ifdef HAS_PMU_WAKE
   .set_wake = prv_intc_set_wake,
+#endif
 };
 
+#ifdef HAS_PMU_WAKE
 // A line waking on a change wakes on the level opposite to the current one
 static void prv_arm_wake(enum pbl_sys_off_mode mode, void *user_data) {
   uint32_t high = s_wake_high & ~s_wake_low;
@@ -364,6 +457,7 @@ static void prv_arm_wake(enum pbl_sys_off_mode mode, void *user_data) {
 // Last, so that power-off handlers that end the system run first
 PBL_SYS_OFF_HANDLER_DEFINE(gpio_sf32lb_wake, PBL_SYS_OFF_POWER_OFF, PBL_SYS_OFF_PRIO_LOW,
                            prv_arm_wake, nullptr);
+#endif
 
 // SF32LB52 wakeup pins also latch in HPAON, which the AON handler leaves for us to clear
 static void prv_clear_wakeup(const struct pbl_gpio_sf32lb *gpio, uint32_t bank, uint32_t pending) {
@@ -379,14 +473,14 @@ static void prv_clear_wakeup(const struct pbl_gpio_sf32lb *gpio, uint32_t bank, 
 
 void pbl_gpio_sf32lb_irq_handler(const struct pbl_gpio_sf32lb *gpio) {
   for (uint32_t bank = 0U; bank * 32U < gpio->port.num_pins; bank++) {
-    uint32_t pending = prv_getreg(gpio, bank, SF32LB52_GPIO_ISR_OFFSET) &
-                       prv_getreg(gpio, bank, SF32LB52_GPIO_IER_OFFSET);
+    uint32_t pending =
+        prv_getreg(gpio, bank, gpio->irq_regs->isr) & prv_getreg(gpio, bank, gpio->irq_regs->ier);
 
     if (pending == 0U) {
       continue;
     }
 
-    prv_putreg(gpio, bank, SF32LB52_GPIO_ISR_OFFSET, pending);
+    prv_putreg(gpio, bank, gpio->irq_regs->isr, pending);
     prv_clear_wakeup(gpio, bank, pending);
 
     while (pending != 0U) {
@@ -411,11 +505,13 @@ int pbl_gpio_sf32lb_init(const struct pbl_device *dev) {
   return 0;
 }
 
-// No wakeup latches in HPAON on the SF32LB57
-
 #ifdef CONFIG_PINCTRL_SF32LB52
 #include PBL_DT_INSTANCES(sifli_sf32lb52_gpio)
 #endif
 #ifdef CONFIG_PINCTRL_SF32LB57
 #include PBL_DT_INSTANCES(sifli_sf32lb57_gpio)
+#endif
+#ifdef CONFIG_PINCTRL_SF32LB58
+#include PBL_DT_INSTANCES(sifli_sf32lb58_hpsys_gpio)
+#include PBL_DT_INSTANCES(sifli_sf32lb58_lpsys_gpio)
 #endif

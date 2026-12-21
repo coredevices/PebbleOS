@@ -30,6 +30,12 @@
 #define SF32LB52_GPIO_IPLCR_OFFSET 0x0048
 #define SF32LB52_GPIO_ISR_OFFSET   0x004c
 
+/* The interrupt towards the other subsystem, on the SF32LB58 */
+#define SF32LB58_GPIO_IER_EXT_OFFSET  0x0050
+#define SF32LB58_GPIO_IESR_EXT_OFFSET 0x0054
+#define SF32LB58_GPIO_IECR_EXT_OFFSET 0x0058
+#define SF32LB58_GPIO_ISR_EXT_OFFSET  0x005c
+
 /* Register bit definitions: one bit per pin of the bank */
 
 #define GPIO_PIN_BIT(n) PBL_BIT((n) % 32U)

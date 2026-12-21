@@ -22,8 +22,16 @@
 /** @cond INTERNAL_HIDDEN */
 struct pbl_gpio_sf32lb_pads;
 
+// Interrupt registers of the CPU, in each bank
+struct pbl_gpio_sf32lb_irq_regs {
+  uint8_t ier;
+  uint8_t iesr;
+  uint8_t iecr;
+  uint8_t isr;
+};
+
 struct pbl_gpio_sf32lb_state {
-  uint32_t od[2];
+  uint32_t od[3];
 };
 /** @endcond */
 
@@ -33,6 +41,8 @@ struct pbl_gpio_sf32lb {
   struct pbl_gpio_port port;
   /** Pads of the series. */
   const struct pbl_gpio_sf32lb_pads *pads;
+  /** Interrupt registers. */
+  const struct pbl_gpio_sf32lb_irq_regs *irq_regs;
   /** Register base address. */
   uintptr_t base;
   /** Interrupt line. */
@@ -59,6 +69,10 @@ int pbl_gpio_sf32lb_init(const struct pbl_device *dev);
 void pbl_gpio_sf32lb_irq_handler(const struct pbl_gpio_sf32lb *gpio);
 extern const struct pbl_gpio_sf32lb_pads pbl_gpio_sf32lb52_pads;
 extern const struct pbl_gpio_sf32lb_pads pbl_gpio_sf32lb57_pads;
+extern const struct pbl_gpio_sf32lb_pads pbl_gpio_sf32lb58_hpsys_pads;
+extern const struct pbl_gpio_sf32lb_pads pbl_gpio_sf32lb58_lpsys_pads;
+extern const struct pbl_gpio_sf32lb_irq_regs pbl_gpio_sf32lb_irq_regs;
+extern const struct pbl_gpio_sf32lb_irq_regs pbl_gpio_sf32lb_ext_irq_regs;
 /** @endcond */
 
 /**
@@ -82,6 +96,7 @@ extern const struct pbl_gpio_sf32lb_pads pbl_gpio_sf32lb57_pads;
     .port = PBL_GPIO_PORT_INIT(sym, _name, pbl_gpio_sf32lb_init, nullptr,                          \
                                &pbl_gpio_sf32lb_port_ops, _num_pins, &sym##_intc),                 \
     .pads = &pbl_gpio_sf32lb52_pads,                                                               \
+    .irq_regs = &pbl_gpio_sf32lb_irq_regs,                                                         \
     .base = (_base),                                                                               \
     .irq = (_irq),                                                                                 \
     .clk = _clk,                                                                                   \
@@ -117,11 +132,86 @@ extern const struct pbl_gpio_sf32lb_pads pbl_gpio_sf32lb57_pads;
     .port = PBL_GPIO_PORT_INIT(sym, _name, pbl_gpio_sf32lb_init, nullptr,                          \
                                &pbl_gpio_sf32lb_port_ops, _num_pins, &sym##_intc),                 \
     .pads = &pbl_gpio_sf32lb57_pads,                                                               \
+    .irq_regs = &pbl_gpio_sf32lb_irq_regs,                                                         \
     .base = (_base),                                                                               \
     .irq = (_irq),                                                                                 \
     .clk = _clk,                                                                                   \
     .aon = (0U),                                                                                   \
     .pmuc = (_pmuc),                                                                               \
+    .state = &sym##_sf32lb_state,                                                                  \
+  };                                                                                               \
+  PBL_DEVICE_INSTANCE(sym##_intc, struct pbl_gpio_sf32lb_intc, struct pbl_intc, intc) = {          \
+    .intc = PBL_INTC_INIT(sym##_intc, _name "_intc", nullptr, &sym##_inst.port.dev,                \
+                          &pbl_gpio_sf32lb_intc_ops),                                              \
+    .port = &sym##_inst,                                                                           \
+  };                                                                                               \
+  PBL_IRQ_CONNECT_NUM(_irq, CONFIG_GPIO_SF32LB_IRQ_PRIO, pbl_gpio_sf32lb_irq_handler, &sym##_inst, \
+                      0)
+
+/**
+ * @brief Define the SF32LB58 HPSYS GPIO port, of the PA pads, and its interrupt controller,
+ * sym_intc.
+ *
+ * @param sym Symbol of the port, a struct pbl_gpio_port.
+ * @param _name Name.
+ * @param _base Registers.
+ * @param _irq Interrupt line, a plain number.
+ * @param _clk Clock, from PBL_CLK().
+ * @param _num_pins Number of pins.
+ */
+#define PBL_GPIO_SF32LB58_HPSYS_DEFINE(sym, _name, _base, _irq, _clk, _num_pins)                   \
+  extern const struct pbl_intc sym##_intc;                                                         \
+  static struct pbl_gpio_sf32lb_state sym##_sf32lb_state;                                          \
+  PBL_DEVICE_STATE_DEFINE(sym);                                                                    \
+  PBL_INTC_STATE_DEFINE(sym##_intc, _num_pins);                                                    \
+  PBL_DEVICE_INSTANCE(sym, struct pbl_gpio_sf32lb, struct pbl_gpio_port, port) = {                 \
+    .port = PBL_GPIO_PORT_INIT(sym, _name, pbl_gpio_sf32lb_init, nullptr,                          \
+                               &pbl_gpio_sf32lb_port_ops, _num_pins, &sym##_intc),                 \
+    .pads = &pbl_gpio_sf32lb58_hpsys_pads,                                                         \
+    .irq_regs = &pbl_gpio_sf32lb_irq_regs,                                                         \
+    .base = (_base),                                                                               \
+    .irq = (_irq),                                                                                 \
+    .clk = _clk,                                                                                   \
+    .aon = (0U),                                                                                   \
+    .pmuc = (0U),                                                                                  \
+    .state = &sym##_sf32lb_state,                                                                  \
+  };                                                                                               \
+  PBL_DEVICE_INSTANCE(sym##_intc, struct pbl_gpio_sf32lb_intc, struct pbl_intc, intc) = {          \
+    .intc = PBL_INTC_INIT(sym##_intc, _name "_intc", nullptr, &sym##_inst.port.dev,                \
+                          &pbl_gpio_sf32lb_intc_ops),                                              \
+    .port = &sym##_inst,                                                                           \
+  };                                                                                               \
+  PBL_IRQ_CONNECT_NUM(_irq, CONFIG_GPIO_SF32LB_IRQ_PRIO, pbl_gpio_sf32lb_irq_handler, &sym##_inst, \
+                      0)
+
+/**
+ * @brief Define the SF32LB58 LPSYS GPIO port, of the PB pads, and its interrupt controller,
+ * sym_intc.
+ *
+ * The port needs LPSYS awake.
+ *
+ * @param sym Symbol of the port, a struct pbl_gpio_port.
+ * @param _name Name.
+ * @param _base Registers.
+ * @param _irq Interrupt line, a plain number.
+ * @param _clk Clock, from PBL_CLK().
+ * @param _num_pins Number of pins.
+ */
+#define PBL_GPIO_SF32LB58_LPSYS_DEFINE(sym, _name, _base, _irq, _clk, _num_pins)                   \
+  extern const struct pbl_intc sym##_intc;                                                         \
+  static struct pbl_gpio_sf32lb_state sym##_sf32lb_state;                                          \
+  PBL_DEVICE_STATE_DEFINE(sym);                                                                    \
+  PBL_INTC_STATE_DEFINE(sym##_intc, _num_pins);                                                    \
+  PBL_DEVICE_INSTANCE(sym, struct pbl_gpio_sf32lb, struct pbl_gpio_port, port) = {                 \
+    .port = PBL_GPIO_PORT_INIT(sym, _name, pbl_gpio_sf32lb_init, nullptr,                          \
+                               &pbl_gpio_sf32lb_port_ops, _num_pins, &sym##_intc),                 \
+    .pads = &pbl_gpio_sf32lb58_lpsys_pads,                                                         \
+    .irq_regs = &pbl_gpio_sf32lb_ext_irq_regs,                                                     \
+    .base = (_base),                                                                               \
+    .irq = (_irq),                                                                                 \
+    .clk = _clk,                                                                                   \
+    .aon = (0U),                                                                                   \
+    .pmuc = (0U),                                                                                  \
     .state = &sym##_sf32lb_state,                                                                  \
   };                                                                                               \
   PBL_DEVICE_INSTANCE(sym##_intc, struct pbl_gpio_sf32lb_intc, struct pbl_intc, intc) = {          \
