@@ -330,7 +330,8 @@ the lab's getafix@dvt2 (a board, or a board at a revision); `integration_boards(
 for tests that do not depend on the board, or that take too long for every
 pull request.
 
-The lab's watches run the suite nightly, normal and recovery firmware. A
+The lab's watches run the suite on each nightly, normal and recovery
+firmware, before it is published: a nightly that fails it is not published. A
 maintainer can also run it on a branch, tag or commit of the repository with
 `gh workflow run hw-itest.yml -f ref=<ref>`, or on a pull request by adding
 the `ci:hw-itest` label. Always dispatch from `main` (the default): the lab
