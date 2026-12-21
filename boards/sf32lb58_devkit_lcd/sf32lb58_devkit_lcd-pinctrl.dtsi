@@ -33,6 +33,14 @@
 		};
 	};
 
+	gptim2_pwm_default: gptim2-pwm-default-state {
+		pwm-pins {
+			pins = "PA42";
+			function = "gptim2_ch4";
+			drive-strength = <4>;
+		};
+	};
+
 	i2c4_default: i2c4-default-state {
 		scl-pins {
 			pins = "PA60";

@@ -20,6 +20,12 @@
 		clock-frequency = <32768>;
 	};
 
+	/* On the DSI and DPI display connectors */
+	backlight: backlight {
+		compatible = "pwm-backlight";
+		pwms = <&gptim2_pwm 3 10000 0>;
+	};
+
 	leds {
 		compatible = "gpio-leds";
 
@@ -72,6 +78,16 @@
 };
 
 &lptim1_timer {
+	status = "okay";
+};
+
+&gptim2 {
+	status = "okay";
+};
+
+&gptim2_pwm {
+	pinctrl-0 = <&gptim2_pwm_default>;
+	pinctrl-names = "default";
 	status = "okay";
 };
 

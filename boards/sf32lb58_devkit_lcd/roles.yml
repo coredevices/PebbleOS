@@ -4,6 +4,7 @@
 console_uart: usart1
 flash: sip_flash
 extram: psram1
+backlight: backlight
 status_led: led_green
 can_bus: can1
 sd_card: sdmmc2

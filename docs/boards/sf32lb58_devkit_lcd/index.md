@@ -28,6 +28,7 @@ the SoC on an SF32LB58-MOD module.
   down button, and a reset button
 - **LEDs**: a green LED on PB47, the status LED, and a blue one on PB48
 - **CAN**: CAN1, on PA00 (TX) and PA03 (RX), to an external transceiver
+- **Backlight**: PWM on PA42, on the DSI and DPI display connectors
 - **Touch**: I2C4, on the display connectors
 - **USB**: USB to UART bridge on USB-C, with the debug UART, USART1 on PA31
   (TX) and PA32 (RX), on its second port
