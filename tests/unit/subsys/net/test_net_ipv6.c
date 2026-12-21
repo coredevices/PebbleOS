@@ -325,12 +325,17 @@ PBL_TEST(net_ipv6, dad_then_router_solicitation) {
   pbl_test_assert(memcmp(&p[10], s_our_mac, 6) == 0);
 
   // Three solicitations, four seconds apart, without an answer
+  // The group is reported again, from the address
+  p = prv_tx_icmp6(3, MLD_REPORT, &src, &dst);
+  pbl_test_assert(pbl_net__ipv6_eq(&src, &ifa->addr));
+  pbl_test_assert(memcmp(&p[12], group.b, 16) == 0);
+
   prv_tick(1000U);
-  pbl_test_assert_eq(s_num_tx, 3);
+  pbl_test_assert_eq(s_num_tx, 4);
   prv_tick(3000U);
   prv_tick(4000U);
   prv_tick(4000U);
-  pbl_test_assert_eq(s_num_tx, 5);
+  pbl_test_assert_eq(s_num_tx, 6);
 }
 
 PBL_TEST(net_ipv6, dad_conflicts_take_another_address) {
@@ -1127,4 +1132,29 @@ PBL_TEST(net_ipv6, dns_servers_each_with_a_lifetime) {
   pbl_net__ipv6_link_up(&s_nif);
   pbl_test_assert_eq(pbl_net_get_dns(out, 4), 1);
   pbl_test_assert_eq(out[0].family, PBL_NET_IPV4);
+}
+
+PBL_TEST(net_ipv6, groups_reported_from_the_address) {
+  const struct pbl_net_sockaddr g = {.family = PBL_NET_IPV6, .ipv6 = {{0xFF, 0x05, [15] = 0x77}}};
+  int reports = 0;
+
+  s_nif.link_up = false;
+  pbl_test_assert(pbl_net__mcast_join(&s_nif, &g) >= 0);
+  s_num_tx = 0;
+  s_nif.link_up = true;
+  pbl_net__ipv6_link_up(&s_nif);
+  prv_tick(0U);
+  prv_tick(1000U);
+
+  for (int i = 0; i < s_num_tx; i++) {
+    const uint8_t *ip = &s_tx[i][ETH_LEN];
+    const uint8_t *p = &ip[IP6_LEN + 8U];
+
+    // A hop-by-hop header, then a report whose first record is the group's
+    if (ip[6] == PBL_NET__IP_PROTO_HOPOPT && p[0] == MLD_REPORT &&
+        memcmp(&p[12], g.ipv6.b, 16) == 0 && memcmp(&ip[8], s_nif.ipv6_addrs[0].addr.b, 16) == 0) {
+      reports++;
+    }
+  }
+  pbl_test_assert_eq(reports, 1);
 }
