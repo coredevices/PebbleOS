@@ -44,6 +44,7 @@ Below the platform, each driver has a host implementation:
 | Microphone | Silent |
 | Bluetooth | A fake controller, or a real one over an HCI UART |
 | Ethernet | A Linux TAP interface |
+| Wi-Fi | A Linux wireless interface |
 
 Log messages are not hashed in native builds, so the console shows them
 without a dictionary.
@@ -127,6 +128,8 @@ always listening, with log lines printing above its prompt. `Ctrl-\` quits.
   of its controller's.
 - `-e IFNAME`: attach the Ethernet controller to this Linux TAP interface,
   which must exist; the link is up while it is attached.
+- `-w IFNAME`: attach the Wi-Fi controller to this Linux wireless interface,
+  which it drives over nl80211, such as a radio of `mac80211_hwsim`.
 - `-S FILE`: save the last frame to a BMP file on quitting.
 - `-l`: start with the colors as in sunlight.
 - `-i FILE`: install a `.pbw` app and launch it; repeat for more.

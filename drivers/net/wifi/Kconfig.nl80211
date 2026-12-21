@@ -1,0 +1,17 @@
+# SPDX-FileCopyrightText: 2026 Core Devices LLC
+# SPDX-License-Identifier: Apache-2.0
+
+config WIFI_NL80211
+    bool "nl80211"
+    default y
+    depends on POSIX_LINUX
+    help
+      Wi-Fi controller of a native build, on the Linux wireless interface
+      given with the -w option, driven over nl80211 with libnl.
+
+config WIFI_NL80211_THREAD_PRIO
+    int "Priority of the thread"
+    default 3
+    depends on WIFI_NL80211
+    help
+      Priority of the thread that hands the controller's events on.
