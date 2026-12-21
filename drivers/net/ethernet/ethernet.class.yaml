@@ -7,6 +7,6 @@ include: pbl/drivers/net/ethernet.h
 provides:
   eth: "&{sym}"
 roles:
-  ethernet:
+  ethernet: ETHERNET
 needs:
   - socinfo
