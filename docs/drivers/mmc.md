@@ -35,6 +35,7 @@ structure and its operations.
 | Driver | Compatible | Kconfig |
 | --- | --- | --- |
 | ARM PL18x MMCI (ST SDMMC) | `arm,pl18x` | `CONFIG_MMC_PL18X` |
+| SDHCI (SiFli SF32LB58) | `sifli,sf32lb58-sdhci` | `CONFIG_MMC_SDHCI` |
 | SiFli SF32LB57 SDMMC | `sifli,sf32lb57-sdmmc` | `CONFIG_MMC_SF32LB57` |
 
 The SF32LB57 SDMMC takes up to 127 blocks per request and a 1 or 4-bit bus,
@@ -44,3 +45,7 @@ The PL18x driver handles the ST SDMMC variant of the PrimeCell MMCI, which the
 `arm,primecell-periphid` property selects. It moves up to 255 blocks per
 request with the internal DMA of the controller, on a 1, 4 or 8-bit bus, and
 waits for the end of the busy signal after R1b responses.
+
+The SDHCI driver handles controllers of version 3.00 of the interface and
+later. It moves up to 1024 blocks per request with the DMA of the controller,
+on a 1, 4 or 8-bit bus, clocked from the base clock divided by 2 or more.

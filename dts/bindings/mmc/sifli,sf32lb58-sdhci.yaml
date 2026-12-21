@@ -1,0 +1,66 @@
+# SPDX-License-Identifier: (GPL-2.0-only OR BSD-2-Clause)
+%YAML 1.2
+---
+$id: http://devicetree.org/schemas/mmc/sifli,sf32lb58-sdhci.yaml#
+$schema: http://devicetree.org/meta-schemas/core.yaml#
+
+title: SiFli SF32LB58 SDHCI controller
+
+maintainers:
+  - Gerard Marull-Paretas <gerard@teslabs.com>
+
+description:
+  SD/SDIO/eMMC host controller of the SF32LB58, an SDHCI of version 3.00 with
+  registers of its own for the bursts of its DMA and the delay of its clock.
+
+allOf:
+  - $ref: /schemas/mmc/sdhci-common.yaml#
+
+properties:
+  compatible:
+    const: sifli,sf32lb58-sdhci
+
+  reg:
+    maxItems: 1
+
+  interrupts:
+    maxItems: 1
+
+  clocks:
+    maxItems: 1
+
+  resets:
+    maxItems: 1
+
+  bus-width:
+    enum: [1, 4, 8]
+
+  pinctrl-0: true
+
+  pinctrl-names:
+    const: default
+
+required:
+  - compatible
+  - reg
+  - interrupts
+  - clocks
+  - resets
+  - max-frequency
+
+unevaluatedProperties: false
+
+examples:
+  - |
+    mmc@40086000 {
+        compatible = "sifli,sf32lb58-sdhci";
+        reg = <0x40086000 0x1000>;
+        interrupts = <80>;
+        clocks = <&hpsys_rcc 47>;
+        resets = <&hpsys_rcc 36>;
+        bus-width = <4>;
+        max-frequency = <50000000>;
+        cap-sd-highspeed;
+        no-sdio;
+        no-mmc;
+    };
