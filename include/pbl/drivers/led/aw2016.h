@@ -45,7 +45,7 @@ int pbl_led_aw2016_init(const struct pbl_device *dev);
  * @param _addr 7-bit I2C address.
  */
 #define PBL_LED_AW2016_DEFINE(sym, _bus, _addr)                                                 \
-  PBL_DEVICE_STATE_DEFINE(sym);                                                                 \
+  PBL_LED_STATE_DEFINE(sym);                                                                    \
   static struct pbl_led_aw2016_state sym##_aw2016_state;                                        \
   PBL_DEVICE_INSTANCE(sym, struct pbl_led_aw2016, struct pbl_led, led) = {                      \
     .led = PBL_LED_INIT(sym, "aw2016", pbl_led_aw2016_init, &(_bus)->dev, &pbl_led_aw2016_ops), \

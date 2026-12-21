@@ -13,7 +13,8 @@
  * @brief LEDs, single color or multicolor, driven by an LED controller.
  *
  * A multicolor LED mixes its channels after a color; a single color LED ignores it. Consumers,
- * such as a backlight on an LED, keep the state and set it whole.
+ * such as a backlight on an LED, keep the state and set it whole. Every call into the driver runs
+ * with the device lock held, a recursive mutex.
  * @{
  */
 
