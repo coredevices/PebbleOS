@@ -60,5 +60,6 @@ rsource "timer/Kconfig"
 rsource "uart/Kconfig"
 rsource "usb/Kconfig"
 rsource "watchdog/Kconfig"
+rsource "xccela/Kconfig"
 
 endmenu
