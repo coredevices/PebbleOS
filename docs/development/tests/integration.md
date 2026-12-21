@@ -522,6 +522,25 @@ Left for a person: the Back+Up+Select hold that reboots into PRF,
 charging a watch, the MFG menu's tests (checked in the factory), and the
 phone apps themselves.
 
+## Apps
+
+`bluetooth/test_app_install.py` has the phone send the watch an app built
+with the app SDK, and expects it to run: the app is the fixture
+`pebble/tests/sdk/fixtures/app`, whose log line the test waits for. It
+takes the app's bundle
+({doc}`../../sdk/flexible_apps`), out of which it makes the pbw for the
+watch as the app store does: with the binary of the firmware's ABI
+(`CONFIG_PLATFORM_ABI`), and then with one of another ABI, which the watch
+has to refuse.
+
+```shell
+pbl itest --no-build --bt-hci virtual --app-bundle "$PWD/build-app/app.pbb" \
+    pebble/tests/integration/bluetooth/test_app_install.py
+```
+
+Without `--app-bundle` the tests are skipped. {doc}`../../sdk/platforms`
+has how to build the SDK and the app.
+
 ## USB
 
 The tests in `usb/` check the USB device stack and the board's controller
