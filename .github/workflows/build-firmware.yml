@@ -15,6 +15,10 @@ on:
         description: Enable the experimental features
         type: boolean
         default: false
+      skip_itest:
+        description: Leave out the integration tests' builds, for a caller that does not use them
+        type: boolean
+        default: false
 
 jobs:
   changes-firmware:
@@ -32,6 +36,7 @@ jobs:
             src:
               - '.github/actions/**'
               - '.github/workflows/build-firmware.yml'
+              - '.github/workflows/build-itest.yml'
               - 'apps/**'
               - 'boards/**'
               - 'cmake/**'
@@ -189,83 +194,29 @@ jobs:
             "s3://${{ vars.LOG_HASH_BUCKET_NAME }}/${{ steps.build_id.outputs.BUILD_ID }}-${{ github.sha }}-normal.json" \
             --endpoint-url "${{ vars.LOG_HASH_BUCKET_ENDPOINT }}"
 
+  # The integration tests' builds, of what nightly users run: the experimental
+  # features too
   build-itest:
     needs: changes-firmware
-    if: needs.changes-firmware.outputs.should-build == 'true'
-    runs-on: ubuntu-24.04
-
-    container:
-      image: ghcr.io/coredevices/pebbleos-docker:v22
+    if: ${{ needs.changes-firmware.outputs.should-build == 'true' && !inputs.skip_itest }}
+    permissions:
+      contents: read
 
     strategy:
       matrix:
-        board:
-          - getafix@dvt2
-          - obelix@pvt
+        include:
+          - board: getafix@dvt2
+            artifact: itest-build-getafix_dvt2
+          - board: obelix@pvt
+            artifact: itest-build-obelix_pvt
 
-    steps:
-      - name: Mark Github workspace as safe
-        run: git config --system --add safe.directory "${GITHUB_WORKSPACE}"
-
-      - name: Checkout
-        uses: actions/checkout@v7
-        with:
-          fetch-depth: 0
-
-      - name: Fetch tags
-        run: git fetch --tags --force
-
-      - name: Rebase onto target branch
-        uses: ./.github/actions/rebase
-        with:
-          submodules: true
-
-      - name: Restore the compiler cache
-        uses: ./.github/actions/ccache
-        with:
-          key: itest-${{ matrix.board }}
-
-      - name: Install Python dependencies
-        run: |
-          pip install -U pip
-          pip install -r requirements.txt
-
-      - name: Set artifact board name
-        id: artifact_board
-        run: echo "NAME=$(printf '%s' "$BOARD" | tr @ _)" >> "$GITHUB_OUTPUT"
-        env:
-          BOARD: ${{ matrix.board }}
-
-      # Builds and tests what nightly users run, the experimental features too
-      - name: Configure
-        run: pbl configure --board '${{ matrix.board }}' -DCONFIG_EXPERIMENTAL_FEATURES=y pebble/apps/normal
-
-      - name: Build
-        run: pbl build
-
-      - name: Save the compiler cache
-        uses: ./.github/actions/ccache-save
-        with:
-          key: itest-${{ matrix.board }}
-
-      - name: Bundle
-        run: pbl bundle
-
-      - name: Store
-        uses: actions/upload-artifact@v7
-        with:
-          name: itest-build-${{ steps.artifact_board.outputs.NAME }}
-          include-hidden-files: true
-          retention-days: 30
-          path: |
-            build/CMakeCache.txt
-            build/.config
-            build/pebbleos.elf
-            build/pebbleos.hex
-            build/system_resources.pbpack
-            build/log.dict.json
-            build/generated/include/pbl/devicetree/partitions.h
-            build/normal_*.pbz
+    uses: ./.github/workflows/build-itest.yml
+    with:
+      board: ${{ matrix.board }}
+      artifact: ${{ matrix.artifact }}
+      experimental: true
+      cache: true
+      retention-days: 30
 
   # Commit the new POT to pebbleos-translations. Weblate pulls it through the
   # repository webhook, and its msgmerge add-on merges the template into the

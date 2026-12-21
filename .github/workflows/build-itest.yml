@@ -1,0 +1,126 @@
+name: Build Integration Test Firmware
+
+# One development build for the integration tests, which need what a release
+# build leaves out. Called by the workflows that build or run them, never run
+# by itself.
+on:
+  workflow_call:
+    inputs:
+      board:
+        description: Board to build for, with its revision
+        required: true
+        type: string
+      app:
+        description: Application to build, normal or prf
+        type: string
+        default: normal
+      artifact:
+        description: Name of the artifact the build is stored as
+        required: true
+        type: string
+      ref:
+        description: Commit to build, defaults to the one of the event
+        type: string
+        default: ""
+      experimental:
+        description: Enable the experimental features
+        type: boolean
+        default: false
+      cache:
+        description: >-
+          Use the compiler cache, and rebase a pull request onto its target.
+          Both come from the tree that is built, so only for a build of the
+          event's own commit
+        type: boolean
+        default: false
+      retention-days:
+        description: Days the artifact is kept
+        type: number
+        default: 3
+
+jobs:
+  build:
+    runs-on: ubuntu-24.04
+    permissions:
+      contents: read
+
+    container:
+      image: ghcr.io/coredevices/pebbleos-docker:v22
+
+    steps:
+      - name: Mark Github workspace as safe
+        run: git config --system --add safe.directory "${GITHUB_WORKSPACE}"
+
+      - name: Checkout
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          ref: ${{ inputs.ref }}
+          fetch-depth: 0
+          persist-credentials: false
+          allow-unsafe-pr-checkout: ${{ github.event_name == 'pull_request_target' }}
+
+      - name: Fetch tags
+        run: git fetch --tags --force
+
+      - name: Rebase onto target branch
+        if: inputs.cache
+        uses: ./.github/actions/rebase
+        with:
+          submodules: true
+
+      - name: Fetch submodules
+        if: ${{ !inputs.cache }}
+        run: git submodule update --init --depth 1 --jobs 8
+
+      - name: Restore the compiler cache
+        if: inputs.cache
+        uses: ./.github/actions/ccache
+        with:
+          key: itest-${{ inputs.board }}-${{ inputs.app }}
+
+      - name: Install Python dependencies
+        run: |
+          pip install -U pip
+          pip install -r requirements.txt
+
+      - name: Configure
+        env:
+          BOARD: ${{ inputs.board }}
+          APP: ${{ inputs.app }}
+          EXPERIMENTAL: ${{ inputs.experimental }}
+        run: |
+          set --
+          if [ "$EXPERIMENTAL" = true ]; then
+            set -- -DCONFIG_EXPERIMENTAL_FEATURES=y
+          fi
+          pbl configure --board "$BOARD" "$@" "pebble/apps/$APP"
+
+      - name: Build
+        run: pbl build
+
+      - name: Save the compiler cache
+        if: inputs.cache
+        uses: ./.github/actions/ccache-save
+        with:
+          key: itest-${{ inputs.board }}-${{ inputs.app }}
+
+      - name: Bundle
+        if: inputs.app == 'normal'
+        run: pbl bundle
+
+      - name: Store build
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: ${{ inputs.artifact }}
+          include-hidden-files: true
+          retention-days: ${{ inputs.retention-days }}
+          path: |
+            build/CMakeCache.txt
+            build/.config
+            build/pebbleos.elf
+            build/pebbleos.hex
+            build/pebbleos.bin
+            build/system_resources.pbpack
+            build/log.dict.json
+            build/generated/include/pbl/devicetree/partitions.h
+            build/normal_*.pbz
