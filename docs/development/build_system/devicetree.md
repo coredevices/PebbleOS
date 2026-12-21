@@ -330,6 +330,7 @@ class header, as `SPEAKER`:
 | `qemu_uart` | `uart` | |
 | `bt_hci` | `bt_hci` | `BT_HCI` |
 | `bt_hci_uart` | `uart` | `BT_HCI_UART` |
+| `bt_hci_host_uart` | `uart` | |
 | `display` | `display` | `DISPLAY` |
 | `backlight` | `backlight` | `BACKLIGHT` |
 | `status_led` | `led` | |
