@@ -20,5 +20,5 @@ structure, its operations and the initializer macro.
 
 | Driver | Compatible | Kconfig |
 | --- | --- | --- |
-| SiFli SF32LB57 LCD controller | `sifli,sf32lb57-lcdc` | `CONFIG_DISPLAY_SF32LB57_LCDC` |
+| SiFli SF32LB57 LCD controller | `sifli,sf32lb57-lcdc`, `sifli,sf32lb52-lcdc` on quad SPI | `CONFIG_DISPLAY_SF32LB57_LCDC` |
 | Memory-mapped MIPI DBI | `sitronix,st7789h2` | `CONFIG_DISPLAY_MIPI_DBI_MMIO` |

@@ -21,7 +21,8 @@
  * @defgroup drivers_display_sf32lb57_lcdc SF32LB57 LCD controller
  * @ingroup drivers_display
  * @brief @ref drivers_display driver for the SF32LB57 LCD controller, sending frames to a panel
- * with frame memory over quad SPI, or scanning out to a JDI memory-in-pixel panel.
+ * with frame memory over quad SPI, or scanning out to a JDI memory-in-pixel panel. It drives the
+ * SF32LB52 one too, on quad SPI only.
  *
  * The interface is the panel's: a panel child of the controller is on quad SPI, a panel at the
  * other end of its port on the JDI parallel interface.
