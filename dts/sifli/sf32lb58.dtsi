@@ -317,6 +317,26 @@
 			status = "disabled";
 		};
 
+		sdmmc1: mmc@40085000 {
+			compatible = "sifli,sf32lb58-sdhci";
+			reg = <0x40085000 0x1000>;
+			interrupts = <79>;
+			clocks = <&hpsys_rcc SF32LB58_HPSYS_RCC_CLK_SDMMC1>;
+			resets = <&hpsys_rcc SF32LB58_HPSYS_RCC_RST_SDMMC1>;
+			max-frequency = <48000000>;
+			status = "disabled";
+		};
+
+		sdmmc2: mmc@40086000 {
+			compatible = "sifli,sf32lb58-sdhci";
+			reg = <0x40086000 0x1000>;
+			interrupts = <80>;
+			clocks = <&hpsys_rcc SF32LB58_HPSYS_RCC_CLK_SDMMC2>;
+			resets = <&hpsys_rcc SF32LB58_HPSYS_RCC_RST_SDMMC2>;
+			max-frequency = <48000000>;
+			status = "disabled";
+		};
+
 		crc1: crc@4008b000 {
 			compatible = "sifli,sf32lb58-crc", "sifli,sf32lb52-crc";
 			reg = <0x4008b000 0x1000>;
