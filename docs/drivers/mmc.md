@@ -45,7 +45,9 @@ structure and its operations.
 | SiFli SF32LB57 SDMMC | `sifli,sf32lb57-sdmmc` | `CONFIG_MMC_SF32LB57` |
 
 The SF32LB57 SDMMC takes up to 127 blocks per request and a 1 or 4-bit bus,
-clocked from HCLK. One DMA channel serves both directions.
+clocked from HCLK. One DMA channel serves both directions. It signals the
+interrupt of an SDIO card where the board says DAT1 can carry it, with
+`cap-sdio-irq`.
 
 The PL18x driver handles the ST SDMMC variant of the PrimeCell MMCI, which the
 `arm,primecell-periphid` property selects. It moves up to 255 blocks per
