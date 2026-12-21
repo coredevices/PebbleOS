@@ -1,11 +1,13 @@
 # Wi-Fi
 
 A Wi-Fi controller that runs the 802.11 MAC itself: it scans, joins a network
-as a station and moves Ethernet frames to and from it. It does not
-authenticate. The frames of the key handshake reach the user next to the
-others, told apart by their EtherType; the user derives the keys, installs
-them and then opens the port of the connection, which until then only those
-frames pass.
+as a station and moves Ethernet frames to and from it. It holds no secret.
+The frames of the key handshake reach the user next to the others, told
+apart by their EtherType; the user derives the keys, installs them and then
+opens the port of the connection, which until then only those frames pass.
+WPA3 networks also authenticate before the controller associates: the
+controller asks for it, the user exchanges the authentication frames over
+the controller and tells it the outcome.
 
 Starting a controller powers it and brings it up as a station, which may
 include loading its firmware; stopping it powers it off and ends its
@@ -13,6 +15,15 @@ connection. Scans and joins are asynchronous: the networks found, the end of
 a scan, the outcome of a join, a connection lost and the frames received
 reach the callbacks of the user, from the controller's thread or from an
 interrupt.
+
+The country the controller is in decides the channels it uses and its
+transmit power, after the rules of the wireless regulatory database: on
+some channels it only listens until it hears an access point. The default
+is `CONFIG_WIFI_COUNTRY`, `00` for the rules that hold nearly anywhere,
+which only listen on the 5 GHz channels and on channels 12 and 13. The
+class carries the table, which `tools/wifi/gen_regdom.py` generates from
+the database's `db.txt`, and tells the security of a network found by a
+scan from its information elements.
 
 A connected controller keeps its radio on unless told it may sleep between the
 beacons of the network: asleep, it hears of what the access point holds for
@@ -24,7 +35,7 @@ The [network stack](../samples/subsys/net/wifi.md) is the usual user: its
 `wlan0` interface drives the controller with the WPA supplicant, which
 selects the network and runs the handshakes. The `wifi` shell command,
 `CONFIG_WIFI_SHELL`, drives a controller without the stack, as far as
-joining an open network.
+joining an open network, and lists the channels of a country.
 
 | | |
 | --- | --- |
@@ -58,6 +69,11 @@ nothing has moved on the bus for 30 ms, and wakes it before the next
 transfer. An AIC8800D40 module joined to a network and idle then takes about
 0.17 W, against 0.38 W with its radio kept on, measured at the 5 V input of
 its 3.3 V regulator.
+
+The driver takes the channels of the country at every start, and again
+when the country changes while started. It can use another MAC address
+than the controller's own, and reports the rate it sends at with the signal
+strength.
 
 A thread serves the controller. On a host that signals the card interrupt,
 `cap-sdio-irq`, it wakes with it; on any other it polls the controller, every

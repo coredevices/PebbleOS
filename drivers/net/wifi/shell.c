@@ -9,23 +9,14 @@
 #include <pbl/shell/shell.h>
 
 #define IE_SSID 0U
-#define IE_RSN  48U
 
-#define CAPA_PRIVACY (1U << 4)
-
-static const uint8_t *prv_find_ie(const struct pbl_wifi_bss *bss, uint8_t id, size_t *len) {
-  size_t pos = 0U;
-
-  while (pos + 2U <= bss->ies_len && pos + 2U + bss->ies[pos + 1U] <= bss->ies_len) {
-    if (bss->ies[pos] == id) {
-      *len = bss->ies[pos + 1U];
-      return &bss->ies[pos + 2U];
-    }
-    pos += 2U + bss->ies[pos + 1U];
-  }
-
-  return nullptr;
-}
+static const char *const s_security[] = {
+  [PBL_WIFI_SECURITY_OPEN] = "open",     [PBL_WIFI_SECURITY_OWE] = "owe",
+  [PBL_WIFI_SECURITY_WEP] = "wep",       [PBL_WIFI_SECURITY_WPA_PSK] = "wpa",
+  [PBL_WIFI_SECURITY_WPA2_PSK] = "wpa2", [PBL_WIFI_SECURITY_WPA2_WPA3] = "wpa2/3",
+  [PBL_WIFI_SECURITY_WPA3_SAE] = "wpa3", [PBL_WIFI_SECURITY_ENTERPRISE] = "eap",
+  [PBL_WIFI_SECURITY_UNKNOWN] = "?",
+};
 
 static void prv_scan_result(const struct pbl_wifi *wifi, const struct pbl_wifi_bss *bss,
                             void *arg) {
@@ -33,7 +24,7 @@ static void prv_scan_result(const struct pbl_wifi *wifi, const struct pbl_wifi_b
   const uint8_t *ie;
   size_t len;
 
-  ie = prv_find_ie(bss, IE_SSID, &len);
+  ie = pbl_wifi_find_ie(bss->ies, bss->ies_len, IE_SSID, &len);
   if (ie != nullptr && len <= PBL_WIFI_SSID_MAX) {
     memcpy(ssid, ie, len);
     ssid[len] = '\0';
@@ -41,26 +32,24 @@ static void prv_scan_result(const struct pbl_wifi *wifi, const struct pbl_wifi_b
 
   pbl_print("%02x:%02x:%02x:%02x:%02x:%02x %u MHz %d dBm %s %s\n", bss->bssid[0], bss->bssid[1],
             bss->bssid[2], bss->bssid[3], bss->bssid[4], bss->bssid[5], bss->freq_mhz,
-            bss->rssi_dbm,
-            (prv_find_ie(bss, IE_RSN, &len) != nullptr)
-                ? "rsn"
-                : (((bss->capability & CAPA_PRIVACY) != 0U) ? "protected" : "open"),
-            ssid);
+            bss->rssi_dbm, s_security[pbl_wifi_get_security(bss)], ssid);
 }
 
 static void prv_scan_done(const struct pbl_wifi *wifi, int status, void *arg) {
   pbl_print("scan done (%d)\n", status);
 }
 
-static void prv_connected(const struct pbl_wifi *wifi, int status,
-                          const uint8_t bssid[PBL_WIFI_ADDR_LEN], void *arg) {
-  if (status != 0) {
-    pbl_print("connection failed (%d)\n", status);
+static void prv_connected(const struct pbl_wifi *wifi, const struct pbl_wifi_connect_result *result,
+                          void *arg) {
+  const uint8_t *bssid = result->bssid;
+
+  if (result->status != 0U) {
+    pbl_print("connection failed, status %u\n", result->status);
     return;
   }
 
-  pbl_print("connected to %02x:%02x:%02x:%02x:%02x:%02x\n", bssid[0], bssid[1], bssid[2], bssid[3],
-            bssid[4], bssid[5]);
+  pbl_print("connected to %02x:%02x:%02x:%02x:%02x:%02x, %u MHz\n", bssid[0], bssid[1], bssid[2],
+            bssid[3], bssid[4], bssid[5], result->freq_mhz);
 }
 
 static void prv_disconnected(const struct pbl_wifi *wifi, uint16_t reason, void *arg) {
@@ -146,16 +135,40 @@ static int prv_cmd_ps(const struct pbl_shell *sh, size_t argc, char **argv) {
   return prv_result(sh, pbl_wifi_set_power_save(WIFI, enable));
 }
 
-static int prv_cmd_rssi(const struct pbl_shell *sh, size_t argc, char **argv) {
-  int8_t rssi;
+static int prv_cmd_link(const struct pbl_shell *sh, size_t argc, char **argv) {
+  struct pbl_wifi_link link;
   int ret;
 
-  ret = pbl_wifi_get_rssi(WIFI, &rssi);
+  ret = pbl_wifi_get_link(WIFI, &link);
   if (ret != 0) {
     return prv_result(sh, ret);
   }
 
-  pbl_shell_print(sh, "%d dBm", rssi);
+  pbl_shell_print(sh, "%d dBm, %u kbit/s", link.rssi_dbm, (unsigned int)link.tx_rate_kbps);
+
+  return 0;
+}
+
+static int prv_cmd_channels(const struct pbl_shell *sh, size_t argc, char **argv) {
+  struct pbl_wifi_chan chans[PBL_WIFI_CHANS_MAX];
+  char country[3];
+  size_t num;
+
+  if (argc > 1U) {
+    int ret = pbl_wifi_set_country(WIFI, argv[1]);
+
+    if (ret != 0) {
+      return prv_result(sh, ret);
+    }
+  }
+
+  pbl_wifi_get_country(WIFI, country);
+  num = pbl_wifi_get_channels(WIFI, chans);
+  pbl_shell_print(sh, "country %s", country);
+  for (size_t i = 0U; i < num; i++) {
+    pbl_shell_print(sh, "%u MHz %u dBm%s", chans[i].freq_mhz, chans[i].power_dbm,
+                    chans[i].passive ? " passive" : "");
+  }
 
   return 0;
 }
@@ -167,8 +180,10 @@ static const struct pbl_shell_cmd sub_wifi[] = {
   PBL_SHELL_CMD_ARG(connect, nullptr, "Join an open network <ssid>", prv_cmd_connect, 2, 0),
   PBL_SHELL_CMD_ARG(disconnect, nullptr, "Leave the network", prv_cmd_disconnect, 1, 0),
   PBL_SHELL_CMD_ARG(ps, nullptr, "Let the radio sleep between beacons: <on|off>", prv_cmd_ps, 2, 0),
-  PBL_SHELL_CMD_ARG(rssi, nullptr, "Print the signal strength of the access point", prv_cmd_rssi, 1,
-                    0),
+  PBL_SHELL_CMD_ARG(link, nullptr, "Print the signal strength and rate of the connection",
+                    prv_cmd_link, 1, 0),
+  PBL_SHELL_CMD_ARG(channels, nullptr, "Print the channels of the country, or set it: [code]",
+                    prv_cmd_channels, 1, 1),
   PBL_SHELL_SUBCMD_SET_END,
 };
 

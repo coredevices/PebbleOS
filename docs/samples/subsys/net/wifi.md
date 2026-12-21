@@ -3,20 +3,39 @@
 This sample starts the network stack on the board's Wi-Fi controller, whose
 interface is `wlan0`, and leaves it to the `net` shell command. `net wifi
 start` powers the controller, `net wifi scan` lists the networks around and
-`net wifi connect` joins one, open or with its WPA2 passphrase. Once joined
+`net wifi connect` joins one, open or with its passphrase. Once joined
 the interface is up, as `net if` shows, and the rest is as on any interface: `net ipv4 dhcp` takes the
 address, gateway and DNS servers from the network, `net resolve` looks names
 up and `net ping` sends echo requests. `net wifi ps on` lets the radio sleep
 between the beacons of the network, which delays what the station receives,
 and `net wifi listen 3`, before joining, makes that every third beacon.
 
+With a passphrase the station joins with WPA3 where the access point offers
+it and with WPA2 otherwise, and without one with Enhanced Open where offered.
+`-a wpa2`, `-a wpa3` or `-a owe` takes one of them only. `-b` picks the
+access point by its address, `-B 5` or `-B 2.4` a band, `-f` a channel by
+its frequency, and `-H` asks for a network that hides its name; `net wifi
+scan` takes the band, channel and a name too, and `-p` only listens.
+`net wifi status` shows the network joined, its security, the signal and
+the rate, or why joining failed: a passphrase the access point refused, no
+access point found. The station keeps to the channels and power of the country its access point
+announces while joined to it, and of `CONFIG_WIFI_COUNTRY` otherwise, the
+rules that hold nearly anywhere by default, which only listen on 5 GHz.
+`net wifi country`, as `net wifi country DE`, sets one to keep to instead,
+which a device that has to ask for networks on 5 GHz before joining one
+needs, and `net wifi country auto` follows the access point again. `net
+wifi mac`, while stopped, sets another MAC address.
+
 ```text
 shell> net wifi start
 shell> net wifi scan
-02:00:00:12:34:56 2437 MHz  -52 dBm secure workshop
-02:00:00:65:43:21 5220 MHz  -71 dBm secure workshop-5g
-02:00:00:aa:bb:cc 2412 MHz  -80 dBm open   guests
+02:00:00:12:34:56 2437 MHz  -52 dBm wpa2/3 workshop
+02:00:00:65:43:21 5220 MHz  -71 dBm wpa3   workshop-5g
+02:00:00:aa:bb:cc 2412 MHz  -80 dBm owe    guests
 shell> net wifi connect workshop correct-horse-battery
+shell> net wifi status
+state connected, network 'workshop'
+bssid 02:00:00:12:34:56, 2437 MHz, wpa3 mfp, -52 dBm, 65000 kbit/s
 shell> net if
 1: wlan0 up mtu 1500 metric 100 02:00:00:02:a2:f7
 shell> net ipv4 dhcp
