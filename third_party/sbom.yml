@@ -134,12 +134,22 @@ components:
     purl: pkg:github/coredevices/mynewt-nimble@4e3222c12dae501915a96207091dd7bfbe514297
     url: https://github.com/coredevices/mynewt-nimble
 
+  - name: aic8800-firmware
+    path: nonfree/pebbleos-nonfree/aic8800
+    type: firmware
+    supplier: AIC semiconductor
+    description: Firmware of the AIC8800D80 Wi-Fi controllers, loaded at every start
+    version: 6.9.1.1
+    commit: f14a41253e6d563d9976993247f80c7594060ed1
+    license: LicenseRef-AIC-Firmware
+    url: https://git.kernel.org/pub/scm/linux/kernel/git/firmware/linux-firmware.git/tree/LICENSES/LICENSE.aic
+
   - name: nrf_fuel_gauge
     path: nonfree/pebbleos-nonfree/npm1300
     type: library
     supplier: Nordic Semiconductor ASA
     description: nRF Fuel Gauge library and battery models, from sdk-nrfxlib 8f9ab9b01dd3
-    commit: 16f747ae5c62b3e6198e8ec65d55f827329afb46
+    commit: f14a41253e6d563d9976993247f80c7594060ed1
     license: LicenseRef-Nordic-5-Clause
     url: https://github.com/nrfconnect/sdk-nrfxlib
 
@@ -148,7 +158,7 @@ components:
     type: library
     supplier: Nordic Semiconductor ASA
     description: Multiprotocol service layer for the nRF54L15 and nRF54LM20, from sdk-nrfxlib v3.4.2
-    commit: 16f747ae5c62b3e6198e8ec65d55f827329afb46
+    commit: f14a41253e6d563d9976993247f80c7594060ed1
     license: LicenseRef-Nordic-5-Clause
     url: https://github.com/nrfconnect/sdk-nrfxlib
 
@@ -157,7 +167,7 @@ components:
     type: library
     supplier: Nordic Semiconductor ASA
     description: Bluetooth LE controller for the nRF54L15 and nRF54LM20, from sdk-nrfxlib v3.4.2
-    commit: 16f747ae5c62b3e6198e8ec65d55f827329afb46
+    commit: f14a41253e6d563d9976993247f80c7594060ed1
     license: LicenseRef-Nordic-5-Clause
     url: https://github.com/nrfconnect/sdk-nrfxlib
 
@@ -166,14 +176,14 @@ components:
     type: firmware
     supplier: Shanghai Hynitron Microelectronics Co., Ltd
     description: CST816 touch controller firmware
-    commit: 16f747ae5c62b3e6198e8ec65d55f827329afb46
+    commit: f14a41253e6d563d9976993247f80c7594060ed1
     license: LicenseRef-Hynitron-5-Clause
 
   - name: gh3x2x
     path: nonfree/pebbleos-nonfree/gh3x2x
     supplier: Shenzhen Goodix Technology Co., Ltd.
     description: GH3x2x heart rate algorithms
-    commit: 16f747ae5c62b3e6198e8ec65d55f827329afb46
+    commit: f14a41253e6d563d9976993247f80c7594060ed1
     license: LicenseRef-Goodix-5-Clause
 
   - name: sf32lb52-lcpu-patch
@@ -181,7 +191,7 @@ components:
     type: firmware
     supplier: SiFli Technology
     description: SF32LB52 LCPU (Bluetooth controller) firmware patches
-    commit: 16f747ae5c62b3e6198e8ec65d55f827329afb46
+    commit: f14a41253e6d563d9976993247f80c7594060ed1
     license: LicenseRef-SiFli-5-Clause
 
   - name: sf32lb57-lcpu-patch
@@ -189,7 +199,7 @@ components:
     type: firmware
     supplier: SiFli Technology
     description: SF32LB57 LCPU (Bluetooth controller) firmware patches
-    commit: 16f747ae5c62b3e6198e8ec65d55f827329afb46
+    commit: f14a41253e6d563d9976993247f80c7594060ed1
     license: LicenseRef-SiFli-5-Clause
 
   - name: snowy-display-bitstream
@@ -197,7 +207,7 @@ components:
     type: firmware
     supplier: Pebble Technology Corp.
     description: Pebble Time display FPGA bitstream, with its zero runs encoded
-    commit: 16f747ae5c62b3e6198e8ec65d55f827329afb46
+    commit: f14a41253e6d563d9976993247f80c7594060ed1
     license: Apache-2.0
 
   - name: ti-cc256xb-init-script
@@ -206,7 +216,7 @@ components:
     supplier: Texas Instruments Incorporated
     description: TI CC256xB Bluetooth controller init script
     version: 6.7.16
-    commit: 16f747ae5c62b3e6198e8ec65d55f827329afb46
+    commit: f14a41253e6d563d9976993247f80c7594060ed1
     license: LicenseRef-TI-Text-File
 
   - name: picolibc
