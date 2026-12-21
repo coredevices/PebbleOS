@@ -16,7 +16,7 @@ from extract_comments import extract_comments
 from extract_symbol_info import extract_symbol_info
 from generate_app_header import active_lines, make_app_header, selected_argument
 from generate_app_sdk_version_header import generate_app_sdk_version_header
-from generate_app_shim import make_app_shim_lib
+from generate_app_shim import ABIS, make_app_shim_lib
 from generate_fw_shim import make_fw_shims
 from generate_json_api_description import make_json_api_description
 
@@ -133,6 +133,7 @@ def generate_shim_files(
     platform_name,
     internal_sdk_build=False,
     build_shim_lib=True,
+    abi=ABIS[0],
     autoconf=None,
 ):
     if internal_sdk_build:
@@ -278,7 +279,7 @@ Hint: Add appropriate headers to the \"files\" array in exported_symbols.json"""
 
     # Build libpebble.a for our apps to compile against
     if build_shim_lib:
-        make_app_shim_lib(sorted_functions, sdk_lib_dir)
+        make_app_shim_lib(sorted_functions, sdk_lib_dir, abi)
 
     # Build pebble.auto.c to build into our firmware
     make_fw_shims(sorted_functions, pbl_output_dir)
@@ -315,6 +316,9 @@ if __name__ == "__main__":
         "--internal-sdk-build", action="store_true", help="build internal SDK"
     )
     parser.add_argument("--autoconf", help="Kconfig autoconf.h to predefine while parsing")
+    parser.add_argument(
+        "--abi", choices=ABIS, default=ABIS[0], help="ABI libpebble.a is built for"
+    )
 
     options = parser.parse_args()
 
@@ -357,6 +361,7 @@ if __name__ == "__main__":
         options.platform_name,
         internal_sdk_build=options.internal_sdk_build,
         autoconf=options.autoconf,
+        abi=options.abi,
     )
 
     expand_compiler_macros(pbl_root_dir, sdk_include_dir)

@@ -37,13 +37,13 @@ DESCRIPTOR_VERSION = 1
 # What app binaries are compiled for, the first being that of every platform.
 ABIS = ("armv7m", "rv32imc")
 
-# The ABIs no firmware runs yet. What a binary of one is compiled with may
+# The ABIs no watch runs yet. What a binary of one is compiled with may
 # still change, so a project is only built for one it asks for.
 EXPERIMENTAL_ABIS = ("rv32imc",)
 
 # The number a binary and a watch say their ABI by. An ABI is given one when
 # it is no longer experimental, and keeps it: until then its binaries say
-# ABI_UNASSIGNED, which no firmware runs.
+# ABI_UNASSIGNED, which only firmware made to test it runs.
 ABI_NUMBERS = {"armv7m": 1}
 ABI_UNASSIGNED = 0xFF
 

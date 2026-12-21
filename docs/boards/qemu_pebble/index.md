@@ -48,3 +48,6 @@ the third UART.
 
 The `rv32` core runs on its own emulator, `qemu-pebble-riscv32`, which has
 the same machine and devices as `qemu-pebble`.
+Pebble OS on it runs apps compiled for `rv32imc`, the experimental RISC-V
+ABI of the app SDK ({doc}`../../sdk/platforms`), which is how that ABI is
+tested.
