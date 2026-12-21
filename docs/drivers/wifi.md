@@ -25,6 +25,11 @@ class carries the table, which `tools/wifi/gen_regdom.py` generates from
 the database's `db.txt`, and tells the security of a network found by a
 scan from its information elements.
 
+A controller can report the signal of its access point crossing a
+threshold, either way, which the user takes as the time to look for a
+better access point of the network. Asked to join another access point of
+the network it is joined to, the controller moves to it, reassociating.
+
 A connected controller keeps its radio on unless told it may sleep between the
 beacons of the network: asleep, it hears of what the access point holds for
 it at the next beacon, which delays what it receives. A listen interval, set
@@ -73,7 +78,8 @@ its 3.3 V regulator.
 The driver takes the channels of the country at every start, and again
 when the country changes while started. It can use another MAC address
 than the controller's own, and reports the rate it sends at with the signal
-strength.
+strength. The controller takes 40 MHz channels on 2.4 and 5 GHz where the
+access point offers them, and reports the signal crossing a threshold.
 
 A thread serves the controller. On a host that signals the card interrupt,
 `cap-sdio-irq`, it wakes with it; on any other it polls the controller, every

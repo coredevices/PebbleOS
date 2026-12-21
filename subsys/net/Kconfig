@@ -60,6 +60,45 @@ config NET_WIFI
       (pbl/net/wifi.h): a station that joins open, Enhanced Open, WPA2
       and WPA3 networks. It takes one of NET_IFACES.
 
+if NET_WIFI
+
+config NET_WIFI_NETWORKS
+    int "Saved networks"
+    default 4
+    range 1 16
+    help
+      How many networks the station can save, and join on its own.
+
+config NET_WIFI_AUTOCONNECT
+    bool "Join saved networks when started"
+    default y
+    help
+      Join whichever saved network is found when the station starts,
+      as pbl_net_wifi_connect() with no network does.
+
+config NET_WIFI_SIGNAL_THRESHOLD
+    int "Low signal threshold (dBm)"
+    default -70
+    range -100 -1
+    help
+      Signal below which the station looks for a better access point
+      of its network more often, and tells of it.
+
+config NET_WIFI_STORE
+    bool "Keep saved networks in a file"
+    depends on FS
+    help
+      Keep the saved networks, passphrases included, in a file of a
+      mounted file system, so that they last across restarts. The file
+      is replaced whole on each change.
+
+config NET_WIFI_STORE_FILE
+    string "File of the saved networks"
+    depends on NET_WIFI_STORE
+    default "/wifi"
+
+endif # NET_WIFI
+
 config NET_PPP
     bool "PPP link"
     depends on UART

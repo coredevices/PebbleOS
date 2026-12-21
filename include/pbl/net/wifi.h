@@ -140,7 +140,8 @@ struct pbl_net_wifi_status {
   enum pbl_net_wifi_failure failure;
   /** 802.11 status or reason code of the failure, 0 if none came. */
   uint16_t failure_code;
-  /** Name of the network asked for, which is not a string. The rest is only valid connected. */
+  /** Name of the network joined or asked for, which is not a string. The rest is only valid
+   *  connected. */
   uint8_t ssid[PBL_NET_WIFI_SSID_MAX];
   /** Length of the network name, in bytes. */
   size_t ssid_len;
@@ -156,6 +157,18 @@ struct pbl_net_wifi_status {
   int8_t rssi_dbm;
   /** Rate frames are sent at, in kbit/s, or 0 if unknown. */
   uint32_t tx_rate_kbps;
+  /** Whether the signal is below the threshold, see pbl_net_wifi_set_signal_threshold(). */
+  bool signal_low;
+};
+
+/** A saved network, as listed. */
+struct pbl_net_wifi_network {
+  /** Network name, as a string. */
+  char ssid[PBL_NET_WIFI_SSID_MAX + 1];
+  /** Security. */
+  enum pbl_net_wifi_auth auth;
+  /** Whether it has a passphrase. */
+  bool has_passphrase;
 };
 
 /** A network found by a scan. */
@@ -222,14 +235,61 @@ int pbl_net_wifi_scan(const struct pbl_net_wifi_scan_params *params, pbl_net_wif
  * @brief Join a network, and keep it joined until pbl_net_wifi_disconnect().
  *
  * Returns once the network is set: the link of the interface tells when it is joined, and
- * pbl_net_wifi_get_status() why it is not.
+ * pbl_net_wifi_get_status() why it is not. Among the access points of the network, the station
+ * moves to a better one when the signal goes below the threshold.
  *
- * @param params Network, copied.
+ * @param params Network, copied, or NULL for whichever saved network is found, the first saved
+ *               first.
  * @retval 0 Success.
  * @retval -EINVAL Invalid name, passphrase or channel, or a passphrase the security does not take.
  * @retval -ENETDOWN Not started.
  */
 int pbl_net_wifi_connect(const struct pbl_net_wifi_params *params);
+
+/**
+ * @brief Save a network, which the station joins when started, if it finds no earlier one.
+ *
+ * A saved network of the same name is replaced, and keeps its place. With @c CONFIG_NET_WIFI_STORE
+ * the networks are kept in a settings file, read at the first start.
+ *
+ * @param params Network.
+ * @retval 0 Success.
+ * @retval -EINVAL Invalid name, passphrase or channel.
+ * @retval -ENOMEM As many networks as @c CONFIG_NET_WIFI_NETWORKS are saved.
+ * @return Another negative errno if the settings file could not be written.
+ */
+int pbl_net_wifi_add_network(const struct pbl_net_wifi_params *params);
+
+/**
+ * @brief Forget a saved network.
+ *
+ * @param ssid Network name.
+ * @retval 0 Success.
+ * @retval -ENOENT No such network is saved.
+ * @return Another negative errno if the settings file could not be written.
+ */
+int pbl_net_wifi_remove_network(const char *ssid);
+
+/**
+ * @brief List the saved networks, the first one first.
+ *
+ * @param[out] networks Networks.
+ * @param max Room in @p networks.
+ * @return Number of networks saved, which may be more than @p max.
+ */
+size_t pbl_net_wifi_get_networks(struct pbl_net_wifi_network *networks, size_t max);
+
+/**
+ * @brief Set the signal below which the station looks for a better access point, and tells.
+ *
+ * The signal crossing it is told by a @c PBL_NET_EVENT_WIFI event, and the @c signal_low field of
+ * the status. It defaults to @c CONFIG_NET_WIFI_SIGNAL_THRESHOLD and is kept across stops.
+ *
+ * @param dbm Threshold, in dBm, below 0.
+ * @retval 0 Success.
+ * @retval -EINVAL Not below 0.
+ */
+int pbl_net_wifi_set_signal_threshold(int8_t dbm);
 
 /**
  * @brief Leave the network and forget it.
