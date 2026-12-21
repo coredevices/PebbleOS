@@ -21,5 +21,6 @@ config RAM_SHELL
 rsource "Kconfig.hyperram"
 rsource "Kconfig.stm32_fmc"
 rsource "Kconfig.qemu"
+rsource "Kconfig.xccela_psram"
 
 endif # RAM
