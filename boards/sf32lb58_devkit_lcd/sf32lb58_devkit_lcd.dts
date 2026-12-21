@@ -95,6 +95,14 @@
 	status = "okay";
 };
 
+&mpi1 {
+	status = "okay";
+};
+
+&mpi2 {
+	status = "okay";
+};
+
 &mpi5 {
 	status = "okay";
 };

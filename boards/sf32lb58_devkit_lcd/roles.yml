@@ -3,6 +3,7 @@
 
 console_uart: usart1
 flash: sip_flash
+extram: psram1
 status_led: led_green
 can_bus: can1
 watchdog: wdt1
