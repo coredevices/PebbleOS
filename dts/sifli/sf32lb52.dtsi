@@ -519,6 +519,12 @@
 					regulator-name = "ldo18";
 					regulator-pull-down;
 				};
+
+				ldo2: LDO2 {
+					regulator-name = "ldo2";
+					regulator-pull-down;
+					status = "disabled";
+				};
 			};
 		};
 
