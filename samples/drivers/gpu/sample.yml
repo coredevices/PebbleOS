@@ -11,6 +11,7 @@ expect:
   - 'Sample done'
 boards:
   - sf32lb57_dpi_hdk
+  - sf32lb52_devkit_ulp
   - stm32h747i_disco
 roles:
   - display
@@ -20,3 +21,4 @@ addons:
     - sifli_lcm_1p85
 integration:
   - sf32lb57_dpi_hdk
+  - sf32lb52_devkit_ulp
