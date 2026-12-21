@@ -133,7 +133,8 @@ them, and `ABI_BUILDS` there says what a binary of each is built with.
 | `rv32imc` | none yet | RV32IMC, `ilp32` calls, soft float, position independent, short enums | `riscv64-pebbleos-elf`, `riscv64-unknown-elf` or `riscv-none-elf` |
 
 Every platform is of the first ABI. `rv32imc` is **experimental**: no
-firmware loads a binary of it yet, so what such a binary is compiled with
+watch runs it, only the emulator's RISC-V core, which is there to test it
+({doc}`../boards/qemu_pebble/index`). What such a binary is compiled with
 may still change, and with it every binary built before. A project is
 only built for it when it asks (`PEBBLE_ABIS`, {doc}`app_build`), and
 nothing serves those binaries to a watch.
@@ -145,8 +146,8 @@ many that run them.
 A binary and a watch say their ABI by its number. An ABI is given one
 when it is no longer experimental, and then keeps it and what it stands
 for: one that turns out wrong is replaced by another, with a name and a
-number of its own. Until then its binaries say 255, which no firmware
-runs, and a bundle tells them apart by name.
+number of its own. Until then its binaries say 255, which only firmware
+made to test it runs, and a bundle tells them apart by name.
 
 A binary says its ABI in its platform info, and a
 watch refuses one of another ABI before it runs it. A binary without
@@ -212,10 +213,10 @@ A binary of any ABI has the same header and is loaded the same way
   stays null, or a value that is no address. The build fails for a word
   outside of what is loaded.
 
-### Testing an ABI nothing runs
+### Testing an ABI no watch runs
 
-No firmware runs `rv32imc`, so its binaries are run on the host, by
-`pebble/tests/sdk/`:
+No watch runs `rv32imc`, so its binaries are run on the host, by
+`pebble/tests/sdk/`, and on the emulator:
 
 ```
 pbl sdk 0.0.0 --platform emery --abi rv32imc
@@ -237,8 +238,30 @@ instruction that is not of the ABI, or a read or write outside the app,
 its stack and what a function returned, ends the run.
 
 That checks what is the same on any firmware: the trampolines, how
-arguments are passed, the entry point and the relocations. It does not
-check the firmware that will run these binaries, which does not exist.
+arguments are passed, the entry point and the relocations.
+
+The firmware itself is checked on the emulator, whose `rv32` core runs
+`rv32imc` apps: built for RISC-V, the firmware makes the `libpebble.a` of
+that ABI (`CONFIG_PLATFORM_ABI`) and says the ABI's number, 255 while it
+is experimental. An integration test has a phone send it an app out of a
+bundle, the binary of its ABI and then the one of another, and expects
+the first to run and the second to be refused
+({doc}`../development/tests/integration`). The kernel has no user mode on
+RISC-V yet, so an app runs there with the firmware's privileges: enough
+to test an ABI, and one more reason no watch runs it:
+
+```
+cmake -S pebble/tests/sdk/fixtures/app -B build-app -G Ninja -DPEBBLE_ABIS=rv32imc
+cmake --build build-app
+pbl -b build-rv32 configure --board qemu_pebble/rv32 -DCONFIG_NIMBLE_HCI_DRIVER=y pebble/apps/normal
+pbl -b build-rv32 build qemu_image_micro qemu_image_spi
+pbl -b build-rv32 itest --no-build --bt-hci virtual --app-bundle "$PWD/build-app/app.pbb" \
+    pebble/tests/integration/bluetooth/test_app_install.py
+```
+
+with `PEBBLE_SDK` naming the SDK built above for the first two commands.
+The same test runs on the Cortex-M cores, with the binary of the first
+ABI.
 
 Only a flexible binary is built for another ABI than the first: a binary
 built for a platform is for watches that all have the first. It is named

@@ -180,6 +180,11 @@ def pytest_addoption(parser):
         "that install it",
     )
     group.addoption(
+        "--app-bundle",
+        metavar="PATH",
+        help="An app bundle (.pbb) built with the app SDK, for tests that install it",
+    )
+    group.addoption(
         "--update-golden",
         action="store_true",
         help="Write screenshots as the new golden images instead of comparing",
