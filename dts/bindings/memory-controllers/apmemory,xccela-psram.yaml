@@ -1,0 +1,44 @@
+# SPDX-License-Identifier: (GPL-2.0-only OR BSD-2-Clause)
+%YAML 1.2
+---
+$id: http://devicetree.org/schemas/memory-controllers/apmemory,xccela-psram.yaml#
+$schema: http://devicetree.org/meta-schemas/core.yaml#
+
+title: AP Memory Xccela PSRAM
+
+maintainers:
+  - Gerard Marull-Paretas <gerard@teslabs.com>
+
+description:
+  PSRAM with an Xccela interface, an octal DDR bus with a strobe, on a
+  controller that maps it in its memory window. Its size and manufacturer are
+  read from its mode registers.
+
+properties:
+  compatible:
+    const: apmemory,xccela-psram
+
+  reg:
+    maxItems: 1
+
+  vcc-supply:
+    description: Supply of the memory.
+
+required:
+  - compatible
+  - reg
+
+additionalProperties: false
+
+examples:
+  - |
+    spi {
+        #address-cells = <1>;
+        #size-cells = <0>;
+
+        psram@0 {
+            compatible = "apmemory,xccela-psram";
+            reg = <0>;
+            vcc-supply = <&ldo18>;
+        };
+    };
