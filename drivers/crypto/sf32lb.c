@@ -228,4 +228,9 @@ const struct pbl_crypto_ops pbl_crypto_sf32lb_ops = {
   .aes_ecb = prv_aes_ecb,
 };
 
+const struct pbl_crypto_ops pbl_crypto_sf32lb58_ops = {
+  .aes_ecb = prv_aes_ecb,
+};
+
 #include PBL_DT_INSTANCES(sifli_sf32lb52_aes)
+#include PBL_DT_INSTANCES(sifli_sf32lb58_aes)

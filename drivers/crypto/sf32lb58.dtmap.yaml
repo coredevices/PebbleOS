@@ -1,0 +1,11 @@
+# SPDX-FileCopyrightText: 2026 Core Devices LLC
+# SPDX-License-Identifier: Apache-2.0
+
+compatible: sifli,sf32lb58-aes
+config: CRYPTO_SF32LB
+class: crypto
+define: PBL_CRYPTO_SF32LB58_DEFINE
+args:
+  - name: true
+  - reg: 0
+  - clock: 0
