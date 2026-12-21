@@ -125,3 +125,6 @@
 0034-dt-bindings-arm-stm32-Add-NUCLEO-H723ZG.patch:
   type: permanent
   reason: Upstream describes no STM32H723 part.
+0035-dt-bindings-iio-st-st-sensors-Add-LIS2DU12-and-LIS2DUX12.patch:
+  type: temporary
+  status: not-submitted
