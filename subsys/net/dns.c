@@ -427,6 +427,7 @@ size_t pbl_net_get_dns(struct pbl_net_sockaddr *servers, size_t max) {
 static int prv_query(const struct pbl_net_sockaddr *server, const uint8_t *qname, size_t qname_len,
                      uint16_t qtype, struct pbl_net_sockaddr *addrs, size_t max, uint32_t *ttl_s,
                      pbl_timeout_t timeout) {
+  uint64_t deadline = pbl_uptime_ticks() + timeout.ticks;
   uint8_t msg[512];
   uint32_t r;
   uint16_t id;
@@ -458,7 +459,10 @@ static int prv_query(const struct pbl_net_sockaddr *server, const uint8_t *qname
   }
 
   while (ret >= 0) {
-    len = pbl_net_recv(s, msg, sizeof(msg), timeout);
+    uint64_t now = pbl_uptime_ticks();
+
+    len = pbl_net_recv(s, msg, sizeof(msg),
+                       now < deadline ? PBL_TICKS((pbl_tick_t)(deadline - now)) : PBL_NO_WAIT);
     if (len < 0) {
       ret = len == -EAGAIN ? -ETIMEDOUT : len;
       break;
