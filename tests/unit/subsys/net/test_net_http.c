@@ -720,6 +720,20 @@ PBL_TEST(net_http, chunk_waits_each_have_the_timeout) {
   pbl_test_assert_eq(prv_get("http://192.0.2.1/"), 0);
   pbl_test_assert_str_eq(s_body, "abcd");
 }
+
+static int prv_header_positive(const char *name, const char *value, void *user) {
+  return 1;
+}
+
+PBL_TEST(net_http, only_negative_header_returns_end_it) {
+  const struct pbl_net_http_request req = {.url = "http://192.0.2.1/"};
+  struct pbl_net_http_response resp = {.on_header = prv_header_positive, .on_body = prv_on_body};
+
+  fake_sock_rx_str(0, "HTTP/1.1 200 OK\r\nContent-Length: 2\r\n\r\nok");
+  pbl_test_assert_eq(pbl_net_http_request(&req, &resp, TIMEOUT), 0);
+  pbl_test_assert_str_eq(s_body, "ok");
+}
+
 PBL_TEST(net_http, no_time_limit) {
   struct pbl_net_http_response resp = {.on_body = prv_on_body};
 
