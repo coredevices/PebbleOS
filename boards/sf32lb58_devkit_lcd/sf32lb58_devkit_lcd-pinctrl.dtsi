@@ -1,0 +1,19 @@
+// SPDX-FileCopyrightText: 2026 Core Devices LLC
+// SPDX-License-Identifier: (GPL-2.0-only OR BSD-2-Clause)
+
+&pinctrl_hpsys {
+	usart1_default: usart1-default-state {
+		tx-pins {
+			pins = "PA31";
+			function = "usart1_txd";
+			drive-strength = <4>;
+		};
+
+		rx-pins {
+			pins = "PA32";
+			function = "usart1_rxd";
+			input-enable;
+			bias-pull-up;
+		};
+	};
+};

@@ -7,8 +7,8 @@
 The table goes in the ptable partition, at the start of the boot flash. Only
 the entries the ROM needs to boot from flash are filled: the table itself and
 the image it boots in place, in the secondary bootloader slot: the firmware,
-or the bootloader that boots it. The SF32LB52 and SF32LB57
-ROMs read the same layout; see the SiFli SDK documentation on the bootloader.
+or the bootloader that boots it. The SF32LB52, SF32LB57
+and SF32LB58 ROMs read the same layout; see the SiFli SDK documentation on the bootloader.
 """
 
 import argparse
