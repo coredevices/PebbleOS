@@ -8,6 +8,7 @@
 #include <stdint.h>
 
 #include <pbl/drivers/i2c.h>
+#include <pbl/drivers/regulator.h>
 #include <pbl/drivers/sensor/driver.h>
 #include <pbl/kernel/work.h>
 
@@ -20,7 +21,7 @@
  * data rate. Reads run a single measurement when not sampling.
  *
  * @code{.c}
- * PBL_MMC5603NJ_DEFINE(s_mmc5603nj, &s_i2c2, 0x30,
+ * PBL_MMC5603NJ_DEFINE(s_mmc5603nj, &s_i2c2, 0x30, nullptr,
  *                      PBL_SENSOR_MOUNT_MATRIX(0, -1, 0, 1, 0, 0, 0, 0, 1));
  * const struct pbl_sensor *const MAG = &s_mmc5603nj;
  * @endcode
@@ -45,6 +46,8 @@ struct pbl_mmc5603nj {
   struct pbl_mmc5603nj_state *state;
   /** I2C device. */
   struct pbl_i2c_dev i2c;
+  /** Supply, or NULL. */
+  const struct pbl_regulator *supply;
 };
 
 /** @cond INTERNAL_HIDDEN */
@@ -60,9 +63,10 @@ extern const struct pbl_sensor_chan pbl_mmc5603nj_chans[3];
  * @param sym Symbol of the instance, a struct pbl_sensor.
  * @param _bus I2C bus.
  * @param _addr 7-bit I2C address.
+ * @param _supply Supply, or NULL.
  * @param ... Mounting, from PBL_SENSOR_MOUNT_MATRIX().
  */
-#define PBL_MMC5603NJ_DEFINE(sym, _bus, _addr, ...)                               \
+#define PBL_MMC5603NJ_DEFINE(sym, _bus, _addr, _supply, ...)                      \
   PBL_SENSOR_STREAM_STATE_DEFINE(sym, 2, 6);                                      \
   static struct pbl_mmc5603nj_state sym##_mmc5603nj_state;                        \
   PBL_DEVICE_INSTANCE(sym, struct pbl_mmc5603nj, struct pbl_sensor, sensor) = {   \
@@ -70,6 +74,7 @@ extern const struct pbl_sensor_chan pbl_mmc5603nj_chans[3];
                               pbl_mmc5603nj_chans, 0U, __VA_ARGS__),              \
     .state = &sym##_mmc5603nj_state,                                              \
     .i2c = PBL_I2C_DEV(_bus, _addr),                                              \
+    .supply = (_supply),                                                          \
   }
 
 /** @} */

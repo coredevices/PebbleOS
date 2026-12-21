@@ -8,6 +8,8 @@ define: PBL_MMC5603NJ_DEFINE
 args:
   - parent: i2c
   - reg: 0
+  - supply: vdd
+    default: nullptr
   - strings: mount-matrix
     default: [1, 0, 0, 0, 1, 0, 0, 0, 1]
     wrap: PBL_SENSOR_MOUNT_MATRIX
