@@ -11,7 +11,7 @@ maintainers:
 
 description:
   WDT1 of the SF32LB52, SF32LB57 and SF32LB58, and the IWDT of the SF32LB57, in
-  its always-on domain. They count clk_wdt of the PMUC, clk_lp on the SF32LB58. On the SF32LB52 WDT1
+  its always-on domain. They count clk_wdt of the PMUC, clk_lp on the SF32LB58. On the SF32LB52 and SF32LB58 WDT1
   resets the system through the PMUC, on the SF32LB57 only the IWDT does.
 
 allOf:
@@ -19,7 +19,9 @@ allOf:
   - if:
       properties:
         compatible:
-          const: sifli,sf32lb52-wdt
+          enum:
+            - sifli,sf32lb52-wdt
+            - sifli,sf32lb58-wdt
     then:
       required:
         - sifli,hpsys-cfg

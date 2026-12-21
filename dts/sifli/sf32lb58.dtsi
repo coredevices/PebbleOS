@@ -147,6 +147,7 @@
 			compatible = "sifli,sf32lb58-wdt";
 			reg = <0x40014000 0x1000>;
 			clocks = <&pmuc SF32LB58_PMUC_CLK_LP>;
+			sifli,hpsys-cfg = <&hpsys_cfg>;
 			sifli,pmuc = <&pmuc>;
 			status = "disabled";
 		};

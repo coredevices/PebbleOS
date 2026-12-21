@@ -152,4 +152,4 @@ const struct pbl_clk_controller_ops pbl_clk_sf32lb58_pmuc_ops = {
   .set_parent = prv_set_parent,
 };
 
-#include PBL_DT_INSTANCES(sifli_sf32lb58_pmuc)
+#include PBL_DT_INSTANCES(sifli_sf32lb58_pmuc_clk)
