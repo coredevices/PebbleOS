@@ -12,13 +12,18 @@
 #include <pbl/util/math.h>
 #include <pbl/util/misc.h>
 
-#include <hardware/sf32lb57_lcdc.h>
-
 // Fastest clock panel registers are read back at
 #define LCDC_READ_CLOCK_HZ 2000000U
 
+#ifdef CONFIG_SOC_SF32LB57
 #define LCDC_INTF_CLK_DIV_MAX 15U
 #define LCDC_SDR_DIV_MAX      255U
+#define LCDC_CLK_DIV_MIN      1U
+#define LCDC_CLK_DIV_MAX      (LCDC_INTF_CLK_DIV_MAX * LCDC_SDR_DIV_MAX)
+#else
+#define LCDC_CLK_DIV_MIN 2U
+#define LCDC_CLK_DIV_MAX 255U
+#endif
 
 // Quad SPI opcodes, followed by a 24-bit address holding the command in its middle byte
 #define QSPI_OP_WRITE_CMD    0x02U
@@ -38,14 +43,15 @@ static int prv_clock_div(const struct pbl_display_sf32lb57_lcdc *lcdc, uint32_t 
   }
 
   rate = (uint32_t)(rate_mhz / 1000U);
-  *div = PBL_DIV_ROUND_UP(rate, clock_hz);
-  if (*div == 0U || *div > LCDC_INTF_CLK_DIV_MAX * LCDC_SDR_DIV_MAX) {
+  *div = PBL_MAX(PBL_DIV_ROUND_UP(rate, clock_hz), LCDC_CLK_DIV_MIN);
+  if (rate == 0U || *div > LCDC_CLK_DIV_MAX) {
     return -EINVAL;
   }
 
   return 0;
 }
 
+#ifdef CONFIG_SOC_SF32LB57
 // The interface and SPI dividers with the smallest product not under the total, the interface
 // one as large as it can be
 static void prv_set_div(const struct pbl_display_sf32lb57_lcdc *lcdc, uint32_t div) {
@@ -61,18 +67,33 @@ static void prv_set_div(const struct pbl_display_sf32lb57_lcdc *lcdc, uint32_t d
     }
   }
 
-  prv_modify(lcdc, SF32LB57_LCDC_LCD_CONF_OFFSET,
-             SF32LB57_LCDC_LCD_CONF_INTF_CLK_DIV_MASK | SF32LB57_LCDC_LCD_CONF_INTF_CLK_DIV2P5_SEL,
-             PBL_FIELD_PREP(SF32LB57_LCDC_LCD_CONF_INTF_CLK_DIV_MASK, intf) |
-                 SF32LB57_LCDC_LCD_CONF_INTF_CLK_DIV_UPDATE);
-  prv_modify(lcdc, SF32LB57_LCDC_SPI_IF_CONF_EXT_OFFSET,
-             SF32LB57_LCDC_SPI_IF_CONF_EXT_CLK_SDR_DIV_MASK,
-             PBL_FIELD_PREP(SF32LB57_LCDC_SPI_IF_CONF_EXT_CLK_SDR_DIV_MASK, sdr));
+  prv_modify(
+      lcdc, LCDC_LCD_CONF_OFFSET,
+      LCDC_LCD_CONF_INTF_CLK_DIV_MASK | LCDC_LCD_CONF_INTF_CLK_DIV2P5_SEL,
+      PBL_FIELD_PREP(LCDC_LCD_CONF_INTF_CLK_DIV_MASK, intf) | LCDC_LCD_CONF_INTF_CLK_DIV_UPDATE);
+  prv_modify(lcdc, LCDC_SPI_IF_CONF_EXT_OFFSET, LCDC_SPI_IF_CONF_EXT_CLK_SDR_DIV_MASK,
+             PBL_FIELD_PREP(LCDC_SPI_IF_CONF_EXT_CLK_SDR_DIV_MASK, sdr));
+}
+
+#else
+static void prv_set_div(const struct pbl_display_sf32lb57_lcdc *lcdc, uint32_t div) {
+  prv_modify(lcdc, LCDC_SPI_IF_CONF_OFFSET, LCDC_SPI_IF_CONF_CLK_DIV_MASK,
+             PBL_FIELD_PREP(LCDC_SPI_IF_CONF_CLK_DIV_MASK, div));
+}
+#endif
+
+// Panel registers are read back on the first data line
+static void prv_set_read_line(const struct pbl_display_sf32lb57_lcdc *lcdc) {
+#ifdef CONFIG_SOC_SF32LB57
+  prv_modify(lcdc, LCDC_SPI_IF_CONF_EXT_OFFSET, LCDC_SPI_IF_CONF_EXT_SPI_RD_SEL_MASK, 0U);
+#else
+  prv_modify(lcdc, LCDC_LCD_CONF_OFFSET, LCDC_LCD_CONF_SPI_RD_SEL_MASK, 0U);
+#endif
 }
 
 static void prv_set_cs_release(const struct pbl_display_sf32lb57_lcdc *lcdc, bool release) {
-  prv_modify(lcdc, SF32LB57_LCDC_SPI_IF_CONF_OFFSET, SF32LB57_LCDC_SPI_IF_CONF_SPI_CS_AUTO_DIS,
-             release ? SF32LB57_LCDC_SPI_IF_CONF_SPI_CS_AUTO_DIS : 0U);
+  prv_modify(lcdc, LCDC_SPI_IF_CONF_OFFSET, LCDC_SPI_IF_CONF_SPI_CS_AUTO_DIS,
+             release ? LCDC_SPI_IF_CONF_SPI_CS_AUTO_DIS : 0U);
 }
 
 // One transfer of 1 to 4 bytes, the first in the most significant byte sent
@@ -86,13 +107,13 @@ static int prv_single_write(const struct pbl_display_sf32lb57_lcdc *lcdc, uint32
   }
 
   prv_set_cs_release(lcdc, release);
-  prv_modify(lcdc, SF32LB57_LCDC_SPI_IF_CONF_OFFSET,
-             SF32LB57_LCDC_SPI_IF_CONF_RD_LEN_MASK | SF32LB57_LCDC_SPI_IF_CONF_WR_LEN_MASK |
-                 SF32LB57_LCDC_SPI_IF_CONF_SPI_RD_MODE,
-             PBL_FIELD_PREP(SF32LB57_LCDC_SPI_IF_CONF_WR_LEN_MASK, len - 1U));
-  prv_write(lcdc, SF32LB57_LCDC_LCD_WR_OFFSET, value);
-  prv_write(lcdc, SF32LB57_LCDC_LCD_SINGLE_OFFSET,
-            SF32LB57_LCDC_LCD_SINGLE_WR_TRIG | (data ? SF32LB57_LCDC_LCD_SINGLE_TYPE : 0U));
+  prv_modify(
+      lcdc, LCDC_SPI_IF_CONF_OFFSET,
+      LCDC_SPI_IF_CONF_RD_LEN_MASK | LCDC_SPI_IF_CONF_WR_LEN_MASK | LCDC_SPI_IF_CONF_SPI_RD_MODE,
+      PBL_FIELD_PREP(LCDC_SPI_IF_CONF_WR_LEN_MASK, len - 1U));
+  prv_write(lcdc, LCDC_LCD_WR_OFFSET, value);
+  prv_write(lcdc, LCDC_LCD_SINGLE_OFFSET,
+            LCDC_LCD_SINGLE_WR_TRIG | (data ? LCDC_LCD_SINGLE_TYPE : 0U));
 
   return 0;
 }
@@ -175,26 +196,24 @@ static int prv_command_read(const struct pbl_display_sf32lb57_lcdc *lcdc, uint8_
   }
 
   prv_set_cs_release(lcdc, true);
-  prv_modify(lcdc, SF32LB57_LCDC_SPI_IF_CONF_OFFSET,
-             SF32LB57_LCDC_SPI_IF_CONF_RD_LEN_MASK | SF32LB57_LCDC_SPI_IF_CONF_WR_LEN_MASK,
-             PBL_FIELD_PREP(SF32LB57_LCDC_SPI_IF_CONF_RD_LEN_MASK, len - 1U) |
-                 SF32LB57_LCDC_SPI_IF_CONF_SPI_RD_MODE);
-  prv_write(lcdc, SF32LB57_LCDC_LCD_SINGLE_OFFSET,
-            SF32LB57_LCDC_LCD_SINGLE_RD_TYPE | SF32LB57_LCDC_LCD_SINGLE_TYPE |
-                SF32LB57_LCDC_LCD_SINGLE_RD_TRIG);
+  prv_modify(lcdc, LCDC_SPI_IF_CONF_OFFSET,
+             LCDC_SPI_IF_CONF_RD_LEN_MASK | LCDC_SPI_IF_CONF_WR_LEN_MASK,
+             PBL_FIELD_PREP(LCDC_SPI_IF_CONF_RD_LEN_MASK, len - 1U) | LCDC_SPI_IF_CONF_SPI_RD_MODE);
+  prv_write(lcdc, LCDC_LCD_SINGLE_OFFSET,
+            LCDC_LCD_SINGLE_RD_TYPE | LCDC_LCD_SINGLE_TYPE | LCDC_LCD_SINGLE_RD_TRIG);
 
   ret = pbl_display_sf32lb57_lcdc__wait_idle(lcdc);
   if (ret != 0) {
     goto out;
   }
 
-  value = prv_read(lcdc, SF32LB57_LCDC_LCD_RD_OFFSET);
+  value = prv_read(lcdc, LCDC_LCD_RD_OFFSET);
   for (size_t i = 0U; i < len; i++) {
     data[i] = (uint8_t)(value >> (8U * i));
   }
 
 out:
-  prv_modify(lcdc, SF32LB57_LCDC_SPI_IF_CONF_OFFSET, SF32LB57_LCDC_SPI_IF_CONF_SPI_RD_MODE, 0U);
+  prv_modify(lcdc, LCDC_SPI_IF_CONF_OFFSET, LCDC_SPI_IF_CONF_SPI_RD_MODE, 0U);
   prv_set_div(lcdc, lcdc->state->write_div);
   pbl_mutex_unlock(&lcdc->state->lock);
 
@@ -219,32 +238,26 @@ static int prv_hw_init(const struct pbl_display_sf32lb57_lcdc *lcdc) {
     return ret;
   }
 
-  prv_modify(lcdc, SF32LB57_LCDC_LCD_CONF_OFFSET,
-             SF32LB57_LCDC_LCD_CONF_TARGET_LCD_MASK | SF32LB57_LCDC_LCD_CONF_LCD_INTF_SEL_MASK |
-                 SF32LB57_LCDC_LCD_CONF_LCD_FORMAT_MASK | SF32LB57_LCDC_LCD_CONF_AHB_FORMAT_MASK |
-                 SF32LB57_LCDC_LCD_CONF_SPI_LCD_FORMAT_MASK |
-                 SF32LB57_LCDC_LCD_CONF_DPI_LCD_FORMAT_MASK |
-                 SF32LB57_LCDC_LCD_CONF_JDI_SER_FORMAT_MASK | SF32LB57_LCDC_LCD_CONF_ENDIAN,
-             PBL_FIELD_PREP(SF32LB57_LCDC_LCD_CONF_LCD_INTF_SEL_MASK,
-                            SF32LB57_LCDC_LCD_CONF_LCD_INTF_SEL_SPI) |
-                 PBL_FIELD_PREP(SF32LB57_LCDC_LCD_CONF_LCD_FORMAT_MASK,
-                                SF32LB57_LCDC_LCD_CONF_LCD_FORMAT_RGB565) |
-                 PBL_FIELD_PREP(SF32LB57_LCDC_LCD_CONF_SPI_LCD_FORMAT_MASK,
-                                SF32LB57_LCDC_LCD_CONF_SPI_LCD_FORMAT_RGB565));
+  prv_modify(
+      lcdc, LCDC_LCD_CONF_OFFSET,
+      LCDC_LCD_CONF_TARGET_LCD_MASK | LCDC_LCD_CONF_LCD_INTF_SEL_MASK |
+          LCDC_LCD_CONF_LCD_FORMAT_MASK | LCDC_LCD_CONF_AHB_FORMAT_MASK |
+          LCDC_LCD_CONF_SPI_LCD_FORMAT_MASK | LCDC_LCD_CONF_DPI_LCD_FORMAT_MASK |
+          LCDC_LCD_CONF_JDI_SER_FORMAT_MASK | LCDC_LCD_CONF_ENDIAN,
+      PBL_FIELD_PREP(LCDC_LCD_CONF_LCD_INTF_SEL_MASK, LCDC_LCD_CONF_LCD_INTF_SEL_SPI) |
+          PBL_FIELD_PREP(LCDC_LCD_CONF_LCD_FORMAT_MASK, LCDC_LCD_CONF_LCD_FORMAT_RGB565) |
+          PBL_FIELD_PREP(LCDC_LCD_CONF_SPI_LCD_FORMAT_MASK, LCDC_LCD_CONF_SPI_LCD_FORMAT_RGB565));
 
   // Pixels on four lines, CS and the clock released between transfers
-  prv_write(lcdc, SF32LB57_LCDC_SPI_IF_CONF_OFFSET,
-            PBL_FIELD_PREP(SF32LB57_LCDC_SPI_IF_CONF_LINE_MASK,
-                           SF32LB57_LCDC_SPI_IF_CONF_LINE_4LINE_4DATA) |
-                SF32LB57_LCDC_SPI_IF_CONF_SPI_CS_AUTO_DIS |
-                SF32LB57_LCDC_SPI_IF_CONF_SPI_CLK_AUTO_DIS |
-                SF32LB57_LCDC_SPI_IF_CONF_SPI_CS_NO_IDLE);
-  prv_modify(lcdc, SF32LB57_LCDC_SPI_IF_CONF_EXT_OFFSET,
-             SF32LB57_LCDC_SPI_IF_CONF_EXT_SPI_RD_SEL_MASK, 0U);
+  prv_write(lcdc, LCDC_SPI_IF_CONF_OFFSET,
+            PBL_FIELD_PREP(LCDC_SPI_IF_CONF_LINE_MASK, LCDC_SPI_IF_CONF_LINE_4LINE_4DATA) |
+                LCDC_SPI_IF_CONF_SPI_CS_AUTO_DIS | LCDC_SPI_IF_CONF_SPI_CLK_AUTO_DIS |
+                LCDC_SPI_IF_CONF_SPI_CS_NO_IDLE);
+  prv_set_read_line(lcdc);
   prv_set_div(lcdc, lcdc->state->write_div);
 
-  prv_modify(lcdc, SF32LB57_LCDC_TE_CONF_OFFSET, SF32LB57_LCDC_TE_CONF_ENABLE, 0U);
-  prv_modify(lcdc, SF32LB57_LCDC_LCD_IF_CONF_OFFSET, 0U, SF32LB57_LCDC_LCD_IF_CONF_LCD_RSTB);
+  prv_modify(lcdc, LCDC_TE_CONF_OFFSET, LCDC_TE_CONF_ENABLE, 0U);
+  prv_modify(lcdc, LCDC_LCD_IF_CONF_OFFSET, 0U, LCDC_LCD_IF_CONF_LCD_RSTB);
 
   return 0;
 }
@@ -289,46 +302,42 @@ static int prv_update_start(const struct pbl_display_sf32lb57_lcdc *lcdc) {
 
   prv_set_cs_release(lcdc, true);
 
-  prv_write(
-      lcdc, SF32LB57_LCDC_CANVAS_TL_POS_OFFSET,
-      PBL_FIELD_PREP(SF32LB57_LCDC_POS_X_MASK, 0U) | PBL_FIELD_PREP(SF32LB57_LCDC_POS_Y_MASK, y0));
-  prv_write(lcdc, SF32LB57_LCDC_CANVAS_BR_POS_OFFSET,
-            PBL_FIELD_PREP(SF32LB57_LCDC_POS_X_MASK, width - 1U) |
-                PBL_FIELD_PREP(SF32LB57_LCDC_POS_Y_MASK, y1));
-  prv_write(lcdc, SF32LB57_LCDC_CANVAS_BG_OFFSET, SF32LB57_LCDC_CANVAS_BG_LB_BYPASS);
+  prv_write(lcdc, LCDC_CANVAS_TL_POS_OFFSET,
+            PBL_FIELD_PREP(LCDC_POS_X_MASK, 0U) | PBL_FIELD_PREP(LCDC_POS_Y_MASK, y0));
+  prv_write(lcdc, LCDC_CANVAS_BR_POS_OFFSET,
+            PBL_FIELD_PREP(LCDC_POS_X_MASK, width - 1U) | PBL_FIELD_PREP(LCDC_POS_Y_MASK, y1));
+  prv_write(lcdc, LCDC_CANVAS_BG_OFFSET, LCDC_CANVAS_BG_LB_BYPASS);
 
-  uint32_t layer = PBL_FIELD_PREP(SF32LB57_LCDC_LAYER_CONFIG_FORMAT_MASK,
-                                  prv_rgb565(lcdc) ? SF32LB57_LCDC_LAYER_CONFIG_FORMAT_RGB565
-                                                   : SF32LB57_LCDC_LAYER_CONFIG_FORMAT_RGB332) |
-                   PBL_FIELD_PREP(SF32LB57_LCDC_LAYER_CONFIG_ALPHA_MASK, 255U) |
-                   PBL_FIELD_PREP(SF32LB57_LCDC_LAYER_CONFIG_WIDTH_MASK, state->pitch) |
-                   SF32LB57_LCDC_LAYER_CONFIG_ACTIVE;
+  uint32_t layer =
+      PBL_FIELD_PREP(LCDC_LAYER0_CONFIG_FORMAT_MASK, prv_rgb565(lcdc)
+                                                         ? LCDC_LAYER0_CONFIG_FORMAT_RGB565
+                                                         : LCDC_LAYER0_CONFIG_FORMAT_RGB332) |
+      PBL_FIELD_PREP(LCDC_LAYER0_CONFIG_ALPHA_MASK, 255U) |
+      PBL_FIELD_PREP(LCDC_LAYER0_CONFIG_WIDTH_MASK, state->pitch) | LCDC_LAYER0_CONFIG_ACTIVE;
   if (state->frame_rotated) {
     // Read from the last line up
-    layer |= SF32LB57_LCDC_LAYER_CONFIG_V_MIRROR;
+    layer |= LCDC_LAYER0_CONFIG_V_MIRROR;
     src += state->pitch * (uint32_t)(y1 - y0);
   }
 
-  prv_modify(lcdc, SF32LB57_LCDC_LAYER1_CONFIG_OFFSET, SF32LB57_LCDC_LAYER_CONFIG_ACTIVE, 0U);
-  prv_write(lcdc, SF32LB57_LCDC_LAYER0_CONFIG_OFFSET, layer);
-  prv_write(
-      lcdc, SF32LB57_LCDC_LAYER0_TL_POS_OFFSET,
-      PBL_FIELD_PREP(SF32LB57_LCDC_POS_X_MASK, 0U) | PBL_FIELD_PREP(SF32LB57_LCDC_POS_Y_MASK, y0));
-  prv_write(lcdc, SF32LB57_LCDC_LAYER0_BR_POS_OFFSET,
-            PBL_FIELD_PREP(SF32LB57_LCDC_POS_X_MASK, width - 1U) |
-                PBL_FIELD_PREP(SF32LB57_LCDC_POS_Y_MASK, y1));
-  prv_write(lcdc, SF32LB57_LCDC_LAYER0_SRC_OFFSET, src);
-  prv_write(lcdc, SF32LB57_LCDC_LAYER0_FILTER_OFFSET, 0U);
-  prv_write(lcdc, SF32LB57_LCDC_LAYER0_FILL_OFFSET, 0U);
+  prv_modify(lcdc, LCDC_LAYER1_CONFIG_OFFSET, LCDC_LAYER0_CONFIG_ACTIVE, 0U);
+  prv_write(lcdc, LCDC_LAYER0_CONFIG_OFFSET, layer);
+  prv_write(lcdc, LCDC_LAYER0_TL_POS_OFFSET,
+            PBL_FIELD_PREP(LCDC_POS_X_MASK, 0U) | PBL_FIELD_PREP(LCDC_POS_Y_MASK, y0));
+  prv_write(lcdc, LCDC_LAYER0_BR_POS_OFFSET,
+            PBL_FIELD_PREP(LCDC_POS_X_MASK, width - 1U) | PBL_FIELD_PREP(LCDC_POS_Y_MASK, y1));
+  prv_write(lcdc, LCDC_LAYER0_SRC_OFFSET, src);
+  prv_write(lcdc, LCDC_LAYER0_FILTER_OFFSET, 0U);
+  prv_write(lcdc, LCDC_LAYER0_FILL_OFFSET, 0U);
 
-  prv_modify(lcdc, SF32LB57_LCDC_SETTING_OFFSET, 0U, SF32LB57_LCDC_SETTING_EOF_MASK);
-  prv_write(lcdc, SF32LB57_LCDC_COMMAND_OFFSET, SF32LB57_LCDC_COMMAND_START);
+  prv_modify(lcdc, LCDC_SETTING_OFFSET, 0U, LCDC_SETTING_EOF_MASK);
+  prv_write(lcdc, LCDC_COMMAND_OFFSET, LCDC_COMMAND_START);
 
   return 0;
 }
 
 static bool prv_irq(const struct pbl_display_sf32lb57_lcdc *lcdc, uint32_t irq) {
-  if ((irq & SF32LB57_LCDC_IRQ_ICB_OF_RAW_STAT) != 0U) {
+  if ((irq & LCDC_IRQ_ICB_OF_RAW_STAT) != 0U) {
     lcdc->state->status = -EIO;
   }
 
