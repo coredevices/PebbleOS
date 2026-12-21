@@ -140,3 +140,6 @@
 0039-dt-bindings-serial-st-stm32-uart-Add-the-LPUART.patch:
   type: temporary
   status: not-submitted
+0040-dt-bindings-arm-stm32-Add-NUCLEO-L496ZG.patch:
+  type: permanent
+  reason: Upstream describes no STM32L4 part.
