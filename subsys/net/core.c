@@ -46,6 +46,9 @@ static struct pbl_work s_event_work;
 #ifdef CONFIG_NET_LOOPBACK
 static struct pbl_work s_lo_work;
 #endif
+#ifdef CONFIG_NET_WIFI
+static struct pbl_work s_wifi_work;
+#endif
 #ifdef CONFIG_NET_PPP
 static struct pbl_work s_ppp_work;
 static struct pbl_delayed_work s_ppp_timer;
@@ -94,6 +97,26 @@ void pbl_net__tcp_kick(void) {
     s_tcp_ticking = true;
     pbl_delayed_work_schedule(&s_workq, &s_tcp_tick, PBL_MSEC(TCP_TICK_MS));
   }
+}
+
+void pbl_net__link_changed(struct pbl_net__if *nif, bool up) {
+  if (nif->link_up == up) {
+    return;
+  }
+
+  nif->link_up = up;
+  // The link may be another one now: neighbors are forgotten, addresses checked again, routers
+  // found again
+  if (up) {
+    pbl_net__arp_reset(nif);
+    pbl_net__igmp_link_up(nif);
+    pbl_net__ipv4ll_link_up(nif);
+    pbl_net__ipv6_link_up(nif);
+    pbl_net__dhcp_link_up(nif);
+  }
+  pbl_net__event(nif, PBL_NET_EVENT_LINK);
+
+  PBL_LOG_DBG("%s: link %s", nif->name, up ? "up" : "down");
 }
 
 #ifdef CONFIG_ETHERNET
@@ -187,23 +210,10 @@ static void prv_rx_ready(const struct pbl_eth *eth, void *arg) {
 
 static void prv_link_changed(const struct pbl_eth *eth, bool up, void *arg) {
   struct prv_eth *e = arg;
-  struct pbl_net__if *nif = e->nif;
 
   pbl_mutex_lock(&s_lock, PBL_FOREVER);
-  nif->link_up = up;
-  // The link may be another one now: neighbors are forgotten, addresses checked again, routers
-  // found again
-  if (up) {
-    pbl_net__arp_reset(nif);
-    pbl_net__igmp_link_up(nif);
-    pbl_net__ipv4ll_link_up(nif);
-    pbl_net__ipv6_link_up(nif);
-    pbl_net__dhcp_link_up(nif);
-  }
-  pbl_net__event(nif, PBL_NET_EVENT_LINK);
+  pbl_net__link_changed(e->nif, up);
   pbl_mutex_unlock(&s_lock);
-
-  PBL_LOG_DBG("Link %s", up ? "up" : "down");
 }
 
 static const struct pbl_eth_callbacks s_eth_callbacks = {
@@ -357,6 +367,24 @@ void pbl_net__lo_kick(void) {
 }
 #endif
 
+#ifdef CONFIG_NET_WIFI
+static void prv_wifi_work(struct pbl_work *work) {
+  bool more;
+
+  pbl_mutex_lock(&s_lock, PBL_FOREVER);
+  more = pbl_net__wifi_poll();
+  pbl_mutex_unlock(&s_lock);
+
+  if (more) {
+    pbl_work_submit(&s_workq, &s_wifi_work);
+  }
+}
+
+void pbl_net__wifi_kick(void) {
+  pbl_work_submit(&s_workq, &s_wifi_work);
+}
+#endif
+
 #ifdef CONFIG_NET_PPP
 static void prv_ppp_work(struct pbl_work *work) {
   uint32_t ms;
@@ -446,6 +474,13 @@ int pbl_net_init(void) {
     PBL_LOG_WRN("No interface left for loopback");
   }
   pbl_work_init(&s_lo_work, prv_lo_work);
+#endif
+
+#ifdef CONFIG_NET_WIFI
+  if (pbl_net__wifi_add() == nullptr) {
+    PBL_LOG_WRN("No interface left for Wi-Fi");
+  }
+  pbl_work_init(&s_wifi_work, prv_wifi_work);
 #endif
 
 #ifdef CONFIG_NET_PPP
