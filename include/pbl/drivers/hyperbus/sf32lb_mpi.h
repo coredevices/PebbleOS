@@ -3,11 +3,10 @@
 
 #pragma once
 
-#include <stdbool.h>
 #include <stdint.h>
 
 #include <pbl/drivers/hyperbus/driver.h>
-#include <pbl/drivers/memc/sf32lb_mpi.h>
+#include <pbl/drivers/memc/sf32lb_mpi_octal.h>
 
 /**
  * @defgroup drivers_hyperbus_sf32lb_mpi SF32LB MPI
@@ -23,9 +22,7 @@
 /** @cond INTERNAL_HIDDEN */
 struct pbl_hyperbus_sf32lb_mpi_data {
   uint8_t latency;
-  bool calibrated;
-  uint8_t sck;
-  uint8_t dqs;
+  struct pbl_memc_sf32lb_mpi_octal_delays delays;
 };
 /** @endcond */
 
