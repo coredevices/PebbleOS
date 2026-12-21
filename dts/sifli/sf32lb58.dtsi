@@ -72,14 +72,16 @@
 			clock-names = "hrc48", "hxt48", "hxt48-dll";
 			sifli,hpsys-cfg = <&hpsys_cfg>;
 			assigned-clocks = <&hpsys_rcc SF32LB58_HPSYS_RCC_CLK_DLL1>,
+					  <&hpsys_rcc SF32LB58_HPSYS_RCC_CLK_DLL2>,
 					  <&hpsys_rcc SF32LB58_HPSYS_RCC_CLK_SYS>,
 					  <&hpsys_rcc SF32LB58_HPSYS_RCC_CLK_HCLK>,
 					  <&hpsys_rcc SF32LB58_HPSYS_RCC_CLK_PCLK>,
 					  <&hpsys_rcc SF32LB58_HPSYS_RCC_CLK_PCLK2>;
-			assigned-clock-parents = <0>, <&hpsys_rcc SF32LB58_HPSYS_RCC_CLK_DLL1>,
+			assigned-clock-parents = <0>, <0>,
+						 <&hpsys_rcc SF32LB58_HPSYS_RCC_CLK_DLL1>,
 						 <0>, <0>, <0>;
-			assigned-clock-rates = <240000000>, <0>, <240000000>, <60000000>,
-					       <7500000>;
+			assigned-clock-rates = <240000000>, <288000000>, <0>, <240000000>,
+					       <60000000>, <7500000>;
 		};
 
 		dmac1: dma-controller@40001000 {
@@ -265,6 +267,54 @@
 			ngpios = <94>;
 			interrupt-controller;
 			#interrupt-cells = <2>;
+		};
+
+		mpi1: spi@40081000 {
+			compatible = "sifli,sf32lb58-mpi";
+			reg = <0x40081000 0x1000>, <0x10000000 0x2000000>,
+			      <0x60000000 0x2000000>;
+			reg-names = "mpi", "mpi_mm", "mpi_mm_sbus";
+			interrupts = <85>;
+			clocks = <&hpsys_rcc SF32LB58_HPSYS_RCC_CLK_MPI1>;
+			#address-cells = <1>;
+			#size-cells = <0>;
+			status = "disabled";
+		};
+
+		mpi2: spi@40082000 {
+			compatible = "sifli,sf32lb58-mpi";
+			reg = <0x40082000 0x1000>, <0x12000000 0x2000000>,
+			      <0x62000000 0x2000000>;
+			reg-names = "mpi", "mpi_mm", "mpi_mm_sbus";
+			interrupts = <86>;
+			clocks = <&hpsys_rcc SF32LB58_HPSYS_RCC_CLK_MPI2>;
+			#address-cells = <1>;
+			#size-cells = <0>;
+			status = "disabled";
+		};
+
+		mpi3: spi@40083000 {
+			compatible = "sifli,sf32lb58-mpi";
+			reg = <0x40083000 0x1000>, <0x14000000 0x4000000>,
+			      <0x64000000 0x4000000>;
+			reg-names = "mpi", "mpi_mm", "mpi_mm_sbus";
+			interrupts = <87>;
+			clocks = <&hpsys_rcc SF32LB58_HPSYS_RCC_CLK_MPI3>;
+			#address-cells = <1>;
+			#size-cells = <0>;
+			status = "disabled";
+		};
+
+		mpi4: spi@40084000 {
+			compatible = "sifli,sf32lb58-mpi";
+			reg = <0x40084000 0x1000>, <0x18000000 0x4000000>,
+			      <0x68000000 0x4000000>;
+			reg-names = "mpi", "mpi_mm", "mpi_mm_sbus";
+			interrupts = <88>;
+			clocks = <&hpsys_rcc SF32LB58_HPSYS_RCC_CLK_MPI4>;
+			#address-cells = <1>;
+			#size-cells = <0>;
+			status = "disabled";
 		};
 
 		crc1: crc@4008b000 {
