@@ -4,6 +4,9 @@
 
 :::{div} board-card
 
+```{thumbnail} images/gd32e507z_eval.webp
+```
+
 :Board: `gd32e507z_eval`, `gd32e507z_eval/can`, `gd32e507z_eval/ethernet`
 :SoC: GigaDevice GD32E507
 :::
