@@ -25,6 +25,7 @@ PBL_LOG_MODULE_DEFINE(driver_mag_mmc5603nj, CONFIG_DRIVER_SENSOR_MAG_LOG_LEVEL);
 #define MMC5603NJ_FRAME_SIZE 6U
 
 // Single measurement time at the 6.6 ms bandwidth, with margin
+#define MMC5603NJ_MEAS_MS         10U
 #define MMC5603NJ_MEAS_TIMEOUT_MS 20U
 
 // Unsigned, offset by 2^15, 1024 counts per gauss: 100000 / 1024 nT per count
@@ -343,6 +344,9 @@ static int prv_measure(void) {
   if (ret != 0) {
     return ret;
   }
+
+  // Reading the status just as the measurement ends loses its result
+  pbl_sleep_ms(MMC5603NJ_MEAS_MS);
 
   return PBL_POLL_SLEEP_MS(prv_is_data_ready(&ready) != 0 || ready, 1, MMC5603NJ_MEAS_TIMEOUT_MS);
 }
