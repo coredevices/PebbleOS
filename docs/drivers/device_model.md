@@ -737,6 +737,9 @@ The {doc}`Rust <../development/build_system/rust>` API of a class, in
 - calls that have to be balanced, such as a use count, return a guard that
   makes the second call when dropped. A guard may be leaked, so nothing may
   become invalid if it never is;
+- what a device keeps a pointer to after a call returns, such as a listener,
+  is `&'static`: removing it may not wait for a call that is running. One the
+  class links into a list knows whether it is in it, and is refused twice;
 - calls that may break memory the caller does not own, such as erasing flash
   that holds the running code, are `unsafe`, and say what is asked of the
   caller;

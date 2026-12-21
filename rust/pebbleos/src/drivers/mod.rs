@@ -27,6 +27,7 @@ macro_rules! device {
 
 pub mod als;
 pub mod backlight;
+pub mod charger;
 pub mod flash;
 pub mod haptics;
 pub mod led;

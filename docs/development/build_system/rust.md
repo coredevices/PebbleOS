@@ -140,6 +140,7 @@ work from any context and do not need `CONFIG_CONSOLE_STDOUT`.
 | --- | --- |
 | `drivers::als` | `Als`, an ambient light sensor |
 | `drivers::backlight` | `Backlight` |
+| `drivers::charger` | `Charger`, and the `Listener` of its external power |
 | `drivers::flash` | `Flash` |
 | `drivers::haptics` | `Haptics` |
 | `drivers::led` | `Led` |
