@@ -771,6 +771,11 @@ static void prv_addrs_tick(struct pbl_net__if *nif, uint64_t now) {
           ifa->dad_ms = now;
         } else if (now - ifa->dad_ms >= RETRANS_MS) {
           ifa->state = PBL_NET__IPV6_ADDR_PREFERRED;
+          // Routers do not take the reports sent before there was an address to send them from
+          // (RFC 3810 5.2.13)
+          if (pbl_net__ipv6_is_link_local(&ifa->addr)) {
+            nif->mld_report_due = true;
+          }
           pbl_net__event(nif, PBL_NET_EVENT_IPV6);
           PBL_LOG_DBG("IPv6 address ready");
         }
