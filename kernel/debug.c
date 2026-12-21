@@ -5,9 +5,7 @@
 
 #include <string.h>
 
-#define STACK_FILL 0xa5a5a5a5u
-
-extern const uint8_t __isr_stack_start__[];
+#define STACK_FILL 0xa5a5a5a5U
 
 void pbl_thread_foreach(pbl_thread_info_fn fn, void *ctx) {
   for (struct pbl_thread *t = pbl_all_threads; t != nullptr; t = t->backend.all_next) {
@@ -28,7 +26,7 @@ void pbl_thread_saved_regs(const struct pbl_thread *t, struct pbl_thread_saved_r
 size_t pbl_stack_free(void) {
   // The current SP, give or take a few bytes
   uint8_t marker;
-  uintptr_t start = (uintptr_t)__isr_stack_start__ + CONFIG_KERNEL_STACK_GUARD_SIZE;
+  uintptr_t start = (uintptr_t)__isr_stack_start__ + (uintptr_t)CONFIG_KERNEL_STACK_GUARD_SIZE;
 
   if (!arch_in_isr() && pbl_cur != nullptr) {
     start = (uintptr_t)pbl_cur->stack;
@@ -54,7 +52,7 @@ size_t pbl_thread_stats_snapshot(struct pbl_thread_stats *out, size_t max,
                                  uint32_t *total_run_time) {
   size_t n = 0;
   unsigned int key = arch_irq_lock();
-  if (total_run_time) {
+  if (total_run_time != nullptr) {
     *total_run_time = pbl_uptime_ticks();
   }
   for (struct pbl_thread *t = pbl_all_threads; t != nullptr && n < max; t = t->backend.all_next) {
@@ -75,7 +73,7 @@ size_t pbl_thread_stats_snapshot(struct pbl_thread_stats *out, size_t max,
 
 size_t pbl_thread_count(void) {
   size_t n = 0;
-  for (struct pbl_thread *t = pbl_all_threads; t != nullptr; t = t->backend.all_next) {
+  for (const struct pbl_thread *t = pbl_all_threads; t != nullptr; t = t->backend.all_next) {
     n++;
   }
   return n;

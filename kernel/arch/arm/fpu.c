@@ -17,7 +17,7 @@ void mcu_fpu_cleanup(void) {
 
   uint32_t control = arm_control_get();
 
-  if ((control & ARM_CONTROL_FPCA) != 0) {
+  if ((control & ARM_CONTROL_FPCA) != 0U) {
     arm_control_set(control & ~ARM_CONTROL_FPCA);
   }
 }

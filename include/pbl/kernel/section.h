@@ -121,10 +121,12 @@
  * @param tag Section name.
  * @param var Name of the loop variable, a pointer to the entry.
  */
+// NOLINTBEGIN(bugprone-macro-parentheses): a type and a declarator
 #define PBL_ITERABLE_SECTION_FOREACH(type, tag, var) \
   for (type *var = PBL_ITERABLE_SECTION_START(tag); var < PBL_ITERABLE_SECTION_END(tag); var++)
+// NOLINTEND(bugprone-macro-parentheses)
 
-#if UNITTEST || defined(PBL_NO_LINKER_SCRIPT)
+#if defined(UNITTEST) || defined(PBL_NO_LINKER_SCRIPT)
 #ifdef __APPLE__
 #define PBL_ITERABLE_SECTION(type, tag, key)                                   \
   PBL_USED PBL_ALIGNED(alignof(type)) PBL_SECTION_IMPL("__DATA_CONST,i_" #tag) \

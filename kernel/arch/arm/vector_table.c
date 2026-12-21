@@ -13,21 +13,13 @@
 
 extern uint8_t _estack[];
 
-void Reset_Handler(void);
-
 void arch_irq_spurious(void);
 void arch_irq_spurious(void) {
   pbl_panic("unhandled exception %u", (unsigned int)(arm_ipsr_get() & ARM_IPSR_EXCEPTION_MSK));
 }
 
 PBL_WEAK PBL_ALIAS("arch_irq_spurious") void NMI_Handler(void);
-void HardFault_Handler(void);
-void MemManage_Handler(void);
-void BusFault_Handler(void);
-void UsageFault_Handler(void);
 PBL_WEAK PBL_ALIAS("arch_irq_spurious") void DebugMon_Handler(void);
-void SVC_Handler(void);
-void PendSV_Handler(void);
 PBL_WEAK PBL_ALIAS("arch_irq_spurious") void SysTick_Handler(void);
 
 #define ARCH_VECTOR_DECLARE(n) PBL_WEAK PBL_ALIAS("arch_irq_spurious") void pbl_isr_##n(void);

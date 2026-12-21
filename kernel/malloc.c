@@ -32,7 +32,7 @@ struct pbl_heap *pbl_malloc_heap(void) {
 }
 
 static void *prv_check(void *mem, size_t size, uintptr_t caller) {
-  if (!mem && size != 0) {
+  if (mem == nullptr && size != 0U) {
     pbl_heap_oom(&s_kernel_heap, size, caller);
   }
   return mem;
@@ -79,7 +79,7 @@ char *pbl_strdup(const char *s) {
 char *pbl_strdup_check(const char *s) {
   uintptr_t caller = (uintptr_t)PBL_RETURN_ADDRESS(0);
 
-  return prv_check(pbl_heap_strdup(&s_kernel_heap, s, caller), strlen(s) + 1, caller);
+  return prv_check(pbl_heap_strdup(&s_kernel_heap, s, caller), strlen(s) + 1U, caller);
 }
 
 void pbl_free(void *ptr) {
@@ -88,6 +88,11 @@ void pbl_free(void *ptr) {
 
 // The firmware links with --wrap for these, so code that calls libc directly, mostly third party,
 // allocates from the kernel heap.
+void *__wrap_malloc(size_t size);
+void *__wrap_calloc(size_t count, size_t size);
+void *__wrap_realloc(void *ptr, size_t size);
+void __wrap_free(void *ptr);
+
 void *__wrap_malloc(size_t size) {
   return pbl_heap_alloc(&s_kernel_heap, size, (uintptr_t)PBL_RETURN_ADDRESS(0));
 }

@@ -46,7 +46,7 @@
 /** @brief Size of a thread name, including the terminating NUL. */
 #define PBL_THREAD_NAME_LEN 16
 /** @brief Number of MPU regions a thread can bring, on top of its stack guards. */
-#define PBL_THREAD_MAX_MEM_REGIONS 2
+#define PBL_THREAD_MAX_MEM_REGIONS 2U
 
 /**
  * @brief Thread entry function.

@@ -131,7 +131,7 @@ class Heap:
 
     def block_size(self, bytes):
         offset = int(gdb.lookup_type("HeapInfo_t").sizeof) - int(
-            gdb.lookup_type("AlignmentStruct_t").sizeof
+            gdb.lookup_type("Alignment_t").sizeof
         )
         offset_blocks = offset // self.alignment_size
 

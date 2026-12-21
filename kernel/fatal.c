@@ -50,20 +50,20 @@ PBL_WEAK void pbl_fault_fatal_record(const struct pbl_fault_info *info) {
   pbl_fault_fatal_handler(info);
 }
 
-[[noreturn]] static void prv_panic_vargs(const char *filename, int line, uintptr_t lr,
-                                         const char *fmt, va_list args) {
+static void prv_panic_log(const char *filename, int line, const char *fmt, va_list args) {
   char buffer[160];
 
-  vsnprintf(buffer, sizeof(buffer), fmt, args);
+  (void)vsnprintf(buffer, sizeof(buffer), fmt, args);
   PANIC_LOG(filename, line, "%s", buffer);
-
-  pbl_fatal_error_handler(lr);
 }
 
 [[noreturn]] void pbl_panic_at(const char *filename, int line, const char *fmt, ...) {
   va_list args;
   va_start(args, fmt);
-  prv_panic_vargs(filename, line, (uintptr_t)PBL_RETURN_ADDRESS(0), fmt, args);
+  prv_panic_log(filename, line, fmt, args);
+  va_end(args);
+
+  pbl_fatal_error_handler((uintptr_t)PBL_RETURN_ADDRESS(0));
 }
 
 [[noreturn]] void pbl_panic_bare_at(const char *filename, int line) {

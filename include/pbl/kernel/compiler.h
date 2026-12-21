@@ -121,7 +121,7 @@
  *
  * @param name Section name, as a string.
  */
-#if UNITTEST || defined(PBL_NO_LINKER_SCRIPT)
+#if defined(UNITTEST) || defined(PBL_NO_LINKER_SCRIPT)
 #define PBL_SECTION(name)
 #else
 #define PBL_SECTION(name) PBL_SECTION_IMPL(name)

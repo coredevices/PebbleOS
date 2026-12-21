@@ -15,7 +15,7 @@
 
 #ifdef CONFIG_MPU
 
-#define STATIC_SLOTS (CONFIG_KERNEL_MPU_REGIONS - ARCH_THREAD_MPU_REGIONS)
+#define STATIC_SLOTS ((uint32_t)CONFIG_KERNEL_MPU_REGIONS - (uint32_t)ARCH_THREAD_MPU_REGIONS)
 
 static const struct pbl_mpu_region *s_static_regions[STATIC_SLOTS];
 static unsigned int s_num_static_regions;
@@ -45,7 +45,7 @@ int pbl_mpu_region_add(const struct pbl_mpu_region *region) {
 
   if ((region->attr & PBL_MPU_ACCESS_MSK) == PBL_MPU_P_RW_U_RO) {
     PBL_ASSERTN(mpu_user_ro_slot < 0);
-    mpu_user_ro_slot = s_num_static_regions;
+    mpu_user_ro_slot = (int)s_num_static_regions;
   }
 
   s_static_regions[s_num_static_regions++] = region;
@@ -54,7 +54,6 @@ int pbl_mpu_region_add(const struct pbl_mpu_region *region) {
 
 extern const uint8_t __unpriv_ro_bss_start__[];
 extern const uint8_t __unpriv_ro_bss_size__[];
-extern const uint8_t __isr_stack_start__[];
 #ifdef CONFIG_KERNEL_NOCACHE
 extern uint8_t __nocache_start[];
 extern const uint8_t __nocache_size[];
@@ -131,7 +130,7 @@ bool pbl_mpu_region_is_stack_guard(uintptr_t start, uintptr_t end) {
     }
   }
 
-  for (unsigned int i = THREAD_REGION_STACK_GUARD; i < ARCH_THREAD_MPU_REGIONS; i++) {
+  for (unsigned int i = THREAD_REGION_STACK_GUARD; i < (unsigned int)ARCH_THREAD_MPU_REGIONS; i++) {
     struct pbl_mpu_region region;
     if (arch_mpu_region_get(STATIC_SLOTS + i, &region) &&
         prv_overlaps(start, end - start, region.base, region.size)) {
@@ -169,10 +168,10 @@ void pbl_mpu_regions_print(void (*print)(void *ctx, const char *line), void *ctx
   };
   char line[80];
 
-  for (unsigned int i = 0; i < CONFIG_KERNEL_MPU_REGIONS; i++) {
+  for (unsigned int i = 0U; i < (unsigned int)CONFIG_KERNEL_MPU_REGIONS; i++) {
     struct pbl_mpu_region region;
     if (!arch_mpu_region_get(i, &region)) {
-      snprintf(line, sizeof(line), "%2u -", i);
+      (void)snprintf(line, sizeof(line), "%2u -", i);
     } else {
       const char *name = "?";
       if (i >= STATIC_SLOTS) {
@@ -180,9 +179,12 @@ void pbl_mpu_regions_print(void (*print)(void *ctx, const char *line), void *ctx
       } else if (i < s_num_static_regions) {
         name = s_static_regions[i]->name != nullptr ? s_static_regions[i]->name : "?";
         region.attr = s_static_regions[i]->attr;
+      } else {
+        // Not added through pbl_mpu_region_add().
       }
-      snprintf(line, sizeof(line), "%2u %-14s 0x%08" PRIxPTR " 0x%08zx %s %s", i, name, region.base,
-               region.size, (region.attr & PBL_MPU_EXEC) ? "X" : "-", prv_access_str(region.attr));
+      (void)snprintf(line, sizeof(line), "%2u %-14s 0x%08" PRIxPTR " 0x%08zx %s %s", i, name,
+                     region.base, region.size, (region.attr & PBL_MPU_EXEC) ? "X" : "-",
+                     prv_access_str(region.attr));
     }
     print(ctx, line);
   }
@@ -192,7 +194,7 @@ void pbl_mpu_regions_print(void (*print)(void *ctx, const char *line), void *ctx
 
 // Nothing keeps unprivileged code from writing it either
 void pbl_mpu_user_ro_write(void *dst, const void *src, size_t n) {
-  memcpy(dst, src, n);
+  (void)memcpy(dst, src, n);
 }
 
 #endif

@@ -18,6 +18,3 @@ void pbl_test_isr_exit(void);
 
 //! Delivers @p ticks tick interrupts.
 void pbl_test_tick(uint32_t ticks);
-
-//! Forgets every thread and resets the clock; called by the harness.
-void sched_reset_for_test(void);

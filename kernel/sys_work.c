@@ -53,7 +53,7 @@ static PBL_WORK_POOL_DEFINE(s_high_pool, CONFIG_KERNEL_SYS_WORKQ_HIGH_CALLS);
 
   // Set here too, as callers can ask for it before the thread first runs.
   q->thread = thread;
-  pbl_thread_create(thread, &attr);
+  (void)pbl_thread_create(thread, &attr);
 }
 
 void sys_workq_init(void) {
@@ -162,7 +162,7 @@ void pbl_sys_work_call_high_from_isr(pbl_work_call_fn_t fn, void *data) {
 }
 #endif
 
-#if UNITTEST
+#ifdef UNITTEST
 void sys_workq_reset_for_test(void) {
   memset(&s_sys_thread, 0, sizeof(s_sys_thread));
   memset(&s_sys_high_thread, 0, sizeof(s_sys_high_thread));

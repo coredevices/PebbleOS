@@ -1,0 +1,21 @@
+# clang-tidy checks for the kernel, each with the MISRA C:2012 rule it
+# approximates.
+Checks:
+  - '-*'
+  - bugprone-implicit-widening-of-multiplication-result # 10.6
+  - bugprone-macro-parentheses                          # 20.7
+  - bugprone-narrowing-conversions                      # 10.3
+  - bugprone-reserved-identifier                        # 21.1, 21.2
+  - bugprone-signed-bitwise                             # 10.1
+  - bugprone-switch-missing-default-case                # 16.4
+  - cert-err33-c                                        # 17.7
+  - clang-analyzer-core.*                               # 1.3, 9.1, 18.1
+  - clang-analyzer-deadcode.DeadStores                  # 2.2
+  - clang-analyzer-security.ArrayBound                  # 18.1
+  - misc-no-recursion                                   # 17.2
+  - readability-braces-around-statements                # 15.6
+  - readability-uppercase-literal-suffix                # 7.3
+CheckOptions:
+  bugprone-signed-bitwise.IgnorePositiveIntegerLiterals: true
+  # Linker symbols, and the allocator entries the linker wraps
+  bugprone-reserved-identifier.AllowedIdentifiers: '^__wrap_[a-z]+$;^_?_[a-z_]*(start|end|size)_*$;^_estack$'

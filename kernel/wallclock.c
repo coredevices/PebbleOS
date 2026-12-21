@@ -31,7 +31,7 @@ static void prv_expired(struct pbl_timer *timer) {
   unsigned int key = arch_irq_lock();
   // Stopped, restarted or moved by a clock change since the timer expired.
   if (w->running && !pbl_timer_is_active(timer)) {
-    pbl_work_submit(w->q, &w->work);
+    (void)pbl_work_submit(w->q, &w->work);
     // Late enough to have missed boundaries, it skips them.
     const uint64_t now = pbl_realtime_ms();
     do {
@@ -49,11 +49,12 @@ void pbl_wallclock_work_init(struct pbl_wallclock_work *w, pbl_work_fn_t fn) {
 }
 
 static void prv_unlink(struct pbl_wallclock_work *w) {
-  for (struct pbl_wallclock_work **link = &s_running; *link != nullptr; link = &(*link)->next) {
-    if (*link == w) {
-      *link = w->next;
-      return;
-    }
+  struct pbl_wallclock_work **link = &s_running;
+  while (*link != nullptr && *link != w) {
+    link = &(*link)->next;
+  }
+  if (*link != nullptr) {
+    *link = w->next;
   }
 }
 
@@ -83,7 +84,7 @@ bool pbl_wallclock_work_stop(struct pbl_wallclock_work *w) {
     w->running = false;
   }
   pbl_timer_stop(&w->timer);
-  pbl_work_cancel(&w->work);
+  (void)pbl_work_cancel(&w->work);
   arch_irq_unlock(key);
   return was_running;
 }
@@ -104,7 +105,7 @@ void wallclock_clock_set(uint64_t old_ms, uint64_t new_ms) {
       left--;
     }
     if (left == 0U) {
-      pbl_work_submit(w->q, &w->work);
+      (void)pbl_work_submit(w->q, &w->work);
       left = w->every;
     }
     w->due_ms = prv_boundary(w, new_ms, (uint32_t)left);
@@ -112,7 +113,7 @@ void wallclock_clock_set(uint64_t old_ms, uint64_t new_ms) {
   }
 }
 
-#if UNITTEST
+#ifdef UNITTEST
 void wallclock_reset_for_test(void) {
   s_running = nullptr;
 }

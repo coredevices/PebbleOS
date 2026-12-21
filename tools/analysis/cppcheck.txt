@@ -1,0 +1,6 @@
+# cppcheck checks not applied, and why.
+
+knownConditionTrueFalse # conditions that the Kconfig values of one build decide
+constParameterCallback  # callbacks with fixed signatures
+constParameterPointer   # API parameters keep the mutability of their objects
+comparePointers         # bounds of linker sections, compared by PBL_ITERABLE_SECTION_FOREACH()

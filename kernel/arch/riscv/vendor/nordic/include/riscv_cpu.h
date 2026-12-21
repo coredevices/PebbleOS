@@ -30,11 +30,11 @@
 #include <pbl_arch_csr.h>
 
 static PBL_ALWAYS_INLINE void riscv_cpu_switch_raise(void) {
-  arch_csr_set(NORDIC_VPR_CSR_TASKS, 1U << RISCV_CPU_SWITCH_IRQ);
+  arch_csr_set(NORDIC_VPR_CSR_TASKS, 1UL << RISCV_CPU_SWITCH_IRQ);
 }
 
 static PBL_ALWAYS_INLINE bool riscv_cpu_switch_pending(void) {
-  return (arch_csr_read(NORDIC_VPR_CSR_TASKS) & (1U << RISCV_CPU_SWITCH_IRQ)) != 0U;
+  return (arch_csr_read(NORDIC_VPR_CSR_TASKS) & (1UL << RISCV_CPU_SWITCH_IRQ)) != 0U;
 }
 
 // mcycle does not count: VTIM counts the cycles down instead

@@ -15,21 +15,21 @@
 
 #define RETURNS_TO_PSP(exc_return) (((exc_return) & 0x4) == 0x4)
 
-#define XPSR_STACK_PADDING 0x200u
+#define XPSR_STACK_PADDING 0x200U
 
-#define REG_UNKNOWN 0xa5a5a5a5u
+#define REG_UNKNOWN 0xa5a5a5a5U
 
-#define EXC_RETURN_NO_FP 0x10u
+#define EXC_RETURN_NO_FP 0x10U
 
 #define FRAME_WORDS    8
 #define FP_FRAME_WORDS 18
 
-#define IPSR_MASK        0x1ffu
-#define IPSR_HARD_FAULT  3u
-#define IPSR_USAGE_FAULT 6u
+#define IPSR_MASK        0x1ffU
+#define IPSR_HARD_FAULT  3U
+#define IPSR_USAGE_FAULT 6U
 
 // CFSR causes that mean the faulting code's registers never made it to its stack.
-#define CFSR_STACKING_ERRORS ((1u << 4) | (1u << 12) | (1u << 20)) // MSTKERR, STKERR, STKOF
+#define CFSR_STACKING_ERRORS ((1U << 4) | (1U << 12) | (1U << 20)) // MSTKERR, STKERR, STKOF
 
 extern uint8_t __RAM_start__;
 extern uint8_t __RAM_size__;

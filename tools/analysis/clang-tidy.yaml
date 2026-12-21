@@ -1,0 +1,16 @@
+# clang-tidy checks for every source of a build, with the reason for the
+# ones left out.
+Checks:
+  - '-*'
+  - bugprone-*
+  - '-bugprone-assignment-in-if-condition'      # an accepted idiom
+  - '-bugprone-easily-swappable-parameters'     # signatures, not bugs
+  - '-bugprone-narrowing-conversions'           # checked where MISRA C applies
+  - '-bugprone-reserved-identifier'             # linker symbols and C library hooks
+  - '-bugprone-signed-bitwise'                  # checked where MISRA C applies
+  - clang-analyzer-*
+  - '-clang-analyzer-optin.*'                   # opt-in checks, such as struct padding
+  - '-clang-analyzer-security.insecureAPI.*'    # the optional bounds-checking interfaces
+  - cert-err33-c
+  - misc-redundant-expression
+  - readability-misleading-indentation

@@ -8,7 +8,7 @@
 
 #include <pbl/kernel/cache.h>
 
-static_assert((1U << ARM_DCSW_SET_SHIFT) == CONFIG_DCACHE_LINE_SIZE,
+static_assert((1U << ARM_DCSW_SET_SHIFT) == (unsigned int)CONFIG_DCACHE_LINE_SIZE,
               "set/way operations assume the line size");
 
 static void prv_all(uintptr_t reg) {

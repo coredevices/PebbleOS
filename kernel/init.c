@@ -30,7 +30,7 @@ static void prv_main_entry(void *arg) {
 #endif
   (void)pbl_device_init_all();
 
-  entry();
+  (void)entry();
 }
 
 void kernel_init(int (*entry)(void)) {
@@ -56,7 +56,7 @@ void kernel_init(int (*entry)(void)) {
     .stack = s_main_stack,
     .stack_size = sizeof(s_main_stack),
   };
-  pbl_thread_create(&s_main_thread, &attr);
+  (void)pbl_thread_create(&s_main_thread, &attr);
   sys_workq_init();
 
   pbl_kernel_start();
@@ -83,17 +83,22 @@ extern uint8_t __ramfunc_end[];
 
 extern int main(void);
 
+// The bounds of a linker section are distinct objects, so compare them as addresses.
+static size_t prv_size(const uint8_t *start, const uint8_t *end) {
+  return (uintptr_t)end - (uintptr_t)start;
+}
+
 void kernel_prep_c(void) {
 #ifdef CONFIG_XIP
-  memcpy(__data_start, __data_load_start, __data_end - __data_start);
+  (void)memcpy(__data_start, __data_load_start, prv_size(__data_start, __data_end));
 #ifdef CONFIG_RAMFUNC
-  memcpy(__ramfunc_start, __ramfunc_load_start, __ramfunc_end - __ramfunc_start);
+  (void)memcpy(__ramfunc_start, __ramfunc_load_start, prv_size(__ramfunc_start, __ramfunc_end));
 #endif
 #endif
-  memset(__bss_start, 0, __bss_end - __bss_start);
-  memset(__stacks_start, 0, __stacks_end - __stacks_start);
+  (void)memset(__bss_start, 0, prv_size(__bss_start, __bss_end));
+  (void)memset(__stacks_start, 0, prv_size(__stacks_start, __stacks_end));
 #ifdef CONFIG_KERNEL_NOCACHE
-  memset(__nocache_start, 0, __nocache_end - __nocache_start);
+  (void)memset(__nocache_start, 0, prv_size(__nocache_start, __nocache_end));
 #endif
 
   kernel_init(main);

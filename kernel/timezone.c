@@ -38,7 +38,7 @@ bool pbl_tz_is_dst(time_t utc_time) {
 }
 
 void pbl_tz_abbr(char *buf, time_t utc_time) {
-  strncpy(buf, pbl_tz_is_dst(utc_time) ? s_tz.dst_abbr : s_tz.std_abbr, PBL_TZ_LEN);
+  (void)strncpy(buf, pbl_tz_is_dst(utc_time) ? s_tz.dst_abbr : s_tz.std_abbr, PBL_TZ_LEN);
   buf[PBL_TZ_LEN - 1] = '\0';
 }
 

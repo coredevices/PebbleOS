@@ -123,7 +123,8 @@ static void setup_log_app_crash_info(CrashInfo crash_info) {
   trigger_fault(RebootReasonCode_Assert, lr);
 }
 
-[[noreturn]] void pbl_heap_oom_handler(struct pbl_heap *heap_ptr, size_t bytes, uintptr_t lr) {
+[[noreturn]] void pbl_heap_oom_handler(const struct pbl_heap *heap_ptr, size_t bytes,
+                                       uintptr_t lr) {
   // OOM on a process's own heap is the app's fault, not the kernel's: kill just
   // that process even when privileged (Moddable apps run privileged inside the
   // moddable_createMachine syscall). Only kernel-heap OOM reboots.

@@ -10,7 +10,7 @@
 #include <pbl/kernel/work.h>
 
 void pbl_msgq_init(struct pbl_msgq *q, void *buf, size_t msg_size, uint32_t max_msgs) {
-  PBL_ASSERTN(buf != nullptr && msg_size > 0 && max_msgs > 0);
+  PBL_ASSERTN(buf != nullptr && msg_size > 0U && max_msgs > 0U);
   *q = (struct pbl_msgq)PBL_MSGQ_INITIALIZER(buf, msg_size, max_msgs);
 }
 
@@ -24,16 +24,16 @@ static uint8_t *prv_slot(struct pbl_msgq *q, uint32_t index) {
 
 static void prv_notify_getter(struct pbl_msgq *q) {
   if (q->group != nullptr && q->group->work != nullptr) {
-    pbl_work_submit(q->group->workq, q->group->work);
+    (void)pbl_work_submit(q->group->workq, q->group->work);
   }
   struct pbl_thread *t = waitq_pop(&q->backend.getters);
-  if (t) {
+  if (t != nullptr) {
     sched_wake(t, 0);
     return;
   }
-  if (q->group) {
+  if (q->group != nullptr) {
     t = waitq_pop(&q->group->backend.waitq);
-    if (t) {
+    if (t != nullptr) {
       sched_wake(t, 0);
     }
   }
@@ -53,11 +53,11 @@ static int prv_put(struct pbl_msgq *q, const void *msg, pbl_timeout_t timeout, b
     }
   }
   if (front) {
-    q->backend.head = (q->backend.head + q->max_msgs - 1) % q->max_msgs;
-    memcpy(prv_slot(q, q->backend.head), msg, q->msg_size);
+    q->backend.head = (q->backend.head + q->max_msgs - 1U) % q->max_msgs;
+    (void)memcpy(prv_slot(q, q->backend.head), msg, q->msg_size);
   } else {
-    memcpy(prv_slot(q, q->backend.tail), msg, q->msg_size);
-    q->backend.tail = (q->backend.tail + 1) % q->max_msgs;
+    (void)memcpy(prv_slot(q, q->backend.tail), msg, q->msg_size);
+    q->backend.tail = (q->backend.tail + 1U) % q->max_msgs;
   }
   q->backend.count++;
   prv_notify_getter(q);
@@ -77,7 +77,7 @@ int pbl_msgq_put_front(struct pbl_msgq *q, const void *msg, pbl_timeout_t timeou
 int pbl_msgq_get(struct pbl_msgq *q, void *msg, pbl_timeout_t timeout) {
   int rc = 0;
   unsigned int key = arch_irq_lock();
-  while (q->backend.count == 0) {
+  while (q->backend.count == 0U) {
     if (pbl_timeout_is_no_wait(timeout) || arch_in_isr()) {
       rc = -EBUSY;
       goto out;
@@ -87,11 +87,11 @@ int pbl_msgq_get(struct pbl_msgq *q, void *msg, pbl_timeout_t timeout) {
       goto out;
     }
   }
-  memcpy(msg, prv_slot(q, q->backend.head), q->msg_size);
-  q->backend.head = (q->backend.head + 1) % q->max_msgs;
+  (void)memcpy(msg, prv_slot(q, q->backend.head), q->msg_size);
+  q->backend.head = (q->backend.head + 1U) % q->max_msgs;
   q->backend.count--;
   struct pbl_thread *t = waitq_pop(&q->backend.putters);
-  if (t) {
+  if (t != nullptr) {
     sched_wake(t, 0);
   }
 out:
@@ -102,8 +102,8 @@ out:
 int pbl_msgq_peek(struct pbl_msgq *q, void *msg) {
   int rc = -EBUSY;
   unsigned int key = arch_irq_lock();
-  if (q->backend.count > 0) {
-    memcpy(msg, prv_slot(q, q->backend.head), q->msg_size);
+  if (q->backend.count > 0U) {
+    (void)memcpy(msg, prv_slot(q, q->backend.head), q->msg_size);
     rc = 0;
   }
   arch_irq_unlock(key);
@@ -112,7 +112,7 @@ int pbl_msgq_peek(struct pbl_msgq *q, void *msg) {
 
 void pbl_msgq_purge(struct pbl_msgq *q) {
   unsigned int key = arch_irq_lock();
-  q->backend.head = q->backend.tail = q->backend.count = 0;
+  q->backend.head = q->backend.tail = q->backend.count = 0U;
   struct pbl_thread *t;
   while ((t = waitq_pop(&q->backend.putters)) != nullptr) {
     sched_wake(t, 0);

@@ -15,8 +15,8 @@ void pbl_irq_lock(void) {
 }
 
 void pbl_irq_unlock(void) {
-  PBL_ASSERTN(s_nesting > 0);
-  if (--s_nesting == 0) {
+  PBL_ASSERTN(s_nesting > 0U);
+  if (--s_nesting == 0U) {
     arch_irq_unlock(s_key);
   }
 }

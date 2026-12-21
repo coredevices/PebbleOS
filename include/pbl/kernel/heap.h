@@ -30,8 +30,8 @@
  */
 
 /** @cond INTERNAL_HIDDEN */
-struct _tagHeapInfo_t;
-typedef struct _tagHeapInfo_t HeapInfo_t;
+struct pbl_heap_info;
+typedef struct pbl_heap_info HeapInfo_t;
 /** @endcond */
 
 /** @brief Locking of a heap. */
@@ -200,7 +200,7 @@ void pbl_heap_free(struct pbl_heap *heap, void *ptr, uintptr_t caller);
  * @param size Number of bytes requested.
  * @param caller Caller address.
  */
-[[noreturn]] void pbl_heap_oom_handler(struct pbl_heap *heap, size_t size, uintptr_t caller);
+[[noreturn]] void pbl_heap_oom_handler(const struct pbl_heap *heap, size_t size, uintptr_t caller);
 
 /**
  * @brief Check whether an address is within a heap.

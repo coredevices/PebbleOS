@@ -19,7 +19,7 @@ struct pbl_thread *pbl_cur;
 uint32_t arch_riscv_started;
 uint32_t arch_riscv_isr_nesting;
 
-static_assert(offsetof(struct pbl_thread, backend.sp) == 0, "saved SP must be first");
+static_assert(offsetof(struct pbl_thread, backend.sp) == 0U, "saved SP must be first");
 
 void arch_cur_set(struct pbl_thread *t) {
   pbl_cur = t;
@@ -37,7 +37,7 @@ void arch_thread_init(struct pbl_thread *t, void (*entry)(void *), void *arg) {
   struct arch_riscv_context *ctx =
       (struct arch_riscv_context *)(top - sizeof(struct arch_riscv_context));
 
-  memset(ctx, 0, sizeof(*ctx));
+  (void)memset(ctx, 0, sizeof(*ctx));
   ctx->frame.ra = (uint32_t)prv_thread_return;
   ctx->frame.a0 = (uint32_t)arg;
   ctx->mepc = (uint32_t)entry;
@@ -134,7 +134,7 @@ extern uint8_t _estack[];
 void arch_thread_saved_regs(const struct pbl_thread *t, struct pbl_thread_saved_regs *regs) {
   if (t == pbl_cur && arch_in_isr()) {
     // The running thread's registers are live: the outermost interrupt kept where they are.
-    const uint32_t *link = (const uint32_t *)((uintptr_t)_estack - RISCV_ISR_LINK_SIZE);
+    const uint32_t *link = (const uint32_t *)((uintptr_t)_estack - (uintptr_t)RISCV_ISR_LINK_SIZE);
     const struct arch_riscv_irq_frame *frame = (const struct arch_riscv_irq_frame *)link[0];
 
     *regs = (struct pbl_thread_saved_regs){.pc = link[1], .lr = frame->ra};
