@@ -99,6 +99,8 @@ struct svc {
   const struct pbl_net_mdns_service *svc;
   char inst[LABEL_MAX + 1U];
   uint16_t renames;
+  // Under its present name
+  bool announced;
   uint64_t sent_ms[SLOT_NUM];
 };
 
@@ -117,6 +119,8 @@ static struct {
   char base[LABEL_MAX + 1U];
   char host[LABEL_MAX + 1U];
   uint16_t renames;
+  // The host's records, under its present name
+  bool announced;
   uint8_t state;
   uint8_t count;
   uint64_t next_ms;
@@ -422,7 +426,23 @@ static void prv_probe(struct pbl_net__if *nif) {
   prv_msg_send_groups(nif, &m);
 }
 
-// All our records, or those of service @p only, with their TTL or none for goodbyes
+// Whether another service has the type of service @p idx, and so its record in the list of types
+static bool prv_type_shared(size_t idx) {
+  static uint8_t other[PBL_NET__DNS_NAME_MAX];
+  size_t len = prv_type_name(&s_mdns.svcs[idx], s_name, true);
+
+  for (size_t i = 0U; i < CONFIG_NET_MDNS_SERVICES; i++) {
+    if (i != idx && s_mdns.svcs[i].svc != nullptr &&
+        prv_type_name(&s_mdns.svcs[i], other, true) == len && memcmp(other, s_name, len) == 0) {
+      return true;
+    }
+  }
+
+  return false;
+}
+
+// All our records, or those of service @p only, with their TTL or, for goodbyes to those announced,
+// none
 static void prv_announce(struct pbl_net__if *nif, bool goodbye, int only) {
   struct rec recs[RECORDS_MAX];
   size_t n = prv_records(recs);
@@ -431,15 +451,25 @@ static void prv_announce(struct pbl_net__if *nif, bool goodbye, int only) {
 
   prv_msg_init(&m, nif, 0U, FLAG_QR | FLAG_AA);
   for (size_t i = 0U; i < n; i++) {
-    if (only >= 0 && (prv_is_host(recs[i].kind) || recs[i].idx != only)) {
+    bool *announced =
+        prv_is_host(recs[i].kind) ? &s_mdns.announced : &s_mdns.svcs[recs[i].idx].announced;
+
+    if (only >= 0 && (prv_is_host(recs[i].kind) || recs[i].idx != only ||
+                      (recs[i].kind == KIND_SD_PTR && prv_type_shared((size_t)only)))) {
       continue;
     }
+    if (goodbye && !*announced) {
+      continue;
+    }
+    *announced = true;
     if (prv_put_rec(&m, 1U, &recs[i], goodbye ? 0U : prv_ttl(recs[i].kind), true)) {
       *prv_sent(&recs[i]) = now;
     }
   }
 
-  prv_msg_send_groups(nif, &m);
+  if (m.counts[1] != 0U) {
+    prv_msg_send_groups(nif, &m);
+  }
 }
 
 static void prv_restart(uint32_t delay_ms) {
@@ -615,12 +645,14 @@ static int prv_unique_name(size_t len) {
 static void prv_rename(int which) {
   if (which < 0) {
     s_mdns.renames++;
+    s_mdns.announced = false;
     (void)snprintf(s_mdns.host, sizeof(s_mdns.host), "%.*s-%u", (int)(LABEL_MAX - 6U), s_mdns.base,
                    (unsigned int)s_mdns.renames + 1U);
   } else {
     struct svc *v = &s_mdns.svcs[which];
 
     v->renames++;
+    v->announced = false;
     (void)snprintf(v->inst, sizeof(v->inst), "%.*s (%u)", (int)(LABEL_MAX - 8U), v->svc->instance,
                    (unsigned int)v->renames + 1U);
   }
@@ -1138,6 +1170,7 @@ int pbl_net_mdns_start(int ifindex, const char *host) {
   (void)strcpy(s_mdns.base, host);
   (void)strcpy(s_mdns.host, host);
   s_mdns.renames = 0U;
+  s_mdns.announced = false;
   s_mdns.host_sent_ms = 0U;
   s_mdns.ifindex = nif->index;
   s_mdns.link_up = nif->link_up;
@@ -1166,8 +1199,11 @@ int pbl_net_mdns_stop(void) {
   }
   nif = pbl_net__if_get(s_mdns.ifindex);
 
-  if (s_mdns.state != STATE_PROBING && nif->link_up) {
+  if (nif->link_up) {
     prv_announce(nif, true, -1);
+  }
+  for (size_t i = 0U; i < CONFIG_NET_MDNS_SERVICES; i++) {
+    s_mdns.svcs[i].announced = false;
   }
   pbl_net__mcast_leave(nif, s_mdns.groups[0]);
   pbl_net__mcast_leave(nif, s_mdns.groups[1]);
@@ -1226,7 +1262,7 @@ int pbl_net_mdns_remove_service(const struct pbl_net_mdns_service *svc) {
     if (svc != nullptr && s_mdns.svcs[i].svc == svc) {
       struct pbl_net__if *nif = pbl_net__if_get(s_mdns.ifindex);
 
-      if (s_mdns.running && s_mdns.state != STATE_PROBING && nif->link_up) {
+      if (s_mdns.running && nif->link_up) {
         prv_announce(nif, true, (int)i);
       }
       s_mdns.svcs[i] = (struct svc){0};

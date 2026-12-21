@@ -927,6 +927,72 @@ PBL_TEST(net_mdns, stop) {
   net_test_assert_no_leak();
 }
 
+// Sent before, the records are withdrawn though the names are probed again, for another service
+PBL_TEST(net_mdns, withdrawn_while_probing_again) {
+  static const struct pbl_net_mdns_service ipp = {
+    .instance = "Other",
+    .type = "_ipp._tcp",
+    .port = 631U
+  };
+  struct rec recs[12];
+  uint16_t counts[4];
+  bool v6;
+  size_t len, n;
+
+  pbl_test_assert_eq(pbl_net_mdns_add_service(&s_http), 0);
+  prv_announced();
+  pbl_test_assert_eq(pbl_net_mdns_add_service(&ipp), 0);
+
+  pbl_test_assert_eq(pbl_net_mdns_remove_service(&s_http), 0);
+  pbl_test_assert_eq(prv_n(), 2);
+  n = prv_parse(prv_sent(0, &v6, nullptr, &len), recs, 12U, counts);
+  pbl_test_assert_eq(prv_find(recs, n, "My Device._http._tcp.local", T_SRV)->ttl, 0);
+
+  // Never announced
+  s_num_tx = 0;
+  pbl_test_assert_eq(pbl_net_mdns_remove_service(&ipp), 0);
+  pbl_test_assert_eq(prv_n(), 0);
+  pbl_test_assert_eq(pbl_net_mdns_add_service(&ipp), 0);
+
+  pbl_test_assert_eq(pbl_net_mdns_stop(), 0);
+  pbl_test_assert_eq(prv_n(), 2);
+  n = prv_parse(prv_sent(0, &v6, nullptr, &len), recs, 12U, counts);
+  pbl_test_assert_eq(prv_find(recs, n, "pebble.local", T_A)->ttl, 0);
+  pbl_test_assert(prv_find(recs, n, "Other._ipp._tcp.local", T_SRV) == nullptr);
+
+  // Nor by a responder started again
+  pbl_test_assert_eq(pbl_net_mdns_start(1, "pebble"), 0);
+  s_num_tx = 0;
+  pbl_test_assert_eq(pbl_net_mdns_stop(), 0);
+  pbl_test_assert_eq(prv_n(), 0);
+}
+
+PBL_TEST(net_mdns, type_of_two_services_not_withdrawn) {
+  static const char *const list = "_services._dns-sd._udp.local";
+  static const struct pbl_net_mdns_service other = {
+    .instance = "Other",
+    .type = "_HTTP._tcp",
+    .port = 81U
+  };
+  struct rec recs[12];
+  uint16_t counts[4];
+  bool v6;
+  size_t len, n;
+
+  pbl_test_assert_eq(pbl_net_mdns_add_service(&s_http), 0);
+  pbl_test_assert_eq(pbl_net_mdns_add_service(&other), 0);
+  prv_announced();
+
+  pbl_test_assert_eq(pbl_net_mdns_remove_service(&other), 0);
+  n = prv_parse(prv_sent(0, &v6, nullptr, &len), recs, 12U, counts);
+  pbl_test_assert_eq(prv_find(recs, n, "Other._HTTP._tcp.local", T_SRV)->ttl, 0);
+  pbl_test_assert(prv_find(recs, n, list, T_PTR) == nullptr);
+
+  s_num_tx = 0;
+  pbl_test_assert_eq(pbl_net_mdns_remove_service(&s_http), 0);
+  n = prv_parse(prv_sent(0, &v6, nullptr, &len), recs, 12U, counts);
+  pbl_test_assert_eq(prv_find(recs, n, list, T_PTR)->ttl, 0);
+}
 PBL_TEST(net_mdns, errors) {
   static const struct pbl_net_mdns_service bad_type = {.instance = "x", .type = "http._tcp"};
   static const struct pbl_net_mdns_service bad_proto = {.instance = "x", .type = "_http._sctp"};
