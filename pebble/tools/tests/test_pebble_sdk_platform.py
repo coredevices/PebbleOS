@@ -385,6 +385,8 @@ class TestFlexible(unittest.TestCase):
                     "toolchain",
                     "prefixes",
                     "flags",
+                    "firmware_flags",
+                    "firmware_refused",
                     "app_flags",
                     "shim_flags",
                     "link_flags",
@@ -393,6 +395,64 @@ class TestFlexible(unittest.TestCase):
                     "relative",
                 },
             )
+
+    def test_firmware_flags(self):
+        for build in sdk_platform.ABI_BUILDS.values():
+            self.assertLessEqual(set(build["firmware_flags"]), set(build["flags"]))
+        errors = sdk_platform.firmware_flag_errors
+        # As cmake/modules/compiler.cmake compiles the firmware
+        riscv = [
+            "-march=rv32imac_zicsr_zifencei",
+            "-mabi=ilp32",
+            "-mcmodel=medany",
+            "-msmall-data-limit=0",
+            "-fshort-enums",
+        ]
+        self.assertEqual(errors("rv32imc", riscv), [])
+        self.assertEqual(errors("armv7m", ["-mthumb", "-mcpu=cortex-m33"]), [])
+        self.assertEqual(errors("armv7m", ["-mcpu=cortex-m33"]), ["-mthumb is missing"])
+        self.assertEqual(
+            errors("rv32imc", [f for f in riscv if f != "-fshort-enums"]),
+            ["-fshort-enums is missing"],
+        )
+        self.assertEqual(
+            errors("rv32imc", ["-march=rv32ic_zicsr_zifencei", *riscv[1:]]),
+            ["-march lacks m"],
+        )
+        self.assertEqual(
+            errors("rv32imc", ["-march=rv32emc_zicsr_zifencei", "-mabi=ilp32e"]),
+            [
+                "-mabi=ilp32 is missing",
+                "-fshort-enums is missing",
+                "-march is not rv32i",
+            ],
+        )
+        self.assertIn("-march is not rv32i", errors("rv32imc", ["-mthumb"]))
+        # The last of a kind is the one the compiler goes by
+        for flag, error in (
+            ("-fno-short-enums", "-fshort-enums is missing"),
+            ("-mabi=ilp32f", "-mabi=ilp32 is missing"),
+            ("-march=rv32i", "-march lacks c, m, zicsr, zifencei"),
+            ("-march=sifive", "-march=sifive is not understood"),
+        ):
+            self.assertEqual(errors("rv32imc", [*riscv, flag]), [error])
+        self.assertEqual(errors("rv32imc", ["-fno-short-enums", *riscv]), [])
+        self.assertEqual(errors("armv7m", ["-mthumb", "-marm"]), ["-mthumb is missing"])
+        # Short without a flag, so what is checked is that none makes them long
+        self.assertEqual(
+            errors("armv7m", ["-mthumb", "-fno-short-enums"]),
+            ["-fno-short-enums is set"],
+        )
+        self.assertEqual(
+            errors("armv7m", ["-fno-short-enums", "-mthumb", "-fshort-enums"]), []
+        )
+        self.assertEqual(
+            errors("armv7m", ["-mthumb", "-mfloat-abi=hard"]),
+            ["-mfloat-abi=hard is set"],
+        )
+        self.assertEqual(errors("armv7m", ["-mthumb", "-mfloat-abi=softfp"]), [])
+        # g is imafd with the two extensions it implies
+        self.assertEqual(errors("rv32imc", ["-march=rv32gc", *riscv[1:]]), [])
 
     def test_flexible_build_for_another_abi(self):
         first = sdk_platform.flexible_build("rect", True, ["microphone"])

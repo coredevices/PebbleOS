@@ -36,11 +36,31 @@ function(pbl_native_sdk)
     ${sdk_dir}/lib/libpebble.a
   )
 
+  # A firmware that runs the apps itself has to be compiled as their ABI
+  # needs, which the generator checks. One that interprets them need not.
+  set(firmware_flags "")
+  if(NOT CONFIG_SAMSA)
+    # What every source is compiled with: the directory's options, after
+    # the flags of the build as a whole and of its type. Not what a target
+    # adds for itself.
+    set(options "${CMAKE_C_FLAGS}")
+    if(CMAKE_BUILD_TYPE)
+      string(TOUPPER "${CMAKE_BUILD_TYPE}" build_type)
+      string(APPEND options " ${CMAKE_C_FLAGS_${build_type}}")
+    endif()
+    separate_arguments(options NATIVE_COMMAND "${options}")
+    get_directory_property(directory_options COMPILE_OPTIONS)
+    list(APPEND options ${directory_options})
+    list(FILTER options INCLUDE REGEX "^-(m[^$ ]*|f(no-)?short-enums)$")
+    list(JOIN options " " options)
+    set(firmware_flags "--firmware-flags=${options}")
+  endif()
+
   add_custom_command(
     OUTPUT ${outputs}
     COMMAND ${PBL_TOOLCHAIN_ENV} ${PYTHON_EXECUTABLE} ${script} --sdk-dir=${sdk_dir}
             --autoconf ${PROJECT_BINARY_DIR}/autoconf.h
-            --abi ${CONFIG_PLATFORM_ABI}
+            --abi ${CONFIG_PLATFORM_ABI} ${firmware_flags}
             ${symbols} ${PBL_BASE} ${PROJECT_BINARY_DIR}
             ${PBL_PLATFORM_NAME}
     DEPENDS ${script} ${symbols} ${headers}
