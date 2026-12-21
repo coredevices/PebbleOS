@@ -1,0 +1,23 @@
+# SPDX-FileCopyrightText: 2026 Core Devices LLC
+# SPDX-License-Identifier: Apache-2.0
+
+compatible: st,lsm6ds3tr-c
+config: SENSOR_IMU_LSM6DS3TRC
+class: sensor
+define: PBL_LSM6DS3TRC_DEFINE
+args:
+  - parent: i2c
+  - reg: 0
+  - strings: mount-matrix
+    default: [1, 0, 0, 0, 1, 0, 0, 0, 1]
+    wrap: PBL_SENSOR_MOUNT_MATRIX
+  - supply: vdd
+    field: supply
+    default: nullptr
+  - irq: 0
+    field: int1
+    optional: true
+  - irq: 0
+    as: irq-gpio
+    field: int1_in
+    optional: true
