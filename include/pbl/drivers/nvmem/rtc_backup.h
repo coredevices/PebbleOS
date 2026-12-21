@@ -54,6 +54,16 @@ extern const struct pbl_nvmem_ops pbl_nvmem_rtc_backup_ops;
   PBL_NVMEM_RTC_BACKUP_DEFINE(sym, _name, (_base) + 0x30U, 10U)
 
 /**
+ * @brief Define the backup registers of the SF32LB58 RTC.
+ *
+ * @param sym Symbol.
+ * @param _name Device name.
+ * @param _base RTC registers.
+ */
+#define PBL_NVMEM_SF32LB58_RTC_DEFINE(sym, _name, _base) \
+  PBL_NVMEM_RTC_BACKUP_DEFINE(sym, _name, (_base) + 0x30U, 32U)
+
+/**
  * @brief Define the backup registers of the QEMU RTC.
  *
  * @param sym Symbol.

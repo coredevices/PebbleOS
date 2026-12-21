@@ -277,6 +277,14 @@
 			clock-names = "hxt48";
 		};
 
+		rtc: rtc@5004b000 {
+			compatible = "sifli,sf32lb58-rtc";
+			reg = <0x5004b000 0x1000>;
+			interrupts = <49>;
+			clocks = <&pmuc SF32LB58_PMUC_CLK_LP>;
+			sifli,hpsys-cfg = <&hpsys_cfg>;
+		};
+
 		gpio2: gpio@50080000 {
 			compatible = "sifli,sf32lb58-lpsys-gpio";
 			reg = <0x50080000 0x1000>;

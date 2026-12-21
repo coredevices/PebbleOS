@@ -15,8 +15,18 @@
 #include <pbl/util/time.h>
 
 #include <dt-bindings/clock/sifli,sf32lb57-pmuc.h>
-#include <hardware/sf32lb52_hpsys_cfg.h>
+#include <dt-bindings/clock/sifli,sf32lb58-pmuc.h>
 #include <hardware/sf32lb52_rtc.h>
+
+#ifdef CONFIG_SOC_SF32LB58
+#include <hardware/sf32lb58_hpsys_cfg.h>
+
+#define HPSYS_CFG(reg) SF32LB58_HPSYS_CFG_##reg##_OFFSET
+#else
+#include <hardware/sf32lb52_hpsys_cfg.h>
+
+#define HPSYS_CFG(reg) SF32LB52_HPSYS_CFG_##reg##_OFFSET
+#endif
 
 // The 1 Hz calendar clock is clk_rtc / (DIVA_INT + DIVA_FRAC / 2^14) / DIVB.
 #define DIVB           256U
@@ -46,10 +56,13 @@ static inline void prv_modreg(const struct pbl_rtc_sf32lb *rtc, uint32_t offset,
 
 static void prv_rate_changed(struct pbl_clk_notifier *nb, uint64_t rate_mhz);
 
-// The clock the RTC counts, which the RTC selects on the SF32LB52 and the PMUC on the SF32LB57
+// The clock the RTC counts, which the RTC selects on the SF32LB52 and the PMUC on the SF32LB57 and
+// SF32LB58
 static struct pbl_clk_notifier s_clk_nb = {
 #ifdef CONFIG_SOC_SF32LB57
   .clk = PBL_CLK(&pbl_clk_sf32lb57_pmuc, SF32LB57_PMUC_CLK_RTC),
+#elif defined(CONFIG_SOC_SF32LB58)
+  .clk = PBL_CLK(&pbl_clk_sf32lb58_pmuc, SF32LB58_PMUC_CLK_LP),
 #else
   .clk = PBL_CLK(&pbl_clk_sf32lb52_rtc, 0),
 #endif
@@ -109,8 +122,8 @@ static int prv_get_time(const struct pbl_rtc *dev, time_t *t) {
 
   // The date reads with ERR set when it rolled over since the time was read.
   do {
-    tr = pbl_readl(rtc->cfg + SF32LB52_HPSYS_CFG_RTC_TR_OFFSET);
-    dr = pbl_readl(rtc->cfg + SF32LB52_HPSYS_CFG_RTC_DR_OFFSET);
+    tr = pbl_readl(rtc->cfg + HPSYS_CFG(RTC_TR));
+    dr = pbl_readl(rtc->cfg + HPSYS_CFG(RTC_DR));
   } while ((dr & RTC_DR_ERR) != 0U);
 
   struct pbl_tm tm = {
@@ -205,3 +218,4 @@ const struct pbl_rtc_ops pbl_rtc_sf32lb_ops = {
 };
 
 #include PBL_DT_INSTANCES(sifli_sf32lb52_rtc_rtc)
+#include PBL_DT_INSTANCES(sifli_sf32lb58_rtc_rtc)
