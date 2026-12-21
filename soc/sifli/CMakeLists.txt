@@ -6,6 +6,7 @@ pbl_include_directories(include)
 
 pbl_add_subdirectory_ifdef(CONFIG_SOC_SF32LB52 sf32lb52x)
 pbl_add_subdirectory_ifdef(CONFIG_SOC_SF32LB57 sf32lb57x)
+pbl_add_subdirectory_ifdef(CONFIG_SOC_SF32LB58 sf32lb58x)
 
 # The boot ROM starts the image the flash table points it at: the first of the
 # build, the bootloader of the application or the application itself.
