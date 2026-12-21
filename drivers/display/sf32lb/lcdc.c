@@ -430,4 +430,4 @@ const struct pbl_display_ops pbl_display_sf32lb_lcdc_ops = {
   .update = prv_update,
 };
 
-#include PBL_DT_INSTANCES(sifli_sf32lb52_lcdc)
+#include PBL_DT_INSTANCES(sifli_sf32lb52_lcdc_display)

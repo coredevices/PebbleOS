@@ -2,9 +2,10 @@
 # SPDX-License-Identifier: Apache-2.0
 
 config DISPLAY_SF32LB57_LCDC
-    bool "SiFli SF32LB57 LCD controller"
+    bool "SiFli SF32LB57 LCD controller, and SF32LB52 one on quad SPI"
     default y
-    depends on DT_HAS_SIFLI_SF32LB57_LCDC_ENABLED
+    depends on DT_HAS_SIFLI_SF32LB57_LCDC_ENABLED || \
+               (DT_HAS_SIFLI_SF32LB52_LCDC_ENABLED && DT_HAS_CHIPONE_CO5300_ENABLED)
     select CLK
     select KERNEL_SYS_WORKQ
     select MIPI_DBI
@@ -14,7 +15,7 @@ config DISPLAY_SF32LB57_LCDC
     help
       Support for the SiFli SF32LB57 LCD controller, driving a panel with
       frame memory over quad SPI, or a JDI memory-in-pixel panel on the JDI
-      parallel interface.
+      parallel interface, and for the SF32LB52 one on quad SPI.
 
 config DISPLAY_SF32LB57_LCDC_QSPI
     def_bool y
