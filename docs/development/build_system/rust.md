@@ -145,6 +145,7 @@ work from any context and do not need `CONFIG_CONSOLE_STDOUT`.
 | `drivers::haptics` | `Haptics` |
 | `drivers::led` | `Led` |
 | `drivers::rng` | `Rng`, a random number generator |
+| `drivers::rtc` | `Rtc`, a real-time clock, and its `Alarm` |
 | `drivers::sensor` | `Sensor`, the latest values of its channels |
 
 A device is a handle, which a function such as `board()` gives for a role of

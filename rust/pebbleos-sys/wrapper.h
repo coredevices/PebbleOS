@@ -10,6 +10,7 @@
 #include <pbl/drivers/led.h>
 #include <pbl/drivers/power/charger.h>
 #include <pbl/drivers/rng.h>
+#include <pbl/drivers/rtc.h>
 #include <pbl/drivers/sensor.h>
 #include <pbl/kernel/delay.h>
 #include <pbl/kernel/fatal.h>

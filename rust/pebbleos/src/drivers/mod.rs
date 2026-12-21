@@ -32,4 +32,5 @@ pub mod flash;
 pub mod haptics;
 pub mod led;
 pub mod rng;
+pub mod rtc;
 pub mod sensor;
