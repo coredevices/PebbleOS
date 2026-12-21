@@ -97,7 +97,12 @@ class QemuAdapter(DeviceAdapter):
         self._bt_hci = None
 
     def _qemu(self):
-        qemu = os.getenv("PEBBLE_QEMU_BIN") or self.build.tool("qemu") or "qemu-pebble"
+        # One emulator per architecture
+        if self.build.config.get("CONFIG_ARCH_RISCV"):
+            tool, name = "qemu_riscv32", "qemu-pebble-riscv32"
+        else:
+            tool, name = "qemu", "qemu-pebble"
+        qemu = os.getenv("PEBBLE_QEMU_BIN") or self.build.tool(tool) or name
         if not shutil.which(qemu):
             raise HarnessError(f"QEMU not found ({qemu}); set PEBBLE_QEMU_BIN")
         return qemu
