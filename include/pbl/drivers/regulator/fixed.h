@@ -19,7 +19,7 @@
  * regulator-fixed binding does with enable-active-high.
  *
  * @code{.c}
- * PBL_REGULATOR_FIXED_DEFINE(s_vlcd, "vlcd", PBL_GPIO(&dt_gpio1, 29, 0), false, 0, false);
+ * PBL_REGULATOR_FIXED_DEFINE(s_vlcd, "vlcd", PBL_GPIO(&dt_gpio1, 29, 0), false, 0, false, nullptr);
  * @endcode
  * @{
  */
@@ -47,13 +47,14 @@ extern const struct pbl_regulator_ops pbl_regulator_fixed_ops;
  * @param _active_high Enabled at a high level.
  * @param _startup_delay_us Time from enabling until the rail is up, in microseconds.
  * @param _always_on Switched on at init and never off.
+ * @param _supply Rail that supplies this one, or NULL.
  */
 #define PBL_REGULATOR_FIXED_DEFINE(sym, _name, _enable, _active_high, _startup_delay_us,        \
-                                   _always_on)                                                  \
+                                   _always_on, _supply)                                         \
   PBL_REGULATOR_STATE_DEFINE(sym);                                                              \
   PBL_DEVICE_INSTANCE(sym, struct pbl_regulator_fixed, struct pbl_regulator, reg) = {           \
     .reg = PBL_REGULATOR_INIT(sym, _name, nullptr, &pbl_regulator_fixed_ops, _startup_delay_us, \
-                              _always_on),                                                      \
+                              _always_on, _supply),                                             \
     .enable = _enable,                                                                          \
     .active_high = (_active_high),                                                              \
   }
