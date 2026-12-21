@@ -73,6 +73,16 @@ components:
     purl: pkg:github/meekrosoft/fff@5111c61e1ef7848e3afd3550044a8cf4405f4199
     url: https://github.com/meekrosoft/fff
 
+  - name: hostap
+    path: hostap/hostap
+    supplier: Jouni Malinen and contributors
+    description: WPA supplicant
+    version: "2.11"
+    commit: d945ddd368085f255e68328f2d3b020ceea359af
+    license: BSD-3-Clause
+    cpe: cpe:2.3:a:w1.fi:wpa_supplicant:{version}:*:*:*:*:*:*:*
+    url: https://github.com/coredevices/hostap
+
   - name: nrfx
     path: hal_nordic/nrfx
     supplier: Nordic Semiconductor ASA

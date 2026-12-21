@@ -1188,6 +1188,13 @@ Tests:
   files:
     - third_party/fff/
 
+"Third-party: hostap":
+  status: maintained
+  maintainers:
+    - gmarull
+  files:
+    - third_party/hostap/
+
 "Third-party: Iconography":
   status: maintained
   maintainers:
