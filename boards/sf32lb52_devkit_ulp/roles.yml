@@ -1,0 +1,33 @@
+# SPDX-FileCopyrightText: 2026 Core Devices LLC
+# SPDX-License-Identifier: Apache-2.0
+
+console_uart: usart1
+flash: flash0
+extram: psram
+die_temp: tsen
+rtc: rtc
+retained: rtc
+bt_hci: lcpu
+watchdog: wdt1
+rng: trng
+crc: crc1
+crypto: crypto
+socinfo: efuse
+system_clocksource: lptim1_timer
+system_clockevent: lptim1_timer
+reset_cause: pmuc
+sd_card: sd
+display: lcdc1
+gpu: epic
+backlight: panel
+touch: touchscreen
+accel: imu
+gyro: imu
+mag: magnetometer
+als: light_sensor
+battery: battery
+charger: charger
+status_led: rgb_led
+haptics: vibrator
+speaker: speaker
+mic: mic

@@ -1,0 +1,17 @@
+# SPDX-FileCopyrightText: 2026 Core Devices LLC
+# SPDX-License-Identifier: Apache-2.0
+
+# 16 MiB of NOR flash on the module, on MPI2
+config FLASH_SIZE
+    default 0x1000000
+
+if FLASH_SPI_NOR
+
+config FLASH_SPI_NOR_XT25F128F
+    default y
+
+endif
+
+# The frame of the display is in the PSRAM
+config RAM
+    default y if DISPLAY

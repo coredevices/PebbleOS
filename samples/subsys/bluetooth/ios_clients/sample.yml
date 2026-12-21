@@ -6,5 +6,6 @@ integration:
   - asterix
   - obelix@pvt
   - sf32lb57_dpi_hdk
+  - sf32lb52_devkit_ulp
   - nrf54l15dk/cpuapp
   - nrf54lm20dk/cpuapp

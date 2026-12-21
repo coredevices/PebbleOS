@@ -1,0 +1,217 @@
+// SPDX-FileCopyrightText: 2026 Core Devices LLC
+// SPDX-License-Identifier: (GPL-2.0-only OR BSD-2-Clause)
+
+&pinctrl {
+	pinctrl-0 = <&unused_default>;
+	pinctrl-names = "default";
+
+	// Until a driver takes them: pulled up, they feed the display, touch, SD card, charger bus
+	// and sensors while their supplies are off, and floating, turn the speaker amplifier on
+	unused_default: unused-default-state {
+		off-pins {
+			pins = "PA00", "PA01", "PA02", "PA03", "PA04", "PA05", "PA06",
+			       "PA07", "PA08", "PA09", "PA10", "PA11", "PA24", "PA25",
+			       "PA27", "PA28", "PA29", "PA31", "PA33", "PA37", "PA39",
+			       "PA40", "PA41", "PA42";
+			function = "gpio";
+			bias-pull-down;
+		};
+	};
+
+	usart1_default: usart1-default-state {
+		tx-pins {
+			pins = "PA19";
+			function = "usart1_txd";
+			input-enable;
+			drive-strength = <8>;
+		};
+
+		rx-pins {
+			pins = "PA18";
+			function = "usart1_rxd";
+			input-enable;
+			drive-strength = <8>;
+			bias-pull-up;
+		};
+	};
+
+	lcdc1_default: lcdc1-default-state {
+		cs-pins {
+			pins = "PA03";
+			function = "lcdc1_spi_cs";
+			drive-strength = <8>;
+		};
+
+		clk-pins {
+			pins = "PA04";
+			function = "lcdc1_spi_clk";
+			drive-strength = <8>;
+		};
+
+		dio0-pins {
+			pins = "PA05";
+			function = "lcdc1_spi_dio0";
+			input-enable;
+			drive-strength = <8>;
+		};
+
+		dio1-pins {
+			pins = "PA06";
+			function = "lcdc1_spi_dio1";
+			input-enable;
+			drive-strength = <8>;
+		};
+
+		dio2-pins {
+			pins = "PA07";
+			function = "lcdc1_spi_dio2";
+			input-enable;
+			drive-strength = <8>;
+		};
+
+		dio3-pins {
+			pins = "PA08";
+			function = "lcdc1_spi_dio3";
+			input-enable;
+			drive-strength = <8>;
+		};
+	};
+
+	i2c1_default: i2c1-default-state {
+		scl-pins {
+			pins = "PA37";
+			function = "i2c1_scl";
+			input-enable;
+			drive-strength = <8>;
+		};
+
+		sda-pins {
+			pins = "PA33";
+			function = "i2c1_sda";
+			input-enable;
+			drive-strength = <8>;
+		};
+	};
+
+	i2c2_default: i2c2-default-state {
+		scl-pins {
+			pins = "PA10";
+			function = "i2c2_scl";
+			input-enable;
+			drive-strength = <8>;
+		};
+
+		sda-pins {
+			pins = "PA11";
+			function = "i2c2_sda";
+			input-enable;
+			drive-strength = <8>;
+		};
+	};
+
+	i2c3_default: i2c3-default-state {
+		scl-pins {
+			pins = "PA40";
+			function = "i2c3_scl";
+			input-enable;
+			drive-strength = <4>;
+		};
+
+		sda-pins {
+			pins = "PA39";
+			function = "i2c3_sda";
+			input-enable;
+			drive-strength = <4>;
+		};
+	};
+
+	gptim1_default: gptim1-default-state {
+		ch1-pins {
+			pins = "PA20";
+			function = "gptim1_ch1";
+		};
+	};
+
+	gptim2_default: gptim2-default-state {
+		ch1-pins {
+			pins = "PA32";
+			function = "gptim2_ch1";
+		};
+	};
+
+	spi1_default: spi1-default-state {
+		clk-pins {
+			pins = "PA28";
+			function = "spi1_clk";
+			drive-strength = <8>;
+		};
+
+		dio-pins {
+			pins = "PA24";
+			function = "spi1_dio";
+			drive-strength = <8>;
+		};
+
+		di-pins {
+			pins = "PA25";
+			function = "spi1_di";
+			input-enable;
+			bias-pull-up;
+		};
+	};
+
+	// Not to feed what is on them while their supplies are off. The I2C buses and the touch
+	// interrupt are released: pulled down, they take current from their pull-ups when
+	// something else keeps the supply on.
+	spi1_sleep: spi1-sleep-state {
+		idle-pins {
+			pins = "PA24", "PA25", "PA28";
+			function = "gpio";
+			bias-pull-down;
+		};
+	};
+
+	lcdc1_sleep: lcdc1-sleep-state {
+		idle-pins {
+			pins = "PA03", "PA04", "PA05", "PA06", "PA07", "PA08";
+			function = "gpio";
+			bias-pull-down;
+		};
+	};
+
+	i2c1_sleep: i2c1-sleep-state {
+		idle-pins {
+			pins = "PA33", "PA37";
+			function = "gpio";
+		};
+	};
+
+	i2c2_sleep: i2c2-sleep-state {
+		idle-pins {
+			pins = "PA10", "PA11";
+			function = "gpio";
+		};
+	};
+
+	touch_default: touch-default-state {
+		int-pins {
+			pins = "PA41";
+			function = "gpio";
+			input-enable;
+		};
+	};
+
+	touch_sleep: touch-sleep-state {
+		int-pins {
+			pins = "PA41";
+			function = "gpio";
+		};
+	};
+
+	lxt32_default: lxt32-default-state {
+		xtal-pins {
+			pins = "PA22", "PA23";
+			function = "analog";
+		};
+	};
+};
