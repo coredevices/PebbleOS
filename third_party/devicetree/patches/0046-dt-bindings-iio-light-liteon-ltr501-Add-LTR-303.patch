@@ -1,0 +1,22 @@
+From 0000000000000000000000000000000000000000 Mon Sep 17 00:00:00 2001
+From: Gerard Marull-Paretas <gerard@teslabs.com>
+Date: Mon, 21 Dec 2026 12:00:00 +0100
+Subject: [PATCH] dt-bindings: iio: light: liteon,ltr501: Add LTR-303
+
+The LTR-303 is an ambient light sensor with the registers of the LTR-301.
+---
+ iio/light/liteon,ltr501.yaml | 1 +
+ 1 file changed, 1 insertion(+)
+
+diff --git a/iio/light/liteon,ltr501.yaml b/iio/light/liteon,ltr501.yaml
+index c8074f1..ab9bb68 100644
+--- a/iio/light/liteon,ltr501.yaml
++++ b/iio/light/liteon,ltr501.yaml
+@@ -18,6 +18,7 @@ properties:
+       - liteon,ltr501
+       - liteon,ltr559
+       - liteon,ltr301
++      - liteon,ltr303
+ 
+   reg:
+     maxItems: 1
