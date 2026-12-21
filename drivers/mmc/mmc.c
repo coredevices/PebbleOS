@@ -69,6 +69,7 @@ int pbl_mmc_host_dev_init(const struct pbl_device *dev) {
   host->state->host = host;
   host->state->listeners = nullptr;
   host->state->poll = false;
+  host->state->sdio_irq = nullptr;
   pbl_delayed_work_init(&host->state->detect, prv_detect);
 
   if (host->ops->init != nullptr) {
@@ -166,4 +167,36 @@ int pbl_mmc_request(const struct pbl_mmc_host *host, struct pbl_mmc_cmd *cmd,
   }
 
   return ret;
+}
+
+int pbl_mmc_sdio_irq_enable(const struct pbl_mmc_host *host, pbl_mmc_sdio_irq_handler_t handler,
+                            void *arg) {
+  struct pbl_mmc_host_state *state = host->state;
+
+  if ((host->caps.flags & PBL_MMC_CAP_SDIO_IRQ) == 0U) {
+    return -ENOTSUP;
+  }
+
+  host->ops->sdio_irq_enable(host, false);
+  state->sdio_irq_arg = arg;
+  state->sdio_irq = handler;
+  if (handler != nullptr) {
+    host->ops->sdio_irq_enable(host, true);
+  }
+
+  return 0;
+}
+
+void pbl_mmc_sdio_irq_ack(const struct pbl_mmc_host *host) {
+  if (host->state->sdio_irq != nullptr) {
+    host->ops->sdio_irq_enable(host, true);
+  }
+}
+
+void pbl_mmc_sdio_irq(const struct pbl_mmc_host *host) {
+  pbl_mmc_sdio_irq_handler_t handler = host->state->sdio_irq;
+
+  if (handler != nullptr) {
+    handler(host, host->state->sdio_irq_arg);
+  }
 }
