@@ -10,6 +10,13 @@ config POSIX_EMSCRIPTEN
       with Emscripten. Kernel threads are fibers on the browser's single
       thread, and the browser's event loop drives the host side.
 
+config POSIX_LINUX
+    def_bool "$(HOST_OS)" = "Linux" && !POSIX_EMSCRIPTEN
+    depends on SOC_POSIX
+    help
+      The host is Linux, whose interfaces the host halves of some drivers
+      of a native build take.
+
 config SDL
     bool
     depends on SOC_POSIX
