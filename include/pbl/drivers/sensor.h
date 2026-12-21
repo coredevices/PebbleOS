@@ -29,12 +29,17 @@
  * | #PBL_SENSOR_PRESSURE  | none                                   | Pa      |
  * | #PBL_SENSOR_INTENSITY | none, LIGHT_GREEN, LIGHT_RED, LIGHT_IR | A       |
  * | #PBL_SENSOR_PROXIMITY | none                                   | A       |
+ * | #PBL_SENSOR_STEPS     | none                                   | 1       |
  *
  * An optical front end lights LEDs and measures the light coming back on photodiodes, as their
  * photocurrent: an intensity channel for each LED color it lights and photodiode it samples,
  * modified by the color, or without modifier for the ambient light, measured with no LED lit,
  * and a proximity channel for the light it measures to detect what is in front of it, such as a
  * wrist. Its LED currents and receiver gains are attributes of each channel.
+ *
+ * A part that counts steps by itself has a steps channel, read with pbl_sensor_read(): the steps
+ * counted since boot while #PBL_SENSOR_ATTR_ENABLE was set, off by default. It keeps counting
+ * without the accelerometer streaming.
  *
  * A channel is a type, a modifier and an index, a struct pbl_sensor_chan_spec. Vector types have
  * a channel per axis; scalar types have one without modifier, or one per modifier when a sensor
@@ -128,6 +133,8 @@ enum pbl_sensor_type {
   PBL_SENSOR_INTENSITY,
   /** Light measured to detect what is in front of the sensor, as photocurrent, in A. */
   PBL_SENSOR_PROXIMITY,
+  /** Steps counted since boot, while enabled. */
+  PBL_SENSOR_STEPS,
   /** Number of channel types. */
   PBL_SENSOR_TYPE_COUNT,
 };
@@ -345,7 +352,8 @@ enum pbl_sensor_attr {
   PBL_SENSOR_ATTR_RANGE,
   /**
    * Of a channel. 1 to sample the channel while streaming, 0 not to, for a sensor whose frames
-   * hold the channels it samples. Applies from the next frame.
+   * hold the channels it samples. Applies from the next frame. For #PBL_SENSOR_STEPS, 1 to count
+   * steps, streaming or not, and 0 to stop, which keeps the count.
    */
   PBL_SENSOR_ATTR_ENABLE,
   /**
