@@ -82,6 +82,7 @@ void pbl_net__nd_reset(struct pbl_net__if *nif) {
   nif->rs_count = 0U;
   nif->rs_ms = 0U;
   nif->ra_seen = false;
+  pbl_net__dns_set_servers(nif, PBL_NET__DNS_RDNSS, nullptr, 0U, 0U);
 }
 
 static struct pbl_net__nbr *prv_nbr_find(struct pbl_net__if *nif,
@@ -576,24 +577,20 @@ static void prv_router_update(struct pbl_net__if *nif, const struct pbl_net_ipv6
 // DNS servers of a router (RFC 8106): those that could be ours, for the lifetime given, 0 taking
 // them away
 static void prv_rdnss_opt(struct pbl_net__if *nif, struct pbl_net__rd *body) {
-  struct pbl_net_sockaddr servers[CONFIG_NET_DNS_SERVERS];
   uint32_t lifetime_s;
-  size_t n = 0U;
 
   (void)pbl_net__rd_skip(body, 2U);
   lifetime_s = pbl_net__rd_be32(body);
 
-  while (pbl_net__rd_left(body) >= PBL_NET__IPV6_ADDR_LEN && n < PBL_ARRAY_SIZE(servers)) {
+  while (pbl_net__rd_left(body) >= PBL_NET__IPV6_ADDR_LEN) {
     struct pbl_net_ipv6_addr a;
 
     memcpy(a.b, pbl_net__rd_bytes(body, PBL_NET__IPV6_ADDR_LEN), sizeof(a.b));
     if (!pbl_net__ipv6_is_unspecified(&a) && !pbl_net__ipv6_is_mcast(&a) &&
         !(a.b[0] == 0U && a.b[15] == 1U && a.b[14] == 0U)) {
-      servers[n++] = (struct pbl_net_sockaddr){.family = PBL_NET_IPV6, .ipv6 = a};
+      pbl_net__dns_update_rdnss(nif, &a, lifetime_s);
     }
   }
-
-  pbl_net__dns_set_servers(nif, PBL_NET__DNS_RDNSS, servers, lifetime_s == 0U ? 0U : n, lifetime_s);
 }
 
 static void prv_ra_input(struct pbl_net__if *nif, struct pbl_net__rd *rd,

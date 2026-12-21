@@ -102,6 +102,38 @@ void pbl_net__dns_set_servers(struct pbl_net__if *nif, uint8_t source,
   memcpy(nif->dns, kept, k * sizeof(kept[0]));
 }
 
+void pbl_net__dns_update_rdnss(struct pbl_net__if *nif, const struct pbl_net_ipv6_addr *addr,
+                               uint32_t lifetime_s) {
+  uint64_t now = pbl_net__now_ms();
+  size_t k = 0U;
+
+  // Those of routers come last: one refreshed goes to the end, so that they keep the order they
+  // are advertised in
+  for (size_t i = 0U; i < PBL_ARRAY_SIZE(nif->dns); i++) {
+    const struct pbl_net__dns_server s = nif->dns[i];
+
+    if (s.source != PBL_NET__DNS_NONE && s.until_ms > now &&
+        !(s.source == PBL_NET__DNS_RDNSS && pbl_net__ipv6_eq(&s.addr.ipv6, addr))) {
+      nif->dns[k++] = s;
+    }
+  }
+  memset(&nif->dns[k], 0, (PBL_ARRAY_SIZE(nif->dns) - k) * sizeof(nif->dns[0]));
+
+  if (lifetime_s == 0U || k == PBL_ARRAY_SIZE(nif->dns)) {
+    return;
+  }
+
+  nif->dns[k] = (struct pbl_net__dns_server){
+    .addr = {.family = PBL_NET_IPV6, .port = DNS_PORT, .ipv6 = *addr},
+    .source = PBL_NET__DNS_RDNSS,
+    .until_ms = lifetime_s == UINT32_MAX ? UINT64_MAX : now + (uint64_t)lifetime_s * 1000U,
+  };
+  // A link-local address says nothing of its link
+  if (pbl_net__ipv6_is_link_local(addr)) {
+    nif->dns[k].addr.scope = nif->index;
+  }
+}
+
 /* Names */
 
 int pbl_net__dns_encode_name(const char *name, uint8_t out[PBL_NET__DNS_NAME_MAX]) {

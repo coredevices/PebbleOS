@@ -801,6 +801,10 @@ void pbl_net__dns_reset(void);
 // UINT32_MAX for ever; none removes them. Static ones are of no interface: @p nif is NULL.
 void pbl_net__dns_set_servers(struct pbl_net__if *nif, uint8_t source,
                               const struct pbl_net_sockaddr *addrs, size_t n, uint32_t lifetime_s);
+// Keeps DNS server @p addr, advertised by a router, for @p lifetime_s seconds more or UINT32_MAX
+// for ever; 0 removes it. The others stay.
+void pbl_net__dns_update_rdnss(struct pbl_net__if *nif, const struct pbl_net_ipv6_addr *addr,
+                               uint32_t lifetime_s);
 // @p name as a DNS name on the wire, lowercase: its length, or -EINVAL for a name that cannot be.
 int pbl_net__dns_encode_name(const char *name, uint8_t out[PBL_NET__DNS_NAME_MAX]);
 // Reads the name at @p *off of @p msg, following compression pointers, into @p out lowercase, and
