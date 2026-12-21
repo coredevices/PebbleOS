@@ -1,0 +1,12 @@
+# SPDX-FileCopyrightText: 2026 Core Devices LLC
+# SPDX-License-Identifier: Apache-2.0
+
+compatible: sifli,sf32lb52-mpi
+config: XCCELA_SF32LB_MPI
+class: xccela
+symbol: "{sym}_xccela"
+define: PBL_XCCELA_SF32LB_MPI_DEFINE
+drives: apmemory,xccela-psram
+args:
+  - name: true
+  - self: sf32lb_mpi

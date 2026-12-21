@@ -1,0 +1,9 @@
+# SPDX-FileCopyrightText: 2026 Core Devices LLC
+# SPDX-License-Identifier: Apache-2.0
+
+class: xccela
+type: struct pbl_xccela
+include: pbl/drivers/xccela.h
+driver-include: pbl/drivers/xccela/driver.h
+provides:
+  xccela: "&{sym}"
