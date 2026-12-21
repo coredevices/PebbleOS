@@ -14,6 +14,7 @@ integration:
   - asterix
   - obelix@pvt
   - sf32lb57_dpi_hdk
+  - sf32lb52_devkit_ulp
   - stm32h747i_disco/m7
   - stm32l562e_dk
   - nrf52840dk

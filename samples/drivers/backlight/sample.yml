@@ -11,3 +11,4 @@ integration:
   - qemu_pebble/m33
   - asterix
   - obelix@pvt
+  - sf32lb52_devkit_ulp
