@@ -14,7 +14,16 @@ a scan, the outcome of a join, a connection lost and the frames received
 reach the callbacks of the user, from the controller's thread or from an
 interrupt.
 
-The `wifi` shell command, `CONFIG_WIFI_SHELL`, drives a controller as far as
+A connected controller keeps its radio on unless told it may sleep between the
+beacons of the network: asleep, it hears of what the access point holds for
+it at the next beacon, which delays what it receives. A listen interval, set
+before joining, makes it wake every few beacons instead, at the price of the
+broadcast traffic sent in between.
+
+The [network stack](../samples/subsys/net/wifi.md) is the usual user: its
+`wlan0` interface drives the controller with the WPA supplicant, which
+selects the network and runs the handshakes. The `wifi` shell command,
+`CONFIG_WIFI_SHELL`, drives a controller without the stack, as far as
 joining an open network.
 
 | | |
@@ -39,6 +48,16 @@ revision, which the build takes from the nonfree libraries, and starts it,
 about two seconds in all. `CONFIG_WIFI_AIC8800_FW` and
 `CONFIG_WIFI_AIC8800_FW_H` choose the firmware carried, of the standard and
 of the H parts, some 340 kB each.
+
+With the optional `enable-gpios`, on the power-on input, the controller is
+off until started and after it is stopped. Without it a stopped controller
+waits in its boot ROM.
+
+With power save the driver also lets the controller itself sleep, once
+nothing has moved on the bus for 30 ms, and wakes it before the next
+transfer. An AIC8800D40 module joined to a network and idle then takes about
+0.17 W, against 0.38 W with its radio kept on, measured at the 5 V input of
+its 3.3 V regulator.
 
 A thread serves the controller. On a host that signals the card interrupt,
 `cap-sdio-irq`, it wakes with it; on any other it polls the controller, every
