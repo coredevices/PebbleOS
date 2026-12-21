@@ -11,7 +11,7 @@ sys.path.insert(0, root_dir)
 from font.pbf_subset import Pbf, subset_pbf
 
 PBF_PATH = os.path.join(
-    root_dir, os.pardir, "resources/normal/base/pbf/EMOJI_14~color.pbf"
+    root_dir, os.pardir, "apps/normal/resources/base/pbf/EMOJI_14~color.pbf"
 )
 
 
