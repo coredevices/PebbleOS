@@ -725,6 +725,21 @@ A driver keeps a lock of its own for what no class lock covers:
 - data it shares with its own work, such as the samples a simulator queues
   for its timer to deliver.
 
+(device-model-locking-rust)=
+
+### From Rust
+
+The {doc}`Rust <../development/build_system/rust>` API of a class, in
+`rust/pebbleos/src/drivers`, has these rules in its types:
+
+- a device is a handle that is `Copy`, `Send` and `Sync`, with no lock of its
+  own: the class takes the device lock, or needs none;
+- calls that have to be balanced, such as a use count, return a guard that
+  makes the second call when dropped. A guard may be leaked, so nothing may
+  become invalid if it never is;
+- the types do not tell interrupts from threads: a call that takes a mutex
+  says it is not for interrupts, and asserts there.
+
 ## Adding a class
 
 This walks through adding a class for a kind of device the firmware does not
