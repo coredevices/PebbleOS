@@ -17,7 +17,9 @@ properties:
     oneOf:
       - const: sifli,sf32lb52-usart
       - items:
-          - const: sifli,sf32lb57-usart
+          - enum:
+              - sifli,sf32lb57-usart
+              - sifli,sf32lb58-usart
           - const: sifli,sf32lb52-usart
 
   reg:
@@ -31,7 +33,7 @@ properties:
     description: Initial baud rate, in bits per second.
 
   clocks:
-    description: Absent on USART1, which the RCC cannot gate.
+    description: Absent on USART1 of the SF32LB52, which the RCC cannot gate.
     maxItems: 1
 
   resets:

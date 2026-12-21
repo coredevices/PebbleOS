@@ -20,6 +20,7 @@ properties:
       - enum:
           - sifli,sf32lb52-hpsys-cfg
           - sifli,sf32lb57-hpsys-cfg
+          - sifli,sf32lb58-hpsys-cfg
       - const: syscon
 
   reg:

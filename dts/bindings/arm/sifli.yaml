@@ -33,5 +33,9 @@ properties:
         items:
           - const: sifli,sf32lb57-dpi-hdk
           - const: sifli,sf32lb579
+      - description: SiFli SF32LB58-DevKit-LCD
+        items:
+          - const: sifli,sf32lb58-devkit-lcd
+          - const: sifli,sf32lb586
 
 additionalProperties: true
