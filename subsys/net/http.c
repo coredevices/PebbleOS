@@ -652,8 +652,8 @@ static int prv_status(const char *line, int *status) {
   return 0;
 }
 
-static int prv_deliver_body(struct prv_io *io, struct pbl_net_http_response *resp, size_t len,
-                            bool to_close) {
+static int prv_deliver(struct prv_io *io, struct pbl_net_http_response *resp, size_t len,
+                       bool to_close) {
   while (to_close || len > 0U) {
     int ret = prv_fill(io);
     size_t n;
@@ -677,18 +677,6 @@ static int prv_deliver_body(struct prv_io *io, struct pbl_net_http_response *res
   }
 
   return 0;
-}
-
-// Each wait for more of the body has the time of the request anew
-static int prv_deliver(struct prv_io *io, struct pbl_net_http_response *resp, size_t len,
-                       bool to_close) {
-  int ret;
-
-  io->st.idle = true;
-  ret = prv_deliver_body(io, resp, len, to_close);
-  io->st.idle = false;
-
-  return ret;
 }
 
 static int prv_chunks(struct prv_io *io, struct pbl_net_http_response *resp) {
@@ -803,16 +791,25 @@ static int prv_response(struct prv_io *io, struct pbl_net_http_response *resp, b
     framing = FRAMING_CLOSE;
   }
 
+  // Each wait for more of the body, its framing included, has the time of the request anew
+  io->st.idle = true;
   switch (framing) {
     case FRAMING_LENGTH:
-      return prv_deliver(io, resp, length, false);
+      ret = prv_deliver(io, resp, length, false);
+      break;
     case FRAMING_CHUNKED:
-      return prv_chunks(io, resp);
+      ret = prv_chunks(io, resp);
+      break;
     case FRAMING_CLOSE:
-      return prv_deliver(io, resp, 0U, true);
+      ret = prv_deliver(io, resp, 0U, true);
+      break;
     default:
-      return 0;
+      ret = 0;
+      break;
   }
+  io->st.idle = false;
+
+  return ret;
 }
 
 static bool prv_request_ok(const struct pbl_net_http_request *req, const char *method) {
@@ -1225,7 +1222,10 @@ int pbl_net_http_serve_conn(int s, const struct pbl_net_http_server *srv) {
 
       ret = ret < 0 ? ret : err;
     } else if (ret == 0 && c.chunked && !c.http10 && !c.head) {
+      // However long the handler took
+      c.io.st.idle = true;
       ret = prv_send_last_chunk(&c.io);
+      c.io.st.idle = false;
     }
     if (c.body_left > 0U || c.io.start < c.io.end) {
       prv_linger(&c.io);
