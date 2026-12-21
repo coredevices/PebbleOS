@@ -1,0 +1,15 @@
+# SPDX-FileCopyrightText: 2026 Core Devices LLC
+# SPDX-License-Identifier: Apache-2.0
+
+compatible: awinic,aw32001
+config: CHARGER_AW32001
+class: charger
+define: PBL_CHARGER_AW32001_DEFINE
+args:
+  - parent: i2c
+  - reg: 0
+  - phandle: monitored-battery
+    as: battery
+  - io-channel: vbat
+  - gpio: vbus
+    optional: true
