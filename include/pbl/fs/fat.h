@@ -18,7 +18,7 @@
  *
  * - Files grow as they are written; the space pbl_fs_truncate() or a seek past the end of a file
  *   opened for writing adds reads as zeros.
- * - @ref PBL_FS_O_REPLACE is not supported.
+ * - @ref PBL_FS_O_REPLACE writes to the name with "~~" after it until the file is closed.
  * - A file open for writing cannot be opened again, removed or renamed (@c -EBUSY).
  * - Renaming over a file removes it first.
  * - Timestamps are UTC.
