@@ -248,3 +248,22 @@ PBL_TEST(net_dns, resolve_checks) {
   pbl_test_assert_eq(pbl_net_resolve("a.b", (enum pbl_net_family)7, a, 2, PBL_NO_WAIT), -EINVAL);
   pbl_test_assert_eq(pbl_net_resolve("a.b", PBL_NET_IPV4, a, 2, PBL_NO_WAIT), -ENETUNREACH);
 }
+
+PBL_TEST(net_dns, longest_name) {
+  struct pbl_net_sockaddr a[4];
+  uint8_t m[600];
+  char name[254];
+  uint32_t ttl;
+  size_t n;
+
+  for (size_t i = 0; i < 253; i++) {
+    name[i] = i % 64 == 63 ? '.' : 'a';
+  }
+  name[253] = '\0';
+  s_qname_len = (size_t)pbl_net__dns_encode_name(name, s_qname);
+  pbl_test_assert_eq(s_qname_len, PBL_NET__DNS_NAME_MAX);
+
+  n = prv_response(m, 0x8180, 1, PBL_NET__DNS_TYPE_A);
+  n = prv_rr(m, n, s_ptr_q, 2, PBL_NET__DNS_TYPE_A, 60, "\1\2\3\4", 4);
+  pbl_test_assert_eq(prv_parse(m, n, PBL_NET__DNS_TYPE_A, a, &ttl), 1);
+}
