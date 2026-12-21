@@ -9,3 +9,10 @@ config MEMC_SF32LB_MPI
     help
       Core of the SiFli SF32LB52 and SF32LB57 MPI controllers: what
       their SPI memory and HyperBus drivers share.
+
+config MEMC_SF32LB_MPI_OCTAL
+    bool
+    select MEMC_SF32LB_MPI
+    help
+      What the HyperBus and Xccela drivers of the SiFli SF32LB52 and
+      SF32LB57 MPI controllers share.
