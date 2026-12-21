@@ -1,0 +1,70 @@
+name: Wi-Fi tests
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+    branches: [main, '*-branch']
+
+jobs:
+  changes-wifi:
+    runs-on: ubuntu-24.04
+    permissions:
+      pull-requests: read
+    outputs:
+      should-run: ${{ github.event_name == 'push' || steps.filter.outputs.src == 'true' }}
+    steps:
+      - uses: dorny/paths-filter@v4
+        if: github.event_name == 'pull_request'
+        id: filter
+        with:
+          filters: |
+            src:
+              - '.github/workflows/wifi-tests.yml'
+              - 'boards/native/**'
+              - 'cmake/**'
+              - 'drivers/net/wifi/**'
+              - 'include/pbl/drivers/net/wifi*'
+              - 'include/pbl/net/**'
+              - 'kernel/**'
+              - 'samples/subsys/net/wifi/**'
+              - 'soc/native/**'
+              - 'subsys/net/**'
+              - 'tests/conformance/wifi/**'
+              - 'third_party/hostap/**'
+              - 'third_party/mbedtls/**'
+
+  wifi-tests:
+    needs: changes-wifi
+    if: needs.changes-wifi.outputs.should-run == 'true'
+    runs-on: ubuntu-24.04
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v7
+        with:
+          fetch-depth: 0
+
+      - name: Rebase onto target branch
+        uses: ./.github/actions/rebase
+
+      - name: Fetch the submodules
+        run: |
+          git submodule update --init --depth 1 -- \
+            third_party/mbedtls/mbedtls third_party/hostap/hostap third_party/fatfs/fatfs
+
+      - name: Load the simulated radios
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y linux-modules-extra-$(uname -r)
+          sudo modprobe mac80211_hwsim radios=0
+
+      - name: Run the Wi-Fi tests
+        run: tests/conformance/wifi/run.sh -v
+
+  wifi-tests-status:
+    needs: [changes-wifi, wifi-tests]
+    if: always()
+    runs-on: ubuntu-24.04
+    steps:
+      - if: needs.wifi-tests.result == 'failure' || needs.wifi-tests.result == 'cancelled'
+        run: exit 1

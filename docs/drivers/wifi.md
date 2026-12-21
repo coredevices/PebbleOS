@@ -94,5 +94,5 @@ wireless interface given with the `-w` option (see
 authenticates and associates as the controller would, its frames pass a
 packet socket, and it reports the signal crossing a threshold. A
 `mac80211_hwsim` radio makes the interface, talking to the other radios of
-its network namespace, on which `hostapd` plays the access points.
-Building it takes libnl.
+its network namespace, on which `hostapd` plays the access points:
+{doc}`../development/tests/wifi` run that way. Building it takes libnl.
