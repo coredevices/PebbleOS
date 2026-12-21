@@ -9,5 +9,6 @@ The {doc}`driver samples <../../drivers/index>` in Rust, in
 als.md
 backlight.md
 haptics.md
+led.md
 rng.md
 ```
