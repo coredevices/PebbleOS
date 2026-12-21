@@ -1,0 +1,18 @@
+# SPDX-FileCopyrightText: 2026 Core Devices LLC
+# SPDX-License-Identifier: Apache-2.0
+
+compatible: sifli,sf32lb58-mpi
+config: MEMC_SF32LB_MPI
+class: sf32lb_mpi
+define: PBL_MEMC_SF32LB_MPI_DEFINE
+args:
+  - name: true
+  - reg: mpi
+  - reg: mpi_mm
+  - size: mpi_mm
+  - reg: mpi_mm_sbus
+  - clock: 0
+  - pinctrl: default
+    optional: true
+  - assigned-clocks: PBL_CLK_ASSIGNED
+    optional: true
