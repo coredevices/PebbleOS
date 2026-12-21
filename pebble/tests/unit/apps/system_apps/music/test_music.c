@@ -2,6 +2,7 @@
 /* SPDX-License-Identifier: Apache-2.0 */
 
 #include <stdio.h>
+#include <stdlib.h>
 #include <string.h>
 
 #include <pbl/util/size.h>
@@ -15,6 +16,7 @@
 #include <pebble/applib/tick_timer_service.h>
 #include <pebble/applib/ui/action_bar_layer.h>
 #include <pebble/graphics/animation/property_animation.h>
+#include <pebble/graphics/animation/property_animation_private.h>
 #include <pebble/graphics/fonts/fonts.h>
 #include <pebble/graphics/ui/window_private.h>
 #include <pebble/services/imaging.h>
@@ -196,8 +198,29 @@ VibeScore *vibe_score_create_with_resource(uint32_t resource_id) {
   return nullptr;
 }
 
+// Text slide animations created by the app, recorded so tests can check where the text moves.
+typedef struct {
+  const void *subject;
+  GRect from;
+  GRect to;
+} AnimationRecord;
+
+static AnimationRecord s_bounds_animations[16];
+static int s_bounds_animation_count;
+static AnimationRecord s_frame_animations[16];
+static int s_frame_animation_count;
+
+static void prv_record_animation(AnimationRecord *records, int *count, const void *subject,
+                                 GRect from, GRect to) {
+  if (*count < 16) {
+    records[(*count)++] = (AnimationRecord){.subject = subject, .from = from, .to = to};
+  }
+}
+
 PropertyAnimation *property_animation_create_bounds_origin(struct Layer *layer, GPoint *from,
                                                            GPoint *to) {
+  prv_record_animation(s_bounds_animations, &s_bounds_animation_count, layer,
+                       (GRect){.origin = *from}, (GRect){.origin = *to});
   return nullptr;
 }
 
@@ -246,6 +269,18 @@ GFont system_theme_get_font_for_default_size(TextStyleFont font) {
 
 #include <apps/normal/system/music.c>
 
+PropertyAnimation *property_animation_create(const PropertyAnimationImplementation *implementation,
+                                             void *subject, void *from_value, void *to_value) {
+  if (implementation == &s_frame_layer_implementation) {
+    prv_record_animation(s_frame_animations, &s_frame_animation_count, subject,
+                         *(GRect *)from_value, *(GRect *)to_value);
+  }
+  PropertyAnimationPrivate *animation = malloc(sizeof(PropertyAnimationPrivate));
+  property_animation_init((PropertyAnimation *)animation, implementation, subject, from_value,
+                          to_value);
+  return (PropertyAnimation *)animation;
+}
+
 // Setup and Teardown
 ////////////////////////////////////
 
@@ -273,6 +308,9 @@ PBL_TEST_SETUP(music) {
 
   s_imaging_supported = false;
   s_imaging_request_count = 0;
+
+  s_bounds_animation_count = 0;
+  s_frame_animation_count = 0;
 
   // Firmware defaults
   s_prefs_music_show_volume_controls = true;
@@ -336,8 +374,118 @@ static void prv_receive_album_art(void) {
 }
 #endif
 
+static const AnimationRecord *prv_find_animation(const AnimationRecord *records, int count,
+                                                 const void *subject) {
+  for (int i = count - 1; i >= 0; i--) {
+    if (records[i].subject == subject) {
+      return &records[i];
+    }
+  }
+  pbl_test_fail("no animation recorded for the layer");
+  return nullptr;
+}
+
+// The text must slide up out of the layer from where it rests and drop back into the same frame.
+static void prv_check_slide(const Layer *layer, GRect frame, GPoint origin) {
+  const AnimationRecord *up =
+      prv_find_animation(s_bounds_animations, s_bounds_animation_count, layer);
+  pbl_test_assert_eq(up->from.origin.x, origin.x);
+  pbl_test_assert_eq(up->from.origin.y, origin.y);
+  pbl_test_assert_eq(up->to.origin.y, origin.y - layer->bounds.size.h);
+
+  const AnimationRecord *back =
+      prv_find_animation(s_frame_animations, s_frame_animation_count, layer);
+  pbl_test_assert(grect_equal(&back->to, &frame));
+  pbl_test_assert_eq(back->from.origin.y, frame.origin.y - BOUNCEBACK_OFFSET);
+}
+
+// Change the track on the running app and step its title/artist slide through to the end.
+static void prv_change_track_and_check_slide(void) {
+  MusicAppData *data = app_state_get_user_data();
+  Layer *title = &data->title_text_layer.layer;
+  Layer *artist = &data->artist_text_layer.layer;
+  const GRect title_frame = title->frame;
+  const GPoint title_origin = title->bounds.origin;
+  const GRect artist_frame = artist->frame;
+  const GPoint artist_origin = artist->bounds.origin;
+  const bool title_clips = layer_get_clips(title);
+  const bool artist_clips = layer_get_clips(artist);
+  s_bounds_animation_count = 0;
+  s_frame_animation_count = 0;
+
+  prv_set_now_playing("Track Two", "Artist Two");
+  s_music_now_playing_generation++;
+  prv_music_event_handler(music_event_datum(PebbleMediaEventTypeNowPlayingChanged, 0), nullptr);
+
+  // The old text slides out first; the new text is swapped in mid-slide.
+  pbl_test_assert(animation_is_scheduled(data->transition));
+  pbl_test_assert_str_eq(data->title_buffer, "Track One");
+  prv_check_slide(title, title_frame, title_origin);
+  prv_check_slide(artist, artist_frame, artist_origin);
+
+  prv_flip_animated_text(nullptr, true, data);
+  pbl_test_assert_str_eq(data->title_buffer, "Track Two");
+  pbl_test_assert_str_eq(data->artist_buffer, "Artist Two");
+  pbl_test_assert(grect_equal(&title->frame, &title_frame));
+  pbl_test_assert_eq(title->bounds.origin.y, title_origin.y);
+  pbl_test_assert_eq(artist->bounds.origin.y, artist_origin.y);
+
+  Animation *transition = data->transition;
+  prv_transition_stopped(transition, true, data);
+  animation_destroy(transition);
+  pbl_test_assert_eq(layer_get_clips(title), title_clips);
+  pbl_test_assert_eq(layer_get_clips(artist), artist_clips);
+}
+
 // Tests
 //////////////////////
+PBL_TEST(music, track_change_slides_text) {
+  prv_set_now_playing("Track One", "Artist One");
+  s_music_play_state = MusicPlayStatePlaying;
+  prv_launch_app_and_render();
+  prv_change_track_and_check_slide();
+}
+
+PBL_TEST(music, track_change_slides_text_over_album_art) {
+#if MUSIC_ALBUM_ART_SUPPORTED
+  prv_set_now_playing("Track One", "Artist One");
+  s_music_play_state = MusicPlayStatePlaying;
+  s_music_now_playing_generation = 1;
+  s_imaging_supported = true;
+  s_prefs_music_show_album_art = true;
+  prv_receive_album_art();
+  prv_launch_app_and_render();
+  pbl_test_assert(((MusicAppData *)app_state_get_user_data())->has_album_art);
+  prv_change_track_and_check_slide();
+#endif
+}
+
+// Turning art off mid-slide must land on the stock layout, not the media frames the slide
+// was heading back to.
+PBL_TEST(music, album_art_toggled_off_mid_slide) {
+#if PBL_RECT && MUSIC_ALBUM_ART_SUPPORTED
+  prv_set_now_playing("Track One", "Artist One");
+  s_music_play_state = MusicPlayStatePlaying;
+  s_music_now_playing_generation = 1;
+  s_imaging_supported = true;
+  s_prefs_music_show_album_art = true;
+  prv_receive_album_art();
+  prv_launch_app_and_render();
+  MusicAppData *data = app_state_get_user_data();
+
+  prv_set_now_playing("Track Two", "Artist Two");
+  s_music_now_playing_generation++;
+  prv_music_event_handler(music_event_datum(PebbleMediaEventTypeNowPlayingChanged, 0), nullptr);
+  pbl_test_assert(animation_is_scheduled(data->transition));
+
+  s_prefs_music_show_album_art = false;
+  prv_pref_change_handler(MUSIC_SHOW_ALBUM_ART_PREF_KEY, nullptr);
+  pbl_test_assert(!animation_is_scheduled(data->transition));
+  const GRect title_rect = prv_title_rect();
+  pbl_test_assert(grect_equal(&data->title_text_layer.layer.frame, &title_rect));
+  pbl_test_assert_eq(data->title_text_layer.layer.bounds.origin.y, -TITLE_BOUNDS_OFFSET);
+#endif
+}
 
 PBL_TEST(music, playing) {
   prv_set_now_playing("Just Like Heaven", "The Cure");
