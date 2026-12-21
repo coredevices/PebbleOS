@@ -1,0 +1,20 @@
+// SPDX-FileCopyrightText: 2026 Core Devices LLC
+// SPDX-License-Identifier: (GPL-2.0-only OR BSD-2-Clause)
+
+// The U6 Wi-Fi module, on the pins of the J4 microSD slot
+#include "sf32lb57_dpi_hdk.dts"
+
+&sdmmc2 {
+	/delete-property/ cd-gpios;
+	/delete-property/ no-sdio;
+	#address-cells = <1>;
+	#size-cells = <0>;
+	no-sd;
+	non-removable;
+	cap-sdio-irq;
+
+	wifi: wifi@1 {
+		compatible = "aicsemi,aic8800d40", "aicsemi,aic8800d80";
+		reg = <1>;
+	};
+};
