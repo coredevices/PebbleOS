@@ -330,7 +330,10 @@ struct msg {
 };
 
 static void prv_msg_init(struct msg *m, struct pbl_net__if *nif, uint16_t id, uint16_t flags) {
-  size_t cap = (size_t)nif->mtu - PBL_NET__IPV6_HDR_LEN - PBL_NET__UDP_HDR_LEN;
+  // Sent over both families, IPv6 having a size of its own while it is up
+  uint16_t mtu =
+      pbl_net__ipv6_link_local(nif) != nullptr ? PBL_MIN(nif->mtu, nif->ipv6_mtu) : nif->mtu;
+  size_t cap = (size_t)mtu - PBL_NET__IPV6_HDR_LEN - PBL_NET__UDP_HDR_LEN;
 
   *m = (struct msg){.len = HDR_LEN, .cap = cap < MSG_MAX ? cap : MSG_MAX};
   memset(s_msg, 0, HDR_LEN);

@@ -993,6 +993,48 @@ PBL_TEST(net_mdns, type_of_two_services_not_withdrawn) {
   n = prv_parse(prv_sent(0, &v6, nullptr, &len), recs, 12U, counts);
   pbl_test_assert_eq(prv_find(recs, n, list, T_PTR)->ttl, 0);
 }
+
+// Messages are of the size a router advertised, or IPv6 would not send them
+PBL_TEST(net_mdns, messages_fit_the_ipv6_mtu) {
+  static char big[2][199];
+  static char inst[21];
+  static const char *const txt[] = {big[0], big[1]};
+  static const struct pbl_net_mdns_service a =
+      {.instance = inst, .type = "_a._tcp", .txt = txt, .n_txt = 2U};
+  static const struct pbl_net_mdns_service b =
+      {.instance = inst, .type = "_b._tcp", .txt = txt, .n_txt = 2U};
+  static const struct pbl_net_mdns_service *const svcs[] = {&a, &b};
+  bool v6;
+  size_t len;
+
+  // Records of more than 1280 bytes and less than 1500
+  memset(inst, 'i', 20);
+  memset(big[0], 'x', 198);
+  memset(big[1], 'y', 198);
+  s_nif.ipv6_mtu = 1280U;
+  for (size_t i = 0; i < 2; i++) {
+    pbl_test_assert_eq(pbl_net_mdns_add_service(svcs[i]), 0);
+  }
+
+  prv_announced();
+  pbl_test_assert_eq(pbl_net_mdns_stop(), 0);
+  pbl_test_assert_eq(prv_n(), 2);
+  (void)prv_sent(1, &v6, nullptr, &len);
+  pbl_test_assert(v6);
+  pbl_test_assert(len + UDP_LEN + IP6_LEN <= 1280U);
+
+  // Without IPv6, of the size of the link
+  memset(s_nif.ipv6_addrs, 0, sizeof(s_nif.ipv6_addrs));
+  s_nif.ipv6_mtu = 0U;
+  s_nif.mtu = 1000U;
+  prv_announced();
+  pbl_test_assert_eq(pbl_net_mdns_stop(), 0);
+  pbl_test_assert_eq(prv_n(), 1);
+  (void)prv_sent(0, &v6, nullptr, &len);
+  pbl_test_assert(!v6);
+  pbl_test_assert(len + UDP_LEN + IP4_LEN <= 1000U);
+  s_nif.mtu = PBL_NET__MTU;
+}
 PBL_TEST(net_mdns, errors) {
   static const struct pbl_net_mdns_service bad_type = {.instance = "x", .type = "http._tcp"};
   static const struct pbl_net_mdns_service bad_proto = {.instance = "x", .type = "_http._sctp"};
