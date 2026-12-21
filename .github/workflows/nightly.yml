@@ -55,6 +55,7 @@ jobs:
       ref: ${{ github.sha }}
       experimental: true
     permissions:
+      actions: write
       contents: read
       pull-requests: read
 
