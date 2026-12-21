@@ -35,6 +35,8 @@ struct pbl_uart_stm32_regs {
   uint8_t presc;
   uint32_t cr1_ue;
   bool has_fifo;
+  // An LPUART, whose divider is of 256 times its clock
+  bool lpuart;
 };
 
 // Status in SR, read then DR read to clear its flags, and both data directions in DR; no FIFOs
@@ -51,6 +53,23 @@ const struct pbl_uart_stm32_regs pbl_uart_stm32_regs_f4 = {
   .presc = UNDEF_REG,
   .cr1_ue = STM32F4_USART_CR1_UE,
   .has_fifo = false,
+};
+
+// The layout of the STM32H7 without FIFOs nor prescaler
+#define REGS_F7                                                     \
+  .cr1 = STM32H7_USART_CR1_OFFSET, .cr2 = STM32H7_USART_CR2_OFFSET, \
+  .cr3 = STM32H7_USART_CR3_OFFSET, .brr = STM32H7_USART_BRR_OFFSET, \
+  .isr = STM32H7_USART_ISR_OFFSET, .icr = STM32H7_USART_ICR_OFFSET, \
+  .rqr = STM32H7_USART_RQR_OFFSET, .rdr = STM32H7_USART_RDR_OFFSET, \
+  .tdr = STM32H7_USART_TDR_OFFSET, .presc = UNDEF_REG, .cr1_ue = USART_CR1_UE, .has_fifo = false
+
+const struct pbl_uart_stm32_regs pbl_uart_stm32_regs_f7 = {
+  REGS_F7,
+};
+
+const struct pbl_uart_stm32_regs pbl_uart_stm32_regs_lpuart = {
+  REGS_F7,
+  .lpuart = true,
 };
 
 const struct pbl_uart_stm32_regs pbl_uart_stm32_regs_h7 = {
@@ -312,9 +331,16 @@ static int prv_configure(const struct pbl_uart *uart, const struct pbl_uart_conf
   }
 
   clk_hz = (uint32_t)(rate_mhz / 1000U);
-  brr = (clk_hz + cfg->baudrate / 2U) / cfg->baudrate;
-  if (brr < USART_BRR_MIN || brr > USART_BRR_MAX) {
-    return -ENOTSUP;
+  if (usart->regs->lpuart) {
+    brr = (uint32_t)(((uint64_t)clk_hz * LPUART_BRR_MUL + cfg->baudrate / 2U) / cfg->baudrate);
+    if (brr < LPUART_BRR_MIN || brr > LPUART_BRR_MAX) {
+      return -ENOTSUP;
+    }
+  } else {
+    brr = (clk_hz + cfg->baudrate / 2U) / cfg->baudrate;
+    if (brr < USART_BRR_MIN || brr > USART_BRR_MAX) {
+      return -ENOTSUP;
+    }
   }
 
   // Parity takes the ninth bit of the word
@@ -680,4 +706,6 @@ const struct pbl_uart_ops pbl_uart_stm32_ops = {
 };
 
 #include PBL_DT_INSTANCES(st_stm32_uart)
+#include PBL_DT_INSTANCES(st_stm32f7_uart)
 #include PBL_DT_INSTANCES(st_stm32h7_uart)
+#include PBL_DT_INSTANCES(st_stm32l4_lpuart)

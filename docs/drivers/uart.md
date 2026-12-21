@@ -46,7 +46,7 @@ writer wait uses `pbl_uart_tx_start_polled()` as its `tx_start()`.
 | --- | --- | --- |
 | Nordic nRF5 UART Controller | `nordic,nrf52832-uarte` | `CONFIG_UART_NRF5` |
 | SiFli SF32LB UART Controller | `sifli,sf32lb52-usart` | `CONFIG_UART_SF32LB` |
-| ST STM32 UART Controller | `st,stm32h7-uart` | `CONFIG_UART_STM32` |
+| ST STM32 UART Controller | `st,stm32f7-uart`, `st,stm32h7-uart`, `st,stm32l4-lpuart` | `CONFIG_UART_STM32` |
 | QEMU Simple UART | `qemu,pebble-simple-uart` | `CONFIG_UART_QEMU` |
 | SEGGER RTT | — | `CONFIG_UART_RTT` |
 | POSIX UART | — | `CONFIG_UART_POSIX` |

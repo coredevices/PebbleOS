@@ -61,3 +61,8 @@
 
 #define USART_BRR_MIN 0x10U
 #define USART_BRR_MAX 0xffffU
+
+/* The divider of an LPUART, of 256 times its clock */
+#define LPUART_BRR_MUL 256U
+#define LPUART_BRR_MIN 0x300U
+#define LPUART_BRR_MAX 0xfffffU
