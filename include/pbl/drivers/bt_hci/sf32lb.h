@@ -53,6 +53,7 @@ struct pbl_bt_hci_sf32lb_state {
   uint16_t tx_left;
   uint8_t sco_tx[3U + 255U];
   uint16_t sco_tx_len;
+  bool idle;
 };
 /** @endcond */
 
