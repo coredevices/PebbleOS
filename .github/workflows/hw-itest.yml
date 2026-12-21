@@ -4,8 +4,18 @@ run-name: >-
       github.event.pull_request.title || 'Integration Tests (hardware)' }}
 
 on:
-  schedule:
-    - cron: "0 2 * * *"
+  # The nightly runs it on the commit it publishes, and publishes only if it passes
+  workflow_call:
+    inputs:
+      ref:
+        description: Commit to test
+        required: true
+        type: string
+      experimental:
+        description: Build the normal firmware with the experimental features, as the nightly does
+        required: false
+        type: boolean
+        default: false
   pull_request_target:
     types: [labeled]
   workflow_dispatch:
@@ -107,7 +117,9 @@ jobs:
           pip install -r requirements.txt
 
       - name: Configure
-        run: pbl configure --board '${{ matrix.board }}' pebble/apps/${{ matrix.app }}
+        env:
+          EXPERIMENTAL: ${{ inputs.experimental && matrix.app == 'normal' && '-DCONFIG_EXPERIMENTAL_FEATURES=y' || '' }}
+        run: pbl configure --board '${{ matrix.board }}' $EXPERIMENTAL pebble/apps/${{ matrix.app }}
 
       - name: Build
         run: pbl build
