@@ -6,6 +6,7 @@
 #include <errno.h>
 
 #include <pbl/devicetree.h>
+#include <pbl/drivers/display/panel/driver.h>
 #include <pbl/drivers/display/sf32lb57_lcdc.h>
 #include <pbl/kernel/compiler.h>
 #include <pbl/kernel/delay.h>
@@ -202,6 +203,11 @@ static int prv_init(const struct pbl_display *disp) {
 
   if (panel->bus_format != lcdc->intf->bus_format) {
     return -EINVAL;
+  }
+
+  // A panel on quad SPI is a child of the controller, which brings it up
+  if (pbl_device_init(&lcdc->panel->dev) != 0) {
+    return -ENODEV;
   }
 
   lcdc->state->lcdc = lcdc;
