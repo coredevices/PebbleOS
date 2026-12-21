@@ -71,6 +71,8 @@ static int s_fake_num_resolves;
 static char s_fake_resolved[64];
 // Time a resolution takes, in ticks
 static uint64_t s_fake_resolve_ticks;
+// The longest time a resolution was given
+static uint64_t s_fake_resolve_timeout;
 
 static int s_fake_accept_ret;
 
@@ -105,6 +107,7 @@ static void fake_sock_reset(void) {
   s_fake_num_resolves = 0;
   s_fake_resolved[0] = '\0';
   s_fake_resolve_ticks = 0U;
+  s_fake_resolve_timeout = 0U;
   s_fake_accept_ret = 0;
   s_fake_on_send = nullptr;
   s_fake_on_empty = nullptr;
@@ -316,6 +319,7 @@ int pbl_net_resolve(const char *name, enum pbl_net_family family, struct pbl_net
   int ret = s_fake_resolve_ret[family];
 
   s_fake_num_resolves++;
+  s_fake_resolve_timeout = PBL_MAX(s_fake_resolve_timeout, timeout.ticks);
   (void)snprintf(s_fake_resolved, sizeof(s_fake_resolved), "%s", name);
   s_fake_ticks += s_fake_resolve_ticks;
   if (ret == 0) {

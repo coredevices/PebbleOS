@@ -22,8 +22,10 @@
 #define REL_IDS 8U
 // How long acknowledgements and pings may wait for room to be sent
 #define CTRL_MS 5000U
-#define STR_MAX UINT16_MAX
-#define REM_MAX 268435455U
+// The longest a lookup of the broker's name takes, for each family
+#define RESOLVE_MS 5000U
+#define STR_MAX    UINT16_MAX
+#define REM_MAX    268435455U
 
 enum prv_type {
   TYPE_CONNECT = 1,
@@ -673,7 +675,15 @@ static bool prv_filter_ok(const char *f) {
   return true;
 }
 
-static int prv_address(const char *host, uint16_t port, struct pbl_net_sockaddr *addr) {
+// The time a name lookup may take, of what is left of connecting
+static pbl_timeout_t prv_resolve_left(uint64_t until) {
+  pbl_timeout_t left = prv_left(until);
+
+  return left.ticks < pbl_ms_to_ticks(RESOLVE_MS) ? left : PBL_MSEC(RESOLVE_MS);
+}
+
+static int prv_address(const char *host, uint16_t port, struct pbl_net_sockaddr *addr,
+                       uint64_t until) {
   int ret;
 
   memset(addr, 0, sizeof(*addr));
@@ -682,9 +692,9 @@ static int prv_address(const char *host, uint16_t port, struct pbl_net_sockaddr 
   } else if (pbl_net_ipv6_from_str(host, &addr->ipv6) == 0) {
     addr->family = PBL_NET_IPV6;
   } else {
-    ret = pbl_net_resolve(host, PBL_NET_IPV4, addr, 1U, PBL_SEC(5));
+    ret = pbl_net_resolve(host, PBL_NET_IPV4, addr, 1U, prv_resolve_left(until));
     if (ret <= 0 && ret != -EINVAL) {
-      ret = pbl_net_resolve(host, PBL_NET_IPV6, addr, 1U, PBL_SEC(5));
+      ret = pbl_net_resolve(host, PBL_NET_IPV6, addr, 1U, prv_resolve_left(until));
     }
     if (ret <= 0) {
       return ret < 0 ? ret : -ENOENT;
@@ -779,9 +789,13 @@ static int prv_connect(struct pbl_net_mqtt *c, bool *session_present, uint64_t u
   uint16_t port = cfg->port != 0U ? cfg->port : (c->tls ? TLS_PORT : PORT);
   int ret;
 
-  ret = prv_address(cfg->host, port, &addr);
+  ret = prv_address(cfg->host, port, &addr, until);
   if (ret != 0) {
     return ret;
+  }
+  // Without time left the socket would only start connecting
+  if (pbl_timeout_is_no_wait(prv_left(until))) {
+    return -ETIMEDOUT;
   }
 
   c->s = pbl_net_socket((enum pbl_net_family)addr.family, PBL_NET_STREAM);
