@@ -26,4 +26,5 @@ macro_rules! device {
 }
 
 pub mod als;
+pub mod backlight;
 pub mod rng;
