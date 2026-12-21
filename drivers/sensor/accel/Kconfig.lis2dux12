@@ -1,0 +1,39 @@
+# SPDX-FileCopyrightText: 2026 Core Devices LLC
+# SPDX-License-Identifier: Apache-2.0
+
+config SENSOR_ACCEL_LIS2DUX12
+    bool "ST LIS2DU12 and LIS2DUX12"
+    default y
+    depends on DT_HAS_ST_LIS2DU12_ENABLED || DT_HAS_ST_LIS2DUX12_ENABLED
+    select I2C
+    select KERNEL_SYS_WORKQ_HIGH
+    help
+      Support for the ST LIS2DU12 and LIS2DUX12 accelerometers, and for the
+      step counter of the LIS2DUX12.
+
+if SENSOR_ACCEL_LIS2DUX12
+
+config SENSOR_ACCEL_LIS2DUX12_WK_DUR_DEFAULT
+    int "Default wake duration"
+    range 0 3
+    default 0
+    help
+      Samples a motion has to last to be a shake, applied at init.
+
+config SENSOR_ACCEL_LIS2DUX12_WK_THS_DEFAULT
+    int "Default wake threshold"
+    range 0 63
+    default 8
+    help
+      Shake threshold applied at init, in 64ths of the default full-scale
+      range. The threshold attribute of the shake event changes it at
+      runtime.
+
+config SENSOR_ACCEL_LIS2DUX12_SCALE_MG
+    int "Default full-scale range (mg)"
+    default 2000
+    help
+      Acceleration full-scale range in mg applied at init (2000, 4000, 8000
+      or 16000). The range attribute changes it at runtime.
+
+endif # SENSOR_ACCEL_LIS2DUX12
