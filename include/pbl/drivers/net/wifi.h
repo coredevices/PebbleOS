@@ -227,6 +227,8 @@ struct pbl_wifi_callbacks {
                         void *arg);
   /** A management frame the controller leaves to its user was received, from its 802.11 header. */
   void (*mgmt)(const struct pbl_wifi *wifi, const uint8_t *frame, size_t len, void *arg);
+  /** The signal of the access point went below the threshold, or back above it. */
+  void (*signal)(const struct pbl_wifi *wifi, bool low, int8_t rssi_dbm, void *arg);
   /** The connection asked for was made, with its port still closed, or was not. */
   void (*connected)(const struct pbl_wifi *wifi, const struct pbl_wifi_connect_result *result,
                     void *arg);
@@ -273,6 +275,8 @@ struct pbl_wifi_ops {
   int (*set_power_save)(const struct pbl_wifi *wifi, bool enable);
   /** Optional. Set how many beacons apart the radio wakes in power save, 0 for the default. */
   int (*set_listen_interval)(const struct pbl_wifi *wifi, uint16_t beacons);
+  /** Optional. Report the signal crossing a threshold, in dBm, or 0 for none. */
+  int (*set_signal_threshold)(const struct pbl_wifi *wifi, int8_t dbm, uint8_t hysteresis_db);
   /** Optional. Get the state of the connection. */
   int (*get_link)(const struct pbl_wifi *wifi, struct pbl_wifi_link *link);
 };
@@ -439,6 +443,8 @@ int pbl_wifi_scan(const struct pbl_wifi *wifi, const struct pbl_wifi_scan_params
 /**
  * @brief Start joining a network, whose outcome reaches the connected callback.
  *
+ * Joined to another access point of the same network, the controller moves to the new one.
+ *
  * @param wifi Controller.
  * @param params Network to join.
  * @return 0, @c -ENETDOWN if stopped, or another negative errno.
@@ -543,6 +549,19 @@ int pbl_wifi_set_power_save(const struct pbl_wifi *wifi, bool enable);
 int pbl_wifi_set_listen_interval(const struct pbl_wifi *wifi, uint16_t beacons);
 
 /**
+ * @brief Report the signal of the access point crossing a threshold, to the signal callback.
+ *
+ * It holds for the connections that follow too, until stopped.
+ *
+ * @param wifi Controller.
+ * @param dbm Threshold, in dBm, or 0 for none.
+ * @param hysteresis_db How far the signal goes past the threshold before it is reported, in dB.
+ * @return 0, @c -ENETDOWN if stopped, @c -ENOSYS if the controller cannot, or another negative
+ *         errno.
+ */
+int pbl_wifi_set_signal_threshold(const struct pbl_wifi *wifi, int8_t dbm, uint8_t hysteresis_db);
+
+/**
  * @brief Get the state of the connection.
  *
  * @param wifi Controller.
@@ -592,6 +611,15 @@ void pbl_wifi_report_auth_required(const struct pbl_wifi *wifi,
  * @param len Length of the frame, in bytes.
  */
 void pbl_wifi_report_mgmt(const struct pbl_wifi *wifi, const uint8_t *frame, size_t len);
+
+/**
+ * @brief Report the signal crossing the threshold. For drivers.
+ *
+ * @param wifi Controller.
+ * @param low Whether it went below.
+ * @param rssi_dbm Signal strength, in dBm.
+ */
+void pbl_wifi_report_signal(const struct pbl_wifi *wifi, bool low, int8_t rssi_dbm);
 
 /**
  * @brief Report the outcome of pbl_wifi_connect(). For drivers.

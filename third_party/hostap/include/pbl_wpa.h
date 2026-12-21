@@ -108,6 +108,8 @@ struct pbl_wpa_callbacks {
    * one. The supplicant tries again.
    */
   void (*failed)(enum pbl_wpa_failure failure, uint16_t code, void *arg);
+  /** The signal went below the threshold, or back above it. */
+  void (*signal)(bool low, int8_t rssi_dbm, void *arg);
   /** A scan ended, could not be started or was given up on. */
   void (*scan_done)(void *arg);
 };
@@ -116,11 +118,13 @@ struct pbl_wpa_callbacks {
  * @brief Start the supplicant on a started controller.
  *
  * @param wifi Controller.
+ * @param signal_dbm Signal below which it looks for a better access point, in dBm.
  * @param cb Events, which must outlive the supplicant.
  * @param arg Argument of the events.
  * @return 0 or a negative errno.
  */
-int pbl_wpa_start(const struct pbl_wifi *wifi, const struct pbl_wpa_callbacks *cb, void *arg);
+int pbl_wpa_start(const struct pbl_wifi *wifi, int8_t signal_dbm,
+                  const struct pbl_wpa_callbacks *cb, void *arg);
 
 /**
  * @brief Stop the supplicant, before its controller.
@@ -130,13 +134,25 @@ int pbl_wpa_start(const struct pbl_wifi *wifi, const struct pbl_wpa_callbacks *c
 int pbl_wpa_stop(void);
 
 /**
- * @brief Join a network, and keep it joined.
+ * @brief Join one of the networks, and keep one joined.
  *
- * @param network Network, copied.
+ * The first networks come first where several are found; the supplicant moves to a better
+ * access point of the network joined when the signal is low.
+ *
+ * @param networks Networks, copied, or NULL with @p num 0 to join none.
+ * @param num Number of networks.
  * @return 0, @c -EINVAL for a name or passphrase the security does not take, or another negative
  *         errno.
  */
-int pbl_wpa_connect(const struct pbl_wpa_network *network);
+int pbl_wpa_set_networks(const struct pbl_wpa_network *networks, size_t num);
+
+/**
+ * @brief Set the signal below which the supplicant looks for a better access point.
+ *
+ * @param dbm Threshold, in dBm.
+ * @return 0 or a negative errno.
+ */
+int pbl_wpa_set_signal_threshold(int8_t dbm);
 
 /**
  * @brief Leave the network and forget it.
@@ -161,6 +177,9 @@ void pbl_wpa_report_scan_done(int status);
 
 /** The access point has to be authenticated with. */
 void pbl_wpa_report_auth_required(const uint8_t bssid[PBL_WIFI_ADDR_LEN]);
+
+/** The signal crossed the threshold. */
+void pbl_wpa_report_signal(bool low, int8_t rssi_dbm);
 
 /** A management frame was received. */
 void pbl_wpa_report_mgmt(const uint8_t *frame, size_t len);

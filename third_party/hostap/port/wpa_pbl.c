@@ -38,6 +38,8 @@
 #define PASSPHRASE_MIN 8U
 #define PASSPHRASE_MAX 63U
 #define SAE_GROUP      19
+// Below the threshold, a scan for a better access point every 30 s, above it once a day
+#define BGSCAN_FMT "simple:30:%d:86400"
 // A key of the configuration with the longest value it is given here
 #define CONFIG_STR_MAX (PBL_WIFI_CHANS_MAX * 5U + 1U)
 
@@ -47,6 +49,7 @@ static_assert(PBL_WIFI_ADDR_LEN == ETH_ALEN);
 enum prv_event_type {
   PRV_EVENT_SCAN_DONE,
   PRV_EVENT_AUTH_REQUIRED,
+  PRV_EVENT_SIGNAL,
   PRV_EVENT_MGMT,
   PRV_EVENT_CONNECTED,
   PRV_EVENT_DISCONNECTED,
@@ -68,7 +71,9 @@ struct prv_event {
 // A call made on the event loop for another thread, which waits for it
 struct prv_call {
   int (*fn)(struct prv_call *call);
-  const struct pbl_wpa_network *network;
+  const struct pbl_wpa_network *networks;
+  size_t num_networks;
+  int8_t signal_dbm;
   const struct pbl_wpa_scan *scan;
   int ret;
   struct pbl_sem done;
@@ -97,6 +102,8 @@ struct prv_state {
   uint8_t ssid[SSID_MAX_LEN];
   size_t ssid_len;
   uint16_t freq_mhz;
+  u8 *sent;
+  size_t sent_len;
   bool associated;
   bool link;
   // A network is wanted
@@ -194,10 +201,18 @@ static bool prv_auth_failed(const struct wpa_supplicant *wpa_s) {
 // After a scan, whether the network wanted is still not being joined, as no access point of it
 // was found: neither when it is held back after failures nor when a scan of its own is wanted
 static bool prv_not_found(struct wpa_supplicant *wpa_s) {
-  const struct wpa_ssid *ssid = wpa_s->conf->ssid;
+  if (wpa_s->conf->ssid == nullptr || wpa_s->wpa_state > WPA_SCANNING ||
+      wpa_s->connect_work != nullptr || radio_work_pending(wpa_s, "connect")) {
+    return false;
+  }
 
-  return ssid != nullptr && ssid->disabled_until.sec == 0 && wpa_s->wpa_state <= WPA_SCANNING &&
-         wpa_s->connect_work == nullptr && !radio_work_pending(wpa_s, "connect");
+  for (const struct wpa_ssid *ssid = wpa_s->conf->ssid; ssid != nullptr; ssid = ssid->next) {
+    if (ssid->disabled_until.sec != 0) {
+      return false;
+    }
+  }
+
+  return true;
 }
 
 static void prv_scan_ended(struct prv_state *s) {
@@ -242,6 +257,15 @@ static void prv_handle_event(void *ctx) {
       data.external_auth.ssid_len = s->ssid_len;
       data.external_auth.key_mgmt_suite = RSN_AUTH_KEY_MGMT_SAE;
       wpa_supplicant_event(s->ctx, EVENT_EXTERNAL_AUTH, &data);
+      break;
+    case PRV_EVENT_SIGNAL:
+      data.signal_change.above_threshold = ev->status == 0;
+      data.signal_change.data.signal = (int8_t)ev->code;
+      data.signal_change.current_noise = WPA_INVALID_NOISE;
+      wpa_supplicant_event(s->ctx, EVENT_SIGNAL_CHANGE, &data);
+      if (s->cb != nullptr && s->cb->signal != nullptr) {
+        s->cb->signal(ev->status != 0, (int8_t)ev->code, s->arg);
+      }
       break;
     case PRV_EVENT_MGMT:
       data.rx_mgmt.frame = ev->data;
@@ -375,10 +399,21 @@ void pbl_wpa_report_auth_required(const uint8_t bssid[PBL_WIFI_ADDR_LEN]) {
   prv_post_event(PRV_EVENT_AUTH_REQUIRED, 0, 0U, bssid, nullptr, 0U);
 }
 
+void pbl_wpa_report_signal(bool low, int8_t rssi_dbm) {
+  prv_post_event(PRV_EVENT_SIGNAL, low ? 1 : 0, (uint16_t)(uint8_t)rssi_dbm, nullptr, nullptr, 0U);
+}
+
 void pbl_wpa_report_mgmt(const uint8_t *frame, size_t len) {
-  // Only the authentication frames, of WPA3, are for the supplicant
-  if (len < IEEE80211_HDRLEN || WLAN_FC_GET_TYPE(WPA_GET_LE16(frame)) != WLAN_FC_TYPE_MGMT ||
-      WLAN_FC_GET_STYPE(WPA_GET_LE16(frame)) != WLAN_FC_STYPE_AUTH) {
+  uint16_t fc;
+
+  // The authentication frames of WPA3 and the action frames are for the supplicant
+  if (len < IEEE80211_HDRLEN) {
+    return;
+  }
+  fc = WPA_GET_LE16(frame);
+  if (WLAN_FC_GET_TYPE(fc) != WLAN_FC_TYPE_MGMT ||
+      (WLAN_FC_GET_STYPE(fc) != WLAN_FC_STYPE_AUTH &&
+       WLAN_FC_GET_STYPE(fc) != WLAN_FC_STYPE_ACTION)) {
     return;
   }
 
@@ -427,10 +462,36 @@ static void *prv_drv_init(void *ctx, const char *ifname) {
   return s;
 }
 
+// Taken as acknowledged once given to the controller: a transition to another access point
+// waits for the response accepting it to have gone
+static void prv_action_sent(void *eloop_ctx, void *user_ctx) {
+  struct prv_state *s = eloop_ctx;
+  const struct ieee80211_hdr *hdr = (const struct ieee80211_hdr *)s->sent;
+  union wpa_event_data data = {0};
+
+  data.tx_status.type = WLAN_FC_TYPE_MGMT;
+  data.tx_status.stype = WLAN_FC_STYPE_ACTION;
+  data.tx_status.dst = hdr->addr1;
+  data.tx_status.data = s->sent;
+  data.tx_status.data_len = s->sent_len;
+  data.tx_status.ack = 1;
+  wpa_supplicant_event(s->ctx, EVENT_TX_STATUS, &data);
+
+  os_free(s->sent);
+  s->sent = nullptr;
+}
+
+static void prv_drop_sent(struct prv_state *s) {
+  eloop_cancel_timeout(prv_action_sent, s, nullptr);
+  os_free(s->sent);
+  s->sent = nullptr;
+}
+
 static void prv_drv_deinit(void *priv) {
   struct prv_state *s = priv;
 
   eloop_cancel_timeout(prv_scan_timeout, s, nullptr);
+  prv_drop_sent(s);
   prv_drop_results(s);
   s->ctx = nullptr;
 }
@@ -643,10 +704,72 @@ static int prv_drv_send_mlme(void *priv, const u8 *data, size_t data_len, int no
   return (pbl_wifi_send_mgmt(s->wifi, data, data_len) == 0) ? 0 : -1;
 }
 
+static int prv_drv_send_action(void *priv, unsigned int freq, unsigned int wait, const u8 *dst,
+                               const u8 *src, const u8 *bssid, const u8 *data, size_t data_len,
+                               int no_cck) {
+  struct prv_state *s = priv;
+  struct ieee80211_hdr *hdr;
+  u8 *frame;
+  int ret;
+
+  // Only on the channel of the access point
+  if (freq != 0U && freq != s->freq_mhz) {
+    return -1;
+  }
+
+  frame = os_zalloc(IEEE80211_HDRLEN + data_len);
+  if (frame == nullptr) {
+    return -1;
+  }
+  hdr = (struct ieee80211_hdr *)frame;
+  hdr->frame_control = IEEE80211_FC(WLAN_FC_TYPE_MGMT, WLAN_FC_STYPE_ACTION);
+  os_memcpy(hdr->addr1, dst, ETH_ALEN);
+  os_memcpy(hdr->addr2, src, ETH_ALEN);
+  os_memcpy(hdr->addr3, bssid, ETH_ALEN);
+  os_memcpy(&frame[IEEE80211_HDRLEN], data, data_len);
+
+  ret = pbl_wifi_send_mgmt(s->wifi, frame, IEEE80211_HDRLEN + data_len);
+  if (ret != 0) {
+    os_free(frame);
+    return -1;
+  }
+
+  prv_drop_sent(s);
+  s->sent = frame;
+  s->sent_len = IEEE80211_HDRLEN + data_len;
+  eloop_register_timeout(0, 0, prv_action_sent, s, nullptr);
+
+  return 0;
+}
+
 static int prv_drv_send_external_auth_status(void *priv, struct external_auth *params) {
   struct prv_state *s = priv;
 
   return (pbl_wifi_auth_done(s->wifi, params->status) == 0) ? 0 : -1;
+}
+
+static int prv_drv_signal_monitor(void *priv, int threshold, int hysteresis) {
+  struct prv_state *s = priv;
+
+  return (pbl_wifi_set_signal_threshold(s->wifi, (int8_t)threshold, (uint8_t)hysteresis) == 0) ? 0
+                                                                                               : -1;
+}
+
+static int prv_drv_signal_poll(void *priv, struct wpa_signal_info *si) {
+  struct prv_state *s = priv;
+  struct pbl_wifi_link link;
+
+  if (pbl_wifi_get_link(s->wifi, &link) != 0) {
+    return -1;
+  }
+
+  os_memset(si, 0, sizeof(*si));
+  si->frequency = s->freq_mhz;
+  si->data.signal = link.rssi_dbm;
+  si->data.current_tx_rate = link.tx_rate_kbps;
+  si->current_noise = WPA_INVALID_NOISE;
+
+  return 0;
 }
 
 static const struct wpa_driver_ops s_driver = {
@@ -666,7 +789,10 @@ static const struct wpa_driver_ops s_driver = {
   .set_supp_port = prv_drv_set_supp_port,
   .set_operstate = prv_drv_set_operstate,
   .send_mlme = prv_drv_send_mlme,
+  .send_action = prv_drv_send_action,
   .send_external_auth_status = prv_drv_send_external_auth_status,
+  .signal_monitor = prv_drv_signal_monitor,
+  .signal_poll = prv_drv_signal_poll,
 };
 
 const struct wpa_driver_ops *const wpa_drivers[] = {&s_driver, nullptr};
@@ -776,6 +902,25 @@ static int prv_call(struct prv_call *call) {
   return call->ret;
 }
 
+static int prv_do_set_signal_threshold(struct prv_call *call) {
+  struct prv_state *s = &s_state;
+  char bgscan[sizeof(BGSCAN_FMT) + 4U];
+
+  if (s->wpa_s == nullptr) {
+    return -ENETDOWN;
+  }
+
+  (void)os_snprintf(bgscan, sizeof(bgscan), BGSCAN_FMT, call->signal_dbm);
+  os_free(s->wpa_s->conf->bgscan);
+  s->wpa_s->conf->bgscan = os_strdup(bgscan);
+  if (s->wpa_s->conf->bgscan == nullptr) {
+    return -ENOMEM;
+  }
+  wpa_supplicant_reset_bgscan(s->wpa_s);
+
+  return 0;
+}
+
 static int prv_do_start(struct prv_call *call) {
   struct prv_state *s = &s_state;
   struct wpa_interface iface = {
@@ -802,7 +947,7 @@ static int prv_do_start(struct prv_call *call) {
   s->wpa_s->conf->sae_pwe = SAE_PWE_BOTH;
   s->wanted = false;
 
-  return 0;
+  return prv_do_set_signal_threshold(call);
 }
 
 static int prv_do_stop(struct prv_call *call) {
@@ -922,27 +1067,22 @@ static int prv_set_auth(struct wpa_ssid *ssid, const struct pbl_wpa_network *net
   return prv_set_passphrase(ssid, "sae_password", net->passphrase);
 }
 
-static int prv_do_connect(struct prv_call *call) {
-  const struct pbl_wpa_network *net = call->network;
-  struct prv_state *s = &s_state;
+static int prv_add_network(struct wpa_supplicant *wpa_s, const struct pbl_wpa_network *net,
+                           int priority) {
   char hex[2U * SSID_MAX_LEN + 1U];
   struct wpa_ssid *ssid;
   int ret;
 
-  if (s->wpa_s == nullptr) {
-    return -ENETDOWN;
-  }
-
-  s->wanted = false;
-  (void)wpa_supplicant_remove_all_networks(s->wpa_s);
-
-  ssid = wpa_supplicant_add_network(s->wpa_s);
+  ssid = wpa_supplicant_add_network(wpa_s);
   if (ssid == nullptr) {
     return -ENOMEM;
   }
 
   (void)wpa_snprintf_hex(hex, sizeof(hex), net->ssid, net->ssid_len);
   ret = prv_set(ssid, "ssid", "%s", hex);
+  if (ret == 0) {
+    ret = prv_set(ssid, "priority", "%d", priority);
+  }
   if (ret == 0 && net->hidden) {
     ret = prv_set(ssid, "scan_ssid", "1");
   }
@@ -962,13 +1102,34 @@ static int prv_do_connect(struct prv_call *call) {
   if (ret == 0) {
     ret = prv_set_auth(ssid, net);
   }
-  if (ret != 0) {
-    (void)wpa_supplicant_remove_all_networks(s->wpa_s);
-    return (ret == -ENOMEM) ? ret : -EINVAL;
+
+  return (ret == 0 || ret == -ENOMEM) ? ret : -EINVAL;
+}
+
+static int prv_do_set_networks(struct prv_call *call) {
+  struct prv_state *s = &s_state;
+  int ret = 0;
+
+  if (s->wpa_s == nullptr) {
+    return -ENETDOWN;
   }
 
-  s->wanted = true;
-  wpa_supplicant_select_network(s->wpa_s, ssid);
+  s->wanted = false;
+  (void)wpa_supplicant_remove_all_networks(s->wpa_s);
+
+  // The first one first, where several are found
+  for (size_t i = 0U; ret == 0 && i < call->num_networks; i++) {
+    ret = prv_add_network(s->wpa_s, &call->networks[i], (int)(call->num_networks - i));
+  }
+  if (ret != 0) {
+    (void)wpa_supplicant_remove_all_networks(s->wpa_s);
+    return ret;
+  }
+
+  if (call->num_networks > 0U) {
+    s->wanted = true;
+    wpa_supplicant_select_network(s->wpa_s, nullptr);
+  }
 
   return 0;
 }
@@ -1028,9 +1189,13 @@ static void prv_thread(void *arg) {
   }
 }
 
-int pbl_wpa_start(const struct pbl_wifi *wifi, const struct pbl_wpa_callbacks *cb, void *arg) {
+int pbl_wpa_start(const struct pbl_wifi *wifi, int8_t signal_dbm,
+                  const struct pbl_wpa_callbacks *cb, void *arg) {
   struct prv_state *s = &s_state;
-  struct prv_call call = {.fn = prv_do_start};
+  struct prv_call call = {
+    .fn = prv_do_start,
+    .signal_dbm = signal_dbm,
+  };
 
   if (!s->thread_started) {
     const struct pbl_thread_attr attr = {
@@ -1063,16 +1228,28 @@ int pbl_wpa_stop(void) {
   return prv_call(&call);
 }
 
-int pbl_wpa_connect(const struct pbl_wpa_network *network) {
+int pbl_wpa_set_networks(const struct pbl_wpa_network *networks, size_t num) {
   struct prv_call call = {
-    .fn = prv_do_connect,
-    .network = network,
+    .fn = prv_do_set_networks,
+    .networks = networks,
+    .num_networks = num,
   };
 
-  if (network->ssid_len == 0U || network->ssid_len > SSID_MAX_LEN ||
-      network->num_freqs > PBL_WIFI_CHANS_MAX) {
-    return -EINVAL;
+  for (size_t i = 0U; i < num; i++) {
+    if (networks[i].ssid_len == 0U || networks[i].ssid_len > SSID_MAX_LEN ||
+        networks[i].num_freqs > PBL_WIFI_CHANS_MAX) {
+      return -EINVAL;
+    }
   }
+
+  return prv_call(&call);
+}
+
+int pbl_wpa_set_signal_threshold(int8_t dbm) {
+  struct prv_call call = {
+    .fn = prv_do_set_signal_threshold,
+    .signal_dbm = dbm,
+  };
 
   return prv_call(&call);
 }

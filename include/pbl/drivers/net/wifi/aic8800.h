@@ -57,6 +57,7 @@ struct pbl_wifi_aic8800_state {
   uint8_t addr[PBL_WIFI_ADDR_LEN];
   uint8_t user_addr[PBL_WIFI_ADDR_LEN];
   bool user_addr_set;
+  int8_t signal_threshold;
   uint8_t vif;
   uint8_t ap;
 };

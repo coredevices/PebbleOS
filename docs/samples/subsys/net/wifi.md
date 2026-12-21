@@ -26,6 +26,16 @@ which a device that has to ask for networks on 5 GHz before joining one
 needs, and `net wifi country auto` follows the access point again. `net
 wifi mac`, while stopped, sets another MAC address.
 
+`net wifi save`, with the options and arguments of `net wifi connect`, saves
+a network, `net wifi saved` lists the saved networks and `net wifi forget`
+removes one. The station joins whichever saved network it finds when it
+starts, the first saved first, and `net wifi connect` with no network does
+the same. The sample keeps the saved networks in a file on a RAM disk, so
+they last until the next reset. Joined, the station looks for a better
+access point of its network every 30 seconds while the signal is below
+`CONFIG_NET_WIFI_SIGNAL_THRESHOLD`, and moves to it; `net wifi status` tells
+the signal is low, and `net wifi signal -75` sets another threshold.
+
 ```text
 shell> net wifi start
 shell> net wifi scan
@@ -45,7 +55,15 @@ shell> net ping 192.168.1.1 2
 reply from 192.168.1.1: seq=0 time=4 ms
 reply from 192.168.1.1: seq=1 time=3 ms
 2 sent, 2 received
+shell> net wifi save workshop correct-horse-battery
+shell> net wifi saved
+1: 'workshop', auto, passphrase
 shell> net wifi disconnect
+shell> net wifi stop
+shell> net wifi start
+shell> net wifi status
+state connected, network 'workshop'
+bssid 02:00:00:12:34:56, 2437 MHz, wpa3 mfp, -52 dBm, 65000 kbit/s
 shell> net wifi stop
 ```
 

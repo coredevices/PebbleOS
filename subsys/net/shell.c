@@ -708,12 +708,15 @@ static int prv_cmd_wifi_scan(const struct pbl_shell *sh, size_t argc, char **arg
   return -EINPROGRESS;
 }
 
-static int prv_cmd_wifi_connect(const struct pbl_shell *sh, size_t argc, char **argv) {
-  static const char *const s_auth[] = {"auto", "wpa2", "wpa3", "owe"};
-  struct pbl_net_wifi_params params = {0};
-  uint8_t bssid[6];
+static const char *const s_wifi_auth[] = {"auto", "wpa2", "wpa3", "owe"};
+
+// The options, then the name and passphrase, of which the name is required if need_name
+static int prv_wifi_params_arg(const struct pbl_shell *sh, size_t argc, char **argv, bool need_name,
+                               struct pbl_net_wifi_params *params, uint8_t bssid[6]) {
   size_t i;
   int ret = 0;
+
+  *params = (struct pbl_net_wifi_params){0};
 
   for (i = 1U; ret == 0 && i < argc && argv[i][0] == '-'; i++) {
     if (strcmp(argv[i], "--") == 0) {
@@ -721,35 +724,87 @@ static int prv_cmd_wifi_connect(const struct pbl_shell *sh, size_t argc, char **
       break;
     }
     if (strcmp(argv[i], "-H") == 0) {
-      params.hidden = true;
+      params->hidden = true;
     } else if (strcmp(argv[i], "-a") == 0 && i + 1U < argc) {
       size_t a;
 
       i++;
-      for (a = 0U; a < PBL_ARRAY_SIZE(s_auth) && strcmp(argv[i], s_auth[a]) != 0; a++) {
+      for (a = 0U; a < PBL_ARRAY_SIZE(s_wifi_auth) && strcmp(argv[i], s_wifi_auth[a]) != 0; a++) {
       }
-      params.auth = (enum pbl_net_wifi_auth)a;
-      ret = (a < PBL_ARRAY_SIZE(s_auth)) ? 0 : -EINVAL;
+      params->auth = (enum pbl_net_wifi_auth)a;
+      ret = (a < PBL_ARRAY_SIZE(s_wifi_auth)) ? 0 : -EINVAL;
     } else if (strcmp(argv[i], "-b") == 0 && i + 1U < argc) {
       ret = prv_wifi_mac_arg(argv[++i], bssid);
-      params.bssid = bssid;
+      params->bssid = bssid;
     } else if (strcmp(argv[i], "-B") == 0 && i + 1U < argc) {
-      ret = prv_wifi_band_arg(argv[++i], &params.band);
+      ret = prv_wifi_band_arg(argv[++i], &params->band);
     } else if (strcmp(argv[i], "-f") == 0 && i + 1U < argc) {
-      ret = prv_wifi_freq_arg(argv[++i], &params.freq_mhz);
+      ret = prv_wifi_freq_arg(argv[++i], &params->freq_mhz);
     } else {
       ret = -EINVAL;
     }
   }
-  if (ret != 0 || i >= argc || i + 2U < argc) {
+  if (ret != 0 || (need_name && i >= argc) || i + 2U < argc) {
     pbl_shell_error(sh, "invalid option");
     return -EINVAL;
   }
 
-  params.ssid = argv[i];
-  params.passphrase = (i + 1U < argc) ? argv[i + 1U] : nullptr;
+  params->ssid = (i < argc) ? argv[i] : nullptr;
+  params->passphrase = (i + 1U < argc) ? argv[i + 1U] : nullptr;
 
-  return prv_wifi_ret(sh, pbl_net_wifi_connect(&params));
+  return 0;
+}
+
+static int prv_cmd_wifi_connect(const struct pbl_shell *sh, size_t argc, char **argv) {
+  struct pbl_net_wifi_params params;
+  uint8_t bssid[6];
+
+  if (prv_wifi_params_arg(sh, argc, argv, false, &params, bssid) != 0) {
+    return -EINVAL;
+  }
+
+  return prv_wifi_ret(sh, pbl_net_wifi_connect((params.ssid != nullptr) ? &params : nullptr));
+}
+
+static int prv_cmd_wifi_save(const struct pbl_shell *sh, size_t argc, char **argv) {
+  struct pbl_net_wifi_params params;
+  uint8_t bssid[6];
+
+  if (prv_wifi_params_arg(sh, argc, argv, true, &params, bssid) != 0) {
+    return -EINVAL;
+  }
+
+  return prv_wifi_ret(sh, pbl_net_wifi_add_network(&params));
+}
+
+static int prv_cmd_wifi_forget(const struct pbl_shell *sh, size_t argc, char **argv) {
+  return prv_wifi_ret(sh, pbl_net_wifi_remove_network(argv[1]));
+}
+
+static int prv_cmd_wifi_saved(const struct pbl_shell *sh, size_t argc, char **argv) {
+  struct pbl_net_wifi_network nets[CONFIG_NET_WIFI_NETWORKS];
+  size_t n = pbl_net_wifi_get_networks(nets, PBL_ARRAY_SIZE(nets));
+
+  if (n == 0U) {
+    pbl_shell_print(sh, "no network saved");
+  }
+  for (size_t i = 0U; i < n; i++) {
+    pbl_shell_print(sh, "%zu: '%s', %s%s", i + 1U, nets[i].ssid, s_wifi_auth[nets[i].auth],
+                    nets[i].has_passphrase ? ", passphrase" : "");
+  }
+
+  return 0;
+}
+
+static int prv_cmd_wifi_signal(const struct pbl_shell *sh, size_t argc, char **argv) {
+  long dbm;
+
+  if (pbl_shell_strtol(argv[1], &dbm) != 0 || dbm >= 0 || dbm < INT8_MIN) {
+    pbl_shell_error(sh, "a threshold in dBm, below 0");
+    return -EINVAL;
+  }
+
+  return prv_wifi_ret(sh, pbl_net_wifi_set_signal_threshold((int8_t)dbm));
 }
 
 static int prv_cmd_wifi_status(const struct pbl_shell *sh, size_t argc, char **argv) {
@@ -767,6 +822,9 @@ static int prv_cmd_wifi_status(const struct pbl_shell *sh, size_t argc, char **a
         sh, "bssid %02x:%02x:%02x:%02x:%02x:%02x, %u MHz, %s%s, %d dBm, %" PRIu32 " kbit/s",
         st.bssid[0], st.bssid[1], st.bssid[2], st.bssid[3], st.bssid[4], st.bssid[5], st.freq_mhz,
         s_wifi_security[st.security], st.mfp ? " mfp" : "", st.rssi_dbm, st.tx_rate_kbps);
+    if (st.signal_low) {
+      pbl_shell_print(sh, "signal low");
+    }
   }
   if (st.failure != PBL_NET_WIFI_FAILURE_NONE) {
     pbl_shell_print(sh, "last failure %s (%u)", s_failure[st.failure], st.failure_code);
@@ -838,9 +896,15 @@ static const struct pbl_shell_cmd sub_net_wifi[] = {
   PBL_SHELL_CMD_ARG(scan, nullptr, "Scan for networks: [-p] [-B 2.4|5] [-f MHz] [name]",
                     prv_cmd_wifi_scan, 1, 6),
   PBL_SHELL_CMD_ARG(connect, nullptr,
-                    "Join a network: [-a auto|wpa2|wpa3|owe] [-b bssid] [-B 2.4|5] [-f MHz] [-H] "
-                    "[--] <name> [passphrase]",
-                    prv_cmd_wifi_connect, 2, PBL_SHELL_OPT_ARG_MAX),
+                    "Join a network, or a saved one: [-a auto|wpa2|wpa3|owe] [-b bssid] "
+                    "[-B 2.4|5] [-f MHz] [-H] [--] [name [passphrase]]",
+                    prv_cmd_wifi_connect, 1, PBL_SHELL_OPT_ARG_MAX),
+  PBL_SHELL_CMD_ARG(save, nullptr, "Save a network: [connect options] <name> [passphrase]",
+                    prv_cmd_wifi_save, 2, PBL_SHELL_OPT_ARG_MAX),
+  PBL_SHELL_CMD_ARG(forget, nullptr, "Forget a saved network: <name>", prv_cmd_wifi_forget, 2, 0),
+  PBL_SHELL_CMD_ARG(saved, nullptr, "List the saved networks", prv_cmd_wifi_saved, 1, 0),
+  PBL_SHELL_CMD_ARG(signal, nullptr, "Set the low signal threshold: <dBm>", prv_cmd_wifi_signal, 2,
+                    0),
   PBL_SHELL_CMD_ARG(status, nullptr, "Show the state of the station", prv_cmd_wifi_status, 1, 0),
   PBL_SHELL_CMD_ARG(country, nullptr, "Show or set the country: [code|auto]", prv_cmd_wifi_country,
                     1, 1),

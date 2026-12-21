@@ -121,6 +121,10 @@ PBL_LOG_MODULE_DEFINE(driver_wifi_aic8800, CONFIG_DRIVER_WIFI_LOG_LEVEL);
 #define SM_DISCONNECT_REQ 0x1803U
 #define SM_DISCONNECT_IND 0x1805U
 
+#define MM_CFG_RSSI_REQ    0x0056U
+#define MM_RSSI_STATUS_IND 0x0057U
+#define MM_CFG_RSSI_CFM    0x0086U
+
 #define SM_EXTERNAL_AUTH_REQUIRED_IND 0x1806U
 #define SM_EXTERNAL_AUTH_REQUIRED_RSP 0x1807U
 
@@ -171,6 +175,7 @@ PBL_LOG_MODULE_DEFINE(driver_wifi_aic8800, CONFIG_DRIVER_WIFI_LOG_LEVEL);
 #define CONNECT_DISABLE_HT  PBL_BIT(2)
 #define CONNECT_WPA         PBL_BIT(3)
 #define CONNECT_MFP         PBL_BIT(4)
+#define CONNECT_REASSOC     PBL_BIT(5)
 #define CONNECT_IE_MAX      256U
 
 #define ETHERTYPE_EAPOL 0x888eU
@@ -187,6 +192,12 @@ PBL_LOG_MODULE_DEFINE(driver_wifi_aic8800, CONFIG_DRIVER_WIFI_LOG_LEVEL);
 #define RATE_FORMAT  PBL_GENMASK(13, 11)
 #define FORMAT_HT_GF 3U
 #define FORMAT_VHT   4U
+
+#define HT_CAP_LDPC   PBL_BIT(0)
+#define HT_CAP_40MHZ  PBL_BIT(1)
+#define HT_CAP_SGI_20 PBL_BIT(5)
+#define HT_CAP_SGI_40 PBL_BIT(6)
+#define PHY_BW_40MHZ  1U
 
 #define RX_INFO_LEN       60U
 #define RX_STAT_OFFSET    36U
@@ -740,11 +751,12 @@ static int prv_configure(const struct pbl_wifi_aic8800 *dev) {
   }
   PBL_LOG_DBG("firmware %08lx", (unsigned long)pbl_get_le32(&cfm[0]));
 
-  // HT on 20 MHz channels: short guard interval, one stream
+  // HT on 20 and 40 MHz channels: LDPC, short guard intervals, one stream
   memset(req, 0, sizeof(req));
-  pbl_put_le16(0x0020U, &req[0]);
+  pbl_put_le16(HT_CAP_LDPC | HT_CAP_40MHZ | HT_CAP_SGI_20 | HT_CAP_SGI_40, &req[0]);
   req[2] = 0x17U;
   req[3] = 0xffU;
+  req[102] = PHY_BW_40MHZ;
   req[103] = 1U;
   // HE on 20 MHz channels, one stream up to MCS 11: MAC, PHY, rates, packet extension
   memcpy(&req[44], s_he_mac, sizeof(s_he_mac));
@@ -993,6 +1005,12 @@ static void prv_rx_msg(const struct pbl_wifi_aic8800 *dev, const uint8_t *msg, s
       break;
     case SM_CONNECT_IND:
       prv_rx_connect_ind(dev, param, param_len);
+      break;
+    case MM_RSSI_STATUS_IND:
+      // Below the threshold, or back above it
+      if (param_len >= 3U && s->signal_threshold != 0) {
+        pbl_wifi_report_signal(&dev->wifi, param[1] != 0U, (int8_t)param[2]);
+      }
       break;
     case SM_EXTERNAL_AUTH_REQUIRED_IND:
       if (param_len >= AUTH_IND_BSSID + PBL_WIFI_ADDR_LEN) {
@@ -1290,6 +1308,7 @@ static int prv_start(const struct pbl_wifi *wifi) {
   }
 
   s->connected = false;
+  s->signal_threshold = 0;
   s->rx_head = 0U;
   s->rx_tail = 0U;
   s->rx_used = 0U;
@@ -1480,6 +1499,10 @@ static int prv_connect(const struct pbl_wifi *wifi, const struct pbl_wifi_connec
   }
   if (params->mfp) {
     flags |= CONNECT_MFP;
+  }
+  // To another access point of the network, which the firmware moves to
+  if (dev->state->connected) {
+    flags |= CONNECT_REASSOC;
   }
   pbl_put_le32(flags, &req[48]);
   pbl_put_be16(ETHERTYPE_EAPOL, &req[52]);
@@ -1703,6 +1726,16 @@ static int prv_set_addr(const struct pbl_wifi *wifi, const uint8_t *addr) {
   return 0;
 }
 
+static int prv_set_signal_threshold(const struct pbl_wifi *wifi, int8_t dbm,
+                                    uint8_t hysteresis_db) {
+  const struct pbl_wifi_aic8800 *dev = prv_dev(wifi);
+  const uint8_t req[3] = {dev->state->vif, (uint8_t)dbm, hysteresis_db};
+
+  dev->state->signal_threshold = dbm;
+
+  return prv_request(dev, MM_CFG_RSSI_REQ, TASK_MM, req, sizeof(req), MM_CFG_RSSI_CFM, nullptr, 0U);
+}
+
 static int prv_update_channels(const struct pbl_wifi *wifi) {
   return prv_chan_config(prv_dev(wifi));
 }
@@ -1770,6 +1803,7 @@ const struct pbl_wifi_ops pbl_wifi_aic8800_ops = {
   .recv = prv_recv,
   .set_power_save = prv_set_power_save,
   .set_listen_interval = prv_set_listen_interval,
+  .set_signal_threshold = prv_set_signal_threshold,
   .get_link = prv_get_link,
 };
 

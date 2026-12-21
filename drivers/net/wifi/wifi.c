@@ -547,6 +547,24 @@ int pbl_wifi_set_listen_interval(const struct pbl_wifi *wifi, uint16_t beacons) 
   return ret;
 }
 
+int pbl_wifi_set_signal_threshold(const struct pbl_wifi *wifi, int8_t dbm, uint8_t hysteresis_db) {
+  int ret;
+
+  if (wifi->ops->set_signal_threshold == nullptr) {
+    return -ENOSYS;
+  }
+
+  ret = prv_lock_started(wifi);
+  if (ret != 0) {
+    return ret;
+  }
+
+  ret = wifi->ops->set_signal_threshold(wifi, dbm, hysteresis_db);
+  prv_unlock(wifi);
+
+  return ret;
+}
+
 int pbl_wifi_get_link(const struct pbl_wifi *wifi, struct pbl_wifi_link *link) {
   int ret;
 
@@ -603,6 +621,14 @@ void pbl_wifi_report_mgmt(const struct pbl_wifi *wifi, const uint8_t *frame, siz
 
   if (cb != nullptr && cb->mgmt != nullptr) {
     cb->mgmt(wifi, frame, len, wifi->state->arg);
+  }
+}
+
+void pbl_wifi_report_signal(const struct pbl_wifi *wifi, bool low, int8_t rssi_dbm) {
+  const struct pbl_wifi_callbacks *cb = wifi->state->cb;
+
+  if (cb != nullptr && cb->signal != nullptr) {
+    cb->signal(wifi, low, rssi_dbm, wifi->state->arg);
   }
 }
 
