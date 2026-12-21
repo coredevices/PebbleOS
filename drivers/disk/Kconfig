@@ -26,6 +26,7 @@ config DISK_MMC
     bool "MMC card disks"
     default y
     depends on MMC
+    select KERNEL_SYS_WORKQ
     help
       A disk for the SD memory card behind each MMC host,
       pbl_disk_mmc (pbl/drivers/disk/mmc.h), without a medium while

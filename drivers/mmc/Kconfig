@@ -4,6 +4,7 @@
 menuconfig MMC
     bool "MMC hosts"
     select GPIO
+    select KERNEL_SYS_WORKQ
     help
       MMC host class (pbl/drivers/mmc.h) and its drivers: controllers
       sending commands and data blocks to SD and MMC cards.
