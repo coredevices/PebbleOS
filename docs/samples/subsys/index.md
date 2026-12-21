@@ -6,6 +6,7 @@ Samples of the {doc}`subsystems <../../subsystems/index>`, in `samples/subsys`.
 :maxdepth: 1
 
 bluetooth/hci_uart.md
+bluetooth/hci_usb.md
 bluetooth/ios_clients.md
 canopen/device.md
 canopen/drive.md
