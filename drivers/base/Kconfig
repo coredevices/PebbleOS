@@ -23,6 +23,23 @@ config DEVICE_SHELL
       The device shell command, to list every device with its class,
       parent and state.
 
+config PM
+    bool "Runtime power management"
+    default y
+    depends on KERNEL_SYS_WORKQ
+    help
+      Power devices down while nobody uses them, and back up on their
+      next use (pbl/pm_runtime.h); the system work queue powers them
+      down. Without it, devices stay powered from their init on.
+
+if PM
+
+module = PM
+module-str = Runtime power management
+source "subsys/logging/Kconfig.template.log_level"
+
+endif # PM
+
 config DEVICE_INIT_REVERSE
     bool "Initialize devices in reverse table order"
     help

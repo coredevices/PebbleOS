@@ -38,9 +38,9 @@ struct pbl_spi_bus_state {
 /**
  * @brief Bus driver operations.
  *
- * Called with the bus lock held. The class layer owns locking, power, chip selects and the
- * sequence of transfers; the driver moves one transfer over the wire and reports its outcome with
- * pbl_spi_bus_complete().
+ * Called with the bus lock held, but for the runtime power management ones. The class layer owns
+ * locking, power, chip selects and the sequence of transfers; the driver moves one transfer over
+ * the wire and reports its outcome with pbl_spi_bus_complete().
  */
 struct pbl_spi_bus_ops {
   /** Configure the controller, leaving it disabled. Returns 0 or a negative errno. */
@@ -50,10 +50,17 @@ struct pbl_spi_bus_ops {
    * @c dev->max_hz and the mode. Called before enable(). Returns 0 or a negative errno.
    */
   int (*configure)(const struct pbl_spi_bus *bus, const struct pbl_spi_dev *dev);
-  /** Power the controller up. */
+  /** Enable the controller for a sequence of transfers, with the configuration last set. */
   void (*enable)(const struct pbl_spi_bus *bus);
-  /** Power the controller down. May be called from the controller's interrupt. */
+  /** Disable the controller after a sequence. May be called from the controller's interrupt. */
   void (*disable)(const struct pbl_spi_bus *bus);
+  /**
+   * Optional. Power the controller up, after init() and on each runtime resume, before the other
+   * operations. May block. Returns 0 or a negative errno.
+   */
+  int (*runtime_resume)(const struct pbl_spi_bus *bus);
+  /** Optional, with runtime_resume(). Power the controller down. Returns 0 or a negative errno. */
+  int (*runtime_suspend)(const struct pbl_spi_bus *bus);
   /**
    * Start a transfer. Returns 0 if pbl_spi_bus_complete() will be called, or a negative errno.
    * May be called from the controller's interrupt.

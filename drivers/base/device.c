@@ -8,6 +8,7 @@
 #include <pbl/device.h>
 #include <pbl/kernel/assert.h>
 #include <pbl/logging/logging.h>
+#include <pbl/pm_runtime.h>
 
 PBL_LOG_MODULE_DEFINE(device, CONFIG_DEVICE_LOG_LEVEL);
 
@@ -68,6 +69,10 @@ int pbl_device_init(const struct pbl_device *dev) {
 
   state->res = (int16_t)res;
   state->status = (res == 0) ? PBL_DEVICE_READY : PBL_DEVICE_FAILED;
+
+  if (res == 0) {
+    pbl_pm_request_idle(dev);
+  }
 
   return res;
 }

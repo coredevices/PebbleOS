@@ -8,6 +8,7 @@
 
 #include <pbl/kernel/compiler.h>
 #include <pbl/kernel/section.h>
+#include <pbl/pm.h>
 
 /**
  * @defgroup drivers_device Device model
@@ -69,12 +70,18 @@ struct pbl_device_state {
   int16_t res;
   /** One of @ref pbl_device_status. */
   uint8_t status;
+#ifdef CONFIG_PM
+  /** Runtime power management state. */
+  struct pbl_dev_pm_info power;
+#endif
 };
 
 /** @brief A device class. */
 struct pbl_device_class {
   /** Name. */
   const char *name;
+  /** Optional. Power management callbacks of its devices. */
+  const struct pbl_dev_pm_ops *pm;
 };
 
 /**
@@ -84,6 +91,16 @@ struct pbl_device_class {
  * @param _name Name.
  */
 #define PBL_DEVICE_CLASS_DEFINE(sym, _name) const struct pbl_device_class sym = {.name = (_name)}
+
+/**
+ * @brief Define a device class with power management callbacks.
+ *
+ * @param sym Symbol of the class.
+ * @param _name Name.
+ * @param _pm Pointer to its struct pbl_dev_pm_ops, used with @c CONFIG_PM only.
+ */
+#define PBL_DEVICE_CLASS_PM_DEFINE(sym, _name, _pm) \
+  const struct pbl_device_class sym = {.name = (_name), .pm = PBL_PM_PTR(_pm)}
 
 /** @brief A hardware device. */
 struct pbl_device {

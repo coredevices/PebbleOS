@@ -28,7 +28,7 @@ struct pbl_i2c_bus_state {
   struct pbl_i2c_async *head;
   struct pbl_i2c_async *tail;
   bool busy;
-  bool powered;
+  bool active;
 };
 /** @endcond */
 
@@ -42,9 +42,9 @@ struct pbl_i2c_bus_state {
 struct pbl_i2c_bus_ops {
   /** Configure the controller, leaving it disabled. Returns 0 or a negative errno. */
   int (*init)(const struct pbl_i2c_bus *bus);
-  /** Power the controller up. */
+  /** Power the controller up, after init() and on each runtime resume. */
   void (*enable)(const struct pbl_i2c_bus *bus);
-  /** Power the controller down. */
+  /** Power the controller down, on each runtime suspend. */
   void (*disable)(const struct pbl_i2c_bus *bus);
   /**
    * Start a transfer of @p num_msgs validated messages to @p addr. Returns 0 if
