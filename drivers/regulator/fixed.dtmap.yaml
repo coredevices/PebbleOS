@@ -13,3 +13,5 @@ args:
   - prop: startup-delay-us
     default: 0
   - flag: regulator-always-on
+  - supply: vin
+    default: nullptr

@@ -13,7 +13,7 @@
 PBL_LOG_MODULE_DEFINE(driver_regulator, CONFIG_DRIVER_REGULATOR_LOG_LEVEL);
 PBL_DEVICE_CLASS_DEFINE(pbl_regulator_class, "regulator");
 
-static int prv_switch_on(const struct pbl_regulator *reg) {
+static int prv_rail_on(const struct pbl_regulator *reg) {
   int ret;
 
   ret = reg->ops->enable(reg);
@@ -28,6 +28,33 @@ static int prv_switch_on(const struct pbl_regulator *reg) {
   }
 
   return 0;
+}
+
+static int prv_switch_on(const struct pbl_regulator *reg) {
+  int ret;
+
+  ret = pbl_regulator_enable(reg->supply);
+  if (ret != 0) {
+    return ret;
+  }
+
+  ret = prv_rail_on(reg);
+  if (ret != 0) {
+    (void)pbl_regulator_disable(reg->supply);
+  }
+
+  return ret;
+}
+
+static int prv_switch_off(const struct pbl_regulator *reg) {
+  int ret;
+
+  ret = reg->ops->disable(reg);
+  if (ret != 0) {
+    return ret;
+  }
+
+  return pbl_regulator_disable(reg->supply);
 }
 
 int pbl_regulator_dev_init(const struct pbl_device *dev) {
@@ -89,7 +116,7 @@ static int prv_disable_locked(const struct pbl_regulator *reg) {
   PBL_ASSERTN(reg->state->use_count > 0);
 
   if (reg->state->use_count == 1) {
-    ret = reg->ops->disable(reg);
+    ret = prv_switch_off(reg);
     if (ret != 0) {
       return ret;
     }
@@ -130,7 +157,7 @@ int pbl_regulator_power_cycle(const struct pbl_regulator *reg, uint32_t off_ms) 
     ret = reg->ops->disable(reg);
     if (ret == 0) {
       pbl_sleep_ms(off_ms);
-      ret = prv_switch_on(reg);
+      ret = prv_rail_on(reg);
     }
   }
   pbl_mutex_unlock(&reg->state->lock);
