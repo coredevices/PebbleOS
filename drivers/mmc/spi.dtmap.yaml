@@ -1,0 +1,21 @@
+# SPDX-FileCopyrightText: 2026 Core Devices LLC
+# SPDX-License-Identifier: Apache-2.0
+
+compatible: mmc-spi-slot
+config: MMC_SPI
+class: mmc
+define: PBL_MMC_SPI_DEFINE
+args:
+  - name: true
+  - parent: spi
+  - reg: 0
+  - prop: spi-max-frequency
+  - prop: cd-debounce-delay-ms
+    default: 200
+  - supply: vmmc
+    optional: true
+  - flags:
+      non-removable: PBL_MMC_CAP_NONREMOVABLE
+      broken-cd: PBL_MMC_CAP_NEEDS_POLL
+  - gpio: ""
+    optional: true

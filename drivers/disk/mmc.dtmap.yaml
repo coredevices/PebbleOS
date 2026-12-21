@@ -4,6 +4,7 @@
 compatible:
   - sifli,sf32lb57-sdmmc
   - arm,pl18x
+  - mmc-spi-slot
 config: DISK_MMC
 class: disk
 define: PBL_DISK_MMC_DEFINE

@@ -77,6 +77,16 @@
 #define PBL_MMC_CAP_NONREMOVABLE PBL_BIT(1)
 /** @brief The host cannot tell whether a card is present: its user polls for one. */
 #define PBL_MMC_CAP_NEEDS_POLL PBL_BIT(2)
+/**
+ * @brief The host talks to the card in its SPI mode.
+ *
+ * The user identifies the card with the commands of that mode. The host gives the outcome of the
+ * others as outside of it: a card status in @c resp[0], built from the shorter one of the SPI mode,
+ * with the ready flag set and the state idle or transfer, and @c -ETIMEDOUT for a command the card
+ * does not know. It waits for the card to program its writes, and ends the ones of several blocks
+ * itself.
+ */
+#define PBL_MMC_CAP_SPI PBL_BIT(3)
 
 /** @brief Alignment of the blocks a command moves: hosts may move them by DMA. */
 #define PBL_MMC_DATA_ALIGN ((PBL_DCACHE_LINE_SIZE > 4U) ? PBL_DCACHE_LINE_SIZE : 4U)

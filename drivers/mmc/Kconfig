@@ -13,6 +13,7 @@ if MMC
 
 rsource "Kconfig.pl18x"
 rsource "Kconfig.sf32lb57"
+rsource "Kconfig.spi"
 
 module = DRIVER_MMC
 module-str = MMC host

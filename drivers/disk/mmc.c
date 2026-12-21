@@ -12,6 +12,7 @@
 #include <pbl/kernel/work.h>
 #include <pbl/logging/logging.h>
 #include <pbl/util/bits.h>
+#include <pbl/util/byteorder.h>
 #include <pbl/util/math.h>
 #include <pbl/util/misc.h>
 #include <pbl/util/size.h>
@@ -35,6 +36,8 @@ PBL_LOG_MODULE_DEFINE(driver_disk_mmc, CONFIG_DRIVER_DISK_LOG_LEVEL);
 #define SD_WRITE_BLOCK          24U
 #define SD_WRITE_MULTIPLE_BLOCK 25U
 #define SD_APP_CMD              55U
+#define SD_SPI_READ_OCR         58U
+#define SD_SPI_CRC_ON_OFF       59U
 #define SD_APP_SET_BUS_WIDTH    6U
 #define SD_APP_SEND_OP_COND     41U
 
@@ -59,7 +62,10 @@ PBL_LOG_MODULE_DEFINE(driver_disk_mmc, CONFIG_DRIVER_DISK_LOG_LEVEL);
 #define R1_OUT_OF_RANGE   PBL_BIT(31)
 #define R1_READY_FOR_DATA PBL_BIT(8)
 #define R1_STATE_MASK     PBL_GENMASK(12, 9)
+#define R1_STATE_IDLE     0U
 #define R1_STATE_TRAN     4U
+
+#define CSD_LEN 16U
 
 #define CSD_CCC_SWITCH PBL_BIT(10)
 
@@ -291,10 +297,107 @@ static int prv_op_cond(const struct pbl_disk_mmc *mmc, bool v2) {
   }
 }
 
+static bool prv_is_spi(const struct pbl_disk_mmc *mmc) {
+  struct pbl_mmc_caps caps;
+
+  pbl_mmc_get_caps(mmc->host, &caps);
+
+  return (caps.flags & PBL_MMC_CAP_SPI) != 0U;
+}
+
+// In the SPI mode the card tells its power-up in its status, its OCR with a command of its own and
+// its CSD as a block, has no address and is always selected
+static int prv_identify_spi(const struct pbl_disk_mmc *mmc, bool v2, uint32_t csd[4]) {
+  struct pbl_disk_mmc_state *state = mmc->state;
+  const uint64_t start = pbl_uptime_ms();
+  struct pbl_mmc_cmd cmd = {.opcode = SD_SEND_CSD, .flags = PBL_MMC_RSP_R1};
+  const struct pbl_mmc_data data = {.buf = state->switch_status, .blksz = CSD_LEN, .blocks = 1U};
+  uint32_t resp;
+  int ret;
+
+  ret = prv_cmd_r1(mmc, SD_SPI_CRC_ON_OFF, 1U, PBL_MMC_RSP_R1, R1_ERRORS, nullptr);
+  if (ret != 0) {
+    return ret;
+  }
+
+  while (true) {
+    const bool expired = pbl_uptime_ms() - start > OP_COND_TIMEOUT_MS;
+
+    ret = prv_app_cmd(mmc, SD_APP_SEND_OP_COND, v2 ? OCR_HCS : 0U, PBL_MMC_RSP_R1, &resp);
+    if (ret != 0) {
+      return ret;
+    }
+
+    if (PBL_FIELD_GET(R1_STATE_MASK, resp) != R1_STATE_IDLE) {
+      break;
+    }
+
+    if (expired) {
+      return -ETIMEDOUT;
+    }
+
+    pbl_sleep_ms(OP_COND_POLL_MS);
+  }
+
+  ret = prv_cmd(mmc, SD_SPI_READ_OCR, 0U, PBL_MMC_RSP_R3, &resp);
+  if (ret != 0) {
+    return ret;
+  }
+  state->high_capacity = (resp & OCR_HCS) != 0U;
+
+  ret = pbl_mmc_request(mmc->host, &cmd, &data);
+  if (ret != 0) {
+    return ret;
+  }
+  for (uint32_t i = 0U; i < 4U; i++) {
+    csd[i] = pbl_get_be32(&state->switch_status[i * 4U]);
+  }
+
+  return 0;
+}
+
+static int prv_identify_native(const struct pbl_disk_mmc *mmc, bool v2, uint32_t csd[4]) {
+  struct pbl_disk_mmc_state *state = mmc->state;
+  struct pbl_mmc_cmd cmd;
+  uint32_t resp;
+  int ret;
+
+  ret = prv_op_cond(mmc, v2);
+  if (ret != 0) {
+    return ret;
+  }
+
+  cmd = (struct pbl_mmc_cmd){.opcode = SD_ALL_SEND_CID, .flags = PBL_MMC_RSP_R2};
+  ret = pbl_mmc_request(mmc->host, &cmd, nullptr);
+  if (ret != 0) {
+    return ret;
+  }
+
+  ret = prv_cmd(mmc, SD_SEND_RELATIVE_ADDR, 0U, PBL_MMC_RSP_R6, &resp);
+  if (ret != 0) {
+    return ret;
+  }
+  state->rca = (uint16_t)(resp >> 16);
+
+  cmd = (struct pbl_mmc_cmd){
+    .opcode = SD_SEND_CSD,
+    .arg = (uint32_t)state->rca << 16,
+    .flags = PBL_MMC_RSP_R2,
+  };
+  ret = pbl_mmc_request(mmc->host, &cmd, nullptr);
+  if (ret != 0) {
+    return ret;
+  }
+  memcpy(csd, cmd.resp, sizeof(cmd.resp));
+
+  return prv_cmd_r1(mmc, SD_SELECT_CARD, (uint32_t)state->rca << 16, PBL_MMC_RSP_R1B, R1_ERRORS,
+                    nullptr);
+}
+
 static int prv_identify(const struct pbl_disk_mmc *mmc, uint32_t init_hz) {
   struct pbl_disk_mmc_state *state = mmc->state;
   struct pbl_mmc_caps caps;
-  struct pbl_mmc_cmd cmd;
+  uint32_t csd[4];
   uint32_t resp;
   bool v2;
   int ret;
@@ -329,39 +432,11 @@ static int prv_identify(const struct pbl_disk_mmc *mmc, uint32_t init_hz) {
   }
   v2 = (ret == 0);
 
-  ret = prv_op_cond(mmc, v2);
+  ret = prv_is_spi(mmc) ? prv_identify_spi(mmc, v2, csd) : prv_identify_native(mmc, v2, csd);
   if (ret != 0) {
     return ret;
   }
-
-  cmd = (struct pbl_mmc_cmd){.opcode = SD_ALL_SEND_CID, .flags = PBL_MMC_RSP_R2};
-  ret = pbl_mmc_request(mmc->host, &cmd, nullptr);
-  if (ret != 0) {
-    return ret;
-  }
-
-  ret = prv_cmd(mmc, SD_SEND_RELATIVE_ADDR, 0U, PBL_MMC_RSP_R6, &resp);
-  if (ret != 0) {
-    return ret;
-  }
-  state->rca = (uint16_t)(resp >> 16);
-
-  cmd = (struct pbl_mmc_cmd){
-    .opcode = SD_SEND_CSD,
-    .arg = (uint32_t)state->rca << 16,
-    .flags = PBL_MMC_RSP_R2,
-  };
-  ret = pbl_mmc_request(mmc->host, &cmd, nullptr);
-  if (ret != 0) {
-    return ret;
-  }
-  state->sector_count = prv_csd_sectors(cmd.resp);
-
-  ret = prv_cmd_r1(mmc, SD_SELECT_CARD, (uint32_t)state->rca << 16, PBL_MMC_RSP_R1B, R1_ERRORS,
-                   nullptr);
-  if (ret != 0) {
-    return ret;
-  }
+  state->sector_count = prv_csd_sectors(csd);
 
   ret = prv_wait_ready(mmc, R1_ERRORS);
   if (ret != 0) {
@@ -392,7 +467,7 @@ static int prv_identify(const struct pbl_disk_mmc *mmc, uint32_t init_hz) {
     }
   }
 
-  ret = prv_set_ios(mmc, prv_high_speed(mmc, cmd.resp), PBL_MIN(caps.bus_width, 4U));
+  ret = prv_set_ios(mmc, prv_high_speed(mmc, csd), PBL_MIN(caps.bus_width, 4U));
   if (ret != 0) {
     return ret;
   }
@@ -582,7 +657,8 @@ static int prv_transfer_locked(const struct pbl_disk_mmc *mmc, uint32_t sector, 
     }
 
     ret = pbl_mmc_request(mmc->host, &cmd, &data);
-    if (blocks > 1U) {
+    // An SPI host ends the writes itself
+    if (blocks > 1U && !(write && prv_is_spi(mmc))) {
       stop_ret = prv_cmd_r1(mmc, SD_STOP_TRANSMISSION, 0U, PBL_MMC_RSP_R1B, errors, nullptr);
     }
     if (ret == 0) {
