@@ -4,6 +4,7 @@
 console_uart: usart1
 flash: sip_flash
 status_led: led_green
+can_bus: can1
 watchdog: wdt1
 rng: trng
 rtc: rtc
