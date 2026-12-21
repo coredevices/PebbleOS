@@ -143,6 +143,10 @@ void *os_memdup(const void *src, size_t len) {
   return r;
 }
 
+char *pbl_wpa__strdup(const char *s) {
+  return os_memdup(s, os_strlen(s) + 1U);
+}
+
 int os_exec(const char *program, const char *arg, int wait_completion) {
   return -1;
 }
