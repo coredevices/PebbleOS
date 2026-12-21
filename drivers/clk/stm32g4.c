@@ -33,7 +33,7 @@ static bool s_sys_on_pll;
 
 // Maximum in range 1 boost mode, of the system clock and of the bus clocks
 #define SYS_MAX_MHZ MHZ(170)
-// HCLK crosses this rate upwards halved, for 1 us
+// HCLK crosses this rate halved, for 1 us
 #define HCLK_STEP_MHZ MHZ(80)
 
 // PLL input and VCO limits
@@ -601,7 +601,7 @@ static int prv_set_sys_parent(const struct pbl_clk_controller *ctrl, const struc
     return ret;
   }
 
-  step = old_mhz / hdiv <= HCLK_STEP_MHZ && rate_mhz / hdiv > HCLK_STEP_MHZ;
+  step = (old_mhz / hdiv > HCLK_STEP_MHZ) != (rate_mhz / hdiv > HCLK_STEP_MHZ);
   if (step) {
     prv_modify(rcc, STM32G4_RCC_CFGR_OFFSET, RCC_CFGR_HPRE_MASK, (uint32_t)prv_ahb_pre(hdiv * 2U));
   }
