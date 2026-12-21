@@ -1,6 +1,7 @@
 # Vendor prefixes the upstream registry lacks, merged into it when the bindings
 # are processed. Remove an entry once upstream has it.
 # <prefix>	<description>
+aicsemi	Shanghai AIC Semiconductor Co., Ltd.
 coredevices	Core Devices LLC
 gd	GigaDevice Semiconductor Inc.
 pebble	Pebble Technology Corp.

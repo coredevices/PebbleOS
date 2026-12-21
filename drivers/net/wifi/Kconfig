@@ -8,6 +8,8 @@ menuconfig WIFI
 
 if WIFI
 
+rsource "Kconfig.aic8800"
+
 config WIFI_SHELL
     bool "Shell commands"
     default DRIVER_SHELL

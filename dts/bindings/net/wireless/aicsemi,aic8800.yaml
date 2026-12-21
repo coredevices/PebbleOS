@@ -1,0 +1,50 @@
+# SPDX-License-Identifier: (GPL-2.0-only OR BSD-2-Clause)
+%YAML 1.2
+---
+$id: http://devicetree.org/schemas/net/wireless/aicsemi,aic8800.yaml#
+$schema: http://devicetree.org/meta-schemas/core.yaml#
+
+title: AICSemi AIC8800 SDIO Wi-Fi controllers
+
+maintainers:
+  - Gerard Marull-Paretas <gerard@teslabs.com>
+
+description:
+  Wi-Fi 6 controllers that run the 802.11 MAC themselves, on function 1 of an
+  SDIO bus. The host loads their firmware at every start.
+
+properties:
+  compatible:
+    oneOf:
+      - const: aicsemi,aic8800d80
+      - items:
+          - const: aicsemi,aic8800d40
+          - const: aicsemi,aic8800d80
+
+  reg:
+    const: 1
+
+  enable-gpios:
+    description: GPIO on the power-on input, which keeps the controller off while inactive.
+    maxItems: 1
+
+required:
+  - compatible
+  - reg
+
+additionalProperties: false
+
+examples:
+  - |
+    #include <dt-bindings/gpio/gpio.h>
+
+    mmc {
+        #address-cells = <1>;
+        #size-cells = <0>;
+
+        wifi@1 {
+            compatible = "aicsemi,aic8800d40", "aicsemi,aic8800d80";
+            reg = <1>;
+            enable-gpios = <&gpio1 12 GPIO_ACTIVE_HIGH>;
+        };
+    };
