@@ -622,3 +622,16 @@ PBL_TEST(net_ipv4, arp_learns_nothing_else_without_an_address) {
   pbl_test_assert_eq(s_num_tx, 1);
   pbl_test_assert_eq(pbl_get_be16(&s_tx[0][12]), PBL_NET__ETHERTYPE_ARP);
 }
+
+PBL_TEST(net_ipv4, link_local_destination_not_through_gateway) {
+  static const struct pbl_net_ipv4_addr ll = {{169, 254, 7, 9}};
+  struct pbl_net__buf *b = pbl_net__buf_alloc(PBL_NET__BUF_TX, PBL_NET__HEADROOM);
+
+  memset(pbl_net__buf_put(b, 8U), 0, 8U);
+  pbl_test_assert_eq(pbl_net__ipv4_output(&s_nif, b, 253U, nullptr, &ll), 0);
+
+  // It is the one asked for
+  pbl_test_assert_eq(s_num_tx, 1);
+  pbl_test_assert_eq(pbl_get_be16(&s_tx[0][12]), PBL_NET__ETHERTYPE_ARP);
+  pbl_test_assert_mem_eq(&s_tx[0][38], ll.b, 4);
+}
