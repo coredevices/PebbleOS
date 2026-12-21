@@ -4,6 +4,11 @@ on:
   schedule:
     - cron: "0 6 * * *"
   workflow_dispatch:
+    inputs:
+      skip_hw_itest:
+        description: Publish without the hardware integration tests, e.g. while a lab watch is down
+        type: boolean
+        default: false
 
 permissions:
   contents: read
@@ -11,7 +16,8 @@ permissions:
 
 jobs:
   check:
-    if: ${{ github.repository == 'coredevices/PebbleOS' }}
+    # The lab runners take the hardware tests only from main
+    if: ${{ github.repository == 'coredevices/PebbleOS' && github.ref == 'refs/heads/main' }}
     runs-on: ubuntu-24.04
     outputs:
       changed: ${{ steps.last.outputs.CHANGED }}
@@ -39,9 +45,24 @@ jobs:
       experimental: true
     secrets: inherit
 
+  hw-itest:
+    needs: check
+    if: ${{ needs.check.outputs.changed == 'true' && !inputs.skip_hw_itest }}
+    uses: ./.github/workflows/hw-itest.yml
+    with:
+      ref: ${{ github.sha }}
+      experimental: true
+    permissions:
+      contents: read
+      pull-requests: read
+
+  # Only what passed the lab's watches goes out
   publish:
     runs-on: ubuntu-24.04
-    needs: build-firmware
+    needs: [build-firmware, hw-itest]
+    if: >-
+      !cancelled() && needs.build-firmware.result == 'success' &&
+      (needs.hw-itest.result == 'success' || inputs.skip_hw_itest)
 
     steps:
       - name: Checkout
