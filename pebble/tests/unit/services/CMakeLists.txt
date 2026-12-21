@@ -420,6 +420,14 @@ pebble_unit_test(test_app_storage_abi
   DEFINES TEST_FIRMWARE_ABI=1
 )
 
+pebble_unit_test(test_app_storage_abi_rv32imc
+  SOURCE test_app_storage_abi.c
+  SOURCES
+    lib/util/build_id.c
+    pebble/apps/common/services/process_management/app_storage.c
+  DEFINES CONFIG_APP_SDK_RV32IMC TEST_FIRMWARE_ABI=255
+)
+
 pebble_unit_test(test_app_fetch_endpoint
   MODULES rand
   SOURCES

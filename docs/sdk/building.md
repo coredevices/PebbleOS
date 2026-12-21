@@ -106,8 +106,8 @@ The headers and the library of the ABI have to come out the same from every
 platform, and the command stops if they do not.
 
 No platform is of the other ABIs ({doc}`platforms`), so no firmware build
-makes their library. The command does, for each one `--abi` names:
-`generate_app_shim.py` builds its `libpebble.a`, with the ABI's
+for a watch makes their library. The command does, for each one `--abi`
+names: `generate_app_shim.py` builds its `libpebble.a`, with the ABI's
 trampolines for the functions of `pebble_api.json`, and its headers are
 those of the first ABI. The command stops if the ABI's compiler is not on
 `PATH`.

@@ -216,7 +216,7 @@ These are called from the top-level `CMakeLists.txt`.
 : Fail on compiler warnings. Off by default.
 
 `PEBBLE_ABIS`
-: Also build a flexible project for these ABIs no firmware runs yet
+: Also build a flexible project for these ABIs no watch runs yet
   ({doc}`platforms`), e.g. `-DPEBBLE_ABIS=rv32imc`. The
   environment variable of the same name is the default. It needs the
   toolchain of each, next to the SDK or on `PATH`, and every Pebble package

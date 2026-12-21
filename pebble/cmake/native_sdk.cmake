@@ -40,6 +40,7 @@ function(pbl_native_sdk)
     OUTPUT ${outputs}
     COMMAND ${PBL_TOOLCHAIN_ENV} ${PYTHON_EXECUTABLE} ${script} --sdk-dir=${sdk_dir}
             --autoconf ${PROJECT_BINARY_DIR}/autoconf.h
+            --abi ${CONFIG_PLATFORM_ABI}
             ${symbols} ${PBL_BASE} ${PROJECT_BINARY_DIR}
             ${PBL_PLATFORM_NAME}
     DEPENDS ${script} ${symbols} ${headers}

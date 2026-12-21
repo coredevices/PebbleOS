@@ -147,7 +147,7 @@ def test_binaries_say_their_abi_and_can_be_loaded(app):
     first.check()
     other.check()
     assert first.abi == ABI_ARMV7M
-    # No firmware runs an experimental ABI
+    # An experimental ABI has no number of its own
     assert other.abi == ABI_UNASSIGNED
     # The pointers to the names and to what they point at, at least
     assert len(other.relocations) >= 3

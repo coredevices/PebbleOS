@@ -389,10 +389,20 @@ config APP_INSTALL
       built-in apps.
 
 # Third-party apps call the firmware through the SDK shims. A firmware for a
-# CPU other than a watch's only runs them with Samsa interpreting them.
+# CPU no ABI of the SDK is for only runs them with Samsa interpreting them.
 config APP_SDK
     bool
-    default y if APP_INSTALL && (CPU_CORTEX_M || SAMSA)
+    default y if APP_INSTALL && (CPU_CORTEX_M || APP_SDK_RV32IMC || SAMSA)
+
+# The firmware runs rv32imc binaries itself: its core has at least their
+# instructions and nothing interprets those of another ABI. It says what
+# the ABI of the firmware is (PLATFORM_ABI).
+config APP_SDK_RV32IMC
+    bool
+    default y
+    depends on ARCH_RISCV && !RISCV_ISA_RV32E
+    depends on RISCV_ISA_EXT_M && RISCV_ISA_EXT_C
+    depends on !SAMSA
 
 config MODDABLE_XS
     bool "Moddable XS JavaScript engine"
