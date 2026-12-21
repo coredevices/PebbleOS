@@ -2,6 +2,14 @@
 # SPDX-License-Identifier: Apache-2.0
 
 console_uart: usart1
+flash: sip_flash
 status_led: led_green
+watchdog: wdt1
+rng: trng
+rtc: rtc
+crc: crc1
+crypto: crypto
+socinfo: efuse
+reset_cause: pmuc
 system_clocksource: lptim1_timer
 system_clockevent: lptim1_timer

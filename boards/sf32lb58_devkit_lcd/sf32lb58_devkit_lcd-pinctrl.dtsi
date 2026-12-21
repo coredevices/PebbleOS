@@ -16,4 +16,22 @@
 			bias-pull-up;
 		};
 	};
+
+	i2c4_default: i2c4-default-state {
+		scl-pins {
+			pins = "PA60";
+			function = "i2c4_scl";
+			input-enable;
+			bias-pull-up;
+			drive-strength = <4>;
+		};
+
+		sda-pins {
+			pins = "PA59";
+			function = "i2c4_sda";
+			input-enable;
+			bias-pull-up;
+			drive-strength = <4>;
+		};
+	};
 };

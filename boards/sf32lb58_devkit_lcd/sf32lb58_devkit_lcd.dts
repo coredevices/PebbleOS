@@ -75,6 +75,20 @@
 	status = "okay";
 };
 
+/* The touch panel connectors */
+&i2c4 {
+	pinctrl-0 = <&i2c4_default>;
+	pinctrl-names = "default";
+	clock-frequency = <400000>;
+	dmas = <&dmac1 0 SF32LB58_DMAC1_REQ_I2C4 SF32LB58_DMA_PRIO_HIGH>;
+	dma-names = "rx";
+	status = "okay";
+};
+
+&wdt1 {
+	status = "okay";
+};
+
 &mpi5 {
 	status = "okay";
 };
