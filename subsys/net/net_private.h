@@ -281,6 +281,8 @@ void pbl_net__if_reset(void);
 // Has the subscribers told that @p events, of enum pbl_net_event, happened on @p nif. Provided by
 // the core.
 void pbl_net__event(struct pbl_net__if *nif, uint32_t events);
+// Tells that the link of an interface with a link layer came or went. Provided by the core.
+void pbl_net__link_changed(struct pbl_net__if *nif, bool up);
 // Takes an interface, down and without addresses: NULL when there is none left.
 struct pbl_net__if *pbl_net__if_add(const struct pbl_net__if_ops *ops, void *ctx,
                                     const uint8_t mac[PBL_NET__MAC_LEN], uint16_t mtu);
@@ -293,6 +295,16 @@ struct pbl_net__if *pbl_net__lo_add(void);
 void pbl_net__lo_poll(struct pbl_net__if *nif);
 // Has pbl_net__lo_poll() run soon. Provided by the core.
 void pbl_net__lo_kick(void);
+
+// Wi-Fi
+
+// Takes the interface of the Wi-Fi controller, wlan0, down until a network is joined: NULL when
+// there is none left, or no controller.
+struct pbl_net__if *pbl_net__wifi_add(void);
+// Takes in the frames the controller holds: returns whether more wait.
+bool pbl_net__wifi_poll(void);
+// Has pbl_net__wifi_poll() run soon. Provided by the core.
+void pbl_net__wifi_kick(void);
 
 // PPP
 

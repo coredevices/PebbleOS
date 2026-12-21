@@ -13,6 +13,9 @@
 #include <pbl/net/http.h>
 #include <pbl/net/net.h>
 #include <pbl/net/sntp.h>
+#ifdef CONFIG_NET_WIFI
+#include <pbl/net/wifi.h>
+#endif
 #include <pbl/shell/shell.h>
 #include <pbl/util/byteorder.h>
 #include <pbl/util/size.h>
@@ -566,6 +569,103 @@ static int prv_cmd_ping(const struct pbl_shell *sh, size_t argc, char **argv) {
   return -EINPROGRESS;
 }
 
+#ifdef CONFIG_NET_WIFI
+static const struct pbl_shell *s_scan_sh;
+
+static int prv_wifi_ret(const struct pbl_shell *sh, int ret) {
+  if (ret != 0) {
+    pbl_shell_error(sh, "failed (%d)", ret);
+  }
+
+  return ret;
+}
+
+static int prv_cmd_wifi_start(const struct pbl_shell *sh, size_t argc, char **argv) {
+  return prv_wifi_ret(sh, pbl_net_wifi_start());
+}
+
+static int prv_cmd_wifi_stop(const struct pbl_shell *sh, size_t argc, char **argv) {
+  return prv_wifi_ret(sh, pbl_net_wifi_stop());
+}
+
+static void prv_wifi_scan_result(const struct pbl_net_wifi_scan_result *result, void *arg) {
+  const struct pbl_shell *sh = s_scan_sh;
+  char ssid[PBL_NET_WIFI_SSID_MAX + 1U];
+
+  if (result == nullptr) {
+    s_scan_sh = nullptr;
+    pbl_shell_cmd_done(sh, 0);
+    return;
+  }
+
+  for (size_t i = 0U; i < result->ssid_len; i++) {
+    ssid[i] = (result->ssid[i] >= 0x20U && result->ssid[i] < 0x7fU) ? (char)result->ssid[i] : '?';
+  }
+  ssid[result->ssid_len] = '\0';
+
+  pbl_shell_print(sh, "%02x:%02x:%02x:%02x:%02x:%02x %4u MHz %4d dBm %s %s", result->bssid[0],
+                  result->bssid[1], result->bssid[2], result->bssid[3], result->bssid[4],
+                  result->bssid[5], result->freq_mhz, result->rssi_dbm,
+                  result->secure ? "secure" : "open  ", ssid);
+}
+
+static int prv_cmd_wifi_scan(const struct pbl_shell *sh, size_t argc, char **argv) {
+  int ret;
+
+  s_scan_sh = sh;
+  ret = pbl_net_wifi_scan(prv_wifi_scan_result, nullptr);
+  if (ret != 0) {
+    return prv_wifi_ret(sh, ret);
+  }
+
+  return -EINPROGRESS;
+}
+
+static int prv_cmd_wifi_connect(const struct pbl_shell *sh, size_t argc, char **argv) {
+  return prv_wifi_ret(sh, pbl_net_wifi_connect(argv[1], (argc > 2) ? argv[2] : nullptr));
+}
+
+static int prv_cmd_wifi_ps(const struct pbl_shell *sh, size_t argc, char **argv) {
+  bool enable = strcmp(argv[1], "on") == 0;
+
+  if (!enable && strcmp(argv[1], "off") != 0) {
+    pbl_shell_error(sh, "on or off");
+    return -EINVAL;
+  }
+
+  return prv_wifi_ret(sh, pbl_net_wifi_set_power_save(enable));
+}
+
+static int prv_cmd_wifi_listen(const struct pbl_shell *sh, size_t argc, char **argv) {
+  unsigned long beacons;
+
+  if (pbl_shell_strtoul(argv[1], &beacons) != 0 || beacons > UINT16_MAX) {
+    pbl_shell_error(sh, "a number of beacons, 0 for the default");
+    return -EINVAL;
+  }
+
+  return prv_wifi_ret(sh, pbl_net_wifi_set_listen_interval((uint16_t)beacons));
+}
+
+static int prv_cmd_wifi_disconnect(const struct pbl_shell *sh, size_t argc, char **argv) {
+  return prv_wifi_ret(sh, pbl_net_wifi_disconnect());
+}
+
+static const struct pbl_shell_cmd sub_net_wifi[] = {
+  PBL_SHELL_CMD_ARG(start, nullptr, "Start the station", prv_cmd_wifi_start, 1, 0),
+  PBL_SHELL_CMD_ARG(stop, nullptr, "Stop the station", prv_cmd_wifi_stop, 1, 0),
+  PBL_SHELL_CMD_ARG(scan, nullptr, "Scan for networks", prv_cmd_wifi_scan, 1, 0),
+  PBL_SHELL_CMD_ARG(connect, nullptr, "Join a network: <name> [passphrase]", prv_cmd_wifi_connect,
+                    2, 1),
+  PBL_SHELL_CMD_ARG(disconnect, nullptr, "Leave the network", prv_cmd_wifi_disconnect, 1, 0),
+  PBL_SHELL_CMD_ARG(ps, nullptr, "Let the radio sleep between beacons: <on|off>", prv_cmd_wifi_ps,
+                    2, 0),
+  PBL_SHELL_CMD_ARG(listen, nullptr, "Wake every that many beacons in power save: <beacons>",
+                    prv_cmd_wifi_listen, 2, 0),
+  PBL_SHELL_SUBCMD_SET_END,
+};
+#endif
+
 static const struct pbl_shell_cmd sub_net_ipv4[] = {
   PBL_SHELL_CMD_ARG(set, nullptr,
                     "Set the address: [interface] <address>/<prefix length> [gateway]",
@@ -595,6 +695,9 @@ static const struct pbl_shell_cmd sub_net[] = {
 #endif
 #ifdef CONFIG_NET_HTTP
   PBL_SHELL_CMD_ARG(http, nullptr, "Get a page: <url>", prv_cmd_http, 2, 0),
+#endif
+#ifdef CONFIG_NET_WIFI
+  PBL_SHELL_CMD(wifi, sub_net_wifi, "Wi-Fi station", nullptr),
 #endif
   PBL_SHELL_CMD_ARG(stats, nullptr, "Show the counters: [interface]", prv_cmd_stats, 1, 1),
   PBL_SHELL_CMD_ARG(ping, nullptr, "Send echo requests: <address> [count]", prv_cmd_ping, 2, 1),
