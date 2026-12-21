@@ -704,6 +704,27 @@ def test_driver_bound_by_what_the_node_drives(tmp_path):
     assert "FOR_OTHER_DEFINE" not in body(gen)
 
 
+def test_driver_of_what_the_node_drives_goes_first(tmp_path):
+    specs = [
+        spec("acme,bus"),
+        spec(
+            "acme,bus",
+            {
+                "compatible": "acme,bus",
+                "config": "SENSOR",
+                "class": "bus",
+                "define": "FOR_SENSOR_DEFINE",
+                "drives": "acme,sensor",
+            },
+        ),
+    ]
+    for i, s in enumerate(specs):
+        s.file = f"acme_bus_{i}"
+    gen = generate(tmp_path, specs={"acme,bus": specs})
+    assert "FOR_SENSOR_DEFINE(dt_bus);" in instances(gen, "acme_bus_1")
+    assert "dt_bus" not in instances(gen, "acme_bus_0")
+
+
 def test_child_reads_from_its_device(tmp_path):
     specs = [dict(s) for s in PMIC_SPECS]
     specs[-1]["args"] = [{"reg": 0, "up": True}, {"id": True}]
@@ -2549,6 +2570,24 @@ def test_instance_files_of_specs_sharing_one_of_their_compatibles(tmp_path):
     assert dtmap.instance_files(dtmap.load_specs(tmp_path)) == [
         "pbl/devicetree/instances/acme_one_clk.inc",
         "pbl/devicetree/instances/acme_two_bus.inc",
+    ]
+
+
+def test_instance_files_of_drivers_told_apart_by_what_the_node_drives(tmp_path):
+    write_specs(
+        tmp_path,
+        {
+            "a": "compatible: acme,one\nconfig: A\nclass: clk\ndefine: A\n",
+            "b": "compatible: acme,one\nconfig: B\nclass: clk\ndefine: B\n"
+            "drives: acme,panel\n",
+            "c": "compatible: acme,one\nconfig: C\nclass: bus\ndefine: C\n"
+            "drives: acme,ram\n",
+        },
+    )
+    assert dtmap.instance_files(dtmap.load_specs(tmp_path)) == [
+        "pbl/devicetree/instances/acme_one_bus.inc",
+        "pbl/devicetree/instances/acme_one_clk.inc",
+        "pbl/devicetree/instances/acme_one_clk_acme_panel.inc",
     ]
 
 

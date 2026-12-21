@@ -439,8 +439,14 @@ def load_specs(srcdir, appdir=None):
             specs.setdefault(compatible, []).append(spec)
     files = {}
     for compatible, found in specs.items():
-        # Drivers of the same class bind to different nodes, told apart by their masters
-        names = [name for spec in found if not spec.masters for name in spec.classes]
+        # Drivers of the same class bind to different nodes, told apart by their masters or by
+        # what the node drives
+        names = [
+            name
+            for spec in found
+            if not spec.masters and not spec.drives
+            for name in spec.classes
+        ]
         if len(names) != len(set(names)):
             raise DtError(f"several specs of '{compatible}' implement the same class")
         if len(found) > 1:
@@ -452,6 +458,12 @@ def load_specs(srcdir, appdir=None):
                 spec.file = f"{first}_{c_ident(spec.classes[0])}"
                 if spec.masters:
                     spec.file += f"_{c_ident(spec.masters[0])}"
+                elif spec.drives and any(
+                    set(other.classes) & set(spec.classes)
+                    for other in found
+                    if other is not spec
+                ):
+                    spec.file += f"_{c_ident(spec.drives[0])}"
     for spec in {id(s): s for found in specs.values() for s in found}.values():
         other = files.setdefault(spec.file, spec)
         if other is not spec:
@@ -715,11 +727,14 @@ class Generator:
 
     def _bound(self, dev):
         """The specs of the node whose driver is enabled, and that drive what is on it."""
-        return [
+        bound = [
             spec
             for spec in dev.specs
             if spec.config in self.config and self._drives(dev, spec)
         ]
+        # A driver for what is on the node goes before one of its class for any
+        special = {name for spec in bound if spec.drives for name in spec.classes}
+        return [s for s in bound if s.drives or not special & set(s.classes)]
 
     def _drives(self, dev, spec):
         if spec.drives and not any(
