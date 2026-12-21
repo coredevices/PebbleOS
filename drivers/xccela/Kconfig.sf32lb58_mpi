@@ -1,0 +1,11 @@
+# SPDX-FileCopyrightText: 2026 Core Devices LLC
+# SPDX-License-Identifier: Apache-2.0
+
+config XCCELA_SF32LB58_MPI
+    bool "SiFli SF32LB58 MPI"
+    default y
+    depends on DT_HAS_SIFLI_SF32LB58_MPI_ENABLED
+    select MEMC_SF32LB_MPI
+    help
+      Support for an Xccela memory, 8 or 16 bits wide, on the SiFli
+      SF32LB58 MPI controllers.

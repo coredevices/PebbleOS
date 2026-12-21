@@ -1,0 +1,12 @@
+# SPDX-FileCopyrightText: 2026 Core Devices LLC
+# SPDX-License-Identifier: Apache-2.0
+
+config RAM_XCCELA
+    bool "Xccela PSRAM"
+    default y
+    depends on DT_HAS_APMEMORY_XCCELA_PSRAM_ENABLED
+    select REGULATOR
+    select XCCELA
+    help
+      Support for PSRAM with an Xccela bus interface, 8 or 16 bits
+      wide, on an Xccela bus controller.

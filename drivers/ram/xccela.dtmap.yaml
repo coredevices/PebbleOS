@@ -1,0 +1,14 @@
+# SPDX-FileCopyrightText: 2026 Core Devices LLC
+# SPDX-License-Identifier: Apache-2.0
+
+compatible: apmemory,xccela-psram
+config: RAM_XCCELA
+class: ram
+define: PBL_RAM_XCCELA_DEFINE
+args:
+  - name: true
+  - parent: xccela
+  - supply: vcc
+    optional: true
+  - prop: bus-width
+    default: 8

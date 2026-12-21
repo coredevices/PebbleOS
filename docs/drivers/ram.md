@@ -23,3 +23,4 @@ structure, its operations and the class state and initializer macros.
 | --- | --- | --- |
 | HyperRAM | `cypress,hyperram` | `CONFIG_RAM_HYPERRAM` |
 | QEMU PSRAM | `qemu,pebble-psram` | `CONFIG_RAM_QEMU` |
+| Xccela PSRAM | `apmemory,xccela-psram` | `CONFIG_RAM_XCCELA` |

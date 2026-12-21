@@ -17,9 +17,10 @@
  * @brief Core of the SF32LB MPI memory controller.
  *
  * The controller drives one memory: a SPI one, with the @ref drivers_spi_mem driver of the
- * controller, or a HyperBus one, with its @ref drivers_hyperbus driver. The core is what both
- * have of the controller: its registers, its memory-mapped window, its clock and its pins. The
- * devicetree generator gives a controller the driver for the memory on it.
+ * controller, a HyperBus one, with its @ref drivers_hyperbus driver, or an Xccela one, with its
+ * @ref drivers_xccela driver. The core is what they have in common: its registers, its
+ * memory-mapped window, its clock and its pins. The devicetree generator gives a controller the
+ * driver for the memory on it.
  * @{
  */
 

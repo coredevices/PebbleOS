@@ -8,4 +8,4 @@ config MEMC_SF32LB_MPI
     select PINCTRL
     help
       Core of the MPI controllers of the SiFli SF32LB series: what their
-      SPI memory and HyperBus drivers share.
+      SPI memory, HyperBus and Xccela drivers share.
