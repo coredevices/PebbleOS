@@ -7,4 +7,5 @@ The {doc}`driver samples <../../drivers/index>` in Rust, in
 :maxdepth: 1
 
 als.md
+rng.md
 ```

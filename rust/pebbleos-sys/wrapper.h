@@ -4,6 +4,7 @@
 #include <errno.h>
 
 #include <pbl/drivers/als.h>
+#include <pbl/drivers/rng.h>
 #include <pbl/kernel/delay.h>
 #include <pbl/kernel/fatal.h>
 #include <pbl/kernel/heap.h>

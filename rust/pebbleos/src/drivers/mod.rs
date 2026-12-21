@@ -26,3 +26,4 @@ macro_rules! device {
 }
 
 pub mod als;
+pub mod rng;

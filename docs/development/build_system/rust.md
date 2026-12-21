@@ -139,6 +139,7 @@ work from any context and do not need `CONFIG_CONSOLE_STDOUT`.
 | Module | Contents |
 | --- | --- |
 | `drivers::als` | `Als`, an ambient light sensor |
+| `drivers::rng` | `Rng`, a random number generator |
 
 A device is a handle, which a function such as `board()` gives for a role of
 the board, and threads copy and share it freely, as its class does the locking.
