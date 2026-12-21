@@ -770,7 +770,7 @@ static int prv_response(struct prv_io *io, struct pbl_net_http_response *resp, b
       if (ret == 0 && resp->status >= 200 && resp->on_header != nullptr) {
         ret = resp->on_header(name, value, resp->user);
       }
-      if (ret != 0) {
+      if (ret < 0) {
         return ret;
       }
     }
