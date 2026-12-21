@@ -119,6 +119,24 @@
 			reg = <0x4000b000 0x1000>;
 		};
 
+		efuse: efuse@4000c000 {
+			compatible = "sifli,sf32lb58-efuse";
+			reg = <0x4000c000 0x1000>;
+			clocks = <&hpsys_rcc SF32LB58_HPSYS_RCC_CLK_EFUSEC>;
+			sifli,pmuc = <&pmuc>;
+			read-only;
+
+			nvmem-layout {
+				compatible = "fixed-layout";
+				#address-cells = <1>;
+				#size-cells = <1>;
+
+				unique_id: unique-id@0 {
+					reg = <0x0 0x10>;
+				};
+			};
+		};
+
 		trng: rng@4000f000 {
 			compatible = "sifli,sf32lb58-trng", "sifli,sf32lb52-trng";
 			reg = <0x4000f000 0x1000>;

@@ -12,5 +12,6 @@ config SOC_SF32LB58
     select KERNEL_MPU_IN_FAULTS
     select RAMFUNC
     select SOC_HAS_MPU_REGIONS
+    select SOC_HAS_UNIQUE_ID
     help
       SiFli SF32LB58 series, selected by its lines.

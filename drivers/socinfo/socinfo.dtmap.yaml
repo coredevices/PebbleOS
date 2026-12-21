@@ -7,6 +7,7 @@ compatible:
   - qorvo,pac55723-info
   - sifli,sf32lb52-efuse
   - sifli,sf32lb57-efuse
+  - sifli,sf32lb58-efuse
   - gd,gd32e507-info
 config: SOCINFO
 class: socinfo
