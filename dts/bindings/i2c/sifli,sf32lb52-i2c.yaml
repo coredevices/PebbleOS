@@ -17,7 +17,9 @@ properties:
     oneOf:
       - const: sifli,sf32lb52-i2c
       - items:
-          - const: sifli,sf32lb57-i2c
+          - enum:
+              - sifli,sf32lb57-i2c
+              - sifli,sf32lb58-i2c
           - const: sifli,sf32lb52-i2c
 
   reg:

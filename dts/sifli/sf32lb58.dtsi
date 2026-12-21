@@ -109,11 +109,47 @@
 			reg = <0x4000b000 0x1000>;
 		};
 
+		trng: rng@4000f000 {
+			compatible = "sifli,sf32lb58-trng", "sifli,sf32lb52-trng";
+			reg = <0x4000f000 0x1000>;
+			clocks = <&hpsys_rcc SF32LB58_HPSYS_RCC_CLK_TRNG>;
+		};
+
 		wdt1: watchdog@40014000 {
 			compatible = "sifli,sf32lb58-wdt";
 			reg = <0x40014000 0x1000>;
 			clocks = <&pmuc SF32LB58_PMUC_CLK_LP>;
 			sifli,pmuc = <&pmuc>;
+			status = "disabled";
+		};
+
+		i2c1: i2c@4001c000 {
+			compatible = "sifli,sf32lb58-i2c", "sifli,sf32lb52-i2c";
+			reg = <0x4001c000 0x1000>;
+			interrupts = <61>;
+			clocks = <&hpsys_rcc SF32LB58_HPSYS_RCC_CLK_I2C1>;
+			#address-cells = <1>;
+			#size-cells = <0>;
+			status = "disabled";
+		};
+
+		i2c2: i2c@4001d000 {
+			compatible = "sifli,sf32lb58-i2c", "sifli,sf32lb52-i2c";
+			reg = <0x4001d000 0x1000>;
+			interrupts = <76>;
+			clocks = <&hpsys_rcc SF32LB58_HPSYS_RCC_CLK_I2C2>;
+			#address-cells = <1>;
+			#size-cells = <0>;
+			status = "disabled";
+		};
+
+		i2c3: i2c@40022000 {
+			compatible = "sifli,sf32lb58-i2c", "sifli,sf32lb52-i2c";
+			reg = <0x40022000 0x1000>;
+			interrupts = <93>;
+			clocks = <&hpsys_rcc SF32LB58_HPSYS_RCC_CLK_I2C3>;
+			#address-cells = <1>;
+			#size-cells = <0>;
 			status = "disabled";
 		};
 
@@ -123,6 +159,16 @@
 			interrupts = <107>;
 			clocks = <&hpsys_rcc SF32LB58_HPSYS_RCC_CLK_USART3>;
 			resets = <&hpsys_rcc SF32LB58_HPSYS_RCC_RST_USART3>;
+			status = "disabled";
+		};
+
+		i2c4: i2c@4002f000 {
+			compatible = "sifli,sf32lb58-i2c", "sifli,sf32lb52-i2c";
+			reg = <0x4002f000 0x1000>;
+			interrupts = <115>;
+			clocks = <&hpsys_rcc SF32LB58_HPSYS_RCC_CLK_I2C4>;
+			#address-cells = <1>;
+			#size-cells = <0>;
 			status = "disabled";
 		};
 
@@ -155,6 +201,12 @@
 			ngpios = <94>;
 			interrupt-controller;
 			#interrupt-cells = <2>;
+		};
+
+		crc1: crc@4008b000 {
+			compatible = "sifli,sf32lb58-crc", "sifli,sf32lb52-crc";
+			reg = <0x4008b000 0x1000>;
+			clocks = <&hpsys_rcc SF32LB58_HPSYS_RCC_CLK_CRC1>;
 		};
 
 		lpsys_rcc: clock-controller@50000000 {
