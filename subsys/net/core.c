@@ -763,7 +763,9 @@ static void prv_ping_complete(void) {
   replied = s_ping.replied;
   s_ping.cb = nullptr;
   pbl_net__ping_end();
+  // Either may be queued behind the other: it would end the next ping
   (void)pbl_delayed_work_cancel(&s_ping_timeout);
+  (void)pbl_work_cancel(&s_ping_work);
   pbl_mutex_unlock(&s_lock);
 
   if (cb != nullptr) {
