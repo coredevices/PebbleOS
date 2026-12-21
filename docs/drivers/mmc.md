@@ -19,6 +19,13 @@ host with `broken-cd` cannot tell, or has a pin that is only read, as is one
 that cannot interrupt: the driver of the card then looks for one every
 second. A `non-removable` card is only looked for at boot.
 
+A host may have an SDIO card instead, as a Wi-Fi controller, with
+`CONFIG_MMC_SDIO`: `pbl/drivers/mmc/sdio.h` identifies it, brings its bus up
+and reaches the registers of its functions for the driver of the card, a
+child node of the host. Such a card asks for service with an interrupt on a
+data line, which a host with `cap-sdio-irq` signals to its driver; the driver
+of a card on any other host polls it.
+
 Users include `include/pbl/drivers/mmc.h`, where the host is opaque. Host
 drivers include `include/pbl/drivers/mmc/driver.h`, which adds the host
 structure and its operations.
@@ -26,7 +33,7 @@ structure and its operations.
 | | |
 | --- | --- |
 | Directory | `drivers/mmc` |
-| Headers | `pbl/drivers/mmc.h`, `pbl/drivers/mmc/driver.h` |
+| Headers | `pbl/drivers/mmc.h`, `pbl/drivers/mmc/driver.h`, `pbl/drivers/mmc/sdio.h` |
 | Kconfig | `CONFIG_MMC`, enabled by the application |
 | API | {apidoc}`API reference <drivers_mmc>` |
 
