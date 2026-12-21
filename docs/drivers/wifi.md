@@ -24,3 +24,24 @@ joining an open network.
 | Kconfig | `CONFIG_WIFI` |
 | Role | `wifi` |
 | API | {apidoc}`API reference <drivers_wifi>` |
+
+## Drivers
+
+| Driver | Compatible | Kconfig |
+| --- | --- | --- |
+| AIC8800D80 family, on SDIO | `aicsemi,aic8800d80` | `CONFIG_WIFI_AIC8800` |
+
+The AIC8800 driver is for the controllers of the AIC8800D80 family, the
+AIC8800D40 modules included, on the SDIO bus of an [MMC host](mmc.md), as a
+child node of it. The controller has no firmware of its own: at every start
+the driver restarts it into its boot ROM, loads the firmware for its
+revision, which the build takes from the nonfree libraries, and starts it,
+about two seconds in all. `CONFIG_WIFI_AIC8800_FW` and
+`CONFIG_WIFI_AIC8800_FW_H` choose the firmware carried, of the standard and
+of the H parts, some 340 kB each.
+
+A thread serves the controller. On a host that signals the card interrupt,
+`cap-sdio-irq`, it wakes with it; on any other it polls the controller, every
+few milliseconds while there is traffic. Received frames wait for the user in
+a queue of `CONFIG_WIFI_AIC8800_RX_FIFO_SIZE` bytes, and those that arrive
+with it full are dropped.
