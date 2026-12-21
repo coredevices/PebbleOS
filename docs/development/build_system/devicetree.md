@@ -580,15 +580,17 @@ args:
 | `ids` | How the abstract IDs of a binding map to the numbers of the driver; see below |
 | `pinctrl` | For pin controllers: how pins and their configuration become C. `pin` formats each of `pins` with `{pin}` and `{function}`, `pinmux` each cell of `pinmux` with `{value}`; `flags` and `values` add the C of the configuration properties |
 | `children` | For devices made of children, each an instance: those named in `names`, such as the regulators of a PMIC, or those with the property `property`, such as the ports of a pin controller, under the node or under its child `node` |
-| `drives` | Compatibles of the child a node must have for the driver to bind to it, for a controller with a driver per kind of memory it can drive |
+| `drives` | Compatibles of the child a node must have for the driver to bind to it, for a controller with a driver per kind of memory or panel it can drive |
 | `masters` | Compatibles of the controller in `dma-masters` a node must have for the driver to bind to it, for a DMA request router with a driver per kind of controller behind it |
 
 Several drivers may bind to one compatible, each with its own spec, class and
 instance file `<compatible>_<class>.inc`, as the clock and the reset drivers
 of a clock controller that also resets. Drivers of the same class may share a
-compatible when their `masters` tell the nodes apart, each with the instance
-file `<compatible>_<class>_<master>.inc`. The instance file of a spec with
-several compatibles is named after the spec, e.g. `sharp_memory.inc` for
+compatible when their `masters` or `drives` tell the nodes apart, each with
+the instance file `<compatible>_<class>_<master>.inc` or
+`<compatible>_<class>_<child>.inc`; a driver without `drives` binds to the
+nodes no other of its class does. The instance file of a spec with several
+compatibles is named after the spec, e.g. `sharp_memory.inc` for
 `sharp_memory.dtmap.yaml`, or after its first compatible when it shares one.
 
 An argument takes its value from one place:
