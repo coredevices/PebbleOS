@@ -2,9 +2,9 @@
 # SPDX-License-Identifier: Apache-2.0
 
 compatible: sifli,sf32lb57-gpadc
-config: ADC_SF32LB57_GPADC
+config: ADC_SF32LB_GPADC
 class: adc
-define: PBL_ADC_SF32LB57_GPADC_DEFINE
+define: PBL_ADC_SF32LB_GPADC_DEFINE
 args:
   - name: true
   - reg: 0
