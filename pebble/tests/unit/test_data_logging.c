@@ -311,6 +311,64 @@ PBL_TEST(data_logging, log_realloc_large_unread) {
 }
 
 // ----------------------------------------------------------------------------------------
+// Overflow a session whose item size doesn't divide the chunk size, so that old data gets lopped
+// off, and check the remaining data still starts on an item boundary.
+static void prv_lop_off_test(int items_per_write) {
+  const int item_size = 279;
+  const int num_items = 2 * DLS_TOTAL_STORAGE_BYTES / item_size / items_per_write * items_per_write;
+
+  const Uuid system_uuid = UUID_SYSTEM;
+  DataLoggingSession *session = dls_create(0, DATA_LOGGING_BYTE_ARRAY, item_size,
+                                           false /*buffered*/, false /*resume*/, &system_uuid);
+  pbl_test_assert(session);
+  fake_sys_work_callbacks_invoke_pending();
+
+  // Each item starts with its index
+  uint8_t items[items_per_write * item_size];
+  for (int i = 0; i < num_items; i += items_per_write) {
+    for (int j = 0; j < items_per_write; j++) {
+      const uint32_t index = i + j;
+      memset(&items[j * item_size], 0xa5, item_size);
+      memcpy(&items[j * item_size], &index, sizeof(index));
+    }
+    pbl_test_assert_eq(dls_log(session, items, items_per_write), DATA_LOGGING_SUCCESS);
+    fake_sys_work_callbacks_invoke_pending();
+    pbl_task_wdt_feed_self();
+  }
+
+  const int num_bytes = dls_test_get_num_bytes(session);
+  pbl_test_assert(num_bytes < num_items * item_size);
+  pbl_test_assert_eq(num_bytes % item_size, 0);
+
+  // The remaining items are the newest ones, in order
+  uint32_t expected = num_items - num_bytes / item_size;
+  const int buf_size = DLS_ENDPOINT_MAX_PAYLOAD - (DLS_ENDPOINT_MAX_PAYLOAD % item_size);
+  uint8_t buf[buf_size];
+  while (dls_test_get_num_bytes(session) > 0) {
+    const int read_bytes = dls_test_read(session, buf, buf_size);
+    pbl_test_assert(read_bytes > 0);
+    pbl_test_assert_eq(read_bytes % item_size, 0);
+    for (int offset = 0; offset < read_bytes; offset += item_size) {
+      uint32_t index;
+      memcpy(&index, &buf[offset], sizeof(index));
+      pbl_test_assert_eq(index, expected);
+      expected++;
+    }
+    dls_test_consume(session, read_bytes);
+  }
+  pbl_test_assert_eq(expected, num_items);
+}
+
+PBL_TEST(data_logging, lop_off_item_aligned) {
+  prv_lop_off_test(1);
+}
+
+// Items written together share chunks, so item boundaries can fall inside a chunk
+PBL_TEST(data_logging, lop_off_item_aligned_multi_item_writes) {
+  prv_lop_off_test(2);
+}
+
+// ----------------------------------------------------------------------------------------
 // Filling up the file system. We should be limited to creating DLS_MAX_DATA_BYTES worth
 // of storage
 PBL_TEST(data_logging, fill_quota) {
