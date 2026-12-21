@@ -32,11 +32,14 @@ pbl_library_compile_definitions(
   CONFIG_NO_RRM
   CONFIG_NO_TKIP
   CONFIG_NO_WMM_AC
+  CONFIG_BGSCAN
+  CONFIG_BGSCAN_SIMPLE
   CONFIG_ECC
   CONFIG_OWE
   CONFIG_SAE
   CONFIG_SHA256
   CONFIG_SME
+  CONFIG_WNM
 )
 if(NOT CONFIG_WPA_SUPPLICANT_DEBUG)
   pbl_library_compile_definitions(CONFIG_NO_STDOUT_DEBUG CONFIG_NO_WPA_MSG)
@@ -81,6 +84,8 @@ pbl_library_sources(
   ${hostap}/src/utils/crc32.c
   ${hostap}/src/utils/wpa_debug.c
   ${hostap}/src/utils/wpabuf.c
+  ${hostap}/wpa_supplicant/bgscan.c
+  ${hostap}/wpa_supplicant/bgscan_simple.c
   ${hostap}/wpa_supplicant/bss.c
   ${hostap}/wpa_supplicant/bssid_ignore.c
   ${hostap}/wpa_supplicant/config.c
@@ -90,6 +95,7 @@ pbl_library_sources(
   ${hostap}/wpa_supplicant/notify.c
   ${hostap}/wpa_supplicant/scan.c
   ${hostap}/wpa_supplicant/sme.c
+  ${hostap}/wpa_supplicant/wnm_sta.c
   ${hostap}/wpa_supplicant/twt.c
   ${hostap}/wpa_supplicant/wpa_supplicant.c
   ${hostap}/wpa_supplicant/wpas_glue.c

@@ -26,6 +26,11 @@ static int s_auth_status;
 static int s_num_auth_required;
 static int s_num_mgmt;
 static struct pbl_wifi_connect_result s_result;
+static int8_t s_threshold;
+static uint8_t s_hysteresis;
+static int s_num_signal;
+static bool s_signal_low;
+static int8_t s_signal_dbm;
 
 static int prv_start(const struct pbl_wifi *wifi) {
   return 0;
@@ -55,6 +60,13 @@ static int prv_auth_done(const struct pbl_wifi *wifi, uint16_t status) {
   return 0;
 }
 
+static int prv_set_signal_threshold(const struct pbl_wifi *wifi, int8_t dbm,
+                                    uint8_t hysteresis_db) {
+  s_threshold = dbm;
+  s_hysteresis = hysteresis_db;
+  return 0;
+}
+
 static const struct pbl_wifi_ops s_ops = {
   .start = prv_start,
   .stop = prv_stop,
@@ -62,6 +74,7 @@ static const struct pbl_wifi_ops s_ops = {
   .update_channels = prv_update_channels,
   .send_mgmt = prv_send_mgmt,
   .auth_done = prv_auth_done,
+  .set_signal_threshold = prv_set_signal_threshold,
 };
 
 static const struct pbl_wifi_ops s_basic_ops = {
@@ -89,7 +102,14 @@ static void prv_connected(const struct pbl_wifi *wifi, const struct pbl_wifi_con
   s_result = *result;
 }
 
+static void prv_signal(const struct pbl_wifi *wifi, bool low, int8_t rssi_dbm, void *arg) {
+  s_num_signal++;
+  s_signal_low = low;
+  s_signal_dbm = rssi_dbm;
+}
+
 static const struct pbl_wifi_callbacks s_callbacks = {
+  .signal = prv_signal,
   .auth_required = prv_auth_required,
   .mgmt = prv_mgmt,
   .connected = prv_connected,
@@ -132,6 +152,11 @@ PBL_TEST_SETUP(net_wifi) {
   s_num_auth_required = 0;
   s_num_mgmt = 0;
   s_result = (struct pbl_wifi_connect_result){0};
+  s_threshold = 0;
+  s_hysteresis = 0U;
+  s_num_signal = 0;
+  s_signal_low = false;
+  s_signal_dbm = 0;
 }
 
 PBL_TEST_TEARDOWN(net_wifi) {
@@ -360,4 +385,23 @@ PBL_TEST(net_wifi, reports) {
   pbl_test_assert_eq(pbl_wifi_set_callbacks(&s_basic, nullptr, nullptr), 0);
   pbl_wifi_report_mgmt(&s_basic, s_ies, sizeof(s_ies));
   pbl_test_assert_eq(s_num_mgmt, 1);
+}
+
+PBL_TEST(net_wifi, signal_threshold) {
+  pbl_test_assert_eq(pbl_wifi_set_signal_threshold(&s_wifi, -70, 4U), -ENETDOWN);
+  pbl_test_assert_eq(pbl_wifi_set_signal_threshold(&s_basic, -70, 4U), -ENOSYS);
+
+  pbl_test_assert_eq(pbl_wifi_start(&s_wifi), 0);
+  pbl_test_assert_eq(pbl_wifi_set_signal_threshold(&s_wifi, -70, 4U), 0);
+  pbl_test_assert_eq(s_threshold, -70);
+  pbl_test_assert_eq(s_hysteresis, 4);
+
+  pbl_wifi_report_signal(&s_wifi, true, -75);
+  pbl_test_assert_eq(s_num_signal, 1);
+  pbl_test_assert(s_signal_low);
+  pbl_test_assert_eq(s_signal_dbm, -75);
+
+  pbl_wifi_report_signal(&s_wifi, false, -60);
+  pbl_test_assert_eq(s_num_signal, 2);
+  pbl_test_assert(!s_signal_low);
 }
