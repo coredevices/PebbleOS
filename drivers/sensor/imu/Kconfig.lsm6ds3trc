@@ -1,0 +1,23 @@
+# SPDX-FileCopyrightText: 2026 Core Devices LLC
+# SPDX-License-Identifier: Apache-2.0
+
+config SENSOR_IMU_LSM6DS3TRC
+    bool "ST LSM6DS3TR-C"
+    default y
+    depends on DT_HAS_ST_LSM6DS3TR_C_ENABLED
+    select GPIO
+    select I2C
+    select KERNEL_SYS_WORKQ_HIGH
+    select REGULATOR
+    help
+      Support for the ST LSM6DS3TR-C accelerometer and gyroscope, on I2C.
+
+if SENSOR_IMU_LSM6DS3TRC
+
+config SENSOR_IMU_LSM6DS3TRC_GYRO_SCALE_DPS
+    int "Gyroscope full-scale range (dps)"
+    default 2000
+    help
+      Angular rate full-scale range in dps (125, 250, 500, 1000 or 2000).
+
+endif # SENSOR_IMU_LSM6DS3TRC

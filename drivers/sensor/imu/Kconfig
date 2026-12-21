@@ -4,6 +4,7 @@
 menu "Inertial measurement units"
 
 rsource "Kconfig.bmi160"
+rsource "Kconfig.lsm6ds3trc"
 rsource "Kconfig.lsm6dso"
 
 module = DRIVER_SENSOR_IMU
