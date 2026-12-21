@@ -10,7 +10,7 @@ config CAN_IPMS_CANFD
     select RESET
     help
       Support for the Fraunhofer IPMS CAN-CTRL controller, as the CAN
-      controllers of the SiFli SF32LB57, for classic CAN.
+      controllers of the SiFli SF32LB57 and SF32LB58, for classic CAN.
 
 config CAN_IPMS_CANFD_IRQ_PRIO
     int "Interrupt priority"

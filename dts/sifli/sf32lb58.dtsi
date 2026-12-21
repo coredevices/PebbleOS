@@ -208,6 +208,24 @@
 			status = "disabled";
 		};
 
+		can1: can@4002b000 {
+			compatible = "sifli,sf32lb58-can", "sifli,sf32lb57-can";
+			reg = <0x4002b000 0x1000>;
+			interrupts = <110>;
+			clocks = <&hpsys_rcc SF32LB58_HPSYS_RCC_CLK_CAN1>;
+			resets = <&hpsys_rcc SF32LB58_HPSYS_RCC_RST_CAN1>;
+			status = "disabled";
+		};
+
+		can2: can@4002c000 {
+			compatible = "sifli,sf32lb58-can", "sifli,sf32lb57-can";
+			reg = <0x4002c000 0x1000>;
+			interrupts = <111>;
+			clocks = <&hpsys_rcc SF32LB58_HPSYS_RCC_CLK_CAN2>;
+			resets = <&hpsys_rcc SF32LB58_HPSYS_RCC_RST_CAN2>;
+			status = "disabled";
+		};
+
 		i2c4: i2c@4002f000 {
 			compatible = "sifli,sf32lb58-i2c", "sifli,sf32lb52-i2c";
 			reg = <0x4002f000 0x1000>;
