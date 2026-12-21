@@ -1,0 +1,5 @@
+# SPDX-FileCopyrightText: 2026 Core Devices LLC
+# SPDX-License-Identifier: Apache-2.0
+
+# The interface MCU's virtual COM port 1, the console staying on port 0
+bt_hci_host_uart: uart30
