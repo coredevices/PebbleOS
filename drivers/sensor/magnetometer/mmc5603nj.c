@@ -8,6 +8,7 @@
 
 #include <pbl/devicetree.h>
 #include <pbl/drivers/i2c.h>
+#include <pbl/drivers/regulator.h>
 #include <pbl/drivers/sensor/driver.h>
 #include <pbl/drivers/sensor/magnetometer/mmc5603nj.h>
 #include <pbl/kernel/delay.h>
@@ -21,6 +22,8 @@
 PBL_LOG_MODULE_DEFINE(driver_mag_mmc5603nj, CONFIG_DRIVER_SENSOR_MAG_LOG_LEVEL);
 
 #define MMC5603NJ_RATE_HZ_MAX 255U
+
+#define MMC5603NJ_POWER_ON_MS 20U
 
 #define MMC5603NJ_FRAME_SIZE 6U
 
@@ -220,12 +223,9 @@ out:
   pbl_sensor_unlock(&s_dev->sensor);
 }
 
-static int prv_init(const struct pbl_sensor *sensor) {
+static int prv_setup(void) {
   uint8_t whoami;
   int ret;
-
-  s_dev = PBL_CONTAINER_OF(sensor, const struct pbl_mmc5603nj, sensor);
-  pbl_delayed_work_init(&s_dev->state->poll_timer, prv_poll_fn);
 
   ret = prv_read(MMC5603NJ_REG_WHO_AM_I, &whoami, 1);
   if (ret != 0) {
@@ -244,6 +244,29 @@ static int prv_init(const struct pbl_sensor *sensor) {
   }
 
   return 0;
+}
+
+static int prv_init(const struct pbl_sensor *sensor) {
+  int ret;
+
+  s_dev = PBL_CONTAINER_OF(sensor, const struct pbl_mmc5603nj, sensor);
+  pbl_delayed_work_init(&s_dev->state->poll_timer, prv_poll_fn);
+
+  if (s_dev->supply != nullptr) {
+    ret = pbl_regulator_enable(s_dev->supply);
+    if (ret != 0) {
+      return ret;
+    }
+
+    pbl_sleep_ms(MMC5603NJ_POWER_ON_MS);
+  }
+
+  ret = prv_setup();
+  if (ret != 0 && s_dev->supply != nullptr) {
+    (void)pbl_regulator_disable(s_dev->supply);
+  }
+
+  return ret;
 }
 
 static int prv_set_rate(int32_t *mhz) {
