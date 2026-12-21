@@ -156,6 +156,10 @@ deep power-down with its controller gated when off, and in hybrid sleep in
 deep sleep while used. It reaches it through its HyperBus controller
 (`pbl/drivers/hyperbus.h`), the parent of its node.
 
+The Xccela PSRAM driver (`pbl/drivers/ram/xccela_psram.h`) does the same with
+the mode registers of the memory, which it keeps in half sleep in deep sleep,
+through its Xccela controller (`pbl/drivers/xccela.h`).
+
 The QEMU PSRAM driver (`pbl/drivers/ram/qemu.h`) is for the external RAM of
 the emulated Emery and Gabbro machines, which is always mapped and powered:
 it has nothing to power on or off.
