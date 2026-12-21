@@ -11,6 +11,7 @@ Kconfig sources the configuration depends on.
 
 import argparse
 import os
+import platform
 import sys
 
 REPO_ROOT = os.path.dirname(os.path.dirname(os.path.dirname(os.path.abspath(__file__))))
@@ -141,6 +142,7 @@ def main():
     os.environ["BOARD_CORE"] = board.core or boards.NO_REVISION
     os.environ["BOARD_VARIANT"] = board.variant or boards.NO_REVISION
     os.environ["BOARD_TARGET"] = board.target
+    os.environ["HOST_OS"] = platform.system()
 
     try:
         dtb, dt_outputs, dt_deps = dtmap.configure(
