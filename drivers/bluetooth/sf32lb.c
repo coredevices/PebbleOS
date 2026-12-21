@@ -429,6 +429,15 @@ static int prv_open(const struct pbl_bt_hci *hci) {
   struct pbl_bt_hci_sf32lb_state *state = sf->state;
   int ret;
 
+  // The mailbox is reached through LPSYS, which stays awake until the LCPU runs
+  pbl_rproc_sf32lb_sram_get(sf->lcpu);
+
+  // Each open boots the controller afresh
+  if (state->idle) {
+    pbl_rproc_shutdown(sf->lcpu);
+    state->idle = false;
+  }
+
   state->pkt_len = 0U;
   state->pkt_out = 0U;
   state->pkt_done = false;
@@ -439,14 +448,14 @@ static int prv_open(const struct pbl_bt_hci *hci) {
 
   ret = prv_mbox_request(sf);
   if (ret != 0) {
+    pbl_rproc_sf32lb_sram_put(sf->lcpu);
     return ret;
   }
 
-  pbl_rproc_sf32lb_sram_get(sf->lcpu);
   prv_nvds_config(sf);
-  pbl_rproc_sf32lb_sram_put(sf->lcpu);
 
   ret = pbl_rproc_boot(sf->lcpu);
+  pbl_rproc_sf32lb_sram_put(sf->lcpu);
   if (ret != 0) {
     prv_mbox_free(sf);
     return ret;
@@ -461,11 +470,26 @@ static int prv_open(const struct pbl_bt_hci *hci) {
   return 0;
 }
 
+// The LCPU is left running: idle, it sleeps far deeper than LPSYS parked after it ran
 static int prv_close(const struct pbl_bt_hci *hci) {
   const struct pbl_bt_hci_sf32lb *sf = prv_get(hci);
+  bool idle = true;
 
-  pbl_rproc_shutdown(sf->lcpu);
   prv_mbox_free(sf);
+
+  // Nothing received changes the call from here on
+  pbl_irq_lock();
+  sf->state->rx_pending = 0U;
+#ifdef CONFIG_BT_HCI_SF32LB_SCO
+  // With a call up it would not idle, and the audio rings are reset below
+  idle = !sf->state->sco.active;
+#endif
+  pbl_irq_unlock();
+
+  if (!idle) {
+    pbl_rproc_shutdown(sf->lcpu);
+  }
+  sf->state->idle = idle;
 
   pbl_irq_lock();
 #ifdef CONFIG_BT_HCI_SF32LB_SCO
