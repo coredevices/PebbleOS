@@ -16,6 +16,8 @@ properties:
   reg:
     maxItems: 1
 
+  vdd-supply: true
+
   mount-matrix:
     description: An optional 3x3 mounting rotation matrix.
 
