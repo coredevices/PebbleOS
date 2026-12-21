@@ -32,15 +32,20 @@ properties:
     const: 1
 
   nvmem-cells:
-    maxItems: 1
-    description: Factory calibration of the SF32LB57 transfer, two points and the VBAT reference.
+    minItems: 1
+    items:
+      - description: Factory calibration of the transfer, two points and the VBAT reference.
+      - description: Trim of the LDO of the reference, on the lettered SF32LB52 parts.
 
   nvmem-cell-names:
-    const: calibration
+    minItems: 1
+    items:
+      - const: calibration
+      - const: ldo-reference
 
   sifli,hpsys-cfg:
     $ref: /schemas/types.yaml#/definitions/phandle
-    description: HPSYS configuration, enabling the bandgap the SF32LB57 reference runs from.
+    description: HPSYS configuration, enabling the bandgap the reference runs from.
 
 required:
   - compatible
@@ -48,15 +53,7 @@ required:
   - interrupts
   - clocks
   - "#io-channel-cells"
-
-allOf:
-  - if:
-      properties:
-        compatible:
-          const: sifli,sf32lb57-gpadc
-    then:
-      required:
-        - sifli,hpsys-cfg
+  - sifli,hpsys-cfg
 
 additionalProperties: false
 
@@ -68,4 +65,5 @@ examples:
         interrupts = <65>;
         clocks = <&rcc 35>;
         #io-channel-cells = <1>;
+        sifli,hpsys-cfg = <&hpsys_cfg>;
     };
