@@ -1734,8 +1734,11 @@ int pbl_net__tcp_recv(int conn, void *buf, size_t len) {
   // The window opened enough to be worth telling (RFC 1122)
   if (prv_synchronized(c) && !c->fin_received) {
     uint32_t free = (uint32_t)(sizeof(c->rx) - c->rx_len);
+    uint32_t grown = free - before;
 
-    if (free - before >= 2U * c->mss || (before < c->mss && free >= sizeof(c->rx) / 2U)) {
+    // Only once prv_rcv_wnd() moves it: an ACK of the same window would count as a duplicate
+    if (grown >= 2U * c->mss || (before < c->mss && free >= sizeof(c->rx) / 2U &&
+                                 (grown >= c->mss || grown >= sizeof(c->rx) / 2U))) {
       c->ack_now = true;
       prv_output(nif, c);
     }

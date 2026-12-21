@@ -1232,3 +1232,32 @@ PBL_TEST(net_tcp, finished_connection_leaves_port) {
   pbl_test_assert_eq(pbl_net_close(l), 0);
   pbl_test_assert_eq(pbl_net_close(s), 0);
 }
+
+PBL_TEST(net_tcp, small_reads_no_duplicate_acks) {
+  static const uint8_t opts[] = {2, 4, 1000U >> 8, 1000U & 0xFF};
+  static uint8_t data[1400];
+  int l = prv_listener(1);
+  uint32_t iss;
+  uint8_t c;
+  int s;
+
+  s_num_tx = 0;
+  prv_peer_opts(SYN, PEER_ISS, 0U, 65535U, opts, sizeof(opts), nullptr, 0U);
+  iss = prv_last().seq;
+  prv_peer(ACK, PEER_ISS + 1U, iss + 1U, 65535U, nullptr, 0U);
+  s = pbl_net_accept(l, nullptr, PBL_NO_WAIT);
+  pbl_test_assert(s >= 0);
+
+  // Leaves a window smaller than a segment
+  prv_peer(ACK, PEER_ISS + 1U, iss + 1U, 65535U, data, sizeof(data));
+  prv_tick(200U);
+  pbl_test_assert_eq(prv_last().wnd, 2048U - sizeof(data));
+
+  // Told of once it grows by a segment, not with each read
+  s_num_tx = 0;
+  for (size_t i = 0U; i < sizeof(data); i++) {
+    pbl_test_assert_eq(pbl_net_recv(s, &c, 1U, PBL_NO_WAIT), 1);
+  }
+  pbl_test_assert_eq(s_num_tx, 1);
+  pbl_test_assert_eq(prv_last().wnd, 1648U);
+}
