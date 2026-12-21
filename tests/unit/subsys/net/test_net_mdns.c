@@ -1035,6 +1035,22 @@ PBL_TEST(net_mdns, messages_fit_the_ipv6_mtu) {
   pbl_test_assert(len + UDP_LEN + IP4_LEN <= 1000U);
   s_nif.mtu = PBL_NET__MTU;
 }
+
+PBL_TEST(net_mdns, longest_type_leaves_room_for_a_rename) {
+  static char type[245];
+  static struct pbl_net_mdns_service svc = {.instance = "x", .type = type};
+
+  // Of 244 characters: "x" and the type fit a name, "x (2)" and the type do not
+  for (size_t i = 0; i < 239; i++) {
+    type[i] = i % 60 == 0 ? '_' : i % 60 == 59 ? '.' : 'a';
+  }
+  strcpy(&type[239], "._tcp");
+  pbl_test_assert_eq(pbl_net_mdns_add_service(&svc), -EINVAL);
+
+  strcpy(&type[231], "._tcp");
+  pbl_test_assert_eq(pbl_net_mdns_add_service(&svc), 0);
+}
+
 PBL_TEST(net_mdns, errors) {
   static const struct pbl_net_mdns_service bad_type = {.instance = "x", .type = "http._tcp"};
   static const struct pbl_net_mdns_service bad_proto = {.instance = "x", .type = "_http._sctp"};

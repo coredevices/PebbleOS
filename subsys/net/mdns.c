@@ -1101,9 +1101,10 @@ static bool prv_valid_svc(const struct pbl_net_mdns_service *svc) {
   inst_len = strlen(svc->instance);
   type_len = strlen(svc->type);
   proto = strrchr(svc->type, '.');
+  // With room for the number a rename appends
   if (inst_len == 0U || inst_len > LABEL_MAX || type_len < 7U || svc->type[0] != '_' ||
       proto == nullptr || (strcmp(proto, "._tcp") != 0 && strcmp(proto, "._udp") != 0) ||
-      1U + inst_len + 1U + type_len + 7U > PBL_NET__DNS_NAME_MAX) {
+      1U + PBL_MIN(inst_len + 8U, LABEL_MAX) + 1U + type_len + 7U > PBL_NET__DNS_NAME_MAX) {
     return false;
   }
   // Each label of the type starts with an underscore
