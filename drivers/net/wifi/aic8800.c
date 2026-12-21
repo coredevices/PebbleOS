@@ -121,6 +121,17 @@ PBL_LOG_MODULE_DEFINE(driver_wifi_aic8800, CONFIG_DRIVER_WIFI_LOG_LEVEL);
 #define SM_DISCONNECT_REQ 0x1803U
 #define SM_DISCONNECT_IND 0x1805U
 
+#define SM_EXTERNAL_AUTH_REQUIRED_IND 0x1806U
+#define SM_EXTERNAL_AUTH_REQUIRED_RSP 0x1807U
+
+#define CONNECT_IND_LEN      852U
+#define CONNECT_IND_REQ_LEN  14U
+#define CONNECT_IND_RESP_LEN 16U
+#define CONNECT_IND_IES      20U
+#define CONNECT_IND_IES_MAX  800U
+#define CONNECT_IND_FREQ     824U
+#define AUTH_IND_BSSID       34U
+
 #define CHIP_ID_ADDR  0x40500000U
 #define CHIP_REV_MASK PBL_GENMASK(5, 0)
 #define CHIP_REV_U02  0x03U
@@ -145,7 +156,8 @@ PBL_LOG_MODULE_DEFINE(driver_wifi_aic8800, CONFIG_DRIVER_WIFI_LOG_LEVEL);
 #define BAND_2G4 0U
 #define BAND_5G  1U
 
-#define CHAN_NO_IR PBL_BIT(0)
+#define CHAN_NO_IR  PBL_BIT(0)
+#define BASE_5G_MHZ 5000U
 
 #define CHAN_DEF_LEN 6U
 #define CHAN_2G4_MAX 14U
@@ -165,6 +177,16 @@ PBL_LOG_MODULE_DEFINE(driver_wifi_aic8800, CONFIG_DRIVER_WIFI_LOG_LEVEL);
 
 #define HOSTDESC_LEN 28U
 #define AC_BE        1U
+#define AC_VO        3U
+#define TID_NONE     0xffU
+#define TXU_MGMT     PBL_BIT(3)
+#define MGMT_MAX     (PBL_WIFI_AIC8800_TX_BUF_SIZE - BUS_HDR_LEN - HOSTDESC_LEN - BUS_TAIL_LEN)
+
+#define RATE_MCS     PBL_GENMASK(6, 0)
+#define RATE_GI      PBL_GENMASK(10, 9)
+#define RATE_FORMAT  PBL_GENMASK(13, 11)
+#define FORMAT_HT_GF 3U
+#define FORMAT_VHT   4U
 
 #define RX_INFO_LEN       60U
 #define RX_STAT_OFFSET    36U
@@ -181,6 +203,7 @@ PBL_LOG_MODULE_DEFINE(driver_wifi_aic8800, CONFIG_DRIVER_WIFI_LOG_LEVEL);
 #define RX_FLAGS_NOT_MSDU (RX_FLAG_AMSDU | RX_FLAG_MPDU | RX_FLAG_4ADDR | RX_FLAG_MESH)
 
 #define FC_TYPE      PBL_GENMASK(3, 2)
+#define FC_TYPE_MGMT 0U
 #define FC_TYPE_DATA 2U
 #define FC_QOS       PBL_BIT(7)
 #define FC_NULL      PBL_BIT(6)
@@ -292,7 +315,13 @@ static const int8_t s_txpwr[] = {
   12,
 };
 
-static const uint16_t s_chan_5g[] = {5180U, 5200U, 5220U, 5240U};
+// Rates on one stream and a 20 MHz channel, in 100 kbit/s: legacy ones, then HT and VHT with
+// the long guard interval, then HE with the shortest one
+static const uint16_t s_rates_legacy[] = {10U,  20U,  55U,  110U, 60U,  90U,
+                                          120U, 180U, 240U, 360U, 480U, 540U};
+static const uint16_t s_rates_ht[] = {65U, 130U, 195U, 260U, 390U, 520U, 585U, 650U, 780U};
+static const uint16_t s_rates_he[] = {86U,  172U, 258U,  344U,  516U,  688U,
+                                      774U, 860U, 1032U, 1147U, 1290U, 1434U};
 
 static const uint8_t s_llc_snap[] = {0xaa, 0xaa, 0x03, 0x00, 0x00, 0x00};
 
@@ -620,36 +649,49 @@ static int prv_boot(const struct pbl_wifi_aic8800 *dev, uint32_t id) {
   return prv_start_app(dev, FW_ADDR, BOOT_AUTO);
 }
 
-static void prv_put_chan(uint8_t *chan, uint16_t freq, uint8_t band, uint8_t flags) {
-  pbl_put_le16(freq, &chan[0]);
-  chan[2] = band;
-  chan[3] = flags;
-  chan[4] = 20U;
+static void prv_put_chan(uint8_t *chan, const struct pbl_wifi_chan *c, uint8_t flags) {
+  pbl_put_le16(c->freq_mhz, &chan[0]);
+  chan[2] = (c->freq_mhz >= BASE_5G_MHZ) ? BAND_5G : BAND_2G4;
+  chan[3] = (c->passive ? CHAN_NO_IR : 0U) | flags;
+  chan[4] = c->power_dbm;
 }
 
-// The channels of the 2.4 GHz band, with 12 and 13 listen-only, then the indoor 5 GHz ones
-static size_t prv_put_chans(uint8_t *chans_2g4, uint8_t *chans_5g, size_t *num_5g) {
-  size_t num_2g4 = 13U;
+// The channels the country allows, those of the 2.4 GHz band first, and how many of each band
+static size_t prv_put_chans(const struct pbl_wifi_aic8800 *dev, uint8_t *chans_2g4,
+                            uint8_t *chans_5g, size_t *num_5g) {
+  struct pbl_wifi_chan chans[PBL_WIFI_CHANS_MAX];
+  size_t num = pbl_wifi_get_channels(&dev->wifi, chans);
+  size_t num_2g4 = 0U;
 
-  for (size_t i = 0U; i < num_2g4; i++) {
-    prv_put_chan(&chans_2g4[i * CHAN_DEF_LEN], (uint16_t)(2412U + 5U * i), BAND_2G4,
-                 (i >= 11U) ? CHAN_NO_IR : 0U);
+  *num_5g = 0U;
+  for (size_t i = 0U; i < num; i++) {
+    if (chans[i].freq_mhz < BASE_5G_MHZ && num_2g4 < CHAN_2G4_MAX) {
+      prv_put_chan(&chans_2g4[num_2g4++ * CHAN_DEF_LEN], &chans[i], 0U);
+    } else if (chans[i].freq_mhz >= BASE_5G_MHZ && *num_5g < CHAN_5G_MAX) {
+      prv_put_chan(&chans_5g[(*num_5g)++ * CHAN_DEF_LEN], &chans[i], 0U);
+    }
   }
-
-  for (size_t i = 0U; i < PBL_ARRAY_SIZE(s_chan_5g); i++) {
-    prv_put_chan(&chans_5g[i * CHAN_DEF_LEN], s_chan_5g[i], BAND_5G, 0U);
-  }
-  *num_5g = PBL_ARRAY_SIZE(s_chan_5g);
 
   return num_2g4;
+}
+
+static int prv_chan_config(const struct pbl_wifi_aic8800 *dev) {
+  static uint8_t req[254];
+  size_t num_2g4;
+  size_t num_5g;
+
+  memset(req, 0, sizeof(req));
+  num_2g4 = prv_put_chans(dev, &req[0], &req[CHAN_2G4_MAX * CHAN_DEF_LEN], &num_5g);
+  req[252] = (uint8_t)num_2g4;
+  req[253] = (uint8_t)num_5g;
+
+  return prv_request_cfm(dev, ME_CHAN_CONFIG_REQ, TASK_ME, req, sizeof(req), nullptr, 0U);
 }
 
 static int prv_configure(const struct pbl_wifi_aic8800 *dev) {
   struct pbl_wifi_aic8800_state *s = dev->state;
   static uint8_t req[256];
   uint8_t cfm[28];
-  size_t num_2g4;
-  size_t num_5g;
   int ret;
 
   memset(req, 0, sizeof(req));
@@ -682,6 +724,9 @@ static int prv_configure(const struct pbl_wifi_aic8800 *dev) {
   ret = prv_request_cfm(dev, MM_GET_MAC_ADDR_REQ, TASK_MM, req, 4U, s->addr, sizeof(s->addr));
   if (ret != 0) {
     return ret;
+  }
+  if (s->user_addr_set) {
+    memcpy(s->addr, s->user_addr, sizeof(s->addr));
   }
 
   ret = prv_request_cfm(dev, MM_RESET_REQ, TASK_MM, nullptr, 0U, nullptr, 0U);
@@ -716,11 +761,7 @@ static int prv_configure(const struct pbl_wifi_aic8800 *dev) {
     return ret;
   }
 
-  memset(req, 0, sizeof(req));
-  num_2g4 = prv_put_chans(&req[0], &req[CHAN_2G4_MAX * CHAN_DEF_LEN], &num_5g);
-  req[252] = (uint8_t)num_2g4;
-  req[253] = (uint8_t)num_5g;
-  ret = prv_request_cfm(dev, ME_CHAN_CONFIG_REQ, TASK_ME, req, 254U, nullptr, 0U);
+  ret = prv_chan_config(dev);
   if (ret != 0) {
     return ret;
   }
@@ -791,11 +832,20 @@ static void prv_rx_data(const struct pbl_wifi_aic8800 *dev, const uint8_t *pkt, 
   size_t payload_len;
   uint16_t fc;
 
-  if ((flags & RX_FLAG_UPLOAD) == 0U || (flags & RX_FLAGS_NOT_MSDU) != 0U || len < hdr_len) {
+  if ((flags & RX_FLAG_UPLOAD) == 0U || len < hdr_len) {
     return;
   }
 
   fc = pbl_get_le16(frame);
+  if ((flags & RX_FLAG_MPDU) != 0U && PBL_FIELD_GET(FC_TYPE, fc) == FC_TYPE_MGMT) {
+    pbl_wifi_report_mgmt(&dev->wifi, frame, len);
+    return;
+  }
+
+  if ((flags & RX_FLAGS_NOT_MSDU) != 0U) {
+    return;
+  }
+
   if (PBL_FIELD_GET(FC_TYPE, fc) != FC_TYPE_DATA || (fc & FC_NULL) != 0U) {
     return;
   }
@@ -873,6 +923,43 @@ static void prv_rx_scan_result(const struct pbl_wifi_aic8800 *dev, const uint8_t
   pbl_wifi_report_scan_result(&dev->wifi, &bss);
 }
 
+static void prv_rx_connect_ind(const struct pbl_wifi_aic8800 *dev, const uint8_t *param,
+                               size_t len) {
+  struct pbl_wifi_aic8800_state *s = dev->state;
+  struct pbl_wifi_connect_result result = {0};
+  size_t req_len;
+  size_t resp_len;
+
+  if (len < CONNECT_IND_LEN) {
+    return;
+  }
+
+  result.status = pbl_get_le16(&param[0]);
+  if (result.status != 0U) {
+    PBL_LOG_DBG("connection refused, status %u", result.status);
+    pbl_wifi_report_connected(&dev->wifi, &result);
+    return;
+  }
+
+  req_len = pbl_get_le16(&param[CONNECT_IND_REQ_LEN]);
+  resp_len = pbl_get_le16(&param[CONNECT_IND_RESP_LEN]);
+  if (req_len + resp_len > CONNECT_IND_IES_MAX) {
+    req_len = 0U;
+    resp_len = 0U;
+  }
+
+  memcpy(result.bssid, &param[2], sizeof(result.bssid));
+  result.freq_mhz = pbl_get_le16(&param[CONNECT_IND_FREQ]);
+  result.req_ies = &param[CONNECT_IND_IES];
+  result.req_ies_len = req_len;
+  result.resp_ies = &param[CONNECT_IND_IES + req_len];
+  result.resp_ies_len = resp_len;
+
+  s->ap = param[10];
+  s->connected = true;
+  pbl_wifi_report_connected(&dev->wifi, &result);
+}
+
 static void prv_rx_msg(const struct pbl_wifi_aic8800 *dev, const uint8_t *msg, size_t len) {
   struct pbl_wifi_aic8800_state *s = dev->state;
   const uint8_t *param = &msg[MSG_HDR_LEN + MSG_PATTERN_LEN];
@@ -905,17 +992,12 @@ static void prv_rx_msg(const struct pbl_wifi_aic8800 *dev, const uint8_t *msg, s
       pbl_wifi_report_scan_done(&dev->wifi, (param_len >= 2U && param[1] == 0U) ? 0 : -EIO);
       break;
     case SM_CONNECT_IND:
-      if (param_len < 11U) {
-        break;
+      prv_rx_connect_ind(dev, param, param_len);
+      break;
+    case SM_EXTERNAL_AUTH_REQUIRED_IND:
+      if (param_len >= AUTH_IND_BSSID + PBL_WIFI_ADDR_LEN) {
+        pbl_wifi_report_auth_required(&dev->wifi, &param[AUTH_IND_BSSID]);
       }
-      if (pbl_get_le16(&param[0]) != 0U) {
-        PBL_LOG_DBG("connection refused, status %u", pbl_get_le16(&param[0]));
-        pbl_wifi_report_connected(&dev->wifi, -ECONNREFUSED, nullptr);
-        break;
-      }
-      s->ap = param[10];
-      s->connected = true;
-      pbl_wifi_report_connected(&dev->wifi, 0, &param[2]);
       break;
     case SM_DISCONNECT_IND:
       if (param_len < 2U) {
@@ -1292,30 +1374,56 @@ static int prv_get_addr(const struct pbl_wifi *wifi, uint8_t addr[PBL_WIFI_ADDR_
   return 0;
 }
 
+static bool prv_freq_wanted(const struct pbl_wifi_scan_params *params, uint16_t freq) {
+  if (params->freqs_mhz == nullptr) {
+    return true;
+  }
+
+  for (size_t i = 0U; i < params->num_freqs; i++) {
+    if (params->freqs_mhz[i] == freq) {
+      return true;
+    }
+  }
+
+  return false;
+}
+
 static int prv_scan(const struct pbl_wifi *wifi, const struct pbl_wifi_scan_params *params) {
   const struct pbl_wifi_aic8800 *dev = prv_dev(wifi);
   static uint8_t req[376];
+  struct pbl_wifi_chan chans[PBL_WIFI_CHANS_MAX];
   uint8_t *ssid = &req[SCAN_CHAN * CHAN_DEF_LEN];
-  size_t num_2g4;
-  size_t num_5g;
+  size_t num = pbl_wifi_get_channels(wifi, chans);
+  size_t n = 0U;
   int ret;
+
+  if (params->ssid_len > PBL_WIFI_SSID_MAX) {
+    return -EINVAL;
+  }
 
   memset(req, 0, sizeof(req));
 
-  num_2g4 = prv_put_chans(&req[0], &req[13U * CHAN_DEF_LEN], &num_5g);
-
-  if (params != nullptr && params->ssid != nullptr) {
-    if (params->ssid_len > PBL_WIFI_SSID_MAX) {
-      return -EINVAL;
+  for (size_t i = 0U; i < num && n < SCAN_CHAN; i++) {
+    if (prv_freq_wanted(params, chans[i].freq_mhz)) {
+      prv_put_chan(&req[n++ * CHAN_DEF_LEN], &chans[i], params->passive ? CHAN_NO_IR : 0U);
     }
-    ssid[0] = (uint8_t)params->ssid_len;
-    memcpy(&ssid[1], params->ssid, params->ssid_len);
+  }
+  if (n == 0U) {
+    return -EINVAL;
+  }
+
+  // Without a name to ask for, a passive scan sends no probe request at all
+  if (!params->passive) {
+    if (params->ssid != nullptr) {
+      ssid[0] = (uint8_t)params->ssid_len;
+      memcpy(&ssid[1], params->ssid, params->ssid_len);
+    }
+    req[368] = 1U;
   }
 
   memset(&req[352], 0xff, PBL_WIFI_ADDR_LEN);
   req[366] = dev->state->vif;
-  req[367] = (uint8_t)(num_2g4 + num_5g);
-  req[368] = 1U;
+  req[367] = (uint8_t)n;
 
   dev->state->scanning = true;
   ret = prv_request(dev, SCANU_START_REQ, TASK_SCANU, req, sizeof(req), SCANU_START_CFM_ACCEPT,
@@ -1350,7 +1458,16 @@ static int prv_connect(const struct pbl_wifi *wifi, const struct pbl_wifi_connec
   }
 
   if (params->freq_mhz != 0U) {
-    prv_put_chan(&req[40], params->freq_mhz, (params->freq_mhz >= 5000U) ? BAND_5G : BAND_2G4, 0U);
+    struct pbl_wifi_chan chans[PBL_WIFI_CHANS_MAX];
+    size_t num = pbl_wifi_get_channels(wifi, chans);
+    size_t i;
+
+    for (i = 0U; i < num && chans[i].freq_mhz != params->freq_mhz; i++) {
+    }
+    if (i == num) {
+      return -EINVAL;
+    }
+    prv_put_chan(&req[40], &chans[i], 0U);
   } else {
     pbl_put_le16(0xffffU, &req[40]);
   }
@@ -1392,6 +1509,44 @@ static int prv_disconnect(const struct pbl_wifi *wifi, uint16_t reason) {
   req[2] = dev->state->vif;
 
   return prv_request_cfm(dev, SM_DISCONNECT_REQ, TASK_SM, req, sizeof(req), nullptr, 0U);
+}
+
+static int prv_send_mgmt(const struct pbl_wifi *wifi, const uint8_t *frame, size_t len) {
+  const struct pbl_wifi_aic8800 *dev = prv_dev(wifi);
+  struct pbl_wifi_aic8800_state *s = dev->state;
+  uint8_t *desc = &dev->tx[BUS_HDR_LEN];
+  int ret;
+
+  if (len > MGMT_MAX) {
+    return -EMSGSIZE;
+  }
+
+  pbl_mutex_lock(&s->tx_lock, PBL_FOREVER);
+
+  memset(desc, 0, HOSTDESC_LEN);
+  pbl_put_le16((uint16_t)len, &desc[0]);
+  desc[22] = AC_VO;
+  desc[23] = TID_NONE;
+  desc[24] = s->vif;
+  desc[25] = STA_ANY;
+  pbl_put_le16(TXU_MGMT, &desc[26]);
+  memcpy(&desc[HOSTDESC_LEN], frame, len);
+
+  ret = prv_bus_write(dev, TYPE_DATA_TX, BUS_HDR_LEN + HOSTDESC_LEN + len, CREDIT_DATA_MIN);
+
+  pbl_mutex_unlock(&s->tx_lock);
+
+  return ret;
+}
+
+static int prv_auth_done(const struct pbl_wifi *wifi, uint16_t status) {
+  const struct pbl_wifi_aic8800 *dev = prv_dev(wifi);
+  uint8_t req[4] = {dev->state->vif};
+
+  pbl_put_le16(status, &req[2]);
+
+  // Answered by no confirmation
+  return prv_send_msg(dev, SM_EXTERNAL_AUTH_REQUIRED_RSP, TASK_SM, req, sizeof(req));
 }
 
 static int prv_add_key(const struct pbl_wifi *wifi, const struct pbl_wifi_key *key) {
@@ -1537,18 +1692,62 @@ static int prv_set_listen_interval(const struct pbl_wifi *wifi, uint16_t beacons
   return 0;
 }
 
-static int prv_get_rssi(const struct pbl_wifi *wifi, int8_t *rssi_dbm) {
+static int prv_set_addr(const struct pbl_wifi *wifi, const uint8_t *addr) {
+  struct pbl_wifi_aic8800_state *s = prv_dev(wifi)->state;
+
+  s->user_addr_set = addr != nullptr;
+  if (addr != nullptr) {
+    memcpy(s->user_addr, addr, sizeof(s->user_addr));
+  }
+
+  return 0;
+}
+
+static int prv_update_channels(const struct pbl_wifi *wifi) {
+  return prv_chan_config(prv_dev(wifi));
+}
+
+// The rate frames are sent at, in kbit/s, from the rate control word of the firmware
+static uint32_t prv_rate_kbps(uint32_t rate) {
+  const uint32_t mcs = PBL_FIELD_GET(RATE_MCS, rate);
+  uint32_t kbps;
+
+  switch (PBL_FIELD_GET(RATE_FORMAT, rate)) {
+    case 0U:
+    case 1U:
+      return (mcs < PBL_ARRAY_SIZE(s_rates_legacy)) ? s_rates_legacy[mcs] * 100U : 0U;
+    case 2U:
+    case FORMAT_HT_GF:
+      if ((mcs & 0x7U) >= PBL_ARRAY_SIZE(s_rates_ht)) {
+        return 0U;
+      }
+      kbps = s_rates_ht[mcs & 0x7U] * 100U;
+      // The short guard interval sends a tenth more
+      return (PBL_FIELD_GET(RATE_GI, rate) != 0U) ? kbps * 10U / 9U : kbps;
+    case FORMAT_VHT:
+      return ((mcs & 0xfU) < PBL_ARRAY_SIZE(s_rates_ht)) ? s_rates_ht[mcs & 0xfU] * 100U : 0U;
+    default:
+      return ((mcs & 0xfU) < PBL_ARRAY_SIZE(s_rates_he)) ? s_rates_he[mcs & 0xfU] * 100U : 0U;
+  }
+}
+
+static int prv_get_link(const struct pbl_wifi *wifi, struct pbl_wifi_link *link) {
   const struct pbl_wifi_aic8800 *dev = prv_dev(wifi);
   uint8_t req[2] = {dev->state->ap, 0U};
   uint8_t cfm[9];
   int ret;
+
+  if (!dev->state->connected) {
+    return -ENOTCONN;
+  }
 
   ret = prv_request_cfm(dev, MM_GET_STA_INFO_REQ, TASK_MM, req, sizeof(req), cfm, sizeof(cfm));
   if (ret != 0) {
     return ret;
   }
 
-  *rssi_dbm = (int8_t)cfm[8];
+  link->rssi_dbm = (int8_t)cfm[8];
+  link->tx_rate_kbps = prv_rate_kbps(pbl_get_le32(&cfm[0]));
 
   return 0;
 }
@@ -1558,16 +1757,20 @@ const struct pbl_wifi_ops pbl_wifi_aic8800_ops = {
   .start = prv_start,
   .stop = prv_stop,
   .get_addr = prv_get_addr,
+  .set_addr = prv_set_addr,
+  .update_channels = prv_update_channels,
   .scan = prv_scan,
   .connect = prv_connect,
   .disconnect = prv_disconnect,
+  .send_mgmt = prv_send_mgmt,
+  .auth_done = prv_auth_done,
   .add_key = prv_add_key,
   .set_port = prv_set_port,
   .send = prv_send,
   .recv = prv_recv,
   .set_power_save = prv_set_power_save,
   .set_listen_interval = prv_set_listen_interval,
-  .get_rssi = prv_get_rssi,
+  .get_link = prv_get_link,
 };
 
 #include PBL_DT_INSTANCES(aicsemi_aic8800d80)

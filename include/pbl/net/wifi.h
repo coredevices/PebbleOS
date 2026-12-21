@@ -12,18 +12,151 @@
  * @brief Wi-Fi station of the network stack.
  *
  * The board's Wi-Fi controller as the interface wlan0 of the stack. Once started it scans and
- * joins the network asked for, an open or a WPA2 one, and joins it again when the connection is
- * lost. The interface has its link up while a network is joined and its keys are in place: its
- * addresses then come as on any other interface, and its events from pbl_net_subscribe().
+ * joins the network asked for, open, Enhanced Open, WPA2 or WPA3, and joins it again when the
+ * connection is lost. The interface has its link up while a network is joined and its keys are in
+ * place: its addresses then come as on any other interface, and its events from
+ * pbl_net_subscribe(), where PBL_NET_EVENT_WIFI tells that pbl_net_wifi_get_status() changed.
  *
  * @code{.c}
  * pbl_net_wifi_start();
- * pbl_net_wifi_connect("network", "passphrase");
+ * pbl_net_wifi_connect(&(struct pbl_net_wifi_params){
+ *   .ssid = "network",
+ *   .passphrase = "passphrase",
+ * });
  * @endcode
  */
 
 /** Longest network name, in bytes. */
 #define PBL_NET_WIFI_SSID_MAX 32U
+
+/** Security of a network. */
+enum pbl_net_wifi_security {
+  /** None. */
+  PBL_NET_WIFI_SECURITY_OPEN,
+  /** Encrypted without a passphrase, known as Enhanced Open. */
+  PBL_NET_WIFI_SECURITY_OWE,
+  /** WEP, which cannot be joined. */
+  PBL_NET_WIFI_SECURITY_WEP,
+  /** WPA with a passphrase. */
+  PBL_NET_WIFI_SECURITY_WPA_PSK,
+  /** WPA2 with a passphrase. */
+  PBL_NET_WIFI_SECURITY_WPA2_PSK,
+  /** WPA2 or WPA3 with a passphrase, as each station can. */
+  PBL_NET_WIFI_SECURITY_WPA2_WPA3,
+  /** WPA3 with a passphrase. */
+  PBL_NET_WIFI_SECURITY_WPA3_SAE,
+  /** With an authentication server, which cannot be joined. */
+  PBL_NET_WIFI_SECURITY_ENTERPRISE,
+  /** Another one. */
+  PBL_NET_WIFI_SECURITY_UNKNOWN,
+};
+
+/** Security a network is joined with. */
+enum pbl_net_wifi_auth {
+  /**
+   * The best both sides offer: with a passphrase WPA3, else WPA2; without one Enhanced Open,
+   * else none.
+   */
+  PBL_NET_WIFI_AUTH_AUTO,
+  /** WPA2 only, with a passphrase of 8 to 63 characters. */
+  PBL_NET_WIFI_AUTH_WPA2,
+  /** WPA3 only, with a passphrase of any length, and protected management frames. */
+  PBL_NET_WIFI_AUTH_WPA3,
+  /** Enhanced Open only, without a passphrase. */
+  PBL_NET_WIFI_AUTH_OWE,
+};
+
+/** Frequency band. */
+enum pbl_net_wifi_band {
+  /** Any. */
+  PBL_NET_WIFI_BAND_ANY,
+  /** 2.4 GHz. */
+  PBL_NET_WIFI_BAND_2G4,
+  /** 5 GHz. */
+  PBL_NET_WIFI_BAND_5G,
+};
+
+/** A network to join. */
+struct pbl_net_wifi_params {
+  /** Network name. */
+  const char *ssid;
+  /** Passphrase, or NULL for a network without one. */
+  const char *passphrase;
+  /** Security. */
+  enum pbl_net_wifi_auth auth;
+  /** Address of the access point to join, or NULL for any of the network. */
+  const uint8_t *bssid;
+  /** Band the access point has to be on. */
+  enum pbl_net_wifi_band band;
+  /** Channel center frequency, in MHz, of the access point, or 0 for any. */
+  uint16_t freq_mhz;
+  /** Whether the network hides its name, so that it is asked for by name. */
+  bool hidden;
+};
+
+/** Options of a scan. */
+struct pbl_net_wifi_scan_params {
+  /** Network name to ask for, which finds a hidden one, or NULL for every network. */
+  const char *ssid;
+  /** Band to scan. */
+  enum pbl_net_wifi_band band;
+  /** Channel center frequency to scan, in MHz, or 0 for every one of the band. */
+  uint16_t freq_mhz;
+  /** Whether to only listen for networks, without asking. */
+  bool passive;
+};
+
+/** State of the station. */
+enum pbl_net_wifi_state {
+  /** Not started. */
+  PBL_NET_WIFI_STATE_STOPPED,
+  /** Started, without a network to join. */
+  PBL_NET_WIFI_STATE_IDLE,
+  /** Joining the network. */
+  PBL_NET_WIFI_STATE_CONNECTING,
+  /** Joined, with its keys in place. */
+  PBL_NET_WIFI_STATE_CONNECTED,
+};
+
+/** Why the network was not joined, or was left. */
+enum pbl_net_wifi_failure {
+  /** None since the network was asked for. */
+  PBL_NET_WIFI_FAILURE_NONE,
+  /** No access point of the network was found. */
+  PBL_NET_WIFI_FAILURE_NOT_FOUND,
+  /** The access point did not accept the passphrase. */
+  PBL_NET_WIFI_FAILURE_AUTH,
+  /** The access point refused to let the station in. */
+  PBL_NET_WIFI_FAILURE_REJECTED,
+  /** The connection was lost, or ended by the access point. */
+  PBL_NET_WIFI_FAILURE_LOST,
+};
+
+/** State of the station and its network. */
+struct pbl_net_wifi_status {
+  /** State. */
+  enum pbl_net_wifi_state state;
+  /** The last failure, which the station goes on trying after. */
+  enum pbl_net_wifi_failure failure;
+  /** 802.11 status or reason code of the failure, 0 if none came. */
+  uint16_t failure_code;
+  /** Name of the network asked for, which is not a string. The rest is only valid connected. */
+  uint8_t ssid[PBL_NET_WIFI_SSID_MAX];
+  /** Length of the network name, in bytes. */
+  size_t ssid_len;
+  /** Address of the access point. */
+  uint8_t bssid[6];
+  /** Channel center frequency, in MHz. */
+  uint16_t freq_mhz;
+  /** Security the network was joined with. */
+  enum pbl_net_wifi_security security;
+  /** Whether management frames are protected. */
+  bool mfp;
+  /** Signal strength, in dBm, or 0 if unknown. */
+  int8_t rssi_dbm;
+  /** Rate frames are sent at, in kbit/s, or 0 if unknown. */
+  uint32_t tx_rate_kbps;
+};
 
 /** A network found by a scan. */
 struct pbl_net_wifi_scan_result {
@@ -37,8 +170,8 @@ struct pbl_net_wifi_scan_result {
   uint16_t freq_mhz;
   /** Signal strength, in dBm. */
   int8_t rssi_dbm;
-  /** Whether the network asks for a passphrase. */
-  bool secure;
+  /** Security. */
+  enum pbl_net_wifi_security security;
 };
 
 /**
@@ -74,26 +207,29 @@ int pbl_net_wifi_stop(void);
 /**
  * @brief Scan for networks.
  *
+ * @param params Options, or NULL to ask every channel for every network.
  * @param cb Called for each network found, on another thread, and with NULL at the end.
  * @param arg Argument of @p cb.
  * @retval 0 Success: the scan runs.
  * @retval -ENETDOWN Not started.
  * @retval -EBUSY A scan asked for here is running.
+ * @retval -EINVAL Invalid name, or a channel the country does not allow.
  */
-int pbl_net_wifi_scan(pbl_net_wifi_scan_cb cb, void *arg);
+int pbl_net_wifi_scan(const struct pbl_net_wifi_scan_params *params, pbl_net_wifi_scan_cb cb,
+                      void *arg);
 
 /**
  * @brief Join a network, and keep it joined until pbl_net_wifi_disconnect().
  *
- * Returns once the network is set: the link of the interface tells when it is joined.
+ * Returns once the network is set: the link of the interface tells when it is joined, and
+ * pbl_net_wifi_get_status() why it is not.
  *
- * @param ssid Network name.
- * @param passphrase Passphrase of 8 to 63 characters, or NULL for an open network.
+ * @param params Network, copied.
  * @retval 0 Success.
- * @retval -EINVAL Invalid name or passphrase.
+ * @retval -EINVAL Invalid name, passphrase or channel, or a passphrase the security does not take.
  * @retval -ENETDOWN Not started.
  */
-int pbl_net_wifi_connect(const char *ssid, const char *passphrase);
+int pbl_net_wifi_connect(const struct pbl_net_wifi_params *params);
 
 /**
  * @brief Leave the network and forget it.
@@ -102,6 +238,50 @@ int pbl_net_wifi_connect(const char *ssid, const char *passphrase);
  * @retval -ENETDOWN Not started.
  */
 int pbl_net_wifi_disconnect(void);
+
+/**
+ * @brief Get the state of the station.
+ *
+ * @param[out] status State.
+ * @retval 0 Success.
+ */
+int pbl_net_wifi_get_status(struct pbl_net_wifi_status *status);
+
+/**
+ * @brief Set the country the station is in, whose rules on channels and power it follows.
+ *
+ * Without one set, the station follows the country its access point announces while joined to
+ * it, and @c CONFIG_WIFI_COUNTRY otherwise. A country set is kept across stops.
+ *
+ * @param country ISO 3166-1 code of two upper case letters, "00" for the rules that hold nearly
+ *                anywhere, or NULL to go back to following the access point.
+ * @retval 0 Success.
+ * @retval -EINVAL A country without rules.
+ * @retval -ENODEV No Wi-Fi controller.
+ * @retval -EBUSY Started, with a controller that cannot change it then.
+ */
+int pbl_net_wifi_set_country(const char *country);
+
+/**
+ * @brief Get the country the station is in.
+ *
+ * @param[out] country Code of the country, as a string.
+ * @retval 0 Success.
+ * @retval -ENODEV No Wi-Fi controller.
+ */
+int pbl_net_wifi_get_country(char country[3]);
+
+/**
+ * @brief Choose the MAC address of the station, from its next start on.
+ *
+ * @param mac Address, or NULL for the controller's own.
+ * @retval 0 Success.
+ * @retval -EINVAL A group address, or an empty one.
+ * @retval -EBUSY Started.
+ * @retval -ENODEV No Wi-Fi controller.
+ * @retval -ENOSYS The controller cannot.
+ */
+int pbl_net_wifi_set_mac(const uint8_t *mac);
 
 /**
  * @brief Let the radio sleep between the beacons of the network, or keep it on.

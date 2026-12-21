@@ -32,7 +32,11 @@ pbl_library_compile_definitions(
   CONFIG_NO_RRM
   CONFIG_NO_TKIP
   CONFIG_NO_WMM_AC
+  CONFIG_ECC
+  CONFIG_OWE
+  CONFIG_SAE
   CONFIG_SHA256
+  CONFIG_SME
 )
 if(NOT CONFIG_WPA_SUPPLICANT_DEBUG)
   pbl_library_compile_definitions(CONFIG_NO_STDOUT_DEBUG CONFIG_NO_WPA_MSG)
@@ -43,9 +47,11 @@ pbl_library_sources(
   port/eloop_pbl.c
   port/os_pbl.c
   port/wpa_pbl.c
+  ${hostap}/src/common/dragonfly.c
   ${hostap}/src/common/hw_features_common.c
   ${hostap}/src/common/ieee802_11_common.c
   ${hostap}/src/common/ptksa_cache.c
+  ${hostap}/src/common/sae.c
   ${hostap}/src/common/wpa_common.c
   ${hostap}/src/crypto/aes-omac1.c
   ${hostap}/src/crypto/aes-unwrap.c
@@ -54,8 +60,15 @@ pbl_library_sources(
   ${hostap}/src/crypto/sha1-pbkdf2.c
   ${hostap}/src/crypto/sha1-prf.c
   ${hostap}/src/crypto/sha1.c
+  ${hostap}/src/crypto/sha256-kdf.c
   ${hostap}/src/crypto/sha256-prf.c
   ${hostap}/src/crypto/sha256.c
+  ${hostap}/src/crypto/sha384-kdf.c
+  ${hostap}/src/crypto/sha384-prf.c
+  ${hostap}/src/crypto/sha384.c
+  ${hostap}/src/crypto/sha512-kdf.c
+  ${hostap}/src/crypto/sha512-prf.c
+  ${hostap}/src/crypto/sha512.c
   ${hostap}/src/crypto/tls_none.c
   ${hostap}/src/drivers/driver_common.c
   ${hostap}/src/rsn_supp/pmksa_cache.c
@@ -76,6 +89,7 @@ pbl_library_sources(
   ${hostap}/wpa_supplicant/events.c
   ${hostap}/wpa_supplicant/notify.c
   ${hostap}/wpa_supplicant/scan.c
+  ${hostap}/wpa_supplicant/sme.c
   ${hostap}/wpa_supplicant/twt.c
   ${hostap}/wpa_supplicant/wpa_supplicant.c
   ${hostap}/wpa_supplicant/wpas_glue.c

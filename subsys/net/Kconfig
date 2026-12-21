@@ -57,8 +57,8 @@ config NET_WIFI
     select WPA_SUPPLICANT
     help
       An interface, wlan0, over the board's Wi-Fi controller
-      (pbl/net/wifi.h): a station that joins open and WPA2 networks. It
-      takes one of NET_IFACES.
+      (pbl/net/wifi.h): a station that joins open, Enhanced Open, WPA2
+      and WPA3 networks. It takes one of NET_IFACES.
 
 config NET_PPP
     bool "PPP link"
