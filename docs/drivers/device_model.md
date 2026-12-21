@@ -737,6 +737,9 @@ The {doc}`Rust <../development/build_system/rust>` API of a class, in
 - calls that have to be balanced, such as a use count, return a guard that
   makes the second call when dropped. A guard may be leaked, so nothing may
   become invalid if it never is;
+- calls that may break memory the caller does not own, such as erasing flash
+  that holds the running code, are `unsafe`, and say what is asked of the
+  caller;
 - the types do not tell interrupts from threads: a call that takes a mutex
   says it is not for interrupts, and asserts there.
 

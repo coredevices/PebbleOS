@@ -140,6 +140,7 @@ work from any context and do not need `CONFIG_CONSOLE_STDOUT`.
 | --- | --- |
 | `drivers::als` | `Als`, an ambient light sensor |
 | `drivers::backlight` | `Backlight` |
+| `drivers::flash` | `Flash` |
 | `drivers::haptics` | `Haptics` |
 | `drivers::led` | `Led` |
 | `drivers::rng` | `Rng`, a random number generator |
