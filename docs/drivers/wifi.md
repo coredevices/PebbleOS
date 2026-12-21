@@ -55,6 +55,7 @@ joining an open network, and lists the channels of a country.
 | Driver | Compatible | Kconfig |
 | --- | --- | --- |
 | AIC8800D80 family, on SDIO | `aicsemi,aic8800d80` | `CONFIG_WIFI_AIC8800` |
+| nl80211, native builds on Linux | — | `CONFIG_WIFI_NL80211` |
 
 The AIC8800 driver is for the controllers of the AIC8800D80 family, the
 AIC8800D40 modules included, on the SDIO bus of an [MMC host](mmc.md), as a
@@ -86,3 +87,12 @@ A thread serves the controller. On a host that signals the card interrupt,
 few milliseconds while there is traffic. Received frames wait for the user in
 a queue of `CONFIG_WIFI_AIC8800_RX_FIFO_SIZE` bytes, and those that arrive
 with it full are dropped.
+
+The nl80211 driver is the controller of a native build, on the Linux
+wireless interface given with the `-w` option (see
+{doc}`../development/emulation/native_simulator`). The kernel scans,
+authenticates and associates as the controller would, its frames pass a
+packet socket, and it reports the signal crossing a threshold. A
+`mac80211_hwsim` radio makes the interface, talking to the other radios of
+its network namespace, on which `hostapd` plays the access points.
+Building it takes libnl.

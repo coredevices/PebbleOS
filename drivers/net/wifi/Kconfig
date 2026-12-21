@@ -9,6 +9,7 @@ menuconfig WIFI
 if WIFI
 
 rsource "Kconfig.aic8800"
+rsource "Kconfig.nl80211"
 
 config WIFI_COUNTRY
     string "Country"
