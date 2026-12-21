@@ -1,0 +1,45 @@
+From 0000000000000000000000000000000000000000 Mon Sep 17 00:00:00 2001
+From: Gerard Marull-Paretas <gerard@teslabs.com>
+Date: Mon, 21 Dec 2026 10:00:00 +0100
+Subject: [PATCH] dt-bindings: clock: st,stm32-rcc: Add STM32L4
+
+The RCC of the STM32L4 series takes the HSE and LSE crystals as inputs,
+and has no I2S_CKIN pin, so the third input becomes optional. Its clocks
+are numbered by a single cell, and its resets by the bit of the
+peripheral from the RCC base, as for the STM32H7. Add its compatible.
+
+Upstream describes no STM32L4 part, so this stays a fixup.
+---
+ clock/st,stm32-rcc.yaml | 3 +++
+ 1 file changed, 3 insertions(+)
+
+diff --git a/clock/st,stm32-rcc.yaml b/clock/st,stm32-rcc.yaml
+index 7cab196..326d35a 100644
+--- a/clock/st,stm32-rcc.yaml
++++ b/clock/st,stm32-rcc.yaml
+@@ -23,6 +23,7 @@ properties:
+               - st,stm32f746-rcc
+               - st,stm32g4-rcc
+               - st,stm32h743-rcc
++              - st,stm32l4-rcc
+           - const: st,stm32-rcc
+       - items:
+           - enum:
+@@ -107,6 +108,7 @@ allOf:
+             enum:
+               - st,stm32g4-rcc
+               - st,stm32h743-rcc
++              - st,stm32l4-rcc
+     then:
+       properties:
+         '#clock-cells':
+@@ -114,6 +116,7 @@ allOf:
+           description: |
+             The clock index for the specified type.
+         clocks:
++          minItems: 2
+           items:
+             - description: high speed external (HSE) clock input
+             - description: low speed external (LSE) clock input
+-- 
+2.45.2

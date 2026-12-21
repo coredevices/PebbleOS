@@ -125,3 +125,18 @@
 0034-dt-bindings-arm-stm32-Add-NUCLEO-H723ZG.patch:
   type: permanent
   reason: Upstream describes no STM32H723 part.
+0035-dt-bindings-clock-st-stm32-rcc-Add-STM32L4.patch:
+  type: permanent
+  reason: Upstream describes no STM32L4 part.
+0036-dt-bindings-pinctrl-st-stm32-pinctrl-Add-STM32L496.patch:
+  type: permanent
+  reason: Upstream describes no STM32L4 part.
+0037-dt-bindings-pinctrl-st-stm32-pinctrl-Add-vddio2-supply.patch:
+  type: permanent
+  reason: Upstream describes no part with a VDDIO2 supply.
+0038-dt-bindings-interrupt-controller-st-stm32-exti-Add-STM32L4.patch:
+  type: permanent
+  reason: Upstream describes no STM32L4 part.
+0039-dt-bindings-serial-st-stm32-uart-Add-the-LPUART.patch:
+  type: temporary
+  status: not-submitted

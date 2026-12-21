@@ -19,6 +19,7 @@ properties:
       - st,stm32f4-flash-controller
       - st,stm32g4-flash-controller
       - st,stm32h7-flash-controller
+      - st,stm32l4-flash-controller
 
   reg:
     maxItems: 1
