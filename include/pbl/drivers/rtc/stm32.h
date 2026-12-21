@@ -77,7 +77,7 @@ int pbl_rtc_stm32_init(const struct pbl_device *dev);
  * @param _irq Alarm interrupt, from PBL_IRQ_SPEC().
  */
 #define PBL_RTC_STM32_DEFINE(sym, _name, _base, _pclk, _clk, _irq)                    \
-  PBL_DEVICE_STATE_DEFINE(sym);                                                       \
+  PBL_RTC_STATE_DEFINE(sym);                                                          \
   static struct pbl_rtc_stm32_state sym##_rtc_state;                                  \
   PBL_DEVICE_INSTANCE(sym, struct pbl_rtc_stm32, struct pbl_rtc, rtc) = {             \
     .rtc = PBL_RTC_INIT(sym, _name, pbl_rtc_stm32_init, nullptr, &pbl_rtc_stm32_ops), \
@@ -98,7 +98,7 @@ int pbl_rtc_stm32_init(const struct pbl_device *dev);
  * @param _irq Alarm interrupt, from PBL_IRQ_SPEC().
  */
 #define PBL_RTC_STM32F4_DEFINE(sym, _name, _base, _clk, _irq)                         \
-  PBL_DEVICE_STATE_DEFINE(sym);                                                       \
+  PBL_RTC_STATE_DEFINE(sym);                                                          \
   static struct pbl_rtc_stm32_state sym##_rtc_state;                                  \
   PBL_DEVICE_INSTANCE(sym, struct pbl_rtc_stm32, struct pbl_rtc, rtc) = {             \
     .rtc = PBL_RTC_INIT(sym, _name, pbl_rtc_stm32_init, nullptr, &pbl_rtc_stm32_ops), \

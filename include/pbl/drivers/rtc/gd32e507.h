@@ -69,7 +69,7 @@ void pbl_rtc_gd32e507_isr(const struct pbl_rtc_gd32e507 *rtc);
  * @param _irq RTC global interrupt.
  */
 #define PBL_RTC_GD32E507_DEFINE(sym, _name, _base, _clk, _bkp_clk, _irq)                    \
-  PBL_DEVICE_STATE_DEFINE(sym);                                                             \
+  PBL_RTC_STATE_DEFINE(sym);                                                                \
   static struct pbl_rtc_gd32e507_state sym##_rtc_state;                                     \
   PBL_DEVICE_INSTANCE(sym, struct pbl_rtc_gd32e507, struct pbl_rtc, rtc) = {                \
     .rtc = PBL_RTC_INIT(sym, _name, pbl_rtc_gd32e507_init, nullptr, &pbl_rtc_gd32e507_ops), \
