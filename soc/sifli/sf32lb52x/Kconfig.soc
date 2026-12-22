@@ -4,18 +4,22 @@
 config SOC_SF32LB520
     bool "SiFli SF32LB520"
     select SOC_SF32LB52
+    select SOC_SF32LB52_REV_A
 
 config SOC_SF32LB523
     bool "SiFli SF32LB523"
     select SOC_SF32LB52
+    select SOC_SF32LB52_REV_A
 
 config SOC_SF32LB525
     bool "SiFli SF32LB525"
     select SOC_SF32LB52
+    select SOC_SF32LB52_REV_A
 
 config SOC_SF32LB527
     bool "SiFli SF32LB527"
     select SOC_SF32LB52
+    select SOC_SF32LB52_REV_A
 
 config SOC_SF32LB52B
     bool "SiFli SF32LB52B"
