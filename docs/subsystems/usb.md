@@ -342,9 +342,9 @@ association of the function's interfaces `2n` and `2n+1`, with its endpoints
 `0x81 + 2n` (notifications), `0x01 + n` (OUT) and `0x82 + 2n` (IN); the stack
 numbers them, as it does for any function (see [](#usb-numbers)), so the
 functions after the serial ports take the interfaces after theirs. On the
-MUSB of the SF32LB57, whose seven endpoints besides endpoint 0 each serve
-one direction, two ports take six of them; with more ports than the
-controller has endpoints for, `pbl_usbd_enable()` fails with `-ENOSPC`.
+MUSB of the SF32LB57 and SF32LB58, whose seven endpoints besides endpoint 0
+each serve one direction, two ports take six of them; with more ports than
+the controller has endpoints for, `pbl_usbd_enable()` fails with `-ENOSPC`.
 
 A port sends only while the host has it open: the device configured, and DTR
 held by the host, as a terminal does while it has the port open
@@ -586,7 +586,7 @@ packets and share no cache line with other data.
 
 | Driver | Controllers |
 | --- | --- |
-| `drivers/usb/udc/musb.c` | Mentor Graphics MUSB, as the full-speed USB controller of the SF32LB57, with its internal PHY; each endpoint number serves one direction at a time (`PBL_UDC_CAP_EP_ONE_DIR`), with a FIFO its packet size rounded up to a power of two, given out as endpoints are enabled from the FIFO RAM the devicetree gives (`sifli,fifo-size`); a bulk OUT endpoint gets room for two packets while 128 bytes are left for the endpoints after it, so the host can send the next packet while the CPU reads one |
+| `drivers/usb/udc/musb.c` | Mentor Graphics MUSB, as the USB controllers of the SF32LB57, at full speed, and the SF32LB58, at high speed, with their internal PHYs; each endpoint number serves one direction at a time (`PBL_UDC_CAP_EP_ONE_DIR`), with a FIFO its packet size rounded up to a power of two, given out as endpoints are enabled from the FIFO RAM the controller tells, or the devicetree (`sifli,fifo-size`); a bulk OUT endpoint gets room for two packets while enough for two of the largest bulk packets is left for the endpoints after it, so the host can send the next packet while the CPU reads one |
 | `drivers/usb/udc/dwc2.c` | Synopsys DesignWare USB 2.0 OTG, as the USB OTG HS of the STM32H7, at high speed with an external ULPI PHY, and the USBHS of the GD32E507, at high speed with its embedded PHY; by DMA, multi-packet, when the core has it, through its FIFOs otherwise. The cores of the GD32 do not stall the data stage of a control write: it is taken and dropped, and the status stage stalls |
 
 On the SF32LB57, the controller is clocked only while connected. While the bus

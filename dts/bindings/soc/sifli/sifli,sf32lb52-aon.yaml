@@ -22,6 +22,8 @@ properties:
           - sifli,sf32lb52-lpsys-aon
           - sifli,sf32lb57-hpsys-aon
           - sifli,sf32lb57-lpsys-aon
+          - sifli,sf32lb58-hpsys-aon
+          - sifli,sf32lb58-lpsys-aon
       - const: syscon
 
   reg:

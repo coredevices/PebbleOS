@@ -1,0 +1,13 @@
+# SPDX-FileCopyrightText: 2026 Core Devices LLC
+# SPDX-License-Identifier: Apache-2.0
+
+compatible: sifli,sf32lb58-lpsys-pinctrl
+config: PINCTRL_SF32LB58
+class: pinctrl_controller
+define: PBL_PINCTRL_SF32LB58_LPSYS_DEFINE
+symbol: pbl_pinctrl_sf32lb58_lpsys
+args:
+  - name: true
+  - reg: 0
+  - pinctrl: default
+    default: nullptr

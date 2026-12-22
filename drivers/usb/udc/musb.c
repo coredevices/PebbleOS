@@ -17,11 +17,14 @@
 #include <pbl/kernel/irq.h>
 #include <pbl/kernel/mmio.h>
 #include <pbl/kernel/time.h>
+#include <pbl/logging/logging.h>
 #include <pbl/soc/sifli/idle.h>
 #include <pbl/util/bits.h>
 #include <pbl/util/byteorder.h>
 #include <pbl/util/math.h>
 #include <pbl/util/misc.h>
+
+PBL_LOG_MODULE_DEFINE(driver_udc_musb, CONFIG_DRIVER_UDC_LOG_LEVEL);
 
 // Endpoints in each direction the driver keeps state for, endpoint 0 included
 #define MAX_EPS 8U
@@ -31,13 +34,13 @@
 // Direction bit of a setup packet's bmRequestType
 #define SETUP_DIR_IN 0x80U
 
-// Largest packet of the other endpoints: full speed's, for bulk and interrupt
-#define EP_MPS_MAX 64U
+// Largest packets of the other endpoints: bulk and interrupt at full speed, interrupt and bulk at
+// high speed
+#define EP_MPS_MAX_FS 64U
+#define EP_MPS_MAX_HS 1024U
+#define BULK_MPS_HS   512U
 
 #define FIFO_MIN 8U
-
-// Room a double-buffered FIFO leaves for the endpoints enabled after it: two of the largest packets
-#define FIFO_RESERVE (2U * EP_MPS_MAX)
 
 // Remote wakeup: the bus idle that long before, then resume signalled that long, within 1-15 ms
 #define WAKEUP_IDLE_MS   5U
@@ -51,9 +54,12 @@
 #define SIFLI_HPSYS_CFG_ANAU_CR 0x44
 #define SIFLI_ANAU_CR_EN_BG     PBL_BIT(0)
 #define SIFLI_BANDGAP_US        10U
+#define SIFLI_HS_LDO_US         1000U
+#define SIFLI_HS_PLL_US         2000U
 
 // Variants
-#define MUSB_SIFLI PBL_BIT(0)
+#define MUSB_SIFLI    PBL_BIT(0)
+#define MUSB_SIFLI_HS PBL_BIT(1)
 
 // Stages of a control transfer on endpoint 0, which the controller sequences itself
 enum prv_ep0 {
@@ -93,6 +99,7 @@ struct pbl_udc_musb_state {
   struct prv_ep in[MAX_EPS];
   struct prv_ep out[MAX_EPS];
   struct prv_fifo fifo[MAX_EPS];
+  uint16_t fifo_size;
   // The FIFO RAM past the FIFOs given out
   uint16_t fifo_end;
   enum prv_ep0 ep0;
@@ -117,7 +124,7 @@ struct pbl_udc_musb {
   const struct pbl_pinctrl *pinctrl;
   // SiFli: the system configuration block holding the PHY controls
   uintptr_t syscfg;
-  // FIFO RAM, endpoint 0's included
+  // FIFO RAM, endpoint 0's included, or 0 for what the controller tells
   uint16_t fifo_size;
   struct pbl_udc_musb_state *state;
 };
@@ -340,6 +347,7 @@ static void prv_fifo_reset(const struct pbl_udc_musb *m) {
 // move packets. While the bus is suspended it only has to see the host resume or reset it, which
 // it does on HRC48 too.
 static void prv_sifli_active(const struct pbl_udc_musb *m, bool on) {
+#ifdef CONFIG_CPU_IDLE
   struct pbl_udc_musb_state *st = m->state;
 
   if ((m->quirks & MUSB_SIFLI) == 0U || on == st->active) {
@@ -357,6 +365,10 @@ static void prv_sifli_active(const struct pbl_udc_musb *m, bool on) {
   } else {
     pbl_idle_state_release(SOC_SF32LB_IDLE_DEEPWFI);
   }
+#else
+  (void)m;
+  (void)on;
+#endif
 }
 
 static void prv_suspend(const struct pbl_udc_musb *m) {
@@ -510,7 +522,9 @@ static int prv_set_address(const struct pbl_udc *udc, uint8_t addr) {
 static int prv_fifo_alloc(const struct pbl_udc_musb *m, uint8_t n, uint16_t mps, bool two) {
   struct pbl_udc_musb_state *st = m->state;
   struct prv_fifo *fifo = &st->fifo[n];
-  uint16_t room = m->fifo_size - st->fifo_end;
+  uint16_t room = st->fifo_size - st->fifo_end;
+  // What a FIFO for two packets leaves for the endpoints enabled after it: two of the largest
+  uint16_t reserve = 2U * (m->udc.max_speed == PBL_UDC_SPEED_HIGH ? BULK_MPS_HS : EP_MPS_MAX_FS);
   uint16_t size = FIFO_MIN;
 
   while (size < mps) {
@@ -524,7 +538,7 @@ static int prv_fifo_alloc(const struct pbl_udc_musb *m, uint8_t n, uint16_t mps,
 
     fifo->addr = st->fifo_end;
     fifo->size = size;
-    fifo->two = two && 2U * size + FIFO_RESERVE <= room;
+    fifo->two = two && 2U * size + reserve <= room;
     st->fifo_end += fifo->two ? 2U * size : size;
   }
 
@@ -566,10 +580,11 @@ static int prv_ep_enable(const struct pbl_udc *udc, uint8_t addr, enum pbl_udc_e
   uint8_t n = addr & ~PBL_UDC_EP_IN;
   bool in = (addr & PBL_UDC_EP_IN) != 0U;
   bool iso = type == PBL_UDC_EP_ISOCHRONOUS;
+  uint16_t mps_max = udc->max_speed == PBL_UDC_SPEED_HIGH ? EP_MPS_MAX_HS : EP_MPS_MAX_FS;
   int ret;
   uint8_t index;
 
-  if (n >= MAX_EPS || mps > EP_MPS_MAX) {
+  if (n >= MAX_EPS || mps > mps_max) {
     return -EINVAL;
   }
 
@@ -608,7 +623,8 @@ static int prv_ep_enable(const struct pbl_udc *udc, uint8_t addr, enum pbl_udc_e
     prv_ww(m, MUSB_TXCSR, 0U);
     prv_ww(m, MUSB_RXMAXP, mps);
     prv_ww(m, MUSB_RXCSR,
-           MUSB_RXCSR_CLRDATATOG | MUSB_RXCSR_FLUSHFIFO | (iso ? MUSB_RXCSR_ISO : 0U));
+           MUSB_RXCSR_CLRDATATOG | MUSB_RXCSR_FLUSHFIFO | (iso ? MUSB_RXCSR_ISO : 0U) |
+               (type == PBL_UDC_EP_INTERRUPT ? MUSB_RXCSR_DISNYET : 0U));
     prv_ww(m, MUSB_INTRRXE, prv_rw(m, MUSB_INTRRXE) | PBL_BIT(n));
   }
   prv_unlock(m, index);
@@ -908,6 +924,41 @@ static void prv_sifli_phy_on(const struct pbl_udc_musb *m, uint64_t rate_mhz) {
              m->base + SIFLI_USBC_USBCFG);
 }
 
+// SiFli: the LDO and the power switch of the high-speed PHY, then the PHY and its PLL, which clocks
+// the controller
+static void prv_sifli_hs_phy_on(const struct pbl_udc_musb *m) {
+  prv_wb(m, SIFLI_USBC_UTMICFG23, SIFLI_UTMICFG23_INIT);
+  prv_wb(m, SIFLI_USBC_LDO25, prv_rb(m, SIFLI_USBC_LDO25) | SIFLI_LDO25_LDO_PSW_EN);
+  pbl_busy_wait_us(SIFLI_HS_LDO_US);
+  prv_wb(m, SIFLI_USBC_SWCNTL3, SIFLI_SWCNTL3_UTMI_EN);
+  prv_wb(m, SIFLI_USBC_USBCFG,
+         prv_rb(m, SIFLI_USBC_USBCFG) | SIFLI_USBCFG_PLL_EN | SIFLI_USBCFG_AVALID |
+             SIFLI_USBCFG_AVALID_DR);
+  pbl_modifyl(0U, SIFLI_USBCR_USB_EN, m->syscfg + SIFLI_HPSYS_CFG_USBCR);
+  pbl_busy_wait_us(SIFLI_HS_PLL_US);
+}
+
+static int prv_fifo_init(const struct pbl_udc_musb *m) {
+  uint32_t bits;
+
+  if (m->fifo_size != 0U) {
+    m->state->fifo_size = m->fifo_size;
+    return 0;
+  }
+
+  prv_index(m, 0U);
+  if ((prv_rb(m, MUSB_CONFIGDATA) & MUSB_CONFIGDATA_DYNFIFO) == 0U) {
+    PBL_LOG_ERR("The controller has fixed FIFOs");
+    return -ENOTSUP;
+  }
+
+  bits = PBL_FIELD_GET(MUSB_RAMINFO_RAMBITS_MASK, prv_rb(m, MUSB_RAMINFO));
+  m->state->fifo_size = (uint16_t)PBL_MIN(sizeof(uint32_t) << bits, (size_t)UINT16_MAX);
+  PBL_LOG_DBG("%u bytes of FIFO RAM", (unsigned int)m->state->fifo_size);
+
+  return 0;
+}
+
 static int prv_init(const struct pbl_udc *udc) {
   const struct pbl_udc_musb *m = prv_musb(udc);
   uint64_t rate_mhz;
@@ -937,12 +988,19 @@ static int prv_init(const struct pbl_udc *udc) {
     return ret;
   }
 
-  if ((m->quirks & MUSB_SIFLI) != 0U) {
+  if ((m->quirks & MUSB_SIFLI_HS) != 0U) {
+    prv_sifli_hs_phy_on(m);
+  } else if ((m->quirks & MUSB_SIFLI) != 0U) {
     prv_sifli_phy_on(m, rate_mhz);
   }
 
-  // Disconnected, at full speed, until the stack connects
-  prv_wb(m, MUSB_POWER, 0U);
+  ret = prv_fifo_init(m);
+  if (ret != 0) {
+    return ret;
+  }
+
+  // Disconnected until the stack connects
+  prv_wb(m, MUSB_POWER, udc->max_speed == PBL_UDC_SPEED_HIGH ? MUSB_POWER_HSENAB : 0U);
 
   // One packet per FIFO: no double buffering
   prv_ww(m, MUSB_RXDPKTBUFDIS, (uint16_t)~PBL_BIT(0));
@@ -981,25 +1039,27 @@ static const struct pbl_udc_ops s_ops = {
 // SiFli: endpoint 0 and seven others
 #define SIFLI_NUM_EPS 8U
 
-#define PBL_UDC_MUSB_DEFINE(sym, _name, _base, _irq, _quirks, _clk, _pinctrl, _syscfg, _fifo, \
-                            _vbus, ...)                                                       \
-  PBL_UDC_STATE_DEFINE(sym);                                                                  \
-  static struct pbl_udc_musb_state sym##_musb_state;                                          \
-  PBL_CLK_ASSIGNED_DEFINE(sym##_assigned, __VA_ARGS__);                                       \
-  static const struct pbl_pinctrl sym##_musb_pins = PBL_PINCTRL(_pinctrl, nullptr, 0);        \
-  PBL_DEVICE_INSTANCE(sym, struct pbl_udc_musb, struct pbl_udc, udc) = {                      \
-    .udc = PBL_UDC_INIT(sym, _name, nullptr, &s_ops, SIFLI_NUM_EPS, PBL_UDC_SPEED_FULL,       \
-                        PBL_UDC_CAP_EP_ONE_DIR, _vbus),                                       \
-    .base = (_base),                                                                          \
-    .irq = (_irq),                                                                            \
-    .quirks = (_quirks),                                                                      \
-    .clk = _clk,                                                                              \
-    .assigned = sym##_assigned,                                                               \
-    .pinctrl = &sym##_musb_pins,                                                              \
-    .syscfg = (_syscfg),                                                                      \
-    .fifo_size = (_fifo),                                                                     \
-    .state = &sym##_musb_state,                                                               \
-  };                                                                                          \
+#define PBL_UDC_MUSB_DEFINE(sym, _name, _base, _irq, _quirks, _clk, _pinctrl, _syscfg, _fifo,     \
+                            _vbus, ...)                                                           \
+  PBL_UDC_STATE_DEFINE(sym);                                                                      \
+  static struct pbl_udc_musb_state sym##_musb_state;                                              \
+  PBL_CLK_ASSIGNED_DEFINE(sym##_assigned, __VA_ARGS__);                                           \
+  static const struct pbl_pinctrl sym##_musb_pins = PBL_PINCTRL(_pinctrl, nullptr, 0);            \
+  PBL_DEVICE_INSTANCE(sym, struct pbl_udc_musb, struct pbl_udc, udc) = {                          \
+    .udc =                                                                                        \
+        PBL_UDC_INIT(sym, _name, nullptr, &s_ops, SIFLI_NUM_EPS,                                  \
+                     ((_quirks) & MUSB_SIFLI_HS) != 0U ? PBL_UDC_SPEED_HIGH : PBL_UDC_SPEED_FULL, \
+                     PBL_UDC_CAP_EP_ONE_DIR, _vbus),                                              \
+    .base = (_base),                                                                              \
+    .irq = (_irq),                                                                                \
+    .quirks = (_quirks),                                                                          \
+    .clk = _clk,                                                                                  \
+    .assigned = sym##_assigned,                                                                   \
+    .pinctrl = &sym##_musb_pins,                                                                  \
+    .syscfg = (_syscfg),                                                                          \
+    .fifo_size = (_fifo),                                                                         \
+    .state = &sym##_musb_state,                                                                   \
+  };                                                                                              \
   PBL_IRQ_CONNECT_NUM(_irq, CONFIG_UDC_MUSB_IRQ_PRIO, prv_isr, &sym##_inst, 0)
 
-#include PBL_DT_INSTANCES(sifli_sf32lb57_usb)
+#include PBL_DT_INSTANCES(musb)

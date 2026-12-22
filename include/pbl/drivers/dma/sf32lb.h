@@ -11,7 +11,7 @@
  * @defgroup drivers_dma_sf32lb SF32LB52 DMAC
  * @ingroup drivers_dma
  * @brief @ref drivers_dma controller of the SF32LB52 HPSYS (DMAC1), and of the SF32LB57
- * HPSYS (GPDMA1) used as one.
+ * HPSYS (GPDMA1) used as one, and of the SF32LB58 HPSYS (DMAC1 and DMAC2).
  *
  * Channels are numbered from 0, so channel 5 is the one the reference manual and the interrupt
  * line call CH6. The configuration of a channel is its priority, @c SF32LB_DMA_PL_*. Each
@@ -124,6 +124,8 @@ struct pbl_dma_sf32lb {
   struct pbl_clk clk;
   /** Interrupt line of each channel. */
   pbl_irq_t irqs[PBL_DMA_SF32LB_NUM_CHANNELS];
+  /** Power of two that the memory of a transfer must not cross a multiple of, or 0. */
+  uint32_t boundary;
   /** GPDMA, which has a status register where the DMAC has the burst size. */
   bool gpdma;
 };
@@ -159,40 +161,51 @@ void pbl_dma_sf32lb_irq_handler(const struct pbl_dma_sf32lb_chan_irq *irq);
  */
 #define PBL_DMA_SF32LB_DEFINE(sym, _name, _base, _window, _clk, _irq0, _irq1, _irq2, _irq3, _irq4, \
                               _irq5, _irq6, _irq7)                                                 \
-  PBL_DMA_SF32LB_DEFINE_(sym, false, _name, _base, (_window), _irq0, _irq1, _irq2, _irq3, _irq4,   \
-                         _irq5, _irq6, _irq7, _clk)
+  PBL_DMA_SF32LB_DEFINE_(sym, false, 0U, _name, _base, (_window), _irq0, _irq1, _irq2, _irq3,      \
+                         _irq4, _irq5, _irq6, _irq7, _clk)
 
 /**
  * @brief Define the SF32LB57 GPDMA1, as for PBL_DMA_SF32LB_DEFINE().
  */
-#define PBL_DMA_SF32LB57_GPDMA_DEFINE(sym, _name, _base, _window, _clk, _irq0, _irq1, _irq2,    \
-                                      _irq3, _irq4, _irq5, _irq6, _irq7)                        \
-  PBL_DMA_SF32LB_DEFINE_(sym, true, _name, _base, (_window), _irq0, _irq1, _irq2, _irq3, _irq4, \
-                         _irq5, _irq6, _irq7, _clk)
+#define PBL_DMA_SF32LB57_GPDMA_DEFINE(sym, _name, _base, _window, _clk, _irq0, _irq1, _irq2, \
+                                      _irq3, _irq4, _irq5, _irq6, _irq7)                     \
+  PBL_DMA_SF32LB_DEFINE_(sym, true, 0U, _name, _base, (_window), _irq0, _irq1, _irq2, _irq3, \
+                         _irq4, _irq5, _irq6, _irq7, _clk)
+
+/**
+ * @brief Define an SF32LB58 HPSYS DMA controller, as for PBL_DMA_SF32LB_DEFINE().
+ *
+ * The memory of a transfer cannot cross a 1 MiB boundary.
+ */
+#define PBL_DMA_SF32LB58_DEFINE(sym, _name, _base, _window, _clk, _irq0, _irq1, _irq2, _irq3, \
+                                _irq4, _irq5, _irq6, _irq7)                                   \
+  PBL_DMA_SF32LB_DEFINE_(sym, false, 0x100000U, _name, _base, (_window), _irq0, _irq1, _irq2, \
+                         _irq3, _irq4, _irq5, _irq6, _irq7, _clk)
 
 /** @cond INTERNAL_HIDDEN */
 // The window comes in parentheses and the clock goes last, as their initializers hold commas
 #define PBL_DMA_SF32LB__UNWRAP(...) __VA_ARGS__
 
-#define PBL_DMA_SF32LB_DEFINE_(sym, _gpdma, _name, _base, _window, _irq0, _irq1, _irq2, _irq3,  \
-                               _irq4, _irq5, _irq6, _irq7, ...)                                 \
-  PBL_DMA_CONTROLLER_STATE_DEFINE(sym, PBL_DMA_SF32LB_NUM_CHANNELS);                            \
-  PBL_DEVICE_INSTANCE(sym, struct pbl_dma_sf32lb, struct pbl_dma_controller, ctrl) = {          \
-    .ctrl =                                                                                     \
-        PBL_DMA_CONTROLLER_INIT(sym, _name, pbl_dma_sf32lb_init, nullptr, &pbl_dma_sf32lb_ops), \
-    .base = (_base),                                                                            \
-    .window = PBL_DMA_SF32LB__UNWRAP _window,                                                   \
-    .clk = __VA_ARGS__,                                                                         \
-    .irqs = {_irq0, _irq1, _irq2, _irq3, _irq4, _irq5, _irq6, _irq7},                           \
-    .gpdma = (_gpdma),                                                                          \
-  };                                                                                            \
-  PBL_DMA_SF32LB_CHAN_IRQ(sym, 0, _irq0);                                                       \
-  PBL_DMA_SF32LB_CHAN_IRQ(sym, 1, _irq1);                                                       \
-  PBL_DMA_SF32LB_CHAN_IRQ(sym, 2, _irq2);                                                       \
-  PBL_DMA_SF32LB_CHAN_IRQ(sym, 3, _irq3);                                                       \
-  PBL_DMA_SF32LB_CHAN_IRQ(sym, 4, _irq4);                                                       \
-  PBL_DMA_SF32LB_CHAN_IRQ(sym, 5, _irq5);                                                       \
-  PBL_DMA_SF32LB_CHAN_IRQ(sym, 6, _irq6);                                                       \
+#define PBL_DMA_SF32LB_DEFINE_(sym, _gpdma, _boundary, _name, _base, _window, _irq0, _irq1, _irq2, \
+                               _irq3, _irq4, _irq5, _irq6, _irq7, ...)                             \
+  PBL_DMA_CONTROLLER_STATE_DEFINE(sym, PBL_DMA_SF32LB_NUM_CHANNELS);                               \
+  PBL_DEVICE_INSTANCE(sym, struct pbl_dma_sf32lb, struct pbl_dma_controller, ctrl) = {             \
+    .ctrl =                                                                                        \
+        PBL_DMA_CONTROLLER_INIT(sym, _name, pbl_dma_sf32lb_init, nullptr, &pbl_dma_sf32lb_ops),    \
+    .base = (_base),                                                                               \
+    .window = PBL_DMA_SF32LB__UNWRAP _window,                                                      \
+    .clk = __VA_ARGS__,                                                                            \
+    .irqs = {_irq0, _irq1, _irq2, _irq3, _irq4, _irq5, _irq6, _irq7},                              \
+    .boundary = (_boundary),                                                                       \
+    .gpdma = (_gpdma),                                                                             \
+  };                                                                                               \
+  PBL_DMA_SF32LB_CHAN_IRQ(sym, 0, _irq0);                                                          \
+  PBL_DMA_SF32LB_CHAN_IRQ(sym, 1, _irq1);                                                          \
+  PBL_DMA_SF32LB_CHAN_IRQ(sym, 2, _irq2);                                                          \
+  PBL_DMA_SF32LB_CHAN_IRQ(sym, 3, _irq3);                                                          \
+  PBL_DMA_SF32LB_CHAN_IRQ(sym, 4, _irq4);                                                          \
+  PBL_DMA_SF32LB_CHAN_IRQ(sym, 5, _irq5);                                                          \
+  PBL_DMA_SF32LB_CHAN_IRQ(sym, 6, _irq6);                                                          \
   PBL_DMA_SF32LB_CHAN_IRQ(sym, 7, _irq7)
 /** @endcond */
 

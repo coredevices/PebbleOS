@@ -704,3 +704,4 @@ const struct pbl_spi_mem_ops pbl_spi_mem_sf32lb_mpi_ops = {
 
 #include PBL_DT_INSTANCES(sifli_sf32lb52_mpi_spi_mem)
 #include PBL_DT_INSTANCES(sifli_sf32lb57_mpi_spi_mem)
+#include PBL_DT_INSTANCES(sifli_sf32lb58_mpi_spi_mem)

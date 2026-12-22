@@ -3,6 +3,7 @@
 
 compatible:
   - sifli,sf32lb57-sdmmc
+  - sifli,sf32lb58-sdhci
   - arm,pl18x
 config: DISK_MMC
 class: disk

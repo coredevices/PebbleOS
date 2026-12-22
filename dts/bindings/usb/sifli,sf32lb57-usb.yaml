@@ -4,18 +4,21 @@
 $id: http://devicetree.org/schemas/usb/sifli,sf32lb57-usb.yaml#
 $schema: http://devicetree.org/meta-schemas/core.yaml#
 
-title: SiFli SF32LB57 USB controller
+title: SiFli SF32LB57 and SF32LB58 USB controllers
 
 maintainers:
   - Gerard Marull-Paretas <gerard@teslabs.com>
 
 description:
-  Mentor Graphics MUSB full-speed controller with its PHY, which the HPSYS
-  configuration enables, on PA35 (D+) and PA36 (D-).
+  Mentor Graphics MUSB controller with its PHY, which the HPSYS configuration
+  enables. The one of the SF32LB57 is full-speed, on PA35 (D+) and PA36 (D-),
+  and the one of the SF32LB58 high-speed, on pins of its own.
 
 properties:
   compatible:
-    const: sifli,sf32lb57-usb
+    enum:
+      - sifli,sf32lb57-usb
+      - sifli,sf32lb58-usb
 
   reg:
     maxItems: 1
@@ -28,12 +31,13 @@ properties:
 
   sifli,hpsys-cfg:
     $ref: /schemas/types.yaml#/definitions/phandle
-    description: HPSYS configuration, which enables the PHY and the bandgap it runs from.
+    description: HPSYS configuration, which enables the PHY and the bandgap of the SF32LB57.
 
   sifli,fifo-size:
     $ref: /schemas/types.yaml#/definitions/uint32
     description:
-      Bytes of FIFO RAM that hold packets correctly, endpoint 0's included.
+      Bytes of FIFO RAM that hold packets correctly, endpoint 0's included,
+      where the controller's RAMINFO register does not tell.
       The SF32LB57 corrupts packets past its first 512 bytes, though the
       controller's RAMINFO register gives 1 KiB.
 
@@ -57,7 +61,14 @@ required:
   - interrupts
   - clocks
   - sifli,hpsys-cfg
-  - sifli,fifo-size
+
+if:
+  properties:
+    compatible:
+      const: sifli,sf32lb57-usb
+then:
+  required:
+    - sifli,fifo-size
 
 additionalProperties: false
 

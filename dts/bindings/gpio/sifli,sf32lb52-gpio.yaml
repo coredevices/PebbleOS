@@ -4,13 +4,14 @@
 $id: http://devicetree.org/schemas/gpio/sifli,sf32lb52-gpio.yaml#
 $schema: http://devicetree.org/meta-schemas/core.yaml#
 
-title: SiFli SF32LB52 GPIO controller (HPSYS GPIO1)
+title: SiFli SF32LB52 GPIO controller
 
 maintainers:
   - Gerard Marull-Paretas <gerard@teslabs.com>
 
 description:
-  GPIO controller of the PA pads. Each pad is also an interrupt source.
+  GPIO controller of the PA pads, in the HPSYS, or of the PB pads, in the
+  LPSYS of the SF32LB58. Each pad is also an interrupt source.
 
 allOf:
   - if:
@@ -23,12 +24,26 @@ allOf:
       properties:
         ngpios:
           maximum: 45
+  - if:
+      properties:
+        compatible:
+          enum:
+            - sifli,sf32lb52-gpio
+            - sifli,sf32lb57-gpio
+    then:
+      required:
+        - sifli,pmuc
+      properties:
+        ngpios:
+          maximum: 58
 
 properties:
   compatible:
     enum:
       - sifli,sf32lb52-gpio
       - sifli,sf32lb57-gpio
+      - sifli,sf32lb58-hpsys-gpio
+      - sifli,sf32lb58-lpsys-gpio
 
   reg:
     maxItems: 1
@@ -48,7 +63,7 @@ properties:
     const: 2
 
   ngpios:
-    maximum: 58
+    maximum: 94
 
   gpio-reserved-ranges: true
 
@@ -79,7 +94,6 @@ required:
   - gpio-controller
   - '#gpio-cells'
   - ngpios
-  - sifli,pmuc
   - interrupt-controller
   - '#interrupt-cells'
 

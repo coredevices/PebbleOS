@@ -6,6 +6,7 @@ compatible:
   - syscon
   - sifli,sf32lb52-pmuc
   - sifli,sf32lb57-pmuc
+  - sifli,sf32lb58-pmuc
 config: SYSCON_MMIO
 class: syscon
 symbol: "{sym}_syscon"

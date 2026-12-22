@@ -1,0 +1,14 @@
+# SPDX-FileCopyrightText: 2026 Core Devices LLC
+# SPDX-License-Identifier: Apache-2.0
+
+config XCCELA
+    bool
+    help
+      Xccela bus controller class (pbl/drivers/xccela.h), selected by
+      the drivers of Xccela memories.
+
+if XCCELA
+
+rsource "Kconfig.sf32lb58_mpi"
+
+endif # XCCELA

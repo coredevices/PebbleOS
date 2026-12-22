@@ -6,5 +6,5 @@ config CLK_SF32LB_LPSYS_RCC
     default y
     depends on DT_HAS_SIFLI_SF32LB52_LPSYS_RCC_ENABLED
     help
-      Clocks of the SiFli SF32LB52 and SF32LB57 LPSYS, which the LCPU runs
+      Clocks of the LPSYS of the SiFli SF32LB series, which the LCPU runs
       from.

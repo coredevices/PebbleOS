@@ -12,6 +12,7 @@ if PINCTRL
 rsource "Kconfig.gd32_afio"
 rsource "Kconfig.sf32lb52"
 rsource "Kconfig.sf32lb57"
+rsource "Kconfig.sf32lb58"
 rsource "Kconfig.stm32"
 rsource "Kconfig.pac55xx"
 rsource "Kconfig.rp2350"

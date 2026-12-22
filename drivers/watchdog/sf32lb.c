@@ -18,13 +18,22 @@
 
 #define WDT(reg)  SF32LB57_WDT_##reg##_OFFSET
 #define PMUC(reg) SF32LB57_PMUC_##reg##_OFFSET
+#elif defined(CONFIG_SOC_SF32LB58)
+#include <hardware/sf32lb52_wdt.h>
+#include <hardware/sf32lb58_hpsys_cfg.h>
+#include <hardware/sf32lb58_pmuc.h>
+
+#define WDT(reg)       SF32LB52_WDT_##reg##_OFFSET
+#define PMUC(reg)      SF32LB58_PMUC_##reg##_OFFSET
+#define HPSYS_CFG(reg) SF32LB58_HPSYS_CFG_##reg##_OFFSET
 #else
 #include <hardware/sf32lb52_hpsys_cfg.h>
 #include <hardware/sf32lb52_pmuc.h>
 #include <hardware/sf32lb52_wdt.h>
 
-#define WDT(reg)  SF32LB52_WDT_##reg##_OFFSET
-#define PMUC(reg) SF32LB52_PMUC_##reg##_OFFSET
+#define WDT(reg)       SF32LB52_WDT_##reg##_OFFSET
+#define PMUC(reg)      SF32LB52_PMUC_##reg##_OFFSET
+#define HPSYS_CFG(reg) SF32LB52_HPSYS_CFG_##reg##_OFFSET
 #endif
 
 #define WDT_CMD_TIMEOUT_US 48000U
@@ -95,8 +104,8 @@ static int prv_init(const struct pbl_watchdog *wdt) {
     return ret;
   }
 
-  ret = pbl_syscon_update_bits(sf32lb->cfg, SF32LB52_HPSYS_CFG_SYSCR_OFFSET,
-                               HPSYS_CFG_SYSCR_WDT1_REBOOT, HPSYS_CFG_SYSCR_WDT1_REBOOT);
+  ret = pbl_syscon_update_bits(sf32lb->cfg, HPSYS_CFG(SYSCR), HPSYS_CFG_SYSCR_WDT1_REBOOT,
+                               HPSYS_CFG_SYSCR_WDT1_REBOOT);
   if (ret != 0) {
     return ret;
   }
@@ -115,3 +124,4 @@ const struct pbl_watchdog_ops pbl_watchdog_sf32lb_ops = {
 
 #include PBL_DT_INSTANCES(sifli_sf32lb52_wdt)
 #include PBL_DT_INSTANCES(sifli_sf32lb57_iwdt)
+#include PBL_DT_INSTANCES(sifli_sf32lb58_wdt)

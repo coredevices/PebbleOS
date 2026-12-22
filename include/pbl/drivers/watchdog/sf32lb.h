@@ -12,7 +12,7 @@
 /**
  * @defgroup drivers_watchdog_sf32lb SiFli SF32LB watchdog
  * @ingroup drivers_watchdog
- * @brief WDT1 of the SF32LB52 and IWDT of the SF32LB57.
+ * @brief WDT1 of the SF32LB52 and SF32LB58, and IWDT of the SF32LB57.
  *
  * The device starts the watchdog when it comes up, with a timeout of
  * @c CONFIG_WATCHDOG_TIMEOUT_MS at the rate of its clock. Until then, the watchdog the

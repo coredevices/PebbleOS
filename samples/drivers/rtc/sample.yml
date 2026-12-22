@@ -12,5 +12,6 @@ integration:
   - qemu_pebble/m33
   - obelix@pvt
   - sf32lb57_dpi_hdk
+  - sf32lb58_devkit_lcd
   - stm32h747i_disco/m7
   - rpi_pico2_w

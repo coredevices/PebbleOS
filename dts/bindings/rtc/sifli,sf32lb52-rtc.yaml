@@ -11,10 +11,31 @@ maintainers:
 
 description:
   Calendar RTC of the SF32LB52. It selects clk_rtc, LRC10 or LXT32, which it
-  counts and provides to the low-power timers and the Bluetooth sleep timer.
+  counts and provides to the low-power timers and the Bluetooth sleep timer. The
+  one of the SF32LB58 counts clk_lp, which the PMUC selects.
 
 allOf:
   - $ref: rtc.yaml#
+  - if:
+      properties:
+        compatible:
+          const: sifli,sf32lb58-rtc
+    then:
+      properties:
+        "#clock-cells": false
+        clocks:
+          items:
+            - description: clk_lp
+        clock-names: false
+    else:
+      properties:
+        clocks:
+          items:
+            - description: LRC10 oscillator
+            - description: LXT32 oscillator
+      required:
+        - "#clock-cells"
+        - clock-names
 
 properties:
   compatible:
@@ -23,6 +44,7 @@ properties:
       - items:
           - const: sifli,sf32lb57-rtc
           - const: sifli,sf32lb52-rtc
+      - const: sifli,sf32lb58-rtc
 
   reg:
     maxItems: 1
@@ -34,9 +56,8 @@ properties:
     const: 0
 
   clocks:
-    items:
-      - description: LRC10 oscillator
-      - description: LXT32 oscillator
+    minItems: 1
+    maxItems: 2
 
   clock-names:
     items:
@@ -51,9 +72,7 @@ required:
   - compatible
   - reg
   - interrupts
-  - "#clock-cells"
   - clocks
-  - clock-names
   - sifli,hpsys-cfg
 
 unevaluatedProperties: false

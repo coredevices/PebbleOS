@@ -10,7 +10,7 @@
 /**
  * @defgroup drivers_reset_cause_sf32lb_pmuc SiFli SF32LB PMUC
  * @ingroup drivers_reset_cause
- * @brief Wake and reset sources latched by the PMUC of the SF32LB52 and SF32LB57.
+ * @brief Wake and reset sources latched by the PMUC of the SF32LB52, SF32LB57 and SF32LB58.
  * @{
  */
 

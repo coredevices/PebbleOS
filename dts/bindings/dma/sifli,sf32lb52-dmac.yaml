@@ -11,10 +11,11 @@ maintainers:
 
 description:
   Eight-channel DMA controller of the SF32LB52, and the GPDMA and LPSYS DMA
-  controller of the SF32LB57, a superset of it. DMA specifiers take three cells, the channel
+  controller of the SF32LB57, a superset of it. In the SF32LB58 the memory of a
+  transfer cannot cross a 1 MiB boundary. DMA specifiers take three cells, the channel
   (0 to 7), the request line (0 to 63) and the priority (0 low to 3 very high). The
-  request lines and priorities are named in dt-bindings/dma/sifli,sf32lb52-dmac.h
-  and dt-bindings/dma/sifli,sf32lb57-gpdma.h.
+  request lines and priorities are named in dt-bindings/dma/sifli,sf32lb52-dmac.h,
+  dt-bindings/dma/sifli,sf32lb57-gpdma.h and dt-bindings/dma/sifli,sf32lb58-dmac.h.
 
 allOf:
   - $ref: /schemas/dma/dma-controller.yaml#
@@ -26,7 +27,9 @@ properties:
       - items:
           - const: sifli,sf32lb57-dmac
           - const: sifli,sf32lb52-dmac
-      - const: sifli,sf32lb57-gpdma
+      - enum:
+          - sifli,sf32lb57-gpdma
+          - sifli,sf32lb58-dmac
 
   reg:
     maxItems: 1

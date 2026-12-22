@@ -13,11 +13,14 @@ description:
   Crypto engine with its own bus master. Its AES unit runs ECB, CBC and CTR
   with 128, 192 or 256-bit keys, given by software or the root key in
   eFuse. Its hash unit computes SHA-1, SHA-224, SHA-256 and SM3, and can
-  resume from an intermediate state.
+  resume from an intermediate state. The engine of the SF32LB58 has no hash
+  unit.
 
 properties:
   compatible:
-    const: sifli,sf32lb52-aes
+    enum:
+      - sifli,sf32lb52-aes
+      - sifli,sf32lb58-aes
 
   reg:
     maxItems: 1

@@ -36,3 +36,4 @@ const struct pbl_reset_controller_ops pbl_reset_sf32lb_ops = {
 
 #include PBL_DT_INSTANCES(sifli_sf32lb52_hpsys_rcc_reset)
 #include PBL_DT_INSTANCES(sifli_sf32lb57_hpsys_rcc_reset)
+#include PBL_DT_INSTANCES(sifli_sf32lb58_hpsys_rcc_reset)

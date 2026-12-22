@@ -4,12 +4,13 @@
 config UDC_MUSB
     bool "Mentor Graphics MUSB"
     default y
-    depends on DT_HAS_SIFLI_SF32LB57_USB_ENABLED
+    depends on DT_HAS_SIFLI_SF32LB57_USB_ENABLED || DT_HAS_SIFLI_SF32LB58_USB_ENABLED
     select CLK
     select PINCTRL
     help
       Device mode of the Mentor Graphics MUSB controller, as the USB
-      controller of the SiFli SF32LB57, at full speed, through its FIFOs.
+      controller of the SiFli SF32LB57, at full speed, and SF32LB58, at
+      high speed, through its FIFOs.
 
 config UDC_MUSB_IRQ_PRIO
     int "Interrupt priority"

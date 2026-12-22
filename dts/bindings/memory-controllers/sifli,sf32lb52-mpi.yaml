@@ -22,6 +22,7 @@ properties:
     enum:
       - sifli,sf32lb52-mpi
       - sifli,sf32lb57-mpi
+      - sifli,sf32lb58-mpi
 
   reg:
     items:
@@ -29,7 +30,8 @@ properties:
       - description: memory-mapped window, on the code bus
       - description:
           the same window on the system bus, which data and the other bus
-          masters, as DMA, go through
+          masters, as DMA, go through; both buses have the MPI5 of the
+          SF32LB58, in the LPSYS, at the same address
 
   reg-names:
     items:

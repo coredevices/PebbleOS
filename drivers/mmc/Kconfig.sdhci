@@ -1,0 +1,20 @@
+# SPDX-FileCopyrightText: 2026 Core Devices LLC
+# SPDX-License-Identifier: Apache-2.0
+
+config MMC_SDHCI
+    bool "SDHCI"
+    default y
+    depends on DT_HAS_SIFLI_SF32LB58_SDHCI_ENABLED
+    select CLK
+    select PINCTRL
+    select RESET
+    help
+      Support for controllers with the SD Host Controller Interface, with
+      their single buffer DMA.
+
+config MMC_SDHCI_IRQ_PRIO
+    int "Interrupt priority"
+    default 1
+    depends on MMC_SDHCI
+    help
+      Priority of the controller interrupts.

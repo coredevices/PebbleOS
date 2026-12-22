@@ -16,7 +16,6 @@
 #include <pbl/util/units.h>
 
 #include <hardware/sf32lb52_efusec.h>
-#include <hardware/sf32lb52_pmuc.h>
 
 #define RD_STROBE_NS    500U
 #define PCLK_MAX_HZ     120000000U
@@ -24,8 +23,6 @@
 
 // Reads need the HPSYS LDO raised
 #define VOUT_BOOST     3U
-#define VOUT_READ_MIN  0xeU
-#define VOUT_READ_MAX  0xfU
 #define VOUT_SETTLE_US 20U
 
 static const struct pbl_nvmem_sf32lb *prv_efuse(const struct pbl_nvmem *nvmem) {
@@ -60,17 +57,17 @@ static_assert(SF32LB57_EFUSE_SIZE == SF32LB52_EFUSEC_BANK_SIZE * 3U);
 
 // Raise the HPSYS LDO for a read, where the series needs it, returning what to restore
 static uint32_t prv_vout_boost(const struct pbl_nvmem_sf32lb *efuse) {
-  const uintptr_t vout = efuse->pmuc + SF32LB52_PMUC_HPSYS_VOUT_OFFSET;
-  const uint32_t vout_saved = pbl_readl(vout);
-  uint32_t vout_read = vout_saved + VOUT_BOOST;
+  const uint32_t max = PBL_FIELD_GET(efuse->vout_mask, UINT32_MAX);
+  const uint32_t vout_saved = pbl_readl(efuse->vout) & efuse->vout_mask;
+  uint32_t vout_read = PBL_FIELD_GET(efuse->vout_mask, vout_saved) + VOUT_BOOST;
 
-  if (vout_read < VOUT_READ_MIN) {
-    vout_read = VOUT_READ_MIN;
-  } else if (vout_read > VOUT_READ_MAX) {
-    vout_read = VOUT_READ_MAX;
+  if (vout_read < efuse->vout_min) {
+    vout_read = efuse->vout_min;
+  } else if (vout_read > max) {
+    vout_read = max;
   }
 
-  pbl_writel(vout_read, vout);
+  pbl_modifyl(efuse->vout_mask, PBL_FIELD_PREP(efuse->vout_mask, vout_read), efuse->vout);
   pbl_busy_wait_us(VOUT_SETTLE_US);
 
   return vout_saved;
@@ -84,7 +81,7 @@ static int prv_read_bank(const struct pbl_nvmem_sf32lb *efuse, unsigned int bank
   uint32_t vout_saved = 0U;
   int ret;
 
-  if (efuse->pmuc != 0U) {
+  if (efuse->vout != 0U) {
     vout_saved = prv_vout_boost(efuse);
   }
 
@@ -102,8 +99,8 @@ static int prv_read_bank(const struct pbl_nvmem_sf32lb *efuse, unsigned int bank
     }
   }
 
-  if (efuse->pmuc != 0U) {
-    pbl_writel(vout_saved, efuse->pmuc + SF32LB52_PMUC_HPSYS_VOUT_OFFSET);
+  if (efuse->vout != 0U) {
+    pbl_modifyl(efuse->vout_mask, vout_saved, efuse->vout);
   }
 
   return ret;
@@ -162,3 +159,4 @@ const struct pbl_nvmem_ops pbl_nvmem_sf32lb_ops = {
 
 #include PBL_DT_INSTANCES(sifli_sf32lb52_efuse_nvmem)
 #include PBL_DT_INSTANCES(sifli_sf32lb57_efuse_nvmem)
+#include PBL_DT_INSTANCES(sifli_sf32lb58_efuse_nvmem)

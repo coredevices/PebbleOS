@@ -19,7 +19,9 @@ properties:
     oneOf:
       - const: sifli,sf32lb52-gptim
       - items:
-          - const: sifli,sf32lb57-gptim
+          - enum:
+              - sifli,sf32lb57-gptim
+              - sifli,sf32lb58-gptim
           - const: sifli,sf32lb52-gptim
 
   reg:
@@ -45,7 +47,9 @@ properties:
         oneOf:
           - const: sifli,sf32lb52-gptim-pwm
           - items:
-              - const: sifli,sf32lb57-gptim-pwm
+              - enum:
+                  - sifli,sf32lb57-gptim-pwm
+                  - sifli,sf32lb58-gptim-pwm
               - const: sifli,sf32lb52-gptim-pwm
 
       "#pwm-cells":

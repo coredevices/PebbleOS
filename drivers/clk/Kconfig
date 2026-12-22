@@ -40,6 +40,8 @@ rsource "Kconfig.cal"
 rsource "Kconfig.sf32lb52_pmuc"
 rsource "Kconfig.sf32lb52_hxt"
 rsource "Kconfig.sf32lb57_pmuc"
+rsource "Kconfig.sf32lb58_hpsys_rcc"
+rsource "Kconfig.sf32lb58_pmuc"
 rsource "Kconfig.sf32lb_lpsys_rcc"
 rsource "Kconfig.sf32lb52_rtc"
 

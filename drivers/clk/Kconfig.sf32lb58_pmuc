@@ -1,0 +1,11 @@
+# SPDX-FileCopyrightText: 2026 Core Devices LLC
+# SPDX-License-Identifier: Apache-2.0
+
+config CLK_SF32LB58_PMUC
+    bool "SiFli SF32LB58 PMUC"
+    default y
+    depends on DT_HAS_SIFLI_SF32LB58_PMUC_ENABLED
+    help
+      Oscillators of the SiFli SF32LB58 PMUC: the LRC10 and HRC48 RC
+      oscillators at their nominal rates, the crystal oscillators and
+      clk_lp.

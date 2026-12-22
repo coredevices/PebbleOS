@@ -10,8 +10,8 @@ maintainers:
   - Gerard Marull-Paretas <gerard@teslabs.com>
 
 description:
-  CAN controller of the SF32LB57, a Fraunhofer IPMS CAN-CTRL core with its
-  registers packed in 32-bit words. Its time quanta are counted in the
+  CAN controller of the SF32LB57 and SF32LB58, a Fraunhofer IPMS CAN-CTRL core
+  with its registers packed in 32-bit words. Its time quanta are counted in the
   controller clock.
 
 allOf:
@@ -19,7 +19,11 @@ allOf:
 
 properties:
   compatible:
-    const: sifli,sf32lb57-can
+    oneOf:
+      - const: sifli,sf32lb57-can
+      - items:
+          - const: sifli,sf32lb58-can
+          - const: sifli,sf32lb57-can
 
   reg:
     maxItems: 1

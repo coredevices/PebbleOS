@@ -1,0 +1,9 @@
+# SPDX-FileCopyrightText: 2026 Core Devices LLC
+# SPDX-License-Identifier: Apache-2.0
+
+config CLK_SF32LB58_HPSYS_RCC
+    bool "SiFli SF32LB58 HPSYS RCC"
+    default y
+    depends on DT_HAS_SIFLI_SF32LB58_HPSYS_RCC_ENABLED
+    help
+      Clock controller of the SiFli SF32LB58 HPSYS RCC.

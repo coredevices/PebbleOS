@@ -11,7 +11,11 @@ maintainers:
 
 properties:
   compatible:
-    const: sifli,sf32lb52-crc
+    oneOf:
+      - const: sifli,sf32lb52-crc
+      - items:
+          - const: sifli,sf32lb58-crc
+          - const: sifli,sf32lb52-crc
 
   reg:
     maxItems: 1

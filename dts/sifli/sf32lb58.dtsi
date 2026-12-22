@@ -1,0 +1,451 @@
+// SPDX-FileCopyrightText: 2026 Core Devices LLC
+// SPDX-License-Identifier: (GPL-2.0-only OR BSD-2-Clause)
+
+#include <dt-bindings/clock/sifli,sf32lb52-lpsys-rcc.h>
+#include <dt-bindings/clock/sifli,sf32lb58-hpsys-rcc.h>
+#include <dt-bindings/clock/sifli,sf32lb58-pmuc.h>
+#include <dt-bindings/dma/sifli,sf32lb58-dmac.h>
+#include <dt-bindings/interrupt-controller/irq.h>
+#include <dt-bindings/reset/sifli,sf32lb58-hpsys-rcc.h>
+
+/ {
+	#address-cells = <1>;
+	#size-cells = <1>;
+
+	cpus {
+		#address-cells = <1>;
+		#size-cells = <0>;
+
+		cpu0: cpu@0 {
+			compatible = "armchina,star-mc1";
+			device_type = "cpu";
+			reg = <0>;
+		};
+	};
+
+	sram0: memory@20000000 {
+		device_type = "memory";
+		reg = <0x20000000 0x200000>;
+	};
+
+	nvic: interrupt-controller@e000e100 {
+		compatible = "arm,v8m-nvic";
+		reg = <0xe000e100 0xc00>;
+		interrupt-controller;
+		#interrupt-cells = <1>;
+		#address-cells = <0>;
+		arm,num-irq-priority-bits = <3>;
+	};
+
+	reserved-memory {
+		#address-cells = <1>;
+		#size-cells = <1>;
+		ranges;
+
+		/* Buffers of the HCPU to LCPU mailbox channels */
+		ipc_bufs: memory@201ffc00 {
+			reg = <0x201ffc00 0x400>;
+			no-map;
+		};
+	};
+
+	xtal48m: clock-48000000 {
+		compatible = "fixed-clock";
+		#clock-cells = <0>;
+		clock-frequency = <48000000>;
+	};
+
+	soc {
+		compatible = "simple-bus";
+		#address-cells = <1>;
+		#size-cells = <1>;
+		interrupt-parent = <&nvic>;
+		ranges;
+
+		hpsys_rcc: clock-controller@40000000 {
+			compatible = "sifli,sf32lb58-hpsys-rcc";
+			reg = <0x40000000 0x1000>;
+			#clock-cells = <1>;
+			#reset-cells = <1>;
+			clocks = <&pmuc SF32LB58_PMUC_CLK_HRC48>, <&pmuc SF32LB58_PMUC_CLK_HXT48>,
+				 <&pmuc SF32LB58_PMUC_CLK_HXT48_DLL>;
+			clock-names = "hrc48", "hxt48", "hxt48-dll";
+			sifli,hpsys-cfg = <&hpsys_cfg>;
+			assigned-clocks = <&hpsys_rcc SF32LB58_HPSYS_RCC_CLK_DLL1>,
+					  <&hpsys_rcc SF32LB58_HPSYS_RCC_CLK_DLL2>,
+					  <&hpsys_rcc SF32LB58_HPSYS_RCC_CLK_SYS>,
+					  <&hpsys_rcc SF32LB58_HPSYS_RCC_CLK_HCLK>,
+					  <&hpsys_rcc SF32LB58_HPSYS_RCC_CLK_PCLK>,
+					  <&hpsys_rcc SF32LB58_HPSYS_RCC_CLK_PCLK2>;
+			assigned-clock-parents = <0>, <0>,
+						 <&hpsys_rcc SF32LB58_HPSYS_RCC_CLK_DLL1>,
+						 <0>, <0>, <0>;
+			assigned-clock-rates = <240000000>, <288000000>, <0>, <240000000>,
+					       <60000000>, <7500000>;
+		};
+
+		dmac1: dma-controller@40001000 {
+			compatible = "sifli,sf32lb58-dmac";
+			reg = <0x40001000 0x1000>;
+			interrupts = <50>, <51>, <52>, <53>, <54>, <55>, <56>, <57>;
+			clocks = <&hpsys_rcc SF32LB58_HPSYS_RCC_CLK_DMAC1>;
+			#dma-cells = <3>;
+			dma-channels = <8>;
+		};
+
+		pinctrl_hpsys: pinctrl@40003000 {
+			compatible = "sifli,sf32lb58-hpsys-pinctrl";
+			reg = <0x40003000 0x1000>;
+		};
+
+		usart1: serial@40004000 {
+			compatible = "sifli,sf32lb58-usart", "sifli,sf32lb52-usart";
+			reg = <0x40004000 0x1000>;
+			interrupts = <59>;
+			clocks = <&hpsys_rcc SF32LB58_HPSYS_RCC_CLK_USART1>;
+			resets = <&hpsys_rcc SF32LB58_HPSYS_RCC_RST_USART1>;
+			status = "disabled";
+		};
+
+		usart2: serial@40005000 {
+			compatible = "sifli,sf32lb58-usart", "sifli,sf32lb52-usart";
+			reg = <0x40005000 0x1000>;
+			interrupts = <74>;
+			clocks = <&hpsys_rcc SF32LB58_HPSYS_RCC_CLK_USART2>;
+			resets = <&hpsys_rcc SF32LB58_HPSYS_RCC_RST_USART2>;
+			status = "disabled";
+		};
+
+		hpsys_cfg: syscon@4000b000 {
+			compatible = "sifli,sf32lb58-hpsys-cfg", "syscon";
+			reg = <0x4000b000 0x1000>;
+		};
+
+		efuse: efuse@4000c000 {
+			compatible = "sifli,sf32lb58-efuse";
+			reg = <0x4000c000 0x1000>;
+			clocks = <&hpsys_rcc SF32LB58_HPSYS_RCC_CLK_EFUSEC>;
+			sifli,pmuc = <&pmuc>;
+			read-only;
+
+			nvmem-layout {
+				compatible = "fixed-layout";
+				#address-cells = <1>;
+				#size-cells = <1>;
+
+				unique_id: unique-id@0 {
+					reg = <0x0 0x10>;
+				};
+			};
+		};
+
+		crypto: crypto@4000d000 {
+			compatible = "sifli,sf32lb58-aes";
+			reg = <0x4000d000 0x1000>;
+			interrupts = <67>;
+			clocks = <&hpsys_rcc SF32LB58_HPSYS_RCC_CLK_AES>;
+			resets = <&hpsys_rcc SF32LB58_HPSYS_RCC_RST_AES>;
+		};
+
+		trng: rng@4000f000 {
+			compatible = "sifli,sf32lb58-trng", "sifli,sf32lb52-trng";
+			reg = <0x4000f000 0x1000>;
+			clocks = <&hpsys_rcc SF32LB58_HPSYS_RCC_CLK_TRNG>;
+		};
+
+		gptim1: timer@40010000 {
+			compatible = "sifli,sf32lb58-gptim", "sifli,sf32lb52-gptim";
+			reg = <0x40010000 0x1000>;
+			interrupts = <70>;
+			clocks = <&hpsys_rcc SF32LB58_HPSYS_RCC_CLK_GPTIM1>;
+			resets = <&hpsys_rcc SF32LB58_HPSYS_RCC_RST_GPTIM1>;
+			status = "disabled";
+
+			gptim1_pwm: pwm {
+				compatible = "sifli,sf32lb58-gptim-pwm", "sifli,sf32lb52-gptim-pwm";
+				#pwm-cells = <3>;
+				status = "disabled";
+			};
+		};
+
+		gptim2: timer@40011000 {
+			compatible = "sifli,sf32lb58-gptim", "sifli,sf32lb52-gptim";
+			reg = <0x40011000 0x1000>;
+			interrupts = <71>;
+			clocks = <&hpsys_rcc SF32LB58_HPSYS_RCC_CLK_GPTIM2>;
+			resets = <&hpsys_rcc SF32LB58_HPSYS_RCC_RST_GPTIM2>;
+			status = "disabled";
+
+			gptim2_pwm: pwm {
+				compatible = "sifli,sf32lb58-gptim-pwm", "sifli,sf32lb52-gptim-pwm";
+				#pwm-cells = <3>;
+				status = "disabled";
+			};
+		};
+
+		wdt1: watchdog@40014000 {
+			compatible = "sifli,sf32lb58-wdt";
+			reg = <0x40014000 0x1000>;
+			clocks = <&pmuc SF32LB58_PMUC_CLK_LP>;
+			sifli,hpsys-cfg = <&hpsys_cfg>;
+			sifli,pmuc = <&pmuc>;
+			status = "disabled";
+		};
+
+		dmac2: dma-controller@40018000 {
+			compatible = "sifli,sf32lb58-dmac";
+			reg = <0x40018000 0x1000>;
+			interrupts = <96>, <97>, <98>, <99>, <100>, <101>, <102>, <103>;
+			clocks = <&hpsys_rcc SF32LB58_HPSYS_RCC_CLK_DMAC2>;
+			#dma-cells = <3>;
+			dma-channels = <8>;
+		};
+
+		i2c1: i2c@4001c000 {
+			compatible = "sifli,sf32lb58-i2c", "sifli,sf32lb52-i2c";
+			reg = <0x4001c000 0x1000>;
+			interrupts = <61>;
+			clocks = <&hpsys_rcc SF32LB58_HPSYS_RCC_CLK_I2C1>;
+			#address-cells = <1>;
+			#size-cells = <0>;
+			status = "disabled";
+		};
+
+		i2c2: i2c@4001d000 {
+			compatible = "sifli,sf32lb58-i2c", "sifli,sf32lb52-i2c";
+			reg = <0x4001d000 0x1000>;
+			interrupts = <76>;
+			clocks = <&hpsys_rcc SF32LB58_HPSYS_RCC_CLK_I2C2>;
+			#address-cells = <1>;
+			#size-cells = <0>;
+			status = "disabled";
+		};
+
+		i2c3: i2c@40022000 {
+			compatible = "sifli,sf32lb58-i2c", "sifli,sf32lb52-i2c";
+			reg = <0x40022000 0x1000>;
+			interrupts = <93>;
+			clocks = <&hpsys_rcc SF32LB58_HPSYS_RCC_CLK_I2C3>;
+			#address-cells = <1>;
+			#size-cells = <0>;
+			status = "disabled";
+		};
+
+		usart3: serial@40029000 {
+			compatible = "sifli,sf32lb58-usart", "sifli,sf32lb52-usart";
+			reg = <0x40029000 0x1000>;
+			interrupts = <107>;
+			clocks = <&hpsys_rcc SF32LB58_HPSYS_RCC_CLK_USART3>;
+			resets = <&hpsys_rcc SF32LB58_HPSYS_RCC_RST_USART3>;
+			status = "disabled";
+		};
+
+		can1: can@4002b000 {
+			compatible = "sifli,sf32lb58-can", "sifli,sf32lb57-can";
+			reg = <0x4002b000 0x1000>;
+			interrupts = <110>;
+			clocks = <&hpsys_rcc SF32LB58_HPSYS_RCC_CLK_CAN1>;
+			resets = <&hpsys_rcc SF32LB58_HPSYS_RCC_RST_CAN1>;
+			status = "disabled";
+		};
+
+		can2: can@4002c000 {
+			compatible = "sifli,sf32lb58-can", "sifli,sf32lb57-can";
+			reg = <0x4002c000 0x1000>;
+			interrupts = <111>;
+			clocks = <&hpsys_rcc SF32LB58_HPSYS_RCC_CLK_CAN2>;
+			resets = <&hpsys_rcc SF32LB58_HPSYS_RCC_RST_CAN2>;
+			status = "disabled";
+		};
+
+		i2c4: i2c@4002f000 {
+			compatible = "sifli,sf32lb58-i2c", "sifli,sf32lb52-i2c";
+			reg = <0x4002f000 0x1000>;
+			interrupts = <115>;
+			clocks = <&hpsys_rcc SF32LB58_HPSYS_RCC_CLK_I2C4>;
+			#address-cells = <1>;
+			#size-cells = <0>;
+			status = "disabled";
+		};
+
+		hpsys_aon: syscon@40040000 {
+			compatible = "sifli,sf32lb58-hpsys-aon", "syscon";
+			reg = <0x40040000 0x1000>;
+		};
+
+		lptim1: timer@40041000 {
+			compatible = "sifli,sf32lb58-lptim", "sifli,sf32lb52-lptim";
+			reg = <0x40041000 0x1000>;
+			interrupts = <46>;
+			clocks = <&pmuc SF32LB58_PMUC_CLK_LP>;
+			status = "disabled";
+
+			lptim1_timer: timer {
+				compatible = "sifli,sf32lb58-lptim-timer", "sifli,sf32lb52-lptim-timer";
+				status = "disabled";
+			};
+		};
+
+		gpio1: gpio@40080000 {
+			compatible = "sifli,sf32lb58-hpsys-gpio";
+			reg = <0x40080000 0x1000>;
+			interrupts = <84>;
+			clocks = <&hpsys_rcc SF32LB58_HPSYS_RCC_CLK_GPIO1>;
+			gpio-controller;
+			gpio-ranges = <&pinctrl_hpsys 0 40 94>;
+			#gpio-cells = <2>;
+			ngpios = <94>;
+			interrupt-controller;
+			#interrupt-cells = <2>;
+		};
+
+		mpi1: spi@40081000 {
+			compatible = "sifli,sf32lb58-mpi";
+			reg = <0x40081000 0x1000>, <0x10000000 0x2000000>,
+			      <0x60000000 0x2000000>;
+			reg-names = "mpi", "mpi_mm", "mpi_mm_sbus";
+			interrupts = <85>;
+			clocks = <&hpsys_rcc SF32LB58_HPSYS_RCC_CLK_MPI1>;
+			#address-cells = <1>;
+			#size-cells = <0>;
+			status = "disabled";
+		};
+
+		mpi2: spi@40082000 {
+			compatible = "sifli,sf32lb58-mpi";
+			reg = <0x40082000 0x1000>, <0x12000000 0x2000000>,
+			      <0x62000000 0x2000000>;
+			reg-names = "mpi", "mpi_mm", "mpi_mm_sbus";
+			interrupts = <86>;
+			clocks = <&hpsys_rcc SF32LB58_HPSYS_RCC_CLK_MPI2>;
+			#address-cells = <1>;
+			#size-cells = <0>;
+			status = "disabled";
+		};
+
+		mpi3: spi@40083000 {
+			compatible = "sifli,sf32lb58-mpi";
+			reg = <0x40083000 0x1000>, <0x14000000 0x4000000>,
+			      <0x64000000 0x4000000>;
+			reg-names = "mpi", "mpi_mm", "mpi_mm_sbus";
+			interrupts = <87>;
+			clocks = <&hpsys_rcc SF32LB58_HPSYS_RCC_CLK_MPI3>;
+			#address-cells = <1>;
+			#size-cells = <0>;
+			status = "disabled";
+		};
+
+		mpi4: spi@40084000 {
+			compatible = "sifli,sf32lb58-mpi";
+			reg = <0x40084000 0x1000>, <0x18000000 0x4000000>,
+			      <0x68000000 0x4000000>;
+			reg-names = "mpi", "mpi_mm", "mpi_mm_sbus";
+			interrupts = <88>;
+			clocks = <&hpsys_rcc SF32LB58_HPSYS_RCC_CLK_MPI4>;
+			#address-cells = <1>;
+			#size-cells = <0>;
+			status = "disabled";
+		};
+
+		sdmmc1: mmc@40085000 {
+			compatible = "sifli,sf32lb58-sdhci";
+			reg = <0x40085000 0x1000>;
+			interrupts = <79>;
+			clocks = <&hpsys_rcc SF32LB58_HPSYS_RCC_CLK_SDMMC1>;
+			resets = <&hpsys_rcc SF32LB58_HPSYS_RCC_RST_SDMMC1>;
+			max-frequency = <48000000>;
+			status = "disabled";
+		};
+
+		sdmmc2: mmc@40086000 {
+			compatible = "sifli,sf32lb58-sdhci";
+			reg = <0x40086000 0x1000>;
+			interrupts = <80>;
+			clocks = <&hpsys_rcc SF32LB58_HPSYS_RCC_CLK_SDMMC2>;
+			resets = <&hpsys_rcc SF32LB58_HPSYS_RCC_RST_SDMMC2>;
+			max-frequency = <48000000>;
+			status = "disabled";
+		};
+
+		usbc: usb@40087000 {
+			compatible = "sifli,sf32lb58-usb";
+			reg = <0x40087000 0x1000>;
+			interrupts = <92>;
+			clocks = <&hpsys_rcc SF32LB58_HPSYS_RCC_CLK_USBC>;
+			assigned-clocks = <&hpsys_rcc SF32LB58_HPSYS_RCC_CLK_USBC_K>;
+			assigned-clock-parents = <&hpsys_rcc SF32LB58_HPSYS_RCC_CLK_SYS>;
+			assigned-clock-rates = <60000000>;
+			sifli,hpsys-cfg = <&hpsys_cfg>;
+			status = "disabled";
+		};
+
+		crc1: crc@4008b000 {
+			compatible = "sifli,sf32lb58-crc", "sifli,sf32lb52-crc";
+			reg = <0x4008b000 0x1000>;
+			clocks = <&hpsys_rcc SF32LB58_HPSYS_RCC_CLK_CRC1>;
+		};
+
+		lpsys_rcc: clock-controller@50000000 {
+			compatible = "sifli,sf32lb58-lpsys-rcc", "sifli,sf32lb52-lpsys-rcc";
+			reg = <0x50000000 0x1000>;
+			#clock-cells = <1>;
+			clocks = <&pmuc SF32LB58_PMUC_CLK_HRC48>, <&pmuc SF32LB58_PMUC_CLK_HXT48>;
+			clock-names = "hrc48", "hxt48";
+			assigned-clocks = <&lpsys_rcc SF32LB52_LPSYS_RCC_CLK_SYS>,
+					  <&lpsys_rcc SF32LB52_LPSYS_RCC_CLK_PERI>;
+			assigned-clock-parents = <&pmuc SF32LB58_PMUC_CLK_HXT48>,
+						 <&pmuc SF32LB58_PMUC_CLK_HXT48>;
+		};
+
+		pinctrl_lpsys: pinctrl@50003000 {
+			compatible = "sifli,sf32lb58-lpsys-pinctrl";
+			reg = <0x50003000 0x1000>;
+		};
+
+		lpsys_aon: syscon@50040000 {
+			compatible = "sifli,sf32lb58-lpsys-aon", "syscon";
+			reg = <0x50040000 0x1000>;
+		};
+
+		pmuc: power-management@5004a000 {
+			compatible = "sifli,sf32lb58-pmuc";
+			reg = <0x5004a000 0x1000>;
+			#clock-cells = <1>;
+			clocks = <&xtal48m>;
+			clock-names = "hxt48";
+		};
+
+		rtc: rtc@5004b000 {
+			compatible = "sifli,sf32lb58-rtc";
+			reg = <0x5004b000 0x1000>;
+			interrupts = <49>;
+			clocks = <&pmuc SF32LB58_PMUC_CLK_LP>;
+			sifli,hpsys-cfg = <&hpsys_cfg>;
+		};
+
+		gpio2: gpio@50080000 {
+			compatible = "sifli,sf32lb58-lpsys-gpio";
+			reg = <0x50080000 0x1000>;
+			interrupts = <35>;
+			clocks = <&lpsys_rcc SF32LB52_LPSYS_RCC_CLK_HCLK>;
+			gpio-controller;
+			gpio-ranges = <&pinctrl_lpsys 0 6 60>;
+			#gpio-cells = <2>;
+			ngpios = <60>;
+			interrupt-controller;
+			#interrupt-cells = <2>;
+		};
+
+		mpi5: spi@50081000 {
+			compatible = "sifli,sf32lb58-mpi";
+			reg = <0x50081000 0x1000>, <0x1c000000 0x4000000>,
+			      <0x1c000000 0x4000000>;
+			reg-names = "mpi", "mpi_mm", "mpi_mm_sbus";
+			interrupts = <36>;
+			clocks = <&lpsys_rcc SF32LB52_LPSYS_RCC_CLK_HCLK>;
+			#address-cells = <1>;
+			#size-cells = <0>;
+			status = "disabled";
+		};
+	};
+};

@@ -90,7 +90,7 @@ board can be flashed with one runner and debugged with another;
 | --- | --- | --- |
 | `openocd` | asterix, stm32h747i_disco, nucleo_g431rb, nucleo_h723zg, nucleo_h743zi, stm32l562e_dk, rpi_pico2_w | flash (with resources), erase, debug, debugserver |
 | `nrfutil` | asterix, nrf52840dk, nrf52dk, nrf54l15dk, nrf54lm20dk | flash (with resources), erase |
-| `sftool` | obelix, getafix, sf32lb57_dpi_hdk | flash (with resources), erase |
+| `sftool` | obelix, getafix, sf32lb57_dpi_hdk, sf32lb58_devkit_lcd | flash (with resources), erase |
 | `jlink` | pac55723evk1 | flash, debug, debugserver |
 | `probe-rs` | asterix, obelix, getafix, stm32h747i_disco, nucleo_g431rb, nucleo_h723zg, nucleo_h743zi, stm32l562e_dk, nrf52840dk, nrf52dk, nrf54l15dk, nrf54lm20dk, rpi_pico2_w, gd32e507z_eval | flash, debug, debugserver |
 | `phone` | asterix, obelix, getafix | flash (always with resources) |

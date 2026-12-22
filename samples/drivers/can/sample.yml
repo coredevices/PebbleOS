@@ -17,5 +17,6 @@ roles:
   - can_bus
 integration:
   - sf32lb57_dpi_hdk
+  - sf32lb58_devkit_lcd
 # Needs another node on the bus, echo.py on the host
 build_only: true

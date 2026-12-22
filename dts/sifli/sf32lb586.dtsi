@@ -1,0 +1,361 @@
+// SPDX-FileCopyrightText: 2026 Core Devices LLC
+// SPDX-License-Identifier: (GPL-2.0-only OR BSD-2-Clause)
+
+#include "sf32lb58.dtsi"
+
+&pinctrl_hpsys {
+	mpi1_default: mpi1-default-state {
+		dio0-pins {
+			pins = "SA00";
+			function = "mpi1_dio0";
+			input-enable;
+			drive-strength = <8>;
+			bias-pull-down;
+		};
+
+		dio1-pins {
+			pins = "SA01";
+			function = "mpi1_dio1";
+			input-enable;
+			drive-strength = <8>;
+			bias-pull-down;
+		};
+
+		dio2-pins {
+			pins = "SA02";
+			function = "mpi1_dio2";
+			input-enable;
+			drive-strength = <8>;
+			bias-pull-down;
+		};
+
+		dio3-pins {
+			pins = "SA03";
+			function = "mpi1_dio3";
+			input-enable;
+			drive-strength = <8>;
+			bias-pull-down;
+		};
+
+		dio4-pins {
+			pins = "SA04";
+			function = "mpi1_dio4";
+			input-enable;
+			drive-strength = <8>;
+			bias-pull-down;
+		};
+
+		dio5-pins {
+			pins = "SA05";
+			function = "mpi1_dio5";
+			input-enable;
+			drive-strength = <8>;
+			bias-pull-down;
+		};
+
+		dio6-pins {
+			pins = "SA06";
+			function = "mpi1_dio6";
+			input-enable;
+			drive-strength = <8>;
+			bias-pull-down;
+		};
+
+		dio7-pins {
+			pins = "SA07";
+			function = "mpi1_dio7";
+			input-enable;
+			drive-strength = <8>;
+			bias-pull-down;
+		};
+
+		dqs0-pins {
+			pins = "SA08";
+			function = "mpi1_dqs0";
+			input-enable;
+			drive-strength = <8>;
+			bias-pull-down;
+		};
+
+		clk-pins {
+			pins = "SA09";
+			function = "mpi1_clk";
+			input-enable;
+			drive-strength = <8>;
+		};
+
+		cs-pins {
+			pins = "SA10";
+			function = "mpi1_cs";
+			input-enable;
+			drive-strength = <8>;
+		};
+
+		dio8-pins {
+			pins = "SA11";
+			function = "mpi1_dio8";
+			input-enable;
+			drive-strength = <8>;
+			bias-pull-down;
+		};
+
+		dio9-pins {
+			pins = "SA12";
+			function = "mpi1_dio9";
+			input-enable;
+			drive-strength = <8>;
+			bias-pull-down;
+		};
+
+		dio10-pins {
+			pins = "SA13";
+			function = "mpi1_dio10";
+			input-enable;
+			drive-strength = <8>;
+			bias-pull-down;
+		};
+
+		dio11-pins {
+			pins = "SA14";
+			function = "mpi1_dio11";
+			input-enable;
+			drive-strength = <8>;
+			bias-pull-down;
+		};
+
+		dio12-pins {
+			pins = "SA15";
+			function = "mpi1_dio12";
+			input-enable;
+			drive-strength = <8>;
+			bias-pull-down;
+		};
+
+		dio13-pins {
+			pins = "SA16";
+			function = "mpi1_dio13";
+			input-enable;
+			drive-strength = <8>;
+			bias-pull-down;
+		};
+
+		dio14-pins {
+			pins = "SA17";
+			function = "mpi1_dio14";
+			input-enable;
+			drive-strength = <8>;
+			bias-pull-down;
+		};
+
+		dio15-pins {
+			pins = "SA18";
+			function = "mpi1_dio15";
+			input-enable;
+			drive-strength = <8>;
+			bias-pull-down;
+		};
+
+		dqs1-pins {
+			pins = "SA19";
+			function = "mpi1_dqs1";
+			input-enable;
+			drive-strength = <8>;
+			bias-pull-down;
+		};
+	};
+
+	mpi2_default: mpi2-default-state {
+		dio0-pins {
+			pins = "SB00";
+			function = "mpi2_dio0";
+			input-enable;
+			drive-strength = <8>;
+			bias-pull-down;
+		};
+
+		dio1-pins {
+			pins = "SB01";
+			function = "mpi2_dio1";
+			input-enable;
+			drive-strength = <8>;
+			bias-pull-down;
+		};
+
+		dio2-pins {
+			pins = "SB02";
+			function = "mpi2_dio2";
+			input-enable;
+			drive-strength = <8>;
+			bias-pull-down;
+		};
+
+		dio3-pins {
+			pins = "SB03";
+			function = "mpi2_dio3";
+			input-enable;
+			drive-strength = <8>;
+			bias-pull-down;
+		};
+
+		dio4-pins {
+			pins = "SB04";
+			function = "mpi2_dio4";
+			input-enable;
+			drive-strength = <8>;
+			bias-pull-down;
+		};
+
+		dio5-pins {
+			pins = "SB05";
+			function = "mpi2_dio5";
+			input-enable;
+			drive-strength = <8>;
+			bias-pull-down;
+		};
+
+		dio6-pins {
+			pins = "SB06";
+			function = "mpi2_dio6";
+			input-enable;
+			drive-strength = <8>;
+			bias-pull-down;
+		};
+
+		dio7-pins {
+			pins = "SB07";
+			function = "mpi2_dio7";
+			input-enable;
+			drive-strength = <8>;
+			bias-pull-down;
+		};
+
+		dqs0-pins {
+			pins = "SB08";
+			function = "mpi2_dqs0";
+			input-enable;
+			drive-strength = <8>;
+			bias-pull-down;
+		};
+
+		clk-pins {
+			pins = "SB09";
+			function = "mpi2_clk";
+			input-enable;
+			drive-strength = <8>;
+		};
+
+		cs-pins {
+			pins = "SB10";
+			function = "mpi2_cs";
+			input-enable;
+			drive-strength = <8>;
+		};
+
+		dio8-pins {
+			pins = "SB11";
+			function = "mpi2_dio8";
+			input-enable;
+			drive-strength = <8>;
+			bias-pull-down;
+		};
+
+		dio9-pins {
+			pins = "SB12";
+			function = "mpi2_dio9";
+			input-enable;
+			drive-strength = <8>;
+			bias-pull-down;
+		};
+
+		dio10-pins {
+			pins = "SB13";
+			function = "mpi2_dio10";
+			input-enable;
+			drive-strength = <8>;
+			bias-pull-down;
+		};
+
+		dio11-pins {
+			pins = "SB14";
+			function = "mpi2_dio11";
+			input-enable;
+			drive-strength = <8>;
+			bias-pull-down;
+		};
+
+		dio12-pins {
+			pins = "SB15";
+			function = "mpi2_dio12";
+			input-enable;
+			drive-strength = <8>;
+			bias-pull-down;
+		};
+
+		dio13-pins {
+			pins = "SB16";
+			function = "mpi2_dio13";
+			input-enable;
+			drive-strength = <8>;
+			bias-pull-down;
+		};
+
+		dio14-pins {
+			pins = "SB17";
+			function = "mpi2_dio14";
+			input-enable;
+			drive-strength = <8>;
+			bias-pull-down;
+		};
+
+		dio15-pins {
+			pins = "SB18";
+			function = "mpi2_dio15";
+			input-enable;
+			drive-strength = <8>;
+			bias-pull-down;
+		};
+
+		dqs1-pins {
+			pins = "SB19";
+			function = "mpi2_dqs1";
+			input-enable;
+			drive-strength = <8>;
+			bias-pull-down;
+		};
+	};
+};
+
+&mpi1 {
+	pinctrl-0 = <&mpi1_default>;
+	pinctrl-names = "default";
+	assigned-clocks = <&hpsys_rcc SF32LB58_HPSYS_RCC_CLK_MPI1_K>;
+	assigned-clock-parents = <&hpsys_rcc SF32LB58_HPSYS_RCC_CLK_DLL2>;
+
+	psram1: psram@0 {
+		compatible = "apmemory,xccela-psram";
+		reg = <0>;
+		bus-width = <16>;
+	};
+};
+
+&mpi2 {
+	pinctrl-0 = <&mpi2_default>;
+	pinctrl-names = "default";
+	assigned-clocks = <&hpsys_rcc SF32LB58_HPSYS_RCC_CLK_MPI2_K>;
+	assigned-clock-parents = <&hpsys_rcc SF32LB58_HPSYS_RCC_CLK_DLL2>;
+
+	psram2: psram@0 {
+		compatible = "apmemory,xccela-psram";
+		reg = <0>;
+		bus-width = <16>;
+	};
+};
+
+&mpi5 {
+	sip_flash: flash@0 {
+		compatible = "jedec,spi-nor";
+		reg = <0>;
+		spi-rx-bus-width = <4>;
+		spi-tx-bus-width = <4>;
+	};
+};

@@ -1,0 +1,165 @@
+// SPDX-FileCopyrightText: 2026 Core Devices LLC
+// SPDX-License-Identifier: (GPL-2.0-only OR BSD-2-Clause)
+
+/dts-v1/;
+
+#include "sifli/sf32lb586.dtsi"
+#include "sf32lb58_devkit_lcd-pinctrl.dtsi"
+
+#include <dt-bindings/gpio/gpio.h>
+#include <dt-bindings/input/input.h>
+#include <dt-bindings/leds/common.h>
+
+/ {
+	model = "SiFli SF32LB58-DevKit-LCD";
+	compatible = "sifli,sf32lb58-devkit-lcd", "sifli,sf32lb586";
+
+	xtal32k: clock-32768 {
+		compatible = "fixed-clock";
+		#clock-cells = <0>;
+		clock-frequency = <32768>;
+	};
+
+	/* On the DSI and DPI display connectors */
+	backlight: backlight {
+		compatible = "pwm-backlight";
+		pwms = <&gptim2_pwm 3 10000 0>;
+	};
+
+	leds {
+		compatible = "gpio-leds";
+
+		led_green: led-0 {
+			label = "D-GREEN";
+			color = <LED_COLOR_ID_GREEN>;
+			gpios = <&gpio2 47 GPIO_ACTIVE_HIGH>;
+		};
+
+		led_blue: led-1 {
+			label = "D-BLUE";
+			color = <LED_COLOR_ID_BLUE>;
+			gpios = <&gpio2 48 GPIO_ACTIVE_HIGH>;
+		};
+	};
+
+	gpio-keys {
+		compatible = "gpio-keys";
+
+		button-0 {
+			label = "KEY1";
+			linux,code = <KEY_SELECT>;
+			gpios = <&gpio2 54 GPIO_ACTIVE_HIGH>;
+		};
+
+		button-1 {
+			label = "KEY2";
+			linux,code = <KEY_DOWN>;
+			gpios = <&gpio2 56 GPIO_ACTIVE_HIGH>;
+		};
+	};
+};
+
+&pmuc {
+	clocks = <&xtal48m>, <&xtal32k>;
+	clock-names = "hxt48", "lxt32";
+	assigned-clocks = <&pmuc SF32LB58_PMUC_CLK_LP>;
+	assigned-clock-parents = <&pmuc SF32LB58_PMUC_CLK_LXT32>;
+};
+
+&usart1 {
+	pinctrl-0 = <&usart1_default>;
+	pinctrl-names = "default";
+	current-speed = <1000000>;
+	status = "okay";
+};
+
+&lptim1 {
+	status = "okay";
+};
+
+&lptim1_timer {
+	status = "okay";
+};
+
+&gptim2 {
+	status = "okay";
+};
+
+&gptim2_pwm {
+	pinctrl-0 = <&gptim2_pwm_default>;
+	pinctrl-names = "default";
+	status = "okay";
+};
+
+&can1 {
+	pinctrl-0 = <&can1_default>;
+	pinctrl-names = "default";
+	status = "okay";
+};
+
+&sdmmc2 {
+	pinctrl-0 = <&sdmmc2_default>;
+	pinctrl-names = "default";
+	bus-width = <4>;
+	cap-sd-highspeed;
+	cd-gpios = <&gpio2 58 (GPIO_ACTIVE_LOW | GPIO_PULL_UP)>;
+	no-sdio;
+	no-mmc;
+	status = "okay";
+};
+
+/* The touch panel connectors */
+&i2c4 {
+	pinctrl-0 = <&i2c4_default>;
+	pinctrl-names = "default";
+	clock-frequency = <400000>;
+	dmas = <&dmac1 0 SF32LB58_DMAC1_REQ_I2C4 SF32LB58_DMA_PRIO_HIGH>;
+	dma-names = "rx";
+	status = "okay";
+};
+
+&usbc {
+	status = "okay";
+};
+
+&wdt1 {
+	status = "okay";
+};
+
+&mpi1 {
+	status = "okay";
+};
+
+&mpi2 {
+	status = "okay";
+};
+
+&mpi5 {
+	status = "okay";
+};
+
+&sip_flash {
+	partitions {
+		compatible = "fixed-partitions";
+		#address-cells = <1>;
+		#size-cells = <1>;
+
+		/* Boot ROM flash table, then the factory calibration data */
+		partition@0 {
+			label = "ptable";
+			reg = <0x0 0x10000>;
+		};
+
+		/* Patch of the boot ROM */
+		partition@10000 {
+			label = "boot-patch";
+			reg = <0x10000 0x10000>;
+			read-only;
+		};
+
+		partition@20000 {
+			label = "code";
+			reg = <0x20000 0xe0000>;
+		};
+	};
+};

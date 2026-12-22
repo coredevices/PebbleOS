@@ -154,7 +154,9 @@ The HyperRAM driver (`pbl/drivers/ram/hyperram.h`) knows the memory and not
 its controller: it sizes it from its identification register, keeps it in
 deep power-down with its controller gated when off, and in hybrid sleep in
 deep sleep while used. It reaches it through its HyperBus controller
-(`pbl/drivers/hyperbus.h`), the parent of its node.
+(`pbl/drivers/hyperbus.h`), the parent of its node. The Xccela PSRAM driver
+(`pbl/drivers/ram/xccela.h`) does the same on an Xccela bus controller
+(`pbl/drivers/xccela.h`), with half sleep in deep sleep.
 
 The QEMU PSRAM driver (`pbl/drivers/ram/qemu.h`) is for the external RAM of
 the emulated Emery and Gabbro machines, which is always mapped and powered:

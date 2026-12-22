@@ -1,0 +1,16 @@
+# SPDX-FileCopyrightText: 2026 Core Devices LLC
+# SPDX-License-Identifier: Apache-2.0
+
+if SOC_SF32LB58
+
+# The NOR flash of the package on MPI5, which the boot ROM boots from.
+config FLASH_BASE
+    default 0x1c000000
+
+config FLASH_SIZE
+    default 0x100000
+
+config NUM_IRQS
+    default 116
+
+endif # SOC_SF32LB58

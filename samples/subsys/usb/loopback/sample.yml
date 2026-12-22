@@ -5,3 +5,4 @@ roles:
   - udc
 integration:
   - sf32lb57_dpi_hdk
+  - sf32lb58_devkit_lcd

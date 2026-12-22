@@ -1,0 +1,20 @@
+# SPDX-FileCopyrightText: 2026 Core Devices LLC
+# SPDX-License-Identifier: Apache-2.0
+
+console_uart: usart1
+flash: sip_flash
+extram: psram1
+backlight: backlight
+status_led: led_green
+can_bus: can1
+sd_card: sdmmc2
+udc: usbc
+watchdog: wdt1
+rng: trng
+rtc: rtc
+crc: crc1
+crypto: crypto
+socinfo: efuse
+reset_cause: pmuc
+system_clocksource: lptim1_timer
+system_clockevent: lptim1_timer
