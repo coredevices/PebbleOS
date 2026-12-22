@@ -28,6 +28,9 @@ class Database(enum.IntEnum):
     HEALTH = 0x0A
     APP_GLANCE = 0x0B
     SETTINGS = 0x0C
+    CHATS = 0x0D
+    CHAT_MESSAGES = 0x0E
+    NETWORKS = 0x0F
 
 
 class Command(enum.IntEnum):

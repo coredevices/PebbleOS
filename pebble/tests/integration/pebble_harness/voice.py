@@ -121,7 +121,10 @@ class VoicePhone:
         self.setup_delay_s = setup_delay_s
         self.sessions = []
         self._cond = threading.Condition()
-        pebble.register_raw_inbound_handler(self._on_message)
+        self._handle = pebble.register_raw_inbound_handler(self._on_message)
+
+    def close(self):
+        self.pebble.unregister_endpoint(self._handle)
 
     def _send(self, endpoint, payload):
         self.pebble.send_raw(struct.pack(">HH", len(payload), endpoint) + payload)

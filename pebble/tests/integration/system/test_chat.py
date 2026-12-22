@@ -1,0 +1,459 @@
+# SPDX-FileCopyrightText: 2026 Core Devices LLC
+# SPDX-License-Identifier: Apache-2.0
+
+"""Exercise Chat over the watch's system session, including the notification UI."""
+
+import struct
+import time
+import uuid
+
+import pytest
+from pebble_harness.blobdb import (
+    Attribute,
+    BlobDB,
+    Database,
+    ItemType,
+    Layout,
+    Status,
+    attribute,
+    timeline_item,
+)
+from pebble_harness.chat import (
+    AVATAR,
+    CHAT,
+    GET_FULL_TEXT,
+    GET_MESSAGES,
+    IMAGING,
+    NEWEST,
+    PHOTO,
+    SEARCH,
+    SEND,
+    FakeChat,
+    chat_row,
+    message,
+)
+from pebble_harness.notifications import ANDROID_DATA_SOURCE
+from pebble_harness.phone import Inbox, Phone
+from pebble_harness.ui import Button
+from pebble_harness.voice import VoicePhone
+
+OPEN_ACTION, CHAT_ID = 0x15, 59
+CHAT_ROW = chat_row()
+
+
+@pytest.fixture
+def peer(dut):
+    phone = Phone()
+    phone.pebble = dut.protocol
+    phone.inbox = Inbox()
+    handle = phone.pebble.register_raw_inbound_handler(phone.inbox)
+    try:
+        yield phone
+    finally:
+        phone.pebble.unregister_endpoint(handle)
+
+
+@pytest.fixture
+def chat(peer):
+    fake = FakeChat(peer)
+    try:
+        yield fake
+    finally:
+        fake.close()
+
+
+def choose_action(ui, index=0):
+    ui.press(Button.SELECT)
+    ui.wait_idle()
+    if index:
+        ui.press(Button.DOWN, presses=index)
+    ui.press(Button.SELECT)
+
+
+def test_open_and_send(chat, ui):
+    draft = "é".encode() * 256
+    chat.open(draft + b"!", status=1)
+    chat.open(draft)
+    chat.refresh()
+    page = chat.request(GET_MESSAGES)
+    assert struct.unpack_from("<q", page, 20)[0] == NEWEST
+    chat.rows(page, [])
+    ui.wait_idle()
+    choose_action(ui)
+    sent = chat.request(SEND)
+    assert sent[20:] == b"\x00" + chat.chat_id + b"\x01" + attribute(
+        Attribute.BODY, draft
+    )
+    # The cache update can arrive before Result.
+    chat.put(Database.CHAT_MESSAGES, sent[4:20], message(chat.chat_id, 1000, draft, 1))
+    chat.result(sent)
+    ui.press(Button.BACK, presses=2)
+
+
+def test_open_notification_before_chat_arrives(dut, peer, chat, ui):
+    chat_id = uuid.uuid4()
+    notification = uuid.uuid4()
+    db = BlobDB(peer)
+    now = 1767261600
+    ui.set_time(now)
+    item = timeline_item(
+        notification,
+        ItemType.NOTIFICATION,
+        Layout.NOTIFICATION,
+        now,
+        [(Attribute.TITLE, "Ada"), (Attribute.BODY, "Hello")],
+        [(1, OPEN_ACTION, [(Attribute.TITLE, "Open chat"), (CHAT_ID, chat_id.bytes)])],
+        parent_id=ANDROID_DATA_SOURCE,
+    )
+    since = dut.logs.mark()
+    try:
+        assert db.insert(Database.NOTIFICATIONS, notification, item) == Status.SUCCESS
+        dut.wait_for_log(r"Notification added", timeout=10, since=since)
+        ui.wait_idle()
+        ui.press(Button.SELECT)
+        ui.wait_idle()
+        ui.press(Button.SELECT)
+        chat.refresh()
+        assert db.insert(Database.CHATS, chat_id, CHAT_ROW) == Status.SUCCESS
+        assert chat.request(GET_MESSAGES)[4:20] == chat_id.bytes
+        ui.press(Button.BACK, presses=2)
+    finally:
+        db.delete(Database.CHATS, chat_id)
+        db.delete(Database.NOTIFICATIONS, notification)
+
+
+def test_cached_photo_and_reconnect(build, peer, chat, ui):
+    key = uuid.uuid4().bytes
+    photos = bytes([2, 4, 80, 0, 20, 0, 4, 80, 0, 20, 0])
+    row = (
+        b"\x01" + chat.chat_id + struct.pack("<qBB", 1000, 0, 1) + attribute(58, photos)
+    )
+    # The message can precede its chat. An unknown network must work too.
+    chat.put(Database.CHAT_MESSAGES, key, row)
+    chat.put(Database.CHATS, chat.chat_id, chat.row)
+    chat.open()
+    chat.refresh()
+    before = ui.wait_idle()
+    if build.platform == "flint":
+        assert not [p for p in peer.inbox.received(IMAGING) if p[2] == PHOTO]
+    else:
+        # The second transfer waits for the first, even for a missing photo.
+        assert len([p for p in peer.inbox.received(IMAGING) if p[2] == PHOTO]) == 1
+        chat.image(PHOTO, key, missing=True)
+        chat.image(PHOTO, key, index=1)
+        assert ui.wait_idle().tobytes() != before.tobytes()
+        assert len([p for p in peer.inbox.received(IMAGING) if p[2] == PHOTO]) == 2
+    since = peer.inbox.mark()
+    try:
+        # A legacy four-byte capability field removes bit 32.
+        peer.send(
+            0x11,
+            b"\x01" + struct.pack(">III", 0, 0, 2) + bytes([2, 4, 0, 0]) + bytes(4),
+        )
+        ui.wait_idle()
+        assert not peer.inbox.received(CHAT, since)
+    finally:
+        peer.pebble.announce()
+    chat.refresh()
+    ui.press(Button.BACK, presses=2)
+
+
+def test_fake_history_and_full_text(chat, ui):
+    # Every message has the same timestamp and text. Only UUID breaks ties.
+    def entry(i):
+        return chat.chat_id[:15] + bytes([i]), message(chat.chat_id, 1000, "Again", 2)
+
+    for i in range(33, 43):
+        key, value = entry(i)
+        chat.put(Database.CHAT_MESSAGES, key, value)
+    chat.put(Database.CHATS, chat.chat_id, chat.row)
+    chat.open()
+    chat.refresh()
+    ui.wait_idle()
+    ui.press(Button.UP)
+    choose_action(ui, 1)
+    full = chat.request(GET_FULL_TEXT)
+    assert full[4:20] == entry(42)[0]
+    chat.rows(
+        full,
+        [
+            (
+                entry(42)[0],
+                message(chat.chat_id, 1000, "Beginning " + "Full text " * 120),
+            )
+        ],
+    )
+    first = ui.wait_idle()
+    ui.press(Button.DOWN)
+    assert ui.wait_idle().tobytes() != first.tobytes()
+    ui.press(Button.BACK)
+    # Answer before taking screenshots. On a slow link, waiting for a stable
+    # frame can outlast the watch's request timeout.
+    for cursor in (33, 25, 17, 9):
+        ui.press(Button.UP, presses=12)
+        page = chat.request(GET_MESSAGES)
+        assert page[20:44] == struct.pack("<q", 1000) + entry(cursor)[0]
+        # Send oldest first to exercise local sorting.
+        chat.rows(page, [entry(i) for i in range(cursor - 8, cursor)], more=cursor > 9)
+        ui.wait_idle()
+    ui.press(Button.UP, presses=12)
+    choose_action(ui, 1)
+    late = chat.request(GET_FULL_TEXT)
+    ui.wait_idle()
+    assert late[4:20] == entry(1)[0]
+    # Leave the message before its full text arrives. The stale reply must not
+    # cover the new selection or intercept its buttons.
+    ui.press(Button.DOWN)
+    chat.rows(late, [(entry(1)[0], message(chat.chat_id, 1000, "Too late"))])
+    # From message 2, reach 26 and press once more to request newer rows.
+    ui.press(Button.DOWN, presses=25, settle=False)
+    page = chat.request(GET_MESSAGES)
+    assert page[20:44] == struct.pack("<q", 1000) + entry(35)[0]
+    # A phone may fit fewer than the requested number of rows per packet.
+    chat.rows(page, [entry(i) for i in (34, 33, 32)], more=True)
+    page = chat.request(GET_MESSAGES)
+    assert page[20:44] == struct.pack("<q", 1000) + entry(32)[0]
+    chat.rows(page, [entry(i) for i in (31, 30, 29, 28, 27)], more=True)
+    ui.wait_idle()
+    ui.press(Button.DOWN, presses=8)
+    ui.wait_idle()
+    choose_action(ui, 1)
+    assert chat.request(GET_FULL_TEXT)[4:20] == entry(34)[0]
+    ui.wait_idle()
+    ui.press(Button.BACK, presses=2)
+
+
+@pytest.mark.platforms("flint")
+def test_text_only_attachments(chat, peer, ui):
+    chat.row = chat_row(avatar=1)
+    chat.put(Database.CHATS, chat.chat_id, chat.row)
+    key = uuid.uuid4().bytes
+    photos = bytes([5]) + struct.pack("<BHH", 4, 300, 300) * 5
+    row = (
+        b"\x01" + chat.chat_id + struct.pack("<qBB", 1000, 0, 2) + attribute(58, photos)
+    )
+    chat.put(Database.CHAT_MESSAGES, key, row + attribute(Attribute.BODY, "Caption"))
+    chat.open()
+    chat.refresh()
+    before = ui.wait_idle()
+    chat.put(
+        Database.CHAT_MESSAGES, key, row + attribute(Attribute.BODY, "New caption")
+    )
+    assert ui.wait_idle().tobytes() != before.tobytes()
+    ui.press(Button.BACK)
+    ui.wait_idle()
+    assert not [p for p in peer.inbox.received(IMAGING) if p[2] in (PHOTO, AVATAR)]
+    ui.press(Button.BACK)
+
+
+@pytest.mark.platforms("emery", "gabbro")
+def test_fake_avatar_cache(chat, peer, ui):
+    chat.row = chat_row(avatar=1)
+    chat.put(Database.CHATS, chat.chat_id, chat.row)
+    chat.open()
+    chat.refresh()
+    chat.rows(chat.request(GET_MESSAGES), [])
+    # Round headers have no avatar. Rectangular headers share the list's cache.
+    width, height = ui.wait_idle().size
+    if width == height:
+        ui.press(Button.BACK)
+    chat.image(AVATAR, chat.chat_id)
+    ui.wait_idle()
+    if width != height:
+        ui.press(Button.BACK)
+        ui.wait_idle()
+    mark = peer.inbox.mark()
+    ui.press(Button.SELECT)
+    ui.wait_idle()
+    ui.press(Button.BACK)
+    ui.wait_idle()
+    assert not [p for p in peer.inbox.received(IMAGING, mark) if p[2] == AVATAR]
+    chat.put(Database.CHATS, chat.chat_id, chat_row(avatar=2))
+    chat.image(AVATAR, chat.chat_id)
+    ui.press(Button.BACK)
+
+
+def test_fake_repeated_send_and_revocation(chat, peer, ui):
+    chat.put(Database.CHATS, chat.chat_id, chat.row)
+    chat.open("Same")
+    chat.refresh()
+    chat.rows(chat.request(GET_MESSAGES), [])
+    ui.wait_idle()
+    choose_action(ui)
+    first = chat.request(SEND)
+    chat.result(first)
+    chat.open("Same")
+    chat.rows(chat.request(GET_MESSAGES), [])
+    ui.wait_idle()
+    choose_action(ui)
+    second = chat.request(SEND)
+    assert first[4:20] != second[4:20]
+    assert first[20:] == second[20:]
+    chat.result(second, 5)
+    before = ui.wait_idle()
+    chat.put(
+        Database.CHAT_MESSAGES, first[4:20], message(chat.chat_id, 1000, "Same", 1)
+    )
+    assert ui.wait_idle().tobytes() != before.tobytes()
+
+    # Revoking can-send while the Send option is selected must close it.
+    chat.open("Do not send")
+    ui.press(Button.SELECT)
+    chat.put(Database.CHATS, chat.chat_id, chat_row(flags=0))
+    ui.wait_idle()
+    ui.press(Button.SELECT)
+    ui.wait_idle()
+    assert [p for p in peer.inbox.received(CHAT) if p[0] == SEND] == [first, second]
+    ui.press(Button.BACK, presses=3)
+
+
+@pytest.fixture
+def voice(peer):
+    phone = VoicePhone(peer.pebble)
+    try:
+        yield phone
+    finally:
+        phone.close()
+
+
+@pytest.mark.device_types("qemu")
+def test_fake_search_outside_cache(chat, voice, ui):
+    chat.put(Database.CHATS, chat.chat_id, chat.row)
+    chat.open()
+    chat.refresh()
+    chat.rows(chat.request(GET_MESSAGES), [])
+    ui.press(Button.BACK)
+    ui.wait_idle()
+    ui.press(Button.UP)
+    ui.wait_idle()
+    ui.press(Button.DOWN)
+    ui.press(Button.SELECT)
+    session = voice.wait_session()
+    voice.wait_frames(session, 5)
+    # Wait until the listening window accepts a stop click.
+    time.sleep(1.3)
+    ui.press(Button.SELECT)
+    voice.wait_stopped(session)
+    voice.send_result(session, ["Y"])
+    ui.wait_idle()
+    ui.press(Button.SELECT)
+    request = chat.request(SEARCH)
+    assert request[4:] == b"\x01" + attribute(Attribute.TITLE, "Y")
+    other = uuid.uuid4().bytes
+    chat.rows(request, [(other, chat_row("Yuki"))])
+    ui.wait_idle()
+    ui.press(Button.SELECT)
+    assert chat.request(GET_MESSAGES)[4:20] == other
+    ui.press(Button.BACK, presses=3)
+
+
+def test_fake_emoji_reply(chat, ui):
+    chat.open()
+    chat.refresh()
+    chat.rows(chat.request(GET_MESSAGES), [])
+    ui.wait_idle()
+    choose_action(ui, 2)
+    ui.wait_idle()
+    # The first emoji sends immediately on both the touch grid and button menu.
+    ui.press(Button.SELECT)
+    sent = chat.request(SEND)
+    assert sent[20:] == b"\x00" + chat.chat_id + b"\x01" + attribute(
+        Attribute.BODY, "👍"
+    )
+    chat.result(sent)
+    ui.press(Button.BACK, presses=2)
+
+
+@pytest.mark.requires_config("CONFIG_SERVICE_TOUCH")
+@pytest.mark.device_types("qemu")
+def test_fake_keyboard_resume_and_send(chat, ui):
+    chat.open()
+    chat.refresh()
+    chat.rows(chat.request(GET_MESSAGES), [])
+    width, height = ui.wait_idle().size
+    choose_action(ui, 3)
+    ui.wait_idle()
+    ui.tap(55 * width // 100, height - (108 if width == height else 80))
+    ui.press(Button.BACK)
+    ui.wait_idle()
+    ui.tap(width // 2, height - (44 if width == height else 21))
+    ui.wait_idle()
+    ui.tap(
+        71 * width // 100 if width == height else 90 * width // 100,
+        height - (36 if width == height else 14),
+    )
+    sent = chat.request(SEND)
+    assert sent[20:] == b"\x00" + chat.chat_id + b"\x01" + attribute(
+        Attribute.BODY, "Y"
+    )
+    chat.result(sent)
+    ui.press(Button.BACK, presses=2)
+
+
+@pytest.mark.device_types("qemu")
+def test_fake_contact_and_canned_confirmation(chat, peer, ui):
+    contact, address = uuid.uuid4().bytes, uuid.uuid4().bytes
+    chat.put(
+        Database.CONTACTS,
+        contact,
+        contact
+        + bytes(4)
+        + b"\x01\x01"
+        + attribute(Attribute.TITLE, "Ada")
+        + address
+        + b"\x01\x01"
+        + attribute(39, "+15550000001"),
+    )
+    chat.put(
+        Database.WATCH_APP_PREFS, b"sendTextApp", b"\x01" + contact + address + b"\x01"
+    )
+    chat.put(
+        Database.IOS_NOTIF_PREFS,
+        b"com.pebble.sendText",
+        bytes(5)
+        + b"\x01\x01\x03\x02"
+        + attribute(Attribute.TITLE, "Reply")
+        + attribute(8, b"Yes!\0No thanks"),
+    )
+    chat.put(Database.CHATS, chat.chat_id, chat.row)
+    chat.open()
+    chat.refresh()
+    chat.rows(chat.request(GET_MESSAGES), [])
+    ui.press(Button.BACK)
+    ui.wait_idle()
+    # Walk back through the favourite to the list menu.
+    ui.press(Button.UP, presses=2)
+    ui.wait_idle()
+    ui.press(Button.SELECT)
+    ui.wait_idle()
+    ui.press(Button.SELECT)
+    ui.wait_idle()
+    choose_action(ui, 1)
+    ui.wait_idle()
+    ui.press(Button.SELECT)
+    ui.wait_idle()
+    assert not [p for p in peer.inbox.received(CHAT) if p[0] == SEND]
+    ui.press(Button.SELECT)
+    sent = chat.request(SEND)
+    assert sent[20:] == b"\x01" + contact + b"\x01" + attribute(Attribute.BODY, "Yes!")
+    chat.result(sent)
+    ui.press(Button.BACK, presses=2)
+
+
+@pytest.mark.requires_config("CONFIG_SERVICE_TOUCH")
+@pytest.mark.device_types("qemu")
+def test_fake_double_tap_truncated(chat, ui):
+    key = uuid.uuid4().bytes
+    chat.put(Database.CHAT_MESSAGES, key, message(chat.chat_id, 1000, "Again...", 2))
+    chat.put(Database.CHATS, chat.chat_id, chat.row)
+    chat.open()
+    chat.refresh()
+    width, height = ui.wait_idle().size
+    y = height - (83 if width == height else 61)
+    ui.tap(55, y)
+    ui.tap(55, y)
+    request = chat.request(GET_FULL_TEXT)
+    assert request[4:20] == key
+    chat.rows(request, [(key, message(chat.chat_id, 1000, "Again and again"))])
+    ui.wait_idle()
+    ui.press(Button.BACK, presses=3)
