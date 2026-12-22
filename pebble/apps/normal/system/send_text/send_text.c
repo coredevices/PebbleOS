@@ -3,6 +3,8 @@
 
 #include "send_text.h"
 
+#include "../chat/chat_app.h"
+
 #include <string.h>
 
 #include <pbl/i18n/i18n.h>
@@ -16,9 +18,10 @@
 #include <pebble/applib/ui/status_bar_layer.h>
 #include <pebble/apps/system/send_text/prefs.h>
 #include <pebble/apps/system/timeline/peek_layer.h>
-#include <pebble/process_state/app_state/app_state.h>
+#include <pebble/services/app_session.h>
 #include <pebble/services/blob_db/ios_notif_pref_db.h>
 #include <pebble/services/blob_db/watch_app_prefs_db.h>
+#include <pebble/services/chat.h>
 #include <pebble/services/contacts/contacts.h>
 #include <pebble/services/notifications/notification_constants.h>
 #include <pebble/services/notifications/notifications.h>
@@ -33,11 +36,9 @@
 
 #define SEND_TEXT_APP_HIGHLIGHT_COLOR PBL_IF_COLOR_ELSE(SMS_REPLY_COLOR, GColorBlack)
 
-typedef int ContactId;
-
 typedef struct {
   ListNode node;
-  ContactId id;
+  Uuid contact;
   char *name;
   char *display_number;
   char *number; // Points to a substring within display_number (the part without the ❤)
@@ -50,6 +51,8 @@ typedef struct SendTextAppData {
   StatusBarLayer status_layer;
 
   ContactNode *contact_list_head;
+  SendTextContactSelected selected;
+  void *context;
 
   struct pbl_wire_subscriber notification_subscriber;
 } SendTextAppData;
@@ -153,28 +156,25 @@ static void prv_clear_contact_list(SendTextAppData *data) {
     ContactNode *old_head = data->contact_list_head;
     data->contact_list_head = (ContactNode *)list_pop_head((ListNode *)old_head);
 
-    // Only need to free display_number since number shares the same buffer
-    app_free(old_head->display_number);
-    app_free(old_head->name);
     app_free(old_head);
   }
 }
 
-static void prv_add_contact_to_list(ContactId id, const char *name, const char *number, bool is_fav,
-                                    void *callback_context) {
+static void prv_add_contact_to_list(const Uuid *id, const char *name, const char *number,
+                                    bool is_fav, void *callback_context) {
   SendTextAppData *data = callback_context;
 
-  ContactNode *new_node = app_zalloc_check(sizeof(ContactNode));
-  list_init((ListNode *)new_node);
-  new_node->id = id;
-
   const size_t name_size = strlen(name) + 1;
-  new_node->name = app_zalloc_check(name_size);
-  strcpy(new_node->name, name);
-
-  const char *fav_str = (is_fav ? "❤ " : "");
+  const char *fav_str = is_fav ? "❤ " : "";
   const size_t display_number_size = strlen(fav_str) + strlen(number) + 1;
-  new_node->display_number = app_zalloc_check(display_number_size);
+  ContactNode *new_node = app_zalloc(sizeof(*new_node) + name_size + display_number_size);
+  if (!new_node)
+    return;
+  list_init((ListNode *)new_node);
+  new_node->contact = *id;
+  new_node->name = (char *)(new_node + 1);
+  strcpy(new_node->name, name);
+  new_node->display_number = new_node->name + name_size;
   strcpy(new_node->display_number, fav_str);
   strcat(new_node->display_number, number);
 
@@ -191,8 +191,6 @@ static void prv_add_contact_to_list(ContactId id, const char *name, const char *
 static void prv_read_contacts_from_prefs(SendTextAppData *data) {
   SerializedSendTextPrefs *prefs = watch_app_prefs_get_send_text();
   if (prefs) {
-    int num_contacts = 0;
-
     for (int i = 0; i < prefs->num_contacts; i++) {
       SerializedSendTextContact *pref = &prefs->contacts[i];
 
@@ -207,7 +205,7 @@ static void prv_read_contacts_from_prefs(SendTextAppData *data) {
                                                   (char *)pbl_i18n_get("Unknown", data));
           const char *number = attribute_get_string(&contact->addr_list.addresses[j].attr_list,
                                                     AttributeIdAddress, "");
-          prv_add_contact_to_list(num_contacts++, name, number, pref->is_fav, data);
+          prv_add_contact_to_list(&pref->contact_uuid, name, number, pref->is_fav, data);
         }
       }
 
@@ -291,16 +289,23 @@ static void prv_contact_list_select_callback(MenuLayer *menu_layer, MenuIndex *c
     return;
   }
 
-  prv_open_action_menu(data, node->number);
+  if (data->selected) {
+    data->selected(&node->contact, node->name, data->context);
+  } else {
+    prv_open_action_menu(data, node->number);
+  }
 }
 
 ///////////////////////////////////////////////////////////////////////////////////////////////////
 //! App boilerplate
 
-static void prv_init(void) {
-  SendTextAppData *data = app_zalloc_check(sizeof(SendTextAppData));
-  app_state_set_user_data(data);
+Window *send_text_open_contacts(bool animated, SendTextContactSelected selected, void *context) {
+  SendTextAppData *data = app_zalloc(sizeof(SendTextAppData));
+  if (!data)
+    return nullptr;
 
+  data->selected = selected;
+  data->context = context;
   Window *window = &data->window;
   window_init(window, WINDOW_NAME("Chat"));
   window_set_user_data(window, data);
@@ -367,12 +372,12 @@ static void prv_init(void) {
     layer_add_child(window_root_layer, &peek_layer->layer);
   }
 
-  const bool animated = true;
   app_window_stack_push(&data->window, animated);
+  return &data->window;
 }
 
-static void prv_deinit(void) {
-  SendTextAppData *data = app_state_get_user_data();
+void send_text_close_contacts(Window *window) {
+  SendTextAppData *data = window_get_user_data(window);
   pbl_wire_unsubscribe(&data->notification_subscriber);
   status_bar_layer_deinit(&data->status_layer);
   peek_layer_deinit(&data->no_contacts_layer);
@@ -382,10 +387,47 @@ static void prv_deinit(void) {
   app_free(data);
 }
 
+typedef struct {
+  Window *window;
+  bool history;
+} SendTextRoot;
+
+static void prv_close_root(SendTextRoot *root) {
+  if (root->history)
+    chat_app_close(root->window);
+  else
+    send_text_close_contacts(root->window);
+}
+
+// Disconnects retain this capability. A newly announced phone can change it.
+static void prv_capabilities(void *data, void *context) {
+  SendTextRoot *root = context;
+  bool history = chat_supported();
+  if (root->window && history == root->history)
+    return;
+  Window *next = history ? chat_app_open(!root->window)
+                         : send_text_open_contacts(!root->window, nullptr, nullptr);
+  if (root->window) {
+    app_window_stack_remove(root->window, false);
+    prv_close_root(root);
+  }
+  *root = (SendTextRoot){.window = next, .history = history};
+}
+
 static void prv_main(void) {
-  prv_init();
-  app_event_loop();
-  prv_deinit();
+  SendTextRoot root = {};
+  struct pbl_wire_subscriber capabilities = {
+    .chan = &app_session_system_capabilities_chan,
+    .fn = prv_capabilities,
+    .context = &root,
+  };
+  pbl_wire_subscribe(&capabilities);
+  prv_capabilities(nullptr, &root);
+  if (root.window)
+    app_event_loop();
+  pbl_wire_unsubscribe(&capabilities);
+  if (root.window)
+    prv_close_root(&root);
 }
 
 const PebbleProcessMd *send_text_app_get_info(void) {
@@ -400,6 +442,6 @@ const PebbleProcessMd *send_text_app_get_info(void) {
   };
 
   // If the phone doesn't support this app, we will act as if it's not installed by returning NULL
-  const bool app_supported = send_text_service_is_send_text_supported();
+  const bool app_supported = chat_supported() || send_text_service_is_send_text_supported();
   return app_supported ? (const PebbleProcessMd *)&s_send_text_app_info : nullptr;
 }
