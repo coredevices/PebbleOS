@@ -12,6 +12,7 @@ maintainers:
 description:
   Calendar RTC of the SF32LB52. It selects clk_rtc, LRC10 or LXT32, which it
   counts and provides to the low-power timers and the Bluetooth sleep timer.
+  Boards with a 32.768 kHz crystal assign LXT32 as its parent.
 
 allOf:
   - $ref: rtc.yaml#

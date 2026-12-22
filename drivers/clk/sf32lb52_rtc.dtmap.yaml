@@ -11,5 +11,7 @@ args:
   - reg: 0
   - clock: lrc10
   - clock: lxt32
+  - assigned-clocks: PBL_CLK_ASSIGNED
+    optional: true
 provides:
   clock: PBL_CLK(&{sym}, 0)
