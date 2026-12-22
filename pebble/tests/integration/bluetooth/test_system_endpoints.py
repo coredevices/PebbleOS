@@ -152,21 +152,24 @@ def test_watch_platform(phone, build):
     assert name.rstrip(b"\x00").decode() == build.platform
 
 
-def test_phone_app_version(dut, phone):
+@pytest.mark.parametrize(
+    ("wire_format", "capabilities"),
+    [("<I", 0x1234), ("<Q", 0x1_00001234)],
+)
+def test_phone_app_version(dut, phone, wire_format, capabilities):
     """The watch asks for the phone app's version when the session opens, and
     takes the platform and capabilities from the answer."""
     phone.inbox.wait(PHONE_VERSION_ENDPOINT, lambda p: p == b"\x00", timeout=5)
 
     since = dut.logs.mark()
-    capabilities = 0x1234
     phone.send(
         PHONE_VERSION_ENDPOINT,
         struct.pack(">BIIIBBBB", 0x01, 0, 0, PLATFORM_IOS, 2, 4, 5, 6)
-        + struct.pack("<Q", capabilities),
+        + struct.pack(wire_format, capabilities),
     )
     dut.wait_for_log(
         rf"Phone app: plf=0x{PLATFORM_IOS:x}, "
-        rf"capabilities=0x{capabilities:x}",
+        rf"capabilities=0x0*{capabilities:x}\b",
         timeout=10,
         since=since,
     )

@@ -71,7 +71,7 @@ struct PBL_PACKED pbl_pp_header {
 #define PBL_PP_ENDPOINT_REMOTE_INPUT         0xf00d
 /** @} */
 
-/** @brief Protocol capabilities announced by the phone, one bit each. */
+/** @brief Protocol capabilities in bits 0–31. The app syscall ABI uses this 32-bit type. */
 enum pbl_pp_capability : uint32_t {
   /** App run state endpoint. */
   PBL_PP_CAP_RUN_STATE = 1U << 0,
@@ -113,13 +113,19 @@ enum pbl_pp_capability : uint32_t {
   PBL_PP_CAP_TIME64 = 1U << 31,
 };
 
+/** @brief Protocol capabilities in bits 32–63, using their positions in the full session mask. */
+enum pbl_pp_extended_capability : uint64_t {
+  /** Chat history. */
+  PBL_PP_CAP_CHAT_HISTORY = UINT64_C(1) << 32,
+};
+
 /** @brief Latest time accepted in a 64-bit time from the phone, 9999-12-31 23:59:59 UTC. */
 #define PBL_PP_TIME64_MAX 253402300799LL
 
 /** @brief Whether a 64-bit time from the phone is in range, from the epoch to PBL_PP_TIME64_MAX. */
 #define PBL_PP_TIME64_VALID(t) ((t) >= 0 && (t) <= PBL_PP_TIME64_MAX)
 
-/** @brief Capabilities as sent by the phone, bit for bit as @ref pbl_pp_capability. */
+/** @brief Wire layout of @ref pbl_pp_capability and @ref pbl_pp_extended_capability. */
 struct PBL_PACKED pbl_pp_capabilities {
   union {
     struct PBL_PACKED {
@@ -159,6 +165,7 @@ struct PBL_PACKED pbl_pp_capabilities {
        * format has a 64-bit variant, and expects them from the other side if both set it.
        */
       bool time64_support : 1;
+      bool chat_history_support : 1;
     };
     /** All capability bits. */
     uint64_t flags;

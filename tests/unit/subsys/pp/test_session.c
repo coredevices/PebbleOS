@@ -313,6 +313,21 @@ PBL_TEST(session, responsiveness) {
   pbl_test_assert_eq(s_responsiveness_count, 1);
 }
 
+PBL_TEST(session, extended_capabilities) {
+  static_assert(sizeof(enum pbl_pp_capability) == sizeof(uint32_t));
+  static_assert(sizeof(enum pbl_pp_extended_capability) == sizeof(uint64_t));
+  struct pbl_pp_session *session = pbl_pp_session_open(&s_gatt, PBL_PP_DESTINATION_SYSTEM);
+  const enum pbl_pp_extended_capability chat = PBL_PP_CAP_CHAT_HISTORY;
+  pbl_pp_session_set_capabilities(session, (uint64_t)PBL_PP_CAP_TIME64 | chat);
+  pbl_test_assert(pbl_pp_session_has_capability(session, PBL_PP_CAP_TIME64));
+  pbl_test_assert(pbl_pp_session_has_extended_capability(session, chat));
+  pbl_test_assert(pbl_pp_session_get_capabilities(session) == (UINT64_C(3) << 31));
+
+  pbl_pp_session_set_capabilities(session, UINT32_MAX);
+  pbl_test_assert(!pbl_pp_session_has_extended_capability(session, chat));
+  pbl_pp_session_close(session);
+}
+
 PBL_TEST(session, capabilities) {
   struct pbl_pp_session *session = pbl_pp_session_open(&s_gatt, PBL_PP_DESTINATION_SYSTEM);
 

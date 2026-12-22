@@ -131,10 +131,10 @@ enum pbl_pp_remote_os pbl_pp_session_get_remote_os(const struct pbl_pp_session *
  * @param session Session.
  * @return Capability bits, 0 if @p session is not open.
  */
-uint32_t pbl_pp_session_get_capabilities(const struct pbl_pp_session *session);
+uint64_t pbl_pp_session_get_capabilities(const struct pbl_pp_session *session);
 
 /**
- * @brief Check whether a session announced a capability.
+ * @brief Check whether a session announced a capability in bits 0–31.
  *
  * @param session Session.
  * @param capability Capability.
@@ -142,6 +142,12 @@ uint32_t pbl_pp_session_get_capabilities(const struct pbl_pp_session *session);
  */
 bool pbl_pp_session_has_capability(const struct pbl_pp_session *session,
                                    enum pbl_pp_capability capability);
+
+/** @brief Check whether a session announced a capability in bits 32–63. */
+static inline bool pbl_pp_session_has_extended_capability(
+    const struct pbl_pp_session *session, enum pbl_pp_extended_capability capability) {
+  return (pbl_pp_session_get_capabilities(session) & capability) != 0;
+}
 
 /**
  * @brief Ask the transport to reset a session.
