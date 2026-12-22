@@ -23,10 +23,17 @@
 #define PATCH_HDR     sf32lb57_lcpu_patch_hdr
 #define PATCH_ENTRIES sf32lb57_lcpu_patch_entries
 #define PATCH_CODE    sf32lb57_lcpu_patch_code
+#elif defined(CONFIG_SOC_SF32LB52_REV_A)
+#include <lcpu_patch_rev_a.h>
+
+// LCPU ROM layout of its SRAM region: code only
+#define PATCH_CODE_OFFSET 0x6000U
+#define PATCH_CODE_SIZE   0x2000U
+
+#define PATCH_ENTRIES sf32lb52_rev_a_lcpu_patch_entries
+#define PATCH_CODE    sf32lb52_rev_a_lcpu_patch_code
 #else
-#include <hardware/sf32lb52_hpsys_cfg.h>
 #include <lcpu_patch_rev_b.h>
-#include <revid.h>
 
 // LCPU ROM layout of its SRAM region: header, then code
 #define PATCH_BUF_OFFSET  0x5000U
@@ -38,15 +45,19 @@
 #define PATCH_CODE    sf32lb52_lcpu_patch_code
 #endif
 
+#ifndef CONFIG_SOC_SF32LB52_REV_A
 static_assert(PATCH_CODE_OFFSET == PATCH_BUF_OFFSET + sizeof(PATCH_HDR) + sizeof(uint32_t));
+#endif
 static_assert(sizeof(PATCH_CODE) <= PATCH_CODE_SIZE);
 static_assert(PBL_ARRAY_SIZE(PATCH_ENTRIES) <= SF32LB52_PATCH_NUM_CHANNELS);
 
 void pbl_rproc_sf32lb__patch_install(const struct pbl_rproc_sf32lb *lcpu) {
   uintptr_t base = lcpu->patch_base;
   uintptr_t code = lcpu->sram.base + PATCH_CODE_OFFSET;
-  uint32_t *hdr = (uint32_t *)(lcpu->sram.base + PATCH_BUF_OFFSET);
   size_t i;
+
+#ifndef CONFIG_SOC_SF32LB52_REV_A
+  uint32_t *hdr = (uint32_t *)(lcpu->sram.base + PATCH_BUF_OFFSET);
 
   hdr[0] = PATCH_HDR[0];
   hdr[1] = PATCH_HDR[1];
@@ -56,16 +67,10 @@ void pbl_rproc_sf32lb__patch_install(const struct pbl_rproc_sf32lb *lcpu) {
 #else
   hdr[2] = pbl_rproc_sf32lb_da(&lcpu->rproc, code) | 1U;
 #endif
+#endif
 
   memset((void *)code, 0, PATCH_CODE_SIZE);
   memcpy((void *)code, PATCH_CODE, sizeof(PATCH_CODE));
-
-#ifndef CONFIG_SOC_SF32LB57
-  // Revisions before A4 do not take these entries
-  if (soc_sf32lb52_revid() < HPSYS_CFG_IDR_REVID_A4) {
-    return;
-  }
-#endif
 
   pbl_writel(0U, base + SF32LB52_PATCH_CER_OFFSET);
 

@@ -63,6 +63,8 @@ static const uint8_t s_nvds_defaults[] = {0x12U, 0x01U, 0x01U, 0x2fU, 0x04U, 0x2
 // LCPU to HCPU ring, in the LCPU SRAM region
 #ifdef CONFIG_SOC_SF32LB57
 #define RX_RING_OFFSET 0x13a00U
+#elif defined(CONFIG_SOC_SF32LB52_REV_A)
+#define RX_RING_OFFSET 0x5c00U
 #else
 #define RX_RING_OFFSET 0x2800U
 #endif
