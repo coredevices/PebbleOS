@@ -9,6 +9,7 @@
 #include <pbl/drivers/dma.h>
 #include <pbl/drivers/i2c/driver.h>
 #include <pbl/drivers/pinctrl.h>
+#include <pbl/drivers/regulator.h>
 #include <pbl/kernel/irq.h>
 
 /**
@@ -67,6 +68,8 @@ struct pbl_i2c_sf32lb {
   struct pbl_pinctrl pinctrl;
   /** Receive DMA channel, or NULL. */
   const struct pbl_dma_chan *dma;
+  /** Supply of the pull-ups, on from the init of the bus, or NULL. */
+  const struct pbl_regulator *supply;
   /** Controller clock. */
   struct pbl_clk clk;
   /** Registers. */
@@ -92,20 +95,23 @@ extern const struct pbl_i2c_bus_ops pbl_i2c_sf32lb_ops;
  * @param _clock_hz Bus clock frequency.
  * @param _pinctrl Pin state with SCL and SDA.
  * @param _dma Receive DMA channel, or NULL.
+ * @param ... Designated initializers of the optional fields, such as
+ *            <tt>.supply = &vcc_3v3</tt>.
  */
-#define PBL_I2C_SF32LB_DEFINE(sym, _name, _base, _irq, _clk, _clock_hz, _pinctrl, _dma) \
-  PBL_I2C_BUS_STATE_DEFINE(sym);                                                        \
-  static struct pbl_i2c_sf32lb_state sym##_sf32lb_state;                                \
-  PBL_DEVICE_INSTANCE(sym, struct pbl_i2c_sf32lb, struct pbl_i2c_bus, bus) = {          \
-    .bus = PBL_I2C_BUS_INIT(sym, _name, nullptr, &pbl_i2c_sf32lb_ops),                  \
-    .state = &sym##_sf32lb_state,                                                       \
-    .pinctrl = PBL_PINCTRL(_pinctrl, nullptr, 0),                                       \
-    .dma = (_dma),                                                                      \
-    .clk = _clk,                                                                        \
-    .base = (_base),                                                                    \
-    .clock_hz = (_clock_hz),                                                            \
-    .irq = (_irq),                                                                      \
-  };                                                                                    \
+#define PBL_I2C_SF32LB_DEFINE(sym, _name, _base, _irq, _clk, _clock_hz, _pinctrl, _dma, ...) \
+  PBL_I2C_BUS_STATE_DEFINE(sym);                                                             \
+  static struct pbl_i2c_sf32lb_state sym##_sf32lb_state;                                     \
+  PBL_DEVICE_INSTANCE(sym, struct pbl_i2c_sf32lb, struct pbl_i2c_bus, bus) = {               \
+    .bus = PBL_I2C_BUS_INIT(sym, _name, nullptr, &pbl_i2c_sf32lb_ops),                       \
+    .state = &sym##_sf32lb_state,                                                            \
+    .pinctrl = PBL_PINCTRL(_pinctrl, nullptr, 0),                                            \
+    .dma = (_dma),                                                                           \
+    .clk = _clk,                                                                             \
+    .base = (_base),                                                                         \
+    .clock_hz = (_clock_hz),                                                                 \
+    .irq = (_irq),                                                                           \
+    __VA_ARGS__                                                                              \
+  };                                                                                         \
   PBL_IRQ_CONNECT_NUM(_irq, CONFIG_I2C_SF32LB_IRQ_PRIO, pbl_i2c_sf32lb_irq_handler, &sym##_inst, 0)
 
 /**
