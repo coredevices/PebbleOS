@@ -51,7 +51,7 @@ jobs:
     runs-on: ubuntu-24.04
 
     container:
-      image: ghcr.io/coredevices/pebbleos-docker:v22
+      image: ghcr.io/coredevices/pebbleos-docker:v23
 
     strategy:
       matrix:
