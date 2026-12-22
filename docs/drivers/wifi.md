@@ -30,6 +30,13 @@ threshold, either way, which the user takes as the time to look for a
 better access point of the network. Asked to join another access point of
 the network it is joined to, the controller moves to it, reassociating.
 
+A controller may also be an access point, which the user starts with the
+beacon it builds. The authentication and association requests of stations
+reach the user as management frames, which it answers over the controller;
+it then adds each station that joined to the controller, with its
+capabilities, installs its keys and opens its port, and removes it when it
+leaves. The outcome of each management frame sent comes back to the user.
+
 A connected controller keeps its radio on unless told it may sleep between the
 beacons of the network: asleep, it hears of what the access point holds for
 it at the next beacon, which delays what it receives. A listen interval, set

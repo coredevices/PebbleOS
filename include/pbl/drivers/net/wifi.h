@@ -26,6 +26,10 @@
  * by their EtherType, and the user installs the keys it derives and then opens the port. WPA3
  * networks also authenticate with their passphrase before that, with management frames the user
  * exchanges.
+ *
+ * A controller may also be an access point. It sends the beacons the user makes and leaves the
+ * stations to the user: their management frames reach the user, which answers them, adds the
+ * stations it accepts, runs their key handshakes and opens their ports.
  * @{
  */
 
@@ -185,14 +189,64 @@ struct pbl_wifi_key {
   enum pbl_wifi_cipher cipher;
   /** Key index. */
   uint8_t idx;
-  /** Whether it is the pairwise key, of the access point, instead of a group key. */
+  /** Whether it is a pairwise key instead of a group key. */
   bool pairwise;
+  /** Station a pairwise key of an access point is for, NULL for the access point joined. */
+  const uint8_t *addr;
   /** Key. */
   const uint8_t *key;
   /** Length of the key, in bytes. */
   size_t key_len;
   /** Receive sequence counter the key starts from, least significant byte first, or NULL. */
   const uint8_t *seq;
+};
+
+/** @brief An access point to start. */
+struct pbl_wifi_ap_params {
+  /** Network name. */
+  const uint8_t *ssid;
+  /** Length of the network name, in bytes. */
+  size_t ssid_len;
+  /** Whether the beacons leave the name out. */
+  bool hidden;
+  /** Channel center frequency, in MHz. */
+  uint16_t freq_mhz;
+  /** Time between beacons, in time units of 1024 us. */
+  uint16_t beacon_interval;
+  /** Beacons between the ones that tell of buffered group frames. */
+  uint8_t dtim_period;
+  /** Beacon, from its 802.11 header up to the traffic indication map. */
+  const uint8_t *head;
+  /** Length of the beacon head, in bytes. */
+  size_t head_len;
+  /** Information elements of the beacon after the traffic indication map. */
+  const uint8_t *tail;
+  /** Length of the beacon tail, in bytes. */
+  size_t tail_len;
+  /** Pairwise cipher of the stations, PBL_WIFI_CIPHER_NONE for an open network. */
+  enum pbl_wifi_cipher pairwise;
+  /** Group cipher. */
+  enum pbl_wifi_cipher group;
+};
+
+/** @brief A station an access point accepted. */
+struct pbl_wifi_station_params {
+  /** Address. */
+  const uint8_t *addr;
+  /** Association identifier. */
+  uint16_t aid;
+  /** Capability information field of its association request. */
+  uint16_t capability;
+  /** Beacons between its wakeups. */
+  uint16_t listen_interval;
+  /** Supported rates, in units of 500 kbit/s, with the basic rate bit. */
+  const uint8_t *rates;
+  /** Number of supported rates. */
+  size_t num_rates;
+  /** Its HT capabilities element, without the header, or NULL. */
+  const uint8_t *ht_caps;
+  /** Whether its management frames are protected. */
+  bool mfp;
 };
 
 /** @brief A piece of a frame to send. */
@@ -234,6 +288,9 @@ struct pbl_wifi_callbacks {
                     void *arg);
   /** The connection ended, with the 802.11 reason code. */
   void (*disconnected)(const struct pbl_wifi *wifi, uint16_t reason, void *arg);
+  /** A management frame given to pbl_wifi_send_mgmt() was sent, acknowledged or not. */
+  void (*mgmt_sent)(const struct pbl_wifi *wifi, const uint8_t *frame, size_t len, bool ack,
+                    void *arg);
 };
 
 /**
@@ -279,6 +336,20 @@ struct pbl_wifi_ops {
   int (*set_signal_threshold)(const struct pbl_wifi *wifi, int8_t dbm, uint8_t hysteresis_db);
   /** Optional. Get the state of the connection. */
   int (*get_link)(const struct pbl_wifi *wifi, struct pbl_wifi_link *link);
+  /**
+   * Optional, with send_mgmt. Become an access point sending the beacon given, or send a new
+   * one. Management frames from stations then go to the mgmt callback.
+   */
+  int (*start_ap)(const struct pbl_wifi *wifi, const struct pbl_wifi_ap_params *params);
+  /** Optional, with start_ap. Stop being an access point. */
+  int (*stop_ap)(const struct pbl_wifi *wifi);
+  /** Optional, with start_ap. Add a station the access point accepted, with its port closed. */
+  int (*add_station)(const struct pbl_wifi *wifi, const struct pbl_wifi_station_params *params);
+  /** Optional, with start_ap. Remove a station. */
+  int (*remove_station)(const struct pbl_wifi *wifi, const uint8_t addr[PBL_WIFI_ADDR_LEN]);
+  /** Optional, with start_ap. Open or close the port of a station. */
+  int (*set_station_port)(const struct pbl_wifi *wifi, const uint8_t addr[PBL_WIFI_ADDR_LEN],
+                          bool open);
 };
 
 /** @cond INTERNAL_HIDDEN */
@@ -572,6 +643,60 @@ int pbl_wifi_set_signal_threshold(const struct pbl_wifi *wifi, int8_t dbm, uint8
 int pbl_wifi_get_link(const struct pbl_wifi *wifi, struct pbl_wifi_link *link);
 
 /**
+ * @brief Become an access point sending the beacon given, or send a new one.
+ *
+ * Management frames from stations then reach the mgmt callback, for the user to answer with
+ * pbl_wifi_send_mgmt().
+ *
+ * @param wifi Controller.
+ * @param params Access point.
+ * @return 0, @c -ENETDOWN if stopped, @c -ENOSYS if the controller cannot, or another negative
+ *         errno.
+ */
+int pbl_wifi_start_ap(const struct pbl_wifi *wifi, const struct pbl_wifi_ap_params *params);
+
+/**
+ * @brief Stop being an access point, with its stations dropped.
+ *
+ * @param wifi Controller.
+ * @return 0, @c -ENETDOWN if stopped, @c -ENOSYS if the controller cannot, or another negative
+ *         errno.
+ */
+int pbl_wifi_stop_ap(const struct pbl_wifi *wifi);
+
+/**
+ * @brief Add a station the access point accepted, with its port closed.
+ *
+ * @param wifi Controller.
+ * @param params Station.
+ * @return 0, @c -ENETDOWN if stopped, @c -ENOSYS if the controller cannot, or another negative
+ *         errno.
+ */
+int pbl_wifi_add_station(const struct pbl_wifi *wifi, const struct pbl_wifi_station_params *params);
+
+/**
+ * @brief Remove a station of the access point, with its keys.
+ *
+ * @param wifi Controller.
+ * @param addr Address of the station.
+ * @return 0, @c -ENETDOWN if stopped, @c -ENOSYS if the controller cannot, or another negative
+ *         errno.
+ */
+int pbl_wifi_remove_station(const struct pbl_wifi *wifi, const uint8_t addr[PBL_WIFI_ADDR_LEN]);
+
+/**
+ * @brief Open or close the port of a station of the access point.
+ *
+ * @param wifi Controller.
+ * @param addr Address of the station.
+ * @param open Whether every frame passes, not only those of the key handshake.
+ * @return 0, @c -ENETDOWN if stopped, @c -ENOSYS if the controller cannot, or another negative
+ *         errno.
+ */
+int pbl_wifi_set_station_port(const struct pbl_wifi *wifi, const uint8_t addr[PBL_WIFI_ADDR_LEN],
+                              bool open);
+
+/**
  * @brief Report received frames waiting. For drivers.
  *
  * @param wifi Controller.
@@ -629,6 +754,17 @@ void pbl_wifi_report_signal(const struct pbl_wifi *wifi, bool low, int8_t rssi_d
  */
 void pbl_wifi_report_connected(const struct pbl_wifi *wifi,
                                const struct pbl_wifi_connect_result *result);
+
+/**
+ * @brief Report a management frame given to pbl_wifi_send_mgmt() as sent. For drivers.
+ *
+ * @param wifi Controller.
+ * @param frame Frame, from its 802.11 header.
+ * @param len Length of the frame, in bytes.
+ * @param ack Whether the peer acknowledged it.
+ */
+void pbl_wifi_report_mgmt_sent(const struct pbl_wifi *wifi, const uint8_t *frame, size_t len,
+                               bool ack);
 
 /**
  * @brief Report the end of a connection. For drivers.
