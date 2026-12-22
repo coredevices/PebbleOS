@@ -320,10 +320,13 @@ struct pbl_clk_sf32lb52_rtc {
   struct pbl_clk lrc10;
   /** LXT32 crystal. */
   struct pbl_clk lxt32;
+  /** Assigned clocks. */
+  const struct pbl_clk_assigned *assigned;
 };
 
 /** @cond INTERNAL_HIDDEN */
 extern const struct pbl_clk_controller_ops pbl_clk_sf32lb52_rtc_ops;
+int pbl_clk_sf32lb52_rtc_init(const struct pbl_device *dev);
 /** @endcond */
 
 /**
@@ -334,14 +337,18 @@ extern const struct pbl_clk_controller_ops pbl_clk_sf32lb52_rtc_ops;
  * @param _base RTC registers.
  * @param _lrc10 LRC10 oscillator, from PBL_CLK().
  * @param _lxt32 LXT32 crystal, from PBL_CLK().
+ * @param ... Assigned clocks, from PBL_CLK_ASSIGNED().
  */
-#define PBL_CLK_SF32LB52_RTC_DEFINE(sym, _name, _base, _lrc10, _lxt32)                        \
-  PBL_CLK_CONTROLLER_STATE_DEFINE(sym, 1);                                                    \
-  PBL_DEVICE_INSTANCE(sym, struct pbl_clk_sf32lb52_rtc, struct pbl_clk_controller, ctrl) = {  \
-    .ctrl = PBL_CLK_CONTROLLER_INIT(sym, _name, nullptr, nullptr, &pbl_clk_sf32lb52_rtc_ops), \
-    .base = (_base),                                                                          \
-    .lrc10 = _lrc10,                                                                          \
-    .lxt32 = _lxt32,                                                                          \
+#define PBL_CLK_SF32LB52_RTC_DEFINE(sym, _name, _base, _lrc10, _lxt32, ...)                  \
+  PBL_CLK_CONTROLLER_STATE_DEFINE(sym, 1);                                                   \
+  PBL_CLK_ASSIGNED_DEFINE(sym##_assigned, __VA_ARGS__);                                      \
+  PBL_DEVICE_INSTANCE(sym, struct pbl_clk_sf32lb52_rtc, struct pbl_clk_controller, ctrl) = { \
+    .ctrl = PBL_CLK_CONTROLLER_INIT(sym, _name, pbl_clk_sf32lb52_rtc_init, nullptr,          \
+                                    &pbl_clk_sf32lb52_rtc_ops),                              \
+    .base = (_base),                                                                         \
+    .lrc10 = _lrc10,                                                                         \
+    .lxt32 = _lxt32,                                                                         \
+    .assigned = sym##_assigned,                                                              \
   }
 
 /** @cond INTERNAL_HIDDEN */

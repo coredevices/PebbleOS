@@ -89,6 +89,13 @@ properties:
       - const: hxt48
       - const: lxt32
 
+  pinctrl-0:
+    description: Pins of the 32.768 kHz crystal, PA22 and PA23, as analog.
+    maxItems: 1
+
+  pinctrl-names:
+    const: default
+
   regulators:
     type: object
     additionalProperties: false

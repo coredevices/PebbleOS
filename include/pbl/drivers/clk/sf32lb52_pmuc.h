@@ -7,6 +7,7 @@
 
 #include <pbl/drivers/clk/driver.h>
 #include <pbl/drivers/clk/sf32lb.h>
+#include <pbl/drivers/pinctrl.h>
 
 /**
  * @defgroup drivers_clk_sf32lb52_pmuc SF32LB52 PMUC clocks
@@ -28,6 +29,7 @@ struct pbl_clk_sf32lb52_pmuc {
   uintptr_t lock;
   struct pbl_clk hxt48;
   struct pbl_clk lxt32;
+  struct pbl_pinctrl pinctrl;
   const struct pbl_clk_assigned *assigned;
 };
 
@@ -48,10 +50,11 @@ int pbl_clk_sf32lb52_pmuc_init(const struct pbl_device *dev);
  * @param _lock Hardware lock shared with the LCPU.
  * @param _hxt48 HXT48 crystal, from PBL_CLK().
  * @param _lxt32 LXT32 crystal, from PBL_CLK().
+ * @param _pins Pin state of the 32.768 kHz crystal, or nullptr.
  * @param ... Assigned clocks, from PBL_CLK_ASSIGNED().
  */
 #define PBL_CLK_SF32LB52_PMUC_DEFINE(sym, _name, _base, _rcc, _bt_mac, _lpsys_aon, _lpsys_rcc, \
-                                     _lock, _hxt48, _lxt32, ...)                               \
+                                     _lock, _hxt48, _lxt32, _pins, ...)                        \
   PBL_CLK_CONTROLLER_STATE_DEFINE(sym, SF32LB52_PMUC_NUM_CLKS);                                \
   PBL_CLK_ASSIGNED_DEFINE(sym##_assigned, __VA_ARGS__);                                        \
   PBL_DEVICE_INSTANCE(sym, struct pbl_clk_sf32lb52_pmuc, struct pbl_clk_controller, ctrl) = {  \
@@ -65,6 +68,7 @@ int pbl_clk_sf32lb52_pmuc_init(const struct pbl_device *dev);
     .lock = (_lock),                                                                           \
     .hxt48 = _hxt48,                                                                           \
     .lxt32 = _lxt32,                                                                           \
+    .pinctrl = PBL_PINCTRL(_pins, nullptr, 0),                                                 \
     .assigned = sym##_assigned,                                                                \
   }
 
