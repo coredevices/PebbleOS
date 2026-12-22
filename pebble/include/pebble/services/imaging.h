@@ -129,6 +129,10 @@ bool imaging_request_album_art(uint8_t token, ImagingFormat format, uint16_t wid
 bool imaging_request_notification_image(uint8_t token, ImagingFormat format, uint16_t width,
                                         uint16_t height, const Uuid *item_id);
 
+// ChatAvatar takes a chat UUID. ChatPhoto takes a message UUID and a zero-based index.
+bool imaging_request_chat(ImagingImageType type, uint8_t token, ImagingFormat format,
+                          uint16_t width, uint16_t height, const Uuid *id, uint8_t index);
+
 /**
  * @brief Handle a message received on the image-fetch endpoint.
  *
