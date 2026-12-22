@@ -31,6 +31,8 @@
 #define GPTIM_CR1_CEN  PBL_BIT(0)
 #define GPTIM_CR1_ARPE PBL_BIT(7)
 
+#define GPTIM_DIER_UDE PBL_BIT(8)
+
 #define GPTIM_EGR_UG PBL_BIT(0)
 
 /* Channel fields of CCMR1/CCMR2, by channel 0-3 */

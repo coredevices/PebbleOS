@@ -6,6 +6,9 @@ config PWM_SF32LB_GPTIM
     default y
     depends on DT_HAS_SIFLI_SF32LB52_GPTIM_PWM_ENABLED
     select CLK
+    select DMA if PWM_SEQUENCE
     select PINCTRL
     help
       Support for PWM outputs of the SiFli SF32LB general-purpose timers.
+      Sequences of duty cycles take a DMA channel for the update request
+      of the timer.
