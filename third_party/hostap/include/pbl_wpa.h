@@ -97,6 +97,27 @@ struct pbl_wpa_link {
   char country[2];
 };
 
+/** An access point to run. */
+struct pbl_wpa_ap {
+  /** Network name. */
+  const uint8_t *ssid;
+  /** Its length, in bytes. */
+  size_t ssid_len;
+  /** Passphrase, or NULL for a network without one. */
+  const char *passphrase;
+  /**
+   * Security: with a passphrase, PBL_WPA_AUTH_AUTO takes WPA2 and WPA3 stations alike; without
+   * one, it is an open network. PBL_WPA_AUTH_OWE is not offered.
+   */
+  enum pbl_wpa_auth auth;
+  /** Channel center frequency, in MHz. */
+  uint16_t freq_mhz;
+  /** Whether the beacons leave the name out. */
+  bool hidden;
+  /** Most stations joined at a time. */
+  unsigned int max_stations;
+};
+
 /** Events of the supplicant, called on its thread. */
 struct pbl_wpa_callbacks {
   /** The network was joined and its keys are in place. */
@@ -112,6 +133,13 @@ struct pbl_wpa_callbacks {
   void (*signal)(bool low, int8_t rssi_dbm, void *arg);
   /** A scan ended, could not be started or was given up on. */
   void (*scan_done)(void *arg);
+  /** The access point started sending beacons, or stopped. */
+  void (*ap)(bool up, void *arg);
+  /**
+   * The port of a station of the access point opened, as it joined with its keys in place, or
+   * is closed, which it may already be.
+   */
+  void (*station)(const uint8_t addr[PBL_WIFI_ADDR_LEN], bool joined, void *arg);
 };
 
 /**
@@ -169,6 +197,22 @@ int pbl_wpa_disconnect(void);
  */
 int pbl_wpa_scan(const struct pbl_wpa_scan *scan);
 
+/**
+ * @brief Run an access point instead of joining networks.
+ *
+ * @param ap Access point, copied.
+ * @return 0, @c -EINVAL for a name or passphrase the security does not take, @c -ENOSYS if the
+ *         controller cannot, or another negative errno.
+ */
+int pbl_wpa_start_ap(const struct pbl_wpa_ap *ap);
+
+/**
+ * @brief Stop the access point, with its stations dropped.
+ *
+ * @return 0, @c -EALREADY if none runs, or another negative errno.
+ */
+int pbl_wpa_stop_ap(void);
+
 /** A network was found by the scan in progress. */
 void pbl_wpa_report_scan_result(const struct pbl_wifi_bss *bss);
 
@@ -186,6 +230,9 @@ void pbl_wpa_report_mgmt(const uint8_t *frame, size_t len);
 
 /** The controller joined the access point, or failed to. */
 void pbl_wpa_report_connected(const struct pbl_wifi_connect_result *result);
+
+/** A management frame given to the controller was sent. */
+void pbl_wpa_report_mgmt_sent(const uint8_t *frame, size_t len, bool ack);
 
 /** The controller left the access point. */
 void pbl_wpa_report_disconnected(uint16_t reason);

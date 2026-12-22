@@ -10,6 +10,7 @@
 #include <pbl/kernel/mutex.h>
 #include <pbl/kernel/sem.h>
 #include <pbl/kernel/thread.h>
+#include <pbl/util/math.h>
 #include <pbl/util/size.h>
 
 #include <pbl_wpa.h>
@@ -24,10 +25,14 @@
 #include "eloop.h"
 #include "l2_packet/l2_packet.h"
 
+#include "ap/hostapd.h"
+#include "ap/hw_features.h"
+#include "ap/sta_info.h"
 #include "rsn_supp/wpa.h"
 
 #include "../wpa_supplicant/config.h"
 #include "../wpa_supplicant/wpa_supplicant_i.h"
+#include "../wpa_supplicant/ap.h"
 #include "../wpa_supplicant/bss.h"
 #include "../wpa_supplicant/scan.h"
 // clang-format on
@@ -42,6 +47,9 @@
 #define BGSCAN_FMT "simple:30:%d:86400"
 // A key of the configuration with the longest value it is given here
 #define CONFIG_STR_MAX (PBL_WIFI_CHANS_MAX * 5U + 1U)
+#define BAND_5G_MHZ    5000U
+#define AP_BEACON_INT  100
+#define AP_DTIM        2
 
 static_assert(PBL_WIFI_SSID_MAX == SSID_MAX_LEN);
 static_assert(PBL_WIFI_ADDR_LEN == ETH_ALEN);
@@ -51,6 +59,7 @@ enum prv_event_type {
   PRV_EVENT_AUTH_REQUIRED,
   PRV_EVENT_SIGNAL,
   PRV_EVENT_MGMT,
+  PRV_EVENT_MGMT_SENT,
   PRV_EVENT_CONNECTED,
   PRV_EVENT_DISCONNECTED,
   PRV_EVENT_RX,
@@ -75,6 +84,7 @@ struct prv_call {
   size_t num_networks;
   int8_t signal_dbm;
   const struct pbl_wpa_scan *scan;
+  const struct pbl_wpa_ap *ap;
   int ret;
   struct pbl_sem done;
 };
@@ -106,6 +116,9 @@ struct prv_state {
   size_t sent_len;
   bool associated;
   bool link;
+  // Running an access point, which sends beacons once up
+  bool ap;
+  bool ap_up;
   // A network is wanted
   bool wanted;
   bool thread_started;
@@ -267,11 +280,36 @@ static void prv_handle_event(void *ctx) {
         s->cb->signal(ev->status != 0, (int8_t)ev->code, s->arg);
       }
       break;
-    case PRV_EVENT_MGMT:
+    case PRV_EVENT_MGMT: {
+      const uint16_t stype = WLAN_FC_GET_STYPE(WPA_GET_LE16(ev->data));
+
+      // A station takes the authentication frames of WPA3 and the action frames
+      if (!s->ap && stype != WLAN_FC_STYPE_AUTH && stype != WLAN_FC_STYPE_ACTION) {
+        break;
+      }
       data.rx_mgmt.frame = ev->data;
       data.rx_mgmt.frame_len = ev->len;
+      data.rx_mgmt.freq = s->freq_mhz;
       wpa_supplicant_event(s->ctx, EVENT_RX_MGMT, &data);
       break;
+    }
+    case PRV_EVENT_MGMT_SENT: {
+      const struct ieee80211_hdr *hdr = (const struct ieee80211_hdr *)ev->data;
+      const uint16_t fc = le_to_host16(hdr->frame_control);
+
+      // A station takes them as sent once given
+      if (!s->ap) {
+        break;
+      }
+      data.tx_status.type = WLAN_FC_GET_TYPE(fc);
+      data.tx_status.stype = WLAN_FC_GET_STYPE(fc);
+      data.tx_status.dst = hdr->addr1;
+      data.tx_status.data = ev->data;
+      data.tx_status.data_len = ev->len;
+      data.tx_status.ack = ev->status;
+      wpa_supplicant_event(s->ctx, EVENT_TX_STATUS, &data);
+      break;
+    }
     case PRV_EVENT_CONNECTED:
       data.assoc_info.req_ies = ev->data;
       data.assoc_info.req_ies_len = ev->req_len;
@@ -403,21 +441,20 @@ void pbl_wpa_report_signal(bool low, int8_t rssi_dbm) {
   prv_post_event(PRV_EVENT_SIGNAL, low ? 1 : 0, (uint16_t)(uint8_t)rssi_dbm, nullptr, nullptr, 0U);
 }
 
+static bool prv_is_mgmt(const uint8_t *frame, size_t len) {
+  return len >= IEEE80211_HDRLEN && WLAN_FC_GET_TYPE(WPA_GET_LE16(frame)) == WLAN_FC_TYPE_MGMT;
+}
+
 void pbl_wpa_report_mgmt(const uint8_t *frame, size_t len) {
-  uint16_t fc;
-
-  // The authentication frames of WPA3 and the action frames are for the supplicant
-  if (len < IEEE80211_HDRLEN) {
-    return;
+  if (prv_is_mgmt(frame, len)) {
+    prv_post_event(PRV_EVENT_MGMT, 0, 0U, nullptr, frame, len);
   }
-  fc = WPA_GET_LE16(frame);
-  if (WLAN_FC_GET_TYPE(fc) != WLAN_FC_TYPE_MGMT ||
-      (WLAN_FC_GET_STYPE(fc) != WLAN_FC_STYPE_AUTH &&
-       WLAN_FC_GET_STYPE(fc) != WLAN_FC_STYPE_ACTION)) {
-    return;
-  }
+}
 
-  prv_post_event(PRV_EVENT_MGMT, 0, 0U, nullptr, frame, len);
+void pbl_wpa_report_mgmt_sent(const uint8_t *frame, size_t len, bool ack) {
+  if (prv_is_mgmt(frame, len)) {
+    prv_post_event(PRV_EVENT_MGMT_SENT, ack ? 1 : 0, 0U, nullptr, frame, len);
+  }
 }
 
 void pbl_wpa_report_connected(const struct pbl_wifi_connect_result *result) {
@@ -455,6 +492,8 @@ static void *prv_drv_init(void *ctx, const char *ifname) {
 
   s->ctx = ctx;
   s->associated = false;
+  s->ap = false;
+  s->ap_up = false;
   if (pbl_wifi_get_addr(s->wifi, s->addr) != 0) {
     return nullptr;
   }
@@ -536,6 +575,9 @@ static int prv_drv_get_capa(void *priv, struct wpa_driver_capa *capa) {
   capa->auth = WPA_DRIVER_AUTH_OPEN;
   // The controller authenticates with WPA3 networks by the frames the supplicant gives it
   capa->flags = WPA_DRIVER_FLAGS_SAE;
+#ifdef CONFIG_AP
+  capa->flags |= WPA_DRIVER_FLAGS_AP;
+#endif
   capa->max_scan_ssids = 1;
 
   return 0;
@@ -635,11 +677,22 @@ static int prv_drv_associate(void *priv, struct wpa_driver_associate_params *par
   os_memcpy(s->ssid, params->ssid, params->ssid_len);
   s->ssid_len = params->ssid_len;
 
+  // An access point starts with its first beacon
+  if (params->mode == IEEE80211_MODE_AP) {
+    s->ap = true;
+    s->freq_mhz = (uint16_t)params->freq.freq;
+    return 0;
+  }
+
   return (pbl_wifi_connect(s->wifi, &connect) == 0) ? 0 : -1;
 }
 
 static int prv_drv_deauthenticate(void *priv, const u8 *addr, u16 reason_code) {
   struct prv_state *s = priv;
+
+  if (s->ap) {
+    return 0;
+  }
 
   // Given up on in the key handshake, as with a wrong passphrase
   if (s->wpa_s != nullptr && s->associated && prv_auth_failed(s->wpa_s)) {
@@ -657,6 +710,7 @@ static int prv_drv_set_key(void *priv, struct wpa_driver_set_key_params *params)
   struct pbl_wifi_key key = {
     .idx = (uint8_t)params->key_idx,
     .pairwise = (params->key_flag & KEY_FLAG_PAIRWISE) != 0,
+    .addr = s->ap ? params->addr : nullptr,
     .key = params->key,
     .key_len = params->key_len,
     .seq = (params->seq_len != 0U) ? params->seq : nullptr,
@@ -772,6 +826,238 @@ static int prv_drv_signal_poll(void *priv, struct wpa_signal_info *si) {
   return 0;
 }
 
+#ifdef CONFIG_AP
+static void prv_set_ap_up(struct prv_state *s, bool up) {
+  if (s->ap_up == up) {
+    return;
+  }
+
+  s->ap_up = up;
+  if (s->cb != nullptr && s->cb->ap != nullptr) {
+    s->cb->ap(up, s->arg);
+  }
+}
+
+static int prv_add_mode(struct hostapd_hw_modes *mode, enum hostapd_hw_mode hw_mode,
+                        const struct pbl_wifi_chan *chans, size_t num_chans, bool band_5g) {
+  static const int rates_2g[] = {10, 20, 55, 110, 60, 90, 120, 180, 240, 360, 480, 540};
+  const size_t first_rate = band_5g ? 4U : 0U;
+  size_t n = 0U;
+
+  mode->mode = hw_mode;
+  mode->channels = os_calloc(num_chans, sizeof(*mode->channels));
+  mode->rates = os_calloc(PBL_ARRAY_SIZE(rates_2g), sizeof(*mode->rates));
+  if (mode->channels == nullptr || mode->rates == nullptr) {
+    return -1;
+  }
+
+  for (size_t i = 0U; i < num_chans; i++) {
+    struct hostapd_channel_data *chan = &mode->channels[n];
+    u8 num;
+
+    if ((chans[i].freq_mhz > BAND_5G_MHZ) != band_5g ||
+        ieee80211_freq_to_chan(chans[i].freq_mhz, &num) == NUM_HOSTAPD_MODES) {
+      continue;
+    }
+    chan->chan = (short)num;
+    chan->freq = chans[i].freq_mhz;
+    chan->max_tx_power = chans[i].power_dbm;
+    chan->flag = chans[i].passive ? HOSTAPD_CHAN_NO_IR : 0;
+    chan->allowed_bw = HOSTAPD_CHAN_WIDTH_20;
+    n++;
+  }
+  mode->num_channels = (int)n;
+
+  for (size_t i = first_rate; i < PBL_ARRAY_SIZE(rates_2g); i++) {
+    mode->rates[mode->num_rates++] = rates_2g[i];
+  }
+
+  return 0;
+}
+
+// The channels of the country, with the rates every controller has
+static struct hostapd_hw_modes *prv_drv_get_hw_feature_data(void *priv, u16 *num_modes, u16 *flags,
+                                                            u8 *dfs) {
+  struct prv_state *s = priv;
+  struct pbl_wifi_chan chans[PBL_WIFI_CHANS_MAX];
+  const size_t num_chans = pbl_wifi_get_channels(s->wifi, chans);
+  struct hostapd_hw_modes *modes = os_calloc(2U, sizeof(*modes));
+
+  *num_modes = 0U;
+  *flags = 0U;
+  *dfs = 0U;
+  if (modes == nullptr) {
+    return nullptr;
+  }
+
+  if (prv_add_mode(&modes[0], HOSTAPD_MODE_IEEE80211G, chans, num_chans, false) != 0 ||
+      prv_add_mode(&modes[1], HOSTAPD_MODE_IEEE80211A, chans, num_chans, true) != 0) {
+    hostapd_free_hw_features(modes, 2U);
+    return nullptr;
+  }
+  *num_modes = 2U;
+
+  return modes;
+}
+
+static enum pbl_wifi_cipher prv_ap_cipher(unsigned int ciphers) {
+  if ((ciphers & WPA_CIPHER_CCMP) != 0U) {
+    return PBL_WIFI_CIPHER_CCMP;
+  }
+  if ((ciphers & WPA_CIPHER_TKIP) != 0U) {
+    return PBL_WIFI_CIPHER_TKIP;
+  }
+
+  return PBL_WIFI_CIPHER_NONE;
+}
+
+static int prv_drv_set_ap(void *priv, struct wpa_driver_ap_params *params) {
+  struct prv_state *s = priv;
+  const struct pbl_wifi_ap_params ap = {
+    .ssid = params->ssid,
+    .ssid_len = params->ssid_len,
+    .hidden = params->hide_ssid != NO_SSID_HIDING,
+    .freq_mhz = (params->freq != nullptr) ? (uint16_t)params->freq->freq : s->freq_mhz,
+    .beacon_interval = (uint16_t)params->beacon_int,
+    .dtim_period = (uint8_t)params->dtim_period,
+    .head = params->head,
+    .head_len = params->head_len,
+    .tail = params->tail,
+    .tail_len = params->tail_len,
+    .pairwise = params->privacy ? prv_ap_cipher(params->pairwise_ciphers) : PBL_WIFI_CIPHER_NONE,
+    .group = params->privacy ? prv_ap_cipher(params->group_cipher) : PBL_WIFI_CIPHER_NONE,
+  };
+
+  if (pbl_wifi_start_ap(s->wifi, &ap) != 0) {
+    return -1;
+  }
+
+  s->freq_mhz = ap.freq_mhz;
+  prv_set_ap_up(s, true);
+
+  return 0;
+}
+
+static int prv_drv_stop_ap(void *priv, int link_id) {
+  struct prv_state *s = priv;
+  int ret = 0;
+
+  if (s->ap_up) {
+    ret = pbl_wifi_stop_ap(s->wifi);
+  }
+  prv_set_ap_up(s, false);
+
+  return (ret == 0) ? 0 : -1;
+}
+
+static int prv_drv_deinit_ap(void *priv) {
+  struct prv_state *s = priv;
+  int ret = prv_drv_stop_ap(priv, -1);
+
+  s->ap = false;
+
+  return ret;
+}
+
+static int prv_drv_sta_add(void *priv, struct hostapd_sta_add_params *params) {
+  struct prv_state *s = priv;
+  u8 rates[WLAN_SUPP_RATES_MAX];
+  const struct pbl_wifi_station_params sta = {
+    .addr = params->addr,
+    .aid = params->aid,
+    .capability = params->capability,
+    .listen_interval = params->listen_interval,
+    .rates = rates,
+    .num_rates = PBL_MIN(params->supp_rates_len, sizeof(rates)),
+    .ht_caps = (const uint8_t *)params->ht_capabilities,
+    .mfp = (params->flags & WPA_STA_MFP) != 0U,
+  };
+
+  // Its flags change through sta_set_flags
+  if (params->set != 0) {
+    return 0;
+  }
+
+  os_memcpy(rates, params->supp_rates, sta.num_rates);
+
+  return (pbl_wifi_add_station(s->wifi, &sta) == 0) ? 0 : -1;
+}
+
+static void prv_station(struct prv_state *s, const u8 *addr, bool joined) {
+  if (s->cb != nullptr && s->cb->station != nullptr) {
+    s->cb->station(addr, joined, s->arg);
+  }
+}
+
+static int prv_drv_sta_remove(void *priv, const u8 *addr) {
+  struct prv_state *s = priv;
+  int ret = pbl_wifi_remove_station(s->wifi, addr);
+
+  if (ret == -ENOENT) {
+    return 0;
+  }
+
+  return (ret == 0) ? 0 : -1;
+}
+
+static int prv_drv_sta_set_flags(void *priv, const u8 *addr, unsigned int total_flags,
+                                 unsigned int flags_or, unsigned int flags_and) {
+  struct prv_state *s = priv;
+  const bool open = (total_flags & WPA_STA_AUTHORIZED) != 0U;
+
+  // Only the port is the controller's
+  if (((flags_or | ~flags_and) & WPA_STA_AUTHORIZED) == 0U) {
+    return 0;
+  }
+
+  if (pbl_wifi_set_station_port(s->wifi, addr, open) != 0) {
+    return -1;
+  }
+  prv_station(s, addr, open);
+
+  return 0;
+}
+
+static int prv_send_leave(struct prv_state *s, u16 stype, const u8 *own_addr, const u8 *addr,
+                          u16 reason) {
+  struct ieee80211_mgmt mgmt = {0};
+
+  mgmt.frame_control = IEEE80211_FC(WLAN_FC_TYPE_MGMT, stype);
+  os_memcpy(mgmt.da, addr, ETH_ALEN);
+  os_memcpy(mgmt.sa, own_addr, ETH_ALEN);
+  os_memcpy(mgmt.bssid, own_addr, ETH_ALEN);
+  // The reason sits at the same place in both frames
+  mgmt.u.deauth.reason_code = host_to_le16(reason);
+
+  return (pbl_wifi_send_mgmt(s->wifi, (const uint8_t *)&mgmt,
+                             IEEE80211_HDRLEN + sizeof(mgmt.u.deauth)) == 0)
+             ? 0
+             : -1;
+}
+
+static int prv_drv_sta_deauth(void *priv, const u8 *own_addr, const u8 *addr, u16 reason,
+                              int link_id) {
+  return prv_send_leave(priv, WLAN_FC_STYPE_DEAUTH, own_addr, addr, reason);
+}
+
+static int prv_drv_sta_disassoc(void *priv, const u8 *own_addr, const u8 *addr, u16 reason) {
+  return prv_send_leave(priv, WLAN_FC_STYPE_DISASSOC, own_addr, addr, reason);
+}
+
+static int prv_drv_hapd_send_eapol(void *priv, const u8 *addr, const u8 *data, size_t data_len,
+                                   int encrypt, const u8 *own_addr, u32 flags, int link_id) {
+  struct prv_state *s = priv;
+  uint8_t hdr[ETH_HDR_LEN];
+  const struct pbl_wifi_buf bufs[] = {{hdr, sizeof(hdr)}, {data, data_len}};
+
+  os_memcpy(&hdr[0], addr, ETH_ALEN);
+  os_memcpy(&hdr[ETH_ALEN], s->addr, ETH_ALEN);
+  WPA_PUT_BE16(&hdr[2U * ETH_ALEN], PBL_WPA_ETHERTYPE);
+
+  return (pbl_wifi_send(s->wifi, bufs, PBL_ARRAY_SIZE(bufs)) == 0) ? 0 : -1;
+}
+#endif
+
 static const struct wpa_driver_ops s_driver = {
   .name = "pbl",
   .desc = "Wi-Fi controller class",
@@ -793,6 +1079,18 @@ static const struct wpa_driver_ops s_driver = {
   .send_external_auth_status = prv_drv_send_external_auth_status,
   .signal_monitor = prv_drv_signal_monitor,
   .signal_poll = prv_drv_signal_poll,
+#ifdef CONFIG_AP
+  .get_hw_feature_data = prv_drv_get_hw_feature_data,
+  .set_ap = prv_drv_set_ap,
+  .stop_ap = prv_drv_stop_ap,
+  .deinit_ap = prv_drv_deinit_ap,
+  .sta_add = prv_drv_sta_add,
+  .sta_remove = prv_drv_sta_remove,
+  .sta_set_flags = prv_drv_sta_set_flags,
+  .sta_deauth = prv_drv_sta_deauth,
+  .sta_disassoc = prv_drv_sta_disassoc,
+  .hapd_send_eapol = prv_drv_hapd_send_eapol,
+#endif
 };
 
 const struct wpa_driver_ops *const wpa_drivers[] = {&s_driver, nullptr};
@@ -964,11 +1262,25 @@ static int prv_do_stop(struct prv_call *call) {
   return 0;
 }
 
+// Back to a station
+static void prv_leave_ap(struct prv_state *s) {
+#ifdef CONFIG_AP
+  if (s->wpa_s->ap_iface != nullptr) {
+    wpa_supplicant_ap_deinit(s->wpa_s);
+    (void)wpa_supplicant_remove_all_networks(s->wpa_s);
+  }
+#endif
+}
+
 static int prv_do_disconnect(struct prv_call *call) {
   struct prv_state *s = &s_state;
 
   if (s->wpa_s == nullptr) {
     return -ENETDOWN;
+  }
+
+  if (s->ap) {
+    return -EBUSY;
   }
 
   s->wanted = false;
@@ -1114,6 +1426,7 @@ static int prv_do_set_networks(struct prv_call *call) {
     return -ENETDOWN;
   }
 
+  prv_leave_ap(s);
   s->wanted = false;
   (void)wpa_supplicant_remove_all_networks(s->wpa_s);
 
@@ -1174,6 +1487,137 @@ static int prv_do_scan(struct prv_call *call) {
 
   return 0;
 }
+
+#ifdef CONFIG_AP
+static int prv_set_ap_auth(struct wpa_ssid *ssid, const struct pbl_wpa_ap *ap) {
+  size_t len;
+  bool psk_ok;
+  const char *key_mgmt;
+  int pmf = MGMT_FRAME_PROTECTION_OPTIONAL;
+  int ret;
+
+  // The access point of the supplicant has no Enhanced Open
+  if (ap->passphrase == nullptr) {
+    return (ap->auth == PBL_WPA_AUTH_AUTO) ? prv_set(ssid, "key_mgmt", "NONE") : -EINVAL;
+  }
+
+  len = os_strlen(ap->passphrase);
+  psk_ok = len >= PASSPHRASE_MIN && len <= PASSPHRASE_MAX;
+  switch (ap->auth) {
+    case PBL_WPA_AUTH_AUTO:
+      key_mgmt = "WPA-PSK SAE";
+      break;
+    case PBL_WPA_AUTH_WPA2:
+      key_mgmt = "WPA-PSK";
+      break;
+    case PBL_WPA_AUTH_WPA3:
+      key_mgmt = "SAE";
+      pmf = MGMT_FRAME_PROTECTION_REQUIRED;
+      break;
+    default:
+      return -EINVAL;
+  }
+  // A WPA2 station needs the length it asks for
+  if (len == 0U || (!psk_ok && ap->auth != PBL_WPA_AUTH_WPA3)) {
+    return -EINVAL;
+  }
+
+  if (prv_set(ssid, "key_mgmt", "%s", key_mgmt) != 0 ||
+      prv_set(ssid, "ieee80211w", "%d", pmf) != 0 || prv_set(ssid, "proto", "RSN") != 0) {
+    return -EINVAL;
+  }
+
+  if (psk_ok) {
+    ret = prv_set_passphrase(ssid, "psk", ap->passphrase);
+    if (ret != 0) {
+      return ret;
+    }
+    wpa_config_update_psk(ssid);
+  }
+
+  return prv_set_passphrase(ssid, "sae_password", ap->passphrase);
+}
+
+static int prv_do_start_ap(struct prv_call *call) {
+  const struct pbl_wpa_ap *ap = call->ap;
+  struct prv_state *s = &s_state;
+  char hex[2U * SSID_MAX_LEN + 1U];
+  struct wpa_ssid *ssid;
+  int ret;
+
+  if (s->wpa_s == nullptr) {
+    return -ENETDOWN;
+  }
+  if (s->wpa_s->ap_iface != nullptr) {
+    return -EALREADY;
+  }
+
+  s->wanted = false;
+  wpas_request_disconnection(s->wpa_s);
+  (void)wpa_supplicant_remove_all_networks(s->wpa_s);
+
+  ssid = wpa_supplicant_add_network(s->wpa_s);
+  if (ssid == nullptr) {
+    return -ENOMEM;
+  }
+
+  (void)wpa_snprintf_hex(hex, sizeof(hex), ap->ssid, ap->ssid_len);
+  ret = prv_set(ssid, "ssid", "%s", hex);
+  if (ret == 0) {
+    ret = prv_set(ssid, "mode", "%d", WPAS_MODE_AP);
+  }
+  if (ret == 0) {
+    ret = prv_set(ssid, "frequency", "%u", ap->freq_mhz);
+  }
+  if (ret == 0 && ap->hidden) {
+    ret = prv_set(ssid, "ignore_broadcast_ssid", "1");
+  }
+  if (ret == 0) {
+    ret = prv_set(ssid, "beacon_int", "%d", AP_BEACON_INT);
+  }
+  // None of the scans of a station
+  if (ret == 0) {
+    ret = prv_set(ssid, "bgscan", "\"\"");
+  }
+  if (ret == 0) {
+    ret = prv_set(ssid, "dtim_period", "%d", AP_DTIM);
+  }
+  if (ret == 0) {
+    ret = prv_set_ap_auth(ssid, ap);
+  }
+  if (ret != 0) {
+    (void)wpa_supplicant_remove_all_networks(s->wpa_s);
+    return (ret == -ENOMEM) ? ret : -EINVAL;
+  }
+
+  ssid->disabled = 0;
+  s->wpa_s->conf->max_num_sta = (int)ap->max_stations;
+  wpa_supplicant_associate(s->wpa_s, nullptr, ssid);
+  if (s->wpa_s->ap_iface == nullptr || !s->ap_up) {
+    wpa_supplicant_ap_deinit(s->wpa_s);
+    (void)wpa_supplicant_remove_all_networks(s->wpa_s);
+    s->ap = false;
+    return -EIO;
+  }
+
+  return 0;
+}
+
+static int prv_do_stop_ap(struct prv_call *call) {
+  struct prv_state *s = &s_state;
+
+  if (s->wpa_s == nullptr) {
+    return -ENETDOWN;
+  }
+  if (s->wpa_s->ap_iface == nullptr) {
+    return -EALREADY;
+  }
+
+  prv_leave_ap(s);
+
+  return 0;
+}
+#endif
 
 static void prv_thread(void *arg) {
   struct prv_state *s = arg;
@@ -1271,4 +1715,31 @@ int pbl_wpa_scan(const struct pbl_wpa_scan *scan) {
   }
 
   return prv_call(&call);
+}
+
+int pbl_wpa_start_ap(const struct pbl_wpa_ap *ap) {
+#ifdef CONFIG_AP
+  struct prv_call call = {
+    .fn = prv_do_start_ap,
+    .ap = ap,
+  };
+
+  if (ap->ssid_len == 0U || ap->ssid_len > SSID_MAX_LEN) {
+    return -EINVAL;
+  }
+
+  return prv_call(&call);
+#else
+  return -ENOSYS;
+#endif
+}
+
+int pbl_wpa_stop_ap(void) {
+#ifdef CONFIG_AP
+  struct prv_call call = {.fn = prv_do_stop_ap};
+
+  return prv_call(&call);
+#else
+  return -EALREADY;
+#endif
 }
