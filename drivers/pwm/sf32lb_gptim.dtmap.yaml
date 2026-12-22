@@ -12,3 +12,5 @@ args:
   - clock: 0
     up: true
   - pinctrl: default
+  - dma: up
+    optional: true
