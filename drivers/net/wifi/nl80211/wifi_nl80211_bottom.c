@@ -45,6 +45,7 @@ static struct frame s_frames[FRAME_QUEUE_LEN];
 static size_t s_rx_head;
 static size_t s_rx_count;
 static bool s_up;
+static bool s_ap;
 
 static void prv_queue_event(const struct wifi_nl_event *ev) {
   bool report;
@@ -104,6 +105,7 @@ int wifi_nl_bottom_recv(void *buf, size_t len) {
 
 #define FRAME_TYPE_ACTION 0x00d0
 #define FREQS_MAX         128
+#define HT_CAPS_LEN       26
 
 static int s_ifindex;
 static int s_family;
@@ -434,6 +436,20 @@ static int prv_event_cb(struct nl_msg *msg, void *arg) {
     case NL80211_CMD_FRAME:
       prv_frame_event(WIFI_NL_EV_FRAME, tb);
       break;
+    case NL80211_CMD_FRAME_TX_STATUS: {
+      struct wifi_nl_event ev = {
+        .type = WIFI_NL_EV_TX_STATUS,
+        .status = tb[NL80211_ATTR_ACK] != NULL,
+      };
+
+      if (tb[NL80211_ATTR_FRAME] != NULL &&
+          (size_t)nla_len(tb[NL80211_ATTR_FRAME]) <= sizeof(ev.data)) {
+        ev.len = (size_t)nla_len(tb[NL80211_ATTR_FRAME]);
+        memcpy(ev.data, nla_data(tb[NL80211_ATTR_FRAME]), ev.len);
+        prv_queue_event(&ev);
+      }
+      break;
+    }
     case NL80211_CMD_NOTIFY_CQM:
       prv_cqm_event(tb);
       break;
@@ -574,20 +590,44 @@ bool wifi_nl_bottom_attached(void) {
   return s_pkt_fd >= 0;
 }
 
-int wifi_nl_bottom_start(const uint8_t *addr, uint8_t addr_out[WIFI_NL_ADDR_LEN]) {
+// Sent from the socket the kernel then tells of, acknowledged on its thread
+static int prv_send_mgmt_sock(struct nl_msg *msg) {
+  int ret;
+
+  if (msg == NULL) {
+    return -ENOMEM;
+  }
+
+  ret = nl_send_auto(s_mgmt, msg);
+  nlmsg_free(msg);
+
+  return ret < 0 ? -EIO : 0;
+}
+
+static int prv_register_frame(uint16_t type) {
+  struct nl_msg *msg = prv_msg(NL80211_CMD_REGISTER_FRAME, 0);
+
+  if (msg != NULL) {
+    nla_put_u16(msg, NL80211_ATTR_FRAME_TYPE, type);
+    nla_put(msg, NL80211_ATTR_FRAME_MATCH, 0, NULL);
+  }
+
+  return prv_send_mgmt_sock(msg);
+}
+
+// The interface is taken down to change its type, which drops the frames registered for
+static int prv_set_type(enum nl80211_iftype type, const uint8_t *addr) {
+  // Authentication, association and reassociation requests, probe requests, disassociation,
+  // deauthentication, action
+  static const uint16_t ap_frames[] = {0x00b0, 0x0000, 0x0020, 0x0040, 0x00a0, 0x00c0, 0x00d0};
   struct nl_msg *msg;
   int ret;
 
-  if (!wifi_nl_bottom_attached()) {
-    return -ENODEV;
-  }
-
   (void)prv_ifflags(false);
-  prv_flush();
 
   msg = prv_msg(NL80211_CMD_SET_INTERFACE, 0);
   if (msg != NULL) {
-    nla_put_u32(msg, NL80211_ATTR_IFTYPE, NL80211_IFTYPE_STATION);
+    nla_put_u32(msg, NL80211_ATTR_IFTYPE, type);
   }
   ret = prv_exec(msg, NULL, NULL);
   if (ret != 0) {
@@ -606,22 +646,35 @@ int wifi_nl_bottom_start(const uint8_t *addr, uint8_t addr_out[WIFI_NL_ADDR_LEN]
     return ret;
   }
 
-  ret = prv_hwaddr(NULL, addr_out);
+  if (type != NL80211_IFTYPE_AP) {
+    return prv_register_frame(FRAME_TYPE_ACTION);
+  }
+
+  for (size_t i = 0U; ret == 0 && i < sizeof(ap_frames) / sizeof(ap_frames[0]); i++) {
+    ret = prv_register_frame(ap_frames[i]);
+  }
+
+  return ret;
+}
+
+int wifi_nl_bottom_start(const uint8_t *addr, uint8_t addr_out[WIFI_NL_ADDR_LEN]) {
+  int ret;
+
+  if (!wifi_nl_bottom_attached()) {
+    return -ENODEV;
+  }
+
+  prv_flush();
+  s_ap = false;
+
+  ret = prv_set_type(NL80211_IFTYPE_STATION, addr);
   if (ret != 0) {
     return ret;
   }
 
-  // Unicast to the socket registering, acknowledged on its thread
-  msg = prv_msg(NL80211_CMD_REGISTER_FRAME, 0);
-  if (msg == NULL) {
-    return -ENOMEM;
-  }
-  nla_put_u16(msg, NL80211_ATTR_FRAME_TYPE, FRAME_TYPE_ACTION);
-  nla_put(msg, NL80211_ATTR_FRAME_MATCH, 0, NULL);
-  ret = nl_send_auto(s_mgmt, msg);
-  nlmsg_free(msg);
-  if (ret < 0) {
-    return -EIO;
+  ret = prv_hwaddr(NULL, addr_out);
+  if (ret != 0) {
+    return ret;
   }
 
   pthread_mutex_lock(&s_rx_lock);
@@ -629,6 +682,111 @@ int wifi_nl_bottom_start(const uint8_t *addr, uint8_t addr_out[WIFI_NL_ADDR_LEN]
   pthread_mutex_unlock(&s_rx_lock);
 
   return 0;
+}
+
+int wifi_nl_bottom_start_ap(const uint8_t *ssid, size_t ssid_len, bool hidden, uint16_t freq,
+                            uint16_t beacon_int, uint8_t dtim, const uint8_t *head, size_t head_len,
+                            const uint8_t *tail, size_t tail_len, uint32_t pairwise,
+                            uint32_t group) {
+  struct nl_msg *msg;
+  int ret;
+
+  if (!s_ap) {
+    ret = prv_set_type(NL80211_IFTYPE_AP, NULL);
+    if (ret != 0) {
+      return ret;
+    }
+  }
+
+  msg = prv_msg(s_ap ? NL80211_CMD_SET_BEACON : NL80211_CMD_START_AP, 0);
+  if (msg == NULL) {
+    return -ENOMEM;
+  }
+
+  nla_put(msg, NL80211_ATTR_BEACON_HEAD, (int)head_len, head);
+  nla_put(msg, NL80211_ATTR_BEACON_TAIL, (int)tail_len, tail);
+  if (!s_ap) {
+    nla_put_u32(msg, NL80211_ATTR_BEACON_INTERVAL, beacon_int);
+    nla_put_u32(msg, NL80211_ATTR_DTIM_PERIOD, dtim);
+    nla_put(msg, NL80211_ATTR_SSID, (int)ssid_len, ssid);
+    nla_put_u32(msg, NL80211_ATTR_HIDDEN_SSID,
+                hidden ? NL80211_HIDDEN_SSID_ZERO_LEN : NL80211_HIDDEN_SSID_NOT_IN_USE);
+    nla_put_u32(msg, NL80211_ATTR_WIPHY_FREQ, freq);
+    nla_put_u32(msg, NL80211_ATTR_CHANNEL_WIDTH, NL80211_CHAN_WIDTH_20_NOHT);
+    nla_put_u32(msg, NL80211_ATTR_CENTER_FREQ1, freq);
+    nla_put_u32(msg, NL80211_ATTR_AUTH_TYPE, NL80211_AUTHTYPE_AUTOMATIC);
+    if (pairwise != 0U) {
+      nla_put_flag(msg, NL80211_ATTR_PRIVACY);
+      nla_put_u32(msg, NL80211_ATTR_WPA_VERSIONS, NL80211_WPA_VERSION_2);
+      nla_put_u32(msg, NL80211_ATTR_CIPHER_SUITES_PAIRWISE, pairwise);
+      nla_put_u32(msg, NL80211_ATTR_CIPHER_SUITE_GROUP, group);
+    }
+  }
+
+  ret = prv_exec(msg, NULL, NULL);
+  if (ret == 0) {
+    s_ap = true;
+  } else if (!s_ap) {
+    (void)prv_set_type(NL80211_IFTYPE_STATION, NULL);
+  }
+
+  return ret;
+}
+
+int wifi_nl_bottom_stop_ap(void) {
+  int ret;
+
+  if (!s_ap) {
+    return 0;
+  }
+
+  ret = prv_exec(prv_msg(NL80211_CMD_STOP_AP, 0), NULL, NULL);
+  s_ap = false;
+  if (ret != 0) {
+    return ret;
+  }
+
+  return prv_set_type(NL80211_IFTYPE_STATION, NULL);
+}
+
+int wifi_nl_bottom_new_station(const uint8_t mac[WIFI_NL_ADDR_LEN], uint16_t aid,
+                               uint16_t capability, uint16_t listen_interval, const uint8_t *rates,
+                               size_t num_rates, const uint8_t *ht_caps, bool mfp) {
+  struct nl_msg *msg = prv_msg(NL80211_CMD_NEW_STATION, 0);
+  struct nl80211_sta_flag_update upd = {
+    .mask = (1U << NL80211_STA_FLAG_AUTHENTICATED) | (1U << NL80211_STA_FLAG_ASSOCIATED) |
+            (1U << NL80211_STA_FLAG_MFP) | (1U << NL80211_STA_FLAG_AUTHORIZED),
+    .set = (1U << NL80211_STA_FLAG_AUTHENTICATED) | (1U << NL80211_STA_FLAG_ASSOCIATED) |
+           (mfp ? (1U << NL80211_STA_FLAG_MFP) : 0U),
+  };
+
+  if (msg == NULL) {
+    return -ENOMEM;
+  }
+
+  nla_put(msg, NL80211_ATTR_MAC, WIFI_NL_ADDR_LEN, mac);
+  nla_put_u16(msg, NL80211_ATTR_STA_AID, aid);
+  nla_put_u16(msg, NL80211_ATTR_STA_CAPABILITY, capability);
+  nla_put_u16(msg, NL80211_ATTR_STA_LISTEN_INTERVAL, listen_interval);
+  nla_put(msg, NL80211_ATTR_STA_SUPPORTED_RATES, (int)num_rates, rates);
+  if (ht_caps != NULL) {
+    nla_put(msg, NL80211_ATTR_HT_CAPABILITY, HT_CAPS_LEN, ht_caps);
+  }
+  nla_put(msg, NL80211_ATTR_STA_FLAGS2, sizeof(upd), &upd);
+
+  return prv_exec(msg, NULL, NULL);
+}
+
+int wifi_nl_bottom_del_station(const uint8_t mac[WIFI_NL_ADDR_LEN]) {
+  struct nl_msg *msg = prv_msg(NL80211_CMD_DEL_STATION, 0);
+
+  if (msg == NULL) {
+    return -ENOMEM;
+  }
+
+  nla_put(msg, NL80211_ATTR_MAC, WIFI_NL_ADDR_LEN, mac);
+
+  return prv_exec(msg, NULL, NULL);
 }
 
 void wifi_nl_bottom_stop(void) {
@@ -640,6 +798,10 @@ void wifi_nl_bottom_stop(void) {
   s_up = false;
   pthread_mutex_unlock(&s_rx_lock);
 
+  if (s_ap) {
+    (void)prv_exec(prv_msg(NL80211_CMD_STOP_AP, 0), NULL, NULL);
+    s_ap = false;
+  }
   (void)prv_ifflags(false);
   prv_flush();
 }
@@ -741,18 +903,17 @@ int wifi_nl_bottom_deauth(const uint8_t bssid[WIFI_NL_ADDR_LEN], uint16_t reason
 int wifi_nl_bottom_frame(const uint8_t *frame, size_t len) {
   struct nl_msg *msg = prv_msg(NL80211_CMD_FRAME, 0);
 
-  if (msg == NULL) {
-    return -ENOMEM;
+  if (msg != NULL) {
+    nla_put(msg, NL80211_ATTR_FRAME, (int)len, frame);
   }
 
-  nla_put(msg, NL80211_ATTR_FRAME, (int)len, frame);
-
-  return prv_exec(msg, NULL, NULL);
+  return prv_send_mgmt_sock(msg);
 }
 
 int wifi_nl_bottom_key(uint32_t cipher, uint8_t idx, const uint8_t *mac, const uint8_t *key,
-                       size_t key_len, const uint8_t *seq, size_t seq_len) {
+                       size_t key_len, const uint8_t *seq, size_t seq_len, bool tx) {
   struct nl_msg *msg = prv_msg(NL80211_CMD_NEW_KEY, 0);
+  int ret;
 
   if (msg == NULL) {
     return -ENOMEM;
@@ -769,6 +930,28 @@ int wifi_nl_bottom_key(uint32_t cipher, uint8_t idx, const uint8_t *mac, const u
     nla_put_u32(msg, NL80211_ATTR_KEY_TYPE, NL80211_KEYTYPE_PAIRWISE);
   } else {
     nla_put_u32(msg, NL80211_ATTR_KEY_TYPE, NL80211_KEYTYPE_GROUP);
+  }
+
+  ret = prv_exec(msg, NULL, NULL);
+  if (ret != 0 || !tx) {
+    return ret;
+  }
+
+  msg = prv_msg(NL80211_CMD_SET_KEY, 0);
+  if (msg == NULL) {
+    return -ENOMEM;
+  }
+  nla_put_u8(msg, NL80211_ATTR_KEY_IDX, idx);
+  if (idx >= 4U) {
+    nla_put_flag(msg, NL80211_ATTR_KEY_DEFAULT_MGMT);
+  } else {
+    struct nlattr *types;
+
+    // Only for group frames: unicast ones wait for the key of their station
+    nla_put_flag(msg, NL80211_ATTR_KEY_DEFAULT);
+    types = nla_nest_start(msg, NL80211_ATTR_KEY_DEFAULT_TYPES);
+    nla_put_flag(msg, NL80211_KEY_DEFAULT_TYPE_MULTICAST);
+    nla_nest_end(msg, types);
   }
 
   return prv_exec(msg, NULL, NULL);

@@ -99,7 +99,8 @@ The nl80211 driver is the controller of a native build, on the Linux
 wireless interface given with the `-w` option (see
 {doc}`../development/emulation/native_simulator`). The kernel scans,
 authenticates and associates as the controller would, its frames pass a
-packet socket, and it reports the signal crossing a threshold. A
+packet socket, and it reports the signal crossing a threshold. It is also
+an access point, the kernel sending the beacons and keeping the stations. A
 `mac80211_hwsim` radio makes the interface, talking to the other radios of
 its network namespace, on which `hostapd` plays the access points:
 {doc}`../development/tests/wifi` run that way. Building it takes libnl.
