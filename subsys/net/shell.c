@@ -18,6 +18,7 @@
 #endif
 #include <pbl/shell/shell.h>
 #include <pbl/util/byteorder.h>
+#include <pbl/util/math.h>
 #include <pbl/util/size.h>
 #include <pbl/util/time.h>
 
@@ -808,7 +809,9 @@ static int prv_cmd_wifi_signal(const struct pbl_shell *sh, size_t argc, char **a
 }
 
 static int prv_cmd_wifi_status(const struct pbl_shell *sh, size_t argc, char **argv) {
-  static const char *const s_state[] = {"stopped", "idle", "connecting", "connected"};
+  static const char *const s_state[] = {
+    "stopped", "idle", "connecting", "connected", "access point"
+  };
   static const char *const s_failure[] = {"none", "not found", "passphrase", "rejected", "lost"};
   struct pbl_net_wifi_status st;
   char ssid[PBL_NET_WIFI_SSID_MAX + 1U];
@@ -826,6 +829,20 @@ static int prv_cmd_wifi_status(const struct pbl_shell *sh, size_t argc, char **a
       pbl_shell_print(sh, "signal low");
     }
   }
+#ifdef CONFIG_NET_WIFI_AP
+  if (st.state == PBL_NET_WIFI_STATE_AP) {
+    uint8_t stations[CONFIG_NET_WIFI_AP_STATIONS][6];
+    const size_t n = pbl_net_wifi_ap_get_stations(stations, PBL_ARRAY_SIZE(stations));
+
+    pbl_shell_print(sh, "bssid %02x:%02x:%02x:%02x:%02x:%02x, %u MHz, %s%s, %zu stations",
+                    st.bssid[0], st.bssid[1], st.bssid[2], st.bssid[3], st.bssid[4], st.bssid[5],
+                    st.freq_mhz, s_wifi_security[st.security], st.mfp ? " mfp" : "", n);
+    for (size_t i = 0U; i < PBL_MIN(n, PBL_ARRAY_SIZE(stations)); i++) {
+      pbl_shell_print(sh, "station %02x:%02x:%02x:%02x:%02x:%02x", stations[i][0], stations[i][1],
+                      stations[i][2], stations[i][3], stations[i][4], stations[i][5]);
+    }
+  }
+#endif
   if (st.failure != PBL_NET_WIFI_FAILURE_NONE) {
     pbl_shell_print(sh, "last failure %s (%u)", s_failure[st.failure], st.failure_code);
   }
@@ -890,6 +907,42 @@ static int prv_cmd_wifi_disconnect(const struct pbl_shell *sh, size_t argc, char
   return prv_wifi_ret(sh, pbl_net_wifi_disconnect());
 }
 
+#ifdef CONFIG_NET_WIFI_AP
+static int prv_cmd_wifi_ap_start(const struct pbl_shell *sh, size_t argc, char **argv) {
+  struct pbl_net_wifi_params params;
+  uint8_t bssid[6];
+
+  if (prv_wifi_params_arg(sh, argc, argv, true, &params, bssid) != 0) {
+    return -EINVAL;
+  }
+  if (params.bssid != nullptr || params.band != PBL_NET_WIFI_BAND_ANY) {
+    pbl_shell_error(sh, "invalid option");
+    return -EINVAL;
+  }
+
+  return prv_wifi_ret(sh, pbl_net_wifi_ap_start(&(const struct pbl_net_wifi_ap_params){
+                            .ssid = params.ssid,
+                            .passphrase = params.passphrase,
+                            .auth = params.auth,
+                            .freq_mhz = params.freq_mhz,
+                            .hidden = params.hidden,
+                          }));
+}
+
+static int prv_cmd_wifi_ap_stop(const struct pbl_shell *sh, size_t argc, char **argv) {
+  return prv_wifi_ret(sh, pbl_net_wifi_ap_stop());
+}
+
+static const struct pbl_shell_cmd sub_net_wifi_ap[] = {
+  PBL_SHELL_CMD_ARG(start, nullptr,
+                    "Start an access point: [-a auto|wpa2|wpa3] [-f MHz] [-H] [--] <name> "
+                    "[passphrase]",
+                    prv_cmd_wifi_ap_start, 2, PBL_SHELL_OPT_ARG_MAX),
+  PBL_SHELL_CMD_ARG(stop, nullptr, "Stop the access point", prv_cmd_wifi_ap_stop, 1, 0),
+  PBL_SHELL_SUBCMD_SET_END,
+};
+#endif
+
 static const struct pbl_shell_cmd sub_net_wifi[] = {
   PBL_SHELL_CMD_ARG(start, nullptr, "Start the station", prv_cmd_wifi_start, 1, 0),
   PBL_SHELL_CMD_ARG(stop, nullptr, "Stop the station", prv_cmd_wifi_stop, 1, 0),
@@ -915,6 +968,9 @@ static const struct pbl_shell_cmd sub_net_wifi[] = {
                     2, 0),
   PBL_SHELL_CMD_ARG(listen, nullptr, "Wake every that many beacons in power save: <beacons>",
                     prv_cmd_wifi_listen, 2, 0),
+#ifdef CONFIG_NET_WIFI_AP
+  PBL_SHELL_CMD(ap, sub_net_wifi_ap, "Access point", nullptr),
+#endif
   PBL_SHELL_SUBCMD_SET_END,
 };
 #endif

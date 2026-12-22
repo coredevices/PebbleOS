@@ -36,6 +36,13 @@ access point of its network every 30 seconds while the signal is below
 `CONFIG_NET_WIFI_SIGNAL_THRESHOLD`, and moves to it; `net wifi status` tells
 the signal is low, and `net wifi signal -75` sets another threshold.
 
+The station can be an access point instead. `net wifi ap start`, with a
+name and a passphrase, starts a network that WPA2 and WPA3 stations join
+alike, and without a passphrase an open one; `-a wpa2` or `-a wpa3` takes
+one of them only, `-f` a channel by its frequency and `-H` hides the name.
+`net wifi status` then lists the stations joined; set an address on
+`wlan0` for them to reach. `net wifi ap stop` ends the network.
+
 ```text
 shell> net wifi start
 shell> net wifi scan
@@ -65,6 +72,14 @@ shell> net wifi status
 state connected, network 'workshop'
 bssid 02:00:00:12:34:56, 2437 MHz, wpa3 mfp, -52 dBm, 65000 kbit/s
 shell> net wifi stop
+shell> net wifi start
+shell> net ipv4 set wlan0 192.168.4.1/24
+shell> net wifi ap start workshop-ap correct-horse-battery
+shell> net wifi status
+state access point, network 'workshop-ap'
+bssid 02:00:00:02:a2:f7, 2412 MHz, wpa2/3, 1 stations
+station 02:00:00:aa:01:02
+shell> net wifi ap stop
 ```
 
 ```{pebbleos-sample}

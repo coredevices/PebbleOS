@@ -15,6 +15,8 @@
 #include <pbl/fs/fs.h>
 #endif
 #include <pbl/util/byteorder.h>
+#include <pbl/util/math.h>
+#include <pbl/util/size.h>
 
 #include <pbl_wpa.h>
 
@@ -74,6 +76,11 @@ static PBL_MUTEX_DEFINE(s_country_lock);
 static bool s_country_set;
 static bool s_country_adopted;
 static char s_country_prev[3];
+#ifdef CONFIG_NET_WIFI_AP
+// Stations of the access point with their port open, under the status lock
+static uint8_t s_stations[CONFIG_NET_WIFI_AP_STATIONS][PBL_NET__MAC_LEN];
+static size_t s_num_stations;
+#endif
 // Frames that find no free buffer are read here and dropped, so the controller keeps receiving
 static uint8_t s_drain[PBL_WIFI_FRAME_MAX];
 
@@ -233,6 +240,11 @@ static void prv_signal(const struct pbl_wifi *wifi, bool low, int8_t rssi_dbm, v
   pbl_wpa_report_signal(low, rssi_dbm);
 }
 
+static void prv_mgmt_sent(const struct pbl_wifi *wifi, const uint8_t *frame, size_t len, bool ack,
+                          void *arg) {
+  pbl_wpa_report_mgmt_sent(frame, len, ack);
+}
+
 static const struct pbl_wifi_callbacks s_wifi_callbacks = {
   .rx_ready = prv_rx_ready,
   .scan_result = prv_scan_result,
@@ -242,6 +254,7 @@ static const struct pbl_wifi_callbacks s_wifi_callbacks = {
   .connected = prv_connected,
   .disconnected = prv_disconnected,
   .signal = prv_signal,
+  .mgmt_sent = prv_mgmt_sent,
 };
 
 static void prv_link(bool up, uint32_t events) {
@@ -355,12 +368,58 @@ static void prv_wpa_scan_done(void *arg) {
   prv_scan_end();
 }
 
+#ifdef CONFIG_NET_WIFI_AP
+static void prv_wpa_ap(bool up, void *arg) {
+  pbl_mutex_lock(&s_status_lock, PBL_FOREVER);
+  if (!up) {
+    s_num_stations = 0U;
+    if (s_status.state == PBL_NET_WIFI_STATE_AP) {
+      s_status.state = PBL_NET_WIFI_STATE_IDLE;
+    }
+  }
+  pbl_mutex_unlock(&s_status_lock);
+
+  PBL_LOG_DBG("access point %s", up ? "up" : "down");
+  prv_link(up, PBL_NET_EVENT_WIFI);
+}
+
+static void prv_wpa_station(const uint8_t addr[PBL_WIFI_ADDR_LEN], bool joined, void *arg) {
+  bool changed = false;
+  size_t i;
+
+  pbl_mutex_lock(&s_status_lock, PBL_FOREVER);
+  for (i = 0U; i < s_num_stations; i++) {
+    if (memcmp(s_stations[i], addr, PBL_NET__MAC_LEN) == 0) {
+      break;
+    }
+  }
+  if (joined && i == s_num_stations && i < PBL_ARRAY_SIZE(s_stations)) {
+    memcpy(s_stations[s_num_stations++], addr, PBL_NET__MAC_LEN);
+    changed = true;
+  } else if (!joined && i < s_num_stations) {
+    memmove(s_stations[i], s_stations[i + 1U], (s_num_stations - i - 1U) * PBL_NET__MAC_LEN);
+    s_num_stations--;
+    changed = true;
+  }
+  pbl_mutex_unlock(&s_status_lock);
+
+  if (changed) {
+    PBL_LOG_DBG("station %s", joined ? "joined" : "left");
+    prv_event();
+  }
+}
+#endif
+
 static const struct pbl_wpa_callbacks s_wpa_callbacks = {
   .joined = prv_wpa_joined,
   .left = prv_wpa_left,
   .failed = prv_wpa_failed,
   .signal = prv_wpa_signal,
   .scan_done = prv_wpa_scan_done,
+#ifdef CONFIG_NET_WIFI_AP
+  .ap = prv_wpa_ap,
+  .station = prv_wpa_station,
+#endif
 };
 
 int pbl_net_wifi_start(void) {
@@ -873,6 +932,114 @@ int pbl_net_wifi_disconnect(void) {
 
   return ret;
 }
+
+#ifdef CONFIG_NET_WIFI_AP
+// The channel given, or the first of 2.4 GHz the country lets an access point start on
+static uint16_t prv_ap_freq(uint16_t freq_mhz) {
+  struct pbl_wifi_chan chans[PBL_WIFI_CHANS_MAX];
+  const size_t num = pbl_wifi_get_channels(WIFI, chans);
+
+  for (size_t i = 0U; i < num; i++) {
+    if (!chans[i].passive &&
+        (chans[i].freq_mhz == freq_mhz || (freq_mhz == 0U && chans[i].freq_mhz < BASE_5G_MHZ))) {
+      return chans[i].freq_mhz;
+    }
+  }
+
+  return 0U;
+}
+
+static enum pbl_net_wifi_security prv_ap_security(const struct pbl_net_wifi_ap_params *params) {
+  if (params->passphrase == nullptr) {
+    return PBL_NET_WIFI_SECURITY_OPEN;
+  }
+
+  switch (params->auth) {
+    case PBL_NET_WIFI_AUTH_WPA2:
+      return PBL_NET_WIFI_SECURITY_WPA2_PSK;
+    case PBL_NET_WIFI_AUTH_WPA3:
+      return PBL_NET_WIFI_SECURITY_WPA3_SAE;
+    default:
+      return PBL_NET_WIFI_SECURITY_WPA2_WPA3;
+  }
+}
+
+int pbl_net_wifi_ap_start(const struct pbl_net_wifi_ap_params *params) {
+  struct pbl_wpa_ap ap = {
+    .ssid = (const uint8_t *)params->ssid,
+    .passphrase = params->passphrase,
+    .auth = (enum pbl_wpa_auth)params->auth,
+    .hidden = params->hidden,
+    .max_stations = CONFIG_NET_WIFI_AP_STATIONS,
+  };
+  int ret;
+
+  if (!prv_ssid_valid(params->ssid) ||
+      (params->passphrase != nullptr && strlen(params->passphrase) > PASSPHRASE_MAX)) {
+    return -EINVAL;
+  }
+  ap.ssid_len = strlen(params->ssid);
+
+  pbl_mutex_lock(&s_lock, PBL_FOREVER);
+
+  if (!s_started) {
+    ret = -ENETDOWN;
+    goto out;
+  }
+
+  ap.freq_mhz = prv_ap_freq(params->freq_mhz);
+  if (ap.freq_mhz == 0U) {
+    ret = -EINVAL;
+    goto out;
+  }
+
+  ret = pbl_wpa_start_ap(&ap);
+  if (ret != 0) {
+    goto out;
+  }
+
+  pbl_mutex_lock(&s_status_lock, PBL_FOREVER);
+  s_status = (struct pbl_net_wifi_status){
+    .state = PBL_NET_WIFI_STATE_AP,
+    .ssid_len = ap.ssid_len,
+    .freq_mhz = ap.freq_mhz,
+    .security = prv_ap_security(params),
+    .mfp = params->auth == PBL_NET_WIFI_AUTH_WPA3,
+  };
+  memcpy(s_status.ssid, params->ssid, ap.ssid_len);
+  memcpy(s_status.bssid, s_nif->mac, sizeof(s_status.bssid));
+  pbl_mutex_unlock(&s_status_lock);
+  prv_event();
+
+out:
+  pbl_mutex_unlock(&s_lock);
+
+  return ret;
+}
+
+int pbl_net_wifi_ap_stop(void) {
+  int ret = -EALREADY;
+
+  pbl_mutex_lock(&s_lock, PBL_FOREVER);
+  if (s_started) {
+    ret = pbl_wpa_stop_ap();
+  }
+  pbl_mutex_unlock(&s_lock);
+
+  return ret;
+}
+
+size_t pbl_net_wifi_ap_get_stations(uint8_t (*addrs)[6], size_t max) {
+  size_t num;
+
+  pbl_mutex_lock(&s_status_lock, PBL_FOREVER);
+  num = s_num_stations;
+  memcpy(addrs, s_stations, PBL_MIN(num, max) * PBL_NET__MAC_LEN);
+  pbl_mutex_unlock(&s_status_lock);
+
+  return num;
+}
+#endif
 
 int pbl_net_wifi_get_status(struct pbl_net_wifi_status *status) {
   struct pbl_wifi_link link;

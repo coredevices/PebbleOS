@@ -106,6 +106,23 @@ struct pbl_net_wifi_scan_params {
   bool passive;
 };
 
+/** An access point to run. */
+struct pbl_net_wifi_ap_params {
+  /** Network name. */
+  const char *ssid;
+  /** Passphrase, or NULL for a network without one. */
+  const char *passphrase;
+  /**
+   * Security: PBL_NET_WIFI_AUTH_AUTO takes WPA2 and WPA3 stations alike with a passphrase, and
+   * makes an open network without one. Enhanced Open is not offered.
+   */
+  enum pbl_net_wifi_auth auth;
+  /** Channel center frequency, in MHz, or 0 for one the country allows. */
+  uint16_t freq_mhz;
+  /** Whether the beacons leave the name out. */
+  bool hidden;
+};
+
 /** State of the station. */
 enum pbl_net_wifi_state {
   /** Not started. */
@@ -116,6 +133,8 @@ enum pbl_net_wifi_state {
   PBL_NET_WIFI_STATE_CONNECTING,
   /** Joined, with its keys in place. */
   PBL_NET_WIFI_STATE_CONNECTED,
+  /** Running an access point, whose name, address, channel and security the status holds. */
+  PBL_NET_WIFI_STATE_AP,
 };
 
 /** Why the network was not joined, or was left. */
@@ -298,6 +317,39 @@ int pbl_net_wifi_set_signal_threshold(int8_t dbm);
  * @retval -ENETDOWN Not started.
  */
 int pbl_net_wifi_disconnect(void);
+
+/**
+ * @brief Run an access point instead of joining networks.
+ *
+ * The network joined, if any, is left; joining one stops the access point. Stations that join
+ * are told with @c PBL_NET_EVENT_WIFI. The interface keeps its addresses: an address is set on
+ * it for the stations to reach it.
+ *
+ * @param params Access point.
+ * @retval 0 Success.
+ * @retval -EINVAL A name, passphrase or channel that cannot be used.
+ * @retval -ENETDOWN Not started.
+ * @retval -EALREADY One is running.
+ * @retval -ENOSYS The controller cannot.
+ */
+int pbl_net_wifi_ap_start(const struct pbl_net_wifi_ap_params *params);
+
+/**
+ * @brief Stop the access point, with its stations dropped.
+ *
+ * @retval 0 Success.
+ * @retval -EALREADY None is running.
+ */
+int pbl_net_wifi_ap_stop(void);
+
+/**
+ * @brief Get the stations joined to the access point.
+ *
+ * @param[out] addrs Addresses.
+ * @param max Room in @p addrs.
+ * @return Number of stations, which may be above @p max.
+ */
+size_t pbl_net_wifi_ap_get_stations(uint8_t (*addrs)[6], size_t max);
 
 /**
  * @brief Get the state of the station.

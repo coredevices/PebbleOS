@@ -97,6 +97,21 @@ config NET_WIFI_STORE_FILE
     depends on NET_WIFI_STORE
     default "/wifi"
 
+config NET_WIFI_AP
+    bool "Access point"
+    select WPA_SUPPLICANT_AP
+    help
+      Run the Wi-Fi interface as an access point instead of a station,
+      for stations to join.
+
+config NET_WIFI_AP_STATIONS
+    int "Stations of the access point"
+    depends on NET_WIFI_AP
+    default 8
+    range 1 32
+    help
+      How many stations the access point lets join at a time.
+
 endif # NET_WIFI
 
 config NET_PPP
