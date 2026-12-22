@@ -9,6 +9,9 @@
 #include <pbl/kernel/thread.h>
 #include <pbl/kernel/time.h>
 #include <pbl/kernel/work.h>
+#ifdef CONFIG_NET_DHCP_SERVER
+#include <pbl/net/dhcp_server.h>
+#endif
 #include <pbl/net/dns.h>
 #include <pbl/net/http.h>
 #include <pbl/net/net.h>
@@ -153,6 +156,75 @@ static int prv_cmd_ipv4_dhcp(const struct pbl_shell *sh, size_t argc, char **arg
 
   return ret;
 }
+
+#ifdef CONFIG_NET_DHCP_SERVER
+static int prv_cmd_ipv4_server_start(const struct pbl_shell *sh, size_t argc, char **argv) {
+  int ifindex = prv_if_arg(&argc, &argv);
+  struct pbl_net_dhcp_server_params params = {.router = true, .dns = true};
+  unsigned long count;
+  int ret;
+
+  if (argc > 1U && pbl_net_ipv4_from_str(argv[1], &params.first) != 0) {
+    pbl_shell_error(sh, "invalid address");
+    return -EINVAL;
+  }
+  if (argc > 2U) {
+    if (pbl_shell_strtoul(argv[2], &count) != 0) {
+      pbl_shell_error(sh, "invalid count");
+      return -EINVAL;
+    }
+    params.count = count;
+  }
+
+  ret = pbl_net_dhcp_server_start(ifindex, &params);
+  if (ret != 0) {
+    pbl_shell_error(sh, "starting the DHCP server failed (%d)", ret);
+  }
+
+  return ret;
+}
+
+static int prv_cmd_ipv4_server_stop(const struct pbl_shell *sh, size_t argc, char **argv) {
+  int ret = pbl_net_dhcp_server_stop();
+
+  (void)argc;
+  (void)argv;
+
+  if (ret != 0) {
+    pbl_shell_error(sh, "stopping the DHCP server failed (%d)", ret);
+  }
+
+  return ret;
+}
+
+static int prv_cmd_ipv4_server_leases(const struct pbl_shell *sh, size_t argc, char **argv) {
+  struct pbl_net_dhcp_lease leases[CONFIG_NET_DHCP_SERVER_LEASES];
+  size_t n = pbl_net_dhcp_server_get_leases(leases, PBL_ARRAY_SIZE(leases));
+  char addr[PBL_NET_IPV4_STR_LEN];
+
+  (void)argc;
+  (void)argv;
+
+  for (size_t i = 0U; i < PBL_MIN(n, PBL_ARRAY_SIZE(leases)); i++) {
+    const uint8_t *m = leases[i].mac;
+
+    pbl_net_ipv4_to_str(&leases[i].addr, addr);
+    pbl_shell_print(sh, "%02x:%02x:%02x:%02x:%02x:%02x %s %" PRIu32 " s", m[0], m[1], m[2], m[3],
+                    m[4], m[5], addr, leases[i].left_s);
+  }
+
+  return 0;
+}
+
+static const struct pbl_shell_cmd sub_net_ipv4_server[] = {
+  PBL_SHELL_CMD_ARG(start, nullptr,
+                    "Lease addresses to the hosts of the link: [interface] [first [count]]",
+                    prv_cmd_ipv4_server_start, 1, 3),
+  PBL_SHELL_CMD_ARG(stop, nullptr, "Stop leasing addresses", prv_cmd_ipv4_server_stop, 1, 0),
+  PBL_SHELL_CMD_ARG(leases, nullptr, "Show the leases", prv_cmd_ipv4_server_leases, 1, 0),
+  PBL_SHELL_SUBCMD_SET_END,
+};
+#endif
 
 static void prv_print_sockaddr(const struct pbl_shell *sh, const struct pbl_net_sockaddr *sa) {
   char buf[PBL_NET_IPV6_STR_LEN];
@@ -983,6 +1055,9 @@ static const struct pbl_shell_cmd sub_net_ipv4[] = {
                     prv_cmd_ipv4_clear, 1, 1),
   PBL_SHELL_CMD_ARG(dhcp, nullptr, "Take the address from DHCP: [interface]", prv_cmd_ipv4_dhcp, 1,
                     1),
+#ifdef CONFIG_NET_DHCP_SERVER
+  PBL_SHELL_CMD(server, sub_net_ipv4_server, "DHCP server", nullptr),
+#endif
   PBL_SHELL_SUBCMD_SET_END,
 };
 

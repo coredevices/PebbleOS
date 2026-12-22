@@ -835,6 +835,12 @@ int pbl_net__dns_parse(const uint8_t *msg, size_t len, uint16_t id, const uint8_
 // Multicast DNS
 #define PBL_NET__MDNS_PORT 5353U
 
+// DHCP server
+void pbl_net__dhcp_server_reset(void);
+// Whether the server runs on @p nif.
+bool pbl_net__dhcp_server_on(const struct pbl_net__if *nif);
+void pbl_net__dhcp_server_input(struct pbl_net__if *nif, const uint8_t *data, size_t len);
+
 void pbl_net__mdns_reset(void);
 // Whether the responder runs on @p nif.
 bool pbl_net__mdns_on(const struct pbl_net__if *nif);

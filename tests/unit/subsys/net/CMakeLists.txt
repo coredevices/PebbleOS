@@ -116,6 +116,18 @@ pbl_unit_test(test_net_dhcp
     ${net_defines}
 )
 
+pbl_unit_test(test_net_dhcp_server
+  SOURCES
+    ${net_stack_sources}
+    subsys/net/dhcp_server.c
+  INCLUDES
+    subsys/net
+  DEFINES
+    ${net_defines}
+    CONFIG_NET_DHCP_SERVER=1
+    CONFIG_NET_DHCP_SERVER_LEASES=4
+)
+
 pbl_unit_test(test_net_dns
   SOURCES
     ${net_stack_sources}

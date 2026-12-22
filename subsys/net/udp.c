@@ -377,6 +377,21 @@ void pbl_net__udp4_input(struct pbl_net__if *nif, struct pbl_net__buf *b,
     return;
   }
 
+#ifdef CONFIG_NET_DHCP_SERVER
+  // Requests of the hosts on the link, which come before they have an address
+  if (dst.port == PORT_DHCP_SERVER && src.port == PORT_DHCP_CLIENT &&
+      pbl_net__dhcp_server_on(nif)) {
+    pbl_net__dhcp_server_input(nif, data, len);
+    pbl_net__buf_free(b);
+    return;
+  }
+  if (pbl_get_be32(ip->src.b) == 0U) {
+    nif->stats.rx_dropped++;
+    pbl_net__buf_free(b);
+    return;
+  }
+#endif
+
 #ifdef CONFIG_NET_MDNS
   // Multicast DNS from the link, to the group or to us
   if (dst.port == PBL_NET__MDNS_PORT && pbl_net__mdns_on(nif)) {
