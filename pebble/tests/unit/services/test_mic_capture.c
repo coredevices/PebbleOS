@@ -82,6 +82,14 @@ void mic_source_stop(void) {
   s_handler = nullptr;
 }
 
+static int32_t s_gain;
+
+bool mic_source_set_gain(int32_t gain_mdb) {
+  pbl_test_assert(s_running);
+  s_gain = gain_mdb;
+  return true;
+}
+
 static void prv_deliver(int16_t value) {
   pbl_test_assert(s_running);
   for (size_t i = 0; i < s_buffer_len; i++)
@@ -149,6 +157,7 @@ PBL_TEST_SETUP(mic_capture) {
   s_running = false;
   s_driver_fails = false;
   s_starts = 0;
+  s_gain = 0;
   app_db_init();
   s_install_callbacks = 0;
   mic_manager_init();
@@ -360,6 +369,26 @@ PBL_TEST(mic_capture, refused_while_streaming) {
   pbl_test_assert(!mic_manager_reserve(MicClientAppStream));
   mic_capture_service_stop(PebbleTask_App, (uint32_t)session);
   pbl_test_assert_eq(MicClientNone, mic_manager_get_owner());
+}
+
+PBL_TEST(mic_capture, gain_is_only_set_by_the_running_capture) {
+  pbl_test_assert(!mic_capture_service_set_gain(PebbleTask_App, 0, 42000));
+  const uint32_t old = prv_start();
+  pbl_test_assert(mic_capture_service_set_gain(PebbleTask_App, old, 42000));
+  pbl_test_assert_eq(42000, s_gain);
+  mic_capture_service_stop(PebbleTask_App, old);
+  pbl_test_assert(!mic_capture_service_set_gain(PebbleTask_App, old, 1000));
+
+  const uint32_t session = prv_start();
+  pbl_test_assert(!mic_capture_service_set_gain(PebbleTask_App, old, 1000));
+  pbl_test_assert(!mic_capture_service_set_gain(PebbleTask_Worker, session, 1000));
+
+  // Nor once dictation has taken the mic
+  int16_t buffer[320];
+  pbl_test_assert(mic_manager_acquire(MicClientVoiceDictation, prv_dictation, nullptr, buffer, 320,
+                                      nullptr, nullptr));
+  pbl_test_assert(!mic_capture_service_set_gain(PebbleTask_App, session, 1000));
+  pbl_test_assert_eq(42000, s_gain);
 }
 
 PBL_TEST(mic_capture, malformed_metadata_does_not_grant_permission) {

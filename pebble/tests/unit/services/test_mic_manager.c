@@ -36,6 +36,10 @@ bool mic_source_start(MicDataHandlerCB data_handler, void *context, int16_t *aud
   return true;
 }
 
+bool mic_source_set_gain(int32_t gain_mdb) {
+  return true;
+}
+
 void mic_source_stop(void) {
   s_mic_running = false;
   s_stop_count++;

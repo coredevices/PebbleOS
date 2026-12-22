@@ -52,6 +52,15 @@ MicCaptureStartResult mic_capture_start(MicCaptureHandlers handlers, void *conte
 //! Stops capture without calling stopped. Safe while idle.
 void mic_capture_stop(void);
 bool mic_capture_is_active(void);
+//! Sets the microphone gain of the running capture. The gain is absolute, not relative to the
+//! default, and the default is back when capture ends: call this after each
+//! \ref mic_capture_start. It may be called again at any time during the capture.
+//! More gain brings quiet voices up from the quantization floor, but loud sounds clip sooner.
+//! @param gain_mdb Gain in thousandths of a decibel, e.g. 42000 for +42 dB. Clamped to the range
+//! of the watch's microphone, which differs between models: a Pebble Time 2 takes -15 to +45 dB
+//! and defaults to +36 dB.
+//! @return true if the gain was set, false if this app is not capturing or the microphone failed
+bool mic_capture_set_gain(int32_t gain_mdb);
 
 //!   @} // end addtogroup Microphone
 //! @} // end addtogroup Foundation
