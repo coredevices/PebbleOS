@@ -118,6 +118,10 @@
 	status = "okay";
 };
 
+&usbc {
+	status = "okay";
+};
+
 &wdt1 {
 	status = "okay";
 };
