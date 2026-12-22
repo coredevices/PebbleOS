@@ -374,6 +374,23 @@ const GColor8Component g_color_luminance_lookup[RGB_LOOKUP_TABLE_SIZE] = {
   1, 1, 1, 1, 1, 1, 1, 1, 2, 2, 2, 2, 3, 3, 3, 3, 2, 2, 2, 2, 2, 2, 2, 2, 2, 2, 2, 2, 3, 3, 3, 3,
 };
 
+#if CONFIG_SCREEN_COLOR_DEPTH_BITS == 1
+// Monochrome displays don't need the full RGB table in the pixel loop.
+static GColor8 prv_blend_one_third(GColor8 src, GColor8 dest) {
+  static const uint8_t channel[4][4] = {
+    {0, 1, 1, 2},
+    {0, 1, 2, 2},
+    {1, 1, 2, 3},
+    {1, 2, 2, 3},
+  };
+  return (GColor8){
+    .r = channel[src.r][dest.r],
+    .g = channel[src.g][dest.g],
+    .b = channel[src.b][dest.b],
+    .a = 3,
+  };
+}
+#else
 // Table with blended colors rendered by Photoshop
 // 64 rows for 64 source colors and 64 columns for 64 destination colors
 // Values below were calculated for 33% blending
@@ -637,26 +654,24 @@ static const uint8_t s_blending_lookup_33_percent[RGB_LOOKUP_TABLE_SIZE * RGB_LO
   0xf5, 0xf6, 0xf6, 0xf7, 0xf9, 0xfa, 0xfa, 0xfb, 0xf9, 0xfa, 0xfa, 0xfb, 0xfd, 0xfe, 0xfe, 0xff,
 };
 
-GColor8 gcolor_blend(GColor8 src_color, GColor8 dest_color, uint8_t blending_factor) {
-  // Mask for masking out alpha channel and retrieving number of the color
+static inline GColor8 prv_blend_one_third(GColor8 src, GColor8 dest) {
   const uint8_t MASK_RGB = 0b00111111;
+  return (GColor8){
+    .argb = s_blending_lookup_33_percent[(dest.argb & MASK_RGB) +
+                                         RGB_LOOKUP_TABLE_SIZE * (src.argb & MASK_RGB)],
+  };
+}
+#endif
 
+GColor8 gcolor_blend(GColor8 src_color, GColor8 dest_color, uint8_t blending_factor) {
   switch (blending_factor) {
     case 0:
       // Fast path: 0%, no-op!
       return dest_color;
     case 1:
-      // Lookup: 33%
-      return (GColor8){
-        .argb = s_blending_lookup_33_percent[(dest_color.argb & MASK_RGB) +
-                                             RGB_LOOKUP_TABLE_SIZE * (src_color.argb & MASK_RGB)],
-      };
+      return prv_blend_one_third(src_color, dest_color);
     case 2:
-      // Lookup: 66% - same as mirrored 33% results
-      return (GColor8){
-        .argb = s_blending_lookup_33_percent[(src_color.argb & MASK_RGB) +
-                                             RGB_LOOKUP_TABLE_SIZE * (dest_color.argb & MASK_RGB)],
-      };
+      return prv_blend_one_third(dest_color, src_color);
     case 3:
       // Fast path: 100%
       return src_color;
