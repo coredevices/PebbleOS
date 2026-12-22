@@ -3,6 +3,7 @@
 
 #pragma once
 
+#include <stddef.h>
 #include <stdint.h>
 
 #include <pbl/device.h>
@@ -130,6 +131,20 @@ int pbl_pwm_set_relative_duty_cycle(struct pbl_pwm_state *state, uint32_t duty, 
  * @return 0, @c -EINVAL for a state the controller cannot generate, or another negative errno.
  */
 int pbl_pwm_apply(const struct pbl_pwm *pwm, const struct pbl_pwm_state *state);
+
+/**
+ * @brief Output a sequence of periods, each with a duty cycle of its own, on a disabled channel.
+ *
+ * Blocks until the end of the sequence, which leaves the channel disabled.
+ *
+ * @param pwm Channel, whose spec gives the period and the polarity.
+ * @param duty_cycles Duty cycle of each period, in nanoseconds, up to the period. The last one
+ * must be 0. In memory the DMA reaches; the controller overwrites it.
+ * @param num Number of periods.
+ * @return 0, @c -EINVAL for duty cycles the controller cannot generate, @c -EBUSY if the channel
+ * is enabled, @c -ENOTSUP if the controller cannot output sequences, or another negative errno.
+ */
+int pbl_pwm_play_sequence(const struct pbl_pwm *pwm, uint32_t *duty_cycles, size_t num);
 
 /**
  * @brief Disable a channel, keeping the rest of its state.

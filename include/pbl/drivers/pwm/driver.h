@@ -3,6 +3,7 @@
 
 #pragma once
 
+#include <stddef.h>
 #include <stdint.h>
 
 #include <pbl/device.h>
@@ -27,6 +28,14 @@ struct pbl_pwm_controller_ops {
    */
   int (*apply)(const struct pbl_pwm_controller *ctrl, uint8_t channel,
                const struct pbl_pwm_state *state);
+  /**
+   * Optional. Output one period per duty cycle of a validated sequence on a disabled channel,
+   * rounding times down, and leave it disabled. @p state gives the period and the polarity.
+   * Returns 0, @c -EINVAL for a sequence the controller cannot generate, @c -ENOTSUP, or another
+   * negative errno.
+   */
+  int (*play_sequence)(const struct pbl_pwm_controller *ctrl, uint8_t channel,
+                       const struct pbl_pwm_state *state, uint32_t *duty_cycles, size_t num);
 };
 
 /** @brief A PWM controller. */

@@ -51,6 +51,13 @@ properties:
       "#pwm-cells":
         const: 3
 
+      dmas:
+        maxItems: 1
+        description: Update request of the timer, to output sequences.
+
+      dma-names:
+        const: up
+
       pinctrl-0: true
 
       pinctrl-names:

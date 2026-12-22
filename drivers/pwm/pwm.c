@@ -78,6 +78,36 @@ int pbl_pwm_apply(const struct pbl_pwm *pwm, const struct pbl_pwm_state *state) 
   return 0;
 }
 
+int pbl_pwm_play_sequence(const struct pbl_pwm *pwm, uint32_t *duty_cycles, size_t num) {
+  struct pbl_pwm_state state;
+  int ret = prv_check(pwm);
+
+  if (ret != 0) {
+    return ret;
+  }
+
+  if (pwm->ctrl->ops->play_sequence == nullptr) {
+    return -ENOTSUP;
+  }
+
+  pbl_pwm_init_state(pwm, &state);
+  if (state.enabled) {
+    return -EBUSY;
+  }
+
+  if (state.period == 0U || num == 0U || duty_cycles[num - 1U] != 0U) {
+    return -EINVAL;
+  }
+
+  for (size_t i = 0U; i < num; i++) {
+    if (duty_cycles[i] > state.period) {
+      return -EINVAL;
+    }
+  }
+
+  return pwm->ctrl->ops->play_sequence(pwm->ctrl, pwm->channel, &state, duty_cycles, num);
+}
+
 int pbl_pwm_disable(const struct pbl_pwm *pwm) {
   struct pbl_pwm_state state;
   int ret = prv_check(pwm);
