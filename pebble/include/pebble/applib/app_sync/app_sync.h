@@ -2,6 +2,7 @@
 /* SPDX-License-Identifier: Apache-2.0 */
 
 #pragma once
+#include <pebble/api/app_sync.h>
 #include <pebble/applib/app_message/app_message.h>
 #include <pebble/applib/dict.h>
 
@@ -40,31 +41,6 @@
 //!   @{
 
 struct AppSync;
-
-//! Called whenever a Tuple changes. This does not necessarily mean the value in
-//! the Tuple has changed. When the internal "current" dictionary gets updated,
-//! existing Tuples might get shuffled around in the backing buffer, even though
-//! the values stay the same. In this callback, the client code gets the chance
-//! to remove the old reference and start using the new one.
-//! In this callback, your application MUST clean up any references to the
-//! `old_tuple` of a PREVIOUS call to this callback (and replace it with the
-//! `new_tuple` that is passed in with the current call).
-//! @param key The key for which the Tuple was changed.
-//! @param new_tuple The new tuple. The tuple points to the actual, updated
-//! "current" dictionary, as backed by the buffer internal to the AppSync
-//! struct. Therefore the Tuple can be used after the callback returns, until
-//! the AppSync is deinited. In case there was an error (e.g. storage shortage),
-//! this `new_tuple` can be `NULL_TUPLE`.
-//! @param old_tuple The values that will be replaced with `new_tuple`. The key,
-//! value and type will be equal to the previous tuple in the old destination
-//! dictionary; however, the `old_tuple` points to a stack-allocated copy of the
-//! old data. This value will be `NULL_TUPLE` when the initial values are
-//! being set.
-//! @param context Pointer to application specific data, as set using
-//! \ref app_sync_init()
-//! @see \ref app_sync_init()
-typedef void (*AppSyncTupleChangedCallback)(const uint32_t key, const Tuple *new_tuple,
-                                            const Tuple *old_tuple, void *context);
 
 //! Called whenever there was an error.
 //! @param dict_error The dictionary result error code, if the error was

@@ -3,6 +3,7 @@
 
 #pragma once
 
+#include <pebble/api/layer.h>
 #include <pebble/graphics/draw/gtypes.h>
 #include <pebble/graphics/ui/recognizer/list.h>
 #include <pebble/graphics/ui/recognizer/recognizer.h>
@@ -53,16 +54,6 @@ struct Animation;
 //! layer_set_hidden((Layer *)text_layer, true);
 //! \endcode
 //!   @{
-
-//! Function signature for a Layer's render callback (the name of the type
-//! is derived from the words 'update procedure').
-//! The system will call the `.update_proc` callback whenever the Layer needs
-//! to be rendered.
-//! @param layer The layer that needs to be rendered
-//! @param ctx The destination graphics context to draw into
-//! @see \ref Graphics
-//! @see \ref layer_set_update_proc()
-typedef void (*LayerUpdateProc)(struct Layer *layer, GContext *ctx);
 
 typedef void (*PropertyChangedProc)(struct Layer *layer);
 
@@ -146,37 +137,7 @@ typedef struct DataLayer {
 //! @see \ref layer_set_bounds()
 void layer_init(Layer *layer, const GRect *frame);
 
-//! Creates a layer on the heap and sets its frame and bounds.
-//! Default values:
-//! * `bounds` : origin (0, 0) and a size equal to the frame that is passed in.
-//! * `clips` : `true`
-//! * `hidden` : `false`
-//! * `update_proc` : `NULL` (draws nothing)
-//! @param frame The frame at which the layer should be initialized.
-//! @see \ref layer_set_frame()
-//! @see \ref layer_set_bounds()
-//! @return A pointer to the layer. `NULL` if the layer could not
-//! be created
-Layer *layer_create(GRect frame);
-
-//! Creates a layer on the heap with extra space for callback data, and set its frame andbounds.
-//! Default values:
-//! * `bounds` : origin (0, 0) and a size equal to the frame that is passed in.
-//! * `clips` : `true`
-//! * `hidden` : `false`
-//! * `update_proc` : `NULL` (draws nothing)
-//! @param frame The frame at which the layer should be initialized.
-//! @param data_size The size (in bytes) of memory to allocate for callback data.
-//! @see \ref layer_create()
-//! @see \ref layer_set_frame()
-//! @see \ref layer_set_bounds()
-//! @return A pointer to the layer. `NULL` if the layer could not be created
-Layer *layer_create_with_data(GRect frame, size_t data_size);
-
 void layer_deinit(Layer *layer);
-
-//! Destroys a layer previously created by layer_create
-void layer_destroy(Layer *layer);
 
 //! @internal
 //! Renders a tree of layers to a graphics context
@@ -185,27 +146,6 @@ void layer_render_tree(Layer *root, GContext *ctx);
 //! @internal
 //! Process the PropertyChangedProc callback for a tree of layers
 void layer_property_changed_tree(Layer *root);
-
-//! Marks the complete layer as "dirty", awaiting to be asked by the system to redraw itself.
-//! Typically, this function is called whenever state has changed that affects what the layer
-//! is displaying.
-//! * The layer's `.update_proc` will not be called before this function returns,
-//! but will be called asynchronously, shortly.
-//! * Internally, a call to this function will schedule a re-render of the window that the
-//! layer belongs to. In effect, all layers in that window's layer hierarchy will be asked to
-//! redraw.
-//! * If an earlier re-render request is still pending, this function is a no-op.
-//! @param layer The layer to mark dirty
-void layer_mark_dirty(Layer *layer);
-
-//! Sets the layer's render function.
-//! The system will call the `update_proc` automatically when the layer needs to redraw itself, see
-//! also \ref layer_mark_dirty().
-//! @param layer Pointer to the layer structure.
-//! @param update_proc Pointer to the function that will be called when the layer needs to be
-//! rendered. Typically, one performs a series of drawing commands in the implementation of the
-//! `update_proc`, see \ref Drawing, \ref PathDrawing and \ref TextDrawing.
-void layer_set_update_proc(Layer *layer, LayerUpdateProc update_proc);
 
 //! Sets the frame of the layer, which is it's bounding box relative to the coordinate
 //! system of its parent layer.
@@ -240,107 +180,6 @@ void layer_set_bounds(Layer *layer, const GRect *bounds);
 //! @see layer_set_bounds
 GRect layer_get_bounds_by_value(const Layer *layer);
 void layer_get_bounds(const Layer *layer, GRect *bounds);
-
-//! Gets the window that the layer is currently attached to.
-//! @param layer The layer for which to get the window
-//! @return The window that this layer is currently attached to, or `NULL` if it has
-//! not been added to a window's layer hierarchy.
-//! @see \ref window_get_root_layer()
-//! @see \ref layer_add_child()
-struct Window *layer_get_window(const Layer *layer);
-
-//! Removes the layer from its current parent layer
-//! If removed successfully, the child's parent layer will be marked dirty
-//! automatically.
-//! @param child The layer to remove
-void layer_remove_from_parent(Layer *child);
-
-//! Removes child layers from given layer
-//! If removed successfully, the child's parent layer will be marked dirty
-//! automatically.
-//! @param parent The layer from which to remove all child layers
-void layer_remove_child_layers(Layer *parent);
-
-//! Adds the child layer to a given parent layer, making it appear
-//! in front of its parent and in front of any existing child layers
-//! of the parent.
-//! If the child layer was already part of a layer hierarchy, it will
-//! be removed from its old parent first.
-//! If added successfully, the parent (and children) will be marked dirty
-//! automatically.
-//! @param parent The layer to which to add the child layer
-//! @param child The layer to add to the parent layer
-void layer_add_child(Layer *parent, Layer *child);
-
-//! Inserts the layer as a sibling behind another layer. If the layer to insert was
-//! already part of a layer hierarchy, it will be removed from its old parent first.
-//! The below_layer has to be a child of a parent layer,
-//! otherwise this function will be a noop.
-//! If inserted successfully, the parent (and children) will be marked dirty
-//! automatically.
-//! @param layer_to_insert The layer to insert into the hierarchy
-//! @param below_sibling_layer The layer that will be used as the sibling layer
-//! above which the insertion will take place
-void layer_insert_below_sibling(Layer *layer_to_insert, Layer *below_sibling_layer);
-
-//! Inserts the layer as a sibling in front of another layer.
-//! The above_layer has to be a child of a parent layer,
-//! otherwise this function will be a noop.
-//! If inserted successfully, the parent (and children) will be marked dirty
-//! automatically.
-//! @param layer_to_insert The layer to insert into the hierarchy
-//! @param above_sibling_layer The layer that will be used as the sibling layer
-//! below which the insertion will take place
-void layer_insert_above_sibling(Layer *layer_to_insert, Layer *above_sibling_layer);
-
-//! Sets the visibility of the layer.
-//! If the visibility has changed, \ref layer_mark_dirty() will be called automatically
-//! on the parent layer.
-//! @param layer The layer for which to set the visibility
-//! @param hidden Supply `true` to make the layer hidden, or `false` to make it
-//! non-hidden.
-void layer_set_hidden(Layer *layer, bool hidden);
-
-//! Gets the visibility of the layer.
-//! @param layer The layer for which to get the visibility
-//! @return True if the layer is hidden, false if it is not hidden.
-bool layer_get_hidden(const Layer *layer);
-
-//! Sets whether clipping is enabled for the layer. If enabled, whatever the layer _and
-//! its children_ will draw using their `.update_proc` callbacks, will be clipped by the
-//! this layer's frame.
-//! If the clipping has changed, \ref layer_mark_dirty() will be called automatically.
-//! @param layer The layer for which to set the clipping property
-//! @param clips Supply `true` to make the layer clip to its frame, or `false`
-//! to make it non-clipping.
-void layer_set_clips(Layer *layer, bool clips);
-
-//! Gets whether clipping is enabled for the layer.  If enabled, whatever the layer _and
-//! its children_ will draw using their `.update_proc` callbacks, will be clipped by the
-//! this layer's frame.
-//! @param layer The layer for which to get the clipping property
-//! @return True if clipping is enabled for the layer, false if clipping is not enabled for
-//! the layer.
-bool layer_get_clips(const Layer *layer);
-
-//! Gets the data from a layer that has been created with an extra data region.
-//! @param layer The layer to get the data region from.
-//! @return A void pointer to the data region.
-void *layer_get_data(const Layer *layer);
-
-//! Converts a point from the layer's local coordinate system to screen coordinates.
-//! @note If the layer isn't part of the view hierarchy the result is undefined.
-//! @param layer The view whose coordinate system will be used to convert the value to the screen.
-//! @param point A point specified in the local coordinate system (bounds) of the layer.
-//! @return The point converted to the coordinate system of the screen.
-GPoint layer_convert_point_to_screen(const Layer *layer, GPoint point);
-
-//! Converts a rectangle from the layer's local coordinate system to screen coordinates.
-//! @note If the layer isn't part of the view hierarchy the result is undefined.
-//! @param layer The view whose coordinate system will be used to convert the value to the screen.
-//! @param rect A rectangle specified in the local coordinate system (bounds) of the layer.
-//! @return The rectangle converted to the coordinate system of the screen.
-GRect layer_convert_rect_to_screen(const Layer *layer, GRect rect);
 
 //! @internal
 //! Get the layer's frame in global coordinates

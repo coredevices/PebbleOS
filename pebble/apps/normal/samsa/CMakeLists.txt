@@ -29,5 +29,3 @@ pbl_library_include_directories(.)
 
 pbl_host_include_directories(.)
 pbl_host_sources(samsa_pbw_bottom.c)
-set_property(SOURCE ${thunks} TARGET_DIRECTORY ${PBL_CURRENT_LIBRARY}
-  APPEND PROPERTY INCLUDE_DIRECTORIES ${PROJECT_BINARY_DIR})

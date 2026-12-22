@@ -103,8 +103,9 @@ from another workspace because that breaks workspace isolation.
 ## Adding a new SDK function
 
 Exposing a function to third-party apps requires three coordinated changes
-(applib wrapper + syscall, `exported_symbols.json` registration, SDK
-revision bump) — the firmware build alone won't surface it to apps. Follow
+(applib wrapper + syscall, declaration in `pebble/sdk/include/pebble/api/`
+plus a slot in `pebble/sdk/exports.tbl`, SDK revision bump) — the firmware
+build alone won't surface it to apps. Follow
 `docs/sdk/exporting.md` whenever an `applib/` function should
 become callable from user apps.
 

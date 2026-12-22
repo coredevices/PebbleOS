@@ -3,6 +3,7 @@
 
 #pragma once
 
+#include <pebble/api/fonts.h>
 #include <pebble/graphics/fonts/private.h>
 
 //! @addtogroup Graphics
@@ -14,24 +15,9 @@
 //! @see \ref graphics_draw_text
 //!   @{
 
-//! Pointer to opaque font data structure.
-//! @see \ref fonts_load_custom_font()
-//! @see \ref text_layer_set_font()
-//! @see \ref graphics_draw_text()
-typedef FontInfo *GFont;
-
 //! @internal
 //! Gets the fallback system font (14pt Raster Gothic)
 GFont fonts_get_fallback_font(void);
-
-//! Loads a system font corresponding to the specified font key.
-//! @param font_key The string key of the font to load. See
-//! <a href="https://developer.pebble.com/guides/app-resources/system-fonts/">System
-//! Fonts</a> guide for a list of system fonts.
-//! @return An opaque pointer to the loaded font, or, a pointer to the default
-//! (fallback) font if the specified font cannot be loaded.
-//! @note This may load a font from the flash peripheral into RAM.
-GFont fonts_get_system_font(const char *font_key);
 
 //! @internal
 //! Gets the largest loadable system emoji font whose height is <= font_size.

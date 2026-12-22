@@ -15,6 +15,7 @@ PEBBLE_TOOLS = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 DEFAULT_BUILD_DIR = "build-sdk"
 # The platforms the SDK is packaged for, with the board each is built on.
 PLATFORMS_FILE = os.path.join("pebble", "sdk", "platforms.yml")
+FROZEN_DIR = os.path.join("pebble", "sdk", "frozen")
 SDK_DIR = "sdk-core"
 
 # What the tool that installs the SDK reads beside the SDK itself.
@@ -83,7 +84,6 @@ class Sdk(PblCommand):
 
         # Each platform in a build directory of its own.
         packaged = {}
-        build = None
         for name in names:
             board = platforms[name]
             build = BuildDir(os.path.join(base, name), self.topdir)
@@ -116,30 +116,16 @@ class Sdk(PblCommand):
             packaged[platform] = board
             self.inf(f"Packaged {platform} on {board}")
 
-        # The frozen platforms: headers and shims out of this checkout, at
-        # the SDK revision each was frozen at.
+        # The frozen platforms: the headers they were frozen with.
         frozen = sorted(
             n for n, p in pebble_platforms.items() if "FROZEN_AT_REVISION" in p
-        )
-        frozen_dir = os.path.join(base, "frozen")
-        if not self.dry_run:
-            shutil.rmtree(frozen_dir, ignore_errors=True)
-        self.check_cmd(
-            [
-                sys.executable,
-                os.path.join(PEBBLE_TOOLS, "build_sdk.py"),
-                *frozen,
-                "--autoconf",
-                build.join("autoconf.h"),
-                "--output-dir",
-                frozen_dir,
-            ]
         )
         if self.dry_run:
             return 0
         for platform in frozen:
             shutil.copytree(
-                os.path.join(frozen_dir, platform), os.path.join(pebble, platform)
+                os.path.join(self.topdir, FROZEN_DIR, platform),
+                os.path.join(pebble, platform),
             )
 
         # Their library and emulator are the ones they were frozen with.
@@ -222,5 +208,6 @@ class Sdk(PblCommand):
         qemu = os.path.join(source, platform, "qemu")
         if not os.path.isfile(lib) or not os.path.isdir(qemu):
             self.die(f"{source} has no lib/libpebble.a and qemu for {platform}")
+        os.makedirs(os.path.join(pebble, platform, "lib"), exist_ok=True)
         shutil.copy2(lib, os.path.join(pebble, platform, "lib", "libpebble.a"))
         shutil.copytree(qemu, os.path.join(pebble, platform, "qemu"))

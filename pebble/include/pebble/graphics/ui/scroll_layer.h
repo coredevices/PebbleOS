@@ -3,6 +3,7 @@
 
 #pragma once
 
+#include <pebble/api/scroll_layer.h>
 #include <pebble/graphics/animation/property_animation.h>
 #include <pebble/graphics/ui/click.h>
 #include <pebble/graphics/ui/content_indicator.h>
@@ -48,25 +49,6 @@
 
 struct Window;
 struct ScrollLayer;
-
-//! Function signature for the `.content_offset_changed_handler` callback.
-typedef void (*ScrollLayerCallback)(struct ScrollLayer *scroll_layer, void *context);
-
-//! All the callbacks that the ScrollLayer exposes for use by applications.
-//! @note The context parameter can be set using scroll_layer_set_context() and
-//! gets passed in as context with all of these callbacks.
-typedef struct ScrollLayerCallbacks {
-  //! Provider function to set up the SELECT button handlers. This will be
-  //! called after the scroll layer has configured the click configurations for
-  //! the up/down buttons, so it can also be used to modify the default up/down
-  //! scrolling behavior.
-  ClickConfigProvider click_config_provider;
-
-  //! Called every time the the content offset changes. During a scrolling
-  //! animation, it will be called for each intermediary offset as well
-  ScrollLayerCallback content_offset_changed_handler;
-
-} ScrollLayerCallbacks;
 
 //! Data structure of a scroll layer.
 //! @note a `ScrollLayer *` can safely be casted to a `Layer *` and can thus be
@@ -162,21 +144,7 @@ static_assert(offsetof(struct ScrollPaging, flags) == offsetof(Layer, flags),
 //! @param frame The frame with which to initialize the ScrollLayer
 void scroll_layer_init(ScrollLayer *scroll_layer, const GRect *frame);
 
-//! Creates a new ScrollLayer on the heap and initializes it with the default values:
-//! * Clips: `true`
-//! * Hidden: `false`
-//! * Content size: `frame.size`
-//! * Content offset: \ref GPointZero
-//! * Callbacks: None (`NULL` for each one)
-//! * Callback context: `NULL`
-//! @return A pointer to the ScrollLayer. `NULL` if the ScrollLayer could not
-//! be created
-ScrollLayer *scroll_layer_create(GRect frame);
-
 void scroll_layer_deinit(ScrollLayer *scroll_layer);
-
-//! Destroys a ScrollLayer previously created by scroll_layer_create.
-void scroll_layer_destroy(ScrollLayer *scroll_layer);
 
 //! Gets the "root" Layer of the scroll layer, which is the parent for the sub-
 //! layers used for its implementation.
@@ -186,143 +154,8 @@ void scroll_layer_destroy(ScrollLayer *scroll_layer);
 //! @note The result is always equal to `(Layer *) scroll_layer`.
 Layer *scroll_layer_get_layer(const ScrollLayer *scroll_layer);
 
-//! Adds the child layer to the content sub-layer of the ScrollLayer.
-//! This will make the child layer part of the scrollable contents.
-//! The content sub-layer of the ScrollLayer will become the parent of the
-//! child layer.
-//! @param scroll_layer The ScrollLayer to which to add the child layer.
-//! @param child The Layer to add to the content sub-layer of the ScrollLayer.
-//! @note You may need to update the size of the scrollable contents using
-//! \ref scroll_layer_set_content_size().
-void scroll_layer_add_child(ScrollLayer *scroll_layer, Layer *child);
-
-//! Convenience function to set the \ref ClickConfigProvider callback on the
-//! given window to scroll layer's internal click config provider. This internal
-//! click configuration provider, will set up the default UP & DOWN
-//! scrolling behavior.
-//! This function calls \ref window_set_click_config_provider_with_context to
-//! accomplish this.
-//!
-//! If you application has set a `.click_config_provider`
-//! callback using \ref scroll_layer_set_callbacks(), this will be called
-//! by the internal click config provider, after configuring the UP & DOWN
-//! buttons. This allows your application to configure the SELECT button
-//! behavior and optionally override the UP & DOWN
-//! button behavior. The callback context for the SELECT click recognizer is
-//! automatically set to the scroll layer's context (see
-//! \ref scroll_layer_set_context() ). This context is passed into
-//! \ref ClickHandler callbacks. For the UP and DOWN buttons, the scroll layer
-//! itself is passed in by default as the callback context in order to deal with
-//! those buttons presses to scroll up and down automatically.
-//! @param scroll_layer The ScrollLayer that needs to receive click events.
-//! @param window The window for which to set the click configuration.
-//! @see \ref Clicks
-//! @see window_set_click_config_provider_with_context
-void scroll_layer_set_click_config_onto_window(ScrollLayer *scroll_layer, struct Window *window);
-
-//! Sets the callbacks that the scroll layer exposes.
-//! The `context` as set by \ref scroll_layer_set_context() is passed into each
-//! of the callbacks. See \ref ScrollLayerCallbacks for the different callbacks.
-//! @note If the `context` is NULL, a pointer to scroll_layer is used
-//! as context parameter instead when calling callbacks.
-//! @param scroll_layer The ScrollLayer for which to assign new callbacks.
-//! @param callbacks The new callbacks.
-void scroll_layer_set_callbacks(ScrollLayer *scroll_layer, ScrollLayerCallbacks callbacks);
-
-//! Sets a new callback context. This context is passed into the scroll layer's
-//! callbacks and also the \ref ClickHandler for the SELECT button.
-//! If `NULL` or not set, the context defaults to a pointer to the ScrollLayer
-//! itself.
-//! @param scroll_layer The ScrollLayer for which to assign the new callback
-//! context.
-//! @param context The new callback context.
-//! @see scroll_layer_set_click_config_onto_window
-//! @see scroll_layer_set_callbacks
-void scroll_layer_set_context(ScrollLayer *scroll_layer, void *context);
-
-//! Scrolls to the given offset, optionally animated.
-//! @note When scrolling down, the offset's `.y` decrements. When scrolling up,
-//! the offset's `.y` increments. If scrolled completely to the top, the offset
-//! is \ref GPointZero.
-//! @note The `.x` field must be `0`. Horizontal scrolling is not supported.
-//! @param scroll_layer The ScrollLayer for which to set the content offset
-//! @param offset The final content offset
-//! @param animated Pass in `true` to animate to the new content offset, or
-//! `false` to set the new content offset without animating.
-//! @see scroll_layer_get_content_offset
-void scroll_layer_set_content_offset(ScrollLayer *scroll_layer, GPoint offset, bool animated);
-
-//! Gets the point by which the contents are offset.
-//! @param scroll_layer The ScrollLayer for which to get the content offset
-//! @see scroll_layer_set_content_offset
-GPoint scroll_layer_get_content_offset(ScrollLayer *scroll_layer);
-
-//! Sets the size of the contents layer. This determines the area that is
-//! scrollable. At the moment, this needs to be set "manually" and is not
-//! derived from the geometry of the contents layers.
-//! @param scroll_layer The ScrollLayer for which to set the content size.
-//! @param size The new content size.
-//! @see scroll_layer_get_content_size
-void scroll_layer_set_content_size(ScrollLayer *scroll_layer, GSize size);
-
-//! Gets the size of the contents layer.
-//! @param scroll_layer The ScrollLayer for which to get the content size
-//! @see scroll_layer_set_content_size
-GSize scroll_layer_get_content_size(const ScrollLayer *scroll_layer);
-
-//! Set the frame of the scroll layer and adjusts the internal layers' geometry
-//! accordingly. The scroll layer is marked dirty automatically.
-//! @param scroll_layer The ScrollLayer for which to set the frame
-//! @param frame The new frame
-void scroll_layer_set_frame(ScrollLayer *scroll_layer, GRect frame);
-
-//! The click handlers for the UP button that the scroll layer will install as
-//! part of \ref scroll_layer_set_click_config_onto_window().
-//! @note This handler is exposed, in case one wants to implement an alternative
-//! handler for the UP button, as a way to invoke the default behavior.
-//! @param recognizer The click recognizer for which the handler is called
-//! @param context A void pointer to the ScrollLayer that is the context of the click event
-void scroll_layer_scroll_up_click_handler(ClickRecognizerRef recognizer, void *context);
-
-//! The click handlers for the DOWN button that the scroll layer will install as
-//! part of \ref scroll_layer_set_click_config_onto_window().
-//! @note This handler is exposed, in case one wants to implement an alternative
-//! handler for the DOWN button, as a way to invoke the default behavior.
-//! @param recognizer The click recognizer for which the handler is called
-//! @param context A void pointer to the ScrollLayer that is the context of the click event
-void scroll_layer_scroll_down_click_handler(ClickRecognizerRef recognizer, void *context);
-
-//! Sets the visibility of the scroll layer shadow.
-//! If the visibility has changed, \ref layer_mark_dirty() will be called automatically
-//! on the scroll layer.
-//! @param scroll_layer The scroll layer for which to set the shadow visibility
-//! @param hidden Supply `true` to make the shadow hidden, or `false` to make it
-//! non-hidden.
-void scroll_layer_set_shadow_hidden(ScrollLayer *scroll_layer, bool hidden);
-
-//! Gets the visibility of the scroll layer shadow.
-//! @param scroll_layer The scroll layer for which to get the visibility
-//! @return True if the shadow is hidden, false if it is not hidden.
-bool scroll_layer_get_shadow_hidden(const ScrollLayer *scroll_layer);
-
 //! @internal
 void scroll_layer_scroll(ScrollLayer *scroll_layer, ScrollDirection direction, bool animated);
-
-//! Enables or disables paging of the ScrollLayer (default: disabled). When enabled, every button
-//! press will change the scroll offset by the frame's height.
-//! @param scroll_layer The scroll layer for which to enable or disable paging
-//! @param paging_enabled True, if paging should be enabled. False to enable.
-void scroll_layer_set_paging(ScrollLayer *scroll_layer, bool paging_enabled);
-
-//! Check whether or not the ScrollLayer uses paging when pressing buttons.
-//! @param scroll_layer The scroll layer for which to get the paging behavior.
-//! @return True, if paging is enabled; false otherwise.
-bool scroll_layer_get_paging(ScrollLayer *scroll_layer);
-
-//! Gets the ContentIndicator for a ScrollLayer.
-//! @param scroll_layer The ScrollLayer for which to get the ContentIndicator
-//! @return A pointer to the ContentIndicator, or `NULL` upon failure.
-ContentIndicator *scroll_layer_get_content_indicator(ScrollLayer *scroll_layer);
 
 //! @internal
 //! Updates the ContentIndicator for a ScrollLayer.

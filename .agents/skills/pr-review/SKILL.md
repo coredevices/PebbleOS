@@ -68,7 +68,8 @@ Report each missing item; none of these needs reading the code.
 ## 4. Syscall and trust-boundary security analysis
 
 Run this whenever the PR adds or changes a `PBL_SYSCALL`,
-an applib function that reaches the kernel, `exported_symbols.json`, or
+an applib function that reaches the kernel, `pebble/sdk/exports.tbl`, the
+SDK headers in `pebble/sdk/include/`, or
 code parsing data from the phone/BLE. Read `docs/sdk/exporting.md` and
 `include/pbl/kernel/syscall.h` first.
 
@@ -94,8 +95,9 @@ Syscalls — assume the caller is a hostile app or watchface:
 - Resource exhaustion: kernel heap allocations, timers, flash writes or
   events an app can trigger in a loop; freed on every stop/kill path.
 - Blocking, locks and flash I/O inside the body, and on which task.
-- SDK side: `exported_symbols.json` revision bumped, declarations still
-  C99, `pending:sdk-review` applies.
+- SDK side: a new slot at the end of `exports.tbl` with the bumped
+  revision, no slot moved or reused, declarations still C99,
+  `pending:sdk-review` applies.
 
 Phone/BLE input: records, blob DB entries and protocol messages are
 range-checked before they reach cron, UI, persistence or array indexing;

@@ -32,7 +32,7 @@ include(bundle)
 
 set(pebble_bin ${CMAKE_BINARY_DIR}/pebble)
 file(MAKE_DIRECTORY ${pebble_bin})
-pbl_include_directories(${PBL_BASE}/pebble/include ${pebble_bin})
+pbl_include_directories(${PBL_BASE}/pebble/include ${PBL_BASE}/pebble/sdk/include ${pebble_bin})
 
 add_subdirectory(${PBL_BASE}/pebble/apps/common ${pebble_bin}/common)
 add_subdirectory(${PBL_BASE}/pebble/subsys ${pebble_bin}/subsys)

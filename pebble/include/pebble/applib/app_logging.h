@@ -14,6 +14,7 @@
 #include <pbl/util/uuid.h>
 
 #include <logging/logging_private.h>
+#include <pebble/api/logging.h>
 
 //! @addtogroup Foundation
 //! @{
@@ -54,20 +55,6 @@ void app_log(uint8_t log_level, const char *src_filename, int src_line_number, c
 //! @param fmt A C formatting string
 //! @param args The arguments for the formatting string
 #define APP_LOG(level, fmt, args...) app_log(level, __FILE_NAME__, __LINE__, fmt, ##args)
-
-//! Suggested log level values
-typedef enum {
-  //! Error level log message
-  APP_LOG_LEVEL_ERROR = 1,
-  //! Warning level log message
-  APP_LOG_LEVEL_WARNING = 50,
-  //! Info level log message
-  APP_LOG_LEVEL_INFO = 100,
-  //! Debug level log message
-  APP_LOG_LEVEL_DEBUG = 200,
-  //! Verbose Debug level log message
-  APP_LOG_LEVEL_DEBUG_VERBOSE = 255,
-} AppLogLevel;
 
 //!   @}
 //! @}

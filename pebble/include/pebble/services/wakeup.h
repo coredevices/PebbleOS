@@ -10,6 +10,7 @@
 #include <pbl/util/uuid.h>
 #include <pbl/wire/wire.h>
 
+#include <pebble/api/wakeup.h>
 #include <pebble/core/pebble_tasks.h>
 
 struct pbl_delayed_work;
@@ -40,9 +41,6 @@ struct PebbleProcessMd;
  * power mode).
  */
 #define WAKEUP_CATCHUP_WINDOW (WAKEUP_EVENT_WINDOW / 2)
-
-/** @brief WakeupId is an identifier for a wakeup event */
-typedef int32_t WakeupId;
 
 /** @brief Wakeup event passed to the app it launches. */
 typedef struct {

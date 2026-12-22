@@ -9,22 +9,12 @@
 
 #include <pbl/util/time.h>
 
+#include <pebble/api/standard_time.h>
+
 /*
  * C Standard Library functions for consumption by 3rd party apps
  *
  */
-
-#define SECONDS_PER_MINUTE (60)
-
-#define MINUTES_PER_HOUR (60)
-
-#define SECONDS_PER_HOUR (SECONDS_PER_MINUTE * MINUTES_PER_HOUR)
-
-#define HOURS_PER_DAY (24)
-
-#define MINUTES_PER_DAY (HOURS_PER_DAY * MINUTES_PER_HOUR)
-
-#define SECONDS_PER_DAY (MINUTES_PER_DAY * SECONDS_PER_MINUTE)
 
 //! @addtogroup StandardC Standard C
 //! @{
@@ -37,13 +27,6 @@
 //! Most of these functions are part of the C standard library which is documented at
 //! https://sourceware.org/newlib/libc.html#Timefns
 //! @{
-
-//! Obtain the number of seconds and milliseconds part since the epoch.
-//!   This is a non-standard C function provided for convenience.
-//! @param tloc if provided receives the current UTC Unix Time seconds portion
-//! @param out_ms if provided receives the current Unix Time milliseconds portion
-//! @return Current Unix Time milliseconds portion
-uint16_t time_ms(time_t *tloc, uint16_t *out_ms);
 
 //! Obtain the number of seconds since epoch.
 //! Note that the epoch is not adjusted for Timezones and Daylight Savings.

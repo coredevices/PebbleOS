@@ -4,33 +4,39 @@
 
 
 
+"""The native SDK of an ABI, from pebble/sdk: its headers, as they are, and
+the two sides of the jump table in exports.tbl, libpebble.a, which apps
+link, and pebble.auto.c, which the firmware builds."""
+
 import argparse
 import os
 import re
 import shutil
-from functools import cmp_to_key
+import subprocess
+import sys
+import tempfile
 from os import path
 
-import exports
-from extract_comments import extract_comments
-from extract_symbol_info import extract_symbol_info
-from generate_app_header import active_lines, make_app_header, selected_argument
+sys.path.insert(0, path.dirname(path.abspath(__file__)))
+sys.path.insert(0, path.join(path.dirname(path.abspath(__file__)), "..", "..", "..", "tools"))
+sys.path.insert(0, path.join(path.dirname(path.abspath(__file__)), ".."))
+
+from cross_compile import tool
+from exports_table import read_table
 from generate_app_sdk_version_header import generate_app_sdk_version_header
 from generate_app_shim import make_app_shim_lib
 from generate_fw_shim import make_fw_shims
 from generate_json_api_description import make_json_api_description
+from pebble_sdk_platform import pebble_platforms
 
-# When this file is called by waf using `python generate_pebble_native_sdk_files.py ...`, we
-# need to append the parent directory to the system PATH because relative imports won't work
-try:
-    from ..pebble_sdk_platform import pebble_platforms
-except ImportError:
-    os.sys.path.append(path.dirname(path.dirname(__file__)))
-    from pebble_sdk_platform import pebble_platforms
-
-SRC_DIR = "src"
 INCLUDE_DIR = "include"
 LIB_DIR = "lib"
+
+# Who sees a function, by the header that declares it.
+HEADER_ABIS = (
+    ("pebble.h", ("common", "app")),
+    ("pebble_worker.h", ("common", "worker")),
+)
 
 COMPILER_INCLUDE_RE = re.compile(
     r'^#include [<"]pbl/kernel/compiler\.h[>"]\n', re.MULTILINE
@@ -108,255 +114,159 @@ def expand_compiler_macros(pbl_root_dir, sdk_include_dir):
                     f.write(new)
 
 
-PEBBLE_APP_H_TEXT = """\
-#include "pebble_fonts.h"
-#include "message_keys.auto.h"
-#include "src/resource_ids.auto.h"
+def copy_headers(pbl_root_dir, sdk_include_dir):
+    """The SDK headers, and the firmware headers the SDK ships as they are."""
+    shutil.copytree(
+        path.join(pbl_root_dir, "pebble", "sdk", "include"), sdk_include_dir, dirs_exist_ok=True
+    )
+    for src in (
+        ("pebble", "include", "pebble", "process_management", "pebble_process_info.h"),
+        ("pebble", "include", "pebble", "graphics", "draw", "gcolor_definitions.h"),
+        ("pebble", "apps", "common", "applib", "pebble_warn_unsupported_functions.h"),
+        # Apps that use the FFI bindings include it directly. Every platform of
+        # the ABI has it, whether or not this one has Moddable.
+        ("third_party", "moddable", "moddable", "xs", "includes", "xsffi.h"),
+    ):
+        shutil.copy(path.join(pbl_root_dir, *src), sdk_include_dir)
+    expand_compiler_macros(pbl_root_dir, sdk_include_dir)
 
-#define PBL_APP_INFO(...) _Pragma("message \\"\\n\\n \\
-  *** PBL_APP_INFO has been replaced with appinfo.json\\n \\
-  Try updating your project with `pebble convert-project`\\n \\
-  Visit our developer guides to learn more about appinfo.json:\\n \\
-  http://developer.getpebble.com/guides/pebble-apps/\\n \\""); \\
-  _Pragma("GCC error \\"PBL_APP_INFO has been replaced with appinfo.json\\"");
 
-#define PBL_APP_INFO_SIMPLE PBL_APP_INFO
-"""
+AUX_INFO_RE = re.compile(r"^/\* (.+?):\d+:\w+ \*/ .*?\b(\w+) \(", re.MULTILINE)
+SLOT_RE = re.compile(r"^pbl_slot_(\w+):\s*\.word\s+(\S+)$", re.MULTILINE)
 
 
-def generate_shim_files(
-    shim_def_path,
-    pbl_root_dir,
-    pbl_output_dir,
-    sdk_include_dir,
-    sdk_lib_dir,
-    platform_name,
-    internal_sdk_build=False,
-    build_shim_lib=True,
-    autoconf=None,
-):
-    if internal_sdk_build:
-        try:
-            pass
-        except ValueError:
-            os.sys.path.append(path.dirname(path.dirname(__file__)))
+def compile_header(sdk_include_dir, header, defines, body, flags):
+    """Compile a source that includes header and then has body, as an app build does. Returns the
+    output of the compiler, as named by flags with an {out} placeholder."""
+    with tempfile.TemporaryDirectory() as tmp:
+        # What an app build generates.
+        os.makedirs(path.join(tmp, "src"))
+        for name in ("message_keys.auto.h", path.join("src", "resource_ids.auto.h")):
+            open(path.join(tmp, name), "w").close()
+        src = path.join(tmp, "sdk.c")
+        with open(src, "w") as f:
+            f.write(f'#include "{header}"\n{body}')
+        out = path.join(tmp, "out")
+        subprocess.run(
+            [
+                tool("gcc"),
+                "-mcpu=cortex-m3",
+                "-mthumb",
+                "-std=c11",
+                # As apps build: the SDK has its own struct tm, and time_t the width of the
+                # firmware's.
+                "-D_TIME_H_",
+                "-D_TIME_T_DECLARED",
+                "-D__time_t_defined",
+                "-Dtime_t=__INT64_TYPE__",
+                *[f"-D{d}" for d in defines],
+                f"-I{sdk_include_dir}",
+                f"-I{tmp}",
+                *[flag.format(out=out, tmp=tmp) for flag in flags],
+                src,
+            ],
+            check=True,
+        )
+        with open(out) as f:
+            return f.read()
 
-    try:
-        platform_info = pebble_platforms.get(platform_name)
-    except KeyError:
+
+def declared_functions(sdk_include_dir, header, defines):
+    """The functions the SDK's own headers declare to a build of header."""
+    api_dir = path.join(path.realpath(sdk_include_dir), "pebble", "api") + os.sep
+    text = compile_header(
+        sdk_include_dir,
+        header,
+        defines,
+        "",
+        ["-aux-info", "{out}", "-c", "-o", path.join("{tmp}", "sdk.o")],
+    )
+    return {
+        name for file, name in AUX_INFO_RE.findall(text) if path.realpath(file).startswith(api_dir)
+    }
+
+
+def bound_symbols(sdk_include_dir, header, defines, names):
+    """The symbol each of the functions is bound to by its declaration in a build of header."""
+    body = "".join(f"void *const pbl_slot_{n} = (void *)&{n};\n" for n in names)
+    asm = compile_header(sdk_include_dir, header, defines, body, ["-S", "-o", "{out}"])
+    return dict(SLOT_RE.findall(asm))
+
+
+def check_declarations(sdk_include_dir, slots, platform_name):
+    """The headers declare the functions of the table, and no others, each bound to the symbol of
+    its slot."""
+    defines = pebble_platforms[platform_name]["DEFINES"]
+    for header, abis in HEADER_ABIS:
+        declared = declared_functions(sdk_include_dir, header, defines)
+        symbols = {s.name: s.symbol for s in slots if s.abi in abis}
+        expected = set(symbols)
+        problems = [f"{n}: in the table, not in {header}" for n in sorted(expected - declared)]
+        problems += [
+            f"{n}: in {header}, not in the table as {' or '.join(abis)}"
+            for n in sorted(declared - expected)
+        ]
+        if not problems:
+            bound = bound_symbols(sdk_include_dir, header, defines, sorted(expected))
+            problems = [
+                f"{n}: {header} binds it to {bound.get(n)}, its slot is {symbols[n]}"
+                for n in sorted(expected)
+                if bound.get(n) != symbols[n]
+            ]
+        if problems:
+            raise RuntimeError(
+                "pebble/sdk/exports.tbl and the SDK headers disagree:\n  " + "\n  ".join(problems)
+            )
+
+
+def generate_native_sdk(pbl_root_dir, pbl_output_dir, sdk_include_dir, sdk_lib_dir, platform_name):
+    if platform_name not in pebble_platforms:
         raise RuntimeError(f"Unsupported platform: {platform_name}")
 
-    frozen_revision = platform_info.get("FROZEN_AT_REVISION")
-    files, exports_tree = exports.parse_export_file(
-        shim_def_path,
-        internal_sdk_build,
-        frozen_revision=frozen_revision,
-    )
-    files = [os.path.join(pbl_root_dir, f) for f in files]
+    slots = read_table(path.join(pbl_root_dir, "pebble", "sdk", "exports.tbl"))
 
-    functions = []
-    stubbed_functions = []
-
-    def collect_functions(e):
-        if isinstance(e, exports.StubbedFunctionExport):
-            stubbed_functions.append(e)
-        elif e.type == "function":
-            functions.append(e)
-
-    exports.walk_tree(exports_tree, collect_functions)
-    all_functions = functions + stubbed_functions
-    types = []
-    exports.walk_tree(
-        exports_tree, lambda e: types.append(e) if e.type == "type" else None
-    )
-    defines = []
-    exports.walk_tree(
-        exports_tree, lambda e: defines.append(e) if e.type == "define" else None
-    )
-    groups = []
-    exports.walk_tree(
-        exports_tree,
-        lambda e: groups.append(e) if isinstance(e, exports.Group) else None,
-        include_groups=True,
-    )
-
-    compiler_flags = [f"-D{d}" for d in platform_info["DEFINES"]]
-
-    compiler_flags.append(f"-I{pbl_root_dir}/kernel/arch/arm/include")
-    if autoconf:
-        compiler_flags.extend(["-imacros", autoconf])
-
-    extract_symbol_info(
-        files,
-        functions,
-        types,
-        defines,
-        pbl_output_dir,
-        internal_sdk_build=internal_sdk_build,
-        compiler_flags=compiler_flags,
-    )
-    extract_comments(files, groups, defines)
-
-    # Make sure we found all the exported items
-    def check_complete(e):
-        if not e.complete():
-            raise RuntimeError(
-                f"""Missing export: {e} {e.__dict__!s}.
-Hint: Add appropriate headers to the \"files\" array in exported_symbols.json"""
+    # A frozen platform's headers are those it was frozen with, which the newer slots are not in.
+    frozen = path.join(pbl_root_dir, "pebble", "sdk", "frozen", platform_name, "include")
+    if path.isdir(frozen):
+        shutil.copytree(frozen, sdk_include_dir, dirs_exist_ok=True)
+    else:
+        copy_headers(pbl_root_dir, sdk_include_dir)
+        for header, abis in HEADER_ABIS:
+            generate_app_sdk_version_header(
+                path.join(sdk_include_dir, header.replace(".h", "_sdk_version.h")),
+                (s for s in slots if s.abi in abis),
             )
+        check_declarations(sdk_include_dir, slots, platform_name)
 
-    exports.walk_tree(exports_tree, check_complete)
+    make_app_shim_lib(slots, sdk_lib_dir)
+    make_fw_shims(slots, pbl_output_dir)
+    make_json_api_description(slots, pbl_output_dir)
 
-    # The header picks these by the defines of the app build: make sure that
-    # gives this platform what its firmware has.
-    platform_defines = {d.split("=")[0] for d in platform_info["DEFINES"]}
-    for e in defines:
-        if e.sdk_definition is not None:
-            chosen = active_lines(e.sdk_definition, platform_defines)
-            if " ".join(chosen).split() != e.full_definition.split():
-                raise RuntimeError(
-                    f"{e.name}: sdkDefinition gives {platform_name} {chosen}, "
-                    f"its firmware has {e.full_definition!r}"
-                )
-        elif e.selected_by is not None and selected_argument(e)[2] != (
-            e.selected_by in platform_defines
-        ):
-            raise RuntimeError(
-                f"{e.name} is not selected by {e.selected_by} on {platform_name}"
-            )
-
-    pebble_app_h_text_to_inject = PEBBLE_APP_H_TEXT + "\n".join(
-        platform_info["ADDITIONAL_TEXT_LINES_FOR_PEBBLE_H"]
-    )
-    # No frozen platform has Moddable.
-    if frozen_revision is None:
-        pebble_app_h_text_to_inject += (
-            '\n#if defined(PBL_MODDABLE)\n#include "xsffi.h"\n#endif\n'
-        )
-
-    # Build pebble.h and pebble_worker.h for our apps to include
-    for type_name_prefix in [
-        ("app", "pebble.h", pebble_app_h_text_to_inject),
-        ("worker", "pebble_worker.h", None),
-        ("worker_only", "doxygen/pebble_worker.h", None),
-    ]:
-        sdk_header_filename = path.join(sdk_include_dir, type_name_prefix[1])
-        make_app_header(
-            exports_tree,
-            sdk_header_filename,
-            type_name_prefix[0],
-            type_name_prefix[2],
-            # A frozen platform has headers of its own, at its revision.
-            shared=frozen_revision is None,
-        )
-
-    # Ship xsffi.h alongside the SDK so apps that use the FFI bindings can
-    # include it directly. The header is that of every platform of the ABI,
-    # so it comes along whether or not this platform has Moddable.
-    if frozen_revision is None:
-        xsffi_src = path.join(
-            pbl_root_dir,
-            "third_party",
-            "moddable",
-            "moddable",
-            "xs",
-            "includes",
-            "xsffi.h",
-        )
-        shutil.copy(xsffi_src, path.join(sdk_include_dir, "xsffi.h"))
-
-    def function_export_compare_func(x, y):
-        def cmp(a, b):
-            return (a > b) - (a < b)
-
-        if x.added_revision != y.added_revision:
-            return cmp(x.added_revision, y.added_revision)
-
-        return cmp(x.sort_name, y.sort_name)
-
-    sorted_functions = sorted(functions, key=cmp_to_key(function_export_compare_func))
-
-    # Build libpebble.a for our apps to compile against
-    if build_shim_lib:
-        make_app_shim_lib(sorted_functions, sdk_lib_dir)
-
-    # Build pebble.auto.c to build into our firmware
-    make_fw_shims(sorted_functions, pbl_output_dir)
-
-    # Build .json API description, used as input for static analysis tools:
-    make_json_api_description(sorted_functions, pbl_output_dir)
-
-    for filename, version_functions in (
-        ("pebble_sdk_version.h", (f for f in all_functions if not f.worker_only)),
-        ("pebble_worker_sdk_version.h", (f for f in all_functions if not f.app_only)),
-    ):
-        generate_app_sdk_version_header(
-            path.join(sdk_include_dir, filename),
-            version_functions,
-        )
+    # A frozen platform's headers are those it was frozen with.
+    frozen = path.join(pbl_root_dir, "pebble", "sdk", "frozen", platform_name, "include")
+    if path.isdir(frozen):
+        shutil.copytree(frozen, sdk_include_dir, dirs_exist_ok=True)
 
 
 if __name__ == "__main__":
-    parser = argparse.ArgumentParser(
-        description="Auto-generate the Pebble native SDK files"
-    )
+    parser = argparse.ArgumentParser(description="Generate the Pebble native SDK files")
     parser.add_argument(
-        "--sdk-dir",
-        dest="sdk_dir",
-        help="root of the SDK dir",
-        metavar="SDKDIR",
-        required=True,
+        "--sdk-dir", dest="sdk_dir", help="root of the SDK dir", metavar="SDKDIR", required=True
     )
-    parser.add_argument("config")
     parser.add_argument("root_dir")
     parser.add_argument("output_dir")
     parser.add_argument("platform_name")
-    parser.add_argument(
-        "--internal-sdk-build", action="store_true", help="build internal SDK"
-    )
-    parser.add_argument("--autoconf", help="Kconfig autoconf.h to predefine while parsing")
-
     options = parser.parse_args()
-
-    shim_config = path.normpath(path.abspath(options.config))
-    pbl_root_dir = path.normpath(path.abspath(options.root_dir))
-    pbl_output_dir = path.normpath(path.abspath(options.output_dir))
 
     sdk_include_dir = path.join(path.abspath(options.sdk_dir), INCLUDE_DIR)
     sdk_lib_dir = path.join(path.abspath(options.sdk_dir), LIB_DIR)
-
-    if not path.isdir(pbl_root_dir):
-        raise RuntimeError(f"'{pbl_root_dir}' does not exist")
-
     for d in (sdk_include_dir, sdk_lib_dir):
-        if not path.isdir(d):
-            os.makedirs(d)
+        os.makedirs(d, exist_ok=True)
 
-    shutil.copy(
-        path.join(pbl_root_dir, "pebble", "include", "pebble", "process_management", "pebble_process_info.h"),
-        path.join(sdk_include_dir, "pebble_process_info.h"),
-    )
-
-    shutil.copy(
-        path.join(pbl_root_dir, "pebble/include/pebble/graphics/draw", "gcolor_definitions.h"),
-        path.join(sdk_include_dir, "gcolor_definitions.h"),
-    )
-
-    # Copy unsupported function warnings header to SDK
-    shutil.copy(
-        path.join(pbl_root_dir, "pebble", "apps", "common", "applib", "pebble_warn_unsupported_functions.h"),
-        path.join(sdk_include_dir, "pebble_warn_unsupported_functions.h"),
-    )
-
-    generate_shim_files(
-        shim_config,
-        pbl_root_dir,
-        pbl_output_dir,
+    generate_native_sdk(
+        path.normpath(path.abspath(options.root_dir)),
+        path.normpath(path.abspath(options.output_dir)),
         sdk_include_dir,
         sdk_lib_dir,
         options.platform_name,
-        internal_sdk_build=options.internal_sdk_build,
-        autoconf=options.autoconf,
     )
-
-    expand_compiler_macros(pbl_root_dir, sdk_include_dir)

@@ -8,6 +8,8 @@
 
 #include <pbl/util/time.h>
 
+#include <pebble/api/wall_time.h>
+
 /**
  * @defgroup services_clock Clock
  * @ingroup services
@@ -54,26 +56,6 @@
  * @brief Buffer size for a day of the month, e.g. "27".
  */
 #define TIME_STRING_DAY_DATE_LENGTH 3
-
-/** @brief Weekday values */
-typedef enum {
-  /** Today */
-  TODAY = 0,
-  /** Sunday */
-  SUNDAY,
-  /** Monday */
-  MONDAY,
-  /** Tuesday */
-  TUESDAY,
-  /** Wednesday */
-  WEDNESDAY,
-  /** Thursday */
-  THURSDAY,
-  /** Friday */
-  FRIDAY,
-  /** Saturday */
-  SATURDAY,
-} WeekDay;
 
 /**
  * @ingroup services_clock
@@ -144,17 +126,6 @@ size_t clock_format_time(char *buffer, uint8_t size, int16_t hours, int16_t minu
 size_t clock_copy_time_string_timestamp(char *buffer, uint8_t size, time_t timestamp);
 
 /**
- * @brief Copies a time string into the buffer, formatted according to the user's time display
- * preferences (such as 12h/24h time).
- *
- * Example results: "7:30" or "15:00".
- * @note AM/PM are also outputted with the time if the user's preference is 12h time.
- * @param[out] buffer A pointer to the buffer to copy the time string into
- * @param size The maximum size of buffer
- */
-void clock_copy_time_string(char *buffer, uint8_t size);
-
-/**
  * @ingroup services_clock
  * @brief Format a time as "7:30" or "15:00" depending on the user's 12h/24h preference.
  *
@@ -202,25 +173,12 @@ void clock_get_event_relative_time_string(char *number_buffer, int number_buffer
                                           uint16_t duration, time_t current_day, bool all_day);
 
 /**
- * @brief Gets the user's 12/24h clock style preference.
- * @return `true` if the user prefers 24h-style time display or `false` if the
- * user prefers 12h-style time display.
- */
-bool clock_is_24h_style(void);
-
-/**
  * @ingroup services_clock
  * @brief Set the user's time display style.
  *
  * @param is_24h_style true for 24h style, false for 12h style.
  */
 void clock_set_24h_style(bool is_24h_style);
-
-/**
- * @brief Checks if timezone is currently set, otherwise gmtime == localtime.
- * @return `true` if timezone has been set, false otherwise
- */
-bool clock_is_timezone_set(void);
 
 //! If timezone is set, copies the current timezone long name (e.g. America/Chicago)
 //! to user-provided buffer.
@@ -335,20 +293,6 @@ void clock_timezone_clear(void);
  * @return @p buffer.
  */
 const char *time_t_to_string(char *buffer, time_t t);
-
-/**
- * @brief Converts a (day, hour, minute) specification to a UTC timestamp occurring in the future.
- *
- * Always returns a timestamp for the next occurring instance,
- * example: specifying TODAY@14:30 when it is 14:40 will return a timestamp for tomorrow at
- * 14:30, while specifying the current day of the week will return a timestamp for 7 days from
- * now.
- * @param day WeekDay day of week including support for specifying TODAY
- * @param hour hour specified in 24-hour format [0-23]
- * @param minute minute [0-59]
- * @return UTC timestamp of the next occurrence.
- */
-time_t clock_to_timestamp(WeekDay day, int hour, int minute);
 
 /**
  * @ingroup services_clock

@@ -8,23 +8,25 @@ build alone does not surface it to apps:
    appropriate `pebble/apps/common/applib/.../<area>.c/.h`, declare the `sys_*` syscall in
    `pebble/include/pebble/syscalls.h`, and define it with `PBL_SYSCALL` (see
    [](#defining-the-syscall)) next to the implementation it wraps.
-2. **Register the symbol** in
-   `pebble/tools/generate_native_sdk/exported_symbols.json` under the matching
-   group, with an `addedRevision` matching the new SDK revision.
+2. **Declare it in the SDK**: add the prototype, with its documentation, to
+   the public header of its area, `pebble/sdk/include/pebble/api/<area>.h`
+   (see [](#the-sdk-headers)), and give it the next slot at the end of
+   `pebble/sdk/exports.tbl`, with the new SDK revision.
 3. **Bump the SDK revision** in
    `pebble/include/pebble/process_management/pebble_process_info.h`: increment
    `PROCESS_INFO_CURRENT_SDK_VERSION_MINOR` and add a comment line above the
    `#define` following the existing pattern, e.g. `// sdk.major:0x5
 .minor:0x66 -- <description> (rev 105)`. The `rev` number in the comment
-   must match `addedRevision` from step 2.
+   must match the revision of its slot from step 2.
 
 Forgetting steps 2 or 3 means the function compiles into the firmware but is
 invisible to the app SDK build, so third-party apps can't link against it.
 
 ```{warning}
 It is **not** possible to add publicly exposed functions to an already
-released firmware/SDK combination. The generated `pebble.auto.c`
-function-pointer table must be compiled into the firmware the SDK targets:
+released firmware/SDK combination. The `pebble.auto.c`
+function-pointer table generated from `exports.tbl` must be compiled into the
+firmware the SDK targets:
 an app built against a newer SDK calls a trampoline that indexes past the
 end of an older firmware's table and crashes. New exports always ship as a
 new firmware plus a new SDK build.
@@ -68,140 +70,113 @@ the logic and the state, and never takes `from_user`: it reports misuse, for
 example with an error code, and the body fails an unprivileged caller with
 `pbl_syscall_fail()`.
 
-## `exported_symbols.json`
+(the-sdk-headers)=
 
-```json
-{
-  "revision": "<exported symbols revision number>",
-  "version": "x.x",
-  "files": ["<files to parse>"],
-  "exports": ["<symbols to export>"]
-}
+## The SDK headers
+
+`pebble/sdk/include/` is what apps get: `pebble.h` and `pebble_worker.h`
+include one public header per area of the API, `pebble/api/<area>.h`, in
+the order of the documentation. The firmware header of the module includes
+the same public header, `#include <pebble/api/<area>.h>`, so each
+declaration is written once, and a change to it is a change to the SDK. A
+new area header is included by `pebble.h`, and by `pebble_worker.h` if
+workers see it.
+
+The public headers include the C library and each other, nothing of the
+firmware. They may use the `pbl/kernel/compiler.h` macros that alias an
+attribute or forward their arguments to a builtin, which the SDK build
+rewrites into their GCC spellings.
+
+Some declarations the SDK states differently than the firmware does: it
+names them differently, it documents less, or the declaration depends on
+the platform. Those go in a
+`#if defined(PBL_SDK_HEADERS)` block of the public header, which only
+`pebble.h` and `pebble_worker.h` define, and the firmware keeps its own
+declaration. So does whatever depends on one of them.
+
+A define whose value depends on the platform is the main case: the
+firmware has the value of the platform it is built for, while the header
+serves every platform of an ABI. The header decides by the defines an app
+is built with instead, `PBL_COLOR`, `PBL_ROUND`, `PBL_MICROPHONE` and so
+on, as `PBL_IF_COLOR_ELSE()` does. A flexible binary ({doc}`platforms`) is
+given no define for what it runs on either way, and asks the watch:
+`platform_display_is_color()`, `platform_display_is_round()` or
+`platform_has_feature()`.
+
+## `exports.tbl`
+
+`pebble/sdk/exports.tbl` is the jump table apps call the firmware through,
+one line per slot:
+
+```
+<slot> <revision> <abi> <name> [<firmware function>]
 ```
 
-Each exported symbol has a `type` of `function`, `define`, `type`,
-`forward_struct`, or `group`:
+The slot order is the ABI: an app built against an older SDK calls slot
+`n` of any newer firmware, so a slot never moves and is never reused, and a
+new function takes a new line at the end. The `abi` column says who sees
+the function in the headers: `common` (apps and workers), `app`, `worker`,
+`undeclared` (the C library declares it), `deprecated` (only binaries built
+against an older SDK call it), `superseded` (a later slot of the same name
+replaces it, see below) or `removed` (its slot is empty). The firmware
+function is the one the slot points at when it is not the function of
+that name.
 
-```json
-{
-  "type": "function",
-  "name": "<symbol name>",
-  "sortName": "<sort order>",
-  "addedRevision": "<revision number>"
-}
-```
-
-A `group` nests further `exports` under a `name`. Functions support
-additional flags (`internal`, `removed`, `deprecated`, `appOnly`,
-`workerOnly`, `implName`, `skipDefinition`, `supersededRevision`) — see
-existing entries and `pebble/tools/generate_native_sdk/exports.py` for
-their meaning.
+The SDK build generates `libpebble.a`, `pebble.auto.c` and the
+`PBL_API_EXISTS()` headers from the table. It fails if a slot is out of
+order, a revision goes back or a function has two slots without one
+superseding the other, and if the headers declare a function the table
+does not have for them, miss one it has, or bind one to another symbol
+than its slot's.
 
 ### Changing a function's signature
 
-The jump table slot of an exported function can't change, since existing
-apps call it. To give new apps a different signature, add the function
-again under the same `name` with a new `addedRevision`, and mark the old
-entry with `supersededRevision` set to that revision. Point the old
-entry's `implName` at a firmware function that keeps the old behavior:
+The slot of an exported function can't change, since existing apps call
+it. To give new apps a different signature, give the function a new slot
+under the same name, at the new revision, and mark the old slot
+`superseded`. Point the old slot at a firmware function that keeps the
+old behavior:
 
-```json
-{
-  "type": "function",
-  "name": "clock_to_timestamp",
-  "implName": "clock_to_timestamp_time32",
-  "addedRevision": "24",
-  "supersededRevision": "121"
-}, {
-  "type": "function",
-  "name": "clock_to_timestamp",
-  "addedRevision": "121"
-}
+```
+351  24   superseded  clock_to_timestamp     clock_to_timestamp_time32
+...
+701  121  common      clock_to_timestamp
 ```
 
-On platforms that reach the superseding revision, the old entry keeps its
-slot and its shim symbol in `libpebble.a`, the plain name, but leaves the
-headers, like a deprecated one. The new entry's shim symbol is
-`<name>__rev<revision>`, and the header binds the plain name to it with an
-asm label:
+The old slot keeps its shim symbol in `libpebble.a`, the plain name, but
+leaves the headers, like a deprecated one. The new slot's shim symbol is
+`<name>__rev<revision>`, and the declaration binds the plain name to it
+with `PBL_SDK_SYMBOL()`, an asm label that the firmware's build of the
+header leaves out:
 
 ```c
-time_t clock_to_timestamp(WeekDay day, int hour, int minute) __asm__("clock_to_timestamp__rev121");
+time_t clock_to_timestamp(WeekDay day, int hour, int minute)
+    PBL_SDK_SYMBOL(clock_to_timestamp, 121);
 ```
 
-The label follows the parameter list, so the firmware's declaration of the
-new entry can't have anything after it, such as an attribute: put
-attributes before the return type.
+The label follows the parameter list, so the declaration can't have
+anything after it, such as an attribute: put attributes before the return
+type.
 
 Apps built against an older SDK, and libraries prebuilt with one, keep
 calling the plain name and the old slot; new code calls the new one. A
 library built with the new SDK does not link against an older one.
-
-Platforms frozen at an earlier revision keep the old entry, declared and
-documented like its replacement, and drop the new one, so their headers
-don't change.
-
-That is only right for a signature that changes with the width of
-`time_t`, which these platforms fix: their apps have a 32-bit one, so the
-new declaration describes the old function there. Once `pbl_time32_t` is
-read as `time_t`, and a type `Foo32` as `Foo`, the old entry's own
-declaration must be its replacement's, and the generator fails otherwise.
-Any other change, such as an argument added, takes a function of another
-name.
+Frozen platforms keep the headers and `libpebble.a` they were frozen
+with, and so the old slot.
 
 Samsa, which runs apps in the native build, has a thunk for every slot.
-It declares a superseded entry as `<name>__pre<revision>` from the
-firmware's declaration of the function its `implName` names, which
-`pebble.auto.json` carries, with the firmware's spellings of app types
-replaced by those of `FIRMWARE_TYPES` in
-`pebble/tools/samsa/generate_thunks.py`. A type only that declaration
-takes, such as `AppGlanceSlice32`, has to be declared in its
-`LEGACY_DECLS`, and a firmware spelling of a type that `pebble.h` names
-otherwise in `FIRMWARE_TYPES`; the generator fails on a type it doesn't
-know.
+It declares a superseded slot as `<name>__pre<revision>`, like the slot
+that replaced it, but with the `time_t` of the apps built before, 32 bits
+wide, and a type `Foo` that holds one as `Foo32`, which `LEGACY_DECLS` in
+`pebble/tools/samsa/generate_thunks.py` declares. That is only right for
+a signature that changes with the width of `time_t`: any other change,
+such as an argument added, takes a function of another name.
 
-A function can be superseded again: each entry but the newest has the
-`supersededRevision` of the next one. The generator fails if no function
-of the same name is added at an entry's `supersededRevision`, if a
-function is exported more than once otherwise, or if `supersededRevision`
-is on anything but a public, non-deprecated function.
-
-A `define` whose value depends on the platform cannot be copied from the
-firmware, which only has the value of the platform it is built for, while the
-header serves every platform of an ABI. It says how the header decides
-instead, by the defines an app is built with:
-
-- `selectedBy` names the define that picks the first of the macro's two
-  arguments, as in `PBL_IF_COLOR_ELSE(if_true, if_false)` with `PBL_COLOR`.
-  Without it the macro is its second argument.
-- `sdkDefinition` is the lines to put in the header, a chain of
-  `#if defined(...)`.
-- `runtimeFeature`, with `selectedBy`, names the `PlatformFeature` a
-  flexible binary asks the watch for when the define is not given
-  ({doc}`platforms`).
-- `rejectedBy` and `runtimeCall`, with `selectedBy`, are for a macro that
-  one of two defines decides, as `PBL_ROUND` and `PBL_RECT` do
-  `PBL_IF_ROUND_ELSE`: `rejectedBy` names the define that picks the second
-  argument, and a binary built with neither evaluates `runtimeCall`.
-  `PBL_COLOR` and `PBL_BW` decide `PBL_IF_COLOR_ELSE` the same way.
-
-The generator fails if either gives the build's platform something else
-than its firmware has. Headers of the frozen platforms keep the plain
-definition.
+A function can be superseded again: each slot of a name but the newest is
+superseded by the next one.
 
 Notes:
 
-- Functions are sorted by `addedRevision`, then alphabetically (by `sortName`
-  if present, else `name`) within a revision. This ordering is the ABI — it
-  is why new functions must use a new revision: it guarantees new firmware
-  stays backwards compatible with apps compiled against an older
-  `libpebble.a`.
-- `types` are emitted in the order listed; put typedefs after the typedefs
-  they depend on (`includeAfter` is the escape hatch for ordering
-  exceptions).
-- The generator errors out on exports it cannot find in the parsed headers
-  and on inconsistent revision numbers, but it does not verify that the
-  resulting `pebble.h` compiles — review its output.
 - The comment ledger above `PROCESS_INFO_CURRENT_SDK_VERSION_MINOR` is the
   only mapping between SDK revisions and version minors: no formula relates
   them (the minor once jumped `0x19` → `0x20` between revs 35 and 36, and a

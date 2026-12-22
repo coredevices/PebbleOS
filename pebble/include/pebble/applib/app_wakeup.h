@@ -6,6 +6,7 @@
 #include <stdint.h>
 #include <time.h>
 
+#include <pebble/api/wakeup.h>
 #include <pebble/services/wakeup.h>
 
 //! @addtogroup Foundation
@@ -13,11 +14,6 @@
 //!   @addtogroup Wakeup
 //!   \brief Allows applications to schedule to be launched even if they are not running.
 //!   @{
-
-//! The type of function which can be called when a wakeup event occurs.
-//! The arguments will be the id of the wakeup event that occurred,
-//! as well as the scheduled cookie provided to @c wakeup_schedule.
-typedef void (*WakeupHandler)(WakeupId wakeup_id, int32_t cookie);
 
 //! Registers a WakeupHandler to be called when wakeup events occur.
 //! @note The handler is only called for wakeup events which occur while the app is already running;

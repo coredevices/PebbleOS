@@ -225,7 +225,8 @@ def main():
         PLATFORM_PATH=abi_dir,
     )
 
-    _copy_tree(os.path.join(SDK_ROOT, "include"), os.path.join(common, "include"))
+    # What the pkjs build of every app adds to its JavaScript.
+    _copy_tree(os.path.join(SDK_ROOT, "pkjs"), os.path.join(common, "include"))
     for name in ("pebble_app.ld.template", "pebble_app_init_arrays.ld"):
         _copy(os.path.join(SDK_ROOT, name), os.path.join(common, name))
 

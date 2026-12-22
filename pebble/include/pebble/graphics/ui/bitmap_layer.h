@@ -5,6 +5,7 @@
 //!
 
 #pragma once
+#include <pebble/api/bitmap_layer.h>
 #include <pebble/graphics/draw/gtypes.h>
 #include <pebble/graphics/ui/layer.h>
 
@@ -65,23 +66,10 @@ typedef struct BitmapLayer {
 //! @param frame The frame with which to initialize the BitmapLayer
 void bitmap_layer_init(BitmapLayer *bitmap_layer, const GRect *frame);
 
-//! Creates a new bitmap layer on the heap and initializes it the default values.
-//!
-//! * Bitmap: `NULL` (none)
-//! * Background color: \ref GColorClear
-//! * Compositing mode: \ref GCompOpAssign
-//! * Clips: `true`
-//! @return A pointer to the BitmapLayer. `NULL` if the BitmapLayer could not
-//! be created
-BitmapLayer *bitmap_layer_create(GRect frame);
-
 //! De-initializes the BitmapLayer
 //! Removes the layer from the parent layer.
 //! @param bitmap_layer The BitmapLayer to de-initialize
 void bitmap_layer_deinit(BitmapLayer *bitmap_layer);
-
-//! Destroys a window previously created by bitmap_layer_create
-void bitmap_layer_destroy(BitmapLayer *bitmap_layer);
 
 //! Gets the "root" Layer of the bitmap layer, which is the parent for the sub-
 //! layers used for its implementation.
@@ -91,40 +79,6 @@ void bitmap_layer_destroy(BitmapLayer *bitmap_layer);
 //! @note The result is always equal to `(Layer *) bitmap_layer`.
 Layer *bitmap_layer_get_layer(const BitmapLayer *bitmap_layer);
 
-//! Gets the pointer to the bitmap image that the BitmapLayer is using.
-//!
-//! @param bitmap_layer The BitmapLayer for which to get the bitmap image
-//! @return A pointer to the bitmap image that the BitmapLayer is using
-const GBitmap *bitmap_layer_get_bitmap(BitmapLayer *bitmap_layer);
-
-//! Sets the bitmap onto the BitmapLayer. The bitmap is set by reference (no deep
-//! copy), thus the caller of this function has to make sure the bitmap is kept
-//! in memory.
-//!
-//! The bitmap layer is automatically marked dirty after this operation.
-//! @param bitmap_layer The BitmapLayer for which to set the bitmap image
-//! @param bitmap The new \ref GBitmap to set onto the BitmapLayer
-void bitmap_layer_set_bitmap(BitmapLayer *bitmap_layer, const GBitmap *bitmap);
-
-//! Sets the alignment of the image to draw with in frame of the BitmapLayer.
-//! The alignment parameter specifies which edges of the bitmap should overlap
-//! with the frame of the BitmapLayer.
-//! If the bitmap is smaller than the frame of the BitmapLayer, the background
-//! is filled with the background color.
-//!
-//! The bitmap layer is automatically marked dirty after this operation.
-//! @param bitmap_layer The BitmapLayer for which to set the alignment
-//! @param alignment The new alignment for the image inside the BitmapLayer
-void bitmap_layer_set_alignment(BitmapLayer *bitmap_layer, GAlign alignment);
-
-//! Sets the background color of bounding box that will be drawn behind the image
-//! of the BitmapLayer.
-//!
-//! The bitmap layer is automatically marked dirty after this operation.
-//! @param bitmap_layer The BitmapLayer for which to set the background color
-//! @param color The new \ref GColor to set the background to
-//! @see \ref bitmap_layer_set_compositing_mode for enabling transparency
-void bitmap_layer_set_background_color(BitmapLayer *bitmap_layer, GColor color);
 void bitmap_layer_set_background_color_2bit(BitmapLayer *bitmap_layer, GColor2 color);
 
 //! Sets the compositing mode of how the bitmap image is composited onto the

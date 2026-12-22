@@ -3,6 +3,7 @@
 
 #pragma once
 
+#include <pebble/api/unobstructed_area.h>
 #include <pebble/applib/graphics/gtypes.h>
 #include <pebble/graphics/animation/animation.h>
 
@@ -69,31 +70,6 @@
 //! separate example would be to save the animation progress passed to your `change` handler for
 //! use in your own custom easing curve in your layer update procedure.
 //!   @{
-
-//! Handler that will be called just before the unobstructed area will begin changing
-//! @param final_unobstructed_screen_area The final unobstructed screen area after
-//! the unobstructed area has finished changing.
-//! @param context A user-provided context.
-typedef void (*UnobstructedAreaWillChangeHandler)(GRect final_unobstructed_screen_area,
-                                                  void *context);
-
-//! Handler that will be called every time the unobstructed area changes
-//! @param progress The progress of the animation changing the unobstructed area.
-//! @param context A user-provided context.
-typedef void (*UnobstructedAreaChangeHandler)(AnimationProgress progress, void *context);
-
-//! Handler that will be called after the unobstructed area has finished changing
-//! @param context A user-provided context.
-typedef void (*UnobstructedAreaDidChangeHandler)(void *context);
-
-typedef struct UnobstructedAreaHandlers {
-  //! Handler that will be called just before the unobstructed area will begin changing.
-  UnobstructedAreaWillChangeHandler will_change;
-  //! Handler that will be called every time the unobstructed area changes.
-  UnobstructedAreaChangeHandler change;
-  //! Handler that will be called after the unobstructed area has finished changing.
-  UnobstructedAreaDidChangeHandler did_change;
-} UnobstructedAreaHandlers;
 
 //! @internal
 //! Puts a will change event notifying of the start of an obstruction animation.

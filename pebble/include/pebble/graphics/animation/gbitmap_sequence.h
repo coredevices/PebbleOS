@@ -6,6 +6,7 @@
 #include <stdint.h>
 #include <string.h>
 
+#include <pebble/api/graphics_types.h>
 #include <pebble/graphics/draw/gtypes.h>
 #include <upng.h>
 
@@ -21,7 +22,7 @@ typedef struct GBitmapSequencePNGDecoderData {
   uint32_t previous_height;
 } GBitmapSequencePNGDecoderData;
 
-typedef struct {
+typedef struct GBitmapSequence {
   uint32_t resource_id;
   union {
     uint32_t flags;
@@ -47,85 +48,8 @@ typedef struct {
   };
 } GBitmapSequence;
 
-//! Creates a GBitmapSequence from the specified resource (APNG/PNG files)
-//! @param resource_id Resource to load and create GBitmapSequence from.
-//! @return GBitmapSequence pointer if the resource was loaded, NULL otherwise
-//! @note APNG frames using the dispose operation APNG_DISPOSE_OP_PREVIOUS are not supported
-//! and are treated as APNG_DISPOSE_OP_NONE, so encode animations without it.
-GBitmapSequence *gbitmap_sequence_create_with_resource(uint32_t resource_id);
-
 //! @internal
 GBitmapSequence *gbitmap_sequence_create_with_resource_system(uint32_t store, uint32_t resource_id);
-
-//! Deletes the GBitmapSequence structure and frees any allocated memory/decoder_data
-//! @param bitmap_sequence Pointer to the bitmap sequence to free (delete)
-void gbitmap_sequence_destroy(GBitmapSequence *bitmap_sequence);
-
-//! Restarts the GBitmapSequence to the first frame \ref gbitmap_sequence_update_bitmap_next_frame
-//! @param bitmap_sequence Pointer to loaded bitmap sequence
-//! @return True if sequence was restarted, false otherwise
-bool gbitmap_sequence_restart(GBitmapSequence *bitmap_sequence);
-
-//! Updates the contents of the bitmap sequence to the next frame
-//! and optionally returns the delay in milliseconds until the next frame.
-//! @param bitmap_sequence Pointer to loaded bitmap sequence
-//! @param bitmap Pointer to the initialized GBitmap in which to render the bitmap sequence
-//! @param[out] delay_ms If not NULL, returns the delay in milliseconds until the next frame.
-//! @return True if frame was rendered.  False if all frames (and loops) have been rendered
-//! for the sequence.  Will also return false if frame could not be rendered
-//! (includes out of memory errors).
-//! @note GBitmap must be large enough to accommodate the bitmap_sequence image
-//! \ref gbitmap_sequence_get_bitmap_size
-bool gbitmap_sequence_update_bitmap_next_frame(GBitmapSequence *bitmap_sequence, GBitmap *bitmap,
-                                               uint32_t *delay_ms);
-
-//! Updates the contents of the bitmap sequence to the frame at elapsed in the sequence.
-//! For looping animations this accounts for the loop, for example an animation of 1 second that
-//! is configured to loop 2 times updated to 1500 ms elapsed time will display the sequence
-//! frame at 500 ms.  Elapsed time is the time from the start of the animation, and will
-//! be ignored if it is for a time earlier than the last rendered frame.
-//! @param bitmap_sequence Pointer to loaded bitmap sequence
-//! @param bitmap Pointer to the initialized GBitmap in which to render the bitmap sequence
-//! @param elapsed_ms Elapsed time in milliseconds in the sequence relative to start
-//! @return True if a frame was rendered.  False if all frames (and loops) have already
-//! been rendered for the sequence.  Will also return false if frame could not be rendered
-//! (includes out of memory errors).
-//! @note GBitmap must be large enough to accommodate the bitmap_sequence image
-//! \ref gbitmap_sequence_get_bitmap_size
-//! @note This function is disabled for play_count 0
-bool gbitmap_sequence_update_bitmap_by_elapsed(GBitmapSequence *bitmap_sequence, GBitmap *bitmap,
-                                               uint32_t elapsed_ms);
-
-//! This function gets the current frame number for the bitmap sequence
-//! @param bitmap_sequence Pointer to loaded bitmap sequence
-//! @return index of current frame in the current loop of the bitmap sequence
-int32_t gbitmap_sequence_get_current_frame_idx(GBitmapSequence *bitmap_sequence);
-
-//! This function sets the total number of frames for the bitmap sequence
-//! @param bitmap_sequence Pointer to loaded bitmap sequence
-//! @return number of frames contained in a single loop of the bitmap sequence
-uint32_t gbitmap_sequence_get_total_num_frames(GBitmapSequence *bitmap_sequence);
-
-//! This function gets the play count (number of times to repeat) the bitmap sequence
-//! @note This value is initialized by the bitmap sequence data, and is modified by
-//! \ref gbitmap_sequence_set_play_count
-//! @param bitmap_sequence Pointer to loaded bitmap sequence
-//! @return Play count of bitmap sequence, PLAY_COUNT_INFINITE for infinite looping
-uint32_t gbitmap_sequence_get_play_count(GBitmapSequence *bitmap_sequence);
-
-//! This function sets the play count (number of times to repeat) the bitmap sequence
-//! @param bitmap_sequence Pointer to loaded bitmap sequence
-//! @param play_count Number of times to repeat the bitmap sequence
-//! with 0 disabling update_by_elapsed and update_next_frame, and
-//! PLAY_COUNT_INFINITE for infinite looping of the animation
-void gbitmap_sequence_set_play_count(GBitmapSequence *bitmap_sequence, uint32_t play_count);
-
-//! This function gets the minimum required size (dimensions) necessary
-//! to render the bitmap sequence to a GBitmap
-//! using the /ref gbitmap_sequence_update_bitmap_next_frame
-//! @param bitmap_sequence Pointer to loaded bitmap sequence
-//! @return Dimensions required to render the bitmap sequence to a GBitmap
-GSize gbitmap_sequence_get_bitmap_size(GBitmapSequence *bitmap_sequence);
 
 //! @internal
 //! This function gets the total duration in milliseconds of the \ref GBitmapSequence. This does
