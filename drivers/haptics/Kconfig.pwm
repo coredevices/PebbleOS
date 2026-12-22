@@ -7,6 +7,7 @@ config HAPTICS_PWM
     depends on DT_HAS_PWM_VIBRATOR_ENABLED
     select GPIO
     select PWM
+    select REGULATOR
     help
       Support for a vibration motor driven by a PWM output, in one
       direction or in both through an H-bridge.
