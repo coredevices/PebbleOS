@@ -5,6 +5,7 @@ config I2C_SF32LB
     bool "SiFli SF32LB I2C controller"
     default y
     depends on DT_HAS_SIFLI_SF32LB52_I2C_ENABLED
+    depends on REGULATOR
     select CLK
     select DMA
     select PINCTRL

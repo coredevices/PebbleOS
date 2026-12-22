@@ -38,6 +38,9 @@ properties:
   dma-names:
     const: rx
 
+  vbus-supply:
+    description: Regulator that powers the pull-ups of SCL and SDA
+
   pinctrl-0: true
   pinctrl-names: true
 
