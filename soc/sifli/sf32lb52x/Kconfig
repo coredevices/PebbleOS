@@ -22,3 +22,10 @@ config SOC_SF32LB52
     select PINCTRL
     help
       SiFli SF32LB52 series, selected by its lines.
+
+config SOC_SF32LB52_REV_A
+    bool
+    help
+      The parts with a number for a line, chip revision A3, whose LCPU ROM
+      has another memory layout and runs code from RAM that the HCPU loads.
+      The parts with a letter are revisions A4 and B4.
