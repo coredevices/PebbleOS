@@ -599,6 +599,13 @@
 					regulator-pull-down;
 					status = "disabled";
 				};
+
+				ldo3: LDO3 {
+					regulator-name = "ldo3";
+					regulator-enable-ramp-delay = <5000>;
+					regulator-pull-down;
+					status = "disabled";
+				};
 			};
 		};
 

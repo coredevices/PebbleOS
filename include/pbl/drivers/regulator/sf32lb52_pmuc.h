@@ -15,7 +15,8 @@
  *
  * LDO18 supplies the memory in the package through VDD_SIP, on boards that do not supply that
  * pin themselves. Disabled, it can pull its output down: a board whose own supply drives the pin
- * leaves that off. LDO2 supplies peripherals of the board, at 3.3 V, through VDD33_VOUT1.
+ * leaves that off. LDO2 and LDO3 supply peripherals of the board, at 3.3 V, through VDD33_VOUT1
+ * and VDD33_VOUT2.
  * @{
  */
 
@@ -23,8 +24,10 @@
 enum pbl_regulator_sf32lb52_pmuc_id {
   /** 1.8 V LDO of the package memory. */
   PBL_REGULATOR_SF32LB52_PMUC_LDO18,
-  /** 3.3 V LDO of the peripherals of the board. */
+  /** 3.3 V LDO of the peripherals of the board, on VDD33_VOUT1. */
   PBL_REGULATOR_SF32LB52_PMUC_LDO2,
+  /** 3.3 V LDO of the peripherals of the board, on VDD33_VOUT2. */
+  PBL_REGULATOR_SF32LB52_PMUC_LDO3,
 };
 
 /** @brief SF32LB52 PMUC regulator. */

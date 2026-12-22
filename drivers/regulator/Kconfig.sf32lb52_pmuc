@@ -9,4 +9,4 @@ config REGULATOR_SF32LB52_PMUC
     select REGULATOR
     help
       Support for the regulators of the SF32LB52 PMUC: LDO18, the supply
-      of the package memory, and LDO2, a 3.3 V one for the board.
+      of the package memory, and LDO2 and LDO3, 3.3 V ones for the board.
