@@ -10,14 +10,19 @@
 #include <pbl/bluetooth/gap.h>
 
 #include <fake_sys_work.h>
+#include <fake_work.h>
 #include <host/ble_gap.h>
+#include <host/ble_gatt.h>
 #include <host/ble_hs.h>
 #include <pbl_test.h>
 #include <pebble/services/bluetooth/bonding.h>
 #include <pebble/services/bluetooth/gateway.h>
 #include <pebble/services/bluetooth/link.h>
+#include <pebble/system/reboot_reason.h>
+#include <services/gatt/ble_svc_gatt.h>
 
-#define HANDLE 3
+#define HANDLE         3
+#define CHANGED_HANDLE 7
 
 static const ble_addr_t s_phone = {.type = BLE_ADDR_PUBLIC, .val = {1, 2, 3, 4, 5, 6}};
 static const ble_addr_t s_other = {.type = BLE_ADDR_PUBLIC, .val = {9, 9, 9, 9, 9, 9}};
@@ -32,6 +37,26 @@ static bool s_bonded;
 static uint16_t s_terminated_handle;
 static uint8_t s_terminate_reason;
 static int s_terminate_count;
+static RebootReasonCode s_reboot_reason;
+static unsigned int s_indications;
+
+RebootReasonCode reboot_reason_get_last_reboot_reason(void) {
+  return s_reboot_reason;
+}
+
+int ble_gatts_find_chr(const ble_uuid_t *svc, const ble_uuid_t *chr, uint16_t *def_handle,
+                       uint16_t *val_handle) {
+  pbl_test_assert_eq(BLE_UUID16(svc)->value, BLE_GATT_SVC_UUID16);
+  pbl_test_assert_eq(BLE_UUID16(chr)->value, BLE_SVC_GATT_CHR_SERVICE_CHANGED_UUID16);
+  *val_handle = CHANGED_HANDLE;
+  return 0;
+}
+
+void ble_svc_gatt_changed(uint16_t start_handle, uint16_t end_handle) {
+  pbl_test_assert_eq(start_handle, 1);
+  pbl_test_assert_eq(end_handle, 0xffff);
+  s_indications++;
+}
 
 int ble_gap_event_listener_register(struct ble_gap_event_listener *listener, ble_gap_event_fn *fn,
                                     void *arg) {
@@ -195,6 +220,8 @@ PBL_TEST_SETUP(bt_link) {
   s_desc = (struct ble_gap_conn_desc){.conn_handle = BLE_HS_CONN_HANDLE_NONE};
   s_bonded = true;
   s_terminate_count = 0;
+  s_indications = 0;
+  s_reboot_reason = RebootReasonCode_Unknown;
   s_name_cb = nullptr;
   s_name_reads = 0;
   s_gateway_connected = 0;
@@ -213,6 +240,7 @@ PBL_TEST_SETUP(bt_link) {
 }
 
 PBL_TEST_TEARDOWN(bt_link) {
+  fake_work_cleanup();
   fake_sys_work_callbacks_cleanup();
 }
 
@@ -251,6 +279,53 @@ PBL_TEST(bt_link, failed_connections_are_ignored) {
 PBL_TEST(bt_link, other_events_are_ignored) {
   prv_send(&(struct ble_gap_event){.type = BLE_GAP_EVENT_MTU});
   pbl_test_assert(!bt_link_is_connected());
+}
+
+static void prv_subscribe(uint16_t handle, bool enabled) {
+  prv_send(&(struct ble_gap_event){
+    .type = BLE_GAP_EVENT_SUBSCRIBE,
+    .subscribe = {
+      .conn_handle = HANDLE,
+      .attr_handle = handle,
+      .prev_indicate = !enabled,
+      .cur_indicate = enabled,
+    },
+  });
+}
+
+PBL_TEST(bt_link, service_changed_after_update) {
+  prv_connect();
+  prv_subscribe(CHANGED_HANDLE, true);
+  pbl_test_assert_ptr_eq(fake_work_get_next(), nullptr);
+
+  s_reboot_reason = RebootReasonCode_SoftwareUpdate;
+  prv_subscribe(CHANGED_HANDLE + 1, true);
+  pbl_test_assert_ptr_eq(fake_work_get_next(), nullptr);
+  prv_subscribe(CHANGED_HANDLE, true);
+  struct pbl_delayed_work *work = fake_work_get_next();
+  pbl_test_assert(work != nullptr);
+  pbl_test_assert_eq(fake_work_timeout_ms(work), 10000);
+  pbl_test_assert_eq(s_indications, 0);
+  fake_work_fire(work);
+  pbl_test_assert_eq(s_indications, 1);
+
+  prv_subscribe(CHANGED_HANDLE, false);
+  prv_subscribe(CHANGED_HANDLE, true);
+  pbl_test_assert_ptr_eq(fake_work_get_next(), nullptr);
+}
+
+PBL_TEST(bt_link, service_changed_does_not_outlive_subscription) {
+  s_reboot_reason = RebootReasonCode_SoftwareUpdate;
+  prv_connect();
+  prv_subscribe(CHANGED_HANDLE, true);
+  pbl_test_assert(fake_work_get_next() != nullptr);
+  prv_subscribe(CHANGED_HANDLE, false);
+  pbl_test_assert_ptr_eq(fake_work_get_next(), nullptr);
+
+  prv_subscribe(CHANGED_HANDLE, true);
+  pbl_test_assert(fake_work_get_next() != nullptr);
+  prv_disconnect(HANDLE, BLE_ERR_REM_USER_CONN_TERM);
+  pbl_test_assert_ptr_eq(fake_work_get_next(), nullptr);
 }
 
 PBL_TEST(bt_link, interval_timers) {

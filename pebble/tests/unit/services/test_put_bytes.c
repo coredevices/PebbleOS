@@ -25,6 +25,7 @@
 #include <pebble/boot/bootbit.h>
 #include <pebble/core/comm_session.h>
 #include <pebble/process_management/app_install_types.h>
+#include <pebble/services/prf_update.h>
 #include <pebble/services/put_bytes/put_bytes.h>
 #include <pebble/system/firmware_storage.h>
 
@@ -44,7 +45,20 @@ static const struct pbl_pp_endpoint s_put_bytes_endpoint = (const struct pbl_pp_
 //////////////////////////////////////////////////////////
 
 uint32_t s_boot_bits_orred;
+bool bootbit_test(enum bootbit bit) {
+  return (s_boot_bits_orred & PBL_BIT(bit)) != 0;
+}
+
+static bool s_prf_valid;
+bool prf_update_validate(uint32_t staged_size) {
+  return s_prf_valid && staged_size > 0;
+}
+
+static int s_bootbit_error;
 int bootbit_set(enum bootbit bit) {
+  if (s_bootbit_error) {
+    return s_bootbit_error;
+  }
   s_boot_bits_orred |= PBL_BIT(bit);
   return 0;
 }
@@ -331,6 +345,8 @@ PBL_TEST_SETUP(put_bytes) {
   prv_process_and_reset_test_counters();
   s_last_response_cookie = 0;
   s_boot_bits_orred = 0;
+  s_bootbit_error = 0;
+  s_prf_valid = true;
   s_do_before_write = nullptr;
 
   // Common for most tests:
@@ -909,6 +925,86 @@ PBL_TEST(put_bytes, install_nack_carries_the_install_token) {
   prv_receive_install(unknown_token);
   assert_nack_count(1);
   pbl_test_assert_eq(s_last_response_cookie, unknown_token);
+}
+
+static uint32_t prv_commit_recovery(uint32_t declared_size) {
+  const uint8_t chunk[] = {0xaa, 0xbb, 0xcc, 0xdd};
+  prv_receive_init(declared_size, ObjectRecovery);
+  prv_process_and_reset_test_counters();
+  const uint32_t token = s_last_response_cookie;
+  prv_receive_put(token, chunk, sizeof(chunk));
+  prv_process_and_reset_test_counters();
+  prv_receive_commit(token, EXPECTED_CRC);
+  return token;
+}
+
+PBL_TEST(put_bytes, incomplete_recovery_cannot_be_committed) {
+  prv_commit_recovery(VALID_OBJECT_SIZE + 1U);
+  assert_nack_count(1);
+  pbl_test_assert(!bootbit_test(BOOTBIT_NEW_PRF_AVAILABLE));
+}
+
+PBL_TEST(put_bytes, rejected_recovery_cannot_be_installed) {
+  s_prf_valid = false;
+  const uint32_t token = prv_commit_recovery(VALID_OBJECT_SIZE);
+  assert_nack_count(1);
+  prv_process_and_reset_test_counters();
+  prv_receive_install(token);
+  assert_nack_count(1);
+  pbl_test_assert(!bootbit_test(BOOTBIT_NEW_PRF_AVAILABLE));
+}
+
+PBL_TEST(put_bytes, firmware_transfer_invalidates_previous_recovery_token) {
+  const uint32_t token = prv_commit_recovery(VALID_OBJECT_SIZE);
+  assert_ack_count(1);
+  prv_process_and_reset_test_counters();
+  prv_receive_init(VALID_OBJECT_SIZE, ObjectFirmware);
+  prv_process_and_reset_test_counters();
+  prv_receive_abort(s_last_response_cookie);
+  prv_process_and_reset_test_counters();
+  prv_receive_install(token);
+  assert_nack_count(1);
+  pbl_test_assert(!bootbit_test(BOOTBIT_NEW_PRF_AVAILABLE));
+}
+
+PBL_TEST(put_bytes, recovery_install_requires_persistent_request) {
+  const uint32_t token = prv_commit_recovery(VALID_OBJECT_SIZE);
+  assert_ack_count(1);
+  prv_process_and_reset_test_counters();
+  s_bootbit_error = -EIO;
+  prv_receive_install(token);
+  assert_nack_count(1);
+  pbl_test_assert(!bootbit_test(BOOTBIT_NEW_PRF_AVAILABLE));
+}
+
+PBL_TEST(put_bytes, pending_recovery_blocks_overwriting_staging) {
+  (void)bootbit_set(BOOTBIT_NEW_PRF_AVAILABLE);
+  prv_receive_init(VALID_OBJECT_SIZE, ObjectFirmware);
+  assert_nack_count(1);
+  prv_process_and_reset_test_counters();
+  prv_receive_init(VALID_OBJECT_SIZE, ObjectRecovery);
+  assert_nack_count(1);
+  pbl_test_assert(bootbit_test(BOOTBIT_NEW_PRF_AVAILABLE));
+}
+
+PBL_TEST(put_bytes, pending_firmware_blocks_staging_recovery) {
+  prv_receive_init_put_commit_and_install(ObjectFirmware);
+  prv_process_and_reset_test_counters();
+  prv_receive_init(VALID_OBJECT_SIZE, ObjectRecovery);
+  assert_ack_count(1);
+  prv_process_and_reset_test_counters();
+  prv_receive_abort(s_last_response_cookie);
+  prv_process_and_reset_test_counters();
+
+  prv_receive_init_put_commit_and_install(ObjectFirmware);
+  prv_process_and_reset_test_counters();
+  prv_receive_init_put_commit_and_install(ObjectSysResources);
+  prv_process_and_reset_test_counters();
+  pbl_test_assert(bootbit_test(BOOTBIT_NEW_FW_AVAILABLE));
+
+  prv_receive_init(VALID_OBJECT_SIZE, ObjectRecovery);
+  assert_ack_count(0);
+  assert_nack_count(1);
 }
 
 PBL_TEST(put_bytes, install_message_prf_boot_bit_set) {

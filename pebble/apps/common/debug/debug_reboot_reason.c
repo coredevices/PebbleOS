@@ -14,6 +14,9 @@
 #include <pebble/system/reboot_reason.h>
 
 static RebootReasonCode s_last_reboot_reason_code = RebootReasonCode_Unknown;
+RebootReasonCode reboot_reason_get_last_reboot_reason(void) {
+  return s_last_reboot_reason_code;
+}
 
 static void prv_collect_reboot_reason(void) {
   static bool s_counted;

@@ -6,8 +6,7 @@
 #pragma once
 
 /* Minimal Mbed TLS configuration for PebbleOS. Only the primitives required
- * by the NimBLE host (SM pairing and GATT database hash) and the crypto
- * subsystem are enabled: AES (ECB/CMAC), SHA-256 and P-256 ECDH.
+ * by the NimBLE host, the crypto subsystem and selected features are enabled.
  */
 
 #include <pbl/kernel/malloc.h>
@@ -44,6 +43,12 @@
 #define MBEDTLS_MD5_C
 #endif
 
+#if defined(CONFIG_HPKE) || defined(CONFIG_NET_TLS)
+#define MBEDTLS_MD_C
+#define MBEDTLS_HKDF_C
+#define MBEDTLS_GCM_C
+#endif
+
 #ifdef CONFIG_NET_TLS
 /* TLS 1.2 and 1.3 for the network stack: ECDHE on X25519, P-256 or P-384, AES-GCM and
  * ChaCha20-Poly1305, and X.509 chains signed with ECDSA or RSA. Randomness comes from the RNG
@@ -63,11 +68,8 @@ long long pbl_net__tls_time(long long *t);
 #define MBEDTLS_PSA_CRYPTO_C
 #define MBEDTLS_PSA_CRYPTO_EXTERNAL_RNG
 
-#define MBEDTLS_MD_C
 #define MBEDTLS_SHA384_C
 #define MBEDTLS_SHA512_C
-#define MBEDTLS_HKDF_C
-#define MBEDTLS_GCM_C
 #define MBEDTLS_CHACHA20_C
 #define MBEDTLS_POLY1305_C
 #define MBEDTLS_CHACHAPOLY_C

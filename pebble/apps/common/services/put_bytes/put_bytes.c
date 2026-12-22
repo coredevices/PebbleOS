@@ -28,6 +28,7 @@
 #include <pebble/resource/resource_storage_file.h>
 #include <pebble/services/app_fetch_endpoint.h>
 #include <pebble/services/firmware_update.h>
+#include <pebble/services/prf_update.h>
 #include <pebble/services/process_management/app_storage.h>
 #include <pebble/services/put_bytes/put_bytes.h>
 #include <pebble/services/put_bytes/put_bytes_storage.h>
@@ -172,6 +173,9 @@ static struct InstallableObject {
   PutBytesObjectType type;
   uint32_t index;
 } s_ready_to_install[NumObjects];
+
+//! A normal firmware waits in the slot a recovery transfer would erase.
+static bool s_fw_install_pending;
 
 static PBL_SEM_DEFINE(s_pb_semaphore, 1, 1);
 
@@ -467,6 +471,10 @@ static void prv_cleanup_and_send_response(ResponseCode code) {
 }
 
 static bool prv_commit_object(uint32_t crc) {
+  if (s_pb_state.type == ObjectRecovery && s_pb_state.remaining_bytes != 0) {
+    return false;
+  }
+
 #ifndef CONFIG_BOOT_PBLBOOT
   if (s_pb_state.type == ObjectFirmware || s_pb_state.type == ObjectRecovery) {
     FirmwareDescription fw_descr = {
@@ -492,6 +500,14 @@ static bool prv_commit_object(uint32_t crc) {
   }
 #endif
 
+#ifdef CONFIG_SERVICE_PRF_UPDATE_INSTALL
+  if (s_pb_state.type == ObjectRecovery &&
+      !prf_update_validate(s_pb_state.storage.current_offset)) {
+    PBL_LOG_WRN("Invalid recovery firmware transfer");
+    return false;
+  }
+#endif
+
   struct InstallableObject *o = s_ready_to_install + (s_pb_state.type - 1);
   o->token = s_pb_state.token;
   o->type = s_pb_state.type;
@@ -511,6 +527,7 @@ static void prv_finish_fw_update_if_completed(void) {
   s_ready_to_install[ObjectSysResources - 1].type = 0;
 
   (void)bootbit_set(BOOTBIT_NEW_FW_AVAILABLE);
+  s_fw_install_pending = true;
 }
 
 static void prv_do_install(uint32_t token) {
@@ -538,8 +555,11 @@ static void prv_do_install(uint32_t token) {
       prv_finish_fw_update_if_completed();
       break;
     case ObjectRecovery:
-      (void)bootbit_set(BOOTBIT_NEW_PRF_AVAILABLE);
-      [[fallthrough]];
+      if (bootbit_set(BOOTBIT_NEW_PRF_AVAILABLE) != 0) {
+        prv_cleanup_and_send_response_with_token(ResponseNack, token);
+        return;
+      }
+      break;
     default:
       break;
   }
@@ -600,6 +620,16 @@ static bool prv_has_invalid_request_length(const PutBytesCommand command, uint32
 }
 
 static bool prv_is_object_allowed(PutBytesObjectType type) {
+#ifdef CONFIG_SERVICE_PRF_UPDATE_INSTALL
+  if ((type == ObjectRecovery || type == ObjectFirmware) &&
+      bootbit_test(BOOTBIT_NEW_PRF_AVAILABLE)) {
+    return false;
+  }
+  if (type == ObjectRecovery && s_fw_install_pending) {
+    PBL_LOG_WRN("Can't stage a recovery firmware over a pending firmware update");
+    return false;
+  }
+#endif
   switch (type) {
     case ObjectFirmware:
     case ObjectSysResources:
@@ -699,9 +729,15 @@ static bool prv_setup_storage_for_init_request(const InitRequest *request, uint3
       return false;
 #endif
     case ObjectFirmware:
+    case ObjectRecovery:
     case ObjectSysResources:
-      // Clear out, in case a prior, non-installed FW or sys resources transfer was still dangling:
-      s_ready_to_install[request->type - 1].type = 0;
+      if (request->type == ObjectSysResources) {
+        s_ready_to_install[ObjectSysResources - 1] = (struct InstallableObject){};
+      } else {
+        // A firmware transfer invalidates both tokens because the storage is shared.
+        s_ready_to_install[ObjectFirmware - 1] = (struct InstallableObject){};
+        s_ready_to_install[ObjectRecovery - 1] = (struct InstallableObject){};
+      }
       [[fallthrough]];
     default: {
       storage_info = pbl_malloc_check(sizeof(PutBytesStorageInfo));
@@ -1091,6 +1127,7 @@ void put_bytes_deinit(void) {
 
   s_pb_state = (PutBytesState){};
   memset(&s_ready_to_install, 0, sizeof(s_ready_to_install));
+  s_fw_install_pending = false;
 }
 
 static void prv_expect_init_timeout(void) {

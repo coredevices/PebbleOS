@@ -3,12 +3,19 @@
 
 #pragma once
 
+#include <stdint.h>
+
 /**
  * @defgroup services_prf_update PRF update
  * @ingroup services
  * @brief Installation of a new recovery firmware (PRF).
  * @{
  */
+
+#ifdef CONFIG_SERVICE_PRF_UPDATE_INSTALL
+//! Validate the PRF before acknowledging a transfer. Size includes the on-flash header.
+bool prf_update_validate(uint32_t staged_size);
+#endif
 
 /**
  * @brief Install a pending recovery firmware.

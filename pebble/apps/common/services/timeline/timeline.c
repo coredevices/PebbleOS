@@ -27,6 +27,7 @@
 #include <pebble/services/blob_db/pin_db.h>
 #include <pebble/services/blob_db/reminder_db.h>
 #include <pebble/services/compositor/compositor.h>
+#include <pebble/services/notifications/accessory_notifications.h>
 #include <pebble/services/notifications/ancs/ancs.h>
 #include <pebble/services/notifications/notification_storage.h>
 #include <pebble/services/notifications/notifications.h>
@@ -808,6 +809,16 @@ static void prv_app_render_ready(void *data, void *context) {
   pbl_free(ctx);
 }
 
+void timeline_put_accessory_action_result(const Uuid *id, bool ok) {
+  if (ok) {
+    prv_put_notification_action_result(id, pbl_i18n_get("Sent", &i18n_key),
+                                       TIMELINE_RESOURCE_RESULT_SENT, ActionResultTypeSuccess);
+  } else {
+    prv_put_notification_action_result(id, pbl_i18n_get("Failed", &i18n_key),
+                                       TIMELINE_RESOURCE_RESULT_FAILED, ActionResultTypeFailure);
+  }
+}
+
 void timeline_invoke_action(const TimelineItem *item, const TimelineItemAction *action,
                             const AttributeList *attributes) {
   char uuid_buffer[UUID_STRING_BUFFER_LENGTH];
@@ -902,6 +913,16 @@ void timeline_invoke_action(const TimelineItem *item, const TimelineItemAction *
     case TimelineItemActionTypeInsightResponse:
       prv_perform_health_response_action(item, action);
       break;
+    case TimelineItemActionTypeAccessoryGeneric:
+    case TimelineItemActionTypeAccessoryResponse: {
+      // Accepted replies report the result when the transport finishes sending.
+      const AttributeList *reply =
+          action->type == TimelineItemActionTypeAccessoryResponse ? attributes : nullptr;
+      if (!accessory_notifications_invoke_action(item, action, reply)) {
+        timeline_put_accessory_action_result(&item->header.id, false);
+      }
+      break;
+    }
     default:
       PBL_LOG_ERR("Action type not implemented: %d", action->type);
       break;
