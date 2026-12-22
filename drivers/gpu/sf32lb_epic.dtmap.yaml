@@ -1,10 +1,10 @@
 # SPDX-FileCopyrightText: 2026 Core Devices LLC
 # SPDX-License-Identifier: Apache-2.0
 
-compatible: sifli,sf32lb57-epic
-config: GPU_SF32LB57_EPIC
+compatible: ["sifli,sf32lb52-epic", "sifli,sf32lb57-epic"]
+config: GPU_SF32LB_EPIC
 class: gpu
-define: PBL_GPU_SF32LB57_EPIC_DEFINE
+define: PBL_GPU_SF32LB_EPIC_DEFINE
 args:
   - name: true
   - reg: 0

@@ -1,0 +1,19 @@
+# SPDX-FileCopyrightText: 2026 Core Devices LLC
+# SPDX-License-Identifier: Apache-2.0
+
+config GPU_SF32LB_EPIC
+    bool "SiFli SF32LB ePIC"
+    default y
+    depends on DT_HAS_SIFLI_SF32LB52_EPIC_ENABLED || DT_HAS_SIFLI_SF32LB57_EPIC_ENABLED
+    select CLK
+    select RESET
+    help
+      Support for the ePIC graphics accelerator of the SiFli SF32LB52 and
+      SF32LB57.
+
+config GPU_SF32LB_EPIC_IRQ_PRIO
+    int "Interrupt priority"
+    default 0
+    depends on GPU_SF32LB_EPIC
+    help
+      Priority of the accelerator interrupt.
