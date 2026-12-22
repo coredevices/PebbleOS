@@ -271,6 +271,20 @@ config NET_PMTU_ENTRIES
       Destinations whose path MTU a router told to be smaller than the
       link's, kept ten minutes each.
 
+config NET_DHCP_SERVER
+    bool "DHCP server"
+    help
+      Lease addresses to the hosts of one link, as an access point does to
+      its stations, with pbl_net_dhcp_server_start().
+
+config NET_DHCP_SERVER_LEASES
+    int "Leases of the DHCP server"
+    depends on NET_DHCP_SERVER
+    default 8
+    range 1 64
+    help
+      How many addresses the server can lease at a time.
+
 config NET_MDNS
     bool "Multicast DNS responder"
     help
