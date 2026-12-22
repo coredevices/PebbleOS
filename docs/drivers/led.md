@@ -20,3 +20,5 @@ structure, its operations and the class initializer macro.
 | --- | --- | --- |
 | Awinic AW2016 | `awinic,aw2016` | `CONFIG_LED_AW2016` |
 | GPIO LEDs | `gpio-leds` | `CONFIG_LED_GPIO` |
+| Worldsemi WS2812B on SPI | `worldsemi,ws2812b` | `CONFIG_LED_WS2812B` |
+| Worldsemi WS2812B on PWM | `worldsemi,ws2812b-pwm` | `CONFIG_LED_WS2812B_PWM` |
