@@ -550,11 +550,13 @@
 			regulators {
 				ldo18: LDO18 {
 					regulator-name = "ldo18";
+					regulator-enable-ramp-delay = <5000>;
 					regulator-pull-down;
 				};
 
 				ldo2: LDO2 {
 					regulator-name = "ldo2";
+					regulator-enable-ramp-delay = <5000>;
 					regulator-pull-down;
 					status = "disabled";
 				};
