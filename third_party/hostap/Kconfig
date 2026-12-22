@@ -35,6 +35,12 @@ config WPA_SUPPLICANT_THREAD_PRIO
     int "Priority of the event loop thread"
     default 2
 
+config WPA_SUPPLICANT_AP
+    bool
+    help
+      The access point of the supplicant: beacons, joining stations and
+      their key handshakes. Selected by its users.
+
 config WPA_SUPPLICANT_DEBUG
     bool "Debug messages"
     help
