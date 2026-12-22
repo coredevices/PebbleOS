@@ -5,6 +5,7 @@
 
 #include <pbl/devicetree.h>
 #include <pbl/drivers/i2c/sf32lb.h>
+#include <pbl/drivers/regulator.h>
 #include <pbl/kernel/assert.h>
 #include <pbl/kernel/cache.h>
 #include <pbl/kernel/delay.h>
@@ -412,8 +413,14 @@ static int prv_init(const struct pbl_i2c_bus *bus) {
     }
   }
 
+  ret = pbl_regulator_enable(i2c->supply);
+  if (ret != 0) {
+    return ret;
+  }
+
   ret = pbl_pinctrl_select_state(&i2c->pinctrl, PBL_PINCTRL_STATE_DEFAULT);
   if (ret != 0) {
+    (void)pbl_regulator_disable(i2c->supply);
     return ret;
   }
 

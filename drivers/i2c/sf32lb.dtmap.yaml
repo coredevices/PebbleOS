@@ -15,3 +15,6 @@ args:
   - pinctrl: default
   - dma: rx
     optional: true
+  - supply: vbus
+    field: supply
+    default: nullptr
