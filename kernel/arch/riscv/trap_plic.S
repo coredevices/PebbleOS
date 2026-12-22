@@ -130,7 +130,7 @@ prv_fault:
     csrr a2, mtval
     mv a3, ra
     la sp, _estack
-    j arch_riscv_fault
+    tail arch_riscv_fault
 
 /* Where the core starts: the first instruction of the image */
     .section .text.arch_riscv_reset, "ax"
@@ -141,4 +141,4 @@ arch_riscv_reset:
     la sp, _estack
     la t0, arch_riscv_trap
     csrw mtvec, t0
-    j kernel_prep_c
+    tail kernel_prep_c
