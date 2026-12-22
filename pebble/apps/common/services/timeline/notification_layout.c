@@ -723,8 +723,10 @@ static PreferredContentSize prv_content_size(void) {
 //! Creates a GTextNode view node representing the inner content of the notification
 //! @param layout NotificationLayout of the notification
 //! @param use_body_icon Whether to display a body icon. Currently used by Jumboji
+//! @param show_timestamp Whether to display the notification timestamp at the bottom
 //! @return the GTextNode view node of the notification
-static PBL_NOINLINE GTextNode *prv_create_view(NotificationLayout *layout, bool use_body_icon) {
+static PBL_NOINLINE GTextNode *prv_create_view(NotificationLayout *layout, bool use_body_icon,
+                                               bool show_timestamp) {
   const PreferredContentSize content_size = prv_content_size();
   const LayoutContentSize text_size = ToLayoutContentSize(content_size);
   const NotificationStyle *style = &s_notification_styles[content_size];
@@ -857,9 +859,10 @@ static PBL_NOINLINE GTextNode *prv_create_view(NotificationLayout *layout, bool 
     notification_timestamp_node_config = &notification_timestamp_config.text.extent.node;
     header_node_config = &header_config.text.extent.node;
   }
-  // Only jumboji drops the timestamp: an enlarged emoji replaces it. Incoming (modal)
-  // notifications keep it on round too, matching rect.
-  if (!layout->info.show_notification_timestamp && use_body_icon) {
+  // Jumboji drops the timestamp: an enlarged emoji replaces it. Incoming (modal)
+  // notifications keep it on round too, matching rect. Round paging drops one left alone on the
+  // last page.
+  if (!show_timestamp || (!layout->info.show_notification_timestamp && use_body_icon)) {
     notification_timestamp_node_config = nullptr;
   }
   const LayoutNodeConfig *const vertical_config_nodes[] = {
@@ -936,9 +939,27 @@ static void prv_card_init(NotificationLayout *layout, AttributeList *attributes,
   layer_add_child(&layout->layout.layer, kino_layer_get_layer(&layout->icon_layer));
 }
 
+#if PBL_ROUND
+//! Whether the measured card's trailing timestamp is all that sits on its last page.
+static bool prv_timestamp_alone_on_last_page(const NotificationLayout *layout) {
+  const GTextNodeContainer *container = (const GTextNodeContainer *)layout->view_node;
+  if (!container || (container->node.type != GTextNodeType_Vertical) || !container->num_nodes ||
+      prv_is_reminder(layout)) {
+    return false;
+  }
+  const GTextNode *last = container->nodes[container->num_nodes - 1];
+  if (last->type != GTextNodeType_TextDynamic) {
+    return false;
+  }
+  const int16_t page_height = prv_get_page_height();
+  const int16_t height = LAYOUT_TOP_BANNER_HEIGHT + layout->view_node->cached_size.h;
+  return PBL_ROUNDUP(height - last->cached_size.h, page_height) < PBL_ROUNDUP(height, page_height);
+}
+#endif
+
 static void PBL_NOINLINE prv_init_view(NotificationLayout *layout) {
-  const bool use_body_icon = prv_should_enlarge_emoji(layout);
-  layout->view_node = prv_create_view(layout, use_body_icon);
+  bool use_body_icon = prv_should_enlarge_emoji(layout);
+  layout->view_node = prv_create_view(layout, use_body_icon, true /* show_timestamp */);
 
   if (use_body_icon) {
     // Only calculate size if using a body icon, calculating size is stack expensive
@@ -946,11 +967,21 @@ static void PBL_NOINLINE prv_init_view(NotificationLayout *layout) {
 
     if (layout->view_size.h > prv_get_swap_layer_height()) {
       // The large emoji won't fit in a single screen, so don't use the large emoji
+      use_body_icon = false;
       prv_destroy_view(layout);
-      layout->view_node = prv_create_view(layout, false /* use_body_icon */);
+      layout->view_node = prv_create_view(layout, use_body_icon, true /* show_timestamp */);
     } else {
     }
   }
+
+#if PBL_ROUND
+  // Round cards page, so a timestamp that spills over would take a page of its own
+  prv_card_render(layout, graphics_context_get_current_context(), false /* render */);
+  if (prv_timestamp_alone_on_last_page(layout)) {
+    prv_destroy_view(layout);
+    layout->view_node = prv_create_view(layout, use_body_icon, false /* show_timestamp */);
+  }
+#endif
 }
 
 #if PBL_ROUND
