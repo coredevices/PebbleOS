@@ -24,6 +24,7 @@
 #include <pebble/popups/notifications/notification_window.h>
 #include <pebble/process_state/app_state/app_state.h>
 #include <pebble/services/blob_db/reminder_db.h>
+#include <pebble/services/chat.h>
 #include <pebble/services/evented_timer.h>
 #include <pebble/services/notifications/action_chaining_window.h>
 #include <pebble/services/notifications/alerts_preferences.h>
@@ -653,6 +654,7 @@ PBL_T_STATIC ActionResultData *prv_invoke_action(ActionMenu *action_menu,
                                                  const TimelineItem *pin, const char *label) {
   switch (action->type) {
     case TimelineItemActionTypeOpenPin:
+    case TimelineItemActionTypeOpenChat:
     case TimelineItemActionTypeOpenWatchApp:
       prv_invoke_local_action(action, pin);
       return nullptr;
@@ -1058,6 +1060,10 @@ static ActionMenuLevel *prv_create_postpone_level(TimelineItemAction *action,
 void timeline_actions_add_action_to_root_level(TimelineItemAction *action,
                                                ActionMenuLevel *root_level) {
   const char *label = attribute_get_string(&action->attr_list, AttributeIdTitle, "[Action]");
+#ifdef CONFIG_SERVICE_SEND_TEXT_SERVICE
+  if (action->type == TimelineItemActionTypeOpenChat && !chat_supported())
+    return;
+#endif
   if (action->type == TimelineItemActionTypeResponse) {
     ActionMenuLevel *responses_level =
         prv_create_responses_level(action, root_level, false /* reply_prefix */);

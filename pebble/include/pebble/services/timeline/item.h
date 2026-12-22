@@ -147,6 +147,7 @@ typedef enum {
   TimelineItemActionTypeAncsGeneric = 0x13,
   /** Stop sharing heart rate with BLE HRM clients. */
   TimelineItemActionTypeBLEHRMStopSharing = 0x14,
+  TimelineItemActionTypeOpenChat = 0x15,
 } TimelineItemActionType;
 
 /** @brief Identifiers of icons in the resource pack. */

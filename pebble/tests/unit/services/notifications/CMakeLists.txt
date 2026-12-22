@@ -22,6 +22,7 @@ pebble_unit_test(test_notification_storage
 )
 
 pebble_unit_test(test_ancs_notifications
+  DEFINES CONFIG_SERVICE_SEND_TEXT_SERVICE=1
   MODULES timeline_item time
   SOURCES
     pebble/apps/common/services/notifications/ancs/ancs_notifications.c

@@ -99,6 +99,8 @@ capability gets both lengths and has to accept both.
 |        |              | `0x0E` | ChatMessages  |
 |        |              | `0x0F` | Networks      |
 
+See {ref}`pp-chat-history` for the three Chat record formats.
+
 New databases register a `BlobDBId` and an entry in `s_blob_dbs` in
 `pebble/apps/common/services/blob_db/api.c`.
 
