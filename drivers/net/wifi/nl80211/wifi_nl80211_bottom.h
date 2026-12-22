@@ -34,6 +34,8 @@ enum wifi_nl_event_type {
   WIFI_NL_EV_FRAME,
   //! The signal crossed the threshold: status 1 below, 0 above, signal.
   WIFI_NL_EV_SIGNAL,
+  //! A management frame given was sent: status 1 if acknowledged, the frame in data.
+  WIFI_NL_EV_TX_STATUS,
 };
 
 struct wifi_nl_event {
@@ -75,12 +77,33 @@ int wifi_nl_bottom_assoc(const uint8_t bssid[WIFI_NL_ADDR_LEN], const uint8_t *p
 //! Deauthenticates, with an 802.11 reason code.
 int wifi_nl_bottom_deauth(const uint8_t bssid[WIFI_NL_ADDR_LEN], uint16_t reason);
 
-//! Sends a management frame, on the channel joined.
+//! Sends a management frame, on the channel joined or of the access point, and tells when it
+//! went with WIFI_NL_EV_TX_STATUS.
 int wifi_nl_bottom_frame(const uint8_t *frame, size_t len);
 
-//! Installs a key, for the peer @p mac or for the group without one.
+//! Installs a key, for the peer @p mac or for the group without one, which an access point sends
+//! group frames with if @p tx.
 int wifi_nl_bottom_key(uint32_t cipher, uint8_t idx, const uint8_t *mac, const uint8_t *key,
-                       size_t key_len, const uint8_t *seq, size_t seq_len);
+                       size_t key_len, const uint8_t *seq, size_t seq_len, bool tx);
+
+//! Becomes an access point sending the beacon given, with the cipher suite selectors of its
+//! stations, 0 for an open network; or, already one, sends the new beacon.
+int wifi_nl_bottom_start_ap(const uint8_t *ssid, size_t ssid_len, bool hidden, uint16_t freq,
+                            uint16_t beacon_int, uint8_t dtim, const uint8_t *head,
+                            size_t head_len, const uint8_t *tail, size_t tail_len,
+                            uint32_t pairwise, uint32_t group);
+
+//! Stops the access point, back to a station.
+int wifi_nl_bottom_stop_ap(void);
+
+//! Adds a station the access point accepted, with the HT capabilities element body or none.
+int wifi_nl_bottom_new_station(const uint8_t mac[WIFI_NL_ADDR_LEN], uint16_t aid,
+                               uint16_t capability, uint16_t listen_interval,
+                               const uint8_t *rates, size_t num_rates, const uint8_t *ht_caps,
+                               bool mfp);
+
+//! Removes a station of the access point.
+int wifi_nl_bottom_del_station(const uint8_t mac[WIFI_NL_ADDR_LEN]);
 
 //! Opens or closes the port of the peer.
 int wifi_nl_bottom_authorize(const uint8_t mac[WIFI_NL_ADDR_LEN], bool open);

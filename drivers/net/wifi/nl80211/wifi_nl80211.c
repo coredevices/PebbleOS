@@ -52,6 +52,7 @@ struct prv_state {
   bool has_addr;
   uint8_t addr[PBL_WIFI_ADDR_LEN];
   enum prv_link link;
+  bool ap;
   bool sae;
   bool auth_required;
   uint8_t bssid[PBL_WIFI_ADDR_LEN];
@@ -240,6 +241,9 @@ static void prv_handle(const struct wifi_nl_event *ev) {
         pbl_wifi_report_signal(NL80211_WIFI, ev->status != 0, ev->signal);
       }
       break;
+    case WIFI_NL_EV_TX_STATUS:
+      pbl_wifi_report_mgmt_sent(NL80211_WIFI, ev->data, ev->len, ev->status != 0);
+      break;
   }
 }
 
@@ -278,12 +282,14 @@ static int prv_start(const struct pbl_wifi *wifi) {
   }
 
   s->link = LINK_IDLE;
+  s->ap = false;
 
   return wifi_nl_bottom_start(s->has_addr ? s->addr : nullptr, s->addr);
 }
 
 static int prv_stop(const struct pbl_wifi *wifi) {
   s_state.link = LINK_IDLE;
+  s_state.ap = false;
   wifi_nl_bottom_stop();
 
   return 0;
@@ -337,7 +343,7 @@ static int prv_connect(const struct pbl_wifi *wifi, const struct pbl_wifi_connec
       params->group >= PBL_ARRAY_SIZE(s_suites)) {
     return -EINVAL;
   }
-  if (s->link != LINK_IDLE && s->link != LINK_UP) {
+  if (s->ap || (s->link != LINK_IDLE && s->link != LINK_UP)) {
     return -EBUSY;
   }
 
@@ -382,7 +388,7 @@ static int prv_send_mgmt(const struct pbl_wifi *wifi, const uint8_t *frame, size
     return -EINVAL;
   }
 
-  if ((pbl_get_le16(frame) & FC_SUBTYPE_MASK) == FC_AUTH) {
+  if (!s->ap && (pbl_get_le16(frame) & FC_SUBTYPE_MASK) == FC_AUTH) {
     if (len < HDR_LEN + AUTH_SEQ || s->link != LINK_AUTH) {
       return -EINVAL;
     }
@@ -415,9 +421,17 @@ static int prv_add_key(const struct pbl_wifi *wifi, const struct pbl_wifi_key *k
     return -EINVAL;
   }
 
+  if (s_state.ap) {
+    if (key->pairwise && key->addr == nullptr) {
+      return -EINVAL;
+    }
+    return wifi_nl_bottom_key(s_suites[key->cipher], key->idx, key->pairwise ? key->addr : nullptr,
+                              key->key, key->key_len, nullptr, 0U, !key->pairwise);
+  }
+
   return wifi_nl_bottom_key(s_suites[key->cipher], key->idx,
                             key->pairwise ? s_state.bssid : nullptr, key->key, key->key_len,
-                            key->seq, key->seq != nullptr ? 6U : 0U);
+                            key->seq, key->seq != nullptr ? 6U : 0U, false);
 }
 
 static int prv_set_port(const struct pbl_wifi *wifi, bool open) {
@@ -475,6 +489,60 @@ static int prv_get_link(const struct pbl_wifi *wifi, struct pbl_wifi_link *link)
   return wifi_nl_bottom_station(s_state.bssid, &link->rssi_dbm, &link->tx_rate_kbps);
 }
 
+static int prv_start_ap(const struct pbl_wifi *wifi, const struct pbl_wifi_ap_params *params) {
+  struct prv_state *s = &s_state;
+  int ret;
+
+  if (s->link != LINK_IDLE || params->pairwise >= PBL_ARRAY_SIZE(s_suites) ||
+      params->group >= PBL_ARRAY_SIZE(s_suites)) {
+    return (s->link != LINK_IDLE) ? -EBUSY : -EINVAL;
+  }
+
+  ret = wifi_nl_bottom_start_ap(params->ssid, params->ssid_len, params->hidden, params->freq_mhz,
+                                params->beacon_interval, params->dtim_period, params->head,
+                                params->head_len, params->tail, params->tail_len,
+                                s_suites[params->pairwise], s_suites[params->group]);
+  if (ret == 0) {
+    s->ap = true;
+  }
+
+  return ret;
+}
+
+static int prv_stop_ap(const struct pbl_wifi *wifi) {
+  s_state.ap = false;
+
+  return wifi_nl_bottom_stop_ap();
+}
+
+static int prv_add_station(const struct pbl_wifi *wifi,
+                           const struct pbl_wifi_station_params *params) {
+  if (!s_state.ap) {
+    return -ENOTCONN;
+  }
+
+  return wifi_nl_bottom_new_station(params->addr, params->aid, params->capability,
+                                    params->listen_interval, params->rates, params->num_rates,
+                                    params->ht_caps, params->mfp);
+}
+
+static int prv_remove_station(const struct pbl_wifi *wifi, const uint8_t addr[PBL_WIFI_ADDR_LEN]) {
+  if (!s_state.ap) {
+    return -ENOTCONN;
+  }
+
+  return wifi_nl_bottom_del_station(addr);
+}
+
+static int prv_set_station_port(const struct pbl_wifi *wifi, const uint8_t addr[PBL_WIFI_ADDR_LEN],
+                                bool open) {
+  if (!s_state.ap) {
+    return -ENOTCONN;
+  }
+
+  return wifi_nl_bottom_authorize(addr, open);
+}
+
 static const struct pbl_wifi_ops s_ops = {
   .start = prv_start,
   .stop = prv_stop,
@@ -493,6 +561,11 @@ static const struct pbl_wifi_ops s_ops = {
   .set_power_save = prv_set_power_save,
   .set_signal_threshold = prv_set_signal_threshold,
   .get_link = prv_get_link,
+  .start_ap = prv_start_ap,
+  .stop_ap = prv_stop_ap,
+  .add_station = prv_add_station,
+  .remove_station = prv_remove_station,
+  .set_station_port = prv_set_station_port,
 };
 
 PBL_WIFI_STATE_DEFINE(pbl_wifi_nl80211);
