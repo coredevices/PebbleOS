@@ -298,6 +298,8 @@ static PBL_SECTION_RAM void prv_ram_poll_suspend(uintptr_t base, const struct cc
 
     prv_issue(base, resume);
     resumed = pbl_cycle_get_32();
+    // The part may still report idle until it has resumed
+    prv_delay_cycles(suspend_cyc);
   }
 
   pbl_irq_restore_all(key);
