@@ -583,6 +583,85 @@ int pbl_wifi_get_link(const struct pbl_wifi *wifi, struct pbl_wifi_link *link) {
   return ret;
 }
 
+static int prv_ap_call(const struct pbl_wifi *wifi, bool has) {
+  if (!has || wifi->ops->start_ap == nullptr) {
+    return -ENOSYS;
+  }
+
+  return prv_lock_started(wifi);
+}
+
+int pbl_wifi_start_ap(const struct pbl_wifi *wifi, const struct pbl_wifi_ap_params *params) {
+  int ret;
+
+  if (params->ssid_len == 0U || params->ssid_len > PBL_WIFI_SSID_MAX || params->head == nullptr) {
+    return -EINVAL;
+  }
+
+  ret = prv_ap_call(wifi, wifi->ops->send_mgmt != nullptr);
+  if (ret != 0) {
+    return ret;
+  }
+
+  ret = wifi->ops->start_ap(wifi, params);
+  prv_unlock(wifi);
+
+  return ret;
+}
+
+int pbl_wifi_stop_ap(const struct pbl_wifi *wifi) {
+  int ret = prv_ap_call(wifi, wifi->ops->stop_ap != nullptr);
+
+  if (ret != 0) {
+    return ret;
+  }
+
+  ret = wifi->ops->stop_ap(wifi);
+  prv_unlock(wifi);
+
+  return ret;
+}
+
+int pbl_wifi_add_station(const struct pbl_wifi *wifi, const struct pbl_wifi_station_params *params) {
+  int ret = prv_ap_call(wifi, wifi->ops->add_station != nullptr);
+
+  if (ret != 0) {
+    return ret;
+  }
+
+  ret = wifi->ops->add_station(wifi, params);
+  prv_unlock(wifi);
+
+  return ret;
+}
+
+int pbl_wifi_remove_station(const struct pbl_wifi *wifi, const uint8_t addr[PBL_WIFI_ADDR_LEN]) {
+  int ret = prv_ap_call(wifi, wifi->ops->remove_station != nullptr);
+
+  if (ret != 0) {
+    return ret;
+  }
+
+  ret = wifi->ops->remove_station(wifi, addr);
+  prv_unlock(wifi);
+
+  return ret;
+}
+
+int pbl_wifi_set_station_port(const struct pbl_wifi *wifi, const uint8_t addr[PBL_WIFI_ADDR_LEN],
+                              bool open) {
+  int ret = prv_ap_call(wifi, wifi->ops->set_station_port != nullptr);
+
+  if (ret != 0) {
+    return ret;
+  }
+
+  ret = wifi->ops->set_station_port(wifi, addr, open);
+  prv_unlock(wifi);
+
+  return ret;
+}
+
 void pbl_wifi_report_rx(const struct pbl_wifi *wifi) {
   const struct pbl_wifi_callbacks *cb = wifi->state->cb;
 
@@ -646,5 +725,14 @@ void pbl_wifi_report_disconnected(const struct pbl_wifi *wifi, uint16_t reason) 
 
   if (cb != nullptr && cb->disconnected != nullptr) {
     cb->disconnected(wifi, reason, wifi->state->arg);
+  }
+}
+
+void pbl_wifi_report_mgmt_sent(const struct pbl_wifi *wifi, const uint8_t *frame, size_t len,
+                               bool ack) {
+  const struct pbl_wifi_callbacks *cb = wifi->state->cb;
+
+  if (cb != nullptr && cb->mgmt_sent != nullptr) {
+    cb->mgmt_sent(wifi, frame, len, ack, wifi->state->arg);
   }
 }
