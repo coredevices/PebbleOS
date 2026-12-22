@@ -178,3 +178,12 @@ pebble_unit_test(test_settings_blob_db
     tests/unit/support/fakes/fake_rtc.c
     pebble/tests/unit/support/fakes/fake_tz_storage.c
 )
+
+pebble_unit_test(test_chat
+  MODULES settings rand
+  SOURCES
+    tests/unit/support/fakes/fake_rtc.c
+    pebble/tests/unit/support/fakes/fake_tz_storage.c
+    pebble/apps/common/services/blob_db/chat_db.c
+    pebble/apps/common/services/blob_db/chat_wire.c
+)
