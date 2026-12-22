@@ -115,6 +115,12 @@ properties:
         unevaluatedProperties: false
         description: 3.3 V LDO supplying peripherals of the board through VDD33_VOUT1.
 
+      LDO3:
+        type: object
+        $ref: /schemas/regulator/regulator.yaml#
+        unevaluatedProperties: false
+        description: 3.3 V LDO supplying peripherals of the board through VDD33_VOUT2.
+
   nvmem-cells:
     description: Cells holding the factory configuration, in search order.
     minItems: 1

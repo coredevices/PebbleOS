@@ -10,6 +10,7 @@ children:
   names:
     LDO18: PBL_REGULATOR_SF32LB52_PMUC_LDO18
     LDO2: PBL_REGULATOR_SF32LB52_PMUC_LDO2
+    LDO3: PBL_REGULATOR_SF32LB52_PMUC_LDO3
 args:
   - string: regulator-name
   - reg: 0
