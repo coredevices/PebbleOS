@@ -187,3 +187,10 @@ pebble_unit_test(test_chat
     pebble/apps/common/services/blob_db/chat_db.c
     pebble/apps/common/services/blob_db/chat_wire.c
 )
+
+pebble_unit_test(test_chat_endpoint
+  SOURCES
+    tests/unit/support/fakes/fake_session.c
+    pebble/apps/common/services/blob_db/chat_wire.c
+    pebble/apps/common/services/send_text_service/chat.c
+)
