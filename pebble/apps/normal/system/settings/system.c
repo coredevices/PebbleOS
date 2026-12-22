@@ -876,8 +876,7 @@ static void prv_draw_fcc_cell_round(GContext *ctx, const GRect *cell_layer_bound
 
   // If the cell is selected, draw the FCC # subtitle centered at the bottom of the container
   if (cell_is_selected) {
-    const int16_t fcc_number_subtitle_width = 60;
-    box.size = GSize(fcc_number_subtitle_width, fcc_number_subtitle_height);
+    box.size = GSize(cell_layer_bounds->size.w, fcc_number_subtitle_height);
     // Note that we don't clip when we align the subtitle frame because it is wider than the
     // combined width of the title and icon
     grect_align(&box, &container_rect, GAlignBottom, false /* clip */);
