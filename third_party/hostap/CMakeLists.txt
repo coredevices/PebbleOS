@@ -100,3 +100,51 @@ pbl_library_sources(
   ${hostap}/wpa_supplicant/wpa_supplicant.c
   ${hostap}/wpa_supplicant/wpas_glue.c
 )
+
+if(CONFIG_WPA_SUPPLICANT_AP)
+  pbl_library_compile_definitions(
+    CONFIG_AP
+    CONFIG_NO_ACCOUNTING
+    CONFIG_NO_RADIUS
+    CONFIG_NO_VLAN
+    EAP_SERVER
+    EAP_SERVER_IDENTITY
+    NEED_AP_MLME
+  )
+  pbl_library_sources(
+    ${hostap}/src/ap/ap_config.c
+    ${hostap}/src/ap/ap_drv_ops.c
+    ${hostap}/src/ap/ap_list.c
+    ${hostap}/src/ap/ap_mlme.c
+    ${hostap}/src/ap/authsrv.c
+    ${hostap}/src/ap/beacon.c
+    ${hostap}/src/ap/bss_load.c
+    ${hostap}/src/ap/comeback_token.c
+    ${hostap}/src/ap/dfs.c
+    ${hostap}/src/ap/drv_callbacks.c
+    ${hostap}/src/ap/eap_user_db.c
+    ${hostap}/src/ap/hostapd.c
+    ${hostap}/src/ap/hw_features.c
+    ${hostap}/src/ap/ieee802_11.c
+    ${hostap}/src/ap/ieee802_11_auth.c
+    ${hostap}/src/ap/ieee802_11_ht.c
+    ${hostap}/src/ap/ieee802_11_shared.c
+    ${hostap}/src/ap/ieee802_1x.c
+    ${hostap}/src/ap/neighbor_db.c
+    ${hostap}/src/ap/pmksa_cache_auth.c
+    ${hostap}/src/ap/sta_info.c
+    ${hostap}/src/ap/tkip_countermeasures.c
+    ${hostap}/src/ap/utils.c
+    ${hostap}/src/ap/wmm.c
+    ${hostap}/src/ap/wpa_auth.c
+    ${hostap}/src/ap/wpa_auth_glue.c
+    ${hostap}/src/ap/wpa_auth_ie.c
+    ${hostap}/src/crypto/aes-wrap.c
+    ${hostap}/src/eap_common/eap_common.c
+    ${hostap}/src/eap_server/eap_server.c
+    ${hostap}/src/eap_server/eap_server_identity.c
+    ${hostap}/src/eap_server/eap_server_methods.c
+    ${hostap}/src/eapol_auth/eapol_auth_sm.c
+    ${hostap}/wpa_supplicant/ap.c
+  )
+endif()
