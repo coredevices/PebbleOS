@@ -45,7 +45,7 @@ jobs:
       contents: read
 
     container:
-      image: ghcr.io/coredevices/pebbleos-docker:v22
+      image: ghcr.io/coredevices/pebbleos-docker:v23
 
     steps:
       - name: Mark Github workspace as safe
