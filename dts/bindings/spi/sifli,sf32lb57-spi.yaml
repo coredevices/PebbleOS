@@ -33,10 +33,14 @@ properties:
     maxItems: 1
 
   dmas:
-    maxItems: 1
+    minItems: 1
+    maxItems: 2
 
   dma-names:
-    const: tx
+    minItems: 1
+    items:
+      - const: tx
+      - const: rx
 
   pinctrl-0: true
 

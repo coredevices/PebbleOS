@@ -613,6 +613,16 @@ Documentation:
     - include/pbl/drivers/watchdog.h
     - include/pbl/drivers/watchdog/
 
+"Drivers: Xccela":
+  status: maintained
+  maintainers:
+    - gmarull
+  files:
+    - docs/drivers/xccela.md
+    - drivers/xccela/
+    - include/pbl/drivers/xccela.h
+    - include/pbl/drivers/xccela/
+
 Kernel:
   status: maintained
   maintainers:

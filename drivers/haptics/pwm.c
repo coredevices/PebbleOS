@@ -6,6 +6,7 @@
 #include <pbl/drivers/haptics/driver.h>
 #include <pbl/drivers/haptics/pwm.h>
 #include <pbl/drivers/pwm.h>
+#include <pbl/drivers/regulator.h>
 #include <pbl/kernel/delay.h>
 #include <pbl/logging/logging.h>
 #include <pbl/util/misc.h>
@@ -14,6 +15,23 @@ PBL_LOG_MODULE_DEFINE(driver_haptics_pwm, CONFIG_DRIVER_HAPTICS_LOG_LEVEL);
 
 static const struct pbl_haptics_pwm *prv_get(const struct pbl_haptics *haptics) {
   return PBL_CONTAINER_OF(haptics, const struct pbl_haptics_pwm, haptics);
+}
+
+static int prv_power(const struct pbl_haptics_pwm *dev, bool on) {
+  int ret;
+
+  if (on == dev->state->powered) {
+    return 0;
+  }
+
+  ret = on ? pbl_regulator_enable(dev->supply) : pbl_regulator_disable(dev->supply);
+  if (ret != 0) {
+    return ret;
+  }
+
+  dev->state->powered = on;
+
+  return 0;
 }
 
 //! Drives the motor forward at @p amplitude, or backward when @p reverse.
@@ -73,6 +91,11 @@ static int prv_on(const struct pbl_haptics *haptics, uint8_t amplitude) {
   const struct pbl_haptics_pwm *dev = prv_get(haptics);
   int ret;
 
+  ret = prv_power(dev, true);
+  if (ret != 0) {
+    return ret;
+  }
+
   // The output is at the new duty cycle before the H-bridge is enabled
   ret = prv_drive(dev, amplitude, false);
   if (ret != 0) {
@@ -104,7 +127,12 @@ static int prv_off(const struct pbl_haptics *haptics) {
 
   dev->state->amplitude = 0U;
 
-  return prv_stop(dev);
+  ret = prv_stop(dev);
+  if (ret != 0) {
+    return ret;
+  }
+
+  return prv_power(dev, false);
 }
 
 const struct pbl_haptics_ops pbl_haptics_pwm_ops = {

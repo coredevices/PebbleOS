@@ -1,0 +1,450 @@
+// SPDX-FileCopyrightText: 2026 Core Devices LLC
+// SPDX-License-Identifier: (GPL-2.0-only OR BSD-2-Clause)
+
+/dts-v1/;
+
+#include "sifli/sf32lb525.dtsi"
+#include "sifli/sf32lb52xuc.dtsi"
+#include "sf32lb52_devkit_ulp-pinctrl.dtsi"
+
+#include <dt-bindings/gpio/gpio.h>
+#include <dt-bindings/input/input.h>
+#include <dt-bindings/interrupt-controller/irq.h>
+#include <dt-bindings/leds/common.h>
+
+/ {
+	model = "SiFli SF32LB52-DevKit-ULP";
+	compatible = "sifli,sf32lb52-devkit-ulp", "sifli,sf32lb525";
+
+	reserved-memory {
+		/* A 390x450 RGB565 frame, at the start of the PSRAM data window */
+		framebuffer: framebuffer@60000000 {
+			reg = <0x60000000 0x55c00>;
+		};
+	};
+
+	xtal32k: clock-32768 {
+		compatible = "fixed-clock";
+		#clock-cells = <0>;
+		clock-frequency = <32768>;
+	};
+
+	battery: battery {
+		compatible = "simple-battery";
+		constant-charge-current-max-microamp = <128000>;
+		constant-charge-voltage-max-microvolt = <4200000>;
+	};
+
+	/* Supply of the two 3.3 V regulators */
+	vsys_1: regulator-vsys-1 {
+		compatible = "regulator-fixed";
+		regulator-name = "vsys-1";
+		gpios = <&gpio1 38 GPIO_ACTIVE_HIGH>;
+		enable-active-high;
+		regulator-always-on;
+	};
+
+	/* Display, touch, SD card, and the pull-ups of their bus and of the charger's */
+	vcc_3v3: regulator-vcc-3v3 {
+		compatible = "regulator-fixed";
+		regulator-name = "vcc-3v3";
+		regulator-min-microvolt = <3300000>;
+		regulator-max-microvolt = <3300000>;
+		gpios = <&gpio1 26 GPIO_ACTIVE_HIGH>;
+		enable-active-high;
+		startup-delay-us = <1000>;
+		regulator-always-on;
+		vin-supply = <&vsys_1>;
+	};
+
+	/* Display module, on VADD_EN */
+	vci_lcd: regulator-vci-lcd {
+		compatible = "regulator-fixed";
+		regulator-name = "vci-lcd";
+		gpios = <&gpio1 1 GPIO_ACTIVE_HIGH>;
+		enable-active-high;
+		startup-delay-us = <1000>;
+		vin-supply = <&vcc_3v3>;
+	};
+
+	/* Sensors, and the pull-ups of their bus */
+	gs_3v3: regulator-gs-3v3 {
+		compatible = "regulator-fixed";
+		regulator-name = "gs-3v3";
+		regulator-min-microvolt = <3300000>;
+		regulator-max-microvolt = <3300000>;
+		gpios = <&gpio1 30 GPIO_ACTIVE_HIGH>;
+		enable-active-high;
+		startup-delay-us = <1000>;
+		vin-supply = <&vsys_1>;
+	};
+
+	led-controller {
+		compatible = "worldsemi,ws2812b-pwm";
+		pwms = <&gptim2_pwm 0 1600 0>;
+		vdd-supply = <&ldo3>;
+		#address-cells = <1>;
+		#size-cells = <0>;
+
+		rgb_led: multi-led@0 {
+			reg = <0>;
+			color = <LED_COLOR_ID_RGB>;
+			#address-cells = <1>;
+			#size-cells = <0>;
+
+			led@0 {
+				reg = <0>;
+				color = <LED_COLOR_ID_GREEN>;
+			};
+
+			led@1 {
+				reg = <1>;
+				color = <LED_COLOR_ID_RED>;
+			};
+
+			led@2 {
+				reg = <2>;
+				color = <LED_COLOR_ID_BLUE>;
+			};
+		};
+	};
+
+	speaker_amp: audio-amplifier {
+		compatible = "simple-audio-amplifier";
+		enable-gpios = <&gpio1 42 GPIO_ACTIVE_HIGH>;
+	};
+
+	speaker: sound-speaker {
+		compatible = "simple-audio-card";
+		simple-audio-card,name = "speaker";
+		simple-audio-card,aux-devs = <&speaker_amp>;
+
+		simple-audio-card,cpu {
+			sound-dai = <&audcodec 0>;
+		};
+	};
+
+	/* An analog microphone, on MIC_BIAS */
+	mic: sound-mic {
+		compatible = "simple-audio-card";
+		simple-audio-card,name = "mic";
+
+		simple-audio-card,cpu {
+			sound-dai = <&audcodec 1>;
+		};
+	};
+
+	/* Motor on the pads of the board, between VDD33_VOUT and a transistor */
+	vibrator: vibrator {
+		compatible = "pwm-vibrator";
+		pwms = <&gptim1_pwm 0 50000 0>;
+		pwm-names = "enable";
+		vcc-supply = <&ldo3>;
+	};
+
+	buttons: gpio-keys {
+		compatible = "gpio-keys";
+
+		button-back {
+			label = "KEY1";
+			gpios = <&gpio1 34 GPIO_ACTIVE_HIGH>;
+			linux,code = <KEY_BACK>;
+			debounce-interval = <40>;
+			wakeup-source;
+		};
+
+		button-select {
+			label = "KEY2";
+			gpios = <&gpio1 43 GPIO_ACTIVE_HIGH>;
+			linux,code = <KEY_SELECT>;
+			debounce-interval = <40>;
+		};
+	};
+};
+
+/* DLL2 clocks the flash */
+&hpsys_rcc {
+	assigned-clocks = <&hpsys_rcc SF32LB52_HPSYS_RCC_CLK_PERI>,
+			  <&hpsys_rcc SF32LB52_HPSYS_RCC_CLK_DLL1>,
+			  <&hpsys_rcc SF32LB52_HPSYS_RCC_CLK_DLL2>,
+			  <&hpsys_rcc SF32LB52_HPSYS_RCC_CLK_SYS>,
+			  <&hpsys_rcc SF32LB52_HPSYS_RCC_CLK_HCLK>,
+			  <&hpsys_rcc SF32LB52_HPSYS_RCC_CLK_PCLK>,
+			  <&hpsys_rcc SF32LB52_HPSYS_RCC_CLK_PCLK2>;
+	assigned-clock-parents = <&pmuc SF32LB52_PMUC_CLK_HRC48>, <0>, <0>,
+				 <&hpsys_rcc SF32LB52_HPSYS_RCC_CLK_DLL1>,
+				 <0>, <0>, <0>;
+	assigned-clock-rates = <0>, <240000000>, <288000000>, <0>, <240000000>,
+			       <120000000>, <3750000>;
+};
+
+&mpi1 {
+	status = "okay";
+};
+
+&psram {
+	vcc-supply = <&ldo18>;
+};
+
+&mpi2 {
+	status = "okay";
+	assigned-clocks = <&hpsys_rcc SF32LB52_HPSYS_RCC_CLK_MPI2_K>;
+	assigned-clock-parents = <&hpsys_rcc SF32LB52_HPSYS_RCC_CLK_DLL2>;
+
+	flash0: flash@0 {
+		compatible = "jedec,spi-nor";
+		reg = <0>;
+		spi-max-frequency = <72000000>;
+		spi-rx-bus-width = <4>;
+		spi-tx-bus-width = <4>;
+
+		partitions {
+			compatible = "fixed-partitions";
+			#address-cells = <1>;
+			#size-cells = <1>;
+
+			/* Boot ROM flash table, then the factory calibration data */
+			partition@0 {
+				label = "ptable";
+				reg = <0x0 0x10000>;
+			};
+
+			partition@10000 {
+				label = "code";
+				reg = <0x10000 0x3f0000>;
+			};
+		};
+
+		otp {
+			compatible = "user-otp";
+
+			nvmem-layout {
+				compatible = "fixed-layout";
+				#address-cells = <1>;
+				#size-cells = <1>;
+
+				soc_config_user: soc-config-user@400 {
+					reg = <0x400 0x100>;
+				};
+
+				soc_config_cust: soc-config-cust@800 {
+					reg = <0x800 0x100>;
+				};
+			};
+		};
+	};
+};
+
+&gpadc {
+	status = "okay";
+};
+
+&pmuc {
+	clocks = <&xtal48m>, <&xtal32k>;
+	clock-names = "hxt48", "lxt32";
+	pinctrl-0 = <&lxt32_default>;
+	pinctrl-names = "default";
+	nvmem-cells = <&soc_config_user>, <&soc_config_cust>;
+	nvmem-cell-names = "soc-config-user", "soc-config-cust";
+};
+
+&rtc {
+	assigned-clocks = <&rtc>;
+	assigned-clock-parents = <&pmuc SF32LB52_PMUC_CLK_LXT32>;
+};
+
+&usart1 {
+	pinctrl-0 = <&usart1_default>;
+	pinctrl-names = "default";
+	current-speed = <1000000>;
+	dmas = <&dmac1 0 SF32LB52_DMAC1_REQ_USART1_RX SF32LB52_DMA_PRIO_MEDIUM>;
+	dma-names = "rx";
+	status = "okay";
+};
+
+/* Supplies the flash in the module */
+&ldo2 {
+	regulator-always-on;
+	status = "okay";
+};
+
+&ldo3 {
+	status = "okay";
+};
+
+&gptim1 {
+	status = "okay";
+};
+
+&gptim1_pwm {
+	pinctrl-0 = <&gptim1_default>;
+	pinctrl-names = "default";
+	status = "okay";
+};
+
+&gptim2 {
+	status = "okay";
+};
+
+&gptim2_pwm {
+	pinctrl-0 = <&gptim2_default>;
+	pinctrl-names = "default";
+	dmas = <&dmac1 3 SF32LB52_DMAC1_REQ_GPTIM2_UPDATE SF32LB52_DMA_PRIO_VERY_HIGH>;
+	dma-names = "up";
+	status = "okay";
+};
+
+&audcodec {
+	dmas = <&dmac1 4 SF32LB52_DMAC1_REQ_AUDCODEC_DAC0 SF32LB52_DMA_PRIO_HIGH>,
+	       <&dmac1 5 SF32LB52_DMAC1_REQ_AUDCODEC_ADC0 SF32LB52_DMA_PRIO_HIGH>;
+	dma-names = "tx", "rx1";
+	status = "okay";
+};
+
+&spi1 {
+	pinctrl-0 = <&spi1_default>;
+	pinctrl-names = "default";
+	cs-gpios = <&gpio1 29 GPIO_ACTIVE_LOW>;
+	dmas = <&dmac1 1 SF32LB52_DMAC1_REQ_SPI1_TX SF32LB52_DMA_PRIO_MEDIUM>,
+	       <&dmac1 2 SF32LB52_DMAC1_REQ_SPI1_RX SF32LB52_DMA_PRIO_HIGH>;
+	dma-names = "tx", "rx";
+	status = "okay";
+
+	sd: mmc@0 {
+		compatible = "mmc-spi-slot";
+		reg = <0>;
+		spi-max-frequency = <24000000>;
+		gpios = <&gpio1 27 (GPIO_ACTIVE_LOW | GPIO_PULL_UP)>;
+		vmmc-supply = <&vcc_3v3>;
+	};
+};
+
+&epic {
+	status = "okay";
+};
+
+&lcdc1 {
+	pinctrl-0 = <&lcdc1_default>;
+	pinctrl-names = "default";
+	memory-region = <&framebuffer>;
+	#address-cells = <1>;
+	#size-cells = <0>;
+	status = "okay";
+
+	panel: panel@0 {
+		compatible = "chipone,co5300";
+		reg = <0>;
+		power-supply = <&vci_lcd>;
+		reset-gpios = <&gpio1 0 GPIO_ACTIVE_LOW>;
+		te-gpios = <&gpio1 2 GPIO_ACTIVE_HIGH>;
+		spi-max-frequency = <48000000>;
+
+		panel-timing {
+			clock-frequency = <10530000>;
+			hactive = <390>;
+			vactive = <450>;
+			hback-porch = <0>;
+			hfront-porch = <0>;
+			hsync-len = <0>;
+			vback-porch = <0>;
+			vfront-porch = <0>;
+			vsync-len = <0>;
+		};
+	};
+};
+
+&i2c1 {
+	pinctrl-0 = <&i2c1_default>;
+	pinctrl-names = "default";
+	clock-frequency = <400000>;
+	vbus-supply = <&vcc_3v3>;
+	status = "okay";
+
+	touchscreen: touchscreen@38 {
+		compatible = "focaltech,ft6236";
+		reg = <0x38>;
+		interrupt-parent = <&gpio1>;
+		interrupts = <41 IRQ_TYPE_EDGE_FALLING>;
+		reset-gpios = <&gpio1 9 GPIO_ACTIVE_LOW>;
+		vcc-supply = <&vcc_3v3>;
+		touchscreen-size-x = <390>;
+		touchscreen-size-y = <450>;
+	};
+};
+
+&i2c2 {
+	pinctrl-0 = <&i2c2_default>;
+	pinctrl-names = "default";
+	clock-frequency = <400000>;
+	vbus-supply = <&vcc_3v3>;
+	status = "okay";
+
+	charger: charger@49 {
+		compatible = "awinic,aw32001";
+		reg = <0x49>;
+		io-channels = <&gpadc 7>;
+		io-channel-names = "vbat";
+		vbus-gpios = <&gpio1 44 GPIO_ACTIVE_HIGH>;
+		monitored-battery = <&battery>;
+	};
+};
+
+&i2c3 {
+	pinctrl-0 = <&i2c3_default>;
+	pinctrl-names = "default";
+	clock-frequency = <400000>;
+	vbus-supply = <&gs_3v3>;
+	status = "okay";
+
+	light_sensor: light-sensor@29 {
+		compatible = "liteon,ltr303";
+		reg = <0x29>;
+		vdd-supply = <&gs_3v3>;
+	};
+
+	magnetometer: magnetometer@30 {
+		compatible = "memsic,mmc5603";
+		reg = <0x30>;
+		vdd-supply = <&gs_3v3>;
+		mount-matrix = "0", "1", "0",
+			       "1", "0", "0",
+			       "0", "0", "-1";
+	};
+
+	imu: imu@6a {
+		compatible = "st,lsm6ds3tr-c";
+		reg = <0x6a>;
+		interrupt-parent = <&gpio1>;
+		interrupts = <31 IRQ_TYPE_EDGE_RISING>;
+		vdd-supply = <&gs_3v3>;
+		vddio-supply = <&gs_3v3>;
+		mount-matrix = "0", "-1", "0",
+			       "-1", "0", "0",
+			       "0", "0", "-1";
+	};
+};
+
+// The system timer, which keeps running in deep sleep
+&lptim1 {
+	status = "okay";
+};
+
+&lptim1_timer {
+	status = "okay";
+};
+
+&mailbox1 {
+	status = "okay";
+};
+
+&mailbox2 {
+	status = "okay";
+};
+
+&lcpu {
+	status = "okay";
+};
+
+&wdt1 {
+	status = "okay";
+};

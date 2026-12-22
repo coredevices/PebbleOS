@@ -10,6 +10,7 @@
 #include <pbl/drivers/display/mipi_dbi.h>
 #include <pbl/drivers/display/panel/driver.h>
 #include <pbl/drivers/gpio.h>
+#include <pbl/drivers/regulator.h>
 
 /**
  * @defgroup drivers_panel_co5300 CO5300
@@ -26,6 +27,7 @@
 /** @cond INTERNAL_HIDDEN */
 struct pbl_panel_co5300_state {
   uint8_t brightness;
+  bool powered;
   bool awake;
   bool on;
   bool h_flip;
@@ -42,6 +44,8 @@ struct pbl_panel_co5300 {
   const struct pbl_mipi_dbi *dbi;
   /** Reset line, active while the IC is held in reset. */
   struct pbl_gpio reset;
+  /** Supply, on while the panel is prepared, or NULL. */
+  const struct pbl_regulator *supply;
 };
 
 /** @brief Brightness of a CO5300 panel. */
@@ -70,8 +74,10 @@ int pbl_panel_co5300_init(const struct pbl_device *dev);
  * @param _height Visible lines.
  * @param _x First visible column in the frame memory.
  * @param _y First visible line in the frame memory.
+ * @param _supply Supply, on while the panel is prepared, or NULL.
  */
-#define PBL_PANEL_CO5300_DEFINE(sym, _name, _dbi, _reset, _bus_max_hz, _width, _height, _x, _y) \
+#define PBL_PANEL_CO5300_DEFINE(sym, _name, _dbi, _reset, _bus_max_hz, _width, _height, _x, _y, \
+                                _supply)                                                        \
   extern const struct pbl_backlight sym##_backlight;                                            \
   PBL_DEVICE_STATE_DEFINE(sym);                                                                 \
   static struct pbl_panel_co5300_state sym##_co5300_state = {                                   \
@@ -90,6 +96,7 @@ int pbl_panel_co5300_init(const struct pbl_device *dev);
     .state = &sym##_co5300_state,                                                               \
     .dbi = (_dbi),                                                                              \
     .reset = _reset,                                                                            \
+    .supply = (_supply),                                                                        \
   };                                                                                            \
   PBL_BACKLIGHT_STATE_DEFINE(sym##_backlight);                                                  \
   PBL_DEVICE_INSTANCE(sym##_backlight, struct pbl_panel_co5300_backlight, struct pbl_backlight, \

@@ -1,6 +1,7 @@
 # Vendor prefixes the upstream registry lacks, merged into it when the bindings
 # are processed. Remove an entry once upstream has it.
 # <prefix>	<description>
+apmemory	AP Memory Technology Corp.
 coredevices	Core Devices LLC
 gd	GigaDevice Semiconductor Inc.
 pebble	Pebble Technology Corp.

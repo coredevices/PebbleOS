@@ -10,7 +10,7 @@ maintainers:
   - Gerard Marull-Paretas <gerard@teslabs.com>
 
 description:
-  Controller for a SPI flash or a PSRAM, up to octal or HyperBus, with a
+  Controller for a SPI flash or a PSRAM, up to octal, HyperBus or Xccela, with a
   window that maps the memory for reads, writes and execution. The kind of
   memory is the one of its child node.
 

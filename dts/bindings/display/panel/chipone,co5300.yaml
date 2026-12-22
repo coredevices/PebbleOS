@@ -35,6 +35,8 @@ properties:
     maxItems: 1
     description: Tearing effect output of the driver IC.
 
+  power-supply: true
+
   spi-max-frequency: true
 
   panel-timing: true

@@ -21,3 +21,5 @@ args:
     child: panel-timing
   - prop: vback-porch
     child: panel-timing
+  - supply: power
+    default: nullptr

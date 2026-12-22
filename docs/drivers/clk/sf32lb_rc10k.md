@@ -1,6 +1,8 @@
 # SF32LB52 RC10K
 
-The SF32LB52 can run its low-power clock from a 32.768 kHz crystal. Without
+The SF32LB52 can run its low-power clock from a 32.768 kHz crystal. A board
+that fits one lists it in the `clocks` of the PMUC, with its pins, and assigns
+LXT32 as the parent of the RTC clock; LRC10 is not calibrated then. Without
 one, the low-power clock is the RC10K, an RC oscillator that keeps running
 in deep sleep. Its real rate is only known by measurement. It drives the
 system clock source (LPTIM1), the calendar RTC and the LPTIM PWM, so every

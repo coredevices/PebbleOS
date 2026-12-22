@@ -89,6 +89,13 @@ properties:
       - const: hxt48
       - const: lxt32
 
+  pinctrl-0:
+    description: Pins of the 32.768 kHz crystal, PA22 and PA23, as analog.
+    maxItems: 1
+
+  pinctrl-names:
+    const: default
+
   regulators:
     type: object
     additionalProperties: false
@@ -101,6 +108,18 @@ properties:
         description:
           1.8 V LDO supplying the memory in the package through VDD_SIP, on
           boards that do not supply that pin themselves.
+
+      LDO2:
+        type: object
+        $ref: /schemas/regulator/regulator.yaml#
+        unevaluatedProperties: false
+        description: 3.3 V LDO supplying peripherals of the board through VDD33_VOUT1.
+
+      LDO3:
+        type: object
+        $ref: /schemas/regulator/regulator.yaml#
+        unevaluatedProperties: false
+        description: 3.3 V LDO supplying peripherals of the board through VDD33_VOUT2.
 
   nvmem-cells:
     description: Cells holding the factory configuration, in search order.

@@ -7,5 +7,6 @@ config SENSOR_MAG_MMC5603NJ
     depends on DT_HAS_MEMSIC_MMC5603_ENABLED
     select I2C
     select KERNEL_SYS_WORKQ_HIGH
+    select REGULATOR
     help
       Support for the MEMSIC MMC5603NJ magnetometer.

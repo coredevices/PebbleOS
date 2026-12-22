@@ -11,6 +11,7 @@ static int s_applies;
 static int s_apply_ret;
 static uint8_t s_channel;
 static struct pbl_pwm_state s_applied;
+static size_t s_num;
 
 static int prv_apply(const struct pbl_pwm_controller *ctrl, uint8_t channel,
                      const struct pbl_pwm_state *state) {
@@ -20,8 +21,18 @@ static int prv_apply(const struct pbl_pwm_controller *ctrl, uint8_t channel,
   return s_apply_ret;
 }
 
+static int prv_play_sequence(const struct pbl_pwm_controller *ctrl, uint8_t channel,
+                             const struct pbl_pwm_state *state, uint32_t *duty_cycles, size_t num) {
+  s_applies++;
+  s_channel = channel;
+  s_applied = *state;
+  s_num = num;
+  return s_apply_ret;
+}
+
 static const struct pbl_pwm_controller_ops s_ops = {
   .apply = prv_apply,
+  .play_sequence = prv_play_sequence,
 };
 
 PBL_PWM_CONTROLLER_STATE_DEFINE(s_ctrl, 2);
@@ -218,4 +229,33 @@ PBL_TEST(pwm, invalid_channel_state) {
 
   pbl_test_assert_eq(pbl_device_init(&s_ctrl.dev), 0);
   pbl_test_assert_eq(pbl_pwm_apply(&s_bad, &state), -EINVAL);
+}
+
+PBL_TEST(pwm, sequence) {
+  uint32_t seq[] = {100, 1000000, 0};
+
+  pbl_test_assert_eq(pbl_device_init(&s_ctrl.dev), 0);
+  pbl_test_assert_eq(pbl_pwm_play_sequence(&s_pwm, seq, 3), 0);
+  pbl_test_assert_eq(s_applies, 1);
+  pbl_test_assert_eq(s_channel, 1);
+  pbl_test_assert_eq(s_applied.period, 1000000);
+  pbl_test_assert_eq(s_num, 3);
+
+  s_apply_ret = -EIO;
+  pbl_test_assert_eq(pbl_pwm_play_sequence(&s_pwm, seq, 3), -EIO);
+}
+
+PBL_TEST(pwm, sequence_invalid) {
+  uint32_t seq[] = {100, 1000001, 0};
+
+  pbl_test_assert_eq(pbl_device_init(&s_ctrl.dev), 0);
+  pbl_test_assert_eq(pbl_pwm_play_sequence(&s_bad, seq, 1), -EINVAL);
+  pbl_test_assert_eq(pbl_pwm_play_sequence(&s_pwm, seq, 0), -EINVAL);
+  pbl_test_assert_eq(pbl_pwm_play_sequence(&s_pwm, seq, 1), -EINVAL);
+  pbl_test_assert_eq(pbl_pwm_play_sequence(&s_pwm, seq, 3), -EINVAL);
+
+  s_ctrl_pwm_states[1].enabled = true;
+  seq[1] = 0;
+  pbl_test_assert_eq(pbl_pwm_play_sequence(&s_pwm, seq, 3), -EBUSY);
+  pbl_test_assert_eq(s_applies, 0);
 }

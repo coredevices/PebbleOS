@@ -11,9 +11,8 @@ maintainers:
 
 description:
   Display controller scanning out to a panel on the JDI parallel interface,
-  connected through its port, or, on the SF32LB57, sending its frames to a
-  panel with frame memory over quad SPI, as the MIPI DBI host of the panel
-  child node.
+  connected through its port, or sending its frames to a panel with frame
+  memory over quad SPI, as the MIPI DBI host of the panel child node.
 
 properties:
   compatible:
@@ -74,24 +73,13 @@ required:
   - clocks
   - resets
 
-allOf:
-  - if:
-      properties:
-        compatible:
-          const: sifli,sf32lb52-lcdc
-    then:
-      required:
-        - port
-      properties:
-        panel@0: false
-    else:
-      oneOf:
-        - required:
-            - port
-        - required:
-            - '#address-cells'
-            - '#size-cells'
-            - panel@0
+oneOf:
+  - required:
+      - port
+  - required:
+      - '#address-cells'
+      - '#size-cells'
+      - panel@0
 
 additionalProperties: false
 

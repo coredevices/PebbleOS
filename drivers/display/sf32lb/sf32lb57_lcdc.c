@@ -6,6 +6,7 @@
 #include <errno.h>
 
 #include <pbl/devicetree.h>
+#include <pbl/drivers/display/panel/driver.h>
 #include <pbl/drivers/display/sf32lb57_lcdc.h>
 #include <pbl/kernel/compiler.h>
 #include <pbl/kernel/delay.h>
@@ -15,8 +16,6 @@
 #include <pbl/soc/sifli/idle.h>
 #include <pbl/util/math.h>
 #include <pbl/util/misc.h>
-
-#include <hardware/sf32lb57_lcdc.h>
 
 PBL_LOG_MODULE_DECLARE(driver_display, CONFIG_DRIVER_DISPLAY_LOG_LEVEL);
 
@@ -29,9 +28,8 @@ static const struct pbl_display_sf32lb57_lcdc *prv_lcdc(const struct pbl_display
 
 int pbl_display_sf32lb57_lcdc__wait_idle(const struct pbl_display_sf32lb57_lcdc *lcdc) {
   return PBL_POLL_BUSY_US(
-      (prv_read(lcdc, SF32LB57_LCDC_STATUS_OFFSET) & SF32LB57_LCDC_STATUS_LCD_BUSY) == 0U &&
-          (prv_read(lcdc, SF32LB57_LCDC_LCD_SINGLE_OFFSET) & SF32LB57_LCDC_LCD_SINGLE_LCD_BUSY) ==
-              0U,
+      (prv_read(lcdc, LCDC_STATUS_OFFSET) & LCDC_STATUS_LCD_BUSY) == 0U &&
+          (prv_read(lcdc, LCDC_LCD_SINGLE_OFFSET) & LCDC_LCD_SINGLE_LCD_BUSY) == 0U,
       1U, LCDC_BUSY_TIMEOUT_US);
 }
 
@@ -48,7 +46,7 @@ int pbl_display_sf32lb57_lcdc__hw_enable(const struct pbl_display_sf32lb57_lcdc 
     return ret;
   }
 
-  prv_modify(lcdc, SF32LB57_LCDC_SETTING_OFFSET, 0U, SF32LB57_LCDC_SETTING_AUTO_GATE_EN);
+  prv_modify(lcdc, LCDC_SETTING_OFFSET, 0U, LCDC_SETTING_AUTO_GATE_EN);
 
   return 0;
 }
@@ -171,14 +169,14 @@ static void prv_end_work(struct pbl_work *work) {
 
 void pbl_display_sf32lb57_lcdc_irq_handler(const struct pbl_display_sf32lb57_lcdc *lcdc) {
   struct pbl_display_sf32lb57_lcdc_state *state = lcdc->state;
-  uint32_t irq = prv_read(lcdc, SF32LB57_LCDC_IRQ_OFFSET);
+  uint32_t irq = prv_read(lcdc, LCDC_IRQ_OFFSET);
 
-  prv_write(lcdc, SF32LB57_LCDC_IRQ_OFFSET, irq);
-  if (!lcdc->intf->irq(lcdc, irq) || (irq & SF32LB57_LCDC_IRQ_EOF_STAT) == 0U) {
+  prv_write(lcdc, LCDC_IRQ_OFFSET, irq);
+  if (!lcdc->intf->irq(lcdc, irq) || (irq & LCDC_IRQ_EOF_STAT) == 0U) {
     return;
   }
 
-  prv_modify(lcdc, SF32LB57_LCDC_SETTING_OFFSET, SF32LB57_LCDC_SETTING_EOF_MASK, 0U);
+  prv_modify(lcdc, LCDC_SETTING_OFFSET, LCDC_SETTING_EOF_MASK, 0U);
 
   // Rows changed for the update are put back out of the interrupt
   if (prv_rows_changed(lcdc)) {
@@ -202,6 +200,11 @@ static int prv_init(const struct pbl_display *disp) {
 
   if (panel->bus_format != lcdc->intf->bus_format) {
     return -EINVAL;
+  }
+
+  // A panel on quad SPI is a child of the controller, which brings it up
+  if (pbl_device_init(&lcdc->panel->dev) != 0) {
+    return -ENODEV;
   }
 
   lcdc->state->lcdc = lcdc;
@@ -340,4 +343,5 @@ const struct pbl_display_ops pbl_display_sf32lb57_lcdc_ops = {
   .update = prv_update,
 };
 
+#include PBL_DT_INSTANCES(sifli_sf32lb52_lcdc_display_chipone_co5300)
 #include PBL_DT_INSTANCES(sifli_sf32lb57_lcdc)

@@ -20,10 +20,14 @@
 #ifndef CONFIG_SOC_SF32LB57
 #include <revid.h>
 #endif
+#ifdef CONFIG_SOC_SF32LB52_REV_A
+#include <lcpu_image_rev_a.h>
+#endif
 
 // LCPU ROM layout of its SRAM region
 #define LCPU_CODE_OFFSET 0x0000U
 #define LCPU_CODE_SIZE   0x500U
+#define LCPU_IMAGE_SIZE  0x1800U
 #define LCPU_EM_OFFSET   0x8000U
 #define LCPU_EM_SIZE     0x5000U
 
@@ -89,17 +93,31 @@ static const struct pbl_rproc_sf32lb *prv_lcpu(const struct pbl_rproc *rproc) {
   return PBL_CONTAINER_OF(rproc, const struct pbl_rproc_sf32lb, rproc);
 }
 
-#ifdef CONFIG_SOC_SF32LB57
+#if defined(CONFIG_SOC_SF32LB57)
 #define ROM_CFG_BLOCK_OFFSET ROM_CFG_57_OFFSET
 #define ROM_CFG_BLOCK_SIZE   ROM_CFG_57_SIZE
+#elif defined(CONFIG_SOC_SF32LB52_REV_A)
+#define ROM_CFG_BLOCK_OFFSET ROM_CFG_OFFSET
+#define ROM_CFG_BLOCK_SIZE   ROM_CFG_SIZE
 #else
-static bool prv_rev_a4(void) {
-  return soc_sf32lb52_revid() >= HPSYS_CFG_IDR_REVID_A4;
-}
-
-#define ROM_CFG_BLOCK_OFFSET (prv_rev_a4() ? ROM_CFG_A4_OFFSET : ROM_CFG_OFFSET)
-#define ROM_CFG_BLOCK_SIZE   (prv_rev_a4() ? ROM_CFG_A4_SIZE : ROM_CFG_SIZE)
+#define ROM_CFG_BLOCK_OFFSET ROM_CFG_A4_OFFSET
+#define ROM_CFG_BLOCK_SIZE   ROM_CFG_A4_SIZE
 #endif
+
+#ifdef CONFIG_SOC_SF32LB52_REV_A
+static_assert(sizeof(sf32lb52_rev_a_lcpu_image) <= LCPU_IMAGE_SIZE);
+#endif
+
+// The memory layout is that of the revision of the part the image is for
+static bool prv_rev_supported(void) {
+#if defined(CONFIG_SOC_SF32LB57)
+  return true;
+#elif defined(CONFIG_SOC_SF32LB52_REV_A)
+  return soc_sf32lb52_revid() < HPSYS_CFG_IDR_REVID_A4;
+#else
+  return soc_sf32lb52_revid() >= HPSYS_CFG_IDR_REVID_A4;
+#endif
+}
 
 static bool s_config_ready;
 
@@ -196,6 +214,9 @@ static void prv_rom_config(const struct pbl_rproc_sf32lb *lcpu, uint8_t *config)
 
   memcpy(config + ROM_CFG_A4_BT_CONFIG, &bt, sizeof(bt));
 #else
+  memcpy(config + ROM_CFG_XTAL_ENABLED, &xtal_enabled, sizeof(xtal_enabled));
+
+#ifndef CONFIG_SOC_SF32LB52_REV_A
   const uint32_t tx_queue = lcpu->mem.base;
   const struct lcpu_bt_config bt = {
     .bit_valid = PBL_BIT(10) | PBL_BIT(6) | PBL_BIT(2),
@@ -208,13 +229,10 @@ static void prv_rom_config(const struct pbl_rproc_sf32lb *lcpu, uint8_t *config)
     .max_nb_of_hci_completed = 6,
   };
 
-  memcpy(config + ROM_CFG_XTAL_ENABLED, &xtal_enabled, sizeof(xtal_enabled));
-
-  if (prv_rev_a4()) {
-    memcpy(config + ROM_CFG_A4_HCPU_TX_QUEUE, &tx_queue, sizeof(tx_queue));
-    memcpy(config + ROM_CFG_A4_BT_CONFIG, &bt, sizeof(bt));
-    memcpy(config + ROM_CFG_A4_BT_KE_BUF, &ke, sizeof(ke));
-  }
+  memcpy(config + ROM_CFG_A4_HCPU_TX_QUEUE, &tx_queue, sizeof(tx_queue));
+  memcpy(config + ROM_CFG_A4_BT_CONFIG, &bt, sizeof(bt));
+  memcpy(config + ROM_CFG_A4_BT_KE_BUF, &ke, sizeof(ke));
+#endif
 #endif
 }
 
@@ -292,11 +310,17 @@ static int prv_start(const struct pbl_rproc *rproc) {
   pbl_rproc_sf32lb__patch_install(lcpu);
   prv_rf_cal(lcpu, config);
 #else
+#ifdef CONFIG_SOC_SF32LB52_REV_A
+  memcpy((void *)(lcpu->sram.base + LCPU_CODE_OFFSET), sf32lb52_rev_a_lcpu_image,
+         sizeof(sf32lb52_rev_a_lcpu_image));
+  soc_sf32lb_lpsys_set_entry(sf32lb52_rev_a_lcpu_image[0], sf32lb52_rev_a_lcpu_image[1]);
+#else
   const uint32_t *vectors = (const uint32_t *)(lcpu->sram.base + LCPU_CODE_OFFSET);
 
   soc_sf32lb_lpsys_set_entry(vectors[0], vectors[1]);
 
   memset((void *)(lcpu->sram.base + LCPU_CODE_OFFSET), 0, LCPU_CODE_SIZE);
+#endif
   pbl_rproc_sf32lb__patch_install(lcpu);
   prv_rf_cal(lcpu, config);
 #endif
@@ -384,6 +408,10 @@ int pbl_rproc_sf32lb_init(const struct pbl_device *dev) {
 
   if (lcpu->mem.size == 0U || lcpu->sram.size < LCPU_EM_OFFSET + LCPU_EM_SIZE) {
     return -EINVAL;
+  }
+
+  if (!prv_rev_supported()) {
+    return -ENODEV;
   }
 
 #ifdef CONFIG_SOC_SF32LB57

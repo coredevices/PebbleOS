@@ -9,6 +9,12 @@ menuconfig PWM
 
 if PWM
 
+config PWM_SEQUENCE
+    bool
+    help
+      Selected by the drivers that output sequences of duty cycles,
+      pbl_pwm_play_sequence().
+
 rsource "Kconfig.nrf5"
 rsource "Kconfig.nrf5_rtc"
 rsource "Kconfig.sf32lb_lptim"

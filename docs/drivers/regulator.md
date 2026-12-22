@@ -5,6 +5,9 @@ count. Enabling waits the rail's enable time, so it is up when the call
 returns. An optional supply may be absent: it counts as always on, so
 enabling and disabling it do nothing.
 
+A regulator may be supplied by another one, its `vin-supply` in the
+devicetree, which it keeps on while it is on itself.
+
 Consumers include `include/pbl/drivers/regulator.h`, where the
 rail is opaque. Regulator drivers include
 `include/pbl/drivers/regulator/driver.h`, which adds the rail structure,

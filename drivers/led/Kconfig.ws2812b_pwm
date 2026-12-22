@@ -1,0 +1,14 @@
+# SPDX-FileCopyrightText: 2026 Core Devices LLC
+# SPDX-License-Identifier: Apache-2.0
+
+config LED_WS2812B_PWM
+    bool "Worldsemi WS2812B on a PWM output"
+    default y
+    depends on DT_HAS_WORLDSEMI_WS2812B_PWM_ENABLED
+    select PWM
+    select PWM_SEQUENCE
+    select REGULATOR
+    select LED_HAS_COLOR
+    help
+      Support for a Worldsemi WS2812B RGB LED on a PWM output of a
+      controller that outputs sequences.

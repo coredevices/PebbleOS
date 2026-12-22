@@ -9,5 +9,7 @@ args:
   - name: true
   - gpio: enable
     optional: true
+  - supply: vcc
+    default: nullptr
   - flag: bidirectional
   - pwm: enable

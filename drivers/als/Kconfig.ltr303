@@ -1,0 +1,11 @@
+# SPDX-FileCopyrightText: 2026 Core Devices LLC
+# SPDX-License-Identifier: Apache-2.0
+
+config ALS_LTR303
+    bool "Lite-On LTR-303ALS"
+    default y
+    depends on DT_HAS_LITEON_LTR303_ENABLED
+    select I2C
+    select REGULATOR
+    help
+      Support for the Lite-On LTR-303ALS ambient light sensor.

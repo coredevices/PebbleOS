@@ -11,3 +11,4 @@ integration:
   - qemu_pebble/m33
   - obelix@pvt
   - sf32lb57_dpi_hdk
+  - sf32lb52_devkit_ulp

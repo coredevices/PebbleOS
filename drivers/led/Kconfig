@@ -16,6 +16,7 @@ config LED_HAS_COLOR
 
 rsource "Kconfig.aw2016"
 rsource "Kconfig.ws2812b"
+rsource "Kconfig.ws2812b_pwm"
 rsource "Kconfig.gpio"
 
 module = DRIVER_LED

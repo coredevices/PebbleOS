@@ -84,6 +84,16 @@ int pbl_panel_co5300_init(const struct pbl_device *dev) {
   return pbl_gpio_configure(&co5300->reset, PBL_GPIO_OUTPUT_ACTIVE);
 }
 
+static int prv_power_off(const struct pbl_panel_co5300 *co5300) {
+  if (!co5300->state->powered) {
+    return 0;
+  }
+
+  co5300->state->powered = false;
+
+  return pbl_regulator_disable(co5300->supply);
+}
+
 static int prv_prepare(const struct pbl_panel *panel) {
   const struct pbl_panel_co5300 *co5300 = prv_co5300(panel);
   const struct pbl_panel_timing *timing = panel->props.timing;
@@ -93,6 +103,15 @@ static int prv_prepare(const struct pbl_panel *panel) {
   ret = pbl_gpio_set(&co5300->reset, true);
   if (ret != 0) {
     return ret;
+  }
+
+  if (!co5300->state->powered) {
+    ret = pbl_regulator_enable(co5300->supply);
+    if (ret != 0) {
+      return ret;
+    }
+
+    co5300->state->powered = true;
   }
 
   pbl_sleep_ms(CO5300_RESET_MS);
@@ -199,7 +218,12 @@ static int prv_unprepare(const struct pbl_panel *panel) {
     pbl_sleep_ms(CO5300_SLEEP_IN_MS);
   }
 
-  return pbl_gpio_set(&co5300->reset, true);
+  ret = pbl_gpio_set(&co5300->reset, true);
+  if (ret != 0) {
+    return ret;
+  }
+
+  return prv_power_off(co5300);
 }
 
 // The panel only mirrors its frame left to right
