@@ -229,6 +229,15 @@
 			sifli,hpsys-aon = <&hpsys_aon>;
 		};
 
+		epic: gpu@50007000 {
+			compatible = "sifli,sf32lb52-epic";
+			reg = <0x50007000 0x1000>;
+			interrupts = <62>;
+			clocks = <&hpsys_rcc SF32LB52_HPSYS_RCC_CLK_EPIC>;
+			resets = <&hpsys_rcc SF32LB52_HPSYS_RCC_RST_EPIC>;
+			status = "disabled";
+		};
+
 		lcdc1: display-controller@50008000 {
 			compatible = "sifli,sf32lb52-lcdc";
 			reg = <0x50008000 0x1000>;

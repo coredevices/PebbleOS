@@ -23,4 +23,4 @@ job completion report.
 
 | Driver | Compatible | Kconfig |
 | --- | --- | --- |
-| SiFli SF32LB57 ePIC | `sifli,sf32lb57-epic` | `CONFIG_GPU_SF32LB57_EPIC` |
+| SiFli SF32LB ePIC | `sifli,sf32lb52-epic`, `sifli,sf32lb57-epic` | `CONFIG_GPU_SF32LB_EPIC` |
