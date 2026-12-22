@@ -463,6 +463,9 @@ int pbl_net_init(void) {
 #ifdef CONFIG_NET_MDNS
   pbl_net__mdns_reset();
 #endif
+#ifdef CONFIG_NET_DHCP_SERVER
+  pbl_net__dhcp_server_reset();
+#endif
 
   pbl_net__if_reset();
 #ifdef CONFIG_ETHERNET

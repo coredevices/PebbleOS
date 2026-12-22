@@ -87,6 +87,19 @@ static bool prv_martian_src(const struct pbl_net__if *nif, const struct pbl_net_
          pbl_net__ipv4_is_broadcast(nif, src) || (nif->ipv4_set && prv_eq(src, &nif->ipv4_addr));
 }
 
+// Hosts without an address yet: IGMP queriers, and DHCP clients of our server, which UDP sorts
+static bool prv_unspecified_ok(const struct pbl_net__if *nif, uint8_t proto) {
+#ifdef CONFIG_NET_DHCP_SERVER
+  if (proto == PBL_NET__IP_PROTO_UDP && pbl_net__dhcp_server_on(nif)) {
+    return true;
+  }
+#else
+  (void)nif;
+#endif
+
+  return proto == PBL_NET__IP_PROTO_IGMP;
+}
+
 void pbl_net__ipv4_input(struct pbl_net__if *nif, struct pbl_net__buf *b) {
   struct pbl_net__rd rd = pbl_net__rd(pbl_net__buf_data(b), b->len);
   uint8_t vihl = pbl_net__rd_u8(&rd);
@@ -122,9 +135,8 @@ void pbl_net__ipv4_input(struct pbl_net__if *nif, struct pbl_net__buf *b) {
       goto drop;
     }
   } else {
-    // But for the queries of a querier without an address, sent from the unspecified one
     if (prv_martian_src(nif, &info.src) &&
-        (info.proto != PBL_NET__IP_PROTO_IGMP || pbl_get_be32(info.src.b) != 0U)) {
+        (pbl_get_be32(info.src.b) != 0U || !prv_unspecified_ok(nif, info.proto))) {
       goto drop;
     }
 

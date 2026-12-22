@@ -40,8 +40,10 @@ The station can be an access point instead. `net wifi ap start`, with a
 name and a passphrase, starts a network that WPA2 and WPA3 stations join
 alike, and without a passphrase an open one; `-a wpa2` or `-a wpa3` takes
 one of them only, `-f` a channel by its frequency and `-H` hides the name.
-`net wifi status` then lists the stations joined; set an address on
-`wlan0` for them to reach. `net wifi ap stop` ends the network.
+`net wifi status` then lists the stations joined. Set an address on
+`wlan0` before, and `net ipv4 server start` leases the following ones to
+the stations, as the router and DNS server of the network; `net ipv4 server
+leases` shows them. `net wifi ap stop` ends the network.
 
 ```text
 shell> net wifi start
@@ -75,10 +77,13 @@ shell> net wifi stop
 shell> net wifi start
 shell> net ipv4 set wlan0 192.168.4.1/24
 shell> net wifi ap start workshop-ap correct-horse-battery
+shell> net ipv4 server start
 shell> net wifi status
 state access point, network 'workshop-ap'
 bssid 02:00:00:02:a2:f7, 2412 MHz, wpa2/3, 1 stations
 station 02:00:00:aa:01:02
+shell> net ipv4 server leases
+02:00:00:aa:01:02 192.168.4.2 3592 s
 shell> net wifi ap stop
 ```
 
