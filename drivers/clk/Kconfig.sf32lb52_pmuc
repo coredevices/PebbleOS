@@ -8,8 +8,9 @@ config CLK_SF32LB52_PMUC
     select CLK_CAL
     help
       Oscillators of the SiFli SF32LB52 PMUC: the LRC10 low-power RC
-      oscillator, whose rate is calibrated against the 48 MHz crystal, the
-      LRC32 and HRC48 RC oscillators, the crystal oscillators and clk_wdt.
+      oscillator, whose rate is calibrated against the 48 MHz crystal on
+      boards without a 32.768 kHz one, the LRC32 and HRC48 RC oscillators,
+      the crystal oscillators and clk_wdt.
 
 if CLK_SF32LB52_PMUC
 

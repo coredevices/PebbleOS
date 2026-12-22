@@ -27,6 +27,11 @@ PBL_LOG_MODULE_DECLARE(driver_clk, CONFIG_DRIVER_CLK_LOG_LEVEL);
 #define LRC32_READY_US 1000U
 #define HRC48_HZ       48000000U
 
+// Bias currents of the 32.768 kHz oscillator, from the vendor, and the time it may take to start
+#define LXT32_BM       2U
+#define LXT32_AMP_BM   3U
+#define LXT32_READY_US 1000000U
+
 // HRC48 calibration: HXT48 cycles per gate, trim search and the count differences that end it
 #define HRC48_CAL_LENGTH     0x3fffU
 #define HRC48_CAL_TIMEOUT_US 2000U
@@ -196,7 +201,9 @@ static int prv_get_rate(const struct pbl_clk_controller *ctrl, uint32_t id, uint
                         uint64_t *rate_mhz) {
   switch (id) {
     case SF32LB52_CLK_LRC10:
-      *rate_mhz = pbl_clk_cal_get_rate(&s_cal);
+      // Only calibrated without the 32.768 kHz crystal
+      *rate_mhz = pbl_clk_is_connected(&prv_pmuc(ctrl)->lxt32) ? (uint64_t)(NOMINAL_HZ * 1000.0f)
+                                                               : pbl_clk_cal_get_rate(&s_cal);
       return 0;
     case SF32LB52_CLK_LRC32:
       *rate_mhz = LRC32_HZ * 1000ULL;
@@ -246,6 +253,26 @@ static int prv_get_parent(const struct pbl_clk_controller *ctrl, uint32_t id,
   }
 }
 
+static int prv_lxt32_enable(uintptr_t base) {
+  const uintptr_t addr = base + SF32LB52_PMUC_LXT_CR_OFFSET;
+  uint32_t cr = pbl_readl(addr);
+
+  // It runs through a reset, and the RTC may be counting it
+  if ((cr & PMUC_LXT_CR_EN) != 0U && (cr & PMUC_LXT_CR_RDY) != 0U) {
+    return 0;
+  }
+
+  cr &= ~(PMUC_LXT_CR_EN | PMUC_LXT_CR_RSN);
+  pbl_writel(cr, addr);
+
+  cr &= ~(PMUC_LXT_CR_CAP_SEL | PMUC_LXT_CR_BM_MASK | PMUC_LXT_CR_AMP_BM_MASK);
+  cr |= PBL_FIELD_PREP(PMUC_LXT_CR_BM_MASK, LXT32_BM) |
+        PBL_FIELD_PREP(PMUC_LXT_CR_AMP_BM_MASK, LXT32_AMP_BM) | PMUC_LXT_CR_EN | PMUC_LXT_CR_RSN;
+  pbl_writel(cr, addr);
+
+  return PBL_POLL_BUSY_US((pbl_readl(addr) & PMUC_LXT_CR_RDY) != 0U, 100U, LXT32_READY_US);
+}
+
 static int prv_enable(const struct pbl_clk_controller *ctrl, uint32_t id) {
   const uintptr_t base = prv_pmuc(ctrl)->base;
 
@@ -258,6 +285,8 @@ static int prv_enable(const struct pbl_clk_controller *ctrl, uint32_t id) {
       return PBL_POLL_BUSY_US(
           (pbl_readl(base + SF32LB52_PMUC_LRC32_CR_OFFSET) & PMUC_LRC32_CR_RDY) != 0U, 10U,
           LRC32_READY_US);
+    case SF32LB52_CLK_LXT32:
+      return prv_lxt32_enable(base);
     default:
       return 0;
   }
@@ -272,6 +301,9 @@ static int prv_disable(const struct pbl_clk_controller *ctrl, uint32_t id) {
       return 0;
     case SF32LB52_CLK_LRC32:
       pbl_modifyl(PMUC_LRC32_CR_EN, 0U, base + SF32LB52_PMUC_LRC32_CR_OFFSET);
+      return 0;
+    case SF32LB52_CLK_LXT32:
+      pbl_modifyl(PMUC_LXT_CR_EN | PMUC_LXT_CR_RSN, 0U, base + SF32LB52_PMUC_LXT_CR_OFFSET);
       return 0;
     default:
       return 0;
@@ -375,6 +407,13 @@ int pbl_clk_sf32lb52_pmuc_init(const struct pbl_device *dev) {
     return ret;
   }
 
+  if (pbl_pinctrl_has_state(&pmuc->pinctrl, PBL_PINCTRL_STATE_DEFAULT)) {
+    ret = pbl_pinctrl_select_state(&pmuc->pinctrl, PBL_PINCTRL_STATE_DEFAULT);
+    if (ret != 0) {
+      return ret;
+    }
+  }
+
   // The unit itself runs from it
   ret = pbl_clk_enable(&(struct pbl_clk)PBL_CLK(&pmuc->ctrl, SF32LB52_CLK_WDT));
   if (ret != 0) {
@@ -387,7 +426,9 @@ int pbl_clk_sf32lb52_pmuc_init(const struct pbl_device *dev) {
   }
 
   // Gates fail until the LCPU has moved LPSYS to the crystal, some seconds into boot.
-  pbl_clk_cal_start(&s_cal, NOMINAL_HZ);
+  if (!pbl_clk_is_connected(&pmuc->lxt32)) {
+    pbl_clk_cal_start(&s_cal, NOMINAL_HZ);
+  }
 
   return 0;
 }
