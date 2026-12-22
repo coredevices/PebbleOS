@@ -367,6 +367,18 @@
 			status = "disabled";
 		};
 
+		usbc: usb@40087000 {
+			compatible = "sifli,sf32lb58-usb";
+			reg = <0x40087000 0x1000>;
+			interrupts = <92>;
+			clocks = <&hpsys_rcc SF32LB58_HPSYS_RCC_CLK_USBC>;
+			assigned-clocks = <&hpsys_rcc SF32LB58_HPSYS_RCC_CLK_USBC_K>;
+			assigned-clock-parents = <&hpsys_rcc SF32LB58_HPSYS_RCC_CLK_SYS>;
+			assigned-clock-rates = <60000000>;
+			sifli,hpsys-cfg = <&hpsys_cfg>;
+			status = "disabled";
+		};
+
 		crc1: crc@4008b000 {
 			compatible = "sifli,sf32lb58-crc", "sifli,sf32lb52-crc";
 			reg = <0x4008b000 0x1000>;
