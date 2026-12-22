@@ -147,6 +147,59 @@ def ap_factory(request, radios, tmp_path):
             print(f"--- {ap.log.name}:\n" + ap.log.read_text()[-6000:])
 
 
+class Sta:
+    """wpa_supplicant on a radio of its own, with the host stack on it."""
+
+    def __init__(self, tmp, iface, network):
+        self.iface = iface
+        self.ctrl = tmp / f"ctrl-{iface}"
+        path = tmp / f"wpa-{iface}.conf"
+        body = "".join(f"\t{k}={v}\n" for k, v in network.items())
+        path.write_text(
+            f"ctrl_interface={self.ctrl}\nsae_pwe=2\nnetwork={{\n{body}}}\n"
+        )
+        self.log = tmp / f"wpa-{iface}.log"
+        self.addr = Path(f"/sys/class/net/{iface}/address").read_text().strip()
+        self.proc = subprocess.Popen(
+            ["wpa_supplicant", "-dd", "-D", "nl80211", "-i", iface, "-c", str(path)],
+            stdout=self.log.open("w"),
+            stderr=subprocess.STDOUT,
+        )
+
+    def wait_log(self, text, timeout=20):
+        deadline = time.monotonic() + timeout
+        while time.monotonic() < deadline:
+            if text in self.log.read_text():
+                return
+            if self.proc.poll() is not None:
+                break
+            time.sleep(0.1)
+        raise TimeoutError(f"wpa_supplicant: {text}\n{self.log.read_text()[-3000:]}")
+
+    def cli(self, *args):
+        return _sh("wpa_cli", "-p", str(self.ctrl), "-i", self.iface, *args).stdout
+
+    def stop(self):
+        self.proc.terminate()
+        self.proc.wait(timeout=5)
+
+
+@pytest.fixture
+def sta_factory(request, radios, tmp_path):
+    stas = []
+
+    def make(network):
+        sta = Sta(tmp_path, radios.radio(), network)
+        stas.append(sta)
+        return sta
+
+    yield make
+    for sta in stas:
+        sta.stop()
+        if getattr(request.node, "failed", False):
+            print(f"--- {sta.log.name}:\n" + sta.log.read_text()[-6000:])
+
+
 class Dut:
     """The station under test: a native build on a radio, driven from its shell."""
 
