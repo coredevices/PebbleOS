@@ -112,6 +112,8 @@ static void prv_update_glance_for_last_notification_received(
   const size_t glance_subtitle_size = sizeof(notifications_glance->subtitle);
   strncpy(notifications_glance->subtitle, string_to_use_in_glance_subtitle, glance_subtitle_size);
   notifications_glance->subtitle[glance_subtitle_size - 1] = '\0';
+
+  timeline_item_free_allocated_buffer(&notification);
 }
 
 static void prv_notification_event_handler(void *data, void *context) {

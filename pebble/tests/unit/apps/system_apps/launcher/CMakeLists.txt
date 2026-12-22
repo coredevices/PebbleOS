@@ -52,3 +52,13 @@ pebble_unit_test(test_launcher_menu_layer
   PLATFORMS emery gabbro flint
   TEST_IMAGES
 )
+
+pebble_unit_test(test_app_glance_notifications
+  MODULES timeline_item time
+  SOURCES
+    pebble/apps/normal/system/launcher/default/app_glance_notifications.c
+    tests/unit/support/fakes/fake_rtc.c
+    pebble/tests/unit/support/fakes/fake_tz_storage.c
+    pebble/tests/unit/support/fakes/fake_wire.c
+  OVERRIDES applib_malloc
+)
