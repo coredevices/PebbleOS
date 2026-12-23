@@ -85,11 +85,16 @@ typedef struct {
   //! Whether the bitmap data in this structure is valid.
   bool is_bitmap_loaded;
 
-  //! GlyphData header; its bitmap follows it only in FontCache.glyph_buffer
+  //! GlyphData header; its bitmap follows it when is_bitmap_loaded
   GlyphHeaderData header;
 } LineCacheData;
 
-#define LINE_CACHE_SIZE 30
+#define LINE_CACHE_SIZE CONFIG_GRAPHICS_TEXT_GLYPH_CACHE_SIZE
+
+//! A LineCacheData, and the bitmap of a glyph small enough
+typedef struct {
+  uint8_t data[sizeof(LineCacheData) + CONFIG_GRAPHICS_TEXT_GLYPH_CACHE_BITMAP_SIZE] PBL_ALIGNED(4);
+} LineCacheItem;
 
 // Allow 1K max for offset tables
 #define OFFSET_TABLE_MAX_SIZE (1024)
@@ -108,9 +113,13 @@ typedef struct FontCache {
   //! line_cache's backing storage for keys
   KeyedCircularCacheKey cache_keys[LINE_CACHE_SIZE];
   //! line_cache's backing storage for data
-  LineCacheData cache_data[LINE_CACHE_SIZE];
-  //! some scratch space so we don't need to create a LineCacheData on the stack
-  LineCacheData cache_data_scratch;
+  LineCacheItem cache_data[LINE_CACHE_SIZE];
+  //! some scratch space so we don't need to create a LineCacheData on the stack, with room for the
+  //! bitmap as line_cache copies whole items
+  union {
+    LineCacheData cache_data_scratch;
+    LineCacheItem cache_item_scratch;
+  };
 
   //! cache_key for the last used glyph
   uint32_t glyph_buffer_key;

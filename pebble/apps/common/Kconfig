@@ -151,6 +151,14 @@ config GRAPHICS_TEXT_MAX_GLYPH_SIZE
 config GRAPHICS_TEXT_EXTRA_FONTS
     default 4
 
+# The letters of two scripts in the fonts of a list, 7 KiB per graphics context
+config GRAPHICS_TEXT_GLYPH_CACHE_SIZE
+    default 128 if (PLATFORM_EMERY || PLATFORM_GABBRO) && SYSTEM_RESOURCES_PACK
+
+# Glyphs of up to 24 px, and most of 28 px
+config GRAPHICS_TEXT_GLYPH_CACHE_BITMAP_SIZE
+    default 40 if (PLATFORM_EMERY || PLATFORM_GABBRO) && SYSTEM_RESOURCES_PACK
+
 config GRAPHICS_UI_ACTION_MENU_FADES
     default y if SYSTEM_RESOURCES_PACK
 

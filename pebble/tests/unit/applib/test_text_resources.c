@@ -235,6 +235,66 @@ PBL_TEST(text_resources, get_glyph_multiple) {
   pbl_test_assert_mem_eq(c_glyph_data_bytes, glyph->data, glyph_size_bytes);
 }
 
+// Checks that a glyph from s_font_cache is the one a fresh cache reads
+static void prv_assert_glyph_as_read(FontInfo *font_info, Codepoint codepoint) {
+  static FontCache s_fresh_cache;
+  memset(&s_fresh_cache, 0, sizeof(s_fresh_cache));
+  text_resources_reset_cache(&s_fresh_cache);
+  GlyphLocation expected_location, location;
+  const GlyphData *expected =
+      text_resources_get_glyph(&s_fresh_cache, codepoint, font_info, &expected_location);
+  const GlyphData *glyph = text_resources_get_glyph(&s_font_cache, codepoint, font_info, &location);
+  pbl_test_assert(expected && glyph);
+  pbl_test_assert_mem_eq(&glyph->header, &expected->header, sizeof(expected->header));
+  pbl_test_assert_mem_eq(glyph->data, expected->data, glyph_get_size_bytes(expected));
+  pbl_test_assert_eq(location.offset, expected_location.offset);
+  pbl_test_assert(location.font_res == expected_location.font_res);
+}
+
+// Text is drawn again on every frame: the glyphs of a language pack are in a file, slow to read
+PBL_TEST(text_resources, glyphs_are_read_once) {
+  pbl_test_assert(text_resources_init_font(0, RESOURCE_ID_GOTHIC_18, RESOURCE_ID_GOTHIC_18_EXTENDED,
+                                           &s_font_info));
+  for (Codepoint c = 'a'; c <= 'z'; c++) {
+    pbl_test_assert(text_resources_get_glyph(&s_font_cache, c, &s_font_info, NULL));
+  }
+  const uint32_t reads = fake_flash_read_count();
+  for (Codepoint c = 'a'; c <= 'z'; c++) {
+    pbl_test_assert(text_resources_get_glyph(&s_font_cache, c, &s_font_info, NULL));
+    text_resources_get_glyph_horiz_advance(&s_font_cache, c, &s_font_info);
+  }
+  pbl_test_assert_eq(fake_flash_read_count(), reads);
+}
+
+// More glyphs than the cache holds, of the font and of its extension, some with a bitmap too large
+// for the cache
+PBL_TEST(text_resources, cached_glyphs_are_as_read) {
+  FontInfo large = {};
+  pbl_test_assert(text_resources_init_font(0, RESOURCE_ID_GOTHIC_18, RESOURCE_ID_GOTHIC_18_EXTENDED,
+                                           &s_font_info));
+  pbl_test_assert(text_resources_init_font(0, RESOURCE_ID_GOTHIC_28_BOLD, 0, &large));
+  for (int pass = 0; pass < 2; pass++) {
+    for (Codepoint c = '!'; c <= '~'; c++) {
+      prv_assert_glyph_as_read(&s_font_info, c);
+      prv_assert_glyph_as_read(&large, c);
+      prv_assert_glyph_as_read(&s_font_info, 0x4E50);
+      // Again, now cached
+      prv_assert_glyph_as_read(&large, c);
+    }
+  }
+}
+
+// The metadata of a glyph is asked for before its bitmap when text is laid out
+PBL_TEST(text_resources, bitmap_loads_after_metadata) {
+  pbl_test_assert(text_resources_init_font(0, RESOURCE_ID_GOTHIC_18, 0, &s_font_info));
+  for (Codepoint c = 'a'; c <= 'z'; c++) {
+    text_resources_get_glyph_horiz_advance(&s_font_cache, c, &s_font_info);
+  }
+  for (Codepoint c = 'a'; c <= 'z'; c++) {
+    prv_assert_glyph_as_read(&s_font_info, c);
+  }
+}
+
 PBL_TEST(text_resources, glyph_frame) {
   pbl_test_assert(text_resources_init_font(0, RESOURCE_ID_GOTHIC_18, 0, &s_font_info));
 
@@ -446,8 +506,7 @@ PBL_TEST(text_resources, per_glyph_fallback) {
 
   // Fresh cache so the primary negative-cache entry from g0 does not short-circuit.
   memset(&s_font_cache, 0, sizeof(s_font_cache));
-  keyed_circular_cache_init(&s_font_cache.line_cache, s_font_cache.cache_keys,
-                            s_font_cache.cache_data, sizeof(LineCacheData), LINE_CACHE_SIZE);
+  text_resources_reset_cache(&s_font_cache);
 
   const uint8_t cjk_bytes[] = {0x00, 0x0C, 0xE2, 0x01, 0x0F, 0x80, 0x30, 0x40, 0x08, 0x10, 0x04,
                                0x08, 0x82, 0xFC, 0xFF, 0x80, 0x00, 0x44, 0x00, 0x26, 0x01, 0x11,
@@ -478,8 +537,7 @@ PBL_TEST(text_resources, baseline_adjust_for_fallback_font) {
 
   // Fresh cache so the primary negative-cache entry does not short-circuit.
   memset(&s_font_cache, 0, sizeof(s_font_cache));
-  keyed_circular_cache_init(&s_font_cache.line_cache, s_font_cache.cache_keys,
-                            s_font_cache.cache_data, sizeof(LineCacheData), LINE_CACHE_SIZE);
+  text_resources_reset_cache(&s_font_cache);
 
   // The reference is the fallback font's own baseline, i.e. its BASE resource height.
   const int16_t expected =
@@ -542,8 +600,7 @@ PBL_TEST(text_resources, fallback_not_used_when_present) {
   // Step 1: capture the primary (GOTHIC_18) 'a' bytes.
   pbl_test_assert(text_resources_init_font(0, RESOURCE_ID_GOTHIC_18, 0, &s_font_info));
   memset(&s_font_cache, 0, sizeof(s_font_cache));
-  keyed_circular_cache_init(&s_font_cache.line_cache, s_font_cache.cache_keys,
-                            s_font_cache.cache_data, sizeof(LineCacheData), LINE_CACHE_SIZE);
+  text_resources_reset_cache(&s_font_cache);
 
   const GlyphData *primary_g = text_resources_get_glyph(&s_font_cache, 'a', &s_font_info, nullptr);
   pbl_test_assert(primary_g != nullptr);
@@ -564,8 +621,7 @@ PBL_TEST(text_resources, fallback_not_used_when_present) {
 
   // Fresh cache so there is no stale entry from the primary fetch above.
   memset(&s_font_cache, 0, sizeof(s_font_cache));
-  keyed_circular_cache_init(&s_font_cache.line_cache, s_font_cache.cache_keys,
-                            s_font_cache.cache_data, sizeof(LineCacheData), LINE_CACHE_SIZE);
+  text_resources_reset_cache(&s_font_cache);
 
   const GlyphData *fallback_g = text_resources_get_glyph(&s_font_cache, 'a', &s_fallback, nullptr);
   pbl_test_assert(fallback_g != nullptr);
@@ -584,8 +640,7 @@ PBL_TEST(text_resources, fallback_not_used_when_present) {
   // The result must equal the CAPTURED PRIMARY bytes, proving the fallback was not consulted.
   s_test_fallback_font = &s_fallback;
   memset(&s_font_cache, 0, sizeof(s_font_cache));
-  keyed_circular_cache_init(&s_font_cache.line_cache, s_font_cache.cache_keys,
-                            s_font_cache.cache_data, sizeof(LineCacheData), LINE_CACHE_SIZE);
+  text_resources_reset_cache(&s_font_cache);
 
   const GlyphData *result_g = text_resources_get_glyph(&s_font_cache, 'a', &s_font_info, nullptr);
   pbl_test_assert(result_g != nullptr);
@@ -628,8 +683,7 @@ PBL_TEST(text_resources, fallback_miss_yields_primary_wildcard) {
 
 static void prv_reset_font_cache(void) {
   memset(&s_font_cache, 0, sizeof(s_font_cache));
-  keyed_circular_cache_init(&s_font_cache.line_cache, s_font_cache.cache_keys,
-                            s_font_cache.cache_data, sizeof(LineCacheData), LINE_CACHE_SIZE);
+  text_resources_reset_cache(&s_font_cache);
 }
 
 // Looks up codepoint in font after the same codepoint was looked up in other_font, which leaves
@@ -696,8 +750,7 @@ PBL_TEST(text_resources, extension_routed_miss_rescued_from_base) {
   pbl_test_assert(s_font_info.extended);
 
   memset(&s_font_cache, 0, sizeof(s_font_cache));
-  keyed_circular_cache_init(&s_font_cache.line_cache, s_font_cache.cache_keys,
-                            s_font_cache.cache_data, sizeof(LineCacheData), LINE_CACHE_SIZE);
+  text_resources_reset_cache(&s_font_cache);
 
   GlyphLocation loc = {.baseline_adjust = -1};
   const GlyphData *g = text_resources_get_glyph(&s_font_cache, PI, &s_font_info, &loc);
@@ -733,8 +786,7 @@ PBL_TEST(text_resources, base_routed_miss_rescued_from_extension) {
   pbl_test_assert(s_font_info.extended);
 
   memset(&s_font_cache, 0, sizeof(s_font_cache));
-  keyed_circular_cache_init(&s_font_cache.line_cache, s_font_cache.cache_keys,
-                            s_font_cache.cache_data, sizeof(LineCacheData), LINE_CACHE_SIZE);
+  text_resources_reset_cache(&s_font_cache);
 
   GlyphLocation loc = {.baseline_adjust = -1};
   const GlyphData *g = text_resources_get_glyph(&s_font_cache, ELLIPSIS, &s_font_info, &loc);
@@ -777,8 +829,7 @@ PBL_TEST(text_resources, in_font_rescue_regressions) {
   pbl_test_assert(s_font_info.extended);
 
   memset(&s_font_cache, 0, sizeof(s_font_cache));
-  keyed_circular_cache_init(&s_font_cache.line_cache, s_font_cache.cache_keys,
-                            s_font_cache.cache_data, sizeof(LineCacheData), LINE_CACHE_SIZE);
+  text_resources_reset_cache(&s_font_cache);
 
   // (a) routed resource wins: U+2026 resolves to the BASE bytes, not the extension's.
   const GlyphData *g_ellipsis =
