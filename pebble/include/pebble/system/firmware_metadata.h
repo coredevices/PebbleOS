@@ -74,6 +74,8 @@ typedef enum FirmwareMetadataPlatform {
   FirmwareMetadataPlatformPebbleGetafixDVT = 20,
   /** Getafix (Pebble Round 2), DVT2. */
   FirmwareMetadataPlatformPebbleGetafixDVT2 = 21,
+  /** Obelix (Pebble Time 2), PVT2. */
+  FirmwareMetadataPlatformPebbleObelixPVT2 = 22,
 
   /** Original Pebble bigboard. */
   FirmwareMetadataPlatformPebbleOneBigboard = 0xff,
@@ -155,6 +157,8 @@ static_assert(sizeof(struct FirmwareMetadata) ==
 #define FIRMWARE_METADATA_HW_PLATFORM (FirmwareMetadataPlatformPebbleObelixDVT)
 #elifdef CONFIG_BOARD_OBELIX_PVT
 #define FIRMWARE_METADATA_HW_PLATFORM (FirmwareMetadataPlatformPebbleObelixPVT)
+#elifdef CONFIG_BOARD_OBELIX_PVT2
+#define FIRMWARE_METADATA_HW_PLATFORM (FirmwareMetadataPlatformPebbleObelixPVT2)
 #elifdef CONFIG_BOARD_OBELIX_BB2
 #define FIRMWARE_METADATA_HW_PLATFORM (FirmwareMetadataPlatformPebbleObelixBigboard2)
 #elifdef CONFIG_BOARD_GETAFIX_DVT

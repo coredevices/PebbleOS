@@ -8,7 +8,7 @@
 ```
 
 :Board: `obelix`
-:Revisions: `bb2`, `dvt`, `pvt`
+:Revisions: `bb2`, `dvt`, `pvt`, `pvt2`
 :SoC: SiFli SF32LB52
 :::
 
@@ -42,6 +42,7 @@ rate monitor, built around the SiFli SF32LB52.
 | `bb2` | Bring-up board (big board) |
 | `dvt` | Design validation units |
 | `pvt` | Production validation units |
+| `pvt2` | Production validation units with a Sharp LS015B7DD01 display |
 
 ## Connecting a programmer
 
