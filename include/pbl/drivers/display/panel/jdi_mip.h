@@ -15,10 +15,10 @@
  * @ingroup drivers_panel
  * @brief @ref drivers_panel driver for memory-in-pixel panels on the JDI parallel interface.
  *
- * Drives the JDI LPM015M135A and the Sharp LS013B7DD02, with their timing from devicetree. The
- * panel has two supplies: VLCD, raised first, and VDDP. Its VCOM is inverted by a PWM output at the
- * VCOM frequency, 50% duty cycle, while the image is on. Once powered down, the panel is kept off
- * for 500 ms before it is powered again.
+ * Drives the JDI LPM015M135A and the Sharp LS013B7DD02 and LS015B7DD01, with their timing from
+ * devicetree. The panel has two supplies: VLCD, raised first, and VDDP. Its VCOM is inverted by a
+ * PWM output at the VCOM frequency, 50% duty cycle, while the image is on. Once powered down, the
+ * panel is kept off for 500 ms before it is powered again.
  *
  * @code{.c}
  * PBL_PANEL_JDI_MIP_DEFINE(s_panel, "panel", &s_vddp, &s_vlcd, 746268, 200, 2, 6, 228, 0, 6, 3, 99,
