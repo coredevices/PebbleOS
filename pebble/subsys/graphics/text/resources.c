@@ -368,6 +368,24 @@ static bool prv_load_glyph_bitmap(Codepoint codepoint, const FontResource *font_
   return true;
 }
 
+//! Loads the bitmap of the glyph in glyph_buffer, and keeps it in the cache if it is small enough
+static bool prv_load_and_cache_glyph_bitmap(Codepoint codepoint, FontCache *font_cache,
+                                            const FontResource *font_res) {
+  LineCacheData *data = (LineCacheData *)font_cache->glyph_buffer;
+  if (!prv_load_glyph_bitmap(codepoint, font_res, data)) {
+    return false;
+  }
+  const size_t bitmap_size = PBL_DIV_ROUND_UP(data->header.width_px * data->header.height_px, 8);
+  if (CONFIG_GRAPHICS_TEXT_GLYPH_CACHE_BITMAP_SIZE > 0 &&
+      bitmap_size <= CONFIG_GRAPHICS_TEXT_GLYPH_CACHE_BITMAP_SIZE) {
+    void *item = keyed_circular_cache_get(&font_cache->line_cache, font_cache->glyph_buffer_key);
+    if (item) {
+      memcpy(item, data, sizeof(LineCacheItem));
+    }
+  }
+  return true;
+}
+
 static PBL_ALWAYS_INLINE const GlyphData *prv_get_glyph_metadata_from_spi(
     Codepoint codepoint, FontCache *font_cache, const FontResource *font_res, bool need_bitmap) {
   // Color glyph bodies do not fit the cache, the renderer streams them instead
@@ -390,15 +408,14 @@ static PBL_ALWAYS_INLINE const GlyphData *prv_get_glyph_metadata_from_spi(
   // keyed_circular_cache for this glyph.
   if (!cached) {
     cached = keyed_circular_cache_get(&font_cache->line_cache, cache_key);
-    // The keyed_circular_cache entry cannot store the bitmap.
+    // The keyed_circular_cache entry can only store small bitmaps.
     // Therefore, we need to copy the matched entry into `glyph_buffer` which does have the space
-    // to store the bitmap.
+    // to store any bitmap.
     if (cached) {
-      memcpy(font_cache->glyph_buffer, cached, sizeof(LineCacheData));
+      memcpy(font_cache->glyph_buffer, cached, sizeof(LineCacheItem));
       font_cache->glyph_buffer_key = cache_key;
       // Point `cached` at the glyph buffer.
       cached = (LineCacheData *)(font_cache->glyph_buffer);
-      cached->is_bitmap_loaded = false;
     }
   }
 
@@ -408,7 +425,7 @@ static PBL_ALWAYS_INLINE const GlyphData *prv_get_glyph_metadata_from_spi(
       return nullptr;
     }
     if (need_bitmap && !cached->is_bitmap_loaded &&
-        !prv_load_glyph_bitmap(codepoint, font_res, cached)) {
+        !prv_load_and_cache_glyph_bitmap(codepoint, font_cache, font_res)) {
       return nullptr;
     }
     return prv_line_cache_glyph(cached);
@@ -466,16 +483,16 @@ static PBL_ALWAYS_INLINE const GlyphData *prv_get_glyph_metadata_from_spi(
 
   LineCacheData *final_data = (LineCacheData *)(font_cache->glyph_buffer);
 
-  if (need_bitmap && !prv_load_glyph_bitmap(codepoint, font_res, final_data)) {
-    return nullptr;
-  }
-
-  // We push `data`, which will be cooked data if the bitmap is stored along with it, or
-  // the uncooked data if it's not. In reality, this only matters to compressed glyphs, since
+  // We push `data`, the uncooked data: the cooked data replaces it if its bitmap is small enough to
+  // be stored along with it. In reality, this only matters to compressed glyphs, since
   // compressed glyphs are the only case where the metadata gets modified.
   // The only time the data is cooked is when loading a bitmap and the glyph is compressed, in
   // which case the `num_rle_units` field is turned back into `height_px`.
   keyed_circular_cache_push(&font_cache->line_cache, cache_key, data);
+
+  if (need_bitmap && !prv_load_and_cache_glyph_bitmap(codepoint, font_cache, font_res)) {
+    return nullptr;
+  }
 
   // We return `final_data` though, because that has the actual metadata info that needs to be
   // used.
@@ -893,7 +910,7 @@ void text_resources_reset_cache(FontCache *font_cache) {
   memset(font_cache->cache_keys, 0, sizeof(font_cache->cache_keys));
   memset(font_cache->cache_data, 0, sizeof(font_cache->cache_data));
   keyed_circular_cache_init(&font_cache->line_cache, font_cache->cache_keys, font_cache->cache_data,
-                            sizeof(LineCacheData), LINE_CACHE_SIZE);
+                            sizeof(LineCacheItem), LINE_CACHE_SIZE);
   font_cache->glyph_buffer_key = 0;
   font_cache->offset_table_id = -1;
   font_cache->cached_font = NULL;

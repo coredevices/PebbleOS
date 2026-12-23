@@ -85,6 +85,26 @@ config GRAPHICS_TEXT_EXTRA_FONTS
       Number of fonts that can extend a system font with the glyphs it lacks,
       as the fonts of other languages.
 
+config GRAPHICS_TEXT_GLYPH_CACHE_SIZE
+    int "Cached glyphs"
+    depends on GRAPHICS_TEXT
+    default 30
+    range 1 1024
+    help
+      Number of glyphs each graphics context remembers. Reading one again
+      takes several reads of its font.
+
+config GRAPHICS_TEXT_GLYPH_CACHE_BITMAP_SIZE
+    int "Largest cached glyph bitmap"
+    depends on GRAPHICS_TEXT
+    default 0
+    range 0 GRAPHICS_TEXT_MAX_GLYPH_SIZE
+    help
+      Size in bytes each cached glyph has for its bitmap.
+      The bitmaps of larger glyphs, or of all with 0, are read from the font
+      every time they are drawn, which is slow for fonts in the file system,
+      as those of language packs.
+
 config GRAPHICS_ANIMATION
     bool "Animation"
     depends on GRAPHICS_DRAW
