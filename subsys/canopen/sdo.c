@@ -32,10 +32,6 @@ enum {
   SDO_UPLOAD,
 };
 
-static void prv_respond(struct pbl_canopen *co, const uint8_t data[8]) {
-  pbl_canopen__send(co, PBL_CANOPEN__COB_SDO_TX + co->cfg.node_id, data, 8U);
-}
-
 static void prv_end(struct pbl_canopen *co) {
   co->sdo.state = SDO_IDLE;
   co->sdo.entry = nullptr;
@@ -48,7 +44,7 @@ static void prv_abort(struct pbl_canopen *co, uint16_t index, uint8_t subindex, 
   pbl_put_le16(index, &data[1]);
   data[3] = subindex;
   pbl_put_le32(code, &data[4]);
-  prv_respond(co, data);
+  co->tp->sdo_send(co, data, sizeof(data), nullptr, 0U);
   prv_end(co);
 }
 
@@ -84,8 +80,9 @@ static uint32_t prv_lookup(struct pbl_canopen *co, uint16_t index, uint8_t subin
                                                       : PBL_CANOPEN__ABORT_NO_OBJECT;
 }
 
-static void prv_download_init(struct pbl_canopen *co, const uint8_t *req, uint16_t index,
-                              uint8_t subindex) {
+static void prv_download_init(struct pbl_canopen *co, const uint8_t *req, size_t req_len,
+                              uint16_t index, uint8_t subindex) {
+  const struct pbl_canopen_od *od = co->cfg.od;
   const struct pbl_canopen_od_entry *e;
   uint8_t data[8] = {SCS_DOWNLOAD_INIT << 5};
   uint32_t abort = prv_lookup(co, index, subindex, &e);
@@ -109,26 +106,38 @@ static void prv_download_init(struct pbl_canopen *co, const uint8_t *req, uint16
     }
   } else {
     uint32_t size = (req[0] & SDO_S) != 0U ? pbl_get_le32(&req[4]) : e->size;
+    size_t len = req_len - 8U;
 
-    if (size > e->size) {
+    if (size > e->size || len > size || len > od->buf_size) {
       prv_abort(co, index, subindex, PBL_CANOPEN__ABORT_TYPE_LEN_HIGH);
       return;
     }
-    co->sdo.state = SDO_DOWNLOAD;
-    co->sdo.size = (req[0] & SDO_S) != 0U ? size : 0U;
-    co->sdo.offset = 0U;
-    co->sdo.toggle = false;
-    prv_arm(co);
+
+    memcpy(od->buf, &req[8], len);
+    if ((req[0] & SDO_S) != 0U && len == size && len > 0U) {
+      abort = pbl_canopen__od_write_bus(co, e, od->buf, len);
+      if (abort != 0U) {
+        prv_abort(co, index, subindex, abort);
+        return;
+      }
+      prv_end(co);
+    } else {
+      co->sdo.state = SDO_DOWNLOAD;
+      co->sdo.size = (req[0] & SDO_S) != 0U ? size : 0U;
+      co->sdo.offset = (uint32_t)len;
+      co->sdo.toggle = false;
+      prv_arm(co);
+    }
   }
 
   memcpy(&data[1], &req[1], 3U);
-  prv_respond(co, data);
+  co->tp->sdo_send(co, data, sizeof(data), nullptr, 0U);
 }
 
-static void prv_download_segment(struct pbl_canopen *co, const uint8_t *req) {
+static void prv_download_segment(struct pbl_canopen *co, const uint8_t *req, size_t req_len) {
   const struct pbl_canopen_od *od = co->cfg.od;
   uint8_t data[8] = {SCS_DOWNLOAD_SEGMENT << 5};
-  size_t len = 7U - ((req[0] >> 1) & 0x7U);
+  size_t len = req_len > 8U ? req_len - 1U : 7U - ((req[0] >> 1) & 0x7U);
   bool toggle = (req[0] & SDO_TOGGLE) != 0U;
   uint32_t abort;
 
@@ -165,7 +174,7 @@ static void prv_download_segment(struct pbl_canopen *co, const uint8_t *req) {
   }
 
   data[0] |= toggle ? SDO_TOGGLE : 0U;
-  prv_respond(co, data);
+  co->tp->sdo_send(co, data, sizeof(data), nullptr, 0U);
 }
 
 static void prv_upload_init(struct pbl_canopen *co, const uint8_t *req, uint16_t index,
@@ -174,6 +183,7 @@ static void prv_upload_init(struct pbl_canopen *co, const uint8_t *req, uint16_t
   const struct pbl_canopen_od_entry *e;
   uint8_t data[8] = {SCS_UPLOAD_INIT << 5};
   uint32_t abort = prv_lookup(co, index, subindex, &e);
+  size_t inline_len;
   size_t len;
 
   if (abort == 0U && (e->attr & PBL_CANOPEN_ATTR_READ) == 0U) {
@@ -189,28 +199,36 @@ static void prv_upload_init(struct pbl_canopen *co, const uint8_t *req, uint16_t
   if (len <= 4U && len > 0U) {
     data[0] |= (uint8_t)(((4U - len) << 2) | SDO_E | SDO_S);
     pbl_canopen__od_to_wire(e, &data[4], len);
-  } else {
-    if (len > od->buf_size) {
-      prv_abort(co, index, subindex, PBL_CANOPEN__ABORT_GENERAL);
-      return;
-    }
-    pbl_canopen__od_to_wire(e, od->buf, len);
-    data[0] |= SDO_S;
-    pbl_put_le32((uint32_t)len, &data[4]);
+    co->tp->sdo_send(co, data, sizeof(data), nullptr, 0U);
+    return;
+  }
+
+  if (len > od->buf_size) {
+    prv_abort(co, index, subindex, PBL_CANOPEN__ABORT_GENERAL);
+    return;
+  }
+
+  pbl_canopen__od_to_wire(e, od->buf, len);
+  data[0] |= SDO_S;
+  pbl_put_le32((uint32_t)len, &data[4]);
+  inline_len = PBL_MIN(len, co->sdo.max - 8U);
+  /* Without room for data, the data follows in segments, even none. */
+  if (inline_len < len || co->sdo.max == 8U) {
     co->sdo.entry = e;
     co->sdo.state = SDO_UPLOAD;
     co->sdo.size = (uint32_t)len;
-    co->sdo.offset = 0U;
+    co->sdo.offset = (uint32_t)inline_len;
     co->sdo.toggle = false;
     prv_arm(co);
   }
 
-  prv_respond(co, data);
+  co->tp->sdo_send(co, data, sizeof(data), od->buf, inline_len);
 }
 
 static void prv_upload_segment(struct pbl_canopen *co, const uint8_t *req) {
-  uint8_t data[8] = {SCS_UPLOAD_SEGMENT << 5};
+  uint8_t data[1] = {SCS_UPLOAD_SEGMENT << 5};
   bool toggle = (req[0] & SDO_TOGGLE) != 0U;
+  uint32_t offset;
   size_t len;
 
   if (co->sdo.state != SDO_UPLOAD) {
@@ -222,10 +240,10 @@ static void prv_upload_segment(struct pbl_canopen *co, const uint8_t *req) {
     return;
   }
 
-  len = PBL_MIN(co->sdo.size - co->sdo.offset, 7U);
-  memcpy(&data[1], &co->cfg.od->buf[co->sdo.offset], len);
+  len = PBL_MIN(co->sdo.size - co->sdo.offset, co->sdo.max - 1U);
+  data[0] |= (uint8_t)((toggle ? SDO_TOGGLE : 0U) | (len < 7U ? (7U - len) << 1 : 0U));
+  offset = co->sdo.offset;
   co->sdo.offset += len;
-  data[0] |= (uint8_t)((toggle ? SDO_TOGGLE : 0U) | ((7U - len) << 1));
 
   if (co->sdo.offset == co->sdo.size) {
     data[0] |= SDO_C;
@@ -235,7 +253,7 @@ static void prv_upload_segment(struct pbl_canopen *co, const uint8_t *req) {
     prv_arm(co);
   }
 
-  prv_respond(co, data);
+  co->tp->sdo_send(co, data, sizeof(data), &co->cfg.od->buf[offset], len);
 }
 
 void pbl_canopen__sdo_init(struct pbl_canopen *co) {
@@ -246,13 +264,12 @@ void pbl_canopen__sdo_reset(struct pbl_canopen *co) {
   prv_end(co);
 }
 
-void pbl_canopen__sdo_receive(struct pbl_canopen *co, const struct pbl_canopen__frame *f) {
-  const uint8_t *req = f->data;
+void pbl_canopen__sdo_receive(struct pbl_canopen *co, const uint8_t *req, size_t len) {
   uint16_t index = pbl_get_le16(&req[1]);
   uint8_t subindex = req[3];
   uint8_t ccs = req[0] >> 5;
 
-  if (f->len != 8U) {
+  if (len < 8U || len > co->sdo.max) {
     return;
   }
 
@@ -267,10 +284,10 @@ void pbl_canopen__sdo_receive(struct pbl_canopen *co, const struct pbl_canopen__
 
   switch (ccs) {
     case CCS_DOWNLOAD_INIT:
-      prv_download_init(co, req, index, subindex);
+      prv_download_init(co, req, len, index, subindex);
       break;
     case CCS_DOWNLOAD_SEGMENT:
-      prv_download_segment(co, req);
+      prv_download_segment(co, req, len);
       break;
     case CCS_UPLOAD_INIT:
       prv_upload_init(co, req, index, subindex);

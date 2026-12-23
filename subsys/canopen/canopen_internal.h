@@ -71,12 +71,38 @@
 
 /* Node */
 
+/* What the node runs on, with the node locked. */
+struct pbl_canopen__transport {
+  /* Join the network. Returns 0 or a negative errno. */
+  int (*start)(struct pbl_canopen *co);
+  /* Leave it, unlocked, cancelling the transport's work. Returns 0 or a negative errno. */
+  int (*stop)(struct pbl_canopen *co);
+  /* Stop communicating, for a reset, before the defaults are restored. */
+  void (*reset_begin)(struct pbl_canopen *co);
+  /* Start communicating again, once the defaults are restored, and set the NMT state. */
+  void (*reset_end)(struct pbl_canopen *co);
+  /* The NMT state changed from @p old. */
+  void (*nmt)(struct pbl_canopen *co, enum pbl_canopen_nmt_state old);
+  /*
+   * Send an SDO response or abort: @p hdr_len bytes of header, then @p len bytes of data, up to
+   * the node's largest SDO message in all, padded with zeros to 8.
+   */
+  void (*sdo_send)(struct pbl_canopen *co, const uint8_t *hdr, size_t hdr_len, const uint8_t *data,
+                   size_t len);
+  /* Send an emergency message. */
+  void (*emcy_send)(struct pbl_canopen *co, const struct pbl_canopen__emcy *emcy);
+  /* Check a value written to a communication entry: 0 or an SDO abort code. */
+  uint32_t (*check)(struct pbl_canopen *co, const struct pbl_canopen_od_entry *e, uint32_t val);
+  /* A communication entry was written. */
+  void (*written)(struct pbl_canopen *co, const struct pbl_canopen_od_entry *e);
+  /* The value of an entry mappable to a TPDO changed. */
+  void (*changed)(struct pbl_canopen *co, const struct pbl_canopen_od_entry *e);
+};
+
 extern struct pbl_workq pbl_canopen__workq;
 
-void pbl_canopen__comm_error(struct pbl_canopen *co);
-void pbl_canopen__send(struct pbl_canopen *co, uint32_t id, const uint8_t *data, uint8_t len);
-void pbl_canopen__hb_config(struct pbl_canopen *co);
-uint32_t pbl_canopen__hb_consumer_check(struct pbl_canopen *co, uint8_t sub, uint32_t val);
+void pbl_canopen__set_nmt(struct pbl_canopen *co, enum pbl_canopen_nmt_state state);
+void pbl_canopen__reset(struct pbl_canopen *co, enum pbl_canopen_reset reset);
 
 /* Object dictionary */
 
@@ -100,32 +126,24 @@ void pbl_canopen__od_reset(struct pbl_canopen *co, bool app);
 
 void pbl_canopen__sdo_init(struct pbl_canopen *co);
 void pbl_canopen__sdo_reset(struct pbl_canopen *co);
-void pbl_canopen__sdo_receive(struct pbl_canopen *co, const struct pbl_canopen__frame *f);
+void pbl_canopen__sdo_receive(struct pbl_canopen *co, const uint8_t *req, size_t len);
 
-/* PDOs and SYNC */
+/* PDO mapping */
 
-void pbl_canopen__pdo_init(struct pbl_canopen *co);
-void pbl_canopen__pdo_config_all(struct pbl_canopen *co);
-void pbl_canopen__pdo_stop(struct pbl_canopen *co);
-void pbl_canopen__sync_stop(struct pbl_canopen *co);
-void pbl_canopen__pdo_nmt(struct pbl_canopen *co);
-bool pbl_canopen__pdo_receive(struct pbl_canopen *co, const struct pbl_canopen__frame *f);
-void pbl_canopen__sync_receive(struct pbl_canopen *co, const struct pbl_canopen__frame *f);
-int pbl_canopen__tpdo_request(struct pbl_canopen *co, uint16_t num);
-void pbl_canopen__tpdo_changed(struct pbl_canopen *co, const struct pbl_canopen_od_entry *e);
-uint32_t pbl_canopen__pdo_check(struct pbl_canopen *co, const struct pbl_canopen_od_entry *e,
-                                const void *val);
-void pbl_canopen__pdo_written(struct pbl_canopen *co, const struct pbl_canopen_od_entry *e);
+/*
+ * Resolve the first @p count entries of mapping @p map_index, up to @p max_len bytes, into @p map
+ * and @p map_len if not NULL, NULL entries for dummies. Returns 0 or an SDO abort code.
+ */
+uint32_t pbl_canopen__pdo_map(struct pbl_canopen *co, uint16_t map_index, bool tx, uint8_t count,
+                              size_t max_len, const struct pbl_canopen_od_entry **map,
+                              uint8_t *map_len, size_t *len);
 
 /* Emergency */
 
-void pbl_canopen__emcy_init(struct pbl_canopen *co);
 void pbl_canopen__emcy_reset(struct pbl_canopen *co);
 int pbl_canopen__emcy_raise(struct pbl_canopen *co, uint16_t code, uint8_t reg,
                             const uint8_t *msef);
 int pbl_canopen__emcy_clear(struct pbl_canopen *co, uint16_t code);
-uint32_t pbl_canopen__emcy_check(struct pbl_canopen *co, const struct pbl_canopen_od_entry *e,
-                                 const void *val);
 
 /* Parameter storage */
 
@@ -143,4 +161,41 @@ uint32_t pbl_canopen__cia402_check(struct pbl_canopen *co, const struct pbl_cano
 void pbl_canopen__cia402_written(struct pbl_canopen *co, const struct pbl_canopen_od_entry *e);
 void pbl_canopen__cia402_nmt(struct pbl_canopen *co, enum pbl_canopen_nmt_state old);
 void pbl_canopen__cia402_reset(struct pbl_canopen *co);
+#endif
+
+/* EtherCAT */
+
+#ifdef CONFIG_CANOPEN_ETHERCAT
+extern const struct pbl_canopen__transport pbl_canopen__ethercat;
+
+int pbl_canopen__ethercat_init(struct pbl_canopen *co);
+#endif
+
+/* CAN */
+
+#ifdef CONFIG_CANOPEN_CAN
+extern const struct pbl_canopen__transport pbl_canopen__can;
+
+void pbl_canopen__can_init(struct pbl_canopen *co);
+void pbl_canopen__comm_error(struct pbl_canopen *co);
+void pbl_canopen__send(struct pbl_canopen *co, uint32_t id, const uint8_t *data, uint8_t len);
+void pbl_canopen__hb_config(struct pbl_canopen *co);
+uint32_t pbl_canopen__hb_consumer_check(struct pbl_canopen *co, uint8_t sub, uint32_t val);
+void pbl_canopen__emcy_can_init(struct pbl_canopen *co);
+void pbl_canopen__emcy_can_reset(struct pbl_canopen *co);
+void pbl_canopen__emcy_can_send(struct pbl_canopen *co, const struct pbl_canopen__emcy *emcy);
+uint32_t pbl_canopen__emcy_can_check(struct pbl_canopen *co, uint32_t val);
+
+void pbl_canopen__pdo_init(struct pbl_canopen *co);
+void pbl_canopen__pdo_config_all(struct pbl_canopen *co);
+void pbl_canopen__pdo_stop(struct pbl_canopen *co);
+void pbl_canopen__sync_stop(struct pbl_canopen *co);
+void pbl_canopen__pdo_nmt(struct pbl_canopen *co);
+bool pbl_canopen__pdo_receive(struct pbl_canopen *co, const struct pbl_canopen__frame *f);
+void pbl_canopen__sync_receive(struct pbl_canopen *co, const struct pbl_canopen__frame *f);
+int pbl_canopen__tpdo_request(struct pbl_canopen *co, uint16_t num);
+void pbl_canopen__tpdo_changed(struct pbl_canopen *co, const struct pbl_canopen_od_entry *e);
+uint32_t pbl_canopen__pdo_check(struct pbl_canopen *co, const struct pbl_canopen_od_entry *e,
+                                uint32_t val);
+void pbl_canopen__pdo_written(struct pbl_canopen *co, const struct pbl_canopen_od_entry *e);
 #endif

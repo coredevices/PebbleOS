@@ -1,0 +1,9 @@
+description: EtherCAT CiA 402 drive with a simulated motor, over CANopen over EtherCAT, in profile velocity and cyclic synchronous position and velocity modes, driven by a host master script
+expect:
+  - 'drive: EtherCAT device started'
+roles:
+  - esc
+integration:
+  - native
+# Needs an EtherCAT master, master.py on the host
+build_only: true

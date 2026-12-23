@@ -3,11 +3,9 @@
 
 menuconfig CANOPEN
     bool "CANopen"
-    depends on CAN
     help
-      CANopen device (CiA 301): NMT slave, heartbeat, SDO server, PDOs,
-      SYNC consumer and emergency producer, with an object dictionary
-      generated from YAML.
+      CANopen device (CiA 301): object dictionary generated from YAML,
+      SDO server and emergency producer, on a CAN bus or over EtherCAT.
 
 if CANOPEN
 
@@ -21,6 +19,16 @@ config CANOPEN_THREAD_PRIO
 config CANOPEN_THREAD_STACK_SIZE
     int "Thread stack size in bytes"
     default 1536
+
+config CANOPEN_CAN
+    bool "CAN"
+    default y
+    depends on CAN
+    help
+      Run nodes on a CAN controller: NMT slave, heartbeat, SDO server,
+      PDOs, SYNC consumer and emergency producer.
+
+if CANOPEN_CAN
 
 config CANOPEN_RX_QUEUE_SIZE
     int "Received frames queued per node"
@@ -39,6 +47,28 @@ config CANOPEN_TX_QUEUE_SIZE
       synchronous TPDO due at once, so this needs room for all of them,
       a heartbeat and an emergency message.
 
+config CANOPEN_EMCY_QUEUE
+    int "Emergency messages held back by the inhibit time"
+    default 4
+    range 1 255
+
+endif # CANOPEN_CAN
+
+config CANOPEN_ETHERCAT
+    bool "EtherCAT"
+    default y
+    depends on ETHERCAT
+    help
+      Run nodes on an EtherCAT slave controller, CANopen over EtherCAT
+      (CoE): SDO and emergency messages in the mailbox, PDOs in the
+      process data.
+
+config CANOPEN_ETHERCAT_PDO_ENTRIES
+    int "Entries mapped to the process data, outputs or inputs"
+    default 32
+    range 1 255
+    depends on CANOPEN_ETHERCAT
+
 config CANOPEN_SDO_TIMEOUT_MS
     int "SDO segmented transfer timeout in milliseconds"
     default 1000
@@ -46,11 +76,6 @@ config CANOPEN_SDO_TIMEOUT_MS
 config CANOPEN_EMCY_ACTIVE
     int "Errors raised at once per node"
     default 8
-    range 1 255
-
-config CANOPEN_EMCY_QUEUE
-    int "Emergency messages held back by the inhibit time"
-    default 4
     range 1 255
 
 config CANOPEN_STORAGE

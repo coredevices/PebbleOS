@@ -67,69 +67,25 @@ static bool prv_restricted(uint32_t id) {
          (id >= 0x701U && id <= 0x7ffU);
 }
 
-static bool prv_is_dummy(uint16_t index) {
-  return index >= PBL_CANOPEN_TYPE_BOOLEAN && index <= PBL_CANOPEN_TYPE_UNSIGNED32;
-}
-
-static uint8_t prv_dummy_size(uint16_t index) {
-  static const uint8_t sizes[] = {1U, 1U, 2U, 4U, 1U, 2U, 4U};
-
-  return sizes[index - 1U];
-}
-
 /* Resolve the first @p count entries of mapping @p map_index, into @p pdo if not NULL. */
 static uint32_t prv_resolve(struct pbl_canopen *co, uint16_t map_index, bool tx, uint8_t count,
                             struct pbl_canopen__pdo *pdo) {
-  const struct pbl_canopen_od *od = co->cfg.od;
-  uint8_t attr = tx ? PBL_CANOPEN_ATTR_TPDO : PBL_CANOPEN_ATTR_RPDO;
-  size_t total = 0U;
+  size_t len;
+  uint32_t abort;
 
   if (count > PBL_CANOPEN_PDO_MAX_MAP) {
     return PBL_CANOPEN__ABORT_VALUE;
   }
 
-  for (uint8_t i = 0U; i < count; i++) {
-    uint32_t m = pbl_canopen__od_get_u32(od, map_index, i + 1U);
-    uint16_t index = (uint16_t)(m >> 16);
-    uint8_t subindex = (uint8_t)(m >> 8);
-    uint8_t bits = (uint8_t)m;
-    const struct pbl_canopen_od_entry *e = nullptr;
-    uint8_t len;
-
-    if (bits == 0U || (bits % 8U) != 0U) {
-      return PBL_CANOPEN__ABORT_NO_MAP;
-    }
-    len = bits / 8U;
-
-    if (!tx && prv_is_dummy(index)) {
-      if (prv_dummy_size(index) != len) {
-        return PBL_CANOPEN__ABORT_NO_MAP;
-      }
-    } else {
-      e = pbl_canopen__od_find(od, index, subindex);
-      if (e == nullptr) {
-        return PBL_CANOPEN__ABORT_NO_OBJECT;
-      }
-      if ((e->attr & attr) == 0U || e->size != len) {
-        return PBL_CANOPEN__ABORT_NO_MAP;
-      }
-    }
-
-    total += len;
-    if (total > PBL_CAN_MAX_LEN) {
-      return PBL_CANOPEN__ABORT_MAP_LEN;
-    }
-
-    if (pdo != nullptr) {
-      pdo->map[i] = e;
-      pdo->map_len[i] = len;
-    }
+  abort = pbl_canopen__pdo_map(co, map_index, tx, count, PBL_CAN_MAX_LEN,
+                               pdo != nullptr ? pdo->map : nullptr,
+                               pdo != nullptr ? pdo->map_len : nullptr, &len);
+  if (abort != 0U || pdo == nullptr) {
+    return abort;
   }
 
-  if (pdo != nullptr) {
-    pdo->num_map = count;
-    pdo->len = (uint8_t)total;
-  }
+  pdo->num_map = count;
+  pdo->len = (uint8_t)len;
 
   return 0U;
 }
@@ -260,11 +216,11 @@ static void prv_config(struct pbl_canopen *co, struct pbl_canopen__pdo *pdo, boo
 }
 
 static void prv_sync_timeout(struct pbl_work *work) {
-  struct pbl_canopen *co = PBL_CONTAINER_OF(work, struct pbl_canopen, sync_timeout.work);
+  struct pbl_canopen *co = PBL_CONTAINER_OF(work, struct pbl_canopen, can.sync_timeout.work);
 
   (void)pbl_mutex_lock(&co->lock, PBL_FOREVER);
-  if (co->started && co->sync_seen) {
-    co->sync_seen = false;
+  if (co->started && co->can.sync_seen) {
+    co->can.sync_seen = false;
     (void)pbl_canopen__emcy_raise(co, PBL_CANOPEN__EMCY_SYNC_TIMEOUT, PBL_CANOPEN__ERR_REG_COMM,
                                   nullptr);
     pbl_canopen__comm_error(co);
@@ -273,8 +229,8 @@ static void prv_sync_timeout(struct pbl_work *work) {
 }
 
 void pbl_canopen__sync_stop(struct pbl_canopen *co) {
-  pbl_delayed_work_cancel(&co->sync_timeout);
-  co->sync_seen = false;
+  pbl_delayed_work_cancel(&co->can.sync_timeout);
+  co->can.sync_seen = false;
 }
 
 /* Whether a SYNC window runs and the time since the last SYNC, at @p cycles, is past it. */
@@ -287,18 +243,18 @@ static bool prv_sync_window_passed(struct pbl_canopen *co, uint32_t cycles) {
     return false;
   }
   /* The cycle counter wraps within seconds: past a second, go by the uptime. */
-  if (pbl_uptime_ticks() - co->sync_ticks > PBL_TICK_HZ) {
+  if (pbl_uptime_ticks() - co->can.sync_ticks > PBL_TICK_HZ) {
     return true;
   }
 
-  us = (uint64_t)(cycles - co->sync_cycles) * 1000000U / hz;
+  us = (uint64_t)(cycles - co->can.sync_cycles) * 1000000U / hz;
   return us > window;
 }
 
 void pbl_canopen__pdo_init(struct pbl_canopen *co) {
   const struct pbl_canopen_od *od = co->cfg.od;
 
-  pbl_delayed_work_init(&co->sync_timeout, prv_sync_timeout);
+  pbl_delayed_work_init(&co->can.sync_timeout, prv_sync_timeout);
 
   for (uint16_t i = 0U; i < od->num_rpdos; i++) {
     struct pbl_canopen__rpdo *r = &od->rpdos[i];
@@ -362,8 +318,7 @@ void pbl_canopen__pdo_nmt(struct pbl_canopen *co) {
 }
 
 uint32_t pbl_canopen__pdo_check(struct pbl_canopen *co, const struct pbl_canopen_od_entry *e,
-                                const void *val) {
-  uint32_t v = *(const uint32_t *)val;
+                                uint32_t v) {
   uint16_t n;
   enum prv_kind kind = prv_kind(co, e->index, &n);
   bool tx = kind == KIND_TPDO_COMM || kind == KIND_TPDO_MAP;
@@ -545,14 +500,14 @@ void pbl_canopen__sync_receive(struct pbl_canopen *co, const struct pbl_canopen_
     return;
   }
 
-  co->sync_ticks = pbl_uptime_ticks();
-  co->sync_cycles = f->cycles;
+  co->can.sync_ticks = pbl_uptime_ticks();
+  co->can.sync_cycles = f->cycles;
   if (period != 0U) {
     /* Lost after one and a half periods */
-    pbl_delayed_work_reschedule(&pbl_canopen__workq, &co->sync_timeout,
+    pbl_delayed_work_reschedule(&pbl_canopen__workq, &co->can.sync_timeout,
                                 PBL_TICKS(PBL_US_TO_TICKS_CEIL((uint64_t)period * 3U / 2U)));
-    if (!co->sync_seen) {
-      co->sync_seen = true;
+    if (!co->can.sync_seen) {
+      co->can.sync_seen = true;
       (void)pbl_canopen__emcy_clear(co, PBL_CANOPEN__EMCY_SYNC_TIMEOUT);
     }
   }
