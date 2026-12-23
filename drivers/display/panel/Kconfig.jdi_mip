@@ -4,11 +4,12 @@
 config PANEL_JDI_MIP
     bool "Memory-in-pixel panels"
     default y
-    depends on DT_HAS_JDI_LPM015M135A_ENABLED || DT_HAS_SHARP_LS013B7DD02_ENABLED
+    depends on DT_HAS_JDI_LPM015M135A_ENABLED || DT_HAS_SHARP_LS013B7DD02_ENABLED || \
+               DT_HAS_SHARP_LS015B7DD01_ENABLED
     depends on PANEL
     select PANEL_JDI_PARALLEL
     select PWM
     select REGULATOR
     help
-      Support for the JDI LPM015M135A and Sharp LS013B7DD02 memory-in-pixel
-      panels on the JDI parallel interface.
+      Support for the JDI LPM015M135A, Sharp LS013B7DD02 and Sharp LS015B7DD01
+      memory-in-pixel panels on the JDI parallel interface.

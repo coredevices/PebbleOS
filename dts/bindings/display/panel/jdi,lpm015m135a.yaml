@@ -23,6 +23,7 @@ properties:
     enum:
       - jdi,lpm015m135a
       - sharp,ls013b7dd02
+      - sharp,ls015b7dd01
 
   vddp-supply:
     description: Pixel memory supply, raised after VLCD.

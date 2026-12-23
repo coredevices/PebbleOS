@@ -20,7 +20,7 @@ structure, its operations and the initializer macro.
 
 | Driver | Compatible | Kconfig |
 | --- | --- | --- |
-| Memory-in-pixel panels | `sharp,ls013b7dd02`, `jdi,lpm015m135a` | `CONFIG_PANEL_JDI_MIP` |
+| Memory-in-pixel panels | `sharp,ls013b7dd02`, `sharp,ls015b7dd01`, `jdi,lpm015m135a` | `CONFIG_PANEL_JDI_MIP` |
 | ChipOne CO5300 AMOLED panels | `chipone,co5300` | `CONFIG_PANEL_CO5300` |
 | Orise Tech OTM8009A | `orisetech,otm8009a` | `CONFIG_PANEL_OTM8009A` |
 | Sitronix ST7789 TFT panels | `sitronix,st7789h2` | `CONFIG_PANEL_ST7789` |
