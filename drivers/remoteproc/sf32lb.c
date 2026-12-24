@@ -178,6 +178,7 @@ static void prv_rom_config(const struct pbl_rproc_sf32lb *lcpu, uint8_t *config)
   memcpy(config + ROM_CFG_WDT_TIME, &wdt_time, sizeof(wdt_time));
   memcpy(config + ROM_CFG_WDT_CLK, &wdt_clk, sizeof(wdt_clk));
   memcpy(config + ROM_CFG_RC_CAL_IN_L, &rc_cal, sizeof(rc_cal));
+  memcpy(config + ROM_CFG_XTAL_ENABLED, &xtal_enabled, sizeof(xtal_enabled));
 
 #ifdef CONFIG_SOC_SF32LB57
   if (xtal_enabled == 0U) {
@@ -207,8 +208,6 @@ static void prv_rom_config(const struct pbl_rproc_sf32lb *lcpu, uint8_t *config)
     .bit_valid = PBL_BIT(6),
     .max_nb_of_hci_completed = 6,
   };
-
-  memcpy(config + ROM_CFG_XTAL_ENABLED, &xtal_enabled, sizeof(xtal_enabled));
 
   if (prv_rev_a4()) {
     memcpy(config + ROM_CFG_A4_HCPU_TX_QUEUE, &tx_queue, sizeof(tx_queue));
