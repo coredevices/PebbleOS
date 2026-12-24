@@ -137,6 +137,11 @@ pebble_unit_test(test_touch_service
     pebble/apps/common/applib/touch_service.c
 )
 
+pebble_unit_test(test_ble_central
+  SOURCES
+    pebble/apps/common/applib/ble_central.c
+)
+
 pebble_unit_test(test_dark_mode_service
   SOURCES
     pebble/apps/common/applib/dark_mode_service.c

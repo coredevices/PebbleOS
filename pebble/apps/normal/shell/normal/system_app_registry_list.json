@@ -689,6 +689,14 @@
       "ifdefs": [
         "CONFIG_TOUCH"
       ]
+    },
+    {
+      "id": -103,
+      "enum": "BLE_HRM_DEMO",
+      "md_fn": "ble_hrm_demo_get_app_info",
+      "ifdefs": [
+        "CONFIG_DEMO_APP_BLE_HRM_DEMO"
+      ]
     }
   ]
 }

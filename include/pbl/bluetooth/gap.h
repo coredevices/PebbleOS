@@ -3,6 +3,9 @@
 
 #pragma once
 
+#include <stdbool.h>
+#include <stdint.h>
+
 struct ble_gap_event;
 
 /**
@@ -28,5 +31,18 @@ struct ble_gap_event;
  * @return 0, or what the event asks for.
  */
 int pbl_bt_gap_event_handler(struct ble_gap_event *event, void *arg);
+
+/**
+ * @brief Tell whether the device made a connection itself, as a central.
+ *
+ * The phone connects to the device, which advertises. The connections the device makes are to
+ * accessories, which are not trusted as the phone is: the handlers of the phone's connection and
+ * the services meant for it leave them alone. A disconnection event tells it by its role.
+ *
+ * @param conn_handle Connection.
+ * @return true if the device connected to the peer, false if the peer connected or there is no
+ * such connection.
+ */
+bool pbl_bt_gap_is_central(uint16_t conn_handle);
 
 /** @} */

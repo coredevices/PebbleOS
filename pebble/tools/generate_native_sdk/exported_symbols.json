@@ -2,7 +2,7 @@
   "_notes": [ "You need to increase the revision for each change of this file AND",
               "increase PROCESS_INFO_CURRENT_SDK_VERSION_MINOR in pebble_process_info.h"
             ],
-  "revision" : "121",
+  "revision" : "122",
   "version" : "2.0",
   "files": [
     "pebble/include/pebble/applib/status.h",
@@ -53,6 +53,7 @@
     "pebble/include/pebble/applib/persist.h",
     "pebble/include/pebble/applib/worker.h",
     "include/pbl/util/uuid.h",
+    "pebble/include/pebble/applib/ble_central.h",
     "pebble/include/pebble/process_management/app_manager.h",
     "pebble/include/pebble/process_management/sdk_shims.h",
     "pebble/include/pebble/applib/graphics/fonts.h",
@@ -397,6 +398,287 @@
               "type": "function",
               "name": "platform_get_type",
               "addedRevision": "120"
+            }
+          ]
+        }, {
+          "type": "group",
+          "name": "BLECentral",
+          "addedRevision": "122",
+          "exports": [
+            {
+              "type": "define",
+              "name": "BLE_SIG_UUID",
+              "addedRevision": "122"
+            },
+            {
+              "type": "define",
+              "name": "BLE_AD_TYPE_FLAGS",
+              "addedRevision": "122"
+            },
+            {
+              "type": "define",
+              "name": "BLE_AD_TYPE_SERVICE_UUIDS16_INCOMPLETE",
+              "addedRevision": "122"
+            },
+            {
+              "type": "define",
+              "name": "BLE_AD_TYPE_SERVICE_UUIDS16",
+              "addedRevision": "122"
+            },
+            {
+              "type": "define",
+              "name": "BLE_AD_TYPE_SERVICE_UUIDS128_INCOMPLETE",
+              "addedRevision": "122"
+            },
+            {
+              "type": "define",
+              "name": "BLE_AD_TYPE_SERVICE_UUIDS128",
+              "addedRevision": "122"
+            },
+            {
+              "type": "define",
+              "name": "BLE_AD_TYPE_NAME_SHORT",
+              "addedRevision": "122"
+            },
+            {
+              "type": "define",
+              "name": "BLE_AD_TYPE_NAME",
+              "addedRevision": "122"
+            },
+            {
+              "type": "define",
+              "name": "BLE_AD_TYPE_TX_POWER",
+              "addedRevision": "122"
+            },
+            {
+              "type": "define",
+              "name": "BLE_AD_TYPE_SERVICE_DATA16",
+              "addedRevision": "122"
+            },
+            {
+              "type": "define",
+              "name": "BLE_AD_TYPE_MANUFACTURER_DATA",
+              "addedRevision": "122"
+            },
+            {
+              "type": "define",
+              "name": "BLE_CHARACTERISTIC_PROPERTY_READ",
+              "addedRevision": "122"
+            },
+            {
+              "type": "define",
+              "name": "BLE_CHARACTERISTIC_PROPERTY_WRITE_WITHOUT_RESPONSE",
+              "addedRevision": "122"
+            },
+            {
+              "type": "define",
+              "name": "BLE_CHARACTERISTIC_PROPERTY_WRITE",
+              "addedRevision": "122"
+            },
+            {
+              "type": "define",
+              "name": "BLE_CHARACTERISTIC_PROPERTY_NOTIFY",
+              "addedRevision": "122"
+            },
+            {
+              "type": "define",
+              "name": "BLE_CHARACTERISTIC_PROPERTY_INDICATE",
+              "addedRevision": "122"
+            },
+            {
+              "type": "define",
+              "name": "BLE_SCAN_MAX_SERVICE_UUIDS",
+              "addedRevision": "122"
+            },
+            {
+              "type": "define",
+              "name": "BLE_SCAN_MAX_NAME_PREFIX",
+              "addedRevision": "122"
+            },
+            {
+              "type": "define",
+              "name": "BLE_DISCOVER_MAX_CHARACTERISTICS",
+              "addedRevision": "122"
+            },
+            {
+              "type": "define",
+              "name": "BLE_WRITE_MAX_LENGTH",
+              "addedRevision": "122"
+            },
+            {
+              "type": "type",
+              "name": "BLECentralResult",
+              "addedRevision": "122"
+            },
+            {
+              "type": "type",
+              "name": "BLECentralPriority",
+              "addedRevision": "122"
+            },
+            {
+              "type": "type",
+              "name": "BLEAddress",
+              "addedRevision": "122"
+            },
+            {
+              "type": "type",
+              "name": "BLEConnection",
+              "addedRevision": "122"
+            },
+            {
+              "type": "type",
+              "name": "BLEScanFilter",
+              "addedRevision": "122"
+            },
+            {
+              "type": "type",
+              "name": "BLEScanReport",
+              "addedRevision": "122"
+            },
+            {
+              "type": "type",
+              "name": "BLECharacteristic",
+              "addedRevision": "122"
+            },
+            {
+              "type": "type",
+              "name": "BLEScanReportHandler",
+              "addedRevision": "122"
+            },
+            {
+              "type": "type",
+              "name": "BLEScanStoppedHandler",
+              "addedRevision": "122"
+            },
+            {
+              "type": "type",
+              "name": "BLEConnectedHandler",
+              "addedRevision": "122"
+            },
+            {
+              "type": "type",
+              "name": "BLEDisconnectedHandler",
+              "addedRevision": "122"
+            },
+            {
+              "type": "type",
+              "name": "BLEDiscoveredHandler",
+              "addedRevision": "122"
+            },
+            {
+              "type": "type",
+              "name": "BLEReadHandler",
+              "addedRevision": "122"
+            },
+            {
+              "type": "type",
+              "name": "BLEWrittenHandler",
+              "addedRevision": "122"
+            },
+            {
+              "type": "type",
+              "name": "BLENotifiedHandler",
+              "addedRevision": "122"
+            },
+            {
+              "type": "type",
+              "name": "BLEMtuChangedHandler",
+              "addedRevision": "122"
+            },
+            {
+              "type": "type",
+              "name": "BLECentralHandlers",
+              "addedRevision": "122"
+            },
+            {
+              "type": "function",
+              "name": "ble_central_is_supported",
+              "addedRevision": "122",
+              "stubReturn": "false"
+            },
+            {
+              "type": "function",
+              "name": "ble_central_set_handlers",
+              "addedRevision": "122",
+              "stubReturn": "BLECentralResultErrorNotSupported"
+            },
+            {
+              "type": "function",
+              "name": "ble_central_release",
+              "addedRevision": "122",
+              "stubReturn": "void"
+            },
+            {
+              "type": "function",
+              "name": "ble_central_scan_start",
+              "addedRevision": "122",
+              "stubReturn": "BLECentralResultErrorNotSupported"
+            },
+            {
+              "type": "function",
+              "name": "ble_central_scan_stop",
+              "addedRevision": "122",
+              "stubReturn": "BLECentralResultErrorNotSupported"
+            },
+            {
+              "type": "function",
+              "name": "ble_central_connect",
+              "addedRevision": "122",
+              "stubReturn": "BLECentralResultErrorNotSupported"
+            },
+            {
+              "type": "function",
+              "name": "ble_central_disconnect",
+              "addedRevision": "122",
+              "stubReturn": "BLECentralResultErrorNotSupported"
+            },
+            {
+              "type": "function",
+              "name": "ble_central_set_priority",
+              "addedRevision": "122",
+              "stubReturn": "BLECentralResultErrorNotSupported"
+            },
+            {
+              "type": "function",
+              "name": "ble_central_discover",
+              "addedRevision": "122",
+              "stubReturn": "BLECentralResultErrorNotSupported"
+            },
+            {
+              "type": "function",
+              "name": "ble_central_read",
+              "addedRevision": "122",
+              "stubReturn": "BLECentralResultErrorNotSupported"
+            },
+            {
+              "type": "function",
+              "name": "ble_central_write",
+              "addedRevision": "122",
+              "stubReturn": "BLECentralResultErrorNotSupported"
+            },
+            {
+              "type": "function",
+              "name": "ble_central_write_without_response",
+              "addedRevision": "122",
+              "stubReturn": "BLECentralResultErrorNotSupported"
+            },
+            {
+              "type": "function",
+              "name": "ble_central_subscribe",
+              "addedRevision": "122",
+              "stubReturn": "BLECentralResultErrorNotSupported"
+            },
+            {
+              "type": "function",
+              "name": "ble_central_get_mtu",
+              "addedRevision": "122",
+              "stubReturn": "0"
+            },
+            {
+              "type": "function",
+              "name": "ble_ad_find",
+              "addedRevision": "122",
+              "stubReturn": "NULL"
             }
           ]
         }, {

@@ -1,0 +1,27 @@
+# SPDX-FileCopyrightText: 2026 Scott Harrison
+# SPDX-License-Identifier: Apache-2.0
+
+config SERVICE_BLE_CENTRAL
+    bool "Bluetooth LE accessories for apps"
+    depends on BT_CENTRAL
+    default y
+    help
+      Lets apps and workers connect to Bluetooth LE accessories, backing the
+      ble_central_*() app API.
+
+if SERVICE_BLE_CENTRAL
+
+config SERVICE_BLE_CENTRAL_QUEUE_SIZE
+    int "Events queued for each app or worker, in bytes"
+    default 2048
+    range 1024 8192
+    help
+      Allocated while an app or worker uses the API. Room is kept in it for
+      the answers to what the app asked; advertisements and notifications
+      that do not fit are dropped.
+
+module = SERVICE_BLE_CENTRAL
+module-str = BLE central service
+source "subsys/logging/Kconfig.template.log_level"
+
+endif

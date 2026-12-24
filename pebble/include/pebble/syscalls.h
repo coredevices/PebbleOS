@@ -32,6 +32,7 @@
 #include <pebble/services/app_glances/app_glance_service.h>
 #include <pebble/services/app_inbox_service.h>
 #include <pebble/services/battery/battery_state.h>
+#include <pebble/services/ble_central.h>
 #include <pebble/services/clock.h>
 #include <pebble/services/ecompass.h>
 #include <pebble/services/evented_timer.h>
@@ -118,6 +119,26 @@ bool sys_mic_capture_is_active(uint32_t session);
 //! Streams the app's microphone to the phone. See mic_stream.h.
 uint8_t sys_mic_stream_start(uint32_t *stream_id);
 void sys_mic_stream_stop(void);
+
+//! Connects the app to Bluetooth LE accessories. See ble_central.h. The BLECentralResult values
+//! are returned as uint32_t.
+bool sys_ble_central_is_supported(void);
+uint32_t sys_ble_central_open(void);
+void sys_ble_central_close(void);
+uint32_t sys_ble_central_scan_start(const BLECentralScanRequest *req);
+uint32_t sys_ble_central_scan_stop(void);
+uint32_t sys_ble_central_connect(const BLEAddress *addr, uint32_t timeout_ms, uint32_t priority,
+                                 BLEConnection *conn);
+uint32_t sys_ble_central_disconnect(BLEConnection conn);
+uint32_t sys_ble_central_set_priority(BLEConnection conn, uint32_t priority);
+uint32_t sys_ble_central_discover(BLEConnection conn, const Uuid *service, const Uuid *chrs,
+                                  uint32_t num_chrs);
+uint32_t sys_ble_central_read(BLEConnection conn, uint32_t handle);
+uint32_t sys_ble_central_write(BLEConnection conn, uint32_t handle, const void *data, uint32_t len,
+                               bool with_rsp);
+uint32_t sys_ble_central_subscribe(BLEConnection conn, uint32_t cccd_handle, uint32_t value);
+uint32_t sys_ble_central_get_mtu(BLEConnection conn);
+uint32_t sys_ble_central_pop_event(void *buf, uint32_t size, uint32_t *dropped);
 
 //! The part of the Listening banner's bar left to the app. See layer_get_mic_accessory_bounds.
 bool sys_mic_banner_get_accessory_area(GRect *area_out);

@@ -156,6 +156,7 @@ int ble_gap_event_listener_register(struct ble_gap_event_listener *listener, ble
 }
 
 static bool s_encrypted;
+static uint8_t s_role = BLE_GAP_ROLE_SLAVE;
 static const ble_addr_t *s_peer = &s_bonded;
 
 int ble_gap_conn_find(uint16_t handle, struct ble_gap_conn_desc *out_desc) {
@@ -166,6 +167,7 @@ int ble_gap_conn_find(uint16_t handle, struct ble_gap_conn_desc *out_desc) {
   out_desc->conn_handle = handle;
   out_desc->peer_id_addr = *s_peer;
   out_desc->sec_state.encrypted = s_encrypted;
+  out_desc->role = s_role;
   return 0;
 }
 
@@ -253,6 +255,7 @@ static void prv_reset(void) {
   s_notify_rc = 0;
   s_listener_rc = 0;
   s_encrypted = false;
+  s_role = BLE_GAP_ROLE_SLAVE;
   s_peer = &s_bonded;
   s_num_security = 0;
   s_security_rc = 0;
@@ -476,6 +479,17 @@ PBL_TEST(bt_pps, trigger_write_flags) {
   pbl_test_assert_eq(s_num_security, 4);
 }
 
+PBL_TEST(bt_pps, central_connection_cannot_trigger) {
+  /* An accessory the device connected to */
+  s_role = BLE_GAP_ROLE_MASTER;
+  pbl_test_assert_eq(
+      prv_access(s_trigger_cb, HANDLE_A, BLE_GATT_ACCESS_OP_READ_CHR, nullptr, 0, nullptr),
+      BLE_ATT_ERR_INSUFFICIENT_AUTHOR);
+  pbl_test_assert_eq(prv_write_trigger(PBL_BT_PPS_TRIGGER_FORCE_SECURITY_REQUEST),
+                     BLE_ATT_ERR_INSUFFICIENT_AUTHOR);
+  pbl_test_assert_eq(s_num_security, 0);
+}
+
 PBL_TEST(bt_pps, trigger_errors) {
   pbl_test_assert_eq(
       prv_access(s_trigger_cb, HANDLE_GONE, BLE_GATT_ACCESS_OP_READ_CHR, nullptr, 0, nullptr),
@@ -535,6 +549,13 @@ PBL_TEST(bt_pps, no_notification) {
     .enc_change = {.conn_handle = HANDLE_GONE}
   };
   pbl_test_assert_eq(prv_gap_event(&event), 0);
+
+  /* An accessory the device connected to */
+  event.enc_change.conn_handle = HANDLE_A;
+  s_encrypted = true;
+  s_role = BLE_GAP_ROLE_MASTER;
+  pbl_test_assert_eq(prv_gap_event(&event), 0);
+  s_role = BLE_GAP_ROLE_SLAVE;
 
   /* No such characteristic */
   s_find_chr_rc = BLE_HS_ENOENT;

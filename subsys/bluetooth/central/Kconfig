@@ -1,0 +1,53 @@
+# SPDX-FileCopyrightText: 2026 Scott Harrison
+# SPDX-License-Identifier: Apache-2.0
+
+config BT_CENTRAL
+    bool "Central"
+    depends on NIMBLE
+    depends on NIMBLE_BLE_ROLE_CENTRAL
+    depends on NIMBLE_BLE_ROLE_OBSERVER
+    help
+      Connections the device makes itself, to accessories such as heart
+      rate straps or vehicle keys (pbl/bluetooth/central.h): scanning,
+      connecting, and the GATT client operations, apart from the phone's
+      connection. It only needs NimBLE, and takes host connections of its
+      own, besides the phone's.
+
+if BT_CENTRAL
+
+config BT_CENTRAL_MAX_CONNECTIONS
+    int "Accessory connections"
+    default 1
+    range 1 4
+    help
+      How many accessories the device may be connected to at once, on top
+      of the phone. Each takes memory in the host and the controller.
+
+config BT_CENTRAL_MAX_QUEUED_OPS
+    int "Operations queued per connection"
+    default 8
+    range 1 32
+    help
+      How many GATT operations a connection may have waiting at once.
+      Each holds what it writes until it runs.
+
+config BT_CENTRAL_SCAN_MAX_DURATION_S
+    int "Longest scan (s)"
+    default 60
+    range 1 600
+    help
+      A scan stops by itself after this long at most, so that a client
+      that forgets it does not drain the battery.
+
+config BT_CENTRAL_CONNECT_MAX_TIMEOUT_MS
+    int "Longest attempt to connect (ms)"
+    default 10000
+    range 1000 60000
+    help
+      How long the device tries to connect to an accessory at most.
+
+module = BT_CENTRAL
+module-str = Bluetooth central
+source "subsys/logging/Kconfig.template.log_level"
+
+endif

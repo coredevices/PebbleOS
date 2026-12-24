@@ -8,7 +8,11 @@ from pathlib import Path
 ROOT = Path(__file__).resolve().parents[2]
 sys.path.insert(0, str(ROOT / "sdk" / "tools"))
 
-from pebble_project import undeclared_health_error, undeclared_moddable_health_error
+from pebble_project import (
+    undeclared_bluetooth_error,
+    undeclared_health_error,
+    undeclared_moddable_health_error,
+)
 
 
 class TestUndeclaredHealthError(unittest.TestCase):
@@ -32,6 +36,28 @@ class TestUndeclaredHealthError(unittest.TestCase):
     def test_a_legacy_manifest_cannot_use_health(self):
         info = {"manifestVersion": 1, "usesPermissions": ["Health"]}
         self.assertIn("manifestVersion 1", undeclared_health_error(info, self.SYMBOLS))
+
+
+class TestUndeclaredBluetoothError(unittest.TestCase):
+    SYMBOLS = ("main", "ble_central_set_handlers", "ble_central_connect", "app_event_loop")
+
+    def test_only_apps_reaching_accessories_need_it(self):
+        self.assertIsNone(undeclared_bluetooth_error({}, ["main", "app_event_loop"]))
+        units = ["main", "ble_central_is_supported", "ble_ad_find"]
+        self.assertIsNone(undeclared_bluetooth_error({}, units))
+
+    def test_declaring_bluetooth_allows_it(self):
+        info = {"usesPermissions": [{"name": "Bluetooth", "reason": "Reads your strap"}]}
+        self.assertIsNone(undeclared_bluetooth_error(info, self.SYMBOLS))
+
+    def test_using_it_without_declaring_it_is_an_error(self):
+        error = undeclared_bluetooth_error({"usesPermissions": ["Health"]}, self.SYMBOLS)
+        self.assertIn("ble_central_connect", error)
+        self.assertIn("'Bluetooth'", error)
+
+    def test_a_legacy_manifest_cannot_use_it(self):
+        info = {"manifestVersion": 1, "usesPermissions": ["Bluetooth"]}
+        self.assertIn("manifestVersion 1", undeclared_bluetooth_error(info, self.SYMBOLS))
 
 
 class TestUndeclaredModdableHealthError(unittest.TestCase):

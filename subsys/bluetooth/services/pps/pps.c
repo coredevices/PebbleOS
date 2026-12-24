@@ -97,6 +97,11 @@ static int prv_access_trigger(uint16_t conn_handle, uint16_t attr_handle,
     return BLE_ATT_ERR_UNLIKELY;
   }
 
+  /* Only the phone pairs: an accessory the device connected to cannot have it ask. */
+  if (desc.role == BLE_GAP_ROLE_MASTER) {
+    return BLE_ATT_ERR_INSUFFICIENT_AUTHOR;
+  }
+
   if (ctxt->op == BLE_GATT_ACCESS_OP_READ_CHR) {
     return desc.sec_state.encrypted ? 0 : prv_ask_security(conn_handle);
   }
@@ -152,9 +157,16 @@ static const struct ble_gatt_svc_def s_pps_svc[] = {
 
 /* The central is told when its link gets encrypted, subscribed or not. */
 static int prv_gap_event(struct ble_gap_event *event, void *arg) {
+  struct ble_gap_conn_desc desc;
   uint16_t attr_handle;
 
   if (event->type != BLE_GAP_EVENT_ENC_CHANGE || event->enc_change.status != 0) {
+    return 0;
+  }
+
+  /* Only centrals are told: not the accessories the device connected to. */
+  if (ble_gap_conn_find(event->enc_change.conn_handle, &desc) == 0 &&
+      desc.role == BLE_GAP_ROLE_MASTER) {
     return 0;
   }
 

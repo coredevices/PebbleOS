@@ -33,6 +33,7 @@
 #include <pebble/process_state/process_state.h>
 #include <pebble/services/animation_service.h>
 #include <pebble/services/app_cache.h>
+#include <pebble/services/ble_central.h>
 #include <pebble/services/blob_db/app_db.h>
 #include <pebble/services/data_logging/data_logging_service.h>
 #include <pebble/services/evented_timer.h>
@@ -667,6 +668,10 @@ void process_manager_process_cleanup(PebbleTask task) {
 
 #ifdef CONFIG_SERVICE_HRM
   hrm_manager_process_cleanup(task, context->install_id);
+#endif
+
+#ifdef CONFIG_SERVICE_BLE_CENTRAL
+  ble_central_service_process_cleanup(task);
 #endif
 
 #ifdef CONFIG_SERVICE_TOUCH

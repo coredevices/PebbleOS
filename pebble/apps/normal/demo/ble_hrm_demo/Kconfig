@@ -1,0 +1,9 @@
+# SPDX-FileCopyrightText: 2026 Scott Harrison
+# SPDX-License-Identifier: Apache-2.0
+
+config DEMO_APP_BLE_HRM_DEMO
+    bool "BLE heart rate strap demo"
+    depends on SERVICE_BLE_CENTRAL
+    help
+      Finds a Bluetooth LE heart rate strap, connects to it and shows the
+      heart rate, through the ble_central_*() app API.

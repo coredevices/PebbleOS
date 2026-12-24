@@ -27,6 +27,8 @@ MANIFEST_V2_KEYS = ("plugin", "usesPermissions", "configPage")
 WATCH_MICROPHONE = "WatchMicrophone"
 # And health data. The phone app only enforces it for apps built with an SDK that has this check.
 HEALTH = "Health"
+# And Bluetooth accessories.
+BLUETOOTH = "Bluetooth"
 _MICROPHONE_CALL = re.compile(r"\b(mic_capture_start|mic_stream_to_phone_start)\s*\(")
 
 # Message keys are numbered from here, in the order they are declared.
@@ -229,6 +231,35 @@ def _health_error(project_info, used):
         return None
     return (
         f"The app uses {used}, but package.json doesn't declare '{HEALTH}' in usesPermissions"
+    )
+
+
+# Bluetooth API functions that reach no accessory.
+_BLUETOOTH_FREE = ("ble_central_is_supported", "ble_ad_find")
+
+
+def undeclared_bluetooth_error(project_info, symbols):
+    """An error when a linked app or worker uses the Bluetooth accessory API
+    without declaring the permission, without which the watch refuses it, or
+    None.
+
+    symbols: the names of the symbols in the linked binary."""
+    used = sorted(
+        s for s in symbols if s.startswith("ble_central_") and s not in _BLUETOOTH_FREE
+    )
+    if not used:
+        return None
+    if project_info.get("manifestVersion", 2) < 2:
+        return (
+            f"The app uses {used[0]}(), but manifestVersion 1 apps can't use Bluetooth "
+            f"accessories: remove '\"manifestVersion\": 1' and declare '{BLUETOOTH}' in "
+            "usesPermissions"
+        )
+    if BLUETOOTH in _declared_permissions(project_info):
+        return None
+    return (
+        f"The app uses {used[0]}(), but package.json doesn't declare '{BLUETOOTH}' in "
+        "usesPermissions"
     )
 
 

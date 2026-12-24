@@ -2,6 +2,7 @@
 # SPDX-License-Identifier: Apache-2.0
 
 pbl_add_subdirectory_ifdef(CONFIG_BT_ADV adv)
+pbl_add_subdirectory_ifdef(CONFIG_BT_CENTRAL central)
 pbl_add_subdirectory_ifdef(CONFIG_BT_GATT_CLIENT clients)
 pbl_add_subdirectory_ifdef(CONFIG_BT_GATT_SERVER services)
 pbl_add_subdirectory_ifdef(CONFIG_BT_HANDSFREE handsfree)

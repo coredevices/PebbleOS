@@ -1355,9 +1355,10 @@ def binary(args):
     os.environ["CROSS_COMPILE"] = args.cross_compile
     project = _load_project(args.project)
     platform = project["platforms"][args.platform]
+    symbols = inject_metadata.elf_symbol_names(args.elf)
     error = pebble_project.undeclared_health_error(
-        project["info"], inject_metadata.elf_symbol_names(args.elf)
-    )
+        project["info"], symbols
+    ) or pebble_project.undeclared_bluetooth_error(project["info"], symbols)
     if error:
         raise ProjectError(error)
     if args.sources_list:

@@ -63,4 +63,11 @@ config NIMBLE_BLE_STORE_MAX_BONDS
 config NIMBLE_BLE_STORE_MAX_CCCDS
     default 16
 
+# The phone's connection, and the accessories'.
+config NIMBLE_BLE_MAX_CONNECTIONS
+    default 5 if BT_CENTRAL_MAX_CONNECTIONS = 4
+    default 4 if BT_CENTRAL_MAX_CONNECTIONS = 3
+    default 3 if BT_CENTRAL_MAX_CONNECTIONS = 2
+    default 2 if BT_CENTRAL
+
 endif # BT

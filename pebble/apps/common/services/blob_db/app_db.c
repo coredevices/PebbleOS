@@ -25,6 +25,9 @@
 #ifdef CONFIG_SERVICE_ACTIVITY
 #include <pebble/services/activity/health_permission.h>
 #endif
+#ifdef CONFIG_SERVICE_BLE_CENTRAL
+#include <pebble/services/ble_central.h>
+#endif
 
 PBL_LOG_MODULE_DECLARE(service_blob_db, CONFIG_SERVICE_BLOB_DB_LOG_LEVEL);
 
@@ -103,6 +106,10 @@ static void prv_permissions_changed(const Uuid *uuid, uint32_t permissions) {
 #endif
 #ifdef CONFIG_SERVICE_ACTIVITY
   health_permission_handle_changed(uuid);
+#endif
+#ifdef CONFIG_SERVICE_BLE_CENTRAL
+  ble_central_service_handle_permission_changed(uuid,
+                                                (permissions & APP_DB_PERMISSION_BLUETOOTH) != 0);
 #endif
 }
 
@@ -494,6 +501,15 @@ bool app_db_microphone_granted(const Uuid *uuid) {
   const uint32_t permissions = prv_read_permissions(&s_app_db.settings_file, uuid);
   prv_close_file_and_unlock_mutex();
   return (permissions & APP_DB_PERMISSION_MICROPHONE) != 0;
+}
+
+bool app_db_bluetooth_granted(const Uuid *uuid) {
+  if (!uuid || (prv_lock_mutex_and_open_file() != 0)) {
+    return false;
+  }
+  const uint32_t permissions = prv_read_permissions(&s_app_db.settings_file, uuid);
+  prv_close_file_and_unlock_mutex();
+  return (permissions & APP_DB_PERMISSION_BLUETOOTH) != 0;
 }
 
 bool app_db_health_allowed(const Uuid *uuid) {

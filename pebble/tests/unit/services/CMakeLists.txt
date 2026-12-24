@@ -340,6 +340,24 @@ pebble_unit_test(test_app_cache
     pebble/tests/unit/support/fakes/fake_tz_storage.c
 )
 
+pebble_unit_test(test_ble_central_service
+  SOURCES
+    pebble/apps/common/services/ble_central/ble_central.c
+    pebble/apps/common/services/ble_central/ble_central_syscalls.c
+    tests/unit/support/stubs/stubs_nimble_port.c
+  INCLUDES
+    third_party/nimble/port/include
+    third_party/nimble/mynewt-nimble/nimble/include
+    third_party/nimble/mynewt-nimble/nimble/host/include
+    third_party/nimble/mynewt-nimble/nimble/transport/include
+    third_party/nimble/mynewt-nimble/porting/nimble/include
+  DEFINES
+    CONFIG_NIMBLE_LOG_LEVEL=0
+    CONFIG_SERVICE_BLE_CENTRAL=1
+    CONFIG_SERVICE_BLE_CENTRAL_LOG_LEVEL=0
+    CONFIG_SERVICE_BLE_CENTRAL_QUEUE_SIZE=1024
+)
+
 pebble_unit_test(test_mic_manager
   SOURCES
     pebble/apps/common/services/mic_manager/mic_manager.c

@@ -9,6 +9,7 @@
 
 #include <errno.h>
 
+#include <pbl/bluetooth/central.h>
 #include <pbl/bluetooth/gatts.h>
 #include <pbl/bluetooth/id_addr.h>
 #include <pbl/bluetooth/init.h>
@@ -118,6 +119,9 @@ void pbl_bt_init(void) {
   nimble_port_init();
   pbl_bt__store_init();
   pbl_bt__responsiveness_init();
+#ifdef CONFIG_BT_CENTRAL
+  pbl_bt__central_init();
+#endif
 #ifdef CONFIG_SHELL
   pbl_bt__shell_init();
 #endif

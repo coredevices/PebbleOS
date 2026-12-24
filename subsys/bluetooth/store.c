@@ -124,6 +124,12 @@ static bool prv_is_sec(int obj_type) {
   return obj_type == BLE_STORE_OBJ_TYPE_OUR_SEC || obj_type == BLE_STORE_OBJ_TYPE_PEER_SEC;
 }
 
+static bool prv_is_central_peer(const ble_addr_t *addr) {
+  struct ble_gap_conn_desc desc;
+
+  return ble_gap_conn_find_by_addr(addr, &desc) == 0 && desc.role == BLE_GAP_ROLE_MASTER;
+}
+
 // A bond is there once the store has the peer's keys.
 static int prv_store_write(int obj_type, const union ble_store_value *value) {
   union ble_store_value peer;
@@ -139,6 +145,12 @@ static int prv_store_write(int obj_type, const union ble_store_value *value) {
   if (value->sec.key_size != KEY_SIZE || value->sec.csrk_present) {
     PBL_LOG_ERR("Unsupported security parameters, dropping bonding keys");
     return BLE_HS_ENOTSUP;
+  }
+
+  /* Bonds are the phone's: an accessory the device connected to does not take one. */
+  if (prv_is_central_peer(&value->sec.peer_addr)) {
+    PBL_LOG_WRN("Not bonding with an accessory");
+    return BLE_HS_EREJECT;
   }
 
   ble_store_key_from_value_sec(&key.sec, &value->sec);

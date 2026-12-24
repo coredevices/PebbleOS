@@ -40,6 +40,8 @@ typedef struct {
 
   ConnectionServiceState connection_service_state;
 
+  BLECentralState ble_central_state;
+
   HealthServiceState health_service_state;
 } WorkerState;
 
@@ -65,6 +67,8 @@ void worker_state_init(void) {
   backlight_service_state_init(worker_state_get_backlight_service_state());
 
   connection_service_state_init(worker_state_get_connection_service_state());
+
+  ble_central_state_init(worker_state_get_ble_central_state());
 
   tick_timer_service_state_init(worker_state_get_tick_timer_service_state());
 
@@ -122,6 +126,10 @@ TickTimerServiceState *worker_state_get_tick_timer_service_state(void) {
 
 ConnectionServiceState *worker_state_get_connection_service_state(void) {
   return &s_worker_state_ptr->connection_service_state;
+}
+
+BLECentralState *worker_state_get_ble_central_state(void) {
+  return &s_worker_state_ptr->ble_central_state;
 }
 
 HealthServiceState *worker_state_get_health_service_state(void) {

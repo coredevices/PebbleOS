@@ -37,9 +37,11 @@ int ble_gap_terminate(uint16_t conn_handle, uint8_t hci_reason) {
   return 0;
 }
 
+static uint8_t s_role;
+
 int ble_gap_conn_find(uint16_t handle, struct ble_gap_conn_desc *out_desc) {
   if (out_desc != nullptr) {
-    *out_desc = (struct ble_gap_conn_desc){.sec_state.encrypted = 1};
+    *out_desc = (struct ble_gap_conn_desc){.sec_state.encrypted = 1, .role = s_role};
   }
   return 0;
 }
@@ -120,6 +122,7 @@ PBL_TEST_SETUP(ppogatt_reversed) {
   fake_gatt_client_op_init();
   fake_gatt_client_subscriptions_init();
   fake_comm_session_init();
+  s_role = BLE_GAP_ROLE_SLAVE;
   pbl_pp_gatt_configure(&(const struct pbl_pp_gatt_config){.serial_number = SERIAL_NUMBER});
   pbl_pp_gatt_create();
   pbl_pp_gatt_discover(CONN_HANDLE);
@@ -135,6 +138,13 @@ PBL_TEST_TEARDOWN(ppogatt_reversed) {
   fake_pbl_malloc_clear_tracking();
   fake_comm_session_cleanup();
   fake_work_cleanup();
+}
+
+// An accessory the device connected to, encrypted or not, never talks PP.
+PBL_TEST(ppogatt_reversed, central_connection_is_ignored) {
+  s_role = BLE_GAP_ROLE_MASTER;
+  ppogatt_reversed_handle_subscribed(CONN_HANDLE);
+  pbl_test_assert_eq(ppogatt_client_count(), 0);
 }
 
 // A bonded phone's subscription is restored when it reconnects, while the

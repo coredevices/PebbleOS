@@ -44,7 +44,19 @@ int ble_gap_event_listener_register(struct ble_gap_event_listener *listener, ble
   return 0;
 }
 
+// A connection the device made to an accessory, as a central.
+#define CENTRAL_HANDLE (HANDLE + 1)
+static bool s_central_present;
+
 int ble_gap_conn_find(uint16_t handle, struct ble_gap_conn_desc *out_desc) {
+  if (s_central_present && handle == CENTRAL_HANDLE) {
+    *out_desc = (struct ble_gap_conn_desc){
+      .conn_handle = CENTRAL_HANDLE,
+      .role = BLE_GAP_ROLE_MASTER,
+      .conn_itvl = BLE_GAP_CONN_ITVL_MS(30),
+    };
+    return 0;
+  }
   if (!s_conn_present || handle != s_desc.conn_handle) {
     return BLE_HS_ENOTCONN;
   }
@@ -82,6 +94,7 @@ static void prv_connect_status(int status, uint16_t itvl_ms, uint16_t latency) {
   s_conn_present = status == 0;
   s_desc = (struct ble_gap_conn_desc){
     .conn_handle = HANDLE,
+    .role = BLE_GAP_ROLE_SLAVE,
     .peer_id_addr = s_phone,
     .conn_itvl = BLE_GAP_CONN_ITVL_MS(itvl_ms),
     .conn_latency = latency,
@@ -192,6 +205,7 @@ void sys_pbl_analytics_add(enum pbl_analytics_key key, int32_t amount) {
 
 PBL_TEST_SETUP(bt_link) {
   s_conn_present = false;
+  s_central_present = false;
   s_desc = (struct ble_gap_conn_desc){.conn_handle = BLE_HS_CONN_HANDLE_NONE};
   s_bonded = true;
   s_terminate_count = 0;
@@ -246,6 +260,33 @@ PBL_TEST(bt_link, failed_connections_are_ignored) {
   });
   pbl_test_assert(!bt_link_is_connected());
   pbl_test_assert_eq(s_connected_events, 0);
+}
+
+PBL_TEST(bt_link, central_connections_are_not_the_phone) {
+  prv_connect();
+  const int connected_events = s_connected_events;
+
+  s_central_present = true;
+  prv_send(&(struct ble_gap_event){
+    .type = BLE_GAP_EVENT_CONNECT,
+    .connect = {.status = 0, .conn_handle = CENTRAL_HANDLE},
+  });
+  pbl_test_assert_eq(bt_link_get_conn_handle(), HANDLE);
+  pbl_test_assert_eq(s_connected_events, connected_events);
+
+  // Its parameters are not the phone's.
+  prv_send(&(struct ble_gap_event){
+    .type = BLE_GAP_EVENT_CONN_UPDATE,
+    .conn_update = {.status = 0, .conn_handle = CENTRAL_HANDLE},
+  });
+  pbl_test_assert(!TIMER(ble_conn_itvl_mid_time_ms));
+  pbl_test_assert(TIMER(ble_conn_itvl_min_time_ms));
+
+  // Nor is its disconnection.
+  s_central_present = false;
+  prv_disconnect(CENTRAL_HANDLE, BLE_ERR_REM_USER_CONN_TERM);
+  pbl_test_assert(bt_link_is_connected());
+  pbl_test_assert_eq(s_disconnected_events, 0);
 }
 
 PBL_TEST(bt_link, other_events_are_ignored) {

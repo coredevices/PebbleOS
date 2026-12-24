@@ -14,9 +14,10 @@
 #include <host/ble_sm.h>
 #include <pbl_test.h>
 
-#define HANDLE_BONDED 1
-#define HANDLE_NEW    2
-#define HANDLE_GONE   3
+#define HANDLE_BONDED  1
+#define HANDLE_NEW     2
+#define HANDLE_GONE    3
+#define HANDLE_CENTRAL 4
 
 static const ble_addr_t s_bonded = {BLE_ADDR_PUBLIC, {1, 1, 1, 1, 1, 1}};
 static const ble_addr_t s_new = {BLE_ADDR_PUBLIC, {2, 2, 2, 2, 2, 2}};
@@ -26,12 +27,18 @@ static const ble_addr_t s_new = {BLE_ADDR_PUBLIC, {2, 2, 2, 2, 2, 2}};
 int ble_gap_conn_find(uint16_t handle, struct ble_gap_conn_desc *out_desc) {
   memset(out_desc, 0, sizeof(*out_desc));
   out_desc->conn_handle = handle;
+  out_desc->role = BLE_GAP_ROLE_SLAVE;
   switch (handle) {
     case HANDLE_BONDED:
       out_desc->peer_id_addr = s_bonded;
       return 0;
     case HANDLE_NEW:
       out_desc->peer_id_addr = s_new;
+      return 0;
+    case HANDLE_CENTRAL:
+      /* An accessory the device connected to: unbonded, as a new phone would be. */
+      out_desc->peer_id_addr = s_new;
+      out_desc->role = BLE_GAP_ROLE_MASTER;
       return 0;
     default:
       return BLE_HS_ENOTCONN;
@@ -254,6 +261,18 @@ PBL_TEST(bt_gap, failed_or_gone_connection_is_ignored) {
   prv_connect(HANDLE_NEW, BLE_HS_ETIMEOUT);
   prv_connect(HANDLE_GONE, 0);
   pbl_test_assert_eq(s_num_name_reads, 0);
+}
+
+PBL_TEST(bt_gap, central_connection_name_is_not_read) {
+  prv_connect(HANDLE_CENTRAL, 0);
+  pbl_test_assert_eq(s_num_name_reads, 0);
+}
+
+PBL_TEST(bt_gap, is_central_tells_the_role) {
+  pbl_test_assert(pbl_bt_gap_is_central(HANDLE_CENTRAL));
+  pbl_test_assert(!pbl_bt_gap_is_central(HANDLE_NEW));
+  pbl_test_assert(!pbl_bt_gap_is_central(HANDLE_BONDED));
+  pbl_test_assert(!pbl_bt_gap_is_central(HANDLE_GONE));
 }
 
 PBL_TEST(bt_gap, other_passkey_actions_show_zero) {

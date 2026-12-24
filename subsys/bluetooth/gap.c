@@ -40,7 +40,8 @@ static void prv_peer_name_cb(uint16_t conn_handle, const char *name) {
 static void prv_handle_connect(const struct ble_gap_event *event) {
   struct ble_gap_conn_desc desc;
 
-  if (event->connect.status != 0 || ble_gap_conn_find(event->connect.conn_handle, &desc) != 0) {
+  if (event->connect.status != 0 || ble_gap_conn_find(event->connect.conn_handle, &desc) != 0 ||
+      desc.role == BLE_GAP_ROLE_MASTER) {
     return;
   }
 
@@ -134,6 +135,12 @@ static int prv_handle_repeat_pairing(const struct ble_gap_event *event) {
   PBL_LOG_WRN("Repeat pairing ignored");
   return BLE_GAP_REPEAT_PAIRING_IGNORE;
 #endif
+}
+
+bool pbl_bt_gap_is_central(uint16_t conn_handle) {
+  struct ble_gap_conn_desc desc;
+
+  return ble_gap_conn_find(conn_handle, &desc) == 0 && desc.role == BLE_GAP_ROLE_MASTER;
 }
 
 int pbl_bt_gap_event_handler(struct ble_gap_event *event, void *arg) {

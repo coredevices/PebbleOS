@@ -341,3 +341,24 @@ pbl_unit_test(test_bt_init
     CONFIG_BT_ADV=1
     CONFIG_BT_HOST_RESET_PANIC=1
 )
+
+pbl_unit_test(test_bt_central
+  SOURCES
+    subsys/bluetooth/central/central.c
+    tests/unit/support/stubs/stubs_nimble_port.c
+  INCLUDES
+    third_party/nimble/port/include
+    third_party/nimble/mynewt-nimble/nimble/include
+    third_party/nimble/mynewt-nimble/nimble/host/include
+    third_party/nimble/mynewt-nimble/nimble/transport/include
+    third_party/nimble/mynewt-nimble/porting/nimble/include
+  DEFINES
+    CONFIG_NIMBLE_LOG_LEVEL=0
+    CONFIG_NIMBLE_BLE_MAX_CONNECTIONS=3
+    CONFIG_NIMBLE_BLE_SM_SC=1
+    CONFIG_BT_CENTRAL_LOG_LEVEL=0
+    CONFIG_BT_CENTRAL_MAX_CONNECTIONS=2
+    CONFIG_BT_CENTRAL_MAX_QUEUED_OPS=4
+    CONFIG_BT_CENTRAL_SCAN_MAX_DURATION_S=60
+    CONFIG_BT_CENTRAL_CONNECT_MAX_TIMEOUT_MS=10000
+)
