@@ -51,6 +51,10 @@ On a SiFli SF32LB57x-DPI-HDK the RC10K ran at 9666 Hz, with gates within 1 Hz
 of each other. The oscillator is not characterized on this series: the driver
 uses the SF32LB52 model below.
 
+On boards that fit a 32.768 kHz crystal and assign it to clk_rtc, the driver
+starts it, and does not calibrate the RC10K. If the crystal does not start,
+clk_rtc stays on the calibrated RC10K.
+
 ## The oscillator
 
 ### White frequency noise

@@ -53,6 +53,12 @@ properties:
       - const: hxt48
       - const: lxt32
 
+  pinctrl-0:
+    description: Pads of the 32.768 kHz crystal, on boards that fit one.
+
+  pinctrl-names:
+    const: default
+
   "#power-domain-cells":
     const: 1
 
