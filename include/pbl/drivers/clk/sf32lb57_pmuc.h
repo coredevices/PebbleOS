@@ -7,6 +7,7 @@
 
 #include <pbl/drivers/clk/driver.h>
 #include <pbl/drivers/clk/sf32lb.h>
+#include <pbl/drivers/pinctrl.h>
 
 /**
  * @defgroup drivers_clk_sf32lb57_pmuc SF32LB57 PMUC clocks
@@ -23,6 +24,7 @@ struct pbl_clk_sf32lb57_pmuc {
   uintptr_t rcc;
   struct pbl_clk hxt48;
   struct pbl_clk lxt32;
+  struct pbl_pinctrl pinctrl;
   const struct pbl_clk_assigned *assigned;
 };
 
@@ -39,9 +41,10 @@ int pbl_clk_sf32lb57_pmuc_init(const struct pbl_device *dev);
  * @param _rcc HPSYS RCC registers, whose counter measures LRC10.
  * @param _hxt48 HXT48 crystal, from PBL_CLK().
  * @param _lxt32 LXT32 crystal, from PBL_CLK(), or {} without one.
+ * @param _pinctrl Pin state with the pads of the LXT32 crystal, or nullptr without one.
  * @param ... Assigned clocks, from PBL_CLK_ASSIGNED().
  */
-#define PBL_CLK_SF32LB57_PMUC_DEFINE(sym, _name, _base, _rcc, _hxt48, _lxt32, ...)            \
+#define PBL_CLK_SF32LB57_PMUC_DEFINE(sym, _name, _base, _rcc, _hxt48, _lxt32, _pinctrl, ...)  \
   PBL_CLK_CONTROLLER_STATE_DEFINE(sym, SF32LB57_PMUC_NUM_CLKS);                               \
   PBL_CLK_ASSIGNED_DEFINE(sym##_assigned, __VA_ARGS__);                                       \
   PBL_DEVICE_INSTANCE(sym, struct pbl_clk_sf32lb57_pmuc, struct pbl_clk_controller, ctrl) = { \
@@ -51,6 +54,7 @@ int pbl_clk_sf32lb57_pmuc_init(const struct pbl_device *dev);
     .rcc = (_rcc),                                                                            \
     .hxt48 = _hxt48,                                                                          \
     .lxt32 = _lxt32,                                                                          \
+    .pinctrl = PBL_PINCTRL(_pinctrl, nullptr, 0),                                             \
     .assigned = sym##_assigned,                                                               \
   }
 
