@@ -37,3 +37,31 @@ int32_t pbl_solar_elevation_sine(int16_t lat_e2, int16_t lon_e2, int day_of_year
   return (int32_t)(sines +
                    cosines * cos_lookup(prv_angle_from_cdeg(hour_angle_cdeg)) / TRIG_MAX_RATIO);
 }
+
+int pbl_solar_noon_utc_minute(int16_t lon_e2, int day_of_year) {
+  const PblSolarDay day = pbl_solar_day(day_of_year);
+  const int32_t noon_m1000 = 720 * 1000 - 40 * lon_e2 - day.eot_m1000;
+  return ((noon_m1000 / 1000) + 1440) % 1440;
+}
+
+bool pbl_solar_half_day(int16_t lat_e2, int16_t lon_e2, int day_of_year, int32_t sine,
+                        int *half_minutes) {
+  const int noon = pbl_solar_noon_utc_minute(lon_e2, day_of_year);
+  int above = 0;
+  int below = 720;
+  if (pbl_solar_elevation_sine(lat_e2, lon_e2, day_of_year, noon + above) <= sine ||
+      pbl_solar_elevation_sine(lat_e2, lon_e2, day_of_year, noon + below) >= sine) {
+    return false;
+  }
+  // The elevation only falls between noon and midnight, so bisect for the crossing
+  while (below - above > 1) {
+    const int middle = (above + below) / 2;
+    if (pbl_solar_elevation_sine(lat_e2, lon_e2, day_of_year, noon + middle) > sine) {
+      above = middle;
+    } else {
+      below = middle;
+    }
+  }
+  *half_minutes = above;
+  return true;
+}
