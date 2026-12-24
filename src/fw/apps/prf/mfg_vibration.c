@@ -14,6 +14,8 @@
 #include "process_management/pebble_process_md.h"
 #include "process_state/app_state/app_state.h"
 
+#define MAX_CALIBRATION_ATTEMPTS 3
+
 typedef enum {
   STATE_CALIBRATE,
   STATE_WAITING,
@@ -29,6 +31,7 @@ typedef struct {
 
   //! How many times we've vibrated
   int wait;
+  int cali_attempts;
   VibeTestState state;
 
 #if MFG_INFO_RECORDS_TEST_RESULTS
@@ -49,6 +52,9 @@ static void prv_handle_second_tick(struct tm *tick_time, TimeUnits units_changed
     } else if (status == E_INVALID_OPERATION) {
       text_layer_set_text(&data->status, "CALIBRATION SKIPPED");
       data->state = STATE_WAITING;
+    } else if (++data->cali_attempts < MAX_CALIBRATION_ATTEMPTS) {
+      // Retry on the next tick
+      text_layer_set_text(&data->status, "CALIBRATION RETRY");
     } else {
       text_layer_set_text(&data->status, "CALIBRATION FAILED");
       data->state = STATE_ERROR;
