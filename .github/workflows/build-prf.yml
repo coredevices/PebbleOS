@@ -44,6 +44,7 @@ jobs:
           - asterix
           - obelix_dvt
           - obelix_pvt
+          - obelix_pvt2
           - getafix_evt
           - getafix_dvt
         mode:
