@@ -664,8 +664,7 @@ static void prv_menu_layer_render_section_from_iterator(MenuIterator *iterator) 
   MenuRenderIterator *it = (MenuRenderIterator *)iterator;
   const int16_t top_diff = it->it.cursor.y - it->content_top_y;
   const bool is_header_in_frame =
-      (top_diff >= 0 && it->it.cursor.y <= it->content_bottom_y) ||
-      (it->it.cell_bottom_y >= it->content_top_y && it->it.cell_bottom_y <= it->content_bottom_y);
+      it->it.cursor.y <= it->content_bottom_y && it->it.cell_bottom_y >= it->content_top_y;
   if (is_header_in_frame) {
     // Draw section header:
     prv_menu_layer_draw_section_header(it->it.menu_layer, &it->cell_layer, &it->it.cursor, it->ctx);
@@ -682,8 +681,7 @@ static void prv_menu_layer_render_row_from_iterator(MenuIterator *iterator) {
 
   const int16_t top_diff = it->it.cursor.y - it->content_top_y;
   const bool is_row_in_frame =
-      (top_diff >= 0 && it->it.cursor.y <= it->content_bottom_y) ||
-      (it->it.cell_bottom_y >= it->content_top_y && it->it.cell_bottom_y <= it->content_bottom_y);
+      it->it.cursor.y <= it->content_bottom_y && it->it.cell_bottom_y >= it->content_top_y;
   if (is_row_in_frame) {
     it->cursor_in_frame = true;
     // Draw the cell
