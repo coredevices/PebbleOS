@@ -19,6 +19,26 @@ PBL_TEST_SETUP(chat) {
 PBL_TEST_TEARDOWN(chat) {
 }
 
+PBL_TEST(chat, history_empty_requires_all_three_stores) {
+  const uint8_t key[16] = {1};
+  const uint8_t chat[] = {1, 1, 2, 0, 0, 1, ChatTitle, 1, 0, 'A'};
+  const uint8_t network[] = {1, 1, ChatTitle, 1, 0, 'N'};
+  const uint8_t message[] = {1, [26] = 1, ChatBody, 1, 0, 'M'};
+  pbl_test_assert(chat_db_history_empty());
+  pbl_test_assert_eq(chat_db_insert(BlobDBIdChats, key, 16, chat, sizeof(chat)), 0);
+  pbl_test_assert(!chat_db_history_empty());
+  pbl_test_assert_eq(chat_db_delete(BlobDBIdChats, key, 16), 0);
+  pbl_test_assert(chat_db_history_empty());
+  pbl_test_assert_eq(chat_db_insert(BlobDBIdChatMessages, key, 16, message, sizeof(message)), 0);
+  pbl_test_assert(!chat_db_history_empty());
+  pbl_test_assert_eq(chat_db_flush(BlobDBIdChatMessages), 0);
+  pbl_test_assert(chat_db_history_empty());
+  pbl_test_assert_eq(chat_db_insert(BlobDBIdNetworks, key, 1, network, sizeof(network)), 0);
+  pbl_test_assert(!chat_db_history_empty());
+  pbl_test_assert_eq(chat_db_delete(BlobDBIdNetworks, key, 1), 0);
+  pbl_test_assert(chat_db_history_empty());
+}
+
 PBL_TEST(chat, window) {
   uint8_t message[26 + 1 + 3 + 512 + 3 + 64 + 3 + 26] = {1};
   message[26] = 3;

@@ -15,6 +15,9 @@ typedef struct {
   bool has_messages;
 } ChatIndex;
 
+// True only if Chats, ChatMessages and Networks all have no live records.
+bool chat_db_history_empty(void);
+
 // Newest first. Only the fixed headers of messages are read.
 int chat_db_inbox(ChatIndex *rows, size_t capacity);
 int chat_db_thread(const Uuid *chat, ChatCursor *rows, size_t capacity);

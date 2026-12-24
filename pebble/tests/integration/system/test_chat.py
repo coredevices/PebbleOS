@@ -39,6 +39,7 @@ from pebble_harness.ui import Button
 from pebble_harness.voice import VoicePhone
 
 OPEN_ACTION, CHAT_ID = 0x15, 59
+CHAT_APP_UUID = uuid.UUID("0863fc6a-66c5-4f62-ab8a-82ed00a98b5d")
 
 
 @pytest.fixture
@@ -418,7 +419,8 @@ def test_fake_keyboard_resume_and_send(chat, ui):
 
 
 @pytest.mark.device_types("qemu")
-def test_fake_contact_and_canned_confirmation(chat, peer, ui):
+@pytest.mark.parametrize("sync", [True, False])
+def test_fake_contact_and_canned_confirmation(chat, peer, ui, sync):
     contact, address = uuid.uuid4().bytes, uuid.uuid4().bytes
     chat.put(
         Database.CONTACTS,
@@ -442,17 +444,17 @@ def test_fake_contact_and_canned_confirmation(chat, peer, ui):
         + attribute(Attribute.TITLE, "Reply")
         + attribute(8, b"Yes!\0No thanks"),
     )
-    chat.put(Database.CHATS, chat.chat_id, chat.row)
-    chat.open()
+    if sync:
+        chat.put(Database.CHATS, chat.chat_id, chat.row)
+    ui.launch_app(CHAT_APP_UUID)
     chat.refresh()
-    chat.rows(chat.request(GET_MESSAGES), [])
-    ui.press(Button.BACK)
     ui.wait_idle()
-    # Walk back through the favourite to the list menu.
-    ui.press(Button.UP, presses=2)
-    ui.wait_idle()
-    ui.press(Button.SELECT)
-    ui.wait_idle()
+    if sync:
+        # Walk back through the favourite to the list menu.
+        ui.press(Button.UP, presses=2)
+        ui.wait_idle()
+        ui.press(Button.SELECT)
+        ui.wait_idle()
     ui.press(Button.SELECT)
     ui.wait_idle()
     choose_action(ui, 1)
@@ -463,7 +465,14 @@ def test_fake_contact_and_canned_confirmation(chat, peer, ui):
     ui.press(Button.SELECT)
     sent = chat.request(SEND)
     assert sent[20:] == b"\x01" + contact + b"\x01" + attribute(Attribute.BODY, "Yes!")
+    sending = ui.wait_idle()
     chat.result(sent)
+    # Only a completely empty history permits confirmation without a row.
+    after = ui.wait_idle()
+    if sync:
+        assert after.tobytes() == sending.tobytes()
+    else:
+        assert after.tobytes() != sending.tobytes()
     ui.press(Button.BACK, presses=2)
 
 

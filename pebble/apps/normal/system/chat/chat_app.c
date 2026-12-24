@@ -99,7 +99,7 @@ typedef struct {
   uint64_t deadline;
   uint16_t request;
   int height, width;
-  bool failed;
+  bool finished;
   const char *status;
   char text[];
 } Outgoing;
@@ -917,10 +917,14 @@ static void prv_reply(ChatApp *app, ChatEvent *event) {
         if (event->status == ChatTimeout || event->status == ChatDisconnected)
           msg->status = prv_status(app, ChatTimeout);
         else if (status) {
-          msg->failed = true;
+          msg->finished = true;
           msg->status = pbl_i18n_get("Not sent", app);
           if (uuid_equal(&msg->target, &app->current.id))
             app->status = status;
+        } else if (chat_db_history_empty()) {
+          // With history disabled the phone acknowledges sends without writing a row.
+          msg->finished = true;
+          msg->status = pbl_i18n_get("Sent", app);
         } else {
           // A successful Result can precede the authoritative BlobDB row.
           uint64_t now = pbl_uptime_ms();
@@ -968,7 +972,7 @@ static void prv_send(ChatApp *app) {
     return;
   if (app->num_pending == PBL_ARRAY_SIZE(app->pending)) {
     for (int i = app->num_pending - 1; i >= 0; --i) {
-      if (app->pending[i]->failed) {
+      if (app->pending[i]->finished) {
         prv_drop_pending(app, i);
         break;
       }

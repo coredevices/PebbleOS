@@ -164,8 +164,9 @@ capabilities of each app's phone counterpart in the same way.
 
 Both peers advertise bit 32. Without it, Chat retains the existing Send Text
 path, including contact favourites and canned responses. While offline the
-watch uses the last phone capabilities. The phone owns the cache and removes
-the records when history is disabled.
+watch uses the last phone capabilities. When history sync is disabled, the
+phone keeps bit 32 set, clears Chats, ChatMessages and Networks, and returns
+success for AppOpened. The watch still shows contact favourites.
 
 All integers below are little endian. Times are signed 64-bit UTC milliseconds
 since 1970. UUIDs are 16 raw bytes. An attribute list starts with a one-byte
@@ -215,6 +216,10 @@ Messages (0x81) starts with a has-more byte. Both Messages and Chats
 a u16 length covering the UUID and the corresponding BlobDB value.
 Keep pages, full text and search results in memory only. A matching
 BlobDB message UUID confirms a send even after a timeout or disconnect.
+With history sync disabled the phone never writes that row. The watch
+treats a successful Send Result as confirmation if all three history
+databases are empty at that point. If any contains a record or cannot be
+read, the watch still waits for the matching message.
 
 Result (0x83) carries one byte. Codes 0–5 indicate success, unsupported,
 missing, failure, setup required and missing permission. Treat other codes

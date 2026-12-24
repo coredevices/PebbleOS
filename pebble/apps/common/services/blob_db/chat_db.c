@@ -200,14 +200,31 @@ static bool prv_message(struct pbl_settings_file *file, struct pbl_settings_reco
   }
   return true;
 }
-static int prv_scan(BlobDBId db, pbl_settings_each_cb_t cb, Scan *scan) {
+static int prv_scan(BlobDBId db, pbl_settings_each_cb_t cb, void *context) {
   int ret = prv_open(db);
   if (!ret) {
-    ret = pbl_settings_each(&s_file, cb, scan);
+    ret = pbl_settings_each(&s_file, cb, context);
     prv_close();
   }
   return ret;
 }
+
+static bool prv_check_empty(struct pbl_settings_file *file, struct pbl_settings_record *info,
+                            void *context) {
+  bool *empty = context;
+  *empty = !info->val_len;
+  return *empty;
+}
+
+bool chat_db_history_empty(void) {
+  bool empty = true;
+  for (int db = BlobDBIdChats; db <= BlobDBIdNetworks; ++db) {
+    if (prv_scan(db, prv_check_empty, &empty) || !empty)
+      return false;
+  }
+  return true;
+}
+
 int chat_db_thread(const Uuid *chat, ChatCursor *rows, size_t capacity) {
   if (!chat || !rows || !capacity)
     return -EINVAL;
