@@ -259,7 +259,7 @@ board_capability_dicts = [
         },
     },
     {
-        "boards": ["obelix_dvt", "obelix_pvt", "obelix_bb2"],
+        "boards": ["obelix_dvt", "obelix_pvt", "obelix_pvt2", "obelix_bb2"],
         "capabilities": {
             "HAS_APP_GLANCES",
             "HAS_HEALTH_TRACKING",
