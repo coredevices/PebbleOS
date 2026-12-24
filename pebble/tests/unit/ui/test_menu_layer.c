@@ -740,8 +740,6 @@ static void prv_open_tapped_row(MenuLayer *l) {
   pbl_test_assert(!l->touch_press_pending);
 }
 
-// ---- Criterion 1: hit-test with section headers ----
-
 static uint16_t prv_two_sections(struct MenuLayer *m, void *ctx) {
   return 2;
 }
@@ -754,6 +752,53 @@ static int16_t prv_header_20(struct MenuLayer *m, uint16_t s, void *ctx) {
 static int16_t prv_sep_0(struct MenuLayer *m, MenuIndex *i, void *ctx) {
   return 0;
 }
+
+typedef struct {
+  int rows;
+  int headers;
+} MenuDrawCounts;
+
+static void prv_count_row(GContext *ctx, const Layer *cell, MenuIndex *index, void *context) {
+  pbl_test_assert_eq(0, index->row);
+  ((MenuDrawCounts *)context)->rows++;
+}
+
+static void prv_count_header(GContext *ctx, const Layer *cell, uint16_t section, void *context) {
+  ((MenuDrawCounts *)context)->headers++;
+}
+
+PBL_TEST(menu_layer, draws_cells_spanning_frame) {
+  MenuLayer l;
+  MenuDrawCounts counts = {};
+  menu_layer_init(&l, &GRect(0, 0, 144, 10));
+  menu_layer_set_callbacks(&l, &counts,
+                           &(MenuLayerCallbacks){
+                             .get_num_rows = prv_get_num_rows,
+                             .get_header_height = prv_header_20,
+                             .get_separator_height = prv_sep_0,
+                             .draw_row = prv_count_row,
+                             .draw_header = prv_count_header,
+                           });
+  menu_layer_reload_data(&l);
+  Layer *content = &l.scroll_layer.content_sublayer;
+  GContext ctx = {};
+
+  // The frame lies strictly inside the first row (20..64), then the header (0..20).
+  scroll_layer_set_content_offset(&l.scroll_layer, GPoint(0, -30), false);
+  pbl_test_assert_eq(-30, scroll_layer_get_content_offset(&l.scroll_layer).y);
+  content->update_proc(content, &ctx);
+  pbl_test_assert_eq(1, counts.rows);
+  pbl_test_assert_eq(0, counts.headers);
+
+  counts = (MenuDrawCounts){};
+  scroll_layer_set_content_offset(&l.scroll_layer, GPoint(0, -5), false);
+  pbl_test_assert_eq(-5, scroll_layer_get_content_offset(&l.scroll_layer).y);
+  content->update_proc(content, &ctx);
+  pbl_test_assert_eq(0, counts.rows);
+  pbl_test_assert_eq(1, counts.headers);
+}
+
+// ---- Criterion 1: hit-test with section headers ----
 
 PBL_TEST(menu_layer, touch_hit_test_with_headers) {
   MenuLayer l;
