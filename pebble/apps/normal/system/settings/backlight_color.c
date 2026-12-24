@@ -46,10 +46,17 @@ static const char *s_color_labels[] = {
   pbl_i18n_noop("Pink"), pbl_i18n_noop("Warm White"), pbl_i18n_noop("Cool White"),
 };
 
+static const char *s_transition_labels[BacklightColorTransitionCount] = {
+  [BacklightColorTransition_Instant] = pbl_i18n_noop("Instant"),
+  [BacklightColorTransition_Gradual] = pbl_i18n_noop("Gradual"),
+  [BacklightColorTransition_Sun] = pbl_i18n_noop("Sun Position"),
+};
+
 typedef enum {
   BacklightColorItemDayColor,
   BacklightColorItemNightEnabled,
   BacklightColorItemNightColor,
+  BacklightColorItemTransition,
   BacklightColorItemNightHours,
   BacklightColorItemCount,
 } BacklightColorItem;
@@ -104,6 +111,23 @@ static void prv_color_menu_push(BacklightColorData *data, bool night) {
   settings_option_menu_push(title, OptionMenuContentType_SingleLine, prv_color_index(color),
                             &callbacks, PBL_ARRAY_SIZE(s_colors), true /* icons_enabled */,
                             s_color_labels, data);
+}
+
+static void prv_transition_select(OptionMenu *option_menu, int selection, void *context) {
+  backlight_set_color_transition((BacklightColorTransition)selection);
+  light_enable_interaction();
+  app_window_stack_remove(&option_menu->window, true /* animated */);
+  prv_refresh();
+}
+
+static void prv_transition_menu_push(BacklightColorData *data) {
+  const OptionMenuCallbacks callbacks = {
+    .select = prv_transition_select,
+  };
+  settings_option_menu_push(pbl_i18n_noop("Transition"), OptionMenuContentType_SingleLine,
+                            backlight_get_color_transition(), &callbacks,
+                            PBL_ARRAY_SIZE(s_transition_labels), true /* icons_enabled */,
+                            s_transition_labels, data);
 }
 
 static void prv_hours_complete(TimeRangeSelectionWindowData *window, void *context) {
@@ -164,6 +188,9 @@ static void prv_select_click_cb(SettingsCallbacks *context, uint16_t row) {
     case BacklightColorItemNightColor:
       prv_color_menu_push(data, true /* night */);
       break;
+    case BacklightColorItemTransition:
+      prv_transition_menu_push(data);
+      break;
     case BacklightColorItemNightHours:
       prv_hours_push(data);
       break;
@@ -191,6 +218,15 @@ static void prv_draw_row_cb(SettingsCallbacks *context, GContext *ctx, const Lay
     case BacklightColorItemNightColor:
       title = pbl_i18n_noop("Night Color");
       subtitle = prv_color_label(backlight_get_night_color());
+      break;
+    case BacklightColorItemTransition:
+      title = pbl_i18n_noop("Transition");
+      subtitle = s_transition_labels[backlight_get_color_transition()];
+      // The night hours stand in until the phone sends a location
+      if (backlight_get_color_transition() == BacklightColorTransition_Sun &&
+          !light_has_location()) {
+        subtitle = pbl_i18n_noop("Sun: No Location");
+      }
       break;
     case BacklightColorItemNightHours:
       title = pbl_i18n_noop("Night Hours");

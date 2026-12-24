@@ -104,6 +104,8 @@ static uint32_t s_backlight_color_night = CONFIG_SERVICE_LIGHT_BACKLIGHT_DEFAULT
 static uint16_t s_backlight_color_sunrise_minute = BACKLIGHT_COLOR_DEFAULT_SUNRISE_MINUTE;
 #define PREF_KEY_BACKLIGHT_COLOR_SUNSET_MINUTE "lightColorSunsetMinute"
 static uint16_t s_backlight_color_sunset_minute = BACKLIGHT_COLOR_DEFAULT_SUNSET_MINUTE;
+#define PREF_KEY_BACKLIGHT_COLOR_TRANSITION "lightColorTransition"
+static uint8_t s_backlight_color_transition = BacklightColorTransition_Instant;
 #endif
 
 #define PREF_KEY_BACKLIGHT_MOTION "lightMotion"
@@ -513,6 +515,13 @@ static bool prv_set_s_backlight_color_sunrise_minute(uint16_t *minute) {
 static bool prv_set_s_backlight_color_sunset_minute(uint16_t *minute) {
   const bool valid = *minute < PBL_MIN_PER_DAY;
   s_backlight_color_sunset_minute = valid ? *minute : BACKLIGHT_COLOR_DEFAULT_SUNSET_MINUTE;
+  light_handle_color_prefs_changed();
+  return valid;
+}
+
+static bool prv_set_s_backlight_color_transition(uint8_t *transition) {
+  const bool valid = *transition < BacklightColorTransitionCount;
+  s_backlight_color_transition = valid ? *transition : BacklightColorTransition_Instant;
   light_handle_color_prefs_changed();
   return valid;
 }
@@ -1689,6 +1698,15 @@ uint16_t backlight_get_sunrise_minute(void) {
 
 void backlight_set_sunrise_minute(uint16_t minute) {
   prv_pref_set(PREF_KEY_BACKLIGHT_COLOR_SUNRISE_MINUTE, &minute, sizeof(minute));
+}
+
+BacklightColorTransition backlight_get_color_transition(void) {
+  return (BacklightColorTransition)s_backlight_color_transition;
+}
+
+void backlight_set_color_transition(BacklightColorTransition transition) {
+  const uint8_t value = transition;
+  prv_pref_set(PREF_KEY_BACKLIGHT_COLOR_TRANSITION, &value, sizeof(value));
 }
 
 uint16_t backlight_get_sunset_minute(void) {

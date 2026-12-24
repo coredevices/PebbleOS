@@ -517,6 +517,7 @@ pebble_unit_test(test_weather_service
     pebble/apps/common/services/blob_db/weather_db.c
     pebble/apps/common/services/weather/weather_service.c
     pebble/tests/unit/services/blob_db/weather_data_shared.c
+  DEFINES CONFIG_BACKLIGHT_HAS_COLOR
 )
 
 pebble_unit_test(test_vibe
