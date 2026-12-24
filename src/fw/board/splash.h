@@ -3,7 +3,7 @@
 
 #pragma once
 
-#if BOARD_OBELIX_DVT || BOARD_OBELIX_PVT || BOARD_OBELIX_BB2
+#if BOARD_OBELIX_DVT || BOARD_OBELIX_PVT || BOARD_OBELIX_PVT2 || BOARD_OBELIX_BB2
 #include "splash/splash_obelix.xbm"
 #elif BOARD_GETAFIX_EVT || BOARD_GETAFIX_DVT
 #include "splash/splash_getafix.xbm"

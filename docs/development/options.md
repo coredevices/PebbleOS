@@ -12,7 +12,7 @@ using the (`--board`) flag followed by:
 :`spalding_bb2`: Pebble Time Round
 :`silk_bb2`: Pebble 2 SE/HR
 :`asterix`: (Core Devices) Pebble 2 Duo
-:`obelix_dvt`, `obelix_pvt`: (Core Devices) Pebble Time 2
+:`obelix_dvt`, `obelix_pvt`, `obelix_pvt2`: (Core Devices) Pebble Time 2
 
 Keep in mind that some targets may not currently compile as-is.
 
