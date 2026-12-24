@@ -368,6 +368,11 @@ pebble_unit_test(test_line_layout
     pebble/tests/unit/support/fakes/fake_gbitmap_png.c
 )
 
+pebble_unit_test(test_gentle_wake_ramp
+  SOURCES
+    pebble/apps/common/services/vibes/gentle_wake_ramp.c
+)
+
 pebble_unit_test(test_alarm
   MODULES settings timeline_item time rand
   SOURCES
