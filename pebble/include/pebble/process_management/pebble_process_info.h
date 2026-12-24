@@ -196,9 +196,10 @@ typedef enum {
 // sdk.major:0x5 .minor:0x77 -- Add platform_get_type() (rev 120)
 // sdk.major:0x5 .minor:0x78 -- 64-bit time_t on non-frozen platforms (rev 121)
 // sdk.major:0x5 .minor:0x79 -- Add the app log length limits (rev 122)
+// sdk.major:0x5 .minor:0x7a -- Add vibes_enqueue_custom_pattern_with_amplitudes() (rev 123)
 
 #define PROCESS_INFO_CURRENT_SDK_VERSION_MAJOR 0x5
-#define PROCESS_INFO_CURRENT_SDK_VERSION_MINOR 0x79
+#define PROCESS_INFO_CURRENT_SDK_VERSION_MINOR 0x7a
 
 // The first SDK to ship with 2.x APIs
 #define PROCESS_INFO_FIRST_2X_SDK_VERSION_MAJOR 0x4
