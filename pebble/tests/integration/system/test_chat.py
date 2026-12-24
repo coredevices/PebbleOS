@@ -21,6 +21,7 @@ from pebble_harness.blobdb import (
 from pebble_harness.chat import (
     AVATAR,
     CHAT,
+    FIND_CHAT,
     GET_FULL_TEXT,
     GET_MESSAGES,
     IMAGING,
@@ -38,7 +39,6 @@ from pebble_harness.ui import Button
 from pebble_harness.voice import VoicePhone
 
 OPEN_ACTION, CHAT_ID = 0x15, 59
-CHAT_ROW = chat_row()
 
 
 @pytest.fixture
@@ -90,19 +90,28 @@ def test_open_and_send(chat, ui):
     ui.press(Button.BACK, presses=2)
 
 
-def test_open_notification_before_chat_arrives(dut, peer, chat, ui):
-    chat_id = uuid.uuid4()
+@pytest.mark.parametrize("match", ["known", "lookup", "missing"])
+def test_open_android_notification(dut, peer, chat, ui, match):
     notification = uuid.uuid4()
     db = BlobDB(peer)
     now = 1767261600
     ui.set_time(now)
+    action = [(Attribute.TITLE, "Open chat")]
+    if match == "known":
+        action.append((CHAT_ID, chat.chat_id))
+    elif match == "missing":
+        chat.put(Database.CHATS, chat.chat_id, chat.row)
     item = timeline_item(
         notification,
         ItemType.NOTIFICATION,
         Layout.NOTIFICATION,
         now,
-        [(Attribute.TITLE, "Ada"), (Attribute.BODY, "Hello")],
-        [(1, OPEN_ACTION, [(Attribute.TITLE, "Open chat"), (CHAT_ID, chat_id.bytes)])],
+        [
+            (Attribute.TITLE, "Ada"),
+            (Attribute.SUBTITLE, "Group"),
+            (Attribute.BODY, "Hello"),
+        ],
+        [(1, OPEN_ACTION, action)],
         parent_id=ANDROID_DATA_SOURCE,
     )
     since = dut.logs.mark()
@@ -114,11 +123,29 @@ def test_open_notification_before_chat_arrives(dut, peer, chat, ui):
         ui.wait_idle()
         ui.press(Button.SELECT)
         chat.refresh()
-        assert db.insert(Database.CHATS, chat_id, CHAT_ROW) == Status.SUCCESS
-        assert chat.request(GET_MESSAGES)[4:20] == chat_id.bytes
+        if match == "known":
+            # The notification can arrive before the chat's row.
+            chat.put(Database.CHATS, chat.chat_id, chat.row)
+            assert not [p for p in peer.inbox.received(CHAT) if p[0] == FIND_CHAT]
+        else:
+            find = chat.request(FIND_CHAT)
+            assert find[4:] == (
+                struct.pack("<qB", now * 1000, 4)
+                + attribute(32, "")
+                + attribute(Attribute.TITLE, "Ada")
+                + attribute(Attribute.SUBTITLE, "Group")
+                + attribute(Attribute.BODY, "Hello")
+            )
+            if match == "lookup":
+                chat.rows(find, [(chat.chat_id, chat.row)])
+            else:
+                # Not found leaves the user in the inbox.
+                chat.result(find, 2)
+                ui.wait_idle()
+                ui.press(Button.SELECT)
+        assert chat.request(GET_MESSAGES)[4:20] == chat.chat_id
         ui.press(Button.BACK, presses=2)
     finally:
-        db.delete(Database.CHATS, chat_id)
         db.delete(Database.NOTIFICATIONS, notification)
 
 

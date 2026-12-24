@@ -220,8 +220,14 @@ Result (0x83) carries one byte. Codes 0–5 indicate success, unsupported,
 missing, failure, setup required and missing permission. Treat other codes
 as failures. An unconfirmed send may have reached the network.
 
-Notification action 0x15 is local. Android includes attribute 59 with the
-chat UUID. Messages on iOS omits it and uses FindChat. On imaging endpoint
+Notification action 0x15 is local. When Android includes the chat UUID in
+attribute 59, the watch opens that chat and briefly waits for a missing row.
+If the phone has not matched the notification yet, Android omits attribute
+59. The watch sends FindChat with an empty App ID. Messages on iOS uses
+FindChat with `com.apple.MobileSMS`. Both send the notification timestamp,
+title, subtitle and body. A missing match (Result 2) leaves the inbox open.
+
+On imaging endpoint
 0x35 the request header is followed by the chat UUID for type 2 (avatar),
 or the message UUID and a zero-based u8 index for type 3 (photo). Echo the
 type in the response flags. Cache avatars by UUID and hash. Photos are

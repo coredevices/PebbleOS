@@ -826,11 +826,19 @@ void timeline_invoke_action(const TimelineItem *item, const TimelineItemAction *
     case TimelineItemActionTypeOpenChat: {
       const Attribute *id = attribute_find(&action->attr_list, AttributeIdChatId);
       const AttributeList *attrs = &item->attr_list;
-      const char *app = attribute_get_string(attrs, AttributeIdiOSAppIdentifier, "");
       bool opened = false;
       if (id) {
         opened = chat_launch_notification((const Uuid *)id->uuid, nullptr);
-      } else if (item->header.ancs_notif && !strcmp(app, IOS_SMS_APP_ID)) {
+      } else if (item->header.type == TimelineItemTypeNotification) {
+        static const Uuid android_source = UUID_NOTIFICATIONS_DATA_SOURCE;
+        const char *app = "";
+        if (item->header.ancs_notif) {
+          app = attribute_get_string(attrs, AttributeIdiOSAppIdentifier, "");
+          if (strcmp(app, IOS_SMS_APP_ID))
+            break;
+        } else if (!uuid_equal(&item->header.parent_id, &android_source)) {
+          break;
+        }
         const ChatRequest find = {
           .command = ChatFind,
           .app_id = app,
