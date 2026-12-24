@@ -35,7 +35,16 @@ void app_log_vargs(uint8_t log_level, const char *src_filename, int src_line_num
                    const char *fmt, va_list args);
 
 //! Log an app message.
-//! @param log_level
+//!
+//! The current firmware keeps the last 15 bytes of the source file's basename and
+//! the first 87 bytes of the formatted message. These limits exclude the terminating
+//! NUL bytes and may change in future firmware versions.
+//!
+//! Log messages are text. Both `%s` and `%.*s` stop reading the string argument at
+//! the first NUL byte. In `"%.*s", length, str`, the precision sets a maximum byte
+//! count. Encode binary data as text before logging it.
+//!
+//! @param log_level The severity of the message (see AppLogLevel)
 //! @param src_filename The source file where the log originates from
 //! @param src_line_number The line number in the source file where the log originates from
 //! @param fmt A C formatting string
@@ -49,7 +58,8 @@ void app_log(uint8_t log_level, const char *src_filename, int src_line_number, c
     PBL_FORMAT_PRINTF(4, 5);
 #endif
 
-//! A helper macro that simplifies the use of the app_log function
+//! Calls app_log() with the current file name and line number. The same length
+//! limits and string formatting rules apply.
 //! @param level The log level to log output as
 //! @param fmt A C formatting string
 //! @param args The arguments for the formatting string
