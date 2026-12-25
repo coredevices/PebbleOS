@@ -111,7 +111,8 @@ struct pbl_usbd_function {
    */
   void (*set_alt)(uint8_t iface, uint8_t alt);
   /**
-   * Optional. A class or vendor request to an interface of the function, the function's own
+   * Optional. A class or vendor request to an interface of the function, or a class request to
+   * the device naming one in wIndex, as Bluetooth hosts send, the function's own interface
    * number in the low byte of wIndex. For an IN request, point @p data at what to send, @p len
    * bytes; for an OUT one, at room for @p len bytes, which then arrive through @ref control_out.
    * Returns 0, or a negative errno for the request to stall.

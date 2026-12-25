@@ -1,0 +1,9 @@
+description: The board's Bluetooth controller to an external host, as a USB Bluetooth device
+expect:
+  - 'hci_usb: controller up, USB Bluetooth device enabled'
+roles:
+  - bt_hci
+  - udc
+integration:
+  - sf32lb57_dpi_hdk
+  - nrf54lm20dk/cpuapp

@@ -1,0 +1,11 @@
+/* SPDX-FileCopyrightText: 2026 Core Devices LLC */
+/* SPDX-License-Identifier: Apache-2.0 */
+
+/* The FLPR core, which would print on the port, is left off */
+&cpuflpr_vpr {
+	status = "disabled";
+};
+
+&uart30 {
+	status = "okay";
+};
