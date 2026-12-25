@@ -119,6 +119,59 @@ static void prv_assert_answer_call_sent_cb(uint16_t endpoint_id, const uint8_t *
   pbl_test_assert_eq(memcmp(expected_answer_msg, data, sizeof(expected_answer_msg)), 0);
 }
 
+static void prv_check_headset_sent(uint16_t endpoint_id, const uint8_t *data, unsigned int length) {
+  const uint8_t expected[] = {0x0a, 0x1a, 0xd4, 0x77, 0x08};
+  pbl_test_assert_eq(length, sizeof(expected));
+  pbl_test_assert_eq(memcmp(expected, data, length), 0);
+}
+
+static uint8_t s_token[4];
+
+static void prv_capture_query(uint16_t endpoint_id, const uint8_t *data, unsigned int length) {
+  pbl_test_assert_eq(length, 5);
+  pbl_test_assert_eq(data[0], 0x0b);
+  memcpy(s_token, data + 1, 4);
+}
+
+static void prv_capture_transfer(uint16_t endpoint_id, const uint8_t *data, unsigned int length) {
+  const uint8_t expected[] = {0x0d, 1, 2, 3, 4};
+  pbl_test_assert_eq(length, sizeof(expected));
+  pbl_test_assert_eq(memcmp(data, expected, length), 0);
+}
+
+PBL_TEST(phone_pp, active_audio_routes) {
+  fake_transport_set_sent_cb(s_transport, prv_capture_query);
+  pp_request_audio_routes();
+  fake_comm_session_process_send_next();
+  uint8_t report[] = {0x8b, 0, 0, 0, 0, 1, 2, 3, 4, 1, 4, 'B', 'u', 'd', 's'};
+  memcpy(report + 1, s_token, 4);
+  phone_protocol_msg_callback(s_session, report, sizeof(report) - 1);
+  pbl_test_assert(!pp_audio_routes());
+  phone_protocol_msg_callback(s_session, report, sizeof(report));
+  pbl_test_assert(pp_audio_routes() && pp_audio_routes()->on_headset);
+  pbl_test_assert_str_eq(pp_audio_routes()->headset, "Buds");
+  fake_transport_set_sent_cb(s_transport, prv_capture_transfer);
+  pbl_test_assert(pp_select_audio(true));
+  fake_comm_session_process_send_next();
+  fake_transport_set_sent_cb(s_transport, prv_capture_query);
+  pp_request_audio_routes();
+  fake_comm_session_process_send_next();
+  phone_protocol_msg_callback(s_session, report, sizeof(report));
+  pbl_test_assert(!pp_audio_routes());
+  pbl_test_assert(!pp_select_audio(true));
+}
+
+PBL_TEST(phone_pp, headset_check) {
+  fake_transport_set_sent_cb(s_transport, prv_check_headset_sent);
+  pp_check_headset(expected_cookie);
+  fake_comm_session_process_send_next();
+  uint8_t reply[] = {0x8a, 0x1a, 0xd4, 0x77, 0x08};
+  phone_protocol_msg_callback(s_session, reply, sizeof(reply) - 1);
+  pbl_test_assert_eq(s_num_events, 0);
+  phone_protocol_msg_callback(s_session, reply, sizeof(reply));
+  prv_assert_last_event(PhoneEventType_HeadsetAvailable, true, false, nullptr, nullptr);
+}
+
 PBL_TEST(phone_pp, answer_call) {
   fake_transport_set_sent_cb(s_transport, prv_assert_answer_call_sent_cb);
   pp_answer_call(expected_cookie);

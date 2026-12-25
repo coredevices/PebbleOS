@@ -457,7 +457,7 @@ static void prv_prune_ordered_timeline_list(TimelineNode **head) {
 static void prv_put_outgoing_call_event(uint32_t call_identifier, const char *caller_id) {
   const PebblePhoneEvent event = {
     .type = PhoneEventType_Outgoing,
-    .source = PhoneCallSource_ANCS_Legacy,
+    .source = PhoneCallSource_ANCS,
     .call_identifier = call_identifier,
     .caller = phone_call_util_create_caller(caller_id, nullptr),
   };

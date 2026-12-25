@@ -58,6 +58,17 @@ config SERVICE_BLUETOOTH_HANDSFREE
       connected, its calls are shown from there instead of from the
       notifications or the phone app.
 
+config SERVICE_BLUETOOTH_HANDSFREE_ON_DEMAND
+    bool "Connect hands-free for incoming calls and iOS Call Back"
+    default y
+    depends on SERVICE_BLUETOOTH_HANDSFREE
+    help
+      Keep Classic off until the phone reports an incoming call over
+      ANCS or the mobile app, or the user selects Call Back on an iOS
+      missed call. Release it when the call ends or after
+      one minute of ringing. Calls only reported over Classic will be
+      missed. Answering before hands-free is ready uses the phone.
+
 module = SERVICE_BLUETOOTH
 module-str = Bluetooth
 source "subsys/logging/Kconfig.template.log_level"

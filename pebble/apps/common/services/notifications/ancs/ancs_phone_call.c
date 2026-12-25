@@ -57,6 +57,10 @@ void ancs_phone_call_handle_incoming(uint32_t uid,
   // or the actual phone number if it does not belong to a contact
   const struct pbl_bt_ancs_attr *caller_id = notif_attributes[ANCS_NOTIF_ATTR_TITLE];
 
+  if (!caller_id) {
+    prv_put_call_event(PhoneEventType_Incoming, uid, nullptr);
+    return;
+  }
   char caller_id_str[caller_id->len + 1];
   ancs_attr_to_cstring(caller_id, caller_id_str);
   prv_strip_formatting_chars(caller_id_str);

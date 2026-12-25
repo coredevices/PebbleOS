@@ -44,6 +44,34 @@ The record's layout follows `analytics.def`, and it carries the firmware's build
 ID. `tools/analytics_heartbeat_layout.py` extracts the layout from the
 matching ELF file, for parsers.
 
+### Bluetooth Classic
+
+Use `pebble bt calls` for the live hands-free setting, connection policy and
+service status. Startup, setting changes and hourly collection log
+`Classic calls enabled=… on_demand=…`. The heartbeat samples `bt_hfp_mode`
+at collection. Values are 0 for unavailable, 1 for disabled, 2 for always
+connected and 3 for on demand. Like other integer metrics, the shell's
+`analytics metrics` snapshot can read zero after a heartbeat resets it.
+
+For power analysis, use elapsed milliseconds in each heartbeat.
+
+- `bt_classic_scan_time_ms` measures time with page scanning enabled.
+  `bt_classic_page_time_ms` measures outstanding local pages, including
+  retries and a page that completes after cancellation. These can overlap.
+- `bt_classic_connected_time_ms` counts time with any Classic link up.
+  `bt_classic_sniff_time_ms` counts the subset when all connected links
+  are in sniff mode. Subtract it to get time with any active link.
+- `bt_hfp_connected_time_ms` measures hands-free service availability.
+  `bt_hfp_audio_time_ms` measures the audio link, including audio the watch
+  immediately returns to the phone. These timers overlap Classic link time.
+
+`bt_classic_page_count` counts local pages accepted by the host.
+`bt_classic_connect_count` includes incoming connections.
+`bt_classic_connect_failure_count` counts page submission errors and failed
+link completions. `bt_hfp_failure_count` counts hands-free setup, command
+and audio errors. These are event counts, so one call can have several
+failures. `bt_hfp_ring_timeout_count` counts unanswered deadlines separately.
+
 ## Storage
 
 A storage takes the heartbeat records, e.g. to keep them or send them
