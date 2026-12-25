@@ -112,3 +112,65 @@ PBL_TEST(arabic_shaping, shape_pair_consumes_alef) {
   pbl_test_assert(!consumed);
   pbl_test_assert_eq(cp, pbl_arabic_shape_codepoint(0, 0x0628, 0x0644));
 }
+
+// "گپ" = Gaf + Peh: Persian letters join like Arabic ones.
+PBL_TEST(arabic_shaping, persian_gaf_peh) {
+  uint32_t cps[8];
+  size_t n = prv_shape("\xDA\xAF\xD9\xBE", cps, 8);
+  pbl_test_assert_eq(n, 2);
+  pbl_test_assert_eq(cps[0], 0xFB94); // Gaf initial
+  pbl_test_assert_eq(cps[1], 0xFB57); // Peh final
+}
+
+// "چیز" = Tcheh + Farsi Yeh + Zain: Farsi Yeh takes its medial form.
+PBL_TEST(arabic_shaping, persian_tcheh_farsi_yeh) {
+  uint32_t cps[8];
+  size_t n = prv_shape("\xDA\x86\xDB\x8C\xD8\xB2", cps, 8);
+  pbl_test_assert_eq(n, 3);
+  pbl_test_assert_eq(cps[0], 0xFB7C); // Tcheh initial
+  pbl_test_assert_eq(cps[1], 0xFBFF); // Farsi Yeh medial
+  pbl_test_assert_eq(cps[2], 0xFEB0); // Zain final
+}
+
+// "سکه" = Seen + Keheh + Heh: Keheh joins on both sides.
+PBL_TEST(arabic_shaping, persian_keheh_medial) {
+  uint32_t cps[8];
+  size_t n = prv_shape("\xD8\xB3\xDA\xA9\xD9\x87", cps, 8);
+  pbl_test_assert_eq(n, 3);
+  pbl_test_assert_eq(cps[0], 0xFEB3); // Seen initial
+  pbl_test_assert_eq(cps[1], 0xFB91); // Keheh medial
+  pbl_test_assert_eq(cps[2], 0xFEEA); // Heh final
+}
+
+// "مژه" = Meem + Jeh + Heh: Jeh joins only to the right, so Heh stands alone.
+PBL_TEST(arabic_shaping, persian_jeh_right_joining) {
+  uint32_t cps[8];
+  size_t n = prv_shape("\xD9\x85\xDA\x98\xD9\x87", cps, 8);
+  pbl_test_assert_eq(n, 3);
+  pbl_test_assert_eq(cps[0], 0xFEE3); // Meem initial
+  pbl_test_assert_eq(cps[1], 0xFB8B); // Jeh final
+  pbl_test_assert_eq(cps[2], 0xFEE9); // Heh isolated
+}
+
+// "خانۀ" ends with Heh with Yeh above, which joins only to the right.
+PBL_TEST(arabic_shaping, persian_heh_yeh_above) {
+  uint32_t cps[8];
+  size_t n = prv_shape("\xD8\xAE\xD8\xA7\xD9\x86\xDB\x80", cps, 8);
+  pbl_test_assert_eq(n, 4);
+  pbl_test_assert_eq(cps[2], 0xFEE7); // Noon initial
+  pbl_test_assert_eq(cps[3], 0xFBA5); // Heh with Yeh above final
+}
+
+// "می‌روم": the zero-width non-joiner (U+200C) stops Farsi Yeh from joining
+// forward and is kept in place.
+PBL_TEST(arabic_shaping, persian_zwnj_breaks_join) {
+  uint32_t cps[8];
+  size_t n = prv_shape("\xD9\x85\xDB\x8C\xE2\x80\x8C\xD8\xB1\xD9\x88\xD9\x85", cps, 8);
+  pbl_test_assert_eq(n, 6);
+  pbl_test_assert_eq(cps[0], 0xFEE3); // Meem initial
+  pbl_test_assert_eq(cps[1], 0xFBFD); // Farsi Yeh final
+  pbl_test_assert_eq(cps[2], 0x200C); // ZWNJ kept
+  pbl_test_assert_eq(cps[3], 0xFEAD); // Reh isolated
+  pbl_test_assert_eq(cps[4], 0xFEED); // Waw isolated
+  pbl_test_assert_eq(cps[5], 0xFEE1); // Meem isolated
+}
