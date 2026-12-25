@@ -35,7 +35,7 @@ int pbl_rtc_qemu_init(const struct pbl_device *dev);
  * @param _base Registers.
  */
 #define PBL_RTC_QEMU_DEFINE(sym, _name, _base)                                      \
-  PBL_DEVICE_STATE_DEFINE(sym);                                                     \
+  PBL_RTC_STATE_DEFINE(sym);                                                        \
   PBL_DEVICE_INSTANCE(sym, struct pbl_rtc_qemu, struct pbl_rtc, rtc) = {            \
     .rtc = PBL_RTC_INIT(sym, _name, pbl_rtc_qemu_init, nullptr, &pbl_rtc_qemu_ops), \
     .base = (_base),                                                                \

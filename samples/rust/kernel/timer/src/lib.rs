@@ -3,10 +3,9 @@
 
 #![no_std]
 
-use core::sync::atomic::{AtomicU32, Ordering};
 use core::time::Duration;
 
-use pebbleos::sync::Semaphore;
+use pebbleos::sync::{IrqLock, Semaphore};
 use pebbleos::thread;
 use pebbleos::time::Instant;
 use pebbleos::timer::Timer;
@@ -18,28 +17,36 @@ const BLINK_PERIOD: Duration = Duration::from_millis(20);
 // What the timer acts on, which its function gets through it.
 struct Blinker {
     done: Semaphore,
-    blinks: AtomicU32,
-    last_ms: AtomicU32,
+    blinks: IrqLock<Blinks>,
+}
+
+// What the interrupt and main() share.
+struct Blinks {
+    count: u32,
+    last_ms: u32,
 }
 
 static BLINKER: Timer<Blinker> = Timer::new(
     blink,
     Blinker {
         done: Semaphore::new(0, 1),
-        blinks: AtomicU32::new(0),
-        last_ms: AtomicU32::new(0),
+        blinks: IrqLock::new(Blinks {
+            count: 0,
+            last_ms: 0,
+        }),
     },
 );
 
 // Runs in the tick interrupt: keep it short, and never block.
 fn blink(timer: &'static Timer<Blinker>) {
-    let blinks = timer.blinks.fetch_add(1, Ordering::Relaxed) + 1;
-    timer
-        .last_ms
-        .store(Instant::now().as_millis() as u32, Ordering::Relaxed);
+    let count = timer.blinks.with(|blinks| {
+        blinks.count += 1;
+        blinks.last_ms = Instant::now().as_millis() as u32;
+        blinks.count
+    });
 
     // Timers are one-shot: one that repeats starts itself again.
-    if blinks < BLINKS {
+    if count < BLINKS {
         timer.start(BLINK_PERIOD);
     } else {
         timer.done.give();
@@ -53,10 +60,11 @@ fn main() -> Result<()> {
     BLINKER.start(BLINK_PERIOD);
     BLINKER.done.take(Duration::from_secs(1))?;
 
-    let elapsed = BLINKER.last_ms.load(Ordering::Relaxed) - start_ms;
+    let (count, last_ms) = BLINKER.blinks.with(|b| (b.count, b.last_ms));
+    let elapsed = last_ms - start_ms;
     println!(
         "main: {} blinks, the last one {} {} ms after the start",
-        BLINKER.blinks.load(Ordering::Relaxed),
+        count,
         if elapsed >= BLINKS * 20 {
             "at least"
         } else {
@@ -65,7 +73,7 @@ fn main() -> Result<()> {
         BLINKS * 20
     );
 
-    BLINKER.blinks.store(0, Ordering::Relaxed);
+    BLINKER.blinks.with(|b| b.count = 0);
     BLINKER.start(Duration::from_secs(10));
     thread::sleep(Duration::from_millis(10));
     println!(
@@ -79,7 +87,7 @@ fn main() -> Result<()> {
     thread::sleep(Duration::from_millis(20));
     println!(
         "main: stopped before it expired, {} blinks since",
-        BLINKER.blinks.load(Ordering::Relaxed)
+        BLINKER.blinks.with(|b| b.count)
     );
 
     println!("Sample done");

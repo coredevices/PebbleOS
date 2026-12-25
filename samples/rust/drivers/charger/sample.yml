@@ -1,0 +1,17 @@
+description: The battery voltage, current and temperature, and the charger state, read every second for 5 seconds with charging enabled
+expect:
+  - 'charger: charging enabled'
+  - 'charger: -?\d+ mV, -?\d+ uA, -?\d+ mC'
+  - 'charger: external power (present|absent), charge \w+'
+  - 'charger: -?\d+ mV, -?\d+ uA, -?\d+ mC'
+  - 'charger: external power (present|absent), charge \w+'
+  - 'charger: charging disabled'
+  - 'charger: external power changed \d+ times'
+  - 'Sample done'
+roles:
+  - charger
+integration:
+  - qemu_pebble/m33
+  - asterix
+  - obelix@pvt
+  - snowy@bb2
