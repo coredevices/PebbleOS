@@ -14,7 +14,7 @@
  */
 
 /**
- * @brief Check whether a code point is a shapeable Arabic letter (U+0621-U+064A).
+ * @brief Check whether a code point is a shapeable Arabic or Persian letter.
  *
  * Diacritics, numerals and other non-letters are not shapeable.
  *
