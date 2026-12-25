@@ -2,7 +2,7 @@
   "_notes": [ "You need to increase the revision for each change of this file AND",
               "increase PROCESS_INFO_CURRENT_SDK_VERSION_MINOR in pebble_process_info.h"
             ],
-  "revision" : "121",
+  "revision" : "122",
   "version" : "2.0",
   "files": [
     "pebble/include/pebble/applib/status.h",
@@ -4600,6 +4600,15 @@
               "type": "function",
               "name": "vibes_enqueue_custom_pattern",
               "addedRevision": "0"
+            }, {
+              "type": "type",
+              "name": "VibePatternWithAmplitudes",
+              "addedRevision": "122"
+            }, {
+              "type": "function",
+              "name": "vibes_enqueue_custom_pattern_with_amplitudes",
+              "addedRevision": "122",
+              "stubReturn": "void"
             }
           ]
         }, {
