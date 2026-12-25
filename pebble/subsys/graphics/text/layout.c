@@ -282,6 +282,12 @@ bool word_init(GContext *ctx, Word *word, const TextBoxParams *const text_box_pa
     uint8_t *curr_pos = utf8_iter_state->current;
     iter_next(&char_iter);
     Codepoint next_cp = utf8_iter_state->codepoint;
+    // The iterator steps over invisible codepoints such as ZWNJ. The renderer
+    // shapes with them in place, where they break the join, so do the same.
+    uint8_t *curr_end = nullptr;
+    pbl_utf8_peek_codepoint(curr_pos, &curr_end);
+    const bool skipped_invisible =
+        (curr_end != nullptr) && (curr_end < (uint8_t *)utf8_iter_state->current);
 
     if (state == WordStateGrowing || state == WordStateIdeograph) {
       if (skip_ligature_member && !pbl_arabic_is_transparent(curr_cp)) {
@@ -292,7 +298,8 @@ bool word_init(GContext *ctx, Word *word, const TextBoxParams *const text_box_pa
         word->width_px += prv_codepoint_get_horizontal_advance(
             &graphics_text_context_from(ctx)->font_cache, text_box_params->font, curr_cp);
       } else {
-        Codepoint shape_next = pbl_arabic_is_transparent(next_cp)
+        Codepoint shape_next = skipped_invisible ? 0
+                               : pbl_arabic_is_transparent(next_cp)
                                    ? prv_peek_next_letter(curr_pos, bounds_end)
                                    : next_cp;
         bool consumed_next = false;
@@ -304,7 +311,9 @@ bool word_init(GContext *ctx, Word *word, const TextBoxParams *const text_box_pa
       }
     }
 
-    if (!pbl_arabic_is_transparent(curr_cp)) {
+    if (skipped_invisible) {
+      prev_cp = 0;
+    } else if (!pbl_arabic_is_transparent(curr_cp)) {
       prev_cp = curr_cp;
     }
     curr_cp = next_cp;
@@ -744,8 +753,10 @@ uint8_t *walk_line(GContext *ctx, Line *line, const TextBoxParams *const text_bo
         if (seg_cp == 0 || seg_next == nullptr)
           break;
 
-        // Skip invisible codepoints (ZWJ, variation selectors, skin tone modifiers)
+        // Skip invisible codepoints (ZWJ, variation selectors, skin tone modifiers).
+        // They still break the join, as in the shaped run that gets drawn.
         if (prv_codepoint_is_invisible(seg_cp)) {
+          prev_seg_cp = seg_cp;
           segment_end = seg_next;
           continue;
         }
