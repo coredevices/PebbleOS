@@ -203,3 +203,9 @@ pebble_unit_test(test_qr_code
   PLATFORMS emery
   TEST_IMAGES
 )
+
+pebble_unit_test(test_dictation_session
+  DEFINES CONFIG_MIC
+  SOURCES
+    pebble/apps/common/applib/voice/dictation_session.c
+)

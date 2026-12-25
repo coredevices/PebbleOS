@@ -58,16 +58,11 @@ APPLIB_TYPE_SIZE(VoiceWindow, 0, 2384);
 
 #define ERROR_DIALOG_TIMEOUT (5000)
 
-static const uint32_t UNFOLD_DURATION = 500;
-
 static void prv_start_dictation(VoiceUiData *data);
 static void prv_stop_dictation(VoiceUiData *data);
 static void prv_cancel_dictation(VoiceUiData *data);
 static void prv_set_mic_window_state(VoiceUiData *data, VoiceUiState state);
 static void prv_show_retry_text(VoiceUiData *data, const VoiceEvent *event);
-static PropertyAnimation *prv_create_int16_prop_anim(int16_t from, int16_t to, uint32_t duration,
-                                                     const PropertyAnimationImplementation *impl,
-                                                     void *subject);
 static void prv_handle_stop_transition(VoiceUiData *data);
 static void prv_voice_window_push(VoiceUiData *data);
 
@@ -140,7 +135,9 @@ static void prv_handle_error_retries(VoiceUiData *data) {
 
 static void prv_error_dialog_unload(void *context) {
   VoiceUiData *data = context;
-  prv_handle_error_retries(data);
+  if (data->state != StateExiting) {
+    prv_handle_error_retries(data);
+  }
 }
 
 static void prv_init_dialog(VoiceUiData *data, Dialog *dialog, const char *text,
@@ -234,6 +231,9 @@ static void prv_show_disabled_error_and_exit(VoiceUiData *data) {
 
 static void prv_handle_bt_conn_result(bool connected, void *context) {
   VoiceUiData *data = context;
+  if (data->state == StateExiting) {
+    return;
+  }
   if (connected) {
     if (data->state == StateError) {
       // We got here after a dictation result timeout, so restart the dictation
@@ -537,6 +537,11 @@ static void prv_voice_event_handler(void *datum, void *context) {
 }
 
 static void prv_start_dictation(VoiceUiData *data) {
+  // Error dialogs and Bluetooth reconnects can request a retry behind an overlay.
+  if (data->covered) {
+    data->start_pending = true;
+    return;
+  }
   PBL_LOG_DBG("Start dictation session");
   PBL_ASSERTN(data->session_id == VOICE_SESSION_ID_INVALID);
   data->session_id = sys_voice_start_dictation(data->session_type);
@@ -573,6 +578,9 @@ static void prv_cancel_dictation(VoiceUiData *data) {
 
 // Microphone Window
 ///////////////////////////////////////////////////////////////////////////
+
+#ifndef VOICE_WINDOW_STUB_RENDERING
+static const uint32_t UNFOLD_DURATION = 500;
 
 ///////////// CREATE DOT ANIMATIONS
 static void prv_dot_layer_update_proc(Layer *layer, GContext *ctx) {
@@ -951,6 +959,7 @@ static void prv_hide_progress_bar(VoiceUiData *data) {
   loading_layer_pause(&data->mic_window.progress_bar);
   layer_set_hidden((Layer *)&data->mic_window.progress_bar, true);
 }
+#endif
 
 static void prv_voice_confirm_cb(void *context) {
   prv_exit_and_send_result_event((VoiceUiData *)context, DictationSessionStatusSuccess);
@@ -1107,6 +1116,7 @@ static VoiceUiState prv_get_next_state(VoiceUiState current_state, VoiceUiState 
             next_state);
 }
 
+#ifndef VOICE_WINDOW_STUB_RENDERING
 // This handles all the microphone UI transitions
 static void prv_do_transition(VoiceUiData *data, VoiceUiState state) {
   PBL_LOG_DBG("Transition: %d -> %d", data->state, state);
@@ -1181,6 +1191,7 @@ static void prv_do_transition(VoiceUiData *data, VoiceUiState state) {
       pbl_panic();
   }
 }
+#endif
 
 static void prv_set_mic_window_state(VoiceUiData *data, VoiceUiState state) {
   bool defer_transition;
@@ -1196,6 +1207,7 @@ static void prv_set_mic_window_state(VoiceUiData *data, VoiceUiState state) {
 static void prv_mic_window_load(Window *window) {
   VoiceUiData *data = window_get_user_data(window);
 
+#ifndef VOICE_WINDOW_STUB_RENDERING
   const GColor window_bg_color = PBL_IF_COLOR_ELSE(GColorLightGray, GColorWhite);
   window_set_background_color(window, window_bg_color);
   Layer *root_layer = window_get_root_layer(window);
@@ -1288,6 +1300,7 @@ static void prv_mic_window_load(Window *window) {
   } else {
     kino_reel_destroy(image);
   }
+#endif
 
   data->voice_subscriber = (struct pbl_wire_subscriber){
     .chan = &voice_chan,
@@ -1302,11 +1315,13 @@ static void prv_mic_window_load(Window *window) {
 // Mic window unload called last when UI is exited. Unsubscribe from events and free UI data
 static void prv_mic_window_unload(Window *window) {
   VoiceUiData *data = window_get_user_data(window);
+#ifndef VOICE_WINDOW_STUB_RENDERING
   kino_layer_deinit(&data->mic_window.icon_layer);
   loading_layer_deinit(&data->mic_window.progress_bar);
   layer_deinit(&data->mic_window.mic_dot_layer);
   text_layer_deinit(&data->mic_window.text_layer);
   status_bar_layer_deinit(&data->mic_window.status_bar);
+#endif
   pbl_wire_unsubscribe(&data->voice_subscriber);
 }
 
@@ -1378,15 +1393,15 @@ void voice_window_set_result_handler(VoiceWindow *voice_window, VoiceWindowResul
 }
 
 void voice_window_destroy(VoiceWindow *voice_window) {
-  if (voice_window->result_timer) {
-    app_timer_cancel(voice_window->result_timer);
-  }
   voice_window_pop(voice_window);
   applib_free(voice_window->message);
   applib_free(voice_window);
 }
 
 DictationSessionStatus voice_window_push(VoiceWindow *voice_window) {
+  if (voice_window->state == StateExiting) {
+    voice_window_reset(voice_window);
+  }
   if (!connection_service_peek_pebble_app_connection()) {
     if (voice_window->show_error_dialog) {
       prv_push_bt_dialog(voice_window);
@@ -1405,14 +1420,20 @@ DictationSessionStatus voice_window_push(VoiceWindow *voice_window) {
 
 void voice_window_pop(VoiceWindow *voice_window) {
   sys_light_reset_to_timed_mode();
+  voice_window->start_pending = false;
   prv_cancel_dictation(voice_window);
+  // Remove the mic first so popping confirmation cannot restart recording.
+  prv_teardown(voice_window);
 
   // This relies on all dialogs having a dialog object as their first member
   if (window_is_loaded(&voice_window->dialog.window)) {
     dialog_pop(&voice_window->dialog);
   }
 
-  prv_teardown(voice_window);
+  if (voice_window->result_timer) {
+    app_timer_cancel(voice_window->result_timer);
+    voice_window->result_timer = nullptr;
+  }
 }
 
 void voice_window_set_confirmation_enabled(VoiceWindow *voice_window, bool enabled) {
@@ -1423,14 +1444,34 @@ void voice_window_set_error_enabled(VoiceWindow *voice_window, bool enabled) {
   voice_window->show_error_dialog = enabled;
 }
 
-void voice_window_lose_focus(VoiceWindow *voice_window) {
+bool voice_window_lose_focus(VoiceWindow *voice_window) {
+  voice_window->covered = true;
+  if (voice_window->result_timer || voice_window->state == StateError ||
+      voice_window->state == StateStart ||
+      (voice_window->state == StateFinished && voice_window->last_session_successful)) {
+    return true;
+  }
+  const VoiceUiState state = prv_get_simple_state(voice_window->state);
+  if (state == StateWaitForResponse || state == StateTransitionToText) {
+    // Release the backlight but let the completed recording finish processing.
+    sys_light_reset_to_timed_mode();
+    return true;
+  }
   if (app_window_stack_get_top_window() == &voice_window->mic_window.window) {
     prv_mic_window_disappear(&voice_window->mic_window.window);
   }
+  return false;
 }
 
 void voice_window_regain_focus(VoiceWindow *voice_window) {
-  if (app_window_stack_get_top_window() == &voice_window->mic_window.window) {
+  if (!voice_window->covered) {
+    return;
+  }
+  voice_window->covered = false;
+  if (voice_window->start_pending) {
+    voice_window->start_pending = false;
+    prv_start_dictation(voice_window);
+  } else if (app_window_stack_get_top_window() == &voice_window->mic_window.window) {
     prv_mic_window_appear(&voice_window->mic_window.window);
   }
 }
@@ -1451,6 +1492,8 @@ void voice_window_reset(VoiceWindow *voice_window) {
       voice_window->message[0] = '\0';
     }
   }
+  voice_window->covered = false;
+  voice_window->start_pending = false;
   voice_window->message_len = 0;
   voice_window->last_session_successful = false;
   voice_window->num_sessions = 0;
