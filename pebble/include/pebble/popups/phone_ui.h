@@ -11,7 +11,9 @@
 void phone_ui_handle_incoming_call(PebblePhoneCaller *caller, bool show_ongoing_call_ui,
                                    PhoneCallSource source);
 
-void phone_ui_handle_outgoing_call(PebblePhoneCaller *caller);
+void phone_ui_handle_outgoing_call(PebblePhoneCaller *caller, bool tracked);
+
+void phone_ui_handle_dialing(void);
 
 void phone_ui_handle_missed_call(void);
 

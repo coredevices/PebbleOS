@@ -1,6 +1,7 @@
 /* SPDX-FileCopyrightText: 2024 Google LLC */
 /* SPDX-License-Identifier: Apache-2.0 */
 
+#include "phone_audio.h"
 #include "phone_formatting.h"
 
 #include <ctype.h>
@@ -37,6 +38,7 @@
 #include <pebble/services/notifications/alerts.h>
 #include <pebble/services/notifications/notification_constants.h>
 #include <pebble/services/phone_call.h>
+#include <pebble/services/phone_pp.h>
 #include <pebble/services/timeline/timeline.h>
 #include <pebble/services/timeline/timeline_actions.h>
 #include <pebble/services/timeline/timeline_resources.h>
@@ -120,6 +122,7 @@ typedef struct {
 } PhoneStyle;
 
 typedef enum {
+  DIALING,
   ACCEPTED,
   DECLINED,
   DISCONNECTED,
@@ -170,6 +173,9 @@ typedef struct {
   struct pbl_wallclock_work ring_timer;
   time_t ring_start_time;
   bool show_ongoing_call_ui;
+#ifdef PHONE_AUDIO_PICKER
+  bool check_audio;
+#endif
 
   // Incoming call reply data
   TimelineItem *call_response_item;
@@ -279,14 +285,7 @@ static void prv_set_icon_resource(TimelineResourceId timeline_res_id) {
 
 // This will do the wrong thing if called after the action bar is removed, due to the absolute
 // coordinate scheme being offset.
-static void prv_unfold_icon_resource(TimelineResourceId timeline_res_id) {
-  TimelineResourceInfo timeline_res = {
-    .res_id = timeline_res_id,
-  };
-  AppResourceInfo icon_res_info;
-  timeline_resources_get_id(&timeline_res, s_phone_ui_data->style->icon_size, &icon_res_info);
-  const ResourceId resource = icon_res_info.res_id;
-
+static void prv_unfold_icon_resource(ResourceId resource) {
   KinoReel *image = kino_reel_create_with_resource(resource);
   GRect layer_frame = s_phone_ui_data->icon_layer.layer.frame;
   GSize size = kino_reel_get_size(image);
@@ -515,6 +514,7 @@ static void prv_stop_ringing(void) {
 
 //! Call duration related functions
 static void prv_show_call_status(void) {
+  animation_unschedule(s_phone_ui_data->call_status_animation);
   layer_set_hidden(&s_phone_ui_data->call_status_text_layer.layer, false);
   s_phone_ui_data->call_status_text_layer.layer.bounds.origin.y = DURATION_ANIMATION_START_OFFSET;
   Animation *upward = property_animation_get_animation(property_animation_create_bounds_origin(
@@ -534,6 +534,10 @@ static void prv_show_call_status(void) {
   animation_schedule(animation);
 }
 
+#ifdef PHONE_AUDIO_PICKER
+static void prv_refresh_audio(void);
+#endif
+
 static void prv_update_call_time(void *unused) {
   if (s_phone_ui_data == nullptr) {
     return;
@@ -545,6 +549,11 @@ static void prv_update_call_time(void *unused) {
   if (layer_get_hidden(&s_phone_ui_data->call_status_text_layer.layer)) {
     prv_show_call_status();
   }
+#ifdef PHONE_AUDIO_PICKER
+  if (s_phone_ui_data->check_audio) {
+    prv_refresh_audio();
+  }
+#endif
   const time_t duration = pbl_realtime() - s_phone_ui_data->call_start_time;
   const int seconds = duration % PBL_SEC_PER_MIN;
   int minutes = (duration - seconds) / PBL_SEC_PER_MIN;
@@ -575,13 +584,20 @@ static void prv_start_call_duration_timer(void) {
 }
 
 static void prv_stop_call_duration_timer(void) {
+#ifdef PHONE_AUDIO_PICKER
+  s_phone_ui_data->check_audio = false;
+  phone_audio_detach();
+#endif
   evented_timer_cancel(s_phone_ui_data->call_duration_timer);
   s_phone_ui_data->call_duration_timer = EVENTED_TIMER_INVALID_ID;
   s_phone_ui_data->call_start_time = 0;
 }
 
 static void prv_set_status_text(CallStatus status) {
-  if (status == ACCEPTED) {
+  if (status == DIALING) {
+    pbl_i18n_get_with_buffer("Dialing...", s_phone_ui_data->call_status_text_buf,
+                             CALL_STATUS_BUFFER_LENGTH);
+  } else if (status == ACCEPTED) {
     pbl_i18n_get_with_buffer("Call Accepted", s_phone_ui_data->call_status_text_buf,
                              CALL_STATUS_BUFFER_LENGTH);
   } else if (status == DISCONNECTED) {
@@ -655,7 +671,7 @@ static void prv_open_reply_action_menu(void *unused) {
 //! Action bar click handlers
 static void prv_answer_click_handler(ClickRecognizerRef recognizer, void *unused) {
   prv_stop_ringing();
-  phone_call_answer();
+  s_phone_ui_data->show_ongoing_call_ui = phone_call_answer();
 
   // This must be called before prv_set_status_text, otherwise the text will not be centered
   prv_action_bar_setup(s_phone_ui_data->show_ongoing_call_ui ? PhoneCallActions_Decline
@@ -922,6 +938,10 @@ static void prv_phone_ui_deinit(void) {
     return;
   }
 
+#ifdef PHONE_AUDIO_PICKER
+  s_phone_ui_data->check_audio = false;
+  phone_audio_detach();
+#endif
   kino_layer_pause(&s_phone_ui_data->icon_layer);
   kino_layer_deinit(&s_phone_ui_data->icon_layer);
   // The reels will destroy intermediate images, but not the one currently on screen
@@ -1135,7 +1155,10 @@ void phone_ui_handle_incoming_call(PebblePhoneCaller *caller, bool show_ongoing_
   prv_phone_ui_init();
   s_phone_ui_data->show_ongoing_call_ui = show_ongoing_call_ui;
 
-  prv_unfold_icon_resource(TIMELINE_RESOURCE_INCOMING_PHONE_CALL);
+  TimelineResourceInfo timeline_res = {.res_id = TIMELINE_RESOURCE_INCOMING_PHONE_CALL};
+  AppResourceInfo icon_res_info;
+  timeline_resources_get_id(&timeline_res, s_phone_ui_data->style->icon_size, &icon_res_info);
+  prv_unfold_icon_resource(icon_res_info.res_id);
 
   bool can_reply = false;
   if (caller) {
@@ -1154,7 +1177,7 @@ void phone_ui_handle_incoming_call(PebblePhoneCaller *caller, bool show_ongoing_
   prv_start_ringing();
 }
 
-void phone_ui_handle_outgoing_call(PebblePhoneCaller *caller) {
+void phone_ui_handle_outgoing_call(PebblePhoneCaller *caller, bool tracked) {
   if (s_phone_ui_data) {
     // In this case we are waiting to pop the window and a new event has come in.
     // Pop it immediately and then set up for the new event
@@ -1163,16 +1186,28 @@ void phone_ui_handle_outgoing_call(PebblePhoneCaller *caller) {
 
   prv_phone_ui_init();
 
-  // There is no small outgoing call icon
-  prv_unfold_icon_resource(TIMELINE_RESOURCE_INCOMING_PHONE_CALL);
+  // Unfold the same handset shown in Call. It morphs when the gateway reports an active call.
+  prv_unfold_icon_resource(RESOURCE_ID_OUTGOING_CALL_LARGE);
 
   if (caller) {
     prv_display_caller_info(caller);
   }
 
-  prv_action_bar_setup(PhoneCallActions_None);
+  if (tracked) {
+    prv_set_status_text(DIALING);
+    // Keep the bar in place for hangup once HFP confirms dialing.
+    action_bar_layer_set_click_config_provider(&s_phone_ui_data->action_bar,
+                                               prv_click_config_provider);
+  } else {
+    prv_action_bar_setup(PhoneCallActions_None);
+    prv_window_pop_with_delay(OUTGOING_CALL_DELAY_MS);
+  }
+}
 
-  prv_window_pop_with_delay(OUTGOING_CALL_DELAY_MS);
+void phone_ui_handle_dialing(void) {
+  if (s_phone_ui_data) {
+    prv_action_bar_setup(PhoneCallActions_Decline);
+  }
 }
 
 void phone_ui_handle_missed_call(void) {
@@ -1188,6 +1223,40 @@ void phone_ui_handle_missed_call(void) {
 
   prv_window_pop_with_delay(MISSED_CALL_DELAY_MS);
 }
+
+#ifdef PHONE_AUDIO_PICKER
+static void prv_refresh_audio(void) {
+  if (!phone_audio_available()) {
+    if (s_phone_ui_data->select_action == phone_audio_open) {
+      phone_audio_detach();
+      prv_action_bar_setup(PhoneCallActions_Decline);
+    }
+    return;
+  }
+  if (s_phone_ui_data->select_action == phone_audio_open) {
+    phone_audio_update();
+    return;
+  }
+  if (phone_audio_attach(&s_phone_ui_data->window)) {
+    s_phone_ui_data->select_action = phone_audio_open;
+    prv_set_action_bar_icon(BUTTON_ID_SELECT, RESOURCE_ID_ACTION_BAR_ICON_MORE,
+                            &s_phone_ui_data->select_bitmap);
+    action_bar_layer_set_click_config_provider(&s_phone_ui_data->action_bar,
+                                               prv_click_config_provider);
+#ifdef CONFIG_TOUCH
+    // Leave one line between the call icon and the audio button.
+    TextLayer *name = &s_phone_ui_data->caller_id_text_layer;
+    text_layer_set_overflow_mode(name, GTextOverflowModeTrailingEllipsis);
+    name->layer.frame.origin.y = 101;
+    name->layer.bounds.origin.y = SINGLE_LINE_BOUND_OFFSET;
+    name->layer.frame.size.h = 36;
+#if PBL_ROUND
+    s_phone_ui_data->call_status_text_layer.layer.frame.origin.y = 193;
+#endif
+#endif
+  }
+}
+#endif
 
 void phone_ui_handle_call_start(bool can_decline) {
   if (!s_phone_ui_data) {
@@ -1208,6 +1277,12 @@ void phone_ui_handle_call_start(bool can_decline) {
   prv_set_window_color(ACCEPT_COLOR, false);
 
   prv_action_bar_setup(can_decline ? PhoneCallActions_Decline : PhoneCallActions_None);
+#ifdef PHONE_AUDIO_PICKER
+  s_phone_ui_data->check_audio = can_decline;
+  if (can_decline) {
+    pp_request_audio_routes();
+  }
+#endif
 
   prv_start_call_duration_timer();
   prv_set_answer_window();
