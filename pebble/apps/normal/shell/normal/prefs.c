@@ -106,6 +106,10 @@ static uint16_t s_backlight_color_sunrise_minute = BACKLIGHT_COLOR_DEFAULT_SUNRI
 static uint16_t s_backlight_color_sunset_minute = BACKLIGHT_COLOR_DEFAULT_SUNSET_MINUTE;
 #define PREF_KEY_BACKLIGHT_COLOR_TRANSITION "lightColorTransition"
 static uint8_t s_backlight_color_transition = BacklightColorTransition_Instant;
+#define PREF_KEY_BACKLIGHT_CIRCADIAN "lightCircadian"
+static bool s_backlight_circadian_enabled = false;
+#define PREF_KEY_BACKLIGHT_KEYFRAMES "lightKeyframes"
+static BacklightCircadian s_backlight_circadian = BACKLIGHT_CIRCADIAN_DEFAULT;
 #endif
 
 #define PREF_KEY_BACKLIGHT_MOTION "lightMotion"
@@ -522,6 +526,25 @@ static bool prv_set_s_backlight_color_sunset_minute(uint16_t *minute) {
 static bool prv_set_s_backlight_color_transition(uint8_t *transition) {
   const bool valid = *transition < BacklightColorTransitionCount;
   s_backlight_color_transition = valid ? *transition : BacklightColorTransition_Instant;
+  light_handle_color_prefs_changed();
+  return valid;
+}
+
+static bool prv_set_s_backlight_circadian_enabled(bool *enabled) {
+  s_backlight_circadian_enabled = *enabled;
+  light_handle_color_prefs_changed();
+  return true;
+}
+
+static bool prv_set_s_backlight_circadian(BacklightCircadian *config) {
+  bool valid = config->count >= 1 && config->count <= BACKLIGHT_CIRCADIAN_MAX_KEYFRAMES &&
+               config->bed_minute < PBL_MIN_PER_DAY && config->wake_minute < PBL_MIN_PER_DAY;
+  for (int i = 0; valid && i < config->count; i++) {
+    valid = config->keyframes[i].anchor < BacklightAnchorCount &&
+            config->keyframes[i].minute < PBL_MIN_PER_DAY &&
+            config->keyframes[i].dim <= BACKLIGHT_CIRCADIAN_MAX_DIM;
+  }
+  s_backlight_circadian = valid ? *config : (BacklightCircadian)BACKLIGHT_CIRCADIAN_DEFAULT;
   light_handle_color_prefs_changed();
   return valid;
 }
@@ -1707,6 +1730,22 @@ BacklightColorTransition backlight_get_color_transition(void) {
 void backlight_set_color_transition(BacklightColorTransition transition) {
   const uint8_t value = transition;
   prv_pref_set(PREF_KEY_BACKLIGHT_COLOR_TRANSITION, &value, sizeof(value));
+}
+
+bool backlight_circadian_is_enabled(void) {
+  return s_backlight_circadian_enabled;
+}
+
+void backlight_circadian_set_enabled(bool enabled) {
+  prv_pref_set(PREF_KEY_BACKLIGHT_CIRCADIAN, &enabled, sizeof(enabled));
+}
+
+const BacklightCircadian *backlight_get_circadian(void) {
+  return &s_backlight_circadian;
+}
+
+void backlight_set_circadian(const BacklightCircadian *config) {
+  prv_pref_set(PREF_KEY_BACKLIGHT_KEYFRAMES, config, sizeof(*config));
 }
 
 uint16_t backlight_get_sunset_minute(void) {

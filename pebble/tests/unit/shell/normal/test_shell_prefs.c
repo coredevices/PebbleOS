@@ -1005,3 +1005,28 @@ PBL_TEST(shell_prefs, migrate_spo2_record) {
   shell_prefs_init();
   pbl_test_assert_eq(prv_stored_len("spo2Preferences", sizeof("spo2Preferences")), 0);
 }
+
+PBL_TEST(shell_prefs, invalid_circadian_keyframes_store_the_default) {
+  const BacklightCircadian defaults = BACKLIGHT_CIRCADIAN_DEFAULT;
+  BacklightCircadian good = defaults;
+  good.count = 1;
+  good.keyframes[0].dim = BACKLIGHT_CIRCADIAN_MAX_DIM;
+  good.keyframes[0].minute = PBL_MIN_PER_DAY - 1;
+  good.bed_minute = good.wake_minute = PBL_MIN_PER_DAY - 1;
+  backlight_set_circadian(&good);
+  pbl_test_assert_eq(memcmp(backlight_get_circadian(), &good, sizeof(good)), 0);
+
+  BacklightCircadian bad[] = {good, good, good, good, good, good, good};
+  bad[0].count = 0;
+  bad[1].count = BACKLIGHT_CIRCADIAN_MAX_KEYFRAMES + 1;
+  bad[2].bed_minute = PBL_MIN_PER_DAY;
+  bad[3].wake_minute = PBL_MIN_PER_DAY;
+  bad[4].keyframes[0].anchor = BacklightAnchorCount;
+  bad[5].keyframes[0].minute = PBL_MIN_PER_DAY;
+  bad[6].keyframes[0].dim = BACKLIGHT_CIRCADIAN_MAX_DIM + 1;
+  for (size_t i = 0; i < PBL_ARRAY_SIZE(bad); i++) {
+    backlight_set_circadian(&good);
+    backlight_set_circadian(&bad[i]);
+    pbl_test_assert_eq(memcmp(backlight_get_circadian(), &defaults, sizeof(defaults)), 0);
+  }
+}
