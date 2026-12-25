@@ -1132,6 +1132,28 @@ PBL_TEST(health, get_minute_history) {
   pbl_test_assert_eq(0, written);
 }
 
+PBL_TEST(health, get_minute_history_leading_gap) {
+  const time_t base = 100 * PBL_SEC_PER_MIN;
+  const time_t first = base + 2 * PBL_SEC_PER_MIN;
+  s_sys_activity_get_minute_history_values = (sys_activity_get_minute_history_values){
+    .out[0] = {.result = true, .utc_start = first, .num_records = 3},
+    .out[1] = {.result = true, .utc_start = first, .num_records = 2},
+  };
+
+  HealthMinuteData data[3];
+  time_t start = base + 1;
+  time_t end = first + 1;
+  uint32_t count = health_service_get_minute_history(data, PBL_ARRAY_SIZE(data), &start, &end);
+  pbl_test_assert_eq(count, 1);
+  pbl_test_assert_eq(start, first);
+  pbl_test_assert_eq(end, first + PBL_SEC_PER_MIN);
+
+  start = base + 59;
+  end = first;
+  count = health_service_get_minute_history(data, PBL_ARRAY_SIZE(data), &start, &end);
+  pbl_test_assert_eq(count, 0);
+}
+
 PBL_TEST(health, get_minute_history_respects_time_end) {
   s_sys_activity_get_minute_history_values.stage = 0;
   s_sys_activity_get_minute_history_values.out[0].asserts = false;

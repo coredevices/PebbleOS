@@ -1396,7 +1396,7 @@ bool activity_get_minute_history(HealthMinuteData *minute_data, uint32_t *num_re
   const uint32_t requested = *num_records;
   uint32_t written = 0;
   time_t first_utc = 0;
-  time_t next_utc = *utc_start;
+  time_t next_utc = (*utc_start / PBL_SEC_PER_MIN) * PBL_SEC_PER_MIN;
   bool success = true;
 
   // Fetch in bounded chunks into kernel memory, padding gaps between chunks with invalid records
