@@ -32,7 +32,14 @@ pbl_library_compile_definitions(
   CONFIG_NO_RRM
   CONFIG_NO_TKIP
   CONFIG_NO_WMM_AC
+  CONFIG_BGSCAN
+  CONFIG_BGSCAN_SIMPLE
+  CONFIG_ECC
+  CONFIG_OWE
+  CONFIG_SAE
   CONFIG_SHA256
+  CONFIG_SME
+  CONFIG_WNM
 )
 if(NOT CONFIG_WPA_SUPPLICANT_DEBUG)
   pbl_library_compile_definitions(CONFIG_NO_STDOUT_DEBUG CONFIG_NO_WPA_MSG)
@@ -43,9 +50,11 @@ pbl_library_sources(
   port/eloop_pbl.c
   port/os_pbl.c
   port/wpa_pbl.c
+  ${hostap}/src/common/dragonfly.c
   ${hostap}/src/common/hw_features_common.c
   ${hostap}/src/common/ieee802_11_common.c
   ${hostap}/src/common/ptksa_cache.c
+  ${hostap}/src/common/sae.c
   ${hostap}/src/common/wpa_common.c
   ${hostap}/src/crypto/aes-omac1.c
   ${hostap}/src/crypto/aes-unwrap.c
@@ -54,8 +63,15 @@ pbl_library_sources(
   ${hostap}/src/crypto/sha1-pbkdf2.c
   ${hostap}/src/crypto/sha1-prf.c
   ${hostap}/src/crypto/sha1.c
+  ${hostap}/src/crypto/sha256-kdf.c
   ${hostap}/src/crypto/sha256-prf.c
   ${hostap}/src/crypto/sha256.c
+  ${hostap}/src/crypto/sha384-kdf.c
+  ${hostap}/src/crypto/sha384-prf.c
+  ${hostap}/src/crypto/sha384.c
+  ${hostap}/src/crypto/sha512-kdf.c
+  ${hostap}/src/crypto/sha512-prf.c
+  ${hostap}/src/crypto/sha512.c
   ${hostap}/src/crypto/tls_none.c
   ${hostap}/src/drivers/driver_common.c
   ${hostap}/src/rsn_supp/pmksa_cache.c
@@ -68,6 +84,8 @@ pbl_library_sources(
   ${hostap}/src/utils/crc32.c
   ${hostap}/src/utils/wpa_debug.c
   ${hostap}/src/utils/wpabuf.c
+  ${hostap}/wpa_supplicant/bgscan.c
+  ${hostap}/wpa_supplicant/bgscan_simple.c
   ${hostap}/wpa_supplicant/bss.c
   ${hostap}/wpa_supplicant/bssid_ignore.c
   ${hostap}/wpa_supplicant/config.c
@@ -76,7 +94,57 @@ pbl_library_sources(
   ${hostap}/wpa_supplicant/events.c
   ${hostap}/wpa_supplicant/notify.c
   ${hostap}/wpa_supplicant/scan.c
+  ${hostap}/wpa_supplicant/sme.c
+  ${hostap}/wpa_supplicant/wnm_sta.c
   ${hostap}/wpa_supplicant/twt.c
   ${hostap}/wpa_supplicant/wpa_supplicant.c
   ${hostap}/wpa_supplicant/wpas_glue.c
 )
+
+if(CONFIG_WPA_SUPPLICANT_AP)
+  pbl_library_compile_definitions(
+    CONFIG_AP
+    CONFIG_NO_ACCOUNTING
+    CONFIG_NO_RADIUS
+    CONFIG_NO_VLAN
+    EAP_SERVER
+    EAP_SERVER_IDENTITY
+    NEED_AP_MLME
+  )
+  pbl_library_sources(
+    ${hostap}/src/ap/ap_config.c
+    ${hostap}/src/ap/ap_drv_ops.c
+    ${hostap}/src/ap/ap_list.c
+    ${hostap}/src/ap/ap_mlme.c
+    ${hostap}/src/ap/authsrv.c
+    ${hostap}/src/ap/beacon.c
+    ${hostap}/src/ap/bss_load.c
+    ${hostap}/src/ap/comeback_token.c
+    ${hostap}/src/ap/dfs.c
+    ${hostap}/src/ap/drv_callbacks.c
+    ${hostap}/src/ap/eap_user_db.c
+    ${hostap}/src/ap/hostapd.c
+    ${hostap}/src/ap/hw_features.c
+    ${hostap}/src/ap/ieee802_11.c
+    ${hostap}/src/ap/ieee802_11_auth.c
+    ${hostap}/src/ap/ieee802_11_ht.c
+    ${hostap}/src/ap/ieee802_11_shared.c
+    ${hostap}/src/ap/ieee802_1x.c
+    ${hostap}/src/ap/neighbor_db.c
+    ${hostap}/src/ap/pmksa_cache_auth.c
+    ${hostap}/src/ap/sta_info.c
+    ${hostap}/src/ap/tkip_countermeasures.c
+    ${hostap}/src/ap/utils.c
+    ${hostap}/src/ap/wmm.c
+    ${hostap}/src/ap/wpa_auth.c
+    ${hostap}/src/ap/wpa_auth_glue.c
+    ${hostap}/src/ap/wpa_auth_ie.c
+    ${hostap}/src/crypto/aes-wrap.c
+    ${hostap}/src/eap_common/eap_common.c
+    ${hostap}/src/eap_server/eap_server.c
+    ${hostap}/src/eap_server/eap_server_identity.c
+    ${hostap}/src/eap_server/eap_server_methods.c
+    ${hostap}/src/eapol_auth/eapol_auth_sm.c
+    ${hostap}/wpa_supplicant/ap.c
+  )
+endif()

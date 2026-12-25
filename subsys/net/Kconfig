@@ -57,8 +57,62 @@ config NET_WIFI
     select WPA_SUPPLICANT
     help
       An interface, wlan0, over the board's Wi-Fi controller
-      (pbl/net/wifi.h): a station that joins open and WPA2 networks. It
-      takes one of NET_IFACES.
+      (pbl/net/wifi.h): a station that joins open, Enhanced Open, WPA2
+      and WPA3 networks. It takes one of NET_IFACES.
+
+if NET_WIFI
+
+config NET_WIFI_NETWORKS
+    int "Saved networks"
+    default 4
+    range 1 16
+    help
+      How many networks the station can save, and join on its own.
+
+config NET_WIFI_AUTOCONNECT
+    bool "Join saved networks when started"
+    default y
+    help
+      Join whichever saved network is found when the station starts,
+      as pbl_net_wifi_connect() with no network does.
+
+config NET_WIFI_SIGNAL_THRESHOLD
+    int "Low signal threshold (dBm)"
+    default -70
+    range -100 -1
+    help
+      Signal below which the station looks for a better access point
+      of its network more often, and tells of it.
+
+config NET_WIFI_STORE
+    bool "Keep saved networks in a file"
+    depends on FS
+    help
+      Keep the saved networks, passphrases included, in a file of a
+      mounted file system, so that they last across restarts. The file
+      is replaced whole on each change.
+
+config NET_WIFI_STORE_FILE
+    string "File of the saved networks"
+    depends on NET_WIFI_STORE
+    default "/wifi"
+
+config NET_WIFI_AP
+    bool "Access point"
+    select WPA_SUPPLICANT_AP
+    help
+      Run the Wi-Fi interface as an access point instead of a station,
+      for stations to join.
+
+config NET_WIFI_AP_STATIONS
+    int "Stations of the access point"
+    depends on NET_WIFI_AP
+    default 8
+    range 1 32
+    help
+      How many stations the access point lets join at a time.
+
+endif # NET_WIFI
 
 config NET_PPP
     bool "PPP link"
@@ -216,6 +270,20 @@ config NET_PMTU_ENTRIES
     help
       Destinations whose path MTU a router told to be smaller than the
       link's, kept ten minutes each.
+
+config NET_DHCP_SERVER
+    bool "DHCP server"
+    help
+      Lease addresses to the hosts of one link, as an access point does to
+      its stations, with pbl_net_dhcp_server_start().
+
+config NET_DHCP_SERVER_LEASES
+    int "Leases of the DHCP server"
+    depends on NET_DHCP_SERVER
+    default 8
+    range 1 64
+    help
+      How many addresses the server can lease at a time.
 
 config NET_MDNS
     bool "Multicast DNS responder"

@@ -9,6 +9,16 @@ menuconfig WIFI
 if WIFI
 
 rsource "Kconfig.aic8800"
+rsource "Kconfig.nl80211"
+
+config WIFI_COUNTRY
+    string "Country"
+    default "00"
+    help
+      Country whose rules on channels and transmit power a controller
+      follows until told another one: its ISO 3166-1 code, of two upper
+      case letters. 00 stands for the rules that hold nearly anywhere,
+      which only listen on most 5 GHz channels.
 
 config WIFI_SHELL
     bool "Shell commands"
