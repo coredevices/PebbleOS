@@ -45,6 +45,12 @@ config CPU_STAR_MC1
     help
       Arm China STAR-MC1, compatible with the Cortex-M33.
 
+config ARCH_SOC_RESET_HOOK
+    bool
+    help
+      Call pbl_soc_reset_hook() of the SoC first thing out of reset,
+      before the RAM holds anything.
+
 config ARCH_VECTOR_TABLE_RAM
     bool
     help
