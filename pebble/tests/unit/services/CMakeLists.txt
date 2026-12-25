@@ -166,6 +166,7 @@ pebble_unit_test(test_compass_cal
 pebble_unit_test(test_light
   SOURCES
     pebble/apps/common/services/light/service.c
+    pebble/apps/common/services/light/circadian.c
     subsys/cron/cron.c
     tests/unit/support/fakes/fake_rtc.c
     pebble/tests/unit/support/fakes/fake_tz_storage.c

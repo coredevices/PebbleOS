@@ -2,13 +2,17 @@
 /* SPDX-License-Identifier: Apache-2.0 */
 
 #include <errno.h>
+#include <stdlib.h>
 
 #include <pbl/cron/cron.h>
 #include <pbl/drivers/als.h>
 #include <pbl/drivers/backlight.h>
 #include <pbl/kernel/assert.h>
+#include <pbl/kernel/time.h>
 #include <pbl/util/math.h>
 #include <pbl/util/size.h>
+#include <pbl/util/solar.h>
+#include <pbl/util/time.h>
 #include <pbl/util/units.h>
 
 #include <fake_rtc.h>
@@ -145,10 +149,29 @@ uint16_t backlight_get_sunset_minute(void) {
   return s_sunset_minute;
 }
 
+static bool s_circadian_enabled;
+static BacklightCircadian s_circadian;
+
+bool backlight_circadian_is_enabled(void) {
+  return s_circadian_enabled;
+}
+
+const BacklightCircadian *backlight_get_circadian(void) {
+  return &s_circadian;
+}
+
 static BacklightColorTransition s_transition;
 
 BacklightColorTransition backlight_get_color_transition(void) {
   return s_transition;
+}
+
+//! Local time's distance from UTC
+static int s_utc_offset_minutes;
+
+void clock_get_time_tm(struct pbl_tm *time_tm) {
+  const time_t local = pbl_realtime() + s_utc_offset_minutes * PBL_SEC_PER_MIN;
+  pbl_gmtime_r(&local, time_tm);
 }
 
 // Helper functions
@@ -202,6 +225,23 @@ static void check_off(void) {
 // Tests
 ///////////////////////////////////////////////////////////
 
+//! The default keyframes at full brightness, so that colors read as chosen
+static BacklightCircadian prv_undimmed_default(void) {
+  BacklightCircadian config = BACKLIGHT_CIRCADIAN_DEFAULT;
+  for (int i = 0; i < config.count; i++) {
+    config.keyframes[i].dim = 0;
+  }
+  return config;
+}
+
+//! The defaults with a sunrise keyframe added last, at index 4
+static BacklightCircadian prv_undimmed_with_sunrise(void) {
+  BacklightCircadian config = prv_undimmed_default();
+  config.keyframes[config.count++] =
+      (BacklightKeyframe){.anchor = BacklightAnchor_Sunrise, .color = BACKLIGHT_COLOR_WARM_WHITE};
+  return config;
+}
+
 static void prv_set_schedule(bool enabled, int sunrise_hour, int sunset_hour) {
   s_day_night_enabled = enabled;
   s_sunrise_minute = sunrise_hour * PBL_MIN_PER_HOUR;
@@ -214,6 +254,8 @@ static void prv_set_time_of_day(int hour, int minute) {
 }
 
 PBL_TEST_SETUP(light) {
+  s_utc_offset_minutes = 0;
+  light_set_location(false, 0, 0);
   prv_set_time_of_day(12, 0);
   pbl_cron_init();
   light_init();
@@ -228,6 +270,8 @@ PBL_TEST_SETUP(light) {
   s_als_raw = 0;
   s_als_read_ret = 0;
   s_als_compensation_gain = 1;
+  s_circadian_enabled = false;
+  s_circadian = prv_undimmed_default();
   s_transition = BacklightColorTransition_Instant;
   prv_set_schedule(false, 6, 18);
 }
@@ -237,6 +281,11 @@ PBL_TEST_TEARDOWN(light) {
   s_backlight_enabled = true;
   pbl_cron_deinit();
   fake_work_cleanup();
+}
+
+static uint32_t prv_color(const BacklightCircadian *config, const BacklightSunTimes *sun,
+                          int minute) {
+  return light_circadian_blend(config, sun, minute).color;
 }
 
 PBL_TEST(light, scales_getafix_presets_upward) {
@@ -655,4 +704,369 @@ PBL_TEST(light, gradual_transition_leaves_app_color_alone) {
   light_set_color_rgb888(BACKLIGHT_COLOR_BLUE);
 
   pbl_test_assert_eq(prv_color_at(23, 0), BACKLIGHT_COLOR_BLUE);
+}
+
+PBL_TEST(light, circadian_blends_continuously_between_keyframes) {
+  s_circadian_enabled = true;
+  prv_set_schedule(false, 6, 18);
+  light_enable(true);
+
+  pbl_test_assert_eq(prv_color_at(12, 0), BACKLIGHT_COLOR_WHITE);
+  pbl_test_assert_eq(prv_color_at(18, 0), BACKLIGHT_COLOR_WARM_WHITE);
+  // Two fifths of the way from sunset's warm white to the orange of 23:00
+  pbl_test_assert_eq(prv_color_at(20, 0), 0xFFA662);
+  pbl_test_assert(prv_color_at(20, 30) != prv_color_at(20, 0));
+  // Orange holds from 23:00 across midnight until dawn
+  pbl_test_assert_eq(prv_color_at(23, 0), 0xFF7F00);
+  pbl_test_assert_eq(prv_color_at(2, 0), 0xFF7F00);
+}
+
+PBL_TEST(light, circadian_solar_keyframes_follow_the_location) {
+  s_circadian_enabled = true;
+  prv_set_schedule(false, 6, 18);
+  light_enable(true);
+  pbl_test_assert_eq(prv_color_at(0, 0), 0xFF7F00);
+
+  // Half way around the world solar noon is at midnight UTC
+  light_set_location(true, 0, 18000);
+  const uint32_t color = prv_color_at(0, 0);
+  pbl_test_assert((color & 0xFF) > 0x90);
+  pbl_test_assert(((color >> 8) & 0xFF) > 0xA0);
+}
+
+PBL_TEST(light, circadian_keyframes_may_be_unordered_or_alone) {
+  const BacklightSunTimes sun = {};
+  BacklightCircadian config = {
+    .count = 2,
+    .keyframes = {
+      {.anchor = BacklightAnchor_Time, .minute = 18 * 60, .color = 0x000000},
+      {.anchor = BacklightAnchor_Time, .minute = 6 * 60, .color = 0x0000C8}
+    },
+  };
+  pbl_test_assert_eq(prv_color(&config, &sun, 12 * 60), 0x000064);
+  pbl_test_assert_eq(prv_color(&config, &sun, 0), 0x000064);
+  pbl_test_assert_eq(prv_color(&config, &sun, 6 * 60), 0x0000C8);
+
+  config.count = 1;
+  pbl_test_assert_eq(prv_color(&config, &sun, 0), 0x000000);
+}
+
+PBL_TEST(light, solar_half_day_matches_london_in_june) {
+  int half = 0;
+  const int noon = pbl_solar_noon_utc_minute(-13, 172);
+  pbl_test_assert(pbl_solar_half_day(5151, -13, 172, -953, &half));
+  // Sunrise 03:43 and sunset 20:21 UTC
+  pbl_test_assert(abs(noon - half - (3 * 60 + 43)) <= 5);
+  pbl_test_assert(abs(noon + half - (20 * 60 + 21)) <= 5);
+}
+
+PBL_TEST(light, circadian_keeps_sunset_without_a_dark_twilight) {
+  s_circadian_enabled = true;
+  s_circadian = (BacklightCircadian){
+    .count = 2,
+    .keyframes = {
+      {.anchor = BacklightAnchor_Sunrise, .color = 0x0000FF},
+      {.anchor = BacklightAnchor_Sunset, .color = 0xFF0000}
+    },
+  };
+  prv_set_schedule(false, 6, 18);
+  light_enable(true);
+  // At 64N the June sun sets, but it stays twilight all night
+  light_set_location(true, 6400, 0);
+  fake_rtc_init(0, 171 * PBL_SEC_PER_DAY + 18 * PBL_SEC_PER_HOUR);
+  light_handle_clock_change();
+
+  // The night hours would have made 18:00 all red; the real sunset is hours later
+  pbl_test_assert((s_backlight_color & 0xFF) > 0x20);
+}
+
+PBL_TEST(light, default_keyframes_only_warm_after_a_late_sunset) {
+  const BacklightCircadian config = prv_undimmed_default();
+  // Midsummer in Edinburgh, on local time
+  const BacklightSunTimes sun = {
+    .minute = {
+      [BacklightAnchor_Dawn] = 3 * 60 + 30,
+      [BacklightAnchor_Sunrise] = 4 * 60 + 30,
+      [BacklightAnchor_Noon] = 13 * 60 + 15,
+      [BacklightAnchor_Sunset] = 22 * 60 + 3,
+      [BacklightAnchor_Dusk] = 23 * 60
+    }
+  };
+  uint32_t green = 0xFF;
+  for (int minute = 22 * 60 + 3; minute <= 23 * 60; minute++) {
+    const uint32_t next = (prv_color(&config, &sun, minute) >> 8) & 0xFF;
+    pbl_test_assert(next <= green);
+    green = next;
+  }
+  pbl_test_assert_eq(green, 0x7F);
+}
+
+//! Far north in June: the sun sets late in the evening or after midnight, and it never gets darker
+//! than twilight
+static BacklightSunTimes prv_sun_setting_at(int sunset) {
+  return (BacklightSunTimes){
+    .minute = {
+      [BacklightAnchor_Dawn] = 1 * 60 + 28,
+      [BacklightAnchor_Sunrise] = 3 * 60,
+      [BacklightAnchor_Noon] = 13 * 60 + 28,
+      [BacklightAnchor_Sunset] = sunset % PBL_MIN_PER_DAY,
+      [BacklightAnchor_Dusk] = 1 * 60 + 28
+    }
+  };
+}
+
+PBL_TEST(light, circadian_late_sunset_stays_before_a_night_time) {
+  const BacklightCircadian config = prv_undimmed_default();
+  const int sunsets[] = {23 * 60 + 40, 24 * 60 + 3, 24 * 60 + 20};
+  for (int i = 0; i < 3; i++) {
+    const BacklightSunTimes sun = prv_sun_setting_at(sunsets[i]);
+    pbl_test_assert_eq(prv_color(&config, &sun, 21 * 60), BACKLIGHT_COLOR_WARM_WHITE);
+    for (int minute = 23 * 60; minute <= 25 * 60; minute += 10) {
+      pbl_test_assert_eq(prv_color(&config, &sun, minute % PBL_MIN_PER_DAY), 0xFF7F00);
+    }
+  }
+}
+
+PBL_TEST(light, circadian_color_does_not_jump_as_sunset_moves_past_midnight) {
+  const BacklightCircadian config = prv_undimmed_default();
+  for (int sunset = 21 * 60; sunset < 25 * 60; sunset++) {
+    const BacklightSunTimes today = prv_sun_setting_at(sunset);
+    const BacklightSunTimes tomorrow = prv_sun_setting_at(sunset + 1);
+    for (int minute = 0; minute < PBL_MIN_PER_DAY; minute++) {
+      const int before = (prv_color(&config, &today, minute) >> 8) & 0xFF;
+      const int after = (prv_color(&config, &tomorrow, minute) >> 8) & 0xFF;
+      pbl_test_assert(abs(after - before) <= 2);
+    }
+  }
+}
+
+PBL_TEST(light, circadian_sunrise_passes_a_set_wake_time_freely) {
+  const BacklightCircadian config = {
+    .count = 2,
+    .keyframes = {
+      {.anchor = BacklightAnchor_Sunrise, .color = 0x0000FF},
+      {.anchor = BacklightAnchor_Time, .minute = 7 * 60, .color = 0xFF0000}
+    },
+  };
+  BacklightSunTimes sun = prv_sun_setting_at(22 * 60);
+  sun.minute[BacklightAnchor_Sunrise] = 8 * 60;
+  pbl_test_assert_eq(prv_color(&config, &sun, 8 * 60), 0x0000FF);
+}
+
+PBL_TEST(light, circadian_has_no_jump_into_the_midnight_sun) {
+  s_circadian_enabled = true;
+  prv_set_schedule(false, 7, 19);
+  light_enable(true);
+  // 70N 22W, where the sun stops setting in mid May
+  light_set_location(true, 7000, -2200);
+  uint32_t previous = 0;
+  for (int day = 100; day < 171; day++) {
+    fake_rtc_init(0, day * PBL_SEC_PER_DAY + 22 * PBL_SEC_PER_HOUR);
+    light_handle_clock_change();
+    const int green = (s_backlight_color >> 8) & 0xFF;
+    if (day > 100) {
+      pbl_test_assert(abs(green - (int)previous) <= 8);
+    }
+    previous = green;
+  }
+}
+
+PBL_TEST(light, circadian_keyframe_minutes_are_where_the_color_is_reached) {
+  const BacklightCircadian config = prv_undimmed_with_sunrise();
+  const BacklightSunTimes sun = prv_sun_setting_at(23 * 60 + 40);
+
+  // Sunset is pulled two hours ahead of the 23:00 orange
+  pbl_test_assert_eq(light_circadian_keyframe_minute(&config, &sun, 2), 21 * 60);
+  pbl_test_assert_eq(light_circadian_keyframe_minute(&config, &sun, 3), 23 * 60);
+  // Sunrise waits for two hours after waking
+  pbl_test_assert_eq(light_circadian_keyframe_minute(&config, &sun, 4), 9 * 60);
+}
+
+PBL_TEST(light, circadian_blend_names_the_keyframes_either_side) {
+  const BacklightCircadian config = prv_undimmed_default();
+  const BacklightSunTimes sun = prv_sun_setting_at(21 * 60);
+
+  const BacklightBlend blend = light_circadian_blend(&config, &sun, 22 * 60);
+  pbl_test_assert_eq(blend.from, 2);
+  pbl_test_assert_eq(blend.to, 3);
+  pbl_test_assert_eq(blend.percent, 50);
+}
+
+PBL_TEST(light, circadian_sun_waits_for_the_wearer_to_wake) {
+  const BacklightCircadian config = prv_undimmed_with_sunrise();
+  const BacklightSunTimes sun = prv_sun_setting_at(21 * 60);
+
+  // Sunrise at 03:00 leaves the light orange until 07:00
+  pbl_test_assert_eq(prv_color(&config, &sun, 4 * 60 + 45), 0xFF7F00);
+  pbl_test_assert_eq(prv_color(&config, &sun, 7 * 60), 0xFF7F00);
+  pbl_test_assert_eq(prv_color(&config, &sun, 9 * 60), BACKLIGHT_COLOR_WARM_WHITE);
+}
+
+PBL_TEST(light, circadian_keyframes_dim_the_color) {
+  const BacklightCircadian config = BACKLIGHT_CIRCADIAN_DEFAULT;
+  const BacklightSunTimes sun = prv_sun_setting_at(21 * 60);
+
+  const BacklightBlend night = light_circadian_blend(&config, &sun, 2 * 60);
+  pbl_test_assert_eq(night.brightness, 50);
+  pbl_test_assert_eq(night.color, 0x7F3F00);
+  // Half way from a full sunset to a dimmed bedtime
+  pbl_test_assert_eq(light_circadian_blend(&config, &sun, 22 * 60).brightness, 75);
+}
+
+static void prv_assert_sun(int anchor, int minute, int tolerance) {
+  const BacklightSunTimes sun = light_get_sun_times();
+  pbl_test_assert(abs(sun.minute[anchor] - minute) <= tolerance);
+}
+
+PBL_TEST(light, sun_times_without_a_location_come_from_the_night_hours) {
+  prv_set_schedule(false, 6, 18);
+  prv_assert_sun(BacklightAnchor_Dawn, 5 * 60 + 30, 0);
+  prv_assert_sun(BacklightAnchor_Sunrise, 6 * 60, 0);
+  prv_assert_sun(BacklightAnchor_Noon, 12 * 60, 0);
+  prv_assert_sun(BacklightAnchor_Sunset, 18 * 60, 0);
+  prv_assert_sun(BacklightAnchor_Dusk, 18 * 60 + 30, 0);
+}
+
+PBL_TEST(light, sun_times_for_london_in_june_are_on_local_time) {
+  light_set_location(true, 5151, -13);
+  s_utc_offset_minutes = 60;
+  fake_rtc_init(0, 171 * PBL_SEC_PER_DAY + 10 * PBL_SEC_PER_HOUR + 37 * PBL_SEC_PER_MIN);
+
+  prv_assert_sun(BacklightAnchor_Dawn, 3 * 60 + 55, 8);
+  prv_assert_sun(BacklightAnchor_Sunrise, 4 * 60 + 43, 5);
+  prv_assert_sun(BacklightAnchor_Noon, 13 * 60 + 2, 3);
+  prv_assert_sun(BacklightAnchor_Sunset, 21 * 60 + 21, 5);
+  prv_assert_sun(BacklightAnchor_Dusk, 22 * 60 + 9, 8);
+}
+
+PBL_TEST(light, sun_times_collapse_in_polar_night_and_midnight_sun) {
+  light_set_location(true, 8000, 0);
+  // Midwinter: the sun never rises
+  fake_rtc_init(0, 354 * PBL_SEC_PER_DAY);
+  BacklightSunTimes sun = light_get_sun_times();
+  pbl_test_assert_eq(sun.minute[BacklightAnchor_Sunrise], sun.minute[BacklightAnchor_Noon]);
+  pbl_test_assert_eq(sun.minute[BacklightAnchor_Sunset], sun.minute[BacklightAnchor_Noon]);
+
+  // Midsummer: it never sets, so the day is twelve hours either side of noon
+  fake_rtc_init(0, 171 * PBL_SEC_PER_DAY);
+  sun = light_get_sun_times();
+  const int midnight = (sun.minute[BacklightAnchor_Noon] + 12 * 60) % PBL_MIN_PER_DAY;
+  pbl_test_assert_eq(sun.minute[BacklightAnchor_Sunrise], midnight);
+  pbl_test_assert_eq(sun.minute[BacklightAnchor_Sunset], midnight);
+}
+
+PBL_TEST(light, circadian_sleep_limits_are_exact) {
+  BacklightCircadian config = prv_undimmed_with_sunrise();
+  const BacklightSunTimes sun = prv_sun_setting_at(21 * 60);
+  const int noon = sun.minute[BacklightAnchor_Noon];
+
+  // Dawn may come as early as waking, sunrise two hours after it
+  pbl_test_assert_eq(light_circadian_keyframe_minute(&config, &sun, 0), 7 * 60);
+  pbl_test_assert_eq(light_circadian_keyframe_minute(&config, &sun, 4), 9 * 60);
+
+  // A waking close to noon pushes sunrise back, and a bedtime close to it holds sunset at noon
+  config.bed_minute = noon + 30;
+  config.wake_minute = noon - 30;
+  pbl_test_assert_eq(light_circadian_keyframe_minute(&config, &sun, 4), noon + 90);
+  pbl_test_assert_eq(light_circadian_keyframe_minute(&config, &sun, 2), noon);
+
+  config.keyframes[0].anchor = BacklightAnchor_Wake;
+  pbl_test_assert_eq(light_circadian_keyframe_minute(&config, &sun, 0), config.wake_minute);
+}
+
+PBL_TEST(light, circadian_keyframes_at_one_time_and_percent_rounding) {
+  const BacklightSunTimes sun = {};
+  BacklightCircadian config = {
+    .count = 2,
+    .keyframes = {
+      {.anchor = BacklightAnchor_Time, .minute = 600, .color = 0x0000FF},
+      {.anchor = BacklightAnchor_Time, .minute = 600, .color = 0xFF0000}
+    },
+  };
+  // The first of two keyframes at one time wins
+  const BacklightBlend tie = light_circadian_blend(&config, &sun, 600);
+  pbl_test_assert_eq(tie.from, 0);
+  pbl_test_assert_eq(tie.to, 0);
+
+  config.keyframes[0].minute = 0;
+  config.keyframes[1].minute = 1000;
+  pbl_test_assert_eq(light_circadian_blend(&config, &sun, 999).percent, 99);
+}
+
+//! The most any color channel moves in ten minutes, over the whole day
+static int prv_largest_step(const BacklightCircadian *config, const BacklightSunTimes *sun) {
+  int largest = 0;
+  for (int minute = 0; minute < PBL_MIN_PER_DAY; minute += 10) {
+    const uint32_t from = prv_color(config, sun, minute);
+    const uint32_t to = prv_color(config, sun, light_minute_of_day(minute + 10));
+    for (int shift = 0; shift <= 16; shift += 8) {
+      largest = PBL_MAX(largest, abs((int)((to >> shift) & 0xFF) - (int)((from >> shift) & 0xFF)));
+    }
+  }
+  return largest;
+}
+
+PBL_TEST(light, default_circadian_changes_slowly_all_day) {
+  const BacklightCircadian config = BACKLIGHT_CIRCADIAN_DEFAULT;
+  // Winter, then a summer sunset close to bedtime
+  const int sunsets[] = {16 * 60, 22 * 60 + 30};
+  const int sunrises[] = {8 * 60, 4 * 60};
+  for (size_t i = 0; i < PBL_ARRAY_SIZE(sunsets); i++) {
+    const int noon = (sunrises[i] + sunsets[i]) / 2;
+    BacklightSunTimes sun = {};
+    sun.minute[BacklightAnchor_Dawn] = sunrises[i] - 30;
+    sun.minute[BacklightAnchor_Sunrise] = sunrises[i];
+    sun.minute[BacklightAnchor_Noon] = noon;
+    sun.minute[BacklightAnchor_Sunset] = sunsets[i];
+    sun.minute[BacklightAnchor_Dusk] = sunsets[i] + 30;
+    // A full channel spread over two hours or more
+    pbl_test_assert(prv_largest_step(&config, &sun) <= 0xFF * 10 / PBL_SEC_PER_MIN / 2);
+  }
+}
+
+PBL_TEST(light, circadian_fixed_transition_ends_at_the_keyframe) {
+  BacklightCircadian config = {
+    .count = 2,
+    .transition_minutes = 30,
+    .keyframes = {
+      {.minute = 0, .color = 0x000000},
+      {.minute = 600, .color = 0x0000FF},
+    },
+  };
+  const BacklightSunTimes sun = {};
+  pbl_test_assert_eq(prv_color(&config, &sun, 570), 0x000000);
+  pbl_test_assert_eq(light_circadian_blend(&config, &sun, 300).percent, 0);
+  pbl_test_assert_eq(light_circadian_blend(&config, &sun, 585).percent, 50);
+  pbl_test_assert_eq(prv_color(&config, &sun, 600), 0x0000FF);
+  // The change back crosses midnight
+  pbl_test_assert_eq(prv_color(&config, &sun, PBL_MIN_PER_DAY - 30), 0x0000FF);
+  pbl_test_assert_eq(light_circadian_blend(&config, &sun, PBL_MIN_PER_DAY - 15).percent, 50);
+  // A transition longer than the gap fills the gap
+  config.keyframes[1].minute = 20;
+  pbl_test_assert_eq(light_circadian_blend(&config, &sun, 10).percent, 50);
+}
+
+PBL_TEST(light, circadian_late_riser_still_gets_a_slow_morning) {
+  BacklightCircadian config = prv_undimmed_default();
+  const BacklightSunTimes sun = prv_sun_setting_at(21 * 60);
+  const int noon = sun.minute[BacklightAnchor_Noon];
+
+  config.wake_minute = noon - BACKLIGHT_CIRCADIAN_SLEEP_CLEARANCE;
+  pbl_test_assert_eq(light_circadian_keyframe_minute(&config, &sun, 1), noon);
+  config.wake_minute = noon - 60;
+  pbl_test_assert_eq(light_circadian_keyframe_minute(&config, &sun, 1), noon + 60);
+  pbl_test_assert_eq(light_circadian_keyframe_shift(&config, &sun, 1), 60);
+}
+
+PBL_TEST(light, circadian_keyframe_shift_says_which_way_the_sun_was_moved) {
+  BacklightCircadian config = prv_undimmed_default();
+  const BacklightSunTimes sun = prv_sun_setting_at(23 * 60 + 40);
+
+  // Dawn at 01:28 waits for 07:00; the 23:40 sunset comes forward to 21:00
+  pbl_test_assert_eq(light_circadian_keyframe_shift(&config, &sun, 0), 7 * 60 - (60 + 28));
+  pbl_test_assert_eq(light_circadian_keyframe_shift(&config, &sun, 1), 0);
+  pbl_test_assert_eq(light_circadian_keyframe_shift(&config, &sun, 2), -(2 * 60 + 40));
+  pbl_test_assert_eq(light_circadian_keyframe_shift(&config, &sun, 3), 0);
+  config.keyframes[0].anchor = BacklightAnchor_Time;
+  pbl_test_assert_eq(light_circadian_keyframe_shift(&config, &sun, 0), 0);
 }

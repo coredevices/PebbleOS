@@ -72,6 +72,7 @@ void light_set_location(bool valid, int16_t lat_e2, int16_t lon_e2);
  * @brief Whether light_set_location() has provided a location.
  */
 bool light_has_location(void);
+
 #endif
 
 /**

@@ -6,6 +6,7 @@ pbl_library_sources(
   als_screen_compensation_fb.c
   als_screen_compensation_math.c
   als_screen_compensation_region.c
+  circadian.c
   console.c
   service.c
 )

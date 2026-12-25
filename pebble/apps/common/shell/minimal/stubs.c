@@ -107,6 +107,21 @@ BacklightColorTransition backlight_get_color_transition(void) {
   return BacklightColorTransition_Instant;
 }
 
+bool backlight_circadian_is_enabled(void) {
+  return false;
+}
+
+void backlight_circadian_set_enabled(bool enabled) {
+}
+
+const BacklightCircadian *backlight_get_circadian(void) {
+  static const BacklightCircadian s_circadian = BACKLIGHT_CIRCADIAN_DEFAULT;
+  return &s_circadian;
+}
+
+void backlight_set_circadian(const BacklightCircadian *config) {
+}
+
 void backlight_set_color_transition(BacklightColorTransition transition) {
 }
 #endif
