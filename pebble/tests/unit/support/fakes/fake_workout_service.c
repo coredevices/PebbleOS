@@ -37,6 +37,10 @@ bool workout_service_is_workout_ongoing(void) {
   return s_is_ongoing;
 }
 
+bool workout_service_is_workout_type_supported(ActivitySessionType type) {
+  return type >= ActivitySessionType_Walk && type < ActivitySessionTypeCount;
+}
+
 bool workout_service_start_workout(ActivitySessionType type) {
   s_is_ongoing = true;
   return true;

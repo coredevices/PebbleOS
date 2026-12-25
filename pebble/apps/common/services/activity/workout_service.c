@@ -21,6 +21,7 @@
 #include <pebble/services/activity/activity_private.h>
 #include <pebble/services/activity/health_events.h>
 #include <pebble/services/activity/hr_util.h>
+#include <pebble/services/activity/stroke_counter.h>
 #include <pebble/services/activity/workout_service.h>
 #include <pebble/services/evented_timer.h>
 #include <pebble/services/hrm/hrm_manager_private.h>
@@ -50,13 +51,16 @@ typedef struct CurrentWorkoutData {
   time_t duration_completed_pauses_s;
 
   int32_t duration_s;
-  int32_t steps;
+  int32_t steps; // Strokes when swimming
+  StrokeCounter stroke_counter;
   int32_t distance_m;
   // Pace
   // Active calories estimated from distance and from heart rate; the larger is reported, since
   // steps miss non-stepping effort and heart rate can be missing.
   int32_t active_calories;
   int32_t hr_active_calories;
+  // Time hr_active_calories accounts for
+  int32_t hr_active_time_s;
   int32_t current_bpm;
   time_t current_bpm_timestamp_ts; // Time since boot
   HRZone current_hr_zone;
@@ -119,7 +123,39 @@ static int32_t prv_get_avg_hr(void) {
                                s_workout_data.current_workout->hr_samples_count);
 }
 
+// Typical intensity, in tenths of a MET, of the workouts steps say little about, 0 for the others.
+// From the 2024 Adult Compendium of Physical Activities (https://pacompendium.com).
+static uint32_t prv_get_met_x10(ActivitySessionType type) {
+  switch (type) {
+    case ActivitySessionType_Cycling:
+      return 70; // general
+    case ActivitySessionType_Strength:
+      return 35; // multiple exercises, 8-15 reps
+    case ActivitySessionType_Swimming:
+      return 58; // laps, slow or recreational
+    case ActivitySessionType_Skiing:
+      return 43; // light effort, as the time on lifts counts too
+    case ActivitySessionType_Pickleball:
+      return 45; // not listed, that of tennis doubles
+    case ActivitySessionType_Tennis:
+      return 68; // general, moderate effort
+    case ActivitySessionType_Boxing:
+      return 58; // punching bag
+    case ActivitySessionType_Rowing:
+      return 50; // machine, moderate effort
+    default:
+      return 0;
+  }
+}
+
 static int32_t prv_get_active_calories(const CurrentWorkoutData *wrkt) {
+  const uint32_t met_x10 = prv_get_met_x10(wrkt->type);
+  if (met_x10) {
+    // Heart rate when there is one, the typical intensity for the rest of the time
+    const int32_t time_s = PBL_MAX(0, wrkt->duration_s - wrkt->hr_active_time_s);
+    return wrkt->hr_active_calories +
+           activity_private_compute_active_calories_from_met(met_x10, time_s * PBL_MSEC_PER_SEC);
+  }
   return PBL_MAX(wrkt->active_calories, wrkt->hr_active_calories);
 }
 
@@ -163,6 +199,14 @@ static HRMActivityScene prv_scene_for_workout_type(ActivitySessionType type) {
     case ActivitySessionType_Run:
       return HRMActivityScene_Run;
     case ActivitySessionType_Open:
+    case ActivitySessionType_Cycling:
+    case ActivitySessionType_Strength:
+    case ActivitySessionType_Swimming:
+    case ActivitySessionType_Skiing:
+    case ActivitySessionType_Pickleball:
+    case ActivitySessionType_Tennis:
+    case ActivitySessionType_Boxing:
+    case ActivitySessionType_Rowing:
       return HRMActivityScene_HighIntensity;
     default:
       return HRMActivityScene_Default;
@@ -203,17 +247,22 @@ static void prv_handle_movement_update(HealthEventMovementUpdateData *event) {
   if (!workout_service_is_paused()) {
     // Calculate the step delta
     const uint32_t delta_steps = new_event_steps - wrkt_data->last_event_step_count;
-    wrkt_data->steps += delta_steps;
+    if (wrkt_data->type != ActivitySessionType_Swimming) {
+      wrkt_data->steps += delta_steps;
+    }
 
-    // Calculate the distance delta
-    const time_t delta_ms = (now_ts - wrkt_data->last_movement_event_time_ts) * PBL_MSEC_PER_SEC;
-    const int32_t delta_distance_mm = activity_private_compute_distance_mm(delta_steps, delta_ms);
-    wrkt_data->distance_m += (delta_distance_mm / PBL_MM_PER_M);
+    // Steps don't tell the distance of the other workouts
+    if (prv_get_met_x10(wrkt_data->type) == 0) {
+      // Calculate the distance delta
+      const time_t delta_ms = (now_ts - wrkt_data->last_movement_event_time_ts) * PBL_MSEC_PER_SEC;
+      const int32_t delta_distance_mm = activity_private_compute_distance_mm(delta_steps, delta_ms);
+      wrkt_data->distance_m += (delta_distance_mm / PBL_MM_PER_M);
 
-    // Calculate active calories
-    const int32_t active_calories =
-        activity_private_compute_active_calories(delta_distance_mm, delta_ms);
-    wrkt_data->active_calories += active_calories;
+      // Calculate active calories
+      const int32_t active_calories =
+          activity_private_compute_active_calories(delta_distance_mm, delta_ms);
+      wrkt_data->active_calories += active_calories;
+    }
   }
 
   // Reset the last event count regardless of whether we are paused
@@ -274,6 +323,7 @@ static void prv_handle_heart_rate_update(HealthEventHeartRateUpdateData *event) 
                     WORKOUT_HR_READING_TS_EXPIRE);
         wrkt_data->hr_active_calories += activity_private_compute_active_calories_from_hr(
             prev_bpm, interval_s * PBL_MSEC_PER_SEC);
+        wrkt_data->hr_active_time_s += interval_s;
       }
     }
   }
@@ -282,8 +332,7 @@ static void prv_handle_heart_rate_update(HealthEventHeartRateUpdateData *event) 
 
 // ---------------------------------------------------------------------------------------
 bool workout_service_is_workout_type_supported(ActivitySessionType type) {
-  return type == ActivitySessionType_Walk || type == ActivitySessionType_Run ||
-         type == ActivitySessionType_Open;
+  return type >= ActivitySessionType_Walk && type < ActivitySessionTypeCount;
 }
 
 // ---------------------------------------------------------------------------------------
@@ -339,6 +388,16 @@ void workout_service_health_event_handler(const struct health_event *event) {
     }
   }
 unlock:
+  prv_unlock();
+}
+
+// ---------------------------------------------------------------------------------------
+void workout_service_handle_accel(const AccelRawData *samples, uint32_t num_samples) {
+  prv_lock();
+  CurrentWorkoutData *wrkt = s_workout_data.current_workout;
+  if (wrkt && wrkt->type == ActivitySessionType_Swimming && !wrkt->paused) {
+    wrkt->steps += stroke_counter_process(&wrkt->stroke_counter, samples, num_samples);
+  }
   prv_unlock();
 }
 
@@ -594,7 +653,7 @@ bool workout_service_stop_workout(void) {
         .length_min = len_min,
         .ongoing = false,
         .manual = true,
-        .step_data.steps = wrkt->steps,
+        .step_data.steps = PBL_MIN(wrkt->steps, UINT16_MAX),
         .step_data.distance_meters = wrkt->distance_m,
         .step_data.active_kcalories =
             PBL_DIV_ROUND_CLOSEST(prv_get_active_calories(wrkt), ACTIVITY_CALORIES_PER_KCAL),

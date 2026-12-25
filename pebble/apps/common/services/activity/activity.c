@@ -28,6 +28,7 @@
 #include <pebble/services/activity/activity_private.h>
 #include <pebble/services/activity/health_events.h>
 #include <pebble/services/activity/health_permission.h>
+#include <pebble/services/activity/workout_service.h>
 #include <pebble/services/alarms/alarm.h>
 #include <pebble/services/battery/battery_charger.h>
 #include <pebble/services/battery/battery_state.h>
@@ -916,6 +917,7 @@ static void prv_accel_cb(AccelRawData *data, uint32_t num_samples, uint64_t time
   }
   // Have the algorithm process the samples from SysWorkq
   activity_algorithm_handle_accel(data, num_samples, timestamp);
+  workout_service_handle_accel(data, num_samples);
 
   // Update our copy of the steps after grabbing the mutex. We guard these globals with a
   // mutex because activity_get_metric() provides access to the current metrics from any task.

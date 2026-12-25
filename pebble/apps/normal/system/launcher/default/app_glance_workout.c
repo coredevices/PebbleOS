@@ -72,26 +72,6 @@ static void prv_destructor(LauncherAppGlanceStructured *structured_glance) {
   app_free(workout_glance);
 }
 
-static uint32_t prv_get_workout_icon_resource_id_for_type(ActivitySessionType type) {
-  switch (type) {
-    case ActivitySessionType_Open:
-      return RESOURCE_ID_WORKOUT_APP_HEART;
-    case ActivitySessionType_Walk:
-      return RESOURCE_ID_WORKOUT_APP_WALK_TINY;
-    case ActivitySessionType_Run:
-      return RESOURCE_ID_WORKOUT_APP_RUN_TINY;
-    case ActivitySessionType_Sleep:
-    case ActivitySessionType_RestfulSleep:
-    case ActivitySessionType_Nap:
-    case ActivitySessionType_RestfulNap:
-    case ActivitySessionTypeCount:
-    case ActivitySessionType_None:
-      break;
-  }
-
-  pbl_panic();
-}
-
 static void prv_timer_callback(void *data) {
   LauncherAppGlanceStructured *structured_glance = data;
   LauncherAppGlanceWorkout *workout_glance =
@@ -142,7 +122,7 @@ static void prv_timer_callback(void *data) {
   // Set icon for the ongoing workout type
   launcher_app_glance_structured_update_icon(
       &workout_glance->icon, &workout_glance->icon_resource_id,
-      prv_get_workout_icon_resource_id_for_type(workout_type));
+      workout_utils_get_tiny_icon_for_activity(workout_type));
 
   // Zero out the glance's subtitle buffer
   memset(workout_glance->subtitle, 0, sizeof(workout_glance->subtitle));

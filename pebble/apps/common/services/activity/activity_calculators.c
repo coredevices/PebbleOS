@@ -210,3 +210,14 @@ uint32_t activity_private_compute_active_calories_from_hr(uint32_t bpm, uint32_t
   const int64_t active_calories = gross_calories - resting_calories;
   return (active_calories > 0) ? (uint32_t)active_calories : 0;
 }
+
+// --------------------------------------------------------------------------------------------
+// One MET is about 1 kcal per kg and hour, and is what the body burns at rest, so it is left out.
+uint32_t activity_private_compute_active_calories_from_met(uint32_t met_x10, uint32_t ms) {
+  if (met_x10 <= 10) {
+    return 0;
+  }
+  // tenths of kcal/(kg * h) * dag -> cal/h, the scales cancelling out
+  const uint64_t calories_per_hour = (uint64_t)(met_x10 - 10) * activity_prefs_get_weight_dag();
+  return calories_per_hour * ms / (PBL_SEC_PER_HOUR * PBL_MSEC_PER_SEC);
+}

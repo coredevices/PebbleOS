@@ -2492,6 +2492,86 @@
     },
     {
       "type": "pdc",
+      "name": "WORKOUT_APP_CYCLING",
+      "file": "base/images/workout_app_cycling.svg"
+    },
+    {
+      "type": "png",
+      "name": "WORKOUT_APP_CYCLING_TINY",
+      "file": "base/images/workout_app_cycling_tiny.png"
+    },
+    {
+      "type": "pdc",
+      "name": "WORKOUT_APP_STRENGTH",
+      "file": "base/images/workout_app_strength.svg"
+    },
+    {
+      "type": "png",
+      "name": "WORKOUT_APP_STRENGTH_TINY",
+      "file": "base/images/workout_app_strength_tiny.png"
+    },
+    {
+      "type": "pdc",
+      "name": "WORKOUT_APP_SWIMMING",
+      "file": "base/images/workout_app_swimming.svg"
+    },
+    {
+      "type": "png",
+      "name": "WORKOUT_APP_SWIMMING_TINY",
+      "file": "base/images/workout_app_swimming_tiny.png"
+    },
+    {
+      "type": "pdc",
+      "name": "WORKOUT_APP_SKIING",
+      "file": "base/images/workout_app_skiing.svg"
+    },
+    {
+      "type": "png",
+      "name": "WORKOUT_APP_SKIING_TINY",
+      "file": "base/images/workout_app_skiing_tiny.png"
+    },
+    {
+      "type": "pdc",
+      "name": "WORKOUT_APP_PICKLEBALL",
+      "file": "base/images/workout_app_pickleball.svg"
+    },
+    {
+      "type": "png",
+      "name": "WORKOUT_APP_PICKLEBALL_TINY",
+      "file": "base/images/workout_app_pickleball_tiny.png"
+    },
+    {
+      "type": "pdc",
+      "name": "WORKOUT_APP_TENNIS",
+      "file": "base/images/workout_app_tennis.svg"
+    },
+    {
+      "type": "png",
+      "name": "WORKOUT_APP_TENNIS_TINY",
+      "file": "base/images/workout_app_tennis_tiny.png"
+    },
+    {
+      "type": "pdc",
+      "name": "WORKOUT_APP_BOXING",
+      "file": "base/images/workout_app_boxing.svg"
+    },
+    {
+      "type": "png",
+      "name": "WORKOUT_APP_BOXING_TINY",
+      "file": "base/images/workout_app_boxing_tiny.png"
+    },
+    {
+      "type": "pdc",
+      "name": "WORKOUT_APP_ROWING",
+      "file": "base/images/workout_app_rowing.svg"
+    },
+    {
+      "type": "png",
+      "name": "WORKOUT_APP_ROWING_TINY",
+      "file": "base/images/workout_app_rowing_tiny.png"
+    },
+    {
+      "type": "pdc",
       "name": "WORKOUT_APP_WORKOUT",
       "file": "base/images/workout_app_workout.svg"
     },

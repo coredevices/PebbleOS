@@ -48,6 +48,16 @@ uint32_t activity_private_compute_active_calories(uint32_t distance_mm, uint32_t
 uint32_t activity_private_compute_active_calories_from_hr(uint32_t bpm, uint32_t ms);
 
 /**
+ * @brief Compute the active calories of an activity from its typical intensity.
+ *
+ * @param met_x10 Metabolic equivalent of the activity, in tenths.
+ * @param ms Time spent, in milliseconds.
+ *
+ * @return Active calories, excluding the resting ones.
+ */
+uint32_t activity_private_compute_active_calories_from_met(uint32_t met_x10, uint32_t ms);
+
+/**
  * @brief Estimate the resting calories burned over a period.
  *
  * Uses the Mifflin-St Jeor resting metabolic rate.

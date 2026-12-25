@@ -71,6 +71,12 @@ typedef struct HealthDetailHeader {
   void *context;
 } HealthDetailHeader;
 
+//! A page of its own drawn after everything else
+typedef struct HealthDetailFooter {
+  HealthDetailHeaderDrawCallback draw;
+  void *context;
+} HealthDetailFooter;
+
 typedef struct HealthDetailCardConfig {
   GColor bg_color;
   //! Use the system theme's background instead of bg_color, following dark mode flips
@@ -87,6 +93,7 @@ typedef struct HealthDetailCardConfig {
   bool show_week_chart;
   const HealthDetailChart *chart;   //!< Optional, NULL for none
   const HealthDetailHeader *header; //!< Optional, NULL for none
+  const HealthDetailFooter *footer; //!< Optional, NULL for none
   void *data;
 } HealthDetailCardConfig;
 
@@ -120,6 +127,7 @@ typedef struct HealthDetailCard {
 
   HealthDetailChart chart;   //!< No chart when draw is NULL
   HealthDetailHeader header; //!< No header when draw is NULL
+  HealthDetailFooter footer; //!< No footer when draw is NULL
 
   //! A button page turn feeds the paper a step at a time, printing each new strip
   AppTimer *feed_timer;

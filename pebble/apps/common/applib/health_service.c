@@ -841,7 +841,8 @@ PBL_T_STATIC bool prv_activity_session_matches(const ActivitySession *session,
        ((mask & HealthActivityRestfulSleep) > 0)) ||
       (session->type == ActivitySessionType_Walk && ((mask & HealthActivityWalk) > 0)) ||
       (session->type == ActivitySessionType_Run && ((mask & HealthActivityRun) > 0)) ||
-      (session->type == ActivitySessionType_Open && ((mask & HealthActivityOpenWorkout) > 0));
+      (session->type >= ActivitySessionType_Open && session->type < ActivitySessionTypeCount &&
+       ((mask & HealthActivityOpenWorkout) > 0));
   if (!type_matches) {
     return false;
   }
@@ -1414,7 +1415,11 @@ HealthActivityMask health_service_peek_current_activities(void) {
     result |= HealthActivityRun;
   }
 
-  if (sys_activity_sessions_is_session_type_ongoing(ActivitySessionType_Open)) {
+  bool workout_ongoing = false;
+  for (int type = ActivitySessionType_Open; type < ActivitySessionTypeCount; type++) {
+    workout_ongoing |= sys_activity_sessions_is_session_type_ongoing(type);
+  }
+  if (workout_ongoing) {
     result |= HealthActivityOpenWorkout;
   }
 
@@ -1473,6 +1478,15 @@ static void prv_activities_iterate(HealthActivityMask activity_mask, time_t time
           session_activity = HealthActivityRun;
           break;
         case ActivitySessionType_Open:
+        // Apps know these as generic workouts
+        case ActivitySessionType_Cycling:
+        case ActivitySessionType_Strength:
+        case ActivitySessionType_Swimming:
+        case ActivitySessionType_Skiing:
+        case ActivitySessionType_Pickleball:
+        case ActivitySessionType_Tennis:
+        case ActivitySessionType_Boxing:
+        case ActivitySessionType_Rowing:
           session_activity = HealthActivityOpenWorkout;
           break;
         case ActivitySessionType_None:
