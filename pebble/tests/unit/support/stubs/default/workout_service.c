@@ -22,6 +22,9 @@ PBL_WEAK void workout_service_frontend_closed(void) {
 PBL_WEAK void workout_service_health_event_handler(const struct health_event *event) {
 }
 
+PBL_WEAK void workout_service_handle_accel(const AccelRawData *samples, uint32_t num_samples) {
+}
+
 PBL_WEAK bool workout_service_is_workout_ongoing(void) {
   return false;
 }

@@ -295,6 +295,12 @@ static uint8_t s_activity_prefs_health_app_opened = 0;
 #define PREF_KEY_ACTIVITY_WORKOUT_APP_OPENED "activityWorkoutAppOpened"
 static uint8_t s_activity_prefs_workout_app_opened = 0;
 
+#define PREF_KEY_ACTIVITY_RECENT_WORKOUTS "activityRecentWorkouts"
+typedef struct PBL_PACKED RecentWorkouts {
+  uint8_t types[ACTIVITY_NUM_RECENT_WORKOUTS]; // Latest first, then ActivitySessionType_None
+} RecentWorkouts;
+static RecentWorkouts s_activity_recent_workouts = {};
+
 #define PREF_KEY_ACTIVITY_SLEEP_ALGORITHM "activitySleepAlgorithm"
 static uint8_t s_activity_sleep_algorithm = ActivitySleepAlgorithm_VanHees;
 
@@ -822,6 +828,11 @@ static bool prv_set_s_activity_prefs_health_app_opened(uint8_t *version) {
 
 static bool prv_set_s_activity_prefs_workout_app_opened(uint8_t *version) {
   s_activity_prefs_workout_app_opened = *version;
+  return true;
+}
+
+static bool prv_set_s_activity_recent_workouts(RecentWorkouts *workouts) {
+  s_activity_recent_workouts = *workouts;
   return true;
 }
 
@@ -2183,6 +2194,27 @@ void activity_prefs_set_workout_app_opened_version(uint8_t version) {
     prv_pref_set(PREF_KEY_ACTIVITY_WORKOUT_APP_OPENED, &s_activity_prefs_workout_app_opened,
                  sizeof(s_activity_prefs_workout_app_opened));
   }
+}
+
+ActivitySessionType activity_prefs_get_recent_workout(unsigned index) {
+  return (index < ACTIVITY_NUM_RECENT_WORKOUTS) ? s_activity_recent_workouts.types[index]
+                                                : ActivitySessionType_None;
+}
+
+void activity_prefs_add_recent_workout(ActivitySessionType type) {
+  uint8_t *types = s_activity_recent_workouts.types;
+  if (types[0] == type) {
+    return;
+  }
+  int pos = 0;
+  while (pos < ACTIVITY_NUM_RECENT_WORKOUTS - 1 && types[pos] != type &&
+         types[pos] != ActivitySessionType_None) {
+    pos++;
+  }
+  memmove(&types[1], &types[0], pos);
+  types[0] = type;
+  prv_pref_set(PREF_KEY_ACTIVITY_RECENT_WORKOUTS, &s_activity_recent_workouts,
+               sizeof(s_activity_recent_workouts));
 }
 
 bool activity_prefs_activity_insights_are_enabled(void) {

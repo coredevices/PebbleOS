@@ -759,6 +759,32 @@ PBL_TEST(shell_prefs, activity_markers) {
   pbl_test_assert_eq(timeline_prefs_get_settings_opened(), 5);
 }
 
+PBL_TEST(shell_prefs, recent_workouts) {
+  pbl_test_assert_eq(activity_prefs_get_recent_workout(0), ActivitySessionType_None);
+
+  activity_prefs_add_recent_workout(ActivitySessionType_Swimming);
+  activity_prefs_add_recent_workout(ActivitySessionType_Run);
+  activity_prefs_add_recent_workout(ActivitySessionType_Pickleball);
+  activity_prefs_add_recent_workout(ActivitySessionType_Swimming);
+  activity_prefs_add_recent_workout(ActivitySessionType_Swimming);
+
+  // They survive a restart
+  shell_prefs_init();
+  pbl_test_assert_eq(activity_prefs_get_recent_workout(0), ActivitySessionType_Swimming);
+  pbl_test_assert_eq(activity_prefs_get_recent_workout(1), ActivitySessionType_Pickleball);
+  pbl_test_assert_eq(activity_prefs_get_recent_workout(2), ActivitySessionType_Run);
+  pbl_test_assert_eq(activity_prefs_get_recent_workout(3), ActivitySessionType_None);
+
+  // Full: the oldest makes room
+  for (int i = 0; i < ACTIVITY_NUM_RECENT_WORKOUTS + 2; i++) {
+    activity_prefs_add_recent_workout(100 + i);
+  }
+  pbl_test_assert_eq(activity_prefs_get_recent_workout(0), 101 + ACTIVITY_NUM_RECENT_WORKOUTS);
+  pbl_test_assert_eq(activity_prefs_get_recent_workout(ACTIVITY_NUM_RECENT_WORKOUTS - 1), 102);
+  pbl_test_assert_eq(activity_prefs_get_recent_workout(ACTIVITY_NUM_RECENT_WORKOUTS),
+                     ActivitySessionType_None);
+}
+
 PBL_TEST(shell_prefs, activity_algorithm_style_and_summary) {
   activity_prefs_set_sleep_algorithm(ActivitySleepAlgorithm_Kraepelin);
   pbl_test_assert_eq(activity_prefs_get_sleep_algorithm(), ActivitySleepAlgorithm_Kraepelin);

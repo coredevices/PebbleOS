@@ -38,6 +38,13 @@ bool PBL_WEAK activity_prefs_tracking_is_enabled(void) {
   return false;
 }
 
+ActivitySessionType PBL_WEAK activity_prefs_get_recent_workout(unsigned index) {
+  return ActivitySessionType_None;
+}
+
+void PBL_WEAK activity_prefs_add_recent_workout(ActivitySessionType type) {
+}
+
 ActivityInsightsStyle PBL_WEAK activity_prefs_get_insights_style(void) {
   return ActivityInsightsStyle_Standard;
 }

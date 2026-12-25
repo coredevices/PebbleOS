@@ -13,6 +13,7 @@
 #include <pebble/applib/app_timer.h>
 #include <pebble/applib/graphics/fonts.h>
 #include <pebble/applib/ui/action_bar_layer.h>
+#include <pebble/apps/system/workout/utils.h>
 #include <pebble/graphics/animation/interpolate.h>
 #include <pebble/graphics/ui/action_bar_layer_private.h>
 #include <pebble/graphics/ui/action_menu_window.h>
@@ -287,16 +288,21 @@ typedef enum DashboardPage {
   DashboardPage_Gauge,
 } DashboardPage;
 
+// Steps only tell the distance and pace of these.
+static bool prv_has_pace(ActivitySessionType type) {
+  return type == ActivitySessionType_Walk || type == ActivitySessionType_Run;
+}
+
 static DashboardPage prv_dashboard_page(WorkoutActiveWindow *window) {
-  const bool open = window->activity_type == ActivitySessionType_Open;
+  const bool has_pace = prv_has_pace(window->activity_type);
   int page = window->current_scrollable_metric;
   if (page == 0) {
     return DashboardPage_Main;
   }
-  if (!open && page == 1) {
+  if (has_pace && page == 1) {
     return DashboardPage_Grid;
   }
-  page -= open ? 1 : 2;
+  page -= has_pace ? 2 : 1;
   return page == 0 ? DashboardPage_Zones : DashboardPage_Gauge;
 }
 
@@ -652,8 +658,10 @@ static void prv_draw_hr_band(GContext *ctx, WorkoutActiveWindow *window, GSize s
 static void prv_draw_main(GContext *ctx, WorkoutActiveWindow *window, GSize size, int w, int top) {
   const bool large = size.h >= 200;
   const bool open = window->activity_type == ActivitySessionType_Open;
+  // Workouts that aren't measured in steps only have the time, calories and heart rate
+  const bool stepless = !open && !prv_has_pace(window->activity_type);
   const int area = size.h - top;
-  const int timer_h = area * 35 / 100;
+  const int timer_h = area * (stepless && !window->has_hrm ? 50 : 35) / 100;
   const int pair_h = area * 29 / 100;
 
   const bool paused = !window->finished && window->workout_controller->is_paused();
@@ -666,6 +674,26 @@ static void prv_draw_main(GContext *ctx, WorkoutActiveWindow *window, GSize size
   const int pair_y = top + timer_h;
   row = prv_row_box(size, w, 0, pair_y, pair_h);
   prv_draw_rule(ctx, GPoint(row.origin.x, pair_y), GPoint(row.origin.x + row.size.w, pair_y));
+  const char *pair_font =
+      large ? FONT_KEY_LECO_32_BOLD_NUMBERS : FONT_KEY_LECO_26_BOLD_NUMBERS_AM_PM;
+  if (stepless) {
+    const bool swimming = window->activity_type == ActivitySessionType_Swimming;
+    const DashboardField fields[] = {
+      {WorkoutMetricType_ActiveCalories, pbl_i18n_noop("KCAL")},
+      swimming ? (DashboardField){WorkoutMetricType_Steps, pbl_i18n_noop("STROKES")}
+               : (DashboardField){WorkoutMetricType_AvgHr, pbl_i18n_noop("AVG BPM")},
+    };
+    if (window->has_hrm) {
+      prv_draw_field_row(ctx, window, row, fields, 2, pair_font);
+      const int band_y = pair_y + pair_h;
+      prv_draw_hr_band(ctx, window, size, GRect(0, band_y + 1, w, size.h - band_y - 1));
+    } else {
+      row = prv_row_box(size, w, 0, pair_y, size.h - pair_y - PBL_IF_ROUND_ELSE(20, 4));
+      prv_draw_field_row(ctx, window, row, fields, swimming ? 2 : 1, pair_font);
+    }
+    return;
+  }
+
   const char *distance = window->workout_controller->get_distance_string(pbl_i18n_noop("DIST MI"),
                                                                          pbl_i18n_noop("DIST KM"));
   const char *pace = window->workout_controller->get_distance_string(pbl_i18n_noop("PACE /MI"),
@@ -676,8 +704,6 @@ static void prv_draw_main(GContext *ctx, WorkoutActiveWindow *window, GSize size
     open ? (DashboardField){WorkoutMetricType_ActiveCalories, pbl_i18n_noop("KCAL")}
          : (DashboardField){WorkoutMetricType_AvgPace, pace},
   };
-  const char *pair_font =
-      large ? FONT_KEY_LECO_32_BOLD_NUMBERS : FONT_KEY_LECO_26_BOLD_NUMBERS_AM_PM;
   prv_draw_field_row(ctx, window, row, pair, 2, pair_font);
 
   const int band_y = pair_y + pair_h;
@@ -1275,7 +1301,10 @@ static void prv_touch_handler(const TouchEvent *event, void *context) {
 static void prv_window_appear_handler(Window *window) {
   WorkoutActiveWindow *active_window = window_get_user_data(window);
   active_window->touch_active = false;
-  touch_service_subscribe(prv_touch_handler, active_window);
+  // Water reads as touches, leave swimming to the buttons
+  if (active_window->activity_type != ActivitySessionType_Swimming) {
+    touch_service_subscribe(prv_touch_handler, active_window);
+  }
 }
 
 static void prv_window_disappear_handler(Window *window) {
@@ -1342,9 +1371,7 @@ static void prv_create_window_common(WorkoutActiveWindow *active_window, void *w
   window_set_click_config_provider_with_context(window, prv_click_config_provider, active_window);
 
   active_window->activity_icon = gbitmap_create_with_resource(
-      active_window->activity_type == ActivitySessionType_Run    ? RESOURCE_ID_WORKOUT_APP_RUN_TINY
-      : active_window->activity_type == ActivitySessionType_Walk ? RESOURCE_ID_WORKOUT_APP_WALK_TINY
-                                                                 : RESOURCE_ID_WORKOUT_APP_HEART);
+      workout_utils_get_tiny_icon_for_activity(active_window->activity_type));
   active_window->action_bar_start = gbitmap_create_with_resource(RESOURCE_ID_ACTION_BAR_ICON_START);
   active_window->action_bar_stop = gbitmap_create_with_resource(RESOURCE_ID_ACTION_BAR_ICON_STOP);
   active_window->action_bar_confirm =
@@ -1361,15 +1388,14 @@ static void prv_create_window_common(WorkoutActiveWindow *active_window, void *w
 
 WorkoutActiveWindow *workout_active_create_for_activity_type(
     ActivitySessionType type, void *workout_data, WorkoutController *workout_controller) {
-  if (type != ActivitySessionType_Open && type != ActivitySessionType_Walk &&
-      type != ActivitySessionType_Run) {
+  if (!workout_service_is_workout_type_supported(type)) {
     return nullptr;
   }
   WorkoutActiveWindow *active_window = app_zalloc_check(sizeof(WorkoutActiveWindow));
   active_window->activity_type = type;
   active_window->has_hrm = activity_is_hrm_present() && activity_prefs_heart_rate_is_enabled();
   active_window->num_scrollable_metrics =
-      (type == ActivitySessionType_Open ? 1 : 2) + (active_window->has_hrm ? 2 : 0);
+      (prv_has_pace(type) ? 2 : 1) + (active_window->has_hrm ? 2 : 0);
   active_window->bars_progress = ANIMATION_NORMALIZED_MAX;
   if (active_window->has_hrm) {
     active_window->hr_history = app_zalloc_check(sizeof(WorkoutHrHistory));

@@ -33,6 +33,7 @@ pebble_unit_test(test_launcher_menu_layer
     pebble/apps/normal/system/launcher/default/app_glance_watchfaces.c
     pebble/apps/normal/system/launcher/default/app_glance_weather.c
     pebble/apps/normal/system/launcher/default/app_glance_workout.c
+    pebble/apps/normal/system/workout/utils.c
     pebble/apps/normal/system/launcher/default/menu_layer.c
     pebble/apps/normal/system/timeline/text_node.c
     pebble/tests/unit/support/fakes/fake_round_display.c

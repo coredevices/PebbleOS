@@ -9,6 +9,7 @@
 
 #include <pbl/wire/wire.h>
 
+#include <pebble/applib/accel_service.h>
 #include <pebble/core/pebble_tasks.h>
 
 /**
@@ -165,9 +166,17 @@ bool workout_service_get_current_workout_info(int32_t *steps_out, int32_t *durat
                                               int32_t *distance_m_out, int32_t *current_bpm_out,
                                               HRZone *current_hr_zone_out);
 
+/**
+ * @brief Count swimming strokes, while one is ongoing and not paused.
+ *
+ * @param samples Accelerometer samples, at 25 Hz.
+ * @param num_samples Number of samples.
+ */
+void workout_service_handle_accel(const AccelRawData *samples, uint32_t num_samples);
+
 /** @brief Metrics of the current workout, taken at one instant. */
 typedef struct WorkoutServiceMetrics {
-  /** Steps. */
+  /** Steps, strokes of the arm wearing the watch when swimming. */
   int32_t steps;
   /** Duration excluding pauses, in seconds. */
   int32_t duration_s;

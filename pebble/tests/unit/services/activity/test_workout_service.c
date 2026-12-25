@@ -1172,3 +1172,106 @@ PBL_TEST(workout_service, step_calories_win_when_higher) {
   pbl_test_assert_gt(step_kcal, 0);
   pbl_test_assert_eq(step_kcal, kcal);
 }
+
+// ---------------------------------------------------------------------------------------
+PBL_TEST(workout_service, supported_types) {
+  pbl_test_assert(!workout_service_is_workout_type_supported(ActivitySessionType_None));
+  pbl_test_assert(!workout_service_is_workout_type_supported(ActivitySessionType_RestfulNap));
+  pbl_test_assert(!workout_service_is_workout_type_supported(ActivitySessionTypeCount));
+  for (int type = ActivitySessionType_Walk; type < ActivitySessionTypeCount; type++) {
+    pbl_test_assert(workout_service_is_workout_type_supported(type));
+    pbl_test_assert(workout_service_start_workout(type));
+    pbl_test_assert(workout_service_stop_workout());
+  }
+}
+
+// ---------------------------------------------------------------------------------------
+PBL_TEST(workout_service, stepless_workout_has_no_distance) {
+  pbl_test_assert(workout_service_start_workout(ActivitySessionType_Cycling));
+  prv_inc_time(30 * PBL_SEC_PER_MIN);
+  prv_inc_steps_and_put_event(900);
+
+  // Without a heart rate the calories are those of the typical intensity
+  WorkoutServiceMetrics metrics;
+  pbl_test_assert(workout_service_get_current_workout_metrics(&metrics));
+  const int32_t expected = PBL_DIV_ROUND_CLOSEST(activity_private_compute_active_calories_from_met(
+                                                     70, 30 * PBL_SEC_PER_MIN * PBL_MSEC_PER_SEC),
+                                                 ACTIVITY_CALORIES_PER_KCAL);
+  pbl_test_assert_gt(expected, 0);
+  pbl_test_assert_eq(900, metrics.steps);
+  pbl_test_assert_eq(0, metrics.distance_m);
+  pbl_test_assert_eq(expected, metrics.active_kcal);
+
+  // Pausing stops them
+  pbl_test_assert(workout_service_pause_workout(true));
+  prv_inc_time(10 * PBL_SEC_PER_MIN);
+  pbl_test_assert(workout_service_get_current_workout_metrics(&metrics));
+  pbl_test_assert_eq(expected, metrics.active_kcal);
+
+  pbl_test_assert(workout_service_stop_workout());
+  pbl_test_assert_eq(ActivitySessionType_Cycling, s_saved_session.type);
+  pbl_test_assert_eq(0, s_saved_session.step_data.distance_meters);
+  pbl_test_assert_eq(expected, s_saved_session.step_data.active_kcalories);
+}
+
+// ---------------------------------------------------------------------------------------
+static void prv_swim_strokes(int num_strokes) {
+  // One arm cycle every 2 s
+  for (int i = 0; i < num_strokes * 50; i++) {
+    const int phase = i % 50;
+    const int swing = (phase < 25) ? phase : 50 - phase;
+    const AccelRawData sample = {.x = (swing * 80) - 1000, .z = -300};
+    workout_service_handle_accel(&sample, 1);
+  }
+}
+
+PBL_TEST(workout_service, swimming_counts_strokes) {
+  // Nothing to count for without a workout
+  prv_swim_strokes(10);
+
+  pbl_test_assert(workout_service_start_workout(ActivitySessionType_Swimming));
+  prv_swim_strokes(40);
+  prv_inc_time(2 * PBL_SEC_PER_MIN);
+  prv_inc_steps_and_put_event(100);
+
+  WorkoutServiceMetrics metrics;
+  pbl_test_assert(workout_service_get_current_workout_metrics(&metrics));
+  const int32_t strokes = metrics.steps;
+  pbl_test_assert_within(strokes, 38, 41);
+
+  pbl_test_assert(workout_service_pause_workout(true));
+  prv_swim_strokes(10);
+  pbl_test_assert(workout_service_get_current_workout_metrics(&metrics));
+  pbl_test_assert_eq(strokes, metrics.steps);
+
+  pbl_test_assert(workout_service_stop_workout());
+  pbl_test_assert_eq(strokes, s_saved_session.step_data.steps);
+
+  // Other workouts count steps
+  pbl_test_assert(workout_service_start_workout(ActivitySessionType_Rowing));
+  prv_swim_strokes(10);
+  pbl_test_assert(workout_service_get_current_workout_metrics(&metrics));
+  pbl_test_assert_eq(0, metrics.steps);
+}
+
+// ---------------------------------------------------------------------------------------
+PBL_TEST(workout_service, stepless_workout_fills_heart_rate_gaps) {
+  pbl_test_assert(workout_service_start_workout(ActivitySessionType_Pickleball));
+  prv_put_bpm_event(140, CONF_HIGH);
+  for (int i = 0; i < 60; i++) {
+    prv_inc_time(10);
+    prv_put_bpm_event(140, CONF_HIGH);
+  }
+  const int32_t hr_cal = 60 * activity_private_compute_active_calories_from_hr(140, 10000);
+  int32_t kcal;
+  workout_service_get_active_kcalories(&kcal);
+  pbl_test_assert_eq(PBL_DIV_ROUND_CLOSEST(hr_cal, ACTIVITY_CALORIES_PER_KCAL), kcal);
+
+  // The time off the wrist counts at the typical intensity
+  prv_put_offwrist_event();
+  prv_inc_time(10 * PBL_SEC_PER_MIN);
+  const int32_t met_cal = activity_private_compute_active_calories_from_met(
+      45, 10 * PBL_SEC_PER_MIN * PBL_MSEC_PER_SEC);
+  workout_service_get_active_kcalories(&kcal);
+  pbl_test_assert_eq(PBL_DIV_ROUND_CLOSEST(hr_cal + met_cal, ACTIVITY_CALORIES_PER_KCAL), kcal);
+}

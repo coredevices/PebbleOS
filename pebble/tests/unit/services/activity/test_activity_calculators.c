@@ -263,3 +263,22 @@ PBL_TEST(activity_calculators, active_calories_from_hr) {
   prv_set_user(Human_ShortFemale);
   pbl_test_assert_eq(8446, activity_private_compute_active_calories_from_hr(140, one_min_ms));
 }
+
+// ---------------------------------------------------------------------------------------
+PBL_TEST(activity_calculators, active_calories_from_met) {
+  const uint32_t one_hour_ms = PBL_SEC_PER_HOUR * PBL_MSEC_PER_SEC;
+
+  prv_set_user(Human_TallMale);
+  const uint32_t weight_dag = activity_prefs_get_weight_dag();
+
+  // Rest is one MET
+  pbl_test_assert_eq(0, activity_private_compute_active_calories_from_met(0, one_hour_ms));
+  pbl_test_assert_eq(0, activity_private_compute_active_calories_from_met(10, one_hour_ms));
+  pbl_test_assert_eq(0, activity_private_compute_active_calories_from_met(70, 0));
+
+  // 7 METs burn 6 kcal per kg and hour on top of the resting ones
+  pbl_test_assert_eq(60 * weight_dag,
+                     activity_private_compute_active_calories_from_met(70, one_hour_ms));
+  pbl_test_assert_eq(24 * 60 * weight_dag,
+                     activity_private_compute_active_calories_from_met(70, 24 * one_hour_ms));
+}

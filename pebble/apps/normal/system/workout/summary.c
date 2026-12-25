@@ -8,6 +8,9 @@
 
 #include <pebble/applib/app_malloc.h>
 #include <pebble/apps/system/workout/utils.h>
+#include <pebble/services/activity/activity.h>
+#include <pebble/services/activity/activity_private.h>
+#include <pebble/services/activity/workout_service.h>
 #include <pebble/ui/kino/reel.h>
 #include <pebble/ui/kino/reel/transform.h>
 #include <pebble/ui/kino/reel/unfold.h>
@@ -16,14 +19,25 @@
 #include <pebble/applib/touch_service.h>
 #endif
 #include <pbl/i18n/i18n.h>
+#include <pbl/util/size.h>
 #include <pbl/util/testing.h>
 
 #include <resource/resource_ids.auto.h>
 
-#define BACKGROUND_COLOR GColorBlack
-#define COLLAPSE_MS      200
-#define UNFOLD_MS        300
-#define PICKER_DOT_INSET PBL_IF_ROUND_ELSE(14, 8)
+#define BACKGROUND_COLOR   GColorBlack
+#define COLLAPSE_MS        200
+#define UNFOLD_MS          300
+#define PICKER_DOT_INSET   PBL_IF_ROUND_ELSE(14, 8)
+#define PICKER_DOT_SPACING 10
+#define PICKER_DOT_RADIUS  3
+
+static const ActivitySessionType s_default_types[] = {
+  ActivitySessionType_Run,        ActivitySessionType_Walk,     ActivitySessionType_Cycling,
+  ActivitySessionType_Strength,   ActivitySessionType_Swimming, ActivitySessionType_Skiing,
+  ActivitySessionType_Pickleball, ActivitySessionType_Tennis,   ActivitySessionType_Boxing,
+  ActivitySessionType_Rowing,     ActivitySessionType_Open,
+};
+#define NUM_TYPES ((int)PBL_ARRAY_SIZE(s_default_types))
 
 typedef struct WorkoutSummaryWindow {
   Window window;
@@ -37,6 +51,8 @@ typedef struct WorkoutSummaryWindow {
   KinoReel *collapse;
   KinoReel *unfold;
   bool unfolding;
+  ActivitySessionType types[NUM_TYPES]; //!< Recently started first
+  int num_types;
   ActivitySessionType shown_type;
   const char *shown_name;
 
@@ -52,27 +68,66 @@ typedef struct WorkoutSummaryWindow {
 ////////////////////////////////////////////////////////////////////////////////////////////////////
 //! Helpers
 
+static int prv_add_type(ActivitySessionType *types, int count, ActivitySessionType type) {
+  for (int i = 0; i < count; i++) {
+    if (types[i] == type) {
+      return count;
+    }
+  }
+  types[count] = type;
+  return count + 1;
+}
+
+static bool prv_is_available(ActivitySessionType type) {
+  switch (type) {
+    case ActivitySessionType_Run:
+    case ActivitySessionType_Walk:
+    case ActivitySessionType_Swimming:
+    case ActivitySessionType_Open:
+      return true;
+    default:
+      // The watch can't measure these without a heart rate
+      return workout_service_is_workout_type_supported(type) && activity_is_hrm_present();
+  }
+}
+
+// The recently started types, then the others in their default order
+static int prv_init_types(ActivitySessionType *types) {
+  int count = 0;
+  for (int i = 0; i < ACTIVITY_NUM_RECENT_WORKOUTS; i++) {
+    const ActivitySessionType type = activity_prefs_get_recent_workout(i);
+    if (prv_is_available(type)) {
+      count = prv_add_type(types, count, type);
+    }
+  }
+  for (int i = 0; i < NUM_TYPES; i++) {
+    if (prv_is_available(s_default_types[i])) {
+      count = prv_add_type(types, count, s_default_types[i]);
+    }
+  }
+  return count;
+}
+
 ////////////////////////////////////////////////////////////////////////////////////////////////////
 //! Drawing
 
-static void prv_render_activity_type(GContext *ctx, Layer *layer, const char *name,
-                                     ActivitySessionType activity_type) {
+static void prv_render_activity_type(GContext *ctx, Layer *layer,
+                                     const WorkoutSummaryWindow *window) {
   const int w = layer->bounds.size.w;
   const int footer_y = workout_picker_footer_y(layer->bounds.size);
   workout_draw_picker_heading(ctx, w, WORKOUT_PICKER_HEADER_Y, pbl_i18n_get("WORKOUT", layer));
-  workout_draw_picker_name(ctx, w, footer_y, pbl_i18n_get(name, layer));
-  const ActivitySessionType types[] = {
-    ActivitySessionType_Run, ActivitySessionType_Walk, ActivitySessionType_Open
-  };
-  for (int i = 0; i < 3; i++) {
-    const GColor color = workout_activity_color(types[i]);
+  workout_draw_picker_name(ctx, w, footer_y, pbl_i18n_get(window->shown_name, layer));
+  for (int i = 0; i < window->num_types; i++) {
+    const GColor color = workout_activity_color(window->types[i]);
     // Centered on the screen, level with the select indicator
-    const GPoint center = workout_page_dot_center(layer->bounds.size, PICKER_DOT_INSET,
-                                                  layer->bounds.size.h / 2, 16, i, 3);
-    graphics_context_set_fill_color(ctx, activity_type == types[i] ? color : GColorBlack);
-    graphics_fill_circle(ctx, center, 4);
+    const GPoint center =
+        workout_page_dot_center(layer->bounds.size, PICKER_DOT_INSET, layer->bounds.size.h / 2,
+                                PICKER_DOT_SPACING, i, window->num_types);
+    graphics_context_set_fill_color(ctx,
+                                    window->shown_type == window->types[i] ? color : GColorBlack);
+    graphics_fill_circle(ctx, center, PICKER_DOT_RADIUS);
     graphics_context_set_stroke_color(ctx, color);
-    graphics_draw_circle(ctx, center, 4);
+    graphics_draw_circle(ctx, center, PICKER_DOT_RADIUS);
   }
   workout_draw_select_indicator(ctx, layer);
   pbl_i18n_free_all(layer);
@@ -81,7 +136,7 @@ static void prv_render_activity_type(GContext *ctx, Layer *layer, const char *na
 static void prv_base_layer_update_proc(struct Layer *layer, GContext *ctx) {
   WorkoutSummaryWindow *summary_window = window_get_user_data(layer_get_window(layer));
 
-  prv_render_activity_type(ctx, layer, summary_window->shown_name, summary_window->shown_type);
+  prv_render_activity_type(ctx, layer, summary_window);
 }
 
 static GRect prv_icon_rect(WorkoutSummaryWindow *window, KinoReel *reel) {
@@ -211,14 +266,12 @@ static void prv_update_activity_type(WorkoutSummaryWindow *summary_window,
 }
 
 PBL_T_STATIC void prv_cycle_activity(WorkoutSummaryWindow *summary_window, int direction) {
-  const ActivitySessionType types[] = {
-    ActivitySessionType_Run, ActivitySessionType_Walk, ActivitySessionType_Open
-  };
+  const int num_types = summary_window->num_types;
   int index = 0;
-  while (index < 2 && types[index] != summary_window->activity_type) {
+  while (index < num_types - 1 && summary_window->types[index] != summary_window->activity_type) {
     index++;
   }
-  ActivitySessionType type = types[(index + direction + 3) % 3];
+  ActivitySessionType type = summary_window->types[(index + direction + num_types) % num_types];
   const ActivitySessionType old_type = summary_window->activity_type;
   const char *old_name = summary_window->name;
   KinoReel *outgoing = summary_window->icon;
@@ -331,7 +384,9 @@ WorkoutSummaryWindow *workout_summary_window_create(ActivitySessionType activity
   layer_add_child(&window->layer, &summary_window->icon_layer);
   window_set_click_config_provider_with_context(window, prv_click_config_provider, summary_window);
 
-  prv_update_activity_type(summary_window, activity_type);
+  summary_window->num_types = prv_init_types(summary_window->types);
+  prv_update_activity_type(
+      summary_window, prv_is_available(activity_type) ? activity_type : summary_window->types[0]);
 
   return summary_window;
 }

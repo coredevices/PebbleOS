@@ -6,4 +6,7 @@
 // DO NOT MODIFY
 //
 
-static const ResourceVersion SYSTEM_RESOURCE_VERSION = {.crc = 4000072781, .timestamp = 0};
+static const ResourceVersion SYSTEM_RESOURCE_VERSION = {
+  .crc = 4041937393,
+  .timestamp = 0
+};
