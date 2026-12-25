@@ -119,6 +119,40 @@ PBL_TEST(line_layout, missing_arabic_form_uses_base_letter) {
   pbl_test_assert_eq(s_drawn[1], 0x0628);
 }
 
+// Farsi Yeh, ZWNJ, Reh: the ZWNJ breaks the join, so Reh is drawn isolated and
+// must be measured so, both as a word and in a line with an ellipsis.
+PBL_TEST(line_layout, zwnj_breaks_join_when_measuring) {
+  s_wide_cp = 0xFEAD; // Reh isolated
+
+  bool success = false;
+  const struct pbl_utf8_bounds utf8_bounds =
+      pbl_utf8_get_bounds(&success, "\xDB\x8C\xE2\x80\x8C\xD8\xB1");
+  pbl_test_assert(success);
+  const TextBoxParams text_box_params = {
+    .utf8_bounds = &utf8_bounds,
+    .box = (GRect){GPointZero, (GSize){10 * HORIZ_ADVANCE_PX, 11}}
+  };
+
+  Word word = {};
+  pbl_test_assert(word_init(&s_ctx.gcontext, &word, &text_box_params, utf8_bounds.start));
+  pbl_test_assert_eq(word.width_px, 4 * HORIZ_ADVANCE_PX);
+
+  Line line = {
+    .start = utf8_bounds.start,
+    .max_width_px = text_box_params.box.size.w,
+    .height_px = 11,
+    .suffix_codepoint = ELLIPSIS_CODEPOINT
+  };
+  walk_line(&s_ctx.gcontext, &line, &text_box_params, update_dimensions_char_visitor_cb);
+  pbl_test_assert_eq(line.width_px, 5 * HORIZ_ADVANCE_PX);
+
+  walk_line(&s_ctx.gcontext, &line, &text_box_params, render_chars_char_visitor_cb);
+  pbl_test_assert_eq(s_num_drawn, 3);
+  pbl_test_assert_eq(s_drawn[0], 0xFEAD);
+  pbl_test_assert_eq(s_drawn[1], 0xFBFC); // Farsi Yeh isolated
+  pbl_test_assert_eq(s_drawn[2], ELLIPSIS_CODEPOINT);
+}
+
 // The line-width (measurement) pass must count a Lam-Alef ligature as one glyph,
 // like the render pass. "بلا" is three codepoints (Beh, Lam, Alef) but the
 // Lam-Alef collapses into one glyph, so the line is two advances wide, not

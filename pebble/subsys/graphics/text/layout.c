@@ -246,6 +246,15 @@ static Codepoint prv_shape_pair(GContext *ctx, GFont font, Codepoint prev_cp, Co
   return prv_arabic_drawable(ctx, font, shaped_cp);
 }
 
+// Whether the char iterator stepped over invisible codepoints such as ZWNJ
+// between two positions. The renderer shapes with them in place, where they
+// break the join, so the measuring passes must break it too.
+static bool prv_skipped_invisible(uint8_t *prev_pos, const uint8_t *curr_pos) {
+  uint8_t *prev_end = nullptr;
+  pbl_utf8_peek_codepoint(prev_pos, &prev_end);
+  return (prev_end != nullptr) && (prev_end < curr_pos);
+}
+
 bool word_init(GContext *ctx, Word *word, const TextBoxParams *const text_box_params,
                uint8_t *start) {
   word->width_px = 0;
@@ -294,6 +303,7 @@ bool word_init(GContext *ctx, Word *word, const TextBoxParams *const text_box_pa
     uint8_t *curr_pos = utf8_iter_state->current;
     iter_next(&char_iter);
     Codepoint next_cp = utf8_iter_state->codepoint;
+    const bool skipped_invisible = prv_skipped_invisible(curr_pos, utf8_iter_state->current);
 
     if (state == WordStateGrowing || state == WordStateIdeograph) {
       if (skip_ligature_member && !pbl_arabic_is_transparent(curr_cp)) {
@@ -304,7 +314,8 @@ bool word_init(GContext *ctx, Word *word, const TextBoxParams *const text_box_pa
         word->width_px += prv_codepoint_get_horizontal_advance(
             &graphics_text_context_from(ctx)->font_cache, text_box_params->font, curr_cp);
       } else {
-        Codepoint shape_next = pbl_arabic_is_transparent(next_cp)
+        Codepoint shape_next = skipped_invisible ? 0
+                               : pbl_arabic_is_transparent(next_cp)
                                    ? prv_peek_next_letter(curr_pos, bounds_end)
                                    : next_cp;
         bool consumed_next = false;
@@ -316,7 +327,9 @@ bool word_init(GContext *ctx, Word *word, const TextBoxParams *const text_box_pa
       }
     }
 
-    if (!pbl_arabic_is_transparent(curr_cp)) {
+    if (skipped_invisible) {
+      prev_cp = 0;
+    } else if (!pbl_arabic_is_transparent(curr_cp)) {
       prev_cp = curr_cp;
     }
     curr_cp = next_cp;
@@ -756,8 +769,10 @@ uint8_t *walk_line(GContext *ctx, Line *line, const TextBoxParams *const text_bo
         if (seg_cp == 0 || seg_next == nullptr)
           break;
 
-        // Skip invisible codepoints (ZWJ, variation selectors, skin tone modifiers)
+        // Skip invisible codepoints (ZWJ, variation selectors, skin tone modifiers).
+        // They still break the join, as in the shaped run that gets drawn.
         if (prv_codepoint_is_invisible(seg_cp)) {
+          prev_seg_cp = seg_cp;
           segment_end = seg_next;
           continue;
         }
@@ -955,6 +970,7 @@ uint8_t *walk_line(GContext *ctx, Line *line, const TextBoxParams *const text_bo
           if (scp == 0 || snext == nullptr)
             break;
           if (prv_codepoint_is_invisible(scp)) {
+            prev_seg_cp = scp;
             sptr = snext;
             continue;
           }
@@ -1093,6 +1109,9 @@ uint8_t *walk_line(GContext *ctx, Line *line, const TextBoxParams *const text_bo
 
     if (!iter_next(&char_iter)) {
       break;
+    }
+    if (prv_skipped_invisible(last_visited_char, utf8_iter_state->current)) {
+      prev_shaped_cp = 0;
     }
 
     current_codepoint = utf8_iter_state->codepoint;
