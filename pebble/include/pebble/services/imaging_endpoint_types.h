@@ -29,6 +29,8 @@ typedef enum {
   ImagingImageTypeAlbumArt = 0x00,
   /** Image attached to a notification. */
   ImagingImageTypeNotification = 0x01,
+  ImagingImageTypeChatAvatar = 0x02,
+  ImagingImageTypeChatPhoto = 0x03,
 
   /** Number of image types. */
   ImagingImageTypeCount,
@@ -53,6 +55,8 @@ typedef enum {
  *   change, or no image.
  * - For @ref ImagingImageTypeNotification, the 16-byte UUID of the timeline item, as the phone
  *   keyed its cache.
+ * - For @ref ImagingImageTypeChatAvatar, the 16-byte chat UUID.
+ * - For @ref ImagingImageTypeChatPhoto, the 16-byte message UUID and a zero-based photo index.
  */
 typedef struct PBL_PACKED {
   /** @ref ImagingCmdIDRequest. */

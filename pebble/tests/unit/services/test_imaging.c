@@ -7,6 +7,7 @@
 #include <pbl/kernel/heap.h>
 #include <pbl/kernel/malloc.h>
 #include <pbl/pp/session.h>
+#include <pbl/pp/transport.h>
 #include <pbl/util/math.h>
 
 #include <pbl_test.h>
@@ -480,4 +481,45 @@ PBL_TEST(imaging, concurrent_transfers_of_different_types) {
   pbl_test_assert_eq(s_failures, 0);
   pbl_test_assert_eq(s_deliveries, 1);
   pbl_test_assert(memcmp(s_last_bitmap->addr, s_pixels, sizeof(s_pixels)) == 0);
+}
+
+PBL_TEST(imaging, chat_payload) {
+  Uuid id = {.byte0 = 1, .byte15 = 16};
+  pbl_pp_session_set_capabilities(pbl_pp_session_get_system(), PBL_PP_CAP_IMAGING);
+  pbl_test_assert(
+      !imaging_request_chat(ImagingImageTypeChatAvatar, 1, ImagingFormat8BitColor, 32, 32, &id, 0));
+  pbl_pp_session_set_capabilities(pbl_pp_session_get_system(),
+                                  PBL_PP_CAP_IMAGING | PBL_PP_CAP_CHAT_HISTORY);
+  pbl_test_assert(imaging_request_chat(ImagingImageTypeChatPhoto, 7, ImagingFormat4BitPalette, 128,
+                                       100, &id, 4));
+  fake_comm_session_process_send_next();
+  const uint8_t expected[25] = {1, 7, 3, 2, 128, 0, 100, 0, 1, [23] = 16, 4};
+  fake_transport_assert_sent(s_transport, 0, 0x35, expected, sizeof(expected));
+  pbl_test_assert(!imaging_request_chat(ImagingImageTypeChatPhoto, 7, ImagingFormat4BitPalette, 128,
+                                        100, &id, 5));
+}
+
+PBL_TEST(imaging, late_chat_reply_cannot_interrupt_new_photo) {
+  struct pbl_pp_session *session = pbl_pp_session_get_system();
+  pbl_pp_session_set_capabilities(session, PBL_PP_CAP_IMAGING | PBL_PP_CAP_CHAT_HISTORY);
+  ImagingImageType type = ImagingImageTypeChatPhoto;
+  imaging_register_handler(type, prv_art_handler);
+  Uuid id = {};
+  pbl_test_assert(imaging_request_chat(type, 2, ImagingFormat4BitPalette, 4, 2, &id, 1));
+  fake_comm_session_process_send_next();
+  uint8_t buf[64];
+  size_t len =
+      prv_build_response(buf, 2, prv_typed(type, ImagingResponseFlagFirst), 0, 2, 4, 2,
+                         ImagingFormat4BitPalette, s_palette, sizeof(s_palette), s_pixels, 2);
+  imaging_protocol_msg_callback(session, buf, len);
+  len = prv_build_response(buf, 1, prv_typed(type, ImagingResponseFlagNoImage), 0, 0, 0, 0, 0,
+                           nullptr, 0, nullptr, 0);
+  imaging_protocol_msg_callback(session, buf, len);
+  pbl_test_assert_eq(s_deliveries, 0);
+  len = prv_build_response(buf, 2, prv_typed(type, ImagingResponseFlagLast), 2, 2, 0, 0, 0, nullptr,
+                           0, s_pixels + 2, 2);
+  imaging_protocol_msg_callback(session, buf, len);
+  pbl_test_assert_eq(s_deliveries, 1);
+  pbl_test_assert(s_last_bitmap);
+  imaging_register_handler(type, nullptr);
 }

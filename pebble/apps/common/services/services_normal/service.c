@@ -7,12 +7,15 @@
 #include <pbl/fs/pfs.h>
 #include <pbl/kernel/time.h>
 
+#include <pebble/applib/app_launch_reason.h>
+#include <pebble/process_management/app_manager.h>
 #include <pebble/services/activity/activity.h>
 #include <pebble/services/alarms/alarm.h>
 #include <pebble/services/app_cache.h>
 #include <pebble/services/app_glances/app_glance_service.h>
 #include <pebble/services/blob_db/api.h>
 #include <pebble/services/blob_db/endpoint_private.h>
+#include <pebble/services/chat.h>
 #include <pebble/services/clock.h>
 #include <pebble/services/data_logging/data_logging_service.h>
 #include <pebble/services/mic_capture.h>
@@ -32,6 +35,7 @@
 #include <pebble/services/stationary.h>
 #include <pebble/services/timeline/event.h>
 #include <pebble/services/wakeup.h>
+#include <shell/system_app_ids.auto.h>
 #ifdef CONFIG_SERVICE_WEATHER
 #include <pebble/services/weather/weather_service.h>
 #endif
@@ -81,6 +85,14 @@ int services_normal_early_init(void) {
   return pbl_fs_mount(&s_pfs_mount);
 }
 
+#ifdef APP_ID_SEND_TEXT
+static bool prv_launch_chat(void) {
+  app_manager_put_launch_app_event(
+      &(AppLaunchEventConfig){.id = APP_ID_SEND_TEXT, .common.reason = APP_LAUNCH_SYSTEM});
+  return true;
+}
+#endif
+
 void services_normal_init(void) {
   clock_init_prev_dst();
 
@@ -111,6 +123,9 @@ void services_normal_init(void) {
   notifications_init();
   alerts_init();
   send_text_service_init();
+#ifdef APP_ID_SEND_TEXT
+  chat_register_launcher(prv_launch_chat);
+#endif
   protobuf_log_init();
 
 #ifdef CONFIG_SERVICE_WEATHER

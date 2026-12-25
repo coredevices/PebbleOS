@@ -26,8 +26,10 @@
 #include <pebble/services/blob_db/api.h>
 #include <pebble/services/blob_db/pin_db.h>
 #include <pebble/services/blob_db/reminder_db.h>
+#include <pebble/services/chat.h>
 #include <pebble/services/compositor/compositor.h>
 #include <pebble/services/notifications/ancs/ancs.h>
+#include <pebble/services/notifications/ancs/ancs_notifications_util.h>
 #include <pebble/services/notifications/notification_storage.h>
 #include <pebble/services/notifications/notifications.h>
 #include <pebble/services/phone_call.h>
@@ -808,12 +810,53 @@ static void prv_app_render_ready(void *data, void *context) {
   pbl_free(ctx);
 }
 
+#ifdef CONFIG_SERVICE_SEND_TEXT_SERVICE
+static void prv_close_chat_notification(void *context) {
+  window_stack_pop_all(modal_manager_get_window_stack(ModalPriorityNotification), true);
+}
+#endif
+
 void timeline_invoke_action(const TimelineItem *item, const TimelineItemAction *action,
                             const AttributeList *attributes) {
   char uuid_buffer[UUID_STRING_BUFFER_LENGTH];
   uuid_to_string(&item->header.parent_id, uuid_buffer);
 
   switch (action->type) {
+#ifdef CONFIG_SERVICE_SEND_TEXT_SERVICE
+    case TimelineItemActionTypeOpenChat: {
+      const Attribute *id = attribute_find(&action->attr_list, AttributeIdChatId);
+      const AttributeList *attrs = &item->attr_list;
+      bool opened = false;
+      if (id) {
+        opened = chat_launch_notification((const Uuid *)id->uuid, nullptr);
+      } else if (item->header.type == TimelineItemTypeNotification) {
+        static const Uuid android_source = UUID_NOTIFICATIONS_DATA_SOURCE;
+        const char *app = "";
+        if (item->header.ancs_notif) {
+          app = attribute_get_string(attrs, AttributeIdiOSAppIdentifier, "");
+          if (strcmp(app, IOS_SMS_APP_ID))
+            break;
+        } else if (!uuid_equal(&item->header.parent_id, &android_source)) {
+          break;
+        }
+        const ChatRequest find = {
+          .command = ChatFind,
+          .app_id = app,
+          .time = item->header.timestamp * 1000LL,
+          .title = attribute_find(attrs, AttributeIdTitle)
+                       ? attribute_get_string(attrs, AttributeIdTitle, "")
+                       : attribute_get_string(attrs, AttributeIdSender, ""),
+          .subtitle = attribute_get_string(attrs, AttributeIdSubtitle, ""),
+          .body = attribute_get_string(attrs, AttributeIdBody, ""),
+        };
+        opened = chat_launch_notification(nullptr, &find);
+      }
+      // Popping the modal here would free the menu inside its own action callback.
+      if (opened)
+        main_work_call(prv_close_chat_notification, nullptr);
+      break;
+    }
+#endif
     case TimelineItemActionTypeOpenWatchApp: {
       // find parent app
       AppInstallId install_id = app_install_get_id_for_uuid(&item->header.parent_id);

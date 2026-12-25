@@ -61,7 +61,7 @@ static AppInstallId s_pending_app_deletion;
 static AppInstallId s_pending_worker_deletion;
 
 #if defined(APP_ID_SEND_TEXT)
-static bool s_send_text_supported;
+static uint8_t s_send_text_caps;
 #endif
 
 //////////////////
@@ -532,20 +532,20 @@ static int prv_cmp_recent_apps(void *a, void *b) {
 }
 
 #if defined(APP_ID_SEND_TEXT)
-static bool prv_send_text_supported(void) {
+static uint8_t prv_send_text_caps(void) {
   struct pbl_pp_capabilities capabilities;
 
   app_session_get_system_capabilities(&capabilities);
-  return capabilities.send_text_support;
+  return capabilities.send_text_support | (capabilities.chat_history_support << 1);
 }
 
 static void prv_capabilities_changed(void *data, void *context) {
   // We only care if send text support changed right now
-  const bool supported = prv_send_text_supported();
-  if (supported == s_send_text_supported) {
+  const uint8_t supported = prv_send_text_caps();
+  if (supported == s_send_text_caps) {
     return;
   }
-  s_send_text_supported = supported;
+  s_send_text_caps = supported;
 
   const PebbleProcessMd *md = app_install_get_md(APP_ID_SEND_TEXT, false /* worker */);
   const InstallEventType event_type = (md ? APP_AVAILABLE : APP_REMOVED);
@@ -564,7 +564,7 @@ void app_install_manager_init(void) {
     .chan = &app_session_system_capabilities_chan,
     .fn = prv_capabilities_changed,
   };
-  s_send_text_supported = prv_send_text_supported();
+  s_send_text_caps = prv_send_text_caps();
   pbl_wire_subscribe(&s_capabilities_subscriber);
 #endif
 }

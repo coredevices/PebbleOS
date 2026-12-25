@@ -40,6 +40,7 @@ endpoint's own format, most of them little endian.
 | `0x0033` | BLE control | yes | `pebble/apps/common/services/bluetooth/pp_ble_control.c` |
 | `0x0034` | App run state | | `pebble/apps/common/process_management/app_run_state.c` |
 | `0x0035` | Imaging | | `pebble/apps/common/services/imaging/imaging.c` |
+| `0x0037` | Chat history | | `pebble/apps/common/services/send_text_service/chat.c` |
 | `0x038f` | Health sync | | `pebble/apps/common/services/health_sync_endpoint/service.c` |
 | `0x07d1` | Ping | | `pebble/apps/common/services/ping/service.c` |
 | `0x07d2` | Log dump | yes | `pebble/apps/common/services/log_dump_endpoint/service.c` |
@@ -114,7 +115,7 @@ extends the previous one:
 | Platform | 4 | v1 | Big endian; bits 0-2 are the phone OS |
 | Response version | 1 | v2 | 2 |
 | Major, minor, bugfix | 3 | v2 | Version of the mobile app |
-| Protocol capabilities | 4 | v3 | Little endian bit field, see below |
+| Protocol capabilities | 4 or 8 | v3 | Little endian bit field. Ignore a partial upper word. |
 
 The 1.x Android app repeats its response, so a v1 response may be as long as a
 v2 one; it then has no capabilities. A response shorter than v1 is ignored.
@@ -125,8 +126,11 @@ through `remote_app_info_chan`.
 
 ### Capabilities
 
-`enum pbl_pp_capability` names the bits the firmware checks;
-`struct pbl_pp_capabilities` lays out all of them as the phone sends them.
+The app syscall ABI uses `enum pbl_pp_capability` for bits 0–31.
+`enum pbl_pp_extended_capability` names bits 32–63 in the same 64-bit mask.
+Use `pbl_pp_session_has_capability()` for the low bits and
+`pbl_pp_session_has_extended_capability()` for the high bits.
+`struct pbl_pp_capabilities` lays out both as the phone sends them.
 
 | Bit | Capability | Phone supports |
 |---|---|---|
@@ -148,7 +152,91 @@ through `remote_app_info_chan`.
 | 17 | `PBL_PP_CAP_IMAGING` | Serving images on the imaging endpoint |
 | 23 | `PBL_PP_CAP_SETTINGS_SYNC` | Syncing settings through BlobDB |
 | 26 | `PBL_PP_CAP_NOTIFICATION_WINDOW_STATE` | Tracking which notification the watch shows |
+| 31 | `PBL_PP_CAP_TIME64` | 64-bit times |
+| 32 | `PBL_PP_CAP_CHAT_HISTORY` | Chat history |
 
 The Bluetooth service caches the system session's capabilities, so that code
 can check them while the phone is away. The `app_session` service caches the
 capabilities of each app's phone counterpart in the same way.
+
+(pp-chat-history)=
+## Chat history
+
+Both peers advertise bit 32. Without it, Chat retains the existing Send Text
+path, including contact favourites and canned responses. While offline the
+watch uses the last phone capabilities. When history sync is disabled, the
+phone keeps bit 32 set, clears Chats, ChatMessages and Networks, and returns
+success for AppOpened. The watch still shows contact favourites.
+
+All integers below are little endian. Times are signed 64-bit UTC milliseconds
+since 1970. UUIDs are 16 raw bytes. An attribute list starts with a one-byte
+count. Each entry has a one-byte ID, a two-byte byte length and that many
+bytes. Text is UTF-8 without a terminator. Version 1 is the first version.
+Later versions may append fields. Ignore unknown tails, flags and attributes.
+
+### BlobDB window
+
+Each value starts with a version byte and ends with an attribute list.
+The fields between them are listed in wire order. The phone writes only
+changes, in any order. The watch ignores orphan messages and derives the
+inbox order and previews from the newest message in each chat.
+
+| DB | Key | Fields | Attributes |
+|---|---|---|---|
+| 0x0F Networks | u8 | none | Title (1, up to 32 bytes), optional Icon (54, u8, 1 SMS or 2 iMessage), Actions (55, u8 count then u8 IDs, none in v1) |
+| 0x0D Chats | UUID | network u8, flags u8 (1 group, 2 can send), unread u16 | Title (1, up to 64 bytes), optional Contact (56, favourite UUID), Avatar (57, u32 source hash) |
+| 0x0E ChatMessages | UUID | chat UUID, time, flags u8 (1 outgoing, 2 truncated) | Body (3, up to 512 bytes), Sender (12, up to 64 bytes), Photos (58) |
+
+Photos holds a u8 count up to five. Each entry is a u8 length followed
+by original width and height as u16s and any extensions. A message needs
+text or a photo. The phone maintains 20 chats with 10 messages each.
+Sort by time, then unsigned UUID bytes. Reading a chat leaves unread
+counts unchanged.
+
+### Requests and responses
+
+The header is command u8, version u8, request ID u16. An attribute list
+follows the fields even when empty. Reply with the same ID on the same
+session. Only NotificationPosted uses ID zero. The watch sends at most
+656 bytes and accepts 2044 bytes. Never retry a send automatically.
+
+| Command | Fields and attributes | Reply | Timeout |
+|---|---|---|---|
+| 01 AppOpened | none, on launch and reconnect | Result | 40 s |
+| 02 GetMessages | chat UUID, exclusive cursor (time, message UUID), max u8. Use INT64_MAX for newest | Messages | 10 s |
+| 03 GetFullText | message UUID | Messages, one row with packet-sized Body | 10 s |
+| 04 Send | new message UUID, target kind u8 (0 chat or 1 contact), target UUID, Body up to 615 bytes | Result | 40 s |
+| 05 Search | Title | Chats | 10 s |
+| 06 FindChat | notification time, App ID (32), Title, Subtitle (2), Body shortened at a UTF-8 boundary | Chats or Result | 40 s |
+| 07 NotificationPosted | App ID only, com.apple.MobileSMS on live ANCS posts | none | — |
+| 84 OpenChat (phone initiates) | chat UUID, u16 record size, chat record, Body draft up to 512 bytes | Result after display | 10 s |
+
+Messages (0x81) starts with a has-more byte. Both Messages and Chats
+(0x82, up to 20 results) then give a u8 count and entries consisting of
+a u16 length covering the UUID and the corresponding BlobDB value.
+Keep pages, full text and search results in memory only. A matching
+BlobDB message UUID confirms a send even after a timeout or disconnect.
+With history sync disabled the phone never writes that row. The watch
+treats a successful Send Result as confirmation if all three history
+databases are empty at that point. If any contains a record or cannot be
+read, the watch still waits for the matching message.
+
+Result (0x83) carries one byte. Codes 0–5 indicate success, unsupported,
+missing, failure, setup required and missing permission. Treat other codes
+as failures. An unconfirmed send may have reached the network.
+
+Notification action 0x15 is local. When Android includes the chat UUID in
+attribute 59, the watch opens that chat and briefly waits for a missing row.
+If the phone has not matched the notification yet, Android omits attribute
+59. The watch sends FindChat with an empty App ID. Messages on iOS uses
+FindChat with `com.apple.MobileSMS`. Both send the notification timestamp,
+title, subtitle and body. A missing match (Result 2) leaves the inbox open.
+
+On imaging endpoint
+0x35 the request header is followed by the chat UUID for type 2 (avatar),
+or the message UUID and a zero-based u8 index for type 3 (photo). Echo the
+type in the response flags. Cache avatars by UUID and hash. Photos are
+transient. Limit each type to one transfer, 300 pixels per side and
+40 KiB of decoded data. Flint accepts the same records but never requests
+Chat images. It shows initials for avatars and a text label for photos,
+keeping captions intact.
