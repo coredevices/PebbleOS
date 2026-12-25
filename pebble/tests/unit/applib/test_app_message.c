@@ -502,6 +502,23 @@ PBL_TEST(app_message, send_ack_timeout) {
   pbl_test_assert(app_message_is_accepting_outbound());
 }
 
+PBL_TEST(app_message, ack_timeout_then_outbox_failed) {
+  DictionaryIterator *iter;
+  prv_send_test_data();
+  app_timer_trigger(app_message_ack_timer_id());
+  pbl_test_assert_eq(app_message_outbox_begin(&iter), APP_MSG_BUSY);
+
+  prv_call_outbox_sent(AppMessageSenderErrorDisconnected);
+  pbl_test_assert_eq(s_out_failed_call_count, 0);
+  pbl_test_assert(s_process_manager_callback);
+  s_process_manager_callback(s_process_manager_callback_data);
+
+  pbl_test_assert_eq(s_out_sent_call_count, 0);
+  pbl_test_assert_eq(s_out_failed_call_count, 1);
+  pbl_test_assert_eq(s_failure_result, APP_MSG_SEND_TIMEOUT);
+  pbl_test_assert_eq(app_message_outbox_begin(&iter), APP_MSG_OK);
+}
+
 PBL_TEST(app_message, send_rejected) {
   // Sending ack on timeout, but reject the send
   prv_set_remote_receive_handler(prv_nack_sent_callback);
