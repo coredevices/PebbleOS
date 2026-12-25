@@ -3,6 +3,7 @@
 
 #include <pebble/applib/applib_malloc.h>
 #include <pebble/applib/graphics/graphics.h>
+#include <pebble/shell/system_theme.h>
 #include <pebble/ui/kino/layer.h>
 
 APPLIB_TYPE_SIZE(KinoLayer, 0, 164);
@@ -18,6 +19,28 @@ static void prv_invert_pdc_colors(GDrawCommandProcessor *processor, GDrawCommand
 
 static GDrawCommandProcessor s_invert_processor = {
   .command = prv_invert_pdc_colors,
+};
+
+static void prv_theme_pdc_colors(GDrawCommandProcessor *processor, GDrawCommand *processed_command,
+                                 size_t processed_command_max_size, const GDrawCommandList *list,
+                                 const GDrawCommand *command) {
+  if (!system_theme_is_dark_mode()) {
+    return;
+  }
+
+  // Only black and white swap, so accent colors and grays keep their meaning
+  GColor stroke = gdraw_command_get_stroke_color(processed_command);
+  if (gcolor_equal(stroke, GColorBlack) || gcolor_equal(stroke, GColorWhite)) {
+    gdraw_command_set_stroke_color(processed_command, gcolor_invert(stroke));
+  }
+  GColor fill = gdraw_command_get_fill_color(processed_command);
+  if (gcolor_equal(fill, GColorBlack) || gcolor_equal(fill, GColorWhite)) {
+    gdraw_command_set_fill_color(processed_command, gcolor_invert(fill));
+  }
+}
+
+static GDrawCommandProcessor s_theme_processor = {
+  .command = prv_theme_pdc_colors,
 };
 
 static void prv_update_proc(Layer *layer, GContext *ctx) {
@@ -116,6 +139,10 @@ void kino_layer_set_reel(KinoLayer *kino_layer, KinoReel *reel, bool take_owners
 
 void kino_layer_set_invert_colors(KinoLayer *kino_layer, bool invert) {
   kino_layer->draw_command_processor = invert ? &s_invert_processor : nullptr;
+}
+
+void kino_layer_set_colors_follow_theme(KinoLayer *kino_layer) {
+  kino_layer->draw_command_processor = &s_theme_processor;
 }
 
 void kino_layer_set_reel_with_resource(KinoLayer *kino_layer, uint32_t resource_id) {

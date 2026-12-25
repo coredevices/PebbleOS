@@ -128,16 +128,13 @@ static void prv_schedule_progress_failure_animation(ProgressWindow *data, uint32
     TimelineResourceInfo timeline_res = {
       .res_id = timeline_res_id,
     };
-#if CONFIG_GRAPHICS_DRAW_FORMAT_1BIT
-    peek_layer_set_icon_with_invert(peek_layer, &timeline_res, system_theme_is_dark_mode());
-    peek_layer_set_text_color(peek_layer, system_theme_get_fg_color());
-#else
     peek_layer_set_icon(peek_layer, &timeline_res);
-#endif
+    kino_layer_set_colors_follow_theme(&peek_layer->kino_layer);
+    peek_layer_set_text_color(peek_layer, system_theme_get_fg_color());
     peek_layer_set_title(peek_layer, message);
     peek_layer_set_background_color(
         peek_layer,
-        GRAPHICS_IF_COLOR_ELSE(system_theme_is_dark_mode() ? GColorDarkGray : GColorLightGray,
+        GRAPHICS_IF_COLOR_ELSE(system_theme_is_dark_mode() ? GColorBlack : GColorLightGray,
                                system_theme_get_bg_color()));
     data->is_peek_layer_used = true;
   }
@@ -282,7 +279,8 @@ void progress_window_init(ProgressWindow *data) {
   progress_layer_init(progress_layer, &progress_bounds);
 #if CONFIG_GRAPHICS_DRAW_FORMAT_8BIT
   progress_layer_set_foreground_color(progress_layer, GColorWhite);
-  progress_layer_set_background_color(progress_layer, GColorBlack);
+  progress_layer_set_background_color(progress_layer,
+                                      system_theme_is_dark_mode() ? GColorDarkGray : GColorBlack);
 #endif
   progress_layer_set_corner_radius(progress_layer, PROGRESS_SUGGESTED_CORNER_RADIUS);
   layer_add_child(&window->layer, (Layer *)progress_layer);

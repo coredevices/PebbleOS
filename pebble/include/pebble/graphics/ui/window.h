@@ -366,7 +366,7 @@ void window_set_background_color_2bit(Window *window, GColor2 background_color);
 //! @internal
 //! Uses the system theme's background color, resolved when drawing so the window follows dark mode
 //! flips. Undone by \ref window_set_background_color().
-//! @param dimmed Use the dimmed background on color displays (light or dark gray), as dialogs do
+//! @param dimmed Use light gray instead of white in light mode on color displays, as dialogs do
 void window_set_background_color_follows_theme(Window *window, bool dimmed);
 
 //! @internal

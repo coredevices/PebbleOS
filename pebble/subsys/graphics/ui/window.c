@@ -29,8 +29,9 @@ typedef enum {
 
 static GColor prv_get_theme_background_color(const Window *window) {
 #if CONFIG_GRAPHICS_DRAW_FORMAT_8BIT
-  if (window->background_theme_dimmed) {
-    return system_theme_is_dark_mode() ? GColorDarkGray : GColorLightGray;
+  // Only light mode dims, dark mode is black like the rest of the UI
+  if (window->background_theme_dimmed && !system_theme_is_dark_mode()) {
+    return GColorLightGray;
   }
 #endif
   return system_theme_get_bg_color();

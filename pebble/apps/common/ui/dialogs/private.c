@@ -157,6 +157,9 @@ bool dialog_init_icon_layer(Dialog *dialog, KinoReel *image, GPoint icon_origin,
   }
 
   kino_layer_set_reel(icon_layer, reel, true);
+  if (dialog->window.background_follows_theme) {
+    kino_layer_set_colors_follow_theme(icon_layer);
+  }
   kino_layer_play(icon_layer);
 
   uint32_t icon_duration = kino_reel_get_duration(image);

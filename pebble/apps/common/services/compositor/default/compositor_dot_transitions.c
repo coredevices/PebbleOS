@@ -17,6 +17,7 @@
 #include <pebble/services/compositor/compositor_private.h>
 #include <pebble/services/compositor/compositor_transitions.h>
 #include <pebble/services/compositor/default/compositor_dot_transitions.h>
+#include <pebble/shell/system_theme.h>
 
 static CompositorTransitionDirection prv_flip_transition_direction(
     CompositorTransitionDirection direction) {
@@ -313,7 +314,9 @@ static void prv_dot_transition_from_timeline_future_animation_init(Animation *an
 }
 
 static void prv_dot_transition_from_app_fetch_animation_init(Animation *animation) {
-  prv_configure_dot_transition_animation(animation, GColorWhite, GColorWhite, GColorLightGray,
+  // Matches the progress window the app fetch shows
+  const GColor background = system_theme_is_dark_mode() ? GColorBlack : GColorLightGray;
+  prv_configure_dot_transition_animation(animation, GColorWhite, GColorWhite, background,
                                          CompositorTransitionDirectionNone,
                                          STATIC_DOT_ANIMATION_DURATION_MS, false);
 }
