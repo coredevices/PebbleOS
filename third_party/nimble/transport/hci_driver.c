@@ -51,7 +51,7 @@ static int prv_hci_frame_cb(uint8_t pkt_type, void *data) {
     case HCI_H4_EVT:
       return ble_transport_to_hs_evt(data);
     case HCI_H4_ACL:
-      return ble_transport_to_hs_acl(data);
+      return nimble_hci__alloc_is_sink(data) ? 0 : ble_transport_to_hs_acl(data);
     default:
       pbl_panic();
   }
