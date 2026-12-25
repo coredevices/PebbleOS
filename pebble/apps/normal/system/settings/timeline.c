@@ -15,6 +15,7 @@
 #include <pebble/apps/system/settings/option_menu.h>
 #include <pebble/graphics/ui/menu_layer.h>
 #include <pebble/shell/prefs.h>
+#include <pebble/ui/dialogs/dialog.h>
 #include <pebble/ui/dialogs/expandable_dialog.h>
 
 typedef enum TimelineSettingsVersion {
@@ -272,9 +273,12 @@ static Window *prv_create_first_use_dialog(void) {
       pbl_i18n_get("Appears on your watchface when an event is about to start.", i18n_owner);
   ExpandableDialog *expandable_dialog = expandable_dialog_create_with_params(
       WINDOW_NAME("Timeline Quick View First Use"), RESOURCE_ID_SUNNY_DAY_TINY, text, GColorBlack,
-      PBL_IF_COLOR_ELSE(system_theme_is_dark_mode() ? GColorDarkGray : GColorLightGray,
-                        GColorBlack),
-      nullptr, RESOURCE_ID_ACTION_BAR_ICON_CHECK, prv_push_settings_window);
+      PBL_IF_COLOR_ELSE(GColorLightGray, GColorBlack), nullptr, RESOURCE_ID_ACTION_BAR_ICON_CHECK,
+      prv_push_settings_window);
+#if PBL_COLOR
+  dialog_set_colors_follow_theme(expandable_dialog_get_dialog(expandable_dialog),
+                                 true /* dimmed */);
+#endif
   expandable_dialog_set_header(expandable_dialog, header);
 #if PBL_ROUND
   expandable_dialog_set_header_font(expandable_dialog,

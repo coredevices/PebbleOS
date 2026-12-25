@@ -9,6 +9,10 @@ PBL_WEAK void dialog_set_background_color(Dialog *dialog, GColor background_colo
   return;
 }
 
+PBL_WEAK void dialog_set_colors_follow_theme(Dialog *dialog, bool dimmed) {
+  return;
+}
+
 PBL_WEAK void dialog_set_icon(Dialog *dialog, uint32_t icon_id) {
   return;
 }

@@ -720,6 +720,7 @@ static void prv_push_dismiss_first_use_dialog(ActionMenu *action_menu) {
       gcolor_legible_over(GColorLightGray), GColorLightGray, nullptr,
       RESOURCE_ID_ACTION_BAR_ICON_CHECK, expandable_dialog_close_cb);
   pbl_i18n_free(tutorial_msg, action_menu);
+  dialog_set_colors_follow_theme(expandable_dialog_get_dialog(first_use_dialog), true /* dimmed */);
   expandable_dialog_push(first_use_dialog, action_menu->window.parent_window_stack);
 }
 
