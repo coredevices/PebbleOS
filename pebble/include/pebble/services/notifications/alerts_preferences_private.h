@@ -121,6 +121,14 @@ bool alerts_preferences_get_notification_backlight(void);
  */
 void alerts_preferences_set_notification_backlight(bool enable);
 
+#define PREF_KEY_CALL_BACKLIGHT "callBacklight"
+
+/** @brief Get whether incoming calls enable the backlight. Defaults to on. */
+bool alerts_preferences_get_call_backlight(void);
+
+/** @brief Set whether incoming calls enable the backlight. */
+void alerts_preferences_set_call_backlight(bool enable);
+
 /**
  * @brief Get whether notifications silenced on the phone are delivered quietly.
  *

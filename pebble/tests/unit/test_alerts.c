@@ -6,6 +6,7 @@
 #include <pbl_test.h>
 #include <pebble/services/notifications/alerts.h>
 #include <pebble/services/notifications/alerts_preferences.h>
+#include <pebble/services/notifications/alerts_preferences_private.h>
 #include <pebble/services/notifications/alerts_private.h>
 
 // Stubs
@@ -125,6 +126,43 @@ PBL_TEST(alerts, migration) {
   alerts_set_mask(AlertMaskAllOnLegacy);
 
   pbl_test_assert(alerts_get_mask() == AlertMaskAllOn);
+}
+
+PBL_TEST(alerts, call_backlight) {
+  alerts_preferences_set_notification_backlight(false);
+  pbl_test_assert(alerts_should_enable_backlight_for_type(AlertPhoneCall));
+  pbl_test_assert(!alerts_should_enable_backlight_for_type(AlertMobile));
+  pbl_test_assert(!alerts_should_enable_backlight_for_type(AlertReminder));
+  pbl_test_assert(!alerts_should_enable_backlight_for_type(AlertOther));
+
+  alerts_set_mask(AlertMaskAllOff);
+  pbl_test_assert(!alerts_should_enable_backlight_for_type(AlertPhoneCall));
+  alerts_set_mask(AlertMaskAllOn);
+  s_dnd_active = true;
+  alerts_set_dnd_mask(AlertMaskAllOff);
+  pbl_test_assert(!alerts_should_enable_backlight_for_type(AlertPhoneCall));
+  alerts_set_dnd_mask(AlertMaskPhoneCalls);
+  pbl_test_assert(alerts_should_enable_backlight_for_type(AlertPhoneCall));
+  alerts_preferences_dnd_set_notification_backlight(false);
+  pbl_test_assert(!alerts_should_enable_backlight_for_type(AlertPhoneCall));
+  alerts_preferences_dnd_set_notification_backlight(true);
+  alerts_set_dnd_mask(AlertMaskAllOff);
+  s_dnd_active = false;
+
+  alerts_preferences_set_notification_backlight(true);
+  alerts_preferences_set_call_backlight(false);
+  pbl_test_assert(!alerts_should_enable_backlight_for_type(AlertPhoneCall));
+  pbl_test_assert(alerts_should_enable_backlight_for_type(AlertMobile));
+  alerts_preferences_set_call_backlight(true);
+  pbl_test_assert(alerts_should_enable_backlight_for_type(AlertPhoneCall));
+}
+
+PBL_TEST(alerts, call_backlight_without_call_vibration) {
+  const VibeScoreId previous = alerts_preferences_get_vibe_score_for_client(VibeClient_PhoneCalls);
+  alerts_preferences_set_vibe_score_for_client(VibeClient_PhoneCalls, VibeScoreId_Disabled);
+  alerts_preferences_set_call_backlight(true);
+  pbl_test_assert(alerts_should_enable_backlight_for_type(AlertPhoneCall));
+  alerts_preferences_set_vibe_score_for_client(VibeClient_PhoneCalls, previous);
 }
 
 PBL_TEST(alerts, dnd_notification_backlight) {

@@ -477,10 +477,7 @@ static void prv_ring(struct pbl_work *work) {
     pbl_wallclock_work_stop(&s_phone_ui_data->ring_timer);
     return;
   }
-  if (alerts_should_vibrate_for_type(AlertPhoneCall)) {
-    if (!s_phone_ui_data->vibe_score) {
-      return;
-    }
+  if (s_phone_ui_data->vibe_score && alerts_should_vibrate_for_type(AlertPhoneCall)) {
     vibe_score_do_vibe(s_phone_ui_data->vibe_score);
   }
   if (alerts_should_enable_backlight_for_type(AlertPhoneCall)) {
@@ -491,15 +488,15 @@ static void prv_ring(struct pbl_work *work) {
 static void prv_start_ringing(void) {
   alerts_incoming_alert_analytics();
   s_phone_ui_data->ring_start_time = pbl_realtime();
-  unsigned int vibe_repeat_interval_sec;
   s_phone_ui_data->vibe_score = vibe_client_get_score(VibeClient_PhoneCalls);
+  prv_ring(nullptr);
   if (!s_phone_ui_data->vibe_score) {
     return;
   }
   unsigned int vibe_interval_ms = vibe_score_get_duration_ms(s_phone_ui_data->vibe_score) +
                                   vibe_score_get_repeat_delay_ms(s_phone_ui_data->vibe_score);
-  vibe_repeat_interval_sec = PBL_MAX(PBL_DIV_ROUND_UP(vibe_interval_ms, PBL_MSEC_PER_SEC), 1U);
-  prv_ring(nullptr);
+  const unsigned int vibe_repeat_interval_sec =
+      PBL_MAX(PBL_DIV_ROUND_UP(vibe_interval_ms, PBL_MSEC_PER_SEC), 1U);
   pbl_wallclock_work_start(&pbl_sys_workq_high, &s_phone_ui_data->ring_timer, 1,
                            vibe_repeat_interval_sec);
 }
