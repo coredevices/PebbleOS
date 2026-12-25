@@ -43,7 +43,7 @@ static_assert(PBL_DCACHE_LINE_SIZE <= PBL_AUDIO_BUF_ALIGN,
 #define GAIN_MIN_MDB     (-15000)
 #define GAIN_MAX_MDB     45000
 #define GAIN_STEP_MDB    500
-#define GAIN_DEFAULT_MDB 30000
+#define GAIN_DEFAULT_MDB 36000
 
 #define HPF_COEFF        7U
 #define PGA_GAIN_INIT    0x26U

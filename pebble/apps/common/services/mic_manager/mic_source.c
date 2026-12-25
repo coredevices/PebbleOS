@@ -47,6 +47,7 @@ static struct {
   struct pbl_mutex lock;
   bool initialized;
   bool running;
+  bool gain_changed;
   volatile bool dispatch_pending;
   int16_t *ring;
   uint8_t *fifo_storage;
@@ -211,6 +212,33 @@ bool mic_source_start(MicDataHandlerCB handler, void *context, int16_t *buffer, 
   return started;
 }
 
+bool mic_source_set_gain(int32_t gain_mdb) {
+  bool ret = false;
+
+  if (!s_src.initialized) {
+    return false;
+  }
+
+  pbl_mutex_lock(&s_src.lock, PBL_FOREVER);
+  if (s_src.running) {
+    s_src.gain_changed = true;
+    ret = pbl_audio_set_gain(MIC, PBL_AUDIO_CAPTURE, gain_mdb) == 0;
+  }
+  pbl_mutex_unlock(&s_src.lock);
+
+  return ret;
+}
+
+// Runs while the device is still ours, so that it never changes the gain of another user
+static void prv_restore_gain_locked(void) {
+  struct pbl_audio_caps caps;
+
+  if (s_src.gain_changed && pbl_audio_get_caps(MIC, PBL_AUDIO_CAPTURE, &caps) == 0) {
+    (void)pbl_audio_set_gain(MIC, PBL_AUDIO_CAPTURE, caps.gain_default_mdb);
+  }
+  s_src.gain_changed = false;
+}
+
 void mic_source_stop(void) {
   if (!s_src.initialized) {
     return;
@@ -219,6 +247,7 @@ void mic_source_stop(void) {
   pbl_mutex_lock(&s_src.lock, PBL_FOREVER);
   if (s_src.running) {
     s_src.running = false;
+    prv_restore_gain_locked();
     (void)pbl_audio_stop(MIC, PBL_AUDIO_CAPTURE);
     prv_free_locked();
   }

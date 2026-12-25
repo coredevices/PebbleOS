@@ -66,6 +66,11 @@ bool mic_manager_reserve(MicClient client);
 //! Stops the microphone if the client owns it and drops its reservation. No-op otherwise.
 void mic_manager_release(MicClient client);
 
+//! Sets the gain of the microphone in mdB, clamped to its range, if the client owns it. The
+//! default comes back once the client no longer does.
+//! @return true if the gain was set
+bool mic_manager_set_gain(MicClient client, int32_t gain_mdb);
+
 //! Set for a whole dictation session, from before it takes the audio endpoint until it ends. Apps
 //! can neither reserve nor acquire the mic meanwhile.
 void mic_manager_set_dictation_active(bool active);
