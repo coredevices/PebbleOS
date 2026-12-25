@@ -254,6 +254,10 @@ static void prv_to_hs_acl(const uint8_t *pkt) {
   const size_t len = 4U + pbl_get_le16(&pkt[2]);
   struct os_mbuf *om = nimble_hci__allocs_from_ll.acl();
 
+  if (nimble_hci__alloc_is_sink(om)) {
+    return;
+  }
+
   if (os_mbuf_append(om, pkt, len) != 0) {
     os_mbuf_free_chain(om);
     PBL_LOG_ERR("ACL of %u bytes dropped", (unsigned int)len);
