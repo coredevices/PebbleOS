@@ -327,6 +327,19 @@ PBL_TEST(battery_state_nrf_fuel_gauge, updates_feed_the_measurements) {
   pbl_test_assert_eq(battery_state_get_temperature(), 20000);
 }
 
+PBL_TEST(battery_state_nrf_fuel_gauge, updates_preserve_fractional_seconds) {
+  prv_init();
+
+  fake_rtc_increment_ticks(PBL_TICK_HZ / 2U);
+  battery_state_force_update();
+  prv_force_update();
+  pbl_test_assert(s_fg.last_dt == 0.5f);
+
+  fake_rtc_increment_ticks(PBL_TICK_HZ / 2U);
+  prv_minute();
+  pbl_test_assert(s_fg.last_dt == 60.5f);
+}
+
 PBL_TEST(battery_state_nrf_fuel_gauge, saved_state_is_restored) {
   memset(s_store.data, 0x5a, sizeof(s_store.data));
   s_store.saved = true;
