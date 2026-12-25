@@ -116,6 +116,12 @@ static int prv_handle_repeat_pairing(const struct ble_gap_event *event) {
     return rc;
   }
 
+  /* Addresses can be spoofed: only drop a bond while the user is pairing. */
+  if (!pbl_bt__pairability_is_enabled()) {
+    PBL_LOG_WRN("Repeat pairing ignored: not pairable");
+    return BLE_GAP_REPEAT_PAIRING_IGNORE;
+  }
+
   PBL_LOG_INFO("Repeat pairing: deleting stored peer keys and retrying");
   ble_store_util_delete_peer(&desc.peer_id_addr);
 
