@@ -60,3 +60,30 @@ pbl_clar_test(test_nimble_port
     third_party/nimble/mynewt-nimble/porting/nimble/include
   DEFINES CONFIG_NIMBLE_LOG_LEVEL=0
 )
+
+pbl_clar_test(test_hci_alloc
+  SOURCES
+    third_party/nimble/transport/hci_alloc.c
+    third_party/nimble/mynewt-nimble/nimble/transport/common/hci_h4/src/hci_h4.c
+    third_party/nimble/mynewt-nimble/nimble/transport/src/transport.c
+    third_party/nimble/mynewt-nimble/porting/nimble/src/endian.c
+    third_party/nimble/mynewt-nimble/porting/nimble/src/os_mbuf.c
+    third_party/nimble/mynewt-nimble/porting/nimble/src/os_mempool.c
+    tests/fakes/fake_rtc.c
+    tests/stubs/stubs_nimble_port.c
+  INCLUDES
+    third_party/nimble/transport
+    third_party/nimble/port/include
+    third_party/nimble/mynewt-nimble/nimble/include
+    third_party/nimble/mynewt-nimble/nimble/transport/include
+    third_party/nimble/mynewt-nimble/nimble/transport/common/hci_h4/include
+    third_party/nimble/mynewt-nimble/porting/nimble/include
+  DEFINES
+    CONFIG_NIMBLE_LOG_LEVEL=0
+    CONFIG_NIMBLE_BLE_HOST=1
+    CONFIG_NIMBLE_BLE_TRANSPORT_LL_CUSTOM=1
+    CONFIG_NIMBLE_BLE_TRANSPORT_ACL_FROM_HS_COUNT=4
+    CONFIG_NIMBLE_BLE_TRANSPORT_ACL_FROM_LL_COUNT=4
+    CONFIG_NIMBLE_BLE_TRANSPORT_ISO_FROM_HS_COUNT=1
+    CONFIG_NIMBLE_BLE_TRANSPORT_ISO_FROM_LL_COUNT=1
+)
