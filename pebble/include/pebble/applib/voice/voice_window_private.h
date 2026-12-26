@@ -86,6 +86,8 @@ typedef struct VoiceUiData {
   size_t buffer_size;
   bool show_confirmation_dialog;
   bool show_error_dialog;
+  bool covered;
+  bool start_pending;
 
   // Used to keep track of total elapsed time of transcriptions
   uint64_t start_ms;
@@ -95,7 +97,8 @@ typedef struct VoiceUiData {
   VoiceEndpointSessionType session_type;
 } VoiceUiData;
 
-void voice_window_lose_focus(VoiceWindow *voice_window);
+//! Returns true if the current result is still pending.
+bool voice_window_lose_focus(VoiceWindow *voice_window);
 
 void voice_window_regain_focus(VoiceWindow *voice_window);
 
