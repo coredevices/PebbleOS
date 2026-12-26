@@ -2,7 +2,7 @@
   "_notes": [ "You need to increase the revision for each change of this file AND",
               "increase PROCESS_INFO_CURRENT_SDK_VERSION_MINOR in pebble_process_info.h"
             ],
-  "revision" : "121",
+  "revision" : "122",
   "version" : "2.0",
   "files": [
     "pebble/include/pebble/applib/status.h",
@@ -89,6 +89,7 @@
     "pebble/include/pebble/services/wakeup.h",
     "pebble/include/pebble/graphics/ui/content_size.h",
     "pebble/include/pebble/applib/preferred_content_size.h",
+    "pebble/include/pebble/applib/preferred_menu_scroll_wrap_around.h",
     "pebble/include/pebble/applib/quiet_time.h",
     "pebble/include/pebble/applib/ui/action_menu_window.h",
     "pebble/include/pebble/graphics/ui/action_menu_window.h",
@@ -4820,6 +4821,11 @@
               "name": "preferred_content_size",
               "addedRevision": "88",
               "stubReturn": "PreferredContentSizeMedium"
+            }, {
+              "type": "function",
+              "name": "preferred_menu_scroll_wrap_around",
+              "addedRevision": "122",
+              "stubReturn": "false"
             }, {
               "type": "function",
               "name": "quiet_time_is_active",

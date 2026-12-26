@@ -277,6 +277,7 @@ bool sys_dark_mode_is_active(void);
 //! @return True if at least one enabled alarm is scheduled.
 bool sys_alarm_get_next_enabled(time_t *timestamp_out);
 
+bool sys_shell_prefs_get_menu_scroll_wrap_around_enable(void);
 UnitsDistance sys_shell_prefs_get_units_distance(void);
 
 bool sys_touch_haptics_is_enabled(void);

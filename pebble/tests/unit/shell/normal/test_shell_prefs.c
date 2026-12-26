@@ -15,6 +15,7 @@
 #include <fake_sys_work.h>
 #include <fff.h>
 #include <pbl_test.h>
+#include <pebble/applib/preferred_menu_scroll_wrap_around.h>
 #include <pebble/apps/system/timeline/timeline.h>
 #include <pebble/apps/system/toggle/quiet_time.h>
 #include <pebble/process_management/app_install_manager.h>
@@ -497,6 +498,24 @@ PBL_TEST(shell_prefs, touch_navigation_needs_both_prefs) {
 
 // Other prefs
 ///////////////////////////////////////////////////////////
+
+PBL_TEST(shell_prefs, preferred_menu_scroll_wrap_around) {
+  shell_prefs_set_menu_scroll_wrap_around_enable(false);
+  pbl_test_assert(!preferred_menu_scroll_wrap_around());
+  shell_prefs_set_menu_scroll_wrap_around_enable(true);
+  pbl_test_assert(preferred_menu_scroll_wrap_around());
+  shell_prefs_set_menu_scroll_wrap_around_enable(false);
+  pbl_test_assert(!preferred_menu_scroll_wrap_around());
+}
+
+PBL_TEST(shell_prefs, preferred_menu_scroll_wrap_around_from_phone) {
+  shell_prefs_set_menu_scroll_wrap_around_enable(false);
+  const bool enabled = true;
+  prv_from_phone("menuScrollWrapAround", &enabled, sizeof(enabled));
+  const int changes = s_num_pref_changes;
+  pbl_test_assert(preferred_menu_scroll_wrap_around());
+  pbl_test_assert_eq(s_num_pref_changes, changes);
+}
 
 PBL_TEST(shell_prefs, simple_flags) {
   display_orientation_set_left(true);
