@@ -480,6 +480,8 @@ void action_bar_layer_remove_from_window(ActionBarLayer *action_bar) {
   layer_remove_from_parent(&action_bar->layer);
   window_set_click_config_provider_with_context(action_bar->window, nullptr, nullptr);
   action_bar->window = nullptr;
+  // The release of a held button no longer arrives here
+  action_bar->is_highlighted = 0;
   // Clear the touch-nav snapshot so a stale bar does not route taps after removal.
   prv_publish_touch_nav_snapshot(action_bar);
 }

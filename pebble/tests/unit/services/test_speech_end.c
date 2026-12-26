@@ -59,11 +59,11 @@ PBL_TEST_TEARDOWN(speech_end) {
   speech_end_deinit(&s_end);
 }
 
-PBL_TEST(speech_end, ends_two_seconds_after_speech) {
+PBL_TEST(speech_end, ends_after_the_trailing_quiet) {
   pbl_test_assert_eq(prv_feed(false, FRAMES(1000)), 0);
   pbl_test_assert_eq(prv_feed(true, FRAMES(1000)), 0);
   pbl_test_assert_eq(s_speech_at, FRAMES(300));
-  pbl_test_assert_eq(prv_feed(false, FRAMES(5000)), FRAMES(2000));
+  pbl_test_assert_eq(prv_feed(false, FRAMES(5000)), FRAMES(2500));
 
   // Reported once
   pbl_test_assert_eq(prv_feed(false, FRAMES(5000)), 0);
@@ -81,7 +81,7 @@ PBL_TEST(speech_end, speech_with_gaps_arms) {
   pbl_test_assert_eq(prv_feed(true, FRAMES(200)), 0);
   pbl_test_assert_eq(prv_feed(false, FRAMES(100)), 0);
   pbl_test_assert_eq(prv_feed(true, FRAMES(200)), 0);
-  pbl_test_assert_eq(prv_feed(false, FRAMES(5000)), FRAMES(2000));
+  pbl_test_assert_eq(prv_feed(false, FRAMES(5000)), FRAMES(2500));
 }
 
 PBL_TEST(speech_end, arms_at_300_ms_of_speech) {
@@ -99,13 +99,13 @@ PBL_TEST(speech_end, arms_at_300_ms_of_speech) {
   pbl_test_assert_eq(prv_feed(false, FRAMES(100)), 0);
   pbl_test_assert_eq(prv_feed(true, 9), 0);
   pbl_test_assert_eq(s_speech_at, 9);
-  pbl_test_assert_eq(prv_feed(false, FRAMES(5000)), FRAMES(2000));
+  pbl_test_assert_eq(prv_feed(false, FRAMES(5000)), FRAMES(2500));
 }
 
 PBL_TEST(speech_end, bursts_far_apart_do_not_arm) {
   for (int i = 0; i < 5; i++) {
     pbl_test_assert_eq(prv_feed(true, 6), 0);
-    pbl_test_assert_eq(prv_feed(false, FRAMES(2000)), 0);
+    pbl_test_assert_eq(prv_feed(false, FRAMES(2500)), 0);
   }
   pbl_test_assert_eq(prv_feed(false, FRAMES(5000)), 0);
 }
@@ -114,7 +114,7 @@ PBL_TEST(speech_end, pause_restarts_the_wait) {
   pbl_test_assert_eq(prv_feed(true, FRAMES(1000)), 0);
   pbl_test_assert_eq(prv_feed(false, FRAMES(1500)), 0);
   pbl_test_assert_eq(prv_feed(true, FRAMES(500)), 0);
-  pbl_test_assert_eq(prv_feed(false, FRAMES(5000)), FRAMES(2000));
+  pbl_test_assert_eq(prv_feed(false, FRAMES(5000)), FRAMES(2500));
 }
 
 PBL_TEST(speech_end, out_of_memory_never_ends) {

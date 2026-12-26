@@ -15,6 +15,17 @@
     },
     {
       "type": "pbi8",
+      "name": "ACTION_BAR_ICON_LOCK",
+      "file": "base/images/action_bar_icon_lock.png",
+      "builtin": true,
+      "_comment": [
+        "Built into firmware to ensure that voice API memory contract is not violated",
+        "Ensure that if this is moved to resources, images are allocated up front when",
+        "a dictation session is started"
+      ]
+    },
+    {
+      "type": "pbi8",
       "name": "ACTION_BAR_ICON_X",
       "file": "base/images/action_bar_icon_x.png"
     },

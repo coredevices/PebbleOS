@@ -408,3 +408,13 @@ PBL_TEST(action_bar_layer, inset_bounds_follows_bar_side) {
   pbl_test_assert_eq(inset.size.w, bounds.size.w - ACTION_BAR_WIDTH);
   prv_fixture_deinit(&f);
 }
+
+PBL_TEST(action_bar_layer, removal_clears_the_pressed_button) {
+  BarFixture f;
+  prv_fixture_init(&f, GRect(0, 0, PBL_DISPLAY_WIDTH, PBL_DISPLAY_HEIGHT));
+  action_bar_layer_add_to_window(&f.bar, &f.window);
+  f.bar.is_highlighted = 1;
+  action_bar_layer_remove_from_window(&f.bar);
+  pbl_test_assert_eq(f.bar.is_highlighted, 0);
+  prv_fixture_deinit(&f);
+}
