@@ -85,6 +85,9 @@ static const char *s_syncable_settings[] = {
   "lightColorNight",
   "lightColorSunriseMinute",
   "lightColorSunsetMinute",
+  "lightColorTransition",
+  "lightCircadian",
+  "lightKeyframes",
 #endif
 
   // Language preferences
