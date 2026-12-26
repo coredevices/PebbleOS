@@ -3,6 +3,7 @@
 
 #include <pebble/process_management/app_install_types.h>
 #include <pebble/shell/normal/app_idle_timeout.h>
+#include <pebble/shell/normal/button_lock.h>
 #include <pebble/shell/prefs.h>
 #include <resource/resource_ids.auto.h>
 
@@ -16,6 +17,16 @@ void app_idle_timeout_touch_down(void) {
 }
 
 void app_idle_timeout_touch_up(void) {
+}
+
+bool button_lock_handle_button(ButtonId id, bool down) {
+  return false;
+}
+
+void button_lock_handle_activity(void) {
+}
+
+void button_lock_handle_charger_change(bool is_plugged) {
 }
 
 AppInstallId worker_preferences_get_default_worker(void) {
