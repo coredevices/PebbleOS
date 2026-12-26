@@ -100,3 +100,26 @@ PBL_TEST(chat_warp, empty_region) {
   chat_warp_build(&s_map, -20, 100, 130, 124, nullptr, 0);
   pbl_test_assert_eq(s_map.rows, 0);
 }
+
+PBL_TEST(chat_warp, above_keeps_the_anchor_flat) {
+  // A message ending at the anchor row: the anchor shows itself, rows above walk up the content
+  const ChatWarpItem items[] = {{20, 60}, {60, 150}};
+  chat_warp_build_above(&s_map, 150, 100, 130, 124, items, 2);
+  pbl_test_assert_eq(s_map.rows, 150);
+  pbl_test_assert_eq(s_map.src_y[150], 150 * 256 + 128);
+  for (int y = 1; y < 150; y++) {
+    const int step = s_map.src_y[y] - s_map.src_y[y - 1];
+    pbl_test_assert(step >= 256);
+    pbl_test_assert(step <= 512);
+  }
+  // Squeezed near the top, so more content shows than there are rows
+  pbl_test_assert(s_map.inv_scale[0] > 256);
+  pbl_test_assert(s_map.src_y[0] < 0);
+}
+
+PBL_TEST(chat_warp, above_an_anchor_off_the_top_maps_nothing) {
+  chat_warp_build_above(&s_map, 0, 100, 130, 124, nullptr, 0);
+  pbl_test_assert_eq(s_map.rows, 0);
+  chat_warp_build_above(&s_map, -20, 100, 130, 124, nullptr, 0);
+  pbl_test_assert_eq(s_map.rows, 0);
+}

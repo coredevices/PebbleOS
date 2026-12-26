@@ -7,6 +7,7 @@
 
 #include <pebble/applib/app_malloc.h>
 #include <pebble/apps/system/notifications_history.h>
+#include <pebble/services/notifications/notification_conversation.h>
 #include <pebble/services/timeline/attribute.h>
 #include <pebble/services/timeline/timeline.h>
 
@@ -66,10 +67,10 @@ static const char *prv_group_sender_for_item(const TimelineItem *item, char *buf
   return PBL_IS_EMPTY_STRING(start) ? nullptr : start;
 }
 
-static NotificationHistoryRow *prv_find_group(NotificationHistory *history, const char *sender) {
+static NotificationHistoryRow *prv_find_group(NotificationHistory *history, const char *key) {
   NotificationHistoryRow *row = history->rows;
   while (row) {
-    if (row->is_group && (strcmp(row->group.sender, sender) == 0)) {
+    if (row->is_group && (strcmp(row->group.key, key) == 0)) {
       return row;
     }
     row = (NotificationHistoryRow *)list_get_next(&row->node);
@@ -111,16 +112,21 @@ static NotificationHistoryMember *prv_create_member(NotificationHistory *history
   return member;
 }
 
-static NotificationHistoryRow *prv_create_group(const char *sender) {
+static char *prv_copy(const char *str) {
+  const size_t size = strlen(str) + 1;
+  char *copy = app_malloc_check(size);
+  memcpy(copy, str, size);
+  return copy;
+}
+
+static NotificationHistoryRow *prv_create_group(const char *key, const char *sender) {
   NotificationHistoryRow *row = app_malloc_check(sizeof(*row));
   *row = (NotificationHistoryRow){
     .is_group = true,
   };
   list_init(&row->node);
-
-  const size_t sender_size = strlen(sender) + 1;
-  row->group.sender = app_malloc_check(sender_size);
-  memcpy(row->group.sender, sender, sender_size);
+  row->group.sender = prv_copy(sender);
+  row->group.key = prv_copy(key);
   return row;
 }
 
@@ -136,6 +142,7 @@ static void prv_free_row(NotificationHistoryRow *row) {
   if (row->is_group) {
     prv_free_group_members(row->group.members);
     app_free(row->group.sender);
+    app_free(row->group.key);
   }
   app_free(row);
 }
@@ -175,19 +182,27 @@ void notifications_history_add_item(NotificationHistory *history, const Timeline
   if (notifications_history_is_hidden(&item->header)) {
     return;
   }
+  char key_buffer[NOTIFICATION_CONVERSATION_KEY_SIZE];
   char buffer[ATTRIBUTE_TITLE_MAX_LEN + 1];
+  const char *key = nullptr;
   const char *sender = nullptr;
   if (history->group_by_sender && (item->header.timestamp >= history->grouping_cutoff)) {
-    sender = prv_group_sender_for_item(item, buffer, sizeof(buffer));
+    // A message groups as its card does (its conversation, iOS too); anything else by sender
+    key = notification_conversation_key(item, key_buffer, sizeof(key_buffer), nullptr);
+    sender = key ? (timeline_item_is_ancs_notif(item) ? notification_conversation_name(item) : key)
+                 : nullptr;
+    if (!sender) {
+      key = sender = prv_group_sender_for_item(item, buffer, sizeof(buffer));
+    }
   }
   if (!sender) {
     notifications_history_add_header(history, &item->header);
     return;
   }
 
-  NotificationHistoryRow *row = prv_find_group(history, sender);
+  NotificationHistoryRow *row = prv_find_group(history, key);
   if (!row) {
-    row = prv_create_group(sender);
+    row = prv_create_group(key, sender);
   } else {
     list_remove(&row->node, (ListNode **)&history->rows, nullptr);
   }

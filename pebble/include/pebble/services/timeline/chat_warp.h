@@ -44,6 +44,11 @@ typedef struct {
 void chat_warp_build(ChatWarpMap *map, int rows, int center_y, int radius, int half_width,
                      const ChatWarpItem *items, int num_items);
 
+//! Like chat_warp_build, but only for the rows [0, anchor), walking up from row anchor, which
+//! shows content row anchor unsqueezed: content from there down is drawn flat by the caller.
+void chat_warp_build_above(ChatWarpMap *map, int anchor, int center_y, int radius, int half_width,
+                           const ChatWarpItem *items, int num_items);
+
 #include <pebble/applib/graphics/gtypes.h>
 
 //! Draws the content rows starting at content row y0 of the region (region coordinates; may be

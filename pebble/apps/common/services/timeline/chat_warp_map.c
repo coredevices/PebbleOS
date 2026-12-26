@@ -139,3 +139,20 @@ void chat_warp_build(ChatWarpMap *map, int rows, int center_y, int radius, int h
   prv_walk(map, &g, c, 1, &it);
   prv_walk(map, &g, c, -1, &it);
 }
+
+void chat_warp_build_above(ChatWarpMap *map, int anchor, int center_y, int radius, int half_width,
+                           const ChatWarpItem *items, int num_items) {
+  if (anchor > CHAT_WARP_MAX_ROWS - 1) {
+    anchor = CHAT_WARP_MAX_ROWS - 1;
+  }
+  if (anchor <= 0) {
+    map->rows = 0;
+    return;
+  }
+  map->rows = anchor;
+  const Geometry g = {radius, half_width, center_y * 256};
+  map->src_y[anchor] = anchor * 256 + 128;
+  map->inv_scale[anchor] = 256;
+  Items it = {items, num_items, {0}};
+  prv_walk(map, &g, anchor, -1, &it);
+}
