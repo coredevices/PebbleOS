@@ -47,13 +47,13 @@ static void prv_handle_outbox_error_cb(void *data) {
   AppMessageResult result = (AppMessageResult)(uintptr_t)data;
   static_assert(sizeof(result) <= sizeof(data), "AppMessageResult expected to fit in void *");
   AppMessageCtxOutbox *outbox = &app_state_get_app_message_ctx()->outbox;
-  if (outbox->phase != OUT_AWAITING_REPLY_AND_OUTBOX_CALLBACK) {
+  // Preserve the result if the ACK, NACK or timeout arrived first.
+  if (outbox->phase == OUT_AWAITING_REPLY_AND_OUTBOX_CALLBACK) {
+    outbox->result = result;
+  } else if (outbox->phase != OUT_AWAITING_OUTBOX_CALLBACK) {
     APP_LOG(LOG_LEVEL_ERROR, "Outbox failure, but unexpected state: %u", outbox->phase);
     return;
   }
-  // If app_message_outbox_handle_app_outbox_message_sent() has been called with an error,
-  // don't wait for an (N)ACK (it won't ever come), but finish right away:
-  outbox->result = result;
   prv_transition_to_accepting(outbox);
 }
 
