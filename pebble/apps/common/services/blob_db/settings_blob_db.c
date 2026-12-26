@@ -166,6 +166,7 @@ static const char *s_syncable_notif_prefs[] = {
   "notifDesignStyle",
   "notifVibeDelay",
   "notifBacklight",
+  PREF_KEY_CALL_BACKLIGHT,
   "notifRespectPhoneSilence",
   "notifDismissalSync",
   "notifGroupingRange",
@@ -374,6 +375,14 @@ void settings_blob_db_init(void) {
               (unsigned int)s_num_syncable_settings);
 }
 
+static bool prv_notif_value_ok(const uint8_t *key, int key_len, const uint8_t *val, int val_len) {
+  if (key_len == sizeof(PREF_KEY_CALL_BACKLIGHT) - 1 &&
+      memcmp(key, PREF_KEY_CALL_BACKLIGHT, key_len) == 0) {
+    return val_len == 1 && val && val[0] <= 1;
+  }
+  return true;
+}
+
 int settings_blob_db_insert(const uint8_t *key, int key_len, const uint8_t *val, int val_len) {
   if (!s_initialized) {
     return -EIO;
@@ -388,6 +397,9 @@ int settings_blob_db_insert(const uint8_t *key, int key_len, const uint8_t *val,
     file_name = NOTIF_PREFS_FILE_NAME;
     file_len = NOTIF_PREFS_FILE_LEN;
     key_len = prv_canonical_notif_key_len(key, key_len);
+    if (!prv_notif_value_ok(key, key_len, val, val_len)) {
+      return -EINVAL;
+    }
   } else if (prv_canonical_shell_key(&key, &key_len)) {
     file_name = SHELL_PREFS_FILE_NAME;
     file_len = SHELL_PREFS_FILE_LEN;
@@ -806,6 +818,9 @@ int settings_blob_db_insert_with_timestamp(const uint8_t *key, int key_len, cons
     file_name = NOTIF_PREFS_FILE_NAME;
     file_len = NOTIF_PREFS_FILE_LEN;
     key_len = prv_canonical_notif_key_len(key, key_len);
+    if (!prv_notif_value_ok(key, key_len, val, val_len)) {
+      return -EINVAL;
+    }
   } else if (prv_canonical_shell_key(&key, &key_len)) {
     file_name = SHELL_PREFS_FILE_NAME;
     file_len = SHELL_PREFS_FILE_LEN;

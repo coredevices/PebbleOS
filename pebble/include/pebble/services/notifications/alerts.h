@@ -50,8 +50,8 @@ bool alerts_should_notify_for_type(AlertType type);
  * @brief Check whether the backlight should turn on for an alert.
  *
  * @param type Kind of alert.
- * @return true if the notification backlight preference is on, @p type is allowed by the DND mask
- *         when DND is active, and alerts_should_notify_for_type() allows it.
+ * @return true if the applicable backlight preference and alerts_should_notify_for_type()
+ *         allow it. During DND, both the DND backlight setting and mask must also allow it.
  */
 bool alerts_should_enable_backlight_for_type(AlertType type);
 

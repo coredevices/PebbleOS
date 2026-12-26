@@ -504,3 +504,29 @@ PBL_TEST(settings_blob_db, open_failure) {
                      alerts_preferences_lock_fake.call_count);
   pbl_test_assert_eq(prefs_private_handle_blob_db_event_fake.call_count, 0);
 }
+
+PBL_TEST(settings_blob_db, call_backlight_routes_to_notification_preferences) {
+  const uint8_t disabled = 0;
+  pbl_test_assert_eq(settings_blob_db_insert(KEY("callBacklight"), &disabled, 1), 0);
+
+  const uint8_t invalid = 2;
+  const uint8_t enabled[] = {1, 0};
+  pbl_test_assert_eq(settings_blob_db_insert(KEY("callBacklight"), &invalid, 1), -EINVAL);
+  pbl_test_assert_eq(settings_blob_db_insert(KEY("callBacklight"), enabled, 0), -EINVAL);
+  pbl_test_assert_eq(settings_blob_db_insert(KEY("callBacklight"), enabled, 2), -EINVAL);
+  pbl_test_assert_eq(
+      settings_blob_db_insert_with_timestamp(KEY_NUL("callBacklight"), &invalid, 1, 2000), -EINVAL);
+  pbl_test_assert_eq(
+      settings_blob_db_insert_with_timestamp(KEY_NUL("callBacklight"), enabled, 0, 2000), -EINVAL);
+  pbl_test_assert_eq(
+      settings_blob_db_insert_with_timestamp(KEY_NUL("callBacklight"), enabled, 2, 2000), -EINVAL);
+  pbl_test_assert_eq(alerts_preferences_handle_blob_db_event_fake.call_count, 1);
+
+  // Reopen the backing file to check what will be restored on boot.
+  uint8_t stored = 1;
+  pbl_test_assert_eq(settings_blob_db_get_len(KEY("callBacklight")), 1);
+  pbl_test_assert_eq(
+      prv_raw_get(NOTIF_PREFS_FILE_NAME, NOTIF_PREFS_FILE_LEN, KEY("callBacklight"), &stored, 1),
+      0);
+  pbl_test_assert_eq(stored, disabled);
+}
