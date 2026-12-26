@@ -91,4 +91,5 @@ pebble_unit_test(test_touch_nav
     tests/unit/support/fakes/fake_rtc.c
     pebble/tests/unit/support/fakes/fake_tz_storage.c
   DEFINES CONFIG_TOUCH
+  PLATFORMS emery gabbro
 )

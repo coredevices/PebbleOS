@@ -12,6 +12,7 @@
 #include <pbl/util/size.h>
 
 #include <pebble/graphics/app.h>
+#include <pebble/graphics/display.h>
 #include <pebble/graphics/draw/gtypes.h>
 #include <pebble/graphics/ui/input.h>
 #include <pebble/graphics/ui/layer.h>
@@ -192,10 +193,14 @@ ButtonId touch_nav_action_bar_zone_button(const TouchNavActionBar *bar, GPoint p
   if (!bar->present || bar->frame.size.h <= 0 || !grect_contains_point(&bar->frame, &point)) {
     return fallback;
   }
-  // Split the bar vertically into three equal zones with half-open bounds: top = UP, middle =
-  // SELECT, bottom = DOWN. zone i maps to icon bit i and to button (BUTTON_ID_UP + i).
-  int zone = (point.y - bar->frame.origin.y) * 3 / bar->frame.size.h;
-  zone = PBL_CLAMP(zone, 0, 2);
+  // Split the bar vertically into three zones with half-open bounds: top = UP, middle = SELECT,
+  // bottom = DOWN. zone i maps to icon bit i and to button (BUTTON_ID_UP + i). A round display has
+  // its icons closer to the middle, which takes a smaller zone there for the edges to fall between
+  // them.
+  const int16_t h = bar->frame.size.h;
+  const int16_t outer_h = GRAPHICS_IF_RECT_ELSE(h / 3, h * 2 / 5);
+  const int16_t y = point.y - bar->frame.origin.y;
+  const int zone = (y < outer_h) ? 0 : (y < h - outer_h) ? 1 : 2;
   if (!(bar->icon_mask & (1 << zone))) {
     // The zone has no icon.
     return fallback;
