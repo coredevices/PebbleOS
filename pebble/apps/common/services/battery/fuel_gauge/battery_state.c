@@ -217,7 +217,7 @@ static float prv_gauge_update(const struct pbl_charger_measurements *constants, 
                               bool is_plugged, enum pbl_charger_status chg_status) {
   float pct;
 
-  pct = prv_gauge_process(constants, (float)(dt_ticks / PBL_TICK_HZ));
+  pct = prv_gauge_process(constants, (float)dt_ticks / (float)PBL_TICK_HZ);
 
   // Below the measurement's accuracy, let the gauge assume the idle current
   // until the next update.
