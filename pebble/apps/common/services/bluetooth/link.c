@@ -24,6 +24,7 @@ static PBL_MUTEX_DEFINE(s_lock);
 static struct ble_gap_event_listener s_listener;
 static uint16_t s_conn_handle = BLE_HS_CONN_HANDLE_NONE;
 static bool s_is_gateway;
+static bool s_interval_timers_enabled;
 static char s_peer_name[PBL_BT_DEVICE_NAME_BUFFER_SIZE];
 
 PBL_WIRE_CHANNEL_DEFINE(bt_connection_chan);
@@ -33,6 +34,7 @@ static void prv_notify_connection(bool connected) {
   pbl_wire_publish(&bt_connection_chan, (void *)(uintptr_t)connected);
 }
 
+/* Hold s_lock for timer changes since GAP events can arrive during teardown. */
 static void prv_stop_interval_timers(void) {
   PBL_ANALYTICS_TIMER_STOP(ble_conn_itvl_min_time_ms);
   PBL_ANALYTICS_TIMER_STOP(ble_conn_itvl_mid_time_ms);
@@ -42,6 +44,10 @@ static void prv_stop_interval_timers(void) {
 
 /* How long the link spends at the intervals of the fast and of the slow response times. */
 static void prv_start_interval_timers(const struct ble_gap_conn_desc *desc) {
+  if (!s_interval_timers_enabled) {
+    return;
+  }
+
   prv_stop_interval_timers();
 
   if (desc->conn_itvl == BLE_GAP_CONN_ITVL_MS(CONFIG_BT_RESPONSE_TIME_MIN_INTERVAL_MS)) {
@@ -113,9 +119,9 @@ static void prv_handle_connect(const struct ble_gap_event *event) {
   s_conn_handle = desc.conn_handle;
   s_is_gateway = false;
   s_peer_name[0] = '\0';
+  prv_start_interval_timers(&desc);
   pbl_mutex_unlock(&s_lock);
 
-  prv_start_interval_timers(&desc);
   prv_notify_connection(true);
 }
 
@@ -133,12 +139,12 @@ static void prv_handle_disconnect(const struct ble_gap_event *event) {
   s_conn_handle = BLE_HS_CONN_HANDLE_NONE;
   s_is_gateway = false;
   s_peer_name[0] = '\0';
+  prv_stop_interval_timers();
   pbl_mutex_unlock(&s_lock);
 
   PBL_LOG_INFO("Disconnected: handle %u, reason 0x%02x", event->disconnect.conn.conn_handle,
                reason);
 
-  prv_stop_interval_timers();
   prv_count_disconnect(reason);
   prv_notify_connection(false);
   if (was_gateway) {
@@ -174,7 +180,9 @@ static void prv_handle_conn_update(const struct ble_gap_event *event) {
 
   PBL_LOG_INFO("Connection parameters: interval %u, latency %u, timeout %u", desc.conn_itvl,
                desc.conn_latency, desc.supervision_timeout);
+  pbl_mutex_lock(&s_lock, PBL_FOREVER);
   prv_start_interval_timers(&desc);
+  pbl_mutex_unlock(&s_lock);
   PBL_ANALYTICS_ADD(ble_conn_param_update_count, 1);
 }
 
@@ -201,6 +209,7 @@ static int prv_gap_event(struct ble_gap_event *event, void *arg) {
 
 void bt_link_init(void) {
   pbl_mutex_lock(&s_lock, PBL_FOREVER);
+  s_interval_timers_enabled = true;
   s_conn_handle = BLE_HS_CONN_HANDLE_NONE;
   s_is_gateway = false;
   s_peer_name[0] = '\0';
@@ -218,6 +227,8 @@ void bt_link_deinit(void) {
   conn_handle = s_conn_handle;
   was_gateway = s_is_gateway;
   s_is_gateway = false;
+  s_interval_timers_enabled = false;
+  prv_stop_interval_timers();
   pbl_mutex_unlock(&s_lock);
 
   /* The disconnection may not be reported once the stack stops. */

@@ -369,11 +369,61 @@ PBL_TEST(bt_link, disconnect_reasons_are_counted) {
   }
 }
 
+static void prv_assert_interval_timers_stopped(void) {
+  pbl_test_assert(!TIMER(ble_conn_itvl_min_time_ms));
+  pbl_test_assert(!TIMER(ble_conn_itvl_mid_time_ms));
+  pbl_test_assert(!TIMER(ble_conn_itvl_other_time_ms));
+  pbl_test_assert(!TIMER(ble_conn_slave_lat0_time_ms));
+}
+
+PBL_TEST(bt_link, deinit_stops_interval_timers_without_disconnect) {
+  prv_connect();
+  pbl_test_assert(TIMER(ble_conn_itvl_min_time_ms));
+  pbl_test_assert(TIMER(ble_conn_slave_lat0_time_ms));
+
+  bt_link_deinit();
+  prv_assert_interval_timers_stopped();
+  bt_link_deinit();
+  prv_assert_interval_timers_stopped();
+}
+
+PBL_TEST(bt_link, deinit_stops_updated_interval_timer) {
+  prv_connect();
+  prv_update(0, 50, 4);
+  pbl_test_assert(TIMER(ble_conn_itvl_mid_time_ms));
+
+  bt_link_deinit();
+  prv_assert_interval_timers_stopped();
+}
+
+PBL_TEST(bt_link, late_update_does_not_restart_interval_timers) {
+  prv_connect();
+  bt_link_deinit();
+
+  // Termination is pending, so the host can still resolve the handle.
+  prv_update(0, 100, 0);
+  prv_assert_interval_timers_stopped();
+}
+
+PBL_TEST(bt_link, connect_starts_interval_timers_only_after_reinit) {
+  bt_link_deinit();
+  prv_connect();
+  prv_assert_interval_timers_stopped();
+
+  bt_link_init();
+  prv_connect();
+  pbl_test_assert(TIMER(ble_conn_itvl_min_time_ms));
+  pbl_test_assert(TIMER(ble_conn_slave_lat0_time_ms));
+}
+
 PBL_TEST(bt_link, deinit_of_the_gateway) {
   prv_connect();
   prv_encrypt(0);
+  prv_update(0, 100, 0);
+  pbl_test_assert(TIMER(ble_conn_itvl_other_time_ms));
 
   bt_link_deinit();
+  prv_assert_interval_timers_stopped();
   // Reported now: the stack may not once it stops.
   pbl_test_assert_eq(s_disconnected_events, 1);
   pbl_test_assert_eq(s_gateway_disconnected, 1);
@@ -383,6 +433,7 @@ PBL_TEST(bt_link, deinit_of_the_gateway) {
 
   // The disconnection that follows is not the gateway's again.
   prv_disconnect(HANDLE, BLE_HS_HCI_ERR(BLE_ERR_CONN_TERM_LOCAL));
+  prv_assert_interval_timers_stopped();
   pbl_test_assert_eq(s_gateway_disconnected, 1);
 }
 
