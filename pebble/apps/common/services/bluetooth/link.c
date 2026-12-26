@@ -220,7 +220,7 @@ void bt_link_deinit(void) {
   s_is_gateway = false;
   pbl_mutex_unlock(&s_lock);
 
-  /* The disconnection may not be reported once the stack stops. */
+  prv_stop_interval_timers();
   prv_notify_connection(false);
   if (was_gateway) {
     bt_gateway_disconnected();
