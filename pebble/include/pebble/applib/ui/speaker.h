@@ -38,6 +38,12 @@ typedef enum {
 typedef void (*SpeakerFinishedCallback)(SpeakerFinishReason reason, void *ctx);
 
 //! Play a sequence of notes on the speaker.
+//! Each note has a fixed velocity. Repeating a pitch with decreasing velocities
+//! restarts the waveform at each note and changes the volume in steps.
+//! For a smooth decay, generate raw PCM with a continuous waveform and apply
+//! a decay envelope to each sample. Open a stream with speaker_stream_open(),
+//! write the samples with speaker_stream_write(), then call speaker_stream_close()
+//! once the stream has accepted all bytes.
 //! @param notes Array of SpeakerNote structs defining the melody
 //! @param num_notes Number of notes in the array (max SPEAKER_MAX_NOTES)
 //! @param volume Playback volume (0-100)
@@ -45,6 +51,8 @@ typedef void (*SpeakerFinishedCallback)(SpeakerFinishReason reason, void *ctx);
 bool speaker_play_notes(const SpeakerNote *notes, uint32_t num_notes, uint8_t volume);
 
 //! Play N monophonic tracks in parallel, mixed (polyphony).
+//! Velocity is fixed per note. For smooth decay, see the raw PCM guidance
+//! in speaker_play_notes().
 //! @param tracks Array of track descriptors (notes + optional sample).
 //! @param num_tracks Number of tracks. Must be >= 1 and <= SPEAKER_MAX_TRACKS.
 //! @param volume Playback volume (0-100).
@@ -67,6 +75,9 @@ bool speaker_play_tone(uint16_t frequency_hz, uint32_t duration_ms, uint8_t volu
 bool speaker_stream_open(SpeakerPcmFormat format, uint8_t volume);
 
 //! Write PCM data to the open stream.
+//! Write whole PCM samples, at most 8192 bytes per call.
+//! Advance the buffer pointer by the returned byte count and keep any unwritten
+//! bytes for the next call. A full buffer or an inactive stream returns zero.
 //! @param data Buffer of PCM data in the format specified at open
 //! @param num_bytes Number of bytes to write
 //! @return Number of bytes actually written (may be less if buffer is full)
