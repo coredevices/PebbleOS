@@ -5,6 +5,10 @@
 
 #include <pebble/syscalls.h>
 
+PBL_SYSCALL(bool, sys_shell_prefs_get_menu_scroll_wrap_around_enable) {
+  return shell_prefs_get_menu_scroll_wrap_around_enable();
+}
+
 PBL_SYSCALL(UnitsDistance, sys_shell_prefs_get_units_distance) {
   return shell_prefs_get_units_distance();
 }

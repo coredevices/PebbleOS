@@ -46,6 +46,8 @@ pebble_unit_test(test_dark_mode_updater
 pebble_unit_test(test_shell_prefs
   MODULES settings
   SOURCES
+    pebble/apps/common/applib/preferred_menu_scroll_wrap_around.c
+    pebble/apps/common/shell/prefs_syscalls.c
     pebble/apps/normal/shell/normal/prefs.c
     tests/unit/support/fakes/fake_rtc.c
   DEFINES
