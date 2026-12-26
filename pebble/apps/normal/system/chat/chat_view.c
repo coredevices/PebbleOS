@@ -514,6 +514,22 @@ void chat_view_bubble(GContext *ctx, GRect r, bool outgoing, bool selected) {
   }
 #endif
 }
+// A bubble for a screen that isn't warped.
+void chat_view_tile(GContext *ctx, GRect r, bool selected) {
+#if PBL_ROUND
+  int radius = PBL_MIN(BUBBLE_R, r.size.h / 2);
+  if (selected) {
+    graphics_context_set_fill_color(ctx, TG_SELECT_RING);
+    graphics_fill_round_rect_by_value(
+        ctx, GRect(r.origin.x - 2, r.origin.y - 2, r.size.w + 4, r.size.h + 4), radius + 2,
+        GCornersAll);
+  }
+  graphics_context_set_fill_color(ctx, TG_IN_BUBBLE);
+  graphics_fill_round_rect_by_value(ctx, r, radius, GCornersAll);
+#else
+  chat_view_bubble(ctx, r, false, selected);
+#endif
+}
 static void draw_mic_icon(GContext *ctx, GPoint c, GColor color) {
   graphics_context_set_fill_color(ctx, color);
   graphics_fill_round_rect_by_value(ctx, GRect(c.x - 3, c.y - 8, 7, 11), 3, GCornersAll);

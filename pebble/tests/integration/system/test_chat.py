@@ -19,19 +19,29 @@ from pebble_harness.blobdb import (
     timeline_item,
 )
 from pebble_harness.chat import (
+    ACT,
+    ARCHIVE,
     AVATAR,
     CHAT,
+    DELETE,
+    EDIT,
     FIND_CHAT,
     GET_FULL_TEXT,
     GET_MESSAGES,
+    GIFS,
     IMAGING,
     NEWEST,
     PHOTO,
+    REACT,
     SEARCH,
     SEND,
+    SEND_GIF,
+    WORDS,
     FakeChat,
     chat_row,
     message,
+    message_row,
+    network_row,
 )
 from pebble_harness.notifications import ANDROID_DATA_SOURCE
 from pebble_harness.phone import Inbox, Phone
@@ -493,3 +503,145 @@ def test_fake_double_tap_truncated(chat, ui):
     chat.rows(request, [(key, message(chat.chat_id, 1000, "Again and again"))])
     ui.wait_idle()
     ui.press(Button.BACK, presses=3)
+
+
+NETWORK = b"\xfe"
+
+
+def test_react_and_delete(chat, peer, ui):
+    cached, paged = uuid.uuid4().bytes, uuid.uuid4().bytes
+    chat.put(Database.NETWORKS, NETWORK, network_row(actions=[REACT, EDIT, DELETE]))
+    chat.put(Database.CHATS, chat.chat_id, chat.row)
+    chat.put(Database.CHAT_MESSAGES, cached, message(chat.chat_id, 2000, "New", 1))
+    chat.open()
+    chat.refresh()
+    ui.wait_idle()
+
+    # Reply, React, Edit, Delete.
+    ui.press(Button.UP)
+    before = ui.wait_idle()
+    choose_action(ui, 1)
+    ui.wait_idle()
+    ui.press(Button.SELECT)
+    chat.result(chat.act(REACT, cached, "👍"))
+    # The phone updates a cached row.
+    body = attribute(Attribute.BODY, "New")
+    row = message_row(chat.chat_id, 2000, [body, attribute(60, "👍 2")], 1)
+    chat.put(Database.CHAT_MESSAGES, cached, row)
+    assert ui.wait_idle().tobytes() != before.tobytes()
+
+    # The watch asks for another one again.
+    ui.press(Button.UP)
+    page = chat.request(GET_MESSAGES)
+    chat.rows(page, [(paged, message(chat.chat_id, 1000, "Old", 1))])
+    ui.wait_idle()
+    ui.press(Button.UP)
+    choose_action(ui, 3)
+    ui.wait_idle()
+    ui.press(Button.SELECT)
+    chat.result(chat.act(DELETE, paged))
+    page = chat.request(GET_MESSAGES)
+    after = (int.from_bytes(paged, "big") + 1).to_bytes(16, "big")
+    assert page[20:45] == struct.pack("<q", 1000) + after + b"\1"
+    chat.rows(page, [])
+    ui.wait_idle()
+    choose_action(ui, 1)
+    ui.wait_idle()
+    ui.press(Button.SELECT)
+    chat.act(REACT, cached, "👍")
+    ui.press(Button.BACK, presses=2)
+
+
+def test_no_actions_without_support(chat, peer, ui):
+    key = uuid.uuid4().bytes
+    chat.put(Database.CHATS, chat.chat_id, chat.row)
+    chat.put(Database.CHAT_MESSAGES, key, message(chat.chat_id, 1000, "Hi", 1))
+    chat.open()
+    chat.refresh()
+    ui.wait_idle()
+    ui.press(Button.UP)
+    # Go to Bottom follows Reply.
+    choose_action(ui, 1)
+    ui.wait_idle()
+    assert not [p for p in peer.inbox.received(CHAT) if p[0] == ACT]
+    ui.press(Button.BACK, presses=2)
+
+
+def test_archive(chat, ui):
+    chat.put(Database.NETWORKS, NETWORK, network_row(actions=[ARCHIVE]))
+    chat.put(Database.CHATS, chat.chat_id, chat.row)
+    chat.open()
+    chat.refresh()
+    chat.rows(chat.request(GET_MESSAGES), [])
+    ui.wait_idle()
+    ui.press(Button.SELECT)
+    ui.wait_idle()
+    # Archive is the last action.
+    ui.press(Button.DOWN, presses=9)
+    ui.press(Button.SELECT)
+    archive = chat.act(ARCHIVE, bytes(16))
+    chat.db.delete(Database.CHATS, chat.chat_id)
+    chat.result(archive)
+    ui.wait_idle()
+    ui.press(Button.BACK)
+
+
+@pytest.mark.platforms("basalt", "emery", "gabbro")
+def test_gifs(chat, ui):
+    gif = uuid.uuid4().bytes
+    chat.put(Database.NETWORKS, NETWORK, network_row(actions=[SEND_GIF]))
+    chat.put(Database.CHATS, chat.chat_id, chat.row)
+    chat.open()
+    chat.refresh()
+    chat.rows(chat.request(GET_MESSAGES), [])
+    # GIF is the last way to compose, before Go to Bottom and Wallpaper.
+    ui.wait_idle()
+    ui.press(Button.SELECT)
+    ui.wait_idle()
+    ui.press(Button.DOWN, presses=9)
+    ui.press(Button.UP, presses=2)
+    ui.press(Button.SELECT)
+    search = chat.request(GIFS)
+    assert search[20:] == b"\1" + attribute(Attribute.TITLE, "")
+    photo = attribute(58, struct.pack("<BBHH", 1, 4, 90, 60))
+    chat.rows(search, [(gif, message_row(chat.chat_id, 1000, [photo], 1))])
+    chat.image(PHOTO, gif)
+    ui.wait_idle()
+    ui.press(Button.SELECT)
+    chat.result(chat.act(SEND_GIF, gif))
+    ui.wait_idle()
+    ui.press(Button.BACK, presses=2)
+
+
+@pytest.mark.requires_config("CONFIG_SERVICE_TOUCH")
+@pytest.mark.device_types("qemu")
+def test_edit_with_words_from_phone(chat, ui):
+    key = uuid.uuid4().bytes
+    chat.put(Database.NETWORKS, NETWORK, network_row(actions=[EDIT]))
+    chat.put(Database.CHATS, chat.chat_id, chat.row)
+    chat.put(Database.CHAT_MESSAGES, key, message(chat.chat_id, 1000, "Oh ", 1))
+    chat.open()
+    chat.refresh()
+    width, height = ui.wait_idle().size
+    ui.press(Button.UP)
+    choose_action(ui, 1)
+    ui.wait_idle()
+    ui.tap(55 * width // 100, height - (108 if width == height else 80))
+    words = chat.request(WORDS)
+    while words[4:].startswith(b"\3" + attribute(Attribute.TITLE, "")):
+        words = chat.request(WORDS)
+    assert words[4:] == b"\3" + (
+        attribute(Attribute.TITLE, "y")
+        + attribute(Attribute.SUBTITLE, "")
+        + attribute(Attribute.BODY, "Oh ")
+    )
+    chat.result(words, attrs=[attribute(Attribute.BODY, "yodel\nyak\nyurt")])
+    ui.wait_idle()
+    ui.tap(width // 5, height - (134 if width == height else 104))
+    ui.wait_idle()
+    ui.tap(
+        71 * width // 100 if width == height else 90 * width // 100,
+        height - (36 if width == height else 14),
+    )
+    chat.result(chat.act(EDIT, key, "Oh yodel "))
+    ui.press(Button.BACK, presses=2)

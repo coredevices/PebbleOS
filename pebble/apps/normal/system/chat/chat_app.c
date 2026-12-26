@@ -47,6 +47,7 @@
 #define INSET  PBL_IF_ROUND_ELSE(CHAT_WARP_SIDE_INSET, 6)
 #define TEXT_WIDTH \
   (PBL_IF_ROUND_ELSE(WIDTH - 2 * INSET, (WIDTH <= 160 ? WIDTH - 18 : WIDTH * 84 / 100)) - 14)
+#define REACTIONS_H    18
 #define PREVIEW        (WIDTH <= 160 ? 132 : 220)
 #define MAX_ROWS       20
 #define MAX_MESSAGES   32
@@ -65,6 +66,9 @@ static const char s_emoji[][5] = {"👍", "👎", "❤",  "😂", "🤣", "😊"
                                   "🎁", "🚗", "🏠", "💤", "🕐", "🆗", "😀", "😃", "😄", "😁", "😇",
                                   "😈", "🤪", "🤩", "🤓", "😷", "🤒", "🤢", "🤮", "💩", "👻", "🙈",
                                   "😺", "🐶", "🌞", "🌙", "⚡", "🌈", "☔"};
+#define MAX_GIFS  16
+#define GIF_PITCH (GIF_H + 10)
+#define GIF_H     (HEIGHT * 2 / 5)
 #define FAV_COLS  3
 #define FAV_PITCH PBL_MIN(WIDTH / FAV_COLS, CHAT_AVATAR_R * 2 + 26)
 #define FAV_ROW_H (CHAT_AVATAR_R * 2 + 24)
@@ -78,7 +82,8 @@ typedef enum {
   Thread,
   Emoji,
   Keyboard,
-  FullText
+  FullText,
+  Gifs
 } Screen;
 typedef struct {
   ChatCursor cursor;
@@ -89,8 +94,15 @@ typedef struct {
   GSize sizes[5];
 #endif
   char sender[65];
+  // After the text.
+  const char *reactions;
   char text[];
 } Message;
+
+typedef struct {
+  Uuid id;
+  GSize size;
+} Gif;
 
 typedef struct {
   Uuid id, target;
@@ -131,7 +143,13 @@ typedef enum {
   DoType,
   DoBottom,
   DoFull,
-  DoWallpaper
+  DoWallpaper,
+  DoReact,
+  DoReactGlyph,
+  DoEdit,
+  DoDelete,
+  DoArchive,
+  DoGif
 } Action;
 
 typedef struct ChatApp {
@@ -173,6 +191,16 @@ typedef struct ChatApp {
   Action action;
   bool resume, reveal;
   char choice[ChatMaxSend + 1];
+  // What the menu, the emoji grid or an edited draft is about: a message, or a chat in the list.
+  Uuid subject, reread_id;
+  bool reacting, editing;
+  uint16_t reread, act;
+#ifndef CONFIG_PLATFORM_FLINT
+  Gif gifs[MAX_GIFS];
+  int num_gifs, gif, gif_scroll;
+  uint16_t gif_request;
+  char gif_query[65];
+#endif
   char full_title[65], full_time[16];
 #ifdef CONFIG_TOUCH
   AppTimer *tap_menu, *fling;
@@ -197,6 +225,10 @@ typedef struct ChatApp {
   uint8_t xs[64], ys[64], points;
   uint8_t tap_x[KB_WORD_MAX], tap_y[KB_WORD_MAX], taps;
   char words[3][KB_WORD_MAX];
+  // The phone knows more words. Its answer is used if nothing else was typed by then.
+  uint16_t words_request;
+  bool swiped, capital;
+  int corrections, swipe_start;
 #endif
 } ChatApp;
 
@@ -268,6 +300,7 @@ static void prv_row(ChatApp *app, ChatRow *row, const Uuid *id, const ChatRecord
   if (prv_read(app, BlobDBIdNetworks, &record->network, &network)) {
     prv_copy(row->network, sizeof(row->network), network.title);
     row->icon = network.icon;
+    row->actions = network.actions;
   }
 }
 
@@ -404,6 +437,20 @@ static void prv_remove(ChatApp *app, int i) {
   memmove(app->messages + i, app->messages + i + 1, (app->num_messages - i) * sizeof(Message *));
 }
 
+static void prv_cancel(uint16_t *request) {
+  if (*request)
+    chat_cancel(*request);
+  *request = 0;
+}
+
+static void prv_clear_draft(ChatApp *app) {
+  app->draft[0] = 0;
+  app->editing = false;
+#ifdef CONFIG_TOUCH
+  prv_cancel(&app->words_request);
+#endif
+}
+
 static void prv_cancel_full(ChatApp *app) {
   if (app->full)
     chat_cancel(app->full);
@@ -433,9 +480,14 @@ static void prv_close_thread(ChatApp *app) {
     chat_cancel(app->page);
   prv_cancel_full(app);
   app->page = 0;
+  prv_cancel(&app->reread);
+#ifndef CONFIG_PLATFORM_FLINT
+  prv_cancel(&app->gif_request);
+#endif
   app_free(app->full_text);
   app->full_text = nullptr;
-  app->draft[0] = 0;
+  prv_clear_draft(app);
+  app->reacting = false;
   app->screen = List;
   app->offset = 0;
   app->focus = -1;
@@ -462,7 +514,7 @@ static void prv_add(ChatApp *app, const Uuid *id, ChatRecord *r, bool cached) {
       break;
     }
   }
-  Message *m = app_zalloc(sizeof(*m) + r->body.size + 1);
+  Message *m = app_zalloc(sizeof(*m) + r->body.size + 1 + r->reactions.size + 1);
   if (!m) {
     app->status = prv_status(app, ChatFailed);
     return;
@@ -477,6 +529,8 @@ static void prv_add(ChatApp *app, const Uuid *id, ChatRecord *r, bool cached) {
   m->cached = cached;
   prv_copy(m->sender, sizeof(m->sender), r->sender);
   prv_copy(m->text, r->body.size + 1, r->body);
+  prv_copy(m->text + r->body.size + 1, r->reactions.size + 1, r->reactions);
+  m->reactions = m->text + r->body.size + 1;
   char preview[PREVIEW + 1];
   const char *body = prv_preview(m, preview);
   int col = !PBL_ROUND && WIDTH > 160 && (app->current.flags & 1) ? 24 : 0;
@@ -515,6 +569,10 @@ static void prv_add(ChatApp *app, const Uuid *id, ChatRecord *r, bool cached) {
   }
   if (m->photos && !*m->sender)
     m->height--;
+  if (*m->reactions) {
+    m->height += REACTIONS_H;
+    m->width = PBL_MAX(m->width, PBL_MIN(inner, chat_view_name_width(m->reactions)) + 14);
+  }
   int i = app->num_messages++;
   while (i && chat_cursor_compare(&m->cursor, &app->messages[i - 1]->cursor) > 0) {
     app->messages[i] = app->messages[i - 1];
@@ -623,6 +681,7 @@ static void prv_newer(ChatApp *app) {
 
 static void prv_open(ChatApp *app, const ChatRow *row) {
   prv_close_thread(app);
+  app->act = 0;
   app->status = nullptr;
   app->screen = Thread;
   app->current = *row;
@@ -704,9 +763,13 @@ static void prv_reload(void *context) {
         if (app->voice)
           dictation_session_stop(app->voice);
         prv_dismiss(app);
-        if (app->screen == Emoji || app->screen == Keyboard)
+        if (app->screen == Emoji || app->screen == Keyboard || app->screen == Gifs)
           app->screen = Thread;
-        app->draft[0] = 0;
+#ifndef CONFIG_PLATFORM_FLINT
+        prv_cancel(&app->gif_request);
+#endif
+        app->reacting = false;
+        prv_clear_draft(app);
       }
     }
     prv_sync(app);
@@ -769,6 +832,100 @@ static void prv_unconfirmed(void *context) {
   prv_draw(msg->app);
 }
 
+// Rows from BlobDB are updated by the phone. Read an older one, whose change isn't announced,
+// again.
+static void prv_reread(ChatApp *app, const Uuid *id) {
+  for (int i = 0; app->screen != List && i < app->num_messages; i++) {
+    Message *m = app->messages[i];
+    if (m->cached || !uuid_equal(&m->cursor.id, id))
+      continue;
+    // The cursor is exclusive.
+    ChatCursor before = m->cursor;
+    uint8_t *bytes = (uint8_t *)&before.id;
+    for (int j = UUID_SIZE - 1; j >= 0 && !++bytes[j]; j--) {
+    }
+    prv_cancel(&app->reread);
+    int request = chat_request(&(ChatRequest){
+      .command = ChatGetMessages,
+      .target = app->current.id,
+      .time = before.time,
+      .message = before.id,
+      .count = 1
+    });
+    app->reread = PBL_MAX(0, request);
+    app->reread_id = *id;
+    return;
+  }
+}
+
+static void prv_scroll(ChatApp *app, int delta);
+
+static void prv_replace(ChatApp *app, ChatReply *reply) {
+  for (int i = 0; i < app->num_messages; i++) {
+    if (!uuid_equal(&app->messages[i]->cursor.id, &app->reread_id) || app->messages[i]->cached)
+      continue;
+    prv_remove(app, i);
+    ChatBytes key, row;
+    ChatRecord record;
+    if (chat_next_row(&reply->rows, &key, &row) && chat_decode_message(row, &record, false) &&
+        uuid_equal((const Uuid *)key.data, &app->reread_id))
+      prv_add(app, &app->reread_id, &record, false);
+    app->focus = PBL_MIN(app->focus, app->num_messages - 1);
+    // Its height may have changed.
+    prv_scroll(app, 0);
+    return;
+  }
+}
+
+static void prv_act(ChatApp *app, uint8_t action, const Uuid *chat, const Uuid *message,
+                    const char *text) {
+  int result = chat_request(&(ChatRequest){
+    .command = ChatAct,
+    .action = action,
+    .target = *chat,
+    .message = *message,
+    .body = text
+  });
+  app->act = PBL_MAX(0, result);
+  app->status = result > 0 ? pbl_i18n_get("Updating", app)
+                           : prv_status(app, app->online ? ChatFailed : ChatDisconnected);
+}
+
+#ifndef CONFIG_PLATFORM_FLINT
+// Tiles stay inside the round display when they are centred.
+#define GIF_W PBL_IF_ROUND_ELSE(200, WIDTH - 2 * INSET - 10)
+
+// The first row is for searching.
+static int prv_gif_y(ChatApp *app, int i) {
+  return HEADER_H + 6 + (i ? 36 + (i - 1) * GIF_PITCH : 0) - app->gif_scroll;
+}
+
+static int prv_gif_range(ChatApp *app) {
+  return PBL_MAX(0, prv_gif_y(app, app->num_gifs + 1) + app->gif_scroll - HEIGHT + BOTTOM);
+}
+
+static void prv_align_gifs(ChatApp *app) {
+  int center = prv_gif_y(app, app->gif) + app->gif_scroll + (app->gif ? GIF_H : 28) / 2;
+  app->gif_scroll = PBL_MAX(0, PBL_MIN(center - (HEIGHT + HEADER_H) / 2, prv_gif_range(app)));
+}
+
+static void prv_find_gifs(ChatApp *app, const char *query) {
+  prv_cancel(&app->gif_request);
+  prv_string(app->gif_query, sizeof(app->gif_query), query);
+  app->screen = Gifs;
+  app->num_gifs = app->gif = app->gif_scroll = 0;
+  int id = chat_request(
+      &(ChatRequest){.command = ChatGifs, .target = app->current.id, .title = app->gif_query});
+  app->gif_request = PBL_MAX(0, id);
+  app->status = id > 0 ? nullptr : prv_status(app, app->online ? ChatFailed : ChatDisconnected);
+}
+#endif
+
+#ifdef CONFIG_TOUCH
+static void prv_swiped(ChatApp *app, size_t len);
+static void prv_phone_words(ChatApp *app, ChatBytes found);
+#endif
+
 static void prv_reply(ChatApp *app, ChatEvent *event) {
   ChatReply reply = {};
   if (event->command == ChatOpen && !event->id) {
@@ -830,7 +987,54 @@ static void prv_reply(ChatApp *app, ChatEvent *event) {
           app->rows[app->count++] = target;
       }
       break;
+    case ChatAct:
+      // Only the latest action, in the chat or list it was made in, has a status to show.
+      if (event->id == app->act) {
+        app->act = 0;
+        app->status = status;
+      }
+      if (!status)
+        prv_reread(app, &event->message);
+      break;
+#ifdef CONFIG_TOUCH
+    case ChatWords:
+      if (event->id == app->words_request) {
+        app->words_request = 0;
+        if (!status && app->screen == Keyboard)
+          prv_phone_words(app, reply.draft);
+      }
+      return;
+#endif
+#ifndef CONFIG_PLATFORM_FLINT
+    case ChatGifs:
+      if (event->id != app->gif_request)
+        return;
+      app->gif_request = 0;
+      app->status = status;
+      while (app->num_gifs < MAX_GIFS && chat_next_row(&reply.rows, &key, &row) &&
+             chat_decode_message(row, &record, false)) {
+        if (!record.photos.size || !record.photos.data[0])
+          continue;
+        const uint8_t *p = record.photos.data + 2;
+        int w = pbl_get_le16(p), h = pbl_get_le16(p + 2);
+        int height = PBL_MAX(1, PBL_MIN(GIF_H, GIF_W * h / w));
+        app->gifs[app->num_gifs++] = (Gif){
+          *(const Uuid *)key.data, GSize(PBL_MAX(1, PBL_MIN(GIF_W, height * w / h)), height)
+        };
+      }
+      if (!status && !app->num_gifs)
+        app->status = pbl_i18n_get("No GIFs found", app);
+      app->gif = app->num_gifs ? 1 : 0;
+      prv_align_gifs(app);
+      break;
+#endif
     case ChatGetMessages: {
+      if (event->id == app->reread) {
+        app->reread = 0;
+        if (!status)
+          prv_replace(app, &reply);
+        return;
+      }
       if (event->id != app->page)
         return;
       app->page = 0;
@@ -970,6 +1174,13 @@ static void prv_events(void *data, void *context) {
 static void prv_send(ChatApp *app) {
   if (!app->draft[0] || !(app->current.flags & ChatCanSend))
     return;
+  if (app->editing) {
+    prv_act(app, ChatEdit, &app->current.id, &app->subject, app->draft);
+    prv_clear_draft(app);
+    app->resume = false;
+    app->screen = Thread;
+    return;
+  }
   if (app->num_pending == PBL_ARRAY_SIZE(app->pending)) {
     for (int i = app->num_pending - 1; i >= 0; --i) {
       if (app->pending[i]->finished) {
@@ -1028,7 +1239,7 @@ static void prv_send(ChatApp *app) {
   }
   app->pending[0] = msg;
   app->num_pending++;
-  app->draft[0] = 0;
+  prv_clear_draft(app);
   app->resume = false;
   app->offset = 0;
   app->focus = -1;
@@ -1054,6 +1265,13 @@ static void prv_dictated(DictationSession *session, DictationSessionStatus statu
                          void *context) {
   ChatApp *app = context;
   if (status == DictationSessionStatusSuccess && text) {
+#ifndef CONFIG_PLATFORM_FLINT
+    if (app->screen == Gifs) {
+      prv_find_gifs(app, text);
+      prv_draw(app);
+      return;
+    }
+#endif
     if (app->searching) {
       prv_string(app->query, sizeof(app->query), text);
       prv_search(app);
@@ -1065,6 +1283,8 @@ static void prv_dictated(DictationSession *session, DictationSessionStatus statu
       app->resume = false;
     }
   }
+  if (!app->draft[0])
+    app->editing = false;
   app->searching = false;
   prv_draw(app);
 }
@@ -1075,11 +1295,47 @@ static void prv_dictate(ChatApp *app) {
   if (!app->voice || dictation_session_start(app->voice) != DictationSessionStatusSuccess) {
     app->status = prv_status(app, ChatUnsupported);
     app->searching = false;
+    if (!app->draft[0])
+      app->editing = false;
   }
 }
 
 #ifdef CONFIG_TOUCH
+// Ask for words which start with keys, or are swiped along them.
+static void prv_ask_words(ChatApp *app, const char *keys, size_t len, bool swiped) {
+  static const char hex[] = "0123456789abcdef";
+  char path[4 * PBL_ARRAY_SIZE(app->xs) + 1];
+  int n = 0;
+  for (int i = 0; swiped && i < app->points; i++) {
+    path[n++] = hex[app->xs[i] >> 4];
+    path[n++] = hex[app->xs[i] & 15];
+    path[n++] = hex[app->ys[i] >> 4];
+    path[n++] = hex[app->ys[i] & 15];
+  }
+  path[n] = 0;
+  // The words just before are enough.
+  char before[101];
+  size_t start = len > sizeof(before) - 1 ? len - (sizeof(before) - 1) : 0;
+  while (((uint8_t)app->draft[start] & 0xc0) == 0x80)
+    ++start;
+  memcpy(before, app->draft + start, len - start);
+  before[len - start] = 0;
+  int id =
+      app->online
+          ? chat_request(&(
+                ChatRequest){.command = ChatWords, .title = keys, .subtitle = path, .body = before})
+          : 0;
+  app->words_request = PBL_MAX(0, id);
+  app->swiped = swiped;
+}
+
+static void prv_capitalize(ChatApp *app) {
+  for (int i = 0; app->capital && i < app->suggestions; i++)
+    app->words[i][0] = toupper((unsigned char)app->words[i][0]);
+}
+
 static void prv_suggest(ChatApp *app) {
+  prv_cancel(&app->words_request);
   char *text = app->draft;
   int n = strlen(text);
   int start = n;
@@ -1098,11 +1354,39 @@ static void prv_suggest(ChatApp *app) {
     app->suggestions = kb_words_taps(prefix, app->tap_x, app->tap_y, app->taps, app->words, 1);
   if (!app->suggestions && n - start > 1 && kb_words_correct(prefix, app->words[0], KB_WORD_MAX))
     app->suggestions++;
+  app->corrections = app->suggestions;
   app->suggestions +=
       kb_words_complete(prefix, app->words + app->suggestions, 3 - app->suggestions);
-  if (app->shift || isupper((unsigned char)text[start]))
-    for (int i = 0; i < app->suggestions; i++)
-      app->words[i][0] = toupper(app->words[i][0]);
+  app->capital = app->shift || isupper((unsigned char)text[start]);
+  prv_capitalize(app);
+  prv_ask_words(app, prefix, start, false);
+}
+
+static void prv_phone_words(ChatApp *app, ChatBytes found) {
+  // Only the watch knows where each key was tapped, so its corrections stay first.
+  int first = app->swiped ? 0 : app->corrections, n = first;
+  while (found.size && n < (int)PBL_ARRAY_SIZE(app->words)) {
+    const uint8_t *end = memchr(found.data, '\n', found.size);
+    size_t len = end ? (size_t)(end - found.data) : found.size;
+    if (len && len < KB_WORD_MAX) {
+      char word[KB_WORD_MAX];
+      prv_copy(word, sizeof(word), (ChatBytes){found.data, len});
+      int i = 0;
+      while (i < n && strcasecmp(app->words[i], word))
+        ++i;
+      if (i == n)
+        strcpy(app->words[n++], word);
+    }
+    len += end != nullptr;
+    found.data += len;
+    found.size -= len;
+  }
+  if (n == first)
+    return;
+  app->suggestions = n;
+  prv_capitalize(app);
+  if (app->swiped)
+    prv_swiped(app, app->swipe_start);
 }
 
 static void prv_keyboard(ChatApp *app) {
@@ -1143,28 +1427,39 @@ static void prv_trace(ChatApp *app, GPoint p) {
   }
 }
 
+// Put the best word for a swipe after the first len bytes.
+static void prv_swiped(ChatApp *app, size_t len) {
+  char *text = app->draft;
+  bool space = len && text[len - 1] != ' ';
+  if (len + space + strlen(app->words[0]) + 2 > sizeof(app->draft)) {
+    app->suggestions = 0;
+    return;
+  }
+  text[len] = 0;
+  if (space)
+    text[len++] = ' ';
+  app->word_start = len;
+  strcpy(text + len, app->words[0]);
+  strcat(text, " ");
+  app->shift = false;
+}
+
 static void prv_key(ChatApp *app, int x, int y) {
   char *text = app->draft;
   size_t cap = sizeof(app->draft);
   size_t len = strlen(text);
   int top = chat_key_rect(0, 0).origin.y;
   if (app->points >= 3 && strlen(app->trace) >= 3) {
+    prv_cancel(&app->words_request);
     app->suggestions = kb_words_swipe(app->trace, app->xs, app->ys, app->points, app->words, 3);
-    if (!app->suggestions)
-      return;
-    if (app->shift)
-      for (int i = 0; i < app->suggestions; ++i)
-        app->words[i][0] = toupper(app->words[i][0]);
-    bool space = len && text[len - 1] != ' ';
-    app->word_start = len;
-    if (len + space + strlen(app->words[0]) + 2 <= cap) {
-      if (space)
-        text[app->word_start++] = ' ';
-      strcpy(text + app->word_start, app->words[0]);
-      strcat(text, " ");
-      app->shift = false;
-    }
+    app->capital = app->shift;
+    app->swipe_start = len;
     app->taps = 0;
+    prv_ask_words(app, app->trace, len, true);
+    if (app->suggestions) {
+      prv_capitalize(app);
+      prv_swiped(app, len);
+    }
     return;
   }
   if (y < top) {
@@ -1378,9 +1673,13 @@ static void prv_draw_messages(GContext *ctx, int strip, void *context) {
 #endif
     if (*m->text) {
       char preview[PREVIEW + 1];
-      chat_view_text(ctx, GRect(x + 7, line, w - 14, y + m->height - line - 4),
-                     prv_preview(m, preview), out, false);
+      int bottom = y + m->height - (*m->reactions ? REACTIONS_H : 0);
+      chat_view_text(ctx, GRect(x + 7, line, w - 14, bottom - line - 4), prv_preview(m, preview),
+                     out, false);
     }
+    if (*m->reactions)
+      chat_view_text(ctx, GRect(x + 7, y + m->height - REACTIONS_H, w - 14, 16), m->reactions, out,
+                     true);
   }
 }
 
@@ -1457,6 +1756,36 @@ static void prv_grid(ChatApp *app, GContext *ctx) {
   app_free(pixels);
 }
 
+#ifndef CONFIG_PLATFORM_FLINT
+static void prv_draw_gifs(ChatApp *app, GContext *ctx) {
+  for (int i = 0; i <= app->num_gifs; i++) {
+    int y = prv_gif_y(app, i);
+    if (y >= HEIGHT || y + GIF_H < HEADER_H)
+      continue;
+    if (!i) {
+      int margin = PBL_IF_ROUND_ELSE(50, INSET + 10);
+      GRect box = GRect(margin, y, WIDTH - 2 * margin, 28);
+      chat_view_tile(ctx, box, !app->gif);
+      chat_view_text(ctx, GRect(box.origin.x + 10, y + 6, box.size.w - 20, 16),
+                     pbl_i18n_get("Search GIFs", app), false, true);
+      continue;
+    }
+    Gif *gif = &app->gifs[i - 1];
+    GRect box =
+        GRect((WIDTH - gif->size.w) / 2, y + (GIF_H - gif->size.h) / 2, gif->size.w, gif->size.h);
+    chat_view_tile(ctx, GRect(box.origin.x - 3, box.origin.y - 3, box.size.w + 6, box.size.h + 6),
+                   i == app->gif);
+    GBitmap *image = chat_image(&gif->id, false, 0, 0, gif->size);
+    if (image)
+      graphics_draw_bitmap_in_rect(ctx, image, &box);
+    else
+      chat_view_text(ctx, box, pbl_i18n_get("GIF", app), false, true);
+  }
+  if (app->gif_request)
+    chat_view_pill(ctx, (HEIGHT + HEADER_H) / 2, pbl_i18n_get("Loading…", app));
+}
+#endif
+
 static void prv_update(Layer *layer, GContext *ctx) {
   ChatApp *app = window_get_user_data(layer_get_window(layer));
   chat_images_begin_frame();
@@ -1469,6 +1798,8 @@ static void prv_update(Layer *layer, GContext *ctx) {
     if (pending)
       status = pending->status;
   }
+  if (!status && app->editing)
+    status = pbl_i18n_get("Edit Message", app);
   if (!app->online)
     status = prv_status(app, ChatDisconnected);
   if (app->full)
@@ -1513,6 +1844,13 @@ static void prv_update(Layer *layer, GContext *ctx) {
     case Emoji:
       prv_grid(app, ctx);
       break;
+    case Gifs:
+#ifndef CONFIG_PLATFORM_FLINT
+      prv_draw_gifs(app, ctx);
+      title = *app->gif_query ? app->gif_query : pbl_i18n_get("GIF", app);
+      chat_view_header(ctx, title, status, true, nullptr, 0);
+#endif
+      break;
     case FullText:
       chat_view_full(ctx, app->full_title,
                      app->truncated ? pbl_i18n_get("Message shortened", app) : app->full_time,
@@ -1552,7 +1890,14 @@ static void prv_back(ChatApp *app) {
       if (app->list != SearchResults)
         prv_inbox(app);
       break;
+    case Gifs:
+#ifndef CONFIG_PLATFORM_FLINT
+      prv_cancel(&app->gif_request);
+#endif
+      app->screen = Thread;
+      break;
     case Emoji:
+      app->reacting = false;
       app->screen = Thread;
       break;
     case FullText:
@@ -1561,6 +1906,11 @@ static void prv_back(ChatApp *app) {
       app->screen = Thread;
       break;
     default:
+      if (app->editing)
+        prv_clear_draft(app);
+#ifdef CONFIG_TOUCH
+      prv_cancel(&app->words_request);
+#endif
       app->resume = app->draft[0] != 0;
       app->screen = Thread;
       app->searching = false;
@@ -1634,10 +1984,29 @@ static void prv_bottom_now(ChatApp *app) {
   app->focus = -1;
   app->offset = 0;
 }
+static void prv_edit(ChatApp *app) {
+  for (int i = 0; i < app->num_messages; i++) {
+    if (!uuid_equal(&app->messages[i]->cursor.id, &app->subject))
+      continue;
+    prv_string(app->draft, sizeof(app->draft), app->messages[i]->text);
+    app->editing = true;
+    app->resume = false;
+#ifdef CONFIG_TOUCH
+    if (prv_has_keyboard()) {
+      prv_bottom_now(app);
+      prv_keyboard(app);
+      return;
+    }
+#endif
+    app->draft[0] = 0;
+    prv_dictate(app);
+    return;
+  }
+}
 static void prv_pick(ActionMenu *menu, const ActionMenuItem *item, void *context) {
   ChatApp *app = context;
   app->action = (Action)(uintptr_t)action_menu_item_get_action_data(item);
-  if (app->action == DoCanned || app->action == DoGlyph)
+  if (app->action == DoCanned || app->action == DoGlyph || app->action == DoReactGlyph)
     prv_string(app->choice, sizeof(app->choice), action_menu_item_get_label(item));
 }
 
@@ -1672,8 +2041,35 @@ static void prv_menu_closed(ActionMenu *menu, const ActionMenuItem *item, void *
     case DoCanned:
       prv_menu(app, MenuConfirm);
       break;
+    case DoReactGlyph:
+      prv_act(app, ChatReact, &app->current.id, &app->subject, app->choice);
+      break;
+    case DoReact:
+      app->reacting = true;
+      app->screen = Emoji;
+      app->emoji = app->emoji_scroll = 0;
+      break;
+    case DoEdit:
+      prv_edit(app);
+      break;
+    case DoDelete:
+      prv_act(app, ChatDelete, &app->current.id, &app->subject, nullptr);
+      break;
+    case DoArchive: {
+      Uuid chat = app->screen == List ? app->subject : app->current.id;
+      if (app->screen != List)
+        prv_back(app);
+      prv_act(app, ChatArchive, &chat, &(Uuid){}, nullptr);
+      break;
+    }
+    case DoGif:
+#ifndef CONFIG_PLATFORM_FLINT
+      prv_find_gifs(app, "");
+#endif
+      break;
     case DoGlyph:
     case DoConfirm:
+      app->editing = false;
       prv_string(app->draft, sizeof(app->draft), app->choice);
       app->resume = false;
       prv_send(app);
@@ -1682,6 +2078,7 @@ static void prv_menu_closed(ActionMenu *menu, const ActionMenuItem *item, void *
       prv_send(app);
       break;
     case DoEmoji:
+      app->reacting = false;
       app->screen = Emoji;
       app->emoji = app->emoji_scroll = 0;
       break;
@@ -1712,6 +2109,18 @@ static void prv_child(ActionMenuLevel *parent, ActionMenuLevel *child, const cha
   if (child && !action_menu_level_add_child(parent, child, title))
     action_menu_hierarchy_destroy(child, nullptr, nullptr);
 }
+static bool prv_can(const ChatRow *chat, uint8_t action) {
+  return chat->actions & (1 << action);
+}
+static void prv_emoji_level(ActionMenuLevel *parent, const char *title, Action action) {
+  ActionMenuLevel *emoji = action_menu_level_create(PBL_ARRAY_SIZE(s_emoji));
+  if (!emoji)
+    return;
+  action_menu_level_set_display_mode(emoji, ActionMenuLevelDisplayModeThin);
+  for (unsigned i = 0; i < PBL_ARRAY_SIZE(s_emoji); i++)
+    prv_action(emoji, s_emoji[i], action);
+  prv_child(parent, emoji, title);
+}
 static void prv_compose_actions(ChatApp *app, ActionMenuLevel *level, bool reply) {
   prv_action(level, reply ? pbl_i18n_get("Dictate Reply", app) : pbl_i18n_get("Voice", app),
              DoVoice);
@@ -1727,12 +2136,38 @@ static void prv_compose_actions(ChatApp *app, ActionMenuLevel *level, bool reply
     prv_action(level, reply ? pbl_i18n_get("Type Reply", app) : pbl_i18n_get("Keyboard", app),
                DoType);
   } else {
-    ActionMenuLevel *emoji = action_menu_level_create(PBL_ARRAY_SIZE(s_emoji));
-    if (emoji) {
-      action_menu_level_set_display_mode(emoji, ActionMenuLevelDisplayModeThin);
-      for (unsigned i = 0; i < PBL_ARRAY_SIZE(s_emoji); i++)
-        prv_action(emoji, s_emoji[i], DoGlyph);
-      prv_child(level, emoji, pbl_i18n_get("Emoji", app));
+    prv_emoji_level(level, pbl_i18n_get("Emoji", app), DoGlyph);
+  }
+#ifndef CONFIG_PLATFORM_FLINT
+  if (prv_can(&app->current, ChatSendGif))
+    prv_action(level, pbl_i18n_get("GIF", app), DoGif);
+#endif
+}
+// Actions on a message that is already in the chat.
+static void prv_message_actions(ChatApp *app, ActionMenuLevel *root, const Message *m) {
+  // Turning to another message abandons an edit.
+  if (app->editing)
+    prv_clear_draft(app);
+  if (!(app->current.flags & ChatCanSend))
+    return;
+  app->subject = m->cursor.id;
+  if (prv_can(&app->current, ChatReact)) {
+    if (prv_has_keyboard())
+      prv_action(root, pbl_i18n_get("React", app), DoReact);
+    else
+      prv_emoji_level(root, pbl_i18n_get("React", app), DoReactGlyph);
+  }
+  if (!(m->flags & ChatOutgoing))
+    return;
+  // An edit replaces the whole text, so the watch must have it.
+  if (prv_can(&app->current, ChatEdit) && *m->text && !m->photos && !(m->flags & ChatTruncated))
+    prv_action(root, pbl_i18n_get("Edit Message", app), DoEdit);
+  if (prv_can(&app->current, ChatDelete)) {
+    ActionMenuLevel *confirm = action_menu_level_create(2);
+    if (confirm) {
+      prv_action(confirm, pbl_i18n_get("Delete for Everyone", app), DoDelete);
+      prv_action(confirm, pbl_i18n_get("Cancel", app), DoNothing);
+      prv_child(root, confirm, pbl_i18n_get("Delete", app));
     }
   }
 }
@@ -1740,7 +2175,7 @@ static void prv_menu(ChatApp *app, Menu menu) {
   if (app->menu)
     return;
   prv_stop_gesture(app);
-  ActionMenuLevel *root = action_menu_level_create(9);
+  ActionMenuLevel *root = action_menu_level_create(12);
   if (!root)
     return;
   app->root = root;
@@ -1751,6 +2186,10 @@ static void prv_menu(ChatApp *app, Menu menu) {
       prv_action(root, pbl_i18n_get("Show Inbox", app), DoInbox);
   } else if (menu == MenuChat) {
     prv_action(root, pbl_i18n_get("Open Chat", app), DoOpen);
+    if (app->selected >= 0 && prv_can(&app->rows[app->selected], ChatArchive)) {
+      app->subject = app->rows[app->selected].id;
+      prv_action(root, pbl_i18n_get("Archive", app), DoArchive);
+    }
   } else if (menu == MenuConfirm) {
     prv_action(root, pbl_i18n_get("Send", app), DoConfirm);
     prv_action(root, pbl_i18n_get("Cancel", app), DoNothing);
@@ -1759,12 +2198,13 @@ static void prv_menu(ChatApp *app, Menu menu) {
     if (app->focus >= 0 && app->focus < app->num_messages) {
       Message *m = app->messages[app->focus];
       if (send) {
-        ActionMenuLevel *reply = action_menu_level_create(4);
+        ActionMenuLevel *reply = action_menu_level_create(5);
         if (reply) {
           prv_compose_actions(app, reply, true);
           prv_child(root, reply, pbl_i18n_get("Reply", app));
         }
       }
+      prv_message_actions(app, root, m);
       if ((m->flags & ChatTruncated) || strlen(m->text) > PREVIEW)
         prv_action(root, pbl_i18n_get("View Full Message", app), DoFull);
     } else if (send) {
@@ -1779,6 +2219,8 @@ static void prv_menu(ChatApp *app, Menu menu) {
     prv_action(root, pbl_i18n_get("Go to Bottom", app), DoBottom);
     if (PBL_COLOR && app->focus < 0)
       prv_action(root, pbl_i18n_get("Wallpaper", app), DoWallpaper);
+    if (app->focus < 0 && prv_can(&app->current, ChatArchive))
+      prv_action(root, pbl_i18n_get("Archive", app), DoArchive);
   }
   ActionMenuConfig config = {
     .root_level = root,
@@ -1817,7 +2259,24 @@ static void prv_select(ChatApp *app) {
     case Thread:
       prv_menu(app, MenuCompose);
       break;
+    case Gifs:
+#ifndef CONFIG_PLATFORM_FLINT
+      if (!app->gif) {
+        prv_dictate(app);
+      } else {
+        app->screen = Thread;
+        prv_act(app, ChatSendGif, &app->current.id, &app->gifs[app->gif - 1].id, nullptr);
+      }
+#endif
+      break;
     case Emoji:
+      if (app->reacting) {
+        app->reacting = false;
+        app->screen = Thread;
+        prv_act(app, ChatReact, &app->current.id, &app->subject, s_emoji[app->emoji]);
+        break;
+      }
+      app->editing = false;
       prv_string(app->draft, sizeof(app->draft), s_emoji[app->emoji]);
       app->screen = Thread;
       app->resume = false;
@@ -1846,6 +2305,10 @@ static void prv_scroll(ChatApp *app, int delta) {
     int rows = (PBL_ARRAY_SIZE(s_emoji) + EMOJI_COLS - 1) / EMOJI_COLS;
     int range = rows * EMOJI_H - HEIGHT + 2 * GRID_TOP;
     app->emoji_scroll = PBL_MAX(0, PBL_MIN(app->emoji_scroll + delta, range));
+#ifndef CONFIG_PLATFORM_FLINT
+  } else if (app->screen == Gifs) {
+    app->gif_scroll = PBL_MAX(0, PBL_MIN(app->gif_scroll + delta, prv_gif_range(app)));
+#endif
   } else if (app->screen == FullText) {
     int range = chat_view_height(app->full_text, WIDTH - 2 * FULL_PAD) - HEIGHT + FULL_HEADER_H +
                 32 + PBL_IF_ROUND_ELSE(30, 0);
@@ -1893,6 +2356,11 @@ static void prv_click(ClickRecognizerRef recognizer, void *context) {
       prv_scroll(app, pos - margin);
     else if (pos + EMOJI_H > HEIGHT - margin)
       prv_scroll(app, pos + EMOJI_H - HEIGHT + margin);
+#ifndef CONFIG_PLATFORM_FLINT
+  } else if (app->screen == Gifs) {
+    app->gif = PBL_MAX(0, PBL_MIN(app->num_gifs, app->gif + step));
+    prv_align_gifs(app);
+#endif
   } else if (app->screen == Thread) {
     prv_cancel_full(app);
     int h = prv_bottom(app) - HEADER_H;
@@ -2140,6 +2608,18 @@ static void prv_touch(const TouchEvent *event, void *context) {
     return;
   } else if (p.y < HEADER_H) {
     prv_back(app);
+    return;
+  } else if (app->screen == Gifs) {
+#ifndef CONFIG_PLATFORM_FLINT
+    for (int i = 0; i <= app->num_gifs; i++) {
+      int y = prv_gif_y(app, i);
+      if (p.y >= y && p.y < y + (i ? GIF_H : 28)) {
+        app->gif = i;
+        prv_select(app);
+        break;
+      }
+    }
+#endif
     return;
   } else if (app->screen == Thread) {
     prv_cancel_full(app);

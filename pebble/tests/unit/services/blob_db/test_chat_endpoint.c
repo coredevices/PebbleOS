@@ -248,3 +248,49 @@ PBL_TEST(chat_endpoint, abandoned_find_expires) {
   ChatEvent event;
   pbl_test_assert(!chat_take(&event));
 }
+
+PBL_TEST(chat_endpoint, act_timeout_and_words) {
+  int id = chat_request(&(ChatRequest){.command = ChatAct, .action = ChatArchive});
+  pbl_test_assert(id > 0);
+  s_now = 39999;
+  s_work->fn(s_work);
+  ChatEvent event;
+  pbl_test_assert(!chat_take(&event));
+  s_now++;
+  s_work->fn(s_work);
+  pbl_test_assert(chat_take(&event));
+  pbl_test_assert(chat_take(&event));
+  pbl_test_assert_eq(event.id, id);
+  // The phone may have done it.
+  pbl_test_assert_eq(event.status, ChatTimeout);
+
+  id = chat_request(&(ChatRequest){.command = ChatWords, .title = "h", .subtitle = "", .body = ""});
+  pbl_test_assert(id > 0);
+  uint8_t msg[] = {ChatResult, 1, 0, 0, ChatOk, 1, ChatBody, 5, 0, 'h', 'i', '\n', 'h', 'o'};
+  pbl_put_le16(id, msg + 2);
+  pbl_pp_endpoint_0x0037.handler(pbl_pp_session_get_system(), msg, sizeof(msg));
+  pbl_test_assert(chat_take(&event));
+  ChatReply reply;
+  pbl_test_assert(chat_decode_reply(event.packet, &reply));
+  pbl_test_assert_eq(reply.draft.size, 5);
+  pbl_free((void *)event.packet.data);
+}
+
+PBL_TEST(chat_endpoint, gifs_belong_to_chat) {
+  int id = chat_request(&(ChatRequest){.command = ChatGifs, .target.byte0 = 7, .title = ""});
+  pbl_test_assert(id > 0);
+  uint8_t page[6 + 2 + 16 + 27 + 3 + 6 + 1] = {
+    ChatMessages, 1,          0, 0, 0, 1, 52, 0, 5,  [24] = 1, [25] = 8,
+    [50] = 1,     ChatPhotos, 6, 0, 1, 4, 90, 0, 60, 0
+  };
+  pbl_put_le16(id, page + 2);
+  ChatEvent event;
+  pbl_pp_endpoint_0x0037.handler(pbl_pp_session_get_system(), page, sizeof(page));
+  pbl_test_assert(!chat_take(&event));
+  page[25] = 7;
+  pbl_pp_endpoint_0x0037.handler(pbl_pp_session_get_system(), page, sizeof(page));
+  pbl_test_assert(chat_take(&event));
+  pbl_test_assert_eq(event.id, id);
+  pbl_test_assert_eq(event.status, ChatOk);
+  pbl_free((void *)event.packet.data);
+}

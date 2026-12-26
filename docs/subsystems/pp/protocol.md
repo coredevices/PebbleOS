@@ -183,15 +183,18 @@ inbox order and previews from the newest message in each chat.
 
 | DB | Key | Fields | Attributes |
 |---|---|---|---|
-| 0x0F Networks | u8 | none | Title (1, up to 32 bytes), optional Icon (54, u8, 1 SMS or 2 iMessage), Actions (55, u8 count then u8 IDs, none in v1) |
+| 0x0F Networks | u8 | none | Title (1, up to 32 bytes), optional Icon (54, u8, 1 SMS or 2 iMessage), Actions (55, u8 count then u8 IDs, see below) |
 | 0x0D Chats | UUID | network u8, flags u8 (1 group, 2 can send), unread u16 | Title (1, up to 64 bytes), optional Contact (56, favourite UUID), Avatar (57, u32 source hash) |
-| 0x0E ChatMessages | UUID | chat UUID, time, flags u8 (1 outgoing, 2 truncated) | Body (3, up to 512 bytes), Sender (12, up to 64 bytes), Photos (58) |
+| 0x0E ChatMessages | UUID | chat UUID, time, flags u8 (1 outgoing, 2 truncated) | Body (3, up to 512 bytes), Sender (12, up to 64 bytes), Photos (58), Reactions (60, text up to 64 bytes) |
 
 Photos holds a u8 count up to five. Each entry is a u8 length followed
 by original width and height as u16s and any extensions. A message needs
 text or a photo. The phone maintains 20 chats with 10 messages each.
 Sort by time, then unsigned UUID bytes. Reading a chat leaves unread
 counts unchanged.
+
+Actions lists what the watch may offer for a network: 1 react, 2 edit,
+3 delete, 4 archive, 5 send a GIF. The watch hides the rest.
 
 ### Requests and responses
 
@@ -209,6 +212,9 @@ session. Only NotificationPosted uses ID zero. The watch sends at most
 | 05 Search | Title | Chats | 10 s |
 | 06 FindChat | notification time, App ID (32), Title, Subtitle (2), Body shortened at a UTF-8 boundary | Chats or Result | 40 s |
 | 07 NotificationPosted | App ID only, com.apple.MobileSMS on live ANCS posts | none | — |
+| 08 Act | action u8, chat UUID, message UUID (zero for archive), Body with the emoji or the new text | Result | 40 s |
+| 09 Words | Title with the keys typed, Subtitle with the swipe path in hex, Body with the text before them | Result, Body holding up to three words, one per line | 10 s |
+| 0A Gifs | chat UUID, Title | Messages, rows with one photo and no text | 10 s |
 | 84 OpenChat (phone initiates) | chat UUID, u16 record size, chat record, Body draft up to 512 bytes | Result after display | 10 s |
 
 Messages (0x81) starts with a has-more byte. Both Messages and Chats
@@ -221,9 +227,16 @@ treats a successful Send Result as confirmation if all three history
 databases are empty at that point. If any contains a record or cannot be
 read, the watch still waits for the matching message.
 
+A reaction equal to the user's own removes it. The phone writes the
+changed or removed records through BlobDB. To send a GIF, the message UUID
+is the one its row had in the reply to Gifs.
+
 Result (0x83) carries one byte. Codes 0–5 indicate success, unsupported,
 missing, failure, setup required and missing permission. Treat other codes
 as failures. An unconfirmed send may have reached the network.
+
+A Generic notification action that carries attribute 59 archives that chat.
+The watch shows it in place of Dismiss.
 
 Notification action 0x15 is local. When Android includes the chat UUID in
 attribute 59, the watch opens that chat and briefly waits for a missing row.

@@ -149,3 +149,48 @@ PBL_TEST(chat, reject_malformed_photos_and_text) {
   record[30] = 0xc2;
   pbl_test_assert(!chat_decode_message((ChatBytes){record, sizeof(record)}, &view, false));
 }
+
+PBL_TEST(chat, reactions_and_actions) {
+  ChatRecord view;
+  uint8_t record[38] = {1, [26] = 2, ChatBody, 1,    0,    'a', ChatReactions,
+                        4, 0,        0xf0,     0x9f, 0x91, 0x8d};
+  pbl_test_assert(chat_decode_message((ChatBytes){record, sizeof(record)}, &view, false));
+  pbl_test_assert_eq(view.reactions.size, 4);
+  record[37] = 'a';
+  pbl_test_assert(!chat_decode_message((ChatBytes){record, sizeof(record)}, &view, false));
+  // An unknown action is ignored.
+  const uint8_t network[] = {1, 2, ChatTitle, 1, 0, 'N', ChatActions, 4, 0, 3, 1, 5, 200};
+  pbl_test_assert(
+      chat_decode_record(BlobDBIdNetworks, (ChatBytes){network, sizeof(network)}, &view));
+  pbl_test_assert_eq(view.actions, 1 << ChatReact | 1 << ChatSendGif);
+}
+
+PBL_TEST(chat, encode_act_words_and_gifs) {
+  uint8_t buf[656];
+  char body[617];
+  memset(body, 'a', 616);
+  body[616] = 0;
+  ChatRequest act =
+      {.command = ChatAct, .action = ChatEdit, .target.byte0 = 7, .message.byte0 = 5, .body = body};
+  pbl_test_assert_eq(chat_encode_request(buf, 1, &act), 0);
+  body[615] = 0;
+  pbl_test_assert_eq(chat_encode_request(buf, 1, &act), 656);
+  pbl_test_assert_eq(buf[4], ChatEdit);
+  pbl_test_assert_eq(buf[5], 7);
+  pbl_test_assert_eq(buf[21], 5);
+  pbl_test_assert_eq(buf[37], 1);
+  act.body = nullptr;
+  pbl_test_assert_eq(chat_encode_request(buf, 1, &act), 38);
+  pbl_test_assert_eq(buf[37], 0);
+
+  ChatRequest words = {.command = ChatWords, .title = "he", .subtitle = "", .body = "Oh "};
+  const uint8_t expected[] = {ChatWords,    1, 1, 0,        3, ChatTitle, 2,   0,   'h', 'e',
+                              ChatSubtitle, 0, 0, ChatBody, 3, 0,         'O', 'h', ' '};
+  pbl_test_assert_eq(chat_encode_request(buf, 1, &words), sizeof(expected));
+  pbl_test_assert(!memcmp(buf, expected, sizeof(expected)));
+
+  ChatRequest gifs = {.command = ChatGifs, .target.byte0 = 7, .title = ""};
+  pbl_test_assert_eq(chat_encode_request(buf, 1, &gifs), 24);
+  pbl_test_assert_eq(buf[4], 7);
+  pbl_test_assert_eq(buf[20], 1);
+}

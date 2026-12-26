@@ -105,7 +105,8 @@ static void prv_expire(struct pbl_work *work) {
       if (!s_active)
         prv_release(p);
       else
-        prv_complete(p, p->event.command == ChatSend ? ChatTimeout : ChatFailed);
+        prv_complete(p, p->event.command == ChatSend || p->event.command == ChatAct ? ChatTimeout
+                                                                                    : ChatFailed);
     }
   }
   if (s_launch.deadline && s_launch.deadline <= now) {
@@ -142,7 +143,8 @@ static int prv_send(const ChatRequest *r, Pending *pending) {
   pbl_free(buf);
   if (ret || !pending)
     return ret;
-  bool slow = r->command == ChatSend || r->command == ChatAppOpened || r->command == ChatFind;
+  bool slow = r->command == ChatSend || r->command == ChatAppOpened || r->command == ChatFind ||
+              r->command == ChatAct;
   *pending = (Pending){
     .event = {.command = r->command, .id = id, .message = r->message},
     .session = session,
@@ -341,7 +343,8 @@ void chat_ack_open(uint16_t id, bool shown) {
 static bool prv_matches(const Pending *p, const ChatReply *reply) {
   uint8_t cmd = p->event.command;
   if (reply->command == ChatResult)
-    return reply->status != ChatOk || cmd == ChatSend || cmd == ChatAppOpened;
+    return reply->status != ChatOk || cmd == ChatSend || cmd == ChatAppOpened || cmd == ChatAct ||
+           cmd == ChatWords;
   if (reply->command == ChatChats)
     return cmd == ChatSearch || (cmd == ChatFind && reply->count == 1);
   if (cmd == ChatGetFullText) {
@@ -352,15 +355,17 @@ static bool prv_matches(const Pending *p, const ChatReply *reply) {
            chat_decode_message(row, &view, true) && view.body.size &&
            !memcmp(view.chat.data, &p->target, UUID_SIZE);
   }
-  if (cmd != ChatGetMessages || reply->count > p->count)
+  if (cmd != ChatGifs && (cmd != ChatGetMessages || reply->count > p->count))
     return false;
   ChatBytes rows = reply->rows, key, row;
   for (int i = 0; i < reply->count; i++) {
     ChatRecord view;
     if (!chat_next_row(&rows, &key, &row) || !chat_decode_message(row, &view, false) ||
-        memcmp(view.chat.data, &p->target, UUID_SIZE) || view.time > p->before ||
-        (p->before != INT64_MAX && view.time == p->before &&
-         memcmp(key.data, &p->event.message, UUID_SIZE) >= 0))
+        memcmp(view.chat.data, &p->target, UUID_SIZE))
+      return false;
+    if (cmd == ChatGetMessages &&
+        (view.time > p->before || (p->before != INT64_MAX && view.time == p->before &&
+                                   memcmp(key.data, &p->event.message, UUID_SIZE) >= 0)))
       return false;
   }
   return true;
@@ -383,7 +388,9 @@ static void prv_receive(struct pbl_pp_session *session, const uint8_t *data, siz
   } else {
     Pending *p = prv_find(reply.id);
     if (p && !p->ready && p->session == session && prv_matches(p, &reply)) {
-      bool ok = reply.command == ChatResult || prv_copy(&p->event, packet);
+      // Words come with the Result.
+      bool ok = (reply.command == ChatResult && p->event.command != ChatWords) ||
+                prv_copy(&p->event, packet);
       prv_complete(p, ok ? reply.status : ChatFailed);
       prv_arm();
     }

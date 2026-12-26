@@ -99,6 +99,16 @@ static bool prv_attributes(ChatBytes b, ChatRecord *out, size_t body_limit) {
       case ChatActions:
         if (!val.size || val.data[0] >= val.size)
           return false;
+        out->actions = 0;
+        for (unsigned i = 1; i <= val.data[0]; i++) {
+          if (val.data[i] < 8)
+            out->actions |= 1 << val.data[i];
+        }
+        break;
+      case ChatReactions:
+        if (val.size > 64 || !prv_text(val))
+          return false;
+        out->reactions = val;
         break;
       case ChatPhotos:
         if (!prv_photos(val))
@@ -302,6 +312,32 @@ size_t chat_encode_request(uint8_t *buf, uint16_t id, const ChatRequest *r) {
       *p++ = 1;
       if (!r->app_id || strcmp(r->app_id, "com.apple.MobileSMS") ||
           !prv_string(&p, end, ChatAppId, r->app_id, false)) {
+        return 0;
+      }
+      break;
+    case ChatAct:
+      *p++ = r->action;
+      memcpy(p, &r->target, UUID_SIZE);
+      memcpy(p + 16, &r->message, UUID_SIZE);
+      p += 32;
+      *p++ = r->body != nullptr;
+      if (r->body && !prv_string(&p, end, ChatBody, r->body, false)) {
+        return 0;
+      }
+      break;
+    case ChatWords:
+      *p++ = 3;
+      if (!prv_string(&p, end, ChatTitle, r->title, false) ||
+          !prv_string(&p, end, ChatSubtitle, r->subtitle, false) ||
+          !prv_string(&p, end, ChatBody, r->body, false)) {
+        return 0;
+      }
+      break;
+    case ChatGifs:
+      memcpy(p, &r->target, UUID_SIZE);
+      p += 16;
+      *p++ = 1;
+      if (!prv_string(&p, end, ChatTitle, r->title, false)) {
         return 0;
       }
       break;

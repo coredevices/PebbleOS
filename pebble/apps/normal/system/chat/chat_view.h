@@ -17,7 +17,7 @@ typedef struct {
   uint32_t hash;
   bool has_contact, has_avatar, favourite;
   uint16_t unread;
-  uint8_t flags, icon, sender_len;
+  uint8_t flags, icon, sender_len, actions;
   char title[65], preview[97], time[10], network[33];
 } ChatRow;
 
@@ -32,6 +32,7 @@ void chat_view_row(GContext *ctx, int y, const ChatRow *chat, bool selected, GBi
 void chat_view_header(GContext *ctx, const char *title, const char *subtitle, bool chat,
                       GBitmap *photo, int y);
 void chat_view_bubble(GContext *ctx, GRect rect, bool outgoing, bool selected);
+void chat_view_tile(GContext *ctx, GRect rect, bool selected);
 void chat_view_compose(GContext *ctx, GRect rect, const char *draft, bool selected, bool resume);
 void chat_view_emoji(GContext *ctx, GRect box, const char *glyph, bool selected, uint8_t *pixels);
 void chat_view_hint(GContext *ctx, GRect box, const char *text);

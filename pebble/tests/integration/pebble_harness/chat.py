@@ -10,7 +10,9 @@ from pebble_harness.blobdb import Attribute, BlobDB, Status, attribute
 
 CHAT, IMAGING = 0x37, 0x35
 APP_OPENED, GET_MESSAGES, GET_FULL_TEXT, SEND, SEARCH, FIND_CHAT = range(1, 7)
+ACT, WORDS, GIFS = range(8, 11)
 MESSAGES, CHATS, RESULT, OPEN_CHAT = range(0x81, 0x85)
+REACT, EDIT, DELETE, ARCHIVE, SEND_GIF = range(1, 6)
 AVATAR, PHOTO = 2, 3
 NEWEST = (1 << 63) - 1
 
@@ -23,12 +25,20 @@ def chat_row(title="Ada", *, avatar=None, flags=2):
 
 
 def message(chat_id, timestamp, body, flags=0):
-    return (
-        b"\x01"
-        + chat_id
-        + struct.pack("<qBB", timestamp, flags, 1)
-        + attribute(Attribute.BODY, body)
-    )
+    return message_row(chat_id, timestamp, [attribute(Attribute.BODY, body)], flags)
+
+
+def message_row(chat_id, timestamp, attrs, flags=0):
+    header = struct.pack("<qBB", timestamp, flags, len(attrs))
+    return b"\x01" + chat_id + header + b"".join(attrs)
+
+
+def network_row(title="Net", actions=()):
+    attrs = [
+        attribute(Attribute.TITLE, title),
+        attribute(55, bytes([len(actions), *actions])),
+    ]
+    return bytes([1, len(attrs)]) + b"".join(attrs)
 
 
 class FakeChat:
@@ -56,8 +66,15 @@ class FakeChat:
         assert 5 <= len(packet) <= 656 and packet[1] == 1 and packet[2:4] != bytes(2)
         return packet
 
-    def result(self, request, status=0):
-        self.phone.send(CHAT, bytes([RESULT]) + request[1:4] + bytes([status, 0]))
+    def result(self, request, status=0, attrs=()):
+        header = bytes([RESULT]) + request[1:4] + bytes([status, len(attrs)])
+        self.phone.send(CHAT, header + b"".join(attrs))
+
+    def act(self, action, target, body=None):
+        request = self.request(ACT)
+        attrs = b"\0" if body is None else b"\1" + attribute(Attribute.BODY, body)
+        assert request[4:] == bytes([action]) + self.chat_id + target + attrs
+        return request
 
     def open(self, draft=b"", *, status=0):
         self.token += 1
@@ -78,6 +95,8 @@ class FakeChat:
         if command == GET_MESSAGES:
             assert request[4:20] == self.chat_id
             assert len(entries) <= request[44] and request[45:] == b"\0"
+        elif command == GIFS:
+            assert request[4:20] == self.chat_id and not more
         elif command == GET_FULL_TEXT:
             assert len(entries) == 1 and not more
             assert request[4:] == entries[0][0] + b"\0"

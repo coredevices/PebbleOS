@@ -16,6 +16,9 @@ enum ChatCommand {
   ChatSearch,
   ChatFind,
   ChatNotificationPosted,
+  ChatAct,
+  ChatWords,
+  ChatGifs,
   ChatMessages = 0x81,
   ChatChats,
   ChatResult,
@@ -33,7 +36,17 @@ enum ChatAttribute {
   ChatContact,
   ChatAvatar,
   ChatPhotos,
-  ChatId
+  ChatId,
+  ChatReactions
+};
+
+// What a network can do, in its record's Actions.
+enum ChatAction {
+  ChatReact = 1,
+  ChatEdit,
+  ChatDelete,
+  ChatArchive,
+  ChatSendGif
 };
 
 enum ChatStatus {
@@ -54,10 +67,12 @@ typedef struct {
 
 // Views borrow the original packet or record.
 typedef struct {
-  ChatBytes title, sender, body, contact, avatar, photos, chat;
+  ChatBytes title, sender, body, contact, avatar, photos, chat, reactions;
   int64_t time;
   uint16_t unread;
   uint8_t flags, network, icon;
+  // Bit n for ChatAction n.
+  uint8_t actions;
 } ChatRecord;
 
 typedef struct {
@@ -82,7 +97,7 @@ enum {
 };
 
 typedef struct {
-  uint8_t command, count;
+  uint8_t command, count, action;
   // GetFullText uses target locally to validate the chat of the returned message.
   Uuid target, message;
   bool contact;
