@@ -361,6 +361,8 @@ pebble_unit_test(test_notification_window
     pebble/apps/common/services/timeline/attribute.c
     pebble/apps/common/services/timeline/layout_layer.c
     pebble/apps/common/services/timeline/layout_node.c
+    pebble/apps/common/services/timeline/chat_warp.c
+    pebble/apps/common/services/timeline/chat_warp_map.c
     pebble/apps/common/services/timeline/notification_layout.c
     pebble/apps/common/services/timeline/swap_layer.c
     pebble/apps/common/services/timeline/timeline_layout.c
@@ -558,6 +560,8 @@ pebble_unit_test(test_text_layer_flow
 pebble_unit_test(test_jumboji
   SOURCES
     pebble/subsys/graphics/fonts/codepoint.c
+    pebble/apps/common/services/timeline/chat_warp.c
+    pebble/apps/common/services/timeline/chat_warp_map.c
     pebble/apps/common/services/timeline/notification_layout.c
 )
 

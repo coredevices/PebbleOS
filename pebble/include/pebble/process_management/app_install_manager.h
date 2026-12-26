@@ -117,6 +117,9 @@ typedef struct {
 
 void app_install_manager_init(void);
 
+//! Tells launchers the send_text (Chat) app appeared or went, after what it depends on changed.
+void app_install_send_text_availability_changed(void);
+
 //! Get AppInstallId for the provided Uuid
 //! @param uuid Uuid to convert to an AppInstallId
 //! @return valid AppInstallId or INSTALL_ID_INVALID

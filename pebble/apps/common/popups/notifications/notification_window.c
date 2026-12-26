@@ -14,6 +14,8 @@
 #include <pbl/kernel/timezone.h>
 #include <pbl/logging/logging.h>
 #include <pbl/pp/session.h>
+#include <pebble/services/bluetooth/bt_settings.h>
+#include <pbl/services/chat/chat_service.h>
 #include <pbl/util/math.h>
 #include <pbl/util/misc.h>
 #include <pbl/util/size.h>
@@ -27,6 +29,7 @@
 #include <pebble/graphics/ui/window.h>
 #include <pebble/graphics/ui/window_private.h>
 #include <pebble/graphics/ui/window_stack.h>
+#include <pebble/applib/ui/vibes.h>
 #include <pebble/popups/notifications/notification_window.h>
 #include <pebble/popups/notifications/notifications_presented_list.h>
 #include <pebble/process_management/process_manager.h>
@@ -191,6 +194,9 @@ static void prv_cleanup_timers(NotificationWindowData *data) {
   prv_cleanup_timer(&data->pop_timer_id);
   prv_cancel_reminder_watchdog(data);
   prv_cleanup_timer(&data->peek_layer_timer);
+#ifdef CONFIG_TOUCH
+  prv_cleanup_timer(&data->pill_hold_timer);
+#endif
 }
 
 static void prv_pop_notification_window(NotificationWindowData *data) {
@@ -733,16 +739,26 @@ static void prv_show_peek_for_notification(NotificationWindowData *data, Uuid *i
 // SwapLayer Callbacks
 ///////////////////////
 
-static void prv_remove_notification(NotificationWindowData *data, Uuid *notif_id,
-                                    const bool should_close_am) {
-  // We have to check if the current presented notification is the one being
-  // viewed.  If it is, then we check if we have an action menu and close it.
+static void prv_close_action_menu(NotificationWindowData *data) {
   // If we have an action menu and it's frozen we are waiting on an action result
   // from that menu; this will cleanup the action menu on completion anyway so don't do it here
-  if (should_close_am && uuid_equal(notifications_presented_list_current(), notif_id) &&
-      data->action_menu && ((Window *)data->action_menu)->on_screen &&
+  if (data->action_menu && ((Window *)data->action_menu)->on_screen &&
       !action_menu_is_frozen(data->action_menu)) {
     action_menu_close(data->action_menu, true);
+  }
+}
+
+//! Closes the action menu if it is open on this notification.
+static void prv_close_action_menu_of(NotificationWindowData *data, Uuid *notif_id) {
+  if (uuid_equal(notifications_presented_list_current(), notif_id)) {
+    prv_close_action_menu(data);
+  }
+}
+
+static void prv_remove_notification(NotificationWindowData *data, Uuid *notif_id,
+                                    const bool should_close_am) {
+  if (should_close_am) {
+    prv_close_action_menu_of(data, notif_id);
   }
 
   // Setting the next ID is handled by the service
@@ -754,6 +770,126 @@ static void prv_remove_notification(NotificationWindowData *data, Uuid *notif_id
   }
 
   prv_reload_swap_layer(data);
+}
+
+static NotificationConversation *prv_conversation_of(Uuid *id) {
+  TimelineItem item = {};
+  if (!notification_storage_get(id, &item)) {
+    return nullptr;
+  }
+  NotificationConversation *conversation = notification_conversation_create(&item);
+  timeline_item_free_allocated_buffer(&item);
+  return conversation;
+}
+
+static bool prv_conversation_shows(const NotificationConversation *conversation, const Uuid *id) {
+  for (int i = 0; i < conversation->num_earlier; i++) {
+    if (uuid_equal(&conversation->earlier[i].id, id)) {
+      return true;
+    }
+  }
+  return false;
+}
+
+//! The newest message the folded card showed that the new one doesn't and that has no card.
+static bool prv_newest_unshown(NotificationWindowData *data, Uuid *folded,
+                               const NotificationConversation *conversation, Uuid *out) {
+  NotificationConversation *folded_conversation = prv_conversation_of(folded);
+  bool found = false;
+  for (int i = folded_conversation ? folded_conversation->num_earlier - 1 : -1; i >= 0 && !found;
+       i--) {
+    Uuid *msg = &folded_conversation->earlier[i].id;
+    uint8_t status = 0;
+    found = !prv_conversation_shows(conversation, msg) &&
+            !notifications_presented_list_relative(msg, 0) &&
+            // Popups don't bring back what was acted upon
+            (!data->is_modal || (notification_storage_get_status(msg, &status) &&
+                                 !(status & (TimelineItemStatusActioned |
+                                             TimelineItemStatusDismissed))));
+    if (found) {
+      *out = *msg;
+    }
+  }
+  applib_free(folded_conversation);
+  return found;
+}
+
+//! Folds the cards id's card shows. Sets older to a message a folded card showed that now has its
+//! card in that one's place, if any.
+static NotificationConversation *prv_fold_one(NotificationWindowData *data, Uuid *id,
+                                              bool *folded_current, Uuid *older,
+                                              bool *has_older) {
+  NotificationConversation *conversation = prv_conversation_of(id);
+  *has_older = false;
+  for (int i = 0; conversation && i < conversation->num_earlier; i++) {
+    Uuid *folded = &conversation->earlier[i].id;
+    if (!notifications_presented_list_relative(folded, 0)) {
+      continue;
+    }
+    Uuid *current = notifications_presented_list_current();
+    *folded_current |= (current && uuid_equal(current, folded));
+    // Older messages it showed keep a card
+    if (prv_newest_unshown(data, folded, conversation, older)) {
+      notifications_presented_list_replace(folded, older);
+      *has_older = true;
+    } else {
+      notifications_presented_list_remove(folded);
+    }
+  }
+  return conversation;
+}
+
+//! A notification's card shows its conversation's earlier messages, so their own cards go.
+static NotificationConversation *prv_fold_conversation(NotificationWindowData *data, Uuid *id) {
+  bool folded_current = false;
+  Uuid older;
+  bool has_older;
+  NotificationConversation *conversation =
+      prv_fold_one(data, id, &folded_current, &older, &has_older);
+  // A card that took a folded one's place folds what it shows in turn
+  while (has_older) {
+    Uuid next = older;
+    applib_free(prv_fold_one(data, &next, &folded_current, &older, &has_older));
+  }
+  // Closing the menu shows the window again, which reloads only once the list is folded
+  if (folded_current) {
+    data->notifications_modified = true;
+    prv_close_action_menu(data);
+  }
+  return conversation;
+}
+
+//! The card that shows a message folded into a newer one.
+static Uuid *prv_card_folding(Uuid *id) {
+  for (Uuid *card = notifications_presented_list_first(); card;
+       card = notifications_presented_list_relative(card, 1)) {
+    if (notifications_presented_list_get_type(card) != NotificationMobile) {
+      continue;
+    }
+    NotificationConversation *conversation = prv_conversation_of(card);
+    bool found = false;
+    for (int i = 0; conversation && i < conversation->num_earlier && !found; i++) {
+      found = uuid_equal(&conversation->earlier[i].id, id);
+    }
+    applib_free(conversation);
+    if (found) {
+      return card;
+    }
+  }
+  return nullptr;
+}
+
+static void prv_remove_folded_notifications(NotificationWindowData *data, Uuid *id) {
+  NotificationConversation *conversation = prv_fold_conversation(data, id);
+  if (!conversation) {
+    return;
+  }
+  // The reload lays out the new card with this conversation, so it shows what was folded
+  data->folded_conversation = conversation;
+  data->folded_id = *id;
+  prv_reload_swap_layer(data);
+  applib_free(data->folded_conversation);
+  data->folded_conversation = nullptr;
 }
 
 static void prv_layout_removed_handler(SwapLayer *swap_layer, LayoutLayer *layout, void *context) {
@@ -809,8 +945,23 @@ PBL_T_STATIC LayoutLayer *prv_get_layout_handler(SwapLayer *swap_layer, int8_t r
   const LayoutId layout_id = (type == NotificationMobile) ? LayoutIdNotification : LayoutIdReminder;
   NotificationLayoutInfo layout_info = (NotificationLayoutInfo){
     .item = item,
-    .show_notification_timestamp = !prv_should_pop_due_to_inactivity()
+    .show_notification_timestamp = !prv_should_pop_due_to_inactivity(),
+    .is_modal = data->is_modal,
+    // A message card shows the conversation's earlier messages
+    .conversation = nullptr,
   };
+  if (type == NotificationMobile) {
+    if (data->folded_conversation && uuid_equal(id, &data->folded_id)) {
+      layout_info.conversation = data->folded_conversation;
+      data->folded_conversation = nullptr;
+    } else {
+      layout_info.conversation = notification_conversation_create(item);
+    }
+    if (data->has_open_at && uuid_equal(id, &data->open_card)) {
+      layout_info.open_at = &data->open_at;
+      data->has_open_at = false;
+    }
+  }
   const LayoutLayerConfig config = {
     .frame = &data->window.layer.bounds,
     .attributes = &item->attr_list,
@@ -819,6 +970,10 @@ PBL_T_STATIC LayoutLayer *prv_get_layout_handler(SwapLayer *swap_layer, int8_t r
     .context = &layout_info
   };
   NotificationLayout *notification_layout = (NotificationLayout *)layout_create(layout_id, &config);
+  if (!notification_layout) {
+    applib_free(layout_info.conversation);
+    goto cleanup;
+  }
   return &notification_layout->layout;
 
 cleanup:
@@ -941,24 +1096,7 @@ static void prv_setup_reminder_watchdog(NotificationWindowData *data) {
 static bool prv_should_show_action_in_action_menu(NotificationWindowData *data,
                                                   const TimelineItem *item,
                                                   const TimelineItemAction *action) {
-  if (timeline_item_is_ancs_notif(item)) {
-    if (data->is_modal) {
-      // If we are in the modal popup show all available actions. We are fairly certain that the
-      // notification will still be in the notification center at this point so all ANCS actions
-      // should work
-      return true;
-    } else {
-      // If we are in the notifications app, only show non ANCS actions. Pre iOS9 we can't really
-      // know if the notification is still in the notification center or not, so we play it safe
-      // and only show non ANCS actions. Once iOS9 is more widespread we can look at updating this
-      return !timeline_item_action_is_ancs(action);
-    }
-  } else { // Android
-    // Show all actions unless the item has already been acted upon, in which case show none
-    return (!item->header.actioned && !item->header.dismissed &&
-            (data->is_modal || pbl_pp_session_has_capability(pbl_pp_session_get_system(),
-                                                             PBL_PP_CAP_EXTENDED_NOTIFICATIONS)));
-  }
+  return notification_action_is_offered(item, action, data->is_modal);
 }
 
 static bool prv_should_provide_action_menu_for_item(NotificationWindowData *data,
@@ -1293,6 +1431,187 @@ static void prv_select_single_click_handler(ClickRecognizerRef recognizer, void 
                                alerts_preferences_get_notification_menu_content_size());
 }
 
+#ifdef CONFIG_TOUCH
+#define PILL_HOLD_MS 600
+#define PILL_HOLD_STEP_MS 40
+
+// A light buzz for as long as the pill is held, then a firmer pulse once it acts. The buzz opens
+// with a kick: the round watch's motor doesn't spin up from a weak start.
+static void prv_pill_vibe(bool done) {
+  static const uint32_t hold_ms[] = {45, PILL_HOLD_MS};
+  static const uint32_t hold_amp[] = {70, 30};
+  static const uint32_t done_ms[] = {50, 120};
+  static const uint32_t done_amp[] = {0, 90};
+  // Empties the queue for every client, the notification's own buzz included
+  // ponytail: no per-client cancel exists; add one if this ever cuts an alarm
+  vibes_cancel();
+  vibes_enqueue_custom_pattern_with_amplitudes((VibePatternWithAmplitudes){
+    .durations = done ? done_ms : hold_ms,
+    .amplitudes = done ? done_amp : hold_amp,
+    .num_segments = 2,
+  });
+}
+
+static void prv_reply_menu_did_close(ActionMenu *action_menu, const ActionMenuItem *item,
+                                     void *context) {
+  prv_action_menu_did_close(action_menu, item, context);
+  timeline_item_destroy(context);  // the copy prv_perform_pill made
+}
+
+static GPoint prv_point_in_layout(LayoutLayer *layout, GPoint point_on_screen) {
+  const GPoint origin = layer_convert_point_to_screen(&layout->layer, GPointZero);
+  return GPoint(point_on_screen.x - origin.x, point_on_screen.y - origin.y);
+}
+
+static void prv_perform_pill(NotificationWindowData *data, NotificationPill pill) {
+  LayoutLayer *layout = swap_layer_get_current_layout(&data->swap_layer);
+  TimelineItem *item = prv_get_current_notification(data);
+  if (!layout || !item || data->action_menu) {
+    return;
+  }
+  TimelineItemAction *action = timeline_item_find_dismiss_action(item);
+  switch (pill) {
+    case NotificationPillReply: {
+      // The reply works on its own copy: the notification can be removed while dictating, and an
+      // ANCS reply's type is changed below
+      TimelineItem *copy = timeline_item_copy(item);
+      TimelineItemAction *reply = copy ? timeline_item_find_reply_action(copy) : nullptr;
+      if (!reply) {
+        timeline_item_destroy(copy);
+        return;
+      }
+      // An ANCS reply first asks the phone whether it can still reply, then shows this same menu
+      // (prv_handle_do_response_response, which also changes a copy); go straight to it
+      reply->type = TimelineItemActionTypeResponse;
+      data->action_menu = timeline_actions_push_voice_reply(
+          copy, reply, layout_get_notification_colors(layout)->bg_color, prv_reply_menu_did_close,
+          window_manager_get_window_stack(NOTIFICATION_PRIORITY),
+          data->is_modal ? TimelineItemActionSourceModalNotification
+                         : TimelineItemActionSourceNotificationApp);
+      if (!data->action_menu) {
+        timeline_item_destroy(copy);
+      }
+      return;
+    }
+    case NotificationPillArchive: {
+      // Notifications name the chat only by title, as opening it does. Dismissed quietly with an
+      // "Archived" result, as muting does, rather than the dismiss action's own "Dismissed"
+      chat_service_archive_chat_titled(attribute_get_string(&item->attr_list, AttributeIdTitle, ""));
+      if (action) {
+        timeline_invoke_action(item, action, nullptr);
+      }
+      SimpleDialog *simple_dialog = simple_dialog_create("Archived");
+      Dialog *dialog = simple_dialog_get_dialog(simple_dialog);
+      const char *msg = pbl_i18n_get("Archived", dialog);
+      dialog_set_text(dialog, msg);
+      dialog_set_icon(dialog, RESOURCE_ID_RESULT_DISMISSED_LARGE);
+      dialog_set_timeout(dialog, preferred_result_display_duration());
+      pbl_i18n_free(msg, dialog);
+      simple_dialog_push(simple_dialog, prv_get_window_stack());
+      return;
+    }
+    case NotificationPillDismiss:
+      break;
+    case NotificationPillAction:
+      action = notification_layout_pill_action(item, data->is_modal);
+      break;
+    case NotificationPillNone:
+      return;
+  }
+  if (action) {
+    timeline_actions_invoke_action(action, item, nullptr, nullptr);
+  }
+}
+
+static void prv_stop_hold(NotificationWindowData *data) {
+  if (data->pill_hold_timer != EVENTED_TIMER_INVALID_ID) {
+    vibes_cancel();
+  }
+  prv_cleanup_timer(&data->pill_hold_timer);
+  data->pill_hold_ms = 0;
+  LayoutLayer *layout = swap_layer_get_current_layout(&data->swap_layer);
+  if (layout) {
+    notification_layout_set_held_pill(layout, NotificationPillNone, 0);
+  }
+}
+
+static void prv_hold_step(void *context) {
+  NotificationWindowData *data = context;
+  LayoutLayer *layout = swap_layer_get_current_layout(&data->swap_layer);
+  if (!layout) {
+    prv_stop_hold(data);
+    return;
+  }
+  data->pill_hold_ms += PILL_HOLD_STEP_MS;
+  const NotificationPill pill = ((NotificationLayout *)layout)->held_pill;
+  if (data->pill_hold_ms < PILL_HOLD_MS) {
+    notification_layout_set_held_pill(layout, pill, data->pill_hold_ms * 100 / PILL_HOLD_MS);
+    return;
+  }
+  // Stay full while the action takes over: dismissing removes the card, a reply covers it (and
+  // prv_window_disappear empties the pill)
+  prv_cleanup_timer(&data->pill_hold_timer);
+  data->pill_hold_ms = 0;
+  notification_layout_set_held_pill(layout, pill, 100);
+  data->pill_pulse_playing = true;
+  prv_pill_vibe(true /* done */);
+  prv_perform_pill(data, pill);
+}
+
+// A tap shows the pills; reloading resets the swap layer, so only after the gesture ends
+static void prv_tap_handler(SwapLayer *swap_layer, GPoint point_on_screen, void *context) {
+  NotificationWindowData *data = context;
+  LayoutLayer *layout = swap_layer_get_current_layout(swap_layer);
+  if (data->pills_shown || !layout || data->action_menu ||
+      !notification_layout_has_pills(layout)) {
+    return;
+  }
+  const int16_t offset = -layout->layer.frame.origin.y;
+  const bool at_rest = (offset == layout->scroll_start);
+  data->pills_shown = true;
+  notification_layout_set_pills_shown(true);
+  swap_layer_reload_data(swap_layer);
+  layout = swap_layer_get_current_layout(swap_layer);
+  // At rest it stays at rest, which the pills may have moved up
+  if (layout && !at_rest) {
+    swap_layer_touch_scroll_by(swap_layer, -layout->layer.frame.origin.y - offset);
+  }
+}
+
+// Pills act only after a hold, so a stray touch while reading can't reply or dismiss
+static void prv_press_handler(SwapLayer *swap_layer, bool pressed, GPoint point_on_screen,
+                              void *context) {
+  NotificationWindowData *data = context;
+  if (!pressed) {
+    // Lifting after the pill acted leaves it full (prv_hold_step); only an unfinished hold empties
+    if (data->pill_hold_timer != EVENTED_TIMER_INVALID_ID) {
+      prv_stop_hold(data);
+    }
+    return;
+  }
+  prv_stop_hold(data);
+  LayoutLayer *layout = swap_layer_get_current_layout(swap_layer);
+  if (!layout || data->action_menu) {
+    return;
+  }
+  if (!data->pills_shown) {
+    return;
+  }
+  const NotificationPill pill =
+      notification_layout_pill_at(layout, prv_point_in_layout(layout, point_on_screen));
+  if (pill != NotificationPillNone) {
+    notification_layout_set_held_pill(layout, pill, 0);
+    data->pill_hold_timer =
+        evented_timer_register(PILL_HOLD_STEP_MS, true /* repeating */, prv_hold_step, data);
+    if (data->pill_hold_timer != EVENTED_TIMER_INVALID_ID) {
+      data->pill_pulse_playing = false;
+      prv_pill_vibe(false /* done */);
+    }
+  }
+}
+
+#endif
+
 static void prv_select_long_click_handler(ClickRecognizerRef recognizer, void *data) {
   prv_dismiss_all(data, nullptr);
 }
@@ -1362,6 +1681,7 @@ static void prv_window_disappear(Window *window) {
     notification_layout_stop_banner_marquee(layout);
   }
 #ifdef CONFIG_TOUCH
+  prv_stop_hold(data);  // a covered notification's pill must not act
   // A higher modal (e.g. the action menu opened via SELECT) has covered this window. Release the
   // swap layer's touch participation so the now-focused modal owns touch and events cannot leak
   // into this hidden notification body. The click-config-provider re-registers it on re-show.
@@ -1387,7 +1707,12 @@ static void prv_window_unload(Window *window) {
   if (data->pending_vibe) {
     prv_log_notification_vibe("dropped on unload", &data->pending_vibe_id);
   }
-  vibes_cancel();
+#ifdef CONFIG_TOUCH
+  if (!data->pill_pulse_playing)
+#endif
+  {
+    vibes_cancel();
+  }
   data->pending_vibe = false;
   if (data->color_preempted) {
     data->color_preempted = false;
@@ -1578,11 +1903,19 @@ static void prv_init_notification_window(bool is_modal, bool allow_dismiss_all) 
     .fallback_id = TIMELINE_RESOURCE_INVALID
   };
   data->action_menu = nullptr;
+#ifdef CONFIG_TOUCH
+  // Reading needs no pills; they appear once the screen is touched
+  data->pills_shown = false;
+  notification_layout_set_pills_shown(false);
+#endif
   data->dnd_icon_visible = false;
   if (data->pending_vibe) {
     prv_log_notification_vibe("dropped on init", &data->pending_vibe_id);
   }
   data->pending_vibe = false;
+#ifdef CONFIG_TOUCH
+  data->pill_pulse_playing = false;
+#endif
 
   Window *window = &data->window;
   window_init(window, "Notification Window");
@@ -1630,6 +1963,10 @@ static void prv_init_notification_window(bool is_modal, bool allow_dismiss_all) 
                              .update_colors_handler = prv_update_colors_handler,
 #endif
                              .interaction_handler = prv_interaction_handler,
+#ifdef CONFIG_TOUCH
+                             .press_handler = prv_press_handler,
+                             .tap_handler = prv_tap_handler,
+#endif
                              .click_config_provider = prv_click_config_provider,
                            });
   swap_layer_set_click_config_onto_window(swap_layer, window);
@@ -1693,13 +2030,42 @@ bool notification_window_is_modal(void) {
   return s_notification_window_data.is_modal;
 }
 
+void notification_window_hide_modal(void) {
+  if (notification_window_is_modal()) {
+    prv_pop_notification_window(&s_notification_window_data);
+  }
+}
+
 void notification_window_add_notification_by_id(Uuid *id) {
   prv_notification_window_add_notification(id, NotificationMobile);
+}
+
+void notification_window_fold_conversations(void) {
+  // Newest first, so a message goes only when a card that stays shows it
+  for (Uuid *card = notifications_presented_list_first(); card;
+       card = notifications_presented_list_relative(card, 1)) {
+    if (notifications_presented_list_get_type(card) == NotificationMobile) {
+      applib_free(prv_fold_conversation(&s_notification_window_data, card));
+    }
+  }
 }
 
 //! The animate mode slides the notification in from the top as if it was a new notification.
 void notification_window_focus_notification(Uuid *id, bool animated) {
   NotificationWindowData *data = &s_notification_window_data;
+  if (!notifications_presented_list_relative(id, 0)) {
+    Uuid *card = prv_card_folding(id);
+    if (card) {
+      // The card opens at the message picked
+      data->open_at = *id;
+      data->open_card = *card;
+      data->has_open_at = true;
+    }
+    id = card ?: notifications_presented_list_first();
+    if (!id) {
+      return;
+    }
+  }
 
   if (animated) {
 #if PBL_RECT
@@ -1879,6 +2245,9 @@ static void prv_handle_notification_added_common(Uuid *id, NotificationType type
   bool in_view = window_is_on_screen(&data->window);
 
   prv_notification_window_add_notification(id, type);
+  if (type == NotificationMobile) {
+    prv_remove_folded_notifications(data, id);
+  }
 
   if (is_new) {
     data->first_notif_loaded = false;
@@ -2050,6 +2419,9 @@ void app_notification_window_add_new_notification_by_id(Uuid *id) {
 
   bool should_focus = (app_window_stack_get_top_window() == &data->window);
   notification_window_add_notification_by_id(id);
+  applib_free(prv_fold_conversation(data, id));
+  // Folding may have dropped the card shown under an action menu
+  data->notifications_modified = true;
   if (should_focus) {
     const bool animated = true;
     notification_window_focus_notification(id, animated);

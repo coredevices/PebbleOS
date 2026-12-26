@@ -10,6 +10,8 @@ set(sources
   calendar.c
   calendar_layout.c
   calendar_layout_resources.c
+  chat_warp.c
+  chat_warp_map.c
   event.c
   generic_layout.c
   health_layout.c

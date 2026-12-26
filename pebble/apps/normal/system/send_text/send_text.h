@@ -6,3 +6,6 @@
 #include <pebble/process_management/pebble_process_md.h>
 
 const PebbleProcessMd *send_text_app_get_info();
+
+//! Pushes the contact list over the running app (the chat UI's Send Message).
+void send_text_push_contact_picker(void);
