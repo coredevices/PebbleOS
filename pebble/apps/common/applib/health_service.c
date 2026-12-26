@@ -1349,6 +1349,16 @@ uint16_t health_service_get_heart_rate_sample_period_expiration_sec(void) {
 }
 
 // ----------------------------------------------------------------------------------------------
+static uint32_t prv_limit_minute_records(time_t start, time_t end, uint32_t limit) {
+  if (start >= end) {
+    return 0;
+  }
+  // Unsigned so that far apart times neither overflow nor narrow to a few minutes.
+  const uint64_t span = (uint64_t)end - (uint64_t)start;
+  const uint64_t minutes = span / PBL_SEC_PER_MIN + ((span % PBL_SEC_PER_MIN) != 0U);
+  return minutes < limit ? (uint32_t)minutes : limit;
+}
+
 uint32_t health_service_get_minute_history(HealthMinuteData *minute_data, uint32_t max_records,
                                            time_t *time_start, time_t *time_end) {
   if (!sys_activity_is_initialized()) {
@@ -1366,13 +1376,7 @@ uint32_t health_service_get_minute_history(HealthMinuteData *minute_data, uint32
   // only query for as many records as necessary for the given time span
   if (time_end) {
     const time_t lower_bounded_start = (*time_start / PBL_SEC_PER_MIN) * PBL_SEC_PER_MIN;
-    // Unsigned, so that far apart times neither overflow nor narrow to a few minutes
-    const uint64_t span = (uint64_t)*time_end - (uint64_t)lower_bounded_start;
-    const uint64_t needed_partial_minutes =
-        span / PBL_SEC_PER_MIN + ((span % PBL_SEC_PER_MIN) != 0U);
-    if (needed_partial_minutes < num_records) {
-      num_records = (uint32_t)needed_partial_minutes;
-    }
+    num_records = prv_limit_minute_records(lower_bounded_start, *time_end, max_records);
   }
 
   const bool success = sys_activity_get_minute_history(minute_data, &num_records, time_start);
@@ -1381,6 +1385,8 @@ uint32_t health_service_get_minute_history(HealthMinuteData *minute_data, uint32
   }
 
   if (time_end) {
+    // A leading gap can move the first available record past the requested start.
+    num_records = prv_limit_minute_records(*time_start, *time_end, num_records);
     *time_end = *time_start + PBL_SEC_PER_MIN * num_records;
   }
   return num_records;
