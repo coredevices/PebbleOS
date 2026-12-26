@@ -270,34 +270,6 @@ static bool prv_is_email(const NotificationLayout *layout) {
   return prv_is_email_icon(icon_id);
 }
 
-//! Extracts the person from Android's "<conversation>: <person>" or
-//! "<conversation> (N messages): <person>" EXTRA_TITLE when it starts with sender.
-static const char *prv_android_group_sender(const char *title, const char *sender) {
-  if (!title || !sender) {
-    return nullptr;
-  }
-  const size_t sender_len = strlen(sender);
-  if (strncmp(title, sender, sender_len) != 0) {
-    return nullptr;
-  }
-  const char *rest = title + sender_len;
-  if (strncmp(rest, ": ", 2) == 0) {
-    rest += 2;
-  } else if (strncmp(rest, " : ", 3) == 0) {
-    rest += 3;
-  } else if (strncmp(rest, " (", 2) == 0) {
-    const char *sep = strstr(rest + 2, "): ");
-    if (!sep) {
-      return nullptr;
-    }
-    rest = sep + 3;
-  } else {
-    return nullptr;
-  }
-  rest = string_strip_leading_whitespace(rest);
-  return prv_is_blank(rest) ? nullptr : rest;
-}
-
 //! True if title is "<sender> (<digits>...)" (e.g. "Alice (2 messages)").
 static bool prv_is_android_count_suffix(const char *title, const char *sender) {
   if (!title || !sender) {
@@ -413,7 +385,7 @@ static void prv_resolve_header_fields(NotificationLayout *layout) {
       if (!title || (strcmp(title, sender) == 0) || prv_is_android_count_suffix(title, sender)) {
         layout->card_title_attr = AttributeIdUnused;
       } else {
-        const char *person = prv_android_group_sender(title, sender);
+        const char *person = notification_android_group_sender(title, sender);
         if (person) {
           layout->card_title_attr = AttributeIdUnused;
           layout->card_title_text = person;

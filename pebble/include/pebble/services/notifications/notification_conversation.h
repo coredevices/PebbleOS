@@ -17,8 +17,10 @@
 #include <stdbool.h>
 #include <stddef.h>
 #include <stdint.h>
+#include <string.h>
 #include <time.h>
 
+#include <pbl/util/string.h>
 #include <pbl/util/uuid.h>
 
 #include <pebble/services/notifications/ancs/ancs_notifications.h>
@@ -59,6 +61,38 @@ typedef struct {
   /** Earlier messages, oldest first. */
   NotificationConversationMessage earlier[NOTIFICATION_CONVERSATION_MAX_EARLIER];
 } NotificationConversation;
+
+/**
+ * @brief The person in Android's title for a group message: "<conversation>: <person>" or
+ * "<conversation> (N messages): <person>".
+ *
+ * @param title The notification's title, or NULL.
+ * @param conversation Name of the conversation, or NULL.
+ * @return The person, in @p title, or NULL when it isn't such a title.
+ */
+static inline const char *notification_android_group_sender(const char *title,
+                                                            const char *conversation) {
+  const size_t len = conversation ? strlen(conversation) : 0;
+  if (!title || !conversation || (strncmp(title, conversation, len) != 0)) {
+    return nullptr;
+  }
+  const char *rest = title + len;
+  if (strncmp(rest, ": ", 2) == 0) {
+    rest += 2;
+  } else if (strncmp(rest, " : ", 3) == 0) {
+    rest += 3;
+  } else if (strncmp(rest, " (", 2) == 0) {
+    const char *sep = strstr(rest + 2, "): ");
+    if (!sep) {
+      return nullptr;
+    }
+    rest = sep + 3;
+  } else {
+    return nullptr;
+  }
+  rest = string_strip_leading_whitespace(rest);
+  return PBL_IS_EMPTY_STRING(rest) ? nullptr : rest;
+}
 
 /**
  * @brief Conversation of a notification.

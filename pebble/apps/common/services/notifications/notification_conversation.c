@@ -21,16 +21,6 @@ static const char *prv_string(const AttributeList *attrs, AttributeId id) {
   return PBL_IS_EMPTY_STRING(str) ? nullptr : str;
 }
 
-//! Person in Android's "<conversation>: <person>" group title, or NULL.
-static const char *prv_android_group_sender(const char *title, const char *conversation) {
-  const size_t len = strlen(conversation);
-  if (!title || (strncmp(title, conversation, len) != 0) || (strncmp(title + len, ": ", 2) != 0)) {
-    return nullptr;
-  }
-  const char *person = string_strip_leading_whitespace(title + len + 2);
-  return PBL_IS_EMPTY_STRING(person) ? nullptr : person;
-}
-
 const char *notification_conversation_key(const TimelineItem *item, char *buffer,
                                           size_t buffer_size, const char **sender_out) {
   const AttributeList *attrs = &item->attr_list;
@@ -62,7 +52,7 @@ const char *notification_conversation_key(const TimelineItem *item, char *buffer
       return nullptr;
     }
     memmove(buffer, start, strlen(start) + 1);
-    group_sender = prv_android_group_sender(title, buffer);
+    group_sender = notification_android_group_sender(title, buffer);
   }
   if (sender_out) {
     *sender_out = group_sender;

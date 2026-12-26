@@ -67,6 +67,7 @@
 #include <pebble/ui/dialogs/simple_dialog.h>
 #include <pebble/ui/modals/modal_manager.h>
 #include <pebble/ui/preferred_durations.h>
+#include <pebble/ui/system_ui.h>
 #include <pebble/ui/ui.h>
 #include <pebble/ui/window_manager.h>
 #include <resource/resource_ids.auto.h>
@@ -235,6 +236,9 @@ static void prv_notification_window_add_notification(Uuid *id, NotificationType 
 }
 
 static void prv_reload_swap_layer(NotificationWindowData *data) {
+#ifdef CONFIG_TOUCH
+  prv_stop_hold(data);
+#endif
   // If the action menu is on the screen, then don't reload the swap layer.
   // The action menu's context is just a pointer to the swap layer's layout layer's context.
   // Reloading the swap layer will give the action menu a bogus timeline item pointer.
@@ -880,19 +884,6 @@ static Uuid *prv_card_folding(Uuid *id) {
   return nullptr;
 }
 
-static void prv_remove_folded_notifications(NotificationWindowData *data, Uuid *id) {
-  NotificationConversation *conversation = prv_fold_conversation(data, id);
-  if (!conversation) {
-    return;
-  }
-  // The reload lays out the new card with this conversation, so it shows what was folded
-  data->folded_conversation = conversation;
-  data->folded_id = *id;
-  prv_reload_swap_layer(data);
-  applib_free(data->folded_conversation);
-  data->folded_conversation = nullptr;
-}
-
 static void prv_layout_removed_handler(SwapLayer *swap_layer, LayoutLayer *layout, void *context) {
   NotificationWindowData *data = context;
   if (layout == data->peek_banner_layout) {
@@ -1464,12 +1455,21 @@ static GPoint prv_point_in_layout(LayoutLayer *layout, GPoint point_on_screen) {
   return GPoint(point_on_screen.x - origin.x, point_on_screen.y - origin.y);
 }
 
+//! The pill stays full while its action runs, which also keeps it from being held again
+static void prv_pill_action_complete(bool succeeded, void *context) {
+  if (s_in_use) {
+    prv_stop_hold(context);
+  }
+}
+
 static void prv_perform_pill(NotificationWindowData *data, NotificationPill pill) {
   LayoutLayer *layout = swap_layer_get_current_layout(&data->swap_layer);
   TimelineItem *item = prv_get_current_notification(data);
   if (!layout || !item || data->action_menu) {
     return;
   }
+  const TimelineItemActionSource source = data->is_modal ? TimelineItemActionSourceModalNotification
+                                                         : TimelineItemActionSourceNotificationApp;
   TimelineItemAction *action = timeline_item_find_dismiss_action(item);
   switch (pill) {
     case NotificationPillReply: {
@@ -1490,10 +1490,11 @@ static void prv_perform_pill(NotificationWindowData *data, NotificationPill pill
       }
       data->action_menu = timeline_actions_push_voice_reply(
           copy, reply, layout_get_notification_colors(layout)->bg_color, prv_reply_menu_did_close,
-          window_manager_get_window_stack(NOTIFICATION_PRIORITY),
-          data->is_modal ? TimelineItemActionSourceModalNotification
-                         : TimelineItemActionSourceNotificationApp);
-      if (!data->action_menu) {
+          window_manager_get_window_stack(NOTIFICATION_PRIORITY), source);
+      if (data->action_menu) {
+        action_menu_set_content_size(data->action_menu,
+                                     alerts_preferences_get_notification_menu_content_size());
+      } else {
         timeline_item_destroy(copy);
       }
       return;
@@ -1505,12 +1506,20 @@ static void prv_perform_pill(NotificationWindowData *data, NotificationPill pill
       break;
     case NotificationPillAction:
       action = notification_layout_pill_action(item, data->is_modal);
+      // Another action than the pill names, once the phone is gone
+      if (action && (attribute_get_string(&action->attr_list, AttributeIdTitle, "") !=
+                     ((NotificationLayout *)layout)->action_label)) {
+        action = nullptr;
+      }
       break;
     case NotificationPillNone:
       return;
   }
   if (action && notification_action_is_offered(item, action, data->is_modal)) {
-    timeline_actions_invoke_action(action, item, nullptr, nullptr);
+    system_ui_set_current_timeline_item_action_source(source);
+    timeline_actions_invoke_action(action, item, prv_pill_action_complete, data);
+  } else {
+    prv_stop_hold(data);
   }
 }
 
@@ -1582,8 +1591,11 @@ static void prv_press_handler(SwapLayer *swap_layer, bool pressed, GPoint point_
     }
     return;
   }
-  prv_stop_hold(data);
   LayoutLayer *layout = swap_layer_get_current_layout(swap_layer);
+  if (layout && ((NotificationLayout *)layout)->held_percent == 100) {
+    return; // its action still runs
+  }
+  prv_stop_hold(data);
   if (!layout || data->action_menu || data->peek_layer || !data->pills_shown) {
     return;
   }
@@ -1813,6 +1825,9 @@ static void prv_update_colors_handler(SwapLayer *swap_layer, GColor bg_color,
 
 static void prv_interaction_handler(SwapLayer *swap_layer, void *context) {
   NotificationWindowData *data = context;
+#ifdef CONFIG_TOUCH
+  prv_stop_hold(data);
+#endif
   prv_refresh_pop_timer(data);
 }
 
@@ -2041,6 +2056,9 @@ void notification_window_fold_conversations(void) {
 //! The animate mode slides the notification in from the top as if it was a new notification.
 void notification_window_focus_notification(Uuid *id, bool animated) {
   NotificationWindowData *data = &s_notification_window_data;
+#ifdef CONFIG_TOUCH
+  prv_stop_hold(data);
+#endif
   if (!notifications_presented_list_relative(id, 0)) {
     Uuid *card = prv_card_folding(id);
     if (card) {
@@ -2238,7 +2256,9 @@ static void prv_handle_notification_added_common(Uuid *id, NotificationType type
 
   prv_notification_window_add_notification(id, type);
   if (type == NotificationMobile) {
-    prv_remove_folded_notifications(data, id);
+    // Whatever lays out the new card below takes this conversation, so it shows what was folded
+    data->folded_conversation = prv_fold_conversation(data, id);
+    data->folded_id = *id;
   }
 
   if (is_new) {
@@ -2263,7 +2283,11 @@ static void prv_handle_notification_added_common(Uuid *id, NotificationType type
       // number of notifications displayed is correct
       prv_reload_swap_layer(data);
     }
+  } else {
+    data->notifications_modified = true;
   }
+  applib_free(data->folded_conversation);
+  data->folded_conversation = nullptr;
 
   if (alerts_should_vibrate_for_type(prv_alert_type_for_notification_type(type))) {
     // Check if we should delay the vibration until the animation completes

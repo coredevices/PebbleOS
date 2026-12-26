@@ -6,8 +6,8 @@
 #include <pbl/fs/fs.h>
 #include <pbl/util/size.h>
 
-#include <pebble/applib/applib_malloc.h>
 #include <pbl_test.h>
+#include <pebble/applib/applib_malloc.h>
 #include <pebble/services/notifications/notification_conversation.h>
 #include <pebble/services/notifications/notification_storage.h>
 
@@ -101,6 +101,12 @@ PBL_TEST(notification_conversation, key) {
   // Android group: the conversation, and the person from its title
   key = notification_conversation_key(prv_item(&t, 1, NOW, "Family", "Family: Mom", "hi", nullptr),
                                       buf, sizeof(buf), &sender);
+  pbl_test_assert_str_eq(key, "Family");
+  pbl_test_assert_str_eq(sender, "Mom");
+
+  key = notification_conversation_key(
+      prv_item(&t, 1, NOW, "Family", "Family (3 messages): Mom", "hi", nullptr), buf, sizeof(buf),
+      &sender);
   pbl_test_assert_str_eq(key, "Family");
   pbl_test_assert_str_eq(sender, "Mom");
 
