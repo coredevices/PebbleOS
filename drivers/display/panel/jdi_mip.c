@@ -118,3 +118,4 @@ const struct pbl_panel_ops pbl_panel_jdi_mip_ops = {
 
 #include PBL_DT_INSTANCES(jdi_lpm015m135a)
 #include PBL_DT_INSTANCES(sharp_ls013b7dd02)
+#include PBL_DT_INSTANCES(sharp_ls015b7dd01)

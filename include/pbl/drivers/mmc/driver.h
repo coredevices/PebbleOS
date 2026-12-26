@@ -63,6 +63,11 @@ struct pbl_mmc_host_ops {
    * 0 without or a negative errno.
    */
   int (*get_cd)(const struct pbl_mmc_host *host);
+  /**
+   * Required with @ref PBL_MMC_CAP_SDIO_IRQ. Unmask or mask the card interrupt, which the driver
+   * masks itself before it calls pbl_mmc_sdio_irq().
+   */
+  void (*sdio_irq_enable)(const struct pbl_mmc_host *host, bool enable);
 };
 
 /** @cond INTERNAL_HIDDEN */
@@ -71,6 +76,8 @@ struct pbl_mmc_host_state {
   const struct pbl_mmc_host *host;
   struct pbl_delayed_work detect;
   struct pbl_mmc_listener *listeners;
+  pbl_mmc_sdio_irq_handler_t sdio_irq;
+  void *sdio_irq_arg;
   bool poll;
 };
 
@@ -129,5 +136,14 @@ int pbl_mmc_host_dev_init(const struct pbl_device *dev);
  * @param host Host.
  */
 void pbl_mmc_detect_change(const struct pbl_mmc_host *host);
+
+/**
+ * @brief Signal the interrupt of the SDIO card of a host, from interrupt context.
+ *
+ * The driver masks the card interrupt first: sdio_irq_enable() unmasks it.
+ *
+ * @param host Host.
+ */
+void pbl_mmc_sdio_irq(const struct pbl_mmc_host *host);
 
 /** @} */

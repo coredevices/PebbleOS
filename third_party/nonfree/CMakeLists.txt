@@ -43,6 +43,10 @@ if(CONFIG_DISPLAY_SNOWY)
   pbl_compile_options(--embed-dir=${CMAKE_CURRENT_SOURCE_DIR}/${nonfree}/pebble)
 endif()
 
+if(CONFIG_WIFI_AIC8800)
+  pbl_compile_options(--embed-dir=${CMAKE_CURRENT_SOURCE_DIR}/${nonfree})
+endif()
+
 if(CONFIG_BT_HCI_TI_CC256X)
   pbl_compile_options(--embed-dir=${CMAKE_CURRENT_SOURCE_DIR}/${nonfree}/ti)
 endif()

@@ -20,6 +20,7 @@ args:
       cap-sd-highspeed: PBL_MMC_CAP_SD_HIGHSPEED
       non-removable: PBL_MMC_CAP_NONREMOVABLE
       broken-cd: PBL_MMC_CAP_NEEDS_POLL
+      cap-sdio-irq: PBL_MMC_CAP_SDIO_IRQ
   - prop: cd-debounce-delay-ms
     default: 200
   - gpio: cd

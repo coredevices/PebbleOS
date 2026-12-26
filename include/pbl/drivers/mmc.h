@@ -77,6 +77,8 @@
 #define PBL_MMC_CAP_NONREMOVABLE PBL_BIT(1)
 /** @brief The host cannot tell whether a card is present: its user polls for one. */
 #define PBL_MMC_CAP_NEEDS_POLL PBL_BIT(2)
+/** @brief The host signals the interrupt of an SDIO card. */
+#define PBL_MMC_CAP_SDIO_IRQ PBL_BIT(3)
 
 /** @brief Alignment of the blocks a command moves: hosts may move them by DMA. */
 #define PBL_MMC_DATA_ALIGN ((PBL_DCACHE_LINE_SIZE > 4U) ? PBL_DCACHE_LINE_SIZE : 4U)
@@ -145,6 +147,16 @@ struct pbl_mmc_listener {
 };
 
 /**
+ * @brief Handler of the interrupt of an SDIO card.
+ *
+ * Called from interrupt context, with the card interrupt masked until pbl_mmc_sdio_irq_ack().
+ *
+ * @param host Host.
+ * @param arg Argument given to pbl_mmc_sdio_irq_enable().
+ */
+typedef void (*pbl_mmc_sdio_irq_handler_t)(const struct pbl_mmc_host *host, void *arg);
+
+/**
  * @brief Get what a host supports.
  *
  * @param host Host.
@@ -209,5 +221,26 @@ int pbl_mmc_set_ios(const struct pbl_mmc_host *host, const struct pbl_mmc_ios *i
  */
 int pbl_mmc_request(const struct pbl_mmc_host *host, struct pbl_mmc_cmd *cmd,
                     const struct pbl_mmc_data *data);
+
+/**
+ * @brief Have a host signal the interrupt of its SDIO card.
+ *
+ * The interrupt is the level of a data line: once signalled it stays masked until the handler's
+ * owner has served the card and calls pbl_mmc_sdio_irq_ack().
+ *
+ * @param host Host.
+ * @param handler Handler, or NULL to stop.
+ * @param arg Argument of the handler.
+ * @return 0, or @c -ENOTSUP if the host lacks @ref PBL_MMC_CAP_SDIO_IRQ.
+ */
+int pbl_mmc_sdio_irq_enable(const struct pbl_mmc_host *host, pbl_mmc_sdio_irq_handler_t handler,
+                            void *arg);
+
+/**
+ * @brief Unmask the card interrupt a host has signalled.
+ *
+ * @param host Host.
+ */
+void pbl_mmc_sdio_irq_ack(const struct pbl_mmc_host *host);
 
 /** @} */

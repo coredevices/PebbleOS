@@ -33,6 +33,7 @@ module, which carries an SF32LB579V6EN6.
   USB port, both on USB-C
 - **Storage**: two microSD card slots, J4 on SDMMC2 with a 4-bit bus and J5
   on SDMMC1 with a 1-bit bus
+- **Wi-Fi**: footprint U6 for an AIC8800D40 Wi-Fi 6 module, on SDMMC2
 - **Debug**: SWD header
 - **CAN**: CAN1 on header H59 (RX on PA09, TX on PA08), with 3.3 V on H60,
   for an external transceiver
@@ -55,6 +56,15 @@ so its microphone records U9 only.
 Both slots pull the same card detect line low, TF_DET, which H17 on 1-2 wires
 to PA11. It is the card detect of J4 on `sf32lb57_dpi_hdk` and of J5 on
 `sf32lb57_dpi_hdk/sdmmc1`, where a card in J4 is looked for at boot only.
+
+## Wi-Fi module
+
+The U6 footprint, which takes one of several modules, is on the pins of the J4
+slot, SDMMC2, with a 4-bit bus and its interrupt on DAT1:
+`sf32lb57_dpi_hdk/wifi_aic8800d40` has an AIC8800D40 module instead of J4. H41
+feeds the 3.3 V regulator of the module and H40 its enable input, pulled up
+there and on no pin of the microcontroller: the module restarts, and is off,
+only with H40 open. Its boot ROM logs on TP10, a UART at 921600 baud.
 
 ## Add-ons
 

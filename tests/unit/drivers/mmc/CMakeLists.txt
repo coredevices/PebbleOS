@@ -13,3 +13,13 @@ pbl_unit_test(test_mmc
     CONFIG_DRIVER_DISK_LOG_LEVEL=0
     CONFIG_DRIVER_MMC_LOG_LEVEL=0
 )
+
+pbl_unit_test(test_sdio
+  SOURCES
+    drivers/base/device.c
+    drivers/mmc/mmc.c
+    drivers/mmc/sdio.c
+  DEFINES
+    CONFIG_DEVICE_LOG_LEVEL=0
+    CONFIG_DRIVER_MMC_LOG_LEVEL=0
+)

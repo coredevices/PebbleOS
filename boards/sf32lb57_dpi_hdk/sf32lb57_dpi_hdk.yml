@@ -3,6 +3,7 @@
 
 variants:
   - sdmmc1
+  - wifi_aic8800d40
 
 runners:
   - sftool

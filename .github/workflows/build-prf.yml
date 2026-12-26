@@ -59,6 +59,7 @@ jobs:
           - asterix
           - obelix@dvt
           - obelix@pvt
+          - obelix@pvt2
           - getafix@dvt
           - getafix@dvt2
         app:

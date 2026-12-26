@@ -1,0 +1,44 @@
+# SPDX-FileCopyrightText: 2026 Core Devices LLC
+# SPDX-License-Identifier: Apache-2.0
+
+config WPA_SUPPLICANT
+    bool
+    depends on RNG
+    select MBEDTLS
+    help
+      The WPA supplicant: the key handshakes of a Wi-Fi station, on an event
+      loop of its own.
+
+if WPA_SUPPLICANT
+
+config WPA_SUPPLICANT_CALLS
+    int "Calls waiting for the event loop"
+    default 8
+    range 1 64
+    help
+      How many calls from other threads can wait for the event loop at a
+      time.
+
+config WPA_SUPPLICANT_SCAN_RESULTS
+    int "Scan results"
+    default 16
+    range 1 64
+    help
+      Networks of a scan the supplicant chooses from. The ones found past
+      these are left out.
+
+config WPA_SUPPLICANT_STACK_SIZE
+    int "Stack size of the event loop thread in bytes"
+    default 8192
+
+config WPA_SUPPLICANT_THREAD_PRIO
+    int "Priority of the event loop thread"
+    default 2
+
+config WPA_SUPPLICANT_DEBUG
+    bool "Debug messages"
+    help
+      Build the debug messages of the supplicant, printed to the standard
+      output.
+
+endif

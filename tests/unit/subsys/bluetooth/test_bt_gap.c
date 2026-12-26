@@ -319,7 +319,7 @@ PBL_TEST(bt_gap, pairing_request_when_pairable) {
 PBL_TEST(bt_gap, pairing_request_when_not_pairable) {
   pbl_test_assert_eq(prv_pairing_request(HANDLE_NEW), BLE_SM_ERR_PAIR_NOT_SUPP);
   pbl_test_assert_eq(prv_pairing_request(HANDLE_GONE), BLE_SM_ERR_UNSPECIFIED);
-  /* A bonded peer may pair again */
+  /* Left to the repeat pairing policy */
   pbl_test_assert_eq(prv_pairing_request(HANDLE_BONDED), 0);
 }
 
@@ -329,6 +329,11 @@ PBL_TEST(bt_gap, repeat_pairing) {
     .repeat_pairing = {.conn_handle = HANDLE_BONDED},
   };
 
+  /* The bond stays unless the user is pairing: the address may be spoofed */
+  pbl_test_assert_eq(prv_event(&event), BLE_GAP_REPEAT_PAIRING_IGNORE);
+  pbl_test_assert_eq(s_num_deleted_peers, 0);
+
+  pbl_bt_pairability_set_enabled(true);
 #if MYNEWT_VAL(BLE_SM_SC_ONLY) && (MYNEWT_VAL(BLE_SM_IO_CAP) == BLE_HS_IO_DISPLAY_YESNO)
   pbl_test_assert_eq(prv_event(&event), BLE_GAP_REPEAT_PAIRING_RETRY);
   pbl_test_assert_eq(s_num_deleted_peers, 1);

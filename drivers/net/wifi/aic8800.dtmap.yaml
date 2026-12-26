@@ -1,0 +1,11 @@
+# SPDX-FileCopyrightText: 2026 Core Devices LLC
+# SPDX-License-Identifier: Apache-2.0
+
+compatible: aicsemi,aic8800d80
+config: WIFI_AIC8800
+class: wifi
+define: PBL_WIFI_AIC8800_DEFINE
+args:
+  - parent: mmc
+  - gpio: enable
+    optional: true

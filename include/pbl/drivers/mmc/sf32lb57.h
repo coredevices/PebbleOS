@@ -45,6 +45,7 @@ struct pbl_mmc_sf32lb57_state {
   int dma_status;
   uint32_t clock_hz;
   uint8_t bus_width;
+  bool sdio_irq;
 };
 /** @endcond */
 
