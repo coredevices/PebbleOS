@@ -431,9 +431,12 @@ void chat_view_row(GContext *ctx, int y, const ChatRow *chat, bool selected, GBi
                        GTextOverflowModeFill, GTextAlignmentRight, nullptr);
   }
 
-  meta_w += NETWORK_ICON_W + 4;
-  draw_network_icon(ctx, right - meta_w, line1_y + 5, chat->icon, selected ? on_selected : TG_TEXT,
-                    selected, row_bg);
+  // At the edge of a round screen there can be no room for it.
+  if (right - meta_w - NETWORK_ICON_W - 4 >= text_x) {
+    meta_w += NETWORK_ICON_W + 4;
+    draw_network_icon(ctx, right - meta_w, line1_y + 5, chat->icon,
+                      selected ? on_selected : TG_TEXT, selected, row_bg);
+  }
 
   int title_w = PBL_MAX(0, right - text_x - (meta_w ? meta_w + 4 : 0));
   graphics_context_set_text_color(ctx, title_color);

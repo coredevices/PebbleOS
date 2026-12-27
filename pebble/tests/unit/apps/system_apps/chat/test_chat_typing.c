@@ -92,6 +92,22 @@ PBL_TEST(chat_typing, corrections_can_be_undone) {
   expect("Teh teh,");
   type(" im ");
   expect("Teh teh, I'm ");
+  // Nor once the word it was undone for is gone.
+  start("", false);
+  type("teh ");
+  chat_typing_delete(&s_typing);
+  chat_typing_delete_word(&s_typing);
+  type("teh ");
+  expect("The ");
+}
+
+PBL_TEST(chat_typing, only_capitals_give_capitals) {
+  start("I'", false);
+  chat_typing_add_word(&s_typing, "i'm");
+  pbl_test_assert_str_eq(s_typing.words[0], "I'm");
+  start("TE", false);
+  chat_typing_add_word(&s_typing, "test");
+  pbl_test_assert_str_eq(s_typing.words[0], "TEST");
 }
 
 PBL_TEST(chat_typing, taps_count_for_every_word) {

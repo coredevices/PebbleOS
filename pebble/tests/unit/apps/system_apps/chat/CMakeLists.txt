@@ -18,4 +18,5 @@ pebble_unit_test(test_chat_typing
   SOURCES
     pebble/apps/normal/system/chat/chat_typing.c
   INCLUDES pebble/apps/normal/system/chat
+  DEFINES CONFIG_TOUCH=1
 )

@@ -2,6 +2,8 @@
 /* SPDX-License-Identifier: Apache-2.0 */
 #include "chat_typing.h"
 
+#ifdef CONFIG_TOUCH
+
 #include <ctype.h>
 #include <string.h>
 
@@ -33,9 +35,13 @@ static int prv_last_word(const char *text) {
 
 // teh -> the, Teh -> The, TEH -> THE, i'm -> I'm
 static void prv_match_case(const char *style, char *word) {
-  bool all = isupper((uint8_t)style[0]) && style[1];
-  for (const char *c = style; *c; c++)
-    all = all && !islower((uint8_t)*c);
+  int upper = 0;
+  bool lower = false;
+  for (const char *c = style; *c; c++) {
+    upper += !!isupper((uint8_t)*c);
+    lower = lower || islower((uint8_t)*c);
+  }
+  bool all = upper > 1 && !lower;
   for (char *c = word; *c; c++) {
     if (all || (c == word && isupper((uint8_t)style[0])))
       *c = toupper((uint8_t)*c);
@@ -79,6 +85,8 @@ static void prv_edited(ChatTyping *t) {
 
 static void prv_suggest(ChatTyping *t) {
   prv_edited(t);
+  if (t->keep >= (int)strlen(t->text))
+    t->keep = -1;
   int start = prv_last_word(t->text);
   if (start < 0) {
     t->taps = 0;
@@ -233,7 +241,8 @@ void chat_typing_put_swiped(ChatTyping *t) {
   int start = len + space, suggestions = t->suggestions;
   strcpy(t->text + start, t->words[0]);
   strcat(t->text, " ");
-  t->shift = t->caps;
+  if (!t->symbols)
+    t->shift = t->caps;
   t->taps = 0;
   prv_edited(t);
   t->suggestions = suggestions;
@@ -263,3 +272,4 @@ void chat_typing_add_word(ChatTyping *t, const char *word) {
   strcpy(t->words[t->suggestions], word);
   prv_match_case(t->style, t->words[t->suggestions++]);
 }
+#endif

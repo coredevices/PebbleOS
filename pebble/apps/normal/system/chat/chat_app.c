@@ -34,6 +34,7 @@
 #include <pebble/services/blob_db/ios_notif_pref_db.h>
 #include <pebble/services/blob_db/watch_app_prefs_db.h>
 #include <pebble/services/clock.h>
+#include <pebble/services/compositor/compositor.h>
 #include <pebble/services/contacts/contacts.h>
 #include <pebble/services/notifications/notification_constants.h>
 #include <pebble/services/timeline/chat_warp.h>
@@ -238,6 +239,7 @@ typedef struct ChatApp {
   int repeats;
   // The letters which the finger went over, and its path in the units of kb_words.
   char trace[41];
+  struct pbl_wire_subscriber app_focus;
   uint8_t xs[64], ys[64], points;
   bool swiping;
   GPoint trail[10];
@@ -1382,12 +1384,15 @@ static void prv_phone_words(ChatApp *app, ChatBytes found) {
   ChatTyping *t = &app->typing;
   if (!found.size)
     return;
-  // Only the watch knows where each key was tapped, so its corrections stay first.
-  t->suggestions = t->prefix[0] ? t->corrections : 0;
+  bool any = false;
   while (found.size) {
     const uint8_t *end = memchr(found.data, '\n', found.size);
     size_t len = end ? (size_t)(end - found.data) : found.size;
     if (len && len < KB_WORD_MAX) {
+      // Only the watch knows where each key was tapped, so its corrections stay first.
+      if (!any)
+        t->suggestions = t->prefix[0] ? t->corrections : 0;
+      any = true;
       char word[KB_WORD_MAX];
       prv_copy(word, sizeof(word), (ChatBytes){found.data, len});
       chat_typing_add_word(t, word);
@@ -1396,7 +1401,7 @@ static void prv_phone_words(ChatApp *app, ChatBytes found) {
     found.data += len;
     found.size -= len;
   }
-  if (!t->prefix[0])
+  if (any && !t->prefix[0])
     chat_typing_put_swiped(t);
 }
 
@@ -1492,8 +1497,14 @@ static bool prv_is_swipe(const char *trace) {
 }
 
 static void prv_key_move(ChatApp *app, GPoint p) {
-  if (!app->trace[0])
+  if (!app->trace[0]) {
+    GRect held = grect_inset(chat_key_rect(2, 8), GEdgeInsets(-6));
+    if (app->repeat && !grect_contains_point(&held, &p)) {
+      prv_release_key(app);
+      prv_draw(app);
+    }
     return;
+  }
   // Fast fingers skip keys between two events.
   GPoint from = app->last;
   int steps = PBL_MAX(abs(p.x - from.x), abs(p.y - from.y)) / 4 + 1;
@@ -1581,7 +1592,11 @@ static void prv_key_up(ChatApp *app, GPoint p) {
     return;
   } else if (key.row == 3) {
     prv_send(app);
-    return;
+    // It wasn't sent, but its spaces at the end are gone.
+    if (app->screen == Keyboard)
+      chat_typing_start(t, app->draft, sizeof(app->draft), app->editing);
+    else
+      return;
   } else {
     return;
   }
@@ -2596,11 +2611,22 @@ static void prv_release(ChatApp *app) {
     prv_follow_scroll(app);
 }
 
+// Under a notification, the finger's lift never arrives.
+static void prv_focus(void *data, void *context) {
+  ChatApp *app = context;
+  if (data || !app->touching)
+    return;
+  prv_stop_gesture(app);
+  prv_draw(app);
+}
+
 static void prv_touch(const TouchEvent *event, void *context) {
   ChatApp *app = context;
   if (event->non_navigational || app_window_stack_get_top_window() != &app->window) {
-    app->touching = false;
-    prv_release_key(app);
+    if (app->touching) {
+      prv_stop_gesture(app);
+      prv_draw(app);
+    }
     return;
   }
   GPoint p = GPoint(event->x, event->y);
@@ -2795,6 +2821,12 @@ Window *chat_app_open(bool animated) {
 #ifdef CONFIG_TOUCH
   kb_words_init();
   touch_service_subscribe(prv_touch, app);
+  app->app_focus = (struct pbl_wire_subscriber){
+    .chan = &app_will_focus_chan,
+    .fn = prv_focus,
+    .context = app,
+  };
+  pbl_wire_subscribe(&app->app_focus);
 #endif
   return &app->window;
 }
@@ -2803,6 +2835,7 @@ void chat_app_close(Window *window) {
   ChatApp *app = window_get_user_data(window);
 #ifdef CONFIG_TOUCH
   touch_service_unsubscribe();
+  pbl_wire_unsubscribe(&app->app_focus);
   kb_words_deinit();
 #endif
   pbl_wire_unsubscribe(&app->events);
