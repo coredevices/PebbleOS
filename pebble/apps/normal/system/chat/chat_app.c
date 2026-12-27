@@ -88,7 +88,8 @@ typedef enum {
 typedef struct {
   ChatCursor cursor;
   int height, width;
-  bool cached;
+  // Stale: the phone changed it, read it again.
+  bool cached, stale;
   uint8_t flags, photos;
 #ifndef CONFIG_PLATFORM_FLINT
   GSize sizes[5];
@@ -832,19 +833,17 @@ static void prv_unconfirmed(void *context) {
   prv_draw(msg->app);
 }
 
-// Rows from BlobDB are updated by the phone. Read an older one, whose change isn't announced,
-// again.
-static void prv_reread(ChatApp *app, const Uuid *id) {
-  for (int i = 0; app->screen != List && i < app->num_messages; i++) {
+// Read the messages the phone changed again, one at a time.
+static void prv_reread(ChatApp *app) {
+  for (int i = 0; app->screen != List && !app->reread && i < app->num_messages; i++) {
     Message *m = app->messages[i];
-    if (m->cached || !uuid_equal(&m->cursor.id, id))
+    if (!m->stale)
       continue;
     // The cursor is exclusive.
     ChatCursor before = m->cursor;
     uint8_t *bytes = (uint8_t *)&before.id;
     for (int j = UUID_SIZE - 1; j >= 0 && !++bytes[j]; j--) {
     }
-    prv_cancel(&app->reread);
     int request = chat_request(&(ChatRequest){
       .command = ChatGetMessages,
       .target = app->current.id,
@@ -852,9 +851,23 @@ static void prv_reread(ChatApp *app, const Uuid *id) {
       .message = before.id,
       .count = 1
     });
-    app->reread = PBL_MAX(0, request);
-    app->reread_id = *id;
-    return;
+    // Offline or busy: the next event tries again.
+    if (request <= 0)
+      return;
+    m->stale = false;
+    app->reread = request;
+    app->reread_id = m->cursor.id;
+  }
+}
+
+// Rows from BlobDB are updated by the phone. An older one's change isn't announced.
+static void prv_mark_stale(ChatApp *app, const Uuid *id) {
+  if (uuid_equal(&app->reread_id, id))
+    prv_cancel(&app->reread);
+  for (int i = 0; i < app->num_messages; i++) {
+    Message *m = app->messages[i];
+    if (!m->cached && uuid_equal(&m->cursor.id, id))
+      m->stale = true;
   }
 }
 
@@ -994,7 +1007,7 @@ static void prv_reply(ChatApp *app, ChatEvent *event) {
         app->status = status;
       }
       if (!status)
-        prv_reread(app, &event->message);
+        prv_mark_stale(app, &event->message);
       break;
 #ifdef CONFIG_TOUCH
     case ChatWords:
@@ -1033,6 +1046,8 @@ static void prv_reply(ChatApp *app, ChatEvent *event) {
         app->reread = 0;
         if (!status)
           prv_replace(app, &reply);
+        else if (event->status == ChatDisconnected)
+          prv_mark_stale(app, &app->reread_id);
         return;
       }
       if (event->id != app->page)
@@ -1168,6 +1183,7 @@ static void prv_events(void *data, void *context) {
     prv_reply(app, &event);
     pbl_free((void *)event.packet.data);
   }
+  prv_reread(app);
   prv_draw(app);
 }
 

@@ -171,16 +171,14 @@ def test_cached_photo_and_reconnect(build, peer, chat, ui):
     chat.put(Database.CHATS, chat.chat_id, chat.row)
     chat.open()
     chat.refresh()
-    before = ui.wait_idle()
-    if build.platform == "flint":
-        assert not [p for p in peer.inbox.received(IMAGING) if p[2] == PHOTO]
-    else:
-        # The second transfer waits for the first, even for a missing photo.
-        assert len([p for p in peer.inbox.received(IMAGING) if p[2] == PHOTO]) == 1
+    if build.platform != "flint":
+        # The second transfer waits for the first, even for a missing photo. Answer both before
+        # taking screenshots: on a slow host those outlast the watch's 10 s wait for a photo.
         chat.image(PHOTO, key, missing=True)
         chat.image(PHOTO, key, index=1)
-        assert ui.wait_idle().tobytes() != before.tobytes()
-        assert len([p for p in peer.inbox.received(IMAGING) if p[2] == PHOTO]) == 2
+    shown = ui.wait_idle()
+    photos = [p for p in peer.inbox.received(IMAGING) if p[2] == PHOTO]
+    assert len(photos) == (0 if build.platform == "flint" else 2)
     since = peer.inbox.mark()
     try:
         # A legacy four-byte capability field removes bit 32.
@@ -193,6 +191,9 @@ def test_cached_photo_and_reconnect(build, peer, chat, ui):
     finally:
         peer.pebble.announce()
     chat.refresh()
+    if build.platform != "flint":
+        # A reconnect asks for the photos again, so the one shown is gone until it arrives.
+        assert ui.wait_idle().tobytes() != shown.tobytes()
     ui.press(Button.BACK, presses=2)
 
 
@@ -549,6 +550,40 @@ def test_react_and_delete(chat, peer, ui):
     ui.wait_idle()
     ui.press(Button.SELECT)
     chat.act(REACT, cached, "👍")
+    ui.press(Button.BACK, presses=2)
+
+
+def test_quick_actions_refresh_each_message(chat, ui):
+    cached, *paged = (uuid.uuid4().bytes for _ in range(3))
+    chat.put(Database.NETWORKS, NETWORK, network_row(actions=[REACT]))
+    chat.put(Database.CHATS, chat.chat_id, chat.row)
+    chat.put(Database.CHAT_MESSAGES, cached, message(chat.chat_id, 3000, "New", 1))
+    chat.open()
+    chat.refresh()
+    ui.wait_idle()
+    ui.press(Button.UP, presses=2)
+    page = chat.request(GET_MESSAGES)
+    old = [
+        (key, message(chat.chat_id, time, "Old", 1))
+        for key, time in zip(paged, (2000, 1000))
+    ]
+    chat.rows(page, old)
+    ui.wait_idle()
+    acts = []
+    for key in paged:
+        ui.press(Button.UP)
+        choose_action(ui, 1)
+        ui.wait_idle()
+        ui.press(Button.SELECT)
+        acts.append(chat.act(REACT, key, "👍"))
+        ui.wait_idle()
+    for act in acts:
+        chat.result(act)
+    for row, time in zip(old, (2000, 1000)):
+        page = chat.request(GET_MESSAGES)
+        assert struct.unpack_from("<q", page, 20)[0] == time
+        chat.rows(page, [row])
+    ui.wait_idle()
     ui.press(Button.BACK, presses=2)
 
 
