@@ -299,7 +299,6 @@ static void prv_row(ChatApp *app, ChatRow *row, const Uuid *id, const ChatRecord
   }
   ChatRecord network;
   if (prv_read(app, BlobDBIdNetworks, &record->network, &network)) {
-    prv_copy(row->network, sizeof(row->network), network.title);
     row->icon = network.icon;
     row->actions = network.actions;
   }

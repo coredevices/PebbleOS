@@ -18,7 +18,7 @@ typedef struct {
   bool has_contact, has_avatar, favourite;
   uint16_t unread;
   uint8_t flags, icon, sender_len, actions;
-  char title[65], preview[97], time[10], network[33];
+  char title[65], preview[97], time[10];
 } ChatRow;
 
 void chat_view_init(void);

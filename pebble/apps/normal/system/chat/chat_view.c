@@ -207,7 +207,6 @@ static int text_width(const char *text, GFont font) {
       .w;
 }
 
-#ifdef CONFIG_TOUCH
 static void fill_polygon(GContext *ctx, GPoint *points, int count, GColor color) {
   GPathInfo info = {count, points};
   GPath path;
@@ -215,7 +214,39 @@ static void fill_polygon(GContext *ctx, GPoint *points, int count, GColor color)
   graphics_context_set_fill_color(ctx, color);
   gpath_draw_filled(ctx, &path);
 }
-#endif
+
+#define NETWORK_ICON_W 12
+
+// A speech bubble for the phone's own messages, with dots for SMS, and otherwise Beeper's "B".
+static void draw_network_icon(GContext *ctx, int x, int y, uint8_t icon, GColor mono, bool selected,
+                              GColor bg) {
+  if (icon) {
+    bool sms = icon == 1;
+    GColor color =
+        selected ? mono : PBL_IF_COLOR_ELSE(sms ? GColorIslamicGreen : GColorBlueMoon, mono);
+    graphics_context_set_fill_color(ctx, color);
+    graphics_fill_round_rect_by_value(ctx, GRect(x, y + 1, 12, 9), 4, GCornersAll);
+    GPoint tail[] = {{x + 1, y + 6}, {x, y + 10}, {x + 5, y + 9}};
+    fill_polygon(ctx, tail, PBL_ARRAY_SIZE(tail), color);
+    graphics_context_set_fill_color(ctx, bg);
+    for (int i = 0; sms && i < 3; i++)
+      graphics_fill_round_rect_by_value(ctx, GRect(x + 2 + i * 3, y + 5, 2, 2), 0, GCornerNone);
+    return;
+  }
+#define PT(px, py) GPoint(x + ((px) * 7 + 40) / 80, y + ((py) * 7 + 40) / 80)
+  GPoint body[] = {PT(0, 45),   PT(5, 23),   PT(20, 7),    PT(45, 0),    PT(82, 0),
+                   PT(107, 7),  PT(122, 23), PT(127, 45),  PT(122, 69),  PT(113, 78),
+                   PT(105, 86), PT(120, 98), PT(127, 120), PT(120, 144), PT(104, 157),
+                   PT(85, 160), PT(22, 160), PT(22, 84),   PT(9, 72)};
+  GPoint hole[] = {PT(16, 45),  PT(20, 29),  PT(30, 20),  PT(45, 18),  PT(82, 18),
+                   PT(98, 22),  PT(108, 32), PT(111, 45), PT(108, 58), PT(102, 69),
+                   PT(52, 120), PT(60, 78),  PT(45, 78),  PT(30, 73),  PT(20, 63)};
+#undef PT
+  fill_polygon(ctx, body, PBL_ARRAY_SIZE(body),
+               selected ? mono : PBL_IF_COLOR_ELSE(GColorVividViolet, mono));
+  fill_polygon(ctx, hole, PBL_ARRAY_SIZE(hole), bg);
+}
+
 static void draw_back_chevron(GContext *ctx, GPoint center, GColor color) {
   graphics_context_set_stroke_color(ctx, color);
   graphics_context_set_stroke_width(ctx, 3);
@@ -400,20 +431,10 @@ void chat_view_row(GContext *ctx, int y, const ChatRow *chat, bool selected, GBi
                        GTextOverflowModeFill, GTextAlignmentRight, nullptr);
   }
 
-  if (*chat->network && (PBL_DISPLAY_WIDTH > 160 || !time_w)) {
-    int width =
-        PBL_MIN(text_width(chat->network, font_14()), PBL_MAX(0, right - text_x - meta_w - 42));
-    if (width > 0) {
-      meta_w += width + 6;
-      graphics_context_set_text_color(
-          ctx, selected
-                   ? on_selected
-                   : PBL_IF_COLOR_ELSE(chat->icon == 1 ? GColorIslamicGreen : TG_LINK, TG_TEXT));
-      graphics_draw_text(ctx, chat->network, font_14(),
-                         GRect(right - meta_w, line1_y + 3, width + 2, 16),
-                         GTextOverflowModeTrailingEllipsis, GTextAlignmentLeft, nullptr);
-    }
-  }
+  meta_w += NETWORK_ICON_W + 4;
+  draw_network_icon(ctx, right - meta_w, line1_y + 5, chat->icon, selected ? on_selected : TG_TEXT,
+                    selected, row_bg);
+
   int title_w = PBL_MAX(0, right - text_x - (meta_w ? meta_w + 4 : 0));
   graphics_context_set_text_color(ctx, title_color);
   graphics_draw_text(ctx, chat->title, font_bold18(), GRect(text_x, line1_y - 2, title_w, 22),
