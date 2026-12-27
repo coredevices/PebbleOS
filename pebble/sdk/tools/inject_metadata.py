@@ -141,9 +141,7 @@ def inject_metadata(
     def get_virtual_size(elf_file):
         """returns the virtual size (static memory usage, .text + .data + .bss) in bytes"""
 
-        readelf_bss_process = Popen(
-            f"{tool('readelf')} -S '{elf_file}'", shell=True, stdout=PIPE
-        )
+        readelf_bss_process = Popen([tool("readelf"), "-S", elf_file], stdout=PIPE)
         readelf_bss_output = readelf_bss_process.communicate()[0].decode("utf8")
 
         # readelf -S output looks like the following...
@@ -185,7 +183,7 @@ def inject_metadata(
         if last_section_end_addr != 0:
             return last_section_end_addr
 
-        sys.stderr.writeline(
+        sys.stderr.write(
             "Failed to parse ELF sections while calculating the virtual size\n"
         )
         sys.stderr.write(readelf_bss_output)

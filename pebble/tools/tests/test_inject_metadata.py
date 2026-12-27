@@ -45,7 +45,7 @@ class TestInjectMetadata(unittest.TestCase):
         def popen(command, **kwargs):
             if isinstance(command, list) and command[0].endswith("nm"):
                 output = symbols + "000000b4 D pbl_table_addr\n"
-            elif isinstance(command, str):
+            elif command[1] == "-S":
                 output = (
                     f"  [ 5] .bss NOBITS {load_size:08x} 000000 "
                     f"{virtual_size - load_size:06x} 00 WA 0 0 4\n"
