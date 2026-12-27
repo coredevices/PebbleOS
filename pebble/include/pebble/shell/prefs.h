@@ -162,6 +162,12 @@ void touch_set_globally_enabled(bool enable);
 bool touch_navigation_menu_is_enabled(void);
 void touch_set_navigation_menu_enabled(bool enable);
 
+// Whether notification popups respond to touch navigation. The Notifications app
+// always does. Only has an effect while touch navigation itself is on (see
+// above). Defaults to on.
+bool touch_navigation_notifications_is_enabled(void);
+void touch_set_navigation_notifications_enabled(bool enable);
+
 // Touch haptics: effects that answer touch gestures on menus (a tick as the
 // selection moves, a soft vibration while a list is pulled past its end).
 // Buttons never play them.

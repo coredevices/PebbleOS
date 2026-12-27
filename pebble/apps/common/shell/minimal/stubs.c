@@ -118,6 +118,13 @@ bool touch_navigation_menu_is_enabled(void) {
 void touch_set_navigation_menu_enabled(bool enable) {
 }
 
+bool touch_navigation_notifications_is_enabled(void) {
+  return false;
+}
+
+void touch_set_navigation_notifications_enabled(bool enable) {
+}
+
 bool touch_haptics_is_enabled(void) {
   return false;
 }

@@ -165,6 +165,8 @@ typedef struct SwapLayer {
    * makes the init/focus re-registration idempotent).
    */
   bool touch_registered;
+  /* The owner turned touch off: registration is refused until it is turned back on. */
+  bool touch_disabled;
   /** @endcond */
 #endif
 } SwapLayer;
@@ -243,6 +245,17 @@ void swap_layer_set_click_config_onto_window(SwapLayer *swap_layer, struct Windo
 bool swap_layer_attempt_layer_swap(SwapLayer *swap_layer, ScrollDirection direction);
 
 #ifdef CONFIG_TOUCH
+/**
+ * @brief Set whether the swap layer responds to touch.
+ *
+ * Enabled by default. While disabled, the swap layer stays out of the touch-navigation registry,
+ * including when its window regains focus. Buttons are not affected.
+ *
+ * @param swap_layer Swap layer.
+ * @param enabled true to respond to touch.
+ */
+void swap_layer_set_touch_enabled(SwapLayer *swap_layer, bool enabled);
+
 /**
  * @brief Scroll the current layout by a pixel delta without animation.
  *
