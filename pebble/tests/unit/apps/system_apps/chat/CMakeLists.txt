@@ -13,3 +13,9 @@ pebble_unit_test(test_chat_warp
   SOURCES
     pebble/apps/common/services/timeline/chat_warp_map.c
 )
+
+pebble_unit_test(test_chat_typing
+  SOURCES
+    pebble/apps/normal/system/chat/chat_typing.c
+  INCLUDES pebble/apps/normal/system/chat
+)

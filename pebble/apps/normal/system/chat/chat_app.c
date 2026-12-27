@@ -5,7 +5,7 @@
 
 #include "../send_text/send_text.h"
 #include "chat_images.h"
-#include "kb_words.h"
+#include "chat_typing.h"
 
 #include <ctype.h>
 #include <limits.h>
@@ -153,6 +153,14 @@ typedef enum {
   DoGif
 } Action;
 
+#ifdef CONFIG_TOUCH
+#define KEY_SUGGESTION 4
+typedef struct {
+  // -1 if there's no key.
+  int8_t row, index;
+} Key;
+#endif
+
 typedef struct ChatApp {
   Window window;
   struct pbl_wire_subscriber events, changes;
@@ -215,7 +223,7 @@ typedef struct ChatApp {
     int16_t y;
   } path[8];
   int velocity, samples;
-  bool touching, caps;
+  bool touching;
 #endif
 #if PBL_ROUND
   ChatWarpMap warp;
@@ -223,16 +231,19 @@ typedef struct ChatApp {
   DictationSession *voice;
 #ifdef CONFIG_TOUCH
   GPoint start, last;
-  bool dragged, shift, symbols;
-  int suggestions, word_start;
+  bool dragged;
+  ChatTyping typing;
+  Key pressed;
+  AppTimer *repeat;
+  int repeats;
+  // The letters which the finger went over, and its path in the units of kb_words.
   char trace[41];
   uint8_t xs[64], ys[64], points;
-  uint8_t tap_x[KB_WORD_MAX], tap_y[KB_WORD_MAX], taps;
-  char words[3][KB_WORD_MAX];
+  bool swiping;
+  GPoint trail[10];
+  int trail_len;
   // The phone knows more words. Its answer is used if nothing else was typed by then.
   uint16_t words_request;
-  bool swiped, capital;
-  int corrections, swipe_start;
 #endif
 } ChatApp;
 
@@ -414,6 +425,16 @@ static void prv_inbox(ChatApp *app) {
   prv_align_list(app);
 }
 
+#ifdef CONFIG_TOUCH
+static void prv_release_key(ChatApp *app) {
+  if (app->repeat)
+    app_timer_cancel(app->repeat);
+  app->repeat = nullptr;
+  app->pressed.row = -1;
+  app->swiping = false;
+}
+#endif
+
 static void prv_stop_gesture(ChatApp *app) {
 #ifdef CONFIG_TOUCH
   if (app->tap_menu)
@@ -422,6 +443,7 @@ static void prv_stop_gesture(ChatApp *app) {
     app_timer_cancel(app->fling);
   app->tap_menu = app->fling = nullptr;
   app->touching = false;
+  prv_release_key(app);
 #endif
 }
 
@@ -938,7 +960,6 @@ static void prv_find_gifs(ChatApp *app, const char *query) {
 #endif
 
 #ifdef CONFIG_TOUCH
-static void prv_swiped(ChatApp *app, size_t len);
 static void prv_phone_words(ChatApp *app, ChatBytes found);
 #endif
 
@@ -1191,6 +1212,8 @@ static void prv_events(void *data, void *context) {
 }
 
 static void prv_send(ChatApp *app) {
+  for (size_t len = strlen(app->draft); len && app->draft[len - 1] == ' ';)
+    app->draft[--len] = 0;
   if (!app->draft[0] || !(app->current.flags & ChatCanSend))
     return;
   if (app->editing) {
@@ -1346,199 +1369,223 @@ static void prv_ask_words(ChatApp *app, const char *keys, size_t len, bool swipe
                 ChatRequest){.command = ChatWords, .title = keys, .subtitle = path, .body = before})
           : 0;
   app->words_request = PBL_MAX(0, id);
-  app->swiped = swiped;
 }
 
-static void prv_capitalize(ChatApp *app) {
-  for (int i = 0; app->capital && i < app->suggestions; i++)
-    app->words[i][0] = toupper((unsigned char)app->words[i][0]);
-}
-
-static void prv_suggest(ChatApp *app) {
+// Ask the phone about the word being typed.
+static void prv_typed(ChatApp *app) {
   prv_cancel(&app->words_request);
-  char *text = app->draft;
-  int n = strlen(text);
-  int start = n;
-  while (start && isalpha((unsigned char)text[start - 1]))
-    --start;
-  app->word_start = start;
-  char prefix[KB_WORD_MAX];
-  app->suggestions = 0;
-  if (n == start || n - start >= KB_WORD_MAX)
-    return;
-  for (int i = start; i <= n; i++)
-    prefix[i - start] = tolower((unsigned char)text[i]);
-  if (app->taps != n - start)
-    app->taps = 0;
-  if (app->taps >= 2)
-    app->suggestions = kb_words_taps(prefix, app->tap_x, app->tap_y, app->taps, app->words, 1);
-  if (!app->suggestions && n - start > 1 && kb_words_correct(prefix, app->words[0], KB_WORD_MAX))
-    app->suggestions++;
-  app->corrections = app->suggestions;
-  app->suggestions +=
-      kb_words_complete(prefix, app->words + app->suggestions, 3 - app->suggestions);
-  app->capital = app->shift || isupper((unsigned char)text[start]);
-  prv_capitalize(app);
-  prv_ask_words(app, prefix, start, false);
+  if (app->typing.prefix[0])
+    prv_ask_words(app, app->typing.prefix, app->typing.word_start, false);
 }
 
 static void prv_phone_words(ChatApp *app, ChatBytes found) {
+  ChatTyping *t = &app->typing;
+  if (!found.size)
+    return;
   // Only the watch knows where each key was tapped, so its corrections stay first.
-  int first = app->swiped ? 0 : app->corrections, n = first;
-  while (found.size && n < (int)PBL_ARRAY_SIZE(app->words)) {
+  t->suggestions = t->prefix[0] ? t->corrections : 0;
+  while (found.size) {
     const uint8_t *end = memchr(found.data, '\n', found.size);
     size_t len = end ? (size_t)(end - found.data) : found.size;
     if (len && len < KB_WORD_MAX) {
       char word[KB_WORD_MAX];
       prv_copy(word, sizeof(word), (ChatBytes){found.data, len});
-      int i = 0;
-      while (i < n && strcasecmp(app->words[i], word))
-        ++i;
-      if (i == n)
-        strcpy(app->words[n++], word);
+      chat_typing_add_word(t, word);
     }
     len += end != nullptr;
     found.data += len;
     found.size -= len;
   }
-  if (n == first)
-    return;
-  app->suggestions = n;
-  prv_capitalize(app);
-  if (app->swiped)
-    prv_swiped(app, app->swipe_start);
+  if (!t->prefix[0])
+    chat_typing_put_swiped(t);
 }
 
 static void prv_keyboard(ChatApp *app) {
   app->screen = Keyboard;
-  app->taps = 0;
-  app->caps = false;
   app->last_shift = 0;
-  app->shift = !app->draft[0];
-  app->symbols = false;
-  prv_suggest(app);
+  prv_release_key(app);
+  chat_typing_start(&app->typing, app->draft, sizeof(app->draft), app->editing);
+  prv_typed(app);
 }
-// Normalize the round and rectangular key rows to the word engine's 160 x 48 grid.
+
+#define NO_KEY ((Key){-1, -1})
+#define KEY_H  (chat_key_rect(1, 0).origin.y - chat_key_rect(0, 0).origin.y)
+
+static Key prv_key_at(ChatApp *app, GPoint p) {
+  int top = chat_key_rect(0, 0).origin.y - 1;
+  if (p.y < top) {
+    int i = p.x * 3 / WIDTH;
+    if (p.y >= top - 25 && i >= 0 && i < app->typing.suggestions)
+      return (Key){KEY_SUGGESTION, i};
+    // A finger this close meant a letter.
+    if (p.y < top - 5)
+      return NO_KEY;
+  }
+  if (p.y > top + 4 * KEY_H + 10)
+    return NO_KEY;
+  int row = PBL_MAX(0, PBL_MIN(3, (p.y - top) / KEY_H)), i = 0;
+  while (i < kb_row_key_count(row) - 1 && p.x >= chat_key_rect(row, i + 1).origin.x - 1)
+    ++i;
+  return (Key){row, i};
+}
+
+static bool prv_is_shift(Key key) {
+  return key.row == 2 && key.index == 0;
+}
+static bool prv_is_delete(Key key) {
+  return key.row == 2 && key.index == 8;
+}
+// What it types, or 0.
+static char prv_key_char(ChatApp *app, Key key) {
+  if (key.row < 0 || key.row > 3 || prv_is_shift(key) || prv_is_delete(key) ||
+      (key.row == 3 && (!key.index || key.index == 4)))
+    return 0;
+  char label[2];
+  return chat_key(key.row, key.index, app->typing.symbols, app->typing.shift, label)[0];
+}
+static bool prv_is_letter(ChatApp *app, Key key) {
+  return !app->typing.symbols && key.row < 3 && prv_key_char(app, key);
+}
+
+// Put a point on the word engine's 160 x 48 grid, whatever the shape of the key rows.
+static void prv_grid_point(GPoint p, uint8_t *x, uint8_t *y) {
+  int dy = (p.y - chat_key_rect(0, 0).origin.y + 1) * 16 / KEY_H;
+  *y = PBL_MAX(0, PBL_MIN(47, dy));
+  int row = *y / 16;
+  GRect first = chat_key_rect(row, 0), last = chat_key_rect(row, kb_row_key_count(row) - 1);
+  int dx = (p.x - first.origin.x + 1) * (row == 1 ? 144 : 160) /
+               (last.origin.x + last.size.w - first.origin.x + 2) +
+           (row == 1 ? 8 : 0);
+  *x = PBL_MAX(0, PBL_MIN(159, dx));
+}
+
 static void prv_trace(ChatApp *app, GPoint p) {
-  if (app->screen != Keyboard || app->symbols || app->points >= PBL_ARRAY_SIZE(app->xs))
+  uint8_t x, y;
+  prv_grid_point(p, &x, &y);
+  int n = app->points;
+  int dx = n ? x - app->xs[n - 1] : 0, dy = n ? y - app->ys[n - 1] : 0;
+  // At least a quarter of a key apart. When full, keep the latest, or the word's end would be lost.
+  if (!n || dx * dx + dy * dy >= 16) {
+    n = PBL_MIN(n, (int)PBL_ARRAY_SIZE(app->xs) - 1);
+    app->xs[n] = x;
+    app->ys[n] = y;
+    app->points = n + 1;
+  }
+  Key key = prv_key_at(app, p);
+  if (!prv_is_letter(app, key))
     return;
-  for (int row = 0; row < 3; row++) {
-    GRect first = chat_key_rect(row, 0);
-    GRect last = chat_key_rect(row, kb_row_key_count(row) - 1);
-    int dy = p.y - first.origin.y + 1;
-    if (dy < 0 || dy >= first.size.h + 2)
-      continue;
-    int x = (p.x - first.origin.x + 1) * (row == 1 ? 144 : 160) /
-                (last.origin.x + last.size.w - first.origin.x + 2) +
-            (row == 1 ? 8 : 0);
-    int left = row == 2 ? 24 : row * 8;
-    if (x < left || x >= 160 - left)
+  char ch = tolower((uint8_t)prv_key_char(app, key));
+  size_t len = strlen(app->trace);
+  if (len && app->trace[len - 1] == ch)
+    return;
+  len = PBL_MIN(len, sizeof(app->trace) - 2);
+  app->trace[len] = ch;
+  app->trace[len + 1] = 0;
+}
+
+// Two letters besides the first make a swipe. Fewer are a finger sliding to the right key.
+static bool prv_is_swipe(const char *trace) {
+  int others = 0;
+  for (int i = 1; *trace && trace[i] && others < 2; i++)
+    others += memchr(trace, trace[i], i) == nullptr;
+  return others >= 2;
+}
+
+static void prv_key_move(ChatApp *app, GPoint p) {
+  if (!app->trace[0])
+    return;
+  // Fast fingers skip keys between two events.
+  GPoint from = app->last;
+  int steps = PBL_MAX(abs(p.x - from.x), abs(p.y - from.y)) / 4 + 1;
+  for (int i = 1; i <= steps; i++)
+    prv_trace(app,
+              GPoint(from.x + (p.x - from.x) * i / steps, from.y + (p.y - from.y) * i / steps));
+  app->swiping = app->swiping || prv_is_swipe(app->trace);
+  GPoint *trail = app->trail;
+  if (app->trail_len == PBL_ARRAY_SIZE(app->trail))
+    memmove(trail, trail + 1, --app->trail_len * sizeof(*trail));
+  trail[app->trail_len++] = p;
+  if (app->swiping) {
+    app->pressed = NO_KEY;
+  } else {
+    // Only once it's clearly on another key, as a fingertip rolls.
+    GRect held = grect_inset(chat_key_rect(app->pressed.row, app->pressed.index), GEdgeInsets(-3));
+    Key key = prv_key_at(app, p);
+    if (grect_contains_point(&held, &p) || !prv_key_char(app, key) ||
+        (key.row == app->pressed.row && key.index == app->pressed.index))
       return;
-    char label[2];
-    char key = chat_key(row, (x - left) / 16 + (row == 2), false, false, label)[0];
-    size_t n = strlen(app->trace);
-    if (n < sizeof(app->trace) - 1 && (!n || app->trace[n - 1] != key)) {
-      app->trace[n] = key;
-      app->trace[n + 1] = 0;
-    }
-    app->xs[app->points] = x;
-    app->ys[app->points++] = row * 16 + dy * 16 / (first.size.h + 2);
-    return;
+    app->pressed = key;
   }
+  prv_draw(app);
 }
 
-// Put the best word for a swipe after the first len bytes.
-static void prv_swiped(ChatApp *app, size_t len) {
-  char *text = app->draft;
-  bool space = len && text[len - 1] != ' ';
-  if (len + space + strlen(app->words[0]) + 2 > sizeof(app->draft)) {
-    app->suggestions = 0;
+static void prv_repeat_delete(void *context) {
+  ChatApp *app = context;
+  app->repeat = nullptr;
+  if (app->screen != Keyboard || !app->draft[0])
     return;
-  }
-  text[len] = 0;
-  if (space)
-    text[len++] = ' ';
-  app->word_start = len;
-  strcpy(text + len, app->words[0]);
-  strcat(text, " ");
-  app->shift = false;
+  if (++app->repeats > 12)
+    chat_typing_delete_word(&app->typing);
+  else
+    chat_typing_delete(&app->typing);
+  prv_typed(app);
+  app->repeat = app_timer_register(90, prv_repeat_delete, app);
+  prv_draw(app);
 }
 
-static void prv_key(ChatApp *app, int x, int y) {
-  char *text = app->draft;
-  size_t cap = sizeof(app->draft);
-  size_t len = strlen(text);
-  int top = chat_key_rect(0, 0).origin.y;
-  if (app->points >= 3 && strlen(app->trace) >= 3) {
+static void prv_key_down(ChatApp *app, GPoint p) {
+  prv_release_key(app);
+  app->pressed = prv_key_at(app, p);
+  app->points = 0;
+  app->trace[0] = 0;
+  app->trail_len = 0;
+  if (prv_is_delete(app->pressed)) {
+    chat_typing_delete(&app->typing);
+    prv_typed(app);
+    app->repeats = 0;
+    app->repeat = app_timer_register(450, prv_repeat_delete, app);
+  } else if (prv_is_letter(app, app->pressed)) {
+    prv_trace(app, p);
+    app->trail[app->trail_len++] = p;
+  }
+  prv_draw(app);
+}
+
+static void prv_key_up(ChatApp *app, GPoint p) {
+  ChatTyping *t = &app->typing;
+  Key key = app->pressed, end = prv_key_at(app, p);
+  bool swiped = app->swiping;
+  prv_release_key(app);
+  if (swiped) {
     prv_cancel(&app->words_request);
-    app->suggestions = kb_words_swipe(app->trace, app->xs, app->ys, app->points, app->words, 3);
-    app->capital = app->shift;
-    app->swipe_start = len;
-    app->taps = 0;
-    prv_ask_words(app, app->trace, len, true);
-    if (app->suggestions) {
-      prv_capitalize(app);
-      prv_swiped(app, len);
-    }
+    chat_typing_swipe(t, app->trace, app->xs, app->ys, app->points);
+    prv_ask_words(app, app->trace, t->swipe_start, true);
     return;
   }
-  if (y < top) {
-    int index = x * 3 / WIDTH;
-    if (y >= top - 26 && index >= 0 && index < app->suggestions) {
-      char *word = app->words[index];
-      if (app->word_start + strlen(word) + 2 <= cap) {
-        strcpy(text + app->word_start, word);
-        strcat(text, " ");
-        app->shift = false;
-        prv_suggest(app);
-      }
-    }
+  char ch = prv_key_char(app, key);
+  if (ch ? !prv_key_char(app, end) : key.row != end.row || key.index != end.index)
+    return;
+  if (ch) {
+    uint8_t x, y;
+    prv_grid_point(p, &x, &y);
+    chat_typing_char(t, ch, x, y);
+  } else if (key.row == KEY_SUGGESTION) {
+    chat_typing_pick(t, key.index);
+  } else if (prv_is_shift(key)) {
+    uint64_t now = pbl_uptime_ms();
+    chat_typing_shift(t, app->last_shift && now - app->last_shift < 400);
+    app->last_shift = now;
+    return;
+  } else if (key.row == 3 && !key.index) {
+    chat_typing_symbols(t);
+    return;
+  } else if (key.row == 3) {
+    prv_send(app);
+    return;
+  } else {
     return;
   }
-  for (int row = 0; row < 4; row++)
-    for (int i = 0; i < kb_row_key_count(row); i++) {
-      GRect key = chat_key_rect(row, i);
-      if (x < key.origin.x - 1 || x > key.origin.x + key.size.w || y < key.origin.y - 1 ||
-          y > key.origin.y + key.size.h)
-        continue;
-      if (row == 2 && !i) {
-        uint64_t now = pbl_uptime_ms();
-        if (!app->symbols && app->shift && !app->caps && app->last_shift &&
-            now - app->last_shift < 300) {
-          app->caps = true;
-        } else {
-          app->caps = false;
-          app->shift = !app->shift;
-        }
-        app->last_shift = now;
-      } else if (row == 2 && i == 8) {
-        if (len) {
-          do {
-            len--;
-          } while (len && ((uint8_t)text[len] & 0xc0) == 0x80);
-          text[len] = 0;
-        }
-      } else if (row == 3 && !i) {
-        app->caps = false;
-        app->symbols = !app->symbols;
-        app->shift = false;
-      } else if (row == 3 && i == 4) {
-        prv_send(app);
-        return;
-      } else if (len + 1 < cap) {
-        char label[2];
-        text[len] = chat_key(row, i, app->symbols, app->shift, label)[0];
-        text[len + 1] = 0;
-        if (app->points && app->taps < KB_WORD_MAX && isalpha((unsigned char)text[len])) {
-          app->tap_x[app->taps] = app->xs[app->points - 1];
-          app->tap_y[app->taps++] = app->ys[app->points - 1];
-        }
-        if (!app->symbols)
-          app->shift = app->caps;
-      }
-      prv_suggest(app);
-      return;
-    }
+  prv_typed(app);
 }
 
 static void prv_draw_keyboard(ChatApp *app, GContext *ctx) {
@@ -1561,17 +1608,25 @@ static void prv_draw_keyboard(ChatApp *app, GContext *ctx) {
   while (((uint8_t)text[lo] & 0xc0) == 0x80)
     ++lo;
   chat_view_input(ctx, top, text + lo);
-  for (int i = 0; i < app->suggestions; i++)
-    chat_view_key(ctx, GRect(i * WIDTH / 3 + 2, top - 22, WIDTH / 3 - 3, 20), app->words[i], false,
-                  false);
+  const ChatTyping *t = &app->typing;
+  Key pressed = app->pressed;
+  for (int i = 0; i < t->suggestions; i++)
+    chat_view_key(
+        ctx, GRect(i * WIDTH / 3 + 2, top - 22, WIDTH / 3 - 3, 20), t->words[i], false,
+        (!i && (t->undo || t->swiped)) != (pressed.row == KEY_SUGGESTION && pressed.index == i));
   for (int row = 0; row < 4; row++)
     for (int i = 0; i < kb_row_key_count(row); i++) {
       char label[2];
       bool special = (row == 2 && (!i || i == 8)) || (row == 3 && !i);
-      bool accent = (row == 3 && i == 4) || (row == 2 && !i && app->shift && !app->symbols);
-      chat_view_key(ctx, chat_key_rect(row, i), chat_key(row, i, app->symbols, app->shift, label),
-                    special, accent);
+      bool accent = (row == 3 && i == 4) || (row == 2 && !i && t->shift && !t->symbols);
+      chat_view_key(ctx, chat_key_rect(row, i), chat_key(row, i, t->symbols, t->shift, label),
+                    special, accent != (pressed.row == row && pressed.index == i));
     }
+  char ch = prv_key_char(app, pressed);
+  if (ch && ch != ' ')
+    chat_view_key_preview(ctx, chat_key_rect(pressed.row, pressed.index), ch);
+  if (app->swiping)
+    chat_view_trail(ctx, app->trail, app->trail_len);
 }
 #endif
 
@@ -2545,6 +2600,7 @@ static void prv_touch(const TouchEvent *event, void *context) {
   ChatApp *app = context;
   if (event->non_navigational || app_window_stack_get_top_window() != &app->window) {
     app->touching = false;
+    prv_release_key(app);
     return;
   }
   GPoint p = GPoint(event->x, event->y);
@@ -2559,17 +2615,16 @@ static void prv_touch(const TouchEvent *event, void *context) {
     prv_track(app, p.y);
     app->down_at = pbl_uptime_ms();
     app->last = app->start = p;
-    app->points = 0;
-    app->trace[0] = 0;
-    prv_trace(app, p);
     app->dragged = false;
+    if (app->screen == Keyboard)
+      prv_key_down(app, p);
     return;
   }
   if (!app->touching)
     return;
   if (event->type == TouchEvent_PositionUpdate) {
     if (app->screen == Keyboard) {
-      prv_trace(app, p);
+      prv_key_move(app, p);
       app->last = p;
       return;
     }
@@ -2593,10 +2648,10 @@ static void prv_touch(const TouchEvent *event, void *context) {
   app->touching = false;
   p = app->last;
   if (app->screen == Keyboard) {
-    if (p.y < chat_key_rect(0, 0).origin.y - 52)
+    if (app->start.y < chat_key_rect(0, 0).origin.y - 52)
       prv_back(app);
     else
-      prv_key(app, p.x, p.y);
+      prv_key_up(app, p);
     prv_draw(app);
     return;
   }

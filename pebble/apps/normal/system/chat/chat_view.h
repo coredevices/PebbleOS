@@ -48,6 +48,8 @@ GColor chat_view_bg(void);
 int chat_view_height(const char *text, int width);
 #ifdef CONFIG_TOUCH
 void chat_view_key(GContext *ctx, GRect box, const char *key, bool special, bool accent);
+void chat_view_key_preview(GContext *ctx, GRect key, char ch);
+void chat_view_trail(GContext *ctx, const GPoint *points, int count);
 void chat_view_input(GContext *ctx, int top, const char *text);
 GRect chat_key_rect(int row, int index);
 int kb_row_key_count(int row);

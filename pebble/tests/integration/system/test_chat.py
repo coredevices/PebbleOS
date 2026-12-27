@@ -678,5 +678,5 @@ def test_edit_with_words_from_phone(chat, ui):
         71 * width // 100 if width == height else 90 * width // 100,
         height - (36 if width == height else 14),
     )
-    chat.result(chat.act(EDIT, key, "Oh yodel "))
+    chat.result(chat.act(EDIT, key, "Oh yodel"))
     ui.press(Button.BACK, presses=2)

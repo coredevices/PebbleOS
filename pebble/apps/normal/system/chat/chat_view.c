@@ -727,6 +727,39 @@ void chat_view_key(GContext *ctx, GRect box, const char *key, bool special, bool
   graphics_draw_text(ctx, key, small ? font_bold14() : font_bold18(), box, GTextOverflowModeFill,
                      GTextAlignmentCenter, nullptr);
 }
+// The key under the finger, above it.
+void chat_view_key_preview(GContext *ctx, GRect key, char ch) {
+  enum {
+    W = 36,
+    H = 40
+  };
+  int center = key.origin.x + key.size.w / 2;
+  int y = PBL_MAX(2, key.origin.y - 48 - H), left = 2, right = PBL_DISPLAY_WIDTH - 2;
+  if (PBL_ROUND)
+    round_span(y, y + H, 2, &left, &right);
+  GRect head = GRect(PBL_MAX(left, PBL_MIN(right - W, center - W / 2)), y, W, H);
+  int tip = PBL_MAX(head.origin.x + 8, PBL_MIN(head.origin.x + W - 8, center));
+  GPoint outline[] = {{tip - 12, y + H - 2}, {tip + 12, y + H - 2}, {tip, y + H + 15}};
+  GPoint tail[] = {{tip - 9, y + H - 2}, {tip + 9, y + H - 2}, {tip, y + H + 11}};
+  graphics_context_set_fill_color(ctx, GColorDarkGray);
+  graphics_fill_round_rect_by_value(ctx, grect_inset(head, GEdgeInsets(-2)), 8, GCornersAll);
+  fill_polygon(ctx, outline, PBL_ARRAY_SIZE(outline), GColorDarkGray);
+  graphics_context_set_fill_color(ctx, GColorWhite);
+  graphics_fill_round_rect_by_value(ctx, head, 6, GCornersAll);
+  fill_polygon(ctx, tail, PBL_ARRAY_SIZE(tail), GColorWhite);
+  graphics_context_set_text_color(ctx, GColorBlack);
+  graphics_draw_text(ctx, (char[]){ch, 0}, fonts_get_system_font(FONT_KEY_GOTHIC_28_BOLD), head,
+                     GTextOverflowModeFill, GTextAlignmentCenter, nullptr);
+}
+// Thicker towards the finger.
+void chat_view_trail(GContext *ctx, const GPoint *points, int count) {
+  for (int i = 1; i < count; i++) {
+    graphics_context_set_stroke_color(ctx, GColorCobaltBlue);
+    graphics_context_set_stroke_width(ctx, 2 + i * 3 / count);
+    graphics_draw_line(ctx, points[i - 1], points[i]);
+  }
+  graphics_context_set_stroke_width(ctx, 1);
+}
 void chat_view_input(GContext *ctx, int top, const char *text) {
   graphics_context_set_fill_color(ctx, GColorDarkGray);
   graphics_fill_round_rect_by_value(
