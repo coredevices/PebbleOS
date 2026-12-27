@@ -611,6 +611,167 @@ static void prv_backlight_submenu_push(void) {
 }
 #endif // CONFIG_BACKLIGHT
 
+// Touch submenu
+//////////////////////////////////////////////////////////////////////////////
+
+#ifdef CONFIG_TOUCH
+typedef struct SettingsTouchData {
+  SettingsCallbacks callbacks;
+} SettingsTouchData;
+
+// Touch Navigation needs the touchscreen, and the items after it need Touch Navigation. Items
+// without effect are hidden.
+enum SettingsTouchItem {
+  SettingsTouchEnabled,
+  SettingsTouchNavigation,
+#ifdef CONFIG_HAPTICS
+  SettingsTouchHaptics,
+#endif
+  NumSettingsTouchItems
+};
+
+static uint16_t prv_touch_num_rows_cb(SettingsCallbacks *context) {
+  if (!touch_is_globally_enabled()) {
+    return SettingsTouchEnabled + 1;
+  }
+  if (!touch_navigation_menu_is_enabled()) {
+    return SettingsTouchNavigation + 1;
+  }
+  return NumSettingsTouchItems;
+}
+
+#define TOUCH_HINT_VERTICAL_MARGIN_PX (4)
+
+static const char *prv_touch_get_hint(SettingsTouchData *data) {
+  return touch_is_globally_enabled()
+             ? pbl_i18n_get("Enable touch navigation to see available options", data)
+             : pbl_i18n_get("Enable touchscreen to see available options", data);
+}
+
+static GRect prv_touch_get_hint_box(void) {
+  const int16_t inset = menu_cell_basic_horizontal_inset() * 3;
+  return GRect(inset, TOUCH_HINT_VERTICAL_MARGIN_PX, PBL_DISPLAY_WIDTH - inset * 2,
+               PBL_DISPLAY_HEIGHT);
+}
+
+// The hint takes the place of the hidden rows, below the last visible one.
+static int16_t prv_touch_get_hint_height(SettingsTouchData *data, uint16_t row) {
+  const uint16_t num_rows = prv_touch_num_rows_cb(&data->callbacks);
+  if (num_rows == NumSettingsTouchItems || row != num_rows - 1) {
+    return 0;
+  }
+  const GSize size = graphics_text_layout_get_max_used_size(
+      graphics_context_get_current_context(), prv_touch_get_hint(data),
+      system_theme_get_font(TextStyleFont_MenuCellSubtitle), prv_touch_get_hint_box(),
+      GTextOverflowModeWordWrap, GTextAlignmentCenter, nullptr);
+  return size.h + TOUCH_HINT_VERTICAL_MARGIN_PX * 2;
+}
+
+static void prv_touch_draw_hint(SettingsTouchData *data, GContext *ctx, const GRect *cell_bounds,
+                                int16_t hint_height) {
+  const GRect bounds = GRect(cell_bounds->origin.x, cell_bounds->size.h - hint_height,
+                             cell_bounds->size.w, hint_height);
+  // The hint is not part of the row's highlight.
+  graphics_context_set_fill_color(ctx, system_theme_get_bg_color());
+  graphics_fill_rect(ctx, &bounds);
+
+  GRect box = prv_touch_get_hint_box();
+  box.origin.y += bounds.origin.y;
+  box.size.h = hint_height;
+  graphics_context_set_text_color(ctx, system_theme_get_fg_color());
+  graphics_draw_text(ctx, prv_touch_get_hint(data),
+                     system_theme_get_font(TextStyleFont_MenuCellSubtitle), box,
+                     GTextOverflowModeWordWrap, GTextAlignmentCenter, nullptr);
+}
+
+static int16_t prv_touch_row_height_cb(SettingsCallbacks *context, uint16_t row, bool is_selected) {
+  const int16_t height = PBL_IF_RECT_ELSE(menu_cell_basic_cell_height(),
+                                          is_selected ? MENU_CELL_ROUND_FOCUSED_SHORT_CELL_HEIGHT
+                                                      : MENU_CELL_ROUND_UNFOCUSED_TALL_CELL_HEIGHT);
+  return height + prv_touch_get_hint_height((SettingsTouchData *)context, row);
+}
+
+static void prv_touch_select_click_cb(SettingsCallbacks *context, uint16_t row) {
+  switch (row) {
+    case SettingsTouchEnabled:
+      // The global touch kill switch:
+      // off = sensor down, events dropped, nothing touch-driven anywhere.
+      touch_set_globally_enabled(!touch_is_globally_enabled());
+      break;
+    case SettingsTouchNavigation:
+      touch_set_navigation_menu_enabled(!touch_navigation_menu_is_enabled());
+      break;
+#ifdef CONFIG_HAPTICS
+    case SettingsTouchHaptics:
+      touch_set_haptics_enabled(!touch_haptics_is_enabled());
+      break;
+#endif
+    default:
+      pbl_panic();
+  }
+  settings_menu_reload_data(SettingsMenuItemDisplay);
+  settings_menu_mark_dirty(SettingsMenuItemDisplay);
+}
+
+static void prv_touch_draw_row_cb(SettingsCallbacks *context, GContext *ctx,
+                                  const Layer *cell_layer, uint16_t row, bool selected) {
+  SettingsTouchData *data = (SettingsTouchData *)context;
+  const char *title = nullptr;
+  bool enabled = false;
+  switch (row) {
+    case SettingsTouchEnabled:
+      title = pbl_i18n_noop("Touchscreen");
+      enabled = touch_is_globally_enabled();
+      break;
+    case SettingsTouchNavigation:
+      title = pbl_i18n_noop("Touch Navigation");
+      enabled = touch_navigation_menu_is_enabled();
+      break;
+#ifdef CONFIG_HAPTICS
+    case SettingsTouchHaptics:
+      title = pbl_i18n_noop("Touch Haptics");
+      enabled = touch_haptics_is_enabled();
+      break;
+#endif
+    default:
+      pbl_panic();
+  }
+  const char *subtitle = enabled ? pbl_i18n_noop("On") : pbl_i18n_noop("Off");
+  const int16_t hint_height = prv_touch_get_hint_height(data, row);
+  ((Layer *)cell_layer)->bounds.size.h -= hint_height;
+  menu_cell_basic_draw(ctx, cell_layer, pbl_i18n_get(title, data), pbl_i18n_get(subtitle, data),
+                       nullptr);
+  ((Layer *)cell_layer)->bounds.size.h += hint_height;
+  if (hint_height) {
+    prv_touch_draw_hint(data, ctx, &cell_layer->bounds, hint_height);
+  }
+}
+
+static void prv_touch_deinit_cb(SettingsCallbacks *context) {
+  SettingsTouchData *data = (SettingsTouchData *)context;
+  pbl_i18n_free_all(data);
+  app_free(data);
+}
+
+static void prv_touch_submenu_push(void) {
+  SettingsTouchData *data = app_malloc_check(sizeof(*data));
+  *data = (SettingsTouchData){};
+
+  data->callbacks = (SettingsCallbacks){
+    .deinit = prv_touch_deinit_cb,
+    .draw_row = prv_touch_draw_row_cb,
+    .select_click = prv_touch_select_click_cb,
+    .num_rows = prv_touch_num_rows_cb,
+    .row_height = prv_touch_row_height_cb,
+  };
+
+  const char *title = pbl_i18n_noop("Touch Settings");
+  Window *window =
+      settings_window_create_with_title(SettingsMenuItemDisplay, title, &data->callbacks);
+  app_window_stack_push(window, true /* animated */);
+}
+#endif
+
 // Display top-level menu
 //////////////////////////////////////////////////////////////////////////////
 
@@ -620,11 +781,7 @@ enum SettingsDisplayItem {
   SettingsDisplayBacklightSettings,
 #endif
 #ifdef CONFIG_TOUCH
-  SettingsDisplayTouchNav,
-  SettingsDisplayTouchNavMenus,
-#ifdef CONFIG_HAPTICS
-  SettingsDisplayTouchHaptics,
-#endif
+  SettingsDisplayTouch,
 #endif
 #ifdef CONFIG_ORIENTATION_MANAGER
   SettingsDisplayOrientation,
@@ -644,19 +801,6 @@ static bool prv_display_item_is_visible(uint16_t item) {
   if (item == SettingsDisplayBacklightSettings) {
     return backlight_get_preset() == BacklightPreset_Advanced;
   }
-#endif
-#ifdef CONFIG_TOUCH
-  // The Touch Navigation row (native menu gestures) only has an effect while the master Touch
-  // switch is on.
-  if (item == SettingsDisplayTouchNavMenus) {
-    return touch_is_globally_enabled();
-  }
-#ifdef CONFIG_HAPTICS
-  // Touch haptics answer the menu gestures, so they need touch navigation too.
-  if (item == SettingsDisplayTouchHaptics) {
-    return touch_is_globally_enabled() && touch_navigation_menu_is_enabled();
-  }
-#endif
 #endif
   return true;
 }
@@ -686,19 +830,9 @@ static void prv_display_select_click_cb(SettingsCallbacks *context, uint16_t row
       break;
 #endif
 #ifdef CONFIG_TOUCH
-    case SettingsDisplayTouchNav:
-      // The master "Touch" row IS the global touch kill switch:
-      // off = sensor down, events dropped, nothing touch-driven anywhere.
-      touch_set_globally_enabled(!touch_is_globally_enabled());
+    case SettingsDisplayTouch:
+      prv_touch_submenu_push();
       break;
-    case SettingsDisplayTouchNavMenus:
-      touch_set_navigation_menu_enabled(!touch_navigation_menu_is_enabled());
-      break;
-#ifdef CONFIG_HAPTICS
-    case SettingsDisplayTouchHaptics:
-      touch_set_haptics_enabled(!touch_haptics_is_enabled());
-      break;
-#endif
 #endif
 #ifdef CONFIG_ORIENTATION_MANAGER
     case SettingsDisplayOrientation:
@@ -740,20 +874,9 @@ static void prv_display_draw_row_cb(SettingsCallbacks *context, GContext *ctx,
       break;
 #endif
 #ifdef CONFIG_TOUCH
-    case SettingsDisplayTouchNav:
-      title = pbl_i18n_noop("Touch");
-      subtitle = touch_is_globally_enabled() ? pbl_i18n_noop("On") : pbl_i18n_noop("Off");
+    case SettingsDisplayTouch:
+      title = pbl_i18n_noop("Touch Settings");
       break;
-    case SettingsDisplayTouchNavMenus:
-      title = pbl_i18n_noop("Touch Navigation");
-      subtitle = touch_navigation_menu_is_enabled() ? pbl_i18n_noop("On") : pbl_i18n_noop("Off");
-      break;
-#ifdef CONFIG_HAPTICS
-    case SettingsDisplayTouchHaptics:
-      title = pbl_i18n_noop("Touch Haptics");
-      subtitle = touch_haptics_is_enabled() ? pbl_i18n_noop("On") : pbl_i18n_noop("Off");
-      break;
-#endif
 #endif
 #ifdef CONFIG_ORIENTATION_MANAGER
     case SettingsDisplayOrientation:
