@@ -2217,38 +2217,6 @@ static void prv_draw_more_above(GContext *ctx, GColor banner_color) {
     graphics_fill_rect(ctx, &GRect(cx - i, y + i, 2 * i + 1, 1));
   }
 }
-
-//! The card's text node showing the banner name, with its box relative to the layout once the
-//! card has been measured.
-static GTextNodeText *prv_find_peek_name_node(const NotificationLayout *layout, GRect *box_out) {
-  const char *name = prv_get_string(layout, layout->banner_attr);
-  GTextNode *root = layout->view_node;
-  if (!name || !root || (root->type != GTextNodeType_Vertical)) {
-    return nullptr;
-  }
-  // The vertical container stacks its children by their measured size, margins included
-  const GTextNodeContainer *container = (const GTextNodeContainer *)root;
-  int16_t y = LAYOUT_TOP_BANNER_HEIGHT + root->offset.y;
-  for (size_t i = 0; i < container->num_nodes; i++) {
-    GTextNode *node = container->nodes[i];
-    GTextNodeText *text_node = (GTextNodeText *)node;
-    if ((node->type == GTextNodeType_Text) && text_node->text &&
-        (strcmp(text_node->text, name) == 0)) {
-      if (box_out) {
-        *box_out = (GRect){
-          .origin = {CARD_MARGIN + root->offset.x + node->offset.x, y + node->offset.y},
-          .size = {
-            PBL_DISPLAY_WIDTH - 2 * CARD_MARGIN - node->margin.w,
-            node->cached_size.h - node->margin.h
-          },
-        };
-      }
-      return text_node;
-    }
-    y += node->cached_size.h;
-  }
-  return nullptr;
-}
 #endif
 
 static PBL_NOINLINE void prv_card_render_internal(NotificationLayout *layout, GContext *ctx,
@@ -2323,22 +2291,8 @@ static PBL_NOINLINE void prv_card_render_internal(NotificationLayout *layout, GC
     .paging = PBL_IF_ROUND_ELSE(true, false),
   };
   graphics_context_set_text_color(ctx, system_theme_get_fg_color());
-#if PBL_ROUND
-  // The peek draws the name line itself while it glides into place
-  GTextNodeText *hidden_node =
-      layout->peek_name_hidden ? prv_find_peek_name_node(layout, nullptr) : nullptr;
-  if (hidden_node) {
-    hidden_node->color = system_theme_get_bg_color();
-  }
-#endif
   (text_visible ? graphics_text_node_draw : graphics_text_node_get_size)(
       layout->view_node, ctx, &box, &config, &layout->view_size);
-#if PBL_ROUND
-  if (hidden_node) {
-    hidden_node->color = GColorClear;
-  }
-#endif
-
 #if PBL_ROUND
   if (render) {
     // restore original clip box
@@ -2370,53 +2324,6 @@ static void prv_card_render(NotificationLayout *layout, GContext *ctx, bool rend
   }
   prv_card_render_internal(layout, ctx, render);
 }
-
-#if PBL_ROUND
-bool notification_layout_get_peek_name_box(LayoutLayer *layout_ref, GRect *box_out) {
-  NotificationLayout *layout = (NotificationLayout *)layout_ref;
-  // Measures the card, so its nodes have their sizes
-  prv_card_render(layout, graphics_context_get_current_context(), false /* render */);
-  GRect box;
-  const GTextNodeText *node = prv_find_peek_name_node(layout, &box);
-  // Only a single line glides into place
-  if (!node || (box.size.h > (fonts_get_font_height(node->font) * 3) / 2)) {
-    return false;
-  }
-  *box_out = box;
-  return true;
-}
-
-void notification_layout_draw_peek_name(LayoutLayer *layout_ref, GContext *ctx, const GRect *box,
-                                        GPoint box_on_screen, GColor color) {
-  NotificationLayout *layout = (NotificationLayout *)layout_ref;
-  const GTextNodeText *node = prv_find_peek_name_node(layout, nullptr);
-  if (!node) {
-    return;
-  }
-  // Laid out as the card lays it out, so it lands on the card's own pixels
-  TextLayoutExtended text_layout = {
-    .line_spacing_delta = node->line_spacing_delta,
-  };
-  const GRect page_frame = {
-    .origin = {0, prv_notif_status_bar_height()},
-    .size = {PBL_DISPLAY_WIDTH, prv_get_page_height()},
-  };
-  graphics_text_attributes_enable_screen_text_flow((TextLayout *)&text_layout,
-                                                   CARD_TEXT_FLOW_INSET);
-  graphics_text_attributes_enable_paging((TextLayout *)&text_layout, box_on_screen, page_frame);
-  graphics_context_set_text_color(ctx, color);
-  graphics_draw_text(ctx, node->text, node->font, *box, node->overflow, node->alignment,
-                     (TextLayout *)&text_layout);
-}
-
-void notification_layout_set_peek_name_hidden(LayoutLayer *layout_ref, bool hidden) {
-  NotificationLayout *layout = (NotificationLayout *)layout_ref;
-  if (layout->peek_name_hidden != hidden) {
-    layout->peek_name_hidden = hidden;
-    layer_mark_dirty(&layout->layout.layer);
-  }
-}
-#endif
 
 //////////////////////////////////////////
 // LayoutLayer API

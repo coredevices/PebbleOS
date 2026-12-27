@@ -97,6 +97,7 @@ void notification_conversation_add(NotificationConversation *conversation, const
 typedef struct {
   const CommonTimelineItemHeader *newest;
   const char *key;
+  char *item_key;
   NotificationConversation *conversation;
   //! Storage is in arrival order: a message of the same second after the newest came later.
   bool newest_seen;
@@ -113,11 +114,10 @@ static bool prv_gather_callback(void *data, const CommonTimelineItemHeader *head
       ((header->timestamp == ctx->newest->timestamp) && ctx->newest_seen)) {
     return true;
   }
-  char key[KEY_SIZE];
   const char *sender;
   const char *body = prv_string(&item->attr_list, AttributeIdBody);
-  if (body && notification_conversation_key(item, key, sizeof(key), &sender) &&
-      (strcmp(key, ctx->key) == 0)) {
+  if (body && notification_conversation_key(item, ctx->item_key, KEY_SIZE, &sender) &&
+      (strcmp(ctx->item_key, ctx->key) == 0)) {
     notification_conversation_add(ctx->conversation, &header->id, header->timestamp, sender, body);
   }
   return true;
@@ -141,7 +141,7 @@ NotificationConversation *notification_conversation_create(const TimelineItem *n
   // Off the stack: the caller is already deep in layout code. A byte over the kept size tells a
   // body that fits from one that was cut.
   char (*strings)[NOTIFICATION_CONVERSATION_TEXT_SIZE + 1] =
-      applib_malloc(5 * (NOTIFICATION_CONVERSATION_TEXT_SIZE + 1));
+      applib_malloc(5 * (NOTIFICATION_CONVERSATION_TEXT_SIZE + 1) + KEY_SIZE);
   if (!conversation || !strings) {
     applib_free(conversation);
     applib_free(strings);
@@ -158,7 +158,12 @@ NotificationConversation *notification_conversation_create(const TimelineItem *n
     .num_attributes = PBL_ARRAY_SIZE(attributes),
     .attributes = attributes,
   };
-  GatherContext ctx = {.newest = &newest->header, .key = key, .conversation = conversation};
+  GatherContext ctx = {
+    .newest = &newest->header,
+    .key = key,
+    .item_key = (char *)(strings + 5),
+    .conversation = conversation
+  };
   notification_storage_iterate_strings_after(
       newest->header.timestamp - NOTIFICATION_CONVERSATION_WINDOW_S, &attr_list,
       NOTIFICATION_CONVERSATION_TEXT_SIZE + 1, prv_gather_callback, &ctx);

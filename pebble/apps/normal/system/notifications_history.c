@@ -182,17 +182,18 @@ void notifications_history_add_item(NotificationHistory *history, const Timeline
   if (notifications_history_is_hidden(&item->header)) {
     return;
   }
-  char key_buffer[NOTIFICATION_CONVERSATION_KEY_SIZE];
-  char buffer[ATTRIBUTE_TITLE_MAX_LEN + 1];
+  // Holds a key or a sender
+  char buffer[NOTIFICATION_CONVERSATION_KEY_SIZE];
+  _Static_assert(sizeof(buffer) > ATTRIBUTE_TITLE_MAX_LEN);
   const char *key = nullptr;
   const char *sender = nullptr;
   if (history->group_by_sender && (item->header.timestamp >= history->grouping_cutoff)) {
     // A message groups as its card does (its conversation, iOS too); anything else by sender
-    key = notification_conversation_key(item, key_buffer, sizeof(key_buffer), nullptr);
+    key = notification_conversation_key(item, buffer, sizeof(buffer), nullptr);
     sender = key ? (timeline_item_is_ancs_notif(item) ? notification_conversation_name(item) : key)
                  : nullptr;
     if (!sender) {
-      key = sender = prv_group_sender_for_item(item, buffer, sizeof(buffer));
+      key = sender = prv_group_sender_for_item(item, buffer, ATTRIBUTE_TITLE_MAX_LEN + 1);
     }
   }
   if (!sender) {
