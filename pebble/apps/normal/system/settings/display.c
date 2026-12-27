@@ -627,6 +627,7 @@ enum SettingsTouchItem {
 #ifdef CONFIG_HAPTICS
   SettingsTouchHaptics,
 #endif
+  SettingsTouchNotifications,
   NumSettingsTouchItems
 };
 
@@ -706,6 +707,9 @@ static void prv_touch_select_click_cb(SettingsCallbacks *context, uint16_t row) 
       touch_set_haptics_enabled(!touch_haptics_is_enabled());
       break;
 #endif
+    case SettingsTouchNotifications:
+      touch_set_navigation_notifications_enabled(!touch_navigation_notifications_is_enabled());
+      break;
     default:
       pbl_panic();
   }
@@ -733,6 +737,10 @@ static void prv_touch_draw_row_cb(SettingsCallbacks *context, GContext *ctx,
       enabled = touch_haptics_is_enabled();
       break;
 #endif
+    case SettingsTouchNotifications:
+      title = pbl_i18n_noop("Touch on Notifications");
+      enabled = touch_navigation_notifications_is_enabled();
+      break;
     default:
       pbl_panic();
   }

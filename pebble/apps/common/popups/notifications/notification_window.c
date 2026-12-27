@@ -58,6 +58,7 @@
 #include <pebble/services/timeline/timeline_resources.h>
 #include <pebble/services/vibes/vibe_client.h>
 #include <pebble/services/vibes/vibe_score.h>
+#include <pebble/shell/prefs.h>
 #include <pebble/shell/system_theme.h>
 #include <pebble/ui/action_button.h>
 #include <pebble/ui/app_window_stack.h>
@@ -1621,6 +1622,11 @@ static void prv_init_notification_window(bool is_modal, bool allow_dismiss_all) 
 
   SwapLayer *swap_layer = &data->swap_layer;
   swap_layer_init(swap_layer, &swap_frame);
+#ifdef CONFIG_TOUCH
+  // The preference is about popups, the Notifications app always responds to touch.
+  swap_layer_set_touch_enabled(swap_layer,
+                               !is_modal || touch_navigation_notifications_is_enabled());
+#endif
   swap_layer_set_callbacks(swap_layer, data,
                            (SwapLayerCallbacks){
                              .get_layout_handler = prv_get_layout_handler,

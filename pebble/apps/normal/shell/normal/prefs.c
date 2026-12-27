@@ -118,6 +118,9 @@ static bool s_touch_enabled = true;
 #define PREF_KEY_TOUCH_NAVIGATION_MENU "touchNavMenuEnabled"
 static bool s_touch_navigation_menu_enabled = true;
 
+#define PREF_KEY_TOUCH_NAVIGATION_NOTIFICATIONS "touchNavNotifEnabled"
+static bool s_touch_navigation_notifications_enabled = true;
+
 #define PREF_KEY_TOUCH_HAPTICS "touchHapticsEnabled"
 static bool s_touch_haptics_enabled = true;
 
@@ -579,6 +582,11 @@ static bool prv_set_s_touch_navigation_menu_enabled(bool *enabled) {
     touch_nav_set_enabled(prv_touch_navigation_effective());
   }
 #endif
+  return true;
+}
+
+static bool prv_set_s_touch_navigation_notifications_enabled(bool *enabled) {
+  s_touch_navigation_notifications_enabled = *enabled;
   return true;
 }
 
@@ -1731,6 +1739,14 @@ bool touch_navigation_menu_is_enabled(void) {
 
 void touch_set_navigation_menu_enabled(bool enable) {
   prv_pref_set(PREF_KEY_TOUCH_NAVIGATION_MENU, &enable, sizeof(enable));
+}
+
+bool touch_navigation_notifications_is_enabled(void) {
+  return s_touch_navigation_notifications_enabled;
+}
+
+void touch_set_navigation_notifications_enabled(bool enable) {
+  prv_pref_set(PREF_KEY_TOUCH_NAVIGATION_NOTIFICATIONS, &enable, sizeof(enable));
 }
 
 bool touch_haptics_is_enabled(void) {

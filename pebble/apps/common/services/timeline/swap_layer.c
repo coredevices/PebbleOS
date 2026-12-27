@@ -1096,7 +1096,7 @@ static const TouchNavWidgetOps s_swap_touch_nav_ops = {
 // Registration lifecycle
 
 void swap_layer_touch_register(SwapLayer *swap_layer) {
-  if (!swap_layer || swap_layer->touch_registered) {
+  if (!swap_layer || swap_layer->touch_registered || swap_layer->touch_disabled) {
     return;
   }
   TouchNavState *state = touch_nav_get_current_state();
@@ -1143,6 +1143,15 @@ void swap_layer_touch_release(SwapLayer *swap_layer) {
   // the widget from the registry is what stops touch from routing into the now-hidden notification
   // body; the now-focused modal owns touch through the same system-slot bridge.
   swap_layer_touch_deregister(swap_layer);
+}
+
+void swap_layer_set_touch_enabled(SwapLayer *swap_layer, bool enabled) {
+  swap_layer->touch_disabled = !enabled;
+  if (enabled) {
+    swap_layer_touch_register(swap_layer);
+  } else {
+    swap_layer_touch_deregister(swap_layer);
+  }
 }
 #endif // CONFIG_TOUCH
 
