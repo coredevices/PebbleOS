@@ -169,6 +169,9 @@ typedef struct ChatApp {
   uint8_t buffer[ChatMaxReply];
   Message *messages[MAX_MESSAGES];
   int num_messages, offset, focus;
+  // Up in the chat, scrolling back down a little shows the message bar over the messages.
+  bool floating;
+  int float_run;
   bool more, online, searching, restoring, truncated;
   // Save just the exclusive cursor for each block displaced by older history.
   ChatCursor boundaries[200 / CHAT_PAGE_SIZE];
@@ -490,6 +493,7 @@ static void prv_close_thread(ChatApp *app) {
   app->reacting = false;
   app->screen = List;
   app->offset = 0;
+  app->floating = false;
   app->focus = -1;
   app->depth = 0;
   app->restoring = false;
@@ -1257,6 +1261,7 @@ static void prv_send(ChatApp *app) {
   prv_clear_draft(app);
   app->resume = false;
   app->offset = 0;
+  app->floating = false;
   app->focus = -1;
   app->screen = Thread;
 }
@@ -1581,7 +1586,11 @@ static bool prv_has_keyboard(void) {
 static GRect prv_compose(ChatApp *app) {
   int w = PBL_IF_ROUND_ELSE(140, WIDTH - 12);
   int h = app->resume ? 32 : chat_view_draft_height(app->draft);
-  return GRect((WIDTH - w) / 2, HEIGHT - BOTTOM - h + app->offset, w, h);
+  return GRect((WIDTH - w) / 2, HEIGHT - BOTTOM - h + (app->floating ? 0 : app->offset), w, h);
+}
+
+static bool prv_has_compose(ChatApp *app) {
+  return (app->current.flags & ChatCanSend) && (!app->depth || app->floating);
 }
 
 static int prv_bottom(ChatApp *app) {
@@ -1589,7 +1598,7 @@ static int prv_bottom(ChatApp *app) {
   if (app->screen == Keyboard)
     return chat_key_rect(0, 0).origin.y - 52;
 #endif
-  return (app->current.flags & ChatCanSend) ? prv_compose(app).origin.y - app->offset - 1
+  return (app->current.flags & ChatCanSend) ? HEIGHT - BOTTOM - prv_compose(app).size.h - 1
                                             : HEIGHT - BOTTOM;
 }
 
@@ -1739,7 +1748,7 @@ static void prv_draw_thread(ChatApp *app, GContext *ctx) {
         app->page ? pbl_i18n_get("Loading…", app) : pbl_i18n_get("No messages here yet", app);
     chat_view_pill(ctx, app->page ? HEADER_H + 5 : (HEIGHT + HEADER_H) / 2 - 20, text);
   }
-  if (app->screen == Thread && (app->current.flags & ChatCanSend) && !app->depth) {
+  if (app->screen == Thread && prv_has_compose(app)) {
     GRect bar = prv_compose(app);
     if (bar.origin.y < HEIGHT)
       chat_view_compose(ctx, bar, app->resume ? "" : app->draft, app->focus < 0 && !prv_latest(app),
@@ -1998,6 +2007,7 @@ static void prv_bottom_now(ChatApp *app) {
   }
   app->focus = -1;
   app->offset = 0;
+  app->floating = false;
 }
 static void prv_edit(ChatApp *app) {
   for (int i = 0; i < app->num_messages; i++) {
@@ -2307,11 +2317,26 @@ static void prv_select(ChatApp *app) {
   prv_draw(app);
 }
 
+// Shows or hides the floating message bar after scrolling this far one way. Down is positive.
+#define FLOAT_TRIGGER 20
+static void prv_float(ChatApp *app, int delta) {
+  if (delta && (delta > 0) != (app->float_run > 0))
+    app->float_run = 0;
+  app->float_run += delta;
+  if (abs(app->float_run) >= FLOAT_TRIGGER)
+    app->floating = app->float_run > 0;
+}
+
 static void prv_scroll(ChatApp *app, int delta) {
   if (app->screen == Thread) {
+    int before = app->offset;
     int range = prv_distance(app, app->num_messages) + prv_pending_height(app) - prv_bottom(app) +
                 HEADER_H + 6;
     app->offset = PBL_MAX(0, PBL_MIN(app->offset - delta, range));
+    prv_float(app, before - app->offset);
+    // It scrolls with the chat again.
+    if (!app->offset && !app->depth)
+      app->floating = false;
     if (app->offset >= range - 10 && delta < 0)
       prv_page(app);
     if (!app->offset && delta > 0)
@@ -2378,6 +2403,7 @@ static void prv_click(ClickRecognizerRef recognizer, void *context) {
 #endif
   } else if (app->screen == Thread) {
     prv_cancel_full(app);
+    prv_float(app, step * FLOAT_TRIGGER);
     int h = prv_bottom(app) - HEADER_H;
     int half = PBL_MAX(1, h / 2);
     int focus = app->focus;
@@ -2406,6 +2432,7 @@ static void prv_click(ClickRecognizerRef recognizer, void *context) {
       if (app->current.flags & ChatCanSend)
         app->focus = -1;
       app->offset = 0;
+      app->floating = false;
     } else {
       app->focus = focus;
       int bottom = prv_distance(app, focus) + prv_pending_height(app);
@@ -2639,7 +2666,7 @@ static void prv_touch(const TouchEvent *event, void *context) {
   } else if (app->screen == Thread) {
     prv_cancel_full(app);
     GRect compose = prv_compose(app);
-    if (!app->depth && p.y >= compose.origin.y - 5 && (app->current.flags & ChatCanSend)) {
+    if (prv_has_compose(app) && p.y >= compose.origin.y - 5) {
       app->focus = -1;
       if (p.x >= compose.origin.x + compose.size.w - 32 &&
           p.y >= compose.origin.y + compose.size.h - 40) {
