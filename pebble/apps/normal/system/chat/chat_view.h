@@ -37,6 +37,7 @@ void chat_view_compose(GContext *ctx, GRect rect, const char *draft, bool select
 void chat_view_emoji(GContext *ctx, GRect box, const char *glyph, bool selected, uint8_t *pixels);
 void chat_view_hint(GContext *ctx, GRect box, const char *text);
 void chat_view_text(GContext *ctx, GRect box, const char *text, bool outgoing, bool meta);
+void chat_view_quote(GContext *ctx, GRect box, const char *text, bool outgoing);
 void chat_view_full(GContext *ctx, const char *heading, const char *when, const char *text,
                     int height, int offset);
 void chat_view_sender(GContext *ctx, GPoint center, const char *sender);

@@ -891,6 +891,13 @@ void chat_view_text(GContext *ctx, GRect box, const char *text, bool outgoing, b
                      meta ? GTextOverflowModeTrailingEllipsis : GTextOverflowModeWordWrap,
                      GTextAlignmentLeft, nullptr);
 }
+void chat_view_quote(GContext *ctx, GRect box, const char *text, bool outgoing) {
+  graphics_context_set_fill_color(ctx, outgoing ? TG_ON_OUT : TG_ON_IN);
+  graphics_fill_round_rect_by_value(ctx, GRect(box.origin.x, box.origin.y + 1, 2, 13), 0,
+                                    GCornerNone);
+  chat_view_text(ctx, GRect(box.origin.x + 6, box.origin.y, box.size.w - 6, box.size.h), text,
+                 outgoing, true);
+}
 void chat_view_full(GContext *ctx, const char *heading, const char *when, const char *text,
                     int height, int offset) {
   GRect bounds = GRect(0, 0, PBL_DISPLAY_WIDTH, PBL_DISPLAY_HEIGHT);

@@ -167,6 +167,10 @@ PBL_TEST(chat, reactions_and_actions) {
   pbl_test_assert_eq(view.reactions.size, 4);
   record[37] = 'a';
   pbl_test_assert(!chat_decode_message((ChatBytes){record, sizeof(record)}, &view, false));
+  record[37] = 0x8d;
+  record[31] = ChatQuote;
+  pbl_test_assert(chat_decode_message((ChatBytes){record, sizeof(record)}, &view, false));
+  pbl_test_assert_eq(view.quote.size, 4);
   // An unknown action is ignored.
   const uint8_t network[] = {1, 2, ChatTitle, 1, 0, 'N', ChatActions, 4, 0, 3, 1, 5, 200};
   pbl_test_assert(

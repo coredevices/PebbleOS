@@ -34,6 +34,7 @@ from pebble_harness.chat import (
     MARK_UNREAD,
     NEWEST,
     PHOTO,
+    QUOTE,
     REACT,
     REPLY_TO,
     SEARCH,
@@ -669,6 +670,31 @@ def test_reply_quotes_the_message(chat, ui):
     sent = chat.request(SEND)
     assert sent[20:] == target + b"\1" + body
     chat.result(sent)
+    ui.press(Button.BACK, presses=2)
+
+
+def test_delivery_and_quote(chat, ui):
+    key = uuid.uuid4().bytes
+    chat.put(Database.CHATS, chat.chat_id, chat.row)
+    chat.put(Database.CHAT_MESSAGES, uuid.uuid4().bytes, message(chat.chat_id, 1000, "Hi"))
+    attrs = [attribute(Attribute.BODY, "Hello")]
+    shown = []
+    chat.open()
+    chat.refresh()
+    ui.wait_idle()
+    # Sent, delivered, seen, then with what it answers.
+    for status in range(1, 5):
+        if status == 4:
+            status, attrs = 3, [*attrs, attribute(QUOTE, "Ada: Shall we meet at noon?")]
+        row = message_row(chat.chat_id, 2000, attrs, 1 | status << 2)
+        chat.put(Database.CHAT_MESSAGES, key, row)
+        shown.append(ui.wait_idle().tobytes())
+    assert len(set(shown)) == 4
+
+    # An answer replaces it.
+    answer = message(chat.chat_id, 3000, "Yes")
+    chat.put(Database.CHAT_MESSAGES, uuid.uuid4().bytes, answer)
+    ui.wait_idle()
     ui.press(Button.BACK, presses=2)
 
 

@@ -185,7 +185,10 @@ inbox order and previews from the newest message in each chat.
 |---|---|---|---|
 | 0x0F Networks | u8 | none | Title (1, up to 32 bytes), optional Icon (54, u8, 1 SMS or 2 iMessage), Actions (55, u8 count then u8 IDs, see below) |
 | 0x0D Chats | UUID | network u8, flags u8 (1 group, 2 can send), unread u16 | Title (1, up to 64 bytes), optional Contact (56, favourite UUID), Avatar (57, u32 source hash) |
-| 0x0E ChatMessages | UUID | chat UUID, time, flags u8 (1 outgoing, 2 truncated) | Body (3, up to 512 bytes), Sender (12, up to 64 bytes), Photos (58), Reactions (60, text up to 64 bytes) |
+| 0x0E ChatMessages | UUID | chat UUID, time, flags u8 (1 outgoing, 2 truncated, bits 2 to 4 status) | Body (3, up to 512 bytes), Sender (12, up to 64 bytes), Photos (58), Reactions (60, text up to 64 bytes), Quote (62, up to 64 bytes of the message it answers, with its sender) |
+
+An outgoing message's status is 0 unknown, 1 sent, 2 delivered, 3 seen or
+4 not sent. The watch shows it below the newest message only.
 
 Photos holds a u8 count up to five. Each entry is a u8 length followed
 by original width and height as u16s and any extensions. A message needs

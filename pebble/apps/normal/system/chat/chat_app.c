@@ -49,6 +49,7 @@
 #define TEXT_WIDTH \
   (PBL_IF_ROUND_ELSE(WIDTH - 2 * INSET, (WIDTH <= 160 ? WIDTH - 18 : WIDTH * 84 / 100)) - 14)
 #define REACTIONS_H    18
+#define PILL_H         22
 #define PREVIEW        (WIDTH <= 160 ? 132 : 220)
 #define MAX_ROWS       20
 #define MAX_MESSAGES   32
@@ -97,7 +98,7 @@ typedef struct {
 #endif
   char sender[65];
   // After the text.
-  const char *reactions;
+  const char *reactions, *quote;
   char text[];
 } Message;
 
@@ -549,7 +550,8 @@ static void prv_add(ChatApp *app, const Uuid *id, ChatRecord *r, bool cached) {
       break;
     }
   }
-  Message *m = app_zalloc(sizeof(*m) + r->body.size + 1 + r->reactions.size + 1);
+  Message *m =
+      app_zalloc(sizeof(*m) + r->body.size + 1 + r->reactions.size + 1 + r->quote.size + 1);
   if (!m) {
     app->status = prv_status(app, ChatFailed);
     return;
@@ -566,6 +568,9 @@ static void prv_add(ChatApp *app, const Uuid *id, ChatRecord *r, bool cached) {
   prv_copy(m->text, r->body.size + 1, r->body);
   prv_copy(m->text + r->body.size + 1, r->reactions.size + 1, r->reactions);
   m->reactions = m->text + r->body.size + 1;
+  char *quote = m->text + r->body.size + 1 + r->reactions.size + 1;
+  prv_copy(quote, r->quote.size + 1, r->quote);
+  m->quote = quote;
   char preview[PREVIEW + 1];
   const char *body = prv_preview(m, preview);
   int col = !PBL_ROUND && WIDTH > 160 && (app->current.flags & 1) ? 24 : 0;
@@ -604,6 +609,10 @@ static void prv_add(ChatApp *app, const Uuid *id, ChatRecord *r, bool cached) {
   }
   if (m->photos && !*m->sender)
     m->height--;
+  if (*m->quote) {
+    m->height += 16;
+    m->width = PBL_MAX(m->width, PBL_MIN(inner, chat_view_name_width(m->quote) + 6) + 14);
+  }
   if (*m->reactions) {
     m->height += REACTIONS_H;
     m->width = PBL_MAX(m->width, PBL_MIN(inner, chat_view_name_width(m->reactions)) + 14);
@@ -1713,12 +1722,34 @@ static Outgoing *prv_latest(ChatApp *app) {
 
 // The newest send reports its state in the header. Keep earlier results beside their bubbles.
 static int prv_outgoing_height(ChatApp *app, Outgoing *msg) {
-  return msg->height + (msg == prv_latest(app) ? 0 : 22);
+  return msg->height + (msg == prv_latest(app) ? 0 : PILL_H);
 }
 
+// Below the newest message if it's the user's own.
+static const char *prv_delivery(ChatApp *app) {
+  if (app->depth || !app->num_messages || !(app->messages[0]->flags & ChatOutgoing) ||
+      prv_latest(app))
+    return nullptr;
+  switch (app->messages[0]->flags >> ChatDeliveryShift & 7) {
+    case ChatSent:
+      return pbl_i18n_get("Sent", app);
+    case ChatDelivered:
+      return pbl_i18n_get("Delivered", app);
+    case ChatSeen:
+      return pbl_i18n_get("Seen", app);
+    case ChatNotSent:
+      return pbl_i18n_get("Not sent", app);
+    default:
+      return nullptr;
+  }
+}
+
+// Of everything below the newest message.
 static int prv_pending_height(ChatApp *app) {
   if (app->depth)
     return 0;
+  if (prv_delivery(app))
+    return PILL_H;
   int height = 0;
   for (int i = 0; i < app->num_pending; ++i) {
     if (uuid_equal(&app->pending[i]->target, &app->current.id))
@@ -1755,6 +1786,12 @@ static void prv_draw_messages(GContext *ctx, int strip, void *context) {
                      app->focus < 0 && msg == prv_latest(app));
     chat_view_text(ctx, GRect(x + 7, y + 3, w - 14, msg->height - 12), msg->text, true, false);
   }
+  const char *delivery = prv_delivery(app);
+  if (delivery) {
+    y -= PILL_H;
+    if (y < high && y + PILL_H >= low)
+      chat_view_pill(ctx, y - 1, delivery);
+  }
   for (int i = 0; i < app->num_messages; i++) {
     Message *m = app->messages[i];
     y -= m->height + 5;
@@ -1772,6 +1809,10 @@ static void prv_draw_messages(GContext *ctx, int strip, void *context) {
     int line = y + (m->photos && !*m->sender ? 2 : 3);
     if (*m->sender) {
       chat_view_text(ctx, GRect(x + 7, line, w - 14, 16), m->sender, out, true);
+      line += 16;
+    }
+    if (*m->quote) {
+      chat_view_quote(ctx, GRect(x + 7, line, w - 14, 16), m->quote, out);
       line += 16;
     }
 #ifdef CONFIG_PLATFORM_FLINT
@@ -1814,7 +1855,7 @@ static void prv_draw_thread(ChatApp *app, GContext *ctx) {
     h = prv_bottom(app) + 5 - HEADER_H;
 #endif
   int y = prv_bottom(app) + app->offset - HEADER_H;
-  ChatWarpItem items[MAX_MESSAGES + PBL_ARRAY_SIZE(app->pending)];
+  ChatWarpItem items[MAX_MESSAGES + PBL_ARRAY_SIZE(app->pending) + 1];
   int n = 0;
   for (int i = 0; !app->depth && i < app->num_pending; i++) {
     Outgoing *m = app->pending[i];
@@ -1823,6 +1864,10 @@ static void prv_draw_thread(ChatApp *app, GContext *ctx) {
     int height = prv_outgoing_height(app, m);
     y -= height;
     items[n++] = (ChatWarpItem){y - 2, y + height - 2};
+  }
+  if (prv_delivery(app)) {
+    y -= PILL_H;
+    items[n++] = (ChatWarpItem){y - 2, y + PILL_H - 2};
   }
   for (int i = 0; i < app->num_messages; i++) {
     int height = app->messages[i]->height;

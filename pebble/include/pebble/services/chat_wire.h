@@ -38,7 +38,8 @@ enum ChatAttribute {
   ChatPhotos,
   ChatId,
   ChatReactions,
-  ChatReplyTo
+  ChatReplyTo,
+  ChatQuote
 };
 
 // What a network can do, in its record's Actions.
@@ -63,6 +64,15 @@ enum ChatStatus {
   ChatTimeout
 };
 
+// How far an outgoing message got, in its flags from bit ChatDeliveryShift.
+enum ChatDelivery {
+  ChatDeliveryUnknown,
+  ChatSent,
+  ChatDelivered,
+  ChatSeen,
+  ChatNotSent
+};
+
 typedef struct {
   const uint8_t *data;
   size_t size;
@@ -70,7 +80,7 @@ typedef struct {
 
 // Views borrow the original packet or record.
 typedef struct {
-  ChatBytes title, sender, body, contact, avatar, photos, chat, reactions;
+  ChatBytes title, sender, body, contact, avatar, photos, chat, reactions, quote;
   int64_t time;
   uint16_t unread;
   uint8_t flags, network, icon;
@@ -97,6 +107,7 @@ enum {
   ChatCanSend = 2,
   ChatOutgoing = 1,
   ChatTruncated = 2,
+  ChatDeliveryShift = 2,
 };
 
 typedef struct {

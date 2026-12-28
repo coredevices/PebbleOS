@@ -110,6 +110,11 @@ static bool prv_attributes(ChatBytes b, ChatRecord *out, size_t body_limit) {
           return false;
         out->reactions = val;
         break;
+      case ChatQuote:
+        if (val.size > 64 || !prv_text(val))
+          return false;
+        out->quote = val;
+        break;
       case ChatPhotos:
         if (!prv_photos(val))
           return false;
