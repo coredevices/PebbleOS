@@ -640,6 +640,40 @@ def test_mark_read_and_unread(chat, peer, ui):
     ui.press(Button.BACK)
 
 
+@pytest.mark.requires_config("CONFIG_TOUCH")
+def test_hidden_message_is_not_read(chat, peer, ui):
+    actions = [MARK_READ, MARK_UNREAD]
+    chat.put(Database.NETWORKS, NETWORK, network_row(actions=actions))
+    chat.put(Database.CHATS, chat.chat_id, chat_row(unread=1))
+    row = message(chat.chat_id, 1000, "Hi")
+    chat.put(Database.CHAT_MESSAGES, uuid.uuid4().bytes, row)
+    ui.launch_app(CHAT_APP_UUID)
+    chat.refresh()
+    ui.wait_idle()
+    ui.press(Button.SELECT)
+    chat.result(chat.act(MARK_READ, bytes(16)))
+    ui.wait_idle()
+    # The emoji grid covers the messages.
+    choose_action(ui, 2)
+    ui.wait_idle()
+    row = message(chat.chat_id, 2000, "New")
+    chat.put(Database.CHAT_MESSAGES, uuid.uuid4().bytes, row)
+    ui.press(Button.DOWN)
+    ui.wait_idle()
+    assert len([p for p in peer.inbox.received(CHAT) if p[0] == ACT]) == 1
+    ui.press(Button.BACK)
+    chat.result(chat.act(MARK_READ, bytes(16)))
+    ui.wait_idle()
+    # This one is drawn, but nobody has used the watch since.
+    row = message(chat.chat_id, 3000, "Newer")
+    chat.put(Database.CHAT_MESSAGES, uuid.uuid4().bytes, row)
+    ui.wait_idle()
+    assert len([p for p in peer.inbox.received(CHAT) if p[0] == ACT]) == 2
+    ui.press(Button.BACK)
+    chat.result(chat.act(MARK_READ, bytes(16)))
+    ui.press(Button.BACK)
+
+
 def test_reply_quotes_the_message(chat, ui):
     key = uuid.uuid4().bytes
     chat.put(Database.CHATS, chat.chat_id, chat.row)

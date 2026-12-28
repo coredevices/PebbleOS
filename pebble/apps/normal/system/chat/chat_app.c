@@ -216,6 +216,10 @@ typedef struct ChatApp {
   Uuid answering;
   // The newest message when this chat was last marked as read.
   Uuid read;
+  // The newest message if it is on screen, or invalid.
+  Uuid shown;
+  // Someone used the watch, and it hasn't drawn the result yet.
+  bool looking;
   uint16_t reread, act;
 #ifndef CONFIG_PLATFORM_FLINT
   Gif gifs[MAX_GIFS];
@@ -463,6 +467,7 @@ static void prv_dismiss(ChatApp *app) {
   app->action = DoNothing;
   if (app->menu)
     action_menu_close(app->menu, false);
+  app->looking = false;
   if (app->picker && app_window_stack_contains_window(app->picker))
     app_window_stack_remove(app->picker, false);
 }
@@ -482,7 +487,7 @@ static void prv_cancel(uint16_t *request) {
 static void prv_clear_draft(ChatApp *app) {
   app->draft[0] = 0;
   app->editing = false;
-  app->replying = UUID_INVALID;
+  app->replying = app->answering = UUID_INVALID;
 #ifdef CONFIG_TOUCH
   prv_cancel(&app->words_request);
 #endif
@@ -496,6 +501,7 @@ static void prv_cancel_full(ChatApp *app) {
 
 static void prv_close_thread(ChatApp *app) {
   prv_dismiss(app);
+  app->read = app->shown = UUID_INVALID;
   app->resume = false;
   app->searching = false;
   if (app->wait_timer)
@@ -729,18 +735,30 @@ static bool prv_can(const ChatRow *chat, uint8_t action) {
   return chat->actions & (1 << action);
 }
 
-// Only when the chat is opened or used: it can stay on the watch's screen with nobody looking.
 static void prv_mark_read(ChatApp *app) {
-  if ((app->screen != Thread && app->screen != Keyboard) ||
-      app_window_stack_get_top_window() != &app->window || !app->current.unread ||
-      !app->num_messages || app->offset || app->depth || !prv_can(&app->current, ChatMarkRead))
-    return;
-  const Uuid *newest = &app->messages[0]->cursor.id;
-  if (uuid_equal(&app->read, newest))
+  if (uuid_is_invalid(&app->shown) || uuid_equal(&app->read, &app->shown) || !app->current.unread ||
+      !prv_can(&app->current, ChatMarkRead))
     return;
   if (chat_request(&(
           ChatRequest){.command = ChatAct, .action = ChatMarkRead, .target = app->current.id}) > 0)
-    app->read = *newest;
+    app->read = app->shown;
+}
+// Someone used the watch, so they see what is on it now and what is drawn next. Without that, the
+// chat can stay on the screen with nobody looking.
+static void prv_look(ChatApp *app) {
+  prv_mark_read(app);
+  app->looking = true;
+  prv_draw(app);
+}
+static void prv_drawn(ChatApp *app) {
+  bool newest = (app->screen == Thread || app->screen == Keyboard) && app->num_messages &&
+                !app->offset && !app->depth;
+  app->shown = newest ? app->messages[0]->cursor.id : UUID_INVALID;
+  if (app->looking)
+    prv_mark_read(app);
+  // What was asked for can still be on its way.
+  if (!app->page)
+    app->looking = false;
 }
 
 static void prv_open(ChatApp *app, const ChatRow *row) {
@@ -756,8 +774,7 @@ static void prv_open(ChatApp *app, const ChatRow *row) {
     prv_page(app);
   if (!(row->flags & ChatCanSend) && app->num_messages)
     app->focus = 0;
-  app->read = UUID_INVALID;
-  prv_mark_read(app);
+  prv_look(app);
 }
 
 static void prv_wait_failed(void *context) {
@@ -1169,7 +1186,6 @@ static void prv_reply(ChatApp *app, ChatEvent *event) {
         else
           --app->depth;
       }
-      prv_mark_read(app);
       break;
     }
     case ChatGetFullText:
@@ -1384,7 +1400,7 @@ static void prv_dictated(DictationSession *session, DictationSessionStatus statu
   if (!app->draft[0])
     app->editing = false;
   app->searching = false;
-  prv_draw(app);
+  prv_look(app);
 }
 
 static void prv_dictate(ChatApp *app) {
@@ -1604,6 +1620,8 @@ static void prv_key_down(ChatApp *app, GPoint p) {
   app->trace[0] = 0;
   app->trail_len = 0;
   if (prv_is_delete(app->pressed)) {
+    if (*app->draft)
+      prv_target(app, true);
     chat_typing_delete(&app->typing);
     prv_typed(app);
     app->repeats = 0;
@@ -1622,6 +1640,7 @@ static void prv_key_up(ChatApp *app, GPoint p) {
   prv_release_key(app);
   if (swiped) {
     prv_cancel(&app->words_request);
+    prv_target(app, true);
     chat_typing_swipe(t, app->trace, app->xs, app->ys, app->points);
     prv_ask_words(app, app->trace, t->swipe_start, true);
     return;
@@ -1629,6 +1648,8 @@ static void prv_key_up(ChatApp *app, GPoint p) {
   char ch = prv_key_char(app, key);
   if (ch ? !prv_key_char(app, end) : key.row != end.row || key.index != end.index)
     return;
+  if (ch || key.row == KEY_SUGGESTION || (key.row == 3 && key.index))
+    prv_target(app, true);
   if (ch) {
     uint8_t x, y;
     prv_grid_point(p, &x, &y);
@@ -1983,7 +2004,8 @@ static void prv_update(Layer *layer, GContext *ctx) {
   }
   if (!status && app->editing)
     status = pbl_i18n_get("Edit Message", app);
-  if (!status && !uuid_is_invalid(&app->replying) && (*app->draft || app->screen == Keyboard))
+  if (!status && ((*app->draft && !uuid_is_invalid(&app->replying)) ||
+                  (app->screen == Keyboard && !uuid_is_invalid(&app->answering))))
     status = pbl_i18n_get("Reply", app);
   if (!app->online)
     status = prv_status(app, ChatDisconnected);
@@ -2043,11 +2065,13 @@ static void prv_update(Layer *layer, GContext *ctx) {
                      app->full_offset);
       break;
   }
-  if (app->open_id && app->screen == Thread && app_window_stack_get_top_window() == &app->window) {
+  if (app_window_stack_get_top_window() != &app->window)
+    return;
+  if (app->open_id && app->screen == Thread) {
     chat_ack_open(app->open_id, true);
     app->open_id = 0;
-    prv_mark_read(app);
   }
+  prv_drawn(app);
 }
 
 static void prv_back(ChatApp *app) {
@@ -2276,7 +2300,6 @@ static void prv_menu_closed(ActionMenu *menu, const ActionMenuItem *item, void *
       app->emoji = app->emoji_scroll = 0;
       break;
     case DoType:
-      prv_target(app, true);
 #ifdef CONFIG_TOUCH
       prv_bottom_now(app);
       prv_keyboard(app);
@@ -2284,7 +2307,6 @@ static void prv_menu_closed(ActionMenu *menu, const ActionMenuItem *item, void *
       break;
     case DoBottom:
       prv_bottom_now(app);
-      prv_mark_read(app);
       break;
     case DoFull:
       prv_full(app);
@@ -2293,9 +2315,10 @@ static void prv_menu_closed(ActionMenu *menu, const ActionMenuItem *item, void *
       chat_view_wallpaper(++app->wallpaper);
       break;
     case DoNothing:
+      app->looking = true;
       return;
   }
-  prv_draw(app);
+  prv_look(app);
 }
 static void prv_action(ActionMenuLevel *level, const char *label, Action action) {
   action_menu_level_add_action(level, label, prv_pick, (void *)(uintptr_t)action);
@@ -2392,7 +2415,6 @@ static void prv_menu(ChatApp *app, Menu menu) {
     prv_action(root, pbl_i18n_get("Cancel", app), DoNothing);
   } else {
     bool send = app->current.flags & ChatCanSend;
-    prv_aim(app);
     if (app->focus >= 0 && app->focus < app->num_messages) {
       Message *m = app->messages[app->focus];
       if (send) {
@@ -2419,6 +2441,7 @@ static void prv_menu(ChatApp *app, Menu menu) {
       prv_action(root, pbl_i18n_get("Wallpaper", app), DoWallpaper);
     if (app->focus < 0 && prv_can(&app->current, ChatArchive))
       prv_action(root, pbl_i18n_get("Archive", app), DoArchive);
+    prv_aim(app);
   }
   ActionMenuConfig config = {
     .root_level = root,
@@ -2482,6 +2505,7 @@ static void prv_select(ChatApp *app) {
       prv_send(app);
       break;
     case Keyboard:
+      prv_target(app, true);
       prv_send(app);
       break;
     case FullText:
@@ -2513,10 +2537,8 @@ static void prv_scroll(ChatApp *app, int delta) {
       app->floating = false;
     if (app->offset >= range - 10 && delta < 0)
       prv_page(app);
-    if (!app->offset && delta > 0) {
+    if (!app->offset && delta > 0)
       prv_newer(app);
-      prv_mark_read(app);
-    }
   } else if (app->screen == Emoji) {
     int rows = (PBL_ARRAY_SIZE(s_emoji) + EMOJI_COLS - 1) / EMOJI_COLS;
     int range = rows * EMOJI_H - HEIGHT + 2 * GRID_TOP;
@@ -2539,7 +2561,7 @@ static void prv_scroll(ChatApp *app, int delta) {
 static void prv_click(ClickRecognizerRef recognizer, void *context) {
   ChatApp *app = context;
   prv_stop_gesture(app);
-  prv_mark_read(app);
+  prv_look(app);
   ButtonId button = click_recognizer_get_button_id(recognizer);
   if (button == BUTTON_ID_BACK) {
     prv_back(app);
@@ -2626,6 +2648,7 @@ static void prv_click(ClickRecognizerRef recognizer, void *context) {
 
 static void prv_long_select(ClickRecognizerRef recognizer, void *context) {
   ChatApp *app = context;
+  prv_look(app);
   if (app->screen == List)
     prv_menu(app, app->count ? MenuChat : MenuInbox);
   else if (app->screen == Thread)
@@ -2671,7 +2694,7 @@ static void prv_follow_scroll(ChatApp *app) {
     if (!app->scroll)
       app->selected = 0;
   }
-  prv_draw(app);
+  prv_look(app);
 }
 
 // Measure a throw over the last 120 ms so a repeated sample at lift-off
@@ -2743,7 +2766,7 @@ static void prv_touch(const TouchEvent *event, void *context) {
       app->fling = nullptr;
       prv_follow_scroll(app);
     }
-    prv_mark_read(app);
+    prv_look(app);
     app->touching = true;
     app->samples = 0;
     prv_track(app, p.y);
@@ -2780,6 +2803,7 @@ static void prv_touch(const TouchEvent *event, void *context) {
   if (event->type != TouchEvent_Liftoff)
     return;
   app->touching = false;
+  prv_look(app);
   p = app->last;
   if (app->screen == Keyboard) {
     if (app->start.y < chat_key_rect(0, 0).origin.y - 52)
