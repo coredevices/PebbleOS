@@ -673,6 +673,32 @@ def test_reply_quotes_the_message(chat, ui):
     ui.press(Button.BACK, presses=2)
 
 
+@pytest.mark.requires_config("CONFIG_TOUCH")
+def test_cancelled_reply_leaves_the_draft_alone(chat, ui):
+    chat.put(Database.CHATS, chat.chat_id, chat.row)
+    row = message(chat.chat_id, 1000, "Hi")
+    chat.put(Database.CHAT_MESSAGES, uuid.uuid4().bytes, row)
+    chat.open("Later")
+    chat.refresh()
+    ui.wait_idle()
+    ui.press(Button.UP)
+    choose_action(ui)
+    ui.wait_idle()
+    # Emoji, then back out of the grid.
+    ui.press(Button.DOWN, presses=2)
+    ui.press(Button.SELECT)
+    ui.wait_idle()
+    ui.press(Button.BACK)
+    ui.wait_idle()
+    ui.press(Button.DOWN)
+    choose_action(ui)
+    sent = chat.request(SEND)
+    body = attribute(Attribute.BODY, "Later")
+    assert sent[20:] == b"\0" + chat.chat_id + b"\1" + body
+    chat.result(sent)
+    ui.press(Button.BACK, presses=2)
+
+
 def test_delivery_and_quote(chat, ui):
     key = uuid.uuid4().bytes
     chat.put(Database.CHATS, chat.chat_id, chat.row)

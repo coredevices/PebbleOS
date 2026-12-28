@@ -212,6 +212,8 @@ typedef struct ChatApp {
   bool reacting, editing;
   // The message which the draft replies to, or invalid.
   Uuid replying;
+  // What the open menu or dictation would reply to, if it is not cancelled.
+  Uuid answering;
   // The newest message when this chat was last marked as read.
   Uuid read;
   uint16_t reread, act;
@@ -729,8 +731,9 @@ static bool prv_can(const ChatRow *chat, uint8_t action) {
 
 // Only when the chat is opened or used: it can stay on the watch's screen with nobody looking.
 static void prv_mark_read(ChatApp *app) {
-  if (app->screen == List || !app->current.unread || !app->num_messages || app->offset ||
-      app->depth || !prv_can(&app->current, ChatMarkRead))
+  if ((app->screen != Thread && app->screen != Keyboard) ||
+      app_window_stack_get_top_window() != &app->window || !app->current.unread ||
+      !app->num_messages || app->offset || app->depth || !prv_can(&app->current, ChatMarkRead))
     return;
   const Uuid *newest = &app->messages[0]->cursor.id;
   if (uuid_equal(&app->read, newest))
@@ -1069,6 +1072,8 @@ static void prv_reply(ChatApp *app, ChatEvent *event) {
       }
       if (!status)
         prv_mark_stale(app, &event->message);
+      else
+        app->read = UUID_INVALID;
       break;
 #ifdef CONFIG_TOUCH
     case ChatWords:
@@ -1343,6 +1348,15 @@ static void prv_search(ChatApp *app) {
     app->status = prv_status(app, app->online ? ChatFailed : ChatDisconnected);
 }
 
+static void prv_aim(ChatApp *app) {
+  bool focused = app->focus >= 0 && app->focus < app->num_messages;
+  app->answering = focused ? app->messages[app->focus]->cursor.id : UUID_INVALID;
+}
+// What is written next answers that message, or continues the draft.
+static void prv_target(ChatApp *app, bool keep_draft) {
+  if (!uuid_is_invalid(&app->answering) || !keep_draft || !*app->draft)
+    app->replying = app->answering;
+}
 static void prv_dictated(DictationSession *session, DictationSessionStatus status, char *text,
                          void *context) {
   ChatApp *app = context;
@@ -1358,6 +1372,8 @@ static void prv_dictated(DictationSession *session, DictationSessionStatus statu
       prv_string(app->query, sizeof(app->query), text);
       prv_search(app);
     } else {
+      if (!app->editing)
+        prv_target(app, true);
       prv_string(app->draft, sizeof(app->draft), text);
       app->screen = Thread;
       app->focus = -1;
@@ -1789,7 +1805,7 @@ static void prv_draw_messages(GContext *ctx, int strip, void *context) {
   const char *delivery = prv_delivery(app);
   if (delivery) {
     y -= PILL_H;
-    if (y < high && y + PILL_H >= low)
+    if (y - 1 < high && y + PILL_H - 1 > low)
       chat_view_pill(ctx, y - 1, delivery);
   }
   for (int i = 0; i < app->num_messages; i++) {
@@ -1867,7 +1883,7 @@ static void prv_draw_thread(ChatApp *app, GContext *ctx) {
   }
   if (prv_delivery(app)) {
     y -= PILL_H;
-    items[n++] = (ChatWarpItem){y - 2, y + PILL_H - 2};
+    items[n++] = (ChatWarpItem){y - 1, y + PILL_H - 1};
   }
   for (int i = 0; i < app->num_messages; i++) {
     int height = app->messages[i]->height;
@@ -2030,6 +2046,7 @@ static void prv_update(Layer *layer, GContext *ctx) {
   if (app->open_id && app->screen == Thread && app_window_stack_get_top_window() == &app->window) {
     chat_ack_open(app->open_id, true);
     app->open_id = 0;
+    prv_mark_read(app);
   }
 }
 
@@ -2173,13 +2190,6 @@ static void prv_edit(ChatApp *app) {
     return;
   }
 }
-// What is written next answers the focused message, or continues the draft.
-static void prv_target(ChatApp *app, bool keep_draft) {
-  if (app->focus >= 0 && app->focus < app->num_messages)
-    app->replying = app->messages[app->focus]->cursor.id;
-  else if (!keep_draft || !*app->draft)
-    app->replying = UUID_INVALID;
-}
 static void prv_pick(ActionMenu *menu, const ActionMenuItem *item, void *context) {
   ChatApp *app = context;
   app->action = (Action)(uintptr_t)action_menu_item_get_action_data(item);
@@ -2213,11 +2223,9 @@ static void prv_menu_closed(ActionMenu *menu, const ActionMenuItem *item, void *
       prv_select(app);
       return;
     case DoVoice:
-      prv_target(app, true);
       prv_dictate(app);
       break;
     case DoCanned:
-      prv_target(app, false);
       prv_menu(app, MenuConfirm);
       break;
     case DoReactGlyph:
@@ -2252,9 +2260,8 @@ static void prv_menu_closed(ActionMenu *menu, const ActionMenuItem *item, void *
 #endif
       break;
     case DoGlyph:
-      prv_target(app, false);
-      [[fallthrough]];
     case DoConfirm:
+      prv_target(app, false);
       app->editing = false;
       prv_string(app->draft, sizeof(app->draft), app->choice);
       app->resume = false;
@@ -2264,7 +2271,6 @@ static void prv_menu_closed(ActionMenu *menu, const ActionMenuItem *item, void *
       prv_send(app);
       break;
     case DoEmoji:
-      prv_target(app, false);
       app->reacting = false;
       app->screen = Emoji;
       app->emoji = app->emoji_scroll = 0;
@@ -2278,6 +2284,7 @@ static void prv_menu_closed(ActionMenu *menu, const ActionMenuItem *item, void *
       break;
     case DoBottom:
       prv_bottom_now(app);
+      prv_mark_read(app);
       break;
     case DoFull:
       prv_full(app);
@@ -2385,6 +2392,7 @@ static void prv_menu(ChatApp *app, Menu menu) {
     prv_action(root, pbl_i18n_get("Cancel", app), DoNothing);
   } else {
     bool send = app->current.flags & ChatCanSend;
+    prv_aim(app);
     if (app->focus >= 0 && app->focus < app->num_messages) {
       Message *m = app->messages[app->focus];
       if (send) {
@@ -2467,6 +2475,7 @@ static void prv_select(ChatApp *app) {
         break;
       }
       app->editing = false;
+      prv_target(app, false);
       prv_string(app->draft, sizeof(app->draft), s_emoji[app->emoji]);
       app->screen = Thread;
       app->resume = false;
@@ -2504,8 +2513,10 @@ static void prv_scroll(ChatApp *app, int delta) {
       app->floating = false;
     if (app->offset >= range - 10 && delta < 0)
       prv_page(app);
-    if (!app->offset && delta > 0)
+    if (!app->offset && delta > 0) {
       prv_newer(app);
+      prv_mark_read(app);
+    }
   } else if (app->screen == Emoji) {
     int rows = (PBL_ARRAY_SIZE(s_emoji) + EMOJI_COLS - 1) / EMOJI_COLS;
     int range = rows * EMOJI_H - HEIGHT + 2 * GRID_TOP;
@@ -2846,6 +2857,7 @@ static void prv_touch(const TouchEvent *event, void *context) {
     GRect compose = prv_compose(app);
     if (prv_has_compose(app) && p.y >= compose.origin.y - 5) {
       app->focus = -1;
+      prv_aim(app);
       prv_target(app, true);
       if (p.x >= compose.origin.x + compose.size.w - 32 &&
           p.y >= compose.origin.y + compose.size.h - 40) {
