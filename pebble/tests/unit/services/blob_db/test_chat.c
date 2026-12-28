@@ -98,6 +98,15 @@ PBL_TEST(chat, request_limits) {
   body[615] = 0;
   pbl_test_assert_eq(chat_encode_request(buf, 1, &req), 656);
   pbl_test_assert_eq(pbl_get_le16(buf + 39), 615);
+  // The quote is dropped if there's no room for it.
+  req.reply_to.byte0 = 9;
+  pbl_test_assert_eq(chat_encode_request(buf, 1, &req), 656);
+  pbl_test_assert_eq(buf[37], 1);
+  body[596] = 0;
+  pbl_test_assert_eq(chat_encode_request(buf, 1, &req), 656);
+  pbl_test_assert_eq(buf[37], 2);
+  pbl_test_assert_eq(buf[637], ChatReplyTo);
+  pbl_test_assert_eq(buf[640], 9);
   req = (ChatRequest){.command = ChatNotificationPosted, .app_id = "com.apple.MobileSMS"};
   pbl_test_assert_eq(chat_encode_request(buf, 0, &req), 8 + strlen(req.app_id));
   req.app_id = "com.apple.mail";

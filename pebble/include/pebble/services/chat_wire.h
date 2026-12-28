@@ -37,7 +37,8 @@ enum ChatAttribute {
   ChatAvatar,
   ChatPhotos,
   ChatId,
-  ChatReactions
+  ChatReactions,
+  ChatReplyTo
 };
 
 // What a network can do, in its record's Actions.
@@ -46,7 +47,9 @@ enum ChatAction {
   ChatEdit,
   ChatDelete,
   ChatArchive,
-  ChatSendGif
+  ChatSendGif,
+  ChatMarkRead,
+  ChatMarkUnread
 };
 
 enum ChatStatus {
@@ -100,6 +103,8 @@ typedef struct {
   uint8_t command, count, action;
   // GetFullText uses target locally to validate the chat of the returned message.
   Uuid target, message;
+  // For Send, a message to quote. Left out if it is invalid or does not fit.
+  Uuid reply_to;
   bool contact;
   int64_t time;
   const char *app_id, *title, *subtitle, *body;

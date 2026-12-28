@@ -151,6 +151,8 @@ typedef enum {
   DoEdit,
   DoDelete,
   DoArchive,
+  DoMarkRead,
+  DoMarkUnread,
   DoGif
 } Action;
 
@@ -207,6 +209,10 @@ typedef struct ChatApp {
   // What the menu, the emoji grid or an edited draft is about: a message, or a chat in the list.
   Uuid subject, reread_id;
   bool reacting, editing;
+  // The message which the draft replies to, or invalid.
+  Uuid replying;
+  // The newest message when this chat was last marked as read.
+  Uuid read;
   uint16_t reread, act;
 #ifndef CONFIG_PLATFORM_FLINT
   Gif gifs[MAX_GIFS];
@@ -473,6 +479,7 @@ static void prv_cancel(uint16_t *request) {
 static void prv_clear_draft(ChatApp *app) {
   app->draft[0] = 0;
   app->editing = false;
+  app->replying = UUID_INVALID;
 #ifdef CONFIG_TOUCH
   prv_cancel(&app->words_request);
 #endif
@@ -707,6 +714,23 @@ static void prv_newer(ChatApp *app) {
             true);
 }
 
+static bool prv_can(const ChatRow *chat, uint8_t action) {
+  return chat->actions & (1 << action);
+}
+
+// Only when the chat is opened or used: it can stay on the watch's screen with nobody looking.
+static void prv_mark_read(ChatApp *app) {
+  if (app->screen == List || !app->current.unread || !app->num_messages || app->offset ||
+      app->depth || !prv_can(&app->current, ChatMarkRead))
+    return;
+  const Uuid *newest = &app->messages[0]->cursor.id;
+  if (uuid_equal(&app->read, newest))
+    return;
+  if (chat_request(&(
+          ChatRequest){.command = ChatAct, .action = ChatMarkRead, .target = app->current.id}) > 0)
+    app->read = *newest;
+}
+
 static void prv_open(ChatApp *app, const ChatRow *row) {
   prv_close_thread(app);
   app->act = 0;
@@ -720,6 +744,8 @@ static void prv_open(ChatApp *app, const ChatRow *row) {
     prv_page(app);
   if (!(row->flags & ChatCanSend) && app->num_messages)
     app->focus = 0;
+  app->read = UUID_INVALID;
+  prv_mark_read(app);
 }
 
 static void prv_wait_failed(void *context) {
@@ -1129,6 +1155,7 @@ static void prv_reply(ChatApp *app, ChatEvent *event) {
         else
           --app->depth;
       }
+      prv_mark_read(app);
       break;
     }
     case ChatGetFullText:
@@ -1249,6 +1276,7 @@ static void prv_send(ChatApp *app) {
     .message = id,
     .target = app->current.id,
     .contact = app->current.favourite,
+    .reply_to = app->replying,
     .body = app->draft
   });
   if (result < 0) {
@@ -1894,6 +1922,8 @@ static void prv_update(Layer *layer, GContext *ctx) {
   }
   if (!status && app->editing)
     status = pbl_i18n_get("Edit Message", app);
+  if (!status && !uuid_is_invalid(&app->replying) && (*app->draft || app->screen == Keyboard))
+    status = pbl_i18n_get("Reply", app);
   if (!app->online)
     status = prv_status(app, ChatDisconnected);
   if (app->full)
@@ -2098,6 +2128,13 @@ static void prv_edit(ChatApp *app) {
     return;
   }
 }
+// What is written next answers the focused message, or continues the draft.
+static void prv_target(ChatApp *app, bool keep_draft) {
+  if (app->focus >= 0 && app->focus < app->num_messages)
+    app->replying = app->messages[app->focus]->cursor.id;
+  else if (!keep_draft || !*app->draft)
+    app->replying = UUID_INVALID;
+}
 static void prv_pick(ActionMenu *menu, const ActionMenuItem *item, void *context) {
   ChatApp *app = context;
   app->action = (Action)(uintptr_t)action_menu_item_get_action_data(item);
@@ -2131,9 +2168,11 @@ static void prv_menu_closed(ActionMenu *menu, const ActionMenuItem *item, void *
       prv_select(app);
       return;
     case DoVoice:
+      prv_target(app, true);
       prv_dictate(app);
       break;
     case DoCanned:
+      prv_target(app, false);
       prv_menu(app, MenuConfirm);
       break;
     case DoReactGlyph:
@@ -2157,12 +2196,19 @@ static void prv_menu_closed(ActionMenu *menu, const ActionMenuItem *item, void *
       prv_act(app, ChatArchive, &chat, &(Uuid){}, nullptr);
       break;
     }
+    case DoMarkRead:
+    case DoMarkUnread:
+      prv_act(app, action == DoMarkRead ? ChatMarkRead : ChatMarkUnread, &app->subject, &(Uuid){},
+              nullptr);
+      break;
     case DoGif:
 #ifndef CONFIG_PLATFORM_FLINT
       prv_find_gifs(app, "");
 #endif
       break;
     case DoGlyph:
+      prv_target(app, false);
+      [[fallthrough]];
     case DoConfirm:
       app->editing = false;
       prv_string(app->draft, sizeof(app->draft), app->choice);
@@ -2173,11 +2219,13 @@ static void prv_menu_closed(ActionMenu *menu, const ActionMenuItem *item, void *
       prv_send(app);
       break;
     case DoEmoji:
+      prv_target(app, false);
       app->reacting = false;
       app->screen = Emoji;
       app->emoji = app->emoji_scroll = 0;
       break;
     case DoType:
+      prv_target(app, true);
 #ifdef CONFIG_TOUCH
       prv_bottom_now(app);
       prv_keyboard(app);
@@ -2203,9 +2251,6 @@ static void prv_action(ActionMenuLevel *level, const char *label, Action action)
 static void prv_child(ActionMenuLevel *parent, ActionMenuLevel *child, const char *title) {
   if (child && !action_menu_level_add_child(parent, child, title))
     action_menu_hierarchy_destroy(child, nullptr, nullptr);
-}
-static bool prv_can(const ChatRow *chat, uint8_t action) {
-  return chat->actions & (1 << action);
 }
 static void prv_emoji_level(ActionMenuLevel *parent, const char *title, Action action) {
   ActionMenuLevel *emoji = action_menu_level_create(PBL_ARRAY_SIZE(s_emoji));
@@ -2281,10 +2326,15 @@ static void prv_menu(ChatApp *app, Menu menu) {
       prv_action(root, pbl_i18n_get("Show Inbox", app), DoInbox);
   } else if (menu == MenuChat) {
     prv_action(root, pbl_i18n_get("Open Chat", app), DoOpen);
-    if (app->selected >= 0 && prv_can(&app->rows[app->selected], ChatArchive)) {
-      app->subject = app->rows[app->selected].id;
+    ChatRow scratch;
+    const ChatRow *chat = prv_list_row(app, app->selected, &scratch);
+    app->subject = chat->id;
+    if (chat->unread && prv_can(chat, ChatMarkRead))
+      prv_action(root, pbl_i18n_get("Mark as Read", app), DoMarkRead);
+    if (!chat->unread && prv_can(chat, ChatMarkUnread))
+      prv_action(root, pbl_i18n_get("Mark as Unread", app), DoMarkUnread);
+    if (app->selected >= 0 && prv_can(chat, ChatArchive))
       prv_action(root, pbl_i18n_get("Archive", app), DoArchive);
-    }
   } else if (menu == MenuConfirm) {
     prv_action(root, pbl_i18n_get("Send", app), DoConfirm);
     prv_action(root, pbl_i18n_get("Cancel", app), DoNothing);
@@ -2433,6 +2483,7 @@ static void prv_scroll(ChatApp *app, int delta) {
 static void prv_click(ClickRecognizerRef recognizer, void *context) {
   ChatApp *app = context;
   prv_stop_gesture(app);
+  prv_mark_read(app);
   ButtonId button = click_recognizer_get_button_id(recognizer);
   if (button == BUTTON_ID_BACK) {
     prv_back(app);
@@ -2636,6 +2687,7 @@ static void prv_touch(const TouchEvent *event, void *context) {
       app->fling = nullptr;
       prv_follow_scroll(app);
     }
+    prv_mark_read(app);
     app->touching = true;
     app->samples = 0;
     prv_track(app, p.y);
@@ -2749,6 +2801,7 @@ static void prv_touch(const TouchEvent *event, void *context) {
     GRect compose = prv_compose(app);
     if (prv_has_compose(app) && p.y >= compose.origin.y - 5) {
       app->focus = -1;
+      prv_target(app, true);
       if (p.x >= compose.origin.x + compose.size.w - 32 &&
           p.y >= compose.origin.y + compose.size.h - 40) {
         if (*app->draft && !app->resume)

@@ -190,11 +190,12 @@ inbox order and previews from the newest message in each chat.
 Photos holds a u8 count up to five. Each entry is a u8 length followed
 by original width and height as u16s and any extensions. A message needs
 text or a photo. The phone maintains 20 chats with 10 messages each.
-Sort by time, then unsigned UUID bytes. Reading a chat leaves unread
-counts unchanged.
+Sort by time, then unsigned UUID bytes. The watch marks a chat as read
+when it is opened or used, if its network has that action.
 
 Actions lists what the watch may offer for a network: 1 react, 2 edit,
-3 delete, 4 archive, 5 send a GIF. The watch hides the rest.
+3 delete, 4 archive, 5 send a GIF, 6 mark as read, 7 mark as unread. The
+watch hides the rest.
 
 ### Requests and responses
 
@@ -208,11 +209,11 @@ session. Only NotificationPosted uses ID zero. The watch sends at most
 | 01 AppOpened | none, on launch and reconnect | Result | 40 s |
 | 02 GetMessages | chat UUID, exclusive cursor (time, message UUID), max u8. Use INT64_MAX for newest | Messages | 10 s |
 | 03 GetFullText | message UUID | Messages, one row with packet-sized Body | 10 s |
-| 04 Send | new message UUID, target kind u8 (0 chat or 1 contact), target UUID, Body up to 615 bytes | Result | 40 s |
+| 04 Send | new message UUID, target kind u8 (0 chat or 1 contact), target UUID, Body up to 615 bytes, optional ReplyTo (61, UUID of the message it quotes), left out if it does not fit | Result | 40 s |
 | 05 Search | Title | Chats | 10 s |
 | 06 FindChat | notification time, App ID (32), Title, Subtitle (2), Body shortened at a UTF-8 boundary | Chats or Result | 40 s |
 | 07 NotificationPosted | App ID only, com.apple.MobileSMS on live ANCS posts | none | — |
-| 08 Act | action u8, chat UUID, message UUID (zero for archive), Body with the emoji or the new text | Result | 40 s |
+| 08 Act | action u8, chat UUID, message UUID (zero for 4, 6 and 7), Body with the emoji or the new text | Result | 40 s |
 | 09 Words | Title with the keys typed, Subtitle with the swipe path in hex, Body with the text before them | Result, Body holding up to three words, one per line | 10 s |
 | 0A Gifs | chat UUID, Title | Messages, rows with one photo and no text | 10 s |
 | 84 OpenChat (phone initiates) | chat UUID, u16 record size, chat record, Body draft up to 512 bytes | Result after display | 10 s |

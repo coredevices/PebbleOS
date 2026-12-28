@@ -12,16 +12,18 @@ CHAT, IMAGING = 0x37, 0x35
 APP_OPENED, GET_MESSAGES, GET_FULL_TEXT, SEND, SEARCH, FIND_CHAT = range(1, 7)
 ACT, WORDS, GIFS = range(8, 11)
 MESSAGES, CHATS, RESULT, OPEN_CHAT = range(0x81, 0x85)
-REACT, EDIT, DELETE, ARCHIVE, SEND_GIF = range(1, 6)
+REACT, EDIT, DELETE, ARCHIVE, SEND_GIF, MARK_READ, MARK_UNREAD = range(1, 8)
+REPLY_TO = 61
 AVATAR, PHOTO = 2, 3
 NEWEST = (1 << 63) - 1
 
 
-def chat_row(title="Ada", *, avatar=None, flags=2):
+def chat_row(title="Ada", *, avatar=None, flags=2, unread=0):
     attrs = [attribute(Attribute.TITLE, title)]
     if avatar is not None:
         attrs.append(attribute(57, struct.pack("<I", avatar)))
-    return bytes([1, 0xFE, flags, 0, 0, len(attrs)]) + b"".join(attrs)
+    header = struct.pack("<BBBHB", 1, 0xFE, flags, unread, len(attrs))
+    return header + b"".join(attrs)
 
 
 def message(chat_id, timestamp, body, flags=0):

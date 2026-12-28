@@ -286,9 +286,17 @@ size_t chat_encode_request(uint8_t *buf, uint16_t id, const ChatRequest *r) {
       *p++ = r->contact;
       memcpy(p, &r->target, UUID_SIZE);
       p += 16;
-      *p++ = 1;
+      uint8_t *count = p++;
+      *count = 1;
       if (!r->body || !*r->body || !prv_string(&p, end, ChatBody, r->body, false)) {
         return 0;
+      }
+      if (!uuid_is_invalid(&r->reply_to) && end - p >= 3 + UUID_SIZE) {
+        *count = 2;
+        *p++ = ChatReplyTo;
+        pbl_put_le16(UUID_SIZE, p);
+        memcpy(p + 2, &r->reply_to, UUID_SIZE);
+        p += 2 + UUID_SIZE;
       }
       break;
     case ChatSearch:

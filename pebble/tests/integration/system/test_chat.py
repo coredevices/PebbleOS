@@ -30,9 +30,12 @@ from pebble_harness.chat import (
     GET_MESSAGES,
     GIFS,
     IMAGING,
+    MARK_READ,
+    MARK_UNREAD,
     NEWEST,
     PHOTO,
     REACT,
+    REPLY_TO,
     SEARCH,
     SEND,
     SEND_GIF,
@@ -599,6 +602,73 @@ def test_no_actions_without_support(chat, peer, ui):
     choose_action(ui, 1)
     ui.wait_idle()
     assert not [p for p in peer.inbox.received(CHAT) if p[0] == ACT]
+    ui.press(Button.BACK, presses=2)
+
+
+def test_mark_read_and_unread(chat, peer, ui):
+    actions = [MARK_READ, MARK_UNREAD]
+    chat.put(Database.NETWORKS, NETWORK, network_row(actions=actions))
+    chat.put(Database.CHATS, chat.chat_id, chat_row(unread=2))
+    row = message(chat.chat_id, 1000, "Hi")
+    chat.put(Database.CHAT_MESSAGES, uuid.uuid4().bytes, row)
+    ui.launch_app(CHAT_APP_UUID)
+    chat.refresh()
+    ui.wait_idle()
+    ui.press(Button.SELECT)
+    chat.result(chat.act(MARK_READ, bytes(16)))
+    ui.wait_idle()
+
+    # A message that arrives in the open chat isn't read until someone looks.
+    row = message(chat.chat_id, 2000, "New")
+    chat.put(Database.CHAT_MESSAGES, uuid.uuid4().bytes, row)
+    ui.wait_idle()
+    assert len([p for p in peer.inbox.received(CHAT) if p[0] == ACT]) == 1
+    ui.press(Button.UP)
+    chat.result(chat.act(MARK_READ, bytes(16)))
+    chat.put(Database.CHATS, chat.chat_id, chat_row())
+    ui.wait_idle()
+    ui.press(Button.BACK)
+    ui.wait_idle()
+
+    ui.press(Button.SELECT, hold_ms=700)
+    ui.wait_idle()
+    ui.press(Button.DOWN)
+    ui.press(Button.SELECT)
+    chat.result(chat.act(MARK_UNREAD, bytes(16)))
+    ui.wait_idle()
+    ui.press(Button.BACK)
+
+
+def test_reply_quotes_the_message(chat, ui):
+    key = uuid.uuid4().bytes
+    chat.put(Database.CHATS, chat.chat_id, chat.row)
+    chat.put(Database.CHAT_MESSAGES, key, message(chat.chat_id, 1000, "Hi"))
+    chat.open()
+    chat.refresh()
+    ui.wait_idle()
+    ui.press(Button.UP)
+    body = attribute(Attribute.BODY, "👍")
+    choose_action(ui)
+    ui.wait_idle()
+    # Emoji follows Dictate Reply and Canned Message.
+    ui.press(Button.DOWN, presses=2)
+    ui.press(Button.SELECT)
+    ui.wait_idle()
+    ui.press(Button.SELECT)
+    sent = chat.request(SEND)
+    target = b"\0" + chat.chat_id
+    assert sent[20:] == target + b"\2" + body + attribute(REPLY_TO, key)
+    chat.put(Database.CHAT_MESSAGES, sent[4:20], message(chat.chat_id, 2000, "👍", 1))
+    chat.result(sent)
+    ui.wait_idle()
+
+    # The next one is not a reply.
+    choose_action(ui, 2)
+    ui.wait_idle()
+    ui.press(Button.SELECT)
+    sent = chat.request(SEND)
+    assert sent[20:] == target + b"\1" + body
+    chat.result(sent)
     ui.press(Button.BACK, presses=2)
 
 
