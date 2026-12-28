@@ -139,30 +139,29 @@ static void prv_check_combo_back_hold(void) {
 
 static void prv_launch_timeline_app(AppInstallId app_id, ButtonId button, AppLaunchReason reason,
                                     AppQuickLaunchAction action) {
+  // Named shortcuts always open their own half. Only the full Timeline uses button direction.
+  const bool open_past =
+      app_id == APP_ID_TIMELINE_PAST ||
+      (app_id == APP_ID_TIMELINE_FULL && action != APP_QUICK_LAUNCH_ACTION_COMBO &&
+       button == timeline_get_past_button());
+  const bool is_future = !open_past;
   static TimelineArgs s_timeline_args;
-  s_timeline_args.launch_into_pin = true;
-  s_timeline_args.stay_in_list_view = true;
-  timeline_peek_get_item_id(&s_timeline_args.pin_id);
-
-  const CompositorTransition *animation = nullptr;
-  // A combo gesture carries no up/down intent, so its representative button
-  // must not pick the timeline direction.
-  const bool is_up = (action != APP_QUICK_LAUNCH_ACTION_COMBO) && (button == BUTTON_ID_UP);
-  const bool is_future = (app_id == APP_ID_TIMELINE) || (app_id == APP_ID_TIMELINE_FULL && !is_up);
-
-  if (app_id == APP_ID_TIMELINE) {
-    s_timeline_args.direction = TimelineIterDirectionFuture;
-  } else if (app_id == APP_ID_TIMELINE_PAST) {
-    s_timeline_args.direction = TimelineIterDirectionPast;
-  } else {
-    s_timeline_args.direction = is_future ? TimelineIterDirectionFuture : TimelineIterDirectionPast;
+  s_timeline_args = (TimelineArgs){
+    .direction = is_future ? TimelineIterDirectionFuture : TimelineIterDirectionPast,
+    .launch_into_pin = is_future,
+    .stay_in_list_view = true,
+  };
+  if (is_future) {
+    timeline_peek_get_item_id(&s_timeline_args.pin_id);
   }
 
+  const CompositorTransition *animation = nullptr;
   const bool timeline_is_destination = true;
 #if PBL_ROUND
   animation = compositor_dot_transition_timeline_get(is_future, timeline_is_destination);
 #else
-  const bool jump = (!uuid_is_invalid(&s_timeline_args.pin_id) && !timeline_peek_is_first_event());
+  const bool jump =
+      is_future && !uuid_is_invalid(&s_timeline_args.pin_id) && !timeline_peek_is_first_event();
   animation = jump ? compositor_peek_transition_timeline_get()
                    : compositor_slide_transition_timeline_get(is_future, timeline_is_destination,
                                                               timeline_peek_is_future_empty());

@@ -14,6 +14,7 @@
 #include <pebble/services/compositor/compositor_private.h>
 #include <pebble/services/compositor/compositor_transitions.h>
 #include <pebble/services/compositor/default/compositor_slide_transitions.h>
+#include <pebble/shell/prefs.h>
 
 typedef struct {
   int16_t offset_y;
@@ -155,8 +156,9 @@ const CompositorTransition *prv_slide_transition_get(void) {
 const CompositorTransition *compositor_slide_transition_timeline_get(bool timeline_is_future,
                                                                      bool timeline_is_destination,
                                                                      bool timeline_is_empty) {
+  const bool enter_from_bottom = timeline_is_future != timeline_prefs_get_future_up_past_down();
   s_data = (CompositorSlideTransitionData){
-    .slide_up = timeline_is_future ^ !timeline_is_destination,
+    .slide_up = enter_from_bottom == timeline_is_destination,
     .fill_color = timeline_is_future ? TIMELINE_FUTURE_COLOR : TIMELINE_PAST_COLOR,
     .timeline_is_destination = timeline_is_destination,
     .timeline_is_empty = timeline_is_empty,

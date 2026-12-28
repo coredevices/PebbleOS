@@ -849,6 +849,26 @@ PBL_TEST(shell_prefs, hrm_and_spo2) {
 // Timeline
 ///////////////////////////////////////////////////////////
 
+PBL_TEST(shell_prefs, timeline_future_up_past_down) {
+  pbl_test_assert(!timeline_prefs_get_future_up_past_down());
+  timeline_prefs_set_future_up_past_down(true);
+  pbl_test_assert(timeline_prefs_get_future_up_past_down());
+  pbl_test_assert_eq(prv_read_u8("timelineFutureUpPastDown"), 1);
+
+  timeline_prefs_set_future_up_past_down(false);
+  pbl_test_assert(!timeline_prefs_get_future_up_past_down());
+  pbl_test_assert_eq(prv_read_u8("timelineFutureUpPastDown"), 0);
+
+  const bool future_up = true;
+  prv_store("timelineFutureUpPastDown", &future_up, sizeof(future_up));
+  shell_prefs_init();
+  pbl_test_assert(timeline_prefs_get_future_up_past_down());
+
+  const bool normal = false;
+  prv_from_phone("timelineFutureUpPastDown", &normal, sizeof(normal));
+  pbl_test_assert(!timeline_prefs_get_future_up_past_down());
+}
+
 PBL_TEST(shell_prefs, timeline_peek) {
   timeline_peek_prefs_set_enabled(false);
   pbl_test_assert(!timeline_peek_prefs_get_enabled());

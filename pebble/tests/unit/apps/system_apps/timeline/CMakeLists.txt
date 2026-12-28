@@ -50,6 +50,7 @@ pebble_unit_test(test_timeline_list_view
     pebble/apps/common/services/timeline/layout_node.c
     pebble/apps/common/services/timeline/timeline.c
     pebble/apps/common/services/timeline/timeline_layout.c
+    pebble/apps/common/services/timeline/timeline_layout_animations.c
     pebble/apps/common/services/timeline/timeline_resources.c
     pebble/apps/common/shell/system_theme.c
     pebble/apps/common/shell/system_theme_style.c
