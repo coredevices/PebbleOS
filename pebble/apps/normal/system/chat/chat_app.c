@@ -133,6 +133,8 @@ typedef enum {
 } Menu;
 typedef enum {
   DoNothing,
+  // The app closed the menu, so it says nothing about the user.
+  DoDismiss,
   DoContacts,
   DoSearch,
   DoInbox,
@@ -464,10 +466,11 @@ static void prv_stop_gesture(ChatApp *app) {
 
 static void prv_dismiss(ChatApp *app) {
   prv_stop_gesture(app);
-  app->action = DoNothing;
-  if (app->menu)
-    action_menu_close(app->menu, false);
   app->looking = false;
+  if (app->menu) {
+    app->action = DoDismiss;
+    action_menu_close(app->menu, false);
+  }
   if (app->picker && app_window_stack_contains_window(app->picker))
     app_window_stack_remove(app->picker, false);
 }
@@ -2316,6 +2319,8 @@ static void prv_menu_closed(ActionMenu *menu, const ActionMenuItem *item, void *
       break;
     case DoNothing:
       app->looking = true;
+      return;
+    case DoDismiss:
       return;
   }
   prv_look(app);
