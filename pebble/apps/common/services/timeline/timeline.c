@@ -258,7 +258,8 @@ static void prv_set_nodes_all_day(TimelineNode *nodes[], CommonTimelineItemHeade
   }
 }
 
-static void prv_add_nodes_for_serialized_item(TimelineNode **list_head,
+//! @return false if out of memory, with none of the nodes of the item added.
+static bool prv_add_nodes_for_serialized_item(TimelineNode **list_head,
                                               CommonTimelineItemHeader *header) {
   int num_nodes = prv_num_nodes_for_serialized_item(header);
   TimelineNode *nodes[num_nodes];
@@ -266,7 +267,14 @@ static void prv_add_nodes_for_serialized_item(TimelineNode **list_head,
   // copy UUID to all the nodes
   for (int i = 0; i < num_nodes; i++) {
     // each node requires its own malloc because each node must be individually free-able
-    nodes[i] = applib_malloc(sizeof(TimelineNode));
+    nodes[i] = applib_malloc_try(sizeof(TimelineNode));
+    if (!nodes[i]) {
+      // Long pins take a node per day: enough of them and the heap is full
+      while (i > 0) {
+        applib_free(nodes[--i]);
+      }
+      return false;
+    }
     *(nodes[i]) = (TimelineNode){};
     nodes[i]->id = header->id;
   }
@@ -281,6 +289,7 @@ static void prv_add_nodes_for_serialized_item(TimelineNode **list_head,
     *list_head = (TimelineNode *)list_sorted_add((ListNode *)*list_head, (ListNode *)nodes[i],
                                                  prv_time_comparator, true);
   }
+  return true;
 }
 
 static bool prv_each(struct pbl_settings_file *file, struct pbl_settings_record *info,
@@ -299,7 +308,11 @@ static bool prv_each(struct pbl_settings_file *file, struct pbl_settings_record 
   header.flags = ~header.flags;
   header.status = ~header.status;
 
-  prv_add_nodes_for_serialized_item(list_head, &header);
+  if (!prv_add_nodes_for_serialized_item(list_head, &header)) {
+    // Must not fault in here, with the pin storage locked. The list keeps what fit.
+    PBL_LOG_ERR("Out of memory for the timeline, pins left out");
+    return false;
+  }
 
   return true; // continue iteration
 }
