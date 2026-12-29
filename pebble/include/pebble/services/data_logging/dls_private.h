@@ -174,6 +174,8 @@ typedef struct {
   bool write_request_pending : 1;
   /** Inactivate the session once its last lock is released, see dls_unlock_session(). */
   bool inactivate_pending : 1;
+  /** The process whose heap holds @ref buffer_storage is gone, so nobody frees it. */
+  bool buffer_owner_exited : 1;
   /** Number of locks held, changed under the list mutex. The state is freed only at 0. */
   uint8_t open_count;
 } DataLoggingActiveState;

@@ -41,7 +41,8 @@ void dls_assert_own_list_mutex(void) {
 //      - if you already own session->data-mutex, it is OK to grab s_list_mutex
 bool dls_lock_session(DataLoggingSession *session) {
   pbl_mutex_lock(&s_list_mutex, PBL_FOREVER);
-  if (session->status != DataLoggingStatusActive) {
+  // A session that is only waiting for its last unlock to end is no longer anybody's to use
+  if (session->status != DataLoggingStatusActive || session->data->inactivate_pending) {
     pbl_mutex_unlock(&s_list_mutex);
     return false;
   }
@@ -54,6 +55,15 @@ bool dls_lock_session(DataLoggingSession *session) {
   pbl_mutex_unlock(&s_list_mutex);
 
   pbl_mutex_lock(&session->data->mutex, PBL_FOREVER);
+
+  // It may have ended while we waited for the lock
+  pbl_mutex_lock(&s_list_mutex, PBL_FOREVER);
+  const bool ended = session->data->inactivate_pending;
+  pbl_mutex_unlock(&s_list_mutex);
+  if (ended) {
+    dls_unlock_session(session, false /*inactivate*/);
+    return false;
+  }
   return true;
 }
 
@@ -73,6 +83,8 @@ static void prv_free_storage_buffer(DataLoggingSession *session) {
 
   if (session->data->buffer_in_kernel_heap) {
     pbl_free(session->data->buffer_storage);
+  } else if (session->data->buffer_owner_exited) {
+    // Went with the heap of its process
   } else {
     // The subscriber's buffer was allocated on its unprivileged process heap (app or worker). It
     // is unsafe to free it from here in privileged mode because a corrupted heap could crash the
