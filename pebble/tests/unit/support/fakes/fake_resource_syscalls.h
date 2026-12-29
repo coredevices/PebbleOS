@@ -10,6 +10,9 @@
 
 ResAppNum sys_get_current_resource_num(void);
 
+//! One bit for each app whose resources were sized or read; reset by the test
+extern uint32_t g_fake_resource_app_nums_read;
+
 uint32_t sys_resource_load_file_as_resource(const char *filepath, const char *filename);
 
 //! Like \ref sys_resource_load_file_as_resource, for a resource made up by the test
