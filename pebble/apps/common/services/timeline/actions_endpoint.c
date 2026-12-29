@@ -223,6 +223,14 @@ static void timeline_action_endpoint_protocol_msg_callback(struct pbl_pp_session
     return;
   }
 
+  const size_t msg_size = (header->command == CommandPhoneResponse)
+                              ? sizeof(PhoneResponseMsg)
+                              : sizeof(PhoneActionResponseMsg);
+  if (length < msg_size) {
+    PBL_LOG_WRN("Invalid phone response message length %d", (int)length);
+    return;
+  }
+
   PBL_LOG_DBG("Action Endpoint Response: 0x%02X", header->response);
 
   PebbleSysNotificationActionResult *action_result = nullptr;

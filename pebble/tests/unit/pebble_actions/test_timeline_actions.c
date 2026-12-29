@@ -2,10 +2,15 @@
 /* SPDX-License-Identifier: Apache-2.0 */
 
 #include <errno.h>
+#include <stdlib.h>
+#include <string.h>
 
+#include <pbl/kernel/malloc.h>
+#include <pbl/pp/endpoint.h>
 #include <pbl/pp/send.h>
 
 #include <pbl_test.h>
+#include <pebble/services/notifications/notifications.h>
 #include <pebble/services/timeline/timeline_actions.h>
 
 // Test Data
@@ -106,6 +111,24 @@ int pbl_pp_send(struct pbl_pp_session *session, uint16_t endpoint_id, const uint
   return 0;
 }
 
+extern const struct pbl_pp_endpoint pbl_pp_endpoint_0x2cb0;
+
+static int s_num_action_results;
+
+void notifications_handle_notification_action_result(
+    PebbleSysNotificationActionResult *action_result) {
+  s_num_action_results++;
+  pbl_free(action_result);
+}
+
+// Hands the endpoint an exact-size heap copy, so that a read past the message is caught
+static void prv_receive_exact_size(const uint8_t *msg, size_t length) {
+  uint8_t *copy = malloc(length);
+  memcpy(copy, msg, length);
+  pbl_pp_endpoint_0x2cb0.handler(nullptr, copy, length);
+  free(copy);
+}
+
 // Setup
 /////////////////////////
 PBL_TEST_SETUP(timeline_actions) {
@@ -115,6 +138,7 @@ PBL_TEST_SETUP(timeline_actions) {
   s_window_state_supported = false;
   s_send_count = 0;
   s_num_launcher_callbacks = 0;
+  s_num_action_results = 0;
 }
 
 PBL_TEST_TEARDOWN(timeline_actions) {
@@ -222,4 +246,30 @@ PBL_TEST(timeline_actions, dismiss_all_sends_from_sys_work) {
   pbl_test_assert_eq(s_send_count, PBL_ARRAY_SIZE(notifications));
   pbl_test_assert_eq(list_count(s_sys_work_callback_head), 0);
   pbl_test_assert_eq(s_num_launcher_callbacks, 0);
+}
+
+PBL_TEST(timeline_actions, truncated_phone_response_is_ignored) {
+  // Response and action response to an item, with no attributes and no actions
+  uint8_t response[] = {0x11, 1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 13, 14, 15, 16, 0x00, 0};
+  uint8_t action_response[] = {0x12, 1,  2,  3,  4,  5,  6,  7,    8, 9,
+                               10,   11, 12, 13, 14, 15, 16, 0x00, 0, 0};
+
+  // Whole, they are handed on
+  prv_receive_exact_size(response, sizeof(response));
+  pbl_test_assert_eq(s_num_action_results, 1);
+  prv_receive_exact_size(action_response, sizeof(action_response));
+  pbl_test_assert_eq(s_num_action_results, 2);
+
+  // Without their attribute and action counts, they are not
+  prv_receive_exact_size(response, sizeof(response) - 1);
+  prv_receive_exact_size(action_response, sizeof(action_response) - 1);
+  prv_receive_exact_size(action_response, sizeof(action_response) - 2);
+  pbl_test_assert_eq(s_num_action_results, 2);
+
+  // Nor when they announce attributes that are not there
+  response[sizeof(response) - 1] = 1;
+  prv_receive_exact_size(response, sizeof(response));
+  action_response[sizeof(action_response) - 2] = 1;
+  prv_receive_exact_size(action_response, sizeof(action_response));
+  pbl_test_assert_eq(s_num_action_results, 2);
 }
