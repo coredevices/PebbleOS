@@ -218,3 +218,30 @@ PBL_TEST(app_run_state, protocol_msg_callback) {
 
   pbl_test_assert_eq(s_launcher_deprecated_messages, 1);
 }
+
+PBL_TEST(app_run_state, protocol_msg_without_uuid) {
+  prv_set_remote_active();
+  prv_set_remote_capability(PBL_PP_CAP_RUN_STATE);
+  stub_app_set_uuid(s_app_uuid);
+  stub_app_set_install_id(1337);
+  struct pbl_pp_session session;
+
+  // In a heap block of its exact size, so that a read past the message is caught
+  uint8_t *msg = malloc(1);
+
+  // The status command needs no UUID, and is answered with the running app
+  *msg = APP_RUN_STATE_STATUS_COMMAND;
+  prv_set_expected(RUNNING);
+  app_run_state_protocol_msg_callback(&session, msg, 1);
+  pbl_test_assert_eq(s_app_run_state_messages, 1);
+
+  // The others do, and are ignored without one
+  *msg = APP_RUN_STATE_RUN_COMMAND;
+  app_run_state_protocol_msg_callback(&session, msg, 1);
+  *msg = APP_RUN_STATE_STOP_COMMAND;
+  app_run_state_protocol_msg_callback(&session, msg, 1);
+  pbl_test_assert_eq(s_app_run_state_messages, 1);
+  pbl_test_assert_eq(s_launcher_deprecated_messages, 0);
+
+  free(msg);
+}
