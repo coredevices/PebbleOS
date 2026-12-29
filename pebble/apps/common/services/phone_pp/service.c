@@ -47,24 +47,28 @@ typedef struct {
 } PebbleCallInfo;
 
 static bool get_call_info_from_msg(const uint8_t *msg, unsigned int length, PebbleCallInfo *info) {
-  unsigned int msg_length = 0;
-  info->cookie = *((uint32_t *)msg);
-  msg += 4;
-  msg_length += 4;
-
-  uint8_t caller_number_size = *msg++;
-  memcpy(&info->caller_number, msg, PBL_MIN(caller_number_size, sizeof(info->caller_number)));
-  msg += caller_number_size;
-  msg_length += caller_number_size + 1;
-
-  uint8_t caller_name_size = *msg++;
-  memcpy(&info->caller_name, msg, PBL_MIN(caller_name_size, sizeof(info->caller_name)));
-  msg_length += caller_name_size + 1;
-
-  // Ensure that we haven't run off the end of our buffer
+  // Each field is checked to be within the message before it is read
+  unsigned int msg_length = sizeof(info->cookie) + 1;
   if (msg_length > length) {
     return false;
   }
+  info->cookie = *((uint32_t *)msg);
+  msg += 4;
+
+  uint8_t caller_number_size = *msg++;
+  msg_length += caller_number_size + 1;
+  if (msg_length > length) {
+    return false;
+  }
+  memcpy(&info->caller_number, msg, PBL_MIN(caller_number_size, sizeof(info->caller_number)));
+  msg += caller_number_size;
+
+  uint8_t caller_name_size = *msg++;
+  msg_length += caller_name_size;
+  if (msg_length > length) {
+    return false;
+  }
+  memcpy(&info->caller_name, msg, PBL_MIN(caller_name_size, sizeof(info->caller_name)));
 
   info->caller_number[CALLER_BUFFER_LENGTH - 1] = '\0';
   info->caller_name[CALLER_BUFFER_LENGTH - 1] = '\0';
@@ -128,6 +132,9 @@ void pp_get_phone_state_set_enabled(bool enabled) {
 
 static bool prv_parse_msg_to_event(const uint8_t *iter, size_t length, PebblePhoneEvent *event_out,
                                    bool is_state_response) {
+  if (length == 0) {
+    return false;
+  }
   uint8_t msg_type = *iter++;
   --length;
 
@@ -157,6 +164,9 @@ static bool prv_parse_msg_to_event(const uint8_t *iter, size_t length, PebblePho
     }
 
     case PhoneCmdStart: {
+      if (length < sizeof(call_info.cookie)) {
+        break;
+      }
       type = PhoneEventType_Start;
       call_info.cookie = *((uint32_t *)iter);
       did_parse = true;
@@ -164,6 +174,9 @@ static bool prv_parse_msg_to_event(const uint8_t *iter, size_t length, PebblePho
     }
 
     case PhoneCmdEnd: {
+      if (length < sizeof(call_info.cookie)) {
+        break;
+      }
       type = PhoneEventType_End;
       call_info.cookie = *((uint32_t *)iter);
       did_parse = true;

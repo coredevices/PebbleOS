@@ -1,6 +1,9 @@
 /* SPDX-FileCopyrightText: 2024 Google LLC */
 /* SPDX-License-Identifier: Apache-2.0 */
 
+#include <stdlib.h>
+#include <string.h>
+
 #include <pbl/pp/session.h>
 
 #include <fake_session.h>
@@ -110,6 +113,52 @@ PBL_TEST(phone_pp, end) {
   fake_sys_work_callbacks_invoke_pending();
   prv_assert_last_event(PhoneEventType_End, true /* check_cookie */, false /* check_name_number */,
                         nullptr, nullptr);
+}
+
+// Hands the endpoint an exact-size heap copy, so that a read past the message is caught
+static void prv_receive_exact_size(const uint8_t *msg, size_t length) {
+  uint8_t *copy = malloc(length);
+  memcpy(copy, msg, length);
+  phone_protocol_msg_callback(s_session, copy, length);
+  free(copy);
+  fake_sys_work_callbacks_invoke_pending();
+}
+
+PBL_TEST(phone_pp, truncated_messages_are_ignored) {
+  // "555-555-5555" and "Bobby", cut anywhere
+  const uint8_t incoming[] = {0x04, 0x1a, 0xd4, 0x77, 0x08, 0x0d, 0x35, 0x35, 0x35,
+                              0x2D, 0x35, 0x35, 0x35, 0x2D, 0x35, 0x35, 0x35, 0x35,
+                              0x00, 0x06, 0x42, 0x6F, 0x62, 0x62, 0x79, 0x00};
+  for (size_t length = 1; length < sizeof(incoming); length++) {
+    prv_receive_exact_size(incoming, length);
+  }
+  // Number and name sizes with nothing behind them
+  const uint8_t no_number[] = {0x04, 0x1a, 0xd4, 0x77, 0x08, 0xff};
+  prv_receive_exact_size(no_number, sizeof(no_number));
+  const uint8_t no_name[] = {0x04, 0x1a, 0xd4, 0x77, 0x08, 0x00, 0xff};
+  prv_receive_exact_size(no_name, sizeof(no_name));
+
+  // Start and end without their whole cookie
+  const uint8_t start[] = {0x08, 0x1a, 0xd4, 0x77};
+  const uint8_t end[] = {0x09, 0x1a, 0xd4, 0x77};
+  for (size_t length = 1; length <= sizeof(start); length++) {
+    prv_receive_exact_size(start, length);
+    prv_receive_exact_size(end, length);
+  }
+
+  // State response whose last item is empty, or lacks its cookie
+  pp_get_phone_state_set_enabled(true);
+  const uint8_t empty_item[] = {0x83, 0x00};
+  prv_receive_exact_size(empty_item, sizeof(empty_item));
+  const uint8_t short_item[] = {0x83, 0x02, 0x08, 0x1a};
+  prv_receive_exact_size(short_item, sizeof(short_item));
+
+  pbl_test_assert_eq(s_num_events, 0);
+
+  // The whole message is still taken
+  prv_receive_exact_size(incoming, sizeof(incoming));
+  prv_assert_last_event(PhoneEventType_Incoming, true /* check_cookie */,
+                        true /* check_name_number */, "Bobby", "555-555-5555");
 }
 
 static void prv_assert_answer_call_sent_cb(uint16_t endpoint_id, const uint8_t *data,
