@@ -292,7 +292,9 @@ static bool prv_init_with_pbi_data(GBitmap *bitmap, uint8_t *data, size_t data_s
   // Convert from 8 bits in a byte, taking care to round up to the next whole byte.
   const uint32_t required_row_size_bytes = PBL_DIV_ROUND_UP(required_row_size_bits, 8);
 
-  if (data_size != required_total_size_bytes || required_row_size_bytes > bitmap->row_size_bytes) {
+  // A circular bitmap needs row infos, which a resource cannot carry
+  if (format > GBitmapFormat4BitPalette || data_size != required_total_size_bytes ||
+      required_row_size_bytes > bitmap->row_size_bytes) {
     PBL_LOG_WRN("Bitmap metadata is inconsistent! data_size %u", (unsigned int)data_size);
     PBL_LOG_WRN("format %u row_size_bytes %" PRIu16 " width %" PRId16 " height %" PRId16, format,
                 bitmap->row_size_bytes, bitmap->bounds.size.w, bitmap->bounds.size.h);
