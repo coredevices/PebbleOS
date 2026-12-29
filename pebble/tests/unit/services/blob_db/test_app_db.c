@@ -1,10 +1,13 @@
 /* SPDX-FileCopyrightText: 2024 Google LLC */
 /* SPDX-License-Identifier: Apache-2.0 */
 
+#include <errno.h>
 #include <string.h>
 
 #include <pbl/fs/fs.h>
 #include <pbl/settings/settings.h>
+#include <pbl/util/size.h>
+#include <pbl/util/uuid.h>
 
 #include <pbl_test.h>
 #include <pebble/process_management/app_install_types.h>
@@ -41,6 +44,14 @@ bool app_fetch_in_progress(void) {
 }
 
 void app_fetch_cancel_from_sys_work(void) {
+}
+
+// The one app built into this test's firmware
+static const Uuid s_builtin_uuid = {0x07, 0xe0, 0xd9, 0xcb, 0x89, 0x57, 0x4b, 0xf7,
+                                    0x9d, 0x42, 0x35, 0xbf, 0x47, 0xca, 0xad, 0xfe};
+
+AppInstallId app_get_install_id_for_uuid_from_registry(const Uuid *uuid) {
+  return uuid_equal(uuid, &s_builtin_uuid) ? -2 : INSTALL_ID_INVALID;
 }
 
 extern AppInstallId app_db_check_next_unique_id(void);
@@ -279,4 +290,22 @@ PBL_TEST(app_db, reads_legacy_stored_records_without_grant) {
   pbl_test_assert_eq(0, app_db_get_app_entry_for_install_id(id, &entry));
   pbl_test_assert_eq(0, entry.permissions);
   app_db_enumerate_entries(prv_assert_legacy_grant_denied, NULL);
+}
+
+PBL_TEST(app_db, reserved_uuids_rejected) {
+  const Uuid reserved[] = {UUID_SYSTEM, UUID_INVALID_INIT, s_builtin_uuid};
+  for (size_t i = 0; i < PBL_ARRAY_SIZE(reserved); i++) {
+    AppDBEntry entry = app1;
+    entry.uuid = reserved[i];
+    for (int len = APP_DB_LEGACY_ENTRY_SIZE; len <= (int)sizeof(AppDBEntry);
+         len += sizeof(entry.permissions)) {
+      pbl_test_assert_eq(
+          app_db_insert((uint8_t *)&entry.uuid, sizeof(Uuid), (uint8_t *)&entry, len), -EINVAL);
+    }
+    pbl_test_assert_eq(app_db_get_install_id_for_uuid(&reserved[i]), INSTALL_ID_INVALID);
+  }
+  // Nothing was stored, so the first real app still gets the first id
+  pbl_test_assert_eq(
+      0, app_db_insert((uint8_t *)&app1.uuid, sizeof(Uuid), (uint8_t *)&app1, sizeof(AppDBEntry)));
+  pbl_test_assert_eq(app_db_get_install_id_for_uuid(&app1.uuid), 1);
 }
