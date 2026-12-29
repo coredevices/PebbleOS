@@ -554,7 +554,7 @@ static void prv_handle_set_time_msg(time_t new_time) {
     case 0x04:
       break;
     default:
-      PBL_LOG_WRN("Invalid message received. First byte is %u", data[0]);
+      PBL_LOG_WRN("Invalid message received. First byte is %u", (uint8_t)sub_command);
       break;
   }
 }
