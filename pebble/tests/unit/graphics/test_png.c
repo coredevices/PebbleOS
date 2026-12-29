@@ -2,6 +2,7 @@
 /* SPDX-License-Identifier: Apache-2.0 */
 
 #include "util.h"
+#include "util_png.h"
 
 #include <stdio.h>
 #include <string.h>
@@ -184,4 +185,24 @@ PBL_TEST(png, color_256_colors_check) {
   GBitmap *bitmap = setup_png_test(TEST_PNG_FILE_FMT(raw));
   pbl_test_assert(gbitmap_pbi_eq(bitmap, TEST_PBI_FILE_FMT(raw)));
   pbl_test_assert_eq(gbitmap_get_format(bitmap), GBitmapFormat8Bit);
+}
+
+// Tests PNGs whose fcTL describes a frame smaller than the canvas, without and with an acTL
+// Result:
+//   - no bitmap of the canvas size is made from the smaller decoded frame
+PBL_TEST(png, frame_smaller_than_canvas) {
+  const uint8_t palette[3] = {};
+  for (int has_actl = 0; has_actl <= 1; has_actl++) {
+    TestPng png;
+    test_png_begin(&png, 64, 64, 8, 3 /* palette */);
+    test_png_chunk(&png, "PLTE", palette, sizeof(palette));
+    if (has_actl) {
+      test_png_actl(&png);
+    }
+    test_png_fctl(&png, 1, 1);
+    test_png_idat(&png, 2);
+
+    GBitmap bitmap = {};
+    pbl_test_assert(!gbitmap_init_with_png_data(&bitmap, png.data, png.size));
+  }
 }

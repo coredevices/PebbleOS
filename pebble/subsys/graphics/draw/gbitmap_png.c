@@ -4,6 +4,7 @@
 #include <string.h>
 
 #include <pbl/util/byteorder.h>
+#include <pbl/util/math.h>
 
 #include <pebble/graphics/draw/alloc.h>
 #include <pebble/graphics/draw/gbitmap_png.h>
@@ -49,6 +50,13 @@ bool gbitmap_init_with_png_data(GBitmap *bitmap, const uint8_t *data, size_t dat
   uint16_t palette_size = 0;
 
   if (!gbitmap_png_is_format_supported(upng)) {
+    goto cleanup;
+  }
+
+  // The decoder sizes its buffer to the frame an fcTL describes, which may be smaller than the
+  // canvas the bitmap is given
+  if ((width > INT16_MAX) || (height > INT16_MAX) ||
+      (upng_get_size(upng) < PBL_DIV_ROUND_UP(width * bpp, 8) * height)) {
     goto cleanup;
   }
 
