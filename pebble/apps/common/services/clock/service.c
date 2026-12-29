@@ -493,6 +493,10 @@ static void prv_handle_set_time_msg(time_t new_time) {
     }
     // Set time:
     case 0x02: {
+      if (length < sizeof(uint8_t) + sizeof(uint32_t)) {
+        PBL_LOG_WRN("Set time message invalid length");
+        return;
+      }
       time_t new_time = pbl_be32_to_cpu(*(uint32_t *)data);
       prv_handle_set_time_msg(new_time);
       break;
@@ -501,13 +505,18 @@ static void prv_handle_set_time_msg(time_t new_time) {
     case 0x03: {
       // Verify that the message length is correct
       const size_t header_size = offsetof(TimezoneCBData, region_name);
-      const uint8_t *timezone_length_ptr = data + offsetof(TimezoneCBData, region_name_len);
-      if (length != (sizeof(uint8_t) + header_size + *timezone_length_ptr)) {
+      if (length < sizeof(uint8_t) + header_size) {
+        PBL_LOG_WRN("Set timezone message invalid length");
+        return;
+      }
+      TimezoneCBData *timezone_data = (TimezoneCBData *)data;
+      if (timezone_data->region_name_len < 0 ||
+          timezone_data->region_name_len > TIMEZONE_NAME_LENGTH ||
+          length != (sizeof(uint8_t) + header_size + timezone_data->region_name_len)) {
         PBL_LOG_WRN("Set timezone message invalid length");
         return;
       }
 
-      TimezoneCBData *timezone_data = (TimezoneCBData *)data;
       timezone_data->utc_offset_min = pbl_be16_to_cpu(timezone_data->utc_offset_min);
       prv_handle_set_utc_and_timezone_msg(timezone_data, pbl_be32_to_cpu(timezone_data->utc_time));
       break;

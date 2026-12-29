@@ -3,6 +3,7 @@
 
 #include <errno.h>
 #include <stdio.h>
+#include <stdlib.h>
 #include <string.h>
 
 #include <pbl/fs/fs.h>
@@ -2296,6 +2297,65 @@ PBL_TEST(clock, endpoint_set_time_32_and_64_bit) {
   pbl_test_assert(pbl_realtime() == t2200);
   prv_send_set_timezone(0x05, 253402300799ULL, 8, 60, "Europe/Berlin");
   pbl_test_assert(pbl_realtime() == 253402300799LL);
+}
+
+// Hands the endpoint an exact-size heap copy, so that a read past the message is caught
+static void prv_handle_exact_size(const uint8_t *msg, size_t length) {
+  uint8_t *copy = malloc(length);
+  memcpy(copy, msg, length);
+  pbl_pp_endpoint_0x000b.handler(NULL, copy, length);
+  free(copy);
+}
+
+PBL_TEST(clock, endpoint_truncated_set_time_is_ignored) {
+  fake_rtc_init(0, 1700000000);
+  tz_storage_clear();
+  clock_init();
+  prv_reset_time_changes();
+
+  // Set time and set timezone cut before the end of their fixed fields
+  const uint8_t set_time[] = {0x02, 0x54, 0xA5, 0x3B};
+  for (size_t length = 1; length <= sizeof(set_time); length++) {
+    prv_handle_exact_size(set_time, length);
+  }
+  const uint8_t set_timezone[] = {0x03, 0x54, 0xA5, 0x3B, 0xC0, 0x00, 0x3c};
+  for (size_t length = 1; length <= sizeof(set_timezone); length++) {
+    prv_handle_exact_size(set_timezone, length);
+  }
+  pbl_test_assert_eq(pbl_realtime(), 1700000000);
+  pbl_test_assert_eq(s_num_time_changes, 0);
+  pbl_test_assert(!clock_is_timezone_set());
+}
+
+PBL_TEST(clock, endpoint_set_timezone_name_length_is_bounded) {
+  fake_rtc_init(0, 1700000000);
+  tz_storage_clear();
+  clock_init();
+  prv_reset_time_changes();
+
+  // A name length of 128 or more is negative as the int8_t the handler reads
+  uint8_t negative[1 + 4 + 2 + 1 + 0x80] = {0x03, 0x54, 0xA5, 0x3B, 0xC0, 0x00, 0x3c, 0x80};
+  memset(&negative[8], 'A', 0x80);
+  prv_handle_exact_size(negative, sizeof(negative));
+
+  // Longer than any region name
+  uint8_t too_long[1 + 4 + 2 + 1 + TIMEZONE_NAME_LENGTH + 1] = {
+    0x03, 0x54, 0xA5, 0x3B, 0xC0, 0x00, 0x3c, TIMEZONE_NAME_LENGTH + 1
+  };
+  memset(&too_long[8], 'A', TIMEZONE_NAME_LENGTH + 1);
+  prv_handle_exact_size(too_long, sizeof(too_long));
+
+  pbl_test_assert_eq(pbl_realtime(), 1700000000);
+  pbl_test_assert_eq(s_num_time_changes, 0);
+  pbl_test_assert(!clock_is_timezone_set());
+
+  // A name of the longest length still sets the time, with the offset of an unknown region
+  uint8_t longest[1 + 4 + 2 + 1 + TIMEZONE_NAME_LENGTH] = {0x03, 0x54, 0xA5, 0x3B,
+                                                           0xC0, 0x00, 0x3c, TIMEZONE_NAME_LENGTH};
+  memset(&longest[8], 'A', TIMEZONE_NAME_LENGTH);
+  prv_handle_exact_size(longest, sizeof(longest));
+  pbl_test_assert_eq(pbl_realtime(), 1420114880);
+  pbl_test_assert_eq(pbl_tz_gmtoff(), 3600);
 }
 
 PBL_TEST(clock, endpoint_get_time_64_bit) {
