@@ -50,7 +50,9 @@ bool pbl_mpu_region_contains_buffer(const struct pbl_mpu_region *region, const v
 }
 
 // We can't include all of stubs_process_manager because it conflicts with fake_app_manager.h
+static int s_process_manager_calls;
 bool process_manager_call(PebbleTask task, pbl_work_call_fn_t fn, void *data) {
+  s_process_manager_calls++;
   return true;
 }
 
@@ -829,4 +831,56 @@ PBL_TEST(data_logging, open_message_time) {
   pbl_realtime_set(7258118400LL);
   prv_check_open_message(true, 0x41);
   prv_check_open_message(false, 0x42);
+}
+
+// ----------------------------------------------------------------------------------------
+//! An app exits while its worker, which resumed the session of the app, is inside dls_log()
+PBL_TEST(data_logging, owner_exits_with_session_locked) {
+  stub_pebble_tasks_set_current(PebbleTask_App);
+  DataLoggingSession *session = data_logging_create(0x1234, DATA_LOGGING_UINT, 4, false);
+  pbl_test_assert(session);
+  fake_sys_work_callbacks_invoke_pending();
+  uint8_t *app_buffer = session->data->buffer_storage;
+  pbl_test_assert(!session->data->buffer_in_kernel_heap);
+
+  // The worker takes the session lock...
+  stub_pebble_tasks_set_current(PebbleTask_Worker);
+  pbl_test_assert(dls_lock_session(session));
+
+  // ...and the app goes away
+  stub_pebble_tasks_set_current(PebbleTask_Main);
+  dls_inactivate_sessions(PebbleTask_App);
+
+  // Nobody else gets in
+  stub_pebble_tasks_set_current(PebbleTask_Worker);
+  const uint32_t item = 1;
+  pbl_test_assert_eq(dls_log(session, &item, 1), DATA_LOGGING_CLOSED);
+
+  // The worker is done: the session ends, and the buffer on the heap of the app is left alone
+  s_process_manager_calls = 0;
+  dls_unlock_session(session, false);
+  pbl_test_assert_eq(dls_get_session_status(session), DataLoggingStatusInactive);
+  pbl_test_assert(session->data == nullptr);
+  pbl_test_assert_eq(s_process_manager_calls, 0);
+  pbl_test_assert_eq(dls_log(session, &item, 1), DATA_LOGGING_CLOSED);
+
+  free(app_buffer);
+  stub_pebble_tasks_set_current(PebbleTask_SysWorkq);
+}
+
+//! A session nobody holds ends at once, as before
+PBL_TEST(data_logging, owner_exits_with_session_unlocked) {
+  stub_pebble_tasks_set_current(PebbleTask_App);
+  DataLoggingSession *session = data_logging_create(0x1234, DATA_LOGGING_UINT, 4, false);
+  pbl_test_assert(session);
+  fake_sys_work_callbacks_invoke_pending();
+  uint8_t *app_buffer = session->data->buffer_storage;
+
+  stub_pebble_tasks_set_current(PebbleTask_Main);
+  dls_inactivate_sessions(PebbleTask_App);
+  pbl_test_assert_eq(dls_get_session_status(session), DataLoggingStatusInactive);
+  pbl_test_assert(session->data == nullptr);
+
+  free(app_buffer);
+  stub_pebble_tasks_set_current(PebbleTask_SysWorkq);
 }

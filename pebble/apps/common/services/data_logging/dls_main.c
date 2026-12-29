@@ -279,6 +279,11 @@ void dls_set_send_enable_run_level(bool setting) {
 }
 
 // ----------------------------------------------------------------------------------------
+typedef struct {
+  PebbleTask task;
+  bool locked; //!< A session of the task is still locked
+} InactivateSessionsContext;
+
 // Callback used by dls_inactivate_sessions.
 static bool prv_inactivate_sessions_each_cb(DataLoggingSession *session, void *data) {
   // Note that s_list_mutex is already owned because this is called from
@@ -290,7 +295,8 @@ static bool prv_inactivate_sessions_each_cb(DataLoggingSession *session, void *d
     return true;
   }
 
-  PebbleTask task = (PebbleTask)(uintptr_t)data;
+  InactivateSessionsContext *context = data;
+  PebbleTask task = context->task;
 
   // System data logging sessions are responsible for killing themselves
   Uuid system_uuid = UUID_SYSTEM;
@@ -298,16 +304,23 @@ static bool prv_inactivate_sessions_each_cb(DataLoggingSession *session, void *d
     if (task == session->task) {
       PBL_LOG_DBG("Inactivating session: %" PRIu8, session->comm.session_id);
 
+      // The task itself never exits with the session locked, as all the lock/unlock session
+      // calls are made from privileged mode. The other process of the app can hold the lock
+      // though: a worker resumes the sessions of its app, and the other way round. The session
+      // then ends with that unlock, see dls_unlock_session().
+      if (session->data->open_count > 0) {
+        session->data->inactivate_pending = true;
+        session->data->buffer_owner_exited = true;
+        context->locked = true;
+        return true;
+      }
+
       // Free the buffer if it's in kernel heap. If not in kernel heap we are intentionally not
       // freeing the data->buffer_storage because it was allocated on the client's heap, and the
       // client is being destroyed.
       if (session->data->buffer_in_kernel_heap) {
         pbl_free(session->data->buffer_storage);
       }
-
-      // All the lock/unlock session calls are made from privileged mode, so it is impossible
-      // for the task to exit with the session locked (open_count > 0)
-      PBL_ASSERTN(session->data->open_count == 0);
 
       session->status = DataLoggingStatusInactive;
       // Free up the data and mutex for this session
@@ -334,7 +347,17 @@ void dls_send_all_sessions(void) {
 // Mark all sessions belonging to 'task' as inactive so that no more data can be added to them.
 // They will only be deleted after the endpoint finishes sending the data to the mobile.
 void dls_inactivate_sessions(PebbleTask task) {
-  dls_list_for_each_session(prv_inactivate_sessions_each_cb, (void *)(uintptr_t)task);
+  // A locked session ends with its unlock, which is at most a write to its buffer away. Wait for
+  // it, as that buffer may be on the heap of the process that is going away.
+  for (int tries = 0; tries < 100; tries++) {
+    InactivateSessionsContext context = {.task = task};
+    dls_list_for_each_session(prv_inactivate_sessions_each_cb, &context);
+    if (!context.locked) {
+      return;
+    }
+    pbl_sleep_ms(10);
+  }
+  PBL_LOG_ERR("Sessions of task %d still locked", task);
 }
 
 // ----------------------------------------------------------------------------------------
