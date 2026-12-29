@@ -1,6 +1,7 @@
 /* SPDX-FileCopyrightText: 2024 Google LLC */
 /* SPDX-License-Identifier: Apache-2.0 */
 
+#include <stdlib.h>
 #include <string.h>
 
 #include <pbl/util/math.h>
@@ -232,6 +233,73 @@ PBL_TEST(dict, tuple_header_size) {
   pbl_test_assert(num_bits % 8 == 0);
   // Test that the .value field isn't part of the header:
   pbl_test_assert(sizeof(Tuple) == sizeof(t.key) + sizeof(t.length) + (num_bits / 8));
+}
+
+// A dictionary received from the phone, in a heap block of its exact size so that a read past
+// its end is caught
+static uint8_t *prv_received(const uint8_t *bytes, size_t length) {
+  uint8_t *buffer = malloc(length);
+  memcpy(buffer, bytes, length);
+  return buffer;
+}
+
+PBL_TEST(dict, read_truncated_tuple_header) {
+  // One byte-array tuple with 2 bytes of data, then one with none
+  const uint8_t bytes[] = {2,    0x01, 0, 0, 0, TUPLE_BYTE_ARRAY, 2, 0, 0xaa,
+                           0xbb, 0x02, 0, 0, 0, TUPLE_BYTE_ARRAY, 0, 0};
+  const size_t first_end = sizeof(Dictionary) + sizeof(Tuple) + 2;
+  DictionaryIterator iter;
+
+  // Cut anywhere in the header of the first tuple: there is no tuple
+  for (size_t length = sizeof(Dictionary); length < sizeof(Dictionary) + sizeof(Tuple); length++) {
+    uint8_t *buffer = prv_received(bytes, length);
+    pbl_test_assert(dict_read_begin_from_buffer(&iter, buffer, length) == NULL);
+    pbl_test_assert(dict_read_first(&iter) == NULL);
+    pbl_test_assert(dict_find(&iter, 1) == NULL);
+    free(buffer);
+  }
+
+  // Cut anywhere in the header of the second: there is only the first one
+  for (size_t length = first_end; length < sizeof(bytes); length++) {
+    uint8_t *buffer = prv_received(bytes, length);
+    Tuple *tuple = dict_read_begin_from_buffer(&iter, buffer, length);
+    pbl_test_assert(tuple != NULL);
+    pbl_test_assert_eq(tuple->key, 1);
+    pbl_test_assert_eq(tuple->length, 2);
+    pbl_test_assert(dict_read_next(&iter) == NULL);
+    // Reading on past the end stays there
+    pbl_test_assert(dict_read_next(&iter) == NULL);
+    pbl_test_assert(dict_find(&iter, 2) == NULL);
+    free(buffer);
+  }
+
+  // Whole: the second tuple, whose header ends where the buffer does, is read
+  uint8_t *buffer = prv_received(bytes, sizeof(bytes));
+  Tuple *tuple = dict_read_begin_from_buffer(&iter, buffer, sizeof(bytes));
+  pbl_test_assert_eq(tuple->key, 1);
+  pbl_test_assert_mem_eq(tuple->value->data, &bytes[8], 2);
+  tuple = dict_read_next(&iter);
+  pbl_test_assert(tuple != NULL);
+  pbl_test_assert_eq(tuple->key, 2);
+  pbl_test_assert_eq(tuple->length, 0);
+  pbl_test_assert(dict_find(&iter, 2) == tuple);
+  pbl_test_assert(dict_read_next(&iter) == NULL);
+  pbl_test_assert(dict_read_next(&iter) == NULL);
+  free(buffer);
+
+  // So is a last tuple whose data ends where the buffer does
+  buffer = prv_received(bytes, first_end);
+  tuple = dict_read_begin_from_buffer(&iter, buffer, first_end);
+  pbl_test_assert(tuple != NULL);
+  pbl_test_assert_eq(tuple->length, 2);
+  pbl_test_assert_mem_eq(tuple->value->data, &bytes[8], 2);
+  pbl_test_assert(dict_read_next(&iter) == NULL);
+  free(buffer);
+
+  // But not one whose data is cut
+  buffer = prv_received(bytes, first_end - 1);
+  pbl_test_assert(dict_read_begin_from_buffer(&iter, buffer, first_end - 1) == NULL);
+  free(buffer);
 }
 
 static void *CONTEXT = (void *)0xabcdabcd;

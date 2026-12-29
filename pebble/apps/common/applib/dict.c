@@ -1,6 +1,7 @@
 /* SPDX-FileCopyrightText: 2024 Google LLC */
 /* SPDX-License-Identifier: Apache-2.0 */
 
+#include <stddef.h>
 #include <string.h>
 
 #include <pebble/applib/applib_malloc.h>
@@ -130,10 +131,10 @@ uint32_t dict_write_end(DictionaryIterator *iter) {
 //! Returns the cursor, or NULL if the tuple at cursor extends beyond the bounds of the backing
 //! storage
 static Tuple *get_safe_cursor(DictionaryIterator *iter) {
-  // If iter->cursor is already at the end, return now so we don't try and read past the end of
-  // the malloc'ed block (when fetching iter->cursor->length) and possibly cause a memory read
+  // If there is no room left for a tuple header, return now so we don't try and read past the end
+  // of the malloc'ed block (when fetching iter->cursor->length) and possibly cause a memory read
   // exception.
-  if ((void *)iter->cursor >= iter->end) {
+  if ((const uint8_t *)iter->end - (const uint8_t *)iter->cursor < (ptrdiff_t)sizeof(Tuple)) {
     return nullptr;
   }
   Tuple *const next_cursor = cursor_after_tuple_with_data_length(iter, iter->cursor->length);
@@ -154,6 +155,10 @@ Tuple *dict_read_begin_from_buffer(DictionaryIterator *iter, const uint8_t *cons
 
 Tuple *dict_read_next(DictionaryIterator *iter) {
   if (iter == nullptr || iter->dictionary == nullptr || iter->cursor == nullptr) {
+    return nullptr;
+  }
+  // Already past the last tuple: there is no length to read at the cursor
+  if (get_safe_cursor(iter) == nullptr) {
     return nullptr;
   }
   iter->cursor = cursor_after_tuple_with_data_length(iter, iter->cursor->length);
