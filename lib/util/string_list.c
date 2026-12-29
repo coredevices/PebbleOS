@@ -33,7 +33,8 @@ char *pbl_string_list_get_at(struct pbl_string_list *list, size_t index) {
     index--;
   }
 
-  if (index > 0) {
+  // The last string ends at max_ptr: a pointer past it is not a string of the list
+  if (index > 0 || ptr > max_ptr) {
     return nullptr;
   } else {
     return ptr;
