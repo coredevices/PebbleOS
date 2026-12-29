@@ -69,13 +69,15 @@ GDrawCommandFrame *gdraw_command_sequence_get_frame_by_elapsed(GDrawCommandSeque
     return nullptr;
   }
 
-  if ((sequence->play_count != GDRAW_COMMAND_SEQUENCE_PLAY_COUNT_INFINITE_STORED) &&
-      (elapsed >= gdraw_command_sequence_get_total_duration(sequence))) {
+  const uint32_t single_play_duration = prv_get_single_play_duration(sequence);
+  if ((single_play_duration == 0) ||
+      ((sequence->play_count != GDRAW_COMMAND_SEQUENCE_PLAY_COUNT_INFINITE_STORED) &&
+       (elapsed >= gdraw_command_sequence_get_total_duration(sequence)))) {
     // return the last frame if the elapsed time is longer than the total duration
     return gdraw_command_sequence_get_frame_by_index(sequence, sequence->num_frames - 1);
   }
 
-  elapsed %= prv_get_single_play_duration(sequence);
+  elapsed %= single_play_duration;
 
   uint32_t total = 0;
   GDrawCommandFrame *frame = sequence->frames;
