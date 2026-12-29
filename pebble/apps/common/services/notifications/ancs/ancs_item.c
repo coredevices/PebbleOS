@@ -487,7 +487,8 @@ void ancs_item_update_dismiss_action(TimelineItem *item, uint32_t uid,
                                      const struct pbl_bt_ancs_attr *attr_action_neg) {
   TimelineItemAction *dismiss = timeline_item_find_dismiss_action(item);
 
-  if (dismiss) {
+  // The negative action label is optional: without one there is no action to replace it with
+  if (dismiss && attr_action_neg && attr_action_neg->len > 0) {
     attribute_list_init_list(NUM_NATIVE_ANCS_ACTION_ATTRS + 1, &dismiss->attr_list);
 
     uint8_t *string_buffer = nullptr;

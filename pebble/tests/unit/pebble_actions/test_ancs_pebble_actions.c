@@ -2,6 +2,7 @@
 /* SPDX-License-Identifier: Apache-2.0 */
 
 #include <errno.h>
+#include <stdlib.h>
 
 #include <pbl/bluetooth/ancs.h>
 #include <pbl/pp/send.h>
@@ -310,6 +311,59 @@ PBL_TEST(ancs_pebble_actions, test_group_sms) {
   pbl_test_assert_eq(item->action_group.num_actions, 2);
   pbl_test_assert_eq(item->action_group.actions[0].type, TimelineItemActionTypeAncsNegative);
   pbl_test_assert_eq(item->action_group.actions[1].type, TimelineItemActionTypeAncsResponse);
+}
+
+// A reminder with a dismiss action, as reminder_db hands it out
+static TimelineItem prv_create_reminder(void) {
+  TimelineItemAction dismiss = {
+    .id = 0,
+    .type = TimelineItemActionTypeDismiss,
+    .attr_list = {
+      .num_attributes = 1,
+      .attributes = &(Attribute){.id = AttributeIdTitle, .cstring = "Dismiss"}
+    },
+  };
+  TimelineItemActionGroup action_group = {.num_actions = 1, .actions = &dismiss};
+  AttributeList attr_list = {
+    .num_attributes = 1,
+    .attributes = &(Attribute){.id = AttributeIdTitle, .cstring = "Milk"}
+  };
+  TimelineItem *created = timeline_item_create_with_attributes(
+      0, 0, TimelineItemTypeReminder, LayoutIdReminder, &attr_list, &action_group);
+  pbl_test_assert(created);
+  TimelineItem reminder = *created;
+  created->allocated_buffer = nullptr;
+  timeline_item_destroy(created);
+  return reminder;
+}
+
+PBL_TEST(ancs_pebble_actions, update_dismiss_action_without_negative_action) {
+  // The notification has a negative action: it replaces the dismiss action
+  const uint8_t clear_bytes[] = {
+    PBL_BT_ANCS_NOTIF_ATTR_NEGATIVE_ACTION_LABEL, 5, 0, 'C', 'l', 'e', 'a', 'r'
+  };
+  const struct pbl_bt_ancs_attr *clear = (const struct pbl_bt_ancs_attr *)clear_bytes;
+  TimelineItem reminder = prv_create_reminder();
+  ancs_item_update_dismiss_action(&reminder, 42, clear);
+  pbl_test_assert_eq(reminder.action_group.actions[0].type, TimelineItemActionTypeAncsNegative);
+  pbl_test_assert_eq(
+      attribute_get_uint32(&reminder.action_group.actions[0].attr_list, AttributeIdAncsId, 0), 42);
+  timeline_item_free_allocated_buffer(&reminder);
+
+  // It has none, the attribute being optional: the dismiss action stays
+  reminder = prv_create_reminder();
+  ancs_item_update_dismiss_action(&reminder, 42, nullptr);
+  pbl_test_assert_eq(reminder.action_group.actions[0].type, TimelineItemActionTypeDismiss);
+  timeline_item_free_allocated_buffer(&reminder);
+
+  // Or an empty one, in a heap block of its exact size
+  struct pbl_bt_ancs_attr *empty = malloc(sizeof(*empty));
+  *empty = (struct pbl_bt_ancs_attr){.id = PBL_BT_ANCS_NOTIF_ATTR_NEGATIVE_ACTION_LABEL};
+  reminder = prv_create_reminder();
+  ancs_item_update_dismiss_action(&reminder, 42, empty);
+  pbl_test_assert_eq(reminder.action_group.actions[0].type, TimelineItemActionTypeDismiss);
+  timeline_item_free_allocated_buffer(&reminder);
+  free(empty);
 }
 
 // void test_ancs_pebble_actions__test_email(void) {
