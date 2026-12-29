@@ -1708,3 +1708,42 @@ PBL_TEST(strftime, i18n_month_abbr_context) {
 
   s_i18n_translate_may = false;
 }
+
+// A struct tm filled by an app may hold anything
+PBL_TEST(strftime, out_of_range_name_indexes) {
+  char buf[64];
+  for (int v = -15; v <= 15; v++) {
+    const struct pbl_tm tm = {.tm_wday = v, .tm_mon = v};
+    const size_t len = pbl_strftime_r(buf, sizeof(buf), "%a %A %b %B %h", &tm);
+    pbl_test_assert(len > 0);
+  }
+  const struct pbl_tm extremes[] = {
+    {.tm_wday = INT32_MIN, .tm_mon = INT32_MIN},
+    {.tm_wday = INT32_MAX, .tm_mon = INT32_MAX},
+  };
+  for (size_t i = 0; i < PBL_ARRAY_SIZE(extremes); i++) {
+    pbl_test_assert(pbl_strftime_r(buf, sizeof(buf), "%a %A %b %B %h", &extremes[i]) > 0);
+  }
+
+  // In range, and past the range the way it always wrapped
+  struct pbl_tm tm = {.tm_wday = 6, .tm_mon = 11};
+  pbl_strftime_r(buf, sizeof(buf), "%a %A %b %B", &tm);
+  pbl_test_assert_str_eq(buf, "Sat Saturday Dec December");
+  tm = (struct pbl_tm){.tm_wday = 8, .tm_mon = 13};
+  pbl_strftime_r(buf, sizeof(buf), "%a %b", &tm);
+  pbl_test_assert_str_eq(buf, "Mon Feb");
+}
+
+PBL_TEST(strftime, zone_without_terminator) {
+  char buf[64];
+  // On the heap, and its padding filled too, so that reading on leaves the allocation
+  struct pbl_tm *tm = malloc(sizeof(*tm));
+  memset(tm, 'Z', sizeof(*tm));
+  pbl_test_assert_eq(pbl_strftime_r(buf, sizeof(buf), "%Z", tm), PBL_TZ_LEN);
+  pbl_test_assert_str_eq(buf, "ZZZZZZ");
+
+  strcpy(tm->tm_zone, "CEST");
+  pbl_strftime_r(buf, sizeof(buf), "<%Z>", tm);
+  pbl_test_assert_str_eq(buf, "<CEST>");
+  free(tm);
+}
