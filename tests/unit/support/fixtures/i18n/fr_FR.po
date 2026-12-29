@@ -27,3 +27,46 @@ msgstr ""
 
 msgid "Long"
 msgstr "жжжжжжжжжжжжжжжжжжжжжжжжжжжжжжжжжжжжжжжжжжжжжжжжжжжжжжжжжжжжжжжжжжжжжжжжжжжжжжжжжжжжжжжжжжжжжжжжжжжжжжжжжжжжжжжжжжжжжжжжжжжжжжжжжжжжжжжжжжжжжжжжжжжжжж"
+
+msgid "%s is not responding"
+msgstr "%s ne répond pas"
+
+msgid "%d of %s"
+msgstr "%d sur %s"
+
+msgid "Battery at %d%%"
+msgstr "Batterie à %d %%"
+
+msgid "%lu steps and %d naps"
+msgstr "%lu pas"
+
+msgid "Open %s?"
+msgstr "Ouvrir %s%s%s ?"
+
+msgid "%d apps"
+msgstr "%s applis"
+
+msgid "Count %d of %s"
+msgstr "%s sur %d"
+
+msgid "Plain"
+msgstr "Simple %s"
+
+msgid "Wide %d"
+msgstr "Large %*d"
+
+msgid "Stored %d"
+msgstr "Stocké %n"
+
+msgid "Half"
+msgstr "50 %"
+
+msgid "%B %e"
+msgstr "%e %B"
+
+msgid "%l:%M %p"
+msgstr "%H:%M"
+
+msgctxt "Units"
+msgid "%d km"
+msgstr "%p km"
