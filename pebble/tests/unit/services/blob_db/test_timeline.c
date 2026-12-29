@@ -1547,3 +1547,35 @@ PBL_TEST(timeline, 0_duration) {
   pbl_test_assert(timeline_iter_remove_node_with_id(&head, &all_day_item.header.id));
   pbl_test_assert(!timeline_iter_remove_node_with_id(&head, &all_day_item.header.id));
 }
+
+// A pin gets a node per day, so many long pins can need more than the heap of the app has
+PBL_TEST(timeline, list_stops_when_out_of_memory) {
+  for (int i = 0; i < 3; i++) {
+    TimelineItem item = {
+      .header = {
+        .id = {0x70, i},
+        .timestamp = 1425312000,
+        .duration = UINT16_MAX,
+        .type = TimelineItemTypePin,
+        .layout = LayoutIdTest,
+      },
+    };
+    pbl_test_assert(timeline_add(&item));
+  }
+
+  // No node fits: the list stays empty
+  TimelineNode *head = nullptr;
+  const int num_allocs = fake_pbl_malloc_num_net_allocs();
+  fake_malloc_set_largest_free_block(sizeof(TimelineNode) - 1);
+  pbl_test_assert_eq(timeline_init(&head), 0);
+  fake_malloc_set_largest_free_block(~0);
+  pbl_test_assert(head == nullptr);
+  pbl_test_assert_eq(fake_pbl_malloc_num_net_allocs(), num_allocs);
+
+  // With memory, each pin has a node for each of the 48 days it touches
+  pbl_test_assert_eq(timeline_init(&head), 0);
+  pbl_test_assert_eq(list_count((ListNode *)head), 3 * 48);
+  while (head) {
+    timeline_iter_remove_node(&head, head);
+  }
+}
