@@ -13,6 +13,17 @@ config SOC_PAC55XX
 
 if SOC_PAC55XX
 
+config SOC_PAC55XX_RAM_ECC
+    bool "Check the RAM for bit errors"
+    select ARCH_SOC_RESET_HOOK
+    help
+      Turn on the error correction of the RAM, which is off out of reset:
+      a bit that flipped in a word is corrected as the word is read, and
+      logged; two in a word end in a non-maskable interrupt. Every word
+      has to be written with it on before it is read, so the boot clears
+      the whole RAM first: nothing in it outlives a reset. Writes of less
+      than a word take a read of the word first.
+
 config SOC_PAC55XX_RECOVERY
     bool "Hold the boot while a pin is low"
     default y
