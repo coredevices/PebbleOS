@@ -11,6 +11,8 @@ static FILE *resource_files[MAX_OPEN_FILES] = {nullptr};
 static const uint32_t resource_start_index = 1; // must start at 1 so font resources work
 static uint32_t resource_index = resource_start_index;
 
+uint32_t g_fake_resource_app_nums_read;
+
 ResAppNum sys_get_current_resource_num(void) {
   return 0;
 }
@@ -42,6 +44,7 @@ uint32_t sys_resource_load_bytes_as_resource(const void *bytes, size_t size) {
 }
 
 size_t sys_resource_size(ResAppNum app_num, uint32_t handle) {
+  g_fake_resource_app_nums_read |= 1u << (app_num % 32);
   if (handle < UINT32_MAX) {
     FILE *resource_file = resource_files[handle];
     fseek(resource_file, 0, SEEK_END);
@@ -54,6 +57,7 @@ size_t sys_resource_size(ResAppNum app_num, uint32_t handle) {
 
 size_t sys_resource_load_range(ResAppNum app_num, uint32_t id, uint32_t start_bytes,
                                uint8_t *buffer, size_t num_bytes) {
+  g_fake_resource_app_nums_read |= 1u << (app_num % 32);
   if (buffer && id < UINT32_MAX) {
     FILE *resource_file = resource_files[id];
     fseek(resource_file, start_bytes, SEEK_SET);

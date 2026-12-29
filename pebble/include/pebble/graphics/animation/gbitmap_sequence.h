@@ -22,6 +22,7 @@ typedef struct GBitmapSequencePNGDecoderData {
 } GBitmapSequencePNGDecoderData;
 
 typedef struct {
+  uint32_t store; // resource store that resource_id belongs to
   uint32_t resource_id;
   union {
     uint32_t flags;

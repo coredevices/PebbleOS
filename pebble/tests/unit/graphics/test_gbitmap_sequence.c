@@ -2,6 +2,7 @@
 /* SPDX-License-Identifier: Apache-2.0 */
 
 #include "util.h"
+#include "util_png.h"
 
 #include <stdio.h>
 #include <string.h>
@@ -372,6 +373,89 @@ PBL_TEST(gbitmap_sequence, dispose_op_previous) {
   prv_check_pixels(bitmap, frames[0]);
 
   pbl_test_assert_eq(s_dispose_previous_warnings, 1);
+
+  gbitmap_destroy(bitmap);
+  gbitmap_sequence_destroy(bitmap_sequence);
+}
+
+// Tests an APNG whose canvas is larger than a GSize can hold, with a frame taller than the
+// truncated canvas
+// Result:
+//   - the sequence is not loaded, so nothing is composited outside of a bitmap of its size
+PBL_TEST(gbitmap_sequence, canvas_larger_than_gsize) {
+  TestPng png;
+  test_png_begin(&png, UINT16_MAX + 2, UINT16_MAX + 2, 1, 0 /* grayscale */);
+  test_png_actl(&png);
+  test_png_fctl(&png, 1, 64);
+  test_png_idat(&png, 64 * 2);
+  const uint32_t resource_id = sys_resource_load_bytes_as_resource(png.data, png.size);
+  pbl_test_assert(resource_id != UINT32_MAX);
+
+  GBitmapSequence *bitmap_sequence = gbitmap_sequence_create_with_resource(resource_id);
+  if (bitmap_sequence) {
+    GBitmap *bitmap =
+        gbitmap_create_blank(gbitmap_sequence_get_bitmap_size(bitmap_sequence), GBitmapFormat8Bit);
+    gbitmap_sequence_update_bitmap_next_frame(bitmap_sequence, bitmap, nullptr);
+  }
+  pbl_test_assert(bitmap_sequence == nullptr);
+}
+
+// Tests a resource that is not a PNG
+// Result:
+//   - no sequence is returned, rather than one that was freed
+PBL_TEST(gbitmap_sequence, invalid_resource) {
+  const uint8_t not_a_png[64] = {};
+  const uint32_t resource_id = sys_resource_load_bytes_as_resource(not_a_png, sizeof(not_a_png));
+  pbl_test_assert(resource_id != UINT32_MAX);
+
+  GBitmapSequence *bitmap_sequence = gbitmap_sequence_create_with_resource(resource_id);
+  pbl_test_assert_eq(gbitmap_sequence_get_total_num_frames(bitmap_sequence), 0);
+  pbl_test_assert(bitmap_sequence == nullptr);
+}
+
+// Tests an APNG that belongs to another app than the current one
+// Result:
+//   - the sequence is only read from the store it was created with
+PBL_TEST(gbitmap_sequence, other_app_resource) {
+  const ResAppNum other_app = sys_get_current_resource_num() + 1;
+  uint32_t resource_id = sys_resource_load_file_as_resource(
+      TEST_IMAGES_PATH, "test_gbitmap_sequence__color_2bit_bouncing_ball.apng");
+  pbl_test_assert(resource_id != UINT32_MAX);
+
+  g_fake_resource_app_nums_read = 0;
+  GBitmapSequence *bitmap_sequence =
+      gbitmap_sequence_create_with_resource_system(other_app, resource_id);
+  pbl_test_assert(bitmap_sequence);
+  GBitmap *bitmap =
+      gbitmap_create_blank(gbitmap_sequence_get_bitmap_size(bitmap_sequence), GBitmapFormat8Bit);
+  pbl_test_assert(gbitmap_sequence_update_bitmap_next_frame(bitmap_sequence, bitmap, nullptr));
+  pbl_test_assert(gbitmap_sequence_restart(bitmap_sequence));
+  pbl_test_assert_eq(g_fake_resource_app_nums_read, 1u << other_app);
+
+  gbitmap_destroy(bitmap);
+  gbitmap_sequence_destroy(bitmap_sequence);
+}
+
+// Tests a PNG that is only found to be an APNG after its first fcTL, describing a frame smaller
+// than the canvas
+// Result:
+//   - the smaller decoded frame is not composited as if it covered the canvas
+PBL_TEST(gbitmap_sequence, frame_smaller_than_canvas) {
+  const uint8_t palette[3] = {};
+  TestPng png;
+  test_png_begin(&png, 64, 64, 8, 3 /* palette */);
+  test_png_chunk(&png, "PLTE", palette, sizeof(palette));
+  test_png_fctl(&png, 1, 1);
+  test_png_actl(&png);
+  test_png_idat(&png, 2);
+  const uint32_t resource_id = sys_resource_load_bytes_as_resource(png.data, png.size);
+  pbl_test_assert(resource_id != UINT32_MAX);
+
+  GBitmapSequence *bitmap_sequence = gbitmap_sequence_create_with_resource(resource_id);
+  pbl_test_assert(bitmap_sequence);
+  GBitmap *bitmap =
+      gbitmap_create_blank(gbitmap_sequence_get_bitmap_size(bitmap_sequence), GBitmapFormat8Bit);
+  pbl_test_assert(!gbitmap_sequence_update_bitmap_next_frame(bitmap_sequence, bitmap, nullptr));
 
   gbitmap_destroy(bitmap);
   gbitmap_sequence_destroy(bitmap_sequence);

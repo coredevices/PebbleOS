@@ -28,9 +28,8 @@ static bool prv_gbitmap_sequence_restart(GBitmapSequence *bitmap_sequence, bool 
   }
 
   // can start seeking after SIG + IHDR
-  int32_t metadata_bytes =
-      gbitmap_png_seek_chunk(graphics_resource_get_app_store(), bitmap_sequence->resource_id,
-                             PNG_HEADER_SIZE, false, nullptr);
+  int32_t metadata_bytes = gbitmap_png_seek_chunk(
+      bitmap_sequence->store, bitmap_sequence->resource_id, PNG_HEADER_SIZE, false, nullptr);
 
   if (metadata_bytes <= 0) {
     return false;
@@ -83,6 +82,7 @@ GBitmapSequence *gbitmap_sequence_create_with_resource_system(uint32_t store,
     goto cleanup;
   }
 
+  bitmap_sequence->store = store;
   bitmap_sequence->resource_id = resource_id;
   bitmap_sequence->data_is_loaded_from_flash = true;
 
@@ -119,6 +119,11 @@ GBitmapSequence *gbitmap_sequence_create_with_resource_system(uint32_t store,
     }
     goto cleanup;
   }
+  // The canvas must fit a GSize, or frames would be composited into a smaller bitmap
+  if ((upng_get_width(upng) > INT16_MAX) || (upng_get_height(upng) > INT16_MAX)) {
+    goto cleanup;
+  }
+
   // Save metadata to bitmap_sequence
   uint32_t play_count = 0;
   // If png is APNG, get num plays, otherwise play count is 0
@@ -155,6 +160,7 @@ cleanup:
   if (!bitmap_sequence || !bitmap_sequence->header_loaded) {
     PBL_LOG_ERR(APNG_LOAD_ERROR);
     gbitmap_sequence_destroy(bitmap_sequence);
+    return nullptr;
   }
 
   return bitmap_sequence;
@@ -229,7 +235,7 @@ bool gbitmap_sequence_update_bitmap_next_frame(GBitmapSequence *bitmap_sequence,
   }
 
   const int32_t metadata_bytes =
-      gbitmap_png_seek_chunk(graphics_resource_get_app_store(), bitmap_sequence->resource_id,
+      gbitmap_png_seek_chunk(bitmap_sequence->store, bitmap_sequence->resource_id,
                              png_decoder_data->read_cursor, true, nullptr);
 
   if (metadata_bytes <= 0) {
@@ -242,7 +248,7 @@ bool gbitmap_sequence_update_bitmap_next_frame(GBitmapSequence *bitmap_sequence,
   }
 
   const size_t bytes_read =
-      graphics_resource_read(graphics_resource_get_app_store(), bitmap_sequence->resource_id,
+      graphics_resource_read(bitmap_sequence->store, bitmap_sequence->resource_id,
                              png_decoder_data->read_cursor, buffer, metadata_bytes);
 
   if (bytes_read != (size_t)metadata_bytes) {
@@ -262,6 +268,7 @@ bool gbitmap_sequence_update_bitmap_next_frame(GBitmapSequence *bitmap_sequence,
     goto cleanup;
   }
   graphics_free(buffer);
+  buffer = nullptr;
 
   bitmap_sequence->current_frame++;
 
@@ -298,6 +305,12 @@ bool gbitmap_sequence_update_bitmap_next_frame(GBitmapSequence *bitmap_sequence,
     // As a PNG image is only a single frame, display it forever
     bitmap_sequence->current_frame_delay_ms = PLAY_DURATION_INFINITE;
   } else {
+    // Only x is clipped when compositing, so the frame must lie within the canvas
+    if ((fctl.x_offset > width) || (fctl.width > width - fctl.x_offset) ||
+        (fctl.y_offset > height) || (fctl.height > height - fctl.y_offset)) {
+      goto cleanup;
+    }
+
     if ((fctl.dispose_op == APNG_DISPOSE_OP_PREVIOUS) &&
         !bitmap_sequence->dispose_op_previous_warned) {
       PBL_LOG_WRN(APNG_DISPOSE_PREVIOUS_WARNING);
@@ -326,6 +339,11 @@ bool gbitmap_sequence_update_bitmap_next_frame(GBitmapSequence *bitmap_sequence,
 
   // Byte aligned rows for image at bpp
   uint16_t row_stride_bytes = PBL_DIV_ROUND_UP(fctl.width * bpp, 8);
+
+  // The decoder may have sized its buffer to a smaller frame than the one composited
+  if (upng_get_size(upng) < row_stride_bytes * fctl.height) {
+    goto cleanup;
+  }
 
   if (png_format >= UPNG_INDEXED1 && png_format <= UPNG_INDEXED8) {
     const GColor8 *palette = png_decoder_data->palette;
