@@ -115,6 +115,26 @@ PBL_TEST(put_bytes_storage_raw, resume_does_not_erase) {
   pbl_test_assert_eq(storage.current_offset, FW_START_OFFSET + 10);
 }
 
+PBL_TEST(put_bytes_storage_raw, resume_stays_within_region) {
+  const uint32_t bank_size = RES_BANK_END - RES_BANK_BEGIN;
+  PutBytesStorage storage = {0};
+
+  // The remainder ends exactly at the end of the region
+  pbl_test_assert(
+      pb_storage_raw_init(&storage, ObjectSysResources, 1000, nullptr, bank_size - 1000));
+  pbl_test_assert(
+      !pb_storage_raw_init(&storage, ObjectSysResources, 1000, nullptr, bank_size - 999));
+  pbl_test_assert(!pb_storage_raw_init(&storage, ObjectSysResources, 1000, nullptr, bank_size));
+  pbl_test_assert(!pb_storage_raw_init(&storage, ObjectSysResources, 1000, nullptr, UINT32_MAX));
+  pbl_test_assert(!pb_storage_raw_init(&storage, ObjectSysResources, UINT32_MAX, nullptr, 2));
+
+  // A firmware shares its region with its description
+  const uint32_t fw_room = PART_FIRMWARE_DEST_SIZE - FW_START_OFFSET;
+  pbl_test_assert(pb_storage_raw_init(&storage, ObjectFirmware, 1000, nullptr, fw_room - 1000));
+  pbl_test_assert(!pb_storage_raw_init(&storage, ObjectFirmware, 1000, nullptr, fw_room - 999));
+  pbl_test_assert(!pb_storage_raw_init(&storage, ObjectRecovery, 1, nullptr, UINT32_MAX));
+}
+
 PBL_TEST(put_bytes_storage_raw, status_of_erased_bank) {
   PbInstallStatus status = {0};
   pbl_test_assert(!pb_storage_raw_get_status(ObjectSysResources, &status));

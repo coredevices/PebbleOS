@@ -122,6 +122,12 @@ bool pb_storage_raw_init(PutBytesStorage *storage, PutBytesObjectType object_typ
 
   storage->current_offset = layout->start_offset;
 
+  // What is still to come has to end within the region, wherever the transfer resumes
+  const uint32_t room = layout->end_address - layout->start_address - layout->start_offset;
+  if ((total_size > room) || (append_offset > room - total_size)) {
+    return false;
+  }
+
   if (append_offset == 0) {
     // Reduce BLE activity while the blocking erase runs, to lower stack pressure on the
     // NimbleHost task. Scoped to the erase only: this is the request chunk streaming holds at
