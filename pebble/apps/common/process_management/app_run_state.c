@@ -107,14 +107,15 @@ void app_run_state_protocol_msg_callback(struct pbl_pp_session *session, const u
 
   const AppStateMessage *msg = (const AppStateMessage *)data;
 
-  if (msg->command != APP_RUN_STATE_STATUS_COMMAND) {
-    if (length < sizeof(AppStateMessage)) {
-      PBL_LOG_ERR("length mismatch, expected %" PRIu32 " byte(s), got %" PRIu32 " bytes",
-                  (uint32_t)sizeof(AppStateMessage), (uint32_t)length);
-      return;
-    }
+  // The status command needs no UUID
+  const bool has_uuid = (length >= sizeof(AppStateMessage));
+  if (!has_uuid && msg->command != APP_RUN_STATE_STATUS_COMMAND) {
+    PBL_LOG_ERR("length mismatch, expected %" PRIu32 " byte(s), got %" PRIu32 " bytes",
+                (uint32_t)sizeof(AppStateMessage), (uint32_t)length);
+    return;
   }
-  app_run_state_command(session, msg->command, uuid_is_invalid(&msg->uuid) ? nullptr : &msg->uuid);
+  app_run_state_command(session, msg->command,
+                        (!has_uuid || uuid_is_invalid(&msg->uuid)) ? nullptr : &msg->uuid);
 }
 
 #ifdef CONFIG_SERVICE_APP_MESSAGE
