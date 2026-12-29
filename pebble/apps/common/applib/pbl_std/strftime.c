@@ -124,6 +124,11 @@ size_t localized_strftime(char *restrict dest_str, size_t maxsize, const char *r
   size_t left = maxsize;
   const int year = prv_full_year(t->tm_year);
   const int hour_12h = (t->tm_hour % 12 == 0) ? 12 : (t->tm_hour % 12);
+  // Indexes of the name tables; unsigned, so that no value an app sets falls outside them
+  const unsigned int wday = (unsigned int)t->tm_wday % PBL_DAY_PER_WEEK;
+  const unsigned int mon = (unsigned int)t->tm_mon % PBL_MONTH_PER_YEAR;
+  // An app may leave the zone without its terminator
+  char zone[PBL_TZ_LEN + 1];
   // Only use i18n if we're in the kernel, or the app locale is the system locale.
   const bool use_i18n =
       !locale || (strncmp(locale, app_get_system_locale(), PBL_I18N_LOCALE_LEN) == 0);
@@ -217,7 +222,7 @@ size_t localized_strftime(char *restrict dest_str, size_t maxsize, const char *r
     // Process conversion specifiers
     switch (*fmt) {
       case 'a':
-        FMT_STRCOPY_I18N(time_locale->wday[t->tm_wday % PBL_DAY_PER_WEEK]);
+        FMT_STRCOPY_I18N(time_locale->wday[wday]);
       _fmt_strcopy:
         // old strftime doesn't use 'width' for strings
         if (!use_i18n && i18nstr) {
@@ -242,14 +247,14 @@ size_t localized_strftime(char *restrict dest_str, size_t maxsize, const char *r
         left -= length;
         break;
       case 'A':
-        FMT_STRCOPY_I18N(time_locale->weekday[t->tm_wday % PBL_DAY_PER_WEEK]);
+        FMT_STRCOPY_I18N(time_locale->weekday[wday]);
         break;
       case 'h': // SU
       case 'b':
-        FMT_STRCOPY_I18N(time_locale->mon[t->tm_mon % PBL_MONTH_PER_YEAR]);
+        FMT_STRCOPY_I18N(time_locale->mon[mon]);
         break;
       case 'B':
-        FMT_STRCOPY_I18N(time_locale->month[t->tm_mon % PBL_MONTH_PER_YEAR]);
+        FMT_STRCOPY_I18N(time_locale->month[mon]);
         break;
       case 'c':
         FMT_RECURSE_I18N(time_locale->c_fmt);
@@ -398,7 +403,9 @@ size_t localized_strftime(char *restrict dest_str, size_t maxsize, const char *r
         break;
       }
       case 'Z':
-        FMT_STRCOPY(t->tm_zone);
+        memcpy(zone, t->tm_zone, PBL_TZ_LEN);
+        zone[PBL_TZ_LEN] = '\0';
+        FMT_STRCOPY(zone);
         break;
 
       case 'n': // SU
