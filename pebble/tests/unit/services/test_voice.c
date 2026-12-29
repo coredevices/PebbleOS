@@ -106,8 +106,17 @@ const PebbleProcessMd *app_manager_get_current_app_md(void) {
   return &s_app_md;
 }
 
+static AppInstallId s_app_id;
+
 AppInstallId app_manager_get_current_app_id(void) {
-  return 1; // An installed app, not a system app
+  return s_app_id;
+}
+
+// What the mic manager makes of the caller, by task
+static MicManagerAppCheck s_app_check;
+
+MicManagerAppCheck mic_manager_check_app(PebbleTask task) {
+  return (task == PebbleTask_App) ? s_app_check : MicManagerAppNotForeground;
 }
 
 // Speex: pretend the encoder is always ready
@@ -266,6 +275,8 @@ PBL_TEST_SETUP(voice) {
   s_notify_count = 0;
   s_last_datum = nullptr;
   stub_pebble_tasks_set_current(PebbleTask_Main);
+  s_app_id = 1; // An installed app, not a system app
+  s_app_check = MicManagerAppOk;
   s_audio_session_id = AUDIO_SESSION_ID;
   s_audio_stopped_cb = nullptr;
   s_encoded_size = 0;
@@ -294,6 +305,48 @@ PBL_TEST(voice, start_rejects_invalid_session_type) {
                      VOICE_SESSION_ID_INVALID);
   pbl_test_assert_eq(voice_endpoint_setup_session_fake.call_count, 0);
   pbl_test_assert_eq(mic_manager_set_dictation_active_fake.call_count, 0);
+}
+
+// The syscall: an installed app only gets the microphone as the app in the foreground
+static void prv_assert_syscall_start(bool starts) {
+  s_session_id = sys_voice_start_dictation(VoiceEndpointSessionTypeDictation);
+  pbl_test_assert_eq(s_session_id, starts ? AUDIO_SESSION_ID : VOICE_SESSION_ID_INVALID);
+  pbl_test_assert_eq(voice_endpoint_setup_session_fake.call_count, starts ? 1 : 0);
+  pbl_test_assert_eq(mic_manager_set_dictation_active_fake.call_count, starts ? 2 : 0);
+}
+
+PBL_TEST(voice, syscall_start_from_foreground_app) {
+  stub_pebble_tasks_set_current(PebbleTask_App);
+  prv_assert_syscall_start(true);
+}
+
+PBL_TEST(voice, syscall_start_refused_for_app_not_in_foreground) {
+  stub_pebble_tasks_set_current(PebbleTask_App);
+  s_app_check = MicManagerAppNotForeground;
+  prv_assert_syscall_start(false);
+}
+
+PBL_TEST(voice, syscall_start_refused_for_watchface) {
+  stub_pebble_tasks_set_current(PebbleTask_App);
+  s_app_check = MicManagerAppWatchface;
+  prv_assert_syscall_start(false);
+}
+
+PBL_TEST(voice, syscall_start_refused_for_worker) {
+  stub_pebble_tasks_set_current(PebbleTask_Worker);
+  prv_assert_syscall_start(false);
+}
+
+PBL_TEST(voice, syscall_start_from_system_app_behind_modal) {
+  stub_pebble_tasks_set_current(PebbleTask_App);
+  s_app_id = -1;
+  s_app_check = MicManagerAppNotForeground;
+  prv_assert_syscall_start(true);
+}
+
+PBL_TEST(voice, syscall_start_from_system_modal) {
+  stub_pebble_tasks_set_current(PebbleTask_Main);
+  prv_assert_syscall_start(true);
 }
 
 PBL_TEST(voice, start_rejected_while_session_in_progress) {
