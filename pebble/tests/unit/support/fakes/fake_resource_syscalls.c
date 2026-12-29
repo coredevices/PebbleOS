@@ -32,6 +32,15 @@ uint32_t sys_resource_load_file_as_resource(const char *filepath, const char *fi
   return resource_id;
 }
 
+uint32_t sys_resource_load_bytes_as_resource(const void *bytes, size_t size) {
+  FILE *resource_file = tmpfile();
+  if (!resource_file || (fwrite(bytes, 1, size, resource_file) != size)) {
+    return UINT32_MAX;
+  }
+  resource_files[resource_index] = resource_file;
+  return resource_index++;
+}
+
 size_t sys_resource_size(ResAppNum app_num, uint32_t handle) {
   if (handle < UINT32_MAX) {
     FILE *resource_file = resource_files[handle];

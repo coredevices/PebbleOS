@@ -30,6 +30,11 @@ bool gdraw_command_resource_is_valid(ResAppNum app_num, uint32_t resource_id,
                                 sizeof(output_data_size)) != sizeof(output_data_size)) {
       return false;
     }
+    // The data cannot be longer than what follows the header in the resource
+    const size_t size = sys_resource_size(app_num, resource_id);
+    if ((size < PDCI_DATA_OFFSET) || (output_data_size > size - PDCI_DATA_OFFSET)) {
+      return false;
+    }
     *data_size = output_data_size;
   }
   return true;
@@ -48,8 +53,12 @@ GDrawCommandImage *gdraw_command_image_create_with_resource_system(ResAppNum app
     return nullptr;
   }
 
+  // Another app's image is not loaded when the heap has no room for it
   GDrawCommandImage *draw_command_image =
-      applib_resource_mmap_or_load(app_num, resource_id, PDCI_DATA_OFFSET, data_size, false);
+      (app_num == SYSTEM_APP)
+          ? applib_resource_mmap_or_load(app_num, resource_id, PDCI_DATA_OFFSET, data_size, false)
+          : applib_resource_mmap_or_load_try(app_num, resource_id, PDCI_DATA_OFFSET, data_size,
+                                             false);
 
   // Validate the loaded command image
   if (!gdraw_command_image_validate(draw_command_image, data_size)) {

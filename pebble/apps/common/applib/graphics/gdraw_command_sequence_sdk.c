@@ -79,12 +79,10 @@ GDrawCommandSequence *gdraw_command_sequence_create_with_resource_system(ResAppN
     return nullptr;
   }
 
-  // System animations fall back to their last frame when the heap has no room for them
+  // System animations fall back to their last frame when the heap has no room for them, and
+  // another app's is not loaded
   GDrawCommandSequence *draw_command_sequence =
-      (app_num == SYSTEM_APP)
-          ? applib_resource_mmap_or_load_try(app_num, resource_id, PDCS_DATA_OFFSET, data_size,
-                                             false)
-          : applib_resource_mmap_or_load(app_num, resource_id, PDCS_DATA_OFFSET, data_size, false);
+      applib_resource_mmap_or_load_try(app_num, resource_id, PDCS_DATA_OFFSET, data_size, false);
   if (!draw_command_sequence && (app_num == SYSTEM_APP)) {
     PBL_LOG_WRN("No memory for animation %" PRIu32 ", showing its last frame", resource_id);
     return prv_create_last_frame(resource_id, data_size);

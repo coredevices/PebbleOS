@@ -12,6 +12,9 @@ ResAppNum sys_get_current_resource_num(void);
 
 uint32_t sys_resource_load_file_as_resource(const char *filepath, const char *filename);
 
+//! Like \ref sys_resource_load_file_as_resource, for a resource made up by the test
+uint32_t sys_resource_load_bytes_as_resource(const void *bytes, size_t size);
+
 size_t sys_resource_size(ResAppNum app_num, uint32_t handle);
 
 size_t sys_resource_load_range(ResAppNum app_num, uint32_t id, uint32_t start_bytes,
