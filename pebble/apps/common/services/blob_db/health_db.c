@@ -100,8 +100,9 @@ static void prv_file_close_and_unlock(struct pbl_settings_file *file) {
 }
 
 static bool prv_key_is_valid(const uint8_t *key, int key_len) {
-  return key_len != 0 &&                            // invalid length
-         strchr((const char *)key, '_') != nullptr; // invalid key
+  // The key is not terminated
+  return key_len > 0 &&                        // invalid length
+         memchr(key, '_', key_len) != nullptr; // invalid key
 }
 
 static bool prv_value_is_valid(const uint8_t *key, int key_len, const uint8_t *val, int val_len) {
@@ -136,6 +137,9 @@ static void prv_notify_health_listeners(const char *key, int key_len, const uint
   const enum pbl_weekday cur_wday = time_util_get_day_in_week(pbl_realtime());
 
   if (strstr(key, MOVEMENT_DATA_KEY_SUFFIX)) {
+    if (val_len < (int)sizeof(MovementData)) {
+      return;
+    }
     MovementData *data = (MovementData *)val;
     if (!prv_is_last_processed_timestamp_valid(data->last_processed_timestamp)) {
       return;
@@ -148,6 +152,9 @@ static void prv_notify_health_listeners(const char *key, int key_len, const uint
     activity_metrics_prv_set_metric(ActivityMetricActiveKCalories, wday, data->active_kcalories);
     activity_metrics_prv_set_metric(ActivityMetricDistanceMeters, wday, data->distance);
   } else if (strstr(key, SLEEP_DATA_KEY_SUFFIX)) {
+    if (val_len < (int)sizeof(SleepData)) {
+      return;
+    }
     SleepData *data = (SleepData *)val;
     if (!prv_is_last_processed_timestamp_valid(data->last_processed_timestamp)) {
       return;
@@ -161,6 +168,9 @@ static void prv_notify_health_listeners(const char *key, int key_len, const uint
                                     data->fall_asleep_time);
     activity_metrics_prv_set_metric(ActivityMetricSleepExitAtSeconds, wday, data->wakeup_time);
   } else if (strstr(key, HR_ZONE_DATA_KEY_SUFFIX)) {
+    if (val_len < (int)sizeof(HeartRateZoneData)) {
+      return;
+    }
     HeartRateZoneData *data = (HeartRateZoneData *)val;
     if (!prv_is_last_processed_timestamp_valid(data->last_processed_timestamp)) {
       return;
@@ -317,6 +327,15 @@ int health_db_insert(const uint8_t *key, int key_len, const uint8_t *val, int va
     return -EINVAL;
   }
 
+  // The key is not terminated: its suffix is looked for in a copy that is
+  char key_str[HEALTH_DB_MAX_KEY_LEN];
+  if (key_len >= (int)sizeof(key_str)) {
+    PBL_LOG_ERR("Invalid health db key");
+    return -EINVAL;
+  }
+  memcpy(key_str, key, key_len);
+  key_str[key_len] = '\0';
+
 #if HEALTH_DB_DEBUG
   PBL_LOG_DBG("New health db entry key:");
   PBL_LOG_HEXDUMP_DBG(key, key_len);
@@ -329,7 +348,7 @@ int health_db_insert(const uint8_t *key, int key_len, const uint8_t *val, int va
   // Sleep data contains a mix of current and typical values. The current values are just stored
   // for convience and can't be accessed from this settings file.
   int rv = 0;
-  if (!strstr((char *)key, MOVEMENT_DATA_KEY_SUFFIX)) {
+  if (!strstr(key_str, MOVEMENT_DATA_KEY_SUFFIX)) {
     struct pbl_settings_file file;
     rv = prv_file_open_and_lock(&file);
     if (rv != 0) {
@@ -340,7 +359,7 @@ int health_db_insert(const uint8_t *key, int key_len, const uint8_t *val, int va
     prv_file_close_and_unlock(&file);
   }
 
-  prv_notify_health_listeners((const char *)key, key_len, val, val_len);
+  prv_notify_health_listeners(key_str, key_len, val, val_len);
 
   return rv;
 }
