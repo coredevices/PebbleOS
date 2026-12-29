@@ -945,8 +945,17 @@ static void prv_process_put_requests_sys_work_cb(void *unused) {
     token = prv_parse_token(PutBytesPut, (SharedHeader *)job->buffer);
 
     if (!prv_do_put((PutRequest *)job->buffer, job->request_length, token)) {
-      // consume the jobs, they are all going to fail
-      prv_mark_pb_jobs_complete(num_put_jobs);
+      // Consume the Puts, they are all going to fail. A command queued behind them completes its
+      // own job, and fails too, as no command is valid once aborted.
+      while ((job_idx < num_put_jobs) &&
+             (put_jobs->job[(read_idx + job_idx) % put_jobs->num_allocated_pb_jobs].buffer[0] ==
+              PutBytesPut)) {
+        job_idx++;
+      }
+      prv_mark_pb_jobs_complete(job_idx);
+      pbl_sem_take(&s_pb_semaphore, PBL_FOREVER);
+      s_pb_state.current_command = PutBytesAbort;
+      pbl_sem_give(&s_pb_semaphore);
       return;
     }
   }

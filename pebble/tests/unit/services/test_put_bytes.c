@@ -763,6 +763,38 @@ PBL_TEST(put_bytes, commit_message_sent_while_previous_put_was_not_acked_yet) {
   assert_nack_count(1);          // For the Commit
 }
 
+// A Put that fails must leave the message queued behind it to its own handler
+static void prv_fail_put_with_message_queued(bool commit) {
+  if (prv_put_bytes_get_max_batched_pb_ops() < 3) {
+    return;
+  }
+  prv_receive_init_and_put_fw_object();
+
+  // The object is complete, so one more byte is one too many
+  const uint8_t extra = 0xee;
+  prv_receive_put(s_last_response_cookie, &extra, sizeof(extra));
+  if (commit) {
+    prv_receive_commit(s_last_response_cookie, EXPECTED_CRC);
+  } else {
+    prv_receive_abort(s_last_response_cookie);
+  }
+  fake_sys_work_callbacks_invoke_pending();
+  fake_comm_session_process_send_next();
+  pbl_test_assert(s_nacks_received >= 1);
+
+  // Idle again
+  prv_receive_init_fw_object();
+  pbl_test_assert_eq(s_last_report.type, PUT_BYTES_REPORT_START);
+}
+
+PBL_TEST(put_bytes, commit_queued_behind_failed_put) {
+  prv_fail_put_with_message_queued(true);
+}
+
+PBL_TEST(put_bytes, abort_queued_behind_failed_put) {
+  prv_fail_put_with_message_queued(false);
+}
+
 PBL_TEST(put_bytes, commit_message_cookie_mismatch) {
   prv_receive_init_and_put_fw_object();
 
