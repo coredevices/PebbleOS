@@ -10,7 +10,7 @@
 #include <pebble/graphics/draw/gpath.h>
 
 bool gdraw_command_validate(GDrawCommand *command, size_t size) {
-  if ((size < gdraw_command_get_data_size(command))) {
+  if ((size < sizeof(GDrawCommand)) || (size < gdraw_command_get_data_size(command))) {
     return false;
   }
 

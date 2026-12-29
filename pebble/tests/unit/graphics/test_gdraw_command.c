@@ -569,6 +569,15 @@ PBL_TEST(gdraw_command, draw_command_list) {
   free(command_list);
 }
 
+// A command cut short of its header is invalid, and its header is not read
+PBL_TEST(gdraw_command, validate_truncated_command) {
+  const size_t size = sizeof(GDrawCommand) - 1;
+  GDrawCommand *command = malloc(size);
+  memset(command, 0xff, size);
+  pbl_test_assert(!gdraw_command_validate(command, size));
+  free(command);
+}
+
 PBL_TEST(gdraw_command, validate_list) {
   GDrawCommandList *command_list = prv_create_command_list_3();
   size_t size = sizeof(GDrawCommandList) + (3 * sizeof(GDrawCommand)) + (sizeof(GPoint) * 6);
