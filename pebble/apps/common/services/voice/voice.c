@@ -826,6 +826,15 @@ PBL_SYSCALL(VoiceSessionId, sys_voice_start_dictation,
       (session_type == VoiceEndpointSessionTypeAudioStream)) {
     return AUDIO_ENDPOINT_SESSION_INVALID_ID;
   }
+  // An installed app only gets the microphone while it is the app in the foreground
+  const PebbleTask task = pebble_task_get_current();
+  const bool installed_app =
+      (task == PebbleTask_Worker) ||
+      ((task == PebbleTask_App) && !app_install_id_from_system(app_manager_get_current_app_id()));
+  if (installed_app && (mic_manager_check_app(task) != MicManagerAppOk)) {
+    PBL_LOG_WRN("Dictation refused: app is not in the foreground");
+    return AUDIO_ENDPOINT_SESSION_INVALID_ID;
+  }
   return voice_start_dictation(session_type);
 }
 
