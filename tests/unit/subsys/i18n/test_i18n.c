@@ -9,7 +9,7 @@
 
 #include <pbl_test.h>
 
-static uint8_t s_mo[1024];
+static uint8_t s_mo[4096];
 static size_t s_mo_size;
 static int s_read_error;
 
@@ -177,4 +177,40 @@ PBL_TEST(i18n, catalog_info) {
   pbl_test_assert_eq(pbl_i18n_catalog_get_info(&catalog, &info), -EINVAL);
   s_read_error = -EIO;
   pbl_test_assert_eq(pbl_i18n_catalog_get_info(&catalog, &info), -EIO);
+}
+
+// A translation is only used if printf can take it with the arguments of the original
+PBL_TEST(i18n, format_arguments_match) {
+  pbl_test_assert_str_eq(pbl_i18n_get("%s is not responding", __FILE__), "%s ne répond pas");
+  pbl_test_assert_str_eq(pbl_i18n_get("%d of %s", __FILE__), "%d sur %s");
+  pbl_test_assert_str_eq(pbl_i18n_get("Battery at %d%%", __FILE__), "Batterie à %d %%");
+  // The last arguments may be left out
+  pbl_test_assert_str_eq(pbl_i18n_get("%lu steps and %d naps", __FILE__), "%lu pas");
+  pbl_i18n_free_all(__FILE__);
+}
+
+PBL_TEST(i18n, format_arguments_mismatch) {
+  static const char *const MSGIDS[] = {
+    "Open %s?", "%d apps", "Count %d of %s", "Plain", "Wide %d", "Stored %d", "Half",
+  };
+  for (size_t i = 0; i < sizeof(MSGIDS) / sizeof(MSGIDS[0]); i++) {
+    const char *msgid = MSGIDS[i];
+    pbl_test_assert_str_eq(pbl_i18n_get(msgid, __FILE__), msgid);
+    // From the cache too
+    pbl_test_assert_str_eq(pbl_i18n_get(msgid, __FILE__), msgid);
+    pbl_test_assert_eq(pbl_i18n_get_length(msgid), strlen(msgid));
+    char buffer[32];
+    pbl_i18n_get_with_buffer(msgid, buffer, sizeof(buffer));
+    pbl_test_assert_str_eq(buffer, msgid);
+  }
+  pbl_test_assert_str_eq(pbl_i18n_ctx_get("Units", "%d km", __FILE__), "%d km");
+  pbl_i18n_free_all(__FILE__);
+}
+
+// Originals that are not printf formats, e.g. time formats, keep any translation
+PBL_TEST(i18n, format_not_printf) {
+  pbl_test_assert_str_eq(pbl_i18n_get("%B %e", __FILE__), "%e %B");
+  pbl_test_assert_str_eq(pbl_i18n_get("%l:%M %p", __FILE__), "%H:%M");
+  pbl_test_assert_eq(pbl_i18n_get_length("%l:%M %p"), strlen("%H:%M"));
+  pbl_i18n_free_all(__FILE__);
 }

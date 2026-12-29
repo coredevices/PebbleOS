@@ -128,6 +128,121 @@ static size_t prv_utf8_trim(const char *str, size_t len, bool truncated) {
   return (start + seq_len > len) ? start : len;
 }
 
+// Upper bound for a single cached translation, in bytes.
+#define I18N_MAX_TRANSLATION_LEN 1024
+
+///////////////////////////////////////////////////
+// Format String Check
+//
+// Many originals are printf formats, and the code passes their translation to printf with the
+// arguments of the original. A translation is only used if it takes the same arguments.
+
+#define FORMAT_MAX_ARGS 16
+
+//! The arguments @p fmt takes as a printf format, one character each for its type.
+//! @return How many, or -1 if @p fmt is not a printf format, e.g. a strftime one.
+static int prv_format_args(const char *fmt, char args[FORMAT_MAX_ARGS]) {
+  int num_args = 0;
+  while ((fmt = strchr(fmt, '%')) != nullptr) {
+    fmt++;
+    if (*fmt == '%') {
+      fmt++;
+      continue;
+    }
+    char type = '\0';
+    // Flags, width and precision; a '*' takes an int of its own
+    for (; *fmt && strchr("-+ #0123456789.*", *fmt); fmt++) {
+      if (*fmt == '*') {
+        if (num_args == FORMAT_MAX_ARGS) {
+          return -1;
+        }
+        args[num_args++] = 'i';
+      }
+    }
+    // Length: only what is wider than an int changes the argument
+    for (; *fmt && strchr("hljztL", *fmt); fmt++) {
+      type = (*fmt == 'h') ? type : ((type == 'l') ? 'q' : *fmt);
+    }
+    switch (*fmt++) {
+      case 'd':
+      case 'i':
+      case 'u':
+      case 'o':
+      case 'x':
+      case 'X':
+      case 'c':
+        type = type ? type : 'i';
+        break;
+      case 'e':
+      case 'E':
+      case 'f':
+      case 'F':
+      case 'g':
+      case 'G':
+      case 'a':
+      case 'A':
+        type = (type == 'L') ? 'L' : 'f';
+        break;
+      case 's':
+        type = 's';
+        break;
+      case 'p':
+        type = 'p';
+        break;
+      default:
+        // Includes the end of the string, and %n
+        return -1;
+    }
+    if (num_args == FORMAT_MAX_ARGS) {
+      return -1;
+    }
+    args[num_args++] = type;
+  }
+  return num_args;
+}
+
+//! Whether @p translation can be passed to printf wherever @p original is.
+static bool prv_format_compatible(const char *original, const char *translation) {
+  char original_args[FORMAT_MAX_ARGS];
+  char translation_args[FORMAT_MAX_ARGS];
+  const int num_original_args = prv_format_args(original, original_args);
+  if (num_original_args < 0) {
+    // Not a printf format, so not passed to printf: time formats, a plain percent sign
+    return true;
+  }
+  // A translation may leave the last arguments out
+  const int num_translation_args = prv_format_args(translation, translation_args);
+  return (num_translation_args >= 0) && (num_translation_args <= num_original_args) &&
+         (memcmp(original_args, translation_args, num_translation_args) == 0);
+}
+
+static const char *prv_message_from_msgid(const char *msgid);
+
+//! Whether the translation at @p entry may stand in for @p msgid. Only what is used of an
+//! oversized translation is checked.
+static bool prv_translation_usable(struct pbl_i18n__domain *db, const char *msgid,
+                                   const struct pbl_i18n__mo_entry *entry) {
+  if (msgid[0] == '\0') {
+    // The catalog header
+    return true;
+  }
+  const size_t len = PBL_MIN(entry->len, I18N_MAX_TRANSLATION_LEN);
+  char *translation = pbl_malloc(len + 1);
+  if (!translation) {
+    return false;
+  }
+  bool usable = prv_read(&db->catalog, entry->off, translation, len);
+  if (usable) {
+    translation[len] = '\0';
+    usable = prv_format_compatible(prv_message_from_msgid(msgid), translation);
+    if (!usable) {
+      PBL_LOG_WRN("Translation takes other arguments, not used: <%s>", msgid);
+    }
+  }
+  pbl_free(translation);
+  return usable;
+}
+
 //! Lookup a translated string.
 //! @param msgid The message id (original string) to look up.
 //! @param db The domain binding containing the translations.
@@ -177,6 +292,10 @@ static void prv_lookup(const char *msgid, struct pbl_i18n__domain *db, size_t *r
                       &tentry, sizeof(struct pbl_i18n__mo_entry))) {
           return;
         }
+        if (!prv_translation_usable(db, msgid, &tentry)) {
+          // As if it had no translation
+          return;
+        }
         if (rstring) { // If we want the translated string, copy it out.
           // Make sure we don't read out more than the length of the buffer we're reading into.
           // Leave space for the null-terminator as well.
@@ -221,9 +340,6 @@ static bool prv_get_property(const char *header, const char *name, char *buffer,
 }
 
 #define HEADER_BUFFER_SIZE 400
-
-// Upper bound for a single cached translation, in bytes.
-#define I18N_MAX_TRANSLATION_LEN 1024
 
 static bool prv_parse_metadata(const char *header, struct pbl_i18n_catalog_info *info) {
   // Isolate the language substring
