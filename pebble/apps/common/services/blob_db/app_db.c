@@ -337,6 +337,12 @@ int app_db_insert(const uint8_t *key, int key_len, const uint8_t *val, int val_l
   memcpy(&incoming, val, val_len);
   if (!uuid_equal((const Uuid *)key, &incoming.uuid))
     return -EINVAL;
+  // The system's own UUID and those of the apps built into the firmware are never installed:
+  // the system keys what it owns on them, and so would an app taking one.
+  if (uuid_is_system(&incoming.uuid) || uuid_is_invalid(&incoming.uuid) ||
+      (app_get_install_id_for_uuid_from_registry(&incoming.uuid) != INSTALL_ID_INVALID)) {
+    return -EINVAL;
+  }
 
   int rv = prv_lock_mutex_and_open_file();
   if (rv != 0)
