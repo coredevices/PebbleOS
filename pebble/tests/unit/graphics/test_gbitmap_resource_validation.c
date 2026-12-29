@@ -1,6 +1,10 @@
 /* SPDX-FileCopyrightText: 2024 Google LLC */
 /* SPDX-License-Identifier: Apache-2.0 */
 
+#include <string.h>
+
+#include <pbl/util/math.h>
+
 #include <pbl_test.h>
 #include <pebble/applib/graphics/gtypes.h>
 #include <pebble/graphics/draw/gbitmap_pbi.h>
@@ -45,13 +49,13 @@ FakeBitmapData s_fake_bitmap_data;
 
 size_t sys_resource_load_range(ResAppNum app_num, uint32_t id, uint32_t start_offset, uint8_t *data,
                                size_t num_bytes) {
-  BitmapData *bitmap = (BitmapData *)data;
-  *bitmap = (BitmapData){
+  const BitmapData bitmap = {
     .row_size_bytes = s_fake_bitmap_data.row_size_bytes,
     .info_flags = s_fake_bitmap_data.info_flags,
     .width = s_fake_bitmap_data.width,
     .height = s_fake_bitmap_data.height
   };
+  memcpy(data, &bitmap, PBL_MIN(num_bytes, sizeof(bitmap)));
 
   return num_bytes;
 }
@@ -145,4 +149,12 @@ PBL_TEST(gbitmap_resource_validation, row_size) {
   s_fake_bitmap_data.info.format = GBitmapFormat1Bit;
   s_fake_bitmap_data.width = 63;
   pbl_test_assert(gbitmap_init_with_resource_system(&bitmap, 0, 0));
+}
+
+// A resource shorter than the bitmap header is not a bitmap
+PBL_TEST(gbitmap_resource_validation, truncated_header) {
+  GBitmap bitmap;
+  for (s_resource_size = 1; s_resource_size < offsetof(BitmapData, data); s_resource_size++) {
+    pbl_test_assert(!gbitmap_init_with_resource_system(&bitmap, 0, 0));
+  }
 }
