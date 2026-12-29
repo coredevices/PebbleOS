@@ -200,6 +200,13 @@ PBL_TEST(gdraw_command_sequence, get_frame_by_elapsed) {
   frame = gdraw_command_sequence_get_frame_by_elapsed(sequence, 1);
   pbl_test_assert_ptr_eq(frame, gdraw_command_sequence_get_frame_by_index(sequence, 1));
 
+  // test that an infinite sequence of frames without duration returns the last frame
+  sequence->play_count = (uint16_t)PLAY_COUNT_INFINITE;
+  gdraw_command_sequence_get_frame_by_index(sequence, 0)->duration = 0;
+  gdraw_command_sequence_get_frame_by_index(sequence, 1)->duration = 0;
+  frame = gdraw_command_sequence_get_frame_by_elapsed(sequence, 1);
+  pbl_test_assert_ptr_eq(frame, gdraw_command_sequence_get_frame_by_index(sequence, 1));
+
   free(sequence);
 }
 
