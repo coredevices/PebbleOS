@@ -2,6 +2,7 @@
 /* SPDX-License-Identifier: Apache-2.0 */
 
 #include <stdlib.h>
+#include <string.h>
 
 #include <pbl/util/string_list.h>
 
@@ -130,4 +131,21 @@ PBL_TEST(string_list, test) {
   pbl_test_assert_eq(17, list->serialized_byte_length);
   pbl_test_assert_eq(4, pbl_string_list_count(list));
   pbl_test_assert_str_eq("a", pbl_string_list_get_at(list, 3));
+}
+
+PBL_TEST(string_list, get_at_past_the_last_string) {
+  // "ab" and "c", as deserialized: in a block that ends with the terminator of the last string
+  const char data[] = {'a', 'b', '\0', 'c', '\0'};
+  struct pbl_string_list *list = malloc(sizeof(*list) + sizeof(data));
+  list->serialized_byte_length = sizeof(data) - 1;
+  memcpy(list->data, data, sizeof(data));
+
+  pbl_test_assert_eq(2, pbl_string_list_count(list));
+  pbl_test_assert_str_eq("ab", pbl_string_list_get_at(list, 0));
+  pbl_test_assert_str_eq("c", pbl_string_list_get_at(list, 1));
+  // There is no third string: not a pointer past the list
+  pbl_test_assert_ptr_eq(pbl_string_list_get_at(list, 2), nullptr);
+  pbl_test_assert_ptr_eq(pbl_string_list_get_at(list, 3), nullptr);
+
+  free(list);
 }
