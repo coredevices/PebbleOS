@@ -158,3 +158,23 @@ PBL_TEST(gbitmap_resource_validation, truncated_header) {
     pbl_test_assert(!gbitmap_init_with_resource_system(&bitmap, 0, 0));
   }
 }
+
+// Only the formats a resource can describe are loaded
+PBL_TEST(gbitmap_resource_validation, format) {
+  s_fake_bitmap_data = (FakeBitmapData){
+    .row_size_bytes = 8,
+    .info.version = GBITMAP_VERSION_1,
+    .width = 8,
+    .height = 1
+  };
+
+  GBitmap bitmap;
+  for (unsigned int format = GBitmapFormat8BitCircular; format < 8; format++) {
+    s_fake_bitmap_data.info.format = format;
+    s_resource_size = prv_calculate_size(&s_fake_bitmap_data);
+    if (gbitmap_init_with_resource_system(&bitmap, 0, 0)) {
+      gbitmap_get_data_row_info(&bitmap, 0);
+      pbl_test_fail("format %u was loaded", format);
+    }
+  }
+}
