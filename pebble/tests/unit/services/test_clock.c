@@ -2322,6 +2322,9 @@ PBL_TEST(clock, endpoint_truncated_set_time_is_ignored) {
   for (size_t length = 1; length <= sizeof(set_timezone); length++) {
     prv_handle_exact_size(set_timezone, length);
   }
+  // An unknown command with nothing behind it
+  const uint8_t unknown[] = {0x7f};
+  prv_handle_exact_size(unknown, sizeof(unknown));
   pbl_test_assert_eq(pbl_realtime(), 1700000000);
   pbl_test_assert_eq(s_num_time_changes, 0);
   pbl_test_assert(!clock_is_timezone_set());
