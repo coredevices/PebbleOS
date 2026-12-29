@@ -33,6 +33,10 @@ static bool prv_handle_result_common(VoiceEndpointResult result, bool app_initia
                                      Uuid **app_uuid_out) {
   struct pbl_generic_attr *uuid_attr =
       pbl_generic_attr_find(attr_list, VEAttributeIdAppUuid, attr_list_size);
+  if (uuid_attr && uuid_attr->length != sizeof(Uuid)) {
+    // Not a UUID: its users would read past it
+    uuid_attr = nullptr;
+  }
   if (app_initiated && !uuid_attr) {
     PBL_LOG_WRN(
         "No app UUID found for dictation response from app-initiated "

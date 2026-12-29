@@ -650,6 +650,36 @@ PBL_TEST(voice_endpoint, handle_dictation_result_app_initiated) {
   pbl_test_assert_mem_eq(&s_app_uuid, &dictation_result_1[offset], sizeof(Uuid));
 }
 
+PBL_TEST(voice_endpoint, handle_dictation_result_short_app_uuid) {
+  const uint8_t dictation_result[] = {
+    0x02,                   // Message ID: Dictation result
+    0x01, 0x00, 0x00, 0x00, // flags: app initiated
+    0x11, 0x22,             // Audio streaming session ID
+    0x00,                   // Voice session result - success
+
+    0x01, // attribute list - num attributes
+
+    0x03,       // attribute type - App UUID
+    0x04, 0x00, // attribute length: too short for a UUID
+    0xa8, 0xc5, 0x63, 0x17,
+  };
+
+  // Taken as a result without an app UUID, with 4 bytes or none. The message is in a heap block
+  // of its exact size, so that a read past it is caught.
+  for (size_t uuid_length = 0; uuid_length <= 4; uuid_length += 4) {
+    const size_t size = sizeof(dictation_result) - 4 + uuid_length;
+    uint8_t *msg = malloc(size);
+    memcpy(msg, dictation_result, size);
+    msg[10] = uuid_length;
+    s_session_result = VoiceEndpointResultSuccess;
+    s_app_uuid = UUID_INVALID;
+    voice_endpoint_protocol_msg_callback(nullptr, msg, size);
+    free(msg);
+    pbl_test_assert_eq(s_session_result, VoiceEndpointResultFailInvalidMessage);
+    pbl_test_assert_mem_eq(&s_app_uuid, &s_uuid_invalid, sizeof(Uuid));
+  }
+}
+
 PBL_TEST(voice_endpoint, handle_nlp_result) {
   uint8_t nlp_result[] = {
     0x03, // Message ID: NLP result
