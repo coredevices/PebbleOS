@@ -1,8 +1,10 @@
 /* SPDX-FileCopyrightText: 2024 Google LLC */
 /* SPDX-License-Identifier: Apache-2.0 */
 
+#include <errno.h>
 #include <limits.h>
 #include <stdio.h>
+#include <stdlib.h>
 
 #include <pbl/fs/fs.h>
 #include <pbl/kernel/time.h>
@@ -488,4 +490,65 @@ PBL_TEST(health_db, timestamps_past_2106) {
   pbl_test_assert_eq(health_db_insert((uint8_t *)key, strlen(key), (uint8_t *)data, sizeof(data)),
                      0);
   pbl_test_assert_eq(s_metric_updated_count, 0);
+}
+
+// A heap block of the exact size, so that a read past the key or the value is caught
+static uint8_t *prv_exact_size(const void *data, size_t length) {
+  uint8_t *copy = malloc(length);
+  memcpy(copy, data, length);
+  return copy;
+}
+
+// The phone sends keys without a terminator
+PBL_TEST(health_db, key_is_not_terminated) {
+  const char *key_str = "monday_sleepData";
+  const int key_len = strlen(key_str);
+  uint8_t *key = prv_exact_size(key_str, key_len);
+
+  pbl_test_assert_eq(health_db_insert(key, key_len, (uint8_t *)s_sleep_data, sizeof(s_sleep_data)),
+                     0);
+  pbl_test_assert_eq(s_metric_updated_count, NUM_CURRENT_SLEEP_METRICS);
+  pbl_test_assert_eq(health_db_get_len(key, key_len), sizeof(s_sleep_data));
+  pbl_test_assert_eq(health_db_delete(key, key_len), 0);
+  free(key);
+
+  // No underscore within the key
+  key = prv_exact_size("monday", 6);
+  pbl_test_assert_eq(health_db_insert(key, 6, (uint8_t *)s_movement_data, sizeof(s_movement_data)),
+                     -EINVAL);
+  uint8_t value[4];
+  pbl_test_assert_eq(health_db_read(key, 6, value, sizeof(value)), -EINVAL);
+  free(key);
+
+  // Longer than any key the watch reads
+  const char *long_key = "monday_movementData_and_then_some";
+  pbl_test_assert_eq(health_db_insert((const uint8_t *)long_key, strlen(long_key),
+                                      (uint8_t *)s_movement_data, sizeof(s_movement_data)),
+                     -EINVAL);
+}
+
+// A value shorter than what its key stands for is not read as one
+PBL_TEST(health_db, short_values_are_not_read_past) {
+  const char *keys[] = {"monday_movementData", "monday_sleepData", "monday_heartRateZoneData"};
+  const uint32_t *values[] = {s_movement_data, s_sleep_data, s_hr_zone_data};
+  // The sizes the watch reads them as: 7, 10 and 6 words
+  const size_t sizes[] = {28, 40, 24};
+
+  for (size_t i = 0; i < PBL_ARRAY_SIZE(keys); i++) {
+    for (size_t size = sizeof(uint32_t); size < sizes[i]; size += sizeof(uint32_t)) {
+      uint8_t *value = prv_exact_size(values[i], size);
+      s_metric_updated_count = 0;
+      pbl_test_assert_eq(health_db_insert((const uint8_t *)keys[i], strlen(keys[i]), value, size),
+                         0);
+      pbl_test_assert_eq(s_metric_updated_count, 0);
+      free(value);
+    }
+    // Whole, it is
+    uint8_t *value = prv_exact_size(values[i], sizes[i]);
+    s_metric_updated_count = 0;
+    pbl_test_assert_eq(health_db_insert((const uint8_t *)keys[i], strlen(keys[i]), value, sizes[i]),
+                       0);
+    pbl_test_assert(s_metric_updated_count > 0);
+    free(value);
+  }
 }
