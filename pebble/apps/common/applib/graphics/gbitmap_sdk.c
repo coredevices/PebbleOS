@@ -268,6 +268,11 @@ GBitmap *gbitmap_create_with_resource_system(ResAppNum app_num, uint32_t resourc
 
 static bool prv_init_with_pbi_data(GBitmap *bitmap, uint8_t *data, size_t data_size,
                                    bool is_builtin) {
+  const size_t addr_offset = offsetof(BitmapData, data);
+  if (data_size < addr_offset) {
+    return false;
+  }
+
   // Initialize our metadata
   prv_init_with_data(bitmap, data);
   if (is_builtin) {
@@ -277,7 +282,6 @@ static bool prv_init_with_pbi_data(GBitmap *bitmap, uint8_t *data, size_t data_s
 
   // Verify the metadata is valid
   const GBitmapFormat format = gbitmap_get_format(bitmap);
-  const size_t addr_offset = offsetof(BitmapData, data);
   const uint32_t pixel_data_bytes = bitmap->row_size_bytes * bitmap->bounds.size.h;
   const uint32_t required_total_size_bytes = addr_offset +                     // header size
                                              pixel_data_bytes +                // pixel data
