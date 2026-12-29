@@ -17,6 +17,7 @@
 #include <fake_pebble_tasks.h>
 #include <fake_sys_work.h>
 #include <pebble/services/event_service.h>
+#include <services/accel_manager/getafix_motion.h>
 
 // helpers from accel manager
 extern void test_accel_manager_get_subsample_info(AccelManagerState *state, uint16_t *num,
@@ -303,6 +304,16 @@ static void prv_run_accel_test(int *sample_arr, int num_items) {
   for (int i = 0; i < num_items; i++) {
     sys_accel_manager_data_unsubscribe(sessions[i]);
     stub_pebble_tasks_set_current(tasks[i]);
+  }
+}
+
+void test_accel_manager__getafix_motion_preserves_register_steps(void) {
+  const uint8_t sensitivity[] = {0, 10, 25, 40, 55, 70, 85, 100};
+  const uint8_t expected[] = {28, 26, 22, 18, 14, 10, 6, 1};
+  for (size_t i = 0; i < PBL_ARRAY_SIZE(sensitivity); ++i) {
+    int64_t threshold = getafix_motion_threshold_mm_s2(sensitivity[i]);
+    // Round to the nearest 4 g / 64 step as the LIS2DW12 does.
+    cl_assert_equal_i((threshold * 320 + 98066) / 196133, expected[i]);
   }
 }
 

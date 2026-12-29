@@ -1214,6 +1214,20 @@ void shell_prefs_init(void) {
   prv_migrate_activity_hrm_prefs(&file);
   prv_migrate_activity_spo2_prefs(&file);
 
+#ifdef CONFIG_GETAFIX_MOTION_TRIAL
+  // Store the trial marker locally, outside the phone-synced preference table.
+  static const char marker[] = "motionTrialV1";
+  if (pbl_settings_get_len(&file, marker, sizeof(marker)) == 0) {
+    const uint8_t medium = 55;
+    const bool done = true;
+    if (pbl_settings_set(&file, PREF_KEY_MOTION_SENSITIVITY, sizeof(PREF_KEY_MOTION_SENSITIVITY),
+                         &medium, sizeof(medium)) != 0 ||
+        pbl_settings_set(&file, marker, sizeof(marker), &done, sizeof(done)) != 0) {
+      PBL_LOG_WRN("Failed to persist motion trial preferences");
+    }
+  }
+#endif
+
 #if !TIMELINE_PEEK_WATCHFACE_FIT_SUPPORTED
   {
     // Discard any watchface-fit pref synced from a watch model that supports it.

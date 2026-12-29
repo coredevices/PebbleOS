@@ -42,6 +42,17 @@ void test_prefs_db__initialize(void) {
 void test_prefs_db__cleanup(void) {
 }
 
+extern void shell_prefs_init(void);
+
+void test_prefs_db__motion_trial_only_changes_first_boot(void) {
+  shell_prefs_set_motion_sensitivity(70);
+  shell_prefs_init();
+  cl_assert_equal_i(shell_prefs_get_motion_sensitivity(), 55);
+  shell_prefs_set_motion_sensitivity(85);
+  shell_prefs_init();
+  cl_assert_equal_i(shell_prefs_get_motion_sensitivity(), 85);
+}
+
 void test_prefs_db__get_length(void) {
   Uuid uuid = {0, 1, 2, 3};
   const char *key = "workerId";

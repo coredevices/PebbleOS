@@ -156,3 +156,13 @@ PBL_ANALYTICS_METRIC_DEFINE_UNSIGNED(display_flush_time_ms)
 // Time the touch controller spent in active scan, estimated from the wake
 // window following each interrupt.
 PBL_ANALYTICS_METRIC_DEFINE_UNSIGNED(touch_driver_awake_time_ms)
+
+#ifdef CONFIG_GETAFIX_MOTION_TRIAL
+// Append only, so older heartbeat layouts can still read the common prefix.
+PBL_ANALYTICS_METRIC_DEFINE_UNSIGNED(backlight_wake_count)
+PBL_ANALYTICS_METRIC_DEFINE_UNSIGNED(backlight_motion_wake_count)
+PBL_ANALYTICS_METRIC_DEFINE_UNSIGNED(backlight_motion_extend_count)
+PBL_ANALYTICS_METRIC_DEFINE_UNSIGNED(backlight_motion_blocked_count)
+PBL_ANALYTICS_METRIC_DEFINE_UNSIGNED(backlight_step1_ms)
+PBL_ANALYTICS_METRIC_DEFINE_UNSIGNED(backlight_step2_ms)
+#endif

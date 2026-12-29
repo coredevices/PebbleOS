@@ -133,6 +133,11 @@ void light_enable_respect_settings(bool enable);
  */
 void light_enable_interaction(void);
 
+#ifdef CONFIG_GETAFIX_MOTION_TRIAL
+//! Apply the same light policy and attribute the request to a shake.
+void light_enable_motion(void);
+#endif
+
 /**
  * @ingroup services_light
  * @brief Return to the normal state machine if @p task forced the light with light_enable().

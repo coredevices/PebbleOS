@@ -2,11 +2,14 @@
 /* SPDX-License-Identifier: Apache-2.0 */
 
 #include <errno.h>
+#include <string.h>
 
+#include <pbl/analytics/analytics.h>
 #include <pbl/cron/cron.h>
 #include <pbl/drivers/als.h>
 #include <pbl/drivers/backlight.h>
 #include <pbl/kernel/assert.h>
+#include <pbl/kernel/time.h>
 #include <pbl/util/math.h>
 #include <pbl/util/size.h>
 #include <pbl/util/units.h>
@@ -32,6 +35,13 @@ extern const uint32_t LIGHT_FADE_STEPS;
 extern struct pbl_delayed_work *light_test_get_timer(void);
 
 static struct pbl_delayed_work *s_light_timer;
+
+static bool s_quantized;
+static uint32_t s_counts[PBL_ANALYTICS_KEY_COUNT];
+
+void sys_pbl_analytics_add(enum pbl_analytics_key key, int32_t amount) {
+  s_counts[key] += amount;
+}
 
 static uint8_t s_backlight_brightness;
 static bool s_backlight_enabled = true;
@@ -71,6 +81,9 @@ int pbl_backlight_set_brightness(const struct pbl_backlight *bl, uint8_t brightn
 }
 
 uint8_t pbl_backlight_get_level(const struct pbl_backlight *bl, uint8_t brightness) {
+  if (s_quantized && brightness > 0) {
+    return 17 - PBL_DIV_ROUND_UP(brightness * 16, 100);
+  }
   return brightness;
 }
 
@@ -215,6 +228,7 @@ void test_light__initialize(void) {
   s_light_timer = light_test_get_timer();
   backlight_set_intensity(100);
   s_backlight_enabled = true;
+  s_quantized = false;
   s_backlight_color = 0;
   s_ambient_sensor_enabled = false;
   s_als_raw = 0;
@@ -252,6 +266,39 @@ void test_light__button_press_and_release(void) {
 
   light_button_released();
   check_on_timed_and_consume();
+}
+
+void test_light__motion_trial_tracks_hardware_steps(void) {
+  memset(s_counts, 0, sizeof(s_counts));
+  s_quantized = true;
+  fake_rtc_set_ticks(PBL_TICK_HZ);
+  backlight_set_intensity(25);
+  light_enable(true);
+  fake_rtc_set_ticks(3 * PBL_TICK_HZ);
+  backlight_set_intensity(10);
+  light_enable(true);
+  fake_rtc_set_ticks(4 * PBL_TICK_HZ);
+  light_enable(false);
+  cl_assert_equal_i(s_counts[PBL_ANALYTICS_KEY(backlight_step1_ms)], 1000);
+  cl_assert_equal_i(s_counts[PBL_ANALYTICS_KEY(backlight_step2_ms)], 2000);
+}
+
+void test_light__motion_respects_light_policy(void) {
+  memset(s_counts, 0, sizeof(s_counts));
+  s_backlight_enabled = false;
+  light_enable_motion();
+  check_off();
+  s_backlight_enabled = true;
+  light_enable_motion();
+  check_on_timed();
+  light_enable_motion();
+  check_on_timed_and_consume();
+  light_enable_interaction();
+  check_on_timed_and_consume();
+  cl_assert_equal_i(s_counts[PBL_ANALYTICS_KEY(backlight_wake_count)], 2);
+  cl_assert_equal_i(s_counts[PBL_ANALYTICS_KEY(backlight_motion_wake_count)], 1);
+  cl_assert_equal_i(s_counts[PBL_ANALYTICS_KEY(backlight_motion_extend_count)], 1);
+  cl_assert_equal_i(s_counts[PBL_ANALYTICS_KEY(backlight_motion_blocked_count)], 1);
 }
 
 void test_light__light_enable_interaction(void) {

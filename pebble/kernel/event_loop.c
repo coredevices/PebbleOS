@@ -289,7 +289,11 @@ static PBL_NOINLINE void prv_minimal_event_handler(PebbleEvent *e) {
         if (!dnd_suppresses_backlight)
 #endif
         {
+#ifdef CONFIG_GETAFIX_MOTION_TRIAL
+          light_enable_motion();
+#else
           light_enable_interaction();
+#endif
         }
       }
       return;
