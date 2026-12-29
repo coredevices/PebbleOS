@@ -87,7 +87,7 @@ static void prv_init_icon_and_subtitle_slice_from_attr_list(const AttributeList 
   slice_out->icon_and_subtitle.icon_resource_id =
       attribute_get_uint32(attr_list, AttributeIdIcon, INVALID_RESOURCE);
   strncpy(slice_out->icon_and_subtitle.template_string,
-          attribute_get_string(attr_list, AttributeIdSubtitleTemplateString, nullptr),
+          attribute_get_string(attr_list, AttributeIdSubtitleTemplateString, ""),
           ATTRIBUTE_APP_GLANCE_SUBTITLE_MAX_LEN + 1);
 }
 

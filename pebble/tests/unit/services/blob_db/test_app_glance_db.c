@@ -494,6 +494,45 @@ PBL_TEST(app_glance_db, glance_blob_with_slice_missing_expiration_time_gets_defa
   pbl_test_assert_eq(read_back_glance.slices[0].expiration_time, APP_GLANCE_SLICE_NO_EXPIRATION);
 }
 
+PBL_TEST(app_glance_db, glance_blob_with_slice_missing_subtitle_reads_as_empty) {
+  // The subtitle is optional
+  const uint8_t app_glance_with_slice_missing_subtitle[] = {
+    // Version
+    APP_GLANCE_DB_CURRENT_VERSION,
+    // Creation time
+    0x14,
+    0x13,
+    0x4E,
+    0x57, // 1464734484 (Tue, 31 May 2016 22:41:24 GMT)
+
+    // Slice 1
+    0x0B,
+    0x00, // Total size
+    0x00, // AppGlanceSliceType - AppGlanceSliceType_IconAndSubtitle
+    0x01, // Number of attributes
+    // Slice Attributes
+    0x30, // Attribute ID - AttributeIdIcon
+    0x04,
+    0x00, // Attribute Length
+    // Slice icon resource ID:
+    0x69,
+    0x00,
+    0x00,
+    0x00,
+  };
+
+  pbl_test_assert_eq(app_glance_db_insert((uint8_t *)&APP_GLANCE_TEST_UUID, UUID_SIZE,
+                                          (uint8_t *)&app_glance_with_slice_missing_subtitle,
+                                          sizeof(app_glance_with_slice_missing_subtitle)),
+                     0);
+
+  AppGlance read_back_glance = {};
+  pbl_test_assert_eq(app_glance_db_read_glance(&APP_GLANCE_TEST_UUID, &read_back_glance), 0);
+  pbl_test_assert_eq(read_back_glance.num_slices, 1);
+  pbl_test_assert_eq(read_back_glance.slices[0].icon_and_subtitle.icon_resource_id, 0x69);
+  pbl_test_assert_str_eq(read_back_glance.slices[0].icon_and_subtitle.template_string, "");
+}
+
 // Glance Tests
 ////////////////////////////////////////////////////////////////
 
