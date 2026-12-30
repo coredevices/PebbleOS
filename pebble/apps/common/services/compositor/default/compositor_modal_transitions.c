@@ -169,7 +169,7 @@ const CompositorTransition *prv_modal_transition_get_rect(bool modal_is_destinat
   // NOTE: This initialization will set .expanding to false so we default to contracting to a dot
   s_data = (CompositorModalTransitionData){
     .modal_is_destination = modal_is_destination,
-    .outer_color = system_theme_is_dark_mode() ? GColorDarkGray : GColorLightGray,
+    .outer_color = system_theme_is_dark_mode() ? GColorBlack : GColorLightGray,
   };
 
   static const CompositorTransition s_impl = {

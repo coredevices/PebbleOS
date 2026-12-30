@@ -40,6 +40,16 @@ void kino_layer_set_reel(KinoLayer *kino_layer, KinoReel *reel, bool take_owners
 void kino_layer_set_invert_colors(KinoLayer *kino_layer, bool invert);
 
 //! @internal
+//! Swaps black and white in vector icons while system UI is in dark mode, decided when drawing.
+//! Replaces any inversion set with \ref kino_layer_set_invert_colors().
+void kino_layer_set_colors_follow_theme(KinoLayer *kino_layer);
+
+//! @internal
+//! The processor behind \ref kino_layer_set_colors_follow_theme(), for vector images drawn without
+//! a kino layer.
+GDrawCommandProcessor *kino_layer_get_theme_draw_command_processor(void);
+
+//! @internal
 void kino_layer_set_reel_with_resource(KinoLayer *kino_layer, uint32_t resource_id);
 void kino_layer_set_reel_with_resource_system(KinoLayer *kino_layer, ResAppNum app_num,
                                               uint32_t resource_id, bool invert);
