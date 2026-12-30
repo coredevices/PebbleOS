@@ -10,6 +10,7 @@
 #include <pebble/graphics/animation/animation.h>
 #include <pebble/graphics/animation/property_animation.h>
 #include <pebble/graphics/ui/layer.h>
+#include <pebble/shell/system_theme.h>
 
 ////////////////////////////////////////////////////////////
 // Data structures
@@ -45,9 +46,9 @@ static void prv_draw_background_circle(Layer *layer, GContext *ctx) {
   const GPoint center = grect_center_point(&layer->bounds);
   const int radius = prv_get_background_circle_radius(&layer->bounds);
 
-  graphics_context_set_fill_color(ctx, GColorWhite);
+  graphics_context_set_fill_color(ctx, system_theme_get_bg_color());
   graphics_fill_circle(ctx, center, radius);
-  graphics_context_set_stroke_color(ctx, GColorBlack);
+  graphics_context_set_stroke_color(ctx, system_theme_get_fg_color());
   graphics_draw_circle(ctx, center, radius);
 }
 
@@ -75,7 +76,7 @@ static void prv_draw_spinner_circles(Layer *layer, GContext *ctx) {
   };
 
   graphics_context_set_fill_color(ctx, data->spinner_color);
-  graphics_context_set_stroke_color(ctx, GColorBlack);
+  graphics_context_set_stroke_color(ctx, system_theme_get_fg_color());
   graphics_fill_circle(ctx, circle1_location, radius_of_spinner_circles);
   graphics_draw_circle(ctx, circle1_location, radius_of_spinner_circles);
   graphics_fill_circle(ctx, circle2_location, radius_of_spinner_circles);
@@ -121,7 +122,8 @@ static void prv_window_unload_handler(Window *window) {
 static void prv_window_load_handler(Window *window) {
   SpinnerUIData *data = window_get_user_data(window);
 
-  window_set_background_color(window, PBL_IF_COLOR_ELSE(GColorLightGray, GColorWhite));
+  window_set_background_color_follows_theme(window, true /* dimmed */);
+  window_set_background_black_when_dark(window);
 
   // Background circle layer
   Layer *background_layer = &data->background_layer;

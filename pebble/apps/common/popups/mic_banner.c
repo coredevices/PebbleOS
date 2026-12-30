@@ -22,7 +22,9 @@
 #include <pebble/services/compositor/compositor.h>
 #include <pebble/services/mic_manager.h>
 #include <pebble/shell/prefs.h>
+#include <pebble/shell/system_theme.h>
 #include <pebble/syscalls.h>
+#include <pebble/ui/kino/layer.h>
 #include <pebble/ui/modals/modal_manager.h>
 #include <resource/resource_ids.auto.h>
 
@@ -95,7 +97,10 @@ static void prv_update_proc(Layer *layer, GContext *ctx) {
   const GPoint icon_origin =
       GPoint((bounds.size.w - icon.w) / 2, PBL_MAX((MIC_BANNER_HEIGHT - icon.h) / 2, ICON_MIN_TOP));
 #else
-  graphics_context_set_fill_color(ctx, PBL_IF_COLOR_ELSE(GColorLightGray, GColorWhite));
+  // Dark gray rather than black, so the banner stays distinct over a dark watchface
+  graphics_context_set_fill_color(ctx, system_theme_is_dark_mode()
+                                           ? PBL_IF_COLOR_ELSE(GColorDarkGray, GColorBlack)
+                                           : PBL_IF_COLOR_ELSE(GColorLightGray, GColorWhite));
   graphics_fill_rect(ctx, &bounds);
 
   // Shrinking from the bar into the square, 0 to 1; the mic moves to the square's centre
@@ -116,14 +121,14 @@ static void prv_update_proc(Layer *layer, GContext *ctx) {
       BORDER + ((MIC_BANNER_HEIGHT - BORDER - line_h) / 2) - (LARGE_DISPLAY ? 4 : 3);
   const GRect text_box =
       GRect(text_start - (PBL_DISPLAY_WIDTH - bounds.size.w), text_top, PBL_DISPLAY_WIDTH, line_h);
-  graphics_context_set_text_color(ctx, GColorBlack);
+  graphics_context_set_text_color(ctx, system_theme_get_fg_color());
   graphics_draw_text(ctx, pbl_i18n_get("Listening...", &s_banner), fonts_get_system_font(FONT_KEY),
                      text_box, GTextOverflowModeTrailingEllipsis, GTextAlignmentLeft, nullptr);
   const GRect icon_box = GRect(0, BORDER, icon_origin.x + ICON_SIZE + gap, bounds.size.h);
   graphics_fill_rect(ctx, &icon_box);
 
 #if !PBL_COLOR
-  graphics_context_set_fill_color(ctx, GColorBlack);
+  graphics_context_set_fill_color(ctx, system_theme_get_fg_color());
   graphics_fill_rect(ctx, &GRect(0, 0, bounds.size.w, BORDER));
   if (bounds.size.w < PBL_DISPLAY_WIDTH) {
     graphics_fill_rect(ctx, &GRect(bounds.size.w - BORDER, 0, BORDER, bounds.size.h));
@@ -132,7 +137,12 @@ static void prv_update_proc(Layer *layer, GContext *ctx) {
 #endif
 
   if (s_banner.icon) {
+#if PBL_ROUND
     gdraw_command_image_draw(ctx, s_banner.icon, icon_origin);
+#else
+    gdraw_command_image_draw_processed(ctx, s_banner.icon, icon_origin,
+                                       kino_layer_get_theme_draw_command_processor());
+#endif
   }
 }
 

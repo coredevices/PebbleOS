@@ -19,6 +19,7 @@
 #include <pebble/process_management/app_manager.h>
 #include <pebble/process_state/app_state/app_state.h>
 #include <pebble/services/firmware_update.h>
+#include <pebble/shell/system_theme.h>
 #include <pebble/ui/app_window_stack.h>
 #include <pebble/ui/dialogs/dialog.h>
 #include <pebble/ui/dialogs/simple_dialog.h>
@@ -210,14 +211,21 @@ static void prv_window_load_handler(Window *window) {
       GRect(x_offset, y_offset_progress, load_bar_length, load_bar_height);
   ProgressLayer *progress_layer = &data->progress_layer;
   progress_layer_init(progress_layer, &progress_bounds);
+#if CONFIG_GRAPHICS_DRAW_FORMAT_8BIT
+  if (system_theme_is_dark_mode()) {
+    progress_layer_set_foreground_color(progress_layer, GColorWhite);
+    progress_layer_set_background_color(progress_layer, GColorDarkGray);
+  }
+#endif
   progress_layer_set_corner_radius(progress_layer, 3);
   layer_add_child(&window->layer, &progress_layer->layer);
 
   TextLayer *percent_done_text_layer = &data->percent_done_text_layer;
   text_layer_init_with_parameters(
       percent_done_text_layer, &GRect(0, y_offset_text, window->layer.bounds.size.w, 30),
-      data->percent_done_text_buffer, fonts_get_system_font(FONT_KEY_GOTHIC_24_BOLD), GColorBlack,
-      GColorClear, GTextAlignmentCenter, GTextOverflowModeTrailingEllipsis);
+      data->percent_done_text_buffer, fonts_get_system_font(FONT_KEY_GOTHIC_24_BOLD),
+      system_theme_get_fg_color(), GColorClear, GTextAlignmentCenter,
+      GTextOverflowModeTrailingEllipsis);
   layer_add_child(&window->layer, &percent_done_text_layer->layer);
 
   data->timer = app_timer_register(UPDATE_FREQ_MS, prv_refresh_progress, data);
@@ -231,7 +239,8 @@ static void prv_progress_ui_window_push(void) {
   window_init(window, WINDOW_NAME("Progress UI App"));
   window_set_user_data(window, data);
   window_set_overrides_back_button(window, true);
-  window_set_background_color(window, PBL_IF_COLOR_ELSE(GColorLightGray, GColorWhite));
+  window_set_background_color_follows_theme(window, true /* dimmed */);
+  window_set_background_black_when_dark(window);
   window_set_window_handlers(window, &(WindowHandlers){
                                        .load = prv_window_load_handler,
                                        .unload = prv_window_unload_handler,

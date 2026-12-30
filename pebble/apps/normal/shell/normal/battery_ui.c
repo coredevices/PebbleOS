@@ -15,6 +15,7 @@
 #include <pebble/services/battery/battery_curve.h>
 #include <pebble/services/clock.h>
 #include <pebble/shell/normal/battery_ui.h>
+#include <pebble/shell/system_theme.h>
 #include <pebble/ui/dialogs/private.h>
 #include <pebble/ui/dialogs/simple_dialog.h>
 #include <pebble/ui/kino/reel_custom.h>
@@ -280,7 +281,7 @@ static void prv_charge_reel_draw_processed(KinoReel *reel, GContext *ctx, GPoint
     return;
   }
 
-  graphics_context_set_stroke_color(ctx, GColorBlack);
+  graphics_context_set_stroke_color(ctx, system_theme_get_fg_color());
   graphics_context_set_stroke_width(ctx, CHARGE_BAR_WIDTH);
 
   const uint32_t stages = prv_charge_stages(data->percent);
@@ -360,7 +361,7 @@ static void prv_update_ui_fully_charged(Dialog *dialog, void *ignored) {
 
 static void prv_update_ui_charging(Dialog *dialog, void *ignored) {
   dialog_set_text(dialog, pbl_i18n_get("Charging", dialog));
-  dialog_set_background_color(dialog, GColorLightGray);
+  dialog_set_colors_follow_theme(dialog, true /* dimmed */);
   dialog_set_icon(dialog, RESOURCE_ID_BATTERY_ICON_CHARGING_LARGE);
   if (window_is_loaded(&dialog->window)) {
     prv_set_charge_reel(dialog);
@@ -370,7 +371,12 @@ static void prv_update_ui_charging(Dialog *dialog, void *ignored) {
 static void prv_update_ui_warning(Dialog *dialog, void *context) {
   const BatteryWarningDisplayData *data = context;
   const uint32_t percent = data->percent;
-  dialog_set_background_color(dialog, data->background_color);
+  // The light gray level is the ordinary dialog background, which follows the theme
+  if (gcolor_equal(data->background_color, GColorLightGray)) {
+    dialog_set_colors_follow_theme(dialog, true /* dimmed */);
+  } else {
+    dialog_set_background_color(dialog, data->background_color);
+  }
   const size_t warning_length = 64;
   char buffer[warning_length];
   const uint32_t battery_hours_left = battery_curve_get_hours_remaining(percent);

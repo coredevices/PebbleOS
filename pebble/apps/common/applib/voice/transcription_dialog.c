@@ -246,5 +246,7 @@ void transcription_dialog_init(TranscriptionDialog *transcription_dialog) {
   dialog_show_status_bar_layer(dialog, true /* show status bar */);
   dialog_set_timeout(dialog, DIALOG_TIMEOUT_INFINITE);
 
-  status_bar_layer_set_colors(&dialog->status_layer, GColorLightGray, GColorBlack);
+  status_bar_layer_set_colors(&dialog->status_layer,
+                              system_theme_is_dark_mode() ? GColorBlack : GColorLightGray,
+                              system_theme_get_fg_color());
 }
