@@ -132,6 +132,7 @@ PBL_TEST_SETUP(touch) {
   // Make sure the global kill switch is reset between tests — it's a module
   // static in touch.c and a failed test could otherwise leak its state.
   touch_service_set_globally_enabled(true);
+  touch_service_set_locked(false);
   // Nav pref is a module static too; default it off between tests.
   touch_set_nav_enabled(false);
   // The raw-slot mark is a module static; clear the App task's bit between tests.
@@ -406,6 +407,40 @@ PBL_TEST(touch, global_disable_powers_down_sensor) {
   touch_service_set_globally_enabled(true);
   pbl_test_assert(s_touch_sensor_enabled);
   pbl_test_assert_eq(s_touch_sensor_enable_count, 2);
+
+  prv_unsubscribe(PebbleTask_App);
+}
+
+PBL_TEST(touch, lock_turns_touch_off) {
+  prv_subscribe(PebbleTask_App);
+  touch_handle_update(TouchState_FingerDown, 10, 20);
+  prv_reset_event_count();
+
+  // The finger down is lifted, the sensor powered down and events dropped
+  touch_service_set_locked(true);
+  pbl_test_assert(!touch_service_is_globally_enabled());
+  pbl_test_assert(!s_touch_sensor_enabled);
+  pbl_test_assert_eq(prv_event_count(), 1);
+  pbl_test_assert_eq(s_last_touch.type, TouchEvent_Liftoff);
+  touch_handle_update(TouchState_FingerDown, 10, 20);
+  touch_handle_gesture(TouchGesture_Tap, 10, 20);
+  pbl_test_assert_eq(prv_event_count(), 1);
+
+  // The setting changing meanwhile doesn't unlock it
+  touch_service_set_globally_enabled(false);
+  touch_service_set_globally_enabled(true);
+  pbl_test_assert(!s_touch_sensor_enabled);
+
+  touch_service_set_locked(false);
+  pbl_test_assert(touch_service_is_globally_enabled());
+  pbl_test_assert(s_touch_sensor_enabled);
+
+  // Unlocking leaves touch off when the setting is
+  touch_service_set_globally_enabled(false);
+  touch_service_set_locked(true);
+  touch_service_set_locked(false);
+  pbl_test_assert(!s_touch_sensor_enabled);
+  touch_service_set_globally_enabled(true);
 
   prv_unsubscribe(PebbleTask_App);
 }
