@@ -37,12 +37,22 @@ void dialog_set_text_buffer(Dialog *dialog, char *buffer, bool take_ownership) {
 }
 
 void dialog_set_text_color(Dialog *dialog, GColor text_color) {
+#if CONFIG_GRAPHICS_DRAW_FORMAT_1BIT
+  // Black-and-white dialogs have no colors of their own, so the theme's text color stands
+  if (dialog->text_follows_theme) {
+    return;
+  }
+#endif
   dialog->text_color = GRAPHICS_IF_COLOR_ELSE(text_color, GColorBlack);
   dialog->text_follows_theme = false;
   text_layer_set_text_color(&dialog->text_layer, dialog->text_color);
 }
 
 void dialog_set_background_color(Dialog *dialog, GColor background_color) {
+#if CONFIG_GRAPHICS_DRAW_FORMAT_1BIT
+  // Every background is white here, so the dialog keeps following dark mode
+  dialog_set_colors_follow_theme(dialog, true /* dimmed */);
+#else
   window_set_background_color(&dialog->window,
                               GRAPHICS_IF_COLOR_ELSE(background_color, GColorWhite));
   if (dialog->text_follows_theme) {
@@ -51,6 +61,7 @@ void dialog_set_background_color(Dialog *dialog, GColor background_color) {
     // A custom background keeps the default dark text
     dialog_set_text_color(dialog, GColorBlack);
   }
+#endif
 }
 
 void dialog_set_colors_follow_theme(Dialog *dialog, bool dimmed) {
