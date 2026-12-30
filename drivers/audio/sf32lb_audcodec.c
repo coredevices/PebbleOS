@@ -254,6 +254,7 @@ static void prv_bias_off(const struct pbl_audio_sf32lb_audcodec *dev) {
   prv_clear(REG(PLL_CFG2), AUDCODEC_PLL_CFG2_EN_DIG);
   prv_clear(REG(PLL_CFG3), AUDCODEC_PLL_CFG3_EN_SDM);
   prv_clear(REG(PLL_CFG4), PLL_CFG4_EN_CLK_DIG);
+  prv_clear(REG(PLL_CFG5), AUDCODEC_PLL_CFG5_EN_CLK_CHOP_BG | AUDCODEC_PLL_CFG5_EN_CLK_CHOP_REFGEN);
   prv_clear(REG(REFGEN_CFG), AUDCODEC_REFGEN_CFG_EN);
   prv_write(REG(BG_CFG1), 0U);
   prv_write(REG(BG_CFG2), 0U);
@@ -380,11 +381,34 @@ static int prv_pll_lock_44m1(const struct pbl_audio_sf32lb_audcodec *dev) {
   return 0;
 }
 
+// The registers are only accessed in between
+static int prv_power_on(const struct pbl_audio_sf32lb_audcodec *dev) {
+  int ret;
+
+  ret = pbl_clk_enable(&dev->clk);
+  if (ret != 0) {
+    return ret;
+  }
+
+  pbl_modifyl(0U, PMUC_HXT_CR1_BUF_AUD_EN, dev->pmuc + PMUC_HXT_CR1_OFFSET);
+
+  return 0;
+}
+
+static void prv_power_off(const struct pbl_audio_sf32lb_audcodec *dev) {
+  pbl_modifyl(PMUC_HXT_CR1_BUF_AUD_EN, 0U, dev->pmuc + PMUC_HXT_CR1_OFFSET);
+  (void)pbl_clk_disable(&dev->clk);
+}
+
 static int prv_clock_on(const struct pbl_audio_sf32lb_audcodec *dev, const struct prv_rate *rate) {
   struct pbl_audio_sf32lb_audcodec_state *state = dev->state;
-  int ret = -EIO;
+  int ret;
 
   if (state->pll == PLL_OFF) {
+    ret = prv_power_on(dev);
+    if (ret != 0) {
+      return ret;
+    }
     prv_bias_on(dev);
     state->pll = PLL_BIAS;
   }
@@ -394,6 +418,7 @@ static int prv_clock_on(const struct pbl_audio_sf32lb_audcodec *dev, const struc
   }
 
   prv_field(REG(PLL_CFG0), AUDCODEC_PLL_CFG0_FC_VCO_MASK, state->vco[VCO_44M1]);
+  ret = -EIO;
   for (uint32_t i = 0U; i < PLL_LOCK_TRIES && ret != 0; i++) {
     ret = prv_pll_lock_44m1(dev);
   }
@@ -407,10 +432,11 @@ static int prv_clock_on(const struct pbl_audio_sf32lb_audcodec *dev, const struc
   return 0;
 }
 
-// Powers the bias and the PLL down once no direction streams
+// Powers the codec down once no direction streams
 static void prv_clock_put(const struct pbl_audio_sf32lb_audcodec *dev) {
-  if (dev->state->running == 0U) {
+  if (dev->state->running == 0U && dev->state->pll != PLL_OFF) {
     prv_bias_off(dev);
+    prv_power_off(dev);
     dev->state->pll = PLL_OFF;
   }
 }
@@ -573,6 +599,7 @@ static void prv_dac_analog_off(const struct pbl_audio_sf32lb_audcodec *dev) {
     prv_clear(REG(DAC2_CFG), AUDCODEC_DACN_CFG_EN_DAC | AUDCODEC_DACN_CFG_EN_VCM |
                                  AUDCODEC_DACN_CFG_EN_AMP | AUDCODEC_DACN_CFG_EN_OS_DAC);
   }
+  prv_clear(REG(PLL_CFG4), AUDCODEC_PLL_CFG4_EN_CLK_CHOP_DAC | AUDCODEC_PLL_CFG4_EN_CLK_DAC);
 }
 
 static void prv_dac_get_caps(const struct pbl_audio_dai *dai, enum pbl_audio_dir dir,
@@ -688,7 +715,7 @@ static int prv_dac_start(const struct pbl_audio_dai *dai, enum pbl_audio_dir dir
   ret = prv_dac_powered_start(dev, stream, gain_mdb, mute);
   if (ret == 0) {
     state->running |= PBL_BIT(PBL_AUDIO_PLAYBACK);
-  } else {
+  } else if (state->pll != PLL_OFF) {
     (void)pbl_dma_terminate(dev->dac_dma);
     prv_dac_off(dev);
     prv_clock_put(dev);
@@ -723,13 +750,26 @@ static int prv_dac_stop(const struct pbl_audio_dai *dai, enum pbl_audio_dir dir)
 
 static int prv_dac_set_gain(const struct pbl_audio_dai *dai, enum pbl_audio_dir dir,
                             int32_t gain_mdb) {
-  prv_set_volume(prv_dev(dai), gain_mdb);
+  const struct pbl_audio_sf32lb_audcodec *dev = prv_dev(dai);
+
+  // A stream starts with its gain: with none, the codec may be off
+  (void)pbl_mutex_lock(&dev->state->lock, PBL_FOREVER);
+  if ((dev->state->running & PBL_BIT(PBL_AUDIO_PLAYBACK)) != 0U) {
+    prv_set_volume(dev, gain_mdb);
+  }
+  pbl_mutex_unlock(&dev->state->lock);
 
   return 0;
 }
 
 static int prv_dac_set_mute(const struct pbl_audio_dai *dai, enum pbl_audio_dir dir, bool mute) {
-  prv_apply(prv_dev(dai), pbl_audio_dai_card(dai)->state->streams[dir].gain_mdb, mute);
+  const struct pbl_audio_sf32lb_audcodec *dev = prv_dev(dai);
+
+  (void)pbl_mutex_lock(&dev->state->lock, PBL_FOREVER);
+  if ((dev->state->running & PBL_BIT(PBL_AUDIO_PLAYBACK)) != 0U) {
+    prv_apply(dev, pbl_audio_dai_card(dai)->state->streams[dir].gain_mdb, mute);
+  }
+  pbl_mutex_unlock(&dev->state->lock);
 
   return 0;
 }
@@ -756,16 +796,19 @@ static int prv_init(const struct pbl_audio_dai *dai) {
     goto out;
   }
 
-  ret = pbl_clk_enable(&dev->clk);
+  ret = prv_power_on(dev);
   if (ret != 0) {
     goto out;
   }
 
-  pbl_modifyl(0U, PMUC_HXT_CR1_BUF_AUD_EN, dev->pmuc + PMUC_HXT_CR1_OFFSET);
-
   prv_dac_config(dev, prv_find_rate(INIT_RATE));
 
   ret = prv_calibrate(dev);
+
+  // Off until a stream starts
+  prv_clear(REG(DAC_CH0_CFG), AUDCODEC_DAC_CH_CFG_ENABLE);
+  prv_power_off(dev);
+
   if (ret != 0) {
     PBL_LOG_ERR("PLL calibration failed (%d)", ret);
     goto out;
@@ -902,6 +945,8 @@ static void prv_adc_analog_off(const struct pbl_audio_sf32lb_audcodec *dev) {
 #ifdef CONFIG_SOC_SF32LB57
   prv_clear(AREG(ADC_ANA_CFG), SF32LB57_AUDCODEC_ADC_ANA_CFG_PSW_EN);
 #endif
+  prv_clear(REG(PLL_CFG6), AUDCODEC_PLL_CFG6_EN_CLK_CHOP_MICBIAS | AUDCODEC_PLL_CFG6_EN_CLK_ADC2 |
+                               AUDCODEC_PLL_CFG6_EN_CLK_ADC1 | AUDCODEC_PLL_CFG6_EN_CLK_ADC0);
 }
 
 static void prv_adc_copy(const struct pbl_audio_sf32lb_audcodec *dev, uint32_t period) {
@@ -1091,7 +1136,7 @@ static int prv_adc_start(const struct pbl_audio_dai *dai, enum pbl_audio_dir dir
   ret = prv_adc_powered_start(dev, stream, mute ? ADC_GAIN_MIN_MDB : gain_mdb);
   if (ret == 0) {
     state->running |= PBL_BIT(PBL_AUDIO_CAPTURE);
-  } else {
+  } else if (state->pll != PLL_OFF) {
     prv_adc_off(dev);
     prv_clock_put(dev);
   }
@@ -1122,7 +1167,13 @@ static int prv_adc_stop(const struct pbl_audio_dai *dai, enum pbl_audio_dir dir)
 
 static int prv_adc_set_gain(const struct pbl_audio_dai *dai, enum pbl_audio_dir dir,
                             int32_t gain_mdb) {
-  prv_adc_set_volume(prv_dev(dai), gain_mdb);
+  const struct pbl_audio_sf32lb_audcodec *dev = prv_dev(dai);
+
+  (void)pbl_mutex_lock(&dev->state->lock, PBL_FOREVER);
+  if ((dev->state->running & PBL_BIT(PBL_AUDIO_CAPTURE)) != 0U) {
+    prv_adc_set_volume(dev, gain_mdb);
+  }
+  pbl_mutex_unlock(&dev->state->lock);
 
   return 0;
 }
