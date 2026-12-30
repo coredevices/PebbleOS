@@ -18,6 +18,7 @@
 #include <pebble/applib/graphics/gtypes.h>
 #include <pebble/core/pebble_tasks.h>
 #include <pebble/process_management/app_install_types.h>
+#include <pebble/services/light_circadian.h>
 #include <pebble/shell/system_theme.h>
 
 #if defined(CONFIG_APP_SCALING) && defined(CONFIG_PLATFORM_EMERY)
@@ -125,6 +126,23 @@ void backlight_set_sunrise_minute(uint16_t minute);
 
 uint16_t backlight_get_sunset_minute(void);
 void backlight_set_sunset_minute(uint16_t minute);
+
+//! How the color moves between day and night. Synced to the phone, do not renumber.
+typedef enum BacklightColorTransition {
+  BacklightColorTransition_Instant = 0, //!< switch at the night hours
+  BacklightColorTransition_Gradual = 1, //!< blend around the night hours
+  BacklightColorTransition_Sun = 2,     //!< blend by the sun's elevation
+  BacklightColorTransitionCount,
+} BacklightColorTransition;
+
+BacklightColorTransition backlight_get_color_transition(void);
+void backlight_set_color_transition(BacklightColorTransition transition);
+
+//! Circadian colors follow the keyframes, replacing the day and night colors
+bool backlight_circadian_is_enabled(void);
+void backlight_circadian_set_enabled(bool enabled);
+const BacklightCircadian *backlight_get_circadian(void);
+void backlight_set_circadian(const BacklightCircadian *config);
 #endif
 
 // The backlight motion enabled setting is used by the kernel event loop.

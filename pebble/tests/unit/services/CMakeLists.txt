@@ -166,6 +166,7 @@ pebble_unit_test(test_compass_cal
 pebble_unit_test(test_light
   SOURCES
     pebble/apps/common/services/light/service.c
+    pebble/apps/common/services/light/circadian.c
     subsys/cron/cron.c
     tests/unit/support/fakes/fake_rtc.c
     pebble/tests/unit/support/fakes/fake_tz_storage.c
@@ -517,6 +518,7 @@ pebble_unit_test(test_weather_service
     pebble/apps/common/services/blob_db/weather_db.c
     pebble/apps/common/services/weather/weather_service.c
     pebble/tests/unit/services/blob_db/weather_data_shared.c
+  DEFINES CONFIG_BACKLIGHT_HAS_COLOR
 )
 
 pebble_unit_test(test_vibe

@@ -20,6 +20,7 @@
 #include <pbl/kernel/work.h>
 #include <pbl/logging/logging.h>
 #include <pbl/util/math.h>
+#include <pbl/util/solar.h>
 #include <pbl/util/units.h>
 
 #include <pebble/core/low_power.h>
@@ -104,6 +105,25 @@ static uint8_t s_color_preempt_refcount;
 
 static struct pbl_cron_job s_sunrise_job;
 static struct pbl_cron_job s_sunset_job;
+
+//! Half the width of a gradual transition around each night hours boundary
+#define COLOR_RAMP_HALF_MINUTES 30
+//! Sine of 6 degrees: the sun elevation either side of the horizon a sun transition spans
+#define COLOR_RAMP_SUN_SINE 6850
+//! Weight of the day color in a blend that is all day
+#define COLOR_DAY_WEIGHT 256
+//! Sine of -0.833 degrees: the sun's elevation at sunrise and sunset, allowing for refraction
+#define COLOR_HORIZON_SINE (-953)
+
+//! Where the watch is, for colors that follow the sun
+static bool s_location_valid;
+static int16_t s_latitude_e2;
+static int16_t s_longitude_e2;
+
+//! Follows a gradual color while the backlight stays on
+static void prv_retint_callback(struct pbl_work *work);
+static PBL_DELAYED_WORK_DEFINE(s_retint_work, prv_retint_callback);
+static void prv_update_retint_locked(void);
 #endif
 
 //! For temporary disabling backlight (ie: low power mode)
@@ -408,16 +428,117 @@ static bool prv_is_daytime(const struct pbl_tm *now) {
   return minute >= sunrise || minute < sunset;
 }
 
-//! LED color to drive when no app has set an override: the user's day color,
-//! or the night color while the day/night schedule says so.
-static uint32_t prv_get_system_color(void) {
-  if (!prv_day_night_schedule_valid()) {
-    return backlight_get_default_color();
+//! Weight of the day color given how far into the day we are, negative meaning into the night,
+//! relative to the half width of the transition.
+static int prv_ramp_weight(int32_t into_day, int32_t half_width) {
+  const int32_t weight = (into_day + half_width) * COLOR_DAY_WEIGHT / (2 * half_width);
+  return PBL_CLAMP(weight, 0, COLOR_DAY_WEIGHT);
+}
+
+static int prv_day_weight(void) {
+  if (!backlight_day_night_color_is_enabled()) {
+    return COLOR_DAY_WEIGHT;
   }
 
   struct pbl_tm now;
   clock_get_time_tm(&now);
-  return prv_is_daytime(&now) ? backlight_get_default_color() : backlight_get_night_color();
+  const BacklightColorTransition transition = backlight_get_color_transition();
+
+  if (transition == BacklightColorTransition_Sun && s_location_valid) {
+    const int utc_minute = (pbl_realtime() % PBL_SEC_PER_DAY) / PBL_SEC_PER_MIN;
+    const int32_t elevation =
+        pbl_solar_elevation_sine(s_latitude_e2, s_longitude_e2, now.tm_yday + 1, utc_minute);
+    return prv_ramp_weight(elevation, COLOR_RAMP_SUN_SINE);
+  }
+
+  if (!prv_day_night_schedule_valid()) {
+    return COLOR_DAY_WEIGHT;
+  }
+
+  if (transition == BacklightColorTransition_Instant) {
+    return prv_is_daytime(&now) ? COLOR_DAY_WEIGHT : 0;
+  }
+
+  // Gradual, or a sun transition still waiting for a location
+  const int minute = now.tm_hour * PBL_MIN_PER_HOUR + now.tm_min;
+  const int sunrise = backlight_get_sunrise_minute();
+  const int day_length = light_minutes_between(sunrise, backlight_get_sunset_minute());
+  const int since_sunrise = light_minutes_between(sunrise, minute);
+  // Minutes to the nearest boundary, positive during the day
+  const int into_day = (since_sunrise < day_length)
+                           ? PBL_MIN(since_sunrise, day_length - since_sunrise)
+                           : -PBL_MIN(since_sunrise - day_length, PBL_MIN_PER_DAY - since_sunrise);
+  return prv_ramp_weight(into_day, COLOR_RAMP_HALF_MINUTES);
+}
+
+//! Minutes either side of solar noon that the sun is above `sine`: all day or none where it never
+//! crosses it
+static int prv_half_day(int day_of_year, int32_t sine) {
+  int half = 0;
+  if (!pbl_solar_half_day(s_latitude_e2, s_longitude_e2, day_of_year, sine, &half)) {
+    const int noon = pbl_solar_noon_utc_minute(s_longitude_e2, day_of_year);
+    const bool up =
+        pbl_solar_elevation_sine(s_latitude_e2, s_longitude_e2, day_of_year, noon) > sine;
+    half = up ? PBL_MIN_PER_DAY / 2 : 0;
+  }
+  return half;
+}
+
+//! Today's solar anchors: from the sun where the watch knows where it is, otherwise from the night
+//! hours.
+static BacklightSunTimes prv_sun_times(const struct pbl_tm *now) {
+  const int sunrise = backlight_get_sunrise_minute();
+  const int sunset = backlight_get_sunset_minute();
+  int noon = sunrise + light_minutes_between(sunrise, sunset) / 2;
+  int day_half = noon - sunrise;
+  int twilight_half = day_half + COLOR_RAMP_HALF_MINUTES;
+
+  if (s_location_valid) {
+    const int day_of_year = now->tm_yday + 1;
+    const int utc_minute = (pbl_realtime() % PBL_SEC_PER_DAY) / PBL_SEC_PER_MIN;
+    const int local_offset = now->tm_hour * PBL_MIN_PER_HOUR + now->tm_min - utc_minute;
+    noon = pbl_solar_noon_utc_minute(s_longitude_e2, day_of_year) + local_offset;
+    day_half = prv_half_day(day_of_year, COLOR_HORIZON_SINE);
+    twilight_half = prv_half_day(day_of_year, -COLOR_RAMP_SUN_SINE);
+  }
+
+  const int anchors[BacklightAnchorCount] = {
+    [BacklightAnchor_Dawn] = noon - twilight_half,
+    [BacklightAnchor_Sunrise] = noon - day_half,
+    [BacklightAnchor_Noon] = noon,
+    [BacklightAnchor_Sunset] = noon + day_half,
+    [BacklightAnchor_Dusk] = noon + twilight_half,
+  };
+  BacklightSunTimes sun = {};
+  for (int i = 0; i < BacklightAnchorCount; i++) {
+    sun.minute[i] = light_minute_of_day(anchors[i]);
+  }
+  return sun;
+}
+
+BacklightSunTimes light_get_sun_times(void) {
+  struct pbl_tm now;
+  clock_get_time_tm(&now);
+  return prv_sun_times(&now);
+}
+
+//! LED color to drive when no app has set an override: the user's day color, moved towards the
+//! night color by the day/night setting.
+static uint32_t prv_get_system_color(void) {
+  if (backlight_circadian_is_enabled()) {
+    struct pbl_tm now;
+    clock_get_time_tm(&now);
+    const BacklightSunTimes sun = prv_sun_times(&now);
+    return light_circadian_blend(backlight_get_circadian(), &sun,
+                                 now.tm_hour * PBL_MIN_PER_HOUR + now.tm_min)
+        .color;
+  }
+  const int day_weight = prv_day_weight();
+  if (day_weight == COLOR_DAY_WEIGHT) {
+    return backlight_get_default_color();
+  }
+  return light_blend_color(backlight_get_night_color(), backlight_get_default_color(), day_weight,
+                           COLOR_DAY_WEIGHT);
 }
 
 static int prv_apply_rgb_color(void) {
@@ -454,15 +575,57 @@ static void prv_schedule_daily_job(struct pbl_cron_job *job, uint16_t minute_of_
 void light_handle_color_prefs_changed(void) {
   pbl_cron_job_unschedule(&s_sunrise_job);
   pbl_cron_job_unschedule(&s_sunset_job);
-  if (prv_day_night_schedule_valid()) {
+  if (prv_day_night_schedule_valid() &&
+      backlight_get_color_transition() == BacklightColorTransition_Instant) {
     prv_schedule_daily_job(&s_sunrise_job, backlight_get_sunrise_minute());
     prv_schedule_daily_job(&s_sunset_job, backlight_get_sunset_minute());
   }
   prv_apply_system_color_locked();
+
+  pbl_mutex_lock(&s_mutex, PBL_FOREVER);
+  prv_update_retint_locked();
+  pbl_mutex_unlock(&s_mutex);
 }
 
 void light_handle_clock_change(void) {
   prv_apply_system_color_locked();
+}
+
+static void prv_update_retint_locked(void) {
+  // Timed and fading periods are too short for the color to visibly drift
+  const bool color_drifts = backlight_circadian_is_enabled() ||
+                            (backlight_day_night_color_is_enabled() &&
+                             backlight_get_color_transition() != BacklightColorTransition_Instant);
+  if (s_light_state == LIGHT_STATE_ON && color_drifts) {
+    pbl_delayed_work_reschedule(&pbl_sys_workq_high, &s_retint_work,
+                                PBL_MSEC(PBL_SEC_PER_MIN * 1000));
+  } else {
+    pbl_delayed_work_cancel(&s_retint_work);
+  }
+}
+
+static void prv_retint_callback(struct pbl_work *work) {
+  pbl_mutex_lock(&s_mutex, PBL_FOREVER);
+  if (s_light_state == LIGHT_STATE_ON) {
+    prv_apply_rgb_color();
+    prv_update_retint_locked();
+  }
+  pbl_mutex_unlock(&s_mutex);
+}
+
+void light_set_location(bool valid, int16_t lat_e2, int16_t lon_e2) {
+  pbl_mutex_lock(&s_mutex, PBL_FOREVER);
+  s_location_valid = valid;
+  s_latitude_e2 = lat_e2;
+  s_longitude_e2 = lon_e2;
+  if (s_light_state != LIGHT_STATE_OFF) {
+    prv_apply_rgb_color();
+  }
+  pbl_mutex_unlock(&s_mutex);
+}
+
+bool light_has_location(void) {
+  return s_location_valid;
 }
 #endif
 
@@ -626,6 +789,10 @@ static void prv_change_state(BacklightState new_state) {
   if (was_on != is_on) {
     pbl_wire_publish(&backlight_chan, (void *)(uintptr_t)is_on);
   }
+
+#ifdef CONFIG_BACKLIGHT_HAS_COLOR
+  prv_update_retint_locked();
+#endif
 }
 
 static bool prv_light_allowed(void) {
@@ -660,6 +827,9 @@ void light_init(void) {
   s_touch_lit = false;
   s_fade_level_count = 0;
   s_fade_level_idx = 0;
+#ifdef CONFIG_BACKLIGHT_HAS_COLOR
+  s_location_valid = false;
+#endif
 
   // Initialize intensity analytics tracking
   s_intensity_time_product_sum = 0;

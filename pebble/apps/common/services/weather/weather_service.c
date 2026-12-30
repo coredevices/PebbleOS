@@ -15,6 +15,7 @@
 #include <pebble/services/blob_db/api.h>
 #include <pebble/services/blob_db/watch_app_prefs_db.h>
 #include <pebble/services/blob_db/weather_db.h>
+#include <pebble/services/light.h>
 #include <pebble/services/time.h>
 #include <pebble/services/weather/weather_service.h>
 #include <pebble/services/weather/weather_service_private.h>
@@ -234,6 +235,35 @@ void weather_service_destroy_default_forecast(WeatherLocationForecast *forecast)
 
 PBL_WIRE_CHANNEL_DEFINE(weather_chan);
 
+#ifdef CONFIG_BACKLIGHT_HAS_COLOR
+typedef struct {
+  bool found;
+  int16_t latitude_e2;
+  int16_t longitude_e2;
+} CurrentLocation;
+
+static void prv_find_current_location(WeatherDBKey *key, WeatherDBEntry *entry, void *context) {
+  CurrentLocation *location = context;
+  if (entry->version == WEATHER_DB_CURRENT_VERSION && entry->is_current_location &&
+      entry->latitude_e2 != INT16_MIN && entry->longitude_e2 != INT16_MIN) {
+    *location = (CurrentLocation){
+      .found = true,
+      .latitude_e2 = entry->latitude_e2,
+      .longitude_e2 = entry->longitude_e2,
+    };
+  }
+}
+#endif
+
+//! Tell the backlight where the watch is, for colors that follow the sun.
+static void prv_update_light_location(void) {
+#ifdef CONFIG_BACKLIGHT_HAS_COLOR
+  CurrentLocation location = {};
+  weather_db_for_each(prv_find_current_location, &location);
+  light_set_location(location.found, location.latitude_e2, location.longitude_e2);
+#endif
+}
+
 static void prv_blobdb_event_handler(void *data, void *context) {
   struct blob_db_change change;
   if (!blob_db_get_change(data, &change)) {
@@ -241,6 +271,7 @@ static void prv_blobdb_event_handler(void *data, void *context) {
   }
   if (change.lost) {
     prv_update_default_location_cache();
+    prv_update_light_location();
     pbl_wire_publish(&weather_chan, nullptr);
     return;
   }
@@ -263,6 +294,7 @@ static void prv_blobdb_event_handler(void *data, void *context) {
   }
 
   prv_update_default_location_cache();
+  prv_update_light_location();
 
   pbl_wire_publish(&weather_chan, nullptr);
 }
@@ -274,6 +306,7 @@ void weather_service_init(void) {
   };
 
   prv_update_default_location_cache();
+  prv_update_light_location();
   pbl_wire_subscribe(&s_blob_db_subscriber);
 }
 

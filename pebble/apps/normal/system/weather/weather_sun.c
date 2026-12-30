@@ -9,6 +9,7 @@
 
 #include <pbl/kernel/time.h>
 #include <pbl/kernel/timezone.h>
+#include <pbl/util/solar.h>
 
 // The standard sunrise/sunset algorithm in fixed point, using Pebble's integer
 // trig (sin_lookup/cos_lookup; acos via binary search).
@@ -49,14 +50,9 @@ static bool prv_solar_day(int16_t lat_e2, int16_t lon_e2, int16_t utc_off_min, i
   const int watch_tz_min = (int)(lt.tm_gmtoff / 60);
   const int tz_min = (utc_off_min != INT16_MIN) ? utc_off_min : watch_tz_min;
 
-  const int b_cdeg = (36000 * (N - 81)) / 365; // B = (360/365)*(N-81), deg*100
-  const int32_t sinB = sin_lookup(prv_angle_from_cdeg(b_cdeg));
-  const int32_t cosB = cos_lookup(prv_angle_from_cdeg(b_cdeg));
-  const int32_t sin2B = sin_lookup(prv_angle_from_cdeg(2 * b_cdeg));
-
-  const int decl_cdeg = (int)(((int64_t)2345 * sinB) / TRIG_MAX_RATIO); // 23.45*sin(B)
-  const int32_t sinDec = sin_lookup(prv_angle_from_cdeg(decl_cdeg));
-  const int32_t cosDec = cos_lookup(prv_angle_from_cdeg(decl_cdeg));
+  const PblSolarDay day = pbl_solar_day(N);
+  const int32_t sinDec = sin_lookup(prv_angle_from_cdeg(day.declination_cdeg));
+  const int32_t cosDec = cos_lookup(prv_angle_from_cdeg(day.declination_cdeg));
   const int32_t sinLat = sin_lookup(prv_angle_from_cdeg(lat_e2));
   const int32_t cosLat = cos_lookup(prv_angle_from_cdeg(lat_e2));
 
@@ -85,9 +81,7 @@ static bool prv_solar_day(int16_t lat_e2, int16_t lon_e2, int16_t utc_off_min, i
   }
   const int omega_cdeg = (int)(((int64_t)((alo + ahi) / 2) * 36000) / TRIG_MAX_ANGLE);
 
-  const int eot_m1000 =
-      (int)(((int64_t)9870 * sin2B - (int64_t)7530 * cosB - (int64_t)1500 * sinB) / TRIG_MAX_RATIO);
-  const int tc_m1000 = 40 * (int)lon_e2 - tz_min * 1000 + eot_m1000;
+  const int tc_m1000 = 40 * (int)lon_e2 - tz_min * 1000 + (int)day.eot_m1000;
   *noon_m1000 = 720000 - tc_m1000;
   *half_m1000 = 40 * omega_cdeg; // 4 minutes per degree of hour angle
   const int mins = lt.tm_hour * 60 + lt.tm_min - watch_tz_min + tz_min;

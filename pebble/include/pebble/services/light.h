@@ -56,6 +56,23 @@ void light_handle_color_prefs_changed(void);
  * @brief Re-apply the system color after the wall clock or time zone changes.
  */
 void light_handle_clock_change(void);
+
+/**
+ * @ingroup services_light
+ * @brief Set where the watch is, for colors that follow the sun.
+ *
+ * @param valid false if the location is unknown, the coordinates are then ignored.
+ * @param lat_e2 Latitude in degrees * 100.
+ * @param lon_e2 Longitude in degrees * 100, east positive.
+ */
+void light_set_location(bool valid, int16_t lat_e2, int16_t lon_e2);
+
+/**
+ * @ingroup services_light
+ * @brief Whether light_set_location() has provided a location.
+ */
+bool light_has_location(void);
+
 #endif
 
 /**
