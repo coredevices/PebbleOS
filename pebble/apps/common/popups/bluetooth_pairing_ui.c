@@ -21,6 +21,7 @@
 #include <pebble/core/pebble_tasks.h>
 #include <pebble/graphics/fonts/fonts.h>
 #include <pebble/graphics/ui/action_bar_layer_private.h>
+#include <pebble/graphics/ui/inverter_layer.h>
 #include <pebble/graphics/ui/window_private.h>
 #include <pebble/graphics/ui/window_stack.h>
 #include <pebble/popups/bluetooth_pairing_ui.h>
@@ -49,6 +50,7 @@ typedef enum {
 typedef struct BTPairingUIData {
   Window window;
   KinoLayer kino_layer;
+  InverterLayer dark_mode_inverter;
   KinoReel *reel;
   GBitmap *approve_bitmap;
   GBitmap *decline_bitmap;
@@ -456,6 +458,12 @@ static void prv_window_load(Window *window) {
   prv_adjust_background_frame_for_state(data);
 
   prv_initialize_info_text(data);
+
+  inverter_layer_init_bw_dark_mode(&data->dark_mode_inverter, &window->layer.bounds);
+  layer_add_child(&window->layer, &data->dark_mode_inverter.layer);
+  // The action bar is already black, so it goes back above the inverter
+  layer_remove_from_parent(&data->action_bar_layer.layer);
+  layer_add_child(&window->layer, &data->action_bar_layer.layer);
 }
 
 static void prv_window_unload(Window *window) {
