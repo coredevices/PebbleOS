@@ -1236,6 +1236,46 @@ PBL_TEST(workout_service, swimming_locks_touch) {
 }
 
 // ---------------------------------------------------------------------------------------
+static void prv_swim_strokes(int num_strokes) {
+  // One arm cycle every 2 s
+  for (int i = 0; i < num_strokes * 50; i++) {
+    const int phase = i % 50;
+    const int swing = (phase < 25) ? phase : 50 - phase;
+    const AccelRawData sample = {.x = (swing * 80) - 1000, .z = -300};
+    workout_service_handle_accel(&sample, 1);
+  }
+}
+
+PBL_TEST(workout_service, swimming_counts_strokes) {
+  // Nothing to count for without a workout
+  prv_swim_strokes(10);
+
+  pbl_test_assert(workout_service_start_workout(ActivitySessionType_Swimming));
+  prv_swim_strokes(40);
+  prv_inc_time(2 * PBL_SEC_PER_MIN);
+  prv_inc_steps_and_put_event(100);
+
+  WorkoutServiceMetrics metrics;
+  pbl_test_assert(workout_service_get_current_workout_metrics(&metrics));
+  const int32_t strokes = metrics.steps;
+  pbl_test_assert_within(strokes, 38, 41);
+
+  pbl_test_assert(workout_service_pause_workout(true));
+  prv_swim_strokes(10);
+  pbl_test_assert(workout_service_get_current_workout_metrics(&metrics));
+  pbl_test_assert_eq(strokes, metrics.steps);
+
+  pbl_test_assert(workout_service_stop_workout());
+  pbl_test_assert_eq(strokes, s_saved_session.step_data.steps);
+
+  // Other workouts count steps
+  pbl_test_assert(workout_service_start_workout(ActivitySessionType_Cycling));
+  prv_swim_strokes(10);
+  pbl_test_assert(workout_service_get_current_workout_metrics(&metrics));
+  pbl_test_assert_eq(0, metrics.steps);
+}
+
+// ---------------------------------------------------------------------------------------
 PBL_TEST(workout_service, stepless_workout_fills_heart_rate_gaps) {
   pbl_test_assert(workout_service_start_workout(ActivitySessionType_Strength));
   prv_put_bpm_event(140, CONF_HIGH);

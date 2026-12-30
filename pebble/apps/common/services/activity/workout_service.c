@@ -21,6 +21,7 @@
 #include <pebble/services/activity/activity_private.h>
 #include <pebble/services/activity/health_events.h>
 #include <pebble/services/activity/hr_util.h>
+#include <pebble/services/activity/stroke_counter.h>
 #include <pebble/services/activity/workout_service.h>
 #include <pebble/services/evented_timer.h>
 #include <pebble/services/hrm/hrm_manager_private.h>
@@ -53,7 +54,8 @@ typedef struct CurrentWorkoutData {
   time_t duration_completed_pauses_s;
 
   int32_t duration_s;
-  int32_t steps;
+  int32_t steps; // Strokes when swimming
+  StrokeCounter stroke_counter;
   int32_t distance_m;
   // Pace
   // Active calories estimated from distance and from heart rate; the larger is reported, since
@@ -240,7 +242,9 @@ static void prv_handle_movement_update(HealthEventMovementUpdateData *event) {
   if (!workout_service_is_paused()) {
     // Calculate the step delta
     const uint32_t delta_steps = new_event_steps - wrkt_data->last_event_step_count;
-    wrkt_data->steps += delta_steps;
+    if (wrkt_data->type != ActivitySessionType_Swimming) {
+      wrkt_data->steps += delta_steps;
+    }
 
     // Steps don't tell the distance of the other workouts
     if (prv_get_met_x10(wrkt_data->type) == 0) {
@@ -379,6 +383,16 @@ void workout_service_health_event_handler(const struct health_event *event) {
     }
   }
 unlock:
+  prv_unlock();
+}
+
+// ---------------------------------------------------------------------------------------
+void workout_service_handle_accel(const AccelRawData *samples, uint32_t num_samples) {
+  prv_lock();
+  CurrentWorkoutData *wrkt = s_workout_data.current_workout;
+  if (wrkt && wrkt->type == ActivitySessionType_Swimming && !wrkt->paused) {
+    wrkt->steps += stroke_counter_process(&wrkt->stroke_counter, samples, num_samples);
+  }
   prv_unlock();
 }
 
@@ -636,7 +650,7 @@ bool workout_service_stop_workout(void) {
         .length_min = len_min,
         .ongoing = false,
         .manual = true,
-        .step_data.steps = wrkt->steps,
+        .step_data.steps = PBL_MIN(wrkt->steps, UINT16_MAX),
         .step_data.distance_meters = wrkt->distance_m,
         .step_data.active_kcalories =
             PBL_DIV_ROUND_CLOSEST(prv_get_active_calories(wrkt), ACTIVITY_CALORIES_PER_KCAL),

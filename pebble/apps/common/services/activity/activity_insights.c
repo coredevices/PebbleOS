@@ -1944,8 +1944,10 @@ static void prv_add_step_metric_info(struct pbl_string_list *headings, int headi
   char step_str[step_buf_size];
   snprintf(step_str, step_buf_size, "%d", session->step_data.steps);
 
-  pbl_string_list_add_string(headings, headings_buf_size, pbl_i18n_get("Steps", headings),
-                             headings_buf_size);
+  const char *heading = (session->type == ActivitySessionType_Swimming)
+                            ? pbl_i18n_get("Strokes", headings)
+                            : pbl_i18n_get("Steps", headings);
+  pbl_string_list_add_string(headings, headings_buf_size, heading, headings_buf_size);
   pbl_string_list_add_string(values, values_buf_size, step_str, values_buf_size);
 }
 
@@ -2052,6 +2054,9 @@ void activity_insights_push_activity_session_notification(time_t notif_time,
     icon = TIMELINE_RESOURCE_HEART;
 
     prv_add_metric_duration_info(headings, headings_buf_size, values, values_buf_size, session);
+    if (session->type == ActivitySessionType_Swimming && session->step_data.steps > 0) {
+      prv_add_step_metric_info(headings, headings_buf_size, values, values_buf_size, session);
+    }
     // Open workouts are often stationary (weights, yoga, ...), where the distance-based estimate
     // is 0. Skip the row rather than show a misleading zero.
     if (session->step_data.active_kcalories > 0) {

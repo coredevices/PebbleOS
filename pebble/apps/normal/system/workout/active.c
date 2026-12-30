@@ -677,9 +677,11 @@ static void prv_draw_main(GContext *ctx, WorkoutActiveWindow *window, GSize size
   const char *pair_font =
       large ? FONT_KEY_LECO_32_BOLD_NUMBERS : FONT_KEY_LECO_26_BOLD_NUMBERS_AM_PM;
   if (stepless) {
+    const bool swimming = window->activity_type == ActivitySessionType_Swimming;
     const DashboardField fields[] = {
       {WorkoutMetricType_ActiveCalories, pbl_i18n_noop("KCAL")},
-      {WorkoutMetricType_AvgHr, pbl_i18n_noop("AVG BPM")},
+      swimming ? (DashboardField){WorkoutMetricType_Steps, pbl_i18n_noop("STROKES")}
+               : (DashboardField){WorkoutMetricType_AvgHr, pbl_i18n_noop("AVG BPM")},
     };
     if (window->has_hrm) {
       prv_draw_field_row(ctx, window, row, fields, 2, pair_font);
@@ -687,7 +689,7 @@ static void prv_draw_main(GContext *ctx, WorkoutActiveWindow *window, GSize size
       prv_draw_hr_band(ctx, window, size, GRect(0, band_y + 1, w, size.h - band_y - 1));
     } else {
       row = prv_row_box(size, w, 0, pair_y, size.h - pair_y - PBL_IF_ROUND_ELSE(20, 4));
-      prv_draw_field_row(ctx, window, row, fields, 1, pair_font);
+      prv_draw_field_row(ctx, window, row, fields, swimming ? 2 : 1, pair_font);
     }
     return;
   }

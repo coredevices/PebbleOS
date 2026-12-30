@@ -68,6 +68,7 @@ static bool prv_is_available(ActivitySessionType type) {
   switch (type) {
     case ActivitySessionType_Run:
     case ActivitySessionType_Walk:
+    case ActivitySessionType_Swimming:
     case ActivitySessionType_Open:
       return true;
     default:

@@ -345,7 +345,7 @@ typedef enum {
   /** Strength training workout, only started manually. */
   ActivitySessionType_Strength = 9,
 
-  /** Swimming workout, only started manually. */
+  /** Swimming workout, only started manually. Its steps are strokes. */
   ActivitySessionType_Swimming = 10,
 
   // Leave at end

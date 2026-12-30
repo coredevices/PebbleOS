@@ -129,7 +129,8 @@ PBL_TEST(workout_summary, cycle_activity_in_both_directions) {
 PBL_TEST(workout_summary, no_heart_rate_types_without_sensor) {
   s_hrm_is_present = false;
   const ActivitySessionType types[] = {
-    ActivitySessionType_Run, ActivitySessionType_Walk, ActivitySessionType_Open
+    ActivitySessionType_Run, ActivitySessionType_Walk, ActivitySessionType_Swimming,
+    ActivitySessionType_Open
   };
   const int count = PBL_ARRAY_SIZE(types);
   // Hidden types can't be the first one either
@@ -145,6 +146,6 @@ PBL_TEST(workout_summary, no_heart_rate_types_without_sensor) {
 
 PBL_TEST(workout_summary, render_no_hrm) {
   s_hrm_is_present = false;
-  prv_create_window_and_render(ActivitySessionType_Run);
+  prv_create_window_and_render(ActivitySessionType_Swimming);
   pbl_test_check(gbitmap_pbi_eq(&s_ctx.gcontext.dest_bitmap, TEST_PBI_FILE));
 }
