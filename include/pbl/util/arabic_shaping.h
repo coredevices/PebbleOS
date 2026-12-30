@@ -47,6 +47,17 @@ bool pbl_arabic_is_transparent(uint32_t cp);
 uint32_t pbl_arabic_shape_codepoint(uint32_t prev_cp, uint32_t curr_cp, uint32_t next_cp);
 
 /**
+ * @brief Get the letter a contextual form belongs to.
+ *
+ * Code points that are not a contextual form of a single letter, Lam-Alef ligatures included, are
+ * returned unchanged.
+ *
+ * @param cp Code point.
+ * @return Base letter of @p cp.
+ */
+uint32_t pbl_arabic_base_codepoint(uint32_t cp);
+
+/**
  * @brief Shape a code point, resolving a Lam-Alef ligature.
  *
  * When @p curr_cp is a Lam followed by an Alef variant in @p next_cp, the ligature is returned and

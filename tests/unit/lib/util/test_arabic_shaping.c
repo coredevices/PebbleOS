@@ -101,6 +101,17 @@ PBL_TEST(arabic_shaping, ascii_passthrough) {
 
 // pbl_arabic_shape_pair: Lam + Alef returns the ligature and flags the Alef
 // consumed; anything else behaves like pbl_arabic_shape_codepoint with no consume.
+PBL_TEST(arabic_shaping, base_codepoint) {
+  pbl_test_assert_eq(pbl_arabic_base_codepoint(0xFE8F), 0x0628); // Beh isolated
+  pbl_test_assert_eq(pbl_arabic_base_codepoint(0xFE90), 0x0628); // Beh final
+  pbl_test_assert_eq(pbl_arabic_base_codepoint(0xFE91), 0x0628); // Beh initial
+  pbl_test_assert_eq(pbl_arabic_base_codepoint(0xFE92), 0x0628); // Beh medial
+  pbl_test_assert_eq(pbl_arabic_base_codepoint(0xFEAE), 0x0631); // Reh final
+  pbl_test_assert_eq(pbl_arabic_base_codepoint(0xFEFB), 0xFEFB); // Lam-Alef ligature
+  pbl_test_assert_eq(pbl_arabic_base_codepoint(0x0628), 0x0628);
+  pbl_test_assert_eq(pbl_arabic_base_codepoint('a'), 'a');
+}
+
 PBL_TEST(arabic_shaping, shape_pair_consumes_alef) {
   bool consumed = false;
   uint32_t cp = pbl_arabic_shape_pair(0, 0x0644 /* Lam */, 0x0627 /* Alef */, &consumed);

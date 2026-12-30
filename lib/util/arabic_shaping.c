@@ -261,6 +261,21 @@ uint32_t pbl_arabic_shape_codepoint(uint32_t prev_cp, uint32_t curr_cp, uint32_t
   return prv_get_shaped_codepoint(entry, form);
 }
 
+uint32_t pbl_arabic_base_codepoint(uint32_t cp) {
+  if (cp < 0xFB50 || cp > 0xFEFC) {
+    return cp;
+  }
+  for (size_t i = 0; i < SHAPING_TABLE_SIZE; i++) {
+    const ArabicShapingEntry *entry = &s_shaping_table[i];
+    for (ArabicForm form = ARABIC_FORM_ISOLATED; form <= ARABIC_FORM_MEDIAL; form++) {
+      if (prv_get_shaped_codepoint(entry, form) == cp) {
+        return entry->base;
+      }
+    }
+  }
+  return cp;
+}
+
 // Lam-Alef mandatory ligatures: Lam (0x0644) followed by an Alef variant
 // collapses to a single glyph. Only isolated and final forms exist (Alef
 // never joins to a following letter).

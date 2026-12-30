@@ -7,11 +7,13 @@
 #include <string.h>
 
 #include <pbl/util/iterator.h>
+#include <pbl/util/size.h>
 #include <pbl/util/utf8_string.h>
 
 #include <pbl_test.h>
 #include <pebble/applib/graphics/context.h>
 #include <pebble/applib/graphics/framebuffer.h>
+#include <pebble/graphics/fonts/codepoint.h>
 #include <pebble/graphics/text/layout_private.h>
 #include <stubs_text_resources.h>
 
@@ -33,6 +35,10 @@
 
 static GTextContext s_ctx;
 static FrameBuffer s_fb;
+static Codepoint s_wide_cp;
+static Codepoint s_missing_cp;
+static Codepoint s_drawn[16];
+static size_t s_num_drawn;
 
 size_t framebuffer_get_size_bytes(FrameBuffer *f) {
   return FRAMEBUFFER_SIZE_BYTES;
@@ -44,6 +50,9 @@ size_t framebuffer_get_size_bytes(FrameBuffer *f) {
 PBL_TEST_SETUP(line_layout) {
   framebuffer_init(&s_fb, &(GSize){PBL_DISPLAY_WIDTH, PBL_DISPLAY_HEIGHT});
   graphics_text_context_init(&s_ctx, &s_fb, GContextInitializationMode_App);
+  s_wide_cp = 0;
+  s_missing_cp = 0;
+  s_num_drawn = 0;
 }
 
 void line_reset(Line *line, uint8_t *start) {
@@ -52,6 +61,62 @@ void line_reset(Line *line, uint8_t *start) {
   line->height_px = 0;
   line->width_px = 0;
   line->suffix_codepoint = 0;
+}
+
+// Overrides of the default stubs, for the tests that need glyphs to differ
+int8_t text_resources_get_glyph_horiz_advance(FontCache *font_cache, Codepoint codepoint,
+                                              FontInfo *fontinfo) {
+  if (codepoint_is_zero_width(codepoint)) {
+    return 0;
+  }
+  if (codepoint == '\n') {
+    return 5;
+  }
+  return (codepoint == s_wide_cp) ? 3 * HORIZ_ADVANCE_PX : HORIZ_ADVANCE_PX;
+}
+
+bool text_resources_has_glyph(FontCache *font_cache, Codepoint codepoint, FontInfo *fontinfo) {
+  return codepoint != s_missing_cp;
+}
+
+void render_glyph(GContext *ctx, uint32_t codepoint, FontInfo *font, GRect cursor) {
+  pbl_test_assert(s_num_drawn < PBL_ARRAY_SIZE(s_drawn));
+  s_drawn[s_num_drawn++] = codepoint;
+}
+
+typedef void (*CharVisitorCallback)(GContext *ctx, const TextBoxParams *const text_box_params,
+                                    Line *line, GRect cursor, const Codepoint codepoint);
+uint8_t *walk_line(GContext *ctx, Line *line, const TextBoxParams *const text_box_params,
+                   CharVisitorCallback char_visitor_cb);
+void render_chars_char_visitor_cb(GContext *ctx, const TextBoxParams *const text_box_params,
+                                  Line *line, GRect cursor, const Codepoint codepoint);
+void update_dimensions_char_visitor_cb(GContext *ctx, const TextBoxParams *const text_box_params,
+                                       Line *line, GRect cursor, const Codepoint codepoint);
+
+// A letter whose contextual form is not in the font is measured and drawn as
+// the plain letter.
+PBL_TEST(line_layout, missing_arabic_form_uses_base_letter) {
+  s_missing_cp = 0xFE91; // Beh initial
+  s_wide_cp = 0x0628;    // Beh
+
+  bool success = false;
+  const struct pbl_utf8_bounds utf8_bounds =
+      pbl_utf8_get_bounds(&success, "\xD8\xA8\xD8\xB1"); // Beh Reh
+  pbl_test_assert(success);
+  const TextBoxParams text_box_params = {
+    .utf8_bounds = &utf8_bounds,
+    .box = (GRect){GPointZero, (GSize){10 * HORIZ_ADVANCE_PX, 11}}
+  };
+
+  Word word = {};
+  pbl_test_assert(word_init(&s_ctx.gcontext, &word, &text_box_params, utf8_bounds.start));
+  pbl_test_assert_eq(word.width_px, 4 * HORIZ_ADVANCE_PX);
+
+  Line line = {.start = utf8_bounds.start, .width_px = word.width_px, .height_px = 11};
+  walk_line(&s_ctx.gcontext, &line, &text_box_params, render_chars_char_visitor_cb);
+  pbl_test_assert_eq(s_num_drawn, 2);
+  pbl_test_assert_eq(s_drawn[0], 0xFEAE); // Reh final
+  pbl_test_assert_eq(s_drawn[1], 0x0628);
 }
 
 // The line-width (measurement) pass must count a Lam-Alef ligature as one glyph,

@@ -219,6 +219,17 @@ static Codepoint prv_compose_hebrew(GContext *ctx, GFont font, Codepoint curr_cp
   return composed_cp;
 }
 
+// Draw the plain letter when the font lacks its contextual form, e.g. with a
+// language pack older than the shaping table.
+static Codepoint prv_arabic_drawable(GContext *ctx, GFont font, Codepoint cp) {
+  const Codepoint base_cp = pbl_arabic_base_codepoint(cp);
+  if (base_cp == cp ||
+      text_resources_has_glyph(&graphics_text_context_from(ctx)->font_cache, cp, font)) {
+    return cp;
+  }
+  return base_cp;
+}
+
 // Pair shaping shared by the measuring and rendering passes; emoji pairs and
 // pointed Hebrew letters fold first, then the existing script shaping runs.
 static Codepoint prv_shape_pair(GContext *ctx, GFont font, Codepoint prev_cp, Codepoint curr_cp,
@@ -231,7 +242,8 @@ static Codepoint prv_shape_pair(GContext *ctx, GFont font, Codepoint prev_cp, Co
   if (*consumed_next) {
     return shaped_cp;
   }
-  return pbl_arabic_shape_pair(prev_cp, curr_cp, next_cp, consumed_next);
+  shaped_cp = pbl_arabic_shape_pair(prev_cp, curr_cp, next_cp, consumed_next);
+  return prv_arabic_drawable(ctx, font, shaped_cp);
 }
 
 bool word_init(GContext *ctx, Word *word, const TextBoxParams *const text_box_params,
@@ -887,6 +899,7 @@ uint8_t *walk_line(GContext *ctx, Line *line, const TextBoxParams *const text_bo
             // L4: mirrored glyphs such as brackets face the other way inside
             // an RTL run.
             rcp = pbl_bidi_mirror_codepoint(rcp);
+            rcp = prv_arabic_drawable(ctx, text_box_params->font, rcp);
 
             // Fold an emoji pair the same way the width pass did. The reversal
             // keeps a flag's two regional indicators in order, so folding here
