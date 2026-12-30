@@ -145,6 +145,12 @@ uint16_t backlight_get_sunset_minute(void) {
   return s_sunset_minute;
 }
 
+static BacklightColorTransition s_transition;
+
+BacklightColorTransition backlight_get_color_transition(void) {
+  return s_transition;
+}
+
 // Helper functions
 ///////////////////////////////////////////////////////////
 
@@ -211,6 +217,8 @@ PBL_TEST_SETUP(light) {
   prv_set_time_of_day(12, 0);
   pbl_cron_init();
   light_init();
+  // An app's color override outlives light_init()
+  light_set_system_color();
   light_allow(true);
   s_light_timer = light_test_get_timer();
   backlight_set_intensity(100);
@@ -220,6 +228,7 @@ PBL_TEST_SETUP(light) {
   s_als_raw = 0;
   s_als_read_ret = 0;
   s_als_compensation_gain = 1;
+  s_transition = BacklightColorTransition_Instant;
   prv_set_schedule(false, 6, 18);
 }
 
@@ -577,4 +586,73 @@ PBL_TEST(light, day_night_clock_change_retints_lit_backlight) {
   prv_set_time_of_day(23, 0);
   light_handle_clock_change();
   pbl_test_assert_eq(s_backlight_color, s_night_color);
+}
+
+static uint32_t prv_color_at(int hour, int minute) {
+  prv_set_time_of_day(hour, minute);
+  light_handle_clock_change();
+  return s_backlight_color;
+}
+
+PBL_TEST(light, gradual_transition_blends_around_night_hours) {
+  s_transition = BacklightColorTransition_Gradual;
+  prv_set_schedule(true, 6, 18);
+  light_enable(true);
+
+  // Half way between warm white (0xFFBFA2) and red on each boundary
+  pbl_test_assert_eq(prv_color_at(17, 30), s_day_color);
+  pbl_test_assert_eq(prv_color_at(18, 0), 0xFF5F51);
+  pbl_test_assert_eq(prv_color_at(18, 30), s_night_color);
+  pbl_test_assert_eq(prv_color_at(0, 0), s_night_color);
+  pbl_test_assert_eq(prv_color_at(6, 0), 0xFF5F51);
+  pbl_test_assert_eq(prv_color_at(6, 30), s_day_color);
+  pbl_test_assert_eq(pbl_cron_get_job_count(), 0);
+}
+
+PBL_TEST(light, gradual_transition_handles_night_hours_inside_the_day) {
+  s_transition = BacklightColorTransition_Gradual;
+  prv_set_schedule(true, 18, 6);
+  light_enable(true);
+
+  pbl_test_assert_eq(prv_color_at(12, 0), s_night_color);
+  pbl_test_assert_eq(prv_color_at(0, 0), s_day_color);
+}
+
+PBL_TEST(light, sun_transition_follows_the_location) {
+  s_transition = BacklightColorTransition_Sun;
+  prv_set_schedule(true, 6, 18);
+  light_enable(true);
+
+  // On the equator at Greenwich, UTC noon is day and midnight is night
+  light_set_location(true, 0, 0);
+  pbl_test_assert_eq(prv_color_at(12, 0), s_day_color);
+  pbl_test_assert_eq(prv_color_at(0, 0), s_night_color);
+
+  // Half way around the world it is the other way about
+  light_set_location(true, 0, 18000);
+  pbl_test_assert_eq(prv_color_at(12, 0), s_night_color);
+  pbl_test_assert_eq(prv_color_at(0, 0), s_day_color);
+
+  // The north pole is dark all day in January
+  light_set_location(true, 9000, 0);
+  pbl_test_assert_eq(prv_color_at(12, 0), s_night_color);
+}
+
+PBL_TEST(light, sun_transition_without_location_uses_night_hours) {
+  s_transition = BacklightColorTransition_Sun;
+  prv_set_schedule(true, 6, 18);
+  light_enable(true);
+
+  pbl_test_assert(!light_has_location());
+  pbl_test_assert_eq(prv_color_at(12, 0), s_day_color);
+  pbl_test_assert_eq(prv_color_at(23, 0), s_night_color);
+}
+
+PBL_TEST(light, gradual_transition_leaves_app_color_alone) {
+  s_transition = BacklightColorTransition_Gradual;
+  prv_set_schedule(true, 6, 18);
+  light_enable(true);
+  light_set_color_rgb888(BACKLIGHT_COLOR_BLUE);
+
+  pbl_test_assert_eq(prv_color_at(23, 0), BACKLIGHT_COLOR_BLUE);
 }

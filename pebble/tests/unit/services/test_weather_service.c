@@ -29,6 +29,16 @@
 // Stubs
 ////////////////////////////////////////////////////////////////
 
+static bool s_location_valid;
+static int16_t s_latitude_e2;
+static int16_t s_longitude_e2;
+
+void light_set_location(bool valid, int16_t lat_e2, int16_t lon_e2) {
+  s_location_valid = valid;
+  s_latitude_e2 = lat_e2;
+  s_longitude_e2 = lon_e2;
+}
+
 static struct pbl_wire_subscriber *s_blob_db_subscriber;
 void pbl_wire_subscribe(struct pbl_wire_subscriber *subscriber) {
   if (subscriber->chan == &blob_db_chan) {
@@ -274,4 +284,46 @@ PBL_TEST(weather_service, update_time_past_2106) {
     pbl_test_assert(current->forecast.time_updated_utc == now);
   }
   weather_service_locations_list_destroy(head);
+}
+
+// Replaces the DB content with one record and tells the service about it
+static void prv_write_only_record(bool is_current_location, int16_t lat_e2, int16_t lon_e2) {
+  const WeatherDBEntry *base = weather_shared_data_get_entry(0);
+  const size_t size = weather_shared_data_get_entry_size(0);
+  WeatherDBEntry *entry = pbl_malloc_check(size);
+  memcpy(entry, base, size);
+  entry->is_current_location = is_current_location;
+  entry->latitude_e2 = lat_e2;
+  entry->longitude_e2 = lon_e2;
+
+  const WeatherDBKey *key = weather_shared_data_get_key(0);
+  pbl_test_assert_eq(0, weather_db_flush());
+  pbl_test_assert_eq(
+      0, weather_db_insert((uint8_t *)key, sizeof(WeatherDBKey), (uint8_t *)entry, size));
+  pbl_free(entry);
+
+  prv_blob_db_changed((PebbleBlobDBEvent){
+    .db_id = BlobDBIdWeather,
+    .type = BlobDBEventTypeInsert,
+    .key = (uint8_t *)key,
+    .key_len = sizeof(WeatherDBKey),
+  });
+}
+
+PBL_TEST(weather_service, current_location_reaches_backlight) {
+  prv_write_only_record(true /* current */, 5151, -13);
+  pbl_test_assert(s_location_valid);
+  pbl_test_assert_eq(s_latitude_e2, 5151);
+  pbl_test_assert_eq(s_longitude_e2, -13);
+}
+
+PBL_TEST(weather_service, saved_location_is_not_used_by_backlight) {
+  prv_write_only_record(true /* current */, 5151, -13);
+  prv_write_only_record(false /* current */, 5151, -13);
+  pbl_test_assert(!s_location_valid);
+}
+
+PBL_TEST(weather_service, unknown_coordinates_are_not_used_by_backlight) {
+  prv_write_only_record(true /* current */, INT16_MIN, INT16_MIN);
+  pbl_test_assert(!s_location_valid);
 }

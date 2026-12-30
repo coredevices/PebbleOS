@@ -3,6 +3,7 @@
 
 #include "display.h"
 
+#include "backlight_color.h"
 #include "content_size.h"
 #include "window.h"
 
@@ -787,6 +788,9 @@ enum SettingsDisplayItem {
 #ifdef CONFIG_BACKLIGHT
   SettingsDisplayBacklight,
   SettingsDisplayBacklightSettings,
+#ifdef CONFIG_BACKLIGHT_HAS_COLOR
+  SettingsDisplayBacklightColor,
+#endif
 #endif
 #ifdef CONFIG_TOUCH
   SettingsDisplayTouch,
@@ -836,6 +840,11 @@ static void prv_display_select_click_cb(SettingsCallbacks *context, uint16_t row
     case SettingsDisplayBacklightSettings:
       prv_backlight_submenu_push();
       break;
+#ifdef CONFIG_BACKLIGHT_HAS_COLOR
+    case SettingsDisplayBacklightColor:
+      settings_backlight_color_push();
+      break;
+#endif
 #endif
 #ifdef CONFIG_TOUCH
     case SettingsDisplayTouch:
@@ -880,6 +889,11 @@ static void prv_display_draw_row_cb(SettingsCallbacks *context, GContext *ctx,
     case SettingsDisplayBacklightSettings:
       title = pbl_i18n_noop("Backlight Settings");
       break;
+#ifdef CONFIG_BACKLIGHT_HAS_COLOR
+    case SettingsDisplayBacklightColor:
+      title = pbl_i18n_noop("Backlight Color");
+      break;
+#endif
 #endif
 #ifdef CONFIG_TOUCH
     case SettingsDisplayTouch:

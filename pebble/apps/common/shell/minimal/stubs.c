@@ -102,6 +102,13 @@ uint16_t backlight_get_sunset_minute(void) {
 
 void backlight_set_sunset_minute(uint16_t minute) {
 }
+
+BacklightColorTransition backlight_get_color_transition(void) {
+  return BacklightColorTransition_Instant;
+}
+
+void backlight_set_color_transition(BacklightColorTransition transition) {
+}
 #endif
 
 bool touch_is_globally_enabled(void) {
