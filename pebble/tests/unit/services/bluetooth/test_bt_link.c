@@ -386,6 +386,17 @@ PBL_TEST(bt_link, deinit_of_the_gateway) {
   pbl_test_assert_eq(s_gateway_disconnected, 1);
 }
 
+PBL_TEST(bt_link, deinit_stops_the_interval_timers) {
+  prv_connect();
+  pbl_test_assert(TIMER(ble_conn_itvl_min_time_ms));
+  pbl_test_assert(TIMER(ble_conn_slave_lat0_time_ms));
+
+  // With no disconnection reported.
+  bt_link_deinit();
+  pbl_test_assert(!TIMER(ble_conn_itvl_min_time_ms));
+  pbl_test_assert(!TIMER(ble_conn_slave_lat0_time_ms));
+}
+
 PBL_TEST(bt_link, deinit_without_a_link) {
   bt_link_deinit();
   pbl_test_assert_eq(s_disconnected_events, 1);
