@@ -205,7 +205,11 @@ pebble_unit_test(test_qr_code
 )
 
 pebble_unit_test(test_dictation_session
+  MODULES gtypes
   DEFINES CONFIG_MIC
   SOURCES
     pebble/apps/common/applib/voice/dictation_session.c
+    pebble/apps/common/applib/voice/voice_window.c
+    pebble/subsys/graphics/animation/interpolate.c
+    pebble/tests/unit/support/stubs/stubs_animation.c
 )

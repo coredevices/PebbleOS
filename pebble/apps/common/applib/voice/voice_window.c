@@ -3,6 +3,7 @@
 
 #include <string.h>
 
+#include <pbl/i18n/i18n.h>
 #include <pbl/kernel/assert.h>
 #include <pbl/kernel/fatal.h>
 #include <pbl/logging/logging.h>
@@ -404,6 +405,10 @@ static void prv_handle_dictation_result(VoiceUiData *data, const VoiceEvent *eve
   data->session_id = VOICE_SESSION_ID_INVALID;
   bool success = false;
   switch (event->status) {
+    case VoiceStatusSystemAborted:
+      prv_exit_and_send_result_event(data, DictationSessionStatusFailureSystemAborted);
+      return;
+
     case VoiceStatusSuccess: {
       success = prv_handle_dictation_success(data, event);
       if (success) {
@@ -487,6 +492,11 @@ static void prv_voice_event_handler(void *datum, void *context) {
   const VoiceEvent *event = &voice_event;
   VoiceUiData *data = context;
 
+  if (data->state == StateStart || data->session_id == VOICE_SESSION_ID_INVALID ||
+      event->session_id != data->session_id) {
+    return;
+  }
+
   VoiceUiState simple_state = prv_get_simple_state(data->state);
   PBL_LOG_DBG("Event received: %" PRIu8 "; state:%" PRIu8, event->type, simple_state);
   switch (simple_state) {
@@ -537,7 +547,7 @@ static void prv_voice_event_handler(void *datum, void *context) {
 }
 
 static void prv_start_dictation(VoiceUiData *data) {
-  // Error dialogs and Bluetooth reconnects can request a retry behind an overlay.
+  // Bluetooth reconnects and retries can request a start behind an overlay.
   if (data->covered) {
     data->start_pending = true;
     return;
@@ -550,6 +560,7 @@ static void prv_start_dictation(VoiceUiData *data) {
     prv_exit_and_send_result_event(data, DictationSessionStatusFailureInternalError);
     return;
   }
+  sys_light_enable_respect_settings(true);
   if (data->state != StateStartWaitForReady) {
     // This is a bit of a hack to prevent jumps in the fly in animation when a session fail comes
     // back quickly
@@ -579,7 +590,6 @@ static void prv_cancel_dictation(VoiceUiData *data) {
 // Microphone Window
 ///////////////////////////////////////////////////////////////////////////
 
-#ifndef VOICE_WINDOW_STUB_RENDERING
 static const uint32_t UNFOLD_DURATION = 500;
 
 ///////////// CREATE DOT ANIMATIONS
@@ -959,7 +969,6 @@ static void prv_hide_progress_bar(VoiceUiData *data) {
   loading_layer_pause(&data->mic_window.progress_bar);
   layer_set_hidden((Layer *)&data->mic_window.progress_bar, true);
 }
-#endif
 
 static void prv_voice_confirm_cb(void *context) {
   prv_exit_and_send_result_event((VoiceUiData *)context, DictationSessionStatusSuccess);
@@ -1116,7 +1125,6 @@ static VoiceUiState prv_get_next_state(VoiceUiState current_state, VoiceUiState 
             next_state);
 }
 
-#ifndef VOICE_WINDOW_STUB_RENDERING
 // This handles all the microphone UI transitions
 static void prv_do_transition(VoiceUiData *data, VoiceUiState state) {
   PBL_LOG_DBG("Transition: %d -> %d", data->state, state);
@@ -1191,7 +1199,6 @@ static void prv_do_transition(VoiceUiData *data, VoiceUiState state) {
       pbl_panic();
   }
 }
-#endif
 
 static void prv_set_mic_window_state(VoiceUiData *data, VoiceUiState state) {
   bool defer_transition;
@@ -1207,7 +1214,6 @@ static void prv_set_mic_window_state(VoiceUiData *data, VoiceUiState state) {
 static void prv_mic_window_load(Window *window) {
   VoiceUiData *data = window_get_user_data(window);
 
-#ifndef VOICE_WINDOW_STUB_RENDERING
   const GColor window_bg_color = PBL_IF_COLOR_ELSE(GColorLightGray, GColorWhite);
   window_set_background_color(window, window_bg_color);
   Layer *root_layer = window_get_root_layer(window);
@@ -1300,7 +1306,6 @@ static void prv_mic_window_load(Window *window) {
   } else {
     kino_reel_destroy(image);
   }
-#endif
 
   data->voice_subscriber = (struct pbl_wire_subscriber){
     .chan = &voice_chan,
@@ -1315,21 +1320,17 @@ static void prv_mic_window_load(Window *window) {
 // Mic window unload called last when UI is exited. Unsubscribe from events and free UI data
 static void prv_mic_window_unload(Window *window) {
   VoiceUiData *data = window_get_user_data(window);
-#ifndef VOICE_WINDOW_STUB_RENDERING
   kino_layer_deinit(&data->mic_window.icon_layer);
   loading_layer_deinit(&data->mic_window.progress_bar);
   layer_deinit(&data->mic_window.mic_dot_layer);
   text_layer_deinit(&data->mic_window.text_layer);
   status_bar_layer_deinit(&data->mic_window.status_bar);
-#endif
   pbl_wire_unsubscribe(&data->voice_subscriber);
 }
 
 static void prv_mic_window_disappear(Window *window) {
   VoiceUiData *data = window_get_user_data(window);
-  // prv_mic_window_appear pinned the backlight via sys_light_enable_respect_settings(true).
-  // Release it here so the appear/disappear pair is symmetric, even if a later
-  // exit path (prv_exit_and_send_result_event, voice_window_pop) never runs.
+  // Release the backlight even if the window disappears without an explicit exit.
   sys_light_reset_to_timed_mode();
   if (data->state != StateError) {
     // Do not indicate that an error occurred when a session is interrupted by a window transition
@@ -1343,7 +1344,6 @@ static void prv_mic_window_disappear(Window *window) {
 static void prv_mic_window_appear(Window *window) {
   VoiceUiData *data = window_get_user_data(window);
   if ((data->state == StateStart) || (data->state == StateFinished)) {
-    sys_light_enable_respect_settings(true);
     prv_start_dictation(data);
   }
 }

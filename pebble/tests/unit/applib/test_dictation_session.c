@@ -1,25 +1,26 @@
 /* SPDX-License-Identifier: Apache-2.0 */
 
-#include <pbl/i18n/i18n.h>
+#include <string.h>
 
 #include <pbl_test.h>
+#include <pebble/applib/app_timer.h>
 #include <pebble/applib/connection_service.h>
-#include <pebble/applib/voice/voice_window_private.h>
+#include <pebble/applib/voice/dictation_session.h>
+#include <pebble/applib/voice/loading_layer.h>
+#include <pebble/applib/voice/transcription_dialog.h>
+#include <pebble/graphics/animation/property_animation_private.h>
+#include <pebble/graphics/ui/text_layer.h>
+#include <pebble/graphics/ui/window_stack.h>
 #include <pebble/services/compositor/compositor.h>
+#include <pebble/services/voice/voice.h>
+#include <pebble/syscalls.h>
+#include <pebble/ui/app_window_stack.h>
+#include <pebble/ui/dialogs/bt_conn_dialog.h>
+#include <pebble/ui/dialogs/private.h>
+#include <pebble/ui/kino/layer.h>
+#include <pebble/ui/kino/reel/transform.h>
+#include <pebble/ui/kino/reel/unfold.h>
 #include <stubs_logging.h>
-
-// Drive animation completions directly, without rendering the microphone layers.
-static void prv_do_transition(VoiceUiData *data, VoiceUiState state) {
-}
-
-static void prv_disable_select_click(VoiceUiData *data) {
-}
-
-static void prv_show_retry_text(VoiceUiData *data, const VoiceEvent *event) {
-}
-
-#define VOICE_WINDOW_STUB_RENDERING
-#include <applib/voice/voice_window.c>
 
 struct pbl_wire_channel voice_chan;
 static struct pbl_wire_subscriber *s_focus;
@@ -33,6 +34,7 @@ static int s_starts;
 static int s_cancels;
 static int s_results;
 static int s_light_resets;
+static int s_light_enables;
 static bool s_stop_in_callback;
 
 void pbl_wire_subscribe(struct pbl_wire_subscriber *subscriber) {
@@ -61,6 +63,9 @@ bool connection_service_peek_pebble_app_connection(void) {
 }
 
 void sys_light_enable_respect_settings(bool enable) {
+  if (enable) {
+    s_light_enables++;
+  }
 }
 
 void sys_light_reset_to_timed_mode(void) {
@@ -114,7 +119,194 @@ void app_timer_cancel(AppTimer *timer) {
   }
 }
 
+// Use the weak animation stubs for scheduling and property storage. Keep allocations
+// local to each test because the stub scheduler does not auto-destroy animations.
+static PropertyAnimationPrivate s_animations[32];
+static size_t s_animation_count;
+static Animation *s_animation;
+static AnimationStoppedHandler s_stopped;
+static void *s_animation_context;
+static KinoLayer *s_icon;
+static KinoLayerCallbacks s_icon_callbacks;
+static void *s_icon_context;
+static bool s_folding;
+
+PropertyAnimation *property_animation_create(const PropertyAnimationImplementation *impl,
+                                             void *subject, void *from, void *to) {
+  pbl_test_assert(s_animation_count < sizeof(s_animations) / sizeof(s_animations[0]));
+  PropertyAnimation *anim = (PropertyAnimation *)&s_animations[s_animation_count++];
+  property_animation_init(anim, impl, subject, from, to);
+  return anim;
+}
+
+Animation *animation_sequence_create(Animation *first, Animation *second, Animation *third, ...) {
+  return first;
+}
+
+bool animation_set_handlers(Animation *anim, AnimationHandlers handlers, void *context) {
+  s_animation = anim;
+  s_stopped = handlers.stopped;
+  s_animation_context = context;
+  return true;
+}
+
+static void prv_finish_animation(void) {
+  pbl_test_assert(s_stopped && animation_is_scheduled(s_animation));
+  AnimationStoppedHandler stopped = s_stopped;
+  s_stopped = nullptr;
+  animation_unschedule(s_animation);
+  stopped(s_animation, true, s_animation_context);
+}
+
+void loading_layer_shrink(LoadingLayer *layer, uint32_t delay, uint32_t duration,
+                          AnimationStoppedHandler stopped, void *context) {
+  stopped(nullptr, true, context);
+}
+
+void loading_layer_init(LoadingLayer *layer, const GRect *frame) {
+}
+
+void loading_layer_deinit(LoadingLayer *layer) {
+}
+
+void loading_layer_grow(LoadingLayer *layer, uint32_t duration, uint32_t delay) {
+}
+
+void loading_layer_pause(LoadingLayer *layer) {
+}
+
+void progress_layer_set_progress(ProgressLayer *layer, unsigned int percent) {
+  layer->progress_percent = percent;
+}
+
+void progress_layer_set_foreground_color(ProgressLayer *layer, GColor color) {
+}
+
+void progress_layer_set_background_color(ProgressLayer *layer, GColor color) {
+}
+
+KinoReel *kino_reel_create_with_resource_system(ResAppNum app, uint32_t resource) {
+  return (KinoReel *)&s_icon;
+}
+
+KinoReel *kino_reel_unfold_create(KinoReel *image, bool own, GRect frame, int32_t angle, int groups,
+                                  Fixed_S32_16 delay) {
+  return image;
+}
+
+KinoReel *kino_layer_get_reel(KinoLayer *layer) {
+  return (KinoReel *)&s_icon;
+}
+
+void kino_layer_set_callbacks(KinoLayer *layer, KinoLayerCallbacks callbacks, void *context) {
+  s_icon = layer;
+  s_icon_callbacks = callbacks;
+  s_icon_context = context;
+}
+
+void kino_layer_play_section(KinoLayer *layer, uint32_t from, uint32_t to) {
+  pbl_test_assert_ptr_eq(layer, s_icon);
+  s_folding = true;
+}
+
+void kino_layer_pause(KinoLayer *layer) {
+  s_folding = false;
+}
+
+static void prv_finish_fold(void) {
+  pbl_test_assert(s_folding && s_icon_callbacks.did_stop);
+  s_folding = false;
+  s_icon_callbacks.did_stop(s_icon, true, s_icon_context);
+}
+
+GRect kino_reel_transform_get_from_frame(KinoReel *reel) {
+  return (GRect){0};
+}
+
+GRect kino_reel_transform_get_to_frame(KinoReel *reel) {
+  return (GRect){0};
+}
+
+void kino_reel_transform_set_from_frame(KinoReel *reel, GRect frame) {
+}
+
+void kino_reel_transform_set_to_frame(KinoReel *reel, GRect frame) {
+}
+
+void kino_reel_transform_set_transform_duration(KinoReel *reel, uint32_t duration) {
+}
+
+void kino_reel_unfold_set_start_as_dot(KinoReel *reel, int16_t radius) {
+}
+
+void kino_reel_scale_segmented_set_end_as_dot(KinoReel *reel, int16_t radius) {
+}
+
+void kino_reel_scale_segmented_set_from_stroke_width(KinoReel *reel, Fixed_S16_3 width,
+                                                     GStrokeWidthOp op) {
+}
+
+void kino_reel_scale_segmented_set_to_stroke_width(KinoReel *reel, Fixed_S16_3 width,
+                                                   GStrokeWidthOp op) {
+}
+
+void kino_reel_scale_segmented_set_deflate_effect(KinoReel *reel, int16_t expand) {
+}
+
+void kino_reel_scale_segmented_set_bounce_effect(KinoReel *reel, int16_t bounce) {
+}
+
+void text_layer_init_with_parameters(TextLayer *layer, const GRect *frame, const char *text,
+                                     GFont font, GColor fg, GColor bg, GTextAlignment alignment,
+                                     GTextOverflowMode overflow) {
+}
+
+void text_layer_deinit(TextLayer *layer) {
+}
+
+void text_layer_set_text(TextLayer *layer, const char *text) {
+}
+
+void layer_set_frame(Layer *layer, const GRect *frame) {
+  layer->frame = *frame;
+}
+
+void layer_set_clips(Layer *layer, bool clips) {
+  layer->clips = clips;
+}
+
+void layer_set_hidden(Layer *layer, bool hidden) {
+  layer->hidden = hidden;
+}
+
+bool layer_get_hidden(const Layer *layer) {
+  return layer->hidden;
+}
+
+Window *layer_get_window(const Layer *layer) {
+  return s_mic;
+}
+
+Layer *window_get_root_layer(const Window *window) {
+  pbl_test_assert_ptr_eq(window, s_mic);
+  return &s_mic->layer;
+}
+
+void window_set_background_color(Window *window, GColor color) {
+}
+
+void window_set_click_config_provider_with_context(Window *window, ClickConfigProvider provider,
+                                                   void *context) {
+}
+
+void window_set_click_context(ButtonId button, void *context) {
+}
+
+void window_single_click_subscribe(ButtonId button, ClickHandler handler) {
+}
+
 void window_init(Window *window, const char *name) {
+  window->layer.frame = GRect(0, 0, 144, 168);
 }
 
 void window_deinit(Window *window) {
@@ -243,16 +435,13 @@ static void prv_focus(bool focused) {
   }
 }
 
-static void prv_event(VoiceEventType type) {
+static void prv_send(VoiceSessionId id, VoiceEventType type, VoiceStatus status) {
   pbl_test_assert(s_voice);
-  s_voice->fn(voice_event_datum(type, VoiceStatusSuccess, VoiceEndpointServiceOnline),
-              s_voice->context);
+  s_voice->fn(voice_event_datum(id, type, status, VoiceEndpointServiceOnline), s_voice->context);
 }
 
-static void prv_finish_animation(VoiceUiState state) {
-  VoiceUiData *data = window_get_user_data(s_mic);
-  pbl_test_assert_eq(data->state, state);
-  prv_handle_stop_transition(data);
+static void prv_event(VoiceEventType type) {
+  prv_send(s_starts, type, VoiceStatusSuccess);
 }
 
 static void prv_start(bool confirmation) {
@@ -260,13 +449,13 @@ static void prv_start(bool confirmation) {
   pbl_test_assert_eq(dictation_session_start(s_session), DictationSessionStatusSuccess);
   prv_event(VoiceEventTypeSessionSetup);
   prv_event(VoiceEventTypeSilenceDetected);
-  prv_finish_animation(StateStopRecording);
+  prv_finish_fold();
 }
 
 static void prv_receive(void) {
   prv_event(VoiceEventTypeSessionResult);
-  prv_finish_animation(StateStopWaitForResponse);
-  prv_finish_animation(StateTransitionToText);
+  prv_finish_animation();
+  prv_finish_animation();
 }
 
 static void prv_deliver(void) {
@@ -283,6 +472,10 @@ PBL_TEST_SETUP(dictation_session) {
   s_dialog = nullptr;
   s_timeout = s_delivery = (AppTimer){0};
   s_connected = true;
+  s_animation_count = 0;
+  s_stopped = nullptr;
+  s_folding = false;
+  s_light_enables = 0;
   s_expected_status = DictationSessionStatusSuccess;
   s_starts = s_cancels = s_results = s_light_resets = 0;
   s_stop_in_callback = false;
@@ -315,9 +508,9 @@ PBL_TEST(dictation_session, result_during_fold_animation) {
   prv_focus(false);
   prv_event(VoiceEventTypeSessionResult);
   prv_focus(true);
-  prv_finish_animation(StateStopWaitForResponse);
+  prv_finish_fold();
   prv_focus(false);
-  prv_finish_animation(StateTransitionToText);
+  prv_finish_animation();
   prv_focus(true);
   prv_deliver();
   pbl_test_assert_eq(s_starts, 1);
@@ -330,8 +523,8 @@ PBL_TEST(dictation_session, confirmation_after_overlay) {
   prv_focus(true);
   prv_event(VoiceEventTypeSessionResult);
   prv_focus(false);
-  prv_finish_animation(StateStopWaitForResponse);
-  prv_finish_animation(StateTransitionToText);
+  prv_finish_animation();
+  prv_finish_animation();
   prv_focus(true);
   pbl_test_assert(s_dialog && !s_delivery.callback);
   TranscriptionDialog *confirmation = (TranscriptionDialog *)s_dialog;
@@ -360,6 +553,7 @@ PBL_TEST(dictation_session, stop_queued_result_then_restart) {
   prv_focus(false);
   pbl_test_assert_eq(dictation_session_stop(s_session), DictationSessionStatusSuccess);
   prv_start(false);
+  prv_send(1, VoiceEventTypeSessionResult, VoiceStatusSystemAborted);
   pbl_test_assert(!s_delivery.callback);
   pbl_test_assert_eq(s_results, 0);
   prv_receive();
@@ -395,14 +589,12 @@ PBL_TEST(dictation_session, recording_still_interrupted) {
 }
 
 static void prv_fail(VoiceStatus status) {
-  pbl_test_assert(s_voice);
-  s_voice->fn(voice_event_datum(VoiceEventTypeSessionResult, status, VoiceEndpointServiceOnline),
-              s_voice->context);
+  prv_send(s_starts, VoiceEventTypeSessionResult, status);
   pbl_test_assert(s_dialog);
 }
 
 static void prv_dialog_timeout(void) {
-  pbl_test_assert_eq(s_dialog->timeout, ERROR_DIALOG_TIMEOUT);
+  pbl_test_assert_eq(s_dialog->timeout, 5000);
   pbl_test_assert(s_dialog->callbacks.unload);
   dialog_pop(s_dialog);
 }
@@ -433,7 +625,7 @@ static void prv_resume_retry(void) {
   pbl_test_assert_eq(s_starts, 2);
   prv_event(VoiceEventTypeSessionSetup);
   prv_event(VoiceEventTypeSilenceDetected);
-  prv_finish_animation(StateStopRecording);
+  prv_finish_fold();
   prv_receive();
   prv_deliver();
   pbl_test_assert_eq(s_cancels, 0);
@@ -482,6 +674,49 @@ PBL_TEST(dictation_session, repeated_overlays_before_delivery) {
   prv_focus(false);
   prv_focus(true);
   prv_focus(false);
+  prv_deliver();
+  prv_focus(true);
+  pbl_test_assert_eq(s_starts, 1);
+  pbl_test_assert_eq(s_cancels, 0);
+}
+
+PBL_TEST(dictation_session, first_reconnect_waits_for_focus) {
+  s_connected = false;
+  dictation_session_enable_confirmation(s_session, false);
+  pbl_test_assert_eq(dictation_session_start(s_session), DictationSessionStatusSuccess);
+  prv_focus(false);
+  s_connected = true;
+  BtConnDialog *bt = (BtConnDialog *)s_dialog;
+  pbl_test_assert(bt && bt->connected_handler);
+  bt->connected_handler(true, bt->context);
+  dialog_pop(s_dialog);
+  prv_send(42, VoiceEventTypeSessionSetup, VoiceStatusSuccess);
+  prv_send(42, VoiceEventTypeSessionResult, VoiceStatusSuccess);
+  pbl_test_assert_eq(s_starts, 0);
+  pbl_test_assert_eq(s_light_enables, 0);
+  pbl_test_assert(!s_timeout.callback && !s_delivery.callback);
+  prv_focus(true);
+  prv_focus(true);
+  pbl_test_assert_eq(s_light_enables, 1);
+  pbl_test_assert_eq(s_starts, 1);
+  prv_send(42, VoiceEventTypeSessionSetup, VoiceStatusSuccess);
+  pbl_test_assert(!s_timeout.callback);
+  prv_event(VoiceEventTypeSessionSetup);
+  prv_event(VoiceEventTypeSilenceDetected);
+  prv_finish_fold();
+  prv_receive();
+  prv_deliver();
+}
+
+PBL_TEST(dictation_session, only_preempted_session_receives_abort) {
+  prv_start(false);
+  prv_focus(false);
+  prv_send(0x101, VoiceEventTypeSessionResult, VoiceStatusSystemAborted);
+  prv_send(0x101, VoiceEventTypeSessionResult, VoiceStatusSuccess);
+  pbl_test_assert(!s_delivery.callback && s_voice);
+  s_expected_status = DictationSessionStatusFailureSystemAborted;
+  prv_send(s_starts, VoiceEventTypeSessionResult, VoiceStatusSystemAborted);
+  pbl_test_assert(!s_dialog && !s_voice);
   prv_deliver();
   prv_focus(true);
   pbl_test_assert_eq(s_starts, 1);
