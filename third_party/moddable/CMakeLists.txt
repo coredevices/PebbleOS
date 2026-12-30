@@ -265,6 +265,41 @@ pbl_include_directories(${includes})
 pbl_library_named(libxs)
 pbl_library_kind(stlib)
 pbl_library_sources(${sources})
+if(CONFIG_MODDABLE_XIP)
+  pbl_linker_sources(memory xip-memory.ld)
+  pbl_linker_sources(rom-start xip-sections.ld)
+endif()
+if((CONFIG_SOC_NRF52840 OR PBL_FORCE_XIP_ERRATA216) AND CONFIG_MODDABLE_XIP)
+  pbl_library_sources(xip_veneers.S)
+  set(_e216_script "${PBL_BASE}/tools/cmake/nrf52_xip_errata216.py")
+  set_property(DIRECTORY APPEND PROPERTY CMAKE_CONFIGURE_DEPENDS "${_e216_script}")
+  file(SHA256 "${_e216_script}" _e216_sha256)
+  string(SUBSTRING "${_e216_sha256}" 0 12 _e216_short)
+  execute_process(
+    COMMAND ${CMAKE_C_COMPILER} -print-prog-name=as
+    OUTPUT_VARIABLE _pbl_real_as
+    OUTPUT_STRIP_TRAILING_WHITESPACE
+    COMMAND_ERROR_IS_FATAL ANY
+  )
+  set(_e216_dir "${CMAKE_CURRENT_BINARY_DIR}/errata216_as_${_e216_short}")
+  set(_e216_as "${_e216_dir}/as")
+  file(MAKE_DIRECTORY "${_e216_dir}")
+  file(WRITE "${_e216_as}"
+    "#!/bin/sh\nexec \"${PYTHON_EXECUTABLE}\" \"${_e216_script}\" --as \"${_pbl_real_as}\" \"$@\"\n"
+  )
+  file(CHMOD "${_e216_as}"
+    PERMISSIONS OWNER_READ OWNER_WRITE OWNER_EXECUTE
+                GROUP_READ GROUP_EXECUTE
+                WORLD_READ WORLD_EXECUTE
+  )
+  set(_e216_sources ${sources})
+  # xsPlatform.c stays in internal FLASH (see xip-sections.ld), so it cannot hit
+  # QSPI XIP Erratum [216] and must not call veneers placed in .alloy.
+  list(REMOVE_ITEM _e216_sources moddable/xs/platforms/pebble/xsPlatform.c)
+  set_source_files_properties(${_e216_sources} PROPERTIES
+    COMPILE_OPTIONS "-B${_e216_dir};-mpure-code;-mlong-calls;-fno-jump-tables"
+  )
+endif()
 pbl_library_compile_options(
   -Os
   -Dpebble
