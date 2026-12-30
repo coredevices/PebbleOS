@@ -84,6 +84,19 @@ pebble_unit_test(test_hr_util
     pebble/apps/common/services/activity/hr_util.c
 )
 
+pebble_unit_test(test_stroke_counter
+  SOURCES
+    pebble/apps/common/services/activity/stroke_counter.c
+    pebble/tests/unit/support/fixtures/activity/swim_samples/backstroke.c
+    pebble/tests/unit/support/fixtures/activity/swim_samples/backstroke_2.c
+    pebble/tests/unit/support/fixtures/activity/swim_samples/breaststroke.c
+    pebble/tests/unit/support/fixtures/activity/swim_samples/butterfly.c
+    pebble/tests/unit/support/fixtures/activity/swim_samples/butterfly_2.c
+    pebble/tests/unit/support/fixtures/activity/swim_samples/freestyle.c
+    pebble/tests/unit/support/fixtures/activity/swim_samples/freestyle_shaking.c
+    pebble/tests/unit/support/fixtures/activity/swim_samples/out_of_the_pool.c
+)
+
 pebble_unit_test(test_workout_service
   SOURCES
     pebble/apps/common/services/activity/activity_calculators.c
