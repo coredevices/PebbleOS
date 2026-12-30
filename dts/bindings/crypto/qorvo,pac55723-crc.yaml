@@ -1,0 +1,37 @@
+# SPDX-FileCopyrightText: 2026 Core Devices LLC
+# SPDX-License-Identifier: (GPL-2.0-only OR BSD-2-Clause)
+%YAML 1.2
+---
+$id: http://devicetree.org/schemas/crypto/qorvo,pac55723-crc.yaml#
+$schema: http://devicetree.org/meta-schemas/core.yaml#
+
+title: Qorvo PAC55723 CRC unit
+
+maintainers:
+  - Gerard Marull-Paretas <gerard@teslabs.com>
+
+description:
+  The CRC unit of the PAC55723, which computes CRC-16-CCITT, CRC-16-IBM or
+  CRC-8-Dallas/Maxim over 8-bit or 32-bit writes, from a programmable seed and
+  with optional input and output reflection. It runs on HCLK, which does not
+  gate.
+
+properties:
+  compatible:
+    const: qorvo,pac55723-crc
+
+  reg:
+    maxItems: 1
+
+required:
+  - compatible
+  - reg
+
+additionalProperties: false
+
+examples:
+  - |
+    crc@400d1000 {
+        compatible = "qorvo,pac55723-crc";
+        reg = <0x400d1000 0x400>;
+    };

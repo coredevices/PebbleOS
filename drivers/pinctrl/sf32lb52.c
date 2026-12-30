@@ -4,19 +4,21 @@
 #include <errno.h>
 
 #include <pbl/devicetree.h>
-#include <pbl/drivers/gpio/sf32lb.h>
+#include <pbl/devicetree/devices.h>
+#include <pbl/drivers/gpio.h>
 #include <pbl/drivers/pinctrl/sf32lb52.h>
 #include <pbl/kernel/mmio.h>
 #include <pbl/util/bits.h>
 #include <pbl/util/misc.h>
 
-#include <devicetree/devices.h>
 #include <hardware/sf32lb52_hpsys_aon.h>
 #include <hardware/sf32lb52_pinmux.h>
 #include <hardware/sf32lb52_rtc.h>
 
 #define NUM_SA_PADS 13U
 #define NUM_PA_PADS 45U
+
+static_assert(NUM_SA_PADS + NUM_PA_PADS == PBL_PINCTRL_SF32LB52__NUM_PADS);
 
 #define AON_PULL_FIRST_PAD 34U
 #define AON_PULL_LAST_PAD  44U
@@ -154,12 +156,12 @@ static int prv_configure_pin(const struct pbl_pinctrl_sf32lb52 *ctrl, uint32_t p
     if (pad >= NUM_PA_PADS) {
       return -EINVAL;
     }
-    reg = ctrl->pad_pa + pad * 4U;
+    reg = ctrl->base + SF32LB52_PINMUX_PAD_PA_OFFSET(pad);
   } else if (port == PBL_PINCTRL_SF32LB52_PORT_SA) {
     if (pad >= NUM_SA_PADS) {
       return -EINVAL;
     }
-    reg = ctrl->pad_sa + pad * 4U;
+    reg = ctrl->base + SF32LB52_PINMUX_PAD_SA_OFFSET(pad);
   } else {
     return -EINVAL;
   }
@@ -203,7 +205,7 @@ static int prv_output_low(uint32_t pin) {
     return -EINVAL;
   }
 
-  if (pbl_device_init(&dt_gpio1.dev) != 0) {
+  if (pbl_gpio_init(&gpio) != 0) {
     return -ENODEV;
   }
 
@@ -234,37 +236,44 @@ static int prv_configure(const struct pbl_pinctrl_controller *ctrl, const uint32
   return 0;
 }
 
+// A wake-up pad no state configures keeps its reset pull in deep sleep too
+static int prv_init(const struct pbl_pinctrl_controller *ctrl) {
+  const struct pbl_pinctrl_sf32lb52 *sf32 = prv_ctrl(ctrl);
+
+  for (uint32_t pad = AON_PULL_FIRST_PAD; pad <= AON_PULL_LAST_PAD; pad++) {
+    prv_rtc_pull(sf32, pad, pbl_readl(sf32->base + SF32LB52_PINMUX_PAD_PA_OFFSET(pad)));
+  }
+
+  return 0;
+}
+
+#ifdef CONFIG_PINCTRL_SHELL
 static int prv_get(const struct pbl_pinctrl_controller *ctrl, uint16_t pad, uint32_t *val) {
   const struct pbl_pinctrl_sf32lb52 *sf32 = prv_ctrl(ctrl);
 
   if (pad < NUM_SA_PADS) {
-    *val = pbl_readl(sf32->pad_sa + pad * 4U);
+    *val = pbl_readl(sf32->base + SF32LB52_PINMUX_PAD_SA_OFFSET(pad));
   } else if (pad < NUM_SA_PADS + NUM_PA_PADS) {
-    *val = pbl_readl(sf32->pad_pa + (pad - NUM_SA_PADS) * 4U);
+    *val = pbl_readl(sf32->base + SF32LB52_PINMUX_PAD_PA_OFFSET(pad - NUM_SA_PADS));
   } else {
     return -EINVAL;
   }
 
   return 0;
 }
+#endif
 
 int pbl_pinctrl_sf32lb52_modify(uint32_t pin, uint32_t mask) {
   return prv_configure_pin(&pbl_pinctrl_sf32lb52_hpsys_inst, pin, mask);
 }
 
-static const struct pbl_pinctrl_controller_ops s_ops = {
+const struct pbl_pinctrl_controller_ops pbl_pinctrl_sf32lb52_ops = {
+  .init = prv_init,
   .configure = prv_configure,
+#ifdef CONFIG_PINCTRL_SHELL
   .get = prv_get,
+#endif
 };
-
-#define PBL_PINCTRL_SF32LB52_DEFINE(sym, _name, _base, _cfg, _rtc, _aon)                         \
-  PBL_DEVICE_STATE_DEFINE(sym);                                                                  \
-  PBL_DEVICE_INSTANCE(sym, struct pbl_pinctrl_sf32lb52, struct pbl_pinctrl_controller, ctrl) {   \
-    .ctrl = PBL_PINCTRL_CONTROLLER_INIT(sym, _name, nullptr, &s_ops, NUM_SA_PADS + NUM_PA_PADS), \
-    .pad_sa = (_base) + SF32LB52_PINMUX_PAD_SA_OFFSET(0),                                        \
-    .pad_pa = (_base) + SF32LB52_PINMUX_PAD_PA_OFFSET(0), .cfg = (_cfg), .rtc = (_rtc),          \
-    .aon = (_aon),                                                                               \
-  }
 
 #define PBL_PINCTRL_SF32LB52_DT_STATE(sym, ...)       \
   static const uint32_t sym##_pins[] = {__VA_ARGS__}; \

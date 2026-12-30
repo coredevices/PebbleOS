@@ -1,9 +1,12 @@
 /* SPDX-FileCopyrightText: 2024 Google LLC */
 /* SPDX-License-Identifier: Apache-2.0 */
 
+#include "arm_cpu.h"
+
 #include <stdint.h>
 
 #include <pbl/kernel/compiler.h>
+#include <pbl/kernel/fatal.h>
 #include <pbl/util/listify.h>
 
 #include <kernel.h>
@@ -14,8 +17,7 @@ void Reset_Handler(void);
 
 void arch_irq_spurious(void);
 void arch_irq_spurious(void) {
-  // An exception or IRQ with no handler; IPSR holds its number.
-  PBL_ASSERTN(false);
+  pbl_panic("unhandled exception %u", (unsigned int)(arm_ipsr_get() & ARM_IPSR_EXCEPTION_MSK));
 }
 
 PBL_WEAK PBL_ALIAS("arch_irq_spurious") void NMI_Handler(void);

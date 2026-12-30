@@ -1,0 +1,16 @@
+# SPDX-FileCopyrightText: 2026 Core Devices LLC
+# SPDX-License-Identifier: Apache-2.0
+
+compatible: ilitek,ili9320
+config: DISPLAY_ILI9320
+class: display
+define: PBL_DISPLAY_ILI9320_DEFINE
+header: pbl/drivers/display/ili9320.h
+args:
+  - name: true
+  - parent: memc
+  - reg: 0
+  - reg: 1
+  - prop: reg-io-width
+  - prop: rotation
+    default: 0

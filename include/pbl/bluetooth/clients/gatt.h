@@ -32,7 +32,7 @@ struct os_mbuf;
  *   }
  * }
  *
- * pbl_bt_gattc_discover(conn_handle, &s_svc_uuid.u, s_chrs, 2, prv_found, nullptr);
+ * pbl_bt_gattc_discover(conn_handle, &s_svc_uuid.u, 0, s_chrs, 2, prv_found, nullptr);
  * @endcode
  * @{
  */
@@ -51,8 +51,8 @@ struct pbl_bt_gattc_chr {
  * @brief Called when pbl_bt_gattc_discover() is done, on the host task.
  *
  * @param conn_handle Connection.
- * @param status 0 if the service was found, @c BLE_HS_ENOENT if the peer does not have it, or
- * what failed.
+ * @param status 0 if the service was found, -ENOENT if the peer does not have it, the ATT error
+ * the peer answered with (positive) or another negative errno.
  * @param chrs The characteristics, in the order they were asked for; valid during the call.
  * @param arg As passed to pbl_bt_gattc_discover().
  */
@@ -66,14 +66,16 @@ typedef void (*pbl_bt_gattc_discover_cb_t)(uint16_t conn_handle, int status,
  *
  * @param conn_handle Connection.
  * @param svc_uuid The service.
+ * @param instance Which of the services with that UUID, counting from 0 in handle order.
  * @param chr_uuids The characteristics; the array and the UUIDs must stay valid until @p cb is
  * called.
  * @param num_chrs Number of characteristics.
  * @param cb Called with the outcome, exactly once if this returns 0.
  * @param arg Passed to @p cb.
- * @return 0 if queued, a @c BLE_HS_* code otherwise.
+ * @retval 0 Queued.
+ * @retval -ENOMEM Out of memory.
  */
-int pbl_bt_gattc_discover(uint16_t conn_handle, const ble_uuid_t *svc_uuid,
+int pbl_bt_gattc_discover(uint16_t conn_handle, const ble_uuid_t *svc_uuid, uint8_t instance,
                           const ble_uuid_t *const *chr_uuids, uint8_t num_chrs,
                           pbl_bt_gattc_discover_cb_t cb, void *arg);
 
@@ -127,12 +129,15 @@ struct pbl_bt_gattc_service {
   uint32_t notifying_chrs;
   /** Number of characteristics. */
   uint8_t num_chrs;
+  /** Which of the services with that UUID, counting from 0. */
+  uint8_t instance;
   /** What was found of them. */
   struct pbl_bt_gattc_chr *chrs;
   /** @cond INTERNAL_HIDDEN */
   const struct pbl_bt_gattc_service_cb *cb;
   uint16_t conn_handle;
   bool started;
+  bool rediscovery_queued;
   uint32_t generation;
   uint32_t session;
   /** @endcond */
@@ -177,7 +182,7 @@ int pbl_bt_gattc_service_start(struct pbl_bt_gattc_service *svc, uint16_t conn_h
  * What was found stays in use meanwhile. @c discovered is only called if the outcome differs:
  * with 0 if the service is there now or has other handles, and its subscriptions are to be
  * made again, or with why not if it is gone. What was asked of the service where it was is
- * then not answered.
+ * then not answered. A rediscovery that has not started yet covers this one too.
  *
  * @param svc Service client.
  * @retval 0 Looking for it.
@@ -192,31 +197,41 @@ void pbl_bt_gattc_service_stop(struct pbl_bt_gattc_service *svc);
 /**
  * @brief Subscribe to the notifications of a characteristic, or unsubscribe.
  *
- * @retval 0 Asked, @c subscribed follows.
+ * To its indications instead when it has no notifications.
+ *
+ * @retval 0 Queued, @c subscribed follows.
  * @retval -ENOTCONN The characteristic, or its CCCD, was not found (yet).
  * @retval -ENOMEM Out of memory.
- * @retval -EIO The stack refused.
  */
 int pbl_bt_gattc_service_subscribe(struct pbl_bt_gattc_service *svc, uint8_t chr, bool enable);
 
 /**
  * @brief Write the value of a characteristic.
  *
- * @retval 0 Written, @c written follows.
+ * @retval 0 Queued, @c written follows.
  * @retval -ENOTCONN The characteristic was not found (yet).
  * @retval -ENOMEM Out of memory.
- * @retval -EIO The stack refused.
  */
 int pbl_bt_gattc_service_write(struct pbl_bt_gattc_service *svc, uint8_t chr, const void *data,
                                uint16_t len);
 
 /**
+ * @brief Write the value of a characteristic without a response from the peer.
+ *
+ * @retval 0 Handed to the stack.
+ * @retval -ENOTCONN The characteristic was not found (yet).
+ * @retval -ENOMEM The stack is out of buffers: try again later.
+ * @retval -EIO The stack refused.
+ */
+int pbl_bt_gattc_service_write_no_rsp(struct pbl_bt_gattc_service *svc, uint8_t chr,
+                                      const void *data, uint16_t len);
+
+/**
  * @brief Read the value of a characteristic, all of it however long.
  *
- * @retval 0 Asked, @c read follows.
+ * @retval 0 Queued, @c read follows.
  * @retval -ENOTCONN The characteristic was not found (yet).
  * @retval -ENOMEM Out of memory.
- * @retval -EIO The stack refused.
  */
 int pbl_bt_gattc_service_read(struct pbl_bt_gattc_service *svc, uint8_t chr);
 
@@ -244,7 +259,7 @@ struct pbl_bt_gattc_notify_listener {
 /**
  * @brief Define a listener of the notifications and indications of peers.
  *
- * Listeners are offered each one in turn by pbl_bt_gattc_notify_rx(), until one takes it.
+ * Listeners are offered each one in turn, until one takes it.
  *
  * @param _name Name of the listener.
  * @param _fn Its function, see struct pbl_bt_gattc_notify_listener.
@@ -253,18 +268,5 @@ struct pbl_bt_gattc_notify_listener {
   static const struct pbl_bt_gattc_notify_listener pbl_bt_gattc_notify_##_name  \
   PBL_ITERABLE_SECTION(const struct pbl_bt_gattc_notify_listener, bt_gattc_ntf, \
                        #_name) = {.fn = (_fn)}
-
-/**
- * @brief Offer a notification or indication of a peer to the listeners.
- *
- * Call it for each @c BLE_GAP_EVENT_NOTIFY_RX of the connections whose GAP events the caller
- * handles.
- *
- * @param conn_handle Connection.
- * @param attr_handle Handle of the characteristic value.
- * @param om The value.
- * @return true if a listener took it.
- */
-bool pbl_bt_gattc_notify_rx(uint16_t conn_handle, uint16_t attr_handle, struct os_mbuf *om);
 
 /** @} */

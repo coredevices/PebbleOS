@@ -1,0 +1,26 @@
+# SPDX-FileCopyrightText: 2026 Google LLC
+# SPDX-License-Identifier: Apache-2.0
+
+compatible: snps,designware-i2c
+config: I2C_DW
+class: i2c
+define: PBL_I2C_DW_DEFINE
+args:
+  - name: true
+  - reg: 0
+  - irq: 0
+  - clock: 0
+  - prop: clock-frequency
+    default: 400000
+  - prop: i2c-scl-falling-time-ns
+    default: 0
+  - prop: i2c-sda-hold-time-ns
+    default: 0
+  - compatible: true
+    values:
+      raspberrypi,rp2350-i2c: 16
+      snps,designware-i2c: 0
+  - pinctrl: default
+    optional: true
+  - reset: 0
+    optional: true

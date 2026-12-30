@@ -1,0 +1,12 @@
+# SPDX-FileCopyrightText: 2026 Core Devices LLC
+# SPDX-License-Identifier: Apache-2.0
+
+config SENSOR_MAG_MAG3110
+    bool "NXP MAG3110"
+    default y
+    depends on DT_HAS_FSL_MAG3110_ENABLED
+    select GPIO
+    select I2C
+    select KERNEL_SYS_WORKQ_HIGH
+    help
+      Support for the NXP MAG3110 magnetometer.

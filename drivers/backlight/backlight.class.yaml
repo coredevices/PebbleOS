@@ -4,5 +4,6 @@
 class: backlight
 type: struct pbl_backlight
 include: pbl/drivers/backlight.h
+driver-include: pbl/drivers/backlight/driver.h
 roles:
   backlight: BACKLIGHT

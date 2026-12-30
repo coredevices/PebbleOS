@@ -1,0 +1,21 @@
+# SPDX-FileCopyrightText: 2026 Core Devices LLC
+# SPDX-License-Identifier: Apache-2.0
+
+compatible: ti,tca8418
+config: INPUT_TCA8418
+class: [input, gpio, intc]
+symbol:
+  input: "{sym}"
+  gpio: "{sym}_gpio"
+  intc: "{sym}_intc"
+define: PBL_INPUT_TCA8418_DEFINE
+args:
+  - parent: i2c
+  - reg: 0
+  - irq: 0
+  - prop: keypad,num-rows
+  - prop: keypad,num-columns
+  - prop: linux,keymap
+    cells: 1
+    item: "{0}U"
+    optional: true

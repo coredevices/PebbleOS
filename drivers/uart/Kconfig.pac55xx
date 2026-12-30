@@ -1,0 +1,17 @@
+# SPDX-FileCopyrightText: 2026 Core Devices LLC
+# SPDX-License-Identifier: Apache-2.0
+
+config UART_PAC55XX
+    bool "Qorvo PAC55XX USART"
+    default y
+    depends on DT_HAS_QORVO_PAC55723_UART_ENABLED
+    select CLK
+    help
+      Driver for the USARTs of the Qorvo PAC55XX, in UART mode.
+
+config UART_PAC55XX_IRQ_PRIO
+    int "Interrupt priority"
+    default 0
+    depends on UART_PAC55XX
+    help
+      Priority of the port interrupts.

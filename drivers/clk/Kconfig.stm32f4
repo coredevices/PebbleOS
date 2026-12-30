@@ -1,0 +1,10 @@
+# SPDX-FileCopyrightText: 2026 Yusuf Sevim
+# SPDX-License-Identifier: Apache-2.0
+
+config CLK_STM32F4
+    bool "ST STM32F4 RCC"
+    default y
+    depends on DT_HAS_ST_STM32F42XX_RCC_ENABLED
+    help
+      Peripheral clock gates, PLLs and bus clocks of the STM32F4 RCC, set
+      up from the devicetree.

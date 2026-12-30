@@ -8,6 +8,7 @@ import sys
 import tempfile
 
 import sh
+from cross_compile import tool
 
 NM_LINE_PATTERN = re.compile(
     r"""([0-9a-f]+)\s+ # address
@@ -144,7 +145,7 @@ def _get_symbols_table(f):
     # NOTE: nm crashes when we pass in the -l command line option. As a
     # workaround, we use readelf to get the symbol to address mappings and then
     # we use addr2line to get file/lines from the addresses.
-    infile = sh.arm_none_eabi_readelf("-s", "-W", f)
+    infile = sh.Command(tool("readelf"))("-s", "-W", f)
 
     line_pattern = re.compile(
         r"""\s+([0-9]+\:)\s+  # number
@@ -161,7 +162,7 @@ def _get_symbols_table(f):
 
     def create_addr2line_process():
         return subprocess.Popen(
-            ["arm-none-eabi-addr2line", "-e", f],
+            [tool("addr2line"), "-e", f],
             stdin=subprocess.PIPE,
             stdout=subprocess.PIPE,
             stderr=subprocess.PIPE,
@@ -215,7 +216,7 @@ def _nm_generator_slow(f):
     print("Getting list of symbols...")
     symbols = _get_symbols_table(f)
     print("Aggregating...")
-    infile = sh.arm_none_eabi_nm("-S", f)
+    infile = sh.Command(tool("nm"))("-S", f)
 
     line_pattern = re.compile(
         r"""([0-9a-f]+)\s+ # address
@@ -256,7 +257,7 @@ def _nm_generator_fast(f):
     Note, rel_file_path and line can be None.
 
     """
-    infile = sh.arm_none_eabi_nm("-l", "-S", f)
+    infile = sh.Command(tool("nm"))("-l", "-S", f)
 
     for line in infile:
         match = NM_LINE_PATTERN.match(line)
@@ -285,7 +286,7 @@ def _nm_generator_fast(f):
 
 def size(elf_path):
     """Returns size (text, data, bss)"""
-    output = subprocess.check_output(["arm-none-eabi-size", elf_path])
+    output = subprocess.check_output([tool("size"), elf_path])
 
     lines = output.decode("utf8").splitlines()
     if len(lines) < 2:
@@ -299,7 +300,7 @@ def size(elf_path):
 
 def strip(elf_path):
     """Strip debug info from specified .elf file"""
-    sh.arm_none_eabi_strip(elf_path)
+    sh.Command(tool("strip"))(elf_path)
 
 
 def copy_elf_section(in_elf_path, out_elf_path, section_name_list):
@@ -310,13 +311,13 @@ def copy_elf_section(in_elf_path, out_elf_path, section_name_list):
         args.append(name)
     args.append(in_elf_path)
     args.append(out_elf_path)
-    sh.arm_none_eabi_objcopy(args)
+    sh.Command(tool("objcopy"))(args)
 
 
 def section_bytes(elf_path, section_name):
     """Returns the bytes in a section of a given .elf file"""
     with tempfile.NamedTemporaryFile() as temp:
-        sh.arm_none_eabi_objcopy(
+        sh.Command(tool("objcopy"))(
             ["-j", section_name, "-O", "binary", elf_path, temp.name]
         )
         with open(temp.name, "rb") as f:

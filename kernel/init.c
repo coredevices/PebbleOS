@@ -34,11 +34,12 @@ static void prv_main_entry(void *arg) {
 }
 
 void kernel_init(int (*entry)(void)) {
+#ifdef CONFIG_MPU
   mpu_init();
+#endif
   arch_early_init();
   pbl_soc_early_init();
   pbl_irq_init();
-  arch_init();
   pbl_malloc_init();
 #ifdef CONFIG_CONSOLE
   pbl_console_early_init();
@@ -47,7 +48,7 @@ void kernel_init(int (*entry)(void)) {
   pbl_print("*** Booting PebbleOS %s ***\n", PBL_VERSION_TAG);
 
   const struct pbl_thread_attr attr = {
-    .name = "KernelMain",
+    .name = "Main",
     .entry = prv_main_entry,
     .arg = (void *)entry,
     .prio = CONFIG_KERNEL_MAIN_THREAD_PRIO,
@@ -55,7 +56,7 @@ void kernel_init(int (*entry)(void)) {
     .stack = s_main_stack,
     .stack_size = sizeof(s_main_stack),
   };
-  PBL_ASSERTN(pbl_thread_create(&s_main_thread, &attr) == 0);
+  pbl_thread_create(&s_main_thread, &attr);
   sys_workq_init();
 
   pbl_kernel_start();
@@ -67,6 +68,12 @@ extern uint8_t __data_start[];
 extern uint8_t __data_end[];
 extern uint8_t __bss_start[];
 extern uint8_t __bss_end[];
+extern uint8_t __stacks_start[];
+extern uint8_t __stacks_end[];
+#ifdef CONFIG_KERNEL_NOCACHE
+extern uint8_t __nocache_start[];
+extern uint8_t __nocache_end[];
+#endif
 
 #ifdef CONFIG_RAMFUNC
 extern uint8_t __ramfunc_load_start[];
@@ -77,11 +84,17 @@ extern uint8_t __ramfunc_end[];
 extern int main(void);
 
 void kernel_prep_c(void) {
+#ifdef CONFIG_XIP
   memcpy(__data_start, __data_load_start, __data_end - __data_start);
 #ifdef CONFIG_RAMFUNC
   memcpy(__ramfunc_start, __ramfunc_load_start, __ramfunc_end - __ramfunc_start);
 #endif
+#endif
   memset(__bss_start, 0, __bss_end - __bss_start);
+  memset(__stacks_start, 0, __stacks_end - __stacks_start);
+#ifdef CONFIG_KERNEL_NOCACHE
+  memset(__nocache_start, 0, __nocache_end - __nocache_start);
+#endif
 
   kernel_init(main);
 }

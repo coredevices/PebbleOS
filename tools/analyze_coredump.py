@@ -3,7 +3,7 @@
 # SPDX-License-Identifier: Apache-2.0
 
 """
-Coredump analyzer for ARM embedded systems using arm-none-eabi-gdb.
+Coredump analyzer for ARM embedded systems using the cross toolchain's gdb.
 Loads a coredump file and extracts relevant debugging information to a text file.
 """
 
@@ -15,10 +15,12 @@ import sys
 import tempfile
 from datetime import datetime
 
+from cross_compile import tool
+
 
 def find_gdb_executable():
-    """Find an available arm-none-eabi-gdb with Python support."""
-    candidates = ["arm-none-eabi-gdb-py", "arm-none-eabi-gdb-py3"]
+    """Find an available gdb of the cross toolchain with Python support."""
+    candidates = [tool("gdb-py"), tool("gdb-py3")]
     for candidate in candidates:
         if shutil.which(candidate):
             return candidate
@@ -36,7 +38,7 @@ class CoredumpAnalyzer:
         self.gdb_executable = find_gdb_executable()
         if not self.gdb_executable:
             raise RuntimeError(
-                "Could not find arm-none-eabi-gdb-py or arm-none-eabi-gdb-py3. "
+                f"Could not find {tool('gdb-py')} or {tool('gdb-py3')}. "
                 "Please ensure one of these is installed and in PATH."
             )
 
@@ -124,7 +126,9 @@ class CoredumpAnalyzer:
         lines = []
         for cmd in gdb_commands:
             if (
-                not cmd or cmd.startswith(("echo ", "set ", "file ", "core-file ")) or cmd == "quit"
+                not cmd
+                or cmd.startswith(("echo ", "set ", "file ", "core-file "))
+                or cmd == "quit"
             ):
                 lines.append(cmd)
             else:
@@ -218,7 +222,7 @@ class CoredumpAnalyzer:
         except FileNotFoundError:
             print(
                 f"Error: {self.gdb_executable} not found. "
-                "Please ensure arm-none-eabi-gdb-py or arm-none-eabi-gdb-py3 is installed and in PATH."
+                "Please ensure the toolchain's gdb-py is installed, on PATH or named by CROSS_COMPILE."
             )
             return False
         except Exception as e:  # noqa: BLE001
@@ -228,7 +232,7 @@ class CoredumpAnalyzer:
 
 def main():
     parser = argparse.ArgumentParser(
-        description="Analyze ARM coredump files using arm-none-eabi-gdb",
+        description="Analyze ARM coredump files using the cross toolchain's gdb",
         formatter_class=argparse.RawDescriptionHelpFormatter,
         epilog="""
 Examples:

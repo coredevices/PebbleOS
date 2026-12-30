@@ -52,6 +52,8 @@ struct pbl_fs_ops {
   int (*sync)(struct pbl_fs_file *file);
   /** Close the file. */
   int (*close)(struct pbl_fs_file *file);
+  /** Close a @c PBL_FS_O_REPLACE file, dropping the new version. */
+  int (*discard)(struct pbl_fs_file *file);
   /** Open directory @p name; set struct pbl_fs_dir::dirp. */
   int (*opendir)(struct pbl_fs_dir *dir, const char *name);
   /** Read the next entry; an empty name marks the end. */

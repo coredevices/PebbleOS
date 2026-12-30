@@ -40,6 +40,10 @@ properties:
 
   gpio-reserved-ranges: true
 
+  nordic,port:
+    $ref: /schemas/types.yaml#/definitions/uint32
+    description: Number of the port, as the peripherals select its pins.
+
   nordic,gpiote:
     $ref: /schemas/types.yaml#/definitions/phandle
     description: GPIOTE the pins interrupt through, on its IN channels.
@@ -49,6 +53,12 @@ properties:
   '#interrupt-cells':
     const: 2
 
+patternProperties:
+  '^(hog-[0-9]+|.+-hog(-[0-9]+)?)$':
+    type: object
+    required:
+      - gpio-hog
+
 required:
   - compatible
   - reg
@@ -56,6 +66,7 @@ required:
   - '#gpio-cells'
   - interrupt-controller
   - '#interrupt-cells'
+  - nordic,port
   - nordic,gpiote
 
 additionalProperties: false
@@ -68,6 +79,7 @@ examples:
         gpio-controller;
         #gpio-cells = <2>;
         ngpios = <32>;
+        nordic,port = <0>;
         interrupt-controller;
         #interrupt-cells = <2>;
         nordic,gpiote = <&gpiote>;

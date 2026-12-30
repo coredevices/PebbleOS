@@ -10,7 +10,7 @@ config LOG
 
 config LOG_HASHED
     bool "Hashed logs"
-    depends on LOG && !QEMU
+    depends on LOG && !SOC_QEMU_PEBBLE
     help
       Replace log format strings with hashes to save space. Disable
       for human-readable logs.
@@ -48,12 +48,13 @@ config LOG_TASK_PREFIX
     bool "Task prefix"
     depends on LOG
     help
-      Prefix log messages with the originating task identifier char
-      (uppercase when logged from privileged mode).
+      Prefix log messages with the first character of the name of the
+      thread that logs them, uppercase when logged from privileged mode.
 
 config LOG_BOOT_BUFFER_SIZE
     int "Boot buffer size"
     default 512
+    depends on LOG
     help
       Messages that a disabled backend would write are kept in a buffer
       of this many bytes, until it is full, and replayed to the backends

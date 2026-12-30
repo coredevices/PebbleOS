@@ -174,7 +174,7 @@ set(sources
   moddable/xs/tools/fdlibm/s_tan.c
   moddable/xs/tools/fdlibm/s_tanh.c
   moddable/xs/tools/fdlibm/s_trunc.c
-  moddable/modules/io/common/builtinCommon.c
+  moddable/modules/embedded/common/builtinCommon.c
   moddable/modules/files/resource/Resource.c
   moddable/modules/base/easing/easing.c
   moddable/modules/base/debug/modDebug.c
@@ -182,7 +182,7 @@ set(sources
   moddable/modules/base/time/pebble/modTime.c
   moddable/modules/base/timer/modTimer.c
   moddable/modules/base/timer/pebble/timer.c
-  moddable/modules/io/storage/pebble/storage-pebble.c
+  moddable/modules/embedded/storage/key-value/pebble/storage-pebble.c
   moddable/modules/commodetto/commodettoParseBMF.c
   moddable/modules/commodetto/commodettoParseBMP.c
   moddable/modules/commodetto/commodettoParseRLE.c
@@ -231,7 +231,9 @@ set(sources
   moddable/build/devices/pebble/modules/wakeup/wakeup.c
   moddable/build/devices/pebble/modules/dictation/dictation.c
   moddable/build/devices/pebble/modules/health/pebble-health.c
-  moddable/modules/io/files/pebble/files-pebble.c
+  moddable/modules/embedded/storage/files/pebble/files-pebble.c
+  moddable/modules/embedded/io/audio/in/pebble/audioin.c
+  moddable/modules/embedded/io/audio/out/pebble/audioout.c
   ${moddable_host_dir}/mc.xs.c
   ${moddable_host_dir}/mc.resources.c
   moddable/build/devices/pebble/modules/archive-resource/Archive.c
@@ -251,8 +253,8 @@ set(includes
   moddable/modules/base/instrumentation
   moddable/modules/commodetto/gif
   moddable/modules/commodetto
-  moddable/modules/io/common
-  moddable/modules/io/display
+  moddable/modules/embedded/common
+  moddable/modules/embedded/display
   moddable/modules/piu/All
   moddable/modules/piu/MC
   ${moddable_host_dir}

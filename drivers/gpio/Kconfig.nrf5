@@ -1,0 +1,24 @@
+# SPDX-FileCopyrightText: 2026 Core Devices LLC
+# SPDX-License-Identifier: Apache-2.0
+
+config GPIO_NRF5
+    bool "Nordic nRF5"
+    default y
+    depends on DT_HAS_NORDIC_NRF52832_GPIO_ENABLED
+    select INTC
+    select GPIO_NRF5_GPIOTE
+    help
+      Support for the Nordic nRF5 GPIO controller.
+
+config GPIO_NRF5_GPIOTE
+    bool
+    help
+      GPIO tasks and events of the nRF5, which the pins of the GPIO ports
+      interrupt through and other drivers drive pins from.
+
+config GPIO_NRF5_GPIOTE_IRQ_PRIO
+    int "GPIOTE interrupt priority"
+    default 1
+    depends on GPIO_NRF5_GPIOTE
+    help
+      Priority of the GPIOTE interrupt.

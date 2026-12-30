@@ -1,0 +1,9 @@
+# SPDX-FileCopyrightText: 2026 Core Devices LLC
+# SPDX-License-Identifier: Apache-2.0
+
+class: crypto
+type: struct pbl_crypto
+include: pbl/drivers/crypto.h
+driver-include: pbl/drivers/crypto/driver.h
+roles:
+  crypto: CRYPTO_HW

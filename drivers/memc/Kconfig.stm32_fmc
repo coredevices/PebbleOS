@@ -1,0 +1,15 @@
+# SPDX-FileCopyrightText: 2026 Core Devices LLC
+# SPDX-License-Identifier: Apache-2.0
+
+config MEMC_STM32_FMC
+    bool
+    default y
+    depends on DT_HAS_GD_GD32E507_EXMC_ENABLED || DT_HAS_ST_STM32F429_FMC_ENABLED || \
+               DT_HAS_ST_STM32H7_FMC_ENABLED || DT_HAS_ST_STM32L5_FMC_ENABLED
+    select MEMC
+    select CLK
+    select PINCTRL
+    help
+      Core of the STM32F4, STM32H7 and STM32L5 FMC, and of the GD32E507
+      EXMC, which has the registers of its chip selects: what the drivers
+      of the devices on it share.

@@ -23,9 +23,9 @@ struct PBL_PACKED pbl_pp_header {
   uint16_t endpoint_id;
 };
 
-/** @brief Largest inbound payload accepted from the Pebble mobile app. */
+/** @brief Largest inbound payload accepted from the host. */
 #define PBL_PP_MAX_INBOUND_PAYLOAD_PRIVATE 2044
-/** @brief Largest inbound payload accepted from third party phone apps. */
+/** @brief Largest inbound payload apps without PebbleKit JS are told to expect. */
 #define PBL_PP_MAX_INBOUND_PAYLOAD_PUBLIC 144
 /** @brief Largest outbound payload the phone accepts. */
 #define PBL_PP_MAX_OUTBOUND_PAYLOAD 656
@@ -46,7 +46,6 @@ struct PBL_PACKED pbl_pp_header {
 #define PBL_PP_ENDPOINT_PHONE                0x0021
 #define PBL_PP_ENDPOINT_APP_MESSAGE          0x0030
 #define PBL_PP_ENDPOINT_LAUNCHER_APP_MESSAGE 0x0031
-#define PBL_PP_ENDPOINT_APP_CUSTOMIZE        0x0032
 #define PBL_PP_ENDPOINT_BLE_CONTROL          0x0033
 #define PBL_PP_ENDPOINT_APP_RUN_STATE        0x0034
 #define PBL_PP_ENDPOINT_IMAGING              0x0035
@@ -110,7 +109,15 @@ enum pbl_pp_capability : uint32_t {
   PBL_PP_CAP_SETTINGS_SYNC = 1U << 23,
   /** Phone tracks which notification the watch is displaying. */
   PBL_PP_CAP_NOTIFICATION_WINDOW_STATE = 1U << 26,
+  /** Phone reads and writes 64-bit times where a format has a 64-bit variant. */
+  PBL_PP_CAP_TIME64 = 1U << 31,
 };
+
+/** @brief Latest time accepted in a 64-bit time from the phone, 9999-12-31 23:59:59 UTC. */
+#define PBL_PP_TIME64_MAX 253402300799LL
+
+/** @brief Whether a 64-bit time from the phone is in range, from the epoch to PBL_PP_TIME64_MAX. */
+#define PBL_PP_TIME64_VALID(t) ((t) >= 0 && (t) <= PBL_PP_TIME64_MAX)
 
 /** @brief Capabilities as sent by the phone, bit for bit as @ref pbl_pp_capability. */
 struct PBL_PACKED pbl_pp_capabilities {
@@ -144,16 +151,21 @@ struct PBL_PACKED pbl_pp_capabilities {
       bool notification_window_state_support : 1;
       bool app_permissions_support : 1;
       bool multiple_language_packs_support : 1;
-      uint8_t even_more_padded_bits : 1;
+      bool weather_db_sized_records_support : 1;
       /** A description of the watch's platform ends the version response. */
       bool platform_info_appended : 1;
+      /**
+       * 64-bit times in the protocol: the side that sets it reads 64-bit times wherever a
+       * format has a 64-bit variant, and expects them from the other side if both set it.
+       */
+      bool time64_support : 1;
     };
     /** All capability bits. */
     uint64_t flags;
   };
 };
 
-/** @brief Operating system of the phone, as reported by the Pebble mobile app. */
+/** @brief Operating system of the host, as it reports it. */
 enum pbl_pp_remote_os : uint8_t {
   PBL_PP_REMOTE_OS_UNKNOWN = 0,
   PBL_PP_REMOTE_OS_IOS = 1,

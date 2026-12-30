@@ -3,7 +3,7 @@
 
 #pragma once
 
-#include <applib/applib_malloc.auto.h>
+#include <pebble/applib/applib_malloc.h>
 
 #define UPNG_MALLOC(size) applib_malloc(size)
 #define UPNG_FREE(ptr)    applib_free(ptr)

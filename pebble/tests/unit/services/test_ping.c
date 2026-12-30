@@ -1,0 +1,134 @@
+/* SPDX-FileCopyrightText: 2026 Core Devices LLC */
+/* SPDX-License-Identifier: Apache-2.0 */
+
+#include <time.h>
+
+#include <pbl/pp/session.h>
+
+#include <fff.h>
+#include <pbl_test.h>
+#include <pebble/core/event_loop.h>
+#include <pebble/ui/dialogs/simple_dialog.h>
+#include <pebble/ui/modals/modal_manager.h>
+
+extern void ping_protocol_msg_callback(struct pbl_pp_session *session, const uint8_t *data,
+                                       size_t length);
+
+#define MAX_CALLBACKS 8
+
+static pbl_work_call_fn_t s_callbacks[MAX_CALLBACKS];
+static int s_num_callbacks;
+static int s_num_dialogs;
+static SimpleDialog s_dialog;
+
+void main_work_call(pbl_work_call_fn_t callback, void *data) {
+  pbl_test_assert(s_num_callbacks < MAX_CALLBACKS);
+  s_callbacks[s_num_callbacks++] = callback;
+}
+
+bool pbl_sys_work_call(pbl_work_call_fn_t callback, void *data) {
+  return true;
+}
+
+FAKE_VALUE_FUNC(int, pbl_pp_send, struct pbl_pp_session *, uint16_t, const uint8_t *, size_t,
+                uint32_t);
+
+struct pbl_pp_session *pbl_pp_session_get_system(void) {
+  return nullptr;
+}
+
+bool battery_is_usb_connected(void) {
+  return false;
+}
+
+bool accel_is_idle(void) {
+  return false;
+}
+
+time_t pbl_realtime(void) {
+  return 0;
+}
+
+SimpleDialog *simple_dialog_create(const char *dialog_name) {
+  s_num_dialogs++;
+  s_dialog = (SimpleDialog){};
+  return &s_dialog;
+}
+
+Dialog *simple_dialog_get_dialog(SimpleDialog *simple_dialog) {
+  return &simple_dialog->dialog;
+}
+
+void simple_dialog_push(SimpleDialog *simple_dialog, WindowStack *window_stack) {
+}
+
+void dialog_set_callbacks(Dialog *dialog, const DialogCallbacks *callbacks,
+                          void *callback_context) {
+  dialog->callbacks = *callbacks;
+  dialog->callback_context = callback_context;
+}
+
+void dialog_set_background_color(Dialog *dialog, GColor background_color) {
+}
+
+void dialog_set_text_color(Dialog *dialog, GColor text_color) {
+}
+
+void dialog_set_text(Dialog *dialog, const char *text) {
+}
+
+WindowStack *modal_manager_get_window_stack(ModalPriority priority) {
+  return nullptr;
+}
+
+static void prv_run_callbacks(void) {
+  for (int i = 0; i < s_num_callbacks; i++) {
+    s_callbacks[i](nullptr);
+  }
+  s_num_callbacks = 0;
+}
+
+static void prv_dismiss_dialog(void) {
+  s_dialog.dialog.callbacks.unload(s_dialog.dialog.callback_context);
+}
+
+static void prv_receive_ping(uint8_t cookie) {
+  const uint8_t ping[] = {0x00, 0x00, 0x00, 0x00, cookie, 0x00};
+  ping_protocol_msg_callback(nullptr, ping, sizeof(ping));
+}
+
+PBL_TEST_SETUP(ping) {
+  s_num_callbacks = 0;
+  RESET_FAKE(pbl_pp_send);
+  pbl_pp_send_fake.return_val = 0;
+  s_num_dialogs = 0;
+}
+
+PBL_TEST_TEARDOWN(ping) {
+  prv_run_callbacks();
+  if (s_num_dialogs) {
+    prv_dismiss_dialog();
+  }
+}
+
+PBL_TEST(ping, burst_shows_one_dialog) {
+  for (int i = 0; i < 100; i++) {
+    prv_receive_ping(i);
+  }
+  prv_run_callbacks();
+
+  pbl_test_assert_eq(pbl_pp_send_fake.call_count, 100);
+  pbl_test_assert_eq(s_num_dialogs, 1);
+}
+
+PBL_TEST(ping, dialog_shown_again_once_dismissed) {
+  prv_receive_ping(0);
+  prv_run_callbacks();
+  prv_dismiss_dialog();
+
+  prv_receive_ping(1);
+  prv_run_callbacks();
+
+  pbl_test_assert_eq(pbl_pp_send_fake.call_count, 2);
+  pbl_test_assert_eq(s_num_dialogs, 2);
+}

@@ -8,7 +8,7 @@
 #include <pbl/drivers/clk.h>
 #include <pbl/drivers/dma.h>
 #include <pbl/drivers/pinctrl.h>
-#include <pbl/drivers/uart.h>
+#include <pbl/drivers/uart/driver.h>
 #include <pbl/kernel/cache.h>
 #include <pbl/kernel/compiler.h>
 #include <pbl/kernel/irq.h>
@@ -18,10 +18,11 @@
  * @ingroup drivers_uart
  * @brief @ref drivers_uart driver for the SF32LB USART.
  *
- * Bytes are sent polled. Received bytes come from the receive interrupt or, with a receive DMA
- * channel, from a cyclic transfer into a receive buffer, drained when the line goes idle and at
- * each half of the buffer. Deep sleep is blocked while reception is enabled. An instance connects
- * its interrupt itself, with priority @c CONFIG_UART_SF32LB_IRQ_PRIO:
+ * Bytes are sent from the transmit buffer, one per transmit interrupt, deep sleep
+ * blocked until the transmission completes. Received bytes come from the receive interrupt or, with
+ * a receive DMA channel, from a cyclic transfer into a receive buffer, drained when the line goes
+ * idle and at each half of the buffer. Deep sleep is blocked while reception is enabled. An
+ * instance connects its interrupt itself, with priority @c CONFIG_UART_SF32LB_IRQ_PRIO:
  *
  * @code{.c}
  * static const struct pbl_dma_chan s_usart1_rx_dma =
@@ -41,6 +42,7 @@
 struct pbl_uart_sf32lb_state {
   uint32_t rx_pos;
   bool tx_pending;
+  bool tx_busy;
 };
 /** @endcond */
 
@@ -87,7 +89,7 @@ extern const struct pbl_uart_ops pbl_uart_sf32lb_ops;
   static struct pbl_uart_sf32lb_state sym##_sf32lb_state;                                          \
   __VA_OPT__(                                                                                      \
       static uint8_t sym##_rx_buf[PBL_UART_SF32LB_RX_BUF_SIZE] PBL_ALIGNED(PBL_DCACHE_LINE_SIZE);) \
-  PBL_DEVICE_INSTANCE(sym, struct pbl_uart_sf32lb, struct pbl_uart, uart){                         \
+  PBL_DEVICE_INSTANCE(sym, struct pbl_uart_sf32lb, struct pbl_uart, uart) = {                      \
     .uart = PBL_UART_INIT(sym, _name, nullptr, &pbl_uart_sf32lb_ops, _baudrate),                   \
     .state = &sym##_sf32lb_state,                                                                  \
     .base = (_base),                                                                               \

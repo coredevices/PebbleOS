@@ -1,0 +1,24 @@
+From 0000000000000000000000000000000000000000 Mon Sep 17 00:00:00 2001
+From: Gerard Marull-Paretas <gerard@teslabs.com>
+Date: Sun, 20 Dec 2026 18:00:00 +0100
+Subject: [PATCH] dt-bindings: arm: stm32: Add NUCLEO-H743ZI
+
+Document the ST NUCLEO-H743ZI, the Nucleo-144 board of the STM32H743.
+---
+ arm/stm32/stm32.yaml | 1 +
+ 1 file changed, 1 insertion(+)
+
+diff --git a/arm/stm32/stm32.yaml b/arm/stm32/stm32.yaml
+index 167f065..baf3e08 100644
+--- a/arm/stm32/stm32.yaml
++++ b/arm/stm32/stm32.yaml
+@@ -51,6 +51,7 @@ properties:
+           - enum:
+               - st,stm32h743i-disco
+               - st,stm32h743i-eval
++              - st,stm32h743zi-nucleo
+           - const: st,stm32h743
+       - items:
+           - enum:
+-- 
+2.45.2

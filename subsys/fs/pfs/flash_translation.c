@@ -5,6 +5,8 @@
 
 #include "pfs.h"
 
+#include <errno.h>
+
 #include <pbl/board/partitions.h>
 #include <pbl/drivers/flash.h>
 #include <pbl/kernel/assert.h>
@@ -100,38 +102,49 @@ static uint8_t prv_ftl_get_layout_version(void) {
   return flash_version;
 }
 
-void ftl_add_region(uint32_t region_start, uint32_t region_end, bool erase_new_region) {
+int ftl_add_region(uint32_t region_start, uint32_t region_end, bool erase_new_region) {
+  int ret;
+
   // check if this region equals the next region, if so, then add next region
   // (bounds check first: the array reads below are only valid when idx is in range)
-  if ((s_next_region_idx < TOTAL_NUM_FLASH_REGIONS) &&
-      (region_start == s_region_list[s_next_region_idx].start) &&
-      (region_end == s_region_list[s_next_region_idx].end)) {
-    s_next_region_idx++;
-    // failure, should never happen
-  } else {
+  if ((s_next_region_idx >= TOTAL_NUM_FLASH_REGIONS) ||
+      (region_start != s_region_list[s_next_region_idx].start) ||
+      (region_end != s_region_list[s_next_region_idx].end)) {
     PBL_LOG_WRN("Filesystem: Uh oh, we somehow added regions in the wrong order, %" PRIu32
                 " %" PRIu32,
                 region_start, region_end);
-    return;
+    return -EINVAL;
   }
 
-  // erase if asked to
   if (erase_new_region) {
-    pbl_flash_erase(FLASH, region_start, region_end - region_start);
+    ret = pbl_flash_erase(FLASH, region_start, region_end - region_start);
+    if (ret != 0) {
+      PBL_LOG_ERR("Filesystem: region 0x%" PRIx32 " not added, erase failed: %d", region_start,
+                  ret);
+      return ret;
+    }
   }
 
+  s_next_region_idx++;
   s_ftl_size += (region_end - region_start);
 
   // call back to PFS to make sure it realizes there is more space to place files.
   pfs_set_size(s_ftl_size, erase_new_region);
+
+  return 0;
 }
 
-void ftl_populate_region_list(void) {
+int ftl_populate_region_list(void) {
   uint8_t flash_layout_version = prv_ftl_get_layout_version();
+  int ret;
+
   PBL_LOG_DBG("Flash Layout Version: %u", flash_layout_version);
 
   for (unsigned int i = s_next_region_idx; i < flash_layout_version; i++) {
-    ftl_add_region(s_region_list[i].start, s_region_list[i].end, false);
+    ret = ftl_add_region(s_region_list[i].start, s_region_list[i].end, false);
+    if (ret != 0) {
+      return ret;
+    }
   }
 
   // at this point we have found all the regions that already exist on the flash
@@ -139,64 +152,76 @@ void ftl_populate_region_list(void) {
   pfs_reboot_cleanup();
 
   for (unsigned int i = s_next_region_idx; i < TOTAL_NUM_FLASH_REGIONS; i++) {
-    ftl_add_region(s_region_list[i].start, s_region_list[i].end, true);
+    ret = ftl_add_region(s_region_list[i].start, s_region_list[i].end, true);
+    if (ret != 0) {
+      return ret;
+    }
   }
 
   PBL_LOG_DBG("Filesystem: New size - %" PRId32 " Kb", (s_ftl_size / 1024));
+
+  return 0;
 }
 
 uint32_t ftl_get_size(void) {
   return s_ftl_size;
 }
 
-static void prv_ftl_operation(uint8_t *buffer, uint32_t size, uint32_t offset,
-                              FTLOperation operation) {
+static int prv_ftl_operation(uint8_t *buffer, uint32_t size, uint32_t offset,
+                             FTLOperation operation) {
   uint32_t curr_virt_offset_begin = 0;
   uint32_t curr_virt_offset_end = 0;
+  int ret = 0;
 
   // iterate through all regions and perform read, write, or erase
   for (unsigned int idx = 0; (idx < s_next_region_idx) && (size != 0); idx++) {
     curr_virt_offset_end += prv_region_size(idx);
     if (offset < curr_virt_offset_end) {
       uint32_t bytes = PBL_MIN(curr_virt_offset_end - offset, size);
+      uint32_t addr = s_region_list[idx].start + offset - curr_virt_offset_begin;
 
       if (operation == FTLRead) {
-        pbl_flash_read(FLASH, s_region_list[idx].start + offset - curr_virt_offset_begin, buffer,
-                       bytes);
+        ret = pbl_flash_read(FLASH, addr, buffer, bytes);
       } else if (operation == FTLWrite) {
-        pbl_flash_write(FLASH, s_region_list[idx].start + offset - curr_virt_offset_begin, buffer,
-                        bytes);
+        ret = pbl_flash_write(FLASH, addr, buffer, bytes);
       } else if (operation == FTLEraseSubsector) {
         PBL_ASSERTN(size == SUBSECTOR_SIZE_BYTES);
-        pbl_flash_erase(FLASH, s_region_list[idx].start + offset - curr_virt_offset_begin,
-                        SUBSECTOR_SIZE_BYTES);
+        ret = pbl_flash_erase(FLASH, addr, SUBSECTOR_SIZE_BYTES);
       } else if (operation == FTLEraseSector) {
         PBL_ASSERTN(size == SECTOR_SIZE_BYTES);
-        pbl_flash_erase(FLASH, s_region_list[idx].start + offset - curr_virt_offset_begin,
-                        SECTOR_SIZE_BYTES);
+        ret = pbl_flash_erase(FLASH, addr, SECTOR_SIZE_BYTES);
+      }
+
+      if (ret != 0) {
+        return ret;
       }
 
       size -= bytes;
       offset += bytes;
+      if (buffer != nullptr) {
+        buffer += bytes;
+      }
     }
     curr_virt_offset_begin = curr_virt_offset_end;
   }
+
+  return (size == 0) ? 0 : -EINVAL;
 }
 
-void ftl_read(void *buffer, size_t size, uint32_t offset) {
-  prv_ftl_operation(buffer, size, offset, FTLRead);
+int ftl_read(void *buffer, size_t size, uint32_t offset) {
+  return prv_ftl_operation(buffer, size, offset, FTLRead);
 }
 
-void ftl_write(const void *buffer, size_t size, uint32_t offset) {
-  prv_ftl_operation((void *)buffer, size, offset, FTLWrite);
+int ftl_write(const void *buffer, size_t size, uint32_t offset) {
+  return prv_ftl_operation((void *)buffer, size, offset, FTLWrite);
 }
 
-void ftl_erase_sector(uint32_t size, uint32_t offset) {
-  prv_ftl_operation(nullptr /* not needed for erase */, size, offset, FTLEraseSector);
+int ftl_erase_sector(uint32_t size, uint32_t offset) {
+  return prv_ftl_operation(nullptr /* not needed for erase */, size, offset, FTLEraseSector);
 }
 
-void ftl_erase_subsector(uint32_t size, uint32_t offset) {
-  prv_ftl_operation(nullptr /* not needed for erase */, size, offset, FTLEraseSubsector);
+int ftl_erase_subsector(uint32_t size, uint32_t offset) {
+  return prv_ftl_operation(nullptr /* not needed for erase */, size, offset, FTLEraseSubsector);
 }
 
 void ftl_format(void) {

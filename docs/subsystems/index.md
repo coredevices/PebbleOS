@@ -10,18 +10,24 @@ it at link time, and a Kconfig option selects the backend.
 
 analytics.md
 bluetooth.md
+canopen.md
 coredump.md
 crc.md
 crypto.md
 fs.md
+haptics.md
 i18n.md
 input.md
 logging.md
 pp/index.md
 profiler.md
+rtt.md
+sensing.md
 shell.md
 console.md
 task_watchdog.md
+usb.md
+wire.md
 ```
 
 The {apidoc}`API reference <subsys>` documents every subsystem's interface.

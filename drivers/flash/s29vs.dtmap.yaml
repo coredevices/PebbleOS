@@ -1,0 +1,13 @@
+# SPDX-FileCopyrightText: 2026 Core Devices LLC
+# SPDX-License-Identifier: Apache-2.0
+
+compatible: spansion,s29vs128r
+config: FLASH_S29VS
+class: flash
+define: PBL_FLASH_S29VS_DEFINE
+args:
+  - name: true
+  - parent: memc
+  - reg: 0
+  - size: 0
+  - gpio: reset

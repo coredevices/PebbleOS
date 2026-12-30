@@ -1,0 +1,10 @@
+# SPDX-FileCopyrightText: 2026 Core Devices LLC
+# SPDX-License-Identifier: Apache-2.0
+
+config NVMEM_POSIX
+    bool "POSIX"
+    default y
+    depends on SOC_POSIX
+    help
+      Read and write access to the words the host keeps across a restart
+      of the process, as retained registers survive a reset.

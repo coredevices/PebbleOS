@@ -1,0 +1,17 @@
+# SPDX-FileCopyrightText: 2026 Core Devices LLC
+# SPDX-License-Identifier: Apache-2.0
+
+compatible: maxim,max14690
+config: CHARGER_MAX14690
+class: charger
+define: PBL_CHARGER_MAX14690_DEFINE
+symbol: "{sym}_charger"
+args:
+  - self: max14690
+  - irq: 0
+  - prop: maxim,fast-charge-current-microamp
+  - phandle: monitored-battery
+    as: battery
+  - io-channel: mon
+  - pinctrl: default
+    optional: true

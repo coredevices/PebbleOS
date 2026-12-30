@@ -11,4 +11,12 @@ expect:
   - 'settings: changed level'
   - 'settings: level exists after deleting it: no'
   - 'Sample done'
-roles: [flash]
+roles:
+  - flash
+integration:
+  - qemu_pebble/m33
+  - qemu_pebble/rv32
+  - stm32h747i_disco/m7
+  - nrf52840dk
+  - nrf54l15dk/cpuapp
+  - nrf54lm20dk/cpuapp

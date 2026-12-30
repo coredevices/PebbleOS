@@ -1,0 +1,61 @@
+# SPDX-License-Identifier: (GPL-2.0-only OR BSD-2-Clause)
+%YAML 1.2
+---
+$id: http://devicetree.org/schemas/display/ilitek,ili9320.yaml#
+$schema: http://devicetree.org/meta-schemas/core.yaml#
+
+title: TFT panels on the ILITEK ILI9320 driver IC, on a memory bus
+
+maintainers:
+  - Gerard Marull-Paretas <gerard@teslabs.com>
+
+description:
+  TFT panels with frame memory, of 240 columns by 320 lines, written in RGB565
+  over the 16-bit parallel interface of the driver IC, wired to a chip select
+  of the memory controller the node is a child of. An address line of the
+  controller is the register select, so the panel has an index register and a
+  data register.
+
+allOf:
+  - $ref: /schemas/memory-controllers/mc-peripheral-props.yaml#
+
+properties:
+  compatible:
+    const: ilitek,ili9320
+
+  reg:
+    items:
+      - description: Index register.
+      - description: Data register.
+
+  reg-io-width:
+    const: 2
+
+  rotation:
+    $ref: /schemas/types.yaml#/definitions/uint32
+    enum: [0, 180]
+    description: Mounting rotation of the panel, in degrees counter clockwise.
+
+required:
+  - compatible
+  - reg
+  - reg-io-width
+
+unevaluatedProperties: false
+
+examples:
+  - |
+    memory-controller {
+        #address-cells = <1>;
+        #size-cells = <1>;
+
+        display@64000000 {
+            compatible = "ilitek,ili9320";
+            reg = <0x64000000 0x2>, <0x65000000 0x2>;
+            reg-io-width = <2>;
+            st,fmc2-ebi-cs-transaction-type = <0>;
+            st,fmc2-ebi-cs-buswidth = <16>;
+            st,fmc2-ebi-cs-address-setup-ns = <45>;
+            st,fmc2-ebi-cs-data-setup-ns = <100>;
+        };
+    };

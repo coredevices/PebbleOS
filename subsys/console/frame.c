@@ -11,15 +11,19 @@
 #include <pbl/kernel/work.h>
 #include <pbl/pp/transports/console.h>
 #include <pbl/util/base64.h>
+#include <pbl/util/math.h>
 
 #define ESC 0x1b
 
 #define SEQ_LEN     1U
 #define CRC_LEN     sizeof(uint32_t)
 #define RAW_MAX     (SEQ_LEN + PBL_CONSOLE_FRAME_MTU + CRC_LEN)
-#define B64_MAX     ((RAW_MAX + 2U) / 3U * 4U)
+#define B64_MAX     (PBL_DIV_ROUND_UP(RAW_MAX, 3U) * 4U)
 #define ACK_RAW_LEN (SEQ_LEN + 1U + CRC_LEN)
 #define ACK_B64_LEN 8U
+
+#ifdef CONFIG_CONSOLE_INPUT
+PBL_ITERABLE_SECTION_DECLARE(const struct pbl_console_channel, con_channels);
 
 enum rx_state {
   RX_TEXT,
@@ -43,6 +47,7 @@ static int s_last_seq = -1;
 // while another is handled fails its CRC, and the host answers the repeated frame.
 static char s_ack_buf[ACK_B64_LEN];
 static size_t s_ack_len;
+#endif
 
 // Under the console lock.
 static uint8_t s_tx_raw[RAW_MAX];
@@ -76,6 +81,7 @@ void pbl_console_frame_send(char channel, uint8_t seq, const void *data, size_t 
   pbl_console_unlock();
 }
 
+#ifdef CONFIG_CONSOLE_INPUT
 static void prv_process_frame(void *unused) {
   const char channel = s_rx_buf[0];
   const int raw_len =
@@ -102,6 +108,11 @@ static void prv_process_frame(void *unused) {
       pbl_pp_console_receive(payload, payload_len);
     }
 #endif
+    PBL_ITERABLE_SECTION_FOREACH(const struct pbl_console_channel, con_channels, ch) {
+      if (ch->channel == channel) {
+        ch->receive(payload, payload_len);
+      }
+    }
     s_last_seq = (seq == 0U) ? -1 : seq;
   }
 
@@ -112,14 +123,21 @@ static void prv_process_frame(void *unused) {
 
 static void prv_process_ack(void *unused) {
   uint8_t raw[ACK_RAW_LEN];
-  [[maybe_unused]] const int raw_len = pbl_base64_decode(raw, sizeof(raw), s_ack_buf, ACK_B64_LEN);
+  const int raw_len = pbl_base64_decode(raw, sizeof(raw), s_ack_buf, ACK_B64_LEN);
+
+  if (raw_len != (int)ACK_RAW_LEN ||
+      prv_crc(CONSOLE_FRAME_CHANNEL_ACK, raw, ACK_RAW_LEN) != PBL_CRC32_RESIDUE) {
+    return;
+  }
 
 #ifdef CONFIG_PP_TRANSPORT_CONSOLE
-  if (raw_len == (int)ACK_RAW_LEN &&
-      prv_crc(CONSOLE_FRAME_CHANNEL_ACK, raw, ACK_RAW_LEN) == PBL_CRC32_RESIDUE) {
-    pbl_pp_console_ack(raw[SEQ_LEN]);
-  }
+  pbl_pp_console_ack(raw[SEQ_LEN]);
 #endif
+  PBL_ITERABLE_SECTION_FOREACH(const struct pbl_console_channel, con_channels, ch) {
+    if (ch->ack != nullptr) {
+      ch->ack(raw[SEQ_LEN]);
+    }
+  }
 }
 
 static bool prv_is_frame_char(char c) {
@@ -171,6 +189,11 @@ void pbl_console__frame_input_from_isr(char c, void (*text_input)(char c)) {
       }
       break;
     case RX_FRAME_END:
+      // A frame cut short, by a host that went away, and the start of the next
+      if (c == '_') {
+        s_rx_state = RX_CHANNEL;
+        break;
+      }
       s_rx_state = RX_TEXT;
       if (c == '\\' && !s_rx_dropping && s_rx_len > 1U) {
         s_rx_pending = true;
@@ -189,6 +212,10 @@ void pbl_console__frame_input_from_isr(char c, void (*text_input)(char c)) {
       }
       break;
     case RX_ACK_END:
+      if (c == '_') {
+        s_rx_state = RX_CHANNEL;
+        break;
+      }
       s_rx_state = RX_TEXT;
       if (c == '\\' && s_ack_len == ACK_B64_LEN) {
         pbl_sys_work_call_high_from_isr(prv_process_ack, nullptr);
@@ -196,3 +223,4 @@ void pbl_console__frame_input_from_isr(char c, void (*text_input)(char c)) {
       break;
   }
 }
+#endif

@@ -1,0 +1,17 @@
+# SPDX-FileCopyrightText: 2026 Core Devices LLC
+# SPDX-License-Identifier: Apache-2.0
+
+compatible:
+  - coredevices,bootloader-retained
+  - nvmem-rmem
+config: NVMEM_RMEM
+class: nvmem
+define: PBL_NVMEM_RMEM_DEFINE
+args:
+  - name: true
+  - reg: 0
+  - size: 0
+  - compatible: true
+    values:
+      coredevices,bootloader-retained: "true"
+      nvmem-rmem: "false"

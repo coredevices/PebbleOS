@@ -1,0 +1,23 @@
+# SPDX-FileCopyrightText: 2026 Core Devices LLC
+# SPDX-License-Identifier: Apache-2.0
+
+console_uart: usart1
+status_led: led_green
+flash: flash0
+die_temp: adc3
+rtc: rtc
+udc: usbotg_hs
+extram: fmc
+display: ltdc
+touch: touchscreen
+backlight: panel
+speaker: speaker
+mic: mic
+gpu: dma2d
+watchdog: iwdg
+rng: rng
+crc: crc
+socinfo: romem
+system_clocksource: lptimer1_timer
+system_clockevent: lptimer1_timer
+reset_cause: rcc

@@ -17,10 +17,10 @@
  * cycles, once: the kernel programs it for the next tick while threads run, and for the next
  * timeout when the CPU idles. Drivers know nothing about ticks.
  *
- * The system clock source and clock event device are @ref pbl_system_clocksource and
- * @ref pbl_system_clockevent, defined by the timer drivers of the SoC; one device may provide
- * both. The kernel initializes them when the scheduler starts, or earlier through
- * pbl_device_init(). Both must keep running in every idle state the SoC enters.
+ * The system clock source and clock event device are the roles @ref SYSTEM_CLOCKSOURCE and
+ * @ref SYSTEM_CLOCKEVENT, which the board gives; one timer may provide both. The kernel
+ * initializes them when the scheduler starts, or earlier through pbl_clocksource_init() and
+ * pbl_clockevent_init(). Both must keep running in every idle state the SoC enters.
  *
  * @code{.c}
  * static uint32_t prv_read(const struct pbl_clocksource *cs) {
@@ -42,132 +42,66 @@
 struct pbl_clocksource;
 struct pbl_clockevent;
 
-/** @brief Clock source operations. */
-struct pbl_clocksource_ops {
-  /** Read the counter. Called with interrupts masked; must not block. */
-  uint32_t (*read)(const struct pbl_clocksource *cs);
-};
+/** @brief The system clock source. */
+extern const struct pbl_clocksource *const SYSTEM_CLOCKSOURCE;
 
-/** @brief Clock source: a free-running counter. */
-struct pbl_clocksource {
-  /** Device. */
-  struct pbl_device dev;
-  /** Driver operations. */
-  const struct pbl_clocksource_ops *ops;
-  /** Counter mask, 2^bits - 1. */
-  uint32_t mask;
-};
-
-/** @brief Clock event device operations. */
-struct pbl_clockevent_ops {
-  /**
-   * Raise the event after @p delta cycles, replacing any event pending. Called with interrupts
-   * masked; @p delta is within the device limits.
-   */
-  void (*set_next)(const struct pbl_clockevent *ce, uint32_t delta);
-  /** Cancel any event pending. Called with interrupts masked. */
-  void (*shutdown)(const struct pbl_clockevent *ce);
-};
-
-/** @brief Clock event device: a one-shot timer interrupt. */
-struct pbl_clockevent {
-  /** Device. */
-  struct pbl_device dev;
-  /** Driver operations. */
-  const struct pbl_clockevent_ops *ops;
-  /** Shortest delay the device can generate, in its cycles. */
-  uint32_t min_delta;
-  /** Longest delay the device can generate, in its cycles. */
-  uint32_t max_delta;
-};
+/** @brief The system clock event device. */
+extern const struct pbl_clockevent *const SYSTEM_CLOCKEVENT;
 
 /**
- * @brief Clock source initializer.
- *
- * @param sym Symbol of the device instance, with its state defined by PBL_DEVICE_STATE_DEFINE().
- * @param _name Name.
- * @param _init Init function, which must set the rate with pbl_clocksource_set_hz() or
- *              pbl_clocksource_set_mhz().
- * @param _parent Parent device, or NULL.
- * @param _ops Driver operations.
- * @param _bits Counter width.
- */
-#define PBL_CLOCKSOURCE_INIT(sym, _name, _init, _parent, _ops, _bits)                 \
-  {                                                                                   \
-    .dev = PBL_DEVICE_INIT_CLASS(sym, _name, _init, _parent, &pbl_clocksource_class), \
-    .ops = (_ops),                                                                    \
-    .mask = (uint32_t)((1ULL << (_bits)) - 1U),                                       \
-  }
-
-/**
- * @brief Clock event device initializer.
- *
- * @param sym Symbol of the device instance, with its state defined by PBL_DEVICE_STATE_DEFINE().
- * @param _name Name.
- * @param _init Init function, which must set the rate with pbl_clockevent_set_hz().
- * @param _parent Parent device, or NULL.
- * @param _ops Driver operations.
- * @param _min Shortest delay, in cycles.
- * @param _max Longest delay, in cycles.
- */
-#define PBL_CLOCKEVENT_INIT(sym, _name, _init, _parent, _ops, _min, _max)            \
-  {                                                                                  \
-    .dev = PBL_DEVICE_INIT_CLASS(sym, _name, _init, _parent, &pbl_clockevent_class), \
-    .ops = (_ops),                                                                   \
-    .min_delta = (_min),                                                             \
-    .max_delta = (_max),                                                             \
-  }
-
-/** @cond INTERNAL_HIDDEN */
-extern const struct pbl_device_class pbl_clocksource_class;
-extern const struct pbl_device_class pbl_clockevent_class;
-/** @endcond */
-
-/** @brief The system clock source, defined by the SoC's timer driver. */
-extern const struct pbl_clocksource *const pbl_system_clocksource;
-
-/** @brief The system clock event device, defined by the SoC's timer driver. */
-extern const struct pbl_clockevent *const pbl_system_clockevent;
-
-/**
- * @brief Set the rate of a clock source.
- *
- * Called by the driver from its init, and again whenever the rate changes, for instance after a
- * low-power oscillator calibration. Time stays continuous across changes.
+ * @brief Bring a clock source up.
  *
  * @param cs Clock source.
- * @param hz Counter rate.
+ * @return 0 on success, or a negative errno.
  */
-void pbl_clocksource_set_hz(const struct pbl_clocksource *cs, uint32_t hz);
+int pbl_clocksource_init(const struct pbl_clocksource *cs);
 
 /**
- * @brief Set the rate of a clock source, with millihertz resolution.
- *
- * As pbl_clocksource_set_hz(), for counters whose rate is not a whole number of hertz, such as a
- * calibrated RC oscillator.
+ * @brief Read the counter of a clock source.
  *
  * @param cs Clock source.
- * @param mhz Counter rate, in millihertz.
+ * @return Counter value, within pbl_clocksource_get_mask().
  */
-void pbl_clocksource_set_mhz(const struct pbl_clocksource *cs, uint64_t mhz);
+uint32_t pbl_clocksource_read(const struct pbl_clocksource *cs);
 
 /**
- * @brief Set the rate of a clock event device.
+ * @brief Get the mask of the counter bits of a clock source.
  *
- * Called by the driver from its init, and again whenever the rate changes.
- *
- * @param ce Clock event device.
- * @param hz Rate of the cycles the device counts delays in.
+ * @param cs Clock source.
+ * @return Mask, the counter wrapping past it.
  */
-void pbl_clockevent_set_hz(const struct pbl_clockevent *ce, uint32_t hz);
+uint32_t pbl_clocksource_get_mask(const struct pbl_clocksource *cs);
 
 /**
- * @brief Report a clock event.
- *
- * Called by the driver from its interrupt handler.
+ * @brief Bring a clock event device up.
  *
  * @param ce Clock event device.
+ * @return 0 on success, or a negative errno.
  */
-void pbl_clockevent_handler(const struct pbl_clockevent *ce);
+int pbl_clockevent_init(const struct pbl_clockevent *ce);
+
+/**
+ * @brief Raise the event of a clock event device once, a number of its cycles from now.
+ *
+ * @param ce Clock event device.
+ * @param delta Cycles, from pbl_clockevent_get_min_delta() to pbl_clockevent_get_max_delta().
+ */
+void pbl_clockevent_set_next(const struct pbl_clockevent *ce, uint32_t delta);
+
+/**
+ * @brief Get the shortest delay of a clock event device.
+ *
+ * @param ce Clock event device.
+ * @return Delay, in cycles.
+ */
+uint32_t pbl_clockevent_get_min_delta(const struct pbl_clockevent *ce);
+
+/**
+ * @brief Get the longest delay of a clock event device.
+ *
+ * @param ce Clock event device.
+ * @return Delay, in cycles.
+ */
+uint32_t pbl_clockevent_get_max_delta(const struct pbl_clockevent *ce);
 
 /** @} */

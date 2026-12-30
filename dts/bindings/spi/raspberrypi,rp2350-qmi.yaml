@@ -1,0 +1,68 @@
+# SPDX-FileCopyrightText: 2026 Google LLC
+# SPDX-License-Identifier: (GPL-2.0-only OR BSD-2-Clause)
+%YAML 1.2
+---
+$id: http://devicetree.org/schemas/spi/raspberrypi,rp2350-qmi.yaml#
+$schema: http://devicetree.org/meta-schemas/core.yaml#
+
+title: Raspberry Pi RP2350 QMI controller
+
+maintainers:
+  - Liam McLoughlin <lmcloughlin@google.com>
+
+description:
+  RP2350 QSPI Memory Interface (QMI) controller with a memory-mapped XIP window
+  for external SPI NOR flash.
+
+allOf:
+  - $ref: /schemas/spi/spi-controller.yaml#
+
+properties:
+  compatible:
+    const: raspberrypi,rp2350-qmi
+
+  reg:
+    items:
+      - description: QMI registers
+      - description: memory-mapped XIP window
+
+  reg-names:
+    items:
+      - const: qmi
+      - const: qmi_mm
+
+  raspberrypi,xip-cache:
+    $ref: /schemas/types.yaml#/definitions/phandle
+    description: Phandle to the RP2350 XIP cache node.
+
+  clocks:
+    maxItems: 1
+
+required:
+  - compatible
+  - reg
+  - reg-names
+  - raspberrypi,xip-cache
+  - clocks
+
+unevaluatedProperties: false
+
+examples:
+  - |
+    spi@400d0000 {
+        compatible = "raspberrypi,rp2350-qmi";
+        reg = <0x400d0000 0x4000>, <0x10000000 0x1000000>;
+        reg-names = "qmi", "qmi_mm";
+        raspberrypi,xip-cache = <&xip>;
+        clocks = <&clocks 2>;
+        #address-cells = <1>;
+        #size-cells = <0>;
+
+        flash@0 {
+            compatible = "jedec,spi-nor";
+            reg = <0>;
+            spi-max-frequency = <50000000>;
+            spi-rx-bus-width = <4>;
+            spi-tx-bus-width = <4>;
+        };
+    };

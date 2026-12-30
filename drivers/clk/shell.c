@@ -5,7 +5,7 @@
 #include <inttypes.h>
 #include <math.h>
 
-#include <pbl/drivers/clk.h>
+#include <pbl/drivers/clk/driver.h>
 #include <pbl/kernel/thread.h>
 #include <pbl/kernel/time.h>
 #include <pbl/shell/shell.h>
@@ -132,14 +132,14 @@ static int prv_cmd_cal_sample(const struct pbl_shell *sh, size_t argc, char **ar
   pbl_shell_print(sh, "gate %ld cycles", cycles);
   for (long i = 0; i < count; i++) {
     uint64_t t_ms = pbl_uptime_ms();
-    double hz;
+    float hz;
     int ret;
 
     ret = pbl_clk_cal_sample(cal, (uint32_t)cycles, &hz);
     if (ret != 0) {
       pbl_shell_print(sh, "%" PRIu64 " error %d", t_ms, ret);
     } else {
-      pbl_shell_print(sh, "%" PRIu64 " %" PRIu64, t_ms, (uint64_t)llround(hz * 1000.0));
+      pbl_shell_print(sh, "%" PRIu64 " %" PRIu64, t_ms, (uint64_t)llroundf(hz * 1000.0f));
     }
     if (period_ms > 0) {
       pbl_thread_sleep(PBL_MSEC((uint32_t)period_ms));

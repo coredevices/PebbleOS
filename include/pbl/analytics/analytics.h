@@ -84,7 +84,9 @@ struct pbl_analytics_collector {
 };
 
 /**
- * @brief Initialize the backends and start the hourly heartbeat timer.
+ * @brief Initialize the storages and start the hourly heartbeat timer.
+ *
+ * Metrics can be updated before, so it can run once the storages' dependencies are up.
  */
 void pbl_analytics_init(void);
 

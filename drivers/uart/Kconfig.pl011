@@ -1,0 +1,19 @@
+# SPDX-FileCopyrightText: 2026 Google LLC
+# SPDX-License-Identifier: Apache-2.0
+
+config UART_PL011
+    bool "Arm PL011 UART"
+    default y
+    depends on DT_HAS_ARM_PL011_ENABLED
+    select CLK
+    select PINCTRL if SOC_FAMILY_RPI
+    select RESET if SOC_FAMILY_RPI
+    help
+      Driver for the Arm PrimeCell PL011 UART controller.
+
+config UART_PL011_IRQ_PRIO
+    int "Interrupt priority"
+    default 0
+    depends on UART_PL011
+    help
+      Priority of the port interrupts.

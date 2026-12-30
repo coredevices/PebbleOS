@@ -490,7 +490,7 @@ class GBitmap_palette(Recognizer):
 #     type = 'AnimationAuxState'
 
 #     def is_type(self, aux, search_blocks):
-#         possible_aux = [gdb.parse_and_eval('kernel_applib_get_animation_state().aux'),
+#         possible_aux = [gdb.parse_and_eval('system_applib_get_animation_state().aux'),
 #                         gdb.parse_and_eval('s_app_state.animation_state.aux')]
 
 #         return aux in possible_aux
@@ -502,7 +502,7 @@ class GBitmap_palette(Recognizer):
 #     def is_type(self, animation, search_blocks):
 #         animations = []
 
-#         kernel_state = gdb.parse_and_eval('kernel_applib_get_animation_state()')
+#         kernel_state = gdb.parse_and_eval('system_applib_get_animation_state()')
 #         animations.extend(LinkedList(kernel_state['unscheduled_head'].dereference()))
 #         animations.extend(LinkedList(kernel_state['scheduled_head'].dereference()))
 

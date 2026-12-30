@@ -3,7 +3,7 @@
 
 #include <errno.h>
 
-#include <pbl/drivers/remoteproc.h>
+#include <pbl/drivers/remoteproc/driver.h>
 #include <pbl/shell/shell.h>
 #include <pbl/util/misc.h>
 

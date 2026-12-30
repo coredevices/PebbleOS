@@ -1,0 +1,46 @@
+# SPDX-FileCopyrightText: 2026 Core Devices LLC
+# SPDX-License-Identifier: Apache-2.0
+
+config SERVICE_ACCEL_MANAGER
+    bool "Accelerometer manager"
+    select SENSING if SENSOR_ACCEL
+    help
+      Accelerometer data subscription manager.
+
+if SERVICE_ACCEL_MANAGER
+
+config SERVICE_ACCEL_MANAGER_DEFAULT_SENSITIVITY
+    int "Default motion sensitivity"
+    range 0 100
+    default 55
+    help
+      Tap and shake sensitivity used until the user changes it.
+
+config SERVICE_ACCEL_MANAGER_SHAKE_THRESHOLD_MIN
+    int "Shake threshold at the highest sensitivity, in mm/s2"
+    range 0 1000000
+    default 613
+    help
+      Shake threshold at a motion sensitivity of 100%, and while high
+      sensitivity is on.
+
+config SERVICE_ACCEL_MANAGER_SHAKE_THRESHOLD_MAX
+    int "Shake threshold at the lowest sensitivity, in mm/s2"
+    range 0 1000000
+    default 17162
+    help
+      Shake threshold at a motion sensitivity of 0%.
+
+config SERVICE_ACCEL_MANAGER_BATCH_SAMPLES
+    int "Max accel samples batched per callback"
+    default 125 if SENSOR_IMU_LSM6DSO || SENSOR_IMU_BMI160
+    default 25
+    help
+      Maximum number of accelerometer samples delivered to a subscriber per
+      callback. Limited by the accelerometer FIFO depth.
+
+module = SERVICE_ACCEL_MANAGER
+module-str = Accelerometer manager
+source "subsys/logging/Kconfig.template.log_level"
+
+endif

@@ -43,22 +43,13 @@
  */
 
 /**
- * @brief NVIC priority of the kernel's own interrupts (tick, context switch).
+ * @brief Priority register value of the kernel's own interrupts (tick, context switch).
  *
- * Raw 8-bit priority register value, from @c CONFIG_KERNEL_IRQ_PRIO_KERNEL.
+ * Raw 8-bit value, the least urgent level of the controller.
  */
-#define PBL_IRQ_PRIO_KERNEL CONFIG_KERNEL_IRQ_PRIO_KERNEL
+#define PBL_IRQ_PRIO_KERNEL ARCH_IRQ_PRIO_KERNEL
 /**
- * @brief Most urgent NVIC priority from which kernel calls are allowed.
- *
- * Raw 8-bit priority register value (lower is more urgent), from
- * @c CONFIG_KERNEL_IRQ_PRIO_MAX_SYSCALL. pbl_irq_lock() masks this level and every less urgent
- * one.
- */
-#define PBL_IRQ_PRIO_MAX_SYSCALL CONFIG_KERNEL_IRQ_PRIO_MAX_SYSCALL
-
-/**
- * @brief Mask interrupts up to @ref PBL_IRQ_PRIO_MAX_SYSCALL.
+ * @brief Mask every interrupt that may call the kernel.
  *
  * Nestable; balance each call with pbl_irq_unlock(). Usable from threads and ISRs. Interrupts
  * flagged @ref PBL_IRQ_ZERO_LATENCY are not masked.
@@ -93,14 +84,37 @@ typedef uint16_t pbl_irq_t;
 #define PBL_IRQN(line) ((pbl_irq_t)PBL_SOC_IRQN_##line)
 
 /**
- * @brief Flag for an ISR that runs above @ref PBL_IRQ_PRIO_MAX_SYSCALL.
+ * @brief Flag for an ISR that runs above every other interrupt.
  *
- * pbl_irq_lock() does not mask it, and it must not call into the kernel. Required for any
- * priority more urgent than @ref PBL_IRQ_PRIO_MAX_SYSCALL, which is a build error otherwise.
+ * pbl_irq_lock() does not mask it, and it must not call into the kernel. It needs
+ * @c CONFIG_KERNEL_ZERO_LATENCY_IRQS, and its priority is ignored: such lines share the level
+ * reserved for them.
  */
 #define PBL_IRQ_ZERO_LATENCY (1U << 0)
 
+/**
+ * @def PBL_IRQ_RAM
+ * @brief Run a time-critical ISR, or a function it calls, from RAM.
+ *
+ * This may improve the response to the interrupt on SoCs whose flash is slow. Bind the line with
+ * PBL_IRQ_CONNECT_RAM(), PBL_IRQ_CONNECT_NUM_RAM() or PBL_IRQ_DIRECT_RAM() so that its entry runs
+ * from RAM too. What uses them selects @c CONFIG_RAMFUNC, without which binding such a line
+ * fails to build. Unlike @ref PBL_SECTION_RAM, the function may still be inlined, into
+ * flash code too.
+ */
+#ifdef CONFIG_RAMFUNC
+#define PBL_IRQ_RAM               PBL_SECTION(".ramfunc.text")
+#define PBL_IRQ_RAM_ASSERT(_name) static_assert(1, "")
+#else
+#define PBL_IRQ_RAM
+#define PBL_IRQ_RAM_ASSERT(_name) \
+  static_assert(0, _name ": a line bound to run from RAM needs CONFIG_RAMFUNC selected")
+#endif
+
 #include <pbl_arch_irq.h>
+
+/** @brief Least urgent priority an interrupt may have. */
+#define PBL_IRQ_PRIO_LOWEST ARCH_IRQ_PRIO_LOWEST
 
 /**
  * @brief Bind a SoC interrupt line to a handler at build time.
@@ -109,33 +123,73 @@ typedef uint16_t pbl_irq_t;
  * @c isr(). Expands to a definition at file scope.
  *
  * @param line Line name, as in @c soc_irqs.h.
- * @param prio Priority in controller units, 0 being the most urgent.
+ * @param prio Priority, 0 being the most urgent interrupt that may call the kernel.
  * @param isr Handler function.
  * @param arg Argument passed to @p isr, may be empty.
  * @param flags 0 or @ref PBL_IRQ_ZERO_LATENCY.
  */
 #define PBL_IRQ_CONNECT(line, prio, isr, arg, flags) \
-  ARCH_IRQ_CONNECT(PBL_SOC_IRQN_##line, #line, prio, isr, arg, flags)
+  ARCH_IRQ_CONNECT(PBL_SOC_IRQN_##line, #line, prio, isr, arg, flags, )
+
+/**
+ * @brief PBL_IRQ_CONNECT() for a time-critical line, its entry marked @ref PBL_IRQ_RAM.
+ *
+ * Mark @p isr with @ref PBL_IRQ_RAM too.
+ *
+ * @param line Line name, as in @c soc_irqs.h.
+ * @param prio Priority, 0 being the most urgent interrupt that may call the kernel.
+ * @param isr Handler function.
+ * @param arg Argument passed to @p isr, may be empty.
+ * @param flags 0 or @ref PBL_IRQ_ZERO_LATENCY.
+ */
+#define PBL_IRQ_CONNECT_RAM(line, prio, isr, arg, flags) \
+  PBL_IRQ_RAM_ASSERT(#line);                             \
+  ARCH_IRQ_CONNECT(PBL_SOC_IRQN_##line, #line, prio, isr, arg, flags, PBL_IRQ_RAM)
 
 /**
  * @brief PBL_IRQ_CONNECT() with the line given by number, for generated code.
  *
  * @param n Line number, a literal.
- * @param prio Priority in controller units, 0 being the most urgent.
+ * @param prio Priority, 0 being the most urgent interrupt that may call the kernel.
  * @param isr Handler function.
  * @param arg Argument passed to @p isr, may be empty.
  * @param flags 0 or @ref PBL_IRQ_ZERO_LATENCY.
  */
-#define PBL_IRQ_CONNECT_NUM(n, prio, isr, arg, flags) ARCH_IRQ_CONNECT(n, #n, prio, isr, arg, flags)
+#define PBL_IRQ_CONNECT_NUM(n, prio, isr, arg, flags) \
+  ARCH_IRQ_CONNECT(n, #n, prio, isr, arg, flags, )
+
+/**
+ * @brief PBL_IRQ_CONNECT_RAM() with the line given by number, for generated code.
+ *
+ * @param n Line number, a literal.
+ * @param prio Priority, 0 being the most urgent interrupt that may call the kernel.
+ * @param isr Handler function.
+ * @param arg Argument passed to @p isr, may be empty.
+ * @param flags 0 or @ref PBL_IRQ_ZERO_LATENCY.
+ */
+#define PBL_IRQ_CONNECT_NUM_RAM(n, prio, isr, arg, flags) \
+  PBL_IRQ_RAM_ASSERT(#n);                                 \
+  ARCH_IRQ_CONNECT(n, #n, prio, isr, arg, flags, PBL_IRQ_RAM)
 
 /**
  * @brief Bind a SoC interrupt line to the handler body that follows the macro.
  *
  * @param line Line name, as in @c soc_irqs.h.
- * @param prio Priority in controller units, 0 being the most urgent.
+ * @param prio Priority, 0 being the most urgent interrupt that may call the kernel.
  * @param flags 0 or @ref PBL_IRQ_ZERO_LATENCY.
  */
-#define PBL_IRQ_DIRECT(line, prio, flags) ARCH_IRQ_DIRECT(PBL_SOC_IRQN_##line, #line, prio, flags)
+#define PBL_IRQ_DIRECT(line, prio, flags) ARCH_IRQ_DIRECT(PBL_SOC_IRQN_##line, #line, prio, flags, )
+
+/**
+ * @brief PBL_IRQ_DIRECT() for a time-critical line, its handler marked @ref PBL_IRQ_RAM.
+ *
+ * @param line Line name, as in @c soc_irqs.h.
+ * @param prio Priority, 0 being the most urgent interrupt that may call the kernel.
+ * @param flags 0 or @ref PBL_IRQ_ZERO_LATENCY.
+ */
+#define PBL_IRQ_DIRECT_RAM(line, prio, flags) \
+  PBL_IRQ_RAM_ASSERT(#line);                  \
+  ARCH_IRQ_DIRECT(PBL_SOC_IRQN_##line, #line, prio, flags, PBL_IRQ_RAM)
 
 /**
  * @brief Install the vector table and program the priority of every bound line.
@@ -197,6 +251,7 @@ static PBL_ALWAYS_INLINE void pbl_irq_restore_all(unsigned int key) {
   arch_irq_restore_all(key);
 }
 
+#ifdef CONFIG_ARCH_HAS_IRQ_WINDOW
 /**
  * @brief Check for an interrupt that pbl_irq_window() would let run.
  *
@@ -221,5 +276,6 @@ static PBL_ALWAYS_INLINE bool pbl_irq_window_pending(unsigned int key) {
 static PBL_ALWAYS_INLINE void pbl_irq_window(void) {
   arch_irq_window();
 }
+#endif
 
 /** @} */

@@ -1,0 +1,24 @@
+# SPDX-FileCopyrightText: 2026 Core Devices LLC
+# SPDX-License-Identifier: Apache-2.0
+
+config GPIO_NRF54L
+    bool "Nordic nRF54L"
+    default y
+    depends on DT_HAS_NORDIC_NRF54L15_GPIO_ENABLED
+    select INTC
+    select GPIO_NRF54L_GPIOTE
+    help
+      Support for the Nordic nRF54L GPIO controller.
+
+config GPIO_NRF54L_GPIOTE
+    bool
+    help
+      GPIO tasks and events of the nRF54L, which the pins of the GPIO
+      ports referring to them interrupt through.
+
+config GPIO_NRF54L_GPIOTE_IRQ_PRIO
+    int "GPIOTE interrupt priority"
+    default 1
+    depends on GPIO_NRF54L_GPIOTE
+    help
+      Priority of the GPIOTE interrupts.

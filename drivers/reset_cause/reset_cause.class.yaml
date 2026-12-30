@@ -1,0 +1,9 @@
+# SPDX-FileCopyrightText: 2026 Core Devices LLC
+# SPDX-License-Identifier: Apache-2.0
+
+class: reset_cause
+type: struct pbl_reset_cause
+include: pbl/drivers/reset_cause.h
+driver-include: pbl/drivers/reset_cause/driver.h
+roles:
+  reset_cause: RESET_CAUSE

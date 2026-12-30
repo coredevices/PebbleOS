@@ -12,4 +12,8 @@ args:
   - prop: clock-frequency
     default: 100000
   - gpio: scl
+  - gpio: scl
+    as: psel
   - gpio: sda
+  - gpio: sda
+    as: psel

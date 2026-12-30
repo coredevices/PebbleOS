@@ -4,5 +4,6 @@
 class: rtc
 type: struct pbl_rtc
 include: pbl/drivers/rtc.h
+driver-include: pbl/drivers/rtc/driver.h
 roles:
   rtc: RTC

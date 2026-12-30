@@ -1,0 +1,30 @@
+From 0000000000000000000000000000000000000000 Mon Sep 17 00:00:00 2001
+From: Gerard Marull-Paretas <gerard@teslabs.com>
+Date: Thu, 3 Dec 2026 12:00:00 +0100
+Subject: [PATCH] dt-bindings: nvmem: rmem: Add Core Devices bootloader
+ retained RAM
+
+Document the RAM a Core Devices nRF52 bootloader keeps across resets:
+32-bit words followed by a CRC32 of them, shared with the operating
+system it starts.
+
+Linux runs on no part this bootloader starts, so this stays a fixup.
+---
+ nvmem/rmem.yaml | 1 +
+ 1 file changed, 1 insertion(+)
+
+diff --git a/nvmem/rmem.yaml b/nvmem/rmem.yaml
+index 85f9f5de39..4df6f7fb24 100644
+--- a/nvmem/rmem.yaml
++++ b/nvmem/rmem.yaml
+@@ -16,6 +16,7 @@ properties:
+   compatible:
+     items:
+       - enum:
++          - coredevices,bootloader-retained
+           - mobileye,eyeq5-bootloader-config
+           - raspberrypi,bootloader-config
+           - raspberrypi,bootloader-public-key
+-- 
+2.45.2
+

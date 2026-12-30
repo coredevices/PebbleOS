@@ -3,7 +3,7 @@
 
 #include <errno.h>
 
-#include <pbl/drivers/spi.h>
+#include <pbl/drivers/spi/driver.h>
 #include <pbl/kernel/sem.h>
 #include <pbl/kernel/types.h>
 #include <pbl/logging/logging.h>
@@ -35,12 +35,14 @@ static bool prv_cs_level(const struct pbl_spi_dev *dev, bool active) {
 static void prv_cs_set(const struct pbl_spi_dev *dev, bool active) {
   const struct pbl_gpio *cs = &dev->bus->cs_gpios[dev->cs];
 
-  if (pbl_gpio_is_connected(cs)) {
-    (void)pbl_gpio_set_raw(cs, prv_cs_level(dev, active));
-  }
+  (void)pbl_gpio_set_raw(cs, prv_cs_level(dev, active));
 }
 
 static void prv_end(const struct pbl_spi_bus *bus) {
+  if (bus->state->holder != nullptr) {
+    return;
+  }
+
   prv_cs_set(bus->state->dev, false);
   bus->ops->disable(bus);
   pbl_sem_give(&bus->state->lock);
@@ -98,22 +100,60 @@ int pbl_spi_setup(const struct pbl_spi_dev *dev) {
   }
 
   cs = &bus->cs_gpios[dev->cs];
-  if (!pbl_gpio_is_connected(cs)) {
-    return 0;
-  }
-
-  if (pbl_device_init(&cs->port->dev) != 0) {
-    return -ENODEV;
+  ret = pbl_gpio_init(cs);
+  if (ret != 0) {
+    return ret;
   }
 
   return pbl_gpio_configure(cs,
                             prv_cs_level(dev, false) ? PBL_GPIO_OUTPUT_HIGH : PBL_GPIO_OUTPUT_LOW);
 }
 
+int pbl_spi_hold(const struct pbl_spi_dev *dev) {
+  const struct pbl_spi_bus *bus = dev->bus;
+  struct pbl_spi_bus_state *state = bus->state;
+  int ret;
+
+  if (!pbl_device_is_ready(&bus->dev)) {
+    return -ENODEV;
+  }
+
+  if (dev->cs >= bus->num_cs) {
+    return -EINVAL;
+  }
+
+  (void)pbl_sem_take(&state->lock, PBL_FOREVER);
+
+  ret = bus->ops->configure(bus, dev);
+  if (ret != 0) {
+    pbl_sem_give(&state->lock);
+    return ret;
+  }
+
+  state->holder = dev;
+  bus->ops->enable(bus);
+
+  return 0;
+}
+
+void pbl_spi_cs_set(const struct pbl_spi_dev *dev, bool active) {
+  prv_cs_set(dev, active);
+}
+
+void pbl_spi_release(const struct pbl_spi_dev *dev) {
+  const struct pbl_spi_bus *bus = dev->bus;
+
+  prv_cs_set(dev, false);
+  bus->state->holder = nullptr;
+  bus->ops->disable(bus);
+  pbl_sem_give(&bus->state->lock);
+}
+
 int pbl_spi_transfer_async(const struct pbl_spi_dev *dev, const struct pbl_spi_xfer *xfers,
                            size_t num_xfers, pbl_spi_callback_t cb, void *arg) {
   const struct pbl_spi_bus *bus = dev->bus;
   struct pbl_spi_bus_state *state = bus->state;
+  bool held = state->holder == dev;
   int ret;
 
   if (!pbl_device_is_ready(&bus->dev)) {
@@ -125,12 +165,14 @@ int pbl_spi_transfer_async(const struct pbl_spi_dev *dev, const struct pbl_spi_x
     return ret;
   }
 
-  (void)pbl_sem_take(&state->lock, PBL_FOREVER);
+  if (!held) {
+    (void)pbl_sem_take(&state->lock, PBL_FOREVER);
 
-  ret = bus->ops->configure(bus, dev);
-  if (ret != 0) {
-    pbl_sem_give(&state->lock);
-    return ret;
+    ret = bus->ops->configure(bus, dev);
+    if (ret != 0) {
+      pbl_sem_give(&state->lock);
+      return ret;
+    }
   }
 
   state->dev = dev;
@@ -140,8 +182,10 @@ int pbl_spi_transfer_async(const struct pbl_spi_dev *dev, const struct pbl_spi_x
   state->cb = cb;
   state->arg = arg;
 
-  bus->ops->enable(bus);
-  prv_cs_set(dev, true);
+  if (!held) {
+    bus->ops->enable(bus);
+    prv_cs_set(dev, true);
+  }
 
   ret = bus->ops->start(bus, &xfers[0]);
   if (ret != 0) {

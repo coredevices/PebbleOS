@@ -4,5 +4,8 @@
 class: led
 type: struct pbl_led
 include: pbl/drivers/led.h
+driver-include: pbl/drivers/led/driver.h
 provides:
   led: "&{sym}"
+roles:
+  status_led:

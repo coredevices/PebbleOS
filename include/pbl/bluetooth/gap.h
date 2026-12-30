@@ -6,18 +6,22 @@
 struct ble_gap_event;
 
 /**
- * @defgroup bluetooth_gap GAP events
+ * @defgroup bluetooth_gap GAP
  * @ingroup bluetooth
- * @brief The handler of a connection's GAP events.
+ * @brief The handler of a connection's GAP events, and the size of device names.
  * @{
  */
+
+/** @brief Buffer size of a device name, including the terminator. */
+#define PBL_BT_DEVICE_NAME_BUFFER_SIZE (20)
 
 /**
  * @brief Handle a GAP event of a connection.
  *
  * Connections are only established through advertising: pass this handler to
- * ble_gap_adv_start(), and the events of the connections it leads to are reported through the
- * subsystem (see @ref bluetooth_gap_le_connect).
+ * ble_gap_adv_start(). It decides on the pairing of the connections that leads to, and hands
+ * their notifications to the GATT clients. Follow the other events with
+ * ble_gap_event_listener_register().
  *
  * @param event Event.
  * @param arg Unused.

@@ -4,6 +4,7 @@
 pbl_library_named(kernel)
 pbl_library_kind(stlib)
 pbl_library_sources(
+  build_id.c
   debug.c
   fatal.c
   heap.c
@@ -26,6 +27,7 @@ pbl_library_sources(
   time.c
   timekeeping.c
   timer.c
+  timezone.c
   wallclock.c
   sys_work.c
   work.c
@@ -43,3 +45,7 @@ pbl_library_include_directories(. arch)
 pbl_iterable_section(sys_off)
 
 add_subdirectory(arch)
+
+# Registers itself, so it cannot sit in the static library.
+pbl_library_named(kernel__shell)
+pbl_library_sources_ifdef(CONFIG_SHELL shell.c)

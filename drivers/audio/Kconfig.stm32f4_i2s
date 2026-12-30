@@ -1,0 +1,23 @@
+# SPDX-FileCopyrightText: 2026 Core Devices LLC
+# SPDX-License-Identifier: Apache-2.0
+
+config AUDIO_STM32F4_I2S
+    bool "STM32F4 I2S"
+    default y
+    depends on DT_HAS_ST_STM32F4_I2S_ENABLED
+    select CLK
+    select DMA
+    select PDM
+    select PINCTRL
+    help
+      Capture of a PDM microphone through the I2S mode of an STM32F4 SPI
+      controller, the master receiver clocking it.
+
+config AUDIO_STM32F4_I2S_GAIN_DEFAULT_MDB
+    int "Default capture gain in mdB"
+    depends on AUDIO_STM32F4_I2S
+    range 0 42000
+    default 24000
+    help
+      Gain a capture starts with, in steps of 1000 mdB. A less sensitive
+      microphone needs more.

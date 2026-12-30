@@ -22,14 +22,23 @@ config NIMBLE_STORE_BACKEND_SETTINGS
 
 config NIMBLE_STORE_BACKEND_PRF
     bool "PRF store"
-    select NIMBLE_STORE_PRF
+    select BT_PRF_STORE
     help
       Keep one bonding, the last one written, in the PRF store, the
       flash partition the recovery firmware and the normal firmware
-      share. The others, and the CCCDs, stay in RAM.
-      The local IRK is the identity root key of that partition.
+      share. The others, and the CCCDs, stay in RAM. The local IRK is
+      left to whoever uses the store.
 
 endchoice
+
+config NIMBLE_STORE_SETTINGS_PRF_MIRROR
+    bool "Mirror the last bonding to the PRF store"
+    depends on NIMBLE_STORE_BACKEND_SETTINGS
+    select BT_PRF_STORE
+    help
+      Keep the bonding written last in the PRF store too, and take the
+      one found there when the store loads: firmware that uses the PRF
+      store backend then shares the bonding of this one.
 
 config NIMBLE_STORE_SETTINGS_FILE_SIZE
     int "Store file size in bytes"
@@ -39,12 +48,3 @@ config NIMBLE_STORE_SETTINGS_FILE_SIZE
       Space the settings file of the store may use. The store keeps the
       keys of up to BLE_STORE_MAX_BONDS peers and BLE_STORE_MAX_CCCDS
       subscriptions; the file needs room to rewrite them as they change.
-
-config NIMBLE_STORE_PRF
-    bool "PRF store"
-    depends on FLASH
-    help
-      The bonding and root keys the recovery firmware and the normal
-      firmware share, in a flash partition of its own
-      (pbl/bluetooth/prf_store.h). Its layout is the one recovery
-      firmware in the field reads.

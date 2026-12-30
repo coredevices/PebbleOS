@@ -5,6 +5,9 @@
 
 #include <pbl/kernel/msgq.h>
 
+struct pbl_work;
+struct pbl_workq;
+
 /**
  * @defgroup kernel_poll Poll groups
  * @ingroup kernel
@@ -47,6 +50,10 @@ struct pbl_poll_group {
   struct pbl_msgq *members;
   /** Sum of the capacities of all members, in messages. */
   uint32_t capacity;
+  /** Work item submitted when a member receives a message, NULL if none. */
+  struct pbl_work *work;
+  /** Queue of @ref work. */
+  struct pbl_workq *workq;
   /** Backend state. */
   struct pbl_poll_group_backend backend;
 };
@@ -87,6 +94,19 @@ void pbl_poll_group_add(struct pbl_poll_group *g, struct pbl_msgq *q);
  *         while waiting.
  */
 struct pbl_msgq *pbl_poll_group_wait(struct pbl_poll_group *g, pbl_timeout_t timeout);
+
+/**
+ * @brief Serve the group from a work queue instead of a waiting thread.
+ *
+ * From now on, every message a member receives submits @p work, at once if a member has one
+ * already. The work item receives with pbl_poll_group_wait() and @ref PBL_NO_WAIT, and submits
+ * itself again while the group is not empty, so other work interleaves with the messages.
+ *
+ * @param g Group.
+ * @param q Work queue.
+ * @param work Work item.
+ */
+void pbl_poll_group_set_work(struct pbl_poll_group *g, struct pbl_workq *q, struct pbl_work *work);
 
 /**
  * @brief Check whether every member queue is empty.

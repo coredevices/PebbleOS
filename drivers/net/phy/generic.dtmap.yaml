@@ -1,0 +1,10 @@
+# SPDX-FileCopyrightText: 2026 Core Devices LLC
+# SPDX-License-Identifier: Apache-2.0
+
+compatible: ethernet-phy-ieee802.3-c22
+config: NET_PHY_GENERIC
+class: net_phy
+define: PBL_NET_PHY_GENERIC_DEFINE
+args:
+  - parent: mdio
+  - reg: 0

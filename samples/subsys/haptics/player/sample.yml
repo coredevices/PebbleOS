@@ -1,0 +1,13 @@
+description: A pattern of primitives, a pause and a pulse fading out, played on the haptic actuator
+expect:
+  - 'haptics: playing 8 steps'
+  - 'haptics: amplitude 100'
+  - 'haptics: amplitude 0'
+  - 'haptics: pattern done'
+  - 'Sample done'
+roles:
+  - haptics
+integration:
+  - qemu_pebble/m33
+  - asterix
+  - obelix@pvt

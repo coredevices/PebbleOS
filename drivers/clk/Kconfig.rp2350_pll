@@ -1,0 +1,10 @@
+# SPDX-FileCopyrightText: 2026 Google LLC
+# SPDX-License-Identifier: Apache-2.0
+
+config CLK_RP2350_PLL
+    bool "RP2350 PLL"
+    default y
+    depends on DT_HAS_RASPBERRYPI_RP2350_PLL_ENABLED
+    select RESET
+    help
+      System and USB phase-locked loops of the Raspberry Pi RP2350.

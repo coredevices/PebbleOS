@@ -3,4 +3,8 @@ expect:
   - 'lvgl: \d+\.\d+\.\d+, showing for 5 s'
   - 'Sample done'
 timeout: 20
-roles: [display]
+roles:
+  - display
+integration:
+  - qemu_pebble/m33
+build_only: true

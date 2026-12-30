@@ -1,0 +1,17 @@
+# SPDX-FileCopyrightText: 2026 Core Devices LLC
+# SPDX-License-Identifier: Apache-2.0
+
+config CHARGER_MAX14690
+    bool "Maxim MAX14690"
+    default y
+    depends on DT_HAS_MAXIM_MAX14690_ENABLED
+    select ADC
+    select GPIO
+    select KERNEL_SYS_WORKQ
+    select KERNEL_SYS_WORKQ_HIGH
+    select MFD
+    select MFD_MAX14690
+    select PINCTRL
+    help
+      Support for the charger of the Maxim MAX14690 PMIC, measuring the
+      battery voltage through its monitor output.

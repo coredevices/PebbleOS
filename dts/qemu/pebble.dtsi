@@ -7,18 +7,10 @@
 	#address-cells = <1>;
 	#size-cells = <1>;
 
-	nvic: interrupt-controller@e000e100 {
-		reg = <0xe000e100 0xc00>;
-		interrupt-controller;
-		#interrupt-cells = <1>;
-		#address-cells = <0>;
-	};
-
-	soc {
+	soc: soc {
 		compatible = "simple-bus";
 		#address-cells = <1>;
 		#size-cells = <1>;
-		interrupt-parent = <&nvic>;
 		ranges;
 
 		internal_flash: flash@0 {
@@ -47,6 +39,11 @@
 			status = "disabled";
 		};
 
+		rtc: rtc@40005000 {
+			compatible = "qemu,pebble-rtc";
+			reg = <0x40005000 0x1000>;
+		};
+
 		gpio: gpio@40006000 {
 			compatible = "qemu,pebble-gpio";
 			reg = <0x40006000 0x1000>;
@@ -59,9 +56,14 @@
 			status = "disabled";
 		};
 
+		sysctrl: syscon@40007000 {
+			compatible = "qemu,pebble-sysctrl", "syscon";
+			reg = <0x40007000 0x1000>;
+		};
+
 		display: display-controller@40008000 {
 			compatible = "qemu,pebble-display";
-			reg = <0x40008000 0x1000>, <0x50000000 0x20000>;
+			reg = <0x40008000 0x1000>, <0x50000000 0x400000>;
 			reg-names = "regs", "fb";
 			interrupts = <7>;
 			status = "disabled";
@@ -93,6 +95,11 @@
 			interrupts = <10>;
 			#sound-dai-cells = <0>;
 			status = "disabled";
+		};
+
+		wdog: watchdog@40013000 {
+			compatible = "qemu,pebble-wdog";
+			reg = <0x40013000 0x1000>;
 		};
 
 		uart3: serial@40014000 {

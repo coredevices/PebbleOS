@@ -1,0 +1,9 @@
+# SPDX-FileCopyrightText: 2026 Core Devices LLC
+# SPDX-License-Identifier: Apache-2.0
+
+# A GPIOTE, which the GPIO ports it serves refer to
+class: nrf54l_gpiote
+type: struct pbl_gpio_nrf54l_gpiote
+include: pbl/drivers/gpio/nrf54l_gpiote.h
+provides:
+  nrf54l_gpiote: "&{sym}"

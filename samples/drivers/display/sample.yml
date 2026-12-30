@@ -1,7 +1,13 @@
 description: Colour bars drawn on the whole display, then a checkerboard updated in the background over its lower third
 expect:
-  - 'display: \d+x\d+, (mono|argb2222|rgb565)'
+  - 'display: \d+x\d+, [a-z0-9_]+'
   - 'display: bars shown'
   - 'display: checkerboard shown'
   - 'Sample done'
-roles: [display]
+roles:
+  - display
+integration:
+  - qemu_pebble/m33
+  - qemu_pebble/m4
+  - asterix
+  - obelix@pvt

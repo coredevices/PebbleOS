@@ -4,5 +4,8 @@
 class: regulator
 type: struct pbl_regulator
 include: pbl/drivers/regulator.h
+driver-include: pbl/drivers/regulator/driver.h
 provides:
   regulator: "&{sym}"
+absent:
+  regulator: nullptr

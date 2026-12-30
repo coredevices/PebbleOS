@@ -1,0 +1,3 @@
+# nrf54lm20dk board configuration
+
+CONFIG_UART=y

@@ -9,8 +9,8 @@
  * app RAM segments, are derived from the Kconfig memory layout symbols in
  * memory.ld.
  *
- * The architecture provides regions.ld (MPU region sizing), vectors.ld and
- * exidx.ld from its linker include directory.
+ * The architecture provides vectors.ld from its linker include directory,
+ * and regions.ld (MPU region sizing) with an MPU.
  *
  * SoC- and library-specific fragments are pulled in through the generated
  * snippets-<location>.ld files. The 'memory' hook takes top-level commands
@@ -26,7 +26,9 @@
 
 #include <snippets-memory.ld>
 
+#ifdef CONFIG_MPU
 #include <regions.ld>
+#endif
 
 /* Section concepts!
 
@@ -43,6 +45,8 @@ We lay out our LMAs like the following (some sections are skipped because they'r
     This must be last since we read it out of SPI flash before we load the rest of the image.
 
 We take that image and load part of it into RAM. That lay out looks like...
+ .kernel_nocache (with CONFIG_KERNEL_NOCACHE, not cached)
+ .ramfunc (with CONFIG_RAMFUNC)
  .kernel_data
  .kernel_bss (A small portion of which is read only from unprivileged code)
  stacks (not all of our stacks are fixed, some are on the heap and some are statically located here.
@@ -60,13 +64,15 @@ SECTIONS {
 
 #include <snippets-rom-start.ld>
 
+#ifdef CONFIG_KERNEL_NOCACHE
+#include <sections/nocache.ld>
+#endif
+
 #ifdef CONFIG_RAMFUNC
 #include <sections/ramfunc.ld>
 #endif
 
 #include <snippets-ram-sections.ld>
-
-#include <exidx.ld>
 
 #include <sections/text.ld>
 

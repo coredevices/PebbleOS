@@ -11,7 +11,8 @@ maintainers:
 
 description:
   Display of the QEMU Pebble machines, shown from a memory-mapped framebuffer,
-  with the backlight in the same registers.
+  with the backlight in the same registers. The firmware gives it the size,
+  format and round mask of the display it emulates.
 
 properties:
   compatible:
@@ -30,31 +31,11 @@ properties:
   interrupts:
     maxItems: 1
 
-  width:
-    $ref: /schemas/types.yaml#/definitions/uint32
-    description: Width, in pixels.
-
-  height:
-    $ref: /schemas/types.yaml#/definitions/uint32
-    description: Height, in pixels.
-
-  bits-per-pixel:
-    $ref: /schemas/types.yaml#/definitions/uint32
-    description: 8 for 2-bit ARGB, 1 for monochrome, packed in 32-bit words.
-    enum: [1, 8]
-
-  qemu,round-mask:
-    type: boolean
-    description: The display is round, its corners hidden.
-
 required:
   - compatible
   - reg
   - reg-names
   - interrupts
-  - width
-  - height
-  - bits-per-pixel
 
 additionalProperties: false
 
@@ -62,10 +43,7 @@ examples:
   - |
     display-controller@40008000 {
         compatible = "qemu,pebble-display";
-        reg = <0x40008000 0x1000>, <0x50000000 0x20000>;
+        reg = <0x40008000 0x1000>, <0x50000000 0x400000>;
         reg-names = "regs", "fb";
         interrupts = <7>;
-        width = <200>;
-        height = <228>;
-        bits-per-pixel = <8>;
     };

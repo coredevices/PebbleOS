@@ -5,7 +5,8 @@
 #include <inttypes.h>
 #include <string.h>
 
-#include <pbl/drivers/gpio.h>
+#include <pbl/drivers/gpio/driver.h>
+#include <pbl/drivers/intc/driver.h>
 #include <pbl/shell/shell.h>
 #include <pbl/util/misc.h>
 #include <pbl/util/size.h>
@@ -237,7 +238,11 @@ static int prv_cmd_irq(const struct pbl_shell *sh, size_t argc, char **argv) {
 
   ret = pbl_intc_request(&s_watch, prv_watch_handler, nullptr);
   if (ret != 0) {
-    pbl_shell_error(sh, "request failed (%d)", ret);
+    if (ret == -EINVAL) {
+      pbl_shell_error(sh, "no interrupt line for the pin: there may only be those the tree uses");
+    } else {
+      pbl_shell_error(sh, "request failed (%d)", ret);
+    }
     s_watch.intc = nullptr;
     return ret;
   }

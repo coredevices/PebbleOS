@@ -62,7 +62,7 @@ typedef struct {
   uint8_t disabled_subregions;
 } BlockLayout;
 
-static BlockLayout compute_block_layout(uintptr_t base, uint32_t size) {
+static int compute_block_layout(uintptr_t base, uint32_t size, BlockLayout *layout) {
   PBL_ASSERTN(size >= MPU_ARMV7M_MIN_REGION_SIZE);
 
   uint32_t block = MPU_ARMV7M_MIN_REGION_SIZE;
@@ -81,15 +81,17 @@ static BlockLayout compute_block_layout(uintptr_t base, uint32_t size) {
       for (unsigned i = start_sub; i < end_sub; i++) {
         mask &= (uint8_t)~(1u << i);
       }
-      return (BlockLayout){
+      *layout = (BlockLayout){
         .block_base = base - start_in_block,
         .block_size = block,
         .disabled_subregions = mask,
       };
+      return 0;
     }
     block <<= 1;
   }
-  PBL_ASSERTN(false);
+
+  return -EINVAL;
 }
 
 static uint32_t get_size_field(uint32_t block_size) {
@@ -120,12 +122,16 @@ void arch_mpu_enable(void) {
 #endif
 }
 
-void arm_mpu_region_encode(unsigned int slot, const struct pbl_mpu_region *region, uint32_t *rbar,
-                           uint32_t *attr) {
+int arm_mpu_region_encode(unsigned int slot, const struct pbl_mpu_region *region, uint32_t *rbar,
+                          uint32_t *attr) {
   PBL_ASSERTN((region->base & 0x1f) == 0);
   PBL_ASSERTN((region->attr & PBL_MPU_ACCESS_MSK) < PBL_ARRAY_SIZE(s_access_to_ap));
 
-  const BlockLayout layout = compute_block_layout(region->base, region->size);
+  BlockLayout layout;
+  const int ret = compute_block_layout(region->base, region->size, &layout);
+  if (ret != 0) {
+    return ret;
+  }
 
   *rbar = layout.block_base | ARM_MPU_RBAR_VALID | slot;
   *attr = ((region->attr & PBL_MPU_EXEC) ? 0U : ARM_MPU_RASR_XN) |
@@ -134,11 +140,32 @@ void arm_mpu_region_encode(unsigned int slot, const struct pbl_mpu_region *regio
           ((region->attr & PBL_MPU_SHAREABLE) ? ARM_MPU_RASR_S : 0U) |
           ((uint32_t)layout.disabled_subregions << ARM_MPU_RASR_SRD_POS) |
           (get_size_field(layout.block_size) << ARM_MPU_RASR_SIZE_POS) | ARM_MPU_RASR_ENABLE;
+
+  return 0;
 }
 
-void arch_mpu_region_set(unsigned int slot, const struct pbl_mpu_region *region) {
+// The smallest block holding the range has the finest subregions to round it out to
+void arch_mpu_region_cover(uintptr_t *base, size_t *size) {
+  const uintptr_t end = *base + *size;
+
+  for (uint32_t block = MPU_ARMV7M_MIN_REGION_SIZE; block <= MPU_ARMV7M_MAX_REGION_SIZE;
+       block <<= 1) {
+    const uint32_t subregion = block / MPU_ARMV7M_NUM_SUBREGIONS;
+
+    if ((*base & ~(uintptr_t)(block - 1U)) == ((end - 1U) & ~(uintptr_t)(block - 1U))) {
+      *base &= ~(uintptr_t)(subregion - 1U);
+      *size = ((end + subregion - 1U) & ~(uintptr_t)(subregion - 1U)) - *base;
+      return;
+    }
+  }
+}
+
+int arch_mpu_region_set(unsigned int slot, const struct pbl_mpu_region *region) {
   uint32_t rbar, rasr;
-  arm_mpu_region_encode(slot, region, &rbar, &rasr);
+  const int ret = arm_mpu_region_encode(slot, region, &rbar, &rasr);
+  if (ret != 0) {
+    return ret;
+  }
 
   // A context switch also goes through RNR, which RBAR's VALID bit updates.
   const uint32_t primask = arm_primask_get();
@@ -148,6 +175,8 @@ void arch_mpu_region_set(unsigned int slot, const struct pbl_mpu_region *region)
   arm_dsb();
   arm_isb();
   arm_primask_set(primask);
+
+  return 0;
 }
 
 void arch_mpu_user_ro_write(int slot, void *dst, const void *src, size_t n) {

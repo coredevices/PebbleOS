@@ -1,0 +1,19 @@
+# SPDX-FileCopyrightText: 2026 Google LLC
+# SPDX-License-Identifier: Apache-2.0
+
+compatible: raspberrypi,rp2350-qmi
+config: SPI_MEM_RP2350_QMI
+class: spi_mem
+define: PBL_SPI_MEM_RP2350_QMI_DEFINE
+drives: jedec,spi-nor
+args:
+  - name: true
+  - reg: qmi
+  - reg: qmi_mm
+  - size: qmi_mm
+  - reg: maint
+    of: raspberrypi,xip-cache
+  - clock: 0
+  - prop: spi-max-frequency
+    child: 0
+    default: 0

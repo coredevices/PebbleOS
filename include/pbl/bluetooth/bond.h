@@ -7,8 +7,10 @@
 #include <stddef.h>
 #include <stdint.h>
 
-#include <pbl/bluetooth/sm_types.h>
-#include <pbl/bluetooth/types.h>
+#include <pbl/kernel/section.h>
+
+#include <host/ble_store.h>
+#include <nimble/ble.h>
 
 /**
  * @defgroup bluetooth_bond Bonds
@@ -18,32 +20,27 @@
  * The stack keeps its bonds, with their keys and Client Characteristic Configuration Descriptor
  * states, in the NimBLE store. They can be read and deleted with the stack stopped as well.
  *
- * Changes are reported on KernelMain through pbl_bt_cb_bond_added(), pbl_bt_cb_bond_changed()
- * and pbl_bt_cb_bond_deleted(), after the store has them.
+ * Changes are reported to the listeners defined with PBL_BT_BOND_LISTENER_DEFINE(), on the system
+ * work queue, after the store has them.
  * @{
  */
-
-/** @brief Bond flag: paired with Secure Connections. */
-#define PBL_BT_BOND_FLAG_SECURE_CONNECTIONS 0x01U
-/** @brief Bond flag: the pairing was authenticated (MITM protected). */
-#define PBL_BT_BOND_FLAG_AUTHENTICATED 0x02U
 
 /** @brief A bonded peer. */
 struct pbl_bt_bond_info {
   /** Identity address of the peer. */
-  struct pbl_bt_device_internal addr;
+  ble_addr_t addr;
   /** Identity Resolving Key of the peer, valid if @ref irk_valid. */
-  struct pbl_bt_sm_key irk;
+  uint8_t irk[16];
   /** True if the peer distributed its Identity Resolving Key. */
   bool irk_valid;
 };
 
-/** @brief The keys of a bond, to copy it to or from other storage. */
+/** @brief The keys of a bond, as NimBLE stores them, to copy it to or from other storage. */
 struct pbl_bt_bond_keys {
-  /** Keys and identity exchanged during pairing. */
-  struct pbl_bt_sm_pairing_info info;
-  /** @c PBL_BT_BOND_FLAG_* values. */
-  uint8_t flags;
+  /** The peer's keys. */
+  struct ble_store_value_sec peer;
+  /** The keys of the watch for that peer: without an LTK if it has none. */
+  struct ble_store_value_sec our;
 };
 
 /**
@@ -77,7 +74,7 @@ size_t pbl_bt_bond_count(void);
  * @retval 0 Success.
  * @retval -ENOENT Not bonded with @p addr.
  */
-int pbl_bt_bond_get(const struct pbl_bt_device_internal *addr, struct pbl_bt_bond_info *info);
+int pbl_bt_bond_get(const ble_addr_t *addr, struct pbl_bt_bond_info *info);
 
 /**
  * @brief Get the keys of a bond.
@@ -87,7 +84,7 @@ int pbl_bt_bond_get(const struct pbl_bt_device_internal *addr, struct pbl_bt_bon
  * @retval 0 Success.
  * @retval -ENOENT Not bonded with @p addr.
  */
-int pbl_bt_bond_get_keys(const struct pbl_bt_device_internal *addr, struct pbl_bt_bond_keys *keys);
+int pbl_bt_bond_get_keys(const ble_addr_t *addr, struct pbl_bt_bond_keys *keys);
 
 /**
  * @brief Add a bond from its keys, or replace the keys of the one with the same peer.
@@ -111,33 +108,42 @@ int pbl_bt_bond_set_keys(const struct pbl_bt_bond_keys *keys);
  * @retval -ENOENT Not bonded with @p addr.
  * @retval -EIO Store error.
  */
-int pbl_bt_unpair(const struct pbl_bt_device_internal *addr);
+int pbl_bt_unpair(const ble_addr_t *addr);
+
+/** @brief What a bond listener is told. Each is optional. */
+struct pbl_bt_bond_listener {
+  /**
+   * @brief Bonded with a new peer.
+   *
+   * @param info The new bond.
+   */
+  void (*added)(const struct pbl_bt_bond_info *info);
+  /**
+   * @brief The keys of a bond changed, for example when its peer paired again.
+   *
+   * @param info The bond.
+   */
+  void (*changed)(const struct pbl_bt_bond_info *info);
+  /**
+   * @brief A bond was deleted.
+   *
+   * @param addr Identity address of the peer.
+   */
+  void (*deleted)(const ble_addr_t *addr);
+};
 
 /**
- * @brief Called after bonding with a new peer.
+ * @brief Define a listener of the changes to the bonds.
  *
- * Implemented by the firmware. Runs on KernelMain.
+ * @code{.c}
+ * PBL_BT_BOND_LISTENER_DEFINE(my_listener, .added = prv_bond_added);
+ * @endcode
  *
- * @param info The new bond.
+ * @param _name Name of the listener.
+ * @param ... Initializers of its struct pbl_bt_bond_listener.
  */
-extern void pbl_bt_cb_bond_added(const struct pbl_bt_bond_info *info);
-
-/**
- * @brief Called after the keys of a bond changed, for example when its peer paired again.
- *
- * Implemented by the firmware. Runs on KernelMain.
- *
- * @param info The bond.
- */
-extern void pbl_bt_cb_bond_changed(const struct pbl_bt_bond_info *info);
-
-/**
- * @brief Called after a bond was deleted.
- *
- * Implemented by the firmware. Runs on KernelMain.
- *
- * @param addr Identity address of the peer.
- */
-extern void pbl_bt_cb_bond_deleted(const struct pbl_bt_device_internal *addr);
+#define PBL_BT_BOND_LISTENER_DEFINE(_name, ...)                                               \
+  static const struct pbl_bt_bond_listener pbl_bt_bond_listener_##_name PBL_ITERABLE_SECTION( \
+      const struct pbl_bt_bond_listener, bt_bond, #_name) = {__VA_ARGS__}
 
 /** @} */

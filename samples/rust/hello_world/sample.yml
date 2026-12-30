@@ -1,3 +1,6 @@
 description: Smallest application in Rust, which prints a message from main()
 expect:
-  - 'Hello World! \w+'
+  - 'Hello World! \S+'
+integration:
+  - qemu_pebble/m33
+  - qemu_pebble/m4

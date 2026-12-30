@@ -13,10 +13,10 @@
  * @ingroup drivers
  * @brief Non-volatile memory class.
  *
- * Small non-volatile memories holding data the rest of the system consumes, such as eFuses. A
- * provider exposes the memory as a flat byte address space. A consumer holds a struct
- * pbl_nvmem_cell, what a devicetree @c nvmem-cells entry describes: a named data item at a fixed
- * location in the memory.
+ * Small memories holding data the rest of the system consumes, such as eFuses, or keeps across
+ * resets, such as backup registers. A provider exposes the memory as a flat byte address space.
+ * A consumer holds a struct pbl_nvmem_cell, what a devicetree @c nvmem-cells entry describes: a
+ * named data item at a fixed location in the memory.
  *
  * @code{.c}
  * static const struct pbl_nvmem_cell s_mac = PBL_NVMEM_CELL(&s_efuse, 0x20U, 8U);
@@ -29,59 +29,8 @@
 
 struct pbl_nvmem;
 
-/** @brief Class of the non-volatile memories. */
-extern const struct pbl_device_class pbl_nvmem_class;
-
-/** @brief Provider operations. */
-struct pbl_nvmem_ops {
-  /**
-   * Read from the memory.
-   *
-   * The class has checked the access against the size, word size and stride of the memory.
-   *
-   * @param nvmem Memory.
-   * @param offset Offset in bytes.
-   * @param[out] val Data.
-   * @param bytes Number of bytes.
-   * @return 0 on success or a negative errno.
-   */
-  int (*reg_read)(const struct pbl_nvmem *nvmem, unsigned int offset, void *val, size_t bytes);
-};
-
-/** @brief Non-volatile memory. */
-struct pbl_nvmem {
-  /** Device. */
-  struct pbl_device dev;
-  /** Operations. */
-  const struct pbl_nvmem_ops *ops;
-  /** Size in bytes. */
-  size_t size;
-  /** Minimum read size in bytes; reads are a multiple of it. */
-  uint8_t word_size;
-  /** Minimum read alignment in bytes. */
-  uint8_t stride;
-};
-
-/**
- * @brief Initializer of a struct pbl_nvmem, for providers.
- *
- * @param sym Memory symbol, with its PBL_DEVICE_STATE_DEFINE().
- * @param _name Device name.
- * @param _init Device init function, or NULL.
- * @param _parent Parent device, or NULL.
- * @param _ops Operations.
- * @param _size Size in bytes.
- * @param _word_size Minimum read size in bytes.
- * @param _stride Minimum read alignment in bytes.
- */
-#define PBL_NVMEM_INIT(sym, _name, _init, _parent, _ops, _size, _word_size, _stride) \
-  {                                                                                  \
-    .dev = PBL_DEVICE_INIT_CLASS(sym, _name, _init, _parent, &pbl_nvmem_class),      \
-    .ops = (_ops),                                                                   \
-    .size = (_size),                                                                 \
-    .word_size = (_word_size),                                                       \
-    .stride = (_stride),                                                             \
-  }
+/** @brief The memory that survives a reset, as backup registers or retained RAM. */
+extern const struct pbl_nvmem *const RETAINED;
 
 /** @brief A data item in a memory, as used by a consumer. */
 struct pbl_nvmem_cell {
@@ -108,6 +57,24 @@ struct pbl_nvmem_cell {
   }
 
 /**
+ * @brief Check whether a cell reference has a cell.
+ *
+ * @param cell Cell.
+ * @return false for a cell without a memory.
+ */
+static inline bool pbl_nvmem_cell_is_connected(const struct pbl_nvmem_cell *cell) {
+  return cell->nvmem != nullptr;
+}
+
+/**
+ * @brief Bring up the memory of a cell, for a user that runs before the devices are initialized.
+ *
+ * @param cell Cell.
+ * @return 0, or @c -ENODEV if the memory failed to come up.
+ */
+int pbl_nvmem_cell_init(const struct pbl_nvmem_cell *cell);
+
+/**
  * @brief Read a cell.
  *
  * @param cell Cell.
@@ -117,6 +84,26 @@ struct pbl_nvmem_cell {
  *         cell does not fit the memory's geometry, or a negative errno from the provider.
  */
 int pbl_nvmem_cell_read(const struct pbl_nvmem_cell *cell, void *buf, size_t len);
+
+/**
+ * @brief Write a cell.
+ *
+ * @param cell Cell.
+ * @param buf Data.
+ * @param len Size of @p buf in bytes, the size of the cell.
+ * @return 0 on success, -ENODEV if the memory is not ready, -EPERM if it is read-only, -EINVAL if
+ *         @p len is not the size of the cell or the cell does not fit the memory's geometry, or a
+ *         negative errno from the provider.
+ */
+int pbl_nvmem_cell_write(const struct pbl_nvmem_cell *cell, const void *buf, size_t len);
+
+/**
+ * @brief Get the size of a cell.
+ *
+ * @param cell Cell.
+ * @return Size of the cell, in bytes.
+ */
+size_t pbl_nvmem_cell_get_size(const struct pbl_nvmem_cell *cell);
 
 /**
  * @brief Read raw bytes from a memory.
@@ -130,5 +117,18 @@ int pbl_nvmem_cell_read(const struct pbl_nvmem_cell *cell, void *buf, size_t len
  */
 int pbl_nvmem_device_read(const struct pbl_nvmem *nvmem, unsigned int offset, size_t bytes,
                           void *buf);
+
+/**
+ * @brief Write raw bytes to a memory.
+ *
+ * @param nvmem Memory.
+ * @param offset Offset in bytes, a multiple of the stride.
+ * @param bytes Number of bytes, a multiple of the word size.
+ * @param buf Data.
+ * @return 0 on success, -ENODEV if the memory is not ready, -EPERM if it is read-only, -EINVAL if
+ *         the access does not fit the memory's geometry, or a negative errno from the provider.
+ */
+int pbl_nvmem_device_write(const struct pbl_nvmem *nvmem, unsigned int offset, size_t bytes,
+                           const void *buf);
 
 /** @} */

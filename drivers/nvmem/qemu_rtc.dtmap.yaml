@@ -1,0 +1,11 @@
+# SPDX-FileCopyrightText: 2026 Core Devices LLC
+# SPDX-License-Identifier: Apache-2.0
+
+compatible: qemu,pebble-rtc
+config: NVMEM_RTC_BACKUP
+class: nvmem
+symbol: "{sym}_nvmem"
+define: PBL_NVMEM_QEMU_RTC_DEFINE
+args:
+  - name: true
+  - reg: 0

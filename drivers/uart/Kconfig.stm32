@@ -1,0 +1,22 @@
+# SPDX-FileCopyrightText: 2026 Core Devices LLC
+# SPDX-License-Identifier: Apache-2.0
+
+config UART_STM32
+    bool "ST STM32 UART Controller"
+    default y
+    depends on DT_HAS_ST_STM32_UART_ENABLED || DT_HAS_ST_STM32H7_UART_ENABLED
+    select CLK
+    select DMA if DT_HAS_ST_STM32H7_DMAMUX_ENABLED || DT_HAS_ST_STM32_DMA_ENABLED
+    select GPIO if $(dt_compat_has_irq,st_stm32_uart,wakeup)
+    select INTC
+    select PINCTRL
+    help
+      Support for the ST STM32F4, STM32G4, STM32H7 and STM32L5 USART and
+      UART controllers.
+
+config UART_STM32_IRQ_PRIO
+    int "Interrupt priority"
+    default 0
+    depends on UART_STM32
+    help
+      Priority of the port interrupts.

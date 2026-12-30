@@ -1,0 +1,15 @@
+# SPDX-FileCopyrightText: 2026 Core Devices LLC
+# SPDX-License-Identifier: Apache-2.0
+
+config DISPLAY_SNOWY
+    bool "Pebble Time display"
+    default y
+    depends on DT_HAS_PEBBLE_SNOWY_DISPLAY_ENABLED
+    select CLK
+    select GPIO
+    select PINCTRL
+    select REGULATOR
+    select SPI
+    help
+      Support for the display of the Pebble Time: a color memory LCD behind
+      an iCE40LP FPGA, configured with its bitstream at init.

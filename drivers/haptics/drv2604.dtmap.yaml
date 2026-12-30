@@ -1,0 +1,14 @@
+# SPDX-FileCopyrightText: 2026 Core Devices LLC
+# SPDX-License-Identifier: Apache-2.0
+
+compatible: ti,drv2604
+config: HAPTICS_DRV2604
+class: haptics
+define: PBL_HAPTICS_DRV2604_DEFINE
+args:
+  - parent: i2c
+  - reg: 0
+  - gpio: enable
+  - prop: mode
+  - prop: vib-rated-mv
+  - prop: vib-overdrive-mv

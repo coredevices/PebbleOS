@@ -1,15 +1,17 @@
 /* SPDX-FileCopyrightText: 2024 Google LLC */
 /* SPDX-License-Identifier: Apache-2.0 */
 
-#include <applib/app.h>
-#include <applib/app_malloc.h>
-#include <applib/app_timer.h>
-#include <applib/ui/app_window_stack.h>
-#include <applib/ui/kino/kino_layer.h>
-#include <applib/ui/layer.h>
-#include <applib/ui/ui.h>
-#include <applib/ui/window_private.h>
-#include <kernel/event_loop.h>
+#include <pebble/applib/app.h>
+#include <pebble/applib/app_malloc.h>
+#include <pebble/applib/app_timer.h>
+#include <pebble/core/event_loop.h>
+#include <pebble/graphics/ui/layer.h>
+#include <pebble/graphics/ui/window_private.h>
+#include <pebble/process_management/pebble_process_md.h>
+#include <pebble/services/battery/battery_state.h>
+#include <pebble/ui/app_window_stack.h>
+#include <pebble/ui/kino/layer.h>
+#include <pebble/ui/ui.h>
 #include <resource/resource_ids.auto.h>
 
 #define LOW_POWER_APP_STATE_UPDATE_TIME_MS 2000

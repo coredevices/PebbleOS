@@ -1,0 +1,11 @@
+# SPDX-FileCopyrightText: 2026 Core Devices LLC
+# SPDX-License-Identifier: Apache-2.0
+
+compatible: nordic,nrf52832-gpiote
+config: GPIO_NRF5_GPIOTE
+class: nrf5_gpiote
+define: PBL_GPIO_NRF5_GPIOTE_DEFINE
+args:
+  - name: true
+  - reg: 0
+  - irq: 0

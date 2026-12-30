@@ -12,8 +12,9 @@
 
 //! Encodes a region for a slot, into what the RBAR and RASR (ARMv7-M) or RLAR
 //! (ARMv8-M) registers take.
-void arm_mpu_region_encode(unsigned int slot, const struct pbl_mpu_region *region, uint32_t *rbar,
-                           uint32_t *attr);
+//! @return 0, or -EINVAL if the hardware has no region for its range.
+int arm_mpu_region_encode(unsigned int slot, const struct pbl_mpu_region *region, uint32_t *rbar,
+                          uint32_t *attr);
 
 static inline void arm_mpu_disable(void) {
   arm_dmb();

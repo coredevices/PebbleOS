@@ -1,0 +1,35 @@
+From 0000000000000000000000000000000000000000 Mon Sep 17 00:00:00 2001
+From: Gerard Marull-Paretas <gerard@teslabs.com>
+Date: Wed, 16 Dec 2026 10:00:00 +0100
+Subject: [PATCH] dt-bindings: pinctrl: st,stm32-pinctrl: Allow pin hogs
+
+A pin controller may select pin states of its own, as hogs, through the
+pinctrl-N properties of its node. Those match the pattern of the pin
+group nodes, which then refuse them as not being nodes: leave them out
+of it.
+---
+ pinctrl/st,stm32-pinctrl.yaml | 4 ++--
+ 1 file changed, 2 insertions(+), 2 deletions(-)
+
+diff --git a/pinctrl/st,stm32-pinctrl.yaml b/pinctrl/st,stm32-pinctrl.yaml
+index 82b6f71..f4f67d9 100644
+--- a/pinctrl/st,stm32-pinctrl.yaml
++++ b/pinctrl/st,stm32-pinctrl.yaml
+@@ -139,7 +139,7 @@ patternProperties:
+       - clocks
+       - st,bank-name
+ 
+-  '-[0-9]*$':
++  '^(?!pinctrl-).*-[0-9]*$':
+     type: object
+     additionalProperties: false
+ 
+@@ -272,7 +272,7 @@ allOf:
+                 - st,stm32mp257-z-pinctrl
+     then:
+       patternProperties:
+-        '-[0-9]*$':
++        '^(?!pinctrl-).*-[0-9]*$':
+           patternProperties:
+             '^pins':
+               properties:

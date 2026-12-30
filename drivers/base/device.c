@@ -47,16 +47,11 @@ int pbl_device_init(const struct pbl_device *dev) {
   struct pbl_device_state *state = dev->state;
   int res;
 
-  switch (state->status) {
-    case PBL_DEVICE_READY:
-    case PBL_DEVICE_FAILED:
-      return state->res;
-    case PBL_DEVICE_INITIALIZING:
-      // Only a parent may re-enter a child on its way up; anything else is a cycle
-      PBL_ASSERTN(dev->parent != nullptr && dev->parent->state->status == PBL_DEVICE_INITIALIZING);
-      return 0;
-    default:
-      break;
+  // Re-entering a device on its way up is a dependency cycle
+  PBL_ASSERTN(state->status != PBL_DEVICE_INITIALIZING);
+
+  if (state->status != PBL_DEVICE_UNINIT) {
+    return state->res;
   }
 
   state->status = PBL_DEVICE_INITIALIZING;
@@ -81,6 +76,10 @@ bool pbl_device_is_ready(const struct pbl_device *dev) {
   return dev->state->status == PBL_DEVICE_READY;
 }
 
+bool pbl_device_is_initializing(const struct pbl_device *dev) {
+  return dev->state->status == PBL_DEVICE_INITIALIZING;
+}
+
 int pbl_device_init_all(void) {
   int failures = 0;
 
@@ -102,7 +101,12 @@ int pbl_device_init_children(const struct pbl_device *parent) {
   int failures = 0;
 
   PBL_ITERABLE_SECTION_FOREACH(const struct pbl_device *const, devices, dev) {
-    if ((*dev)->parent == parent && pbl_device_init(*dev) != 0) {
+    // A child that pulled its parent up finishes on its own once the parent is
+    if ((*dev)->parent != parent || (*dev)->state->status == PBL_DEVICE_INITIALIZING) {
+      continue;
+    }
+
+    if (pbl_device_init(*dev) != 0) {
       failures++;
     }
   }

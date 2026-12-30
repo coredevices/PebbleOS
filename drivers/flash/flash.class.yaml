@@ -4,6 +4,7 @@
 class: flash
 type: struct pbl_flash
 include: pbl/drivers/flash.h
+driver-include: pbl/drivers/flash/driver.h
 provides:
   flash: "&{sym}"
 roles:

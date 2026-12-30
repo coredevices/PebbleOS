@@ -1,0 +1,5 @@
+# SPDX-FileCopyrightText: 2026 Core Devices LLC
+# SPDX-License-Identifier: Apache-2.0
+
+# J-Link knows the PAC55723 as the PAC5523, the same flash and RAM
+device: PAC5523

@@ -1,0 +1,10 @@
+# SPDX-FileCopyrightText: 2026 Core Devices LLC
+# SPDX-License-Identifier: Apache-2.0
+#
+# The platforms the SDK is packaged for, each with the board it is built on.
+# `pbl sdk` builds them all; see docs/sdk/building.md.
+
+platforms:
+  emery: qemu_pebble/m33
+  flint: qemu_pebble/m4
+  gabbro: qemu_pebble/m33

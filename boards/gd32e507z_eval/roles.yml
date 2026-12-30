@@ -1,0 +1,14 @@
+# SPDX-FileCopyrightText: 2026 Core Devices LLC
+# SPDX-License-Identifier: Apache-2.0
+
+console_uart: usart0
+status_led: led1
+display: lcd
+touch: touch
+system_clocksource: timer1
+system_clockevent: timer1
+flash: flash0
+rng: timer4
+rtc: rtc
+udc: usbhs
+socinfo: info

@@ -11,6 +11,9 @@
 
 #define TYPE_IDX(attr) (((attr) & PBL_MPU_TYPE_MSK) >> 3)
 
+// Regions start and end on 32-byte boundaries
+#define MPU_ARMV8M_GRANULE 32U
+
 // The 2-bit AP field cannot express two of the access attributes:
 //   - NO_ACCESS: AP=0b10 (RO priv only). Unprivileged code and privileged
 //     writes still fault, which is what a stack guard needs.
@@ -70,8 +73,8 @@ void arch_mpu_enable(void) {
 #endif
 }
 
-void arm_mpu_region_encode(unsigned int slot, const struct pbl_mpu_region *region, uint32_t *rbar,
-                           uint32_t *attr) {
+int arm_mpu_region_encode(unsigned int slot, const struct pbl_mpu_region *region, uint32_t *rbar,
+                          uint32_t *attr) {
   (void)slot;
   PBL_ASSERTN((region->base & 0x1f) == 0 && (region->size & 0x1f) == 0);
   PBL_ASSERTN((region->attr & PBL_MPU_ACCESS_MSK) < PBL_ARRAY_SIZE(s_access_to_ap));
@@ -85,11 +88,23 @@ void arm_mpu_region_encode(unsigned int slot, const struct pbl_mpu_region *regio
           (ap << ARM_MPU_RBAR_AP_POS) | (xn ? ARM_MPU_RBAR_XN : 0U);
   *attr = ((region->base + region->size - 1U) & ARM_MPU_RLAR_LIMIT_MSK) |
           ((TYPE_IDX(region->attr)) << ARM_MPU_RLAR_ATTRINDX_POS) | ARM_MPU_RLAR_EN;
+
+  return 0;
 }
 
-void arch_mpu_region_set(unsigned int slot, const struct pbl_mpu_region *region) {
+void arch_mpu_region_cover(uintptr_t *base, size_t *size) {
+  const uintptr_t end = *base + *size;
+
+  *base &= ~(uintptr_t)(MPU_ARMV8M_GRANULE - 1U);
+  *size = ((end + MPU_ARMV8M_GRANULE - 1U) & ~(uintptr_t)(MPU_ARMV8M_GRANULE - 1U)) - *base;
+}
+
+int arch_mpu_region_set(unsigned int slot, const struct pbl_mpu_region *region) {
   uint32_t rbar, rlar;
-  arm_mpu_region_encode(slot, region, &rbar, &rlar);
+  const int ret = arm_mpu_region_encode(slot, region, &rbar, &rlar);
+  if (ret != 0) {
+    return ret;
+  }
 
   // A context switch also goes through RNR.
   const uint32_t primask = arm_primask_get();
@@ -100,6 +115,8 @@ void arch_mpu_region_set(unsigned int slot, const struct pbl_mpu_region *region)
   arm_dsb();
   arm_isb();
   arm_primask_set(primask);
+
+  return 0;
 }
 
 void arch_mpu_user_ro_write(int slot, void *dst, const void *src, size_t n) {

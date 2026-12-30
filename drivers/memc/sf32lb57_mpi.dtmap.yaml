@@ -4,7 +4,7 @@
 compatible: sifli,sf32lb57-mpi
 config: MEMC_SF32LB_MPI
 class: sf32lb_mpi
-define: PBL_SF32LB_MPI_DEFINE
+define: PBL_MEMC_SF32LB_MPI_DEFINE
 args:
   - name: true
   - reg: mpi
@@ -13,6 +13,6 @@ args:
   - reg: mpi_mm_sbus
   - clock: 0
   - pinctrl: default
-    default: nullptr
+    optional: true
   - assigned-clocks: PBL_CLK_ASSIGNED
     optional: true

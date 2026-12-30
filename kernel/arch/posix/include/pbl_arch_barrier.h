@@ -5,6 +5,8 @@
 
 #include <stdatomic.h>
 
-#define arch_mb()  atomic_thread_fence(memory_order_seq_cst)
-#define arch_rmb() atomic_thread_fence(memory_order_acquire)
-#define arch_wmb() atomic_thread_fence(memory_order_release)
+#define arch_mb()      atomic_thread_fence(memory_order_seq_cst)
+#define arch_rmb()     atomic_thread_fence(memory_order_acquire)
+#define arch_wmb()     atomic_thread_fence(memory_order_release)
+#define arch_dma_rmb() atomic_thread_fence(memory_order_acquire)
+#define arch_dma_wmb() atomic_thread_fence(memory_order_release)

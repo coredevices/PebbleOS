@@ -1,0 +1,14 @@
+# SPDX-FileCopyrightText: 2026 Core Devices LLC
+# SPDX-License-Identifier: Apache-2.0
+
+mainmenu "USB video sample"
+
+source "Kconfig.pebbleos"
+
+config SAMPLE_MAX_FRAME_SIZE
+    int "Largest frame, in bytes"
+    default 153600
+    help
+      Size of each of the two buffers of the camera: the host is offered
+      the uncompressed modes of the camera whose frames fit, and its JPEG
+      ones.

@@ -1,0 +1,11 @@
+# SPDX-FileCopyrightText: 2026 Core Devices LLC
+# SPDX-License-Identifier: Apache-2.0
+
+config TIMER_RISCV_MTIMER
+    bool "RISC-V machine timer"
+    default y
+    depends on DT_HAS_SIFIVE_CLINT0_ENABLED
+    depends on RISCV_PLIC
+    help
+      Clock event device on the machine timer of a RISC-V hart, in a
+      CLINT, counting at the timebase of the hart.

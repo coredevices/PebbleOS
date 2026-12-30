@@ -20,8 +20,10 @@ headers.
 ## Formatting
 
 C code is formatted with clang-format, following `.clang-format`; CI fails
-on any code clang-format 22 would change, except the files listed in
-`.clang-format-ignore`. Python code follows ruff, configured in
+on any code the clang-format version pinned in `requirements.txt` would
+change, except the files listed in `.clang-format-ignore`. Other versions
+format some lines differently, so use that one (`pip install -r
+requirements.txt` puts it on your `PATH`). Python code follows ruff, configured in
 `.ruff.toml`; CI fails on anything `ruff check` reports.
 
 ## C language
@@ -42,7 +44,7 @@ Declarations exported to the SDK must still build as C99, which apps use.
 Functions and types are prefixed by who may use them:
 
 - Public API, declared in `include/pbl/`, takes `pbl_` and the name of its
-  module: `pbl_bt_start()`, `struct pbl_bt_addr`.
+  module: `pbl_bt_start()`, `struct pbl_bt_bond_info`.
 - Functions shared between the files of a module but private to it,
   declared in a header inside the module, take a double underscore after
   the module name: `pbl_bt__services_init()`.
@@ -67,7 +69,7 @@ commits.
 The title has the form `area: description`:
 
 - `area` names the part of the tree the change touches, in lowercase, as
-  a path when that is clearer, e.g. `drivers/imu/mmc5603nj` or
+  a path when that is clearer, e.g. `drivers/sensor/magnetometer` or
   `include/pbl/kernel`. Follow what `git log` shows for the same files.
 - `description` says what the change does, in the imperative, without a
   trailing period.

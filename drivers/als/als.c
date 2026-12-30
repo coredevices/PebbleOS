@@ -4,7 +4,7 @@
 #include <errno.h>
 #include <stdint.h>
 
-#include <pbl/drivers/als.h>
+#include <pbl/drivers/als/driver.h>
 #include <pbl/kernel/assert.h>
 #include <pbl/logging/logging.h>
 #include <pbl/util/misc.h>
@@ -46,6 +46,10 @@ int pbl_als_dev_init(const struct pbl_device *dev) {
   prv_unlock(als);
 
   return ret;
+}
+
+bool pbl_als_is_ready(const struct pbl_als *als) {
+  return pbl_device_is_ready(&als->dev);
 }
 
 int pbl_als_read(const struct pbl_als *als, uint32_t *level) {

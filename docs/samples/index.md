@@ -24,7 +24,7 @@ benchmarks/index.md
 A sample is configured, built and run as any application:
 
 ```shell
-pbl configure --board qemu_emery samples/kernel/work
+pbl configure --board qemu_pebble/m33 samples/kernel/work
 pbl build
 pbl run
 ```
@@ -40,7 +40,7 @@ pbl samples samples/kernel/work
 
 ```text
 PASS  kernel/work (3.6 s)
-qemu_emery: 1 passed
+qemu_pebble/m33: 1 passed
 ```
 
 ## Samples are tests
@@ -67,7 +67,11 @@ Single quotes keep YAML from reading the backslashes.
 | `boards` | The boards the sample is for, when it needs hardware not all have (default: every board) |
 | `skip` | The boards the sample is not for, when few lack what it needs |
 | `roles` | The roles the sample uses, as in `roles.yml`: it is skipped on boards that give one of them no device, counting its own `roles.yml` and `boards/<board>.roles.yml` |
-| `addons` | The add-ons plugged into the board, from `boards/addons`: their devices and roles count for it |
+| `addons` | The add-ons plugged into the board, from `boards/addons`: their devices and roles count for it. A list for every board, or a mapping of board names to lists |
+| `integration` | The boards that cover the sample, e.g. one per SoC family or per driver it exercises, with the revision of boards that have revisions, as `obelix@pvt`: `pbl samples --integration`, which CI runs, builds and runs it on each of those, and stops at a sample that names none. Name one board per SoC the sample covers; only `hello_world`, the smoke test, names every board, as `*`. A pattern names every board, revision, core and variant that matches it, leaving out those the sample is not for or that lack its roles |
+| `build_only` | Whether `pbl samples --integration` only builds the sample, when running it takes long and its code is checked well enough elsewhere (default: false) |
+
+The entries of `boards`, `skip` and `integration` can be shell patterns, such as `nrf*` or `*`.
 
 ## Writing a sample
 

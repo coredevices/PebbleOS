@@ -1,0 +1,39 @@
+# SPDX-FileCopyrightText: 2026 Core Devices LLC
+# SPDX-License-Identifier: Apache-2.0
+
+mainmenu "Pebble Firmware Configuration"
+
+choice
+    prompt "Shell"
+    default SHELL_NORMAL
+
+config SHELL_NORMAL
+    bool "Normal shell"
+    select SHELL_PREFS
+    select SHELL_WATCHFACE
+
+config SHELL_SDK
+    bool "SDK shell"
+    select SHELL_PREFS
+    select SHELL_WATCHFACE
+    select SHELL_MINIMAL
+    help
+      Use the SDK shell instead of the normal shell.
+
+endchoice
+
+menu "Applications"
+
+rsource "demo/Kconfig"
+rsource "watch/Kconfig"
+
+endmenu
+
+rsource "samsa/Kconfig"
+
+# Apps and workers run unprivileged.
+config USERSPACE
+    default y
+    depends on ARCH_HAS_USERSPACE && MPU
+
+rsource "../common/Kconfig"

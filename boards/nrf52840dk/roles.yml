@@ -1,0 +1,14 @@
+# SPDX-FileCopyrightText: 2026 Core Devices LLC
+# SPDX-License-Identifier: Apache-2.0
+
+console_uart: uart0
+status_led: led1
+flash: flash0
+die_temp: temp
+udc: usbd
+watchdog: wdt
+rng: rng
+socinfo: ficr
+system_clocksource: rtc1_timer
+system_clockevent: rtc1_timer
+reset_cause: clock

@@ -1,0 +1,39 @@
+/* SPDX-FileCopyrightText: 2024 Google LLC */
+/* SPDX-License-Identifier: Apache-2.0 */
+
+#include "settings.h"
+
+#include <stdio.h>
+
+#include <pbl/devicetree/regs.h>
+#include <pbl/kernel/fatal.h>
+
+// QEMU RTC backup registers at the RTC base + 0x40
+#define QEMU_RTC_BACKUP_BASE (PBL_DT_REG_RTC + 0x40)
+#define QEMU_BACKUP_REG(n)   (*(volatile uint32_t *)(QEMU_RTC_BACKUP_BASE + (n) * 4))
+
+// QEMU backup registers and bit indices. These are also defined in the qemu project in
+// hw/arm/pebble.c
+#define QEMU_REG_0_FIRST_BOOT_LOGIC_ENABLE 0x00000001
+#define QEMU_REG_0_DEFAULT_CONNECTED       0x00000002
+#define QEMU_REG_0_DEFAULT_PLUGGED_IN      0x00000004
+
+// -------------------------------------------------------------------------------------
+// Read a QEMU specific register from the RTC backup register area
+static uint32_t prv_rtc_read_qemu_register(uint32_t qemu_register) {
+  return QEMU_BACKUP_REG(qemu_register);
+}
+
+// -------------------------------------------------------------------------------------
+// Return the value of a QEMU setting. QEMU communicates these by setting values into an
+// unused area of the RTC registers.
+uint32_t qemu_setting_get(QemuSetting setting) {
+  switch (setting) {
+    case QemuSetting_DefaultPluggedIn:
+      return prv_rtc_read_qemu_register(0) & QEMU_REG_0_DEFAULT_PLUGGED_IN;
+      break;
+
+    default:
+      pbl_panic();
+  }
+}

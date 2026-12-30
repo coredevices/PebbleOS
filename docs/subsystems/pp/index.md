@@ -1,8 +1,9 @@
 # Pebble protocol
 
-The Pebble protocol carries messages between the watch and phone apps: the
-Pebble mobile app (notifications, firmware updates, app installs, settings
-sync, ...) and third party phone apps talking to their watch apps. Every
+The Pebble protocol carries messages between the watch and the Pebble mobile
+app (notifications, firmware updates, app installs, settings sync, ...),
+which also relays what third party phone apps exchange with their watch
+apps. Every
 message is addressed to an *endpoint*, a 16-bit ID naming the service that
 handles it, such as Put Bytes or BlobDB.
 
@@ -15,6 +16,7 @@ handles it, such as Put Bytes or BlobDB.
 | `send.h` | Queueing outbound messages |
 | `endpoint.h` | Handling inbound messages |
 | `transport.h` | Links that carry sessions |
+| `main.h` | The main thread, which the application provides |
 | `transports/*.h` | Entry points of each transport for the code that drives its link |
 
 ```{toctree}
@@ -50,50 +52,50 @@ flowchart TB
     direction LR
     gatt["GATT<br/>(PPoGATT)"]
     console["Console"]
-    qemu["QEMU"]
+    usb["USB"]
   end
   users --> core
   core --> transports
   gatt --- ble["Kernel LE client"]
   console --- cons["Console frames"]
-  qemu --- qser["QEMU serial"]
+  usb --- usbd["USB device"]
 
   classDef app fill:#fa4a36,stroke:#fa4a36,color:#ffffff
   classDef system fill:#fd8a7c,stroke:#fd8a7c,color:#171717
   classDef base fill:#525252,stroke:#525252,color:#ffffff
   class pb,blob,music,more app
   class rx,tx,sess system
-  class gatt,console,qemu,ble,cons,qser base
+  class gatt,console,usb,ble,cons,usbd base
 ```
 
 - Endpoints and senders use sessions and know nothing about transports.
 - Sessions parse, dispatch and queue messages, and know nothing about the
   links.
 - Transports move bytes over a link and open and close sessions. The code
-  that drives each link (the kernel LE client, the console, the QEMU serial
-  protocol) calls its transport through the transport's header.
+  that drives each link (the kernel LE client, the console) calls its
+  transport through the transport's header; the USB device stack calls the
+  USB transport as one of its functions. The firmware adds a transport of its
+  own for the emulator's serial link.
 
 ## Sessions
 
-A session is a Pebble protocol connection with one peer over one transport.
-It has a destination:
+A session is a Pebble protocol connection with the Pebble mobile app over one
+transport. It has a destination:
 
-| Destination | Peer | Session type |
-|---|---|---|
-| System | The Pebble mobile app | `PBL_PP_SESSION_SYSTEM` |
-| App | A third party phone app, bound to the UUID of its watch app | `PBL_PP_SESSION_APP` |
-| Hybrid | Both, as the Pebble Android app relays PebbleKit traffic | `PBL_PP_SESSION_SYSTEM` |
+| Destination | Traffic |
+|---|---|
+| System | The system's only |
+| Hybrid | The system's and that of PebbleKit apps, which the mobile app relays |
 
-`pbl_pp_session_get_system()` returns the system session. When more than one
+`pbl_pp_session_get_system()` returns the session. When more than one
 is open, for example the console next to PPoGATT during development, the one
 on the transport with the highest priority wins. `pbl_pp_session_get_app()`
-returns the session serving a watch app: an app session bound to its UUID,
-or else a hybrid session or an app session whose app is unknown. The
+returns the session that carries PebbleKit traffic, a hybrid one. The
 `app_session` service applies this to the running app, and gives PebbleKit
 JS apps the system session.
 
-Opening a system or hybrid session closes the existing system session through
-its transport, unless either is on a *shared* transport like the console.
+Opening a session closes the existing one through its transport, unless
+either is on a *shared* transport like the console.
 This keeps one Pebble mobile app connection at a time: when the app comes
 back over another link, or relaunches after a crash, the last session to open
 wins.
@@ -131,7 +133,7 @@ subsystem collects listeners at link time and calls each for every event:
 ```c
 static void prv_session_cb(struct pbl_pp_session *session, enum pbl_pp_session_event event,
                            void *user_data) {
-  if (event == PBL_PP_SESSION_CLOSED && pbl_pp_session_is_system(session)) {
+  if (event == PBL_PP_SESSION_CLOSED) {
     pbl_sys_work_call(prv_handle_disconnect, NULL);
   }
 }
@@ -139,11 +141,19 @@ static void prv_session_cb(struct pbl_pp_session *session, enum pbl_pp_session_e
 PBL_PP_SESSION_LISTENER_DEFINE(my_service, prv_session_cb, NULL);
 ```
 
-Data logging, analytics and the cache of the system session's capabilities
+Data logging, analytics and the cache of the session's capabilities
 are listeners. Listeners run in the context of the transport,
 which may hold its own lock, so they must not block. Apps learn about
-sessions through `PEBBLE_COMM_SESSION_EVENT`, which the subsystem puts for
-every session that opens or closes.
+sessions through `comm_session_chan`, which a listener of the firmware
+(`pebble/apps/common/core/pp.c`) publishes on whenever a session opens or closes.
+
+## Main thread
+
+The subsystem needs one thread of the application, the main thread: transports
+send from it, and some endpoint handlers run on it. The application implements
+`pbl_pp_main_call()` and `pbl_pp_main_is_current()` (`include/pbl/pp/main.h`)
+for it. In the firmware it is the main task. It must not be SysWorkq, where the
+other handlers run and may wait for a transport to make room.
 
 ## Endpoints
 
@@ -156,23 +166,21 @@ static void prv_ping_handler(struct pbl_pp_session *session, const uint8_t *data
   ...
 }
 
-PBL_PP_ENDPOINT_DEFINE(PBL_PP_ENDPOINT_PING, PBL_PP_ACCESS_ANY, prv_ping_handler);
+PBL_PP_ENDPOINT_DEFINE(PBL_PP_ENDPOINT_PING, prv_ping_handler);
 ```
 
 | Macro | Handling |
 |---|---|
 | `PBL_PP_ENDPOINT_DEFINE()` | The default receiver copies the payload to the kernel heap and runs the handler on SysWorkq |
-| `PBL_PP_ENDPOINT_DEFINE_MAIN()` | The same, on KernelMain, for handlers whose events must stay ordered with `PEBBLE_COMM_SESSION_EVENT` |
+| `PBL_PP_ENDPOINT_DEFINE_MAIN()` | The same, on the main thread, for handlers whose events must stay ordered with the session notifications |
 | `PBL_PP_ENDPOINT_DEFINE_RECEIVER()` | A receiver of the endpoint's own buffers the message, such as Put Bytes into its download buffer or AppMessage into the app's inbox |
 
-The access level decides who may use the endpoint: `PBL_PP_ACCESS_PRIVATE`
-endpoints only accept messages on system sessions, `PBL_PP_ACCESS_ANY` ones
-on app sessions too. Messages for unknown or disallowed endpoints are
-answered on the meta endpoint (see {ref}`pp-meta`).
+Messages for unknown endpoints are answered on the meta endpoint (see
+{ref}`pp-meta`).
 
-An endpoint exists if the code defining it is built. Endpoints left out of
-recovery firmware are guarded with `CONFIG_RECOVERY_FW`, which keeps PRF to
-the few endpoints it needs to update the firmware. Each definition is a
+An endpoint exists if the code defining it is built. A service whose endpoint
+an image can go without has an option for it, so a minimal image keeps only
+the endpoints it needs. Each definition is a
 symbol named after its ID, so defining an ID twice fails to link, and the
 handler's type is checked.
 
@@ -184,11 +192,11 @@ sequenceDiagram
   participant T as Transport
   participant S as Session
   participant R as Receiver
-  participant H as Handler (SysWorkq or KernelMain)
+  participant H as Handler (SysWorkq or main thread)
   L->>T: bytes
   T->>S: pbl_pp_session_receive()
-  Note over S: collect the 4-byte header,<br/>look the endpoint up,<br/>check its access
-  alt unknown or disallowed
+  Note over S: collect the 4-byte header,<br/>look the endpoint up
+  alt unknown
     S-->>S: meta error, skip the payload
   else accepted
     S->>R: prepare(length)
@@ -226,7 +234,7 @@ Beginning a buffer blocks until there is room or the timeout expires.
 sequenceDiagram
   participant C as Caller
   participant S as Session
-  participant M as KernelMain
+  participant M as Main thread
   participant T as Transport
   participant L as Link
   C->>S: pbl_pp_send_buffer_begin()
@@ -243,11 +251,11 @@ sequenceDiagram
   S->>S: free the buffer, wake waiting senders
 ```
 
-When the caller is KernelMain, which runs `send_next`, waiting would never
+When the caller is the main thread, which runs `send_next`, waiting would never
 end: beginning a buffer then sends the queue right away instead.
 
 Sending may block, so it must not be done while holding a lock the
-transports take, such as `bt_lock()`.
+transports take.
 
 ## Locking
 
@@ -255,8 +263,7 @@ The session layer has one lock. It protects the session list and each
 session's send queue, flags and capabilities, and is never held while calling
 a transport, a receiver's handler or a listener.
 
-Each transport protects its own state with its own lock: `bt_lock()` for
-PPoGATT, a mutex each for the console and QEMU. It may hold that lock while
+Each transport protects its own state with its own lock, a mutex each. It may hold that lock while
 calling into the session, so the lock order is always transport, then
 session.
 

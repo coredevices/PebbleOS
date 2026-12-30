@@ -1,0 +1,18 @@
+// SPDX-FileCopyrightText: 2026 Core Devices LLC
+// SPDX-License-Identifier: (GPL-2.0-only OR BSD-2-Clause)
+
+/dts-v1/;
+
+#include "qemu/pebble-cortex-m4.dtsi"
+#include "qemu_pebble.dtsi"
+
+/ {
+	model = "QEMU Pebble (Cortex-M4)";
+
+	compatible = "qemu,pebble-m4";
+
+	sram0: memory@20000000 {
+		device_type = "memory";
+		reg = <0x20000000 0x40000>;
+	};
+};

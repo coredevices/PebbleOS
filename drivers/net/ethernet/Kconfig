@@ -1,0 +1,20 @@
+# SPDX-FileCopyrightText: 2026 Core Devices LLC
+# SPDX-License-Identifier: Apache-2.0
+
+menuconfig ETHERNET
+    bool "Ethernet"
+    select NET_PHY
+    select SOCINFO if SOC_HAS_UNIQUE_ID
+    help
+      Ethernet controller class (pbl/drivers/net/ethernet.h) and its drivers.
+
+if ETHERNET
+
+rsource "Kconfig.dwmac"
+rsource "Kconfig.tap"
+
+module = DRIVER_ETHERNET
+module-str = Ethernet
+source "subsys/logging/Kconfig.template.log_level"
+
+endif # ETHERNET

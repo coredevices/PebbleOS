@@ -1,9 +1,13 @@
 description: Priority inversion, and the priority inheritance of mutexes that bounds it
 # A thread that only uses the CPU is not preempted when run natively.
-skip: [native_emery, native_flint, native_gabbro]
+skip:
+  - native
 expect:
   - 'low: ends its work at the priority of high: yes'
   - 'high: got the lock before medium had the CPU'
   - 'medium: done'
   - 'low: back to its own priority: yes'
   - 'Sample done'
+integration:
+  - qemu_pebble/m33
+  - qemu_pebble/m4

@@ -6,10 +6,8 @@
 
 #include <pbl/kernel/compiler.h>
 #include <pbl/logging/logging.h>
+#include <pbl/pp/main.h>
 #include <pbl/util/byteorder.h>
-
-#include <kernel/event_loop.h>
-#include <kernel/events.h>
 
 PBL_LOG_MODULE_DECLARE(pp, CONFIG_PP_LOG_LEVEL);
 
@@ -45,7 +43,7 @@ static void prv_request_cb(void *data) {
 }
 
 void pbl_pp__version_request(struct pbl_pp_session *session) {
-  launcher_task_add_callback(prv_request_cb, session);
+  pbl_pp_main_call(prv_request_cb, session);
 }
 
 static void prv_handle_response(struct pbl_pp_session *session, const uint8_t *data,
@@ -58,9 +56,9 @@ static void prv_handle_response(struct pbl_pp_session *session, const uint8_t *d
     return;
   }
 
-  // The 1.x Android app repeats its response, so a v1 response may be as long as a v2 one.
+  // Some 1.x hosts repeat their response, so a v1 response may be as long as a v2 one.
   if (length >= sizeof(struct version_response_v2)) {
-    PBL_LOG_DBG("Connected to Mobile App %" PRIu8 ".%" PRIu8 "-%" PRIu8, response->v2.major_version,
+    PBL_LOG_DBG("Connected to host %" PRIu8 ".%" PRIu8 "-%" PRIu8, response->v2.major_version,
                 response->v2.minor_version, response->v2.bugfix_version);
     if (length >= sizeof(struct version_response_v3)) {
       capabilities = response->protocol_capabilities;
@@ -70,21 +68,12 @@ static void prv_handle_response(struct pbl_pp_session *session, const uint8_t *d
   pbl_pp_session_set_capabilities(session, capabilities);
 
   const uint32_t platform_bits = pbl_be32_to_cpu(response->v2.v1.platform_bitfield);
-  const bool is_system = pbl_pp_session_is_system(session);
 
-  PBL_LOG_INFO("Phone app: is_system=%u, plf=0x%" PRIx32 ", capabilities=0x%" PRIx32, is_system,
-               platform_bits, capabilities);
+  PBL_LOG_INFO("Phone app: plf=0x%" PRIx32 ", capabilities=0x%" PRIx32, platform_bits,
+               capabilities);
 
-  if (is_system) {
-    PebbleEvent event = {
-      .type = PEBBLE_REMOTE_APP_INFO_EVENT,
-      .bluetooth.app_info_event = {
-        .os = (enum pbl_pp_remote_os)(platform_bits & PBL_PP_REMOTE_OS_MASK),
-      },
-    };
-
-    event_put(&event);
-  }
+  pbl_pp__session_set_remote_os(session,
+                                (enum pbl_pp_remote_os)(platform_bits & PBL_PP_REMOTE_OS_MASK));
 }
 
 static void prv_version_handler(struct pbl_pp_session *session, const uint8_t *data,
@@ -97,4 +86,4 @@ static void prv_version_handler(struct pbl_pp_session *session, const uint8_t *d
   prv_handle_response(session, &data[1], length - 1U);
 }
 
-PBL_PP_ENDPOINT_DEFINE_MAIN(PBL_PP_ENDPOINT_REMOTE_VERSION, PBL_PP_ACCESS_ANY, prv_version_handler);
+PBL_PP_ENDPOINT_DEFINE_MAIN(PBL_PP_ENDPOINT_REMOTE_VERSION, prv_version_handler);

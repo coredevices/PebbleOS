@@ -3,15 +3,9 @@
 
 #include <errno.h>
 
-#include <pbl/drivers/display.h>
+#include <pbl/drivers/display/driver.h>
 #include <pbl/shell/shell.h>
 #include <pbl/util/misc.h>
-
-static const char *const s_formats[] = {
-  [PBL_DISPLAY_FORMAT_MONO] = "mono",
-  [PBL_DISPLAY_FORMAT_ARGB2222] = "argb2222",
-  [PBL_DISPLAY_FORMAT_RGB565] = "rgb565",
-};
 
 static int prv_cmd_list(const struct pbl_shell *sh, size_t argc, char **argv) {
   const struct pbl_device *dev;
@@ -21,7 +15,8 @@ static int prv_cmd_list(const struct pbl_shell *sh, size_t argc, char **argv) {
         pbl_display_get_props(PBL_CONTAINER_OF(dev, const struct pbl_display, dev));
 
     pbl_shell_print(sh, "%s: %ux%u %s%s%s", pbl_device_name(dev), props->width, props->height,
-                    s_formats[props->format], props->rotated ? " mounted upside down" : "",
+                    pbl_display_format_name(props->format),
+                    props->rotated ? " mounted upside down" : "",
                     pbl_device_is_ready(dev) ? "" : " (not ready)");
   }
 

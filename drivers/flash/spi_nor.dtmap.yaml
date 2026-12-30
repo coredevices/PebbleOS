@@ -8,13 +8,17 @@ define: PBL_FLASH_SPI_NOR_DEFINE
 args:
   - name: true
   - parent: spi_mem
-  - compatible: true
-    values:
-      gigadevice,gd25lq255e: "&pbl_flash_nor_gd25lq255e"
-      gigadevice,gd25q256e: "&pbl_flash_nor_gd25q256e"
-      puya,py25q128ha: "&pbl_flash_nor_py25q128ha"
   - supply: vcc
-    default: nullptr
+    optional: true
+  - prop: spi-rx-bus-width
+    default: 1
+  - prop: spi-tx-bus-width
+    default: 1
+  - prop: parallel-memories
+    item: "1"
+    cells: 2
+    wrap: PBL_FLASH_SPI_NOR_PARALLEL
+    default: "1"
   - list: [user-otp, fixed-layout]
     item: 'PBL_FLASH_OTP_CELL("{name}", {0:#x}, {1})'
     default: []

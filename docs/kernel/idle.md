@@ -58,5 +58,9 @@ system clock source and goes back to a tick at a time.
 Interrupts that woke the CPU run once the tick is back.
 
 The time spent in each state is kept per state
-(`pbl_idle_residency_us()`); `sys cpustats` prints it and the analytics
-report it as `cpu_sleepN_pct`, N being the state index.
+(`pbl_idle_residency_us()`); `kernel idle stats` prints it since boot and the
+analytics report it as `cpu_sleepN_pct`, N being the state index.
+
+The `kernel idle` shell command, built with `CONFIG_KERNEL_SHELL`, lists the
+states with their blocks, blocks or releases one
+(`kernel idle block deepwfi`), and turns idle off and on.

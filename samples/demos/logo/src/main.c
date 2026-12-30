@@ -15,7 +15,8 @@
 #include <pbl/kernel/malloc.h>
 #include <pbl/kernel/time.h>
 #ifdef CONFIG_TOUCH
-#include <pbl/drivers/touch.h>
+#include <pbl/drivers/input/touch.h>
+#include <pbl/util/math.h>
 #endif
 
 #define FRAME_MS 16U
@@ -61,7 +62,7 @@ static void prv_put(struct demo *d, uint16_t x, uint16_t y, uint32_t a) {
     case PBL_DISPLAY_FORMAT_RGB565:
       ((uint16_t *)row)[x] = (uint16_t)(((r >> 3) << 11) | ((g >> 2) << 5) | (b >> 3));
       break;
-    case PBL_DISPLAY_FORMAT_ARGB2222:
+    case PBL_DISPLAY_FORMAT_XRGB2222:
       row[x] = (uint8_t)(0xC0U | ((r >> 6) << 4) | ((g >> 6) << 2) | (b >> 6));
       break;
     default:
@@ -137,18 +138,7 @@ static int prv_get_framebuffer(struct demo *d) {
     return 0;
   }
 
-  switch (d->props->format) {
-    case PBL_DISPLAY_FORMAT_RGB565:
-      d->fb.pitch = d->props->width * 2U;
-      break;
-    case PBL_DISPLAY_FORMAT_ARGB2222:
-      d->fb.pitch = d->props->width;
-      break;
-    default:
-      d->fb.pitch = (d->props->width + 7U) / 8U;
-      break;
-  }
-
+  d->fb.pitch = pbl_display_format_pitch(d->props->format, d->props->width);
   d->fb.data = pbl_malloc(d->fb.pitch * d->props->height);
 
   return d->fb.data != nullptr ? 0 : -ENOMEM;

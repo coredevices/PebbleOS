@@ -1,0 +1,11 @@
+# SPDX-FileCopyrightText: 2026 Core Devices LLC
+# SPDX-License-Identifier: Apache-2.0
+
+config ADC_STM32F4
+    bool "STM32F4 ADC"
+    default y
+    depends on DT_HAS_ST_STM32F4_ADC_ENABLED
+    select CLK
+    select PINCTRL
+    help
+      ADCs of the STM32F4, converting one channel at a time at 12 bits.

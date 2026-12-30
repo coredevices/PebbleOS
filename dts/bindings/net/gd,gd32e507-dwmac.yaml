@@ -1,0 +1,87 @@
+# SPDX-FileCopyrightText: 2026 Core Devices LLC
+# SPDX-License-Identifier: (GPL-2.0-only OR BSD-2-Clause)
+%YAML 1.2
+---
+$id: http://devicetree.org/schemas/net/gd,gd32e507-dwmac.yaml#
+$schema: http://devicetree.org/meta-schemas/core.yaml#
+
+title: GigaDevice GD32E507 DWMAC glue layer
+
+maintainers:
+  - Gerard Marull-Paretas <gerard@teslabs.com>
+
+description: |
+  The 10/100 Ethernet MAC of the GD32E507, a Synopsys DesignWare MAC. Its
+  pins select the interface to the PHY, MII or RMII, with the function of
+  the pin that takes the clock of the PHY. Without snps,no-pbl-x8 it
+  multiplies snps,pbl by 4.
+
+# We need a select here so we don't match all nodes with 'snps,dwmac'
+select:
+  properties:
+    compatible:
+      contains:
+        const: gd,gd32e507-dwmac
+  required:
+    - compatible
+
+allOf:
+  - $ref: snps,dwmac.yaml#
+
+properties:
+  compatible:
+    items:
+      - const: gd,gd32e507-dwmac
+      - const: snps,dwmac-3.50a
+
+  reg:
+    maxItems: 1
+
+  interrupts:
+    minItems: 1
+    maxItems: 2
+
+  interrupt-names:
+    minItems: 1
+    items:
+      - const: macirq
+      - const: eth_wake_irq
+
+  clocks:
+    items:
+      - description: MAC bus clock
+      - description: MAC transmit clock
+      - description: MAC receive clock
+
+  clock-names:
+    items:
+      - const: stmmaceth
+      - const: mac-clk-tx
+      - const: mac-clk-rx
+
+required:
+  - compatible
+  - reg
+  - interrupts
+  - interrupt-names
+  - clocks
+  - clock-names
+
+unevaluatedProperties: false
+
+examples:
+  - |
+    #include <dt-bindings/clock/gd,gd32e507-rcu.h>
+
+    ethernet@40028000 {
+        compatible = "gd,gd32e507-dwmac", "snps,dwmac-3.50a";
+        reg = <0x40028000 0x2000>;
+        interrupts = <61>, <62>;
+        interrupt-names = "macirq", "eth_wake_irq";
+        clocks = <&rcu GD32E507_RCU_CLK_ENET>, <&rcu GD32E507_RCU_CLK_ENETTX>,
+                 <&rcu GD32E507_RCU_CLK_ENETRX>;
+        clock-names = "stmmaceth", "mac-clk-tx", "mac-clk-rx";
+        snps,pbl = <32>;
+        snps,no-pbl-x8;
+        phy-mode = "rmii";
+    };

@@ -1,0 +1,32 @@
+From 0000000000000000000000000000000000000000 Mon Sep 17 00:00:00 2001
+From: Yusuf Sevim <ysfss@protonmail.com>
+Date: Sun, 13 Dec 2026 22:00:00 +0100
+Subject: [PATCH] dt-bindings: clock: st,stm32-rcc: Add st,lse-bypass
+
+The LSE pins of the STM32 take a 32.768 kHz crystal, or a clock from
+another device with the oscillator bypassed, which the RCC has to be
+told before it starts the LSE. Some boards feed the LSE from another
+chip. Add a property for those.
+---
+ clock/st,stm32-rcc.yaml | 6 ++++++
+ 1 file changed, 6 insertions(+)
+
+diff --git a/clock/st,stm32-rcc.yaml b/clock/st,stm32-rcc.yaml
+index 6b659a1..c46e9c0 100644
+--- a/clock/st,stm32-rcc.yaml
++++ b/clock/st,stm32-rcc.yaml
+@@ -54,6 +54,12 @@ properties:
+       Phandle to system configuration controller. It can be used to control the
+       power domain circuitry.
+ 
++  st,lse-bypass:
++    type: boolean
++    description:
++      The LSE pins take an external clock instead of a crystal, so the LSE
++      oscillator is bypassed.
++
+   st,ssc-modfreq-hz:
+     description:
+       The modulation frequency for main PLL (in Hz)
+-- 
+2.45.2

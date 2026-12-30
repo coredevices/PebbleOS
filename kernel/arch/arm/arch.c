@@ -10,15 +10,12 @@
 #include <stddef.h>
 #include <string.h>
 
+#include <pbl/coredump/arch.h>
 #include <pbl/kernel/cache.h>
 #include <pbl/kernel/compiler.h>
 #include <pbl/kernel/section.h>
-#include <pbl/mcu/interrupts.h>
 
 #include <kernel.h>
-
-// Kept up to date by the SoC clock code
-extern uint32_t SystemCoreClock;
 
 #ifdef CONFIG_CPU_HAS_FPU
 #define HAS_FPU 1
@@ -32,10 +29,12 @@ extern uint32_t SystemCoreClock;
 #define HAS_PSPLIM 0
 #endif
 
+#ifdef CONFIG_MPU
 #define FIRST_MPU_REGION (CONFIG_KERNEL_MPU_REGIONS - ARCH_THREAD_MPU_REGIONS)
 
 // The context switch writes the slots through the RBAR aliases.
 static_assert(FIRST_MPU_REGION % ARCH_THREAD_MPU_REGIONS == 0, "thread slots must be aligned");
+#endif
 
 #define SVC_START           0
 #define SVC_YIELD           1
@@ -133,7 +132,9 @@ const struct pbl_kernel_debug_layout pbl_kernel_debug_layout PBL_USED = {
 };
 
 static_assert(offsetof(struct pbl_thread, backend.sp) == 0, "saved SP must be first");
+#ifdef CONFIG_MPU
 static_assert(offsetof(struct pbl_thread, backend.arch.mpu) == 4, "MPU words must follow the SP");
+#endif
 
 static inline bool prv_fp_active(uint32_t exc_return) {
   return (exc_return & EXC_RETURN_FP_INACTIVE) == 0;
@@ -166,6 +167,7 @@ void arch_thread_init(struct pbl_thread *t, void (*entry)(void *), void *arg) {
   t->backend.sp = ctx;
 }
 
+#ifdef CONFIG_MPU
 // The port expects the attribute word to hold RASR/RLAR verbatim and derives
 // RBAR from the base: on ARMv7-M the region number and VALID bit are ORed in
 // so no RNR write is needed per region. An empty slot must still carry them:
@@ -180,7 +182,8 @@ void arch_thread_regions_set(struct pbl_thread *t, const struct pbl_mpu_region *
     rbar = ARM_MPU_RBAR_VALID | (FIRST_MPU_REGION + i);
 #endif
     if (r != nullptr) {
-      arm_mpu_region_encode(FIRST_MPU_REGION + i, r, &rbar, &attr);
+      const int ret = arm_mpu_region_encode(FIRST_MPU_REGION + i, r, &rbar, &attr);
+      PBL_ASSERTN(ret == 0);
     }
     t->backend.arch.mpu[2 * i] = rbar;
     t->backend.arch.mpu[2 * i + 1] = attr;
@@ -189,10 +192,7 @@ void arch_thread_regions_set(struct pbl_thread *t, const struct pbl_mpu_region *
   pbl_dcache_flush_all();
 #endif
 }
-
-void arch_thread_aborted(struct pbl_thread *t) {
-  (void)t;
-}
+#endif
 
 void arch_thread_exit(void) {
   // The switch requested by the abort takes over as soon as we get here.
@@ -204,21 +204,17 @@ void arch_thread_exit(void) {
 // ---- interrupts -------------------------------------------------------------
 
 bool arch_in_isr(void) {
-  return mcu_state_is_isr();
+  return arm_ipsr_get() != 0U;
 }
 
-PBL_SECTION_RAM uint32_t arch_cycles_per_sec(void) {
-  return SystemCoreClock;
-}
-
-// Faults and the most urgent interrupts stay enabled.
-#define HEAP_LOCK_BASEPRI (2 << (8 - CONFIG_NUM_IRQ_PRIO_BITS))
+// Faults and zero-latency interrupts stay enabled.
+#define HEAP_LOCK_BASEPRI ARCH_IRQ_PRIO_LOCK_HW
 
 static bool s_heap_locked;
 static uint32_t s_heap_basepri;
 
 void arch_heap_lock(void) {
-  if (mcu_state_are_interrupts_enabled()) {
+  if ((arm_primask_get() & ARM_PRIMASK_PM) == 0U) {
     s_heap_basepri = arm_basepri_get();
     arm_basepri_set(HEAP_LOCK_BASEPRI);
     s_heap_locked = true;
@@ -277,14 +273,19 @@ void arch_switch_request(void) {
 #define USER_OFFSET  0
 #endif
 
-// r1 -> thread's MPU words; clobbers r2, r4-r11.
+// r4 = next thread; clobbers r1, r2, r4-r11.
+#ifdef CONFIG_MPU
 #define RESTORE_MPU \
+  "  add r1, r4, #4 \n"                 /* next->backend.arch.mpu */        \
   "  ldr r2, =0xe000ed98 \n"            /* MPU_RNR */                      \
   "  mov r4, #" STR(FIRST_MPU_REGION) " \n"                                  \
   "  str r4, [r2] \n"                                                        \
   "  ldr r2, =0xe000ed9c \n"            /* MPU_RBAR and its aliases */      \
   "  ldmia r1!, {r4-r11} \n"                                                 \
   "  stmia r2!, {r4-r11} \n"
+#else
+#define RESTORE_MPU ""
+#endif
 
 PBL_NAKED void PendSV_Handler(void) {
   __asm volatile(
@@ -299,14 +300,13 @@ PBL_NAKED void PendSV_Handler(void) {
       "  ldr r4, [r4] \n"
       "  str r4, [r3] \n" /* pbl_cur = sched_next */
       "  mov r0, #0 \n"
-      "  msr basepri, r0 \n" SET_CUR_USER
-      "  ldr r0, [r4] \n"   /* next->backend.sp */
-      "  add r1, r4, #4 \n" /* next->backend.arch.mpu */
+      "  msr basepri, r0 \n" SET_CUR_USER // arch_cur_user follows
+      "  ldr r0, [r4] \n"                 // next->backend.sp
       RESTORE_MPU RESTORE_REGS RESTORE_FP
       "  msr psp, r0 \n"
       "  isb \n"
       "  bx r14 \n"
-      "  .ltorg \n" ::[mask] "i"(PBL_IRQ_PRIO_MAX_SYSCALL),
+      "  .ltorg \n" ::[mask] "i"(ARCH_IRQ_PRIO_LOCK_HW),
       [user] "i"(USER_OFFSET));
 }
 
@@ -319,8 +319,7 @@ PBL_NAKED static void prv_restore_first_thread(void) {
       "  msr msp, r0 \n"
       "  ldr r3, =pbl_cur \n"
       "  ldr r4, [r3] \n"
-      "  ldr r0, [r4] \n"
-      "  add r1, r4, #4 \n" RESTORE_MPU RESTORE_REGS
+      "  ldr r0, [r4] \n" RESTORE_MPU RESTORE_REGS
       "  msr psp, r0 \n"
       "  mov r0, #0 \n"
       "  msr basepri, r0 \n"
@@ -445,12 +444,17 @@ void arch_early_init(void) {
 #ifdef CONFIG_CPU_HAS_DCACHE
   pbl_dcache_enable();
 #endif
-}
+#ifndef CONFIG_MPU
+  // Whatever came before the kernel may have left it on
+  arch_writel(0U, ARM_MPU_CTRL);
+  arm_dsb();
+  arm_isb();
+#endif
 
-void arch_init(void) {
-  arm_shpr_set(ARM_EXC_MEMMANAGE, (uint8_t)PBL_IRQ_PRIO_MAX_SYSCALL);
-  arm_shpr_set(ARM_EXC_BUSFAULT, (uint8_t)PBL_IRQ_PRIO_MAX_SYSCALL);
-  arm_shpr_set(ARM_EXC_USAGEFAULT, (uint8_t)PBL_IRQ_PRIO_MAX_SYSCALL);
+  // The configurable faults, rather than all escalating to a HardFault
+  arm_shpr_set(ARM_EXC_MEMMANAGE, (uint8_t)ARCH_IRQ_PRIO_FAULT_HW);
+  arm_shpr_set(ARM_EXC_BUSFAULT, (uint8_t)ARCH_IRQ_PRIO_FAULT_HW);
+  arm_shpr_set(ARM_EXC_USAGEFAULT, (uint8_t)ARCH_IRQ_PRIO_FAULT_HW);
 
   arch_writel(arch_readl(ARM_SCB_SHCSR) | ARM_SCB_SHCSR_MEMFAULTENA | ARM_SCB_SHCSR_BUSFAULTENA |
                   ARM_SCB_SHCSR_USGFAULTENA,
@@ -476,11 +480,11 @@ void arch_start(void) {
   }
 }
 
-void arch_idle(pbl_tick_t max_ticks) {
+void arch_idle(void) {
   // PRIMASK: an interrupt still wakes the CPU up, but only runs once the tick is back.
   arm_irq_disable();
   if (sched_idle_confirm()) {
-    idle_enter(max_ticks);
+    idle_enter(timeout_ticks_until_next());
   }
   arm_irq_enable();
 }
@@ -494,7 +498,7 @@ void arch_thread_saved_regs(const struct pbl_thread *t, struct pbl_thread_saved_
     *regs = (struct pbl_thread_saved_regs){
       .pc = frame[6],
       .lr = frame[5],
-      .control = arm_control_get()
+      .unprivileged = (arm_control_get() & ARM_CONTROL_NPRIV) != 0U,
     };
     return;
   }
@@ -503,27 +507,32 @@ void arch_thread_saved_regs(const struct pbl_thread *t, struct pbl_thread_saved_
   if (prv_fp_active(ctx->exc_return)) {
     hw += NUM_EXTRA_FP_REGS;
   }
-  *regs = (struct pbl_thread_saved_regs){.pc = hw[6], .lr = hw[5], .control = ctx->control};
+  *regs = (struct pbl_thread_saved_regs){
+    .pc = hw[6],
+    .lr = hw[5],
+    .unprivileged = (ctx->control & ARM_CONTROL_NPRIV) != 0U
+  };
 }
 
-void arch_thread_info_regs(const struct pbl_thread *t, uint32_t regs[PBL_THREAD_REG_COUNT]) {
+void arch_coredump_saved_regs(const struct pbl_thread *t,
+                              uint32_t regs[PBL_COREDUMP_NUM_REGISTERS]) {
   const struct saved_context *ctx = t->backend.sp;
   for (int i = 0; i < 8; i++) {
-    regs[PBL_THREAD_REG_R4 + i] = ctx->r4_r11[i];
+    regs[PBL_COREDUMP_REG_R4 + i] = ctx->r4_r11[i];
   }
   const uint32_t *hw = &ctx->r0;
   bool fp = prv_fp_active(ctx->exc_return);
   if (fp) {
     hw += NUM_EXTRA_FP_REGS;
   }
-  regs[PBL_THREAD_REG_R0] = hw[0];
-  regs[PBL_THREAD_REG_R1] = hw[1];
-  regs[PBL_THREAD_REG_R2] = hw[2];
-  regs[PBL_THREAD_REG_R3] = hw[3];
-  regs[PBL_THREAD_REG_R12] = hw[4];
-  regs[PBL_THREAD_REG_LR] = hw[5];
-  regs[PBL_THREAD_REG_PC] = hw[6];
-  regs[PBL_THREAD_REG_XPSR] = hw[7];
+  regs[PBL_COREDUMP_REG_R0] = hw[0];
+  regs[PBL_COREDUMP_REG_R1] = hw[1];
+  regs[PBL_COREDUMP_REG_R2] = hw[2];
+  regs[PBL_COREDUMP_REG_R3] = hw[3];
+  regs[PBL_COREDUMP_REG_R12] = hw[4];
+  regs[PBL_COREDUMP_REG_LR] = hw[5];
+  regs[PBL_COREDUMP_REG_PC] = hw[6];
+  regs[PBL_COREDUMP_REG_XPSR] = hw[7];
   uintptr_t sp = (uintptr_t)&hw[8];
   if (fp) {
     sp += NUM_BASIC_FP_REGS * sizeof(uint32_t);
@@ -531,5 +540,5 @@ void arch_thread_info_regs(const struct pbl_thread *t, uint32_t regs[PBL_THREAD_
   if (hw[7] & XPSR_STACK_PADDING) {
     sp += 4;
   }
-  regs[PBL_THREAD_REG_SP] = sp;
+  regs[PBL_COREDUMP_REG_SP] = sp;
 }

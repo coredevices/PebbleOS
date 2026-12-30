@@ -1,0 +1,11 @@
+# SPDX-FileCopyrightText: 2026 Core Devices LLC
+# SPDX-License-Identifier: Apache-2.0
+
+compatible: qorvo,pac55723-wwdt
+config: WATCHDOG_PAC55XX
+class: watchdog
+define: PBL_WATCHDOG_PAC55XX_DEFINE
+args:
+  - name: true
+  - reg: 0
+  - clock: 0

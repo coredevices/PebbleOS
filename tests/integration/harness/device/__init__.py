@@ -48,6 +48,8 @@ class DeviceConfig:
     ble_controller: str = None
     power_supply: object = None
     main_build: object = None
+    #: The test session's hooks (:mod:`harness.hooks`).
+    hook: object = None
 
 
 class DeviceAdapter(ABC):
@@ -163,19 +165,19 @@ class DeviceAdapter(ABC):
             self.wait_ready()
 
     def _start_bluetooth(self):
-        """Get the H4 controller the build's CONFIG_NIMBLE_HCI_UART needs: the
+        """Get the H4 controller the build's CONFIG_NIMBLE_HCI_DRIVER needs: the
         given one (a serial port, or what the device takes for one), or
         Bumble's software controllers ('virtual'), whose other end is the
         harness's. Returns the given one, the TCP port of the virtual one,
-        or None without CONFIG_NIMBLE_HCI_UART."""
-        hci_uart = bool(self.build.config.get("CONFIG_NIMBLE_HCI_UART"))
+        or None without CONFIG_NIMBLE_HCI_DRIVER."""
+        hci_uart = bool(self.build.config.get("CONFIG_BT_HCI_UART"))
         controller = self.config.bt_hci
         if hci_uart and not controller:
             raise HarnessError(
-                "the build uses CONFIG_NIMBLE_HCI_UART: its Bluetooth needs a controller"
+                "the build uses CONFIG_NIMBLE_HCI_DRIVER: its Bluetooth needs a controller"
             )
         if controller and not hci_uart:
-            raise HarnessError("--bt-hci needs a build with CONFIG_NIMBLE_HCI_UART=y")
+            raise HarnessError("--bt-hci needs a build with CONFIG_NIMBLE_HCI_DRIVER=y")
         if controller != VIRTUAL:
             return controller
         from harness.ble.virtual import WATCH_ADDRESS, VirtualLink
@@ -224,15 +226,10 @@ class DeviceAdapter(ABC):
         raise Unsupported(f"the {self.type} device cannot be wiped")
 
     def confirm_pairing(self):
-        """Accept a pairing request shown on the watch (Up)."""
-        if not self.has(Capability.PROMPT):
-            logger.warning("confirm the pairing on the watch: press Up")
-            return
-        from harness.helpers.pairing import CONFIRM, WatchPairing
-
-        pairing = WatchPairing(self)
-        pairing.wait(CONFIRM)
-        pairing.confirm()
+        """Accept a pairing request shown on the device."""
+        hook = self.config.hook
+        if hook is None or not hook.pytest_pbl_confirm_pairing(device=self):
+            logger.warning("confirm the pairing on the device")
 
     def reset(self):
         """Restart the firmware, and wait until it answers again."""
@@ -255,6 +252,21 @@ class DeviceAdapter(ABC):
         except Unsupported:
             pass
 
+    def ensure_connected(self):
+        """Reconnect if the firmware stopped answering on the prompt, as
+        after it reset on its own: a crash then fails one test, not every
+        test after it."""
+        if not self.has(Capability.PROMPT):
+            return
+        try:
+            self.prompt(self.command("version"), timeout=5)
+            return
+        except (OSError, HarnessError) as e:
+            logger.warning("the firmware stopped answering (%s), reconnecting", e)
+        self.disconnect()
+        self.connect()
+        self.wait_ready()
+
     def wait_ready(self, timeout=None):
         """Wait until the firmware answers on the prompt or the protocol."""
         timeout = timeout or self.config.base_timeout
@@ -275,13 +287,16 @@ class DeviceAdapter(ABC):
                         WatchVersion,
                         timeout=5,
                     )
-                return
+                break
             except Exception as e:  # noqa: BLE001
                 last_error = e
                 time.sleep(0.5)
-        raise WatchTimeout(
-            f"the firmware did not answer within {timeout}s ({last_error})"
-        )
+        else:
+            raise WatchTimeout(
+                f"the firmware did not answer within {timeout}s ({last_error})"
+            )
+        if self.config.hook is not None:
+            self.config.hook.pytest_pbl_device_ready(device=self)
 
     def initialize_log_files(self, test_name):
         header = f"==== Test {test_name} started at {datetime.now().astimezone()} ===="
@@ -358,6 +373,10 @@ class DeviceAdapter(ABC):
     def set_battery(self, percent, charging=False):
         """Have the battery report ``percent``, with a charger or not."""
         raise Unsupported(f"the {self.type} device has no battery to set")
+
+    def set_heart_rate(self, bpm, quality):
+        """Have the heart rate sensor see ``bpm`` with signal ``quality`` (-1 is off wrist)."""
+        raise Unsupported(f"the {self.type} device has no heart rate to set")
 
     def screenshot(self):
         """The display as a PIL image, when the device can capture it."""

@@ -1,0 +1,11 @@
+# SPDX-FileCopyrightText: 2026 Core Devices LLC
+# SPDX-License-Identifier: Apache-2.0
+
+compatible: sifli,sf32lb57-pmuc
+config: RESET_CAUSE_SF32LB_PMUC
+class: reset_cause
+symbol: "{sym}_reset_cause"
+define: PBL_RESET_CAUSE_SF32LB_PMUC_DEFINE
+args:
+  - name: true
+  - reg: 0

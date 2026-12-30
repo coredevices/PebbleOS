@@ -1,0 +1,46 @@
+// SPDX-FileCopyrightText: 2026 Core Devices LLC
+// SPDX-License-Identifier: (GPL-2.0-only OR BSD-2-Clause)
+
+#include "stm32g4.dtsi"
+
+/ {
+	// SRAM1, SRAM2 and the CCM SRAM at its alias right after them: 32 KiB in one piece
+	sram0: memory@20000000 {
+		device_type = "memory";
+		reg = <0x20000000 0x8000>;
+	};
+
+	soc {
+		dma1: dma-controller@40020000 {
+			compatible = "st,stm32g4-dma";
+			reg = <0x40020000 0x400>;
+			interrupts = <11>, <12>, <13>, <14>, <15>, <16>;
+			clocks = <&rcc STM32G4_RCC_CLK_DMA1>;
+			#dma-cells = <4>;
+			dma-requests = <6>;
+			status = "disabled";
+		};
+
+		dma2: dma-controller@40020400 {
+			compatible = "st,stm32g4-dma";
+			reg = <0x40020400 0x400>;
+			interrupts = <56>, <57>, <58>, <59>, <60>, <97>;
+			clocks = <&rcc STM32G4_RCC_CLK_DMA2>;
+			#dma-cells = <4>;
+			dma-requests = <6>;
+			status = "disabled";
+		};
+
+		dmamux1: dma-router@40020800 {
+			compatible = "st,stm32h7-dmamux";
+			reg = <0x40020800 0x400>;
+			#dma-cells = <3>;
+			dma-channels = <12>;
+			dma-requests = <116>;
+			dma-masters = <&dma1>, <&dma2>;
+			clocks = <&rcc STM32G4_RCC_CLK_DMAMUX1>;
+			resets = <&rcc STM32G4_RCC_RST_DMAMUX1>;
+			status = "disabled";
+		};
+	};
+};

@@ -1,0 +1,23 @@
+# SPDX-FileCopyrightText: 2026 Core Devices LLC
+# SPDX-License-Identifier: Apache-2.0
+
+if SOC_SF32LB52
+
+choice NIMBLE_HCI
+    default NIMBLE_HCI_DRIVER
+endchoice
+
+# 32 MiB of external flash, memory-mapped through MPI.
+config FLASH_BASE
+    default 0x12000000
+
+config FLASH_SIZE
+    default 0x2000000
+
+config NUM_IRQS
+    default 99
+
+config KERNEL_MPU_REGIONS
+    default 12
+
+endif # SOC_SF32LB52

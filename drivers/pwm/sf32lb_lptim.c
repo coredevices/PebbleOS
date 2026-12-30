@@ -90,12 +90,6 @@ static int prv_apply(const struct pbl_pwm_controller *ctrl, uint8_t channel,
 int pbl_pwm_sf32lb_lptim_init(const struct pbl_device *dev) {
   const struct pbl_pwm_sf32lb_lptim *lptim =
       PBL_CONTAINER_OF(dev, const struct pbl_pwm_sf32lb_lptim, ctrl.dev);
-  int ret;
-
-  ret = pbl_device_init(&lptim->clk.ctrl->dev);
-  if (ret != 0) {
-    return ret;
-  }
 
   prv_putreg(lptim, SF32LB52_LPTIM_CR_OFFSET, 0U);
   prv_putreg(lptim, SF32LB52_LPTIM_CFGR_OFFSET, 0U);

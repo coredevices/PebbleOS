@@ -1,0 +1,21 @@
+# SPDX-FileCopyrightText: 2026 Core Devices LLC
+# SPDX-License-Identifier: Apache-2.0
+
+# 512 KiB of embedded flash
+config FLASH_SIZE
+    default 0x80000
+
+if FLASH_SPI_NOR
+
+config FLASH_SPI_NOR_MX25LM51245G
+    default y
+
+endif
+
+choice NIMBLE_HCI
+    default NIMBLE_HCI_DRIVER
+endchoice
+
+# Host commands sent from main run the controller's SPI transfers there
+config KERNEL_MAIN_STACK_SIZE
+    default 2048 if BT_HCI_BLUENRG

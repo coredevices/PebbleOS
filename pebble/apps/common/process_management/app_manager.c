@@ -1,0 +1,1051 @@
+/* SPDX-FileCopyrightText: 2024 Google LLC */
+/* SPDX-License-Identifier: Apache-2.0 */
+
+#include <pebble/process_management/app_manager.h>
+#include <pebble/process_management/process_loader.h>
+#include <pebble/process_management/process_runtime.h>
+
+// Pebble stuff
+#include "process_heap.h"
+
+#include <pbl/analytics/analytics.h>
+#include <pbl/i18n/i18n.h>
+#include <pbl/kernel/assert.h>
+#include <pbl/kernel/fatal.h>
+#include <pbl/kernel/malloc.h>
+#include <pbl/kernel/mutex.h>
+#include <pbl/kernel/time.h>
+#include <pbl/util/memory_segment.h>
+
+#include <pebble/applib/app_launch_reason.h>
+#include <pebble/applib/app_message/app_message_internal.h>
+#include <pebble/core/event_loop.h>
+#include <pebble/core/task_init.h>
+#include <pebble/graphics/fonts/fonts.h>
+#include <pebble/popups/mic_banner.h>
+#include <pebble/popups/system_obstruction.h>
+#include <pebble/popups/timeline/peek.h>
+#include <pebble/process_management/app_install_manager.h>
+#include <pebble/process_management/app_run_state.h>
+#include <pebble/process_management/pebble_process_md.h>
+#include <pebble/process_state/app_state/app_state.h>
+#include <pebble/resource/resource.h>
+#include <pebble/services/app_fetch_endpoint.h>
+#include <pebble/services/app_inbox_service.h>
+#include <pebble/services/app_outbox_service.h>
+#include <pebble/services/compositor/compositor_transitions.h>
+#include <pebble/services/light.h>
+#include <pebble/services/vibe_pattern.h>
+#include <pebble/ui/dialogs/dialog.h>
+#include <pebble/ui/dialogs/simple_dialog.h>
+#include <pebble/ui/modals/modal_manager.h>
+#include <pebble/ui/system_ui.h>
+#include <resource/resource_ids.auto.h>
+#ifdef CONFIG_SERVICE_SPEAKER
+#include <pebble/services/speaker/speaker_service.h>
+#endif
+#ifdef CONFIG_SERVICE_MIC_STREAM
+#include <pebble/services/mic_stream.h>
+#endif
+#ifdef CONFIG_SERVICE_MIC_CAPTURE
+#include <pebble/services/mic_capture.h>
+#endif
+#include <pbl/kernel/syscall.h>
+#include <pbl/logging/logging.h>
+#include <pbl/util/math.h>
+
+#include <pebble/core/pebble_tasks.h>
+#include <pebble/shell/normal/app_idle_timeout.h>
+#include <pebble/shell/normal/watchface.h>
+#include <pebble/shell/system_app_state_machine.h>
+#include <pebble/shell/system_shell.h>
+#include <pebble/syscalls.h>
+#include <pebble/system/panic.h>
+#include <pebble/system/reboot_reason.h>
+
+// FreeRTOS stuff
+
+#include <stdint.h>
+#include <stdio.h>
+#include <string.h>
+
+#include <pbl/util/testing.h>
+
+#if defined(CONFIG_SHELL) && defined(CONFIG_APP_INSTALL)
+#include <errno.h>
+
+#include <pbl/shell/shell.h>
+
+#include <pebble/process_management/process_manager.h>
+#endif
+
+#define RETURN_CRASH_TIMEOUT_TICKS (60 * PBL_TICK_HZ)
+
+//! Behold! The file that manages applications!
+//!
+//! The code in this file applies to all apps, whether they're third party apps (stored in SPI
+//! flash) or first party apps stored inside our firmware.
+//!
+//! Apps are only started and stopped on the launcher task (aka Main).
+
+extern char __APP_RAM__[];
+extern char __APP_RAM_end__[];
+
+//! Used by the "pebble gdb" command to locate the loaded app in memory.
+void *volatile g_app_load_address;
+
+#define MAX_TO_APP_CALLS 32
+static PBL_MSGQ_DEFINE(s_to_app_queue, sizeof(struct pbl_task_call), MAX_TO_APP_CALLS);
+static bool s_initialized;
+static ProcessContext s_app_task_context;
+static void *s_app_stack_top;
+static ProcessAppRunLevel s_minimum_run_level;
+
+typedef struct NextApp {
+  LaunchConfigCommon common;
+  const PebbleProcessMd *md;
+  WakeupInfo wakeup_info;
+} NextApp;
+
+typedef struct {
+  AppInstallId install_id;
+  uint64_t crash_ticks;
+} AppCrashInfo;
+
+static NextApp s_next_app;
+
+#ifdef CONFIG_SHELL_WATCHFACE
+//! The default watchface that failed to start and hasn't started since
+static AppInstallId s_failed_watchface_id = INSTALL_ID_INVALID;
+#endif
+
+// ---------------------------------------------------------------------------------------------
+void app_manager_init(void) {
+  s_initialized = true;
+  s_app_task_context = (ProcessContext){};
+#ifdef CONFIG_SHELL_WATCHFACE
+  s_failed_watchface_id = INSTALL_ID_INVALID;
+#endif
+}
+
+// ---------------------------------------------------------------------------------------------
+bool app_manager_is_initialized(void) {
+  return s_initialized;
+}
+
+static bool s_first_app_launched = false;
+bool app_manager_is_first_app_launched(void) {
+  return s_first_app_launched;
+}
+
+WakeupInfo app_manager_get_app_wakeup_state(void) {
+  return s_next_app.wakeup_info;
+}
+
+// ---------------------------------------------------------------------------------------------
+//! This is the wrapper function for all apps here. It's not allowed to return as it's
+//! the top frame on the stack created for the application.
+static void prv_app_task_main(void *entry_point) {
+  app_state_init();
+  task_init();
+
+  // about to start the app in earnest. No longer safe to kill.
+  s_app_task_context.safe_to_kill = false;
+
+  // Read what the runtime needs while still privileged: these are kernel variables
+  const PebbleProcessMd *app_md = s_app_task_context.app_md;
+  void *stack_top = s_app_stack_top;
+
+#ifdef CONFIG_USERSPACE
+  // Enter unprivileged mode!
+  if (app_md->is_unprivileged) {
+    pbl_user_mode_enter();
+  }
+#endif
+
+  process_runtime_run(app_md, PebbleTask_App, entry_point, stack_top);
+
+  // Clean up after the app.  Remember to put only non-critical cleanup here,
+  // as the app may crash or otherwise misbehave. If something really needs to
+  // be cleaned up, make it so the kernel can do it on the apps behalf and put
+  // the call at the bottom of prv_app_cleanup.
+  app_state_deinit();
+#ifdef CONFIG_SERVICE_APP_MESSAGE
+  app_message_close();
+#endif
+
+  sys_exit();
+}
+
+void prv_dump_start_app_info(const PebbleProcessMd *app_md) {
+  char *app_type = "";
+  switch (process_metadata_get_app_sdk_type(app_md)) {
+    case ProcessAppSDKType_System:
+      app_type = "system";
+      break;
+    case ProcessAppSDKType_Legacy2x:
+      app_type = "legacy2";
+      break;
+    case ProcessAppSDKType_Legacy3x:
+      app_type = "legacy3";
+      break;
+    case ProcessAppSDKType_4x:
+      app_type = "4.x";
+      break;
+  }
+
+  char *const sdk_platform = platform_type_get_name(process_metadata_get_app_sdk_platform(app_md));
+
+  PBL_LOG_DBG("Starting %s app <%s>", app_type, process_metadata_get_name(app_md));
+  // new logging only allows for 2 %s per format string...
+  PBL_LOG_DBG("Starting app with sdk platform %s", sdk_platform);
+}
+
+#define APP_STACK_JS_SIZE (8 * 1024)
+#if defined(CONFIG_PLATFORM_EMERY) || defined(CONFIG_PLATFORM_GABBRO)
+#define APP_STACK_NORMAL_SIZE (4 * 1024)
+#else
+#define APP_STACK_NORMAL_SIZE (2 * 1024)
+#endif
+#define APP_STACK_SYSTEM_SIZE (4 * 1024)
+
+_Static_assert(CONFIG_APP_RAM_4X_SEGMENT_SIZE > 0, "The platform gives its apps no RAM");
+
+static size_t prv_get_app_segment_size(const PebbleProcessMd *app_md) {
+#ifdef CONFIG_SAMSA
+  // The firmware objects an app allocates hold host pointers, twice the size
+  // they are on a watch, so every app gets the largest heap there is.
+  if (app_md->process_storage != ProcessStorageBuiltin) {
+    return CONFIG_APP_RAM_4X_SEGMENT_SIZE;
+  }
+#endif
+  switch (process_metadata_get_app_sdk_type(app_md)) {
+    case ProcessAppSDKType_Legacy2x:
+      return CONFIG_APP_RAM_2X_SEGMENT_SIZE;
+    case ProcessAppSDKType_Legacy3x:
+      return CONFIG_APP_RAM_3X_SEGMENT_SIZE;
+    case ProcessAppSDKType_4x:
+#ifdef CONFIG_MODDABLE_XS
+      if (app_md->is_moddable_app) {
+        return CONFIG_APP_RAM_4X_SEGMENT_SIZE - (APP_STACK_JS_SIZE - APP_STACK_NORMAL_SIZE);
+      }
+#endif
+      return CONFIG_APP_RAM_4X_SEGMENT_SIZE;
+    case ProcessAppSDKType_System:
+      // System apps get the largest of the supported environments.
+      return PBL_MAX(CONFIG_APP_RAM_2X_SEGMENT_SIZE,
+                     PBL_MAX(CONFIG_APP_RAM_3X_SEGMENT_SIZE, CONFIG_APP_RAM_4X_SEGMENT_SIZE));
+    default:
+      pbl_panic();
+  }
+}
+
+static size_t prv_get_app_stack_size(const PebbleProcessMd *app_md) {
+#ifdef CONFIG_MODDABLE_XS
+  if (app_md->is_moddable_app) {
+    return APP_STACK_JS_SIZE;
+  }
+#endif
+  // Only 4x/System apps get the larger stack: their segment (CONFIG_APP_RAM_*)
+  // is sized for it. Legacy 2x/3x apps keep the historical 2 KiB stack to match
+  // their (unchanged) segment sizes.
+  switch (process_metadata_get_app_sdk_type(app_md)) {
+    case ProcessAppSDKType_Legacy2x:
+    case ProcessAppSDKType_Legacy3x:
+      return 2 * 1024;
+    case ProcessAppSDKType_System:
+      return APP_STACK_SYSTEM_SIZE;
+    default:
+      return APP_STACK_NORMAL_SIZE;
+  }
+}
+
+PBL_T_STATIC struct pbl_memory_segment prv_get_app_ram_segment(void) {
+  return (struct pbl_memory_segment){__APP_RAM__, __APP_RAM_end__};
+}
+
+// System apps run privileged, and a Moddable app runs its VM in a syscall on this stack.
+static bool prv_has_user_stack(const PebbleProcessMd *app_md) {
+#ifdef CONFIG_USERSPACE
+  return app_md->is_unprivileged && !app_md->is_moddable_app;
+#else
+  return false;
+#endif
+}
+
+PBL_T_STATIC size_t prv_get_stack_guard_size(const PebbleProcessMd *app_md) {
+  return prv_has_user_stack(app_md) ? CONFIG_KERNEL_USER_STACK_GUARD_SIZE
+                                    : CONFIG_KERNEL_STACK_GUARD_SIZE;
+}
+
+#ifdef CONFIG_SHELL_NORMAL
+static PBL_MUTEX_DEFINE(s_watchface_metrics_mutex);
+static char s_watchface_name[APP_NAME_SIZE_BYTES];
+static char s_watchface_uuid[UUID_STRING_BUFFER_LENGTH];
+#endif
+
+static void prv_collect_watchface(void) {
+#ifdef CONFIG_SHELL_NORMAL
+  pbl_mutex_lock(&s_watchface_metrics_mutex, PBL_FOREVER);
+  if (s_watchface_name[0] != '\0') {
+    PBL_ANALYTICS_SET_STRING(watchface_name, s_watchface_name);
+    PBL_ANALYTICS_SET_STRING(watchface_uuid, s_watchface_uuid);
+  }
+  pbl_mutex_unlock(&s_watchface_metrics_mutex);
+#endif
+}
+PBL_ANALYTICS_COLLECTOR_DEFINE(prv_collect_watchface);
+
+// ---------------------------------------------------------------------------------------------
+//! @return True on success, False if:
+//!     - We fail to start the app. No app is running and the caller is responsible for starting
+//!       a different app.
+//!
+//! @note Side effects: trips assertions if:
+//!     - The app manager was not init,
+//!     - The app's task handle or queue aren't null
+//!     - The app's metadata is null
+static bool prv_app_start(const PebbleProcessMd *app_md, const void *args,
+                          const AppLaunchReason launch_reason) {
+  PBL_ASSERT_TASK(PebbleTask_Main);
+  PBL_ASSERTN(app_md);
+
+  prv_dump_start_app_info(app_md);
+
+  process_manager_init_context(&s_app_task_context, app_md, args);
+
+  // Set up the app's memory and load the app into it.
+  size_t app_segment_size = prv_get_app_segment_size(app_md);
+  // The stack guard is counted as part of the app segment size...
+  const size_t stack_guard_size = prv_get_stack_guard_size(app_md);
+  // ...and the smaller one is carved out of the stack, so all apps keep the same usable size.
+  const size_t stack_size = prv_get_app_stack_size(app_md) - CONFIG_KERNEL_USER_STACK_GUARD_SIZE;
+
+  struct pbl_memory_segment app_ram = prv_get_app_ram_segment();
+
+  memset((char *)app_ram.start + stack_guard_size, 0,
+         pbl_memory_segment_get_size(&app_ram) - stack_guard_size);
+
+  struct pbl_memory_segment app_segment;
+  void *segment_start = pbl_memory_segment_split(&app_ram, &app_segment, app_segment_size);
+  PBL_ASSERTN(segment_start);
+  void *stack_guard = pbl_memory_segment_split(&app_segment, nullptr, stack_guard_size);
+  PBL_ASSERTN(stack_guard);
+  // No (accessible) memory segments can be placed between the top of APP_RAM
+  // and the end of stack. Stacks always grow towards lower memory addresses, so
+  // we want a stack overflow to touch the stack guard region before it begins
+  // to clobber actual data. And syscalls assume that the stack is always at the
+  // top of APP_RAM; violating this assumption will result in syscalls sometimes
+  // failing when the app hasn't done anything wrong.
+  void *stack = pbl_memory_segment_split(&app_segment, nullptr, stack_size);
+  PBL_ASSERTN(stack);
+  s_app_stack_top = (char *)stack + stack_size;
+  s_app_task_context.load_start = app_segment.start;
+  g_app_load_address = app_segment.start;
+  void *entry_point = process_loader_load(app_md, PebbleTask_App, &app_segment);
+  s_app_task_context.load_end = app_segment.start;
+  if (!entry_point) {
+    PBL_LOG_WRN("Tried to launch an invalid app in bank %u!",
+                process_metadata_get_code_bank_num(app_md));
+    return false;
+  }
+
+  const ResAppNum res_bank_num = process_metadata_get_res_bank_num(app_md);
+  if (res_bank_num != SYSTEM_APP) {
+    // Which resources are the app's is for its metadata to say; the store checks they are intact
+    const ResourceVersion res_version = resource_get_version(res_bank_num, 0);
+    if (!process_metadata_resources_match(app_md, &res_version) ||
+        !resource_init_app(res_bank_num, nullptr)) {
+      // The resources are busted! Abort starting this app.
+      APP_LOG(APP_LOG_LEVEL_ERROR, "Checksum for resources differs.");
+      return false;
+    }
+  }
+
+  // Synchronously handle process start since its new state is needed for app state initialization
+  timeline_peek_handle_process_start();
+
+  const ProcessAppSDKType sdk_type = process_metadata_get_app_sdk_type(app_md);
+
+  // The rest of app_ram is available for app_state to use as it sees fit.
+  if (!app_state_configure(&app_ram, sdk_type, system_obstruction_get_origin_y())) {
+    PBL_LOG_ERR("App state configuration failed");
+    return false;
+  }
+  // The remaining space in app_segment is assigned to the app's heap.
+  // app_state needs to be configured before initializing the app heap
+  // as the AppState struct holds the app heap.
+
+  // Don't fuzz 3rd party app heaps because likely many of them rely on accessing free'd memory
+  bool enable_heap_fuzzing = (sdk_type == ProcessAppSDKType_System);
+  struct pbl_heap *app_heap = app_state_get_heap();
+  PBL_LOG_DBG("App heap init %p %p", app_segment.start, app_segment.end);
+  process_heap_init(app_heap, PebbleTask_App, app_segment.start, app_segment.end,
+                    enable_heap_fuzzing, app_md);
+
+  // We're now going to start the app. We can't abort the app now without calling prv_app_cleanup.
+
+  // If it's a watchface and we were launched by the phone or the user, make it the new default.
+  if ((s_app_task_context.install_id != INSTALL_ID_INVALID) &&
+      ((launch_reason == APP_LAUNCH_PHONE) || (launch_reason == APP_LAUNCH_USER))) {
+    AppInstallEntry entry;
+    if (!app_install_get_entry_for_install_id(s_app_task_context.install_id, &entry)) {
+      // cant retrieve app install entry for id
+      PBL_LOG_ERR("Failed to get entry for id %" PRId32, s_app_task_context.install_id);
+      return false;
+    }
+    if (app_install_entry_is_watchface(&entry) && !app_install_entry_is_hidden(&entry)) {
+      watchface_set_default_install_id(entry.install_id);
+    }
+  }
+
+  app_manager_set_minimum_run_level(process_metadata_get_run_level(app_md));
+
+  // Use the static app queue, without what was left for the previous app
+  pbl_msgq_purge(&s_to_app_queue);
+  s_app_task_context.to_process_queue = &s_to_app_queue;
+
+  // Init services required for this process before it starts to execute
+  process_manager_process_setup(PebbleTask_App);
+
+  char task_name[PBL_THREAD_NAME_LEN];
+  snprintf(task_name, sizeof(task_name), "App <%s>",
+           process_metadata_get_name(s_app_task_context.app_md));
+
+  struct pbl_thread_attr attr = {
+    .name = task_name,
+    .entry = prv_app_task_main,
+    .arg = entry_point,
+    .prio = CONFIG_APP_THREAD_PRIO,
+    .privileged = true,
+    .user_stack = prv_has_user_stack(app_md),
+    .stack = (char *)stack - stack_guard_size,
+    .stack_size = stack_size + stack_guard_size,
+  };
+
+  PBL_LOG_DBG("Starting %s", task_name);
+
+  // Store slot of launched app for reboot support (flash apps only)
+  reboot_set_slot_of_last_launched_app((app_md->process_storage == ProcessStorageFlash)
+                                           ? process_metadata_get_code_bank_num(app_md)
+                                           : SYSTEM_APP_BANK_ID);
+
+#ifdef CONFIG_USERSPACE
+  // A Moddable app runs its VM inside a syscall: keep that on the app stack.
+  if (!app_md->is_moddable_app) {
+    pebble_task_attr_set_syscall_stack(PebbleTask_App, &attr);
+  }
+#endif
+
+  s_app_task_context.task_handle = process_manager_thread_create(PebbleTask_App, &attr);
+
+  // Always notify the phone that the application is running
+  app_run_state_send_update(&app_md->uuid, RUNNING);
+
+  system_app_state_machine_register_app_launch(s_app_task_context.install_id);
+
+  // Track per-watchface usage metrics
+#ifdef CONFIG_SHELL_NORMAL
+  if (app_md->process_type == ProcessTypeWatchface) {
+    PBL_ANALYTICS_TIMER_START(watchface_time_ms);
+    pbl_mutex_lock(&s_watchface_metrics_mutex, PBL_FOREVER);
+    strncpy(s_watchface_name, process_metadata_get_name(app_md), sizeof(s_watchface_name) - 1);
+    uuid_to_string(&app_md->uuid, s_watchface_uuid);
+    pbl_mutex_unlock(&s_watchface_metrics_mutex);
+  }
+#endif
+
+  return true;
+}
+
+// ---------------------------------------------------------------------------------------------
+//! Kills the app, giving it no chance to clean things up or exit gracefully. The app must
+//! already be in a state where it's safe to exit.
+//! Note that the app may not have ever been successfully started when this is called, so check
+//! your null pointers!
+static void prv_app_cleanup(void) {
+  // Back button may have been held down when this app quits.
+  launcher_cancel_force_quit();
+
+  // Always notify the phone that the application is not running
+  app_run_state_send_update(&s_app_task_context.app_md->uuid, NOT_RUNNING);
+
+  // Perform generic process cleanup. Note that s_app_task_context will be cleaned up and zero'd
+  // by this.
+  process_manager_process_cleanup(PebbleTask_App);
+
+  // Perform app specific cleanup
+  app_idle_timeout_stop();
+#ifdef CONFIG_SERVICE_APP_INBOX_SERVICE
+  app_inbox_service_unregister_all();
+#endif
+#ifdef CONFIG_SERVICE_APP_OUTBOX_SERVICE
+  app_outbox_service_cleanup_all_pending_messages();
+#endif
+  // Release a touch that never saw its liftoff so the button refcount can't leak.
+  light_touch_up();
+  light_reset_user_controlled_by_task(PebbleTask_App);
+  light_set_system_color();
+  sys_vibe_history_stop_collecting();
+  // Clear only app-started vibes, so an app exit doesn't kill an alarm.
+  vibe_pattern_clear_for_owner(VibePatternOwner_App);
+#ifdef CONFIG_SERVICE_SPEAKER
+  speaker_service_stop_for_task(PebbleTask_App);
+#endif
+#ifdef CONFIG_SERVICE_MIC_STREAM
+  mic_stream_service_stop(PebbleTask_App);
+#endif
+#ifdef CONFIG_SERVICE_MIC_CAPTURE
+  mic_capture_service_stop_for_task(PebbleTask_App);
+#endif
+
+  app_manager_set_minimum_run_level(ProcessAppRunLevelNormal);
+  app_install_cleanup_registered_app_callbacks();
+  app_install_notify_app_closed();
+
+  timeline_peek_handle_process_kill();
+  mic_banner_handle_process_kill();
+}
+
+// ---------------------------------------------------------------------------------------------
+//! On watchface crashes, we want to signal to the user that the watchface has crashed so that
+//! they understand why are being jettisoned into the launcher.
+static void prv_app_show_crash_ui(AppInstallId install_id) {
+  AppInstallEntry entry;
+
+  if (!app_install_get_entry_for_install_id(install_id, &entry)) {
+    return;
+  }
+
+  if (!app_install_entry_is_watchface(&entry)) {
+    return;
+  }
+
+#ifdef CONFIG_SHELL_WATCHFACE
+  static AppCrashInfo crash_info = {};
+  // If the same watchface crashes twice in one minute, then we show a dialog informing
+  // the user that the watchface has crashed.  Any button press will dismiss
+  // the dialog and show us the default system watch face.
+  PBL_ASSERTN(install_id != INSTALL_ID_INVALID);
+  if (crash_info.install_id != install_id ||
+      (crash_info.crash_ticks + RETURN_CRASH_TIMEOUT_TICKS) < pbl_uptime_ticks()) {
+    PBL_LOG_ERR("Watchface crashed (id=%" PRId32 "); relaunching", install_id);
+    PBL_ANALYTICS_ADD(watchface_crash_count, 1);
+    crash_info = (AppCrashInfo){.install_id = install_id, .crash_ticks = pbl_uptime_ticks()};
+    // Re-launch immediately
+    watchface_launch_default(nullptr);
+    return;
+  }
+
+  SimpleDialog *crash_dialog = simple_dialog_create("Watchface crashed");
+  Dialog *dialog = simple_dialog_get_dialog(crash_dialog);
+  const char *text_fmt = pbl_i18n_get("%.*s is not responding", crash_dialog);
+  unsigned int name_len = 15;
+  char text[DIALOG_MAX_MESSAGE_LEN];
+  snprintf(text, DIALOG_MAX_MESSAGE_LEN, text_fmt, name_len, entry.name);
+
+  dialog_set_text(dialog, text);
+  dialog_set_icon(dialog, RESOURCE_ID_GENERIC_WARNING_LARGE);
+  dialog_set_timeout(dialog, DIALOG_TIMEOUT_INFINITE /* no timeout */);
+
+  // Any sort of application crash or window crash is a critical message as it
+  // impacts the UX experience, so we want to push it to the forefront of the
+  // window stack.
+  WindowStack *window_stack = modal_manager_get_window_stack(ModalPriorityAlert);
+  simple_dialog_push(crash_dialog, window_stack);
+
+#if PBL_ROUND
+  // For circular display, reduce app name length until message fits on the screen
+  // This has to occur after the dialog window load has been called to provide
+  // initial layout, text_layer flow and text_layer positions
+  TextLayer *text_layer = &dialog->text_layer;
+  const unsigned int min_text_len = 3;
+  const int max_text_height = 2 * fonts_get_font_height(text_layer->font) + 8;
+  GContext *ctx = graphics_context_get_current_context();
+  int32_t text_height = text_layer_get_content_size(ctx, text_layer).h;
+
+  // Until the text_height fits max_text_height or the app name is min_text_len
+  while (text_height > max_text_height && name_len > min_text_len) {
+    name_len--;
+    snprintf(text, DIALOG_MAX_MESSAGE_LEN, text_fmt, name_len, entry.name);
+    dialog_set_text(dialog, text);
+    text_height = text_layer_get_content_size(ctx, text_layer).h;
+  }
+#endif
+
+  pbl_i18n_free_all(crash_dialog);
+
+  const uint32_t elapsed_ms = (pbl_uptime_ticks() - crash_info.crash_ticks) * 1000 / PBL_TICK_HZ;
+  PBL_LOG_WRN("Watchface crashed twice in %" PRIu32 "ms (id=%" PRId32
+              "); "
+              "reverting to default",
+              elapsed_ms, install_id);
+  PBL_ANALYTICS_ADD(watchface_crash_count, 1);
+  PBL_ANALYTICS_ADD(watchface_crash_revert_count, 1);
+
+  crash_info = (AppCrashInfo){};
+
+  watchface_set_default_install_id(INSTALL_ID_INVALID);
+  watchface_launch_default(nullptr);
+#endif
+}
+
+// ---------------------------------------------------------------------------------------------
+//! The launcher relaunches a default watchface that can't start forever, so revert it once it
+//! fails twice in a row.
+static void prv_handle_watchface_start(AppInstallId install_id, bool started) {
+#ifdef CONFIG_SHELL_WATCHFACE
+  if (started) {
+    if (install_id == s_failed_watchface_id) {
+      s_failed_watchface_id = INSTALL_ID_INVALID;
+    }
+    return;
+  }
+
+  if (install_id == INSTALL_ID_INVALID || install_id != watchface_get_default_install_id()) {
+    return;
+  }
+
+  if (install_id != s_failed_watchface_id) {
+    PBL_LOG_WRN("Default watchface failed to start (id=%" PRId32 ")", install_id);
+    s_failed_watchface_id = install_id;
+    return;
+  }
+
+  PBL_LOG_WRN("Default watchface failed to start twice (id=%" PRId32 "); reverting to default",
+              install_id);
+  s_failed_watchface_id = INSTALL_ID_INVALID;
+  watchface_set_default_install_id(INSTALL_ID_INVALID);
+#endif
+}
+
+// ---------------------------------------------------------------------------------------------
+//! Switch to the app stored in the s_next_app global. The gracefully flag tells us whether to
+//! attempt a graceful exit or not.
+//!
+//! For a graceful exit, if the app has not already finished it's de-init, we post a de_init event
+//! to the app, set a 3 second timer, and return immediately to the caller. If/when the app finally
+//! finishes deinit, it will call sys_process_exit(), which results in this
+//! method being again with graceful=true. We will then see that the de_init already finished in
+//! that second invocation.
+//!
+//! If the app has finished its de-init, or graceful is false, we proceed to kill the app task and
+//! launch the next app as stored in the s_next_app global.
+//!
+//! Returns true if new app was just switched in.
+static bool prv_app_switch(bool gracefully) {
+  ProcessContext *app_task_ctx = &s_app_task_context;
+
+  PBL_LOG_DBG("Switching from '%s' to '%s', graceful=%d...",
+              process_metadata_get_name(app_task_ctx->app_md),
+              process_metadata_get_name(s_next_app.md), (int)gracefully);
+
+  // Shouldn't be called from app. Use app_manager_put_kill_app_event() instead.
+  PBL_ASSERT_TASK(PebbleTask_Main);
+
+  // We have to call this here, in addition to calling it in prv_app_cleanup(),
+  // because the timer could otherwise be triggered while waiting for the task
+  // to exit, causing the app we land on to be killed when it shouldn't be.
+  launcher_cancel_force_quit();
+
+  // Make sure the process is safe to kill. If this method returns false, it will have set a timer
+  // to post
+  //  another KILL event in a few seconds, thus giving the process a chance to clean up.
+  if (!process_manager_make_process_safe_to_kill(PebbleTask_App, gracefully)) {
+    // Maybe next time...
+    return false;
+  }
+
+  AppInstallId old_install_id = s_app_task_context.install_id;
+  // A forced close is a crash unless it was requested
+  const bool crashed = !gracefully && !s_app_task_context.kill_requested;
+
+  // Kill the current app
+  prv_app_cleanup();
+
+  if (crashed) {
+    app_install_release_md(s_next_app.md);
+    s_next_app = (NextApp){
+      .md = system_app_state_machine_get_default_app(),
+    };
+  } else {
+    // Get the next app to launch
+    if (!s_next_app.md) {
+      // There is no next app to launch? We're starting up, let's launch the startup app.
+      app_install_release_md(s_next_app.md);
+      s_next_app = (NextApp){
+        .md = system_app_state_machine_system_start(),
+      };
+    }
+  }
+
+  // Launch the new app
+  if (prv_app_start(s_next_app.md, s_next_app.common.args, s_next_app.common.reason)) {
+    prv_handle_watchface_start(s_app_task_context.install_id, true);
+  } else {
+    if (s_next_app.md->process_storage != ProcessStorageFlash) {
+      pbl_panic("Failed to start system app <%s>!", process_metadata_get_name(s_next_app.md));
+    }
+    PBL_LOG_WRN("Failed to start app <%s>! Restarting launcher",
+                process_metadata_get_name(s_next_app.md));
+
+    prv_handle_watchface_start(s_app_task_context.install_id, false);
+
+    // The failed start left the md in the task context, which the next start overwrites
+    process_manager_release_md(PebbleTask_App);
+    s_next_app.md = nullptr;
+
+    prv_app_start(system_app_state_machine_system_start(), nullptr, APP_LAUNCH_SYSTEM);
+  }
+
+  compositor_transition(s_next_app.common.transition);
+
+  // Display the crash dialog if appropriate
+  if (crashed) {
+    prv_app_show_crash_ui(old_install_id);
+  }
+
+  // Clear for next time.
+  s_next_app = (NextApp){};
+
+  return true;
+}
+
+// ---------------------------------------------------------------------------------------------
+void app_manager_start_first_app(void) {
+  const PebbleProcessMd *app_md = system_app_state_machine_system_start();
+#ifdef CONFIG_SHELL_SDK
+  // SDK shell's system_start returns the default watchface (a flash app) when one is set.
+  // If an install crashed partway through PutBytes, BlobDB has the entry and
+  // watchface_default_install_id already points at it, but the on-flash PBL_APP is
+  // truncated — process_loader_load returns NULL, prv_app_start fails, and the
+  // panic below bootloops the device. Clear the default and retry
+  // with sdk_app (builtin) so the emulator boots into something runnable.
+  // Normal shell can't hit this: its system_start always returns a builtin.
+  if (!prv_app_start(app_md, 0, APP_LAUNCH_SYSTEM)) {
+    PBL_LOG_ERR("Failed to start first app <%s>, clearing default watchface",
+                process_metadata_get_name(app_md));
+    if (app_md->process_storage == ProcessStorageFlash) {
+      watchface_set_default_install_id(INSTALL_ID_INVALID);
+      app_install_release_md(app_md);
+    }
+    const PebbleProcessMd *fallback_md = system_app_state_machine_system_start();
+    if (!prv_app_start(fallback_md, 0, APP_LAUNCH_SYSTEM)) {
+      pbl_panic("first app failed to start");
+    }
+  }
+#else
+  if (!prv_app_start(app_md, 0, APP_LAUNCH_SYSTEM)) {
+    pbl_panic("first app failed to start");
+  }
+#endif
+  s_first_app_launched = true;
+  compositor_transition(nullptr);
+}
+
+static const CompositorTransition *prv_get_transition(const LaunchConfigCommon *config,
+                                                      AppInstallId new_app_id) {
+  return config->transition
+             ?: shell_get_open_compositor_animation(s_app_task_context.install_id, new_app_id,
+                                                    config);
+}
+
+// ---------------------------------------------------------------------------------------------
+struct prv_launch {
+  AppInstallId id;
+  LaunchConfigCommon common;
+  WakeupInfo wakeup;
+};
+
+static void prv_launch_on_main(void *data) {
+  struct prv_launch *launch = data;
+
+  if (!app_install_is_app_running(launch->id)) {
+    process_manager_launch_process(&(ProcessLaunchConfig){
+      .id = launch->id,
+      .common = launch->common,
+#ifdef CONFIG_SHELL_SDK
+      // Dev iteration: when the phone sends AppRunStateStart (typically `pebble install` over
+      // pypkjs), force-kill the current app instead of waiting up to 3 s for a graceful deinit,
+      // which a misbehaving watchface can stall. Flagged as requested so the app manager doesn't
+      // treat the kill as a crash.
+      .forcefully = (launch->common.reason == APP_LAUNCH_PHONE),
+      .kill_requested = (launch->common.reason == APP_LAUNCH_PHONE),
+#endif
+    });
+  }
+  pbl_free(launch);
+}
+
+void app_manager_put_launch_app_event(const AppLaunchEventConfig *config) {
+  PBL_ASSERTN(config->id != INSTALL_ID_INVALID);
+
+  struct prv_launch *launch = pbl_malloc_check(sizeof(*launch));
+  *launch = (struct prv_launch){.id = config->id, .common = config->common};
+  launch->common.transition = prv_get_transition(&config->common, config->id);
+  if ((config->common.reason == APP_LAUNCH_WAKEUP) && (config->common.args != nullptr)) {
+    launch->wakeup = *(const WakeupInfo *)config->common.args;
+    launch->common.args = &launch->wakeup;
+  }
+  main_work_call(prv_launch_on_main, launch);
+}
+
+// ---------------------------------------------------------------------------------------------
+bool app_manager_launch_new_app(const AppLaunchConfig *config) {
+  // Note that config has a dynamically allocated member that needs to be free'd with
+  // app_install_release_md if we don't actually proceed with launching the app.
+
+  const PebbleProcessMd *app_md = config->md;
+  const AppInstallId new_app_id = app_install_get_id_for_uuid(&app_md->uuid);
+
+  if (!config->restart && uuid_equal(&(app_md->uuid), &(s_app_task_context.app_md->uuid))) {
+    PBL_LOG_WRN("Ignoring launch for app <%s>, app is already running",
+                process_metadata_get_name(app_md));
+
+    app_install_release_md(app_md);
+    return false;
+  }
+
+  if (process_metadata_get_run_level(app_md) < s_minimum_run_level) {
+    PBL_LOG_WRN("Ignoring launch for app <%s>, minimum run level %d, app run level %d",
+                process_metadata_get_name(app_md), s_minimum_run_level,
+                process_metadata_get_run_level(app_md));
+
+    app_install_release_md(app_md);
+    return false;
+  }
+
+  // The request belongs to the close in progress, so a later launch can't clear it
+  if (config->kill_requested) {
+    s_app_task_context.kill_requested = true;
+  }
+
+  s_next_app = (NextApp){
+    .md = app_md,
+    .common = config->common,
+  };
+  s_next_app.common.transition = prv_get_transition(&config->common, new_app_id);
+
+  if ((config->common.reason == APP_LAUNCH_WAKEUP) && (config->common.args != nullptr)) {
+    WakeupInfo *wakeup_info = (WakeupInfo *)config->common.args;
+    s_next_app.wakeup_info = *(WakeupInfo *)wakeup_info;
+
+    // Stop pointing at the old storage location for wakeup_info so we don't keep the dangling
+    // pointer around.
+    s_next_app.common.args = nullptr;
+  }
+
+  return prv_app_switch(!config->forcefully);
+}
+
+// ---------------------------------------------------------------------------------------------
+struct prv_fetch {
+  AppInstallId id;
+  AppFetchUIArgs *fetch_args;
+};
+
+static void prv_fetch_on_main(void *data) {
+  const struct prv_fetch *fetch = data;
+
+  if (!launcher_panic_get_current_error()) {
+    AppInstallEntry entry;
+    if (app_install_get_entry_for_install_id(fetch->id, &entry)) {
+      app_fetch_binaries(&entry.uuid, fetch->id, app_install_entry_has_worker(&entry));
+    } else {
+      PBL_LOG_WRN("App %" PRId32 " to fetch is no longer installed", fetch->id);
+    }
+  }
+
+#if defined(CONFIG_SHELL_NORMAL) || defined(CONFIG_SHELL_SDK)
+  const AppFetchUIArgs *const fetch_args = fetch->fetch_args;
+  if (fetch_args != nullptr) {
+    app_manager_launch_new_app(&(AppLaunchConfig){
+      .md = app_fetch_ui_get_app_info(),
+      .common.args = fetch_args,
+      .common.transition = fetch_args->common.transition,
+      .forcefully = fetch_args->forcefully,
+      .kill_requested = fetch_args->kill_requested,
+    });
+  }
+#endif
+}
+
+void app_manager_fetch_app(AppInstallId id, AppFetchUIArgs *fetch_args) {
+  main_work_call_copy(prv_fetch_on_main, &(struct prv_fetch){.id = id, .fetch_args = fetch_args},
+                      sizeof(struct prv_fetch));
+}
+
+// -----------------------------------------------------------------------------------------
+#ifdef CONFIG_SHELL_WATCHFACE
+static AppInstallId prv_get_app_exit_reason_destination_install_id_override(void) {
+  switch (s_app_task_context.exit_reason) {
+    case APP_EXIT_NOT_SPECIFIED:
+      return INSTALL_ID_INVALID;
+    case APP_EXIT_ACTION_PERFORMED_SUCCESSFULLY:
+      PBL_LOG_INFO("Next app overridden with watchface because action was performed successfully");
+      return watchface_get_default_install_id();
+    // Handling this case specifically instead of providing a default case ensures that the addition
+    // of future exit reason values will cause compilation to fail until the new case is handled
+    case NUM_EXIT_REASONS:
+      break;
+  }
+  pbl_panic();
+}
+#endif
+
+// -----------------------------------------------------------------------------------------
+void app_manager_close_current_app(bool gracefully) {
+  // This method can be called as a result of a queued process close
+  // from an app, telling us that it just finished it's deinit. Don't replace s_next_app.md if
+  // perhaps it was already set by someone who called app_manager_launch_new_app or
+  // app_manager_launch_new_app_with_args and asked the current app to exit.
+  const AppInstallId current_app_id = s_app_task_context.install_id;
+  AppInstallId destination_app_id = INSTALL_ID_INVALID;
+
+#ifdef CONFIG_SHELL_WATCHFACE
+  destination_app_id = prv_get_app_exit_reason_destination_install_id_override();
+#endif
+
+  if (destination_app_id == INSTALL_ID_INVALID) {
+    // If we get here, the app exit reason didn't override the destination app ID
+    if (!s_next_app.md) {
+      destination_app_id = system_app_state_machine_get_last_registered_app();
+    } else {
+      // If we get here, s_next_app is already setup and so we can call prv_app_switch() directly
+      // and return
+      prv_app_switch(gracefully);
+      return;
+    }
+  }
+
+  app_manager_set_minimum_run_level(ProcessAppRunLevelNormal);
+  process_manager_launch_process(&(ProcessLaunchConfig){
+    .id = destination_app_id,
+    .common.transition = shell_get_close_compositor_animation(current_app_id, destination_app_id),
+    .forcefully = !gracefully,
+  });
+}
+
+// -----------------------------------------------------------------------------------------
+void app_manager_set_minimum_run_level(ProcessAppRunLevel run_level) {
+  s_minimum_run_level = run_level;
+}
+
+// -----------------------------------------------------------------------------------------
+void app_manager_force_quit_to_launcher(void) {
+  const PebbleProcessMd *default_process = system_app_state_machine_get_default_app();
+  const AppInstallId current_app_id = s_app_task_context.install_id;
+  const AppInstallId new_app_id = app_install_get_id_for_uuid(&default_process->uuid);
+  s_next_app = (NextApp){
+    .md = default_process,
+  };
+  s_next_app.common.transition = shell_get_close_compositor_animation(current_app_id, new_app_id);
+
+  prv_app_switch(true /*gracefully*/);
+}
+
+const PebbleProcessMd *app_manager_get_current_app_md(void) {
+  return s_app_task_context.app_md;
+}
+
+AppInstallId app_manager_get_current_app_id(void) {
+  return s_app_task_context.install_id;
+}
+
+ProcessContext *app_manager_get_task_context(void) {
+  return &s_app_task_context;
+}
+
+bool app_manager_is_watchface_running(void) {
+  // No app while one is being switched out.
+  const PebbleProcessMd *md = app_manager_get_current_app_md();
+  return (md != nullptr) && (md->process_type == ProcessTypeWatchface);
+}
+
+ResAppNum app_manager_get_current_resource_num(void) {
+  return process_metadata_get_res_bank_num(s_app_task_context.app_md);
+}
+
+AppLaunchReason app_manager_get_launch_reason(void) {
+  return s_next_app.common.reason;
+}
+
+ButtonId app_manager_get_launch_button(void) {
+  return s_next_app.common.button;
+}
+
+void app_manager_get_framebuffer_size(GSize *size) {
+  if (size == nullptr) {
+    return;
+  }
+
+  if (!s_app_task_context.app_md) {
+    // No app has been started yet, so just use the default system size
+    *size = GSize(PBL_DISPLAY_WIDTH, PBL_DISPLAY_HEIGHT);
+    return;
+  }
+
+  *size = process_metadata_get_app_framebuffer_size(s_app_task_context.app_md);
+}
+
+bool app_manager_is_app_supported(const PebbleProcessMd *md) {
+  // Get the app ram size depending on the SDK type.
+  // Unsupported SDK types will have a size of 0.
+  return prv_get_app_segment_size(md) > 0;
+}
+
+// -------------------------------------------------------------------------------------------
+/*!
+  @brief User mode access to its UUID.
+  @param[out] uuid The app's UUID.
+ */
+PBL_SYSCALL(void, sys_get_app_uuid, (OUT, Uuid *, uuid)) {
+  *uuid = app_manager_get_current_app_md()->uuid;
+}
+
+PBL_SYSCALL(Version, sys_get_current_app_sdk_version) {
+  return process_metadata_get_sdk_version(app_manager_get_current_app_md());
+}
+
+PBL_SYSCALL(bool, sys_get_current_app_is_js_allowed) {
+  return (app_manager_get_current_app_md()->allow_js);
+}
+
+PBL_SYSCALL(PlatformType, sys_get_current_app_sdk_platform) {
+  return process_metadata_get_app_sdk_platform(app_manager_get_current_app_md());
+}
+
+PBL_SYSCALL(bool, sys_app_is_watchface) {
+  return app_manager_is_watchface_running();
+}
+
+PBL_SYSCALL(ResAppNum, sys_get_current_resource_num) {
+  if (pebble_task_get_current() == PebbleTask_Main) {
+    return SYSTEM_APP;
+  }
+
+  return app_manager_get_current_resource_num();
+}
+
+PBL_SYSCALL(AppInstallId, sys_app_manager_get_current_app_id) {
+  return app_manager_get_current_app_id();
+}
+
+#if defined(CONFIG_SHELL) && defined(CONFIG_APP_INSTALL)
+static int prv_cmd_app_active(const struct pbl_shell *sh, size_t argc, char **argv) {
+  const PebbleProcessMd *app_metadata = app_manager_get_current_app_md();
+  if (app_metadata == nullptr) {
+    pbl_shell_error(sh, "metadata lookup failed: no app running");
+    return -ENOENT;
+  }
+
+  pbl_shell_print(sh, "app name: %s", process_metadata_get_name(app_metadata));
+  pbl_shell_print(sh, "is watchface: %d", (app_metadata->process_type == ProcessTypeWatchface));
+  pbl_shell_print(sh, "visibility: %u", app_metadata->visibility);
+  pbl_shell_print(sh, "bank: %d", (uint8_t)process_metadata_get_res_bank_num(app_metadata));
+  return 0;
+}
+
+PBL_SHELL_SUBCMD_ADD(sub_app, active, nullptr, "Show the running app metadata", prv_cmd_app_active,
+                     0, 0);
+#endif

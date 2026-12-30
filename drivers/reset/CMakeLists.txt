@@ -2,8 +2,7 @@
 # SPDX-License-Identifier: Apache-2.0
 
 pbl_library()
-set(sources reset.c)
-if(CONFIG_RESET_SF32LB)
-  list(APPEND sources sf32lb.c)
-endif()
-pbl_library_sources(${sources})
+pbl_library_sources(reset.c)
+pbl_library_sources_ifdef(CONFIG_RESET_SF32LB sf32lb.c)
+pbl_library_sources_ifdef(CONFIG_RESET_STM32 stm32.c)
+pbl_library_sources_ifdef(CONFIG_RESET_RP2350 rp2350.c)

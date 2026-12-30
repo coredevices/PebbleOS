@@ -12,9 +12,10 @@
  * @brief Recursive mutexes with priority inheritance.
  *
  * The owning thread may lock a mutex again; it is released once every lock has been undone.
- * While a higher priority thread waits, the owner runs at the waiter's priority until it holds no
- * mutex any more. Waiters are served highest priority first, FIFO within a priority, and an
- * unlock hands the mutex directly to the next waiter. Mutexes cannot be used from ISRs.
+ * While a higher priority thread waits, the owner runs at the waiter's priority, and so does the
+ * owner of a mutex it waits for in turn, until the waiter gets the mutex or gives up. Waiters are
+ * served highest priority first, FIFO within a priority, and an unlock hands the mutex directly to
+ * the next waiter. Mutexes cannot be used from ISRs.
  *
  * Non-recursive use is expressed with pbl_mutex_assert_held().
  *

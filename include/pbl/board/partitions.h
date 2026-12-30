@@ -12,7 +12,7 @@
 #include <pbl/drivers/flash/partition.h>
 
 #ifdef CONFIG_BOARD_PARTITIONS_DT
-#include <devicetree/partitions.h>
+#include <pbl/devicetree/partitions.h>
 #elifdef CONFIG_BOARD_PARTITIONS_DUAL_SLOT
 #include "partitions_dual_slot.h"
 #elifdef CONFIG_BOARD_PARTITIONS_SINGLE_SLOT

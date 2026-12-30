@@ -4,23 +4,17 @@
 menuconfig SPI
     bool "SPI"
     help
-      SPI Drivers
+      SPI bus class (pbl/drivers/spi.h), selected by the drivers of the
+      devices on a SPI bus.
 
 if SPI
 
-config SPI_NRF5
-    bool "Nordic nRF5 SPI Controller"
-    default y
-    depends on DT_HAS_NORDIC_NRF52832_SPIM_ENABLED
-    help
-      Support for the Nordic nRF5 SPIM controller.
-
-config SPI_NRF5_IRQ_PRIO
-    int "Interrupt priority"
-    default 7
-    depends on SPI_NRF5
-    help
-      Priority of the controller interrupts.
+rsource "Kconfig.nrf5"
+rsource "Kconfig.nrf54l"
+rsource "Kconfig.pac55xx"
+rsource "Kconfig.pl022"
+rsource "Kconfig.sf32lb57"
+rsource "Kconfig.stm32f4"
 
 config SPI_SHELL
     bool "Shell commands"

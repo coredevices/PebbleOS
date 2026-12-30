@@ -1,0 +1,19 @@
+# SPDX-FileCopyrightText: 2026 Google LLC
+# SPDX-License-Identifier: Apache-2.0
+
+config TIMER_RP2350
+    bool "RP2350 timer"
+    default y
+    depends on DT_HAS_RASPBERRYPI_RP2350_TIMER_ENABLED
+    select CLK
+    select RESET
+    help
+      Clock source and clock event device on the RP2350 1 MHz timer,
+      using Alarm 0.
+
+config TIMER_RP2350_IRQ_PRIO
+    int "Interrupt priority"
+    default 0
+    depends on TIMER_RP2350
+    help
+      Priority of the timer alarm interrupt.

@@ -1,0 +1,13 @@
+# SPDX-FileCopyrightText: 2026 Core Devices LLC
+# SPDX-License-Identifier: Apache-2.0
+
+config MFD_PAC55XX_AFE
+    bool "Qorvo PAC55XX analog front end"
+    default y
+    depends on DT_HAS_QORVO_PAC55723_AFE_ENABLED
+    select MFD
+    select SPI
+    help
+      Support for the core of the configurable analog front end of the
+      Qorvo PAC55XX: register access over the SPI SOC bus, and the
+      power-off of the system in hibernate mode.

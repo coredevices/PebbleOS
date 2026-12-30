@@ -4,7 +4,6 @@
 #include <errno.h>
 
 #include <pbl/devicetree.h>
-#include <pbl/drivers/gpio/nrf5.h>
 #include <pbl/drivers/spi/nrf5.h>
 #include <pbl/kernel/irq.h>
 #include <pbl/kernel/mmio.h>
@@ -14,8 +13,6 @@
 
 // EasyDMA only reaches data RAM
 #define IS_IN_RAM(p) (((uintptr_t)(p) & 0xe0000000U) == 0x20000000U)
-
-#define SPIM3_BASE 0x4002f000U
 
 // nRF52840 anomaly 195: SPIM3 keeps drawing current once disabled unless this is written
 #define SPIM3_ANOMALY_195_OFFSET 0x0004U
@@ -28,11 +25,6 @@ static const struct {
   {4000000U, SPIM_FREQUENCY_M4},   {2000000U, SPIM_FREQUENCY_M2},   {1000000U, SPIM_FREQUENCY_M1},
   {500000U, SPIM_FREQUENCY_K500},  {250000U, SPIM_FREQUENCY_K250},  {125000U, SPIM_FREQUENCY_K125},
 };
-
-// SPIM3 runs up to 32 MHz and has its own anomaly
-static bool prv_is_spim3(const struct pbl_spi_nrf5 *spi) {
-  return spi->base == SPIM3_BASE;
-}
 
 static const struct pbl_spi_nrf5 *prv_spi(const struct pbl_spi_bus *bus) {
   return PBL_CONTAINER_OF(bus, const struct pbl_spi_nrf5, bus);
@@ -51,49 +43,38 @@ static void prv_event_clear(const struct pbl_spi_nrf5 *spi, uint32_t offset) {
   (void)prv_getreg(spi, offset);
 }
 
-static uint32_t prv_psel(const struct pbl_gpio *gpio) {
-  return pbl_gpio_is_connected(gpio) ? pbl_gpio_nrf5_pin(gpio) : SPIM_PSEL_DISCONNECTED;
-}
+// Drives the lines for a transfer, or releases them to the level the board's pulls give them
+static void prv_pins_set(const struct pbl_spi_bus *bus, bool active) {
+  const struct pbl_spi_nrf5 *spi = prv_spi(bus);
+  const struct pbl_gpio *pins[] = {&spi->sck, &spi->mosi, &spi->miso};
+  uint32_t flags[] = {PBL_GPIO_DISCONNECTED, PBL_GPIO_DISCONNECTED, PBL_GPIO_DISCONNECTED};
 
-static int prv_pin_init(const struct pbl_gpio *gpio, uint32_t flags) {
-  if (!pbl_gpio_is_connected(gpio)) {
-    return 0;
+  if (active) {
+    // SCK idles at CPOL, and needs its input buffer connected
+    flags[0] =
+        ((bus->state->dev->mode & PBL_SPI_CPOL) != 0U) ? PBL_GPIO_OUTPUT_HIGH : PBL_GPIO_OUTPUT_LOW;
+    flags[0] |= PBL_GPIO_INPUT;
+    flags[1] = PBL_GPIO_OUTPUT_LOW;
+    flags[2] = PBL_GPIO_INPUT;
   }
 
-  if (pbl_device_init(&gpio->port->dev) != 0) {
-    return -ENODEV;
+  for (size_t i = 0U; i < PBL_ARRAY_SIZE(pins); i++) {
+    (void)pbl_gpio_configure(pins[i], flags[i]);
   }
-
-  return pbl_gpio_configure(gpio, flags);
 }
 
 static int prv_init(const struct pbl_spi_bus *bus) {
   const struct pbl_spi_nrf5 *spi = prv_spi(bus);
-  int ret;
 
   if (!pbl_gpio_is_connected(&spi->sck)) {
     return -EINVAL;
   }
 
-  // SCK needs its input buffer connected
-  ret = prv_pin_init(&spi->sck, PBL_GPIO_OUTPUT_LOW | PBL_GPIO_INPUT);
-  if (ret != 0) {
-    return ret;
-  }
+  prv_pins_set(bus, false);
 
-  ret = prv_pin_init(&spi->mosi, PBL_GPIO_OUTPUT_LOW);
-  if (ret != 0) {
-    return ret;
-  }
-
-  ret = prv_pin_init(&spi->miso, PBL_GPIO_INPUT);
-  if (ret != 0) {
-    return ret;
-  }
-
-  prv_putreg(spi, NRF52_SPIM_PSEL_SCK_OFFSET, prv_psel(&spi->sck));
-  prv_putreg(spi, NRF52_SPIM_PSEL_MOSI_OFFSET, prv_psel(&spi->mosi));
-  prv_putreg(spi, NRF52_SPIM_PSEL_MISO_OFFSET, prv_psel(&spi->miso));
+  prv_putreg(spi, NRF52_SPIM_PSEL_SCK_OFFSET, spi->sck_psel);
+  prv_putreg(spi, NRF52_SPIM_PSEL_MOSI_OFFSET, spi->mosi_psel);
+  prv_putreg(spi, NRF52_SPIM_PSEL_MISO_OFFSET, spi->miso_psel);
 
   pbl_irq_enable(spi->irq);
 
@@ -106,7 +87,7 @@ static int prv_configure(const struct pbl_spi_bus *bus, const struct pbl_spi_dev
   size_t i;
 
   // Only SPIM3 runs above 8 MHz
-  for (i = (prv_is_spim3(spi)) ? 0U : 2U; i < PBL_ARRAY_SIZE(s_frequencies); i++) {
+  for (i = (spi->spim3) ? 0U : 2U; i < PBL_ARRAY_SIZE(s_frequencies); i++) {
     if (s_frequencies[i].hz <= dev->max_hz) {
       break;
     }
@@ -128,16 +109,15 @@ static int prv_configure(const struct pbl_spi_bus *bus, const struct pbl_spi_dev
     config |= SPIM_CONFIG_CPOL_ACTIVELOW;
   }
 
-  // The SCK idle level is driven by the GPIO while the SPIM is disabled
-  (void)pbl_gpio_set_raw(&spi->sck, (dev->mode & PBL_SPI_CPOL) != 0U);
-
   prv_putreg(spi, NRF52_SPIM_FREQUENCY_OFFSET, s_frequencies[i].frequency);
   prv_putreg(spi, NRF52_SPIM_CONFIG_OFFSET, config);
 
   return 0;
 }
 
+// Called before the chip select is asserted; SCK is driven at CPOL before the SPIM takes it
 static void prv_enable(const struct pbl_spi_bus *bus) {
+  prv_pins_set(bus, true);
   prv_putreg(prv_spi(bus), NRF52_SPIM_ENABLE_OFFSET, SPIM_ENABLE_ENABLED);
 }
 
@@ -146,11 +126,14 @@ static void prv_disable(const struct pbl_spi_bus *bus) {
 
   prv_putreg(spi, NRF52_SPIM_INTENCLR_OFFSET, SPIM_INT_END);
   prv_putreg(spi, NRF52_SPIM_ENABLE_OFFSET, SPIM_ENABLE_DISABLED);
-  if (prv_is_spim3(spi)) {
+  if (spi->spim3) {
     prv_putreg(spi, SPIM3_ANOMALY_195_OFFSET, 1U);
   }
   prv_event_clear(spi, NRF52_SPIM_EVENTS_END_OFFSET);
   pbl_irq_clear_pending(spi->irq);
+
+  // Called once the chip select is released
+  prv_pins_set(bus, false);
 }
 
 static int prv_start(const struct pbl_spi_bus *bus, const struct pbl_spi_xfer *xfer) {

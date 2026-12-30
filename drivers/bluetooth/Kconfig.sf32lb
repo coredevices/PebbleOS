@@ -1,0 +1,23 @@
+# SPDX-FileCopyrightText: 2026 Core Devices LLC
+# SPDX-License-Identifier: Apache-2.0
+
+config BT_HCI_SF32LB
+    bool "SiFli SF32LB LCPU"
+    default y
+    depends on DT_HAS_SIFLI_SF32LB52_LCPU_ENABLED || DT_HAS_SIFLI_SF32LB57_LCPU_ENABLED
+    select BT_HCI_BREDR
+    select REMOTEPROC
+    select SOCINFO if SOC_HAS_UNIQUE_ID
+    help
+      Support for the controller the SF32LB ROM runs on the LCPU, reached
+      over the byte rings it shares with the HCPU. It is given the
+      identity address in the eFUSE, where the part has one.
+
+config BT_HCI_SF32LB_SCO
+    bool
+    default y
+    depends on BT_HCI_SF32LB && SOC_SF32LB52
+    select BT_HCI_SCO
+    help
+      Carry the audio of synchronous connections, which the controller
+      keeps in rings of its own.

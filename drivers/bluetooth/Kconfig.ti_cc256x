@@ -1,0 +1,16 @@
+# SPDX-FileCopyrightText: 2026 Core Devices LLC
+# SPDX-License-Identifier: Apache-2.0
+
+config BT_HCI_TI_CC256X
+    bool "TI CC256x"
+    default y
+    depends on DT_HAS_TI_CC2560_ENABLED
+    depends on UART
+    select BT_HCI_BREDR
+    select BT_HCI_SCO
+    select CLK
+    select GPIO
+    help
+      Support for the TI CC256x dual-mode Bluetooth controllers on a
+      UART, loaded with their init script at power-up, with their deep
+      sleep.

@@ -1,0 +1,58 @@
+# SPDX-License-Identifier: (GPL-2.0-only OR BSD-2-Clause)
+%YAML 1.2
+---
+$id: http://devicetree.org/schemas/nvmem/qorvo,pac55723-info.yaml#
+$schema: http://devicetree.org/meta-schemas/core.yaml#
+
+title: Qorvo PAC55723 information pages
+
+maintainers:
+  - Gerard Marull-Paretas <gerard@teslabs.com>
+
+description:
+  The first two information pages of the PAC55723 flash, programmed in the
+  factory. INFO-1 holds the unique ID; INFO-2 the trims of the clocks and
+  the analog blocks, and the fuses that enable the code protection and
+  disable the debug port, for good.
+
+allOf:
+  - $ref: nvmem.yaml#
+
+properties:
+  compatible:
+    const: qorvo,pac55723-info
+
+  reg:
+    maxItems: 1
+
+required:
+  - compatible
+  - reg
+
+unevaluatedProperties: false
+
+examples:
+  - |
+    efuse@100000 {
+        compatible = "qorvo,pac55723-info";
+        reg = <0x00100000 0x800>;
+        read-only;
+
+        nvmem-layout {
+            compatible = "fixed-layout";
+            #address-cells = <1>;
+            #size-cells = <1>;
+
+            unique-id@0 {
+                reg = <0x0 0xc>;
+            };
+
+            adc-offset@414 {
+                reg = <0x414 0x4>;
+            };
+
+            adc-gain@418 {
+                reg = <0x418 0x4>;
+            };
+        };
+    };

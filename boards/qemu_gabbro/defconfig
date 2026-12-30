@@ -1,5 +1,0 @@
-# qemu_gabbro board configuration
-
-CONFIG_SOC_QEMU_PEBBLE_CORTEX_M33=y
-
-CONFIG_UART=y

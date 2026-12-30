@@ -22,11 +22,10 @@
  * dispatched to @ref pp_endpoint "endpoints"; outbound ones are queued per session with the
  * @ref pp_send "send API" and drained by the transport.
  *
- * There are two kinds of sessions:
- * - The system session talks to the Pebble mobile app. Opening one on a transport closes the
- *   previous one, unless one of them is on a transport that shares the role, like the console.
- *   A hybrid session also carries PebbleKit app traffic.
- * - An app session connects directly to a third party phone app.
+ * A session talks to the host: it is the system session. Opening one on a transport
+ * closes the previous one, unless one of them is on a transport that shares the role, like the
+ * console. A hybrid session also carries the traffic of PebbleKit apps, which the host
+ * relays.
  *
  * Sessions may close at any time: a session pointer is only a handle, validated by every call.
  * @{
@@ -34,16 +33,6 @@
 
 /** @brief Opaque Pebble protocol session. */
 struct pbl_pp_session;
-
-/** @brief Kind of session. */
-enum pbl_pp_session_type : int8_t {
-  /** Not a valid, or no longer open, session. */
-  PBL_PP_SESSION_INVALID = -1,
-  /** Session with the Pebble mobile app. */
-  PBL_PP_SESSION_SYSTEM = 0,
-  /** Session with a third party phone app. */
-  PBL_PP_SESSION_APP = 1,
-};
 
 /** @brief Session life cycle events, see PBL_PP_SESSION_LISTENER_DEFINE(). */
 enum pbl_pp_session_event : uint8_t {
@@ -53,6 +42,16 @@ enum pbl_pp_session_event : uint8_t {
   PBL_PP_SESSION_CLOSED,
   /** The phone announced the session's capabilities. */
   PBL_PP_SESSION_CAPABILITIES,
+  /** The phone app told what it runs on, see pbl_pp_session_get_remote_os(). */
+  PBL_PP_SESSION_REMOTE_INFO,
+};
+
+/** @brief Whose traffic a session carries. */
+enum pbl_pp_destination : uint8_t {
+  /** Only the system, i.e. the host. */
+  PBL_PP_DESTINATION_SYSTEM,
+  /** Both the system and the PebbleKit apps the host relays. */
+  PBL_PP_DESTINATION_HYBRID,
 };
 
 /** @brief Session listener. Defined with PBL_PP_SESSION_LISTENER_DEFINE(). */
@@ -91,31 +90,40 @@ struct pbl_pp_session_listener {
 struct pbl_pp_session *pbl_pp_session_get_system(void);
 
 /**
- * @brief Get the session serving a watch app.
+ * @brief Get the session that carries the traffic of PebbleKit apps.
  *
- * Prefers an app session bound to @p app_uuid, then a hybrid session or an app session whose app
- * is unknown.
- *
- * @param app_uuid UUID of the watch app.
- * @return The session, or NULL if none can serve the app or @p app_uuid is a system UUID.
+ * @return The hybrid session of the transport with the highest priority, or NULL if none is open.
  */
-struct pbl_pp_session *pbl_pp_session_get_app(const Uuid *app_uuid);
+struct pbl_pp_session *pbl_pp_session_get_app(void);
+
+struct pbl_pp_transport;
 
 /**
- * @brief Get the kind of a session.
+ * @brief Get the transport that carries a session.
  *
  * @param session Session.
- * @return Session type, or @ref PBL_PP_SESSION_INVALID if @p session is not open.
+ * @return The transport, or NULL if @p session is not open.
  */
-enum pbl_pp_session_type pbl_pp_session_get_type(const struct pbl_pp_session *session);
+const struct pbl_pp_transport *pbl_pp_session_get_transport(const struct pbl_pp_session *session);
 
 /**
- * @brief Check whether a session is a system session.
+ * @brief Get whose traffic a session carries.
  *
  * @param session Session.
- * @return true if @p session is an open system session.
+ * @param[out] destination Destination.
+ * @return 0 on success, -ENOTCONN if @p session is not open.
  */
-bool pbl_pp_session_is_system(const struct pbl_pp_session *session);
+int pbl_pp_session_get_destination(const struct pbl_pp_session *session,
+                                   enum pbl_pp_destination *destination);
+
+/**
+ * @brief Get the operating system the phone app of a session runs on.
+ *
+ * @param session Session.
+ * @return Operating system, @ref PBL_PP_REMOTE_OS_UNKNOWN until the phone app told, or if
+ *         @p session is not open.
+ */
+enum pbl_pp_remote_os pbl_pp_session_get_remote_os(const struct pbl_pp_session *session);
 
 /**
  * @brief Get the capabilities announced on a session.
@@ -147,18 +155,16 @@ void pbl_pp_session_reset(struct pbl_pp_session *session);
 /**
  * @brief Request a connection response time for a session.
  *
- * Transports without a notion of response time grant every request at once.
+ * Does nothing on transports without a notion of response time.
  *
  * @param session Session; ignored if not open.
- * @param consumer Consumer making the request.
+ * @param req Request of who asks, see struct pbl_bt_responsiveness_req.
  * @param state Requested response time state.
  * @param max_period_secs Maximum time to stay in @p state.
- * @param granted Called on KernelMain once @p state is in effect. May be NULL.
  */
 void pbl_pp_session_set_responsiveness(struct pbl_pp_session *session,
-                                       enum pbl_bt_consumer consumer,
+                                       struct pbl_bt_responsiveness_req *req,
                                        enum pbl_bt_response_time_state state,
-                                       uint16_t max_period_secs,
-                                       pbl_bt_responsiveness_granted_cb_t granted);
+                                       uint16_t max_period_secs);
 
 /** @} */

@@ -8,8 +8,8 @@
 
 #include <hardware/sf32lb52_pmuc.h>
 
-static const struct pbl_sf32lb52_pmuc_regulator *prv_regulator(const struct pbl_regulator *reg) {
-  return PBL_CONTAINER_OF(reg, const struct pbl_sf32lb52_pmuc_regulator, reg);
+static const struct pbl_regulator_sf32lb52_pmuc *prv_regulator(const struct pbl_regulator *reg) {
+  return PBL_CONTAINER_OF(reg, const struct pbl_regulator_sf32lb52_pmuc, reg);
 }
 
 static int prv_enable(const struct pbl_regulator *reg) {
@@ -20,7 +20,7 @@ static int prv_enable(const struct pbl_regulator *reg) {
 }
 
 static int prv_disable(const struct pbl_regulator *reg) {
-  const struct pbl_sf32lb52_pmuc_regulator *ldo = prv_regulator(reg);
+  const struct pbl_regulator_sf32lb52_pmuc *ldo = prv_regulator(reg);
 
   pbl_modifyl(PMUC_PERI_LDO_EN_LDO18 | PMUC_PERI_LDO_LDO18_PD,
               ldo->pull_down ? PMUC_PERI_LDO_LDO18_PD : 0U,
@@ -29,7 +29,7 @@ static int prv_disable(const struct pbl_regulator *reg) {
   return 0;
 }
 
-const struct pbl_regulator_ops pbl_sf32lb52_pmuc_regulator_ops = {
+const struct pbl_regulator_ops pbl_regulator_sf32lb52_pmuc_ops = {
   .enable = prv_enable,
   .disable = prv_disable,
 };

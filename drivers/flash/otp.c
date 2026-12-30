@@ -6,7 +6,7 @@
 #include <errno.h>
 #include <string.h>
 
-#include <pbl/drivers/flash.h>
+#include <pbl/drivers/flash/driver.h>
 #include <pbl/util/math.h>
 
 #define OTP_RESUME_AFTER_READ_MS  5U
@@ -218,4 +218,58 @@ const struct pbl_flash_otp_cell *pbl_flash_otp_cell_get(const struct pbl_flash *
   }
 
   return nullptr;
+}
+
+size_t pbl_flash_otp_cell_get_size(const struct pbl_flash_otp_cell *cell) {
+  return cell->len;
+}
+
+int pbl_flash_otp_cell_read(const struct pbl_flash *flash, const struct pbl_flash_otp_cell *cell,
+                            void *buf, size_t len) {
+  if (len < cell->len) {
+    return -EINVAL;
+  }
+
+  return pbl_flash_otp_read(flash, cell->offset, buf, cell->len);
+}
+
+int pbl_flash_otp_cell_write(const struct pbl_flash *flash, const struct pbl_flash_otp_cell *cell,
+                             const void *buf, size_t len) {
+  if (len > cell->len) {
+    return -EINVAL;
+  }
+
+  return pbl_flash_otp_write(flash, cell->offset, buf, len);
+}
+
+int pbl_flash_otp_cell_is_locked(const struct pbl_flash *flash,
+                                 const struct pbl_flash_otp_cell *cell, bool *locked) {
+  struct pbl_flash_otp_info info;
+  uint32_t first;
+  uint32_t last;
+  int ret;
+
+  ret = pbl_flash_otp_get_info(flash, &info);
+  if (ret != 0) {
+    return ret;
+  }
+
+  if (cell->len == 0U) {
+    return -EINVAL;
+  }
+
+  first = cell->offset / info.region_len;
+  last = (cell->offset + cell->len - 1U) / info.region_len;
+
+  for (uint32_t region = first; region <= last; region++) {
+    ret = pbl_flash_otp_is_locked(flash, (uint8_t)region, locked);
+    if (ret != 0) {
+      return ret;
+    }
+    if (!*locked) {
+      return 0;
+    }
+  }
+
+  return 0;
 }

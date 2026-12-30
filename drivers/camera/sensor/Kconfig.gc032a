@@ -1,0 +1,14 @@
+# SPDX-FileCopyrightText: 2026 Core Devices LLC
+# SPDX-License-Identifier: Apache-2.0
+
+config CAMERA_SENSOR_GC032A
+    bool "GalaxyCore GC032A"
+    default y
+    depends on DT_HAS_GALAXYCORE_GC032A_ENABLED
+    depends on CAMERA_SENSOR
+    select CLK
+    select GPIO
+    select I2C
+    help
+      Support for the GalaxyCore GC032A, a VGA image sensor on a parallel
+      bus.

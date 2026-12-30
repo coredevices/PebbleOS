@@ -18,11 +18,6 @@ int pbl_audio_amp_gpio_init(const struct pbl_device *dev) {
       PBL_CONTAINER_OF(dev, const struct pbl_audio_amp_gpio, amp.dev);
   int ret;
 
-  ret = pbl_device_init(&amp->enable.port->dev);
-  if (ret != 0) {
-    return -ENODEV;
-  }
-
   ret = pbl_gpio_configure(&amp->enable, PBL_GPIO_OUTPUT_INACTIVE);
   if (ret != 0) {
     return ret;
@@ -35,6 +30,11 @@ int pbl_audio_amp_gpio_init(const struct pbl_device *dev) {
 
 static int prv_power_up(const struct pbl_audio_amp_gpio *amp) {
   int ret = 0;
+
+  // A rising edge alone has no timing: the line may be behind a bus
+  if (amp->mode_pulses == 0U) {
+    return pbl_gpio_set(&amp->enable, true);
+  }
 
   // An interrupt would stretch a pulse past what the amplifier takes as one
   pbl_irq_lock();
@@ -68,22 +68,16 @@ static int prv_power_down(const struct pbl_audio_amp_gpio *amp) {
 
   pbl_busy_wait_us(amp->settle_us);
 
-  if (amp->supply != nullptr) {
-    return pbl_regulator_disable(amp->supply);
-  }
-
-  return 0;
+  return pbl_regulator_disable(amp->supply);
 }
 
 static int prv_enable(const struct pbl_audio_amp *a) {
   const struct pbl_audio_amp_gpio *amp = prv_amp(a);
   int ret;
 
-  if (amp->supply != nullptr) {
-    ret = pbl_regulator_enable(amp->supply);
-    if (ret != 0) {
-      return ret;
-    }
+  ret = pbl_regulator_enable(amp->supply);
+  if (ret != 0) {
+    return ret;
   }
 
   ret = prv_power_up(amp);
@@ -104,3 +98,4 @@ const struct pbl_audio_amp_ops pbl_audio_amp_gpio_ops = {
 };
 
 #include PBL_DT_INSTANCES(awinic_aw8155)
+#include PBL_DT_INSTANCES(simple_audio_amplifier)

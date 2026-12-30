@@ -1,0 +1,64 @@
+# SPDX-FileCopyrightText: 2026 Core Devices LLC
+# SPDX-License-Identifier: (GPL-2.0-only OR BSD-2-Clause)
+%YAML 1.2
+---
+$id: http://devicetree.org/schemas/clock/qorvo,pac55723-scc.yaml#
+$schema: http://devicetree.org/meta-schemas/core.yaml#
+
+title: Qorvo PAC55723 System and Clock Control
+
+maintainers:
+  - Gerard Marull-Paretas <gerard@teslabs.com>
+
+description: |
+  The System and Clock Control (SCC) of the PAC55723 generates the clocks of
+  the SoC: the free-running clock from the ring oscillator, the trimmed 4 MHz
+  reference or an external clock, the PLL, the system clock and the clocks it
+  divides for the CPU and the AHB, the APB and the PWM timers. It also holds
+  the pin multiplexing, pull and drive strength of the GPIOs, and the mode of
+  the USARTs. Clock specifiers take one cell, an ID from
+  <dt-bindings/clock/qorvo,pac55723-scc.h>.
+
+properties:
+  compatible:
+    const: qorvo,pac55723-scc
+
+  reg:
+    maxItems: 1
+
+  interrupts:
+    maxItems: 1
+
+  "#clock-cells":
+    const: 1
+
+  clocks:
+    items:
+      - description: External clock input, EXTCLK
+
+  clock-names:
+    items:
+      - const: extclk
+
+required:
+  - compatible
+  - reg
+  - "#clock-cells"
+
+additionalProperties: false
+
+examples:
+  - |
+    #include <dt-bindings/clock/qorvo,pac55723-scc.h>
+
+    scc: clock-controller@400d0400 {
+        compatible = "qorvo,pac55723-scc";
+        reg = <0x400d0400 0x400>;
+        interrupts = <30>;
+        #clock-cells = <1>;
+        assigned-clocks = <&scc PAC55723_SCC_CLK_FRCLK>, <&scc PAC55723_SCC_CLK_PLL>,
+                          <&scc PAC55723_SCC_CLK_SCLK>, <&scc PAC55723_SCC_CLK_HCLK>;
+        assigned-clock-parents = <&scc PAC55723_SCC_CLK_CLKREF>, <0>,
+                                 <&scc PAC55723_SCC_CLK_PLL>, <0>;
+        assigned-clock-rates = <0>, <300000000>, <0>, <150000000>;
+    };

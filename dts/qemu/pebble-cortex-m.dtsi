@@ -1,0 +1,26 @@
+// SPDX-FileCopyrightText: 2026 Core Devices LLC
+// SPDX-License-Identifier: (GPL-2.0-only OR BSD-2-Clause)
+
+// The Pebble machine on a Cortex-M: line n of its peripherals is interrupt n of the NVIC
+
+#include "pebble.dtsi"
+
+/ {
+	nvic: interrupt-controller@e000e100 {
+		reg = <0xe000e100 0xc00>;
+		interrupt-controller;
+		#interrupt-cells = <1>;
+		#address-cells = <0>;
+		arm,num-irq-priority-bits = <3>;
+	};
+
+	systick: timer@e000e010 {
+		compatible = "arm,armv7m-systick";
+		reg = <0xe000e010 0x10>;
+		clock-frequency = <64000000>;
+	};
+};
+
+&soc {
+	interrupt-parent = <&nvic>;
+};

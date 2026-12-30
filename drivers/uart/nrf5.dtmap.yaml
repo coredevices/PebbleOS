@@ -12,6 +12,10 @@ args:
   - prop: current-speed
     default: 115200
   - gpio: tx
+  - gpio: tx
+    as: psel
   - gpio: rx
+  - gpio: rx
+    as: psel
   - reg: 0
     of: nordic,timer

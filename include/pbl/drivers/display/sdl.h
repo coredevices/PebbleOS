@@ -3,7 +3,7 @@
 
 #pragma once
 
-#include <pbl/drivers/display.h>
+#include <pbl/drivers/display/driver.h>
 
 /**
  * @defgroup drivers_display_sdl SDL display

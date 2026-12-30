@@ -5,7 +5,7 @@
 
 #include <stdint.h>
 
-#include <pbl/drivers/als.h>
+#include <pbl/drivers/als/driver.h>
 
 /**
  * @defgroup drivers_als_sim Simulator

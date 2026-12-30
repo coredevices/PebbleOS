@@ -1,0 +1,51 @@
+# SPDX-FileCopyrightText: 2026 Core Devices LLC
+# SPDX-License-Identifier: Apache-2.0
+
+config BT_HANDSFREE
+    bool "Hands-free"
+    depends on NIMBLE_BLE_BREDR_HFP_HF
+    depends on AUDIO
+    depends on BT_LINK
+    select SBC
+    help
+      The calls of a peer connected over Bluetooth Classic, with their
+      audio on a microphone and a speaker (pbl/bluetooth/handsfree.h).
+      It is a client of the Classic link, and gives the name of who
+      calls if BT_PHONEBOOK is enabled.
+
+if BT_HANDSFREE
+
+config BT_HANDSFREE_AEC
+    bool "Echo canceller"
+    depends on CPU_HAS_FPU
+    select AEC
+    help
+      Take what the speaker plays out of what the microphone captures,
+      for a device where the two are close: the other end of the call
+      would otherwise hear itself. The peer is then told not to cancel
+      echo itself. While a call has its audio here it takes 18 KB of
+      the kernel heap more: the canceller, and what the speaker played
+      until the microphone captures it.
+
+config BT_HANDSFREE_PLC
+    bool "Packet loss concealment"
+    select PLC
+    help
+      Make up the audio of the packets that are lost on the way from
+      the peer. Without it a lost packet is played as silence.
+
+config BT_HANDSFREE_SHELL
+    bool "Shell commands"
+    default SUBSYS_SHELL
+    depends on SHELL
+    select BT_SHELL
+    help
+      The bt hfp command: drive the calls, show the state and the counters
+      of the audio, and check the audio with tones and half a second of
+      samples kept, which takes 8 KB of RAM.
+
+module = BT_HANDSFREE
+module-str = Hands-free
+source "subsys/logging/Kconfig.template.log_level"
+
+endif

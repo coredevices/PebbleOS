@@ -1,0 +1,12 @@
+# SPDX-FileCopyrightText: 2026 Core Devices LLC
+# SPDX-License-Identifier: Apache-2.0
+
+config AUDIO_STM32_DFSDM
+    bool "STM32 DFSDM"
+    default y
+    depends on DT_HAS_ST_STM32_DFSDM_DMIC_ENABLED
+    select CLK
+    select DMA
+    select PINCTRL
+    help
+      A filter of the STM32 DFSDM, capturing a PDM microphone.

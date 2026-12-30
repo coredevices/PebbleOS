@@ -6,4 +6,8 @@ expect:
   - 'touch: enabled after disable: no'
   - 'Sample done'
 timeout: 20
-roles: [touch]
+roles:
+  - touch
+integration:
+  - qemu_pebble/m33
+  - obelix@pvt

@@ -1,0 +1,81 @@
+# SPDX-License-Identifier: (GPL-2.0-only OR BSD-2-Clause)
+%YAML 1.2
+---
+$id: http://devicetree.org/schemas/media/i2c/ovti,ov2640.yaml#
+$schema: http://devicetree.org/meta-schemas/core.yaml#
+
+title: OmniVision OV2640 CMOS sensor
+
+maintainers:
+  - Gerard Marull-Paretas <gerard@teslabs.com>
+
+description:
+  The OV2640 is a 2 megapixel (UXGA) sensor with an image processor, which
+  scales its readout and outputs YUV422, RGB565 or compressed frames over a
+  parallel bus. It is configured over SCCB, and only while its input clock
+  runs. The properties are those of the text binding of the sensor.
+
+properties:
+  compatible:
+    const: ovti,ov2640
+
+  reg:
+    maxItems: 1
+
+  clocks:
+    maxItems: 1
+
+  clock-names:
+    const: xvclk
+
+  resetb-gpios:
+    description: The RESETB pin, active low.
+    maxItems: 1
+
+  pwdn-gpios:
+    description: The PWDN pin, active high.
+    maxItems: 1
+
+  port:
+    $ref: /schemas/graph.yaml#/$defs/port-base
+    additionalProperties: false
+    description: The digital video output.
+
+    properties:
+      endpoint:
+        $ref: /schemas/media/video-interfaces.yaml#
+        unevaluatedProperties: false
+
+required:
+  - compatible
+  - reg
+  - clocks
+  - clock-names
+  - port
+
+additionalProperties: false
+
+examples:
+  - |
+    #include <dt-bindings/gpio/gpio.h>
+
+    i2c {
+        #address-cells = <1>;
+        #size-cells = <0>;
+
+        camera@30 {
+            compatible = "ovti,ov2640";
+            reg = <0x30>;
+            clocks = <&pck0>;
+            clock-names = "xvclk";
+            resetb-gpios = <&pioE 11 GPIO_ACTIVE_LOW>;
+            pwdn-gpios = <&pioE 13 GPIO_ACTIVE_HIGH>;
+
+            port {
+                endpoint {
+                    remote-endpoint = <&isi_0>;
+                    bus-width = <8>;
+                };
+            };
+        };
+    };

@@ -1,0 +1,13 @@
+# SPDX-FileCopyrightText: 2026 Core Devices LLC
+# SPDX-License-Identifier: Apache-2.0
+
+menu "PPG front ends"
+
+rsource "Kconfig.gh3x2x"
+rsource "Kconfig.sim"
+
+module = DRIVER_SENSOR_PPG
+module-str = PPG front ends
+source "subsys/logging/Kconfig.template.log_level"
+
+endmenu

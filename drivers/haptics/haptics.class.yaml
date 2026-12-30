@@ -1,0 +1,9 @@
+# SPDX-FileCopyrightText: 2026 Core Devices LLC
+# SPDX-License-Identifier: Apache-2.0
+
+class: haptics
+type: struct pbl_haptics
+include: pbl/drivers/haptics.h
+driver-include: pbl/drivers/haptics/driver.h
+roles:
+  haptics: HAPTICS

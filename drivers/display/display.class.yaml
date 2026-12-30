@@ -4,5 +4,6 @@
 class: display
 type: struct pbl_display
 include: pbl/drivers/display.h
+driver-include: pbl/drivers/display/driver.h
 roles:
   display: DISPLAY

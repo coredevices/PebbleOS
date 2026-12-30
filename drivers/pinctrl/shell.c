@@ -3,7 +3,7 @@
 
 #include <inttypes.h>
 
-#include <pbl/drivers/pinctrl.h>
+#include <pbl/drivers/pinctrl/driver.h>
 #include <pbl/shell/shell.h>
 #include <pbl/util/misc.h>
 

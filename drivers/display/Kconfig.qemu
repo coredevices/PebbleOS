@@ -1,0 +1,89 @@
+# SPDX-FileCopyrightText: 2026 Core Devices LLC
+# SPDX-License-Identifier: Apache-2.0
+
+config DISPLAY_QEMU
+    bool "QEMU framebuffer display"
+    default y
+    depends on DT_HAS_QEMU_PEBBLE_DISPLAY_ENABLED
+    help
+      Support for the QEMU framebuffer display peripheral.
+
+if DISPLAY_QEMU
+
+config DISPLAY_QEMU_WIDTH
+    int "QEMU display width"
+    range 1 511 if DISPLAY_QEMU_ROUND
+    help
+      Width of the QEMU display, in pixels, at most 511 for a round one.
+
+config DISPLAY_QEMU_HEIGHT
+    int "QEMU display height"
+    range 1 1024
+    help
+      Height of the QEMU display, in pixels, at most 1024.
+
+choice DISPLAY_QEMU_FORMAT
+    prompt "QEMU display format"
+    default DISPLAY_QEMU_FORMAT_XRGB2222
+    help
+      Pixel format of the framebuffer the QEMU display takes.
+
+config DISPLAY_QEMU_FORMAT_MONO
+    bool "Monochrome"
+
+config DISPLAY_QEMU_FORMAT_L2
+    bool "L2, 2-bit gray"
+
+config DISPLAY_QEMU_FORMAT_L4
+    bool "L4, 4-bit gray"
+
+config DISPLAY_QEMU_FORMAT_L8
+    bool "L8, 8-bit gray"
+
+config DISPLAY_QEMU_FORMAT_XRGB1111
+    bool "XRGB1111"
+
+config DISPLAY_QEMU_FORMAT_XRGB2222
+    bool "XRGB2222"
+
+config DISPLAY_QEMU_FORMAT_I8
+    bool "I8, 8-bit indexed"
+
+config DISPLAY_QEMU_FORMAT_RGB565
+    bool "RGB565"
+
+config DISPLAY_QEMU_FORMAT_RGB565_BE
+    bool "RGB565, big-endian"
+
+config DISPLAY_QEMU_FORMAT_RGB888
+    bool "RGB888"
+
+config DISPLAY_QEMU_FORMAT_XRGB8888
+    bool "XRGB8888"
+
+endchoice
+
+config DISPLAY_QEMU_ROUND
+    bool "QEMU display is round"
+    help
+      The QEMU display hides the pixels outside a round mask.
+
+choice DISPLAY_QEMU_ROUND_MASK
+    prompt "QEMU display round mask"
+    default DISPLAY_QEMU_ROUND_MASK_CIRCLE
+    depends on DISPLAY_QEMU_ROUND
+
+config DISPLAY_QEMU_ROUND_MASK_CIRCLE
+    bool "Circle"
+    help
+      The circle inscribed in the display, an ellipse if it is not square.
+
+config DISPLAY_QEMU_ROUND_MASK_LS013B7DD02
+    bool "LS013B7DD02 panel"
+    depends on DISPLAY_QEMU_WIDTH = 260 && DISPLAY_QEMU_HEIGHT = 260
+    help
+      The mask of the LS013B7DD02 panel, 260 by 260 pixels.
+
+endchoice
+
+endif # DISPLAY_QEMU

@@ -1,0 +1,23 @@
+# SPDX-FileCopyrightText: 2026 Core Devices LLC
+# SPDX-License-Identifier: Apache-2.0
+
+compatible: qorvo,pac55723-scc
+config: CLK_PAC55XX
+class: clk
+symbol: pbl_clk_pac55xx
+define: PBL_CLK_PAC55XX_DEFINE
+args:
+  - name: true
+  - reg: 0
+  - clock: extclk
+    optional: true
+  - assigned-clocks: PBL_CLK_ASSIGNED
+    optional: true
+ids:
+  clock:
+    cell: 0
+    header: dt-bindings/clock/qorvo,pac55723-scc.h
+    prefix: PAC55723_SCC_CLK_
+    values:
+      header: pbl/drivers/clk/pac55xx.h
+      prefix: PAC55XX_CLK_

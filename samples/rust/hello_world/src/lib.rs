@@ -7,5 +7,5 @@ use pebbleos::println;
 
 #[pebbleos::main]
 fn main() {
-    println!("Hello World! {}", pebbleos::kconfig::BOARD);
+    println!("Hello World! {}", pebbleos::kconfig::BOARD_TARGET);
 }

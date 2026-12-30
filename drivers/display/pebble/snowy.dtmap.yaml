@@ -1,0 +1,25 @@
+# SPDX-FileCopyrightText: 2026 Core Devices LLC
+# SPDX-License-Identifier: Apache-2.0
+
+compatible: pebble,snowy-display
+config: DISPLAY_SNOWY
+class: display
+define: PBL_DISPLAY_SNOWY_DEFINE
+header: pbl/drivers/display/snowy.h
+args:
+  - name: true
+  - parent: spi
+  - reg: 0
+  - prop: spi-max-frequency
+  - flags:
+      spi-cpha: PBL_SPI_CPHA
+      spi-cpol: PBL_SPI_CPOL
+  - gpio: reset
+  - gpio: cdone
+  - gpio: busy
+  - clock: 0
+  - pinctrl: default
+  - supply: vlcd
+  - supply: vddc
+    optional: true
+  - supply: vddp

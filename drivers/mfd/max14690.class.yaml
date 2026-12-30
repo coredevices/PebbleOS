@@ -1,0 +1,9 @@
+# SPDX-FileCopyrightText: 2026 Core Devices LLC
+# SPDX-License-Identifier: Apache-2.0
+
+# The core of the MAX14690, which its cells refer to
+class: max14690
+type: struct pbl_mfd_max14690
+include: pbl/drivers/mfd/max14690.h
+provides:
+  max14690: "&{sym}"

@@ -1,0 +1,18 @@
+# SPDX-FileCopyrightText: 2026 Google LLC
+# SPDX-License-Identifier: Apache-2.0
+
+compatible: ["raspberrypi,rp2350a-pinctrl", "raspberrypi,rp2350b-pinctrl"]
+config: PINCTRL_RP2350
+class: pinctrl_controller
+define: PBL_PINCTRL_RP2350_DEFINE
+symbol: pbl_pinctrl_rp2350
+args:
+  - name: true
+  - reg: 0
+  - reg: 1
+  - reset: 0
+  - reset: 1
+  - compatible: true
+    values:
+      raspberrypi,rp2350a-pinctrl: 30
+      raspberrypi,rp2350b-pinctrl: 48

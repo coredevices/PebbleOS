@@ -1,0 +1,478 @@
+# SPDX-FileCopyrightText: 2026 Core Devices LLC
+# SPDX-License-Identifier: Apache-2.0
+
+# Defaults for options of PebbleOS that depend on the build type (release),
+# on what the architecture offers or on the devicetree, which a .conf file
+# cannot express. Anything else belongs in prj*.conf or boards/*.conf.
+
+# PBLBOOT runs the image in place from its slot. The recovery image has to fit
+# the partition it is stored in.
+config FLASH_OFFSET
+    default $(dt_partition_offset,safe-firmware) if BOOT_PBLBOOT && FIRMWARE_AREA_RECOVERY
+    default $(dt_partition_offset,firmware-slot-1) if BOOT_PBLBOOT && FIRMWARE_SLOT = 1
+    default $(dt_partition_offset,firmware-slot-0) if BOOT_PBLBOOT
+
+# PBLBOOT reads its image header ahead of the firmware
+config FIRMWARE_OFFSET
+    default 4096 if BOOT_PBLBOOT
+
+config FW_FLASH_SIZE
+    default $(dt_partition_size,safe-firmware) if FIRMWARE_AREA_RECOVERY && $(dt_has_partition,safe-firmware)
+    default $(dt_partition_size,firmware-slot-1) if BOOT_PBLBOOT && FIRMWARE_SLOT = 1
+    default $(dt_partition_size,firmware-slot-0) if BOOT_PBLBOOT
+
+config SENSOR_ACCEL
+    default y
+
+config HAPTICS
+    default y
+
+config HAPTICS_PLAYER
+    default y
+
+config ALS
+    default y
+
+config BACKLIGHT
+    default y
+
+config CHARGER
+    default y
+
+# The fault log tells a stack guard hit from an app region fault by the MPU regions
+config KERNEL_MPU_FAULT_DUMP
+    default y if MPU
+
+config CONSOLE
+    default y if !RELEASE
+
+config CONSOLE_IMAGING
+    default y
+    depends on CONSOLE
+    depends on $(has_partition,safe-firmware)
+    depends on $(has_partition,system-resources-bank-0) && $(has_partition,system-resources-bank-1)
+
+config COREDUMP
+    default y
+    depends on ARCH_HAS_COREDUMP
+
+config SOCINFO
+    default y
+    depends on SOC_HAS_UNIQUE_ID
+
+config DEBUGGER_AWARE
+    default y if !RELEASE
+    depends on ARCH_HAS_DEBUGGER_DETECT
+
+# Apps are built soft-float and call into the firmware.
+config FP_SOFTFP_ABI
+    default y
+    depends on CPU_HAS_FPU
+
+config KERNEL_STACK_GUARD
+    default y
+    depends on ARCH_HAS_STACK_GUARD && (MPU || CPU_CORTEX_M_HAS_SPLIM)
+
+config KERNEL_SYS_WORKQ
+    default y
+
+config KERNEL_SYS_WORKQ_HIGH
+    default y
+
+config KERNEL_IDLE_STACK_SIZE
+    default 1024
+
+config KERNEL_MAIN_STACK_SIZE
+    default 4096
+
+config KERNEL_SYS_WORKQ_STACK_SIZE
+    default 4096
+
+config KERNEL_SYS_WORKQ_HIGH_STACK_SIZE
+    default 1380
+
+config PP_TRANSPORT_CONSOLE
+    default y
+    depends on PP && CONSOLE
+
+config PP_TRANSPORT_GATT
+    default y
+    depends on PP && BT
+
+config SHELL
+    default y
+    depends on CONSOLE
+
+config TOUCH
+    default PLATFORM_TOUCH
+
+config SPEAKER
+    default PLATFORM_SPEAKER
+
+# The emulator has the optical front end of Emery, which it simulates.
+config SENSOR_PPG
+    default y if PLATFORM_EMERY && SOC_QEMU_PEBBLE
+
+config BACKLIGHT_QEMU_COLOR
+    default PLATFORM_RGB_BACKLIGHT
+    depends on BACKLIGHT_QEMU
+
+# The emulator and a native build show the display of the platform, with the
+# resources of the emulator of that platform.
+
+config DISPLAY_QEMU_WIDTH
+    default PLATFORM_DISPLAY_WIDTH
+    depends on DISPLAY_QEMU
+
+config DISPLAY_QEMU_HEIGHT
+    default PLATFORM_DISPLAY_HEIGHT
+    depends on DISPLAY_QEMU
+
+config GRAPHICS_DISPLAY_WIDTH
+    default PLATFORM_DISPLAY_WIDTH
+
+config GRAPHICS_DISPLAY_HEIGHT
+    default PLATFORM_DISPLAY_HEIGHT
+
+config GRAPHICS_DISPLAY_ROUND
+    default PLATFORM_ROUND
+
+choice GRAPHICS_DRAW_FORMAT
+    default GRAPHICS_DRAW_FORMAT_1BIT if !PLATFORM_COLOR
+endchoice
+
+config GRAPHICS_DRAW_FORMAT_8BIT_CIRCULAR
+    default PLATFORM_ROUND
+
+config GRAPHICS_TEXT_MAX_GLYPH_SIZE
+    default PLATFORM_MAX_FONT_GLYPH_SIZE
+
+# One per language pack
+config GRAPHICS_TEXT_EXTRA_FONTS
+    default 4
+
+config GRAPHICS_UI_ACTION_MENU_FADES
+    default y if SYSTEM_RESOURCES_PACK
+
+config GRAPHICS_UI_ACTION_MENU_GLYPH_GRID
+    default y if SYSTEM_RESOURCES_PACK
+
+config GRAPHICS_ANIMATION_FRAME_INTERVAL_MS
+    default PLATFORM_ANIMATION_FRAME_INTERVAL_MS
+
+config GRAPHICS_ANIMATION_RENDER_INTERVAL_MS
+    default PLATFORM_ANIMATION_RENDER_INTERVAL_MS
+
+choice DISPLAY_QEMU_FORMAT
+    default DISPLAY_QEMU_FORMAT_MONO if !PLATFORM_COLOR
+    default DISPLAY_QEMU_FORMAT_XRGB2222
+endchoice
+
+config DISPLAY_QEMU_ROUND
+    default PLATFORM_ROUND
+    depends on DISPLAY_QEMU
+
+# Gabbro's panel
+choice DISPLAY_QEMU_ROUND_MASK
+    default DISPLAY_QEMU_ROUND_MASK_LS013B7DD02 if PLATFORM_GABBRO
+endchoice
+
+config TOUCH_QEMU_SIZE_X
+    default PLATFORM_DISPLAY_WIDTH
+    depends on TOUCH_QEMU
+
+config TOUCH_QEMU_SIZE_Y
+    default PLATFORM_DISPLAY_HEIGHT
+    depends on TOUCH_QEMU
+
+config DISPLAY_SDL_WIDTH
+    default PLATFORM_DISPLAY_WIDTH
+    depends on DISPLAY_SDL
+
+config DISPLAY_SDL_HEIGHT
+    default PLATFORM_DISPLAY_HEIGHT
+    depends on DISPLAY_SDL
+
+config DISPLAY_SDL_MONO
+    default y if !PLATFORM_COLOR
+    depends on DISPLAY_SDL
+
+config DISPLAY_SDL_ROUND
+    default PLATFORM_ROUND
+    depends on DISPLAY_SDL
+
+config RESOURCES_BOARD
+    string
+    default "qemu_basalt" if (BOARD_NATIVE || BOARD_QEMU_PEBBLE) && PLATFORM_BASALT
+    default "qemu_emery" if (BOARD_NATIVE || BOARD_QEMU_PEBBLE) && PLATFORM_EMERY
+    default "qemu_flint" if (BOARD_NATIVE || BOARD_QEMU_PEBBLE) && PLATFORM_FLINT
+    default "qemu_gabbro" if (BOARD_NATIVE || BOARD_QEMU_PEBBLE) && PLATFORM_GABBRO
+    help
+      Board whose resource map (resources/<board>/resource_map.json of the
+      application) the firmware uses, for boards that share another
+      board's. Empty to use the board's own.
+
+# The SDK platform, and what follows from it.
+rsource "../../Kconfig.platform"
+
+# App RAM, per SDK app execution environment (2x/3x/4x). For each
+# environment, SEGMENT is the RAM given to the app itself (stack + text + data
+# + bss + heap) and RUNTIME is the RAM reserved for the application runtime
+# (AppState). A SEGMENT of 0 means the environment is unsupported. SEGMENT
+# must be a multiple of eight bytes, as the process loader enforces
+# eight-byte alignment on all segments. The app segment is sized for the
+# largest environment.
+#
+# 2.x apps are rectangular; 3.x apps are those of the frozen platform of the
+# same shape and colour depth. A platform states the RAM of its own, 4.x,
+# apps.
+
+config APP_RAM_2X_SEGMENT_SIZE
+    int
+    default 0 if PLATFORM_ROUND
+    default 25952
+
+config APP_RAM_2X_RUNTIME_SIZE
+    int
+    default 0 if PLATFORM_ROUND
+    default 6820
+
+config APP_RAM_3X_SEGMENT_SIZE
+    int
+    default 67584 if PLATFORM_ROUND || PLATFORM_COLOR
+    default 25952
+
+config APP_RAM_3X_RUNTIME_SIZE
+    int
+    default 30720 if PLATFORM_ROUND || PLATFORM_COLOR
+    default 6820
+
+config APP_RAM_4X_SEGMENT_SIZE
+    int
+    default 0
+
+config APP_RAM_4X_RUNTIME_SIZE
+    int
+    default 0
+
+# Worker RAM. SEGMENT is the RAM given to the worker itself (stack + text +
+# data + bss + heap) and RUNTIME is the RAM reserved for the worker runtime
+# (WorkerState). SEGMENT must be a multiple of eight bytes.
+
+config WORKER_RAM_SEGMENT_SIZE
+    int
+    default 11648
+
+config WORKER_RAM_RUNTIME_SIZE
+    int
+    default 1024 if SOC_POSIX
+    default 640
+
+source "Kconfig.pebbleos"
+
+config SCREEN_COLOR_DEPTH_BITS
+    int
+    default 8 if PLATFORM_COLOR
+    default 1
+
+rsource "core/Kconfig"
+rsource "services/Kconfig"
+rsource "../../subsys/Kconfig"
+
+config REBOOT_REASON_RETAINED_OFFSET
+    int "Reboot reason offset"
+    default 20
+    help
+      Offset in bytes of the 4 words holding the reboot reason in the
+      retained memory.
+
+config LAST_APP_SLOT_RETAINED_OFFSET
+    int "Last launched app slot offset"
+    default 76 if SOC_NRF52
+    default 36 if SOC_SF32LB52
+    default 40
+    help
+      Offset in bytes of the word holding the slot of the last launched
+      app in the retained memory.
+
+config BOOTLOADER_DFU
+    bool "Bootloader USB DFU"
+    help
+      The bootloader enters its USB DFU mode when it finds the force DFU
+      boot bit set, so the `sys dfu` shell command can reset into it.
+
+config FIRMWARE_METADATA_RECOVERY
+    bool "Recovery firmware metadata"
+    help
+      Flag the image as a recovery firmware in its metadata, which the
+      phone and the bootloader read, and acknowledge the recovery start
+      boot bit the bootloader sets.
+
+config BOOT_STABILITY_BITS
+    bool "Report the firmware stability to the bootloader"
+    default y
+    help
+      Set the stable boot bit after 15 minutes of uptime, and the software
+      failure boot bit on a crash, which the bootloader falls back to the
+      recovery firmware on. Otherwise the firmware is stable from boot.
+
+config RESET_KEYS
+    bool "Reset key combination"
+    default y
+    depends on INPUT
+    help
+      Hard reset the device when BACK and SELECT are held for 5 seconds,
+      into the recovery firmware if UP is held too.
+
+menu "Software Features"
+
+config EXPERIMENTAL_FEATURES
+    bool "Experimental features"
+    help
+      Allow the features that are not ready for every user yet, which
+      depend on this option.
+
+config SETTINGS_ICONS
+    bool "Settings menu icons"
+    help
+      Show icons next to entries in the system Settings menu.
+
+config BACKLIGHT_STANDARD_INTENSITY
+    int "Standard backlight preset intensity (%)"
+    range 1 100
+    default 50
+    help
+      Logical brightness used by the Standard backlight preset and fresh
+      shell preferences. The light service scales it to the board hardware
+      maximum. Saved brightness preferences take precedence.
+
+config BACKLIGHT_BATTERY_SAVER_INTENSITY
+    int "Battery Saver backlight preset intensity (%)"
+    range 1 100
+    default 25
+    help
+      Logical brightness cap applied when selecting Battery Saver.
+      The light service scales this to the board hardware maximum.
+
+config DYNAMIC_BACKLIGHT
+    bool "Dynamic backlight"
+    depends on ALS && BACKLIGHT
+    help
+      Adjust backlight intensity based on ambient light readings.
+      Requires an ambient light sensor.
+
+config ACCEL_SENSITIVITY
+    bool "Accelerometer sensitivity setting"
+    depends on SENSOR_ACCEL
+    help
+      Expose the accelerometer tap/shake sensitivity adjustment in
+      Settings.
+
+config APP_SCALING
+    bool "App scaling"
+    default y if PLATFORM_DISPLAY_WIDTH > PLATFORM_LEGACY_2X_DISPLAY_WIDTH
+    help
+      Scale legacy lower-resolution apps to the current display via
+      the compositor.
+
+config ORIENTATION_MANAGER
+    bool "Orientation manager UI"
+    help
+      Expose the device-orientation / rotation prefs in shell and
+      Settings. Independent of CONFIG_SERVICE_ORIENTATION_MANAGER,
+      which controls whether the underlying service is built.
+
+config APP_INSTALL
+    bool "Installed apps"
+    help
+      Run the apps and workers installed on the device, besides the
+      built-in apps.
+
+# Third-party apps call the firmware through the SDK shims. A firmware for a
+# CPU no ABI of the SDK is for only runs them with Samsa interpreting them.
+config APP_SDK
+    bool
+    default y if APP_INSTALL && (CPU_CORTEX_M || APP_SDK_RV32IMC || SAMSA)
+
+# The firmware runs rv32imc binaries itself: its core has at least their
+# instructions and nothing interprets those of another ABI. It says what
+# the ABI of the firmware is (PLATFORM_ABI).
+config APP_SDK_RV32IMC
+    bool
+    default y
+    depends on ARCH_RISCV && !RISCV_ISA_RV32E
+    depends on RISCV_ISA_EXT_M && RISCV_ISA_EXT_C
+    depends on !SAMSA
+
+config MODDABLE_XS
+    bool "Moddable XS JavaScript engine"
+    default PLATFORM_MODDABLE_XS
+    depends on USERSPACE && APP_INSTALL
+    help
+      Build Moddable XS support for running JavaScript apps.
+
+config SYSTEM_RESOURCES_PACK
+    bool "System resource pack"
+    help
+      Ship the system resources in a pack of their own, installed with
+      the firmware, rather than only the few linked into the firmware.
+
+config MMAP_RESOURCES
+    bool "Memory-mapped (zero-copy) resource reads"
+    help
+      Serve read-only system resources as direct pointers into
+      memory-mapped flash instead of copying them out.
+
+endmenu
+
+# What the shell of the application has: user preferences, a watchface, the
+# stubs of a shell without them, or the recovery shell's event loop and the
+# services it leaves out.
+
+config SHELL_PREFS
+    bool
+
+config SHELL_WATCHFACE
+    bool
+
+config SHELL_MINIMAL
+    bool
+
+config SHELL_RECOVERY
+    bool
+    select SHELL_MINIMAL
+
+# The manufacturing firmware, which the version command reports.
+config FIRMWARE_MFG
+    bool
+
+menu "Debug & instrumentation"
+
+config QEMU_SERIAL
+    bool "QEMU serial protocol"
+    help
+      The Pebble protocol and the emulator's controls (battery, taps,
+      time format, ...) over the board's QEMU_UART, framed as libpebble2's
+      QEMU transport expects.
+
+if QEMU_SERIAL
+
+module = QEMU_SERIAL
+module-str = QEMU serial protocol
+source "subsys/logging/Kconfig.template.log_level"
+
+endif # QEMU_SERIAL
+
+config NO_WATCH_TIMEOUT
+    bool "Disable watchface idle timeout"
+
+config UI_DEBUG
+    bool "UI debug commands"
+    help
+      Enable the window dump and layer nudge CLI commands.
+
+config PERFORMANCE_TESTS
+    bool "Performance test instrumentation"
+    select PROFILER
+
+endmenu

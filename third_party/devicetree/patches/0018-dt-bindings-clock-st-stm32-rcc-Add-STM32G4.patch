@@ -1,0 +1,41 @@
+From 0000000000000000000000000000000000000000 Mon Sep 17 00:00:00 2001
+From: Gerard Marull-Paretas <gerard@teslabs.com>
+Date: Thu, 3 Dec 2026 23:30:54 +0100
+Subject: [PATCH] dt-bindings: clock: st,stm32-rcc: Add STM32G4
+
+The RCC of the STM32G4 series takes the same inputs as the one of the
+STM32H7: the HSE and LSE crystals and the I2S_CKIN pin. Its clocks are
+numbered by a single cell, and its resets by the bit of the peripheral
+from the RCC base, as for the STM32H7. Add its compatible.
+
+Upstream describes no STM32G4 part, so this stays a fixup.
+---
+ clock/st,stm32-rcc.yaml | 5 ++++-
+ 1 file changed, 4 insertions(+), 1 deletion(-)
+
+diff --git a/clock/st,stm32-rcc.yaml b/clock/st,stm32-rcc.yaml
+index f83a612..6b659a1 100644
+--- a/clock/st,stm32-rcc.yaml
++++ b/clock/st,stm32-rcc.yaml
+@@ -21,6 +21,7 @@ properties:
+           - enum:
+               - st,stm32f42xx-rcc
+               - st,stm32f746-rcc
++              - st,stm32g4-rcc
+               - st,stm32h743-rcc
+           - const: st,stm32-rcc
+       - items:
+@@ -86,7 +87,9 @@ allOf:
+       properties:
+         compatible:
+           contains:
+-            const: st,stm32h743-rcc
++            enum:
++              - st,stm32g4-rcc
++              - st,stm32h743-rcc
+     then:
+       properties:
+         '#clock-cells':
+-- 
+2.45.2
+

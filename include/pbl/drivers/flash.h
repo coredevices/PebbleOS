@@ -3,15 +3,11 @@
 
 #pragma once
 
-#include <stdatomic.h>
+#include <stdbool.h>
 #include <stddef.h>
 #include <stdint.h>
 
 #include <pbl/device.h>
-#include <pbl/kernel/mutex.h>
-#include <pbl/kernel/sem.h>
-#include <pbl/kernel/thread.h>
-#include <pbl/kernel/work.h>
 
 // Program and erase units of the NOR parts in use, for sizes known at build time
 #define PAGE_SIZE_BYTES (0x100)
@@ -25,12 +21,17 @@
 /**
  * @defgroup drivers_flash Flash
  * @ingroup drivers
- * @brief NOR flash class.
+ * @brief Flash class, for NOR flash and for memories that need no erase, as RRAM.
  *
  * A flash is a struct pbl_flash device. Addresses are offsets from its first byte, wherever the
- * SoC maps it. Writes only clear bits, so the target range must be erased first. Erases work on
- * whole subsectors: the class erases a range with as few sector and subsector erases as it can,
- * skipping the blank ones.
+ * SoC maps it. On NOR flash, writes only clear bits, so the target range must be erased first.
+ * Erases work on whole subsectors: the class erases a range with as few sector and subsector
+ * erases as it can, skipping the blank ones.
+ *
+ * A flash with @ref PBL_FLASH_NO_ERASE, as RRAM, writes any data over any data. Erasing it only
+ * fills the range with the erased value, at the cost of a write, for code that needs to find it
+ * blank: code that erases only to write again checks pbl_flash_needs_erase() and skips the erase.
+ * Its writes program whole units of @c write_size bytes, so writing a part of one wears all of it.
  *
  * @code{.c}
  * static void prv_erased(int status, void *arg) {
@@ -77,12 +78,19 @@ struct pbl_flash;
  */
 typedef void (*pbl_flash_erase_cb_t)(int status, void *arg);
 
+/** @brief The flash writes any data over any data, and needs no erase. */
+#define PBL_FLASH_NO_ERASE (1U << 0)
+
 /** @brief Flash geometry. */
 struct pbl_flash_geometry {
   /** Size, in bytes. */
   uint32_t size;
   /** Program page size, in bytes. */
   uint32_t page_size;
+  /** Unit the flash programs at once, in bytes, or 0 for single bytes. */
+  uint32_t write_size;
+  /** Flags, @c PBL_FLASH_*. */
+  uint32_t flags;
   /** Large erase unit, in bytes. */
   uint32_t sector_size;
   /** Small erase unit, in bytes. */
@@ -126,121 +134,6 @@ struct pbl_flash_otp_layout {
 /** @brief Function run while the flash is powered down, see pbl_flash_power_down(). */
 typedef void (*pbl_flash_pm_fn_t)(void *arg);
 
-/**
- * @brief Flash driver operations.
- *
- * Called with the device lock held, or without any OS service in coredump mode, which drivers
- * check with pbl_flash_in_coredump(): they must then poll instead of blocking.
- */
-struct pbl_flash_ops {
-  /**
-   * Optional. Bring the hardware up. Also called by pbl_flash_coredump_init(), possibly after a
-   * previous initialization. Returns 0 or a negative errno.
-   */
-  int (*init)(const struct pbl_flash *flash);
-  /** Read @p len bytes. Returns 0 or a negative errno. */
-  int (*read)(const struct pbl_flash *flash, uint32_t addr, void *buf, size_t len);
-  /** Program @p len bytes, returning once they are programmed. Returns 0 or a negative errno. */
-  int (*write)(const struct pbl_flash *flash, uint32_t addr, const void *buf, size_t len);
-  /**
-   * Start erasing the sector or subsector of @p size bytes at @p addr. Returns 0, 1 if the erase
-   * completed before returning, or a negative errno. Without @c erase_status, returns once the
-   * erase is done.
-   */
-  int (*erase)(const struct pbl_flash *flash, uint32_t addr, uint32_t size);
-  /**
-   * Optional. Returns 0 once the erase is done, @c -EBUSY while it is in progress, @c -EAGAIN
-   * while it is suspended, or another negative errno if it failed.
-   */
-  int (*erase_status)(const struct pbl_flash *flash);
-  /**
-   * Optional, with @c erase_status. Suspend the erase in progress. Returns 0, 1 if the erase had
-   * already completed, or a negative errno.
-   */
-  int (*erase_suspend)(const struct pbl_flash *flash);
-  /** With @c erase_suspend. Resume the suspended erase. Returns 0 or a negative errno. */
-  int (*erase_resume)(const struct pbl_flash *flash);
-  /** Optional. Power down while @p fn runs, with interrupts disabled. */
-  void (*power_down)(const struct pbl_flash *flash, pbl_flash_pm_fn_t fn, void *arg);
-  /**
-   * Optional, not for a flash the CPU executes from. Power down until @c pm_resume, with
-   * interrupts disabled. Returns 0, or @c -EBUSY while a transfer is in progress.
-   */
-  int (*pm_suspend)(const struct pbl_flash *flash);
-  /** With @c pm_suspend. Power back up. */
-  void (*pm_resume)(const struct pbl_flash *flash);
-  /**
-   * With @c pm_suspend. Get the time the part takes to power down and back up, in microseconds;
-   * valid once initialized.
-   */
-  void (*pm_times)(const struct pbl_flash *flash, uint32_t *enter_us, uint32_t *exit_us);
-  /** Optional. Return the hardware to the state the boot code expects, before a reset. */
-  void (*stop)(const struct pbl_flash *flash);
-  /** With OTP. Read @p len bytes at @p offs of OTP region @p region. */
-  int (*otp_read)(const struct pbl_flash *flash, uint8_t region, uint32_t offs, void *buf,
-                  size_t len);
-  /** With OTP. Program @p len bytes at @p offs of OTP region @p region. */
-  int (*otp_write)(const struct pbl_flash *flash, uint8_t region, uint32_t offs, const void *buf,
-                   size_t len);
-  /** With OTP. Check whether OTP region @p region is locked. */
-  int (*otp_is_locked)(const struct pbl_flash *flash, uint8_t region, bool *locked);
-  /** Optional. Lock OTP region @p region forever. */
-  int (*otp_lock)(const struct pbl_flash *flash, uint8_t region);
-  /** Optional. Erase OTP region @p region. */
-  int (*otp_erase)(const struct pbl_flash *flash, uint8_t region);
-};
-
-/** @cond INTERNAL_HIDDEN */
-struct pbl_flash_state {
-  const struct pbl_flash *flash;
-  struct pbl_mutex lock;
-  struct pbl_sem erase_sem;
-  bool coredump;
-  bool stopped;
-  struct {
-    bool enabled;
-    uint32_t start;
-    uint32_t end;
-  } protect;
-  struct {
-    atomic_bool in_progress;
-    bool suspended;
-    bool done;
-    uint8_t retries;
-    uint32_t next;
-    uint32_t end;
-    uint32_t unit;
-    uint32_t expected_ms;
-    struct pbl_thread *thread;
-    pbl_flash_erase_cb_t cb;
-    void *arg;
-  } erase;
-  struct pbl_delayed_work poll_timer;
-  struct pbl_delayed_work resume_timer;
-  const uint8_t *map;
-  uint32_t map_len;
-};
-
-extern const struct pbl_device_class pbl_flash_class;
-int pbl_flash_dev_init(const struct pbl_device *dev);
-/** @endcond */
-
-/** @brief A flash. */
-struct pbl_flash {
-  /** Device. */
-  struct pbl_device dev;
-  /** Driver operations. */
-  const struct pbl_flash_ops *ops;
-  /** Runtime state. */
-  struct pbl_flash_state *state;
-  /** Geometry. */
-  const struct pbl_flash_geometry *geometry;
-  /** OTP organization, or NULL. */
-  const struct pbl_flash_otp_info *otp;
-  /** OTP cells, or NULL. */
-  const struct pbl_flash_otp_layout *otp_layout;
-};
-
 /** @brief The board's storage flash. */
 extern const struct pbl_flash *const FLASH;
 
@@ -250,63 +143,14 @@ extern const struct pbl_flash *const FLASH;
  * @param flash Flash.
  * @return Its geometry.
  */
-static inline const struct pbl_flash_geometry *pbl_flash_get_geometry(
-    const struct pbl_flash *flash) {
-  return flash->geometry;
-}
+const struct pbl_flash_geometry *pbl_flash_get_geometry(const struct pbl_flash *flash);
 
 /**
- * @brief Define the class state of flash @p sym, for the @c PBL_FLASH_*_DEFINE() macro of a
- * driver.
- *
- * @param sym Symbol of the flash instance.
- */
-#define PBL_FLASH_STATE_DEFINE(sym) \
-  PBL_DEVICE_STATE_DEFINE(sym);     \
-  static struct pbl_flash_state sym##_flash_state
-
-/**
- * @brief Initializer for the struct pbl_flash of flash @p sym.
- *
- * @param sym Symbol of the flash instance, with its state defined by PBL_FLASH_STATE_DEFINE().
- * @param _name Name.
- * @param _parent Parent device, e.g. the memory controller, or NULL.
- * @param _ops Driver operations.
- * @param _geometry Geometry.
- * @param _otp OTP organization, or NULL.
- * @param _otp_layout OTP cells, or NULL.
- */
-#define PBL_FLASH_INIT(sym, _name, _parent, _ops, _geometry, _otp, _otp_layout)              \
-  {                                                                                          \
-    .dev = PBL_DEVICE_INIT_CLASS(sym, _name, pbl_flash_dev_init, _parent, &pbl_flash_class), \
-    .ops = (_ops),                                                                           \
-    .state = &sym##_flash_state,                                                             \
-    .geometry = (_geometry),                                                                 \
-    .otp = (_otp),                                                                           \
-    .otp_layout = (_otp_layout),                                                             \
-  }
-
-/**
- * @brief Check whether the flash runs in coredump mode, for drivers.
- *
+ * @brief Check whether a flash must be erased before data is written over data.
  * @param flash Flash.
- * @return True after pbl_flash_coredump_init().
+ * @return False with @ref PBL_FLASH_NO_ERASE.
  */
-static inline bool pbl_flash_in_coredump(const struct pbl_flash *flash) {
-  return flash->state->coredump;
-}
-
-/**
- * @brief Declare where the CPU reads the flash directly, for drivers.
- *
- * Reads inside the window then copy from memory instead of going through the driver. The driver
- * keeps the window coherent after it writes or erases.
- *
- * @param flash Flash.
- * @param ptr CPU address of the first byte, or NULL to remove the window.
- * @param len Size of the window in bytes.
- */
-void pbl_flash_set_map(const struct pbl_flash *flash, const void *ptr, uint32_t len);
+bool pbl_flash_needs_erase(const struct pbl_flash *flash);
 
 /**
  * @brief Read data.
@@ -320,7 +164,7 @@ void pbl_flash_set_map(const struct pbl_flash *flash, const void *ptr, uint32_t 
 int pbl_flash_read(const struct pbl_flash *flash, uint32_t addr, void *buf, size_t len);
 
 /**
- * @brief Program data into an erased range.
+ * @brief Program data into an erased range, or over any data without pbl_flash_needs_erase().
  *
  * @param flash Flash.
  * @param addr Address.
@@ -439,9 +283,10 @@ void pbl_flash_pm_resume(const struct pbl_flash *flash);
  * @param flash Flash.
  * @param addr Address.
  * @param len Number of bytes.
- * @return CRC-32.
+ * @param[out] crc CRC-32, set on success.
+ * @return 0 or a negative errno.
  */
-uint32_t pbl_flash_crc32(const struct pbl_flash *flash, uint32_t addr, size_t len);
+int pbl_flash_crc32(const struct pbl_flash *flash, uint32_t addr, size_t len, uint32_t *crc);
 
 /**
  * @brief Legacy checksum of a range, as used by firmware images and resources.
@@ -449,9 +294,10 @@ uint32_t pbl_flash_crc32(const struct pbl_flash *flash, uint32_t addr, size_t le
  * @param flash Flash.
  * @param addr Address.
  * @param len Number of bytes.
- * @return Checksum.
+ * @param[out] crc Checksum, set on success.
+ * @return 0 or a negative errno.
  */
-uint32_t pbl_flash_crc32_legacy(const struct pbl_flash *flash, uint32_t addr, size_t len);
+int pbl_flash_crc32_legacy(const struct pbl_flash *flash, uint32_t addr, size_t len, uint32_t *crc);
 
 /**
  * @name One-time programmable area
@@ -533,6 +379,50 @@ int pbl_flash_otp_erase(const struct pbl_flash *flash, uint8_t region);
  */
 const struct pbl_flash_otp_cell *pbl_flash_otp_cell_get(const struct pbl_flash *flash,
                                                         const char *name);
+
+/**
+ * @brief Get the size of an OTP cell.
+ *
+ * @param cell Cell.
+ * @return Size of the cell, in bytes.
+ */
+size_t pbl_flash_otp_cell_get_size(const struct pbl_flash_otp_cell *cell);
+
+/**
+ * @brief Read an OTP cell.
+ *
+ * @param flash Flash.
+ * @param cell Cell.
+ * @param[out] buf Data.
+ * @param len Size of @p buf in bytes, at least the size of the cell.
+ * @return 0, @c -EINVAL if @p buf is too small, or another negative errno.
+ */
+int pbl_flash_otp_cell_read(const struct pbl_flash *flash, const struct pbl_flash_otp_cell *cell,
+                            void *buf, size_t len);
+
+/**
+ * @brief Program the start of an OTP cell.
+ *
+ * @param flash Flash.
+ * @param cell Cell.
+ * @param buf Data.
+ * @param len Number of bytes, at most the size of the cell.
+ * @return 0, @c -EINVAL if @p len exceeds the cell, @c -EROFS if it is locked, or another
+ * negative errno.
+ */
+int pbl_flash_otp_cell_write(const struct pbl_flash *flash, const struct pbl_flash_otp_cell *cell,
+                             const void *buf, size_t len);
+
+/**
+ * @brief Check whether an OTP cell is locked, every region it spans being locked.
+ *
+ * @param flash Flash.
+ * @param cell Cell.
+ * @param[out] locked Lock state.
+ * @return 0 or a negative errno.
+ */
+int pbl_flash_otp_cell_is_locked(const struct pbl_flash *flash,
+                                 const struct pbl_flash_otp_cell *cell, bool *locked);
 
 /** @} */
 

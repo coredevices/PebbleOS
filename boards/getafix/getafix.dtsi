@@ -35,9 +35,9 @@
 		enable-active-high;
 	};
 
-	vlcd: regulator-vlcd {
+	vdd_3v2: regulator-vdd-3v2 {
 		compatible = "regulator-fixed";
-		regulator-name = "vlcd";
+		regulator-name = "vdd_3v2";
 		gpios = <&gpio1 9 GPIO_ACTIVE_HIGH>;
 		enable-active-high;
 	};
@@ -45,7 +45,7 @@
 	panel: panel {
 		compatible = "sharp,ls013b7dd02";
 		vddp-supply = <&vddp>;
-		vlcd-supply = <&vlcd>;
+		vlcd-supply = <&vdd_3v2>;
 		pwms = <&lptim2_pwm 0 16666666 0>;
 		rotation = <180>;
 		jdi,enable-start = <6>;
@@ -133,7 +133,7 @@
 	pinctrl-0 = <&i2c1_default>;
 	pinctrl-names = "default";
 	clock-frequency = <400000>;
-	dmas = <&dmac1 5 22 2>;
+	dmas = <&dmac1 5 SF32LB52_DMAC1_REQ_I2C1 SF32LB52_DMA_PRIO_HIGH>;
 	dma-names = "rx";
 	status = "okay";
 
@@ -170,6 +170,7 @@
 		interrupt-parent = <&gpio1>;
 		interrupts = <38 IRQ_TYPE_EDGE_FALLING>;
 		reset-gpios = <&gpio1 28 GPIO_ACTIVE_LOW>;
+		vdd-supply = <&vdd_3v2>;
 		touchscreen-size-x = <260>;
 		touchscreen-size-y = <260>;
 	};
@@ -266,7 +267,7 @@
 	assigned-clock-parents = <&hpsys_rcc SF32LB52_HPSYS_RCC_CLK_DLL2>;
 
 	flash0: flash@0 {
-		compatible = "gigadevice,gd25q256e", "jedec,spi-nor";
+		compatible = "jedec,spi-nor";
 		reg = <0>;
 		spi-max-frequency = <72000000>;
 		spi-rx-bus-width = <4>;
@@ -331,8 +332,17 @@
 	pinctrl-0 = <&usart1_default>;
 	pinctrl-names = "default";
 	current-speed = <1000000>;
-	dmas = <&dmac1 0 5 1>;
+	dmas = <&dmac1 0 SF32LB52_DMAC1_REQ_USART1_RX SF32LB52_DMA_PRIO_MEDIUM>;
 	dma-names = "rx";
+	status = "okay";
+};
+
+// The system timer, which keeps running in deep sleep
+&lptim1 {
+	status = "okay";
+};
+
+&lptim1_timer {
 	status = "okay";
 };
 
@@ -379,7 +389,7 @@
 &pdm1 {
 	pinctrl-0 = <&pdm1_default>;
 	pinctrl-names = "default";
-	dmas = <&dmac1 4 36 0>;
+	dmas = <&dmac1 4 SF32LB52_DMAC1_REQ_PDM1_L SF32LB52_DMA_PRIO_LOW>;
 	dma-names = "rx";
 	status = "okay";
 };

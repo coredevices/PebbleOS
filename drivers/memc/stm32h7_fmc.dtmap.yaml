@@ -1,0 +1,17 @@
+# SPDX-FileCopyrightText: 2026 Core Devices LLC
+# SPDX-License-Identifier: Apache-2.0
+
+compatible: st,stm32h7-fmc
+config: MEMC_STM32_FMC
+class: stm32_fmc
+define: PBL_MEMC_STM32_FMC_DEFINE
+args:
+  - name: true
+  - reg: 0
+  - clock: 0
+  - pinctrl: default
+  - pinctrl: sleep
+    optional: true
+  - compatible: true
+    values:
+      st,stm32h7-fmc: "true"

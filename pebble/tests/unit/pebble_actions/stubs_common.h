@@ -1,0 +1,82 @@
+/* SPDX-FileCopyrightText: 2024 Google LLC */
+/* SPDX-License-Identifier: Apache-2.0 */
+
+#pragma once
+
+// These are the stubs that are common between the ancs_pebble_action and timeline_action tests
+// This huge list is mainly due to the inclusion of timeline_actions.c which handles both UI and
+// a large portion of action logic, which will hopefully be fixed eventually
+
+#include <pbl/fs/fs.h>
+#include <pbl/util/size.h>
+
+#include <pebble/graphics/ui/action_menu_window_private.h>
+#include <pebble/services/blob_db/ios_notif_pref_db.h>
+#include <pebble/services/blob_db/sync.h>
+#include <pebble/services/phone_call_util.h>
+#include <pebble/services/timeline/actions_endpoint.h>
+#include <pebble/services/timeline/timeline.h>
+#include <pebble/services/timeline/timeline_actions.h>
+#include <pebble/services/timeline/timeline_resources.h>
+
+PebblePhoneCaller *phone_call_util_create_caller(const char *number, const char *name) {
+  return nullptr;
+}
+
+void ancs_perform_action(uint32_t notification_uid, uint8_t action_id) {
+}
+
+int blob_db_delete(BlobDBId db_id, const uint8_t *key, int key_len) {
+  return 0;
+}
+
+void timeline_pin_window_push_modal(TimelineItem *item) {
+}
+
+struct pbl_pp_session *pbl_pp_session_get_system(void) {
+  // This can't be NULL (in that case we don't try to send the message)
+  return (struct pbl_pp_session *)1;
+}
+
+void pbl_pp_session_set_responsiveness(struct pbl_pp_session *session,
+                                       struct pbl_bt_responsiveness_req *req,
+                                       enum pbl_bt_response_time_state state,
+                                       uint16_t max_period_secs) {
+  return;
+}
+
+void timeline_resources_get_id(const TimelineResourceInfo *timeline_res, TimelineResourceSize size,
+                               AppResourceInfo *res_info) {
+  return;
+}
+
+bool notification_window_is_modal(void) {
+  return false;
+}
+
+size_t pbl_string_list_count(struct pbl_string_list *list) {
+  return 0;
+}
+
+char *pbl_string_list_get_at(struct pbl_string_list *list, size_t index) {
+  return nullptr;
+}
+
+bool alerts_preferences_check_and_set_first_use_complete(int source) {
+  return true;
+}
+
+PreferredContentSize alerts_preferences_get_notification_menu_content_size(void) {
+  return NumPreferredContentSizes;
+}
+
+static TimelineItemActionSource s_current_timeline_action_source =
+    TimelineItemActionSourceModalNotification;
+
+TimelineItemActionSource system_ui_get_current_timeline_item_action_source(void) {
+  return s_current_timeline_action_source;
+}
+
+void system_ui_set_current_timeline_item_action_source(TimelineItemActionSource current_source) {
+  s_current_timeline_action_source = current_source;
+}

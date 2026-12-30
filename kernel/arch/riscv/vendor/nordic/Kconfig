@@ -1,0 +1,27 @@
+# SPDX-FileCopyrightText: 2026 Core Devices LLC
+# SPDX-License-Identifier: Apache-2.0
+
+config CPU_NORDIC_VPR
+    bool
+    select ARCH_RISCV
+    select RISCV_ISA_RV32E
+    select RISCV_ISA_EXT_M
+    select RISCV_ISA_EXT_C
+    select RISCV_HW_STACKING
+    select RISCV_WFI_NEEDS_MIE
+    select RISCV_CPU_CYCLE_COUNTER
+    select RISCV_CLIC
+    help
+      Nordic VPR: an RV32EMC core with a CLIC, which stacks the
+      caller-saved registers itself on an interrupt, and whose mcycle
+      does not count.
+
+if CPU_NORDIC_VPR
+
+config RISCV_CLIC_INTCTL_BITS
+    default 2
+
+config RISCV_CLIC_IRQ_OFFSET
+    default 16
+
+endif # CPU_NORDIC_VPR

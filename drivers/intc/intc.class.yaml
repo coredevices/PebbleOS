@@ -4,6 +4,9 @@
 class: intc
 type: struct pbl_intc
 include: pbl/drivers/intc.h
+driver-include: pbl/drivers/intc/driver.h
 provides:
+  # The controller itself, as the EXTI of the ports of a pin controller
+  intc: "&{sym}"
   # Cells are <line type>, type having the values of PBL_IRQ_TYPE_*
   irq: "PBL_IRQ_SPEC(&{sym}, {0}, {1})"

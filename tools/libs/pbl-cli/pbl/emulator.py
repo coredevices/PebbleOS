@@ -3,16 +3,21 @@
 
 """Talking to a running emulator: QEMU, or the firmware as a native program.
 
-Both serve the firmware's Pebble protocol over a TCP port, reached with
-:func:`connect_watch`. The qemu runner (``pbl run``) also exposes two unix
-sockets in the build directory: the human monitor, used for screendumps, and
-QMP, used to inject input events. A native program has neither: its screen
-and its touch input go through the Pebble protocol instead.
+Both serve the firmware's console over a TCP port, where it takes the Pebble
+protocol in frames, reached with :func:`connect_watch`, and the serial
+protocol that drives the emulated hardware over another, reached with
+:func:`connect_emulator`. The qemu runner (``pbl run``) also exposes two
+unix sockets in the build directory: the human monitor, used for
+screendumps, and QMP, used to inject input events. A native program has
+neither: its screen and its touch input go through the Pebble protocol
+instead.
 """
 
 import json
+import os
 import socket
 import struct
+import tempfile
 import time
 import zlib
 
@@ -115,28 +120,20 @@ class Qmp:
         self._stream.flush()
         return json.loads(self._stream.readline())
 
-    def touch_display(self):
-        """Find the pebble-touch device and return its (width, height)."""
+    def has_touch(self):
+        """Whether the running machine has a pebble-touch device."""
         stack = ["/machine"]
         while stack:
             path = stack.pop()
             for entry in self.execute("qom-list", path=path).get("return", []):
                 if not entry.get("type", "").startswith("child<"):
                     continue
-                child = path + "/" + entry["name"]
                 name = entry["name"].lower()
                 kind = entry.get("type", "").lower()
                 if "touch" in name or "touch" in kind:
-                    return (
-                        self.execute("qom-get", path=child, property="display-width")[
-                            "return"
-                        ],
-                        self.execute("qom-get", path=child, property="display-height")[
-                            "return"
-                        ],
-                    )
-                stack.append(child)
-        raise CommandContextError("no pebble-touch device in the running machine")
+                    return True
+                stack.append(path + "/" + entry["name"])
+        return False
 
     def send(self, events):
         self.execute("input-send-event", events=events)
@@ -156,7 +153,7 @@ class Qmp:
 
 def running(build):
     """The running emulator of the build."""
-    if build.config.CONFIG_QEMU:
+    if build.config.CONFIG_SOC_QEMU_PEBBLE:
         return QemuEmulator(build)
     if build.config.CONFIG_SOC_POSIX and not build.config.CONFIG_POSIX_EMSCRIPTEN:
         return NativeEmulator(build)
@@ -172,10 +169,28 @@ class QemuEmulator:
             response = monitor.command(f"screendump {output} -f png")
         return response
 
+    def _display_size(self):
+        """The size of the display in use, which the touchscreen covers."""
+        with tempfile.TemporaryDirectory() as tmp:
+            path = os.path.join(tmp, "screen.png")
+            self.screenshot(path)
+            try:
+                with open(path, "rb") as f:
+                    header = f.read(24)
+            except FileNotFoundError:
+                header = b""
+        if len(header) < 24 or header[12:16] != b"IHDR":
+            raise CommandContextError("QEMU wrote no screenshot")
+        return struct.unpack(">II", header[16:24])
+
     def touch(self, x1, y1, x2, y2, duration, steps=12):
         """Put a finger down, move it to the end in ``steps`` and lift it."""
+        width, height = self._display_size()
         with Qmp(self.build.join(QMP_SOCKET)) as qmp:
-            width, height = qmp.touch_display()
+            if not qmp.has_touch():
+                raise CommandContextError(
+                    "no pebble-touch device in the running machine"
+                )
             qmp.send(qmp.move(width, height, x1, y1) + qmp.button(True))
             if (x1, y1) == (x2, y2):
                 time.sleep(duration)
@@ -279,33 +294,58 @@ def remote_input_touch(pebble, x1, y1, x2, y2, duration, timeout=5):
         )
 
 
-def connect_watch(host="127.0.0.1", port=PEBBLE_TOOL_PORT):
-    """A libpebble2 connection to the firmware, as the phone app would have."""
+def connect_watch(host="127.0.0.1", port=CONSOLE_PORT):
+    """A libpebble2 connection to the firmware, as the phone app would have,
+    in a session on its console."""
     try:
         from libpebble2.communication import PebbleConnection
-        from libpebble2.communication.transports.qemu import QemuTransport
         from libpebble2.exceptions import ConnectionError as PebbleConnectionError
         from libpebble2.exceptions import TimeoutError as PebbleTimeoutError
+        from pblconsole.protocol import ConsoleTransport
     except ImportError as e:
-        raise CommandContextError(f"libpebble2 is not installed ({e})") from e
-
-    pebble = PebbleConnection(QemuTransport(host, port))
-    try:
-        pebble.connect()
-    except PebbleConnectionError as e:
         raise CommandContextError(
-            f"cannot reach the emulator's Pebble protocol port at {host}:{port} "
+            f"libpebble2 or pbl-console is not installed ({e})"
+        ) from e
+
+    try:
+        transport = ConsoleTransport(f"socket://{host}:{port}")
+    except OSError as e:
+        raise CommandContextError(
+            f"cannot reach the emulator's console at {host}:{port} "
             f"-- is 'pbl run' running the emulator? ({e})"
         ) from e
+    pebble = PebbleConnection(transport)
     try:
+        pebble.connect()
         pebble.run_async()
-    except PebbleTimeoutError:
+    except (PebbleConnectionError, PebbleTimeoutError):
         raise CommandContextError(
-            f"the firmware is not answering on {host}:{port} -- the port serves "
-            "one client at a time; is another feed or pebble tool connected?"
+            f"the firmware is not answering on {host}:{port} -- the console "
+            "serves one client at a time; is 'pbl console' or another feed "
+            "connected?"
         ) from None
     identify_as_phone(pebble)
     return pebble
+
+
+def connect_emulator(host="127.0.0.1", port=PEBBLE_TOOL_PORT):
+    """A libpebble2 transport for the serial protocol that drives the
+    emulated hardware."""
+    try:
+        from libpebble2.communication.transports.qemu import QemuTransport
+        from libpebble2.exceptions import ConnectionError as PebbleConnectionError
+    except ImportError as e:
+        raise CommandContextError(f"libpebble2 is not installed ({e})") from e
+
+    transport = QemuTransport(host, port)
+    try:
+        transport.connect()
+    except PebbleConnectionError as e:
+        raise CommandContextError(
+            f"cannot reach the emulator's serial protocol port at {host}:{port} "
+            f"-- is 'pbl run' running the emulator? ({e})"
+        ) from e
+    return transport
 
 
 # What the version response tells the firmware: an Android phone app, with

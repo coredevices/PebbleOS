@@ -4,6 +4,11 @@ on:
   schedule:
     - cron: "0 6 * * *"
   workflow_dispatch:
+    inputs:
+      skip_hw_itest:
+        description: Publish without the hardware integration tests, e.g. while a lab watch is down
+        type: boolean
+        default: false
 
 permissions:
   contents: read
@@ -11,7 +16,8 @@ permissions:
 
 jobs:
   check:
-    if: ${{ github.repository == 'coredevices/PebbleOS' }}
+    # The lab runners take the hardware tests only from main
+    if: ${{ github.repository == 'coredevices/PebbleOS' && github.ref == 'refs/heads/main' }}
     runs-on: ubuntu-24.04
     outputs:
       changed: ${{ steps.last.outputs.CHANGED }}
@@ -21,11 +27,12 @@ jobs:
         env:
           GH_TOKEN: ${{ github.token }}
         run: |
+          # A cancelled run tested nothing, as when a lab watch is down
           last=$(gh run list --repo "$GITHUB_REPOSITORY" --workflow nightly.yml \
-            --branch "$GITHUB_REF_NAME" --status success --limit 1 --json headSha \
-            --jq '.[0].headSha // empty')
+            --branch "$GITHUB_REF_NAME" --status completed --limit 20 --json headSha,conclusion \
+            --jq '[.[] | select(.conclusion == "success" or .conclusion == "failure")][0].headSha // empty')
           if [ "$GITHUB_EVENT_NAME" != "workflow_dispatch" ] && [ "$last" = "$GITHUB_SHA" ]; then
-            echo "::notice::$GITHUB_SHA already built by the last nightly, skipping"
+            echo "::notice::$GITHUB_SHA already went through the last nightly, skipping"
             echo "CHANGED=false" >> "$GITHUB_OUTPUT"
           else
             echo "CHANGED=true" >> "$GITHUB_OUTPUT"
@@ -35,11 +42,31 @@ jobs:
     needs: check
     if: ${{ needs.check.outputs.changed == 'true' }}
     uses: ./.github/workflows/build-firmware.yml
+    with:
+      experimental: true
+      # hw-itest builds its own
+      skip_itest: true
     secrets: inherit
 
+  hw-itest:
+    needs: check
+    if: ${{ needs.check.outputs.changed == 'true' && !inputs.skip_hw_itest }}
+    uses: ./.github/workflows/hw-itest.yml
+    with:
+      ref: ${{ github.sha }}
+      experimental: true
+    permissions:
+      actions: write
+      contents: read
+      pull-requests: read
+
+  # Only what passed the lab's watches goes out
   publish:
     runs-on: ubuntu-24.04
-    needs: build-firmware
+    needs: [build-firmware, hw-itest]
+    if: >-
+      !cancelled() && needs.build-firmware.result == 'success' &&
+      (needs.hw-itest.result == 'success' || inputs.skip_hw_itest)
 
     steps:
       - name: Checkout

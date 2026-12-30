@@ -3,8 +3,10 @@
 
 #include "kernel.h"
 
-#include <pbl/drivers/timer.h>
+#include <pbl/drivers/timer/driver.h>
+#include <pbl/kernel/fatal.h>
 #include <pbl/util/math.h>
+#include <pbl/util/units.h>
 
 #define FRAC_BITS 32U
 
@@ -33,14 +35,15 @@ static void prv_limits_update(void) {
   if (s_cs == nullptr || s_cs_mhz == 0U || s_ce_hz == 0U) {
     return;
   }
-  s_max_ticks = PBL_MIN(((uint64_t)(s_cs->mask / 2U) * PBL_TICK_HZ * 1000U) / s_cs_mhz,
-                        ((uint64_t)s_ce->max_delta * PBL_TICK_HZ) / s_ce_hz);
+  s_max_ticks =
+      PBL_MIN(((uint64_t)(pbl_clocksource_get_mask(s_cs) / 2U) * PBL_TICK_HZ * 1000U) / s_cs_mhz,
+              ((uint64_t)pbl_clockevent_get_max_delta(s_ce) * PBL_TICK_HZ) / s_ce_hz);
 }
 
 // Brings the clock source time up to date.
 static void prv_update(void) {
-  uint32_t raw = s_cs->ops->read(s_cs);
-  uint64_t acc = s_cs_frac + ((raw - s_cs_last) & s_cs->mask) * s_mult;
+  uint32_t raw = pbl_clocksource_read(s_cs);
+  uint64_t acc = s_cs_frac + ((raw - s_cs_last) & pbl_clocksource_get_mask(s_cs)) * s_mult;
 
   s_cs_last = raw;
   s_cs_ticks += acc >> FRAC_BITS;
@@ -99,16 +102,16 @@ static void prv_program(uint64_t ticks) {
   }
 
   delta = whole * s_ce_hz + (((uint64_t)frac * s_ce_hz + UINT32_MAX) >> FRAC_BITS);
-  delta = (delta + PBL_TICK_HZ - 1U) / PBL_TICK_HZ;
-  delta = PBL_CLAMP(delta, s_ce->min_delta, s_ce->max_delta);
+  delta = PBL_DIV_ROUND_UP(delta, PBL_TICK_HZ);
+  delta = PBL_CLAMP(delta, pbl_clockevent_get_min_delta(s_ce), pbl_clockevent_get_max_delta(s_ce));
 
-  s_ce->ops->set_next(s_ce, (uint32_t)delta);
+  pbl_clockevent_set_next(s_ce, (uint32_t)delta);
 }
 
 void pbl_clocksource_set_mhz(const struct pbl_clocksource *cs, uint64_t mhz) {
   PBL_ASSERTN(mhz != 0U);
 
-  if (cs != pbl_system_clocksource) {
+  if (cs != SYSTEM_CLOCKSOURCE) {
     return;
   }
 
@@ -129,7 +132,7 @@ void pbl_clocksource_set_hz(const struct pbl_clocksource *cs, uint32_t hz) {
 void pbl_clockevent_set_hz(const struct pbl_clockevent *ce, uint32_t hz) {
   PBL_ASSERTN(hz != 0U);
 
-  if (ce != pbl_system_clockevent) {
+  if (ce != SYSTEM_CLOCKEVENT) {
     return;
   }
 
@@ -158,17 +161,21 @@ void pbl_clockevent_handler(const struct pbl_clockevent *ce) {
 void timekeeping_start(void) {
   int ret;
 
-  s_cs = pbl_system_clocksource;
-  s_ce = pbl_system_clockevent;
+  s_cs = SYSTEM_CLOCKSOURCE;
+  s_ce = SYSTEM_CLOCKEVENT;
 
-  ret = pbl_device_init(&s_cs->dev);
-  PBL_ASSERTN(ret == 0);
-  ret = pbl_device_init(&s_ce->dev);
-  PBL_ASSERTN(ret == 0);
+  ret = pbl_clocksource_init(s_cs);
+  if (ret != 0) {
+    pbl_panic("clocksource: %d", ret);
+  }
+  ret = pbl_clockevent_init(s_ce);
+  if (ret != 0) {
+    pbl_panic("clockevent: %d", ret);
+  }
   PBL_ASSERTN(s_cs_mhz != 0U && s_ce_hz != 0U);
 
   unsigned int key = arch_irq_lock();
-  s_cs_last = s_cs->ops->read(s_cs);
+  s_cs_last = pbl_clocksource_read(s_cs);
   s_cs_ticks = sched_uptime_ticks();
   s_cs_frac = 0U;
   prv_limits_update();
@@ -213,6 +220,16 @@ uint64_t timekeeping_idle_end(void) {
   return now_us;
 }
 
+uint64_t pbl_uptime_us(void) {
+  uint64_t us;
+
+  unsigned int key = arch_irq_lock();
+  us = prv_uptime_us();
+  arch_irq_unlock(key);
+
+  return us;
+}
+
 uint64_t pbl_realtime_ms(void) {
   int64_t us;
 
@@ -242,5 +259,5 @@ uint64_t timekeeping_realtime_to_ticks(uint64_t realtime_ms) {
     return 0U;
   }
   // Rounded up, so the wall clock has reached it by then.
-  return ((uint64_t)uptime_us * PBL_TICK_HZ + 999999U) / 1000000U;
+  return PBL_DIV_ROUND_UP((uint64_t)uptime_us * PBL_TICK_HZ, PBL_USEC_PER_SEC);
 }

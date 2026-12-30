@@ -1,0 +1,18 @@
+# SPDX-FileCopyrightText: 2026 Core Devices LLC
+# SPDX-License-Identifier: Apache-2.0
+
+config SPI_PAC55XX
+    bool "Qorvo PAC55XX USART in SPI mode"
+    default y
+    depends on DT_HAS_QORVO_PAC55723_SPI_ENABLED
+    select CLK
+    select GPIO
+    help
+      Support for the USARTs of the Qorvo PAC55XX as SPI controllers.
+
+config SPI_PAC55XX_IRQ_PRIO
+    int "Interrupt priority"
+    default 1
+    depends on SPI_PAC55XX
+    help
+      Priority of the controller interrupts.

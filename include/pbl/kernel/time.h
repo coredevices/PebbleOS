@@ -49,6 +49,15 @@ uint64_t pbl_uptime_ticks(void);
 uint64_t pbl_uptime_ms(void);
 
 /**
+ * @brief Get the time since the scheduler started, in microseconds.
+ *
+ * Callable from ISRs.
+ *
+ * @return Microseconds elapsed, with the resolution of the clock source.
+ */
+uint64_t pbl_uptime_us(void);
+
+/**
  * @brief Get the wall clock time.
  *
  * @return UTC time in seconds since the epoch.
@@ -88,5 +97,15 @@ static PBL_ALWAYS_INLINE uint32_t pbl_cycle_get_32(void) {
  * @return Cycles per second at the current CPU clock.
  */
 uint32_t pbl_cycles_per_sec(void);
+
+/**
+ * @brief Set the rate of the CPU cycle counter.
+ *
+ * For the code that knows the CPU clock, the SoC and its clock driver: at boot, before anything
+ * waits, then whenever the CPU clock changes.
+ *
+ * @param hz Cycles per second.
+ */
+void pbl_cycles_per_sec_set(uint32_t hz);
 
 /** @} */

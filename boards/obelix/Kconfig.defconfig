@@ -1,3 +1,35 @@
 # SPDX-FileCopyrightText: 2026 Core Devices LLC
 # SPDX-License-Identifier: Apache-2.0
 
+if FLASH_SPI_NOR
+
+config FLASH_SPI_NOR_GD25Q256E
+    default y
+
+endif
+
+if HAPTICS
+
+# Tuned on a device: a tick of 3 cycles of the 240 Hz of the LRA, a click of 3
+# cycles overdriven and a thud of 10
+config HAPTICS_CLICK_US
+    default 12500
+
+config HAPTICS_CLICK_AMPLITUDE
+    default 180
+
+config HAPTICS_THUD_US
+    default 41667
+
+config HAPTICS_THUD_AMPLITUDE
+    default 130
+
+endif
+
+if GPIO
+
+# The hog holds the reset of the heart-rate sensor, which its driver takes
+config GPIO_HOG
+    default y if !SENSOR_PPG_GH3X2X
+
+endif

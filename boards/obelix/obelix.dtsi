@@ -129,7 +129,7 @@
 		simple-audio-card,aux-devs = <&speaker_amp>;
 
 		simple-audio-card,cpu {
-			sound-dai = <&audcodec>;
+			sound-dai = <&audcodec 0>;
 		};
 	};
 };
@@ -156,6 +156,13 @@
 		nordic,discharge-current-limit-microamp = <200000>;
 		input-current-limit-microamp = <500000>;
 		nordic,startup-input-current-limit-microamp = <500000>;
+
+		hrm-reset-hog {
+			gpio-hog;
+			gpios = <3 GPIO_ACTIVE_LOW>;
+			output-high;
+			line-name = "hrm-reset";
+		};
 
 		regulators {
 			buck1: BUCK1 {
@@ -189,6 +196,7 @@
 		awinic,lra-f0-hz = <240>;
 		awinic,lra-f0-tolerance-hz = <20>;
 		awinic,lra-rated-microvolt = <1200000>;
+		awinic,lra-overdrive-microvolt = <2160000>;
 		awinic,output-gain-percent = <93>;
 	};
 
@@ -235,7 +243,7 @@
 	pinctrl-0 = <&i2c2_default>;
 	pinctrl-names = "default";
 	clock-frequency = <400000>;
-	dmas = <&dmac1 5 23 2>;
+	dmas = <&dmac1 5 SF32LB52_DMAC1_REQ_I2C2 SF32LB52_DMA_PRIO_HIGH>;
 	dma-names = "rx";
 	status = "okay";
 
@@ -282,6 +290,14 @@
 	pinctrl-names = "default";
 	clock-frequency = <400000>;
 	status = "okay";
+
+	ppg: heart-rate@14 {
+		compatible = "goodix,gh3026";
+		reg = <0x14>;
+		interrupt-parent = <&gpio1>;
+		interrupts = <44 IRQ_TYPE_EDGE_FALLING>;
+		reset-gpios = <&pmic 3 (GPIO_ACTIVE_LOW | GPIO_PULL_UP)>;
+	};
 };
 
 &mpi1 {
@@ -319,7 +335,7 @@
 	assigned-clock-parents = <&hpsys_rcc SF32LB52_HPSYS_RCC_CLK_DLL2>;
 
 	flash0: flash@0 {
-		compatible = "gigadevice,gd25q256e", "jedec,spi-nor";
+		compatible = "jedec,spi-nor";
 		reg = <0>;
 		spi-max-frequency = <72000000>;
 		spi-rx-bus-width = <4>;
@@ -384,8 +400,17 @@
 	pinctrl-0 = <&usart1_default>;
 	pinctrl-names = "default";
 	current-speed = <1000000>;
-	dmas = <&dmac1 0 5 1>;
+	dmas = <&dmac1 0 SF32LB52_DMAC1_REQ_USART1_RX SF32LB52_DMA_PRIO_MEDIUM>;
 	dma-names = "rx";
+	status = "okay";
+};
+
+// The system timer, which keeps running in deep sleep
+&lptim1 {
+	status = "okay";
+};
+
+&lptim1_timer {
 	status = "okay";
 };
 
@@ -432,13 +457,13 @@
 &pdm1 {
 	pinctrl-0 = <&pdm1_default>;
 	pinctrl-names = "default";
-	dmas = <&dmac1 4 36 0>;
+	dmas = <&dmac1 4 SF32LB52_DMAC1_REQ_PDM1_L SF32LB52_DMA_PRIO_LOW>;
 	dma-names = "rx";
 	status = "okay";
 };
 
 &audcodec {
-	dmas = <&dmac1 3 41 2>;
+	dmas = <&dmac1 3 SF32LB52_DMAC1_REQ_AUDCODEC_DAC0 SF32LB52_DMA_PRIO_HIGH>;
 	dma-names = "tx";
 	status = "okay";
 };

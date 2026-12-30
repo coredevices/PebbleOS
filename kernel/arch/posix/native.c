@@ -69,10 +69,11 @@ void pbl_posix_cpu_wait(uint64_t timeout_us) {
 
 #define IDLE_YIELD_US 100U
 
-void arch_idle(pbl_tick_t max_ticks) {
+void arch_idle(void) {
   if (!sched_idle_confirm()) {
     return;
   }
+  pbl_tick_t max_ticks = timeout_ticks_until_next();
   if (max_ticks == 0U) {
     // Nothing else lets go of the CPU, and the ISR that is due needs it.
     pbl_posix_cpu_wait(IDLE_YIELD_US);

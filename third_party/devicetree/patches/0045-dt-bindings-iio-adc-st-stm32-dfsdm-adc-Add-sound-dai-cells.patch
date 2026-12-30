@@ -1,0 +1,32 @@
+From 0000000000000000000000000000000000000000 Mon Sep 17 00:00:00 2001
+From: Gerard Marull-Paretas <gerard@teslabs.com>
+Date: Sun, 20 Dec 2026 12:00:00 +0100
+Subject: [PATCH] dt-bindings: iio: adc: st,stm32-dfsdm-adc: Add
+ #sound-dai-cells
+
+A filter capturing a PDM microphone is the audio interface of a sound
+card, which names it in sound-dai.
+
+Upstream instead adds a child node of its own for that, which describes
+no hardware, so this stays a fixup.
+---
+ iio/adc/st,stm32-dfsdm-adc.yaml | 3 +++
+ 1 file changed, 3 insertions(+)
+
+diff --git a/iio/adc/st,stm32-dfsdm-adc.yaml b/iio/adc/st,stm32-dfsdm-adc.yaml
+index deebc3b..c79104d 100644
+--- a/iio/adc/st,stm32-dfsdm-adc.yaml
++++ b/iio/adc/st,stm32-dfsdm-adc.yaml
+@@ -160,6 +160,9 @@ patternProperties:
+         type: boolean
+         deprecated: true
+ 
++      "#sound-dai-cells":
++        const: 0
++
+       st,filter0-sync:
+         description:
+           Set to 1 to synchronize with DFSDM filter instance 0.
+-- 
+2.45.2
+

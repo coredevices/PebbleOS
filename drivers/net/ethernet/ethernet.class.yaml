@@ -1,0 +1,12 @@
+# SPDX-FileCopyrightText: 2026 Core Devices LLC
+# SPDX-License-Identifier: Apache-2.0
+
+class: eth
+type: struct pbl_eth
+include: pbl/drivers/net/ethernet.h
+provides:
+  eth: "&{sym}"
+roles:
+  ethernet:
+needs:
+  - socinfo

@@ -1,12 +1,11 @@
 # SPDX-FileCopyrightText: 2026 Core Devices LLC
 # SPDX-License-Identifier: Apache-2.0
 
-if(CONFIG_QEMU)
-  add_subdirectory(qemu)
-elseif(CONFIG_SOC_NRF52)
-  add_subdirectory(nrf)
-elseif(CONFIG_SOC_FAMILY_SF32LB)
-  add_subdirectory(sf32lb)
-elseif(CONFIG_SOC_POSIX)
-  add_subdirectory(posix)
-endif()
+pbl_add_subdirectory_ifdef(CONFIG_SOC_FAMILY_GD32 gd)
+pbl_add_subdirectory_ifdef(CONFIG_SOC_FAMILY_NATIVE native)
+pbl_add_subdirectory_ifdef(CONFIG_SOC_FAMILY_NRF nordic)
+pbl_add_subdirectory_ifdef(CONFIG_SOC_FAMILY_PAC qorvo)
+pbl_add_subdirectory_ifdef(CONFIG_SOC_FAMILY_QEMU qemu)
+pbl_add_subdirectory_ifdef(CONFIG_SOC_FAMILY_RPI raspberrypi)
+pbl_add_subdirectory_ifdef(CONFIG_SOC_FAMILY_SF32LB sifli)
+pbl_add_subdirectory_ifdef(CONFIG_SOC_FAMILY_STM32 st)

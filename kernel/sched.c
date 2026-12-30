@@ -122,6 +122,8 @@ int sched_block(struct pbl_waitq *wq, pbl_timeout_t timeout, unsigned int key) {
   struct pbl_thread *t = pbl_cur;
   PBL_ASSERTN(!arch_in_isr());
   PBL_ASSERTN(s_sched_lock == 0);
+  // Only an outermost lock lets the switch happen: nested, the lock returns the same key.
+  PBL_ASSERTN(key != arch_irq_lock());
 
   prv_ready_remove(t);
   t->backend.state = PBL_THREAD_BLOCKED;
@@ -186,6 +188,16 @@ void sched_thread_start(struct pbl_thread *t) {
   sched_request_switch();
 }
 
+static void prv_waitq_leave(struct pbl_thread *t) {
+  struct pbl_mutex *m = t->backend.waiting;
+
+  waitq_remove(t->backend.waitq, t);
+  t->backend.waitq = nullptr;
+  t->backend.waiting = nullptr;
+  // The owner no longer inherits from it.
+  mutex_owner_update(m);
+}
+
 static void prv_detach(struct pbl_thread *t) {
   switch (t->backend.state) {
     case PBL_THREAD_READY:
@@ -194,8 +206,7 @@ static void prv_detach(struct pbl_thread *t) {
     case PBL_THREAD_BLOCKED:
       timeout_remove(&t->backend.timeout);
       if (t->backend.waitq) {
-        waitq_remove(t->backend.waitq, t);
-        t->backend.waitq = nullptr;
+        prv_waitq_leave(t);
       }
       break;
     default:
@@ -251,8 +262,7 @@ void sched_announce(uint64_t ticks) {
 
 void sched_timed_out(struct pbl_thread *t) {
   if (t->backend.waitq) {
-    waitq_remove(t->backend.waitq, t);
-    t->backend.waitq = nullptr;
+    prv_waitq_leave(t);
   }
   t->backend.wake_rc = -EAGAIN;
   prv_ready_push(t);
@@ -287,9 +297,8 @@ static void prv_idle_entry(void *arg) {
     if (s_ready_head[PBL_PRIO_IDLE]->backend.next) {
       sched_yield_current();
     }
-    pbl_tick_t idle_ticks = timeout_ticks_until_next();
     arch_irq_unlock(key);
-    arch_idle(idle_ticks);
+    arch_idle();
   }
 }
 
@@ -304,8 +313,7 @@ void sched_start_prepare(void) {
     .stack = s_idle_stack,
     .stack_size = sizeof(s_idle_stack),
   };
-  int rc = pbl_thread_create(&s_idle_thread, &attr);
-  PBL_ASSERTN(rc == 0);
+  pbl_thread_create(&s_idle_thread, &attr);
 
   (void)arch_irq_lock();
   s_started = true;

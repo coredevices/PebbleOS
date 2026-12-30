@@ -1,0 +1,36 @@
+From f209254add8bea369e5090c08d9f32f051699901 Mon Sep 17 00:00:00 2001
+From: Gerard Marull-Paretas <gerard@teslabs.com>
+Date: Tue, 15 Dec 2026 13:07:29 +0100
+Subject: [PATCH] dt-bindings: iio: magnetometer: fsl,mag3110: Add
+ mount-matrix
+
+The MAG3110 measures the field along its own axes, and boards may mount
+it rotated with respect to the device it is in, so its axes need mapping
+to the device frame. Allow the optional mount-matrix property, as other
+magnetometer bindings do.
+
+This binding is also used by PebbleOS, which is where the need came
+from.
+
+Signed-off-by: Gerard Marull-Paretas <gerard@teslabs.com>
+---
+ devicetree/bindings/iio/magnetometer/fsl,mag3110.yaml      | 3 +++
+ 1 file changed, 3 insertions(+)
+
+diff --git a/iio/magnetometer/fsl,mag3110.yaml b/iio/magnetometer/fsl,mag3110.yaml
+index fbe8c2eb0857..92559b974e3e 100644
+--- a/iio/magnetometer/fsl,mag3110.yaml
++++ b/iio/magnetometer/fsl,mag3110.yaml
+@@ -23,6 +23,9 @@ properties:
+ 
+   vddio-supply: true
+ 
++  mount-matrix:
++    description: An optional 3x3 mounting rotation matrix.
++
+ additionalProperties: false
+ 
+ required:
+-- 
+2.45.2
+

@@ -1,0 +1,32 @@
+From 0000000000000000000000000000000000000000 Mon Sep 17 00:00:00 2001
+From: Yusuf Sevim <ysfss@protonmail.com>
+Date: Sun, 13 Dec 2026 22:00:00 +0100
+Subject: [PATCH] dt-bindings: arm: stm32: Add Pebble Time
+
+Document the Pebble Time, the snowy watch of Pebble Technology built on
+the STM32F439, as its bigboard and DVT revisions.
+
+Upstream describes no STM32F439 part, so this stays a fixup.
+---
+ arm/stm32/stm32.yaml | 6 ++++++
+ 1 file changed, 6 insertions(+)
+
+diff --git a/arm/stm32/stm32.yaml b/arm/stm32/stm32.yaml
+index 15c0a61..167f065 100644
+--- a/arm/stm32/stm32.yaml
++++ b/arm/stm32/stm32.yaml
+@@ -24,6 +24,12 @@ properties:
+               - st,stm32f429i-disco
+               - st,stm32429i-eval
+           - const: st,stm32f429
++      - items:
++          - enum:
++              - pebble,snowy-bb2
++              - pebble,snowy-dvt
++          - const: pebble,snowy
++          - const: st,stm32f439
+       - items:
+           - enum:
+               - st,stm32f469i-disco
+-- 
+2.45.2

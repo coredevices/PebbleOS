@@ -1,0 +1,12 @@
+# SPDX-FileCopyrightText: 2026 Google LLC
+# SPDX-License-Identifier: Apache-2.0
+
+compatible: raspberrypi,rp2350-rosc
+config: CLK_RP2350_ROSC
+class: clk
+define: PBL_CLK_RP2350_ROSC_DEFINE
+args:
+  - name: true
+  - reg: 0
+provides:
+  clock: PBL_CLK(&{sym}, 0)

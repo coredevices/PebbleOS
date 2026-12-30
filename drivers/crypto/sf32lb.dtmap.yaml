@@ -3,8 +3,7 @@
 
 compatible: sifli,sf32lb52-aes
 config: CRYPTO_SF32LB
-class: device
-symbol: pbl_crypto_sf32lb
+class: crypto
 define: PBL_CRYPTO_SF32LB_DEFINE
 args:
   - name: true

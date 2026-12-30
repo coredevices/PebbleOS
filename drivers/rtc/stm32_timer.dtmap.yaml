@@ -1,0 +1,12 @@
+# SPDX-FileCopyrightText: 2026 Core Devices LLC
+# SPDX-License-Identifier: Apache-2.0
+
+compatible: st,stm32-rtc
+config: RTC_STM32_TIMER
+class: [clocksource, clockevent]
+define: PBL_RTC_STM32_TIMER_DEFINE
+symbol:
+  clocksource: "{sym}_cs"
+  clockevent: "{sym}_ce"
+args:
+  - name: true

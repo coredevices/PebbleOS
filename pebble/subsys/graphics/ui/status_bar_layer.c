@@ -1,0 +1,667 @@
+/* SPDX-FileCopyrightText: 2024 Google LLC */
+/* SPDX-License-Identifier: Apache-2.0 */
+
+#include <pbl/kernel/assert.h>
+#include <pbl/util/math.h>
+#include <pbl/util/misc.h>
+#include <pbl/util/size.h>
+#include <pbl/util/string.h>
+#include <pbl/util/utf8_string.h>
+
+#include <pebble/graphics/app.h>
+#include <pebble/graphics/display.h>
+#include <pebble/graphics/draw/alloc.h>
+#include <pebble/graphics/draw/graphics.h>
+#include <pebble/graphics/draw/line.h>
+#include <pebble/graphics/fonts/fonts.h>
+#include <pebble/graphics/text/text.h>
+#include <pebble/graphics/timer.h>
+#include <pebble/graphics/ui/alloc.h>
+#include <pebble/graphics/ui/metrics.h>
+#include <pebble/graphics/ui/status_bar_layer.h>
+#include <pebble/graphics/ui/theme.h>
+#include <pebble/graphics/ui/window_stack.h>
+#include <pebble/graphics/ui/window_stack_private.h>
+
+typedef struct StatusBarTextFormat {
+  GTextOverflowMode overflow_mode;
+  GTextAlignment text_alignment;
+  GFont font;
+} StatusBarTextFormat;
+
+//! Font and bar size of a mode. The large sizes center the time vertically in a taller bar.
+typedef enum StatusBarClockSize {
+  StatusBarClockSizeDefault,
+  StatusBarClockSizeLargeBold,
+  StatusBarClockSizeExtraLargeBold,
+  StatusBarClockSizeHuge,
+} StatusBarClockSize;
+
+// Outlined modes share the size of their plain mode; they only add an outline around the glyphs.
+static PBL_ALWAYS_INLINE StatusBarClockSize prv_clock_size(StatusBarLayerMode mode) {
+  switch (mode) {
+    case StatusBarLayerModeClockLargeBold:
+    case StatusBarLayerModeClockLargeBoldOutlined:
+      return StatusBarClockSizeLargeBold;
+    case StatusBarLayerModeClockExtraLargeBold:
+      return StatusBarClockSizeExtraLargeBold;
+    case StatusBarLayerModeClockHuge:
+      return StatusBarClockSizeHuge;
+    default:
+      return StatusBarClockSizeDefault;
+  }
+}
+
+// Big & Bold or larger: centered vertically in a taller bar, and kept clear of the info text.
+static PBL_ALWAYS_INLINE bool prv_mode_has_large_clock(StatusBarLayerMode mode) {
+  return prv_clock_size(mode) != StatusBarClockSizeDefault;
+}
+
+static PBL_ALWAYS_INLINE bool prv_mode_is_clock(StatusBarLayerMode mode) {
+  return mode == StatusBarLayerModeClock || mode == StatusBarLayerModeClockBold ||
+         prv_mode_has_large_clock(mode);
+}
+
+static PBL_ALWAYS_INLINE StatusBarTextFormat prv_get_text_format(const StatusBarLayerConfig *config,
+                                                                 bool is_title) {
+  const UIMetrics *metrics = ui_metrics_get_app();
+  const StatusBarLayerMode mode = config ? config->mode : StatusBarLayerModeClock;
+  StatusBarClockSize size = prv_clock_size(mode);
+  // The "Huge" clock leaves no room for info text in its own font, so the info text uses the
+  // "Big & Bold" font instead.
+  if (!is_title && size == StatusBarClockSizeHuge) {
+    size = StatusBarClockSizeLargeBold;
+  }
+  const char *font_key;
+  switch (size) {
+    case StatusBarClockSizeHuge:
+      font_key = metrics->status_bar_huge_font_key;
+      break;
+    case StatusBarClockSizeExtraLargeBold:
+      font_key = metrics->status_bar_extra_large_bold_font_key;
+      break;
+    case StatusBarClockSizeLargeBold:
+      font_key = metrics->status_bar_large_bold_font_key;
+      break;
+    case StatusBarClockSizeDefault:
+      font_key = (mode == StatusBarLayerModeClockBold) ? metrics->status_bar_bold_font_key
+                                                       : metrics->status_bar_font_key;
+      break;
+  }
+  return (StatusBarTextFormat){
+    .overflow_mode = GTextOverflowModeTrailingEllipsis,
+    .text_alignment = GTextAlignmentCenter,
+    .font = fonts_get_system_font(font_key),
+  };
+}
+
+static int prv_height_for_mode(StatusBarLayerMode mode) {
+  const UIMetrics *metrics = ui_metrics_get_app();
+  switch (prv_clock_size(mode)) {
+    case StatusBarClockSizeHuge:
+      return metrics->status_bar_huge_height;
+    case StatusBarClockSizeExtraLargeBold:
+      return metrics->status_bar_extra_large_bold_height;
+    case StatusBarClockSizeLargeBold:
+      return metrics->status_bar_large_bold_height;
+    case StatusBarClockSizeDefault:
+      break;
+  }
+  return metrics->status_bar_height;
+}
+
+static int prv_height(const StatusBarLayerConfig *config) {
+  return prv_height_for_mode(config ? config->mode : StatusBarLayerModeClock);
+}
+
+int16_t status_bar_layer_get_height_for_mode(StatusBarLayerMode mode) {
+  return prv_height_for_mode(mode);
+}
+
+// Function prototypes
+static void prv_status_bar_layer_update_clock(StatusBarLayer *status_bar_layer);
+static void prv_render(GContext *ctx, const GRect *bounds, StatusBarLayerConfig *config,
+                       StatusBarLayer *status_bar_layer);
+static void prv_marquee_stop(StatusBarLayer *status_bar_layer);
+
+static void prv_set_mode(StatusBarLayer *status_bar_layer, StatusBarLayerMode mode) {
+  if (!prv_mode_is_clock(status_bar_layer->config.mode)) {
+    prv_marquee_stop(status_bar_layer);
+  }
+  status_bar_layer->config.mode = mode;
+  if (prv_mode_is_clock(mode)) {
+    status_bar_layer->previous_min_of_day = -1;
+  } else {
+    status_bar_layer->marquee = nullptr;
+  }
+}
+
+static void prv_status_bar_property_changed(struct Layer *layer) {
+  StatusBarLayer *status_bar_layer = (StatusBarLayer *)layer;
+  const int16_t height = prv_height(&status_bar_layer->config);
+  if (layer->frame.size.h != height) {
+    layer->frame.size.h = height;
+  }
+  if (layer->bounds.size.h != height) {
+    layer->bounds.size.h = height;
+  }
+}
+
+static void prv_refresh_theme_colors(StatusBarLayer *status_bar_layer) {
+  if (status_bar_layer->layer.follows_theme) {
+    StatusBarLayerConfig *config = &status_bar_layer->config;
+    config->foreground_color = system_theme_get_fg_color();
+    if (!gcolor_is_transparent(config->background_color)) {
+      config->background_color = system_theme_get_bg_color();
+    }
+  }
+}
+
+static void prv_status_bar_layer_render(Layer *layer, GContext *ctx) {
+  StatusBarLayer *status_bar_layer = (StatusBarLayer *)layer;
+  prv_refresh_theme_colors(status_bar_layer);
+  // During a window transition with fixed status bars, ignore horizontal offset of the window.
+  // For two windows with a status bar at (0,0), this will make sure that both status bars share the
+  // same screen coordinates despite the window movement - the clip_box prevents overdrawing.
+  // This is a first step towards a general purpose system for static status bars.
+
+  const int16_t stored_drawing_box_x = ctx->draw_state.drawing_box.origin.x;
+  Window *window = status_bar_layer->layer.window;
+  if (window && window->parent_window_stack &&
+      window_stack_is_animating_with_fixed_status_bar(window->parent_window_stack)) {
+    ctx->draw_state.drawing_box.origin.x -= window->layer.frame.origin.x;
+  }
+
+  prv_render(ctx, &status_bar_layer->layer.bounds, &status_bar_layer->config, status_bar_layer);
+
+  ctx->draw_state.drawing_box.origin.x = stored_drawing_box_x;
+}
+
+void status_bar_layer_init(StatusBarLayer *status_bar_layer) {
+  PBL_ASSERTN(status_bar_layer);
+  *status_bar_layer = (StatusBarLayer){
+    .previous_min_of_day = -1,
+  };
+
+  // The status bar needs to be as wide as the framebuffer we will render it into, which may be less
+  // wide than the display e.g. if an app is running in bezel mode. The current graphics context's
+  // contains the appropriate size.
+  GContext *ctx = graphics_context_get_current_context();
+  const GSize current_framebuffer_size = graphics_context_get_framebuffer_size(ctx);
+
+  layer_init(&status_bar_layer->layer,
+             &GRect(0, 0, current_framebuffer_size.w, prv_height(nullptr)));
+  status_bar_layer->layer.update_proc = prv_status_bar_layer_render;
+  status_bar_layer->layer.property_changed_proc = prv_status_bar_property_changed;
+
+  // Checks on every tick of the clock whether the time shown is still right
+  graphics_clock_subscribe(&status_bar_layer->clock);
+
+  // Third-party apps keep the documented white-on-black defaults. System UI follows the system
+  // theme on color displays.
+  status_bar_layer->config = (StatusBarLayerConfig){
+    .foreground_color = GColorWhite,
+    .background_color = GColorBlack,
+    .separator.mode = StatusBarLayerSeparatorModeNone,
+  };
+  status_bar_layer->layer.follows_theme =
+      GRAPHICS_IF_COLOR_ELSE(system_theme_is_system_ui(), false);
+  prv_refresh_theme_colors(status_bar_layer);
+
+  status_bar_layer->title_timer_id = nullptr;
+}
+
+StatusBarLayer *status_bar_layer_create(void) {
+  StatusBarLayer *layer = ui_object_zalloc(UIObject_StatusBarLayer, sizeof(StatusBarLayer));
+  if (layer) {
+    status_bar_layer_init(layer);
+  }
+  return layer;
+}
+
+void status_bar_layer_destroy(StatusBarLayer *status_bar_layer) {
+  if (!status_bar_layer) {
+    return;
+  }
+  status_bar_layer_deinit(status_bar_layer);
+  graphics_free(status_bar_layer);
+}
+
+void status_bar_layer_deinit(StatusBarLayer *status_bar_layer) {
+  layer_deinit(&status_bar_layer->layer);
+  if (!prv_mode_is_clock(status_bar_layer->config.mode)) {
+    prv_marquee_stop(status_bar_layer);
+  }
+  if (status_bar_layer->title_timer_id != nullptr) {
+    graphics_timer_cancel(status_bar_layer->title_timer_id);
+  }
+  graphics_clock_unsubscribe(&status_bar_layer->clock);
+}
+
+Layer *status_bar_layer_get_layer(StatusBarLayer *status_bar_layer) {
+  PBL_ASSERTN(status_bar_layer);
+  return &status_bar_layer->layer;
+}
+
+void status_bar_layer_set_colors(StatusBarLayer *status_bar_layer, GColor background,
+                                 GColor foreground) {
+  PBL_ASSERTN(status_bar_layer);
+
+  status_bar_layer->layer.follows_theme = false;
+  if (gcolor_equal(status_bar_layer->config.background_color, background) &&
+      gcolor_equal(status_bar_layer->config.foreground_color, foreground)) {
+    return;
+  }
+
+  status_bar_layer->config.background_color = background;
+  status_bar_layer->config.foreground_color = foreground;
+  layer_mark_dirty(&(status_bar_layer->layer));
+}
+
+void status_bar_layer_set_colors_follow_theme(StatusBarLayer *status_bar_layer,
+                                              bool transparent_background) {
+  PBL_ASSERTN(status_bar_layer);
+  status_bar_layer->config.background_color =
+      transparent_background ? GColorClear : system_theme_get_bg_color();
+  status_bar_layer->layer.follows_theme = true;
+  prv_refresh_theme_colors(status_bar_layer);
+  layer_mark_dirty(&status_bar_layer->layer);
+}
+
+GColor status_bar_layer_get_background_color(const StatusBarLayer *status_bar_layer) {
+  PBL_ASSERTN(status_bar_layer);
+  return status_bar_layer->config.background_color;
+}
+
+GColor status_bar_layer_get_foreground_color(const StatusBarLayer *status_bar_layer) {
+  PBL_ASSERTN(status_bar_layer);
+  return status_bar_layer->config.foreground_color;
+}
+
+void status_bar_layer_set_title(StatusBarLayer *status_bar_layer, const char *text, bool revert,
+                                bool animated) {
+  // copies the contents at text into title_text_buffer for display, truncating on a codepoint
+  // boundary so multi-byte titles stay valid UTF-8
+  pbl_utf8_truncate_with_ellipsis(text, status_bar_layer->config.title_text_buffer,
+                                  TITLE_TEXT_BUFFER_SIZE);
+  if (revert) { // revert title text back to clock time after STATUS_BAR_LAYER_TITLE_TIMEOUT
+    if (status_bar_layer->title_timer_id != nullptr) {
+      graphics_timer_cancel(status_bar_layer->title_timer_id);
+    }
+    status_bar_layer->title_timer_id = graphics_timer_register(
+        STATUS_BAR_LAYER_TITLE_TIMEOUT, status_bar_layer_reset_title, status_bar_layer);
+  }
+  prv_set_mode(status_bar_layer, StatusBarLayerModeLoading);
+  layer_mark_dirty(&(status_bar_layer->layer));
+}
+
+const char *status_bar_layer_get_title(const StatusBarLayer *status_bar_layer) {
+  PBL_ASSERTN(status_bar_layer);
+  return status_bar_layer->config.title_text_buffer;
+}
+
+void status_bar_layer_reset_title(void *cb_data) {
+  StatusBarLayer *status_bar_layer = (StatusBarLayer *)cb_data;
+  // set title text mode to 'clock', update text, and setup timer to allow clock text to update
+  prv_set_mode(status_bar_layer, StatusBarLayerModeClock);
+  prv_status_bar_layer_update_clock(status_bar_layer);
+}
+
+// Sets info text either ot X/Y or percentage if total is larger than MAX_INFO_TOTAL
+void status_bar_layer_set_info_progress(StatusBarLayer *status_bar_layer, uint16_t current,
+                                        uint16_t total) {
+  PBL_ASSERTN(status_bar_layer);
+  if (current > total) {
+    // do not display
+    return;
+  } else {
+    char *str = status_bar_layer->config.info_text_buffer;
+    memset(str, 0, INFO_TEXT_BUFFER_SIZE);
+    if (total > MAX_INFO_TOTAL) { // total is large; display as a percentage
+      itoa_int(current * 100 / total, str, 10);
+      strcat(str, "%");
+    } else { // display as an X/Y
+      itoa_int(current, str, 10);
+      strcat(str, "/");
+      char buffer[(INFO_TEXT_BUFFER_SIZE - 1) / 2];
+      itoa_int(total, buffer, 10);
+      strcat(str, buffer);
+    }
+  }
+  layer_mark_dirty(&(status_bar_layer->layer));
+}
+
+void status_bar_layer_reset_info(StatusBarLayer *status_bar_layer) {
+  PBL_ASSERTN(status_bar_layer);
+  memset(status_bar_layer->config.info_text_buffer, 0,
+         sizeof(status_bar_layer->config.info_text_buffer));
+  layer_mark_dirty(&status_bar_layer->layer);
+}
+
+void status_bar_layer_set_separator_mode(StatusBarLayer *status_bar_layer,
+                                         StatusBarLayerSeparatorMode mode) {
+  PBL_ASSERTN(status_bar_layer);
+  status_bar_layer->config.separator.mode = mode;
+  layer_mark_dirty(&(status_bar_layer->layer));
+}
+
+void status_bar_layer_set_mode(StatusBarLayer *status_bar_layer, StatusBarLayerMode mode) {
+  PBL_ASSERTN(status_bar_layer);
+  prv_set_mode(status_bar_layer, mode);
+  GRect frame = status_bar_layer->layer.frame;
+  frame.size.h = prv_height(&status_bar_layer->config);
+  layer_set_frame(&status_bar_layer->layer, &frame);
+  layer_mark_dirty(&status_bar_layer->layer);
+}
+
+//*****************************************************************************
+//* INTERNAL FUNCTIONS
+//*****************************************************************************
+
+// Manual internal function to refresh title text clock and mark dirty
+static void prv_status_bar_layer_update_clock(StatusBarLayer *status_bar_layer) {
+  graphics_clock_copy_time_string(status_bar_layer->config.title_text_buffer,
+                                  sizeof(status_bar_layer->config.title_text_buffer));
+  layer_mark_dirty(&(status_bar_layer->layer));
+}
+
+// The toolkit's clock subscriptions are its status bars'
+void graphics_clock_tick(GraphicsClockSubscription *subscription, int min_of_day) {
+  StatusBarLayer *status_bar_layer = PBL_CONTAINER_OF(subscription, StatusBarLayer, clock);
+  if (!prv_mode_is_clock(status_bar_layer->config.mode)) {
+    return;
+  }
+  if (status_bar_layer->previous_min_of_day != min_of_day) {
+    prv_status_bar_layer_update_clock(status_bar_layer); // update clock text and mark dirty
+    status_bar_layer->previous_min_of_day = min_of_day;
+  }
+}
+
+#define MARQUEE_TICK_MS          33
+#define MARQUEE_MS_PER_PX        20
+#define MARQUEE_REWIND_MS_PER_PX 2
+#define MARQUEE_PAUSE_START_MS   600
+#define MARQUEE_PAUSE_END_MS     750
+#define MARQUEE_CYCLES           3
+#define ROUND_TITLE_EDGE_MARGIN  2
+
+typedef struct StatusBarMarquee {
+  GraphicsTimer *timer;
+  uint32_t elapsed_ms;
+  int16_t offset;
+  int16_t span;
+} StatusBarMarquee;
+
+static void prv_marquee_stop(StatusBarLayer *status_bar_layer) {
+  StatusBarMarquee *marquee = status_bar_layer->marquee;
+  if (!marquee) {
+    return;
+  }
+  if (marquee->timer) {
+    graphics_timer_cancel(marquee->timer);
+  }
+  graphics_free(marquee);
+  status_bar_layer->marquee = nullptr;
+}
+
+static void prv_marquee_cb(void *context) {
+  StatusBarLayer *status_bar_layer = context;
+  StatusBarMarquee *marquee = status_bar_layer->marquee;
+  marquee->timer = nullptr;
+
+  const uint32_t span = marquee->span;
+  const uint32_t fwd_ms = span * MARQUEE_MS_PER_PX;
+  const uint32_t rewind_ms = span * MARQUEE_REWIND_MS_PER_PX;
+  const uint32_t cycle_ms = MARQUEE_PAUSE_START_MS + fwd_ms + MARQUEE_PAUSE_END_MS + rewind_ms;
+  if (marquee->elapsed_ms / cycle_ms >= MARQUEE_CYCLES) {
+    marquee->offset = 0;
+    layer_mark_dirty(&status_bar_layer->layer);
+    return;
+  }
+
+  const uint32_t t = marquee->elapsed_ms % cycle_ms;
+  int16_t offset;
+  uint32_t sleep_ms;
+  if (t < MARQUEE_PAUSE_START_MS) {
+    offset = 0;
+    sleep_ms = MARQUEE_PAUSE_START_MS - t;
+  } else if (t < MARQUEE_PAUSE_START_MS + fwd_ms) {
+    offset = (t - MARQUEE_PAUSE_START_MS) / MARQUEE_MS_PER_PX;
+    sleep_ms = MARQUEE_TICK_MS;
+  } else if (t < MARQUEE_PAUSE_START_MS + fwd_ms + MARQUEE_PAUSE_END_MS) {
+    offset = span;
+    sleep_ms = MARQUEE_PAUSE_START_MS + fwd_ms + MARQUEE_PAUSE_END_MS - t;
+  } else {
+    offset = (cycle_ms - t) / MARQUEE_REWIND_MS_PER_PX;
+    sleep_ms = MARQUEE_TICK_MS;
+  }
+  if (offset != marquee->offset) {
+    marquee->offset = offset;
+    layer_mark_dirty(&status_bar_layer->layer);
+  }
+  marquee->elapsed_ms += sleep_ms;
+  marquee->timer = graphics_timer_register(sleep_ms, prv_marquee_cb, status_bar_layer);
+}
+
+// Narrows [min_x, max_x] to what a round display shows halfway down the capitals
+static void prv_round_visible_range(GContext *ctx, GFont font, int16_t text_y, int16_t text_h,
+                                    int16_t *min_x, int16_t *max_x) {
+  if (!ui_metrics_get_app()->status_bar_round) {
+    return;
+  }
+
+  const GSize fb_size = graphics_context_get_framebuffer_size(ctx);
+  const int32_t radius = fb_size.w / 2;
+  const int32_t cap_top = text_y + fonts_get_font_cap_offset(font);
+  const int32_t screen_y = ctx->draw_state.drawing_box.origin.y + (cap_top + text_y + text_h) / 2;
+  const int32_t dy = radius - screen_y;
+  if (dy <= 0) {
+    return;
+  }
+  const int32_t half = (dy < radius) ? integer_sqrt(radius * radius - dy * dy) : 0;
+  const int16_t center_x = radius - ctx->draw_state.drawing_box.origin.x;
+  *min_x = PBL_MAX(*min_x, center_x - half + ROUND_TITLE_EDGE_MARGIN);
+  *max_x = PBL_MIN(*max_x, center_x + half - ROUND_TITLE_EDGE_MARGIN);
+}
+
+// Returns false if the title fits the visible part of a round display
+static bool prv_render_round_title(GContext *ctx, const StatusBarTextFormat *text_format,
+                                   StatusBarLayer *status_bar_layer, int16_t min_x, int16_t max_x,
+                                   int16_t y, int16_t height, const char *text) {
+  int16_t vis_min_x = min_x;
+  int16_t vis_max_x = max_x;
+  prv_round_visible_range(ctx, text_format->font, y, height, &vis_min_x, &vis_max_x);
+  const int16_t vis_w = vis_max_x - vis_min_x;
+  if (vis_w <= 0) {
+    return false;
+  }
+
+  const GSize text_size = graphics_text_layout_get_max_used_size(
+      ctx, text, text_format->font, GRect(0, 0, INT16_MAX, height), GTextOverflowModeFill,
+      GTextAlignmentLeft, nullptr);
+  const int16_t span = PBL_MAX(text_size.w - vis_w, 0);
+
+  if (status_bar_layer && (!status_bar_layer->marquee || span != status_bar_layer->marquee->span)) {
+    prv_marquee_stop(status_bar_layer);
+    if (span > 0) {
+      StatusBarMarquee *marquee = graphics_zalloc(sizeof(StatusBarMarquee));
+      if (marquee) {
+        marquee->span = span;
+        marquee->timer = graphics_timer_register(MARQUEE_TICK_MS, prv_marquee_cb, status_bar_layer);
+        status_bar_layer->marquee = marquee;
+      }
+    }
+  }
+
+  if (span == 0) {
+    return false;
+  }
+
+  const StatusBarMarquee *marquee = status_bar_layer ? status_bar_layer->marquee : nullptr;
+  if (marquee && marquee->timer) {
+    const GRect saved_clip = ctx->draw_state.clip_box;
+    GRect clip = GRect(ctx->draw_state.drawing_box.origin.x + vis_min_x, saved_clip.origin.y, vis_w,
+                       saved_clip.size.h);
+    grect_clip(&clip, &saved_clip);
+    ctx->draw_state.clip_box = clip;
+    graphics_draw_text(ctx, text, text_format->font,
+                       GRect(vis_min_x - marquee->offset, y, text_size.w, height),
+                       GTextOverflowModeFill, GTextAlignmentLeft, nullptr);
+    ctx->draw_state.clip_box = saved_clip;
+  } else {
+    graphics_draw_text(ctx, text, text_format->font, GRect(vis_min_x, y, vis_w, height),
+                       GTextOverflowModeTrailingEllipsis, GTextAlignmentCenter, nullptr);
+  }
+  return true;
+}
+
+// Calculate position and renders text
+static void prv_status_bar_layer_render_text(GContext *ctx, const StatusBarLayerConfig *config,
+                                             StatusBarLayer *status_bar_layer, bool is_title,
+                                             int16_t min_x, int16_t max_x, int16_t min_y,
+                                             int16_t max_y, char *data) {
+  const StatusBarTextFormat text_format = prv_get_text_format(config, is_title);
+  const GFont font = text_format.font;
+  const uint8_t font_height = fonts_get_font_height(font);
+  const int16_t center = (max_x + min_x) / 2;
+  const int16_t left_width = center - min_x;
+  const int16_t right_width = max_x - center;
+  // Use larger distance from the center to min_x or max_x as half of the width (odd num pixels)
+  const int16_t width = 2 * PBL_MAX(left_width, right_width);
+  // starting point of text needs to be half width left of the center.
+  const int16_t x_start = center - width / 2;
+  int16_t y;
+  if (config && prv_mode_has_large_clock(config->mode)) {
+    // Center vertically in the taller bar. (font_height - 4) / 4 compensates
+    // Gothic's top leading so the glyph looks optically centered; this can
+    // produce a slightly negative y, which the draw context clips (intentional
+    // — tune against QEMU screenshots if it reads high/low).
+    y = min_y + (max_y - min_y - font_height) / 2 - (font_height - 4) / 4 +
+        ui_metrics_get_app()->status_bar_large_clock_y_offset;
+  } else {
+    // Default: bottom-aligned with separator-area padding.
+    y = min_y + max_y - (2 * STATUS_BAR_LAYER_SEPARATOR_Y_OFFSET) - font_height;
+  }
+  if (is_title && prv_render_round_title(ctx, &text_format, status_bar_layer, min_x, max_x, y,
+                                         font_height, data)) {
+    return;
+  }
+  const GRect text_box = GRect(x_start, y, width, font_height);
+  // In the outlined mode, draw a 1px black outline for legibility over busy backgrounds (e.g. album
+  // art): the glyphs are drawn black at the 8 surrounding offsets first, then the foreground on
+  // top.
+  if (config && config->mode == StatusBarLayerModeClockLargeBoldOutlined) {
+    static const GPoint k_outline_offsets[] = {
+      {-1, -1}, {0, -1}, {1, -1}, {-1, 0}, {1, 0}, {-1, 1}, {0, 1}, {1, 1},
+    };
+    graphics_context_set_text_color(ctx, GColorBlack);
+    for (unsigned i = 0; i < PBL_ARRAY_SIZE(k_outline_offsets); ++i) {
+      const GRect box =
+          GRect(x_start + k_outline_offsets[i].x, y + k_outline_offsets[i].y, width, font_height);
+      graphics_draw_text(ctx, data, font, box, text_format.overflow_mode,
+                         text_format.text_alignment, nullptr);
+    }
+    graphics_context_set_text_color(ctx, config->foreground_color);
+  }
+  graphics_draw_text(ctx, data, font, text_box, text_format.overflow_mode,
+                     text_format.text_alignment, nullptr);
+}
+
+// Renders all of StatusBarLayer when layer_mark_dirty triggers LayerUpdateProc
+static void prv_render(GContext *ctx, const GRect *bounds, StatusBarLayerConfig *config,
+                       StatusBarLayer *status_bar_layer) {
+  // define x and y coords of status_bar_layer
+  int16_t x_offset_l = bounds->origin.x;
+  int16_t x_offset_r = x_offset_l + bounds->size.w;
+  int16_t y_offset_top = bounds->origin.y;
+  int16_t y_offset_bottom = y_offset_top + bounds->size.h;
+  //  TODO: x offset for ICON_MARGINs
+  //  for (uint8_t i = 0; i < PBL_ARRAY_SIZE(s_left_icons); ++i) {
+  //    x_offset_l += s_left_icons[i](ctx, x_offset_l, GAlignLeft);
+  //  }
+
+  // Fill background of status layer using bounds, if color is not transparent
+  // TODO: use of gcolor_is_transparent to determine whether or
+  if (!gcolor_is_transparent(config->background_color)) {
+    graphics_context_set_fill_color(ctx, config->background_color);
+    graphics_fill_rect(ctx, bounds);
+  }
+
+  // Set context text color and compositing mode
+  graphics_context_set_text_color(ctx, config->foreground_color);
+  graphics_context_set_compositing_mode(ctx, GCompOpSet);
+
+  // update title buffer with time if in a clock mode
+  if (prv_mode_is_clock(config->mode)) {
+    graphics_clock_copy_time_string(config->title_text_buffer, sizeof(config->title_text_buffer));
+  }
+
+  // find width of info text
+  GFont info_font = prv_get_text_format(config, false /* is_title */).font;
+  GSize max_used_size = graphics_text_layout_get_max_used_size(
+      ctx, config->info_text_buffer, info_font, GRect(0, 0, 100, prv_height(config)),
+      GTextOverflowModeTrailingEllipsis, GTextAlignmentCenter, nullptr);
+  int16_t info_text_left_offset =
+      (int16_t)(x_offset_r - max_used_size.w - STATUS_BAR_LAYER_INFO_PADDING);
+  int16_t info_text_right_offset = (int16_t)(x_offset_r - STATUS_BAR_LAYER_INFO_PADDING);
+
+  if (config->mode != StatusBarLayerModeCustomText) { // draw center text
+    graphics_context_set_compositing_mode(ctx, GCompOpAssign);
+    StatusBarLayer *marquee_owner =
+        (status_bar_layer && !prv_mode_is_clock(config->mode)) ? status_bar_layer : nullptr;
+    int16_t title_max_x = x_offset_r;
+    // A large clock can reach the info text; move it left just far enough to clear it.
+    if (prv_mode_has_large_clock(config->mode) && max_used_size.w > 0) {
+      const GFont title_font = prv_get_text_format(config, true /* is_title */).font;
+      const int16_t title_width =
+          graphics_text_layout_get_max_used_size(ctx, config->title_text_buffer, title_font,
+                                                 GRect(0, 0, INT16_MAX, prv_height(config)),
+                                                 GTextOverflowModeFill, GTextAlignmentLeft, nullptr)
+              .w;
+      const int16_t clear_center =
+          info_text_left_offset - STATUS_BAR_LAYER_INFO_PADDING - title_width / 2;
+      if (clear_center < (x_offset_l + x_offset_r) / 2) {
+        title_max_x = 2 * clear_center - x_offset_l;
+      }
+    }
+    prv_status_bar_layer_render_text(ctx, config, marquee_owner, true /* is_title */, x_offset_l,
+                                     title_max_x, y_offset_top, y_offset_bottom,
+                                     config->title_text_buffer);
+  } else { // TODO: here goes center text animations
+  }
+
+  // render info text
+  prv_status_bar_layer_render_text(ctx, config, status_bar_layer, false /* is_title */,
+                                   info_text_left_offset, info_text_right_offset, y_offset_top,
+                                   y_offset_bottom, config->info_text_buffer);
+
+  // draw the separator
+  if (config->separator.mode != StatusBarLayerSeparatorModeNone) {
+    graphics_context_set_stroke_color(ctx, config->foreground_color);
+    GPoint origin = {x_offset_l, (int16_t)(y_offset_bottom - STATUS_BAR_LAYER_SEPARATOR_Y_OFFSET)};
+    graphics_draw_horizontal_line_dotted(ctx, origin, (uint16_t)x_offset_r);
+  }
+}
+
+void status_bar_layer_render(GContext *ctx, const GRect *bounds, StatusBarLayerConfig *config) {
+  prv_render(ctx, bounds, config, nullptr);
+}
+
+bool layer_is_status_bar_layer(Layer *layer) {
+  return layer && layer->update_proc == prv_status_bar_layer_render;
+}
+
+int16_t status_layer_get_title_text_width(StatusBarLayer *status_bar_layer) {
+  // other modes not supported
+  PBL_ASSERTN(prv_mode_is_clock(status_bar_layer->config.mode));
+
+  const StatusBarTextFormat text_format =
+      prv_get_text_format(&status_bar_layer->config, true /* is_title */);
+  char time_text_buffer[TITLE_TEXT_BUFFER_SIZE];
+  graphics_clock_copy_time_string(time_text_buffer, sizeof(time_text_buffer));
+  GContext *ctx = graphics_context_get_current_context();
+  return graphics_text_layout_get_max_used_size(
+             ctx, time_text_buffer, text_format.font, status_bar_layer->layer.bounds,
+             text_format.overflow_mode, text_format.text_alignment, nullptr)
+      .w;
+}

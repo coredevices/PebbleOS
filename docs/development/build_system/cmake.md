@@ -14,8 +14,8 @@ pbl_library_sources(service.c util.c)
 
 `pbl_library()`
 : Declare the library the following `pbl_library_*()` calls apply to,
-  named after its directory (`pebble/services/timeline` →
-  `pebble__services__timeline`). The target is only created once it gets its
+  named after its directory (`pebble/apps/common/services/timeline` →
+  `pebble__src__services__timeline`). The target is only created once it gets its
   first source, so a directory whose sources are all configured out
   contributes nothing.
 
@@ -41,6 +41,9 @@ pbl_library_sources(service.c util.c)
   regenerates. An `EXCLUDE` pattern is a glob relative to the directory
   (`voice/*.c`, `**/system_nrf*.c`) or a directory whose whole subtree is
   dropped (`vendor`, `legacy/**`).
+
+`pbl_library_sources_glob_ifdef(SYMBOL pattern...)`
+: `pbl_library_sources_glob()` when a Kconfig symbol is set.
 
 `pbl_library_include_directories(dir...)`, `pbl_library_compile_definitions(def...)`, `pbl_library_compile_options(opt...)`
 : Compile settings private to the current library.
@@ -88,11 +91,11 @@ follow the configuration:
 
 ```cmake
 pbl_add_subdirectory_ifdef(CONFIG_AUDIO audio)
-pbl_library_sources_ifdef(CONFIG_ACCEL_LSM6DSO lsm6dso/lsm6dso.c)
+pbl_library_sources_ifdef(CONFIG_SENSOR_IMU_LSM6DSO lsm6dso.c)
 ```
 
-`pbl_add_subdirectory_ifdef(SYMBOL dir...)`
-: `add_subdirectory()` when a Kconfig symbol is set.
+`pbl_add_subdirectory_ifdef(SYMBOL dir...)`, `pbl_add_subdirectory_ifndef(SYMBOL dir...)`
+: `add_subdirectory()` when a Kconfig symbol is, or is not, set.
 
 ## Linker script
 
@@ -136,10 +139,6 @@ pbl_library_ramfunc(${ramfunc_sources})
 : Compile protobuf schemas with nanopb into the current library. A
   `<name>.options` file next to a schema tunes its generated C types.
 
-`pbl_dynamic_resource(path ...)`
-: Add a resource produced by another build step to the system resource
-  pack, after the ones the board's resource maps declare.
-
 Generated headers are produced by custom commands attached to the
 `pbl_generated_headers` target, which every library waits for. The
 generators live in `tools/cmake/`:
@@ -151,7 +150,7 @@ generators live in `tools/cmake/`:
   start-ups, and builds the resource pack and its tables.
 - `generate.py`: the other source generators (version header, app
   registry, protocol endpoint table, applib allocator tables, log string
-  hashing, stored apps).
+  hashing).
 - `firmware.py`: image steps, such as size checks, bundling and QEMU flash
   images.
 
@@ -167,4 +166,4 @@ none of the firmware's headers:
 ## Unit tests
 
 The unit tests are a separate CMake project, built for the host. Tests are
-declared with `pbl_clar_test()`; see {doc}`../tests/unit`.
+declared with `pbl_unit_test()`; see {doc}`../tests/unit`.

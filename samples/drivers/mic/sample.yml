@@ -12,4 +12,9 @@ expect:
   - 'mic: peak \d+, rms \d+'
   - 'mic: peak \d+, rms \d+'
   - 'Sample done'
-roles: [mic]
+roles:
+  - mic
+integration:
+  - qemu_pebble/m33
+  - asterix
+  - obelix@pvt

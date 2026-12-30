@@ -1,0 +1,11 @@
+# SPDX-FileCopyrightText: 2026 Core Devices LLC
+# SPDX-License-Identifier: Apache-2.0
+
+config REGULATOR_MAX14690
+    bool "Maxim MAX14690 regulators"
+    default y
+    depends on DT_HAS_MAXIM_MAX14690_ENABLED
+    select MFD
+    select MFD_MAX14690
+    help
+      Support for the LDO rails of the Maxim MAX14690 PMIC.

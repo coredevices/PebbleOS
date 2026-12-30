@@ -1,0 +1,45 @@
+# SPDX-FileCopyrightText: 2026 Google LLC
+# SPDX-License-Identifier: (GPL-2.0-only OR BSD-2-Clause)
+%YAML 1.2
+---
+$id: http://devicetree.org/schemas/rtc/raspberrypi,rp2350-rtc.yaml#
+$schema: http://devicetree.org/meta-schemas/core.yaml#
+
+title: Raspberry Pi RP2350 RTC
+
+maintainers:
+  - Liam McLoughlin <lmcloughlin@google.com>
+
+description: |
+  64-bit millisecond counter in the always-on POWMAN domain clocked from XOSC
+  with a 64-bit compare alarm interrupt.
+
+properties:
+  compatible:
+    const: raspberrypi,rp2350-rtc
+
+  reg:
+    maxItems: 1
+
+  interrupts:
+    maxItems: 1
+
+  clocks:
+    maxItems: 1
+
+required:
+  - compatible
+  - reg
+  - interrupts
+  - clocks
+
+additionalProperties: false
+
+examples:
+  - |
+    rtc@40100000 {
+        compatible = "raspberrypi,rp2350-rtc";
+        reg = <0x40100000 0x4000>;
+        interrupts = <45>;
+        clocks = <&xosc>;
+    };

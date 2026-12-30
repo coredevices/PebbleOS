@@ -1,0 +1,9 @@
+# SPDX-FileCopyrightText: 2026 Core Devices LLC
+# SPDX-License-Identifier: Apache-2.0
+
+class: camera
+type: struct pbl_camera
+include: pbl/drivers/camera.h
+driver-include: pbl/drivers/camera/driver.h
+roles:
+  camera: CAMERA

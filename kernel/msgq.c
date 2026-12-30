@@ -7,6 +7,7 @@
 
 #include <pbl/kernel/msgq.h>
 #include <pbl/kernel/poll.h>
+#include <pbl/kernel/work.h>
 
 void pbl_msgq_init(struct pbl_msgq *q, void *buf, size_t msg_size, uint32_t max_msgs) {
   PBL_ASSERTN(buf != nullptr && msg_size > 0 && max_msgs > 0);
@@ -22,6 +23,9 @@ static uint8_t *prv_slot(struct pbl_msgq *q, uint32_t index) {
 }
 
 static void prv_notify_getter(struct pbl_msgq *q) {
+  if (q->group != nullptr && q->group->work != nullptr) {
+    pbl_work_submit(q->group->workq, q->group->work);
+  }
   struct pbl_thread *t = waitq_pop(&q->backend.getters);
   if (t) {
     sched_wake(t, 0);

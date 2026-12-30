@@ -6,7 +6,7 @@ Convert a Pebble core dump to an ELF file.
 Try with something like:
 
 $ ./readcore.py blahblah-coredump.bin blahblah-coredump.elf
-$ arm-none-eabi-gdb firmware_asterix_v4.9.9-core38.elf blahblah-coredump.elf
+$ <cross toolchain>-gdb firmware_asterix_v4.9.9-core38.elf blahblah-coredump.elf
 ...
 (gdb) i thre
 """
@@ -36,7 +36,7 @@ class _CoreDumpChunkKey(Enum):
 _CoreDumpImageHeader = cs.Struct(
     "CoreDumpImageHeader",
     cs.Const(cs.Bytes("signature", 4), b"\xfe\xca\x0d\xf0"),  # 0xF00DCAFE in LE
-    cs.ULInt32("version"),  # CORE_ID_MAIN_MCU | version << 8
+    cs.ULInt32("version"),  # PBL_CORE_ID_MAIN_MCU | version << 8
     cs.ULInt32("timestamp"),
     cs.String("serial_number", 16, padchar="\x00", encoding="utf8"),
     cs.String("build_id", 64, padchar="\x00", encoding="utf8"),

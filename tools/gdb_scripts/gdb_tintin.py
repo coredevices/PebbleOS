@@ -12,7 +12,6 @@
 # See https://pebbleos.readthedocs.io/latest/development/debugging/index.html
 
 import collections
-import json
 import os
 import sys
 
@@ -139,13 +138,15 @@ class FreeRTOSMutex:
         return bool(self.mutex["uxLocked"])
 
 
-class FreeRTOSQueue:
-    """Convenience class to access data in a FreeRTOS queue"""
+class MsgQueue:
+    """Convenience class to access the messages of a struct pbl_msgq"""
 
     def __init__(self, queue, item_type_or_string=None):
         if type(queue) is str:
             queue = gdb.parse_and_eval(queue)
-        self.queue = queue.cast(gdb.lookup_type("Queue_t").pointer())
+        if queue.type.strip_typedefs().code == gdb.TYPE_CODE_PTR:
+            queue = queue.dereference()
+        self.queue = queue
 
         if item_type_or_string is None:
             # Fallback to uint8_t * :
@@ -157,95 +158,44 @@ class FreeRTOSQueue:
         else:
             raise RuntimeError(f"Unexpected type: {type(item_type_or_string)}")
 
-        self.num_waiting = int(self.queue["uxMessagesWaiting"])
-        self.item_size = int(self.queue["uxItemSize"])
-        self.size = int(self.queue["uxLength"])
+        self.num_waiting = int(self.queue["backend"]["count"])
+        self.item_size = int(self.queue["msg_size"])
+        self.size = int(self.queue["max_msgs"])
+        self.head = int(self.queue["backend"]["head"])
+
+    def _item(self, index):
+        buf = self.queue["buf"].cast(gdb.lookup_type("uint8_t").pointer())
+        return (buf + (index % self.size) * self.item_size).cast(self.item_type)
 
     def items(self):
         """Returns a list with the gdb.Value objects that are queued"""
 
-        cursor = self.queue["u"]["pcReadFrom"]
-        tail = self.queue["pcTail"]
-        items_left = self.num_waiting
-        items = []
-        while items_left:
-            cursor += self.item_size
-            if cursor >= tail:
-                cursor = self.queue["pcHead"]
-            item = cursor.cast(self.item_type)
-            items.append(item)
-            items_left -= 1
-        return items
+        return [self._item(self.head + i) for i in range(self.num_waiting)]
 
     def previously_processed_items(self):
         """Returns a list with the gdb.Value objects that were previously
-        executed. Since the FreeRTOS queue is actually an array, older events
-        are still sitting around"""
+        taken, oldest first. Since the queue is actually an array, older
+        messages are still sitting around"""
 
-        cursor = self.queue["u"]["pcReadFrom"]
-        tail = self.queue["pcTail"]
-        head = self.queue["pcHead"]
-        items_left = self.size - self.num_waiting
+        tail = self.head + self.num_waiting
+        return [self._item(tail + i) for i in range(self.size - self.num_waiting)]
 
-        # Find the oldest item
-        cursor = cursor + self.num_waiting * self.item_size
-        if cursor > tail:
-            cursor = head + (cursor - tail)
-
-        items = []
-        while items_left:
-            cursor += self.item_size
-            if cursor >= tail:
-                cursor = head
-            item = cursor.cast(self.item_type)
-            items.append(item)
-            items_left -= 1
-
-        return items
-
-    # TODO: this should all really be in a gdb pretty print handler
-    def pretty_print_pebble_event_queue(self, items):
-        descr = ""
-        for item in items:
-            descr += "\n<0x{:08x}> {} ".format(item.dereference().address, item["type"])
-            probable_type = ""
-            prev_underscore = False
-            # Attempt to convert PebbleEventType enum into the struct type it corresponds to
-            for i, c in enumerate(str(item["type"])):
-                if i == 0 or prev_underscore:
-                    probable_type += c
-                    prev_underscore = False
-                elif c == "_":
-                    prev_underscore = True
-                else:
-                    probable_type += c.lower()
-
-            # A few of the enums map to the same underlying type
-            if "Button" in probable_type:
-                probable_type = "PebbleButtonEvent"
-            elif "Focus" in probable_type:
-                probable_type = "PebbleAppFocusEvent"
-            elif "Blobdb" in probable_type:
-                probable_type = "PebbleBlobDBEvent"
-
-            try:
-                gdb.lookup_type(probable_type)
-                descr += str(item.dereference().cast(gdb.lookup_type(probable_type)))
-            except Exception:  # noqa: BLE001
-                descr += f"\n\tUnknown Type {probable_type}"
-
-        return descr
+    @staticmethod
+    def get_item_description(item):
+        value = item.dereference()
+        if value.type.strip_typedefs().tag == "pbl_task_call":
+            # gdb prints the function pointer along with its symbol
+            descr = f"fn={value['fn']} data={value['data']}"
+        else:
+            descr = str(value)
+        return f"<0x{int(value.address):08x}> {descr}"
 
     def get_queue_item_description(self, items):
-        descr = f"Queue <0x{self.queue:x}> with ({len(items):d} / {self.size:d}) items:\n"
-        # if self.item_type == gdb.lookup_type("PebbleEvent").pointer():
-        #     descr += self.pretty_print_pebble_event_queue(items)
-        # else: # generic dump
-        deref_items = [
-            f"<0x{item.dereference().address:08x}> {item.dereference()}"
-            for item in items
-        ]
-        descr += "\n".join(deref_items)
+        descr = (
+            f"Queue <0x{int(self.queue.address):x}> with "
+            f"({len(items):d} / {self.size:d}) items:\n"
+        )
+        descr += "\n".join(self.get_item_description(item) for item in items)
         return descr
 
     def print_previously_processed_items(self):
@@ -313,7 +263,7 @@ class DumpQueue(gdb.Command):
         desc = (
             "Dumps the contents of the specified queue.\n"
             "Expected command format:\n"
-            "dumpqueue QueueHandle [TYPE_CAST] [-p]"
+            "dumpqueue QUEUE [TYPE_CAST] [-p]"
         )
         super().__init__("pbl dumpqueue", gdb.COMMAND_USER)
         self.parser = gdb_utils.GdbArgumentParser(prog="dumpqueue", description=desc)
@@ -324,10 +274,10 @@ class DumpQueue(gdb.Command):
             default=False,
             help="dumps previously processed queue items instead of "
             "what is waiting to be processed. NOTE: if there are pointers "
-            "in these events, they may have already been freed",
+            "in these items, they may have already been freed",
         )
         self.parser.add_argument(
-            "queueinfo", metavar="N", nargs="?", default=None, help="QueueHandle"
+            "queueinfo", metavar="N", nargs="?", default=None, help="struct pbl_msgq"
         )
         self.parser.add_argument(
             "typecast", metavar="N", nargs="?", default=None, help="[TYPE_CAST]"
@@ -342,13 +292,13 @@ class DumpQueue(gdb.Command):
             self.print_usage()
             return
 
-        freertos_queue = FreeRTOSQueue(args.queueinfo, args.typecast)
+        msg_queue = MsgQueue(args.queueinfo, args.typecast)
 
         if args.dump_prev:
             print("---Dumping previously processed queue items---\n")
-            print(freertos_queue.print_previously_processed_items())
+            print(msg_queue.print_previously_processed_items())
         else:
-            print(str(freertos_queue))
+            print(str(msg_queue))
 
 
 DumpQueue()
@@ -372,14 +322,16 @@ class QueueStats(gdb.Command):
         #  ...
         #  Thread Name N : [ [] ]
         owners_of_queues_to_dump = {
-            "KernelMain": [
-                [get_static_variable("s_kernel_event_queue"), "PebbleEvent"],
-                [get_static_variable("s_from_kernel_event_queue"), "PebbleEvent"],
-                [get_static_variable("s_from_app_event_queue"), "PebbleEvent"],
-                [get_static_variable("s_from_worker_event_queue"), "PebbleEvent"],
+            "Main": [
+                [get_static_variable("s_kernel_queue"), "struct pbl_task_call"],
+                [get_static_variable("s_from_main_queue"), "struct pbl_task_call"],
+                [get_static_variable("s_from_app_queue"), "struct pbl_task_call"],
+                [get_static_variable("s_from_worker_queue"), "struct pbl_task_call"],
             ],
-            "App": [[get_static_variable("s_to_app_event_queue"), "PebbleEvent"]],
-            "Worker": [[get_static_variable("s_to_worker_event_queue"), "PebbleEvent"]],
+            "App": [[get_static_variable("s_to_app_queue"), "struct pbl_task_call"]],
+            "Worker": [
+                [get_static_variable("s_to_worker_queue"), "struct pbl_task_call"]
+            ],
         }
 
         for owner, owner_queues in owners_of_queues_to_dump.items():
@@ -387,8 +339,7 @@ class QueueStats(gdb.Command):
             print_line()
             for queues in owner_queues:
                 print(f"\n--Queue Name: {queues[0]}--\n")
-                freertos_queue = FreeRTOSQueue(queues[0], queues[1])
-                print(str(freertos_queue))
+                print(str(MsgQueue(queues[0], queues[1])))
 
 
 QueueStats()
@@ -572,27 +523,27 @@ StackStats()
 
 
 def _load_applib_types_by_size():
-    """Load applib_malloc.json and return {size_3x: [type_name, ...]}.
+    """Scan the APPLIB_TYPE_SIZE() declarations and return {size_3x: [type_name, ...]}.
 
     Used to suggest candidate types for unknown blocks of a given size.
-    Returns an empty dict if the JSON can't be located or parsed.
+    Returns an empty dict if the sources can't be located.
     """
-    json_path = os.path.join(
-        _SCRIPT_DIR, "..", "..", "pebble", "applib", "applib_malloc.json"
-    )
-    try:
-        with open(json_path) as f:
-            data = json.load(f)
-    except (OSError, ValueError):
-        return {}
+    decl = re.compile(r"^APPLIB_TYPE_SIZE\((\w+),\s*\d+,\s*(\d+)\);", re.MULTILINE)
+    src_dir = os.path.join(_SCRIPT_DIR, "..", "..", "pebble", "apps")
 
     by_size = {}
-    for t in data.get("types", []):
-        name = t.get("name")
-        size = t.get("size_3x")
-        if not name or not size:
-            continue
-        by_size.setdefault(size, []).append(name)
+    for root, _, files in os.walk(src_dir):
+        for name in files:
+            if not name.endswith((".c", ".h")):
+                continue
+            try:
+                with open(os.path.join(root, name)) as f:
+                    text = f.read()
+            except (OSError, UnicodeDecodeError):
+                continue
+            for type_name, size in decl.findall(text):
+                if int(size):
+                    by_size.setdefault(int(size), []).append(type_name)
     return by_size
 
 
@@ -704,7 +655,7 @@ class HeapParser(gdb.Command):
             print("Note: Most unknowns in the kernel heap are from applib_malloc.")
         if data["Unknown"]:
             print("~" * 60)
-            print("Unknown size distribution (candidates from applib_malloc.json):")
+            print("Unknown size distribution (candidates from APPLIB_TYPE_SIZE):")
             types_by_size = _load_applib_types_by_size()
             by_size = defaultdict(list)
             for block in data["Unknown"]:
@@ -1251,7 +1202,7 @@ class DumpNotificationsApp(gdb.Command):
         )
 
     def invoke(self, unicode_args, from_tty):
-        symstr = "'pebble/apps/system_apps/notifications_app.c'::s_data"
+        symstr = "'pebble/apps/normal/system_apps/notifications_app.c'::s_data"
         app_data = gdb.parse_and_eval(symstr)
         if app_data == 0:
             print("Notifications app was not open?")
@@ -1362,7 +1313,7 @@ FilesInfo()
 class PNGDump(gdb.Command):
     """Dump a GBitmap or framebuffer to a png file."""
 
-    sys.path.append(os.path.abspath("."))
+    sys.path.append(os.path.abspath(os.path.join("pebble", "tools")))
 
     def __init__(self):
         super().__init__(
@@ -1374,7 +1325,7 @@ class PNGDump(gdb.Command):
         print("pbl to_png <gbitmap | framebuffer> [filename]")
 
     def invoke(self, unicode_args, from_tty):
-        from tools.pbi2png import (
+        from pbi2png import (
             palette_size,
             pbi_format,
             pbi_is_palettized,

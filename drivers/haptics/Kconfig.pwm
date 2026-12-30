@@ -1,0 +1,21 @@
+# SPDX-FileCopyrightText: 2026 Core Devices LLC
+# SPDX-License-Identifier: Apache-2.0
+
+config HAPTICS_PWM
+    bool "PWM vibrator"
+    default y
+    depends on DT_HAS_PWM_VIBRATOR_ENABLED
+    select GPIO
+    select PWM
+    help
+      Support for a vibration motor driven by a PWM output, in one
+      direction or in both through an H-bridge.
+
+config HAPTICS_PWM_BRAKE_MS
+    int "Brake duration (ms)"
+    default 20
+    depends on HAPTICS_PWM
+    help
+      Time a bidirectional motor is driven backward, at the amplitude it
+      ran at, to brake it when turned off. The default suits most
+      motors; a board sets the one tuned for its motor.

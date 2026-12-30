@@ -9,5 +9,10 @@ args:
   - name: true
   - reg: 0
   - gpio: out
+    as: psel
+    all: true
+    wrap: PBL_PWM_NRF5_PSELS
+    default: ""
+  - gpio: out
     all: true
     optional: true

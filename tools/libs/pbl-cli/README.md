@@ -5,7 +5,7 @@ result on a device or an emulator, and hosts the operational commands
 around that.
 
     pip install -e ./tools/libs/pbl-cli   # or: pip install -r requirements.txt
-    pbl configure --board asterix
+    pbl configure --board asterix pebble/apps/normal
     pbl build
 
 ## How it fits together
@@ -24,7 +24,7 @@ Zephyr's `west`:
 
 Nothing about the checkout is baked into the CLI: the board, the variant,
 the artifact names and every `CONFIG_` symbol come from the build's own
-byproducts, and the boards' runners and emulator decorations come from
+byproducts, and the boards' runners come from
 `boards/<board>/<board>.yml`.
 
 ## Adding a command
@@ -49,7 +49,7 @@ class Size(PblCommand):
 
     def do_run(self, args, unknown):
         build = self.build_dir()
-        return self.run_cmd(["arm-none-eabi-size", build.elf])
+        return self.run_cmd([build.cache["CMAKE_SIZE"], build.elf])
 ```
 
 `self.build_dir()` returns the configured build (and fails with a useful

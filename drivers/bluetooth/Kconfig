@@ -1,0 +1,32 @@
+# SPDX-FileCopyrightText: 2026 Core Devices LLC
+# SPDX-License-Identifier: Apache-2.0
+
+menuconfig BT_HCI
+    bool "Bluetooth HCI"
+    help
+      Bluetooth HCI class (pbl/drivers/bt_hci.h) and its drivers: the
+      controllers a Bluetooth host talks HCI to.
+
+if BT_HCI
+
+config BT_HCI_BREDR
+    bool
+    help
+      A driver enabled may drive a dual-mode controller.
+
+config BT_HCI_SCO
+    bool
+    help
+      A driver enabled carries synchronous data.
+
+rsource "Kconfig.bluenrg"
+rsource "Kconfig.nrf_sdc"
+rsource "Kconfig.sf32lb"
+rsource "Kconfig.ti_cc256x"
+rsource "Kconfig.uart"
+
+module = DRIVER_BT_HCI
+module-str = Bluetooth HCI
+source "subsys/logging/Kconfig.template.log_level"
+
+endif # BT_HCI

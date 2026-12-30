@@ -1,0 +1,11 @@
+# SPDX-FileCopyrightText: 2026 Core Devices LLC
+# SPDX-License-Identifier: Apache-2.0
+
+config SOCINFO
+    bool "SoC information"
+    depends on SOC_HAS_UNIQUE_ID
+    select NVMEM
+    help
+      SoC information class (pbl/drivers/socinfo.h): the unique ID of the
+      SoC, from the unique-id cell of the block holding it. Selected by the
+      code that uses it.

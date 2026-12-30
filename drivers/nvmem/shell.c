@@ -3,7 +3,7 @@
 
 #include <errno.h>
 
-#include <pbl/drivers/nvmem.h>
+#include <pbl/drivers/nvmem/driver.h>
 #include <pbl/shell/shell.h>
 #include <pbl/util/misc.h>
 

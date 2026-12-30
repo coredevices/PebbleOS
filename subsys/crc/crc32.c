@@ -28,7 +28,7 @@ uint32_t pbl_crc32(uint32_t crc, const void *data, size_t len) {
   const uint8_t *bytes = data;
 #if defined(CONFIG_CRC_HW_ACCEL)
   if (len >= CONFIG_CRC_HW_MIN_LEN) {
-    const size_t done = pbl_crc_hw_crc32(&crc, bytes, len);
+    const size_t done = pbl_crc_crc32(CRC, &crc, bytes, len);
     bytes += done;
     len -= done;
   }

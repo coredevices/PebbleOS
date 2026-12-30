@@ -4,6 +4,9 @@
 menuconfig SHELL
     bool "Shell"
     depends on CONSOLE
+    select CONSOLE_INPUT
+    select KERNEL_SYS_WORKQ
+    select KERNEL_SYS_WORKQ_HIGH
     help
       Command shell. Commands register themselves with
       PBL_SHELL_CMD_REGISTER() and run on SysWorkq, one shell instance per
@@ -36,6 +39,22 @@ config SHELL_RX_BUFF_SIZE
     help
       Characters an interactive shell queues from its backend before they
       are processed.
+
+config SHELL_HISTORY
+    bool "Command history"
+    default y
+    help
+      Recall earlier command lines of an interactive shell with the up and
+      down arrow keys, or Ctrl-P and Ctrl-N.
+
+config SHELL_HISTORY_BUFF_SIZE
+    int "Command history buffer size"
+    depends on SHELL_HISTORY
+    range 32 4096
+    default 512
+    help
+      Bytes of command lines kept per shell instance, each line taking its
+      length plus one. The oldest lines are dropped to make room.
 
 config DRIVER_SHELL
     bool "Driver shell commands"

@@ -4,8 +4,8 @@
 #include <errno.h>
 
 #include <pbl/devicetree.h>
+#include <pbl/drivers/display/panel.h>
 #include <pbl/drivers/display/sf32lb_lcdc.h>
-#include <pbl/drivers/panel.h>
 #include <pbl/kernel/cache.h>
 #include <pbl/kernel/compiler.h>
 #include <pbl/kernel/delay.h>
@@ -13,8 +13,9 @@
 #include <pbl/kernel/irq.h>
 #include <pbl/kernel/mmio.h>
 #include <pbl/logging/logging.h>
-#include <pbl/soc/sf32lb/idle.h>
+#include <pbl/soc/sifli/idle.h>
 #include <pbl/util/bits.h>
+#include <pbl/util/math.h>
 #include <pbl/util/misc.h>
 
 #include <hardware/sf32lb52_lcdc.h>
@@ -26,11 +27,6 @@ PBL_LOG_MODULE_DECLARE(driver_display, CONFIG_DRIVER_DISPLAY_LOG_LEVEL);
 // XRST to the first VST, and the start of the transfer once enabled
 #define LCDC_XRST_DELAY_US  35U
 #define LCDC_START_DELAY_US 1U
-
-// Flash addresses on the code bus, seen by the controller on the system bus
-#define LCDC_MPI_CBUS_START  0x10000000U
-#define LCDC_MPI_CBUS_END    0x20000000U
-#define LCDC_MPI_SBUS_OFFSET 0x50000000U
 
 static const struct pbl_display_sf32lb_lcdc *prv_lcdc(const struct pbl_display *disp) {
   return PBL_CONTAINER_OF(disp, const struct pbl_display_sf32lb_lcdc, disp);
@@ -57,7 +53,7 @@ static int prv_wait_idle(const struct pbl_display_sf32lb_lcdc *lcdc) {
 }
 
 static int prv_hw_init(const struct pbl_display_sf32lb_lcdc *lcdc) {
-  const struct pbl_panel_timing *timing = lcdc->panel->timing;
+  const struct pbl_panel_timing *timing = pbl_panel_get_props(lcdc->panel)->timing;
   uint32_t max_col = (timing->hback_porch + timing->hactive + timing->hfront_porch) / 2U;
   uint32_t max_line = (timing->vback_porch + timing->vactive + timing->vfront_porch) * 2U;
   uint64_t rate_mhz;
@@ -70,7 +66,7 @@ static int prv_hw_init(const struct pbl_display_sf32lb_lcdc *lcdc) {
     return ret;
   }
 
-  hck = (((uint32_t)(rate_mhz / 1000U) + timing->clock_hz - 1U) / timing->clock_hz) / 2U;
+  hck = PBL_DIV_ROUND_UP((uint32_t)(rate_mhz / 1000U), timing->clock_hz) / 2U;
   vck = hck * max_col;
 
   if (hck == 0U || vck > PBL_FIELD_GET(LCDC_JDI_PAR_CONF5_VCK_WIDTH_MASK, UINT32_MAX)) {
@@ -197,23 +193,17 @@ static void prv_rows_convert(const struct pbl_display_sf32lb_lcdc *lcdc,
   }
 }
 
-static uint32_t prv_bus_addr(const uint8_t *p) {
-  uint32_t addr = (uint32_t)(uintptr_t)p;
-
-  if (addr >= LCDC_MPI_CBUS_START && addr < LCDC_MPI_CBUS_END) {
-    addr += LCDC_MPI_SBUS_OFFSET;
-  }
-
-  return addr;
+static uint32_t prv_bus_addr(const struct pbl_display_sf32lb_lcdc *lcdc, const uint8_t *p) {
+  return (uint32_t)pbl_dma_window_addr(&lcdc->window, (uintptr_t)p);
 }
 
 static int prv_update_start(const struct pbl_display_sf32lb_lcdc *lcdc) {
   struct pbl_display_sf32lb_lcdc_state *state = lcdc->state;
-  const struct pbl_panel_timing *timing = lcdc->panel->timing;
+  const struct pbl_panel_timing *timing = pbl_panel_get_props(lcdc->panel)->timing;
   uint16_t width = lcdc->disp.props.width;
   uint16_t height = lcdc->disp.props.height;
   uint8_t *first = &state->fb[state->y0 * state->pitch];
-  uint32_t src = prv_bus_addr(first);
+  uint32_t src = prv_bus_addr(lcdc, first);
   uint32_t layer;
   int ret;
 
@@ -349,15 +339,11 @@ void pbl_display_sf32lb_lcdc_irq_handler(const struct pbl_display_sf32lb_lcdc *l
 
 static int prv_init(const struct pbl_display *disp) {
   const struct pbl_display_sf32lb_lcdc *lcdc = prv_lcdc(disp);
-  const struct pbl_panel_timing *timing = lcdc->panel->timing;
+  const struct pbl_panel_props *panel = pbl_panel_get_props(lcdc->panel);
+  const struct pbl_panel_timing *timing = panel->timing;
   int ret;
 
-  if (pbl_device_init(&lcdc->clk.ctrl->dev) != 0 || pbl_device_init(&lcdc->rst.ctrl->dev) != 0 ||
-      pbl_device_init(&lcdc->panel->dev) != 0) {
-    return -ENODEV;
-  }
-
-  if (lcdc->panel->bus_format != PBL_PANEL_BUS_FORMAT_JDI_RGB222 ||
+  if (panel->bus_format != PBL_PANEL_BUS_FORMAT_JDI_RGB222 ||
       timing->hactive != disp->props.width || timing->vactive != disp->props.height ||
       (disp->props.width % 4U) != 0U) {
     return -EINVAL;
@@ -365,7 +351,7 @@ static int prv_init(const struct pbl_display *disp) {
 
   // Power cycle the panel with its inputs as the sleep state leaves them, e.g. driven low
   ret = pbl_pinctrl_select_state(&lcdc->pinctrl, PBL_PINCTRL_STATE_SLEEP);
-  if (ret != 0 && ret != -ENOENT) {
+  if (ret != 0) {
     return ret;
   }
 

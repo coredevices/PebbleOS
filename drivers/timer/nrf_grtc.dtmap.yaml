@@ -1,0 +1,16 @@
+# SPDX-FileCopyrightText: 2026 Core Devices LLC
+# SPDX-License-Identifier: Apache-2.0
+
+compatible: nordic,nrf54l15-grtc
+config: TIMER_NRF_GRTC
+class: [clocksource, clockevent]
+define: PBL_TIMER_NRF_GRTC_DEFINE
+symbol:
+  clocksource: "{sym}_cs"
+  clockevent: "{sym}_ce"
+args:
+  - name: true
+  - reg: 0
+  - irq: 0
+  - clock: 0
+    optional: true

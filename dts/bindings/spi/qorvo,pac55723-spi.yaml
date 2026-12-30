@@ -1,0 +1,70 @@
+# SPDX-FileCopyrightText: 2026 Core Devices LLC
+# SPDX-License-Identifier: (GPL-2.0-only OR BSD-2-Clause)
+%YAML 1.2
+---
+$id: http://devicetree.org/schemas/spi/qorvo,pac55723-spi.yaml#
+$schema: http://devicetree.org/meta-schemas/core.yaml#
+
+title: Qorvo PAC55723 USART in SPI mode
+
+maintainers:
+  - Gerard Marull-Paretas <gerard@teslabs.com>
+
+description: |
+  A USART of the PAC55723 works as a UART or as an SPI controller, which the
+  System and Clock Control selects. As an SPI controller it shifts frames of
+  up to 32 bits through 8-entry FIFOs; chip selects are GPIOs, from cs-gpios.
+
+allOf:
+  - $ref: /schemas/spi/spi-controller.yaml#
+
+properties:
+  compatible:
+    const: qorvo,pac55723-spi
+
+  reg:
+    maxItems: 1
+
+  interrupts:
+    maxItems: 1
+
+  clocks:
+    maxItems: 1
+
+  qorvo,scc:
+    $ref: /schemas/types.yaml#/definitions/phandle-array
+    items:
+      - items:
+          - description: The System and Clock Control.
+          - description: Bit of the USART mode in the CCSCTL register of the SCC.
+    description: The System and Clock Control, which selects the mode of the USART.
+
+  pinctrl-0: true
+
+  pinctrl-names:
+    const: default
+
+required:
+  - compatible
+  - reg
+  - interrupts
+  - clocks
+  - qorvo,scc
+
+unevaluatedProperties: false
+
+examples:
+  - |
+    #include <dt-bindings/clock/qorvo,pac55723-scc.h>
+    #include <dt-bindings/gpio/gpio.h>
+
+    spi@40020000 {
+        compatible = "qorvo,pac55723-spi";
+        reg = <0x40020000 0x10000>;
+        interrupts = <23>;
+        clocks = <&scc PAC55723_SCC_CLK_PCLK>;
+        qorvo,scc = <&scc 28>;
+        cs-gpios = <&gpioa 6 GPIO_ACTIVE_LOW>;
+        #address-cells = <1>;
+        #size-cells = <0>;
+    };

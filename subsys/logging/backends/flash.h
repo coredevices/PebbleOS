@@ -14,6 +14,9 @@
 
 void pbl_log__flash_storage_init(void);
 
+//! @return False if storage stopped after a flash error, until the next boot.
+bool pbl_log__flash_storage_is_enabled(void);
+
 //! Find space for a message of @p msg_length bytes and write its record header.
 //!
 //! @return Flash address to write the message at, or PBL_LOG__FLASH_INVALID_ADDR.

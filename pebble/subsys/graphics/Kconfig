@@ -1,0 +1,133 @@
+# SPDX-FileCopyrightText: 2026 Core Devices LLC
+# SPDX-License-Identifier: Apache-2.0
+
+menuconfig GRAPHICS
+    bool "Graphics"
+    help
+      Graphics of the application: drawing, fonts, text, animation and the
+      UI toolkit, each part built on its own option.
+
+if GRAPHICS
+
+config GRAPHICS_DISPLAY_WIDTH
+    int "Display width"
+    help
+      Width of the display drawn for, in pixels.
+
+config GRAPHICS_DISPLAY_HEIGHT
+    int "Display height"
+    help
+      Height of the display drawn for, in pixels.
+
+config GRAPHICS_DISPLAY_ROUND
+    bool "Round display"
+    help
+      The display drawn for is round: layouts follow its edge.
+
+config GRAPHICS_DRAW
+    bool "Drawing"
+    select UPNG
+    help
+      Drawing: primitives, paths, bitmaps and draw commands, drawn into
+      bitmaps. Needs nothing of the other parts nor of the application.
+
+if GRAPHICS_DRAW
+
+choice GRAPHICS_DRAW_FORMAT
+    prompt "Pixel format"
+    default GRAPHICS_DRAW_FORMAT_8BIT
+    help
+      Format of the bitmaps drawn into.
+
+config GRAPHICS_DRAW_FORMAT_1BIT
+    bool "1-bit black and white"
+
+config GRAPHICS_DRAW_FORMAT_8BIT
+    bool "8-bit ARGB2222"
+
+endchoice
+
+config GRAPHICS_DRAW_FORMAT_8BIT_CIRCULAR
+    bool "Circular 8-bit bitmaps"
+    depends on GRAPHICS_DRAW_FORMAT_8BIT
+    help
+      8-bit bitmaps of which each row only covers the pixels of a round
+      display.
+
+endif
+
+config GRAPHICS_FONTS
+    bool "Fonts"
+    depends on GRAPHICS_DRAW
+    help
+      Fonts: the codepoints of text and the loading of the system's and the
+      apps' fonts.
+
+config GRAPHICS_TEXT
+    bool "Text"
+    depends on GRAPHICS_FONTS
+    help
+      Text: its layout over lines and along perimeters, and its rendering with
+      the glyphs of fonts.
+
+config GRAPHICS_TEXT_MAX_GLYPH_SIZE
+    int "Largest glyph"
+    depends on GRAPHICS_TEXT
+    default 256
+    help
+      Size in bytes of the largest glyph text is drawn with.
+
+config GRAPHICS_TEXT_EXTRA_FONTS
+    int "Fonts extending a system font"
+    depends on GRAPHICS_TEXT
+    default 0
+    help
+      Number of fonts that can extend a system font with the glyphs it lacks,
+      as the fonts of other languages.
+
+config GRAPHICS_ANIMATION
+    bool "Animation"
+    depends on GRAPHICS_DRAW
+    help
+      Animation: animations and their scheduling, property animations,
+      interpolation and timing curves, and animated images.
+
+config GRAPHICS_ANIMATION_FRAME_INTERVAL_MS
+    int "Frame interval (ms)"
+    depends on GRAPHICS_ANIMATION
+    default 33
+    help
+      Interval animations aim to advance their frames at.
+
+config GRAPHICS_ANIMATION_RENDER_INTERVAL_MS
+    int "Render interval (ms)"
+    depends on GRAPHICS_ANIMATION
+    default GRAPHICS_ANIMATION_FRAME_INTERVAL_MS
+    help
+      Interval at which animation frames are rendered.
+
+config GRAPHICS_UI
+    bool "UI"
+    depends on GRAPHICS_TEXT
+    depends on GRAPHICS_ANIMATION
+    help
+      UI toolkit: layers, windows and their stack, clicks and touch
+      recognizers, menus, scrolling and the other widgets.
+
+config GRAPHICS_UI_ACTION_MENU_FADES
+    bool "Fade the scrolling text of action menu items"
+    depends on GRAPHICS_UI
+    depends on GRAPHICS_DRAW_FORMAT_8BIT
+    help
+      Fade the text of action menu items at the edges it scrolls past, with
+      images of the theme.
+
+config GRAPHICS_UI_ACTION_MENU_GLYPH_GRID
+    bool "Enlarged glyph grid in action menus"
+    depends on GRAPHICS_UI
+    depends on GRAPHICS_DRAW_FORMAT_8BIT
+    help
+      Show action menus of single glyphs, as emoji, as a grid of enlarged
+      glyphs on large displays. Needs an emoji font.
+
+endif

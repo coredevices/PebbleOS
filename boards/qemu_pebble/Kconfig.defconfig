@@ -1,0 +1,27 @@
+# SPDX-FileCopyrightText: 2026 Core Devices LLC
+# SPDX-License-Identifier: Apache-2.0
+
+# The display of Flint on the Cortex-M4, of Emery on the Cortex-M33, whose
+# touchscreen covers it.
+
+config DISPLAY_QEMU_WIDTH
+    default 144 if SOC_QEMU_PEBBLE_CORTEX_M4
+    default 200
+
+config DISPLAY_QEMU_HEIGHT
+    default 168 if SOC_QEMU_PEBBLE_CORTEX_M4
+    default 228
+
+choice DISPLAY_QEMU_FORMAT
+    default DISPLAY_QEMU_FORMAT_MONO if SOC_QEMU_PEBBLE_CORTEX_M4
+endchoice
+
+config TOUCH_QEMU_SIZE_X
+    default DISPLAY_QEMU_WIDTH if DISPLAY_QEMU
+    default 144 if SOC_QEMU_PEBBLE_CORTEX_M4
+    default 200
+
+config TOUCH_QEMU_SIZE_Y
+    default DISPLAY_QEMU_HEIGHT if DISPLAY_QEMU
+    default 168 if SOC_QEMU_PEBBLE_CORTEX_M4
+    default 228

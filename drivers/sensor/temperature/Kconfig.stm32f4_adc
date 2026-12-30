@@ -1,0 +1,12 @@
+# SPDX-FileCopyrightText: 2026 Core Devices LLC
+# SPDX-License-Identifier: Apache-2.0
+
+config SENSOR_TEMP_STM32F4_ADC
+    bool "STM32F4 temperature sensor"
+    default y
+    depends on DT_HAS_ST_STM32F4_ADC_CORE_ENABLED
+    select ADC
+    select NVMEM
+    help
+      The temperature sensor on ADC1 of the STM32F42x and STM32F43x, read
+      against VREFINT with its factory calibration.

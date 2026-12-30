@@ -1,0 +1,11 @@
+# SPDX-FileCopyrightText: 2026 Core Devices LLC
+# SPDX-License-Identifier: Apache-2.0
+
+config CRC_PAC55XX
+    bool "Qorvo PAC55XX CRC unit"
+    default y
+    depends on DT_HAS_QORVO_PAC55723_CRC_ENABLED
+    select CRC_HW_ACCEL
+    select RAMFUNC
+    help
+      Computes CRC-16/XMODEM on the PAC55XX CRC unit.

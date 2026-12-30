@@ -1,0 +1,29 @@
+# SPDX-FileCopyrightText: 2026 Core Devices LLC
+# SPDX-License-Identifier: Apache-2.0
+
+config TIMER_NRF_GRTC
+    bool "Nordic nRF54L GRTC timer"
+    default y
+    depends on DT_HAS_NORDIC_NRF54L15_GRTC_ENABLED
+    select CLK if DT_HAS_NORDIC_NRF54L15_CLOCK_ENABLED
+    help
+      Clock source and clock event device on the GRTC, counting
+      microseconds. It keeps the time from the 32.768 kHz low-frequency
+      clock in every sleep mode. Each core takes the interrupt its tree
+      gives the GRTC.
+
+config TIMER_NRF_GRTC_IRQ_PRIO
+    int "Interrupt priority"
+    default 1
+    depends on TIMER_NRF_GRTC
+    help
+      Priority of the GRTC interrupt.
+
+config TIMER_NRF_GRTC_COMPARE_CHANNEL
+    int "Compare channel"
+    range 0 11
+    default 0
+    depends on TIMER_NRF_GRTC
+    help
+      Compare channel of the GRTC this core takes, which no other core
+      takes. The SoC gives each core its own.

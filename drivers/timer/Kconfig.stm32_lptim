@@ -1,0 +1,14 @@
+# SPDX-FileCopyrightText: 2026 Core Devices LLC
+# SPDX-License-Identifier: Apache-2.0
+
+config TIMER_STM32_LPTIM
+    bool "STM32 LPTIM timer"
+    default y
+    depends on DT_HAS_ST_STM32_LPTIMER_TIMER_ENABLED
+    select CLK
+    select INTC
+    select RESET
+    help
+      Clock source and clock event device on an LPTIM, counting its kernel
+      clock, the 32.768 kHz crystal on boards that have one. It keeps
+      running and wakes the CPU up in Stop mode, through its EXTI line.

@@ -1,0 +1,26 @@
+# SPDX-FileCopyrightText: 2026 Core Devices LLC
+# SPDX-License-Identifier: Apache-2.0
+
+config RTC_RETAINED
+    bool "Retained memory"
+    select NVMEM_RETAINED
+    help
+      The time last set, kept in the retained memory, for SoCs without a
+      calendar RTC. It survives resets but not power loss, and does not
+      count while the system is off.
+
+config RTC_RETAINED_OFFSET
+    int "Time offset"
+    depends on RTC_RETAINED
+    default 12
+    help
+      Offset in bytes of the word holding the time in the retained
+      memory.
+
+config RTC_RETAINED_HI_OFFSET
+    int "Time high word offset"
+    depends on RTC_RETAINED
+    default 80
+    help
+      Offset in bytes of the word holding the high 32 bits of the time in
+      the retained memory. Earlier firmware left it at 0.

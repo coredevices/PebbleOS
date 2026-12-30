@@ -1,0 +1,50 @@
+# SPDX-FileCopyrightText: 2026 Core Devices LLC
+# SPDX-License-Identifier: Apache-2.0
+
+config BT_HCI_NRF_SDC
+    bool "Nordic SoftDevice Controller"
+    default y
+    depends on DT_HAS_NORDIC_NRF54L15_RADIO_ENABLED && SOC_NRF54L_CPUAPP
+    select MPSL
+    select RNG
+    help
+      Support for the Nordic SoftDevice Controller, from the nonfree
+      libraries, run in the image on the multiprotocol service layer and
+      called through its C API. A low energy controller only.
+
+if BT_HCI_NRF_SDC
+
+config BT_HCI_NRF_SDC_MULTIROLE
+    bool "Central and observer roles"
+    help
+      Link the multirole controller, which can also scan and initiate
+      connections, instead of the peripheral-only one.
+
+config BT_HCI_NRF_SDC_TX_PACKETS
+    int "Link layer TX packets per link"
+    default 3
+
+config BT_HCI_NRF_SDC_RX_PACKETS
+    int "Link layer RX packets per link"
+    default 2
+
+config BT_HCI_NRF_SDC_MEM_SIZE
+    int "Controller memory in bytes"
+    default 8192
+    help
+      Memory handed to the controller for its links and buffers. Opening
+      it fails if the configuration needs more; the debug log shows how
+      much it takes.
+
+config BT_HCI_NRF_SDC_THREAD_STACK_SIZE
+    int "Thread stack size in bytes"
+    default 1024
+    help
+      Stack of the thread that takes the events and data of the
+      controller.
+
+config BT_HCI_NRF_SDC_THREAD_PRIO
+    int "Thread priority"
+    default 3
+
+endif # BT_HCI_NRF_SDC

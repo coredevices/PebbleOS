@@ -22,6 +22,7 @@ int main(void) {
   const struct pbl_flash_geometry *geo = pbl_flash_get_geometry(FLASH);
   uint32_t len = PBL_MIN(CHECK_LEN, geo->size);
   uint32_t crc = 0U;
+  uint32_t class_crc;
   uint64_t start;
   int ret;
 
@@ -45,8 +46,12 @@ int main(void) {
   printf("flash: CRC-32 0x%08x\n", (unsigned int)crc);
 
   /* The class can checksum a range itself, without a buffer of the caller. */
-  printf("flash: the same as the class computes: %s\n",
-         crc == pbl_flash_crc32(FLASH, 0U, len) ? "yes" : "no");
+  ret = pbl_flash_crc32(FLASH, 0U, len, &class_crc);
+  if (ret != 0) {
+    fprintf(stderr, "flash: CRC failed (%d)\n", ret);
+    return ret;
+  }
+  printf("flash: the same as the class computes: %s\n", crc == class_crc ? "yes" : "no");
 
   printf("flash: last subsector erased: %s\n",
          pbl_flash_is_erased(FLASH, geo->size - geo->subsector_size, geo->subsector_size) ? "yes"

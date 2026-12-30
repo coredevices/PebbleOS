@@ -1,0 +1,12 @@
+# SPDX-FileCopyrightText: 2026 Core Devices LLC
+# SPDX-License-Identifier: Apache-2.0
+
+compatible: ["sifli,sf32lb52-lcpu", "sifli,sf32lb57-lcpu"]
+config: BT_HCI_SF32LB
+class: bt_hci
+define: PBL_BT_HCI_SF32LB_DEFINE
+header: pbl/drivers/bt_hci/sf32lb.h
+symbol: "{sym}_bt_hci"
+args:
+  - name: true
+  - self: rproc

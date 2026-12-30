@@ -1,0 +1,42 @@
+From 0000000000000000000000000000000000000000 Mon Sep 17 00:00:00 2001
+From: Gerard Marull-Paretas <gerard@teslabs.com>
+Date: Mon, 14 Dec 2026 22:00:00 +0100
+Subject: [PATCH] dt-bindings: serial: st,stm32-uart: Add wakeup interrupt
+
+A USART that sleeps receives nothing, and on parts where it cannot wake
+the system from low-power modes a peer that has data to send has to wake
+the host through another line: a peer with flow control holds its data
+while RTS is deasserted and signals on CTS instead, which an EXTI line
+of its pin can catch. Allow such an interrupt, named "wakeup", next to
+the USART's own.
+---
+ serial/st,stm32-uart.yaml | 14 +++++++++++++-
+ 1 file changed, 13 insertions(+), 1 deletion(-)
+
+diff --git a/serial/st,stm32-uart.yaml b/serial/st,stm32-uart.yaml
+index 2ed5261..c0166ce 100644
+--- a/serial/st,stm32-uart.yaml
++++ b/serial/st,stm32-uart.yaml
+@@ -20,7 +20,19 @@ properties:
+     maxItems: 1
+ 
+   interrupts:
+-    maxItems: 1
++    minItems: 1
++    items:
++      - description: USART interrupt
++      - description:
++          Interrupt of a line that wakes the host while the USART sleeps, as
++          the CTS line of a peer holding the data it sends while RTS is
++          deasserted
++
++  interrupt-names:
++    minItems: 1
++    items:
++      - const: event
++      - const: wakeup
+ 
+   clocks:
+     maxItems: 1
+-- 
+2.45.2

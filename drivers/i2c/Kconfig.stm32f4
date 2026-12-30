@@ -1,0 +1,20 @@
+# SPDX-FileCopyrightText: 2026 Core Devices LLC
+# SPDX-License-Identifier: Apache-2.0
+
+config I2C_STM32F4
+    bool "ST STM32F4 I2C controller"
+    default y
+    depends on DT_HAS_ST_STM32F4_I2C_ENABLED || DT_HAS_GD_GD32E507_I2C_ENABLED
+    select CLK
+    select GPIO
+    select PINCTRL
+    help
+      The I2C controllers of the STM32F4, and those alike of the GD32E507,
+      in master mode.
+
+config I2C_STM32F4_IRQ_PRIO
+    int "Interrupt priority"
+    default 0
+    depends on I2C_STM32F4
+    help
+      Priority of the controller interrupts.

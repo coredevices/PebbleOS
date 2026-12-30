@@ -27,7 +27,7 @@
  *   .write = prv_write,
  * };
  *
- * PBL_SHELL_DEFINE(shell_uart, "pebble> ", &s_api, NULL);
+ * PBL_SHELL_DEFINE(shell_uart, "pbl> ", &s_api, NULL);
  *
  * void uart_rx_isr(char c) {
  *   pbl_shell_input_from_isr(&shell_uart, c);
@@ -63,6 +63,11 @@ struct pbl_shell_ctx {
   volatile uint8_t rx_head;
   volatile uint8_t rx_tail;
   char rx[CONFIG_SHELL_RX_BUFF_SIZE];
+#ifdef CONFIG_SHELL_HISTORY
+  uint16_t hist_len;
+  uint16_t hist_pos;
+  char hist[CONFIG_SHELL_HISTORY_BUFF_SIZE];
+#endif
 };
 /** @endcond */
 

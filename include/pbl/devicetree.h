@@ -16,5 +16,5 @@
  * @param compatible Compatible of the driver, punctuation replaced by underscores.
  */
 // clang-format off
-#define PBL_DT_INSTANCES(compatible) PBL_DT_STRINGIFY(devicetree/instances/compatible.inc)
+#define PBL_DT_INSTANCES(compatible) PBL_DT_STRINGIFY(pbl/devicetree/instances/compatible.inc)
 // clang-format on

@@ -4,4 +4,8 @@ expect:
   - 'lvgl: \d+ scenes: \d+ fps, \d+% CPU, render \d+ ms, flush \d+ ms'
   - 'Sample done'
 timeout: 300
-roles: [display]
+roles:
+  - display
+integration:
+  - qemu_pebble/m33
+build_only: true

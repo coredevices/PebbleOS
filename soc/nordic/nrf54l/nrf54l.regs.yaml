@@ -1,0 +1,15 @@
+# SPDX-FileCopyrightText: 2026 Core Devices LLC
+# SPDX-License-Identifier: Apache-2.0
+
+# Blocks the SoC code of the application core reaches without a device
+config: SOC_NRF54L_CPUAPP
+labels:
+  - ficr
+  - tampc
+  - tad
+  - rramc
+  - oscillators
+  - radio
+  - icache
+  - clock
+  - memconf

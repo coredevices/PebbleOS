@@ -31,5 +31,7 @@ static int prv_cmd_rx_disable(const struct pbl_shell *sh, size_t argc, char **ar
   return 0;
 }
 
-PBL_SHELL_SUBCMD_ADD(sub_sys, rx_disable, nullptr, "Disable the console RX <seconds>",
+PBL_SHELL_SUBCMD_SET_CREATE(sub_console);
+PBL_SHELL_CMD_REGISTER(console, sub_console, "Console", nullptr);
+PBL_SHELL_SUBCMD_ADD(sub_console, rx_disable, nullptr, "Disable the console RX <seconds>",
                      prv_cmd_rx_disable, 2, 0);

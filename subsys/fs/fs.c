@@ -12,6 +12,7 @@
 #include <pbl/kernel/assert.h>
 #include <pbl/kernel/malloc.h>
 #include <pbl/kernel/mutex.h>
+#include <pbl/kernel/sem.h>
 #include <pbl/logging/logging.h>
 #include <pbl/util/list.h>
 #include <pbl/util/misc.h>
@@ -24,7 +25,8 @@ struct pbl_fs_watch {
   uint32_t events;
   pbl_fs_watch_cb_t cb;
   void *user_data;
-  bool pending;
+  unsigned int refs;
+  struct pbl_sem *removed;
 };
 
 static PBL_MUTEX_DEFINE(s_mounts_lock);
@@ -71,13 +73,24 @@ static bool prv_path_is(const char *path, const struct pbl_fs_mount *mp, const c
          (strcmp(path + len + 1, name) == 0);
 }
 
+// A watch stays linked while its callback runs, so the walk can resume from it
 static void prv_watch_notify(const char *path, uint32_t event) {
   pbl_mutex_lock(&s_watches_lock, PBL_FOREVER);
   for (ListNode *n = s_watches; n != nullptr; n = list_get_next(n)) {
     struct pbl_fs_watch *w = PBL_CONTAINER_OF(n, struct pbl_fs_watch, node);
 
-    if (((w->events & event) != 0) && (strcmp(w->path, path) == 0)) {
-      w->cb(w->user_data);
+    if ((w->removed != nullptr) || ((w->events & event) == 0) || (strcmp(w->path, path) != 0)) {
+      continue;
+    }
+
+    w->refs++;
+    pbl_mutex_unlock(&s_watches_lock);
+    w->cb(w->user_data);
+    pbl_mutex_lock(&s_watches_lock, PBL_FOREVER);
+    w->refs--;
+
+    if ((w->refs == 0) && (w->removed != nullptr)) {
+      pbl_sem_give(w->removed);
     }
   }
   pbl_mutex_unlock(&s_watches_lock);
@@ -296,18 +309,25 @@ int pbl_fs_close(struct pbl_fs_file *file) {
     return -EBADF;
   }
 
-  // Watches are matched while the backend still holds the name, and run once it is closed
-  bool notify = false;
+  // The path is built while the backend still holds the name, and notified once it is closed
+  char *path = nullptr;
   if (((file->flags & PBL_FS_O_WRITE) != 0) && (file->name != nullptr)) {
+    bool match = false;
     pbl_mutex_lock(&s_watches_lock, PBL_FOREVER);
-    for (ListNode *n = s_watches; n != nullptr; n = list_get_next(n)) {
+    for (ListNode *n = s_watches; (n != nullptr) && !match; n = list_get_next(n)) {
       struct pbl_fs_watch *w = PBL_CONTAINER_OF(n, struct pbl_fs_watch, node);
-      w->pending =
+      match =
           ((w->events & PBL_FS_WATCH_CLOSED) != 0) && prv_path_is(w->path, file->mp, file->name);
-      notify |= w->pending;
     }
-    if (!notify) {
-      pbl_mutex_unlock(&s_watches_lock);
+    pbl_mutex_unlock(&s_watches_lock);
+
+    if (match) {
+      size_t mnt_len = file->mp->mnt_point_len;
+      size_t name_len = strlen(file->name);
+      path = pbl_malloc_check(mnt_len + 1 + name_len + 1);
+      memcpy(path, file->mp->mnt_point, mnt_len);
+      path[mnt_len] = '/';
+      memcpy(&path[mnt_len + 1], file->name, name_len + 1);
     }
   }
 
@@ -316,16 +336,32 @@ int pbl_fs_close(struct pbl_fs_file *file) {
     ret = file->mp->ops->close(file);
   }
 
-  if (notify) {
-    for (ListNode *n = s_watches; n != nullptr; n = list_get_next(n)) {
-      struct pbl_fs_watch *w = PBL_CONTAINER_OF(n, struct pbl_fs_watch, node);
-      if (w->pending && (ret == 0)) {
-        w->cb(w->user_data);
-      }
-      w->pending = false;
+  if (path != nullptr) {
+    if (ret == 0) {
+      prv_watch_notify(path, PBL_FS_WATCH_CLOSED);
     }
-    pbl_mutex_unlock(&s_watches_lock);
+    pbl_free(path);
   }
+
+  *file = (struct pbl_fs_file){};
+
+  return ret;
+}
+
+int pbl_fs_discard(struct pbl_fs_file *file) {
+  if (file->mp == nullptr) {
+    return -EBADF;
+  }
+
+  if ((file->flags & PBL_FS_O_REPLACE) == 0) {
+    return -EINVAL;
+  }
+
+  if (file->mp->ops->discard == nullptr) {
+    return -ENOTSUP;
+  }
+
+  int ret = file->mp->ops->discard(file);
 
   *file = (struct pbl_fs_file){};
 
@@ -501,10 +537,21 @@ struct pbl_fs_watch *pbl_fs_watch_add(const char *path, uint32_t events, pbl_fs_
 }
 
 void pbl_fs_watch_remove(struct pbl_fs_watch *watch) {
+  struct pbl_sem idle;
+  pbl_sem_init(&idle, 0, 1);
+
   pbl_mutex_lock(&s_watches_lock, PBL_FOREVER);
-  PBL_ASSERTN(list_contains(s_watches, &watch->node));
+  PBL_ASSERTN(list_contains(s_watches, &watch->node) && (watch->removed == nullptr));
+  watch->removed = &idle;
+  while (watch->refs > 0) {
+    pbl_mutex_unlock(&s_watches_lock);
+    pbl_sem_take(&idle, PBL_FOREVER);
+    pbl_mutex_lock(&s_watches_lock, PBL_FOREVER);
+  }
   list_remove(&watch->node, &s_watches, nullptr);
   pbl_mutex_unlock(&s_watches_lock);
+
+  pbl_sem_deinit(&idle);
 
   pbl_free(watch->path);
   pbl_free(watch);

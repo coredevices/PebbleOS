@@ -27,8 +27,10 @@ extensions = [
     "myst_parser",
     "sphinx_copybutton",
     "sphinx_design",
+    "sphinxcontrib.images",
     "sphinxcontrib.mermaid",
     "matplotlib.sphinxext.plot_directive",
+    "pbl_tiles",
     "pbl_docs",
     "pbl_samples",
     "pbl_playground",
@@ -38,6 +40,8 @@ extensions = [
 exclude_patterns = ["_build", "_apidoc", "_ext", "Thumbs.db", ".DS_Store"]
 
 nitpicky = True
+
+images_config = {"cache_path": "_build/images", "download": False}
 
 # -- Options for HTML output -------------------------------------------------
 # https://www.sphinx-doc.org/en/master/usage/configuration.html#options-for-html-output
@@ -58,6 +62,8 @@ html_theme_options = {
     "dark_logo": "_static/images/logo.svg",
     "accent_color": "tomato",
     "github_url": "https://github.com/coredevices/pebbleos",
+    "ethical_ads_publisher": "",
+    "foot_socials": [],
     "nav_links": [
         {"title": "Getting started", "url": "getting_started/index"},
         {"title": "Architecture", "url": "architecture/index"},
@@ -80,11 +86,11 @@ pbl_playground_prebuilt = os.path.exists(
 )
 pbl_playground = pbl_playground_prebuilt or "READTHEDOCS" not in os.environ
 
-# Boards the playground offers, with their label; the first one is the default
-pbl_playground_boards = {
-    "native_emery/wasm": "Pebble Time 2",
-    "native_gabbro/wasm": "Pebble Round 2",
-    "native_flint/wasm": "Pebble 2 Duo",
+# Platforms the playground offers, with their label; the first one is the default
+pbl_playground_platforms = {
+    "emery": "Pebble Time 2",
+    "gabbro": "Pebble Round 2",
+    "flint": "Pebble 2 Duo",
 }
 
 # Toctree entries only take URLs: placeholders for paths of the build

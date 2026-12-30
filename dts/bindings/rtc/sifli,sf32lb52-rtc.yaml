@@ -18,7 +18,11 @@ allOf:
 
 properties:
   compatible:
-    const: sifli,sf32lb52-rtc
+    oneOf:
+      - const: sifli,sf32lb52-rtc
+      - items:
+          - const: sifli,sf32lb57-rtc
+          - const: sifli,sf32lb52-rtc
 
   reg:
     maxItems: 1

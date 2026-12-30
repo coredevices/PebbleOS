@@ -60,7 +60,6 @@ class RunnerConfig(NamedTuple):
     """Inputs a runner needs to execute a command, independent of the frontend."""
 
     board_dir: str  # boards/<board>
-    soc: str | None = None  # CONFIG_SOC, e.g. "NRF52", "SF32LB52"
     hex_file: str | None = None
     flash_files: tuple = ()  # Intel HEX files to flash, in order
     elf_file: str | None = None
@@ -77,13 +76,13 @@ class RunnerConfig(NamedTuple):
     extra_args: tuple = ()  # passed on to the program a runner starts
     tty: str | None = None  # the device's serial port
     probe: str | None = None  # the debug probe, as the runner names it
-    watch: object | None = None  # pbl.lab.Watch, from the lab
+    device: object | None = None  # pbl.lab.Device, from the lab
     dry_run: bool = False
 
 
 class Runner(ABC):
     name = None
-    #: What the runner uses of a lab's watch: "serial" and/or "probe".
+    #: What the runner uses of a lab's device: "serial" and/or "probe".
     lab_ports = ()
 
     def __init__(self, cfg):
@@ -126,9 +125,7 @@ class Runner(ABC):
     def run(self, command):
         caps = self.capabilities()
         if command not in caps.commands:
-            raise UnsupportedOperation(
-                f"{self.name} runner does not support {command}"
-            )
+            raise UnsupportedOperation(f"{self.name} runner does not support {command}")
         if command == "flash" and self.cfg.data_files and not caps.flash_data:
             raise UnsupportedOperation(
                 f"{self.name} runner does not support writing files to the flash"
@@ -150,11 +147,11 @@ class Runner(ABC):
         locks = []
         if "serial" in self.lab_ports:
             locks.append((lock.serial_key(self.cfg.tty), f"serial port {self.cfg.tty}"))
-        if "probe" in self.lab_ports and self.cfg.watch is not None:
+        if "probe" in self.lab_ports and self.cfg.device is not None:
             locks.append(
                 (
-                    lock.probe_key(self.cfg.watch.name),
-                    f"watch {self.cfg.watch.name}'s debug probe",
+                    lock.probe_key(self.cfg.device.name),
+                    f"device {self.cfg.device.name}'s debug probe",
                 )
             )
         return locks
@@ -183,9 +180,7 @@ class Runner(ABC):
             print("[dry-run] " + cmd)
             return 0
         print(cmd, flush=True)
-        return subprocess.call(
-            [str(a) for a in argv], cwd=cwd, env=self._env(env)
-        )
+        return subprocess.call([str(a) for a in argv], cwd=cwd, env=self._env(env))
 
     def gdb_port(self, default):
         return self.cfg.gdb_port or default
@@ -201,7 +196,9 @@ class Runner(ABC):
 
         gdb = self.cfg.gdb or find_gdb_path()
         if gdb is None:
-            raise RunnerError("no arm-none-eabi-gdb found, is the SDK installed?")
+            raise RunnerError(
+                "no gdb of the cross toolchain found, is the SDK installed?"
+            )
         if gdb.endswith("-py") and not self.cfg.dry_run and not _runs(gdb):
             # The Python-enabled gdb links against a specific Python version
             print(

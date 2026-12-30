@@ -1,0 +1,348 @@
+/* SPDX-FileCopyrightText: 2024 Google LLC */
+/* SPDX-License-Identifier: Apache-2.0 */
+
+#include <stdlib.h>
+
+#include <pbl/analytics/analytics.h>
+#include <pbl/kernel/assert.h>
+#include <pbl/kernel/fatal.h>
+#include <pbl/kernel/work.h>
+#include <pbl/logging/logging.h>
+#include <pbl/util/size.h>
+
+#include <pebble/applib/accel_service_private.h>
+#include <pebble/core/event_loop.h>
+#include <pebble/core/input_buttons.h>
+#include <pebble/core/pebble_tasks.h>
+#include <pebble/services/accel_manager.h>
+#include <pebble/services/battery/battery_charger.h>
+#include <pebble/services/runlevel.h>
+#include <pebble/services/stationary.h>
+#include <pebble/shell/prefs.h>
+#include <pebble/syscalls.h>
+#include <pebble/ui/modals/modal_manager.h>
+#include <resource/resource_ids.auto.h>
+
+PBL_LOG_MODULE_DEFINE(service_stationary, CONFIG_SERVICE_STATIONARY_LOG_LEVEL);
+
+#define STATIONARY_PEEKING_TIME_MINS              5
+#define STATIONARY_WAIT_BEFORE_ENGAGING_TIME_MINS 30
+#define ACCEL_MAX_IDLE_DELTA                      50
+
+#define DEBUG_STATIONARY 0
+
+//! Used for describing the stationary event reason in analytics
+typedef enum {
+  StationaryAnalyticsEnterNormally,
+  StationaryAnalyticsEnterFromPeek,
+  StationaryAnalyticsExitNormally,
+  StationaryAnalyticsExitToPeek,
+  StationaryAnalyticsEnterCharging,
+  StationaryAnalyticsExitCharging,
+  StationaryAnalyticsEnableStationaryMode,
+  StationaryAnalyticsDisableStationaryMode
+} StationaryAnalytics;
+
+//! The possible states that the watch can be in regarding stationary mode
+typedef enum {
+  StationaryStateAwake,
+  StationaryStateStationary,
+  StationaryStatePeeking,
+  StationaryStateDisabled,
+} StationaryState;
+
+//! The actions we take upon state transitions
+typedef enum {
+  StationaryActionGoToSleep,
+  StationaryActionWakeUp,
+  StationaryActionEnableStationary,
+  StationaryActionDisableStationary
+} StationaryAction;
+
+static AccelData s_last_accel_data;
+static AccelServiceState *s_accel_session;
+static struct pbl_wallclock_work s_accel_stationary_timer_info;
+static StationaryState s_current_state = StationaryStateDisabled;
+static uint8_t s_stationary_count_down = STATIONARY_WAIT_BEFORE_ENGAGING_TIME_MINS;
+static bool s_stationary_mode_inhibit = true;
+
+static void prv_handle_action(StationaryAction action);
+
+// Compute and return the device's delta position to help determine movement as idle.
+static uint32_t prv_compute_delta_pos(AccelData *cur_pos, AccelData *last_pos) {
+  return (abs(last_pos->x - cur_pos->x) + abs(last_pos->y - cur_pos->y) +
+          abs(last_pos->z - cur_pos->z));
+}
+
+//! The orientation of the accelerometer is checked every minute. If the orientation
+//! has not changed by a significant amount, we consider it as stationary.
+static bool prv_update_and_check_accel_is_stationary(void) {
+  AccelData last_accel_data = s_last_accel_data;
+  sys_accel_manager_peek(&s_last_accel_data);
+  return prv_compute_delta_pos(&last_accel_data, &s_last_accel_data) < ACCEL_MAX_IDLE_DELTA;
+}
+
+static bool prv_is_allowed_to_run(void) {
+  return (stationary_get_enabled() && !s_stationary_mode_inhibit);
+}
+
+static void prv_update_stationary_enabled(void *data) {
+  if (!battery_is_usb_connected() && prv_is_allowed_to_run()) {
+    prv_handle_action(StationaryActionEnableStationary);
+  } else {
+    prv_handle_action(StationaryActionDisableStationary);
+  }
+}
+
+void stationary_handle_battery_connection_change_event(void) {
+  PBL_LOG_DBG("Stationary mode battery state change event received");
+  if (battery_is_usb_connected()) {
+  } else {
+  }
+  prv_update_stationary_enabled(nullptr);
+}
+
+//! A movement of the watch will make the watch wake up. In this state, the watch
+//! will have a low tap threshold, so it will be sensitive to motion
+static void prv_accel_tap_handler(AccelAxisType axis, int32_t direction) {
+  prv_handle_action(StationaryActionWakeUp);
+}
+
+static void prv_button_handler(void *data, void *context) {
+  if (button_event_unpack(data).down) {
+    prv_handle_action(StationaryActionWakeUp);
+  }
+}
+
+static struct pbl_wire_subscriber s_button_subscriber = {
+  .chan = &button_chan,
+  .fn = prv_button_handler,
+};
+
+//! If the watch is determined to be motionless for 30 minutes, it will go to sleep
+static void prv_watch_is_motionless(void) {
+  // Check if we should enable stationary mode and disabled unneeded features
+  if (s_stationary_count_down > 0) {
+    PBL_LOG_DBG("Countdown to stationary: %d", s_stationary_count_down);
+    s_stationary_count_down--;
+  } else {
+    prv_handle_action(StationaryActionGoToSleep);
+  }
+}
+
+//! The orientation of the accelerometer is checked every minute. If the orientation has
+//! changed by a significant amount, we consider the watch as in motion, and restart the
+//! stationary counter
+static void prv_watch_is_in_motion(void) {
+  prv_handle_action(StationaryActionWakeUp);
+}
+
+static void prv_stationary_check_launcher_task_cb(void *unused_data) {
+  if (prv_update_and_check_accel_is_stationary()) {
+    prv_watch_is_motionless();
+  } else {
+    prv_watch_is_in_motion();
+  }
+}
+
+//! Called every minute to determine whether any motion has occurred since the last time
+//! the call was made. The current position is updated at this time
+static void prv_stationary_check_timer_cb(struct pbl_work *work) {
+  //! All stationary events need to be handled by Main
+  main_work_call(prv_stationary_check_launcher_task_cb, nullptr);
+}
+
+bool stationary_get_enabled(void) {
+  return shell_prefs_get_stationary_enabled();
+}
+
+void stationary_set_enabled(bool enabled) {
+  shell_prefs_set_stationary_enabled(enabled);
+}
+
+void stationary_handle_prefs_changed(void) {
+  main_work_call(prv_update_stationary_enabled, nullptr);
+}
+
+void stationary_run_level_enable(bool enable) {
+#ifndef CONFIG_SERVICE_STATIONARY_MODE
+  return;
+#endif
+
+  const bool inhibit = !enable;
+  if (inhibit == s_stationary_mode_inhibit) {
+    return;
+  }
+  s_stationary_mode_inhibit = inhibit;
+  main_work_call(prv_update_stationary_enabled, nullptr);
+}
+
+void stationary_wake_up(void) {
+  if (!prv_is_allowed_to_run()) {
+    return;
+  }
+  prv_handle_action(StationaryActionWakeUp);
+}
+
+static void prv_reset_stationary_counter(void) {
+  s_stationary_count_down = STATIONARY_WAIT_BEFORE_ENGAGING_TIME_MINS;
+}
+
+static void prv_enter_awake_state(void) {
+  prv_reset_stationary_counter();
+  s_current_state = StationaryStateAwake;
+}
+
+//! The accelerometer tap threshold will be set very low, so a small motion will wake
+//! the watch back up
+static void prv_enter_stationary_state(void) {
+  PBL_ANALYTICS_TIMER_START(stationary_time_ms);
+
+  PBL_LOG_INFO("Entering stationary");
+  services_set_runlevel(RunLevel_Stationary);
+
+  s_accel_session = accel_session_create();
+  accel_session_shake_subscribe(s_accel_session, prv_accel_tap_handler);
+
+  accel_enable_high_sensitivity(true);
+
+  s_current_state = StationaryStateStationary;
+}
+
+static void prv_exit_stationary(void) {
+  accel_enable_high_sensitivity(false);
+
+  accel_session_shake_unsubscribe(s_accel_session);
+  accel_session_delete(s_accel_session);
+
+  PBL_LOG_INFO("Exiting stationary");
+  services_set_runlevel(RunLevel_Normal);
+
+  PBL_ANALYTICS_TIMER_STOP(stationary_time_ms);
+}
+
+static void prv_enter_peek_state(void) {
+  //! When exiting out of stationary, we aren't certain that this wasn't caused by noise yet
+  //! we set the counter to a small value in case there is no motion right after
+  s_stationary_count_down = STATIONARY_PEEKING_TIME_MINS;
+  prv_exit_stationary();
+  s_current_state = StationaryStatePeeking;
+}
+
+static void prv_enter_disabled_state(void) {
+  pbl_wire_unsubscribe(&s_button_subscriber);
+  pbl_wallclock_work_stop(&s_accel_stationary_timer_info);
+  s_current_state = StationaryStateDisabled;
+}
+
+static void prv_exit_disabled_state(void) {
+  s_stationary_count_down = STATIONARY_WAIT_BEFORE_ENGAGING_TIME_MINS;
+  pbl_wire_subscribe(&s_button_subscriber);
+
+#if DEBUG_STATIONARY
+  pbl_wallclock_work_start(&pbl_sys_workq_high, &s_accel_stationary_timer_info, 1, 1);
+#else
+  pbl_wallclock_work_start(&pbl_sys_workq_high, &s_accel_stationary_timer_info, 60, 1);
+#endif
+  s_current_state = StationaryStateAwake;
+}
+
+static void prv_handle_awake_action(StationaryAction action) {
+  switch (action) {
+    case StationaryActionGoToSleep:
+      prv_enter_stationary_state();
+      break;
+    case StationaryActionWakeUp:
+      prv_reset_stationary_counter();
+      break;
+    case StationaryActionEnableStationary:
+      break;
+    case StationaryActionDisableStationary:
+      prv_enter_disabled_state();
+      break;
+    default:
+      pbl_panic();
+  }
+}
+
+static void prv_handle_stationary_action(StationaryAction action) {
+  switch (action) {
+    case StationaryActionGoToSleep:
+      break;
+    case StationaryActionWakeUp:
+      prv_enter_peek_state();
+      break;
+    case StationaryActionEnableStationary:
+      break;
+    case StationaryActionDisableStationary:
+      prv_exit_stationary();
+      prv_enter_disabled_state();
+      break;
+    default:
+      pbl_panic();
+  }
+}
+
+static void prv_handle_peeking_action(StationaryAction action) {
+  switch (action) {
+    case StationaryActionGoToSleep:
+      prv_enter_stationary_state();
+      break;
+    case StationaryActionWakeUp:
+      prv_enter_awake_state();
+      break;
+    case StationaryActionEnableStationary:
+      break;
+    case StationaryActionDisableStationary:
+      prv_enter_disabled_state();
+      break;
+    default:
+      pbl_panic();
+  }
+}
+
+static void prv_handle_disabled_action(StationaryAction action) {
+  switch (action) {
+    case StationaryActionGoToSleep:
+      break;
+    case StationaryActionWakeUp:
+      // No-op here. Awake gives us the same runlevel as Disabled, so no harm in just staying in
+      // the disabled state. Could potentially be caused in races where we tap or press a button
+      // to wake us up from stationary while we're being disabled.
+      break;
+    case StationaryActionEnableStationary:
+      prv_exit_disabled_state();
+      break;
+    case StationaryActionDisableStationary:
+      break;
+    default:
+      pbl_panic();
+  }
+}
+
+typedef void (*StationaryActionHandler)(StationaryAction action);
+
+static void prv_handle_action(StationaryAction action) {
+  // we need to be on Main so that we subscribe to event services
+  // for Main
+  PBL_ASSERT_TASK(PebbleTask_Main);
+  PBL_LOG_DBG("Stationary: state %d action %d", s_current_state, action);
+
+  static StationaryActionHandler const prv_action_jump_table[] = {
+    [StationaryStateAwake] = prv_handle_awake_action,
+    [StationaryStateStationary] = prv_handle_stationary_action,
+    [StationaryStatePeeking] = prv_handle_peeking_action,
+    [StationaryStateDisabled] = prv_handle_disabled_action
+  };
+  PBL_ASSERTN(s_current_state < PBL_ARRAY_SIZE(prv_action_jump_table));
+  prv_action_jump_table[s_current_state](action);
+}
+
+static void prv_setup_callback_info(void) {
+  //! Timer callback to check whether the watch is stationary every minute
+  pbl_wallclock_work_init(&s_accel_stationary_timer_info, prv_stationary_check_timer_cb);
+}
+
+void stationary_init(void) {
+  prv_setup_callback_info();
+}

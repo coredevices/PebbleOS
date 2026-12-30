@@ -1,0 +1,5 @@
+# nucleo_g431rb board configuration
+
+CONFIG_SOC_STM32G431=y
+
+CONFIG_UART=y

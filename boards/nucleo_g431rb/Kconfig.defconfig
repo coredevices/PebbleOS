@@ -1,0 +1,6 @@
+# SPDX-FileCopyrightText: 2026 Core Devices LLC
+# SPDX-License-Identifier: Apache-2.0
+
+# 128 KiB of embedded flash
+config FLASH_SIZE
+    default 0x20000

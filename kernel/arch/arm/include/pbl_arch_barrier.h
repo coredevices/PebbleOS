@@ -3,8 +3,10 @@
 
 #pragma once
 
-// Cortex-M cores are in order and do not reorder memory against device
-// accesses; only the compiler can.
-#define arch_mb()  __asm volatile("" ::: "memory")
-#define arch_rmb() __asm volatile("" ::: "memory")
-#define arch_wmb() __asm volatile("" ::: "memory")
+// A DSB completes accesses, draining the write buffer that a device access on another bus could
+// otherwise pass; a DMB only orders them. M-profile cores take the full-system option alone.
+#define arch_mb()      __asm volatile("dsb 0xf" ::: "memory")
+#define arch_rmb()     __asm volatile("dsb 0xf" ::: "memory")
+#define arch_wmb()     __asm volatile("dsb 0xf" ::: "memory")
+#define arch_dma_rmb() __asm volatile("dmb 0xf" ::: "memory")
+#define arch_dma_wmb() __asm volatile("dmb 0xf" ::: "memory")

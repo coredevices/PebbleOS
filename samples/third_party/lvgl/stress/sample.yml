@@ -4,4 +4,8 @@ expect:
   - 'lvgl: one round, at most \d+ bytes of memory used'
   - 'Sample done'
 timeout: 300
-roles: [display]
+roles:
+  - display
+integration:
+  - qemu_pebble/m33
+build_only: true

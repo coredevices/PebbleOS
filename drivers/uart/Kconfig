@@ -4,68 +4,33 @@
 menuconfig UART
     bool "UART"
     help
-      UART Drivers
+      UART class (pbl/drivers/uart.h) and its drivers.
+
+config UART_HAS_BT_HCI
+    bool
+    help
+      The board has a UART for a host Bluetooth controller, its
+      bt_hci_uart role.
 
 if UART
 
-config UART_NRF5
-    bool "Nordic nRF5 UART Controller"
-    default y
-    depends on DT_HAS_NORDIC_NRF52832_UARTE_ENABLED
-    select GPIO
+config UART_TX_BUF_SIZE
+    int "Transmit buffer size in bytes"
+    default 1024
     help
-      Support for the Nordic nRF5 UART controller.
+      Size of the buffer each port queues output in, for its interrupt
+      to send. A writer waits only while it is full.
 
-config UART_NRF5_IRQ_PRIO
-    int "Interrupt priority"
-    default 7
-    depends on UART_NRF5
-    help
-      Priority of the port interrupts.
-
-config UART_SF32LB
-    bool "SiFli SF32LB UART Controller"
-    default y
-    depends on DT_HAS_SIFLI_SF32LB52_USART_ENABLED
-    select CLK
-    select DMA
-    select PINCTRL
-    help
-      Support for the SiFli SF32LB UART controller.
-
-config UART_SF32LB_IRQ_PRIO
-    int "Interrupt priority"
-    default 5
-    depends on UART_SF32LB
-    help
-      Priority of the port interrupts.
-
-config UART_QEMU
-    bool "QEMU Simple UART"
-    default y
-    depends on DT_HAS_QEMU_PEBBLE_SIMPLE_UART_ENABLED
-    help
-      Support for the QEMU simple UART peripheral.
-
-config UART_QEMU_IRQ_PRIO
-    int "Interrupt priority"
-    default 5
-    depends on UART_QEMU
-    help
-      Priority of the port interrupts.
-
-config UART_POSIX
-    bool "POSIX UART"
-    default y if SOC_POSIX
-    help
-      UART backed by a host file descriptor.
-
-config UART_POSIX_BT_HCI
-    bool "Bluetooth HCI port"
-    default y
-    depends on UART_POSIX
-    help
-      Port for a host Bluetooth controller, attached with the -b option.
+rsource "Kconfig.gd32"
+rsource "Kconfig.nrf5"
+rsource "Kconfig.nrf54l"
+rsource "Kconfig.pac55xx"
+rsource "Kconfig.sf32lb"
+rsource "Kconfig.stm32"
+rsource "Kconfig.pl011"
+rsource "Kconfig.qemu"
+rsource "Kconfig.rtt"
+rsource "Kconfig.posix"
 
 config UART_SHELL
     bool "Shell commands"

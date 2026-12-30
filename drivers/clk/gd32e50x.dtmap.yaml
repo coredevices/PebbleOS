@@ -1,0 +1,27 @@
+# SPDX-FileCopyrightText: 2026 Core Devices LLC
+# SPDX-License-Identifier: Apache-2.0
+
+compatible: gd,gd32e507-rcu
+config: CLK_GD32E50X
+class: clk
+symbol: pbl_clk_gd32e50x
+define: PBL_CLK_GD32E50X_DEFINE
+args:
+  - name: true
+  - reg: 0
+  - reg: 0
+    of: gd,pmu
+  - clock: hxtal
+    optional: true
+  - clock: lxtal
+    optional: true
+  - assigned-clocks: PBL_CLK_ASSIGNED
+    optional: true
+ids:
+  clock:
+    cell: 0
+    header: dt-bindings/clock/gd,gd32e507-rcu.h
+    prefix: GD32E507_RCU_CLK_
+    values:
+      header: pbl/drivers/clk/gd32e50x.h
+      prefix: GD32E50X_CLK_

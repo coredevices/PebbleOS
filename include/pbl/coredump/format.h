@@ -14,8 +14,8 @@
  *
  * An image is a @ref pbl_coredump_image_hdr followed by chunks, each a @ref pbl_coredump_chunk_hdr
  * and a payload, up to one with the key @ref PBL_COREDUMP_CHUNK_TERMINATOR. All fields are
- * little-endian. Registers are stored in the order r0-r12, sp, lr, pc, xpsr, the same order as
- * @ref pbl_thread_reg.
+ * little-endian. Registers are stored in the order r0-r12, sp, lr, pc, xpsr, as
+ * @ref pbl_coredump_reg indexes them.
  * @{
  */
 
@@ -23,6 +23,28 @@
 #define PBL_COREDUMP_MAGIC 0xF00DCAFE
 /** @brief Value of @ref pbl_coredump_image_hdr::version. */
 #define PBL_COREDUMP_VERSION 1
+
+/** @brief Index of a core register in @ref pbl_coredump_thread::registers, those of Arm. */
+enum pbl_coredump_reg {
+  PBL_COREDUMP_REG_R0,
+  PBL_COREDUMP_REG_R1,
+  PBL_COREDUMP_REG_R2,
+  PBL_COREDUMP_REG_R3,
+  PBL_COREDUMP_REG_R4,
+  PBL_COREDUMP_REG_R5,
+  PBL_COREDUMP_REG_R6,
+  PBL_COREDUMP_REG_R7,
+  PBL_COREDUMP_REG_R8,
+  PBL_COREDUMP_REG_R9,
+  PBL_COREDUMP_REG_R10,
+  PBL_COREDUMP_REG_R11,
+  PBL_COREDUMP_REG_R12,
+  /** Stack pointer, with the exception frame popped. */
+  PBL_COREDUMP_REG_SP,
+  PBL_COREDUMP_REG_LR,
+  PBL_COREDUMP_REG_PC,
+  PBL_COREDUMP_REG_XPSR,
+};
 
 /** @brief Number of core registers in a record: r0-r12, sp, lr, pc and xpsr. */
 #define PBL_COREDUMP_NUM_REGISTERS 17
@@ -44,7 +66,7 @@
 struct PBL_PACKED pbl_coredump_image_hdr {
   /** @ref PBL_COREDUMP_MAGIC. */
   uint32_t magic;
-  /** See @c include/pebbleos/chip_id.h. */
+  /** See @ref util_core_id. */
   uint32_t core_number : 8;
   /** @ref PBL_COREDUMP_VERSION. */
   uint32_t version : 24;

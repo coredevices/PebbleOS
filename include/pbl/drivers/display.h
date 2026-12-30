@@ -8,7 +8,6 @@
 #include <stdint.h>
 
 #include <pbl/device.h>
-#include <pbl/drivers/ram.h>
 
 /**
  * @defgroup drivers_display Display
@@ -38,21 +37,52 @@
  *
  * An update runs in the background and reports its outcome to a callback run from the display's
  * interrupt, or before pbl_display_update() returns for displays that update synchronously. The
- * display may modify the updated rows while it runs, but restores them before the callback. Calls
- * are made from task context and return 0 or a negative errno: @c -EBUSY while an update is in
+ * display may modify the updated rows while it runs, but restores them before the callback.
+ *
+ * An update of a display whose driver can abort one ends with @c -ETIMEDOUT when it does not
+ * complete within CONFIG_DISPLAY_UPDATE_TIMEOUT_MS, as when the panel stops answering. Calls are
+ * made from task context and return 0 or a negative errno: @c -EBUSY while an update is in
  * progress, @c -EINVAL for an invalid row range and @c -ENODEV if the display is not ready.
+ *
+ * A display that stages its updates in a transfer buffer may take fewer rows per update than it
+ * has, pbl_display_max_update_rows(), to keep that buffer small: callers send a larger range in
+ * bands of that many rows, one update after the other. pbl_display_update_sync() does so itself.
+ *
+ * A caller without the memory for a whole frame draws an area at a time in a buffer that only
+ * holds that area, and sends each with pbl_display_write(), on a display whose driver takes areas
+ * by themselves, as pbl_display_takes_areas() tells.
  * @{
  */
 
-/** @brief Pixel formats of the framebuffer. */
+/**
+ * @brief Pixel formats of the framebuffer.
+ *
+ * Pixels smaller than a byte start from its least significant bits, the leftmost first, and rows
+ * end at a byte. Channels are listed from the most significant bit, X bits being ignored.
+ */
 enum pbl_display_format {
-  /** 1 bit per pixel, leftmost pixel in the least significant bit, set for white. */
+  /** 1 bit per pixel, set for white. */
   PBL_DISPLAY_FORMAT_MONO,
-  /** 8 bits per pixel, 2 bits per alpha, red, green and blue, from the most significant bit. */
-  PBL_DISPLAY_FORMAT_ARGB2222,
-  /** 16 bits per pixel, little-endian, 5 bits of red, 6 of green and 5 of blue, from the most
-   *  significant bit. */
+  /** 2 bits of gray per pixel. */
+  PBL_DISPLAY_FORMAT_L2,
+  /** 4 bits of gray per pixel. */
+  PBL_DISPLAY_FORMAT_L4,
+  /** 8 bits of gray per pixel. */
+  PBL_DISPLAY_FORMAT_L8,
+  /** 4 bits per pixel, 1 per red, green and blue. */
+  PBL_DISPLAY_FORMAT_XRGB1111,
+  /** 8 bits per pixel, 2 per red, green and blue. */
+  PBL_DISPLAY_FORMAT_XRGB2222,
+  /** 8 bits per pixel, an index into the palette set with pbl_display_set_palette(). */
+  PBL_DISPLAY_FORMAT_I8,
+  /** 16 bits per pixel, little-endian, 5 bits of red, 6 of green and 5 of blue. */
   PBL_DISPLAY_FORMAT_RGB565,
+  /** RGB565, big-endian. */
+  PBL_DISPLAY_FORMAT_RGB565_BE,
+  /** 24 bits per pixel, 8 per red, green and blue, blue in the first byte. */
+  PBL_DISPLAY_FORMAT_RGB888,
+  /** 32 bits per pixel, little-endian, 8 per red, green and blue. */
+  PBL_DISPLAY_FORMAT_XRGB8888,
 };
 
 /** @brief Properties of a display. */
@@ -70,6 +100,8 @@ struct pbl_display_props {
    * half, or NULL.
    */
   const uint8_t *round_mask;
+  /** Most rows an update takes, or 0 for the whole panel. */
+  uint16_t max_update_rows;
 };
 
 /** @brief Framebuffer handed to an update. */
@@ -88,68 +120,18 @@ struct pbl_display_buffer {
  */
 typedef void (*pbl_display_callback_t)(int status, void *arg);
 
-/** @brief Class of the displays. */
-extern const struct pbl_device_class pbl_display_class;
-
 struct pbl_display;
-
-/** @cond INTERNAL_HIDDEN */
-struct pbl_display_state {
-  volatile bool busy;
-  bool rotated;
-  pbl_display_callback_t cb;
-  void *arg;
-};
-/** @endcond */
-
-/**
- * @brief Display driver operations.
- *
- * The class layer owns the update state and the rotation request; drivers move rows to the panel
- * and report the end of an update with pbl_display_complete().
- */
-struct pbl_display_ops {
-  /** Set the display up, with the panel on. Returns 0 or a negative errno. */
-  int (*init)(const struct pbl_display *disp);
-  /** Turn the panel on. Returns 0 or a negative errno. */
-  int (*enable)(const struct pbl_display *disp);
-  /** Turn the panel off. Returns 0 or a negative errno. */
-  int (*disable)(const struct pbl_display *disp);
-  /**
-   * Turn the image by 180 degrees, mounting rotation included, from the next update. Returns 0
-   * or a negative errno.
-   */
-  int (*set_rotated)(const struct pbl_display *disp, bool rotated);
-  /**
-   * Start sending rows @p y0 to @p y1 of @p buf. Returns 0 if pbl_display_complete() will be
-   * called, or a negative errno.
-   */
-  int (*update)(const struct pbl_display *disp, const struct pbl_display_buffer *buf, uint16_t y0,
-                uint16_t y1);
-  /** Clear the image held by the panel. Optional. Returns 0 or a negative errno. */
-  int (*clear)(const struct pbl_display *disp);
-};
-
-/** @brief A display. */
-struct pbl_display {
-  /** Device. */
-  struct pbl_device dev;
-  /** Driver operations. */
-  const struct pbl_display_ops *ops;
-  /** Runtime state. */
-  struct pbl_display_state *state;
-  /** Properties. */
-  struct pbl_display_props props;
-  /** Memory the board reserves for the framebuffer, or NULL. */
-  uint8_t *framebuffer;
-  /** Its size, in bytes. */
-  size_t framebuffer_size;
-  /** RAM device the memory is in, or NULL when it is always powered. */
-  const struct pbl_ram *framebuffer_ram;
-};
 
 /** @brief The display, defined by the board. */
 extern const struct pbl_display *const DISPLAY;
+
+/**
+ * @brief Bring up a display, for a user that runs before the devices are initialized.
+ *
+ * @param disp Display.
+ * @return 0, or @c -ENODEV if the display failed to come up.
+ */
+int pbl_display_init(const struct pbl_display *disp);
 
 /**
  * @brief Get the properties of a display.
@@ -157,10 +139,23 @@ extern const struct pbl_display *const DISPLAY;
  * @param disp Display.
  * @return Its properties.
  */
-static inline const struct pbl_display_props *pbl_display_get_props(
-    const struct pbl_display *disp) {
-  return &disp->props;
-}
+const struct pbl_display_props *pbl_display_get_props(const struct pbl_display *disp);
+
+/**
+ * @brief Get the most rows an update of a display takes.
+ *
+ * @param disp Display.
+ * @return Most rows from @p y0 to @p y1 that pbl_display_update() takes, at most the height.
+ */
+uint16_t pbl_display_max_update_rows(const struct pbl_display *disp);
+
+/**
+ * @brief Check whether a display takes areas by themselves, with pbl_display_write().
+ *
+ * @param disp Display.
+ * @return True if its driver takes them.
+ */
+bool pbl_display_takes_areas(const struct pbl_display *disp);
 
 /**
  * @brief Get the pixels hidden at each end of a row of a round panel.
@@ -169,91 +164,35 @@ static inline const struct pbl_display_props *pbl_display_get_props(
  * @param y Row.
  * @return Pixels hidden at each end of the row.
  */
-static inline uint16_t pbl_display_round_inset(const struct pbl_display *disp, uint16_t y) {
-  const struct pbl_display_props *props = &disp->props;
-
-  return props->round_mask[(y < props->height / 2) ? y : (props->height - 1 - y)];
-}
+uint16_t pbl_display_round_inset(const struct pbl_display *disp, uint16_t y);
 
 /**
- * @brief Define the class state of display @p sym, for the @c PBL_*_DEFINE() macro of a driver.
+ * @brief Get the name of a pixel format.
  *
- * @param sym Symbol of the display instance.
+ * @param format Pixel format.
+ * @return Its name, in lowercase, e.g. "rgb565".
  */
-#define PBL_DISPLAY_STATE_DEFINE(sym) \
-  PBL_DEVICE_STATE_DEFINE(sym);       \
-  static struct pbl_display_state sym##_display_state
+const char *pbl_display_format_name(enum pbl_display_format format);
 
 /**
- * @brief Initializer for the struct pbl_display of display @p sym, with the memory the board
- * reserves for its framebuffer.
+ * @brief Get the bytes of a row of pixels in a format.
  *
- * @param sym Symbol of the display instance, with its state defined by
- *            PBL_DISPLAY_STATE_DEFINE().
- * @param _name Name.
- * @param _parent Parent device, or NULL.
- * @param _ops Driver operations.
- * @param _width Width, in pixels.
- * @param _height Height, in pixels.
- * @param _format Framebuffer format.
- * @param _rotated Panel mounted upside down.
- * @param _fb Memory reserved for the framebuffer, or 0.
- * @param _fb_size Its size, in bytes, at least a frame.
- * @param _fb_ram RAM device the memory is in, kept powered by the display, or NULL.
- * @param ... Other properties, designated initializers of struct pbl_display_props.
+ * @param format Pixel format.
+ * @param width Pixels in the row.
+ * @return Bytes from one row to the next in a framebuffer of that format.
  */
-#define PBL_DISPLAY_INIT_FRAMEBUFFER(sym, _name, _parent, _ops, _width, _height, _format,        \
-                                     _rotated, _fb, _fb_size, _fb_ram, ...)                      \
-  {                                                                                              \
-    .dev = PBL_DEVICE_INIT_CLASS(sym, _name, pbl_display_dev_init, _parent, &pbl_display_class), \
-    .ops = (_ops),                                                                               \
-    .state = &sym##_display_state,                                                               \
-    .props =                                                                                     \
-        {.width = (_width),                                                                      \
-         .height = (_height),                                                                    \
-         .format = (_format),                                                                    \
-         .rotated = (_rotated),                                                                  \
-         __VA_ARGS__},                                                                           \
-    .framebuffer = (uint8_t *)(uintptr_t)(_fb),                                                  \
-    .framebuffer_size = (_fb_size),                                                              \
-    .framebuffer_ram = (_fb_ram),                                                                \
-  }
+uint32_t pbl_display_format_pitch(enum pbl_display_format format, uint16_t width);
 
 /**
- * @brief Initializer for the struct pbl_display of display @p sym.
- *
- * @param sym Symbol of the display instance, with its state defined by
- *            PBL_DISPLAY_STATE_DEFINE().
- * @param _name Name.
- * @param _parent Parent device, or NULL.
- * @param _ops Driver operations.
- * @param _width Width, in pixels.
- * @param _height Height, in pixels.
- * @param _format Framebuffer format.
- * @param _rotated Panel mounted upside down.
- * @param ... Other properties, designated initializers of struct pbl_display_props.
- */
-#define PBL_DISPLAY_INIT(sym, _name, _parent, _ops, _width, _height, _format, _rotated, ...)      \
-  PBL_DISPLAY_INIT_FRAMEBUFFER(sym, _name, _parent, _ops, _width, _height, _format, _rotated, 0U, \
-                               0U, nullptr, __VA_ARGS__)
-
-/**
- * @brief Device init of every display: sets the class state up, then calls the driver's init.
- *
- * @param dev Display device.
- * @return 0 or a negative errno.
- */
-int pbl_display_dev_init(const struct pbl_device *dev);
-
-/**
- * @brief Report the end of the update in flight.
- *
- * Called by the display driver, typically from its interrupt handler.
+ * @brief Set the colors of the indexes of a @ref PBL_DISPLAY_FORMAT_I8 display.
  *
  * @param disp Display.
- * @param status 0 or a negative errno.
+ * @param colors XRGB8888 colors of indexes 0 to @p count - 1.
+ * @param count Colors, at most 256.
+ * @return 0, @c -ENOTSUP if the display takes no palette, @c -EINVAL for too many colors, or
+ * another negative errno.
  */
-void pbl_display_complete(const struct pbl_display *disp, int status);
+int pbl_display_set_palette(const struct pbl_display *disp, const uint32_t *colors, size_t count);
 
 /**
  * @brief Turn the panel on.
@@ -273,6 +212,8 @@ int pbl_display_disable(const struct pbl_display *disp);
 
 /**
  * @brief Turn the image by 180 degrees, on top of the mounting rotation, from the next update.
+ *
+ * The image the panel holds is undefined until all of it is sent again.
  *
  * @param disp Display.
  * @param rotated Turn the image.
@@ -294,7 +235,7 @@ int pbl_display_clear(const struct pbl_display *disp);
  * @param disp Display.
  * @param buf Framebuffer, valid until @p cb is called.
  * @param y0 First row.
- * @param y1 Last row.
+ * @param y1 Last row, at most pbl_display_max_update_rows() rows from @p y0.
  * @param cb Completion callback.
  * @param arg Callback argument.
  * @return 0 if @p cb will be called, or a negative errno.
@@ -316,6 +257,8 @@ int pbl_display_get_framebuffer(const struct pbl_display *disp, struct pbl_displ
 /**
  * @brief Send rows of a framebuffer to the panel and wait for the update to end.
  *
+ * Any number of rows, sent in bands of pbl_display_max_update_rows().
+ *
  * @param disp Display.
  * @param buf Framebuffer.
  * @param y0 First row.
@@ -324,6 +267,25 @@ int pbl_display_get_framebuffer(const struct pbl_display *disp, struct pbl_displ
  */
 int pbl_display_update_sync(const struct pbl_display *disp, const struct pbl_display_buffer *buf,
                             uint16_t y0, uint16_t y1);
+
+/**
+ * @brief Send an area held in a buffer of its own to the panel and wait for it to be out.
+ *
+ * Pixels smaller than a byte: the area starts at a byte of the row, and ends at one or with the
+ * row.
+ *
+ * @param disp Display.
+ * @param buf Buffer of the area in the format of the display: it starts with the pixel at
+ * @p x0, @p y0 and its pitch is at least the bytes of a row of the area.
+ * @param x0 First column.
+ * @param y0 First row.
+ * @param x1 Last column.
+ * @param y1 Last row.
+ * @return 0, @c -ENOTSUP if the driver of the display does not take areas by themselves,
+ * @c -EINVAL for an invalid area or pitch, or another negative errno.
+ */
+int pbl_display_write(const struct pbl_display *disp, const struct pbl_display_buffer *buf,
+                      uint16_t x0, uint16_t y0, uint16_t x1, uint16_t y1);
 
 /**
  * @brief Check whether an update is in progress.

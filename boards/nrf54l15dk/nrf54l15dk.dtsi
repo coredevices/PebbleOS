@@ -1,0 +1,121 @@
+// SPDX-FileCopyrightText: 2026 Core Devices LLC
+// SPDX-License-Identifier: (GPL-2.0-only OR BSD-2-Clause)
+
+// The kit, as both cores see it; each core's tree enables what it drives
+
+#include <dt-bindings/gpio/gpio.h>
+#include <dt-bindings/input/input.h>
+#include <dt-bindings/leds/common.h>
+
+/ {
+	model = "Nordic nRF54L15 DK";
+	compatible = "nordic,nrf54l15-dk", "nordic,nrf54l15";
+
+	lfxo: clock-32768 {
+		compatible = "fixed-clock";
+		#clock-cells = <0>;
+		clock-frequency = <32768>;
+	};
+
+	leds: leds {
+		compatible = "gpio-leds";
+
+		led0: led-0 {
+			label = "LED0";
+			color = <LED_COLOR_ID_GREEN>;
+			gpios = <&gpio2 9 GPIO_ACTIVE_HIGH>;
+		};
+
+		led1: led-1 {
+			label = "LED1";
+			color = <LED_COLOR_ID_GREEN>;
+			gpios = <&gpio1 10 GPIO_ACTIVE_HIGH>;
+		};
+
+		led2: led-2 {
+			label = "LED2";
+			color = <LED_COLOR_ID_GREEN>;
+			gpios = <&gpio2 7 GPIO_ACTIVE_HIGH>;
+		};
+
+		led3: led-3 {
+			label = "LED3";
+			color = <LED_COLOR_ID_GREEN>;
+			gpios = <&gpio1 14 GPIO_ACTIVE_HIGH>;
+		};
+	};
+
+	// Buttons 0 to 3, as the four buttons of a watch
+	buttons: gpio-keys {
+		compatible = "gpio-keys";
+
+		button-0 {
+			label = "Button0";
+			gpios = <&gpio1 13 (GPIO_ACTIVE_LOW | GPIO_PULL_UP)>;
+			linux,code = <KEY_0>;
+			debounce-interval = <40>;
+			wakeup-source;
+		};
+
+		button-1 {
+			label = "Button1";
+			gpios = <&gpio1 9 (GPIO_ACTIVE_LOW | GPIO_PULL_UP)>;
+			linux,code = <KEY_1>;
+			debounce-interval = <40>;
+		};
+
+		button-2 {
+			label = "Button2";
+			gpios = <&gpio1 8 (GPIO_ACTIVE_LOW | GPIO_PULL_UP)>;
+			linux,code = <KEY_2>;
+			debounce-interval = <40>;
+		};
+
+		button-3 {
+			label = "Button3";
+			gpios = <&gpio0 4 (GPIO_ACTIVE_LOW | GPIO_PULL_UP)>;
+			linux,code = <KEY_3>;
+			debounce-interval = <40>;
+		};
+	};
+};
+
+&clock {
+	clocks = <&hfxo>, <&lfxo>;
+	clock-names = "hfxo", "lfxo";
+	nordic,hfxo-load-capacitance-femtofarads = <15000>;
+	nordic,lfxo-load-capacitance-femtofarads = <17000>;
+};
+
+// The interface MCU's virtual COM port 0
+&uart20 {
+	current-speed = <1000000>;
+	tx-gpios = <&gpio1 4 GPIO_ACTIVE_HIGH>;
+	rx-gpios = <&gpio1 5 GPIO_ACTIVE_HIGH>;
+};
+
+// The interface MCU's virtual COM port 1
+&uart30 {
+	current-speed = <1000000>;
+	tx-gpios = <&gpio0 0 GPIO_ACTIVE_HIGH>;
+	rx-gpios = <&gpio0 1 GPIO_ACTIVE_HIGH>;
+};
+
+// Macronix MX25R6435F, 8 MiB
+&spi00 {
+	sck-gpios = <&gpio2 1 GPIO_ACTIVE_HIGH>;
+	mosi-gpios = <&gpio2 2 GPIO_ACTIVE_HIGH>;
+	miso-gpios = <&gpio2 4 GPIO_ACTIVE_HIGH>;
+	cs-gpios = <&gpio2 5 GPIO_ACTIVE_LOW>;
+
+	flash0: flash@0 {
+		compatible = "jedec,spi-nor";
+		reg = <0>;
+		spi-max-frequency = <8000000>;
+	};
+};
+
+// The DC/DC inductor is fitted
+&vregmain {
+	regulator-initial-mode = <NRF54L15_REGULATOR_MODE_DCDC>;
+};

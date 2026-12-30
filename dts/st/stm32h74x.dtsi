@@ -1,0 +1,71 @@
+// SPDX-FileCopyrightText: 2026 Core Devices LLC
+// SPDX-License-Identifier: (GPL-2.0-only OR BSD-2-Clause)
+
+// What the STM32H742 to the STM32H757 have on top of the series
+#include "stm32h7.dtsi"
+
+/ {
+	soc {
+		// The same core as the USB OTG HS, with only its internal full-speed PHY
+		usbotg_fs: usb@40080000 {
+			compatible = "st,stm32f7-hsotg";
+			reg = <0x40080000 0x40000>;
+			interrupts = <101>;
+			clocks = <&rcc USB2OTG_CK>;
+			clock-names = "otg";
+			g-rx-fifo-size = <290>;
+			g-np-tx-fifo-size = <16>;
+			g-tx-fifo-size = <128 128 128 128 32 32 32 32>;
+			status = "disabled";
+		};
+
+		qspi: spi@52005000 {
+			compatible = "st,stm32f469-qspi";
+			reg = <0x52005000 0x1000>, <0x90000000 0x10000000>;
+			reg-names = "qspi", "qspi_mm";
+			interrupts = <92>;
+			clocks = <&rcc QUADSPI_CK>;
+			#address-cells = <1>;
+			#size-cells = <0>;
+			status = "disabled";
+		};
+
+		adc_3: adc@58026000 {
+			compatible = "st,stm32h7-adc-core";
+			reg = <0x58026000 0x400>;
+			interrupts = <127>;
+			clocks = <&rcc ADC3_CK>;
+			clock-names = "bus";
+			interrupt-controller;
+			#interrupt-cells = <1>;
+			#address-cells = <1>;
+			#size-cells = <0>;
+			status = "disabled";
+
+			// Its internal channels: the temperature sensor on 18, VREFINT on 19
+			adc3: adc@0 {
+				compatible = "st,stm32h7-adc";
+				#io-channel-cells = <1>;
+				reg = <0x0>;
+				interrupt-parent = <&adc_3>;
+				interrupts = <0>;
+				nvmem-cells = <&vrefint>, <&ts_cal1>, <&ts_cal2>;
+				nvmem-cell-names = "vrefint", "ts-cal1", "ts-cal2";
+				status = "disabled";
+			};
+		};
+	};
+};
+
+&pinctrl {
+	gpioi: gpio@2000 {
+		gpio-controller;
+		#gpio-cells = <2>;
+		interrupt-controller;
+		#interrupt-cells = <2>;
+		reg = <0x2000 0x400>;
+		clocks = <&rcc GPIOI_CK>;
+		st,bank-name = "GPIOI";
+		status = "disabled";
+	};
+};

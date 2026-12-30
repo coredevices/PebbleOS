@@ -1,0 +1,8 @@
+# SPDX-FileCopyrightText: 2026 Core Devices LLC
+# SPDX-License-Identifier: Apache-2.0
+
+config RTC_QEMU
+    bool "QEMU RTC"
+    default DT_HAS_QEMU_PEBBLE_RTC_ENABLED
+    help
+      QEMU RTC, following the host clock.

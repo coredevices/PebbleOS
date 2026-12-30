@@ -1,0 +1,14 @@
+# SPDX-FileCopyrightText: 2026 Core Devices LLC
+# SPDX-License-Identifier: Apache-2.0
+
+config SENSOR_PPG_SIM
+    bool "Simulator"
+    default y
+    depends on SOC_QEMU_PEBBLE || SOC_POSIX
+    select KERNEL_SYS_WORKQ_HIGH
+    help
+      Simulated PPG front end: green, red and infrared LEDs and the
+      ambient light on one photodiode, following the LED currents and
+      gains set and a wrist with a pulse set through its simulator API
+      (pbl/drivers/sensor/sim.h). It reports nothing until a pulse is
+      set.

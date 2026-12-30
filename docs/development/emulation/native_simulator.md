@@ -12,15 +12,16 @@ both hosts and boots it to the launcher on every change, and the
 The simulator reproduces a platform, but not an architecture:
 
 The platform
-: Each native board is a platform: its display, its buttons and touchscreen
-  if it has one, and the same firmware services, UI and apps built into the
-  firmware.
+: The `native` board is built for a platform: its display, its buttons and
+  touchscreen if it has one, and the same firmware services, UI and apps
+  built into the firmware. Emery is the default; pick another one with
+  `-DCONFIG_PLATFORM_<NAME>=y`.
 
-  | Board | Platform | Display |
+  | Platform | Option | Display |
   | --- | --- | --- |
-  | `native_flint` | Flint, Pebble 2 Duo | 144 × 168, black and white |
-  | `native_emery` | Emery, Pebble Time 2 | 200 × 228, color, touch |
-  | `native_gabbro` | Gabbro, Pebble Round 2 | 260 × 260 round, color, touch |
+  | Flint, Pebble 2 Duo | `CONFIG_PLATFORM_FLINT` | 144 × 168, black and white |
+  | Emery, Pebble Time 2 | `CONFIG_PLATFORM_EMERY` | 200 × 228, color, touch |
+  | Gabbro, Pebble Round 2 | `CONFIG_PLATFORM_GABBRO` | 260 × 260 round, color, touch |
 
 Not the architecture
 : The firmware is compiled for the host CPU, with the host compiler and C
@@ -42,6 +43,7 @@ Below the platform, each driver has a host implementation:
 | Vibration | Does nothing |
 | Microphone | Silent |
 | Bluetooth | A fake controller, or a real one over an HCI UART |
+| Ethernet | A Linux TAP interface |
 
 Log messages are not hashed in native builds, so the console shows them
 without a dictionary.
@@ -50,12 +52,14 @@ without a dictionary.
 
 Install a host C compiler and [SDL2](https://www.libsdl.org), both part of
 the dependencies in the {doc}`../../getting_started/index`. Then configure,
-build and run it, here for Emery:
+build and run it, here for Emery, and then for Gabbro:
 
 ```shell
-pbl configure --board native_emery
+pbl configure --board native pebble/apps/normal
 pbl build
 pbl run
+
+pbl configure --board native -DCONFIG_PLATFORM_GABBRO=y pebble/apps/normal
 ```
 
 {doc}`../../pbl/run` starts `build/pebbleos`, which can also be run by
@@ -81,8 +85,10 @@ colors the firmware draws.
 The mouse drives the touchscreen: click and drag, or scroll with the wheel
 or two fingers on a trackpad, which drags a finger from the pointer.
 
-From a shell, {doc}`../../pbl/emulator` taps, swipes, captures the screen
-and feeds phone data over the Pebble protocol port, as with the emulator.
+From a shell, {doc}`../../pbl/emulator` taps, swipes and captures the
+screen, and {doc}`../../pbl/feed` feeds phone data, over the Pebble protocol
+in a session on the console port {doc}`../../pbl/run` serves next to the
+terminal.
 
 ### Console
 
@@ -103,16 +109,24 @@ always listening, with log lines printing above its prompt. `Ctrl-\` quits.
 - `-t SECONDS`: quit after that long.
 - `-c PORT`: serve the console on a TCP port, one client at a time, instead
   of the terminal. Its output still goes to stdout.
-- `-p PORT`: serve the QEMU serial protocol on a TCP port, where a phone
-  connects with libpebble2's QEMU transport (`pebble --qemu`).
+- `-C PORT`: serve the console on a TCP port and on the terminal. A phone
+  opens its Pebble protocol session there. {doc}`../../pbl/run` serves it on
+  12345.
+- `-p PORT`: serve the QEMU serial protocol on a TCP port, which drives the
+  simulated hardware: battery, sensors, microphone.
   {doc}`../../pbl/run` serves it on 12344.
-- `-b PORT|DEVICE`: with `CONFIG_NIMBLE_HCI_UART`, connect the Bluetooth HCI
+- `-b PORT|DEVICE`: with `CONFIG_NIMBLE_HCI_DRIVER`, connect the Bluetooth HCI
   UART to an H4 controller: a TCP port on the local host (e.g. Bumble's
   `tcp-server` transport) or a serial device, such as an nRF52840 dongle
   running `hci_uart`, as described for the {doc}`emulator <emulator>`.
+- `-s PORT|DEVICE`: with `CONFIG_UART_POSIX_SERIAL`, connect the general
+  purpose UART, which an application talks to a peer on the host with, to a
+  TCP port on the local host or a serial device.
 - `-a ADDRESS`: with `CONFIG_NIMBLE_ID_ADDR_POSIX`, the random static Bluetooth
   address the watch uses (`XX:XX:XX:XX:XX:XX`, its two top bits set) instead
   of its controller's.
+- `-e IFNAME`: attach the Ethernet controller to this Linux TAP interface,
+  which must exist; the link is up while it is attached.
 - `-S FILE`: save the last frame to a BMP file on quitting.
 - `-l`: start with the colors as in sunlight.
 - `-i FILE`: install a `.pbw` app and launch it; repeat for more.
@@ -123,12 +137,13 @@ always listening, with log lines printing above its prompt. `Ctrl-\` quits.
 
 The simulator interprets the ARM code of `.pbw` apps and their workers with
 [Samsa](https://github.com/coredevices/samsa), a Thumb-2 interpreter, so they
-install and run as on a watch. Install them from the command line, or over
-the QEMU serial protocol as a phone would:
+install and run as on a watch. Install them from the command line, or as a
+phone would, with the `pebble` tool and its phone simulator talking to the
+console:
 
 ```shell
 pbl run -- -i app.pbw
-pebble install --qemu localhost:12344 app.pbw
+pebble install --qemu localhost:12344 --qemu-console localhost:12345 --pypkjs --platform emery app.pbw
 ```
 
 In a browser, the page installs a `.pbw` dropped on it, picked with **Open
@@ -138,12 +153,12 @@ address. The host of that URL has to allow other origins.
 Apps call the firmware through the SDK's jump table, using the 32-bit ARM
 calling convention, while the firmware is a host program, often a 64-bit one. A thunk
 per SDK function, generated from the SDK's `pebble.h` by
-`tools/samsa/generate_thunks.py`, converts each call: pointers into the
+`pebble/tools/samsa/generate_thunks.py`, converts each call: pointers into the
 app's RAM are mapped to the host, firmware objects outside it are handed to
 the app as handles, structures whose layout differs are converted field by
 field, and function pointers become host trampolines that call back into
-the app. Variadic functions are converted by hand in `subsys/samsa`. The
-firmware asks the process runtime (`process_management/process_runtime.h`)
+the app. Variadic functions are converted by hand in `pebble/apps/normal/samsa`. The
+firmware asks the process runtime (`pebble/process_management/process_runtime.h`)
 for a process's addresses, its SDK table and how to run it, and Samsa
 provides one in which processes not built into the firmware are
 interpreted.
@@ -170,7 +185,7 @@ gdb build/pebbleos
 The compiler's sanitizers can be built in with Kconfig options:
 
 ```shell
-pbl configure --board=native_emery -DCONFIG_ASAN=y -DCONFIG_UBSAN=y
+pbl configure --board=native -DCONFIG_ASAN=y -DCONFIG_UBSAN=y pebble/apps/normal
 ```
 
 - `CONFIG_ASAN`: AddressSanitizer, out-of-bounds and use-after-free accesses.
@@ -183,11 +198,11 @@ pbl configure --board=native_emery -DCONFIG_ASAN=y -DCONFIG_UBSAN=y
 
 ## In a browser
 
-The `wasm` variant of each native board builds the same virtual watch as
+The `wasm` variant of the native board builds the same virtual watch as
 WebAssembly, with [Emscripten](https://emscripten.org):
 
 ```shell
-pbl configure --board=native_emery/wasm
+pbl configure --board=native/wasm pebble/apps/normal
 pbl build
 pbl run
 ```
@@ -199,19 +214,21 @@ select); on touch platforms the mouse is a finger on the screen. The
 firmware log is a click away. The Sunlight button, `L` or `?sunlight` in the
 page's address show the colors as in sunlight. The flash lives in memory, so the watch starts
 afresh on every load, and there is no shell. The {doc}`/playground` embeds
-these builds in the documentation, one per board in `pbl_playground_boards`
-in `docs/conf.py`.
+these builds in the documentation, one per platform in
+`pbl_playground_platforms` in `docs/conf.py`.
 
 Another page can embed a build in a frame and be its phone:
 
 - `?screen` shows the screen alone, filling the frame, with no frame artwork,
   buttons or controls, and takes no input.
-- `?serial` gives the parent page the QEMU serial protocol, as `-p` does on
-  the command line. The frame posts `{pblReady: true}`, then the watch's bytes
-  as `{pblSerial: Uint8Array}`; the parent posts its bytes back the same way,
-  and a `.pbw` to install as `{pblInstall: Uint8Array}`. The watch starts
-  with no phone: the parent connects as one with a
-  `QemuProtocol_BluetoothConnection` message.
+- `?serial` gives the parent page the console and the QEMU serial protocol,
+  as `-c` and `-p` do on the command line. The frame posts
+  `{pblReady: true, console: true}`, then the console's bytes as
+  `{pblConsole: Uint8Array}` and the QEMU serial protocol's as
+  `{pblSerial: Uint8Array}`; the parent posts its bytes back the same way,
+  and a `.pbw` to install as `{pblInstall: Uint8Array}`. The parent is the
+  phone once it opens a Pebble protocol session on the console, in the
+  {doc}`console transport's frames </subsystems/pp/transports>`.
 
 ## How it works
 
@@ -229,13 +246,13 @@ waits for the running thread to block.
 Drivers come in two halves: the top half is
 firmware code, and the bottom half (`*_bottom.c`, listed with
 `pbl_host_sources()`) talks to the host and sees none of the firmware headers.
-The `posix` SoC (`soc/posix`) owns the process `main()`, which knows no
-driver: it starts the firmware on a thread of its own and runs the main thread
-hooks and command line options that bottoms register (`posix_host.h`). SDL is
-one such bottom (`soc/posix/sdl`), selected by the drivers that use it: the
-display (`DISPLAY_SDL`), the buttons (`BUTTON_SDL`, the keyboard) and the
-touchscreen (`TOUCH_SDL`, the mouse). It runs on the main thread, as macOS
-requires.
+The `posix` SoC (`soc/native/posix`) owns the process `main()`, which knows
+no driver: it starts the firmware on a thread of its own and runs the main
+thread hooks and command line options that bottoms register (`posix_host.h`).
+SDL is one such bottom (`soc/native/posix/sdl`), selected by the drivers that
+use it: the display (`DISPLAY_SDL`), the buttons (`BUTTON_SDL`, the keyboard)
+and the touchscreen (`TOUCH_SDL`, the mouse). It runs on the main thread, as
+macOS requires.
 
 A native build is linked without the firmware linker script
 (`PBL_NO_LINKER_SCRIPT`, decided in `cmake/modules/linker.cmake`). Tables
@@ -251,7 +268,16 @@ delivers the interrupts, runs the kernel until it idles, and hands the browser
 back its thread. A kernel thread that never blocks gives the browser a turn
 every 20 ms.
 
+The page a WebAssembly build is served in belongs to the application, which
+gives it with `pbl_emscripten_page(SHELL <file> FILES <files>...)`: an
+Emscripten shell file and what it loads next to it. The firmware's is
+`pebble/apps/normal/emscripten/shell.html`, drawing the watch of its platform from
+`pebble/apps/normal/emscripten/frames/<platform>`. Without one, a build gets Emscripten's
+default page: the display and the log. `pbl_emscripten_preload(<file> <path>)`
+puts a file at a path of the page's file system: the firmware preloads its
+system resource pack where the flash driver looks for it.
+
 Things the linker script provides on the target, such as the heaps, the app
-RAM and the build ID, are plain objects in `soc/posix/memory.c`. Firmware
-`malloc()` and `free()` are renamed to the firmware heaps at compile time, as
+RAM and the build ID, are plain objects in `soc/native/posix/memory.c`.
+Firmware `malloc()` and `free()` are renamed to the firmware heaps at compile time, as
 `--wrap` does on the target.

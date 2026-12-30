@@ -1,0 +1,58 @@
+# SPDX-License-Identifier: (GPL-2.0-only OR BSD-2-Clause)
+%YAML 1.2
+---
+$id: http://devicetree.org/schemas/net/can/qorvo,pac55723-can.yaml#
+$schema: http://devicetree.org/meta-schemas/core.yaml#
+
+title: Qorvo PAC55723 CAN controller
+
+maintainers:
+  - Gerard Marull-Paretas <gerard@teslabs.com>
+
+description:
+  CAN 2.0B controller of the PAC55XX family, with its byte registers packed
+  in 32-bit words, a 64-byte receive FIFO and room for one frame to send.
+  Its time quanta are counted in pairs of periods of its clock.
+
+allOf:
+  - $ref: can-controller.yaml#
+
+properties:
+  compatible:
+    const: qorvo,pac55723-can
+
+  reg:
+    maxItems: 1
+
+  interrupts:
+    maxItems: 1
+
+  clocks:
+    maxItems: 1
+    description: PCLK.
+
+  pinctrl-0: true
+
+  pinctrl-names:
+    const: default
+
+required:
+  - compatible
+  - reg
+  - interrupts
+  - clocks
+  - pinctrl-0
+  - pinctrl-names
+
+unevaluatedProperties: false
+
+examples:
+  - |
+    can@400a0000 {
+        compatible = "qorvo,pac55723-can";
+        reg = <0x400a0000 0x10000>;
+        interrupts = <27>;
+        clocks = <&scc 7>;
+        pinctrl-0 = <&can_default>;
+        pinctrl-names = "default";
+    };

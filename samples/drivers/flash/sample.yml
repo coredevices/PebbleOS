@@ -7,4 +7,16 @@ expect:
   - 'flash: the same as the class computes: yes'
   - 'flash: last subsector erased: (yes|no)'
   - 'Sample done'
-roles: [flash]
+roles:
+  - flash
+integration:
+  - qemu_pebble/m33
+  - asterix
+  - obelix@pvt
+  - sf32lb57_dpi_hdk
+  - snowy@bb2
+  - stm32h747i_disco/m7
+  - stm32l562e_dk
+  - nrf52840dk
+  - nrf54l15dk/cpuapp
+  - nrf54lm20dk/cpuapp

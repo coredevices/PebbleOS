@@ -45,7 +45,16 @@ static int prv_startup(const struct pbl_mbox_controller *ctrl, uint8_t idx) {
   const struct pbl_mbox_sf32lb *mbox = prv_mbox(ctrl);
 
   if (prv_is_rx(mbox)) {
+    pbl_irq_lock();
+    // Drop a doorbell rung while nobody listened, e.g. by a remote left running
+    pbl_writel(PBL_BIT(idx), mbox->base + SF32LB52_MAILBOX_C1ICR_OFFSET);
+    // The line drops once the write reached LPSYS
+    (void)pbl_readl(mbox->base + SF32LB52_MAILBOX_C1MISR_OFFSET);
+    if (!prv_any_active(ctrl, idx)) {
+      pbl_irq_clear_pending(mbox->irqn);
+    }
     pbl_irq_enable(mbox->irqn);
+    pbl_irq_unlock();
   } else {
     pbl_modifyl(0U, PBL_BIT(idx), mbox->base + SF32LB52_MAILBOX_C1IER_OFFSET);
   }
@@ -90,10 +99,6 @@ const struct pbl_mbox_controller_ops pbl_mbox_sf32lb_ops = {
 int pbl_mbox_sf32lb_init(const struct pbl_device *dev) {
   const struct pbl_mbox_sf32lb *mbox =
       PBL_CONTAINER_OF(dev, const struct pbl_mbox_sf32lb, ctrl.dev);
-
-  if (mbox->clk.ctrl == nullptr) {
-    return 0;
-  }
 
   return pbl_clk_enable(&mbox->clk);
 }

@@ -1,0 +1,20 @@
+# SPDX-FileCopyrightText: 2026 Google LLC
+# SPDX-License-Identifier: Apache-2.0
+
+compatible: ["raspberrypi,rp2350a-pinctrl", "raspberrypi,rp2350b-pinctrl"]
+config: PINCTRL_RP2350
+class: pinctrl
+pinctrl:
+  define: PBL_PINCTRL_RP2350_DT_STATE
+  pinmux: "PBL_PINCTRL_RP2350_PINMUX({value:#06x})"
+  flags:
+    bias-disable: PBL_PINCTRL_RP2350_NO_PULL
+    bias-pull-up: PBL_PINCTRL_RP2350_PULL_UP
+    bias-pull-down: PBL_PINCTRL_RP2350_PULL_DOWN
+    input-enable: PBL_PINCTRL_RP2350_INPUT_ENABLE
+    input-schmitt-enable: PBL_PINCTRL_RP2350_SCHMITT_ENABLE
+    input-schmitt-disable: PBL_PINCTRL_RP2350_SCHMITT_DISABLE
+    output-disable: PBL_PINCTRL_RP2350_OUTPUT_DISABLE
+  values:
+    slew-rate: "PBL_PINCTRL_RP2350_SLEW({value})"
+    drive-strength: "PBL_PINCTRL_RP2350_DRIVE_{value}MA"

@@ -1,0 +1,10 @@
+# SPDX-FileCopyrightText: 2026 Core Devices LLC
+# SPDX-License-Identifier: Apache-2.0
+
+config SOC_FAMILY_PAC
+    bool
+    help
+      Qorvo PAC (Power Application Controller) family, selected by its
+      series.
+
+rsource "*/Kconfig"

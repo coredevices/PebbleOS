@@ -1,0 +1,256 @@
+/* SPDX-FileCopyrightText: 2024 Google LLC */
+/* SPDX-License-Identifier: Apache-2.0 */
+
+#include <errno.h>
+
+#include <pbl/kernel/malloc.h>
+#include <pbl/kernel/time.h>
+#include <pbl/logging/logging.h>
+#include <pbl/util/units.h>
+#include <pbl/util/uuid.h>
+
+#include <pebble/process_management/app_install_manager.h>
+#include <pebble/process_management/app_manager.h>
+#include <pebble/services/app_cache.h>
+#include <pebble/services/blob_db/api.h>
+#include <pebble/services/blob_db/pin_db.h>
+#include <pebble/services/blob_db/reminder_db.h>
+#include <pebble/services/blob_db/sync.h>
+#include <pebble/services/blob_db/sync_util.h>
+#include <pebble/services/blob_db/timeline_item_storage.h>
+#include <pebble/services/timeline/timeline.h>
+
+PBL_LOG_MODULE_DECLARE(service_blob_db, CONFIG_SERVICE_BLOB_DB_LOG_LEVEL);
+
+#define PIN_DB_MAX_AGE (3 * PBL_SEC_PER_DAY) // so we get at two full past days in there
+// Items with 64-bit times. Earlier firmware stored 32-bit ones in the legacy file.
+#define PIN_DB_FILE_NAME        "/pindb64"
+#define PIN_DB_LEGACY_FILE_NAME "/pindb"
+// The 40 KiB of earlier firmware, and room for the wider timestamps of its items
+#define PIN_DB_MAX_SIZE PBL_KIB(45) // TODO [FBO] variable size / reasonable value
+
+static TimelineItemStorage s_pin_db_storage;
+
+/////////////////////////
+// Pin DB specific API
+/////////////////////////
+
+int pin_db_delete_with_parent(const TimelineItemId *parent_id) {
+  return (timeline_item_storage_delete_with_parent(&s_pin_db_storage, parent_id, nullptr));
+}
+
+//! Caution: CommonTimelineItemHeader .flags & .status are stored inverted and not auto-restored
+int pin_db_each(pbl_settings_each_cb_t each, void *data) {
+  return timeline_item_storage_each(&s_pin_db_storage, each, data);
+}
+
+static int prv_insert_serialized_item(const uint8_t *key, int key_len, const uint8_t *val,
+                                      int val_len, bool mark_synced) {
+  CommonTimelineItemHeader *hdr = (CommonTimelineItemHeader *)val;
+  if (hdr->layout == LayoutIdNotification || hdr->layout == LayoutIdReminder) {
+    // pins do not support these layouts
+    return -EINVAL;
+  }
+
+  int rv = timeline_item_storage_insert(&s_pin_db_storage, key, key_len, val, val_len, mark_synced);
+
+  if (rv == 0) {
+    TimelineItemId parent_id = ((CommonTimelineItemHeader *)val)->parent_id;
+    if (timeline_get_private_data_source(&parent_id)) {
+      goto done;
+    }
+    // Not a private data source, must be a PBW
+    AppInstallId install_id = app_install_get_id_for_uuid(&parent_id);
+    // can't add a pin for a not installed app!
+    if (install_id == INSTALL_ID_INVALID) {
+      // String initialized on the heap to reduce stack usage
+      char *parent_id_string = pbl_malloc_check(UUID_STRING_BUFFER_LENGTH);
+      uuid_to_string(&parent_id, parent_id_string);
+      PBL_LOG_ERR("Pin insert for a pin with no app installed, parent id: %s", parent_id_string);
+      pbl_free(parent_id_string);
+      goto done;
+    }
+    // Bump the app's priority by telling the cache we're using it
+    if (app_cache_entry_exists(install_id)) {
+      app_cache_app_launched(install_id);
+      goto done;
+    }
+    // System apps don't need to be fetched / are always installed
+    if (app_install_id_from_system(install_id)) {
+      goto done;
+    }
+    // The app isn't cached. Fetch it!
+    app_manager_fetch_app(install_id, nullptr);
+  }
+
+done:
+  return rv;
+}
+
+static int prv_insert_item(TimelineItem *item, bool emit_event) {
+  if (item->header.type != TimelineItemTypePin) {
+    return -EINVAL;
+  }
+
+  // allocate a buffer big enough for serialized item
+  size_t payload_size = timeline_item_get_serialized_payload_size(item);
+  uint8_t *buffer = pbl_malloc_check(sizeof(SerializedTimelineItemHeader) + payload_size);
+  uint8_t *write_ptr = buffer;
+
+  // serialize the header
+  timeline_item_serialize_header(item, (SerializedTimelineItemHeader *)write_ptr);
+  write_ptr += sizeof(SerializedTimelineItemHeader);
+
+  // serialize the attributes / actions
+  size_t bytes_serialized = timeline_item_serialize_payload(item, write_ptr, payload_size);
+  int rv;
+  if (bytes_serialized != payload_size) {
+    rv = -EINVAL;
+    goto cleanup;
+  }
+
+  // Only pins from the reminders app should be dirty and synced to the phone
+  Uuid reminders_data_source_uuid = UUID_REMINDERS_DATA_SOURCE;
+  const bool mark_synced = !uuid_equal(&item->header.parent_id, &reminders_data_source_uuid);
+  rv = prv_insert_serialized_item((uint8_t *)&item->header.id, sizeof(TimelineItemId), buffer,
+                                  sizeof(SerializedTimelineItemHeader) + payload_size, mark_synced);
+  if (rv == 0 && emit_event) {
+    blob_db_event_put(BlobDBEventTypeInsert, BlobDBIdPins, (uint8_t *)&item->header.id,
+                      sizeof(TimelineItemId));
+  }
+
+  if (!mark_synced) {
+    blob_db_sync_record(BlobDBIdPins, (uint8_t *)&item->header.id, sizeof(TimelineItemId),
+                        pbl_realtime());
+  }
+
+cleanup:
+  pbl_free(buffer);
+  return rv;
+}
+
+int pin_db_insert_item(TimelineItem *item) {
+  return prv_insert_item(item, true /* emit_event */);
+}
+
+int pin_db_insert_item_without_event(TimelineItem *item) {
+  return prv_insert_item(item, false /* emit_event */);
+}
+int pin_db_set_status_bits(const TimelineItemId *id, uint8_t status) {
+  return timeline_item_storage_set_status_bits(&s_pin_db_storage, (uint8_t *)id, sizeof(*id),
+                                               status);
+}
+
+int pin_db_get(const TimelineItemId *id, TimelineItem *pin) {
+  int size = pin_db_get_len((uint8_t *)id, UUID_SIZE);
+  if (size <= 0) {
+    return -ENOENT;
+  }
+  uint8_t *read_buf = pbl_malloc_check(size);
+  int status = pin_db_read((uint8_t *)id, UUID_SIZE, read_buf, size);
+  if (status != 0) {
+    goto cleanup;
+  }
+
+  SerializedTimelineItemHeader *header = (SerializedTimelineItemHeader *)read_buf;
+  uint8_t *payload = read_buf + sizeof(SerializedTimelineItemHeader);
+  if (!timeline_item_deserialize_item(pin, header, payload)) {
+    status = -EIO;
+    goto cleanup;
+  }
+
+  pbl_free(read_buf);
+  return 0;
+
+cleanup:
+  pbl_free(read_buf);
+  return status;
+}
+
+bool pin_db_exists_with_parent(const TimelineItemId *parent_id) {
+  return timeline_item_storage_exists_with_parent(&s_pin_db_storage, parent_id);
+}
+
+int pin_db_read_item_header(TimelineItem *item_out, TimelineItemId *id) {
+  SerializedTimelineItemHeader hdr = {};
+  int rv = pin_db_read((uint8_t *)id, sizeof(TimelineItemId), (uint8_t *)&hdr,
+                       sizeof(SerializedTimelineItemHeader));
+  timeline_item_deserialize_header(item_out, &hdr);
+  return rv;
+}
+
+int pin_db_next_item_header(TimelineItem *next_item_out, TimelineItemStorageFilterCallback filter) {
+  TimelineItemId id;
+  int rv = timeline_item_storage_next_item(&s_pin_db_storage, &id, filter);
+  if (rv) {
+    return rv;
+  }
+  rv = pin_db_read_item_header(next_item_out, &id);
+  return rv;
+}
+
+/////////////////////////
+// Blob DB API
+/////////////////////////
+
+void pin_db_init(void) {
+  s_pin_db_storage = (TimelineItemStorage){};
+  timeline_item_storage_init(&s_pin_db_storage, PIN_DB_FILE_NAME, PIN_DB_LEGACY_FILE_NAME,
+                             PIN_DB_MAX_SIZE, PIN_DB_MAX_AGE);
+}
+
+void pin_db_deinit(void) {
+  timeline_item_storage_deinit(&s_pin_db_storage);
+}
+
+int pin_db_compact(void) {
+  return timeline_item_storage_compact(&s_pin_db_storage);
+}
+
+bool pin_db_has_entry_expired(time_t pin_end_timestamp) {
+  return (pin_end_timestamp < (pbl_realtime() - PIN_DB_MAX_AGE));
+}
+
+int pin_db_insert(const uint8_t *key, int key_len, const uint8_t *val, int val_len) {
+  // Records inserted from the phone are already synced
+  const bool mark_synced = true;
+  return prv_insert_serialized_item(key, key_len, val, val_len, mark_synced);
+}
+
+int pin_db_get_len(const uint8_t *key, int key_len) {
+  return timeline_item_storage_get_len(&s_pin_db_storage, key, key_len);
+}
+
+int pin_db_read(const uint8_t *key, int key_len, uint8_t *val_out, int val_len) {
+  return timeline_item_storage_read(&s_pin_db_storage, key, key_len, val_out, val_len);
+}
+
+int pin_db_delete(const uint8_t *key, int key_len) {
+  int rv = timeline_item_storage_delete(&s_pin_db_storage, key, key_len);
+  if (rv == 0) {
+    //! remove reminders that are children of this pin
+    reminder_db_delete_with_parent((TimelineItemId *)key);
+  }
+
+  return rv;
+}
+
+int pin_db_flush(void) {
+  return timeline_item_storage_flush(&s_pin_db_storage);
+}
+
+int pin_db_is_dirty(bool *is_dirty_out) {
+  *is_dirty_out = false;
+  return timeline_item_storage_each(&s_pin_db_storage, sync_util_is_dirty_cb, is_dirty_out);
+}
+
+BlobDBDirtyItem *pin_db_get_dirty_list(void) {
+  BlobDBDirtyItem *dirty_list = nullptr;
+  timeline_item_storage_each(&s_pin_db_storage, sync_util_build_dirty_list_cb, &dirty_list);
+
+  return dirty_list;
+}
+
+int pin_db_mark_synced(const uint8_t *key, int key_len) {
+  return timeline_item_storage_mark_synced(&s_pin_db_storage, key, key_len);
+}

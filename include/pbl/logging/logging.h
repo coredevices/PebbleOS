@@ -11,6 +11,7 @@
 #include <string.h>
 
 #include <pbl/kernel/compiler.h>
+#include <pbl/kernel/print.h>
 
 /**
  * @defgroup logging Logging
@@ -573,10 +574,16 @@ static inline void _pbl_log_unused(const char *fmt, ...) {
 /**
  * @brief Log a message from a fault handler, sent before returning.
  *
+ * Without logging, the message goes to pbl_print() alone, the console.
+ *
  * @param fmt printf-style format, a string literal.
  * @param ... Format arguments.
  */
+#ifdef CONFIG_LOG
 #define PBL_LOG_FAULT(fmt, ...) pbl_log_fault(__FILE_NAME__, __LINE__, fmt, ##__VA_ARGS__)
+#else
+#define PBL_LOG_FAULT(fmt, ...) pbl_print(fmt "\n", ##__VA_ARGS__)
+#endif
 
 // Level-named sync macros
 /**

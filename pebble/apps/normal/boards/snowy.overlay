@@ -1,0 +1,60 @@
+// SPDX-FileCopyrightText: 2026 Core Devices LLC
+// SPDX-License-Identifier: Apache-2.0
+
+// The layout of the original firmware, which the bootloader and the
+// watches in the field expect.
+
+&internal_flash {
+	partitions {
+		/delete-node/ partition@0;
+
+		partition@0 {
+			label = "bootloader";
+			reg = <0x0 0x4000>;
+		};
+
+		partition@4000 {
+			label = "code";
+			reg = <0x4000 0xfc000>;
+		};
+	};
+};
+
+&extflash {
+	partitions {
+		partition@0 {
+			label = "debug-db";
+			reg = <0x0 0x20000>;
+		};
+
+		partition@c0000 {
+			label = "shared-prf-storage";
+			reg = <0xc0000 0x20000>;
+		};
+
+		partition@100000 {
+			label = "scratch";
+			reg = <0x100000 0x100000>;
+		};
+
+		partition@200000 {
+			label = "safe-firmware";
+			reg = <0x200000 0x100000>;
+		};
+
+		partition@300000 {
+			label = "system-resources-bank-0";
+			reg = <0x300000 0x80000>;
+		};
+
+		partition@380000 {
+			label = "system-resources-bank-1";
+			reg = <0x380000 0x80000>;
+		};
+
+		partition@400000 {
+			label = "filesystem";
+			reg = <0x400000 0xc00000>;
+		};
+	};
+};

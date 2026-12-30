@@ -2,37 +2,20 @@
 # SPDX-License-Identifier: Apache-2.0
 
 menuconfig RNG
-    bool "Random Number Generator"
+    bool "Random number generator"
     help
-      RNG Drivers
+      Random number generator class (pbl/drivers/rng.h) and its drivers.
 
 if RNG
 
-config RNG_NRF5
-    bool "Nordic nRF5"
-    default y if SOC_NRF52
-    help
-      Support for the Nordic nRF5 RNG.
-
-config RNG_SF32LB
-    bool "SiFli SF32LB"
-    default y
-    depends on DT_HAS_SIFLI_SF32LB52_TRNG_ENABLED
-    select CLK
-    help
-      Support for the SiFli SF32LB RNG.
-
-config RNG_QEMU
-    bool "QEMU"
-    default y if SOC_QEMU_PEBBLE
-    help
-      QEMU RNG. QEMU emulates no RNG, so it returns a fixed value.
-
-config RNG_POSIX
-    bool "POSIX"
-    default y if SOC_POSIX
-    help
-      Host random number generator.
+rsource "Kconfig.gd32_timer"
+rsource "Kconfig.nrf5"
+rsource "Kconfig.nrf_cracen"
+rsource "Kconfig.rp2350"
+rsource "Kconfig.sf32lb"
+rsource "Kconfig.stm32"
+rsource "Kconfig.qemu"
+rsource "Kconfig.posix"
 
 config RNG_SHELL
     bool "Shell commands"
@@ -43,7 +26,7 @@ config RNG_SHELL
       statistics.
 
 module = DRIVER_RNG
-module-str = Random Number Generator
+module-str = Random number generator
 source "subsys/logging/Kconfig.template.log_level"
 
 endif # RNG

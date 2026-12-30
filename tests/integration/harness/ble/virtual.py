@@ -25,6 +25,9 @@ HARNESS_ROOT = os.path.dirname(
 # The watch's controller's public address: the watch keeps its identity
 # across resets.
 WATCH_ADDRESS = "02:00:00:00:00:01"
+# The harness's controller's, when it has one: what a phone is over
+# Bluetooth Classic, which has no other address.
+HOST_ADDRESS = "02:00:00:00:00:02"
 
 
 class VirtualLink:
@@ -94,6 +97,15 @@ class VirtualLink:
             if s.makefile().readline().strip() != "ok":
                 raise HarnessError("the virtual Bluetooth link did not reset")
 
+    def set_host_address(self, address):
+        """Give the harness's controller a public address, or none with
+        None, which is how it starts: a phone over LE is known by the
+        address it takes itself."""
+        with socket.create_connection(("127.0.0.1", self.control_port), 5) as s:
+            s.sendall(f"address {address or ''}\n".encode())
+            if s.makefile().readline().strip() != "ok":
+                raise HarnessError("the virtual Bluetooth link took no address")
+
     def stop(self):
         if self._process is not None:
             self._process.terminate()
@@ -157,7 +169,158 @@ def _controller_class():
                 packet = type(packet)(reports)
             super().send_hci_packet(packet)
 
-    return ScanResponseController
+    class DualModeController(ScanResponseController):
+        """Also a Bluetooth Classic controller, with what Bumble's lacks of
+        one for a host that keeps link keys and encrypts its links: the key
+        of a peer is asked of the hosts before they pair again, encryption
+        can be turned on, and its key size read."""
+
+        lmp_features = (
+            hci.LmpFeatureMask.LE_SUPPORTED_CONTROLLER
+            | hci.LmpFeatureMask.EXTENDED_FEATURES
+            | hci.LmpFeatureMask.ENCRYPTION
+            | hci.LmpFeatureMask.ROLE_SWITCH
+            | hci.LmpFeatureMask.SNIFF_MODE
+            | hci.LmpFeatureMask.SCO_LINK
+            | hci.LmpFeatureMask.TRANSPARENT_SYNCHRONOUS_DATA
+            | hci.LmpFeatureMask.EXTENDED_SCO_LINK_EV3_PACKETS
+            | hci.LmpFeatureMask.ENHANCED_DATA_RATE_ESCO_2_MBPS_MODE
+            | hci.LmpFeatureMask.SECURE_SIMPLE_PAIRING_CONTROLLER_SUPPORT
+            | hci.LmpFeatureMask.SIMULTANEOUS_LE_AND_BR_EDR_TO_SAME_DEVICE_CAPABLE_CONTROLLER
+        )
+        # What a link is encrypted with, in bytes
+        encryption_key_size = 16
+
+        def __init__(self, *args, **kwargs):
+            super().__init__(*args, **kwargs)
+            # Peers this host asked to authenticate, and those that asked it:
+            # the controller and the key of the one that asked
+            self._authenticating = set()
+            self._challenged = {}
+
+        def _peer(self, address):
+            return self.link.find_classic_controller(address)
+
+        def _authentication_complete(self, address, status):
+            connection = self.classic_connections.get(address)
+            if connection is not None:
+                self.send_hci_packet(
+                    hci.HCI_Authentication_Complete_Event(
+                        status=status, connection_handle=connection.handle
+                    )
+                )
+
+        def _challenge(self, initiator, key):
+            """The peer authenticates with a key: this host is asked for
+            its own."""
+            self._challenged[initiator.public_address] = (initiator, key)
+            self.send_hci_packet(
+                hci.HCI_Link_Key_Request_Event(bd_addr=initiator.public_address)
+            )
+
+        def on_hci_authentication_requested_command(self, command):
+            connection = self.find_classic_connection_by_handle(
+                command.connection_handle
+            )
+            if connection is None:
+                super().on_hci_authentication_requested_command(command)
+                return
+            self._send_hci_command_status(
+                hci.HCI_COMMAND_STATUS_PENDING, command.op_code
+            )
+            self._authenticating.add(connection.peer_address)
+            self.send_hci_packet(
+                hci.HCI_Link_Key_Request_Event(bd_addr=connection.peer_address)
+            )
+
+        def on_hci_link_key_request_reply_command(self, command):
+            address = command.bd_addr
+            success = hci.HCI_StatusAndAddressReturnParameters(
+                status=hci.HCI_ErrorCode.SUCCESS, bd_addr=address
+            )
+            if address in self._authenticating:
+                self._authenticating.discard(address)
+                peer = self._peer(address)
+                if peer is None:
+                    self._authentication_complete(
+                        address, hci.HCI_ErrorCode.PAGE_TIMEOUT_ERROR
+                    )
+                else:
+                    peer._challenge(self, command.link_key)
+                return success
+            if address in self._challenged:
+                initiator, key = self._challenged.pop(address)
+                initiator._authentication_complete(
+                    self.public_address,
+                    hci.HCI_ErrorCode.SUCCESS
+                    if key == command.link_key
+                    else hci.HCI_ErrorCode.AUTHENTICATION_FAILURE_ERROR,
+                )
+                return success
+            return super().on_hci_link_key_request_reply_command(command)
+
+        def on_hci_link_key_request_negative_reply_command(self, command):
+            address = command.bd_addr
+            success = hci.HCI_StatusAndAddressReturnParameters(
+                status=hci.HCI_ErrorCode.SUCCESS, bd_addr=address
+            )
+            connection = self.classic_connections.get(address)
+            if address in self._authenticating and connection is not None:
+                # No key: the hosts pair
+                self._authenticating.discard(address)
+                connection.ssp_state.is_initiator = True
+                self.send_hci_packet(
+                    hci.HCI_IO_Capability_Request_Event(bd_addr=address)
+                )
+                return success
+            if address in self._challenged:
+                initiator, _ = self._challenged.pop(address)
+                initiator._authentication_complete(
+                    self.public_address, hci.HCI_ErrorCode.PIN_OR_KEY_MISSING_ERROR
+                )
+                return success
+            return super().on_hci_link_key_request_negative_reply_command(command)
+
+        def _encryption_change(self, address, enabled):
+            connection = self.classic_connections.get(address)
+            if connection is not None:
+                self.send_hci_packet(
+                    hci.HCI_Encryption_Change_Event(
+                        status=hci.HCI_ErrorCode.SUCCESS,
+                        connection_handle=connection.handle,
+                        encryption_enabled=enabled,
+                    )
+                )
+
+        def on_hci_set_connection_encryption_command(self, command):
+            connection = self.find_classic_connection_by_handle(
+                command.connection_handle
+            )
+            if connection is None:
+                self._send_hci_command_status(
+                    hci.HCI_ErrorCode.UNKNOWN_CONNECTION_IDENTIFIER_ERROR,
+                    command.op_code,
+                )
+                return
+            self._send_hci_command_status(
+                hci.HCI_COMMAND_STATUS_PENDING, command.op_code
+            )
+            self._encryption_change(connection.peer_address, command.encryption_enable)
+            peer = self._peer(connection.peer_address)
+            if peer is not None:
+                peer._encryption_change(self.public_address, command.encryption_enable)
+
+        def on_hci_read_encryption_key_size_command(self, command):
+            return hci.HCI_Read_Encryption_Key_Size_ReturnParameters(
+                status=hci.HCI_ErrorCode.SUCCESS,
+                connection_handle=command.connection_handle,
+                key_size=self.encryption_key_size,
+            )
+
+        def on_hci_write_default_link_policy_settings_command(self, _command):
+            return hci.HCI_StatusReturnParameters(hci.HCI_ErrorCode.SUCCESS)
+
+    return DualModeController
 
 
 def _link_class():
@@ -170,7 +333,9 @@ def _link_class():
     from bumble.link import LocalLink
 
     class AddressedLink(LocalLink):
-        def send_acl_data(self, sender_controller, destination_address, transport, data):
+        def send_acl_data(
+            self, sender_controller, destination_address, transport, data
+        ):
             connection = sender_controller.le_connections.get(destination_address)
             if transport != core.PhysicalTransport.LE or connection is None:
                 super().send_acl_data(
@@ -206,6 +371,7 @@ def _serve(watch_address, controller_fds, control_fd):
         link = Link()
         opened = []
         controllers = []
+        host_address = None
 
         def attach(index):
             transport = opened[index]
@@ -215,7 +381,7 @@ def _serve(watch_address, controller_fds, control_fd):
                 host_source=transport.source,
                 host_sink=transport.sink,
                 link=link,
-                public_address=(watch_address or None) if index == 0 else None,
+                public_address=(watch_address or None) if index == 0 else host_address,
             )
 
         def power_off(controller):
@@ -234,10 +400,21 @@ def _serve(watch_address, controller_fds, control_fd):
             link.remove_controller(controller)
 
         async def on_control(reader, writer):
+            nonlocal host_address
+
             while line := await reader.readline():
-                index = int(line)
-                power_off(controllers[index])
-                controllers[index] = attach(index)
+                command = line.decode().split()
+                if command[0] == "address":
+                    # Of the harness's controller, also once it is reset
+                    host_address = command[1] if len(command) > 1 else None
+                    controllers[1].public_address = hci.Address(
+                        host_address or "00:00:00:00:00:00",
+                        hci.Address.PUBLIC_DEVICE_ADDRESS,
+                    )
+                else:
+                    index = int(command[0])
+                    power_off(controllers[index])
+                    controllers[index] = attach(index)
                 writer.write(b"ok\n")
                 await writer.drain()
             writer.close()

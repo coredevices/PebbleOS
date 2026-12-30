@@ -56,14 +56,14 @@ def _runs(workflow, sha, token):
     return json.loads(_get(url, token))["workflow_runs"]
 
 
-def _extract(board, data):
-    outdir = DEST / f"{board}_wasm"
+def _extract(platform, data):
+    outdir = DEST / platform
     outdir.mkdir(parents=True, exist_ok=True)
     zipfile.ZipFile(io.BytesIO(data)).extractall(outdir)
 
 
 def _from_run(sha, token):
-    """wasm-<board> artifacts of the native firmware run of sha."""
+    """wasm-<platform> artifacts of the native firmware run of sha."""
     runs = _runs("build-native.yml", sha, token)
     for run in runs:
         if run["status"] != "completed":
@@ -88,7 +88,7 @@ def _from_run(sha, token):
 
 
 def _from_release(tag, sha, token):
-    """wasm_<board>_<tag>.zip assets of the release of tag."""
+    """wasm_<platform>_<tag>.zip assets of the release of tag."""
     if any(r["status"] != "completed" for r in _runs("release.yml", sha, token)):
         print(f"playground: the release run of {tag} has not finished")
         return NOT_READY

@@ -1,0 +1,9 @@
+# SPDX-FileCopyrightText: 2026 Core Devices LLC
+# SPDX-License-Identifier: Apache-2.0
+
+class: camera_sensor
+type: struct pbl_camera_sensor
+include: pbl/drivers/camera/sensor.h
+driver-include: pbl/drivers/camera/sensor/driver.h
+provides:
+  camera_sensor: "&{sym}"

@@ -3,7 +3,7 @@
 
 #include <errno.h>
 
-#include <pbl/drivers/pwm.h>
+#include <pbl/drivers/pwm/driver.h>
 
 PBL_DEVICE_CLASS_DEFINE(pbl_pwm_class, "pwm");
 
@@ -20,6 +20,12 @@ static int prv_check(const struct pbl_pwm *pwm) {
 }
 
 void pbl_pwm_get_state(const struct pbl_pwm *pwm, struct pbl_pwm_state *state) {
+  // A channel the controller lacks reads as disabled, and applying it fails
+  if (pwm->channel >= pwm->ctrl->num_channels) {
+    *state = (struct pbl_pwm_state){0};
+    return;
+  }
+
   *state = pwm->ctrl->states[pwm->channel];
 }
 

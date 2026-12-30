@@ -1,0 +1,3 @@
+# The Cortex-M4
+
+CONFIG_SOC_QEMU_PEBBLE_CORTEX_M4=y

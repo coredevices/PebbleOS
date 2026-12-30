@@ -4,6 +4,7 @@
 #include "kernel.h"
 
 #include <pbl/kernel/poll.h>
+#include <pbl/kernel/work.h>
 
 void pbl_poll_group_init(struct pbl_poll_group *g) {
   *g = (struct pbl_poll_group)PBL_POLL_GROUP_INITIALIZER;
@@ -57,6 +58,18 @@ struct pbl_msgq *pbl_poll_group_wait(struct pbl_poll_group *g, pbl_timeout_t tim
   }
   arch_irq_unlock(key);
   return ready;
+}
+
+void pbl_poll_group_set_work(struct pbl_poll_group *g, struct pbl_workq *q, struct pbl_work *work) {
+  unsigned int key = arch_irq_lock();
+  g->workq = q;
+  g->work = work;
+  const bool pending = !pbl_poll_group_is_empty(g);
+  arch_irq_unlock(key);
+
+  if (pending) {
+    pbl_work_submit(q, work);
+  }
 }
 
 bool pbl_poll_group_is_empty(const struct pbl_poll_group *g) {

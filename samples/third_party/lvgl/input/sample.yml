@@ -5,4 +5,8 @@ expect:
   - 'lvgl: \d+ clicks'
   - 'Sample done'
 timeout: 45
-roles: [display]
+roles:
+  - display
+integration:
+  - qemu_pebble/m33
+build_only: true

@@ -12,8 +12,8 @@
  * @ingroup drivers_audio
  * @brief Simulated microphone, recording the audio written to it.
  *
- * Records 16 kHz mono audio, paced by a timer: what pbl_audio_sim_mic_write() queues, and silence
- * when nothing is queued.
+ * Records mono audio at 8 or 16 kHz, paced by a timer: what pbl_audio_sim_mic_write() queues,
+ * taken down to the rate recorded, and silence when nothing is queued.
  * @{
  */
 

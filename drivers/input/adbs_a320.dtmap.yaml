@@ -1,0 +1,19 @@
+# SPDX-FileCopyrightText: 2026 Core Devices LLC
+# SPDX-License-Identifier: Apache-2.0
+
+compatible: avago,adbs-a320
+config: INPUT_ADBS_A320
+class: input
+define: PBL_INPUT_ADBS_A320_DEFINE
+args:
+  - parent: i2c
+  - reg: 0
+  - irq: 0
+  - irq: 0
+    as: irq-gpio
+  - gpio: reset
+    optional: true
+  - gpio: shutdown
+    optional: true
+  - flag: avago,inverted-x
+  - flag: avago,inverted-y

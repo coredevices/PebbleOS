@@ -17,17 +17,17 @@ extern char *itoa(int value, char *str, int base);
 #include <pbl/coredump/format.h>
 #include <pbl/drivers/watchdog.h>
 #include <pbl/kernel/assert.h>
+#include <pbl/kernel/compiler.h>
+#include <pbl/kernel/debug.h>
 #include <pbl/kernel/reboot.h>
 #include <pbl/kernel/time.h>
+#include <pbl/util/core_id.h>
 #include <pbl/util/math.h>
 
 #ifdef CONFIG_CONSOLE
 #include <pbl/console/console.h>
 #endif
 #include <logging/logging_private.h>
-#include <pebbleos/chip_id.h>
-
-static_assert(PBL_COREDUMP_NUM_REGISTERS == PBL_THREAD_REG_COUNT, "register layout mismatch");
 
 // Feeding the watchdog this often keeps it quiet however slow the backends are.
 #define REGION_WRITE_SIZE 0x10000
@@ -166,31 +166,48 @@ static void prv_regions_write(bool late) {
     for (size_t offset = 0; offset < region->size; offset += REGION_WRITE_SIZE) {
       prv_output((const uint8_t *)region->start + offset,
                  PBL_MIN(region->size - offset, REGION_WRITE_SIZE));
-      watchdog_feed();
+#ifdef CONFIG_WATCHDOG
+      (void)pbl_watchdog_feed(WATCHDOG);
+#endif
     }
   }
 }
 
-static void prv_thread_write(const struct pbl_thread_info *info, void *ctx) {
+static void prv_thread_regs_write(const char *name, uint32_t id, bool running,
+                                  const uint32_t regs[PBL_COREDUMP_NUM_REGISTERS]) {
   struct pbl_coredump_thread thread = {
-    .id = (uint32_t)info->id,
-    .running = info->current,
+    .id = id,
+    .running = running,
   };
 
   prv_test_fault();
 
-  strncpy((char *)thread.name, info->name, sizeof(thread.name));
-  if (info->current) {
-    uint32_t regs[PBL_THREAD_REG_COUNT];
-
-    arch_coredump_thread_regs(regs);
-    memcpy(thread.registers, regs, sizeof(thread.registers));
-  } else {
-    memcpy(thread.registers, info->regs, sizeof(thread.registers));
-  }
+  strncpy((char *)thread.name, name, sizeof(thread.name));
+  memcpy(thread.registers, regs, sizeof(thread.registers));
 
   prv_chunk_begin(PBL_COREDUMP_CHUNK_THREAD, sizeof(thread));
   prv_output(&thread, sizeof(thread));
+}
+
+// Large locals live in functions that are not inlined, so that they are off the stack by the time
+// the backends write.
+static PBL_NOINLINE void prv_thread_write(const struct pbl_thread_info *info, void *ctx) {
+  uint32_t regs[PBL_COREDUMP_NUM_REGISTERS];
+
+  if (info->current) {
+    arch_coredump_thread_regs(regs);
+  } else {
+    arch_coredump_saved_regs(info->thread, regs);
+  }
+  prv_thread_regs_write(info->name, (uint32_t)info->id, info->current, regs);
+}
+
+static PBL_NOINLINE void prv_exception_write(void) {
+  uint32_t regs[PBL_COREDUMP_NUM_REGISTERS];
+
+  if (arch_coredump_exception_regs(regs)) {
+    prv_thread_regs_write("ISR", 1U, false, regs);
+  }
 }
 
 static void prv_backends_init(void) {
@@ -236,32 +253,42 @@ void pbl_coredump_trigger(bool forced) {
   arch_coredump_trigger();
 }
 
-void pbl_coredump_arch_handler(void) {
+static PBL_NOINLINE void prv_image_hdr_init(struct pbl_coredump_image_hdr *hdr) {
   struct pbl_coredump_metadata metadata = {};
 
-  pbl_coredump__log("CD: starting");
-  watchdog_feed();
-
-  prv_backends_init();
   pbl_coredump_platform_prepare(&metadata);
 
-  const uint32_t timestamp = pbl_realtime();
+  *hdr = (struct pbl_coredump_image_hdr){
+    .magic = PBL_COREDUMP_MAGIC,
+    .core_number = PBL_CORE_ID_MAIN_MCU,
+    .version = PBL_COREDUMP_VERSION,
+    .time_stamp = pbl_realtime(),
+  };
+  strncpy((char *)hdr->serial_number, metadata.serial_number, sizeof(hdr->serial_number) - 1);
+  strncpy((char *)hdr->build_id, metadata.build_id, sizeof(hdr->build_id) - 1);
+}
 
-  prv_backends_start(timestamp);
+static PBL_NOINLINE void prv_image_begin(void) {
+  struct pbl_coredump_image_hdr hdr;
+
+  prv_image_hdr_init(&hdr);
+
+  prv_backends_start(hdr.time_stamp);
   if (s_active == 0) {
     prv_reset();
   }
 
-  struct pbl_coredump_image_hdr image_hdr = {
-    .magic = PBL_COREDUMP_MAGIC,
-    .core_number = CORE_ID_MAIN_MCU,
-    .version = PBL_COREDUMP_VERSION,
-    .time_stamp = timestamp,
-  };
-  strncpy((char *)image_hdr.serial_number, metadata.serial_number,
-          sizeof(image_hdr.serial_number) - 1);
-  strncpy((char *)image_hdr.build_id, metadata.build_id, sizeof(image_hdr.build_id) - 1);
-  prv_output(&image_hdr, sizeof(image_hdr));
+  prv_output(&hdr, sizeof(hdr));
+}
+
+void pbl_coredump_arch_handler(void) {
+  pbl_coredump__log("CD: starting");
+#ifdef CONFIG_WATCHDOG
+  (void)pbl_watchdog_feed(WATCHDOG);
+#endif
+
+  prv_backends_init();
+  prv_image_begin();
 
   prv_regions_write(false);
 
@@ -273,13 +300,7 @@ void pbl_coredump_arch_handler(void) {
   // image without a terminator is still parseable from storage that reads as erased.
   pbl_thread_foreach(prv_thread_write, nullptr);
 
-  struct pbl_thread_info exception = {
-    .name = "ISR",
-    .id = 1,
-  };
-  if (arch_coredump_exception_regs(exception.regs)) {
-    prv_thread_write(&exception, nullptr);
-  }
+  prv_exception_write();
 
   prv_regions_write(true);
 

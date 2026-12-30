@@ -1,0 +1,9 @@
+# SPDX-FileCopyrightText: 2026 Core Devices LLC
+# SPDX-License-Identifier: Apache-2.0
+
+class: crc
+type: struct pbl_crc
+include: pbl/drivers/crc.h
+driver-include: pbl/drivers/crc/driver.h
+roles:
+  crc: CRC_HW_ACCEL

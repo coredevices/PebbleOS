@@ -3,7 +3,7 @@
 
 #include <errno.h>
 
-#include <pbl/drivers/backlight.h>
+#include <pbl/drivers/backlight/driver.h>
 #include <pbl/util/misc.h>
 
 PBL_DEVICE_CLASS_DEFINE(pbl_backlight_class, "backlight");
@@ -19,6 +19,10 @@ static void prv_unlock(const struct pbl_backlight *bl) {
 int pbl_backlight_dev_init(const struct pbl_device *dev) {
   const struct pbl_backlight *bl = PBL_CONTAINER_OF(dev, const struct pbl_backlight, dev);
   int ret;
+
+  if (bl->ops->init == nullptr) {
+    return 0;
+  }
 
   prv_lock(bl);
   ret = bl->ops->init(bl);

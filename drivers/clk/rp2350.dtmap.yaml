@@ -1,0 +1,17 @@
+# SPDX-FileCopyrightText: 2026 Google LLC
+# SPDX-License-Identifier: Apache-2.0
+
+compatible: raspberrypi,rp2350-clocks
+config: CLK_RP2350
+class: clk
+symbol: pbl_clk_rp2350
+define: PBL_CLK_RP2350_DEFINE
+args:
+  - name: true
+  - reg: 0
+  - clock: xosc
+  - clock: rosc
+  - clock: pll-sys
+  - clock: pll-usb
+  - assigned-clocks: PBL_CLK_ASSIGNED
+    optional: true

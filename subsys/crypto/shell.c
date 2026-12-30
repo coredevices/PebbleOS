@@ -66,20 +66,26 @@ static size_t prv_aes_hw(const struct pbl_aes_ctx *ctx, bool encrypt, uint8_t *o
   const uint8_t *key = (const uint8_t *)ctx->key_enc;
 
   if (encrypt) {
-    return pbl_crypto_hw_aes_ecb_encrypt(key, ctx->key_length, out, in, nblocks);
+    return pbl_crypto_aes_ecb_encrypt(CRYPTO, key, ctx->key_length, out, in, nblocks);
   }
-  return pbl_crypto_hw_aes_ecb_decrypt(key, ctx->key_length, out, in, nblocks);
+  return pbl_crypto_aes_ecb_decrypt(CRYPTO, key, ctx->key_length, out, in, nblocks);
 }
 
 static int prv_check_aes(const struct pbl_shell *sh, const char *name, const uint8_t *data,
                          size_t nblocks) {
   struct pbl_aes_ctx ctx;
+  unsigned int sizes = 0;
   unsigned int bad = 0;
 
   for (size_t key_len = PBL_AES_KEYSIZE_128; key_len <= PBL_AES_KEYSIZE_256; key_len += 8U) {
     if (pbl_aes_expandkey(&ctx, &s_buf[CRYPTO_BUF_LEN - key_len], key_len) != 0) {
       return -EINVAL;
     }
+    // A key size the engine does not take stays in software
+    if (prv_aes_hw(&ctx, true, s_out[1], data, 1) == 0U) {
+      continue;
+    }
+    sizes++;
     for (int encrypt = 0; encrypt <= 1; encrypt++) {
       prv_aes_sw(&ctx, encrypt, s_out[0], data, nblocks);
       if ((prv_aes_hw(&ctx, encrypt, s_out[1], data, nblocks) != nblocks) ||
@@ -89,7 +95,12 @@ static int prv_check_aes(const struct pbl_shell *sh, const char *name, const uin
     }
   }
 
-  pbl_shell_print(sh, "aes %s: %zu blocks, 3 key sizes, both ways %s", name, nblocks,
+  if (sizes == 0U) {
+    pbl_shell_error(sh, "aes %s: no key size taken", name);
+    return -ENODEV;
+  }
+
+  pbl_shell_print(sh, "aes %s: %zu blocks, %u key sizes, both ways %s", name, nblocks, sizes,
                   (bad == 0U) ? "ok" : "MISMATCH");
 
   return (bad == 0U) ? 0 : -EIO;
@@ -135,7 +146,7 @@ static int prv_check_sha256(const struct pbl_shell *sh, const char *name, const 
 
   memcpy(hw, s_h0, sizeof(hw));
   memcpy(sw, s_h0, sizeof(sw));
-  const size_t done = pbl_crypto_hw_sha256_blocks(hw, data, nblocks);
+  const size_t done = pbl_crypto_sha256_blocks(CRYPTO, hw, data, nblocks);
   pbl_sha256_blocks_generic(sw, data, nblocks);
 
   const bool ok = (done == nblocks) && (memcmp(hw, sw, sizeof(hw)) == 0);
@@ -155,7 +166,7 @@ static void prv_bench_sha256(const struct pbl_shell *sh, size_t len) {
 
   start = pbl_cycle_get_32();
   for (unsigned int i = 0U; i < CRYPTO_BENCH_RUNS; i++) {
-    (void)pbl_crypto_hw_sha256_blocks(state, s_buf, nblocks);
+    (void)pbl_crypto_sha256_blocks(CRYPTO, state, s_buf, nblocks);
   }
   hw = (pbl_cycle_get_32() - start) / CRYPTO_BENCH_RUNS;
 

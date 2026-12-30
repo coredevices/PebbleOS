@@ -6,7 +6,7 @@
 #include <stdio.h>
 #include <stdlib.h>
 
-#include <pbl/drivers/timer.h>
+#include <pbl/drivers/timer/driver.h>
 
 #include <kernel.h>
 #include <kernel_test.h>
@@ -58,8 +58,8 @@ PBL_DEVICE_STATE_DEFINE(s_fake_ce);
 static const struct pbl_clockevent s_fake_ce = PBL_CLOCKEVENT_INIT(
     s_fake_ce, "fake", prv_fake_ce_init, nullptr, &s_fake_ce_ops, 1, UINT32_MAX);
 
-const struct pbl_clocksource *const pbl_system_clocksource = &s_fake_cs;
-const struct pbl_clockevent *const pbl_system_clockevent = &s_fake_ce;
+const struct pbl_clocksource *const SYSTEM_CLOCKSOURCE = &s_fake_cs;
+const struct pbl_clockevent *const SYSTEM_CLOCKEVENT = &s_fake_ce;
 
 static int prv_fake_cs_init(const struct pbl_device *dev) {
   pbl_clocksource_set_hz(&s_fake_cs, PBL_TICK_HZ);
@@ -72,7 +72,7 @@ static int prv_fake_ce_init(const struct pbl_device *dev) {
 }
 
 // Idle means nothing can run until the next timeout: jump the clock there.
-void arch_idle(pbl_tick_t max_ticks) {
+void arch_idle(void) {
   if (s_stopped) {
     pthread_mutex_lock(&posix_cpu);
     pthread_cond_signal(&s_stop_cond);
@@ -81,6 +81,7 @@ void arch_idle(pbl_tick_t max_ticks) {
       pause();
     }
   }
+  pbl_tick_t max_ticks = timeout_ticks_until_next();
   if (max_ticks == PBL_TICK_FOREVER) {
     fprintf(stderr, "kernel test: every thread is blocked forever\n");
     abort();

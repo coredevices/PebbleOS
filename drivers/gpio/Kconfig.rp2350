@@ -1,0 +1,18 @@
+# SPDX-FileCopyrightText: 2026 Google LLC
+# SPDX-License-Identifier: Apache-2.0
+
+config GPIO_RP2350
+    bool "Raspberry Pi RP2350 GPIO"
+    default y
+    depends on DT_HAS_RASPBERRYPI_RP2350A_PINCTRL_ENABLED || DT_HAS_RASPBERRYPI_RP2350B_PINCTRL_ENABLED
+    select INTC
+    select PINCTRL
+    help
+      Support for the Raspberry Pi RP2350 Bank 0 GPIO controller.
+
+config GPIO_RP2350_IRQ_PRIO
+    int "Interrupt priority"
+    default 1
+    depends on GPIO_RP2350
+    help
+      Priority of the IO_IRQ_BANK0 interrupt.

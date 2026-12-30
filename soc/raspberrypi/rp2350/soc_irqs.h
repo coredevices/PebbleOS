@@ -1,0 +1,59 @@
+/* SPDX-FileCopyrightText: 2026 Google LLC */
+/* SPDX-License-Identifier: Apache-2.0 */
+
+//! RP2350 IRQ lines.
+
+#pragma once
+
+#define PBL_SOC_IRQN_TIMER0_IRQ_0     0
+#define PBL_SOC_IRQN_TIMER0_IRQ_1     1
+#define PBL_SOC_IRQN_TIMER0_IRQ_2     2
+#define PBL_SOC_IRQN_TIMER0_IRQ_3     3
+#define PBL_SOC_IRQN_TIMER1_IRQ_0     4
+#define PBL_SOC_IRQN_TIMER1_IRQ_1     5
+#define PBL_SOC_IRQN_TIMER1_IRQ_2     6
+#define PBL_SOC_IRQN_TIMER1_IRQ_3     7
+#define PBL_SOC_IRQN_PWM_IRQ_WRAP_0   8
+#define PBL_SOC_IRQN_PWM_IRQ_WRAP_1   9
+#define PBL_SOC_IRQN_DMA_IRQ_0        10
+#define PBL_SOC_IRQN_DMA_IRQ_1        11
+#define PBL_SOC_IRQN_DMA_IRQ_2        12
+#define PBL_SOC_IRQN_DMA_IRQ_3        13
+#define PBL_SOC_IRQN_USBCTRL_IRQ      14
+#define PBL_SOC_IRQN_PIO0_IRQ_0       15
+#define PBL_SOC_IRQN_PIO0_IRQ_1       16
+#define PBL_SOC_IRQN_PIO1_IRQ_0       17
+#define PBL_SOC_IRQN_PIO1_IRQ_1       18
+#define PBL_SOC_IRQN_PIO2_IRQ_0       19
+#define PBL_SOC_IRQN_PIO2_IRQ_1       20
+#define PBL_SOC_IRQN_IO_IRQ_BANK0     21
+#define PBL_SOC_IRQN_IO_IRQ_BANK0_NS  22
+#define PBL_SOC_IRQN_IO_IRQ_QSPI      23
+#define PBL_SOC_IRQN_IO_IRQ_QSPI_NS   24
+#define PBL_SOC_IRQN_SIO_IRQ_FIFO     25
+#define PBL_SOC_IRQN_SIO_IRQ_BELL     26
+#define PBL_SOC_IRQN_SIO_IRQ_FIFO_NS  27
+#define PBL_SOC_IRQN_SIO_IRQ_BELL_NS  28
+#define PBL_SOC_IRQN_SIO_IRQ_MTIMECMP 29
+#define PBL_SOC_IRQN_CLOCKS_IRQ       30
+#define PBL_SOC_IRQN_SPI0_IRQ         31
+#define PBL_SOC_IRQN_SPI1_IRQ         32
+#define PBL_SOC_IRQN_UART0_IRQ        33
+#define PBL_SOC_IRQN_UART1_IRQ        34
+#define PBL_SOC_IRQN_ADC_IRQ_FIFO     35
+#define PBL_SOC_IRQN_I2C0_IRQ         36
+#define PBL_SOC_IRQN_I2C1_IRQ         37
+#define PBL_SOC_IRQN_OTP_IRQ          38
+#define PBL_SOC_IRQN_TRNG_IRQ         39
+#define PBL_SOC_IRQN_PROC0_IRQ_CTI    40
+#define PBL_SOC_IRQN_PROC1_IRQ_CTI    41
+#define PBL_SOC_IRQN_PLL_SYS_IRQ      42
+#define PBL_SOC_IRQN_PLL_USB_IRQ      43
+#define PBL_SOC_IRQN_POWMAN_IRQ_POW   44
+#define PBL_SOC_IRQN_POWMAN_IRQ_TIMER 45
+#define PBL_SOC_IRQN_SPARE_IRQ_0      46
+#define PBL_SOC_IRQN_SPARE_IRQ_1      47
+#define PBL_SOC_IRQN_SPARE_IRQ_2      48
+#define PBL_SOC_IRQN_SPARE_IRQ_3      49
+#define PBL_SOC_IRQN_SPARE_IRQ_4      50
+#define PBL_SOC_IRQN_SPARE_IRQ_5      51

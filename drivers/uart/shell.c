@@ -4,7 +4,7 @@
 #include <errno.h>
 #include <string.h>
 
-#include <pbl/drivers/uart.h>
+#include <pbl/drivers/uart/driver.h>
 #include <pbl/shell/shell.h>
 #include <pbl/util/misc.h>
 #include <pbl/util/size.h>

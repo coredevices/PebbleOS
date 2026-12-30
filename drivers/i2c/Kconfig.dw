@@ -1,0 +1,19 @@
+# SPDX-FileCopyrightText: 2026 Google LLC
+# SPDX-License-Identifier: Apache-2.0
+
+config I2C_DW
+    bool "Synopsys DesignWare APB I2C controller"
+    default y
+    depends on DT_HAS_SNPS_DESIGNWARE_I2C_ENABLED
+    select CLK
+    select PINCTRL
+    select RESET
+    help
+      Support for the Synopsys DesignWare APB I2C master controller.
+
+config I2C_DW_IRQ_PRIO
+    int "Interrupt priority"
+    default 1
+    depends on I2C_DW
+    help
+      Priority of the I2C controller interrupt.

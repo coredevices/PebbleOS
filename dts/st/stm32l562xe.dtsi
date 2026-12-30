@@ -1,0 +1,11 @@
+// SPDX-FileCopyrightText: 2026 Core Devices LLC
+// SPDX-License-Identifier: (GPL-2.0-only OR BSD-2-Clause)
+
+#include "stm32l562.dtsi"
+
+// 512 KiB, in two banks that follow each other
+&flash {
+	internal_flash: flash@8000000 {
+		reg = <0x08000000 0x80000>;
+	};
+};

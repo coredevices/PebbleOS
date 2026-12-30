@@ -1,0 +1,40 @@
+From 0000000000000000000000000000000000000000 Mon Sep 17 00:00:00 2001
+From: Gerard Marull-Paretas <gerard@teslabs.com>
+Date: Mon, 30 Nov 2026 10:43:19 +0100
+Subject: [PATCH] dt-bindings: input: ti,tca8418: Add GPIO controller
+
+The pins of the TCA8418 the keypad leaves out are general purpose I/Os,
+whose inputs can raise events in the key event FIFO. Document them as a
+GPIO and interrupt controller, as for the ADP5588, so that keys wired to
+those pins can be described with gpio-keys.
+---
+ input/ti,tca8418.yaml | 16 ++++++++++++++++
+ 1 file changed, 16 insertions(+)
+
+diff --git a/input/ti,tca8418.yaml b/input/ti,tca8418.yaml
+index 624a183..60f9083 100644
+--- a/input/ti,tca8418.yaml
++++ b/input/ti,tca8418.yaml
+@@ -20,6 +20,22 @@ properties:
+   interrupts:
+     maxItems: 1
+ 
++  gpio-controller:
++    description:
++      The pins left out of the keypad by keypad,num-rows lower than 8 or
++      keypad,num-columns lower than 10 are GPIOs, ROW0-7 numbered 0-7 and
++      COL0-9 numbered 8-17.
++
++  '#gpio-cells':
++    const: 2
++
++  interrupt-controller:
++    description:
++      The GPIO inputs can interrupt, through the key event FIFO.
++
++  '#interrupt-cells':
++    const: 2
++
+ required:
+   - compatible
+   - reg

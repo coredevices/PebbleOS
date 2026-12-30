@@ -1,0 +1,17 @@
+# SPDX-FileCopyrightText: 2026 Google LLC
+# SPDX-License-Identifier: Apache-2.0
+
+config DMA_RP2350
+    bool "Raspberry Pi RP2350 DMA controller"
+    default y
+    depends on DT_HAS_RASPBERRYPI_RP2350_DMA_ENABLED
+    select RESET
+    help
+      Sixteen-channel DMA controller of the Raspberry Pi RP2350.
+
+config DMA_RP2350_IRQ_PRIO
+    int "Interrupt priority"
+    default 1
+    depends on DMA_RP2350
+    help
+      Priority of the DMA IRQ0 interrupt.

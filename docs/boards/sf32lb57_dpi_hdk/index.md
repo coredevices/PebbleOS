@@ -4,66 +4,96 @@
 
 :::{div} board-card
 
-```{image} images/sf32lb57_dpi_hdk.webp
-:alt: SiFli SF32LB57x-DPI-HDK
+```{thumbnail} images/sf32lb57_dpi_hdk.webp
 ```
 
-:Board: `sf32lb57_dpi_hdk`
+:Board: `sf32lb57_dpi_hdk`, `sf32lb57_dpi_hdk/sdmmc1`
 :SoC: SiFli SF32LB57
-:Platform: none, samples only
 :::
 
 The SF32LB57x-DPI-HDK is the SiFli development kit for the SF32LB57, with
 the SoC on a plug-in module. PebbleOS supports it with the SF32LB57-V-MOD-M2-E
-module, which carries an SF32LB579V6EN6, and runs the samples on it: the
-console, the kernel and its system timer work so far.
+module, which carries an SF32LB579V6EN6.
 
 ## Hardware
 
 - **SoC**: SiFli SF32LB579V6EN6, with two Arm STAR-MC1 (Armv8-M) application
-  cores with FPU in the high-performance subsystem, of which PebbleOS runs on
-  the first, a low-power subsystem with its own core and the Bluetooth
-  controller, and 512 KiB SRAM
-- **Flash**: 16 MiB Puya PY25Q128HA NOR in the SoC package, on MPI2, which the
-  boot ROM boots from, and another on the module, on MPI3
-- **PSRAM**: 16 MiB HyperRAM in the SoC package, on MPI1, supplied by LDO18
-- **Clocks**: 48 MHz crystal; the 32.768 kHz crystal is not fitted
-- **Debug UART**: PA18 (RX) and PA19 (TX), to a WCH CH343P USB to UART bridge
+  cores with FPU, a Bluetooth Low Energy controller on its own core, and
+  512 KiB SRAM
+- **Flash**: 16 MiB Puya PY25Q128HA NOR in the SoC package, and two more on
+  the module
+- **PSRAM**: 16 MiB HyperRAM in the SoC package
+- **Clocks**: 48 MHz crystal
+- **Buttons**: three user buttons and a reset button
+- **Microphones**: two analog MEMS microphones, U9 on ADC1P with H46 and U10
+  on PA10 (ADC2P) with H47, powered from the codec's microphone bias
+- **Speaker**: Nsiway NS4150B class D amplifier on the codec DAC, to J12, with
+  H42 for its 5 V supply and H43 on 1-2 for its enable on PA51
+- **USB**: WCH CH343P USB to UART bridge on the debug UART, and a full-speed
+  USB port, both on USB-C
+- **Storage**: two microSD card slots, J4 on SDMMC2 with a 4-bit bus and J5
+  on SDMMC1 with a 1-bit bus
+- **Wi-Fi**: footprint U6 for an AIC8800D40 Wi-Fi 6 module, on SDMMC2
+- **Debug**: SWD header
+- **CAN**: CAN1 on header H59 (RX on PA09, TX on PA08), with 3.3 V on H60,
+  for an external transceiver
+- **Camera**: 24-pin DVP connector FPC4 on the digital camera interface,
+  with the 24 MHz input clock of the sensor from GPTIM2 on PA28 and its I2C
+  on I2C1 (PA22 and PA23), shared with the touchscreen of the quad SPI LCD
+  connector
+- **Connectors**: 8080, quad SPI and RGB LCD, PDM microphones, and pin
+  headers with the GPIOs
+- **Power**: from USB or a battery. Both USB-C connectors, through H49 and
+  H56, feed the VBUS input of the PMU, whose charger tells the USB controller
+  whether USB power is present: with the DBG connector plugged in, it always is
 
-## Connectors
+## microSD slots
 
-| Connector | Type | Signals |
-| --- | --- | --- |
-| FPC2 (LCDC-QSPI) | SiFli quad SPI LCD | LCDC1 through the FreeIO matrix (PA42-PA50), I2C1 on PA22/PA23 with H15/H16, reset PA43, TE PA47, touch interrupt PA06 and reset PA07; 3.3 V with H20 |
+J4 is always available. J5 shares its pins with CAN1 (PA08 and PA09) and with
+the U10 microphone (PA10): `sf32lb57_dpi_hdk/sdmmc1` has J5 instead of both,
+so its microphone records U9 only.
 
-FPC1 (8080) and FPC3 (40-pin RGB) share pads with FPC2, so one of them works
-at a time; only FPC2 is described.
+Both slots pull the same card detect line low, TF_DET, which H17 on 1-2 wires
+to PA11. It is the card detect of J4 on `sf32lb57_dpi_hdk` and of J5 on
+`sf32lb57_dpi_hdk/sdmmc1`, where a card in J4 is looked for at boot only.
+
+## Wi-Fi module
+
+The U6 footprint, which takes one of several modules, is on the pins of the J4
+slot, SDMMC2, with a 4-bit bus and its interrupt on DAT1:
+`sf32lb57_dpi_hdk/wifi_aic8800d40` has an AIC8800D40 module instead of J4. H41
+feeds the 3.3 V regulator of the module and H40 its enable input, pulled up
+there and on no pin of the microcontroller: the module restarts, and is off,
+only with H40 open. Its boot ROM logs on TP10, a UART at 921600 baud.
 
 ## Add-ons
 
 ### SiFli 1.85" AMOLED module
 
-[`sifli_lcm_1p85`](../addons/sifli_lcm_1p85/index.md), on FPC2, with these
-jumpers fitted:
+[`sifli_lcm_1p85`](../../addons/sifli_lcm_1p85/index.md), on the quad SPI LCD
+connector, with jumpers H14, H15, H16 and H20 fitted.
 
-- H20, for the 3.3 V supply of the connector.
-- H15 and H16, for the touchscreen I2C on PA22 and PA23.
-- H14, for its pull-ups.
+### OmniVision OV2640 DVP module
 
-The panel is upright with its flex on the right. A frame of 390x450 in
-RGB565 is reserved for it at the start of the PSRAM, so an application
-using the display enables the PSRAM too, with `CONFIG_RAM=y`. The display
-takes ARGB2222 framebuffers unless the application picks
-`CONFIG_DISPLAY_SF32LB57_LCDC_FORMAT_RGB565=y`.
+[`dvp_ov2640`](../../addons/dvp_ov2640/index.md), on the DVP camera
+connector, with:
+
+- H26 to H37 on 2-3, which wire the bus to PA26 to PA33 and PA37 to PA40.
+  The pins on 1-2 are those of the microSD slots, CAN1 and the U10
+  microphone; those on 2-3 are shared with the 8080 and RGB LCD connectors
+- H21 fitted, and H22, H23 and H25 on 1-2, for the 2.8 V analog, 1.2 V core
+  and 2.8 V I/O supplies
+- H14, H15 and H16 fitted, for the I2C bus and its pull-ups
+
+RESET and PWDN of the module are strapped on the board.
+
+### GalaxyCore GC032A DVP module
+
+[`dvp_gc032a`](../../addons/dvp_gc032a/index.md), on the DVP camera
+connector, with the jumpers of the OV2640 module. The sensor has no 1.2 V
+core supply, so H23 is not needed.
 
 ## Flashing
 
-The board is flashed with the `sftool` runner, over the debug UART, which
-needs sftool 0.2.5 or later. sftool attaches through the SoC debugger, which
-listens to the receiver of USART1 on PA18 and PA19, which the USART driver
-keeps on. If sftool does not connect, as when the firmware is in deep sleep
-or hung, turn the `BOOT` switch on and press `RESET`, so that the boot ROM
-stays in download mode.
-
-The firmware boots from the flash table at the start of the SoC flash,
-which replaces the one of the factory firmware.
+The board embeds a USB to UART converter, on the DBG USB-C connector,
+connected to the debug UART, through which the `sftool` runner flashes it.

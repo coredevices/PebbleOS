@@ -19,7 +19,7 @@ pbl run -- -d guest_errors
 On a QEMU board, the `qemu` runner launches the firmware in the emulator:
 
 ```shell
-pbl configure --board qemu_emery
+pbl configure --board qemu_pebble/m33 pebble/apps/normal
 pbl build
 pbl run
 ```
@@ -31,9 +31,10 @@ The launched QEMU exposes:
 
 - An interactive QEMU monitor on the launching terminal (`-monitor stdio`)
 - A programmatic socket monitor (`-monitor unix:build/qemu-mon.sock`)
-- The serial console over TCP on `localhost:12345`, for {doc}`console`
-- The Pebble protocol over TCP on `localhost:12344`, for the `pebble` tool
-  and {doc}`emulator`
+- The serial console over TCP on `localhost:12345`, for {doc}`console`, and
+  for the Pebble protocol sessions of {doc}`emulator` and the `pebble` tool
+- The serial protocol that drives the emulated hardware over TCP on
+  `localhost:12344`, for {doc}`emulator` and the `pebble` tool
 
 UART1 output is also captured to `uart1.log` in the repository root.
 {doc}`../development/emulation/emulator` covers what the emulator models and how to
@@ -41,32 +42,33 @@ operate it.
 
 ## On the host
 
-On a native board, the `native` runner starts the
+On the native board, the `native` runner starts the
 {doc}`native simulator <../development/emulation/native_simulator>`, with
 its external flash in `pebbleos-flash.bin` in the build directory, kept
-across runs, and the Pebble protocol over TCP on `localhost:12344`, as the
-emulator, for the `pebble` tool and {doc}`emulator`. Arguments after `--`
+across runs, and the same two TCP ports as the emulator: the console on
+`localhost:12345`, which the terminal keeps as well, and the serial protocol
+that drives the simulated hardware on `localhost:12344`. Arguments after `--`
 are the program's own options, e.g. a window scale factor:
 
 ```shell
-pbl configure --board native_emery
+pbl configure --board native pebble/apps/normal
 pbl build
 pbl run -- -s 2
 ```
 
-`--bt-hci` connects the Bluetooth HCI UART of a `CONFIG_NIMBLE_HCI_UART` build
+`--bt-hci` connects the Bluetooth HCI UART of a `CONFIG_NIMBLE_HCI_DRIVER` build
 to a controller, and `--bt-addr` gives the watch its Bluetooth address, as in
 the emulator.
 
 ## In a browser
 
-The `wasm` variant of a native board is run by the `wasm` runner: it serves
+The `wasm` variant of the native board is run by the `wasm` runner: it serves
 the build directory on `localhost`, port 8000 or `--http-port`, and opens
 the page in a browser, unless `--no-browser` is given. `Ctrl-C` stops it;
 reloading the page picks up a rebuild.
 
 ```shell
-pbl configure --board native_emery/wasm
+pbl configure --board native/wasm pebble/apps/normal
 pbl build
 pbl run
 ```
@@ -83,7 +85,7 @@ with `--tty`, e.g. `/dev/ttyACM0` or `/dev/tty.usbmodem1102`:
 pbl run --tty /dev/ttyACM0
 ```
 
-With the watch in a {doc}`lab file <lab>`, its ports need not be given.
+With the device in a {doc}`lab file <lab>`, its ports need not be given.
 
 The first time, the system resources have to be written too. The `sftool`
 runner, and the `openocd` and `nrfutil` ones on asterix, take `--resources`;

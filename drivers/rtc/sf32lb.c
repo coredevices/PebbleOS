@@ -4,15 +4,17 @@
 #include <errno.h>
 
 #include <pbl/devicetree.h>
-#include <pbl/drivers/clk/sf32lb.h>
-#include <pbl/drivers/rtc.h>
+#include <pbl/devicetree/devices.h>
+#include <pbl/drivers/clk.h>
+#include <pbl/drivers/rtc/driver.h>
 #include <pbl/drivers/rtc/sf32lb.h>
 #include <pbl/kernel/delay.h>
 #include <pbl/kernel/mmio.h>
-#include <pbl/services/time.h>
 #include <pbl/util/bits.h>
 #include <pbl/util/misc.h>
+#include <pbl/util/time.h>
 
+#include <dt-bindings/clock/sifli,sf32lb57-pmuc.h>
 #include <hardware/sf32lb52_hpsys_cfg.h>
 #include <hardware/sf32lb52_rtc.h>
 
@@ -44,8 +46,13 @@ static inline void prv_modreg(const struct pbl_rtc_sf32lb *rtc, uint32_t offset,
 
 static void prv_rate_changed(struct pbl_clk_notifier *nb, uint64_t rate_mhz);
 
+// The clock the RTC counts, which the RTC selects on the SF32LB52 and the PMUC on the SF32LB57
 static struct pbl_clk_notifier s_clk_nb = {
-  .clk = PBL_CLK(SF32LB_CLK_RTC_CTRL, SF32LB_CLK_RTC_ID),
+#ifdef CONFIG_SOC_SF32LB57
+  .clk = PBL_CLK(&pbl_clk_sf32lb57_pmuc, SF32LB57_PMUC_CLK_RTC),
+#else
+  .clk = PBL_CLK(&pbl_clk_sf32lb52_rtc, 0),
+#endif
   .fn = prv_rate_changed,
 };
 
@@ -121,6 +128,12 @@ static int prv_get_time(const struct pbl_rtc *dev, time_t *t) {
   return 0;
 }
 
+static void prv_get_range(const struct pbl_rtc *dev, time_t *min, time_t *max) {
+  // The calendar holds years 2000 to 2099.
+  *min = 946684800LL;  // 2000-01-01 00:00:00 UTC
+  *max = 4102444799LL; // 2099-12-31 23:59:59 UTC
+}
+
 static int prv_set_time(const struct pbl_rtc *dev, time_t t) {
   const struct pbl_rtc_sf32lb *rtc = prv_rtc(dev);
   struct pbl_tm tm;
@@ -129,10 +142,6 @@ static int prv_set_time(const struct pbl_rtc *dev, time_t t) {
   int ret;
 
   pbl_gmtime_r(&t, &tm);
-  // The calendar holds years 2000 to 2099.
-  if (tm.tm_year < 100 || tm.tm_year > 199) {
-    return -EINVAL;
-  }
 
   tr = PBL_FIELD_PREP(RTC_TR_ST_MASK, tm.tm_sec / 10) |
        PBL_FIELD_PREP(RTC_TR_SU_MASK, tm.tm_sec % 10) |
@@ -164,7 +173,7 @@ int pbl_rtc_sf32lb_init(const struct pbl_device *dev) {
   uint64_t rate_mhz;
   int ret;
 
-  ret = pbl_device_init(&SF32LB_CLK_RTC_CTRL->dev);
+  ret = pbl_clk_init(&s_clk_nb.clk);
   if (ret != 0) {
     return ret;
   }
@@ -192,6 +201,7 @@ int pbl_rtc_sf32lb_init(const struct pbl_device *dev) {
 const struct pbl_rtc_ops pbl_rtc_sf32lb_ops = {
   .get_time = prv_get_time,
   .set_time = prv_set_time,
+  .get_range = prv_get_range,
 };
 
 #include PBL_DT_INSTANCES(sifli_sf32lb52_rtc_rtc)

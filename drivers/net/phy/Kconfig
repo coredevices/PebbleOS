@@ -1,0 +1,19 @@
+# SPDX-FileCopyrightText: 2026 Core Devices LLC
+# SPDX-License-Identifier: Apache-2.0
+
+menuconfig NET_PHY
+    bool "Ethernet PHYs"
+    select KERNEL_SYS_WORKQ
+    help
+      Ethernet PHY class (pbl/drivers/net/phy.h), selected by the Ethernet
+      controllers that take a PHY.
+
+if NET_PHY
+
+rsource "Kconfig.generic"
+
+module = DRIVER_NET_PHY
+module-str = Ethernet PHY
+source "subsys/logging/Kconfig.template.log_level"
+
+endif # NET_PHY

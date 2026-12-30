@@ -5,4 +5,9 @@ expect:
   - 'backlight: (no color|color 0xff0000)'
   - 'backlight: off'
   - 'Sample done'
-roles: [backlight]
+roles:
+  - backlight
+integration:
+  - qemu_pebble/m33
+  - asterix
+  - obelix@pvt

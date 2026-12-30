@@ -1,0 +1,9 @@
+# SPDX-FileCopyrightText: 2026 Core Devices LLC
+# SPDX-License-Identifier: Apache-2.0
+
+class: syscon
+type: struct pbl_syscon
+include: pbl/drivers/syscon.h
+driver-include: pbl/drivers/syscon/driver.h
+provides:
+  syscon: "&{sym}"

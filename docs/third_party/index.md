@@ -13,6 +13,7 @@ symbol that enables it. Some are forks under
 | [CMSIS](https://github.com/ARM-software/CMSIS_5) | Arm Cortex-M core headers, for the nRF52840 MDK | Apache-2.0 |
 | [nrfx](https://github.com/NordicSemiconductor/nrfx) | nRF52840 MDK and HAL headers, for the NimBLE radio driver | BSD-3-Clause |
 | [NimBLE](https://github.com/coredevices/mynewt-nimble) | Bluetooth Low Energy host stack (fork) | Apache-2.0 |
+| [FatFs](https://github.com/coredevices/fatfs) | FAT file systems on disks (fork) | BSD-1-Clause |
 | [LVGL](https://github.com/lvgl/lvgl) | Graphics library, for applications; see {doc}`lvgl` | MIT |
 | [Mbed TLS](https://github.com/Mbed-TLS/mbedtls) | Cryptography | Apache-2.0 OR GPL-2.0-or-later |
 | [Moddable](https://github.com/coredevices/moddable) | XS JavaScript engine (fork); see {doc}`moddable` | LGPL-3.0-or-later AND Apache-2.0 |

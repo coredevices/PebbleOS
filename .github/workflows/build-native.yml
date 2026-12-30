@@ -30,7 +30,6 @@ jobs:
               - 'include/**'
               - 'kernel/**'
               - 'lib/**'
-              - 'resources/**'
               - 'soc/**'
               - 'subsys/**'
               - 'third_party/**'
@@ -51,11 +50,11 @@ jobs:
       fail-fast: false
       matrix:
         host: [linux, macos]
-        board: [native_flint, native_emery, native_gabbro]
+        platform: [basalt, flint, emery, gabbro]
         include:
           - host: linux
             os: ubuntu-24.04
-            container: ghcr.io/coredevices/pebbleos-docker:v16
+            container: ghcr.io/coredevices/pebbleos-docker:v23
           - host: macos
             os: macos-15
 
@@ -78,7 +77,7 @@ jobs:
         if: matrix.host == 'linux'
         uses: ./.github/actions/ccache
         with:
-          key: native-${{ matrix.board }}
+          key: native-${{ matrix.platform }}
 
       - name: Install host dependencies (macOS)
         if: matrix.host == 'macos'
@@ -88,7 +87,12 @@ jobs:
       # interpreter of third-party apps is generated from.
       - name: Install the PebbleOS SDK (macOS)
         if: matrix.host == 'macos'
-        run: curl -LsSf https://github.com/coredevices/PebbleOS-SDK/releases/latest/download/pebbleos-sdk-installer.sh | sh -s -- --defaults
+        shell: bash
+        run: |
+          version=$(cat SDK_VERSION)
+          curl -LsSf --retry 5 --retry-all-errors \
+            "https://github.com/coredevices/PebbleOS-SDK/releases/download/v$version/pebbleos-sdk-installer.sh" |
+            sh -s -- --version "$version" --defaults
 
       - name: Set up Python (macOS)
         if: matrix.host == 'macos'
@@ -102,7 +106,10 @@ jobs:
           pip install -r requirements.txt
 
       - name: Configure
-        run: pbl configure --board ${{ matrix.board }}
+        shell: bash
+        run: |
+          platform=$(tr a-z A-Z <<< "${{ matrix.platform }}")
+          pbl configure --board native -DCONFIG_PLATFORM_${platform}=y pebble/apps/normal
 
       - name: Build
         run: pbl build
@@ -111,7 +118,7 @@ jobs:
         if: matrix.host == 'linux'
         uses: ./.github/actions/ccache-save
         with:
-          key: native-${{ matrix.board }}
+          key: native-${{ matrix.platform }}
 
       # Boot without a display and check the firmware gets to the launcher.
       - name: Smoke test
@@ -128,7 +135,7 @@ jobs:
         if: always()
         uses: actions/upload-artifact@v7
         with:
-          name: native-smoke-${{ matrix.host }}-${{ matrix.board }}
+          name: native-smoke-${{ matrix.host }}-${{ matrix.platform }}
           path: |
             build/smoke.log
             build/smoke.bmp
@@ -139,12 +146,12 @@ jobs:
     needs: changes-native
     if: needs.changes-native.outputs.should-build == 'true'
     runs-on: ubuntu-24.04
-    container: ghcr.io/coredevices/pebbleos-docker:v16
+    container: ghcr.io/coredevices/pebbleos-docker:v23
 
     strategy:
       fail-fast: false
       matrix:
-        board: [native_flint, native_emery, native_gabbro]
+        platform: [basalt, flint, emery, gabbro]
 
     steps:
       - name: Mark Github workspace as safe
@@ -163,7 +170,7 @@ jobs:
       - name: Restore the compiler cache
         uses: ./.github/actions/ccache
         with:
-          key: wasm-${{ matrix.board }}
+          key: wasm-${{ matrix.platform }}
 
       - name: Install Python dependencies
         run: |
@@ -172,7 +179,10 @@ jobs:
 
       # The page downloads the module: no DWARF, a fraction of the size
       - name: Configure
-        run: pbl configure --board ${{ matrix.board }}/wasm -DCONFIG_DEBUG_INFO=n
+        shell: bash
+        run: |
+          platform=$(tr a-z A-Z <<< "${{ matrix.platform }}")
+          pbl configure --board native/wasm -DCONFIG_PLATFORM_${platform}=y -DCONFIG_DEBUG_INFO=n pebble/apps/normal
 
       - name: Build
         run: pbl build
@@ -180,12 +190,12 @@ jobs:
       - name: Save the compiler cache
         uses: ./.github/actions/ccache-save
         with:
-          key: wasm-${{ matrix.board }}
+          key: wasm-${{ matrix.platform }}
 
       - name: Store the build
         uses: actions/upload-artifact@v7
         with:
-          name: wasm-${{ matrix.board }}
+          name: wasm-${{ matrix.platform }}
           path: |
             build/pebbleos.html
             build/pebbleos.js

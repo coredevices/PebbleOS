@@ -8,6 +8,9 @@
 #include <stdlib.h>
 #include <string.h>
 
+#include <pbl/kernel/fatal.h>
+#include <pbl/kernel/time.h>
+
 #include <emscripten/emscripten.h>
 #include <emscripten/fiber.h>
 #include <kernel.h>
@@ -66,10 +69,14 @@ static void prv_reap(void) {
 
 static struct posix_thread *prv_new(void (*entry)(void *), void *arg) {
   struct posix_thread *pt = calloc(1, sizeof(*pt));
-  PBL_ASSERTN(pt != nullptr);
+  if (pt == nullptr) {
+    pbl_panic("out of host memory for a thread");
+  }
   pt->c_stack = malloc(FIBER_C_STACK_SIZE);
   pt->async_stack = malloc(FIBER_ASYNC_STACK_SIZE);
-  PBL_ASSERTN(pt->c_stack != nullptr && pt->async_stack != nullptr);
+  if (pt->c_stack == nullptr || pt->async_stack == nullptr) {
+    pbl_panic("out of host memory for a thread stack");
+  }
   pt->entry = entry;
   pt->arg = arg;
   return pt;
@@ -113,19 +120,15 @@ static void prv_switch(void) {
   prv_reap();
 }
 
+// The cycle counter counts nanoseconds of the host's monotonic clock
 void arch_early_init(void) {
-}
-
-void arch_init(void) {
+  pbl_cycles_per_sec_set(1000000000U);
 }
 
 void arch_thread_init(struct pbl_thread *t, void (*entry)(void *), void *arg) {
   struct posix_thread *pt = prv_new(entry, arg);
   prv_fiber_init(pt);
   t->backend.arch.pt = pt;
-}
-
-void arch_thread_regions_set(struct pbl_thread *t, const struct pbl_mpu_region *const *regions) {
 }
 
 void arch_start(void) {
@@ -154,10 +157,6 @@ void arch_thread_aborted(struct pbl_thread *t) {
 
 bool arch_in_isr(void) {
   return s_in_isr;
-}
-
-uint32_t arch_cycles_per_sec(void) {
-  return 1000000000U;
 }
 
 // Fibers only switch when they block, which no heap operation does.
@@ -194,13 +193,9 @@ void arch_thread_saved_regs(const struct pbl_thread *t, struct pbl_thread_saved_
   *regs = (struct pbl_thread_saved_regs){};
 }
 
-void arch_thread_info_regs(const struct pbl_thread *t, uint32_t regs[PBL_THREAD_REG_COUNT]) {
-  memset(regs, 0, sizeof(uint32_t) * PBL_THREAD_REG_COUNT);
-}
-
-void arch_idle(pbl_tick_t max_ticks) {
+void arch_idle(void) {
   if (sched_idle_confirm()) {
-    idle_enter(max_ticks);
+    idle_enter(timeout_ticks_until_next());
   }
 }
 

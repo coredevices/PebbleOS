@@ -9,19 +9,21 @@ menuconfig GPU
 
 if GPU
 
-config GPU_SF32LB57_EPIC
-    bool "SiFli SF32LB57 ePIC"
-    default y
-    depends on DT_HAS_SIFLI_SF32LB57_EPIC_ENABLED
-    select CLK
-    select RESET
-    help
-      Support for the ePIC graphics accelerator of the SiFli SF32LB57.
+rsource "Kconfig.sf32lb57_epic"
 
-config GPU_SF32LB57_EPIC_IRQ_PRIO
+config GPU_STM32_DMA2D
+    bool "ST STM32 DMA2D"
+    default y
+    depends on DT_HAS_ST_STM32_DMA2D_ENABLED
+    select CLK
+    help
+      Support for the DMA2D (Chrom-ART) graphics accelerator of the STM32:
+      fills and blits with format conversion and blending.
+
+config GPU_STM32_DMA2D_IRQ_PRIO
     int "Interrupt priority"
-    default 5
-    depends on GPU_SF32LB57_EPIC
+    default 0
+    depends on GPU_STM32_DMA2D
     help
       Priority of the accelerator interrupt.
 

@@ -1,0 +1,83 @@
+# SPDX-License-Identifier: (GPL-2.0-only OR BSD-2-Clause)
+%YAML 1.2
+---
+$id: http://devicetree.org/schemas/memory-controllers/st,stm32f429-fmc.yaml#
+$schema: http://devicetree.org/meta-schemas/core.yaml#
+
+title: STMicroelectronics STM32F429 and STM32L5 flexible memory controller
+
+maintainers:
+  - Gerard Marull-Paretas <gerard@teslabs.com>
+
+description: |
+  The FMC drives NOR flash, SRAM and PSRAM on the four chip selects of its
+  first bank, each a 64 MiB window from 0x60000000, or anything else with
+  the bus of one, as a panel with frame memory. Each is a child node at its
+  CPU address, which gives its chip select, with the bus timings of its
+  chip select in st,fmc2-ebi-cs-* properties.
+
+properties:
+  compatible:
+    enum:
+      - st,stm32f429-fmc
+      - st,stm32l5-fmc
+
+  reg:
+    maxItems: 1
+
+  clocks:
+    maxItems: 1
+
+  "#address-cells":
+    const: 1
+
+  "#size-cells":
+    const: 1
+
+  ranges: true
+
+patternProperties:
+  "^(flash|sram|psram|panel)@6[0-9a-f]+$":
+    additionalProperties: true
+    type: object
+    description: A device on a chip select of the first bank.
+    $ref: /schemas/memory-controllers/mc-peripheral-props.yaml#
+    required:
+      - st,fmc2-ebi-cs-transaction-type
+
+required:
+  - compatible
+  - reg
+  - clocks
+  - "#address-cells"
+  - "#size-cells"
+  - ranges
+
+allOf:
+  - $ref: /schemas/pinctrl/pinctrl-consumer.yaml#
+
+unevaluatedProperties: false
+
+examples:
+  - |
+    memory-controller@a0000000 {
+        compatible = "st,stm32f429-fmc";
+        reg = <0xa0000000 0x1000>;
+        clocks = <&rcc 0 64>;
+        #address-cells = <1>;
+        #size-cells = <1>;
+        ranges;
+
+        flash@60000000 {
+            compatible = "spansion,s29vs128r";
+            reg = <0x60000000 0x1000000>;
+            reset-gpios = <&gpiod 2 1>;
+            bank-width = <2>;
+            st,fmc2-ebi-cs-transaction-type = <4>;
+            st,fmc2-ebi-cs-mux-enable;
+            st,fmc2-ebi-cs-address-setup-ns = <6>;
+            st,fmc2-ebi-cs-address-hold-ns = <4>;
+            st,fmc2-ebi-cs-data-setup-ns = <70>;
+            st,fmc2-ebi-cs-bus-turnaround-ns = <10>;
+        };
+    };

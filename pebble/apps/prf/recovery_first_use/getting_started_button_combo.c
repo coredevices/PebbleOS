@@ -7,12 +7,11 @@
 #include <pbl/logging/logging.h>
 #include <pbl/util/size.h>
 
-#include <applib/graphics/gtypes.h>
-#include <applib/ui/app_window_stack.h>
-#include <apps/core/spinner_ui_window.h>
-#include <kernel/util/factory_reset.h>
-#include <mfg/mfg_mode/mfg_factory_mode.h>
-#include <process_management/process_manager.h>
+#include <pebble/applib/graphics/gtypes.h>
+#include <pebble/apps/core/spinner_ui_window.h>
+#include <pebble/process_management/process_manager.h>
+#include <pebble/system/factory_reset.h>
+#include <pebble/ui/app_window_stack.h>
 
 static void prv_timeout_expired(struct pbl_work *work);
 
@@ -44,17 +43,11 @@ static void prv_down_cb(void *data) {
   pbl_sys_work_call(prv_factory_reset, nullptr);
 }
 
-#ifdef CONFIG_RECOVERY_FW
-static void prv_mfg_mode_cb(void *data) {
-  mfg_enter_mfg_mode_and_launch_app();
-}
-#endif
-
 static void prv_timeout_expired(struct pbl_work *work) {
   PBL_LOG_INFO("Button combo timeout expired!");
 
   // Timeout expired, jump over the app thread to do the thing.
-  process_manager_send_callback_event_to_process(PebbleTask_App, s_combo_callback, nullptr);
+  process_manager_call(PebbleTask_App, s_combo_callback, nullptr);
 }
 
 static void prv_update_state(GettingStartedButtonComboState *state) {
@@ -67,9 +60,6 @@ static void prv_update_state(GettingStartedButtonComboState *state) {
   } BUTTON_COMBOS[] = {
     {(1 << BUTTON_ID_SELECT), state->select_callback},
     {(1 << BUTTON_ID_DOWN), prv_down_cb},
-#ifdef CONFIG_RECOVERY_FW
-    {(1 << BUTTON_ID_UP) | (1 << BUTTON_ID_SELECT), prv_mfg_mode_cb},
-#endif
   };
 
   for (unsigned int i = 0; i < PBL_ARRAY_SIZE(BUTTON_COMBOS); ++i) {

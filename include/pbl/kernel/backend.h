@@ -34,6 +34,7 @@ struct pbl_thread_backend {
   struct pbl_thread *all_next; // list of every live thread
   struct pbl_waitq *waitq;     // object blocked on, NULL for a plain sleep
   struct pbl_mutex *held;      // mutexes owned, last taken first
+  struct pbl_mutex *waiting;   // mutex on whose wait queue it is
   struct pbl_timeout timeout;
   uint32_t run_time;
   uint32_t number;

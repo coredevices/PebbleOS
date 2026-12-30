@@ -8,6 +8,7 @@ define: PBL_REGULATOR_FIXED_DEFINE
 args:
   - name: true
   - gpio: ""
+    optional: true
   - flag: enable-active-high
   - prop: startup-delay-us
     default: 0

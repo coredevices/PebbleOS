@@ -6,6 +6,7 @@ import os
 import sys
 
 import sh
+from cross_compile import tool
 
 total_alloc_size = 0
 alloc_count = 0
@@ -26,7 +27,7 @@ high_water_mark = 0
 
 def get_filename_linenumber(addr_str):
     try:
-        line = sh.arm_none_eabi_addr2line(addr_str, exe=elf_path)
+        line = sh.Command(tool("addr2line"))(addr_str, exe=elf_path)
     except (sh.CommandNotFound, sh.ErrorReturnCode):
         return ("?", 0)
 

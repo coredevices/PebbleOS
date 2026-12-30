@@ -37,30 +37,7 @@ struct pbl_hyperbus_config {
   uint16_t read_recovery_ns;
 };
 
-/** @brief Driver operations. */
-struct pbl_hyperbus_ops {
-  /** Ungate the controller. Returns 0 or a negative errno. */
-  int (*enable)(const struct pbl_hyperbus *bus);
-  /** Gate the controller. Callable with interrupts disabled. */
-  void (*disable)(const struct pbl_hyperbus *bus);
-  /** Get the bus clock rate, in Hz. Returns 0 or a negative errno. */
-  int (*get_rate)(const struct pbl_hyperbus *bus, uint32_t *rate_hz);
-  /**
-   * Set the bus up for the memory, calibrating it if the controller needs to, and map the
-   * memory. Returns its CPU address in @p base, or a negative errno.
-   */
-  int (*configure)(const struct pbl_hyperbus *bus, const struct pbl_hyperbus_config *cfg,
-                   uintptr_t *base);
-  /** Read a register. Callable with interrupts disabled. Returns 0 or a negative errno. */
-  int (*read_reg)(const struct pbl_hyperbus *bus, uint32_t addr, uint16_t *val);
-  /** Write a register. Callable with interrupts disabled. Returns 0 or a negative errno. */
-  int (*write_reg)(const struct pbl_hyperbus *bus, uint32_t addr, uint16_t val);
-  /**
-   * Pulse CS, which wakes a sleeping memory up. Callable with interrupts disabled. Returns 0 or
-   * a negative errno.
-   */
-  int (*wake)(const struct pbl_hyperbus *bus);
-};
+struct pbl_hyperbus_ops;
 
 /** @brief HyperBus controller. */
 struct pbl_hyperbus {
@@ -70,32 +47,13 @@ struct pbl_hyperbus {
   const struct pbl_hyperbus_ops *ops;
 };
 
-extern const struct pbl_device_class pbl_hyperbus_class;
-
-/**
- * @brief Initializer for the struct pbl_hyperbus of controller @p sym.
- *
- * @param sym Symbol of the controller instance, with its state defined by
- * PBL_DEVICE_STATE_DEFINE().
- * @param _name Name.
- * @param _parent Parent device, or NULL.
- * @param _ops Driver operations.
- */
-#define PBL_HYPERBUS_INIT(sym, _name, _parent, _ops)                                 \
-  {                                                                                  \
-    .dev = PBL_DEVICE_INIT_CLASS(sym, _name, nullptr, _parent, &pbl_hyperbus_class), \
-    .ops = (_ops),                                                                   \
-  }
-
 /**
  * @brief Ungate the controller.
  *
  * @param bus Controller.
  * @return 0 or a negative errno.
  */
-static inline int pbl_hyperbus_enable(const struct pbl_hyperbus *bus) {
-  return bus->ops->enable(bus);
-}
+int pbl_hyperbus_enable(const struct pbl_hyperbus *bus);
 
 /**
  * @brief Gate the controller.
@@ -104,9 +62,7 @@ static inline int pbl_hyperbus_enable(const struct pbl_hyperbus *bus) {
  *
  * @param bus Controller.
  */
-static inline void pbl_hyperbus_disable(const struct pbl_hyperbus *bus) {
-  bus->ops->disable(bus);
-}
+void pbl_hyperbus_disable(const struct pbl_hyperbus *bus);
 
 /**
  * @brief Get the bus clock rate.
@@ -115,9 +71,7 @@ static inline void pbl_hyperbus_disable(const struct pbl_hyperbus *bus) {
  * @param[out] rate_hz Rate, in Hz.
  * @return 0 or a negative errno.
  */
-static inline int pbl_hyperbus_get_rate(const struct pbl_hyperbus *bus, uint32_t *rate_hz) {
-  return bus->ops->get_rate(bus, rate_hz);
-}
+int pbl_hyperbus_get_rate(const struct pbl_hyperbus *bus, uint32_t *rate_hz);
 
 /**
  * @brief Set the bus up for the memory and map the memory.
@@ -127,10 +81,8 @@ static inline int pbl_hyperbus_get_rate(const struct pbl_hyperbus *bus, uint32_t
  * @param[out] base CPU address of the memory.
  * @return 0 or a negative errno.
  */
-static inline int pbl_hyperbus_configure(const struct pbl_hyperbus *bus,
-                                         const struct pbl_hyperbus_config *cfg, uintptr_t *base) {
-  return bus->ops->configure(bus, cfg, base);
-}
+int pbl_hyperbus_configure(const struct pbl_hyperbus *bus, const struct pbl_hyperbus_config *cfg,
+                           uintptr_t *base);
 
 /**
  * @brief Read a register of the memory.
@@ -142,10 +94,7 @@ static inline int pbl_hyperbus_configure(const struct pbl_hyperbus *bus,
  * @param[out] val Value.
  * @return 0 or a negative errno.
  */
-static inline int pbl_hyperbus_read_reg(const struct pbl_hyperbus *bus, uint32_t addr,
-                                        uint16_t *val) {
-  return bus->ops->read_reg(bus, addr, val);
-}
+int pbl_hyperbus_read_reg(const struct pbl_hyperbus *bus, uint32_t addr, uint16_t *val);
 
 /**
  * @brief Write a register of the memory.
@@ -157,10 +106,7 @@ static inline int pbl_hyperbus_read_reg(const struct pbl_hyperbus *bus, uint32_t
  * @param val Value.
  * @return 0 or a negative errno.
  */
-static inline int pbl_hyperbus_write_reg(const struct pbl_hyperbus *bus, uint32_t addr,
-                                         uint16_t val) {
-  return bus->ops->write_reg(bus, addr, val);
-}
+int pbl_hyperbus_write_reg(const struct pbl_hyperbus *bus, uint32_t addr, uint16_t val);
 
 /**
  * @brief Pulse CS, which wakes a sleeping memory up.
@@ -170,8 +116,6 @@ static inline int pbl_hyperbus_write_reg(const struct pbl_hyperbus *bus, uint32_
  * @param bus Controller, enabled.
  * @return 0 or a negative errno.
  */
-static inline int pbl_hyperbus_wake(const struct pbl_hyperbus *bus) {
-  return bus->ops->wake(bus);
-}
+int pbl_hyperbus_wake(const struct pbl_hyperbus *bus);
 
 /** @} */

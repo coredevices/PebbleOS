@@ -1,0 +1,10 @@
+description: Time of decoding sensor batches, in CPU cycles per frame
+expect:
+  - 'bench: \d+ frames per batch, \d+ cycles per second'
+  - 'bench: decode accel, mm/s2: avg \d+ cycles/frame'
+  - 'bench: decode raw accel: avg \d+ cycles/frame'
+  - 'bench: convert accel, mm/s2: avg \d+ cycles/frame'
+  - 'bench: mount apply: avg \d+ cycles/frame'
+  - 'Sample done'
+integration:
+  - qemu_pebble/m33

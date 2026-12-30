@@ -1,0 +1,76 @@
+/* SPDX-FileCopyrightText: 2025 Core Devices LLC */
+/* SPDX-License-Identifier: Apache-2.0 */
+
+#include <string.h>
+
+#include <pbl/bluetooth/addr.h>
+
+#include <pebble/applib/app.h>
+#include <pebble/applib/app_malloc.h>
+#include <pebble/applib/graphics/fonts.h>
+#include <pebble/graphics/ui/text_layer.h>
+#include <pebble/graphics/ui/window.h>
+#include <pebble/process_management/pebble_process_md.h>
+#include <pebble/process_state/app_state/app_state.h>
+#include <pebble/services/bluetooth/bluetooth_ctl.h>
+#include <pebble/services/bluetooth/local_id.h>
+#include <pebble/ui/app_window_stack.h>
+#include <pebble/ui/qr_code.h>
+
+typedef struct {
+  Window window;
+  QRCode qr_code;
+  TextLayer mac_label;
+  char mac_buffer[PBL_BT_ADDR_FMT_BUFFER_SIZE];
+} AppData;
+
+static void prv_handle_init(void) {
+  AppData *data = app_malloc_check(sizeof(AppData));
+
+  app_state_set_user_data(data);
+
+  Window *window = &data->window;
+  window_init(window, "BLE Adv");
+  window_set_fullscreen(window, true);
+
+  bt_local_id_copy_address_string(data->mac_buffer);
+
+  QRCode *qr_code = &data->qr_code;
+  const GRect qr_frame = qr_code_window_frame(window->layer.bounds, 20);
+  qr_code_init_with_parameters(qr_code, &qr_frame, data->mac_buffer, strlen(data->mac_buffer),
+                               QRCodeECCMedium, GColorBlack, GColorWhite);
+  layer_add_child(&window->layer, &qr_code->layer);
+
+  TextLayer *mac_label = &data->mac_label;
+  text_layer_init_with_parameters(mac_label,
+                                  &GRect(0, window->layer.bounds.size.h - PBL_IF_RECT_ELSE(20, 40),
+                                         window->layer.bounds.size.w, 20),
+                                  data->mac_buffer, fonts_get_system_font(FONT_KEY_GOTHIC_14),
+                                  GColorBlack, GColorWhite, GTextAlignmentCenter,
+                                  GTextOverflowModeTrailingEllipsis);
+  layer_add_child(&window->layer, &mac_label->layer);
+
+  app_window_stack_push(window, true);
+}
+
+static void s_main(void) {
+  // Restart BLE so it begins advertising
+  bt_ctl_set_enabled(false);
+  bt_ctl_set_enabled(true);
+
+  prv_handle_init();
+
+  app_event_loop();
+}
+
+const PebbleProcessMd *mfg_adv_app_get_info(void) {
+  static const PebbleProcessMdSystem s_app_info = {
+    .common.main_func = &s_main,
+    // UUID: 4c8e2a1f-7d3b-4f9e-b5a2-6e1c8d3f7a9b
+    .common.uuid =
+        {0x4c, 0x8e, 0x2a, 0x1f, 0x7d, 0x3b, 0x4f, 0x9e, 0xb5, 0xa2, 0x6e, 0x1c, 0x8d, 0x3f, 0x7a,
+         0x9b},
+    .name = "MfgAdv",
+  };
+  return (const PebbleProcessMd *)&s_app_info;
+}

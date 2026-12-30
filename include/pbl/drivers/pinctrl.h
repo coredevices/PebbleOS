@@ -3,6 +3,7 @@
 
 #pragma once
 
+#include <stdbool.h>
 #include <stdint.h>
 
 #include <pbl/device.h>
@@ -31,52 +32,17 @@
  * pbl_pinctrl_select_state(&dev->pinctrl, PBL_PINCTRL_STATE_DEFAULT);
  * @endcode
  *
+ * Selecting a state the board does not give does nothing, so a consumer whose pins are optional,
+ * or that has no sleep state, selects its states the same way either way.
+ *
  * Controllers need no initialization, so states can be selected before the devices are
- * initialized, e.g. for the debug console.
+ * initialized, e.g. for the debug console. A controller may have a state of its own, a hog, for
+ * pins no device configures, e.g. to remove a pull that would fight what drives them: it is
+ * selected when the controller is initialized.
  * @{
  */
 
 struct pbl_pinctrl_controller;
-
-/** @brief Class of the pin controllers. */
-extern const struct pbl_device_class pbl_pinctrl_class;
-
-/** @brief Pin controller driver operations. */
-struct pbl_pinctrl_controller_ops {
-  /** Configure pins. @p reg is the consumer's register base. Returns 0 or a negative errno. */
-  int (*configure)(const struct pbl_pinctrl_controller *ctrl, const uint32_t *pins,
-                   uint8_t num_pins, uintptr_t reg);
-  /** Optional. Read the raw configuration register of a pad, for diagnostics. Returns 0 or a
-   * negative errno. */
-  int (*get)(const struct pbl_pinctrl_controller *ctrl, uint16_t pad, uint32_t *val);
-};
-
-/** @brief A pin controller. */
-struct pbl_pinctrl_controller {
-  /** Device. */
-  struct pbl_device dev;
-  /** Driver operations. */
-  const struct pbl_pinctrl_controller_ops *ops;
-  /** Number of pads. */
-  uint16_t num_pads;
-};
-
-/**
- * @brief Initializer for the struct pbl_pinctrl_controller of controller @p sym.
- *
- * @param sym Symbol of the controller instance, with its state defined by
- * PBL_DEVICE_STATE_DEFINE().
- * @param _name Name.
- * @param _parent Parent device, or NULL.
- * @param _ops Driver operations.
- * @param _num_pads Number of pads.
- */
-#define PBL_PINCTRL_CONTROLLER_INIT(sym, _name, _parent, _ops, _num_pads)           \
-  {                                                                                 \
-    .dev = PBL_DEVICE_INIT_CLASS(sym, _name, nullptr, _parent, &pbl_pinctrl_class), \
-    .ops = (_ops),                                                                  \
-    .num_pads = (_num_pads),                                                        \
-  }
 
 /** @brief A pin state. */
 struct pbl_pinctrl_state {
@@ -107,6 +73,8 @@ struct pbl_pinctrl_state {
 enum pbl_pinctrl_state_id {
   /** Pins in use. */
   PBL_PINCTRL_STATE_DEFAULT,
+  /** Pins of a peripheral that is idle, still powered. */
+  PBL_PINCTRL_STATE_IDLE,
   /** Pins of a powered-down peripheral. */
   PBL_PINCTRL_STATE_SLEEP,
   /** @cond INTERNAL_HIDDEN */
@@ -136,11 +104,23 @@ struct pbl_pinctrl {
   }
 
 /**
+ * @brief Check whether the board gives a state.
+ *
+ * @param pinctrl Pin states of the peripheral.
+ * @param id State.
+ * @return true if the state has pins to select.
+ */
+static inline bool pbl_pinctrl_has_state(const struct pbl_pinctrl *pinctrl,
+                                         enum pbl_pinctrl_state_id id) {
+  return id < PBL_PINCTRL_STATE_COUNT && pinctrl->states[id] != nullptr;
+}
+
+/**
  * @brief Configure the pins of a state.
  *
  * @param pinctrl Pin states of the peripheral.
  * @param id State.
- * @return 0, @c -ENOENT if the board gives no such state, or another negative errno.
+ * @return 0, also if the board gives no such state, or a negative errno.
  */
 int pbl_pinctrl_select_state(const struct pbl_pinctrl *pinctrl, enum pbl_pinctrl_state_id id);
 

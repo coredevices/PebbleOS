@@ -3,7 +3,7 @@
 
 #pragma once
 
-#include <pbl/drivers/flash.h>
+#include <pbl/drivers/flash/driver.h>
 
 /**
  * @defgroup drivers_flash_posix POSIX

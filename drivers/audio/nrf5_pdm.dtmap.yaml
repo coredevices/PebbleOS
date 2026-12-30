@@ -11,4 +11,8 @@ args:
   - irq: 0
   - clock: 0
   - gpio: clk
+  - gpio: clk
+    as: psel
   - gpio: din
+  - gpio: din
+    as: psel

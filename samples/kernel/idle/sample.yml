@@ -3,3 +3,7 @@ expect:
   - 'main: idled for most of a 200 ms sleep: yes'
   - 'main: idled for any of a 200 ms sleep with the state blocked: no'
   - 'Sample done'
+integration:
+  - qemu_pebble/m33
+  - qemu_pebble/m4
+  - qemu_pebble/rv32

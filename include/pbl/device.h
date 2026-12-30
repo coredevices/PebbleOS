@@ -21,8 +21,7 @@
  * PBL_DEVICE_STATE_DEFINE(), PBL_DEVICE_INIT() and PBL_DEVICE_REGISTER(). The kernel brings
  * every registered device up before main(), dependencies first, whatever their order in the
  * table: a device's parent is initialized before it, as are the devices listed next to it with
- * PBL_DEVICE_DEPENDS(), which the devicetree writes for what a node refers to. A driver's init
- * calls pbl_device_init() on any other device it uses.
+ * PBL_DEVICE_DEPENDS(), which the devicetree writes for what a node refers to.
  *
  * An init returning @c -ENODEV means the device is not present: that is not logged as an error.
  *
@@ -205,6 +204,33 @@ struct pbl_device_depends {
   }
 
 /**
+ * @brief Define the list of devices device @p sym needs, for PBL_DEVICE_DEPENDS_LIST().
+ *
+ * @param sym Symbol of the device instance.
+ * @param ... Pointers to the struct pbl_device of each device it needs.
+ */
+#define PBL_DEVICE_DEPS_DEFINE(sym, ...)                     \
+  extern const struct pbl_device *const sym##_device_deps[]; \
+  const struct pbl_device *const sym##_device_deps[] = {__VA_ARGS__, nullptr}
+
+/**
+ * @brief As PBL_DEVICE_DEPENDS(), with the list PBL_DEVICE_DEPS_DEFINE() defines.
+ *
+ * The list may be defined in another file, which then needs the types of the devices it names
+ * instead of the file of the instance.
+ *
+ * @param sym Symbol of the device instance.
+ * @param _dev Pointer to its struct pbl_device.
+ */
+#define PBL_DEVICE_DEPENDS_LIST(sym, _dev)                                          \
+  extern const struct pbl_device *const sym##_device_deps[];                        \
+  static const struct pbl_device_depends sym##_device_depends PBL_ITERABLE_SECTION( \
+      const struct pbl_device_depends, dev_deps, #sym) = {                          \
+    .dev = (_dev),                                                                  \
+    .deps = sym##_device_deps,                                                      \
+  }
+
+/**
  * @brief Give an instance a second name with the type of its class, for code that does not know
  * the driver. It is the same object, and usable in constant initializers.
  *
@@ -230,7 +256,7 @@ struct pbl_device_depends {
 #endif
 
 /**
- * @brief Start the definition of a registered instance, followed by its initializer.
+ * @brief Start the definition of a registered instance, followed by <tt>= {...}</tt>.
  *
  * The instance is @c sym of the type of its class, for code that does not know the driver, and
  * <tt>sym ## _inst</tt> of its own type, for the driver.
@@ -244,11 +270,11 @@ struct pbl_device_depends {
   extern const type sym##_inst;                                \
   PBL_DEVICE_REGISTER(sym##_inst, &sym##_inst.member.dev);     \
   PBL_DEVICE_ALIAS(sym, sym##_inst, type, class_type, member); \
-  const type sym##_inst =
+  const type sym##_inst
 
 /**
- * @brief Start the definition of a registered instance of a device in no class, followed by its
- * initializer.
+ * @brief Start the definition of a registered instance of a device in no class, followed by
+ * <tt>= {...}</tt>.
  *
  * As PBL_DEVICE_INSTANCE(), for a driver struct whose first member is its struct pbl_device,
  * @c dev: @c sym is that struct pbl_device.
@@ -260,7 +286,7 @@ struct pbl_device_depends {
   extern const type sym##_inst;                                    \
   PBL_DEVICE_REGISTER(sym##_inst, &sym##_inst.dev);                \
   PBL_DEVICE_ALIAS(sym, sym##_inst, type, struct pbl_device, dev); \
-  const type sym##_inst =
+  const type sym##_inst
 
 /**
  * @brief Initialize a device, its parent and the devices of its PBL_DEVICE_DEPENDS() first.
@@ -279,6 +305,16 @@ int pbl_device_init(const struct pbl_device *dev);
  * @return True if the device is ready.
  */
 bool pbl_device_is_ready(const struct pbl_device *dev);
+
+/**
+ * @brief Check whether a device is being initialized.
+ *
+ * For a class whose devices use their own API from their init.
+ *
+ * @param dev Device.
+ * @return True while its init runs, or the init of what it needs first.
+ */
+bool pbl_device_is_initializing(const struct pbl_device *dev);
 
 /**
  * @brief Initialize every registered device.

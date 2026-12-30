@@ -68,6 +68,10 @@ void pbl_timer_start(struct pbl_timer *timer, pbl_timeout_t delay);
 /**
  * @brief Stop a timer. Does nothing if it is not active.
  *
+ * From a thread, the callback does not run once this returns. From an ISR preempting the tick
+ * ISR, the callback of a timer that already expired may still run: a callback that can race
+ * with such an ISR checks its own state under the interrupt lock.
+ *
  * @param timer Timer.
  */
 void pbl_timer_stop(struct pbl_timer *timer);

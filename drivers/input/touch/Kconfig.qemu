@@ -1,0 +1,34 @@
+# SPDX-FileCopyrightText: 2026 Core Devices LLC
+# SPDX-License-Identifier: Apache-2.0
+
+config TOUCH_QEMU
+    bool "QEMU touchscreen"
+    default y
+    depends on DT_HAS_QEMU_PEBBLE_TOUCH_ENABLED
+    select KERNEL_SYS_WORKQ
+    help
+      Support for the QEMU touchscreen peripheral.
+
+if TOUCH_QEMU
+
+config TOUCH_QEMU_IRQ_PRIO
+    int "Interrupt priority"
+    default 0
+    help
+      Priority of the touchscreen interrupt.
+
+config TOUCH_QEMU_SIZE_X
+    int "QEMU touchscreen X coordinates"
+    default DISPLAY_QEMU_WIDTH if DISPLAY_QEMU
+    help
+      Number of X coordinates the QEMU touchscreen reports, the pixels
+      of the display it covers.
+
+config TOUCH_QEMU_SIZE_Y
+    int "QEMU touchscreen Y coordinates"
+    default DISPLAY_QEMU_HEIGHT if DISPLAY_QEMU
+    help
+      Number of Y coordinates the QEMU touchscreen reports, the pixels
+      of the display it covers.
+
+endif # TOUCH_QEMU

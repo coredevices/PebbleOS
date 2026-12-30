@@ -22,6 +22,7 @@
 #define ARM_SCB_AIRCR_SYSRESETREQ    (1UL << 2)
 #define ARM_SCB_CCR                  0xE000ED14UL
 #define ARM_SCB_CCR_DIV_0_TRP        (1UL << 4)
+#define ARM_SCB_CCR_STKOFHFNMIGN     (1UL << 10)
 #define ARM_SCB_CCR_DC               (1UL << 16)
 #define ARM_SCB_CCR_IC               (1UL << 17)
 #define ARM_SCB_SHPR(exc)            (0xE000ED18UL + (exc) - 4U)
@@ -139,6 +140,14 @@ ARM_SPECIAL_REG(psp)
 #ifdef CONFIG_CPU_CORTEX_M_HAS_SPLIM
 ARM_SPECIAL_REG(psplim)
 #endif
+
+#define ARM_IPSR_EXCEPTION_MSK 0x1FFU
+
+static PBL_ALWAYS_INLINE uint32_t arm_ipsr_get(void) {
+  uint32_t val;
+  __asm volatile("mrs %0, ipsr" : "=r"(val));
+  return val;
+}
 
 static PBL_ALWAYS_INLINE void arm_dsb(void) {
   __asm volatile("dsb 0xf" ::: "memory");

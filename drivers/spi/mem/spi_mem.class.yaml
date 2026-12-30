@@ -1,0 +1,9 @@
+# SPDX-FileCopyrightText: 2026 Core Devices LLC
+# SPDX-License-Identifier: Apache-2.0
+
+class: spi_mem
+type: struct pbl_spi_mem
+include: pbl/drivers/spi/mem.h
+driver-include: pbl/drivers/spi/mem/driver.h
+provides:
+  spi_mem: "&{sym}"

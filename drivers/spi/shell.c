@@ -3,7 +3,7 @@
 
 #include <errno.h>
 
-#include <pbl/drivers/spi.h>
+#include <pbl/drivers/spi/driver.h>
 #include <pbl/shell/shell.h>
 #include <pbl/util/misc.h>
 

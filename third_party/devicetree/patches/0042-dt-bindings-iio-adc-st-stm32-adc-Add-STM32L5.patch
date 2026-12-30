@@ -1,0 +1,113 @@
+From 0000000000000000000000000000000000000000 Mon Sep 17 00:00:00 2001
+From: Gerard Marull-Paretas <gerard@teslabs.com>
+Date: Sat, 19 Dec 2026 12:00:00 +0100
+Subject: [PATCH] dt-bindings: iio: adc: st,stm32-adc: Add STM32L5
+
+The ADCs of the STM32L5 have the registers of the ones of the STM32H7,
+at 12 bits: a block of two ADCs with a common interrupt line, a bus clock
+and an optional kernel clock, and no booster.
+
+Upstream describes no STM32L5 part, so this stays a fixup.
+---
+ iio/adc/st,stm32-adc.yaml | 64 +++++++++++++++++++++++++++++++++++++++
+ 1 file changed, 64 insertions(+)
+
+diff --git a/iio/adc/st,stm32-adc.yaml b/iio/adc/st,stm32-adc.yaml
+index c4c4575..b9d76e2 100644
+--- a/iio/adc/st,stm32-adc.yaml
++++ b/iio/adc/st,stm32-adc.yaml
+@@ -26,6 +26,7 @@ properties:
+     enum:
+       - st,stm32f4-adc-core
+       - st,stm32h7-adc-core
++      - st,stm32l5-adc-core
+       - st,stm32mp1-adc-core
+       - st,stm32mp13-adc-core
+ 
+@@ -160,6 +161,34 @@ allOf:
+ 
+         st,syscfg: false
+ 
++  - if:
++      properties:
++        compatible:
++          contains:
++            const: st,stm32l5-adc-core
++
++    then:
++      properties:
++        clocks:
++          minItems: 1
++          maxItems: 2
++
++        clock-names:
++          items:
++            - const: bus
++            - const: adc
++          minItems: 1
++
++        interrupts:
++          items:
++            - description: interrupt line common for all ADCs
++
++        booster-supply: false
++
++        vdd-supply: false
++
++        st,syscfg: false
++
+   - if:
+       properties:
+         compatible:
+@@ -242,6 +271,7 @@ patternProperties:
+         enum:
+           - st,stm32f4-adc
+           - st,stm32h7-adc
++          - st,stm32l5-adc
+           - st,stm32mp1-adc
+           - st,stm32mp13-adc
+ 
+@@ -456,6 +486,40 @@ patternProperties:
+               items:
+                 minimum: 40
+ 
++      - if:
++          properties:
++            compatible:
++              contains:
++                const: st,stm32l5-adc
++
++        then:
++          properties:
++            reg:
++              enum:
++                - 0x0
++                - 0x100
++
++            interrupts:
++              minimum: 0
++              maximum: 1
++
++            assigned-resolution-bits:
++              enum: [6, 8, 10, 12]
++              default: 12
++
++            st,adc-channels:
++              minItems: 1
++              maxItems: 19
++              items:
++                minimum: 0
++                maximum: 18
++
++            st,min-sample-time-nsecs:
++              minItems: 1
++              maxItems: 19
++              items:
++                minimum: 40
++
+       - if:
+           properties:
+             compatible:
+-- 
+2.45.2
+

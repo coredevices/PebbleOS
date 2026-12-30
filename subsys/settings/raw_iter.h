@@ -3,6 +3,7 @@
 
 #pragma once
 
+#include <stdbool.h>
 #include <stdint.h>
 
 #include <pbl/settings/settings.h>
@@ -10,18 +11,21 @@
 /*
  * On-flash format of settings files and a cursor over their records.
  *
- * A settings file is a @ref pbl_settings_file_hdr followed by records, each a
- * @ref pbl_settings_record_hdr, the key and the value. Unwritten flash (all ones) marks the end.
+ * A settings file is a @ref pbl_settings_file_hdr followed by records, each a record header, the
+ * key and the value. Unwritten flash (all ones) marks the end. The record header holds a 32-bit
+ * time in version 1 files and a 64-bit one in version 2 files.
  * Record flags are active low: a flag is set by clearing its bit, so it can be written in place.
  *
- * Any PFS error during iteration is treated as a fatal logic error: the file is removed and the
- * system reboots, so that the corruption cannot cause a reboot loop.
+ * File system errors are returned to the caller; a record that runs past the end of the file is
+ * reported as @c -EBADMSG.
  */
 
 /** @brief Magic at the start of every settings file. */
 #define SETTINGS_FILE_MAGIC "set"
-/** @brief Current settings file format version. */
-#define SETTINGS_FILE_VERSION 1
+/** @brief Latest settings file format version, with 64-bit record times. */
+#define SETTINGS_FILE_VERSION 2
+/** @brief Settings file format version with 32-bit record times. */
+#define SETTINGS_FILE_VERSION_TIME32 1
 
 static_assert(sizeof((struct pbl_settings_file_hdr){}.magic) == sizeof(SETTINGS_FILE_MAGIC),
               "The magic has been broken!");
@@ -50,31 +54,66 @@ static_assert(KEY_LEN_BITS + VAL_LEN_BITS + FLAGS_BITS == 24,
 static_assert(PBL_SETTINGS_KEY_MAX_LEN == (1 << KEY_LEN_BITS) - 1);
 static_assert(PBL_SETTINGS_VAL_MAX_LEN == SETTINGS_EOF_MARKER - 1);
 
+// Record header of version 1 files
+struct PBL_PACKED pbl_settings__record_hdr_time32 {
+  uint32_t last_modified;
+  uint8_t key_hash;
+  uint8_t flags : FLAGS_BITS;
+  unsigned int key_len : KEY_LEN_BITS;
+  unsigned int val_len : VAL_LEN_BITS;
+};
+static_assert(sizeof(struct pbl_settings__record_hdr_time32) == 8);
+
+// Record header of version 2 files
+struct PBL_PACKED pbl_settings__record_hdr_time64 {
+  int64_t last_modified;
+  uint8_t key_hash;
+  uint8_t flags : FLAGS_BITS;
+  unsigned int key_len : KEY_LEN_BITS;
+  unsigned int val_len : VAL_LEN_BITS;
+};
+static_assert(sizeof(struct pbl_settings__record_hdr_time64) == 12);
+
+// Whether a record time can be stored in a version 1 file. The all-ones time is reserved for the
+// end marker.
+static inline bool pbl_settings__time_fits_time32(int64_t t) {
+  return t >= 0 && t < UINT32_MAX;
+}
+
+// Size of a record header in the file, which depends on its version.
+int pbl_settings__raw_iter_hdr_size(const struct pbl_settings_raw_iter *iter);
+
 /**
  * @brief Initialize an iterator and read the file header.
  *
  * @param[out] iter Iterator.
  * @param file Open file, owned by the iterator afterwards.
  * @param file_name File name, for diagnostics. Must outlive the iterator.
+ * @retval 0 Success.
+ * @return Negative errno on failure, @c -EBADMSG for a read past the end of the file.
  */
-void pbl_settings__raw_iter_init(struct pbl_settings_raw_iter *iter, struct pbl_fs_file *file,
-                                 const char *file_name);
+int pbl_settings__raw_iter_init(struct pbl_settings_raw_iter *iter, struct pbl_fs_file *file,
+                                const char *file_name);
 
 /**
  * @brief Write the file header, for newly created files.
  *
  * @param iter Iterator.
  * @param file_hdr Header to write.
+ * @retval 0 Success.
+ * @return Negative errno on failure, @c -EBADMSG for a read past the end of the file.
  */
-void pbl_settings__raw_iter_write_file_header(struct pbl_settings_raw_iter *iter,
-                                              struct pbl_settings_file_hdr *file_hdr);
+int pbl_settings__raw_iter_write_file_header(struct pbl_settings_raw_iter *iter,
+                                             struct pbl_settings_file_hdr *file_hdr);
 
 /**
  * @brief Move to the first record.
  *
  * @param iter Iterator.
+ * @retval 0 Success.
+ * @return Negative errno on failure, @c -EBADMSG for a read past the end of the file.
  */
-void pbl_settings__raw_iter_begin(struct pbl_settings_raw_iter *iter);
+int pbl_settings__raw_iter_begin(struct pbl_settings_raw_iter *iter);
 
 /**
  * @brief Start a search from the current record.
@@ -87,8 +126,10 @@ void pbl_settings__raw_iter_resume(struct pbl_settings_raw_iter *iter);
  * @brief Move to the next record.
  *
  * @param iter Iterator.
+ * @retval 0 Success.
+ * @return Negative errno on failure, @c -EBADMSG for a read past the end of the file.
  */
-void pbl_settings__raw_iter_next(struct pbl_settings_raw_iter *iter);
+int pbl_settings__raw_iter_next(struct pbl_settings_raw_iter *iter);
 
 /**
  * @brief Check whether the iterator is past the last record.
@@ -102,7 +143,8 @@ bool pbl_settings__raw_iter_end(struct pbl_settings_raw_iter *iter);
  * @brief Get the current record position.
  *
  * @param iter Iterator.
- * @return Position, for pbl_settings__raw_iter_set_current_record_pos().
+ * @return Position, for pbl_settings__raw_iter_set_current_record_pos(), or -1 if there is no
+ * current record because moving to it failed.
  */
 int pbl_settings__raw_iter_get_current_record_pos(struct pbl_settings_raw_iter *iter);
 
@@ -111,8 +153,10 @@ int pbl_settings__raw_iter_get_current_record_pos(struct pbl_settings_raw_iter *
  *
  * @param iter Iterator.
  * @param pos Record position.
+ * @retval 0 Success.
+ * @return Negative errno on failure, @c -EBADMSG for a read past the end of the file.
  */
-void pbl_settings__raw_iter_set_current_record_pos(struct pbl_settings_raw_iter *iter, int pos);
+int pbl_settings__raw_iter_set_current_record_pos(struct pbl_settings_raw_iter *iter, int pos);
 
 /**
  * @brief Get the position the current search started from.
@@ -127,8 +171,10 @@ int pbl_settings__raw_iter_get_resumed_record_pos(struct pbl_settings_raw_iter *
  *
  * @param iter Iterator.
  * @param[out] key Buffer of at least the key length.
+ * @retval 0 Success.
+ * @return Negative errno on failure, @c -EBADMSG for a read past the end of the file.
  */
-void pbl_settings__raw_iter_read_key(struct pbl_settings_raw_iter *iter, uint8_t *key);
+int pbl_settings__raw_iter_read_key(struct pbl_settings_raw_iter *iter, uint8_t *key);
 
 /**
  * @brief Read the value of the current record.
@@ -136,8 +182,10 @@ void pbl_settings__raw_iter_read_key(struct pbl_settings_raw_iter *iter, uint8_t
  * @param iter Iterator.
  * @param[out] val Value buffer.
  * @param val_len Bytes to read, at most the value length.
+ * @retval 0 Success.
+ * @return Negative errno on failure, @c -EBADMSG for a read past the end of the file.
  */
-void pbl_settings__raw_iter_read_val(struct pbl_settings_raw_iter *iter, uint8_t *val, int val_len);
+int pbl_settings__raw_iter_read_val(struct pbl_settings_raw_iter *iter, uint8_t *val, int val_len);
 
 /**
  * @brief Read the key and value of the current record in one PFS call.
@@ -145,42 +193,52 @@ void pbl_settings__raw_iter_read_val(struct pbl_settings_raw_iter *iter, uint8_t
  * @param iter Iterator.
  * @param[out] key_val_out Buffer of at least key length plus value length bytes; receives the key
  * followed by the value.
+ * @retval 0 Success.
+ * @return Negative errno on failure, @c -EBADMSG for a read past the end of the file.
  */
-void pbl_settings__raw_iter_read_key_val(struct pbl_settings_raw_iter *iter, uint8_t *key_val_out);
+int pbl_settings__raw_iter_read_key_val(struct pbl_settings_raw_iter *iter, uint8_t *key_val_out);
 
 /**
  * @brief Write the header of the current record.
  *
  * @param iter Iterator.
  * @param hdr Header to write; becomes the current header.
+ * @retval 0 Success.
+ * @return Negative errno on failure, @c -EBADMSG for a read past the end of the file.
  */
-void pbl_settings__raw_iter_write_header(struct pbl_settings_raw_iter *iter,
-                                         struct pbl_settings_record_hdr *hdr);
+int pbl_settings__raw_iter_write_header(struct pbl_settings_raw_iter *iter,
+                                        struct pbl_settings_record_hdr *hdr);
 
 /**
  * @brief Write the key of the current record, using the length from its header.
  *
  * @param iter Iterator.
  * @param key Key.
+ * @retval 0 Success.
+ * @return Negative errno on failure, @c -EBADMSG for a read past the end of the file.
  */
-void pbl_settings__raw_iter_write_key(struct pbl_settings_raw_iter *iter, const uint8_t *key);
+int pbl_settings__raw_iter_write_key(struct pbl_settings_raw_iter *iter, const uint8_t *key);
 
 /**
  * @brief Write the value of the current record, using the length from its header.
  *
  * @param iter Iterator.
  * @param val Value.
+ * @retval 0 Success.
+ * @return Negative errno on failure, @c -EBADMSG for a read past the end of the file.
  */
-void pbl_settings__raw_iter_write_val(struct pbl_settings_raw_iter *iter, const uint8_t *val);
+int pbl_settings__raw_iter_write_val(struct pbl_settings_raw_iter *iter, const uint8_t *val);
 
 /**
  * @brief Write the key and value of the current record in one PFS call.
  *
  * @param iter Iterator.
  * @param key_val Key followed by value, as read by pbl_settings__raw_iter_read_key_val().
+ * @retval 0 Success.
+ * @return Negative errno on failure, @c -EBADMSG for a read past the end of the file.
  */
-void pbl_settings__raw_iter_write_key_val(struct pbl_settings_raw_iter *iter,
-                                          const uint8_t *key_val);
+int pbl_settings__raw_iter_write_key_val(struct pbl_settings_raw_iter *iter,
+                                         const uint8_t *key_val);
 
 /**
  * @brief Write one byte of the value of the current record in place.
@@ -188,9 +246,10 @@ void pbl_settings__raw_iter_write_key_val(struct pbl_settings_raw_iter *iter,
  * @param iter Iterator.
  * @param offset Offset within the value.
  * @param byte Byte to write.
+ * @retval 0 Success.
+ * @return Negative errno on failure, @c -EBADMSG for a read past the end of the file.
  */
-void pbl_settings__raw_iter_write_byte(struct pbl_settings_raw_iter *iter, int offset,
-                                       uint8_t byte);
+int pbl_settings__raw_iter_write_byte(struct pbl_settings_raw_iter *iter, int offset, uint8_t byte);
 
 /**
  * @brief Close the underlying file.

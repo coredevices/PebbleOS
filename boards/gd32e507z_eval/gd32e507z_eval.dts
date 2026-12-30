@@ -1,0 +1,246 @@
+// SPDX-FileCopyrightText: 2026 Core Devices LLC
+// SPDX-License-Identifier: (GPL-2.0-only OR BSD-2-Clause)
+
+/dts-v1/;
+
+#include "gd/gd32e507xe.dtsi"
+#include "gd32e507z_eval-pinctrl.dtsi"
+
+#include <dt-bindings/gpio/gpio.h>
+#include <dt-bindings/input/input.h>
+#include <dt-bindings/interrupt-controller/irq.h>
+#include <dt-bindings/leds/common.h>
+
+/ {
+	model = "GigaDevice GD32E507Z-EVAL";
+	compatible = "gd,gd32e507z-eval", "gd,gd32e507";
+
+	leds {
+		compatible = "gpio-leds";
+
+		led1: led-1 {
+			color = <LED_COLOR_ID_GREEN>;
+			gpios = <&gpiog 10 GPIO_ACTIVE_HIGH>;
+		};
+
+		led2: led-2 {
+			color = <LED_COLOR_ID_GREEN>;
+			gpios = <&gpiog 11 GPIO_ACTIVE_HIGH>;
+		};
+
+		led3: led-3 {
+			color = <LED_COLOR_ID_GREEN>;
+			gpios = <&gpiog 12 GPIO_ACTIVE_HIGH>;
+		};
+
+		led4: led-4 {
+			color = <LED_COLOR_ID_GREEN>;
+			gpios = <&gpiog 13 GPIO_ACTIVE_HIGH>;
+		};
+	};
+
+	// The five-way switch, each key with its pull-up. Key C, on PF13, is left out: its pin
+	// interrupts through the line of key B.
+	keys: gpio-keys {
+		compatible = "gpio-keys";
+
+		key-a {
+			label = "A";
+			gpios = <&gpioa 0 GPIO_ACTIVE_LOW>;
+			linux,code = <KEY_A>;
+		};
+
+		key-b {
+			label = "B";
+			gpios = <&gpioc 13 GPIO_ACTIVE_LOW>;
+			linux,code = <KEY_B>;
+		};
+
+		key-d {
+			label = "D";
+			gpios = <&gpiof 14 GPIO_ACTIVE_LOW>;
+			linux,code = <KEY_D>;
+		};
+
+		key-center {
+			label = "Center";
+			gpios = <&gpiof 15 GPIO_ACTIVE_LOW>;
+			linux,code = <KEY_ENTER>;
+		};
+	};
+};
+
+// The console, key A, the touch panel
+&gpioa {
+	status = "okay";
+};
+
+// The EEPROM
+&gpiob {
+	status = "okay";
+};
+
+// Key B
+&gpioc {
+	status = "okay";
+};
+
+// The display
+&gpiod {
+	status = "okay";
+};
+
+// The display
+&gpioe {
+	status = "okay";
+};
+
+// The keys
+&gpiof {
+	status = "okay";
+};
+
+// LED1 to LED4, the display, the touch panel
+&gpiog {
+	status = "okay";
+};
+
+&clk_hxtal {
+	clock-frequency = <25000000>;
+};
+
+&clk_lxtal {
+	clock-frequency = <32768>;
+};
+
+// The CPU and APB2 at 180 MHz, APB1 at 90 MHz, from the PLL on the crystal divided by 5. The RTC
+// on the 32.768 kHz crystal.
+&rcu {
+	assigned-clocks = <&rcu GD32E507_RCU_CLK_PREDV0>, <&rcu GD32E507_RCU_CLK_PLL>,
+			  <&rcu GD32E507_RCU_CLK_SYS>, <&rcu GD32E507_RCU_CLK_AHB>,
+			  <&rcu GD32E507_RCU_CLK_APB1>, <&rcu GD32E507_RCU_CLK_APB2>,
+			  <&rcu GD32E507_RCU_CLK_USBPREDV>, <&rcu GD32E507_RCU_CLK_PLLUSB>,
+			  <&rcu GD32E507_RCU_CLK_RTC>;
+	assigned-clock-parents = <&rcu GD32E507_RCU_CLK_HXTAL>, <&rcu GD32E507_RCU_CLK_PREDV0>,
+				 <&rcu GD32E507_RCU_CLK_PLL>, <0>, <0>, <0>,
+				 <&rcu GD32E507_RCU_CLK_HXTAL>, <0>,
+				 <&rcu GD32E507_RCU_CLK_LXTAL>;
+	assigned-clock-rates = <5000000>, <180000000>, <0>, <180000000>, <90000000>, <180000000>,
+			       <5000000>, <480000000>, <0>;
+};
+
+&rtc {
+	status = "okay";
+};
+
+// The USB to serial converter, on PA9 and PA10
+&usart0 {
+	pinctrl-0 = <&usart0_default>;
+	pinctrl-names = "default";
+	status = "okay";
+};
+
+// The EEPROM, an AT24C02, with pull-ups of 4.7 kΩ on the bus
+&i2c0 {
+	pinctrl-0 = <&i2c0_default>;
+	pinctrl-names = "default";
+	clock-frequency = <400000>;
+	scl-gpios = <&gpiob 6 (GPIO_ACTIVE_HIGH | GPIO_OPEN_DRAIN)>;
+	sda-gpios = <&gpiob 7 (GPIO_ACTIVE_HIGH | GPIO_OPEN_DRAIN)>;
+	status = "okay";
+
+	eeprom: eeprom@50 {
+		compatible = "atmel,24c02";
+		reg = <0x50>;
+		pagesize = <8>;
+	};
+};
+
+// The serial flash, a GD25Q16. The controller drives D2 and D3 low outside its quad modes, which
+// holds a flash that has its quad mode disabled: they stay high as GPIOs, and data goes on two
+// lines.
+&sqpi {
+	pinctrl-0 = <&sqpi_default>;
+	pinctrl-names = "default";
+	status = "okay";
+
+	flash0: flash@0 {
+		compatible = "jedec,spi-nor";
+		reg = <0>;
+		spi-max-frequency = <45000000>;
+		spi-rx-bus-width = <2>;
+	};
+};
+
+// The system timer
+&timer1 {
+	status = "okay";
+};
+
+// The display, a 3.2" 240 x 320 TFT on an ILI9320, on NE1 with A23 as its register select. Its
+// reset is the one of the board and its backlight is always on.
+&exmc {
+	pinctrl-0 = <&exmc_lcd>;
+	pinctrl-names = "default";
+	status = "okay";
+
+	lcd: display@64000000 {
+		compatible = "ilitek,ili9320";
+		reg = <0x64000000 0x2>, <0x65000000 0x2>;
+		reg-io-width = <2>;
+
+		st,fmc2-ebi-cs-transaction-type = <0>;
+		st,fmc2-ebi-cs-buswidth = <16>;
+		st,fmc2-ebi-cs-address-setup-ns = <45>;
+		st,fmc2-ebi-cs-data-setup-ns = <100>;
+		st,fmc2-ebi-cs-bus-turnaround-ns = <11>;
+	};
+};
+
+// The touch panel, with JP16 on SPI0
+&spi0 {
+	pinctrl-0 = <&spi0_default>;
+	pinctrl-names = "default";
+	cs-gpios = <&gpiog 4 GPIO_ACTIVE_LOW>;
+	status = "okay";
+
+	// The readings at the edges of the panel are those of the board at hand
+	touch: touchscreen@0 {
+		compatible = "ti,tsc2046";
+		reg = <0>;
+		spi-max-frequency = <1000000>;
+		interrupts-extended = <&gpiog 5 IRQ_TYPE_EDGE_FALLING>;
+		pendown-gpio = <&gpiog 5 GPIO_ACTIVE_LOW>;
+		touchscreen-size-x = <240>;
+		touchscreen-size-y = <320>;
+		touchscreen-inverted-y;
+		ti,x-min = /bits/ 16 <300>;
+		ti,x-max = /bits/ 16 <3850>;
+		ti,y-min = /bits/ 16 <220>;
+		ti,y-max = /bits/ 16 <3850>;
+	};
+};
+
+&internal_flash {
+	partitions {
+		compatible = "fixed-partitions";
+		#address-cells = <1>;
+		#size-cells = <1>;
+
+		partition@0 {
+			label = "code";
+			reg = <0x0 0x80000>;
+		};
+	};
+};
+
+&timer4 {
+	status = "okay";
+};
+
+// No VBUS sensing: PA9 is the console
+&usbhs {
+	phys = <&usbhs_phy>;
+	phy-names = "usb2-phy";
+	status = "okay";
+};

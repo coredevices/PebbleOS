@@ -4,12 +4,12 @@
 #include <errno.h>
 
 #include <pbl/devicetree.h>
-#include <pbl/drivers/gpio/nrf5.h>
 #include <pbl/drivers/uart/nrf5.h>
 #include <pbl/kernel/irq.h>
 #include <pbl/kernel/mmio.h>
-#include <pbl/soc/nrf/ppi.h>
+#include <pbl/soc/nordic/ppi.h>
 #include <pbl/util/bits.h>
+#include <pbl/util/math.h>
 #include <pbl/util/misc.h>
 #include <pbl/util/size.h>
 
@@ -21,6 +21,11 @@
 // The received byte count runs free, so it must wrap at a multiple of the buffer size
 static_assert((PBL_UART_NRF5_RX_BUF_SIZE & (PBL_UART_NRF5_RX_BUF_SIZE - 1U)) == 0U);
 static_assert(RX_HALF_SIZE <= UARTE_MAXCNT_MASK);
+
+// Most bytes per transfer, as the nRF52832 counts them in 8 bits
+#define TX_MAX 255U
+
+#define TX_INTS (UARTE_INT_ENDTX | UARTE_INT_TXSTOPPED)
 
 static const struct {
   uint32_t baudrate;
@@ -69,8 +74,11 @@ static void prv_event_wait(const struct pbl_uart_nrf5 *nrf5, uint32_t offset) {
 }
 
 static int prv_pin_init(const struct pbl_gpio *gpio, uint32_t flags) {
-  if (pbl_device_init(&gpio->port->dev) != 0) {
-    return -ENODEV;
+  int ret;
+
+  ret = pbl_gpio_init(gpio);
+  if (ret != 0) {
+    return ret;
   }
 
   return pbl_gpio_configure(gpio, flags);
@@ -86,11 +94,15 @@ static int prv_early_init(const struct pbl_uart *uart) {
   }
 
   prv_putreg(nrf5, NRF52_UARTE_ENABLE_OFFSET, UARTE_ENABLE_DISABLED);
-  prv_putreg(nrf5, NRF52_UARTE_PSEL_TXD_OFFSET, pbl_gpio_nrf5_pin(&nrf5->tx));
+  prv_putreg(nrf5, NRF52_UARTE_PSEL_TXD_OFFSET, nrf5->tx_psel);
   prv_putreg(nrf5, NRF52_UARTE_PSEL_RXD_OFFSET, UARTE_PSEL_DISCONNECTED);
   prv_putreg(nrf5, NRF52_UARTE_PSEL_RTS_OFFSET, UARTE_PSEL_DISCONNECTED);
   prv_putreg(nrf5, NRF52_UARTE_PSEL_CTS_OFFSET, UARTE_PSEL_DISCONNECTED);
   prv_putreg(nrf5, NRF52_UARTE_ENABLE_OFFSET, UARTE_ENABLE_ENABLED);
+
+  // A transmitter left started, e.g. by the bootloader, keeps the high-frequency clock running
+  prv_putreg(nrf5, NRF52_UARTE_TASKS_STOPTX_OFFSET, 1U);
+  prv_event_wait(nrf5, NRF52_UARTE_EVENTS_TXSTOPPED_OFFSET);
 
   return 0;
 }
@@ -163,22 +175,93 @@ static void prv_poll_out(const struct pbl_uart *uart, uint8_t c) {
   prv_event_wait(nrf5, NRF52_UARTE_EVENTS_TXSTOPPED_OFFSET);
 }
 
-static int prv_rx_enable(const struct pbl_uart *uart) {
+// Starts a transfer of what is queued next, if anything is
+static bool prv_tx_next(const struct pbl_uart_nrf5 *nrf5) {
+  const uint8_t *data;
+  size_t n;
+
+  n = PBL_MIN(pbl_uart_tx_claim(&nrf5->uart, &data), TX_MAX);
+  if (n == 0U) {
+    return false;
+  }
+
+  nrf5->state->tx_len = (uint16_t)n;
+  prv_event_clear(nrf5, NRF52_UARTE_EVENTS_ENDTX_OFFSET);
+  prv_putreg(nrf5, NRF52_UARTE_TXD_PTR_OFFSET, (uintptr_t)data);
+  prv_putreg(nrf5, NRF52_UARTE_TXD_MAXCNT_OFFSET, n);
+  prv_putreg(nrf5, NRF52_UARTE_TASKS_STARTTX_OFFSET, 1U);
+
+  return true;
+}
+
+static void prv_tx_start(const struct pbl_uart *uart) {
   const struct pbl_uart_nrf5 *nrf5 = prv_nrf5(uart);
   struct pbl_uart_nrf5_state *state = nrf5->state;
-  int ret;
 
-  // PSEL may only be written while the UARTE is disabled
-  if (prv_getreg(nrf5, NRF52_UARTE_PSEL_RXD_OFFSET) == UARTE_PSEL_DISCONNECTED) {
-    ret = prv_pin_init(&nrf5->rx, PBL_GPIO_INPUT);
-    if (ret != 0) {
-      return ret;
-    }
-
-    prv_putreg(nrf5, NRF52_UARTE_ENABLE_OFFSET, UARTE_ENABLE_DISABLED);
-    prv_putreg(nrf5, NRF52_UARTE_PSEL_RXD_OFFSET, pbl_gpio_nrf5_pin(&nrf5->rx));
-    prv_putreg(nrf5, NRF52_UARTE_ENABLE_OFFSET, UARTE_ENABLE_ENABLED);
+  // The end of the transfer, or of the stop, takes what comes next
+  if (state->tx_len != 0U || state->tx_stopping) {
+    return;
   }
+
+  prv_event_clear(nrf5, NRF52_UARTE_EVENTS_TXSTOPPED_OFFSET);
+  prv_putreg(nrf5, NRF52_UARTE_INTENSET_OFFSET, TX_INTS);
+  (void)prv_tx_next(nrf5);
+}
+
+static void prv_tx_stop(const struct pbl_uart *uart) {
+  const struct pbl_uart_nrf5 *nrf5 = prv_nrf5(uart);
+  struct pbl_uart_nrf5_state *state = nrf5->state;
+
+  prv_putreg(nrf5, NRF52_UARTE_INTENCLR_OFFSET, TX_INTS);
+
+  if (state->tx_len != 0U) {
+    prv_putreg(nrf5, NRF52_UARTE_TASKS_STOPTX_OFFSET, 1U);
+    state->tx_stopping = true;
+  }
+
+  if (state->tx_stopping) {
+    prv_event_wait(nrf5, NRF52_UARTE_EVENTS_TXSTOPPED_OFFSET);
+    state->tx_stopping = false;
+  }
+
+  // The amount sent is known once the transmitter has stopped
+  if (state->tx_len != 0U) {
+    pbl_uart_tx_done(&nrf5->uart, prv_getreg(nrf5, NRF52_UARTE_TXD_AMOUNT_OFFSET));
+    state->tx_len = 0U;
+  }
+
+  prv_event_clear(nrf5, NRF52_UARTE_EVENTS_ENDTX_OFFSET);
+}
+
+static void prv_tx_irq(const struct pbl_uart_nrf5 *nrf5) {
+  struct pbl_uart_nrf5_state *state = nrf5->state;
+
+  if (state->tx_len != 0U && prv_getreg(nrf5, NRF52_UARTE_EVENTS_ENDTX_OFFSET) != 0U) {
+    prv_event_clear(nrf5, NRF52_UARTE_EVENTS_ENDTX_OFFSET);
+    pbl_uart_tx_done(&nrf5->uart, prv_getreg(nrf5, NRF52_UARTE_TXD_AMOUNT_OFFSET));
+    state->tx_len = 0U;
+
+    // A started transmitter keeps the high-frequency clock running
+    if (!prv_tx_next(nrf5)) {
+      prv_putreg(nrf5, NRF52_UARTE_TASKS_STOPTX_OFFSET, 1U);
+      state->tx_stopping = true;
+    }
+  }
+
+  if (state->tx_stopping && prv_getreg(nrf5, NRF52_UARTE_EVENTS_TXSTOPPED_OFFSET) != 0U) {
+    prv_event_clear(nrf5, NRF52_UARTE_EVENTS_TXSTOPPED_OFFSET);
+    state->tx_stopping = false;
+
+    // Bytes queued while it stopped
+    if (!prv_tx_next(nrf5)) {
+      prv_putreg(nrf5, NRF52_UARTE_INTENCLR_OFFSET, TX_INTS);
+      pbl_uart_tx_idle(&nrf5->uart);
+    }
+  }
+}
+
+static void prv_rx_start(const struct pbl_uart_nrf5 *nrf5) {
+  struct pbl_uart_nrf5_state *state = nrf5->state;
 
   pbl_writel(1U, prv_timer_reg(nrf5, NRF52_TIMER_TASKS_CLEAR_OFFSET));
   pbl_writel(1U, prv_timer_reg(nrf5, NRF52_TIMER_TASKS_START_OFFSET));
@@ -194,14 +277,10 @@ static int prv_rx_enable(const struct pbl_uart *uart) {
   prv_putreg(nrf5, NRF52_UARTE_SHORTS_OFFSET, UARTE_SHORTS_ENDRX_STARTRX);
   prv_putreg(nrf5, NRF52_UARTE_INTENSET_OFFSET, UARTE_INT_RXSTARTED | UARTE_INT_RXDRDY);
   prv_putreg(nrf5, NRF52_UARTE_TASKS_STARTRX_OFFSET, 1U);
-
-  return 0;
 }
 
 // A running receiver keeps the high-frequency clock on
-static void prv_rx_disable(const struct pbl_uart *uart) {
-  const struct pbl_uart_nrf5 *nrf5 = prv_nrf5(uart);
-
+static void prv_rx_stop(const struct pbl_uart_nrf5 *nrf5) {
   prv_putreg(nrf5, NRF52_UARTE_INTENCLR_OFFSET, UARTE_INT_RXSTARTED | UARTE_INT_RXDRDY);
   prv_putreg(nrf5, NRF52_UARTE_SHORTS_OFFSET, 0U);
   prv_putreg(nrf5, NRF52_UARTE_TASKS_STOPRX_OFFSET, 1U);
@@ -215,7 +294,47 @@ static void prv_rx_disable(const struct pbl_uart *uart) {
   pbl_irq_clear_pending(nrf5->irq);
 }
 
-void pbl_uart_nrf5_irq_handler(const struct pbl_uart_nrf5 *nrf5) {
+static int prv_rx_enable(const struct pbl_uart *uart) {
+  const struct pbl_uart_nrf5 *nrf5 = prv_nrf5(uart);
+  bool sending;
+  int ret;
+
+  // PSEL may only be written while the UARTE is disabled
+  if (prv_getreg(nrf5, NRF52_UARTE_PSEL_RXD_OFFSET) == UARTE_PSEL_DISCONNECTED) {
+    ret = prv_pin_init(&nrf5->rx, PBL_GPIO_INPUT);
+    if (ret != 0) {
+      return ret;
+    }
+
+    // Nor may the UARTE be disabled while it transmits
+    sending = nrf5->state->tx_len != 0U || nrf5->state->tx_stopping;
+    if (sending) {
+      prv_tx_stop(uart);
+    }
+
+    prv_putreg(nrf5, NRF52_UARTE_ENABLE_OFFSET, UARTE_ENABLE_DISABLED);
+    prv_putreg(nrf5, NRF52_UARTE_PSEL_RXD_OFFSET, nrf5->rx_psel);
+    prv_putreg(nrf5, NRF52_UARTE_ENABLE_OFFSET, UARTE_ENABLE_ENABLED);
+
+    if (sending) {
+      prv_tx_start(uart);
+      if (nrf5->state->tx_len == 0U) {
+        prv_putreg(nrf5, NRF52_UARTE_INTENCLR_OFFSET, TX_INTS);
+        pbl_uart_tx_idle(&nrf5->uart);
+      }
+    }
+  }
+
+  prv_rx_start(nrf5);
+
+  return 0;
+}
+
+static void prv_rx_disable(const struct pbl_uart *uart) {
+  prv_rx_stop(prv_nrf5(uart));
+}
+
+static void prv_rx_irq(const struct pbl_uart_nrf5 *nrf5) {
   struct pbl_uart_nrf5_state *state = nrf5->state;
   uint32_t count;
 
@@ -231,6 +350,15 @@ void pbl_uart_nrf5_irq_handler(const struct pbl_uart_nrf5 *nrf5) {
   pbl_writel(1U, prv_timer_reg(nrf5, NRF52_TIMER_TASKS_CAPTURE_OFFSET(0)));
   count = pbl_readl(prv_timer_reg(nrf5, NRF52_TIMER_CC_OFFSET(0)));
 
+  // Served after a half or more went by, a start of reception may have been missed and the
+  // receiver restarted into the same half: what it holds can no longer be trusted, nor the halves
+  // to keep their turn. Start over.
+  if (count - state->rx_consumed >= RX_HALF_SIZE) {
+    prv_rx_stop(nrf5);
+    prv_rx_start(nrf5);
+    return;
+  }
+
   // The halves fill in turn, so byte n lands at n modulo the buffer size
   while (state->rx_consumed != count) {
     uint8_t c = state->rx_buf[state->rx_consumed % PBL_UART_NRF5_RX_BUF_SIZE];
@@ -242,11 +370,21 @@ void pbl_uart_nrf5_irq_handler(const struct pbl_uart_nrf5 *nrf5) {
   }
 }
 
+void pbl_uart_nrf5_irq_handler(const struct pbl_uart_nrf5 *nrf5) {
+  if ((prv_getreg(nrf5, NRF52_UARTE_INTENSET_OFFSET) & UARTE_INT_RXDRDY) != 0U) {
+    prv_rx_irq(nrf5);
+  }
+
+  prv_tx_irq(nrf5);
+}
+
 const struct pbl_uart_ops pbl_uart_nrf5_ops = {
   .init = prv_init,
   .early_init = prv_early_init,
   .configure = prv_configure,
   .poll_out = prv_poll_out,
+  .tx_start = prv_tx_start,
+  .tx_stop = prv_tx_stop,
   .rx_enable = prv_rx_enable,
   .rx_disable = prv_rx_disable,
 };

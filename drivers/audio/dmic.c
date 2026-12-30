@@ -11,17 +11,12 @@ static const struct pbl_audio_dmic *prv_dmic(const struct pbl_audio_codec *codec
   return PBL_CONTAINER_OF(codec, const struct pbl_audio_dmic, codec);
 }
 
-static int prv_prepare(const struct pbl_audio_codec *codec) {
+static int prv_prepare(const struct pbl_audio_codec *codec, enum pbl_audio_dir dir) {
   const struct pbl_audio_dmic *dmic = prv_dmic(codec);
   int ret;
 
   if (dmic->vref == nullptr) {
     return 0;
-  }
-
-  ret = pbl_device_init(&dmic->vref->dev);
-  if (ret != 0) {
-    return ret;
   }
 
   ret = pbl_regulator_enable(dmic->vref);
@@ -36,10 +31,10 @@ static int prv_prepare(const struct pbl_audio_codec *codec) {
   return 0;
 }
 
-static int prv_unprepare(const struct pbl_audio_codec *codec) {
+static int prv_unprepare(const struct pbl_audio_codec *codec, enum pbl_audio_dir dir) {
   const struct pbl_audio_dmic *dmic = prv_dmic(codec);
 
-  return (dmic->vref != nullptr) ? pbl_regulator_disable(dmic->vref) : 0;
+  return pbl_regulator_disable(dmic->vref);
 }
 
 const struct pbl_audio_codec_ops pbl_audio_dmic_ops = {

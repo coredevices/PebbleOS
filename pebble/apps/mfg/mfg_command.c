@@ -1,0 +1,82 @@
+/* SPDX-FileCopyrightText: 2024 Google LLC */
+/* SPDX-License-Identifier: Apache-2.0 */
+
+#ifdef CONFIG_SHELL
+#include <errno.h>
+#include <string.h>
+
+#include <pbl/kernel/reboot.h>
+#include <pbl/shell/shell.h>
+
+#include <pebble/boot/bootbit.h>
+#include <pebble/services/mfg_info.h>
+#include <pebble/system/factory_reset.h>
+
+#ifdef CONFIG_MFG_INFO_WRITE
+#define MFG_WRITE_OPT 1
+#else
+#define MFG_WRITE_OPT 0
+#endif
+
+static int prv_cmd_standby(const struct pbl_shell *sh, size_t argc, char **argv) {
+  return pbl_power_cut();
+}
+
+static int prv_cmd_consumer(const struct pbl_shell *sh, size_t argc, char **argv) {
+  (void)bootbit_set(BOOTBIT_FORCE_PRF);
+  factory_reset(true /* should_shutdown */);
+  return 0;
+}
+
+static int prv_cmd_color(const struct pbl_shell *sh, size_t argc, char **argv) {
+  if (argc == 1) {
+    pbl_shell_print(sh, "%d", mfg_info_get_watch_color());
+    return 0;
+  }
+
+  long color;
+  if (pbl_shell_strtol(argv[1], &color) != 0) {
+    pbl_shell_error(sh, "invalid color '%s'", argv[1]);
+    return -EINVAL;
+  }
+
+  mfg_info_set_watch_color(color);
+  if (mfg_info_get_watch_color() != color) {
+    pbl_shell_error(sh, "write failed");
+    return -EIO;
+  }
+
+  pbl_shell_print(sh, "OK");
+  return 0;
+}
+
+static int prv_cmd_model(const struct pbl_shell *sh, size_t argc, char **argv) {
+  char model[MFG_INFO_MODEL_STRING_LENGTH];
+
+  if (argc == 1) {
+    mfg_info_get_model(model);
+    pbl_shell_print(sh, "%s", model);
+    return 0;
+  }
+
+  mfg_info_set_model(argv[1]);
+  mfg_info_get_model(model);
+  if (strncmp(argv[1], model, MFG_INFO_MODEL_STRING_LENGTH) != 0) {
+    pbl_shell_error(sh, "write failed");
+    return -EIO;
+  }
+
+  pbl_shell_print(sh, "OK");
+  return 0;
+}
+
+PBL_SHELL_SUBCMD_SET_CREATE(sub_mfg);
+PBL_SHELL_CMD_REGISTER(mfg, sub_mfg, "Manufacturing", nullptr);
+PBL_SHELL_SUBCMD_ADD(sub_mfg, standby, nullptr, "Enter standby", prv_cmd_standby, 0, 0);
+PBL_SHELL_SUBCMD_ADD(sub_mfg, consumer, nullptr, "Factory reset into the consumer PRF",
+                     prv_cmd_consumer, 0, 0);
+PBL_SHELL_SUBCMD_ADD(sub_mfg, color, nullptr, "Read or write the watch color [color]",
+                     prv_cmd_color, 1, MFG_WRITE_OPT);
+PBL_SHELL_SUBCMD_ADD(sub_mfg, model, nullptr, "Read or write the model [model]", prv_cmd_model, 1,
+                     MFG_WRITE_OPT);
+#endif

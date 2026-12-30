@@ -1,0 +1,12 @@
+# SPDX-FileCopyrightText: 2026 Google LLC
+# SPDX-License-Identifier: Apache-2.0
+
+compatible: raspberrypi,rp2350-ticks
+config: CLK_RP2350_TICKS
+class: clk
+symbol: pbl_clk_rp2350_ticks
+define: PBL_CLK_RP2350_TICKS_DEFINE
+args:
+  - name: true
+  - reg: 0
+  - clock: 0

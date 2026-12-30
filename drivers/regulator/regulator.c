@@ -3,7 +3,7 @@
 
 #include <errno.h>
 
-#include <pbl/drivers/regulator.h>
+#include <pbl/drivers/regulator/driver.h>
 #include <pbl/kernel/assert.h>
 #include <pbl/kernel/delay.h>
 #include <pbl/logging/logging.h>
@@ -34,17 +34,18 @@ int pbl_regulator_dev_init(const struct pbl_device *dev) {
   const struct pbl_regulator *reg = PBL_CONTAINER_OF(dev, const struct pbl_regulator, dev);
   int ret;
 
-  pbl_mutex_init(&reg->state->mutex);
+  pbl_mutex_lock(&reg->state->lock, PBL_FOREVER);
+
   reg->state->use_count = 0;
 
-  if (reg->ops->init != nullptr) {
-    ret = reg->ops->init(reg);
-    if (ret != 0) {
-      return ret;
-    }
+  ret = (reg->ops->init != nullptr) ? reg->ops->init(reg) : 0;
+  if (ret == 0) {
+    ret = reg->always_on ? prv_switch_on(reg) : reg->ops->disable(reg);
   }
 
-  return reg->always_on ? prv_switch_on(reg) : reg->ops->disable(reg);
+  pbl_mutex_unlock(&reg->state->lock);
+
+  return ret;
 }
 
 static int prv_enable_locked(const struct pbl_regulator *reg) {
@@ -65,15 +66,19 @@ static int prv_enable_locked(const struct pbl_regulator *reg) {
 int pbl_regulator_enable(const struct pbl_regulator *reg) {
   int ret;
 
+  if (reg == nullptr) {
+    return 0;
+  }
+
   PBL_ASSERTN(pbl_device_is_ready(&reg->dev));
 
   if (reg->always_on) {
     return 0;
   }
 
-  pbl_mutex_lock(&reg->state->mutex, PBL_FOREVER);
+  pbl_mutex_lock(&reg->state->lock, PBL_FOREVER);
   ret = prv_enable_locked(reg);
-  pbl_mutex_unlock(&reg->state->mutex);
+  pbl_mutex_unlock(&reg->state->lock);
 
   return ret;
 }
@@ -98,13 +103,13 @@ static int prv_disable_locked(const struct pbl_regulator *reg) {
 int pbl_regulator_disable(const struct pbl_regulator *reg) {
   int ret;
 
-  if (reg->always_on) {
+  if (reg == nullptr || reg->always_on) {
     return 0;
   }
 
-  pbl_mutex_lock(&reg->state->mutex, PBL_FOREVER);
+  pbl_mutex_lock(&reg->state->lock, PBL_FOREVER);
   ret = prv_disable_locked(reg);
-  pbl_mutex_unlock(&reg->state->mutex);
+  pbl_mutex_unlock(&reg->state->lock);
 
   return ret;
 }
@@ -112,9 +117,13 @@ int pbl_regulator_disable(const struct pbl_regulator *reg) {
 int pbl_regulator_power_cycle(const struct pbl_regulator *reg, uint32_t off_ms) {
   int ret;
 
+  if (reg == nullptr) {
+    return -ENOTSUP;
+  }
+
   PBL_ASSERTN(pbl_device_is_ready(&reg->dev));
 
-  pbl_mutex_lock(&reg->state->mutex, PBL_FOREVER);
+  pbl_mutex_lock(&reg->state->lock, PBL_FOREVER);
   if (reg->state->use_count > 0) {
     ret = -EBUSY;
   } else {
@@ -124,11 +133,11 @@ int pbl_regulator_power_cycle(const struct pbl_regulator *reg, uint32_t off_ms) 
       ret = prv_switch_on(reg);
     }
   }
-  pbl_mutex_unlock(&reg->state->mutex);
+  pbl_mutex_unlock(&reg->state->lock);
 
   return ret;
 }
 
 bool pbl_regulator_is_enabled(const struct pbl_regulator *reg) {
-  return reg->always_on || (reg->state->use_count > 0);
+  return reg == nullptr || reg->always_on || (reg->state->use_count > 0);
 }

@@ -1,0 +1,48 @@
+# SPDX-License-Identifier: (GPL-2.0-only OR BSD-2-Clause)
+%YAML 1.2
+---
+$id: http://devicetree.org/schemas/timer/nordic,nrf54l15-grtc.yaml#
+$schema: http://devicetree.org/meta-schemas/core.yaml#
+
+title: Nordic nRF54L global real-time counter
+
+maintainers:
+  - Gerard Marull-Paretas <gerard@teslabs.com>
+
+description:
+  Counter of microseconds since it started, 52 bits wide, kept from the low-frequency clock in sleep, with compare channels. Each core has an interrupt and a counter of its own.
+
+properties:
+  compatible:
+    oneOf:
+      - const: nordic,nrf54l15-grtc
+      - items:
+          - const: nordic,nrf54lm20a-grtc
+          - const: nordic,nrf54l15-grtc
+
+  reg:
+    maxItems: 1
+
+  interrupts:
+    maxItems: 1
+
+  clocks:
+    maxItems: 1
+    description: Low-frequency clock the counter runs from.
+
+required:
+  - compatible
+  - reg
+  - interrupts
+  - clocks
+
+additionalProperties: false
+
+examples:
+  - |
+    node@500e2000 {
+        compatible = "nordic,nrf54l15-grtc";
+        reg = <0x500e2000 0x1000>;
+        interrupts = <228>;
+        clocks = <&clock 1>;
+    };

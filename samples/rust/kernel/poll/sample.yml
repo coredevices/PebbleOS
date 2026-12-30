@@ -5,3 +5,6 @@ expect:
   - 'loop: button 1 released'
   - 'loop: nothing for 100 ms'
   - 'Sample done'
+integration:
+  - qemu_pebble/m33
+  - qemu_pebble/m4

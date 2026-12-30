@@ -8,19 +8,19 @@
   outputs =
     { self, nixpkgs }:
     let
-      sdkVersion = "0.1.16";
+      sdkVersion = "0.1.21";
       sdkBundles = {
         aarch64-darwin = {
           osArch = "darwin-aarch64";
-          sha256 = "6ba21b4ba6d7d9d67fa46371e144f9251db001f37c9a8dc00e7aed62341e08ce";
+          sha256 = "97f60ce8cf60d2955e66630c15f9b45e600234c25b3a99ce0a9ee06f15aaa5f2";
         };
         aarch64-linux = {
           osArch = "linux-aarch64";
-          sha256 = "4b7c806ea4d9b325ef8909513f9f81bd1a8b94bd25b367218de7ab918f8f6097";
+          sha256 = "ca8b7c6d106458e01a484964de5bc4422a9dd348e49a47a2bf52df78b92c56e8";
         };
         x86_64-linux = {
           osArch = "linux-x86_64";
-          sha256 = "7a2aec2369d752a5b87da5ccd28bd25c790ccd38531911a3649cb3265cf473ce";
+          sha256 = "7563835f768855c72955c8d8de45af5cd674fee6859ef477a8d7c33fc674742b";
         };
       };
       forSupportedSystems = nixpkgs.lib.genAttrs (builtins.attrNames sdkBundles);
@@ -51,9 +51,8 @@
               pkgs.autoPatchelfHook
             ];
             buildInputs = pkgs.lib.optionals pkgs.stdenv.isLinux (with pkgs; [
-              # arm-none-eabi host binaries (matches nixpkgs gcc-arm-embedded)
+              # toolchain host binaries
               ncurses6
-              ncurses5 # aarch64-linux toolchain gdb links ABI-5 ncurses/tinfo
               libxcrypt-legacy
               xz
               zstd
@@ -77,12 +76,9 @@
             installPhase = ''
               runHook preInstall
               bash install.sh --prefix "$out" --defaults --force
-              # gdb-py variants need a Python 3.8 not packaged in nixpkgs.
-              rm -f "$out"/arm-none-eabi/bin/arm-none-eabi-gdb-py \
-                    "$out"/arm-none-eabi/bin/arm-none-eabi-gdb-add-index-py
               # Surface every SDK binary under $out/bin so PATH inclusion picks them up.
               mkdir -p "$out/bin"
-              for d in arm-none-eabi/bin qemu/bin sftool; do
+              for d in arm-pebbleos-eabi/bin riscv64-pebbleos-elf/bin qemu/bin sftool; do
                 [ -d "$out/$d" ] || continue
                 for f in "$out/$d"/*; do
                   [ -f "$f" ] && [ -x "$f" ] && ln -sf "$f" "$out/bin/$(basename "$f")"

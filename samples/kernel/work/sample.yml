@@ -9,3 +9,7 @@ expect:
   - 'main: touch work was pending and will not run'
   - 'main: touch work ran 1 time\(s\)'
   - 'Sample done'
+integration:
+  - qemu_pebble/m33
+  - qemu_pebble/m4
+  - qemu_pebble/rv32

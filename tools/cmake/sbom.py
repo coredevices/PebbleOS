@@ -15,11 +15,10 @@ import subprocess
 import sys
 import uuid
 
-import wafshim
 import yaml
-from wafshim import REPO_ROOT
 
-wafshim.setup_path()
+REPO_ROOT = os.path.dirname(os.path.dirname(os.path.dirname(os.path.abspath(__file__))))
+sys.path.insert(0, os.path.join(REPO_ROOT, "tools"))
 
 import gitinfo
 
@@ -146,21 +145,25 @@ def define_value(path, name):
     return match.group(1)
 
 
+def toolchain_path(path, args):
+    """A path of the toolchain root, {target} standing for its target tuple."""
+    return os.path.join(
+        args.toolchain_root, path.replace("{target}", args.toolchain_target)
+    )
+
+
 def resolve_version(comp, args):
     source = comp.get("version-from")
     if source == "compiler":
         return args.compiler_version
     if isinstance(source, dict):
-        return define_value(
-            os.path.join(args.toolchain_root, source["file"]), source["define"]
-        )
+        return define_value(toolchain_path(source["file"], args), source["define"])
     return comp.get("version") or comp.get("commit")
 
 
 def match_components(files, components, args):
     repo = os.path.realpath(REPO_ROOT)
     build = os.path.realpath(args.build_dir)
-    toolchain = os.path.realpath(args.toolchain_root)
 
     matchers = []
     for comp in components:
@@ -169,7 +172,7 @@ def match_components(files, components, args):
         for p in comp.get("build-paths", []):
             matchers.append((os.path.join(build, p), comp))
         for p in comp.get("toolchain-paths", []):
-            matchers.append((os.path.join(toolchain, p), comp))
+            matchers.append((os.path.realpath(toolchain_path(p, args)), comp))
     matchers.sort(key=lambda m: len(m[0]), reverse=True)
 
     nested = [os.path.join(repo, n) for c in components for n in c["nested"]]
@@ -260,14 +263,14 @@ def cmd_generate(args):
         "name": "PebbleOS",
         "version": version,
         "supplier": {"name": SUPPLIER},
-        "description": f"PebbleOS {args.variant} firmware for {args.board}",
+        "description": f"PebbleOS {args.application} firmware for {args.board}",
         "hashes": file_hashes(args.image),
         "licenses": [{"expression": "Apache-2.0"}],
         "purl": f"pkg:github/coredevices/PebbleOS@{version}",
         "externalReferences": [{"type": "vcs", "url": REPO_URL}],
         "properties": [
             {"name": "pebbleos:board", "value": args.board},
-            {"name": "pebbleos:variant", "value": args.variant},
+            {"name": "pebbleos:application", "value": args.application},
             {"name": "pebbleos:image", "value": os.path.basename(args.image)},
         ],
     }
@@ -315,8 +318,9 @@ def main():
     p.add_argument("--target", required=True)
     p.add_argument("--image", required=True)
     p.add_argument("--board", required=True)
-    p.add_argument("--variant", required=True)
+    p.add_argument("--application", required=True)
     p.add_argument("--toolchain-root", required=True)
+    p.add_argument("--toolchain-target", required=True)
     p.add_argument("--compiler-version", required=True)
     p.add_argument("--output", required=True)
     p.set_defaults(func=cmd_generate)

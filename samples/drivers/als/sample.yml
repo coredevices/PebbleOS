@@ -7,4 +7,9 @@ expect:
   - 'als: level \d+, \d+ (lux|counts)'
   - 'als: level \d+, \d+ (lux|counts)'
   - 'Sample done'
-roles: [als]
+roles:
+  - als
+integration:
+  - qemu_pebble/m33
+  - asterix
+  - obelix@pvt

@@ -1,0 +1,47 @@
+# SPDX-FileCopyrightText: 2026 Core Devices LLC
+# SPDX-License-Identifier: Apache-2.0
+
+config BT_PHONEBOOK
+    bool "Phone book"
+    depends on NIMBLE_BLE_BREDR_PBAP_PCE
+    depends on BT_LINK
+    depends on FS
+    select VCARD
+    help
+      A copy of the phone book of a peer connected over Bluetooth
+      Classic, to find the name that goes with a number
+      (pbl/bluetooth/phonebook.h). It is a client of the Classic link.
+
+if BT_PHONEBOOK
+
+config BT_PHONEBOOK_FILE
+    string "Files of the copies"
+    default "/contacts"
+    help
+      The start of the names of the two files that hold the copies,
+      which end in .0 and .1: one for each of two peers, or the copy of
+      a peer and the one that replaces it while a sync lasts.
+
+config BT_PHONEBOOK_FILE_SIZE
+    int "Size of the file of a copy (bytes)"
+    default 32768
+    range 1024 1048576
+    help
+      Room for a copy, of which there are up to two. A number with its
+      name takes 15 to 60 bytes, and at most 65535 of them are kept;
+      the ones that do not fit are left out.
+
+config BT_PHONEBOOK_SHELL
+    bool "Shell commands"
+    default SUBSYS_SHELL
+    depends on SHELL
+    select BT_SHELL
+    help
+      The bt phonebook command: sync, find a number, count the entries of
+      a phone book of the peer.
+
+module = BT_PHONEBOOK
+module-str = Phone book
+source "subsys/logging/Kconfig.template.log_level"
+
+endif

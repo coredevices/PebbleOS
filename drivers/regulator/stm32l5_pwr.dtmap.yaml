@@ -1,0 +1,19 @@
+# SPDX-FileCopyrightText: 2026 Core Devices LLC
+# SPDX-License-Identifier: Apache-2.0
+
+compatible: st,stm32l5-pwr
+config: REGULATOR_STM32L5_PWR
+class: regulator
+define: PBL_REGULATOR_STM32L5_PWR_DEFINE
+children:
+  names:
+    vddio2: PBL_REGULATOR_STM32L5_PWR_VDDIO2
+    vddusb: PBL_REGULATOR_STM32L5_PWR_VDDUSB
+args:
+  - string: regulator-name
+  - reg: 0
+    up: true
+  - clock: 0
+    up: true
+  - id: true
+  - flag: regulator-always-on

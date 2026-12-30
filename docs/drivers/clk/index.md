@@ -1,8 +1,15 @@
 # Clocks
 
-A clock controller (`include/pbl/drivers/clk.h`) is a device that provides
-a set of clocks, each named by a number from the controller's header. A
-consumer holds a `struct pbl_clk` for each clock it uses.
+A clock controller is a device that provides a set of clocks, each named by
+a number from the controller's header. A consumer holds a `struct pbl_clk`
+for each clock it uses. An optional clock may be absent, in which case
+enabling, disabling and setting it do nothing, while its rate is unknown.
+
+Consumers include `include/pbl/drivers/clk.h`, where the
+controller is opaque. Controller drivers include
+`include/pbl/drivers/clk/driver.h`, which adds the controller structure,
+its operations and the calls only providers make, as
+`pbl_clk_rate_changed()`.
 
 ## Tree
 
@@ -126,8 +133,9 @@ $$
 
 A gate further than `reject_sigma` standard deviations from the prediction
 is dropped, `max_rejects` in a row at most; then the filter restarts from
-the next one, so a real step is never locked out. The state is fractional
-and floating point: no dead band, no integer rounding.
+the next one, so a real step is never locked out. The state is a fractional
+offset from the frequency the filter started from, in single-precision
+floating point: no dead band, no integer rounding.
 
 ### Steady state
 

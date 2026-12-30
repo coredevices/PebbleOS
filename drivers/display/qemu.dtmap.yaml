@@ -9,7 +9,4 @@ args:
   - name: true
   - reg: regs
   - reg: fb
-  - prop: width
-  - prop: height
-  - prop: bits-per-pixel
-  - flag: qemu,round-mask
+  - size: fb

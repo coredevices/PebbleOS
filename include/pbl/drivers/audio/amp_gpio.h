@@ -5,7 +5,7 @@
 
 #include <stdint.h>
 
-#include <pbl/drivers/audio.h>
+#include <pbl/drivers/audio/driver.h>
 #include <pbl/drivers/gpio.h>
 #include <pbl/drivers/regulator.h>
 
@@ -16,7 +16,8 @@
  *
  * Some class-D amplifiers select their mode from the number of pulses on the enable line before
  * it stays active: the driver sends @c mode_pulses pulses of @c pulse_us high and low first, with
- * interrupts locked, so the line has to be a GPIO of the SoC, not one behind a bus.
+ * interrupts locked, so the line has to be a GPIO of the SoC, not one behind a bus, unless there
+ * are no mode pulses.
  *
  * @code{.c}
  * PBL_AUDIO_AMP_GPIO_DEFINE(s_amp, "amp", PBL_GPIO(&dt_gpio1, 0, 0), nullptr,
@@ -57,10 +58,29 @@ int pbl_audio_amp_gpio_init(const struct pbl_device *dev);
  */
 #define PBL_AUDIO_AMP_GPIO_DEFINE(sym, _name, _enable, _supply, ...)                               \
   PBL_DEVICE_STATE_DEFINE(sym);                                                                    \
-  PBL_DEVICE_INSTANCE(sym, struct pbl_audio_amp_gpio, struct pbl_audio_amp, amp) {                 \
+  PBL_DEVICE_INSTANCE(sym, struct pbl_audio_amp_gpio, struct pbl_audio_amp, amp) = {               \
     .amp =                                                                                         \
         PBL_AUDIO_AMP_INIT(sym, _name, pbl_audio_amp_gpio_init, nullptr, &pbl_audio_amp_gpio_ops), \
-    .enable = _enable, .supply = (_supply), __VA_ARGS__                                            \
+    .enable = _enable,                                                                             \
+    .supply = (_supply),                                                                           \
+    __VA_ARGS__                                                                                    \
+  }
+
+/**
+ * @brief Define an amplifier switched by its enable line alone.
+ *
+ * @param sym Symbol of the amplifier.
+ * @param _name Device name.
+ * @param _enable Enable line, from PBL_GPIO().
+ * @param _supply Supply, or NULL.
+ */
+#define PBL_AUDIO_SIMPLE_AMP_DEFINE(sym, _name, _enable, _supply)                                  \
+  PBL_DEVICE_STATE_DEFINE(sym);                                                                    \
+  PBL_DEVICE_INSTANCE(sym, struct pbl_audio_amp_gpio, struct pbl_audio_amp, amp) = {               \
+    .amp =                                                                                         \
+        PBL_AUDIO_AMP_INIT(sym, _name, pbl_audio_amp_gpio_init, nullptr, &pbl_audio_amp_gpio_ops), \
+    .enable = _enable,                                                                             \
+    .supply = (_supply),                                                                           \
   }
 
 /**
@@ -75,10 +95,13 @@ int pbl_audio_amp_gpio_init(const struct pbl_device *dev);
 #define PBL_AUDIO_AW8155_DEFINE(sym, _name, _mode_gpio, _mode, _supply)                            \
   static_assert((_mode) == 1 || (_mode) == 2 || (_mode) == 4, "mode 1, 2 or 4");                   \
   PBL_DEVICE_STATE_DEFINE(sym);                                                                    \
-  PBL_DEVICE_INSTANCE(sym, struct pbl_audio_amp_gpio, struct pbl_audio_amp, amp) {                 \
+  PBL_DEVICE_INSTANCE(sym, struct pbl_audio_amp_gpio, struct pbl_audio_amp, amp) = {               \
     .amp =                                                                                         \
         PBL_AUDIO_AMP_INIT(sym, _name, pbl_audio_amp_gpio_init, nullptr, &pbl_audio_amp_gpio_ops), \
-    .enable = _mode_gpio, .supply = (_supply), .mode_pulses = (_mode) - 1, .pulse_us = 2U,         \
+    .enable = _mode_gpio,                                                                          \
+    .supply = (_supply),                                                                           \
+    .mode_pulses = (_mode) - 1,                                                                    \
+    .pulse_us = 2U,                                                                                \
     .settle_us = 2000U,                                                                            \
   }
 

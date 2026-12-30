@@ -1,0 +1,286 @@
+// SPDX-FileCopyrightText: 2026 Yusuf Sevim
+// SPDX-License-Identifier: (GPL-2.0-only OR BSD-2-Clause)
+
+&pinctrl {
+	// Pins no device takes, which leak as the inputs they reset to
+	pinctrl-0 = <&unused_default>;
+	pinctrl-names = "default";
+
+	unused_default: unused-0 {
+		pins {
+			pinmux = <STM32_PINMUX('A', 0, ANALOG)>,
+				 <STM32_PINMUX('A', 2, ANALOG)>,
+				 <STM32_PINMUX('B', 0, ANALOG)>, /* flex pinstrap */
+				 <STM32_PINMUX('B', 1, ANALOG)>,
+				 <STM32_PINMUX('B', 2, ANALOG)>,
+				 <STM32_PINMUX('B', 5, ANALOG)>,
+				 <STM32_PINMUX('B', 11, ANALOG)>,
+				 <STM32_PINMUX('B', 13, ANALOG)>,
+				 <STM32_PINMUX('C', 0, ANALOG)>,
+				 <STM32_PINMUX('C', 1, ANALOG)>,
+				 <STM32_PINMUX('C', 2, ANALOG)>,
+				 <STM32_PINMUX('C', 3, ANALOG)>,
+				 <STM32_PINMUX('C', 4, ANALOG)>,
+				 <STM32_PINMUX('C', 5, ANALOG)>, /* flex pinstrap */
+				 <STM32_PINMUX('C', 6, ANALOG)>,
+				 <STM32_PINMUX('C', 7, ANALOG)>,
+				 <STM32_PINMUX('C', 8, ANALOG)>,
+				 <STM32_PINMUX('C', 9, ANALOG)>,
+				 <STM32_PINMUX('C', 12, ANALOG)>, /* console wakeup */
+				 <STM32_PINMUX('C', 13, ANALOG)>,
+				 <STM32_PINMUX('E', 0, ANALOG)>, /* accessory interrupt */
+				 <STM32_PINMUX('E', 1, ANALOG)>, /* accessory serial */
+				 <STM32_PINMUX('F', 5, ANALOG)>,
+				 <STM32_PINMUX('F', 6, ANALOG)>,
+				 <STM32_PINMUX('F', 7, ANALOG)>,
+				 <STM32_PINMUX('F', 8, ANALOG)>,
+				 <STM32_PINMUX('F', 9, ANALOG)>,
+				 <STM32_PINMUX('F', 10, ANALOG)>,
+				 <STM32_PINMUX('F', 11, ANALOG)>,
+				 <STM32_PINMUX('F', 12, ANALOG)>,
+				 <STM32_PINMUX('F', 15, ANALOG)>,
+				 <STM32_PINMUX('G', 0, ANALOG)>,
+				 <STM32_PINMUX('G', 11, ANALOG)>,
+				 <STM32_PINMUX('H', 2, ANALOG)>,
+				 <STM32_PINMUX('H', 3, ANALOG)>,
+				 <STM32_PINMUX('H', 4, ANALOG)>,
+				 <STM32_PINMUX('H', 5, ANALOG)>,
+				 <STM32_PINMUX('H', 6, ANALOG)>,
+				 <STM32_PINMUX('H', 7, ANALOG)>,
+				 <STM32_PINMUX('H', 8, ANALOG)>,
+				 <STM32_PINMUX('H', 9, ANALOG)>,
+				 <STM32_PINMUX('H', 10, ANALOG)>,
+				 <STM32_PINMUX('H', 11, ANALOG)>,
+				 <STM32_PINMUX('H', 12, ANALOG)>,
+				 <STM32_PINMUX('H', 13, ANALOG)>,
+				 <STM32_PINMUX('H', 14, ANALOG)>,
+				 <STM32_PINMUX('H', 15, ANALOG)>,
+				 <STM32_PINMUX('I', 0, ANALOG)>,
+				 <STM32_PINMUX('I', 1, ANALOG)>,
+				 <STM32_PINMUX('I', 2, ANALOG)>,
+				 <STM32_PINMUX('I', 3, ANALOG)>,
+				 <STM32_PINMUX('I', 4, ANALOG)>,
+				 <STM32_PINMUX('I', 5, ANALOG)>,
+				 <STM32_PINMUX('I', 6, ANALOG)>,
+				 <STM32_PINMUX('I', 7, ANALOG)>,
+				 <STM32_PINMUX('I', 8, ANALOG)>,
+				 <STM32_PINMUX('I', 9, ANALOG)>,
+				 <STM32_PINMUX('I', 10, ANALOG)>,
+				 <STM32_PINMUX('I', 11, ANALOG)>,
+				 <STM32_PINMUX('I', 12, ANALOG)>,
+				 <STM32_PINMUX('I', 13, ANALOG)>,
+				 <STM32_PINMUX('I', 14, ANALOG)>,
+				 <STM32_PINMUX('I', 15, ANALOG)>;
+		};
+	};
+
+	adc_default: adc-0 {
+		pins {
+			pinmux = <STM32_PINMUX('A', 1, ANALOG)>; /* ADC2_IN1, PMIC MON */
+		};
+	};
+
+	fmc_default: fmc-0 {
+		pins {
+			pinmux = <STM32_PINMUX('B', 7, AF12)>, /* FMC_NL */
+				 <STM32_PINMUX('D', 0, AF12)>, /* FMC_D2 */
+				 <STM32_PINMUX('D', 1, AF12)>, /* FMC_D3 */
+				 <STM32_PINMUX('D', 3, AF12)>, /* FMC_CLK */
+				 <STM32_PINMUX('D', 4, AF12)>, /* FMC_NOE */
+				 <STM32_PINMUX('D', 5, AF12)>, /* FMC_NWE */
+				 <STM32_PINMUX('D', 6, AF12)>, /* FMC_NWAIT */
+				 <STM32_PINMUX('D', 7, AF12)>, /* FMC_NE1 */
+				 <STM32_PINMUX('D', 8, AF12)>, /* FMC_D13 */
+				 <STM32_PINMUX('D', 9, AF12)>, /* FMC_D14 */
+				 <STM32_PINMUX('D', 10, AF12)>, /* FMC_D15 */
+				 <STM32_PINMUX('D', 11, AF12)>, /* FMC_A16 */
+				 <STM32_PINMUX('D', 12, AF12)>, /* FMC_A17 */
+				 <STM32_PINMUX('D', 13, AF12)>, /* FMC_A18 */
+				 <STM32_PINMUX('D', 14, AF12)>, /* FMC_D0 */
+				 <STM32_PINMUX('D', 15, AF12)>, /* FMC_D1 */
+				 <STM32_PINMUX('E', 2, AF12)>, /* FMC_A23 */
+				 <STM32_PINMUX('E', 3, AF12)>, /* FMC_A19 */
+				 <STM32_PINMUX('E', 4, AF12)>, /* FMC_A20 */
+				 <STM32_PINMUX('E', 5, AF12)>, /* FMC_A21 */
+				 <STM32_PINMUX('E', 6, AF12)>, /* FMC_A22 */
+				 <STM32_PINMUX('E', 7, AF12)>, /* FMC_D4 */
+				 <STM32_PINMUX('E', 8, AF12)>, /* FMC_D5 */
+				 <STM32_PINMUX('E', 9, AF12)>, /* FMC_D6 */
+				 <STM32_PINMUX('E', 10, AF12)>, /* FMC_D7 */
+				 <STM32_PINMUX('E', 11, AF12)>, /* FMC_D8 */
+				 <STM32_PINMUX('E', 12, AF12)>, /* FMC_D9 */
+				 <STM32_PINMUX('E', 13, AF12)>, /* FMC_D10 */
+				 <STM32_PINMUX('E', 14, AF12)>, /* FMC_D11 */
+				 <STM32_PINMUX('E', 15, AF12)>; /* FMC_D12 */
+			bias-disable;
+			drive-push-pull;
+			slew-rate = <3>;
+		};
+	};
+
+	// NE1 stays with the FMC, which holds it high
+	fmc_sleep: fmc-1 {
+		pins {
+			pinmux = <STM32_PINMUX('B', 7, ANALOG)>, /* FMC_NL */
+				 <STM32_PINMUX('D', 0, ANALOG)>, /* FMC_D2 */
+				 <STM32_PINMUX('D', 1, ANALOG)>, /* FMC_D3 */
+				 <STM32_PINMUX('D', 3, ANALOG)>, /* FMC_CLK */
+				 <STM32_PINMUX('D', 4, ANALOG)>, /* FMC_NOE */
+				 <STM32_PINMUX('D', 5, ANALOG)>, /* FMC_NWE */
+				 <STM32_PINMUX('D', 6, ANALOG)>, /* FMC_NWAIT */
+				 <STM32_PINMUX('D', 8, ANALOG)>, /* FMC_D13 */
+				 <STM32_PINMUX('D', 9, ANALOG)>, /* FMC_D14 */
+				 <STM32_PINMUX('D', 10, ANALOG)>, /* FMC_D15 */
+				 <STM32_PINMUX('D', 11, ANALOG)>, /* FMC_A16 */
+				 <STM32_PINMUX('D', 12, ANALOG)>, /* FMC_A17 */
+				 <STM32_PINMUX('D', 13, ANALOG)>, /* FMC_A18 */
+				 <STM32_PINMUX('D', 14, ANALOG)>, /* FMC_D0 */
+				 <STM32_PINMUX('D', 15, ANALOG)>, /* FMC_D1 */
+				 <STM32_PINMUX('E', 2, ANALOG)>, /* FMC_A23 */
+				 <STM32_PINMUX('E', 3, ANALOG)>, /* FMC_A19 */
+				 <STM32_PINMUX('E', 4, ANALOG)>, /* FMC_A20 */
+				 <STM32_PINMUX('E', 5, ANALOG)>, /* FMC_A21 */
+				 <STM32_PINMUX('E', 6, ANALOG)>, /* FMC_A22 */
+				 <STM32_PINMUX('E', 7, ANALOG)>, /* FMC_D4 */
+				 <STM32_PINMUX('E', 8, ANALOG)>, /* FMC_D5 */
+				 <STM32_PINMUX('E', 9, ANALOG)>, /* FMC_D6 */
+				 <STM32_PINMUX('E', 10, ANALOG)>, /* FMC_D7 */
+				 <STM32_PINMUX('E', 11, ANALOG)>, /* FMC_D8 */
+				 <STM32_PINMUX('E', 12, ANALOG)>, /* FMC_D9 */
+				 <STM32_PINMUX('E', 13, ANALOG)>, /* FMC_D10 */
+				 <STM32_PINMUX('E', 14, ANALOG)>, /* FMC_D11 */
+				 <STM32_PINMUX('E', 15, ANALOG)>; /* FMC_D12 */
+			bias-disable;
+		};
+	};
+
+	i2s2_default: i2s2-0 {
+		pins {
+			pinmux = <STM32_PINMUX('B', 10, AF5)>, /* I2S2_CK */
+				 <STM32_PINMUX('B', 15, AF5)>; /* I2S2_SD */
+			bias-disable;
+			drive-push-pull;
+			slew-rate = <1>;
+		};
+	};
+
+	i2c1_default: i2c1-0 {
+		pins {
+			pinmux = <STM32_PINMUX('B', 6, AF4)>, /* I2C1_SCL */
+				 <STM32_PINMUX('B', 9, AF4)>; /* I2C1_SDA */
+			bias-disable;
+			drive-open-drain;
+			slew-rate = <1>;
+		};
+	};
+
+	mco1_default: mco1-0 {
+		pins {
+			pinmux = <STM32_PINMUX('A', 8, AF0)>; /* MCO1 */
+			bias-disable;
+			drive-push-pull;
+			slew-rate = <0>;
+		};
+	};
+
+	pmic_default: pmic-0 {
+		pins {
+			pinmux = <STM32_PINMUX('G', 7, GPIO)>; /* PMIC_INT */
+			bias-pull-up;
+		};
+	};
+
+	spi1_default: spi1-0 {
+		pins {
+			pinmux = <STM32_PINMUX('A', 5, AF5)>, /* SPI1_SCK */
+				 <STM32_PINMUX('A', 6, AF5)>, /* SPI1_MISO */
+				 <STM32_PINMUX('A', 7, AF5)>; /* SPI1_MOSI */
+			bias-disable;
+			drive-push-pull;
+			slew-rate = <2>;
+		};
+	};
+
+	spi6_default: spi6-0 {
+		pins {
+			pinmux = <STM32_PINMUX('G', 12, AF5)>, /* SPI6_MISO */
+				 <STM32_PINMUX('G', 13, AF5)>, /* SPI6_SCK */
+				 <STM32_PINMUX('G', 14, AF5)>; /* SPI6_MOSI */
+			bias-disable;
+			drive-push-pull;
+			slew-rate = <2>;
+		};
+	};
+
+	tim10_default: tim10-0 {
+		pins {
+			pinmux = <STM32_PINMUX('B', 8, AF3)>; /* TIM10_CH1 */
+			bias-disable;
+			drive-push-pull;
+			slew-rate = <0>;
+		};
+	};
+
+	tim12_default: tim12-0 {
+		pins {
+			pinmux = <STM32_PINMUX('B', 14, AF9)>; /* TIM12_CH1 */
+			bias-disable;
+			drive-push-pull;
+			slew-rate = <0>;
+		};
+	};
+
+	usart1_default: usart1-0 {
+		pins1 {
+			pinmux = <STM32_PINMUX('A', 9, AF7)>, /* USART1_TX */
+				 <STM32_PINMUX('A', 12, AF7)>; /* USART1_RTS */
+			bias-disable;
+			drive-push-pull;
+			slew-rate = <2>;
+		};
+
+		pins2 {
+			pinmux = <STM32_PINMUX('A', 10, AF7)>, /* USART1_RX */
+				 <STM32_PINMUX('A', 11, AF7)>; /* USART1_CTS */
+			bias-pull-up;
+		};
+	};
+
+	/* RTS held high, so the controller signals on CTS */
+	usart1_idle: usart1-1 {
+		pins1 {
+			pinmux = <STM32_PINMUX('A', 9, AF7)>; /* USART1_TX */
+			bias-disable;
+			drive-push-pull;
+			slew-rate = <2>;
+		};
+
+		pins2 {
+			pinmux = <STM32_PINMUX('A', 12, GPIO)>; /* USART1_RTS */
+			bias-disable;
+			drive-push-pull;
+			output-high;
+		};
+
+		pins3 {
+			pinmux = <STM32_PINMUX('A', 10, AF7)>, /* USART1_RX */
+				 <STM32_PINMUX('A', 11, AF7)>; /* USART1_CTS */
+			bias-pull-up;
+		};
+	};
+
+	usart3_default: usart3-0 {
+		pins1 {
+			pinmux = <STM32_PINMUX('C', 10, AF7)>; /* USART3_TX */
+			bias-disable;
+			drive-push-pull;
+			slew-rate = <2>;
+		};
+
+		pins2 {
+			pinmux = <STM32_PINMUX('C', 11, AF7)>; /* USART3_RX */
+			bias-disable;
+			slew-rate = <2>;
+		};
+	};
+};

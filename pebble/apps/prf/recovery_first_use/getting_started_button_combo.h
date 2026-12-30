@@ -5,16 +5,15 @@
 
 #include <pbl/util/bitops.h>
 
-#include <kernel/events.h>
+#include <pebble/graphics/ui/click.h>
 
 //! @file
 //!
 //! This file implements a monitor that watches which buttons are held down. This file looks for
-//! 3 combinations.
+//! 2 combinations.
 //!
 //! 1) Select held for 5 seconds: Invoke a user provided callback.
 //! 2) Down held for 5 seconds: factory reset
-//! 3) (PRF ONLY) Up+Down held for 5 seconds: Enter mfg mode
 //!
 //! The reason it's not just a boring set of long click handlers is because we don't support
 //! registering a long click handler for a combination of buttons like up+down.

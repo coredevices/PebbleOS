@@ -7,7 +7,7 @@
 #include <stdint.h>
 
 #include <pbl/coredump/format.h>
-#include <pbl/kernel/debug.h>
+#include <pbl/kernel/thread.h>
 
 /**
  * @defgroup coredump_arch Architecture interface
@@ -31,19 +31,28 @@ void arch_coredump_trigger(void);
  *
  * If the thread faulted, these are its registers at the fault, not those of the fault handler.
  *
- * @param[out] regs Registers, indexed by @ref pbl_thread_reg.
+ * @param[out] regs Registers, indexed by @ref pbl_coredump_reg.
  */
-void arch_coredump_thread_regs(uint32_t regs[PBL_THREAD_REG_COUNT]);
+void arch_coredump_thread_regs(uint32_t regs[PBL_COREDUMP_NUM_REGISTERS]);
 
 /**
  * @brief Get the registers of the exception that was running, if any.
  *
  * If it faulted, these are its registers at the fault, not those of the fault handler.
  *
- * @param[out] regs Registers, indexed by @ref pbl_thread_reg.
+ * @param[out] regs Registers, indexed by @ref pbl_coredump_reg.
  * @return true if an exception was running.
  */
-bool arch_coredump_exception_regs(uint32_t regs[PBL_THREAD_REG_COUNT]);
+bool arch_coredump_exception_regs(uint32_t regs[PBL_COREDUMP_NUM_REGISTERS]);
+
+/**
+ * @brief Get the registers a thread that is not running saved.
+ *
+ * @param t Thread.
+ * @param[out] regs Registers, indexed by @ref pbl_coredump_reg.
+ */
+void arch_coredump_saved_regs(const struct pbl_thread *t,
+                              uint32_t regs[PBL_COREDUMP_NUM_REGISTERS]);
 
 /** @brief Get the special registers at the time of the dump. */
 const struct pbl_coredump_extra_regs *arch_coredump_extra_regs(void);

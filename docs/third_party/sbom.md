@@ -20,7 +20,7 @@ Ninja generator, which `pbl configure` uses.
 ## What it contains
 
 The SBOM is derived from the build itself, so it lists exactly the components
-of the configured board and variant:
+of the configured board and application:
 
 1. Ninja lists every input of `pebbleos.elf` (sources, objects, prebuilt
    libraries, resources) and, from its dependency logs, every header each
@@ -52,7 +52,7 @@ Each entry has these fields:
 | --- | --- |
 | `name` | Component name, unique across all files. |
 | `path` / `paths` | Files or directories, relative to the `sbom.yml`. |
-| `toolchain-path` | For toolchain components, a path relative to the toolchain root. |
+| `toolchain-path` | For toolchain components, a path relative to the toolchain root, `{target}` standing for its target tuple (`gcc -dumpmachine`). |
 | `build-paths` | Paths relative to the build directory, for components installed there. |
 | `nested` | Subdirectories holding third-party code that needs its own component. |
 | `supplier` | Who supplies the component. |

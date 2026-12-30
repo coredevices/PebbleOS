@@ -5,3 +5,6 @@ expect:
   - 'time: device ready: yes'
   - 'time: a condition that never holds returns Err\(ETIMEDOUT\)'
   - 'Sample done'
+integration:
+  - qemu_pebble/m33
+  - qemu_pebble/m4

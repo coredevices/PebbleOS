@@ -1,0 +1,4 @@
+# The FLPR, running from RAM, where the application core copies it to
+
+CONFIG_SOC_NRF54LM20A_CPUFLPR=y
+CONFIG_XIP=n

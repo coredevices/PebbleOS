@@ -4,5 +4,8 @@
 class: codec
 type: struct pbl_audio_codec
 include: pbl/drivers/audio.h
+driver-include: pbl/drivers/audio/driver.h
 provides:
   codec: "&{sym}"
+absent:
+  codec: nullptr

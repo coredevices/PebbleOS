@@ -1,0 +1,88 @@
+name: Network tests
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+    branches: [main, '*-branch']
+
+jobs:
+  changes-net:
+    runs-on: ubuntu-24.04
+    permissions:
+      pull-requests: read
+    outputs:
+      should-run: ${{ github.event_name == 'push' || steps.filter.outputs.src == 'true' }}
+    steps:
+      - uses: dorny/paths-filter@v4
+        if: github.event_name == 'pull_request'
+        id: filter
+        with:
+          filters: |
+            src:
+              - '.github/workflows/net-tests.yml'
+              - 'boards/native_*/**'
+              - 'cmake/**'
+              - 'drivers/net/ethernet/**'
+              - 'drivers/net/phy/**'
+              - 'include/pbl/drivers/ethernet*'
+              - 'include/pbl/net/**'
+              - 'kernel/**'
+              - 'soc/native/**'
+              - 'subsys/net/**'
+              - 'tests/conformance/net/**'
+              - 'tests/fuzz/net/**'
+              - 'third_party/mbedtls/**'
+
+  net-tests:
+    needs: changes-net
+    if: needs.changes-net.outputs.should-run == 'true'
+    runs-on: ubuntu-24.04
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v7
+        with:
+          fetch-depth: 0
+
+      - name: Rebase onto target branch
+        uses: ./.github/actions/rebase
+
+      - name: Fetch mbedTLS
+        run: git submodule update --init --depth 1 -- third_party/mbedtls/mbedtls
+
+      - name: Load the PPP line discipline
+        run: sudo modprobe ppp_async
+
+      - name: Run the network tests
+        run: tests/conformance/net/run.sh -v
+
+      - name: Fuzz the receive path
+        run: tests/fuzz/net/run.sh 240
+
+      - name: Fuzz the DNS parser
+        run: tests/fuzz/net/run.sh dns 60
+
+      - name: Fuzz the HTTP client and server
+        run: tests/fuzz/net/run.sh http 60
+
+      - name: Fuzz the MQTT client
+        run: tests/fuzz/net/run.sh mqtt 60
+
+      - name: Fuzz the PPP link
+        run: tests/fuzz/net/run.sh ppp 60
+
+      - name: Store the failing fuzz inputs
+        if: failure()
+        uses: actions/upload-artifact@v7
+        with:
+          name: fuzz-net-artifacts
+          path: build/fuzz-net/artifacts
+          if-no-files-found: ignore
+
+  net-tests-status:
+    needs: [changes-net, net-tests]
+    if: always()
+    runs-on: ubuntu-24.04
+    steps:
+      - if: needs.net-tests.result == 'failure' || needs.net-tests.result == 'cancelled'
+        run: exit 1

@@ -3,7 +3,7 @@
 
 #include <errno.h>
 
-#include <pbl/drivers/remoteproc.h>
+#include <pbl/drivers/remoteproc/driver.h>
 #include <pbl/kernel/types.h>
 
 PBL_DEVICE_CLASS_DEFINE(pbl_rproc_class, "remoteproc");
@@ -39,6 +39,16 @@ void pbl_rproc_shutdown(const struct pbl_rproc *rproc) {
     rproc->ops->stop(rproc);
   }
   pbl_mutex_unlock(&st->lock);
+}
+
+int pbl_rproc_auto_boot(const struct pbl_rproc *rproc) {
+  int ret = rproc->ops->start(rproc);
+
+  if (ret == 0) {
+    rproc->state->power = 1U;
+  }
+
+  return ret;
 }
 
 bool pbl_rproc_is_running(const struct pbl_rproc *rproc) {

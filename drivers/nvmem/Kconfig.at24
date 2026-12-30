@@ -1,0 +1,20 @@
+# SPDX-FileCopyrightText: 2026 Core Devices LLC
+# SPDX-License-Identifier: Apache-2.0
+
+config NVMEM_AT24
+    bool "AT24 I2C EEPROMs"
+    default y
+    depends on DT_HAS_ATMEL_24C01_ENABLED || \
+               DT_HAS_ATMEL_24C02_ENABLED || \
+               DT_HAS_ATMEL_24C04_ENABLED || \
+               DT_HAS_ATMEL_24C08_ENABLED || \
+               DT_HAS_ATMEL_24C16_ENABLED || \
+               DT_HAS_ATMEL_24C32_ENABLED || \
+               DT_HAS_ATMEL_24C64_ENABLED || \
+               DT_HAS_ATMEL_24C128_ENABLED || \
+               DT_HAS_ATMEL_24C256_ENABLED || \
+               DT_HAS_ATMEL_24C512_ENABLED
+    select I2C
+    help
+      Read and write access to the I2C EEPROMs of the AT24 kind, from
+      the 24C01 to the 24C512.

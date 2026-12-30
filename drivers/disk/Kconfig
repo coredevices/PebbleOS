@@ -1,0 +1,46 @@
+# SPDX-FileCopyrightText: 2026 Core Devices LLC
+# SPDX-License-Identifier: Apache-2.0
+
+menuconfig DISK
+    bool "Disks"
+    help
+      Disk class (pbl/drivers/disk.h): block storage read and written by
+      whole sectors, enabled by the application.
+
+if DISK
+
+config DISK_RAM
+    bool "RAM disk"
+    help
+      A disk in RAM, pbl_disk_ram (pbl/drivers/disk/ram.h), in 512-byte
+      sectors, zeroed at boot: its contents are lost at every reset.
+
+config DISK_RAM_SIZE
+    int "RAM disk size in KiB"
+    default 64
+    depends on DISK_RAM
+    help
+      Size of the RAM disk, taken from the RAM of the application.
+
+config DISK_MMC
+    bool "MMC card disks"
+    default y
+    depends on MMC
+    help
+      A disk for the SD memory card behind each MMC host,
+      pbl_disk_mmc (pbl/drivers/disk/mmc.h), without a medium while
+      the slot is empty.
+
+config DISK_MMC_BOUNCE_SECTORS
+    int "Sectors of the bounce buffer"
+    default 8
+    depends on DISK_MMC
+    help
+      Sectors each MMC card disk keeps to move writes whose buffer is
+      not aligned for the host, by as many at a time.
+
+module = DRIVER_DISK
+module-str = Disk
+source "subsys/logging/Kconfig.template.log_level"
+
+endif # DISK

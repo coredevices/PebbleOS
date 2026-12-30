@@ -33,87 +33,15 @@
  *
  * A consumer that depends on a clock's rate reads it with pbl_clk_get_rate() and, if the rate
  * can change at run time, registers a struct pbl_clk_notifier to follow it.
+ *
+ * A clock may be absent, PBL_CLK_NONE, for a consumer whose clock is optional: enabling,
+ * disabling, initializing it and setting its parent or rate do nothing and return 0. Its rate and
+ * parent are not known, so pbl_clk_get_rate() and pbl_clk_get_parent() fail.
  * @{
  */
 
 struct pbl_clk_controller;
 struct pbl_clk;
-
-/** @brief Clock controller driver operations, called with interrupts locked. */
-struct pbl_clk_controller_ops {
-  /** Ungate a clock, or NULL if the clocks always run. Returns 0 or a negative errno. */
-  int (*enable)(const struct pbl_clk_controller *ctrl, uint32_t id);
-  /** Gate a clock, or NULL if the clocks always run. Returns 0 or a negative errno. */
-  int (*disable)(const struct pbl_clk_controller *ctrl, uint32_t id);
-  /**
-   * Get a clock's rate in mHz from its parent's, 0 for a clock without one, or NULL if each
-   * clock runs at its parent's rate. Returns 0 or a negative errno.
-   */
-  int (*get_rate)(const struct pbl_clk_controller *ctrl, uint32_t id, uint64_t parent_mhz,
-                  uint64_t *rate_mhz);
-  /**
-   * Get a clock's parent, or NULL if the clocks have none. Returns 0, @c -ENOENT if the clock
-   * has none, or another negative errno.
-   */
-  int (*get_parent)(const struct pbl_clk_controller *ctrl, uint32_t id, struct pbl_clk *parent);
-  /**
-   * Switch a clock to another parent, or NULL if no clock can. Returns 0, @c -EINVAL if it
-   * cannot take that parent, or another negative errno.
-   */
-  int (*set_parent)(const struct pbl_clk_controller *ctrl, uint32_t id,
-                    const struct pbl_clk *parent);
-  /**
-   * Set a clock's rate in mHz from its parent's, 0 for a clock without one, or NULL if no clock
-   * can. Returns 0, @c -EINVAL if the clock cannot run at that rate exactly, or another negative
-   * errno.
-   */
-  int (*set_rate)(const struct pbl_clk_controller *ctrl, uint32_t id, uint64_t rate_mhz,
-                  uint64_t parent_mhz);
-};
-
-/** @brief A clock controller. */
-struct pbl_clk_controller {
-  /** Device. */
-  struct pbl_device dev;
-  /** Driver operations. */
-  const struct pbl_clk_controller_ops *ops;
-  /** Enable count of each clock. */
-  uint8_t *use_counts;
-  /** Number of clocks. */
-  uint16_t num_clks;
-};
-
-/** @cond INTERNAL_HIDDEN */
-extern const struct pbl_device_class pbl_clk_controller_class;
-/** @endcond */
-
-/**
- * @brief Define the class state of clock controller @p sym, for the driver's define macro.
- *
- * @param sym Symbol of the controller instance.
- * @param _num_clks Number of clocks.
- */
-#define PBL_CLK_CONTROLLER_STATE_DEFINE(sym, _num_clks) \
-  PBL_DEVICE_STATE_DEFINE(sym);                         \
-  static uint8_t sym##_clk_use_counts[_num_clks]
-
-/**
- * @brief Initializer for the struct pbl_clk_controller of controller @p sym.
- *
- * @param sym Symbol of the controller instance, with its state defined by
- * PBL_CLK_CONTROLLER_STATE_DEFINE().
- * @param _name Name.
- * @param _init Device init function, or NULL.
- * @param _parent Parent device, or NULL.
- * @param _ops Driver operations.
- */
-#define PBL_CLK_CONTROLLER_INIT(sym, _name, _init, _parent, _ops)                        \
-  {                                                                                      \
-    .dev = PBL_DEVICE_INIT_CLASS(sym, _name, _init, _parent, &pbl_clk_controller_class), \
-    .ops = (_ops),                                                                       \
-    .use_counts = sym##_clk_use_counts,                                                  \
-    .num_clks = sizeof(sym##_clk_use_counts),                                            \
-  }
 
 /** @brief A clock, as used by a consumer. */
 struct pbl_clk {
@@ -130,6 +58,28 @@ struct pbl_clk {
  * @param _id Clock number, from the controller's binding header.
  */
 #define PBL_CLK(_ctrl, _id) {.ctrl = (_ctrl), .id = (_id)}
+
+/** @brief Initializer for a struct pbl_clk without a clock. */
+#define PBL_CLK_NONE PBL_CLK(nullptr, 0)
+
+/**
+ * @brief Check whether a clock reference has a clock.
+ *
+ * @param clk Clock.
+ * @return false for @ref PBL_CLK_NONE.
+ */
+static inline bool pbl_clk_is_connected(const struct pbl_clk *clk) {
+  return clk->ctrl != nullptr;
+}
+
+/**
+ * @brief Bring up the controller of a clock, for a user that runs before the devices are
+ * initialized.
+ *
+ * @param clk Clock.
+ * @return 0, or @c -ENODEV if the controller failed to come up.
+ */
+int pbl_clk_init(const struct pbl_clk *clk);
 
 /**
  * @brief Check whether two clock references name the same clock.
@@ -283,13 +233,5 @@ struct pbl_clk_notifier {
  * @param nb Notifier, with its clock and callback set; must stay valid.
  */
 void pbl_clk_notifier_register(struct pbl_clk_notifier *nb);
-
-/**
- * @brief Report a new rate to the notifiers of a clock and of the clocks below it, for clock
- * providers.
- *
- * @param clk Clock whose rate changed.
- */
-void pbl_clk_rate_changed(const struct pbl_clk *clk);
 
 /** @} */

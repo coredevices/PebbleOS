@@ -1,0 +1,124 @@
+# SPDX-FileCopyrightText: 2026 Core Devices LLC
+# SPDX-License-Identifier: Apache-2.0
+
+pebble_unit_test(test_timeline_list_view
+  MODULES resources graphics_bitdepth gdraw text_render png timeline_item menu_layer time text_layer
+  SOURCES
+    pebble/subsys/graphics/draw/gtransform.c
+    pebble/subsys/graphics/text/resources.c
+    pebble/subsys/graphics/ui/layer.c
+    pebble/subsys/graphics/ui/menu_layer_system_cells.c
+    subsys/logging/hexdump.c
+    pebble/tests/unit/support/fakes/fake_animation.c
+    pebble/tests/unit/support/fakes/fake_gbitmap_get_data_row.c
+    pebble/tests/unit/support/fakes/fake_graphics_context.c
+    pebble/tests/unit/support/fakes/fake_property_animation.c
+    tests/unit/support/fakes/fake_rtc.c
+    pebble/tests/unit/support/fakes/fake_tz_storage.c
+    pebble/tests/unit/support/stubs/stubs_animation.c
+    pebble/subsys/graphics/animation/gdraw_command_transforms.c
+    pebble/subsys/graphics/draw/gpath_builder.c
+    pebble/apps/common/ui/action_button.c
+    pebble/subsys/graphics/animation/interpolate.c
+    pebble/subsys/graphics/ui/content_indicator.c
+    pebble/apps/common/ui/kino/layer.c
+    pebble/apps/common/ui/kino/player.c
+    pebble/apps/common/ui/kino/reel/scale_segmented.c
+    pebble/apps/common/ui/kino/reel/transform.c
+    pebble/apps/common/ui/kino/reel/unfold.c
+    pebble/apps/common/ui/kino/reel_custom.c
+    pebble/subsys/graphics/ui/menu_text_scroll.c
+    pebble/subsys/graphics/ui/shadows.c
+    pebble/subsys/graphics/ui/status_bar_layer.c
+    pebble/apps/common/applib/ui/ui_metrics.c
+    pebble/subsys/graphics/ui/window.c
+    pebble/apps/normal/system/timeline/peek_layer.c
+    pebble/apps/normal/system/timeline/pin_window.c
+    pebble/apps/normal/system/timeline/text_node.c
+    pebble/apps/normal/system/timeline/timeline.c
+    pebble/apps/normal/system/timeline/animations.c
+    pebble/apps/normal/system/timeline/layer.c
+    pebble/apps/normal/system/timeline/model.c
+    pebble/apps/normal/system/timeline/relbar.c
+    pebble/apps/common/popups/timeline/peek_animations.c
+    pebble/apps/common/popups/timeline/timeline_item_layer.c
+    pebble/apps/common/services/clock/service.c
+    pebble/apps/common/services/blob_db/pin_db.c
+    pebble/apps/common/services/blob_db/timeline_item_storage.c
+    pebble/apps/common/services/timeline/generic_layout.c
+    pebble/apps/common/services/timeline/layout_layer.c
+    pebble/apps/common/services/timeline/layout_node.c
+    pebble/apps/common/services/timeline/timeline.c
+    pebble/apps/common/services/timeline/timeline_layout.c
+    pebble/apps/common/services/timeline/timeline_resources.c
+    pebble/apps/common/shell/system_theme.c
+    pebble/apps/common/shell/system_theme_style.c
+    pebble/tests/unit/support/fakes/fake_settings.c
+    pebble/tests/unit/support/fixtures/resources/timeline_resource_table.auto.c
+    pebble/tests/unit/support/fixtures/screen_grid.c
+    pebble/apps/common/applib/pbl_std/strftime.c
+    pebble/apps/common/applib/pbl_std/timelocal.c
+  PLATFORMS emery gabbro flint
+  DEFINES USE_DISPLAY_PERIMETER_ON_FONT_LAYOUT=1
+  TEST_IMAGES
+)
+
+pebble_unit_test(test_timeline_no_events
+  MODULES resources graphics_bitdepth gdraw text_render png timeline_item menu_layer time text_layer
+  SOURCES
+    pebble/subsys/graphics/draw/gtransform.c
+    pebble/subsys/graphics/text/resources.c
+    pebble/subsys/graphics/ui/layer.c
+    pebble/subsys/graphics/ui/menu_layer_system_cells.c
+    subsys/logging/hexdump.c
+    pebble/tests/unit/support/fakes/fake_animation.c
+    pebble/tests/unit/support/fakes/fake_gbitmap_get_data_row.c
+    pebble/tests/unit/support/fakes/fake_graphics_context.c
+    pebble/tests/unit/support/fakes/fake_property_animation.c
+    tests/unit/support/fakes/fake_rtc.c
+    pebble/tests/unit/support/fakes/fake_tz_storage.c
+    pebble/tests/unit/support/stubs/stubs_animation.c
+    pebble/subsys/graphics/animation/gdraw_command_transforms.c
+    pebble/subsys/graphics/draw/gpath_builder.c
+    pebble/apps/common/ui/action_button.c
+    pebble/subsys/graphics/animation/interpolate.c
+    pebble/subsys/graphics/ui/content_indicator.c
+    pebble/apps/common/ui/kino/layer.c
+    pebble/apps/common/ui/kino/player.c
+    pebble/apps/common/ui/kino/reel/scale_segmented.c
+    pebble/apps/common/ui/kino/reel/transform.c
+    pebble/apps/common/ui/kino/reel/unfold.c
+    pebble/apps/common/ui/kino/reel_custom.c
+    pebble/subsys/graphics/ui/menu_text_scroll.c
+    pebble/subsys/graphics/ui/shadows.c
+    pebble/subsys/graphics/ui/status_bar_layer.c
+    pebble/apps/common/applib/ui/ui_metrics.c
+    pebble/subsys/graphics/ui/window.c
+    pebble/apps/normal/system/timeline/peek_layer.c
+    pebble/apps/normal/system/timeline/pin_window.c
+    pebble/apps/normal/system/timeline/text_node.c
+    pebble/apps/normal/system/timeline/timeline.c
+    pebble/apps/normal/system/timeline/animations.c
+    pebble/apps/normal/system/timeline/layer.c
+    pebble/apps/normal/system/timeline/model.c
+    pebble/apps/normal/system/timeline/relbar.c
+    pebble/apps/common/popups/timeline/timeline_item_layer.c
+    pebble/apps/common/services/clock/service.c
+    pebble/apps/common/services/blob_db/pin_db.c
+    pebble/apps/common/services/blob_db/timeline_item_storage.c
+    pebble/apps/common/services/timeline/generic_layout.c
+    pebble/apps/common/services/timeline/layout_layer.c
+    pebble/apps/common/services/timeline/layout_node.c
+    pebble/apps/common/services/timeline/timeline.c
+    pebble/apps/common/services/timeline/timeline_layout.c
+    pebble/apps/common/services/timeline/timeline_resources.c
+    pebble/apps/common/shell/system_theme.c
+    pebble/apps/common/shell/system_theme_style.c
+    pebble/tests/unit/support/fakes/fake_settings.c
+    pebble/tests/unit/support/fixtures/resources/timeline_resource_table.auto.c
+    pebble/apps/common/applib/pbl_std/strftime.c
+    pebble/apps/common/applib/pbl_std/timelocal.c
+  PLATFORMS emery gabbro
+  DEFINES USE_DISPLAY_PERIMETER_ON_FONT_LAYOUT=1
+  TEST_IMAGES
+)

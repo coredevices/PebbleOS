@@ -1,0 +1,9 @@
+# SPDX-FileCopyrightText: 2026 Google LLC
+# SPDX-License-Identifier: Apache-2.0
+
+config SOC_FAMILY_RPI
+    bool
+    help
+      Raspberry Pi SoC family, selected by its series.
+
+rsource "*/Kconfig"

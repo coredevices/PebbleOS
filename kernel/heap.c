@@ -119,7 +119,7 @@ static void prv_handle_corruption(struct pbl_heap *heap, void *ptr) {
     heap->corrupt_block = ptr;
     return;
   }
-  PBL_ASSERTN(0); // Error: Heap corrupt around <ptr>
+  pbl_panic("heap corrupt around %p", ptr);
 }
 
 static HeapInfo_t *find_segment(struct pbl_heap *heap, unsigned long n_units);
@@ -223,7 +223,7 @@ void *pbl_heap_alloc(struct pbl_heap *heap, size_t nbytes, uintptr_t caller) {
 
   /* Convert the requested memory allocation in bytes to alignment     */
   /* size.                                                             */
-  unsigned long allocation_size = (nbytes + (ALIGNMENT_SIZE - 1)) / ALIGNMENT_SIZE;
+  unsigned long allocation_size = PBL_DIV_ROUND_UP(nbytes, ALIGNMENT_SIZE);
 
   /* Add the beginner size to the requested size.                        */
   allocation_size += HEAP_INFO_BLOCK_SIZE(0);
@@ -290,7 +290,7 @@ void pbl_heap_free(struct pbl_heap *heap, void *ptr, uintptr_t caller) {
         return;
       }
 
-      PBL_ASSERTN(0); // heap_free on invalid pointer <ptr>
+      pbl_panic("free of unallocated %p", ptr);
     }
 
     /* Mask out the allocation bit of the segment to be freed.  */
@@ -564,6 +564,12 @@ char *pbl_heap_strdup(struct pbl_heap *heap, const char *s, uintptr_t caller) {
   pbl_fatal_error_handler(caller);
 }
 
+#ifdef CONFIG_MALLOC_INSTRUMENTATION
+static void prv_oom_dump_line(const char *line, void *arg) {
+  PBL_LOG_ALWAYS("%s", line);
+}
+#endif
+
 [[noreturn]] void pbl_heap_oom(struct pbl_heap *heap, size_t size, uintptr_t caller) {
   unsigned int used = 0, free_bytes = 0, max_free = 0;
   pbl_heap_stats(heap, &used, &free_bytes, &max_free);
@@ -572,7 +578,7 @@ char *pbl_heap_strdup(struct pbl_heap *heap, const char *s, uintptr_t caller) {
                  size, caller, used, free_bytes, max_free);
 
 #ifdef CONFIG_MALLOC_INSTRUMENTATION
-  pbl_heap_dump(heap);
+  pbl_heap_dump(heap, prv_oom_dump_line, nullptr);
 #endif
 
   pbl_heap_oom_handler(heap, size, caller);

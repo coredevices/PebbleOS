@@ -1,8 +1,8 @@
 # `pbl itest`
 
-Run the pytest integration tests in `tests/integration` against the build,
-on the emulator or a real device. Anything `pbl itest` does not recognize
-is passed to pytest.
+Run the pytest integration tests of every integration test root
+(`tests.integration` in `pbl.yml`) against the build, on the emulator or a
+real device. Anything `pbl itest` does not recognize is passed to pytest.
 
 ```shell
 pbl itest

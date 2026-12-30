@@ -1,0 +1,56 @@
+# SPDX-FileCopyrightText: 2026 Google LLC
+# SPDX-License-Identifier: (GPL-2.0-only OR BSD-2-Clause)
+%YAML 1.2
+---
+$id: http://devicetree.org/schemas/clock/raspberrypi,rp2350-pll.yaml#
+$schema: http://devicetree.org/meta-schemas/core.yaml#
+
+title: Raspberry Pi RP2350 phase-locked loop
+
+maintainers:
+  - Liam McLoughlin <lmcloughlin@google.com>
+
+description: |
+  Controls an RP2350 phase-locked loop (PLL_SYS or PLL_USB). Clock specifiers
+  take zero cells.
+
+properties:
+  compatible:
+    const: raspberrypi,rp2350-pll
+
+  reg:
+    maxItems: 1
+
+  "#clock-cells":
+    const: 0
+
+  clocks:
+    maxItems: 1
+    description: Reference clock (typically XOSC)
+
+  resets:
+    maxItems: 1
+    description: PLL reset line
+
+required:
+  - compatible
+  - reg
+  - "#clock-cells"
+  - clocks
+  - resets
+
+additionalProperties: false
+
+examples:
+  - |
+    #include <dt-bindings/reset/raspberrypi,rp2350-resets.h>
+
+    pll_sys: clock-controller@40050000 {
+        compatible = "raspberrypi,rp2350-pll";
+        reg = <0x40050000 0x4000>;
+        #clock-cells = <0>;
+        clocks = <&xosc>;
+        resets = <&resets RP2350_RST_PLL_SYS>;
+        assigned-clocks = <&pll_sys>;
+        assigned-clock-rates = <150000000>;
+    };

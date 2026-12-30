@@ -34,6 +34,7 @@ sudo apt install \
     libncurses-dev \
     librsvg2-bin \
     libsdl2-dev \
+    libusb-1.0-0 \
     make \
     nodejs \
     openocd \
@@ -167,12 +168,12 @@ one.
 
 ## Build for a board
 
-Every build targets a board, either an emulated watch such as `qemu_emery`
+Every build targets a board, either the emulator, such as `qemu_pebble/m33`
 or a real one; {doc}`../boards/index` lists them. Configure a build
 directory for one and build it:
 
 ```shell
-pbl configure --board qemu_emery
+pbl configure --board qemu_pebble/m33 pebble/apps/normal
 pbl build
 ```
 

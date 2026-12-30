@@ -1103,7 +1103,7 @@ EXCLUDE_SYMBOLS        =
 # that contain example code fragments that are included (see the \include
 # command).
 
-EXAMPLE_PATH           = sdk/docs/external_refs
+EXAMPLE_PATH           = pebble/sdk/docs/external_refs
 
 # If the value of the EXAMPLE_PATH tag contains directories, you can use the
 # EXAMPLE_PATTERNS tag to specify one or more wildcard pattern (like *.cpp and
@@ -2501,7 +2501,7 @@ PREDEFINED             = __attribute__(x)= \
                          PBL_EXTERNALLY_VISIBLE= \
                          PBL_NOCOMMON= \
                          PBL_SECTION(name)= \
-                         CONFIG_HRM=1 \
+                         CONFIG_SERVICE_HRM=1 \
                          CONFIG_ORIENTATION_MANAGER=1 \
                          CONFIG_TOUCH=1 \
                          CONFIG_USERSPACE=1 \

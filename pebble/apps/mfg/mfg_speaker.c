@@ -1,0 +1,83 @@
+/* SPDX-FileCopyrightText: 2025 Core Devices LLC */
+/* SPDX-License-Identifier: Apache-2.0 */
+
+#include "mfg_audio.h"
+#include "mfg_test_result.h"
+
+#include <pbl/util/size.h>
+
+#include <pebble/applib/app.h>
+#include <pebble/applib/app_malloc.h>
+#include <pebble/applib/app_timer.h>
+#include <pebble/applib/graphics/fonts.h>
+#include <pebble/graphics/ui/text_layer.h>
+#include <pebble/graphics/ui/window.h>
+#include <pebble/process_management/pebble_process_md.h>
+#include <pebble/process_state/app_state/app_state.h>
+#include <pebble/ui/app_window_stack.h>
+
+typedef struct {
+  Window window;
+
+  TextLayer title;
+  TextLayer status;
+} AppData;
+
+static const int16_t sine_wave_4k[] = {
+  0, 32767, 0, -32768, 0, 32767, 0, -32768, 0, 32767, 0, -32768, 0, 32767, 0, -32768,
+};
+
+static size_t prv_audio_fill(int16_t *samples, size_t count) {
+  for (size_t i = 0; i < count; i++) {
+    samples[i] = sine_wave_4k[i % PBL_ARRAY_SIZE(sine_wave_4k)];
+  }
+  return count;
+}
+
+static void prv_play_audio(void) {
+  (void)mfg_audio_playback_start(CONFIG_MFG_SPEAKER_GAIN_MDB, prv_audio_fill);
+}
+
+static void prv_timer_callback(void *cb_data) {
+  mfg_audio_playback_stop();
+  mfg_test_result_confirm_push(MfgTestId_Speaker, "Speaker Result", "Speaker OK?");
+}
+
+static void prv_handle_init(void) {
+  AppData *data = app_malloc_check(sizeof(AppData));
+
+  app_state_set_user_data(data);
+
+  Window *window = &data->window;
+  window_init(window, "");
+  window_set_fullscreen(window, true);
+
+  TextLayer *title = &data->title;
+  text_layer_init(title, &window->layer.bounds);
+  text_layer_set_font(title, fonts_get_system_font(FONT_KEY_GOTHIC_24_BOLD));
+  text_layer_set_text_alignment(title, GTextAlignmentCenter);
+  text_layer_set_text(title, "SPEAKER TEST");
+  layer_add_child(&window->layer, &title->layer);
+
+  app_window_stack_push(window, true /* Animated */);
+}
+
+static void s_main(void) {
+  prv_handle_init();
+  prv_play_audio();
+  app_timer_register(5000, prv_timer_callback, nullptr);
+  app_event_loop();
+  mfg_audio_playback_stop();
+}
+
+const PebbleProcessMd *mfg_speaker_app_get_info(void) {
+  static const PebbleProcessMdSystem s_app_info = {
+    .common.main_func = &s_main,
+    // UUID: c1479d03-5550-4444-b1e7-e2cbad0e5678
+    .common.uuid =
+        {0xc1, 0x47, 0x9d, 0x03, 0x55, 0x50, 0x44, 0x44, 0xb1, 0xe7, 0xe2, 0xcb, 0xad, 0x0e, 0x56,
+         0x78},
+    .name = "MfgSpeaker",
+  };
+  return (const PebbleProcessMd *)&s_app_info;
+}

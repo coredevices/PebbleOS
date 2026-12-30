@@ -4,7 +4,8 @@
 menuconfig LED
     bool "LED"
     help
-      LED Drivers
+      LED class (pbl/drivers/led.h), selected by the drivers that light
+      LEDs, such as the LED backlight.
 
 if LED
 
@@ -13,14 +14,9 @@ config LED_HAS_COLOR
     help
       Selected by the drivers of multicolor LEDs.
 
-config LED_AW2016
-    bool "Awinic AW2016"
-    default y
-    depends on DT_HAS_AWINIC_AW2016_ENABLED
-    select I2C
-    select LED_HAS_COLOR
-    help
-      Support for the Awinic AW2016 RGB LED controller.
+rsource "Kconfig.aw2016"
+rsource "Kconfig.ws2812b"
+rsource "Kconfig.gpio"
 
 module = DRIVER_LED
 module-str = LED

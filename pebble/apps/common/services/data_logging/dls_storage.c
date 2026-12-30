@@ -1,0 +1,1066 @@
+/* SPDX-FileCopyrightText: 2024 Google LLC */
+/* SPDX-License-Identifier: Apache-2.0 */
+
+#include <inttypes.h>
+#include <stddef.h>
+#include <stdio.h>
+#include <string.h>
+
+#include <pbl/drivers/flash.h>
+#include <pbl/fs/fs.h>
+#include <pbl/kernel/assert.h>
+#include <pbl/kernel/compiler.h>
+#include <pbl/kernel/delay.h>
+#include <pbl/kernel/malloc.h>
+#include <pbl/logging/logging.h>
+#include <pbl/task_wdt/task_wdt.h>
+#include <pbl/util/math.h>
+#include <pbl/util/string.h>
+
+#include <pebble/core/pebble_tasks.h>
+#include <pebble/services/data_logging/data_logging_service.h>
+#include <pebble/services/data_logging/dls_list.h>
+#include <pebble/services/data_logging/dls_storage.h>
+
+PBL_LOG_MODULE_DECLARE(service_data_logging, CONFIG_SERVICE_DATA_LOGGING_LOG_LEVEL);
+
+typedef enum {
+  DLS_VERSION_0 = 0x20,
+  //! 64-bit session creation time, only for times that don't fit DLS_VERSION_0
+  DLS_VERSION_1 = 0x21,
+} DLSFileHeaderVersion;
+
+// Set while executing dls_storage_rebuild() which is called from dls_init() during boot time
+// When set, we allow storage accesses from Main whereas normally, only SysWorkq is allowed.
+static bool s_initializing_storage = false;
+
+// Each session stores data in a separate file with this data in the front. The file path
+// is constructed as ("%s%s%d", DLS_FILE_DIR, DLS_FILE_NAME_PREFIX, comm_session_id)
+typedef struct PBL_PACKED {
+  DLSFileHeaderVersion version : 8;
+
+  uint8_t comm_session_id;
+  int64_t timestamp;
+  uint32_t tag;
+  Uuid app_uuid;
+  DataLoggingItemType item_type : 8;
+  uint16_t item_size;
+} DLSFileHeader;
+
+//! DLS_VERSION_0 header, with an unsigned 32-bit time. Earlier firmware only reads this one.
+typedef struct PBL_PACKED {
+  DLSFileHeaderVersion version : 8;
+
+  uint8_t comm_session_id;
+  uint32_t timestamp;
+  uint32_t tag;
+  Uuid app_uuid;
+  DataLoggingItemType item_type : 8;
+  uint16_t item_size;
+} DLSFileHeaderV0;
+
+// We organize data in the file into chunks with this header at the front of each chunk.
+// This allows us to mark chunks as already read by setting the valid bit to 0 after we
+// successfully read it out. This is necessary to keep track of read chunks in the file system
+// so that we can recover our read position after a reboot.
+#define DLS_CHUNK_HDR_NUM_BYTES_UNINITIALIZED 0x7f
+typedef struct PBL_PACKED {
+  //! The number of data bytes after this header, not including this header. If this value
+  //! is DLS_CHUNK_HDR_NUM_BYTES_UNINITIALIZED (all bits set), it means no data follows.
+  uint8_t num_bytes : 7;
+  bool valid : 1; // Set to false after chunk is consumed.
+} DLSChunkHeader;
+
+// The most we try to fit into a data chunk. This value must be small enough to fit within the 7
+// bytes reserved for it within the DLSChunkHeader.
+#define DLS_MAX_CHUNK_SIZE_BYTES 100
+static_assert(DLS_MAX_CHUNK_SIZE_BYTES < DLS_CHUNK_HDR_NUM_BYTES_UNINITIALIZED,
+              "DLS_MAX_CHUNK_SIZE_BYTES must be less than DLS_CHUNK_HDR_NUM_BYTES_UNINITIALIZED");
+
+// -----------------------------------------------------------------------------------------
+static bool prv_time_fits_v0(time_t timestamp) {
+  return (timestamp >= 0) && (timestamp <= (time_t)UINT32_MAX);
+}
+
+// -----------------------------------------------------------------------------------------
+// Size of the header that prv_open_file() writes for this session
+static size_t prv_header_size(const DataLoggingSession *session) {
+  return prv_time_fits_v0(session->session_created_timestamp) ? sizeof(DLSFileHeaderV0)
+                                                              : sizeof(DLSFileHeader);
+}
+
+// Forward declarations
+static bool prv_realloc_storage(DataLoggingSession *session, uint32_t new_size);
+static bool prv_get_session_file(DataLoggingSession *session, uint32_t space_needed);
+static void prv_release_session_file(DataLoggingSession *session);
+
+// ----------------------------------------------------------------------------------------
+static void prv_assert_valid_task(void) {
+  if (!s_initializing_storage) {
+    // The s_initializing_storage is only set during boot, when dls_storage_rebuild() is called.
+    // That is the only time we allow a task (Main) other than SysWorkq access to the storage
+    // functions.
+    PBL_ASSERT_TASK(PebbleTask_SysWorkq);
+  }
+}
+
+// -----------------------------------------------------------------------------------------
+static void prv_get_filename(char *name, DataLoggingSession *session) {
+  concat_str_int(DLS_FILE_DIR DLS_FILE_NAME_PREFIX, session->comm.session_id, name,
+                 DLS_FILE_PATH_MAX_LEN);
+}
+
+// ----------------------------------------------------------------------------------------
+// Logs if an error occurs, returns true on success
+static bool prv_file_read(struct pbl_fs_file *file, void *buf, size_t size) {
+  int bytes_read;
+  bytes_read = pbl_fs_read(file, buf, size);
+  if (bytes_read < 0) {
+    PBL_LOG_ERR("Err %d while reading", (int)bytes_read);
+    return false;
+  } else if (bytes_read < (int)size) {
+    PBL_LOG_ERR("Read only %d bytes, expected %d", (int)bytes_read, (int)size);
+    return false;
+  }
+  return true;
+}
+
+// ----------------------------------------------------------------------------------------
+// Logs if an error occurs, returns true on success
+static bool prv_file_write(struct pbl_fs_file *file, void *buf, size_t size) {
+  int bytes_wrote = pbl_fs_write(file, buf, size);
+  if (bytes_wrote < 0) {
+    PBL_LOG_ERR("Err %d while writing", (int)bytes_wrote);
+    return false;
+  } else if (bytes_wrote < (int)size) {
+    PBL_LOG_ERR("Wrote only %d bytes, expected %d", (int)bytes_wrote, (int)size);
+    return false;
+  }
+  return true;
+}
+
+// ----------------------------------------------------------------------------------------
+// Logs if an error occurs, returns true on success
+static bool prv_file_seek(struct pbl_fs_file *file, int offset, int whence) {
+  int result;
+  result = pbl_fs_seek(file, offset, whence);
+  if (result < 0) {
+    PBL_LOG_ERR("Err %d while seeking", result);
+    return false;
+  }
+  return true;
+}
+
+// ----------------------------------------------------------------------------------------
+// Logs if an error occurs, returns true on success
+static size_t prv_file_get_size(struct pbl_fs_file *file) {
+  off_t size = pbl_fs_size(file);
+  size_t result = (size > 0) ? size : 0;
+  if (result == 0) {
+    PBL_LOG_ERR("Err getting size");
+  }
+  return result;
+}
+
+// -----------------------------------------------------------------------------------------
+// Used to find data logging files by name
+static bool prv_filename_filter_cb(const char *name) {
+  const int prefix_len = strlen(DLS_FILE_NAME_PREFIX);
+  return (strncmp(name, DLS_FILE_NAME_PREFIX, prefix_len) == 0);
+}
+
+// -----------------------------------------------------------------------------------------
+// Given a session pointer, return how much larger we want to grow the file for it if/when
+// we decide to reallocate it
+static uint32_t prv_get_desired_free_bytes(DataLoggingSession *session) {
+  // By default, we will make the file 50% larger than the currently used number of bytes
+  uint32_t free_bytes = session->storage.num_bytes / 2;
+
+  // Set some lower and upper bounds
+  free_bytes = PBL_CLAMP(free_bytes, DLS_MIN_FILE_FREE_BYTES, DLS_MAX_FILE_FREE_BYTES);
+  return free_bytes;
+}
+
+// ----------------------------------------------------------------------------------------
+static bool prv_accumulate_size_cb(DataLoggingSession *session, void *data) {
+  uint32_t *size_p = (uint32_t *)data;
+  if (session->storage.write_offset != 0) {
+    if (prv_get_session_file(session, 0)) {
+      *size_p += prv_file_get_size(&session->storage.file);
+      prv_release_session_file(session);
+    }
+  }
+  return true;
+}
+
+// ----------------------------------------------------------------------------------------
+// Get total amount of space we have allocated from the file system. This is the sum of the
+// file sizes of all the DLS files.
+static uint32_t prv_get_total_file_system_bytes(void) {
+  uint32_t size = 0;
+  dls_list_for_each_session(prv_accumulate_size_cb, &size);
+  PBL_LOG_DBG("Total used space: %d", (int)size);
+  return size;
+}
+
+// ----------------------------------------------------------------------------------------
+// Compact all storage files. Used to free up space for new data.
+static bool prv_compact_session_cb(DataLoggingSession *session, void *data) {
+  if (session->storage.write_offset == 0) {
+    // The write offset is 0 if we've never created storage for this session.
+    return true;
+  }
+
+  if (!prv_get_session_file(session, 0)) {
+    // We couldn't open up this storage file. Since we are just compacting where we can,
+    // just return true so that we go on to the next session in the list.
+    return true;
+  }
+
+  size_t cur_size = prv_file_get_size(&session->storage.file);
+  uint32_t target_free_bytes = prv_get_desired_free_bytes(session);
+  if ((cur_size > 0) && (session->storage.num_bytes + target_free_bytes < cur_size)) {
+    // We have more than the desired number of free bytes in this file, so it is a candidate
+    // for compaction.
+    uint32_t new_size = session->storage.num_bytes + target_free_bytes;
+    new_size = PBL_MAX(new_size, DLS_FILE_INIT_SIZE_BYTES);
+    prv_release_session_file(session);
+    if (new_size != cur_size || session->storage.read_offset > prv_header_size(session)) {
+      prv_realloc_storage(session, new_size);
+    }
+  } else {
+    prv_release_session_file(session);
+  }
+  return true;
+}
+
+// -----------------------------------------------------------------------------------------
+// Make sure there is at least 'needed' bytes available in our file system space
+// allowed for data logging
+static bool prv_make_file_system_space(uint32_t needed) {
+  // Make sure we have at least 'needed' bytes free in the file system
+  uint32_t used_space = prv_get_total_file_system_bytes();
+  if (used_space + needed >= DLS_MAX_DATA_BYTES) {
+    dls_list_for_each_session(prv_compact_session_cb, nullptr);
+
+    used_space = prv_get_total_file_system_bytes();
+    if (used_space + needed >= DLS_MAX_DATA_BYTES) {
+      return false;
+    }
+  }
+  return true;
+}
+
+// -----------------------------------------------------------------------------------------
+// Open an existing or create a new storage file. If the write_offset in the storage structure
+// is 0, then write a new file header based on the info from the given session.
+static bool prv_open_file(DataLoggingSessionStorage *storage, uint32_t flags, int32_t size,
+                          DataLoggingSession *session) {
+  // Open/Create the file
+  char name[DLS_FILE_PATH_MAX_LEN];
+  prv_get_filename(name, session);
+
+  struct pbl_fs_file file;
+  int ret = pbl_fs_open(&file, name, flags);
+  if ((ret == 0) && (pbl_fs_size(&file) == 0)) {
+    ret = pbl_fs_truncate(&file, size);
+    if (ret < 0) {
+      pbl_fs_close(&file);
+    }
+  }
+
+  if (ret < 0) {
+    PBL_LOG_ERR("Could not open/create DLS file %s", name);
+    return false;
+  }
+
+  if (storage->write_offset != 0) {
+    storage->file = file;
+    storage->open = true;
+    return true;
+  }
+
+  // Keep the header earlier firmware reads unless the time needs 64 bits
+  union {
+    DLSFileHeader v1;
+    DLSFileHeaderV0 v0;
+  } hdr;
+  size_t hdr_size;
+  if (prv_time_fits_v0(session->session_created_timestamp)) {
+    hdr.v0 = (DLSFileHeaderV0){
+      .version = DLS_VERSION_0,
+      .comm_session_id = session->comm.session_id,
+      .timestamp = (uint32_t)session->session_created_timestamp,
+      .tag = session->tag,
+      .app_uuid = session->app_uuid,
+      .item_type = session->item_type,
+      .item_size = session->item_size,
+    };
+    hdr_size = sizeof(hdr.v0);
+  } else {
+    hdr.v1 = (DLSFileHeader){
+      .version = DLS_VERSION_1,
+      .comm_session_id = session->comm.session_id,
+      .timestamp = session->session_created_timestamp,
+      .tag = session->tag,
+      .app_uuid = session->app_uuid,
+      .item_type = session->item_type,
+      .item_size = session->item_size,
+    };
+    hdr_size = sizeof(hdr.v1);
+  }
+
+  // Write the header
+  if (!prv_file_write(&file, &hdr, hdr_size)) {
+    pbl_fs_close(&file);
+    pbl_fs_unlink(name);
+    return false;
+  }
+
+  // Init the storage struct
+  *storage = (DataLoggingSessionStorage){
+    .file = file,
+    .open = true,
+    .write_offset = hdr_size,
+    .read_offset = hdr_size
+  };
+
+  PBL_LOG_DBG(
+      "Created session-storage: "
+      "id %" PRIu8 ", filename: %s, size: %d",
+      session->comm.session_id, name, (int)size);
+  return true;
+}
+
+// -----------------------------------------------------------------------------------------
+// Close the session file
+static void prv_release_session_file(DataLoggingSession *session) {
+  PBL_ASSERTN(session->storage.open);
+
+  int ret = pbl_fs_close(&session->storage.file);
+  if (ret < 0) {
+    PBL_LOG_ERR("Error %d closing file for session %d", ret, session->comm.session_id);
+  }
+  session->storage.open = false;
+}
+
+// -----------------------------------------------------------------------------------------
+// Open the session file, creating it if necessary. If space_needed is > 0, then make sure there is
+// enough space in the file to add 'space_needed' more bytes, compacting, growing, or lopping off
+// older data in the file if necessary. Returns true if there is enough space and the file was
+// successfully opened.
+// If space_needed is 0 (generally used when reading only), we just attempt to open the file and
+// don't check the available space for writing.
+// If this method returns true, the caller must eventually close the file using
+// prv_release_session_file().
+static bool prv_get_session_file(DataLoggingSession *session, uint32_t space_needed) {
+  bool success = false;
+  PBL_ASSERTN(!session->storage.open);
+
+  // Open/create the file
+  // We always reserve enough space to create a file of DLS_FILE_INIT_SIZE_BYTES, so no need to
+  // check the quota (see calculation of DLS_MAX_DATA_BYTES).
+  if (!prv_open_file(&session->storage, PBL_FS_O_RDWR | PBL_FS_O_CREATE, DLS_FILE_INIT_SIZE_BYTES,
+                     session)) {
+    return false;
+  }
+
+  if (space_needed == 0) {
+    // If no extra space needed, we are done because we successfully opened the file.
+    return true;
+  }
+
+  // Get the file size
+  size_t file_size = prv_file_get_size(&session->storage.file);
+  if (file_size == 0) {
+    prv_release_session_file(session);
+    return false;
+  }
+
+  // Add a minium buffer to needed. This gives us a little insurance and also allows for the
+  // extra space needed for the chunk header byte that occurs at least once every
+  // DLS_MAX_CHUNK_SIZE_BYTES bytes.
+  space_needed += DLS_MIN_FREE_BYTES;
+  uint32_t space_avail = file_size - session->storage.write_offset;
+  if (space_needed <= space_avail) {
+    // We have enough space
+    return true;
+  }
+  uint32_t min_delta_size = space_needed - space_avail;
+
+  // The remaining strategies rely on reallocating the file, so we need to close it first
+  prv_release_session_file(session);
+
+  // If we can free up space by reallocating this file, try that next. Since we are
+  // reallocating anyways, take this chance to optimize the amount of free space in the file.
+  uint32_t target_file_size =
+      session->storage.num_bytes + space_needed + prv_get_desired_free_bytes(session);
+  target_file_size = PBL_MAX(target_file_size, DLS_FILE_INIT_SIZE_BYTES);
+  uint32_t optimum_delta_size = target_file_size - file_size;
+
+  bool have_space_to_grow = prv_make_file_system_space(optimum_delta_size);
+  if (!have_space_to_grow) {
+    // If we don't have enough space to grow to our optimum size, see if growing to fill whatever
+    // free space is left in the file system is sufficient.
+    uint32_t total_allocated_bytes = prv_get_total_file_system_bytes();
+    if (total_allocated_bytes + min_delta_size <= DLS_MAX_DATA_BYTES) {
+      target_file_size = DLS_MAX_DATA_BYTES - total_allocated_bytes + file_size;
+      have_space_to_grow = true;
+    }
+  }
+  if (have_space_to_grow) {
+    if (!prv_realloc_storage(session, target_file_size)) {
+      goto exit;
+    }
+    success = prv_open_file(&session->storage, PBL_FS_O_RDWR | PBL_FS_O_CREATE,
+                            DLS_FILE_INIT_SIZE_BYTES, session);
+    if (success) {
+      goto exit;
+    }
+  }
+
+  // Lop off old data at the beginning of the file if there is enough there.
+  success = false;
+  // If we are going to consume, we have to be prepared to consume at least 1 data chunk
+  min_delta_size = PBL_MAX(min_delta_size, DLS_MAX_CHUNK_SIZE_BYTES);
+  if (session->storage.num_bytes <= min_delta_size) {
+    // Lopping off the used bytes won't satisfy space_needed
+    goto exit;
+  }
+  uint32_t consume_bytes = PBL_MAX(session->storage.num_bytes / 2, min_delta_size);
+  if (dls_storage_consume(session, consume_bytes) < 0) {
+    // We failed to lop off the used bytes
+    goto exit;
+  }
+  // Reallocate which removes the consumed bytes from the beginning of the file.
+  if (!prv_realloc_storage(session, file_size)) {
+    goto exit;
+  }
+
+  // Re-open it now
+  success = prv_open_file(&session->storage, PBL_FS_O_RDWR | PBL_FS_O_CREATE,
+                          DLS_FILE_INIT_SIZE_BYTES, session);
+
+exit:
+  // If success, double-check that we have enough space.
+  if (success && space_needed > 0) {
+    file_size = prv_file_get_size(&session->storage.file);
+    PBL_ASSERTN(session->storage.write_offset + space_needed <= file_size);
+  }
+  return success;
+}
+
+// -----------------------------------------------------------------------------------------
+static bool prv_write_data(DataLoggingSessionStorage *storage, const void *data,
+                           uint32_t remaining_bytes) {
+  const uint8_t *data_ptr = data;
+
+  // Write out in chunks
+  while (remaining_bytes > 0) {
+    uint8_t data_chunk_length = PBL_MIN(DLS_MAX_CHUNK_SIZE_BYTES, remaining_bytes);
+
+    // Write the data first, so if an error occurs, the header is left in the uninitialized state
+    if (!prv_file_seek(&storage->file, storage->write_offset + sizeof(DLSChunkHeader),
+                       PBL_FS_SEEK_SET)) {
+      return false;
+    }
+    if (!prv_file_write(&storage->file, (void *)data_ptr, data_chunk_length)) {
+      return false;
+    }
+
+    // Write data chunk header now
+    if (!prv_file_seek(&storage->file, storage->write_offset, PBL_FS_SEEK_SET)) {
+      return false;
+    }
+    DLSChunkHeader data_hdr = {.num_bytes = data_chunk_length, .valid = true};
+    if (!prv_file_write(&storage->file, &data_hdr, sizeof(DLSChunkHeader))) {
+      return false;
+    }
+
+    // Bump pointer and count
+    storage->write_offset += data_chunk_length + sizeof(DLSChunkHeader);
+    storage->num_bytes += data_chunk_length;
+
+    remaining_bytes -= data_chunk_length;
+    data_ptr += data_chunk_length;
+  }
+  return true;
+}
+
+// -----------------------------------------------------------------------------------------
+static bool prv_copy_unread_data(DataLoggingSession *session, struct pbl_fs_file *dst, uint8_t *buf,
+                                 uint32_t buf_size) {
+  uint32_t offset = session->storage.read_offset;
+  const uint32_t end = session->storage.write_offset;
+
+  if (!prv_file_seek(&session->storage.file, offset, PBL_FS_SEEK_SET)) {
+    return false;
+  }
+
+  while (offset < end) {
+    const uint32_t len = PBL_MIN(buf_size, end - offset);
+    if (!prv_file_read(&session->storage.file, buf, len)) {
+      return false;
+    }
+    if (!prv_file_write(dst, buf, len)) {
+      return false;
+    }
+    offset += len;
+
+    pbl_task_wdt_feed_self();
+  }
+
+  return true;
+}
+
+// -----------------------------------------------------------------------------------------
+// Migrate a session's data to a new file, removing already consumed bytes from the front
+static bool prv_realloc_storage(DataLoggingSession *session, uint32_t new_size) {
+  bool success;
+  uint8_t *tmp_buf = nullptr;
+
+  // Must be called with the file closed
+  PBL_ASSERTN(!session->storage.open);
+
+  PBL_LOG_INFO("Compacting storage for session %d", session->comm.session_id);
+  PBL_LOG_DBG("Before compaction: num_bytes: %" PRIu32 ", write_offset:%" PRIu32,
+              session->storage.num_bytes, session->storage.write_offset);
+
+  // The unread data is copied verbatim, so make room for its chunk headers too
+  const uint32_t data_size = session->storage.write_offset - session->storage.read_offset;
+  new_size += data_size - session->storage.num_bytes;
+
+  // Init a storage struct and create a new file for the compacted data
+  DataLoggingSessionStorage new_storage = {};
+  success = prv_open_file(&new_storage, PBL_FS_O_REPLACE | PBL_FS_O_READ, new_size, session);
+  if (!success) {
+    PBL_LOG_ERR("Could not create temporary file to migrate storage file");
+    goto exit;
+  }
+
+  success = false;
+  int32_t buf_size = DLS_ENDPOINT_MAX_PAYLOAD;
+  while (true) {
+    tmp_buf = pbl_malloc(buf_size);
+    if (tmp_buf) {
+      break;
+    }
+    if (buf_size < 256) {
+      PBL_LOG_ERR("Not enough memory for reallocation");
+      goto exit;
+    }
+    buf_size /= 2;
+  }
+
+  if (!prv_get_session_file(session, 0)) {
+    goto exit;
+  }
+
+  // Only chunks before the read offset are ever consumed, so the unread data is copied verbatim,
+  // chunk headers included. The old file stays valid until the new one is committed.
+  const bool copied = prv_copy_unread_data(session, &new_storage.file, tmp_buf, buf_size);
+  prv_release_session_file(session);
+  if (!copied) {
+    goto exit;
+  }
+
+  new_storage.write_offset += data_size;
+  new_storage.num_bytes = session->storage.num_bytes;
+
+  // Close the new file now. That will finish up the swap for us
+  pbl_fs_close(&new_storage.file);
+  new_storage.open = false;
+
+  // Plug in the new storage info into the session
+  session->storage = new_storage;
+
+  PBL_LOG_DBG("After compaction: size: %d, num_bytes: %d, write_offset:%d", (int)new_size,
+              (int)session->storage.num_bytes, (int)session->storage.write_offset);
+  success = true;
+
+exit:
+  pbl_free(tmp_buf);
+  if (new_storage.open) {
+    char name[DLS_FILE_PATH_MAX_LEN];
+    prv_get_filename(name, session);
+    pbl_fs_close(&new_storage.file);
+    pbl_fs_unlink(name);
+  }
+
+  if (!success) {
+    PBL_LOG_ERR("Migration failed of session file %d", session->comm.session_id);
+    dls_storage_delete_logging_storage(session);
+  }
+  return success;
+}
+
+// -----------------------------------------------------------------------------------------
+void dls_storage_invalidate_all(void) {
+  // Iterate through all files in the file system, looking for all DLS storage files and
+  // deleting them.
+  struct pbl_fs_dir dir;
+  if (pbl_fs_opendir(&dir, DLS_FILE_DIR) < 0) {
+    return;
+  }
+
+  struct pbl_fs_dirent *entry = pbl_malloc_check(sizeof(*entry));
+  while ((pbl_fs_readdir(&dir, entry) == 0) && (entry->name[0] != '\0')) {
+    if (prv_filename_filter_cb(entry->name)) {
+      char name[DLS_FILE_PATH_MAX_LEN];
+      if (snprintf(name, sizeof(name), DLS_FILE_DIR "%s", entry->name) < (int)sizeof(name)) {
+        pbl_fs_unlink(name);
+      }
+    }
+  }
+
+  pbl_free(entry);
+  pbl_fs_closedir(&dir);
+}
+
+// -----------------------------------------------------------------------------------------
+void dls_storage_delete_logging_storage(DataLoggingSession *session) {
+  prv_assert_valid_task();
+  PBL_ASSERTN(!session->storage.open);
+
+  char name[DLS_FILE_PATH_MAX_LEN];
+  prv_get_filename(name, session);
+  int ret = pbl_fs_unlink(name);
+  if (ret < 0) {
+    PBL_LOG_ERR("Error %d removing file", ret);
+  }
+
+  // Clear out storage info
+  session->storage = (DataLoggingSessionStorage){};
+}
+
+// -----------------------------------------------------------------------------------------
+// Write data directly to flash. Called from dls_log() when the session is
+// unbuffered. Assumes the caller has already locked the session using dls_lock_session().
+bool dls_storage_write_data(DataLoggingSession *session, const void *data, uint32_t num_bytes) {
+  prv_assert_valid_task();
+
+  bool success = false;
+  bool got_session_file = prv_get_session_file(session, num_bytes);
+  if (!got_session_file) {
+    goto exit;
+  }
+
+  success = prv_write_data(&session->storage, data, num_bytes);
+
+exit:
+  if (got_session_file) {
+    prv_release_session_file(session);
+  }
+
+  if (!success) {
+    PBL_LOG_ERR("Nuking storage for session %d", session->comm.session_id);
+    dls_storage_delete_logging_storage(session);
+  }
+  return success;
+}
+
+// -----------------------------------------------------------------------------------------
+// Copy data out of a session's circular buffer and write it to flash. Called from a SysWorkq
+// background work queue callback triggered by dls_log() after data is added to a buffered session.
+bool dls_storage_write_session(DataLoggingSession *session) {
+  prv_assert_valid_task();
+
+  bool success = true;
+  bool got_session_file = false;
+
+  // Note that s_list_mutex is already owned because this is called from
+  // dls_list_for_each_session(), so we CANNOT (and don't need to) call dls_lock_session() from
+  // here because that could result in a deadlock (see comments in dls_lock_session).
+  dls_assert_own_list_mutex();
+  if (session->status != DataLoggingStatusActive) {
+    // Not active
+    return true;
+  }
+
+  // If this session is not buffered, there is no circular buffer to move data out of, it would
+  // have been written directly to flash during dls_log. But, we can end up here because of a
+  // call to prv_write_all_sessions_to_flash() which iterates through ALL active sessions.
+  if (!session->data->buffer_storage) {
+    goto exit;
+  }
+
+  session->data->write_request_pending = false;
+  int bytes_remaining = pbl_shared_cbuf_get_read_space_remaining(&session->data->buffer,
+                                                                 &session->data->buffer_client);
+  if (bytes_remaining == 0) {
+    goto exit;
+  }
+  got_session_file = prv_get_session_file(session, bytes_remaining);
+  if (!got_session_file) {
+    success = false;
+    goto exit;
+  }
+
+  while (bytes_remaining > 0) {
+    const uint8_t *read_ptr;
+    uint16_t bytes_read;
+    success = pbl_shared_cbuf_read(&session->data->buffer, &session->data->buffer_client,
+                                   bytes_remaining, &read_ptr, &bytes_read);
+    PBL_ASSERTN(success);
+    success = prv_write_data(&session->storage, read_ptr, bytes_read);
+    if (!success) {
+      goto exit;
+    }
+    pbl_shared_cbuf_consume(&session->data->buffer, &session->data->buffer_client, bytes_read);
+    bytes_remaining -= bytes_read;
+  }
+
+exit:
+  if (got_session_file) {
+    prv_release_session_file(session);
+  }
+
+  if (!success) {
+    PBL_LOG_ERR("Nuking storage for session %d", session->comm.session_id);
+    dls_storage_delete_logging_storage(session);
+  }
+  return success;
+}
+
+// -----------------------------------------------------------------------------------------
+// Special case: if buffer is NULL, just doesn't perform any reads, it just returns the # of bytes
+// of data available for reading. Returns -1 on error.
+// On exit, *new_read_offset contains the new read_offset
+int32_t dls_storage_read(DataLoggingSession *logging_session, uint8_t *buffer, int32_t num_bytes,
+                         uint32_t *new_read_offset) {
+  prv_assert_valid_task();
+
+  int32_t read_bytes = 0;
+  int32_t last_whole_items_read_bytes = 0;
+  bool got_session_file = false;
+
+  if (logging_session->storage.write_offset == 0) {
+    // no data available for this session
+    goto exit;
+  }
+
+  got_session_file = prv_get_session_file(logging_session, 0);
+  if (!got_session_file) {
+    last_whole_items_read_bytes = -1; // error
+    goto exit;
+  }
+
+  uint32_t read_offset = logging_session->storage.read_offset;
+
+  while (!buffer || read_bytes < num_bytes) {
+    DLSChunkHeader chunk_hdr;
+
+    // Reached the end of the file?
+    // NOTE: we don't do this check if we are scanning for the last written byte (buffer == NULL)
+    if (buffer) {
+      if (read_offset >= logging_session->storage.write_offset) {
+        break;
+      }
+    }
+
+    // Read the chunk header
+    if (!prv_file_seek(&logging_session->storage.file, read_offset, PBL_FS_SEEK_SET)) {
+      last_whole_items_read_bytes = -1;
+      goto exit;
+    }
+    if (!prv_file_read(&logging_session->storage.file, &chunk_hdr, sizeof(chunk_hdr))) {
+      last_whole_items_read_bytes = -1;
+      goto exit;
+    }
+
+    // Reached the end of the valid data?
+    if (chunk_hdr.valid && chunk_hdr.num_bytes == DLS_CHUNK_HDR_NUM_BYTES_UNINITIALIZED) {
+      break;
+    }
+
+    // Valid data?
+    if (chunk_hdr.valid) {
+      if (buffer) {
+        if (chunk_hdr.num_bytes + read_bytes > num_bytes) {
+          // Not enough room in buffer to read next chunk.
+          break;
+        }
+
+        if (!prv_file_read(&logging_session->storage.file, buffer, chunk_hdr.num_bytes)) {
+          last_whole_items_read_bytes = -1;
+          goto exit;
+        }
+        read_bytes += chunk_hdr.num_bytes;
+        buffer += chunk_hdr.num_bytes;
+
+      } else {
+        // Just scanning for the last written byte
+        read_bytes += chunk_hdr.num_bytes;
+      }
+    }
+    read_offset += sizeof(chunk_hdr) + chunk_hdr.num_bytes;
+
+    // Did we reach a whole item boundary? If so, update our "last_whole_item" bookkeeping now
+    if ((read_bytes % logging_session->item_size) == 0) {
+      last_whole_items_read_bytes = read_bytes;
+      *new_read_offset = read_offset;
+    }
+  }
+
+exit:
+  if (got_session_file) {
+    prv_release_session_file(logging_session);
+  }
+
+  if (last_whole_items_read_bytes < 0) {
+    PBL_LOG_ERR("Nuking storage for session %d", logging_session->comm.session_id);
+    dls_storage_delete_logging_storage(logging_session);
+  }
+
+  return last_whole_items_read_bytes;
+}
+
+// -----------------------------------------------------------------------------------------
+// Consume num_bytes of data. As a special case, if num_bytes is 0, this simply advances the
+// internal storage.read_offset to match the # of bytes already consumed without consuming any more.
+// This special mode is only used by dls_storage_rebuild() when we are resurrecting old
+// sessions from the file system.
+int32_t dls_storage_consume(DataLoggingSession *logging_session, int32_t num_bytes) {
+  prv_assert_valid_task();
+
+  int32_t consumed_bytes = 0;
+  bool got_session_file = false;
+
+  if (logging_session->storage.write_offset == 0) {
+    // no data available for this session
+    goto exit;
+  }
+
+  got_session_file = prv_get_session_file(logging_session, 0);
+  if (!got_session_file) {
+    consumed_bytes = -1; // error
+    goto exit;
+  }
+
+  // Chunks don't follow item boundaries, so keep consuming until a whole number of items is gone.
+  // Stopping mid-item would make every later read start in the middle of an item.
+  bool reset_read_offset = (num_bytes == 0);
+  while (reset_read_offset || consumed_bytes < num_bytes ||
+         (consumed_bytes % logging_session->item_size) != 0) {
+    DLSChunkHeader chunk_hdr;
+
+    // Reached the end of the file?
+    if (logging_session->storage.read_offset >= logging_session->storage.write_offset) {
+      break;
+    }
+
+    if (!prv_file_seek(&logging_session->storage.file, logging_session->storage.read_offset,
+                       PBL_FS_SEEK_SET)) {
+      consumed_bytes = -1; // error
+      goto exit;
+    }
+    if (!prv_file_read(&logging_session->storage.file, &chunk_hdr, sizeof(chunk_hdr))) {
+      consumed_bytes = -1; // error
+      goto exit;
+    }
+
+    if (chunk_hdr.valid && chunk_hdr.num_bytes == DLS_CHUNK_HDR_NUM_BYTES_UNINITIALIZED) {
+      // End of valid data
+      break;
+    }
+
+    if (chunk_hdr.valid) {
+      if (reset_read_offset) {
+        // If we are only resetting the read offset, break out now.
+        break;
+      }
+      if (chunk_hdr.num_bytes > num_bytes) {
+        // Somehow the caller tried to consume less than they read?
+        PBL_LOG_WRN("Read/consume out of sync");
+        goto exit;
+      }
+      // Invalidate the chunk, now that we have consumed it
+      chunk_hdr.valid = false;
+      if (!prv_file_seek(&logging_session->storage.file, logging_session->storage.read_offset,
+                         PBL_FS_SEEK_SET)) {
+        consumed_bytes = -1; // error
+        goto exit;
+      }
+      if (!prv_file_write(&logging_session->storage.file, &chunk_hdr, sizeof(chunk_hdr))) {
+        consumed_bytes = -1; // error
+        goto exit;
+      }
+      if (logging_session->storage.num_bytes < chunk_hdr.num_bytes) {
+        PBL_LOG_ERR("Inconsistent tracking of num_bytes");
+        consumed_bytes = -1; // error
+        goto exit;
+      }
+      logging_session->storage.num_bytes -= chunk_hdr.num_bytes;
+    }
+
+    logging_session->storage.read_offset += sizeof(DLSChunkHeader) + chunk_hdr.num_bytes;
+    consumed_bytes += chunk_hdr.num_bytes;
+  }
+
+exit:
+  if (consumed_bytes > 0) {
+    PBL_LOG_DBG("Consumed %d bytes from session %d", (int)consumed_bytes,
+                logging_session->comm.session_id);
+  }
+
+  if (got_session_file) {
+    prv_release_session_file(logging_session);
+  }
+
+  if (consumed_bytes < 0) {
+    PBL_LOG_ERR("Nuking storage for session %d", logging_session->comm.session_id);
+    dls_storage_delete_logging_storage(logging_session);
+  }
+  return consumed_bytes;
+}
+
+// -----------------------------------------------------------------------------------------
+// Called from dls_init() during boot time to scan for existing DLS storage files in the file
+// system and recreate sessions from them.
+void dls_storage_rebuild(void) {
+  char name[DLS_FILE_PATH_MAX_LEN];
+  char path[DLS_FILE_PATH_MAX_LEN];
+
+  // This disables the checks that verify that only SysWorkq is accessing the storage files.
+  // dls_storage_rebuild() is called from Main during boot.
+  s_initializing_storage = true;
+
+  // Iterate through all files in the file system, looking for DLS storage files by name
+  struct pbl_fs_dir dir;
+  if (pbl_fs_opendir(&dir, DLS_FILE_DIR) < 0) {
+    s_initializing_storage = false;
+    return;
+  }
+  struct pbl_fs_dirent *entry = pbl_malloc_check(sizeof(*entry));
+
+  // Create a session for each entry
+  int num_sessions_restored = 0;
+  bool restored_any = false;
+  while ((pbl_fs_readdir(&dir, entry) == 0) && (entry->name[0] != '\0')) {
+    if (!prv_filename_filter_cb(entry->name)) {
+      continue;
+    }
+
+    if (restored_any) {
+      // This operation can take awhile and tends to starve out other threads while it's on going.
+      // It typically takes 100-200ms to restore a session, so if you have a lot of sessions you
+      // can take 2-4 seconds to do. The Main task_watchdog isn't a problem at this time
+      // because we haven't started monitoring it yet, but if we starve SysWorkq we'll hit false
+      // watchdog reboots. Sleep a bit here so the background task has a chance to run.
+      pbl_sleep_ms(10);
+      restored_any = false;
+    }
+
+    DataLoggingSession *session = nullptr;
+
+    if (snprintf(path, sizeof(path), DLS_FILE_DIR "%s", entry->name) >= (int)sizeof(path)) {
+      PBL_LOG_ERR("Unexpected file %s", entry->name);
+      continue;
+    }
+
+    struct pbl_fs_file file;
+    int ret = pbl_fs_open(&file, path, PBL_FS_O_READ);
+    if (ret < 0) {
+      PBL_LOG_ERR("Error %d opening file %s", ret, path);
+      goto bad_session;
+    }
+
+    // Get the session info
+    DLSFileHeader hdr;
+    size_t hdr_size = sizeof(hdr);
+    uint8_t version;
+    if (!prv_file_read(&file, &version, sizeof(version)) ||
+        !prv_file_seek(&file, 0, PBL_FS_SEEK_SET)) {
+      pbl_fs_close(&file);
+      goto bad_session;
+    }
+    if (version == DLS_VERSION_0) {
+      DLSFileHeaderV0 hdr_v0;
+      hdr_size = sizeof(hdr_v0);
+      if (!prv_file_read(&file, &hdr_v0, sizeof(hdr_v0))) {
+        pbl_fs_close(&file);
+        goto bad_session;
+      }
+      hdr = (DLSFileHeader){
+        .version = hdr_v0.version,
+        .comm_session_id = hdr_v0.comm_session_id,
+        .timestamp = hdr_v0.timestamp,
+        .tag = hdr_v0.tag,
+        .app_uuid = hdr_v0.app_uuid,
+        .item_type = hdr_v0.item_type,
+        .item_size = hdr_v0.item_size,
+      };
+    } else if (version != DLS_VERSION_1) {
+      PBL_LOG_ERR("Unsupported DLS file version 0x%x", version);
+      pbl_fs_close(&file);
+      goto bad_session;
+    } else if (!prv_file_read(&file, &hdr, sizeof(hdr))) {
+      pbl_fs_close(&file);
+      goto bad_session;
+    }
+    pbl_fs_close(&file);
+
+    if ((hdr.item_size == 0) || (hdr.item_size > DLS_ENDPOINT_MAX_PAYLOAD)) {
+      PBL_LOG_ERR("Invalid item size %" PRIu16 " in %s", hdr.item_size, path);
+      goto bad_session;
+    }
+
+    // Create a new session based on the file info
+    session = dls_list_create_session(hdr.tag, hdr.item_type, hdr.item_size, &hdr.app_uuid,
+                                      hdr.timestamp, DataLoggingStatusInactive);
+    if (!session) {
+      goto bad_session;
+    }
+    session->comm.session_id = hdr.comm_session_id;
+    session->storage =
+        (DataLoggingSessionStorage){.write_offset = hdr_size, .read_offset = hdr_size};
+
+    // Make sure the filename is what we expect
+    prv_get_filename(name, session);
+    if (strncmp(name, path, DLS_FILE_PATH_MAX_LEN)) {
+      PBL_LOG_ERR("Expected name of %s, got %s", path, name);
+      goto bad_session;
+    }
+
+    // We need to figure out how many bytes of data are unread and the offset of the
+    // last byte of data (which becomes the write offset). We pass NULL into the buffer argument
+    // of dls_storage_read() to tell it to compute these for us.
+    uint32_t write_offset;
+    int32_t num_bytes = dls_storage_read(session, nullptr, 0 /*numbytes*/, &write_offset);
+    if (num_bytes < 0) {
+      goto bad_session;
+    }
+    session->storage.num_bytes = num_bytes;
+    session->storage.write_offset = write_offset;
+
+    // To update the read offset, we pass 0 as num_bytes into dls_storage_consume()
+    if (dls_storage_consume(session, 0) < 0) {
+      goto bad_session;
+    }
+
+    PBL_LOG_DBG("Restored session %" PRIu8 " num_bytes:%" PRIu32 ", read_offset:%" PRIu32
+                ", write_offset:%" PRIu32,
+                session->comm.session_id, session->storage.num_bytes, session->storage.read_offset,
+                session->storage.write_offset);
+
+    // Insert this session into our list
+    dls_list_insert_session(session);
+    restored_any = true;
+
+    num_sessions_restored++;
+    continue;
+
+  bad_session:
+    pbl_fs_unlink(path);
+    pbl_free(session);
+  }
+
+  PBL_LOG_DBG("Restored %d sessions. Total %" PRIu32 " bytes allocated", num_sessions_restored,
+              prv_get_total_file_system_bytes());
+
+  pbl_free(entry);
+  pbl_fs_closedir(&dir);
+
+  // No longer in initialization. From now on, only SysWorkq can use the session storage calls.
+  s_initializing_storage = false;
+}

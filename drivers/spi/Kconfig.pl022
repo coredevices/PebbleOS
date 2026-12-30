@@ -1,0 +1,21 @@
+# SPDX-FileCopyrightText: 2026 Google LLC
+# SPDX-License-Identifier: Apache-2.0
+
+config SPI_PL022
+    bool "Arm PL022 SPI controller"
+    default y
+    depends on DT_HAS_ARM_PL022_ENABLED
+    select CLK
+    select DMA if DT_HAS_RASPBERRYPI_RP2350_DMA_ENABLED
+    select GPIO
+    select PINCTRL if SOC_FAMILY_RPI
+    select RESET if SOC_FAMILY_RPI
+    help
+      Support for the Arm PrimeCell PL022 SSP/SPI master controller.
+
+config SPI_PL022_IRQ_PRIO
+    int "Interrupt priority"
+    default 1
+    depends on SPI_PL022
+    help
+      Priority of the SPI controller interrupt.

@@ -11,6 +11,21 @@ args:
   - irq: 0
   - clock: 0
   - gpio: sck
+  - gpio: sck
+    as: psel
   - gpio: lrck
+  - gpio: lrck
+    as: psel
   - gpio: mck
+  - gpio: mck
+    as: psel
   - gpio: sdout
+    default: PBL_GPIO(nullptr, 0, 0)
+  - gpio: sdout
+    as: psel
+    default: PBL_SOC_NRF_PSEL_DISCONNECTED
+  - gpio: sdin
+    default: PBL_GPIO(nullptr, 0, 0)
+  - gpio: sdin
+    as: psel
+    default: PBL_SOC_NRF_PSEL_DISCONNECTED

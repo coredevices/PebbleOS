@@ -57,9 +57,10 @@ pbl_library_sources_ifdef(CONFIG_LV_USE_CLIB_STRING lvgl/src/stdlib/clib/lv_stri
 pbl_library_sources_ifdef(CONFIG_LV_USE_CLIB_SPRINTF lvgl/src/stdlib/clib/lv_sprintf_clib.c)
 
 # Software renderer
-if(CONFIG_LV_USE_DRAW_SW)
-  pbl_library_sources_glob(lvgl/src/draw/sw/*.c lvgl/src/draw/sw/blend/*.c)
-endif()
+pbl_library_sources_glob_ifdef(CONFIG_LV_USE_DRAW_SW
+  lvgl/src/draw/sw/*.c
+  lvgl/src/draw/sw/blend/*.c
+)
 pbl_library_sources_ifdef(CONFIG_LV_USE_SNAPSHOT lvgl/src/draw/snapshot/lv_snapshot.c)
 
 # Fonts
@@ -237,24 +238,14 @@ pbl_library_sources_ifdef(CONFIG_LV_USE_TEST
 
 # Demos
 pbl_library_sources_ifdef(CONFIG_LV_BUILD_DEMOS lvgl/demos/lv_demos.c)
-if(CONFIG_LV_USE_DEMO_BENCHMARK)
-  pbl_library_sources_glob(RECURSE lvgl/demos/benchmark/*.c)
-endif()
-if(CONFIG_LV_USE_DEMO_KEYPAD_AND_ENCODER)
-  pbl_library_sources_glob(RECURSE lvgl/demos/keypad_encoder/*.c)
-endif()
-if(CONFIG_LV_USE_DEMO_MUSIC)
-  pbl_library_sources_glob(RECURSE lvgl/demos/music/*.c)
-endif()
-if(CONFIG_LV_USE_DEMO_RENDER)
-  pbl_library_sources_glob(RECURSE lvgl/demos/render/*.c)
-endif()
-if(CONFIG_LV_USE_DEMO_STRESS)
-  pbl_library_sources_glob(RECURSE lvgl/demos/stress/*.c)
-endif()
-if(CONFIG_LV_USE_DEMO_WIDGETS)
-  pbl_library_sources_glob(RECURSE lvgl/demos/widgets/*.c)
-endif()
+pbl_library_sources_glob_ifdef(CONFIG_LV_USE_DEMO_BENCHMARK RECURSE lvgl/demos/benchmark/*.c)
+pbl_library_sources_glob_ifdef(CONFIG_LV_USE_DEMO_KEYPAD_AND_ENCODER
+  RECURSE lvgl/demos/keypad_encoder/*.c
+)
+pbl_library_sources_glob_ifdef(CONFIG_LV_USE_DEMO_MUSIC RECURSE lvgl/demos/music/*.c)
+pbl_library_sources_glob_ifdef(CONFIG_LV_USE_DEMO_RENDER RECURSE lvgl/demos/render/*.c)
+pbl_library_sources_glob_ifdef(CONFIG_LV_USE_DEMO_STRESS RECURSE lvgl/demos/stress/*.c)
+pbl_library_sources_glob_ifdef(CONFIG_LV_USE_DEMO_WIDGETS RECURSE lvgl/demos/widgets/*.c)
 
 pbl_library_named(lvgl_port)
 pbl_library_sources(port/src/pbl_lvgl.c)

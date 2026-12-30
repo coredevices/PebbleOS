@@ -1,0 +1,14 @@
+# SPDX-FileCopyrightText: 2026 Core Devices LLC
+# SPDX-License-Identifier: Apache-2.0
+
+config TOUCH_ADS7846
+    bool "TI ADS7846"
+    default y
+    depends on DT_HAS_TI_ADS7846_ENABLED || DT_HAS_TI_TSC2046_ENABLED
+    select GPIO
+    select KERNEL_SYS_WORKQ
+    select SPI
+    help
+      Support for the controllers of 4-wire resistive touchscreens on
+      SPI of the TI ADS7846 kind, such as the TSC2046 and the parts
+      compatible with it.

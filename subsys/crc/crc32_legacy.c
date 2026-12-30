@@ -30,7 +30,7 @@ static uint32_t prv_words_sw(uint32_t reg, const uint8_t *bytes, size_t len) {
 static uint32_t prv_words(uint32_t reg, const uint8_t *bytes, size_t len) {
 #if defined(CONFIG_CRC_HW_ACCEL)
   if (len >= CONFIG_CRC_HW_MIN_LEN) {
-    const size_t done = pbl_crc_hw_crc32_legacy(&reg, bytes, len);
+    const size_t done = pbl_crc_crc32_legacy(CRC, &reg, bytes, len);
     bytes += done;
     len -= done;
   }

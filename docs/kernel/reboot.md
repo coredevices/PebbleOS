@@ -39,8 +39,9 @@ the request and must check it before blocking.
 
 The final reset is the SoC's `pbl_soc_reset()` when it selects
 `CONFIG_SOC_HAS_RESET`, e.g. SF32LB52 resets through its PMU and the POSIX host
-restarts the process; otherwise the architecture's, the NVIC system reset on
-Cortex-M.
+restarts the process; otherwise the architecture's when it selects
+`CONFIG_ARCH_HAS_RESET`, the NVIC system reset on Cortex-M. With neither, the
+system stops where it is.
 
 The final power-off is the SoC's `pbl_soc_power_off()` when it selects
 `CONFIG_SOC_HAS_POWER_OFF`, which leaves on only the wake sources drivers have

@@ -50,12 +50,6 @@ class Configure(PblCommand):
             help="Board to build for"
             + (f" ({', '.join(available)})" if available else ""),
         )
-        parser.add_argument(
-            "--variant",
-            default="normal",
-            choices=["normal", "prf"],
-            help="Firmware variant (default: normal)",
-        )
         addons = self._addons()
         parser.add_argument(
             "--addon",
@@ -68,10 +62,9 @@ class Configure(PblCommand):
         )
         parser.add_argument(
             "app",
-            nargs="?",
             metavar="APP",
-            help="Application to build, a directory such as "
-            "samples/hello_world (default: the firmware, pebble)",
+            help="Application to build, a directory such as pebble/apps/normal "
+            "or samples/hello_world",
         )
         parser.add_argument(
             "-G",
@@ -90,7 +83,6 @@ class Configure(PblCommand):
             build,
             args.board,
             app=args.app,
-            variant=args.variant,
             generator=args.generator,
             extra=unknown,
             addons=args.addon,

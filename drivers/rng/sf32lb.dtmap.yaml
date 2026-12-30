@@ -3,8 +3,7 @@
 
 compatible: sifli,sf32lb52-trng
 config: RNG_SF32LB
-class: device
-symbol: pbl_rng_sf32lb
+class: rng
 define: PBL_RNG_SF32LB_DEFINE
 args:
   - name: true

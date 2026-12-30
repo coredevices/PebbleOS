@@ -1,0 +1,16 @@
+# SPDX-FileCopyrightText: 2026 Google LLC
+# SPDX-License-Identifier: Apache-2.0
+
+compatible: raspberrypi,rp2350-pll
+config: CLK_RP2350_PLL
+class: clk
+define: PBL_CLK_RP2350_PLL_DEFINE
+args:
+  - name: true
+  - reg: 0
+  - clock: 0
+  - reset: 0
+  - assigned-clocks: PBL_CLK_ASSIGNED
+    optional: true
+provides:
+  clock: PBL_CLK(&{sym}, 0)

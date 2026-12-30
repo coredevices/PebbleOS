@@ -33,7 +33,8 @@ cmake -B build -G Ninja
 cmake --build build
 ```
 
-The build writes `build/<project directory>.pbw`, and for each platform
+The build writes `build/<project directory>.pbw`, or the app bundle
+`build/<project directory>.pbb` of a flexible project, and for each platform
 `build/<platform>/pebble-app.elf`, where `pebble` looks for symbols.
 
 Compile commands for editors are CMake's to write: configure with
@@ -72,32 +73,49 @@ in a note.
 ### Flexible projects
 
 A project with `"flexible": true` in the `pebble` object of its
-`package.json` builds flexible binaries ({doc}`platforms`): one for each
-class of display the SDK has a platform of, which runs natively on every
-watch of that class.
+`package.json` builds flexible binaries ({doc}`platforms`): by default one,
+which runs natively on every watch.
 
 ```json
 "flexible": true,
 "targetPlatforms": ["color~rect~mic", "round", "basalt"],
-"appMemory": 131072
+"appMemory": 131072,
+"maxDisplay": { "width": 400, "height": 240 }
 ```
 
-- Without `targetPlatforms` it builds every class.
-- An entry of `rect`, `round`, `color` and `bw` picks classes. A feature in
-  it is one the binary requires: it is a constant in that binary again, and
-  the binary is only for watches that have it. Here that is
-  `rect-color+mic` and `round-color`.
+- Without `targetPlatforms` it builds `any`, one binary for every display,
+  which asks the watch for its shape and colour depth when it runs.
+- An entry narrows that down: `rect` or `round` to a shape, `color` or `bw`
+  to a colour depth. The binary is then built for it and no longer asks.
+  A feature in an entry is one the binary requires: it is a constant in
+  that binary again, and the binary is only for watches that have it. Here
+  that is `rect-color+mic` and `round-any`.
+- An entry of `any` is the binary for every display beside narrower ones,
+  and `mic` alone is `any+mic`.
 - An entry that names a platform builds a binary for that display, which a
-  watch of the platform prefers. The frozen platforms are only built for
-  when named.
-- Whatever installs a pbw has to know flexible binaries to pick one. Until
-  all of them do, the platforms of each class that have the required
-  features are built for as well.
+  watch of the platform prefers. No platform is built for unless named.
 - `appMemory` is what the flexible binaries get for their code and heap, in
   bytes, in place of 64K. They then only fit watches that give that much.
+- `maxDisplay` is the largest display the flexible binaries draw to, in
+  place of 512 by 512; 0 for a side is no limit. A larger display shows the
+  app in a part of itself, as it does one built for a smaller display.
+
+A resource file with a size tag (`icon~200w.png`) is for displays at least
+that large in a flexible project. Each flexible binary gets a resource pack
+per such size beside its default one, in `<build>/<name>/packs/`, and the
+app bundle carries them all.
+
+A flexible project builds an app bundle, `.pbb`, in place of a pbw. It holds
+every binary of the project with its resource packs, and is not installed as
+it is: the app store, or `pebble-tool` for a watch at hand, makes the pbw for
+a watch out of it, with the binary and the resources that watch takes
+({doc}`platforms`). A pbw is thus always something any installer can
+install, and a tool that does not know flexible binaries is never handed
+one.
 
 A Pebble package can be flexible too, and then ships a library for each
-class beside those for platforms. A flexible app needs that of each package
+class. Unlike an app it is still built for the platforms its entries are
+for, so that an app built for a platform can use it. A flexible app needs that of each package
 it uses: its binary of a class links the package's library of that class,
 and one that requires features takes the library that requires the most of
 them when the package has none for all of them, which configuring the project
@@ -139,6 +157,26 @@ target_compile_options(app_aplite PRIVATE -DSMALL_FONTS)
 Platform differences in the code itself use the `PBL_*` defines, as
 before.
 
+A build compiles for one ABI ({doc}`platforms`). For each other one a
+flexible project is built for, it configures and runs a build of the same
+project in `<build>/abi/<ABI>`, with that ABI's toolchain. That one builds
+the flexible binaries alone, as `app_any.rv32imc`, and the first puts them
+into the bundle, or into `dist.zip` for a package. What the project's
+`CMakeLists.txt` sets reaches both builds, and so do the settings of the
+first (its cache): the project's own and, of CMake's, how to compile and
+where to look: the build type, the C standard, the compiler and linker
+flags and the search paths (`CMAKE_BUILD_TYPE`, `CMAKE_C_STANDARD`,
+`CMAKE_C_FLAGS`, `CMAKE_EXE_LINKER_FLAGS`, `CMAKE_PREFIX_PATH`,
+`CMAKE_MODULE_PATH` and the like). The compiler and its tools, and
+what says which build it is, do not. Nor does a path the first build
+found (`find_path()`, `find_library()`), which the second looks for
+itself, for its own ABI: a path reaches it when it is given with `-D`,
+which the SDK tells from one that was found where
+`find_package(PebbleSDK)` comes before the project's own settings, as it
+does ahead of `project()`. A setting the first build no longer
+has is removed from the second. The second runs on every build, and finds
+out for itself what is out of date.
+
 ## Functions
 
 `pebble_app(SOURCES ...)`
@@ -176,6 +214,13 @@ These are called from the top-level `CMakeLists.txt`.
 
 `PEBBLE_WARNINGS_AS_ERRORS`
 : Fail on compiler warnings. Off by default.
+
+`PEBBLE_ABIS`
+: Also build a flexible project for these ABIs no watch runs yet
+  ({doc}`platforms`), e.g. `-DPEBBLE_ABIS=rv32imc`. The
+  environment variable of the same name is the default. It needs the
+  toolchain of each, next to the SDK or on `PATH`, and every Pebble package
+  the project uses built for it.
 
 `CMAKE_C_STANDARD`
 : Apps build as C99 unless the project sets another standard before

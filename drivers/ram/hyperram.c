@@ -7,7 +7,6 @@
 #include <pbl/devicetree.h>
 #include <pbl/drivers/hyperbus.h>
 #include <pbl/drivers/ram/hyperram.h>
-#include <pbl/kernel/assert.h>
 #include <pbl/kernel/delay.h>
 #include <pbl/util/bits.h>
 #include <pbl/util/misc.h>
@@ -138,37 +137,49 @@ static int prv_power_on(const struct pbl_ram *ram) {
   return ret;
 }
 
-// These run with interrupts disabled, where a memory that stops answering can only be fatal
-
-static void prv_power_off(const struct pbl_ram *ram) {
+static int prv_power_off(const struct pbl_ram *ram) {
   const struct pbl_hyperbus *bus = prv_ram(ram)->bus;
-  const int ret = prv_update(bus, REG_CR0, CR0_NORMAL, 0U);
+  int ret;
 
-  PBL_ASSERT(ret == 0, "HyperRAM deep power-down failed (%d)", ret);
+  ret = prv_update(bus, REG_CR0, CR0_NORMAL, 0U);
+  if (ret != 0) {
+    return ret;
+  }
   pbl_busy_wait_us(DPD_SETTLE_US);
   pbl_hyperbus_disable(bus);
+
+  return 0;
 }
 
-static void prv_retain(const struct pbl_ram *ram) {
-  const int ret = prv_update(prv_ram(ram)->bus, REG_CR1, 0U, CR1_HYBRID_SLEEP);
+static int prv_retain(const struct pbl_ram *ram) {
+  int ret;
 
-  PBL_ASSERT(ret == 0, "HyperRAM hybrid sleep failed (%d)", ret);
+  ret = prv_update(prv_ram(ram)->bus, REG_CR1, 0U, CR1_HYBRID_SLEEP);
+  if (ret != 0) {
+    return ret;
+  }
   pbl_busy_wait_us(HYBRID_SLEEP_US);
+
+  return 0;
 }
 
-static void prv_resume(const struct pbl_ram *ram) {
-  const int ret = pbl_hyperbus_wake(prv_ram(ram)->bus);
+static int prv_resume(const struct pbl_ram *ram) {
+  int ret;
 
-  PBL_ASSERT(ret == 0, "HyperRAM wake-up failed (%d)", ret);
+  ret = pbl_hyperbus_wake(prv_ram(ram)->bus);
+  if (ret != 0) {
+    return ret;
+  }
   pbl_busy_wait_us(EXIT_US);
+
+  return 0;
 }
 
 // A register read only completes once the memory has taken the writes before it
-static void prv_quiesce(const struct pbl_ram *ram) {
+static int prv_quiesce(const struct pbl_ram *ram) {
   uint16_t val;
-  const int ret = pbl_hyperbus_read_reg(prv_ram(ram)->bus, REG_CR0, &val);
 
-  PBL_ASSERT(ret == 0, "HyperRAM stopped answering (%d)", ret);
+  return pbl_hyperbus_read_reg(prv_ram(ram)->bus, REG_CR0, &val);
 }
 
 static int prv_init(const struct pbl_ram *ram) {
@@ -176,11 +187,9 @@ static int prv_init(const struct pbl_ram *ram) {
   uint16_t id0;
   int ret;
 
-  if (hram->vcc != nullptr) {
-    ret = pbl_regulator_enable(hram->vcc);
-    if (ret != 0) {
-      return ret;
-    }
+  ret = pbl_regulator_enable(hram->vcc);
+  if (ret != 0) {
+    return ret;
   }
   // It may just have been powered
   pbl_busy_wait_us(POWER_UP_US);
@@ -208,9 +217,7 @@ static int prv_init(const struct pbl_ram *ram) {
   return 0;
 
 err_vcc:
-  if (hram->vcc != nullptr) {
-    (void)pbl_regulator_disable(hram->vcc);
-  }
+  (void)pbl_regulator_disable(hram->vcc);
 
   return ret;
 }

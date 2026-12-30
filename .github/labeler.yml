@@ -11,4 +11,4 @@ pending:hw-validation:
 pending:sdk-review:
   - changed-files:
       - any-glob-to-any-file:
-          - tools/generate_native_sdk/exported_symbols.json
+          - pebble/tools/generate_native_sdk/exported_symbols.json

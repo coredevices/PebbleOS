@@ -8,10 +8,17 @@ A transport carries sessions over a link. It implements
 |---|---|---|---|---|---|
 | GATT (PPoGATT) | `PP_TRANSPORT_GATT` | The phone's PPoGATT service over BLE | The kernel LE client | 2 | no |
 | Console | `PP_TRANSPORT_CONSOLE` | Frames on the serial console | The console | 1 | yes |
-| QEMU | `PP_TRANSPORT_QEMU` | The emulator's serial link | The QEMU serial protocol | 0 | no |
+| USB | `PP_TRANSPORT_USB` | Bulk endpoints of a USB device function | The USB device stack | 1 | yes |
 
-Each is enabled with the link it uses. The code that drives the link calls
-the transport through its header in `include/pbl/pp/transports/`.
+An application enables the ones it uses; the firmware enables each with the
+link it uses. The code that drives the link calls the transport through its
+header in `include/pbl/pp/transports/`.
+
+PPoGATT builds on the Bluetooth stack and the GATT service clients alone. The
+application tells it when the phone connects and goes, and configures it
+once with `pbl_pp_gatt_configure()`: the serial number sent to the phone, and
+the function that applies the connection response time a session asks for.
+In the firmware, `pebble/apps/common/services/bluetooth/gateway.c` does.
 
 ## Contract
 
@@ -21,14 +28,14 @@ sequenceDiagram
   participant T as Transport
   participant S as Session
   D->>T: link up
-  T->>S: pbl_pp_session_open(transport, destination, app UUID)
+  T->>S: pbl_pp_session_open(transport, destination)
   opt peer known up front
     T->>S: pbl_pp_session_set_capabilities()
   end
   loop while the link is up
     D->>T: received bytes
     T->>S: pbl_pp_session_receive()
-    S-->>T: send_next(session), on KernelMain
+    S-->>T: send_next(session), on the main thread
     T->>S: pbl_pp_session_send_queue_length() / _copy() / _peek()
     T->>D: send
     D->>T: delivered
@@ -40,9 +47,9 @@ sequenceDiagram
 
 A transport:
 
-- Opens a session once its link can carry messages, with the destination
-  and, for app sessions, the UUID of the watch app. Opening a system session
-  may close another transport's system session through its `close` callback.
+- Opens a session once its link can carry messages, with its destination.
+  Opening a session may close another transport's session through its
+  `close` callback.
 - Feeds every received byte to `pbl_pp_session_receive()`, from one context
   at a time.
 - Drains the send queue when `send_next` runs. It may leave data queued, for
@@ -60,7 +67,7 @@ A transport:
 | `send_next` | Mandatory |
 | `close` | Close a session for a new system session; NULL if the watch cannot close it, which then refuses new system sessions |
 | `reset` | Reset a session on request, see `pbl_pp_session_reset()`; NULL if not supported |
-| `set_responsiveness` | Apply a connection response time; NULL grants every request at once |
+| `set_responsiveness` | Apply a connection response time; NULL if the transport has no such notion |
 
 Callbacks get the session, not the transport's context, and may run after
 the transport has closed it: the transport looks the session up among its
@@ -71,17 +78,17 @@ See the locking rules in {doc}`index`.
 
 A new transport, for instance over TCP/IP, implements the callbacks above
 and calls the session API; nothing else changes. Who may open a session is
-the only access control: a system session reaches every private endpoint,
-including firmware updates and the factory registry. A transport whose link
+the only access control: a session reaches every endpoint, including
+firmware updates and the factory registry. A transport whose link
 anyone can reach, such as a network socket, must authenticate the Pebble
-mobile app before it opens a system session.
+mobile app before it opens a session.
 
 ## GATT (PPoGATT)
 
 PPoGATT carries the Pebble protocol over BLE GATT, with ordering,
 acknowledgments and retransmission on top of unacknowledged GATT writes and
-notifications. Each PPoGATT service is one session: the Pebble mobile app
-hosts one, and third party apps may host their own.
+notifications. A PPoGATT service is one session, and only the Pebble mobile
+app may host one: services of other apps are refused.
 
 It has two roles:
 
@@ -92,7 +99,7 @@ It has two roles:
 
 In the forward role the watch is a client of the phone's service, found
 during service discovery. In the reversed role the watch hosts the service
-(`subsys/bluetooth`) and the phone is its client. Once the phone starts a
+(`PP_TRANSPORT_GATT_REVERSED`) and the phone is its client. Once the phone starts a
 reversed handshake on a connection, it takes over from forward PPoGATT on that
 connection.
 
@@ -105,17 +112,16 @@ connection.
 
 The meta characteristic holds:
 
-| Offset | Size | Field | Since |
-|---|---|---|---|
-| 0 | 1 | Minimum PPoGATT version | v0 |
-| 1 | 1 | Maximum PPoGATT version | v0 |
-| 2 | 16 | App UUID: the system UUID for the Pebble mobile app | v0 |
-| 18 | 1 | Session type: 0 from the UUID, 1 hybrid | v1 |
+| Offset | Size | Field |
+|---|---|---|
+| 0 | 1 | Minimum PPoGATT version |
+| 1 | 1 | Maximum PPoGATT version |
+| 2 | 16 | App UUID: the system UUID, that of the Pebble mobile app |
+| 18 | 1 | Session type: 0 system, 1 hybrid |
 
-The watch uses the highest version both support (0 or 1), and ignores
-servers whose minimum version is above 1 or whose UUID is invalid. The session is hybrid if the session
-type says so, a system session for the system UUID, and an app session
-otherwise. Recovery firmware only connects to the Pebble mobile app.
+The watch speaks version 1 only, and ignores servers whose versions do not
+include it, whose meta is shorter or whose UUID is not the system UUID. The session is hybrid if the session type says so, and a system
+session otherwise.
 
 ### Packets
 
@@ -132,7 +138,7 @@ the payload:
 | Data | 0 | Pebble protocol bytes, up to the ATT MTU minus 4 |
 | Ack | 1 | None; acknowledges data up to and including the sequence number |
 | Reset request | 2 | From the watch: its PPoGATT version and serial number |
-| Reset complete | 3 | Version 1: the sender's receive and transmit windows |
+| Reset complete | 3 | The sender's receive and transmit windows |
 
 The Pebble protocol stream is cut into data packets regardless of message
 boundaries.
@@ -148,9 +154,9 @@ sequenceDiagram
   P-->>W: versions, app UUID, session type
   W->>P: subscribe to Data
   W->>P: Reset request (version, serial)
-  P->>W: Reset complete (windows, v1)
+  P->>W: Reset complete (windows)
   Note over W: open the session
-  W->>P: Reset complete (windows, v1)
+  W->>P: Reset complete (windows)
   Note over W,P: data flows both ways
 ```
 
@@ -164,9 +170,8 @@ numbers.
 
 ### Data and acknowledgments
 
-Each side sends up to a window of unacknowledged data packets. Version 0 has
-a window of 4. In version 1 each side announces the windows it wants in its
-reset complete, and each side uses the smaller of the two: the watch asks to
+Each side sends up to a window of unacknowledged data packets. Each side
+announces the windows it wants in its reset complete, and each side uses the smaller of the two: the watch asks to
 send up to 31 packets, and to receive about 4500 bytes' worth.
 
 ```{mermaid}
@@ -180,7 +185,7 @@ sequenceDiagram
   Note over W: consume sn 0-2 from the send queue
   P->>W: Data sn=0
   P->>W: Data sn=1
-  Note over W: v1: coalesce acks, up to 200 ms or half the window
+  Note over W: coalesce acks, up to 200 ms or half the window
   W->>P: Ack sn=1
 ```
 
@@ -188,9 +193,8 @@ Receiving:
 
 - A data packet with the expected sequence number goes to the session and is
   acknowledged; any other is dropped, and the phone sends it again.
-- Version 0 acknowledges each packet right away. Version 1 coalesces
-  acknowledgments, sending one when half the receive window is pending or
-  after 200 ms.
+- Acknowledgments are coalesced: one is sent when half the receive window is
+  pending or after 200 ms.
 
 Sending:
 
@@ -261,25 +265,58 @@ the watch sends a frame again every 200 ms until the host acknowledges it,
 and closes the session after 25 tries. A data frame for a session the watch
 does not have, after a restart for instance, gets a close back.
 
-## QEMU
+## USB
 
-The QEMU transport carries the Pebble protocol over the emulator's serial
-link, in the QEMU serial protocol's frames:
+The USB transport carries the Pebble protocol over USB, for host tools on a
+cable instead of the debug port. It is a function of the USB device
+({doc}`../usb`). Its sessions are hybrid and shared, and its priority is the
+console's, so the phone's system session stays the preferred one: a host
+that sleeps or is unplugged keeps its session until the next bus reset.
 
-| Offset | Size | Field |
+The function is one interface of class `0xff` (vendor-specific), subclass
+`0x50` and protocol `0x01`, by which hosts find it, with a bulk OUT and a bulk
+IN endpoint. The stack numbers the interface and gives the endpoints
+controller endpoints along with the other functions of the device (see
+{doc}`../usb`); the transport describes them as interface 0 and endpoints
+0x01 and 0x82, its own numbers. Each endpoint takes one of the controller's:
+on the SF32LB57, whose MUSB has 7 besides endpoint 0, the transport fits next
+to one serial port, the firmware upgrade, or the test function, but not next
+to two serial ports.
+
+| Request | `bRequest` | Effect |
 |---|---|---|
-| 0 | 2 | Signature, `0xFEED` |
-| 2 | 2 | Protocol: 1 for the Pebble protocol |
-| 4 | 2 | Payload length, up to 2048 |
-| 6 | length | Payload |
-| 6 + length | 2 | Signature, `0xBEEF` |
+| Open | `0x01` | Open a session, closing the one open before |
+| Close | `0x02` | Close the session |
 
-All fields are big endian. The link is reliable, so the transport sends the
-whole send queue at once and consumes it.
+Both are vendor requests to the interface (`bmRequestType` `0x41`) without
+data. The interface is named `Pebble protocol`, and with
+`CONFIG_USB_DEVICE_MS_OS_20` it carries a WinUSB device interface GUID, so
+that Windows binds it without a driver install.
 
-The transport emulates a phone connection. It opens a hybrid session when
-Bluetooth starts, if the emulator is set to start connected, and closes it
-when Bluetooth stops. The emulator's Bluetooth connection messages only tell
-apps that the phone connected or disconnected; the session stays open. Once
-the first app has started, the transport logs `Ready for communication.`,
-which host tools wait for before installing.
+Each bulk endpoint carries the Pebble protocol messages as a byte stream,
+without framing of its own: USB delivers packets in order and retries the ones
+it loses, and the messages give their own length. A transfer ends with a short
+packet, or a zero-length one when it fills its last packet, so that neither
+side waits for more. The watch moves the bytes from the send queue to the
+endpoint as it sends them; a session the host closes drops what it had not
+read.
+
+```{mermaid}
+sequenceDiagram
+  participant H as Host
+  participant W as Watch
+  H->>W: Close (control)
+  H->>W: read until nothing comes
+  H->>W: Open (control)
+  Note over W: open a hybrid session
+  H->>W: bulk OUT: Pebble protocol
+  W->>H: bulk IN: Pebble protocol
+  H->>W: Close (control)
+```
+
+The host closes the session and reads what the IN endpoint still holds
+before it opens its own, so that it does not take the end of a former
+session's messages for the start of its own. The host side is
+`pblconsole.usb` (`tools/libs/pbl-console`), a libpebble2 transport, which
+`pbl-watch` offers as `--usb`.
+

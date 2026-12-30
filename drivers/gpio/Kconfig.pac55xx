@@ -1,0 +1,17 @@
+# SPDX-FileCopyrightText: 2026 Core Devices LLC
+# SPDX-License-Identifier: Apache-2.0
+
+config GPIO_PAC55XX
+    bool "Qorvo PAC55XX"
+    default y
+    depends on DT_HAS_QORVO_PAC55723_PINCTRL_ENABLED
+    select INTC
+    help
+      Support for the Qorvo PAC55XX GPIO ports and their interrupts.
+
+config GPIO_PAC55XX_IRQ_PRIO
+    int "Interrupt priority"
+    default 2
+    depends on GPIO_PAC55XX
+    help
+      Priority of the port interrupts.

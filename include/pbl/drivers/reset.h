@@ -3,6 +3,7 @@
 
 #pragma once
 
+#include <stdbool.h>
 #include <stdint.h>
 
 #include <pbl/device.h>
@@ -22,57 +23,13 @@
  *
  * pbl_reset_reset(&s_rst);
  * @endcode
+ *
+ * A line may be absent, PBL_RESET_NONE, for a consumer whose reset is optional: the calls on it do
+ * nothing and return 0.
  * @{
  */
 
 struct pbl_reset_controller;
-
-/** @brief Reset controller driver operations, called with interrupts locked. */
-struct pbl_reset_controller_ops {
-  /** Put a line in reset. Returns 0 or a negative errno. */
-  int (*assert)(const struct pbl_reset_controller *ctrl, uint32_t id);
-  /** Take a line out of reset. Returns 0 or a negative errno. */
-  int (*deassert)(const struct pbl_reset_controller *ctrl, uint32_t id);
-};
-
-/** @brief A reset controller. */
-struct pbl_reset_controller {
-  /** Device. */
-  struct pbl_device dev;
-  /** Driver operations. */
-  const struct pbl_reset_controller_ops *ops;
-  /** Number of reset lines. */
-  uint16_t num_resets;
-};
-
-/**
- * @brief Define the class state of reset controller @p sym, for the driver's define macro.
- *
- * @param sym Symbol of the controller instance.
- */
-#define PBL_RESET_CONTROLLER_STATE_DEFINE(sym) PBL_DEVICE_STATE_DEFINE(sym)
-
-/** @cond INTERNAL_HIDDEN */
-extern const struct pbl_device_class pbl_reset_controller_class;
-/** @endcond */
-
-/**
- * @brief Initializer for the struct pbl_reset_controller of controller @p sym.
- *
- * @param sym Symbol of the controller instance, with its state defined by
- * PBL_RESET_CONTROLLER_STATE_DEFINE().
- * @param _name Name.
- * @param _init Device init function, or NULL.
- * @param _parent Parent device, or NULL.
- * @param _ops Driver operations.
- * @param _num_resets Number of reset lines.
- */
-#define PBL_RESET_CONTROLLER_INIT(sym, _name, _init, _parent, _ops, _num_resets)           \
-  {                                                                                        \
-    .dev = PBL_DEVICE_INIT_CLASS(sym, _name, _init, _parent, &pbl_reset_controller_class), \
-    .ops = (_ops),                                                                         \
-    .num_resets = (_num_resets),                                                           \
-  }
 
 /** @brief A reset line, as used by a consumer. */
 struct pbl_reset {
@@ -89,6 +46,28 @@ struct pbl_reset {
  * @param _id Line number, from the controller's binding header.
  */
 #define PBL_RESET(_ctrl, _id) {.ctrl = (_ctrl), .id = (_id)}
+
+/** @brief Initializer for a struct pbl_reset without a line. */
+#define PBL_RESET_NONE PBL_RESET(nullptr, 0)
+
+/**
+ * @brief Check whether a reset reference has a line.
+ *
+ * @param rst Reset line.
+ * @return false for @ref PBL_RESET_NONE.
+ */
+static inline bool pbl_reset_is_connected(const struct pbl_reset *rst) {
+  return rst->ctrl != nullptr;
+}
+
+/**
+ * @brief Bring up the controller of a reset line, for a user that runs before the devices are
+ * initialized.
+ *
+ * @param rst Reset line.
+ * @return 0, or @c -ENODEV if the controller failed to come up.
+ */
+int pbl_reset_init(const struct pbl_reset *rst);
 
 /**
  * @brief Put a line in reset.

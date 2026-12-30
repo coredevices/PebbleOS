@@ -3,7 +3,7 @@
 
 #include <errno.h>
 
-#include <pbl/drivers/led.h>
+#include <pbl/drivers/led/driver.h>
 #include <pbl/logging/logging.h>
 
 PBL_LOG_MODULE_DEFINE(driver_led, CONFIG_DRIVER_LED_LOG_LEVEL);

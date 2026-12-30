@@ -4,7 +4,6 @@
 #include <errno.h>
 
 #include <pbl/devicetree.h>
-#include <pbl/drivers/gpio/nrf5.h>
 #include <pbl/drivers/pwm/nrf5.h>
 #include <pbl/kernel/barrier.h>
 #include <pbl/kernel/delay.h>
@@ -166,16 +165,12 @@ int pbl_pwm_nrf5_init(const struct pbl_device *dev) {
     pwm->state->seq[i] = PWM_SEQ_FALLING_EDGE;
 
     if (pbl_gpio_is_connected(&pwm->out[i])) {
-      if (pbl_device_init(&pwm->out[i].port->dev) != 0) {
-        return -ENODEV;
-      }
-
       ret = pbl_gpio_configure(&pwm->out[i], PBL_GPIO_OUTPUT_LOW);
       if (ret != 0) {
         return ret;
       }
 
-      psel = pbl_gpio_nrf5_pin(&pwm->out[i]);
+      psel = pwm->out_psel[i];
     }
 
     prv_putreg(pwm, NRF52_PWM_PSEL_OUT_OFFSET(i), psel);

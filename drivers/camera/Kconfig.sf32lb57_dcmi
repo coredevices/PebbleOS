@@ -1,0 +1,23 @@
+# SPDX-FileCopyrightText: 2026 Core Devices LLC
+# SPDX-License-Identifier: Apache-2.0
+
+config CAMERA_SF32LB57_DCMI
+    bool "SiFli SF32LB57 digital camera interface"
+    default y
+    depends on DT_HAS_SIFLI_SF32LB57_DCMI_ENABLED
+    select CAMERA_SENSOR
+    select CLK
+    select DMA
+    select KERNEL_SYS_WORKQ
+    select PINCTRL
+    select RESET
+    help
+      Support for the digital camera interface (DCMI) of the SiFli SF32LB57,
+      capturing from an image sensor on its parallel bus.
+
+config CAMERA_SF32LB57_DCMI_IRQ_PRIO
+    int "Interrupt priority"
+    default 1
+    depends on CAMERA_SF32LB57_DCMI
+    help
+      Priority of the interface interrupt.

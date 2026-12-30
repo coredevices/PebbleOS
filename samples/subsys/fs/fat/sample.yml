@@ -1,0 +1,12 @@
+description: A FAT file system on a RAM disk, formatted, mounted, and its files and directories written, read, listed, renamed and removed
+expect:
+  - 'fat: \d+ KiB, \d+ KiB free'
+  - 'fat: read 11 bytes: Hello, FAT!'
+  - 'fat: after appending: Hello, FAT! Bye\.'
+  - 'fat: listed archive, a directory'
+  - 'fat: listed hello world\.txt, 16 bytes'
+  - 'fat: renamed, the old name returns -ENOENT'
+  - 'fat: after removing it, stat returns -ENOENT'
+  - 'Sample done'
+integration:
+  - qemu_pebble/m33

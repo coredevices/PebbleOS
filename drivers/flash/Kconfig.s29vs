@@ -1,0 +1,10 @@
+# SPDX-FileCopyrightText: 2026 Core Devices LLC
+# SPDX-License-Identifier: Apache-2.0
+
+config FLASH_S29VS
+    bool "Spansion S29VS parallel NOR flash"
+    default y
+    depends on DT_HAS_SPANSION_S29VS128R_ENABLED
+    select GPIO
+    help
+      Support for the Spansion S29VS parallel NOR flash.

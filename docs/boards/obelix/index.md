@@ -4,20 +4,16 @@
 
 :::{div} board-card
 
-```{image} images/obelix.webp
-:alt: Pebble Time 2
+```{thumbnail} images/obelix.webp
 ```
 
 :Board: `obelix`
-:Revisions: `bb2`, `dvt`, `pvt`
+:Revisions: `bb2`, `dvt`, `pvt`, `pvt2`
 :SoC: SiFli SF32LB52
-:Platform: Emery
-:Emulator: `qemu_emery`
 :::
 
 Pebble Time 2 is a rectangular color watch with a touchscreen and a heart
-rate monitor, built around the SiFli SF32LB52. Its firmware targets the
-Emery platform, which apps see as a 200 × 228 color display.
+rate monitor, built around the SiFli SF32LB52.
 
 ## Hardware
 
@@ -31,7 +27,7 @@ Emery platform, which apps see as a 200 × 228 color display.
 - **Touch**: Hynitron CST816 capacitive touch controller
 - **Accelerometer and gyroscope**: [ST LSM6DSO](https://www.st.com/en/mems-and-sensors/lsm6dso.html)
 - **Magnetometer**: [MEMSIC MMC5603NJ](https://www.memsic.com/magnetometer-2)
-- **Heart rate**: Goodix GH3X2X optical sensor
+- **Heart rate**: Goodix GH3026 optical front end
 - **Ambient light**: W1160
 - **Vibration**: [Awinic AW86225](https://www.awinic.com/en/productDetail/AW86225CSR) haptic driver, with a linear resonant
   actuator
@@ -46,6 +42,7 @@ Emery platform, which apps see as a 200 × 228 color display.
 | `bb2` | Bring-up board (big board) |
 | `dvt` | Design validation units |
 | `pvt` | Production validation units |
+| `pvt2` | Production validation units with a Sharp LS015B7DD01 display |
 
 ## Connecting a programmer
 

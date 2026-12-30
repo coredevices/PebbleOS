@@ -11,7 +11,7 @@
 #include <host/ble_hs.h>
 #include <host/util/util.h>
 #include <nimble/nimble_port.h>
-#include <nimble/nimble_port_pebble.h>
+#include <nimble/nimble_port_pbl.h>
 
 #define CCCD_UUID     0x2902U
 #define MESSAGE       "Hello from central"
@@ -303,7 +303,7 @@ int main(void) {
   nimble_port_init();
   ble_hs_cfg.sync_cb = prv_on_sync;
   ble_hs_cfg.reset_cb = prv_on_reset;
-  nimble_port_pebble_init();
+  nimble_port_pbl_init();
 
   pbl_sem_take(&s_synced, PBL_FOREVER);
 

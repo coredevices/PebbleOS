@@ -8,7 +8,7 @@ binary interface through which they call it.
 The SDK is generated from the firmware, by the same build:
 
 - `pebble.h` and `pebble_worker.h` declare the API: the functions, types
-  and constants of `pebble/applib/` that are exported. One header serves
+  and constants of `pebble/apps/common/applib/` that are exported. One header serves
   every platform of an ABI.
 - `libpebble.a` is what apps link against. It holds no implementation,
   only one small trampoline per exported function, which jumps into the
@@ -47,6 +47,33 @@ Each SDK version adds exported functions without moving the existing ones,
 so new firmware stays compatible with every app built before it.
 {doc}`exporting` describes how that is kept, and {doc}`how_it_works` how
 an app's calls reach the firmware.
+
+### 64-bit `time_t`
+
+From SDK revision 121 (version 5.120), `time_t` is 64 bits wide in apps
+built for emery, flint and gabbro, so they keep working past 2038. Apps
+built before keep their 32-bit `time_t` and run unchanged, and so do
+aplite, basalt, chalk and diorite builds, which stay 32 bits. Rebuilding
+an app for one of the current platforms changes it in these ways:
+
+- A `time_t`, or a structure holding one, that the app persists or sends
+  changes size: `persist_write_data()` records, AppMessage and
+  `DataLogging` payloads, and what the phone side reads from them. Read
+  what an earlier build wrote at its old size, or write times as an
+  explicit `int32_t` or `int64_t`. `persist_write_int()` keeps taking 32
+  bits.
+- `time_t` is a `long long`: `printf("%ld", time(NULL))`, also in
+  `APP_LOG()` and `snprintf()`, gets a `-Wformat` warning, which fails
+  the build where warnings are errors, and prints the wrong value. Use
+  `%lld`, or cast to the type the format names.
+- A package library is used at the SDK it was built with: one built with
+  an older SDK keeps calling the 32-bit functions, so its `time_t` stays
+  32 bits wide. Pass times to and from it accordingly, or rebuild it.
+- Only `pebble.h` binds the plain names to the 64-bit functions. A source
+  that declares one itself, such as `time_t time(time_t *);`, instead of
+  including `pebble.h`, or a binding to the SDK written by hand in another
+  language, calls the 32-bit function while its `time_t` is 64 bits.
+  Include `pebble.h`, or bind to the symbol it names.
 
 ```{toctree}
 :hidden:

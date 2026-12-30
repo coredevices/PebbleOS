@@ -9,11 +9,23 @@ args:
   - name: true
   - reg: 0
   - irq: 0
+  - compatible: true
+    values:
+      nordic,nrf52840-spim3: true
+    default: false
   - gpio: sck
+  - gpio: sck
+    as: psel
   - gpio: mosi
-    default: PBL_GPIO(nullptr, 0, 0)
+    optional: true
+  - gpio: mosi
+    as: psel
+    default: PBL_SOC_NRF_PSEL_DISCONNECTED
   - gpio: miso
-    default: PBL_GPIO(nullptr, 0, 0)
+    optional: true
+  - gpio: miso
+    as: psel
+    default: PBL_SOC_NRF_PSEL_DISCONNECTED
   - gpio: cs
     all: true
     optional: true

@@ -1,0 +1,11 @@
+# SPDX-FileCopyrightText: 2026 Core Devices LLC
+# SPDX-License-Identifier: Apache-2.0
+
+config NVMEM_RMEM
+    bool "Reserved memory"
+    default y
+    depends on DT_HAS_NVMEM_RMEM_ENABLED
+    select CRC
+    help
+      Read and write access to reserved RAM regions, which survive a
+      reset, including the region a Core Devices bootloader keeps.

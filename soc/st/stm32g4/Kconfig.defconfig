@@ -1,0 +1,13 @@
+# SPDX-FileCopyrightText: 2026 Core Devices LLC
+# SPDX-License-Identifier: Apache-2.0
+
+if SOC_STM32G4
+
+# The embedded flash, whose size is the part's.
+config FLASH_BASE
+    default 0x08000000
+
+config NUM_IRQS
+    default 102
+
+endif # SOC_STM32G4

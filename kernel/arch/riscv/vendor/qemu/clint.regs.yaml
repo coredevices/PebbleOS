@@ -1,0 +1,10 @@
+# SPDX-FileCopyrightText: 2026 Core Devices LLC
+# SPDX-License-Identifier: Apache-2.0
+
+# The software interrupt and the timer of the core, up before there are devices
+config: CPU_QEMU_RV32
+labels:
+  - clint
+props:
+  - label: cpus
+    prop: timebase-frequency

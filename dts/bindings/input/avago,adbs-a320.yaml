@@ -1,0 +1,69 @@
+# SPDX-License-Identifier: (GPL-2.0-only OR BSD-2-Clause)
+%YAML 1.2
+---
+$id: http://devicetree.org/schemas/input/avago,adbs-a320.yaml#
+$schema: http://devicetree.org/meta-schemas/core.yaml#
+
+title: Avago ADBS-A320 optical finger navigation sensor
+
+maintainers:
+  - Gerard Marull-Paretas <gerard@teslabs.com>
+
+description:
+  Optical finger navigation sensor reporting the motion of a finger over its
+  window as X and Y deltas, here on its two-wire interface. Its address
+  depends on the A0 and A1 straps. Its MOTION output is held asserted while
+  motion is left to read.
+
+properties:
+  compatible:
+    const: avago,adbs-a320
+
+  reg:
+    maxItems: 1
+
+  interrupts:
+    description: MOTION, asserted low while motion is left to read.
+    maxItems: 1
+
+  reset-gpios:
+    description: NRST, active low.
+    maxItems: 1
+
+  shutdown-gpios:
+    description: SHTDWN, active high.
+    maxItems: 1
+
+  avago,inverted-x:
+    type: boolean
+    description: X counts the other way round, as the sensor is mounted.
+
+  avago,inverted-y:
+    type: boolean
+    description: Y counts the other way round, as the sensor is mounted.
+
+required:
+  - compatible
+  - reg
+  - interrupts
+
+additionalProperties: false
+
+examples:
+  - |
+    #include <dt-bindings/gpio/gpio.h>
+    #include <dt-bindings/interrupt-controller/irq.h>
+
+    i2c {
+        #address-cells = <1>;
+        #size-cells = <0>;
+
+        trackpad@3b {
+            compatible = "avago,adbs-a320";
+            reg = <0x3b>;
+            interrupt-parent = <&gpio1>;
+            interrupts = <37 IRQ_TYPE_EDGE_FALLING>;
+            reset-gpios = <&gpio1 38 GPIO_ACTIVE_LOW>;
+            shutdown-gpios = <&gpio1 39 GPIO_ACTIVE_HIGH>;
+        };
+    };

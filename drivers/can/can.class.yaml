@@ -1,0 +1,9 @@
+# SPDX-FileCopyrightText: 2026 Core Devices LLC
+# SPDX-License-Identifier: Apache-2.0
+
+class: can
+type: struct pbl_can
+include: pbl/drivers/can.h
+driver-include: pbl/drivers/can/driver.h
+roles:
+  can_bus: CAN_BUS

@@ -1,0 +1,9 @@
+# SPDX-FileCopyrightText: 2026 Google LLC
+# SPDX-License-Identifier: Apache-2.0
+
+config RESET_RP2350
+    bool "RP2350 reset controller"
+    default y
+    depends on DT_HAS_RASPBERRYPI_RP2350_RESETS_ENABLED
+    help
+      Reset controller of the Raspberry Pi RP2350.

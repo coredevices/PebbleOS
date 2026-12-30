@@ -22,7 +22,7 @@ config TASK_WDT_TIMEOUT_MS
     int "System thread timeout in milliseconds"
     default 5000
     help
-      Timeout the system threads (KernelMain, SysWorkq, SysWorkqHigh)
+      Timeout the system threads (Main, SysWorkq, SysWorkqHigh)
       register their channels with.
 
 config TASK_WDT_CHECK_PERIOD_MS

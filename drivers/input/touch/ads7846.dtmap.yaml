@@ -1,0 +1,32 @@
+# SPDX-FileCopyrightText: 2026 Core Devices LLC
+# SPDX-License-Identifier: Apache-2.0
+
+compatible:
+  - ti,ads7846
+  - ti,tsc2046
+config: TOUCH_ADS7846
+class: touch
+define: PBL_TOUCH_ADS7846_DEFINE
+args:
+  - parent: spi
+  - reg: 0
+  - prop: spi-max-frequency
+  - irq: 0
+  - gpio: pendown
+  - prop: touchscreen-size-x
+  - prop: touchscreen-size-y
+  - flag: touchscreen-inverted-x
+  - flag: touchscreen-inverted-y
+  - flag: touchscreen-swapped-x-y
+  - prop: ti,x-min
+    bits: 16
+    default: 0
+  - prop: ti,x-max
+    bits: 16
+    default: 4095
+  - prop: ti,y-min
+    bits: 16
+    default: 0
+  - prop: ti,y-max
+    bits: 16
+    default: 4095

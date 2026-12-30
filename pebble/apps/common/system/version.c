@@ -1,0 +1,141 @@
+/* SPDX-FileCopyrightText: 2024 Google LLC */
+/* SPDX-License-Identifier: Apache-2.0 */
+
+#include <stddef.h>
+#include <string.h>
+
+#include <pbl/analytics/analytics.h>
+#include <pbl/board/partitions.h>
+#include <pbl/drivers/flash.h>
+#include <pbl/kernel/compiler.h>
+#include <pbl/logging/logging.h>
+#include <pbl/util/build_id.h>
+#include <pbl/util/string.h>
+#include <pbl/version.h>
+
+#include <pebble/applib/app_watch_info.h>
+#include <pebble/system/firmware_storage.h>
+#include <pebble/system/version.h>
+
+//! This symbol and its contents are provided by the linker script, see the
+//! .note.gnu.build-id section in pebble/fw_common.ld
+extern const ElfExternalNote TINTIN_BUILD_ID;
+
+const FirmwareMetadata TINTIN_METADATA PBL_SECTION(".pbl_fw_version") = {
+  .version_timestamp = PBL_VERSION_TIMESTAMP,
+  .version_tag = PBL_VERSION_TAG,
+  .version_short = PBL_VERSION_GIT_SHA,
+
+#ifdef CONFIG_FIRMWARE_METADATA_RECOVERY
+  .is_recovery_firmware = true,
+#else
+  .is_recovery_firmware = false,
+#endif
+  .is_ble_firmware = false,
+#ifdef CONFIG_BOOT_PBLBOOT
+  .is_dual_slot = true,
+#else
+  .is_dual_slot = false,
+#endif
+#if defined(CONFIG_BOOT_PBLBOOT) && CONFIG_FIRMWARE_SLOT == 0 && \
+    !defined(CONFIG_FIRMWARE_METADATA_RECOVERY)
+  .is_slot_0 = true,
+#else
+  .is_slot_0 = false,
+#endif
+  .reserved = 0,
+
+  .hw_platform = FIRMWARE_METADATA_HW_PLATFORM,
+
+  .metadata_version = FW_METADATA_CURRENT_STRUCT_VERSION,
+};
+
+static void prv_collect_version(void) {
+  PBL_ANALYTICS_SET_STRING(fw_version, TINTIN_METADATA.version_tag);
+}
+PBL_ANALYTICS_COLLECTOR_DEFINE(prv_collect_version);
+
+bool version_copy_running_fw_metadata(FirmwareMetadata *out_metadata) {
+  if (out_metadata == nullptr) {
+    return false;
+  }
+  memcpy(out_metadata, &TINTIN_METADATA, sizeof(FirmwareMetadata));
+  return true;
+}
+
+#ifndef CONFIG_BOOT_NONE
+static bool prv_version_copy_flash_fw_metadata(FirmwareMetadata *out_metadata,
+                                               uint32_t flash_address, bool check_crc) {
+#ifndef CONFIG_BOOT_PBLBOOT
+  FirmwareDescription firmware_description =
+      firmware_storage_read_firmware_description(flash_address);
+
+  if (check_crc &&
+      !firmware_storage_check_valid_firmware_description(flash_address, &firmware_description)) {
+    *out_metadata = (FirmwareMetadata){};
+    return false;
+  }
+  uint32_t fw_len = firmware_description.description_length + firmware_description.firmware_length;
+#else
+  FirmwareHeader header = firmware_storage_read_firmware_header(flash_address);
+  if (check_crc && !firmware_storage_check_valid_firmware_header(flash_address, &header)) {
+    *out_metadata = (FirmwareMetadata){};
+    return false;
+  }
+  uint32_t fw_len = header.fw_length;
+#endif
+  // The FirmwareMetadata is stored at the end of the binary
+  const uint32_t metadata_offset =
+      flash_address + CONFIG_FIRMWARE_OFFSET + fw_len - sizeof(FirmwareMetadata);
+
+  int ret =
+      pbl_flash_read(FLASH, metadata_offset, (uint8_t *)out_metadata, sizeof(FirmwareMetadata));
+  if (ret < 0) {
+    PBL_LOG_ERR("Firmware metadata read failed (%d)", ret);
+    *out_metadata = (FirmwareMetadata){};
+    return false;
+  }
+
+  return true;
+}
+#endif
+
+bool version_copy_recovery_fw_metadata(FirmwareMetadata *out_metadata) {
+#ifdef CONFIG_BOOT_NONE
+  // Without a bootloader to start a recovery firmware, report the running one,
+  // so the phone app does not treat the watch as missing PRF.
+  version_copy_running_fw_metadata(out_metadata);
+  out_metadata->is_recovery_firmware = true;
+  return true;
+#else
+  const bool check_crc = true;
+  return prv_version_copy_flash_fw_metadata(out_metadata, PART_SAFE_FIRMWARE_OFFSET, check_crc);
+#endif
+}
+
+bool version_copy_recovery_fw_version(char *dest, const int dest_len_bytes) {
+  FirmwareMetadata out_metadata;
+  bool success = version_copy_recovery_fw_metadata(&out_metadata);
+  if (success) {
+    strncpy(dest, out_metadata.version_tag, dest_len_bytes);
+  }
+  return success;
+}
+
+void version_copy_build_id_hex_string(char *buffer, size_t buffer_bytes_left,
+                                      const ElfExternalNote *elf_build_id) {
+  size_t build_id_bytes_left = elf_build_id->data_length;
+  const uint8_t *build_id = &elf_build_id->data[elf_build_id->name_length];
+  byte_stream_to_hex_string(buffer, buffer_bytes_left, build_id, build_id_bytes_left, false);
+}
+
+void version_copy_current_build_id_hex_string(char *buffer, size_t buffer_bytes_left) {
+  version_copy_build_id_hex_string(buffer, buffer_bytes_left, &TINTIN_BUILD_ID);
+}
+
+void version_get_major_minor_patch(unsigned int *major, unsigned int *minor,
+                                   char const **patch_ptr) {
+  *major = PBL_VERSION_MAJOR;
+  *minor = PBL_VERSION_MINOR;
+  *patch_ptr = PBL_VERSION_VERBOSE_STR;
+}

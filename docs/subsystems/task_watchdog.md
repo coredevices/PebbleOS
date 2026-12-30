@@ -53,11 +53,11 @@ callback, backing a single hardware watchdog (`include/pbl/drivers/watchdog.h`).
 
 ## Users
 
-- `pebble/main.c` starts the watchdog, suspends it for the first 30 s of
-  boot, watches the high priority system work queue with
-  `pbl_task_wdt_add_workq()`, and adds the KernelMain channel, which the
+- `pebble/apps/common/core/init.c` suspends the task watchdog for the first 30 s of boot,
+  watches the high priority system work queue with
+  `pbl_task_wdt_add_workq()`, and adds the main task channel, which the
   launcher event loop feeds.
-- `pebble/process_management/app_throttle.c` watches the background system work
+- `pebble/apps/common/process_management/app_throttle.c` watches the background system work
   queue. Its callback throttles the app thread to the idle priority for a
   short time when that queue is ready to run but starved.
 - `subsys/bluetooth/init.c` owns the NimBLE host channel, waiting while the
@@ -67,10 +67,10 @@ callback, backing a single hardware watchdog (`include/pbl/drivers/watchdog.h`).
 
 ## Tests
 
-`tests/subsys/task_wdt/` runs the subsystem on the POSIX kernel port with
+`tests/unit/subsys/task_wdt/` runs the subsystem on the POSIX kernel port with
 virtual time; see {doc}`../development/tests/unit` for how to run it.
 
 The QEMU boards carry a real hardware watchdog (the CMSDK APB watchdog,
 driven by `drivers/watchdog/qemu.c`), so both paths can be tried in
-the emulator: `wdt stall main` ends in a core dump, and `wdt stall irq`
+the emulator: `pebble wdt stall main` ends in a core dump, and `pebble wdt stall irq`
 ends in a hardware reset that the next boot reports as a watchdog reset.

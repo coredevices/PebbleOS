@@ -12,17 +12,30 @@ ACTIONS = ("on", "off", "cycle", "status", "measure", "start", "stop")
 DEFAULT_MEASURE_S = 10.0
 
 
+def start_voltage(voltage, supply, device):
+    """The voltage to start the supply called ``supply`` at: ``voltage``,
+    else the voltage of the ``device`` it powers in the lab."""
+    if voltage is None and device is not None:
+        voltage = device.voltage
+    if voltage is None:
+        raise power.PowerError(
+            f"supply {supply} powers no device with a voltage in the lab: "
+            "pass --voltage"
+        )
+    return voltage
+
+
 class Power(PblCommand):
     group = "device"
 
     def __init__(self):
         super().__init__(
             "power",
-            "Power the watch from the lab's supply",
-            "Power the watch on, off or through a cycle, or measure the "
+            "Power the device from the lab's supply",
+            "Power the device on, off or through a cycle, or measure the "
             "current it draws, with the supply the lab wires to its battery "
             "terminals. A background process holds the supply from 'on' to "
-            "'off', so other commands run while the watch stays powered.",
+            "'off', so other commands run while the device stays powered.",
         )
 
     def do_add_parser(self, parser_adder):
@@ -36,20 +49,21 @@ class Power(PblCommand):
         parser.add_argument(
             "--supply",
             metavar="NAME",
-            help="The lab's supply to use (default: the watch's)",
+            help="The lab's supply to use (default: the device's)",
         )
         parser.add_argument(
             "--voltage",
             type=int,
             metavar="MV",
-            help="Voltage to supply, in millivolts (default: leave it as is)",
+            help="Voltage to supply, in millivolts (default: the device's from "
+            "the lab when on or cycle starts the supply, else leave it as is)",
         )
         parser.add_argument(
             "--off-time",
             type=float,
             default=power.DEFAULT_OFF_S,
             metavar="S",
-            help="How long cycle leaves the watch off (default: %(default)s s)",
+            help="How long cycle leaves the device off (default: %(default)s s)",
         )
         parser.add_argument(
             "--seconds",
@@ -80,30 +94,32 @@ class Power(PblCommand):
         if args.supply:
             if args.supply not in lab.supplies:
                 self.die(f"{lab.path}: no supply {args.supply!r}")
-            return lab.supplies[args.supply], None
+            return lab.supplies[args.supply], lab.powered_by(args.supply)
 
-        name = getattr(args, "watch", None)
+        name = getattr(args, "device", None)
         if name is not None:
-            watch = lab.watches.get(name)
-            if watch is None:
-                self.die(f"{lab.path}: no watch {name!r}")
+            device = lab.devices.get(name)
+            if device is None:
+                self.die(f"{lab.path}: no device {name!r}")
         else:
             build = self.build_dir(configured=False)
             if not build.configured:
-                self.die("no build to find the watch from: pass --watch or --supply")
-            watch = self.lab_watch(build)
-            if watch is None:
-                self.die(f"no watch in the lab runs {build.board}")
-        if watch.supply is None:
-            self.die(f"watch {watch.name} has no supply in the lab")
-        return lab.supplies[watch.supply], watch
+                self.die("no build to find the device from: pass --device or --supply")
+            device = self.lab_device(build)
+            if device is None:
+                self.die(f"no device in the lab runs {build.board}")
+        if device.supply is None:
+            self.die(f"device {device.name} has no supply in the lab")
+        return lab.supplies[device.supply], device
 
     def do_run(self, args, unknown):
-        entry, watch = self._lab_supply(args)
+        entry, device = self._lab_supply(args)
         if not args.json:
             what = f"supply {entry.name} ({entry.type}, {entry.port})"
-            if watch is not None:
-                what += f", powering watch {watch.name}"
+            if device is not None:
+                what += f", powering device {device.name}"
+                if device.voltage is not None:
+                    what += f" at {device.voltage} mV"
             self.inf(f"lab: {what}")
         if self.dry_run:
             return 0
@@ -111,8 +127,14 @@ class Power(PblCommand):
         self.wait_for_supply(entry)
         key = power.lock_key(entry.type, entry.port)
         try:
-            if args.action in ("on", "cycle"):
-                daemon.start(key, entry.type, entry.port, entry.name, args.voltage)
+            if args.action in ("on", "cycle") and not daemon.running(key):
+                daemon.start(
+                    key,
+                    entry.type,
+                    entry.port,
+                    entry.name,
+                    start_voltage(args.voltage, entry.name, device),
+                )
             elif not daemon.running(key):
                 if args.action == "status":
                     return self._print({"supply": entry.name, "running": False}, args)
@@ -147,6 +169,8 @@ class Power(PblCommand):
             reply = daemon.request(key, "start", name=args.name)
         elif args.action == "stop":
             reply = daemon.request(key, "stop", save=self._save_dir(args))
+        elif args.action == "off":
+            reply = daemon.stop(key)
         else:
             reply = daemon.request(key, args.action)
         return self._print(reply, args)

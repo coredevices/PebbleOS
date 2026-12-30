@@ -1,0 +1,56 @@
+# SPDX-FileCopyrightText: 2026 Core Devices LLC
+# SPDX-License-Identifier: Apache-2.0
+
+config FATFS
+    bool
+    help
+      Build the FatFs FAT file system library. Its user provides the
+      disk access, locking, heap and clock functions it calls.
+
+if FATFS
+
+config FATFS_VOLUMES
+    int "FAT volumes"
+    default 1
+    range 1 10
+    help
+      Number of FAT volumes that can be mounted at once.
+
+config FATFS_OPEN_OBJECTS
+    int "Open files and directories"
+    default 8
+    range 1 255
+    help
+      Number of files and directories open at once across all volumes,
+      tracked so that a file is not opened for writing twice, nor removed
+      or renamed while it is open.
+
+config FATFS_MAX_SECTOR_SIZE
+    int "Largest sector size"
+    default 512
+    range 512 4096
+    help
+      Largest sector size of a disk, in bytes: 512, 1024, 2048 or 4096.
+      Every open file keeps a buffer of this size.
+
+config FATFS_LFN
+    bool "Long file names"
+    default y
+    help
+      Long file names, in UTF-8, on the heap while in use. Without them,
+      names are 8.3 in code page 437.
+
+config FATFS_EXFAT
+    bool "exFAT"
+    depends on FATFS_LFN
+    help
+      Mount and, with FATFS_MKFS, create exFAT volumes, for disks larger
+      than FAT32 handles well.
+
+config FATFS_MKFS
+    bool "Formatting"
+    default y
+    help
+      Create FAT volumes on disks.
+
+endif # FATFS

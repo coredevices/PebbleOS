@@ -15,6 +15,12 @@ The console is set up during boot, before the device model, and is where the
 kernel's `pbl_print()` writes, such as the boot banner: see
 {doc}`../kernel/print`.
 
+Once the port is ready, output is queued in its transmit buffer, which the
+port's interrupt sends (see {doc}`../drivers/uart`): a log line costs a copy,
+and the writer waits only when the buffer is full. A restart or power-off sends
+what is queued first, and `pbl_console_panic()`, called on fatal errors, sends
+it and keeps the console polled from then on.
+
 With `CONFIG_CONSOLE_STDOUT`, the C library's standard output and error go to
 the console too, so `printf()` prints there, under the console lock. Picolibc
 writes one character at a time, so a log line can land in the middle of a
@@ -43,6 +49,11 @@ sequence from wedging the console.
 | `A` | Acknowledgment, of the sequence number in its payload |
 | `P` | The Pebble protocol |
 | `B` | Flash imaging |
+| `C` | CAN frames of the console CAN controller |
+
+Other channels have a receiver, defined with `PBL_CONSOLE_CHANNEL_DEFINE()`,
+whose function gets the payload of each new frame on the channel, and
+optionally every acknowledgment from the host.
 
 The host sends one frame at a time, and repeats it after a second without
 acknowledgment. The firmware handles a frame on SysWorkq and acknowledges it
@@ -54,7 +65,7 @@ harm if handled twice.
 The firmware sends with sequence number 0 and does not wait for the host. A
 damaged frame from the firmware leaves a hole in the stream, so the host ends
 the session and opens another. Log messages from interrupts wait in a ring
-buffer until KernelMain can write them, to stay out of the middle of a frame.
+buffer until the main task can write them, to stay out of the middle of a frame.
 
 ## Pebble protocol
 
@@ -65,8 +76,11 @@ restart.
 
 ## Flash imaging
 
-`pbl image_resources` and `pbl image_recovery` use this channel where sftool is
-not used. The firmware enables it with the console (`CONFIG_CONSOLE_IMAGING`). The payload starts with an opcode, and integers are little-endian:
+This channel lets the host write regions of flash (`CONFIG_CONSOLE_IMAGING`).
+The application defines the regions with `PBL_CONSOLE_IMAGING_REGION_DEFINE()`
+(`pbl/console/imaging.h`), each with an ID, a function returning its extents and
+an optional one run once it is written. The payload starts with an opcode, and
+integers are little-endian:
 
 | Opcode | Arguments | Response |
 |---|---|---|
@@ -76,8 +90,8 @@ not used. The firmware enables it with the console (`CONFIG_CONSOLE_IMAGING`). T
 | 4, query a region | region (u8) | 131, address, length (u32) |
 | 5, finalize a region | region (u8) | 132 |
 
-Regions are 1 for the recovery firmware and 2 for the resources. Any command
-can respond with 193 if it fails.
+Querying or finalizing a region that is not defined responds with 193, as does
+any command that fails.
 
 ## Reading from the watch
 

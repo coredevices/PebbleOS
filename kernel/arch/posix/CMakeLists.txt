@@ -5,13 +5,10 @@ pbl_library_sources(
   cycle.c
   mcu.c
 )
-if(CONFIG_ARCH_POSIX_FIBERS)
-  pbl_library_sources(fiber.c)
-else()
-  pbl_library_sources(
-    arch.c
-    native.c
-  )
-endif()
+pbl_library_sources_ifdef(CONFIG_ARCH_POSIX_FIBERS fiber.c)
+pbl_library_sources_ifndef(CONFIG_ARCH_POSIX_FIBERS
+  arch.c
+  native.c
+)
 
 pbl_include_directories(include)

@@ -6,6 +6,7 @@
 #include <string.h>
 
 #include <pbl/drivers/clk/cal.h>
+#include <pbl/drivers/clk/driver.h>
 #include <pbl/kernel/irq.h>
 #include <pbl/kernel/thread.h>
 #include <pbl/kernel/time.h>
@@ -20,8 +21,8 @@ PBL_LOG_MODULE_DECLARE(driver_clk, CONFIG_DRIVER_CLK_LOG_LEVEL);
 
 static const struct pbl_clk_cal *s_cals;
 
-static double prv_gate_s(const struct pbl_clk_cal *cal, uint32_t cycles) {
-  return cycles / (cal->state->rate_mhz / 1000.0);
+static float prv_gate_s(const struct pbl_clk_cal *cal, uint32_t cycles) {
+  return (float)cycles / (float)(uint32_t)(cal->state->rate_mhz / 1000U);
 }
 
 static void prv_set_rate(const struct pbl_clk_cal *cal, uint64_t mhz) {
@@ -32,19 +33,19 @@ static void prv_set_rate(const struct pbl_clk_cal *cal, uint64_t mhz) {
 }
 
 static void prv_publish(const struct pbl_clk_cal *cal) {
-  double hz = pbl_freq_track_get(&cal->state->ft);
+  float hz = pbl_freq_track_get(&cal->state->ft);
 
   if (cal->state->held_mhz == 0U) {
-    prv_set_rate(cal, (uint64_t)llround(hz * 1000.0));
+    prv_set_rate(cal, (uint64_t)llroundf(hz * 1000.0f));
   }
 }
 
-static void prv_feed(const struct pbl_clk_cal *cal, double hz) {
+static void prv_feed(const struct pbl_clk_cal *cal, float hz) {
   struct pbl_clk_cal_state *st = cal->state;
 
   if (pbl_freq_track_update(&st->ft, hz, cal->gate_cycles / hz, pbl_uptime_ms()) != 0) {
     st->rejected++;
-    PBL_LOG_DBG("Rejected %d mHz", (int)llround(hz * 1000.0));
+    PBL_LOG_DBG("Rejected %d mHz", (int)lroundf(hz * 1000.0f));
     return;
   }
 
@@ -59,7 +60,7 @@ static void prv_schedule(const struct pbl_clk_cal *cal, uint32_t ms) {
 static void prv_timer_cb(struct pbl_timer *timer) {
   struct pbl_clk_cal_state *st = PBL_CONTAINER_OF(timer, struct pbl_clk_cal_state, timer);
   const struct pbl_clk_cal *cal = st->cal;
-  double hz;
+  float hz;
   int ret;
 
   if (st->paused) {
@@ -71,7 +72,7 @@ static void prv_timer_cb(struct pbl_timer *timer) {
     ret = cal->ops->start(cal, cal->gate_cycles);
     if (ret == 0) {
       st->gate_running = true;
-      prv_schedule(cal, (uint32_t)(prv_gate_s(cal, cal->gate_cycles) * 1000.0) + 1U);
+      prv_schedule(cal, (uint32_t)(prv_gate_s(cal, cal->gate_cycles) * 1000.0f) + 1U);
       return;
     }
     if (ret == -EBUSY && st->retries < MAX_RETRIES) {
@@ -105,12 +106,12 @@ static void prv_timer_cb(struct pbl_timer *timer) {
   prv_schedule(cal, (st->accepted > 0U) ? cal->period_ms : RETRY_MS);
 }
 
-void pbl_clk_cal_start(const struct pbl_clk_cal *cal, double nominal_hz) {
+void pbl_clk_cal_start(const struct pbl_clk_cal *cal, float nominal_hz) {
   struct pbl_clk_cal_state *st = cal->state;
 
   st->cal = cal;
   pbl_freq_track_init(&st->ft, cal->params);
-  st->rate_mhz = (uint64_t)llround(nominal_hz * 1000.0);
+  st->rate_mhz = (uint64_t)llroundf(nominal_hz * 1000.0f);
   pbl_timer_init(&st->timer, prv_timer_cb);
 
   pbl_irq_lock();
@@ -133,7 +134,7 @@ const struct pbl_clk_cal *pbl_clk_cal_find(const char *name) {
 }
 #endif
 
-int pbl_clk_cal_sample(const struct pbl_clk_cal *cal, uint32_t cycles, double *hz) {
+int pbl_clk_cal_sample(const struct pbl_clk_cal *cal, uint32_t cycles, float *hz) {
   struct pbl_clk_cal_state *st = cal->state;
   int ret = -EBUSY;
 
@@ -157,7 +158,7 @@ int pbl_clk_cal_sample(const struct pbl_clk_cal *cal, uint32_t cycles, double *h
     }
   }
   if (ret == 0) {
-    pbl_thread_sleep(PBL_MSEC((uint32_t)(prv_gate_s(cal, cycles) * 1000.0) + 1U));
+    pbl_thread_sleep(PBL_MSEC((uint32_t)(prv_gate_s(cal, cycles) * 1000.0f) + 1U));
     ret = cal->ops->finish(cal, cycles, hz);
     while (ret == -EINPROGRESS) {
       pbl_thread_sleep(PBL_MSEC(POLL_MS));
@@ -186,12 +187,12 @@ void pbl_clk_cal_get_status(const struct pbl_clk_cal *cal, struct pbl_clk_cal_st
   const struct pbl_clk_cal_state *st = cal->state;
 
   pbl_irq_lock();
-  double hz = pbl_freq_track_get(&st->ft);
+  float hz = pbl_freq_track_get(&st->ft);
 
   *status = (struct pbl_clk_cal_status){
-    .tracked_mhz = (uint64_t)llround(hz * 1000.0),
+    .tracked_mhz = (uint64_t)llroundf(hz * 1000.0f),
     .rate_mhz = st->rate_mhz,
-    .sigma_ppb = (uint32_t)llround(pbl_freq_track_get_dev(&st->ft) * 1e9),
+    .sigma_ppb = (uint32_t)lroundf(pbl_freq_track_get_dev(&st->ft) * 1e9f),
     .accepted = st->accepted,
     .rejected = st->rejected,
     .failed = st->failed,

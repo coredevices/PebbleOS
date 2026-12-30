@@ -16,12 +16,13 @@ sem.c          counting semaphore
 msgq.c         message queue
 poll.c         poll group
 irq.c          nestable interrupt lock
-debug.c        thread walk, saved registers, stack and run-time stats
+debug.c        thread walk, saved PC and return address, stack and run-time stats
 kernel.h       the interface between the objects, the scheduler and the arch
 arch/arch.h    what an arch must provide
 arch/arm/      Cortex-M port: context switch, SVC, MPU, idle
+arch/riscv/    RISC-V port: trap entries, context switch, CLIC and PLIC
 arch/posix/    host port: threads are pthreads, time is virtual; for tests
-kernel_test.h  harness entry points used by tests/kernel
+kernel_test.h  harness entry points used by tests/unit/kernel
 ```
 
 ## Design
@@ -53,12 +54,13 @@ the higher of its base priority and the most urgent waiter of any of them,
 worked out again when it unlocks one and when a waiter gives up. A boosted
 thread is re-sorted in its ready list or wait queue.
 
-**Interrupts.** The kernel's own critical sections raise BASEPRI to
-`CONFIG_KERNEL_IRQ_PRIO_MAX_SYSCALL` with `arch_irq_lock()`, which returns
+**Interrupts.** The kernel's own critical sections raise BASEPRI to the
+level of interrupt priority 0 with `arch_irq_lock()`, which returns
 the previous level for `arch_irq_unlock()` to restore: a few inline
 instructions, and nothing to keep count of. `pbl_irq_lock()` is that plus a
-nesting counter, for callers with nowhere to keep the key. ISRs above that
-priority may not call the kernel. Object operations run under that lock;
+nesting counter, for callers with nowhere to keep the key. Zero-latency
+ISRs, above that level, may not call the kernel. They take the most
+urgent level, above the configurable faults, as radio schedulers require. Object operations run under that lock;
 there is no separate scheduler lock inside the kernel. `pbl_sched_lock()` defers switches until unlocked.
 
 **Idle.** The idle thread yields to other threads at its priority, then
@@ -119,6 +121,63 @@ ARMv8-M, as `pbl_mpu_user_ro_write()` does, so PendSV only does it when
 switching to an unprivileged thread other than the last one, and a thread
 sets it when it first drops privilege.
 
+## RISC-V arch
+
+The port runs in machine mode, without an MPU (no `ARCH_HAS_MPU`) or
+unprivileged threads. It sticks to what the RISC-V specifications define;
+what a core does its own way comes in as capabilities its CPU option selects,
+and what its vendor adds, such as custom CSRs, through `riscv_cpu.h`, which
+the vendor's directory, `kernel/arch/riscv/vendor/<vendor>`, provides:
+
+| Capability | Meaning |
+| --- | --- |
+| `RISCV_CLIC` | A CLIC, vectoring every line in hardware through `mtvt`. `RISCV_CLIC_INTCTL_BITS` and `RISCV_CLIC_IRQ_OFFSET` give the level bits it implements and the `mcause` code of its first line. |
+| `RISCV_PLIC` | A PLIC for the lines, next to the timer and software interrupts of the core, all trapping to `mtvec`. `RISCV_PLIC_PRIORITIES` gives the priorities it implements. |
+| `RISCV_HW_STACKING` | On an interrupt, the core stacks `ra`, `t0`-`t2` and `a0`-`a5`, then the `mcause` and `mepc` of the trap it was in. `mret` returns as the current `mcause` and `mepc` say, then takes them all back. Bit 0 of the stacked `mepc` tells that the core moved `sp` 4 bytes down first, to align the frame on 8. |
+| `RISCV_WFI_NEEDS_MIE` | The core only wakes from `wfi` with interrupts unmasked. The trap entry returns the interrupt that ends the idle `wfi` to the idle code, masked and still pending, so it is taken once idling is over, as on a core that wakes masked. |
+| `RISCV_CPU_CYCLE_COUNTER` | `mcycle` does not count: the CPU provides the cycle counter. |
+
+A core has a CLIC or a PLIC, and each has its trap entry.
+
+The one for a CLIC (`kernel/arch/riscv/trap.S`) handles cores that
+stack in hardware. Every `mtvt` entry is the trap entry, which faults on
+exceptions and otherwise calls the line's `pbl_isr_<n>` from
+`arch_riscv_irq_table`, on the ISR stack for the outermost interrupt, with
+interrupts unmasked so that more urgent levels preempt it. The lowest CLIC
+level is the threads', which no interrupt preempts. `PBL_IRQ_CONNECT()`
+priorities map to the levels above the switch's, 0 the most urgent.
+
+The first level above the threads' is the thread switch's own, a line the CPU
+raises (`riscv_cpu_switch_raise()`), as PendSV is on ARM: it only ever
+interrupts a thread, so every switched-out thread holds the frame the core
+stacked, with `s0`, `s1` and the `mepc` and `mcause` to return with below it,
+and `mret` resumes any of them. A new thread starts from such a context, made
+up. The kernel lock clears `mstatus.MIE`, masking every interrupt. A core may
+take the switch a few cycles after unmasking: a thread that unmasks with one
+pending waits for it (`riscv_cpu_switch_pending()`), or it would run on past
+where it blocked.
+
+The one for a PLIC (`kernel/arch/riscv/trap_plic.S`) handles RV32I cores
+that stack nothing: it stacks `ra`, `t0`-`t6` and `a0`-`a7` itself. The
+machine timer is interrupt 0, which is no PLIC source, and the others are
+the PLIC sources of their number, claimed one after the other on the ISR
+stack (`kernel/arch/riscv/plic.c`). Handlers run with interrupts masked, so
+`PBL_IRQ_CONNECT()` priorities, mapped to the PLIC's with 0 the most urgent,
+only order the lines pending together, and there is no thread switch to keep
+from preempting a handler: the switch is the software interrupt of the core,
+which the CPU raises too, and it stacks `s0`-`s11` and `mepc` below the frame.
+
+The Nordic VPR (`CPU_NORDIC_VPR`) has a CLIC and the three capabilities
+below it. Its vendor
+directory, `kernel/arch/riscv/vendor/nordic`, raises the switch through a VEVIF
+task, the last one, and counts cycles with VTIM, its two 16-bit timers combined,
+both custom CSRs.
+
+The QEMU rv32 CPU (`CPU_QEMU_RV32`) is an RV32IMAC core with a PLIC. Its
+vendor directory, `kernel/arch/riscv/vendor/qemu`, raises the switch through
+the software interrupt of its CLINT, and counts cycles with the CLINT timer,
+which follows real time where `mcycle` follows the host.
+
 ## POSIX arch and tests
 
 Each kernel thread is a pthread; exactly one runs at a time, and control
@@ -126,7 +185,7 @@ passes when the kernel would switch. Interrupts are simulated: a test wraps
 calls in `pbl_test_isr_enter()`/`exit()` and delivers ticks with
 `pbl_test_tick()`. When every thread is blocked, the idle hook jumps the
 clock to the next timeout. This makes the scheduling decisions exactly
-reproducible, so `tests/kernel/test_kernel.c` can assert trace
+reproducible, so `tests/unit/kernel/test_kernel.c` can assert trace
 strings such as "lhLHMd" for the priority-inheritance scenario.
 
 ## Compared with other kernels
@@ -178,7 +237,7 @@ Not done, on purpose or for later:
 ## Benchmarks
 
 The numbers below come from a throwaway micro-benchmark harness that ran in
-place of KernelMain on QEMU; it is not kept in the tree. Times came from the
+place of the main thread on QEMU; it is not kept in the tree. Times came from the
 tick counter refined with the SysTick down-counter, so they are QEMU virtual
 time: only the relative numbers between the two backends on the same board
 mean anything.
@@ -215,19 +274,19 @@ Reading the numbers:
   measurement) so that FreeRTOS's idle task can reclaim deleted TCBs; the
   kernel needs no reclamation since the thread object is static.
 
-Code size of the kernel library alone (`arm-none-eabi-size`, `-Os`):
+Code size of the kernel library alone (the toolchain's `size`, `-Os`):
 
 | Board | FreeRTOS shim + FreeRTOS | Native |
 | --- | --- | --- |
-| qemu_gabbro (Cortex-M33) | 12541 text / 57 data / 744 bss | 4725 text / 0 data / 1218 bss |
-| qemu_flint (Cortex-M4) | 12403 text / 57 data / 744 bss | 4725 text / 0 data / 1218 bss |
+| QEMU, Gabbro (Cortex-M33) | 12541 text / 57 data / 744 bss | 4725 text / 0 data / 1218 bss |
+| QEMU, Flint (Cortex-M4) | 12403 text / 57 data / 744 bss | 4725 text / 0 data / 1218 bss |
 
 The native bss is mostly the 1 KiB idle stack; the shim's idle task stack
 comes out of the FreeRTOS heap instead.
 
 ## Verification
 
-- `tests/kernel/test_kernel`: 18 host tests on the POSIX arch.
-- qemu_gabbro and qemu_flint: boot to the watchface, launch an app from the
+- `tests/unit/kernel/test_kernel`: 18 host tests on the POSIX arch.
+- QEMU, Gabbro and Flint: boot to the watchface, launch an app from the
   launcher and back out, a gdb breakpoint sweep on every assert and fault
   entry point, and the benchmark suite. Not yet run on real hardware.

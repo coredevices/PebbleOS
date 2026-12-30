@@ -1,0 +1,79 @@
+From 0000000000000000000000000000000000000000 Mon Sep 17 00:00:00 2001
+From: Gerard Marull-Paretas <gerard@teslabs.com>
+Date: Tue, 15 Dec 2026 10:00:00 +0100
+Subject: [PATCH] dt-bindings: input: pwm-vibrator: Add bidirectional
+
+Some vibration motors are driven through an H-bridge from a single PWM
+channel in locked anti-phase: a 50% duty cycle applies no average
+voltage, and moving away from it towards 100% or 0% drives the motor in
+either direction, which also allows braking it. Add a boolean property
+to describe such a drive, which then has no direction channel.
+---
+ input/pwm-vibrator.yaml | 35 +++++++++++++++++++++++++++++++++++
+ 1 file changed, 35 insertions(+)
+
+diff --git a/input/pwm-vibrator.yaml b/input/pwm-vibrator.yaml
+index 6398534..cdb3b4a 100644
+--- a/input/pwm-vibrator.yaml
++++ b/input/pwm-vibrator.yaml
+@@ -18,6 +18,10 @@ description: >
+   driven at fixed duty cycle. If available this is can be used to increase
+   the vibration effect of some devices.
+ 
++  Alternatively the enable PWM channel may drive the motor in both
++  directions through an H-bridge, in locked anti-phase: see the
++  bidirectional property.
++
+ properties:
+   compatible:
+     const: pwm-vibrator
+@@ -41,11 +45,31 @@ properties:
+       Duty cycle of the direction PWM channel in nanoseconds,
+       defaults to 50% of the channel's period.
+ 
++  bidirectional:
++    type: boolean
++    description: >
++      The enable PWM channel drives the motor through an H-bridge in locked
++      anti-phase: a 50% duty cycle applies no average voltage, and the
++      strength increases towards 100% in one direction and towards 0% in
++      the other. Driving the opposite direction brakes the motor.
++
+ required:
+   - compatible
+   - pwm-names
+   - pwms
+ 
++allOf:
++  - if:
++      required:
++        - bidirectional
++    then:
++      properties:
++        pwm-names:
++          maxItems: 1
++        pwms:
++          maxItems: 1
++        direction-duty-cycle-ns: false
++
+ additionalProperties: false
+ 
+ examples:
+@@ -57,3 +81,14 @@ examples:
+         pwm-names = "enable", "direction";
+         direction-duty-cycle-ns = <1000000000>;
+     };
++
++  - |
++    #include <dt-bindings/gpio/gpio.h>
++
++    vibrator {
++        compatible = "pwm-vibrator";
++        pwms = <&pwm10 0 45454 0>;
++        pwm-names = "enable";
++        enable-gpios = <&gpiof 4 GPIO_ACTIVE_HIGH>;
++        bidirectional;
++    };
+-- 
+2.45.2
+

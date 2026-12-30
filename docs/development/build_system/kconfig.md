@@ -8,23 +8,46 @@ sources and the CMake build.
 
 ## Configuration tree
 
-The root of the tree is the application's `Kconfig`, `pebble/Kconfig` for the
+The root of the tree is the application's `Kconfig`, `pebble/apps/normal/Kconfig` for the
 firmware, or the top-level `Kconfig` for an application without one. Both
 source `Kconfig.pebbleos`, which sources the rest of the tree:
 
 - `soc/*/Kconfig.defconfig` and `subsys/bluetooth/Kconfig.defconfig`
   first, so their defaults win over the ones given with the definitions;
-- `soc/Kconfig`, with the SoC and CPU symbols;
-- the board's files, only for the selected board and revision:
-  `boards/<board>/Kconfig`, `Kconfig.<revision>`, `Kconfig.defconfig` and
-  `Kconfig.defconfig.<revision>`;
+- `soc/Kconfig`, with the SoC and CPU symbols, from the vendor directories
+  (see [](#kconfig-socs));
+- the board's files, only for the selected board, revision, core and board
+  variant: `boards/<board>/Kconfig`, `Kconfig.<revision>`, `Kconfig.<core>`,
+  `Kconfig.<board variant>`, `Kconfig.<core>_<board variant>`, then the same
+  `Kconfig.defconfig` files;
 - `lib/c`, `kernel`, `subsys`, `drivers` and `third_party`, each with
   a `Kconfig` that sources its own subdirectories.
 
 A symbol is defined next to the code it enables: a driver class's
-`Kconfig` lives in `drivers/<class>/`, a subsystem's in `subsys/<name>/`.
+`Kconfig` lives in `drivers/<class>/`, with one `Kconfig.<driver>` per
+driver next to it, a subsystem's in `subsys/<name>/`.
 {doc}`../../reference/kconfig` lists every option, with its dependencies,
 defaults and location.
+
+(kconfig-socs)=
+
+### SoCs
+
+A series of SoCs has its code and its Kconfig in `soc/<vendor>/<series>/`,
+as `soc/sifli/sf32lb52x`, the QEMU machine `soc/qemu/pebble` and the host
+`soc/native/posix`:
+
+| File | Contents |
+| --- | --- |
+| `soc/<vendor>/<series>/Kconfig.soc` | The SoCs of the series, entries of the SoC choice a board picks in its `defconfig`. Each selects its series, and its CPU where the SoCs of a series differ in it |
+| `soc/<vendor>/<series>/Kconfig` | The series symbol, what the series selects, and its options |
+| `soc/<vendor>/<series>/Kconfig.defconfig` | The defaults the series gives to common symbols |
+| `soc/<vendor>/Kconfig` | The family symbol, `SOC_FAMILY_<VENDOR>`, which its series select, and the options of every series of the family |
+
+`soc/<vendor>/Kconfig.soc` and `soc/<vendor>/Kconfig.defconfig` source those of
+the series, and `soc/Kconfig` those of every vendor directory.
+`soc/CMakeLists.txt` builds the directory of the selected family, which builds
+that of the selected series.
 
 ## Configuration fragments
 
@@ -34,26 +57,23 @@ A build's configuration is resolved from these fragments, in this order:
 | --- | --- |
 | `boards/<board>/defconfig` | What the board is: SoC, boot chain and console |
 | `boards/<board>/defconfig.<revision>` | What a revision changes |
-| `boards/<board>/defconfig.<board variant>` | What a board variant (`native_emery/wasm`) changes |
-| `pebble/prj.conf` | Driver classes, subsystems, services and features every firmware enables |
-| `pebble/prj_<variant>.conf` | What the `normal` or `prf` variant adds or removes |
-| `pebble/boards/<board>.conf` | What the firmware enables or tunes on one board, and the SDK platform it offers there |
-| `pebble/boards/<board>_<variant>.conf` | The same, for one variant only |
+| `boards/<board>/defconfig.<core>` | What a core (`stm32h747i_disco/m4`) changes |
+| `boards/<board>/defconfig.<board variant>` | What a board variant (`native/wasm`) changes |
+| `boards/<board>/defconfig.<core>_<board variant>` | What a board variant changes on one core (`<board>/<core>/<board variant>`) |
+| `pebble/apps/normal/prj.conf` | Driver classes, subsystems, services and features the firmware enables |
+| `pebble/apps/normal/boards/<board>.conf` | What the firmware enables or tunes on one board, and the SDK platform it offers there |
 | `<build>/menuconfig.conf` | Changes made with {doc}`../../pbl/menuconfig` |
 | `-DCONFIG_<SYMBOL>=<value>` | Overrides given when configuring |
 
-The `pebble/` fragments are the firmware's. Another application brings the same
-files from its own directory instead, see {doc}`applications`.
+The `pebble/apps/normal/` fragments are the firmware's. Another application, such
+as the recovery firmware in `pebble/apps/prf`, brings the same files from its own
+directory instead, see {doc}`applications`.
 
 Overrides are passed to {doc}`../../pbl/configure` or to CMake:
 
 ```shell
-pbl configure --board obelix@pvt -DCONFIG_RELEASE=y
+pbl configure --board obelix@pvt -DCONFIG_RELEASE=y pebble/apps/normal
 ```
-
-The variant is selected with `--variant` (`-DVARIANT=`), not by setting
-`CONFIG_RECOVERY_FW` directly; `prj_prf.conf` sets it, and the build stops
-if the two disagree.
 
 The fragments add to each other: a symbol can be assigned in only one of
 them, and a later fragment cannot change what an earlier one set. To change

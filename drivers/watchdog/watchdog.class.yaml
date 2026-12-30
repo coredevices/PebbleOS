@@ -1,0 +1,9 @@
+# SPDX-FileCopyrightText: 2026 Core Devices LLC
+# SPDX-License-Identifier: Apache-2.0
+
+class: watchdog
+type: struct pbl_watchdog
+include: pbl/drivers/watchdog.h
+driver-include: pbl/drivers/watchdog/driver.h
+roles:
+  watchdog: WATCHDOG

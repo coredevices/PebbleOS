@@ -4,18 +4,16 @@
 #include <pbl/devicetree.h>
 #include <pbl/drivers/memc/sf32lb_mpi.h>
 
-int pbl_sf32lb_mpi_prepare(const struct pbl_sf32lb_mpi *mpi) {
+int pbl_memc_sf32lb_mpi_prepare(const struct pbl_memc_sf32lb_mpi *mpi) {
   int ret;
 
   if (mpi->state->prepared) {
     return 0;
   }
 
-  if (mpi->pinctrl.states[PBL_PINCTRL_STATE_DEFAULT] != nullptr) {
-    ret = pbl_pinctrl_select_state(&mpi->pinctrl, PBL_PINCTRL_STATE_DEFAULT);
-    if (ret != 0) {
-      return ret;
-    }
+  ret = pbl_pinctrl_select_state(&mpi->pinctrl, PBL_PINCTRL_STATE_DEFAULT);
+  if (ret != 0) {
+    return ret;
   }
 
   ret = pbl_clk_assign(mpi->assigned);
