@@ -251,6 +251,7 @@ static void prv_assert_glyph_as_read(FontInfo *font_info, Codepoint codepoint) {
   pbl_test_assert(location.font_res == expected_location.font_res);
 }
 
+#if CONFIG_GRAPHICS_TEXT_GLYPH_CACHE_BITMAP_SIZE > 0
 // Text is drawn again on every frame: the glyphs of a language pack are in a file, slow to read
 PBL_TEST(text_resources, glyphs_are_read_once) {
   pbl_test_assert(text_resources_init_font(0, RESOURCE_ID_GOTHIC_18, RESOURCE_ID_GOTHIC_18_EXTENDED,
@@ -265,6 +266,7 @@ PBL_TEST(text_resources, glyphs_are_read_once) {
   }
   pbl_test_assert_eq(fake_flash_read_count(), reads);
 }
+#endif
 
 // More glyphs than the cache holds, of the font and of its extension, some with a bitmap too large
 // for the cache
@@ -292,6 +294,19 @@ PBL_TEST(text_resources, bitmap_loads_after_metadata) {
   }
   for (Codepoint c = 'a'; c <= 'z'; c++) {
     prv_assert_glyph_as_read(&s_font_info, c);
+  }
+}
+
+// Decoding a compressed glyph replaces its number of RLE units with its height, which must not be
+// taken for the units when the glyph comes from the cache. The fixtures have no compressed font:
+// any bitmap also decodes as RLE units.
+PBL_TEST(text_resources, cached_compressed_glyphs_are_as_read) {
+  pbl_test_assert(text_resources_init_font(0, RESOURCE_ID_GOTHIC_18, 0, &s_font_info));
+  s_font_info.base.md.version |= VERSION_FIELD_FEATURE_RLE4;
+  for (int pass = 0; pass < 2; pass++) {
+    for (Codepoint c = 'a'; c <= 'z'; c++) {
+      prv_assert_glyph_as_read(&s_font_info, c);
+    }
   }
 }
 
@@ -448,6 +463,7 @@ PBL_TEST(text_resources, extended_font) {
   pbl_test_assert_mem_eq(chinese_wildcard_bytes, glyph->data, glyph_size_bytes);
 }
 
+#if CONFIG_GRAPHICS_DRAW_FORMAT_8BIT
 PBL_TEST(text_resources, test_emoji_font) {
   uint32_t gothic_18_emoji_handle = RESOURCE_ID_GOTHIC_18_EMOJI;
   pbl_test_assert(text_resources_init_font(0, gothic_18_emoji_handle, 0, &s_font_info));
@@ -462,6 +478,7 @@ PBL_TEST(text_resources, test_emoji_font) {
   pbl_test_assert_eq(glyph->header.height_px, 9);
   pbl_test_assert_eq(glyph->header.horiz_advance, 10);
 }
+#endif
 
 void DISABLED_test_text_resources__test_emoji_fallback(void) {
   const uint8_t phone_bytes[] = {0xfe, 0x81, 0x81, 0x3c, 0x66, 0x42,

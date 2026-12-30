@@ -84,6 +84,7 @@ pebble_unit_test(test_text_resources
     tests/unit/support/fakes/fake_rtc.c
     pebble/tests/unit/support/fakes/fake_tz_storage.c
     pebble/tests/unit/applib/test_text_resources_font_stub.c
+  PLATFORMS default flint
 )
 
 pebble_unit_test(test_system_resource_language_fonts
