@@ -20,6 +20,7 @@
 #include <pebble/services/clock.h>
 #include <pebble/shell/sdk/shell_sdk.h>
 #include <pebble/shell/sdk/watchface.h>
+#include <pebble/shell/system_theme.h>
 #include <pebble/ui/app_window_stack.h>
 
 typedef struct SdkAppData {
@@ -36,7 +37,7 @@ static void prv_sdk_home_update_proc(Layer *layer, GContext *ctx) {
   const int time_max_y = grect_get_max_y(&data->time_text_layer.layer.frame);
   const int line_top_margin = 14;
   const int line_stroke_width = 2;
-  graphics_context_set_fill_color(ctx, GColorBlack);
+  graphics_context_set_fill_color(ctx, system_theme_get_fg_color());
   graphics_fill_rect(ctx,
                      &GRect(0, time_max_y + line_top_margin, PBL_DISPLAY_WIDTH, line_stroke_width));
 }
@@ -96,6 +97,7 @@ static void prv_init(void) {
   text_layer_set_text_alignment(time_text_layer, GTextAlignmentCenter);
   text_layer_set_overflow_mode(time_text_layer, GTextOverflowModeWordWrap);
   text_layer_set_background_color(&data->time_text_layer, GColorClear);
+  text_layer_set_text_color(&data->time_text_layer, system_theme_get_fg_color());
   layer_add_child(&window->layer, &time_text_layer->layer);
 
   const int time_padding = 22;
@@ -107,6 +109,7 @@ static void prv_init(void) {
   text_layer_set_font(info_text_layer, fonts_get_system_font(FONT_KEY_GOTHIC_24_BOLD));
   text_layer_set_text_alignment(info_text_layer, GTextAlignmentCenter);
   text_layer_set_background_color(&data->info_text_layer, GColorClear);
+  text_layer_set_text_color(&data->info_text_layer, system_theme_get_fg_color());
   layer_add_child(&window->layer, &info_text_layer->layer);
 
 #if PBL_ROUND
@@ -116,7 +119,8 @@ static void prv_init(void) {
 
   app_state_set_user_data(data);
 
-  window_set_background_color(window, PBL_IF_COLOR_ELSE(GColorLightGray, GColorWhite));
+  window_set_background_color_follows_theme(window, true /* dimmed */);
+  window_set_background_black_when_dark(window);
   tick_timer_service_subscribe(SECOND_UNIT, prv_handle_tick_timer);
 
   prv_update_ui(data);

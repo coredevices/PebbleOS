@@ -362,7 +362,10 @@ static void prv_init(void) {
     };
     peek_layer_set_icon(peek_layer, &timeline_res);
     peek_layer_set_title(peek_layer, pbl_i18n_get("Add contacts in\nmobile app", data));
-    peek_layer_set_background_color(peek_layer, GColorLightGray);
+    peek_layer_set_background_color(peek_layer,
+                                    system_theme_is_dark_mode() ? GColorBlack : GColorLightGray);
+    peek_layer_set_text_color(peek_layer, system_theme_get_fg_color());
+    kino_layer_set_colors_follow_theme(&peek_layer->kino_layer);
     peek_layer_play(peek_layer);
     layer_add_child(window_root_layer, &peek_layer->layer);
   }

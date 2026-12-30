@@ -14,6 +14,7 @@
 #include <pebble/process_state/app_state/app_state.h>
 #include <pebble/services/clock.h>
 #include <pebble/services/time.h>
+#include <pebble/shell/system_theme.h>
 #include <pebble/ui/app_window_stack.h>
 #include <pebble/ui/kino/layer.h>
 #include <pebble/ui/ui.h>
@@ -66,7 +67,8 @@ static void init(void) {
   s_low_power_data = app_malloc_check(sizeof(*s_low_power_data));
 
   window_init(&s_low_power_data->low_power_window, "Low Power");
-  window_set_background_color(&s_low_power_data->low_power_window, GColorLightGray);
+  window_set_background_color(&s_low_power_data->low_power_window,
+                              system_theme_is_dark_mode() ? GColorBlack : GColorLightGray);
   app_window_stack_push(&s_low_power_data->low_power_window, true /* Animated */);
 
 #if PBL_DISPLAY_HEIGHT >= 200
@@ -95,14 +97,16 @@ static void init(void) {
   kino_layer_set_reel_with_resource(&s_low_power_data->low_power_kino_layer,
                                     RESOURCE_ID_BATTERY_NEEDS_CHARGING);
   kino_layer_set_alignment(&s_low_power_data->low_power_kino_layer, GAlignBottom);
+  kino_layer_set_colors_follow_theme(&s_low_power_data->low_power_kino_layer);
   // Hide the icon's rounded bottom cap
   s_low_power_data->low_power_kino_layer.layer.frame.origin.y += 2;
   layer_add_child(&s_low_power_data->low_power_window.layer,
                   &s_low_power_data->low_power_kino_layer.layer);
 
-  text_layer_init_with_parameters(
-      &s_low_power_data->low_power_time_layer, &s_low_power_data->low_power_window.layer.frame,
-      nullptr, text_font, GColorBlack, GColorClear, text_alignment, text_overflow_mode);
+  text_layer_init_with_parameters(&s_low_power_data->low_power_time_layer,
+                                  &s_low_power_data->low_power_window.layer.frame, nullptr,
+                                  text_font, system_theme_get_fg_color(), GColorClear,
+                                  text_alignment, text_overflow_mode);
   layer_set_frame(&s_low_power_data->low_power_time_layer.layer, &text_frame);
   layer_add_child(&s_low_power_data->low_power_window.layer,
                   &s_low_power_data->low_power_time_layer.layer);
@@ -122,8 +126,8 @@ static void init(void) {
     .size = {PBL_DISPLAY_WIDTH, date_font_height},
   };
   text_layer_init_with_parameters(&s_low_power_data->low_power_date_layer, &date_frame, nullptr,
-                                  date_font, GColorBlack, GColorClear, text_alignment,
-                                  text_overflow_mode);
+                                  date_font, system_theme_get_fg_color(), GColorClear,
+                                  text_alignment, text_overflow_mode);
   layer_add_child(&s_low_power_data->low_power_window.layer,
                   &s_low_power_data->low_power_date_layer.layer);
 
