@@ -19,7 +19,7 @@ def platform_info_initializer(desc, app_memory=None, max_display=None):
     binary's display size is the largest it draws to, and its features are
     those it requires; `app_memory` and `max_display` are what its project
     asks for in place of the defaults."""
-    from pebble_sdk_platform import ABIS, FEATURES, flexible_max_display
+    from pebble_sdk_platform import FEATURES, abi_number, flexible_max_display
 
     flexible = desc.get("flexible", False)
     display = desc["display"]
@@ -38,7 +38,7 @@ def platform_info_initializer(desc, app_memory=None, max_display=None):
     fields = (
         "PROCESS_PLATFORM_INFO_VERSION",
         "sizeof(PebblePlatformInfo)",
-        str(ABIS.index(desc["abi"]) + 1),
+        str(abi_number(desc["abi"])),
         str(shape),
         str(width),
         str(height),

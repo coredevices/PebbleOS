@@ -3,9 +3,38 @@
 
 mainmenu "USB mass storage sample"
 
-source "Kconfig.pebbleos"
+choice SAMPLE_DISK
+    prompt "Disk"
+    default SAMPLE_DISK_RAM
+    help
+      The disk the host is given.
+
+config SAMPLE_DISK_RAM
+    bool "RAM disk"
+    select DISK_RAM
+    select FS
+    select FS_FAT
+    help
+      A RAM disk, formatted at boot with a FAT file system.
+
+config SAMPLE_DISK_SD_CARD
+    bool "SD card"
+    select MMC
+    help
+      The card in the board's SD card slot, as it is.
+
+endchoice
 
 config SAMPLE_READ_ONLY
     bool "Read-only disk"
     help
-      Give the host the RAM disk read-only.
+      Give the host the disk read-only.
+
+config DISK_RAM_SIZE
+    default 256 if SAMPLE_DISK_RAM
+
+config USB_MSC_PRODUCT
+    default "SD card" if SAMPLE_DISK_SD_CARD
+    default "RAM disk"
+
+source "Kconfig.pebbleos"

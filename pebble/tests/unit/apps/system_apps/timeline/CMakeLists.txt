@@ -40,6 +40,7 @@ pebble_unit_test(test_timeline_list_view
     pebble/apps/normal/system/timeline/layer.c
     pebble/apps/normal/system/timeline/model.c
     pebble/apps/normal/system/timeline/relbar.c
+    pebble/apps/common/popups/timeline/peek_animations.c
     pebble/apps/common/popups/timeline/timeline_item_layer.c
     pebble/apps/common/services/clock/service.c
     pebble/apps/common/services/blob_db/pin_db.c

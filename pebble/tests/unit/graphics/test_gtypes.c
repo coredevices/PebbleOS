@@ -5,7 +5,28 @@
 
 #include <pbl_test.h>
 #include <pebble/applib/graphics/gtypes.h>
+#include <pebble/graphics/draw/gtypes.h>
 #include <pebble_asserts.h>
+
+PBL_TEST(gtypes, blend_all_colors) {
+  for (int src = 0; src < 64; ++src) {
+    for (int dest = 0; dest < 64; ++dest) {
+      const GColor8 a = {.argb = src | 0x40};
+      const GColor8 b = {.argb = dest | 0x80};
+      pbl_test_assert_eq(gcolor_blend(a, b, 0).argb, b.argb);
+      pbl_test_assert_eq(gcolor_blend(a, b, 3).argb, a.argb);
+      for (int weight = 1; weight <= 2; ++weight) {
+        int expected = 0xc0;
+        for (int shift = 0; shift <= 4; shift += 2) {
+          int s = (src >> shift) & 3;
+          int d = (dest >> shift) & 3;
+          expected |= ((s * weight + d * (3 - weight) + 1) / 3) << shift;
+        }
+        pbl_test_assert_eq(gcolor_blend(a, b, weight).argb, expected);
+      }
+    }
+  }
+}
 
 // stubs
 

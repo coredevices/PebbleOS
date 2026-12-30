@@ -16,7 +16,7 @@ from harness.helpers import msc
 
 pytestmark = [
     pytest.mark.device_types("hardware"),
-    pytest.mark.requires_config("CONFIG_USB_MSC"),
+    pytest.mark.requires_config("CONFIG_USB_MSC", "CONFIG_DISK_RAM"),
 ]
 
 SECTOR = 512

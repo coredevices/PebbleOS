@@ -33,10 +33,13 @@ config PLATFORM_NAME
 
 config PLATFORM_ABI
     string
+    default "rv32imc" if APP_SDK_RV32IMC
     default "armv7m"
     help
       What app binaries are compiled for. armv7m is Cortex-M3 Thumb code
-      with soft float.
+      with soft float, rv32imc the experimental ABI of RISC-V cores.
+      pebble/tools/pebble_sdk_platform.py lists the ABIs and what a binary
+      of each is built with.
 
 # Display properties apps are built against. The display hardware may differ;
 # its own properties belong to its driver.

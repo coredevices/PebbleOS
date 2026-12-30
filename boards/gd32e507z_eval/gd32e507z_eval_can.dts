@@ -1,0 +1,15 @@
+// SPDX-FileCopyrightText: 2026 Core Devices LLC
+// SPDX-License-Identifier: (GPL-2.0-only OR BSD-2-Clause)
+
+// The board with P2 and P3 on CAN0: PD0 and PD1 go to the CAN transceiver instead of the display
+#include "gd32e507z_eval.dts"
+
+&exmc {
+	status = "disabled";
+};
+
+&can0 {
+	pinctrl-0 = <&can0_default>;
+	pinctrl-names = "default";
+	status = "okay";
+};

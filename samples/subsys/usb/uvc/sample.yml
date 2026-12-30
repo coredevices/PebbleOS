@@ -1,0 +1,13 @@
+description: A USB camera, which the host captures from as from a webcam
+expect:
+  - 'uvc: ready'
+boards:
+  - sf32lb57_dpi_hdk
+roles:
+  - camera
+  - udc
+addons:
+  sf32lb57_dpi_hdk:
+    - dvp_ov2640
+integration:
+  - sf32lb57_dpi_hdk

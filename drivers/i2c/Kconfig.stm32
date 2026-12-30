@@ -8,7 +8,8 @@ config I2C_STM32
     select CLK
     select PINCTRL
     help
-      Support for the I2C controllers of the STM32H7, in master mode.
+      Support for the I2C controllers of the STM32H7 and STM32L5, in
+      master mode.
 
 config I2C_STM32_IRQ_PRIO
     int "Interrupt priority"

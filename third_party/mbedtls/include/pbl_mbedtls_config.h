@@ -44,6 +44,12 @@
 #define MBEDTLS_MD5_C
 #endif
 
+#ifdef CONFIG_WPA_SUPPLICANT
+/* The hashes of the WPA key handshakes. */
+#define MBEDTLS_MD5_C
+#define MBEDTLS_SHA1_C
+#endif
+
 #ifdef CONFIG_NET_TLS
 /* TLS 1.2 and 1.3 for the network stack: ECDHE on X25519, P-256 or P-384, AES-GCM and
  * ChaCha20-Poly1305, and X.509 chains signed with ECDSA or RSA. Randomness comes from the RNG

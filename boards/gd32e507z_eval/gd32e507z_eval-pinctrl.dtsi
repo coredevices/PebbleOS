@@ -1,0 +1,328 @@
+// SPDX-FileCopyrightText: 2026 Core Devices LLC
+// SPDX-License-Identifier: (GPL-2.0-only OR BSD-2-Clause)
+
+&pinctrl {
+	usart0_default: usart0-default-state {
+		tx-pins {
+			pins = "PA9";
+			function = "usart0_tx";
+			drive-push-pull;
+			bias-disable;
+		};
+
+		rx-pins {
+			pins = "PA10";
+			function = "usart0_rx";
+			bias-pull-up;
+		};
+	};
+
+	can0_default: can0-default-state {
+		rx-pins {
+			pins = "PD0";
+			function = "can0_rx";
+			bias-pull-up;
+		};
+
+		tx-pins {
+			pins = "PD1";
+			function = "can0_tx";
+			drive-push-pull;
+			bias-disable;
+		};
+	};
+
+	i2c0_default: i2c0-default-state {
+		scl-pins {
+			pins = "PB6";
+			function = "i2c0_scl";
+			drive-open-drain;
+		};
+
+		sda-pins {
+			pins = "PB7";
+			function = "i2c0_sda";
+			drive-open-drain;
+		};
+	};
+
+	sqpi_default: sqpi-default-state {
+		clk-pins {
+			pins = "PF8";
+			function = "sqpi_clk";
+			drive-push-pull;
+		};
+
+		csn-pins {
+			pins = "PF6";
+			function = "sqpi_csn";
+			drive-push-pull;
+		};
+
+		d0-pins {
+			pins = "PF0";
+			function = "sqpi_d0";
+			drive-push-pull;
+		};
+
+		d1-pins {
+			pins = "PF4";
+			function = "sqpi_d1";
+			drive-push-pull;
+		};
+
+		// WP# and HOLD# of the flash
+		wp-hold-pins {
+			pins = "PF2", "PF10";
+			function = "gpio";
+			drive-push-pull;
+			output-high;
+		};
+	};
+
+	spi0_default: spi0-default-state {
+		sck-pins {
+			pins = "PA5";
+			function = "spi0_sck";
+			drive-push-pull;
+		};
+
+		miso-pins {
+			pins = "PA6";
+			function = "spi0_miso";
+			bias-disable;
+		};
+
+		mosi-pins {
+			pins = "PA7";
+			function = "spi0_mosi";
+			drive-push-pull;
+		};
+	};
+
+	ethernet_rmii: ethernet-rmii-state {
+		ref-clk-pins {
+			pins = "PA1";
+			function = "eth_rmii_ref_clk";
+			bias-disable;
+		};
+
+		mdio-pins {
+			pins = "PA2";
+			function = "eth_rmii_mdio";
+			drive-push-pull;
+			bias-disable;
+		};
+
+		crs-dv-pins {
+			pins = "PA7";
+			function = "eth_rmii_crs_dv";
+			bias-disable;
+		};
+
+		tx-en-pins {
+			pins = "PB11";
+			function = "eth_rmii_tx_en";
+			drive-push-pull;
+			bias-disable;
+			slew-rate = <3>;
+		};
+
+		txd0-pins {
+			pins = "PB12";
+			function = "eth_rmii_txd0";
+			drive-push-pull;
+			bias-disable;
+			slew-rate = <3>;
+		};
+
+		txd1-pins {
+			pins = "PB13";
+			function = "eth_rmii_txd1";
+			drive-push-pull;
+			bias-disable;
+			slew-rate = <3>;
+		};
+
+		mdc-pins {
+			pins = "PC1";
+			function = "eth_rmii_mdc";
+			drive-push-pull;
+			bias-disable;
+		};
+
+		rxd0-pins {
+			pins = "PC4";
+			function = "eth_rmii_rxd0";
+			bias-disable;
+		};
+
+		rxd1-pins {
+			pins = "PC5";
+			function = "eth_rmii_rxd1";
+			bias-disable;
+		};
+	};
+
+	exmc_lcd: exmc-lcd-state {
+		d0-pins {
+			pins = "PD14";
+			function = "exmc_d0";
+			drive-push-pull;
+			bias-disable;
+			slew-rate = <3>;
+		};
+
+		d1-pins {
+			pins = "PD15";
+			function = "exmc_d1";
+			drive-push-pull;
+			bias-disable;
+			slew-rate = <3>;
+		};
+
+		d2-pins {
+			pins = "PD0";
+			function = "exmc_d2";
+			drive-push-pull;
+			bias-disable;
+			slew-rate = <3>;
+		};
+
+		d3-pins {
+			pins = "PD1";
+			function = "exmc_d3";
+			drive-push-pull;
+			bias-disable;
+			slew-rate = <3>;
+		};
+
+		d4-pins {
+			pins = "PE7";
+			function = "exmc_d4";
+			drive-push-pull;
+			bias-disable;
+			slew-rate = <3>;
+		};
+
+		d5-pins {
+			pins = "PE8";
+			function = "exmc_d5";
+			drive-push-pull;
+			bias-disable;
+			slew-rate = <3>;
+		};
+
+		d6-pins {
+			pins = "PE9";
+			function = "exmc_d6";
+			drive-push-pull;
+			bias-disable;
+			slew-rate = <3>;
+		};
+
+		d7-pins {
+			pins = "PE10";
+			function = "exmc_d7";
+			drive-push-pull;
+			bias-disable;
+			slew-rate = <3>;
+		};
+
+		d8-pins {
+			pins = "PE11";
+			function = "exmc_d8";
+			drive-push-pull;
+			bias-disable;
+			slew-rate = <3>;
+		};
+
+		d9-pins {
+			pins = "PE12";
+			function = "exmc_d9";
+			drive-push-pull;
+			bias-disable;
+			slew-rate = <3>;
+		};
+
+		d10-pins {
+			pins = "PE13";
+			function = "exmc_d10";
+			drive-push-pull;
+			bias-disable;
+			slew-rate = <3>;
+		};
+
+		d11-pins {
+			pins = "PE14";
+			function = "exmc_d11";
+			drive-push-pull;
+			bias-disable;
+			slew-rate = <3>;
+		};
+
+		d12-pins {
+			pins = "PE15";
+			function = "exmc_d12";
+			drive-push-pull;
+			bias-disable;
+			slew-rate = <3>;
+		};
+
+		d13-pins {
+			pins = "PD8";
+			function = "exmc_d13";
+			drive-push-pull;
+			bias-disable;
+			slew-rate = <3>;
+		};
+
+		d14-pins {
+			pins = "PD9";
+			function = "exmc_d14";
+			drive-push-pull;
+			bias-disable;
+			slew-rate = <3>;
+		};
+
+		d15-pins {
+			pins = "PD10";
+			function = "exmc_d15";
+			drive-push-pull;
+			bias-disable;
+			slew-rate = <3>;
+		};
+
+		a23-pins {
+			pins = "PE2";
+			function = "exmc_a23";
+			drive-push-pull;
+			bias-disable;
+			slew-rate = <3>;
+		};
+
+		noe-pins {
+			pins = "PD4";
+			function = "exmc_noe";
+			drive-push-pull;
+			bias-disable;
+			slew-rate = <3>;
+		};
+
+		nwe-pins {
+			pins = "PD5";
+			function = "exmc_nwe";
+			drive-push-pull;
+			bias-disable;
+			slew-rate = <3>;
+		};
+
+		ne1-pins {
+			pins = "PG9";
+			function = "exmc_ne1";
+			drive-push-pull;
+			bias-disable;
+			slew-rate = <3>;
+		};
+	};
+};

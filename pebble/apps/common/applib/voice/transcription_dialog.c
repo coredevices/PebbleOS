@@ -10,17 +10,16 @@
 #include <pebble/applib/voice/transcription_dialog.h>
 #include <pebble/graphics/animation/animation.h>
 #include <pebble/graphics/ui/action_bar_layer.h>
-#include <pebble/graphics/ui/scroll_layer.h>
 #include <pebble/shell/system_theme.h>
 #include <pebble/ui/system_ui.h>
 #include <resource/resource_ids.auto.h>
 
 APPLIB_TYPE_SIZE(TranscriptionDialog, 0, 1368);
 
-#define SCROLL_ANIMATION_DURATION (300)
-#define POP_WINDOW_DELAY          (400)
-#define CHARACTER_DELAY           (20)
-#define TEXT_OFFSET_VERTICAL      (6)
+#define POP_WINDOW_DELAY (400)
+#define CHARACTER_DELAY  (20)
+// Short enough to never scroll
+#define MAX_ANIMATED_LINES (3)
 
 static void prv_show_next_character(TranscriptionDialog *transcription_dialog, int16_t to_idx) {
   // TODO: at the beginning of a word, check whether it's going to wrap when it's finished
@@ -60,32 +59,7 @@ static void prv_set_char_index(void *subject, int16_t index) {
   prv_show_next_character(transcription_dialog, index);
 
   Dialog *dialog = expandable_dialog_get_dialog((ExpandableDialog *)transcription_dialog);
-  ScrollLayer *scroll_layer = &((ExpandableDialog *)transcription_dialog)->scroll_layer;
-
-  TextLayer *text_layer = &dialog->text_layer;
-  const GSize size =
-      text_layer_get_content_size(graphics_context_get_current_context(), text_layer);
-  const uint16_t font_height = fonts_get_font_height(text_layer->font);
-
-  text_layer_set_size(text_layer, (GSize){text_layer->layer.frame.size.w, size.h + font_height});
-
-  const GSize scroll_size = scroll_layer_get_content_size(scroll_layer);
-  const int16_t new_height = size.h + TEXT_OFFSET_VERTICAL;
-  if (scroll_size.h != new_height) {
-    const GRect *bounds = &scroll_layer_get_layer(scroll_layer)->bounds;
-    GPoint offset = {.y = bounds->size.h - new_height};
-#if PBL_ROUND
-    // do paging on round display
-    offset.y = PBL_ROUNDUP(offset.y, scroll_layer->layer.frame.size.h);
-#endif
-    scroll_layer_set_content_size(scroll_layer,
-                                  (GSize){scroll_layer->layer.frame.size.w, new_height});
-    scroll_layer_set_content_offset(scroll_layer, offset, true /* animated */);
-    animation_set_duration(property_animation_get_animation(scroll_layer->animation),
-                           SCROLL_ANIMATION_DURATION);
-  }
-
-  layer_mark_dirty((Layer *)text_layer);
+  layer_mark_dirty((Layer *)&dialog->text_layer);
 }
 
 static void prv_start_text_animation(TranscriptionDialog *transcription_dialog) {
@@ -133,6 +107,10 @@ static void prv_start_text_animation(TranscriptionDialog *transcription_dialog) 
 }
 
 static void prv_stop_text_animation(TranscriptionDialog *transcription_dialog) {
+  if (!transcription_dialog->animation) {
+    return;
+  }
+
   Dialog *dialog = expandable_dialog_get_dialog((ExpandableDialog *)transcription_dialog);
   animation_unschedule(property_animation_get_animation(transcription_dialog->animation));
   *transcription_dialog->zero = transcription_dialog->missing;
@@ -150,11 +128,18 @@ static void prv_transcription_dialog_unload(void *context) {
   prv_stop_text_animation(transcription_dialog);
 }
 
+static bool prv_is_short_text(TextLayer *text_layer) {
+  const GSize size =
+      text_layer_get_content_size(graphics_context_get_current_context(), text_layer);
+  // Half a line of margin, to allow for the line spacing
+  return size.h * 2 < fonts_get_font_height(text_layer->font) * (MAX_ANIMATED_LINES * 2 + 1);
+}
+
 static void prv_transcription_dialog_load(void *context) {
   TranscriptionDialog *transcription_dialog = context;
-  transcription_dialog->was_pushed = true;
-  if (transcription_dialog->buffer_len > 0) {
-    Dialog *dialog = expandable_dialog_get_dialog((ExpandableDialog *)transcription_dialog);
+  Dialog *dialog = expandable_dialog_get_dialog((ExpandableDialog *)transcription_dialog);
+  // Longer text is shown right away, so it can be read from the top
+  if (transcription_dialog->buffer_len > 0 && prv_is_short_text(&dialog->text_layer)) {
     transcription_dialog->zero = dialog->buffer;
     transcription_dialog->missing = dialog->buffer[0];
     prv_start_text_animation(context);
@@ -199,11 +184,6 @@ void transcription_dialog_update_text(TranscriptionDialog *transcription_dialog,
 
   transcription_dialog->buffer_len = buffer_len;
   dialog_set_text_buffer(dialog, buffer, false /* take_ownership */);
-
-  if (transcription_dialog->was_pushed) {
-    prv_stop_text_animation(transcription_dialog);
-    prv_start_text_animation(transcription_dialog);
-  }
 }
 
 void transcription_dialog_push(TranscriptionDialog *transcription_dialog,

@@ -33,7 +33,7 @@
  * The user OTP area is made of the part's security registers, laid out in cells:
  *
  * @code{.c}
- * PBL_FLASH_SPI_NOR_DEFINE(s_flash, "flash", &s_qspi, nullptr,
+ * PBL_FLASH_SPI_NOR_DEFINE(s_flash, "flash", &s_qspi, nullptr, 4, 4, 1,
  *                          PBL_FLASH_OTP_CELL("serial-number", 0x20, 32));
  * @endcode
  * @{
@@ -72,6 +72,10 @@ struct pbl_flash_spi_nor {
   const struct pbl_regulator *vcc;
   /** Parts wired in parallel, each holding one byte of every group of this many, 1 for one part. */
   uint8_t parallel;
+  /** Data lines the part reads on, at most. */
+  uint8_t rx_width;
+  /** Data lines the part is programmed on, at most. */
+  uint8_t tx_width;
 };
 
 /** @cond INTERNAL_HIDDEN */
@@ -90,23 +94,27 @@ extern const struct pbl_flash_ops pbl_flash_spi_nor_ops;
  * @param _name Name.
  * @param _bus Controller, a struct pbl_spi_mem.
  * @param _vcc Supply, a struct pbl_regulator, or NULL.
+ * @param _rx_width Data lines the part reads on, at most.
+ * @param _tx_width Data lines the part is programmed on, at most.
  * @param _parallel Parts wired in parallel, 1 for one part.
  * @param ... OTP cells, from PBL_FLASH_OTP_CELL(), if any.
  */
-#define PBL_FLASH_SPI_NOR_DEFINE(sym, _name, _bus, _vcc, _parallel, ...)                \
-  PBL_FLASH_STATE_DEFINE(sym);                                                          \
-  static struct pbl_flash_spi_nor_data sym##_data;                                      \
-  __VA_OPT__(static const struct pbl_flash_otp_cell sym##_otp_cells[] = {__VA_ARGS__};) \
-  static const struct pbl_flash_otp_layout sym##_otp_layout = {                         \
-    __VA_OPT__(.cells = sym##_otp_cells, .num_cells = PBL_ARRAY_SIZE(sym##_otp_cells))  \
-  };                                                                                    \
-  PBL_DEVICE_INSTANCE(sym, struct pbl_flash_spi_nor, struct pbl_flash, flash) = {       \
-    .flash = PBL_FLASH_INIT(sym, _name, &(_bus)->dev, &pbl_flash_spi_nor_ops,           \
-                            &sym##_data.geometry, &sym##_data.otp, &sym##_otp_layout),  \
-    .data = &sym##_data,                                                                \
-    .bus = (_bus),                                                                      \
-    .vcc = (_vcc),                                                                      \
-    .parallel = (_parallel),                                                            \
+#define PBL_FLASH_SPI_NOR_DEFINE(sym, _name, _bus, _vcc, _rx_width, _tx_width, _parallel, ...) \
+  PBL_FLASH_STATE_DEFINE(sym);                                                                 \
+  static struct pbl_flash_spi_nor_data sym##_data;                                             \
+  __VA_OPT__(static const struct pbl_flash_otp_cell sym##_otp_cells[] = {__VA_ARGS__};)        \
+  static const struct pbl_flash_otp_layout sym##_otp_layout = {                                \
+    __VA_OPT__(.cells = sym##_otp_cells, .num_cells = PBL_ARRAY_SIZE(sym##_otp_cells))         \
+  };                                                                                           \
+  PBL_DEVICE_INSTANCE(sym, struct pbl_flash_spi_nor, struct pbl_flash, flash) = {              \
+    .flash = PBL_FLASH_INIT(sym, _name, &(_bus)->dev, &pbl_flash_spi_nor_ops,                  \
+                            &sym##_data.geometry, &sym##_data.otp, &sym##_otp_layout),         \
+    .data = &sym##_data,                                                                       \
+    .bus = (_bus),                                                                             \
+    .vcc = (_vcc),                                                                             \
+    .parallel = (_parallel),                                                                   \
+    .rx_width = (_rx_width),                                                                   \
+    .tx_width = (_tx_width),                                                                   \
   }
 
 /** @} */

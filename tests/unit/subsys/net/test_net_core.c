@@ -91,6 +91,18 @@ bool pbl_work_submit(struct pbl_workq *q, struct pbl_work *work) {
   return true;
 }
 
+bool pbl_work_cancel(struct pbl_work *work) {
+  for (int i = 0; i < s_num_work; i++) {
+    if (s_work[i] == work) {
+      memmove(&s_work[i], &s_work[i + 1], (size_t)(s_num_work - i - 1) * sizeof(s_work[0]));
+      s_num_work--;
+      return true;
+    }
+  }
+
+  return false;
+}
+
 // Runs the work submitted, and what it submits, returning how many ran
 static int prv_run_work(void) {
   int n = 0;
@@ -768,4 +780,60 @@ PBL_TEST(net_core, timers) {
   pbl_test_assert(prv_scheduled(TCP_MS) == tcp);
   pbl_test_assert_eq(pbl_net_close(s), 0);
   prv_link(false);
+}
+
+static int s_next_pings;
+
+static void prv_next_ping_done(int err, uint32_t rtt_ms, void *arg) {
+  s_next_pings++;
+}
+
+static void prv_ping_again(int err, uint32_t rtt_ms, void *arg) {
+  pbl_test_assert_eq(err, 0);
+  pbl_test_assert_eq(pbl_net_ping_ipv4(&s_peer_ip, 8U, PING_MS, prv_next_ping_done, nullptr), 0);
+}
+
+PBL_TEST(net_core, ping_reply_as_the_time_is_up) {
+  uint8_t f[128];
+  struct pbl_work *rx;
+  size_t n;
+
+  prv_link(true);
+  pbl_test_assert_eq(pbl_net_set_ipv4(1, &s_cfg), 0);
+  prv_rx_frame(f, prv_arp_request(f, &s_our_ip));
+  prv_rx_ready();
+  s_num_tx = 0;
+  s_next_pings = 0;
+  pbl_test_assert_eq(pbl_net_ping_ipv4(&s_peer_ip, 8U, PING_MS, prv_ping_again, nullptr), 0);
+
+  // The request turned into its reply
+  n = s_tx_len[0];
+  pbl_test_assert(n <= sizeof(f));
+  memcpy(f, s_tx[0], n);
+  memcpy(f, s_our_mac, 6);
+  memcpy(&f[6], s_peer_mac, 6);
+  memcpy(&f[26], s_peer_ip.b, 4);
+  memcpy(&f[30], s_our_ip.b, 4);
+  pbl_put_be16(0U, &f[24]);
+  pbl_put_be16(pbl_net__cksum_finish(pbl_net__cksum_add(0U, &f[14], IP4_LEN)), &f[24]);
+  f[34] = 0U;
+  pbl_put_be16(0U, &f[36]);
+  pbl_put_be16(pbl_net__cksum_finish(pbl_net__cksum_add(0U, &f[34], n - 34U)), &f[36]);
+  (void)prv_run_work();
+  prv_rx_frame(f, (int)n);
+
+  // The reply is taken, and the time is up before its work runs
+  s_cb->rx_ready(&s_eth, s_cb_arg);
+  pbl_test_assert_eq(s_num_work, 1);
+  rx = s_work[0];
+  s_num_work = 0;
+  rx->fn(rx);
+  pbl_test_assert_eq(s_num_work, 1);
+  fake_work_fire(prv_scheduled(PING_MS));
+
+  // The next ping, sent from the callback, still waits for its own
+  (void)prv_run_work();
+  pbl_test_assert_eq(s_next_pings, 0);
+  fake_work_fire(prv_scheduled(PING_MS));
+  pbl_test_assert_eq(s_next_pings, 1);
 }

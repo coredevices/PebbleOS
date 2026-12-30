@@ -325,12 +325,17 @@ PBL_TEST(net_ipv6, dad_then_router_solicitation) {
   pbl_test_assert(memcmp(&p[10], s_our_mac, 6) == 0);
 
   // Three solicitations, four seconds apart, without an answer
+  // The group is reported again, from the address
+  p = prv_tx_icmp6(3, MLD_REPORT, &src, &dst);
+  pbl_test_assert(pbl_net__ipv6_eq(&src, &ifa->addr));
+  pbl_test_assert(memcmp(&p[12], group.b, 16) == 0);
+
   prv_tick(1000U);
-  pbl_test_assert_eq(s_num_tx, 3);
+  pbl_test_assert_eq(s_num_tx, 4);
   prv_tick(3000U);
   prv_tick(4000U);
   prv_tick(4000U);
-  pbl_test_assert_eq(s_num_tx, 5);
+  pbl_test_assert_eq(s_num_tx, 6);
 }
 
 PBL_TEST(net_ipv6, dad_conflicts_take_another_address) {
@@ -1071,4 +1076,85 @@ PBL_TEST(net_ipv6, dns_servers_advertised) {
   pbl_put_be32(0U, &msg[56 + 4]);
   net_test_rx(f, prv_icmp6(f, mac, s_gw_mac, &s_router_ll, &s_all_nodes, 255U, msg, n));
   pbl_test_assert_eq(pbl_net_get_dns(out, 4), 0);
+}
+
+static size_t prv_rdnss(uint8_t *o, uint32_t lifetime_s, const struct pbl_net_ipv6_addr *server) {
+  memset(o, 0, 8U);
+  o[0] = 25U;
+  o[1] = 3U;
+  pbl_put_be32(lifetime_s, &o[4]);
+  memcpy(&o[8], server->b, 16);
+
+  return 24U;
+}
+
+// An advertisement of the router with @p n servers, each in an option of its own
+static void prv_rx_rdnss(size_t n, const struct pbl_net_ipv6_addr *servers,
+                         const uint32_t *lifetimes_s) {
+  uint8_t f[256], msg[160], mac[6];
+  size_t len = prv_ra(msg, 1800U, s_prefix, 64U, PIO_L | PIO_A, 3600U, 1800U);
+
+  for (size_t i = 0U; i < n; i++) {
+    len += prv_rdnss(&msg[len], lifetimes_s[i], &servers[i]);
+  }
+  prv_mcast_mac(&s_all_nodes, mac);
+  net_test_rx(f, prv_icmp6(f, mac, s_gw_mac, &s_router_ll, &s_all_nodes, 255U, msg, len));
+}
+
+PBL_TEST(net_ipv6, dns_servers_each_with_a_lifetime) {
+  static const struct pbl_net_ipv6_addr servers[] = {
+    {{0x20, 0x01, 0x0D, 0xB8, [15] = 0x53}},
+    {{0xFE, 0x80, [15] = 0x54}},
+  };
+  const struct pbl_net_sockaddr dhcp = {.family = PBL_NET_IPV4, .ipv4 = {{192, 168, 1, 1}}};
+  struct pbl_net_sockaddr out[4];
+
+  prv_ready();
+  pbl_net__dns_reset();
+
+  prv_rx_rdnss(2U, servers, (uint32_t[]){600U, 600U});
+  pbl_net__dns_set_servers(&s_nif, PBL_NET__DNS_DHCP, &dhcp, 1U, 600U);
+  prv_rx_rdnss(2U, servers, (uint32_t[]){600U, 600U});
+  pbl_test_assert_eq(pbl_net_get_dns(out, 4), 3);
+  pbl_test_assert_eq(out[0].family, PBL_NET_IPV4);
+  pbl_test_assert_mem_eq(out[1].ipv6.b, servers[0].b, 16);
+  pbl_test_assert_eq(out[1].scope, 0U);
+  // On the link it was advertised on
+  pbl_test_assert_mem_eq(out[2].ipv6.b, servers[1].b, 16);
+  pbl_test_assert_eq(out[2].scope, s_nif.index);
+
+  // One retired leaves the others
+  prv_rx_rdnss(2U, servers, (uint32_t[]){600U, 0U});
+  pbl_test_assert_eq(pbl_net_get_dns(out, 4), 2);
+  pbl_test_assert_mem_eq(out[1].ipv6.b, servers[0].b, 16);
+
+  // Those of routers go with the link
+  pbl_net__ipv6_link_up(&s_nif);
+  pbl_test_assert_eq(pbl_net_get_dns(out, 4), 1);
+  pbl_test_assert_eq(out[0].family, PBL_NET_IPV4);
+}
+
+PBL_TEST(net_ipv6, groups_reported_from_the_address) {
+  const struct pbl_net_sockaddr g = {.family = PBL_NET_IPV6, .ipv6 = {{0xFF, 0x05, [15] = 0x77}}};
+  int reports = 0;
+
+  s_nif.link_up = false;
+  pbl_test_assert(pbl_net__mcast_join(&s_nif, &g) >= 0);
+  s_num_tx = 0;
+  s_nif.link_up = true;
+  pbl_net__ipv6_link_up(&s_nif);
+  prv_tick(0U);
+  prv_tick(1000U);
+
+  for (int i = 0; i < s_num_tx; i++) {
+    const uint8_t *ip = &s_tx[i][ETH_LEN];
+    const uint8_t *p = &ip[IP6_LEN + 8U];
+
+    // A hop-by-hop header, then a report whose first record is the group's
+    if (ip[6] == PBL_NET__IP_PROTO_HOPOPT && p[0] == MLD_REPORT &&
+        memcmp(&p[12], g.ipv6.b, 16) == 0 && memcmp(&ip[8], s_nif.ipv6_addrs[0].addr.b, 16) == 0) {
+      reports++;
+    }
+  }
+  pbl_test_assert_eq(reports, 1);
 }

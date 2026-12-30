@@ -560,11 +560,13 @@ PBL_DEVICE_REGISTER(s_xip_bus, &s_xip_bus.dev);
       PBL_FLASH_OTP_CELL("soc-config-user", 0x0800U, 256U),                                      \
       PBL_FLASH_OTP_CELL("soc-config-cust", 0x1000U, 256U)
 
-PBL_FLASH_SPI_NOR_DEFINE(s_nor_lq, "nor_lq", &s_bus, nullptr, 1, OTP_CELLS);
-PBL_FLASH_SPI_NOR_DEFINE(s_nor_q, "nor_q", &s_bus, nullptr, 1, OTP_CELLS);
-PBL_FLASH_SPI_NOR_DEFINE(s_nor_xip, "nor_xip", &s_xip_bus, nullptr, 1, OTP_CELLS);
+PBL_FLASH_SPI_NOR_DEFINE(s_nor_lq, "nor_lq", &s_bus, nullptr, 4, 4, 1, OTP_CELLS);
+PBL_FLASH_SPI_NOR_DEFINE(s_nor_q, "nor_q", &s_bus, nullptr, 4, 4, 1, OTP_CELLS);
+PBL_FLASH_SPI_NOR_DEFINE(s_nor_xip, "nor_xip", &s_xip_bus, nullptr, 4, 4, 1, OTP_CELLS);
+PBL_FLASH_SPI_NOR_DEFINE(s_nor_single, "nor_single", &s_bus, nullptr, 1, 1, 1);
+PBL_FLASH_SPI_NOR_DEFINE(s_nor_rx_quad, "nor_rx_quad", &s_bus, nullptr, 4, 1, 1);
 
-PBL_FLASH_SPI_NOR_DEFINE(s_nor_dual, "nor_dual", &s_dual_bus, nullptr, 2);
+PBL_FLASH_SPI_NOR_DEFINE(s_nor_dual, "nor_dual", &s_dual_bus, nullptr, 4, 4, 2);
 
 const struct pbl_flash *const FLASH = &s_nor_q;
 
@@ -639,6 +641,8 @@ static void prv_reset(enum chip_model model) {
   prv_reset_instance(&s_nor_lq_device_state, &s_nor_lq_flash_state, &s_nor_lq_data);
   prv_reset_instance(&s_nor_q_device_state, &s_nor_q_flash_state, &s_nor_q_data);
   prv_reset_instance(&s_nor_xip_device_state, &s_nor_xip_flash_state, &s_nor_xip_data);
+  prv_reset_instance(&s_nor_single_device_state, &s_nor_single_flash_state, &s_nor_single_data);
+  prv_reset_instance(&s_nor_rx_quad_device_state, &s_nor_rx_quad_flash_state, &s_nor_rx_quad_data);
   s_dual_bus_device_state = (struct pbl_device_state){};
   s_dual_bus_spi_mem_state = (struct pbl_spi_mem_state){};
   prv_reset_instance(&s_nor_dual_device_state, &s_nor_dual_flash_state, &s_nor_dual_data);
@@ -803,6 +807,24 @@ PBL_TEST(spi_nor, single_line_controller) {
   pbl_test_assert_eq(s_nor_lq_data.dirmap.op.cmd.opcode, 0x0C);
   pbl_test_assert_eq(s_nor_lq_data.pp_opcode, 0x12);
   pbl_test_assert_eq(s_wrsr_count, 0);
+}
+
+PBL_TEST(spi_nor, single_line_part) {
+  prv_init(&s_nor_single);
+
+  pbl_test_assert_eq(s_nor_single_data.dirmap.op.cmd.opcode, 0x0C);
+  pbl_test_assert_eq(s_nor_single_data.dirmap.op.data.buswidth, 1);
+  pbl_test_assert_eq(s_nor_single_data.pp_opcode, 0x12);
+  pbl_test_assert_eq(s_wrsr_count, 0);
+}
+
+PBL_TEST(spi_nor, quad_read_single_line_program) {
+  prv_init(&s_nor_rx_quad);
+
+  pbl_test_assert_eq(s_nor_rx_quad_data.dirmap.op.cmd.opcode, 0x6C);
+  pbl_test_assert_eq(s_nor_rx_quad_data.dirmap.op.addr.buswidth, 1);
+  pbl_test_assert_eq(s_nor_rx_quad_data.dirmap.op.data.buswidth, 4);
+  pbl_test_assert_eq(s_nor_rx_quad_data.pp_opcode, 0x12);
 }
 
 PBL_TEST(spi_nor, part_fallback_without_sfdp) {

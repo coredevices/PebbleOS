@@ -41,8 +41,9 @@ git tag --sort=-v:refname | head
 
 Before tagging, run the hardware integration test workflow
 (`hw-itest.yml`) on the exact commit you will tag, and wait until every job
-passes. A green nightly run also counts if it tested the same SHA you will
-tag.
+passes. A green nightly run (`nightly.yml`, whose hardware tests gate its
+publish) also counts if it built the same SHA you will tag, but it tests the
+experimental build.
 
 Always dispatch from `main` and pass the commit as `ref`: the lab runners
 only accept the workflow from `main`, so a run dispatched with

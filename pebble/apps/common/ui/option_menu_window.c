@@ -205,7 +205,8 @@ static void prv_window_load(Window *window) {
     menu_layer_set_selected_index(&option_menu->menu_layer, MenuIndex(0, option_menu->choice),
                                   MenuRowAlignCenter, false);
   }
-  layer_add_child(window_get_root_layer(window), menu_layer_get_layer(&option_menu->menu_layer));
+  layer_insert_below_sibling(menu_layer_get_layer(&option_menu->menu_layer),
+                             status_bar_layer_get_layer(&option_menu->status_layer));
 }
 
 static void prv_window_unload(Window *window) {
@@ -303,12 +304,10 @@ void option_menu_init(OptionMenu *option_menu) {
   layer_add_child(&option_menu->window.layer, &status_layer->layer);
 
   MenuLayer *menu_layer = &option_menu->menu_layer;
-  GRect bounds =
-      grect_inset(option_menu->window.layer.bounds,
-                  (GEdgeInsets){
-                    .top = ui_metrics_get_system()->status_bar_height,
-                    .bottom = GRAPHICS_IF_RECT_ELSE(0, ui_metrics_get_system()->status_bar_height),
-                  });
+  // Round: full height so rows reach the bottom edge, under the status bar at the top
+  GRect bounds = grect_inset(
+      option_menu->window.layer.bounds,
+      (GEdgeInsets){.top = GRAPHICS_IF_RECT_ELSE(ui_metrics_get_system()->status_bar_height, 0)});
   menu_layer_init(menu_layer, &bounds);
 }
 

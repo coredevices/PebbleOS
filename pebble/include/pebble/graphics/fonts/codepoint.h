@@ -64,6 +64,13 @@ bool codepoint_is_regional_indicator(const Codepoint codepoint);
 // width and must not draw it.
 Codepoint emoji_shape_pair(const Codepoint curr_cp, const Codepoint next_cp, bool *consumed_next);
 
+// Fold a Hebrew letter and the point after it into their precomposed letter
+// (U+FB1D-FB4E), which the watch can draw: it does not position combining
+// marks. Returns the composed codepoint and sets *consumed_next, or returns
+// curr_cp unchanged when the pair has no precomposed form.
+Codepoint hebrew_compose_pair(const Codepoint curr_cp, const Codepoint next_cp,
+                              bool *consumed_next);
+
 // This is a least dirty hack to enable special rendering when a special codepoint is hit in the
 // text being rendered
 bool codepoint_is_special(const Codepoint codepoint);

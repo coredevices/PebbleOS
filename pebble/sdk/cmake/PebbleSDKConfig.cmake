@@ -53,7 +53,25 @@ set(PEBBLE_PLATFORMS "" CACHE STRING
   "Build for these of the project's targetPlatforms only (all when empty)")
 set(PEBBLE_TIMESTAMP "" CACHE STRING
   "Timestamp stamped into the binaries (the configure time when empty)")
+set(PEBBLE_ABIS "$ENV{PEBBLE_ABIS}" CACHE STRING
+  "Also build a flexible project for these ABIs no watch runs yet")
+set(PEBBLE_ABI "" CACHE STRING
+  "The ABI this build compiles for (set by the build that builds for the others)")
 option(PEBBLE_WARNINGS_AS_ERRORS "Fail the build on compiler warnings" OFF)
+
+# What the command line set, here or in an earlier configuration: before a
+# project declares it, such a setting has no type or says where it is from.
+get_cmake_property(_pebble_variables CACHE_VARIABLES)
+set(_pebble_given "")
+foreach(_pebble_variable ${_pebble_variables})
+  get_property(_pebble_type CACHE ${_pebble_variable} PROPERTY TYPE)
+  get_property(_pebble_help CACHE ${_pebble_variable} PROPERTY HELPSTRING)
+  if(_pebble_variable IN_LIST PEBBLE_COMMAND_LINE OR _pebble_type STREQUAL "UNINITIALIZED" OR
+     _pebble_help MATCHES "specified on the command line")
+    list(APPEND _pebble_given ${_pebble_variable})
+  endif()
+endforeach()
+set(PEBBLE_COMMAND_LINE "${_pebble_given}" CACHE INTERNAL "Settings given on the command line")
 
 include(${CMAKE_CURRENT_LIST_DIR}/pebble.cmake)
 _pebble_configure()

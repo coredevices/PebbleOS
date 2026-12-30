@@ -429,9 +429,10 @@ static void prv_change_volume(bool volume_is_up) {
   music_command_send(volume_is_up ? MusicCommandVolumeUp : MusicCommandVolumeDown);
 }
 
-static Animation *prv_create_layer_upwards_animation(Layer *layer, int16_t offset) {
-  GPoint target = GPoint(0, -layer->bounds.size.h - offset);
-  GPoint origin = GPoint(0, -offset);
+// Slides the text up out of the layer, starting from its resting bounds.
+static Animation *prv_create_layer_upwards_animation(Layer *layer) {
+  GPoint origin = layer->bounds.origin;
+  GPoint target = GPoint(origin.x, origin.y - layer->bounds.size.h);
   Animation *animation = property_animation_get_animation(
       property_animation_create_bounds_origin(layer, &origin, &target));
   animation_set_duration(animation, 4 * ANIMATION_FRAME_MS);
@@ -441,11 +442,10 @@ static Animation *prv_create_layer_upwards_animation(Layer *layer, int16_t offse
 
 static Animation *prv_create_upwards_animation(MusicAppData *data) {
   return animation_spawn_create(
-      prv_create_layer_upwards_animation(&data->artist_text_layer.layer, ARTIST_BOUNDS_OFFSET),
-      prv_create_layer_upwards_animation(&data->title_text_layer.layer, TITLE_BOUNDS_OFFSET),
-      prv_create_layer_upwards_animation(&data->position_text_layer.layer, TIME_BOUNDS_OFFSET),
-      prv_create_layer_upwards_animation(&data->length_text_layer.layer, TIME_BOUNDS_OFFSET),
-      nullptr);
+      prv_create_layer_upwards_animation(&data->artist_text_layer.layer),
+      prv_create_layer_upwards_animation(&data->title_text_layer.layer),
+      prv_create_layer_upwards_animation(&data->position_text_layer.layer),
+      prv_create_layer_upwards_animation(&data->length_text_layer.layer), nullptr);
 }
 
 static void prv_set_frame(void *subject, GRect frame) {
@@ -472,7 +472,9 @@ static const PropertyAnimationImplementation s_frame_layer_implementation = {
   },
 };
 
-static Animation *prv_create_layer_bounceback_animation(Layer *layer, GRect origin) {
+// Drops the layer back into the frame it has when the slide starts.
+static Animation *prv_create_layer_bounceback_animation(Layer *layer) {
+  GRect origin = layer->frame;
   GRect target = origin;
   origin.origin.y -= BOUNCEBACK_OFFSET;
   Animation *animation = property_animation_get_animation(
@@ -483,20 +485,22 @@ static Animation *prv_create_layer_bounceback_animation(Layer *layer, GRect orig
 }
 
 static Animation *prv_create_bounceback_animation(MusicAppData *data) {
-  const GRect time_rect = prv_time_rect();
   return animation_spawn_create(
-      prv_create_layer_bounceback_animation(&data->artist_text_layer.layer, prv_artist_rect()),
-      prv_create_layer_bounceback_animation(&data->title_text_layer.layer, prv_title_rect()),
-      prv_create_layer_bounceback_animation(&data->position_text_layer.layer, time_rect),
-      prv_create_layer_bounceback_animation(&data->length_text_layer.layer, time_rect), nullptr);
+      prv_create_layer_bounceback_animation(&data->artist_text_layer.layer),
+      prv_create_layer_bounceback_animation(&data->title_text_layer.layer),
+      prv_create_layer_bounceback_animation(&data->position_text_layer.layer),
+      prv_create_layer_bounceback_animation(&data->length_text_layer.layer), nullptr);
 }
 
 static void prv_update_track_progress(MusicAppData *data);
 static void prv_update_now_playing(MusicAppData *data);
+static void prv_title_marquee_setup(MusicAppData *data);
 
 static void prv_set_text_clips(MusicAppData *data, bool clips) {
-  layer_set_clips(&data->artist_text_layer.layer, clips);
-  layer_set_clips(&data->title_text_layer.layer, clips);
+  // The media layout always clips its title and artist.
+  const bool text_clips = clips || data->title_marquee_on;
+  layer_set_clips(&data->artist_text_layer.layer, text_clips);
+  layer_set_clips(&data->title_text_layer.layer, text_clips);
   layer_set_clips(&data->position_text_layer.layer, clips);
   layer_set_clips(&data->length_text_layer.layer, clips);
 }
@@ -507,8 +511,14 @@ static void prv_flip_animated_text(Animation *animation, bool finished, void *co
   prv_update_track_progress(data);
   music_get_now_playing(data->title_buffer, data->artist_buffer, nullptr);
   // Restore the layers to their original bounds for the next part of the animation.
-  data->title_text_layer.layer.bounds.origin.y = -TITLE_BOUNDS_OFFSET;
-  data->artist_text_layer.layer.bounds.origin.y = -ARTIST_BOUNDS_OFFSET;
+  if (data->title_marquee_on) {
+    // Lay the new title out (and re-measure its scroll) in the media layout.
+    prv_title_marquee_setup(data);
+    data->artist_text_layer.layer.bounds.origin.y = 0;
+  } else {
+    data->title_text_layer.layer.bounds.origin.y = -TITLE_BOUNDS_OFFSET;
+    data->artist_text_layer.layer.bounds.origin.y = -ARTIST_BOUNDS_OFFSET;
+  }
   data->position_text_layer.layer.bounds.origin.y = -TIME_BOUNDS_OFFSET;
   data->length_text_layer.layer.bounds.origin.y = -TIME_BOUNDS_OFFSET;
 }
@@ -554,6 +564,20 @@ static void prv_transition_stopped(Animation *animation, bool finished, void *co
   // Now-playing updates that arrive while the transition is scheduled are
   // dropped; re-check so the latest track is not lost.
   prv_update_now_playing(data);
+}
+
+// Finish a running track-change slide instantly, before the layout switches between stock and
+// media: its bounceback targets the old layout's frames. Unscheduling fires its handlers (text
+// flip, pos-update resume); the time labels are parked where the bounceback would have left them
+// and the caller lays out the title and artist.
+static void prv_finish_track_change_animation(MusicAppData *data) {
+  if (!animation_is_scheduled(data->transition)) {
+    return;
+  }
+  animation_unschedule(data->transition);
+  const GRect time_rect = prv_time_rect();
+  layer_set_frame(&data->position_text_layer.layer, &time_rect);
+  layer_set_frame(&data->length_text_layer.layer, &time_rect);
 }
 
 static void prv_trigger_track_change_animation(MusicAppData *data) {
@@ -966,15 +990,15 @@ static void prv_update_now_playing(MusicAppData *data) {
 
   bool title_changed = strncmp(data->title_buffer, title_buffer, MUSIC_BUFFER_LENGTH) != 0;
   bool artist_changed = strncmp(data->artist_buffer, artist_buffer, MUSIC_BUFFER_LENGTH) != 0;
-  if (title_changed) {
-    // Force the marquee to re-measure the new title on the next appearance pass.
-    data->title_marquee_on = false;
-  }
   if (title_changed || artist_changed) {
-    // The slide animation bounces the artist/title layers back to their stock positions, which
-    // fights the media layout, so there just swap the text. Also skip it when there's nothing
-    // to animate from.
-    if (prv_use_media_layout(data) || (data->artist_buffer[0] == 0 && data->title_buffer[0] == 0)) {
+    // Slide the new track in, unless there's nothing to animate from. The media layout also swaps
+    // an artist-only change in place.
+    const bool was_empty = data->artist_buffer[0] == 0 && data->title_buffer[0] == 0;
+    if (was_empty || (prv_use_media_layout(data) && !title_changed)) {
+      if (title_changed) {
+        // Force the marquee to re-measure the new title on the next appearance pass.
+        data->title_marquee_on = false;
+      }
       strncpy(data->artist_buffer, artist_buffer, MUSIC_BUFFER_LENGTH);
       strncpy(data->title_buffer, title_buffer, MUSIC_BUFFER_LENGTH);
       // It is sufficient to mark one layer as dirty.
@@ -1532,22 +1556,13 @@ static void prv_apply_art_appearance(MusicAppData *data) {
     // Rebuild the media layout only on the transition in (or on a track change, which clears the
     // flag) — re-running every event would restart the scroll and spawn overlapping timers.
     if (!data->title_marquee_on) {
-      // The stock track-change slide may be mid-flight (it runs when the previous track had no
-      // art). It animates the text layers back to their stock frames and would clobber the art
-      // layout when the cover lands during the transition. Finish it instantly: unscheduling
-      // fires its handlers (text flip, pos-update resume), then park the time labels where its
-      // bounceback would have left them; the art setup below owns the title/artist frames.
-      if (animation_is_scheduled(data->transition)) {
-        animation_unschedule(data->transition);
-        const GRect time_rect = prv_time_rect();
-        layer_set_frame(&data->position_text_layer.layer, &time_rect);
-        layer_set_frame(&data->length_text_layer.layer, &time_rect);
-      }
+      prv_finish_track_change_animation(data);
       prv_artist_setup_art(data);
       prv_title_marquee_setup(data);
       data->title_marquee_on = true;
     }
   } else if (data->title_marquee_on) {
+    prv_finish_track_change_animation(data);
     prv_artist_restore(data);
     prv_title_restore(data);
     data->title_marquee_on = false;

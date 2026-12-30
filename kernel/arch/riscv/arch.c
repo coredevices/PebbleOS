@@ -11,6 +11,7 @@
 #include <pbl/kernel/fatal.h>
 #include <pbl/kernel/irq.h>
 #include <pbl/logging/logging.h>
+#include <pbl/mcu/fpu.h>
 
 #include <kernel.h>
 
@@ -33,7 +34,7 @@ static void prv_thread_return(void) {
 
 // The first switch to the thread returns into @p entry, interrupts unmasked, at the threads' level
 void arch_thread_init(struct pbl_thread *t, void (*entry)(void *), void *arg) {
-  uintptr_t top = ((uintptr_t)t->stack + t->stack_size) & ~7U;
+  uintptr_t top = ((uintptr_t)t->stack + t->stack_size) & ~(uintptr_t)(RISCV_STACK_ALIGN - 1);
   struct arch_riscv_context *ctx =
       (struct arch_riscv_context *)(top - sizeof(struct arch_riscv_context));
 
@@ -41,7 +42,9 @@ void arch_thread_init(struct pbl_thread *t, void (*entry)(void *), void *arg) {
   ctx->frame.ra = (uint32_t)prv_thread_return;
   ctx->frame.a0 = (uint32_t)arg;
   ctx->mepc = (uint32_t)entry;
+#ifdef CONFIG_RISCV_HW_STACKING
   ctx->mcause = ARCH_MCAUSE_INTERRUPT | ARCH_MCAUSE_MPP_M | ARCH_MCAUSE_MPIE;
+#endif
   t->backend.sp = ctx;
 }
 
@@ -125,6 +128,10 @@ void arch_idle(void) {
     idle_enter(timeout_ticks_until_next());
   }
   arch_irq_unlock(key);
+}
+
+// No FPU: nothing of a thread's is left in one
+void mcu_fpu_cleanup(void) {
 }
 
 // ---- introspection ----------------------------------------------------------

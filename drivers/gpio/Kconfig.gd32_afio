@@ -1,0 +1,12 @@
+# SPDX-FileCopyrightText: 2026 Core Devices LLC
+# SPDX-License-Identifier: Apache-2.0
+
+config GPIO_GD32_AFIO
+    bool "GigaDevice GD32 AFIO GPIO"
+    default y
+    depends on DT_HAS_GD_GD32E507_PINCTRL_ENABLED
+    select CLK
+    select INTC
+    help
+      GPIO ports of the GigaDevice GD32 SoCs whose alternate functions
+      the AFIO remaps.

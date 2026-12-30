@@ -125,6 +125,8 @@ extern const struct pbl_clk_controller pbl_clk_stm32h7;
 #define STM32H7_CLK_LPTIM2_CK 162
 /** SYSCFG clock. */
 #define STM32H7_CLK_SYSCFG_CK 111
+/** I2C1 kernel clock. */
+#define STM32H7_CLK_I2C1_CK 136
 /** I2C4 kernel clock. */
 #define STM32H7_CLK_I2C4_CK 163
 /** RNG kernel clock. */
@@ -143,8 +145,14 @@ extern const struct pbl_clk_controller pbl_clk_stm32h7;
 #define STM32H7_CLK_SAI4A_CK 158
 /** UART8 kernel clock. */
 #define STM32H7_CLK_UART8_CK 131
+/** USART3 kernel clock. */
+#define STM32H7_CLK_USART3_CK 139
+/** USART6 kernel clock. */
+#define STM32H7_CLK_USART6_CK 155
 /** USB OTG HS clock, its 48 MHz kernel clock selected among PLL1 Q, PLL3 Q and HSI48. */
 #define STM32H7_CLK_USB1OTG_CK 124
+/** USB OTG FS clock, with the 48 MHz kernel clock of the USB OTG HS. */
+#define STM32H7_CLK_USB2OTG_CK 123
 /** ULPI clock of the USB OTG HS, for an external PHY. */
 #define STM32H7_CLK_USB1ULPI_CK 59
 /** @} */
@@ -156,7 +164,7 @@ extern const struct pbl_clk_controller pbl_clk_stm32h7;
 /**
  * @name Supply configurations
  *
- * The PWR CR3 supply fields of each configuration of the st,stm32h747-pwr binding.
+ * The PWR CR3 supply fields of each configuration of the st,stm32h743-pwr binding.
  * @{
  */
 #define PBL_CLK_STM32H7_SUPPLY_LDO                 0x02U
@@ -168,6 +176,18 @@ extern const struct pbl_clk_controller pbl_clk_stm32h7;
 #define PBL_CLK_STM32H7_SUPPLY_SMPS_1V8_EXT_BYPASS 0x1dU
 #define PBL_CLK_STM32H7_SUPPLY_SMPS_2V5_EXT_BYPASS 0x2dU
 #define PBL_CLK_STM32H7_SUPPLY_BYPASS              0x01U
+/** @} */
+
+/**
+ * @name Parts
+ *
+ * What the RCC and the supply of the part allow.
+ * @{
+ */
+/** Up to 400 MHz, at voltage scale 1. */
+#define PBL_CLK_STM32H7_PART_H743 0U
+/** Up to 550 MHz, at voltage scale 0, with PLL1 P dividing by 1 too. */
+#define PBL_CLK_STM32H7_PART_H723 1U
 /** @} */
 
 /** @brief STM32H7 RCC. */
@@ -184,6 +204,10 @@ struct pbl_clk_stm32h7 {
   struct pbl_clk hse;
   /** LSE input. */
   struct pbl_clk lse;
+  /** Whether the HSE pins take an external clock. */
+  bool hse_bypass;
+  /** Part, a @c PBL_CLK_STM32H7_PART_ value. */
+  uint8_t part;
   /** Assigned clocks, ending with an empty entry. */
   const struct pbl_clk_assigned *assigned;
 };
@@ -203,9 +227,12 @@ int pbl_clk_stm32h7_init(const struct pbl_device *dev);
  * @param _supply Supply configuration, a @c PBL_CLK_STM32H7_SUPPLY_ value.
  * @param _hse HSE input, from PBL_CLK().
  * @param _lse LSE input, from PBL_CLK().
+ * @param _hse_bypass Whether the HSE pins take an external clock.
+ * @param _part Part, a @c PBL_CLK_STM32H7_PART_ value.
  * @param ... Assigned clocks, from PBL_CLK_ASSIGNED().
  */
-#define PBL_CLK_STM32H7_DEFINE(sym, _name, _base, _pwr, _supply, _hse, _lse, ...)                 \
+#define PBL_CLK_STM32H7_DEFINE(sym, _name, _base, _pwr, _supply, _hse, _lse, _hse_bypass, _part,  \
+                               ...)                                                               \
   PBL_CLK_CONTROLLER_STATE_DEFINE(sym, PBL_CLK_STM32H7_NUM_CLKS);                                 \
   PBL_CLK_ASSIGNED_DEFINE(sym##_assigned, __VA_ARGS__);                                           \
   PBL_DEVICE_INSTANCE(sym, struct pbl_clk_stm32h7, struct pbl_clk_controller, ctrl) = {           \
@@ -216,6 +243,8 @@ int pbl_clk_stm32h7_init(const struct pbl_device *dev);
     .supply = (_supply),                                                                          \
     .hse = _hse,                                                                                  \
     .lse = _lse,                                                                                  \
+    .hse_bypass = (_hse_bypass),                                                                  \
+    .part = (_part),                                                                              \
     .assigned = sym##_assigned,                                                                   \
   }
 

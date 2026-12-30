@@ -1,0 +1,11 @@
+# SPDX-FileCopyrightText: 2026 Core Devices LLC
+# SPDX-License-Identifier: Apache-2.0
+
+config PINCTRL_GD32_AFIO
+    bool "GigaDevice GD32 AFIO pin controller"
+    default y
+    depends on DT_HAS_GD_GD32E507_PINCTRL_ENABLED
+    select CLK
+    help
+      Pin multiplexer and pin configuration of the GigaDevice GD32 SoCs
+      whose alternate functions the AFIO remaps.

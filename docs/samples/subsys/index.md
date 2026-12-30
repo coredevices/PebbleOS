@@ -23,6 +23,7 @@ net/echo.md
 net/bsd_echo.md
 net/http_server.md
 net/shell.md
+net/wifi.md
 pp/gatt.md
 pp/usb.md
 profiler/nodes.md
@@ -35,5 +36,6 @@ usb/loopback.md
 usb/msc.md
 usb/remote_wakeup.md
 usb/test.md
+usb/uvc.md
 usb/webusb.md
 ```

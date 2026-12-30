@@ -41,11 +41,13 @@ static_assert(STM32H7_CLK_ETH1MAC_CK == ETH1MAC_CK && STM32H7_CLK_ETH1TX_CK == E
 static_assert(STM32H7_CLK_ADC3_CK == ADC3_CK);
 static_assert(STM32H7_CLK_RTC_CK == RTC_CK && STM32H7_CLK_RTCAPB_CK == RTCAPB_CK);
 static_assert(STM32H7_CLK_USB1OTG_CK == USB1OTG_CK && STM32H7_CLK_USB1ULPI_CK == USB1ULPI_CK);
+static_assert(STM32H7_CLK_USB2OTG_CK == USB2OTG_CK);
+static_assert(STM32H7_CLK_USART3_CK == USART3_CK && STM32H7_CLK_USART6_CK == USART6_CK);
 static_assert(STM32H7_CLK_HSEM_CK == HSEM_CK && STM32H7_CLK_WWDG2_CK == WWDG2_CK);
 static_assert(STM32H7_CLK_FMC_CK == FMC_CK);
 static_assert(STM32H7_CLK_DMA2D_CK == DMA2D_CK);
 static_assert(STM32H7_CLK_DSI_CK == DSI_CK && STM32H7_CLK_LTDC_CK == LTDC_CK);
-static_assert(STM32H7_CLK_I2C4_CK == I2C4_CK);
+static_assert(STM32H7_CLK_I2C1_CK == I2C1_CK && STM32H7_CLK_I2C4_CK == I2C4_CK);
 static_assert(STM32H7_CLK_SAI1_CK == SAI1_CK);
 static_assert(STM32H7_CLK_BDMA_CK == BDMA_CK && STM32H7_CLK_SAI4A_CK == SAI4A_CK);
 static_assert(PBL_CLK_STM32H7_NUM_CLKS == LPUART1_CK + 1);
@@ -62,10 +64,28 @@ static bool s_sys_on_pll1;
 #define OSCRDY_TIMEOUT_US 1000U
 #define LSERDY_TIMEOUT_US 2000000U
 
-// Maximums at VOS1
-#define CPU_MAX_MHZ  PBL_MHZ_TO_MILLIHZ(400)
-#define HCLK_MAX_MHZ PBL_MHZ_TO_MILLIHZ(240)
-#define PCLK_MAX_MHZ PBL_MHZ_TO_MILLIHZ(120)
+// Maximums of the CPU, the AHB and the APBs, at the voltage scale a part runs at: VOS1, or VOS0
+// on the STM32H723, whose 550 MHz also take the CPU frequency boost of the option bytes
+struct limits {
+  uint64_t cpu_mhz;
+  uint64_t hclk_mhz;
+  uint64_t pclk_mhz;
+  uint32_t vos;
+};
+
+static const struct limits s_limits[] = {
+  [PBL_CLK_STM32H7_PART_H743] =
+      {.cpu_mhz = PBL_MHZ_TO_MILLIHZ(400),
+       .hclk_mhz = PBL_MHZ_TO_MILLIHZ(240),
+       .pclk_mhz = PBL_MHZ_TO_MILLIHZ(120),
+       .vos = PWR_D3CR_VOS_SCALE1},
+  [PBL_CLK_STM32H7_PART_H723] = {
+    .cpu_mhz = PBL_MHZ_TO_MILLIHZ(550),
+    .hclk_mhz = PBL_MHZ_TO_MILLIHZ(275),
+    .pclk_mhz = PBL_MILLIHZ_PER_HZ * 137500000ULL,
+    .vos = PWR_D3CR_VOS_SCALE0
+  },
+};
 
 // PLL reference and wide-range VCO limits
 #define PLL_REF_MIN_MHZ PBL_MHZ_TO_MILLIHZ(2)
@@ -119,6 +139,7 @@ static const struct gate s_gates[PBL_CLK_STM32H7_NUM_CLKS] = {
   [STM32H7_CLK_ADC3_CK] = GATE(AHB4ENR, 24, HCLK),
   [STM32H7_CLK_USB1OTG_CK] = GATE(AHB1ENR, 25, HCLK),
   [STM32H7_CLK_USB1ULPI_CK] = GATE(AHB1ENR, 26, HCLK),
+  [STM32H7_CLK_USB2OTG_CK] = GATE(AHB1ENR, 27, HCLK),
   [STM32H7_CLK_HSEM_CK] = GATE(AHB4ENR, 25, HCLK),
   [STM32H7_CLK_WWDG2_CK] = GATE(APB1LENR, 11, PCLK1),
   [STM32H7_CLK_BDMA_CK] = GATE(AHB4ENR, 21, HCLK),
@@ -128,6 +149,7 @@ static const struct gate s_gates[PBL_CLK_STM32H7_NUM_CLKS] = {
   [STM32H7_CLK_LPTIM2_CK] = GATE_AUTONOMOUS(APB4ENR, 9, PCLK4, 9),
   [STM32H7_CLK_SYSCFG_CK] = GATE(APB4ENR, 1, PCLK4),
   [STM32H7_CLK_RTCAPB_CK] = GATE(APB4ENR, 16, PCLK4),
+  [STM32H7_CLK_I2C1_CK] = GATE(APB1LENR, 21, PCLK1),
   [STM32H7_CLK_I2C4_CK] = GATE(APB4ENR, 7, PCLK4),
   [STM32H7_CLK_RNG_CK] = GATE(AHB2ENR, 6, RC48_CK),
   [STM32H7_CLK_QUADSPI_CK] = GATE(AHB3ENR, 14, HCLK),
@@ -137,6 +159,8 @@ static const struct gate s_gates[PBL_CLK_STM32H7_NUM_CLKS] = {
   [STM32H7_CLK_SAI1_CK] = GATE(APB2ENR, 22, PLL1_Q),
   [STM32H7_CLK_SAI4A_CK] = GATE(APB4ENR, 21, PLL1_Q),
   [STM32H7_CLK_UART8_CK] = GATE(APB1LENR, 31, PCLK1),
+  [STM32H7_CLK_USART3_CK] = GATE(APB1LENR, 18, PCLK1),
+  [STM32H7_CLK_USART6_CK] = GATE(APB2ENR, 5, PCLK2),
 };
 
 static const struct pbl_clk_stm32h7 *prv_rcc(const struct pbl_clk_controller *ctrl) {
@@ -203,7 +227,11 @@ static int prv_apb_pre(uint32_t div) {
   return div == 1U ? 0 : -EINVAL;
 }
 
+// The bypass can only be written with the HSE off
 static int prv_hse_on(const struct pbl_clk_stm32h7 *rcc) {
+  if (rcc->hse_bypass && (prv_getreg(rcc, STM32H7_RCC_CR_OFFSET) & RCC_CR_HSEON) == 0U) {
+    pbl_modifyl(0U, RCC_CR_HSEBYP, rcc->base + STM32H7_RCC_CR_OFFSET);
+  }
   pbl_modifyl(0U, RCC_CR_HSEON, rcc->base + STM32H7_RCC_CR_OFFSET);
 
   return PBL_POLL_BUSY_US((prv_getreg(rcc, STM32H7_RCC_CR_OFFSET) & RCC_CR_HSERDY) != 0U, 10U,
@@ -299,6 +327,9 @@ static int prv_enable(const struct pbl_clk_controller *ctrl, uint32_t id) {
   if (s_gates[id].autonomous) {
     pbl_modifyl(0U, PBL_BIT(s_gates[id].amen), rcc->base + STM32H7_RCC_D3AMR_OFFSET);
   }
+  if (id == STM32H7_CLK_USB1ULPI_CK) {
+    pbl_modifyl(0U, RCC_AHB1LPENR_USB1ULPILPEN, rcc->base + STM32H7_RCC_AHB1LPENR_OFFSET);
+  }
   pbl_modifyl(0U, PBL_BIT(s_gates[id].bit), rcc->base + s_gates[id].reg);
   // The clock runs two cycles after the write; the read back waits for them
   (void)prv_getreg(rcc, s_gates[id].reg);
@@ -324,6 +355,9 @@ static int prv_disable(const struct pbl_clk_controller *ctrl, uint32_t id) {
 
   if (prv_is_gate(id)) {
     pbl_modifyl(PBL_BIT(s_gates[id].bit), 0U, rcc->base + s_gates[id].reg);
+    if (id == STM32H7_CLK_USB1ULPI_CK) {
+      pbl_modifyl(RCC_AHB1LPENR_USB1ULPILPEN, 0U, rcc->base + STM32H7_RCC_AHB1LPENR_OFFSET);
+    }
     if (s_gates[id].autonomous) {
       pbl_modifyl(PBL_BIT(s_gates[id].amen), 0U, rcc->base + STM32H7_RCC_D3AMR_OFFSET);
     }
@@ -436,15 +470,17 @@ static int prv_get_parent(const struct pbl_clk_controller *ctrl, uint32_t id,
       *parent = (struct pbl_clk)PBL_CLK(ctrl, STM32H7_CLK_HCLK);
       return 0;
     case STM32H7_CLK_USART1_CK:
+    case STM32H7_CLK_USART3_CK:
+    case STM32H7_CLK_USART6_CK:
     case STM32H7_CLK_UART8_CK:
       // USART1 and USART6 on PCLK2, the others on PCLK1
       sel = prv_getreg(rcc, STM32H7_RCC_D2CCIP2R_OFFSET);
-      sel = (id == STM32H7_CLK_USART1_CK) ? PBL_FIELD_GET(RCC_D2CCIP2R_USART16SEL_MASK, sel)
-                                          : PBL_FIELD_GET(RCC_D2CCIP2R_USART234578SEL_MASK, sel);
+      sel = (s_gates[id].parent == STM32H7_CLK_PCLK2)
+                ? PBL_FIELD_GET(RCC_D2CCIP2R_USART16SEL_MASK, sel)
+                : PBL_FIELD_GET(RCC_D2CCIP2R_USART234578SEL_MASK, sel);
       switch (sel) {
         case RCC_D2CCIP2R_USARTSEL_PCLK:
-          *parent = (struct pbl_clk)PBL_CLK(
-              ctrl, (id == STM32H7_CLK_USART1_CK) ? STM32H7_CLK_PCLK2 : STM32H7_CLK_PCLK1);
+          *parent = (struct pbl_clk)PBL_CLK(ctrl, s_gates[id].parent);
           return 0;
         case RCC_D2CCIP2R_USARTSEL_HSI_KER:
           *parent = (struct pbl_clk)PBL_CLK(ctrl, STM32H7_CLK_HSI_CK);
@@ -496,6 +532,22 @@ static int prv_get_parent(const struct pbl_clk_controller *ctrl, uint32_t id,
         default:
           return -ENOENT;
       }
+    case STM32H7_CLK_I2C1_CK:
+      switch (PBL_FIELD_GET(RCC_D2CCIP2R_I2C123SEL_MASK,
+                            prv_getreg(rcc, STM32H7_RCC_D2CCIP2R_OFFSET))) {
+        case RCC_D2CCIP2R_I2C123SEL_PCLK:
+          *parent = (struct pbl_clk)PBL_CLK(ctrl, STM32H7_CLK_PCLK1);
+          return 0;
+        case RCC_D2CCIP2R_I2C123SEL_PLL3R:
+          *parent = (struct pbl_clk)PBL_CLK(ctrl, STM32H7_CLK_PLL3_R);
+          return 0;
+        case RCC_D2CCIP2R_I2C123SEL_HSI:
+          *parent = (struct pbl_clk)PBL_CLK(ctrl, STM32H7_CLK_HSI_CK);
+          return 0;
+        default:
+          *parent = (struct pbl_clk)PBL_CLK(ctrl, STM32H7_CLK_CSI_CK);
+          return 0;
+      }
     case STM32H7_CLK_I2C4_CK:
       switch (
           PBL_FIELD_GET(RCC_D3CCIPR_I2C4SEL_MASK, prv_getreg(rcc, STM32H7_RCC_D3CCIPR_OFFSET))) {
@@ -533,6 +585,7 @@ static int prv_get_parent(const struct pbl_clk_controller *ctrl, uint32_t id,
           PBL_FIELD_GET(RCC_D3CCIPR_LPTIM2SEL_MASK, prv_getreg(rcc, STM32H7_RCC_D3CCIPR_OFFSET)),
           parent);
     case STM32H7_CLK_USB1OTG_CK:
+    case STM32H7_CLK_USB2OTG_CK:
       switch (
           PBL_FIELD_GET(RCC_D2CCIP2R_USBSEL_MASK, prv_getreg(rcc, STM32H7_RCC_D2CCIP2R_OFFSET))) {
         case RCC_D2CCIP2R_USBSEL_PLL1_Q:
@@ -663,10 +716,11 @@ static void prv_limit_buses(const struct pbl_clk_stm32h7 *rcc, uint64_t sys_mhz)
   uint32_t d1cfgr = prv_getreg(rcc, STM32H7_RCC_D1CFGR_OFFSET);
   uint64_t cpu_mhz = sys_mhz / prv_ahb_div(PBL_FIELD_GET(RCC_D1CFGR_D1CPRE_MASK, d1cfgr));
   uint64_t hclk_mhz = cpu_mhz / prv_ahb_div(PBL_FIELD_GET(RCC_D1CFGR_HPRE_MASK, d1cfgr));
+  const struct limits *max = &s_limits[rcc->part];
   uint32_t hdiv = 1U;
   uint32_t pdiv = 1U;
 
-  while (hclk_mhz > HCLK_MAX_MHZ * hdiv && hdiv < 512U) {
+  while (hclk_mhz > max->hclk_mhz * hdiv && hdiv < 512U) {
     hdiv *= 2U;
   }
   if (hdiv > 1U) {
@@ -676,7 +730,7 @@ static void prv_limit_buses(const struct pbl_clk_stm32h7 *rcc, uint64_t sys_mhz)
     hclk_mhz /= hdiv;
   }
 
-  while (hclk_mhz > PCLK_MAX_MHZ * pdiv && pdiv < 16U) {
+  while (hclk_mhz > max->pclk_mhz * pdiv && pdiv < 16U) {
     pdiv *= 2U;
   }
   if (pdiv > 1U) {
@@ -731,7 +785,7 @@ static int prv_set_sys_parent(const struct pbl_clk_controller *ctrl, const struc
   }
   if (rate_mhz / prv_ahb_div(PBL_FIELD_GET(RCC_D1CFGR_D1CPRE_MASK,
                                            prv_getreg(rcc, STM32H7_RCC_D1CFGR_OFFSET))) >
-      CPU_MAX_MHZ) {
+      s_limits[rcc->part].cpu_mhz) {
     return -EINVAL;
   }
 
@@ -886,6 +940,7 @@ static int prv_set_parent(const struct pbl_clk_controller *ctrl, uint32_t id,
       return prv_set_lptim_parent(ctrl, STM32H7_RCC_D3CCIPR_OFFSET, RCC_D3CCIPR_LPTIM2SEL_MASK,
                                   STM32H7_CLK_PCLK4, parent);
     case STM32H7_CLK_USB1OTG_CK:
+    case STM32H7_CLK_USB2OTG_CK:
       return prv_set_usb_parent(ctrl, parent);
     case STM32H7_CLK_PLLSRC:
       return prv_set_pllsrc(ctrl, parent);
@@ -897,12 +952,12 @@ static int prv_set_parent(const struct pbl_clk_controller *ctrl, uint32_t id,
 }
 
 // Configures a PLL for one of its outputs, with the first reference within limits and the other
-// outputs at the same rate, then starts it. P of PLL1 only divides by even numbers. PLL1 must not
-// run the system clock.
+// outputs at the same rate, then starts it. P of PLL1 only divides by even numbers, and by 1 on the
+// STM32H723. PLL1 must not run the system clock.
 static int prv_pll_set_rate(const struct pbl_clk_stm32h7 *rcc, uint32_t id, uint64_t rate_mhz,
                             uint64_t src_mhz) {
   uint32_t pll = prv_pll(id);
-  uint32_t step = id == STM32H7_CLK_PLL1_P ? 2U : 1U;
+  bool even = id == STM32H7_CLK_PLL1_P;
   uint32_t rge;
 
   if (src_mhz == 0U || rate_mhz == 0U) {
@@ -914,8 +969,12 @@ static int prv_pll_set_rate(const struct pbl_clk_stm32h7 *rcc, uint32_t id, uint
     return -EBUSY;
   }
 
-  for (uint32_t div = step; div <= PLL_DIVPQR_MAX; div += step) {
+  for (uint32_t div = 1U; div <= PLL_DIVPQR_MAX; div++) {
     uint64_t vco_mhz = rate_mhz * div;
+
+    if (even && div % 2U != 0U && (div != 1U || rcc->part != PBL_CLK_STM32H7_PART_H723)) {
+      continue;
+    }
 
     if (vco_mhz < PLL_VCO_MIN_MHZ || vco_mhz > PLL_VCO_MAX_MHZ) {
       continue;
@@ -992,7 +1051,8 @@ static int prv_set_rate(const struct pbl_clk_controller *ctrl, uint32_t id, uint
     case STM32H7_CLK_SYS_D1CPRE:
     case STM32H7_CLK_HCLK:
       pre = prv_ahb_pre(div);
-      if (pre < 0 || rate_mhz > (id == STM32H7_CLK_HCLK ? HCLK_MAX_MHZ : CPU_MAX_MHZ)) {
+      if (pre < 0 || rate_mhz > (id == STM32H7_CLK_HCLK ? s_limits[rcc->part].hclk_mhz
+                                                        : s_limits[rcc->part].cpu_mhz)) {
         return -EINVAL;
       }
       prv_modify(rcc, STM32H7_RCC_D1CFGR_OFFSET,
@@ -1005,7 +1065,7 @@ static int prv_set_rate(const struct pbl_clk_controller *ctrl, uint32_t id, uint
     case STM32H7_CLK_PCLK3:
     case STM32H7_CLK_PCLK4:
       pre = prv_apb_pre(div);
-      if (pre < 0 || rate_mhz > PCLK_MAX_MHZ) {
+      if (pre < 0 || rate_mhz > s_limits[rcc->part].pclk_mhz) {
         return -EINVAL;
       }
       if (id == STM32H7_CLK_PCLK3) {
@@ -1059,6 +1119,11 @@ int pbl_clk_stm32h7_init(const struct pbl_device *dev) {
   uintptr_t cr3 = rcc->pwr + STM32H7_PWR_CR3_OFFSET;
   int ret;
 
+  // Out of reset the USB OTGs ask for their ULPI clock while the CPU sleeps, which stops one on
+  // its internal PHY then: only an enabled ULPI clock is asked for
+  pbl_modifyl(RCC_AHB1LPENR_USB1ULPILPEN | RCC_AHB1LPENR_USB2ULPILPEN, 0U,
+              rcc->base + STM32H7_RCC_AHB1LPENR_OFFSET);
+
   pbl_modifyl(PWR_CR3_SUPPLY_MASK, rcc->supply, cr3);
   if ((pbl_readl(cr3) & PWR_CR3_SUPPLY_MASK) != rcc->supply) {
     return -EIO;
@@ -1070,8 +1135,8 @@ int pbl_clk_stm32h7_init(const struct pbl_device *dev) {
     return ret;
   }
 
-  // Any rate runs at VOS1
-  pbl_modifyl(PWR_D3CR_VOS_MASK, PBL_FIELD_PREP(PWR_D3CR_VOS_MASK, PWR_D3CR_VOS_SCALE1),
+  // Any rate runs at the highest voltage scale of the part
+  pbl_modifyl(PWR_D3CR_VOS_MASK, PBL_FIELD_PREP(PWR_D3CR_VOS_MASK, s_limits[rcc->part].vos),
               rcc->pwr + STM32H7_PWR_D3CR_OFFSET);
   ret = PBL_POLL_BUSY_US((pbl_readl(rcc->pwr + STM32H7_PWR_D3CR_OFFSET) & PWR_D3CR_VOSRDY) != 0U,
                          10U, ACTVOSRDY_TIMEOUT_US);

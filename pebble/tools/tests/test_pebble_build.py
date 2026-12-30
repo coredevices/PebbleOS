@@ -74,6 +74,92 @@ class TestPackageBuild(unittest.TestCase):
             )
             self.assertEqual(list(resos), ["ICON"])
 
+    def test_a_build_for_another_abi_takes_that_abis(self):
+        with tempfile.TemporaryDirectory() as tmp:
+            lib = self._lib(tmp, ["rect-color", "rect-color+mic", "rect-color.rv32imc"])
+            self.assertEqual(
+                pebble_build._package_build(lib, "rect-color+mic.rv32imc"),
+                "rect-color.rv32imc",
+            )
+            # Never code compiled for another ABI.
+            first = self._lib(os.path.join(tmp, "first"), ["rect-color"])
+            self.assertIsNone(pebble_build._package_build(first, "rect-color.rv32imc"))
+            self.assertEqual(
+                pebble_build._package_build(lib, "rect-color+mic"), "rect-color+mic"
+            )
+
+    def test_a_build_for_another_abi_has_the_resources_of_the_first(self):
+        media = [{"name": "ICON", "file": "icon.png", "type": "png"}]
+        with tempfile.TemporaryDirectory() as tmp:
+            lib = self._lib(tmp, ["rect-color"], media, [("rect-color", "ICON")])
+            os.makedirs(os.path.join(tmp, "include", "lib", "rect-color.rv32imc"))
+            resos = pebble_build._package_resources(
+                {"libraries": [lib]}, "rect-color.rv32imc"
+            )
+            self.assertEqual(
+                list(resos.values()),
+                [os.path.join(tmp, "resources", "rect-color", "icon.png.ICON.reso")],
+            )
+
+
+class TestAbiBuilds(unittest.TestCase):
+    def _sdk(self, tmp, abis):
+        for abi in abis:
+            os.makedirs(os.path.join(tmp, abi, "lib"))
+            Path(tmp, abi, "lib", "libpebble.a").touch()
+        return tmp
+
+    def _builds(self, sdk, asked, platforms=("any", "emery"), libraries=(), flex=True):
+        return pebble_build._abi_builds(asked, sdk, list(platforms), libraries, flex)
+
+    def test_an_experimental_abi_is_only_built_when_asked_for(self):
+        with tempfile.TemporaryDirectory() as tmp:
+            sdk = self._sdk(tmp, ["rv32imc"])
+            self.assertEqual(self._builds(sdk, []), {})
+            # The flexible binaries alone, each by its name for the ABI.
+            self.assertEqual(
+                self._builds(sdk, ["rv32imc"], ("any", "rect-color+mic", "emery")),
+                {"rv32imc": ["any.rv32imc", "rect-color+mic.rv32imc"]},
+            )
+            # Nothing to compile for it.
+            self.assertEqual(self._builds(sdk, ["rv32imc"], ("emery",)), {})
+
+    def test_what_cannot_be_asked_for(self):
+        with tempfile.TemporaryDirectory() as tmp:
+            sdk = self._sdk(tmp, ["rv32imc"])
+            for asked, flex, message in (
+                (["mips"], True, "PEBBLE_ABIS names mips"),
+                (["armv7m"], True, "PEBBLE_ABIS names armv7m"),
+                (["rv32imc"], False, "only a flexible project"),
+            ):
+                with self.assertRaisesRegex(pebble_build.ProjectError, message):
+                    self._builds(sdk, asked, flex=flex)
+            # An SDK without the ABI's library.
+            with self.assertRaisesRegex(
+                pebble_build.ProjectError, "cannot build for rv32imc"
+            ):
+                self._builds(self._sdk(os.path.join(tmp, "none"), []), ["rv32imc"])
+
+    def test_a_package_has_to_be_built_for_the_abi(self):
+        with tempfile.TemporaryDirectory() as tmp, tempfile.TemporaryDirectory() as lib:
+            sdk = self._sdk(tmp, ["rv32imc"])
+            os.makedirs(os.path.join(lib, "include", "lib", "any"))
+            package = {"name": "lib", "path": lib, "pebble": {}}
+            with self.assertRaisesRegex(
+                pebble_build.ProjectError, "'lib' is not built for rv32imc"
+            ):
+                self._builds(sdk, ["rv32imc"], libraries=[package])
+            os.makedirs(os.path.join(lib, "include", "lib", "any.rv32imc"))
+            self.assertEqual(
+                self._builds(sdk, ["rv32imc"], libraries=[package]),
+                {"rv32imc": ["any.rv32imc"]},
+            )
+            # A package without code is of no ABI.
+            self.assertEqual(
+                self._builds(sdk, ["rv32imc"], libraries=[{"name": "js"}]),
+                {"rv32imc": ["any.rv32imc"]},
+            )
+
 
 class TestChosenPack(unittest.TestCase):
     def test_largest_width_then_height_that_fits(self):

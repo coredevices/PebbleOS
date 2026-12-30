@@ -3,6 +3,7 @@
 
 pbl_library()
 pbl_library_sources(rng.c)
+pbl_library_sources_ifdef(CONFIG_RNG_GD32_TIMER gd32_timer.c)
 pbl_library_sources_ifdef(CONFIG_RNG_NRF5 nrf5.c)
 pbl_library_sources_ifdef(CONFIG_RNG_NRF_CRACEN nrf_cracen.c)
 pbl_library_sources_ifdef(CONFIG_RNG_RP2350 rp2350.c)

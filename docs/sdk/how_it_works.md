@@ -2,7 +2,8 @@
 
 ## The app binary
 
-An app is an ARM binary linked to run from address zero, and relocated
+An app is a binary of the watch's ABI ({doc}`platforms`), ARM on every
+watch so far, linked to run from address zero, and relocated
 when it is loaded. It starts with a
 `PebbleProcessInfo` header (`pebble/include/pebble/process_management/pebble_process_info.h`)
 that records, among others:

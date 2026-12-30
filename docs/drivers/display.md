@@ -5,6 +5,12 @@ controller driving its panel, or a panel with its own memory on a bus. An
 update sends a range of rows; the panel's mounting rotation is part of the
 display.
 
+A caller without the memory for a whole frame draws an area at a time in a
+buffer that only holds that area, and sends each with
+`pbl_display_write()`. A display whose driver takes areas by themselves
+accepts them, as `pbl_display_takes_areas()` tells; the others return
+`-ENOTSUP`.
+
 Users include `include/pbl/drivers/display.h`, where the display is
 opaque. Display drivers include `include/pbl/drivers/display/driver.h`,
 which adds the display structure, its operations, the class state and
@@ -25,8 +31,10 @@ initializer macros and the completion report.
 | --- | --- | --- |
 | SiFli SF32LB LCD controller | `sifli,sf32lb52-lcdc` | `CONFIG_DISPLAY_SF32LB_LCDC` |
 | SiFli SF32LB57 LCD controller | `sifli,sf32lb57-lcdc` | `CONFIG_DISPLAY_SF32LB57_LCDC` |
+| Memory-mapped MIPI DBI, for panels with frame memory on a memory bus | `sitronix,st7789h2` | `CONFIG_DISPLAY_MIPI_DBI_MMIO` |
 | ST STM32 LTDC | `st,stm32-ltdc` | `CONFIG_DISPLAY_STM32_LTDC` |
 | Sharp memory LCDs | `sharp,ls010b7dh04`, `sharp,ls011b7dh03`, `sharp,ls012b7dd01`, `sharp,ls013b7dh01`, `sharp,ls013b7dh03`, `sharp,ls013b7dh05`, `sharp,ls027b7dh01`, `sharp,ls027b7dh01a`, `sharp,ls044q7dh01` | `CONFIG_DISPLAY_SHARP_MEMORY` |
+| ILITEK ILI9320, on a memory bus | `ilitek,ili9320` | `CONFIG_DISPLAY_ILI9320` |
 | QEMU Framebuffer Display | `qemu,pebble-display` | `CONFIG_DISPLAY_QEMU` |
 | SDL window | — | `CONFIG_DISPLAY_SDL` |
 

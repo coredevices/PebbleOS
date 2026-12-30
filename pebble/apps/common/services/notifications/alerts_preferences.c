@@ -438,56 +438,99 @@ static void prv_migrate_vibe_intensity_to_vibe_scores(struct pbl_settings_file *
   }
 }
 
+typedef struct {
+  const char *key;
+  void *value;
+  size_t size;
+} AlertPreference;
+
+#define PREF(key, var) {key, &(var), sizeof(var)}
+static const AlertPreference s_synced_prefs[] = {
+  PREF(PREF_KEY_MASK, s_mask),
+  PREF(PREF_KEY_DND_INTERRUPTIONS_MASK, s_dnd_interruptions_mask),
+  PREF(PREF_KEY_DND_SHOW_NOTIFICATIONS, s_dnd_show_notifications),
+  PREF(PREF_KEY_VIBE_INTENSITY, s_vibe_intensity),
+  PREF(PREF_KEY_VIBE_SCORE_NOTIFICATIONS, s_vibe_score_notifications),
+  PREF(PREF_KEY_VIBE_SCORE_INCOMING_CALLS, s_vibe_score_incoming_calls),
+  PREF(PREF_KEY_VIBE_SCORE_ALARMS, s_vibe_score_alarms),
+  PREF(PREF_KEY_VIBE_SCORE_HOURLY, s_vibe_score_hourly),
+  PREF(PREF_KEY_VIBE_SCORE_ON_DISCONNECT, s_vibe_score_on_disconnect),
+  PREF(PREF_KEY_DND_MANUALLY_ENABLED, s_do_not_disturb_manually_enabled),
+  PREF(PREF_KEY_DND_SMART_ENABLED, s_do_not_disturb_smart_dnd_enabled),
+  PREF(s_dnd_schedule_keys[WeekdaySchedule].schedule_pref_key,
+       s_dnd_schedule[WeekdaySchedule].schedule),
+  PREF(s_dnd_schedule_keys[WeekdaySchedule].enabled_pref_key,
+       s_dnd_schedule[WeekdaySchedule].enabled),
+  PREF(s_dnd_schedule_keys[WeekendSchedule].schedule_pref_key,
+       s_dnd_schedule[WeekendSchedule].schedule),
+  PREF(s_dnd_schedule_keys[WeekendSchedule].enabled_pref_key,
+       s_dnd_schedule[WeekendSchedule].enabled),
+  PREF(PREF_KEY_NOTIF_WINDOW_TIMEOUT, s_notif_window_timeout_ms),
+  PREF(PREF_KEY_NOTIF_DESIGN_STYLE, s_notification_alternative_design),
+  PREF(PREF_KEY_NOTIF_VIBE_DELAY, s_notification_vibe_delay),
+  PREF(PREF_KEY_NOTIF_BACKLIGHT, s_notification_backlight),
+  PREF(PREF_KEY_NOTIF_RESPECT_PHONE_SILENCE, s_notification_respect_phone_silence),
+  PREF(PREF_KEY_NOTIF_DISMISSAL_SYNC, s_notification_dismissal_sync),
+  PREF(PREF_KEY_NOTIF_GROUPING_RANGE, s_notification_grouping_range),
+  PREF(PREF_KEY_NOTIF_STATUS_BAR_STYLE, s_notification_status_bar_style),
+  PREF(PREF_KEY_NOTIF_TEXT_SIZE, s_notification_content_size),
+  PREF(PREF_KEY_DND_MOTION_BACKLIGHT, s_dnd_motion_backlight),
+  PREF(PREF_KEY_DND_TOUCH_BACKLIGHT, s_dnd_touch_backlight),
+  PREF(PREF_KEY_DND_NOTIFICATION_BACKLIGHT, s_dnd_notification_backlight),
+  PREF(PREF_KEY_DND_MUTE_SPEAKER, s_dnd_mute_speaker),
+  PREF(PREF_KEY_SPEAKER_MUTED, s_speaker_muted),
+  PREF(PREF_KEY_DND_AUTO_DISMISS, s_dnd_auto_dismiss),
+  PREF(PREF_KEY_SPEAKER_VOLUME, s_speaker_volume),
+};
+
+// Migration inputs and first-use state are only read at startup.
+static const AlertPreference s_local_prefs[] = {
+  PREF(PREF_KEY_VIBE, s_vibe_on_notification),
+  PREF(PREF_KEY_LEGACY_DND_SCHEDULE, s_legacy_dnd_schedule),
+  PREF(PREF_KEY_LEGACY_DND_SCHEDULE_ENABLED, s_legacy_dnd_schedule_enabled),
+  PREF(PREF_KEY_FIRST_USE_COMPLETE, s_first_use_complete),
+};
+#undef PREF
+
+static bool prv_read_pref(struct pbl_settings_file *file, const AlertPreference *pref,
+                          const void *key, size_t key_len) {
+  // A failed settings read zeroes its output. Keep the cached value until a read succeeds.
+  uint8_t tmp[sizeof(DoNotDisturbScheduleSlot)];
+  PBL_ASSERTN(pref->size <= sizeof(tmp));
+  if (pbl_settings_get(file, key, key_len, tmp, pref->size) != 0) {
+    return false;
+  }
+  memcpy(pref->value, tmp, pref->size);
+  return true;
+}
+
+static void prv_restore_pref(struct pbl_settings_file *file, const AlertPreference *pref) {
+  const size_t len = strlen(pref->key);
+  // Older phone writes included the NUL terminator. Prefer the canonical key.
+  if (!prv_read_pref(file, pref, pref->key, len)) {
+    prv_read_pref(file, pref, pref->key, len + 1);
+  }
+}
+
 void alerts_preferences_init(void) {
   struct pbl_settings_file file = {};
   if (pbl_settings_open(&file, FILE_NAME, FILE_LEN) != 0) {
     return;
   }
 
-  // The notif-prefs file may contain records keyed with strlen() (local writes)
-  // or strlen()+1 (legacy phone-pushed records from before settings_blob_db
-  // canonicalised the key length). Settings file lookups match key_len exactly,
-  // so probe both lengths to remain backwards compatible with records written
-  // by older firmware.
-#define RESTORE_PREF(key, var)                                                     \
-  do {                                                                             \
-    typeof(var) _tmp;                                                              \
-    if (pbl_settings_get(&file, key, strlen(key), &_tmp, sizeof(_tmp)) == 0 ||     \
-        pbl_settings_get(&file, key, strlen(key) + 1, &_tmp, sizeof(_tmp)) == 0) { \
-      var = _tmp;                                                                  \
-    }                                                                              \
-  } while (0)
-
-  RESTORE_PREF(PREF_KEY_MASK, s_mask);
-  RESTORE_PREF(PREF_KEY_VIBE, s_vibe_on_notification);
-  RESTORE_PREF(PREF_KEY_VIBE_INTENSITY, s_vibe_intensity);
-  RESTORE_PREF(PREF_KEY_VIBE_SCORE_NOTIFICATIONS, s_vibe_score_notifications);
-  RESTORE_PREF(PREF_KEY_VIBE_SCORE_INCOMING_CALLS, s_vibe_score_incoming_calls);
-  RESTORE_PREF(PREF_KEY_VIBE_SCORE_ALARMS, s_vibe_score_alarms);
-  RESTORE_PREF(PREF_KEY_VIBE_SCORE_HOURLY, s_vibe_score_hourly);
-  RESTORE_PREF(PREF_KEY_VIBE_SCORE_ON_DISCONNECT, s_vibe_score_on_disconnect);
-  RESTORE_PREF(PREF_KEY_DND_MANUALLY_ENABLED, s_do_not_disturb_manually_enabled);
-  RESTORE_PREF(PREF_KEY_DND_SMART_ENABLED, s_do_not_disturb_smart_dnd_enabled);
-  RESTORE_PREF(PREF_KEY_DND_INTERRUPTIONS_MASK, s_dnd_interruptions_mask);
-  RESTORE_PREF(PREF_KEY_DND_SHOW_NOTIFICATIONS, s_dnd_show_notifications);
-  RESTORE_PREF(PREF_KEY_DND_MOTION_BACKLIGHT, s_dnd_motion_backlight);
-  RESTORE_PREF(PREF_KEY_DND_TOUCH_BACKLIGHT, s_dnd_touch_backlight);
-  RESTORE_PREF(PREF_KEY_DND_NOTIFICATION_BACKLIGHT, s_dnd_notification_backlight);
-  RESTORE_PREF(PREF_KEY_DND_MUTE_SPEAKER, s_dnd_mute_speaker);
-  RESTORE_PREF(PREF_KEY_SPEAKER_MUTED, s_speaker_muted);
-  RESTORE_PREF(PREF_KEY_SPEAKER_VOLUME, s_speaker_volume);
-  RESTORE_PREF(PREF_KEY_LEGACY_DND_SCHEDULE, s_legacy_dnd_schedule);
-  RESTORE_PREF(PREF_KEY_LEGACY_DND_SCHEDULE_ENABLED, s_legacy_dnd_schedule_enabled);
-  RESTORE_PREF(s_dnd_schedule_keys[WeekdaySchedule].schedule_pref_key,
-               s_dnd_schedule[WeekdaySchedule].schedule);
-  RESTORE_PREF(s_dnd_schedule_keys[WeekdaySchedule].enabled_pref_key,
-               s_dnd_schedule[WeekdaySchedule].enabled);
-  RESTORE_PREF(s_dnd_schedule_keys[WeekendSchedule].schedule_pref_key,
-               s_dnd_schedule[WeekendSchedule].schedule);
-  RESTORE_PREF(s_dnd_schedule_keys[WeekendSchedule].enabled_pref_key,
-               s_dnd_schedule[WeekendSchedule].enabled);
+  for (size_t i = 0; i < PBL_ARRAY_SIZE(s_synced_prefs); i++) {
+    prv_restore_pref(&file, &s_synced_prefs[i]);
+  }
+  for (size_t i = 0; i < PBL_ARRAY_SIZE(s_local_prefs); i++) {
+    prv_restore_pref(&file, &s_local_prefs[i]);
+  }
   for (int i = 0; i < DND_NUM_SCHEDULE_SLOTS; i++) {
-    RESTORE_PREF(s_dnd_schedule_slot_keys[i], s_dnd_schedule_slots[i]);
+    const AlertPreference slot = {
+      s_dnd_schedule_slot_keys[i],
+      &s_dnd_schedule_slots[i],
+      sizeof(s_dnd_schedule_slots[i]),
+    };
+    prv_restore_pref(&file, &slot);
     if (!s_dnd_schedule_slots[i].used) {
       s_dnd_schedule_slots[i] = (DoNotDisturbScheduleSlot){};
     } else if (!do_not_disturb_schedule_slot_is_valid(&s_dnd_schedule_slots[i])) {
@@ -495,18 +538,6 @@ void alerts_preferences_init(void) {
       s_dnd_schedule_slots[i] = (DoNotDisturbScheduleSlot){};
     }
   }
-  RESTORE_PREF(PREF_KEY_FIRST_USE_COMPLETE, s_first_use_complete);
-  RESTORE_PREF(PREF_KEY_NOTIF_WINDOW_TIMEOUT, s_notif_window_timeout_ms);
-  RESTORE_PREF(PREF_KEY_NOTIF_DESIGN_STYLE, s_notification_alternative_design);
-  RESTORE_PREF(PREF_KEY_NOTIF_VIBE_DELAY, s_notification_vibe_delay);
-  RESTORE_PREF(PREF_KEY_NOTIF_BACKLIGHT, s_notification_backlight);
-  RESTORE_PREF(PREF_KEY_NOTIF_RESPECT_PHONE_SILENCE, s_notification_respect_phone_silence);
-  RESTORE_PREF(PREF_KEY_NOTIF_DISMISSAL_SYNC, s_notification_dismissal_sync);
-  RESTORE_PREF(PREF_KEY_NOTIF_GROUPING_RANGE, s_notification_grouping_range);
-  RESTORE_PREF(PREF_KEY_NOTIF_STATUS_BAR_STYLE, s_notification_status_bar_style);
-  RESTORE_PREF(PREF_KEY_NOTIF_TEXT_SIZE, s_notification_content_size);
-  RESTORE_PREF(PREF_KEY_DND_AUTO_DISMISS, s_dnd_auto_dismiss);
-#undef RESTORE_PREF
 
   prv_migrate_legacy_dnd_schedule(&file);
   prv_migrate_notification_content_size(&file);
@@ -524,8 +555,7 @@ void alerts_preferences_init(void) {
   prv_migrate_legacy_first_use_settings(&file);
   prv_migrate_vibe_intensity_to_vibe_scores(&file);
   prv_ensure_valid_vibe_scores();
-  // RESTORE_PREF writes straight into the globals, bypassing the setter that
-  // clamps this, so an out-of-range stored value has to be caught here.
+  // Restoring a preference bypasses the setter that clamps the volume.
   if (s_speaker_volume > 100) {
     s_speaker_volume = 100;
   }
@@ -971,61 +1001,17 @@ void alerts_preferences_handle_blob_db_event(PebbleBlobDBEvent *event) {
     return;
   }
 
-  // Helper macro to reload a single preference from file if key matches
-  // key_len may or may not include the null terminator depending on BlobDB protocol
-  // IMPORTANT: pbl_settings_get uses exact key_len matching, so we must use the same
-  // key_len that was used when writing the record (i.e., key_len from the event)
-#define RELOAD_IF_MATCH(pref_key, var)                                          \
-  do {                                                                          \
-    size_t _pref_strlen = strlen(pref_key);                                     \
-    if ((key_len == (int)_pref_strlen || key_len == (int)(_pref_strlen + 1)) && \
-        memcmp(key, pref_key, _pref_strlen) == 0) {                             \
-      typeof(var) _tmp;                                                         \
-      if (pbl_settings_get(&file, key, key_len, &_tmp, sizeof(_tmp)) == 0) {    \
-        var = _tmp;                                                             \
-        matched_key = pref_key;                                                 \
-      }                                                                         \
-      goto done;                                                                \
-    }                                                                           \
-  } while (0)
-
-  RELOAD_IF_MATCH(PREF_KEY_MASK, s_mask);
-  RELOAD_IF_MATCH(PREF_KEY_DND_INTERRUPTIONS_MASK, s_dnd_interruptions_mask);
-  RELOAD_IF_MATCH(PREF_KEY_DND_SHOW_NOTIFICATIONS, s_dnd_show_notifications);
-  RELOAD_IF_MATCH(PREF_KEY_VIBE_INTENSITY, s_vibe_intensity);
-  RELOAD_IF_MATCH(PREF_KEY_VIBE_SCORE_NOTIFICATIONS, s_vibe_score_notifications);
-  RELOAD_IF_MATCH(PREF_KEY_VIBE_SCORE_INCOMING_CALLS, s_vibe_score_incoming_calls);
-  RELOAD_IF_MATCH(PREF_KEY_VIBE_SCORE_ALARMS, s_vibe_score_alarms);
-  RELOAD_IF_MATCH(PREF_KEY_VIBE_SCORE_HOURLY, s_vibe_score_hourly);
-  RELOAD_IF_MATCH(PREF_KEY_VIBE_SCORE_ON_DISCONNECT, s_vibe_score_on_disconnect);
-  RELOAD_IF_MATCH(PREF_KEY_DND_MANUALLY_ENABLED, s_do_not_disturb_manually_enabled);
-  RELOAD_IF_MATCH(PREF_KEY_DND_SMART_ENABLED, s_do_not_disturb_smart_dnd_enabled);
-  RELOAD_IF_MATCH(s_dnd_schedule_keys[WeekdaySchedule].schedule_pref_key,
-                  s_dnd_schedule[WeekdaySchedule].schedule);
-  RELOAD_IF_MATCH(s_dnd_schedule_keys[WeekdaySchedule].enabled_pref_key,
-                  s_dnd_schedule[WeekdaySchedule].enabled);
-  RELOAD_IF_MATCH(s_dnd_schedule_keys[WeekendSchedule].schedule_pref_key,
-                  s_dnd_schedule[WeekendSchedule].schedule);
-  RELOAD_IF_MATCH(s_dnd_schedule_keys[WeekendSchedule].enabled_pref_key,
-                  s_dnd_schedule[WeekendSchedule].enabled);
-  RELOAD_IF_MATCH(PREF_KEY_NOTIF_WINDOW_TIMEOUT, s_notif_window_timeout_ms);
-  RELOAD_IF_MATCH(PREF_KEY_NOTIF_DESIGN_STYLE, s_notification_alternative_design);
-  RELOAD_IF_MATCH(PREF_KEY_NOTIF_VIBE_DELAY, s_notification_vibe_delay);
-  RELOAD_IF_MATCH(PREF_KEY_NOTIF_BACKLIGHT, s_notification_backlight);
-  RELOAD_IF_MATCH(PREF_KEY_NOTIF_RESPECT_PHONE_SILENCE, s_notification_respect_phone_silence);
-  RELOAD_IF_MATCH(PREF_KEY_NOTIF_DISMISSAL_SYNC, s_notification_dismissal_sync);
-  RELOAD_IF_MATCH(PREF_KEY_NOTIF_GROUPING_RANGE, s_notification_grouping_range);
-  RELOAD_IF_MATCH(PREF_KEY_NOTIF_STATUS_BAR_STYLE, s_notification_status_bar_style);
-  RELOAD_IF_MATCH(PREF_KEY_NOTIF_TEXT_SIZE, s_notification_content_size);
-  RELOAD_IF_MATCH(PREF_KEY_DND_MOTION_BACKLIGHT, s_dnd_motion_backlight);
-  RELOAD_IF_MATCH(PREF_KEY_DND_TOUCH_BACKLIGHT, s_dnd_touch_backlight);
-  RELOAD_IF_MATCH(PREF_KEY_DND_NOTIFICATION_BACKLIGHT, s_dnd_notification_backlight);
-  RELOAD_IF_MATCH(PREF_KEY_DND_MUTE_SPEAKER, s_dnd_mute_speaker);
-  RELOAD_IF_MATCH(PREF_KEY_SPEAKER_MUTED, s_speaker_muted);
-  RELOAD_IF_MATCH(PREF_KEY_DND_AUTO_DISMISS, s_dnd_auto_dismiss);
-  RELOAD_IF_MATCH(PREF_KEY_SPEAKER_VOLUME, s_speaker_volume);
-
-#undef RELOAD_IF_MATCH
+  // Read the exact key length the phone wrote, including a legacy terminator if present.
+  for (size_t i = 0; i < PBL_ARRAY_SIZE(s_synced_prefs); i++) {
+    const AlertPreference *pref = &s_synced_prefs[i];
+    const size_t len = strlen(pref->key);
+    if ((key_len == (int)len || key_len == (int)(len + 1)) && memcmp(key, pref->key, len) == 0) {
+      if (prv_read_pref(&file, pref, key, key_len)) {
+        matched_key = pref->key;
+      }
+      goto done;
+    }
+  }
 
   for (unsigned int i = 0; i < DND_NUM_SCHEDULE_SLOTS; i++) {
     const char *slot_key = s_dnd_schedule_slot_keys[i];

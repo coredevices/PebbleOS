@@ -1,0 +1,11 @@
+# SPDX-FileCopyrightText: 2026 Core Devices LLC
+# SPDX-License-Identifier: Apache-2.0
+
+config CRYPTO_STM32L5
+    bool "ST STM32L5 AES coprocessor"
+    default y
+    depends on DT_HAS_ST_STM32L5_AES_ENABLED
+    select CLK
+    select CRYPTO_AES_HW_ACCEL
+    help
+      Computes AES in ECB mode on the STM32L5 AES coprocessor.

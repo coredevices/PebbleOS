@@ -14,15 +14,19 @@ description:
   in their DMA specifiers. The STM32H7 has one, the BDMA of the D3 domain, with
   eight channels, behind DMAMUX2, that only reaches the memories of the D3
   domain, as the SRAM4. The STM32G4 has two, DMA1 and DMA2, with six or eight
-  channels each, behind DMAMUX1. Their specifiers take four cells, as those of
-  st,stm32-dma; of the channel configuration, only the priority level, bits 16
-  and 17, applies.
+  channels each, behind DMAMUX1, as the STM32L5 has, with eight channels each.
+  Their specifiers take four cells, as those of st,stm32-dma; of the channel
+  configuration, only the priority level, bits 16 and 17, applies.
 
 properties:
   compatible:
-    enum:
-      - st,stm32g4-dma
-      - st,stm32h7-bdma
+    oneOf:
+      - enum:
+          - st,stm32g4-dma
+          - st,stm32h7-bdma
+      - items:
+          - const: st,stm32l5-dma
+          - const: st,stm32g4-dma
 
   reg:
     maxItems: 1

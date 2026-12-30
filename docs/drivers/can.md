@@ -39,6 +39,8 @@ controller structure, its operations and the calls only drivers make, as
 | SocketCAN, on native builds |  | `CONFIG_CAN_SOCKETCAN` |
 | Console |  | `CONFIG_CAN_CONSOLE` |
 | Qorvo PAC55XX CAN | `qorvo,pac55723-can` | `CONFIG_CAN_PAC55XX` |
+| STM32 bxCAN | `gd,gd32e507-can` | `CONFIG_CAN_STM32_BXCAN` |
+| Bosch M_CAN (STM32L5 FDCAN) | `st,stm32l5-fdcan` | `CONFIG_CAN_M_CAN` |
 
 The IPMS CAN-CTRL controllers of the SF32LB57 support neither loopback nor CAN
 FD.
@@ -55,6 +57,19 @@ its `roles.yml`.
 The PAC55XX controller supports neither loopback nor CAN FD, and sends one
 frame at a time. Its hardware filter cannot tell standard identifiers from
 extended ones, so it takes every frame and the driver applies the filters.
+
+The bxCAN driver serves the controllers with the registers of the bxCAN of
+the STM32, as CAN0 and CAN2 of the GD32E507, for classic CAN. It holds three
+frames to send, which go out in the order they were queued, and gives each
+filter a bank of the hardware. Once error passive it stops reporting bus
+errors. The controller does not tell when its error counters fall, so while
+it is not error active the driver reads the state of the bus again when a
+frame goes through and every 100 ms, which is how long the end of a bus off
+or of an error passive state may take to be reported on a quiet bus.
+
+The M_CAN controller of the STM32L5 sends up to three frames at a time, from its
+transmit FIFO, and takes eight filters, standard or extended. Its loopback is
+internal: the frames sent are received, and the bus only sees recessive bits.
 
 ## Shell
 

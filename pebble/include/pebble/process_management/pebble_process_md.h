@@ -211,7 +211,17 @@ PlatformType process_metadata_get_app_sdk_platform(const PebbleProcessMd *md);
 //! header is also the SDK's, which has no PBL_BIT().
 typedef enum {
   PLATFORM_ABI_ARMV7M = 1, //!< Cortex-M3 Thumb, soft float
+  //! An ABI that is still experimental and has no number yet, which no watch runs
+  PLATFORM_ABI_UNASSIGNED = 0xff,
 } PebblePlatformAbi;
+
+//! The ABI of the apps this firmware runs. The experimental rv32imc has no number, and only
+//! firmware made to test it runs it.
+#ifdef CONFIG_APP_SDK_RV32IMC
+#define PROCESS_PLATFORM_ABI PLATFORM_ABI_UNASSIGNED
+#else
+#define PROCESS_PLATFORM_ABI PLATFORM_ABI_ARMV7M
+#endif
 
 //! A reader takes a shape it does not know as one it cannot show.
 typedef enum {

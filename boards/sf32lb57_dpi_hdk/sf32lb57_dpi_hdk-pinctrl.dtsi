@@ -32,6 +32,82 @@
 		};
 	};
 
+	// J4, 4-bit
+	sdmmc2_default: sdmmc2-default-state {
+		clk-pins {
+			pins = "PA02";
+			function = "sd2_clk";
+			input-enable;
+			drive-strength = <8>;
+		};
+
+		cmd-pins {
+			pins = "PA03";
+			function = "sd2_cmd";
+			input-enable;
+			bias-pull-up;
+			drive-strength = <8>;
+		};
+
+		dio0-pins {
+			pins = "PA04";
+			function = "sd2_dio0";
+			input-enable;
+			bias-pull-up;
+			drive-strength = <8>;
+		};
+
+		dio1-pins {
+			pins = "PA05";
+			function = "sd2_dio1";
+			input-enable;
+			bias-pull-up;
+			drive-strength = <8>;
+		};
+
+		dio2-pins {
+			pins = "PA00";
+			function = "sd2_dio2";
+			input-enable;
+			bias-pull-up;
+			drive-strength = <8>;
+		};
+
+		dio3-pins {
+			pins = "PA01";
+			function = "sd2_dio3";
+			input-enable;
+			bias-pull-up;
+			drive-strength = <8>;
+		};
+	};
+
+	// J5, 1-bit, in the sdmmc1 variant
+	sdmmc1_default: sdmmc1-default-state {
+		clk-pins {
+			pins = "PA08";
+			function = "sd1_clk";
+			input-enable;
+			drive-strength = <8>;
+		};
+
+		cmd-pins {
+			pins = "PA09";
+			function = "sd1_cmd";
+			input-enable;
+			bias-pull-up;
+			drive-strength = <8>;
+		};
+
+		dio0-pins {
+			pins = "PA10";
+			function = "sd1_dio0";
+			input-enable;
+			bias-pull-up;
+			drive-strength = <8>;
+		};
+	};
+
 	// H59, to a CAN transceiver
 	can1_default: can1-default-state {
 		tx-pins {
@@ -150,7 +226,84 @@
 		};
 	};
 
-	// FPC2 touchscreen, with H15 and H16 on PA22 and PA23, pulled up through H14
+	// FPC4, with H26 to H37 on 2-3
+	dcmi_default: dcmi-default-state {
+		clk-pins {
+			pins = "PA29";
+			function = "dcmi_clk";
+			input-enable;
+		};
+
+		hsync-pins {
+			pins = "PA27";
+			function = "dcmi_hsync";
+			input-enable;
+		};
+
+		vsync-pins {
+			pins = "PA26";
+			function = "dcmi_vsync";
+			input-enable;
+		};
+
+		di0-pins {
+			pins = "PA30";
+			function = "dcmi_di0";
+			input-enable;
+		};
+
+		di1-pins {
+			pins = "PA32";
+			function = "dcmi_di1";
+			input-enable;
+		};
+
+		di2-pins {
+			pins = "PA33";
+			function = "dcmi_di2";
+			input-enable;
+		};
+
+		di3-pins {
+			pins = "PA31";
+			function = "dcmi_di3";
+			input-enable;
+		};
+
+		di4-pins {
+			pins = "PA40";
+			function = "dcmi_di4";
+			input-enable;
+		};
+
+		di5-pins {
+			pins = "PA39";
+			function = "dcmi_di5";
+			input-enable;
+		};
+
+		di6-pins {
+			pins = "PA38";
+			function = "dcmi_di6";
+			input-enable;
+		};
+
+		di7-pins {
+			pins = "PA37";
+			function = "dcmi_di7";
+			input-enable;
+		};
+	};
+
+	gptim2_pwm_default: gptim2-pwm-default-state {
+		ch1-pins {
+			pins = "PA28";
+			function = "gptim2_ch1";
+			drive-strength = <8>;
+		};
+	};
+
+	// FPC2 touchscreen and FPC4, with H15 and H16 on PA22 and PA23, pulled up through H14
 	i2c1_default: i2c1-default-state {
 		scl-pins {
 			pins = "PA23";

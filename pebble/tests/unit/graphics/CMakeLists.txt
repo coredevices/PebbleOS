@@ -157,7 +157,7 @@ pebble_unit_test(test_graphics_colors
 pebble_unit_test(test_gtypes
   SOURCES
     pebble/subsys/graphics/draw/gtypes.c
-  PLATFORMS emery gabbro
+  PLATFORMS emery gabbro flint
 )
 
 pebble_unit_test(test_graphics_circle

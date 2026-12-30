@@ -334,6 +334,7 @@ class header, as `SPEAKER`:
 | `backlight` | `backlight` | `BACKLIGHT` |
 | `status_led` | `led` | |
 | `flash` | `flash` | `FLASH` |
+| `sd_card` | `disk` | |
 | `accel` | `sensor` | `SENSOR_ACCEL` |
 | `gyro` | `sensor` | `SENSOR_GYRO` |
 | `mag` | `sensor` | `SENSOR_MAG` |
@@ -603,11 +604,11 @@ An argument takes its value from one place:
 | `clock`, `reset`, `mbox`, `hwlock`, `pwm`, `power-domain` | A specifier of `clocks`, `resets`, `mboxes`, `hwlocks`, `pwms`, `power-domains`, by index or by name; a `clock` name missing from `clock-names` is absent, for an input a node may lack, as is an `optional` clock whose controller is `reserved`, controlled by another image |
 | `assigned-clocks: <macro>` | The macro of each clock of `assigned-clocks`, with its parent from `assigned-clock-parents`, `{}` for none, and its rate in Hz from `assigned-clock-rates`, 0 for none |
 | `dma: <name>` | A specifier of `dmas`, by name; absent when `dma-names` does not list it |
-| `gpio: <name>` | `<name>-gpios`, or `gpios` for an empty name; with `as`, what else the port provides for the pin, as the value a peripheral selects it by |
+| `gpio: <name>` | `<name>-gpios`, or `gpios` for an empty name, or the `<name>-gpio` some bindings still have, a node with both being an error; with `as`, what else the port provides for the pin, as the value a peripheral selects it by |
 | `supply: <name>` | The regulator of `<name>-supply` |
 | `nvmem-cell: <name>` | A cell of `nvmem-cells`, by index or by name; `true` for a cell of the node's own, reached with `child`, as the unique ID in an eFuse |
 | `pinctrl: <state>` | A pin control state, by name |
-| `prop`, `string`, `strings` | A property, as a number, a string or a list of strings; with `item`, a `prop` is a table whose rows of `cells` cells are each formatted by `item`, as the OCV points of a battery |
+| `prop`, `string`, `strings` | A property, as a number, a string or a list of strings; with `item`, a `prop` is a table whose rows of `cells` cells are each formatted by `item`, as the OCV points of a battery; with `bits`, which goes with neither `index` nor `item`, a single value of that width, written after `/bits/` |
 | `flag: <property>` | `true` when a boolean property is present |
 | `cell: <index>` | A cell of the specifier of the `of` entry, as the channel of an `io-channels` entry |
 | `flags: {<property>: <C>}` | The C of each present boolean property, ORed |
@@ -630,7 +631,7 @@ with these options:
 | `used` | For `irqs`, only the interrupts of the lines enabled nodes use, the others empty: as their interrupt, or as an interrupt or a GPIO of a controller passing its lines on unchanged, one without interrupts of its own whose interrupt parent the node is, as a GPIO port its EXTI. Only those interrupts get connected, and a line no node uses gets none |
 | `slots` | For `irqs`, with `default` for the others: the rank of each line among those with an interrupt, as the slot of its state in a controller that keeps state for those lines alone |
 | `compact` | For `irqs`: the interrupts of the lines that have one alone, in order, a slot each |
-| `index` | Which cell of a `prop`, or which entry of a `gpio` list |
+| `index` | Which cell of a `prop`, one past its end taking the `default`, or which entry of a `gpio` list |
 | `cells` | The width of the rows of a `prop` table, 1 by default |
 | `all` | Every entry of a `gpio` list |
 | `of: <property>` | Read from the node this phandle property points to, e.g. `monitored-battery`, or through a list of them, each read from the node the previous one points to, e.g. `[io-channels, io-channels]` for the ADC channel behind a current sense amplifier; `..` steps to the parent, e.g. `[pwms, ..]` for the timer of a PWM. With `self`, the cells after the phandle, as many as the target's `#<property>-cells`, are the specifier of its `provides` template, e.g. the DAI of a codec in `sound-dai` |

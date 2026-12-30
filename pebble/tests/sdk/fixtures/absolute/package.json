@@ -1,0 +1,21 @@
+{
+  "name": "absolute",
+  "author": "Core Devices",
+  "version": "1.0.0",
+  "keywords": [
+    "pebble-app"
+  ],
+  "private": true,
+  "pebble": {
+    "displayName": "Absolute",
+    "sdkVersion": "3",
+    "watchapp": {
+      "watchface": false
+    },
+    "resources": {
+      "media": []
+    },
+    "uuid": "0f1b0a52-6f0c-4f43-9d3e-1b3f5f0e7a05",
+    "flexible": true
+  }
+}

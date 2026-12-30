@@ -1,0 +1,14 @@
+description: Thirty frames from the camera, with the frame rate and the mean level of each second
+expect:
+  - 'camera: capturing \d+x\d+ \w+'
+  - 'camera: \d+ frames, \d+ fps, \d+ bytes, mean \d+'
+  - 'Sample done'
+boards:
+  - sf32lb57_dpi_hdk
+roles:
+  - camera
+addons:
+  sf32lb57_dpi_hdk:
+    - dvp_ov2640
+integration:
+  - sf32lb57_dpi_hdk

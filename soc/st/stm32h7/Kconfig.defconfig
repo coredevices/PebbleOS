@@ -8,6 +8,7 @@ config FLASH_BASE
     default 0x08000000
 
 config NUM_IRQS
+    default 163 if SOC_STM32H723
     default 150
 
 endif # SOC_STM32H7

@@ -1,0 +1,9 @@
+# SPDX-FileCopyrightText: 2026 Core Devices LLC
+# SPDX-License-Identifier: Apache-2.0
+
+config CLK_GD32E50X
+    bool "GigaDevice GD32E50x RCU"
+    default y
+    depends on DT_HAS_GD_GD32E507_RCU_ENABLED
+    help
+      Clock controller of the GigaDevice GD32E50x Reset and Clock Unit.

@@ -5,6 +5,7 @@
 
 import os
 import os.path
+import re
 import sys
 from shutil import copy2
 from struct import pack, unpack
@@ -75,6 +76,8 @@ ENTRY_PT_SYMBOL = "pbl_process_entry"
 MAIN_SYMBOL = "main"
 JUMP_TABLE_ADDR_SYMBOL = "pbl_table_addr"
 ABS_RELOC_TYPES = ("R_ARM_ABS32", "R_ARM_TARGET1")
+# What the binary is made without
+REMOVED_SECTIONS = (".stack", ".priv_bss", ".bss", ".retained")
 DEBUG = False
 
 
@@ -105,6 +108,8 @@ def inject_metadata(
     allow_js=False,
     has_worker=False,
     max_binary_size=None,
+    relocations=ABS_RELOC_TYPES,
+    relative=None,
 ):
     if max_binary_size is None:
         max_binary_size = MAX_APP_BINARY_SIZE
@@ -190,44 +195,139 @@ def inject_metadata(
 
     def get_relocate_entries(elf_file):
         """returns a list of all the locations requiring an offset"""
+
+        def readelf(option):
+            process = Popen([tool("readelf"), option, elf_file], stdout=PIPE)
+            return process.communicate()[0].decode("utf8").splitlines()
+
+        # Wide, or names are cut short. A section has no flags at times.
+        section_line = re.compile(
+            r"\s*\[\s*(\d+)\]\s+(.*?)\s+(\S+)\s+([0-9a-f]{8})\s+([0-9a-f]+)\s+([0-9a-f]+)"
+            r"\s+[0-9a-f]+\s+([A-Za-z]*)\s*\d+\s+(\d+)\s+\d+\s*$"
+        )
+        sections = {}
+        for line in readelf("-SW"):
+            match = section_line.match(line)
+            if match:
+                number, name, kind, addr, offset, size, flags, info = match.groups()
+                sections[int(number)] = {
+                    "name": name,
+                    "type": kind,
+                    "addr": int(addr, 16),
+                    "offset": int(offset, 16),
+                    "size": int(size, 16),
+                    # What the binary is made of
+                    "loaded": "A" in flags
+                    and kind != "NOBITS"
+                    and name not in REMOVED_SECTIONS,
+                    "info": int(info),
+                }
+
+        # Which symbols nothing defines or are no address, neither of which
+        # moves with the binary, and which are where the binary begins
+        undefined = set()
+        values = set()
+        at_zero = set()
+        symbol_line = re.compile(
+            # What a symbol is annotated with comes before its section.
+            r"\s*(\d+):\s+([0-9a-f]+)\s+\S+\s+(\S+)\s+\S+\s+\S+\s+(?:\[[^\]]*\]\s+)*(\S+)"
+        )
+        in_symtab = False
+        for line in readelf("-sW"):
+            if line.startswith("Symbol table '"):
+                in_symtab = line.split("'")[1] == ".symtab"
+                continue
+            match = symbol_line.match(line)
+            if not in_symtab or not match:
+                continue
+            number, value, kind, index = match.groups()
+            # The first is no symbol, which a relocation without one has.
+            if index in ("UND", "ABS") and int(number) != 0:
+                undefined.add(int(number))
+                if int(value, 16) != 0:
+                    values.add(int(number))
+            elif int(value, 16) == 0 and kind != "SECTION":
+                at_zero.add(int(number))
+
         entries = []
+        # Through the table of addresses: the names of those nothing defines,
+        # and of those at 0.
+        got_null = set()
+        got_zero = set()
 
         # Non-PIC libraries also embed absolute pointers in .text literal pools.
-        readelf_relocs_process = Popen([tool("readelf"), "-r", elf_file], stdout=PIPE)
-        readelf_relocs_output = readelf_relocs_process.communicate()[0].decode("utf8")
-        lines = readelf_relocs_output.splitlines()
-
+        # The relocations of every section that is loaded: one the linker
+        # script does not name holds addresses as well.
         reading_section = False
-        for line in lines:
+        for line in readelf("-rW"):
             if line.startswith("Relocation section '"):
-                reading_section = line.startswith(
-                    ("Relocation section '.rel.text", "Relocation section '.rel.data")
+                # The section it is about is in its header, not in its name.
+                name = re.match(r".*?'(.*)' (at offset|contains) ", line).group(1)
+                reading_section = any(
+                    section["name"] == name
+                    and section["type"] in ("REL", "RELA")
+                    and sections.get(section["info"], {}).get("loaded")
+                    for section in sections.values()
                 )
                 continue
             columns = line.split()
+            if not reading_section or len(columns) < 3:
+                continue
+            if not re.fullmatch(r"[0-9a-f]+", columns[1]):
+                continue
+            symbol = int(columns[1], 16) >> 8
+            name = columns[4] if len(columns) > 4 else "?"
+            if re.search(r"_GOT(_|\d|$)", columns[2]):
+                if symbol in values:
+                    # Its entry is not told from those that are addresses.
+                    raise RuntimeError(
+                        f"The app takes the address of {name}, which is a value "
+                        "and no address"
+                    )
+                if symbol in undefined:
+                    got_null.add(name)
+                elif symbol in at_zero:
+                    got_zero.add(name)
             # PC-relative relocations are already resolved by the linker. R_ARM_TARGET1 (used by
             # .init_array and .fini_array) is linked as absolute on arm-none-eabi.
-            if reading_section and len(columns) >= 3 and columns[2] in ABS_RELOC_TYPES:
-                entries.append(int(columns[0], 16))
+            if columns[2] in relocations:
+                # A weak symbol nothing defines stays null where the binary
+                # is loaded, and a value that is no address stays what it is.
+                if symbol not in undefined:
+                    entries.append(int(columns[0], 16))
+            elif (
+                relative is not None
+                and columns[2].startswith("R_")
+                and columns[2] not in relative
+            ):
+                # Neither a word to move nor known to need nothing: an
+                # address in an instruction, or a relocation nobody looked at.
+                raise RuntimeError(
+                    f"The app has code that only runs where it was linked ({columns[2]} "
+                    f"to {name}): a library that was not compiled position independent"
+                )
 
-        # get any Global Offset Table (.got) entries
-        readelf_relocs_process = Popen(
-            [tool("readelf"), "--sections", elf_file], stdout=PIPE
-        )
-        readelf_relocs_output = readelf_relocs_process.communicate()[0].decode("utf8")
-        lines = readelf_relocs_output.splitlines()
-        for line in lines:
-            # We shouldn't need to do anything with the Procedure Linkage Table since we don't
-            # actually export functions
-            if ".got" in line and ".got.plt" not in line:
-                words = line.split(" ")
-                while "" in words:
-                    words.remove("")
-                section_label_idx = words.index(".got")
-                addr = int(words[section_label_idx + 2], 16)
-                length = int(words[section_label_idx + 4], 16)
-                entries.extend(range(addr, addr + length, 4))
-                break
+        # get any Global Offset Table (.got) entries. We shouldn't need to do
+        # anything with the Procedure Linkage Table since we don't actually
+        # export functions
+        if got_null and got_zero:
+            # Both are 0 in the table, and only one of them stays so.
+            raise RuntimeError(
+                f"The app takes the address of {min(got_zero)}, where the binary "
+                f"begins, and of {min(got_null)}, which nothing defines: its "
+                "table of addresses does not tell the two apart"
+            )
+        for section in sections.values():
+            if section["name"] != ".got" or not section["loaded"]:
+                continue
+            with open(elf_file, "rb") as f:
+                f.seek(section["offset"])
+                got = f.read(section["size"])
+            for i in range(0, len(got) - 3, 4):
+                # An entry of 0 is a weak symbol nothing defines, which
+                # stays null, unless what is at 0 is taken the address of.
+                if got_zero or got[i : i + 4] != bytes(4):
+                    entries.append(section["addr"] + i)
 
         return entries
 
@@ -252,6 +352,13 @@ def inject_metadata(
 
     statinfo = os.stat(target_binary)
     app_load_size = statinfo.st_size
+
+    for entry in reloc_entries:
+        if entry + 4 > app_load_size:
+            raise RuntimeError(
+                f"The app has an address to move at {entry:#x}, which is outside "
+                f"of the {app_load_size:#x} bytes that are loaded"
+            )
 
     if resources_file is not None:
         with open(resources_file, "rb") as f:

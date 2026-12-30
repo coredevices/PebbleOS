@@ -1,0 +1,16 @@
+# SPDX-FileCopyrightText: 2026 Core Devices LLC
+# SPDX-License-Identifier: Apache-2.0
+
+compatible: galaxycore,gc032a
+config: CAMERA_SENSOR_GC032A
+class: camera_sensor
+define: PBL_CAMERA_SENSOR_GC032A_DEFINE
+args:
+  - name: true
+  - parent: i2c
+  - reg: 0
+  - clock: 0
+  - gpio: reset
+    optional: true
+  - gpio: powerdown
+    optional: true

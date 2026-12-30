@@ -1,0 +1,12 @@
+{
+  "name": "fixture-package",
+  "version": "1.0.0",
+  "author": "Core Devices",
+  "keywords": ["pebble-package"],
+  "pebble": {
+    "projectType": "package",
+    "sdkVersion": "3",
+    "flexible": true
+  },
+  "files": ["dist.zip", "src/", "include/"]
+}

@@ -74,12 +74,18 @@ static size_t prv_aes_hw(const struct pbl_aes_ctx *ctx, bool encrypt, uint8_t *o
 static int prv_check_aes(const struct pbl_shell *sh, const char *name, const uint8_t *data,
                          size_t nblocks) {
   struct pbl_aes_ctx ctx;
+  unsigned int sizes = 0;
   unsigned int bad = 0;
 
   for (size_t key_len = PBL_AES_KEYSIZE_128; key_len <= PBL_AES_KEYSIZE_256; key_len += 8U) {
     if (pbl_aes_expandkey(&ctx, &s_buf[CRYPTO_BUF_LEN - key_len], key_len) != 0) {
       return -EINVAL;
     }
+    // A key size the engine does not take stays in software
+    if (prv_aes_hw(&ctx, true, s_out[1], data, 1) == 0U) {
+      continue;
+    }
+    sizes++;
     for (int encrypt = 0; encrypt <= 1; encrypt++) {
       prv_aes_sw(&ctx, encrypt, s_out[0], data, nblocks);
       if ((prv_aes_hw(&ctx, encrypt, s_out[1], data, nblocks) != nblocks) ||
@@ -89,7 +95,12 @@ static int prv_check_aes(const struct pbl_shell *sh, const char *name, const uin
     }
   }
 
-  pbl_shell_print(sh, "aes %s: %zu blocks, 3 key sizes, both ways %s", name, nblocks,
+  if (sizes == 0U) {
+    pbl_shell_error(sh, "aes %s: no key size taken", name);
+    return -ENODEV;
+  }
+
+  pbl_shell_print(sh, "aes %s: %zu blocks, %u key sizes, both ways %s", name, nblocks, sizes,
                   (bad == 0U) ? "ok" : "MISMATCH");
 
   return (bad == 0U) ? 0 : -EIO;

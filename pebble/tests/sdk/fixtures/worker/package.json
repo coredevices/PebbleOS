@@ -1,0 +1,21 @@
+{
+  "name": "worker",
+  "author": "Core Devices",
+  "version": "1.0.0",
+  "keywords": [
+    "pebble-app"
+  ],
+  "private": true,
+  "pebble": {
+    "displayName": "Worker",
+    "sdkVersion": "3",
+    "watchapp": {
+      "watchface": false
+    },
+    "resources": {
+      "media": []
+    },
+    "uuid": "0f1b0a52-6f0c-4f43-9d3e-1b3f5f0e7a02",
+    "flexible": true
+  }
+}

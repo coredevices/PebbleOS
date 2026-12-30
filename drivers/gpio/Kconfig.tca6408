@@ -4,8 +4,7 @@
 config GPIO_TCA6408
     bool "TI TCA6408"
     default y
-    depends on DT_HAS_TI_TCA6408_ENABLED
-    select I2C
+    depends on DT_HAS_TI_TCA6408_ENABLED && I2C
     select GPIO_CAN_SLEEP
     help
       Support for the TI TCA6408 I2C GPIO expander.

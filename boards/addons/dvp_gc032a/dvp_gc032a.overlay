@@ -1,0 +1,40 @@
+// SPDX-FileCopyrightText: 2026 Core Devices LLC
+// SPDX-License-Identifier: (GPL-2.0-only OR BSD-2-Clause)
+
+// GalaxyCore GC032A module on a 24-pin DVP flex
+
+&dvp_mclk {
+	status = "okay";
+};
+
+&dvp_camera {
+	status = "okay";
+
+	port {
+		dvp_camera_in: endpoint {
+			remote-endpoint = <&dvp_sensor_out>;
+			bus-width = <8>;
+			hsync-active = <0>;
+			vsync-active = <1>;
+			pclk-sample = <1>;
+		};
+	};
+};
+
+&dvp_i2c {
+	clock-frequency = <100000>;
+	status = "okay";
+
+	dvp_sensor: camera@21 {
+		compatible = "galaxycore,gc032a";
+		reg = <0x21>;
+		clocks = <&dvp_mclk>;
+
+		port {
+			dvp_sensor_out: endpoint {
+				remote-endpoint = <&dvp_camera_in>;
+				bus-width = <8>;
+			};
+		};
+	};
+};

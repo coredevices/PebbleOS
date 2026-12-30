@@ -22,7 +22,11 @@ const PebbleProcessMd *system_app_state_machine_system_start(void) {
 
   const AppInstallId watchface_app_id = watchface_get_default_install_id();
   if (watchface_app_id != INSTALL_ID_INVALID) {
-    return app_install_get_md(watchface_app_id, false /* worker */);
+    // One whose binary this firmware does not take has no metadata
+    const PebbleProcessMd *md = app_install_get_md(watchface_app_id, false /* worker */);
+    if (md) {
+      return md;
+    }
   }
 
   return sdk_app_get_info();

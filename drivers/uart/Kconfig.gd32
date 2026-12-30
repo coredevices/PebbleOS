@@ -1,0 +1,18 @@
+# SPDX-FileCopyrightText: 2026 Core Devices LLC
+# SPDX-License-Identifier: Apache-2.0
+
+config UART_GD32
+    bool "GigaDevice GD32 USART"
+    default y
+    depends on DT_HAS_GD_GD32E507_USART_ENABLED
+    select CLK
+    help
+      Driver for the USARTs and UARTs of the GigaDevice GD32 SoCs, in
+      asynchronous mode.
+
+config UART_GD32_IRQ_PRIO
+    int "Interrupt priority"
+    default 0
+    depends on UART_GD32
+    help
+      Priority of the port interrupts.

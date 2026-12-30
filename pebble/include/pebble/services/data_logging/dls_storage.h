@@ -45,8 +45,9 @@ int32_t dls_storage_read(DataLoggingSession *logging_session, uint8_t *buffer, i
  * @brief Consume data from a session without reading it.
  *
  * @param logging_session Session to consume from.
- * @param num_bytes Number of bytes to consume. 0 only resynchronizes the read offset with the
- *                  data already consumed, as done when rebuilding sessions at boot.
+ * @param num_bytes Number of bytes to consume, rounded up to whole items. 0 only resynchronizes
+ *                  the read offset with the data already consumed, as done when rebuilding
+ *                  sessions at boot.
  * @return Number of bytes consumed, or -1 on error.
  */
 int32_t dls_storage_consume(DataLoggingSession *logging_session, int32_t num_bytes);

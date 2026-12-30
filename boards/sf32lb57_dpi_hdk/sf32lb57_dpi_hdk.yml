@@ -1,5 +1,9 @@
 # SPDX-FileCopyrightText: 2026 Core Devices LLC
 # SPDX-License-Identifier: Apache-2.0
 
+variants:
+  - sdmmc1
+  - wifi_aic8800d40
+
 runners:
   - sftool

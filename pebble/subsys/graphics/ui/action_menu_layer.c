@@ -616,11 +616,12 @@ static int16_t prv_get_indicator_height(const ActionMenuLayer *aml) {
   return fonts_get_font_height(aml->layout_cache.font) * 40 / 100;
 }
 
+//! Draws the indicator below the label, centering the label and bottom_inset as one block
 static void prv_draw_indicator_round(GContext *ctx, const ActionMenuLayer *aml,
-                                     const GRect *label_text_container) {
+                                     const GRect *label_text_container, int16_t bottom_inset) {
   const int indicator_height = fonts_get_font_height(aml->layout_cache.font);
   const int text_height = aml->layout_cache.item_heights[aml->selected_index];
-  const int content_height = PBL_MIN(label_text_container->size.h, text_height + indicator_height);
+  const int content_height = PBL_MIN(label_text_container->size.h, text_height + bottom_inset);
 
   GRect content_frame = (GRect){.size = GSize(label_text_container->size.w, content_height)};
   GRect indicator_frame = (GRect){.size = GSize(label_text_container->size.w, indicator_height)};
@@ -643,10 +644,9 @@ static void prv_cell_item_draw(GContext *ctx, const Layer *cell_layer, ActionMen
   // bottom center, and then draw the indicator
   const bool selected_with_indicator = (selected && !item->is_leaf);
   if (selected_with_indicator) {
-    prv_draw_indicator_round(ctx, aml, &label_text_container);
-
     const int16_t indicator_text_margin = 7;
     bottom_inset = prv_get_indicator_height(aml) + indicator_text_margin;
+    prv_draw_indicator_round(ctx, aml, &label_text_container, bottom_inset);
     label_text_container.size.h -= bottom_inset;
   }
 #endif

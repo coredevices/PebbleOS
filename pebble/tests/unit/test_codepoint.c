@@ -187,3 +187,27 @@ PBL_TEST(codepoint, emoji_shape_pair_passthrough) {
   pbl_test_assert_eq(cp, 0x1F600);
   pbl_test_assert(!consumed);
 }
+
+// A Hebrew letter and its point fold into the precomposed letter.
+PBL_TEST(codepoint, hebrew_pair_composes) {
+  bool consumed = false;
+  pbl_test_assert_eq(hebrew_compose_pair(0x05D0, 0x05B7, &consumed), 0xFB2E); // alef patah
+  pbl_test_assert(consumed);
+  pbl_test_assert_eq(hebrew_compose_pair(0x05E4, 0x05BF, &consumed), 0xFB4E); // pe rafe
+  pbl_test_assert(consumed);
+  pbl_test_assert_eq(hebrew_compose_pair(0x05F2, 0x05B7, &consumed), 0xFB1F); // yod yod patah
+  pbl_test_assert(consumed);
+  pbl_test_assert_eq(hebrew_compose_pair(0xFB49, 0x05C1, &consumed), 0xFB2C); // shin dagesh dot
+  pbl_test_assert(consumed);
+}
+
+// A pair without a precomposed letter, or a letter without a point, is left alone.
+PBL_TEST(codepoint, hebrew_pair_passthrough) {
+  bool consumed = true;
+  pbl_test_assert_eq(hebrew_compose_pair(0x05D1, 0x05B8, &consumed), 0x05D1); // bet qamats
+  pbl_test_assert(!consumed);
+  pbl_test_assert_eq(hebrew_compose_pair(0x05D0, 0x05D1, &consumed), 0x05D0);
+  pbl_test_assert(!consumed);
+  pbl_test_assert_eq(hebrew_compose_pair('a', 0x05B7, &consumed), 'a');
+  pbl_test_assert(!consumed);
+}

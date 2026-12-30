@@ -1,6 +1,7 @@
 # SPDX-FileCopyrightText: 2026 Core Devices LLC
 # SPDX-License-Identifier: Apache-2.0
 
+pbl_add_subdirectory_ifdef(CONFIG_SOC_FAMILY_GD32 gd)
 pbl_add_subdirectory_ifdef(CONFIG_SOC_FAMILY_NATIVE native)
 pbl_add_subdirectory_ifdef(CONFIG_SOC_FAMILY_NRF nordic)
 pbl_add_subdirectory_ifdef(CONFIG_SOC_FAMILY_PAC qorvo)

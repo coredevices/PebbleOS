@@ -9,6 +9,7 @@ menuconfig GPIO
 
 if GPIO
 
+rsource "Kconfig.gd32_afio"
 rsource "Kconfig.nrf5"
 rsource "Kconfig.nrf54l"
 rsource "Kconfig.pac55xx"

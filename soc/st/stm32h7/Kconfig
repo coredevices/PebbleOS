@@ -17,6 +17,12 @@ config SOC_STM32H7
     help
       ST STM32H7 series, selected by its SoCs.
 
+config SOC_STM32H7_DUAL_CORE
+    bool
+    help
+      The SoC has a Cortex-M4 next to its Cortex-M7, each with its own
+      power control and interrupt mask registers.
+
 config SOC_STM32H7_CM4_MBOX
     bool "Doorbells with the Cortex-M7"
     default y

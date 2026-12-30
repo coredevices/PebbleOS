@@ -134,9 +134,11 @@ static void prv_arm_wakeup_pins(void) {
   prv_mask_wakeups(EXTI_LINES2_WKUP);
   pbl_modifyl(0U, PWR_CPUCR_PDDS_D1 | PWR_CPUCR_PDDS_D2 | PWR_CPUCR_PDDS_D3 | PWR_CPUCR_CSSF,
               PWR(CPUCR));
+#ifdef CONFIG_SOC_STM32H7_DUAL_CORE
   // A domain goes to Standby only when every core asks for it: a Cortex-M4 that never ran, or
   // missed the doorbell, did not. One that ran has set the same bits by now.
   pbl_modifyl(0U, PWR_CPU2CR_PDDS_D1 | PWR_CPU2CR_PDDS_D2 | PWR_CPU2CR_PDDS_D3, PWR(CPU2CR));
+#endif
 
   while (true) {
     pbl_cpu_idle_deep();

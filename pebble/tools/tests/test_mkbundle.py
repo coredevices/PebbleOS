@@ -148,6 +148,67 @@ class TestMakeWatchappBundle(unittest.TestCase):
             },
         )
 
+    def test_a_binary_for_another_abi_shares_resources(self):
+        app = self._write("pebble-app.bin", "app")
+        other = self._write("other.bin", "the same for another ABI")
+        resources = self._write("app_resources.pbpack", "resources")
+        pack = self._write("app_resources~200w.pbpack", "larger")
+        binary = {
+            "worker_bin": None,
+            "layouts": None,
+            "sdk_version": {"major": 5, "minor": 119},
+        }
+        mkbundle.make_watchapp_bundle(
+            timestamp=0,
+            appinfo=self.appinfo,
+            binaries=[
+                dict(
+                    binary,
+                    watchapp=app,
+                    subfolder="any",
+                    platform={"name": "any", "abi": "armv7m"},
+                    resources=resources,
+                    resource_packs=[{"file": pack, "minWidth": 200, "minHeight": 0}],
+                ),
+                dict(
+                    binary,
+                    watchapp=other,
+                    subfolder="any.rv32imc",
+                    platform={"name": "any.rv32imc", "abi": "rv32imc"},
+                    resources=None,
+                    resources_directory="any",
+                ),
+            ],
+            js=[],
+            outfile=self.outfile,
+            index=True,
+        )
+        with zipfile.ZipFile(self.outfile) as z:
+            index = json.loads(z.read("bundle.json"))
+            manifest = json.loads(z.read("any.rv32imc/manifest.json"))
+            names = z.namelist()
+        # No copy of the resources.
+        self.assertEqual(
+            [n for n in names if n.startswith("any.rv32imc/")],
+            ["any.rv32imc/other.bin", "any.rv32imc/manifest.json"],
+        )
+        self.assertEqual(manifest["resourcesDirectory"], "any")
+        self.assertNotIn("resources", manifest)
+        # Listed as those of the directory they are in.
+        packs = [{"name": "app_resources~200w.pbpack", "minWidth": 200, "minHeight": 0}]
+        self.assertEqual(
+            index["binaries"][1],
+            {
+                "directory": "any.rv32imc",
+                "platform": {"name": "any.rv32imc", "abi": "rv32imc"},
+                "resourcesDirectory": "any",
+                "resources": "app_resources.pbpack",
+                "resourcePacks": packs,
+            },
+        )
+        self.assertEqual(index["binaries"][0]["resourcePacks"], packs)
+        self.assertNotIn("resourcesDirectory", index["binaries"][0])
+
     def test_a_pbw_has_no_index(self):
         app = self._write("pebble-app.bin", "app")
         resources = self._write("app_resources.pbpack", "resources")

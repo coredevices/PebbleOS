@@ -301,7 +301,9 @@ int pbl_net__ipv4_output_ttl(struct pbl_net__if *nif, struct pbl_net__buf *b, ui
     return prv_mcast_output(nif, b, proto, src, dst, ttl, false);
   }
 
-  if (!pbl_net__ipv4_is_broadcast(nif, dst) && !pbl_net__ipv4_on_link(nif, dst)) {
+  // Link-local destinations are on the link whatever our address (RFC 3927 2.6.2)
+  if (!pbl_net__ipv4_is_broadcast(nif, dst) && !pbl_net__ipv4_on_link(nif, dst) &&
+      !(dst->b[0] == 169U && dst->b[1] == 254U)) {
     if (nif->ipv4_gw.b[0] == 0U) {
       nif->stats.tx_dropped++;
       pbl_net__buf_free(b);

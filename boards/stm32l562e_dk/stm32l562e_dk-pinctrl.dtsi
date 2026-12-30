@@ -1,0 +1,138 @@
+// SPDX-FileCopyrightText: 2026 Core Devices LLC
+// SPDX-License-Identifier: (GPL-2.0-only OR BSD-2-Clause)
+
+&pinctrl {
+	// The display
+	fmc_default: fmc-0 {
+		pins {
+			pinmux = <STM32_PINMUX('D', 14, AF12)>, /* FMC_D0 */
+				 <STM32_PINMUX('D', 15, AF12)>, /* FMC_D1 */
+				 <STM32_PINMUX('D', 0, AF12)>, /* FMC_D2 */
+				 <STM32_PINMUX('D', 1, AF12)>, /* FMC_D3 */
+				 <STM32_PINMUX('E', 7, AF12)>, /* FMC_D4 */
+				 <STM32_PINMUX('E', 8, AF12)>, /* FMC_D5 */
+				 <STM32_PINMUX('E', 9, AF12)>, /* FMC_D6 */
+				 <STM32_PINMUX('E', 10, AF12)>, /* FMC_D7 */
+				 <STM32_PINMUX('E', 11, AF12)>, /* FMC_D8 */
+				 <STM32_PINMUX('E', 12, AF12)>, /* FMC_D9 */
+				 <STM32_PINMUX('E', 13, AF12)>, /* FMC_D10 */
+				 <STM32_PINMUX('E', 14, AF12)>, /* FMC_D11 */
+				 <STM32_PINMUX('E', 15, AF12)>, /* FMC_D12 */
+				 <STM32_PINMUX('D', 8, AF12)>, /* FMC_D13 */
+				 <STM32_PINMUX('D', 9, AF12)>, /* FMC_D14 */
+				 <STM32_PINMUX('D', 10, AF12)>, /* FMC_D15 */
+				 <STM32_PINMUX('D', 4, AF12)>, /* FMC_NOE */
+				 <STM32_PINMUX('D', 5, AF12)>, /* FMC_NWE */
+				 <STM32_PINMUX('D', 7, AF12)>, /* FMC_NE1 */
+				 <STM32_PINMUX('F', 0, AF12)>; /* FMC_A0 */
+			bias-disable;
+			drive-push-pull;
+			slew-rate = <3>;
+		};
+	};
+
+	// The Octo-SPI flash
+	ospi1_default: ospi1-0 {
+		pins {
+			pinmux = <STM32_PINMUX('A', 3, AF10)>, /* OCTOSPI1_CLK */
+				 <STM32_PINMUX('A', 2, AF10)>, /* OCTOSPI1_NCS */
+				 <STM32_PINMUX('B', 2, AF10)>, /* OCTOSPI1_DQS */
+				 <STM32_PINMUX('B', 1, AF10)>, /* OCTOSPI1_IO0 */
+				 <STM32_PINMUX('B', 0, AF10)>, /* OCTOSPI1_IO1 */
+				 <STM32_PINMUX('A', 7, AF10)>, /* OCTOSPI1_IO2 */
+				 <STM32_PINMUX('A', 6, AF10)>, /* OCTOSPI1_IO3 */
+				 <STM32_PINMUX('C', 1, AF10)>, /* OCTOSPI1_IO4 */
+				 <STM32_PINMUX('C', 2, AF10)>, /* OCTOSPI1_IO5 */
+				 <STM32_PINMUX('C', 3, AF10)>, /* OCTOSPI1_IO6 */
+				 <STM32_PINMUX('C', 0, AF3)>; /* OCTOSPI1_IO7 */
+			bias-disable;
+			drive-push-pull;
+			slew-rate = <3>;
+		};
+	};
+
+	// The Bluetooth module
+	spi1_default: spi1-0 {
+		pins {
+			pinmux = <STM32_PINMUX('G', 2, AF5)>, /* SPI1_SCK */
+				 <STM32_PINMUX('G', 3, AF5)>, /* SPI1_MISO */
+				 <STM32_PINMUX('G', 4, AF5)>; /* SPI1_MOSI */
+			bias-disable;
+			drive-push-pull;
+			slew-rate = <1>;
+		};
+	};
+
+	// The touch panel
+	i2c1_default: i2c1-0 {
+		pins {
+			pinmux = <STM32_PINMUX('B', 6, AF4)>, /* I2C1_SCL */
+				 <STM32_PINMUX('B', 7, AF4)>; /* I2C1_SDA */
+			bias-disable;
+			drive-open-drain;
+			slew-rate = <0>;
+		};
+	};
+
+	touch_default: touch-0 {
+		pins {
+			pinmux = <STM32_PINMUX('F', 1, GPIO)>; /* CTP_INT */
+			bias-pull-up;
+		};
+	};
+
+	// ST-LINK virtual COM port
+	usart1_default: usart1-0 {
+		pins1 {
+			pinmux = <STM32_PINMUX('A', 9, AF7)>; /* USART1_TX */
+			bias-disable;
+			drive-push-pull;
+			slew-rate = <0>;
+		};
+
+		pins2 {
+			pinmux = <STM32_PINMUX('A', 10, AF7)>; /* USART1_RX */
+			bias-pull-up;
+		};
+	};
+
+	sdmmc1_default: sdmmc1-0 {
+		pins1 {
+			pinmux = <STM32_PINMUX('C', 8, AF12)>, /* SDMMC1_D0 */
+				 <STM32_PINMUX('C', 9, AF12)>, /* SDMMC1_D1 */
+				 <STM32_PINMUX('C', 10, AF12)>, /* SDMMC1_D2 */
+				 <STM32_PINMUX('C', 11, AF12)>, /* SDMMC1_D3 */
+				 <STM32_PINMUX('D', 2, AF12)>; /* SDMMC1_CMD */
+			bias-pull-up;
+			drive-push-pull;
+			slew-rate = <2>;
+		};
+		pins2 {
+			pinmux = <STM32_PINMUX('C', 12, AF12)>; /* SDMMC1_CK */
+			bias-disable;
+			drive-push-pull;
+			slew-rate = <2>;
+		};
+	};
+	sai1a_default: sai1a-0 {
+		pins {
+			pinmux = <STM32_PINMUX('E', 2, AF13)>, /* SAI1_MCLK_A */
+				 <STM32_PINMUX('E', 4, AF13)>, /* SAI1_FS_A */
+				 <STM32_PINMUX('E', 5, AF13)>, /* SAI1_SCK_A */
+				 <STM32_PINMUX('E', 6, AF13)>; /* SAI1_SD_A */
+			bias-disable;
+			drive-push-pull;
+			slew-rate = <1>;
+		};
+	};
+
+	dfsdm1_default: dfsdm1-0 {
+		pins {
+			pinmux = <STM32_PINMUX('G', 7, AF6)>, /* DFSDM1_CKOUT */
+				 <STM32_PINMUX('B', 12, AF6)>; /* DFSDM1_DATIN1 */
+			bias-disable;
+			drive-push-pull;
+			slew-rate = <1>;
+		};
+	};
+};

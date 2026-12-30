@@ -41,6 +41,23 @@
 				 &gpio1 6 IRQ_TYPE_LEVEL_LOW>;
 	};
 
+	// FPC4 (DVP), with H26 to H37 on 2-3 for its signals, H21, H22 and H25
+	// for its supplies, H23 for the modules with a 1.2 V core, and H14, H15
+	// and H16 for its I2C on PA22 and PA23 with its pull-ups. RESET and PWDN
+	// are strapped on the board.
+	dvp_connector: dvp-connector {
+		compatible = "dvp-connector";
+	};
+
+	// MCLK of FPC4, 24 MHz from channel 1 of GPTIM2 on PA28
+	dvp_mclk: clock-dvp-mclk {
+		compatible = "pwm-clock";
+		#clock-cells = <0>;
+		pwms = <&gptim2_pwm 0 42 0>;
+		clock-frequency = <24000000>;
+		status = "disabled";
+	};
+
 	// NS4150B on DAC1P/DAC1N, with H42 fitted for its 5 V supply and H43 on
 	// 1-2 for its CTRL on PA51; the speaker goes in J12
 	speaker_amp: audio-amplifier {
@@ -117,9 +134,43 @@ lcd_qspi_i2c: &i2c1 {
 	pinctrl-names = "default";
 };
 
+dvp_i2c: &i2c1 {
+};
+
+dvp_camera: &dcmi {
+	pinctrl-0 = <&dcmi_default>;
+	pinctrl-names = "default";
+	dmas = <&gpdma1 0 SF32LB57_GPDMA1_REQ_DCMI SF32LB57_DMA_PRIO_HIGH>;
+	dma-names = "rx";
+};
+
+&gptim2 {
+	status = "okay";
+};
+
+&gptim2_pwm {
+	pinctrl-0 = <&gptim2_pwm_default>;
+	pinctrl-names = "default";
+	status = "okay";
+};
+
 &can1 {
 	pinctrl-0 = <&can1_default>;
 	pinctrl-names = "default";
+	status = "okay";
+};
+
+&sdmmc2 {
+	pinctrl-0 = <&sdmmc2_default>;
+	pinctrl-names = "default";
+	dmas = <&gpdma1 2 SF32LB57_GPDMA1_REQ_SDMMC2 SF32LB57_DMA_PRIO_MEDIUM>;
+	dma-names = "rx-tx";
+	bus-width = <4>;
+	cap-sd-highspeed;
+	// TF_DET, with H17 on 1-2
+	cd-gpios = <&gpio1 11 GPIO_ACTIVE_LOW>;
+	no-sdio;
+	no-mmc;
 	status = "okay";
 };
 

@@ -1,7 +1,7 @@
 # SPDX-FileCopyrightText: 2026 Core Devices LLC
 # SPDX-License-Identifier: Apache-2.0
 
-compatible: st,stm32h747-pwr
+compatible: st,stm32h743-pwr
 config: REGULATOR_STM32H7_PWR
 class: regulator
 define: PBL_REGULATOR_STM32H7_PWR_DEFINE

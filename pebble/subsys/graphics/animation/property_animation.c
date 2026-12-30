@@ -33,10 +33,15 @@ static GRect prv_get_bounds(void *subject) {
   return layer_get_bounds_by_value(subject);
 }
 
+// Keep the public PropertyAnimation signature separate from the scheduler callback.
+static void prv_update_layer_rect(Animation *animation, AnimationProgress progress) {
+  property_animation_update_grect((PropertyAnimation *)animation, progress);
+}
+
 static const PropertyAnimationImplementation s_frame_layer_implementation = {
   .base =
       {
-        .update = (AnimationUpdateImplementation)property_animation_update_grect,
+        .update = prv_update_layer_rect,
       },
   .accessors = {
     .setter =
@@ -52,7 +57,7 @@ static const PropertyAnimationImplementation s_frame_layer_implementation = {
 static const PropertyAnimationImplementation s_bounds_layer_implementation = {
   .base =
       {
-        .update = (AnimationUpdateImplementation)property_animation_update_grect,
+        .update = prv_update_layer_rect,
       },
   .accessors = {
     .setter =
@@ -274,8 +279,9 @@ static void prv_init(PropertyAnimationPrivate *property_animation,
       property_animation->values.from.gpoint =
           from_value ? *((GPoint *)from_value) : implementation->accessors.getter.gpoint(subject);
 
-    } else if (property_animation->animation.implementation->update ==
-               (AnimationUpdateImplementation)property_animation_update_grect) {
+    } else if (property_animation->animation.implementation->update == prv_update_layer_rect ||
+               property_animation->animation.implementation->update ==
+                   (AnimationUpdateImplementation)property_animation_update_grect) {
       property_animation->values.to.grect =
           to_value ? *((GRect *)to_value) : implementation->accessors.getter.grect(subject);
       property_animation->values.from.grect =

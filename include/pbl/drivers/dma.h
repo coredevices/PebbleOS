@@ -105,6 +105,13 @@ struct pbl_dma_slave_config {
   enum pbl_dma_slave_buswidth src_addr_width;
   /** Width of @ref dst_addr. */
   enum pbl_dma_slave_buswidth dst_addr_width;
+  /**
+   * Most reads of @ref src_addr per request of the peripheral, as many as it has ready when it
+   * requests. 0 and 1 are one.
+   */
+  uint32_t src_maxburst;
+  /** Most writes of @ref dst_addr per request of the peripheral. 0 and 1 are one. */
+  uint32_t dst_maxburst;
 };
 
 /**

@@ -41,5 +41,21 @@
 
 #define DMAC_CNDTR_NDT_MASK PBL_GENMASK(15, 0)
 
+/* GPDMA only: bursts on the channels with a FIFO, a longer count */
+
+#define GPDMA_NUM_FIFO_CHANNELS 2U
+
+#define GPDMA_CCR_DBURST_MASK PBL_GENMASK(25, 24)
+#define GPDMA_CCR_SBURST_MASK PBL_GENMASK(27, 26)
+#define GPDMA_CCR_DFIX        PBL_BIT(28)
+#define GPDMA_CCR_SFIX        PBL_BIT(29)
+
+/* DBURST and SBURST */
+#define GPDMA_CCR_BURST_4  1U
+#define GPDMA_CCR_BURST_8  2U
+#define GPDMA_CCR_BURST_16 3U
+
+#define GPDMA_CNDTR_NDT_MASK PBL_GENMASK(19, 0)
+
 #define DMAC_CSELR_CS_POS(n)  (((n) % 4U) * 8U)
 #define DMAC_CSELR_CS_MASK(n) (0x3fU << DMAC_CSELR_CS_POS(n))

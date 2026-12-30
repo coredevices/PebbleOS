@@ -71,8 +71,10 @@ struct pbl_pinctrl_stm32 {
   struct pbl_pinctrl_controller ctrl;
   /** Registers of port A, the others following at 1 KiB steps. */
   uintptr_t base;
+#ifdef CONFIG_HWSPINLOCK
   /** Lock of the port registers, shared with the other cores. */
   struct pbl_hwspinlock hwlock;
+#endif
   /** Clocks of the ports. */
   const struct pbl_clk *clks;
   /** Number of ports, from A. */
@@ -86,6 +88,14 @@ extern const struct pbl_pinctrl_controller_ops pbl_pinctrl_stm32_ops;
 
 /** Pin controller. */
 #define STM32_PINCTRL (&pbl_pinctrl_stm32)
+
+/** @cond INTERNAL_HIDDEN */
+#ifdef CONFIG_HWSPINLOCK
+#define PBL_PINCTRL_STM32_HWLOCK(...) .hwlock = __VA_ARGS__,
+#else
+#define PBL_PINCTRL_STM32_HWLOCK(...)
+#endif
+/** @endcond */
 
 /**
  * @brief Define the pin controller.
@@ -105,9 +115,9 @@ extern const struct pbl_pinctrl_controller_ops pbl_pinctrl_stm32_ops;
     .ctrl = PBL_PINCTRL_CONTROLLER_INIT(sym, _name, nullptr, &pbl_pinctrl_stm32_ops,          \
                                         PBL_ARRAY_SIZE(sym##_clks) * 16U, _hog),              \
     .base = (_base),                                                                          \
-    .hwlock = _hwlock,                                                                        \
     .clks = sym##_clks,                                                                       \
     .num_ports = PBL_ARRAY_SIZE(sym##_clks),                                                  \
+    PBL_PINCTRL_STM32_HWLOCK(_hwlock)                                                         \
   }
 
 /** @} */

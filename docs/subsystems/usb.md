@@ -6,7 +6,7 @@ enumerates it. Its public API is `include/pbl/usb/usbd.h`. It is built with
 
 ```{mermaid}
 flowchart TD
-  fn["Functions<br/>CDC ACM, DFU, mass storage, ..."]
+  fn["Functions<br/>CDC ACM, DFU, mass storage, video, ..."]
   usbd["Device stack<br/>subsys/usb/usbd.c"]
   udc["USB device controller<br/>pbl/drivers/usb/udc.h"]
   drv["Controller driver<br/>MUSB, ..."]
@@ -120,6 +120,11 @@ PBL_USBD_FUNCTION_DEFINE(vendor) = {
 The descriptors stay constant: the stack fixes up the copy it sends, as the
 interface numbers and endpoint addresses of the device and the packet size of
 bulk endpoints for the bus speed.
+
+A function whose descriptors depend on the board, as the frame sizes of its
+camera, builds them instead and gives them with `get_desc(len)`, in place of
+`desc` and `desc_len`. The stack first asks for them in `pbl_usbd_enable()`,
+from a thread, and gets the same ones every time after that.
 
 (usb-numbers)=
 
@@ -418,7 +423,10 @@ names:
 
 ```c
 PBL_USB_MSC_LUN_DEFINE(ram, &pbl_disk_ram, false);
+PBL_USB_MSC_LUN_DEFINE_ROLE(sd, SD_CARD, false);
 ```
+
+The second form takes the disk of a role (see {ref}`devicetree-roles`).
 
 The last argument gives the host the disk read-only, as does a disk that
 reports itself read-only: writes then fail with `DATA PROTECT`, and
@@ -431,6 +439,11 @@ REQUEST`, and every failure leaves its sense data for `REQUEST SENSE`. A
 host that ejects a disk with `START STOP UNIT` sees no medium until it loads
 it again or configures the device again; `PREVENT ALLOW MEDIUM REMOVAL`
 makes the eject fail.
+
+A disk whose medium can be removed has no medium for the host while it is
+empty. When a medium comes, the next command fails with `UNIT ATTENTION`,
+not ready to ready change, so that the host reads the disk anew, and the
+medium is loaded again if the host had ejected the previous one.
 
 The transport follows the thirteen cases of the specification: when the host
 expects more data than the command has, the device moves what it has and
@@ -456,7 +469,69 @@ is ready.
 | `CONFIG_USB_MSC_VENDOR` | `PebbleOS` | Vendor, in the inquiry data, up to 8 characters |
 | `CONFIG_USB_MSC_PRODUCT` | `Disk` | Product, in the inquiry data, up to 16 characters |
 
-{doc}`../samples/subsys/usb/msc` is a RAM disk with a FAT file system.
+{doc}`../samples/subsys/usb/msc` is a RAM disk with a FAT file system, or a
+card reader.
+
+## Video
+
+`CONFIG_USB_UVC` adds a camera, USB Video Class 1.1 (`include/pbl/usb/uvc.h`):
+the host captures from a {doc}`camera <../drivers/camera>` of the device as
+from a webcam, with the driver of its operating system. The function has a
+control interface, with a camera terminal and no controls, and a streaming
+interface with one bulk IN endpoint, numbered among the other functions'. The
+application gives the camera and the size of the largest frame to offer:
+
+```c
+PBL_USB_UVC_CAMERA_DEFINE(camera, CAMERA, 320 * 240 * 2);
+```
+
+One camera is supported. The macro defines two buffers of that size, one sent
+while the camera fills the other. The host is offered the modes of the camera
+in the formats USB video has, the first `CONFIG_USB_UVC_MAX_FRAMES` of them,
+by format in the order of the camera; the function builds its descriptors
+from them when the device is enabled. A camera with no such mode, or one that
+is not ready, leaves the function without interfaces.
+
+| Camera format | Offered as | Modes |
+| --- | --- | --- |
+| `YUYV`, `UYVY`, `YVYU` | Uncompressed `YUY2`, `UYVY`, `YVYU` | Those whose frames fit the buffers |
+| `RGB565` | Uncompressed `RGBP` | Those whose frames fit the buffers |
+| `JPEG` | MJPEG | All: the camera drops the frames that do not fit |
+| `RGB565_BE`, `VYUY` | Not offered | |
+
+A JPEG frame is a fraction of an uncompressed one, so MJPEG is what gives the
+frame rate of the sensor, or frames larger than the buffers would hold
+uncompressed, on a bus that is slow.
+
+The host negotiates a frame size with the probe and commit controls, and the
+stream runs from the commit on, a bulk endpoint having no alternate setting to
+select. It stops when the host clears the halt of the endpoint, as hosts do
+when they stop capturing, commits again, suspends the bus or leaves the
+configuration; the transfer in flight is then aborted, and the next stream
+starts with a whole frame.
+
+The camera is never run from the stack's thread or the controller's
+interrupt. A thread of the function sets its mode, starts it and takes its
+frames while the host captures, and stops it otherwise, so the camera and its
+sensor only draw power during a capture. Each frame goes to the bus through a
+buffer of `CONFIG_USB_UVC_PAYLOAD_SIZE` bytes, a payload at a time with its
+2-byte header, the interrupt copying the next payload as one is sent. The
+camera drops the frames it captures while both buffers are taken, so the
+frame rate is the one of the bus when it is the slowest: a full-speed bus
+moves about 1 MB/s, 6.5 uncompressed frames of 320x240 per second. The
+descriptors announce the interval the bus needs for an uncompressed frame, no
+less than 1/30 s, and 1/30 s for a JPEG one, as the camera class does not
+tell the frame rate of a mode.
+
+| Option | Default | Purpose |
+| --- | --- | --- |
+| `CONFIG_USB_UVC_NAME` | `Camera` | Name the host shows for the camera |
+| `CONFIG_USB_UVC_MAX_FRAMES` | `8` | Frame sizes offered at most over all the formats, 30 bytes of the configuration descriptor each |
+| `CONFIG_USB_UVC_PAYLOAD_SIZE` | `4096` | Bytes of the payload buffer, a multiple of 512 |
+| `CONFIG_USB_UVC_THREAD_PRIO` | `3` | Priority of the function's thread |
+| `CONFIG_USB_UVC_THREAD_STACK_SIZE` | `2048` | Stack size of the function's thread |
+
+{doc}`../samples/subsys/usb/uvc` is a USB camera.
 
 ## Test function
 
@@ -512,7 +587,7 @@ packets and share no cache line with other data.
 | Driver | Controllers |
 | --- | --- |
 | `drivers/usb/udc/musb.c` | Mentor Graphics MUSB, as the full-speed USB controller of the SF32LB57, with its internal PHY; each endpoint number serves one direction at a time (`PBL_UDC_CAP_EP_ONE_DIR`), with a FIFO its packet size rounded up to a power of two, given out as endpoints are enabled from the FIFO RAM the devicetree gives (`sifli,fifo-size`); a bulk OUT endpoint gets room for two packets while 128 bytes are left for the endpoints after it, so the host can send the next packet while the CPU reads one |
-| `drivers/usb/udc/dwc2.c` | Synopsys DesignWare USB 2.0 OTG, as the USB OTG HS of the STM32H7, at high speed with an external ULPI PHY; by DMA, multi-packet, when the core has it, through its FIFOs otherwise |
+| `drivers/usb/udc/dwc2.c` | Synopsys DesignWare USB 2.0 OTG, as the USB OTG HS of the STM32H7, at high speed with an external ULPI PHY, and the USBHS of the GD32E507, at high speed with its embedded PHY; by DMA, multi-packet, when the core has it, through its FIFOs otherwise. The cores of the GD32 do not stall the data stage of a control write: it is taken and dropped, and the status stage stalls |
 
 On the SF32LB57, the controller is clocked only while connected. While the bus
 is active, deep WFI keeps clk_hpsys, its bus clocks undivided and the DLLs

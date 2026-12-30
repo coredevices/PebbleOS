@@ -354,6 +354,16 @@ void process_manager_launch_process(const ProcessLaunchConfig *config) {
 
   if (!md) {
     PBL_LOG_ERR("Tried to launch non-existant app!");
+#ifdef CONFIG_APP_INSTALL
+    // A watchface that cannot be read must not stay the default, or the launcher is never left
+    if (!is_worker && app_install_id_from_app_db(id) && id == watchface_get_default_install_id()) {
+      watchface_set_default_install_id(INSTALL_ID_INVALID);
+      // Unless the default could not be changed
+      if (watchface_get_default_install_id() != id) {
+        watchface_launch_default(nullptr);
+      }
+    }
+#endif
     return;
   }
 

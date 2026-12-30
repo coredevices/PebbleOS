@@ -1,0 +1,36 @@
+# SPDX-FileCopyrightText: 2026 Core Devices LLC
+# SPDX-License-Identifier: Apache-2.0
+
+compatible:
+  - atmel,24c01
+  - atmel,24c02
+  - atmel,24c04
+  - atmel,24c08
+  - atmel,24c16
+  - atmel,24c32
+  - atmel,24c64
+  - atmel,24c128
+  - atmel,24c256
+  - atmel,24c512
+config: NVMEM_AT24
+class: nvmem
+define: PBL_NVMEM_AT24_DEFINE
+args:
+  - name: true
+  - parent: i2c
+  - reg: 0
+  - compatible: true
+    values:
+      atmel,24c01: "128"
+      atmel,24c02: "256"
+      atmel,24c04: "512"
+      atmel,24c08: "1024"
+      atmel,24c16: "2048"
+      atmel,24c32: "4096"
+      atmel,24c64: "8192"
+      atmel,24c128: "16384"
+      atmel,24c256: "32768"
+      atmel,24c512: "65536"
+  - prop: pagesize
+    default: 1
+  - flag: read-only

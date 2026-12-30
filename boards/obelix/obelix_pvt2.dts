@@ -1,0 +1,22 @@
+// SPDX-FileCopyrightText: 2026 Core Devices LLC
+// SPDX-License-Identifier: (GPL-2.0-only OR BSD-2-Clause)
+
+/dts-v1/;
+
+#include "obelix.dtsi"
+
+/ {
+	compatible = "coredevices,obelix-pvt2", "coredevices,obelix", "sifli,sf32lb52j";
+};
+
+&panel {
+	compatible = "sharp,ls015b7dd01";
+	jdi,enable-start = <22>;
+	jdi,enable-end = <82>;
+
+	panel-timing {
+		hback-porch = <0>;
+		hfront-porch = <8>;
+		vfront-porch = <4>;
+	};
+};

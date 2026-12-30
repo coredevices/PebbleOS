@@ -4,3 +4,4 @@
 pbl_add_subdirectory_ifdef(CONFIG_ETHERNET ethernet)
 pbl_add_subdirectory_ifdef(CONFIG_MDIO mdio)
 pbl_add_subdirectory_ifdef(CONFIG_NET_PHY phy)
+pbl_add_subdirectory_ifdef(CONFIG_WIFI wifi)

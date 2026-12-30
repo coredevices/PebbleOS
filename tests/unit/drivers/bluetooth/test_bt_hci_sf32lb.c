@@ -55,6 +55,7 @@ static struct pbl_mem_region s_ipc_region;
 
 static int s_sram_users;
 static int s_starts;
+static int s_stops;
 static int s_doorbells;
 static int s_idle_blocks;
 static uint64_t s_now_ms;
@@ -82,6 +83,7 @@ static int prv_start(const struct pbl_rproc *rproc) {
 
 static void prv_stop(const struct pbl_rproc *rproc) {
   s_starts--;
+  s_stops++;
 }
 
 const struct pbl_rproc_ops pbl_rproc_sf32lb_ops = {
@@ -134,6 +136,8 @@ const struct pbl_mbox_chan *pbl_rproc_sf32lb_get_audio_rx_chan(const struct pbl_
 }
 
 int pbl_mbox_request(const struct pbl_mbox_chan *chan, const struct pbl_mbox_client *cl) {
+  /* A receive channel clears its doorbell in LPSYS */
+  pbl_test_assert(s_sram_users > 0);
   s_clients[chan - s_chans] = cl;
   return 0;
 }
@@ -353,8 +357,10 @@ PBL_TEST_SETUP(bt_hci_sf32lb) {
   s_bt_device_state = (struct pbl_device_state){0};
   s_lcpu_rproc_state.power = 0U;
   s_bt_bt_hci_state.open = false;
+  s_bt_sf32lb_state = (struct pbl_bt_hci_sf32lb_state){0};
   s_sram_users = 0;
   s_starts = 0;
+  s_stops = 0;
   s_doorbells = 0;
   s_idle_blocks = 0;
   s_now_ms = 0U;
@@ -369,7 +375,8 @@ PBL_TEST_TEARDOWN(bt_hci_sf32lb) {
   prv_disconnected();
   pbl_test_assert_eq(s_sram_users, 0);
   pbl_test_assert_eq(pbl_bt_hci_close(BT), 0);
-  pbl_test_assert_eq(s_starts, 0);
+  /* Left running, idle */
+  pbl_test_assert_eq(s_starts, 1);
   pbl_test_assert_eq(s_idle_blocks, 0);
 }
 
@@ -387,6 +394,30 @@ PBL_TEST(bt_hci_sf32lb, open_boots_the_lcpu) {
   pbl_test_assert_eq(((struct ring *)s_ipc.bytes)->size, TX_SIZE);
   pbl_test_assert_eq(prv_ring(DOWNLINK)->size, POOL_SIZE);
   pbl_test_assert_eq(prv_ring(UPLINK)->size, POOL_SIZE);
+}
+
+PBL_TEST(bt_hci_sf32lb, open_after_close_boots_the_lcpu_again) {
+  pbl_test_assert_eq(pbl_bt_hci_close(BT), 0);
+  pbl_test_assert_eq(s_starts, 1);
+  pbl_test_assert(s_clients[CHAN_RX] == nullptr);
+
+  pbl_test_assert_eq(s_stops, 0);
+  pbl_test_assert_eq(pbl_bt_hci_open(BT, prv_rx_cb, nullptr), 0);
+  pbl_test_assert_eq(s_stops, 1);
+  pbl_test_assert_eq(s_starts, 1);
+  pbl_test_assert(s_clients[CHAN_RX] != nullptr);
+}
+
+PBL_TEST(bt_hci_sf32lb, close_with_a_call_up_stops_the_lcpu) {
+  prv_connected(AIR_TRANSPARENT, 60U, 60U);
+
+  pbl_test_assert_eq(pbl_bt_hci_close(BT), 0);
+  pbl_test_assert_eq(s_starts, 0);
+  pbl_test_assert_eq(s_sram_users, 0);
+
+  pbl_test_assert_eq(pbl_bt_hci_open(BT, prv_rx_cb, nullptr), 0);
+  pbl_test_assert_eq(s_stops, 1);
+  pbl_test_assert_eq(s_starts, 1);
 }
 
 PBL_TEST(bt_hci_sf32lb, hands_events_and_data_over) {

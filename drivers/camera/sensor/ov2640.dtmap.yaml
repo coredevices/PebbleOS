@@ -1,0 +1,16 @@
+# SPDX-FileCopyrightText: 2026 Core Devices LLC
+# SPDX-License-Identifier: Apache-2.0
+
+compatible: ovti,ov2640
+config: CAMERA_SENSOR_OV2640
+class: camera_sensor
+define: PBL_CAMERA_SENSOR_OV2640_DEFINE
+args:
+  - name: true
+  - parent: i2c
+  - reg: 0
+  - clock: 0
+  - gpio: resetb
+    optional: true
+  - gpio: pwdn
+    optional: true

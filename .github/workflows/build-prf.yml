@@ -51,7 +51,7 @@ jobs:
     runs-on: ubuntu-24.04
 
     container:
-      image: ghcr.io/coredevices/pebbleos-docker:v22
+      image: ghcr.io/coredevices/pebbleos-docker:v23
 
     strategy:
       matrix:
@@ -59,6 +59,7 @@ jobs:
           - asterix
           - obelix@dvt
           - obelix@pvt
+          - obelix@pvt2
           - getafix@dvt
           - getafix@dvt2
         app:

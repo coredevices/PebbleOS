@@ -1,0 +1,107 @@
+# SPDX-License-Identifier: (GPL-2.0-only OR BSD-2-Clause)
+%YAML 1.2
+---
+$id: http://devicetree.org/schemas/media/sifli,sf32lb57-dcmi.yaml#
+$schema: http://devicetree.org/meta-schemas/core.yaml#
+
+title: SiFli SF32LB57 digital camera interface (DCMI)
+
+maintainers:
+  - Gerard Marull-Paretas <gerard@teslabs.com>
+
+description:
+  Parallel video capture interface of the SF32LB57, sampling the data lines
+  of an image sensor with its pixel clock, HSYNC and VSYNC. The words of a
+  frame move to memory through a DMA channel.
+
+properties:
+  compatible:
+    const: sifli,sf32lb57-dcmi
+
+  reg:
+    maxItems: 1
+
+  interrupts:
+    maxItems: 1
+
+  clocks:
+    maxItems: 1
+
+  resets:
+    maxItems: 1
+
+  dmas:
+    maxItems: 1
+
+  dma-names:
+    const: rx
+
+  pinctrl-0: true
+
+  pinctrl-names:
+    const: default
+
+  port:
+    $ref: /schemas/graph.yaml#/$defs/port-base
+    unevaluatedProperties: false
+    description: The image sensor on the bus.
+
+    properties:
+      endpoint:
+        $ref: video-interfaces.yaml#
+        unevaluatedProperties: false
+
+        properties:
+          bus-type:
+            const: 5
+
+          bus-width:
+            const: 8
+
+          hsync-active:
+            description: Level of HSYNC between the lines of a frame.
+
+          vsync-active:
+            description: Level of VSYNC between frames.
+
+          pclk-sample:
+            enum: [0, 1]
+
+        required:
+          - hsync-active
+          - vsync-active
+          - pclk-sample
+
+required:
+  - compatible
+  - reg
+  - interrupts
+  - clocks
+  - resets
+  - dmas
+  - dma-names
+  - port
+
+additionalProperties: false
+
+examples:
+  - |
+    dcmi@50040000 {
+        compatible = "sifli,sf32lb57-dcmi";
+        reg = <0x50040000 0x1000>;
+        interrupts = <97>;
+        clocks = <&hpsys_rcc 38>;
+        resets = <&hpsys_rcc 38>;
+        dmas = <&gpdma1 0 58 2>;
+        dma-names = "rx";
+
+        port {
+            endpoint {
+                remote-endpoint = <&sensor_out>;
+                bus-width = <8>;
+                hsync-active = <0>;
+                vsync-active = <0>;
+                pclk-sample = <1>;
+            };
+        };
+    };

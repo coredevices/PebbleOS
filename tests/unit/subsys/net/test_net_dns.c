@@ -3,12 +3,49 @@
 
 #include "net_test.h"
 
+#include <pbl/kernel/sem.h>
 #include <pbl/net/dns.h>
+#include <pbl/net/socket.h>
 
 #define ID 0x1234U
 
 static uint8_t s_qname[PBL_NET__DNS_NAME_MAX];
 static size_t s_qname_len;
+
+static uint64_t s_ticks;
+// Datagrams that are no answer, one received every 1.5 s waited
+static int s_junk;
+
+uint64_t pbl_uptime_ticks(void) {
+  return s_ticks;
+}
+
+int pbl_sem_take(struct pbl_sem *sem, pbl_timeout_t timeout) {
+  static const struct pbl_net__ipv4_info ip = {
+    .src = {{192, 168, 1, 1}},
+    .dst = {{192, 168, 1, 10}},
+    .to_us = true
+  };
+  struct pbl_net__buf *b;
+  uint8_t *p;
+
+  if (s_junk == 0 || timeout.ticks < PBL_MSEC(1500).ticks) {
+    s_ticks += timeout.ticks;
+    return -ETIMEDOUT;
+  }
+
+  s_junk--;
+  s_ticks += PBL_MSEC(1500).ticks;
+  b = pbl_net__buf_alloc(PBL_NET__BUF_RX, 0U);
+  p = pbl_net__buf_put(b, 9U);
+  memset(p, 0, 9);
+  pbl_put_be16(53U, &p[0]);
+  pbl_put_be16(pbl_net__socks[0].local.port, &p[2]);
+  pbl_put_be16(9U, &p[4]);
+  pbl_net__udp4_input(&s_nif, b, &ip);
+
+  return 0;
+}
 
 // A response: header, the question, then answers appended with prv_rr()
 static size_t prv_response(uint8_t *m, uint16_t flags, uint16_t ancount, uint16_t qtype) {
@@ -49,6 +86,7 @@ PBL_TEST_SETUP(net_dns) {
   net_test_setup();
   pbl_net__dns_reset();
   s_qname_len = (size_t)pbl_net__dns_encode_name("www.Example.com", s_qname);
+  s_junk = 0;
 }
 
 PBL_TEST(net_dns, names_encoded) {
@@ -247,4 +285,45 @@ PBL_TEST(net_dns, resolve_checks) {
   pbl_test_assert_eq(pbl_net_resolve("a..b", PBL_NET_IPV4, a, 2, PBL_NO_WAIT), -EINVAL);
   pbl_test_assert_eq(pbl_net_resolve("a.b", (enum pbl_net_family)7, a, 2, PBL_NO_WAIT), -EINVAL);
   pbl_test_assert_eq(pbl_net_resolve("a.b", PBL_NET_IPV4, a, 2, PBL_NO_WAIT), -ENETUNREACH);
+}
+
+PBL_TEST(net_dns, longest_name) {
+  struct pbl_net_sockaddr a[4];
+  uint8_t m[600];
+  char name[254];
+  uint32_t ttl;
+  size_t n;
+
+  for (size_t i = 0; i < 253; i++) {
+    name[i] = i % 64 == 63 ? '.' : 'a';
+  }
+  name[253] = '\0';
+  s_qname_len = (size_t)pbl_net__dns_encode_name(name, s_qname);
+  pbl_test_assert_eq(s_qname_len, PBL_NET__DNS_NAME_MAX);
+
+  n = prv_response(m, 0x8180, 1, PBL_NET__DNS_TYPE_A);
+  n = prv_rr(m, n, s_ptr_q, 2, PBL_NET__DNS_TYPE_A, 60, "\1\2\3\4", 4);
+  pbl_test_assert_eq(prv_parse(m, n, PBL_NET__DNS_TYPE_A, a, &ttl), 1);
+}
+
+PBL_TEST(net_dns, timeout_over_other_datagrams) {
+  static const struct pbl_net_sockaddr server = {
+    .family = PBL_NET_IPV4,
+    .ipv4 = {{192, 168, 1, 1}},
+  };
+  struct pbl_net_sockaddr a[2];
+  uint64_t start = s_ticks;
+
+  pbl_net__udp_reset();
+  pbl_net__sock_reset();
+  pbl_net__arp_reset(&s_nif);
+  s_nif.ipv4_set = true;
+  s_nif.ipv4_addr = (struct pbl_net_ipv4_addr){{192, 168, 1, 10}};
+  s_nif.ipv4_mask = (struct pbl_net_ipv4_addr){{255, 255, 255, 0}};
+  pbl_test_assert_eq(pbl_net_set_dns(&server, 1), 0);
+
+  s_junk = 40;
+  pbl_test_assert_eq(pbl_net_resolve("a.b", PBL_NET_IPV4, a, 2, PBL_SEC(5)), -ETIMEDOUT);
+  pbl_test_assert(s_junk < 40);
+  pbl_test_assert(s_ticks - start <= PBL_SEC(5).ticks);
 }

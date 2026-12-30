@@ -795,7 +795,7 @@ static PBL_ALWAYS_INLINE const GlyphData *prv_find_glyph(FontCache *font_cache, 
 }
 
 static const GlyphData *prv_get_glyph(FontCache *font_cache, Codepoint codepoint,
-                                      FontInfo *font_info, bool need_bitmap,
+                                      FontInfo *font_info, bool need_bitmap, bool substitute,
                                       GlyphLocation *location_out) {
   if (location_out) {
     *location_out = (GlyphLocation){};
@@ -810,7 +810,8 @@ static const GlyphData *prv_get_glyph(FontCache *font_cache, Codepoint codepoint
   }
 
   // (c) Missing styled Latin letter or digit: draw its plain form, which is still readable.
-  const Codepoint plain = prv_plain_latin_codepoint(codepoint);
+  // prv_find_glyph() is inlined, so keep this its only call site.
+  const Codepoint plain = substitute ? prv_plain_latin_codepoint(codepoint) : codepoint;
   const GlyphData *data;
   Codepoint lookup = codepoint;
   while (true) {
@@ -822,6 +823,9 @@ static const GlyphData *prv_get_glyph(FontCache *font_cache, Codepoint codepoint
       break;
     }
     lookup = plain;
+  }
+  if (!substitute) {
+    return nullptr;
   }
 
   // (d) Absent everywhere: fall back to the wildcard (square box) then ' ', looked up in the
@@ -847,25 +851,32 @@ static const GlyphData *prv_get_glyph(FontCache *font_cache, Codepoint codepoint
 int8_t text_resources_get_glyph_horiz_advance(FontCache *font_cache, const Codepoint codepoint,
                                               FontInfo *font_info) {
   // Metadata only: measuring must not pay the deep bitmap load; render pre-loads it in walk_line().
-  const GlyphData *g =
-      prv_get_glyph(font_cache, codepoint, font_info, false /* need_bitmap */, nullptr);
+  const GlyphData *g = prv_get_glyph(font_cache, codepoint, font_info, false /* need_bitmap */,
+                                     true /* substitute */, nullptr);
   if (!g) {
     return 0;
   }
   return g->header.horiz_advance;
 }
 
+bool text_resources_has_glyph(FontCache *font_cache, const Codepoint codepoint,
+                              FontInfo *font_info) {
+  return prv_get_glyph(font_cache, codepoint, font_info, false /* need_bitmap */,
+                       false /* substitute */, nullptr) != nullptr;
+}
+
 const GlyphData *text_resources_get_glyph(FontCache *font_cache, const Codepoint codepoint,
                                           FontInfo *font_info, GlyphLocation *location_out) {
-  return prv_get_glyph(font_cache, codepoint, font_info, true /* need_bitmap */, location_out);
+  return prv_get_glyph(font_cache, codepoint, font_info, true /* need_bitmap */,
+                       true /* substitute */, location_out);
 }
 
 GRect text_resources_get_glyph_frame(FontCache *font_cache, Codepoint codepoint,
                                      FontInfo *font_info) {
   GlyphLocation location;
   // RLE4 glyphs only know their height once their bitmap is decoded
-  const GlyphData *glyph =
-      prv_get_glyph(font_cache, codepoint, font_info, true /* need_bitmap */, &location);
+  const GlyphData *glyph = prv_get_glyph(font_cache, codepoint, font_info, true /* need_bitmap */,
+                                         true /* substitute */, &location);
   if (!glyph) {
     return GRectZero;
   }

@@ -51,4 +51,4 @@ static const struct pbl_regulator_ops s_ops = {
     .base = (_base),                                                                        \
   }
 
-#include PBL_DT_INSTANCES(st_stm32h747_pwr)
+#include PBL_DT_INSTANCES(st_stm32h743_pwr)

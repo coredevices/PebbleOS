@@ -68,3 +68,6 @@
 	path = third_party/libfvad/libfvad
 	url = https://github.com/dpirch/libfvad
 	shallow = true
+[submodule "third_party/hostap/hostap"]
+	path = third_party/hostap/hostap
+	url = https://github.com/coredevices/hostap
