@@ -688,12 +688,18 @@ void activity_sessions_prv_init(struct pbl_settings_file *file, time_t utc_now) 
   }
 
   // Scan to see how many valid activities we have.
-  ActivitySession *session = state->activity_sessions;
+  ActivitySession *sessions = state->activity_sessions;
   ActivitySession null_session = {};
-  for (unsigned i = 0; i < PBL_ARRAY_SIZE(state->activity_sessions); i++, session++) {
+  for (unsigned i = 0; i < PBL_ARRAY_SIZE(state->activity_sessions); i++) {
+    ActivitySession *session = &sessions[i];
     if (!memcmp(session, &null_session, sizeof(null_session))) {
       // Empty session detected, we are done
       break;
+    }
+    if (session->type >= ActivitySessionTypeCount) {
+      // Stored by a later firmware, which knows more types. Leave it out and keep the others.
+      PBL_LOG_WRN("Dropping stored session of unknown type %d", (int)session->type);
+      continue;
     }
     if (!prv_is_valid_activity_session(session)) {
       // NOTE: We check for full validity as well as we can (rather than just checking for a
@@ -706,8 +712,12 @@ void activity_sessions_prv_init(struct pbl_settings_file *file, time_t utc_now) 
       pbl_settings_delete(file, &key, sizeof(key));
       pbl_panic();
     }
-    state->activity_sessions_count++;
+    sessions[state->activity_sessions_count++] = *session;
   }
+  // The sessions kept are followed by empty ones
+  memset(&sessions[state->activity_sessions_count], 0,
+         (PBL_ARRAY_SIZE(state->activity_sessions) - state->activity_sessions_count) *
+             sizeof(ActivitySession));
 
   // Remove any activities that don't belong to "today" or that are ongoing
   activity_sessions_prv_remove_out_of_range_activity_sessions(utc_now, true /*remove_ongoing*/);
