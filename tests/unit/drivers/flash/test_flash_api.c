@@ -359,6 +359,25 @@ PBL_TEST(flash_api, protected_range) {
   pbl_test_assert_eq(s_writes, 1);
 }
 
+PBL_TEST(flash_api, locked_range) {
+  uint8_t buf[4] = {};
+
+  pbl_test_assert_eq(pbl_flash_lock_range(&s_sync, SECTOR_SIZE, 0U), -EINVAL);
+  pbl_test_assert_eq(pbl_flash_lock_range(&s_sync, SECTOR_SIZE, SECTOR_SIZE), 0);
+  pbl_test_assert_eq(pbl_flash_lock_range(&s_sync, 0U, SECTOR_SIZE), -EBUSY);
+
+  // Permanent lock is not cleared by pbl_flash_unprotect()
+  pbl_test_assert_eq(pbl_flash_unprotect(&s_sync), 0);
+  pbl_test_assert_eq(pbl_flash_erase(&s_sync, SECTOR_SIZE, SECTOR_SIZE), -EACCES);
+  pbl_test_assert_eq(pbl_flash_write(&s_sync, SECTOR_SIZE, buf, sizeof(buf)), -EACCES);
+  pbl_test_assert_eq(s_num_erases, 0);
+  pbl_test_assert_eq(s_writes, 0);
+
+  // Unlocked regions remain writable
+  pbl_test_assert_eq(pbl_flash_write(&s_sync, 0U, buf, sizeof(buf)), 0);
+  pbl_test_assert_eq(s_writes, 1);
+}
+
 PBL_TEST(flash_api, not_ready) {
   uint8_t buf[4];
 

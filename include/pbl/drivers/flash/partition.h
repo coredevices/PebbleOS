@@ -135,4 +135,14 @@ static inline int pbl_flash_partition_protect(struct pbl_flash_partition part) {
   return pbl_flash_protect(FLASH, part.offset, part.size);
 }
 
+/**
+ * @brief Permanently protect a whole partition against writes and erases until reboot.
+ *
+ * @param part Partition.
+ * @return The result of pbl_flash_lock_range().
+ */
+static inline int pbl_flash_partition_lock(struct pbl_flash_partition part) {
+  return pbl_flash_lock_range(FLASH, part.offset, part.size);
+}
+
 /** @} */

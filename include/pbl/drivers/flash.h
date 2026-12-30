@@ -229,6 +229,19 @@ int pbl_flash_protect(const struct pbl_flash *flash, uint32_t addr, size_t len);
 int pbl_flash_unprotect(const struct pbl_flash *flash);
 
 /**
+ * @brief Permanently protect a range against writes and erases until reboot.
+ *
+ * Unlike pbl_flash_protect(), this range is not cleared by pbl_flash_unprotect().
+ *
+ * @param flash Flash.
+ * @param addr First byte of the range.
+ * @param len Size in bytes.
+ * @retval 0 On success.
+ * @retval -EINVAL If the range is outside the flash.
+ */
+int pbl_flash_lock_range(const struct pbl_flash *flash, uint32_t addr, size_t len);
+
+/**
  * @brief Wait for the erase in progress, if any, and return the hardware to the state the boot
  * code expects, before a reset.
  *
