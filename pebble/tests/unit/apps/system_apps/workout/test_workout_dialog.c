@@ -17,6 +17,12 @@ uint16_t time_ms(time_t *tloc, uint16_t *out_ms) {
   return 0;
 }
 
+static bool s_dark_mode;
+
+bool system_theme_is_dark_mode(void) {
+  return s_dark_mode;
+}
+
 // Setup and Teardown
 ////////////////////////////////////
 
@@ -29,6 +35,7 @@ GContext *graphics_context_get_current_context(void) {
 
 PBL_TEST_SETUP(workout_dialog) {
   display_orientation_set_left(false);
+  s_dark_mode = false;
 
   // Setup graphics context
   framebuffer_init(&s_fb, &(GSize){PBL_DISPLAY_WIDTH, PBL_DISPLAY_HEIGHT});
@@ -128,5 +135,32 @@ PBL_TEST(workout_dialog, left_hand_render_end_workout) {
 PBL_TEST(workout_dialog, left_hand_render_detected_workout) {
   display_orientation_set_left(true);
   prv_render_detected_workout();
+  pbl_test_check(gbitmap_pbi_eq(&s_ctx.gcontext.dest_bitmap, TEST_PBI_FILE));
+}
+
+PBL_TEST(workout_dialog, dark_render_detected_workout) {
+  s_dark_mode = true;
+  prv_render_detected_workout();
+  pbl_test_check(gbitmap_pbi_eq(&s_ctx.gcontext.dest_bitmap, TEST_PBI_FILE));
+}
+
+PBL_TEST(workout_dialog, dark_render_workout_ended) {
+  s_dark_mode = true;
+  WorkoutDialog *workout_dialog = workout_dialog_create("Workout Ended");
+  Dialog *dialog = workout_dialog_get_dialog(workout_dialog);
+
+  dialog_show_status_bar_layer(dialog, true);
+  dialog_set_fullscreen(dialog, true);
+  dialog_set_background_color(dialog, PBL_IF_COLOR_ELSE(GColorYellow, GColorWhite));
+  dialog_set_text_color(dialog, GColorBlack);
+  dialog_set_icon(dialog, RESOURCE_ID_WORKOUT_APP_END);
+  dialog_set_icon_animate_direction(dialog, DialogIconAnimateNone);
+
+  workout_dialog_set_text(workout_dialog, "Workout\nEnded");
+  workout_dialog_set_action_bar_hidden(workout_dialog, true);
+
+  window_set_on_screen(&dialog->window, true, true);
+  window_render(&dialog->window, &s_ctx.gcontext);
+
   pbl_test_check(gbitmap_pbi_eq(&s_ctx.gcontext.dest_bitmap, TEST_PBI_FILE));
 }

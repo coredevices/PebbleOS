@@ -122,6 +122,7 @@ PBL_TEST_SETUP(simple_dialog) {
 }
 
 PBL_TEST_TEARDOWN(simple_dialog) {
+  system_theme_set_dark_mode(false);
   free(fb);
 
   gbitmap_destroy(s_dest_bitmap);
@@ -154,7 +155,7 @@ void prv_push_and_render_simple_dialog(Dialog *dialog) {
 // Tests
 //////////////////////
 
-PBL_TEST(simple_dialog, watchface_crashed) {
+static void prv_render_watchface_crashed(void) {
   SimpleDialog *simple_dialog = simple_dialog_create("Watchface crashed");
   Dialog *dialog = simple_dialog_get_dialog(simple_dialog);
   dialog_set_text(dialog, "Watchface is not responding");
@@ -162,10 +163,14 @@ PBL_TEST(simple_dialog, watchface_crashed) {
   dialog_set_timeout(dialog, DIALOG_TIMEOUT_INFINITE /* no timeout */);
 
   prv_push_and_render_simple_dialog(dialog);
+}
+
+PBL_TEST(simple_dialog, watchface_crashed) {
+  prv_render_watchface_crashed();
   pbl_test_check(gbitmap_pbi_eq(s_dest_bitmap, TEST_PBI_FILE));
 }
 
-PBL_TEST(simple_dialog, battery_charged) {
+static void prv_render_battery_charged(void) {
   SimpleDialog *simple_dialog = simple_dialog_create("Battery Status");
   Dialog *dialog = simple_dialog_get_dialog(simple_dialog);
   dialog_set_text(dialog, "Fully Charged");
@@ -173,10 +178,14 @@ PBL_TEST(simple_dialog, battery_charged) {
   dialog_set_icon(dialog, RESOURCE_ID_BATTERY_ICON_FULL_LARGE);
 
   prv_push_and_render_simple_dialog(dialog);
+}
+
+PBL_TEST(simple_dialog, battery_charged) {
+  prv_render_battery_charged();
   pbl_test_check(gbitmap_pbi_eq(s_dest_bitmap, TEST_PBI_FILE));
 }
 
-PBL_TEST(simple_dialog, battery_warning) {
+static void prv_render_battery_warning(void) {
   SimpleDialog *simple_dialog = simple_dialog_create("Battery Status");
   Dialog *dialog = simple_dialog_get_dialog(simple_dialog);
   uint32_t percent = 20;
@@ -187,10 +196,14 @@ PBL_TEST(simple_dialog, battery_warning) {
   dialog_set_icon(dialog, RESOURCE_ID_BATTERY_ICON_LOW_LARGE);
 
   prv_push_and_render_simple_dialog(dialog);
+}
+
+PBL_TEST(simple_dialog, battery_warning) {
+  prv_render_battery_warning();
   pbl_test_check(gbitmap_pbi_eq(s_dest_bitmap, TEST_PBI_FILE));
 }
 
-PBL_TEST(simple_dialog, ping) {
+static void prv_render_ping(void) {
   SimpleDialog *simple_dialog = simple_dialog_create("Ping");
   Dialog *dialog = simple_dialog_get_dialog(simple_dialog);
   dialog_set_background_color(dialog, GColorCobaltBlue);
@@ -198,10 +211,14 @@ PBL_TEST(simple_dialog, ping) {
   dialog_set_text(dialog, "Ping");
 
   prv_push_and_render_simple_dialog(dialog);
+}
+
+PBL_TEST(simple_dialog, ping) {
+  prv_render_ping();
   pbl_test_check(gbitmap_pbi_eq(s_dest_bitmap, TEST_PBI_FILE));
 }
 
-PBL_TEST(simple_dialog, alarm_snooze) {
+static void prv_render_alarm_snooze(void) {
   SimpleDialog *simple_dialog = simple_dialog_create("Alarm Snooze");
   Dialog *dialog = simple_dialog_get_dialog(simple_dialog);
   const char *snooze_text = "Snooze delay set to %d minutes";
@@ -213,10 +230,14 @@ PBL_TEST(simple_dialog, alarm_snooze) {
   dialog_set_timeout(dialog, DIALOG_TIMEOUT_DEFAULT);
 
   prv_push_and_render_simple_dialog(dialog);
+}
+
+PBL_TEST(simple_dialog, alarm_snooze) {
+  prv_render_alarm_snooze();
   pbl_test_check(gbitmap_pbi_eq(s_dest_bitmap, TEST_PBI_FILE));
 }
 
-PBL_TEST(simple_dialog, alarm_deleted) {
+static void prv_render_alarm_deleted(void) {
   SimpleDialog *simple_dialog = simple_dialog_create("Alarm Deleted");
   Dialog *dialog = simple_dialog_get_dialog(simple_dialog);
   dialog_set_text(dialog, "Alarm Deleted");
@@ -225,8 +246,44 @@ PBL_TEST(simple_dialog, alarm_deleted) {
   dialog_set_timeout(dialog, DIALOG_TIMEOUT_DEFAULT);
 
   prv_push_and_render_simple_dialog(dialog);
+}
+
+PBL_TEST(simple_dialog, alarm_deleted) {
+  prv_render_alarm_deleted();
   pbl_test_check(gbitmap_pbi_eq(s_dest_bitmap, TEST_PBI_FILE));
 }
+
+#if PBL_BW
+PBL_TEST(simple_dialog, dark_battery_charged) {
+  system_theme_set_dark_mode(true);
+  prv_render_battery_charged();
+  pbl_test_check(gbitmap_pbi_eq(s_dest_bitmap, TEST_PBI_FILE));
+}
+
+PBL_TEST(simple_dialog, dark_battery_warning) {
+  system_theme_set_dark_mode(true);
+  prv_render_battery_warning();
+  pbl_test_check(gbitmap_pbi_eq(s_dest_bitmap, TEST_PBI_FILE));
+}
+
+PBL_TEST(simple_dialog, dark_ping) {
+  system_theme_set_dark_mode(true);
+  prv_render_ping();
+  pbl_test_check(gbitmap_pbi_eq(s_dest_bitmap, TEST_PBI_FILE));
+}
+
+PBL_TEST(simple_dialog, dark_alarm_snooze) {
+  system_theme_set_dark_mode(true);
+  prv_render_alarm_snooze();
+  pbl_test_check(gbitmap_pbi_eq(s_dest_bitmap, TEST_PBI_FILE));
+}
+
+PBL_TEST(simple_dialog, dark_alarm_deleted) {
+  system_theme_set_dark_mode(true);
+  prv_render_alarm_deleted();
+  pbl_test_check(gbitmap_pbi_eq(s_dest_bitmap, TEST_PBI_FILE));
+}
+#endif
 
 PBL_TEST(simple_dialog, content_sizes) {
   ScreenGrid grid;
