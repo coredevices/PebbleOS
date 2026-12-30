@@ -7,6 +7,7 @@
 
 #include "window.h"
 
+#include <stdio.h>
 #include <string.h>
 
 #include <pbl/drivers/backlight.h>
@@ -17,10 +18,11 @@
 #include <pebble/applib/app_malloc.h>
 #include <pebble/apps/system/settings/menu.h>
 #include <pebble/apps/system/settings/option_menu.h>
-#include <pebble/graphics/ui/number_window.h>
 #include <pebble/services/clock.h>
 #include <pebble/services/light.h>
 #include <pebble/shell/prefs.h>
+#include <pebble/shell/system_theme.h>
+#include <pebble/ui/selection_layer.h>
 #include <pebble/ui/time_range_selection_window.h>
 #include <pebble/ui/ui.h>
 
@@ -51,6 +53,9 @@ static const char *s_color_labels[] = {
 #define CUSTOM_COLOR_INDEX PBL_ARRAY_SIZE(s_colors)
 #define CHANNEL_MAX        255
 #define CHANNEL_COUNT      3
+#define CHANNEL_CELL_WIDTH 58
+#define CHANNEL_PADDING    4
+#define CHANNEL_LABEL_H    34
 
 static const char *s_channel_labels[CHANNEL_COUNT] = {
   pbl_i18n_noop("Red"),
@@ -71,9 +76,12 @@ typedef struct {
   TimeRangeSelectionWindowData hours_window;
   bool hours_window_initialized;
   bool night_color_selected;
-  NumberWindow channel_window;
+  Window editor_window;
+  bool editor_initialized;
+  SelectionLayer channel_layer;
+  TextLayer channel_text_layers[CHANNEL_COUNT];
   uint8_t channels[CHANNEL_COUNT];
-  uint8_t channel;
+  char channel_buffer[4];
   char hours_buffer[24];
 } BacklightColorData;
 
@@ -118,27 +126,41 @@ static void prv_preview_edited_color(const BacklightColorData *data) {
   light_enable_interaction();
 }
 
-static void prv_channel_show(BacklightColorData *data) {
-  NumberWindow *window = &data->channel_window;
-  number_window_set_label(window, pbl_i18n_get(s_channel_labels[data->channel], data));
-  number_window_set_value(window, data->channels[data->channel]);
-  layer_mark_dirty(&window->window.layer);
+static char *prv_channel_text(unsigned index, void *context) {
+  BacklightColorData *data = context;
+  snprintf(data->channel_buffer, sizeof(data->channel_buffer), "%u", data->channels[index]);
+  return data->channel_buffer;
 }
 
-static void prv_channel_changed(NumberWindow *window, void *context) {
+// Channels wrap like the time pickers do, so either end is a press away from the other
+static void prv_channel_increment(unsigned index, void *context) {
   BacklightColorData *data = context;
-  data->channels[data->channel] = number_window_get_value(window);
+  data->channels[index]++;
   prv_preview_edited_color(data);
 }
 
-static void prv_channel_selected(NumberWindow *window, void *context) {
+static void prv_channel_decrement(unsigned index, void *context) {
   BacklightColorData *data = context;
-  if (++data->channel < CHANNEL_COUNT) {
-    prv_channel_show(data);
+  data->channels[index]--;
+  prv_preview_edited_color(data);
+}
+
+static void prv_channel_complete(void *context) {
+  BacklightColorData *data = context;
+  prv_save_color(data, prv_edited_color(data));
+  app_window_stack_remove(&data->editor_window, true /* animated */);
+}
+
+static void prv_editor_deinit(BacklightColorData *data) {
+  if (!data->editor_initialized) {
     return;
   }
-  prv_save_color(data, prv_edited_color(data));
-  app_window_stack_remove(&window->window, true /* animated */);
+  data->editor_initialized = false;
+  selection_layer_deinit(&data->channel_layer);
+  for (int i = 0; i < CHANNEL_COUNT; i++) {
+    text_layer_deinit(&data->channel_text_layers[i]);
+  }
+  window_deinit(&data->editor_window);
 }
 
 static void prv_custom_color_push(BacklightColorData *data) {
@@ -146,20 +168,49 @@ static void prv_custom_color_push(BacklightColorData *data) {
   for (int i = 0; i < CHANNEL_COUNT; i++) {
     data->channels[i] = (color >> (16 - 8 * i)) & CHANNEL_MAX;
   }
-  data->channel = 0;
 
-  NumberWindow *window = &data->channel_window;
-  number_window_init(window, pbl_i18n_get(s_channel_labels[0], data),
-                     (NumberWindowCallbacks){
-                       .incremented = prv_channel_changed,
-                       .decremented = prv_channel_changed,
-                       .selected = prv_channel_selected,
-                     },
-                     data);
-  number_window_set_min(window, 0);
-  number_window_set_max(window, CHANNEL_MAX);
-  prv_channel_show(data);
-  app_window_stack_push(&window->window, true /* animated */);
+  prv_editor_deinit(data);
+  data->editor_initialized = true;
+  Window *window = &data->editor_window;
+  window_init(window, WINDOW_NAME("Backlight Custom Color"));
+
+  const int width = CHANNEL_COUNT * CHANNEL_CELL_WIDTH + (CHANNEL_COUNT - 1) * CHANNEL_PADDING;
+  const GRect frame =
+      GRect((window->layer.bounds.size.w - width) / 2,
+            (window->layer.bounds.size.h - selection_layer_default_cell_height()) / 2, width,
+            selection_layer_default_cell_height());
+
+  SelectionLayer *channel_layer = &data->channel_layer;
+  selection_layer_init(channel_layer, &frame, CHANNEL_COUNT);
+  for (int i = 0; i < CHANNEL_COUNT; i++) {
+    selection_layer_set_cell_width(channel_layer, i, CHANNEL_CELL_WIDTH);
+
+    TextLayer *text_layer = &data->channel_text_layers[i];
+    // The label box takes half of the padding either side, to fit the longest name
+    const GRect text_rect = GRect(
+        frame.origin.x + i * (CHANNEL_CELL_WIDTH + CHANNEL_PADDING) - CHANNEL_PADDING / 2,
+        frame.origin.y - CHANNEL_LABEL_H, CHANNEL_CELL_WIDTH + CHANNEL_PADDING, CHANNEL_LABEL_H);
+    text_layer_init_with_parameters(text_layer, &text_rect, pbl_i18n_get(s_channel_labels[i], data),
+                                    system_theme_get_font_for_default_size(TextStyleFont_Subtitle),
+                                    GColorBlack, GColorClear, GTextAlignmentCenter,
+                                    GTextOverflowModeTrailingEllipsis);
+    text_layer_set_text_color_follows_theme(text_layer);
+    layer_add_child(&window->layer, &text_layer->layer);
+  }
+  selection_layer_set_cell_padding(channel_layer, CHANNEL_PADDING);
+  selection_layer_set_active_bg_color(channel_layer, shell_prefs_get_theme_highlight_color());
+  selection_layer_set_inactive_bg_color(channel_layer, GColorDarkGray);
+  selection_layer_set_callbacks(channel_layer, data,
+                                (SelectionLayerCallbacks){
+                                  .get_cell_text = prv_channel_text,
+                                  .complete = prv_channel_complete,
+                                  .increment = prv_channel_increment,
+                                  .decrement = prv_channel_decrement,
+                                });
+  selection_layer_set_click_config_onto_window(channel_layer, window);
+  layer_add_child(&window->layer, &channel_layer->layer);
+
+  app_window_stack_push(window, true /* animated */);
   prv_preview_edited_color(data);
 }
 
@@ -300,6 +351,7 @@ static void prv_appear_cb(SettingsCallbacks *context) {
 
 static void prv_deinit_cb(SettingsCallbacks *context) {
   BacklightColorData *data = (BacklightColorData *)context;
+  prv_editor_deinit(data);
   if (data->hours_window_initialized) {
     time_range_selection_window_deinit(&data->hours_window);
   }
