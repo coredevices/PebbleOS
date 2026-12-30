@@ -44,6 +44,8 @@ static unsigned int s_reads;
 static bool s_on_host;
 /* What making a file gives */
 static int s_create_ret;
+/* What writing to a file gives, when it fails */
+static int s_write_ret;
 
 static struct file *prv_file(const char *path) {
   for (size_t i = 0U; i < 2U; i++) {
@@ -129,6 +131,9 @@ ssize_t pbl_fs_write(struct pbl_fs_file *file, const void *buf, size_t len) {
 
   pbl_test_assert(f->open);
   pbl_test_assert(!s_on_host);
+  if (s_write_ret != 0) {
+    return s_write_ret;
+  }
   if (f->pos + len > f->size) {
     return -EFBIG;
   }
@@ -585,6 +590,7 @@ PBL_TEST_SETUP(phonebook) {
   s_listener_events = 0;
   s_on_host = false;
   s_create_ret = 0;
+  s_write_ret = 0;
   s_paced = false;
   s_piece_waits = false;
   s_nexts = 0U;
@@ -1635,4 +1641,33 @@ PBL_TEST(phonebook, a_copy_there_is_no_room_for_stops_the_peer) {
   prv_complete(BLE_HS_EPREEMPTED);
   prv_expect_status("connected(0,l2cap);sync(%d,0,0,0);", BLE_HS_EPREEMPTED);
   pbl_test_assert_eq(prv_files(), 0);
+}
+
+PBL_TEST(phonebook, a_copy_that_cannot_be_written_is_dropped) {
+  char card[128];
+
+  prv_connected(s_peer);
+  prv_complete_size(100U);
+  s_write_ret = -EIO;
+  /* Several times what is gathered before a write */
+  for (unsigned int i = 0U; i < 100U; i++) {
+    const int len = snprintf(
+        card, sizeof(card),
+        "BEGIN:VCARD\r\nVERSION:3.0\r\nFN:Contact Number %04u\r\nTEL:+34 6%08u\r\nEND:VCARD\r\n", i,
+        i);
+
+    prv_data(card, (size_t)len);
+  }
+  prv_complete(0);
+  prv_expect_status("connected(0,l2cap);sync(%d,0,0,0);", -EIO);
+  pbl_test_assert_eq(prv_files(), 0);
+
+  /* And the next one is whole */
+  s_write_ret = 0;
+  pbl_test_assert_eq(pbl_bt_phonebook_sync(), 0);
+  prv_host();
+  prv_complete_size(3U);
+  prv_data(s_book, strlen(s_book));
+  prv_complete(0);
+  prv_expect("sync(0,2,3,0);");
 }
