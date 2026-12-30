@@ -45,10 +45,9 @@ typedef struct HealthHrSummaryCardData {
 #define PROGRESS_BACKGROUND_COLOR (PBL_IF_COLOR_ELSE(GColorDarkCandyAppleRed, GColorBlack))
 #define PROGRESS_OUTLINE_COLOR    (PBL_IF_COLOR_ELSE(GColorClear, GColorBlack))
 
-#define TEXT_COLOR                                                                    \
-  (PBL_IF_COLOR_ELSE(system_theme_is_dark_mode() ? GColorWhite : GColorBulgarianRose, \
-                     system_theme_get_fg_color()))
-#define CARD_BACKGROUND_COLOR (system_theme_get_bg_color())
+#define TEXT_COLOR \
+  (PBL_IF_COLOR_ELSE(system_theme_is_dark_mode() ? GColorWhite : GColorBulgarianRose, GColorBlack))
+#define CARD_BACKGROUND_COLOR (PBL_IF_COLOR_ELSE(system_theme_get_bg_color(), GColorWhite))
 
 static void prv_pulsing_heart_timer_cb(void *context) {
   Layer *base_layer = context;
@@ -101,7 +100,7 @@ static void prv_render_icon(GContext *ctx, Layer *base_layer) {
       data->pulsing_heart, data->pulsing_heart_frame_index);
   if (frame) {
     const GPoint offset = GPoint(-1 + HEALTH_X_OFFSET, -23 + HEALTH_Y_OFFSET);
-    if (system_theme_is_dark_mode()) {
+    if (PBL_IF_COLOR_ELSE(system_theme_is_dark_mode(), false)) {
       GDrawCommandProcessor processor = {
         .command = prv_recolor_pulsing_heart_for_dark_mode,
       };

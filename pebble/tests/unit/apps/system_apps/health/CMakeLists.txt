@@ -26,6 +26,7 @@ pebble_unit_test(test_health_card_view
     pebble/subsys/graphics/ui/menu_text_scroll.c
     pebble/subsys/graphics/ui/shadows.c
     pebble/subsys/graphics/ui/window.c
+    pebble/subsys/graphics/ui/inverter_layer.c
     pebble/apps/normal/system/health/data.c
     pebble/apps/normal/system/health/progress.c
     pebble/apps/normal/system/health/ui.c
@@ -75,6 +76,7 @@ pebble_unit_test(test_health_activity_summary_card
     pebble/subsys/graphics/ui/menu_text_scroll.c
     pebble/subsys/graphics/ui/shadows.c
     pebble/subsys/graphics/ui/window.c
+    pebble/subsys/graphics/ui/inverter_layer.c
     pebble/apps/normal/system/health/data.c
     pebble/apps/normal/system/health/progress.c
     pebble/apps/normal/system/health/ui.c
@@ -118,6 +120,7 @@ pebble_unit_test(test_health_sleep_summary_card
     pebble/subsys/graphics/ui/menu_text_scroll.c
     pebble/subsys/graphics/ui/shadows.c
     pebble/subsys/graphics/ui/window.c
+    pebble/subsys/graphics/ui/inverter_layer.c
     pebble/apps/normal/system/health/data.c
     pebble/apps/normal/system/health/progress.c
     pebble/apps/normal/system/health/ui.c
@@ -161,6 +164,7 @@ pebble_unit_test(test_health_hr_summary_card
     pebble/subsys/graphics/ui/menu_text_scroll.c
     pebble/subsys/graphics/ui/shadows.c
     pebble/subsys/graphics/ui/window.c
+    pebble/subsys/graphics/ui/inverter_layer.c
     pebble/apps/normal/system/health/data.c
     pebble/apps/normal/system/health/progress.c
     pebble/apps/normal/system/health/ui.c
@@ -205,6 +209,7 @@ pebble_unit_test(test_health_activity_detail_card
     pebble/subsys/graphics/ui/menu_text_scroll.c
     pebble/subsys/graphics/ui/shadows.c
     pebble/subsys/graphics/ui/window.c
+    pebble/subsys/graphics/ui/inverter_layer.c
     pebble/apps/normal/system/health/data.c
     pebble/apps/normal/system/health/progress.c
     pebble/apps/normal/system/health/ui.c
@@ -247,6 +252,7 @@ pebble_unit_test(test_health_sleep_detail_card
     pebble/subsys/graphics/ui/menu_text_scroll.c
     pebble/subsys/graphics/ui/shadows.c
     pebble/subsys/graphics/ui/window.c
+    pebble/subsys/graphics/ui/inverter_layer.c
     pebble/apps/normal/system/health/data.c
     pebble/apps/normal/system/health/progress.c
     pebble/apps/normal/system/health/ui.c
@@ -289,6 +295,7 @@ pebble_unit_test(test_health_hr_detail_card
     pebble/subsys/graphics/ui/menu_text_scroll.c
     pebble/subsys/graphics/ui/shadows.c
     pebble/subsys/graphics/ui/window.c
+    pebble/subsys/graphics/ui/inverter_layer.c
     pebble/apps/normal/system/health/data.c
     pebble/apps/normal/system/health/progress.c
     pebble/apps/normal/system/health/ui.c
@@ -332,6 +339,7 @@ pebble_unit_test(test_health_detail_card
     pebble/subsys/graphics/ui/menu_text_scroll.c
     pebble/subsys/graphics/ui/shadows.c
     pebble/subsys/graphics/ui/window.c
+    pebble/subsys/graphics/ui/inverter_layer.c
     pebble/apps/normal/system/health/data.c
     pebble/apps/normal/system/health/progress.c
     pebble/apps/normal/system/health/ui.c
