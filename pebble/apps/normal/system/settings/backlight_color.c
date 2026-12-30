@@ -26,6 +26,8 @@
 
 // The phone app's quick picks. Any other color is edited channel by channel
 static const uint32_t s_colors[] = {
+  BACKLIGHT_COLOR_WARM_WHITE,
+  BACKLIGHT_COLOR_WHITE,
   0xFF0000,
   0xFF7F00,
   0xFFFF00,
@@ -36,15 +38,13 @@ static const uint32_t s_colors[] = {
   0x7F00FF,
   0xFF00FF,
   0xFF66CC,
-  BACKLIGHT_COLOR_WARM_WHITE,
-  BACKLIGHT_COLOR_WHITE,
 };
 
 static const char *s_color_labels[] = {
-  pbl_i18n_noop("Red"),    pbl_i18n_noop("Orange"),     pbl_i18n_noop("Yellow"),
-  pbl_i18n_noop("Lime"),   pbl_i18n_noop("Green"),      pbl_i18n_noop("Cyan"),
-  pbl_i18n_noop("Blue"),   pbl_i18n_noop("Purple"),     pbl_i18n_noop("Magenta"),
-  pbl_i18n_noop("Pink"),   pbl_i18n_noop("Warm White"), pbl_i18n_noop("Cool White"),
+  pbl_i18n_noop("Warm White"), pbl_i18n_noop("Cool White"), pbl_i18n_noop("Red"),
+  pbl_i18n_noop("Orange"),     pbl_i18n_noop("Yellow"),     pbl_i18n_noop("Lime"),
+  pbl_i18n_noop("Green"),      pbl_i18n_noop("Cyan"),       pbl_i18n_noop("Blue"),
+  pbl_i18n_noop("Purple"),     pbl_i18n_noop("Magenta"),    pbl_i18n_noop("Pink"),
   pbl_i18n_noop("Custom"),
 };
 
