@@ -13,6 +13,7 @@
 #include <pebble/applib/platform.h>
 #include <pebble/core/pebble_tasks.h>
 #include <pebble/graphics/fonts/fonts.h>
+#include <pebble/graphics/ui/inverter_layer.h>
 #include <pebble/ui/ui.h>
 
 #define MAX_NUM_HEADINGS  (2)
@@ -94,6 +95,7 @@ typedef struct HealthDetailCard {
   Window window;
   ScrollLayer scroll_layer;
   Layer page_dots_layer;
+  InverterLayer dark_mode_inverter;
 
   GColor bg_color;
   struct pbl_wire_subscriber

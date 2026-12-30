@@ -23,6 +23,7 @@
 #include <pebble/graphics/animation/property_animation.h>
 #include <pebble/graphics/fonts/fonts.h>
 #include <pebble/graphics/ui/action_bar_layer_private.h>
+#include <pebble/graphics/ui/inverter_layer.h>
 #include <pebble/process_state/app_state/app_state.h>
 #include <pebble/services/clock.h>
 #include <pebble/services/imaging.h>
@@ -266,6 +267,7 @@ typedef struct {
   BitmapLayer bitmap_layer;
   GBitmap bitmap;
   TextLayer text_layer;
+  InverterLayer dark_mode_inverter;
 } MusicNoMusicWindow;
 
 typedef struct {
@@ -354,6 +356,7 @@ typedef struct {
   VibeScore *score;
   bool temporarily_show_progress;
   AppTimer *temporarily_show_progress_timer;
+  InverterLayer dark_mode_inverter;
 } MusicAppData;
 
 // Follow the attached action bar's side so a preference change can't split content from the bar.
@@ -955,6 +958,8 @@ static MusicNoMusicWindow *prv_create_no_music_window(void) {
 #endif
   layer_add_child(&window->window.layer, &window->bitmap_layer.layer);
   layer_add_child(&window->window.layer, &window->text_layer.layer);
+  inverter_layer_init_bw_dark_mode(&window->dark_mode_inverter, &window->window.layer.bounds);
+  layer_add_child(&window->window.layer, &window->dark_mode_inverter.layer);
   window_set_click_config_provider(&window->window, prv_no_music_window_click_config);
   return window;
 }
@@ -1726,6 +1731,11 @@ static void prv_init_ui(Window *window) {
   layer_set_frame(&status_layer->layer, &status_layer_frame);
   status_bar_layer_set_colors(&data->status_layer, GColorClear, GColorBlack);
   layer_add_child(&data->window.layer, &status_layer->layer);
+
+  // The action bar is already black, so it stays outside the inverted area
+  inverter_layer_init_bw_dark_mode(&data->dark_mode_inverter,
+                                   &GRect(0, 0, WINDOW_SIZE.w - ACTION_BAR_WIDTH, WINDOW_SIZE.h));
+  layer_add_child(&data->window.layer, &data->dark_mode_inverter.layer);
 
   music_get_pos(&data->track_pos, &data->track_length);
 

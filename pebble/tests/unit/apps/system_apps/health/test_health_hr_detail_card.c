@@ -11,6 +11,7 @@
 #include <apps/normal/system/health/hr_detail_card.h>
 #include <pebble/applib/graphics/context.h>
 #include <pebble/applib/graphics/framebuffer.h>
+#include <pebble/shell/system_theme.h>
 
 // Setup and Teardown
 ////////////////////////////////////
@@ -162,4 +163,14 @@ PBL_TEST(health_hr_detail_card, render_chart_just_after_midnight) {
   };
   prv_create_card_and_render(&(HealthData){});
   pbl_test_check(gbitmap_pbi_eq(&s_ctx.gcontext.dest_bitmap, TEST_PBI_FILE));
+}
+
+// Black-and-white screens are drawn light and inverted as a whole
+PBL_TEST(health_hr_detail_card, bw_dark_mode) {
+#if PBL_BW
+  system_theme_set_dark_mode(true);
+  prv_create_card_and_render(&(HealthData){});
+  pbl_test_check(gbitmap_pbi_eq(&s_ctx.gcontext.dest_bitmap, TEST_PBI_FILE));
+  system_theme_set_dark_mode(false);
+#endif
 }

@@ -133,7 +133,9 @@ Window *health_hr_detail_card_create(HealthData *health_data, const HealthHrChar
     .num_headings = card_data->num_headings,
     .headings = card_data->headings,
     .weekly_max = max_progress,
-    .bg_follows_theme = true,
+    // Black-and-white stays light and is inverted as a whole
+    .bg_follows_theme = PBL_IF_COLOR_ELSE(true, false),
+    .bg_color = GColorWhite,
     .num_zones = card_data->num_zones,
     .zones = card_data->zones,
     .chart = &chart,

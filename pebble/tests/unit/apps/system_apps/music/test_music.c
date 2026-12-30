@@ -803,3 +803,18 @@ PBL_TEST(music, left_hand_playing_album_art) {
   pbl_test_check(gbitmap_pbi_eq(&s_ctx.gcontext.dest_bitmap, TEST_PBI_FILE));
 #endif
 }
+
+// Black-and-white screens are drawn light and inverted as a whole
+PBL_TEST(music, bw_dark_mode) {
+#if PBL_BW
+  system_theme_set_dark_mode(true);
+  prv_set_now_playing("Just Like Heaven", "The Cure");
+  s_music_play_state = MusicPlayStatePlaying;
+  s_music_track_pos_ms = 75 * 1000;
+  s_music_track_length_ms = 245 * 1000;
+  s_music_progress_supported = true;
+  prv_launch_app_and_render();
+  pbl_test_check(gbitmap_pbi_eq(&s_ctx.gcontext.dest_bitmap, TEST_PBI_FILE));
+  system_theme_set_dark_mode(false);
+#endif
+}

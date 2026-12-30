@@ -886,6 +886,8 @@ HealthDetailCard *health_detail_card_create(const HealthDetailCardConfig *config
   layer_init(&detail_card->page_dots_layer, &window_frame);
   layer_set_update_proc(&detail_card->page_dots_layer, prv_page_dots_update_proc);
   layer_add_child(&detail_card->window.layer, &detail_card->page_dots_layer);
+  inverter_layer_init_bw_dark_mode(&detail_card->dark_mode_inverter, &window_frame);
+  layer_add_child(&detail_card->window.layer, &detail_card->dark_mode_inverter.layer);
   detail_card->icon_crown = gdraw_command_image_create_with_resource(RESOURCE_ID_HEALTH_APP_CROWN);
 #ifdef HEALTH_DETAIL_LARGE
   detail_card->heading_label_font = fonts_get_system_font(FONT_KEY_GOTHIC_18_BOLD);

@@ -29,6 +29,7 @@ pebble_unit_test(test_music
     pebble/subsys/graphics/ui/bitmap_layer.c
     pebble/apps/common/ui/progress_layer.c
     pebble/subsys/graphics/ui/window.c
+    pebble/subsys/graphics/ui/inverter_layer.c
   PLATFORMS flint emery gabbro
   DEFINES USE_DISPLAY_PERIMETER_ON_FONT_LAYOUT=1 CONFIG_ORIENTATION_MANAGER
   TEST_IMAGES

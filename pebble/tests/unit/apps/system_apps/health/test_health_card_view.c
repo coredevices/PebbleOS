@@ -14,6 +14,7 @@
 #include <apps/normal/system/health/sleep_summary_card.h>
 #include <pebble/applib/graphics/context.h>
 #include <pebble/applib/graphics/framebuffer.h>
+#include <pebble/shell/system_theme.h>
 
 // Fakes
 ////////////////////////////////////
@@ -72,4 +73,14 @@ static Window *prv_create_card_and_render(HealthData *health_data) {
 PBL_TEST(health_card_view, render_indicators) {
   prv_create_card_and_render(&(HealthData){});
   pbl_test_check(gbitmap_pbi_eq(&s_ctx.gcontext.dest_bitmap, TEST_PBI_FILE));
+}
+
+// Black-and-white screens are drawn light and inverted as a whole
+PBL_TEST(health_card_view, bw_dark_mode) {
+#if PBL_BW
+  system_theme_set_dark_mode(true);
+  prv_create_card_and_render(&(HealthData){});
+  pbl_test_check(gbitmap_pbi_eq(&s_ctx.gcontext.dest_bitmap, TEST_PBI_FILE));
+  system_theme_set_dark_mode(false);
+#endif
 }

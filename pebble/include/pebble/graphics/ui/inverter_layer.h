@@ -51,6 +51,11 @@ void inverter_layer_init(InverterLayer *inverter, const GRect *frame);
 //! be created
 InverterLayer *inverter_layer_create(GRect frame);
 
+//! @internal
+//! Initializes an InverterLayer that only inverts in dark mode on black-and-white displays, for
+//! screens there that always draw light. Add it above everything it should darken.
+void inverter_layer_init_bw_dark_mode(InverterLayer *inverter, const GRect *frame);
+
 void inverter_layer_deinit(InverterLayer *inverter_layer);
 
 //! Destroys an InverterLayer previously created by inverter_layer_create

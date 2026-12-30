@@ -7,6 +7,7 @@
 #include <pebble/graphics/draw/graphics.h>
 #include <pebble/graphics/ui/alloc.h>
 #include <pebble/graphics/ui/inverter_layer.h>
+#include <pebble/graphics/ui/theme.h>
 
 #if !CONFIG_GRAPHICS_DRAW_FORMAT_1BIT
 inline static void prv_inverter_layer_update_proc_color(GContext *ctx) {
@@ -70,6 +71,19 @@ void inverter_layer_init(InverterLayer *inverter, const GRect *frame) {
   inverter->layer.update_proc = inverter_layer_update_proc;
   layer_set_clips(&inverter->layer, true);
   layer_mark_dirty(&(inverter->layer));
+}
+
+static void prv_bw_dark_mode_update_proc(Layer *layer, GContext *ctx) {
+#if CONFIG_GRAPHICS_DRAW_FORMAT_1BIT
+  if (system_theme_is_dark_mode()) {
+    inverter_layer_update_proc(layer, ctx);
+  }
+#endif
+}
+
+void inverter_layer_init_bw_dark_mode(InverterLayer *inverter, const GRect *frame) {
+  inverter_layer_init(inverter, frame);
+  layer_set_update_proc(&inverter->layer, prv_bw_dark_mode_update_proc);
 }
 
 InverterLayer *inverter_layer_create(GRect frame) {

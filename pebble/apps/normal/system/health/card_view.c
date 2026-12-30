@@ -12,6 +12,7 @@
 #include <pebble/applib/app_malloc.h>
 #include <pebble/graphics/ui/content_indicator.h>
 #include <pebble/graphics/ui/content_indicator_private.h>
+#include <pebble/graphics/ui/inverter_layer.h>
 #include <pebble/services/activity/activity_private.h>
 #include <pebble/services/timeline/health_layout.h>
 #include <pebble/shell/system_theme.h>
@@ -39,6 +40,7 @@ typedef struct HealthCardView {
   Layer select_indicator_layer;
   Layer down_arrow_layer;
   Layer up_arrow_layer;
+  InverterLayer dark_mode_inverter;
   ContentIndicator down_indicator;
   ContentIndicator up_indicator;
   GColor select_indicator_color;
@@ -398,6 +400,9 @@ HealthCardView *health_card_view_create(HealthData *health_data) {
   layer_init(&health_card_view->up_arrow_layer, &up_arrow_layer_frame);
   layer_add_child(window_root, &health_card_view->up_arrow_layer);
   content_indicator_init(&health_card_view->up_indicator);
+
+  inverter_layer_init_bw_dark_mode(&health_card_view->dark_mode_inverter, &window_root->frame);
+  layer_add_child(window_root, &health_card_view->dark_mode_inverter.layer);
 
   prv_refresh_select_indicator(health_card_view);
   prv_refresh_content_indicators(health_card_view);
