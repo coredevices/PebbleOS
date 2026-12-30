@@ -10,7 +10,7 @@
 // Speech that has to be heard in total before an end is looked for
 #define MIN_SPEECH_FRAMES (300U / FRAME_MS)
 // Quiet after speech that ends it: a speaker pausing to think is not done
-#define TRAIL_FRAMES (2000U / FRAME_MS)
+#define TRAIL_FRAMES (2500U / FRAME_MS)
 // Speech frames in a row that count as speech: more than a click with its hangover
 #define RESUME_FRAMES 6U
 // Most aggressive mode: the one that least takes noise for speech

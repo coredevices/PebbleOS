@@ -4,6 +4,7 @@
 #include <pbl/kernel/time.h>
 
 #include <pbl_test.h>
+#include <pebble/graphics/display.h>
 #include <pebble/graphics/ui/layer.h>
 #include <pebble/graphics/ui/recognizer/list.h>
 #include <pebble/graphics/ui/recognizer/manager.h>
@@ -805,13 +806,15 @@ PBL_TEST(touch_nav, idle_refresh_gated_by_navigation) {
 
 // ---------------------------------------------------------------------------------------------
 // П1: ActionBarLayer tap zoning. The bar frame is in global coords; a tap is split vertically into
-// three equal zones (top = UP, middle = SELECT, bottom = DOWN). A zone with no icon, a tap outside
+// three zones (top = UP, middle = SELECT, bottom = DOWN). A zone with no icon, a tap outside
 // the bar, or an absent snapshot all fall back to SELECT. Swipes are never zoned.
 
 // Pure zone-math + fallback, tested directly on the helper (no dispatcher).
 PBL_TEST(touch_nav, action_bar_zone_math) {
   // Bar at x[100,140), y[20,110); h = 90 -> zones of 30px: [20,50) UP, [50,80) SELECT, [80,110)
-  // DOWN.
+  // DOWN. On a round display: [20,56) UP, [56,74) SELECT, [74,110) DOWN.
+  const int16_t select_y = GRAPHICS_IF_RECT_ELSE(50, 56);
+  const int16_t down_y = GRAPHICS_IF_RECT_ELSE(80, 74);
   const TouchNavActionBar bar = {
     .frame = GRect(100, 20, 40, 90),
     .icon_mask = 0x7, // all three zones have icons
@@ -819,14 +822,15 @@ PBL_TEST(touch_nav, action_bar_zone_math) {
   };
   // Top zone -> UP.
   pbl_test_assert_eq(touch_nav_action_bar_zone_button(&bar, GPoint(120, 20), false), BUTTON_ID_UP);
-  pbl_test_assert_eq(touch_nav_action_bar_zone_button(&bar, GPoint(120, 49), false), BUTTON_ID_UP);
-  // Middle zone -> SELECT (half-open boundary at 50).
-  pbl_test_assert_eq(touch_nav_action_bar_zone_button(&bar, GPoint(120, 50), false),
+  pbl_test_assert_eq(touch_nav_action_bar_zone_button(&bar, GPoint(120, select_y - 1), false),
+                     BUTTON_ID_UP);
+  // Middle zone -> SELECT (half-open boundary).
+  pbl_test_assert_eq(touch_nav_action_bar_zone_button(&bar, GPoint(120, select_y), false),
                      BUTTON_ID_SELECT);
-  pbl_test_assert_eq(touch_nav_action_bar_zone_button(&bar, GPoint(120, 79), false),
+  pbl_test_assert_eq(touch_nav_action_bar_zone_button(&bar, GPoint(120, down_y - 1), false),
                      BUTTON_ID_SELECT);
-  // Bottom zone -> DOWN (half-open boundary at 80; last pixel 109 inside).
-  pbl_test_assert_eq(touch_nav_action_bar_zone_button(&bar, GPoint(120, 80), false),
+  // Bottom zone -> DOWN (half-open boundary; last pixel 109 inside).
+  pbl_test_assert_eq(touch_nav_action_bar_zone_button(&bar, GPoint(120, down_y), false),
                      BUTTON_ID_DOWN);
   pbl_test_assert_eq(touch_nav_action_bar_zone_button(&bar, GPoint(120, 109), false),
                      BUTTON_ID_DOWN);

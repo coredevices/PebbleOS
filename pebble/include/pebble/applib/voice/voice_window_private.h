@@ -16,6 +16,7 @@
 #include <pebble/core/pebble_tasks.h>
 #include <pebble/graphics/animation/animation.h>
 #include <pebble/graphics/animation/property_animation.h>
+#include <pebble/graphics/ui/action_bar_layer.h>
 #include <pebble/graphics/ui/layer.h>
 #include <pebble/graphics/ui/status_bar_layer.h>
 #include <pebble/graphics/ui/text_layer.h>
@@ -53,6 +54,9 @@ typedef struct VoiceUiData {
     LoadingLayer progress_bar;
     PropertyAnimation *progress_anim;
     PropertyAnimation *fly_anim;
+    ActionBarLayer action_bar; // On the window while recording
+    GBitmap lock_icon;
+    GBitmap check_icon;
   } mic_window;
 
   union {
@@ -65,6 +69,7 @@ typedef struct VoiceUiData {
 
   VoiceUiState state;
   bool speech_detected;
+  bool locked; //!< Recording goes on through silence
   bool transcription_dialog_keep_alive_on_select;
   char *message;
   size_t message_len;

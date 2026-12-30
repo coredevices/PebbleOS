@@ -12,6 +12,7 @@
 #include <pebble/applib/app_timer.h>
 #include <pebble/applib/applib_malloc.h>
 #include <pebble/applib/graphics/fonts.h>
+#include <pebble/applib/graphics/gtypes.h>
 #include <pebble/applib/ui/vibes.h>
 #include <pebble/applib/voice/loading_layer.h>
 #include <pebble/applib/voice/transcription_dialog.h>
@@ -300,6 +301,7 @@ static void prv_handle_ready_event(VoiceUiData *data, const VoiceEvent *event) {
       PBL_LOG_DBG("Session setup successfully");
       data->start_ms = prv_get_time_ms();
       data->speech_detected = false;
+      data->locked = false;
       data->dictation_timeout =
           app_timer_register(DICTATION_TIMEOUT, prv_dictation_timeout_cb, data);
 
@@ -507,7 +509,7 @@ static void prv_voice_event_handler(void *datum, void *context) {
       break;
 
     case StateRecording:
-      if (event->type == VoiceEventTypeSilenceDetected) {
+      if (event->type == VoiceEventTypeSilenceDetected && !data->locked) {
         PBL_LOG_DBG("Silence detected");
         prv_stop_dictation(data);
       }
@@ -924,11 +926,28 @@ static void prv_mic_click_handler(ClickRecognizerRef recognizer, void *context) 
   }
 }
 
-static void prv_back_select_click_config_provider(void *context) {
+static void prv_lock_click_handler(ClickRecognizerRef recognizer, void *context) {
+  VoiceUiData *data = context;
+  if (data->locked) {
+    return;
+  }
+  data->locked = true;
+  action_bar_layer_clear_icon(&data->mic_window.action_bar, BUTTON_ID_UP);
+
+  char *text = data->mic_window.text_buffer;
+  const size_t len = strlen(text);
+  static const char LOCK[] = " \U0001F512";
+  if (len + sizeof(LOCK) <= sizeof(data->mic_window.text_buffer)) {
+    memcpy(text + len, LOCK, sizeof(LOCK));
+  }
+  text_layer_set_text(&data->mic_window.text_layer, text);
+}
+
+static void prv_recording_click_config_provider(void *context) {
   window_set_click_context(BUTTON_ID_BACK, context);
   window_single_click_subscribe(BUTTON_ID_BACK, &prv_mic_click_handler);
-  window_set_click_context(BUTTON_ID_SELECT, context);
   window_single_click_subscribe(BUTTON_ID_SELECT, &prv_mic_click_handler);
+  window_single_click_subscribe(BUTTON_ID_UP, &prv_lock_click_handler);
 }
 
 static void prv_back_click_config_provider(void *context) {
@@ -936,12 +955,14 @@ static void prv_back_click_config_provider(void *context) {
   window_single_click_subscribe(BUTTON_ID_BACK, &prv_mic_click_handler);
 }
 
-static void prv_enable_select_click(VoiceUiData *data) {
-  window_set_click_config_provider_with_context(&data->mic_window.window,
-                                                prv_back_select_click_config_provider, data);
+static void prv_show_action_bar(VoiceUiData *data) {
+  ActionBarLayer *action_bar = &data->mic_window.action_bar;
+  action_bar_layer_set_icon(action_bar, BUTTON_ID_UP, &data->mic_window.lock_icon);
+  action_bar_layer_add_to_window(action_bar, &data->mic_window.window);
 }
 
-static void prv_disable_select_click(VoiceUiData *data) {
+static void prv_hide_action_bar(VoiceUiData *data) {
+  action_bar_layer_remove_from_window(&data->mic_window.action_bar);
   window_set_click_config_provider_with_context(&data->mic_window.window,
                                                 prv_back_click_config_provider, data);
 }
@@ -1126,8 +1147,8 @@ static void prv_do_transition(VoiceUiData *data, VoiceUiState state) {
     // turning the mic on - dependent on separating the setup session and recording stages of
     // voice state machine
     case StateRecording:
-      // enable clicking to end the transcription, unfold the mic from a dot and show text
-      prv_enable_select_click(data);
+      // show the buttons to lock and end the recording, unfold the mic from a dot and show text
+      prv_show_action_bar(data);
       prv_stop_fly_dot(data);
       prv_hide_mic_dot(data);
       prv_hide_progress_bar(data);
@@ -1137,7 +1158,7 @@ static void prv_do_transition(VoiceUiData *data, VoiceUiState state) {
 
     case StateStopRecording:
       // Fold animation back
-      prv_disable_select_click(data);
+      prv_hide_action_bar(data);
       prv_hide_mic_text(data);
       prv_show_unfold_animation(data, true /* is_reverse */);
       break;
@@ -1169,7 +1190,7 @@ static void prv_do_transition(VoiceUiData *data, VoiceUiState state) {
     case StateFinished:
     case StateExiting:
       // hide all elements
-      prv_disable_select_click(data);
+      prv_hide_action_bar(data);
       prv_hide_unfold_animation(data);
       prv_hide_mic_text(data);
       prv_hide_progress_bar(data);
@@ -1216,10 +1237,23 @@ static void prv_mic_window_load(Window *window) {
   int16_t font_height = fonts_get_font_height(font);
   static const int16_t TEXT_LAYER_Y_OFFSET = 50;
 
+  ActionBarLayer *action_bar = &data->mic_window.action_bar;
+  action_bar_layer_init(action_bar);
+  action_bar_layer_set_follows_orientation(action_bar, true);
+
+  // Centered on the screen like the microphone, unless the action bar leaves too little room
+  static const int16_t TEXT_MIN_WIDTH = 100;
+  GRect text_bounds = action_bar_layer_inset_bounds(action_bar, root_layer->bounds);
+  const int16_t bar_width = root_frame->size.w - text_bounds.size.w;
+  if (text_bounds.size.w - bar_width >= TEXT_MIN_WIDTH) {
+    text_bounds = grect_inset(root_layer->bounds, GEdgeInsets(0, bar_width));
+  }
+
   TextLayer *text_layer = &data->mic_window.text_layer;
   text_layer_init_with_parameters(
       text_layer,
-      &GRect(0, dot_frame.origin.y + TEXT_LAYER_Y_OFFSET, root_frame->size.w, font_height * 2),
+      &GRect(text_bounds.origin.x, dot_frame.origin.y + TEXT_LAYER_Y_OFFSET, text_bounds.size.w,
+             font_height * 2),
       nullptr, font, GColorBlack, window_bg_color, GTextAlignmentCenter,
       GTextOverflowModeTrailingEllipsis);
   layer_add_child(root_layer, (Layer *)text_layer);
@@ -1289,6 +1323,16 @@ static void prv_mic_window_load(Window *window) {
     kino_reel_destroy(image);
   }
 
+  action_bar_layer_set_context(action_bar, data);
+  action_bar_layer_set_click_config_provider(action_bar, prv_recording_click_config_provider);
+  gbitmap_init_with_resource_system(&data->mic_window.lock_icon, SYSTEM_APP,
+                                    RESOURCE_ID_ACTION_BAR_ICON_LOCK);
+  gbitmap_init_with_resource_system(&data->mic_window.check_icon, SYSTEM_APP,
+                                    RESOURCE_ID_ACTION_BAR_ICON_CHECK);
+  action_bar_layer_set_icon(action_bar, BUTTON_ID_SELECT, &data->mic_window.check_icon);
+  // A tap that misses the lock must not end the recording
+  window_set_touch_tap_requires_action_bar(window, true);
+
   data->voice_subscriber = (struct pbl_wire_subscriber){
     .chan = &voice_chan,
     .fn = prv_voice_event_handler,
@@ -1296,7 +1340,7 @@ static void prv_mic_window_load(Window *window) {
   };
   pbl_wire_subscribe(&data->voice_subscriber);
 
-  prv_disable_select_click(data);
+  prv_hide_action_bar(data);
 }
 
 // Mic window unload called last when UI is exited. Unsubscribe from events and free UI data
@@ -1307,6 +1351,9 @@ static void prv_mic_window_unload(Window *window) {
   layer_deinit(&data->mic_window.mic_dot_layer);
   text_layer_deinit(&data->mic_window.text_layer);
   status_bar_layer_deinit(&data->mic_window.status_bar);
+  action_bar_layer_deinit(&data->mic_window.action_bar);
+  gbitmap_deinit(&data->mic_window.lock_icon);
+  gbitmap_deinit(&data->mic_window.check_icon);
   pbl_wire_unsubscribe(&data->voice_subscriber);
 }
 
