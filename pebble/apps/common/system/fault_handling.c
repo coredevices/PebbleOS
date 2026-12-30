@@ -125,8 +125,8 @@ static void setup_log_app_crash_info(CrashInfo crash_info) {
 
 [[noreturn]] void pbl_heap_oom_handler(struct pbl_heap *heap_ptr, size_t bytes, uintptr_t lr) {
   // OOM on a process's own heap is the app's fault, not the kernel's: kill just
-  // that process even when privileged (Moddable apps run privileged inside the
-  // moddable_createMachine syscall). Only kernel-heap OOM reboots.
+  // that process even when privileged, as in a syscall. Only kernel-heap OOM
+  // reboots.
   PebbleTask task = pebble_task_get_current();
   struct pbl_heap *task_heap = process_state_get_heap(task);
   bool process_heap_oom = task_heap != nullptr && heap_ptr == task_heap;

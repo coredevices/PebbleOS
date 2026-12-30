@@ -265,10 +265,10 @@ PBL_T_STATIC struct pbl_memory_segment prv_get_app_ram_segment(void) {
   return (struct pbl_memory_segment){__APP_RAM__, __APP_RAM_end__};
 }
 
-// System apps run privileged, and a Moddable app runs its VM in a syscall on this stack.
+// System apps run privileged.
 static bool prv_has_user_stack(const PebbleProcessMd *app_md) {
 #ifdef CONFIG_USERSPACE
-  return app_md->is_unprivileged && !app_md->is_moddable_app;
+  return app_md->is_unprivileged;
 #else
   return false;
 #endif
@@ -432,10 +432,7 @@ static bool prv_app_start(const PebbleProcessMd *app_md, const void *args,
                                            : SYSTEM_APP_BANK_ID);
 
 #ifdef CONFIG_USERSPACE
-  // A Moddable app runs its VM inside a syscall: keep that on the app stack.
-  if (!app_md->is_moddable_app) {
-    pebble_task_attr_set_syscall_stack(PebbleTask_App, &attr);
-  }
+  pebble_task_attr_set_syscall_stack(PebbleTask_App, &attr);
 #endif
 
   s_app_task_context.task_handle = process_manager_thread_create(PebbleTask_App, &attr);

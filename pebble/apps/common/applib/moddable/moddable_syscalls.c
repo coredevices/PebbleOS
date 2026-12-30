@@ -535,6 +535,34 @@ static void prv_debug_disconnect(void) {
   prv_debug_send_end();
 }
 
+static void prv_debug_msg_callback(struct pbl_pp_session *session, const uint8_t *data,
+                                   size_t length) {
+  pbl_mutex_lock(&s_debug_lock, PBL_FOREVER);
+  if (s_debug_connected) {
+    DebugFragment *fragment = nullptr;
+    if (length <= DEBUG_QUEUE_MAX_SIZE - s_debug_queued) {
+      fragment = pbl_malloc(sizeof(*fragment) + length);
+    }
+    if (fragment == nullptr) {
+      // The protocol does not survive a gap
+      s_debug_connected = false;
+      prv_debug_drop_fragments();
+    } else {
+      *fragment = (DebugFragment){.length = length};
+      memcpy(fragment->bytes, data, length);
+      DebugFragment **link = &s_debug_fragments;
+      while (*link != nullptr) {
+        link = &(*link)->next;
+      }
+      *link = fragment;
+      s_debug_queued += length;
+    }
+  }
+  pbl_mutex_unlock(&s_debug_lock);
+}
+
+PBL_PP_ENDPOINT_DEFINE(PBL_PP_ENDPOINT_XSBUG, prv_debug_msg_callback);
+
 PBL_SYSCALL(bool, sys_moddable_debug_connect) {
   prv_check_caller(from_user);
 
