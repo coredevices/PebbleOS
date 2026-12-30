@@ -43,9 +43,7 @@ typedef struct WorkoutAppData {
   WorkoutController workout_controller;
 } WorkoutAppData;
 
-#define DEFAULT_ACTIVITY_TYPE (ActivitySessionType_Run)
-
-static ActivitySessionType s_activity_type = DEFAULT_ACTIVITY_TYPE;
+static ActivitySessionType s_activity_type = ActivitySessionType_None;
 
 ////////////////////////////////////////////////////////////////////////////////////////////////////
 // Helpers
@@ -77,6 +75,7 @@ static void prv_start_workout_cb(ActivitySessionType type) {
   if (!workout_service_start_workout(type) && !workout_service_get_current_workout_type(&type)) {
     return;
   }
+  activity_prefs_add_recent_workout(type);
   WorkoutAppData *data = app_state_get_user_data();
   prv_prep_and_open_active_window(type);
   workout_summary_window_remove(data->summary_window);

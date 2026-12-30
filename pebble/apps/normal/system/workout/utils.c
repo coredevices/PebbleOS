@@ -13,6 +13,7 @@
 #include <pebble/services/activity/workout_service.h>
 #include <pebble/services/notifications/notifications.h>
 #include <pebble/services/timeline/timeline.h>
+#include <resource/resource_ids.auto.h>
 #include <resource/timeline_resource_ids.auto.h>
 
 static TimelineItem *prv_create_abandoned_workout_notification(void) {
@@ -99,6 +100,30 @@ const char *workout_utils_get_name_for_activity(ActivitySessionType type) {
     case ActivitySessionType_Run:
       /// Run Label
       return pbl_i18n_noop("Run");
+    case ActivitySessionType_Cycling:
+      /// Cycling workout label
+      return pbl_i18n_noop("Cycling");
+    case ActivitySessionType_Strength:
+      /// Strength workout label
+      return pbl_i18n_noop("Strength");
+    case ActivitySessionType_Swimming:
+      /// Swimming workout label
+      return pbl_i18n_noop("Swimming");
+    case ActivitySessionType_Skiing:
+      /// Skiing workout label
+      return pbl_i18n_noop("Skiing");
+    case ActivitySessionType_Pickleball:
+      /// Pickleball workout label
+      return pbl_i18n_noop("Pickleball");
+    case ActivitySessionType_Tennis:
+      /// Tennis workout label
+      return pbl_i18n_noop("Tennis");
+    case ActivitySessionType_Boxing:
+      /// Boxing workout label
+      return pbl_i18n_noop("Boxing");
+    case ActivitySessionType_Rowing:
+      /// Rowing workout label
+      return pbl_i18n_noop("Rowing");
     case ActivitySessionType_Sleep:
     case ActivitySessionType_RestfulSleep:
     case ActivitySessionType_Nap:
@@ -112,9 +137,53 @@ const char *workout_utils_get_name_for_activity(ActivitySessionType type) {
   pbl_panic();
 }
 
+uint32_t workout_utils_get_tiny_icon_for_activity(ActivitySessionType type) {
+  switch (type) {
+    case ActivitySessionType_Open:
+      return RESOURCE_ID_WORKOUT_APP_HEART;
+    case ActivitySessionType_Walk:
+      return RESOURCE_ID_WORKOUT_APP_WALK_TINY;
+    case ActivitySessionType_Run:
+      return RESOURCE_ID_WORKOUT_APP_RUN_TINY;
+    case ActivitySessionType_Cycling:
+      return RESOURCE_ID_WORKOUT_APP_CYCLING_TINY;
+    case ActivitySessionType_Strength:
+      return RESOURCE_ID_WORKOUT_APP_STRENGTH_TINY;
+    case ActivitySessionType_Swimming:
+      return RESOURCE_ID_WORKOUT_APP_SWIMMING_TINY;
+    case ActivitySessionType_Skiing:
+      return RESOURCE_ID_WORKOUT_APP_SKIING_TINY;
+    case ActivitySessionType_Pickleball:
+      return RESOURCE_ID_WORKOUT_APP_PICKLEBALL_TINY;
+    case ActivitySessionType_Tennis:
+      return RESOURCE_ID_WORKOUT_APP_TENNIS_TINY;
+    case ActivitySessionType_Boxing:
+      return RESOURCE_ID_WORKOUT_APP_BOXING_TINY;
+    case ActivitySessionType_Rowing:
+      return RESOURCE_ID_WORKOUT_APP_ROWING_TINY;
+    case ActivitySessionType_Sleep:
+    case ActivitySessionType_RestfulSleep:
+    case ActivitySessionType_Nap:
+    case ActivitySessionType_RestfulNap:
+    case ActivitySessionType_None:
+    case ActivitySessionTypeCount:
+      break;
+  }
+
+  pbl_panic();
+}
+
 const char *workout_utils_get_detection_text_for_activity(ActivitySessionType type) {
   switch (type) {
     case ActivitySessionType_Open:
+    case ActivitySessionType_Cycling:
+    case ActivitySessionType_Strength:
+    case ActivitySessionType_Swimming:
+    case ActivitySessionType_Skiing:
+    case ActivitySessionType_Pickleball:
+    case ActivitySessionType_Tennis:
+    case ActivitySessionType_Boxing:
+    case ActivitySessionType_Rowing:
       /// Workout automatically detected dialog text
       return pbl_i18n_noop("Workout\nDetected");
     case ActivitySessionType_Walk:

@@ -1013,6 +1013,14 @@ PBL_TEST(health, peek_current_activities) {
   activities = health_service_peek_current_activities();
   pbl_test_assert_eq(activities,
                      HealthActivityRun | HealthActivityWalk | HealthActivityOpenWorkout);
+
+  // Apps know the other workouts as open ones
+  s_activity_sessions_ongoing[ActivitySessionType_Run] = false;
+  s_activity_sessions_ongoing[ActivitySessionType_Walk] = false;
+  s_activity_sessions_ongoing[ActivitySessionType_Open] = false;
+  s_activity_sessions_ongoing[ActivitySessionType_Pickleball] = true;
+  activities = health_service_peek_current_activities();
+  pbl_test_assert_eq(activities, HealthActivityOpenWorkout);
 }
 
 PBL_TEST(health, session_compare) {

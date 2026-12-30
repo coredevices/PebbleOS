@@ -339,6 +339,30 @@ typedef enum {
   /** Open (generic) workout. */
   ActivitySessionType_Open = 7,
 
+  /** Cycling workout, only started manually. */
+  ActivitySessionType_Cycling = 8,
+
+  /** Strength training workout, only started manually. */
+  ActivitySessionType_Strength = 9,
+
+  /** Swimming workout, only started manually. Its steps are strokes. */
+  ActivitySessionType_Swimming = 10,
+
+  /** Skiing or snowboarding workout, only started manually. */
+  ActivitySessionType_Skiing = 11,
+
+  /** Pickleball workout, only started manually. */
+  ActivitySessionType_Pickleball = 12,
+
+  /** Tennis workout, only started manually. */
+  ActivitySessionType_Tennis = 13,
+
+  /** Boxing workout, only started manually. */
+  ActivitySessionType_Boxing = 14,
+
+  /** Rowing workout, on water or a machine, only started manually. */
+  ActivitySessionType_Rowing = 15,
+
   // Leave at end
   /** Number of session types. */
   ActivitySessionTypeCount,
@@ -692,6 +716,24 @@ uint8_t activity_prefs_get_workout_app_opened_version(void);
  * @param version Workout app version.
  */
 void activity_prefs_set_workout_app_opened_version(uint8_t version);
+
+/** @brief Number of recently started workouts remembered. */
+#define ACTIVITY_NUM_RECENT_WORKOUTS 16
+
+/**
+ * @brief Get a recently started workout.
+ *
+ * @param index Position, 0 for the latest.
+ * @return Workout type, @ref ActivitySessionType_None past the last one.
+ */
+ActivitySessionType activity_prefs_get_recent_workout(unsigned index);
+
+/**
+ * @brief Make a workout the latest of the recently started ones.
+ *
+ * @param type Workout type.
+ */
+void activity_prefs_add_recent_workout(ActivitySessionType type);
 
 /**
  * @brief Enable or disable activity insights.

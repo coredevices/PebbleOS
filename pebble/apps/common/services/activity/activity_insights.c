@@ -19,6 +19,7 @@
 #include <pbl/util/testing.h>
 #include <pbl/util/units.h>
 
+#include <pebble/apps/system/workout/utils.h>
 #include <pebble/services/activity/activity.h>
 #include <pebble/services/activity/activity_algorithm.h>
 #include <pebble/services/activity/activity_insights.h>
@@ -26,6 +27,7 @@
 #include <pebble/services/activity/health_util.h>
 #include <pebble/services/activity/hr_util.h>
 #include <pebble/services/activity/insights_settings.h>
+#include <pebble/services/activity/workout_service.h>
 #include <pebble/services/blob_db/api.h>
 #include <pebble/services/clock.h>
 #include <pebble/services/notifications/notifications.h>
@@ -1851,7 +1853,15 @@ static const char *prv_get_intro_str_for_activity(ActivitySession *session) {
       return prv_get_variant(&s_running_intros, VARIANT_RANDOM);
     }
 
-    case ActivitySessionType_Open: {
+    case ActivitySessionType_Open:
+    case ActivitySessionType_Cycling:
+    case ActivitySessionType_Strength:
+    case ActivitySessionType_Swimming:
+    case ActivitySessionType_Skiing:
+    case ActivitySessionType_Pickleball:
+    case ActivitySessionType_Tennis:
+    case ActivitySessionType_Boxing:
+    case ActivitySessionType_Rowing: {
       static const InsightCopyVariants s_open_intros = {
         .num_variants = 5,
         .variants = {
@@ -1893,14 +1903,8 @@ static void prv_add_metric_duration_info(struct pbl_string_list *headings, int h
     health_util_format_hours_and_minutes(duration_str, duration_buffer_size, duration_s, headings);
   }
 
-  const char *activity_label;
-  if (session->type == ActivitySessionType_Run) {
-    activity_label = pbl_i18n_get("Run", headings);
-  } else if (session->type == ActivitySessionType_Walk) {
-    activity_label = pbl_i18n_get("Walk", headings);
-  } else {
-    activity_label = pbl_i18n_get("Workout", headings);
-  }
+  const char *activity_label =
+      pbl_i18n_get(workout_utils_get_name_for_activity(session->type), headings);
   pbl_string_list_add_string(headings, headings_buf_size, activity_label, headings_buf_size);
   pbl_string_list_add_string(values, values_buf_size, duration_str, values_buf_size);
 }
@@ -1945,8 +1949,10 @@ static void prv_add_step_metric_info(struct pbl_string_list *headings, int headi
   char step_str[step_buf_size];
   snprintf(step_str, step_buf_size, "%d", session->step_data.steps);
 
-  pbl_string_list_add_string(headings, headings_buf_size, pbl_i18n_get("Steps", headings),
-                             headings_buf_size);
+  const char *heading = (session->type == ActivitySessionType_Swimming)
+                            ? pbl_i18n_get("Strokes", headings)
+                            : pbl_i18n_get("Steps", headings);
+  pbl_string_list_add_string(headings, headings_buf_size, heading, headings_buf_size);
   pbl_string_list_add_string(values, values_buf_size, step_str, values_buf_size);
 }
 
@@ -2048,11 +2054,14 @@ void activity_insights_push_activity_session_notification(time_t notif_time,
                                         session);
     prv_add_hr_metric_info(headings, headings_buf_size, values, values_buf_size, avg_hr,
                            hr_zone_time_s);
-  } else if (session->type == ActivitySessionType_Open) {
+  } else if (workout_service_is_workout_type_supported(session->type)) {
     type = ActivityInsightType_ActivitySessionOpen;
     icon = TIMELINE_RESOURCE_HEART;
 
     prv_add_metric_duration_info(headings, headings_buf_size, values, values_buf_size, session);
+    if (session->type == ActivitySessionType_Swimming && session->step_data.steps > 0) {
+      prv_add_step_metric_info(headings, headings_buf_size, values, values_buf_size, session);
+    }
     // Open workouts are often stationary (weights, yoga, ...), where the distance-based estimate
     // is 0. Skip the row rather than show a misleading zero.
     if (session->step_data.active_kcalories > 0) {

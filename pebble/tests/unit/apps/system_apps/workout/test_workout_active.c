@@ -249,6 +249,36 @@ PBL_TEST(workout_active, workout_render_open_workout_no_hrm) {
   pbl_test_check(gbitmap_pbi_eq(&s_ctx.gcontext.dest_bitmap, TEST_PBI_FILE));
 }
 
+static void prv_render_stepless_workout(ActivitySessionType type) {
+  s_workout_data = (WorkoutData){
+    .steps = 486,
+    .duration_s = 2538,
+    .bpm = 138,
+    .avg_bpm = 131,
+    .hr_zone = 2,
+    .active_kcal = 312,
+  };
+  WorkoutActiveWindow *active_window =
+      workout_active_create_for_activity_type(type, &s_workout_data, &s_workout_controller);
+  prv_create_window_and_render(active_window, 0);
+}
+
+PBL_TEST(workout_active, workout_render_pickleball) {
+  prv_render_stepless_workout(ActivitySessionType_Pickleball);
+  pbl_test_check(gbitmap_pbi_eq(&s_ctx.gcontext.dest_bitmap, TEST_PBI_FILE));
+}
+
+PBL_TEST(workout_active, workout_render_swimming) {
+  prv_render_stepless_workout(ActivitySessionType_Swimming);
+  pbl_test_check(gbitmap_pbi_eq(&s_ctx.gcontext.dest_bitmap, TEST_PBI_FILE));
+}
+
+PBL_TEST(workout_active, workout_render_cycling_no_hrm) {
+  s_hrm_is_present = false;
+  prv_render_stepless_workout(ActivitySessionType_Cycling);
+  pbl_test_check(gbitmap_pbi_eq(&s_ctx.gcontext.dest_bitmap, TEST_PBI_FILE));
+}
+
 // An Open workout has three pages plus the chart, so four page dots.
 PBL_TEST(workout_active, workout_render_open_workout_heart_plot) {
   if (!s_has_hrm) {

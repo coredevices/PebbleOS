@@ -153,3 +153,30 @@ PBL_TEST(health_activity_detail_card, render_step_data_page_2) {
 
   pbl_test_check(gbitmap_pbi_eq(&s_ctx.gcontext.dest_bitmap, TEST_PBI_FILE));
 }
+
+PBL_TEST(health_activity_detail_card, render_workouts) {
+  HealthData health_data = s_step_data;
+  const ActivitySession sessions[] = {
+    {.type = ActivitySessionType_Sleep, .start_utc = 1000, .length_min = 480},
+    {.type = ActivitySessionType_Walk,
+     .start_utc = 27000,
+     .length_min = 24,
+     .step_data.active_kcalories = 96},
+    {.type = ActivitySessionType_Pickleball,
+     .start_utc = 61200,
+     .length_min = 72,
+     .step_data.active_kcalories = 431},
+    {.type = ActivitySessionType_Swimming,
+     .start_utc = 43200,
+     .length_min = 35,
+     .step_data.active_kcalories = 208},
+    {.type = ActivitySessionType_Run, .start_utc = 70000, .length_min = 5, .ongoing = true},
+  };
+  health_data.num_activity_sessions = PBL_ARRAY_SIZE(sessions);
+  memcpy(health_data.activity_sessions, sessions, sizeof(sessions));
+
+  HealthDetailCard *card = (HealthDetailCard *)prv_create_card_and_render(&health_data);
+  prv_show_last_page(card);
+  window_render(&card->window, &s_ctx.gcontext);
+  pbl_test_check(gbitmap_pbi_eq(&s_ctx.gcontext.dest_bitmap, TEST_PBI_FILE));
+}

@@ -16,6 +16,43 @@
 #include <pebble/ui/kino/reel_pdci.h>
 #include <resource/resource_ids.auto.h>
 
+typedef struct WorkoutStyle {
+  GColor color;
+  GColor action_bar_color;
+  uint32_t icon;
+} WorkoutStyle;
+
+static const WorkoutStyle s_styles[ActivitySessionTypeCount] = {
+  [ActivitySessionType_Walk] = {GColorPictonBlue, GColorCobaltBlue, RESOURCE_ID_WORKOUT_APP_WALK},
+  [ActivitySessionType_Run] = {GColorChromeYellow, GColorOrange, RESOURCE_ID_WORKOUT_APP_RUN},
+  [ActivitySessionType_Open] =
+      {GColorScreaminGreen, GColorIslamicGreen, RESOURCE_ID_WORKOUT_APP_WORKOUT},
+  [ActivitySessionType_Cycling] =
+      {GColorSunsetOrange, GColorWindsorTan, RESOURCE_ID_WORKOUT_APP_CYCLING},
+  [ActivitySessionType_Strength] =
+      {GColorLavenderIndigo, GColorIndigo, RESOURCE_ID_WORKOUT_APP_STRENGTH},
+  [ActivitySessionType_Swimming] =
+      {GColorCyan, GColorTiffanyBlue, RESOURCE_ID_WORKOUT_APP_SWIMMING},
+  [ActivitySessionType_Skiing] = {GColorCeleste, GColorCadetBlue, RESOURCE_ID_WORKOUT_APP_SKIING},
+  [ActivitySessionType_Pickleball] =
+      {GColorYellow, GColorArmyGreen, RESOURCE_ID_WORKOUT_APP_PICKLEBALL},
+  [ActivitySessionType_Tennis] =
+      {GColorSpringBud, GColorKellyGreen, RESOURCE_ID_WORKOUT_APP_TENNIS},
+  [ActivitySessionType_Boxing] =
+      {GColorRed, GColorDarkCandyAppleRed, RESOURCE_ID_WORKOUT_APP_BOXING},
+  [ActivitySessionType_Rowing] = {
+    GColorBabyBlueEyes, GColorLiberty, RESOURCE_ID_WORKOUT_APP_ROWING
+  },
+};
+
+GColor workout_activity_color(ActivitySessionType type) {
+  return PBL_IF_COLOR_ELSE(s_styles[type].color, GColorWhite);
+}
+
+GColor workout_action_bar_color(ActivitySessionType type) {
+  return PBL_IF_COLOR_ELSE(s_styles[type].action_bar_color, GColorBlack);
+}
+
 static bool prv_tint_icon_command(GDrawCommand *command, uint32_t index, void *context) {
   gdraw_command_replace_color(command, GColorWhite, GColorClear);
   gdraw_command_replace_color(command, GColorBlack, *(GColor *)context);
@@ -23,10 +60,7 @@ static bool prv_tint_icon_command(GDrawCommand *command, uint32_t index, void *c
 }
 
 KinoReel *workout_create_activity_icon(ActivitySessionType type) {
-  GDrawCommandImage *resource = gdraw_command_image_create_with_resource(
-      type == ActivitySessionType_Open   ? RESOURCE_ID_WORKOUT_APP_WORKOUT
-      : type == ActivitySessionType_Walk ? RESOURCE_ID_WORKOUT_APP_WALK
-                                         : RESOURCE_ID_WORKOUT_APP_RUN);
+  GDrawCommandImage *resource = gdraw_command_image_create_with_resource(s_styles[type].icon);
   // system resources may be memory-mapped read-only, tint a copy
   GDrawCommandImage *image = gdraw_command_image_clone(resource);
   gdraw_command_image_destroy(resource);

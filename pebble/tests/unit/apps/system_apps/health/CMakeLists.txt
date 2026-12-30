@@ -35,6 +35,8 @@ pebble_unit_test(test_health_card_view
     pebble/tests/unit/support/fakes/fake_clock.c
     pebble/tests/unit/support/fixtures/resources/timeline_resource_table.auto.c
     pebble/apps/normal/system/health/activity_detail_card.c
+    pebble/apps/normal/system/workout/utils.c
+    pebble/tests/unit/support/fakes/fake_workout_service.c
     pebble/apps/normal/system/health/activity_summary_card.c
     pebble/apps/normal/system/health/hr_detail_card.c
     pebble/apps/normal/system/health/hr_chart.c
@@ -85,6 +87,8 @@ pebble_unit_test(test_health_activity_summary_card
     pebble/tests/unit/support/fixtures/resources/timeline_resource_table.auto.c
     pebble/apps/normal/system/health/detail_card.c
     pebble/apps/normal/system/health/activity_detail_card.c
+    pebble/apps/normal/system/workout/utils.c
+    pebble/tests/unit/support/fakes/fake_workout_service.c
     pebble/apps/normal/system/health/activity_summary_card.c
     pebble/apps/common/applib/pbl_std/strftime.c
     pebble/apps/common/applib/pbl_std/timelocal.c
@@ -215,6 +219,8 @@ pebble_unit_test(test_health_activity_detail_card
     pebble/tests/unit/support/fixtures/resources/timeline_resource_table.auto.c
     pebble/apps/normal/system/health/detail_card.c
     pebble/apps/normal/system/health/activity_detail_card.c
+    pebble/apps/normal/system/workout/utils.c
+    pebble/tests/unit/support/fakes/fake_workout_service.c
     pebble/apps/common/applib/pbl_std/strftime.c
     pebble/apps/common/applib/pbl_std/timelocal.c
   PLATFORMS emery gabbro flint
