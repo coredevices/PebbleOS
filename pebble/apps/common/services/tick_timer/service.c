@@ -1,6 +1,7 @@
 /* SPDX-FileCopyrightText: 2024 Google LLC */
 /* SPDX-License-Identifier: Apache-2.0 */
 
+#include <pbl/analytics/analytics.h>
 #include <pbl/kernel/assert.h>
 #include <pbl/kernel/mutex.h>
 #include <pbl/kernel/syscall.h>
@@ -12,6 +13,7 @@
 #include <pebble/core/event_loop.h>
 #include <pebble/core/pebble_tasks.h>
 #include <pebble/core/task_domains.h>
+#include <pebble/process_management/app_manager.h>
 #include <pebble/services/tick_timer.h>
 #include <pebble/syscalls.h>
 
@@ -106,6 +108,17 @@ void tick_timer_remove_subscriber(PebbleTask task) {
 void tick_timer_process_cleanup(PebbleTask task) {
   tick_timer_set_second_ticks(task, false);
 }
+
+// Metrics are cleared after each heartbeat, and a watchface may exit without unsubscribing
+static void prv_collect_second_ticks(void) {
+  pbl_mutex_lock(&s_mutex, PBL_FOREVER);
+  const bool app_second_ticks = (s_second_tasks & (1u << PebbleTask_App)) != 0;
+  pbl_mutex_unlock(&s_mutex);
+
+  PBL_ANALYTICS_SET_UNSIGNED(app_tick_timer_second_subscribed,
+                             app_second_ticks && app_manager_is_watchface_running());
+}
+PBL_ANALYTICS_COLLECTOR_DEFINE(prv_collect_second_ticks);
 
 PBL_SYSCALL(void, sys_tick_timer_subscribe, (VAL, TimeUnits, units)) {
   tick_timer_set_second_ticks(pebble_task_get_current(), (units & SECOND_UNIT) != 0);
