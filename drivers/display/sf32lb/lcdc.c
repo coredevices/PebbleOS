@@ -326,15 +326,24 @@ static bool prv_handle_irq(const struct pbl_display_sf32lb_lcdc *lcdc, uint32_t 
 }
 
 void pbl_display_sf32lb_lcdc_irq_handler(const struct pbl_display_sf32lb_lcdc *lcdc) {
-  uint32_t irq = prv_read(lcdc, SF32LB52_LCDC_IRQ_OFFSET);
+  struct pbl_display_sf32lb_lcdc_state *state = lcdc->state;
+  uint32_t irq;
   int status = 0;
+  bool ended;
 
+  // The update may be aborted from an interrupt of a higher priority
+  pbl_irq_lock();
+  irq = prv_read(lcdc, SF32LB52_LCDC_IRQ_OFFSET);
   prv_write(lcdc, SF32LB52_LCDC_IRQ_OFFSET, irq);
-  if (!prv_handle_irq(lcdc, irq, &status)) {
-    return;
+  ended = state->updating && prv_handle_irq(lcdc, irq, &status);
+  if (ended) {
+    state->updating = false;
   }
+  pbl_irq_unlock();
 
-  prv_update_end(lcdc, status);
+  if (ended) {
+    prv_update_end(lcdc, status);
+  }
 }
 
 static int prv_init(const struct pbl_display *disp) {
@@ -411,9 +420,11 @@ static int prv_update(const struct pbl_display *disp, const struct pbl_display_b
 
   pbl_idle_state_block(SOC_SF32LB_IDLE_DEEPWFI);
 
+  state->updating = true;
   ret = prv_update_start(lcdc);
   if (ret != 0) {
     PBL_LOG_ERR("display: update start failed (%d)", ret);
+    state->updating = false;
     prv_rows_convert(lcdc, prv_to_222);
     pbl_idle_state_release(SOC_SF32LB_IDLE_DEEPWFI);
     return ret;
@@ -422,12 +433,33 @@ static int prv_update(const struct pbl_display *disp, const struct pbl_display_b
   return 0;
 }
 
+static void prv_abort(const struct pbl_display *disp) {
+  const struct pbl_display_sf32lb_lcdc *lcdc = prv_lcdc(disp);
+  struct pbl_display_sf32lb_lcdc_state *state = lcdc->state;
+
+  // The interrupt handler is ending it
+  if (!state->updating) {
+    return;
+  }
+  state->updating = false;
+
+  prv_modify(lcdc, SF32LB52_LCDC_SETTING_OFFSET,
+             LCDC_SETTING_JDI_PARL_INTR_MASK | LCDC_SETTING_EOF_MASK, 0U);
+  prv_modify(lcdc, SF32LB52_LCDC_JDI_PAR_CTRL_OFFSET,
+             LCDC_JDI_PAR_CTRL_ENABLE | LCDC_JDI_PAR_CTRL_XRST, 0U);
+  prv_write(lcdc, SF32LB52_LCDC_IRQ_OFFSET, prv_read(lcdc, SF32LB52_LCDC_IRQ_OFFSET));
+
+  prv_rows_convert(lcdc, prv_to_222);
+  pbl_idle_state_release(SOC_SF32LB_IDLE_DEEPWFI);
+}
+
 const struct pbl_display_ops pbl_display_sf32lb_lcdc_ops = {
   .init = prv_init,
   .enable = prv_enable,
   .disable = prv_disable,
   .set_rotated = prv_set_rotated,
   .update = prv_update,
+  .abort = prv_abort,
 };
 
 #include PBL_DT_INSTANCES(sifli_sf32lb52_lcdc)
