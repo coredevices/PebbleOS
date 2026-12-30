@@ -249,6 +249,7 @@ static QuickLaunchPreference s_quick_launch_back = {
 #define PREF_KEY_QUICK_LAUNCH_SINGLE_CLICK_UP   "qlSingleClickUp"
 #define PREF_KEY_QUICK_LAUNCH_SINGLE_CLICK_DOWN "qlSingleClickDown"
 #define PREF_KEY_QUICK_LAUNCH_COMBO_BACK_UP     "qlComboBackUp"
+#define PREF_KEY_QUICK_LAUNCH_COMBO_BACK_DOWN   "qlComboBackDown"
 #define PREF_KEY_QUICK_LAUNCH_COMBO_UP_DOWN     "qlComboUpDown"
 
 static QuickLaunchPreference s_quick_launch_single_click_up = {
@@ -262,6 +263,11 @@ static QuickLaunchPreference s_quick_launch_single_click_down = {
 };
 
 static QuickLaunchPreference s_quick_launch_combo_back_up = {
+  .enabled = false,
+  .uuid = UUID_INVALID_INIT,
+};
+
+static QuickLaunchPreference s_quick_launch_combo_back_down = {
   .enabled = false,
   .uuid = UUID_INVALID_INIT,
 };
@@ -735,6 +741,12 @@ static bool prv_set_s_quick_launch_single_click_down(QuickLaunchPreference *pref
 static bool prv_set_s_quick_launch_combo_back_up(QuickLaunchPreference *pref) {
   prv_normalize_quick_launch_pref(pref);
   s_quick_launch_combo_back_up = *pref;
+  return true;
+}
+
+static bool prv_set_s_quick_launch_combo_back_down(QuickLaunchPreference *pref) {
+  prv_normalize_quick_launch_pref(pref);
+  s_quick_launch_combo_back_down = *pref;
   return true;
 }
 
@@ -2047,6 +2059,14 @@ bool quick_launch_combo_back_up_is_enabled(void) {
 
 AppInstallId quick_launch_combo_back_up_get_app(void) {
   return app_install_get_id_for_uuid(&s_quick_launch_combo_back_up.uuid);
+}
+
+bool quick_launch_combo_back_down_is_enabled(void) {
+  return s_quick_launch_combo_back_down.enabled;
+}
+
+AppInstallId quick_launch_combo_back_down_get_app(void) {
+  return app_install_get_id_for_uuid(&s_quick_launch_combo_back_down.uuid);
 }
 
 bool quick_launch_combo_up_down_is_enabled(void) {

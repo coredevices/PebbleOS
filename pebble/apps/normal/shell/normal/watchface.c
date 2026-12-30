@@ -24,8 +24,9 @@
 #define QUICK_LAUNCH_HOLD_MS (400)
 // Button events are remapped at the driver level when the display is rotated
 // (left-hand mode), so these masks are correct in either orientation.
-#define COMBO_BACK_UP_BUTTONS (PBL_BIT(BUTTON_ID_BACK) | PBL_BIT(BUTTON_ID_UP))
-#define COMBO_UP_DOWN_BUTTONS (PBL_BIT(BUTTON_ID_UP) | PBL_BIT(BUTTON_ID_DOWN))
+#define COMBO_BACK_UP_BUTTONS   (PBL_BIT(BUTTON_ID_BACK) | PBL_BIT(BUTTON_ID_UP))
+#define COMBO_BACK_DOWN_BUTTONS (PBL_BIT(BUTTON_ID_BACK) | PBL_BIT(BUTTON_ID_DOWN))
+#define COMBO_UP_DOWN_BUTTONS   (PBL_BIT(BUTTON_ID_UP) | PBL_BIT(BUTTON_ID_DOWN))
 
 static ClickManager s_click_manager;
 static uint8_t s_buttons_pressed = 0;
@@ -60,6 +61,8 @@ static bool prv_is_combo_pressed(uint8_t combo_buttons) {
 static bool prv_combo_is_enabled(uint8_t combo_buttons) {
   if (combo_buttons == COMBO_BACK_UP_BUTTONS) {
     return quick_launch_combo_back_up_is_enabled();
+  } else if (combo_buttons == COMBO_BACK_DOWN_BUTTONS) {
+    return quick_launch_combo_back_down_is_enabled();
   } else if (combo_buttons == COMBO_UP_DOWN_BUTTONS) {
     return quick_launch_combo_up_down_is_enabled();
   }
@@ -69,6 +72,8 @@ static bool prv_combo_is_enabled(uint8_t combo_buttons) {
 static AppInstallId prv_combo_get_app(uint8_t combo_buttons) {
   if (combo_buttons == COMBO_BACK_UP_BUTTONS) {
     return quick_launch_combo_back_up_get_app();
+  } else if (combo_buttons == COMBO_BACK_DOWN_BUTTONS) {
+    return quick_launch_combo_back_down_get_app();
   } else if (combo_buttons == COMBO_UP_DOWN_BUTTONS) {
     return quick_launch_combo_up_down_get_app();
   }
@@ -77,6 +82,7 @@ static AppInstallId prv_combo_get_app(uint8_t combo_buttons) {
 
 static bool prv_is_any_combo_active(void) {
   return (s_combo_back_hold_timer != nullptr) || prv_is_combo_pressed(COMBO_BACK_UP_BUTTONS) ||
+         prv_is_combo_pressed(COMBO_BACK_DOWN_BUTTONS) ||
          prv_is_combo_pressed(COMBO_UP_DOWN_BUTTONS);
 }
 
@@ -94,7 +100,7 @@ static void prv_combo_back_timer_callback(void *data) {
 
   AppInstallId app_id = prv_combo_get_app(s_active_combo_buttons);
   const ButtonId source_button =
-      (s_active_combo_buttons == COMBO_BACK_UP_BUTTONS) ? BUTTON_ID_BACK : BUTTON_ID_UP;
+      (s_active_combo_buttons & PBL_BIT(BUTTON_ID_BACK)) ? BUTTON_ID_BACK : BUTTON_ID_UP;
   s_active_combo_buttons = 0;
   if (app_id != INSTALL_ID_INVALID) {
     // Reset all button states before launching app to prevent state corruption.
@@ -109,6 +115,8 @@ static void prv_check_combo_back_hold(void) {
 
   if (prv_is_combo_pressed(COMBO_BACK_UP_BUTTONS)) {
     combo_buttons = COMBO_BACK_UP_BUTTONS;
+  } else if (prv_is_combo_pressed(COMBO_BACK_DOWN_BUTTONS)) {
+    combo_buttons = COMBO_BACK_DOWN_BUTTONS;
   } else if (prv_is_combo_pressed(COMBO_UP_DOWN_BUTTONS)) {
     combo_buttons = COMBO_UP_DOWN_BUTTONS;
   }
@@ -118,12 +126,10 @@ static void prv_check_combo_back_hold(void) {
       s_active_combo_buttons = combo_buttons;
       // Cancel individual button timers to prevent them from firing.
       // This ensures only the combo executes, not individual hold handlers.
-      if (combo_buttons == COMBO_BACK_UP_BUTTONS) {
-        click_recognizer_reset(&s_click_manager.recognizers[BUTTON_ID_BACK]);
-        click_recognizer_reset(&s_click_manager.recognizers[BUTTON_ID_UP]);
-      } else {
-        click_recognizer_reset(&s_click_manager.recognizers[BUTTON_ID_UP]);
-        click_recognizer_reset(&s_click_manager.recognizers[BUTTON_ID_DOWN]);
+      for (ButtonId id = 0; id < NUM_BUTTONS; id++) {
+        if (combo_buttons & PBL_BIT(id)) {
+          click_recognizer_reset(&s_click_manager.recognizers[id]);
+        }
       }
       s_combo_back_hold_timer =
           app_timer_register(QUICK_LAUNCH_HOLD_MS, prv_combo_back_timer_callback, nullptr);

@@ -673,8 +673,26 @@ PBL_TEST(shell_prefs, quick_launch_single_clicks_and_combos) {
   // combos are off until the phone sets them
   pbl_test_assert(!quick_launch_combo_back_up_is_enabled());
   pbl_test_assert_eq(quick_launch_combo_back_up_get_app(), INSTALL_ID_INVALID);
+  pbl_test_assert(!quick_launch_combo_back_down_is_enabled());
+  pbl_test_assert_eq(quick_launch_combo_back_down_get_app(), INSTALL_ID_INVALID);
   pbl_test_assert(!quick_launch_combo_up_down_is_enabled());
   pbl_test_assert_eq(quick_launch_combo_up_down_get_app(), INSTALL_ID_INVALID);
+
+  struct {
+    bool enabled;
+    Uuid uuid;
+  } combo_pref = {
+    .enabled = true,
+    .uuid = {.byte0 = 23},
+  };
+  prv_from_phone("qlComboBackDown", &combo_pref, sizeof(combo_pref));
+  pbl_test_assert(quick_launch_combo_back_down_is_enabled());
+  pbl_test_assert_eq(quick_launch_combo_back_down_get_app(), 23);
+
+  combo_pref.uuid = UUID_INVALID;
+  prv_from_phone("qlComboBackDown", &combo_pref, sizeof(combo_pref));
+  pbl_test_assert(!quick_launch_combo_back_down_is_enabled());
+  pbl_test_assert_eq(quick_launch_combo_back_down_get_app(), INSTALL_ID_INVALID);
 }
 
 PBL_TEST(shell_prefs, default_worker_and_watchface) {

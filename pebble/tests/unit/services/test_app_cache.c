@@ -66,6 +66,10 @@ AppInstallId quick_launch_combo_back_up_get_app(void) {
   return s_test_id_ql_up;
 }
 
+AppInstallId quick_launch_combo_back_down_get_app(void) {
+  return s_test_id_ql_down;
+}
+
 AppInstallId quick_launch_combo_up_down_get_app(void) {
   return s_test_id_ql_down;
 }
