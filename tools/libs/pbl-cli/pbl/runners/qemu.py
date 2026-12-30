@@ -184,6 +184,8 @@ class QemuRunner(Runner):
         spi_flash = build.join(SPI_FLASH_IMAGE)
         if not self.keep_flash_image or not os.path.isfile(spi_flash):
             targets.append(SPI_FLASH_TARGET)
+        elif build.config.CONFIG_MODDABLE_XIP:
+            targets.append("qemu_image_alloy")
         self.call(
             self.quote("cmake", "--build", build, *(f"--target={t}" for t in targets))
         )
@@ -241,9 +243,11 @@ class QemuRunner(Runner):
         if build.config.CONFIG_QEMU_RAM_SIZE:
             machine_args += ["-m", f"{build.config.CONFIG_QEMU_RAM_SIZE}B"]
 
-        # The ELF is loaded as the kernel so QEMU sets the vector table up.
+        # XIP builds load internal flash only so the Alloy runtime comes from
+        # the external SPI flash image rather than ELF segments.
+        kernel = build.join("pebbleos.bin") if build.config.CONFIG_MODDABLE_XIP else build.elf
         return machine_args + [
-            "-kernel", build.elf,
+            "-kernel", kernel,
             "-drive", f"if=mtd,format=raw,file={spi_flash}",
         ]
 

@@ -411,6 +411,29 @@ config MODDABLE_XS
     help
       Build Moddable XS support for running JavaScript apps.
 
+config MODDABLE_XIP
+    bool "Run Moddable XS from external flash"
+    depends on MODDABLE_XS && SYSTEM_RESOURCES_PACK
+    depends on SOC_NRF52 || SOC_QEMU_PEBBLE
+    depends on !BOOT_PBLBOOT
+    select UZLIB
+    help
+      Place Moddable XS code and read-only data in an external flash
+      partition mapped for execute-in-place, freeing internal flash on
+      nRF52840 boards. The compressed runtime is carried in the system
+      resource pack and installed on boot when needed.
+
+config MODDABLE_XIP_BASE
+    hex
+    depends on MODDABLE_XIP
+    default 0x10020000 if SOC_QEMU_PEBBLE
+    default 0x13dd0000 if SOC_NRF52
+
+config MODDABLE_XIP_SIZE
+    hex
+    depends on MODDABLE_XIP
+    default 0x200000
+
 config SYSTEM_RESOURCES_PACK
     bool "System resource pack"
     help

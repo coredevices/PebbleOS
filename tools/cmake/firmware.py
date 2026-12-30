@@ -101,6 +101,100 @@ def cmd_qemu_image_spi(args):
         f.write(image)
 
 
+def cmd_stamp_alloy(args):
+    import struct
+    import zlib
+    from pathlib import Path
+
+    tools_dir = os.path.join(REPO_ROOT, "pebble", "tools")
+    if tools_dir not in sys.path:
+        sys.path.insert(0, tools_dir)
+
+    from alloy import append_runtime
+    from elftools.elf.elffile import ELFFile
+    from resources.types.resource_ball import ResourceBall
+
+    regions = _flash_regions(args.config)
+    if "SYSTEM_RESOURCES_BANK_0" not in regions:
+        sys.exit("stamp-alloy: the board has no system-resources-bank-0 partition")
+    max_resources = regions["SYSTEM_RESOURCES_BANK_0"][1]
+
+    with open(args.input, "r+b") as f:
+        elf = ELFFile(f)
+        alloy = elf.get_section_by_name(".alloy")
+        checksum = elf.get_section_by_name(".alloy_crc")
+        metadata = elf.get_section_by_name(".alloy_resources")
+        if alloy is None or checksum is None or checksum.data_size != 4:
+            sys.exit("stamp-alloy: missing Alloy image or checksum section")
+        if metadata is None or metadata.data_size != 12:
+            sys.exit("stamp-alloy: missing Alloy resource metadata section")
+        fw_ver = elf.get_section_by_name(".fw_version")
+        if fw_ver is not None:
+            fw_ver_end = fw_ver["sh_addr"] + fw_ver.data_size
+            for seg in elf.iter_segments():
+                if (
+                    seg["p_type"] == "PT_LOAD"
+                    and seg["p_filesz"] > 0
+                    and seg["p_paddr"] != alloy["sh_addr"]
+                    and seg["p_paddr"] + seg["p_filesz"] > fw_ver_end
+                ):
+                    sys.exit(
+                        f"stamp-alloy: load segment at {seg['p_paddr']:#x} extends past "
+                        f".fw_version ({fw_ver_end:#x}), breaking bootloader footer validation"
+                    )
+        alloy_bytes = alloy.data()
+        resources, resource_crc, timestamp, resource_id = append_runtime(
+            Path(args.resources).read_bytes(),
+            alloy_bytes,
+            len(ResourceBall.load(args.resource_ball).get_all_declarations()) + 1,
+        )
+        if len(resources) > max_resources:
+            sys.exit(
+                f"stamp-alloy: Alloy resource pack is too large ({len(resources)} > {max_resources})"
+            )
+        crc = zlib.crc32(alloy_bytes) & 0xFFFFFFFF
+        f.seek(checksum["sh_offset"])
+        f.write(struct.pack("<I", crc))
+        f.seek(metadata["sh_offset"])
+        f.write(struct.pack("<III", resource_crc, timestamp, resource_id))
+        Path(args.output_resources).write_bytes(resources)
+
+
+def cmd_qemu_image_alloy(args):
+    regions = _flash_regions(args.config)
+    if "ALLOY" not in regions:
+        sys.exit("qemu-image-alloy: the board has no alloy partition")
+    offset, size = regions["ALLOY"]
+    with open(args.alloy, "rb") as f:
+        alloy = f.read()
+    if not 0 < len(alloy) <= size:
+        sys.exit("qemu-image-alloy: Alloy image does not fit in alloy partition")
+    if os.path.getsize(args.output) != 32 * 1024 * 1024:
+        sys.exit("qemu-image-alloy: expected an existing 32 MiB QEMU flash image")
+
+    resources = None
+    res_offset = res_size = 0
+    if args.resources:
+        if "SYSTEM_RESOURCES_BANK_0" not in regions:
+            sys.exit("qemu-image-alloy: the board has no system-resources-bank-0 partition")
+        res_offset, res_size = regions["SYSTEM_RESOURCES_BANK_0"]
+        with open(args.resources, "rb") as f:
+            resources = f.read()
+        if len(resources) > res_size:
+            sys.exit("qemu-image-alloy: system resources do not fit in bank 0")
+
+    with open(args.output, "r+b") as f:
+        f.seek(offset)
+        f.write(alloy)
+        if resources is not None:
+            f.seek(res_offset)
+            f.write(resources)
+            if "SYSTEM_RESOURCES_BANK_1" in regions:
+                bank1_offset, bank1_size = regions["SYSTEM_RESOURCES_BANK_1"]
+                f.seek(bank1_offset)
+                f.write(b"\xff" * min(4096, bank1_size))
+
+
 def main():
     parser = argparse.ArgumentParser(description=__doc__)
     sub = parser.add_subparsers(dest="command", required=True)
@@ -120,6 +214,21 @@ def main():
     p.add_argument("--place", action="append", default=[], metavar="PARTITION=FILE")
     p.add_argument("--output", required=True)
     p.set_defaults(func=cmd_qemu_image_spi)
+
+    p = sub.add_parser("stamp-alloy")
+    p.add_argument("--input", required=True)
+    p.add_argument("--config", required=True)
+    p.add_argument("--resources", required=True)
+    p.add_argument("--output-resources", required=True)
+    p.add_argument("--resource-ball", required=True)
+    p.set_defaults(func=cmd_stamp_alloy)
+
+    p = sub.add_parser("qemu-image-alloy")
+    p.add_argument("--config", required=True)
+    p.add_argument("--alloy", required=True)
+    p.add_argument("--resources")
+    p.add_argument("--output", required=True)
+    p.set_defaults(func=cmd_qemu_image_alloy)
 
     args = parser.parse_args()
     args.func(args)
