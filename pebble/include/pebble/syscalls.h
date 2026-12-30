@@ -65,6 +65,7 @@ void sys_pbl_log(LogBinaryMessage *log_message, uint32_t flags);
 
 [[noreturn]] void sys_app_fault(uint32_t stashed_lr);
 
+uint32_t sys_resource_get_num_entries(ResAppNum app_num);
 bool sys_resource_is_valid(ResAppNum app_num, uint32_t resource_id);
 size_t sys_resource_size(ResAppNum app_num, uint32_t handle);
 size_t sys_resource_load_range(ResAppNum app_num, uint32_t h, uint32_t start_bytes, uint8_t *buffer,
