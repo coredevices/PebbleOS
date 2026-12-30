@@ -220,6 +220,10 @@ static void prv_append(const void *data, size_t len) {
   if (s_pending_len + len > sizeof(s_pending)) {
     prv_flush();
   }
+  /* After an error the copy is dropped, and nothing empties what is pending */
+  if (s_error != 0) {
+    return;
+  }
   memcpy(&s_pending[s_pending_len], data, len);
   s_pending_len += len;
   s_file_len += len;
