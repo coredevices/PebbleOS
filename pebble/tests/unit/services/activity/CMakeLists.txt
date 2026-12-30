@@ -91,7 +91,7 @@ pebble_unit_test(test_workout_service
     pebble/apps/common/services/activity/workout_service.c
     tests/unit/support/fakes/fake_rtc.c
     pebble/tests/unit/support/fakes/fake_tz_storage.c
-  DEFINES CONFIG_SERVICE_HRM
+  DEFINES CONFIG_SERVICE_HRM CONFIG_SERVICE_TOUCH
 )
 
 pebble_unit_test(test_health_events

@@ -1215,6 +1215,27 @@ PBL_TEST(workout_service, stepless_workout_has_no_distance) {
 }
 
 // ---------------------------------------------------------------------------------------
+static bool s_touch_locked;
+
+void touch_service_set_locked(bool locked) {
+  s_touch_locked = locked;
+}
+
+PBL_TEST(workout_service, swimming_locks_touch) {
+  pbl_test_assert(workout_service_start_workout(ActivitySessionType_Cycling));
+  pbl_test_assert(!s_touch_locked);
+  pbl_test_assert(workout_service_stop_workout());
+
+  // From start to stop, paused or not
+  pbl_test_assert(workout_service_start_workout(ActivitySessionType_Swimming));
+  pbl_test_assert(s_touch_locked);
+  pbl_test_assert(workout_service_pause_workout(true));
+  pbl_test_assert(s_touch_locked);
+  pbl_test_assert(workout_service_stop_workout());
+  pbl_test_assert(!s_touch_locked);
+}
+
+// ---------------------------------------------------------------------------------------
 PBL_TEST(workout_service, stepless_workout_fills_heart_rate_gaps) {
   pbl_test_assert(workout_service_start_workout(ActivitySessionType_Strength));
   prv_put_bpm_event(140, CONF_HIGH);

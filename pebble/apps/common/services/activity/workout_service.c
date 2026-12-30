@@ -25,6 +25,9 @@
 #include <pebble/services/evented_timer.h>
 #include <pebble/services/hrm/hrm_manager_private.h>
 #include <pebble/services/time.h>
+#ifdef CONFIG_SERVICE_TOUCH
+#include <pebble/services/touch/touch.h>
+#endif
 #include <pebble/syscalls.h>
 
 PBL_LOG_MODULE_DECLARE(service_activity, CONFIG_SERVICE_ACTIVITY_LOG_LEVEL);
@@ -134,6 +137,13 @@ static uint32_t prv_get_met_x10(ActivitySessionType type) {
     default:
       return 0;
   }
+}
+
+// Water reads as touches: a swim is left to the buttons
+static void prv_lock_touch(bool locked) {
+#ifdef CONFIG_SERVICE_TOUCH
+  touch_service_set_locked(locked);
+#endif
 }
 
 static int32_t prv_get_active_calories(const CurrentWorkoutData *wrkt) {
@@ -535,6 +545,8 @@ bool workout_service_start_workout(ActivitySessionType type) {
     // Finally tell our algorithm it should stop automatically tracking activities
     activity_algorithm_enable_activity_tracking(false /* disable */);
 
+    prv_lock_touch(type == ActivitySessionType_Swimming);
+
 #ifdef CONFIG_SERVICE_HRM
     // Ensure an unbounded 1-second subscription: a previous workout in the same app session may
     // have set a recovery expiration or already expired/unsubscribed.
@@ -663,6 +675,7 @@ bool workout_service_stop_workout(void) {
 
     PBL_LOG_INFO("Stopping a workout with type: %d", wrkt->type);
     prv_put_event(WorkoutEvent_Stopped);
+    prv_lock_touch(false);
 
     pbl_free(s_workout_data.current_workout);
     s_workout_data.current_workout = nullptr;
