@@ -50,6 +50,8 @@
 #define PWR_D3CR_VOSRDY     PBL_BIT(13)
 #define PWR_D3CR_VOS_MASK   PBL_GENMASK(15, 14)
 #define PWR_D3CR_VOS_SCALE1 3U
+/* Only on the STM32H72x and STM32H73x */
+#define PWR_D3CR_VOS_SCALE0 0U
 
 #define PWR_CR3_BYPASS       PBL_BIT(0)
 #define PWR_CR3_LDOEN        PBL_BIT(1)

@@ -1,0 +1,10 @@
+# SPDX-FileCopyrightText: 2026 Core Devices LLC
+# SPDX-License-Identifier: Apache-2.0
+
+class: wifi
+type: struct pbl_wifi
+include: pbl/drivers/net/wifi.h
+provides:
+  wifi: "&{sym}"
+roles:
+  wifi:

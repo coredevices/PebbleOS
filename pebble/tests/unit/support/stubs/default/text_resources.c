@@ -26,6 +26,11 @@ PBL_WEAK int8_t text_resources_get_glyph_horiz_advance(FontCache *font_cache, Co
   return HORIZ_ADVANCE_PX;
 }
 
+PBL_WEAK bool text_resources_has_glyph(FontCache *font_cache, Codepoint codepoint,
+                                       FontInfo *fontinfo) {
+  return true;
+}
+
 PBL_WEAK int8_t text_resources_get_glyph_height(FontCache *font_cache, Codepoint codepoint,
                                                 FontInfo *fontinfo) {
   return 10;

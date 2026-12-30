@@ -10,6 +10,10 @@ args:
   - parent: spi_mem
   - supply: vcc
     optional: true
+  - prop: spi-rx-bus-width
+    default: 1
+  - prop: spi-tx-bus-width
+    default: 1
   - prop: parallel-memories
     item: "1"
     cells: 2

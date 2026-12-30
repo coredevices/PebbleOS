@@ -25,7 +25,9 @@ PBL_LOG_MODULE_DECLARE(service_blob_db, CONFIG_SERVICE_BLOB_DB_LOG_LEVEL);
 //! BlobDB Endpoint ID
 
 //! BlobDB Protocol Version - increment when adding new features
-static const uint8_t BLOB_DB_PROTOCOL_VERSION = 1;
+//! 2: a timestamped Settings insert answers DB_NOT_SUPPORTED for an unknown key, so DATA_STALE
+//! only means the watch's copy is newer.
+static const uint8_t BLOB_DB_PROTOCOL_VERSION = 2;
 
 //! Message Length Constants
 static const uint8_t DIRTY_DATABASES_LENGTH = 2;

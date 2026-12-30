@@ -143,6 +143,17 @@ def phones(dut, lab_setup, test_results_dir):
 
 
 @pytest.fixture(scope="session")
+def app_bundle(request):
+    """The app bundle given with --app-bundle."""
+    from pebble_harness.apps import AppBundle
+
+    path = request.config.getoption("app_bundle")
+    if path is None:
+        pytest.skip("no app: pass --app-bundle")
+    return AppBundle(path)
+
+
+@pytest.fixture(scope="session")
 def main_bundle(request):
     """The normal firmware bundle given with --main-build."""
     import glob

@@ -1,0 +1,30 @@
+// SPDX-FileCopyrightText: 2026 Core Devices LLC
+// SPDX-License-Identifier: (GPL-2.0-only OR BSD-2-Clause)
+
+// The board with JP10 and JP14 to JP16 on RMII: their pins go to the Ethernet PHY, and PA7 not to
+// the touch controller
+#include "gd32e507z_eval.dts"
+
+&spi0 {
+	status = "disabled";
+};
+
+// The PHY, a DP83848 clocked by a 50 MHz oscillator
+&mac {
+	pinctrl-0 = <&ethernet_rmii>;
+	pinctrl-names = "default";
+	phy-mode = "rmii";
+	phy-handle = <&phy1>;
+	status = "okay";
+
+	mdio: mdio {
+		#address-cells = <1>;
+		#size-cells = <0>;
+		compatible = "snps,dwmac-mdio";
+
+		phy1: ethernet-phy@1 {
+			compatible = "ethernet-phy-ieee802.3-c22";
+			reg = <1>;
+		};
+	};
+};

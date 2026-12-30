@@ -3,4 +3,5 @@
 
 pbl_library()
 pbl_library_sources(disk.c)
+pbl_library_sources_ifdef(CONFIG_DISK_MMC mmc.c)
 pbl_library_sources_ifdef(CONFIG_DISK_RAM ram.c)

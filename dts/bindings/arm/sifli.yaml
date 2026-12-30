@@ -20,6 +20,7 @@ properties:
               - coredevices,obelix-bb2
               - coredevices,obelix-dvt
               - coredevices,obelix-pvt
+              - coredevices,obelix-pvt2
           - const: coredevices,obelix
           - const: sifli,sf32lb52j
       - description: Core Devices Pebble Round 2 (getafix)

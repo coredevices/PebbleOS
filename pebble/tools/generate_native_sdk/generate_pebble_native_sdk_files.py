@@ -8,6 +8,7 @@ import argparse
 import os
 import re
 import shutil
+import sys
 from functools import cmp_to_key
 from os import path
 
@@ -16,17 +17,17 @@ from extract_comments import extract_comments
 from extract_symbol_info import extract_symbol_info
 from generate_app_header import active_lines, make_app_header, selected_argument
 from generate_app_sdk_version_header import generate_app_sdk_version_header
-from generate_app_shim import make_app_shim_lib
+from generate_app_shim import ABIS, make_app_shim_lib
 from generate_fw_shim import make_fw_shims
 from generate_json_api_description import make_json_api_description
 
 # When this file is called by waf using `python generate_pebble_native_sdk_files.py ...`, we
 # need to append the parent directory to the system PATH because relative imports won't work
 try:
-    from ..pebble_sdk_platform import pebble_platforms
+    from ..pebble_sdk_platform import firmware_flag_errors, pebble_platforms
 except ImportError:
     os.sys.path.append(path.dirname(path.dirname(__file__)))
-    from pebble_sdk_platform import pebble_platforms
+    from pebble_sdk_platform import firmware_flag_errors, pebble_platforms
 
 SRC_DIR = "src"
 INCLUDE_DIR = "include"
@@ -133,6 +134,7 @@ def generate_shim_files(
     platform_name,
     internal_sdk_build=False,
     build_shim_lib=True,
+    abi=ABIS[0],
     autoconf=None,
 ):
     if internal_sdk_build:
@@ -278,7 +280,7 @@ Hint: Add appropriate headers to the \"files\" array in exported_symbols.json"""
 
     # Build libpebble.a for our apps to compile against
     if build_shim_lib:
-        make_app_shim_lib(sorted_functions, sdk_lib_dir)
+        make_app_shim_lib(sorted_functions, sdk_lib_dir, abi)
 
     # Build pebble.auto.c to build into our firmware
     make_fw_shims(sorted_functions, pbl_output_dir)
@@ -315,8 +317,24 @@ if __name__ == "__main__":
         "--internal-sdk-build", action="store_true", help="build internal SDK"
     )
     parser.add_argument("--autoconf", help="Kconfig autoconf.h to predefine while parsing")
+    parser.add_argument(
+        "--abi", choices=ABIS, default=ABIS[0], help="ABI libpebble.a is built for"
+    )
+    parser.add_argument(
+        "--firmware-flags",
+        help="what a firmware that runs the apps itself is compiled with, "
+        "checked against what the ABI needs of it",
+    )
 
     options = parser.parse_args()
+
+    if options.firmware_flags is not None:
+        errors = firmware_flag_errors(options.abi, options.firmware_flags.split())
+        if errors:
+            sys.exit(
+                f"The firmware cannot run {options.abi} apps as it is compiled: "
+                + "; ".join(errors)
+            )
 
     shim_config = path.normpath(path.abspath(options.config))
     pbl_root_dir = path.normpath(path.abspath(options.root_dir))
@@ -357,6 +375,7 @@ if __name__ == "__main__":
         options.platform_name,
         internal_sdk_build=options.internal_sdk_build,
         autoconf=options.autoconf,
+        abi=options.abi,
     )
 
     expand_compiler_macros(pbl_root_dir, sdk_include_dir)

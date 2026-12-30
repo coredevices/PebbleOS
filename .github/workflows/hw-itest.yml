@@ -4,8 +4,18 @@ run-name: >-
       github.event.pull_request.title || 'Integration Tests (hardware)' }}
 
 on:
-  schedule:
-    - cron: "0 2 * * *"
+  # The nightly runs it on the commit it publishes, and publishes only if it passes
+  workflow_call:
+    inputs:
+      ref:
+        description: Commit to test
+        required: true
+        type: string
+      experimental:
+        description: Build the normal firmware with the experimental features, as the nightly does
+        required: false
+        type: boolean
+        default: false
   pull_request_target:
     types: [labeled]
   workflow_dispatch:
@@ -55,12 +65,8 @@ jobs:
       (github.event_name == 'schedule' ||
        github.event_name == 'workflow_dispatch' ||
        needs.authorize.result == 'success')
-    runs-on: ubuntu-24.04
     permissions:
       contents: read
-
-    container:
-      image: ghcr.io/coredevices/pebbleos-docker:v22
 
     strategy:
       fail-fast: false
@@ -85,53 +91,53 @@ jobs:
             board: asterix
             app: prf
 
+    uses: ./.github/workflows/build-itest.yml
+    with:
+      board: ${{ matrix.board }}
+      app: ${{ matrix.app }}
+      artifact: itest-build-${{ matrix.watch }}-${{ matrix.app }}
+      ref: ${{ github.event.pull_request.head.sha || inputs.ref }}
+      experimental: ${{ inputs.experimental == true && matrix.app == 'normal' }}
+
+  # A watch whose runner is down leaves its tests queued for a day, and the
+  # nightly waiting for them
+  lab:
+    needs: build
+    if: ${{ !cancelled() && needs.build.result == 'success' }}
+    runs-on: ubuntu-24.04
+    timeout-minutes: 75
+    permissions:
+      actions: write
     steps:
-      - name: Mark Github workspace as safe
-        run: git config --system --add safe.directory "${GITHUB_WORKSPACE}"
-
-      - name: Checkout
-        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
-        with:
-          ref: ${{ github.event.pull_request.head.sha || inputs.ref }}
-          fetch-depth: 0
-          submodules: true
-          persist-credentials: false
-          allow-unsafe-pr-checkout: true
-
-      - name: Fetch tags
-        run: git fetch --tags --force
-
-      - name: Install Python dependencies
+      - name: Cancel the run if a watch takes no test
+        env:
+          GH_TOKEN: ${{ github.token }}
+          REPO: ${{ github.repository }}
+          RUN: ${{ github.run_id }}
+          ATTEMPT: ${{ github.run_attempt }}
+          # A watch can be busy with another run, which takes it well under an hour
+          WAIT_MIN: 60
         run: |
-          pip install -U pip
-          pip install -r requirements.txt
-
-      - name: Configure
-        run: pbl configure --board '${{ matrix.board }}' pebble/apps/${{ matrix.app }}
-
-      - name: Build
-        run: pbl build
-
-      - name: Bundle
-        if: matrix.app == 'normal'
-        run: pbl bundle
-
-      - name: Store build
-        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
-        with:
-          name: itest-build-${{ matrix.watch }}-${{ matrix.app }}
-          include-hidden-files: true
-          retention-days: 3
-          path: |
-            build/CMakeCache.txt
-            build/.config
-            build/pebbleos.elf
-            build/pebbleos.hex
-            build/pebbleos.bin
-            build/system_resources.pbpack
-            build/log.dict.json
-            build/generated/include/pbl/devicetree/partitions.h
-            build/normal_*.pbz
+          deadline=$(( $(date +%s) + WAIT_MIN * 60 ))
+          while :; do
+            # The watches none of whose tests has started, "none" before the tests are listed
+            waiting=$(gh api "repos/$REPO/actions/runs/$RUN/attempts/$ATTEMPT/jobs?per_page=100" --jq '
+              [.jobs[] | select(.name | test("(^|/ )test \\(")) |
+               {watch: (.name | capture("test \\((?<w>[^,]+),").w),
+                started: (.status == "in_progress" or .status == "completed")}] |
+              if length == 0 then "none" else
+                group_by(.watch) | map(select(any(.started) | not) | .[0].watch) | join(" ")
+              end')
+            if [ -z "$waiting" ]; then
+              exit 0
+            fi
+            if [ "$(date +%s)" -ge "$deadline" ]; then
+              echo "::error::No test started in $WAIT_MIN minutes on: $waiting. Is its lab runner up? Cancelling the run"
+              gh run cancel "$RUN" --repo "$REPO"
+              exit 1
+            fi
+            sleep 30
+          done
 
   test:
     needs: build

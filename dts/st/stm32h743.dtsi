@@ -1,0 +1,35 @@
+// SPDX-FileCopyrightText: 2026 Core Devices LLC
+// SPDX-License-Identifier: (GPL-2.0-only OR BSD-2-Clause)
+
+// The STM32H743, with a single Cortex-M7
+#include "stm32h74x.dtsi"
+
+/ {
+	cpus {
+		#address-cells = <1>;
+		#size-cells = <0>;
+
+		cpu0: cpu@0 {
+			compatible = "arm,cortex-m7";
+			device_type = "cpu";
+			reg = <0>;
+			cpu-idle-states = <&stop>;
+		};
+
+		idle-states {
+			// Stop, the time back mostly the HSE starting
+			stop: cpu-sleep-0 {
+				compatible = "arm,idle-state";
+				entry-latency-us = <50>;
+				exit-latency-us = <2000>;
+				min-residency-us = <10000>;
+			};
+		};
+	};
+
+	// AXI SRAM, which every bus master reaches
+	sram0: memory@24000000 {
+		device_type = "memory";
+		reg = <0x24000000 0x80000>;
+	};
+};

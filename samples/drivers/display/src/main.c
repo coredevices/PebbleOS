@@ -11,9 +11,15 @@
 #include <pbl/kernel/malloc.h>
 #include <pbl/kernel/sem.h>
 
-#define BARS    8
-#define SQUARE  16
-#define SHOW_MS 3000
+#define BARS      8
+#define SQUARE    16
+#define SHOW_MS   3000
+#define BAND_ROWS 16U
+
+/* Draws rows y0 to y1 in a buffer that starts at the row first. */
+typedef void (*prv_draw_t)(const struct pbl_display_props *props,
+                           const struct pbl_display_buffer *fb, uint16_t first, uint16_t y0,
+                           uint16_t y1);
 
 /* Colors are XRGB8888, and each channel all on or all off. */
 static const uint32_t s_bar_colors[BARS] = {
@@ -95,22 +101,42 @@ static void prv_set_pixel(const struct pbl_display_props *props,
 }
 
 static void prv_draw_bars(const struct pbl_display_props *props,
-                          const struct pbl_display_buffer *fb) {
-  for (uint16_t y = 0U; y < props->height; y++) {
+                          const struct pbl_display_buffer *fb, uint16_t first, uint16_t y0,
+                          uint16_t y1) {
+  for (uint16_t y = y0; y <= y1; y++) {
     for (uint16_t x = 0U; x < props->width; x++) {
-      prv_set_pixel(props, fb, x, y, s_bar_colors[x * BARS / props->width]);
+      prv_set_pixel(props, fb, x, y - first, s_bar_colors[x * BARS / props->width]);
     }
   }
 }
 
 static void prv_draw_checkerboard(const struct pbl_display_props *props,
-                                  const struct pbl_display_buffer *fb, uint16_t y0, uint16_t y1) {
+                                  const struct pbl_display_buffer *fb, uint16_t first, uint16_t y0,
+                                  uint16_t y1) {
   for (uint16_t y = y0; y <= y1; y++) {
     for (uint16_t x = 0U; x < props->width; x++) {
-      prv_set_pixel(props, fb, x, y,
+      prv_set_pixel(props, fb, x, y - first,
                     ((x / SQUARE + y / SQUARE) % 2U) != 0U ? 0xFFFFFFU : 0x000000U);
     }
   }
+}
+
+/* Without a whole frame: a band of rows is drawn, sent, and drawn again for the next rows. */
+static int prv_write_bands(const struct pbl_display_props *props,
+                           const struct pbl_display_buffer *band, prv_draw_t draw, uint16_t y0,
+                           uint16_t y1) {
+  for (uint32_t y = y0; y <= y1; y += BAND_ROWS) {
+    uint16_t band_y1 = (uint16_t)PBL_MIN(y + BAND_ROWS - 1U, (uint32_t)y1);
+    int ret;
+
+    draw(props, band, (uint16_t)y, (uint16_t)y, band_y1);
+    ret = pbl_display_write(DISPLAY, band, 0U, (uint16_t)y, props->width - 1U, band_y1);
+    if (ret != 0) {
+      return ret;
+    }
+  }
+
+  return 0;
 }
 
 /* Runs from the display's interrupt: only hand the result over. */
@@ -126,6 +152,7 @@ int main(void) {
   uint16_t y1 = props->height - 1U;
   uint16_t rows = pbl_display_max_update_rows(DISPLAY);
   struct pbl_display_buffer fb;
+  bool banded = false;
   int ret;
 
   printf("display: %dx%d, %s\n", props->width, props->height,
@@ -137,6 +164,11 @@ int main(void) {
   if (!reserved) {
     fb.pitch = pbl_display_format_pitch(props->format, props->width);
     fb.data = pbl_zalloc(fb.pitch * props->height);
+    if (fb.data == nullptr && pbl_display_takes_areas(DISPLAY)) {
+      /* No memory for it: a band of rows, for a display that takes them by themselves. */
+      banded = true;
+      fb.data = pbl_zalloc(fb.pitch * BAND_ROWS);
+    }
     if (fb.data == nullptr) {
       fprintf(stderr, "display: no memory for a frame\n");
       return -ENOMEM;
@@ -159,8 +191,12 @@ int main(void) {
     }
   }
 
-  prv_draw_bars(props, &fb);
-  ret = pbl_display_update_sync(DISPLAY, &fb, 0U, props->height - 1U);
+  if (banded) {
+    ret = prv_write_bands(props, &fb, prv_draw_bars, 0U, props->height - 1U);
+  } else {
+    prv_draw_bars(props, &fb, 0U, 0U, props->height - 1U);
+    ret = pbl_display_update_sync(DISPLAY, &fb, 0U, props->height - 1U);
+  }
   if (ret != 0) {
     fprintf(stderr, "display: update failed (%d)\n", ret);
     goto out;
@@ -174,8 +210,16 @@ int main(void) {
    * takes at most pbl_display_max_update_rows() rows, so a larger range goes in bands of that many,
    * one after the other.
    */
-  prv_draw_checkerboard(props, &fb, y0, y1);
-  for (uint32_t y = y0; y <= y1; y += rows) {
+  if (banded) {
+    ret = prv_write_bands(props, &fb, prv_draw_checkerboard, y0, y1);
+    if (ret != 0) {
+      fprintf(stderr, "display: update failed (%d)\n", ret);
+      goto out;
+    }
+  } else {
+    prv_draw_checkerboard(props, &fb, 0U, y0, y1);
+  }
+  for (uint32_t y = y0; !banded && y <= y1; y += rows) {
     uint16_t band_y1 = (uint16_t)PBL_MIN(y + rows - 1U, (uint32_t)y1);
 
     ret = pbl_display_update(DISPLAY, &fb, (uint16_t)y, band_y1, prv_update_done, nullptr);

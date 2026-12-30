@@ -429,6 +429,28 @@ PBL_TEST(fat, two_volumes) {
   pbl_test_assert_eq(pbl_fs_stat("/a/file", &entry), 0);
 }
 
+PBL_TEST(fat, media_change_mounts_again) {
+  struct pbl_fs_dirent entry;
+  struct pbl_fs_file file;
+  char c;
+
+  prv_write_file("/a/old", "old");
+  pbl_test_assert_eq(pbl_fs_open(&file, "/a/old", PBL_FS_O_READ), 0);
+
+  // Another medium takes the place of the mounted one
+  pbl_test_assert_eq(pbl_fs_fat_mkfs(&s_disk_b.disk, nullptr), 0);
+  pbl_test_assert_eq(pbl_fs_mount(&s_mnt_b), 0);
+  prv_write_file("/b/new", "new");
+  pbl_test_assert_eq(pbl_fs_unmount(&s_mnt_b), 0);
+  memcpy(s_data_a, s_data_b, sizeof(s_data_a));
+  pbl_disk_report_media(&s_disk_a.disk, true);
+
+  pbl_test_assert(pbl_fs_read(&file, &c, 1U) < 0);
+  (void)pbl_fs_close(&file);
+  prv_assert_file("/a/new", "new");
+  pbl_test_assert_eq(pbl_fs_stat("/a/old", &entry), -ENOENT);
+}
+
 PBL_TEST(fat, read_only) {
   struct pbl_fs_file file;
 

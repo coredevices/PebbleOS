@@ -5,6 +5,7 @@ compatible:
   - st,stm32g431-pinctrl
   - st,stm32h743-pinctrl
   - st,stm32f429-pinctrl
+  - st,stm32l562-pinctrl
 config: GPIO_STM32
 class: [gpio, intc]
 define: PBL_GPIO_STM32_DEFINE
@@ -23,9 +24,19 @@ args:
   - reg: 0
     of: st,syscfg
     up: true
+  - prop: st,syscfg
+    index: 1
+    up: true
+  - prop: st,syscfg
+    index: 2
+    up: true
+    default: 0xf
   - clock: 0
     of: st,syscfg
     up: true
+    optional: true
   - hwlock: 0
     up: true
+    optional: true
+  - supply: vddio2
     optional: true

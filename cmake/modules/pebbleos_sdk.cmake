@@ -93,7 +93,11 @@ endif()
 # try_compile projects re-read the toolchain file with their own cache.
 list(APPEND CMAKE_TRY_COMPILE_PLATFORM_VARIABLES PEBBLEOS_SDK_ROOT)
 
+# One emulator per architecture, the Arm one being the first there was. Both
+# are looked up: the toolchain, which says the architecture, comes later.
 find_program(PBL_QEMU qemu-pebble HINTS ${PEBBLEOS_SDK_HINTS}
   DOC "Pebble QEMU, for 'pbl run'")
+find_program(PBL_QEMU_RISCV32 qemu-pebble-riscv32 HINTS ${PEBBLEOS_SDK_HINTS}
+  DOC "Pebble QEMU for RISC-V, for 'pbl run'")
 find_program(PBL_SFTOOL sftool HINTS ${PEBBLEOS_SDK_HINTS}
   DOC "SiFli flash tool, for 'pbl run'")

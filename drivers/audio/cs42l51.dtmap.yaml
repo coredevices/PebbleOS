@@ -1,0 +1,13 @@
+# SPDX-FileCopyrightText: 2026 Core Devices LLC
+# SPDX-License-Identifier: Apache-2.0
+
+compatible: cirrus,cs42l51
+config: AUDIO_CS42L51
+class: codec
+define: PBL_AUDIO_CS42L51_DEFINE
+args:
+  - name: true
+  - parent: i2c
+  - reg: 0
+  - gpio: reset
+    optional: true

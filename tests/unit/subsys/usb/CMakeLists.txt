@@ -102,3 +102,16 @@ pbl_unit_test(test_usb_test
   DEFINES
     ${usbd_defines}
 )
+
+pbl_unit_test(test_usb_uvc
+  SOURCES
+    subsys/usb/usbd.c
+    subsys/usb/uvc.c
+  DEFINES
+    ${usbd_defines}
+    CONFIG_USB_UVC_MAX_FRAMES=8
+    CONFIG_USB_UVC_PAYLOAD_SIZE=4096
+    CONFIG_USB_UVC_THREAD_PRIO=3
+    CONFIG_USB_UVC_THREAD_STACK_SIZE=2048
+    "CONFIG_USB_UVC_NAME=\"Camera\""
+)

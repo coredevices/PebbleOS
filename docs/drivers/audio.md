@@ -39,6 +39,7 @@ operations, the link formats, the class state and initializer macros,
 | SiFli SF32LB52 PDM | `sifli,sf32lb52-pdm` | `CONFIG_AUDIO_SF32LB52_PDM` |
 | SiFli SF32LB57 PDM | `sifli,sf32lb57-pdm` | `CONFIG_AUDIO_SF32LB52_PDM` |
 | ST STM32 SAI | `st,stm32-sai-sub-a`, `st,stm32-sai-sub-b` | `CONFIG_AUDIO_STM32_SAI` |
+| ST STM32 DFSDM | `st,stm32-dfsdm-dmic` | `CONFIG_AUDIO_STM32_DFSDM` |
 | QEMU audio device | `qemu,pebble-audio` | `CONFIG_AUDIO_QEMU` |
 | Simulated microphone | — | `CONFIG_AUDIO_SIM_MIC` |
 | Nordic nRF5 PDM | `nordic,nrf52832-pdm` | `CONFIG_AUDIO_NRF5_PDM` |
@@ -46,3 +47,4 @@ operations, the link formats, the class state and initializer macros,
 | Digital microphones | `dmic-codec` | `CONFIG_AUDIO_DMIC` |
 | Dialog DA7212 codec | `dlg,da7212` | `CONFIG_AUDIO_DA7212` |
 | Cirrus Logic WM8994 codec | `wlf,wm8994` | `CONFIG_AUDIO_WM8994` |
+| Cirrus Logic CS42L51 codec | `cirrus,cs42l51` | `CONFIG_AUDIO_CS42L51` |

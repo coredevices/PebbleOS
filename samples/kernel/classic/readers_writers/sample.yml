@@ -7,3 +7,4 @@ expect:
 integration:
   - qemu_pebble/m33
   - qemu_pebble/m4
+  - qemu_pebble/rv32

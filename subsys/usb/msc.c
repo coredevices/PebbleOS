@@ -14,6 +14,7 @@
 #include <pbl/usb/usbd.h>
 #include <pbl/util/byteorder.h>
 #include <pbl/util/math.h>
+#include <pbl/util/misc.h>
 
 #define IFACE  0U
 #define EP_OUT 0x01U
@@ -64,6 +65,7 @@
 #define SENSE_NOT_READY       0x02U
 #define SENSE_MEDIUM_ERROR    0x03U
 #define SENSE_ILLEGAL_REQUEST 0x05U
+#define SENSE_UNIT_ATTENTION  0x06U
 #define SENSE_DATA_PROTECT    0x07U
 
 #define ASC_WRITE_ERROR          0x0cU
@@ -72,6 +74,7 @@
 #define ASC_LBA_OUT_OF_RANGE     0x21U
 #define ASC_INVALID_FIELD_IN_CDB 0x24U
 #define ASC_WRITE_PROTECTED      0x27U
+#define ASC_MEDIUM_CHANGED       0x28U
 #define ASC_MEDIUM_NOT_PRESENT   0x3aU
 #define ASC_MEDIUM_REMOVAL       0x53U
 #define ASCQ_REMOVAL_PREVENTED   0x02U
@@ -166,6 +169,7 @@ static struct {
   uint32_t gen;
   uint8_t halted;
   uint8_t num_luns;
+  bool listening;
   uint32_t cbw_len;
   uint32_t tag;
   uint32_t host_len;
@@ -294,7 +298,7 @@ static uint8_t prv_sense(const struct pbl_usb_msc_lun *lun, uint8_t key, uint8_t
 
 // The disk, if the host has not ejected it, else not ready
 static uint8_t prv_medium(const struct pbl_usb_msc_lun *lun, struct pbl_disk_info *info) {
-  if (lun->state->ejected || pbl_disk_get_info(lun->disk, info) != 0 || info->sector_count == 0U) {
+  if (lun->state->ejected || pbl_disk_get_info(*lun->disk, info) != 0 || info->sector_count == 0U) {
     return prv_sense(lun, SENSE_NOT_READY, ASC_MEDIUM_NOT_PRESENT, 0U);
   }
 
@@ -407,7 +411,7 @@ static uint8_t prv_start_stop(const struct pbl_usb_msc_lun *lun, const uint8_t *
     return prv_sense(lun, SENSE_ILLEGAL_REQUEST, ASC_MEDIUM_REMOVAL, ASCQ_REMOVAL_PREVENTED);
   }
 
-  (void)pbl_disk_sync(lun->disk);
+  (void)pbl_disk_sync(*lun->disk);
   lun->state->ejected = true;
 
   return CSW_PASSED;
@@ -491,11 +495,34 @@ static uint8_t prv_sync(const struct pbl_usb_msc_lun *lun) {
     return ret;
   }
 
-  if (pbl_disk_sync(lun->disk) != 0) {
+  if (pbl_disk_sync(*lun->disk) != 0) {
     return prv_sense(lun, SENSE_MEDIUM_ERROR, ASC_WRITE_ERROR, 0U);
   }
 
   return CSW_PASSED;
+}
+
+// A medium came: the host has to read the disk anew
+static void prv_media_changed(const struct pbl_disk *disk, bool present,
+                              struct pbl_disk_listener *listener) {
+  struct pbl_usb_msc__lun_state *st =
+      PBL_CONTAINER_OF(listener, struct pbl_usb_msc__lun_state, listener);
+
+  pbl_irq_lock();
+  st->ejected = false;
+  st->changed = present;
+  pbl_irq_unlock();
+}
+
+static bool prv_take_changed(const struct pbl_usb_msc_lun *lun) {
+  bool changed;
+
+  pbl_irq_lock();
+  changed = lun->state->changed;
+  lun->state->changed = false;
+  pbl_irq_unlock();
+
+  return changed;
 }
 
 // Runs a command up to its data phase, which moves cmd->len bytes
@@ -504,6 +531,15 @@ static uint8_t prv_scsi(const struct pbl_usb_msc_lun *lun, const uint8_t *cb, st
 
   if (cb[0] != SCSI_REQUEST_SENSE) {
     (void)prv_sense(lun, SENSE_NO_SENSE, 0U, 0U);
+  }
+
+  // The unit attention of a new medium fails the next command, but those that report it
+  if (cb[0] == SCSI_REQUEST_SENSE) {
+    if (lun->state->sense_key == SENSE_NO_SENSE && prv_take_changed(lun)) {
+      (void)prv_sense(lun, SENSE_UNIT_ATTENTION, ASC_MEDIUM_CHANGED, 0U);
+    }
+  } else if (cb[0] != SCSI_INQUIRY && prv_take_changed(lun)) {
+    return prv_sense(lun, SENSE_UNIT_ATTENTION, ASC_MEDIUM_CHANGED, 0U);
   }
 
   switch (cb[0]) {
@@ -635,7 +671,7 @@ static void prv_disk_read(uint8_t i) {
   s_msc.buf_state[i] = BUF_DISK;
   pbl_irq_unlock();
 
-  ret = pbl_disk_read(s_msc.lun->disk, lba, n, s_msc.buf[i]);
+  ret = pbl_disk_read(*s_msc.lun->disk, lba, n, s_msc.buf[i]);
 
   pbl_irq_lock();
   if (gen != s_msc.gen) {
@@ -674,7 +710,7 @@ static void prv_disk_write(uint8_t i) {
   pbl_irq_unlock();
 
   if (!failed) {
-    ret = (len % ss == 0U) ? pbl_disk_write(s_msc.lun->disk, lba, len / ss, s_msc.buf[i]) : -EIO;
+    ret = (len % ss == 0U) ? pbl_disk_write(*s_msc.lun->disk, lba, len / ss, s_msc.buf[i]) : -EIO;
   }
 
   pbl_irq_lock();
@@ -830,6 +866,17 @@ static bool prv_clear_halt(uint8_t ep) {
 
 static void prv_configured(bool on) {
   ptrdiff_t n = PBL_ITERABLE_SECTION_END(usb_msc_luns) - PBL_ITERABLE_SECTION_START(usb_msc_luns);
+  uint8_t num_luns = (uint8_t)PBL_MIN(n, (ptrdiff_t)MAX_LUNS);
+
+  if (on && !s_msc.listening) {
+    s_msc.listening = true;
+    for (uint8_t i = 0U; i < num_luns; i++) {
+      const struct pbl_usb_msc_lun *lun = &PBL_ITERABLE_SECTION_START(usb_msc_luns)[i];
+
+      lun->state->listener.media_changed = prv_media_changed;
+      pbl_disk_add_listener(*lun->disk, &lun->state->listener);
+    }
+  }
 
   pbl_irq_lock();
   s_msc.halted = 0U;
@@ -839,12 +886,13 @@ static void prv_configured(bool on) {
     return;
   }
 
-  s_msc.num_luns = (uint8_t)PBL_MIN(n, (ptrdiff_t)MAX_LUNS);
+  s_msc.num_luns = num_luns;
   for (uint8_t i = 0U; i < s_msc.num_luns; i++) {
     struct pbl_usb_msc__lun_state *st = PBL_ITERABLE_SECTION_START(usb_msc_luns)[i].state;
 
     st->ejected = false;
     st->prevent = false;
+    st->changed = false;
   }
 
   prv_reset(ST_CBW);

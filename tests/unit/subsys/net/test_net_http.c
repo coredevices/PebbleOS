@@ -708,6 +708,32 @@ PBL_TEST(net_http, body_waits_each_have_the_timeout) {
   pbl_test_assert_eq(prv_get("http://192.0.2.1/"), -ETIMEDOUT);
 }
 
+PBL_TEST(net_http, chunk_waits_each_have_the_timeout) {
+  uint64_t t = s_fake_ticks;
+  uint64_t step = TIMEOUT.ticks * 3U / 4U;
+
+  fake_sock_rx_str(0, "HTTP/1.1 200 OK\r\nTransfer-Encoding: chunked\r\n\r\n");
+  fake_sock_rx_at(0, t + step, "2\r\nab\r\n", 7U);
+  fake_sock_rx_at(0, t + 2U * step, "2\r\ncd\r\n", 7U);
+  fake_sock_rx_at(0, t + 3U * step, "0\r\n\r\n", 5U);
+
+  pbl_test_assert_eq(prv_get("http://192.0.2.1/"), 0);
+  pbl_test_assert_str_eq(s_body, "abcd");
+}
+
+static int prv_header_positive(const char *name, const char *value, void *user) {
+  return 1;
+}
+
+PBL_TEST(net_http, only_negative_header_returns_end_it) {
+  const struct pbl_net_http_request req = {.url = "http://192.0.2.1/"};
+  struct pbl_net_http_response resp = {.on_header = prv_header_positive, .on_body = prv_on_body};
+
+  fake_sock_rx_str(0, "HTTP/1.1 200 OK\r\nContent-Length: 2\r\n\r\nok");
+  pbl_test_assert_eq(pbl_net_http_request(&req, &resp, TIMEOUT), 0);
+  pbl_test_assert_str_eq(s_body, "ok");
+}
+
 PBL_TEST(net_http, no_time_limit) {
   struct pbl_net_http_response resp = {.on_body = prv_on_body};
 
@@ -1220,4 +1246,22 @@ PBL_TEST(net_http, unescape) {
     strcpy(s, bad[i]);
     pbl_test_assert_msg(pbl_net_http_unescape(s) == -EINVAL, "%s", bad[i]);
   }
+}
+
+static int prv_unknown_len_slow(struct pbl_net_http_conn *c, const struct pbl_net_http_req *req) {
+  int ret = prv_unknown_len(c, req);
+
+  s_fake_ticks += PBL_MSEC(CONFIG_NET_HTTP_SERVER_TIMEOUT_MS).ticks;
+
+  return ret;
+}
+
+PBL_TEST(net_http, last_chunk_after_a_slow_handler) {
+  const char *tx;
+
+  s_handler = prv_unknown_len_slow;
+  fake_sock_rx_str(0, "GET / HTTP/1.1\r\n\r\n");
+  pbl_test_assert_eq(prv_serve(), 0);
+  tx = fake_sock_tx_str(0);
+  pbl_test_assert_str_eq(&tx[strlen(tx) - 5U], "0\r\n\r\n");
 }

@@ -1,0 +1,11 @@
+# SPDX-FileCopyrightText: 2026 Core Devices LLC
+# SPDX-License-Identifier: Apache-2.0
+
+config SOC_STM32L5
+    bool
+    select SOC_FAMILY_STM32
+    select ARMV8_M_DSP
+    select CPU_HAS_FPU
+    help
+      ST STM32L5 series, selected by its SoCs. It runs with TrustZone
+      disabled, the TZEN option bit clear, as parts ship.

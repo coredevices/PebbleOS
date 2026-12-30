@@ -22,4 +22,25 @@ config DISK_RAM_SIZE
     help
       Size of the RAM disk, taken from the RAM of the application.
 
+config DISK_MMC
+    bool "MMC card disks"
+    default y
+    depends on MMC
+    help
+      A disk for the SD memory card behind each MMC host,
+      pbl_disk_mmc (pbl/drivers/disk/mmc.h), without a medium while
+      the slot is empty.
+
+config DISK_MMC_BOUNCE_SECTORS
+    int "Sectors of the bounce buffer"
+    default 8
+    depends on DISK_MMC
+    help
+      Sectors each MMC card disk keeps to move writes whose buffer is
+      not aligned for the host, by as many at a time.
+
+module = DRIVER_DISK
+module-str = Disk
+source "subsys/logging/Kconfig.template.log_level"
+
 endif # DISK

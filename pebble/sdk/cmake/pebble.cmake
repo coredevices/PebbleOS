@@ -24,6 +24,11 @@
 #
 # Apps and watchfaces build into <build>/<project directory>.pbw, or .pbb
 # where the project is flexible, packages into dist.zip next to package.json.
+#
+# A build compiles for one ABI. A flexible project is also built for the
+# others the SDK has, each in a build of its own, <build>/abi/<ABI>, which
+# the first one's configures and runs: it builds the flexible binaries
+# alone, and the first one's puts them into the bundle or the package.
 
 include_guard(GLOBAL)
 
@@ -42,6 +47,8 @@ macro(_pebble_configure)
             --project-dir ${CMAKE_SOURCE_DIR}
             --build-dir ${CMAKE_BINARY_DIR}
             --platforms "${PEBBLE_PLATFORMS}"
+            --abi "${PEBBLE_ABI}"
+            --abis "${PEBBLE_ABIS}"
             ${_pebble_args}
     WORKING_DIRECTORY ${CMAKE_SOURCE_DIR}
     RESULT_VARIABLE _pebble_result
@@ -77,7 +84,7 @@ function(_pebble_platform p)
 
   add_library(pebble_${p} INTERFACE)
   target_compile_options(pebble_${p} INTERFACE
-    -mcpu=cortex-m3 -mthumb -fPIE -g
+    ${PEBBLE_ABI_FLAGS} -g
     -ffunction-sections -fdata-sections -fcommon
     -Wall -Wextra -Wno-unused-parameter
     $<$<BOOL:${PEBBLE_WARNINGS_AS_ERRORS}>:-Werror>
@@ -103,7 +110,7 @@ function(_pebble_platform p)
     ${PEBBLE_${p}_PACKAGE_INCLUDES}
   )
   target_link_options(pebble_${p} INTERFACE
-    -mcpu=cortex-m3 -mthumb -fPIE
+    ${PEBBLE_ABI_FLAGS} ${PEBBLE_ABI_LINK_FLAGS}
     -Wl,--gc-sections -Wl,--warn-common
     -Wl,--build-id=sha1 -Wl,--emit-relocs
     -T${build}/${p}/pebble_app.ld
@@ -112,6 +119,7 @@ function(_pebble_platform p)
   # Packages call each other and the SDK in whatever order they like.
   target_link_libraries(pebble_${p} INTERFACE
     -Wl,--start-group ${PEBBLE_${p}_SDK_LIB}/libpebble.a ${PEBBLE_${p}_PACKAGE_ARCHIVES} -Wl,--end-group
+    ${PEBBLE_ABI_LIBRARIES}
   )
 
   set(outputs ${build}/${p}/src/resource_ids.auto.h ${build}/${p}/src/resource_ids.auto.c
@@ -286,6 +294,96 @@ function(_pebble_js_outputs out)
   set(${out} ${outputs} PARENT_SCOPE)
 endfunction()
 
+# The builds for the other ABIs, as targets pebble_abi_<ABI>. `out` is
+# given what they build of `files` (paths below a build's directory, with
+# <p> for the build's name).
+function(_pebble_abi_builds files out)
+  set(_build ${CMAKE_BINARY_DIR})
+  file(READ ${_build}/pebble/timestamp _timestamp)
+
+  # What this build was configured with is what theirs are configured with,
+  # but for what says which build it is and which compiler it has: of
+  # CMake's own, how to compile and where to look, which hold nothing of
+  # the compiler's here, and of paths the ones given on the command line,
+  # as the others are what this build found for its own ABI.
+  set(_own PEBBLE_ABI PEBBLE_ABIS PEBBLE_PLATFORMS PEBBLE_TIMESTAMP PebbleSDK_DIR)
+  string(CONCAT _cmake
+    "^CMAKE_(BUILD_TYPE|C_STANDARD(_REQUIRED)?|C_EXTENSIONS"
+    "|(C|EXE_LINKER|STATIC_LINKER)_FLAGS(_[A-Z]+)?"
+    "|(MODULE|PREFIX|INCLUDE|LIBRARY|PROGRAM)_PATH"
+    "|INTERPROCEDURAL_OPTIMIZATION(_[A-Z]+)?|UNITY_BUILD|C_COMPILER_LAUNCHER"
+    "|EXPORT_COMPILE_COMMANDS|COLOR_DIAGNOSTICS|VERBOSE_MAKEFILE)$")
+  set(_cache "")
+  set(_forwarded "")
+  get_cmake_property(_variables CACHE_VARIABLES)
+  foreach(_variable ${_variables})
+    get_property(_type CACHE ${_variable} PROPERTY TYPE)
+    if(_variable IN_LIST _own OR _type MATCHES "^(INTERNAL|STATIC)$" OR
+       _variable MATCHES "^PEBBLE_(GCC|GCC_AR|GCC_RANLIB|OBJCOPY|SIZE)$" OR
+       (_variable MATCHES "^CMAKE_" AND NOT _variable MATCHES "${_cmake}") OR
+       (_type MATCHES "PATH$" AND NOT _variable IN_LIST PEBBLE_COMMAND_LINE))
+      continue()
+    endif()
+    if(_type STREQUAL "UNINITIALIZED")
+      set(_type STRING)
+    endif()
+    # Brackets longer than any the value closes, and a newline, which the
+    # opening one swallows.
+    get_property(_value CACHE ${_variable} PROPERTY VALUE)
+    set(_level "=")
+    while("${_value}]" MATCHES "\\]${_level}\\]")
+      string(APPEND _level "=")
+    endwhile()
+    string(APPEND _cache
+           "set(${_variable} [${_level}[\n${_value}]${_level}] CACHE ${_type} \"\" FORCE)\n")
+    list(APPEND _forwarded ${_variable})
+  endforeach()
+  # What an earlier configuration gave them and this one no longer has.
+  set(_before "")
+  if(EXISTS ${_build}/abi/forwarded)
+    file(STRINGS ${_build}/abi/forwarded _before)
+  endif()
+  foreach(_variable ${_before})
+    if(NOT _variable IN_LIST _forwarded)
+      string(PREPEND _cache "unset(${_variable} CACHE)\n")
+      list(APPEND _forwarded ${_variable})
+    endif()
+  endforeach()
+  list(JOIN _forwarded "\n" _forwarded)
+  file(WRITE ${_build}/abi/forwarded "${_forwarded}\n")
+  set(build ${_build})
+  set(timestamp ${_timestamp})
+  file(WRITE ${build}/abi/cache.cmake "${_cache}")
+  set(outputs "")
+  foreach(abi ${PEBBLE_EXTRA_ABIS})
+    set(nested ${build}/abi/${abi})
+    set(byproducts "")
+    foreach(p ${PEBBLE_ABI_${abi}_PLATFORMS})
+      foreach(file ${files})
+        string(REPLACE "<p>" "${p}" path "${file}")
+        list(APPEND byproducts ${nested}/${path})
+      endforeach()
+    endforeach()
+    list(JOIN PEBBLE_ABI_${abi}_PLATFORMS "," platforms)
+    # Always run: the build itself knows what is out of date.
+    add_custom_target(pebble_abi_${abi}
+      COMMAND ${CMAKE_COMMAND} -S ${CMAKE_SOURCE_DIR} -B ${nested} -G ${CMAKE_GENERATOR}
+              -C ${build}/abi/cache.cmake
+              -DPebbleSDK_DIR=${PEBBLE_SDK_ROOT}/cmake
+              -DPEBBLE_ABI=${abi} -DPEBBLE_ABIS=
+              -DPEBBLE_PLATFORMS=${platforms}
+              -DPEBBLE_TIMESTAMP=${timestamp}
+              --log-level=NOTICE
+      COMMAND ${CMAKE_COMMAND} --build ${nested}
+      BYPRODUCTS ${byproducts}
+      COMMENT "Building for ${abi}"
+      VERBATIM USES_TERMINAL
+    )
+    list(APPEND outputs ${byproducts})
+  endforeach()
+  set(${out} ${outputs} PARENT_SCOPE)
+endfunction()
+
 function(_pebble_finalize)
   set(build ${CMAKE_BINARY_DIR})
   set(timestamp ${build}/pebble/timestamp)
@@ -296,9 +394,19 @@ function(_pebble_finalize)
     if(NOT TARGET package)
       message(FATAL_ERROR "A Pebble package project has to call pebble_package()")
     endif()
+    # The build for another ABI makes the archives, and no more.
+    if(PEBBLE_ABI_NESTED)
+      return()
+    endif()
     get_property(headers GLOBAL PROPERTY PEBBLE_PACKAGE_HEADERS)
     get_property(js_sources GLOBAL PROPERTY PEBBLE_JS_SOURCES)
-    set(depends ${headers} ${js_sources} ${PEBBLE_PROJECT_JSON})
+    string(REGEX MATCH "[^/]+$" name ${PEBBLE_PROJECT_NAME})
+    string(REGEX MATCH "^@[^/]+" scope ${PEBBLE_PROJECT_NAME})
+    if(scope)
+      string(APPEND scope "/")
+    endif()
+    _pebble_abi_builds("<p>/${scope}lib${name}.a" abi_archives)
+    set(depends ${headers} ${js_sources} ${PEBBLE_PROJECT_JSON} ${abi_archives})
     foreach(p ${PEBBLE_PLATFORMS})
       list(APPEND depends package_${p} ${build}/${p}/package_resources.json)
     endforeach()
@@ -314,6 +422,9 @@ function(_pebble_finalize)
       VERBATIM
     )
     add_custom_target(pebble_package_zip ALL DEPENDS ${CMAKE_SOURCE_DIR}/dist.zip)
+    foreach(abi ${PEBBLE_EXTRA_ABIS})
+      add_dependencies(pebble_package_zip pebble_abi_${abi})
+    endforeach()
     return()
   endif()
 
@@ -344,6 +455,7 @@ function(_pebble_finalize)
   set(sources_list --sources-list ${build}/pebble/app_sources.txt)
 
   set(bundle_depends ${js} ${build}/appinfo.json ${PEBBLE_BUNDLED_FILES})
+  set(binaries "")
   set(manifest "")
   foreach(p ${PEBBLE_PLATFORMS})
     set(resources ${build}/${p}/app_resources.pbpack)
@@ -374,9 +486,22 @@ function(_pebble_finalize)
         VERBATIM
       )
       list(APPEND bundle_depends ${bin} ${resources} ${build}/${p}/resource_packs.json)
+      list(APPEND binaries ${bin})
     endforeach()
     list(APPEND manifest "\"${p}\": {${entry}}")
   endforeach()
+
+  # The build for another ABI makes the binaries, and no more.
+  if(PEBBLE_ABI_NESTED)
+    add_custom_target(pebble_binaries ALL DEPENDS ${binaries})
+    return()
+  endif()
+  set(abi_files "<p>/pebble-app.bin")
+  if(TARGET worker)
+    list(APPEND abi_files "<p>/pebble-worker.bin")
+  endif()
+  _pebble_abi_builds("${abi_files}" abi_binaries)
+  list(APPEND bundle_depends ${abi_binaries})
 
   list(JOIN manifest ", " manifest)
   list(TRANSFORM js REPLACE "(.+)" "\"\\1\"" OUTPUT_VARIABLE js_json)
@@ -403,4 +528,7 @@ function(_pebble_finalize)
     VERBATIM
   )
   add_custom_target(pebble_pbw ALL DEPENDS ${pbw})
+  foreach(abi ${PEBBLE_EXTRA_ABIS})
+    add_dependencies(pebble_pbw pebble_abi_${abi})
+  endforeach()
 endfunction()

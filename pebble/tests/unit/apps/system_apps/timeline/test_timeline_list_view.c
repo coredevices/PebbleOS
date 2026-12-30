@@ -10,6 +10,8 @@
 #include <fake_settings.h>
 #include <pebble/applib/graphics/graphics.h>
 #include <pebble/apps/system/timeline/timeline.h>
+#include <pebble/graphics/animation/private.h>
+#include <pebble/popups/timeline/peek_animations.h>
 #include <pebble/resource/resource.h>
 #include <pebble/services/blob_db/pin_db.h>
 #include <pebble/services/timeline/timeline_resources.h>
@@ -546,3 +548,54 @@ PBL_TEST(timeline_list_view, left_hand_all_day_future) {
   prv_create_and_render_all_day(false /* past */);
   FAKE_GRAPHICS_CONTEXT_CHECK_DEST_BITMAP_FILE();
 }
+
+// The pixel scan reads 8-bit framebuffers
+#if !PBL_BW
+PBL_TEST(timeline_list_view, speed_lines_on_screen) {
+  pin_db_init();
+  s_data.model = (TimelineModel){};
+  timeline_model_init(pbl_realtime(), &s_data.model);
+  Window window;
+  window_init(&window, "Timeline");
+  TimelineLayer timeline_layer = {};
+  timeline_layer_init(&timeline_layer, &window.layer.frame, TimelineScrollDirectionDown);
+  timeline_layer_set_sidebar_color(&timeline_layer, TIMELINE_FUTURE_COLOR);
+  timeline_layer_set_sidebar_width(&timeline_layer, timeline_layer_get_ideal_sidebar_width());
+  timeline_layer.animating_intro_or_exit = true;
+  // The animation stub computes progress as duration / start time, so this is the first frame
+  AnimationPrivate *speed_lines =
+      (AnimationPrivate *)timeline_layer_create_speed_lines_animation(&timeline_layer);
+  speed_lines->abs_start_time_ms = UINT32_MAX;
+
+  GContext *ctx = fake_graphics_context_get_context();
+  timeline_layer.layer.update_proc(&timeline_layer.layer, ctx);
+
+  const GBitmap *bitmap = &ctx->dest_bitmap;
+  int16_t min_x = PBL_DISPLAY_WIDTH;
+  int16_t max_x = -1;
+  int lines_pixels = 0;
+  for (int16_t y = 0; y < PBL_DISPLAY_HEIGHT; y++) {
+    const GBitmapDataRowInfo row = gbitmap_get_data_row_info(bitmap, y);
+    for (int16_t x = row.min_x; x <= row.max_x; x++) {
+      if (row.data[x] == GColorBlackARGB8) {
+        min_x = PBL_MIN(min_x, x);
+        max_x = PBL_MAX(max_x, x);
+        lines_pixels++;
+      }
+    }
+  }
+  // 1880 px of lines; the round bezel may only trim the tops of the tallest ones
+  pbl_test_assert(lines_pixels >= 1860);
+#if PBL_ROUND
+  pbl_test_assert(PBL_ABS(min_x + max_x - (PBL_DISPLAY_WIDTH - 1)) <= 2);
+#else
+  pbl_test_assert_eq(min_x, PEEK_ANIMATIONS_SPEED_LINES_OFFSET_X - 2);
+#endif
+
+  animation_destroy((Animation *)speed_lines);
+  timeline_layer_deinit(&timeline_layer);
+  timeline_model_deinit();
+  pin_db_flush();
+  fake_settings_reset();
+}
+#endif

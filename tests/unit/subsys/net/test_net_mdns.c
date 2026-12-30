@@ -927,6 +927,130 @@ PBL_TEST(net_mdns, stop) {
   net_test_assert_no_leak();
 }
 
+// Sent before, the records are withdrawn though the names are probed again, for another service
+PBL_TEST(net_mdns, withdrawn_while_probing_again) {
+  static const struct pbl_net_mdns_service ipp = {
+    .instance = "Other",
+    .type = "_ipp._tcp",
+    .port = 631U
+  };
+  struct rec recs[12];
+  uint16_t counts[4];
+  bool v6;
+  size_t len, n;
+
+  pbl_test_assert_eq(pbl_net_mdns_add_service(&s_http), 0);
+  prv_announced();
+  pbl_test_assert_eq(pbl_net_mdns_add_service(&ipp), 0);
+
+  pbl_test_assert_eq(pbl_net_mdns_remove_service(&s_http), 0);
+  pbl_test_assert_eq(prv_n(), 2);
+  n = prv_parse(prv_sent(0, &v6, nullptr, &len), recs, 12U, counts);
+  pbl_test_assert_eq(prv_find(recs, n, "My Device._http._tcp.local", T_SRV)->ttl, 0);
+
+  // Never announced
+  s_num_tx = 0;
+  pbl_test_assert_eq(pbl_net_mdns_remove_service(&ipp), 0);
+  pbl_test_assert_eq(prv_n(), 0);
+  pbl_test_assert_eq(pbl_net_mdns_add_service(&ipp), 0);
+
+  pbl_test_assert_eq(pbl_net_mdns_stop(), 0);
+  pbl_test_assert_eq(prv_n(), 2);
+  n = prv_parse(prv_sent(0, &v6, nullptr, &len), recs, 12U, counts);
+  pbl_test_assert_eq(prv_find(recs, n, "pebble.local", T_A)->ttl, 0);
+  pbl_test_assert(prv_find(recs, n, "Other._ipp._tcp.local", T_SRV) == nullptr);
+
+  // Nor by a responder started again
+  pbl_test_assert_eq(pbl_net_mdns_start(1, "pebble"), 0);
+  s_num_tx = 0;
+  pbl_test_assert_eq(pbl_net_mdns_stop(), 0);
+  pbl_test_assert_eq(prv_n(), 0);
+}
+
+PBL_TEST(net_mdns, type_of_two_services_not_withdrawn) {
+  static const char *const list = "_services._dns-sd._udp.local";
+  static const struct pbl_net_mdns_service other = {
+    .instance = "Other",
+    .type = "_HTTP._tcp",
+    .port = 81U
+  };
+  struct rec recs[12];
+  uint16_t counts[4];
+  bool v6;
+  size_t len, n;
+
+  pbl_test_assert_eq(pbl_net_mdns_add_service(&s_http), 0);
+  pbl_test_assert_eq(pbl_net_mdns_add_service(&other), 0);
+  prv_announced();
+
+  pbl_test_assert_eq(pbl_net_mdns_remove_service(&other), 0);
+  n = prv_parse(prv_sent(0, &v6, nullptr, &len), recs, 12U, counts);
+  pbl_test_assert_eq(prv_find(recs, n, "Other._HTTP._tcp.local", T_SRV)->ttl, 0);
+  pbl_test_assert(prv_find(recs, n, list, T_PTR) == nullptr);
+
+  s_num_tx = 0;
+  pbl_test_assert_eq(pbl_net_mdns_remove_service(&s_http), 0);
+  n = prv_parse(prv_sent(0, &v6, nullptr, &len), recs, 12U, counts);
+  pbl_test_assert_eq(prv_find(recs, n, list, T_PTR)->ttl, 0);
+}
+
+// Messages are of the size a router advertised, or IPv6 would not send them
+PBL_TEST(net_mdns, messages_fit_the_ipv6_mtu) {
+  static char big[2][199];
+  static char inst[21];
+  static const char *const txt[] = {big[0], big[1]};
+  static const struct pbl_net_mdns_service a =
+      {.instance = inst, .type = "_a._tcp", .txt = txt, .n_txt = 2U};
+  static const struct pbl_net_mdns_service b =
+      {.instance = inst, .type = "_b._tcp", .txt = txt, .n_txt = 2U};
+  static const struct pbl_net_mdns_service *const svcs[] = {&a, &b};
+  bool v6;
+  size_t len;
+
+  // Records of more than 1280 bytes and less than 1500
+  memset(inst, 'i', 20);
+  memset(big[0], 'x', 198);
+  memset(big[1], 'y', 198);
+  s_nif.ipv6_mtu = 1280U;
+  for (size_t i = 0; i < 2; i++) {
+    pbl_test_assert_eq(pbl_net_mdns_add_service(svcs[i]), 0);
+  }
+
+  prv_announced();
+  pbl_test_assert_eq(pbl_net_mdns_stop(), 0);
+  pbl_test_assert_eq(prv_n(), 2);
+  (void)prv_sent(1, &v6, nullptr, &len);
+  pbl_test_assert(v6);
+  pbl_test_assert(len + UDP_LEN + IP6_LEN <= 1280U);
+
+  // Without IPv6, of the size of the link
+  memset(s_nif.ipv6_addrs, 0, sizeof(s_nif.ipv6_addrs));
+  s_nif.ipv6_mtu = 0U;
+  s_nif.mtu = 1000U;
+  prv_announced();
+  pbl_test_assert_eq(pbl_net_mdns_stop(), 0);
+  pbl_test_assert_eq(prv_n(), 1);
+  (void)prv_sent(0, &v6, nullptr, &len);
+  pbl_test_assert(!v6);
+  pbl_test_assert(len + UDP_LEN + IP4_LEN <= 1000U);
+  s_nif.mtu = PBL_NET__MTU;
+}
+
+PBL_TEST(net_mdns, longest_type_leaves_room_for_a_rename) {
+  static char type[245];
+  static struct pbl_net_mdns_service svc = {.instance = "x", .type = type};
+
+  // Of 244 characters: "x" and the type fit a name, "x (2)" and the type do not
+  for (size_t i = 0; i < 239; i++) {
+    type[i] = i % 60 == 0 ? '_' : i % 60 == 59 ? '.' : 'a';
+  }
+  strcpy(&type[239], "._tcp");
+  pbl_test_assert_eq(pbl_net_mdns_add_service(&svc), -EINVAL);
+
+  strcpy(&type[231], "._tcp");
+  pbl_test_assert_eq(pbl_net_mdns_add_service(&svc), 0);
+}
+
 PBL_TEST(net_mdns, errors) {
   static const struct pbl_net_mdns_service bad_type = {.instance = "x", .type = "http._tcp"};
   static const struct pbl_net_mdns_service bad_proto = {.instance = "x", .type = "_http._sctp"};

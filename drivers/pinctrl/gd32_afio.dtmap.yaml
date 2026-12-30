@@ -1,0 +1,21 @@
+# SPDX-FileCopyrightText: 2026 Core Devices LLC
+# SPDX-License-Identifier: Apache-2.0
+
+compatible: gd,gd32e507-pinctrl
+config: PINCTRL_GD32_AFIO
+class: pinctrl
+pinctrl:
+  define: PBL_PINCTRL_GD32_AFIO_DT_STATE
+  # An impossible pin and function pair has no macro, and fails to compile
+  pin: "GD32E507_{pin}_{function}"
+  flags:
+    bias-disable: PBL_PINCTRL_GD32_AFIO_NO_PULL
+    bias-pull-up: PBL_PINCTRL_GD32_AFIO_PULL_UP
+    bias-pull-down: PBL_PINCTRL_GD32_AFIO_PULL_DOWN
+    drive-push-pull: PBL_PINCTRL_GD32_AFIO_PUSH_PULL
+    drive-open-drain: PBL_PINCTRL_GD32_AFIO_OPEN_DRAIN
+    input-enable: PBL_PINCTRL_GD32_AFIO_INPUT_ENABLE
+    output-low: PBL_PINCTRL_GD32_AFIO_OUTPUT_LOW
+    output-high: PBL_PINCTRL_GD32_AFIO_OUTPUT_HIGH
+  values:
+    slew-rate: "PBL_PINCTRL_GD32_AFIO_SPEED({value})"

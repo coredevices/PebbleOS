@@ -59,6 +59,14 @@ int pbl_net__random_u32(uint32_t *v) {
   return -ENOSYS;
 }
 
+bool pbl_net__ipv6_eq(const struct pbl_net_ipv6_addr *a, const struct pbl_net_ipv6_addr *b) {
+  return false;
+}
+
+bool pbl_net__ipv6_is_link_local(const struct pbl_net_ipv6_addr *a) {
+  return false;
+}
+
 int pbl_net_socket(enum pbl_net_family family, enum pbl_net_sock_type type) {
   return -ENOSYS;
 }

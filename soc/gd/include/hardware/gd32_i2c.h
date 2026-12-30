@@ -1,0 +1,43 @@
+/* SPDX-FileCopyrightText: 2026 Core Devices LLC */
+/* SPDX-License-Identifier: Apache-2.0 */
+
+#pragma once
+
+#include <pbl/util/bits.h>
+
+#define GD32_I2C_CTL0_OFFSET  0x00U
+#define GD32_I2C_CTL1_OFFSET  0x04U
+#define GD32_I2C_DATA_OFFSET  0x10U
+#define GD32_I2C_STAT0_OFFSET 0x14U
+#define GD32_I2C_STAT1_OFFSET 0x18U
+#define GD32_I2C_CKCFG_OFFSET 0x1cU
+#define GD32_I2C_RT_OFFSET    0x20U
+
+#define I2C_CTL0_I2CEN  PBL_BIT(0)
+#define I2C_CTL0_START  PBL_BIT(8)
+#define I2C_CTL0_STOP   PBL_BIT(9)
+#define I2C_CTL0_ACKEN  PBL_BIT(10)
+#define I2C_CTL0_POAP   PBL_BIT(11)
+#define I2C_CTL0_SRESET PBL_BIT(15)
+
+#define I2C_CTL1_I2CCLK_MASK PBL_GENMASK(6, 0)
+#define I2C_CTL1_ERRIE       PBL_BIT(8)
+#define I2C_CTL1_EVIE        PBL_BIT(9)
+#define I2C_CTL1_BUFIE       PBL_BIT(10)
+
+#define I2C_STAT0_SBSEND  PBL_BIT(0)
+#define I2C_STAT0_ADDSEND PBL_BIT(1)
+#define I2C_STAT0_BTC     PBL_BIT(2)
+#define I2C_STAT0_RBNE    PBL_BIT(6)
+#define I2C_STAT0_TBE     PBL_BIT(7)
+#define I2C_STAT0_BERR    PBL_BIT(8)
+#define I2C_STAT0_LOSTARB PBL_BIT(9)
+#define I2C_STAT0_AERR    PBL_BIT(10)
+#define I2C_STAT0_OUERR   PBL_BIT(11)
+
+#define I2C_STAT1_I2CBSY PBL_BIT(1)
+
+#define I2C_CKCFG_CLKC_MASK PBL_GENMASK(11, 0)
+#define I2C_CKCFG_FAST      PBL_BIT(15)
+
+#define I2C_RT_RISETIME_MASK PBL_GENMASK(6, 0)

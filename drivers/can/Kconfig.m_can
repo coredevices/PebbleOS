@@ -1,0 +1,20 @@
+# SPDX-FileCopyrightText: 2026 Core Devices LLC
+# SPDX-License-Identifier: Apache-2.0
+
+config CAN_M_CAN
+    bool "Bosch M_CAN controller"
+    default y
+    depends on DT_HAS_ST_STM32L5_FDCAN_ENABLED
+    select CLK
+    select PINCTRL
+    select RESET
+    help
+      Support for the Bosch M_CAN controller, for classic CAN and CAN FD,
+      as the FDCAN controller of the STM32L5 integrates it.
+
+config CAN_M_CAN_IRQ_PRIO
+    int "Interrupt priority"
+    default 1
+    depends on CAN_M_CAN
+    help
+      Priority of the controller interrupt.

@@ -9,6 +9,7 @@
 #include <pbl/crc/crc.h>
 #include <pbl/drivers/flash.h>
 #include <pbl/fs/fs.h>
+#include <pbl/kernel/cache.h>
 #include <pbl/loader/loader.h>
 #include <pbl/logging/logging.h>
 #include <pbl/util/memory_segment.h>
@@ -157,6 +158,9 @@ static bool prv_load_sdk_process(const PebbleProcessInfo *info, const PebbleProc
   // Write this after relocations so app relocations can't corrupt the pointer to the SDK table
   uint32_t *pbl_jump_table_addr = prv_offset_to_address(destination, info->sym_table_addr);
   *pbl_jump_table_addr = process_runtime_sdk_table(task);
+
+  // The code was written as data, where another app's may have run before
+  pbl_icache_sync_range(destination->start, img.file_size);
 
   return true;
 }

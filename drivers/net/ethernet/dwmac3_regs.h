@@ -1,0 +1,109 @@
+/* SPDX-FileCopyrightText: 2026 Core Devices LLC */
+/* SPDX-License-Identifier: Apache-2.0 */
+
+#pragma once
+
+// Synopsys DesignWare Ethernet MAC 10/100, version 3.x: the MAC and DMA registers, and the
+// normal descriptors of the cores configured with the transmit control bits in TDES0
+
+#include <pbl/util/bits.h>
+
+/* Register offsets */
+
+#define DWMAC3_MACCR    0x0000
+#define DWMAC3_MACFFR   0x0004
+#define DWMAC3_MACHTHR  0x0008
+#define DWMAC3_MACHTLR  0x000c
+#define DWMAC3_MACMIIAR 0x0010
+#define DWMAC3_MACMIIDR 0x0014
+#define DWMAC3_MACIMR   0x003c
+#define DWMAC3_MACA0HR  0x0040
+#define DWMAC3_MACA0LR  0x0044
+#define DWMAC3_MMCRIMR  0x010c
+#define DWMAC3_MMCTIMR  0x0110
+#define DWMAC3_DMABMR   0x1000
+#define DWMAC3_DMATPDR  0x1004
+#define DWMAC3_DMARPDR  0x1008
+#define DWMAC3_DMARDLAR 0x100c
+#define DWMAC3_DMATDLAR 0x1010
+#define DWMAC3_DMASR    0x1014
+#define DWMAC3_DMAOMR   0x1018
+#define DWMAC3_DMAIER   0x101c
+
+/* Register bit definitions */
+
+#define DWMAC3_MACCR_RE   PBL_BIT(2)
+#define DWMAC3_MACCR_TE   PBL_BIT(3)
+#define DWMAC3_MACCR_APCS PBL_BIT(7)
+#define DWMAC3_MACCR_DM   PBL_BIT(11)
+#define DWMAC3_MACCR_FES  PBL_BIT(14)
+#define DWMAC3_MACCR_CST  PBL_BIT(25)
+
+#define DWMAC3_MACFFR_PR  PBL_BIT(0)
+#define DWMAC3_MACFFR_HMC PBL_BIT(2)
+#define DWMAC3_MACFFR_PM  PBL_BIT(4)
+
+#define DWMAC3_MACMIIAR_MB       PBL_BIT(0)
+#define DWMAC3_MACMIIAR_MW       PBL_BIT(1)
+#define DWMAC3_MACMIIAR_CR_SHIFT 2
+#define DWMAC3_MACMIIAR_MR_SHIFT 6
+#define DWMAC3_MACMIIAR_PA_SHIFT 11
+
+#define DWMAC3_MACIMR_PMTIM PBL_BIT(3)
+#define DWMAC3_MACIMR_TSTIM PBL_BIT(9)
+
+#define DWMAC3_DMABMR_SWR       PBL_BIT(0)
+#define DWMAC3_DMABMR_PBL_SHIFT 8
+#define DWMAC3_DMABMR_FB        PBL_BIT(16)
+#define DWMAC3_DMABMR_PBLX      PBL_BIT(24)
+#define DWMAC3_DMABMR_AAL       PBL_BIT(25)
+
+#define DWMAC3_DMASR_TS  PBL_BIT(0)
+#define DWMAC3_DMASR_TPS PBL_BIT(1)
+#define DWMAC3_DMASR_TBU PBL_BIT(2)
+#define DWMAC3_DMASR_TJT PBL_BIT(3)
+#define DWMAC3_DMASR_RO  PBL_BIT(4)
+#define DWMAC3_DMASR_TU  PBL_BIT(5)
+#define DWMAC3_DMASR_RS  PBL_BIT(6)
+#define DWMAC3_DMASR_RBU PBL_BIT(7)
+#define DWMAC3_DMASR_RPS PBL_BIT(8)
+#define DWMAC3_DMASR_RWT PBL_BIT(9)
+#define DWMAC3_DMASR_ETS PBL_BIT(10)
+#define DWMAC3_DMASR_FBE PBL_BIT(13)
+#define DWMAC3_DMASR_ERS PBL_BIT(14)
+#define DWMAC3_DMASR_AIS PBL_BIT(15)
+#define DWMAC3_DMASR_NIS PBL_BIT(16)
+
+#define DWMAC3_DMAOMR_SR  PBL_BIT(1)
+#define DWMAC3_DMAOMR_ST  PBL_BIT(13)
+#define DWMAC3_DMAOMR_FTF PBL_BIT(20)
+#define DWMAC3_DMAOMR_TSF PBL_BIT(21)
+#define DWMAC3_DMAOMR_RSF PBL_BIT(25)
+
+#define DWMAC3_DMAIER_TIE  PBL_BIT(0)
+#define DWMAC3_DMAIER_RIE  PBL_BIT(6)
+#define DWMAC3_DMAIER_RBUE PBL_BIT(7)
+#define DWMAC3_DMAIER_FBEE PBL_BIT(13)
+#define DWMAC3_DMAIER_AIE  PBL_BIT(15)
+#define DWMAC3_DMAIER_NIE  PBL_BIT(16)
+
+/* Descriptors */
+
+#define DWMAC3_TDES0_ES       PBL_BIT(15)
+#define DWMAC3_TDES0_TER      PBL_BIT(21)
+#define DWMAC3_TDES0_CIC_FULL (3U << 22)
+#define DWMAC3_TDES0_FS       PBL_BIT(28)
+#define DWMAC3_TDES0_LS       PBL_BIT(29)
+#define DWMAC3_TDES0_IC       PBL_BIT(30)
+#define DWMAC3_TDES0_OWN      PBL_BIT(31)
+
+#define DWMAC3_TDES1_TBS1_MASK PBL_GENMASK(12, 0)
+
+#define DWMAC3_RDES0_LS      PBL_BIT(8)
+#define DWMAC3_RDES0_FS      PBL_BIT(9)
+#define DWMAC3_RDES0_ES      PBL_BIT(15)
+#define DWMAC3_RDES0_FL_MASK PBL_GENMASK(29, 16)
+#define DWMAC3_RDES0_OWN     PBL_BIT(31)
+
+#define DWMAC3_RDES1_RBS1_MASK PBL_GENMASK(12, 0)
+#define DWMAC3_RDES1_RER       PBL_BIT(15)

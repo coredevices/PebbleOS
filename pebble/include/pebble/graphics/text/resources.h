@@ -159,6 +159,10 @@ void text_resources_reset_cache(FontCache *font_cache);
 int8_t text_resources_get_glyph_horiz_advance(FontCache *font_cache, Codepoint codepoint,
                                               FontInfo *font_info);
 
+//! @return Whether the font, its language packs or the fallback font draw this codepoint, rather
+//! than a substitute such as the wildcard box
+bool text_resources_has_glyph(FontCache *font_cache, Codepoint codepoint, FontInfo *font_info);
+
 //! Initialize a FontInfo struct with resource contents
 //! A FontInfo contains references to up to *two* font resources: a "base" font and an "extension".
 //! The base font is part of the system resources pack and contains latin characters and emoji

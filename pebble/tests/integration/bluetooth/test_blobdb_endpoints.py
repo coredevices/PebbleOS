@@ -336,7 +336,7 @@ def _dirty_dbs(phone):
 
 def test_blobdb2_version(phone):
     response = _blobdb2(phone, VERSION)
-    assert response[3:] == bytes([Status.SUCCESS, 1])
+    assert response[3:] == bytes([Status.SUCCESS, 2])
 
 
 @pytest.mark.usefixtures("only_phone")

@@ -15,6 +15,7 @@ integration:
   - obelix@pvt
   - sf32lb57_dpi_hdk
   - stm32h747i_disco/m7
+  - stm32l562e_dk
   - nrf52840dk
   - nrf52dk
   - nrf54l15dk/cpuapp

@@ -21,6 +21,7 @@ config PANEL_JDI_PARALLEL
 rsource "Kconfig.jdi_mip"
 rsource "Kconfig.co5300"
 rsource "Kconfig.otm8009a"
+rsource "Kconfig.st7789"
 
 if PANEL
 

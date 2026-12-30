@@ -1,0 +1,20 @@
+# SPDX-FileCopyrightText: 2026 Core Devices LLC
+# SPDX-License-Identifier: Apache-2.0
+
+compatible: gd,gd32e507-usart
+config: UART_GD32
+class: uart
+define: PBL_UART_GD32_DEFINE
+args:
+  - name: true
+  - reg: 0
+  - irq: 0
+  - compatible: true
+    values:
+      gd,gd32e507-uart: false
+    default: true
+  - clock: 0
+  - prop: current-speed
+    default: 115200
+  - pinctrl: default
+    optional: true

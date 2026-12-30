@@ -59,12 +59,15 @@ PBL_LOG_MODULE_DEFINE(driver_udc_dwc2, CONFIG_DRIVER_UDC_LOG_LEVEL);
 #define DWC2_STM32 PBL_BIT(0)
 // The PHY the controller takes is UTMI+, else ULPI
 #define DWC2_UTMI PBL_BIT(1)
+// The PHY the controller takes is the high-speed one embedded in the GD32
+#define DWC2_GD32 PBL_BIT(2)
 
 // PHYs: the internal full-speed one, or the external one the controller takes
 enum prv_phy_type {
   PHY_FS,
   PHY_ULPI,
   PHY_UTMI,
+  PHY_GD32_HS,
 };
 
 struct prv_ep {
@@ -90,6 +93,8 @@ struct pbl_udc_dwc2_state {
   struct prv_ep in[MAX_EPS];
   struct prv_ep out[MAX_EPS];
   bool dma;
+  // Endpoint 0 OUT is halted on a core that cannot stall it: its packets are dropped
+  bool ep0_sink;
   bool suspended;
   // Enumerated since the last reset; suspended, the PHY clock stopped and the AHB clock gated
   bool enumerated;
@@ -170,6 +175,10 @@ static enum prv_phy_type prv_phy_type(const struct pbl_udc_dwc2 *d) {
     return PHY_FS;
   }
 
+  if ((d->quirks & DWC2_GD32) != 0U) {
+    return PHY_GD32_HS;
+  }
+
   return (d->quirks & DWC2_UTMI) != 0U ? PHY_UTMI : PHY_ULPI;
 }
 
@@ -232,6 +241,14 @@ static void prv_ep0_arm_out(const struct pbl_udc_dwc2 *d) {
   prv_putreg(d, DWC2_DOEPTSIZ(0U),
              PBL_FIELD_PREP(DOEPTSIZ_STUPCNT_MASK, 3U) | PBL_FIELD_PREP(DEPTSIZ_PKTCNT_MASK, 1U) |
                  PBL_FIELD_PREP(DEPTSIZ_XFRSIZ_MASK, ep->mps));
+  prv_modify(d, DWC2_DOEPCTL(0U), DEPCTL_STALL, DEPCTL_CNAK | DEPCTL_EPENA);
+}
+
+// A packet of a data stage that is dropped
+static void prv_ep0_arm_sink(const struct pbl_udc_dwc2 *d) {
+  prv_putreg(d, DWC2_DOEPTSIZ(0U),
+             PBL_FIELD_PREP(DOEPTSIZ_STUPCNT_MASK, 3U) | PBL_FIELD_PREP(DEPTSIZ_PKTCNT_MASK, 1U) |
+                 PBL_FIELD_PREP(DEPTSIZ_XFRSIZ_MASK, d->state->out[0].mps));
   prv_modify(d, DWC2_DOEPCTL(0U), DEPCTL_STALL, DEPCTL_CNAK | DEPCTL_EPENA);
 }
 
@@ -395,7 +412,10 @@ static void prv_oep(const struct pbl_udc_dwc2 *d) {
     }
 
     if (n == 0U && (sts & DOEPINT_STUP) != 0U) {
+      d->state->ep0_sink = false;
       prv_setup(d);
+    } else if (n == 0U && (sts & DEPINT_XFRC) != 0U && d->state->ep0_sink && !ep->busy) {
+      prv_ep0_arm_sink(d);
     } else if (n == 0U && d->state->dma && (sts & DEPINT_XFRC) != 0U && !setup) {
       prv_ep0_arm_setup(d);
     }
@@ -437,6 +457,7 @@ static void prv_iep(const struct pbl_udc_dwc2 *d) {
 static void prv_bus_reset(const struct pbl_udc_dwc2 *d) {
   d->state->suspended = false;
   d->state->enumerated = false;
+  d->state->ep0_sink = false;
   prv_flush_tx(d, GRSTCTL_TXFNUM_ALL);
 
   for (uint8_t n = 0U; n < d->udc.num_eps; n++) {
@@ -719,7 +740,12 @@ static int prv_ep_set_halt(const struct pbl_udc *udc, uint8_t addr, bool halt) {
     return -ENOTCONN;
   }
   prv_ungate(d, true);
-  if (halt) {
+  if (halt && addr == 0U && (d->quirks & DWC2_GD32) != 0U) {
+    // The GD32 cores NAK the data stage of a control write they are to stall, for ever: it is
+    // taken and dropped, and the status stage, on the IN endpoint, stalls
+    d->state->ep0_sink = true;
+    prv_ep0_arm_sink(d);
+  } else if (halt) {
     prv_modify(d, ctl, 0U, DEPCTL_STALL);
   } else {
     prv_modify(d, ctl, DEPCTL_STALL, n != 0U ? DEPCTL_SD0PID : 0U);
@@ -843,6 +869,12 @@ static int prv_disable(const struct pbl_udc *udc) {
   return 0;
 }
 
+// The embedded PHY of the GD32 selected, and its transceiver powered
+static void prv_gd32_phy_select(const struct pbl_udc_dwc2 *d) {
+  prv_modify(d, DWC2_GUSBCFG, GUSBCFG_PHYSEL, GD32_GUSBCFG_EMBPHY_HS);
+  prv_putreg(d, DWC2_GGPIO, STM32_GCCFG_PWRDWN);
+}
+
 // The PHY, then a core reset, then device mode, forced, with the session taken as valid: the
 // cores of the STM32 sense no VBUS here, and a PHY that senses VBUS powers the core only while
 // it is present
@@ -866,6 +898,9 @@ static int prv_core_init(const struct pbl_udc_dwc2 *d) {
       prv_modify(d, DWC2_GUSBCFG, GUSBCFG_PHYSEL | GUSBCFG_ULPISEL | GUSBCFG_PHYIF16,
                  st->utmi16 ? GUSBCFG_PHYIF16 : 0U);
       break;
+    case PHY_GD32_HS:
+      prv_gd32_phy_select(d);
+      break;
     case PHY_FS:
     default:
       prv_modify(d, DWC2_GUSBCFG, 0U, GUSBCFG_PHYSEL);
@@ -879,6 +914,8 @@ static int prv_core_init(const struct pbl_udc_dwc2 *d) {
 
   if (d->phy == nullptr && (d->quirks & DWC2_STM32) != 0U) {
     prv_modify(d, DWC2_GGPIO, 0U, STM32_GCCFG_PWRDWN);
+  } else if (prv_phy_type(d) == PHY_GD32_HS) {
+    prv_gd32_phy_select(d);
   }
 
   prv_modify(d, DWC2_GUSBCFG, GUSBCFG_FHMOD, GUSBCFG_FDMOD);
@@ -897,7 +934,9 @@ static int prv_core_init(const struct pbl_udc_dwc2 *d) {
 
 // The FIFOs share the controller's FIFO RAM: the receive FIFO, then the IN endpoints' FIFOs
 static int prv_fifo_init(const struct pbl_udc_dwc2 *d) {
-  uint32_t depth = PBL_FIELD_GET(GHWCFG3_DFIFODEPTH_MASK, prv_getreg(d, DWC2_GHWCFG3));
+  uint32_t depth = (d->quirks & DWC2_GD32) != 0U
+                       ? GD32_FIFO_DEPTH
+                       : PBL_FIELD_GET(GHWCFG3_DFIFODEPTH_MASK, prv_getreg(d, DWC2_GHWCFG3));
   uint32_t addr = d->rx_fifo;
 
   for (uint8_t n = 0U; n < d->udc.num_eps; n++) {
@@ -931,6 +970,7 @@ static int prv_start(const struct pbl_udc_dwc2 *d) {
     return ret;
   }
 
+  // The GD32 cores do not say whether they have DMA: through their FIFOs
   d->state->dma =
       PBL_FIELD_GET(GHWCFG2_OTGARCH_MASK, prv_getreg(d, DWC2_GHWCFG2)) == GHWCFG2_OTGARCH_DMA;
   if (d->state->dma) {
@@ -985,8 +1025,16 @@ static int prv_power_up(const struct pbl_udc_dwc2 *d) {
     return ret;
   }
 
+  // The PLL the PHY of the GD32 runs on only locks with the transceiver powered
+  if (prv_phy_type(d) == PHY_GD32_HS) {
+    prv_gd32_phy_select(d);
+  }
+
   ret = pbl_phy_power_on(d->phy);
   if (ret != 0) {
+    if (prv_phy_type(d) == PHY_GD32_HS) {
+      prv_modify(d, DWC2_GGPIO, STM32_GCCFG_PWRDWN, 0U);
+    }
     (void)pbl_clk_disable(&d->clk);
     return ret;
   }
@@ -1009,6 +1057,7 @@ static void prv_power_down(const struct pbl_udc_dwc2 *d) {
   st->suspended = false;
   st->enumerated = false;
   st->gated = false;
+  st->ep0_sink = false;
   for (uint8_t n = 0U; n < d->udc.num_eps; n++) {
     if (st->in[n].busy) {
       prv_done(d, n | PBL_UDC_EP_IN, &st->in[n], -ECONNRESET);

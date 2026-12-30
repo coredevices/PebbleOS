@@ -1,0 +1,9 @@
+# SPDX-FileCopyrightText: 2026 Core Devices LLC
+# SPDX-License-Identifier: Apache-2.0
+
+class: mmc
+type: struct pbl_mmc_host
+include: pbl/drivers/mmc.h
+driver-include: pbl/drivers/mmc/driver.h
+provides:
+  mmc: "&{sym}"

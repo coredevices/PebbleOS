@@ -25,6 +25,7 @@
 #define SENSE_NOT_READY       0x02U
 #define SENSE_MEDIUM_ERROR    0x03U
 #define SENSE_ILLEGAL_REQUEST 0x05U
+#define SENSE_UNIT_ATTENTION  0x06U
 #define SENSE_DATA_PROTECT    0x07U
 
 static const struct pbl_disk s_disk;
@@ -40,14 +41,33 @@ static unsigned int s_sync_count;
 // Runs in the middle of the next disk read or write
 static void (*s_disk_hook)(void);
 
+// A role
+static const struct pbl_disk *const s_role = &s_disk;
+static struct pbl_disk_listener *s_listeners[2];
+static unsigned int s_num_listeners;
+
 PBL_USB_MSC_LUN_DEFINE(a_rw, &s_disk, false);
-PBL_USB_MSC_LUN_DEFINE(b_ro, &s_disk, true);
+PBL_USB_MSC_LUN_DEFINE_ROLE(b_ro, s_role, true);
 
 PBL_ITERABLE_SECTION_DECLARE(const struct pbl_usb_msc_lun, usb_msc_luns);
 
 static uint8_t s_rw;
 static uint8_t s_ro;
 static uint32_t s_tag;
+
+void pbl_disk_add_listener(const struct pbl_disk *disk, struct pbl_disk_listener *listener) {
+  pbl_test_assert(disk == &s_disk);
+  pbl_test_assert(s_num_listeners < 2U);
+  s_listeners[s_num_listeners++] = listener;
+}
+
+static void prv_media(bool present) {
+  pbl_test_assert_eq(s_num_listeners, 2);
+  s_info_ret = present ? 0 : -ENXIO;
+  for (unsigned int i = 0U; i < s_num_listeners; i++) {
+    s_listeners[i]->media_changed(&s_disk, present, s_listeners[i]);
+  }
+}
 
 int pbl_disk_get_info(const struct pbl_disk *disk, struct pbl_disk_info *info) {
   info->sector_size = s_sector_size;
@@ -574,6 +594,59 @@ PBL_TEST(usb_msc, start_stop) {
 
   // A new configuration brings the medium back
   prv_cmd(s_rw, eject, sizeof(eject), CSW_PASSED);
+  pbl_test_assert_eq(prv_configure(0U), 0);
+  pbl_test_assert_eq(prv_configure(1U), 0);
+  prv_cmd(s_rw, tur, sizeof(tur), CSW_PASSED);
+}
+
+PBL_TEST(usb_msc, new_medium_is_a_unit_attention) {
+  const uint8_t tur[6] = {0x00};
+  const uint8_t inquiry[6] = {0x12, 0, 0, 0, 36, 0};
+  const uint8_t eject[6] = {0x1b, 0, 0, 0, 0x02, 0};
+  uint8_t cb[10];
+  uint8_t out[36];
+
+  prv_media(false);
+  prv_cmd(s_rw, tur, sizeof(tur), CSW_FAILED);
+  prv_assert_sense(s_rw, SENSE_NOT_READY, 0x3a, 0);
+
+  // An inquiry leaves the unit attention for the next command, of each unit
+  prv_media(true);
+  prv_cbw(s_rw, sizeof(out), true, inquiry, sizeof(inquiry));
+  pbl_test_assert_eq(prv_in(out), 36);
+  prv_csw(0U, CSW_PASSED);
+  prv_rw_cb(cb, 0x28, 0U, 1U);
+  prv_cbw(s_rw, SECTOR, true, cb, sizeof(cb));
+  prv_csw(SECTOR, CSW_FAILED);
+  prv_assert_sense(s_rw, SENSE_UNIT_ATTENTION, 0x28, 0);
+  prv_cmd(s_rw, tur, sizeof(tur), CSW_PASSED);
+  prv_cmd(s_ro, tur, sizeof(tur), CSW_FAILED);
+  prv_cmd(s_ro, tur, sizeof(tur), CSW_PASSED);
+
+  // A request for the sense data takes it, once
+  prv_media(true);
+  prv_assert_sense(s_rw, SENSE_UNIT_ATTENTION, 0x28, 0);
+  prv_assert_sense(s_rw, 0, 0, 0);
+  prv_cmd(s_rw, tur, sizeof(tur), CSW_PASSED);
+
+  // A medium that went again is only missing
+  prv_media(true);
+  prv_media(false);
+  prv_cmd(s_rw, tur, sizeof(tur), CSW_FAILED);
+  prv_assert_sense(s_rw, SENSE_NOT_READY, 0x3a, 0);
+
+  // A new medium is loaded, whatever the host ejected
+  prv_media(true);
+  prv_cmd(s_rw, tur, sizeof(tur), CSW_FAILED);
+  prv_cmd(s_rw, eject, sizeof(eject), CSW_PASSED);
+  prv_cmd(s_rw, tur, sizeof(tur), CSW_FAILED);
+  prv_media(true);
+  prv_cmd(s_rw, tur, sizeof(tur), CSW_FAILED);
+  prv_assert_sense(s_rw, SENSE_UNIT_ATTENTION, 0x28, 0);
+  prv_cmd(s_rw, tur, sizeof(tur), CSW_PASSED);
+
+  // A new configuration starts without one
+  prv_media(true);
   pbl_test_assert_eq(prv_configure(0U), 0);
   pbl_test_assert_eq(prv_configure(1U), 0);
   prv_cmd(s_rw, tur, sizeof(tur), CSW_PASSED);

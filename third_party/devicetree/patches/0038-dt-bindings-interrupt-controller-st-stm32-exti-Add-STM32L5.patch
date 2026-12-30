@@ -1,0 +1,29 @@
+From 0000000000000000000000000000000000000000 Mon Sep 17 00:00:00 2001
+From: Gerard Marull-Paretas <gerard@teslabs.com>
+Date: Fri, 18 Dec 2026 12:00:00 +0100
+Subject: [PATCH] dt-bindings: interrupt-controller: st,stm32-exti: Add STM32L5
+
+The EXTI of the STM32L5 series has the registers of the STM32MP1 one,
+with rising and falling pending registers, and selects the port of each
+GPIO line itself, so it is a syscon too. Add its compatible.
+
+Upstream describes no STM32L5 part, so this stays a fixup.
+---
+ interrupt-controller/st,stm32-exti.yaml | 1 +
+ 1 file changed, 1 insertion(+)
+
+diff --git a/interrupt-controller/st,stm32-exti.yaml b/interrupt-controller/st,stm32-exti.yaml
+index 1706811..caa6029 100644
+--- a/interrupt-controller/st,stm32-exti.yaml
++++ b/interrupt-controller/st,stm32-exti.yaml
+@@ -20,6 +20,7 @@ properties:
+               - st,stm32h7-exti
+       - items:
+           - enum:
++              - st,stm32l5-exti
+               - st,stm32mp1-exti
+               - st,stm32mp13-exti
+           - const: syscon
+-- 
+2.45.2
+

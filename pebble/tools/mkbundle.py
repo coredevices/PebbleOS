@@ -295,15 +295,21 @@ class PebbleBundle:
         is for is like and its resource packs, so that whoever serves the
         bundle picks the files for a watch without opening the directories."""
         binaries = []
-        for f in self.bundle_files:
-            if not isinstance(f, PebbleBundle):
-                continue
+        children = [f for f in self.bundle_files if isinstance(f, PebbleBundle)]
+        manifests = {f.subfolder: f.bundle_manifest for f in children}
+        for f in children:
             manifest = f.bundle_manifest
             binary = {"directory": f.subfolder}
             if "platform" in manifest:
                 binary["platform"] = manifest["platform"]
             if "worker" in manifest:
                 binary["worker"] = True
+            # A binary without resources of its own takes those of another
+            # directory, and lists them as that one does.
+            shared = manifest.get("resourcesDirectory")
+            if shared:
+                binary["resourcesDirectory"] = shared
+                manifest = manifests[shared]
             if "resources" in manifest:
                 binary["resources"] = manifest["resources"]["name"]
                 packs = manifest.get("resourcePacks")
@@ -419,6 +425,8 @@ def make_watchapp_bundle(
         'worker_bin' -- (optional) path to the worker binary file
         'sdk_version' -- version of SDK used to build binary
         'subfolder' -- path to subfolder in PBW for platform binary
+        'resources_directory' -- (optional) the subfolder whose resources
+                     the binary takes in place of any of its own
         'resource_packs' -- (optional) the resources for larger displays, as
                             {'file', 'minWidth', 'minHeight'}, with
                             'color' and 'shape' for one that is for colour
@@ -467,7 +475,11 @@ def make_watchapp_bundle(
                 worker_bin_path, timestamp, binary["sdk_version"]
             )
 
-        if binary["resources"]:
+        if binary.get("resources_directory"):
+            platform_bundle.bundle_manifest["resourcesDirectory"] = binary[
+                "resources_directory"
+            ]
+        elif binary["resources"]:
             resources_path = os.path.expanduser(binary["resources"])
             platform_bundle.add_resources(
                 resources_path, timestamp, binary["sdk_version"], binary.get("layouts")

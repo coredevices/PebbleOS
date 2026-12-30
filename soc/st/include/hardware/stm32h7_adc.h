@@ -44,3 +44,4 @@
 #define ADC_CCR_CKMODE_HCLK4 3U
 #define ADC_CCR_VREFEN       PBL_BIT(22)
 #define ADC_CCR_TSEN         PBL_BIT(23)
+#define ADC_CCR_VBATEN       PBL_BIT(24)

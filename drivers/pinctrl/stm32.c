@@ -20,22 +20,22 @@
 
 // Other cores share the registers on some SoCs: their hardware spinlock takes them, and locks
 // interrupts, which alone protect them otherwise
-static int prv_lock(const struct pbl_hwspinlock *lock) {
+static int prv_lock(const struct pbl_pinctrl_stm32 *ctrl) {
 #ifdef CONFIG_HWSPINLOCK
-  return pbl_hwspinlock_lock(lock);
+  return pbl_hwspinlock_lock(&ctrl->hwlock);
 #else
-  (void)lock;
+  (void)ctrl;
   pbl_irq_lock();
 
   return 0;
 #endif
 }
 
-static void prv_unlock(const struct pbl_hwspinlock *lock) {
+static void prv_unlock(const struct pbl_pinctrl_stm32 *ctrl) {
 #ifdef CONFIG_HWSPINLOCK
-  pbl_hwspinlock_unlock(lock);
+  pbl_hwspinlock_unlock(&ctrl->hwlock);
 #else
-  (void)lock;
+  (void)ctrl;
   pbl_irq_unlock();
 #endif
 }
@@ -85,7 +85,7 @@ static int prv_configure_pin(const struct pbl_pinctrl_stm32 *ctrl, uint32_t pin)
 
   base = ctrl->base + port * STM32_GPIO_PORT_SIZE;
 
-  ret = prv_lock(&ctrl->hwlock);
+  ret = prv_lock(ctrl);
   if (ret != 0) {
     return ret;
   }
@@ -105,7 +105,7 @@ static int prv_configure_pin(const struct pbl_pinctrl_stm32 *ctrl, uint32_t pin)
         base + STM32_GPIO_BSRR_OFFSET);
   }
   prv_field(base + STM32_GPIO_MODER_OFFSET, GPIO_MODER_MASK(line), moder);
-  prv_unlock(&ctrl->hwlock);
+  prv_unlock(ctrl);
 
   return 0;
 }
@@ -166,4 +166,5 @@ const struct pbl_pinctrl_controller_ops pbl_pinctrl_stm32_ops = {
 #include PBL_DT_INSTANCES(st_stm32f429_pinctrl_pinctrl_controller)
 #include PBL_DT_INSTANCES(st_stm32g431_pinctrl_pinctrl_controller)
 #include PBL_DT_INSTANCES(st_stm32h743_pinctrl_pinctrl_controller)
+#include PBL_DT_INSTANCES(st_stm32l562_pinctrl_pinctrl_controller)
 #include PBL_DT_INSTANCES(st_stm32g431_pinctrl_pinctrl)

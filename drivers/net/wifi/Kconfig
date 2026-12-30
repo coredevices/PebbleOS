@@ -1,0 +1,25 @@
+# SPDX-FileCopyrightText: 2026 Core Devices LLC
+# SPDX-License-Identifier: Apache-2.0
+
+menuconfig WIFI
+    bool "Wi-Fi"
+    help
+      Wi-Fi controller class (pbl/drivers/net/wifi.h) and its drivers.
+
+if WIFI
+
+rsource "Kconfig.aic8800"
+
+config WIFI_SHELL
+    bool "Shell commands"
+    default DRIVER_SHELL
+    depends on SHELL
+    help
+      The wifi shell command, to start the controller, scan and join an
+      open network.
+
+module = DRIVER_WIFI
+module-str = Wi-Fi
+source "subsys/logging/Kconfig.template.log_level"
+
+endif # WIFI

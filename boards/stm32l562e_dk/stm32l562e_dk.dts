@@ -1,0 +1,386 @@
+// SPDX-FileCopyrightText: 2026 Core Devices LLC
+// SPDX-License-Identifier: (GPL-2.0-only OR BSD-2-Clause)
+
+/dts-v1/;
+
+#include "st/stm32l562xe.dtsi"
+#include "stm32l562e_dk-pinctrl.dtsi"
+
+#include <dt-bindings/gpio/gpio.h>
+#include <dt-bindings/input/input.h>
+#include <dt-bindings/leds/common.h>
+
+/ {
+	model = "STMicroelectronics STM32L562E-DK";
+	compatible = "st,stm32l562e-dk", "st,stm32l562";
+
+	leds {
+		compatible = "gpio-leds";
+
+		// LD9
+		led_red: led-red {
+			color = <LED_COLOR_ID_RED>;
+			gpios = <&gpiod 3 GPIO_ACTIVE_LOW>;
+		};
+
+		// LD10
+		led_green: led-green {
+			color = <LED_COLOR_ID_GREEN>;
+			gpios = <&gpiog 12 GPIO_ACTIVE_LOW>;
+		};
+
+		// The enable of the driver of the backlight LEDs
+		backlight_led: led-backlight {
+			function = LED_FUNCTION_BACKLIGHT;
+			gpios = <&gpioe 1 GPIO_ACTIVE_HIGH>;
+		};
+	};
+
+	backlight: backlight {
+		compatible = "led-backlight";
+		leds = <&backlight_led>;
+	};
+
+	// VDD_MCU, which also supplies VDDA and VREF+
+	vdd_mcu: regulator-vdd-mcu {
+		compatible = "regulator-fixed";
+		regulator-name = "vdd_mcu";
+		regulator-min-microvolt = <3300000>;
+		regulator-max-microvolt = <3300000>;
+		regulator-always-on;
+	};
+
+	// The two supplies of the display and of its touch panel, VDD_LCD and 3V3_LCD, which one
+	// line switches
+	vdd_lcd: regulator-vdd-lcd {
+		compatible = "regulator-fixed";
+		regulator-name = "vdd_lcd";
+		gpios = <&gpioh 0 GPIO_ACTIVE_LOW>;
+	};
+
+	// B2, the user button, as the select button
+	buttons: gpio-keys {
+		compatible = "gpio-keys";
+
+		button-select {
+			label = "User";
+			gpios = <&gpioc 13 GPIO_ACTIVE_HIGH>;
+			linux,code = <KEY_SELECT>;
+		};
+	};
+
+	dmic: dmic {
+		compatible = "dmic-codec";
+		#sound-dai-cells = <0>;
+	};
+
+	// The MEMS microphone, or the one of a module on CN2 when it is there
+	mic: sound-mic {
+		compatible = "simple-audio-card";
+		simple-audio-card,name = "mic";
+		simple-audio-card,format = "pdm";
+
+		simple-audio-card,cpu {
+			sound-dai = <&dfsdm1_filter0>;
+		};
+
+		simple-audio-card,codec {
+			sound-dai = <&dmic>;
+		};
+	};
+
+	// The headphone output of the codec, on the audio jack
+	speaker: sound-speaker {
+		compatible = "simple-audio-card";
+		simple-audio-card,name = "speaker";
+		simple-audio-card,format = "i2s";
+
+		simple-audio-card,cpu {
+			sound-dai = <&sai1a>;
+		};
+
+		simple-audio-card,codec {
+			sound-dai = <&codec>;
+		};
+	};
+};
+
+// OUT1 on PA4, shared with the USB-C VBUS sensing, and OUT2 on PA5, A2 and A3 of the Arduino
+// connector
+&dac1 {
+	vref-supply = <&vdd_mcu>;
+	status = "okay";
+};
+
+&dac1_out2 {
+	status = "okay";
+};
+
+// The console
+&gpioa {
+	status = "okay";
+};
+
+// The touch panel and the IMU
+&gpiob {
+	status = "okay";
+};
+
+// B2
+&gpioc {
+	status = "okay";
+};
+
+// LD9 and the display
+&gpiod {
+	status = "okay";
+};
+
+// The display and its backlight
+&gpioe {
+	status = "okay";
+};
+
+// The display and its touch panel
+&gpiof {
+	status = "okay";
+};
+
+// LD10 and the Bluetooth module, on VDDIO2, which the board ties to VDD
+&gpiog {
+	status = "okay";
+};
+
+// The supplies of the display
+&gpioh {
+	status = "okay";
+};
+
+&adc12 {
+	vdda-supply = <&vdd_mcu>;
+	vref-supply = <&vdd_mcu>;
+	status = "okay";
+};
+
+&adc1 {
+	status = "okay";
+};
+
+// Its channels 17 and 18 are the outputs of DAC1
+&adc2 {
+	status = "okay";
+};
+
+&aes {
+	status = "okay";
+};
+
+&rng {
+	status = "okay";
+};
+
+// The display, a 1.54" 240 x 240 TFT on the first 240 lines of an ST7789H2, on NE1 with A0 as its
+// data/command select
+&fmc {
+	pinctrl-0 = <&fmc_default>;
+	pinctrl-names = "default";
+	status = "okay";
+
+	panel: panel@60000000 {
+		compatible = "sitronix,st7789h2";
+		reg = <0x60000000 0x2>, <0x60000002 0x2>;
+		reg-io-width = <2>;
+		reset-gpios = <&gpiof 14 GPIO_ACTIVE_LOW>;
+		te-gpios = <&gpioa 8 GPIO_ACTIVE_HIGH>;
+		power-supply = <&vdd_lcd>;
+		backlight = <&backlight>;
+
+		st,fmc2-ebi-cs-transaction-type = <0>;
+		st,fmc2-ebi-cs-buswidth = <16>;
+		st,fmc2-ebi-cs-address-setup-ns = <45>;
+		st,fmc2-ebi-cs-data-setup-ns = <50>;
+
+		panel-timing {
+			clock-frequency = <4953600>;
+			hactive = <240>;
+			vactive = <240>;
+			hback-porch = <0>;
+			hfront-porch = <0>;
+			hsync-len = <0>;
+			vback-porch = <0>;
+			vfront-porch = <80>;
+			vsync-len = <0>;
+		};
+	};
+};
+
+// A 64 MiB Macronix MX25LM51245G, run in SPI mode
+&ospi1 {
+	pinctrl-0 = <&ospi1_default>;
+	pinctrl-names = "default";
+	status = "okay";
+
+	flash0: flash@0 {
+		compatible = "jedec,spi-nor";
+		reg = <0>;
+		spi-max-frequency = <50000000>;
+	};
+};
+
+// The microSD slot, which shares D2, D3 and CMD with STMod+
+&sdmmc1 {
+	pinctrl-0 = <&sdmmc1_default>;
+	pinctrl-names = "default";
+	bus-width = <4>;
+	cd-gpios = <&gpiof 2 (GPIO_ACTIVE_LOW | GPIO_PULL_UP)>;
+	max-frequency = <50000000>;
+	cap-sd-highspeed;
+	no-sdio;
+	no-mmc;
+	status = "okay";
+};
+
+// The CPU and the buses at 110 MHz from the PLL on the MSI, at its 4 MHz out of reset and
+// trimmed by the LSE crystal, which LPTIM1 counts; the board fits no HSE crystal
+&rcc {
+	assigned-clocks = <&rcc STM32L5_RCC_CLK_MSI>, <&rcc STM32L5_RCC_CLK_PLLSRC>,
+			  <&rcc STM32L5_RCC_CLK_PLL_R>, <&rcc STM32L5_RCC_CLK_SYS>,
+			  <&rcc STM32L5_RCC_CLK_HCLK>, <&rcc STM32L5_RCC_CLK_PCLK1>,
+			  <&rcc STM32L5_RCC_CLK_PCLK2>, <&rcc STM32L5_RCC_CLK_LPTIM1>,
+			  <&rcc STM32L5_RCC_CLK_PLLSAI1_P>, <&rcc STM32L5_RCC_CLK_SAI1>;
+	assigned-clock-parents = <&rcc STM32L5_RCC_CLK_LSE>, <&rcc STM32L5_RCC_CLK_MSI>, <0>,
+				 <&rcc STM32L5_RCC_CLK_PLL_R>, <0>, <0>, <0>,
+				 <&rcc STM32L5_RCC_CLK_LSE>, <0>, <&rcc STM32L5_RCC_CLK_PLLSAI1_P>;
+	assigned-clock-rates = <0>, <0>, <110000000>, <0>, <110000000>, <110000000>, <110000000>,
+			       <0>, <49152000>, <0>;
+};
+
+// The BlueNRG-M0A module
+&spi1 {
+	pinctrl-0 = <&spi1_default>;
+	pinctrl-names = "default";
+	cs-gpios = <&gpiog 5 GPIO_ACTIVE_LOW>;
+	status = "okay";
+
+	bluetooth: bluetooth@0 {
+		compatible = "st,bluenrg-ms";
+		reg = <0>;
+		spi-max-frequency = <8000000>;
+		interrupt-parent = <&gpiog>;
+		interrupts = <6 IRQ_TYPE_EDGE_RISING>;
+		reset-gpios = <&gpiog 8 GPIO_ACTIVE_LOW>;
+	};
+};
+
+// The ST-LINK virtual COM port, on PA9 and PA10
+&usart1 {
+	pinctrl-0 = <&usart1_default>;
+	pinctrl-names = "default";
+	status = "okay";
+};
+
+// The capacitive touch panel of the display, on its supplies, and the IMU
+&i2c1 {
+	pinctrl-0 = <&i2c1_default>;
+	pinctrl-names = "default";
+	clock-frequency = <400000>;
+	status = "okay";
+
+	touchscreen: touchscreen@38 {
+		compatible = "focaltech,ft6236";
+		reg = <0x38>;
+		pinctrl-0 = <&touch_default>;
+		pinctrl-names = "default";
+		interrupt-parent = <&gpiof>;
+		interrupts = <1 IRQ_TYPE_EDGE_FALLING>;
+		reset-gpios = <&gpiof 15 GPIO_ACTIVE_LOW>;
+		vcc-supply = <&vdd_lcd>;
+		touchscreen-size-x = <240>;
+		touchscreen-size-y = <240>;
+		touchscreen-inverted-x;
+		touchscreen-swapped-x-y;
+	};
+
+	imu: imu@6a {
+		compatible = "st,lsm6dso";
+		reg = <0x6a>;
+		interrupt-parent = <&gpiof>;
+		interrupts = <3 IRQ_TYPE_EDGE_RISING>;
+	};
+
+	codec: audio-codec@4a {
+		compatible = "cirrus,cs42l51";
+		reg = <0x4a>;
+		#sound-dai-cells = <0>;
+		reset-gpios = <&gpiog 1 GPIO_ACTIVE_LOW>;
+	};
+};
+
+&dma1 {
+	status = "okay";
+};
+
+&dma2 {
+	status = "okay";
+};
+
+&dmamux1 {
+	status = "okay";
+};
+
+// The microphone, clocked at 2.048 MHz from the audio clock
+&dfsdm1 {
+	pinctrl-0 = <&dfsdm1_default>;
+	pinctrl-names = "default";
+	spi-max-frequency = <2048000>;
+	status = "okay";
+};
+
+&dfsdm1_filter0 {
+	compatible = "st,stm32-dfsdm-dmic";
+	#sound-dai-cells = <0>;
+	st,filter-order = <3>;
+	status = "okay";
+
+	channel@1 {
+		reg = <1>;
+		label = "mic";
+		st,adc-channel-type = "SPI_R";
+		st,adc-channel-clk-src = "CLKOUT";
+	};
+};
+
+&sai1 {
+	status = "okay";
+};
+
+// The master of the link to the codec
+&sai1a {
+	pinctrl-0 = <&sai1a_default>;
+	pinctrl-names = "default";
+	dma-names = "tx";
+	status = "okay";
+};
+
+// The system timer, on the LSE
+&lptimer1 {
+	status = "okay";
+};
+
+&lptimer1_timer {
+	status = "okay";
+};
+
+&internal_flash {
+	partitions {
+		compatible = "fixed-partitions";
+		#address-cells = <1>;
+		#size-cells = <1>;
+
+		partition@0 {
+			label = "code";
+			reg = <0x0 0x80000>;
+		};
+	};
+};
+

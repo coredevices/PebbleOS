@@ -223,9 +223,30 @@ static uint8_t prv_interval(uint8_t frames, enum pbl_udc_speed speed) {
   return n;
 }
 
+// The descriptors of a function, its own or those it builds
+static const void *prv_descs(const struct pbl_usbd_function *fn, uint16_t *len) {
+  if (fn->get_desc != nullptr) {
+    return fn->get_desc(len);
+  }
+
+  *len = fn->desc_len;
+
+  return fn->desc;
+}
+
+static uint16_t prv_desc_len(const struct pbl_usbd_function *fn) {
+  uint16_t len;
+
+  (void)prv_descs(fn, &len);
+
+  return len;
+}
+
 // The descriptor at offset i of a function's descriptors
 static const struct pbl_usb_desc_header *prv_desc(const struct pbl_usbd_function *fn, uint16_t i) {
-  return (const struct pbl_usb_desc_header *)((const uint8_t *)fn->desc + i);
+  uint16_t len;
+
+  return (const struct pbl_usb_desc_header *)((const uint8_t *)prv_descs(fn, &len) + i);
 }
 
 // The first endpoint of the controller in the direction of a function's endpoint that is free,
@@ -274,7 +295,7 @@ static int prv_assign(void) {
       return -ENOSPC;
     }
 
-    for (uint16_t i = 0U; i < fn->desc_len; i += prv_desc(fn, i)->bLength) {
+    for (uint16_t i = 0U; i < prv_desc_len(fn); i += prv_desc(fn, i)->bLength) {
       const struct pbl_usb_desc_header *d = prv_desc(fn, i);
 
       if (d->bDescriptorType == PBL_USB_DESC_INTERFACE) {
@@ -335,13 +356,15 @@ static uint16_t prv_config_desc(uint8_t *out, uint16_t room, enum pbl_udc_speed 
 
   PBL_ITERABLE_SECTION_FOREACH(const struct pbl_usbd_function, usbd_functions, fn) {
     uint8_t first_iface = pbl_usbd__first_iface(fn);
+    uint16_t desc_len;
+    const void *desc = prv_descs(fn, &desc_len);
 
-    if (len + fn->desc_len > room) {
+    if (len + desc_len > room) {
       return 0U;
     }
 
-    memcpy(&out[len], fn->desc, fn->desc_len);
-    for (uint16_t i = 0U; i < fn->desc_len; i += prv_desc(fn, i)->bLength) {
+    memcpy(&out[len], desc, desc_len);
+    for (uint16_t i = 0U; i < desc_len; i += prv_desc(fn, i)->bLength) {
       const struct pbl_usb_desc_header *d = prv_desc(fn, i);
       void *copy = &out[len + i];
       uint8_t ep;
@@ -369,7 +392,7 @@ static uint16_t prv_config_desc(uint8_t *out, uint16_t room, enum pbl_udc_speed 
         fn->desc_fixup(copy, first_iface);
       }
     }
-    len += fn->desc_len;
+    len += desc_len;
     ifaces += pbl_usbd__num_ifaces(fn);
     first_string += fn->num_strings;
   }
@@ -540,7 +563,7 @@ static int prv_ifaces_eps(const struct pbl_usbd_function *fn, int iface, enum pr
   uint8_t alt = 0U;
   int ret;
 
-  for (uint16_t i = 0U; i < fn->desc_len; i += prv_desc(fn, i)->bLength) {
+  for (uint16_t i = 0U; i < prv_desc_len(fn); i += prv_desc(fn, i)->bLength) {
     const struct pbl_usb_desc_header *d = prv_desc(fn, i);
     uint8_t ep;
     enum pbl_udc_ep_type type;
@@ -645,7 +668,7 @@ static const struct pbl_usbd_function *prv_function(uint8_t iface, uint8_t *loca
 }
 
 static bool prv_alt_exists(const struct pbl_usbd_function *fn, uint8_t iface, uint8_t alt) {
-  for (uint16_t i = 0U; i < fn->desc_len; i += prv_desc(fn, i)->bLength) {
+  for (uint16_t i = 0U; i < prv_desc_len(fn); i += prv_desc(fn, i)->bLength) {
     const struct pbl_usb_desc_iface *d = (const struct pbl_usb_desc_iface *)prv_desc(fn, i);
 
     if (d->bDescriptorType == PBL_USB_DESC_INTERFACE && d->bInterfaceNumber == iface &&

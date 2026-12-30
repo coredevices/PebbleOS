@@ -1,0 +1,25 @@
+# SPDX-FileCopyrightText: 2026 Core Devices LLC
+# SPDX-License-Identifier: Apache-2.0
+
+compatible: gd,gd32e507-pinctrl
+config: GPIO_GD32_AFIO
+class: [gpio, intc]
+define: PBL_GPIO_GD32_AFIO_DEFINE
+symbol:
+  gpio: "{sym}"
+  intc: "{sym}_intc"
+children:
+  property: gpio-controller
+args:
+  - name: true
+  - reg: 0
+  - clock: 0
+  - phandle: interrupt-parent
+    as: intc
+    up: true
+  - reg: 0
+    of: gd,afio
+    up: true
+  - clock: 0
+    of: gd,afio
+    up: true

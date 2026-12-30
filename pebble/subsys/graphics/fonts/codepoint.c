@@ -202,6 +202,68 @@ Codepoint emoji_shape_pair(const Codepoint curr_cp, const Codepoint next_cp, boo
   return curr_cp;
 }
 
+// A Hebrew letter and one point, and the precomposed letter they make: the
+// canonical decompositions of the Alphabetic Presentation Forms, by base then point.
+typedef struct {
+  uint16_t base;
+  uint16_t point;
+  uint16_t composed;
+} HebrewComposition;
+
+static const HebrewComposition HEBREW_COMPOSITIONS[] = {
+  {0x05D0, 0x05B7, 0xFB2E}, // Letter Alef With Patah
+  {0x05D0, 0x05B8, 0xFB2F}, // Letter Alef With Qamats
+  {0x05D0, 0x05BC, 0xFB30}, // Letter Alef With Mapiq
+  {0x05D1, 0x05BC, 0xFB31}, // Letter Bet With Dagesh
+  {0x05D1, 0x05BF, 0xFB4C}, // Letter Bet With Rafe
+  {0x05D2, 0x05BC, 0xFB32}, // Letter Gimel With Dagesh
+  {0x05D3, 0x05BC, 0xFB33}, // Letter Dalet With Dagesh
+  {0x05D4, 0x05BC, 0xFB34}, // Letter He With Mapiq
+  {0x05D5, 0x05B9, 0xFB4B}, // Letter Vav With Holam
+  {0x05D5, 0x05BC, 0xFB35}, // Letter Vav With Dagesh
+  {0x05D6, 0x05BC, 0xFB36}, // Letter Zayin With Dagesh
+  {0x05D8, 0x05BC, 0xFB38}, // Letter Tet With Dagesh
+  {0x05D9, 0x05B4, 0xFB1D}, // Letter Yod With Hiriq
+  {0x05D9, 0x05BC, 0xFB39}, // Letter Yod With Dagesh
+  {0x05DA, 0x05BC, 0xFB3A}, // Letter Final Kaf With Dagesh
+  {0x05DB, 0x05BC, 0xFB3B}, // Letter Kaf With Dagesh
+  {0x05DB, 0x05BF, 0xFB4D}, // Letter Kaf With Rafe
+  {0x05DC, 0x05BC, 0xFB3C}, // Letter Lamed With Dagesh
+  {0x05DE, 0x05BC, 0xFB3E}, // Letter Mem With Dagesh
+  {0x05E0, 0x05BC, 0xFB40}, // Letter Nun With Dagesh
+  {0x05E1, 0x05BC, 0xFB41}, // Letter Samekh With Dagesh
+  {0x05E3, 0x05BC, 0xFB43}, // Letter Final Pe With Dagesh
+  {0x05E4, 0x05BC, 0xFB44}, // Letter Pe With Dagesh
+  {0x05E4, 0x05BF, 0xFB4E}, // Letter Pe With Rafe
+  {0x05E6, 0x05BC, 0xFB46}, // Letter Tsadi With Dagesh
+  {0x05E7, 0x05BC, 0xFB47}, // Letter Qof With Dagesh
+  {0x05E8, 0x05BC, 0xFB48}, // Letter Resh With Dagesh
+  {0x05E9, 0x05BC, 0xFB49}, // Letter Shin With Dagesh
+  {0x05E9, 0x05C1, 0xFB2A}, // Letter Shin With Shin Dot
+  {0x05E9, 0x05C2, 0xFB2B}, // Letter Shin With Sin Dot
+  {0x05EA, 0x05BC, 0xFB4A}, // Letter Tav With Dagesh
+  {0x05F2, 0x05B7, 0xFB1F}, // Ligature Yiddish Yod Yod Patah
+  {0xFB49, 0x05C1, 0xFB2C}, // Letter Shin With Dagesh And Shin Dot
+  {0xFB49, 0x05C2, 0xFB2D}, // Letter Shin With Dagesh And Sin Dot
+};
+
+Codepoint hebrew_compose_pair(const Codepoint curr_cp, const Codepoint next_cp,
+                              bool *consumed_next) {
+  *consumed_next = false;
+
+  if (next_cp < 0x05B0 || next_cp > 0x05C7) {
+    return curr_cp;
+  }
+  for (size_t i = 0; i < PBL_ARRAY_SIZE(HEBREW_COMPOSITIONS); i++) {
+    const HebrewComposition *c = &HEBREW_COMPOSITIONS[i];
+    if (c->base == curr_cp && c->point == next_cp) {
+      *consumed_next = true;
+      return c->composed;
+    }
+  }
+  return curr_cp;
+}
+
 bool codepoint_is_special(const Codepoint codepoint) {
   return (codepoint >= MIN_SPECIAL_CODEPOINT && codepoint <= MAX_SPECIAL_CODEPOINT);
 }

@@ -206,12 +206,29 @@ WordState word_state_update(WordState state, Codepoint codepoint) {
 //! @note assumes 'start' is not NULL, but does not assume 'start' is valid start of word
 static Codepoint prv_peek_next_letter(uint8_t *pos, const uint8_t *end);
 
-// Pair shaping shared by the measuring and rendering passes; emoji pairs fold
-// first, then the existing script shaping runs.
-static Codepoint prv_shape_pair(Codepoint prev_cp, Codepoint curr_cp, Codepoint next_cp,
-                                bool *consumed_next) {
+// Fold a Hebrew letter and its point into the precomposed letter, but only when
+// the font draws it; otherwise the letter keeps its own glyph.
+static Codepoint prv_compose_hebrew(GContext *ctx, GFont font, Codepoint curr_cp, Codepoint next_cp,
+                                    bool *consumed_next) {
+  const Codepoint composed_cp = hebrew_compose_pair(curr_cp, next_cp, consumed_next);
+  if (*consumed_next &&
+      !text_resources_has_glyph(&graphics_text_context_from(ctx)->font_cache, composed_cp, font)) {
+    *consumed_next = false;
+    return curr_cp;
+  }
+  return composed_cp;
+}
+
+// Pair shaping shared by the measuring and rendering passes; emoji pairs and
+// pointed Hebrew letters fold first, then the existing script shaping runs.
+static Codepoint prv_shape_pair(GContext *ctx, GFont font, Codepoint prev_cp, Codepoint curr_cp,
+                                Codepoint next_cp, bool *consumed_next) {
   Codepoint shaped_cp = emoji_shape_pair(curr_cp, next_cp, consumed_next);
   if (shaped_cp != curr_cp || *consumed_next) {
+    return shaped_cp;
+  }
+  shaped_cp = prv_compose_hebrew(ctx, font, curr_cp, next_cp, consumed_next);
+  if (*consumed_next) {
     return shaped_cp;
   }
   return pbl_arabic_shape_pair(prev_cp, curr_cp, next_cp, consumed_next);
@@ -279,7 +296,8 @@ bool word_init(GContext *ctx, Word *word, const TextBoxParams *const text_box_pa
                                    ? prv_peek_next_letter(curr_pos, bounds_end)
                                    : next_cp;
         bool consumed_next = false;
-        Codepoint width_cp = prv_shape_pair(prev_cp, curr_cp, shape_next, &consumed_next);
+        Codepoint width_cp = prv_shape_pair(ctx, text_box_params->font, prev_cp, curr_cp,
+                                            shape_next, &consumed_next);
         word->width_px += prv_codepoint_get_horizontal_advance(
             &graphics_text_context_from(ctx)->font_cache, text_box_params->font, width_cp);
         skip_ligature_member = consumed_next;
@@ -623,7 +641,8 @@ static Codepoint prv_peek_next_letter(uint8_t *pos, const uint8_t *end) {
 static int prv_shaped_glyph_advance(GContext *ctx, const TextBoxParams *text_box_params,
                                     Codepoint prev_cp, Codepoint curr_cp, Codepoint next_cp,
                                     bool *consumed_next, Codepoint *shaped_cp) {
-  Codepoint width_cp = prv_shape_pair(prev_cp, curr_cp, next_cp, consumed_next);
+  Codepoint width_cp =
+      prv_shape_pair(ctx, text_box_params->font, prev_cp, curr_cp, next_cp, consumed_next);
   *shaped_cp = width_cp;
   return prv_codepoint_get_horizontal_advance(&graphics_text_context_from(ctx)->font_cache,
                                               text_box_params->font, width_cp);
@@ -742,7 +761,8 @@ uint8_t *walk_line(GContext *ctx, Line *line, const TextBoxParams *const text_bo
           } else {
             Codepoint next_seg_cp = prv_peek_next_letter(segment_end, run_end);
             bool consumed_next = false;
-            width_cp = prv_shape_pair(prev_seg_cp, seg_cp, next_seg_cp, &consumed_next);
+            width_cp = prv_shape_pair(ctx, text_box_params->font, prev_seg_cp, seg_cp, next_seg_cp,
+                                      &consumed_next);
             skip_ligature_member = consumed_next;
           }
           if (segment_is_rtl) {
@@ -878,6 +898,11 @@ uint8_t *walk_line(GContext *ctx, Line *line, const TextBoxParams *const text_bo
             }
             bool rconsumed_next = false;
             rcp = emoji_shape_pair(rcp, rnext_cp, &rconsumed_next);
+            if (!rconsumed_next) {
+              // The reversal keeps a point behind its letter, so a pointed
+              // letter folds here as it did in the width pass.
+              rcp = prv_compose_hebrew(ctx, text_box_params->font, rcp, rnext_cp, &rconsumed_next);
+            }
             if (rconsumed_next) {
               uint8_t *rskip = nullptr;
               if (pbl_utf8_peek_codepoint(rnext, &rskip) != 0 && rskip != nullptr) {
@@ -932,7 +957,8 @@ uint8_t *walk_line(GContext *ctx, Line *line, const TextBoxParams *const text_bo
             } else {
               Codepoint next_seg_cp = prv_peek_next_letter(sptr, seg->end);
               bool consumed_next = false;
-              draw_cp = prv_shape_pair(prev_seg_cp, scp, next_seg_cp, &consumed_next);
+              draw_cp = prv_shape_pair(ctx, text_box_params->font, prev_seg_cp, scp, next_seg_cp,
+                                       &consumed_next);
               skip_pair_member = consumed_next;
             }
 

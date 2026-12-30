@@ -82,7 +82,11 @@ Display
   the other displays, L2, L4, XRGB1111, XRGB2222 and I8: for those it
   renders the bands in RGB565 and the port converts them, to gray, to the
   most significant bits of each component, or to an index of the RGB332
-  palette it gives an I8 display. The buffers the board does not reserve
+  palette it gives an I8 display. Where there is no memory for a frame it
+  could render straight into, it renders the areas that changed in bands
+  instead, which the port sends as they are with `pbl_display_write()`, on
+  a display that takes areas by themselves: on the others the port fails
+  with `-ENOMEM`. The buffers the board does not reserve
   come from the kernel heap. The renderer needs the format it is asked
   for, `CONFIG_LV_DRAW_SW_SUPPORT_<FORMAT>`: all of them are on by
   default.

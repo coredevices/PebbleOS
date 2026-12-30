@@ -28,6 +28,11 @@ The architecture
   code too, so the `.pbw` files built with the app SDK, including those
   from the app store, install and run unmodified.
 
+  A third core, `rv32`, runs the firmware as RISC-V code, on an RV32IMAC
+  hart with the memory of `m33`, for the parts of the firmware that
+  depend on the architecture. No watch has that CPU, and it does not run
+  the apps built for one.
+
 Everything below the platform is simplified. Instead of the nRF52840 or
 SF32LB52 and the chips around it, the machine has a small set of devices
 designed for the emulator, such as a framebuffer display, simple UARTs, an

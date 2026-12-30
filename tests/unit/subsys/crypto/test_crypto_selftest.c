@@ -24,6 +24,11 @@ static size_t prv_aes(bool encrypt, const uint8_t *key, size_t key_len, uint8_t 
 #if defined(FAKE_HW_absent)
   return 0;
 #endif
+#if defined(FAKE_HW_no192)
+  if (key_len == PBL_AES_KEYSIZE_192) {
+    return 0;
+  }
+#endif
   pbl_test_assert_eq(pbl_aes_expandkey(&ctx, key, key_len), 0);
   for (size_t i = 0; i < nblocks; i++) {
     if (encrypt) {
@@ -111,7 +116,11 @@ PBL_TEST(crypto_selftest, fake_accelerator) {
   pbl_test_assert_eq(pbl_aes_ecb_encrypt(&ctx, ecb, s_data, sizeof(ecb)), 0);
   pbl_test_assert_mem_eq(ecb, ref, sizeof(ecb));
 
-#if defined(FAKE_HW_ok)
+#if defined(FAKE_HW_no192)
+  // The 192-bit request is declined and not decrypted, then the data
+  pbl_test_assert_eq(s_aes_calls, 6);
+  pbl_test_assert_eq(pbl_crypto_selftest(PBL_CRYPTO_ALG_AES), 0);
+#elif defined(FAKE_HW_ok)
   // Three self-test requests, then the data
   pbl_test_assert(s_sha256_calls > 3);
   // Six self-test requests, then the data

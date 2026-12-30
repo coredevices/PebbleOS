@@ -2,6 +2,7 @@
 /* SPDX-License-Identifier: Apache-2.0 */
 
 #include <errno.h>
+#include <stdatomic.h>
 #include <stdbool.h>
 #include <stdint.h>
 #include <string.h>
@@ -14,6 +15,7 @@
 #include <pbl/kernel/mutex.h>
 #include <pbl/kernel/time.h>
 #include <pbl/util/math.h>
+#include <pbl/util/misc.h>
 #include <pbl/util/time.h>
 
 // clang-format off
@@ -28,6 +30,9 @@
 struct pbl_fs_fat__vol {
   const struct pbl_disk *disk;
   struct pbl_fs_mount *mp;
+  struct pbl_disk_listener listener;
+  // The medium changed: what the volume holds of it is stale until it is mounted again
+  atomic_bool changed;
   FATFS fs;
 };
 
@@ -113,6 +118,13 @@ static bool prv_sector_size_ok(uint32_t size) {
   return (size >= FF_MIN_SS) && (size <= FF_MAX_SS) && ((size & (size - 1U)) == 0U);
 }
 
+static void prv_media_changed(const struct pbl_disk *disk, bool present,
+                              struct pbl_disk_listener *listener) {
+  struct pbl_fs_fat__vol *vol = PBL_CONTAINER_OF(listener, struct pbl_fs_fat__vol, listener);
+
+  atomic_store(&vol->changed, true);
+}
+
 /* Takes a free volume for a disk; s_lock held */
 static int prv_claim(const struct pbl_disk *disk) {
   struct pbl_disk_info info;
@@ -138,12 +150,16 @@ static int prv_claim(const struct pbl_disk *disk) {
 
   if (vol >= 0) {
     s_vols[vol].disk = disk;
+    s_vols[vol].listener.media_changed = prv_media_changed;
+    atomic_store(&s_vols[vol].changed, false);
+    pbl_disk_add_listener(disk, &s_vols[vol].listener);
   }
 
   return vol;
 }
 
 static void prv_release(int vol) {
+  pbl_disk_remove_listener(s_vols[vol].disk, &s_vols[vol].listener);
   s_vols[vol].mp = nullptr;
   s_vols[vol].disk = nullptr;
 }
@@ -638,8 +654,8 @@ DSTATUS disk_status(BYTE pdrv) {
   const struct pbl_disk *disk = prv_disk(pdrv);
   struct pbl_disk_info info;
 
-  if ((disk == nullptr) || (pbl_disk_get_info(disk, &info) != 0) ||
-      !prv_sector_size_ok(info.sector_size)) {
+  if ((disk == nullptr) || atomic_load(&s_vols[pdrv].changed) ||
+      (pbl_disk_get_info(disk, &info) != 0) || !prv_sector_size_ok(info.sector_size)) {
     return STA_NOINIT;
   }
 
@@ -647,6 +663,10 @@ DSTATUS disk_status(BYTE pdrv) {
 }
 
 DSTATUS disk_initialize(BYTE pdrv) {
+  if (pdrv < FF_VOLUMES) {
+    atomic_store(&s_vols[pdrv].changed, false);
+  }
+
   return disk_status(pdrv);
 }
 

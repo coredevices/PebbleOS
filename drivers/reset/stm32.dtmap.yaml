@@ -4,6 +4,7 @@
 compatible:
   - st,stm32g4-rcc
   - st,stm32h743-rcc
+  - st,stm32l5-rcc
 config: RESET_STM32
 class: reset
 symbol: pbl_reset_stm32_rcc

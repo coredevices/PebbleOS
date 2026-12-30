@@ -21,11 +21,15 @@ config QEMU_MACHINE
 config QEMU_CPU
     default "cortex-m4" if SOC_QEMU_PEBBLE_CORTEX_M4
     default "cortex-m33" if SOC_QEMU_PEBBLE_CORTEX_M33
+    default "rv32" if SOC_QEMU_PEBBLE_RV32
 
 # The machine has the memory of the board's devicetree, which also gives
 # the SRAM layout.
 
+# The lines of the machine, which are the sources of the PLIC from 1 on.
+
 config NUM_IRQS
+    default 14 if SOC_QEMU_PEBBLE_RV32
     default 13
 
 endif # SOC_QEMU_PEBBLE

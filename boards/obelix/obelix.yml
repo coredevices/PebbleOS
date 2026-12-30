@@ -5,6 +5,7 @@ revisions:
   - bb2
   - dvt
   - pvt
+  - pvt2
 
 runners:
   - sftool

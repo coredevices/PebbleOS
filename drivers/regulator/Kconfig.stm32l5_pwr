@@ -1,0 +1,13 @@
+# SPDX-FileCopyrightText: 2026 Core Devices LLC
+# SPDX-License-Identifier: Apache-2.0
+
+config REGULATOR_STM32L5_PWR
+    bool "STM32L5 PWR supplies"
+    default y
+    depends on DT_HAS_ST_STM32L5_PWR_ENABLED
+    select CLK
+    select REGULATOR
+    help
+      Support for VDDIO2 and VDDUSB, the supplies of pins and of the USB
+      transceiver that the STM32L5 PWR keeps isolated until they are
+      declared valid.

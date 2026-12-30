@@ -1,0 +1,57 @@
+# SPDX-FileCopyrightText: 2026 Core Devices LLC
+# SPDX-License-Identifier: Apache-2.0
+
+config WIFI_AIC8800
+    bool "AIC8800 SDIO Wi-Fi controllers"
+    default y
+    depends on DT_HAS_AICSEMI_AIC8800D80_ENABLED
+    select MMC
+    select MMC_SDIO
+    help
+      Support for the AIC8800D80 family of Wi-Fi controllers, the AIC8800D40
+      included, on an SDIO bus. The firmware the controller runs comes from
+      the nonfree libraries and is loaded at every start.
+
+if WIFI_AIC8800
+
+config WIFI_AIC8800_FW
+    bool "Firmware of the standard parts"
+    default y
+    help
+      Carry the firmware of the U02 and U03 revisions.
+
+config WIFI_AIC8800_FW_H
+    bool "Firmware of the H parts"
+    default y
+    help
+      Carry the firmware of the H variant of the U02 and U03 revisions.
+
+config WIFI_AIC8800_RX_BUF_SIZE
+    int "Size of the bus read buffer"
+    default 32768
+    help
+      Size in bytes of the buffer a read from the controller lands in, a
+      multiple of 512. The controller hands over several received frames
+      in one read.
+
+config WIFI_AIC8800_RX_FIFO_SIZE
+    int "Size of the received frames queue"
+    default 16384
+    range 2048 65535
+    help
+      Bytes of received frames kept for the user. Frames that arrive with
+      the queue full are dropped.
+
+config WIFI_AIC8800_STACK_SIZE
+    int "Stack size of the thread"
+    default 2048
+    help
+      Stack size in bytes of the thread that serves the controller.
+
+config WIFI_AIC8800_THREAD_PRIO
+    int "Priority of the thread"
+    default 3
+    help
+      Priority of the thread that serves the controller.
+
+endif # WIFI_AIC8800

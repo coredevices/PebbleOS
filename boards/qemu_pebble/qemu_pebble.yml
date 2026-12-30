@@ -7,3 +7,4 @@ runners:
 cores:
   - m4
   - m33
+  - rv32

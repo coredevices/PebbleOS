@@ -8,15 +8,39 @@ config ETH_DWMAC
     select PINCTRL
     select KERNEL_NOCACHE if CPU_HAS_DCACHE
     help
+      What the versions of the DesignWare Ethernet MAC share, selected by
+      each of them.
+
+config ETH_DWMAC3
+    bool
+    select ETH_DWMAC
+    help
+      The DesignWare Ethernet MAC 10/100, version 3.x, and its MDIO bus,
+      selected by the glue of each SoC. It inserts the checksums of the
+      frames it sends where the glue says the core does.
+
+config ETH_DWMAC4
+    bool
+    select ETH_DWMAC
+    help
       The DesignWare Ethernet QoS MAC, version 4.x, and its MDIO bus,
       selected by the glue of each SoC. It inserts the checksums of the
       frames it sends.
+
+config ETH_DWMAC_GD32
+    bool "GD32 DesignWare Ethernet MAC (DWMAC)"
+    default y
+    depends on DT_HAS_GD_GD32E507_DWMAC_ENABLED
+    select ETH_DWMAC3
+    help
+      The DWMAC of the GD32E507, whose pins select the interface to the
+      PHY. It inserts no checksums, and multiplies the burst length by 4.
 
 config ETH_DWMAC_STM32
     bool "STM32 DesignWare Ethernet QoS (DWMAC)"
     default y
     depends on DT_HAS_ST_STM32_DWMAC_ENABLED
-    select ETH_DWMAC
+    select ETH_DWMAC4
     help
       The DWMAC of the STM32H7: the glue selecting the interface to the
       PHY in SYSCFG, and keeping the SoC out of Stop while the MAC runs.

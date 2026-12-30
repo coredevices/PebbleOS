@@ -201,6 +201,24 @@ PBL_TEST(net_mqtt, connect_name_errors) {
   pbl_test_assert(c == nullptr);
 }
 
+PBL_TEST(net_mqtt, connect_name_in_time) {
+  struct pbl_net_mqtt *c = nullptr;
+
+  // Lookups have the time of connecting, not one of their own
+  s_cfg.host = "broker.example";
+  s_fake_resolve_ticks = PBL_SEC(1).ticks;
+  pbl_test_assert_eq(pbl_net_mqtt_connect(&s_cfg, &c, nullptr, PBL_SEC(2)), -ENOENT);
+  pbl_test_assert_eq(s_fake_num_resolves, 2);
+  pbl_test_assert_eq(s_fake_resolve_timeout, PBL_SEC(2).ticks);
+
+  // Nothing is connected to once it is up
+  fake_sock_resolve(PBL_NET_IPV4, 1);
+  s_fake_resolve_ticks = PBL_SEC(2).ticks;
+  pbl_test_assert_eq(pbl_net_mqtt_connect(&s_cfg, &c, nullptr, PBL_SEC(2)), -ETIMEDOUT);
+  pbl_test_assert_eq(s_fake_num_connects, 0U);
+  pbl_test_assert(c == nullptr);
+}
+
 PBL_TEST(net_mqtt, bad_configs) {
   static const struct pbl_net_mqtt_message wild = {.topic = "a/+"};
   static const struct pbl_net_mqtt_message qos3 = {.topic = "a", .qos = 3U};

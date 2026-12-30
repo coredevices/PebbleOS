@@ -1,0 +1,23 @@
+# SPDX-FileCopyrightText: 2026 Core Devices LLC
+# SPDX-License-Identifier: Apache-2.0
+
+compatible: sifli,sf32lb57-dcmi
+config: CAMERA_SF32LB57_DCMI
+class: camera
+define: PBL_CAMERA_SF32LB57_DCMI_DEFINE
+args:
+  - name: true
+  - reg: 0
+  - irq: 0
+  - clock: 0
+  - reset: 0
+  - pinctrl: default
+  - dma: rx
+  - self: camera_sensor
+    remote: 0
+  - prop: hsync-active
+    child: port/endpoint
+  - prop: vsync-active
+    child: port/endpoint
+  - prop: pclk-sample
+    child: port/endpoint

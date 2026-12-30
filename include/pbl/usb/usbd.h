@@ -83,6 +83,12 @@ struct pbl_usbd_function {
   const void *desc;
   /** Length of @ref desc, in bytes. */
   uint16_t desc_len;
+  /**
+   * Optional, in place of @ref desc and of @ref desc_len. Gives the descriptors of a function
+   * that builds them, as from what a device of the board can do, and their length. First called
+   * from pbl_usbd_enable(), in thread context, it gives the same descriptors every time.
+   */
+  const void *(*get_desc)(uint16_t *len);
   /** Optional. Strings of the descriptors, ASCII, by their index minus 1. */
   const char *const *strings;
   /** Number of @ref strings. */

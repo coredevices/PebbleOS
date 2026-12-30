@@ -1,0 +1,20 @@
+# SPDX-FileCopyrightText: 2026 Core Devices LLC
+# SPDX-License-Identifier: Apache-2.0
+
+config MMC_PL18X
+    bool "ARM PL18x MMCI"
+    default y
+    depends on DT_HAS_ARM_PL18X_ENABLED
+    select CLK
+    select PINCTRL
+    select RESET
+    help
+      Support for the ARM PrimeCell MMCI, in the variant of the ST SDMMC
+      controllers, with their internal DMA.
+
+config MMC_PL18X_IRQ_PRIO
+    int "Interrupt priority"
+    default 1
+    depends on MMC_PL18X
+    help
+      Priority of the controller interrupt.

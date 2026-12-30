@@ -837,8 +837,11 @@ int32_t dls_storage_consume(DataLoggingSession *logging_session, int32_t num_byt
     goto exit;
   }
 
+  // Chunks don't follow item boundaries, so keep consuming until a whole number of items is gone.
+  // Stopping mid-item would make every later read start in the middle of an item.
   bool reset_read_offset = (num_bytes == 0);
-  while (reset_read_offset || consumed_bytes < num_bytes) {
+  while (reset_read_offset || consumed_bytes < num_bytes ||
+         (consumed_bytes % logging_session->item_size) != 0) {
     DLSChunkHeader chunk_hdr;
 
     // Reached the end of the file?

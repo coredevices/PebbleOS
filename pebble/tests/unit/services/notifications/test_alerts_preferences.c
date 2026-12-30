@@ -11,6 +11,7 @@
 #include <fake_spi_flash.h>
 #include <pbl_test.h>
 #include <pebble/services/notifications/alerts_preferences_private.h>
+#include <pebble/shell/prefs.h>
 #include <pebble/shell/prefs_private.h>
 
 #define NOTIF_PREFS_FILE_NAME         "/notifpref"
@@ -18,6 +19,19 @@
 #define PREF_KEY_NOTIF_TEXT_SIZE      "notifTextSize"
 #define PREF_KEY_TEXT_STYLE           "textStyle"
 #define PREF_KEY_NOTIF_WINDOW_TIMEOUT "notifWindowTimeout"
+
+static const char *s_published_key;
+static int s_dnd_updates;
+
+void pbl_wire_publish(struct pbl_wire_channel *channel, void *data) {
+  if (channel == &prefs_chan) {
+    s_published_key = data;
+  }
+}
+
+void do_not_disturb_handle_pref_synced(void) {
+  ++s_dnd_updates;
+}
 
 static void prv_set(const char *file_name, int file_len, const char *key, size_t key_len,
                     const void *val, size_t val_len) {
@@ -48,6 +62,8 @@ static bool prv_notification_text_size_stored(void) {
 }
 
 PBL_TEST_SETUP(alerts_preferences) {
+  s_published_key = nullptr;
+  s_dnd_updates = 0;
   fake_spi_flash_init(0, 0x1000000);
   fake_pfs_mount();
   pbl_fs_format("/");
@@ -148,4 +164,59 @@ PBL_TEST(alerts_preferences, window_timeout_keeps_valid_values) {
   alerts_preferences_init();
   pbl_test_assert(alerts_preferences_get_notification_window_timeout_ms() ==
                   NOTIF_WINDOW_TIMEOUT_INFINITE);
+}
+
+PBL_TEST(alerts_preferences, restore_prefers_canonical_key_over_legacy) {
+  const uint32_t legacy = 45000;
+  prv_set(NOTIF_PREFS_FILE_NAME, NOTIF_PREFS_FILE_LEN, PREF_KEY_NOTIF_WINDOW_TIMEOUT,
+          sizeof(PREF_KEY_NOTIF_WINDOW_TIMEOUT), &legacy, sizeof(legacy));
+  alerts_preferences_init();
+  pbl_test_assert_eq(alerts_preferences_get_notification_window_timeout_ms(), legacy);
+
+  prv_set_notification_window_timeout(30000);
+  alerts_preferences_init();
+  pbl_test_assert_eq(alerts_preferences_get_notification_window_timeout_ms(), 30000);
+}
+
+PBL_TEST(alerts_preferences, sync_uses_exact_key_and_preserves_value_on_error) {
+  uint8_t key[] = PREF_KEY_NOTIF_WINDOW_TIMEOUT;
+  PebbleBlobDBEvent event = {
+    .type = BlobDBEventTypeInsert,
+    .key = key,
+    .key_len = sizeof(key),
+  };
+  const uint32_t legacy = 45000;
+  prv_set_notification_window_timeout(30000);
+  prv_set(NOTIF_PREFS_FILE_NAME, NOTIF_PREFS_FILE_LEN, (const char *)key, sizeof(key), &legacy,
+          sizeof(legacy));
+  alerts_preferences_handle_blob_db_event(&event);
+  pbl_test_assert_eq(alerts_preferences_get_notification_window_timeout_ms(), legacy);
+  pbl_test_assert_str_eq(s_published_key, PREF_KEY_NOTIF_WINDOW_TIMEOUT);
+  pbl_test_assert_eq(s_dnd_updates, 0);
+
+  event.key_len--;
+  alerts_preferences_handle_blob_db_event(&event);
+  pbl_test_assert_eq(alerts_preferences_get_notification_window_timeout_ms(), 30000);
+  s_published_key = nullptr;
+  prv_set(NOTIF_PREFS_FILE_NAME, NOTIF_PREFS_FILE_LEN, (const char *)key, event.key_len, &legacy,
+          1);
+  alerts_preferences_handle_blob_db_event(&event);
+  pbl_test_assert_eq(alerts_preferences_get_notification_window_timeout_ms(), 30000);
+  pbl_test_assert(!s_published_key);
+}
+
+PBL_TEST(alerts_preferences, synced_dnd_state_notifies_scheduler) {
+  uint8_t key[] = "dndManuallyEnabled";
+  const bool enabled = true;
+  prv_set(NOTIF_PREFS_FILE_NAME, NOTIF_PREFS_FILE_LEN, (const char *)key, sizeof(key) - 1, &enabled,
+          sizeof(enabled));
+  PebbleBlobDBEvent event = {
+    .type = BlobDBEventTypeInsert,
+    .key = key,
+    .key_len = sizeof(key) - 1,
+  };
+  alerts_preferences_handle_blob_db_event(&event);
+  pbl_test_assert(alerts_preferences_dnd_is_manually_enabled());
+  pbl_test_assert_eq(s_dnd_updates, 1);
+  pbl_test_assert_str_eq(s_published_key, "dndManuallyEnabled");
 }

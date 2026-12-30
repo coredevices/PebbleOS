@@ -17,8 +17,22 @@
 // Stubs
 ///////////////////////////////////////////////////////////
 
+static bool s_hold_main_calls;
+static void (*s_held_main_call)(void *data);
+
+// Runs the call at once, unless the test holds it to run it later. Only one may wait.
 void main_work_call(void (*callback)(void *data), void *data) {
+  if (s_hold_main_calls) {
+    pbl_test_assert(s_held_main_call == nullptr);
+    s_held_main_call = callback;
+    return;
+  }
   callback(data);
+}
+
+bool pbl_work_submit(struct pbl_workq *q, struct pbl_work *work) {
+  work->fn(work);
+  return true;
 }
 
 PebblePhoneCaller *phone_call_util_create_caller(const char *number, const char *name) {
@@ -330,6 +344,8 @@ static int prv_handle_write(uint8_t chr, const uint8_t *buffer, uint16_t length)
 #define TEST_SIZE  (FILESYSTEM_FILE_TEST_SPACE_END - FILESYSTEM_FILE_TEST_SPACE_BEGIN)
 
 PBL_TEST_SETUP(ancs) {
+  s_hold_main_calls = false;
+  s_held_main_call = nullptr;
   s_block_event_callback = false;
   s_num_requested_notif_attributes = 0;
   s_num_requested_app_attributes = 0;
@@ -600,6 +616,32 @@ PBL_TEST(ancs, notification_dismissal) {
 
   prv_fake_receiving_ns_notification(sizeof(ns_notification), (uint8_t *)&ns_notification);
   pbl_test_assert_eq(fake_kernel_services_notifications_acted_upon_count(), 1);
+}
+
+// Clearing the phone's notifications removes them all at once. They take a single call on Main,
+// which handles one per run.
+PBL_TEST(ancs, removal_burst) {
+  const uint32_t num_removed = 100;
+  NSNotification ns_notification = {
+    .event_id = PBL_BT_ANCS_EVENT_REMOVED,
+    .category_id = PBL_BT_ANCS_CATEGORY_SOCIAL,
+    .category_count = 1,
+  };
+
+  s_hold_main_calls = true;
+  for (uint32_t i = 0; i < num_removed; i++) {
+    prv_fake_receiving_ns_notification(sizeof(ns_notification), (uint8_t *)&ns_notification);
+  }
+  pbl_test_assert_eq(fake_kernel_services_notifications_acted_upon_count(), 0);
+
+  uint32_t num_runs = 0;
+  while (s_held_main_call != nullptr) {
+    void (*callback)(void *data) = s_held_main_call;
+    s_held_main_call = nullptr;
+    callback(nullptr);
+    pbl_test_assert_eq(fake_kernel_services_notifications_acted_upon_count(), ++num_runs);
+  }
+  pbl_test_assert_eq(num_runs, num_removed);
 }
 
 PBL_TEST(ancs, notification_parsing) {

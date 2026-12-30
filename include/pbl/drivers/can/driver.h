@@ -71,8 +71,11 @@ struct pbl_can_ops {
    */
   int (*send)(const struct pbl_can *can, const struct pbl_can_frame *frame,
               pbl_can_tx_callback_t cb, void *arg);
-  /** Abort the frames in flight, which complete with @c -ECANCELED unless they were sent. */
-  void (*abort)(const struct pbl_can *can);
+  /**
+   * Abort the frame given to send() with @p cb and @p arg, which completes with @c -ECANCELED
+   * unless it was sent. Other frames in flight go on, and a frame already done is left alone.
+   */
+  void (*abort)(const struct pbl_can *can, pbl_can_tx_callback_t cb, void *arg);
   /** Get the state and error counters, while started. Returns 0 or a negative errno. */
   int (*get_state)(const struct pbl_can *can, enum pbl_can_bus_state *state,
                    struct pbl_can_err_cnt *cnt);

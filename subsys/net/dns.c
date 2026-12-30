@@ -102,6 +102,38 @@ void pbl_net__dns_set_servers(struct pbl_net__if *nif, uint8_t source,
   memcpy(nif->dns, kept, k * sizeof(kept[0]));
 }
 
+void pbl_net__dns_update_rdnss(struct pbl_net__if *nif, const struct pbl_net_ipv6_addr *addr,
+                               uint32_t lifetime_s) {
+  uint64_t now = pbl_net__now_ms();
+  size_t k = 0U;
+
+  // Those of routers come last: one refreshed goes to the end, so that they keep the order they
+  // are advertised in
+  for (size_t i = 0U; i < PBL_ARRAY_SIZE(nif->dns); i++) {
+    const struct pbl_net__dns_server s = nif->dns[i];
+
+    if (s.source != PBL_NET__DNS_NONE && s.until_ms > now &&
+        !(s.source == PBL_NET__DNS_RDNSS && pbl_net__ipv6_eq(&s.addr.ipv6, addr))) {
+      nif->dns[k++] = s;
+    }
+  }
+  memset(&nif->dns[k], 0, (PBL_ARRAY_SIZE(nif->dns) - k) * sizeof(nif->dns[0]));
+
+  if (lifetime_s == 0U || k == PBL_ARRAY_SIZE(nif->dns)) {
+    return;
+  }
+
+  nif->dns[k] = (struct pbl_net__dns_server){
+    .addr = {.family = PBL_NET_IPV6, .port = DNS_PORT, .ipv6 = *addr},
+    .source = PBL_NET__DNS_RDNSS,
+    .until_ms = lifetime_s == UINT32_MAX ? UINT64_MAX : now + (uint64_t)lifetime_s * 1000U,
+  };
+  // A link-local address says nothing of its link
+  if (pbl_net__ipv6_is_link_local(addr)) {
+    nif->dns[k].addr.scope = nif->index;
+  }
+}
+
 /* Names */
 
 int pbl_net__dns_encode_name(const char *name, uint8_t out[PBL_NET__DNS_NAME_MAX]) {
@@ -178,7 +210,7 @@ bool pbl_net__dns_read_name(const uint8_t *msg, size_t len, size_t *off, uint8_t
     }
 
     if ((l & 0xC0U) != 0U || l > LABEL_MAX || pos + 1U + l > len ||
-        n + 1U + l + 1U > PBL_NET__DNS_NAME_MAX) {
+        n + 1U + l + (l != 0U ? 1U : 0U) > PBL_NET__DNS_NAME_MAX) {
       return false;
     }
 
@@ -395,6 +427,7 @@ size_t pbl_net_get_dns(struct pbl_net_sockaddr *servers, size_t max) {
 static int prv_query(const struct pbl_net_sockaddr *server, const uint8_t *qname, size_t qname_len,
                      uint16_t qtype, struct pbl_net_sockaddr *addrs, size_t max, uint32_t *ttl_s,
                      pbl_timeout_t timeout) {
+  uint64_t deadline = pbl_uptime_ticks() + timeout.ticks;
   uint8_t msg[512];
   uint32_t r;
   uint16_t id;
@@ -426,7 +459,10 @@ static int prv_query(const struct pbl_net_sockaddr *server, const uint8_t *qname
   }
 
   while (ret >= 0) {
-    len = pbl_net_recv(s, msg, sizeof(msg), timeout);
+    uint64_t now = pbl_uptime_ticks();
+
+    len = pbl_net_recv(s, msg, sizeof(msg),
+                       now < deadline ? PBL_TICKS((pbl_tick_t)(deadline - now)) : PBL_NO_WAIT);
     if (len < 0) {
       ret = len == -EAGAIN ? -ETIMEDOUT : len;
       break;

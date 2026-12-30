@@ -32,6 +32,9 @@ if SDK_TOOLS not in sys.path:
 import pebble_project
 from pebble_project import ProjectError
 from pebble_sdk_platform import (
+    ABI_BUILDS,
+    ABIS,
+    EXPERIMENTAL_ABIS,
     PlatformError,
     bezel_platforms,
     bundle_description,
@@ -111,6 +114,12 @@ def _sdk_version(include_dir):
             elif "PROCESS_INFO_CURRENT_SDK_VERSION_MINOR" in line:
                 minor = int(line.split()[2], 16)
     return major, minor
+
+
+def _for_abi(build, abi):
+    """The flexible build that is `build` compiled for another ABI."""
+    shape, color, requires, _ = parse_flexible_name(build)
+    return flexible_name(shape, color, requires, abi)
 
 
 def _installed_platforms(sdk_root):
@@ -415,7 +424,12 @@ def _package_build(lib, platform):
     best = None
     for name in sorted(os.listdir(include_dir)):
         other = parse_flexible_name(name)
-        if not other or other[:2] != parsed[:2] or not set(other[2]) <= set(parsed[2]):
+        if (
+            not other
+            or other[:2] != parsed[:2]
+            or other[3] != parsed[3]
+            or not set(other[2]) <= set(parsed[2])
+        ):
             continue
         if best is None or len(other[2]) > len(parse_flexible_name(best)[2]):
             best = name
@@ -435,9 +449,18 @@ def _required_package_build(lib, platform):
     return build
 
 
+def _first_abi(platform):
+    """The build whose resources a build has: itself, or for a flexible build
+    of another ABI the one of the first it is compiled from."""
+    if parse_flexible_name(platform):
+        return _for_abi(platform, ABIS[0])
+    return platform
+
+
 def _package_resources(project, platform):
     """The resources the project's Pebble packages bring for one platform, as
     {name: .reso path}."""
+    platform = _first_abi(platform)
     resos = {}
     for lib in project["libraries"]:
         media = lib.get("pebble", {}).get("resources", {}).get("media")
@@ -470,6 +493,7 @@ def _package_resource_kinds(project, platform):
     """What the project's Pebble packages bring for a kind or size of
     display beside _package_resources, as {name: [(size, path, variant)]}
     in the form _chosen_pack takes."""
+    platform = _first_abi(platform)
     kinds = {}
     for lib in project.get("libraries", []):
         media = lib.get("pebble", {}).get("resources", {}).get("media")
@@ -536,6 +560,44 @@ def _package_archive(lib, platform):
     scope, _, name = lib["name"].rpartition("/")
     archive = os.path.join(lib["path"], "binaries", platform, scope, f"lib{name}.a")
     return archive if os.path.exists(archive) else None
+
+
+def _abi_builds(asked, sdk_root, platforms, libraries, flexible):
+    """What a project is also built for beside the first ABI, as {ABI: its
+    builds}: each of its flexible binaries, for every other ABI the SDK has.
+    One no watch runs yet is only built when asked for."""
+    unknown = sorted(set(asked) - set(ABIS[1:]))
+    if unknown:
+        raise ProjectError(
+            f"PEBBLE_ABIS names {', '.join(unknown)}: pick from {', '.join(ABIS[1:])}"
+        )
+    if asked and not flexible:
+        raise ProjectError(
+            "PEBBLE_ABIS: only a flexible project is built for other ABIs"
+        )
+    flexible_builds = [
+        p for p in platforms if pebble_platforms[p]["DESCRIPTOR"].get("flexible")
+    ]
+    builds = {}
+    for abi in ABIS[1:]:
+        if abi in EXPERIMENTAL_ABIS and abi not in asked:
+            continue
+        names = [_for_abi(p, abi) for p in flexible_builds]
+        if not names:
+            continue
+        missing = None
+        if not os.path.isfile(os.path.join(sdk_root, abi, "lib", "libpebble.a")):
+            missing = f"This SDK cannot build for {abi}"
+        for lib in libraries:
+            if "pebble" in lib and any(_package_build(lib, n) is None for n in names):
+                missing = f"The Pebble package '{lib['name']}' is not built for {abi}"
+        if missing and abi in asked:
+            raise ProjectError(missing)
+        if missing:
+            _warn(f"{missing}: not building for it")
+            continue
+        builds[abi] = names
+    return builds
 
 
 def configure(args):
@@ -614,6 +676,11 @@ def configure(args):
     # In the order they are asked for; an entry may ask for capabilities, and
     # so for several platforms.
     requested = info.get("targetPlatforms") or installed
+    # The ABI this build compiles for: another than the first in the build
+    # the first one's makes for it, of the flexible binaries alone.
+    abi = args.abi or ABIS[0]
+    if abi not in ABIS:
+        raise ProjectError(f"PEBBLE_ABI is {abi}: pick from {', '.join(ABIS)}")
     app_memory = _app_memory(info)
     _max_display(info)
     platforms, names = [], []
@@ -626,6 +693,8 @@ def configure(args):
         # What installs the pbw only knows platforms by name.
         names = [p for p in platforms if p in pebble_platforms]
     else:
+        if abi != ABIS[0]:
+            raise ProjectError("Only a flexible project is built for another ABI")
         for selector in requested:
             matched = [p for p in installed if platform_matches(p, [selector])]
             platforms += [p for p in matched if p not in platforms]
@@ -634,6 +703,12 @@ def configure(args):
             names += [n for n in ([selector] if by_name else matched) if n not in names]
     if "targetPlatforms" in info:
         info["targetPlatforms"] = names
+    if abi != ABIS[0]:
+        platforms = [
+            _for_abi(p, abi)
+            for p in platforms
+            if pebble_platforms[p]["DESCRIPTOR"].get("flexible")
+        ]
     if args.platforms:
         unknown = sorted(set(args.platforms) - set(platforms))
         if unknown:
@@ -658,12 +733,21 @@ def configure(args):
     ):
         _bezel_note(platforms, installed)
 
+    abi_builds = {}
+    if abi == ABIS[0] and project_type in ("app", "package"):
+        abi_builds = _abi_builds(
+            args.abis or [], sdk_root, platforms, libraries, info.get("flexible")
+        )
+
     platform_info = {}
     for p in platforms:
         desc = pebble_platforms[p]
         include_dir = sdk_component(sdk_root, p, "include")
+        if include_dir is None:
+            raise ProjectError(f"This SDK cannot build for {desc['ABI']}")
         major, minor = _sdk_version(include_dir)
         platform_info[p] = {
+            "abi": desc["ABI"],
             "sdk_include": include_dir,
             "sdk_lib": sdk_component(sdk_root, p, "lib"),
             "sdk_version": [major, minor],
@@ -712,6 +796,9 @@ def configure(args):
         "message_keys": message_keys,
         "block_message_keys": block_keys,
         "platforms": platform_info,
+        "abi": abi,
+        # The builds for the other ABIs, each in <build>/abi/<ABI>.
+        "abi_builds": abi_builds,
     }
     # Which file each resource comes from on each platform. Recorded here, so
     # that a different pick (a ~color variant added, say) rebuilds them.
@@ -810,6 +897,16 @@ def configure(args):
     emit("PEBBLE_PROJECT_NAME", info["name"])
     emit("PEBBLE_FLEXIBLE", bool(info.get("flexible")))
     emit("PEBBLE_PLATFORMS", platforms)
+    emit("PEBBLE_ABI", abi)
+    emit("PEBBLE_ABI_NESTED", abi != ABIS[0])
+    emit("PEBBLE_ABI_TOOLCHAIN", ABI_BUILDS[abi]["toolchain"])
+    emit("PEBBLE_ABI_PREFIXES", list(ABI_BUILDS[abi]["prefixes"]))
+    emit("PEBBLE_ABI_FLAGS", ABI_BUILDS[abi]["flags"] + ABI_BUILDS[abi]["app_flags"])
+    emit("PEBBLE_ABI_LINK_FLAGS", ABI_BUILDS[abi]["link_flags"])
+    emit("PEBBLE_ABI_LIBRARIES", ABI_BUILDS[abi]["libraries"])
+    emit("PEBBLE_EXTRA_ABIS", list(abi_builds))
+    for other, builds in abi_builds.items():
+        emit(f"PEBBLE_ABI_{other}_PLATFORMS", builds)
     emit("PEBBLE_MESSAGE_KEYS", bool(message_keys))
     emit("PEBBLE_ENABLE_MULTI_JS", bool(info.get("enableMultiJS", False)))
     emit("PEBBLE_JS_ENTRY", (info.get("main") or {}).get("pkjs", ""))
@@ -1279,14 +1376,7 @@ def binary(args):
         [
             args.objcopy,
             "-S",
-            "-R",
-            ".stack",
-            "-R",
-            ".priv_bss",
-            "-R",
-            ".bss",
-            "-R",
-            ".retained",
+            *(arg for name in inject_metadata.REMOVED_SECTIONS for arg in ("-R", name)),
             "-O",
             "binary",
             args.elf,
@@ -1304,6 +1394,8 @@ def binary(args):
         allow_js=args.has_js,
         has_worker=args.has_worker,
         max_binary_size=platform["max_app_binary_size"],
+        relocations=ABI_BUILDS[platform["abi"]]["relocations"],
+        relative=ABI_BUILDS[platform["abi"]]["relative"],
     )
 
     ram = sum(size(args.elf))
@@ -1487,6 +1579,33 @@ def bundle(args):
             }
         )
 
+    # The same binaries compiled for the other ABIs, each with the resources
+    # of the one it is compiled from.
+    for abi, builds in project.get("abi_builds", {}).items():
+        nested_dir = os.path.join(project["build_dir"], "abi", abi)
+        nested = _load_project(os.path.join(nested_dir, "pebble", "project.json"))
+        for build in builds:
+            first = _for_abi(build, ABIS[0])
+            pinfo = nested["platforms"][build]
+            worker = os.path.join(nested_dir, build, "pebble-worker.bin")
+            binaries.append(
+                {
+                    "watchapp": os.path.join(nested_dir, build, "pebble-app.bin"),
+                    "worker_bin": worker
+                    if manifest["platforms"][first].get("worker")
+                    else None,
+                    "resources": None,
+                    "resources_directory": project["platforms"][first]["bundle_dir"],
+                    "sdk_version": dict(zip(("major", "minor"), pinfo["sdk_version"])),
+                    "subfolder": pinfo["bundle_dir"],
+                    "platform": bundle_description(
+                        build,
+                        project["info"].get("appMemory"),
+                        project["info"].get("maxDisplay"),
+                    ),
+                }
+            )
+
     project_dir = project["project_dir"]
     mkbundle.make_watchapp_bundle(
         timestamp=timestamp,
@@ -1534,6 +1653,17 @@ def package(args):
         with open(os.path.join(build_dir, platform, "package_resources.json")) as f:
             resources.update(dict(json.load(f)))
 
+    # The archives for the other ABIs. Their resources are those of the
+    # build each is compiled from.
+    for abi, builds in project.get("abi_builds", {}).items():
+        nested_dir = os.path.join(build_dir, "abi", abi)
+        for build in builds:
+            includes[os.path.join(name, build, "src", "resource_ids.auto.h")] = (
+                os.path.join(nested_dir, build, "src", "resource_ids.auto.h")
+            )
+            archive = os.path.join(build, scope, f"lib{base_name}.a")
+            binaries[archive] = os.path.join(nested_dir, archive)
+
     js_root = os.path.join(project_dir, "src", "js")
     js_files = {}
     for source in args.js:
@@ -1558,7 +1688,13 @@ def main():
     p.add_argument("--sdk", required=True)
     p.add_argument("--project-dir", required=True)
     p.add_argument("--build-dir", required=True)
-    p.add_argument("--platforms", type=lambda s: [x for x in s.split(";") if x])
+
+    def names(s):
+        return [x for x in s.replace(",", ";").split(";") if x]
+
+    p.add_argument("--platforms", type=names)
+    p.add_argument("--abi")
+    p.add_argument("--abis", type=names)
     p.add_argument("--timestamp", type=int)
     p.set_defaults(func=configure)
 

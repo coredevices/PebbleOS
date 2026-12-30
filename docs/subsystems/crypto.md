@@ -50,14 +50,14 @@ always finishes in software, so callers never see a failure.
 `CONFIG_CRYPTO_SELFTEST` (off by default) checks the accelerators with known
 answers fed through the hardware hooks, independently of any driver: the FIPS
 180-4 one-block and two-block SHA-256 examples, the latter in one request and
-resumed across two, and the FIPS 197 examples for every AES key size, both
-ways. Each algorithm is checked before its first hardware use; one whose
+resumed across two, and the FIPS 197 examples for every AES key size the
+accelerator takes, both ways. Each algorithm is checked before its first hardware use; one whose
 accelerator returns a wrong result logs an error and stays in software from
 then on.
 
 It also provides `pbl_crypto_selftest()` (`include/pbl/crypto/selftest.h`), to
 run the check on demand. It returns 0, `-EIO` on a wrong result or `-ENODEV`
-without a ready accelerator.
+without a ready accelerator, or one that takes no AES key size.
 
 ## Shell
 

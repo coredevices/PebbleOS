@@ -120,6 +120,22 @@ Documentation:
     - include/pbl/drivers/bt_hci.h
     - include/pbl/drivers/bt_hci/
 
+"Drivers: Camera":
+  status: maintained
+  maintainers:
+    - gmarull
+  files:
+    - boards/addons/dvp_*/
+    - docs/addons/dvp_*/
+    - docs/drivers/camera.md
+    - docs/drivers/camera_sensor.md
+    - docs/samples/drivers/camera.md
+    - drivers/camera/
+    - include/pbl/drivers/camera.h
+    - include/pbl/drivers/camera/
+    - samples/drivers/camera/
+    - tests/unit/drivers/camera/
+
 "Drivers: CAN":
   status: maintained
   maintainers:
@@ -162,6 +178,17 @@ Documentation:
     - drivers/crypto/
     - include/pbl/drivers/crypto.h
     - include/pbl/drivers/crypto/
+
+"Drivers: DAC":
+  status: maintained
+  maintainers:
+    - gmarull
+  files:
+    - docs/drivers/dac.md
+    - drivers/dac/
+    - include/pbl/drivers/dac.h
+    - include/pbl/drivers/dac/
+    - tests/unit/drivers/dac/
 
 "Drivers: Device model":
   status: maintained
@@ -337,6 +364,17 @@ Documentation:
   files:
     - drivers/memc/
     - include/pbl/drivers/memc/
+
+"Drivers: MMC":
+  status: maintained
+  maintainers:
+    - gmarull
+  files:
+    - docs/drivers/mmc.md
+    - drivers/mmc/
+    - include/pbl/drivers/mmc.h
+    - include/pbl/drivers/mmc/
+    - tests/unit/drivers/mmc/
 
 "Drivers: Multi-function devices":
   status: maintained
@@ -685,6 +723,20 @@ Pebble:
     - docs/pebble/
     - docs/sdk/
     - pebble/
+
+"Platforms: GigaDevice":
+  status: maintained
+  maintainers:
+    - gmarull
+  files:
+    - boards/gd32*/
+    - docs/boards/gd32*/
+    - drivers/**/*gd32*
+    - dts/bindings/**/gd,*
+    - dts/gd/
+    - include/dt-bindings/**/gd,*
+    - include/pbl/drivers/**/*gd32*
+    - soc/gd/
 
 "Platforms: Native":
   status: maintained
@@ -1135,6 +1187,13 @@ Tests:
     - gmarull
   files:
     - third_party/fff/
+
+"Third-party: hostap":
+  status: maintained
+  maintainers:
+    - gmarull
+  files:
+    - third_party/hostap/
 
 "Third-party: Iconography":
   status: maintained

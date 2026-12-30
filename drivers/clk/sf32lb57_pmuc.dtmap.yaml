@@ -14,6 +14,8 @@ args:
   - clock: hxt48
   - clock: lxt32
     optional: true
+  - pinctrl: default
+    default: nullptr
   - assigned-clocks: PBL_CLK_ASSIGNED
     optional: true
 ids:

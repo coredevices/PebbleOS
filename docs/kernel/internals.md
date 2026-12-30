@@ -20,7 +20,7 @@ debug.c        thread walk, saved PC and return address, stack and run-time stat
 kernel.h       the interface between the objects, the scheduler and the arch
 arch/arch.h    what an arch must provide
 arch/arm/      Cortex-M port: context switch, SVC, MPU, idle
-arch/riscv/    RISC-V port: trap entry, context switch, CLIC
+arch/riscv/    RISC-V port: trap entries, context switch, CLIC and PLIC
 arch/posix/    host port: threads are pthreads, time is virtual; for tests
 kernel_test.h  harness entry points used by tests/unit/kernel
 ```
@@ -132,11 +132,14 @@ the vendor's directory, `kernel/arch/riscv/vendor/<vendor>`, provides:
 | Capability | Meaning |
 | --- | --- |
 | `RISCV_CLIC` | A CLIC, vectoring every line in hardware through `mtvt`. `RISCV_CLIC_INTCTL_BITS` and `RISCV_CLIC_IRQ_OFFSET` give the level bits it implements and the `mcause` code of its first line. |
+| `RISCV_PLIC` | A PLIC for the lines, next to the timer and software interrupts of the core, all trapping to `mtvec`. `RISCV_PLIC_PRIORITIES` gives the priorities it implements. |
 | `RISCV_HW_STACKING` | On an interrupt, the core stacks `ra`, `t0`-`t2` and `a0`-`a5`, then the `mcause` and `mepc` of the trap it was in. `mret` returns as the current `mcause` and `mepc` say, then takes them all back. Bit 0 of the stacked `mepc` tells that the core moved `sp` 4 bytes down first, to align the frame on 8. |
 | `RISCV_WFI_NEEDS_MIE` | The core only wakes from `wfi` with interrupts unmasked. The trap entry returns the interrupt that ends the idle `wfi` to the idle code, masked and still pending, so it is taken once idling is over, as on a core that wakes masked. |
 | `RISCV_CPU_CYCLE_COUNTER` | `mcycle` does not count: the CPU provides the cycle counter. |
 
-The trap entry (`kernel/arch/riscv/trap.S`) handles cores with a CLIC that
+A core has a CLIC or a PLIC, and each has its trap entry.
+
+The one for a CLIC (`kernel/arch/riscv/trap.S`) handles cores that
 stack in hardware. Every `mtvt` entry is the trap entry, which faults on
 exceptions and otherwise calls the line's `pbl_isr_<n>` from
 `arch_riscv_irq_table`, on the ISR stack for the outermost interrupt, with
@@ -154,10 +157,26 @@ take the switch a few cycles after unmasking: a thread that unmasks with one
 pending waits for it (`riscv_cpu_switch_pending()`), or it would run on past
 where it blocked.
 
-The Nordic VPR (`CPU_NORDIC_VPR`) has all four capabilities. Its vendor
+The one for a PLIC (`kernel/arch/riscv/trap_plic.S`) handles RV32I cores
+that stack nothing: it stacks `ra`, `t0`-`t6` and `a0`-`a7` itself. The
+machine timer is interrupt 0, which is no PLIC source, and the others are
+the PLIC sources of their number, claimed one after the other on the ISR
+stack (`kernel/arch/riscv/plic.c`). Handlers run with interrupts masked, so
+`PBL_IRQ_CONNECT()` priorities, mapped to the PLIC's with 0 the most urgent,
+only order the lines pending together, and there is no thread switch to keep
+from preempting a handler: the switch is the software interrupt of the core,
+which the CPU raises too, and it stacks `s0`-`s11` and `mepc` below the frame.
+
+The Nordic VPR (`CPU_NORDIC_VPR`) has a CLIC and the three capabilities
+below it. Its vendor
 directory, `kernel/arch/riscv/vendor/nordic`, raises the switch through a VEVIF
 task, the last one, and counts cycles with VTIM, its two 16-bit timers combined,
 both custom CSRs.
+
+The QEMU rv32 CPU (`CPU_QEMU_RV32`) is an RV32IMAC core with a PLIC. Its
+vendor directory, `kernel/arch/riscv/vendor/qemu`, raises the switch through
+the software interrupt of its CLINT, and counts cycles with the CLINT timer,
+which follows real time where `mcycle` follows the host.
 
 ## POSIX arch and tests
 

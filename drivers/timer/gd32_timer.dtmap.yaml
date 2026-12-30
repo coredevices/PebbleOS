@@ -1,0 +1,15 @@
+# SPDX-FileCopyrightText: 2026 Core Devices LLC
+# SPDX-License-Identifier: Apache-2.0
+
+compatible: gd,gd32e507-timer
+config: TIMER_GD32_TIMER
+class: [clocksource, clockevent]
+define: PBL_TIMER_GD32_TIMER_DEFINE
+symbol:
+  clocksource: "{sym}_cs"
+  clockevent: "{sym}_ce"
+args:
+  - name: true
+  - reg: 0
+  - irq: 0
+  - clock: 0

@@ -178,11 +178,9 @@ static void prv_settings_window_load(Window *window) {
   status_bar_layer_set_separator_mode(status_layer, OPTION_MENU_STATUS_SEPARATOR_MODE);
   layer_add_child(&data->window.layer, status_bar_layer_get_layer(status_layer));
 
+  // Round: full height so rows reach the bottom edge, under the status bar at the top
   GRect bounds = grect_inset(data->window.layer.bounds,
-                             (GEdgeInsets){
-                               .top = STATUS_BAR_LAYER_HEIGHT,
-                               .bottom = PBL_IF_RECT_ELSE(0, STATUS_BAR_LAYER_HEIGHT),
-                             });
+                             (GEdgeInsets){.top = PBL_IF_RECT_ELSE(STATUS_BAR_LAYER_HEIGHT, 0)});
 
   // Create the menu
   MenuLayer *menu_layer = &data->menu_layer;
@@ -202,7 +200,8 @@ static void prv_settings_window_load(Window *window) {
       menu_layer, shell_prefs_get_menu_scroll_vibe_behavior() == MenuScrollVibeOnWrapAround);
   menu_layer_set_scroll_vibe_on_blocked(
       menu_layer, shell_prefs_get_menu_scroll_vibe_behavior() == MenuScrollVibeOnLocked);
-  layer_add_child(&data->window.layer, menu_layer_get_layer(menu_layer));
+  layer_insert_below_sibling(menu_layer_get_layer(menu_layer),
+                             status_bar_layer_get_layer(status_layer));
 
   SettingsCallbacks *callbacks = prv_get_current_callbacks(data);
   if (callbacks->get_initial_selection) {

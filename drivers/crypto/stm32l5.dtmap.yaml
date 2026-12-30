@@ -1,0 +1,11 @@
+# SPDX-FileCopyrightText: 2026 Core Devices LLC
+# SPDX-License-Identifier: Apache-2.0
+
+compatible: st,stm32l5-aes
+config: CRYPTO_STM32L5
+class: crypto
+define: PBL_CRYPTO_STM32L5_DEFINE
+args:
+  - name: true
+  - reg: 0
+  - clock: 0

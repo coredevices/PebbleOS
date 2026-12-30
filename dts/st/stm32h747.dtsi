@@ -2,7 +2,7 @@
 // SPDX-License-Identifier: (GPL-2.0-only OR BSD-2-Clause)
 
 // The STM32H747, with its Cortex-M7 and its Cortex-M4
-#include "stm32h7.dtsi"
+#include "stm32h74x.dtsi"
 
 / {
 	cpus {
@@ -54,23 +54,28 @@
 			status = "disabled";
 		};
 
-		pwr: power-config@58024800 {
-			compatible = "st,stm32h747-pwr";
-			reg = <0x58024800 0x400>;
-
-			usb33: usb33 {
-				regulator-name = "usb33";
-			};
+		dsi: dsi@50000000 {
+			compatible = "st,stm32-dsi";
+			reg = <0x50000000 0x800>;
+			interrupts = <123>;
+			clocks = <&rcc DSI_CK>, <&clk_hse>, <&rcc LTDC_CK>;
+			clock-names = "pclk", "ref", "px_clk";
+			resets = <&rcc STM32H7_APB3_RESET(DSI)>;
+			#address-cells = <1>;
+			#size-cells = <0>;
+			status = "disabled";
 		};
 	};
 };
 
-&rcc {
-	st,syscfg = <&pwr>;
+// With the step-down converter and the Cortex-M4 on top of the PWR of the series
+&pwr {
+	compatible = "st,stm32h747-pwr", "st,stm32h743-pwr";
 };
 
-&rtc {
-	st,syscfg = <&pwr 0x00 0x100>;
+// The locks and the doorbells between the cores
+&hsem {
+	status = "okay";
 };
 
 // Both cores configure pins on the ports they share
@@ -78,7 +83,36 @@
 	hwlocks = <&hsem 2>;
 };
 
-// Both cores set the triggers of the lines and route them from the ports
+// Both cores set the triggers of the lines and route them from the ports. The lines of the
+// series, then those between the cores.
 &exti {
 	hwlocks = <&hsem 3>;
+	interrupts-extended =
+		// 0 to 15: the pins
+		<&nvic 6>, <&nvic 7>, <&nvic 8>, <&nvic 9>, <&nvic 10>,
+		<&nvic 23>, <&nvic 23>, <&nvic 23>, <&nvic 23>, <&nvic 23>,
+		<&nvic 40>, <&nvic 40>, <&nvic 40>, <&nvic 40>, <&nvic 40>, <&nvic 40>,
+		// 16 to 21: PVD and AVD, RTC alarms, tamper, timestamp and LSE CSS, RTC wakeup, COMP1
+		// and COMP2
+		<&nvic 1>, <&nvic 41>, <&nvic 2>, <&nvic 3>, <&nvic 137>, <&nvic 137>,
+		// 22 to 41
+		<0>, <0>, <0>, <0>, <0>, <0>, <0>, <0>, <0>, <0>,
+		<0>, <0>, <0>, <0>, <0>, <0>, <0>, <0>, <0>, <0>,
+		// 42: MDIOS wakeup
+		<&nvic 119>,
+		// 43 to 46
+		<0>, <0>, <0>, <0>,
+		// 47 and 48: LPTIM1 and LPTIM2
+		<&nvic 93>, <&nvic 138>,
+		// 49 to 54
+		<0>, <0>, <0>, <0>, <0>, <0>,
+		// 55 to 60: the wakeup pins
+		<&nvic 149>, <&nvic 149>, <&nvic 149>, <&nvic 149>, <&nvic 149>, <&nvic 149>,
+		// 61 to 76
+		<0>, <0>, <0>, <0>, <0>, <0>, <0>, <0>,
+		<0>, <0>, <0>, <0>, <0>, <0>, <0>, <0>,
+		// 77 and 78: HSEM1 and HSEM2, the semaphores of each core
+		<&nvic 125>, <&nvic 126>,
+		// 79 and 80: the SEV of each core, to the other one
+		<&nvic 65>, <&nvic 64>;
 };

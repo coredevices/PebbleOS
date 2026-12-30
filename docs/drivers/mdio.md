@@ -16,4 +16,4 @@ part of the Ethernet controller, as a child node of it.
 
 | Driver | Compatible | Kconfig |
 | --- | --- | --- |
-| DesignWare Ethernet QoS MDIO | `snps,dwmac-mdio` | `CONFIG_ETH_DWMAC` |
+| DesignWare Ethernet MDIO | `snps,dwmac-mdio` | `CONFIG_ETH_DWMAC` |

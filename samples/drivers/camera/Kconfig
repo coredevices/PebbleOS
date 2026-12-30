@@ -1,0 +1,25 @@
+# SPDX-FileCopyrightText: 2026 Core Devices LLC
+# SPDX-License-Identifier: Apache-2.0
+
+mainmenu "Camera sample"
+
+source "Kconfig.pebbleos"
+
+config SAMPLE_CAMERA_MAX_FRAME_SIZE
+    int "Largest frame, in bytes"
+    default 153600
+    help
+      Size of each of the two buffers of the sample: it captures in the first
+      mode of the camera whose frames fit, at a byte per pixel for JPEG.
+
+config SAMPLE_CAMERA_FORMAT
+    string "Pixel format"
+    help
+      Name of the pixel format to capture in, as "yuyv" or "jpeg": the sample
+      then takes the first mode of that format. Any format if empty.
+
+config SAMPLE_CAMERA_DUMP
+    bool "Print the last frame"
+    help
+      Print the last frame captured in hexadecimal, 32 bytes per line, between
+      "camera: frame begin" and "camera: frame end".

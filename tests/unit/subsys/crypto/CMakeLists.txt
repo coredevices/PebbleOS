@@ -58,8 +58,9 @@ pbl_unit_test(test_aes_hw
     CONFIG_CRYPTO_LOG_LEVEL=0
 )
 
-# The self-test against a fake accelerator that is correct, wrong for SHA-256, or not ready
-foreach(mode ok wrong absent)
+# The self-test against a fake accelerator that is correct, wrong for SHA-256, without 192-bit
+# AES keys, or not ready
+foreach(mode ok wrong no192 absent)
   pbl_unit_test(test_crypto_selftest_${mode}
     SOURCE test_crypto_selftest.c
     SOURCES

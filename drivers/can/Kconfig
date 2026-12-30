@@ -17,6 +17,8 @@ if CAN
 
 rsource "Kconfig.ipms_canfd"
 rsource "Kconfig.pac55xx"
+rsource "Kconfig.stm32_bxcan"
+rsource "Kconfig.m_can"
 
 config CAN_SOCKETCAN
     bool "SocketCAN"

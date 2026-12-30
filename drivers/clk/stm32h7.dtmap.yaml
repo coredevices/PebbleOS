@@ -25,5 +25,10 @@ args:
       bypass: PBL_CLK_STM32H7_SUPPLY_BYPASS
   - clock: 0
   - clock: 1
+  - flag: st,hse-bypass
+  - compatible: true
+    values:
+      st,stm32h723-rcc: PBL_CLK_STM32H7_PART_H723
+    default: PBL_CLK_STM32H7_PART_H743
   - assigned-clocks: PBL_CLK_ASSIGNED
     optional: true

@@ -1,0 +1,138 @@
+name: Test (app SDK)
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+    branches: [main, '*-branch']
+
+jobs:
+  changes-test-sdk:
+    runs-on: ubuntu-24.04
+    permissions:
+      pull-requests: read
+    outputs:
+      should-test: ${{ github.event_name == 'push' || steps.filter.outputs.src == 'true' }}
+    steps:
+      - uses: dorny/paths-filter@v4
+        if: github.event_name == 'pull_request'
+        id: filter
+        with:
+          filters: |
+            src:
+              - '.github/actions/**'
+              - '.github/workflows/test-sdk.yml'
+              - 'cmake/**'
+              - 'include/pbl/loader/**'
+              - 'pebble/**'
+              - 'tests/integration/**'
+              - 'subsys/loader/**'
+              - 'SDK_VERSION'
+              - 'pbl.yml'
+              - 'requirements.txt'
+
+  test-sdk:
+    needs: changes-test-sdk
+    if: needs.changes-test-sdk.outputs.should-test == 'true'
+    runs-on: ubuntu-24.04
+
+    container:
+      image: ghcr.io/coredevices/pebbleos-docker:v23
+
+    steps:
+      - name: Mark Github workspace as safe
+        run: git config --system --add safe.directory "${GITHUB_WORKSPACE}"
+
+      - name: Checkout
+        uses: actions/checkout@v7
+        with:
+          fetch-depth: 0
+
+      - name: Fetch tags
+        run: git fetch --tags --force
+
+      - name: Rebase onto target branch
+        uses: ./.github/actions/rebase
+        with:
+          submodules: true
+
+      - name: Restore the compiler cache
+        uses: ./.github/actions/ccache
+        with:
+          key: test-sdk
+
+      - name: Install dependencies
+        run: |
+          # QEMU links SDL even when run headless.
+          apt-get update
+          apt-get install -y --no-install-recommends libsdl2-2.0-0
+          pip install -U pip
+          pip install -r requirements.txt
+
+      # An app build takes its compilers from PATH.
+      - name: Put the toolchains on PATH
+        run: |
+          for toolchain in arm-pebbleos-eabi riscv64-pebbleos-elf; do
+            test -x "/opt/pebbleos-sdk/$toolchain/bin/$toolchain-gcc"
+            echo "/opt/pebbleos-sdk/$toolchain/bin" >> "$GITHUB_PATH"
+          done
+
+      - name: Run the SDK tools' tests
+        run: python -m pytest pebble/tools/tests
+
+      # One platform is enough to build apps with: a flexible app is built
+      # for every display, and for the other ABIs.
+      - name: Build the app SDK
+        run: pbl sdk 0.0.0 --platform emery --abi rv32imc
+
+      - name: Build apps with the SDK and run them
+        run: >
+          python -m pytest pebble/tests/sdk
+          --sdk build-sdk/sdk-core/pebble
+          --api build-sdk/emery/pebble/pebble_api.json
+
+      # A firmware of each ABI, to send an app to.
+      - name: Build the firmware of each ABI
+        run: |
+          for core in m33 rv32; do
+            pbl -b "build-$core" configure --board "qemu_pebble/$core" \
+              -DCONFIG_NIMBLE_HCI_DRIVER=y pebble/apps/normal
+            pbl -b "build-$core" build qemu_image_micro qemu_image_spi
+          done
+
+      - name: Save the compiler cache
+        uses: ./.github/actions/ccache-save
+        with:
+          key: test-sdk
+
+      - name: Install an app on each firmware
+        env:
+          PEBBLE_SDK: ${{ github.workspace }}/build-sdk/sdk-core/pebble
+        run: |
+          cmake -S pebble/tests/sdk/fixtures/app -B build-app -G Ninja -DPEBBLE_ABIS=rv32imc
+          cmake --build build-app
+          for core in m33 rv32; do
+            pbl -b "build-$core" itest --no-build --bt-hci virtual --integration \
+              --app-bundle "$PWD/build-app/app.pbb" \
+              --junitxml "build-$core/app-install.xml" \
+              pebble/tests/integration/bluetooth/test_app_install.py
+            # Both have to have run: one that is skipped says nothing
+            python3 -c 'import sys, xml.etree.ElementTree as e; s = next(e.parse(sys.argv[1]).iter("testsuite")).attrib; sys.exit((s["tests"], s["skipped"]) != ("2", "0"))' "build-$core/app-install.xml"
+          done
+
+      - name: Store integration test results
+        uses: actions/upload-artifact@v7
+        if: failure()
+        with:
+          name: itest-results-test-sdk
+          path: build-*/itest
+
+  test-sdk-status:
+    needs: [changes-test-sdk, test-sdk]
+    if: always()
+    runs-on: ubuntu-24.04
+    steps:
+      - if: needs.changes-test-sdk.result != 'success'
+        run: exit 1
+      - if: needs.test-sdk.result == 'failure' || needs.test-sdk.result == 'cancelled'
+        run: exit 1
