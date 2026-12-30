@@ -17,13 +17,14 @@
 #include <pebble/applib/app_malloc.h>
 #include <pebble/apps/system/settings/menu.h>
 #include <pebble/apps/system/settings/option_menu.h>
+#include <pebble/graphics/ui/number_window.h>
 #include <pebble/services/clock.h>
 #include <pebble/services/light.h>
 #include <pebble/shell/prefs.h>
 #include <pebble/ui/time_range_selection_window.h>
 #include <pebble/ui/ui.h>
 
-// Same colors as the phone app offers
+// The phone app's quick picks. Any other color is edited channel by channel
 static const uint32_t s_colors[] = {
   0xFF0000,
   0xFF7F00,
@@ -40,10 +41,21 @@ static const uint32_t s_colors[] = {
 };
 
 static const char *s_color_labels[] = {
-  pbl_i18n_noop("Red"),  pbl_i18n_noop("Orange"),     pbl_i18n_noop("Yellow"),
-  pbl_i18n_noop("Lime"), pbl_i18n_noop("Green"),      pbl_i18n_noop("Cyan"),
-  pbl_i18n_noop("Blue"), pbl_i18n_noop("Purple"),     pbl_i18n_noop("Magenta"),
-  pbl_i18n_noop("Pink"), pbl_i18n_noop("Warm White"), pbl_i18n_noop("Cool White"),
+  pbl_i18n_noop("Red"),    pbl_i18n_noop("Orange"),     pbl_i18n_noop("Yellow"),
+  pbl_i18n_noop("Lime"),   pbl_i18n_noop("Green"),      pbl_i18n_noop("Cyan"),
+  pbl_i18n_noop("Blue"),   pbl_i18n_noop("Purple"),     pbl_i18n_noop("Magenta"),
+  pbl_i18n_noop("Pink"),   pbl_i18n_noop("Warm White"), pbl_i18n_noop("Cool White"),
+  pbl_i18n_noop("Custom"),
+};
+
+#define CUSTOM_COLOR_INDEX PBL_ARRAY_SIZE(s_colors)
+#define CHANNEL_MAX        255
+#define CHANNEL_COUNT      3
+
+static const char *s_channel_labels[CHANNEL_COUNT] = {
+  pbl_i18n_noop("Red"),
+  pbl_i18n_noop("Green"),
+  pbl_i18n_noop("Blue"),
 };
 
 typedef enum {
@@ -59,6 +71,9 @@ typedef struct {
   TimeRangeSelectionWindowData hours_window;
   bool hours_window_initialized;
   bool night_color_selected;
+  NumberWindow channel_window;
+  uint8_t channels[CHANNEL_COUNT];
+  uint8_t channel;
   char hours_buffer[24];
 } BacklightColorData;
 
@@ -68,13 +83,11 @@ static int prv_color_index(uint32_t color) {
       return (int)i;
     }
   }
-  // The phone can set any color
-  return OPTION_MENU_CHOICE_NONE;
+  return (int)CUSTOM_COLOR_INDEX;
 }
 
 static const char *prv_color_label(uint32_t color) {
-  const int index = prv_color_index(color);
-  return (index == OPTION_MENU_CHOICE_NONE) ? pbl_i18n_noop("Custom") : s_color_labels[index];
+  return s_color_labels[prv_color_index(color)];
 }
 
 static void prv_refresh(void) {
@@ -82,27 +95,96 @@ static void prv_refresh(void) {
   settings_menu_mark_dirty(SettingsMenuItemDisplay);
 }
 
-static void prv_color_select(OptionMenu *option_menu, int selection, void *context) {
-  BacklightColorData *data = settings_option_menu_get_context(context);
+static uint32_t prv_selected_color(const BacklightColorData *data) {
+  return data->night_color_selected ? backlight_get_night_color() : backlight_get_default_color();
+}
+
+static void prv_save_color(const BacklightColorData *data, uint32_t color) {
   if (data->night_color_selected) {
-    backlight_set_night_color(s_colors[selection]);
+    backlight_set_night_color(color);
   } else {
-    backlight_set_default_color(s_colors[selection]);
+    backlight_set_default_color(color);
   }
   light_enable_interaction();
+}
+
+static uint32_t prv_edited_color(const BacklightColorData *data) {
+  return ((uint32_t)data->channels[0] << 16) | ((uint32_t)data->channels[1] << 8) |
+         data->channels[2];
+}
+
+static void prv_preview_edited_color(const BacklightColorData *data) {
+  light_set_color_rgb888(prv_edited_color(data));
+  light_enable_interaction();
+}
+
+static void prv_channel_show(BacklightColorData *data) {
+  NumberWindow *window = &data->channel_window;
+  number_window_set_label(window, pbl_i18n_get(s_channel_labels[data->channel], data));
+  number_window_set_value(window, data->channels[data->channel]);
+  layer_mark_dirty(&window->window.layer);
+}
+
+static void prv_channel_changed(NumberWindow *window, void *context) {
+  BacklightColorData *data = context;
+  data->channels[data->channel] = number_window_get_value(window);
+  prv_preview_edited_color(data);
+}
+
+static void prv_channel_selected(NumberWindow *window, void *context) {
+  BacklightColorData *data = context;
+  if (++data->channel < CHANNEL_COUNT) {
+    prv_channel_show(data);
+    return;
+  }
+  prv_save_color(data, prv_edited_color(data));
+  app_window_stack_remove(&window->window, true /* animated */);
+}
+
+static void prv_custom_color_push(BacklightColorData *data) {
+  const uint32_t color = prv_selected_color(data);
+  for (int i = 0; i < CHANNEL_COUNT; i++) {
+    data->channels[i] = (color >> (16 - 8 * i)) & CHANNEL_MAX;
+  }
+  data->channel = 0;
+
+  NumberWindow *window = &data->channel_window;
+  number_window_init(window, pbl_i18n_get(s_channel_labels[0], data),
+                     (NumberWindowCallbacks){
+                       .incremented = prv_channel_changed,
+                       .decremented = prv_channel_changed,
+                       .selected = prv_channel_selected,
+                     },
+                     data);
+  number_window_set_min(window, 0);
+  number_window_set_max(window, CHANNEL_MAX);
+  prv_channel_show(data);
+  app_window_stack_push(&window->window, true /* animated */);
+  prv_preview_edited_color(data);
+}
+
+static void prv_color_select(OptionMenu *option_menu, int selection, void *context) {
+  BacklightColorData *data = settings_option_menu_get_context(context);
+  if (selection == (int)CUSTOM_COLOR_INDEX) {
+    // Push the editor first: the settings menu must not come into view and drop the preview
+    prv_custom_color_push(data);
+    app_window_stack_remove(&option_menu->window, false /* animated */);
+    return;
+  }
   app_window_stack_remove(&option_menu->window, true /* animated */);
+  prv_save_color(data, s_colors[selection]);
   prv_refresh();
 }
 
 static void prv_color_menu_push(BacklightColorData *data, bool night) {
   data->night_color_selected = night;
-  const uint32_t color = night ? backlight_get_night_color() : backlight_get_default_color();
+  const uint32_t color = prv_selected_color(data);
   const OptionMenuCallbacks callbacks = {
     .select = prv_color_select,
   };
   const char *title = night ? pbl_i18n_noop("Night Color") : pbl_i18n_noop("Color");
   settings_option_menu_push(title, OptionMenuContentType_SingleLine, prv_color_index(color),
-                            &callbacks, PBL_ARRAY_SIZE(s_colors), true /* icons_enabled */,
+                            &callbacks, PBL_ARRAY_SIZE(s_color_labels), true /* icons_enabled */,
                             s_color_labels, data);
 }
 
@@ -210,6 +292,12 @@ static uint16_t prv_num_rows_cb(SettingsCallbacks *context) {
                                                 : BacklightColorItemNightColor;
 }
 
+// The menu comes back into view when the channel editor closes, however it was left
+static void prv_appear_cb(SettingsCallbacks *context) {
+  light_set_system_color();
+  settings_menu_reload_data(SettingsMenuItemDisplay);
+}
+
 static void prv_deinit_cb(SettingsCallbacks *context) {
   BacklightColorData *data = (BacklightColorData *)context;
   if (data->hours_window_initialized) {
@@ -224,6 +312,7 @@ void settings_backlight_color_push(void) {
   *data = (BacklightColorData){};
 
   data->callbacks = (SettingsCallbacks){
+    .appear = prv_appear_cb,
     .deinit = prv_deinit_cb,
     .draw_row = prv_draw_row_cb,
     .select_click = prv_select_click_cb,
