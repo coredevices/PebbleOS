@@ -314,15 +314,23 @@ static void prv_mbox_tx_done(const struct pbl_mbox_client *cl, const void *msg, 
   struct pbl_bt_hci_sf32lb_state *state = PBL_CONTAINER_OF(cl, struct pbl_bt_hci_sf32lb_state, cl);
   const struct pbl_bt_hci_sf32lb *sf = state->sf;
   volatile struct ring *tx = prv_tx(sf);
+  bool drained;
 
   pbl_irq_lock();
-  if (ring_used(tx->rd_idx, tx->wr_idx, (uint32_t)tx->size) == 0U) {
-    prv_set_busy(state, false);
-  } else {
+  drained = ring_used(tx->rd_idx, tx->wr_idx, (uint32_t)tx->size) == 0U;
+  if (!drained && ret == 0) {
     // The LCPU took the doorbell before draining the ring
-    (void)pbl_mbox_send(pbl_rproc_sf32lb_get_tx_chan(sf->lcpu), nullptr);
+    ret = pbl_mbox_send(pbl_rproc_sf32lb_get_tx_chan(sf->lcpu), nullptr);
+  }
+  // With no doorbell under way, nothing else would let the system sleep again
+  if (drained || ret != 0) {
+    prv_set_busy(state, false);
   }
   pbl_irq_unlock();
+
+  if (ret != 0) {
+    PBL_LOG_ERR("TX doorbell failed (%d)", ret);
+  }
 }
 
 #ifdef CONFIG_BT_HCI_SF32LB_SCO
@@ -575,6 +583,7 @@ static int prv_tx_end(const struct pbl_bt_hci *hci) {
   const struct pbl_bt_hci_sf32lb *sf = prv_get(hci);
   struct pbl_bt_hci_sf32lb_state *state = sf->state;
   int ret = 0;
+  int err;
 
 #ifdef CONFIG_BT_HCI_SF32LB_SCO
   if (state->tx_type == PBL_BT_HCI_H4_SCO) {
@@ -596,9 +605,18 @@ static int prv_tx_end(const struct pbl_bt_hci *hci) {
 
   pbl_irq_lock();
   prv_set_busy(state, true);
+  err = pbl_mbox_send(pbl_rproc_sf32lb_get_tx_chan(sf->lcpu), nullptr);
+  if (err != 0) {
+    prv_set_busy(state, false);
+  }
   pbl_irq_unlock();
 
-  (void)pbl_mbox_send(pbl_rproc_sf32lb_get_tx_chan(sf->lcpu), nullptr);
+  if (err != 0) {
+    PBL_LOG_ERR("TX doorbell failed (%d)", err);
+    if (ret == 0) {
+      ret = err;
+    }
+  }
 
   return ret;
 }
