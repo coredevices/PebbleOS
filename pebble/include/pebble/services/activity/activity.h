@@ -339,6 +339,15 @@ typedef enum {
   /** Open (generic) workout. */
   ActivitySessionType_Open = 7,
 
+  /** Cycling workout, only started manually. */
+  ActivitySessionType_Cycling = 8,
+
+  /** Strength training workout, only started manually. */
+  ActivitySessionType_Strength = 9,
+
+  /** Swimming workout, only started manually. */
+  ActivitySessionType_Swimming = 10,
+
   // Leave at end
   /** Number of session types. */
   ActivitySessionTypeCount,

@@ -171,6 +171,9 @@ bool activity_sessions_prv_is_sleep_activity(ActivitySessionType activity_type) 
     case ActivitySessionType_Walk:
     case ActivitySessionType_Run:
     case ActivitySessionType_Open:
+    case ActivitySessionType_Cycling:
+    case ActivitySessionType_Strength:
+    case ActivitySessionType_Swimming:
       return false;
     case ActivitySessionType_None:
     case ActivitySessionTypeCount:

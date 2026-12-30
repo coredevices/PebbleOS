@@ -92,6 +92,7 @@ set(workout_active_args
     pebble/apps/normal/system/workout/data.c
     pebble/apps/normal/system/workout/dialog.c
     pebble/apps/normal/system/workout/active.c
+    pebble/apps/normal/system/workout/utils.c
     pebble/apps/normal/system/workout/style.c
     pebble/apps/common/ui/action_button.c
     pebble/subsys/graphics/animation/gdraw_command_transforms.c

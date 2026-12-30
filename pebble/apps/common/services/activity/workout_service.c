@@ -57,6 +57,8 @@ typedef struct CurrentWorkoutData {
   // steps miss non-stepping effort and heart rate can be missing.
   int32_t active_calories;
   int32_t hr_active_calories;
+  // Time hr_active_calories accounts for
+  int32_t hr_active_time_s;
   int32_t current_bpm;
   time_t current_bpm_timestamp_ts; // Time since boot
   HRZone current_hr_zone;
@@ -119,7 +121,29 @@ static int32_t prv_get_avg_hr(void) {
                                s_workout_data.current_workout->hr_samples_count);
 }
 
+// Typical intensity, in tenths of a MET, of the workouts steps say little about, 0 for the others.
+// From the 2024 Adult Compendium of Physical Activities (https://pacompendium.com).
+static uint32_t prv_get_met_x10(ActivitySessionType type) {
+  switch (type) {
+    case ActivitySessionType_Cycling:
+      return 70; // general
+    case ActivitySessionType_Strength:
+      return 35; // multiple exercises, 8-15 reps
+    case ActivitySessionType_Swimming:
+      return 58; // laps, slow or recreational
+    default:
+      return 0;
+  }
+}
+
 static int32_t prv_get_active_calories(const CurrentWorkoutData *wrkt) {
+  const uint32_t met_x10 = prv_get_met_x10(wrkt->type);
+  if (met_x10) {
+    // Heart rate when there is one, the typical intensity for the rest of the time
+    const int32_t time_s = PBL_MAX(0, wrkt->duration_s - wrkt->hr_active_time_s);
+    return wrkt->hr_active_calories +
+           activity_private_compute_active_calories_from_met(met_x10, time_s * PBL_MSEC_PER_SEC);
+  }
   return PBL_MAX(wrkt->active_calories, wrkt->hr_active_calories);
 }
 
@@ -163,6 +187,9 @@ static HRMActivityScene prv_scene_for_workout_type(ActivitySessionType type) {
     case ActivitySessionType_Run:
       return HRMActivityScene_Run;
     case ActivitySessionType_Open:
+    case ActivitySessionType_Cycling:
+    case ActivitySessionType_Strength:
+    case ActivitySessionType_Swimming:
       return HRMActivityScene_HighIntensity;
     default:
       return HRMActivityScene_Default;
@@ -205,15 +232,18 @@ static void prv_handle_movement_update(HealthEventMovementUpdateData *event) {
     const uint32_t delta_steps = new_event_steps - wrkt_data->last_event_step_count;
     wrkt_data->steps += delta_steps;
 
-    // Calculate the distance delta
-    const time_t delta_ms = (now_ts - wrkt_data->last_movement_event_time_ts) * PBL_MSEC_PER_SEC;
-    const int32_t delta_distance_mm = activity_private_compute_distance_mm(delta_steps, delta_ms);
-    wrkt_data->distance_m += (delta_distance_mm / PBL_MM_PER_M);
+    // Steps don't tell the distance of the other workouts
+    if (prv_get_met_x10(wrkt_data->type) == 0) {
+      // Calculate the distance delta
+      const time_t delta_ms = (now_ts - wrkt_data->last_movement_event_time_ts) * PBL_MSEC_PER_SEC;
+      const int32_t delta_distance_mm = activity_private_compute_distance_mm(delta_steps, delta_ms);
+      wrkt_data->distance_m += (delta_distance_mm / PBL_MM_PER_M);
 
-    // Calculate active calories
-    const int32_t active_calories =
-        activity_private_compute_active_calories(delta_distance_mm, delta_ms);
-    wrkt_data->active_calories += active_calories;
+      // Calculate active calories
+      const int32_t active_calories =
+          activity_private_compute_active_calories(delta_distance_mm, delta_ms);
+      wrkt_data->active_calories += active_calories;
+    }
   }
 
   // Reset the last event count regardless of whether we are paused
@@ -274,6 +304,7 @@ static void prv_handle_heart_rate_update(HealthEventHeartRateUpdateData *event) 
                     WORKOUT_HR_READING_TS_EXPIRE);
         wrkt_data->hr_active_calories += activity_private_compute_active_calories_from_hr(
             prev_bpm, interval_s * PBL_MSEC_PER_SEC);
+        wrkt_data->hr_active_time_s += interval_s;
       }
     }
   }
@@ -282,8 +313,7 @@ static void prv_handle_heart_rate_update(HealthEventHeartRateUpdateData *event) 
 
 // ---------------------------------------------------------------------------------------
 bool workout_service_is_workout_type_supported(ActivitySessionType type) {
-  return type == ActivitySessionType_Walk || type == ActivitySessionType_Run ||
-         type == ActivitySessionType_Open;
+  return type >= ActivitySessionType_Walk && type < ActivitySessionTypeCount;
 }
 
 // ---------------------------------------------------------------------------------------

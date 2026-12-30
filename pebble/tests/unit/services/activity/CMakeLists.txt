@@ -40,6 +40,8 @@ pebble_unit_test(test_activity_insights
     pebble/tests/unit/support/fakes/fake_tz_storage.c
     pebble/apps/common/applib/pbl_std/strftime.c
     pebble/apps/common/applib/pbl_std/timelocal.c
+    pebble/apps/normal/system/workout/utils.c
+    pebble/tests/unit/support/fakes/fake_workout_service.c
   DEFINES CONFIG_SERVICE_HRM
 )
 
