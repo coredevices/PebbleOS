@@ -2521,8 +2521,12 @@ static void prv_collect_settings(void) {
                              activity_prefs_hrm_activity_tracking_is_enabled());
 #endif
   PBL_ANALYTICS_SET_UNSIGNED(settings_motion_sensitivity, shell_prefs_get_motion_sensitivity());
-  PBL_ANALYTICS_SET_UNSIGNED(settings_backlight_intensity_pct, backlight_get_intensity());
-  PBL_ANALYTICS_SET_UNSIGNED(settings_backlight_timeout_s, backlight_get_timeout_ms() / 1000);
+  // The stored settings have no effect while the backlight is off
+  const bool backlight_enabled = backlight_is_enabled();
+  PBL_ANALYTICS_SET_UNSIGNED(settings_backlight_intensity_pct,
+                             backlight_enabled ? backlight_get_intensity() : 0);
+  PBL_ANALYTICS_SET_UNSIGNED(settings_backlight_timeout_s,
+                             backlight_enabled ? backlight_get_timeout_ms() / 1000 : 0);
   PBL_ANALYTICS_SET_UNSIGNED(settings_touch_enabled, touch_is_globally_enabled());
 }
 PBL_ANALYTICS_COLLECTOR_DEFINE(prv_collect_settings);

@@ -3,6 +3,7 @@
 
 #include <string.h>
 
+#include <pbl/analytics/analytics.h>
 #include <pbl/drivers/als.h>
 #include <pbl/settings/settings.h>
 #include <pbl/util/size.h>
@@ -295,6 +296,37 @@ PBL_TEST(shell_prefs, invalid_set_stores_the_default) {
 
 // Backlight
 ///////////////////////////////////////////////////////////
+
+static uint32_t s_metrics[PBL_ANALYTICS_KEY_COUNT];
+
+void sys_pbl_analytics_set_unsigned(enum pbl_analytics_key key, uint32_t value) {
+  s_metrics[key] = value;
+}
+
+PBL_ITERABLE_SECTION_DECLARE(const struct pbl_analytics_collector, analytics);
+
+static void prv_collect(void) {
+  PBL_ITERABLE_SECTION_FOREACH(const struct pbl_analytics_collector, analytics, c) {
+    c->collect();
+  }
+}
+
+PBL_TEST(shell_prefs, backlight_analytics) {
+  backlight_set_enabled(true);
+  backlight_set_timeout_ms(5000);
+  backlight_set_intensity(42);
+  prv_collect();
+  pbl_test_assert_eq(s_metrics[PBL_ANALYTICS_KEY(settings_backlight_intensity_pct)], 42);
+  pbl_test_assert_eq(s_metrics[PBL_ANALYTICS_KEY(settings_backlight_timeout_s)], 5);
+
+  // Off: the stored settings are kept, but they are not what the watch does
+  backlight_set_enabled(false);
+  prv_collect();
+  pbl_test_assert_eq(s_metrics[PBL_ANALYTICS_KEY(settings_backlight_intensity_pct)], 0);
+  pbl_test_assert_eq(s_metrics[PBL_ANALYTICS_KEY(settings_backlight_timeout_s)], 0);
+  pbl_test_assert_eq(backlight_get_intensity(), 42);
+  pbl_test_assert_eq(backlight_get_timeout_ms(), 5000);
+}
 
 PBL_TEST(shell_prefs, backlight_basics) {
   backlight_set_enabled(true);
