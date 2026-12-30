@@ -7,6 +7,7 @@
 #include <errno.h>
 #include <string.h>
 
+#include <pbl/analytics/analytics.h>
 #include <pbl/bluetooth/link.h>
 #include <pbl/kernel/work.h>
 
@@ -256,7 +257,24 @@ static void prv_encrypted(uint16_t handle) {
   s_gap_fn(&event, nullptr);
 }
 
+static bool s_running_timer[PBL_ANALYTICS_KEY_COUNT];
+static int s_count[PBL_ANALYTICS_KEY_COUNT];
+
+void sys_pbl_analytics_timer_start(enum pbl_analytics_key key) {
+  s_running_timer[key] = true;
+}
+
+void sys_pbl_analytics_timer_stop(enum pbl_analytics_key key) {
+  s_running_timer[key] = false;
+}
+
+void sys_pbl_analytics_add(enum pbl_analytics_key key, int32_t amount) {
+  s_count[key] += amount;
+}
+
 PBL_TEST_SETUP(link) {
+  memset(s_count, 0, sizeof(s_count));
+  memset(s_running_timer, 0, sizeof(s_running_timer));
   s_pages = 0U;
   s_terminations = 0U;
   s_sniffs = 0U;
@@ -841,4 +859,38 @@ PBL_TEST(link, only_pairs_while_it_can_be_found) {
 
   pbl_test_assert_eq(pbl_bt_link_set_discoverable(false), 0);
   pbl_test_assert(!s_pairable);
+}
+
+PBL_TEST(link, tracks_radio_time_once_across_peers) {
+  s_last_known = true;
+  pbl_test_assert_eq(pbl_bt_link_start(), 0);
+  pbl_test_assert(s_running_timer[PBL_ANALYTICS_KEY(bt_classic_scan_time_ms)]);
+  pbl_test_assert(s_running_timer[PBL_ANALYTICS_KEY(bt_classic_page_time_ms)]);
+  pbl_test_assert_eq(s_count[PBL_ANALYTICS_KEY(bt_classic_page_count)], 1);
+  prv_connected(s_a, HANDLE_A, 0);
+  pbl_test_assert(!s_running_timer[PBL_ANALYTICS_KEY(bt_classic_page_time_ms)]);
+  prv_mode(HANDLE_A, true, 798);
+  pbl_test_assert(s_running_timer[PBL_ANALYTICS_KEY(bt_classic_sniff_time_ms)]);
+  prv_connected(s_b, HANDLE_B, 0);
+  pbl_test_assert_eq(s_count[PBL_ANALYTICS_KEY(bt_classic_connect_count)], 2);
+  pbl_test_assert(!s_running_timer[PBL_ANALYTICS_KEY(bt_classic_scan_time_ms)]);
+  pbl_test_assert(!s_running_timer[PBL_ANALYTICS_KEY(bt_classic_sniff_time_ms)]);
+  prv_disconnected(HANDLE_B, BLE_ERR_CONN_TERM_LOCAL);
+  pbl_test_assert(s_running_timer[PBL_ANALYTICS_KEY(bt_classic_connected_time_ms)]);
+  pbl_test_assert(s_running_timer[PBL_ANALYTICS_KEY(bt_classic_sniff_time_ms)]);
+  prv_disconnected(HANDLE_A, BLE_ERR_CONN_TERM_LOCAL);
+  pbl_test_assert(!s_running_timer[PBL_ANALYTICS_KEY(bt_classic_connected_time_ms)]);
+  pbl_test_assert(!s_running_timer[PBL_ANALYTICS_KEY(bt_classic_sniff_time_ms)]);
+  pbl_test_assert_eq(pbl_bt_link_stop(), 0);
+  pbl_test_assert(!s_running_timer[PBL_ANALYTICS_KEY(bt_classic_scan_time_ms)]);
+}
+
+PBL_TEST(link, counts_failed_page_after_cancellation) {
+  s_last_known = true;
+  pbl_test_assert_eq(pbl_bt_link_start(), 0);
+  pbl_test_assert_eq(pbl_bt_link_stop(), 0);
+  pbl_test_assert(s_running_timer[PBL_ANALYTICS_KEY(bt_classic_page_time_ms)]);
+  prv_connected(s_a, 0, BLE_HS_HCI_ERR(BLE_ERR_PAGE_TMO));
+  pbl_test_assert(!s_running_timer[PBL_ANALYTICS_KEY(bt_classic_page_time_ms)]);
+  pbl_test_assert_eq(s_count[PBL_ANALYTICS_KEY(bt_classic_connect_failure_count)], 1);
 }

@@ -9,6 +9,7 @@
 #include <pbl/pp/send.h>
 #include <pbl/pp/session.h>
 #include <pbl/util/math.h>
+#include <pbl/util/utf8_string.h>
 
 #include <pebble/services/phone_call.h>
 #include <pebble/services/phone_call_util.h>
@@ -37,7 +38,13 @@ enum PhoneCmd {
   PhoneCmdMissed = 0x06,
   PhoneCmdRing = 0x07,
   PhoneCmdStart = 0x08,
-  PhoneCmdEnd = 0x09
+  PhoneCmdEnd = 0x09,
+  PhoneCmdCheckHeadset = 0x0a,
+  PhoneCmdHeadsetAvailable = 0x8a,
+  PhoneCmdGetAudio = 0x0b,
+  PhoneCmdUsePhone = 0x0c,
+  PhoneCmdUseHeadset = 0x0d,
+  PhoneCmdAudio = 0x8b,
 };
 
 typedef struct {
@@ -110,6 +117,62 @@ static void prv_send_phone_command_to_handset(uint8_t cmd, uint8_t *data, unsign
   }
 }
 
+static bool prv_audio_command(uint8_t command, uint32_t token) {
+  // Optional hint. Never block pickup or end an ANCS call if the app is unavailable.
+  struct pbl_pp_session *session = pbl_pp_session_get_system();
+  if (session) {
+    uint8_t msg[5] = {command};
+    memcpy(msg + 1, &token, sizeof(token));
+    return pbl_pp_send(session, PBL_PP_ENDPOINT_PHONE, msg, sizeof(msg), 0) == 0;
+  }
+  return false;
+}
+
+void pp_check_headset(uint32_t token) {
+  prv_audio_command(PhoneCmdCheckHeadset, token);
+}
+
+static uint32_t s_audio_token;
+static uint32_t s_audio_cookie;
+static PhoneAudioRoutes s_routes;
+static struct pbl_pp_session *s_audio_session;
+static bool s_have_routes;
+
+void pp_request_audio_routes(void) {
+  s_have_routes = false;
+  s_audio_session = pbl_pp_session_get_system();
+  if (!prv_audio_command(PhoneCmdGetAudio, ++s_audio_token)) {
+    s_audio_session = nullptr;
+  }
+}
+
+const PhoneAudioRoutes *pp_audio_routes(void) {
+  return s_have_routes && s_audio_session == pbl_pp_session_get_system() ? &s_routes : nullptr;
+}
+
+bool pp_select_audio(bool headset) {
+  const PhoneAudioRoutes *routes = pp_audio_routes();
+  return routes && (!headset || routes->headset[0]) &&
+         prv_audio_command(headset ? PhoneCmdUseHeadset : PhoneCmdUsePhone, s_audio_cookie);
+}
+
+// The watch token and the phone's call cookie are both opaque four-byte values.
+static void prv_audio_report(struct pbl_pp_session *session, const uint8_t *msg, size_t length) {
+  if (!session || session != s_audio_session || length < 11 || memcmp(msg + 1, &s_audio_token, 4) ||
+      msg[9] > 1 || length != 11u + msg[10] || msg[10] >= sizeof(s_routes.headset) ||
+      memchr(msg + 11, 0, msg[10]) || (msg[9] && !msg[10])) {
+    return;
+  }
+  PhoneAudioRoutes routes = {.on_headset = msg[9]};
+  memcpy(routes.headset, msg + 11, msg[10]);
+  if (!pbl_utf8_is_valid_string(routes.headset)) {
+    return;
+  }
+  memcpy(&s_audio_cookie, msg + 5, 4);
+  s_routes = routes;
+  s_have_routes = true;
+}
+
 void pp_answer_call(uint32_t cookie) {
   prv_send_phone_command_to_handset(PhoneCmdAnswer, (uint8_t *)&cookie, sizeof(cookie));
 }
@@ -139,6 +202,15 @@ static bool prv_parse_msg_to_event(const uint8_t *iter, size_t length, PebblePho
   PhoneEventType type = ~0;
 
   switch (msg_type) {
+    case PhoneCmdHeadsetAvailable:
+      if (is_state_response || length != sizeof(call_info.cookie)) {
+        return false;
+      }
+      memcpy(&call_info.cookie, iter, sizeof(call_info.cookie));
+      type = PhoneEventType_HeadsetAvailable;
+      did_parse = true;
+      break;
+
     case PhoneCmdIncoming: {
       // Incoming call events from phone state responses only apply to iOS 8 and cause trouble
       if (is_state_response) {
@@ -211,6 +283,13 @@ static void prv_parse_msg_and_emit_event(const uint8_t *msg, size_t length,
 
 void phone_protocol_msg_callback(struct pbl_pp_session *session, const uint8_t *iter,
                                  size_t length) {
+  if (!length) {
+    return;
+  }
+  if (iter[0] == PhoneCmdAudio) {
+    prv_audio_report(session, iter, length);
+    return;
+  }
   PBL_LOG_HEXDUMP_DBG(iter, length);
 
   // Get State Response is basically a list representing the state of current calls. It's

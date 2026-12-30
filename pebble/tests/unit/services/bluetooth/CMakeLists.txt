@@ -171,7 +171,8 @@ pebble_unit_test(test_bt_link
     CONFIG_BT_RESPONSE_TIME_MAX_INTERVAL_MAX_MS=60
 )
 
-pebble_unit_test(test_bt_handsfree
+set(handsfree_test_args
+  SOURCE test_bt_handsfree.c
   SOURCES
     pebble/apps/common/services/bluetooth/handsfree.c
     tests/unit/support/stubs/stubs_nimble_port.c
@@ -188,4 +189,9 @@ pebble_unit_test(test_bt_handsfree
     CONFIG_BT_HANDSFREE_AEC=1
     CONFIG_BT_PHONEBOOK=1
     CONFIG_CHARGER_HIGH_LOAD=1
+)
+
+pebble_unit_test(test_bt_handsfree ${handsfree_test_args})
+pebble_unit_test(test_bt_handsfree_on_demand ${handsfree_test_args}
+  CONFIG_SERVICE_BLUETOOTH_HANDSFREE_ON_DEMAND=1
 )

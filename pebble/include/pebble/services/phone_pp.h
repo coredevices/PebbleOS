@@ -3,6 +3,7 @@
 
 #pragma once
 
+#include <stdbool.h>
 #include <stdint.h>
 
 /**
@@ -28,6 +29,19 @@ void pp_answer_call(uint32_t cookie);
  * @param cookie Call identifier from the phone event.
  */
 void pp_decline_call(uint32_t cookie);
+
+/** Ask the app whether another Bluetooth headset is available. No reply is required. */
+void pp_check_headset(uint32_t token);
+
+// Active-call audio reports are scoped to the latest subscription on Main.
+typedef struct {
+  bool on_headset;
+  char headset[121];
+} PhoneAudioRoutes;
+
+void pp_request_audio_routes(void);
+const PhoneAudioRoutes *pp_audio_routes(void);
+bool pp_select_audio(bool headset);
 
 /** @brief Request the state of the phone's calls. */
 void pp_get_phone_state(void);

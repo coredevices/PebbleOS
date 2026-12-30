@@ -3,6 +3,7 @@
 
 #pragma once
 
+#include <stdbool.h>
 #include <stdint.h>
 
 #include <pebble/services/phone_call_util.h>
@@ -33,6 +34,7 @@ typedef enum PhoneEventType {
   PhoneEventType_CallerID,
   PhoneEventType_Disconnect,
   PhoneEventType_Hide,
+  PhoneEventType_HeadsetAvailable,
 } PhoneEventType;
 
 /** @brief Where a call is told from. */
@@ -49,7 +51,7 @@ typedef struct PebblePhoneEvent {
   PhoneEventType type;
   /** Source. */
   PhoneCallSource source;
-  /** Cookie with the Pebble Protocol, notification UID with ANCS. */
+  /** Cookie with the Pebble Protocol, notification UID with ANCS, or headset query token. */
   uint32_t call_identifier;
   /** Who calls, or NULL; the service takes it and destroys it. */
   PebblePhoneCaller *caller;
@@ -71,11 +73,27 @@ void phone_call_service_init(void);
  * @brief Answer the current incoming call.
  *
  * On iOS the call is considered over for the watch once answered, as no ongoing call UI is
- * shown. A hands-free call goes on with its audio on the watch.
+ * shown. Hands-free answers use watch audio unless the app reports another headset.
+ * @return Whether the UI should stay open for the ongoing call.
  */
-void phone_call_answer(void);
+bool phone_call_answer(void);
+
+/** Whether HFP owns the active call and can transfer its audio. */
+bool phone_call_has_audio_control(void);
 
 /** @brief Decline or hang up the current call. */
 void phone_call_decline(void);
+
+/** Start or cancel the Call app's bounded connection preview. */
+void phone_call_prepare_dial(bool prepare);
+
+/** Whether the confirmation window still owns the connection preview. */
+bool phone_call_is_preparing_dial(void);
+
+/** Whether the user can confirm the number now. */
+bool phone_call_dial_ready(void);
+
+/** Dial once if the preview is still ready. Takes ownership of caller. */
+void phone_call_dial(PebblePhoneCaller *caller);
 
 /** @} */

@@ -420,7 +420,11 @@ static void prv_audio_connected(struct peer *peer, const struct ble_br_hfp_hf_ev
 static void prv_command(struct peer *peer, const struct ble_br_hfp_hf_event *event) {
   struct pbl_bt_handsfree_event out = {
     .type = PBL_BT_HANDSFREE_EVENT_COMMAND,
-    .command = {.result = PBL_BT_HANDSFREE_RESULT_FAILED, .status = event->cmd_complete.status},
+    .command = {
+      .dial = event->cmd_complete.cmd == BLE_BR_HFP_HF_CMD_DIAL,
+      .result = PBL_BT_HANDSFREE_RESULT_FAILED,
+      .status = event->cmd_complete.status
+    },
   };
 
   if (peer->commands > 0U) {
@@ -659,12 +663,24 @@ int pbl_bt_handsfree_hangup(const uint8_t *addr) {
   return ble_br_gap_call(prv_hangup_call, &args);
 }
 
+static bool prv_can_dial(const struct peer *peer) {
+  return peer->service && peer->call == PBL_BT_HANDSFREE_CALL_IDLE && peer->commands == 0;
+}
+
 static int prv_dial_call(void *arg) {
   const struct command_args *args = arg;
   struct peer *peer = prv_target(args->addr);
 
   if (peer == nullptr) {
     return -ENOTCONN;
+  }
+
+  // Recheck on the host. Never queue a dial behind another application command.
+  if (!peer->service) {
+    return -ENOTCONN;
+  }
+  if (!prv_can_dial(peer)) {
+    return -EBUSY;
   }
 
   return prv_sent(peer, ble_br_hfp_hf_dial(peer->link_handle, args->number));
@@ -794,6 +810,7 @@ static int prv_get_status_call(void *arg) {
   if (peer != nullptr) {
     status->link = true;
     status->service = peer->service;
+    status->can_dial = prv_can_dial(peer);
     status->audio = s_audio == peer;
     status->call = peer->call;
     status->inband_ring = peer->inband_ring;

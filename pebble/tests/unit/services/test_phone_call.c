@@ -43,7 +43,7 @@ void pp_get_phone_state_set_enabled(bool enabled) {
 
 // Phone UI fakes that allow us to track what phone_call.c is doing
 FAKE_VOID_FUNC(phone_ui_handle_incoming_call, PebblePhoneCaller *, bool, PhoneCallSource);
-FAKE_VOID_FUNC(phone_ui_handle_outgoing_call, PebblePhoneCaller *);
+FAKE_VOID_FUNC(phone_ui_handle_outgoing_call, PebblePhoneCaller *, bool);
 FAKE_VOID_FUNC(phone_ui_handle_missed_call);
 FAKE_VOID_FUNC(phone_ui_handle_call_start, bool);
 FAKE_VOID_FUNC(phone_ui_handle_call_end, bool, bool);

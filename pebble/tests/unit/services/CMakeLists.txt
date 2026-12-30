@@ -193,6 +193,15 @@ pebble_unit_test(test_phone_pp
     pebble/apps/common/services/phone_pp/service.c
 )
 
+pebble_unit_test(test_call_favorites
+  SOURCES
+    pebble/apps/normal/system/call/favorites.c
+  INCLUDES
+    pebble/apps/normal/system/call
+  DEFINES
+    CONFIG_SERVICE_BLUETOOTH_HANDSFREE=1
+)
+
 pebble_unit_test(test_phone_call
   SOURCES
     pebble/apps/common/services/phone_call/service.c
