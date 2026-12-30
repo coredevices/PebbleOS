@@ -314,19 +314,16 @@ int pbl_display_update(const struct pbl_display *disp, const struct pbl_display_
   state->cb = cb;
   state->arg = arg;
 
-  if (disp->ops->abort != nullptr) {
+  ret = disp->ops->update(disp, buf, y0, y1);
+
+  // Only a started update can be aborted, and it may have completed already
+  pbl_irq_lock();
+  if (ret != 0) {
+    state->busy = false;
+  } else if (state->busy && disp->ops->abort != nullptr) {
     pbl_timer_start(&state->timeout, PBL_MSEC(CONFIG_DISPLAY_UPDATE_TIMEOUT_MS));
   }
-
-  ret = disp->ops->update(disp, buf, y0, y1);
-  if (ret != 0) {
-    pbl_irq_lock();
-    if (disp->ops->abort != nullptr) {
-      pbl_timer_stop(&state->timeout);
-    }
-    state->busy = false;
-    pbl_irq_unlock();
-  }
+  pbl_irq_unlock();
 
   return ret;
 }
