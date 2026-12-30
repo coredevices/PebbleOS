@@ -417,6 +417,7 @@ config MODDABLE_XIP
     depends on SOC_NRF52 || SOC_QEMU_PEBBLE
     depends on !BOOT_PBLBOOT
     select UZLIB
+    default y if PLATFORM_FLINT
     help
       Place Moddable XS code and read-only data in an external flash
       partition mapped for execute-in-place, freeing internal flash on

@@ -1,0 +1,13 @@
+// SPDX-FileCopyrightText: 2026 Core Devices LLC
+// SPDX-License-Identifier: Apache-2.0
+
+&flash0 {
+	partitions {
+		/delete-node/ partition@20000;
+
+		partition@20000 {
+			label = "alloy";
+			reg = <0x20000 0x200000>;
+		};
+	};
+};
