@@ -45,6 +45,7 @@ static_assert(FIRST_MPU_REGION % ARCH_THREAD_MPU_REGIONS == 0, "thread slots mus
 #define CONTROL_PRIVILEGED     0x02u
 #define CONTROL_UNPRIVILEGED   0x03u
 #define EXC_RETURN_FP_INACTIVE 0x10u
+#define EXC_RETURN_PSP         0x4u
 #define XPSR_STACK_PADDING     0x200u
 
 struct pbl_thread *pbl_cur;
@@ -403,6 +404,10 @@ PBL_NOINLINE PBL_USED static void prv_svc(uint32_t *frame, uint32_t exc_return) 
   uint8_t number = ((uint8_t *)frame[6])[-2];
   switch (number) {
     case SVC_START:
+      // Only valid at boot, on the main stack: threads must not restore a context.
+      if ((exc_return & EXC_RETURN_PSP) != 0U) {
+        break;
+      }
       // SVC at the same priority as the other kernel exceptions from here on.
       arm_shpr_set(ARM_EXC_SVCALL, (uint8_t)PBL_IRQ_PRIO_KERNEL);
       prv_restore_first_thread();
