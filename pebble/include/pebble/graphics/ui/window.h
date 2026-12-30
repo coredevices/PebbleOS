@@ -163,6 +163,10 @@ typedef struct Window {
   bool background_theme_dimmed : 1;
 
   //! @internal
+  //! With \ref background_theme_dimmed, dim to black rather than dark gray in dark mode.
+  bool background_black_when_dark : 1;
+
+  //! @internal
   //! Back pointer to the window stack that this Window is residing on.
   //! @see \ref WindowStack
   struct WindowStack *parent_window_stack;
@@ -368,6 +372,11 @@ void window_set_background_color_2bit(Window *window, GColor2 background_color);
 //! flips. Undone by \ref window_set_background_color().
 //! @param dimmed Use the dimmed background on color displays (light or dark gray), as dialogs do
 void window_set_background_color_follows_theme(Window *window, bool dimmed);
+
+//! @internal
+//! Makes a dimmed theme background black in dark mode, as dialogs and progress windows are.
+//! Undone by \ref window_set_background_color_follows_theme().
+void window_set_background_black_when_dark(Window *window);
 
 //! @internal
 //! @return The background color the window draws with, resolving the theme's if it follows it

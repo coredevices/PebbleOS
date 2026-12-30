@@ -74,3 +74,9 @@ PBL_WEAK GRect kino_layer_get_reel_bounds(KinoLayer *kino_layer) {
 PBL_WEAK void kino_layer_set_callbacks(KinoLayer *kino_layer, KinoLayerCallbacks callbacks,
                                        void *context) {
 }
+
+PBL_WEAK void kino_layer_set_colors_follow_theme(KinoLayer *kino_layer) {
+}
+
+PBL_WEAK void kino_layer_set_invert_colors(KinoLayer *kino_layer, bool invert) {
+}

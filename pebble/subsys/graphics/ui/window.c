@@ -30,7 +30,10 @@ typedef enum {
 static GColor prv_get_theme_background_color(const Window *window) {
 #if CONFIG_GRAPHICS_DRAW_FORMAT_8BIT
   if (window->background_theme_dimmed) {
-    return system_theme_is_dark_mode() ? GColorDarkGray : GColorLightGray;
+    if (!system_theme_is_dark_mode()) {
+      return GColorLightGray;
+    }
+    return window->background_black_when_dark ? GColorBlack : GColorDarkGray;
   }
 #endif
   return system_theme_get_bg_color();
@@ -481,6 +484,13 @@ void window_set_background_color(Window *window, GColor background_color) {
 void window_set_background_color_follows_theme(Window *window, bool dimmed) {
   window->background_follows_theme = true;
   window->background_theme_dimmed = dimmed;
+  window->background_black_when_dark = false;
+  window->background_color = prv_get_theme_background_color(window);
+  layer_mark_dirty(&window->layer);
+}
+
+void window_set_background_black_when_dark(Window *window) {
+  window->background_black_when_dark = true;
   window->background_color = prv_get_theme_background_color(window);
   layer_mark_dirty(&window->layer);
 }

@@ -30,12 +30,14 @@ GFont PBL_WEAK system_theme_get_font_for_default_size(TextStyleFont font) {
   return nullptr;
 }
 
+static bool s_dark_mode;
+
 GColor PBL_WEAK system_theme_get_bg_color(void) {
-  return GColorWhite;
+  return system_theme_is_dark_mode() ? GColorBlack : GColorWhite;
 }
 
 GColor PBL_WEAK system_theme_get_fg_color(void) {
-  return GColorBlack;
+  return system_theme_is_dark_mode() ? GColorWhite : GColorBlack;
 }
 
 bool PBL_WEAK system_theme_is_system_ui(void) {
@@ -43,10 +45,11 @@ bool PBL_WEAK system_theme_is_system_ui(void) {
 }
 
 bool PBL_WEAK system_theme_is_dark_mode(void) {
-  return false;
+  return s_dark_mode;
 }
 
 void PBL_WEAK system_theme_set_dark_mode(bool dark_mode) {
+  s_dark_mode = dark_mode;
 }
 
 GColor PBL_WEAK system_theme_get_highlight_color(void) {
