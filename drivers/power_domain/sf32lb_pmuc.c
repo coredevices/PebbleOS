@@ -9,6 +9,7 @@
 #include <pbl/kernel/delay.h>
 #include <pbl/kernel/mmio.h>
 #include <pbl/util/bits.h>
+#include <pbl/util/math.h>
 #include <pbl/util/misc.h>
 #include <pbl/util/size.h>
 
@@ -106,11 +107,13 @@ static int prv_set_performance_state(const struct pbl_power_domain_provider *pro
     pbl_busy_wait_us(BUCK_SETTLE_US);
     pbl_writel(mode->ulpmcr, pmuc->cfg + CFG(ULPMCR));
   } else {
+    // A low trim must not wrap around to the highest reference
+    const uint32_t vref = (uint32_t)PBL_MAX(s0 + mode->ldo_offset, 0);
+
     pbl_modifyl(PMUC_BUCK_CR2_SET_VOUT_M_MASK,
                 PBL_FIELD_PREP(PMUC_BUCK_CR2_SET_VOUT_M_MASK, mode->buck),
                 pmuc->base + PMUC(BUCK_CR2));
-    pbl_modifyl(PMUC_HPSYS_LDO_VREF_MASK,
-                PBL_FIELD_PREP(PMUC_HPSYS_LDO_VREF_MASK, (uint32_t)(s0 + mode->ldo_offset)),
+    pbl_modifyl(PMUC_HPSYS_LDO_VREF_MASK, PBL_FIELD_PREP(PMUC_HPSYS_LDO_VREF_MASK, vref),
                 pmuc->base + PMUC(HPSYS_LDO));
     pbl_writel(mode->ulpmcr, pmuc->cfg + CFG(ULPMCR));
     pbl_modifyl(0U, LDO_VSEL, syscr);
