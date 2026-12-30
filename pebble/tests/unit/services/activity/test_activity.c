@@ -2151,6 +2151,60 @@ PBL_TEST(activity, migrate_settings_v2) {
   pbl_test_assert_eq(loaded_sessions[0].step_data.distance_meters, 3000);
 }
 
+PBL_TEST(activity, load_unknown_session_type) {
+  typedef struct PBL_PACKED {
+    uint32_t start_utc;
+    uint16_t length_min;
+    uint8_t type;
+    uint8_t flags;
+    ActivitySessionDataStepping step_data;
+  } ActivitySessionV1;
+
+  pbl_fs_unlink(ACTIVITY_SETTINGS_FILE_NAME);
+  struct pbl_settings_file file;
+  pbl_test_assert_eq(
+      pbl_settings_open(&file, ACTIVITY_SETTINGS_FILE_NAME, ACTIVITY_SETTINGS_FILE_LEN), 0);
+  ActivitySettingsKey key = ActivitySettingsKeyVersion;
+  const uint16_t version = ACTIVITY_SETTINGS_CURRENT_VERSION;
+  pbl_test_assert_eq(pbl_settings_set(&file, &key, sizeof(key), &version, sizeof(version)), 0);
+
+  // A later firmware stored a session of a type this one doesn't have, between two it does
+  const uint32_t now = pbl_realtime();
+  ActivitySessionV1 sessions[ACTIVITY_MAX_ACTIVITY_SESSIONS_COUNT] = {};
+  sessions[0] = (ActivitySessionV1){
+    .start_utc = now - 60 * PBL_SEC_PER_MIN,
+    .length_min = 15,
+    .type = ActivitySessionType_Walk,
+    .step_data = {.steps = 3000},
+  };
+  sessions[1] = (ActivitySessionV1){
+    .start_utc = now - 40 * PBL_SEC_PER_MIN,
+    .length_min = 15,
+    .type = ActivitySessionTypeCount,
+    .step_data = {.steps = 100},
+  };
+  sessions[2] = (ActivitySessionV1){
+    .start_utc = now - 20 * PBL_SEC_PER_MIN,
+    .length_min = 15,
+    .type = ActivitySessionType_Run,
+    .step_data = {.steps = 5000},
+  };
+  key = ActivitySettingsKeyStoredActivities;
+  pbl_test_assert_eq(pbl_settings_set(&file, &key, sizeof(key), sessions, sizeof(sessions)), 0);
+  pbl_settings_close(&file);
+
+  // It is left out, the others are kept
+  prv_activity_init_and_set_enabled(true);
+  uint32_t session_entries = ACTIVITY_MAX_ACTIVITY_SESSIONS_COUNT;
+  ActivitySession loaded_sessions[ACTIVITY_MAX_ACTIVITY_SESSIONS_COUNT];
+  pbl_test_assert(activity_get_sessions(&session_entries, loaded_sessions));
+  pbl_test_assert_eq(session_entries, 2);
+  pbl_test_assert_eq(loaded_sessions[0].type, ActivitySessionType_Walk);
+  pbl_test_assert_eq(loaded_sessions[0].step_data.steps, 3000);
+  pbl_test_assert_eq(loaded_sessions[1].type, ActivitySessionType_Run);
+  pbl_test_assert_eq(loaded_sessions[1].step_data.steps, 5000);
+}
+
 PBL_TEST(activity, load_32_bit_times) {
   // Layout of a stored session, as earlier firmware reads it
   typedef struct PBL_PACKED {
