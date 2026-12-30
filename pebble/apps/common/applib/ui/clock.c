@@ -36,5 +36,5 @@ void graphics_clock_unsubscribe(GraphicsClockSubscription *subscription) {
 }
 
 void graphics_clock_copy_time_string(char *buffer, size_t size) {
-  clock_copy_time_string(buffer, size);
+  clock_copy_time_string_timestamp(buffer, size, sys_get_time());
 }

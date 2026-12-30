@@ -2076,7 +2076,9 @@ PBL_TEST(clock, format_time) {
   clock_set_24h_style(true);
   pbl_test_assert(clock_is_24h_style());
   clock_format_time(buf, sizeof(buf), 7, 5, true);
-  pbl_test_assert_str_eq(buf, "7:05");
+  pbl_test_assert_str_eq(buf, "07:05");
+  clock_format_time(buf, sizeof(buf), 0, 5, true);
+  pbl_test_assert_str_eq(buf, "00:05");
   clock_format_time(buf, sizeof(buf), 19, 30, true);
   pbl_test_assert_str_eq(buf, "19:30");
 
@@ -2117,6 +2119,12 @@ PBL_TEST(clock, copy_time_strings) {
   pbl_test_assert_eq(clock_get_time_word(word, sizeof(word), 1420124640), 0);
   pbl_test_assert_str_eq(number, "15:04");
   pbl_test_assert_str_eq(word, "");
+  clock_copy_time_string_timestamp(buf, sizeof(buf), 1420124640 - 6 * PBL_SEC_PER_HOUR);
+  pbl_test_assert_str_eq(buf, "09:04");
+  fake_rtc_init(0, 1420124640 - 6 * PBL_SEC_PER_HOUR);
+  clock_copy_time_string(buf, sizeof(buf));
+  pbl_test_assert_str_eq(buf, "9:04");
+  fake_rtc_init(0, 1420124640);
 
   struct pbl_tm tm;
   clock_get_time_tm(&tm);

@@ -54,8 +54,9 @@ int date_time_selection_step_year(int year, int delta) {
 char *date_time_selection_get_text(TimeData *data, TimeInputIndex index, char *buf) {
   switch (index) {
     case TimeInputIndexHour: {
-      const unsigned hour = pbl_time_display_hour(data->hour % 24, clock_is_24h_style());
-      snprintf(buf, 3, "%02u", hour);
+      const bool is24h = clock_is_24h_style();
+      const unsigned hour = pbl_time_display_hour(data->hour % 24, is24h);
+      snprintf(buf, 3, is24h ? "%02u" : "%u", hour);
       return buf;
     }
     case TimeInputIndexMinute:

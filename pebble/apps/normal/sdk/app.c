@@ -42,7 +42,7 @@ static void prv_sdk_home_update_proc(Layer *layer, GContext *ctx) {
 }
 
 static void prv_update_time(SdkAppData *data) {
-  clock_copy_time_string(data->time_buffer, sizeof(data->time_buffer));
+  clock_copy_time_string_timestamp(data->time_buffer, sizeof(data->time_buffer), pbl_realtime());
   text_layer_set_text(&data->time_text_layer, data->time_buffer);
 }
 

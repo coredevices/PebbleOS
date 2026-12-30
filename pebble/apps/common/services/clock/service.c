@@ -25,6 +25,7 @@
 #include <pbl/util/time.h>
 #include <pbl/util/units.h>
 
+#include <pebble/applib/pbl_std/timelocal.h>
 #include <pebble/core/event_loop.h>
 #include <pebble/services/alarms/alarm.h>
 #include <pebble/services/clock.h>
@@ -621,20 +622,15 @@ size_t clock_format_time(char *buffer, uint8_t size, int16_t hours, int16_t minu
   }
 
   bool is24h = clock_is_24h_style();
-  const char *format;
-
-  // [INTL] you want to have layout resources that specify time formatting,
-  // and be able to set a default one for each locale.
   if (is24h) {
-    format = "%u:%02u";
-  } else {
-    if (hours < 12) {
-      format = add_space ? "%u:%02u AM" : "%u:%02uAM";
-    } else {
-      format = add_space ? "%u:%02u PM" : "%u:%02uPM";
-    }
+    return snprintf(buffer, size, "%02u:%02u", pbl_time_display_hour(hours, true), minutes);
   }
-  return snprintf(buffer, size, format, pbl_time_display_hour(hours, is24h), minutes);
+
+  const struct lc_time_T *time_locale = time_locale_get();
+  char am_pm[8];
+  pbl_i18n_get_with_buffer(time_locale->am_pm_upcase[hours < 12 ? 0 : 1], am_pm, sizeof(am_pm));
+  return snprintf(buffer, size, add_space ? "%u:%02u %s" : "%u:%02u%s",
+                  pbl_time_display_hour(hours, false), minutes, am_pm);
 }
 
 size_t clock_copy_time_string_timestamp(char *buffer, uint8_t size, time_t timestamp) {
@@ -645,7 +641,16 @@ size_t clock_copy_time_string_timestamp(char *buffer, uint8_t size, time_t times
 
 void clock_copy_time_string(char *buffer, uint8_t size) {
   time_t t = sys_get_time();
-  clock_copy_time_string_timestamp(buffer, size, t);
+  struct pbl_tm time;
+  sys_localtime_r(&t, &time);
+  if (clock_is_24h_style()) {
+    // Keep the SDK API's historical 24-hour format without a leading zero.
+    if (buffer && size) {
+      snprintf(buffer, size, "%u:%02u", time.tm_hour, time.tm_min);
+    }
+  } else {
+    clock_format_time(buffer, size, time.tm_hour, time.tm_min, true);
+  }
 }
 
 static size_t prv_format_time_tm(char *buffer, int buf_size, const char *format,

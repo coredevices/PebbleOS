@@ -6,6 +6,7 @@
 #include <string.h>
 
 #include <pbl/i18n/i18n.h>
+#include <pbl/kernel/time.h>
 #include <pbl/util/math.h>
 #include <pbl/util/trig.h>
 #include <pbl/util/units.h>
@@ -1256,7 +1257,7 @@ static void prv_title_update_proc(Layer *layer, GContext *ctx) {
 static void prv_round_clock_update_proc(Layer *layer, GContext *ctx) {
   MusicAppData *data = app_state_get_user_data();
   char time[TITLE_TEXT_BUFFER_SIZE];
-  clock_copy_time_string(time, sizeof(time));
+  clock_copy_time_string_timestamp(time, sizeof(time), pbl_realtime());
   const GFont font = fonts_get_system_font(FONT_KEY_GOTHIC_24);
   if (data->has_album_art) {
     prv_draw_outlined_text(ctx, time, font, layer->bounds, GTextOverflowModeTrailingEllipsis,

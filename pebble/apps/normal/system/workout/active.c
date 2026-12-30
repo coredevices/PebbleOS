@@ -25,6 +25,7 @@
 #include <string.h>
 
 #include <pbl/i18n/i18n.h>
+#include <pbl/kernel/time.h>
 #include <pbl/kernel/types.h>
 #include <pbl/util/math.h>
 #include <pbl/util/size.h>
@@ -558,7 +559,7 @@ static void prv_draw_status(GContext *ctx, WorkoutActiveWindow *window, GSize si
   }
 
   char clock[16];
-  clock_copy_time_string(clock, sizeof(clock));
+  clock_copy_time_string_timestamp(clock, sizeof(clock), pbl_realtime());
   const GFont font = fonts_get_system_font(FONT_KEY_GOTHIC_18_BOLD);
   const GSize clock_size = graphics_text_layout_get_max_used_size(
       ctx, clock, font, GRect(0, 0, w, 24), GTextOverflowModeFill, GTextAlignmentLeft, nullptr);

@@ -361,11 +361,7 @@ void alarm_popup_push_window(time_t alarm_time) {
   char display_time[16];
   struct pbl_tm alarm_tm;
   pbl_localtime_r(&alarm_time, &alarm_tm);
-  if (clock_is_24h_style()) {
-    pbl_strftime_r(display_time, 16, "%H:%M", &alarm_tm);
-  } else {
-    pbl_strftime_r(display_time, 16, "%I:%M %p", &alarm_tm);
-  }
+  clock_format_time(display_time, sizeof(display_time), alarm_tm.tm_hour, alarm_tm.tm_min, true);
   dialog_set_text(dialog, display_time);
   if (PBL_DISPLAY_HEIGHT > 180) {
     actionable_dialog_set_text_font(s_alarm_popup_data->alarm_popup,

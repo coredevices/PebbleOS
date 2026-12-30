@@ -53,6 +53,12 @@ time_t clock_get_max_settable_time(void) {
   return s_max_settable_time;
 }
 
+static bool s_clock_24h;
+
+bool clock_is_24h_style(void) {
+  return s_clock_24h;
+}
+
 static FrameBuffer *fb = nullptr;
 static GBitmap *s_dest_bitmap;
 
@@ -100,6 +106,7 @@ GContext *graphics_context_get_current_context(void) {
 ////////////////////////////////////
 
 PBL_TEST_SETUP(selection_windows) {
+  s_clock_24h = false;
   s_max_settable_time = 253402300799LL;
   fb = malloc(sizeof(FrameBuffer));
   framebuffer_init(fb, &(GSize){PBL_DISPLAY_WIDTH, PBL_DISPLAY_HEIGHT});
@@ -180,7 +187,8 @@ static void prv_render_time_selection_window(GContext *ctx, SettingsContentSize 
   TimeSelectionWindowData selection_window;
   time_selection_window_init(&selection_window, &s_time_config);
 
-  selection_window.time_data.hour = 16;
+  // 24h uses 06:20 to exercise the leading zero on the hour.
+  selection_window.time_data.hour = s_clock_24h ? 6 : 16;
   selection_window.time_data.minute = 20;
   time_selection_window_configure(&selection_window, &s_time_config);
 
@@ -199,7 +207,7 @@ static void prv_render_time_range_selection_window(GContext *ctx,
   TimeRangeSelectionWindowData selection_window;
   time_range_selection_window_init(&selection_window, SELECTION_COLOR, nullptr, nullptr);
 
-  selection_window.from.hour = 16;
+  selection_window.from.hour = s_clock_24h ? 6 : 16;
   selection_window.from.minute = 20;
   selection_window.to.hour = 18;
   selection_window.to.minute = 9;
@@ -219,6 +227,18 @@ PBL_TEST(selection_windows, time_selection_window) {
 }
 
 PBL_TEST(selection_windows, time_range_selection_window) {
+  prv_prepare_canvas_and_render_for_each_size(prv_render_time_range_selection_window);
+  pbl_test_check(gbitmap_pbi_eq(s_dest_bitmap, TEST_PBI_FILE));
+}
+
+PBL_TEST(selection_windows, time_selection_window_24h) {
+  s_clock_24h = true;
+  prv_prepare_canvas_and_render_for_each_size(prv_render_time_selection_window);
+  pbl_test_check(gbitmap_pbi_eq(s_dest_bitmap, TEST_PBI_FILE));
+}
+
+PBL_TEST(selection_windows, time_range_selection_window_24h) {
+  s_clock_24h = true;
   prv_prepare_canvas_and_render_for_each_size(prv_render_time_range_selection_window);
   pbl_test_check(gbitmap_pbi_eq(s_dest_bitmap, TEST_PBI_FILE));
 }
