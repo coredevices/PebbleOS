@@ -477,7 +477,7 @@ int pbl_flash_coredump_init(const struct pbl_flash *flash) {
   return flash->ops->init(flash);
 }
 
-static void prv_flash_drain_and_mark_stopped(const struct pbl_flash *flash, bool run_stop) {
+static void prv_flash_drain(const struct pbl_flash *flash, bool stop_now) {
   struct pbl_flash_state *st = flash->state;
 
   if (!pbl_device_is_ready(&flash->dev) || st->stopped) {
@@ -495,29 +495,28 @@ static void prv_flash_drain_and_mark_stopped(const struct pbl_flash *flash, bool
     pbl_sleep_ms(ERASE_YIELD_MS);
   }
 
-  pbl_mutex_lock(&st->lock, PBL_FOREVER);
-  if (run_stop && flash->ops->stop != nullptr) {
-#ifdef CONFIG_MODDABLE_XIP
-    pbl_sched_lock();
-#endif
-    flash->ops->stop(flash);
+  if (stop_now) {
+    pbl_mutex_lock(&st->lock, PBL_FOREVER);
+    if (flash->ops->stop != nullptr) {
+      flash->ops->stop(flash);
+    }
+    st->stopped = true;
+    pbl_mutex_unlock(&st->lock);
   }
-  st->stopped = true;
-  pbl_mutex_unlock(&st->lock);
 }
 
 void pbl_flash_stop(const struct pbl_flash *flash) {
-  prv_flash_drain_and_mark_stopped(flash, true);
+  prv_flash_drain(flash, true);
 }
 
 static void prv_sys_off_prepare(enum pbl_sys_off_mode mode, void *user_data) {
   const struct pbl_device *dev;
 
   PBL_DEVICE_CLASS_FOREACH(&pbl_flash_class, dev) {
-    // Under XIP, defer EX4B until the final restart/power-off phase so threads executing from
-    // external flash cannot fault while other PREPARE handlers still run.
+    // Under XIP, keep reads working and defer EX4B until the final restart/power-off
+    // phase so threads executing from external flash cannot fault while PREPARE runs.
 #ifdef CONFIG_MODDABLE_XIP
-    prv_flash_drain_and_mark_stopped(PBL_CONTAINER_OF(dev, const struct pbl_flash, dev), false);
+    prv_flash_drain(PBL_CONTAINER_OF(dev, const struct pbl_flash, dev), false);
 #else
     pbl_flash_stop(PBL_CONTAINER_OF(dev, const struct pbl_flash, dev));
 #endif
@@ -532,8 +531,11 @@ static void prv_sys_off_final(enum pbl_sys_off_mode mode, void *user_data) {
   PBL_DEVICE_CLASS_FOREACH(&pbl_flash_class, dev) {
     const struct pbl_flash *flash = PBL_CONTAINER_OF(dev, const struct pbl_flash, dev);
 
-    if (pbl_device_is_ready(&flash->dev) && flash->ops->stop != nullptr) {
-      flash->ops->stop(flash);
+    if (pbl_device_is_ready(&flash->dev) && !flash->state->stopped) {
+      if (flash->ops->stop != nullptr) {
+        flash->ops->stop(flash);
+      }
+      flash->state->stopped = true;
     }
   }
 }
@@ -541,6 +543,8 @@ static void prv_sys_off_final(enum pbl_sys_off_mode mode, void *user_data) {
 PBL_SYS_OFF_HANDLER_DEFINE(flash_restart_final, PBL_SYS_OFF_RESTART, PBL_SYS_OFF_PRIO_LOW,
                            prv_sys_off_final, nullptr);
 PBL_SYS_OFF_HANDLER_DEFINE(flash_power_off_final, PBL_SYS_OFF_POWER_OFF, PBL_SYS_OFF_PRIO_LOW,
+                           prv_sys_off_final, nullptr);
+PBL_SYS_OFF_HANDLER_DEFINE(flash_power_cut_final, PBL_SYS_OFF_POWER_CUT, PBL_SYS_OFF_PRIO_LOW,
                            prv_sys_off_final, nullptr);
 #endif
 

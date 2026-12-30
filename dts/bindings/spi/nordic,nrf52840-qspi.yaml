@@ -34,6 +34,9 @@ properties:
   interrupts:
     maxItems: 1
 
+  clocks:
+    maxItems: 1
+
   sck-gpios:
     description: Clock pin.
     maxItems: 1

@@ -335,6 +335,7 @@
 			reg = <0x40029000 0x1000>, <0x12000000 0x8000000>;
 			reg-names = "qspi", "qspi_mm";
 			interrupts = <41>;
+			clocks = <&clock NRF52_CLOCK_HFCLK_NOLAT>;
 			#address-cells = <1>;
 			#size-cells = <0>;
 			status = "disabled";

@@ -6,6 +6,7 @@
 #include <stdatomic.h>
 #include <stdint.h>
 
+#include <pbl/drivers/clk.h>
 #include <pbl/drivers/spi/mem/driver.h>
 #include <pbl/kernel/irq.h>
 #include <pbl/kernel/sem.h>
@@ -52,6 +53,8 @@ struct pbl_spi_mem_nrf5_qspi {
   uintptr_t base;
   /** Interrupt line. */
   pbl_irq_t irq;
+  /** High-frequency crystal clock, held during XIP (anomaly 244). */
+  struct pbl_clk hfclk;
   /** Clock frequency, in Hz. */
   uint32_t freq_hz;
   /** SCK pin select value. */
@@ -81,8 +84,8 @@ extern const struct pbl_spi_mem_ops pbl_spi_mem_nrf5_qspi_ops;
  * @param _io2 IO2 pin select value, from PBL_SOC_NRF_PSEL().
  * @param _io3 IO3 pin select value, from PBL_SOC_NRF_PSEL().
  */
-#define PBL_SPI_MEM_NRF5_QSPI_DEFINE(sym, _name, _base, _irq, _freq_hz, _sck, _csn, _io0, _io1,   \
-                                     _io2, _io3)                                                  \
+#define PBL_SPI_MEM_NRF5_QSPI_DEFINE(sym, _name, _base, _irq, _hfclk, _freq_hz, _sck, _csn, _io0, \
+                                     _io1, _io2, _io3)                                            \
   PBL_SPI_MEM_STATE_DEFINE(sym);                                                                  \
   static struct pbl_spi_mem_nrf5_qspi_data sym##_data = {.done = PBL_SEM_INITIALIZER(0, 1)};      \
   PBL_DEVICE_INSTANCE(sym, struct pbl_spi_mem_nrf5_qspi, struct pbl_spi_mem, mem) = {             \
@@ -90,6 +93,7 @@ extern const struct pbl_spi_mem_ops pbl_spi_mem_nrf5_qspi_ops;
     .data = &sym##_data,                                                                          \
     .base = (_base),                                                                              \
     .irq = (_irq),                                                                                \
+    .hfclk = _hfclk,                                                                              \
     .freq_hz = (_freq_hz),                                                                        \
     .sck_psel = (_sck),                                                                           \
     .csn_psel = (_csn),                                                                           \

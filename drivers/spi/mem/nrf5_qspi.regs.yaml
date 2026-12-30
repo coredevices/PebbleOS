@@ -1,0 +1,8 @@
+# SPDX-FileCopyrightText: 2026 Core Devices LLC
+# SPDX-License-Identifier: Apache-2.0
+
+# High-speed QSPI (> 8 MHz) sets H0H1 drive strength directly on GPIO PIN_CNF
+config: SPI_MEM_NRF5_QSPI
+labels:
+  - gpio0
+  - gpio1
