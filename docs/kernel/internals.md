@@ -89,13 +89,15 @@ context is active, s16-s31, goes to the thread's struct, out of reach of
 unprivileged threads. PendSV saves the context, makes `sched_next` the
 current thread under BASEPRI, rewrites the four per-thread MPU regions through the RBAR
 alias registers and restores. Supervisor calls keep the port's numbers: 0
-starts the scheduler, 1 yields, 2 raises privilege. SVC 2 is honoured only
+starts the scheduler, 1 yields, 2 raises privilege, 3 ends a syscall. SVC 2 is honoured only
 from a syscall stub in `.syscall_text` or from the return of an
 `pbl_user_call()` callback. For a syscall it copies the exception
 frame onto the thread's syscall stack when it was created with one, records
 the caller's stack pointer and return address in the thread, and points the
-return at the code that drops privilege again
-(`kernel/arch/arm/syscall.c`).
+return at the code that ends the syscall (`kernel/arch/arm/syscall.c`). That
+code makes SVC 3, honoured only from there, which switches back to the
+caller's stack and drops privilege in one step, so no interrupt stacks
+privileged state on memory the caller can write.
 
 The vector table (`kernel/arch/arm/vector_table.c`) is a constant array in
 `.isr_vector`. `PBL_LISTIFY()` expands its `CONFIG_NUM_IRQS` slots to

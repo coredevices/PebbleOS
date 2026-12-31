@@ -23,10 +23,6 @@ uintptr_t arch_syscall_caller_sp(void) {
   return pbl_cur->backend.arch.syscall_sp;
 }
 
-PBL_USED uintptr_t arch_syscall_return_address(void) {
-  return pbl_cur->backend.arch.syscall_lr;
-}
-
 PBL_USED bool arch_syscall_from_kernel(void) {
   return !arch_is_user_context();
 }
@@ -56,6 +52,7 @@ static PBL_USED void arch_user_call_enter(void (*fn)(void *), void *ctx, uintptr
     .entry_sp = entry_sp,
     .outer_syscall_lr = arch->syscall_lr,
     .outer_syscall_sp = arch->syscall_sp,
+    .outer_syscall_fp = arch->syscall_fp,
   };
   arm_cur_user_enter();
 
@@ -87,6 +84,7 @@ bool arch_user_call_return(uint32_t *frame) {
   // one that entered the runtime.
   arch->syscall_lr = call->outer_syscall_lr;
   arch->syscall_sp = call->outer_syscall_sp;
+  arch->syscall_fp = call->outer_syscall_fp;
 
   // Return from the exception into a fixed continuation, not back into the
   // callback. The continuation restores SP before using the stack.
@@ -157,52 +155,19 @@ PBL_EXTERNALLY_VISIBLE PBL_NAKED PBL_USED void arch_user_call_resume(void) {
 
 // ---- syscall entry and exit -------------------------------------------------
 
-// Task SP/PSPLIM to restore if the finishing syscall ran on the thread's syscall
-// stack, packed as (psplim << 32 | sp) to return in r0:r1; 0 = no switch needed.
-PBL_USED uint64_t arch_syscall_stack_restore(void) {
-  const struct pbl_thread *t = pbl_cur;
-  const uintptr_t psp = arm_psp_get();
-  const uintptr_t base = (uintptr_t)t->syscall_stack;
-  if (t->syscall_stack != nullptr && psp > base && psp <= base + t->syscall_stack_size) {
-    const uint32_t sp = (uint32_t)t->backend.arch.syscall_sp;
-#ifdef CONFIG_KERNEL_STACK_GUARD
-    const uint32_t psplim = (uint32_t)t->stack;
-#else
-    const uint32_t psplim = 0;
-#endif
-    return ((uint64_t)psplim << 32) | sp;
-  }
-  return 0;
-}
-
-// Drop privilege and return to the caller. If the syscall ran on the syscall
-// stack, restore PSP/PSPLIM to the thread stack first (while still privileged).
+// Return to the caller, unprivileged. The supervisor call changes the stack and the privilege at
+// once: privileged code never runs, nor is interrupted, on the caller's stack.
 // Preserves r0 and r1, the syscall's return value.
 PBL_EXTERNALLY_VISIBLE void PBL_NAKED PBL_USED arch_syscall_exit(void) {
   __asm volatile(
-      " push {r0, r1} \n" // save syscall return value
+      " push {r0, r1} \n"
       " bl pbl_kernel_syscall_exit \n"
-      " bl arch_syscall_return_address \n" // r0 = real return address
-      " push {r0, r1} \n"                  // save real LR (r1 = pad; keeps 8-byte align)
-      " bl arch_syscall_stack_restore \n"  // r0 = restore SP (0 = none), r1 = restore PSPLIM
-      " mov r2, r0 \n"                     // r2 = restore SP
-      " mov r3, r1 \n"                     // r3 = restore PSPLIM
-      " pop {r0, r1} \n"                   // r0 = real LR
-      " mov r12, r0 \n"                    // r12 = real LR (caller-saved; no bl follows)
-      " pop {r0, r1} \n"                   // r0,r1 = syscall return value
-      " cbz r2, 1f \n"                     // skip stack switch if not relocated
-      " msr psp, r2 \n" // back to the thread stack (higher addr; safe vs low limit)
-#ifdef CONFIG_ARMV8_M_MAINLINE
-      " msr psplim, r3 \n" // restore the thread stack limit
-#endif
-      " isb \n"
-      "1: \n"
-      " mrs r2, control \n" // drop privilege: CONTROL.nPRIV = 1
-      " orr r2, r2, #1 \n"
-      " msr control, r2 \n"
-      " isb \n"
-      " bx r12 \n" // return to the caller
-  );
+      " pop {r0, r1} \n"
+      " .global __arch_syscall_exit_svc \n"
+      "__arch_syscall_exit_svc: \n"
+      " svc 3 \n"
+      // Only reached if the SVC was denied.
+      " udf #0 \n");
 }
 
 // Just jump straight into the exit code
@@ -271,12 +236,20 @@ bool arch_syscall_raise_allowed(uint32_t caller_pc) {
          caller_pc < (uint32_t)__syscall_text_end__;
 }
 
-void arch_syscall_entered(uintptr_t orig_sp, uint32_t *lr_slot) {
+uintptr_t arch_syscall_exit_pc(void) {
+  extern const uint16_t __arch_syscall_exit_svc[];
+
+  // A 16-bit SVC returns to the next halfword.
+  return (uintptr_t)__arch_syscall_exit_svc + sizeof(uint16_t);
+}
+
+void arch_syscall_entered(uintptr_t orig_sp, bool fp_active, uint32_t *lr_slot) {
   // The scheduler cannot switch threads until this SVC returns, so the current
   // thread is the caller.
   struct pbl_arch_thread *arch = &pbl_cur->backend.arch;
   arch->syscall_lr = *lr_slot;
   arch->syscall_sp = orig_sp;
+  arch->syscall_fp = fp_active;
 
   // Return from the syscall through the code that drops privilege again.
   *lr_slot = (uint32_t)&arch_syscall_exit;

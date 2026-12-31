@@ -20,6 +20,10 @@ bool arch_user_call_return(uint32_t *frame);
 //! @return true if the SVC returning to @p caller_pc may raise privilege.
 bool arch_syscall_raise_allowed(uint32_t caller_pc);
 
-//! Records a syscall made from @p orig_sp and points its stacked return
-//! address, at @p lr_slot, at the code that drops privilege again.
-void arch_syscall_entered(uintptr_t orig_sp, uint32_t *lr_slot);
+//! Records a syscall made from @p orig_sp, with FP state if @p fp_active, and
+//! points its stacked return address, at @p lr_slot, at the code that drops
+//! privilege again.
+void arch_syscall_entered(uintptr_t orig_sp, bool fp_active, uint32_t *lr_slot);
+
+//! @return the PC stacked by the SVC that ends a syscall.
+uintptr_t arch_syscall_exit_pc(void);

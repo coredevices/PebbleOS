@@ -39,6 +39,7 @@ static_assert(FIRST_MPU_REGION % ARCH_THREAD_MPU_REGIONS == 0, "thread slots mus
 #define SVC_START           0
 #define SVC_YIELD           1
 #define SVC_RAISE_PRIVILEGE 2
+#define SVC_SYSCALL_EXIT    3
 
 #define INITIAL_XPSR           0x01000000u
 #define INITIAL_EXC_RETURN     0xfffffffdu
@@ -390,15 +391,70 @@ static void prv_raise_privilege(uint32_t *frame, uint32_t exc_return) {
       return;
     }
     uintptr_t orig_sp = prv_original_sp(frame, exc_return);
+    // The syscall returns through a frame written there.
+    const struct pbl_thread *t = pbl_cur;
+    if (t->syscall_stack != nullptr &&
+        ((uintptr_t)frame < t->user_start || orig_sp > t->user_end)) {
+      return;
+    }
     uint32_t *lr_slot = prv_relocate_to_syscall_stack(frame, exc_return, orig_sp);
-    arch_syscall_entered(orig_sp, lr_slot);
+    arch_syscall_entered(orig_sp, prv_fp_active(exc_return), lr_slot);
   }
   arm_control_set(arm_control_get() & ~ARM_CONTROL_NPRIV);
   arm_isb();
 }
+
+// Drops privilege and goes back to the caller of the syscall, on its own stack. Returns the
+// EXC_RETURN that does so.
+static uint32_t prv_syscall_exit(const uint32_t *frame, uint32_t exc_return) {
+  if ((arm_control_get() & ARM_CONTROL_NPRIV) != 0U || frame[6] != arch_syscall_exit_pc()) {
+    return exc_return;
+  }
+
+  const struct pbl_thread *t = pbl_cur;
+  const struct pbl_arch_thread *arch = &t->backend.arch;
+  // FP state the syscall left behind is not the caller's.
+  const bool fp = arch->syscall_fp && prv_fp_active(exc_return);
+  const size_t size = (8U + (fp ? NUM_BASIC_FP_REGS : 0U)) * sizeof(uint32_t);
+  uint32_t *user_frame = (uint32_t *)((arch->syscall_sp - size) & ~(uintptr_t)7U);
+  const uint32_t r0 = frame[0];
+  const uint32_t r1 = frame[1];
+
+#if HAS_FPU
+  if (prv_fp_active(exc_return)) {
+    // Have the pending lazy save done, onto the stack being left.
+    uint32_t fpscr;
+    __asm volatile("vmrs %0, fpscr" : "=r"(fpscr)::"memory");
+    (void)fpscr;
+  }
+  if (fp) {
+    memmove(&user_frame[8], &frame[8], NUM_BASIC_FP_REGS * sizeof(uint32_t));
+  }
+#endif
+  const bool padded = (uintptr_t)user_frame + size != arch->syscall_sp;
+  *(struct hw_frame *)user_frame = (struct hw_frame){
+    .r0 = r0,
+    .r1 = r1,
+    .lr = arch->syscall_lr,
+    .pc = arch->syscall_lr & ~(uintptr_t)1U,
+    .xpsr = INITIAL_XPSR | (padded ? XPSR_STACK_PADDING : 0U),
+  };
+
+#if HAS_PSPLIM
+  arm_psplim_set(0U);
+#endif
+  arm_psp_set((uint32_t)user_frame);
+#if HAS_PSPLIM && defined(CONFIG_KERNEL_STACK_GUARD)
+  arm_psplim_set((uint32_t)t->stack);
+#endif
+  arm_control_set(arm_control_get() | ARM_CONTROL_NPRIV);
+  arm_isb();
+  return fp ? exc_return : (exc_return | EXC_RETURN_FP_INACTIVE);
+}
 #endif
 
-PBL_NOINLINE PBL_USED static void prv_svc(uint32_t *frame, uint32_t exc_return) {
+// Returns the EXC_RETURN to leave the exception with.
+PBL_NOINLINE PBL_USED static uint32_t prv_svc(uint32_t *frame, uint32_t exc_return) {
   uint8_t number = ((uint8_t *)frame[6])[-2];
   switch (number) {
     case SVC_START:
@@ -417,10 +473,13 @@ PBL_NOINLINE PBL_USED static void prv_svc(uint32_t *frame, uint32_t exc_return) 
     case SVC_RAISE_PRIVILEGE:
       prv_raise_privilege(frame, exc_return);
       break;
+    case SVC_SYSCALL_EXIT:
+      return prv_syscall_exit(frame, exc_return);
 #endif
     default:
       break;
   }
+  return exc_return;
 }
 
 PBL_NAKED void SVC_Handler(void) {
@@ -430,7 +489,8 @@ PBL_NAKED void SVC_Handler(void) {
       "  mrseq r0, msp \n"
       "  mrsne r0, psp \n"
       "  mov r1, lr \n"
-      "  b prv_svc \n");
+      "  bl prv_svc \n"
+      "  bx r0 \n");
 }
 
 // ---- start and idle ---------------------------------------------------------
