@@ -73,6 +73,18 @@ PBL_TEST(spi, setup_drives_cs_inactive) {
   pbl_test_assert_eq(fake_spi_lock_count(), 1);
 }
 
+PBL_TEST(spi, released_cs_is_not_driven) {
+  prv_up();
+  pbl_test_assert_eq(pbl_spi_cs_release(&s_dev), 0);
+  pbl_test_assert_eq(s_fake_spi.cs_flags[0], PBL_GPIO_INPUT);
+  pbl_test_assert_eq(s_fake_spi.cs_flags[1], PBL_GPIO_OUTPUT_LOW);
+
+  pbl_test_assert_eq(pbl_spi_setup(&s_dev), 0);
+  pbl_test_assert_eq(s_fake_spi.cs_flags[0], PBL_GPIO_OUTPUT_HIGH);
+
+  pbl_test_assert_eq(pbl_spi_cs_release(&s_dev_bad_cs), -EINVAL);
+}
+
 PBL_TEST(spi, setup_errors) {
   pbl_test_assert_eq(pbl_device_init(&s_bus.dev), 0);
 
