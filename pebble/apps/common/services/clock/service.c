@@ -1141,14 +1141,19 @@ size_t clock_get_day_date(char *buffer, int buf_size, time_t timestamp) {
 
 static size_t prv_clock_get_month_named_date(char *buffer, size_t buffer_size, time_t timestamp,
                                              bool abbrev) {
-  const char *format = abbrev ? pbl_i18n_noop("%b ") : pbl_i18n_noop("%B ");
-  const size_t month_size = prv_format_time(buffer, buffer_size, format, timestamp);
-  char *day_buffer = buffer + month_size;
-  const size_t day_buffer_size = buffer_size - month_size;
-  size_t day_size = prv_format_time(day_buffer, day_buffer_size, pbl_i18n_noop("%e"), timestamp);
-  const char *day_buffer_ptr = string_strip_leading_whitespace(day_buffer);
-  memmove(day_buffer, day_buffer_ptr, day_buffer_size - (day_buffer_ptr - day_buffer));
-  return month_size + day_size;
+  // The translation gives the order of the month and the day
+  const char *format = abbrev ? pbl_i18n_noop("%b %e") : pbl_i18n_noop("%B %e");
+  prv_format_time(buffer, buffer_size, format, timestamp);
+
+  // Drop the padding of single digit days, wherever the day is
+  size_t len = 0;
+  for (const char *c = buffer; *c != '\0'; c++) {
+    if (*c != ' ' || (len > 0 && buffer[len - 1] != ' ')) {
+      buffer[len++] = *c;
+    }
+  }
+  buffer[len] = '\0';
+  return len;
 }
 
 size_t clock_get_month_named_date(char *buffer, size_t buffer_size, time_t timestamp) {

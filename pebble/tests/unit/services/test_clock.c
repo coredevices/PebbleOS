@@ -7,6 +7,7 @@
 #include <string.h>
 
 #include <pbl/fs/fs.h>
+#include <pbl/i18n/i18n.h>
 #include <pbl/pp/endpoint.h>
 #include <pbl/pp/session.h>
 
@@ -52,6 +53,7 @@ static uint16_t s_sent_endpoint;
 static int s_send_count;
 
 #define TIMEZONE_FIXTURE_PATH "timezones"
+#define OS_FIXTURE_PATH       PBL_TEST_FIXTURE_PATH "../../../../../tests/unit/support/fixtures/"
 
 // Setup
 /////////////////////////
@@ -1614,6 +1616,41 @@ PBL_TEST(clock, month_named_abbrev_date) {
   format_time = event_time + (7 * PBL_SEC_PER_DAY) + (1 * PBL_SEC_PER_HOUR);
   clock_get_month_named_abbrev_date(time_buf, sizeof(time_buf), format_time);
   pbl_test_assert_str_eq("Jun 16", time_buf);
+}
+
+static int prv_read_catalog(void *data, uint32_t offset, void *buf, size_t length) {
+  if (fseek(data, offset, SEEK_SET) != 0 || fread(buf, 1, length, data) != length) {
+    return -EIO;
+  }
+  return 0;
+}
+
+PBL_TEST(clock, month_named_date_translated_order) {
+  char time_buf[64];
+
+  // Has "%e %B" for "%B %e"
+  FILE *file = fopen(OS_FIXTURE_PATH "i18n/fr_FR.mo", "rb");
+  pbl_test_assert(file != nullptr);
+  pbl_test_assert_eq(fseek(file, 0, SEEK_END), 0);
+  const struct pbl_i18n_catalog catalog = {
+    .read = prv_read_catalog,
+    .data = file,
+    .size = ftell(file),
+  };
+  pbl_test_assert_eq(pbl_i18n_set_catalog(&catalog), 0);
+
+  prv_clock_reset(0);
+  // June 9th 2015, 16:00:00
+  size_t len = clock_get_month_named_date(time_buf, sizeof(time_buf), 1433865600);
+  pbl_test_assert_str_eq("9 June", time_buf);
+  pbl_test_assert_eq(len, strlen(time_buf));
+
+  len = clock_get_month_named_date(time_buf, sizeof(time_buf), 1433865600 + PBL_SEC_PER_DAY);
+  pbl_test_assert_str_eq("10 June", time_buf);
+  pbl_test_assert_eq(len, strlen(time_buf));
+
+  pbl_test_assert_eq(pbl_i18n_set_catalog(nullptr), 0);
+  fclose(file);
 }
 
 PBL_TEST(clock, relative_daypart_string) {
