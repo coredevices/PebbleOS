@@ -1,0 +1,61 @@
+name: Notify CI failure
+
+on:
+  workflow_run:
+    # Every workflow that runs on main or on a release tag
+    workflows:
+      - Build Firmware
+      - Build Firmware (native)
+      - Build Firmware (QEMU)
+      - Build Firmware (QEMU + SDK Shell)
+      - Build PRF
+      - Build Samples
+      - Docs Link Check
+      - Docs Playground RTD
+      - Integration Tests (hardware)
+      - Network tests
+      - Nightly
+      - Nix
+      - Release
+      - Test
+      - Test (app SDK)
+      - Wi-Fi tests
+    types: [completed]
+
+permissions: {}
+
+jobs:
+  notify:
+    # Left out: pull requests from a fork's main, and hardware runs started by
+    # hand on another commit, which their title names.
+    # A nightly is cancelled when a lab watch takes no test.
+    if: >-
+      github.repository == 'coredevices/PebbleOS' &&
+      (github.event.workflow_run.head_branch == 'main' || github.event.workflow.name == 'Release') &&
+      !startsWith(github.event.workflow_run.event, 'pull_request') &&
+      !startsWith(github.event.workflow_run.display_title, 'Integration Tests (hardware):') &&
+      (contains(fromJSON('["failure", "timed_out", "startup_failure"]'), github.event.workflow_run.conclusion) ||
+       (github.event.workflow_run.conclusion == 'cancelled' && github.event.workflow_run.event == 'schedule'))
+    runs-on: ubuntu-24.04
+    permissions:
+      actions: read
+    steps:
+      - name: Post to Slack
+        env:
+          GH_TOKEN: ${{ github.token }}
+          SLACK_WEBHOOK_URL: ${{ secrets.SLACK_WEBHOOK_URL }}
+          WORKFLOW: ${{ github.event.workflow.name }}
+          CONCLUSION: ${{ github.event.workflow_run.conclusion }}
+          BRANCH: ${{ github.event.workflow_run.head_branch }}
+          SHA: ${{ github.event.workflow_run.head_sha }}
+          MESSAGE: ${{ github.event.workflow_run.head_commit.message }}
+          AUTHOR: ${{ github.event.workflow_run.head_commit.author.name }}
+          RUN_URL: ${{ github.event.workflow_run.html_url }}
+          JOBS_URL: ${{ github.event.workflow_run.jobs_url }}
+        run: |
+          jobs=$(gh api --paginate "$JOBS_URL" --jq '.jobs[] | select(.conclusion == env.CONCLUSION) | "• " + .name')
+          commit=$(echo "${MESSAGE%%$'\n'*} ($AUTHOR)" | sed 's/&/\&amp;/g; s/</\&lt;/g; s/>/\&gt;/g')
+          text=":rotating_light: *$WORKFLOW* $CONCLUSION on \`$BRANCH\`: \`${SHA:0:9}\` $commit, <$RUN_URL|view run>
+          $jobs"
+          jq -n --arg text "$text" '{$text}' |
+            curl -fsS --retry 3 -H 'Content-Type: application/json' -d @- "$SLACK_WEBHOOK_URL"
