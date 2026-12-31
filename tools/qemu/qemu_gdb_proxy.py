@@ -72,8 +72,8 @@ def byte_swap_uint32(val):
 
 
 class KernelLayout:
-    """The pbl_kernel_debug_layout descriptor: offsets into struct pbl_thread and the saved
-    context, so this file needs no knowledge of either struct."""
+    """The pbl_kernel_debug_layout descriptor: offsets into struct pbl_thread, so
+    this file needs no knowledge of it."""
 
     FIELDS: ClassVar = [
         "version",
@@ -83,11 +83,8 @@ class KernelLayout:
         "thread_id",
         "thread_name",
         "thread_name_len",
-        "ctx_control",
-        "ctx_r4",
-        "ctx_exc_return",
-        "ctx_hw",
-        "ctx_fp_extra",
+        "thread_r4",
+        "thread_exc_return",
     ]
     SIZE = len(FIELDS) * 2
 
@@ -95,7 +92,7 @@ class KernelLayout:
         values = struct.unpack(f"<{len(self.FIELDS)}H", raw)
         for name, value in zip(self.FIELDS, values):
             setattr(self, name, value)
-        if self.version != 1:
+        if self.version != 2:
             raise QemuGdbError(
                 f"Unsupported pbl_kernel_debug_layout version {self.version}"
             )
@@ -213,16 +210,17 @@ class QemuGdbProxy:
 
     # ---- kernel thread list ----------------------------------------------------------------
 
-    def _decode_saved_context(self, sp):
-        """Registers of a thread that is switched out, from the context the kernel saved on its
-        stack. Returns a list in REG_NAMES order."""
+    def _decode_saved_context(self, thread):
+        """Registers of a thread that is switched out: some are in its struct, the rest in the
+        frame the hardware stacked. Returns a list in REG_NAMES order."""
         lay = self.layout
-        head = self._target_read_memory(sp, lay.ctx_hw)
-        words = struct.unpack(f"<{lay.ctx_hw // 4}I", head)
-        exc_return = words[lay.ctx_exc_return // 4]
+        r4_r11 = struct.unpack(
+            "<8I", self._target_read_memory(thread + lay.thread_r4, 8 * 4)
+        )
+        exc_return = self._target_read_uint32(thread + lay.thread_exc_return)
         fp = (exc_return & EXC_RETURN_FP_INACTIVE) == 0
 
-        hw = sp + lay.ctx_hw + (lay.ctx_fp_extra if fp else 0)
+        hw = self._target_read_uint32(thread + lay.thread_sp)
         frame = struct.unpack("<8I", self._target_read_memory(hw, HW_FRAME_WORDS * 4))
         r0, r1, r2, r3, r12, lr, pc, xpsr = frame
 
@@ -233,7 +231,7 @@ class QemuGdbProxy:
 
         regs = [0] * len(REG_NAMES)
         regs[0:4] = [r0, r1, r2, r3]
-        regs[4:12] = words[lay.ctx_r4 // 4 : lay.ctx_r4 // 4 + 8]
+        regs[4:12] = r4_r11
         regs[12] = r12
         regs[13] = sp_after
         regs[14] = lr
@@ -269,9 +267,7 @@ class QemuGdbProxy:
                 thread_id, registers = QEMU_CURRENT_THREAD_ID, None
             else:
                 thread_id = ptr
-                registers = self._decode_saved_context(
-                    self._target_read_uint32(ptr + lay.thread_sp)
-                )
+                registers = self._decode_saved_context(ptr)
 
             thread = PebbleThread(thread_id, ptr, running, name, state_name, registers)
             self.threads[thread_id] = thread

@@ -25,12 +25,28 @@ struct arch_user_call {
 };
 #endif
 
+//! Registers the hardware does not stack, saved while the thread is switched out. The context
+//! switch depends on the layout.
+struct arch_thread_context {
+#ifdef CONFIG_CPU_CORTEX_M_HAS_SPLIM
+  uint32_t psplim;
+#endif
+  uint32_t control;
+  uint32_t r4_r11[8];
+  uint32_t exc_return;
+#ifdef CONFIG_CPU_HAS_FPU
+  //! Only when exc_return says the FP context is active.
+  uint32_t s16_s31[16];
+#endif
+};
+
 struct pbl_arch_thread {
 #ifdef CONFIG_MPU
   //! MPU region registers written on every switch to the thread: four
   //! (RBAR, RASR/RLAR) pairs for the configurable regions.
   uint32_t mpu[8];
 #endif
+  struct arch_thread_context ctx;
 #ifdef CONFIG_USERSPACE
   //! Where the syscall in progress returns to.
   uintptr_t syscall_lr;
