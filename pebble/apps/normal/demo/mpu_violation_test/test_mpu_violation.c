@@ -7,6 +7,7 @@
 
 #include <pbl/board/partitions.h>
 #include <pbl/kernel/compiler.h>
+#include <pbl/kernel/fatal.h>
 #include <pbl/kernel/mpu.h>
 #include <pbl/logging/logging.h>
 
@@ -74,7 +75,12 @@ typedef enum {
   TestKind_StackGuardWrite,
 #endif
   TestKind_StackOverflow,
+  TestKind_BadStackPointer,
+  TestKind_UndefinedInstruction,
   TestKind_SyscallNearLimit,
+#ifdef CONFIG_CPU_HAS_FPU
+  TestKind_FpAcrossSyscalls,
+#endif
   TestKindCount,
 } TestKind;
 
@@ -98,11 +104,19 @@ static const char *const s_test_titles[TestKindCount] = {
   [TestKind_StackGuardWrite] = "Stack guard W",
 #endif
   [TestKind_StackOverflow] = "Stack overflow",
+  [TestKind_BadStackPointer] = "Bad stack pointer",
+  [TestKind_UndefinedInstruction] = "Undefined instr",
   [TestKind_SyscallNearLimit] = "Syscall near limit",
+#ifdef CONFIG_CPU_HAS_FPU
+  [TestKind_FpAcrossSyscalls] = "FP across syscalls",
+#endif
 };
 
 static const bool s_test_expect_survive[TestKindCount] = {
   [TestKind_SyscallNearLimit] = true,
+#ifdef CONFIG_CPU_HAS_FPU
+  [TestKind_FpAcrossSyscalls] = true,
+#endif
 #if defined(CONFIG_SOC_SF32LB52) && defined(CONFIG_MMAP_RESOURCES)
   [TestKind_ResourceBankRead] = true,
 #endif
@@ -150,6 +164,38 @@ static void PBL_NOINLINE prv_syscall_near_limit(size_t headroom) {
   (void)fonts_get_system_font(FONT_KEY_DROID_SERIF_28_BOLD);
   marker = pad[0];
 }
+
+// Faults stacking the exception of a supervisor call, which is left pending, on memory of the
+// kernel. FP state, if any, is due there too.
+static void PBL_NOINLINE prv_bad_stack_pointer(void) {
+  __asm volatile(
+#ifdef CONFIG_CPU_HAS_FPU
+      "vmov s0, %0 \n"
+#endif
+      "mov sp, %0 \n"
+      "svc 1 \n" ::"r"(((uintptr_t)_heap_start + 1024U) & ~(uintptr_t)7U));
+}
+
+#ifdef CONFIG_CPU_HAS_FPU
+// The registers a function must preserve have to outlive syscalls, and switches to other threads.
+static bool PBL_NOINLINE prv_fp_across_syscalls(void) {
+  for (uint32_t i = 1; i <= 2000U; i++) {
+    uint32_t first;
+    uint32_t last;
+    __asm volatile("vmov s16, %0 \n vmov s31, %1" ::"r"(i), "r"(~i) : "s16", "s31");
+    if ((i % 100U) == 0U) {
+      sys_psleep(1);
+    } else {
+      (void)sys_get_time();
+    }
+    __asm volatile("vmov %0, s16 \n vmov %1, s31" : "=r"(first), "=r"(last));
+    if (first != i || last != ~i) {
+      return false;
+    }
+  }
+  return true;
+}
+#endif
 
 static void prv_run_test(TestKind kind) {
   switch (kind) {
@@ -241,6 +287,19 @@ static void prv_run_test(TestKind kind) {
       // wrapper's pushes, nothing more.
       prv_syscall_near_limit(160);
       break;
+    case TestKind_BadStackPointer:
+      prv_bad_stack_pointer();
+      break;
+    case TestKind_UndefinedInstruction:
+      __asm volatile("udf #0");
+      break;
+#ifdef CONFIG_CPU_HAS_FPU
+    case TestKind_FpAcrossSyscalls:
+      if (!prv_fp_across_syscalls()) {
+        pbl_panic("FP registers lost");
+      }
+      break;
+#endif
     case TestKindCount:
       break;
   }
@@ -255,6 +314,7 @@ static void prv_redraw_selection(AppData *data) {
 
 static void prv_attempt(void *cb_data) {
   AppData *data = cb_data;
+  PBL_LOG_INFO("Running %s", s_test_titles[data->selected_index]);
   prv_run_test((TestKind)data->selected_index);
 
   // Reaching this point means no fault. Surface that prominently --
