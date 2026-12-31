@@ -495,6 +495,36 @@ PBL_TEST(shell_prefs, touch_navigation_needs_both_prefs) {
   pbl_test_assert_eq(touch_nav_set_enabled_fake.arg0_val, true);
 }
 
+PBL_TEST(shell_prefs, touch_navigation_from_phone) {
+  touch_set_globally_enabled(true);
+  touch_set_navigation_menu_enabled(false);
+  RESET_FAKE(touch_nav_set_enabled);
+
+  const bool on = true;
+  const bool off = false;
+  prv_from_phone("touchNavMenuEnabled", &on, 1);
+  pbl_test_assert(touch_navigation_menu_is_enabled());
+  pbl_test_assert_eq(touch_nav_set_enabled_fake.call_count, 1);
+  pbl_test_assert_eq(touch_nav_set_enabled_fake.arg0_val, true);
+
+  prv_from_phone("touchEnabled", &off, 1);
+  pbl_test_assert(!touch_is_globally_enabled());
+  pbl_test_assert_eq(touch_nav_set_enabled_fake.call_count, 2);
+  pbl_test_assert_eq(touch_nav_set_enabled_fake.arg0_val, false);
+
+  prv_from_phone("touchEnabled", &on, 1);
+  pbl_test_assert_eq(touch_nav_set_enabled_fake.call_count, 3);
+  pbl_test_assert_eq(touch_nav_set_enabled_fake.arg0_val, true);
+
+  // a change found when the blob DB is lost goes through the same path
+  pbl_test_assert(prefs_private_write_backing((const uint8_t *)"touchEnabled",
+                                              sizeof("touchEnabled"), &off, 1));
+  prefs_private_handle_blob_db_lost();
+  pbl_test_assert(!touch_is_globally_enabled());
+  pbl_test_assert_eq(touch_nav_set_enabled_fake.call_count, 4);
+  pbl_test_assert_eq(touch_nav_set_enabled_fake.arg0_val, false);
+}
+
 // Other prefs
 ///////////////////////////////////////////////////////////
 

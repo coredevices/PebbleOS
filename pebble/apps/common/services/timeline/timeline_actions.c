@@ -819,9 +819,10 @@ static ActionMenuLevel *prv_create_template_level_from_action(ActionMenuLevel *p
 static ActionMenuLevel *prv_create_emoji_level_from_action(ActionMenuLevel *parent_level,
                                                            TimelineItemAction *action,
                                                            void *i18n_owner) {
-  static const char *short_strings[] = {"😃", "😉", "😂", "😍", "😘", "\xe2\x9d\xa4", "😇",
-                                        "😎", "😛", "😟", "😩", "😭", "😴",           "😐",
-                                        "😯", "👍", "👎", "👌", "💩", "🎉",           "🍺"};
+  static const char *short_strings[] = {"😃", "😉", "😂", "😍", "😘", "\xe2\x9d\xa4\xef\xb8\x8f",
+                                        "😇", "😎", "😛", "😟", "😩", "😭",
+                                        "😴", "😐", "😯", "👍", "👎", "👌",
+                                        "💩", "🎉", "🍺"};
   const uint16_t num_items = PBL_ARRAY_SIZE(short_strings);
 
   ActionMenuLevel *emoji_level = prv_create_level(num_items, parent_level);

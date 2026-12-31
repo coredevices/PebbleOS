@@ -1676,6 +1676,8 @@ static void prv_touch_handler(const TouchEvent *event, void *context) {
         } else {
           prv_start_page_slide(1);
         }
+      } else {
+        prv_click_back(nullptr, nullptr); // swipe right = BACK
       }
       return;
     }
@@ -1700,6 +1702,8 @@ static void prv_touch_handler(const TouchEvent *event, void *context) {
       if (dx < 0 && s_ev->on_select) {
         // Swipe left -> globe (the card slides out left, mirroring SELECT).
         prv_start_slide_out_left();
+      } else if (dx > 0) {
+        prv_click_back(nullptr, nullptr); // swipe right = BACK
       }
     } else if (dy < 0 && s_ev->on_down) {
       s_ev->on_down(s_ev->on_down_ctx); // swipe up -> back DOWN to the forecast (mirrors DOWN)

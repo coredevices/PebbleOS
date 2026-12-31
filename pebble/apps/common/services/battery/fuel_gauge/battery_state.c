@@ -13,6 +13,7 @@
 #include <pbl/kernel/time.h>
 #include <pbl/kernel/work.h>
 #include <pbl/logging/logging.h>
+#include <pbl/util/math.h>
 #include <pbl/util/ratio.h>
 
 #include <pebble/services/battery/battery_charger.h>
@@ -219,10 +220,11 @@ static float prv_gauge_update(const struct pbl_charger_measurements *constants, 
 
   pct = prv_gauge_process(constants, (float)dt_ticks / (float)PBL_TICK_HZ);
 
-  // Below the measurement's accuracy, let the gauge assume the idle current
-  // until the next update.
-  if ((CONFIG_SERVICE_BATTERY_IDLE_CURRENT_UA > 0) && !is_plugged &&
-      (constants->current_ua < IDLE_MAX_CURRENT_UA)) {
+  // Below the measurement's accuracy, or on the charger once the charge
+  // completes, let the gauge assume the idle current until the next update.
+  if ((CONFIG_SERVICE_BATTERY_IDLE_CURRENT_UA > 0) &&
+      (is_plugged ? (chg_status == PBL_CHARGER_STATUS_FULL)
+                  : (constants->current_ua < IDLE_MAX_CURRENT_UA))) {
     nrf_fuel_gauge_idle_set((float)constants->voltage_mv / 1000.0f,
                             (float)constants->temp_mc / 1000.0f,
                             (float)CONFIG_SERVICE_BATTERY_IDLE_CURRENT_UA / 1000000.0f);
@@ -409,6 +411,12 @@ static void prv_save_state(void) {
 }
 #endif // FUEL_GAUGE_STATEFUL
 
+//! Whole percent to show, rounded up. While charging, 100% only once the charger has terminated:
+//! the estimate passes 99% while the charger is still topping up the battery.
+static uint8_t prv_pct_int(float pct, bool is_charging) {
+  return (is_charging && (pct < 100.0f)) ? PBL_MIN((uint8_t)ceilf(pct), 99U) : (uint8_t)ceilf(pct);
+}
+
 static void prv_schedule_update(uint32_t delay);
 static int prv_start(void);
 
@@ -496,7 +504,7 @@ static void prv_update_state(void *force_update) {
 
   pct = prv_gauge_update(&constants, dt_ticks, is_plugged, chg_status);
 
-  pct_int = (uint8_t)ceilf(pct);
+  pct_int = prv_pct_int(pct, is_charging);
   s_last_soc_cpct = (uint32_t)(pct * 100.0f);
   prv_track_soc_min();
   if (pct_int != s_last_battery_charge_state.pct) {
@@ -611,7 +619,7 @@ static int prv_start(void) {
 
   s_last_soc_cpct = (uint32_t)(pct * 100.0f);
   prv_track_soc_min();
-  s_last_battery_charge_state.pct = (uint8_t)ceilf(pct);
+  s_last_battery_charge_state.pct = prv_pct_int(pct, s_last_battery_charge_state.is_charging);
   s_last_battery_charge_state.charge_percent = (uint32_t)(pct * PBL_RATIO32_MAX) / 100U;
 
   if (s_last_battery_charge_state.is_charging) {

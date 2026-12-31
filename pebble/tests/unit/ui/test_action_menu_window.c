@@ -336,8 +336,10 @@ static void prv_render_emoji_picker(unsigned int selected_index, bool glyph_grid
   // well to just make the array PBL_T_STATIC in that function because we need to know its length
   // too
   static const char *thin_values[] = {
-    "😃", "😉", "😂", "😍", "😘", "\xe2\x9d\xa4", "😇", "😎", "😛", "😟", "😩",
-    "😭", "😴", "😐", "😯", "👍", "👎",           "👌", "💩", "🎉", "🍺",
+    "😃", "😉", "😂", "😍", "😘", "\xe2\x9d\xa4\xef\xb8\x8f",
+    "😇", "😎", "😛", "😟", "😩", "😭",
+    "😴", "😐", "😯", "👍", "👎", "👌",
+    "💩", "🎉", "🍺",
   };
   ActionMenuLevel *root_level = action_menu_level_create(PBL_ARRAY_SIZE(thin_values));
   root_level->display_mode =

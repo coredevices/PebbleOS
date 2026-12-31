@@ -33,6 +33,11 @@ float pbl_fuel_gauge__est_rest_voltage(const struct pbl_fuel_gauge_config *confi
                                        const struct pbl_fuel_gauge_estimator_state *st,
                                        const struct pbl_fuel_gauge_meas *meas);
 
+//! Coulomb counting over @p dt seconds at the current of @p meas.
+void pbl_fuel_gauge__est_predict(const struct pbl_fuel_gauge_config *config,
+                                 struct pbl_fuel_gauge_estimator_state *st,
+                                 const struct pbl_fuel_gauge_meas *meas, float dt);
+
 //! Processes a measurement taken @p dt seconds after the previous one.
 void pbl_fuel_gauge__est_update(const struct pbl_fuel_gauge_config *config,
                                 struct pbl_fuel_gauge_estimator_state *st,

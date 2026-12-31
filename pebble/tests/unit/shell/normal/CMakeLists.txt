@@ -43,6 +43,12 @@ pebble_unit_test(test_dark_mode_updater
     pebble/tests/unit/support/fakes/fake_tz_storage.c
 )
 
+pebble_unit_test(test_watchface
+  SOURCES
+    pebble/apps/normal/shell/normal/watchface.c
+    pebble/subsys/graphics/ui/click.c
+)
+
 pebble_unit_test(test_shell_prefs
   MODULES settings
   SOURCES

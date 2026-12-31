@@ -313,6 +313,26 @@ PBL_TEST(battery_state_nrf_fuel_gauge, percentage_rounds_up) {
   pbl_test_assert_eq(s_last_state.pct, 42U);
 }
 
+PBL_TEST(battery_state_nrf_fuel_gauge, full_only_once_the_charger_terminates) {
+  s_fg.pct = 99.4f;
+  s_charger.online = true;
+  s_charger.status = PBL_CHARGER_STATUS_CONSTANT_VOLTAGE;
+
+  prv_init();
+
+  pbl_test_assert_eq(battery_get_charge_state().charge_percent, 99U);
+  pbl_test_assert(battery_get_charge_state().is_charging);
+
+  s_charger.status = PBL_CHARGER_STATUS_FULL;
+  battery_state_force_update();
+  prv_force_update();
+
+  pbl_test_assert_eq(battery_get_charge_state().charge_percent, 100U);
+  pbl_test_assert(!battery_get_charge_state().is_charging);
+  pbl_test_assert_eq(s_last_state.pct, 100U);
+  pbl_test_assert(!s_last_state.is_charging);
+}
+
 PBL_TEST(battery_state_nrf_fuel_gauge, updates_feed_the_measurements) {
   prv_init();
 
@@ -469,11 +489,19 @@ PBL_TEST(battery_state_nrf_fuel_gauge, light_load_assumes_the_idle_current) {
   prv_minute();
   pbl_test_assert_eq(s_fg.idle_calls, 1);
 
-  // Not while plugged in
+  // Not while charging
   s_charger.meas.current_ua = 0;
   s_charger.online = true;
+  s_charger.status = PBL_CHARGER_STATUS_CONSTANT_VOLTAGE;
   prv_minute();
   pbl_test_assert_eq(s_fg.idle_calls, 1);
+
+  // On the charger once the charge completes, whatever the measurement reads
+  s_charger.meas.current_ua = 28000;
+  s_charger.status = PBL_CHARGER_STATUS_FULL;
+  prv_minute();
+  pbl_test_assert_eq(s_fg.idle_calls, 2);
+  pbl_test_assert(s_fg.idle_i == 0.0015f);
 }
 
 PBL_TEST(battery_state_nrf_fuel_gauge, time_estimates_follow_the_direction) {

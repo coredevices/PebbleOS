@@ -507,6 +507,10 @@ static void prv_app_cleanup(void) {
 
   timeline_peek_handle_process_kill();
   mic_banner_handle_process_kill();
+#ifdef CONFIG_SHELL_NORMAL
+  // A button held when the watchface closed must not fire its hold action later.
+  watchface_reset_click_manager();
+#endif
 }
 
 // ---------------------------------------------------------------------------------------------

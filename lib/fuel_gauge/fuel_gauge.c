@@ -149,6 +149,12 @@ float pbl_fuel_gauge_update(struct pbl_fuel_gauge *fg, const struct pbl_fuel_gau
   bool settled;
 
   if (charge_state != fg->charge_state) {
+    // The current changed at this sample: the interval before it ran at the
+    // previous current.
+    if (dt > 0.0f) {
+      pbl_fuel_gauge__est_predict(fg->config, &s->estimator, &fg->last, dt);
+      dt = 0.0f;
+    }
     fg->charge_state = charge_state;
     s->avg_charge = 0.0f;
     s->avg_time = 0.0f;

@@ -2069,6 +2069,10 @@ static void prv_touch_handler(const TouchEvent *event, void *context) {
           s_cf->anim_progress >= ANIMATION_NORMALIZED_MAX) {
         prv_start_fwd_exit_animation();
       }
+    } else if (adx > ady && dx > 0) {
+      prv_note_clock_interaction();
+      app_window_stack_pop_all(true); // swipe right = BACK
+      return;
     }
     prv_note_clock_interaction();
   }

@@ -1499,11 +1499,12 @@ static void prv_apply_synced_backlight_preset(void *unused) {
 
 // ------------------------------------------------------------------------------------
 // Called from Main when we get a blob DB event. We take this opportunity to update the state
-// of the given pref
-static void prv_pref_updated(const PrefsTableEntry *entry, const uint8_t *key, size_t key_len) {
+// of the given pref. The global still holds the old value, as handlers compare against it.
+static void prv_pref_updated(const PrefsTableEntry *entry, const uint8_t *key, size_t key_len,
+                             const void *value) {
   // Call the state update handler in case this pref needs to take other action besides
   // just updating the global
-  if (!entry->handler(entry->value, entry->value_len)) {
+  if (!entry->handler(value, entry->value_len)) {
     // If the handler returns false, that means it reset the global back to the default,
     // so we should write the new value to the backing
     prefs_private_write_backing(key, key_len, entry->value, entry->value_len);
@@ -1528,11 +1529,11 @@ void prefs_private_handle_blob_db_event(PebbleBlobDBEvent *event) {
   }
 
   // Read in the updated value from the backing store
-  bool success =
-      prefs_private_read_backing(event->key, event->key_len, entry->value, entry->value_len);
-  if (success) {
-    prv_pref_updated(entry, event->key, event->key_len);
+  void *value = pbl_malloc_check(entry->value_len);
+  if (prefs_private_read_backing(event->key, event->key_len, value, entry->value_len)) {
+    prv_pref_updated(entry, event->key, event->key_len, value);
   }
+  pbl_free(value);
 }
 
 void prefs_private_handle_blob_db_lost(void) {
@@ -1545,8 +1546,7 @@ void prefs_private_handle_blob_db_lost(void) {
     // Only the prefs that changed, not to notify all of them
     if (prefs_private_read_backing(key, key_len, value, entry->value_len) &&
         (memcmp(value, entry->value, entry->value_len) != 0)) {
-      memcpy(entry->value, value, entry->value_len);
-      prv_pref_updated(entry, key, key_len);
+      prv_pref_updated(entry, key, key_len, value);
     }
     pbl_free(value);
   }

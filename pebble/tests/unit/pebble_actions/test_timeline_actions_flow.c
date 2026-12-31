@@ -900,6 +900,8 @@ PBL_TEST(timeline_actions_flow, response_levels) {
   const ActionMenuLevel *emoji = prv_child(responses, 2);
   pbl_test_assert_eq(emoji->num_items, 21);
   pbl_test_assert_eq(emoji->display_mode, ActionMenuLevelDisplayModeGlyphGrid);
+  // U+2764 needs U+FE0F, or phones show the heart as a black text glyph
+  pbl_test_assert_str_eq(emoji->items[5].label, "\xe2\x9d\xa4\xef\xb8\x8f");
 
   // picking a canned response sends it
   ActionMenu *menu = prv_push_menu(root, NULL);
