@@ -59,6 +59,9 @@ static bool s_app_frame_verbatim;
 //! Set by the completion of a flush whose rows did not reach the panel.
 static bool s_flush_failed;
 
+//! A transition to the app keeps the app's frame until it finishes
+static bool s_app_framebuffer_held;
+
 typedef enum {
   //! Render the app with no transparent modals straight through
   CompositorState_App,
@@ -136,6 +139,7 @@ void compositor_init(void) {
   s_animation_state = (CompositorTransitionState){};
 
   s_framebuffer_frozen = false;
+  s_app_framebuffer_held = false;
   s_frozen_callback = nullptr;
   s_frozen_callback_data = nullptr;
 }
@@ -412,6 +416,7 @@ static bool prv_should_render(void) {
 
 static void prv_release_app_framebuffer(void) {
   // Inform the app that the render is complete and it is safe to write into its framebuffer again.
+  s_app_framebuffer_held = false;
   process_manager_call(PebbleTask_App, app_render_finished, nullptr);
 }
 
@@ -430,6 +435,7 @@ void compositor_app_render_ready(void) {
 
       // Don't release the app framebuffer yet, we'll do this once the transition completes. This
       // way the app won't update its frame buffer while we're transitioning to it.
+      s_app_framebuffer_held = true;
       return;
     } else {
       // No animation was used, immediately say that the app is now fully focused.
@@ -462,6 +468,11 @@ void compositor_app_render_ready(void) {
 }
 
 static void prv_send_app_render_request(void) {
+  // A cancelled transition to the app may still hold its framebuffer, and the app can't draw the
+  // frame we ask for until it is released
+  if (s_app_framebuffer_held) {
+    prv_release_app_framebuffer();
+  }
   process_manager_call(PebbleTask_App, app_render_request, nullptr);
 }
 

@@ -764,6 +764,47 @@ PBL_TEST(compositor, cancel_modal_to_app_with_another_modal) {
   pbl_test_assert_eq(s_render_pending, false);
 }
 
+PBL_TEST(compositor, cancel_modal_to_app_during_flush_releases_app) {
+  // Show a modal window, then pop it with a transition
+  s_modal_window_present = true;
+  compositor_transition(nullptr);
+  s_modal_window_present = false;
+  compositor_transition(&s_transition_a);
+
+  // The app renders, the animation starts and holds the app framebuffer
+  s_render_pending = true;
+  compositor_app_render_ready();
+  pbl_test_assert_eq(s_count_animation_schedule, 1);
+  pbl_test_assert_eq(s_render_pending, true);
+
+  // Mid-frame, another transition to the app cancels the animation and waits for the flush
+  s_display_update_in_progress = true;
+  compositor_transition(&s_transition_b);
+  pbl_test_assert_eq(s_count_animation_destroy, 1);
+
+  // Once the flush completes, the new transition asks the app for a frame, which it can only
+  // draw if its framebuffer was released
+  s_display_update_in_progress = false;
+  prv_handle_display_update_complete(true /* success */);
+  pbl_test_assert_eq(s_render_pending, false);
+
+  s_render_pending = true;
+  compositor_app_render_ready();
+  pbl_test_assert_eq(s_count_animation_schedule, 2);
+}
+
+PBL_TEST(compositor, app_and_modal_keeps_app_frame_in_flight) {
+  s_modal_window_present = true;
+  s_modal_window_transparent = true;
+  compositor_transition(nullptr);
+  compositor_app_render_ready();
+
+  // A frame the app handed in but the compositor hasn't taken yet stays the app's to keep
+  s_render_pending = true;
+  compositor_modal_render_ready();
+  pbl_test_assert_eq(s_render_pending, true);
+}
+
 PBL_TEST(compositor, freeze_idle_display) {
   int data;
   compositor_freeze(prv_frozen_cb, &data);
