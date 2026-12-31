@@ -837,6 +837,16 @@ static int prv_set_calibration(const struct pbl_haptics *haptics, const uint8_t 
 
   trim = PBL_FIELD_GET(AW862XX_TRIMCFG3_TRIM_LRA_MASK, data[0]);
 
+  // Calibrating a 240 +/- 20 Hz LRA that read 259, 260 or 220 Hz overflowed the field, which saved
+  // a step of the opposite sign: use the closest one it holds, +31 or -32
+  if (dev->haptics.props.f0_hz == 240U && dev->f0_tolerance_hz == 20U) {
+    if (trim == 0x21U || trim == 0x23U) {
+      trim = 0x1FU;
+    } else if (trim == 0x1DU) {
+      trim = 0x20U;
+    }
+  }
+
   if (!prv_trim_in_range(dev, trim)) {
     PBL_LOG_WRN("Ignoring calibration trim 0x%02x, out of the F0 tolerance", trim);
     return -EINVAL;
