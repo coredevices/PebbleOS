@@ -217,6 +217,7 @@ static void prv_wait_for_result(void) {
 static void prv_assert_retry_event(VoiceEndpointService service) {
   pbl_test_assert_eq(s_notify_count, 1);
   const VoiceEvent event = voice_event_from_datum(s_last_datum);
+  pbl_test_assert_eq(event.session_id, s_session_id);
   pbl_test_assert_eq(event.type, VoiceEventTypeServiceRetry);
   pbl_test_assert_eq(event.status, VoiceStatusSuccess);
   pbl_test_assert_eq(event.service, service);
@@ -232,6 +233,7 @@ static void prv_assert_event(VoiceEventType type, VoiceStatus status) {
 
 static void prv_assert_timeout_event(VoiceEventType type) {
   prv_assert_event(type, VoiceStatusTimeout);
+  pbl_test_assert_eq(voice_event_from_datum(s_last_datum).session_id, s_session_id);
   pbl_test_assert(!prv_has_transcription());
 }
 
@@ -334,9 +336,11 @@ PBL_TEST(voice, start_from_app_sends_app_uuid) {
   // A setup result for a system session does not match the app session
   voice_handle_session_setup_result(VoiceEndpointResultSuccess, VoiceEndpointSessionTypeDictation,
                                     false);
-  prv_assert_event(VoiceEventTypeSessionSetup, VoiceStatusErrorGeneric);
+  pbl_test_assert_eq(s_notify_count, 0);
   pbl_test_assert_eq(mic_manager_acquire_fake.call_count, 0);
-  pbl_test_assert_eq(audio_endpoint_cancel_transfer_fake.call_count, 1);
+  pbl_test_assert_eq(audio_endpoint_cancel_transfer_fake.call_count, 0);
+  prv_fire_timeout();
+  prv_assert_timeout_event(VoiceEventTypeSessionSetup);
   prv_assert_idle();
 }
 
@@ -636,14 +640,86 @@ PBL_TEST(voice, dictation_result_failure) {
   prv_assert_idle();
 }
 
-PBL_TEST(voice, dictation_result_for_wrong_session_fails) {
+PBL_TEST(voice, dictation_result_for_wrong_session_is_ignored) {
   prv_wait_for_result();
 
   voice_handle_dictation_result(VoiceEndpointResultSuccess, AUDIO_SESSION_ID + 1,
                                 (Transcription *)s_transcription, false, nullptr);
-  prv_assert_event(VoiceEventTypeSessionResult, VoiceStatusErrorGeneric);
+  pbl_test_assert_eq(s_notify_count, 0);
   pbl_test_assert(!prv_has_transcription());
-  prv_assert_idle();
+  prv_fire_timeout();
+  prv_assert_timeout_event(VoiceEventTypeSessionResult);
+}
+
+PBL_TEST(voice, system_reply_preempts_pending_app_result) {
+  stub_pebble_tasks_set_current(PebbleTask_App);
+  prv_wait_for_result();
+  pbl_test_assert_eq(voice_start_dictation(VoiceEndpointSessionTypeDictation),
+                     VOICE_SESSION_ID_INVALID);
+  stub_pebble_tasks_set_current(PebbleTask_Main);
+  s_audio_session_id = AUDIO_SESSION_ID + 0x100;
+  s_session_id = voice_start_dictation(VoiceEndpointSessionTypeDictation);
+  pbl_test_assert_eq(s_session_id, s_audio_session_id);
+  prv_assert_event(VoiceEventTypeSessionResult, VoiceStatusSystemAborted);
+  pbl_test_assert_eq(voice_event_from_datum(s_last_datum).session_id, AUDIO_SESSION_ID);
+  pbl_test_assert_eq(mic_manager_release_fake.call_count, 1);
+  pbl_test_assert_ptr_eq(voice_endpoint_setup_session_fake.arg3_val, nullptr);
+
+  s_notify_count = 0;
+  voice_cancel_dictation(AUDIO_SESSION_ID);
+  voice_handle_session_setup_result(VoiceEndpointResultSuccess, VoiceEndpointSessionTypeDictation,
+                                    true);
+  voice_handle_dictation_result(VoiceEndpointResultSuccess, AUDIO_SESSION_ID, nullptr, true,
+                                nullptr);
+  pbl_test_assert_eq(s_notify_count, 0);
+  pbl_test_assert_eq(prv_timeout_ms(), TIMEOUT_SESSION_SETUP);
+  voice_handle_session_setup_result(VoiceEndpointResultSuccess, VoiceEndpointSessionTypeDictation,
+                                    false);
+  prv_assert_event(VoiceEventTypeSessionSetup, VoiceStatusSuccess);
+  pbl_test_assert_eq(voice_event_from_datum(s_last_datum).session_id, s_session_id);
+  voice_stop_dictation(s_session_id);
+  s_notify_count = 0;
+  voice_handle_service_retry(AUDIO_SESSION_ID, VoiceEndpointServiceOffline);
+  voice_handle_dictation_result(VoiceEndpointResultSuccess, AUDIO_SESSION_ID, nullptr, true,
+                                nullptr);
+  pbl_test_assert_eq(s_notify_count, 0);
+  pbl_test_assert_eq(prv_timeout_ms(), TIMEOUT_SESSION_RESULT);
+  voice_handle_dictation_result(VoiceEndpointResultSuccess, s_session_id,
+                                (Transcription *)s_transcription, false, nullptr);
+  prv_assert_event(VoiceEventTypeSessionResult, VoiceStatusSuccess);
+  prv_assert_transcription("Hello world!");
+}
+
+PBL_TEST(voice, old_result_timeout_does_not_abort_system_reply_setup) {
+  stub_pebble_tasks_set_current(PebbleTask_App);
+  prv_wait_for_result();
+  struct pbl_delayed_work *old_timeout = fake_work_get_next();
+  pbl_test_assert(old_timeout != nullptr);
+  fake_work_set_running(old_timeout);
+
+  stub_pebble_tasks_set_current(PebbleTask_Main);
+  s_audio_session_id = AUDIO_SESSION_ID + 1;
+  s_session_id = voice_start_dictation(VoiceEndpointSessionTypeDictation);
+  pbl_test_assert_eq(s_session_id, s_audio_session_id);
+  prv_assert_event(VoiceEventTypeSessionResult, VoiceStatusSystemAborted);
+
+  // The old timeout was already waiting on the lock when the reply started.
+  s_notify_count = 0;
+  old_timeout->work.fn(&old_timeout->work);
+  fake_work_set_running(nullptr);
+  pbl_test_assert_eq(s_notify_count, 0);
+  pbl_test_assert_eq(prv_timeout_ms(), TIMEOUT_SESSION_SETUP);
+  prv_fire_timeout();
+  prv_assert_timeout_event(VoiceEventTypeSessionSetup);
+}
+
+PBL_TEST(voice, system_reply_cannot_preempt_app_recording) {
+  stub_pebble_tasks_set_current(PebbleTask_App);
+  prv_start_recording();
+  stub_pebble_tasks_set_current(PebbleTask_Main);
+  pbl_test_assert_eq(voice_start_dictation(VoiceEndpointSessionTypeDictation),
+                     VOICE_SESSION_ID_INVALID);
+  pbl_test_assert_eq(s_notify_count, 1);
 }
 
 PBL_TEST(voice, dictation_result_for_app_session_requires_matching_app) {

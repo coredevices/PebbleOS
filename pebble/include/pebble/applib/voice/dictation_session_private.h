@@ -15,6 +15,7 @@ struct DictationSession {
   void *context;
   bool in_progress;
   bool destroy_pending;
-  bool awaiting_result; //!< In progress and in focus
+  bool delivering_result;
+  bool awaiting_result; //!< Accept results even if an overlay covers a finished recording
   struct pbl_wire_subscriber app_focus_subscriber;
 };

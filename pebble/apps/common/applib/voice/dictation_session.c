@@ -16,6 +16,14 @@ APPLIB_TYPE_SIZE(DictationSession, 0, 1284);
 
 #ifdef CONFIG_MIC
 
+static void prv_stop_session(DictationSession *session) {
+  session->in_progress = false;
+  session->awaiting_result = false;
+  if (pebble_task_get_current() == PebbleTask_App) {
+    pbl_wire_unsubscribe(&session->app_focus_subscriber);
+  }
+}
+
 static void prv_handle_transcription_result(DictationSessionStatus status, char *text,
                                             uint32_t timestamp, void *context) {
   PBL_ASSERTN(context);
@@ -25,9 +33,12 @@ static void prv_handle_transcription_result(DictationSessionStatus status, char 
   }
 
   PBL_LOG_DBG("Exiting with status code: %" PRId8, status);
+  session->awaiting_result = false;
+  session->delivering_result = true;
   session->callback(session, status, text, session->context);
+  session->delivering_result = false;
   voice_window_reset(session->voice_window);
-  session->in_progress = false;
+  prv_stop_session(session);
 
   if (session->destroy_pending) {
     dictation_session_destroy(session);
@@ -36,21 +47,17 @@ static void prv_handle_transcription_result(DictationSessionStatus status, char 
 
 static void prv_app_focus_handler(void *data, void *context) {
   DictationSession *session = context;
+  if (!session->in_progress || session->delivering_result) {
+    return;
+  }
+  VoiceWindow *window = session->voice_window;
   if ((bool)(uintptr_t)data) {
     session->awaiting_result = true;
-    voice_window_regain_focus(session->voice_window);
-  } else {
-    session->awaiting_result = false;
-    voice_window_lose_focus(session->voice_window);
+    voice_window_regain_focus(window);
+    return;
   }
-}
 
-static void prv_stop_session(DictationSession *session) {
-  session->in_progress = false;
-  session->awaiting_result = false;
-  if (pebble_task_get_current() == PebbleTask_App) {
-    pbl_wire_unsubscribe(&session->app_focus_subscriber);
-  }
+  session->awaiting_result = voice_window_lose_focus(window);
 }
 
 #endif
@@ -130,7 +137,6 @@ void dictation_session_destroy(DictationSession *session) {
     return;
   }
 
-  prv_stop_session(session);
   voice_window_destroy(session->voice_window);
   applib_free(session);
 #endif
@@ -181,8 +187,14 @@ DictationSessionStatus dictation_session_stop(DictationSession *session) {
   if (!session || !session->in_progress) {
     return DictationSessionStatusFailureInternalError;
   }
-  prv_stop_session(session);
-  voice_window_pop(session->voice_window);
+  // Delivery already closed the window and owns cleanup until the callback returns.
+  if (!session->delivering_result) {
+    prv_stop_session(session);
+    voice_window_pop(session->voice_window);
+    if (session->destroy_pending) {
+      dictation_session_destroy(session);
+    }
+  }
   return DictationSessionStatusSuccess;
 #else
   return DictationSessionStatusFailureInternalError;

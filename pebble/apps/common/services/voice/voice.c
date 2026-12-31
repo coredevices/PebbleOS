@@ -271,7 +271,7 @@ static bool prv_start_recording(void) {
 }
 
 static void prv_send_event(VoiceEventType event_type, VoiceStatus status) {
-  pbl_wire_publish(&voice_chan, voice_event_datum(event_type, status, 0));
+  pbl_wire_publish(&voice_chan, voice_event_datum(s_session_id, event_type, status, 0));
 }
 
 //! Expects s_lock is held by caller
@@ -304,8 +304,8 @@ static void prv_handle_subsystem_started(SessionState transition_to_state) {
     PBL_LOG_DBG("Starting recording now that both subsystems are ready");
     if (!prv_start_recording()) {
       PBL_LOG_ERR("Voice session setup failed while starting recording");
-      prv_cancel_session();
       prv_send_event(VoiceEventTypeSessionSetup, VoiceStatusErrorGeneric);
+      prv_cancel_session();
       return;
     }
 
@@ -317,7 +317,8 @@ static void prv_handle_subsystem_started(SessionState transition_to_state) {
 static void prv_session_result_timeout(struct pbl_work *work) {
   pbl_mutex_lock(&s_lock, PBL_FOREVER);
 
-  if (s_teardown_in_progress || (s_timeout_generation != s_session_generation)) {
+  if (s_state != SessionState_WaitForSessionResult || s_teardown_in_progress ||
+      (s_timeout_generation != s_session_generation)) {
     PBL_LOG_DBG("Ignoring stale session result timeout (t_gen=%" PRIu32 " cur=%" PRIu32
                 " teardown=%d)",
                 s_timeout_generation, s_session_generation, s_teardown_in_progress);
@@ -325,12 +326,10 @@ static void prv_session_result_timeout(struct pbl_work *work) {
     return;
   }
 
-  PBL_ASSERTN(s_state == SessionState_WaitForSessionResult);
-
-  prv_reset();
   PBL_LOG_WRN("Timeout waiting for session result");
 
   prv_send_event(VoiceEventTypeSessionResult, VoiceStatusTimeout);
+  prv_reset();
 
   pbl_mutex_unlock(&s_lock);
 }
@@ -349,10 +348,10 @@ static void prv_session_setup_timeout(struct pbl_work *work) {
               s_state == SessionState_VoiceEndpointSetupReceived ||
               s_state == SessionState_AudioEndpointSetupReceived);
 
-  prv_cancel_session();
   PBL_LOG_WRN("Timeout waiting for session setup result ");
 
   prv_send_event(VoiceEventTypeSessionSetup, VoiceStatusTimeout);
+  prv_cancel_session();
 
   pbl_mutex_unlock(&s_lock);
 }
@@ -395,27 +394,32 @@ VoiceSessionId voice_start_dictation(VoiceEndpointSessionType session_type) {
     return VOICE_SESSION_ID_INVALID;
   }
   pbl_mutex_lock(&s_lock, PBL_FOREVER);
-  if (s_state != SessionState_Idle) {
-    PBL_LOG_DBG("Voice service not idle (state: %d), returning invalid session", s_state);
-    pbl_mutex_unlock(&s_lock);
-    return VOICE_SESSION_ID_INVALID;
-  }
-  // Keeps apps off the mic and the audio endpoint until prv_reset()
-  mic_manager_set_dictation_active(true);
-  pbl_mutex_unlock(&s_lock);
-
+  if (s_state == SessionState_WaitForSessionResult && s_from_app &&
+      s_session_type == VoiceEndpointSessionTypeDictation &&
+      session_type == VoiceEndpointSessionTypeDictation &&
+      pebble_task_get_current() == PebbleTask_Main) {
+    // Recording already released the mic, encoder and transfer. Keep the dictation
+    // hold and lock through the handoff so another start cannot take the slot.
+    prv_stop_timeouts();
+    prv_send_event(VoiceEventTypeSessionResult, VoiceStatusSystemAborted);
+  } else {
+    if (s_state != SessionState_Idle) {
+      pbl_mutex_unlock(&s_lock);
+      return VOICE_SESSION_ID_INVALID;
+    }
+    mic_manager_set_dictation_active(true);
 #ifdef CONFIG_SERVICE_MIC_STREAM
-  // Dictation takes the mic, the encoder and the phone-side audio session away from an app
-  mic_stream_service_handle_system_preempt();
-#endif
-  pbl_mutex_lock(&s_lock, PBL_FOREVER);
-  if (s_state != SessionState_Idle) {
-    // Another start won the race; the hold is now its
-    PBL_LOG_DBG("Voice service not idle (state: %d), returning invalid session", s_state);
     pbl_mutex_unlock(&s_lock);
-    return VOICE_SESSION_ID_INVALID;
+    mic_stream_service_handle_system_preempt();
+    pbl_mutex_lock(&s_lock, PBL_FOREVER);
+    if (s_state != SessionState_Idle) {
+      // Another start won the race. The hold is now its.
+      pbl_mutex_unlock(&s_lock);
+      return VOICE_SESSION_ID_INVALID;
+    }
+    mic_manager_set_dictation_active(true);
+#endif
   }
-  mic_manager_set_dictation_active(true);
 
   // The previous result is dropped as the new session is for its starter only
   prv_free_result();
@@ -560,6 +564,11 @@ void voice_handle_session_setup_result(VoiceEndpointResult result,
     goto unlock;
   }
 
+  // Setup replies have no transfer id. Ignore replies from the other initiator.
+  if (app_initiated != s_from_app) {
+    goto unlock;
+  }
+
   bool has_error = true;
 
   if (s_state != SessionState_StartSession && s_state != SessionState_AudioEndpointSetupReceived &&
@@ -568,8 +577,8 @@ void voice_handle_session_setup_result(VoiceEndpointResult result,
     VoiceEventType event_type = (s_state <= SessionState_StartSession)
                                     ? VoiceEventTypeSessionSetup
                                     : VoiceEventTypeSessionResult;
-    prv_cancel_session();
     prv_send_event(event_type, VoiceStatusErrorGeneric);
+    prv_cancel_session();
     goto done;
   }
 
@@ -583,33 +592,17 @@ void voice_handle_session_setup_result(VoiceEndpointResult result,
   if (session_type != s_session_type) {
     PBL_LOG_WRN("Session setup result for session type %d, requested %d", session_type,
                 s_session_type);
-    prv_cancel_session();
     prv_send_event(VoiceEventTypeSessionSetup, VoiceStatusErrorGeneric);
+    prv_cancel_session();
     goto done;
   }
 
   if (result != VoiceEndpointResultSuccess) {
     PBL_LOG_DBG("Session setup failed with result %d", result);
-    prv_cancel_session();
     VoiceStatus status = prv_get_status_from_result(result);
     PBL_LOG_WRN("Error occurred setting up session: %d", result);
     prv_send_event(VoiceEventTypeSessionSetup, status);
-    goto done;
-  }
-
-  if (app_initiated != s_from_app) {
-    PBL_LOG_DBG("App initiated mismatch - received=%d, expected=%d", app_initiated, s_from_app);
     prv_cancel_session();
-    if (app_initiated) {
-      PBL_LOG_WRN(
-          "Received session setup result for app initiated session when it "
-          "was not expected");
-    } else {
-      PBL_LOG_WRN(
-          "Received session setup result for non-app session when an app "
-          "session result was expected");
-    }
-    prv_send_event(VoiceEventTypeSessionSetup, VoiceStatusErrorGeneric);
     goto done;
   }
 
@@ -655,10 +648,6 @@ static bool prv_build_string_cb(const TranscriptionWord *word, void *data) {
 static bool prv_handle_dictation_nlp_result_common(VoiceEndpointResult result,
                                                    AudioEndpointSessionId session_id,
                                                    bool app_initiated, Uuid *app_uuid) {
-  if (s_state == SessionState_Idle) {
-    return false;
-  }
-
   // stop timer before changing state variable
   prv_stop_timeouts();
 
@@ -678,15 +667,6 @@ static bool prv_handle_dictation_nlp_result_common(VoiceEndpointResult result,
                                     ? VoiceEventTypeSessionSetup
                                     : VoiceEventTypeSessionResult;
     prv_send_event(event_type, VoiceStatusErrorGeneric);
-    return false;
-  }
-
-  if (s_session_id != session_id) {
-    PBL_LOG_WRN(
-        "Received session result for wrong session (Expected: "
-        "%" PRIu16 "; Received: %" PRIu16,
-        s_session_id, session_id);
-    prv_send_event(VoiceEventTypeSessionResult, VoiceStatusErrorGeneric);
     return false;
   }
 
@@ -722,6 +702,11 @@ void voice_handle_dictation_result(VoiceEndpointResult result, AudioEndpointSess
                                    Transcription *transcription, bool app_initiated,
                                    Uuid *app_uuid) {
   pbl_mutex_lock(&s_lock, PBL_FOREVER);
+  // A late response must not cancel the new session or its timeout.
+  if (session_id != s_session_id || s_state == SessionState_Idle) {
+    pbl_mutex_unlock(&s_lock);
+    return;
+  }
 
   if (!prv_handle_dictation_nlp_result_common(result, session_id, app_initiated, app_uuid)) {
     goto unlock;
@@ -763,6 +748,11 @@ unlock:
 void voice_handle_nlp_result(VoiceEndpointResult result, AudioEndpointSessionId session_id,
                              char *reminder, time_t timestamp) {
   pbl_mutex_lock(&s_lock, PBL_FOREVER);
+  // A late response must not cancel the new session or its timeout.
+  if (session_id != s_session_id || s_state == SessionState_Idle) {
+    pbl_mutex_unlock(&s_lock);
+    return;
+  }
 
   const bool app_initiated = false;
   Uuid *app_uuid = nullptr;
@@ -810,8 +800,8 @@ void voice_handle_service_retry(AudioEndpointSessionId session_id, VoiceEndpoint
     s_timeout_generation = s_session_generation;
     PBL_LOG_DBG("Phone retrying dictation with service %u", (unsigned)service);
 
-    pbl_wire_publish(&voice_chan,
-                     voice_event_datum(VoiceEventTypeServiceRetry, VoiceStatusSuccess, service));
+    pbl_wire_publish(&voice_chan, voice_event_datum(s_session_id, VoiceEventTypeServiceRetry,
+                                                    VoiceStatusSuccess, service));
   } else {
     PBL_LOG_WRN("Service retry received when not waiting for a result, ignoring");
   }

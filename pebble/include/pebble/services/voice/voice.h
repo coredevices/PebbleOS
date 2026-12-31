@@ -34,6 +34,9 @@
  * // Subscriber of voice_chan
  * void handle_voice_event(void *datum, void *context) {
  *   const VoiceEvent e = voice_event_from_datum(datum);
+ *   if (e.session_id != s_session) {
+ *     return;
+ *   }
  *   if (e.type == VoiceEventTypeSessionSetup && e.status == VoiceStatusSuccess) {
  *     // Recording; call voice_stop_dictation(s_session) when the user is done.
  *   } else if (e.type == VoiceEventTypeSessionResult && e.status == VoiceStatusSuccess) {
@@ -59,6 +62,8 @@ typedef enum {
   VoiceStatusErrorDisabled,
   /** The recognizer returned an invalid response. */
   VoiceStatusRecognizerResponseError,
+  /** A system reply preempted the pending app transcription. */
+  VoiceStatusSystemAborted,
 } VoiceStatus;
 
 /** @brief Kind of voice service event. */
@@ -75,8 +80,13 @@ typedef enum {
   VoiceEventTypeServiceRetry,
 } VoiceEventType;
 
+/** @brief Dictation session identifier, the audio endpoint transfer session id. */
+typedef AudioEndpointSessionId VoiceSessionId;
+
 /** @brief Voice service event. */
 typedef struct {
+  /** Transfer this event belongs to. Subscribers ignore other sessions. */
+  VoiceSessionId session_id;
   /** Kind of event. */
   VoiceEventType type;
   /** Outcome. */
@@ -89,10 +99,11 @@ typedef struct {
 PBL_WIRE_CHANNEL_DECLARE(voice_chan);
 
 /** @cond INTERNAL_HIDDEN */
-static inline void *voice_event_datum(VoiceEventType type, VoiceStatus status,
-                                      VoiceEndpointService service) {
-  return (void *)(uintptr_t)(((uint32_t)type & 0xFFU) | (((uint32_t)status & 0xFFU) << 8) |
-                             (((uint32_t)service & 0xFFU) << 16));
+// Fit the full transfer id and retry service in a 32-bit wire datum.
+static inline void *voice_event_datum(VoiceSessionId session_id, VoiceEventType type,
+                                      VoiceStatus status, VoiceEndpointService service) {
+  return (void *)(uintptr_t)(((uint32_t)session_id << 16) | ((uint32_t)service << 8) |
+                             ((uint32_t)status << 4) | (uint32_t)type);
 }
 /** @endcond */
 
@@ -100,14 +111,12 @@ static inline void *voice_event_datum(VoiceEventType type, VoiceStatus status,
 static inline VoiceEvent voice_event_from_datum(void *datum) {
   const uintptr_t v = (uintptr_t)datum;
   return (VoiceEvent){
-    .type = (VoiceEventType)(v & 0xFFU),
-    .status = (VoiceStatus)((v >> 8) & 0xFFU),
-    .service = (VoiceEndpointService)((v >> 16) & 0xFFU),
+    .session_id = (VoiceSessionId)(v >> 16),
+    .type = (VoiceEventType)(v & 0xFU),
+    .status = (VoiceStatus)((v >> 4) & 0xFU),
+    .service = (VoiceEndpointService)((v >> 8) & 0xFFU),
   };
 }
-
-/** @brief Dictation session identifier, the audio endpoint transfer session id. */
-typedef AudioEndpointSessionId VoiceSessionId;
 
 /** @brief Invalid session id, returned when a session cannot be started. */
 #define VOICE_SESSION_ID_INVALID AUDIO_ENDPOINT_SESSION_INVALID_ID
@@ -124,6 +133,9 @@ typedef AudioEndpointSessionId VoiceSessionId;
  * If the phone stops the recording itself, a @c VoiceEventTypeSessionResult event follows as
  * described in voice_stop_dictation(). When called from a third-party app, the app UUID is sent
  * to the phone and the session is cancelled if the app exits.
+ *
+ * A main-task dictation preempts an app waiting for transcription. The app receives
+ * a session result with @ref VoiceStatusSystemAborted.
  *
  * @param session_type Type of session (dictation or NLP).
  * @return Session id, or @ref VOICE_SESSION_ID_INVALID if a session is already in progress or
