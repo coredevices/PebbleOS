@@ -134,8 +134,8 @@ VoiceSessionId voice_start_dictation(VoiceEndpointSessionType session_type);
 /**
  * @brief Stop recording and wait for the transcription.
  *
- * Stops the microphone and the audio transfer. A @c VoiceEventTypeSessionResult event is then
- * sent with:
+ * Stops the microphone and the audio transfer, once what was recorded until now is sent. This goes
+ * on in the background. A @c VoiceEventTypeSessionResult event is then sent with:
  * - @ref VoiceStatusSuccess and the text when the phone returns the transcription;
  * - an error status when the phone reports an error;
  * - @ref VoiceStatusTimeout when no result arrives within 15 s.

@@ -36,6 +36,14 @@ bool mic_source_start(MicDataHandlerCB data_handler, void *context, int16_t *aud
   return true;
 }
 
+static int s_drain_count;
+
+bool mic_source_drain(void) {
+  pbl_test_assert(s_mic_running);
+  // One more batch after the first
+  return ++s_drain_count == 1;
+}
+
 void mic_source_stop(void) {
   s_mic_running = false;
   s_stop_count++;
@@ -102,6 +110,7 @@ PBL_TEST_SETUP(mic_manager) {
   s_mic_running = false;
   s_start_count = 0;
   s_stop_count = 0;
+  s_drain_count = 0;
   s_handler = nullptr;
   s_buffer = nullptr;
   s_preempted_count = 0;
@@ -141,6 +150,23 @@ PBL_TEST(mic_manager, acquire_release) {
   mic_manager_release(MicClientAppStream);
   mic_manager_release(MicClientNone);
   pbl_test_assert_eq(1, s_stop_count);
+}
+
+PBL_TEST(mic_manager, only_the_owner_drains) {
+  pbl_test_assert(!mic_manager_drain(MicClientNone));
+  pbl_test_assert(!mic_manager_drain(MicClientVoiceDictation));
+  pbl_test_assert(prv_acquire_dictation());
+  pbl_test_assert(!mic_manager_drain(MicClientAppStream));
+  pbl_test_assert_eq(0, s_drain_count);
+
+  pbl_test_assert(mic_manager_drain(MicClientVoiceDictation));
+  pbl_test_assert(!mic_manager_drain(MicClientVoiceDictation));
+  pbl_test_assert_eq(2, s_drain_count);
+
+  // It keeps the mic until it releases it
+  pbl_test_assert_eq(MicClientVoiceDictation, mic_manager_get_owner());
+  mic_manager_release(MicClientVoiceDictation);
+  pbl_test_assert_eq(MicClientNone, mic_manager_get_owner());
 }
 
 PBL_TEST(mic_manager, invalid_args) {

@@ -13,5 +13,10 @@
 //! SysWorkq. The buffer is owned by the source until mic_source_stop() returns.
 bool mic_source_start(MicDataHandlerCB handler, void *context, int16_t *buffer, size_t buffer_len);
 
-//! Stops recording. No handler runs once it returns.
+//! Stops the microphone and hands the samples still queued to the handler, the last frame padded
+//! with silence. Call it on SysWorkq, where the handler runs, until it returns false; then stop.
+//! @return true if more frames are left, as it hands over a batch at a time
+bool mic_source_drain(void);
+
+//! Stops recording, dropping what is still queued. No handler runs once it returns.
 void mic_source_stop(void);

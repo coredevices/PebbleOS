@@ -405,6 +405,51 @@ PBL_TEST(mic_source, dispatch_after_stop_delivers_nothing) {
   pbl_test_assert_eq(s_work_count, 0);
 }
 
+PBL_TEST(mic_source, drain_delivers_what_is_queued) {
+  pbl_test_assert(mic_source_start(prv_handler, nullptr, s_frame, FRAME_LEN));
+
+  // 20 frames waiting, taken in batches of 8
+  for (int i = 0; i < 10; i++) {
+    prv_capture_period();
+  }
+  pbl_test_assert(mic_source_drain());
+  pbl_test_assert(!s_running);
+  pbl_test_assert_eq(s_handler_calls, 8);
+  pbl_test_assert(mic_source_drain());
+  pbl_test_assert(!mic_source_drain());
+  pbl_test_assert_eq(s_handler_calls, 20);
+  pbl_test_assert_eq(s_received_count, 10 * PERIOD_FRAMES);
+  prv_assert_received_from(0);
+
+  // Nothing is left, neither for another drain nor for the dispatch still queued
+  pbl_test_assert(!mic_source_drain());
+  prv_run_work();
+  pbl_test_assert_eq(s_handler_calls, 20);
+
+  // The device is only stopped once
+  mic_source_stop();
+  pbl_test_assert_eq(s_stop_count, 1);
+  pbl_test_assert(!mic_source_drain());
+
+  // The next recording is a normal one
+  pbl_test_assert(mic_source_start(prv_handler, nullptr, s_frame, FRAME_LEN));
+  mic_source_stop();
+  pbl_test_assert_eq(s_stop_count, 2);
+}
+
+PBL_TEST(mic_source, drain_pads_the_last_frame_with_silence) {
+  s_frame_len = 3 * FRAME_LEN;
+  pbl_test_assert(mic_source_start(prv_handler, nullptr, s_frame, s_frame_len));
+
+  s_next_sample = 1;
+  prv_capture_period();
+  pbl_test_assert(!mic_source_drain());
+  pbl_test_assert_eq(s_handler_calls, 1);
+  for (int i = 0; i < 3 * FRAME_LEN; i++) {
+    pbl_test_assert_eq(s_received[i], (i < PERIOD_FRAMES) ? (i + 1) : 0);
+  }
+}
+
 PBL_TEST(mic_source, queue_shrinks_to_what_the_heap_has) {
   // Room for 200 ms of queue: 192 ms is the longest step that fits.
   s_max_free = 200 * 16 * sizeof(int16_t);

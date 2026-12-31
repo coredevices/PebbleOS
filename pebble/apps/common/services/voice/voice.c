@@ -43,6 +43,7 @@ typedef enum {
   SessionState_VoiceEndpointSetupReceived,
   SessionState_AudioEndpointSetupReceived,
   SessionState_Recording,
+  SessionState_Finishing, //!< Stopped, sending what was recorded until then
   SessionState_WaitForSessionResult,
 } SessionState;
 
@@ -59,8 +60,10 @@ static AudioEndpointSessionId s_session_id = AUDIO_ENDPOINT_SESSION_INVALID_ID;
 
 static void prv_session_setup_timeout(struct pbl_work *work);
 static void prv_session_result_timeout(struct pbl_work *work);
+static void prv_finish_recording(struct pbl_work *work);
 static PBL_DELAYED_WORK_DEFINE(s_setup_timeout, prv_session_setup_timeout);
 static PBL_DELAYED_WORK_DEFINE(s_result_timeout, prv_session_result_timeout);
+static PBL_WORK_DEFINE(s_finish_work, prv_finish_recording);
 
 // Session generation & teardown guards to mitigate race conditions between explicit cancel
 // and timeout callbacks executing on the timer thread.
@@ -89,13 +92,24 @@ static void prv_send_event(VoiceEventType event_type, VoiceStatus status);
 
 static SpeechEnd s_speech_end;
 
+static void prv_encode_and_send(int16_t *samples) {
+  uint8_t encoded_buffer[MAX_ENCODED_FRAME_SIZE];
+  int encoded_bytes = voice_speex_encode_frame(samples, encoded_buffer, sizeof(encoded_buffer));
+
+  if (encoded_bytes > 0) {
+    audio_endpoint_add_frame(s_session_id, encoded_buffer, encoded_bytes);
+  } else {
+    PBL_LOG_DBG("Failed to encode audio frame");
+  }
+}
+
 static void prv_audio_data_handler(int16_t *samples, size_t sample_count, void *context) {
   if (!voice_speex_is_initialized()) {
     PBL_LOG_DBG("Speex not initialized, dropping audio data");
     return;
   }
 
-  if (s_state != SessionState_Recording) {
+  if ((s_state != SessionState_Recording) && (s_state != SessionState_Finishing)) {
     PBL_LOG_DBG("Not recording, dropping audio data");
     return;
   }
@@ -114,28 +128,21 @@ static void prv_audio_data_handler(int16_t *samples, size_t sample_count, void *
   }
 
   // Before the encoder, which applies its gain in place
-  switch (speech_end_process(&s_speech_end, samples, sample_count)) {
-    case SpeechEndResultSpeech:
-      prv_send_event(VoiceEventTypeSpeechDetected, VoiceStatusSuccess);
-      break;
-    case SpeechEndResultEnd:
-      // The voice UI stops the session, as it does when the user presses select
-      prv_send_event(VoiceEventTypeSilenceDetected, VoiceStatusSuccess);
-      break;
-    case SpeechEndResultNone:
-      break;
+  if (s_state == SessionState_Recording) {
+    switch (speech_end_process(&s_speech_end, samples, sample_count)) {
+      case SpeechEndResultSpeech:
+        prv_send_event(VoiceEventTypeSpeechDetected, VoiceStatusSuccess);
+        break;
+      case SpeechEndResultEnd:
+        // The voice UI stops the session, as it does when the user presses select
+        prv_send_event(VoiceEventTypeSilenceDetected, VoiceStatusSuccess);
+        break;
+      case SpeechEndResultNone:
+        break;
+    }
   }
 
-  // Encode the audio frame
-  uint8_t encoded_buffer[MAX_ENCODED_FRAME_SIZE]; // Max encoded frame size
-  int encoded_bytes = voice_speex_encode_frame(samples, encoded_buffer, sizeof(encoded_buffer));
-
-  if (encoded_bytes > 0) {
-    // Send encoded data to audio endpoint
-    audio_endpoint_add_frame(s_session_id, encoded_buffer, encoded_bytes);
-  } else {
-    PBL_LOG_DBG("Failed to encode audio frame");
-  }
+  prv_encode_and_send(samples);
 }
 
 // The encoder is only kept for a session, not to hold its buffers forever after the first one
@@ -154,6 +161,7 @@ static void prv_teardown_session(void) {
   voice_endpoint_set_fast_link(false);
 }
 
+//! Stops at once, dropping the audio not sent yet
 static void prv_stop_recording(void) {
   PBL_LOG_DBG("prv_stop_recording called - stopping mic and audio endpoint transfer");
 
@@ -209,6 +217,32 @@ static void prv_start_result_timeout(void) {
   pbl_delayed_work_cancel(&s_setup_timeout);
   pbl_delayed_work_reschedule(&pbl_sys_workq_high, &s_result_timeout,
                               PBL_MSEC(TIMEOUT_SESSION_RESULT));
+}
+
+//! Sends the end of the recording: the audio still queued, then what the encoder holds back. Runs
+//! on SysWorkq as the encoder needs its stack, a batch at a time so that Bluetooth keeps up.
+static void prv_finish_recording(struct pbl_work *work) {
+  pbl_mutex_lock(&s_lock, PBL_FOREVER);
+  if (s_state != SessionState_Finishing) {
+    // Ended meanwhile
+    pbl_mutex_unlock(&s_lock);
+    return;
+  }
+
+  if (mic_manager_drain(MicClientVoiceDictation)) {
+    pbl_mutex_unlock(&s_lock);
+    (void)pbl_work_submit(&pbl_sys_workq, &s_finish_work);
+    return;
+  }
+
+  // The encoder looks ahead: the end of the last frame only comes out with the next one
+  int16_t *silence = voice_speex_get_frame_buffer();
+  memset(silence, 0, voice_speex_get_frame_size() * sizeof(int16_t));
+  prv_encode_and_send(silence);
+
+  prv_stop_recording();
+  prv_start_result_timeout();
+  pbl_mutex_unlock(&s_lock);
 }
 
 static void prv_audio_transfer_stopped_handler(AudioEndpointSessionId session_id) {
@@ -505,9 +539,8 @@ void voice_stop_dictation(VoiceSessionId session_id) {
     return;
   }
 
-  s_state = SessionState_WaitForSessionResult;
-  prv_stop_recording();
-  prv_start_result_timeout();
+  s_state = SessionState_Finishing;
+  (void)pbl_work_submit(&pbl_sys_workq, &s_finish_work);
 
 unlock:
   pbl_mutex_unlock(&s_lock);
@@ -533,7 +566,7 @@ void voice_cancel_dictation(VoiceSessionId session_id) {
         s_state == SessionState_VoiceEndpointSetupReceived ||
         s_state == SessionState_AudioEndpointSetupReceived) {
       prv_cancel_early_session();
-    } else if (s_state == SessionState_Recording) {
+    } else if ((s_state == SessionState_Recording) || (s_state == SessionState_Finishing)) {
       prv_stop_recording();
     }
     prv_reset();
@@ -661,6 +694,11 @@ static bool prv_handle_dictation_nlp_result_common(VoiceEndpointResult result,
 
   // stop timer before changing state variable
   prv_stop_timeouts();
+
+  if (s_state == SessionState_Finishing) {
+    // The phone did not wait for the end of the recording
+    prv_stop_recording();
+  }
 
   if (s_state != SessionState_WaitForSessionResult) {
     // This handles erroneous replies from the phone app (sometimes the phone app sends a session

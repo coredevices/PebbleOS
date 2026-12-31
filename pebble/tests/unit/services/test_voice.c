@@ -63,6 +63,7 @@ FAKE_VOID_FUNC(audio_endpoint_stop_transfer, AudioEndpointSessionId);
 FAKE_VOID_FUNC(audio_endpoint_cancel_transfer, AudioEndpointSessionId);
 FAKE_VALUE_FUNC(bool, mic_manager_acquire, MicClient, MicDataHandlerCB, void *, int16_t *, size_t,
                 MicManagerPreemptedCb, void *);
+FAKE_VALUE_FUNC(bool, mic_manager_drain, MicClient);
 FAKE_VOID_FUNC(mic_manager_release, MicClient);
 FAKE_VOID_FUNC(mic_manager_set_dictation_active, bool);
 FAKE_VOID_FUNC(voice_endpoint_setup_session, VoiceEndpointSessionType, AudioEndpointSessionId,
@@ -77,6 +78,7 @@ FAKE_VALUE_FUNC(SpeechEndResult, speech_end_process, SpeechEnd *, const int16_t 
   FAKE(audio_endpoint_stop_transfer)     \
   FAKE(audio_endpoint_cancel_transfer)   \
   FAKE(mic_manager_acquire)              \
+  FAKE(mic_manager_drain)                \
   FAKE(mic_manager_release)              \
   FAKE(mic_manager_set_dictation_active) \
   FAKE(voice_endpoint_setup_session)     \
@@ -148,8 +150,13 @@ int16_t *voice_speex_get_frame_buffer(void) {
 }
 
 static int s_encoded_size;
+static bool s_encoded_silence; //!< The last frame encoded was silence
 
 int voice_speex_encode_frame(int16_t *samples, uint8_t *encoded_data, size_t max_encoded_size) {
+  s_encoded_silence = true;
+  for (int i = 0; i < voice_speex_get_frame_size(); i++) {
+    s_encoded_silence &= (samples[i] == 0);
+  }
   return s_encoded_size;
 }
 
@@ -173,6 +180,27 @@ static void prv_fire_timeout(void) {
   struct pbl_delayed_work *timeout = fake_work_get_next();
   pbl_test_assert(timeout != nullptr);
   fake_work_fire(timeout);
+}
+
+// The end of a recording is sent from SysWorkq
+static struct pbl_work *s_submitted;
+
+bool pbl_work_submit(struct pbl_workq *q, struct pbl_work *work) {
+  pbl_test_assert_ptr_eq(q, &pbl_sys_workq);
+  s_submitted = work;
+  return true;
+}
+
+static void prv_run_work(void) {
+  struct pbl_work *work = s_submitted;
+  pbl_test_assert(work != nullptr);
+  s_submitted = nullptr;
+  work->fn(work);
+}
+
+static void prv_stop_dictation(void) {
+  voice_stop_dictation(s_session_id);
+  prv_run_work();
 }
 
 // Starts a system session. The audio endpoint is ready at once; the voice endpoint setup result
@@ -215,7 +243,7 @@ static void prv_wait_for_result(void) {
   prv_start_recording();
   s_notify_count = 0;
 
-  voice_stop_dictation(s_session_id);
+  prv_stop_dictation();
   pbl_test_assert_eq(audio_endpoint_stop_transfer_fake.call_count, 1);
   pbl_test_assert_eq(mic_manager_release_fake.call_count, 1);
   pbl_test_assert(prv_timeout_is_scheduled());
@@ -280,6 +308,7 @@ PBL_TEST_SETUP(voice) {
   s_audio_session_id = AUDIO_SESSION_ID;
   s_audio_stopped_cb = nullptr;
   s_encoded_size = 0;
+  s_submitted = nullptr;
   s_session_id = VOICE_SESSION_ID_INVALID;
 }
 
@@ -519,10 +548,101 @@ PBL_TEST(voice, audio_frames_are_encoded_and_sent) {
   pbl_test_assert_eq(audio_endpoint_add_frame_fake.call_count, 1);
 
   // Audio arriving after the recording stopped is dropped
+  prv_stop_dictation();
   s_encoded_size = 42;
-  voice_stop_dictation(s_session_id);
   handler(s_frame_buffer, voice_speex_get_frame_size(), context);
   pbl_test_assert_eq(audio_endpoint_add_frame_fake.call_count, 1);
+}
+
+static int s_queued_frames;
+static int s_frames_before_stop;
+
+// Hands over a frame at a time, as the mic does with what it queued
+static bool prv_drain_frame(MicClient client) {
+  pbl_test_assert_eq(client, MicClientVoiceDictation);
+  if (s_queued_frames > 0) {
+    s_queued_frames--;
+    memset(s_frame_buffer, 1, sizeof(s_frame_buffer));
+    mic_manager_acquire_fake.arg1_val(s_frame_buffer, voice_speex_get_frame_size(), nullptr);
+  }
+  return s_queued_frames > 0;
+}
+
+static void prv_count_frames_before_stop(AudioEndpointSessionId session_id) {
+  s_frames_before_stop = audio_endpoint_add_frame_fake.call_count;
+}
+
+static void prv_record_with_queued_frames(int frames) {
+  prv_start_recording();
+  s_encoded_size = 42;
+  s_queued_frames = frames;
+  s_frames_before_stop = -1;
+  mic_manager_drain_fake.custom_fake = prv_drain_frame;
+  audio_endpoint_stop_transfer_fake.custom_fake = prv_count_frames_before_stop;
+}
+
+PBL_TEST(voice, stop_sends_the_end_of_the_recording) {
+  prv_record_with_queued_frames(2);
+  s_notify_count = 0;
+  // Nothing more to detect once stopped
+  speech_end_process_fake.return_val = SpeechEndResultEnd;
+
+  // Not from the caller, whose stack may be too small for the encoder
+  voice_stop_dictation(s_session_id);
+  pbl_test_assert_eq(mic_manager_drain_fake.call_count, 0);
+  pbl_test_assert_eq(audio_endpoint_stop_transfer_fake.call_count, 0);
+  pbl_test_assert(!prv_timeout_is_scheduled());
+
+  prv_run_work();
+  pbl_test_assert_eq(audio_endpoint_add_frame_fake.call_count, 1);
+  pbl_test_assert(!s_encoded_silence);
+  pbl_test_assert_eq(audio_endpoint_stop_transfer_fake.call_count, 0);
+
+  // The last frame, then silence to get all of it out of the encoder, then the stop
+  prv_run_work();
+  pbl_test_assert_eq(s_frames_before_stop, 3);
+  pbl_test_assert(s_encoded_silence);
+  pbl_test_assert_eq(mic_manager_release_fake.call_count, 1);
+  pbl_test_assert(s_submitted == nullptr);
+  pbl_test_assert(prv_timeout_is_scheduled());
+  pbl_test_assert_eq(prv_timeout_ms(), TIMEOUT_SESSION_RESULT);
+  pbl_test_assert_eq(s_notify_count, 0);
+}
+
+PBL_TEST(voice, cancel_drops_the_end_of_the_recording) {
+  prv_record_with_queued_frames(2);
+
+  voice_stop_dictation(s_session_id);
+  voice_cancel_dictation(s_session_id);
+  pbl_test_assert_eq(mic_manager_release_fake.call_count, 1);
+  pbl_test_assert_eq(audio_endpoint_stop_transfer_fake.call_count, 1);
+
+  // The work still queued leaves the next session alone
+  s_session_id = voice_start_dictation(VoiceEndpointSessionTypeDictation);
+  voice_handle_session_setup_result(VoiceEndpointResultSuccess, VoiceEndpointSessionTypeDictation,
+                                    false);
+  pbl_test_assert_eq(mic_manager_acquire_fake.call_count, 2);
+  prv_run_work();
+  pbl_test_assert_eq(mic_manager_drain_fake.call_count, 0);
+  pbl_test_assert_eq(audio_endpoint_add_frame_fake.call_count, 0);
+  pbl_test_assert_eq(mic_manager_release_fake.call_count, 1);
+}
+
+PBL_TEST(voice, result_before_the_end_of_the_recording_is_sent) {
+  prv_record_with_queued_frames(2);
+  s_notify_count = 0;
+
+  voice_stop_dictation(s_session_id);
+  voice_handle_dictation_result(VoiceEndpointResultSuccess, AUDIO_SESSION_ID,
+                                (Transcription *)s_transcription, false, nullptr);
+  prv_assert_event(VoiceEventTypeSessionResult, VoiceStatusSuccess);
+  prv_assert_transcription("Hello world!");
+  pbl_test_assert_eq(mic_manager_release_fake.call_count, 1);
+  pbl_test_assert_eq(audio_endpoint_stop_transfer_fake.call_count, 1);
+
+  prv_run_work();
+  pbl_test_assert_eq(mic_manager_drain_fake.call_count, 0);
+  prv_assert_idle();
 }
 
 PBL_TEST(voice, speech_is_reported) {
@@ -553,7 +673,7 @@ PBL_TEST(voice, end_of_speech_is_reported) {
 
   // Once the recording stopped, the detector is gone and audio is not looked at
   speech_end_deinit_fake.call_count = 0;
-  voice_stop_dictation(s_session_id);
+  prv_stop_dictation();
   pbl_test_assert_eq(speech_end_deinit_fake.call_count, 1);
   handler(s_frame_buffer, voice_speex_get_frame_size(), nullptr);
   pbl_test_assert_eq(speech_end_process_fake.call_count, 2);
@@ -760,7 +880,7 @@ PBL_TEST(voice, dictation_result_ignored_when_idle) {
 PBL_TEST(voice, nlp_result_carries_reminder_and_timestamp) {
   prv_start_session_of_type(VoiceEndpointSessionTypeNLP);
   voice_handle_session_setup_result(VoiceEndpointResultSuccess, VoiceEndpointSessionTypeNLP, false);
-  voice_stop_dictation(s_session_id);
+  prv_stop_dictation();
   s_notify_count = 0;
 
   char reminder[] = "Call Phil";
@@ -846,7 +966,7 @@ PBL_TEST(voice, service_retry_ignored_while_recording) {
 
   // The recording carries on as before
   pbl_test_assert_eq(mic_manager_release_fake.call_count, 0);
-  voice_stop_dictation(s_session_id);
+  prv_stop_dictation();
   pbl_test_assert_eq(mic_manager_release_fake.call_count, 1);
   pbl_test_assert(prv_timeout_is_scheduled());
   pbl_test_assert_eq(prv_timeout_ms(), TIMEOUT_SESSION_RESULT);

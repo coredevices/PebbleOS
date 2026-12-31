@@ -77,6 +77,10 @@ bool mic_source_start(MicDataHandlerCB handler, void *context, int16_t *buffer, 
   return true;
 }
 
+bool mic_source_drain(void) {
+  return false;
+}
+
 void mic_source_stop(void) {
   s_running = false;
   s_handler = nullptr;
