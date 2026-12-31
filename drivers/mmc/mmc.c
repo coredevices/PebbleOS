@@ -5,12 +5,16 @@
 
 #include <pbl/drivers/intc.h>
 #include <pbl/drivers/mmc/driver.h>
+#include <pbl/kernel/delay.h>
 #include <pbl/logging/logging.h>
 #include <pbl/util/misc.h>
 
 PBL_LOG_MODULE_DEFINE(driver_mmc, CONFIG_DRIVER_MMC_LOG_LEVEL);
 
 PBL_DEVICE_CLASS_DEFINE(pbl_mmc_host_class, "mmc");
+
+// For a card detect pin to follow its pull
+#define CD_PULL_US 50U
 
 static void prv_detect(struct pbl_work *work) {
   struct pbl_delayed_work *dwork = PBL_CONTAINER_OF(work, struct pbl_delayed_work, work);
@@ -69,6 +73,7 @@ int pbl_mmc_host_dev_init(const struct pbl_device *dev) {
   host->state->host = host;
   host->state->listeners = nullptr;
   host->state->poll = false;
+  host->state->cd_saving = false;
   host->state->sdio_irq = nullptr;
   pbl_delayed_work_init(&host->state->detect, prv_detect);
 
@@ -91,6 +96,72 @@ void pbl_mmc_detect_change(const struct pbl_mmc_host *host) {
                                     PBL_MSEC(host->cd_debounce_ms));
 }
 
+static int prv_cd_pull(const struct pbl_mmc_host *host, bool on) {
+  struct pbl_gpio cd = host->cd;
+
+  if (!on) {
+    cd.flags &= ~(PBL_GPIO_PULL_UP | PBL_GPIO_PULL_DOWN);
+  }
+
+  return pbl_gpio_configure(&cd, PBL_GPIO_INPUT);
+}
+
+int pbl_mmc_set_cd_saving(const struct pbl_mmc_host *host, bool on) {
+  struct pbl_irq_spec irq;
+  int ret;
+
+  if (!pbl_gpio_is_connected(&host->cd) ||
+      (host->cd.flags & (PBL_GPIO_PULL_UP | PBL_GPIO_PULL_DOWN)) == 0U) {
+    return -ENOTSUP;
+  }
+
+  if (host->state->cd_saving == on) {
+    return 0;
+  }
+
+  // Not to take the pull going for a change
+  ret = pbl_gpio_to_irq(&host->cd, PBL_IRQ_TYPE_EDGE_BOTH, &irq);
+  if (ret != 0) {
+    return ret;
+  }
+
+  if (on) {
+    ret = pbl_intc_disable(&irq);
+    if (ret != 0) {
+      return ret;
+    }
+  }
+
+  ret = prv_cd_pull(host, !on);
+  if (ret != 0) {
+    return ret;
+  }
+  host->state->cd_saving = on;
+
+  if (on) {
+    return 0;
+  }
+
+  pbl_busy_wait_us(CD_PULL_US);
+
+  return pbl_intc_enable(&irq);
+}
+
+static int prv_cd_get_saving(const struct pbl_mmc_host *host) {
+  int ret;
+
+  ret = prv_cd_pull(host, true);
+  if (ret != 0) {
+    return ret;
+  }
+  pbl_busy_wait_us(CD_PULL_US);
+
+  ret = pbl_gpio_get(&host->cd);
+  (void)prv_cd_pull(host, false);
+
+  return ret;
+}
+
 int pbl_mmc_get_cd(const struct pbl_mmc_host *host) {
   int ret;
 
@@ -99,7 +170,7 @@ int pbl_mmc_get_cd(const struct pbl_mmc_host *host) {
   }
 
   if (pbl_gpio_is_connected(&host->cd)) {
-    ret = pbl_gpio_get(&host->cd);
+    ret = host->state->cd_saving ? prv_cd_get_saving(host) : pbl_gpio_get(&host->cd);
     return (ret < 0) ? ret : (ret != 0);
   }
 

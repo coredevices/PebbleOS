@@ -28,6 +28,11 @@
  * listeners of the disk. On a host whose card cannot be removed it looks at init only, which
  * fails without a card.
  *
+ * With @ref PBL_MMC_CAP_POWER_OFF_CARD, the card is powered off 3 seconds after its last transfer,
+ * and identified again for the next one, which takes longer then. If it is another card by then,
+ * the transfer fails and the disk reports a new medium. A host that cannot tell whether it has a
+ * card keeps it on.
+ *
  * A buffer not aligned to @ref PBL_MMC_DATA_ALIGN costs a copy: a read goes to the aligned part
  * of the buffer and is moved down, its last sector through a bounce buffer; a write goes through
  * the bounce buffer, @c CONFIG_DISK_MMC_BOUNCE_SECTORS sectors at a time.
@@ -45,10 +50,14 @@ struct pbl_disk_mmc_state {
   const struct pbl_disk_mmc *mmc;
   struct pbl_mmc_listener listener;
   struct pbl_delayed_work rescan;
+  struct pbl_delayed_work idle;
   uint32_t sector_count;
+  uint32_t init_hz;
+  uint32_t cid[4];
   uint16_t rca;
   bool high_capacity;
   bool present;
+  bool off;
   uint8_t switch_status[PBL_DCACHE_ROUND_UP(64U)] PBL_ALIGNED(PBL_MMC_DATA_ALIGN);
   uint8_t bounce[CONFIG_DISK_MMC_BOUNCE_SECTORS * 512U] PBL_ALIGNED(PBL_MMC_DATA_ALIGN);
 };

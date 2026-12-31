@@ -370,11 +370,17 @@ static int prv_set_power(const struct pbl_mmc_spi *mmc, bool on) {
   }
 
   ret = on ? pbl_regulator_enable(mmc->vmmc) : pbl_regulator_disable(mmc->vmmc);
-  if (ret == 0) {
-    mmc->state->powered = on;
+  if (ret != 0) {
+    return ret;
   }
 
-  return ret;
+  mmc->state->powered = on;
+  if (mmc->vmmc == nullptr) {
+    return 0;
+  }
+
+  // Not to feed the card without power
+  return on ? pbl_spi_setup(&mmc->state->spi) : pbl_spi_cs_release(&mmc->state->spi);
 }
 
 static int prv_set_ios(const struct pbl_mmc_host *host, const struct pbl_mmc_ios *ios) {

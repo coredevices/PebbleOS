@@ -16,6 +16,7 @@ args:
     optional: true
   - flags:
       non-removable: PBL_MMC_CAP_NONREMOVABLE
+      cap-power-off-card: PBL_MMC_CAP_POWER_OFF_CARD
       broken-cd: PBL_MMC_CAP_NEEDS_POLL
   - gpio: ""
     optional: true

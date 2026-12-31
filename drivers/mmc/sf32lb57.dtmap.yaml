@@ -19,6 +19,7 @@ args:
   - flags:
       cap-sd-highspeed: PBL_MMC_CAP_SD_HIGHSPEED
       non-removable: PBL_MMC_CAP_NONREMOVABLE
+      cap-power-off-card: PBL_MMC_CAP_POWER_OFF_CARD
       broken-cd: PBL_MMC_CAP_NEEDS_POLL
       cap-sdio-irq: PBL_MMC_CAP_SDIO_IRQ
   - prop: cd-debounce-delay-ms
