@@ -17,6 +17,8 @@ args:
   - flag: touchscreen-inverted-y
   - flag: touchscreen-swapped-x-y
   - pinctrl: default
-    optional: true
+    default: nullptr
+  - pinctrl: sleep
+    default: nullptr
   - supply: vcc
     optional: true
