@@ -14,10 +14,14 @@
 #include <pebble/applib/graphics/framebuffer.h>
 #include <pebble/applib/graphics/graphics.h>
 #include <pebble/applib/tick_timer_service.h>
+#include <pebble/applib/touch_service.h>
 #include <pebble/applib/ui/action_bar_layer.h>
 #include <pebble/graphics/animation/property_animation.h>
 #include <pebble/graphics/animation/property_animation_private.h>
 #include <pebble/graphics/fonts/fonts.h>
+#include <pebble/graphics/ui/recognizer/list.h>
+#include <pebble/graphics/ui/recognizer/manager.h>
+#include <pebble/graphics/ui/recognizer/recognizer.h>
 #include <pebble/graphics/ui/window_private.h>
 #include <pebble/services/imaging.h>
 #include <pebble/services/music.h>
@@ -74,7 +78,14 @@ bool music_needs_user_to_start_playback_on_phone(void) {
   return s_music_needs_user_to_start_playback;
 }
 
+static bool s_music_volume_supported;
+static MusicCommand s_sent_commands[16];
+static int s_sent_command_count;
+
 bool music_is_command_supported(MusicCommand command) {
+  if (command == MusicCommandVolumeUp || command == MusicCommandVolumeDown) {
+    return s_music_volume_supported;
+  }
   return true;
 }
 
@@ -83,6 +94,9 @@ bool music_skip_seeks_within_track(void) {
 }
 
 void music_command_send(MusicCommand command) {
+  if (s_sent_command_count < (int)PBL_ARRAY_SIZE(s_sent_commands)) {
+    s_sent_commands[s_sent_command_count++] = command;
+  }
 }
 
 void music_request_low_latency_for_period(uint32_t period_ms) {
@@ -158,7 +172,15 @@ bool imaging_request_album_art(uint8_t token, ImagingFormat format, uint16_t wid
 static bool s_prefs_music_show_volume_controls;
 static bool s_prefs_music_show_progress_bar;
 static bool s_prefs_music_show_album_art;
+static bool s_prefs_music_touch_volume_controls;
+static bool s_touch_globally_enabled;
+static bool s_touch_nav_menu_enabled;
 static bool s_left_handed;
+
+static TouchServiceHandler s_touch_handler;
+static void *s_touch_context;
+static int s_touch_subscribe_count;
+static int s_touch_unsubscribe_count;
 
 bool sys_display_orientation_is_left(void) {
   return s_left_handed;
@@ -174,6 +196,59 @@ bool shell_prefs_get_music_show_progress_bar(void) {
 
 bool shell_prefs_get_music_show_album_art(void) {
   return s_prefs_music_show_album_art;
+}
+
+bool shell_prefs_get_music_touch_volume_controls(void) {
+  return s_prefs_music_touch_volume_controls;
+}
+
+bool touch_is_globally_enabled(void) {
+  return s_touch_globally_enabled;
+}
+
+bool touch_navigation_menu_is_enabled(void) {
+  return s_touch_nav_menu_enabled;
+}
+
+void touch_service_subscribe(TouchServiceHandler handler, void *context) {
+  s_touch_handler = handler;
+  s_touch_context = context;
+  s_touch_subscribe_count++;
+}
+
+void touch_service_unsubscribe(void) {
+  s_touch_handler = nullptr;
+  s_touch_context = nullptr;
+  s_touch_unsubscribe_count++;
+}
+
+void sys_touch_set_action_bar(const GRect *frame, uint8_t icon_mask) {
+}
+
+void recognizer_destroy(Recognizer *recognizer) {
+}
+
+void recognizer_add_to_list(Recognizer *recognizer, RecognizerList *list) {
+}
+
+void recognizer_remove_from_list(Recognizer *recognizer, RecognizerList *list) {
+}
+
+bool recognizer_list_iterate(RecognizerList *list, RecognizerListIteratorCb iter_cb,
+                             void *context) {
+  return false;
+}
+
+void recognizer_manager_cancel_and_reset(RecognizerManager *manager) {
+}
+
+void recognizer_manager_register_recognizer(RecognizerManager *manager, Recognizer *recognizer) {
+}
+
+void recognizer_manager_deregister_recognizer(RecognizerManager *manager, Recognizer *recognizer) {
+}
+
+void recognizer_manager_set_window(RecognizerManager *manager, Window *window) {
 }
 
 // Misc stubs
@@ -300,6 +375,8 @@ PBL_TEST_SETUP(music) {
   s_music_track_length_ms = 0;
   s_music_needs_user_to_start_playback = false;
   s_music_progress_supported = false;
+  s_music_volume_supported = true;
+  s_sent_command_count = 0;
   s_music_now_playing_generation = 0;
 
   s_album_art = nullptr;
@@ -316,6 +393,14 @@ PBL_TEST_SETUP(music) {
   s_prefs_music_show_volume_controls = true;
   s_prefs_music_show_progress_bar = true;
   s_prefs_music_show_album_art = false;
+  s_prefs_music_touch_volume_controls = false;
+  s_touch_globally_enabled = true;
+  s_touch_nav_menu_enabled = true;
+
+  s_touch_handler = nullptr;
+  s_touch_context = nullptr;
+  s_touch_subscribe_count = 0;
+  s_touch_unsubscribe_count = 0;
 
   framebuffer_init(&s_fb, &(GSize){PBL_DISPLAY_WIDTH, PBL_DISPLAY_HEIGHT});
   framebuffer_clear(&s_fb);
@@ -817,4 +902,159 @@ PBL_TEST(music, bw_dark_mode) {
   pbl_test_check(gbitmap_pbi_eq(&s_ctx.gcontext.dest_bitmap, TEST_PBI_FILE));
   system_theme_set_dark_mode(false);
 #endif
+}
+
+static void prv_send_touch(TouchEventType type, int16_t x, int16_t y, bool non_navigational) {
+  pbl_test_assert(s_touch_handler != nullptr);
+  const TouchEvent event = {
+    .type = type,
+    .non_navigational = non_navigational,
+    .x = x,
+    .y = y,
+  };
+  s_touch_handler(&event, s_touch_context);
+}
+
+PBL_TEST(music, touch_volume_subscription_gating) {
+  prv_set_now_playing("Just Like Heaven", "The Cure");
+  s_music_play_state = MusicPlayStatePlaying;
+
+  // Default: touch nav ON, mobile pref OFF -> must not subscribe (keeps touch nav bridge working).
+  prv_launch_app_and_render();
+  pbl_test_assert(s_touch_handler == nullptr);
+  pbl_test_assert_eq(s_touch_subscribe_count, 0);
+
+  // Mobile pref ON, but Touch Navigation still ON -> still must not subscribe.
+  s_prefs_music_touch_volume_controls = true;
+  prv_pref_change_handler("musicTouchVolumeControls", nullptr);
+  pbl_test_assert(s_touch_handler == nullptr);
+
+  // Turn Touch Navigation OFF (Touchscreen stays ON) -> subscribes immediately.
+  s_touch_nav_menu_enabled = false;
+  prv_pref_change_handler("touchNavMenuEnabled", nullptr);
+  pbl_test_assert(s_touch_handler != nullptr);
+  pbl_test_assert_eq(s_touch_subscribe_count, 1);
+
+  // Turn Touchscreen OFF -> unsubscribes.
+  s_touch_globally_enabled = false;
+  prv_pref_change_handler("touchEnabled", nullptr);
+  pbl_test_assert(s_touch_handler == nullptr);
+  pbl_test_assert_eq(s_touch_unsubscribe_count, 1);
+
+  // Turn Touchscreen back ON -> re-subscribes.
+  s_touch_globally_enabled = true;
+  prv_pref_change_handler("touchEnabled", nullptr);
+  pbl_test_assert(s_touch_handler != nullptr);
+  pbl_test_assert_eq(s_touch_subscribe_count, 2);
+
+  // Window disappears (e.g. covered by no-music window) -> unsubscribes; reappears -> subscribes.
+  MusicAppData *data = app_state_get_user_data();
+  window_set_on_screen(&data->window, false, true);
+  pbl_test_assert(s_touch_handler == nullptr);
+  window_set_on_screen(&data->window, true, true);
+  pbl_test_assert(s_touch_handler != nullptr);
+
+  // App deinit always cleans up the subscription.
+  prv_handle_deinit();
+  pbl_test_assert(s_touch_handler == nullptr);
+}
+
+PBL_TEST(music, touch_volume_slide_on_action_bar) {
+  prv_set_now_playing("Just Like Heaven", "The Cure");
+  s_music_play_state = MusicPlayStatePlaying;
+  s_touch_globally_enabled = true;
+  s_touch_nav_menu_enabled = false;
+  s_prefs_music_touch_volume_controls = true;
+
+  prv_launch_app_and_render();
+  pbl_test_assert(s_touch_handler != nullptr);
+
+  const int16_t bar_x = PBL_DISPLAY_WIDTH - (ACTION_BAR_WIDTH / 2);
+  const int16_t mid_y = PBL_DISPLAY_HEIGHT / 2;
+
+  // One long swipe up sends strictly one VolumeUp command.
+  prv_send_touch(TouchEvent_Touchdown, bar_x, mid_y, false);
+  prv_send_touch(TouchEvent_PositionUpdate, bar_x, mid_y - TOUCH_VOLUME_SWIPE_THRESHOLD_PX, false);
+  prv_send_touch(TouchEvent_PositionUpdate, bar_x, mid_y - 3 * TOUCH_VOLUME_SWIPE_THRESHOLD_PX,
+                 false);
+  prv_send_touch(TouchEvent_Liftoff, bar_x, mid_y - 3 * TOUCH_VOLUME_SWIPE_THRESHOLD_PX, false);
+  pbl_test_assert_eq(s_sent_command_count, 1);
+  pbl_test_assert_eq(s_sent_commands[0], MusicCommandVolumeUp);
+
+  // A second swipe down sends one VolumeDown command.
+  s_sent_command_count = 0;
+  prv_send_touch(TouchEvent_Touchdown, bar_x, mid_y, false);
+  prv_send_touch(TouchEvent_PositionUpdate, bar_x, mid_y + TOUCH_VOLUME_SWIPE_THRESHOLD_PX, false);
+  prv_send_touch(TouchEvent_PositionUpdate, bar_x, mid_y + 2 * TOUCH_VOLUME_SWIPE_THRESHOLD_PX,
+                 false);
+  prv_send_touch(TouchEvent_Liftoff, bar_x, mid_y + 2 * TOUCH_VOLUME_SWIPE_THRESHOLD_PX, false);
+  pbl_test_assert_eq(s_sent_command_count, 1);
+  pbl_test_assert_eq(s_sent_commands[0], MusicCommandVolumeDown);
+
+  // Short tap without crossing threshold is ignored.
+  s_sent_command_count = 0;
+  prv_send_touch(TouchEvent_Touchdown, bar_x, mid_y, false);
+  prv_send_touch(TouchEvent_PositionUpdate, bar_x, mid_y - 5, false);
+  prv_send_touch(TouchEvent_Liftoff, bar_x, mid_y - 5, false);
+  pbl_test_assert_eq(s_sent_command_count, 0);
+
+  // Touch outside the action bar (content area) is ignored.
+  const int16_t content_x = ACTION_BAR_WIDTH / 2;
+  prv_send_touch(TouchEvent_Touchdown, content_x, mid_y, false);
+  prv_send_touch(TouchEvent_PositionUpdate, content_x, mid_y - 2 * TOUCH_VOLUME_SWIPE_THRESHOLD_PX,
+                 false);
+  prv_send_touch(TouchEvent_Liftoff, content_x, mid_y - 2 * TOUCH_VOLUME_SWIPE_THRESHOLD_PX, false);
+  pbl_test_assert_eq(s_sent_command_count, 0);
+
+  // Unarmed (non_navigational) touch on the bar is ignored.
+  prv_send_touch(TouchEvent_Touchdown, bar_x, mid_y, true);
+  prv_send_touch(TouchEvent_PositionUpdate, bar_x, mid_y - 2 * TOUCH_VOLUME_SWIPE_THRESHOLD_PX,
+                 true);
+  prv_send_touch(TouchEvent_Liftoff, bar_x, mid_y - 2 * TOUCH_VOLUME_SWIPE_THRESHOLD_PX, true);
+  pbl_test_assert_eq(s_sent_command_count, 0);
+
+  // Horizontal swipe starting on the bar cancels without changing volume.
+  prv_send_touch(TouchEvent_Touchdown, bar_x, mid_y, false);
+  prv_send_touch(TouchEvent_PositionUpdate, bar_x - (TOUCH_VOLUME_SWIPE_THRESHOLD_PX + 5), mid_y,
+                 false);
+  prv_send_touch(TouchEvent_PositionUpdate, bar_x - (TOUCH_VOLUME_SWIPE_THRESHOLD_PX + 5),
+                 mid_y - 2 * TOUCH_VOLUME_SWIPE_THRESHOLD_PX, false);
+  prv_send_touch(TouchEvent_Liftoff, bar_x - (TOUCH_VOLUME_SWIPE_THRESHOLD_PX + 5),
+                 mid_y - 2 * TOUCH_VOLUME_SWIPE_THRESHOLD_PX, false);
+  pbl_test_assert_eq(s_sent_command_count, 0);
+
+  prv_handle_deinit();
+}
+
+PBL_TEST(music, touch_volume_slide_left_handed) {
+  s_left_handed = true;
+  prv_set_now_playing("Just Like Heaven", "The Cure");
+  s_music_play_state = MusicPlayStatePlaying;
+  s_touch_globally_enabled = true;
+  s_touch_nav_menu_enabled = false;
+  s_prefs_music_touch_volume_controls = true;
+
+  prv_launch_app_and_render();
+  pbl_test_assert(s_touch_handler != nullptr);
+
+  const int16_t left_bar_x = ACTION_BAR_WIDTH / 2;
+  const int16_t right_x = PBL_DISPLAY_WIDTH - (ACTION_BAR_WIDTH / 2);
+  const int16_t mid_y = PBL_DISPLAY_HEIGHT / 2;
+
+  // Right side is now content, not the action bar -> ignored.
+  prv_send_touch(TouchEvent_Touchdown, right_x, mid_y, false);
+  prv_send_touch(TouchEvent_PositionUpdate, right_x, mid_y - TOUCH_VOLUME_SWIPE_THRESHOLD_PX,
+                 false);
+  prv_send_touch(TouchEvent_Liftoff, right_x, mid_y - TOUCH_VOLUME_SWIPE_THRESHOLD_PX, false);
+  pbl_test_assert_eq(s_sent_command_count, 0);
+
+  // Left side is the action bar -> slide up sends VolumeUp.
+  prv_send_touch(TouchEvent_Touchdown, left_bar_x, mid_y, false);
+  prv_send_touch(TouchEvent_PositionUpdate, left_bar_x, mid_y - TOUCH_VOLUME_SWIPE_THRESHOLD_PX,
+                 false);
+  prv_send_touch(TouchEvent_Liftoff, left_bar_x, mid_y - TOUCH_VOLUME_SWIPE_THRESHOLD_PX, false);
+  pbl_test_assert_eq(s_sent_command_count, 1);
+  pbl_test_assert_eq(s_sent_commands[0], MusicCommandVolumeUp);
+
+  prv_handle_deinit();
 }

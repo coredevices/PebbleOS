@@ -17,6 +17,9 @@
 #include <pebble/applib/graphics/fonts.h>
 #include <pebble/applib/preferred_content_size.h>
 #include <pebble/applib/tick_timer_service.h>
+#ifdef CONFIG_TOUCH
+#include <pebble/applib/touch_service.h>
+#endif
 #include <pebble/applib/ui/action_bar_layer.h>
 #include <pebble/applib/ui/text_layer.h>
 #include <pebble/apps/system/music.h>
@@ -256,6 +259,9 @@ static const int16_t TIME_BOUNDS_OFFSET = 2;
 static const uint32_t VOLUME_REPEAT_INTERVAL_MS = 400;
 static const uint32_t ACTION_BAR_TIMEOUT_MS = 2000;
 static const uint32_t VOLUME_ICON_TIMEOUT_MS = 2000;
+#ifdef CONFIG_TOUCH
+static const int16_t TOUCH_VOLUME_SWIPE_THRESHOLD_PX = 24;
+#endif
 #if MUSIC_ALBUM_ART_SUPPORTED
 static const uint32_t ALBUM_ART_REQUEST_DELAY_MS = 500;
 static const uint32_t ALBUM_ART_RETRY_DELAY_MS = 3000;
@@ -351,6 +357,13 @@ typedef struct {
   AppTimer *volume_repeat_timer;
   bool volume_is_up;
 
+#ifdef CONFIG_TOUCH
+  bool window_visible;
+  bool touch_volume_subscribed;
+  bool touch_volume_active;
+  GPoint touch_volume_start;
+#endif
+
   MusicNoMusicWindow *no_music_window;
 
   VibeScore *score;
@@ -421,15 +434,16 @@ static void prv_show_volume_image(GBitmap *bitmap) {
   prv_trigger_cassette_icon_switch(bitmap, true);
 }
 
-static void prv_change_volume(bool volume_is_up) {
+static bool prv_change_volume(bool volume_is_up) {
   if (!music_is_command_supported(MusicCommandVolumeUp) ||
       !music_is_command_supported(MusicCommandVolumeDown)) {
-    return;
+    return false;
   }
 
   MusicAppData *data = app_state_get_user_data();
   prv_show_volume_image(volume_is_up ? &data->image_volume_up : &data->image_volume_down);
   music_command_send(volume_is_up ? MusicCommandVolumeUp : MusicCommandVolumeDown);
+  return true;
 }
 
 // Slides the text up out of the layer, starting from its resting bounds.
@@ -1747,6 +1761,83 @@ static void prv_init_ui(Window *window) {
   prv_update_ui_state(data, false);
 }
 
+#ifdef CONFIG_TOUCH
+static void prv_touch_volume_handler(const TouchEvent *event, void *context) {
+  MusicAppData *data = context;
+  if (event->type == TouchEvent_Touchdown) {
+    data->touch_volume_active = false;
+    if (event->non_navigational) {
+      return;
+    }
+    GRect bar_frame;
+    layer_get_global_frame(&data->action_bar.layer, &bar_frame);
+    const GPoint point = GPoint(event->x, event->y);
+    if (!grect_contains_point(&bar_frame, &point)) {
+      return;
+    }
+    data->touch_volume_active = true;
+    data->touch_volume_start = point;
+    return;
+  }
+
+  if (event->type == TouchEvent_PositionUpdate) {
+    if (!data->touch_volume_active) {
+      return;
+    }
+    const int16_t dx = event->x - data->touch_volume_start.x;
+    const int16_t dy = event->y - data->touch_volume_start.y;
+    const int16_t abs_dx = PBL_ABS(dx);
+    const int16_t abs_dy = PBL_ABS(dy);
+    if (abs_dx >= TOUCH_VOLUME_SWIPE_THRESHOLD_PX && abs_dx > abs_dy) {
+      data->touch_volume_active = false;
+      return;
+    }
+    if (abs_dy >= TOUCH_VOLUME_SWIPE_THRESHOLD_PX && abs_dy >= abs_dx) {
+      data->touch_volume_active = false;
+      if (prv_change_volume(dy < 0)) {
+        prv_do_haptic_feedback_vibe(data);
+      }
+    }
+    return;
+  }
+
+  if (event->type == TouchEvent_Liftoff) {
+    data->touch_volume_active = false;
+  }
+}
+
+static bool prv_should_enable_touch_volume(const MusicAppData *data) {
+  return data->window_visible && touch_is_globally_enabled() &&
+         !touch_navigation_menu_is_enabled() && shell_prefs_get_music_touch_volume_controls();
+}
+
+static void prv_update_touch_volume_subscription(MusicAppData *data) {
+  const bool want = prv_should_enable_touch_volume(data);
+  if (want == data->touch_volume_subscribed) {
+    return;
+  }
+  data->touch_volume_subscribed = want;
+  data->touch_volume_active = false;
+  if (want) {
+    touch_service_subscribe(prv_touch_volume_handler, data);
+  } else {
+    touch_service_unsubscribe();
+  }
+}
+
+static void prv_window_appear_handler(Window *window) {
+  MusicAppData *data = window_get_user_data(window);
+  data->window_visible = true;
+  prv_update_touch_volume_subscription(data);
+}
+
+static void prv_window_disappear_handler(Window *window) {
+  MusicAppData *data = window_get_user_data(window);
+  data->window_visible = false;
+  prv_update_touch_volume_subscription(data);
+}
+#endif
+
 static void prv_push_window(MusicAppData *data) {
   Window *window = &data->window;
   window_init(window, WINDOW_NAME("Music"));
@@ -1755,24 +1846,44 @@ static void prv_push_window(MusicAppData *data) {
   // Play/pause is too easy to hit by accident: only taps on the action-bar icons count here, so a
   // stray touch on the album art / track info does not toggle playback. Swipe nav still works.
   window_set_touch_tap_requires_action_bar(window, true);
+#ifdef CONFIG_TOUCH
+  window_set_window_handlers(window, &(WindowHandlers){
+                                       .appear = prv_window_appear_handler,
+                                       .disappear = prv_window_disappear_handler,
+                                     });
+#endif
 
   const bool animated = true;
   app_window_stack_push(window, animated);
   prv_init_ui(window);
 }
 
-// Key string must match PREF_KEY_MUSIC_SHOW_ALBUM_ART in shell/normal/prefs.c.
+// Key strings must match PREF_KEY_* in shell/normal/prefs.c.
 #define MUSIC_SHOW_ALBUM_ART_PREF_KEY "musicShowAlbumArt"
+#ifdef CONFIG_TOUCH
+#define MUSIC_TOUCH_VOLUME_CONTROLS_PREF_KEY "musicTouchVolumeControls"
+#define TOUCH_ENABLED_PREF_KEY               "touchEnabled"
+#define TOUCH_NAV_MENU_PREF_KEY              "touchNavMenuEnabled"
+#endif
 
 static void prv_pref_change_handler(void *key, void *context) {
-  if (!key || strcmp(key, MUSIC_SHOW_ALBUM_ART_PREF_KEY) != 0) {
+  if (!key) {
     return;
   }
   MusicAppData *data = app_state_get_user_data();
-  // Turning it on may need art we skipped fetching earlier; turning it off flips straight back to
-  // the stock layout. prv_apply_art_appearance recomputes has_album_art from the new setting.
-  prv_maybe_request_album_art();
-  prv_apply_art_appearance(data);
+  if (strcmp(key, MUSIC_SHOW_ALBUM_ART_PREF_KEY) == 0) {
+    // Turning it on may need art we skipped fetching earlier; turning it off flips straight back to
+    // the stock layout. prv_apply_art_appearance recomputes has_album_art from the new setting.
+    prv_maybe_request_album_art();
+    prv_apply_art_appearance(data);
+    return;
+  }
+#ifdef CONFIG_TOUCH
+  if (strcmp(key, MUSIC_TOUCH_VOLUME_CONTROLS_PREF_KEY) == 0 ||
+      strcmp(key, TOUCH_ENABLED_PREF_KEY) == 0 || strcmp(key, TOUCH_NAV_MENU_PREF_KEY) == 0) {
+    prv_update_touch_volume_subscription(data);
+  }
+#endif
 }
 
 static void prv_music_event_handler(void *datum, void *context) {
@@ -1883,6 +1994,10 @@ static void prv_handle_deinit(void) {
   }
 #if MUSIC_ALBUM_ART_SUPPORTED
   music_album_art_release();
+#endif
+#ifdef CONFIG_TOUCH
+  data->window_visible = false;
+  prv_update_touch_volume_subscription(data);
 #endif
   // Detach the action bar so its touch-nav snapshot does not keep routing taps after the app exits.
   action_bar_layer_remove_from_window(&data->action_bar);

@@ -530,6 +530,7 @@ PBL_TEST(shell_prefs, simple_flags) {
   pbl_test_assert(shell_prefs_get_music_show_volume_controls());
   pbl_test_assert(shell_prefs_get_music_show_progress_bar());
   pbl_test_assert(!shell_prefs_get_music_show_album_art());
+  pbl_test_assert(!shell_prefs_get_music_touch_volume_controls());
   bool music = false;
   prv_from_phone("musicShowVolumeControls", &music, sizeof(music));
   pbl_test_assert(!shell_prefs_get_music_show_volume_controls());
@@ -538,6 +539,8 @@ PBL_TEST(shell_prefs, simple_flags) {
   music = true;
   prv_from_phone("musicShowAlbumArt", &music, sizeof(music));
   pbl_test_assert(shell_prefs_get_music_show_album_art());
+  prv_from_phone("musicTouchVolumeControls", &music, sizeof(music));
+  pbl_test_assert(shell_prefs_get_music_touch_volume_controls());
 
   shell_prefs_set_legacy_app_render_mode(LegacyAppRenderMode_ScalingBilinear);
   pbl_test_assert_eq(shell_prefs_get_legacy_app_render_mode(), LegacyAppRenderMode_ScalingBilinear);

@@ -327,6 +327,8 @@ bool shell_prefs_get_music_show_progress_bar(void);
 
 bool shell_prefs_get_music_show_album_art(void);
 
+bool shell_prefs_get_music_touch_volume_controls(void);
+
 typedef struct DarkModeSchedule {
   uint8_t from_hour;
   uint8_t from_minute;
