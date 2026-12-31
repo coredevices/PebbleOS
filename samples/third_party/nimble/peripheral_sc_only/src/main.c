@@ -139,8 +139,6 @@ static void prv_print_security(uint16_t conn_handle) {
 
 /* Runs on the host thread. */
 static int prv_gap_event(struct ble_gap_event *event, void *arg) {
-  struct ble_gap_conn_desc desc;
-
   switch (event->type) {
     case BLE_GAP_EVENT_CONNECT:
       if (event->connect.status != 0) {
@@ -170,10 +168,8 @@ static int prv_gap_event(struct ble_gap_event *event, void *arg) {
       break;
     case BLE_GAP_EVENT_REPEAT_PAIRING:
       /* A bonded peer that lost its keys: forget ours, and pair again. */
-      if (ble_gap_conn_find(event->repeat_pairing.conn_handle, &desc) == 0) {
-        prv_print_addr("pairing again with", &desc.peer_id_addr);
-        (void)ble_store_util_delete_peer(&desc.peer_id_addr);
-      }
+      prv_print_addr("pairing again with", &event->repeat_pairing.peer_id_addr);
+      (void)ble_store_util_delete_peer(&event->repeat_pairing.peer_id_addr);
       return BLE_GAP_REPEAT_PAIRING_RETRY;
     default:
       break;

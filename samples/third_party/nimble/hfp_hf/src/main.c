@@ -146,12 +146,10 @@ static int prv_gap_event(struct ble_gap_event *event, void *arg) {
       break;
     case BLE_GAP_EVENT_REPEAT_PAIRING:
       /* A bonded peer that lost its keys: forget ours and what is kept of it, and pair again. */
-      if (ble_gap_conn_find(event->repeat_pairing.conn_handle, &desc) == 0) {
-        (void)ble_store_util_delete_peer(&desc.peer_id_addr);
+      (void)ble_store_util_delete_peer(&event->repeat_pairing.peer_id_addr);
 #ifdef CONFIG_BT_PHONEBOOK
-        (void)pbl_bt_phonebook_clear(desc.peer_id_addr.val);
+      (void)pbl_bt_phonebook_clear(event->repeat_pairing.peer_id_addr.val);
 #endif
-      }
       return BLE_GAP_REPEAT_PAIRING_RETRY;
     default:
       break;

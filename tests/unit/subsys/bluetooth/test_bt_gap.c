@@ -326,7 +326,7 @@ PBL_TEST(bt_gap, pairing_request_when_not_pairable) {
 PBL_TEST(bt_gap, repeat_pairing) {
   struct ble_gap_event event = {
     .type = BLE_GAP_EVENT_REPEAT_PAIRING,
-    .repeat_pairing = {.conn_handle = HANDLE_BONDED},
+    .repeat_pairing = {.conn_handle = HANDLE_BONDED, .peer_id_addr = s_bonded},
   };
 
   /* The bond stays unless the user is pairing: the address may be spoofed */
@@ -339,9 +339,12 @@ PBL_TEST(bt_gap, repeat_pairing) {
   pbl_test_assert_eq(s_num_deleted_peers, 1);
   pbl_test_assert_eq(ble_addr_cmp(&s_deleted_peer, &s_bonded), 0);
 
-  event.repeat_pairing.conn_handle = HANDLE_GONE;
-  pbl_test_assert_eq(prv_event(&event), BLE_HS_ENOTCONN);
-  pbl_test_assert_eq(s_num_deleted_peers, 1);
+  /* The peer gives the address of a bond while pairing with another one */
+  s_deleted_peer = (ble_addr_t){};
+  event.repeat_pairing.conn_handle = HANDLE_NEW;
+  pbl_test_assert_eq(prv_event(&event), BLE_GAP_REPEAT_PAIRING_RETRY);
+  pbl_test_assert_eq(s_num_deleted_peers, 2);
+  pbl_test_assert_eq(ble_addr_cmp(&s_deleted_peer, &s_bonded), 0);
 #else
   pbl_test_assert_eq(prv_event(&event), BLE_GAP_REPEAT_PAIRING_IGNORE);
   pbl_test_assert_eq(s_num_deleted_peers, 0);
