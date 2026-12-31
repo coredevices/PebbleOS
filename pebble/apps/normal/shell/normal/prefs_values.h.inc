@@ -87,3 +87,4 @@
   PREFS_MACRO(PREF_KEY_MUSIC_SHOW_VOLUME_CONTROLS, s_music_show_volume_controls)
   PREFS_MACRO(PREF_KEY_MUSIC_SHOW_PROGRESS_BAR, s_music_show_progress_bar)
   PREFS_MACRO(PREF_KEY_MUSIC_SHOW_ALBUM_ART, s_music_show_album_art)
+  PREFS_MACRO(PREF_KEY_MUSIC_TOUCH_VOLUME_CONTROLS, s_music_touch_volume_controls)

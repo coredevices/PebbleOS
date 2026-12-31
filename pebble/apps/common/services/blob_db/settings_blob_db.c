@@ -140,6 +140,7 @@ static const char *s_syncable_settings[] = {
   "musicShowVolumeControls",
   "musicShowProgressBar",
   "musicShowAlbumArt",
+  "musicTouchVolumeControls",
 };
 
 static const size_t s_num_syncable_settings = PBL_ARRAY_SIZE(s_syncable_settings);

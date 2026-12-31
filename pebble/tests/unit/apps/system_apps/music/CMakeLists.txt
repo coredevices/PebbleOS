@@ -31,6 +31,6 @@ pebble_unit_test(test_music
     pebble/subsys/graphics/ui/window.c
     pebble/subsys/graphics/ui/inverter_layer.c
   PLATFORMS flint emery gabbro
-  DEFINES USE_DISPLAY_PERIMETER_ON_FONT_LAYOUT=1 CONFIG_ORIENTATION_MANAGER
+  DEFINES USE_DISPLAY_PERIMETER_ON_FONT_LAYOUT=1 CONFIG_ORIENTATION_MANAGER CONFIG_TOUCH
   TEST_IMAGES
 )
