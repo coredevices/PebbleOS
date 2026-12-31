@@ -191,6 +191,10 @@ bool mic_source_start(MicDataHandlerCB data_handler, void *context, int16_t *aud
 
 static int16_t s_dictation_buffer[FAKE_FRAME_SAMPLES];
 
+bool mic_source_drain(void) {
+  return false;
+}
+
 void mic_source_stop(void) {
   // The source owns the buffer until mic_source_stop() returns
   if (s_mic_running && (s_mic_buffer != s_dictation_buffer)) {

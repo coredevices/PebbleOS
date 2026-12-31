@@ -158,6 +158,17 @@ bool mic_manager_reserve(MicClient client) {
   return rv;
 }
 
+bool mic_manager_drain(MicClient client) {
+  bool more = false;
+
+  pbl_mutex_lock(&s_lock, PBL_FOREVER);
+  if ((client != MicClientNone) && (s_state.owner == client)) {
+    more = mic_source_drain();
+  }
+  prv_unlock();
+  return more;
+}
+
 void mic_manager_release(MicClient client) {
   pbl_mutex_lock(&s_lock, PBL_FOREVER);
   if ((client != MicClientNone) && (s_state.reserved == client)) {

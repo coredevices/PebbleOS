@@ -63,6 +63,13 @@ bool mic_manager_acquire(MicClient client, MicDataHandlerCB handler, void *conte
 //! @return true if the mic was idle and unreserved
 bool mic_manager_reserve(MicClient client);
 
+//! Stops the microphone if the client owns it, and hands it the samples still queued, which
+//! mic_manager_release() drops. The last frame is padded with silence. The handler runs with the
+//! manager lock held. Call it on SysWorkq until it returns false, then release the mic.
+//! @return true if more frames are left, as it hands over a batch at a time; false once the
+//! buffer is the client's again
+bool mic_manager_drain(MicClient client);
+
 //! Stops the microphone if the client owns it and drops its reservation. No-op otherwise.
 void mic_manager_release(MicClient client);
 
