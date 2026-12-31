@@ -12,6 +12,7 @@
 #include <pebble/core/event_loop.h>
 #include <pebble/core/pebble_tasks.h>
 #include <pebble/core/task_domains.h>
+#include <pebble/process_management/app_manager.h>
 #include <pebble/services/tick_timer.h>
 #include <pebble/syscalls.h>
 
@@ -108,7 +109,13 @@ void tick_timer_process_cleanup(PebbleTask task) {
 }
 
 PBL_SYSCALL(void, sys_tick_timer_subscribe, (VAL, TimeUnits, units)) {
-  tick_timer_set_second_ticks(pebble_task_get_current(), (units & SECOND_UNIT) != 0);
+  const PebbleTask task = pebble_task_get_current();
+  const bool second_ticks = (units & SECOND_UNIT) != 0;
+
+  tick_timer_set_second_ticks(task, second_ticks);
+  if (second_ticks && (task == PebbleTask_App)) {
+    app_manager_record_second_ticks();
+  }
 }
 
 PBL_SYSCALL(void, sys_tick_timer_unsubscribe) {

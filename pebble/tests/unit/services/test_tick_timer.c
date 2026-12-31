@@ -8,6 +8,7 @@
 #include <fake_work.h>
 #include <pbl_test.h>
 #include <pebble/applib/tick_timer_service.h>
+#include <pebble/process_management/app_manager.h>
 #include <pebble/services/tick_timer.h>
 #include <pebble/syscalls.h>
 
@@ -19,6 +20,12 @@ void pbl_wire_publish(struct pbl_wire_channel *subscribers, void *data) {
   pbl_test_assert_ptr_eq(subscribers, &tick_timer_chan);
   s_ticks++;
   s_tick_time = (time_t)(uintptr_t)data;
+}
+
+static int s_second_ticks_recorded;
+
+void app_manager_record_second_ticks(void) {
+  s_second_ticks_recorded++;
 }
 
 time_t pbl_realtime(void) {
@@ -50,6 +57,7 @@ PBL_TEST_SETUP(tick_timer) {
   s_ticks = 0;
   s_now = 1000000;
   s_tick_time = 0;
+  s_second_ticks_recorded = 0;
   stub_pebble_tasks_set_current(PebbleTask_App);
 }
 
@@ -116,6 +124,20 @@ PBL_TEST(tick_timer, any_task_asking_for_seconds_ticks_seconds) {
   stub_pebble_tasks_set_current(PebbleTask_App);
   sys_tick_timer_unsubscribe();
   tick_timer_remove_subscriber(PebbleTask_App);
+}
+
+PBL_TEST(tick_timer, records_apps_that_tick_every_second) {
+  sys_tick_timer_subscribe(MINUTE_UNIT);
+  sys_tick_timer_unsubscribe();
+  stub_pebble_tasks_set_current(PebbleTask_Worker);
+  sys_tick_timer_subscribe(SECOND_UNIT);
+  sys_tick_timer_unsubscribe();
+  pbl_test_assert_eq(s_second_ticks_recorded, 0);
+
+  stub_pebble_tasks_set_current(PebbleTask_App);
+  sys_tick_timer_subscribe(SECOND_UNIT | MINUTE_UNIT);
+  sys_tick_timer_unsubscribe();
+  pbl_test_assert_eq(s_second_ticks_recorded, 1);
 }
 
 PBL_TEST(tick_timer, ticks_on_each_boundary) {

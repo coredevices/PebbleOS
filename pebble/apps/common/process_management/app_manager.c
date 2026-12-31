@@ -283,6 +283,7 @@ PBL_T_STATIC size_t prv_get_stack_guard_size(const PebbleProcessMd *app_md) {
 static PBL_MUTEX_DEFINE(s_watchface_metrics_mutex);
 static char s_watchface_name[APP_NAME_SIZE_BYTES];
 static char s_watchface_uuid[UUID_STRING_BUFFER_LENGTH];
+static bool s_watchface_second_ticks;
 #endif
 
 static void prv_collect_watchface(void) {
@@ -291,11 +292,23 @@ static void prv_collect_watchface(void) {
   if (s_watchface_name[0] != '\0') {
     PBL_ANALYTICS_SET_STRING(watchface_name, s_watchface_name);
     PBL_ANALYTICS_SET_STRING(watchface_uuid, s_watchface_uuid);
+    PBL_ANALYTICS_SET_UNSIGNED(app_tick_timer_second_subscribed, s_watchface_second_ticks);
   }
   pbl_mutex_unlock(&s_watchface_metrics_mutex);
 #endif
 }
 PBL_ANALYTICS_COLLECTOR_DEFINE(prv_collect_watchface);
+
+void app_manager_record_second_ticks(void) {
+#ifdef CONFIG_SHELL_NORMAL
+  if (!app_manager_is_watchface_running()) {
+    return;
+  }
+  pbl_mutex_lock(&s_watchface_metrics_mutex, PBL_FOREVER);
+  s_watchface_second_ticks = true;
+  pbl_mutex_unlock(&s_watchface_metrics_mutex);
+#endif
+}
 
 // ---------------------------------------------------------------------------------------------
 //! @return True on success, False if:
@@ -435,23 +448,24 @@ static bool prv_app_start(const PebbleProcessMd *app_md, const void *args,
   pebble_task_attr_set_syscall_stack(PebbleTask_App, &attr);
 #endif
 
-  s_app_task_context.task_handle = process_manager_thread_create(PebbleTask_App, &attr);
-
-  // Always notify the phone that the application is running
-  app_run_state_send_update(&app_md->uuid, RUNNING);
-
-  system_app_state_machine_register_app_launch(s_app_task_context.install_id);
-
-  // Track per-watchface usage metrics
+  // Track per-watchface usage metrics, before the watchface runs and adds to them
 #ifdef CONFIG_SHELL_NORMAL
   if (app_md->process_type == ProcessTypeWatchface) {
     PBL_ANALYTICS_TIMER_START(watchface_time_ms);
     pbl_mutex_lock(&s_watchface_metrics_mutex, PBL_FOREVER);
     strncpy(s_watchface_name, process_metadata_get_name(app_md), sizeof(s_watchface_name) - 1);
     uuid_to_string(&app_md->uuid, s_watchface_uuid);
+    s_watchface_second_ticks = false;
     pbl_mutex_unlock(&s_watchface_metrics_mutex);
   }
 #endif
+
+  s_app_task_context.task_handle = process_manager_thread_create(PebbleTask_App, &attr);
+
+  // Always notify the phone that the application is running
+  app_run_state_send_update(&app_md->uuid, RUNNING);
+
+  system_app_state_machine_register_app_launch(s_app_task_context.install_id);
 
   return true;
 }
