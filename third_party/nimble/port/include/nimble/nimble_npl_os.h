@@ -8,6 +8,7 @@
 #ifndef _NIMBLE_NPL_OS_H_
 #define _NIMBLE_NPL_OS_H_
 
+#include "nimble/nimble_npl_atomic_builtin.h"
 #include "os/os_cputime.h"
 #include "pbl/kernel/irq.h"
 #include "pbl/kernel/msgq.h"
