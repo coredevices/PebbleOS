@@ -292,7 +292,11 @@ PBL_NAKED void PendSV_Handler(void) {
       "  ldr r2, [r3] \n"
       "  str r0, [r2] \n" /* pbl_cur->backend.sp */
       "  add r12, r2, %[ctx] \n" SAVE_REGS SAVE_FP
-      // r4-r11 and r14 are saved, and loaded again below: free to use from here on.
+      // r4-r11 and r14 are saved, and loaded again below: free to use from here on. Faults that
+      // end the current thread come in here, with r3 = &pbl_cur.
+      "  .global arch_switch_next \n"
+      "  .thumb_func \n"
+      "arch_switch_next: \n"
       "  mov r0, %[mask] \n"
       "  msr basepri, r0 \n"
       "  ldr r4, =sched_next \n"

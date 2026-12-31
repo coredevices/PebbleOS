@@ -26,8 +26,8 @@ overflow from other faults through the MPU stack guards and the stack limit
 registers, and hands a portable `struct pbl_fault_info` to one of two hooks:
 
 - `pbl_fault_thread_handler()` when an unprivileged thread faulted on its own
-  stack: the arch leaves the faulting code for the hook, on the same thread, now
-  privileged, moving its stack pointer out of the guard first on an overflow;
+  stack, from the exception: once the hook returns, the kernel aborts the thread
+  and switches to the next one, without going back to it;
 - `pbl_fault_fatal_handler()` otherwise, from the exception. The arch passes the
   fault to `pbl_fault_fatal_record()` before logging anything, so a fault or
   hang while logging still leaves a record behind.

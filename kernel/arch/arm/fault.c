@@ -15,6 +15,7 @@
 #include <pbl/logging/logging.h>
 #include <pbl/util/size.h>
 
+#include <kernel.h>
 #include <pbl_arch_coredump.h>
 
 enum {
@@ -33,11 +34,6 @@ enum {
 
 #define EXC_RETURN_SPSEL (1UL << 2)
 #define EXC_RETURN_FTYPE (1UL << 4)
-
-#define XPSR_T (1UL << 24)
-
-// How far an overflowed thread's SP is moved up, back into its stack, for the landing function.
-#define OVERFLOW_SP_SKIP_WORDS 256U
 
 struct fault_bit {
   uint8_t bit;
@@ -146,13 +142,20 @@ static bool prv_hit_stack_guard(const uint32_t *frame, uint32_t exc_return, uint
   return false;
 }
 
-// Only an unprivileged thread, faulting on its own stack, can be sent to the landing function.
-static bool prv_is_recoverable(uint32_t exc_return) {
+// Only an unprivileged thread can be ended on its own, and only if another can run instead. To be
+// called before anything else, as the handler may use the FPU.
+static bool prv_begin(uint32_t exc_return) {
 #ifdef CONFIG_USERSPACE
-  return (exc_return & EXC_RETURN_SPSEL) && (arm_control_get() & ARM_CONTROL_NPRIV);
-#else
-  return false;
+  if ((exc_return & EXC_RETURN_SPSEL) && (arm_control_get() & ARM_CONTROL_NPRIV) &&
+      !pbl_sched_is_locked()) {
+#ifdef CONFIG_CPU_HAS_FPU
+    // The pending FP save would go to an address the thread picked, and is of no use.
+    arch_writel(arch_readl(ARM_FPU_FPCCR) & ~ARM_FPU_FPCCR_LSPACT, ARM_FPU_FPCCR);
 #endif
+    return true;
+  }
+#endif
+  return false;
 }
 
 static void prv_fill_info(struct pbl_fault_info *info, enum pbl_fault_reason reason,
@@ -169,89 +172,53 @@ static void prv_fill_info(struct pbl_fault_info *info, enum pbl_fault_reason rea
   }
 }
 
-#ifdef CONFIG_USERSPACE
-[[noreturn]] static void prv_thread_fault(uint32_t reason, uintptr_t pc, uintptr_t lr,
-                                          uintptr_t addr) {
-  const struct pbl_fault_info info = {
-    .reason = (enum pbl_fault_reason)reason,
-    .pc = pc,
-    .lr = lr,
-    .addr = addr,
-  };
-  pbl_fault_thread_handler(&info);
+// The thread picks its SP: only a frame that was stacked, on its own stack, is read.
+static bool prv_thread_frame_valid(const uint32_t *frame, uint32_t cfsr) {
+  const struct pbl_thread *t = pbl_cur;
+  const uintptr_t offset = (uintptr_t)frame - (uintptr_t)t->stack;
+  return !(cfsr & (ARM_SCB_CFSR_MSTKERR | ARM_SCB_CFSR_STKERR | ARM_SCB_CFSR_STKOF)) &&
+         offset <= t->stack_size - FRAME_WORDS * sizeof(uint32_t);
 }
 
-// Return to the thread privileged, in prv_thread_fault(), which never goes back to the code that
-// faulted. The fault is passed on in the argument registers.
-static void prv_redirect(uint32_t *frame, const struct pbl_fault_info *info) {
-  arch_writel(arch_readl(ARM_SCB_CFSR), ARM_SCB_CFSR);
+// Returns, for the handler to switch to another thread, if only the current one has to stop.
+static void prv_fault(enum pbl_fault_reason reason, const uint32_t *frame, bool recoverable) {
+  const uint32_t cfsr = arch_readl(ARM_SCB_CFSR);
+  const bool overflow = reason == PBL_FAULT_STACK_OVERFLOW;
 
-  frame[FRAME_R0] = (uint32_t)info->reason;
-  frame[FRAME_R1] = info->pc;
-  frame[FRAME_R2] = info->lr;
-  frame[FRAME_R3] = info->addr;
-  frame[FRAME_LR] = 0U;
-  frame[FRAME_PC] = (uint32_t)(uintptr_t)prv_thread_fault;
-  // Clears the IT/ICI state the faulting instruction may have left.
-  frame[FRAME_XPSR] = XPSR_T;
-
-  arm_control_set(arm_control_get() & ~ARM_CONTROL_NPRIV);
-}
-#endif
-
-static void prv_handle(const struct pbl_fault_info *info, uint32_t *frame, bool recoverable) {
-#ifdef CONFIG_USERSPACE
+  bool frame_valid;
   if (recoverable) {
-    prv_redirect(frame, info);
-    return;
+    frame_valid = prv_thread_frame_valid(frame, cfsr);
+  } else {
+    // A stacking error leaves the frame (partly) in the guard, unreadable.
+    frame_valid = !overflow || !(cfsr & (ARM_SCB_CFSR_MSTKERR | ARM_SCB_CFSR_STKOF));
   }
-#endif
-  pbl_fault_fatal_handler(info);
-}
 
-static void prv_stack_overflow(uint32_t *frame, uint32_t exc_return, uint32_t cfsr,
-                               bool can_recover) {
-  // A stacking error leaves the frame (partly) in the guard, unreadable.
-  const bool frame_valid = !(cfsr & (ARM_SCB_CFSR_MSTKERR | ARM_SCB_CFSR_STKOF));
   struct pbl_fault_info info;
-  prv_fill_info(&info, PBL_FAULT_STACK_OVERFLOW, frame_valid ? frame : nullptr, cfsr);
-  if (info.addr == 0U) {
+  prv_fill_info(&info, reason, frame_valid ? frame : nullptr, cfsr);
+  if (overflow && info.addr == 0U) {
     // Where the frame went, for want of a valid MMFAR.
     info.addr = (uintptr_t)frame;
   }
 
-  const bool recoverable = can_recover && prv_is_recoverable(exc_return);
   if (!recoverable) {
     pbl_fault_fatal_record(&info);
   }
 
-  PBL_LOG_FAULT("Stack overflow [thread: %s]", prv_thread_name());
+  if (overflow) {
+    PBL_LOG_FAULT("Stack overflow [thread: %s]", prv_thread_name());
+  }
   prv_dump(frame_valid ? frame : nullptr, cfsr);
 
   if (!recoverable) {
     pbl_fault_fatal_handler(&info);
   }
 
-  // Move SP back up into the stack, out of the guard, for the landing function.
-  frame += OVERFLOW_SP_SKIP_WORDS;
-  arm_psp_set((uint32_t)(uintptr_t)frame);
-  prv_handle(&info, frame, true);
-}
+  arch_writel(cfsr, ARM_SCB_CFSR);
+  pbl_fault_thread_handler(&info);
 
-static void prv_fault(enum pbl_fault_reason reason, uint32_t *frame, uint32_t exc_return) {
-  const uint32_t cfsr = arch_readl(ARM_SCB_CFSR);
-
-  struct pbl_fault_info info;
-  prv_fill_info(&info, reason, frame, cfsr);
-
-  const bool recoverable = prv_is_recoverable(exc_return);
-  if (!recoverable) {
-    pbl_fault_fatal_record(&info);
-  }
-
-  prv_dump(frame, cfsr);
-
-  prv_handle(&info, frame, recoverable);
+  const unsigned int key = arch_irq_lock();
+  sched_thread_remove(pbl_cur);
+  arch_irq_unlock(key);
 }
 
 #ifdef CONFIG_KERNEL_MPU_FAULT_DUMP
@@ -261,6 +228,8 @@ static void prv_log_mpu_line(void *ctx, const char *line) {
 #endif
 
 static PBL_USED void prv_mem_manage(uint32_t *frame, uint32_t exc_return) {
+  const bool recoverable = prv_begin(exc_return);
+
   // On a stack overflow the frame may be in the guard: don't touch it before checking.
   PBL_LOG_FAULT("[Memory Management Failure!]");
 #ifdef CONFIG_KERNEL_MPU_FAULT_DUMP
@@ -270,29 +239,33 @@ static PBL_USED void prv_mem_manage(uint32_t *frame, uint32_t exc_return) {
 
   const uint32_t cfsr = arch_readl(ARM_SCB_CFSR);
   if (prv_hit_stack_guard(frame, exc_return, cfsr)) {
-    prv_stack_overflow(frame, exc_return, cfsr, true);
+    prv_fault(PBL_FAULT_STACK_OVERFLOW, frame, recoverable);
     return;
   }
 
-  prv_fault(PBL_FAULT_MEMORY, frame, exc_return);
+  prv_fault(PBL_FAULT_MEMORY, frame, recoverable);
 }
 
 static PBL_USED void prv_bus_fault(uint32_t *frame, uint32_t exc_return) {
+  const bool recoverable = prv_begin(exc_return);
+
   PBL_LOG_FAULT("[BusFault_Handler!]");
-  prv_fault(PBL_FAULT_BUS, frame, exc_return);
+  prv_fault(PBL_FAULT_BUS, frame, recoverable);
 }
 
 static PBL_USED void prv_usage_fault(uint32_t *frame, uint32_t exc_return) {
+  const bool recoverable = prv_begin(exc_return);
+
   PBL_LOG_FAULT("[UsageFault_Handler!]");
 
   // Stack limit violation (PSPLIM/MSPLIM); nothing was stacked.
   const uint32_t cfsr = arch_readl(ARM_SCB_CFSR);
   if (cfsr & ARM_SCB_CFSR_STKOF) {
-    prv_stack_overflow(frame, exc_return, cfsr, true);
+    prv_fault(PBL_FAULT_STACK_OVERFLOW, frame, recoverable);
     return;
   }
 
-  prv_fault(PBL_FAULT_USAGE, frame, exc_return);
+  prv_fault(PBL_FAULT_USAGE, frame, recoverable);
 }
 
 static PBL_USED void prv_hard_fault(uint32_t *frame, uint32_t exc_return) {
@@ -300,7 +273,7 @@ static PBL_USED void prv_hard_fault(uint32_t *frame, uint32_t exc_return) {
   // an exhausted stack, escalate straight to a HardFault.
   const uint32_t cfsr = arch_readl(ARM_SCB_CFSR);
   if (prv_hit_stack_guard(frame, exc_return, cfsr)) {
-    prv_stack_overflow(frame, exc_return, cfsr, false);
+    prv_fault(PBL_FAULT_STACK_OVERFLOW, frame, false);
   }
 
   struct pbl_fault_info info;
@@ -317,7 +290,8 @@ static PBL_USED void prv_hard_fault(uint32_t *frame, uint32_t exc_return) {
   pbl_fault_fatal_handler(&info);
 }
 
-// r0: the exception frame, on the stack EXC_RETURN says; r1: EXC_RETURN.
+// r0: the exception frame, on the stack EXC_RETURN says; r1: EXC_RETURN. The handler returns once
+// the current thread has ended: go to the next one, never back to it.
 #define FAULT_HANDLER(name, handler)    \
   void PBL_NAKED name(void) {           \
     __asm(PBL_ARCH_COREDUMP_FAULT_ENTRY \
@@ -326,7 +300,10 @@ static PBL_USED void prv_hard_fault(uint32_t *frame, uint32_t exc_return) {
           "mrseq r0, msp\n"             \
           "mrsne r0, psp\n"             \
           "mov r1, lr\n"                \
-          "b %0\n" ::"i"(handler));     \
+          "bl %0\n"                     \
+          "ldr r3, =pbl_cur\n"          \
+          "b arch_switch_next\n"        \
+          ".ltorg\n" ::"i"(handler));   \
   }
 
 FAULT_HANDLER(HardFault_Handler, prv_hard_fault)
