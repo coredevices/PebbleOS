@@ -1168,8 +1168,12 @@ static int prv_erase(const struct pbl_flash *flash, uint32_t offset, uint32_t si
                       PBL_SPI_MEM_OP_NO_DATA);
 
   // The CPU cannot run from the part while it erases, so the erase completes here, suspended
-  // whenever interrupts need to run
+  // whenever interrupts or XIP threads need to run
+#ifdef CONFIG_MODDABLE_XIP
+  if (true) {
+#else
   if (pbl_spi_mem_is_xip(nor->bus)) {
+#endif
     ret = prv_exec_wait_susp(nor, &op, &data->susp);
     pbl_spi_mem_dirmap_invalidate(nor->bus, &data->dirmap, offset, size);
     return (ret == 0) ? 1 : ret;
@@ -1277,11 +1281,19 @@ static void prv_pm_times(const struct pbl_flash *flash, uint32_t *enter_us, uint
 
   *enter_us = nor->data->pm.enter_us;
   *exit_us = nor->data->pm.exit_us;
+#ifdef CONFIG_MODDABLE_XIP
+  // Resuming QSPI XIP also waits for HFXO crystal startup (~360 us on nRF52840).
+  *exit_us += 400U;
+#endif
 }
 
 // Leaves the part as it powers up; the next init probes it again
 static void prv_stop(const struct pbl_flash *flash) {
   const struct pbl_flash_spi_nor *nor = prv_nor(flash);
+
+  if (!nor->data->initialized) {
+    return;
+  }
 
   if (nor->data->en4b) {
     (void)prv_set_addr_mode(nor, PBL_FLASH_NOR_CMD_EX4B, nor->data->ex4b_wren);

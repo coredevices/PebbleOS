@@ -9,6 +9,7 @@ args:
   - name: true
   - reg: qspi
   - irq: 0
+  - clock: 0
   - prop: spi-max-frequency
     child: 0
   - gpio: sck

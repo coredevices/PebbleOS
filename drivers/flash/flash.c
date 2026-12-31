@@ -14,6 +14,7 @@
 #include <pbl/kernel/delay.h>
 #include <pbl/kernel/idle.h>
 #include <pbl/kernel/reboot.h>
+#include <pbl/kernel/sched.h>
 #include <pbl/logging/logging.h>
 #ifdef CONFIG_TASK_WDT
 #include <pbl/task_wdt/task_wdt.h>
@@ -48,7 +49,11 @@ static PBL_ALWAYS_INLINE bool prv_in_range(const struct pbl_flash *flash, uint32
 static bool prv_is_protected(const struct pbl_flash *flash, uint32_t addr, size_t len) {
   const struct pbl_flash_state *st = flash->state;
 
-  return st->protect.enabled && addr < st->protect.end && (addr + len) > st->protect.start;
+  if (st->protect.enabled && addr < st->protect.end && (addr + len) > st->protect.start) {
+    return true;
+  }
+
+  return st->locked.enabled && addr < st->locked.end && (addr + len) > st->locked.start;
 }
 
 static PBL_ALWAYS_INLINE bool prv_ready(const struct pbl_flash *flash) {
@@ -472,7 +477,7 @@ int pbl_flash_coredump_init(const struct pbl_flash *flash) {
   return flash->ops->init(flash);
 }
 
-void pbl_flash_stop(const struct pbl_flash *flash) {
+static void prv_flash_drain(const struct pbl_flash *flash, bool stop_now) {
   struct pbl_flash_state *st = flash->state;
 
   if (!pbl_device_is_ready(&flash->dev) || st->stopped) {
@@ -490,21 +495,58 @@ void pbl_flash_stop(const struct pbl_flash *flash) {
     pbl_sleep_ms(ERASE_YIELD_MS);
   }
 
-  pbl_mutex_lock(&st->lock, PBL_FOREVER);
-  if (flash->ops->stop != nullptr) {
-    flash->ops->stop(flash);
+  if (stop_now) {
+    pbl_mutex_lock(&st->lock, PBL_FOREVER);
+    if (flash->ops->stop != nullptr) {
+      flash->ops->stop(flash);
+    }
+    st->stopped = true;
+    pbl_mutex_unlock(&st->lock);
   }
-  st->stopped = true;
-  pbl_mutex_unlock(&st->lock);
+}
+
+void pbl_flash_stop(const struct pbl_flash *flash) {
+  prv_flash_drain(flash, true);
 }
 
 static void prv_sys_off_prepare(enum pbl_sys_off_mode mode, void *user_data) {
   const struct pbl_device *dev;
 
   PBL_DEVICE_CLASS_FOREACH(&pbl_flash_class, dev) {
+    // Under XIP, keep reads working and defer EX4B until the final restart/power-off
+    // phase so threads executing from external flash cannot fault while PREPARE runs.
+#ifdef CONFIG_MODDABLE_XIP
+    prv_flash_drain(PBL_CONTAINER_OF(dev, const struct pbl_flash, dev), false);
+#else
     pbl_flash_stop(PBL_CONTAINER_OF(dev, const struct pbl_flash, dev));
+#endif
   }
 }
+
+#ifdef CONFIG_MODDABLE_XIP
+static void prv_sys_off_final(enum pbl_sys_off_mode mode, void *user_data) {
+  const struct pbl_device *dev;
+
+  pbl_sched_lock();
+  PBL_DEVICE_CLASS_FOREACH(&pbl_flash_class, dev) {
+    const struct pbl_flash *flash = PBL_CONTAINER_OF(dev, const struct pbl_flash, dev);
+
+    if (pbl_device_is_ready(&flash->dev) && !flash->state->stopped) {
+      if (flash->ops->stop != nullptr) {
+        flash->ops->stop(flash);
+      }
+      flash->state->stopped = true;
+    }
+  }
+}
+
+PBL_SYS_OFF_HANDLER_DEFINE(flash_restart_final, PBL_SYS_OFF_RESTART, PBL_SYS_OFF_PRIO_LOW,
+                           prv_sys_off_final, nullptr);
+PBL_SYS_OFF_HANDLER_DEFINE(flash_power_off_final, PBL_SYS_OFF_POWER_OFF, PBL_SYS_OFF_PRIO_LOW,
+                           prv_sys_off_final, nullptr);
+PBL_SYS_OFF_HANDLER_DEFINE(flash_power_cut_final, PBL_SYS_OFF_POWER_CUT, PBL_SYS_OFF_PRIO_LOW,
+                           prv_sys_off_final, nullptr);
+#endif
 
 PBL_SYS_OFF_HANDLER_DEFINE(flash_restart, PBL_SYS_OFF_RESTART_PREPARE, PBL_SYS_OFF_PRIO_DEFAULT,
                            prv_sys_off_prepare, nullptr);
@@ -842,6 +884,33 @@ int pbl_flash_unprotect(const struct pbl_flash *flash) {
   }
 
   return 0;
+}
+
+int pbl_flash_lock_range(const struct pbl_flash *flash, uint32_t addr, size_t len) {
+  struct pbl_flash_state *st = flash->state;
+  int ret = 0;
+
+  if (len == 0U || !prv_in_range(flash, addr, len)) {
+    return -EINVAL;
+  }
+
+  if (!st->coredump) {
+    pbl_mutex_lock(&st->lock, PBL_FOREVER);
+  }
+
+  if (st->locked.enabled) {
+    ret = -EBUSY;
+  } else {
+    st->locked.start = addr;
+    st->locked.end = addr + len;
+    st->locked.enabled = true;
+  }
+
+  if (!st->coredump) {
+    pbl_mutex_unlock(&st->lock);
+  }
+
+  return ret;
 }
 
 // An erase in progress keeps the flash and its controller powered

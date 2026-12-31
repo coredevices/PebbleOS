@@ -7,18 +7,26 @@
 #include <string.h>
 
 #include <pbl/devicetree.h>
+#include <pbl/devicetree/regs.h>
+#include <pbl/drivers/clk.h>
 #include <pbl/drivers/spi/mem/nrf5_qspi.h>
 #include <pbl/kernel/compiler.h>
 #include <pbl/kernel/delay.h>
 #include <pbl/kernel/irq.h>
 #include <pbl/kernel/mmio.h>
+#include <pbl/kernel/sched.h>
+#include <pbl/kernel/time.h>
 #include <pbl/logging/logging.h>
+#ifdef CONFIG_TASK_WDT
+#include <pbl/task_wdt/task_wdt.h>
+#endif
 #include <pbl/util/bits.h>
 #include <pbl/util/byteorder.h>
 #include <pbl/util/math.h>
 #include <pbl/util/misc.h>
 #include <pbl/util/size.h>
 
+#include <hardware/nrf52_gpio.h>
 #include <hardware/nrf52_qspi.h>
 
 PBL_LOG_MODULE_DECLARE(driver_spi_mem, CONFIG_DRIVER_SPI_MEM_LOG_LEVEL);
@@ -92,6 +100,20 @@ static const struct {
 
 static uint8_t PBL_ALIGNED(4) s_bounce_buf[32];
 
+// Moddable XS runs in thread context from QSPI XIP. Keep threads out of XIP while the controller
+// or external flash is busy; interrupts execute from internal flash.
+static inline void prv_xip_lock(void) {
+#ifdef CONFIG_MODDABLE_XIP
+  pbl_sched_lock();
+#endif
+}
+
+static inline void prv_xip_unlock(void) {
+#ifdef CONFIG_MODDABLE_XIP
+  pbl_sched_unlock();
+#endif
+}
+
 static inline uint32_t prv_getreg(const struct pbl_spi_mem_nrf5_qspi *qspi, uint32_t offset) {
   return pbl_readl(qspi->base + offset);
 }
@@ -109,6 +131,19 @@ static PBL_ALWAYS_INLINE void prv_event_clear(const struct pbl_spi_mem_nrf5_qspi
 static PBL_ALWAYS_INLINE void prv_task(const struct pbl_spi_mem_nrf5_qspi *qspi, uint32_t offset) {
   prv_event_clear(qspi);
   prv_putreg(qspi, offset, 1U);
+}
+
+static void prv_psel_set_high_drive(const uint32_t psel[6]) {
+  for (size_t i = 0U; i < 6U; i++) {
+    if ((psel[i] & QSPI_PSEL_CONNECT_DISCONNECTED) != 0U) {
+      continue;
+    }
+    uintptr_t port_base = ((psel[i] >> 5) & 1U) ? PBL_DT_REG_GPIO1 : PBL_DT_REG_GPIO0;
+    uint32_t pin = psel[i] & 31U;
+    pbl_modifyl(GPIO_PIN_CNF_DRIVE_MASK,
+                PBL_FIELD_PREP(GPIO_PIN_CNF_DRIVE_MASK, GPIO_PIN_CNF_DRIVE_H0H1),
+                port_base + NRF52_GPIO_PIN_CNF_OFFSET(pin));
+  }
 }
 
 static void prv_psel_set(const struct pbl_spi_mem_nrf5_qspi *qspi, const uint32_t psel[6]) {
@@ -243,7 +278,7 @@ static PBL_ALWAYS_INLINE void prv_set_ifconfig0(const struct pbl_spi_mem_nrf5_qs
 // as much as a short polled read
 static PBL_ALWAYS_INLINE void prv_xfer(const struct pbl_spi_mem *mem, uint32_t task, size_t len) {
   const struct pbl_spi_mem_nrf5_qspi *qspi = prv_qspi(mem);
-  bool polling = pbl_spi_mem_is_polling(mem);
+  bool polling = pbl_spi_mem_is_polling(mem) || pbl_sched_is_locked();
   bool irq = len > MIN_IRQ_XFER_SIZE && !polling;
 
   if (irq) {
@@ -370,6 +405,7 @@ static void prv_exec_erase(const struct pbl_spi_mem *mem, const struct pbl_spi_m
 }
 
 static int prv_exec_op(const struct pbl_spi_mem *mem, const struct pbl_spi_mem_op *op) {
+  prv_xip_lock();
   if (prv_is_read(op)) {
     prv_exec_read(mem, op);
   } else if (prv_is_program(op)) {
@@ -379,9 +415,68 @@ static int prv_exec_op(const struct pbl_spi_mem *mem, const struct pbl_spi_mem_o
   } else {
     prv_exec_cinstr(prv_qspi(mem), op);
   }
+  prv_xip_unlock();
 
   return 0;
 }
+
+#ifdef CONFIG_MODDABLE_XIP
+static int prv_poll_status(const struct pbl_spi_mem *mem, const struct pbl_spi_mem_op *op,
+                           const struct pbl_spi_mem_op *status, uint8_t mask, uint8_t match,
+                           const struct pbl_spi_mem_suspend *susp) {
+  const struct pbl_spi_mem_nrf5_qspi *qspi = prv_qspi(mem);
+  const bool can_yield = !pbl_spi_mem_is_polling(mem) && pbl_kernel_is_running() && !pbl_in_isr() &&
+                         !pbl_irq_is_locked();
+  uint8_t sr = 0U;
+  struct pbl_spi_mem_op st = *status;
+
+  if (st.data.dir != PBL_SPI_MEM_DATA_IN || st.data.nbytes != 1U) {
+    return -ENOTSUP;
+  }
+  st.data.buf.in = &sr;
+
+  prv_xip_lock();
+  atomic_store(&qspi->data->busy, true);
+  (void)prv_exec_op(mem, op);
+
+  while (true) {
+    if (susp != nullptr) {
+      pbl_busy_wait_us(1000U);
+    }
+    prv_exec_cinstr(qspi, &st);
+    if ((sr & mask) == match) {
+      break;
+    }
+    if (susp == nullptr || !can_yield) {
+      continue;
+    }
+
+    // Suspend between short erase slices so other threads can run XS from XIP.
+    prv_exec_cinstr(qspi, &susp->suspend);
+    do {
+      pbl_busy_wait_us(susp->suspend_us);
+      prv_exec_cinstr(qspi, &st);
+    } while ((sr & mask) != match);
+
+    prv_xip_unlock();
+#ifdef CONFIG_TASK_WDT
+    pbl_task_wdt_feed_self();
+#endif
+    pbl_sleep_ms(1U);
+    prv_xip_lock();
+
+    prv_exec_cinstr(qspi, &susp->resume);
+    if (susp->resume_us != 0U) {
+      pbl_busy_wait_us(susp->resume_us);
+    }
+  }
+
+  atomic_store(&qspi->data->busy, false);
+  prv_xip_unlock();
+
+  return 0;
+}
+#endif
 
 static PBL_ALWAYS_INLINE size_t prv_adjust_len(const void *buf, size_t len, size_t bounce_size) {
   size_t misalign = (uintptr_t)buf % WORD_SIZE;
@@ -431,6 +526,7 @@ static int prv_dirmap_read(const struct pbl_spi_mem *mem, const struct pbl_spi_m
   struct pbl_spi_mem_nrf5_qspi_data *data = qspi->data;
   uint8_t *dst = buf;
 
+  prv_xip_lock();
   prv_set_ifconfig0(qspi, data->dirmap_readoc, data->writeoc, desc->op.addr.nbytes);
 
   while (len > 0U) {
@@ -451,6 +547,7 @@ static int prv_dirmap_read(const struct pbl_spi_mem *mem, const struct pbl_spi_m
     dst += n;
     len -= n;
   }
+  prv_xip_unlock();
 
   return 0;
 }
@@ -496,6 +593,8 @@ static int prv_pm_suspend(const struct pbl_spi_mem *mem, const struct pbl_spi_me
   }
 
   if (pm != nullptr) {
+    // Anomaly 215: DPMDUR and IFCONFIG1 are >= 0x600 and halt the CPU after XIP unless activated.
+    prv_anomaly_215_workaround(qspi);
     prv_enter_dpm(qspi, pm);
   }
 
@@ -504,6 +603,9 @@ static int prv_pm_suspend(const struct pbl_spi_mem *mem, const struct pbl_spi_me
   prv_event_clear(qspi);
   prv_putreg(qspi, NRF52_QSPI_ENABLE_OFFSET, QSPI_ENABLE_DISABLED);
   prv_anomaly_122_workaround(qspi);
+#ifdef CONFIG_MODDABLE_XIP
+  (void)pbl_clk_disable(&qspi->hfclk);
+#endif
 
   return 0;
 }
@@ -511,6 +613,9 @@ static int prv_pm_suspend(const struct pbl_spi_mem *mem, const struct pbl_spi_me
 static void prv_pm_resume(const struct pbl_spi_mem *mem, const struct pbl_spi_mem_pm *pm) {
   const struct pbl_spi_mem_nrf5_qspi *qspi = prv_qspi(mem);
 
+#ifdef CONFIG_MODDABLE_XIP
+  (void)pbl_clk_enable(&qspi->hfclk);
+#endif
   // Activation takes the memory out of deep power-down first
   prv_set_dpm(qspi, false);
   prv_putreg(qspi, NRF52_QSPI_ENABLE_OFFSET, QSPI_ENABLE_ENABLED);
@@ -521,18 +626,41 @@ static int prv_init(const struct pbl_spi_mem *mem) {
   const struct pbl_spi_mem_nrf5_qspi *qspi = prv_qspi(mem);
   struct pbl_spi_mem_nrf5_qspi_data *data = qspi->data;
 
-  if (qspi->freq_hz > QSPI_BASE_HZ || qspi->freq_hz < QSPI_MIN_HZ) {
+  uint32_t freq_hz = qspi->freq_hz;
+  if (freq_hz > QSPI_BASE_HZ || freq_hz < QSPI_MIN_HZ) {
     return -EINVAL;
   }
 
-  if (qspi->freq_hz > ANOMALY_244_MAX_HZ) {
-    PBL_LOG_WRN("QSPI at %" PRIu32 " Hz is exposed to anomaly 244", qspi->freq_hz);
+#ifdef CONFIG_MODDABLE_XIP
+  // Anomaly 244: clock-source switches between HFXO and HFINT can corrupt QSPI transfers.
+  // Retain HFXO whenever QSPI is enabled for XIP, allowing up to 32 MHz SCK.
+  if (pbl_clk_is_connected(&qspi->hfclk)) {
+    int clk_ret = pbl_clk_init(&qspi->hfclk);
+    if (clk_ret != 0) {
+      return clk_ret;
+    }
+    clk_ret = pbl_clk_enable(&qspi->hfclk);
+    if (clk_ret != 0) {
+      return clk_ret;
+    }
+  } else if (freq_hz > ANOMALY_244_MAX_HZ) {
+    freq_hz = ANOMALY_244_MAX_HZ;
   }
+#else
+  // Without HFXO retained (e.g. PRF/MFG), cap to ANOMALY_244_MAX_HZ.
+  if (freq_hz > ANOMALY_244_MAX_HZ) {
+    freq_hz = ANOMALY_244_MAX_HZ;
+  }
+#endif
 
   data->psel[0] = qspi->sck_psel;
   data->psel[1] = qspi->csn_psel;
   for (size_t i = 0U; i < PBL_ARRAY_SIZE(qspi->io_psel); i++) {
     data->psel[2U + i] = qspi->io_psel[i];
+  }
+  if (freq_hz > ANOMALY_244_MAX_HZ) {
+    // High-speed QSPI (> 8 MHz) requires H0H1 GPIO drive strength on SCK/CSN/IO0..3.
+    prv_psel_set_high_drive(data->psel);
   }
   prv_psel_set(qspi, data->psel);
 
@@ -550,7 +678,11 @@ static int prv_init(const struct pbl_spi_mem *mem) {
   prv_putreg(qspi, NRF52_QSPI_IFCONFIG1_OFFSET,
              (prv_getreg(qspi, NRF52_QSPI_IFCONFIG1_OFFSET) & QSPI_IFCONFIG1_RESERVED_MASK) |
                  PBL_FIELD_PREP(QSPI_IFCONFIG1_SCKDELAY_MASK, QSPI_SCK_DELAY) |
-                 PBL_FIELD_PREP(QSPI_IFCONFIG1_SCKFREQ_MASK, (QSPI_BASE_HZ / qspi->freq_hz) - 1U));
+                 PBL_FIELD_PREP(QSPI_IFCONFIG1_SCKFREQ_MASK, (QSPI_BASE_HZ / freq_hz) - 1U));
+  if (freq_hz > ANOMALY_244_MAX_HZ) {
+    // Default RXDELAY=2 (31.25 ns) lands on the next falling edge at 16 MHz; sample mid-window.
+    prv_putreg(qspi, NRF52_QSPI_IFTIMING_OFFSET, PBL_FIELD_PREP(QSPI_IFTIMING_RXDELAY_MASK, 1U));
+  }
 
   prv_putreg(qspi, NRF52_QSPI_ENABLE_OFFSET, QSPI_ENABLE_ENABLED);
   prv_activate(qspi);
@@ -565,6 +697,9 @@ const struct pbl_spi_mem_ops pbl_spi_mem_nrf5_qspi_ops = {
   .supports_op = prv_supports_op,
   .adjust_op_size = prv_adjust_op_size,
   .exec_op = prv_exec_op,
+#ifdef CONFIG_MODDABLE_XIP
+  .poll_status = prv_poll_status,
+#endif
   .dirmap_create = prv_dirmap_create,
   .dirmap_read = prv_dirmap_read,
   .pm_suspend = prv_pm_suspend,

@@ -22,6 +22,7 @@
 #define HFXO_WAKE_LATENCY_US 10U
 
 static struct pbl_idle_latency_request s_hfxo_latency;
+static uint8_t s_hfclk_users;
 
 static const struct pbl_clk_nrf52 *prv_clock(const struct pbl_clk_controller *ctrl) {
   return PBL_CONTAINER_OF(ctrl, const struct pbl_clk_nrf52, ctrl);
@@ -45,17 +46,35 @@ static void prv_start(const struct pbl_clk_nrf52 *clock, uint32_t task, uint32_t
   prv_putreg(clock, event, 0U);
 }
 
+static void prv_hfclk_get(const struct pbl_clk_nrf52 *clock) {
+  if (s_hfclk_users++ > 0U) {
+    return;
+  }
+
+  if ((prv_getreg(clock, NRF52_CLOCK_HFCLKSTAT_OFFSET) & HFCLKSTAT_XTAL_RUNNING) !=
+      HFCLKSTAT_XTAL_RUNNING) {
+    prv_start(clock, NRF52_CLOCK_TASKS_HFCLKSTART_OFFSET, NRF52_CLOCK_EVENTS_HFCLKSTARTED_OFFSET);
+  }
+}
+
+static void prv_hfclk_put(const struct pbl_clk_nrf52 *clock) {
+  if (s_hfclk_users == 0U || --s_hfclk_users > 0U) {
+    return;
+  }
+
+  prv_putreg(clock, NRF52_CLOCK_TASKS_HFCLKSTOP_OFFSET, 1U);
+}
+
 static int prv_enable(const struct pbl_clk_controller *ctrl, uint32_t id) {
   const struct pbl_clk_nrf52 *clock = prv_clock(ctrl);
 
   switch (id) {
     case NRF52_CLK_HFCLK:
       pbl_idle_latency_request_add(&s_hfxo_latency, HFXO_WAKE_LATENCY_US);
-      if ((prv_getreg(clock, NRF52_CLOCK_HFCLKSTAT_OFFSET) & HFCLKSTAT_XTAL_RUNNING) !=
-          HFCLKSTAT_XTAL_RUNNING) {
-        prv_start(clock, NRF52_CLOCK_TASKS_HFCLKSTART_OFFSET,
-                  NRF52_CLOCK_EVENTS_HFCLKSTARTED_OFFSET);
-      }
+      prv_hfclk_get(clock);
+      return 0;
+    case NRF52_CLK_HFCLK_NOLAT:
+      prv_hfclk_get(clock);
       return 0;
     case NRF52_CLK_LFCLK:
       if ((prv_getreg(clock, NRF52_CLOCK_LFCLKSTAT_OFFSET) & LFCLKSTAT_MASK) !=
@@ -75,8 +94,11 @@ static int prv_disable(const struct pbl_clk_controller *ctrl, uint32_t id) {
 
   switch (id) {
     case NRF52_CLK_HFCLK:
-      prv_putreg(clock, NRF52_CLOCK_TASKS_HFCLKSTOP_OFFSET, 1U);
+      prv_hfclk_put(clock);
       pbl_idle_latency_request_remove(&s_hfxo_latency);
+      return 0;
+    case NRF52_CLK_HFCLK_NOLAT:
+      prv_hfclk_put(clock);
       return 0;
     case NRF52_CLK_LFCLK:
       prv_putreg(clock, NRF52_CLOCK_TASKS_LFCLKSTOP_OFFSET, 1U);
@@ -90,6 +112,7 @@ static int prv_get_rate(const struct pbl_clk_controller *ctrl, uint32_t id, uint
                         uint64_t *rate_mhz) {
   switch (id) {
     case NRF52_CLK_HFCLK:
+    case NRF52_CLK_HFCLK_NOLAT:
       *rate_mhz = HFCLK_RATE_MHZ;
       return 0;
     case NRF52_CLK_LFCLK:
@@ -106,6 +129,7 @@ static int prv_get_parent(const struct pbl_clk_controller *ctrl, uint32_t id,
 
   switch (id) {
     case NRF52_CLK_HFCLK:
+    case NRF52_CLK_HFCLK_NOLAT:
       *parent = clock->hfxo;
       return 0;
     case NRF52_CLK_LFCLK:

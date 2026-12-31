@@ -95,7 +95,7 @@ class TestPlatformTable(unittest.TestCase):
         )
         self.assertEqual(flint["MAX_APP_MEMORY_SIZE"], 0x10000)
         self.assertEqual(flint["MAX_FONT_GLYPH_SIZE"], 256)
-        self.assertNotIn("HAS_MODDABLE_XS", flint)
+        self.assertTrue(flint["HAS_MODDABLE_XS"])
 
     def test_frozen_platform(self):
         aplite = pebble_platforms["aplite"]

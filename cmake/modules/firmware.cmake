@@ -168,9 +168,26 @@ function(pbl_link_firmware)
   add_dependencies(pebbleos pbl_linker_script)
 
   set(elf ${PROJECT_BINARY_DIR}/pebbleos.elf)
+  if(CONFIG_MODDABLE_XIP)
+    set_property(TARGET pebbleos APPEND PROPERTY LINK_DEPENDS
+      ${PBL_FIRMWARE_PY} ${PBL_BASE}/tools/cmake/alloy.py ${PBL_BASE_PBPACK} ${PBL_RESOURCE_BALL})
+    add_custom_command(TARGET pebbleos POST_BUILD
+      COMMAND ${PBL_TOOLCHAIN_ENV} ${PYTHON_EXECUTABLE} ${PBL_FIRMWARE_PY} stamp-alloy
+              --input ${elf}
+              --config ${PBL_DOTCONFIG}
+              --resources ${PBL_BASE_PBPACK}
+              --output-resources ${PBL_PBPACK}
+              --resource-ball ${PBL_RESOURCE_BALL}
+      BYPRODUCTS ${PBL_PBPACK}
+      WORKING_DIRECTORY ${PBL_BASE}
+      VERBATIM)
+  endif()
   set(hex ${PROJECT_BINARY_DIR}/pebbleos.hex)
   set(bin ${PROJECT_BINARY_DIR}/pebbleos.bin)
   set(objcopy_args -S -R .stack -R .priv_bss -R .bss)
+  if(CONFIG_MODDABLE_XIP)
+    list(APPEND objcopy_args -R .alloy)
+  endif()
   # An image that runs from RAM is stored in its flash partition
   set(hex_args "")
   if(NOT CONFIG_XIP)
@@ -201,6 +218,16 @@ function(pbl_link_firmware)
   endif()
 
   set(artifacts ${hex} ${bin})
+  if(CONFIG_MODDABLE_XIP)
+    set(alloy_bin ${PROJECT_BINARY_DIR}/alloy.bin)
+    set(alloy_hex ${PROJECT_BINARY_DIR}/alloy.hex)
+    add_custom_command(OUTPUT ${alloy_bin} ${alloy_hex}
+      COMMAND ${CMAKE_OBJCOPY} -j .alloy -O binary ${elf} ${alloy_bin}
+      COMMAND ${CMAKE_OBJCOPY} -j .alloy -O ihex ${elf} ${alloy_hex}
+      DEPENDS pebbleos VERBATIM)
+    list(APPEND artifacts ${alloy_bin} ${alloy_hex})
+    pbl_qemu_spi_flash_add(alloy ${alloy_bin})
+  endif()
 
   if(CONFIG_USERSPACE)
     set(syscalls_args --elf ${elf} --objdump ${CMAKE_OBJDUMP})
@@ -305,5 +332,19 @@ function(pbl_link_firmware)
       WORKING_DIRECTORY ${PBL_BASE}
       VERBATIM
     )
+    if(CONFIG_MODDABLE_XIP)
+      set(qemu_alloy_args --config ${PBL_DOTCONFIG} --alloy ${alloy_bin}
+                          --output ${PROJECT_BINARY_DIR}/qemu_spi_flash.bin)
+      if(PBL_PBPACK)
+        list(APPEND qemu_alloy_args --resources ${PBL_PBPACK})
+      endif()
+      add_custom_target(qemu_image_alloy
+        COMMAND ${PBL_TOOLCHAIN_ENV} ${PYTHON_EXECUTABLE} ${PBL_FIRMWARE_PY} qemu-image-alloy
+                ${qemu_alloy_args}
+        DEPENDS pbl_firmware
+        WORKING_DIRECTORY ${PBL_BASE}
+        VERBATIM
+      )
+    endif()
   endif()
 endfunction()

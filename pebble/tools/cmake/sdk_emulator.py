@@ -39,6 +39,7 @@ def main():
     parser.add_argument("--platform", required=True, help="SDK platform name")
     parser.add_argument("--config", required=True, help="The firmware's .config")
     parser.add_argument("--elf", required=True, help="The firmware")
+    parser.add_argument("--bin", help="Internal-flash binary for XIP builds")
     parser.add_argument("--spi-flash", required=True, help="The SPI flash image")
     parser.add_argument("--layouts", required=True, help="The timeline layouts")
     parser.add_argument("--output", required=True, help="The platform's qemu directory")
@@ -47,9 +48,11 @@ def main():
     shutil.rmtree(args.output, ignore_errors=True)
     os.makedirs(args.output)
 
-    # The emulator is given the ELF as its kernel, under the name the flat
-    # image used to have: it takes the vector table from it.
-    shutil.copy2(args.elf, os.path.join(args.output, "qemu_micro_flash.bin"))
+    # XIP builds boot from the internal-flash binary so the runtime comes from
+    # the external SPI flash image rather than ELF segments.
+    shutil.copy2(
+        args.bin or args.elf, os.path.join(args.output, "qemu_micro_flash.bin")
+    )
     shutil.copy2(args.elf, os.path.join(args.output, f"{args.platform}_sdk_debug.elf"))
     shutil.copy2(args.layouts, os.path.join(args.output, "layouts.json"))
     with open(os.path.join(args.output, "qemu.json"), "w") as f:

@@ -102,6 +102,11 @@ struct pbl_flash_state {
     uint32_t end;
   } protect;
   struct {
+    bool enabled;
+    uint32_t start;
+    uint32_t end;
+  } locked;
+  struct {
     atomic_bool in_progress;
     bool suspended;
     bool done;

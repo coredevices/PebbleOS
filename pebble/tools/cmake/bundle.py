@@ -67,6 +67,39 @@ def cmd_bundle(args):
     import mkbundle
 
     config = build_dir(args.config).config
+    if config.get("CONFIG_MODDABLE_XIP"):
+        import io
+        import struct
+        from pathlib import Path
+
+        cmake_tools = os.path.join(REPO_ROOT, "tools", "cmake")
+        if cmake_tools not in sys.path:
+            sys.path.insert(0, cmake_tools)
+        from alloy import unpack_runtime
+        from elftools.elf.elffile import ELFFile
+        from pbpack import ResourcePack
+
+        if not args.resources or not args.elf:
+            sys.exit(
+                "Alloy PBZ requires matching ELF and resources containing the runtime"
+            )
+        resources = Path(args.resources).read_bytes()
+        if len(resources) > max_resources_size(args.config):
+            sys.exit("Alloy resources exceed the device resource bank")
+        pack = ResourcePack.deserialize(io.BytesIO(resources), is_system=True)
+        with open(args.elf, "rb") as stream:
+            elf = ELFFile(stream)
+            metadata = elf.get_section_by_name(".alloy_resources")
+            runtime = elf.get_section_by_name(".alloy")
+            expected = struct.pack(
+                "<III", pack.crc, pack.timestamp, len(pack.table_entries)
+            )
+            if metadata is None or metadata.data() != expected or runtime is None:
+                sys.exit("Alloy resources do not match the linked firmware")
+            payload = pack.contents[pack.table_entries[-1].content_index]
+            if unpack_runtime(payload) != runtime.data():
+                sys.exit("Alloy resource contains a different runtime")
+
     version_string, version_ts, version_commit = version_info()
     fw_type = "recovery" if config.get("CONFIG_FIRMWARE_AREA_RECOVERY") else "normal"
     # The slot a PBLBOOT firmware runs from
@@ -124,6 +157,7 @@ def main():
     p.add_argument("--board", required=True)
     p.add_argument("--outdir", required=True)
     p.add_argument("--resources")
+    p.add_argument("--elf")
     p.add_argument("--loghash")
     p.add_argument("--layouts")
     p.set_defaults(func=cmd_bundle)

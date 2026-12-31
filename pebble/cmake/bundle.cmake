@@ -44,6 +44,9 @@ function(pbl_bundle)
   if(PBL_PBPACK)
     list(APPEND bundle_args --resources ${PBL_PBPACK} --layouts ${PBL_LAYOUTS})
   endif()
+  if(CONFIG_MODDABLE_XIP)
+    list(APPEND bundle_args --elf ${elf})
+  endif()
   if(CONFIG_LOG_HASHED)
     list(APPEND bundle_args --loghash ${PBL_LOG_DICT})
   endif()
@@ -57,10 +60,14 @@ function(pbl_bundle)
 
   # What the SDK emulates the platform with, next to its headers.
   if(CONFIG_SOC_QEMU_PEBBLE AND PBL_PBPACK)
+    set(sdk_emu_extra "")
+    if(CONFIG_MODDABLE_XIP)
+      set(sdk_emu_extra --bin ${bin})
+    endif()
     add_custom_target(sdk_emulator
       COMMAND ${PYTHON_EXECUTABLE} ${PBL_BASE}/pebble/tools/cmake/sdk_emulator.py
               --platform ${PBL_PLATFORM_NAME} --config ${PBL_DOTCONFIG}
-              --elf ${elf}
+              --elf ${elf} ${sdk_emu_extra}
               --spi-flash ${PROJECT_BINARY_DIR}/qemu_spi_flash.bin
               --layouts ${PBL_LAYOUTS}
               --output ${PROJECT_BINARY_DIR}/sdk/${PBL_PLATFORM_NAME}/qemu

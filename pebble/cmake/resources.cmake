@@ -29,6 +29,11 @@ function(pbl_resources)
   set(manifest ${PROJECT_BINARY_DIR}/resources/manifest.pickle)
   set(ball ${PROJECT_BINARY_DIR}/system_resources.resball)
   set(pbpack ${PROJECT_BINARY_DIR}/system_resources.pbpack)
+  set(base_pbpack ${pbpack})
+  if(CONFIG_MODDABLE_XIP)
+    # The linked Alloy runtime is appended after the firmware link.
+    set(base_pbpack ${PROJECT_BINARY_DIR}/system_resources.base.pbpack)
+  endif()
 
   set(resources_dir ${PBL_APPLICATION_SOURCE_DIR}/resources)
   set(dynamic "")
@@ -83,19 +88,21 @@ function(pbl_resources)
 
   if(NOT ARG_BUILTIN_ONLY)
     add_custom_command(
-      OUTPUT ${pbpack}
+      OUTPUT ${base_pbpack}
       COMMAND ${PBL_TOOLCHAIN_ENV} ${PYTHON_EXECUTABLE} ${PBL_RESOURCES_PY} pbpack
-              --ball ${ball} --output ${pbpack} --system
+              --ball ${ball} --output ${base_pbpack} --system
       DEPENDS ${ball} ${PBL_RESOURCES_PY}
       WORKING_DIRECTORY ${PBL_BASE}
       COMMENT "Packing system resources"
       VERBATIM
     )
     set(PBL_PBPACK ${pbpack} PARENT_SCOPE)
-    set(version_header_args --pbpack ${pbpack})
-    set(version_header_depends ${pbpack})
+    set(PBL_BASE_PBPACK ${base_pbpack} PARENT_SCOPE)
+    set(version_header_args --pbpack ${base_pbpack})
+    set(version_header_depends ${base_pbpack})
   else()
     set(PBL_PBPACK "" PARENT_SCOPE)
+    set(PBL_BASE_PBPACK "" PARENT_SCOPE)
     set(version_header_args "")
     set(version_header_depends "")
   endif()

@@ -26,6 +26,8 @@ extern const struct pbl_clk_controller pbl_clk_nrf52;
 #define NRF52_CLK_HFCLK 0
 /** LFCLK, from the LFXO crystal oscillator while enabled. */
 #define NRF52_CLK_LFCLK 1
+/** HFCLK without the radio's wake-latency idle constraint, e.g. QSPI XIP (anomaly 244). */
+#define NRF52_CLK_HFCLK_NOLAT 2
 /** @} */
 
 /** @brief Clock control block. */
@@ -54,7 +56,7 @@ extern const struct pbl_clk_controller_ops pbl_clk_nrf52_ops;
  * @param _lfxo LFXO crystal, from PBL_CLK().
  */
 #define PBL_CLK_NRF52_DEFINE(sym, _name, _base, _hfxo, _lfxo)                          \
-  PBL_CLK_CONTROLLER_STATE_DEFINE(sym, 2);                                             \
+  PBL_CLK_CONTROLLER_STATE_DEFINE(sym, 3);                                             \
   PBL_DEVICE_INSTANCE(sym, struct pbl_clk_nrf52, struct pbl_clk_controller, ctrl) = {  \
     .ctrl = PBL_CLK_CONTROLLER_INIT(sym, _name, nullptr, nullptr, &pbl_clk_nrf52_ops), \
     .base = (_base),                                                                   \

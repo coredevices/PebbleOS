@@ -32,6 +32,9 @@
 #include <pebble/process_management/process_regions.h>
 #include <pebble/resource/resource.h>
 #include <pebble/resource/system_resource.h>
+#ifdef CONFIG_MODDABLE_XIP
+#include <pebble/applib/moddable/moddable_xip.h>
+#endif
 #include <pebble/services/boot_splash.h>
 #include <pebble/services/clock.h>
 #include <pebble/services/compositor/compositor.h>
@@ -208,6 +211,10 @@ void pebble_init(void) {
   if (ret != 0) {
     pbl_panic("system resources init failed %d", ret);
   }
+
+#ifdef CONFIG_MODDABLE_XIP
+  moddable_xip_boot_install();
+#endif
 
   // Stop boot splash before initializing compositor
   boot_splash_stop();

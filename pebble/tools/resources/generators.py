@@ -345,8 +345,13 @@ def build_version_header(output_path, pbpack_path=None):
 // DO NOT MODIFY
 //
 
+#ifdef CONFIG_MODDABLE_XIP
+extern const ResourceVersion __alloy_resource_version__;
+#define SYSTEM_RESOURCE_VERSION __alloy_resource_version__
+#else
 static const ResourceVersion SYSTEM_RESOURCE_VERSION = {{
   .crc = {resource_crc},
   .timestamp = 0
 }};
+#endif
 """)

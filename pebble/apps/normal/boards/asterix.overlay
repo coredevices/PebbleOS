@@ -45,17 +45,22 @@
 
 		partition@200000 {
 			label = "system-resources-bank-0";
-			reg = <0x200000 0x100000>;
-		};
-
-		partition@300000 {
-			label = "system-resources-bank-1";
-			reg = <0x300000 0x100000>;
+			reg = <0x200000 0x200000>;
 		};
 
 		partition@400000 {
+			label = "system-resources-bank-1";
+			reg = <0x400000 0x200000>;
+		};
+
+		partition@600000 {
 			label = "filesystem";
-			reg = <0x400000 0x19d0000>;
+			reg = <0x600000 0x17d0000>;
+		};
+
+		partition@1dd0000 {
+			label = "alloy";
+			reg = <0x1dd0000 0x200000>;
 		};
 
 		partition@1fd0000 {
