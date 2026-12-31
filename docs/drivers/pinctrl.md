@@ -8,7 +8,10 @@ state the board does not give does nothing.
 
 A controller may have a state of its own, its `pinctrl-0`, which it selects
 when it is initialized: a hog, for pins no device configures, as the
-unconnected pins of a board put in analog mode, where they do not leak.
+unconnected pins of a board put in analog mode, where they do not leak. It may
+also have the pins of devices whose driver may not be in the build: such a
+controller comes up before the devices and GPIO ports whose pins it has, which
+then take theirs.
 
 Consumers and boards include `include/pbl/drivers/pinctrl.h`, which
 has the pin states and where the controller is opaque. Controller drivers

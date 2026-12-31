@@ -2803,6 +2803,50 @@ def test_functions_and_children_of_a_device_do_not_need_it(tmp_path):
     ]
 
 
+@pytest.mark.parametrize("hog", [False, True])
+def test_pin_controller_with_a_hog_comes_up_first(tmp_path, hog):
+    classes = {
+        **CLASSES,
+        "pinctrl_controller": {
+            "class": "pinctrl_controller",
+            "type": "struct pin_controller",
+            "include": "pinctrl.h",
+            "device": "&{sym}.dev",
+        },
+    }
+    data = {
+        "compatible": "acme,pinctrl",
+        "config": "BUS",
+        "class": "pinctrl_controller",
+        "define": "PINCTRL_DEFINE",
+        "args": [{"pinctrl": "default", "default": "nullptr"}],
+    }
+    group = [
+        dtmap.Spec("pins", SPECS["acme,pinctrl"], classes),
+        dtmap.Spec("controller", data, classes),
+    ]
+    for s in group:
+        s.file = f"acme_pinctrl_{s.classes[0]}"
+    gpio = {**GPIO_SPEC, "define": "GPIO_DEFINE", "args": []}
+    dts = GPIO_DTS.replace(
+        "#gpio-cells = <2>;", "#gpio-cells = <2>; gpio-ranges = <&pinctrl 0 0 32>;"
+    )
+    if hog:
+        dts = dts.replace(
+            'compatible = "acme,pinctrl";',
+            'compatible = "acme,pinctrl"; pinctrl-0 = <&bus_default>;'
+            ' pinctrl-names = "default";',
+        )
+    specs = {"acme,pinctrl": group, "acme,gpio": spec("acme,gpio", gpio)}
+    gen = generate(tmp_path, config=(*ALL, "GPIO"), specs=specs, dts=dts)
+    needs = {
+        re.search(r"DEFINE\((\w+)", line).group(1)
+        for line in depends(gen)
+        if "&dt_pinctrl.dev" in line
+    }
+    assert needs == ({"dt_bus", "dt_gpio"} if hog else set())
+
+
 def test_absent_optional_providers_are_not_needed(tmp_path):
     args = [{"reg": 0}, {"gpio": "reset", "optional": True}]
     assert "dt_sensor" not in "".join(depends(sensor_generate(tmp_path, args)))
