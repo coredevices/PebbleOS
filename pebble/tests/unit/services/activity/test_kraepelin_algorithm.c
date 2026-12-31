@@ -343,8 +343,8 @@ static uint32_t prv_feed_kalg_samples(struct pbl_kraepelin_sample *data, int num
   while (num_samples_left) {
     int chunk_size = PBL_MIN(num_samples_left, PBL_KRAEPELIN_SAMPLE_HZ * PBL_SEC_PER_MIN);
     uint32_t steps;
-    uint32_t consumed_samples;
-    steps = pbl_kraepelin_analyze_samples(s_kalg_state, data, chunk_size, &consumed_samples);
+    uint32_t step_samples;
+    steps = pbl_kraepelin_analyze_samples(s_kalg_state, data, chunk_size, &step_samples);
     minute_steps += steps;
     total_steps += steps;
 
@@ -1245,6 +1245,55 @@ PBL_TEST(kraepelin_algorithm, step_tests) {
   }
 
   pbl_test_assert_eq(fail_count, 0);
+}
+
+// ---------------------------------------------------------------------------------------
+static int32_t s_epoch_freq;
+
+static void prv_epoch_freq_stats_cb(uint32_t num_stats, const char **names, int32_t *stats) {
+  for (uint32_t i = 0; i < num_stats; i++) {
+    if (!strcmp(names[i], "freq")) {
+      s_epoch_freq = stats[i];
+    }
+  }
+}
+
+// The steps added when a walk starts or ends must not change the stepping rate
+PBL_TEST(kraepelin_algorithm, step_rate_when_walk_starts_and_ends) {
+  const int k_epoch_samples = 5 * PBL_KRAEPELIN_SAMPLE_HZ;
+  int num_starts = 0;
+  int num_ends = 0;
+
+  pbl_test_assert(prv_sample_discovery_init(&s_accel_sample_discovery_state.common,
+                                            SampleFileType_AccelSamples, "activity/step_samples"));
+  StepFileTestEntry entry;
+  while (prv_accel_sample_discovery_next(&entry)) {
+    struct pbl_kraepelin *state = pbl_zalloc(pbl_kraepelin_state_size());
+    pbl_kraepelin_init(state, nullptr, prv_epoch_freq_stats_cb);
+
+    int32_t prev_freq = 0;
+    for (int i = 0; i + PBL_KRAEPELIN_SAMPLE_HZ <= entry.num_samples;
+         i += PBL_KRAEPELIN_SAMPLE_HZ) {
+      uint32_t step_samples;
+      const uint32_t steps = pbl_kraepelin_analyze_samples(state, &entry.samples[i],
+                                                           PBL_KRAEPELIN_SAMPLE_HZ, &step_samples);
+      if (step_samples == 0) {
+        continue;
+      }
+      if (steps > 0) {
+        const bool ended = step_samples < k_epoch_samples;
+        num_starts += step_samples > k_epoch_samples;
+        num_ends += ended;
+        const int rate = PBL_DIV_ROUND_CLOSEST(steps * k_epoch_samples, step_samples);
+        pbl_test_assert_near(rate, ended ? prev_freq : s_epoch_freq, 1);
+      }
+      prev_freq = s_epoch_freq;
+    }
+    pbl_free(state);
+  }
+
+  pbl_test_assert_gt(num_starts, 0);
+  pbl_test_assert_gt(num_ends, 0);
 }
 
 // ---------------------------------------------------------------------------------------

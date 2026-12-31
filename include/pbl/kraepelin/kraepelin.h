@@ -21,8 +21,8 @@
  * pbl_kraepelin_init(state, nullptr, nullptr);
  *
  * // For every batch of 25 Hz samples
- * uint32_t consumed;
- * steps += pbl_kraepelin_analyze_samples(state, samples, num_samples, &consumed);
+ * uint32_t step_samples;
+ * steps += pbl_kraepelin_analyze_samples(state, samples, num_samples, &step_samples);
  *
  * // Once a minute
  * uint16_t vmc;
@@ -197,13 +197,14 @@ bool pbl_kraepelin_init(struct pbl_kraepelin *state, const struct pbl_kraepelin_
  * @param state State passed to pbl_kraepelin_init().
  * @param samples Samples, in mG, at @ref PBL_KRAEPELIN_SAMPLE_HZ.
  * @param num_samples Number of samples in @p samples.
- * @param[out] consumed_samples Number of samples just processed to compute steps: an epoch
- * (125) when one completed, 0 otherwise.
+ * @param[out] step_samples Number of samples the returned steps were taken over, 0 if no epoch
+ * completed. It is an epoch (125), except when a walk starts or ends: the steps then include those
+ * of the partial epoch before it, or are only those of the part before it ended.
  * @return Steps counted.
  */
 uint32_t pbl_kraepelin_analyze_samples(struct pbl_kraepelin *state,
                                        const struct pbl_kraepelin_sample *samples,
-                                       uint32_t num_samples, uint32_t *consumed_samples);
+                                       uint32_t num_samples, uint32_t *step_samples);
 
 /**
  * @brief Get the last minute's stats and reset them for the next minute.
