@@ -301,4 +301,9 @@ void watchface_start_low_power(void) {
 
 void watchface_reset_click_manager(void) {
   click_manager_reset(&s_click_manager);
+  // Releases that happen after another app or a modal takes the buttons never reach us.
+  s_buttons_pressed = 0;
+  app_timer_cancel(s_combo_back_hold_timer);
+  s_combo_back_hold_timer = nullptr;
+  s_active_combo_buttons = 0;
 }

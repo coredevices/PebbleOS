@@ -351,6 +351,7 @@ uint32_t pbl_msgq_num_used(const struct pbl_msgq *q) {
 }
 
 FAKE_VOID_FUNC(watchface_set_default_install_id, AppInstallId);
+FAKE_VOID_FUNC(watchface_reset_click_manager);
 
 void compositor_reset_app_framebuffer_ownership(void) {
 }
@@ -389,6 +390,7 @@ PBL_TEST_SETUP(app_manager) {
   RESET_FAKE(watchface_launch_default);
   RESET_FAKE(app_install_release_md);
   RESET_FAKE(watchface_set_default_install_id);
+  RESET_FAKE(watchface_reset_click_manager);
   s_borked_watchface_loads = false;
   s_app_installed = true;
   s_app_running = false;
@@ -429,6 +431,8 @@ PBL_TEST(app_manager, start_third_party) {
 
   // The second app should now be running.
   pbl_test_assert(app_manager_get_current_app_md() == (PebbleProcessMd *)&s_third_party_app);
+  // Buttons held into the switch are forgotten
+  pbl_test_assert_eq(watchface_reset_click_manager_fake.call_count, 1);
   app_manager_get_task_context()->safe_to_kill = false;
 }
 
