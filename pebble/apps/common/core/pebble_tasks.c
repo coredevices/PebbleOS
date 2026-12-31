@@ -7,6 +7,7 @@
 #include <pbl/kernel/debug.h>
 #include <pbl/kernel/fatal.h>
 #include <pbl/kernel/mpu.h>
+#include <pbl/kernel/time.h>
 #include <pbl/logging/logging.h>
 #include <pbl/util/size.h>
 
@@ -68,25 +69,14 @@ void pebble_task_register(PebbleTask task, struct pbl_thread *thread) {
   PBL_KERNEL_READONLY_DATA_SET(g_task_threads[task], thread);
 }
 
-static uint32_t prv_read_task_run_time(const struct pbl_thread *thread) {
-  struct pbl_thread_stats stats[CONFIG_KERNEL_MAX_THREADS];
-  size_t count = pbl_thread_stats_snapshot(stats, PBL_ARRAY_SIZE(stats), nullptr);
-  for (size_t i = 0; i < count; i++) {
-    if (stats[i].thread == thread) {
-      return stats[i].run_time;
-    }
-  }
-  return 0;
-}
-
 void pebble_task_unregister(PebbleTask task) {
   struct pbl_thread *thread = g_task_threads[task];
   if (thread == nullptr) {
     return;
   }
-  uint32_t cycles = prv_read_task_run_time(thread);
+  uint32_t cycles = pbl_thread_run_time(thread);
   // Clear the handle before crediting the cycles: the collector reads
-  // s_dead_task_cycles before walking the task list, so this ordering
+  // s_dead_task_cycles before reading the handles, so this ordering
   // ensures cycles are never seen in both buckets simultaneously.
   PBL_KERNEL_READONLY_DATA_SET(g_task_threads[task], nullptr);
   s_dead_task_cycles[task] += cycles;
@@ -168,7 +158,7 @@ static void prv_collect_task_cpu_stats(void) {
   static uint32_t s_prev_idle_run_time;
   static uint32_t s_prev_total_run_time;
 
-  // Snapshot dead-task cycles before walking the live task list. Combined with
+  // Snapshot dead-task cycles before reading the registered tasks. Combined with
   // the (clear-handle, then update-accumulator) ordering in
   // pebble_task_unregister(), this guarantees that cycles from a task dying
   // mid-collection are never double-counted; in the worst case they show up
@@ -178,25 +168,18 @@ static void prv_collect_task_cpu_stats(void) {
     dead_cycles[task] = s_dead_task_cycles[task];
   }
 
-  struct pbl_thread_stats stats[CONFIG_KERNEL_MAX_THREADS];
-  uint32_t total_run_time;
-  size_t count = pbl_thread_stats_snapshot(stats, PBL_ARRAY_SIZE(stats), &total_run_time);
-
+  uint32_t total_run_time = (uint32_t)pbl_uptime_ticks();
   uint32_t delta_total = total_run_time - s_prev_total_run_time;
   s_prev_total_run_time = total_run_time;
 
-  struct pbl_thread *idle_thread = pbl_thread_idle();
   uint32_t curr_task_run_time[NumPebbleTask] = {};
-  uint32_t curr_idle_run_time = 0;
+  uint32_t curr_idle_run_time = pbl_thread_run_time(pbl_thread_idle());
 
-  for (size_t i = 0; i < count; i++) {
-    if (stats[i].thread == idle_thread) {
-      curr_idle_run_time = stats[i].run_time;
-      continue;
-    }
-    PebbleTask task = pebble_task_get_task_for_thread(stats[i].thread);
-    if (task < NumPebbleTask) {
-      curr_task_run_time[task] = stats[i].run_time;
+  // Not from the live threads: one that faulted has ended, but is registered until cleaned up.
+  for (int task = 0; task < NumPebbleTask; task++) {
+    const struct pbl_thread *thread = g_task_threads[task];
+    if (thread != nullptr) {
+      curr_task_run_time[task] = pbl_thread_run_time(thread);
     }
   }
 

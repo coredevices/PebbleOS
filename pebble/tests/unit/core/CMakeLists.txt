@@ -38,7 +38,6 @@ pebble_unit_test(test_event_loop
 pebble_unit_test(test_pebble_tasks
   SOURCES
     pebble/apps/common/core/pebble_tasks.c
-  DEFINES CONFIG_KERNEL_MAX_THREADS=12
 )
 
 pebble_unit_test(test_low_power

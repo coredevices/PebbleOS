@@ -72,6 +72,14 @@ struct pbl_thread_saved_regs {
  */
 void pbl_thread_saved_regs(const struct pbl_thread *t, struct pbl_thread_saved_regs *regs);
 
+/**
+ * @brief Get the ticks a thread has run for since it was created.
+ *
+ * @param t Thread; it may have ended.
+ * @return Ticks, as in pbl_thread_stats::run_time.
+ */
+uint32_t pbl_thread_run_time(const struct pbl_thread *t);
+
 /** @brief Stack bounds and usage of a thread. */
 struct pbl_thread_stack_info {
   /** Lowest address of the stack. */

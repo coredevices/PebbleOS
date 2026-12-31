@@ -37,6 +37,10 @@ size_t pbl_stack_free(void) {
   return (uintptr_t)&marker - start;
 }
 
+uint32_t pbl_thread_run_time(const struct pbl_thread *t) {
+  return t->backend.run_time;
+}
+
 void pbl_thread_stack_info(const struct pbl_thread *t, struct pbl_thread_stack_info *info) {
   const uint32_t *words = t->stack;
   size_t untouched = 0;

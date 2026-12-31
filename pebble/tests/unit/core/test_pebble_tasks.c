@@ -8,6 +8,7 @@
 #include <pbl/kernel/debug.h>
 #include <pbl/kernel/section.h>
 #include <pbl/kernel/thread.h>
+#include <pbl/kernel/time.h>
 #include <pbl/util/size.h>
 
 #include <fff.h>
@@ -45,16 +46,17 @@ static struct pbl_thread_stats s_stats[MAX_STATS];
 static size_t s_num_stats;
 static uint32_t s_total_run_time;
 
-size_t pbl_thread_stats_snapshot(struct pbl_thread_stats *out, size_t max,
-                                 uint32_t *total_run_time) {
-  const size_t n = (s_num_stats < max) ? s_num_stats : max;
-  if (n > 0) {
-    memcpy(out, s_stats, n * sizeof(*out));
+uint64_t pbl_uptime_ticks(void) {
+  return s_total_run_time;
+}
+
+uint32_t pbl_thread_run_time(const struct pbl_thread *t) {
+  for (size_t i = 0; i < s_num_stats; i++) {
+    if (s_stats[i].thread == t) {
+      return s_stats[i].run_time;
+    }
   }
-  if (total_run_time) {
-    *total_run_time = s_total_run_time;
-  }
-  return n;
+  return 0;
 }
 
 static void prv_set_run_time(struct pbl_thread *thread, uint32_t run_time) {
