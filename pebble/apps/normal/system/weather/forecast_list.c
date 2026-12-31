@@ -3252,6 +3252,8 @@ static void prv_touch_handler(const TouchEvent *event, void *context) {
       if (s_list->header_shown && !s_list->fx_active && s_list->on_select_request_cb) {
         s_list->on_select_request_cb(s_list->on_select_request_ctx);
       }
+    } else {
+      prv_click_back(nullptr, nullptr); // swipe right = BACK
     }
   }
 }
