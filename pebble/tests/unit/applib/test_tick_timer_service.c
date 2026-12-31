@@ -160,3 +160,29 @@ PBL_TEST(tick_timer_service, no_first_tick_once_unsubscribed) {
   prv_run_scheduled();
   pbl_test_assert_eq(s_ticks, 0);
 }
+
+PBL_TEST(tick_timer_service, larger_unit_change_ticks) {
+  tick_timer_service_subscribe(MINUTE_UNIT, prv_tick_handler);
+  prv_run_scheduled();
+  pbl_test_assert_eq(s_ticks, 1);
+
+  // Same minute and second, another hour
+  prv_publish_tick(s_now + 5 * 3600);
+  pbl_test_assert_eq(s_ticks, 2);
+  pbl_test_assert_eq(s_units_changed, HOUR_UNIT);
+
+  tick_timer_service_unsubscribe();
+}
+
+PBL_TEST(tick_timer_service, smaller_unit_change_does_not_tick) {
+  tick_timer_service_subscribe(HOUR_UNIT | DAY_UNIT, prv_tick_handler);
+  prv_run_scheduled();
+  pbl_test_assert_eq(s_ticks, 1);
+
+  prv_publish_tick(s_now + 60);
+  pbl_test_assert_eq(s_ticks, 1);
+  prv_publish_tick(s_now + 3600);
+  pbl_test_assert_eq(s_ticks, 2);
+
+  tick_timer_service_unsubscribe();
+}

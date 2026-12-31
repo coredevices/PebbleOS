@@ -66,7 +66,11 @@ static void prv_handle_tick(time_t tick_time) {
   bool format_changed = (is_24h != state->last_is_24h);
   state->last_is_24h = is_24h;
 
-  if (((state->tick_units & units_changed) != 0) || state->first_tick || format_changed) {
+  // A clock or timezone change can move a larger unit alone, e.g. the hour but not the minute
+  const unsigned int lowest_unit = state->tick_units & -(unsigned int)state->tick_units;
+  const bool unit_changed = (lowest_unit != 0) && (units_changed >= lowest_unit);
+
+  if (unit_changed || state->first_tick || format_changed) {
     state->handler(&currtime, units_changed);
   }
 
