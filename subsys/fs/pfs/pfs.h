@@ -7,8 +7,6 @@
 #include <stdbool.h>
 #include <stddef.h>
 
-#include <pbl/util/list.h>
-
 /*
  * Pebble File System (PFS) on the external NOR flash, the backend behind the "/" mount (see
  * pfs_fs.c). Private to the file system subsystem.
@@ -67,24 +65,6 @@ typedef enum {
   /** Offset from the current position. */
   FSeekCur
 } FSeekType;
-
-/**
- * @brief File name filter of pfs_create_file_list().
- *
- * @param name File name.
- * @return true if the file matches.
- */
-typedef bool (*PFSFilenameTestCallback)(const char *name);
-
-/** @brief Entry of the list returned by pfs_create_file_list(). */
-typedef struct {
-  /** List node. */
-  ListNode list_node;
-  /** File size in bytes. */
-  size_t size;
-  /** NUL-terminated file name. */
-  char name[];
-} PFSFileListEntry;
 
 /**
  * @brief Open a file.
@@ -329,17 +309,13 @@ extern uint32_t get_available_pfs_space(void);
 extern uint32_t pfs_crc_calculate_file(int fd, uint32_t offset, uint32_t num_bytes);
 
 /**
- * @brief List the files whose name matches a filter.
+ * @brief Get the next file of the file system.
  *
- * @param callback Name filter, or NULL to include all files.
- * @return Head of a list of matching names, or NULL if none match. Free it with
- * pfs_delete_file_list().
- */
-extern PFSFileListEntry *pfs_create_file_list(PFSFilenameTestCallback callback);
-
-/**
- * @brief Free a list returned by pfs_create_file_list().
+ * Files created or replaced between calls may be missed, or returned twice.
  *
- * @param list Head of the list.
+ * @param[in,out] page Where to continue from, 0 to start.
+ * @param[out] name NUL-terminated file name, at least @ref FILE_MAX_NAME_LEN + 1 bytes.
+ * @param[out] size File size in bytes.
+ * @return false if there are no more files.
  */
-extern void pfs_delete_file_list(PFSFileListEntry *list);
+extern bool pfs_next_file(uint16_t *page, char *name, size_t *size);

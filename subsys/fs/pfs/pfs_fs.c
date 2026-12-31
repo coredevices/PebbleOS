@@ -14,6 +14,8 @@
 #include <pbl/kernel/malloc.h>
 #include <pbl/util/math.h>
 
+static_assert(PBL_FS_NAME_MAX >= FILE_MAX_NAME_LEN);
+
 static bool s_mounted;
 
 static int prv_check_name(const char *name) {
@@ -164,30 +166,18 @@ static int prv_opendir(struct pbl_fs_dir *dir, const char *name) {
     return -ENOENT;
   }
 
-  dir->dirp = pfs_create_file_list(nullptr);
+  // Holds the page to continue from
+  dir->dirp = nullptr;
 
   return 0;
 }
 
 static int prv_readdir(struct pbl_fs_dir *dir, struct pbl_fs_dirent *entry) {
-  PFSFileListEntry *head = dir->dirp;
+  uint16_t page = (uint16_t)(uintptr_t)dir->dirp;
 
   *entry = (struct pbl_fs_dirent){.type = PBL_FS_DIR_ENTRY_FILE};
-  if (head == nullptr) {
-    return 0;
-  }
-
-  entry->size = head->size;
-  strncpy(entry->name, head->name, sizeof(entry->name) - 1);
-
-  dir->dirp = list_get_next(&head->list_node);
-  pbl_free(head);
-
-  return 0;
-}
-
-static int prv_closedir(struct pbl_fs_dir *dir) {
-  pfs_delete_file_list(dir->dirp);
+  (void)pfs_next_file(&page, entry->name, &entry->size);
+  dir->dirp = (void *)(uintptr_t)page;
 
   return 0;
 }
@@ -267,7 +257,6 @@ const struct pbl_fs_ops pbl_fs_pfs_ops = {
   .discard = prv_discard,
   .opendir = prv_opendir,
   .readdir = prv_readdir,
-  .closedir = prv_closedir,
   .mount = prv_mount,
   .unmount = prv_unmount,
   .format = prv_format,

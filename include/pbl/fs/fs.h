@@ -334,7 +334,7 @@ int pbl_fs_opendir(struct pbl_fs_dir *dir, const char *path);
  * @brief Read the next entry of a directory.
  *
  * Entries may come in any order. Removing a file while reading does not change the entries
- * still to come.
+ * still to come. A file created or replaced while reading may be missed, or listed twice.
  *
  * @param dir Open directory.
  * @param[out] entry Next entry, with an empty name once there are no more.
