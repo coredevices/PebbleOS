@@ -105,6 +105,11 @@ static int prv_init(const struct pbl_spi_bus *bus) {
     return ret;
   }
 
+  ret = pbl_pinctrl_select_state(&spi->pinctrl, PBL_PINCTRL_STATE_SLEEP);
+  if (ret != 0) {
+    return ret;
+  }
+
   pbl_irq_enable(spi->irq);
 
   return 0;
@@ -153,6 +158,10 @@ static void prv_enable(const struct pbl_spi_bus *bus) {
   const struct pbl_spi_sf32lb *spi = prv_spi(bus);
   uint32_t top = spi->state->top_ctrl;
 
+  if (pbl_pinctrl_has_state(&spi->pinctrl, PBL_PINCTRL_STATE_SLEEP)) {
+    (void)pbl_pinctrl_select_state(&spi->pinctrl, PBL_PINCTRL_STATE_DEFAULT);
+  }
+
   pbl_idle_state_block(SOC_SF32LB_IDLE_DEEPWFI);
   (void)pbl_clk_enable(&spi->clk);
 
@@ -185,6 +194,7 @@ static void prv_disable(const struct pbl_spi_bus *bus) {
   pbl_irq_clear_pending(spi->irq);
 
   (void)pbl_clk_disable(&spi->clk);
+  (void)pbl_pinctrl_select_state(&spi->pinctrl, PBL_PINCTRL_STATE_SLEEP);
   pbl_idle_state_release(SOC_SF32LB_IDLE_DEEPWFI);
 }
 

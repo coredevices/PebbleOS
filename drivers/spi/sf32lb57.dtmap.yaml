@@ -11,6 +11,8 @@ args:
   - irq: 0
   - clock: 0
   - pinctrl: default
+  - pinctrl: sleep
+    default: nullptr
   - dma: tx
     optional: true
   - dma: rx

@@ -43,9 +43,13 @@ properties:
       - const: rx
 
   pinctrl-0: true
+  pinctrl-1: true
 
   pinctrl-names:
-    const: default
+    minItems: 1
+    items:
+      - const: default
+      - const: sleep
 
 required:
   - compatible
