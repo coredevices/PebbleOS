@@ -154,6 +154,10 @@ int pbl_intc_enable(const struct pbl_irq_spec *spec) {
   return -ENOTSUP;
 }
 
+int pbl_intc_disable(const struct pbl_irq_spec *spec) {
+  return -ENOTSUP;
+}
+
 static void prv_card_reset(void) {
   s_card.state = CARD_IDLE;
   s_card.rca = 0U;

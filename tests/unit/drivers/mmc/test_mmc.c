@@ -45,6 +45,7 @@ static struct {
   enum card_state state;
   bool app_cmd;
   uint32_t errors;
+  uint32_t serial;
   uint8_t bus_width;
   bool switched;
   uint32_t blocklen;
@@ -65,6 +66,7 @@ static struct {
   pbl_intc_handler_t handler;
   void *arg;
   bool enabled;
+  bool pull;
 } s_cd_pin;
 
 static struct {
@@ -75,6 +77,7 @@ static struct {
 
 int pbl_gpio_configure(const struct pbl_gpio *gpio, uint32_t flags) {
   pbl_test_assert_eq(flags, PBL_GPIO_INPUT);
+  s_cd_pin.pull = (gpio->flags & PBL_GPIO_PULL_UP) != 0U;
   return 0;
 }
 
@@ -92,6 +95,14 @@ int pbl_intc_request(const struct pbl_irq_spec *spec, pbl_intc_handler_t handler
   s_cd_pin.handler = handler;
   s_cd_pin.arg = arg;
   return 0;
+}
+
+int pbl_intc_disable(const struct pbl_irq_spec *spec) {
+  s_cd_pin.enabled = false;
+  return 0;
+}
+
+void pbl_busy_wait_us(uint32_t us) {
 }
 
 int pbl_intc_enable(const struct pbl_irq_spec *spec) {
@@ -224,6 +235,7 @@ static int prv_request(const struct pbl_mmc_host *host, struct pbl_mmc_cmd *cmd,
     case 2U:
       s_card.state = CARD_IDENT;
       memset(cmd->resp, 0, sizeof(cmd->resp));
+      cmd->resp[1] = s_card.serial;
       return 0;
     case 3U:
       s_card.state = CARD_STBY;
@@ -291,6 +303,9 @@ static int prv_request(const struct pbl_mmc_host *host, struct pbl_mmc_cmd *cmd,
 }
 
 static int prv_set_ios(const struct pbl_mmc_host *host, const struct pbl_mmc_ios *ios) {
+  if (!ios->power) {
+    s_card.state = CARD_IDLE;
+  }
   s_host.ios = *ios;
   return 0;
 }
@@ -329,6 +344,12 @@ static const struct pbl_mmc_host s_pin =
     PBL_MMC_HOST_INIT(s_pin, "pin", nullptr, &s_blind_ops, 24000000U, 1U, 127U, 0U, 50U,
                       PBL_GPIO(s_port, 11, PBL_GPIO_ACTIVE_LOW));
 
+// May power the card off, and its card detect pin has a pull-up
+PBL_MMC_HOST_STATE_DEFINE(s_saver);
+static const struct pbl_mmc_host s_saver = PBL_MMC_HOST_INIT(
+    s_saver, "saver", nullptr, &s_blind_ops, 24000000U, 1U, 127U, PBL_MMC_CAP_POWER_OFF_CARD, 50U,
+    PBL_GPIO(s_port, 11, PBL_GPIO_ACTIVE_LOW | PBL_GPIO_PULL_UP));
+
 // Soldered down
 PBL_MMC_HOST_STATE_DEFINE(s_fixed);
 static const struct pbl_mmc_host s_fixed =
@@ -338,6 +359,7 @@ static const struct pbl_mmc_host s_fixed =
 PBL_DISK_MMC_DEFINE(s_wide_disk, "wide", &s_wide);
 PBL_DISK_MMC_DEFINE(s_narrow_disk, "narrow", &s_narrow);
 PBL_DISK_MMC_DEFINE(s_pin_disk, "pin", &s_pin);
+PBL_DISK_MMC_DEFINE(s_saver_disk, "saver", &s_saver);
 PBL_DISK_MMC_DEFINE(s_fixed_disk, "fixed", &s_fixed);
 
 static void prv_media_changed(const struct pbl_disk *disk, bool present,
@@ -367,6 +389,10 @@ PBL_TEST_SETUP(mmc) {
   s_wide_disk_device_state = (struct pbl_device_state){0};
   s_narrow_disk_device_state = (struct pbl_device_state){0};
   s_pin_device_state = (struct pbl_device_state){0};
+  s_saver_device_state = (struct pbl_device_state){0};
+  s_saver_disk_device_state = (struct pbl_device_state){0};
+  s_saver_disk_mmc_state = (struct pbl_disk_mmc_state){0};
+  s_saver_disk_disk_state.listeners = nullptr;
   s_fixed_device_state = (struct pbl_device_state){0};
   s_pin_disk_device_state = (struct pbl_device_state){0};
   s_fixed_disk_device_state = (struct pbl_device_state){0};
@@ -728,4 +754,71 @@ PBL_TEST(mmc, card_error_fails_write) {
   memset(s_buf, 0xa5, SECTOR_SIZE * 2U);
   pbl_test_assert_eq(pbl_disk_write(&s_wide_disk, 8U, 2U, s_buf), 0);
   pbl_test_assert_eq(pbl_disk_write(&s_wide_disk, 9U, 2U, s_buf), -EIO);
+}
+
+static void prv_saver_off(void) {
+  s_cd_pin.level = 1;
+  prv_init(&s_saver, &s_saver_disk, 0);
+  pbl_disk_add_listener(&s_saver_disk, &s_media.listener);
+  pbl_test_assert_eq(s_cd_pin.pull, true);
+  pbl_test_assert_eq(s_host.ios.power, true);
+
+  pbl_test_assert_eq(fake_work_timeout_ms(fake_work_get_next()), 3000U);
+  fake_work_fire(fake_work_get_next());
+  pbl_test_assert_eq(s_host.ios.power, false);
+  pbl_test_assert_eq(s_cd_pin.pull, false);
+  pbl_test_assert_eq(s_cd_pin.enabled, false);
+}
+
+PBL_TEST(mmc, idle_card_powered_off_until_used) {
+  struct pbl_disk_info info;
+  uint32_t requests;
+
+  prv_saver_off();
+  requests = s_host.requests;
+
+  // Looking at the pin takes no commands
+  fake_work_fire(fake_work_get_next());
+  pbl_test_assert_eq(s_host.requests, requests);
+  pbl_test_assert_eq(s_host.ios.power, false);
+  pbl_test_assert_eq(s_cd_pin.pull, false);
+  pbl_test_assert_eq(pbl_disk_get_info(&s_saver_disk, &info), 0);
+  pbl_test_assert_eq(info.sector_count, SECTORS);
+
+  pbl_test_assert_eq(pbl_disk_read(&s_saver_disk, 0U, 1U, s_buf), 0);
+  pbl_test_assert_eq(s_host.ios.power, true);
+  pbl_test_assert_eq(s_cd_pin.pull, true);
+  pbl_test_assert_eq(s_cd_pin.enabled, true);
+  pbl_test_assert_eq(s_media.inserted + s_media.removed, 0U);
+}
+
+PBL_TEST(mmc, card_removed_while_off) {
+  prv_saver_off();
+
+  s_card.present = false;
+  s_cd_pin.level = 0;
+  fake_work_fire(fake_work_get_next());
+  pbl_test_assert_eq(s_media.removed, 1U);
+  pbl_test_assert_eq(s_cd_pin.pull, true);
+  pbl_test_assert_eq(s_cd_pin.enabled, true);
+  pbl_test_assert_eq(pbl_disk_read(&s_saver_disk, 0U, 1U, s_buf), -ENXIO);
+}
+
+PBL_TEST(mmc, card_swapped_while_off) {
+  prv_saver_off();
+
+  s_card.serial = 1U;
+  pbl_test_assert_eq(pbl_disk_write(&s_saver_disk, 0U, 1U, s_buf), -ENXIO);
+  prv_run_work();
+  pbl_test_assert_eq(s_media.inserted, 1U);
+  pbl_test_assert_eq(pbl_disk_read(&s_saver_disk, 0U, 1U, s_buf), 0);
+}
+
+PBL_TEST(mmc, card_that_does_not_wake) {
+  prv_saver_off();
+
+  s_card.present = false;
+  pbl_test_assert_eq(pbl_disk_read(&s_saver_disk, 0U, 1U, s_buf), -ETIMEDOUT);
+  prv_run_work();
+  pbl_test_assert_eq(s_media.removed, 1U);
 }

@@ -19,6 +19,10 @@ host with `broken-cd` cannot tell, or has a pin that is only read, as is one
 that cannot interrupt: the driver of the card then looks for one every
 second. A `non-removable` card is only looked for at boot.
 
+A host with `cap-power-off-card` lets the driver of the card power it off while
+it is not used. The pull-up of the card detect pin, which takes current with a
+card in the slot, is then only on while the driver looks at the pin.
+
 A host may have an SDIO card instead, as a Wi-Fi controller, with
 `CONFIG_MMC_SDIO`: `pbl/drivers/mmc/sdio.h` identifies it, brings its bus up
 and reaches the registers of its functions for the driver of the card, a

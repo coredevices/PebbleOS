@@ -89,6 +89,8 @@
  * itself.
  */
 #define PBL_MMC_CAP_SPI PBL_BIT(4)
+/** The card may be powered off while it is not used. */
+#define PBL_MMC_CAP_POWER_OFF_CARD PBL_BIT(5)
 
 /** @brief Alignment of the blocks a command moves: hosts may move them by DMA. */
 #define PBL_MMC_DATA_ALIGN ((PBL_DCACHE_LINE_SIZE > 4U) ? PBL_DCACHE_LINE_SIZE : 4U)
@@ -182,6 +184,19 @@ void pbl_mmc_get_caps(const struct pbl_mmc_host *host, struct pbl_mmc_caps *caps
  *         errno.
  */
 int pbl_mmc_get_cd(const struct pbl_mmc_host *host);
+
+/**
+ * @brief Save the current the pull-up of a card detect pin takes with a card in the slot.
+ *
+ * While saving, the pull is only on during pbl_mmc_get_cd() and the listeners do not hear of
+ * changes: the user of the host looks for them. Call it with the host claimed.
+ *
+ * @param host Host.
+ * @param on true to save.
+ * @return 0, @c -ENOTSUP if the host has no card detect pin with a pull, or another negative
+ *         errno.
+ */
+int pbl_mmc_set_cd_saving(const struct pbl_mmc_host *host, bool on);
 
 /**
  * @brief Add a listener of the card detect changes of a host.

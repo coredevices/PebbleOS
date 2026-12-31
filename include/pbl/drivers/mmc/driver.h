@@ -79,6 +79,7 @@ struct pbl_mmc_host_state {
   pbl_mmc_sdio_irq_handler_t sdio_irq;
   void *sdio_irq_arg;
   bool poll;
+  bool cd_saving;
 };
 
 extern const struct pbl_device_class pbl_mmc_host_class;

@@ -47,4 +47,9 @@ line, costs a copy: reads go to the aligned part of the buffer and are moved
 down, writes go through a bounce buffer of `CONFIG_DISK_MMC_BOUNCE_SECTORS`
 sectors at a time.
 
+On a host with `cap-power-off-card`, a card not used for 3 seconds is powered
+off, and identified again at the next transfer, which takes longer. If it is
+another card by then, that transfer fails and the listeners hear of a new
+medium.
+
 `SD_CARD` is the disk of the board's SD card slot.
