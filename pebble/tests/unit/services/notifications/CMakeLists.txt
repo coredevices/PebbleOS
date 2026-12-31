@@ -22,6 +22,7 @@ pebble_unit_test(test_notification_storage
 )
 
 pebble_unit_test(test_ancs_notifications
+  DEFINES CONFIG_SERVICE_SEND_TEXT_SERVICE=1
   MODULES timeline_item time
   SOURCES
     pebble/apps/common/services/notifications/ancs/ancs_notifications.c
@@ -77,4 +78,13 @@ pebble_unit_test(test_ancs
     pebble/apps/common/services/notifications/ancs/ancs_filtering.c
     pebble/apps/common/services/notifications/ancs/ancs_phone_call.c
   INCLUDES third_party/nimble/mynewt-nimble/nimble/host/include
+)
+
+pebble_unit_test(test_notification_conversation
+  MODULES pfs timeline_item time rand
+  SOURCES
+    pebble/apps/common/services/notifications/notification_conversation.c
+    pebble/apps/common/services/notifications/notification_storage.c
+    tests/unit/support/fakes/fake_rtc.c
+    pebble/tests/unit/support/fakes/fake_tz_storage.c
 )

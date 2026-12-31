@@ -77,6 +77,9 @@ typedef enum PBL_PACKED {
   BlobDBIdAppGlance = 0x0B,
   /** Synced settings (see @ref services_blob_db_settings_blob_db). */
   BlobDBIdSettings = 0x0C,
+  BlobDBIdChats = 0x0D,
+  BlobDBIdChatMessages = 0x0E,
+  BlobDBIdNetworks = 0x0F,
   /** Number of database ids. */
   NumBlobDBs,
 } BlobDBId;

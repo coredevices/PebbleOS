@@ -30,7 +30,7 @@ struct pbl_pp_session {
   const struct pbl_pp_transport *transport;
   struct pbl_pp_send_job *send_queue;
   struct pbl_pp__receive_state rx;
-  uint32_t capabilities;
+  uint64_t capabilities;
   enum pbl_pp_destination destination;
   enum pbl_pp_remote_os remote_os;
   bool send_next_pending;

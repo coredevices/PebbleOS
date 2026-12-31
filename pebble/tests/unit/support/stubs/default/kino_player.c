@@ -30,3 +30,7 @@ void PBL_WEAK kino_player_set_reel(KinoPlayer *player, KinoReel *reel, bool take
     player->reel = reel;
   }
 }
+
+void PBL_WEAK kino_player_draw_processed(KinoPlayer *player, GContext *ctx, GPoint offset,
+                                         KinoReelProcessor *processor) {
+}

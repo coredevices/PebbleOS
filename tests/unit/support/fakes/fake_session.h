@@ -97,5 +97,5 @@ bool fake_comm_session_send_buffer_write_raw(struct pbl_pp_session *session, con
 void fake_comm_session_init(void);
 
 //! Capabilities reported by pbl_pp_session_has_capability(), all of them by default.
-void fake_comm_session_set_capabilities(uint32_t capabilities);
+void fake_comm_session_set_capabilities(uint64_t capabilities);
 void fake_comm_session_cleanup(void);

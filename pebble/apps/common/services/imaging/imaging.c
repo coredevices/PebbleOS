@@ -42,6 +42,8 @@ static PBL_MUTEX_DEFINE(s_lock);
 // reconnect (possibly to a different phone) clears it via prv_session_types.
 static uint32_t s_unsupported_types;
 static struct pbl_pp_session *s_latched_session;
+// A late response from a closed thread must not reset another transfer.
+static ImagingRequestHeader s_chat_requests[2];
 
 typedef struct {
   bool active;
@@ -168,7 +170,17 @@ static bool prv_type_latched_unsupported(struct pbl_pp_session *session,
   return (s_unsupported_types & (1u << image_type)) != 0;
 }
 
+static bool prv_type_enabled(uint8_t type) {
+#ifdef CONFIG_PLATFORM_FLINT
+  return type != ImagingImageTypeChatAvatar && type != ImagingImageTypeChatPhoto;
+#else
+  return true;
+#endif
+}
+
 bool imaging_is_type_supported(ImagingImageType image_type) {
+  if (!prv_type_enabled(image_type))
+    return false;
   struct pbl_pp_session *session = pbl_pp_session_get_system();
   if (!session || !pbl_pp_session_has_capability(session, PBL_PP_CAP_IMAGING)) {
     return false;
@@ -229,6 +241,32 @@ bool imaging_request_notification_image(uint8_t token, ImagingFormat format, uin
   return true;
 }
 
+bool imaging_request_chat(ImagingImageType type, uint8_t token, ImagingFormat format,
+                          uint16_t width, uint16_t height, const Uuid *id, uint8_t index) {
+  struct pbl_pp_session *session = pbl_pp_session_get_system();
+  if (!id || !width || !height || width > IMAGING_MAX_DIM || height > IMAGING_MAX_DIM ||
+      (type != ImagingImageTypeChatAvatar && type != ImagingImageTypeChatPhoto) || index >= 5 ||
+      format > ImagingFormat4BitPalette ||
+      !pbl_pp_session_has_extended_capability(session, PBL_PP_CAP_CHAT_HISTORY) ||
+      !imaging_is_type_supported(type))
+    return false;
+  size_t stride = format == ImagingFormat1Bit        ? ((width + 31) / 32) * 4
+                  : format == ImagingFormat8BitColor ? width
+                                                     : (width + 1) / 2;
+  if (stride * height > IMAGING_MAX_BYTES)
+    return false;
+  uint8_t buf[sizeof(ImagingRequestHeader) + UUID_SIZE + 1];
+  ImagingRequestHeader header = {ImagingCmdIDRequest, token, type, format, width, height};
+  pbl_mutex_lock(&s_lock, PBL_FOREVER);
+  s_chat_requests[type - ImagingImageTypeChatAvatar] = header;
+  pbl_mutex_unlock(&s_lock);
+  memcpy(buf, &header, sizeof(header));
+  memcpy(buf + sizeof(header), id, UUID_SIZE);
+  buf[sizeof(buf) - 1] = index;
+  return !pbl_pp_send(session, PBL_PP_ENDPOINT_IMAGING, buf,
+                      sizeof(header) + UUID_SIZE + (type == ImagingImageTypeChatPhoto), 0);
+}
+
 static uint16_t prv_gbitmap_format_for(ImagingFormat format, GBitmapFormat *out) {
   switch (format) {
     case ImagingFormat8BitColor:
@@ -257,6 +295,31 @@ void imaging_protocol_msg_callback(struct pbl_pp_session *session, const uint8_t
   const uint8_t *msg_end = msg + length;
 
   const uint8_t type = prv_response_type(hdr);
+  if (!prv_type_enabled(type))
+    return;
+
+  if (type == ImagingImageTypeChatAvatar || type == ImagingImageTypeChatPhoto) {
+    if (session != pbl_pp_session_get_system() ||
+        !pbl_pp_session_has_extended_capability(session, PBL_PP_CAP_CHAT_HISTORY))
+      return;
+    pbl_mutex_lock(&s_lock, PBL_FOREVER);
+    ImagingRequestHeader *pending = &s_chat_requests[type - ImagingImageTypeChatAvatar];
+    ImagingRequestHeader request = *pending;
+    if (request.token == hdr->token &&
+        (hdr->flags &
+         (ImagingResponseFlagLast | ImagingResponseFlagUnsupported | ImagingResponseFlagNoImage)))
+      pending->cmd = 0;
+    pbl_mutex_unlock(&s_lock);
+    if (!request.cmd || request.token != hdr->token)
+      return;
+    if ((hdr->flags & ImagingResponseFlagFirst) &&
+        !(hdr->flags & (ImagingResponseFlagUnsupported | ImagingResponseFlagNoImage)) &&
+        (msg_end - cursor < 6 || request.width != pbl_get_le16(cursor) ||
+         request.height != pbl_get_le16(cursor + 2) || request.format != cursor[4])) {
+      prv_drop(type, hdr->token, length, "unexpected chat image");
+      return;
+    }
+  }
 
   if (hdr->flags & ImagingResponseFlagUnsupported) {
     // Phone can't serve this type: latch it off so we don't ask again this connection, and deliver
@@ -403,6 +466,7 @@ void imaging_handle_comm_session_event(const PebbleCommSessionEvent *event) {
     }
   }
   pbl_mutex_lock(&s_lock, PBL_FOREVER);
+  memset(s_chat_requests, 0, sizeof(s_chat_requests));
   s_latched_session = nullptr;
   s_unsupported_types = 0;
   pbl_mutex_unlock(&s_lock);

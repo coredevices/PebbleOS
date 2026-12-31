@@ -1,10 +1,12 @@
 /* SPDX-FileCopyrightText: 2024 Google LLC */
+/* SPDX-FileCopyrightText: 2026 Core Devices LLC */
 /* SPDX-License-Identifier: Apache-2.0 */
 
 #include <pbl/kernel/time.h>
 
 #include <pbl_test.h>
 #include <pebble/services/blob_db/ios_notif_pref_db.h>
+#include <pebble/services/chat.h>
 #include <pebble/services/notifications/alerts_preferences.h>
 #include <pebble/services/notifications/ancs/ancs_notifications.h>
 #include <pebble/services/phone_call.h>
@@ -42,6 +44,14 @@ bool ancs_filtering_matches_rules(const iOSNotifPrefs *app_notif_prefs,
 ////////////////////////////////////////////////////////////////
 #include <fake_notification_storage.h>
 
+static int s_posts;
+int chat_request(const ChatRequest *request) {
+  pbl_test_assert_eq(request->command, ChatNotificationPosted);
+  pbl_test_assert_str_eq(request->app_id, "com.apple.MobileSMS");
+  ++s_posts;
+  return 0;
+}
+
 static time_t s_now;
 time_t pbl_realtime(void) {
   return s_now;
@@ -61,6 +71,7 @@ void phone_call_service_put_event(const PebblePhoneEvent *event) {
 
 PBL_TEST_SETUP(ancs_notifications) {
   s_now = 1;
+  s_posts = 0;
   fake_notification_storage_reset();
   s_last_phone_event = (PebblePhoneEvent){};
   s_num_phone_events = 0;
@@ -153,7 +164,11 @@ PBL_TEST(ancs_notifications, handle_phone_call_message) {
   pbl_test_assert_eq(s_last_phone_event.source, PhoneCallSource_ANCS);
 }
 
-static void prv_send_social_message(uint32_t uid, uint8_t flags) {
+static void prv_send_social_message(uint32_t uid, uint8_t flags, bool sms, uint8_t event,
+                                    bool recovered) {
+  static const uint8_t messages[] =
+      "\x00\x13\x00"
+      "com.apple.MobileSMS";
   static const uint8_t app_id[] = {
     0x00, 17,  0x00, 'c', 'o', 'm', '.', 't', 'e', 's',
     't',  's', '.',  'F', 'a', 'k', 'e', 'A', 'p', 'p',
@@ -186,7 +201,7 @@ static void prv_send_social_message(uint32_t uid, uint8_t flags) {
   };
 
   const struct pbl_bt_ancs_attr *notif_attributes[] = {
-    [ANCS_NOTIF_ATTR_APP_ID] = (struct pbl_bt_ancs_attr *)&app_id,
+    [ANCS_NOTIF_ATTR_APP_ID] = (const struct pbl_bt_ancs_attr *)(sms ? messages : app_id),
     [ANCS_NOTIF_ATTR_TITLE] = (struct pbl_bt_ancs_attr *)&title,
     [ANCS_NOTIF_ATTR_SUBTITLE] = (struct pbl_bt_ancs_attr *)&subtitle,
     [ANCS_NOTIF_ATTR_MESSAGE] = (struct pbl_bt_ancs_attr *)&message,
@@ -205,11 +220,12 @@ static void prv_send_social_message(uint32_t uid, uint8_t flags) {
 
   const struct pbl_bt_ancs_notif notif = {
     .uid = uid,
+    .event = event,
     .flags = flags,
     .category = PBL_BT_ANCS_CATEGORY_SOCIAL,
   };
 
-  ancs_notifications_handle_message(&notif, false, notif_attributes, app_attributes);
+  ancs_notifications_handle_message(&notif, recovered, notif_attributes, app_attributes);
 }
 
 PBL_TEST(ancs_notifications, silent_property_sets_silent_header) {
@@ -217,12 +233,12 @@ PBL_TEST(ancs_notifications, silent_property_sets_silent_header) {
   fake_notification_storage_set_existing_ancs_notification(&(Uuid)UUID_SYSTEM, UINT32_MAX);
 
   // Without the silent flag the stored notification is not marked silent
-  prv_send_social_message(37, 0);
+  prv_send_social_message(37, 0, false, PBL_BT_ANCS_EVENT_ADDED, false);
   pbl_test_assert_eq(fake_notification_storage_get_store_count(), 1);
   pbl_test_assert_eq(fake_notification_storage_get_last_notification()->header.silent, 0);
 
   // With the silent flag the stored notification is marked silent
-  prv_send_social_message(38, PBL_BT_ANCS_FLAG_SILENT);
+  prv_send_social_message(38, PBL_BT_ANCS_FLAG_SILENT, false, PBL_BT_ANCS_EVENT_ADDED, false);
   pbl_test_assert_eq(fake_notification_storage_get_store_count(), 2);
   pbl_test_assert_eq(fake_notification_storage_get_last_notification()->header.silent, 1);
   pbl_test_assert_eq(fake_notification_storage_get_last_notification()->header.ancs_notif, 1);
@@ -249,4 +265,14 @@ PBL_TEST(ancs_notifications, handle_phone_call_removed) {
   pbl_test_assert_eq(s_last_phone_event.type, PhoneEventType_Hide);
   pbl_test_assert_eq(s_last_phone_event.source, PhoneCallSource_ANCS);
   pbl_test_assert_eq(s_last_phone_event.call_identifier, uid);
+}
+
+PBL_TEST(ancs_notifications, chat_posts_only_live_messages) {
+  fake_notification_storage_set_existing_ancs_notification(&(Uuid)UUID_SYSTEM, UINT32_MAX);
+  prv_send_social_message(37, 0, false, PBL_BT_ANCS_EVENT_ADDED, false);
+  prv_send_social_message(38, 0, true, PBL_BT_ANCS_EVENT_MODIFIED, false);
+  prv_send_social_message(39, 0, true, PBL_BT_ANCS_EVENT_ADDED, true);
+  pbl_test_assert_eq(s_posts, 0);
+  prv_send_social_message(40, 0, true, PBL_BT_ANCS_EVENT_ADDED, false);
+  pbl_test_assert_eq(s_posts, 1);
 }

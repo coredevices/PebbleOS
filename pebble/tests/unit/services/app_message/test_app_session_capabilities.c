@@ -2,6 +2,7 @@
 /* SPDX-License-Identifier: Apache-2.0 */
 
 #include <errno.h>
+#include <string.h>
 
 #include <pbl/pp/session.h>
 #include <pbl/settings/settings.h>
@@ -23,14 +24,17 @@ bool process_manager_get_uuid(PebbleTask task, Uuid *uuid) {
   return true;
 }
 
-uint32_t pbl_pp_session_get_capabilities(const struct pbl_pp_session *session) {
+uint64_t pbl_pp_session_get_capabilities(const struct pbl_pp_session *session) {
   if (!session) {
     return 0;
   }
   return s_live_capabilities;
 }
 
+FAKE_VALUE_FUNC(struct pbl_pp_session *, pbl_pp_session_get_system);
 FAKE_VALUE_FUNC(struct pbl_pp_session *, app_session_get_current);
+FAKE_VOID_FUNC(pbl_settings_read_key, struct pbl_settings_file *, void *, size_t);
+FAKE_VOID_FUNC(pbl_settings_read_val, struct pbl_settings_file *, void *, size_t);
 FAKE_VALUE_FUNC(int, pbl_settings_open, struct pbl_settings_file *, const char *, int);
 FAKE_VOID_FUNC(pbl_settings_close, struct pbl_settings_file *);
 FAKE_VALUE_FUNC(int, pbl_settings_get, struct pbl_settings_file *, const void *, size_t, void *,
@@ -41,13 +45,16 @@ FAKE_VALUE_FUNC(int, pbl_settings_delete, struct pbl_settings_file *, const void
 FAKE_VALUE_FUNC(int, pbl_settings_rewrite, struct pbl_settings_file *, pbl_settings_rewrite_cb_t,
                 void *);
 
-#define FAKES(FAKE)             \
-  FAKE(app_session_get_current) \
-  FAKE(pbl_settings_open)       \
-  FAKE(pbl_settings_close)      \
-  FAKE(pbl_settings_get)        \
-  FAKE(pbl_settings_set)        \
-  FAKE(pbl_settings_delete)     \
+#define FAKES(FAKE)               \
+  FAKE(pbl_settings_read_key)     \
+  FAKE(pbl_settings_read_val)     \
+  FAKE(pbl_pp_session_get_system) \
+  FAKE(app_session_get_current)   \
+  FAKE(pbl_settings_open)         \
+  FAKE(pbl_settings_close)        \
+  FAKE(pbl_settings_get)          \
+  FAKE(pbl_settings_set)          \
+  FAKE(pbl_settings_delete)       \
   FAKE(pbl_settings_rewrite)
 
 static uint64_t s_get_value;
@@ -151,4 +158,23 @@ PBL_TEST(app_session_capabilities, cache_file_and_connected_same_value) {
 
   pbl_test_assert_eq(pbl_settings_get_fake.call_count, 1);
   pbl_test_assert_eq(pbl_settings_close_fake.call_count, 1);
+}
+
+static void prv_read_cached_value(struct pbl_settings_file *file, void *val, size_t len) {
+  memcpy(val, &s_get_value, len);
+}
+
+PBL_TEST(app_session_capabilities, upgrade_four_byte_cache) {
+  app_session_capabilities_init();
+  pbl_settings_rewrite_cb_t rewrite = pbl_settings_rewrite_fake.arg1_val;
+  pbl_test_assert(rewrite);
+  pbl_settings_read_val_fake.custom_fake = prv_read_cached_value;
+  s_get_value = PBL_PP_CAP_CHAT_HISTORY | PBL_PP_CAP_EXTENDED_NOTIFICATIONS;
+  struct pbl_settings_record record = {.key_len = sizeof(Uuid), .val_len = sizeof(uint32_t)};
+  rewrite(nullptr, nullptr, &record, nullptr);
+  pbl_test_assert_eq(pbl_settings_read_val_fake.arg2_val, sizeof(uint32_t));
+  pbl_test_assert(s_set_value == PBL_PP_CAP_EXTENDED_NOTIFICATIONS);
+  record.val_len = sizeof(uint64_t);
+  rewrite(nullptr, nullptr, &record, nullptr);
+  pbl_test_assert(s_set_value == s_get_value);
 }

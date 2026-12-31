@@ -23,3 +23,10 @@ PBL_WEAK void layer_set_update_proc(Layer *layer, LayerUpdateProc update_proc) {
 PBL_WEAK bool layer_is_status_bar_layer(Layer *layer) {
   return false;
 }
+
+PBL_WEAK void layer_set_hidden(Layer *layer, bool hidden) {
+}
+
+PBL_WEAK bool layer_get_hidden(const Layer *layer) {
+  return false;
+}
