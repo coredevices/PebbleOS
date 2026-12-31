@@ -12,6 +12,10 @@
 #include <pebble/applib/graphics/framebuffer.h>
 #include <pebble/shell/system_theme.h>
 
+bool workout_service_is_workout_type_supported(ActivitySessionType type) {
+  return type >= ActivitySessionType_Walk && type < ActivitySessionTypeCount;
+}
+
 // Setup and Teardown
 ////////////////////////////////////
 
@@ -163,4 +167,59 @@ PBL_TEST(health_activity_detail_card, bw_dark_mode) {
   pbl_test_check(gbitmap_pbi_eq(&s_ctx.gcontext.dest_bitmap, TEST_PBI_FILE));
   system_theme_set_dark_mode(false);
 #endif
+}
+
+PBL_TEST(health_activity_detail_card, render_workouts) {
+  HealthData health_data = s_step_data;
+  // More workouts than fit, so the oldest ones are dropped, with the oldest of all listed first
+  const ActivitySession sessions[] = {
+    {.type = ActivitySessionType_Sleep, .start_utc = 1000, .length_min = 480},
+    {.type = ActivitySessionType_Walk,
+     .start_utc = 21600,
+     .length_min = 15,
+     .manual = true,
+     .step_data.active_kcalories = 52},
+    {.type = ActivitySessionType_Walk,
+     .start_utc = 27000,
+     .length_min = 24,
+     .manual = true,
+     .step_data.active_kcalories = 96},
+    {.type = ActivitySessionType_Open,
+     .start_utc = 61200,
+     .length_min = 72,
+     .manual = true,
+     .step_data.active_kcalories = 431},
+    // Detected by the watch, so left out
+    {.type = ActivitySessionType_Walk,
+     .start_utc = 64800,
+     .length_min = 31,
+     .step_data.active_kcalories = 120},
+    {.type = ActivitySessionType_Run,
+     .start_utc = 43200,
+     .length_min = 35,
+     .manual = true,
+     .step_data.active_kcalories = 208},
+    {.type = ActivitySessionType_Open,
+     .start_utc = 34200,
+     .length_min = 20,
+     .manual = true,
+     .step_data.active_kcalories = 88},
+    {.type = ActivitySessionType_Run,
+     .start_utc = 52200,
+     .length_min = 48,
+     .manual = true,
+     .step_data.active_kcalories = 312},
+    {.type = ActivitySessionType_Walk,
+     .start_utc = 70000,
+     .length_min = 5,
+     .manual = true,
+     .ongoing = true},
+  };
+  health_data.num_activity_sessions = PBL_ARRAY_SIZE(sessions);
+  memcpy(health_data.activity_sessions, sessions, sizeof(sessions));
+
+  HealthDetailCard *card = (HealthDetailCard *)prv_create_card_and_render(&health_data);
+  prv_show_last_page(card);
+  window_render(&card->window, &s_ctx.gcontext);
+  pbl_test_check(gbitmap_pbi_eq(&s_ctx.gcontext.dest_bitmap, TEST_PBI_FILE));
 }
