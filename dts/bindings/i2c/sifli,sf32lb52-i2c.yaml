@@ -42,7 +42,13 @@ properties:
     description: Regulator that powers the pull-ups of SCL and SDA
 
   pinctrl-0: true
-  pinctrl-names: true
+  pinctrl-1: true
+
+  pinctrl-names:
+    minItems: 1
+    items:
+      - const: default
+      - const: sleep
 
 required:
   - compatible

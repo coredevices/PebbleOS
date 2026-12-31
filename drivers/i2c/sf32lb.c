@@ -363,6 +363,34 @@ static void prv_abort(const struct pbl_i2c_bus *bus) {
   pbl_irq_clear_pending(i2c->irq);
 }
 
+static int prv_get(const struct pbl_i2c_bus *bus) {
+  const struct pbl_i2c_sf32lb *i2c = prv_i2c(bus);
+  int ret;
+
+  ret = pbl_regulator_enable(i2c->supply);
+  if (ret != 0) {
+    return ret;
+  }
+
+  if (!pbl_pinctrl_has_state(&i2c->pinctrl, PBL_PINCTRL_STATE_SLEEP)) {
+    return 0;
+  }
+
+  ret = pbl_pinctrl_select_state(&i2c->pinctrl, PBL_PINCTRL_STATE_DEFAULT);
+  if (ret != 0) {
+    (void)pbl_regulator_disable(i2c->supply);
+  }
+
+  return ret;
+}
+
+static void prv_put(const struct pbl_i2c_bus *bus) {
+  const struct pbl_i2c_sf32lb *i2c = prv_i2c(bus);
+
+  (void)pbl_pinctrl_select_state(&i2c->pinctrl, PBL_PINCTRL_STATE_SLEEP);
+  (void)pbl_regulator_disable(i2c->supply);
+}
+
 static void prv_enable(const struct pbl_i2c_bus *bus) {
   const struct pbl_i2c_sf32lb *i2c = prv_i2c(bus);
 
@@ -413,14 +441,13 @@ static int prv_init(const struct pbl_i2c_bus *bus) {
     }
   }
 
-  ret = pbl_regulator_enable(i2c->supply);
+  ret = pbl_pinctrl_select_state(&i2c->pinctrl, PBL_PINCTRL_STATE_DEFAULT);
   if (ret != 0) {
     return ret;
   }
 
-  ret = pbl_pinctrl_select_state(&i2c->pinctrl, PBL_PINCTRL_STATE_DEFAULT);
+  ret = pbl_pinctrl_select_state(&i2c->pinctrl, PBL_PINCTRL_STATE_SLEEP);
   if (ret != 0) {
-    (void)pbl_regulator_disable(i2c->supply);
     return ret;
   }
 
@@ -431,6 +458,8 @@ static int prv_init(const struct pbl_i2c_bus *bus) {
 
 const struct pbl_i2c_bus_ops pbl_i2c_sf32lb_ops = {
   .init = prv_init,
+  .get = prv_get,
+  .put = prv_put,
   .enable = prv_enable,
   .disable = prv_disable,
   .start = prv_start,
