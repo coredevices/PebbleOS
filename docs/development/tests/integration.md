@@ -49,6 +49,13 @@ options work:
   pytest-xdist worker; most of a test's time is spent waiting on the watch,
   so this scales past the CPU count. Not on a real watch.
 
+Run `pbl itest pebble/tests/integration/system/test_chat.py` on a configured
+QEMU watch to exercise {ref}`pp-chat-history`.
+The `FakeChat` phone in `pebble_harness.chat` uses the watch's system session.
+Tests control when it writes BlobDB rows, replies to Chat requests and sends
+images. This lets a test deliver a confirmation before or after a Send result,
+or deliver full text after the wearer has moved to another message.
+
 `pbl itest` is only a convenience; the same run is
 
 ```shell

@@ -26,5 +26,8 @@ set(sources
 if(CONFIG_SERVICE_WEATHER)
   list(APPEND sources weather_db.c)
 endif()
+if(CONFIG_SERVICE_SEND_TEXT_SERVICE)
+  list(APPEND sources chat_wire.c chat_db.c)
+endif()
 pbl_library()
 pbl_library_sources(${sources})

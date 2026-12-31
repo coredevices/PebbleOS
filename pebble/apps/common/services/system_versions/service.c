@@ -138,6 +138,9 @@ static void prv_send_watch_versions(struct pbl_pp_session *session) {
   versions_msg.capabilities.voice_api_support = 1;
   versions_msg.capabilities.unread_coredump_support = 1;
 #ifdef APP_ID_SEND_TEXT
+#if defined(CONFIG_SERVICE_SEND_TEXT_SERVICE) && defined(CONFIG_SERVICE_IMAGING_ENDPOINT)
+  versions_msg.capabilities.chat_history_support = APP_ID_SEND_TEXT != INSTALL_ID_INVALID;
+#endif
   versions_msg.capabilities.send_text_support = (APP_ID_SEND_TEXT != INSTALL_ID_INVALID) ? 1 : 0;
 #endif
   versions_msg.capabilities.notification_filtering_support = 1;

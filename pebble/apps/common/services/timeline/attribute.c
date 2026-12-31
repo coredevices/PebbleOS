@@ -26,6 +26,7 @@ _Static_assert(sizeof(Attribute) <= 2 * sizeof(void *), "Attribute grew");
 
 typedef enum {
   AttributeTypeUnknown,
+  AttributeTypeUuid,
   AttributeTypeString,
   AttributeTypeUint8,
   AttributeTypeUint16,
@@ -42,6 +43,8 @@ typedef enum {
 
 static AttributeType prv_attribute_type(AttributeId id) {
   switch (id) {
+    case AttributeIdChatId:
+      return AttributeTypeUuid;
     case AttributeIdTitle:
     case AttributeIdSubtitle:
     case AttributeIdBody:
@@ -115,6 +118,13 @@ static bool prv_deserialize_attribute(char **buffer, char *const buf_end, const 
 
   notif_attr->id = attribute->id;
   switch (prv_attribute_type(attribute->id)) {
+    case AttributeTypeUuid:
+      if (attribute->length != 16 || buf_end - *buffer < 16)
+        return false;
+      notif_attr->uuid = (uint8_t *)*buffer;
+      memcpy(*buffer, *cursor, 16);
+      *buffer += 16;
+      break;
     case AttributeTypeString: {
       notif_attr->cstring = *buffer;
       uint16_t attr_length;
@@ -218,6 +228,7 @@ static int32_t prv_get_buffer_size_for_serialized_attribute(const uint8_t **curs
       string_alloc_size += sizeof(struct pbl_string_list) +
                            PBL_MIN(MAX_LENGTH_CANNED_RESPONSES, attribute->length) + 1;
       break;
+    case AttributeTypeUuid:
     case AttributeTypeUint32List:
       string_alloc_size += attribute->length;
       break;
@@ -298,6 +309,9 @@ size_t attribute_list_get_serialized_size(const AttributeList *attr_list) {
   size += (attr_list->num_attributes * sizeof(SerializedAttributeHeader));
   for (int i = 0; i < attr_list->num_attributes; i++) {
     switch (prv_attribute_type(attr_list->attributes[i].id)) {
+      case AttributeTypeUuid:
+        size += 16;
+        break;
       case AttributeTypeString:
         size += strlen(attr_list->attributes[i].cstring);
         break;
@@ -337,6 +351,10 @@ size_t attribute_list_serialize(const AttributeList *attr_list, uint8_t *buffer,
     PBL_ASSERTN(buffer <= buf_end);
     attribute->id = attr_list->attributes[i].id;
     switch (prv_attribute_type(attr_list->attributes[i].id)) {
+      case AttributeTypeUuid:
+        attribute->length = 16;
+        memcpy(buffer, attr_list->attributes[i].uuid, 16);
+        break;
       case AttributeTypeString:
         attribute->length = strlen(attr_list->attributes[i].cstring);
         memcpy(buffer, attr_list->attributes[i].cstring, attribute->length);
@@ -404,6 +422,8 @@ bool attribute_deserialize_list(char **buffer, char *const buf_end, const uint8_
 
 static size_t prv_get_attribute_length(const Attribute *attr) {
   switch (prv_attribute_type(attr->id)) {
+    case AttributeTypeUuid:
+      return 16;
     case AttributeTypeString:
       return strlen(attr->cstring) + 1; // +1 for null char
     case AttributeTypeStringList:
@@ -425,6 +445,10 @@ static bool prv_deep_copy_attribute(Attribute *dest, const Attribute *src, uint8
   }
 
   switch (prv_attribute_type(src->id)) {
+    case AttributeTypeUuid:
+      dest->uuid = *buffer;
+      memcpy(*buffer, src->uuid, 16);
+      break;
     case AttributeTypeString: {
       dest->cstring = (char *)*buffer;
       strncpy(dest->cstring, src->cstring, attribute_length);
@@ -578,6 +602,10 @@ bool attribute_check_serialized_list(const uint8_t *cursor, const uint8_t *val_e
     SerializedAttributeHeader *attrib_hdr = (SerializedAttributeHeader *)cursor;
     cursor += sizeof(SerializedAttributeHeader);
     switch (prv_attribute_type(attrib_hdr->id)) {
+      case AttributeTypeUuid:
+        if (attrib_hdr->length != 16)
+          return false;
+        break;
       case AttributeTypeString:
         // variable-length
         break;

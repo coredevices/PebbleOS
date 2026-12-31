@@ -22,7 +22,7 @@
 FAKE_VALUE_FUNC(struct pbl_pp_session *, pbl_pp_session_open, const struct pbl_pp_transport *,
                 enum pbl_pp_destination);
 FAKE_VOID_FUNC(pbl_pp_session_close, struct pbl_pp_session *);
-FAKE_VOID_FUNC(pbl_pp_session_set_capabilities, struct pbl_pp_session *, uint32_t);
+FAKE_VOID_FUNC(pbl_pp_session_set_capabilities, struct pbl_pp_session *, uint64_t);
 FAKE_VOID_FUNC(pbl_pp_session_receive, struct pbl_pp_session *, const uint8_t *, size_t);
 FAKE_VOID_FUNC(pbl_pp_session_send_next, struct pbl_pp_session *);
 FAKE_VALUE_FUNC(size_t, pbl_pp_session_send_queue_length, const struct pbl_pp_session *);

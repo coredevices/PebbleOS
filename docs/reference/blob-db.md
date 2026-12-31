@@ -95,7 +95,11 @@ capability gets both lengths and has to accept both.
 | `0x03` | Reminders    | `0x0A` | Health        |
 | `0x04` | Notifs       | `0x0B` | AppGlance     |
 | `0x05` | Weather      | `0x0C` | Settings      |
-| `0x06` | iOSNotifPref |        |               |
+| `0x06` | iOSNotifPref | `0x0D` | Chats         |
+|        |              | `0x0E` | ChatMessages  |
+|        |              | `0x0F` | Networks      |
+
+See {ref}`pp-chat-history` for the three Chat record formats.
 
 New databases register a `BlobDBId` and an entry in `s_blob_dbs` in
 `pebble/apps/common/services/blob_db/api.c`.

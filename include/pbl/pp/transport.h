@@ -106,9 +106,9 @@ void pbl_pp_session_close(struct pbl_pp_session *session);
  * the phone once it opens.
  *
  * @param session Session.
- * @param capabilities Capability bits, see @ref pbl_pp_capability.
+ * @param capabilities Combined mask of @ref pbl_pp_capability and @ref pbl_pp_extended_capability.
  */
-void pbl_pp_session_set_capabilities(struct pbl_pp_session *session, uint32_t capabilities);
+void pbl_pp_session_set_capabilities(struct pbl_pp_session *session, uint64_t capabilities);
 
 /**
  * @brief Feed received bytes to a session.
