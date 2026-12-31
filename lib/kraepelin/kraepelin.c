@@ -331,6 +331,9 @@ struct pbl_kraepelin {
   uint8_t prev_5s_steps;
   bool prev_partial_steps;
 
+  // Number of samples the steps of the last epoch were taken over
+  uint16_t step_samples;
+
   // Stats callback
   pbl_kraepelin_stats_cb_t stats_cb;
 
@@ -1066,9 +1069,11 @@ static uint16_t prv_calc_steps_in_epoch(struct pbl_kraepelin *state, int16_t num
   if (state->prev_partial_steps && (step_count > 0)) {
     // non-walking to walking
     return_steps += step_count / 2;
+    state->step_samples = KALG_N_SAMPLES_EPOCH + KALG_N_SAMPLES_EPOCH / 2;
   } else if ((state->prev_5s_steps > 0) && partial_steps) {
     // walk to non-walking
     return_steps += state->prev_5s_steps / 2;
+    state->step_samples = KALG_N_SAMPLES_EPOCH / 2;
   }
 
   // ----------------------------------------
@@ -1264,10 +1269,10 @@ bool pbl_kraepelin_init(struct pbl_kraepelin *state, const struct pbl_kraepelin_
 // ------------------------------------------------------------------------------------
 uint32_t pbl_kraepelin_analyze_samples(struct pbl_kraepelin *state,
                                        const struct pbl_kraepelin_sample *data,
-                                       uint32_t num_samples, uint32_t *consumed_samples) {
+                                       uint32_t num_samples, uint32_t *step_samples) {
   PBL_UTIL_ASSERT(state != nullptr);
   uint32_t new_steps = 0;
-  *consumed_samples = 0;
+  *step_samples = 0;
 
   // We do an FFT in place on the accel_samples array, so make sure our constraints are correct
   static_assert(KALG_N_SAMPLES_EPOCH < KALG_FFT_WIDTH, "Invalid array sizes");
@@ -1283,9 +1288,10 @@ uint32_t pbl_kraepelin_analyze_samples(struct pbl_kraepelin *state,
     state->num_samples++;
 
     if (state->num_samples >= KALG_N_SAMPLES_EPOCH) {
+      state->step_samples = KALG_N_SAMPLES_EPOCH;
       new_steps += prv_analyze_epoch(state);
       state->num_samples = 0;
-      *consumed_samples = KALG_N_SAMPLES_EPOCH;
+      *step_samples = state->step_samples;
     }
   }
 

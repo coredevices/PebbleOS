@@ -904,17 +904,16 @@ void activity_algorithm_handle_accel(AccelRawData *data, uint32_t num_samples,
   pbl_vanhees_analyze_samples(s_alg_state->vh_state, (const struct pbl_vanhees_sample *)data,
                               num_samples);
 
-  uint32_t consumed_samples;
-  uint16_t new_steps =
-      pbl_kraepelin_analyze_samples(s_alg_state->k_state, (const struct pbl_kraepelin_sample *)data,
-                                    num_samples, &consumed_samples);
+  uint32_t step_samples;
+  uint16_t new_steps = pbl_kraepelin_analyze_samples(
+      s_alg_state->k_state, (const struct pbl_kraepelin_sample *)data, num_samples, &step_samples);
   s_alg_state->steps += new_steps;
   s_alg_state->minute_steps += new_steps;
 
-  // Update our stepping rate if the algorithm just consumed samples
-  if (consumed_samples != 0) {
+  // Update our stepping rate if the algorithm just completed an epoch
+  if (step_samples != 0) {
     s_alg_state->rate_steps = new_steps;
-    s_alg_state->rate_elapsed_ms = (consumed_samples * PBL_MSEC_PER_SEC) / PBL_KRAEPELIN_SAMPLE_HZ;
+    s_alg_state->rate_elapsed_ms = (step_samples * PBL_MSEC_PER_SEC) / PBL_KRAEPELIN_SAMPLE_HZ;
     s_alg_state->rate_computed_time_s = timestamp_ms / PBL_MSEC_PER_SEC;
   }
   prv_unlock();
