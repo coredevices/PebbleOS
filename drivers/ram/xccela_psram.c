@@ -143,22 +143,37 @@ static int prv_bring_up(const struct pbl_ram *ram) {
 }
 
 static int prv_power_on(const struct pbl_ram *ram) {
-  const struct pbl_xccela *bus = prv_ram(ram)->bus;
+  const struct pbl_ram_xccela_psram *psram = prv_ram(ram);
   int ret;
 
-  ret = pbl_xccela_enable(bus);
+  ret = pbl_regulator_enable(psram->vcc);
   if (ret != 0) {
     return ret;
+  }
+  // It may just have been powered
+  pbl_busy_wait_us(POWER_UP_US);
+
+  ret = pbl_xccela_enable(psram->bus);
+  if (ret != 0) {
+    goto err_vcc;
   }
 
   ret = prv_bring_up(ram);
   if (ret != 0) {
-    pbl_xccela_disable(bus);
+    goto err_bus;
   }
+
+  return 0;
+
+err_bus:
+  pbl_xccela_disable(psram->bus);
+err_vcc:
+  (void)pbl_regulator_disable(psram->vcc);
 
   return ret;
 }
 
+// Deep power-down too, for a supply that others keep on
 static int prv_power_off(const struct pbl_ram *ram) {
   const struct pbl_xccela *bus = prv_ram(ram)->bus;
   int ret;
@@ -170,7 +185,7 @@ static int prv_power_off(const struct pbl_ram *ram) {
   pbl_busy_wait_us(DPD_SETTLE_US);
   pbl_xccela_disable(bus);
 
-  return 0;
+  return pbl_regulator_disable(prv_ram(ram)->vcc);
 }
 
 static int prv_retain(const struct pbl_ram *ram) {
@@ -232,36 +247,21 @@ static int prv_identify(const struct pbl_ram *ram) {
 }
 
 static int prv_init(const struct pbl_ram *ram) {
-  const struct pbl_ram_xccela_psram *psram = prv_ram(ram);
   int ret;
-
-  ret = pbl_regulator_enable(psram->vcc);
-  if (ret != 0) {
-    return ret;
-  }
-  // It may just have been powered
-  pbl_busy_wait_us(POWER_UP_US);
 
   ret = prv_power_on(ram);
   if (ret != 0) {
-    goto err_vcc;
+    return ret;
   }
 
   ret = prv_identify(ram);
   if (ret != 0) {
-    pbl_xccela_disable(psram->bus);
-    goto err_vcc;
+    (void)prv_power_off(ram);
+    return ret;
   }
 
   // Off until it is used
-  (void)prv_power_off(ram);
-
-  return 0;
-
-err_vcc:
-  (void)pbl_regulator_disable(psram->vcc);
-
-  return ret;
+  return prv_power_off(ram);
 }
 
 const struct pbl_ram_ops pbl_ram_xccela_psram_ops = {

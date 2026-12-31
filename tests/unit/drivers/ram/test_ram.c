@@ -101,35 +101,23 @@ PBL_TEST(ram, first_user_powers_on) {
   pbl_test_assert_eq(s_on, 1);
 
   pbl_ram_put(&s_ram);
-  pbl_ram_put(&s_ram);
-  // Still on until deep sleep
   pbl_test_assert_eq(s_off, 0);
+  pbl_ram_put(&s_ram);
+  pbl_test_assert_eq(s_off, 1);
 }
 
-PBL_TEST(ram, off_in_deep_sleep_without_users) {
+PBL_TEST(ram, off_without_users) {
   pbl_test_assert_eq(pbl_ram_get(&s_ram), 0);
   pbl_ram_put(&s_ram);
+  pbl_test_assert_eq(s_off, 1);
 
   prv_deep_sleep();
   pbl_test_assert_eq(s_off, 1);
   pbl_test_assert_eq(s_retain, 0);
   pbl_test_assert_eq(s_resume, 0);
 
-  // Already off
-  prv_deep_sleep();
-  pbl_test_assert_eq(s_off, 1);
-
   pbl_test_assert_eq(pbl_ram_get(&s_ram), 0);
   pbl_test_assert_eq(s_on, 2);
-  pbl_ram_put(&s_ram);
-}
-
-PBL_TEST(ram, reused_before_deep_sleep_stays_on) {
-  pbl_test_assert_eq(pbl_ram_get(&s_ram), 0);
-  pbl_ram_put(&s_ram);
-  pbl_test_assert_eq(pbl_ram_get(&s_ram), 0);
-  pbl_test_assert_eq(s_on, 1);
-  pbl_test_assert_eq(s_off, 0);
   pbl_ram_put(&s_ram);
 }
 
@@ -156,13 +144,16 @@ PBL_TEST(ram, power_on_failure) {
 
 PBL_TEST(ram, power_off_failure_leaves_it_on) {
   pbl_test_assert_eq(pbl_ram_get(&s_ram), 0);
+  s_off_ret = -EIO;
   pbl_ram_put(&s_ram);
 
-  s_off_ret = -EIO;
-  pbl_test_assert_eq(pbl_ram_suspend(&s_ram), -EIO);
+  prv_deep_sleep();
+  pbl_test_assert_eq(s_retain, 1);
 
   s_off_ret = 0;
-  prv_deep_sleep();
+  pbl_test_assert_eq(pbl_ram_get(&s_ram), 0);
+  pbl_test_assert_eq(s_on, 1);
+  pbl_ram_put(&s_ram);
   pbl_test_assert_eq(s_off, 1);
 }
 

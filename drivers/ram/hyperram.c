@@ -121,22 +121,37 @@ static int prv_bring_up(const struct pbl_ram *ram) {
 }
 
 static int prv_power_on(const struct pbl_ram *ram) {
-  const struct pbl_hyperbus *bus = prv_ram(ram)->bus;
+  const struct pbl_ram_hyperram *hram = prv_ram(ram);
   int ret;
 
-  ret = pbl_hyperbus_enable(bus);
+  ret = pbl_regulator_enable(hram->vcc);
   if (ret != 0) {
     return ret;
+  }
+  // It may just have been powered
+  pbl_busy_wait_us(POWER_UP_US);
+
+  ret = pbl_hyperbus_enable(hram->bus);
+  if (ret != 0) {
+    goto err_vcc;
   }
 
   ret = prv_bring_up(ram);
   if (ret != 0) {
-    pbl_hyperbus_disable(bus);
+    goto err_bus;
   }
+
+  return 0;
+
+err_bus:
+  pbl_hyperbus_disable(hram->bus);
+err_vcc:
+  (void)pbl_regulator_disable(hram->vcc);
 
   return ret;
 }
 
+// Deep power-down too, for a supply that others keep on
 static int prv_power_off(const struct pbl_ram *ram) {
   const struct pbl_hyperbus *bus = prv_ram(ram)->bus;
   int ret;
@@ -148,7 +163,7 @@ static int prv_power_off(const struct pbl_ram *ram) {
   pbl_busy_wait_us(DPD_SETTLE_US);
   pbl_hyperbus_disable(bus);
 
-  return 0;
+  return pbl_regulator_disable(prv_ram(ram)->vcc);
 }
 
 static int prv_retain(const struct pbl_ram *ram) {
@@ -187,16 +202,9 @@ static int prv_init(const struct pbl_ram *ram) {
   uint16_t id0;
   int ret;
 
-  ret = pbl_regulator_enable(hram->vcc);
-  if (ret != 0) {
-    return ret;
-  }
-  // It may just have been powered
-  pbl_busy_wait_us(POWER_UP_US);
-
   ret = prv_power_on(ram);
   if (ret != 0) {
-    goto err_vcc;
+    return ret;
   }
 
   ret = pbl_hyperbus_read_reg(hram->bus, REG_ID0, &id0);
@@ -204,22 +212,15 @@ static int prv_init(const struct pbl_ram *ram) {
     ret = -ENODEV;
   }
   if (ret != 0) {
-    pbl_hyperbus_disable(hram->bus);
-    goto err_vcc;
+    (void)prv_power_off(ram);
+    return ret;
   }
   // Words of two bytes, addressed by rows and columns
   ram->state->size = (size_t)2U << (PBL_FIELD_GET(ID0_ROW_BITS_MASK, id0) + 1U +
                                     PBL_FIELD_GET(ID0_COL_BITS_MASK, id0) + 1U);
 
   // Off until it is used
-  prv_power_off(ram);
-
-  return 0;
-
-err_vcc:
-  (void)pbl_regulator_disable(hram->vcc);
-
-  return ret;
+  return prv_power_off(ram);
 }
 
 const struct pbl_ram_ops pbl_ram_hyperram_ops = {

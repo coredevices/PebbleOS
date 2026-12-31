@@ -55,6 +55,25 @@ int pbl_ram_get(const struct pbl_ram *ram) {
   return ret;
 }
 
+static void prv_power_off(const struct pbl_ram *ram) {
+  struct pbl_ram_state *st = ram->state;
+
+  if (ram->ops->power_off == nullptr) {
+    return;
+  }
+
+#ifdef CONFIG_CPU_HAS_DCACHE
+  // No write-back may reach it while it is off
+  pbl_dcache_flush_all();
+#endif
+
+  // Off for the idle thread from now on
+  st->on = false;
+  if (ram->ops->power_off(ram) != 0) {
+    st->on = true;
+  }
+}
+
 void pbl_ram_put(const struct pbl_ram *ram) {
   struct pbl_ram_state *st = ram->state;
 
@@ -62,6 +81,7 @@ void pbl_ram_put(const struct pbl_ram *ram) {
   PBL_ASSERTN(st->users > 0U);
   if (--st->users == 0U) {
     PBL_ANALYTICS_TIMER_STOP(ram_used_ms);
+    prv_power_off(ram);
   }
   pbl_mutex_unlock(&st->lock);
 }
@@ -77,20 +97,9 @@ int pbl_ram_suspend(const struct pbl_ram *ram) {
   }
 
 #ifdef CONFIG_CPU_HAS_DCACHE
-  // No write-back may reach it while it is off or retained
+  // No write-back may reach it while it is retained
   pbl_dcache_flush_all();
 #endif
-
-  if (st->users == 0U) {
-    if (ram->ops->power_off != nullptr) {
-      ret = ram->ops->power_off(ram);
-      if (ret != 0) {
-        return ret;
-      }
-    }
-    st->on = false;
-    return 0;
-  }
 
   if (ram->ops->retain != nullptr) {
     ret = ram->ops->retain(ram);
