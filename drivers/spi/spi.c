@@ -109,6 +109,14 @@ int pbl_spi_setup(const struct pbl_spi_dev *dev) {
                             prv_cs_level(dev, false) ? PBL_GPIO_OUTPUT_HIGH : PBL_GPIO_OUTPUT_LOW);
 }
 
+int pbl_spi_cs_release(const struct pbl_spi_dev *dev) {
+  if (dev->cs >= dev->bus->num_cs) {
+    return -EINVAL;
+  }
+
+  return pbl_gpio_configure(&dev->bus->cs_gpios[dev->cs], PBL_GPIO_INPUT);
+}
+
 int pbl_spi_hold(const struct pbl_spi_dev *dev) {
   const struct pbl_spi_bus *bus = dev->bus;
   struct pbl_spi_bus_state *state = bus->state;

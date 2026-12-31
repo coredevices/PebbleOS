@@ -155,6 +155,17 @@ struct pbl_spi_dev {
 int pbl_spi_setup(const struct pbl_spi_dev *dev);
 
 /**
+ * @brief Stop driving the chip select of a device, as while its supply is off.
+ *
+ * Driven inactive it would feed the device, and driven active take current from its pull-up. Set
+ * the device up again before its next transfer.
+ *
+ * @param dev Device, not holding its bus.
+ * @return 0 or a negative errno.
+ */
+int pbl_spi_cs_release(const struct pbl_spi_dev *dev);
+
+/**
  * @brief Take the bus for a device, until pbl_spi_release().
  *
  * Waits for the transfers of other devices to end.
