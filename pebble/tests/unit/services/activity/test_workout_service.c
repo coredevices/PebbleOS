@@ -263,7 +263,7 @@ PBL_TEST(workout_service, basic) {
       workout_service_get_current_workout_info(&steps, &duration_s, &distance_m, &bpm, &hr_zone));
   pbl_test_assert_eq(steps, 1800);
   pbl_test_assert_eq(6800, s_total_step_count);
-  pbl_test_assert_eq(distance_m, 2402 /* 2.4km in 10 mins is reasonable */);
+  pbl_test_assert_eq(distance_m, 2403 /* 2.4km in 10 mins is reasonable */);
   pbl_test_assert_eq(duration_s, 10 * PBL_SEC_PER_MIN);
 
   // Get some more HR info
@@ -1112,6 +1112,26 @@ PBL_TEST(workout_service, metrics) {
   prv_put_bpm_event(150, CONF_HIGH);
   pbl_test_assert(workout_service_get_current_workout_metrics(&metrics));
   pbl_test_assert_eq(3, metrics.hr_samples);
+}
+
+// ---------------------------------------------------------------------------------------
+// Movement updates come every few seconds, and the part of a metre in each must not be lost
+PBL_TEST(workout_service, distance_keeps_fractions) {
+  const int k_updates = 100;
+  const int k_steps = 9;
+  const int k_interval_s = 5;
+
+  pbl_test_assert(workout_service_start_workout(ActivitySessionType_Walk));
+  for (int i = 0; i < k_updates; i++) {
+    prv_inc_time(k_interval_s);
+    prv_inc_steps_and_put_event(k_steps);
+  }
+
+  WorkoutServiceMetrics metrics;
+  pbl_test_assert(workout_service_get_current_workout_metrics(&metrics));
+  const int32_t update_mm =
+      activity_private_compute_distance_mm(k_steps, k_interval_s * PBL_MSEC_PER_SEC);
+  pbl_test_assert_eq(metrics.distance_m, k_updates * update_mm / PBL_MM_PER_M);
 }
 
 // ---------------------------------------------------------------------------------------
