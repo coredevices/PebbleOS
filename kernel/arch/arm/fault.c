@@ -214,6 +214,12 @@ static void prv_fault(enum pbl_fault_reason reason, const uint32_t *frame, bool 
   }
 
   arch_writel(cfsr, ARM_SCB_CFSR);
+  // An exception of the thread's whose stacking failed is still pending, and would be taken as
+  // the next thread's.
+  arch_writel(
+      arch_readl(ARM_SCB_SHCSR) & ~(ARM_SCB_SHCSR_USGFAULTPENDED | ARM_SCB_SHCSR_BUSFAULTPENDED |
+                                    ARM_SCB_SHCSR_SVCALLPENDED),
+      ARM_SCB_SHCSR);
   pbl_fault_thread_handler(&info);
 
   const unsigned int key = arch_irq_lock();
