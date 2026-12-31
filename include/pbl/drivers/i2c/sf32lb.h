@@ -33,7 +33,7 @@
  *     PBL_DMA_CHAN(&dt_dmac1, 5, SF32LB52_DMA_REQ_I2C2, SF32LB_DMA_PL_HIGH);
  * PBL_I2C_SF32LB_DEFINE(s_i2c2, "i2c2", 0x5009d000, PBL_SOC_IRQN_I2C2,
  *                       PBL_CLK(SF32LB_HPSYS_RCC, SF32LB52_HPSYS_CLK_I2C2), 400000,
- *                       &s_i2c2_default, &s_i2c2_dma);
+ *                       &s_i2c2_default, nullptr, &s_i2c2_dma);
  * @endcode
  * @{
  */
@@ -68,7 +68,7 @@ struct pbl_i2c_sf32lb {
   struct pbl_pinctrl pinctrl;
   /** Receive DMA channel, or NULL. */
   const struct pbl_dma_chan *dma;
-  /** Supply of the pull-ups, on from the init of the bus, or NULL. */
+  /** Supply of the pull-ups, on while the bus has users, or NULL. */
   const struct pbl_regulator *supply;
   /** Controller clock. */
   struct pbl_clk clk;
@@ -94,24 +94,26 @@ extern const struct pbl_i2c_bus_ops pbl_i2c_sf32lb_ops;
  * @param _clk Controller clock, from PBL_CLK().
  * @param _clock_hz Bus clock frequency.
  * @param _pinctrl Pin state with SCL and SDA.
+ * @param _sleep Their state without users, for a supply that is off then, or NULL.
  * @param _dma Receive DMA channel, or NULL.
  * @param ... Designated initializers of the optional fields, such as
  *            <tt>.supply = &vcc_3v3</tt>.
  */
-#define PBL_I2C_SF32LB_DEFINE(sym, _name, _base, _irq, _clk, _clock_hz, _pinctrl, _dma, ...) \
-  PBL_I2C_BUS_STATE_DEFINE(sym);                                                             \
-  static struct pbl_i2c_sf32lb_state sym##_sf32lb_state;                                     \
-  PBL_DEVICE_INSTANCE(sym, struct pbl_i2c_sf32lb, struct pbl_i2c_bus, bus) = {               \
-    .bus = PBL_I2C_BUS_INIT(sym, _name, nullptr, &pbl_i2c_sf32lb_ops),                       \
-    .state = &sym##_sf32lb_state,                                                            \
-    .pinctrl = PBL_PINCTRL(_pinctrl, nullptr, 0),                                            \
-    .dma = (_dma),                                                                           \
-    .clk = _clk,                                                                             \
-    .base = (_base),                                                                         \
-    .clock_hz = (_clock_hz),                                                                 \
-    .irq = (_irq),                                                                           \
-    __VA_ARGS__                                                                              \
-  };                                                                                         \
+#define PBL_I2C_SF32LB_DEFINE(sym, _name, _base, _irq, _clk, _clock_hz, _pinctrl, _sleep, _dma, \
+                              ...)                                                              \
+  PBL_I2C_BUS_STATE_DEFINE(sym);                                                                \
+  static struct pbl_i2c_sf32lb_state sym##_sf32lb_state;                                        \
+  PBL_DEVICE_INSTANCE(sym, struct pbl_i2c_sf32lb, struct pbl_i2c_bus, bus) = {                  \
+    .bus = PBL_I2C_BUS_INIT(sym, _name, nullptr, &pbl_i2c_sf32lb_ops),                          \
+    .state = &sym##_sf32lb_state,                                                               \
+    .pinctrl = PBL_PINCTRL(_pinctrl, _sleep, 0),                                                \
+    .dma = (_dma),                                                                              \
+    .clk = _clk,                                                                                \
+    .base = (_base),                                                                            \
+    .clock_hz = (_clock_hz),                                                                    \
+    .irq = (_irq),                                                                              \
+    __VA_ARGS__                                                                                 \
+  };                                                                                            \
   PBL_IRQ_CONNECT_NUM(_irq, CONFIG_I2C_SF32LB_IRQ_PRIO, pbl_i2c_sf32lb_irq_handler, &sym##_inst, 0)
 
 /**
