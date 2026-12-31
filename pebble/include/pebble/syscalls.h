@@ -86,6 +86,7 @@ bool sys_font_get_language_font(uint32_t base_resource_id, uint8_t slot, FontInf
 
 bool sys_vibe_pattern_enqueue_step_raw(uint32_t step_duration_ms, int32_t strength);
 bool sys_vibe_pattern_enqueue_step(uint32_t step_duration_ms, bool on);
+bool sys_vibe_pattern_enqueue_step_scaled(uint32_t step_duration_ms, uint8_t scale);
 bool sys_vibe_pattern_enqueue_effect(VibeEffect effect, uint8_t scale);
 void sys_vibe_pattern_hold(uint32_t duration_ms, uint8_t scale);
 void sys_vibe_pattern_trigger_start(void);

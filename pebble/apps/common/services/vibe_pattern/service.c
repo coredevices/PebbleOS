@@ -366,6 +366,11 @@ bool vibe_pattern_enqueue_step(uint32_t duration_ms, bool on) {
                                        on ? s_vibe_strength_default : VIBE_STRENGTH_OFF);
 }
 
+bool vibe_pattern_enqueue_step_scaled(uint32_t duration_ms, uint8_t scale) {
+  return vibe_pattern_enqueue_step_raw(duration_ms,
+                                       s_vibe_strength_default * PBL_MIN(scale, 100) / 100);
+}
+
 bool vibe_pattern_enqueue_effect(VibeEffect effect, uint8_t scale) {
   static const uint8_t s_primitives[] = {
     [VibeEffect_Tick] = PBL_HAPTICS_PRIMITIVE_TICK,
@@ -559,6 +564,11 @@ PBL_SYSCALL(bool, sys_vibe_pattern_enqueue_step_raw, (VAL, uint32_t, duration_ms
 
 PBL_SYSCALL(bool, sys_vibe_pattern_enqueue_step, (VAL, uint32_t, duration_ms), (VAL, bool, on)) {
   return vibe_pattern_enqueue_step(duration_ms, on);
+}
+
+PBL_SYSCALL(bool, sys_vibe_pattern_enqueue_step_scaled, (VAL, uint32_t, duration_ms),
+            (VAL, uint8_t, scale)) {
+  return vibe_pattern_enqueue_step_scaled(duration_ms, scale);
 }
 
 PBL_SYSCALL(bool, sys_vibe_pattern_enqueue_effect, (VAL, VibeEffect, effect),

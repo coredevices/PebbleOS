@@ -133,6 +133,15 @@ bool vibe_pattern_enqueue_step_raw(uint32_t duration_ms, int32_t strength);
 bool vibe_pattern_enqueue_step(uint32_t duration_ms, bool on);
 
 /**
+ * @brief Queue a step of the next pattern at a share of the default strength.
+ *
+ * @param duration_ms Duration, capped to 10 s.
+ * @param scale Percentage of the default strength, capped to 100; 0 pauses.
+ * @return True if queued, false while a pattern plays or the queue is full.
+ */
+bool vibe_pattern_enqueue_step_scaled(uint32_t duration_ms, uint8_t scale);
+
+/**
  * @brief Queue an effect in the next pattern.
  *
  * @param effect Effect.
