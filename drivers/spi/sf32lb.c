@@ -153,7 +153,7 @@ static void prv_enable(const struct pbl_spi_bus *bus) {
   const struct pbl_spi_sf32lb *spi = prv_spi(bus);
   uint32_t top = spi->state->top_ctrl;
 
-  pbl_idle_state_block(SOC_SF32LB_IDLE_DEEPSLEEP);
+  pbl_idle_state_block(SOC_SF32LB_IDLE_DEEPWFI);
   (void)pbl_clk_enable(&spi->clk);
 
   prv_putreg(spi, INTE_OFFSET, 0U);
@@ -185,7 +185,7 @@ static void prv_disable(const struct pbl_spi_bus *bus) {
   pbl_irq_clear_pending(spi->irq);
 
   (void)pbl_clk_disable(&spi->clk);
-  pbl_idle_state_release(SOC_SF32LB_IDLE_DEEPSLEEP);
+  pbl_idle_state_release(SOC_SF32LB_IDLE_DEEPWFI);
 }
 
 // Move received frames out and queue more, keeping at most PIO_INFLIGHT in flight. Returns true
