@@ -52,6 +52,7 @@ void pbl_mutex_assert_held(const struct pbl_mutex *mutex, bool held) {
 // declarations
 bool sys_vibe_pattern_enqueue_step_raw(uint32_t step_duration_ms, int32_t strength);
 bool sys_vibe_pattern_enqueue_step(uint32_t step_duration_ms, bool on);
+bool sys_vibe_pattern_enqueue_step_scaled(uint32_t step_duration_ms, uint8_t scale);
 bool sys_vibe_pattern_enqueue_effect(VibeEffect effect, uint8_t scale);
 void sys_vibe_pattern_hold(uint32_t duration_ms, uint8_t scale);
 void sys_vibe_pattern_trigger_start(void);
@@ -501,6 +502,41 @@ PBL_TEST(vibe, custom_pattern_ramp_down) {
   pbl_test_assert_eq(s_last_strength_set, 25);
   // Motor is off after pattern completes
   pbl_test_assert_eq(s_vibe_on, false);
+}
+
+static void prv_check_amplitude(int32_t default_strength, uint32_t amplitude, int8_t expected) {
+  const uint32_t durations[] = {200};
+  const VibePatternWithAmplitudes pattern = {
+    .durations = durations,
+    .amplitudes = &amplitude,
+    .num_segments = 1,
+  };
+  vibes_set_default_vibe_strength(default_strength);
+
+  vibes_enqueue_custom_pattern_with_amplitudes(pattern);
+  prv_run_vibes();
+
+  pbl_test_assert_eq(s_last_strength_set, expected);
+
+  vibes_set_default_vibe_strength(VIBE_STRENGTH_MAX);
+}
+
+PBL_TEST(vibe, custom_pattern_amplitude_scales_the_default_strength) {
+  prv_check_amplitude(40, 100, 40);
+  prv_check_amplitude(60, 50, 30);
+  prv_check_amplitude(60, 300, 60);
+}
+
+PBL_TEST(vibe, raw_step_ignores_the_default_strength) {
+  vibes_set_default_vibe_strength(40);
+
+  pbl_test_assert(sys_vibe_pattern_enqueue_step_raw(100, 50));
+  sys_vibe_pattern_trigger_start();
+  prv_run_vibes();
+
+  pbl_test_assert_eq(s_last_strength_set, 50);
+
+  vibes_set_default_vibe_strength(VIBE_STRENGTH_MAX);
 }
 
 PBL_TEST(vibe, effect_plays_primitive_at_default_strength) {

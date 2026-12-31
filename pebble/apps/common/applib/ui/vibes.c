@@ -76,8 +76,7 @@ void vibes_enqueue_custom_pattern_with_amplitudes(VibePatternWithAmplitudes patt
 
   for (uint32_t i = 0; i < pattern.num_segments; ++i) {
     uint32_t amp = pattern.amplitudes[i];
-    int32_t strength = (int32_t)PBL_MIN(amp, 100U);
-    sys_vibe_pattern_enqueue_step_raw(pattern.durations[i], strength);
+    sys_vibe_pattern_enqueue_step_scaled(pattern.durations[i], (uint8_t)PBL_MIN(amp, 100U));
   }
 
   sys_vibe_pattern_trigger_start();

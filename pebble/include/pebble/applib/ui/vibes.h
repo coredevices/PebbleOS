@@ -52,11 +52,12 @@ typedef struct {
 
 /** Data structure describing a vibration pattern with per-segment amplitude control.
  Each segment has a duration and an amplitude. Amplitude 0 means no vibration
- (off), and 100 means maximum strength. Values above 100 are clamped.
+ (off), and 100 means the vibration strength set by the user. Values above 100
+ are clamped.
 
  Example code:
  \code{.c}
- // Ramp-down pattern: 100% for 200ms, 50% for 200ms, 25% for 200ms:
+ // Ramp-down pattern: 100%, 50% then 25% of the user's strength, 200ms each:
  static const uint32_t segments[] = { 200, 200, 200 };
  static const uint32_t amplitudes[] = { 100, 50, 25 };
  VibePatternWithAmplitudes pat = {
@@ -75,9 +76,10 @@ typedef struct {
    */
   const uint32_t *durations;
   /**
-   Pointer to an array of per-segment amplitudes (0-100).
+   Pointer to an array of per-segment amplitudes (0-100), as a percentage of
+   the user's vibration strength.
    Must have the same length as the durations array.
-   0 means no vibration; 100 means maximum strength.
+   0 means no vibration; 100 means the user's vibration strength.
    */
   const uint32_t *amplitudes;
   /**
@@ -106,8 +108,7 @@ void vibes_double_pulse(void);
 void vibes_enqueue_custom_pattern(VibePattern pattern);
 
 //! Makes the watch emit a 'custom' vibration pattern with per-segment amplitude control.
-//! Unlike vibes_enqueue_custom_pattern, this function bypasses the system vibration
-//! intensity preference and uses the provided amplitude values directly.
+//! Each amplitude is a percentage of the system vibration intensity preference.
 //! @param pattern An arbitrary vibration pattern with amplitudes
 //! @see VibePatternWithAmplitudes
 void vibes_enqueue_custom_pattern_with_amplitudes(VibePatternWithAmplitudes pattern);

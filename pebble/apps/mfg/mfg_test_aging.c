@@ -22,13 +22,13 @@
 #include <pebble/applib/graphics/fonts.h>
 #include <pebble/applib/graphics/graphics.h>
 #include <pebble/applib/tick_timer_service.h>
-#include <pebble/applib/ui/vibes.h>
 #include <pebble/graphics/ui/text_layer.h>
 #include <pebble/graphics/ui/window.h>
 #include <pebble/services/battery/battery_state.h>
 #include <pebble/services/bluetooth/bluetooth_ctl.h>
 #include <pebble/services/idle_watchdog.h>
 #include <pebble/services/light.h>
+#include <pebble/syscalls.h>
 #include <pebble/ui/app_window_stack.h>
 #ifdef CONFIG_CONSOLE
 #include <pbl/console/console.h>
@@ -411,14 +411,9 @@ static void prv_run_component_display(AppData *data) {
     case ComponentVibe: {
       // Only pulse once at the start of the vibe phase
       if (data->component_elapsed_sec <= 1) {
-        static const uint32_t vibe_durations[] = {250};
-        static const uint32_t vibe_amplitudes[] = {50};
-        VibePatternWithAmplitudes pat = {
-          .durations = vibe_durations,
-          .amplitudes = vibe_amplitudes,
-          .num_segments = 1,
-        };
-        vibes_enqueue_custom_pattern_with_amplitudes(pat);
+        // Raw strength keeps the drain independent of the vibration settings
+        sys_vibe_pattern_enqueue_step_raw(250, 50);
+        sys_vibe_pattern_trigger_start();
       }
       comp_name = "Vibe";
       break;
