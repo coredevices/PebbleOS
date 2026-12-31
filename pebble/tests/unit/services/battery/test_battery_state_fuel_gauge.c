@@ -324,6 +324,34 @@ PBL_TEST(battery_state_fuel_gauge, full_charge_reads_full) {
   pbl_test_assert(!battery_get_charge_state().is_charging);
 }
 
+PBL_TEST(battery_state_fuel_gauge, topping_up_reads_99_until_the_charger_terminates) {
+  s_charger.online = true;
+  s_charger.status = PBL_CHARGER_STATUS_CONSTANT_VOLTAGE;
+  prv_set(4300, -20000);
+
+  prv_init();
+
+  pbl_test_assert(battery_state_get_soc_cpct() > 9900U);
+  pbl_test_assert_eq(battery_get_charge_state().charge_percent, 99U);
+
+  s_charger.status = PBL_CHARGER_STATUS_FULL;
+  prv_set(4300, 0);
+  battery_state_force_update();
+  prv_force_update();
+
+  pbl_test_assert_eq(prv_last_event_state().pct, 100U);
+  pbl_test_assert(!prv_last_event_state().is_charging);
+
+  // A recharge while still plugged stays at 100%
+  s_charger.status = PBL_CHARGER_STATUS_CONSTANT_VOLTAGE;
+  prv_set(4300, -20000);
+  battery_state_force_update();
+  prv_force_update();
+
+  pbl_test_assert(battery_get_charge_state().is_charging);
+  pbl_test_assert_eq(battery_get_charge_state().charge_percent, 100U);
+}
+
 PBL_TEST(battery_state_fuel_gauge, plugged_at_boot_while_charging) {
   s_charger.online = true;
   s_charger.status = PBL_CHARGER_STATUS_CONSTANT_CURRENT;

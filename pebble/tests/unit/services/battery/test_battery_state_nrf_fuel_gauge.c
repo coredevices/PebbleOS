@@ -313,6 +313,26 @@ PBL_TEST(battery_state_nrf_fuel_gauge, percentage_rounds_up) {
   pbl_test_assert_eq(s_last_state.pct, 42U);
 }
 
+PBL_TEST(battery_state_nrf_fuel_gauge, full_only_once_the_charger_terminates) {
+  s_fg.pct = 99.4f;
+  s_charger.online = true;
+  s_charger.status = PBL_CHARGER_STATUS_CONSTANT_VOLTAGE;
+
+  prv_init();
+
+  pbl_test_assert_eq(battery_get_charge_state().charge_percent, 99U);
+  pbl_test_assert(battery_get_charge_state().is_charging);
+
+  s_charger.status = PBL_CHARGER_STATUS_FULL;
+  battery_state_force_update();
+  prv_force_update();
+
+  pbl_test_assert_eq(battery_get_charge_state().charge_percent, 100U);
+  pbl_test_assert(!battery_get_charge_state().is_charging);
+  pbl_test_assert_eq(s_last_state.pct, 100U);
+  pbl_test_assert(!s_last_state.is_charging);
+}
+
 PBL_TEST(battery_state_nrf_fuel_gauge, updates_feed_the_measurements) {
   prv_init();
 
