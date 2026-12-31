@@ -153,6 +153,25 @@ PBL_TEST(ancs_notifications, handle_phone_call_message) {
   pbl_test_assert_eq(s_last_phone_event.source, PhoneCallSource_ANCS);
 }
 
+PBL_TEST(ancs_notifications, incoming_call_from_another_app_without_title) {
+  const uint8_t app_id[] = {0x00, 4, 0, 'v', 'o', 'i', 'p'};
+  const uint8_t date[] = {0x05, 0, 0};
+  const struct pbl_bt_ancs_attr *attrs[ANCS_NOTIF_ATTR_COUNT] = {
+    [ANCS_NOTIF_ATTR_APP_ID] = (const struct pbl_bt_ancs_attr *)app_id,
+    [ANCS_NOTIF_ATTR_DATE] = (const struct pbl_bt_ancs_attr *)date,
+  };
+  const struct pbl_bt_ancs_attr *app_attrs[] = {nullptr};
+  const struct pbl_bt_ancs_notif notif = {
+    .uid = 42,
+    .flags = PBL_BT_ANCS_FLAG_POSITIVE_ACTION | PBL_BT_ANCS_FLAG_NEGATIVE_ACTION,
+    .category = PBL_BT_ANCS_CATEGORY_INCOMING_CALL,
+  };
+  ancs_notifications_handle_message(&notif, false, attrs, app_attrs);
+  pbl_test_assert_eq(s_num_phone_events, 1);
+  pbl_test_assert_eq(s_last_phone_event.type, PhoneEventType_Incoming);
+  pbl_test_assert_eq(s_last_phone_event.call_identifier, 42);
+}
+
 static void prv_send_social_message(uint32_t uid, uint8_t flags) {
   static const uint8_t app_id[] = {
     0x00, 17,  0x00, 'c', 'o', 'm', '.', 't', 'e', 's',

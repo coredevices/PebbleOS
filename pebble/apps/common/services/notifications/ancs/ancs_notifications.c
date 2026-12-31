@@ -333,6 +333,10 @@ void ancs_notifications_handle_message(const struct pbl_bt_ancs_notif *notif, bo
   }
 
   if (is_recovered) {
+    // A replayed ring is neither a live call nor a missed-call notification.
+    if (notif->category == PBL_BT_ANCS_CATEGORY_INCOMING_CALL) {
+      goto cleanup;
+    }
     const bool has_valid_date = date && (ancs_notifications_util_parse_timestamp(date) != 0);
     if (prv_should_ignore_because_not_missed(has_valid_date, timestamp)) {
       PBL_LOG_DBG("Ignoring pre-existing ANCS notification: %" PRIu32, uid);
@@ -346,12 +350,15 @@ void ancs_notifications_handle_message(const struct pbl_bt_ancs_notif *notif, bo
   const bool is_notification_from_phone_app = ancs_notifications_util_is_phone(app_id);
   const bool has_incoming_call_property = (notif->category == PBL_BT_ANCS_CATEGORY_INCOMING_CALL);
   const bool has_missed_call_property = (notif->category == PBL_BT_ANCS_CATEGORY_MISSED_CALL);
-  if (is_notification_from_phone_app) {
-    if (has_incoming_call_property) {
-      ancs_phone_call_handle_incoming(uid, notif_attributes);
-      goto cleanup;
-    }
+  // The phone UI needs both actions until hands-free takes over.
+  const uint8_t call_actions = PBL_BT_ANCS_FLAG_POSITIVE_ACTION | PBL_BT_ANCS_FLAG_NEGATIVE_ACTION;
+  if (has_incoming_call_property &&
+      (is_notification_from_phone_app || (notif->flags & call_actions) == call_actions)) {
+    ancs_phone_call_handle_incoming(uid, notif_attributes);
+    goto cleanup;
+  }
 
+  if (is_notification_from_phone_app) {
     // When declining a phone call from the Phone UI we still get a missed call notification
     // with a different UID. We don't want to show a missed call notification / pin in this case.
     if (has_missed_call_property && ancs_phone_call_should_ignore_missed_calls()) {
