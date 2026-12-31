@@ -17,7 +17,7 @@
  * A device maps its memory at an address its driver finds out at init, see
  * pbl_ram_get_region(). Its contents are only there between pbl_ram_get() and
  * the matching pbl_ram_put(): the first user powers the memory on, and once the last one is
- * gone, the next deep sleep powers it off. While it has users, deep sleep keeps its contents.
+ * gone, it is powered off. While it has users, deep sleep keeps its contents.
  * What goes where in the memory is up to its user, the kernel scratch heap (see
  * @ref kernel_scratch).
  * @{
@@ -50,7 +50,7 @@ int pbl_ram_get(const struct pbl_ram *ram);
 /**
  * @brief Stop using the memory.
  *
- * Without users, the next deep sleep powers it off.
+ * Without users, it is powered off. Not callable from interrupts.
  *
  * @param ram Device.
  */
@@ -60,7 +60,7 @@ void pbl_ram_put(const struct pbl_ram *ram);
  * @brief Prepare the memory for deep sleep.
  *
  * Called by the SoC on deep sleep entry, with interrupts disabled: the memory is retained if it
- * has users, and powered off otherwise. On error the memory is left on, and deep sleep must not be
+ * is on. On error the memory is left on, and deep sleep must not be
  * entered.
  *
  * @param ram Device.

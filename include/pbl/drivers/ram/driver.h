@@ -31,8 +31,8 @@ struct pbl_ram_ops {
   /** Optional. Power the memory on. Returns 0 or a negative errno. */
   int (*power_on)(const struct pbl_ram *ram);
   /**
-   * Optional, with @c power_on. Power the memory off, losing its contents. Runs with interrupts
-   * disabled. Returns 0 or a negative errno.
+   * Optional, with @c power_on. Power the memory off, losing its contents. Returns 0 or a negative
+   * errno.
    */
   int (*power_off)(const struct pbl_ram *ram);
   /**
